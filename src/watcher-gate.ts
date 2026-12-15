@@ -54,6 +54,9 @@ export const WATCHER_GATE = Object.freeze({
     lead: "A fire on a far ridge, and farther off another answering it. The nearer burned here.",
     leadSeen: "Someone keeps a fire in the shrine here, and brushes out their tracks. The other fire was farther out.",
     leadEye: "The line of fires runs on toward the eye. Somewhere along it they keep more than fires.", // step 4: after the Lid
+    leadSlash: "Out past their castle the land is folded shut. Walking will not take you over the crease; something that folds the way might.", // step 6: after the Eye
+    leadTools: "Beyond the crease the ground goes thin. Somewhere along the line it is thin enough to go through.", // step 6: after the Slash
+    leadTarget: "Nothing keeps it now. It lies out along the line, close.", // step 6: after the Tools
   }),
 });
 const G = WATCHER_GATE;
@@ -171,18 +174,28 @@ export const watcherLidFound = (save) => journalHas(save, LID_ID);
 
 // Where the compass leads (atlas-view.ts compassFollowTarget, `{ kind: "quest", id: "watcher" }`): the lid site while the quest is
 // begun and its Lid not passed; then (step 4, watcher-lid.ts) the eye site, the castle corner's south-east quarter, until the Eye
-// is passed (step 5); null otherwise.
-const eyeWay = (save) => { const w = save?.watcher?.ways?.eye; return typeof w === "string" && ["sewer", "window", "key"].includes(w) ? w : null; }; // step 5 (watcher-eye.ts)
-const lidWay = (save) => { const w = save?.watcher?.ways?.lid; return typeof w === "string" && ["crypt", "tunnel", "keep", "lens"].includes(w) ? w : null; };
+// is passed (step 5); then (step 6) the slash site until the Slash is passed (watcher-slash.ts), the tools site until the Tools are
+// (watcher-tools.ts), and then the eye itself, the target; null otherwise. The way lists are written here, not imported, so this
+// module stays below the threshold modules (each a way's table: WATCHER_LID, WATCHER_EYE, WATCHER_SLASH, WATCHER_TOOLS .ways).
+const wayOf = (save, t, list) => { const w = save?.watcher?.ways?.[t]; return typeof w === "string" && list.includes(w) ? w : null; };
+const lidWay = (save) => wayOf(save, "lid", ["crypt", "tunnel", "keep", "lens"]);
+const eyeWay = (save) => wayOf(save, "eye", ["sewer", "window", "key"]); // step 5 (watcher-eye.ts)
+const slashWay = (save) => wayOf(save, "slash", ["dais", "refold", "seam"]); // step 6 (watcher-slash.ts)
+const toolsWay = (save) => wayOf(save, "tools", ["dig", "skiff", "annex"]); // step 6 (watcher-tools.ts)
+const sec = (s) => (s && int(s.rx) && int(s.ry) ? { rx: s.rx, ry: s.ry } : null);
 export function watcherQuestTarget(save) {
-  if (!watcherBegun(save)) return null;
-  if (lidWay(save)) { const e = save.watcher.sites?.eye; return !eyeWay(save) && e && int(e.X) && int(e.Y) ? { rx: e.X, ry: e.Y } : null; }
-  const s = save.watcher.sites?.lid; return s && int(s.rx) && int(s.ry) ? { rx: s.rx, ry: s.ry } : null;
+  if (!watcherBegun(save)) return null; const S = save.watcher.sites || {};
+  if (!lidWay(save)) return sec(S.lid);
+  if (!eyeWay(save)) { const e = S.eye; return e && int(e.X) && int(e.Y) ? { rx: e.X, ry: e.Y } : null; }
+  if (!slashWay(save)) return sec(S.slash);
+  if (!toolsWay(save)) return sec(S.tools);
+  return sec(save.watcher.target);
 }
 // The Journal's Leads entry, or null.
 export function watcherLead(save) {
   const at = watcherQuestTarget(save); if (!at) return null;
-  return { title: G.follow.name, detail: lidWay(save) ? G.text.leadEye : watcherLidFound(save) ? G.text.leadSeen : G.text.lead, at, follow: { ...G.follow } };
+  const T = G.text, detail = toolsWay(save) ? T.leadTarget : slashWay(save) ? T.leadTools : eyeWay(save) ? T.leadSlash : lidWay(save) ? T.leadEye : watcherLidFound(save) ? T.leadSeen : T.lead;
+  return { title: G.follow.name, detail, at, follow: { ...G.follow } };
 }
 // What the compass cache keys on (main.ts navigationTargets).
-export const watcherFollowKey = (save) => { const t = watcherQuestTarget(save); return t ? `${t.rx},${t.ry}:${watcherLidFound(save) ? 1 : 0}:${lidWay(save) || ""}:${eyeWay(save) || ""}` : ""; };
+export const watcherFollowKey = (save) => { const t = watcherQuestTarget(save); return t ? `${t.rx},${t.ry}:${watcherLidFound(save) ? 1 : 0}:${lidWay(save) || ""}:${eyeWay(save) || ""}:${slashWay(save) || ""}:${toolsWay(save) || ""}` : ""; };

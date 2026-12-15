@@ -137,6 +137,7 @@ import{ensureSceneState,queueScene}from'./scenes.ts';
 import { holdLens } from "./crown-finale-run.ts"; // the Queen's Lens held up (a fourth way through the Lid)
 import { WATCHER_LID, lidCryptWanted, noteLidCrypt, lidKeyFresh, lidKeySpot, lidKeyObject, searchLidRemains, isLidTunnelId, lidTunnelId, generateLidTunnel, readLidBearing, isWatchKeepId, watchKeepShaftId, watchKeepPlan, watchKeepCandidate, noteWatchKeep, dressWatchKeep, dressWatchKeepInterior, readWatchFires, fireKeeperSpeech, lensLid, lidRumours, lidOpen, lidShrineLabel } from "./watcher-lid.ts"; // step 4 (2026-12-15): the Lid threshold
 import { WATCHER_EYE, isEyeCorner, eyeCastle, eyeOpen, eyePassed, pinEyeSite, eyeWayMessage, eyeRumours, EYE_CASTLE_OPTS, dressEyeQuarter, dressEyeFloor, isSewerId, generateEyeSewer, parseSewerId, sewerMouth, eyeKeyFresh, noteDeserter, eyeDeserterSpot, eyeDeserterObject, searchEyeDeserter, eyeSeal, eyeHamletCandidate, noteEyeHamlet, dressEyeHamlet, eyeHamletSpeech, readEyeShutter } from "./watcher-eye.ts"; // step 5 (2026-12-15): the Eye threshold
+import { WATCHER_SLASH, slashSealed, slashSite, slashFoldWay, slashArrival, slashRumours, pinSlashSite } from "./watcher-slash.ts"; import { WATCHER_TOOLS, toolsSiteAt, pinToolsSite, layToolsMere, mereFits, toolsWayMessage, toolsAnnexWay, toolsOpen, toolsPassed, thinWaterAt } from "./watcher-tools.ts"; // step 6 (2026-12-15): the Slash and the Tools
 import { watcherBeat, uncutKey, watcherMural, watcherKeyStatus, watcherPieces } from "./watcher-arc.ts"; import { watcherGateSpeech, chooseWatcherSites, beginWatcher, watcherSiteAt, watcherLidSeen, WATCHER_GATE, castleQuarters } from "./watcher-gate.ts"; // step 3 (2026-12-15): the gate, the target and the Lidwarden sites // the Watcher's arc, step 1 (2026-12-13): its beats' scenes and Journal lines; step 2 (2026-12-14): the Uncut Key
 import { buildEnemyProjectilePattern, advanceEnemyProjectileBehaviors, enemyPatternWindup, tuneDungeonThreat, ENEMY_SHOT } from "./enemy-patterns.ts";
 import { varyDungeonLayout } from "./dungeon-variation.ts";
@@ -3427,7 +3428,7 @@ export const FALL_RESCUE = { rift: "Rift Step tears you out of the fall onto the
 // its mark first (a glacier's crevasse, a lunar rille or a marrowworks sump, all lethal `abyss`; a chasm's `canyon` open to the stars), then its kind,
 // then the water kinds; `other` for anything else lethal. Before, every hazard but the canyon said "Lost beneath the water".
 export const HAZARD_DEATH = {
-  marks: [{ mark: "crevasse", kind: "abyss", words: "Lost in a crevasse" }, { mark: "rille", kind: "abyss", words: "Lost in a lunar rille" }, { mark: "sump", kind: "abyss", words: "Lost down a marrow sump" }, { mark: "chasm", kind: "canyon", words: "Lost to the stars" }],
+  marks: [{ mark: "crevasse", kind: "abyss", words: "Lost in a crevasse" }, { mark: "rille", kind: "abyss", words: "Lost in a lunar rille" }, { mark: "sump", kind: "abyss", words: "Lost down a marrow sump" }, { mark: "chasm", kind: "canyon", words: "Lost to the stars" }, { mark: "thinWater", kind: "lakeWater", words: "Taken by the thin water" } /* the Watcher's arc, step 6: the tools site's mere (watcher-tools.ts) */],
   kinds: { lava: "Lost to the lava", abyss: "Lost to the abyss", canyon: "Lost to the canyon" },
   water: "Lost beneath the water", other: "Lost to the land",
 };
@@ -3935,6 +3936,7 @@ export class Game {
         this.settleArrival(); // release 439 (Tim: "it's still starting me in random places"): the annex's fixed landing could lie outside its floor
         this.save.perception.discoveries.doors++;
         this.message = "The annex resolves around you in impossible clarity.";
+        { const w = toolsAnnexWay(this.save, parent); if (w) { this.watcherToolsWay(w, this.message); r.message = this.message; } } // the Watcher's arc, step 6 (watcher-tools.ts): an Unseen Crossing near the tools site passes the Tools
       }
       return r;
     };
@@ -4130,6 +4132,7 @@ export class Game {
   }
   loadArea(area, capture = true) {
     if (area === "overworld" && this.save?.watcher?.begun === true && !(Number(this.save.watcher.sites?.eye?.v) >= 1)) this.settleWatcherEye(); // the Watcher's arc, step 5: the eye site laid once, on unexplored ground (watcher-eye.ts pinEyeSite)
+    if (area === "overworld" && this.save?.watcher?.begun === true && (!(Number(this.save.watcher.sites?.slash?.v) >= 1) || !(Number(this.save.watcher.sites?.tools?.v) >= 1))) this.settleWatcherSlashTools(); // step 6: the slash and tools sites settled once, on unexplored ground (watcher-slash.ts pinSectionSite)
     // Stegosaur's Grip: a hold belongs to the wall it was on (restoreWallCling puts a saved one back).
     this.wallCling = null; this.wallKick = null;
     beastPassivesLeave(this); // Mire Walk surfaces before she leaves; the discharge patches stay with their area
@@ -4300,6 +4303,7 @@ export class Game {
       if ((prior ? prior.towerVersion : TALL_TOWERS.version) && !this.map.settlement && !this.map.hamlet && !this.map.farDomain && !this.homeworldHere(prior)) { const plan = towerHere(this.save.seed, this.rx, this.ry); if (plan && placeTower(this.map, this.save.seed, this.rx, this.ry, plan, exitsOpen, coherenceCore) && !this.message) this.message = plan.door ? TALL_TOWERS.messages.raised : TALL_TOWERS.messages.arrive; } // tall towers (tall-towers.ts): only in sections first seen from now on
       if (this.map.mushrooms && this._coherence && !this.save.narrative.journal.some((j) => j.recordId === "great-mushrooms")) { journalOnce(this.save, "great-mushrooms", `${GREAT_MUSHROOMS.text} (${this.rx},${this.ry})`, "The great mushrooms"); if (!this.message) this.message = GREAT_MUSHROOMS.text; } // release 721; on new ground, after a castle or Pentagon may have taken the caps (WG-10)
       if (this._coherence && !this.map.farDomain) cohereSection(this.map, { spots: coherenceSpots(this.map) }); // WG-02/05/06/07: the exits, the plaza, the great doors and the cairns join; no pits
+      if ((prior ? prior.lidSite === "tools" : toolsSiteAt(this.save, this.rx, this.ry)) && !this.map.settlement && !this.map.hamlet && !this.map.farDomain && !this.homeworldHere(prior) && layToolsMere(this.map, this.save.seed, this.rx, this.ry) && !prior) { (this.questNotices ||= []).push({ title: "A PALE MERE", detail: "very still · Journal → Leads", kind: "discovery" }); this.message = WATCHER_TOOLS.text.arrive; } // the Watcher's arc, step 6 (watcher-tools.ts): the mere of thin water at the tools site, laid last on its first sight; pinned lidSite "tools"
       if (this._coherence && this.map.pentagon) for (const o of this.map.objects) if (o.pentLand) o.joined = joinToLand(this.map, o); // the Pentagon v6: each side entrance stands on land joined to the section's exits
       if (this._coherence && this.map.pentagon?.stairFoot) this.map.pentagon.stairFoot.joined = joinToLand(this.map, this.map.pentagon.stairFoot); // the Pentagon v7: the outer stair's foot likewise
       { const v = prior ? prior.landscapeVersion || 0 : LANDSCAPE_VERSION, r = v >= 5 ? sectionRegion(this.save.seed, this.rx, this.ry, v) : null; if (!prior) noteSeasonDiscovery(this.save, r?.id); this.season = trackSeason(this.save, r); } // release 679: the woods' season
@@ -4325,7 +4329,7 @@ export class Game {
         ...(prior ? {} : { skySummitVersion: SKY_SUMMIT.version }), // old tree doors retain their original routes
         ...(prior ? {} : { wayfarerDreadVersion: WAYFARER_DREAD.version }), // the Wayfarer's dread (lore.ts WAYFARER_DREAD): new ground only
         ...(prior ? {} : this.map.secondShrine ? { secondShrine: SECOND_WAYFARER.shrine.version } : {}), // the Watcher's arc, step 3b: the third sighting's shrine, on its first sight
-        ...(prior ? {} : this.map.watchKeep ? { lidVersion: WATCHER_LID.keep.version, lidSite: "keep" } : this.map.lidHamlet ? { lidVersion: WATCHER_EYE.hamlet.version, lidSite: "hamlet" } : this.map.lidCastle ? { lidVersion: WATCHER_EYE.castle.version, lidSite: "eye" } : watcherSiteAt(this.save, this.rx, this.ry) ? { lidVersion: WATCHER_GATE.version, lidSite: watcherSiteAt(this.save, this.rx, this.ry) } : {}), // the Watcher's arc, step 3: a Lidwarden site's section, first seen with its content (prior pins are kept by the spread above) // the Wayfarer's dread (lore.ts WAYFARER_DREAD): new ground only
+        ...(prior ? {} : this.map.toolsMere ? { lidVersion: WATCHER_TOOLS.mere.version, lidSite: "tools" } : this.map.watchKeep ? { lidVersion: WATCHER_LID.keep.version, lidSite: "keep" } : this.map.lidHamlet ? { lidVersion: WATCHER_EYE.hamlet.version, lidSite: "hamlet" } : this.map.lidCastle ? { lidVersion: WATCHER_EYE.castle.version, lidSite: "eye" } : watcherSiteAt(this.save, this.rx, this.ry) ? { lidVersion: WATCHER_GATE.version, lidSite: watcherSiteAt(this.save, this.rx, this.ry) } : {}), // the Watcher's arc, step 3: a Lidwarden site's section, first seen with its content (prior pins are kept by the spread above) // the Wayfarer's dread (lore.ts WAYFARER_DREAD): new ground only
         ...(prior ? {} : { seedFindVersion: SEED_FINDS.version }), // travel seeds: a seed may lie only on ground first seen from now on
         ...(prior ? (prior.bizarroVersion ? { bizarroVersion: prior.bizarroVersion } : {}) : { bizarroVersion: BIZARRO.version }), // the bizarro pockets and the Abyssal Seeds lying in the open: new ground only
         ...(prior ? {} : { quietBossVersion: DORMANT_BOSS.version }), // 2026-11-19: no red mark toward the sleeping world boss (world.ts DORMANT_BOSS): new ground only
@@ -6252,6 +6256,7 @@ export class Game {
     // held) and the refused section is not explored. The same refusal stays below for any landing this preview cannot place.
     if (!wade && !fromPent && !aboard(this.save) && this.seaBeyondLane(dx, dy)) { Object.assign(this.player, { x: from.x, y: from.y, sailVx: 0, sailVy: 0 }); this.message = SEA_REFUSAL; this.sync(); return false; }
     if (calcineCrossing(this, from, dx, dy)) return false; // the Saggars are walled in; Sinter's districts lead only into each other (calcine-run.ts)
+    if (this.area === "overworld" && slashSealed(this.save, this.rx + dx, this.ry + dy)) { Object.assign(this.player, { x: from.x, y: from.y, sailVx: 0, sailVy: 0 }); this.message = WATCHER_SLASH.text.sealed; this.sync(); return false; } // the Watcher's arc, step 6 (watcher-slash.ts): the slash site is folded shut; walking in, you are where you began (nothing loads)
     if (this.area === "overworld" && this.capitalSealed(this.rx + dx, this.ry + dy) && !this.map?.sinter) { this.returnFrom(from, MACHINE_HOMEWORLD.text.sealed); return false; } // version 35: the Machine Queen's capital is not entered (phase 1)
     const pursuers=this.enemies.filter(e=>e.gatePredator&&e.aggro&&!e.dead).map(e=>({...e,ai:{...ensureAI(e)}}));
     // Release 259: a fighting world beast may follow the Wayfarer over the edge (world-beasts.ts PURSUIT).
@@ -6492,6 +6497,7 @@ export class Game {
       if(other&&this.save.worldFlags[flag(other.id)])journalOnce(this.save,"warp-dais","Two daises bearing the Watcher's sigil answered each other across a crossing. Stand on one and the halls fold to the other.","The Watcher");
       this.sync();return{ok:true,message:this.message};}
     if(!other||!this.save.worldFlags[flag(other.id)]){this.message="The sigil waits. Its twin has not been found.";return{ok:false,message:this.message};}
+    if(slashFoldWay(this.save,"dais"))return this.foldDaisToSlash();/* the Watcher's arc, step 6 (watcher-slash.ts): past the Eye, the daises fold the Wayfarer over the crease */
     const width=mapWidth(this.map,this.area),open=(x,y)=>{const t=this.map.tiles[y*width+x];return t&&!t.blocked&&!LETHAL_KINDS.has(t.kind)},spot=[[0,1],[1,0],[-1,0],[0,-1]].map(([dx,dy])=>({x:other.x+dx,y:other.y+dy})).find((p)=>open(p.x,p.y))||{x:other.x,y:other.y};
     this.player.x=spot.x;this.player.y=spot.y-.2;this.player.invulnerableUntil=Math.max(this.player.invulnerableUntil||0,(this.lastUpdateNow||0)+800);
     (this.glyphVisuals||=[]).push({kind:"arc",x:o.x+.5,y:o.y+.45,tx:other.x+.5,ty:other.y+.45,color:"#d8c8ff",life:.4,max:.4});
@@ -6693,8 +6699,8 @@ export class Game {
   // destination's hash and the crossing id; 0 (every Folded Seam, a tomb's first use) is exactly as before.
   startDisplacement(o,hidden=false,fold=0){
     const key=`displacement-trigger:${this.rx},${this.ry}:${o.id}`;if(this.save.worldFlags[key]&&!(fold>0))return false;this.save.worldFlags[key]=true;o.state='used';o.consumed=true;const tag=refoldSuffix(fold);
-    const h=hashSeed(this.save.seed+":displacement:"+this.rx+":"+this.ry+":"+o.id+tag),distance=8+h%7,sign=h&1?1:-1,destination={rx:this.rx+(h&2?distance:Math.floor(distance/2))*sign,ry:this.ry+(h&2?Math.floor(distance/2):distance)*(h&4?1:-1)};
-    this.save.session.dungeonReturn={rx:this.rx,ry:this.ry,x:this.player.x,y:this.player.y};this.save.session.activeDisplacement={id:"displacement:"+this.rx+":"+this.ry+":"+o.id+tag,source:{...this.save.session.dungeonReturn},destination,hidden};this.save.session.activeDungeonId=this.save.session.activeDisplacement.id;const history=dungeonHistory(this.save,this.save.session.activeDungeonId);history.visits++;history.visitOpen=true;
+    const h=hashSeed(this.save.seed+":displacement:"+this.rx+":"+this.ry+":"+o.id+tag),distance=8+h%7,sign=h&1?1:-1,destination={rx:this.rx+(h&2?distance:Math.floor(distance/2))*sign,ry:this.ry+(h&2?Math.floor(distance/2):distance)*(h&4?1:-1)};const slashWay=slashFoldWay(this.save,"displacement",{hidden,fold}),slashAt=slashWay?slashSite(this.save):null;if(slashAt){destination.rx=slashAt.rx;destination.ry=slashAt.ry;}/* the Watcher's arc, step 6 (watcher-slash.ts): a seam, or a tomb's sixth fold, carries over the crease to the slash site */
+    this.save.session.dungeonReturn={rx:this.rx,ry:this.ry,x:this.player.x,y:this.player.y};this.save.session.activeDisplacement={id:"displacement:"+this.rx+":"+this.ry+":"+o.id+tag,source:{...this.save.session.dungeonReturn},destination,hidden,...(slashAt?{slash:slashWay}:{})};this.save.session.activeDungeonId=this.save.session.activeDisplacement.id;const history=dungeonHistory(this.save,this.save.session.activeDungeonId);history.visits++;history.visitOpen=true;
     if(hidden){recordRevelationLead(this.save,'displacement',o.id);journalOnce(this.save,`hidden-displacement:${o.id}`,'A concealed Folded Seam displaced you only after you crossed fully inside a shelter. Triggered seams keep a faint scar; untouched shelters reveal nothing.','Shelter hazards');this.defeatNotice={title:'HIDDEN SEAM TRIGGERED',detail:'the shelter folds into an unknown crossing',kind:'discovery'}}
     this.loadArea("dungeon");this.player.x=this.map.entry?.x??4;this.player.y=this.map.entry?.y??5;this.settleArrival();/* release 439 */this.message=hidden?'The floor opens without warning. Space folds around you.':'The threshold folds the room into somewhere else.';this.sync();return true;
   }
@@ -6757,6 +6763,9 @@ export class Game {
     if (o.kind === "exit" && o.lidTunnelOut && this.area === "dungeon") { if (!this.leaveDungeon(WATCHER_LID.text.tunnelLeave)) return { ok: false, message: (this.message = "Nothing nearby responds.") }; return { ok: true, message: this.message, transition: "exit" }; } // back up beside the shrine
     if (o.kind === "watchFires" && this.area === "dungeon" && this.map?.watchKeep) { const q = this.save.session.dungeonReturn || { rx: this.rx, ry: this.ry }; return this.watcherLidWay(readWatchFires(this.save, q.rx, q.ry)); } // way 3: the fires read from the keep's crown
     // The Watcher's arc, step 5 (watcher-eye.ts): the three ways into the Lidwardens' keep, its barred door, and the hamlet's people.
+    // The Watcher's arc, step 6 (watcher-tools.ts): the thin ground on the mere's shore, and the stone on its islet.
+    if (o.kind === "toolsThin" && this.area === "overworld") return this.digThinGround();
+    if (o.kind === "toolsStone" && this.area === "overworld") return this.watcherToolsWay(toolsWayMessage(this.save, "skiff", WATCHER_TOOLS.text.stoneQuiet));
     if (o.kind === "eyeGrate") return this.enterEyeSewer(o); // the drain, from outside or from the keep's floor
     if (o.kind === "eyeSewerUp" && this.area === "dungeon" && this.map?.eyeSewer) return this.climbIntoEyeKeep(); // way 1: up into the keep
     if (o.kind === "exit" && o.eyeSewerOut && this.area === "dungeon") { if (!this.leaveDungeon(WATCHER_EYE.text.sewerLeave)) return { ok: false, message: (this.message = "Nothing nearby responds.") }; return { ok: true, message: this.message, transition: "exit" }; }
@@ -7054,7 +7063,7 @@ export class Game {
           return this.finishSkySummit(h.skySummitRoute);
         }
       }
-      if(this.save.session.activeDisplacement){if(!this.thresholdOpen()){this.message="The Mislaid Threshold remains sealed while its guardian lives. Its guardian is marked on the dungeon map.";return{ok:false,message:this.message}}const d=this.save.session.activeDisplacement;this.snapshotArea();this.rx=d.destination.rx;this.ry=d.destination.ry;this.save.session.displacementJourney={source:d.source,destination:d.destination};this.save.session.activeDisplacement=null;this.save.session.activeDungeonId=null;this.loadArea("overworld",false);this.player.x=16;this.player.y=16;relocateIfStranded(this.player,this.map,mapWidth(this.map,'overworld'));this.message="The completed crossing releases you onto stable ground in a distant, uncharted Corridor. Find a physical Wayglass to restore travel."}else if(this.map?.skyland&&dungeonHistory(this.save,this.areaId()).annexNext){this.climbAnnex(dungeonHistory(this.save,this.areaId()).annexNext)}/* release 678: up to the annex's next island */else if(this.map?.skyland&&dungeonHistory(this.save,this.areaId()).skyHop){const id=this.areaId();this.leaveDungeon("");this.skyHop(id,skyAnnexFloor(id)===3?SKY_ANNEX.messages.top:"The cloud gate lets go of you. You fall a long way, and land far off.")}/* release 589 */else { const sc = this.pentShortcutOpened; this.pentShortcutOpened = null; const doorArea=this.map.building?.labyrinth||this.map.building?.pentagon?this.areaId():null; if(this.leaveDungeon(sc ? sc.message : "You emerge at the dungeon entrance.")&&doorArea)recordDungeonDoorTraversal(this.save,{fromAreaId:doorArea,fromDoorId:dungeonDoorId(doorArea,o)}); if (sc) { const d = this.map.objects.find((q) => q.pentagonDoor && q.shortcutKey === sc.door); if (d) { d.opened = true; this.shortcutBurst = { x: d.x, y: d.y, t0: null, life: PENTAGON.shortcuts.burst }; } this.defeatNotice = { title: PENTAGON.shortcuts.notice, detail: "a door in the outer wall, open from the land now", kind: "discovery", sound: "shortcut" }; } }
+      if(this.save.session.activeDisplacement){if(!this.thresholdOpen()){this.message="The Mislaid Threshold remains sealed while its guardian lives. Its guardian is marked on the dungeon map.";return{ok:false,message:this.message}}const d=this.save.session.activeDisplacement;this.snapshotArea();this.rx=d.destination.rx;this.ry=d.destination.ry;this.save.session.displacementJourney={source:d.source,destination:d.destination};this.save.session.activeDisplacement=null;this.save.session.activeDungeonId=null;this.loadArea("overworld",false);this.player.x=16;this.player.y=16;relocateIfStranded(this.player,this.map,mapWidth(this.map,'overworld'));this.message="The completed crossing releases you onto stable ground in a distant, uncharted Corridor. Find a physical Wayglass to restore travel.";if(d.slash){this.watcherSlashArrive(d.slash);this.message+=" Find a physical Wayglass to restore travel."}/* the Watcher's arc, step 6: out on the slash site */}else if(this.map?.skyland&&dungeonHistory(this.save,this.areaId()).annexNext){this.climbAnnex(dungeonHistory(this.save,this.areaId()).annexNext)}/* release 678: up to the annex's next island */else if(this.map?.skyland&&dungeonHistory(this.save,this.areaId()).skyHop){const id=this.areaId();this.leaveDungeon("");this.skyHop(id,skyAnnexFloor(id)===3?SKY_ANNEX.messages.top:"The cloud gate lets go of you. You fall a long way, and land far off.")}/* release 589 */else { const sc = this.pentShortcutOpened; this.pentShortcutOpened = null; const doorArea=this.map.building?.labyrinth||this.map.building?.pentagon?this.areaId():null; if(this.leaveDungeon(sc ? sc.message : "You emerge at the dungeon entrance.")&&doorArea)recordDungeonDoorTraversal(this.save,{fromAreaId:doorArea,fromDoorId:dungeonDoorId(doorArea,o)}); if (sc) { const d = this.map.objects.find((q) => q.pentagonDoor && q.shortcutKey === sc.door); if (d) { d.opened = true; this.shortcutBurst = { x: d.x, y: d.y, t0: null, life: PENTAGON.shortcuts.burst }; } this.defeatNotice = { title: PENTAGON.shortcuts.notice, detail: "a door in the outer wall, open from the land now", kind: "discovery", sound: "shortcut" }; } }
     } else if (r.transition === "checkpoint") {
       this.save.session.displacementJourney=null;
       if (clearRot(this.save)) this.message += " Resting here clears the blight rot."; this.curseRested(); // release 737
@@ -10180,14 +10189,56 @@ export class Game {
   beginWatcherQuest() {
     const seed = this.save.seed, atlas = this.save.atlas || {}, explored = this.save.explored || {};
     const seen = (rx, ry) => { const k = `${rx},${ry}`; return !!atlas[k] || !!explored[k]; };
-    const section = (rx, ry) => { if (!guideHostable(seed, "shrine", rx, ry) || regionSettled(rx, ry, seed) || inHomeworld(seed, rx + .5, ry + .5)) return false; const c = pentagonCentre(rx, ry); return !(c && this.pentagonHere(c.cx, c.cy)); };
+    const section = (rx, ry) => this.watcherSectionOk(rx, ry);
     const chosen = chooseWatcherSites(this.save, { rx: this.rx, ry: this.ry }, { explored: seen, section, corner: (X, Y) => this.castleHere(X, Y, true) });
     if (!beginWatcher(this.save, chosen)) return false;
     setCompassChoice(this.save, { follow: { ...WATCHER_GATE.follow } });
     (this.questNotices ||= []).push({ title: WATCHER_GATE.text.notice, detail: "Journal → The Watcher · Leads", kind: "quest" });
     this.watcherLidRumours(); // step 4: the wards already held tell their ways
     this.settleWatcherEye(); // step 5: the eye's castle laid where it can stand
+    this.settleWatcherSlashTools(); // step 6: the slash and tools sites, on unexplored ground
     return true;
+  }
+  // Ground a Lidwarden site may stand on (watcher-gate.ts chooseWatcherSites' `section`): a guided shrine could, no town, hamlet,
+  // Pentagon or Calcine.
+  watcherSectionOk(rx, ry) {
+    const seed = this.save.seed; if (!guideHostable(seed, "shrine", rx, ry) || regionSettled(rx, ry, seed) || inHomeworld(seed, rx + .5, ry + .5)) return false;
+    const c = pentagonCentre(rx, ry); return !(c && this.pentagonHere(c.cx, c.cy));
+  }
+  // ------------------------------------------------------------------------------------ the Watcher's arc, step 6: the Slash and the Tools
+  // The slash and tools sites settled once (watcher-slash.ts pinSectionSite): kept where unexplored, else moved once to new ground.
+  settleWatcherSlashTools() {
+    const atlas = this.save.atlas || {}, explored = this.save.explored || {}, seen = (rx, ry) => { const k = `${rx},${ry}`; return !!atlas[k] || !!explored[k]; }, ok = (rx, ry) => this.watcherSectionOk(rx, ry) && !this.domainCentreAt(rx, ry);
+    pinSlashSite(this.save, seen, ok); pinToolsSite(this.save, seen, (rx, ry) => ok(rx, ry) && mereFits(sectionTerrain(this.save.seed, rx, ry, this.save.worldGeneration, this.sectionTerrainSteps(rx, ry)))); // the tools site where its mere's ground lies (watcher-tools.ts mereFits)
+  }
+  // Out on the slash site by a fold (a seam's or a refold's pocket crossing let go, or the daises): passes the Slash the first time.
+  watcherSlashArrive(way, lead = null) {
+    const r = slashArrival(this.save, way); this.message = lead ? `${lead} ${r.message}` : r.message;
+    if (r.first) { (this.questNotices ||= []).push({ title: WATCHER_SLASH.text.notice, detail: "Carried over the crease · Journal → The Watcher", kind: "quest" }); setCompassChoice(this.save, { follow: { ...WATCHER_GATE.follow } }); }
+    this.sync(); return r;
+  }
+  // The daises, past the Eye: not onto the other dais but out of the halls onto the slash site's open ground.
+  foldDaisToSlash() {
+    const at = slashSite(this.save); if (!at) return { ok: false, message: (this.message = "The sigil is still.") };
+    this.save.session.dungeonReturn = { rx: at.rx, ry: at.ry, x: 16, y: 16 };
+    if (!this.leaveDungeon(WATCHER_SLASH.text.dais)) return { ok: false, message: (this.message = "The sigil is still.") };
+    relocateIfStranded(this.player, this.map, mapWidth(this.map, "overworld")); this.player.invulnerableUntil = Math.max(this.player.invulnerableUntil || 0, (this.lastUpdateNow || 0) + 800);
+    this.watcherSlashArrive("dais", WATCHER_SLASH.text.dais);
+    return { ok: true, message: this.message, transition: "overworld", slash: true };
+  }
+  // A way through the Tools met: its message, and on the first pass the notice; the compass turns to the eye itself.
+  watcherToolsWay(r, lead = null) {
+    this.message = lead && r.first ? `${lead} ${r.message}` : r.message || lead || WATCHER_TOOLS.text.again;
+    if (r.first) { (this.questNotices ||= []).push({ title: WATCHER_TOOLS.text.notice, detail: "Through the last thin place · Journal → The Watcher", kind: "quest" }); setCompassChoice(this.save, { follow: { ...WATCHER_GATE.follow } }); }
+    this.sync(); return { ok: true, message: this.message, tools: r.first };
+  }
+  // Way 1 of the Tools: the thin ground dug with the shovel (one use, crafted as any dig is), only once the Slash is passed.
+  digThinGround() {
+    if (toolsPassed(this.save)) return this.watcherToolsWay({ first: false, message: WATCHER_TOOLS.text.again });
+    if (!toolsOpen(this.save)) { this.message = WATCHER_TOOLS.text.notYet; this.sync(); return { ok: false, message: this.message }; }
+    const c = ensureShovel(this.save); if (!c.ok) { this.message = c.message; return { ok: false, message: this.message }; }
+    this.save.digging.shovel -= 1; const broke = this.save.digging.shovel <= 0;
+    const r = toolsWayMessage(this.save, "dig", null); return this.watcherToolsWay({ ...r, message: `${c.crafted ? `${c.message} ` : ""}${r.message}${broke ? " The shovel snaps." : ""}` });
   }
   // ------------------------------------------------------------------------------------ the Watcher's arc, step 5: the Eye (watcher-eye.ts)
   // The eye site laid once: kept where all four sections are unexplored and a castle fits, else moved to the nearest such corner.
@@ -10202,7 +10253,7 @@ export class Game {
   // A way into the keep met: its message, and on the first pass the notice; the compass has nothing further yet (step 6).
   watcherEyeWay(r) {
     this.message = r.message;
-    if (r.first) { (this.questNotices ||= []).push({ title: WATCHER_EYE.text.notice, detail: "Inside the keep they kept shut · Journal → The Watcher", kind: "quest" }); this.openEyeKeep(); }
+    if (r.first) { (this.questNotices ||= []).push({ title: WATCHER_EYE.text.notice, detail: "Inside the keep they kept shut · Journal → The Watcher", kind: "quest" }); this.openEyeKeep(); setCompassChoice(this.save, { follow: { ...WATCHER_GATE.follow } }); this.watcherLidRumours(); } // step 6: the compass turns to the slash site; the Thread tells the refold
     this.sync(); return { ok: true, message: this.message, eye: r.first };
   }
   // Once the Eye is passed the keep's door stands unbarred for good (kept as its key, as TOWER_SEAL keeps a pulled lever).
@@ -10231,7 +10282,7 @@ export class Game {
   // how many were new.
   watcherLidRumours() {
     let n = 0;
-    for (const r of [...lidRumours(this.save), ...eyeRumours(this.save)]) { if ((Array.isArray(this.save.leads?.rumours) ? this.save.leads.rumours : []).some((q) => q?.id === r.id)) continue; recordRumour(this.save, r, "The Uncut Key"); n++; }
+    for (const r of [...lidRumours(this.save), ...eyeRumours(this.save), ...slashRumours(this.save)]) { if ((Array.isArray(this.save.leads?.rumours) ? this.save.leads.rumours : []).some((q) => q?.id === r.id)) continue; recordRumour(this.save, r, "The Uncut Key"); n++; }
     if (n) (this.questNotices ||= []).push({ title: n > 1 ? "RUMOURS" : "A RUMOUR", detail: "a way through, from the key's wards · Journal → Leads", kind: "discovery" });
     return n;
   }
@@ -13702,10 +13753,10 @@ export class Game {
     // Release 102: the Tidemantle lets the Wayfarer swim on surface water (stage one of the water traversal plan).
     if(terrainHazard==="lava"&&this.mechUp())terrainHazard=null;/* release 475: the robot wades through lava; the heat is settled at the frame's end */
     if(terrainHazard==="lava"&&this.mountRide())terrainHazard=null;/* mounted lava (Tim, 2026-11-04): "if you go into lava, it's not an instant kill, it's like a two-second kill"; the burn is settled at the frame's end (MOUNT_RIDE.lavaSeconds) */
-    if(sailing){terrainHazard=null;this.swimming=false}else if(this.robotPutsToSea(nx,ny,width,terrainHazard))terrainHazard=null;else if(this.swimsHere(terrainHazard)){this.swimKind=terrainHazard;if(!this.swimming){this.swimming=true;if(now>(this.swimMessageAt||0)){this.swimMessageAt=now+8000;this.message=this.mechUp()?"The robot seals and wades on through the water.":"The Tidemantle holds you up. Swimming drains stamina.";}}terrainHazard=null}else this.swimming=false;
+    if(sailing){terrainHazard=null;this.swimming=false}else if(this.robotPutsToSea(nx,ny,width,terrainHazard))terrainHazard=null;else if(this.swimsHere(terrainHazard)&&!(this.map?.toolsMere&&thinWaterAt(this.map,nx,ny))/* the Watcher's arc, step 6: thin water holds up nothing that swims (watcher-tools.ts) */){this.swimKind=terrainHazard;if(!this.swimming){this.swimming=true;if(now>(this.swimMessageAt||0)){this.swimMessageAt=now+8000;this.message=this.mechUp()?"The robot seals and wades on through the water.":"The Tidemantle holds you up. Swimming drains stamina.";}}terrainHazard=null}else this.swimming=false;
     const fellIntoHazard=!!terrainHazard&&!aerial;if(fellIntoHazard&&this.area==="dungeon"&&this.map?.building?.roomMaze&&!this.save.session.holeDeath){this.noteFloorEntry();const e=this.save.session.floorEntry;this.save.session.holeDeath={id:e.id,x:e.x,y:e.y};}/* ROOM_MAZES: lava in a room maze wakes you where you came onto the floor, as a hole does */this._fatalFall=!!this._fatalFallPending;this._fatalFallPending=false;/* release 609; 615: a raft drop */
     if (this.glideHome && !gliding && !this.glide && !this.fall && p.hp > 0 && !fellIntoHazard && !this._fatalFall) this.glideHome = null; // TREE_FALL: nor in a fall off the tree // TREE_GLIDE.home: the first frame stood on (or swum in) alive after a glide from the crown ends it
-    if(fellIntoHazard){p.hp=0;this.message=terrainHazard==="lava"?"The caldera swallows the Wayfarer.":terrainHazard==="abyss"?"The Wayfarer falls into the sunless chasm.":DEEP_WATER.includes(terrainHazard)?"The deep water drags the Wayfarer under.":HOMEWORLD_LETHAL.includes(terrainHazard)?SLIP_PITS.text.death:terrainHazard==="canyon"?(tileUnder(this.map,width,nx,ny)?.chasm?(this.fellStars=true,"The Wayfarer steps off the edge and falls away into the stars."):"The ledge gives way beneath the Wayfarer."):"The water closes over the Wayfarer."}
+    if(fellIntoHazard){p.hp=0;this.message=this.map?.toolsMere&&thinWaterAt(this.map,nx,ny)?WATCHER_TOOLS.text.drown:terrainHazard==="lava"?"The caldera swallows the Wayfarer.":terrainHazard==="abyss"?"The Wayfarer falls into the sunless chasm.":DEEP_WATER.includes(terrainHazard)?"The deep water drags the Wayfarer under.":HOMEWORLD_LETHAL.includes(terrainHazard)?SLIP_PITS.text.death:terrainHazard==="canyon"?(tileUnder(this.map,width,nx,ny)?.chasm?(this.fellStars=true,"The Wayfarer steps off the edge and falls away into the stars."):"The ledge gives way beneath the Wayfarer."):"The water closes over the Wayfarer."}
     else if (sailing) this.sail(p, dx, dy, width, now);
     else {
       p.isPlayer = true; p.jumping = now < (this.jumpUntil || 0); p.voidSuit = this.mechUp() && this.area !== "dungeon"; /* 511: never through dungeon walls */ if (p.jumping || this.glide || this.droneLift) this.crownHold = false; p.crownHold = this.crownHold === true; /* GREAT_CROWN: a jump is the way down */ // release 509: only the robot steps into a star-void

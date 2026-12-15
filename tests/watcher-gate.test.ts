@@ -190,11 +190,12 @@ test('old ground and other journeys unchanged: only the lid site\'s first sight 
     const a = load(without, rx, ry), b = load(withQ, rx, ry);
     if (withQ.watcher.sites.keep) continue; // step 4 (watcher-lid.ts): the first section near the lid site, first seen while the Lid stands, that fits a watch-keep holds it
     if (castleQuarters(withQ.watcher.sites.eye.X, withQ.watcher.sites.eye.Y).some((q) => q.rx === rx && q.ry === ry)) continue; // step 5 (watcher-eye.ts): the Lidwardens' castle stands on the eye site's four sections
+    if (withQ.watcher.sites.tools.rx === rx && withQ.watcher.sites.tools.ry === ry) continue; // step 6 (watcher-tools.ts): the mere of thin water lies at the tools site
     assert.equal(snap(a), snap(b), `${rx},${ry}`);
     const ea = { ...without.atlas[`${rx},${ry}`] }, eb = { ...withQ.atlas[`${rx},${ry}`] }; delete ea.color; delete eb.color; assert.deepEqual(eb, ea);
     same++;
   }
-  assert.ok(same >= 85, `${same}`);
+  assert.ok(same >= 84, `${same}`); // step 6: the tools site is no longer compared (its mere)
   // Ground seen before the quest began keeps exactly what it had, even if a site's section is named (a hand-edited save).
   const t = JSON.parse(JSON.stringify(s)); t.scenes.pending = null; const k = `${at.rx},${at.ry}`; t.watcher.sites.lid = { rx: at.rx, ry: at.ry };
   const seenBefore = load(JSON.parse(JSON.stringify(base)), at.rx, at.ry), seenAfter = load(t, at.rx, at.ry);
