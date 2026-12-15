@@ -565,6 +565,38 @@ function lidDownExtras(sc) {
     { id: "lidLine", kind: "mass", points: [[cx - rx, cy], [cx, cy + R(h * .012)], [cx + rx, cy], [cx, cy + R(h * .022)]], ramp: ["lu2", "lu3", "lu3"], value: .7, texture: 0, lit: 0, jag: 0, seed: 1150 },
   ] };
 }
+// The Watcher's arc, step 8: the returning Glimpses (glimpses.ts watchedRoad, watchedShore, watchedLamp), seen through the eyes of the
+// Corridor's own. The road from a doorway (its jambs and lintel over everything), a figure walking in from where the fires burned, the
+// shut eye a faint line on the far horizon; a beach at dawn from behind someone standing at the tideline, the figure farther along it
+// and the line on the sea's edge; and a lane at night, a lamp in a window over it (lit, then the same lane with the window dark).
+function watchedHorizon(sc, faint = 1, at = .6, over = null) {
+  const { w, h } = sc, y = R(h * at), x0 = R(w * .58), x1 = R(w * .78), mid = R((x0 + x1) / 2);
+  const mist = sc.layers.find((q) => q.kind === "mist"); if (mist) mist.id ||= "horizonMist";
+  return { after: over || (mist ? mist.id : "far1"), layers: [
+    { kind: "glow", x: mid, y, r: R(w * .16), squash: 3, tint: "lu3", amounts: [.05 * faint, .1 * faint], into: KEPT_INTO, falloff: 1.6, dither: 1 },
+    { id: "watchedLid", kind: "mass", points: [[x0, y], [mid, y + 1], [x1, y], [mid, y + 2]], ramp: ["lu1", "lu2", "lu3"], value: .5 * faint, texture: 0, lit: 0, jag: 0, seed: 1201 },
+  ] };
+}
+function watchedRoadExtras(sc) {
+  const { w, h } = sc, horizon = watchedHorizon(sc, .7), top = sc.layers[sc.layers.length - 1]; top.id ||= "watchedTop";
+  const frame = [
+    { id: "doorLeft", kind: "mass", points: rect(-2, -2, R(w * .14), h + 2), ramp: ["ink", "nr0", "nr1"], value: .25, texture: .3, texScale: [2, 7], lit: .15, light: [1, 0], jag: 0, seed: 1210 },
+    { id: "doorRight", kind: "mass", points: rect(R(w * .86), -2, w + 2, h + 2), ramp: ["ink", "nr0", "nr1"], value: .25, texture: .3, texScale: [2, 7], lit: .15, light: [-1, 0], jag: 0, seed: 1211 },
+    { id: "doorLintel", kind: "mass", points: rect(-2, -2, w + 2, R(h * .07)), ramp: ["ink", "nr0", "nr1"], value: .2, texture: .3, texScale: [7, 2], lit: .1, light: [0, 1], jag: 0, seed: 1212 },
+  ];
+  // the doorway lies over everything (spliced after the last layer); the eye's line goes in under the setting's land, as horizon gives it
+  const at = sc.layers.findIndex((L) => L.id === horizon.after); if (at >= 0) sc.layers.splice(at + 1, 0, ...horizon.layers);
+  return { after: top.id, layers: frame };
+}
+function watchedLampExtras(sc, lit) {
+  const { w, h } = sc, x0 = R(w * .62), y0 = R(h * .735), x1 = x0 + R(w * .035), y1 = y0 + R(h * .02);
+  return { after: eyeAnchor(sc, false), layers: lit ? [
+    { id: "watchedWindow", kind: "rects", rects: [[x0, y0, x1 - x0, y1 - y0, "am4"]] },
+    { kind: "glow", x: R((x0 + x1) / 2), y: R((y0 + y1) / 2), r: R(w * .08), squash: 1, tint: "am3", amounts: [.15, .3, .45], into: ["st0", "st1", "st2", "st3", "nr1", "nr2", "am0", "am1", "am2", "am3", "am4"], only: ["housesNear", "housesNearRoofs"], falloff: 1.4, flicker: .12, flickerK: [13, 29] },
+  ] : [
+    { id: "watchedWindow", kind: "rects", rects: [[x0, y0, x1 - x0, y1 - y0, "ink"]] },
+  ] };
+}
 export const GAME_STORY_SCENES = {
   riftBreach: { title: "The Breach", spec: { setting: "gorge", time: "storm", sky: "rain", landmark: "none", mood: "cold", figures: [{ id: "wayfarer", who: "wayfarer", action: "cue", to: "left" }] }, extras: riftExtras },
   memorialGrove: { title: "The Memorial Grove", spec: { setting: "forest", time: "night", sky: "stars", landmark: "watcherTomb", mood: "eerie", figures: [{ id: "wayfarer", who: "wayfarer", action: "kneel", to: "left" }] } },
@@ -607,6 +639,11 @@ export const GAME_STORY_SCENES = {
   watcherSeen: { title: "The Watcher Seen", spec: { setting: "ruin", time: "night", sky: "stars", landmark: "none", mood: "eerie", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "left" }] }, extras: watcherSeenExtras },
   lidDown: { title: "The Lid Comes Down", spec: { setting: "ruin", time: "night", sky: "stars", landmark: "none", mood: "cold", figures: [{ id: "wayfarer", who: "wayfarer", action: "kneel", to: "left" }] }, extras: lidDownExtras },
   ownEyes: { title: "Through Your Own Eyes", spec: { setting: "town", time: "dawn", sky: "clouds", landmark: "none", mood: "warm", figures: [{ id: "flinch", who: "stranger", action: "cue", to: "right" }] } },
+  // Step 8 (2026-12-15): the returning Glimpses' paintings (PIXEL_SEQUENCES glimpseWatched*), seen through other eyes.
+  watchedRoad: { title: "The Road Back", spec: { setting: "moor", time: "dusk", sky: "clouds", landmark: "none", mood: "cold", figures: [{ id: "wayfarer", who: "wayfarer", action: "walk", from: "offRight", to: "centre" }] }, extras: watchedRoadExtras },
+  watchedShore: { title: "The Tideline", spec: { setting: "shore", time: "dawn", sky: "clouds", landmark: "none", mood: "cold", figures: [{ id: "watcher", who: "stranger", action: "kneel", to: "left" }, { id: "wayfarer", who: "wayfarer", action: "stand", to: "right" }] }, extras: (sc) => watchedHorizon(sc, 1, .515, "sea") },
+  watchedLamp: { title: "The Lamp Put Out", spec: { setting: "town", time: "night", sky: "moon", landmark: "none", mood: "eerie", figures: [{ id: "wayfarer", who: "wayfarer", action: "walk", from: "offLeft", to: "right" }] }, extras: (sc) => watchedLampExtras(sc, true) },
+  watchedLampOut: { title: "The Lamp Put Out", spec: { setting: "town", time: "night", sky: "moon", landmark: "none", mood: "eerie", figures: [{ id: "wayfarer", who: "wayfarer", action: "walk", from: "offLeft", to: "right" }] }, extras: (sc) => watchedLampExtras(sc, false) },
   insideLid: { title: "Inside the Lid", spec: { setting: "ruin", time: "night", sky: "stars", landmark: "watcherTomb", mood: "eerie", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "right" }] } },
 };
 const STORY_CACHE = new Map();
@@ -680,4 +717,18 @@ PIXEL_SEQUENCES.glimpseSky = {
     { scene: "glimpseSky", duration: 5000, sceneAt: 10000, camera: { from: [0, 7], to: [0, 0], ease: "linear" }, key: 1250 },
   ],
 };
+// The returning Glimpses (step 8; glimpses.ts watchedRoad, watchedShore, watchedLamp): three continuous five-second shots of one
+// painting each (the lamp's last shot cuts to the same lane with its window dark, on the same clock), wordless, ending as the Sky's
+// does, with the lids. Each shot's key is the Glimpse's reduced-motion still (.2, .5, .8 of 15 s).
+const watchedGlimpse = (id, title, a, b = a, cams = [[0, 6], [0, 3], [0, 0]]) => ({
+  id, title, w: 180, h: 320, scenes: { [a]: storyScene(a, 0), [b]: storyScene(b, 0) }, end: { kind: "lids", duration: 2200 },
+  shots: [
+    { scene: a, duration: 5000, transition: { kind: "fade", duration: 1600 }, camera: { from: cams[0], to: cams[1], ease: "linear" }, key: 3000 },
+    { scene: a, duration: 5000, sceneAt: 5000, camera: { from: cams[1], to: cams[2], ease: "linear" }, key: 2500 },
+    { scene: b, duration: 5000, sceneAt: 10000, transition: "cut", camera: { from: cams[2], to: cams[2], ease: "linear" }, key: 2000 },
+  ],
+});
+PIXEL_SEQUENCES.glimpseWatchedRoad = watchedGlimpse("glimpseWatchedRoad", "The Road Back", "watchedRoad");
+PIXEL_SEQUENCES.glimpseWatchedShore = watchedGlimpse("glimpseWatchedShore", "The Tideline", "watchedShore");
+PIXEL_SEQUENCES.glimpseWatchedLamp = watchedGlimpse("glimpseWatchedLamp", "The Lamp Put Out", "watchedLamp", "watchedLampOut");
 PIXEL_SEQUENCES.stoneOnTheMoor.title ||= "The Stone on the Moor";

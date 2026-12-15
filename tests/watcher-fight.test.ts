@@ -265,11 +265,13 @@ test('the sweep: no ground generates differently with the eye open, felled or ne
   const { s } = atEye('W7-SWEEP'), none = fresh('W7-SWEEP'), T = s.watcher.target, felled = copy(s); felled.watcher.felled = 1;
   const sites = s.watcher.sites, theirs = (q) => [sites.lid, sites.slash, sites.tools].some((c) => c && Math.max(Math.abs(q.rx - c.rx), Math.abs(q.ry - c.ry)) <= 6) || Math.max(Math.abs(q.rx - sites.eye.X), Math.abs(q.ry - sites.eye.Y)) <= 6;
   const hash = (g) => JSON.stringify({ t: g.map.tiles, o: g.map.objects.map((o) => (o.reciter ? { id: o.id, reciter: o.reciter, x: o.x, y: o.y } : { ...o, talk: undefined })), e: g.map.enemySpawns });
+  // step 8 (watcher-after.ts): ground first seen after the felling stands its tombs open (their state and name); all else is as before
+  const calm = (g) => { for (const o of g.map.objects) if (o.kind === 'watcherTomb' && o.stoodOpen) { o.state = 'sealed'; o.name = 'Pristine Tomb of the Watcher'; delete o.stoodOpen; } return g; };
   const around = []; for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) around.push({ rx: T.rx + dx, ry: T.ry + dy }); for (let i = 0; i < 40; i++) around.push({ rx: 1000 + i * 3, ry: -200 + i * 7 });
-  let n = 0; for (const q of around) { if (theirs(q)) continue; const a = hash(load(copy(s), q.rx, q.ry)), b = hash(load(copy(none), q.rx, q.ry)), c = hash(load(copy(felled), q.rx, q.ry)); assert.equal(a, b, `${q.rx},${q.ry}`); assert.equal(c, b, `${q.rx},${q.ry} felled`); n++; }
+  let n = 0; for (const q of around) { if (theirs(q)) continue; const a = hash(load(copy(s), q.rx, q.ry)), b = hash(load(copy(none), q.rx, q.ry)), c = hash(calm(load(copy(felled), q.rx, q.ry))); assert.equal(a, b, `${q.rx},${q.ry}`); assert.equal(c, b, `${q.rx},${q.ry} felled`); n++; }
   assert.ok(n >= 100, `${n}`);
   // the eye's own section, loaded (after the felling) is the ground it always was
-  assert.equal(hash(load(copy(felled), T.rx, T.ry)), hash(load(copy(none), T.rx, T.ry)));
+  assert.equal(hash(calm(load(copy(felled), T.rx, T.ry))), hash(load(copy(none), T.rx, T.ry)));
   // generatePinnedDungeon dispatches an arena id to the arena alone, and pins only its own history
   const g = walkIn(copy(s)); assert.equal(g.map.recipe, 'watcher-arena'); assert.equal(g.save.consequences.dungeons[g.areaId()].watcherArena, X.version);
 });
