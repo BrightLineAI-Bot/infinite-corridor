@@ -71,6 +71,10 @@ export const WATCHER_ARC = Object.freeze({
     Object.freeze({ id: "fold", scene: "watcher-fold", movement: "Being Read",
       line: "When the reliquary opened, the wall beside it was watching, the way stone watches: without blinking, because it cannot.",
       passed: pentagonOpened }),
+    // Step 3 (2026-12-15): the quest begins (watcher-gate.ts). Kept, Out There.
+    Object.freeze({ id: "kept", scene: "watcher-kept", movement: "The Open Eye",
+      line: "Past a thousand sections a traveller, not meeting your eyes, said it is kept, out there. That night a fire burned on a far ridge, and farther off another answered it.",
+      passed: (save) => save?.watcher?.begun === true }),
   ]),
   // The Uncut Key (step 2). Six wards, one for each witness journey, in the bible's order; each is cut when its beat is passed
   // (a journey's end), and only on a key already held. `shape` is the Journal line written when it appears. Never says what the
@@ -99,14 +103,21 @@ export const WATCHER_ARC = Object.freeze({
 export const WATCHER_KEY_RULES = Object.freeze({ threadsForRing: 5, version: 1 });
 const WARD = Object.freeze(Object.fromEntries(WATCHER_ARC.wards.map((w) => [w.id, w])));
 const WITNESS_ORDER = Object.keys(WATCHER_ARC.witnesses);
+// Save-supplied ids are looked up only as own keys (1292 review: "toString" or "hasOwnProperty" in a hand-edited save is no witness
+// and no ward).
+const isWitness = (id) => typeof id === "string" && Object.hasOwn(WATCHER_ARC.witnesses, id);
+const isWard = (id) => typeof id === "string" && Object.hasOwn(WARD, id);
+// Where a key held came from: a witness piece, or (step 3) given by a hushed traveller past a thousand sections.
+export const WATCHER_KEY_GIVEN = "given";
+const keyFrom = (id) => isWitness(id) || id === WATCHER_KEY_GIVEN;
 const BEAT = Object.freeze(Object.fromEntries(WATCHER_ARC.beats.map((b) => [b.id, b])));
-export const watcherBeatOf = (id) => BEAT[id] || null;
+export const watcherBeatOf = (id) => (typeof id === "string" && Object.hasOwn(BEAT, id) ? BEAT[id] : null);
 const journalId = (b) => `${WATCHER_ARC.journalPrefix}${b.id}`;
 
 // A beat has happened (the game calls this where it happens, after the thing itself is saved). Writes its Journal line once and
 // plays its scene once (or keeps it waiting behind another). Returns true the first time, false after, or when not yet passed.
 export function watcherBeat(save, id) {
-  const b = BEAT[id]; if (!b || !save?.narrative || !b.passed(save)) return false;
+  const b = watcherBeatOf(id); if (!b || !save?.narrative || !b.passed(save)) return false;
   const journal = (save.narrative.journal ||= []), first = !journal.some((j) => j?.recordId === journalId(b));
   if (first) journal.push({ recordId: journalId(b), instanceKey: `record:${journalId(b)}`, title: WATCHER_ARC.heading, text: b.line, provenance: "original" });
   if (!witnessedOf(save)[b.scene]) queueOrWaitScene(save, b.scene, `beat:${b.id}`);
@@ -154,19 +165,28 @@ const isKeyRecord = (id) => id === KEY_ID || String(id).startsWith(WARD_PREFIX);
 const writeLine = (save, recordId, text) => { const journal = (save.narrative.journal ||= []); if (journal.some((j) => j?.recordId === recordId)) return false; journal.push({ recordId, instanceKey: `record:${recordId}`, title: WATCHER_ARC.heading, text, provenance: "original" }); return true; };
 
 // save.watcher (additive at schema 14): the key ({ from: the witness it lay with }, or null) and the wards cut, in the order
-// they appeared. Unknown fields (the later steps' begun, target, sites ...) are kept.
+// they appeared; from step 3, `begun`, `target` and `sites` (below). Unknown fields are kept.
 export function ensureWatcher(save) {
   const raw = save.watcher && typeof save.watcher === "object" && !Array.isArray(save.watcher) ? save.watcher : {};
-  const key = raw.key && typeof raw.key === "object" && WATCHER_ARC.witnesses[raw.key.from] ? { ...raw.key } : null;
-  const wards = key ? [...new Set((Array.isArray(raw.wards) ? raw.wards : []).filter((id) => typeof id === "string" && WARD[id]))] : [];
+  const key = raw.key && typeof raw.key === "object" && !Array.isArray(raw.key) && keyFrom(raw.key.from) ? { ...raw.key } : null;
+  const wards = key ? [...new Set((Array.isArray(raw.wards) ? raw.wards : []).filter(isWard))] : [];
   save.watcher = { ...raw, v: Math.max(WATCHER_KEY_RULES.version, Number(raw.v) || 0), key, wards };
+  // Step 3 (the gate; watcher-gate.ts): `begun: true` stands only with a key, a whole target and one site for each threshold, each
+  // a section ({ rx, ry }) or, for the Eye, a castle corner ({ X, Y }), all whole numbers; otherwise `begun` alone is dropped, so the
+  // gate can begin again. The target, the sites and every other field are kept as they are (nothing reads them unless begun).
+  const int = Number.isInteger, sec = (q) => !!q && typeof q === "object" && int(q.rx) && int(q.ry);
+  const sites = raw.sites && typeof raw.sites === "object" && !Array.isArray(raw.sites) ? raw.sites : null;
+  const whole = !!key && sec(raw.target) && !!sites && WATCHER_THRESHOLDS.every((t) => (t === "eye" ? !!sites.eye && typeof sites.eye === "object" && int(sites.eye.X) && int(sites.eye.Y) : sec(sites[t])));
+  if (raw.begun === true && !whole) delete save.watcher.begun;
   return save.watcher;
 }
+// The four thresholds, in the order they are passed (docs/narrative-bible.md section 9).
+export const WATCHER_THRESHOLDS = Object.freeze(["lid", "eye", "slash", "tools"]);
 // Read-only views (the spider's tools and the Journal must not write the save).
-export const watcherKeyHeld = (save) => !!(save?.watcher?.key && WATCHER_ARC.witnesses[save.watcher.key.from]);
+export const watcherKeyHeld = (save) => !!(save?.watcher?.key && keyFrom(save.watcher.key.from));
 export function watcherKeyStatus(save) {
   if (!watcherKeyHeld(save)) return null;
-  const wards = (Array.isArray(save.watcher.wards) ? save.watcher.wards : []).filter((id) => WARD[id]);
+  const wards = (Array.isArray(save.watcher.wards) ? save.watcher.wards : []).filter(isWard);
   return { title: WATCHER_ARC.key.title, from: save.watcher.key.from, wards: [...new Set(wards)], cut: new Set(wards).size, of: WATCHER_ARC.wards.length };
 }
 // A journey that has taken a witness piece but holds no key (one from before this step): the Watcher tab lets it look.
@@ -186,13 +206,21 @@ export function uncutKey(save, from = null) {
   if (!save?.narrative) return null;
   let found = false;
   if (!watcherKeyHeld(save)) {
-    const at = from ? (WATCHER_ARC.witnesses[from]?.began(save) ? from : null) : WITNESS_ORDER.find((w) => WATCHER_ARC.witnesses[w].began(save));
+    const at = from ? (isWitness(from) && WATCHER_ARC.witnesses[from].began(save) ? from : null) : WITNESS_ORDER.find((w) => WATCHER_ARC.witnesses[w].began(save));
     if (!at) return null;
     const w = ensureWatcher(save); w.key = { from: at }; w.wards = [];
     writeLine(save, KEY_ID, `${WATCHER_ARC.witnesses[at].found} ${WATCHER_ARC.key.blank}`); found = true;
   }
   const wards = cutWatcherWards(save);
   return found || wards.length ? { found, wards, ...watcherKeyStatus(save) } : null;
+}
+// The blank given (step 3): past a thousand sections, a hushed traveller hands it to a Wayfarer who holds none. Writes the key's line
+// (`given`: the giving, then the blank) and cuts every ward already earned. Returns as uncutKey, or null when a key is already held.
+export function giveUncutKey(save, given) {
+  if (!save?.narrative || watcherKeyHeld(save)) return null;
+  const w = ensureWatcher(save); w.key = { from: WATCHER_KEY_GIVEN }; w.wards = [];
+  writeLine(save, KEY_ID, `${given} ${WATCHER_ARC.key.blank}`);
+  return { found: true, wards: cutWatcherWards(save), ...watcherKeyStatus(save) };
 }
 // The Pentagon mural The Eye That Does Not Close (pentagon-halls.ts unclosingEye), read: one line under The Watcher, once.
 export const WATCHER_MURAL_LINE = "In a Pentagon's hall the sigil is laid in small stones. Those of the eye are worn smooth, as if by many hands. No one has touched the lid.";

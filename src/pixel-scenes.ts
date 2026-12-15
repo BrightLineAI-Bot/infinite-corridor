@@ -351,6 +351,21 @@ function riftExtras(sc) {
     ],
   };
 }
+// Two signal fires on the far ridges (Kept, Out There): each a small ember on the ridge line and a flickering glow round it, the
+// farther one smaller and fainter and flickering out of step, as if answering. Laid over the horizon mist, before the near moor.
+function keptExtras(sc) {
+  const { w, h } = sc, ridgeY = (id, x, fall) => { const L = sc.layers.find((q) => q.id === id), P = L?.points || []; let best = null;
+    for (let i = 0; i + 1 < P.length; i++) { const [x0, y0] = P[i], [x1, y1] = P[i + 1]; if (x0 <= x && x <= x1 && x1 > x0) { best = y0 + (y1 - y0) * (x - x0) / (x1 - x0); break; } }
+    return best === null ? fall : Math.round(best); };
+  const near = { x: R(w * .72), y: ridgeY("far0", R(w * .72), R(h * .55)) }, far = { x: R(w * .27), y: ridgeY("far0", R(w * .27), R(h * .55)) };
+  const into = ["fa0", "fa1", "fa2", "fa3", "sky2", "sky3", "sky4", "sky5", "sky6", "md0", "md1", "md2", "md3", "md4"];
+  const fire = (p, r, amounts, k, tall) => [
+    { id: `keptFire${tall}`, kind: "glow", x: p.x, y: p.y - 1, r, squash: .75, tint: "am3", amounts, into, falloff: 1.8, dither: 1, flicker: .5, flickerK: k },
+    { kind: "mass", points: [[p.x - tall / 2, p.y + 1], [p.x, p.y - tall], [p.x + tall / 2, p.y + 1]], ramp: ["am2", "am3", "am4"], value: .8, texture: 0, lit: 0, jag: 0, seed: 905 + tall },
+  ];
+  const mist = sc.layers.find((q) => q.kind === "mist"); if (mist) mist.id ||= "horizonMist"; // over the horizon mist, so the fires show through it
+  return { after: mist ? mist.id : "far1", layers: [...fire(far, 5, [.3, .5], [5, 13], 2), ...fire(near, 9, [.35, .6, .8], [7, 19], 4)] };
+}
 export const GAME_STORY_SCENES = {
   riftBreach: { title: "The Breach", spec: { setting: "gorge", time: "storm", sky: "rain", landmark: "none", mood: "cold", figures: [{ id: "wayfarer", who: "wayfarer", action: "cue", to: "left" }] }, extras: riftExtras },
   memorialGrove: { title: "The Memorial Grove", spec: { setting: "forest", time: "night", sky: "stars", landmark: "watcherTomb", mood: "eerie", figures: [{ id: "wayfarer", who: "wayfarer", action: "kneel", to: "left" }] } },
@@ -365,6 +380,8 @@ export const GAME_STORY_SCENES = {
   foldedSuit: { title: "The Folded Suit", spec: { setting: "moor", time: "dawn", sky: "clouds", landmark: "none", mood: "cold", figures: [{ id: "wayfarer", who: "wayfarer", action: "kneel", to: "left" }] } },
   // Step 2 (2026-12-14): the two witness beats that had no scene, both through other eyes.
   keyRing: { title: "Five Things on a Ring", spec: { setting: "town", time: "night", sky: "moon", landmark: "none", mood: "warm", figures: [{ id: "hands", who: "stranger", action: "kneel", to: "centre" }] } },
+  // Step 3 (2026-12-15): the gate, Kept, Out There: two fires on the far ridges, the nearer answered by the farther (keptExtras).
+  keptFires: { title: "Kept, Out There", spec: { setting: "moor", time: "night", sky: "stars", landmark: "none", mood: "cold", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "left" }] }, extras: keptExtras },
   insideLid: { title: "Inside the Lid", spec: { setting: "ruin", time: "night", sky: "stars", landmark: "watcherTomb", mood: "eerie", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "right" }] } },
 };
 const STORY_CACHE = new Map();
