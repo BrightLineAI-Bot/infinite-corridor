@@ -636,6 +636,27 @@ exists:
 The Listener's caps bound actors and projectiles. The choice of "close the last line" darkens the Lid phase; "leave it open"
 lengthens the Eye phase.
 
+**As built (step 7, 2026-12-15; src/watcher-fight.ts `WATCHER_FIGHT`).** Choices where the design left gaps:
+- *Reaching it.* Nothing is laid on the eye's section. Once the Tools are passed, walking into it (from any side, by land or water)
+  brings the Wayfarer into the arena instead, as the Slash's fold turns them back; after the felling the section is the ground the
+  save always had. So no generation changes anywhere.
+- *The arena* is a round floor over the dark with the sigil laid big in its middle (the mosaic, as in the Watcher's arenas), its
+  outer stones fraying away into nothing, more the farther out. A way back at the entry leaves at any time. Leaving, or dying,
+  starts the fight afresh next time; a save made in place resumes it exactly.
+- *The Watcher* does not walk. It hangs over the pupil as an eye, shut while the lid is down, and in every phase it blinks on anyone
+  who stands at its lid too long (a ring, then a heavy blow).
+- *The phases.* Lid: the Gloomvast's Dark, a ring of sound each beat to show where it is, pressure fields laid round the Wayfarer that
+  burst, and now and then the lid falling over the middle of the floor. Eye: the Listener's mirror as it is (at most 10 shots held
+  and thrown back), a gaze that follows, locks and cuts along its line, and rings of tears. Slash: the quarter the Wayfarer stands
+  in is marked and then folded through the pupil to the opposite one, with whoever is still in it, and a slash is laid across the
+  floor through where they stood. Tools: reflections of the Wayfarer with its kit (the mirror's reflections, at most four, counted
+  down so they resume exactly), while the gaze and the slash go on, slower. Each change of phase holds it shut and untouchable a
+  moment. "Close the last line" makes the Lid's dark closer; "leave it open" moves the Slash from half health down to 40%.
+- *Tuning* is the Listener's way: health a number of the Wayfarer's own blows; a heavy blow about a third of their health (three
+  fell them), a lesser move under a tenth. A minute of the weapon alone fells it at every stage of the game; a whole kit, sooner.
+- *Its boons* are six, three offered (`WATCHER_ARC.boons`). The Watcher pays its boon, not the Listener's Echo.
+- *Step 9's hook:* `watcherLastBreath` answers "lid" (the only ending built); step 9 gives it the four conditions.
+
 ### The two endings
 
 **The Lid Comes Down.** Fell the Watcher. It gives:
@@ -851,6 +872,21 @@ keep it", plays before 1000.
    every other section, crossing and journey is byte for byte as before (swept). The spider is told the lines once written and the
    scenes' words once seen, never a way not taken, never a site's place.
 7. The fight, the Lid ending, the Watcher boon and waking at the Refuge (`felled`, `boons`, `at`). Prove mid-fight exact resume.
+   *Built (unreleased, 2026-12-15, the daily narrative pass; src/watcher-fight.ts `WATCHER_FIGHT`, src/watcher-fight-render.ts;
+   scenes.ts `watcher-seen`, `watcher-lid-down`, `watcher-own-eyes`; pixel-scenes.ts `watcherSeen`, `lidDown`, `ownEyes`;
+   tests/watcher-fight.test.ts).* Past the Tools, walking into the eye's section brings the Wayfarer into the eye's arena
+   (`watcher-eye:<seed>:<rx>:<ry>:<n>`, laid from its id alone; above, "As built"), and the first time *The Watcher Seen* plays
+   and writes its line. The four-phase fight is above. Felled: the Lid Comes Down. `felled` counts it, `at` keeps the ring it fell
+   at, three Watcher boons are offered and one is taken in the Journal's Watcher tab (`offer`, `boons`; added to the Far Gate's
+   totals), the Watched stage adds a stage (stages.ts `STAGES.watched`), the world beasts catch up once, and the Threat Sigil's top
+   step is 15 from then (stages.ts `THREAT_SIGIL.watched`, `threatMax`). The next frame the Wayfarer wakes at Ember Refuge's
+   Wayglass as after a death, with health whole and everything kept, and *Through Your Own Eyes* follows *The Lid Comes Down*:
+   the Refuge in the first person, and someone across the fire flinches. The compass rests; the eye's section is ordinary ground
+   from then on. Save: `watcher.seen`, `.felled`, `.at`, `.offer`, `.boons`, `.woke`, `.ending` (additive, each normalised only
+   when present, unknown fields kept); the fight itself lives on the actor (`watcherFight`) and its reflections, saved with the
+   arena, so a save made mid-fight resumes exactly (its phase, health, timers, fields, held shots, gaze, slash, fold and
+   reflections). Nothing is generated anywhere else: every section, the eye's own included, is byte for byte as before (swept).
+   The spider is told the lines once written and the scenes' words once seen.
 8. `watcherVersion` 2 ground. Prove older ground regenerates byte-identically over tens of thousands of sections.
 9. The hidden conditions and Through the Gate (`lore.second.suit`, `ascended`).
 10. The Watcher's Mantle (`mantle`), and the eye reopening at 2500 and 4000.
@@ -874,9 +910,9 @@ keep it", plays before 1000.
   Keep Key. Ward rumours for the Page, the Fold and the Suit (release 1296).
 - [x] 6. The Slash and the Tools (`ways.slash`, `ways.tools`, scenes *The Slash*, *The Tools*): the daises, the refolded shrine,
   the Folded Seam; dig, the skiff over thin water, the Unseen Crossing door; ward rumour for the Thread. The compass then leads to
-  the target (unreleased).
-- [ ] 7. The eye's arena, *The Watcher Seen*, the four-phase fight, *The Lid Comes Down*, the Watcher boon, the Watched stage, the
-  Threat Sigil to 15, waking at the Refuge, *Through Your Own Eyes* (`felled`, `boons`, `at`); mid-fight exact resume.
+  the target (release 1297).
+- [x] 7. The eye's arena, *The Watcher Seen*, the four-phase fight, *The Lid Comes Down*, the Watcher boon, the Watched stage, the
+  Threat Sigil to 15, waking at the Refuge, *Through Your Own Eyes* (`felled`, `boons`, `at`); mid-fight exact resume (unreleased).
 - [ ] 8. `watcherVersion` 2 ground after an ending (opened shrines, the after-hushed lines, dread up, the returning Glimpses).
 - [ ] 9. The hidden conditions and *Through the Gate* (`lore.second.suit`, `ascended`).
 - [ ] 10. The Watcher's Mantle (`mantle`); the eye reopening at 2500 and 4000 with new sites.

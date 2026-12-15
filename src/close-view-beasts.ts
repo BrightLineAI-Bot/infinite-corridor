@@ -95,7 +95,7 @@ export const CLOSE_VIEW_BEASTS = Object.freeze({
   // reflections and worms keep their billboards (up to eight of each, and nearest-first admission would hand them the
   // Listener's own slot), as does a walled Listener before its Morphling has taken shape (the standard view's banded robe).
   listener: Object.freeze({ mesh: listenerMesh, createTrack: createListenerTrack, sample: sampleListener, get scale() { return LISTENER_RIG.closeViewScale; },
-    eligible: (e) => !e.mirrorClone && !e.morphWorm && (e.listenerPhase !== 'walled' || !!e.morphScaled) }),
+    eligible: (e) => !e.mirrorClone && !e.morphWorm && !e.watcherBoss && (e.listenerPhase !== 'walled' || !!e.morphScaled) }), // the Watcher's arc, step 7: the Watcher is no robed figure (its eye is drawn by watcher-fight-render.ts)
   // the Wild Stegosaurus (Tim, 2026-11-12) in every pose of its contract: on land, rolling as the wheel, swimming low with only its plates
   // above the water, standing on it, climbing and wielding a tree
   wildStego: Object.freeze({ mesh: stegoMesh, createTrack: createStegoTrack, sample: sampleStego, get scale() { return STEGO_RIG.closeViewScale; } }),

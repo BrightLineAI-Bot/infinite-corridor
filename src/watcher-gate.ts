@@ -183,8 +183,9 @@ const eyeWay = (save) => wayOf(save, "eye", ["sewer", "window", "key"]); // step
 const slashWay = (save) => wayOf(save, "slash", ["dais", "refold", "seam"]); // step 6 (watcher-slash.ts)
 const toolsWay = (save) => wayOf(save, "tools", ["dig", "skiff", "annex"]); // step 6 (watcher-tools.ts)
 const sec = (s) => (s && int(s.rx) && int(s.ry) ? { rx: s.rx, ry: s.ry } : null);
+// Step 7 (watcher-fight.ts): once the Watcher has been felled the quest is done, and the compass rests (step 10 reopens it farther out).
 export function watcherQuestTarget(save) {
-  if (!watcherBegun(save)) return null; const S = save.watcher.sites || {};
+  if (!watcherBegun(save) || (Number(save.watcher.felled) || 0) > 0) return null; const S = save.watcher.sites || {};
   if (!lidWay(save)) return sec(S.lid);
   if (!eyeWay(save)) { const e = S.eye; return e && int(e.X) && int(e.Y) ? { rx: e.X, ry: e.Y } : null; }
   if (!slashWay(save)) return sec(S.slash);

@@ -32,6 +32,7 @@ import { pagesFound } from "./torn-pages.ts";
 import { READING_ORDER } from "./lore.ts";
 import { secondDone, secondFound } from "./second-wayfarer.ts";
 import { threadsDone, threadsStarted } from "./threads.ts";
+import { THREAT_SIGIL, watcherFellings } from "./stages.ts";
 
 // Read-only views of save.scenes (the spider's tools must never write the save).
 const witnessedOf = (save) => (save?.scenes?.witnessed && typeof save.scenes.witnessed === "object" ? save.scenes.witnessed : {});
@@ -91,7 +92,29 @@ export const WATCHER_ARC = Object.freeze({
     Object.freeze({ id: "tools", scene: "watcher-tools-dig", sceneOf: (save) => TOOLS_SCENES[toolsWayOf(save)] || "watcher-tools-dig", movement: "The Open Eye",
       line: "At the last thin place you went through, and on the far side nothing was kept: no fire, no warden, no wall. Nobody keeps anything that close.",
       passed: (save) => save?.watcher?.begun === true && !!toolsWayOf(save) }),
+    // Step 7 (2026-12-15): the eye's arena first seen, the Watcher felled (the Lid), and waking at the Refuge (watcher-fight.ts).
+    Object.freeze({ id: "seen", scene: "watcher-seen", movement: "Coda",
+      line: "Past the last thin place the ground is laid in small stones: the sigil, wider than a field and unfinished at its edges, as if someone were still laying it. In the middle of it the eye was open, and it had been waiting.",
+      passed: (save) => save?.watcher?.begun === true && save.watcher.seen === true }),
+    Object.freeze({ id: "felled", scene: "watcher-lid-down", movement: "Coda",
+      line: "It shut. The lid came down over the eye the way a hand comes down flat on a page, and whatever it had been about to write of you was never written.",
+      passed: (save) => save?.watcher?.begun === true && watcherFellings(save) >= 1 }),
+    Object.freeze({ id: "woke", scene: "watcher-own-eyes", movement: "Coda",
+      line: "You woke at Ember Refuge, by the Wayglass, as you do after a death, with everything you carried. Across the fire someone looked up at you, and flinched, and did not know why.",
+      passed: (save) => save?.watcher?.begun === true && save.watcher.woke === true }),
   ]),
+  // The Watcher's boons (step 7, the Lid Comes Down): `boonOffer` of them offered, one chosen, each about three Listener boons' worth
+  // (far-array.ts BOONS); the same effect keys (game.ts characterStats, watcherBoonAdd).
+  boons: Object.freeze({
+    "lid-weight": Object.freeze({ name: "The Lid's Weight", text: "+9 melee damage.", melee: 9 }),
+    "open-eye": Object.freeze({ name: "The Open Eye", text: "+9 spell and tool damage.", magic: 9 }),
+    unwritten: Object.freeze({ name: "Unwritten", text: "+36 maximum health.", hp: 36 }),
+    unread: Object.freeze({ name: "Unread", text: "+9% damage resistance.", guard: .09 }),
+    coterminous: Object.freeze({ name: "Coterminous", text: "+15% movement speed.", speed: .15 }),
+    "held-breath": Object.freeze({ name: "Held Breath", text: "+24 maximum stamina.", stamina: 24 }),
+  }),
+  boonOffer: 3,
+  get threatMax() { return THREAT_SIGIL.watched; }, // the Threat Sigil's top step once it has fallen (stages.ts THREAT_SIGIL.watched, read when asked: stages.ts may load after this module)
   // The Uncut Key (step 2). Six wards, one for each witness journey, in the bible's order; each is cut when its beat is passed
   // (a journey's end), and only on a key already held. `shape` is the Journal line written when it appears. Never says what the
   // key opens.
@@ -208,7 +231,21 @@ export function ensureWatcher(save) {
   const sites = raw.sites && typeof raw.sites === "object" && !Array.isArray(raw.sites) ? raw.sites : null;
   const whole = !!key && sec(raw.target) && !!sites && WATCHER_THRESHOLDS.every((t) => (t === "eye" ? !!sites.eye && typeof sites.eye === "object" && int(sites.eye.X) && int(sites.eye.Y) : sec(sites[t])));
   if (raw.begun === true && !whole) delete save.watcher.begun;
+  // Step 7 (watcher-fight.ts): each only when present (a journey that never reached the eye keeps exactly what it had). `felled` a
+  // whole count; `at` the rings it fell at (whole, one each); `offer` and `boons` known Watcher boons (an offer is three at most, and
+  // only while felled); `seen` and `woke` true or gone.
+  const W = save.watcher, n0 = (v) => Math.max(0, Math.floor(Number(v) || 0)), known = (id) => typeof id === "string" && Object.hasOwn(WATCHER_ARC.boons, id);
+  if (raw.felled !== undefined) W.felled = n0(raw.felled);
+  if (raw.at !== undefined) W.at = (Array.isArray(raw.at) ? raw.at : []).map(n0).slice(0, Math.max(0, W.felled || 0));
+  if (raw.boons !== undefined) W.boons = (Array.isArray(raw.boons) ? raw.boons : []).filter(known).slice(0, Math.max(0, W.felled || 0));
+  if (raw.offer !== undefined) W.offer = (W.felled || 0) > (W.boons?.length || 0) ? [...new Set((Array.isArray(raw.offer) ? raw.offer : []).filter(known))].slice(0, WATCHER_ARC.boonOffer) : [];
+  for (const k of ["seen", "woke"]) if (raw[k] !== undefined && raw[k] !== true) delete W[k];
   return save.watcher;
+}
+// The Watcher boons chosen, added into the Far Gate's totals (game.ts characterStats, beside the Queen's: crown-finale.ts crownBoonAdd).
+export function watcherBoonAdd(t, save) {
+  for (const id of Array.isArray(save?.watcher?.boons) ? save.watcher.boons : []) { const b = typeof id === "string" && Object.hasOwn(WATCHER_ARC.boons, id) ? WATCHER_ARC.boons[id] : null; if (b) for (const k of Object.keys(t)) t[k] += Number(b[k]) || 0; }
+  return t;
 }
 // The four thresholds, in the order they are passed (docs/narrative-bible.md section 9).
 export const WATCHER_THRESHOLDS = Object.freeze(["lid", "eye", "slash", "tools"]);
