@@ -15,7 +15,7 @@
 //   storm    Stormkraken: a tentacle at a time, and an ink cloud that darkens the sea around the Wayfarer.
 // Every strike is telegraphed first; submerged creatures are hidden and untargetable. Data and pure rules: game.ts
 // supplies the world (water test, hurt, pull) and calls `updateSeaCreature` from its enemy loop.
-import { hashSeed } from "./random.js?v=r1292-ccd8f81f983d";
+import { hashSeed } from "./random.js?v=r1300-cf23cbb8c19e";
 
 export const SEA_HABITATS = {
   open: ["ocean", "deepOcean", "lakeWater"],

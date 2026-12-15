@@ -7,7 +7,7 @@
 // borders wavered by noise. Each cell rolls one number u in [0, 1) on its own hash; each version of this table gives a realm to a
 // further band of u (`bands`), always carved out of what was still `ordinary`, so a cell keeps its realm in every later version.
 // Only sections first seen with a version hold a realm (the atlas pins `farVersion`); ground seen before keeps none. Pure.
-import { hashSeed, byHash } from "./random.js?v=r1292-ccd8f81f983d";
+import { hashSeed, byHash } from "./random.js?v=r1300-cf23cbb8c19e";
 
 export const FAR_REALMS = {
   version: 6, start: 1000, cell: 40, warp: 9, // 5 (719): the Ink Wastes; 6 (720): the folk realms; // 2 (release 715): the pockets (FAR_POCKETS); 3 (716): the civilisations (FAR_CIVS); 4 (717): the Storm Halls' people
@@ -77,7 +77,7 @@ export function farPocketAt(seed, rx, ry, version, region) {
 export function populatePocket(map, seed, rx, ry, pocket) {
   if (!map || !pocket || map.farPocket) return map; map.farPocket = pocket.type;
   const kinds = pocket.kinds, pick = (k) => kinds[hashSeed(`${seed}:far-pocket:kind:${rx}:${ry}:${k}`) % kinds.length], spawns = (map.enemySpawns ||= []);
-  spawns.forEach((e, i) => { if (e.packOverworld || !(e.ambient || e.passiveBehavior || e.shelterAmbush || e.districtResident || e.boss || e.elite || e.gatePredator || e.foundryId || e.viewportHuntId || e.domainId || e.huntInstanceId || e.worldBeast || e.questingBeast || e.skirmishId)) e.kind = pick(`c${i}`); }); // every ordinary creature (hunt, domain, ambient and named foes keep theirs)
+  spawns.forEach((e, i) => { if (e.packOverworld || !(e.ambient || e.passiveBehavior || e.shelterAmbush || e.districtResident || e.boss || e.elite || e.gatePredator || e.foundryId || e.viewportHuntId || e.domainId || e.huntInstanceId || e.worldBeast || e.questingBeast || e.skirmishId || e.lidwarden)) e.kind = pick(`c${i}`); }); // every ordinary creature (hunt, domain, ambient and named foes keep theirs; the Lidwardens too, watcher-eye.ts)
   const width = Number(map.width) || 32, height = Math.floor((map.tiles?.length || 1024) / width), taken = [...spawns, ...(map.objects || [])].filter((q) => Number.isFinite(q?.x));
   const open = (map.tiles || []).filter((t) => !t.blocked && !t.environment && !t.structure && !t.buildingId && t.x > 2 && t.y > 2 && t.x < width - 3 && t.y < height - 3 && taken.every((q) => Math.hypot(q.x - t.x, q.y - t.y) >= FAR_POCKETS.spacing))
     .sort(byHash((a) => `${seed}:far-pocket:spot:${rx}:${ry}:${a.x}:${a.y}`));
@@ -210,7 +210,7 @@ export const FAR_INK = { share: .5, extra: 3, kinds: ["inkPool", "inkGriffin", "
   painted: ["thunderhorn", "siegeBeetle", "cinderSeraph", "riftLynx", "graveLantern", "veilSpinner", "lumenWraith", "mirrorShade"] };
 export function populateInk(map, seed, rx, ry) {
   if (!map || map.farInkPopulated) return map; map.farInkPopulated = true; map.farInk = true;
-  const I = FAR_INK, spawns = (map.enemySpawns ||= []), h = (k) => hashSeed(`${seed}:far-ink:${rx}:${ry}:${k}`), ordinary = (e) => e.packOverworld || !(e.ambient || e.passiveBehavior || e.shelterAmbush || e.districtResident || e.boss || e.elite || e.gatePredator || e.foundryId || e.viewportHuntId || e.domainId || e.huntInstanceId || e.worldBeast || e.questingBeast || e.skirmishId);
+  const I = FAR_INK, spawns = (map.enemySpawns ||= []), h = (k) => hashSeed(`${seed}:far-ink:${rx}:${ry}:${k}`), ordinary = (e) => e.packOverworld || !(e.ambient || e.passiveBehavior || e.shelterAmbush || e.districtResident || e.boss || e.elite || e.gatePredator || e.foundryId || e.viewportHuntId || e.domainId || e.huntInstanceId || e.worldBeast || e.questingBeast || e.skirmishId || e.lidwarden); // the Lidwardens keep their own bodies (watcher-eye.ts)
   spawns.forEach((e, i) => { if (!ordinary(e)) return; if ((h(`s${i}`) % 1000) / 1000 < I.share) e.kind = I.kinds[h(`k${i}`) % I.kinds.length]; else if (!e.packOverworld) { e.kind = I.painted[h(`o${i}`) % I.painted.length]; e.packOverworld = true; } });
   const width = Number(map.width) || 32, height = Math.floor((map.tiles?.length || 1024) / width), taken = [...spawns, ...(map.objects || [])].filter((q) => Number.isFinite(q?.x));
   const open = (map.tiles || []).filter((t) => !t.blocked && !t.environment && !t.structure && !t.buildingId && t.x > 2 && t.y > 2 && t.x < width - 3 && t.y < height - 3).sort((a, b) => h(`p${a.x},${a.y}`) - h(`p${b.x},${b.y}`));

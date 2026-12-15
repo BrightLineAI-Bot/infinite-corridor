@@ -44,13 +44,13 @@
 // game's clocks (GAME_CLOCKS: a pause shifts them). Saved: the ward, vortex, Riptide and Storm Hands clocks and Slipstream's clock
 // (RESUME_GAME_CLOCKS) and its stacks (playerRuntime.gourdSlip); the live water is dropped by a reload (a churning vortex goes
 // without a clap).
-import { unharmablePerson } from "./townsfolk.js?v=r1292-ccd8f81f983d"; // no non-hostile person can be harmed
-import { perfectLo, perfectHi } from "./glyphs.js?v=r1292-ccd8f81f983d";
-import { soakFoe, electrified, cloudWorn } from "./cloudfront.js?v=r1292-ccd8f81f983d"; // Soaked is the Cloudfront's status, reused; Storm Hands reads its Electrified
-import { pulseGate, refillPulse } from "./sky-hammer.js?v=r1292-ccd8f81f983d"; // vortex ticks pass glyphs and on-hit Echoes only through the pulse gate
-import { hashSeed } from "./random.js?v=r1292-ccd8f81f983d";
-import { FIND_PLACE, reachableFindTile, settleFindSpot } from "./landscape.js?v=r1292-ccd8f81f983d"; // where a find may stand (reachable ground)
-import { BENDERS_GOURD_ITEM, isBendersGourd, ensureBendersGourd } from "./items.js?v=r1292-ccd8f81f983d";
+import { unharmablePerson } from "./townsfolk.js?v=r1300-cf23cbb8c19e"; // no non-hostile person can be harmed
+import { perfectLo, perfectHi } from "./glyphs.js?v=r1300-cf23cbb8c19e";
+import { soakFoe, electrified, cloudWorn } from "./cloudfront.js?v=r1300-cf23cbb8c19e"; // Soaked is the Cloudfront's status, reused; Storm Hands reads its Electrified
+import { pulseGate, refillPulse } from "./sky-hammer.js?v=r1300-cf23cbb8c19e"; // vortex ticks pass glyphs and on-hit Echoes only through the pulse gate
+import { hashSeed } from "./random.js?v=r1300-cf23cbb8c19e";
+import { FIND_PLACE, reachableFindTile, settleFindSpot } from "./landscape.js?v=r1300-cf23cbb8c19e"; // where a find may stand (reachable ground)
+import { BENDERS_GOURD_ITEM, isBendersGourd, ensureBendersGourd } from "./items.js?v=r1300-cf23cbb8c19e";
 export { isBendersGourd, ensureBendersGourd };
 
 const enemyBodyRadius = (e) => Math.max(.28, Number(e?.bodyRadius) || .38); // combat.ts enemyBodyRadius, restated (a leaf)

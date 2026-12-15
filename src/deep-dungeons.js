@@ -1,6 +1,6 @@
-import { hashSeed, rng } from "./random.js?v=r1292-ccd8f81f983d";
-import { populateDungeonEncounters } from "./arenas.js?v=r1292-ccd8f81f983d";
-import { annotateDungeon } from "./dungeon-framework.js?v=r1292-ccd8f81f983d";
+import { hashSeed, rng } from "./random.js?v=r1300-cf23cbb8c19e";
+import { populateDungeonEncounters } from "./arenas.js?v=r1300-cf23cbb8c19e";
+import { annotateDungeon } from "./dungeon-framework.js?v=r1300-cf23cbb8c19e";
 
 export const DEEP_DUNGEON_SCHEMA_VERSION = 3;
 // Release 735: placement version of deep-v2 dungeons, pinned per history (`deepPlacement`, game.ts generatePinnedDungeon) for

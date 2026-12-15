@@ -19,8 +19,8 @@
 // left: paused with the game, saved with its section). A confused foe struck by the roll (`infight` %, hashed per foe and pulse) turns on
 // the nearest other foe within `reach` and strikes it (`share` of its own damage, every `every` s). World beasts and bosses are confused
 // for only `bossShare` of the time and never turn on others. Over each confused foe's head turn little stone eyes (the tell).
-import { hashSeed } from "./random.js?v=r1292-ccd8f81f983d";
-import { LETHAL_KINDS } from "./landscape.js?v=r1292-ccd8f81f983d";
+import { hashSeed } from "./random.js?v=r1300-cf23cbb8c19e";
+import { LETHAL_KINDS } from "./landscape.js?v=r1300-cf23cbb8c19e";
 
 export const ANKYLO_STATUE = {
   version: 1,

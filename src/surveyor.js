@@ -8,8 +8,8 @@
 // not found (so the notes read in order however the crossings fall) and its page of notes, kept in the Journal. A crossing
 // gives at most one link. Part two (his statue at the edge of the Far Sleep, and the last map) is still to come.
 // State: save.lore.surveyor = { links: [index...], where: { index: dungeonId } } (additive; ensureSurveyor). Pure rules: no DOM.
-import { hashSeed } from "./random.js?v=r1292-ccd8f81f983d";
-import { arcanaRate, regionVersionOf, regionFrame } from "./lore.js?v=r1292-ccd8f81f983d";
+import { hashSeed } from "./random.js?v=r1300-cf23cbb8c19e";
+import { arcanaRate, regionVersionOf, regionFrame } from "./lore.js?v=r1300-cf23cbb8c19e";
 
 export const SURVEYOR = { links: 12, chance: .14, minRing: 8, minFromEntry: 6 };
 // His field notes, one per link, in the order they are found. Original writing for the game. The lengths of the same
@@ -28,6 +28,9 @@ export const SURVEYOR_NOTES = [
   "Eighty-seven. I have drawn every crossing I mapped onto one sheet, the way a surveyor should. The sheet is the shape of something. I will not write down what.",
   "Ninety-eight. The last link, and the last length. I measured the ground I came in by, the first section at the Refuge cairn, and found it exactly as long as everything I have measured since, put together. Lay the links end to end, whoever you are, and look at what they draw.",
 ];
+// The Watcher's arc, step 3b (the Measure's beat): with the sixth link, a second slip folded inside its page. Corwin's notes are
+// never changed; the slip is its own line, under The Watcher.
+export const SURVEYOR_SIXTH = { at: 6, slip: "Folded inside the page, a second slip in the same cramped hand: \"Measured out past the last cairn, to an eye. It measured back.\"" };
 export const SURVEYOR_LENGTHS = [32, 33, 35, 38, 42, 47, 53, 60, 68, 77, 87, 98];
 
 export function ensureSurveyor(save) {
@@ -123,8 +126,8 @@ export function takeSurveyorLink(save, o, dungeonId) {
 // FAR_SLEEP_DEPTH along the line from the Refuge through the crossing of the twelfth link, stands his statue
 // (`surveyorStatueSection`, recorded once as save.lore.surveyor.statue so it never moves). Touching it closes the thread
 // (`statueSeen`). Original writing for the game.
-import { FAR_SLEEP_DEPTH, LETHAL_KINDS, canStep, farSleepSection } from "./landscape.js?v=r1292-ccd8f81f983d";
-import { saveFrame, toFrame, turnSection } from "./journey-start.js?v=r1292-ccd8f81f983d";
+import { FAR_SLEEP_DEPTH, LETHAL_KINDS, canStep, farSleepSection } from "./landscape.js?v=r1300-cf23cbb8c19e";
+import { saveFrame, toFrame, turnSection } from "./journey-start.js?v=r1300-cf23cbb8c19e";
 
 export const SURVEYOR_STATUE_LINES = [
   "A man in a surveyor's coat, kneeling, carved from the same pale stone as the Far Sleep's terraces. One end of a brass chain is pinned under his boot; the rest runs up along his arm to the hand that holds it, the way you hold a chain to read a length.",

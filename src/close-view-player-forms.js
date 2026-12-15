@@ -1,6 +1,6 @@
 // Authored Close View geometry for player states whose ordinary renderer changes the whole silhouette.
 // This module is deliberately data-only: callers decide when the real equipment/runtime state selects a key.
-import { bevel, block, curvedTube, ellipsoid, membrane, part, prism, ringLoft, verticalLoft, taper } from './close-view-mesh.js?v=r1292-ccd8f81f983d';
+import { bevel, block, curvedTube, ellipsoid, membrane, part, prism, ringLoft, verticalLoft, taper } from './close-view-mesh.js?v=r1300-cf23cbb8c19e';
 
 const coat = 0x303934, hem = 0x28312e, leather = 0x302b29, amber = 0xf3a55c;
 const iron = 0x34383d, ironEdge = 0x171a1d, worn = 0x747a80, glass = 0x31505b;
@@ -529,7 +529,7 @@ export const CLOSE_VIEW_PLAYER_FORM_MODELS = Object.freeze({
   playerEmberForm: emberForm,
 });
 
-export { CLOSE_VIEW_PLAYER_FORM_PROFILES } from './close-view-player-presentation.js?v=r1292-ccd8f81f983d';
+export { CLOSE_VIEW_PLAYER_FORM_PROFILES } from './close-view-player-presentation.js?v=r1300-cf23cbb8c19e';
 // The Ascetic's Headdress kits (his, and hers with the chest wrap): one bone a piece, as the crystal kit.
 export const CLOSE_VIEW_ASCETIC_KIT = Object.freeze(asceticKit.map(({node,color,glow,vertices})=>Object.freeze({node,color,glow,vertices:Object.freeze(vertices)})));
 export const CLOSE_VIEW_ASCETIC_KIT_TRIANGLES = asceticKit.reduce((n,p)=>n+p.vertices.length/3,0);
@@ -546,3 +546,11 @@ export const CLOSE_VIEW_LIKENESS = Object.freeze({ colors: Object.freeze({ glaze
 const LIKENESS_RECOLOR=(()=>{const K=CLOSE_VIEW_CALLOW.colors,L=CLOSE_VIEW_LIKENESS.colors;return new Map([[K.bone,L.glaze],[K.red,L.rim],[K.slit,L.slit],[K.vent,L.vent]]);})();
 export const CLOSE_VIEW_LIKENESS_KIT = Object.freeze(CLOSE_VIEW_CALLOW_KIT.map((p,i)=>{const head=p.node===3,color=head&&p.color===CLOSE_VIEW_CALLOW.colors.red?CLOSE_VIEW_LIKENESS.colors.seam:LIKENESS_RECOLOR.get(p.color)??p.color;return Object.freeze({node:p.node,color,glow:p.glow,vertices:p.vertices});}));
 export const CLOSE_VIEW_LIKENESS_KIT_TRIANGLES = CLOSE_VIEW_LIKENESS_KIT.reduce((n,p)=>n+p.vertices.length/3,0);
+// The Watcher's Mantle (cosmetics.ts 'mantle:armour'; the Watcher's arc, step 10): "the suit with the face covering gone and the open eye
+// where the face was". Callow's kit and plate (the same pieces and vertices, so the same triangles and the same head fit), recoloured:
+// the kit back in the Wayfarer's own plate and bronze; on the face the plate, its stripe, its cheek bars and its vents gone to the dark
+// behind them, and the slit across the eyes lit pale: one long open eye.
+export const CLOSE_VIEW_MANTLE = Object.freeze({ colors: Object.freeze({ dark: 0x07060c, eye: 0xece6ff }), eyeGlow: 2.4 });
+const MANTLE_RECOLOR=(()=>{const K=CLOSE_VIEW_CALLOW.colors;return new Map([[K.bone,KIT.plate],[K.red,KIT.rim]]);})();
+export const CLOSE_VIEW_MANTLE_KIT = Object.freeze(CLOSE_VIEW_CALLOW_KIT.map((p)=>{const K=CLOSE_VIEW_CALLOW.colors,M=CLOSE_VIEW_MANTLE,head=p.node===3,eye=head&&p.color===K.slit,color=head?(eye?M.colors.eye:M.colors.dark):MANTLE_RECOLOR.get(p.color)??p.color;return Object.freeze({node:p.node,color,glow:eye?M.eyeGlow:head?1:p.glow,vertices:p.vertices});}));
+export const CLOSE_VIEW_MANTLE_KIT_TRIANGLES = CLOSE_VIEW_MANTLE_KIT.reduce((n,p)=>n+p.vertices.length/3,0);

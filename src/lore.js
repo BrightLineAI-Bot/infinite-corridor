@@ -4,9 +4,9 @@
 // fragments (about 20, differing by Reading) listed in the Reciter's Tome; a Reading whose fragments are all found is
 // mastered. Lines a player has heard are remembered (one bitset per voice), so nobody repeats a line until
 // that voice is exhausted. Pure data and rules: no DOM, no randomness beyond the seeded `pick` passed in.
-import { RECITATIONS } from "./recitations.js?v=r1292-ccd8f81f983d";
-import { hashSeed } from "./random.js?v=r1292-ccd8f81f983d";
-import { IDENTITY_FRAME, START_FRAME, activeFrame, frameFor, toFrame, turnBearing } from "./journey-start.js?v=r1292-ccd8f81f983d";
+import { RECITATIONS } from "./recitations.js?v=r1300-cf23cbb8c19e";
+import { hashSeed } from "./random.js?v=r1300-cf23cbb8c19e";
+import { IDENTITY_FRAME, START_FRAME, activeFrame, frameFor, toFrame, turnBearing } from "./journey-start.js?v=r1300-cf23cbb8c19e";
 
 export const LORE_VERSION = 1;
 // Distance bands, in sections from the origin (|rx| + |ry|).
@@ -94,6 +94,7 @@ export function ensureLore(s) {
   if (l.inscriptions !== undefined) s.lore.inscriptions = [...new Set((Array.isArray(l.inscriptions) ? l.inscriptions : []).filter((id) => typeof id === "string"))];
   if (l.murals !== undefined) s.lore.murals = [...new Set((Array.isArray(l.murals) ? l.murals : []).filter((id) => typeof id === "string"))]; // release 795: the grand halls' murals read (pentagon-halls.ts); unknown ids kept
   if (l.hushed !== undefined) s.lore.hushed = typeof l.hushed === "string" && /^[0-9a-f]{0,16}$/.test(l.hushed) ? l.hushed : ""; // the hushed lines heard (WAYFARER_DREAD), once any is
+  if (l.hushedAfter !== undefined) s.lore.hushedAfter = typeof l.hushedAfter === "string" && /^[0-9a-f]{0,16}$/.test(l.hushedAfter) ? l.hushedAfter : ""; // step 8: the after-ending lines heard (HUSHED_AFTER_LINES), once any is
   if (l.inscribedAt !== undefined) s.lore.inscribedAt = Object.fromEntries(Object.entries(l.inscribedAt && typeof l.inscribedAt === "object" ? l.inscribedAt : {}).filter(([, id]) => typeof id === "string"));
   return s;
 }
@@ -313,6 +314,12 @@ export const WAYFARER_DREAD = {
     far: 7, // a fleeing creature stops this far off
     cooldown: 25, // seconds after one cowers before another may
   },
+  // The Watcher's arc, step 8 (docs/narrative-bible.md section 9, "After either ending"): ground first seen after the Watcher's ending
+  // carries `version` here instead (the section's Atlas entry, a crossing's history; watcher-after.ts dreadGroundVersion). There
+  // people hush more often (`speech`), and from a pool of their own (HUSHED_AFTER_LINES; save.lore.hushedAfter), lesser creatures
+  // cower more readily (`cower`, a multiplier on every chance), and the returning Glimpses may be offered (watcher-after.ts). Ground
+  // first seen before keeps its version and everything it had. The hashes keep version 1 in their keys.
+  watched: { version: 2, speech: { traveler: .04, reciter: .032, villager: .048 }, cower: 1.5 },
 };
 // Original lines: quiet, in no one book's voice, of a figure the speaker does not see is standing in front of them.
 export const HUSHED_LINES = [
@@ -331,6 +338,26 @@ export const HUSHED_LINES = [
   "Hush. It might be near. Forgive me. You've a kind face, what I can see of it.",
   "Everything out there is afraid of something. I keep wondering what it's afraid of.",
 ];
+// After the Watcher's ending (step 8): what people say, more quietly still, on ground first seen afterwards. Original lines; none names
+// the Wayfarer, the eye or the lid outright.
+export const HUSHED_AFTER_LINES = [
+  "They kept it shut for a reason.",
+  "The fire on the ridge went out two nights back. Nobody has gone up to light it.",
+  "My father kept a lamp in the window every night of his life. I put it out last week. I couldn't tell you why.",
+  "Someone came back along the old road from out there. Nobody comes back along that road.",
+  "The shrines are standing open. Who opens a tomb and takes nothing?",
+  "I dreamed I was being written down, and then the pen stopped. I woke up cold.",
+  "Don't look at its hands. Look at the road. It'll pass.",
+  "We used to tell the children it sees you. We've stopped telling them that.",
+  "The keepers came down off the hills. They won't say what they were keeping.",
+  "Since the frost the crows sit facing away from the road. Every one of them.",
+  "Whatever was watching us has stopped. That ought to feel better than it does.",
+  "My sister writes down every day. This week the ink won't take, as if the page were somewhere else.",
+];
+export const HUSHED_AFTER_WARDEN_LINES = [
+  "Captain says the gate can stand open now. Nothing out there left to keep out, he says. He sleeps beside it all the same.",
+  "We were told to stand aside for the masked one. Now we're told to stand aside and not look.",
+];
 export const HUSHED_WARDEN_LINES = [
   "We hold this gate against everything that walks. Nearly everything.",
   "Captain says if the masked one comes, open the gate and stand aside. So we would.",
@@ -338,6 +365,8 @@ export const HUSHED_WARDEN_LINES = [
 const dreadLevel = (level) => { let m = 0; for (const [from, k] of WAYFARER_DREAD.cower.levels) if ((Number(level) || 1) >= from) m = k; return m; };
 // Is the dread live at this place: the version pinned on its Atlas entry or its crossing's history (0 or missing: not).
 export const dreadLive = (version) => Number(version) >= WAYFARER_DREAD.version;
+// Is the dread raised here: ground first seen after the Watcher's ending (step 8; WAYFARER_DREAD.watched)?
+export const dreadWatched = (version) => Number(version) >= WAYFARER_DREAD.watched.version;
 // Who may hush: travellers (not the wandering cartographer or the Elders), reciters, and a hamlet's folk and wardens. Named people
 // (the cook, the farmer, the quarry keeper, the cairn keeper, Ilse) keep their own words.
 export function hushedSpeaker(o) {
@@ -351,17 +380,19 @@ export function hushedSpeaker(o) {
 export function hushesNow(seed, o, n, version) {
   const role = hushedSpeaker(o);
   if (!role || !dreadLive(version)) return false;
-  return (hashSeed(`${seed}:hushed:v${WAYFARER_DREAD.version}:${o.id || o.name}:${n}`) % 10000) / 10000 < WAYFARER_DREAD.speech[role];
+  return (hashSeed(`${seed}:hushed:v${WAYFARER_DREAD.version}:${o.id || o.name}:${n}`) % 10000) / 10000 < (dreadWatched(version) ? WAYFARER_DREAD.watched.speech : WAYFARER_DREAD.speech)[role];
 }
 // The hushed line: an unheard one first (a hashed choice), recorded in save.lore.hushed; once all are heard, any. Wardens have their own.
-export function hushedLine(save, o, n) {
+// With `watched` (ground first seen after the Watcher's ending), the after pool and its own record (save.lore.hushedAfter).
+export function hushedLine(save, o, n, watched = false) {
   ensureLore(save);
-  if (o.guard) return HUSHED_WARDEN_LINES[hashSeed(`${save.seed}:hushed-warden:${o.id}`) % HUSHED_WARDEN_LINES.length];
-  const heard = save.lore.hushed || "", fresh = [];
-  for (let i = 0; i < HUSHED_LINES.length; i++) if (!bitGet(heard, i)) fresh.push(i);
-  const pool = fresh.length ? fresh : HUSHED_LINES.map((_, i) => i), at = pool[hashSeed(`${save.seed}:hushed-line:${o.id || o.name}:${n}`) % pool.length];
-  save.lore.hushed = bitSet(heard, at);
-  return HUSHED_LINES[at];
+  const wardens = watched ? HUSHED_AFTER_WARDEN_LINES : HUSHED_WARDEN_LINES, lines = watched ? HUSHED_AFTER_LINES : HUSHED_LINES, field = watched ? "hushedAfter" : "hushed";
+  if (o.guard) return wardens[hashSeed(`${save.seed}:hushed-warden:${o.id}`) % wardens.length];
+  const heard = save.lore[field] || "", fresh = [];
+  for (let i = 0; i < lines.length; i++) if (!bitGet(heard, i)) fresh.push(i);
+  const pool = fresh.length ? fresh : lines.map((_, i) => i), at = pool[hashSeed(`${save.seed}:hushed-line:${o.id || o.name}:${n}`) % pool.length];
+  save.lore[field] = bitSet(heard, at);
+  return lines[at];
 }
 // A speaker's hushed speech, or null when they speak as usual this time. Each hushes at most once (`o.hushed`).
 export function hushedSpeech(save, o, version) {
@@ -369,22 +400,23 @@ export function hushedSpeech(save, o, version) {
   const n = (Number(o.hushTalk) || 0) + 1; o.hushTalk = n;
   if (!hushesNow(save.seed, o, n, version)) return null;
   o.hushed = true;
-  const line = hushedLine(save, o, n);
+  const line = hushedLine(save, o, n, dreadWatched(version));
   if (o.reciter) return `${o.name} breaks off, and says more quietly: “${line}”`;
   return `${o.name}${o.role ? ` (${o.role})` : ""}, lowering their voice: “${line}”`;
 }
 // The chance a creature that has just noticed the Wayfarer cowers instead (0 for nearly everything). `ordinary` is whether
 // enemy-behaviour.ts counts it as an ordinary creature (bosses, elites, world beasts, guardians and the like are not).
-export function cowerChance(e, level, ordinary = true) {
+// `watched`: ground first seen after the Watcher's ending, where every chance is WAYFARER_DREAD.watched.cower times as great.
+export function cowerChance(e, level, ordinary = true, watched = false) {
   const C = WAYFARER_DREAD.cower;
   if (!e || !ordinary || e.dead || C.never.test(String(e.kind || ""))) return 0;
   if (e.boss || e.eliteId || e.elite || e.worldBeast || e.questingBeast || e.dungeonRole || e.packGuardian || e.gatePredator || e.marginWarden || e.pentBoss || e.farArrayBoss || e.buildingGuardian) return 0;
   const row = C.kinds[e.kind];
-  return row ? row[0] * dreadLevel(level) : 0;
+  return row ? row[0] * dreadLevel(level) * (watched ? WAYFARER_DREAD.watched.cower : 1) : 0;
 }
 // Whether this creature cowers (hashed from its id: the same creature always chooses the same), and how: null, or { mode, time }.
-export function cowerRoll(e, level, ordinary = true) {
-  const p = cowerChance(e, level, ordinary);
+export function cowerRoll(e, level, ordinary = true, watched = false) {
+  const p = cowerChance(e, level, ordinary, watched);
   if (!(p > 0) || (hashSeed(`${e.id}:dread:v${WAYFARER_DREAD.version}`) % 10000) / 10000 >= p) return null;
   const mode = WAYFARER_DREAD.cower.kinds[e.kind][1], [lo, hi] = WAYFARER_DREAD.cower.time[mode];
   return { mode, time: lo + (hashSeed(`${e.id}:dread-time`) % 1000) / 1000 * (hi - lo) };

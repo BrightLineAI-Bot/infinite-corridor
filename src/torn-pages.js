@@ -9,9 +9,9 @@
 // normalised here). Deeper crossings hold pages more often (`deepBonus` per band). Not listed among the Journal's Active quests
 // (Tim, release 581); each page read is written in the Journal, and the Reciter's Tome keeps the book with no title (main.ts).
 // All writing is original to the game. Pure rules: no DOM.
-import { hashSeed } from "./random.js?v=r1292-ccd8f81f983d";
-import { READINGS, READING_ORDER, READING_BANDS, readingAt } from "./lore.js?v=r1292-ccd8f81f983d";
-import { frameFor } from "./journey-start.js?v=r1292-ccd8f81f983d";
+import { hashSeed } from "./random.js?v=r1300-cf23cbb8c19e";
+import { READINGS, READING_ORDER, READING_BANDS, readingAt } from "./lore.js?v=r1300-cf23cbb8c19e";
+import { frameFor } from "./journey-start.js?v=r1300-cf23cbb8c19e";
 
 export const TORN_PAGES = { chance: .06, deepBonus: .02, minDepth: 2, title: "A book with no title" };
 // What each page says. A page never names the book it was torn from, nor the Reading's book.
@@ -59,10 +59,14 @@ export function addTornPage(map, save, dungeonId) {
   (map.objects ||= []).push(o); return o;
 }
 // Reading it. Returns { ok, first, done, message, text }.
+// The Watcher's arc, step 3b (the Page's beat): from the fourth page found on, a shut eyelid is drawn in the page's margin. The
+// pages' own words are never changed; the margin is told after them.
+export const PAGE_EYELID = { from: 4, line: "In the margin, small and careful, someone has drawn an eye with its lid shut." };
 export function readTornPage(save, o) {
   const text = PAGE_TEXT[o?.reading]; if (!text) return { ok: false, message: "The paper is blank." };
   save.lore ||= {}; ensurePageState(save); const pages = (save.lore.pages ||= {}), first = !pages[o.reading];
   if (first) pages[o.reading] = o.dungeonId || ""; o.state = "read"; o.name = "A torn page, read";
   const n = pagesFound(save).length, total = READING_ORDER.length, done = first && n >= total;
-  return { ok: true, first, done, text, message: `A page torn from a book with no title. "${text}…" The page ends there.${first ? (done ? ` ${PAGES_FINAL}` : ` (${n} of ${total} pages.)`) : ""}` };
+  const lid = first && n >= PAGE_EYELID.from;
+  return { ok: true, first, done, text, eyelid: lid, message: `A page torn from a book with no title. "${text}…" The page ends there.${lid ? ` ${PAGE_EYELID.line}` : ""}${first ? (done ? ` ${PAGES_FINAL}` : ` (${n} of ${total} pages.)`) : ""}` };
 }

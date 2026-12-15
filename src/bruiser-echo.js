@@ -3,9 +3,9 @@
 // glyph proc), so it is no hit and nothing chains. Runtime only (game._circuit, made once a game: a fixed slot list, module scratch for
 // the chain); a reload drops the contacts and charges, as the other Echo marks. Nothing allocated per hit beyond the visual records
 // the other Echoes push too (glyphVisuals, which the game ages out).
-import { CIRCUIT_ECHO_ID, CLOSED_CIRCUIT } from "./bruisers.js?v=r1292-ccd8f81f983d";
-import { hasEcho } from "./echoes.js?v=r1292-ccd8f81f983d";
-import { unharmablePerson } from "./townsfolk.js?v=r1292-ccd8f81f983d";
+import { CIRCUIT_ECHO_ID, CLOSED_CIRCUIT } from "./bruisers.js?v=r1300-cf23cbb8c19e";
+import { hasEcho } from "./echoes.js?v=r1300-cf23cbb8c19e";
+import { unharmablePerson } from "./townsfolk.js?v=r1300-cf23cbb8c19e";
 
 const C = CLOSED_CIRCUIT;
 const hyp = (x, y) => Math.sqrt(x * x + y * y);

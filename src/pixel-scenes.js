@@ -37,8 +37,8 @@
 //
 // Captions are drawn in the pixel font (capitals, 7 pixels tall) and wrap to the frame. Every scene, story and
 // Glimpse here is listed in the Scene Theatre, so a new one can be watched in the game as soon as it is added.
-import { TOMB, wayfarerSprite, strangerSprite, SIGIL } from "./pixel-figures.js?v=r1292-ccd8f81f983d";
-import { timePalette, composeScene } from "./pixel-compose.js?v=r1292-ccd8f81f983d";
+import { TOMB, wayfarerSprite, strangerSprite, SIGIL } from "./pixel-figures.js?v=r1300-cf23cbb8c19e";
+import { timePalette, composeScene } from "./pixel-compose.js?v=r1300-cf23cbb8c19e";
 
 // One palette for the night scenes: sky, aurora, slate, moss, pale shrine stone, water, lantern amber.
 export const NIGHT_PALETTE = {
@@ -351,6 +351,267 @@ function riftExtras(sc) {
     ],
   };
 }
+// Two signal fires on the far ridges (Kept, Out There): each a small ember on the ridge line and a flickering glow round it, the
+// farther one smaller and fainter and flickering out of step, as if answering. Laid over the horizon mist, before the near moor.
+function keptExtras(sc) {
+  const { w, h } = sc, ridgeY = (id, x, fall) => { const L = sc.layers.find((q) => q.id === id), P = L?.points || []; let best = null;
+    for (let i = 0; i + 1 < P.length; i++) { const [x0, y0] = P[i], [x1, y1] = P[i + 1]; if (x0 <= x && x <= x1 && x1 > x0) { best = y0 + (y1 - y0) * (x - x0) / (x1 - x0); break; } }
+    return best === null ? fall : Math.round(best); };
+  const near = { x: R(w * .72), y: ridgeY("far0", R(w * .72), R(h * .55)) }, far = { x: R(w * .27), y: ridgeY("far0", R(w * .27), R(h * .55)) };
+  const into = ["fa0", "fa1", "fa2", "fa3", "sky2", "sky3", "sky4", "sky5", "sky6", "md0", "md1", "md2", "md3", "md4"];
+  const fire = (p, r, amounts, k, tall) => [
+    { id: `keptFire${tall}`, kind: "glow", x: p.x, y: p.y - 1, r, squash: .75, tint: "am3", amounts, into, falloff: 1.8, dither: 1, flicker: .5, flickerK: k },
+    { kind: "mass", points: [[p.x - tall / 2, p.y + 1], [p.x, p.y - tall], [p.x + tall / 2, p.y + 1]], ramp: ["am2", "am3", "am4"], value: .8, texture: 0, lit: 0, jag: 0, seed: 905 + tall },
+  ];
+  const mist = sc.layers.find((q) => q.kind === "mist"); if (mist) mist.id ||= "horizonMist"; // over the horizon mist, so the fires show through it
+  return { after: mist ? mist.id : "far1", layers: [...fire(far, 5, [.3, .5], [5, 13], 2), ...fire(near, 9, [.35, .6, .8], [7, 19], 4)] };
+}
+// The Lid (the Watcher's arc, step 4): the line of fires out to the eye. Fires on the moor from near the frame's foot out to a
+// vanishing point on the horizon, each smaller, fainter and flickering out of step with the last; where the line ends no fire
+// burns, only a pale breath of light on the horizon, wide and low, as if something were looking up over the edge of the world.
+const KEPT_INTO = ["fa0", "fa1", "fa2", "fa3", "sky2", "sky3", "sky4", "sky5", "sky6", "md0", "md1", "md2", "md3", "md4"];
+function lidFire(p, r, tall, k, i, amounts) {
+  return [
+    { id: `lidFire${i}`, kind: "glow", x: p.x, y: p.y - 1, r, squash: .7, tint: "am3", amounts, into: KEPT_INTO, falloff: 1.8, dither: 1, flicker: .5, flickerK: k },
+    { kind: "mass", points: [[p.x - tall / 2, p.y + 1], [p.x, p.y - tall], [p.x + tall / 2, p.y + 1]], ramp: ["am2", "am3", "am4"], value: .8, texture: 0, lit: 0, jag: 0, seed: 931 + i },
+  ];
+}
+function lidLineExtras(sc, n = 6, faint = 1) {
+  const { w, h } = sc, near = { x: w * .8, y: h * .8 }, end = { x: w * .36, y: h * .605 }, layers = [];
+  for (let i = 0; i < n; i++) { const t = Math.pow(i / n, .7), x = R(near.x + (end.x - near.x) * t), y = R(near.y + (end.y - near.y) * t), s = 1 - t * .85;
+    layers.push(...lidFire({ x, y }, Math.max(3, R(10 * s)), Math.max(1, R(4 * s)), [5 + i * 2, 13 + i * 3], i, [.3 * faint * s + .1, .55 * faint * s + .1].map((v) => Math.min(.85, v)))); }
+  layers.push({ id: "lidEyeLight", kind: "glow", x: R(end.x - w * .04), y: R(end.y - 2), r: R(w * .2), squash: .22, tint: "lu3", amounts: [.08 * faint, .16 * faint], into: KEPT_INTO, falloff: 1.4, dither: 1 });
+  const mist = sc.layers.find((q) => q.kind === "mist"); if (mist) mist.id ||= "horizonMist";
+  return { after: mist ? mist.id : "far1", layers };
+}
+// Under the shrine: a ceiling of earth and roots over the frame's top, ragged where it was cut, and in the far wall a pale line.
+function lidTunnelExtras(sc) {
+  const { w, h } = sc, edge = []; for (let k = 0; k <= 12; k++) edge.push([R(w * k / 12), R(h * (.4 + .05 * Math.sin(k * 1.9) + (k % 3 ? .02 : -.02)))]);
+  const roof = [[-2, -2], [w + 2, -2], ...edge.slice().reverse()];
+  const cx = R(w * .56), cy = R(h * .5), cut = [[cx - 1, cy - 26], [cx + 1, cy - 26], [cx + 1, cy + 8], [cx - 1, cy + 8]];
+  return { after: "far1", layers: [
+    { id: "lidEarth", kind: "mass", points: roof, ramp: ["md0", "md1", "nr0"], value: .2, texture: .3, texScale: [3, 5], lit: .2, light: [0, 1], jag: .5, seed: 941 },
+    { id: "lidCut", kind: "mass", points: cut, ramp: ["gl0", "gl1", "lu3"], value: .6, texture: .2, texScale: [1, 3], lit: 0, jag: 0, seed: 942 },
+    { kind: "glow", x: cx, y: cy - 9, r: 14, squash: 1.6, tint: "lu3", amounts: [.12, .22], into: KEPT_INTO, falloff: 1.5, dither: 1, flicker: .2, flickerK: [9, 23] },
+  ] };
+}
+// The Eye (the Watcher's arc, step 5): the Lidwardens' keep and the three ways into it. Each is a few masses and glows over a
+// composed setting: a vault and black water for the drain, the keep's dark face and its ledges for the window, an arched door and
+// the glint of a turning key, and, inside, a wall, a window bricked up from within and a chair with its back to it.
+const EYE_INTO = ["st0", "st1", "st2", "st3", "st4", "md0", "md1", "md2", "md3", "md4", "nr0", "nr1", "nr2", "nr3", "fa0", "fa1", "fa2", "fa3", "sky2", "sky3", "sky4", "sky5", "sky6", "wa0", "wa1", "wa2", "wa3"];
+const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+// Where the Eye's layers go: just before the figures (over the setting's land, under the Wayfarer). Indoors the setting's open-air
+// foreground (its grass and near brush) is taken out, and a floor laid under the figures.
+function eyeAnchor(sc, indoors) {
+  if (indoors) sc.layers = sc.layers.filter((q) => q.kind !== "grass" && q.id !== "fore" && q.kind !== "stars");
+  const i = sc.layers.findIndex((q) => q.kind === "actor"), prev = sc.layers[Math.max(0, i - 1)]; prev.id ||= "eyeAnchor"; return prev.id;
+}
+const eyeFloor = (w, h, y, ramp, seed) => ({ id: `eyeFloor${seed}`, kind: "mass", points: rect(-2, y, w + 2, h + 2), ramp, value: .3, texture: .3, texScale: [6, 2], lit: .3, light: [0, -1], jag: 0, seed });
+function eyeSewerExtras(sc) {
+  const { w, h } = sc, vault = [[-2, -2], [w + 2, -2]]; for (let k = 12; k >= 0; k--) { const x = R(w * k / 12), arch = Math.abs(Math.sin((k / 12) * Math.PI * 3)); vault.push([x, R(h * (.3 + .12 * (1 - arch)))]); }
+  const water = [[-2, R(h * .74)], ...Array.from({ length: 13 }, (_, k) => [R(w * k / 12), R(h * (.74 + .006 * Math.sin(k * 2.1)))]), [w + 2, R(h * .74)], [w + 2, h + 2], [-2, h + 2]];
+  const gx = R(w * .78), gy = R(h * .2), bars = []; bars.push({ kind: "mass", points: rect(gx - 10, gy - 4, gx + 10, gy + 5), ramp: ["lu1", "lu2", "lu3"], value: .7, texture: 0, lit: 0, jag: 0, seed: 950 }); for (let i = 0; i < 5; i++) bars.push({ kind: "mass", points: rect(gx - 9 + i * 4, gy - 4, gx - 8 + i * 4, gy + 5), ramp: ["ink", "st0", "st1"], value: .2, texture: 0, lit: 0, jag: 0, seed: 951 + i });
+  return { after: eyeAnchor(sc, true), layers: [
+    { id: "eyeRoomS", kind: "mass", points: rect(-2, -2, w + 2, h + 2), ramp: ["ink", "st0", "st0"], value: .3, texture: .3, texScale: [5, 4], lit: .1, light: [0, 1], jag: 0, seed: 949 },
+    { id: "eyeVault", kind: "mass", points: vault, ramp: ["st1", "st2", "st3"], value: .35, texture: .35, texScale: [3, 2], lit: .45, light: [0, 1], jag: .3, seed: 950 },
+    { kind: "glow", x: gx, y: gy + 18, r: R(h * .2), squash: 2.2, tint: "lu3", amounts: [.1, .2, .3], into: EYE_INTO, falloff: 1.4, dither: 1 },
+    ...bars,
+    { id: "eyeWater", kind: "mass", points: water, ramp: ["wa0", "wa1", "wa2"], value: .3, texture: .25, texScale: [7, 1], lit: .4, light: [0, -1], jag: 0, seed: 955 },
+    { kind: "glow", x: gx, y: R(h * .78), r: R(w * .25), squash: .25, tint: "lu3", amounts: [.08, .16], into: EYE_INTO, falloff: 1.5, dither: 1, flicker: .15, flickerK: [11, 29] },
+  ] };
+}
+function eyeWindowExtras(sc) {
+  const { w, h } = sc, x0 = R(w * .52), x1 = R(w * .9), top = R(h * .12), foot = R(h * .8), ledges = [];
+  for (let i = 0; i < 4; i++) { const y = foot - R((foot - top) * (i + 1) / 5), x = i % 2 ? x0 - 8 : x0 - 12; ledges.push({ kind: "mass", points: rect(x, y, x0 + 1, y + 3), ramp: ["st2", "st3", "st4"], value: .6, texture: .2, texScale: [2, 1], lit: .6, light: [-1, -1], jag: 0, seed: 961 + i }); }
+  const sx = R((x0 + x1) / 2) - 4, sy = top + 6; // the shutter, on the crown's face
+  return { after: eyeAnchor(sc, false), layers: [
+    { kind: "glow", x: R((x0 + x1) / 2), y: top - 8, r: 10, squash: .8, tint: "am3", amounts: [.3, .55], into: EYE_INTO, falloff: 1.6, dither: 1, flicker: .5, flickerK: [7, 19] },
+    { id: "eyeKeep", kind: "mass", points: [[x0, foot], [x0, top], [x0 + 3, top - 4], [x0 + 6, top], [x1 - 6, top], [x1 - 3, top - 4], [x1, top], [x1, foot]], ramp: ["st0", "st1", "st2"], value: .25, texture: .3, texScale: [3, 3], lit: .35, light: [-1, -.4], jag: .1, seed: 960 },
+    ...ledges,
+    { kind: "glow", x: sx + 4, y: sy + 5, r: 16, squash: 1.2, tint: "am3", amounts: [.2, .4, .6], into: EYE_INTO, falloff: 1.6, dither: 1, flicker: .3, flickerK: [7, 17] },
+    { id: "eyeShutter", kind: "mass", points: rect(sx, sy, sx + 8, sy + 10), ramp: ["am2", "am3", "am4"], value: .7, texture: .1, texScale: [1, 2], lit: 0, jag: 0, seed: 965 },
+    { kind: "mass", points: [[sx + 8, sy], [sx + 12, sy + 2], [sx + 12, sy + 11], [sx + 8, sy + 10]], ramp: ["st1", "st2", "st3"], value: .5, texture: 0, lit: .6, light: [-1, 0], jag: 0, seed: 966 },
+  ] };
+}
+function eyeKeyExtras(sc) {
+  const { w, h } = sc, cx = R(w * .66), foot = R(h * .78), dw = 18, dh = 30, arch = [[cx - dw / 2, foot]]; for (let k = 0; k <= 8; k++) { const a = Math.PI * k / 8; arch.push([R(cx - Math.cos(a) * dw / 2), R(foot - dh + 6 - Math.sin(a) * 8)]); } arch.push([cx + dw / 2, foot]);
+  return { after: eyeAnchor(sc, true), layers: [
+    { id: "eyeWall", kind: "mass", points: rect(-2, -2, w + 2, foot), ramp: ["st1", "st2", "st3"], value: .35, texture: .35, texScale: [4, 3], lit: .3, light: [-1, -.5], jag: .1, seed: 970 },
+    { id: "eyeDoor", kind: "mass", points: arch, ramp: ["ink", "ink", "st0"], value: .3, texture: .25, texScale: [1, 4], lit: .15, light: [-1, 0], jag: 0, seed: 971 },
+    { kind: "glow", x: cx + 5, y: foot - 14, r: 7, squash: 1, tint: "am3", amounts: [.3, .6], into: EYE_INTO, falloff: 1.2, dither: 1, pulse: .3, pulseK: 1 },
+    { kind: "glow", x: R(w * .15), y: R(h * .45), r: R(w * .35), squash: 1, tint: "am3", amounts: [.05, .1, .15], into: EYE_INTO, falloff: 1.7, dither: 1, flicker: .2, flickerK: [5, 13] },
+    eyeFloor(w, h, foot, ["st1", "st2", "st3"], 972),
+  ] };
+}
+function eyeKeptExtras(sc) {
+  const { w, h } = sc, wx = R(w * .38), wy = R(h * .22), ww = R(w * .3), wh = R(h * .24), bricks = [];
+  for (let r = 0; r < 6; r++) for (let c = 0; c < 4; c++) { const bx = wx + 1 + c * R(ww / 4) + (r % 2 ? 2 : 0), by = wy + 1 + r * R(wh / 6); if (bx + R(ww / 4) - 2 > wx + ww) continue; bricks.push({ kind: "mass", points: rect(bx, by, bx + R(ww / 4) - 2, by + R(wh / 6) - 2), ramp: ["st1", "st2", "st3"], value: .4 + .1 * ((r + c) % 3), texture: .2, texScale: [1, 1], lit: .3, light: [-1, -1], jag: 0, seed: 981 + r * 4 + c }); }
+  const cx = R(w * .52), seat = R(h * .7), dark = ["ink", "nr0", "nr1"], chair = [
+    { kind: "mass", points: rect(cx - 9, seat - 26, cx + 9, seat - 2), ramp: dark, value: .35, texture: .15, texScale: [1, 3], lit: .35, light: [-1, -.5], jag: 0, seed: 991 }, // the back, toward us
+    { kind: "mass", points: rect(cx - 10, seat - 2, cx + 10, seat + 2), ramp: ["nr1", "nr2", "nr3"], value: .5, texture: 0, lit: .6, light: [-1, -1], jag: 0, seed: 992 }, // the seat, worn pale
+    { kind: "mass", points: rect(cx - 9, seat + 2, cx - 7, seat + 12), ramp: dark, value: .3, texture: 0, lit: .2, light: [-1, 0], jag: 0, seed: 993 },
+    { kind: "mass", points: rect(cx + 7, seat + 2, cx + 9, seat + 12), ramp: dark, value: .3, texture: 0, lit: .2, light: [-1, 0], jag: 0, seed: 994 },
+  ];
+  return { after: eyeAnchor(sc, true), layers: [
+    { id: "eyeRoom", kind: "mass", points: rect(-2, -2, w + 2, R(h * .74)), ramp: ["st0", "st1", "st2"], value: .2, texture: .3, texScale: [5, 4], lit: .25, light: [-1, .2], jag: 0, seed: 980 },
+    { id: "eyeBricked", kind: "mass", points: rect(wx - 2, wy - 2, wx + ww + 2, wy + wh + 2), ramp: ["ink", "st0", "st1"], value: .3, texture: 0, lit: 0, jag: 0, seed: 985 },
+    ...bricks,
+    { kind: "glow", x: R(w * .2), y: R(h * .5), r: R(w * .4), squash: 1, tint: "am3", amounts: [.06, .12, .18], into: EYE_INTO, falloff: 1.7, dither: 1, flicker: .2, flickerK: [5, 13] },
+    eyeFloor(w, h, R(h * .74), ["st1", "st2", "st3"], 986),
+    ...chair,
+  ] };
+}
+// The Slash and the Tools (the Watcher's arc, step 6). The folds: two daises answering across a dark hall with a pale arc between
+// them and a third light beyond the wall; a shelter's floor opening along its seam, light coming up through the crack; and where a
+// fold lets the Wayfarer out, a long crease across the land, the ground on its far side a shade paler, as a page is where it was
+// folded. The thin place: a hole dug in pale ground with a cold light coming up out of it; still, milk-pale water and a stone on an
+// islet; a room so clear its walls are only edges, a faint line running through the far one; and, from the far side, the line
+// running on to the horizon, where something low is lit from inside. Masses and glows over a composed setting, as the Eye's.
+function slashDaisExtras(sc) {
+  const { w, h } = sc, floor = R(h * .72), dais = (cx, i) => [
+    { kind: "mass", points: [[cx - 14, floor + 2], [cx - 10, floor - 3], [cx + 10, floor - 3], [cx + 14, floor + 2], [cx + 10, floor + 6], [cx - 10, floor + 6]], ramp: ["st1", "st2", "st3"], value: .5, texture: .2, texScale: [2, 1], lit: .5, light: [-1, -1], jag: 0, seed: 1001 + i },
+    { kind: "glow", x: cx, y: floor, r: 12, squash: .35, tint: "lu3", amounts: [.2, .4], into: EYE_INTO, falloff: 1.4, dither: 1, pulse: .3, pulseK: 1 },
+  ];
+  const a = R(w * .22), b = R(w * .62), arc = []; for (let k = 0; k <= 10; k++) { const t = k / 10; arc.push([R(a + (b - a) * t), R(floor - 6 - Math.sin(t * Math.PI) * h * .2)]); } for (let k = 10; k >= 0; k--) { const t = k / 10; arc.push([R(a + (b - a) * t), R(floor - 4 - Math.sin(t * Math.PI) * h * .2)]); }
+  return { after: eyeAnchor(sc, true), layers: [
+    { id: "slashHall", kind: "mass", points: rect(-2, -2, w + 2, floor), ramp: ["ink", "st0", "st1"], value: .25, texture: .3, texScale: [5, 4], lit: .15, light: [0, 1], jag: 0, seed: 1000 },
+    eyeFloor(w, h, floor, ["st0", "st1", "st2"], 1009),
+    ...dais(a, 0), ...dais(b, 1),
+    { id: "slashArc", kind: "mass", points: arc, ramp: ["lu2", "lu3", "lu3"], value: .7, texture: 0, lit: 0, jag: 0, seed: 1005 },
+    { kind: "glow", x: R(w * .9), y: R(h * .4), r: R(w * .14), squash: 1.3, tint: "lu3", amounts: [.08, .16, .24], into: EYE_INTO, falloff: 1.5, dither: 1, flicker: .2, flickerK: [7, 23] },
+  ] };
+}
+function slashSeamExtras(sc) {
+  const { w, h } = sc, floor = R(h * .62), seam = []; for (let k = 0; k <= 10; k++) seam.push([R(w * (.18 + .62 * k / 10)), R(floor + h * (.08 + .14 * k / 10) + (k % 2 ? 1 : -1))]); const lower = seam.map(([x, y]) => [x, y + 2]).reverse();
+  return { after: eyeAnchor(sc, true), layers: [
+    { id: "slashShelter", kind: "mass", points: rect(-2, -2, w + 2, floor), ramp: ["md0", "md1", "nr0"], value: .3, texture: .35, texScale: [3, 6], lit: .2, light: [-1, 0], jag: 0, seed: 1010 },
+    eyeFloor(w, h, floor, ["md1", "md2", "nr1"], 1011),
+    { id: "slashSeam", kind: "mass", points: [...seam, ...lower], ramp: ["gl0", "gl1", "lu3"], value: .8, texture: 0, lit: 0, jag: 0, seed: 1012 },
+    { kind: "glow", x: R(w * .5), y: R(floor + h * .15), r: R(w * .3), squash: .3, tint: "lu3", amounts: [.12, .24, .36], into: EYE_INTO, falloff: 1.4, dither: 1, flicker: .25, flickerK: [5, 17] },
+  ] };
+}
+function slashCreaseExtras(sc) {
+  const { w, h } = sc, y0 = R(h * .62), y1 = R(h * .98), line = []; for (let k = 0; k <= 12; k++) { const t = k / 12; line.push([R(w * (.05 + .7 * t)), R(y1 + (y0 - y1) * t + (k % 3 ? 0 : 1))]); }
+  const pale = [[w + 2, y0 - 2], ...line.slice().reverse(), [-2, y1 + 2], [w + 2, h + 2]], crease = [...line, ...line.map(([x, y]) => [x + 1, y + 2]).reverse()];
+  return { after: eyeAnchor(sc, false), layers: [
+    { id: "slashPale", kind: "mass", points: pale, ramp: ["nr1", "nr2", "nr3"], value: .55, texture: .2, texScale: [6, 2], lit: .5, light: [-1, -1], jag: .2, seed: 1020 },
+    { id: "slashCrease", kind: "mass", points: crease, ramp: ["ink", "nr0", "nr1"], value: .2, texture: 0, lit: 0, jag: 0, seed: 1021 },
+  ] };
+}
+function toolsDigExtras(sc) {
+  const { w, h } = sc, cx = R(w * .58), cy = R(h * .8), hole = []; for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; hole.push([R(cx + Math.cos(a) * 13), R(cy + Math.sin(a) * 4)]); }
+  const mound = [[cx + 14, cy + 2], [cx + 20, cy - 5], [cx + 27, cy - 6], [cx + 33, cy + 2]];
+  return { after: eyeAnchor(sc, false), layers: [
+    { id: "toolsMound", kind: "mass", points: mound, ramp: ["md1", "md2", "md3"], value: .45, texture: .4, texScale: [2, 2], lit: .5, light: [-1, -1], jag: .4, seed: 1030 },
+    { id: "toolsHole", kind: "mass", points: hole, ramp: ["ink", "ink", "st0"], value: .2, texture: 0, lit: 0, jag: 0, seed: 1031 },
+    { kind: "glow", x: cx, y: cy - 6, r: 16, squash: 1.6, tint: "lu3", amounts: [.18, .32, .46], into: EYE_INTO, falloff: 1.5, dither: 1, pulse: .25, pulseK: 1 },
+  ] };
+}
+function toolsSkiffExtras(sc) {
+  const { w, h } = sc, top = R(h * .64), water = [[-2, top], ...Array.from({ length: 13 }, (_, k) => [R(w * k / 12), top + (k % 4 ? 0 : 1)]), [w + 2, top], [w + 2, h + 2], [-2, h + 2]];
+  const ix = R(w * .66), iy = R(h * .7), islet = [[ix - 16, iy + 3], [ix - 10, iy - 2], [ix + 10, iy - 2], [ix + 16, iy + 3]], stone = rect(ix - 3, iy - 20, ix + 3, iy - 1);
+  const sx = R(w * .3), sy = R(h * .8), skiff = [[sx - 14, sy - 2], [sx + 14, sy - 2], [sx + 10, sy + 3], [sx - 10, sy + 3]];
+  return { after: eyeAnchor(sc, false), layers: [
+    { id: "toolsMere", kind: "mass", points: water, ramp: ["nr2", "nr3", "lu2"], value: .7, texture: .05, texScale: [9, 1], lit: .3, light: [0, -1], jag: 0, seed: 1040 },
+    { id: "toolsIslet", kind: "mass", points: islet, ramp: ["md0", "md1", "md2"], value: .35, texture: .3, texScale: [2, 1], lit: .4, light: [-1, -1], jag: .2, seed: 1041 },
+    { id: "toolsStone", kind: "mass", points: stone, ramp: ["st1", "st2", "st3"], value: .5, texture: .3, texScale: [1, 3], lit: .6, light: [-1, -.5], jag: .1, seed: 1042 },
+    { id: "toolsSkiff", kind: "mass", points: skiff, ramp: ["md0", "md1", "md2"], value: .4, texture: .2, texScale: [3, 1], lit: .5, light: [-1, -1], jag: 0, seed: 1043 },
+    { kind: "mass", points: [[sx + 4, sy - 2], [sx + 5, sy - 2], [sx + 12, sy - 26], [sx + 11, sy - 26]], ramp: ["md1", "md2", "md3"], value: .5, texture: 0, lit: .4, light: [-1, 0], jag: 0, seed: 1044 }, // the pole
+  ] };
+}
+function toolsAnnexExtras(sc) {
+  const { w, h } = sc, x0 = R(w * .14), x1 = R(w * .86), y0 = R(h * .14), y1 = R(h * .74), edge = (pts, i) => ({ kind: "mass", points: pts, ramp: ["lu2", "lu3", "lu3"], value: .8, texture: 0, lit: 0, jag: 0, seed: 1051 + i });
+  return { after: eyeAnchor(sc, true), layers: [
+    { id: "toolsRoom", kind: "mass", points: rect(-2, -2, w + 2, h + 2), ramp: ["sky4", "sky5", "sky6"], value: .6, texture: .05, texScale: [9, 9], lit: .2, light: [0, 1], jag: 0, seed: 1050 },
+    edge(rect(x0, y0, x1, y0 + 1), 0), edge(rect(x0, y1, x1, y1 + 1), 1), edge(rect(x0, y0, x0 + 1, y1), 2), edge(rect(x1 - 1, y0, x1, y1), 3),
+    { id: "toolsLine", kind: "mass", points: rect(R(w * .5), y0 + 4, R(w * .5) + 1, y1 - 4), ramp: ["am2", "am3", "am3"], value: .5, texture: 0, lit: 0, jag: 0, seed: 1056 },
+    { kind: "glow", x: R(w * .5), y: R((y0 + y1) / 2), r: R(w * .3), squash: 1.4, tint: "lu3", amounts: [.06, .12], into: EYE_INTO, falloff: 1.6, dither: 1 },
+  ] };
+}
+function toolsNearExtras(sc) {
+  const { w, h } = sc, end = { x: R(w * .5), y: R(h * .6) }, line = [[R(w * .48), h + 2], [end.x, end.y], [end.x + 1, end.y], [R(w * .54), h + 2]];
+  const mist = sc.layers.find((q) => q.kind === "mist"); if (mist) mist.id ||= "horizonMist";
+  return { after: mist ? mist.id : "far1", layers: [
+    { id: "toolsWay", kind: "mass", points: line, ramp: ["nr1", "nr2", "nr3"], value: .5, texture: .1, texScale: [1, 4], lit: .3, light: [0, -1], jag: 0, seed: 1060 },
+    { id: "toolsLit", kind: "glow", x: end.x, y: end.y - 2, r: R(w * .22), squash: .2, tint: "lu3", amounts: [.12, .22, .3], into: EYE_INTO, falloff: 1.3, dither: 1, pulse: .2, pulseK: 1 },
+  ] };
+}
+// The Watcher's arc, step 7: the eye over its mosaic (watcherSeen), and the lid come down over it (lidDown). The floor a field of
+// small stones in rows running off into the dark (unfinished at its edges); the eye an almond of light over it, or shut to a line.
+const almond = (cx, cy, rx, ry, n = 16) => { const out = []; for (let i = 0; i < n; i++) { const t = i / n * Math.PI * 2, k = Math.abs(Math.sin(t)) ** .35; out.push([R(cx + Math.cos(t) * rx), R(cy + Math.sin(t) * ry * k)]); } return out; };
+function sigilFloor(sc, seed) {
+  const { w, h } = sc, y0 = R(h * .66), out = [];
+  for (let r = 0; r < 5; r++) { const y = y0 + r * R(h * .07), n = 4 + r * 2, span = R(w * (.3 + r * .16)), x0 = R(w / 2 - span / 2);
+    for (let c = 0; c < n; c++) { if ((r + c * 3 + seed) % 5 === 0 && r >= 3) continue; const x = x0 + R(c * span / n); out.push({ kind: "mass", points: rect(x, y, x + Math.max(2, R(span / n) - 2), y + Math.max(2, R(h * .05))), ramp: ["st0", "st1", "st2"], value: .25 + .1 * ((r + c) % 3), texture: 0, lit: .2, light: [0, -1], jag: 0, seed: seed + r * 17 + c }); } }
+  return out;
+}
+function watcherSeenExtras(sc) {
+  const { w, h } = sc, cx = R(w * .5), cy = R(h * .34), rx = R(w * .34), ry = R(h * .07);
+  return { after: eyeAnchor(sc, true), layers: [
+    { id: "eyeDark", kind: "mass", points: rect(-2, -2, w + 2, h + 2), ramp: ["ink", "sky0", "sky1"], value: .2, texture: .05, texScale: [9, 9], lit: .1, light: [0, 1], jag: 0, seed: 1100 },
+    ...sigilFloor(sc, 1110),
+    { kind: "glow", x: cx, y: cy, r: R(w * .55), squash: 2.2, tint: "lu3", amounts: [.08, .16, .26], into: EYE_INTO, falloff: 1.5, dither: 1, pulse: .15, pulseK: 1 },
+    { id: "eyeWhite", kind: "mass", points: almond(cx, cy, rx, ry), ramp: ["lu2", "lu3", "lu3"], value: .8, texture: 0, lit: 0, jag: 0, seed: 1120 },
+    { id: "eyeIris", kind: "mass", points: almond(cx, cy, R(ry * 1.1), R(ry * 1.1), 12), ramp: ["vi0", "vi1", "vi2"], value: .6, texture: 0, lit: 0, jag: 0, seed: 1121 },
+    { id: "eyePupil", kind: "mass", points: almond(cx, cy, R(ry * .45), R(ry * .45), 10), ramp: ["ink", "ink", "sky0"], value: .1, texture: 0, lit: 0, jag: 0, seed: 1122 },
+  ] };
+}
+function lidDownExtras(sc) {
+  const { w, h } = sc, cx = R(w * .5), cy = R(h * .34), rx = R(w * .34);
+  return { after: eyeAnchor(sc, true), layers: [
+    { id: "lidDark", kind: "mass", points: rect(-2, -2, w + 2, h + 2), ramp: ["ink", "sky0", "sky1"], value: .15, texture: .05, texScale: [9, 9], lit: .1, light: [0, 1], jag: 0, seed: 1130 },
+    ...sigilFloor(sc, 1140),
+    { kind: "glow", x: cx, y: cy, r: R(w * .3), squash: 3, tint: "lu3", amounts: [.04, .08], into: EYE_INTO, falloff: 1.8, dither: 1 },
+    { id: "lidLine", kind: "mass", points: [[cx - rx, cy], [cx, cy + R(h * .012)], [cx + rx, cy], [cx, cy + R(h * .022)]], ramp: ["lu2", "lu3", "lu3"], value: .7, texture: 0, lit: 0, jag: 0, seed: 1150 },
+  ] };
+}
+// The Watcher's arc, step 9: Through the Gate (scenes.ts watcher-gate). No Wayfarer in the frame: a floor of small stones going on past
+// the edges of sight, every stone a point, laid over the dark; and somewhere off the middle, small and no brighter than the rest, one
+// tile with the eye in it.
+function gateMosaicExtras(sc) {
+  const { w, h } = sc, ex = R(w * .63), ey = R(h * .58), rx = R(w * .035), ry = R(h * .007);
+  return { after: eyeAnchor(sc, true), layers: [
+    { id: "gateDark", kind: "mass", points: rect(-2, -2, w + 2, h + 2), ramp: ["ink", "sky0", "sky1"], value: .18, texture: .05, texScale: [9, 9], lit: .1, light: [0, 1], jag: 0, seed: 1160 },
+    { id: "gateFloor", kind: "mass", points: [[-2, R(h * .3)], [w + 2, R(h * .3)], [w + 2, h + 2], [-2, h + 2]], ramp: ["st0", "st1", "st2"], value: .3, texture: .45, texScale: [3, 2], lit: .25, light: [0, -1], jag: 0, seed: 1161 },
+    { kind: "grid", cell: 4, color: "ink", node: "sky1", only: ["gateFloor"], drift: [0, 0], alpha: .9 },
+    { kind: "glow", x: R(w * .5), y: R(h * .3), r: R(w * .8), squash: 3.2, tint: "lu2", amounts: [.04, .09, .14], into: EYE_INTO, falloff: 1.6, dither: 1 },
+    { id: "gateTile", kind: "mass", points: rect(ex - R(w * .05), ey - R(h * .02), ex + R(w * .05), ey + R(h * .02)), ramp: ["st1", "st2", "st3"], value: .5, texture: 0, lit: 0, jag: 0, seed: 1162 },
+    { id: "gateEye", kind: "mass", points: almond(ex, ey, rx, ry), ramp: ["lu2", "lu3", "lu3"], value: .7, texture: 0, lit: 0, jag: 0, seed: 1163 },
+    { id: "gatePupil", kind: "mass", points: almond(ex, ey, Math.max(1, R(ry * 1.2)), Math.max(1, R(ry * 1.2)), 8), ramp: ["ink", "ink", "sky0"], value: .1, texture: 0, lit: 0, jag: 0, seed: 1164 },
+  ] };
+}
+// The Watcher's arc, step 8: the returning Glimpses (glimpses.ts watchedRoad, watchedShore, watchedLamp), seen through the eyes of the
+// Corridor's own. The road from a doorway (its jambs and lintel over everything), a figure walking in from where the fires burned, the
+// shut eye a faint line on the far horizon; a beach at dawn from behind someone standing at the tideline, the figure farther along it
+// and the line on the sea's edge; and a lane at night, a lamp in a window over it (lit, then the same lane with the window dark).
+function watchedHorizon(sc, faint = 1, at = .6, over = null) {
+  const { w, h } = sc, y = R(h * at), x0 = R(w * .58), x1 = R(w * .78), mid = R((x0 + x1) / 2);
+  const mist = sc.layers.find((q) => q.kind === "mist"); if (mist) mist.id ||= "horizonMist";
+  return { after: over || (mist ? mist.id : "far1"), layers: [
+    { kind: "glow", x: mid, y, r: R(w * .16), squash: 3, tint: "lu3", amounts: [.05 * faint, .1 * faint], into: KEPT_INTO, falloff: 1.6, dither: 1 },
+    { id: "watchedLid", kind: "mass", points: [[x0, y], [mid, y + 1], [x1, y], [mid, y + 2]], ramp: ["lu1", "lu2", "lu3"], value: .5 * faint, texture: 0, lit: 0, jag: 0, seed: 1201 },
+  ] };
+}
+function watchedRoadExtras(sc) {
+  const { w, h } = sc, horizon = watchedHorizon(sc, .7), top = sc.layers[sc.layers.length - 1]; top.id ||= "watchedTop";
+  const frame = [
+    { id: "doorLeft", kind: "mass", points: rect(-2, -2, R(w * .14), h + 2), ramp: ["ink", "nr0", "nr1"], value: .25, texture: .3, texScale: [2, 7], lit: .15, light: [1, 0], jag: 0, seed: 1210 },
+    { id: "doorRight", kind: "mass", points: rect(R(w * .86), -2, w + 2, h + 2), ramp: ["ink", "nr0", "nr1"], value: .25, texture: .3, texScale: [2, 7], lit: .15, light: [-1, 0], jag: 0, seed: 1211 },
+    { id: "doorLintel", kind: "mass", points: rect(-2, -2, w + 2, R(h * .07)), ramp: ["ink", "nr0", "nr1"], value: .2, texture: .3, texScale: [7, 2], lit: .1, light: [0, 1], jag: 0, seed: 1212 },
+  ];
+  // the doorway lies over everything (spliced after the last layer); the eye's line goes in under the setting's land, as horizon gives it
+  const at = sc.layers.findIndex((L) => L.id === horizon.after); if (at >= 0) sc.layers.splice(at + 1, 0, ...horizon.layers);
+  return { after: top.id, layers: frame };
+}
+function watchedLampExtras(sc, lit) {
+  const { w, h } = sc, x0 = R(w * .62), y0 = R(h * .735), x1 = x0 + R(w * .035), y1 = y0 + R(h * .02);
+  return { after: eyeAnchor(sc, false), layers: lit ? [
+    { id: "watchedWindow", kind: "rects", rects: [[x0, y0, x1 - x0, y1 - y0, "am4"]] },
+    { kind: "glow", x: R((x0 + x1) / 2), y: R((y0 + y1) / 2), r: R(w * .08), squash: 1, tint: "am3", amounts: [.15, .3, .45], into: ["st0", "st1", "st2", "st3", "nr1", "nr2", "am0", "am1", "am2", "am3", "am4"], only: ["housesNear", "housesNearRoofs"], falloff: 1.4, flicker: .12, flickerK: [13, 29] },
+  ] : [
+    { id: "watchedWindow", kind: "rects", rects: [[x0, y0, x1 - x0, y1 - y0, "ink"]] },
+  ] };
+}
 export const GAME_STORY_SCENES = {
   riftBreach: { title: "The Breach", spec: { setting: "gorge", time: "storm", sky: "rain", landmark: "none", mood: "cold", figures: [{ id: "wayfarer", who: "wayfarer", action: "cue", to: "left" }] }, extras: riftExtras },
   memorialGrove: { title: "The Memorial Grove", spec: { setting: "forest", time: "night", sky: "stars", landmark: "watcherTomb", mood: "eerie", figures: [{ id: "wayfarer", who: "wayfarer", action: "kneel", to: "left" }] } },
@@ -365,6 +626,40 @@ export const GAME_STORY_SCENES = {
   foldedSuit: { title: "The Folded Suit", spec: { setting: "moor", time: "dawn", sky: "clouds", landmark: "none", mood: "cold", figures: [{ id: "wayfarer", who: "wayfarer", action: "kneel", to: "left" }] } },
   // Step 2 (2026-12-14): the two witness beats that had no scene, both through other eyes.
   keyRing: { title: "Five Things on a Ring", spec: { setting: "town", time: "night", sky: "moon", landmark: "none", mood: "warm", figures: [{ id: "hands", who: "stranger", action: "kneel", to: "centre" }] } },
+  // Step 3 (2026-12-15): the gate, Kept, Out There: two fires on the far ridges, the nearer answered by the farther (keptExtras).
+  keptFires: { title: "Kept, Out There", spec: { setting: "moor", time: "night", sky: "stars", landmark: "none", mood: "cold", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "left" }] }, extras: keptExtras },
+  // Step 4 (2026-12-15): the Lid threshold, each way (scenes.ts watcher-lid-*), and the line of fires they all show.
+  lidCrypt: { title: "The Lid", spec: { setting: "ruin", time: "night", sky: "moon", landmark: "watcherTomb", mood: "eerie", figures: [{ id: "wayfarer", who: "wayfarer", action: "kneel", to: "left" }] } },
+  lidTunnel: { title: "The Lid", spec: { setting: "ruin", time: "night", sky: "stars", landmark: "none", mood: "eerie", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "left" }] }, extras: lidTunnelExtras },
+  lidKeep: { title: "The Lid", spec: { setting: "moor", time: "night", sky: "stars", landmark: "none", mood: "cold", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "left" }] }, extras: keptExtras },
+  lidLens: { title: "The Lid", spec: { setting: "moor", time: "dawn", sky: "clouds", landmark: "none", mood: "cold", figures: [{ id: "wayfarer", who: "wayfarer", action: "cue", to: "left" }] }, extras: (sc) => lidLineExtras(sc, 4, .6) },
+  lidLine: { title: "The Lid", spec: { setting: "moor", time: "night", sky: "stars", landmark: "none", mood: "cold", figures: [] }, extras: (sc) => lidLineExtras(sc) },
+  // Step 5 (2026-12-15): the Eye threshold, each way (scenes.ts watcher-eye-*), and what is kept inside the keep.
+  eyeSewer: { title: "The Eye", spec: { setting: "ruin", time: "night", sky: "stars", landmark: "none", mood: "cold", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "left" }] }, extras: eyeSewerExtras },
+  eyeWindow: { title: "The Eye", spec: { setting: "moor", time: "night", sky: "stars", landmark: "none", mood: "cold", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "left" }] }, extras: eyeWindowExtras },
+  eyeKey: { title: "The Eye", spec: { setting: "ruin", time: "night", sky: "moon", landmark: "none", mood: "eerie", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "centre" }] }, extras: eyeKeyExtras },
+  eyeKept: { title: "The Eye", spec: { setting: "ruin", time: "night", sky: "stars", landmark: "none", mood: "eerie", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "right" }] }, extras: eyeKeptExtras },
+  // Step 6 (2026-12-15): the Slash, each fold over the crease (scenes.ts watcher-slash-*) and the crease itself; the Tools, each way
+  // through the thin place (watcher-tools-*) and the line running on from it.
+  slashDais: { title: "The Slash", spec: { setting: "ruin", time: "night", sky: "stars", landmark: "none", mood: "eerie", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "left" }] }, extras: slashDaisExtras },
+  slashRefold: { title: "The Slash", spec: { setting: "moor", time: "night", sky: "aurora", landmark: "watcherTomb", mood: "eerie", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "left" }] } },
+  slashSeam: { title: "The Slash", spec: { setting: "ruin", time: "night", sky: "stars", landmark: "none", mood: "cold", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "left" }] }, extras: slashSeamExtras },
+  slashCrease: { title: "The Slash", spec: { setting: "moor", time: "dawn", sky: "clouds", landmark: "none", mood: "cold", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "right" }] }, extras: slashCreaseExtras },
+  toolsDig: { title: "The Tools", spec: { setting: "moor", time: "dusk", sky: "clouds", landmark: "none", mood: "cold", figures: [{ id: "wayfarer", who: "wayfarer", action: "kneel", to: "left" }] }, extras: toolsDigExtras },
+  toolsSkiff: { title: "The Tools", spec: { setting: "shore", time: "dawn", sky: "clouds", landmark: "none", mood: "calm", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "left" }] }, extras: toolsSkiffExtras },
+  toolsAnnex: { title: "The Tools", spec: { setting: "ruin", time: "night", sky: "aurora", landmark: "none", mood: "eerie", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "centre" }] }, extras: toolsAnnexExtras },
+  toolsNear: { title: "The Tools", spec: { setting: "moor", time: "night", sky: "stars", landmark: "none", mood: "eerie", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "left" }] }, extras: toolsNearExtras },
+  // Step 7 (2026-12-15): the eye seen (scenes.ts watcher-seen), the lid come down (watcher-lid-down), and waking at the Refuge through
+  // your own eyes: no Wayfarer in the frame, only the one across the fire who flinches (watcher-own-eyes).
+  watcherSeen: { title: "The Watcher Seen", spec: { setting: "ruin", time: "night", sky: "stars", landmark: "none", mood: "eerie", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "left" }] }, extras: watcherSeenExtras },
+  lidDown: { title: "The Lid Comes Down", spec: { setting: "ruin", time: "night", sky: "stars", landmark: "none", mood: "cold", figures: [{ id: "wayfarer", who: "wayfarer", action: "kneel", to: "left" }] }, extras: lidDownExtras },
+  gateMosaic: { title: "Through the Gate", spec: { setting: "ruin", time: "night", sky: "stars", landmark: "none", mood: "eerie", figures: [] }, extras: gateMosaicExtras }, // step 9: no one in the frame
+  ownEyes: { title: "Through Your Own Eyes", spec: { setting: "town", time: "dawn", sky: "clouds", landmark: "none", mood: "warm", figures: [{ id: "flinch", who: "stranger", action: "cue", to: "right" }] } },
+  // Step 8 (2026-12-15): the returning Glimpses' paintings (PIXEL_SEQUENCES glimpseWatched*), seen through other eyes.
+  watchedRoad: { title: "The Road Back", spec: { setting: "moor", time: "dusk", sky: "clouds", landmark: "none", mood: "cold", figures: [{ id: "wayfarer", who: "wayfarer", action: "walk", from: "offRight", to: "centre" }] }, extras: watchedRoadExtras },
+  watchedShore: { title: "The Tideline", spec: { setting: "shore", time: "dawn", sky: "clouds", landmark: "none", mood: "cold", figures: [{ id: "watcher", who: "stranger", action: "kneel", to: "left" }, { id: "wayfarer", who: "wayfarer", action: "stand", to: "right" }] }, extras: (sc) => watchedHorizon(sc, 1, .515, "sea") },
+  watchedLamp: { title: "The Lamp Put Out", spec: { setting: "town", time: "night", sky: "moon", landmark: "none", mood: "eerie", figures: [{ id: "wayfarer", who: "wayfarer", action: "walk", from: "offLeft", to: "right" }] }, extras: (sc) => watchedLampExtras(sc, true) },
+  watchedLampOut: { title: "The Lamp Put Out", spec: { setting: "town", time: "night", sky: "moon", landmark: "none", mood: "eerie", figures: [{ id: "wayfarer", who: "wayfarer", action: "walk", from: "offLeft", to: "right" }] }, extras: (sc) => watchedLampExtras(sc, false) },
   insideLid: { title: "Inside the Lid", spec: { setting: "ruin", time: "night", sky: "stars", landmark: "watcherTomb", mood: "eerie", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "right" }] } },
 };
 const STORY_CACHE = new Map();
@@ -438,4 +733,18 @@ PIXEL_SEQUENCES.glimpseSky = {
     { scene: "glimpseSky", duration: 5000, sceneAt: 10000, camera: { from: [0, 7], to: [0, 0], ease: "linear" }, key: 1250 },
   ],
 };
+// The returning Glimpses (step 8; glimpses.ts watchedRoad, watchedShore, watchedLamp): three continuous five-second shots of one
+// painting each (the lamp's last shot cuts to the same lane with its window dark, on the same clock), wordless, ending as the Sky's
+// does, with the lids. Each shot's key is the Glimpse's reduced-motion still (.2, .5, .8 of 15 s).
+const watchedGlimpse = (id, title, a, b = a, cams = [[0, 6], [0, 3], [0, 0]]) => ({
+  id, title, w: 180, h: 320, scenes: { [a]: storyScene(a, 0), [b]: storyScene(b, 0) }, end: { kind: "lids", duration: 2200 },
+  shots: [
+    { scene: a, duration: 5000, transition: { kind: "fade", duration: 1600 }, camera: { from: cams[0], to: cams[1], ease: "linear" }, key: 3000 },
+    { scene: a, duration: 5000, sceneAt: 5000, camera: { from: cams[1], to: cams[2], ease: "linear" }, key: 2500 },
+    { scene: b, duration: 5000, sceneAt: 10000, transition: "cut", camera: { from: cams[2], to: cams[2], ease: "linear" }, key: 2000 },
+  ],
+});
+PIXEL_SEQUENCES.glimpseWatchedRoad = watchedGlimpse("glimpseWatchedRoad", "The Road Back", "watchedRoad");
+PIXEL_SEQUENCES.glimpseWatchedShore = watchedGlimpse("glimpseWatchedShore", "The Tideline", "watchedShore");
+PIXEL_SEQUENCES.glimpseWatchedLamp = watchedGlimpse("glimpseWatchedLamp", "The Lamp Put Out", "watchedLamp", "watchedLampOut");
 PIXEL_SEQUENCES.stoneOnTheMoor.title ||= "The Stone on the Moor";

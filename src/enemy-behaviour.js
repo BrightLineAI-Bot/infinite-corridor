@@ -16,9 +16,9 @@
 // and test world behaves exactly as before. Nothing here is saved: the runtime record `e.bhv` is not enumerable (a resumed
 // creature re-derives it; saves stay schema 14 and unchanged apart from the art's small numeric flags), all choices are hashed from stable ids (no Math.random), and the work
 // per frame is O(active creatures) plus a bounded kin check (BEHAVIOUR.spacing.scan).
-import { hashSeed } from "./random.js?v=r1292-ccd8f81f983d";
-import { cowerRoll, WAYFARER_DREAD } from "./lore.js?v=r1292-ccd8f81f983d"; // the Wayfarer's dread (Tim, 2026-11-15): a few lesser creatures cower
-import { createTactics, tacticsFrame, tacticsAllow, tacticsRing } from "./squad-tactics.js?v=r1292-ccd8f81f983d"; // squad tactics (Tim, 2026-11-15): roles, places, the surround, punish windows
+import { hashSeed } from "./random.js?v=r1300-cf23cbb8c19e";
+import { cowerRoll, WAYFARER_DREAD } from "./lore.js?v=r1300-cf23cbb8c19e"; // the Wayfarer's dread (Tim, 2026-11-15): a few lesser creatures cower
+import { createTactics, tacticsFrame, tacticsAllow, tacticsRing } from "./squad-tactics.js?v=r1300-cf23cbb8c19e"; // squad tactics (Tim, 2026-11-15): roles, places, the surround, punish windows
 
 export const BEHAVIOUR_VERSION = 1;
 
@@ -297,7 +297,7 @@ export function behaviourGate(e, b, B, board, dropAttack) {
 // or out of time, or far enough away, it comes on as before. Runtime only (`e.bhv`), never saved.
 function dreadNotice(e, b, board) {
   const D = board.wayfarerDread; if (board.now < (D.next || 0)) return;
-  const c = cowerRoll(e, D.level, true); if (!c) return;
+  const c = cowerRoll(e, D.level, true, D.watched === true); if (!c) return; // step 8: raised on ground first seen after the Watcher's ending (D.watched)
   b.cower = c.time; b.cowerMode = c.mode; D.next = board.now + WAYFARER_DREAD.cower.cooldown * 1000;
 }
 function cowerStep(e, b, board) {

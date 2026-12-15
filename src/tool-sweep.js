@@ -7,22 +7,22 @@
 // A module of its own rather than great-sweep.ts: great-sweep.ts is a leaf that brawler-spells.ts, atlas-stone.ts,
 // hit-cast-passives.ts and the Close View import, and this runtime needs brawler-spells.ts, items.ts, combat.ts and the enemy
 // brains, which would put great-sweep.ts in import cycles. Only game.ts imports this module.
-import { GREAT_SWEEP_SWING, GREAT_SWEEP_RECORD_VERSION, sweepTempo, sweepTimes, sweepDamageAngle, sweptArcTouches, SWEEP_FREEZE, sweepFreezeTouch, tickSweepFreeze, sweepFrozen } from "./great-sweep.js?v=r1292-ccd8f81f983d";
-import { BRAWLER } from "./brawler-spells.js?v=r1292-ccd8f81f983d";
-import { MIRAGE } from "./tool-forms.js?v=r1292-ccd8f81f983d";
-import { normalizeAttackVisual, attackVisualDeadline, stampAttackVisual } from "./action-motion.js?v=r1292-ccd8f81f983d";
-import { rangedWeapon, primaryCarryKind } from "./items.js?v=r1292-ccd8f81f983d";
-import { enemyBodyRadius } from "./combat.js?v=r1292-ccd8f81f983d";
-import { staggerClass, cancelPackAttack, resetGateAttack } from "./monster-pack.js?v=r1292-ccd8f81f983d";
-import { cancelStalkerAct } from "./stalker.js?v=r1292-ccd8f81f983d";
-import { SEA_CREATURES } from "./sea-creatures.js?v=r1292-ccd8f81f983d";
-import { soaked } from "./cloudfront.js?v=r1292-ccd8f81f983d"; // a Soaked foe freezes faster (the Bender's Gourd, 2026-12-08)
-import { BENDERS_GOURD } from "./benders-gourd.js?v=r1292-ccd8f81f983d";
-import { holdFoe } from "./hitstop-actors.js?v=r1292-ccd8f81f983d";
-import { FIELD_PASSIVES, fieldOn } from "./lattice-fields.js?v=r1292-ccd8f81f983d";
-import { echoPlan } from "./glyphs.js?v=r1292-ccd8f81f983d";
-import { unharmablePerson } from "./townsfolk.js?v=r1292-ccd8f81f983d"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { AIM_MARK, mapWidth, projectileDirection } from "./tool-kit.js?v=r1292-ccd8f81f983d";
+import { GREAT_SWEEP_SWING, GREAT_SWEEP_RECORD_VERSION, sweepTempo, sweepTimes, sweepDamageAngle, sweptArcTouches, SWEEP_FREEZE, sweepFreezeTouch, tickSweepFreeze, sweepFrozen } from "./great-sweep.js?v=r1300-cf23cbb8c19e";
+import { BRAWLER } from "./brawler-spells.js?v=r1300-cf23cbb8c19e";
+import { MIRAGE } from "./tool-forms.js?v=r1300-cf23cbb8c19e";
+import { normalizeAttackVisual, attackVisualDeadline, stampAttackVisual } from "./action-motion.js?v=r1300-cf23cbb8c19e";
+import { rangedWeapon, primaryCarryKind } from "./items.js?v=r1300-cf23cbb8c19e";
+import { enemyBodyRadius } from "./combat.js?v=r1300-cf23cbb8c19e";
+import { staggerClass, cancelPackAttack, resetGateAttack } from "./monster-pack.js?v=r1300-cf23cbb8c19e";
+import { cancelStalkerAct } from "./stalker.js?v=r1300-cf23cbb8c19e";
+import { SEA_CREATURES } from "./sea-creatures.js?v=r1300-cf23cbb8c19e";
+import { soaked } from "./cloudfront.js?v=r1300-cf23cbb8c19e"; // a Soaked foe freezes faster (the Bender's Gourd, 2026-12-08)
+import { BENDERS_GOURD } from "./benders-gourd.js?v=r1300-cf23cbb8c19e";
+import { holdFoe } from "./hitstop-actors.js?v=r1300-cf23cbb8c19e";
+import { FIELD_PASSIVES, fieldOn } from "./lattice-fields.js?v=r1300-cf23cbb8c19e";
+import { echoPlan } from "./glyphs.js?v=r1300-cf23cbb8c19e";
+import { unharmablePerson } from "./townsfolk.js?v=r1300-cf23cbb8c19e"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { AIM_MARK, mapWidth, projectileDirection } from "./tool-kit.js?v=r1300-cf23cbb8c19e";
 
 // ---- The Great Sweep's 360° swing (great-sweep.ts GREAT_SWEEP_SWING; Tim 2026-11-14). One record, game.toolSwing, saved with
 // the journey (exact resume); the same clock, hit and drawing in every area and both views. `mirage`: the Mirage of Blades swing,

@@ -36,10 +36,10 @@
 // flight are not (a reload ends them). A pause stops it all (update time). A new area clears the birds and the flock (the
 // shield is hers and stays); death ends the shield. Reduced motion holds the wings and swirls still; the low tier draws
 // simpler birds (no trails, no sheen) and fewer (no decorative birds in the flock, fewer feathers).
-import { unharmablePerson } from "./townsfolk.js?v=r1292-ccd8f81f983d";
-import { weaponKey } from "./items.js?v=r1292-ccd8f81f983d";
-import { latticePassives } from "./transit-lattice.js?v=r1292-ccd8f81f983d";
-import { WEAPON_ARTS, artFor, startBladeStream } from "./weapon-arts.js?v=r1292-ccd8f81f983d";
+import { unharmablePerson } from "./townsfolk.js?v=r1300-cf23cbb8c19e";
+import { weaponKey } from "./items.js?v=r1300-cf23cbb8c19e";
+import { latticePassives } from "./transit-lattice.js?v=r1300-cf23cbb8c19e";
+import { WEAPON_ARTS, artFor, startBladeStream } from "./weapon-arts.js?v=r1300-cf23cbb8c19e";
 
 const f = Object.freeze;
 const STREAM = WEAPON_ARTS.arts["blade-stream"];

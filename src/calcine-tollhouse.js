@@ -10,11 +10,11 @@
 // The story names a keep (keeps.ts) for it; built, it is a gatehouse laid on one overworld section, as the other outer quests are.
 // The portcullises never change the ground: a drop is a telegraph and a blow, so the gatehouse is the same on every visit.
 //
-// Pure data and the gatehouse's ground (imports only random.ts, machine-homeworld.ts and calcine-slip.js?v=r1292-ccd8f81f983d's clearing helpers). The save,
-// the place, the compass and the Journal's lead are calcine.js?v=r1292-ccd8f81f983d's; the game's hooks calcine-run.js?v=r1292-ccd8f81f983d's; the drawings calcine-render.js?v=r1292-ccd8f81f983d's.
-import { hashSeed } from "./random.js?v=r1292-ccd8f81f983d";
-import { MACHINE_HOMEWORLD } from "./machine-homeworld.js?v=r1292-ccd8f81f983d";
-import { clearFormsInto, clearLanes } from "./calcine-slip.js?v=r1292-ccd8f81f983d";
+// Pure data and the gatehouse's ground (imports only random.ts, machine-homeworld.ts and calcine-slip.js?v=r1300-cf23cbb8c19e's clearing helpers). The save,
+// the place, the compass and the Journal's lead are calcine.js?v=r1300-cf23cbb8c19e's; the game's hooks calcine-run.js?v=r1300-cf23cbb8c19e's; the drawings calcine-render.js?v=r1300-cf23cbb8c19e's.
+import { hashSeed } from "./random.js?v=r1300-cf23cbb8c19e";
+import { MACHINE_HOMEWORLD } from "./machine-homeworld.js?v=r1300-cf23cbb8c19e";
+import { clearFormsInto, clearLanes } from "./calcine-slip.js?v=r1300-cf23cbb8c19e";
 
 export const TOLLHOUSE = {
   layout: 1, // the gatehouse's layout version (save.calcine.tollLayout pins it per journey)

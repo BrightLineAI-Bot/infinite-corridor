@@ -38,13 +38,13 @@
 // frame. Runtime game.pyromancer; the swathes and the cooldown are saved for exact resume (savedPyromancer, in the area they
 // were laid), clones and a cascade in flight are not (a reload ends them, as a plunge in progress). A pause stops it all (update
 // time). A new area clears it. Reduced motion and safe mode hold the flames still; the low quality tier drops the flame tongues.
-import { unharmablePerson } from "./townsfolk.js?v=r1292-ccd8f81f983d";
-import { hasEcho } from "./echoes.js?v=r1292-ccd8f81f983d";
-import { weaponKey } from "./items.js?v=r1292-ccd8f81f983d";
-import { latticePassives } from "./transit-lattice.js?v=r1292-ccd8f81f983d";
-import { AWAKENED_ARTS } from "./weapon-arts.js?v=r1292-ccd8f81f983d";
-import { PLUNGE_AFTERIMAGE_VIEW } from "./brawler-spells.js?v=r1292-ccd8f81f983d";
-import { flameClonePose, drawFlameClone, drawFlameCloneCard } from "./flame-clone-view.js?v=r1292-ccd8f81f983d"; // the clones' look (2026-12-12)
+import { unharmablePerson } from "./townsfolk.js?v=r1300-cf23cbb8c19e";
+import { hasEcho } from "./echoes.js?v=r1300-cf23cbb8c19e";
+import { weaponKey } from "./items.js?v=r1300-cf23cbb8c19e";
+import { latticePassives } from "./transit-lattice.js?v=r1300-cf23cbb8c19e";
+import { AWAKENED_ARTS } from "./weapon-arts.js?v=r1300-cf23cbb8c19e";
+import { PLUNGE_AFTERIMAGE_VIEW } from "./brawler-spells.js?v=r1300-cf23cbb8c19e";
+import { flameClonePose, drawFlameClone, drawFlameCloneCard } from "./flame-clone-view.js?v=r1300-cf23cbb8c19e"; // the clones' look (2026-12-12)
 
 const f = Object.freeze;
 export const PYROMANCER = f({
@@ -53,7 +53,7 @@ export const PYROMANCER = f({
   // Leap, which makes every jump-attack slam slam twice. Keyed here so it can be changed in one place.
   slamPassive: f({ kind: "echo", id: "spinoRex", name: "Spinosaur's Echo" }),
   swathe: f({ pool: 12, life: 2.5, along: .8, width: .45, arc: 180, points: 5, tick: .5, share: .15, gutter: .45 }),
-  burn: f({ share: .25, seconds: 3 }), // glyphs.js?v=r1292-ccd8f81f983d's own Burn rule: a quarter of the blow each second
+  burn: f({ share: .25, seconds: 3 }), // glyphs.js?v=r1300-cf23cbb8c19e's own Burn rule: a quarter of the blow each second
   eruption: f({ near: 1.5, radius: 3.5, consumeRadius: 1.25, share: 2.6, perSwathe: .25, maxShare: 3.6, stun: .4, crack: true }),
   // What consumes fire (Tim, 2026-12-12, undecided): "slam", only the Wayfarer's own erupting slam (the fire within
   // `eruption.consumeRadius` of its landing); "every", each clone hit that branches consumes the fire round its foe as well.

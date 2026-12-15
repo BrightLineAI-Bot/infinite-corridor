@@ -15,7 +15,7 @@
 // bucket (`sprite.sizes`, chosen from the seal's on-screen size) and redrawn by one transform and one drawImage per layer a
 // frame. Where no canvas can be made (tests, a refused context) the same paths are drawn directly. No per-frame allocation.
 // Both views: weapon-arts.ts drawWeaponArts calls drawTransposeSigil on the floor layer, which Close View projects.
-import { makeCanvas } from "./glimpse-paint.js?v=r1292-ccd8f81f983d";
+import { makeCanvas } from "./glimpse-paint.js?v=r1300-cf23cbb8c19e";
 
 const f = Object.freeze;
 export const TRANSPOSE_SIGIL = f({

@@ -12,18 +12,21 @@
 // CAIRN_LINES.plain) and, taken, the compass follows it to the nearest crossing (nearestCrossing). Classic keeps today's lines and
 // the errand's waymarks; leads and rumours run in both modes, as extras (section 6), and a Classic rumour never points at an
 // ability its own rules already open (awakening, the hatchling).
-import { hashSeed } from "./random.js?v=r1292-ccd8f81f983d";
-import { crossingRolled } from "./world.js?v=r1292-ccd8f81f983d";
-import { nearestWonders, WONDERS, compassWords } from "./wonders.js?v=r1292-ccd8f81f983d";
-import { arcanaHint, arcanaToward, arcanaHas, ARCANA_REGIONS, ARCANA_UNLOCKS } from "./lore.js?v=r1292-ccd8f81f983d";
-import { ensureLeads, exploring, saveFrame, EXPLORATION, LEAD_RECORD } from "./journey-start.js?v=r1292-ccd8f81f983d";
-import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1292-ccd8f81f983d";
-import { HORDE_RUMOUR, RELIQUARY, worldWithheld } from "./world-routes.js?v=r1292-ccd8f81f983d"; // Phase 6: the horde rumour (2.7)
-import { nearestHorde, hordeLeadLive, pityLead, pityLive, nearestCrater, craterLeadLive, cratersEntered } from "./world-leads.js?v=r1292-ccd8f81f983d"; // Phase 6: the strong lead (G3); 2026-11-30: the nearest crater
-import { CRATER_GATE, robotHeld } from "./crater-gate.js?v=r1292-ccd8f81f983d";
-import { QUEST_IDS, questOpen, boughtRumour, paidRumourView, storyWithheld } from "./quests.js?v=r1292-ccd8f81f983d"; // Phase 7: quests count as leads; Phase 8: a bought rumour
-import { relicLeadLive, RELIC_LEADS } from "./relic-hunter.js?v=r1292-ccd8f81f983d"; // 2026-12-09: relic leads (the mercy rule for gear finds)
-import { threadFound } from "./threads.js?v=r1292-ccd8f81f983d"; import { TRAIL_IDS, trailBegun } from "./thread-trails.js?v=r1292-ccd8f81f983d"; // 2026-11-21: the Washing at Sallowby (a rumour, then a quest the compass can follow)
+import { lidRumourLive } from "./watcher-lid.js?v=r1300-cf23cbb8c19e"; // the Watcher's arc, step 4: the ward rumours
+import { eyeRumourLive } from "./watcher-eye.js?v=r1300-cf23cbb8c19e"; // and step 5: the Eye's
+import { slashRumourLive } from "./watcher-slash.js?v=r1300-cf23cbb8c19e"; // and step 6: the Slash's (the Thread tells the refold)
+import { hashSeed } from "./random.js?v=r1300-cf23cbb8c19e";
+import { crossingRolled } from "./world.js?v=r1300-cf23cbb8c19e";
+import { nearestWonders, WONDERS, compassWords } from "./wonders.js?v=r1300-cf23cbb8c19e";
+import { arcanaHint, arcanaToward, arcanaHas, ARCANA_REGIONS, ARCANA_UNLOCKS } from "./lore.js?v=r1300-cf23cbb8c19e";
+import { ensureLeads, exploring, saveFrame, EXPLORATION, LEAD_RECORD } from "./journey-start.js?v=r1300-cf23cbb8c19e";
+import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1300-cf23cbb8c19e";
+import { HORDE_RUMOUR, RELIQUARY, worldWithheld } from "./world-routes.js?v=r1300-cf23cbb8c19e"; // Phase 6: the horde rumour (2.7)
+import { nearestHorde, hordeLeadLive, pityLead, pityLive, nearestCrater, craterLeadLive, cratersEntered } from "./world-leads.js?v=r1300-cf23cbb8c19e"; // Phase 6: the strong lead (G3); 2026-11-30: the nearest crater
+import { CRATER_GATE, robotHeld } from "./crater-gate.js?v=r1300-cf23cbb8c19e";
+import { QUEST_IDS, questOpen, boughtRumour, paidRumourView, storyWithheld } from "./quests.js?v=r1300-cf23cbb8c19e"; // Phase 7: quests count as leads; Phase 8: a bought rumour
+import { relicLeadLive, RELIC_LEADS } from "./relic-hunter.js?v=r1300-cf23cbb8c19e"; // 2026-12-09: relic leads (the mercy rule for gear finds)
+import { threadFound } from "./threads.js?v=r1300-cf23cbb8c19e"; import { TRAIL_IDS, trailBegun } from "./thread-trails.js?v=r1300-cf23cbb8c19e"; // 2026-11-21: the Washing at Sallowby (a rumour, then a quest the compass can follow)
 
 export const LEADS = Object.freeze({
   floor: 2, // G2: at least this many leads the player can act on now
@@ -156,6 +159,9 @@ export const RUMOURS = Object.freeze({
   // 2026-12-09 (relic-hunter.ts): a relic lead, after a long drought of relic finds or a deed done whose relic still waits; told by
   // game.ts relicAreaLoaded as a banner (never by a person), never chosen by nextRumour.
   relic: Object.freeze({ modes: [0, 1], title: RELIC_LEADS.name, open: () => false, line: () => "" }),
+  // The Watcher's arc, step 4 (watcher-lid.ts lidRumours): a ward of the Uncut Key reveals a way through the Lid (the Door the crypt,
+  // the Measure the tunnel; step 5, watcher-eye.ts: the Page the sewer, the Fold the window, the Suit the deserter's key; step 6, watcher-slash.ts: the Thread the refolded shrine); told by the key itself (game.ts watcherLidRumours), never by a person, live while the Lid stands.
+  watcherWay: Object.freeze({ modes: [0, 1], title: "A way through", open: () => false, line: () => "" }),
   wonder: Object.freeze({ modes: [0, 1], title: "A wonder",
     line: (w, rx, ry) => `People speak of ${WONDERS.kinds[w.kind].name} ${compassWords(w.rx - rx, w.ry - ry)}, about ${w.d} section${w.d === 1 ? "" : "s"} off.` }),
 });
@@ -170,6 +176,7 @@ export function rumourLive(save, r) {
   if (r.kind === "wonder") return Number.isInteger(r.rx) && Number.isInteger(r.ry) && !save?.atlas?.[`${r.rx},${r.ry}`];
   if (r.kind === "pity") return exploring(save) && pityLive(save, r);
   if (r.kind === "relic") return relicLeadLive(save, r);
+  if (r.kind === "watcherWay") return lidRumourLive(save, r) || eyeRumourLive(save, r) || slashRumourLive(save, r);
   if (r.kind === "horde") return RUMOURS.horde.open(save) && hordeLeadLive(save, r);
   if (r.kind === "crater") return robotHeld(save, tierOf(save)) && craterLeadLive(save, r);
   if (r.kind === "viscera") return typeof r.ability === "string" && !!boughtRumour(save, r.ability) && (!exploring(save) || storyWithheld(save, r.ability) || worldWithheld(save, r.ability)); // Phase 8: a rumour bought with Divine Viscera, until it is found

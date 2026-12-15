@@ -14,8 +14,8 @@
 // tree of stone and leaf), flying tiles, the upheaval's heaving tiles, the Engine Worm (ceramic plates over sinew, ribs and
 // cables, a glowing core; overgrown with moss and roots under Earth Mother), its sweeping beam, the cables' and roots' snaking
 // lines, seeds, rocks, briars and flashes. Reduced motion keeps every form, still.
-import { ARCHITECTS_COMPASS as C, wormPhase, wormPoint, wormBeamAngle, cablePoint, compassLift } from './architects-compass.js?v=r1292-ccd8f81f983d';
-import { LIFT_PER_LEVEL } from './landscape.js?v=r1292-ccd8f81f983d';
+import { ARCHITECTS_COMPASS as C, wormPhase, wormPoint, wormBeamAngle, cablePoint, compassLift } from './architects-compass.js?v=r1300-cf23cbb8c19e';
+import { LIFT_PER_LEVEL } from './landscape.js?v=r1300-cf23cbb8c19e';
 
 const f = Object.freeze;
 export const COMPASS_LOOK = f({

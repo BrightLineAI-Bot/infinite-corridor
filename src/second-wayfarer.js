@@ -15,12 +15,12 @@
 // second-hand, and from then on everyone she met thanked her for what the Wayfarer had done. She carried their thanks a section
 // ahead, kept it, and set it down, and at the last section she is found dead, laid out beside the folded suit, under a note in blood
 // in a hand that does not know what letters are (Tim, 2026-11-19): who wrote it is never said. All writing is original to the game. Pure rules: no DOM.
-// Save: save.lore.second = { begun: dungeonId, trail: [{ rx, ry }], found: n, passed: [i], spot?: { i, x, y } } (additive, created when the
+// Save: save.lore.second = { begun: dungeonId, trail: [{ rx, ry }], found: n, passed: [i], spot?: { i, x, y }, suit?: true } (additive, created when the
 // trail begins; normalised by ensureSecondWayfarer, unknown fields kept).
-import { hashSeed } from "./random.js?v=r1292-ccd8f81f983d";
-import { regionVersionOf } from "./lore.js?v=r1292-ccd8f81f983d";
-import { threadIn, storyVersionOf } from "./threads.js?v=r1292-ccd8f81f983d";
-import { CALLOW_SUIT, grantSkin, ownsSkin } from "./cosmetics.js?v=r1292-ccd8f81f983d"; // Callow's suit: the trail's end gives it (Tim, 2026-12-08)
+import { hashSeed } from "./random.js?v=r1300-cf23cbb8c19e";
+import { regionVersionOf } from "./lore.js?v=r1300-cf23cbb8c19e";
+import { threadIn, storyVersionOf } from "./threads.js?v=r1300-cf23cbb8c19e";
+import { CALLOW_SUIT, grantSkin, ownsSkin } from "./cosmetics.js?v=r1300-cf23cbb8c19e"; // Callow's suit: the trail's end gives it (Tim, 2026-12-08)
 
 export const SECOND_WAYFARER = {
   storyVersion: 5,       // crossings pinned at this story version or later may hold the footprints (threads.ts STORY_BUDGET)
@@ -32,7 +32,14 @@ export const SECOND_WAYFARER = {
   edge: 4,               // the things left lie this many tiles in from the edge of the section, toward the next
   fromEntry: 6,          // the footprints end at least this far from a crossing's entry
   title: "The Second Wayfarer",
+  // The Watcher's arc, step 3b (docs/narrative-bible.md section 9, the Suit's beat): story version 2 of the trail's sightings. The
+  // third sighting (`at`, 0-based) stands at a Watcher's Shrine: when its section is first seen while that sighting waits, a shrine
+  // is forced there (watcher.ts placeWatcherOverworld, as a guided host's) and the section pinned (atlas `secondShrine`: `version`);
+  // what she left lies at the shrine's foot. A section seen before keeps what it had (no shrine), so old journeys are unchanged.
+  shrine: { version: 1, at: 2 },
 };
+// Told after the third sighting's line, when she stands at the shrine.
+export const SECOND_SHRINE_SIGHTING = "They are standing by a shrine with an eye cut in its lid, their back to it, and when they go they do not look round at it.";
 
 export const SECOND_FOOTPRINTS = {
   read: (at) => `Footprints in the dust, going in ahead of you: the same tread as your boots, though the stride is a little shorter. They do not come back out. Where they end, someone has scratched on the wall at the height of a hand, the way travellers mark a section: ${at.rx}, ${at.ry}. Under it, smaller, as if added later: "Tell them I am not who they think."`,
@@ -90,6 +97,7 @@ export function ensureSecondWayfarer(save) {
   s.passed = [...new Set((Array.isArray(s.passed) ? s.passed : []).filter((i) => Number.isInteger(i) && i >= 0 && i < s.found))].sort((a, b) => a - b);
   s.begun = typeof s.begun === "string" ? s.begun : "";
   if (s.found && s.found === s.trail.length && s.found < SECOND_WAYFARER.sightings) s.trail.push(secondSightingAfter(save.seed, s.trail[s.found - 1], s.found));
+  if (s.suit !== undefined && (s.suit !== true || s.found < SECOND_WAYFARER.sightings)) delete s.suit; // the Watcher's arc, step 9 (watcher-hidden.ts): her suit folded and carried, true only once the trail is done
   const sp = s.spot; if (sp && Number.isInteger(sp.i) && Number.isInteger(sp.x) && Number.isInteger(sp.y) && sp.i === s.found && s.found < s.trail.length) s.spot = { i: sp.i, x: sp.x, y: sp.y }; else delete s.spot;
   return save;
 }
@@ -154,6 +162,21 @@ function traceSpot(map, from, toward) {
   }
   return best;
 }
+// Is (rx, ry) the waiting third sighting's section (the shrine's)? The game asks this only for ground not seen before; a section
+// seen with the shrine keeps it by its atlas pin.
+export function secondShrineDue(save, rx, ry) {
+  const s = state(save), k = SECOND_WAYFARER.shrine.at; if (!s?.trail?.length || s.found !== k) return false;
+  const at = s.trail[k]; return !!at && at.rx === rx && at.ry === ry;
+}
+// The tile at the shrine's foot: open ground beside the Watcher's Shrine (nearest first, south first), nothing on it; else null.
+function shrineSpot(map) {
+  const w = map.width || 32, t0 = (map.objects || []).find((o) => o.kind === "watcherTomb" && o.where === "shrine"); if (!t0) return null;
+  const taken = new Set((map.objects || []).map((o) => `${Math.round(o.x)},${Math.round(o.y)}`)), sx = Math.round(t0.x), sy = Math.round(t0.y);
+  let best = null, bd = Infinity;
+  for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const x = sx + dx, y = sy + dy, t = map.tiles[y * w + x]; if (!t || (!dx && !dy) || x < 2 || y < 2 || x > w - 3 || y > w - 3 || t.blocked || t.environment || t.structure || t.buildingId || taken.has(`${x},${y}`) || /water|lava|pit|chasm|canyon|void|shallows|dock|Wall|wall/.test(String(t.kind))) continue;
+    const d = Math.hypot(dx, dy * 1.1) - (dy > 0 ? .01 : 0); if (d < bd) { bd = d; best = t; } }
+  return best;
+}
 // Coming into a section of the trail on the overworld. Lays every trace read here (read), and the waiting one if this is the next
 // sighting's section. Returns { object, sighting, passed } or null: `sighting` is the line seen at a distance as the waiting trace
 // is laid (the first time it is laid on this visit); `passed` is set when the next sighting's section has no open ground, in which
@@ -163,10 +186,11 @@ export function addSecondTrace(map, save, rx, ry) {
   let object = null, sighting = null, passed = null;
   s.trail.forEach((at, i) => {
     if (at.rx !== rx || at.ry !== ry || i > s.found || map.objects?.some((o) => o.kind === "secondTrace" && o.index === i)) return;
-    const toward = s.trail[i + 1] || { rx: at.rx * 2 || 1, ry: at.ry * 2 }, t = traceSpot(map, at, toward), waiting = i === s.found;
+    const foot = i === SECOND_WAYFARER.shrine.at && map.secondShrine ? shrineSpot(map) : null, byShrine = !!foot; // a shrine standing in water or crowded round: she is seen where she always was
+    const toward = s.trail[i + 1] || { rx: at.rx * 2 || 1, ry: at.ry * 2 }, t = foot || traceSpot(map, at, toward), waiting = i === s.found;
     if (!t) { if (waiting && !passed) passed = passSecondSighting(save, i); return; }
     const o = { id: `second-trace-${i}`, kind: "secondTrace", index: i, name: secondTraceName(i, waiting), x: t.x, y: t.y, state: waiting ? "waiting" : "read", actions: ["read"], landmark: waiting };
-    (map.objects ||= []).push(o); if (waiting) { s.spot = { i, x: t.x, y: t.y }; object = o; sighting = SECOND_SIGHTINGS[i] || null; }
+    (map.objects ||= []).push(o); if (waiting) { s.spot = { i, x: t.x, y: t.y }; object = o; sighting = SECOND_SIGHTINGS[i] ? `${SECOND_SIGHTINGS[i]}${byShrine ? ` ${SECOND_SHRINE_SIGHTING}` : ""}` : null; if (byShrine) s.shrine = true; }
   });
   return object || passed ? { object, sighting, passed } : null;
 }

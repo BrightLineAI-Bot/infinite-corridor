@@ -2,20 +2,21 @@
 // a worldview … zoom to region … see more of the map at large"). Pure helpers for main.ts: the zoom range, framing a
 // set of sections, and the places a player can jump to (the explored world, each region they have heard, and the
 // towns, districts and Wayglasses inside it), plus the shared optional route-panel renderer.
-import { calcineTarget, calcineFollowQuest } from "./calcine.js?v=r1292-ccd8f81f983d"; // the Calcine's outer quests
-import { secondWayfarerTarget } from "./second-wayfarer.js?v=r1292-ccd8f81f983d";
-import { trailOfFollow, trailTarget } from "./thread-trails.js?v=r1292-ccd8f81f983d"; // 2026-11-21: a followed thread (the Washing at Sallowby)
-import { nearestCrossing } from "./leads.js?v=r1292-ccd8f81f983d"; // Progression Phase 4: the Cairn Keeper's errand on an Exploration journey
-import { exploring } from "./journey-start.js?v=r1292-ccd8f81f983d";
-import { questOfFollow } from "./quests.js?v=r1292-ccd8f81f983d"; import { questTarget } from "./quest-places.js?v=r1292-ccd8f81f983d"; // progression Phase 7: a followed quest
-import { READINGS, READING_ORDER, readingAt, readingKnown } from "./lore.js?v=r1292-ccd8f81f983d";
-import { hamletStands, legacyMouthHamlet, hamletIdentity } from "./settlements.js?v=r1292-ccd8f81f983d";
-import { PENTAGON, parsePentagonId, pentagonPlan, pentagonLinkKey, pentagonCentre, pentagonCompleted } from "./pentagon.js?v=r1292-ccd8f81f983d";
-import { dungeonPointDiscovered } from "./dungeon-framework.js?v=r1292-ccd8f81f983d";
-import { labFogOf, labFogState } from "./labyrinths.js?v=r1292-ccd8f81f983d";
-import { TALL_TOWERS } from "./tall-towers.js?v=r1292-ccd8f81f983d";
-import { sectionSignals } from "./world.js?v=r1292-ccd8f81f983d"; import { wonderAt } from "./wonders.js?v=r1292-ccd8f81f983d"; import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1292-ccd8f81f983d"; // the compass's nearby places (2026-11-25; 2026-11-26: only the five kinds Tim named)
-import { worldBeastsHeld } from "./world-beasts.js?v=r1292-ccd8f81f983d"; import { guideHost } from "./waymark-guides.js?v=r1292-ccd8f81f983d";
+import { calcineTarget, calcineFollowQuest } from "./calcine.js?v=r1300-cf23cbb8c19e"; // the Calcine's outer quests
+import { secondWayfarerTarget } from "./second-wayfarer.js?v=r1300-cf23cbb8c19e";
+import { watcherQuestTarget } from "./watcher-gate.js?v=r1300-cf23cbb8c19e"; // the Watcher's arc, step 3: Kept, Out There
+import { trailOfFollow, trailTarget } from "./thread-trails.js?v=r1300-cf23cbb8c19e"; // 2026-11-21: a followed thread (the Washing at Sallowby)
+import { nearestCrossing } from "./leads.js?v=r1300-cf23cbb8c19e"; // Progression Phase 4: the Cairn Keeper's errand on an Exploration journey
+import { exploring } from "./journey-start.js?v=r1300-cf23cbb8c19e";
+import { questOfFollow } from "./quests.js?v=r1300-cf23cbb8c19e"; import { questTarget } from "./quest-places.js?v=r1300-cf23cbb8c19e"; // progression Phase 7: a followed quest
+import { READINGS, READING_ORDER, readingAt, readingKnown } from "./lore.js?v=r1300-cf23cbb8c19e";
+import { hamletStands, legacyMouthHamlet, hamletIdentity } from "./settlements.js?v=r1300-cf23cbb8c19e";
+import { PENTAGON, parsePentagonId, pentagonPlan, pentagonLinkKey, pentagonCentre, pentagonCompleted } from "./pentagon.js?v=r1300-cf23cbb8c19e";
+import { dungeonPointDiscovered } from "./dungeon-framework.js?v=r1300-cf23cbb8c19e";
+import { labFogOf, labFogState } from "./labyrinths.js?v=r1300-cf23cbb8c19e";
+import { TALL_TOWERS } from "./tall-towers.js?v=r1300-cf23cbb8c19e";
+import { sectionSignals } from "./world.js?v=r1300-cf23cbb8c19e"; import { wonderAt } from "./wonders.js?v=r1300-cf23cbb8c19e"; import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1300-cf23cbb8c19e"; // the compass's nearby places (2026-11-25; 2026-11-26: only the five kinds Tim named)
+import { worldBeastsHeld } from "./world-beasts.js?v=r1300-cf23cbb8c19e"; import { guideHost } from "./waymark-guides.js?v=r1300-cf23cbb8c19e";
 
 const DUNGEON_ROUTE_TAGS = { exit: "OUT", deepReturn: "RETURN", buildingStair: "STAIR", deepTransition: "PASSAGE", deepStair: "DEEP STAIR", annexStair: "DOWN", warpDais: "DAIS", deepPortal: "PORTAL", deepShortcut: "SHORTCUT", emberDoor: "EMBER DOOR", labGate: "DOOR" };
 export const DUNGEON_DOOR_WAYPOINTS = { max: 3 };
@@ -244,6 +245,7 @@ export function compassFollowTarget(save, f, { area = "overworld", cues = [], re
   if (f.kind === "quest" && questOfFollow(f.id)) return questTarget(save, questOfFollow(f.id)); // progression Phase 7: the step's place (the giver's section, a Starfield crossing)
   if (f.kind === "quest" && trailOfFollow(f.id)) return trailTarget(save, trailOfFollow(f.id), area === "overworld" ? here : null); // a followed thread: the crossing that holds its next piece
   if (f.kind === "quest" && (f.id === "calcine" || calcineFollowQuest(f.id))) return calcineTarget(save, area === "overworld" ? here : null, f.id); // the Calcine's outer quests (calcine.ts): the chain's choice (the nearest open quest) or one quest's step
+  if (f.kind === "quest" && f.id === "watcher") { const t = watcherQuestTarget(save); return t ? at(t.rx, t.ry, f.name || "Kept, Out There") : null; } // the Watcher's arc (watcher-gate.ts): the Lidwardens' shrine, then (step 4) the eye site
   if (f.kind === "quest") return f.id === "second" ? secondWayfarerTarget(save) : f.id === "errand" && here && area === "overworld" && compassQuest(save) === "errand" && exploring(save) ? nearestCrossing(save, here.rx | 0, here.ry | 0, here.objects) || cue(f.id) : cue(f.id); // the Second Wayfarer: the next sighting, and its trace once laid
   if (f.kind === "marker") {
     if (f.id === "waypoint") { const w = save?.manualWaypoint; return ok(w) && (w.area == null || w.area === "overworld") ? at(w.rx, w.ry, String(w.label || COMPASS_MENU.waypointName)) : null; }
@@ -446,6 +448,7 @@ export const COMPASS_TARGET_KINDS = Object.freeze([
   Object.freeze({ id: "second", choice: "follow quest second", from: "the Second Wayfarer's footprints", resolves: "secondWayfarerTarget", ends: "trail done" }),
   Object.freeze({ id: "errand", choice: "follow quest errand", from: "the Cairn Keeper", resolves: "Exploration: the nearest crossing (leads.ts nearestCrossing); Classic: the section's waymarks", ends: "first link found" }),
   Object.freeze({ id: "calcine", choice: "follow quest calcine | calcine:<slip|mould|pylons|seconds|toll|sinter>", from: "the Calcine's chain beginning / an outer quest offered / Leads", resolves: "calcine.ts calcineTarget: the Tithe Road's step (the wagon, the sluice, the Saggars' hearth); then, for `calcine`, the open outer quest nearest the Wayfarer, for `calcine:<quest>` that quest's step (the Saggars' outlet; the Levigator's berth; the Keeper, the warden's mould, Dorcas; the next lens not turned; the next second not taken, the Finisher, Wick; the Tollwarden, the gate pass; for `calcine:sinter`, the nearest way in the journey holds, or inside the city the goal in hand: the Kept Streets or the Gallery, the Assayer's hall, the Kiln Door, in the Great Kiln the bridge's top)", ends: "never (with no outer quest open, the way back in to the Saggars; a followed quest finished falls back to `calcine`)" }),
+  Object.freeze({ id: "watcher", choice: "follow quest watcher", from: "the gate (a hushed traveller past a thousand) / Leads", resolves: "watcher-gate.ts watcherQuestTarget: the lid site (the Lidwardens' shrine); once the Lid is passed (watcher-lid.ts), the eye site (the castle corner's south-east quarter); once the Eye is passed, the slash site (watcher-slash.ts); once the Slash is, the tools site (watcher-tools.ts); once the Tools are, the eye itself (the target)", ends: "quest not begun" }),
   Object.freeze({ id: "leads", choice: "follow quest leads", from: "the relay leads", resolves: "the section's waymarks", ends: "leads complete" }),
   Object.freeze({ id: "marker", choice: "follow marker waypoint|mark:<n>", from: "the quick menu", resolves: "the Atlas waypoint or coloured mark", ends: "marker removed" }),
   Object.freeze({ id: "door", choice: "door (save.guidance.door)", from: "dungeon tap cycle / menu / Map", resolves: "the numbered door point on this floor (local map frame)", ends: "point cleared: the first point, else idle" }),

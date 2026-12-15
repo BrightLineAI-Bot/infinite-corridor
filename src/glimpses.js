@@ -2,8 +2,8 @@
 // for a few seconds through someone's, or something's, eyes. This module holds the catalogue and the rules (where a
 // Glimpse may surface, how rarely it repeats, which fragment it gives); the drawing lives in glimpse-render.ts.
 // Pure data and rules: no DOM.
-import { readingAt, bookPieces, ensureLore, creditPiece } from "./lore.js?v=r1292-ccd8f81f983d";
-import { saveFrame } from "./journey-start.js?v=r1292-ccd8f81f983d";
+import { readingAt, bookPieces, ensureLore, creditPiece } from "./lore.js?v=r1300-cf23cbb8c19e";
+import { saveFrame } from "./journey-start.js?v=r1300-cf23cbb8c19e";
 
 // `human` places a Glimpse on the drift from human residue (1) to the wholly unhuman (0). Near Ember Refuge the
 // Corridor offers mostly human Glimpses, far out mostly unhuman ones, but every region keeps some of the other end.
@@ -38,6 +38,16 @@ export const GLIMPSES = {
   // closes the shutter to a slit, and the figure passes: a covered face, a muted green cloak, a glint of bronze. Offered only on
   // entering a crossing where the Wayfarer's dread is live, after a few deaths (lore.ts WAYFARER_DREAD); seen once.
   theShutter: { name: "The Shutter", human: .6, seconds: 14, eyes: "two", reduced: [.18, .52, .86], place: "returning" },
+  // The Watcher's arc, step 8 (docs/narrative-bible.md section 9, "After either ending"): the returning Glimpses. Through the eyes of
+  // the Corridor's own, on ground first seen after the Watcher's ending, someone watches a figure come back from out where the eye
+  // was. Offered on entering a crossing there (watcher-after.ts watchedGlimpseOffered), in this order, each seen once. Wordless,
+  // drawn by the pixel engine (pixel-scenes.ts PIXEL_SEQUENCES).
+  //   The Road Back      from a doorway at dusk, a figure small on the far road, walking in from where the fires used to burn.
+  //   The Tideline       at dawn, from behind someone at the water's edge: farther along it the figure stands, its back to the sea.
+  //   The Lamp Put Out   at night across a lane: the figure passes under the window, and the lamp in it goes out.
+  watchedRoad: { name: "The Road Back", human: .7, seconds: 15, eyes: "two", reduced: [.2, .5, .8], place: "watched", pixel: "glimpseWatchedRoad" },
+  watchedShore: { name: "The Tideline", human: .75, seconds: 15, eyes: "two", reduced: [.2, .5, .8], place: "watched", pixel: "glimpseWatchedShore" },
+  watchedLamp: { name: "The Lamp Put Out", human: .8, seconds: 15, eyes: "two", reduced: [.2, .5, .8], place: "watched", pixel: "glimpseWatchedLamp" },
 };
 // The general pool (every Glimpse without a `place`), in catalogue order; GLIMPSE_ALL also holds the placed ones.
 export const GLIMPSE_ALL = Object.keys(GLIMPSES);
@@ -46,7 +56,7 @@ export const GLIMPSE_ORDER = GLIMPSE_ALL.filter((id) => !GLIMPSES[id].place);
 export const GLIMPSE_PLACED = Object.fromEntries([...new Set(GLIMPSE_ALL.map((id) => GLIMPSES[id].place).filter(Boolean))].map((k) => [k, GLIMPSE_ALL.filter((id) => GLIMPSES[id].place === k)]));
 // How often each kind of moment surfaces a Glimpse, and how many times one Glimpse may ever be seen in a journey.
 // Release 215 (Tim): story beats come from strange things (always), not from felling trees; ruins and crossings rarely.
-export const GLIMPSE_CHANCE = { strange: 1, touch: .15, crossing: .2, pentagon: .25, returning: 1 }; // returning: the rarity is in the cue (lore.ts dreadGlimpseOffered)
+export const GLIMPSE_CHANCE = { strange: 1, touch: .15, crossing: .2, pentagon: .25, returning: 1, watched: 1 }; // returning, watched: the rarity is in the cue (lore.ts dreadGlimpseOffered, watcher-after.ts watchedGlimpseOffered)
 export const GLIMPSE_MAX_SEEN = 1; // release 481 (Tim: "I shouldn't be [seeing] the same glimpses multiple times... just see them once, and then if I wanna see them again... look in the book"): was 3
 // Depth (sections from the Refuge) at which the Corridor has wholly forgotten it was human.
 export const GLIMPSE_DRIFT_DEPTH = 40;
