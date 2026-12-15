@@ -75,6 +75,10 @@ export const WATCHER_ARC = Object.freeze({
     Object.freeze({ id: "kept", scene: "watcher-kept", movement: "The Open Eye",
       line: "Past a thousand sections a traveller, not meeting your eyes, said it is kept, out there. That night a fire burned on a far ridge, and farther off another answered it.",
       passed: (save) => save?.watcher?.begun === true }),
+    // Step 4 (2026-12-15): the Lid threshold passed (watcher-lid.ts), by whichever way; its scene is that way's (LID_SCENES).
+    Object.freeze({ id: "lid", scene: "watcher-lid-keep", sceneOf: (save) => LID_SCENES[lidWayOf(save)] || "watcher-lid-keep", movement: "The Open Eye",
+      line: "You know the way out to it now. It runs as straight as a cut, and someone has kept it clear a long time.",
+      passed: (save) => save?.watcher?.begun === true && !!lidWayOf(save) }),
   ]),
   // The Uncut Key (step 2). Six wards, one for each witness journey, in the bible's order; each is cut when its beat is passed
   // (a journey's end), and only on a key already held. `shape` is the Journal line written when it appears. Never says what the
@@ -99,6 +103,11 @@ export const WATCHER_ARC = Object.freeze({
     pentagon: Object.freeze({ began: pentagonOpened, found: "Set into the reliquary's lining, as if it had been part of it, was a key." }),
   }),
 });
+// The Lid's ways (watcher-lid.ts WATCHER_LID.ways) and the scene each plays (scenes.ts; all titled The Lid). Read only.
+export const LID_SCENES = Object.freeze({ crypt: "watcher-lid-crypt", tunnel: "watcher-lid-tunnel", keep: "watcher-lid-keep", lens: "watcher-lid-lens" });
+const lidWayOf = (save) => { const w = save?.watcher?.ways?.lid; return typeof w === "string" && Object.hasOwn(LID_SCENES, w) ? w : null; };
+// A beat's scene on this journey (one beat, the Lid, plays the scene of the way taken).
+export const watcherSceneOf = (b, save) => (b.sceneOf ? b.sceneOf(save) : b.scene);
 // The key's numbers (data, not literals in the rules).
 export const WATCHER_KEY_RULES = Object.freeze({ threadsForRing: 5, version: 1 });
 const WARD = Object.freeze(Object.fromEntries(WATCHER_ARC.wards.map((w) => [w.id, w])));
@@ -120,7 +129,7 @@ export function watcherBeat(save, id) {
   const b = watcherBeatOf(id); if (!b || !save?.narrative || !b.passed(save)) return false;
   const journal = (save.narrative.journal ||= []), first = !journal.some((j) => j?.recordId === journalId(b));
   if (first) journal.push({ recordId: journalId(b), instanceKey: `record:${journalId(b)}`, title: WATCHER_ARC.heading, text: b.line, provenance: "original" });
-  if (!witnessedOf(save)[b.scene]) queueOrWaitScene(save, b.scene, `beat:${b.id}`);
+  const scene = watcherSceneOf(b, save); if (!witnessedOf(save)[scene]) queueOrWaitScene(save, scene, `beat:${b.id}`);
   return first;
 }
 
@@ -128,12 +137,12 @@ export function watcherBeat(save, id) {
 // skipped by a crash before it began). The Watcher tab offers each to watch.
 export function watcherBeatsOwed(save) {
   const s = save?.scenes || {}, seen = witnessedOf(save), waiting = new Set(Array.isArray(s.waiting) ? s.waiting : []);
-  return WATCHER_ARC.beats.filter((b) => b.passed(save) && !seen[b.scene] && s.pending?.sceneId !== b.scene && !waiting.has(b.scene));
+  return WATCHER_ARC.beats.filter((b) => { const id = watcherSceneOf(b, save); return b.passed(save) && !seen[id] && s.pending?.sceneId !== id && !waiting.has(id); });
 }
 // The scenes of the arc already witnessed, in the arc's order (each replays from the Watcher tab).
 export function watcherScenesWitnessed(save) {
   const seen = witnessedOf(save);
-  return WATCHER_ARC.beats.filter((b) => seen[b.scene]).map((b) => SCENE_DEFINITIONS[b.scene]);
+  return WATCHER_ARC.beats.filter((b) => seen[watcherSceneOf(b, save)]).map((b) => SCENE_DEFINITIONS[watcherSceneOf(b, save)]);
 }
 // The Journal lines under The Watcher, in the order they were written (the tombs', the daises' and the beats').
 export function watcherEntries(save) {
@@ -147,8 +156,8 @@ export function watcherTabShown(save) { return watcherEntries(save).length > 0 |
 export function watcherKnown(save) {
   const w = witnessedOf(save), out = [];
   for (const b of WATCHER_ARC.beats) {
-    const line = journalHas(save, journalId(b)), seen = w[b.scene] === true; if (!line && !seen) continue;
-    const def = SCENE_DEFINITIONS[b.scene];
+    const id = watcherSceneOf(b, save), line = journalHas(save, journalId(b)), seen = w[id] === true; if (!line && !seen) continue;
+    const def = SCENE_DEFINITIONS[id];
     out.push({ title: def.title, ...(line ? { journal: b.line } : {}), ...(seen ? { scene: def.shots.map((q) => q.caption).join(" ") } : {}) });
   }
   const k = watcherKeyStatus(save);

@@ -53,6 +53,7 @@ export const WATCHER_GATE = Object.freeze({
     notice: "KEPT, OUT THERE",
     lead: "A fire on a far ridge, and farther off another answering it. The nearer burned here.",
     leadSeen: "Someone keeps a fire in the shrine here, and brushes out their tracks. The other fire was farther out.",
+    leadEye: "The line of fires runs on toward the eye. Somewhere along it they keep more than fires.", // step 4: after the Lid
   }),
 });
 const G = WATCHER_GATE;
@@ -168,15 +169,18 @@ export function watcherLidSeen(save) { return !!save?.narrative && watcherBegun(
 export const watcherLidFound = (save) => journalHas(save, LID_ID);
 
 // Where the compass leads (atlas-view.ts compassFollowTarget, `{ kind: "quest", id: "watcher" }`): the lid site while the quest is
-// begun and its Lid not passed; null otherwise (the later thresholds come with their steps).
+// begun and its Lid not passed; then (step 4, watcher-lid.ts) the eye site, the castle corner's south-east quarter, until the Eye
+// is passed (step 5); null otherwise.
+const lidWay = (save) => { const w = save?.watcher?.ways?.lid; return typeof w === "string" && ["crypt", "tunnel", "keep", "lens"].includes(w) ? w : null; };
 export function watcherQuestTarget(save) {
-  if (!watcherBegun(save) || save.watcher.ways?.lid) return null;
+  if (!watcherBegun(save)) return null;
+  if (lidWay(save)) { const e = save.watcher.sites?.eye; return !save.watcher.ways?.eye && e && int(e.X) && int(e.Y) ? { rx: e.X, ry: e.Y } : null; }
   const s = save.watcher.sites?.lid; return s && int(s.rx) && int(s.ry) ? { rx: s.rx, ry: s.ry } : null;
 }
 // The Journal's Leads entry, or null.
 export function watcherLead(save) {
   const at = watcherQuestTarget(save); if (!at) return null;
-  return { title: G.follow.name, detail: watcherLidFound(save) ? G.text.leadSeen : G.text.lead, at, follow: { ...G.follow } };
+  return { title: G.follow.name, detail: lidWay(save) ? G.text.leadEye : watcherLidFound(save) ? G.text.leadSeen : G.text.lead, at, follow: { ...G.follow } };
 }
 // What the compass cache keys on (main.ts navigationTargets).
-export const watcherFollowKey = (save) => { const t = watcherQuestTarget(save); return t ? `${t.rx},${t.ry}:${watcherLidFound(save) ? 1 : 0}` : ""; };
+export const watcherFollowKey = (save) => { const t = watcherQuestTarget(save); return t ? `${t.rx},${t.ry}:${watcherLidFound(save) ? 1 : 0}:${lidWay(save) || ""}` : ""; };

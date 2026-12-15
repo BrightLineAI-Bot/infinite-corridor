@@ -756,7 +756,34 @@ keep it", plays before 1000.
    whole key, target and four sites is dropped alone. Generation changes only in the lid site's section (660 sections hash
    identically to before). The spider is told the gate's line once written and its scene once seen, never where a site or the eye
    lies. Also fixed (1292 review): save-supplied witness, ward and beat ids are looked up only as own keys.
-4. The Lid threshold and the watch-keeps.
+4. The Lid threshold and the watch-keeps. *Built (unreleased, 2026-12-15, the daily narrative pass; src/watcher-lid.ts
+   `WATCHER_LID`; scenes.ts `watcher-lid-*`, pixel-scenes.ts `lidCrypt`, `lidTunnel`, `lidKeep`, `lidLens`, `lidLine`;
+   tests/watcher-lid.test.ts).* Once the quest has begun, any of four ways passes the Lid; each shows the bearing out to the eye
+   (an eight-point word, from where it is read toward the target), writes `ways.lid`, one line under **The Watcher**, the beat
+   `lid` and that way's scene (*The Lid*: the way taken, then a line of fires out across the dark to where nothing burns), and the
+   compass and Leads turn to the eye site. **Way 1, the crypt** (✦ Door): a bone crypt (an ordinary crossing with sarcophagi)
+   first entered while the Lid stands holds a fire-keeper's remains beside a tomb (the first crossing first generated within six
+   sections of the lid site then is laid as a bone crypt, `watcher.crypt` and history `lidCrypt`, so the rumour can be followed), a key on a cord and a slip of bone scratched
+   with the bearing ("keep it shut"); pinned on the crossing's history (`lidKey` 1, 2 once searched; `lidKeyAt`), laid last, so
+   nothing else in the crossing moves, and only where the entry reaches it. **Way 2, the tunnel** (✦ Measure): the lid site's
+   shrine gains *Dig under the shrine* (one shovel use, crafted as any dig; `watcher.dug`), down into *Under the Shrine*, a
+   passage laid from its id alone (`lidtunnel:<seed>:<rx>:<ry>`): one level, every tile joined to the way back up, no creatures,
+   nothing else laid in it; its far wall is cut with the eye and the bearing, measured true. Once dug, *Go down* needs no shovel.
+   **Way 3, the watch-keep**: a change from the design above: not a Great Keep (it fits far ground too rarely) but a compact
+   tower built on the Upwell's shell and checked climb (tall-towers.ts), seven levels, quiet (no creatures, no cache), with the
+   Long Rope down. It stands in the first section within three of the lid site, first seen while the Lid stands, where it fits
+   (about one far section in three; a journey's first few sections round the lid site nearly always hold one), pinned
+   `lidSite: "keep"`. Night lies over it whatever the sky round about (its section's mood is kept night), and a fire burns on
+   its crown in both views (an iron brazier and lit tongues in Close View; a brazier, flicker and sparks in the standard view).
+   From the crown the fires read as a line. A fire-keeper stands at its door and speaks only in hushed lines, each in turn: the
+   first Lidwardens met. **Way 4, the Lens**: the Queen's Lens held up under open sky while the Lid stands. **Ward rumours:**
+   the Door tells the crypt and the Measure the tunnel, as rumours told by the key (`save.leads.rumours`, kind `watcherWay`, no
+   pin), recorded when the quest begins, when such a ward is cut, and on a begun journey's next section; spent when the Lid is
+   passed. A second way after the Lid only shows the bearing again. Save: `watcher.ways { lid }`, `watcher.dug`,
+   `watcher.sites.keep { rx, ry }` (additive, unknown fields kept; a way not in the table reads as none). Generation changes only
+   in the keep's section and in bone crypts first generated while the Lid stands (the crossing as generated is unchanged; the
+   remains are laid over it); old lid sites keep every tile (their shrine gains only its Dig). The spider is told the Lid's lines
+   once written and the scene's words once seen, never a way not taken, never a site's place.
 5. The Eye threshold: the Lidwarden castle, sewer, window and deserter's key.
 6. The Slash and the Tools.
 7. The fight, the Lid ending, the Watcher boon and waking at the Refuge (`felled`, `boons`, `at`). Prove mid-fight exact resume.
@@ -773,11 +800,11 @@ keep it", plays before 1000.
 - [ ] 3b. Step 2's beats inside the pieces: the fourth bell's Glimpse passing a shrine, link 6's note (a new Journal line, not an
   edit), the margin's eyelid from the fourth page, the Tome's watermark from the third thread ended; and the third sighting's
   shrine (a placement: a new second-wayfarer story version, new sightings only).
-- [ ] 4. The Lid threshold (`ways.lid`, scene *The Lid*): Way 1, a key on a skeleton in a bone crypt with a bearing note; Way 2,
+- [x] 4. The Lid threshold (`ways.lid`, scene *The Lid*): Way 1, a key on a skeleton in a bone crypt with a bearing note; Way 2,
   the shovel under the lid site's shrine into a tunnel cut with the bearing; Way 3, a watch-keep (a new compact tower that fits far
   ground, placed beside the lid site on unexplored ground) climbed at night to read the fires, signal fires drawn in both views; the
   Lens as a fourth way. Ward rumours for the Door and the Measure (`save.leads.rumours`). Passing it turns the compass to the eye
-  site. First Lidwarden hushed lines.
+  site. First Lidwarden hushed lines (the fire-keeper at the watch-keep) (unreleased).
 - [ ] 5. The Eye threshold (`ways.eye`, scene *The Eye*): the Lidwarden castle forced on `sites.eye` (re-pinned once if seen), its
   front door closed to fighting, wardens while the gate stands, a Lidwarden hamlet; the sewer, the window or roof, the deserter's
   Keep Key. Ward rumours for the Page, the Fold and the Suit.
