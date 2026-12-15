@@ -63,3 +63,20 @@ export function drawWatcherEffects(ctx, enemies, s, now, quiet = false) {
     ctx.restore();
   }
 }
+
+// The Watcher's arc, step 10: what the Mantle shows (watcher-mantle.ts), drawn with the ground effects (and captured with them in Close
+// View): a small open eye over each foe and hidden way it senses (the game's pool, `marks.n` in use, at most WATCHER_MANTLE.caps.marks),
+// and the shots it holds frozen round the Wayfarer. Flat strokes and fills; nothing allocated but the paths; still under reduced motion.
+export function drawMantleSight(ctx, marks, frozen, s, now, quiet = false) {
+  const n = Number(marks?.n) || 0, r = Math.max(3, s * .22) * (quiet ? 1 : .85 + .15 * Math.sin(now / 260));
+  if (!n && !(Array.isArray(frozen) && frozen.length)) return;
+  ctx.save(); ctx.lineWidth = Math.max(1, s * .05);
+  for (let i = 0; i < n; i++) {
+    const q = marks[i], x = q.x * s, y = (q.y - .95) * s, way = q.kind === "way";
+    almond(ctx, x, y, r, r * .42); ctx.fillStyle = INK.white; ctx.fill(); ctx.strokeStyle = way ? INK.tool : INK.lidEdge; ctx.stroke();
+    ctx.fillStyle = way ? INK.tool : INK.iris; ctx.beginPath(); ctx.arc(x, y, r * .36, 0, TAU); ctx.fill();
+    ctx.fillStyle = INK.pupil; ctx.beginPath(); ctx.arc(x, y, r * .15, 0, TAU); ctx.fill();
+  }
+  if (Array.isArray(frozen) && frozen.length) { ctx.fillStyle = INK.white; ctx.strokeStyle = INK.iris; ctx.lineWidth = 1; for (const q of frozen) { ctx.beginPath(); ctx.arc(q.x * s, q.y * s, Math.max(2, s * .1), 0, TAU); ctx.fill(); ctx.stroke(); } }
+  ctx.restore();
+}

@@ -33,7 +33,15 @@ import { READING_ORDER } from "./lore.ts";
 import { secondDone, secondFound } from "./second-wayfarer.ts";
 import { threadsDone, threadsStarted } from "./threads.ts";
 import { THREAT_SIGIL, watcherFellings } from "./stages.ts";
+import { MANTLE_SKIN, grantSkin, ownsSkin } from "./cosmetics.ts"; // step 10: the Watcher's Mantle, a story skin in the Wardrobe
 
+// Step 10 (watcher-reopen.ts): how many times the eye has opened again (save.watcher.reopened), and the eye open (or last open) now:
+// the last reopened eye's section, else the first (save.watcher.target).
+export const watcherReopenedCount = (save) => (Array.isArray(save?.watcher?.reopened) ? Math.min(save.watcher.reopened.length, WATCHER_REOPEN_MAX) : 0);
+export function watcherEyeTarget(save) { const k = watcherReopenedCount(save); return k ? save.watcher.reopened[k - 1].target : save?.watcher?.target; }
+const WATCHER_REOPEN_MAX = 2; // WATCHER_ARC.reopen.at.length (a test keeps them equal)
+// How many of the eyes ended were Through the Gate (step 9; save.watcher.gates, never more than the eyes ended).
+export const watcherGates = (save) => Math.min(watcherFellings(save), Math.max(0, Math.floor(Number(save?.watcher?.gates) || 0)));
 // Read-only views of save.scenes (the spider's tools must never write the save).
 const witnessedOf = (save) => (save?.scenes?.witnessed && typeof save.scenes.witnessed === "object" ? save.scenes.witnessed : {});
 const journalHas = (save, id) => Array.isArray(save?.narrative?.journal) && save.narrative.journal.some((j) => j?.recordId === id);
@@ -98,7 +106,11 @@ export const WATCHER_ARC = Object.freeze({
       passed: (save) => save?.watcher?.begun === true && save.watcher.seen === true }),
     Object.freeze({ id: "felled", scene: "watcher-lid-down", movement: "Coda",
       line: "It shut. The lid came down over the eye the way a hand comes down flat on a page, and whatever it had been about to write of you was never written.",
-      passed: (save) => save?.watcher?.begun === true && watcherFellings(save) >= 1 }),
+      passed: (save) => save?.watcher?.begun === true && watcherFellings(save) - watcherGates(save) >= 1 }), // struck: an eye ended that was not the gate
+    // Step 9 (2026-12-15): the eye touched on its last breath, the four hidden conditions held (watcher-hidden.ts, watcher-fight.ts).
+    Object.freeze({ id: "gate", scene: "watcher-gate", movement: "Coda",
+      line: "You did not strike it. You touched the eye, and were one stone among thousands in a floor that goes on past seeing, the sigil one small tile in it. Then you were only yourself again.",
+      passed: (save) => save?.watcher?.begun === true && save.watcher.ascended === true }),
     Object.freeze({ id: "woke", scene: "watcher-own-eyes", movement: "Coda",
       line: "You woke at Ember Refuge, by the Wayglass, as you do after a death, with everything you carried. Across the fire someone looked up at you, and flinched, and did not know why.",
       passed: (save) => save?.watcher?.begun === true && save.watcher.woke === true }),
@@ -114,6 +126,13 @@ export const WATCHER_ARC = Object.freeze({
     "held-breath": Object.freeze({ name: "Held Breath", text: "+24 maximum stamina.", stamina: 24 }),
   }),
   boonOffer: 3,
+  // Step 10 (watcher-mantle.ts): the Watcher's Mantle, Through the Gate's own gift: a form for `duration` s, resting `cooldown` s; it
+  // senses foes and hidden ways within `sight` tiles, holds and returns at most `freeze` shots, and a dodge folds `fold` tiles, once
+  // every `foldEvery` s. The bible's first draft, as it stands.
+  mantle: Object.freeze({ duration: 20, cooldown: 120, sight: 6, freeze: 10, fold: 4, foldEvery: 6 }),
+  // Step 10 (watcher-reopen.ts): after an ending the eye opens again farther out, at each of `at` sections in turn, one stage higher
+  // each time (`stage`: the Watcher's health and blows, a share more per reopening).
+  reopen: Object.freeze({ at: Object.freeze([2500, 4000]), stage: Object.freeze({ health: .3, damage: .15 }) }),
   get threatMax() { return THREAT_SIGIL.watched; }, // the Threat Sigil's top step once it has fallen (stages.ts THREAT_SIGIL.watched, read when asked: stages.ts may load after this module)
   // The Uncut Key (step 2). Six wards, one for each witness journey, in the bible's order; each is cut when its beat is passed
   // (a journey's end), and only on a key already held. `shape` is the Journal line written when it appears. Never says what the
@@ -240,7 +259,25 @@ export function ensureWatcher(save) {
   if (raw.boons !== undefined) W.boons = (Array.isArray(raw.boons) ? raw.boons : []).filter(known).slice(0, Math.max(0, W.felled || 0));
   if (raw.offer !== undefined) W.offer = (W.felled || 0) > (W.boons?.length || 0) ? [...new Set((Array.isArray(raw.offer) ? raw.offer : []).filter(known))].slice(0, WATCHER_ARC.boonOffer) : [];
   for (const k of ["seen", "woke"]) if (raw[k] !== undefined && raw[k] !== true) delete W[k];
+  // Step 9 (watcher-fight.ts, Through the Gate): `ascended` true or gone; `gates` a whole count, no more than the eyes ended (and at
+  // least one while ascended); `ending` "lid" or "gate", or gone.
+  if (raw.ascended !== undefined && raw.ascended !== true) delete W.ascended;
+  if (raw.gates !== undefined || W.ascended === true) { const g = Math.min(W.felled || 0, n0(raw.gates)); if (W.ascended === true && (W.felled || 0) >= 1) W.gates = Math.max(1, g); else if (raw.gates !== undefined) W.gates = g; }
+  if (raw.ending !== undefined && raw.ending !== "lid" && raw.ending !== "gate") delete W.ending;
+  // Step 10: the reopenings (watcher-reopen.ts), each whole or the list cut there; the Mantle (watcher-mantle.ts), its record whole.
+  if (raw.reopened !== undefined) { const out = []; for (const r of Array.isArray(raw.reopened) ? raw.reopened : []) { if (out.length >= WATCHER_REOPEN_MAX || !r || typeof r !== "object" || !sec(r.target)) break; const sites = (Array.isArray(r.sites) ? r.sites : []).filter(sec).map((q) => ({ rx: q.rx, ry: q.ry })); out.push({ ...r, at: n0(r.at), target: { rx: r.target.rx, ry: r.target.ry }, sites, keeps: sites.map((_, j) => (sec(r.keeps?.[j]) ? { rx: r.keeps[j].rx, ry: r.keeps[j].ry } : null)) }); } W.reopened = out; }
+  ensureMantleRecord(W, save);
   return save.watcher;
+}
+// The Mantle's record (step 10; watcher-mantle.ts), normalised when present; a Wayfarer through the gate who holds none is given it, and
+// its skin (a journey that went through before step 10).
+export function ensureMantleRecord(W, save = null) {
+  if (W.ascended !== true && W.mantle?.ready !== true) { if (W.mantle !== undefined) delete W.mantle; return W; } // held only once given
+  const A = WATCHER_ARC.mantle, num = (v) => Math.max(0, Number(v) || 0), raw = W.mantle && typeof W.mantle === "object" && !Array.isArray(W.mantle) ? W.mantle : {};
+  const left = Math.min(A.duration, num(raw.left)), frozen = left > 0 ? (Array.isArray(raw.frozen) ? raw.frozen : []).filter((q) => q && Number.isFinite(q.x) && Number.isFinite(q.y)).slice(0, A.freeze).map((q) => ({ x: q.x, y: q.y, damage: Math.max(1, Number(q.damage) || 1) })) : [];
+  W.mantle = { ...raw, ready: true, left, rest: Math.min(A.cooldown, num(raw.rest)), frozen, throwIn: num(raw.throwIn), foldIn: Math.min(A.foldEvery, num(raw.foldIn)), seq: Math.floor(num(raw.seq)) };
+  if (save && !ownsSkin(save, MANTLE_SKIN)) grantSkin(save, MANTLE_SKIN);
+  return W;
 }
 // The Watcher boons chosen, added into the Far Gate's totals (game.ts characterStats, beside the Queen's: crown-finale.ts crownBoonAdd).
 export function watcherBoonAdd(t, save) {

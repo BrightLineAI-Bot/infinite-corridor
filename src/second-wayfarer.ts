@@ -15,7 +15,7 @@
 // second-hand, and from then on everyone she met thanked her for what the Wayfarer had done. She carried their thanks a section
 // ahead, kept it, and set it down, and at the last section she is found dead, laid out beside the folded suit, under a note in blood
 // in a hand that does not know what letters are (Tim, 2026-11-19): who wrote it is never said. All writing is original to the game. Pure rules: no DOM.
-// Save: save.lore.second = { begun: dungeonId, trail: [{ rx, ry }], found: n, passed: [i], spot?: { i, x, y } } (additive, created when the
+// Save: save.lore.second = { begun: dungeonId, trail: [{ rx, ry }], found: n, passed: [i], spot?: { i, x, y }, suit?: true } (additive, created when the
 // trail begins; normalised by ensureSecondWayfarer, unknown fields kept).
 import { hashSeed } from "./random.ts";
 import { regionVersionOf } from "./lore.ts";
@@ -97,6 +97,7 @@ export function ensureSecondWayfarer(save) {
   s.passed = [...new Set((Array.isArray(s.passed) ? s.passed : []).filter((i) => Number.isInteger(i) && i >= 0 && i < s.found))].sort((a, b) => a - b);
   s.begun = typeof s.begun === "string" ? s.begun : "";
   if (s.found && s.found === s.trail.length && s.found < SECOND_WAYFARER.sightings) s.trail.push(secondSightingAfter(save.seed, s.trail[s.found - 1], s.found));
+  if (s.suit !== undefined && (s.suit !== true || s.found < SECOND_WAYFARER.sightings)) delete s.suit; // the Watcher's arc, step 9 (watcher-hidden.ts): her suit folded and carried, true only once the trail is done
   const sp = s.spot; if (sp && Number.isInteger(sp.i) && Number.isInteger(sp.x) && Number.isInteger(sp.y) && sp.i === s.found && s.found < s.trail.length) s.spot = { i: sp.i, x: sp.x, y: sp.y }; else delete s.spot;
   return save;
 }

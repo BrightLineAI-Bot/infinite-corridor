@@ -690,6 +690,43 @@ First drafts: `WATCHER_ARC.mantle = { duration: 20, cooldown: 120, sight: 6, fre
 Striking instead of touching gives the Lid; nothing is lost, and the eye opens again farther out. None of the four is ever listed;
 each leaves one odd line when met.
 
+**As built (step 9, 2026-12-15; src/watcher-hidden.ts `WATCHER_HIDDEN`, src/watcher-fight.ts `watcherLastBreath`,
+`watcherBreathHold`).** Choices where the design left gaps:
+- *The four, read from what is kept.* The Torn Pages whole: every Reading's page found. The last line left open: the Listener's
+  ending choice, "leave it open". The dreamer: every line of the Far Sleep's reciter "A dreamer holding a tarnished key" (the
+  Randolph Carter stories, 1915 lines) heard, from whoever spoke it. Wenna's suit: at her body (the trail's last trace, once read),
+  Act offers *Fold her suit and carry it*: the green-grey suit refolded properly and taken, the mask left with her
+  (`save.lore.second.suit`). **A gap kept:** where her last sighting passed at sea there is no body to offer it at, so that journey
+  cannot hold this condition (a question for Tim).
+- *The odd lines.* One each, written once in the Journal under the heading of the thing it belongs to (the Torn Pages, the Far Gate,
+  the Second Wayfarer, the Far Sleep), never under The Watcher; none names the eye, the lid or a gate, and the spider is told none.
+  The game looks every two seconds of play, so a condition met long ago leaves its line on the next look.
+- *Touch, not the killing blow.* With all four held, the blow that would fell the Watcher does not: it holds on its last breath at one
+  point of health, everything it had laid cleared, its reflections and shots gone, the lid up, doing nothing at all ("It does not
+  close... it is not asking to be struck."), and *Touch the eye* lies at the pupil. A blow already in the air is held again for a
+  moment (`breath.grace`); after that, a blow fells it and it is the Lid. Touched, it is *Through the Gate*: everything the Lid gives
+  (the boon from three, the Watched stage, the beasts catching up, the Threat Sigil to 15, waking at the Refuge, *Through Your Own
+  Eyes*), its own line under The Watcher and its own scene (a floor of small stones going on past seeing; somewhere in it one tile
+  with the eye, no brighter than the rest). Both endings count as an eye ended (`felled`); `ascended` is set once touched, `gates`
+  counts the touches, `ending` is the last. The Mantle comes with step 10. A save made on its last breath resumes it exactly.
+
+**As built (step 10, the Mantle, 2026-12-15; src/watcher-mantle.ts `WATCHER_MANTLE`, `WATCHER_ARC.mantle` as drafted above).** Choices
+where the design left gaps:
+- *Given.* Through the Gate gives it (never the Lid), once: the form, and its body as a story skin in the Wardrobe's Armour row, *The
+  Watcher's Mantle* (cosmetics.ts `mantle:armour`), worn as a look at any time without its powers.
+- *Its body.* The suit with the face covering gone and the open eye where the face was: in Close View, Callow's cut and faceted plate
+  recoloured (no new triangles): the kit in the Wayfarer's own plate and bronze, the plate over the face gone to the dark behind it,
+  and the slit across it lit pale, one long open eye; in Standard View the Wayfarer's green-grey, the face dark, the eye pale. While the
+  form lasts this is the body drawn, whatever else is worn.
+- *Taken up* from the Wardrobe (*Take up the Mantle*), not inside the suit or the robot; it lasts `duration` seconds and then rests
+  `cooldown`. **A gap kept:** it has no quick button in play (a question for Tim).
+- *Sight:* foes within `sight` tiles, hidden ones too, and hidden ways (a hidden shortcut, a secret door) are each marked with a small
+  open eye over the dark, at most sixteen at once. *Freeze:* hostile shots that come within a tile stop in the air round the Wayfarer,
+  at most `freeze`; after a moment they go back one by one at the nearest foe, at most nine tiles off, at four fifths of their damage,
+  and are held while there is no one; when the form ends any still held fall away. *Fold:* a dodge folds the Wayfarer up to `fold`
+  tiles along it, stopping short of anything that cannot be stood on (never through a wall), once every `foldEvery` seconds.
+- Counted down by the frame's dt and kept in `save.watcher.mantle`, so a save made with it on resumes exactly.
+
 ### After either ending
 
 The Wayfarer wakes at the Wayglass of Ember Refuge, as after a death, with the world, the explored ground and the whole kit kept.
@@ -722,6 +759,23 @@ keep it", plays before 1000.
   hashed per crossing and Glimpse, each seen once. No deaths are needed. The Shutter stays as it was.
 - The eye's own section, the arena and the Refuge are unchanged; step 10 builds the reopening.
 
+**As built (step 10, the reopening, 2026-12-15; src/watcher-reopen.ts `WATCHER_REOPEN`, `WATCHER_ARC.reopen`).** Choices where the
+design left gaps:
+- *When.* Settled once, as the Wayfarer wakes at the Refuge after an ending (or on the next section loaded, for a journey that ended
+  before this step), never re-rolled: the eye on the Lens's bearing again (the Lens still turns to it), 2500 and up to 300 more sections
+  out, walked outward until the ground is unexplored; after the second ending, the same at 4000; after the third, it stays shut.
+- *No thresholds again.* They were passed once and the Lidwardens failed. The reopened eye is entered as the first was, by walking into
+  its section, into an arena laid from its own id with the eye's count; the first eye's section is ordinary ground.
+- *The new Lidwarden sites.* Two, short of the eye on the same bearing (180 to 260 and 40 to 90 sections back), each the nearest
+  unexplored ground that may hold one. Each holds a tended shrine, forced as the first lid site's is (pinned `lidSite: "tended"`; its
+  first sight writes one line: the ash colder now, the footprints not brushed out; no Dig), and beside it a watch-keep stands up where
+  one fits (the first section within three of the site, never on it, first seen while that eye is open; pinned `lidSite: "keep"`): the
+  fire on its crown, night over it, a fire-keeper at its door. From its crown the fires run out to the reopened eye. In some lands a keep
+  fits rarely, and then there may be none.
+- *One stage higher.* Each ending adds the Watched stage, as before, and the Watcher at a reopened eye has three tenths more health and
+  three twentieths more weight in its blows for each reopening (`stage`).
+- The compass and the Leads lead to it ("It is open again, farther out."); each reopening writes one line under The Watcher.
+
 ### Key scenes (scenes.ts; each plays once and replays from the Journal)
 
 | Beat | Scene |
@@ -732,13 +786,14 @@ keep it", plays before 1000.
 | The gate | *Kept, Out There* |
 | Each threshold | *The Lid*, *The Eye*, *The Slash*, *The Tools*: the way you took, seen briefly |
 | The arena | *The Watcher Seen* |
-| The endings | *The Lid Comes Down*; *Through the Gate* |
+| The endings | *The Lid Comes Down*; *Through the Gate* (built, step 9) |
 | Waking | *Through Your Own Eyes*: the Refuge in first person; someone flinches |
 
 ### Save (additive, schema 14; one `ensureWatcher` in freshSave and migrateSave, unknown fields kept)
 
 - `save.watcher = { v, key, wards: [witness ids], begun, target: {rx, ry}, sites: { lid, eye, slash, tools }, ways: { lid, eye,
-  slash, tools }, felled, ascended, boons: [], at: [rings], mantle: { ready } }`
+  slash, tools }, felled, ascended, boons: [], at: [rings], mantle: { ready } }` (as built, step 10: `mantle { ready, left, rest, frozen,
+  throwIn, foldIn, seq }`, and `reopened [{ at, target, sites, keeps }]`)
 - `save.lore.second.suit` (true): the suit carried.
 - Atlas `lidVersion` (Lidwarden sites); atlas `watcherVersion` 2 (ground after an ending).
 - Scenes use the existing `save.scenes`; rumours use `save.leads.rumours`.
@@ -913,7 +968,7 @@ keep it", plays before 1000.
    reflections). Nothing is generated anywhere else: every section, the eye's own included, is byte for byte as before (swept).
    The spider is told the lines once written and the scenes' words once seen.
 8. `watcherVersion` 2 ground. Prove older ground regenerates byte-identically over tens of thousands of sections.
-   *Built (unreleased, 2026-12-15, the daily narrative pass; src/watcher-after.ts `WATCHER_AFTER`; lore.ts `WAYFARER_DREAD.watched`,
+   *Built (release 1299, 2026-12-15, the daily narrative pass; src/watcher-after.ts `WATCHER_AFTER`; lore.ts `WAYFARER_DREAD.watched`,
    `HUSHED_AFTER_LINES`; glimpses.ts `watchedRoad`, `watchedShore`, `watchedLamp`; pixel-scenes.ts `glimpseWatched*`;
    tests/watcher-after.test.ts).* Above, "As built (step 8)". Save: `save.lore.hushedAfter` (additive, a bitset like `hushed`, normalised
    only when present) and one Journal line; the pins are Atlas and crossing-history fields. Proved against the commit before it over
@@ -921,8 +976,19 @@ keep it", plays before 1000.
    seen before an ending and walked again after it, regenerates byte for byte (tiles, objects, foes and its Atlas entry); a section
    first seen after an ending differs only in its tombs' state and name and its two pins. The spider is told the shrine line once
    written.
-9. The hidden conditions and Through the Gate (`lore.second.suit`, `ascended`).
-10. The Watcher's Mantle (`mantle`), and the eye reopening at 2500 and 4000.
+9. The hidden conditions and Through the Gate (`lore.second.suit`, `ascended`). *Built (unreleased, 2026-12-15; src/watcher-hidden.ts
+   `WATCHER_HIDDEN`; watcher-fight.ts `watcherLastBreath`, `watcherBreathHold`, `watcherTouchObject`; scenes.ts `watcher-gate`,
+   pixel-scenes.ts `gateMosaic`; tests/watcher-gate-ending.test.ts).* Above, "As built (step 9)". Save: `lore.second.suit`, and
+   `watcher.ascended`, `.gates`, `.ending` (additive, each normalised only when present, unknown fields kept); the last breath lives on
+   the fight (`breath`), the Touch on the arena's objects. Nothing is generated, placed or rolled anywhere. The spider is told the
+   gate's line once written and its scene's words once seen, never a condition.
+10. The Watcher's Mantle (`mantle`), and the eye reopening at 2500 and 4000. *Built (unreleased, 2026-12-15; src/watcher-mantle.ts
+   `WATCHER_MANTLE`, src/watcher-reopen.ts `WATCHER_REOPEN`; `WATCHER_ARC.mantle`, `.reopen`; cosmetics.ts `mantle:armour`,
+   close-view-player-forms.ts `CLOSE_VIEW_MANTLE_KIT`; tests/watcher-mantle.test.ts).* Above, "As built (step 10, the Mantle)" and "As
+   built (step 10, the reopening)". Save: `watcher.mantle { ready, left, rest, frozen, throwIn, foldIn, seq }` and `watcher.reopened [{ at,
+   target, sites, keeps }]` (additive, each normalised only when present, unknown fields kept). Generation changes only in a reopened
+   eye's site and keep sections, first seen with them; every other section, and every section seen before, generates byte for byte as
+   it did (swept against step 9). The spider is told the reopening's lines once written.
 11. Later, and only when asked: the second way to the secret (section 1).
 
 **Checklist (each line one small release; the next agent takes the first unticked one).**
@@ -947,9 +1013,9 @@ keep it", plays before 1000.
 - [x] 7. The eye's arena, *The Watcher Seen*, the four-phase fight, *The Lid Comes Down*, the Watcher boon, the Watched stage, the
   Threat Sigil to 15, waking at the Refuge, *Through Your Own Eyes* (`felled`, `boons`, `at`); mid-fight exact resume (release 1298).
 - [x] 8. `watcherVersion` 2 ground after an ending (opened shrines, the after-hushed lines, dread up, the returning Glimpses)
-  (unreleased).
-- [ ] 9. The hidden conditions and *Through the Gate* (`lore.second.suit`, `ascended`).
-- [ ] 10. The Watcher's Mantle (`mantle`); the eye reopening at 2500 and 4000 with new sites.
+  (release 1299).
+- [x] 9. The hidden conditions and *Through the Gate* (`lore.second.suit`, `ascended`) (unreleased).
+- [x] 10. The Watcher's Mantle (`mantle`); the eye reopening at 2500 and 4000 with new sites (unreleased).
 - [ ] 11. Only when Tim asks: the second way to the secret.
 
 ---

@@ -28,7 +28,7 @@
 import { hashSeed } from "./random.ts";
 import { lensBearing } from "./crown-finale.ts";
 import { hushedSpeaker } from "./lore.ts";
-import { WATCHER_ARC, WATCHER_THRESHOLDS, ensureWatcher, watcherKeyHeld, watcherBeat, giveUncutKey } from "./watcher-arc.ts";
+import { WATCHER_ARC, WATCHER_THRESHOLDS, ensureWatcher, watcherKeyHeld, watcherBeat, giveUncutKey, watcherReopenedCount, watcherEyeTarget } from "./watcher-arc.ts";
 
 export const WATCHER_GATE = Object.freeze({
   version: 1,      // the atlas pin (`lidVersion`) on a Lidwarden site's section first seen with its content
@@ -57,6 +57,7 @@ export const WATCHER_GATE = Object.freeze({
     leadSlash: "Out past their castle the land is folded shut. Walking will not take you over the crease; something that folds the way might.", // step 6: after the Eye
     leadTools: "Beyond the crease the ground goes thin. Somewhere along the line it is thin enough to go through.", // step 6: after the Slash
     leadTarget: "Nothing keeps it now. It lies out along the line, close.", // step 6: after the Tools
+    leadAgain: "It is open again, farther out. The fires run out to it.", // step 10: a reopened eye (watcher-reopen.ts)
   }),
 });
 const G = WATCHER_GATE;
@@ -183,8 +184,11 @@ const eyeWay = (save) => wayOf(save, "eye", ["sewer", "window", "key"]); // step
 const slashWay = (save) => wayOf(save, "slash", ["dais", "refold", "seam"]); // step 6 (watcher-slash.ts)
 const toolsWay = (save) => wayOf(save, "tools", ["dig", "skiff", "annex"]); // step 6 (watcher-tools.ts)
 const sec = (s) => (s && int(s.rx) && int(s.ry) ? { rx: s.rx, ry: s.ry } : null);
-// Step 7 (watcher-fight.ts): once the Watcher has been felled the quest is done, and the compass rests (step 10 reopens it farther out).
+// Step 7 (watcher-fight.ts): once the Watcher has been felled the quest is done, and the compass rests; step 10 (watcher-reopen.ts): while
+// a reopened eye stands open, it leads straight to it.
+const reopenedOpen = (save) => { const k = watcherReopenedCount(save); return k > 0 && (Number(save.watcher.felled) || 0) === k && !!toolsWay(save); };
 export function watcherQuestTarget(save) {
+  if (watcherBegun(save) && reopenedOpen(save)) return sec(watcherEyeTarget(save));
   if (!watcherBegun(save) || (Number(save.watcher.felled) || 0) > 0) return null; const S = save.watcher.sites || {};
   if (!lidWay(save)) return sec(S.lid);
   if (!eyeWay(save)) { const e = S.eye; return e && int(e.X) && int(e.Y) ? { rx: e.X, ry: e.Y } : null; }
@@ -195,8 +199,8 @@ export function watcherQuestTarget(save) {
 // The Journal's Leads entry, or null.
 export function watcherLead(save) {
   const at = watcherQuestTarget(save); if (!at) return null;
-  const T = G.text, detail = toolsWay(save) ? T.leadTarget : slashWay(save) ? T.leadTools : eyeWay(save) ? T.leadSlash : lidWay(save) ? T.leadEye : watcherLidFound(save) ? T.leadSeen : T.lead;
+  const T = G.text, detail = reopenedOpen(save) ? T.leadAgain : toolsWay(save) ? T.leadTarget : slashWay(save) ? T.leadTools : eyeWay(save) ? T.leadSlash : lidWay(save) ? T.leadEye : watcherLidFound(save) ? T.leadSeen : T.lead;
   return { title: G.follow.name, detail, at, follow: { ...G.follow } };
 }
 // What the compass cache keys on (main.ts navigationTargets).
-export const watcherFollowKey = (save) => { const t = watcherQuestTarget(save); return t ? `${t.rx},${t.ry}:${watcherLidFound(save) ? 1 : 0}:${lidWay(save) || ""}:${eyeWay(save) || ""}:${slashWay(save) || ""}:${toolsWay(save) || ""}` : ""; };
+export const watcherFollowKey = (save) => { const t = watcherQuestTarget(save); return t ? `${t.rx},${t.ry}:${watcherReopenedCount(save)}:${watcherLidFound(save) ? 1 : 0}:${lidWay(save) || ""}:${eyeWay(save) || ""}:${slashWay(save) || ""}:${toolsWay(save) || ""}` : ""; };

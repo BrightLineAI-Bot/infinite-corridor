@@ -131,7 +131,7 @@ test('the sweep: ground first seen before the ending regenerates byte for byte a
 
 test('the docs: the bible ticks step 8; the module is listed for the build and both workers', () => {
   const bible = src('docs/narrative-bible.md');
-  assert.match(bible, /- \[x\] 8\. `watcherVersion` 2 ground after an ending/); assert.match(bible, /- \[ \] 9\./); assert.match(bible, /\(release 1298\)\./);
+  assert.match(bible, /- \[x\] 8\. `watcherVersion` 2 ground after an ending/); assert.match(bible, /- \[x\] 9\./); /* step 9 ticked */ assert.match(bible, /\(release 1298\)\./);
   for (const f of ['scripts/build.mjs', 'sw.js', 'proving-ground/sw.js']) assert.match(src(f), /watcher-after/);
   assert.equal(/Math\.hypot/.test(src('src/watcher-after.ts')), false);
 });

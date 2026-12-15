@@ -101,7 +101,7 @@ test('the tables, the beats, the scenes and the words: three folds and three thi
   assert.deepEqual([...S.ways], ['dais', 'refold', 'seam']); assert.deepEqual([...TL.ways], ['dig', 'skiff', 'annex']);
   assert.deepEqual(Object.fromEntries(Object.entries(S.rumours).map(([k, v]) => [k, v.ward])), { refold: 'thread' }, 'the Thread tells the refold; nothing else is ✦');
   assert.equal(S.refold.times, 6); assert.ok(TL.annex.near >= 1 && TL.annex.near <= 6);
-  const ids = WATCHER_ARC.beats.map((b) => b.id); assert.deepEqual(ids.slice(-6, -3), ['castle', 'slash', 'tools']); /* step 7 added three after them */
+  const ids = WATCHER_ARC.beats.map((b) => b.id); assert.deepEqual(ids.slice(-7, -4), ['castle', 'slash', 'tools']); /* step 7 added three after them; step 9 the gate's */
   for (const [beat, scenes, title, T] of [['slash', SLASH_SCENES, 'The Slash', S.text], ['tools', TOOLS_SCENES, 'The Tools', TL.text]]) {
     const b = watcherBeatOf(beat); assert.equal(b.movement, 'The Open Eye'); assert.equal(b.line, T.beat);
     for (const id of Object.values(scenes)) { const def = SCENE_DEFINITIONS[id]; assert.equal(def.title, title); assert.equal(def.replay, true); assert.equal(def.skippable, true);

@@ -143,6 +143,14 @@ export const LIKENESS_LOOK = Object.freeze({
   // the Close View shader's colours (linear 0..1; close-view-hero-gl.ts likenessGlaze reads the same numbers: a test keeps them equal)
   close: Object.freeze({ low: Object.freeze([.52, .5, .47]), high: Object.freeze([.95, .93, .9]), seam: Object.freeze([.55, .06, .08]), lens: Object.freeze([.07, .06, .07]) }),
 });
+// The Watcher's Mantle (the Watcher's arc, step 10; watcher-mantle.ts): Through the Gate's gift. "The suit with the face covering gone
+// and the open eye where the face was" (docs/narrative-bible.md section 9). Worn as a look at any time; taken up as a form (its powers)
+// from the Wardrobe, and while the form lasts it is the body drawn whatever else is worn (bodyLook). `close.kit` 'mantle'
+// (close-view-player-forms.ts CLOSE_VIEW_MANTLE_KIT): Callow's cut and plate recoloured (no new triangles): the kit in the Wayfarer's own
+// plate and bronze, the plate over the face gone to the dark behind it, and across it one long open eye, lit; `close.shade` 0: the
+// Wayfarer's own cloth. `std.armour.suit`: the Standard View sprite in the Wayfarer's green-grey, the face dark, the eye pale.
+export const MANTLE_SKIN = 'mantle:armour';
+export const MANTLE_LOOK_STD = Object.freeze({ body: '#56604f', side: '#434b3e', band: '#56604f', bandShade: '#4b5445', hood: '#4a5345', mask: '#0b0a10', mark: '#0b0a10', eye: '#ece6ff', boot: '#24231f' });
 export const COSMETIC_GIFTS = Object.freeze([
   Object.freeze({ id: CALLOW_SUIT, name: "Callow's suit", set: 'callow', type: 'armour', rarity: 'gift', from: 'second',
     close: Object.freeze({ kit: 'callow', shade: 4 }),
@@ -152,6 +160,8 @@ export const COSMETIC_GIFTS = Object.freeze([
     close: Object.freeze({ kit: 'likeness', shade: 5 }),
     std: Object.freeze({ armour: Object.freeze({ suit: Object.freeze({ body: LIKENESS_LOOK.body, side: LIKENESS_LOOK.side, band: LIKENESS_LOOK.band, bandShade: LIKENESS_LOOK.bandShade,
       hood: LIKENESS_LOOK.hood, mask: LIKENESS_LOOK.mask, mark: LIKENESS_LOOK.mark, eye: LIKENESS_LOOK.eye, boot: LIKENESS_LOOK.boot }) }) }) }),
+  Object.freeze({ id: MANTLE_SKIN, name: "The Watcher's Mantle", set: 'mantle', type: 'armour', rarity: 'gift', from: 'watcher',
+    close: Object.freeze({ kit: 'mantle', shade: 0 }), std: Object.freeze({ armour: Object.freeze({ suit: MANTLE_LOOK_STD }) }) }),
 ]);
 const SKIN_BY_ID = Object.freeze(Object.fromEntries([...COSMETICS, ...COSMETIC_GIFTS].map((c) => [c.id, c])));
 export const cosmetic = (id) => (typeof id === 'string' && Object.hasOwn(SKIN_BY_ID, id) ? SKIN_BY_ID[id] : null);
@@ -204,12 +214,14 @@ export const wornSkin = (save, type) => { const id = save?.wayfarer?.cosmetics?.
 // The body's look (Close View and Standard View read it each frame): { skin, kit, shade, std }, one frozen object per skin, so a
 // lookup costs nothing after the first. BODY_PLAIN: no body skin (the standard kit, the shader's own palette, the plain sprite).
 export const BODY_PLAIN = Object.freeze({ skin: '', kit: '', shade: 0, std: null });
+let MANTLE_BODY = null; const MANTLE_LOOK = () => (MANTLE_BODY ||= Object.freeze({ skin: MANTLE_SKIN, kit: 'mantle', shade: 0, std: cosmetic(MANTLE_SKIN).std.armour }));
 const BODY_LOOKS = new Map();
 // The Ascetic's Headdress (ascetic-headdress.ts ASCETIC_BODY) overrides any armour skin while it is equipped, and only then: the
 // gaunt body in rags (her chest wrap: her own kit) and the gold mask; the worn skin comes back the moment it is taken off.
 const ASCETIC_LOOKS = Object.freeze({ male: Object.freeze({ skin: ASCETIC_BODY.skin, kit: ASCETIC_BODY.kit.male, shade: ASCETIC_BODY.shade, std: ASCETIC_BODY.std }),
   female: Object.freeze({ skin: ASCETIC_BODY.skin, kit: ASCETIC_BODY.kit.female, shade: ASCETIC_BODY.shade, std: ASCETIC_BODY.std }) });
 export function bodyLook(save) {
+  if (Number(save?.watcher?.mantle?.left) > 0 && save.watcher.mantle.ready === true) return MANTLE_LOOK(); // the Watcher's Mantle taken up (watcher-mantle.ts): its body, whatever else is worn
   if (asceticWorn(save)) return save?.wayfarer?.body === 'female' ? ASCETIC_LOOKS.female : ASCETIC_LOOKS.male;
   const skin = wornSkin(save, 'armour'); if (!skin) return BODY_PLAIN;
   let look = BODY_LOOKS.get(skin);
