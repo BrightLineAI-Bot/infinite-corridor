@@ -823,7 +823,33 @@ keep it", plays before 1000.
    changes only on the castle's four sections, the hamlet's, and the deserter's crossing (laid over); every other castle is placed
    byte for byte as before. The spider is told the Eye's lines once written and its scene's words once seen, never a way not
    taken, never a site's place.
-6. The Slash and the Tools.
+6. The Slash and the Tools. *Built (unreleased, 2026-12-15, the daily narrative pass; src/watcher-slash.ts `WATCHER_SLASH`,
+   src/watcher-tools.ts `WATCHER_TOOLS`; scenes.ts `watcher-slash-*`, `watcher-tools-*`; pixel-scenes.ts `slashDais`, `slashRefold`,
+   `slashSeam`, `slashCrease`, `toolsDig`, `toolsSkiff`, `toolsAnnex`, `toolsNear`; tests/watcher-slash-tools.test.ts).* The two
+   sites are settled once, as the eye's is: kept where unexplored and allowed, else moved once to the nearest such section and
+   pinned (`sites.slash.v`, `sites.tools.v`, `from` when moved); the tools site also where its mere's ground lies. After the Eye the
+   compass and the Leads go to the slash site, after the Slash to the tools site, after the Tools to the eye itself (the target).
+   **The Slash** (the way folds): the slash site is folded shut until the Slash is passed. Walking into its section, the Wayfarer
+   is back at the edge they started from, facing the way they came, their own tracks ahead (nothing loads). **A choice where the
+   design left a gap:** the threshold is not a place to reach but a fold to be carried by. Past the Eye, any of three folds sets the
+   Wayfarer down on the slash site instead of where it would go, and nothing is laid there: it is the section the save already
+   holds, generated as any new ground. *The daises:* any attuned pair of Watcher's daises, crossed, steps the Wayfarer off onto the
+   slash site's open ground. *The refolded shrine* (✦ Thread): a Watcher's tomb above ground folding the Wayfarer for the sixth
+   time (its first use counted; `WATCHER_SLASH.refold.times`) lets its pocket crossing out on the slash site. *The Folded Seam:* a
+   shelter's hidden seam does the same. Passing writes `ways.slash`, one line, the beat `slash` and *The Slash* (the fold, then a
+   crease across the land behind, like a page where it was folded). The Thread's rumour is told by the key once the Eye is passed,
+   spent with the Slash. **The Tools** (the last membrane): at the tools site a mere of thin water lies, pale and very still, an islet
+   in it with a standing stone cut with the sigil's tools. It is laid on the section's first sight, last of everything there (world
+   coherence included), only where it keeps every land exit joined as before and its shore is walked to, and pinned (atlas
+   `lidSite: "tools"`). Thin water holds up nothing that swims: the Tidemantle and the robot's wading fail in it, and a step in
+   drowns ("Taken by the thin water"); a skiff floats on it. Once the Slash is passed: *dig* the thin ground on its shore with the
+   shovel (one use), a hand's depth down not earth but leaf pressed on leaf, like a shut book; *pole the skiff* to the islet and
+   touch the stone; or enter the *Unseen Crossing* of any crossing within four sections (the Aperture annex). Passing writes
+   `ways.tools`, one line, the beat `tools` and *The Tools* (the way, then on the far side nothing kept: no fire, no warden, no wall).
+   No ward tells a Tools way. Save: `watcher.ways.slash`, `.tools`, `sites.slash.v`/`from`, `sites.tools.v`/`from`,
+   `session.activeDisplacement.slash` (additive). Generation changes only in the tools site's section (first seen with its mere);
+   every other section, crossing and journey is byte for byte as before (swept). The spider is told the lines once written and the
+   scenes' words once seen, never a way not taken, never a site's place.
 7. The fight, the Lid ending, the Watcher boon and waking at the Refuge (`felled`, `boons`, `at`). Prove mid-fight exact resume.
 8. `watcherVersion` 2 ground. Prove older ground regenerates byte-identically over tens of thousands of sections.
 9. The hidden conditions and Through the Gate (`lore.second.suit`, `ascended`).
@@ -845,10 +871,10 @@ keep it", plays before 1000.
   site. First Lidwarden hushed lines (the fire-keeper at the watch-keep) (release 1294).
 - [x] 5. The Eye threshold (`ways.eye`, scene *The Eye*): the Lidwarden castle forced on `sites.eye` (re-pinned once if seen), its
   front door closed to fighting, wardens while the gate stands, a Lidwarden hamlet; the sewer, the window or roof, the deserter's
-  Keep Key. Ward rumours for the Page, the Fold and the Suit (unreleased).
-- [ ] 6. The Slash and the Tools (`ways.slash`, `ways.tools`, scenes *The Slash*, *The Tools*): the daises, the refolded shrine,
+  Keep Key. Ward rumours for the Page, the Fold and the Suit (release 1296).
+- [x] 6. The Slash and the Tools (`ways.slash`, `ways.tools`, scenes *The Slash*, *The Tools*): the daises, the refolded shrine,
   the Folded Seam; dig, the skiff over thin water, the Unseen Crossing door; ward rumour for the Thread. The compass then leads to
-  the target.
+  the target (unreleased).
 - [ ] 7. The eye's arena, *The Watcher Seen*, the four-phase fight, *The Lid Comes Down*, the Watcher boon, the Watched stage, the
   Threat Sigil to 15, waking at the Refuge, *Through Your Own Eyes* (`felled`, `boons`, `at`); mid-fight exact resume.
 - [ ] 8. `watcherVersion` 2 ground after an ending (opened shrines, the after-hushed lines, dread up, the returning Glimpses).

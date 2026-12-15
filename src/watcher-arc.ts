@@ -83,6 +83,14 @@ export const WATCHER_ARC = Object.freeze({
     Object.freeze({ id: "castle", scene: "watcher-eye-sewer", sceneOf: (save) => EYE_SCENES[eyeWayOf(save)] || "watcher-eye-sewer", movement: "The Open Eye",
       line: "Inside their keep a window is bricked up from within, and before it a chair stands with its back to it. The seat is worn smooth.",
       passed: (save) => save?.watcher?.begun === true && !!eyeWayOf(save) }),
+    // Step 6 (2026-12-15): the Slash (watcher-slash.ts), carried over the crease by a fold, and the Tools (watcher-tools.ts), through
+    // the last thin place; each plays the scene of the way taken (SLASH_SCENES, TOOLS_SCENES).
+    Object.freeze({ id: "slash", scene: "watcher-slash-dais", sceneOf: (save) => SLASH_SCENES[slashWayOf(save)] || "watcher-slash-dais", movement: "The Open Eye",
+      line: "Out past their castle the land is folded shut, creased like a letter. No road crosses the crease. You were carried over it.",
+      passed: (save) => save?.watcher?.begun === true && !!slashWayOf(save) }),
+    Object.freeze({ id: "tools", scene: "watcher-tools-dig", sceneOf: (save) => TOOLS_SCENES[toolsWayOf(save)] || "watcher-tools-dig", movement: "The Open Eye",
+      line: "At the last thin place you went through, and on the far side nothing was kept: no fire, no warden, no wall. Nobody keeps anything that close.",
+      passed: (save) => save?.watcher?.begun === true && !!toolsWayOf(save) }),
   ]),
   // The Uncut Key (step 2). Six wards, one for each witness journey, in the bible's order; each is cut when its beat is passed
   // (a journey's end), and only on a key already held. `shape` is the Journal line written when it appears. Never says what the
@@ -113,6 +121,12 @@ const lidWayOf = (save) => { const w = save?.watcher?.ways?.lid; return typeof w
 // The Eye's ways (watcher-eye.ts WATCHER_EYE.ways) and the scene each plays (scenes.ts; all titled The Eye). Read only.
 export const EYE_SCENES = Object.freeze({ sewer: "watcher-eye-sewer", window: "watcher-eye-window", key: "watcher-eye-key" });
 const eyeWayOf = (save) => { const w = save?.watcher?.ways?.eye; return typeof w === "string" && Object.hasOwn(EYE_SCENES, w) ? w : null; };
+// The Slash's ways (watcher-slash.ts WATCHER_SLASH.ways) and the Tools' (watcher-tools.ts WATCHER_TOOLS.ways), and their scenes
+// (scenes.ts; titled The Slash and The Tools). Read only.
+export const SLASH_SCENES = Object.freeze({ dais: "watcher-slash-dais", refold: "watcher-slash-refold", seam: "watcher-slash-seam" });
+const slashWayOf = (save) => { const w = save?.watcher?.ways?.slash; return typeof w === "string" && Object.hasOwn(SLASH_SCENES, w) ? w : null; };
+export const TOOLS_SCENES = Object.freeze({ dig: "watcher-tools-dig", skiff: "watcher-tools-skiff", annex: "watcher-tools-annex" });
+const toolsWayOf = (save) => { const w = save?.watcher?.ways?.tools; return typeof w === "string" && Object.hasOwn(TOOLS_SCENES, w) ? w : null; };
 // A beat's scene on this journey (one beat, the Lid, plays the scene of the way taken).
 export const watcherSceneOf = (b, save) => (b.sceneOf ? b.sceneOf(save) : b.scene);
 // The key's numbers (data, not literals in the rules).

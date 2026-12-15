@@ -64,7 +64,7 @@ function findDeserter(s) {
 test('the table, the beat, the scenes and the words: three ways, quiet and original, none the keep\'s door', () => {
   assert.deepEqual([...E.ways], ['sewer', 'window', 'key']);
   assert.deepEqual(Object.fromEntries(Object.entries(E.rumours).map(([k, v]) => [k, v.ward])), { sewer: 'page', window: 'fold', key: 'suit' });
-  const b = watcherBeatOf('castle'); assert.equal(b.movement, 'The Open Eye'); assert.equal(WATCHER_ARC.beats.at(-1).id, 'castle'); assert.equal(b.line, E.text.beat);
+  const b = watcherBeatOf('castle'); assert.equal(b.movement, 'The Open Eye'); assert.equal(WATCHER_ARC.beats.findIndex((q) => q.id === 'castle'), WATCHER_ARC.beats.findIndex((q) => q.id === 'lid') + 1); assert.equal(b.line, E.text.beat);
   for (const way of E.ways) { const def = SCENE_DEFINITIONS[EYE_SCENES[way]]; assert.equal(def.title, 'The Eye'); assert.equal(def.replay, true); assert.equal(def.skippable, true);
     for (const q of def.shots) { assert.ok(GAME_STORY_SCENES[q.scene], q.scene); assert.ok(q.caption.length <= 90, q.caption); assert.ok(q.duration >= 2000 && q.duration <= 3200); } }
   for (const k of ['eyeSewer', 'eyeWindow', 'eyeKey', 'eyeKept']) for (let v = 0; v < 3; v++) { const sc = storyScene(k, v); assert.ok(sc.layers.length > 12, k); assert.ok(sc.layers.some((q) => /^eye/.test(q.id || '')), k); assert.ok(sc.layers.findIndex((q) => /^eye/.test(q.id || '')) < sc.layers.findIndex((q) => q.kind === 'actor'), `${k}: under the Wayfarer`); }
@@ -189,10 +189,10 @@ test('the Page, the Fold and the Suit tell their ways once the Lid is passed; sp
   // a journey that passed the Lid before this step hears them on its next section, once each
   const old = copy(s); old.leads.rumours = []; load(old, g.rx + 1, g.ry); assert.equal(liveRumours(old).filter((r) => ['sewer', 'window', 'key'].includes(r.way)).length, 3);
   load(old, g.rx + 2, g.ry); assert.equal(old.leads.rumours.filter((r) => ['sewer', 'window', 'key'].includes(r.way)).length, 3);
-  // the compass: the eye site until it is passed, then nothing more yet
+  // the compass: the eye site until it is passed, then (step 6) the slash site
   const { C } = sites(s); assert.deepEqual(watcherQuestTarget(s), { rx: C.X, ry: C.Y }); const k0 = watcherFollowKey(s);
   const c = compassFollowTarget(s, s.guidance.follow, { area: 'overworld' }); assert.deepEqual([c.rx, c.ry], [C.X, C.Y]);
-  upIntoKeep(downSewer(s).g); assert.equal(watcherQuestTarget(s), null); assert.equal(watcherLead(s), null); assert.notEqual(watcherFollowKey(s), k0);
+  upIntoKeep(downSewer(s).g); assert.deepEqual(watcherQuestTarget(s), { rx: s.watcher.sites.slash.rx, ry: s.watcher.sites.slash.ry }); assert.ok(watcherLead(s)); assert.notEqual(watcherFollowKey(s), k0);
   assert.equal(liveRumours(s).filter((r) => ['sewer', 'window', 'key'].includes(r.way)).length, 0);
 });
 

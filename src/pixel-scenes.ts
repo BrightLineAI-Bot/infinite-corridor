@@ -461,6 +461,81 @@ function eyeKeptExtras(sc) {
     ...chair,
   ] };
 }
+// The Slash and the Tools (the Watcher's arc, step 6). The folds: two daises answering across a dark hall with a pale arc between
+// them and a third light beyond the wall; a shelter's floor opening along its seam, light coming up through the crack; and where a
+// fold lets the Wayfarer out, a long crease across the land, the ground on its far side a shade paler, as a page is where it was
+// folded. The thin place: a hole dug in pale ground with a cold light coming up out of it; still, milk-pale water and a stone on an
+// islet; a room so clear its walls are only edges, a faint line running through the far one; and, from the far side, the line
+// running on to the horizon, where something low is lit from inside. Masses and glows over a composed setting, as the Eye's.
+function slashDaisExtras(sc) {
+  const { w, h } = sc, floor = R(h * .72), dais = (cx, i) => [
+    { kind: "mass", points: [[cx - 14, floor + 2], [cx - 10, floor - 3], [cx + 10, floor - 3], [cx + 14, floor + 2], [cx + 10, floor + 6], [cx - 10, floor + 6]], ramp: ["st1", "st2", "st3"], value: .5, texture: .2, texScale: [2, 1], lit: .5, light: [-1, -1], jag: 0, seed: 1001 + i },
+    { kind: "glow", x: cx, y: floor, r: 12, squash: .35, tint: "lu3", amounts: [.2, .4], into: EYE_INTO, falloff: 1.4, dither: 1, pulse: .3, pulseK: 1 },
+  ];
+  const a = R(w * .22), b = R(w * .62), arc = []; for (let k = 0; k <= 10; k++) { const t = k / 10; arc.push([R(a + (b - a) * t), R(floor - 6 - Math.sin(t * Math.PI) * h * .2)]); } for (let k = 10; k >= 0; k--) { const t = k / 10; arc.push([R(a + (b - a) * t), R(floor - 4 - Math.sin(t * Math.PI) * h * .2)]); }
+  return { after: eyeAnchor(sc, true), layers: [
+    { id: "slashHall", kind: "mass", points: rect(-2, -2, w + 2, floor), ramp: ["ink", "st0", "st1"], value: .25, texture: .3, texScale: [5, 4], lit: .15, light: [0, 1], jag: 0, seed: 1000 },
+    eyeFloor(w, h, floor, ["st0", "st1", "st2"], 1009),
+    ...dais(a, 0), ...dais(b, 1),
+    { id: "slashArc", kind: "mass", points: arc, ramp: ["lu2", "lu3", "lu3"], value: .7, texture: 0, lit: 0, jag: 0, seed: 1005 },
+    { kind: "glow", x: R(w * .9), y: R(h * .4), r: R(w * .14), squash: 1.3, tint: "lu3", amounts: [.08, .16, .24], into: EYE_INTO, falloff: 1.5, dither: 1, flicker: .2, flickerK: [7, 23] },
+  ] };
+}
+function slashSeamExtras(sc) {
+  const { w, h } = sc, floor = R(h * .62), seam = []; for (let k = 0; k <= 10; k++) seam.push([R(w * (.18 + .62 * k / 10)), R(floor + h * (.08 + .14 * k / 10) + (k % 2 ? 1 : -1))]); const lower = seam.map(([x, y]) => [x, y + 2]).reverse();
+  return { after: eyeAnchor(sc, true), layers: [
+    { id: "slashShelter", kind: "mass", points: rect(-2, -2, w + 2, floor), ramp: ["md0", "md1", "nr0"], value: .3, texture: .35, texScale: [3, 6], lit: .2, light: [-1, 0], jag: 0, seed: 1010 },
+    eyeFloor(w, h, floor, ["md1", "md2", "nr1"], 1011),
+    { id: "slashSeam", kind: "mass", points: [...seam, ...lower], ramp: ["gl0", "gl1", "lu3"], value: .8, texture: 0, lit: 0, jag: 0, seed: 1012 },
+    { kind: "glow", x: R(w * .5), y: R(floor + h * .15), r: R(w * .3), squash: .3, tint: "lu3", amounts: [.12, .24, .36], into: EYE_INTO, falloff: 1.4, dither: 1, flicker: .25, flickerK: [5, 17] },
+  ] };
+}
+function slashCreaseExtras(sc) {
+  const { w, h } = sc, y0 = R(h * .62), y1 = R(h * .98), line = []; for (let k = 0; k <= 12; k++) { const t = k / 12; line.push([R(w * (.05 + .7 * t)), R(y1 + (y0 - y1) * t + (k % 3 ? 0 : 1))]); }
+  const pale = [[w + 2, y0 - 2], ...line.slice().reverse(), [-2, y1 + 2], [w + 2, h + 2]], crease = [...line, ...line.map(([x, y]) => [x + 1, y + 2]).reverse()];
+  return { after: eyeAnchor(sc, false), layers: [
+    { id: "slashPale", kind: "mass", points: pale, ramp: ["nr1", "nr2", "nr3"], value: .55, texture: .2, texScale: [6, 2], lit: .5, light: [-1, -1], jag: .2, seed: 1020 },
+    { id: "slashCrease", kind: "mass", points: crease, ramp: ["ink", "nr0", "nr1"], value: .2, texture: 0, lit: 0, jag: 0, seed: 1021 },
+  ] };
+}
+function toolsDigExtras(sc) {
+  const { w, h } = sc, cx = R(w * .58), cy = R(h * .8), hole = []; for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; hole.push([R(cx + Math.cos(a) * 13), R(cy + Math.sin(a) * 4)]); }
+  const mound = [[cx + 14, cy + 2], [cx + 20, cy - 5], [cx + 27, cy - 6], [cx + 33, cy + 2]];
+  return { after: eyeAnchor(sc, false), layers: [
+    { id: "toolsMound", kind: "mass", points: mound, ramp: ["md1", "md2", "md3"], value: .45, texture: .4, texScale: [2, 2], lit: .5, light: [-1, -1], jag: .4, seed: 1030 },
+    { id: "toolsHole", kind: "mass", points: hole, ramp: ["ink", "ink", "st0"], value: .2, texture: 0, lit: 0, jag: 0, seed: 1031 },
+    { kind: "glow", x: cx, y: cy - 6, r: 16, squash: 1.6, tint: "lu3", amounts: [.18, .32, .46], into: EYE_INTO, falloff: 1.5, dither: 1, pulse: .25, pulseK: 1 },
+  ] };
+}
+function toolsSkiffExtras(sc) {
+  const { w, h } = sc, top = R(h * .64), water = [[-2, top], ...Array.from({ length: 13 }, (_, k) => [R(w * k / 12), top + (k % 4 ? 0 : 1)]), [w + 2, top], [w + 2, h + 2], [-2, h + 2]];
+  const ix = R(w * .66), iy = R(h * .7), islet = [[ix - 16, iy + 3], [ix - 10, iy - 2], [ix + 10, iy - 2], [ix + 16, iy + 3]], stone = rect(ix - 3, iy - 20, ix + 3, iy - 1);
+  const sx = R(w * .3), sy = R(h * .8), skiff = [[sx - 14, sy - 2], [sx + 14, sy - 2], [sx + 10, sy + 3], [sx - 10, sy + 3]];
+  return { after: eyeAnchor(sc, false), layers: [
+    { id: "toolsMere", kind: "mass", points: water, ramp: ["nr2", "nr3", "lu2"], value: .7, texture: .05, texScale: [9, 1], lit: .3, light: [0, -1], jag: 0, seed: 1040 },
+    { id: "toolsIslet", kind: "mass", points: islet, ramp: ["md0", "md1", "md2"], value: .35, texture: .3, texScale: [2, 1], lit: .4, light: [-1, -1], jag: .2, seed: 1041 },
+    { id: "toolsStone", kind: "mass", points: stone, ramp: ["st1", "st2", "st3"], value: .5, texture: .3, texScale: [1, 3], lit: .6, light: [-1, -.5], jag: .1, seed: 1042 },
+    { id: "toolsSkiff", kind: "mass", points: skiff, ramp: ["md0", "md1", "md2"], value: .4, texture: .2, texScale: [3, 1], lit: .5, light: [-1, -1], jag: 0, seed: 1043 },
+    { kind: "mass", points: [[sx + 4, sy - 2], [sx + 5, sy - 2], [sx + 12, sy - 26], [sx + 11, sy - 26]], ramp: ["md1", "md2", "md3"], value: .5, texture: 0, lit: .4, light: [-1, 0], jag: 0, seed: 1044 }, // the pole
+  ] };
+}
+function toolsAnnexExtras(sc) {
+  const { w, h } = sc, x0 = R(w * .14), x1 = R(w * .86), y0 = R(h * .14), y1 = R(h * .74), edge = (pts, i) => ({ kind: "mass", points: pts, ramp: ["lu2", "lu3", "lu3"], value: .8, texture: 0, lit: 0, jag: 0, seed: 1051 + i });
+  return { after: eyeAnchor(sc, true), layers: [
+    { id: "toolsRoom", kind: "mass", points: rect(-2, -2, w + 2, h + 2), ramp: ["sky4", "sky5", "sky6"], value: .6, texture: .05, texScale: [9, 9], lit: .2, light: [0, 1], jag: 0, seed: 1050 },
+    edge(rect(x0, y0, x1, y0 + 1), 0), edge(rect(x0, y1, x1, y1 + 1), 1), edge(rect(x0, y0, x0 + 1, y1), 2), edge(rect(x1 - 1, y0, x1, y1), 3),
+    { id: "toolsLine", kind: "mass", points: rect(R(w * .5), y0 + 4, R(w * .5) + 1, y1 - 4), ramp: ["am2", "am3", "am3"], value: .5, texture: 0, lit: 0, jag: 0, seed: 1056 },
+    { kind: "glow", x: R(w * .5), y: R((y0 + y1) / 2), r: R(w * .3), squash: 1.4, tint: "lu3", amounts: [.06, .12], into: EYE_INTO, falloff: 1.6, dither: 1 },
+  ] };
+}
+function toolsNearExtras(sc) {
+  const { w, h } = sc, end = { x: R(w * .5), y: R(h * .6) }, line = [[R(w * .48), h + 2], [end.x, end.y], [end.x + 1, end.y], [R(w * .54), h + 2]];
+  const mist = sc.layers.find((q) => q.kind === "mist"); if (mist) mist.id ||= "horizonMist";
+  return { after: mist ? mist.id : "far1", layers: [
+    { id: "toolsWay", kind: "mass", points: line, ramp: ["nr1", "nr2", "nr3"], value: .5, texture: .1, texScale: [1, 4], lit: .3, light: [0, -1], jag: 0, seed: 1060 },
+    { id: "toolsLit", kind: "glow", x: end.x, y: end.y - 2, r: R(w * .22), squash: .2, tint: "lu3", amounts: [.12, .22, .3], into: EYE_INTO, falloff: 1.3, dither: 1, pulse: .2, pulseK: 1 },
+  ] };
+}
 export const GAME_STORY_SCENES = {
   riftBreach: { title: "The Breach", spec: { setting: "gorge", time: "storm", sky: "rain", landmark: "none", mood: "cold", figures: [{ id: "wayfarer", who: "wayfarer", action: "cue", to: "left" }] }, extras: riftExtras },
   memorialGrove: { title: "The Memorial Grove", spec: { setting: "forest", time: "night", sky: "stars", landmark: "watcherTomb", mood: "eerie", figures: [{ id: "wayfarer", who: "wayfarer", action: "kneel", to: "left" }] } },
@@ -488,6 +563,16 @@ export const GAME_STORY_SCENES = {
   eyeWindow: { title: "The Eye", spec: { setting: "moor", time: "night", sky: "stars", landmark: "none", mood: "cold", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "left" }] }, extras: eyeWindowExtras },
   eyeKey: { title: "The Eye", spec: { setting: "ruin", time: "night", sky: "moon", landmark: "none", mood: "eerie", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "centre" }] }, extras: eyeKeyExtras },
   eyeKept: { title: "The Eye", spec: { setting: "ruin", time: "night", sky: "stars", landmark: "none", mood: "eerie", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "right" }] }, extras: eyeKeptExtras },
+  // Step 6 (2026-12-15): the Slash, each fold over the crease (scenes.ts watcher-slash-*) and the crease itself; the Tools, each way
+  // through the thin place (watcher-tools-*) and the line running on from it.
+  slashDais: { title: "The Slash", spec: { setting: "ruin", time: "night", sky: "stars", landmark: "none", mood: "eerie", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "left" }] }, extras: slashDaisExtras },
+  slashRefold: { title: "The Slash", spec: { setting: "moor", time: "night", sky: "aurora", landmark: "watcherTomb", mood: "eerie", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "left" }] } },
+  slashSeam: { title: "The Slash", spec: { setting: "ruin", time: "night", sky: "stars", landmark: "none", mood: "cold", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "left" }] }, extras: slashSeamExtras },
+  slashCrease: { title: "The Slash", spec: { setting: "moor", time: "dawn", sky: "clouds", landmark: "none", mood: "cold", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "right" }] }, extras: slashCreaseExtras },
+  toolsDig: { title: "The Tools", spec: { setting: "moor", time: "dusk", sky: "clouds", landmark: "none", mood: "cold", figures: [{ id: "wayfarer", who: "wayfarer", action: "kneel", to: "left" }] }, extras: toolsDigExtras },
+  toolsSkiff: { title: "The Tools", spec: { setting: "shore", time: "dawn", sky: "clouds", landmark: "none", mood: "calm", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "left" }] }, extras: toolsSkiffExtras },
+  toolsAnnex: { title: "The Tools", spec: { setting: "ruin", time: "night", sky: "aurora", landmark: "none", mood: "eerie", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "centre" }] }, extras: toolsAnnexExtras },
+  toolsNear: { title: "The Tools", spec: { setting: "moor", time: "night", sky: "stars", landmark: "none", mood: "eerie", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "left" }] }, extras: toolsNearExtras },
   insideLid: { title: "Inside the Lid", spec: { setting: "ruin", time: "night", sky: "stars", landmark: "watcherTomb", mood: "eerie", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "right" }] } },
 };
 const STORY_CACHE = new Map();

@@ -2493,6 +2493,23 @@ function drawEyeShutter(ctx, o, s) {
   ctx.fillStyle = "#a89a84"; ctx.fillRect(x + s * .27, y + s * .46, s * .46, s * .06); // the seat, worn pale
   ctx.restore();
 }
+// The Tools (watcher-tools.ts). The thin ground: a pale patch of earth sunk a little, its edge cracked, breathing slowly as if
+// something under it drew breath. The stone on the islet: a grey standing stone with the sigil's tools cut in it (a short stroke,
+// a long one bent), the cuts holding a faint cold light. Nothing allocated per frame.
+function drawToolsThin(ctx, o, s, now) {
+  const x = o.x * s, y = o.y * s, k = .5 + .5 * Math.sin((now || 0) / 1300 + o.x);
+  ctx.save(); ctx.fillStyle = `rgba(214,210,196,${(.35 + .15 * k).toFixed(2)})`; ctx.beginPath(); ctx.ellipse(x + s * .5, y + s * .62, s * (.36 + .02 * k), s * .2, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = "#6e675c"; ctx.lineWidth = Math.max(1, s * .03); ctx.beginPath(); ctx.moveTo(x + s * .22, y + s * .6); ctx.lineTo(x + s * .36, y + s * .66); ctx.lineTo(x + s * .44, y + s * .58); ctx.moveTo(x + s * .58, y + s * .7); ctx.lineTo(x + s * .7, y + s * .62); ctx.stroke(); // cracks
+  ctx.restore();
+}
+function drawToolsStone(ctx, o, s, now) {
+  const x = o.x * s, y = o.y * s, k = .6 + .4 * Math.sin((now || 0) / 1000);
+  ctx.save(); ctx.fillStyle = "#00000044"; ctx.beginPath(); ctx.ellipse(x + s * .5, y + s * .86, s * .3, s * .08, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = "#77736d"; ctx.beginPath(); ctx.moveTo(x + s * .3, y + s * .86); ctx.lineTo(x + s * .34, y - s * .3); ctx.quadraticCurveTo(x + s * .5, y - s * .42, x + s * .66, y - s * .3); ctx.lineTo(x + s * .7, y + s * .86); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = `rgba(226,236,248,${(.4 + .4 * k).toFixed(2)})`; ctx.lineWidth = Math.max(1, s * .04); ctx.beginPath();
+  ctx.moveTo(x + s * .44, y + s * .1); ctx.lineTo(x + s * .56, y + s * .2); ctx.lineTo(x + s * .5, y + s * .42); ctx.moveTo(x + s * .56, y + s * .02); ctx.lineTo(x + s * .6, y + s * .1); ctx.stroke(); // the tools: the long stroke bent, the short one
+  ctx.restore();
+}
 // The Lidwardens' keep (watcher-eye.ts): a fire on its crown, as the watch-keep's (KEEP_FIRE), over the keep's middle cell.
 function lidKeepFire(ctx, o, s, now) {
   const b = o.lidFire?.bounds, blk = o.blocks?.find((q) => q.part === "t"); if (!b || !blk) return;
@@ -3597,6 +3614,8 @@ export function render(ctx, g, w, h, now) {
           } else if (o.kind === "eyeSewerUp") { drawEyeSewerUp(ctx, o, s, now); // and the grate overhead, up into the keep
           } else if (o.kind === "eyeDeserter") { drawEyeDeserter(ctx, o, s, now); // the deserter, face to the wall
           } else if (o.kind === "eyeShutter") { drawEyeShutter(ctx, o, s); // the bricked window on the keep's crown
+          } else if (o.kind === "toolsThin") { drawToolsThin(ctx, o, s, now); // the Watcher's arc, step 6: the thin ground on the mere's shore (watcher-tools.ts)
+          } else if (o.kind === "toolsStone") { drawToolsStone(ctx, o, s, now); // and the stone on its islet
           } else if (o.kind === "tornPage") { drawTornPage(ctx, o, s, now); // release 595
           } else if (o.kind === "wardrobeCache") { drawWardrobeCache(ctx, o, s, now); // the Wardrobe caches (cosmetics.ts)
           } else if (o.kind === "annexLamp") { drawAnnexLamp(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // treasure annexes
