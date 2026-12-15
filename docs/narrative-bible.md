@@ -733,7 +733,29 @@ keep it", plays before 1000.
    note, the margin's eyelid from the fourth page, the third sighting's shrine, which places something and needs a story version,
    and the Tome's watermark from the third thread ended). The hushed traveller's blank past 1000 comes with the gate (step 3).
 3. The gate, *Kept, Out There*, the target and the Lidwarden sites (`begun`, `target`, `sites`, `lidVersion`). Test across many
-   seeds that sites lie only on unexplored ground.
+   seeds that sites lie only on unexplored ground. *Built (unreleased, 2026-12-15, the daily narrative pass; src/watcher-gate.ts
+   `WATCHER_GATE`; scenes.ts `watcher-kept`, pixel-scenes.ts `keptFires`; tests/watcher-gate.test.ts).* Past 1000 sections a
+   Wayfarer with no key is handed the blank by the first traveller or reciter spoken to (key `from: "given"`; "A key nobody cut.
+   Take it. It's no use to me."). With the key and three Listeners felled, the next one says it is "kept, out there" and *Kept, Out
+   There* plays: a moor at night, a fire on a far ridge, and farther off a smaller one answering it. The target and the four sites
+   are chosen then, once, on unexplored ground (below), and the compass and the Leads follow the quest (`quest watcher`) to the lid
+   site. From 800 sections, once, a key-holder hears of "the ones who keep it" (the lead-in). **A change from the design above:**
+   the lid site is not a watch-keep but a Watcher's Shrine the Lidwardens tend, forced as a waymark guide's shrine host is: a
+   Great Keep fits on far ground only rarely (2 of 60 sections tried at 1000 out, among the Painted Hills, the Lunar Wastes and the
+   rest), while the guided shrine stands anywhere. Its first sight pins the section (atlas `lidVersion` 1, `lidSite` "lid") and
+   writes one line ("In the shrine's bowl someone has kept a fire. The ash is still warm..."). It is also where Way 2 of the Lid
+   (dig under a Watcher's shrine) can be found. Watch-keeps come with step 4 as a structure of their own that fits far ground.
+   **Sites:** the lid lies 20 to 40 sections beyond the Wayfarer, on their own bearing give or take a little; the target on the
+   Lens's bearing at 1400 to 1700 (walked out past seen ground); the eye site a castle corner (`castleFits`: a castle could stand
+   there, all four sections unexplored) 220 to 300 short of the target; the slash 120 to 180 short; the tools 40 to 80 short. Each
+   is the nearest ground to its seeded point that is unexplored and may hold it (no town, hamlet, Pentagon, open sea, far domain's
+   heart or Calcine), else the nearest unexplored. **Rule for later steps:** only the lid holds anything yet, and only it is
+   pinned. The eye, slash and tools sites are stored but empty; the step that builds one lays it only where its ground is still
+   unexplored, and if the player has seen it meanwhile, moves it once to the nearest unexplored ground and pins it there. Save:
+   `save.watcher.begun`, `.target { rx, ry }`, `.sites { lid, slash, tools: { rx, ry }, eye: { X, Y } }`; `begun` without a
+   whole key, target and four sites is dropped alone. Generation changes only in the lid site's section (660 sections hash
+   identically to before). The spider is told the gate's line once written and its scene once seen, never where a site or the eye
+   lies. Also fixed (1292 review): save-supplied witness, ward and beat ids are looked up only as own keys.
 4. The Lid threshold and the watch-keeps.
 5. The Eye threshold: the Lidwarden castle, sewer, window and deserter's key.
 6. The Slash and the Tools.
@@ -742,6 +764,32 @@ keep it", plays before 1000.
 9. The hidden conditions and Through the Gate (`lore.second.suit`, `ascended`).
 10. The Watcher's Mantle (`mantle`), and the eye reopening at 2500 and 4000.
 11. Later, and only when asked: the second way to the secret (section 1).
+
+**Checklist (each line one small release; the next agent takes the first unticked one).**
+- [x] 1. Scenes for the existing beats; the Watcher tab (release 1291).
+- [x] 2. The Uncut Key, its six wards, *Five Things on a Ring*, *Inside the Lid*, the mural line (release 1292).
+- [x] 3. The gate: the blank given past 1000, *Kept, Out There*, the target, the four sites, the Lidwardens' shrine at the lid
+  site, the lead-in line, the compass and Leads (unreleased).
+- [ ] 3b. Step 2's beats inside the pieces: the fourth bell's Glimpse passing a shrine, link 6's note (a new Journal line, not an
+  edit), the margin's eyelid from the fourth page, the Tome's watermark from the third thread ended; and the third sighting's
+  shrine (a placement: a new second-wayfarer story version, new sightings only).
+- [ ] 4. The Lid threshold (`ways.lid`, scene *The Lid*): Way 1, a key on a skeleton in a bone crypt with a bearing note; Way 2,
+  the shovel under the lid site's shrine into a tunnel cut with the bearing; Way 3, a watch-keep (a new compact tower that fits far
+  ground, placed beside the lid site on unexplored ground) climbed at night to read the fires, signal fires drawn in both views; the
+  Lens as a fourth way. Ward rumours for the Door and the Measure (`save.leads.rumours`). Passing it turns the compass to the eye
+  site. First Lidwarden hushed lines.
+- [ ] 5. The Eye threshold (`ways.eye`, scene *The Eye*): the Lidwarden castle forced on `sites.eye` (re-pinned once if seen), its
+  front door closed to fighting, wardens while the gate stands, a Lidwarden hamlet; the sewer, the window or roof, the deserter's
+  Keep Key. Ward rumours for the Page, the Fold and the Suit.
+- [ ] 6. The Slash and the Tools (`ways.slash`, `ways.tools`, scenes *The Slash*, *The Tools*): the daises, the refolded shrine,
+  the Folded Seam; dig, the skiff over thin water, the Unseen Crossing door; ward rumour for the Thread. The compass then leads to
+  the target.
+- [ ] 7. The eye's arena, *The Watcher Seen*, the four-phase fight, *The Lid Comes Down*, the Watcher boon, the Watched stage, the
+  Threat Sigil to 15, waking at the Refuge, *Through Your Own Eyes* (`felled`, `boons`, `at`); mid-fight exact resume.
+- [ ] 8. `watcherVersion` 2 ground after an ending (opened shrines, the after-hushed lines, dread up, the returning Glimpses).
+- [ ] 9. The hidden conditions and *Through the Gate* (`lore.second.suit`, `ascended`).
+- [ ] 10. The Watcher's Mantle (`mantle`); the eye reopening at 2500 and 4000 with new sites.
+- [ ] 11. Only when Tim asks: the second way to the secret.
 
 ---
 

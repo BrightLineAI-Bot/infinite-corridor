@@ -60,8 +60,13 @@ export function castleQuarterMay(seed, rx, ry) {
 // Is there a castle on this corner? `sectionExits` and `isSettlement(rx, ry)` are the world's; `seen(rx, ry)` says a section was
 // explored before castles (so the castle cannot stand).
 export function castleAt(seed, X, Y, sectionExits, isSettlement, seen = () => false) {
+  if ((hashSeed(`${seed}:castle:v1:${X}:${Y}`) % 1000) / 1000 >= CASTLES.chance) return false;
+  return castleFits(seed, X, Y, sectionExits, isSettlement, seen);
+}
+// Could a castle stand on this corner, its roll aside? (The Watcher's arc, step 3: a Lidwarden castle's corner is chosen among
+// these, watcher-gate.ts; castleAt is this after its roll, unchanged.)
+export function castleFits(seed, X, Y, sectionExits, isSettlement, seen = () => false) {
   const C = CASTLES, Q = C.Q;
-  if ((hashSeed(`${seed}:castle:v1:${X}:${Y}`) % 1000) / 1000 >= C.chance) return false;
   for (let q = 0; q < 4; q++) { const s = quarterSection(X, Y, q); if (Math.abs(s.rx) + Math.abs(s.ry) < C.minRing || seen(s.rx, s.ry) || isSettlement(s.rx, s.ry)) return false; }
   // the lanes across the four borders that meet at the corner must keep clear of it
   const nw = sectionExits(seed, X - 1, Y - 1), sw = sectionExits(seed, X - 1, Y), lim = 32 - Q - 2;
