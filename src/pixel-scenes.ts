@@ -565,6 +565,21 @@ function lidDownExtras(sc) {
     { id: "lidLine", kind: "mass", points: [[cx - rx, cy], [cx, cy + R(h * .012)], [cx + rx, cy], [cx, cy + R(h * .022)]], ramp: ["lu2", "lu3", "lu3"], value: .7, texture: 0, lit: 0, jag: 0, seed: 1150 },
   ] };
 }
+// The Watcher's arc, step 9: Through the Gate (scenes.ts watcher-gate). No Wayfarer in the frame: a floor of small stones going on past
+// the edges of sight, every stone a point, laid over the dark; and somewhere off the middle, small and no brighter than the rest, one
+// tile with the eye in it.
+function gateMosaicExtras(sc) {
+  const { w, h } = sc, ex = R(w * .63), ey = R(h * .58), rx = R(w * .035), ry = R(h * .007);
+  return { after: eyeAnchor(sc, true), layers: [
+    { id: "gateDark", kind: "mass", points: rect(-2, -2, w + 2, h + 2), ramp: ["ink", "sky0", "sky1"], value: .18, texture: .05, texScale: [9, 9], lit: .1, light: [0, 1], jag: 0, seed: 1160 },
+    { id: "gateFloor", kind: "mass", points: [[-2, R(h * .3)], [w + 2, R(h * .3)], [w + 2, h + 2], [-2, h + 2]], ramp: ["st0", "st1", "st2"], value: .3, texture: .45, texScale: [3, 2], lit: .25, light: [0, -1], jag: 0, seed: 1161 },
+    { kind: "grid", cell: 4, color: "ink", node: "sky1", only: ["gateFloor"], drift: [0, 0], alpha: .9 },
+    { kind: "glow", x: R(w * .5), y: R(h * .3), r: R(w * .8), squash: 3.2, tint: "lu2", amounts: [.04, .09, .14], into: EYE_INTO, falloff: 1.6, dither: 1 },
+    { id: "gateTile", kind: "mass", points: rect(ex - R(w * .05), ey - R(h * .02), ex + R(w * .05), ey + R(h * .02)), ramp: ["st1", "st2", "st3"], value: .5, texture: 0, lit: 0, jag: 0, seed: 1162 },
+    { id: "gateEye", kind: "mass", points: almond(ex, ey, rx, ry), ramp: ["lu2", "lu3", "lu3"], value: .7, texture: 0, lit: 0, jag: 0, seed: 1163 },
+    { id: "gatePupil", kind: "mass", points: almond(ex, ey, Math.max(1, R(ry * 1.2)), Math.max(1, R(ry * 1.2)), 8), ramp: ["ink", "ink", "sky0"], value: .1, texture: 0, lit: 0, jag: 0, seed: 1164 },
+  ] };
+}
 // The Watcher's arc, step 8: the returning Glimpses (glimpses.ts watchedRoad, watchedShore, watchedLamp), seen through the eyes of the
 // Corridor's own. The road from a doorway (its jambs and lintel over everything), a figure walking in from where the fires burned, the
 // shut eye a faint line on the far horizon; a beach at dawn from behind someone standing at the tideline, the figure farther along it
@@ -638,6 +653,7 @@ export const GAME_STORY_SCENES = {
   // your own eyes: no Wayfarer in the frame, only the one across the fire who flinches (watcher-own-eyes).
   watcherSeen: { title: "The Watcher Seen", spec: { setting: "ruin", time: "night", sky: "stars", landmark: "none", mood: "eerie", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "left" }] }, extras: watcherSeenExtras },
   lidDown: { title: "The Lid Comes Down", spec: { setting: "ruin", time: "night", sky: "stars", landmark: "none", mood: "cold", figures: [{ id: "wayfarer", who: "wayfarer", action: "kneel", to: "left" }] }, extras: lidDownExtras },
+  gateMosaic: { title: "Through the Gate", spec: { setting: "ruin", time: "night", sky: "stars", landmark: "none", mood: "eerie", figures: [] }, extras: gateMosaicExtras }, // step 9: no one in the frame
   ownEyes: { title: "Through Your Own Eyes", spec: { setting: "town", time: "dawn", sky: "clouds", landmark: "none", mood: "warm", figures: [{ id: "flinch", who: "stranger", action: "cue", to: "right" }] } },
   // Step 8 (2026-12-15): the returning Glimpses' paintings (PIXEL_SEQUENCES glimpseWatched*), seen through other eyes.
   watchedRoad: { title: "The Road Back", spec: { setting: "moor", time: "dusk", sky: "clouds", landmark: "none", mood: "cold", figures: [{ id: "wayfarer", who: "wayfarer", action: "walk", from: "offRight", to: "centre" }] }, extras: watchedRoadExtras },

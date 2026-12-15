@@ -34,6 +34,8 @@ import { secondDone, secondFound } from "./second-wayfarer.ts";
 import { threadsDone, threadsStarted } from "./threads.ts";
 import { THREAT_SIGIL, watcherFellings } from "./stages.ts";
 
+// How many of the eyes ended were Through the Gate (step 9; save.watcher.gates, never more than the eyes ended).
+export const watcherGates = (save) => Math.min(watcherFellings(save), Math.max(0, Math.floor(Number(save?.watcher?.gates) || 0)));
 // Read-only views of save.scenes (the spider's tools must never write the save).
 const witnessedOf = (save) => (save?.scenes?.witnessed && typeof save.scenes.witnessed === "object" ? save.scenes.witnessed : {});
 const journalHas = (save, id) => Array.isArray(save?.narrative?.journal) && save.narrative.journal.some((j) => j?.recordId === id);
@@ -98,7 +100,11 @@ export const WATCHER_ARC = Object.freeze({
       passed: (save) => save?.watcher?.begun === true && save.watcher.seen === true }),
     Object.freeze({ id: "felled", scene: "watcher-lid-down", movement: "Coda",
       line: "It shut. The lid came down over the eye the way a hand comes down flat on a page, and whatever it had been about to write of you was never written.",
-      passed: (save) => save?.watcher?.begun === true && watcherFellings(save) >= 1 }),
+      passed: (save) => save?.watcher?.begun === true && watcherFellings(save) - watcherGates(save) >= 1 }), // struck: an eye ended that was not the gate
+    // Step 9 (2026-12-15): the eye touched on its last breath, the four hidden conditions held (watcher-hidden.ts, watcher-fight.ts).
+    Object.freeze({ id: "gate", scene: "watcher-gate", movement: "Coda",
+      line: "You did not strike it. You touched the eye, and were one stone among thousands in a floor that goes on past seeing, the sigil one small tile in it. Then you were only yourself again.",
+      passed: (save) => save?.watcher?.begun === true && save.watcher.ascended === true }),
     Object.freeze({ id: "woke", scene: "watcher-own-eyes", movement: "Coda",
       line: "You woke at Ember Refuge, by the Wayglass, as you do after a death, with everything you carried. Across the fire someone looked up at you, and flinched, and did not know why.",
       passed: (save) => save?.watcher?.begun === true && save.watcher.woke === true }),
@@ -240,6 +246,11 @@ export function ensureWatcher(save) {
   if (raw.boons !== undefined) W.boons = (Array.isArray(raw.boons) ? raw.boons : []).filter(known).slice(0, Math.max(0, W.felled || 0));
   if (raw.offer !== undefined) W.offer = (W.felled || 0) > (W.boons?.length || 0) ? [...new Set((Array.isArray(raw.offer) ? raw.offer : []).filter(known))].slice(0, WATCHER_ARC.boonOffer) : [];
   for (const k of ["seen", "woke"]) if (raw[k] !== undefined && raw[k] !== true) delete W[k];
+  // Step 9 (watcher-fight.ts, Through the Gate): `ascended` true or gone; `gates` a whole count, no more than the eyes ended (and at
+  // least one while ascended); `ending` "lid" or "gate", or gone.
+  if (raw.ascended !== undefined && raw.ascended !== true) delete W.ascended;
+  if (raw.gates !== undefined || W.ascended === true) { const g = Math.min(W.felled || 0, n0(raw.gates)); if (W.ascended === true && (W.felled || 0) >= 1) W.gates = Math.max(1, g); else if (raw.gates !== undefined) W.gates = g; }
+  if (raw.ending !== undefined && raw.ending !== "lid" && raw.ending !== "gate") delete W.ending;
   return save.watcher;
 }
 // The Watcher boons chosen, added into the Far Gate's totals (game.ts characterStats, beside the Queen's: crown-finale.ts crownBoonAdd).

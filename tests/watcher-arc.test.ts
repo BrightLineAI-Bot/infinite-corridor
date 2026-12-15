@@ -36,9 +36,9 @@ function passedAll(seed = 'WATCHER-OLD') {
 
 test('six beats, each with its own scene, painting and Journal line; original, quiet writing', () => {
   // Step 2 (2026-12-14) added the ring and the fold: eight beats.
-  assert.deepEqual(WATCHER_ARC.beats.map((b) => b.id), ['eye', 'answered', 'door', 'map', 'book', 'suit', 'ring', 'fold', 'kept', 'lid', 'castle', 'slash', 'tools', 'seen', 'felled', 'woke']); /* step 7 (2026-12-15): the arena seen, the felling, the waking */ // step 3 (2026-12-15) added the gate's beat; step 4 the Lid's; step 5 the Eye's; step 6 the Slash's and the Tools'
+  assert.deepEqual(WATCHER_ARC.beats.map((b) => b.id), ['eye', 'answered', 'door', 'map', 'book', 'suit', 'ring', 'fold', 'kept', 'lid', 'castle', 'slash', 'tools', 'seen', 'felled', 'gate', 'woke']); /* step 7 (2026-12-15): the arena seen, the felling, the waking; step 9: the gate */ // step 3 (2026-12-15) added the gate's beat; step 4 the Lid's; step 5 the Eye's; step 6 the Slash's and the Tools'
   assert.equal(WATCHER_ARC.heading, 'The Watcher');
-  assert.equal(new Set(SCENES).size, 16); /* step 7: three more */
+  assert.equal(new Set(SCENES).size, 17); /* step 7: three more; step 9: Through the Gate */
   for (const b of WATCHER_ARC.beats) {
     const def = SCENE_DEFINITIONS[b.scene]; assert.ok(def, b.scene); assert.equal(def.id, b.scene); assert.equal(def.replay, true); assert.equal(def.skippable, true);
     assert.ok(def.shots.length >= 2 && def.shots.length <= 4, `${b.scene}: a short scene`);

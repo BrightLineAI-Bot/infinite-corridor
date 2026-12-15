@@ -690,6 +690,26 @@ First drafts: `WATCHER_ARC.mantle = { duration: 20, cooldown: 120, sight: 6, fre
 Striking instead of touching gives the Lid; nothing is lost, and the eye opens again farther out. None of the four is ever listed;
 each leaves one odd line when met.
 
+**As built (step 9, 2026-12-15; src/watcher-hidden.ts `WATCHER_HIDDEN`, src/watcher-fight.ts `watcherLastBreath`,
+`watcherBreathHold`).** Choices where the design left gaps:
+- *The four, read from what is kept.* The Torn Pages whole: every Reading's page found. The last line left open: the Listener's
+  ending choice, "leave it open". The dreamer: every line of the Far Sleep's reciter "A dreamer holding a tarnished key" (the
+  Randolph Carter stories, 1915 lines) heard, from whoever spoke it. Wenna's suit: at her body (the trail's last trace, once read),
+  Act offers *Fold her suit and carry it*: the green-grey suit refolded properly and taken, the mask left with her
+  (`save.lore.second.suit`). **A gap kept:** where her last sighting passed at sea there is no body to offer it at, so that journey
+  cannot hold this condition (a question for Tim).
+- *The odd lines.* One each, written once in the Journal under the heading of the thing it belongs to (the Torn Pages, the Far Gate,
+  the Second Wayfarer, the Far Sleep), never under The Watcher; none names the eye, the lid or a gate, and the spider is told none.
+  The game looks every two seconds of play, so a condition met long ago leaves its line on the next look.
+- *Touch, not the killing blow.* With all four held, the blow that would fell the Watcher does not: it holds on its last breath at one
+  point of health, everything it had laid cleared, its reflections and shots gone, the lid up, doing nothing at all ("It does not
+  close... it is not asking to be struck."), and *Touch the eye* lies at the pupil. A blow already in the air is held again for a
+  moment (`breath.grace`); after that, a blow fells it and it is the Lid. Touched, it is *Through the Gate*: everything the Lid gives
+  (the boon from three, the Watched stage, the beasts catching up, the Threat Sigil to 15, waking at the Refuge, *Through Your Own
+  Eyes*), its own line under The Watcher and its own scene (a floor of small stones going on past seeing; somewhere in it one tile
+  with the eye, no brighter than the rest). Both endings count as an eye ended (`felled`); `ascended` is set once touched, `gates`
+  counts the touches, `ending` is the last. The Mantle comes with step 10. A save made on its last breath resumes it exactly.
+
 ### After either ending
 
 The Wayfarer wakes at the Wayglass of Ember Refuge, as after a death, with the world, the explored ground and the whole kit kept.
@@ -732,7 +752,7 @@ keep it", plays before 1000.
 | The gate | *Kept, Out There* |
 | Each threshold | *The Lid*, *The Eye*, *The Slash*, *The Tools*: the way you took, seen briefly |
 | The arena | *The Watcher Seen* |
-| The endings | *The Lid Comes Down*; *Through the Gate* |
+| The endings | *The Lid Comes Down*; *Through the Gate* (built, step 9) |
 | Waking | *Through Your Own Eyes*: the Refuge in first person; someone flinches |
 
 ### Save (additive, schema 14; one `ensureWatcher` in freshSave and migrateSave, unknown fields kept)
@@ -913,7 +933,7 @@ keep it", plays before 1000.
    reflections). Nothing is generated anywhere else: every section, the eye's own included, is byte for byte as before (swept).
    The spider is told the lines once written and the scenes' words once seen.
 8. `watcherVersion` 2 ground. Prove older ground regenerates byte-identically over tens of thousands of sections.
-   *Built (unreleased, 2026-12-15, the daily narrative pass; src/watcher-after.ts `WATCHER_AFTER`; lore.ts `WAYFARER_DREAD.watched`,
+   *Built (release 1299, 2026-12-15, the daily narrative pass; src/watcher-after.ts `WATCHER_AFTER`; lore.ts `WAYFARER_DREAD.watched`,
    `HUSHED_AFTER_LINES`; glimpses.ts `watchedRoad`, `watchedShore`, `watchedLamp`; pixel-scenes.ts `glimpseWatched*`;
    tests/watcher-after.test.ts).* Above, "As built (step 8)". Save: `save.lore.hushedAfter` (additive, a bitset like `hushed`, normalised
    only when present) and one Journal line; the pins are Atlas and crossing-history fields. Proved against the commit before it over
@@ -921,7 +941,12 @@ keep it", plays before 1000.
    seen before an ending and walked again after it, regenerates byte for byte (tiles, objects, foes and its Atlas entry); a section
    first seen after an ending differs only in its tombs' state and name and its two pins. The spider is told the shrine line once
    written.
-9. The hidden conditions and Through the Gate (`lore.second.suit`, `ascended`).
+9. The hidden conditions and Through the Gate (`lore.second.suit`, `ascended`). *Built (unreleased, 2026-12-15; src/watcher-hidden.ts
+   `WATCHER_HIDDEN`; watcher-fight.ts `watcherLastBreath`, `watcherBreathHold`, `watcherTouchObject`; scenes.ts `watcher-gate`,
+   pixel-scenes.ts `gateMosaic`; tests/watcher-gate-ending.test.ts).* Above, "As built (step 9)". Save: `lore.second.suit`, and
+   `watcher.ascended`, `.gates`, `.ending` (additive, each normalised only when present, unknown fields kept); the last breath lives on
+   the fight (`breath`), the Touch on the arena's objects. Nothing is generated, placed or rolled anywhere. The spider is told the
+   gate's line once written and its scene's words once seen, never a condition.
 10. The Watcher's Mantle (`mantle`), and the eye reopening at 2500 and 4000.
 11. Later, and only when asked: the second way to the secret (section 1).
 
@@ -947,8 +972,8 @@ keep it", plays before 1000.
 - [x] 7. The eye's arena, *The Watcher Seen*, the four-phase fight, *The Lid Comes Down*, the Watcher boon, the Watched stage, the
   Threat Sigil to 15, waking at the Refuge, *Through Your Own Eyes* (`felled`, `boons`, `at`); mid-fight exact resume (release 1298).
 - [x] 8. `watcherVersion` 2 ground after an ending (opened shrines, the after-hushed lines, dread up, the returning Glimpses)
-  (unreleased).
-- [ ] 9. The hidden conditions and *Through the Gate* (`lore.second.suit`, `ascended`).
+  (release 1299).
+- [x] 9. The hidden conditions and *Through the Gate* (`lore.second.suit`, `ascended`) (unreleased).
 - [ ] 10. The Watcher's Mantle (`mantle`); the eye reopening at 2500 and 4000 with new sites.
 - [ ] 11. Only when Tim asks: the second way to the secret.
 

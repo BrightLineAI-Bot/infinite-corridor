@@ -34,16 +34,24 @@
 // The felling: the Lid Comes Down (watcherFelled): save.watcher.felled, `at` (the ring it fell at), three Watcher boons offered
 // (WATCHER_ARC.boons, one chosen: chooseWatcherBoon), one more stage (stages.ts stageOf, the Watched stage), the world beasts catch up
 // once (game.ts), the Threat Sigil's top step rises to 15 (stages.ts threatMax), and the Wayfarer wakes at Ember Refuge's Wayglass
-// as after a death, everything kept; Through Your Own Eyes plays. Step 9's hook: watcherLastBreath (the default, and the only answer
-// built, is the Lid).
+// as after a death, everything kept; Through Your Own Eyes plays.
 //
-// Save (additive, schema 14; ensureWatcher): watcher.seen, .felled, .at, .offer, .boons, .woke. Pure rules: no DOM.
+// Step 9 (2026-12-15), Through the Gate: watcherLastBreath asks the four hidden conditions (watcher-hidden.ts). With all four held,
+// the blow that would fell it does not: it holds on its last breath (`breath` on its fight), shut of everything it was doing, at one
+// point of health, the lid up, and a Touch is laid at the pupil (the game: watcherBreath, touchWatcher). Touched, it is Through the
+// Gate (watcherFelled with "gate"): everything the Lid gives, and `ascended`. Struck instead (any blow once `breath.grace` has run;
+// a blow already in the air when it began is held), it is the Lid, and nothing is lost. A save made on its last breath resumes it
+// exactly (the breath is on the fight, the Touch on the arena's objects).
+//
+// Save (additive, schema 14; ensureWatcher): watcher.seen, .felled (the eyes ended, either way), .at, .offer, .boons, .woke, .ending
+// ("lid" | "gate", the last), .ascended (true once through the gate), .gates (how many of the endings were the gate). Pure rules: no DOM.
 import { hashSeed } from "./random.ts";
 import { inlaySigil } from "./watcher.ts";
 import { MIRROR_FORM } from "./listener-mirror.ts";
 import { watcherFellings } from "./stages.ts";
 import { ensureWatcher, watcherBeat, WATCHER_ARC } from "./watcher-arc.ts";
 import { toolsPassed } from "./watcher-tools.ts";
+import { watcherGateAsked } from "./watcher-hidden.ts";
 
 const f = Object.freeze;
 export const WATCHER_FIGHT = f({
@@ -79,6 +87,9 @@ export const WATCHER_FIGHT = f({
     gaze: f({ every: 8 }), cut: f({ every: 7.5 }),
   }),
   caps: f({ reflections: 4, fields: 6, frozen: MIRROR_FORM.freeze.max, shots: 24 }),
+  // Step 9: its last breath (Through the Gate). `grace`: seconds a lethal blow is held again (a shot already in the air, a lingering
+  // hurt); after it, a blow fells it (the Lid). `touch`: where the Touch lies, from the pupil (tiles). `hp`: the health it holds at.
+  breath: f({ grace: 1.2, hp: 1, touch: f({ dx: 0, dy: 1 }) }),
   text: f({
     name: "The Watcher", arena: "The Eye", out: "The way back", outLore: "The stones you came in on. Beyond them the ground you walked here.",
     notice: "THE WATCHER", seen: "The sigil is laid out under you in small stones, wider than a field, unfinished at its edges. In the middle of it, the eye is open.",
@@ -87,6 +98,9 @@ export const WATCHER_FIGHT = f({
     phase: f({ lid: "The lid is down. It is dark, and it is listening.", eye: "The eye opens.", slash: "The stroke runs through everything. The floor folds.", tools: "It takes up your tools." }),
     fold: "The floor folds, and you with it.",
     fell: "THE LID COMES DOWN", fellDetail: "Journal → The Watcher · choose its boon",
+    breath: "It does not close. The lid stays up, and the eye is very near, and it is not asking to be struck.", breathNotice: "ITS LAST BREATH", breathDetail: "Touch it, or strike",
+    touchName: "The open eye", touchLabel: "Touch the eye", touch: "You put out your hand, and touch it.",
+    gate: "THROUGH THE GATE", gateDetail: "Journal → The Watcher · choose its boon",
     wake: "You wake at Ember Refuge, by the Wayglass, as after a death. Everything you carried is with you.",
   }),
 });
@@ -187,6 +201,7 @@ export function tickWatcher(e, w) {
   const dt = Math.max(0, Number(w.dt) || 0); if (!(dt > 0) || e.dead) return true;
   const F = watcherFightOf(e), X = WATCHER_FIGHT, c = centreOf(e, C), p = playerAt(w.player, P);
   F.t += dt;
+  if (F.breath) { F.breath.t = (Number(F.breath.t) || 0) + dt; e.untargetable = false; return true; } // step 9: on its last breath it does nothing at all
   // The phase follows its health; a change holds it shut (untouchable) for `turn`, clears what was laid, and says so.
   const phase = watcherPhaseFor((Number(e.hp) || 0) / (Number(e.maxHp) || 1), w.save);
   if (phaseIndex(phase) > phaseIndex(F.phase)) { F.phase = phase; F.turn = X.turn; F.fields = []; F.fall = null; F.gaze = null; F.fold = null; F.cut = null; F.blink = null; w.say?.(X.text.phase[phase]); }
@@ -295,9 +310,27 @@ export function tickWatcherReflection(q, w) {
 }
 
 // ------------------------------------------------------------------------------------------------ the felling: the Lid Comes Down
-// Step 9's hook (the bible's Through the Gate): whether its last breath asks for Touch, not the killing blow. Not built: the answer is
-// always the Lid. Step 9 replaces the body (the four conditions) and the game asks it before the felling is written.
-export function watcherLastBreath(save) { void save; return "lid"; }
+// What its last breath asks for: "gate" (Touch, not the killing blow) with all four hidden conditions held (watcher-hidden.ts), else
+// "lid".
+export function watcherLastBreath(save) { return watcherGateAsked(save) ? "gate" : "lid"; }
+// A blow that would fell it (game.ts defeatEnemy, before anything is paid): on a journey whose last breath asks for Touch, it is held.
+// The first such blow begins the breath (everything it had laid cleared, the lid up); within `grace` of it a blow is held again.
+// Returns "begun", "held", or null (it falls: the Lid, or the Touch itself). Leaves it alive at `breath.hp` when held.
+export function watcherBreathHold(e, save) {
+  if (!e?.watcherBoss || e.watcherTouched || watcherLastBreath(save) !== "gate") return null;
+  const F = watcherFightOf(e), B = WATCHER_FIGHT.breath;
+  if (F.breath && (Number(F.breath.t) || 0) >= B.grace) return null;
+  const begun = !F.breath;
+  if (begun) { F.breath = { t: 0 }; F.turn = 0; F.fields = []; F.fall = null; F.gaze = null; F.fold = null; F.cut = null; F.blink = null; F.frozen = []; F.throwing = false; F.throwIn = 0; }
+  e.dead = false; e.hp = B.hp; e.untargetable = false; e.hitFlash = 0;
+  return begun ? "begun" : "held";
+}
+// The Touch laid at the pupil while it breathes (game.ts watcherBreath; kept on the arena's objects, so a save resumes it).
+export function watcherTouchObject() {
+  const B = WATCHER_FIGHT.breath, T = WATCHER_FIGHT.text;
+  return { id: "watcher-touch", kind: "watcherTouch", name: T.touchName, x: CX + B.touch.dx, y: CY + B.touch.dy, state: "open", actions: ["touch"], actionLabels: { touch: T.touchLabel }, lore: T.breath };
+}
+export const watcherBreathing = (e) => !!(e?.watcherBoss && !e.dead && e.watcherFight?.breath);
 // The arena first seen: `seen`, its line and The Watcher Seen (once). True the first time.
 export function watcherSeen(save) {
   if (!save?.narrative || !begun(save)) return false; const w = ensureWatcher(save); if (w.seen === true) return false;
@@ -305,13 +338,14 @@ export function watcherSeen(save) {
 }
 // The Watcher felled (the Lid): `felled` up, the ring it fell at, three boons offered; the beats (The Lid Comes Down, then Through
 // Your Own Eyes, which waits behind it). Once per eye: false when this eye was already felled. `ring`: sections out, whole.
-export function watcherFelled(save, ring, n = watcherFellings(save)) {
+export function watcherFelled(save, ring, n = watcherFellings(save), ending = "lid") {
   if (!save?.narrative || !begun(save) || watcherFellings(save) > n) return false;
   const w = ensureWatcher(save), ids = Object.keys(WATCHER_ARC.boons), count = watcherFellings(save) + 1;
   const order = ids.map((id) => ({ id, k: hashSeed(`${save.seed}:watcher:boons:v1:${count}:${id}`) })).sort((a, b) => a.k - b.k || (a.id < b.id ? -1 : 1));
   w.felled = count; w.at = [...(Array.isArray(w.at) ? w.at : []), Math.max(0, Math.round(Number(ring) || 0))]; w.offer = order.slice(0, WATCHER_ARC.boonOffer).map((o) => o.id);
-  w.ending = watcherLastBreath(save);
-  watcherBeat(save, "felled");
+  const gate = ending === "gate"; w.ending = gate ? "gate" : "lid"; // step 9: Through the Gate counts as an eye ended, as the Lid does
+  if (gate) { w.ascended = true; w.gates = Math.max(0, Math.floor(Number(w.gates) || 0)) + 1; }
+  watcherBeat(save, gate ? "gate" : "felled");
   return true;
 }
 // Waking at the Refuge (the game moves the Wayfarer, then calls this): `woke`, its line and Through Your Own Eyes (after the felling's).
