@@ -93,6 +93,7 @@ import { relayRuleAt, crossingSection, knownRelaySections } from "./relay-networ
 import { questingBeastHoldNote } from "./questing-beast.ts";
 import { ensureFarArray, piecesNeeded, relayLean, listenerForm, BOONS, chooseBoon, chooseEnding, relaysUntilReturn, killsToClimb, piecesToUnlock, listenerCycle, LISTENER_CYCLE, LISTENER_RETURN, relaysUntilMove } from "./far-array.ts";
 import { ensureSceneState,scenePlaybackPlan,commitScene,replayableScenes,queueScene,sceneDefinition } from "./scenes.ts";
+import { chooseWatcherBoon } from "./watcher-fight.ts"; // step 7: the Watcher boon, chosen in the Watcher tab
 import { WATCHER_ARC, watcherBeat, watcherBeatsOwed, watcherScenesWitnessed, watcherEntries, watcherTabShown, watcherKeyStatus, watcherKeyOwed, uncutKey, watcherWatermarked } from "./watcher-arc.ts"; // the Watcher's arc, step 1 (2026-12-13): the Journal's Watcher tab
 import { watcherLead, watcherFollowKey } from "./watcher-gate.ts"; // the Watcher's arc, step 3: the gate's Lead and the compass key
 import { hasPixelStory,storySequence,createStoryPainter,theatreEntries,playTheatreEntry,fitCanvas } from "./pixel-story.ts"; // 2026-12-08: story scenes, the Sky Glimpse and the Scene Theatre in pixels
@@ -244,6 +245,7 @@ import {
   toughness,
   THREAT_SIGIL,
   threatStep,
+  threatMax,
 } from "./game.ts";
 import { createInput } from "./input.ts";
 import { render as baseRender, renderScaleForViewport } from "./renderer.ts";
@@ -1845,6 +1847,9 @@ function renderWatcher(out){
   const h=document.createElement("h3");h.textContent=WATCHER_ARC.heading;out.append(h);
   const key=watcherKeyStatus(save);if(key){const p=document.createElement("p");p.className="options-note";p.textContent=`${key.title}: ${key.cut} of ${key.of} wards.`;out.append(p)} // step 2 (2026-12-14): the Journal counts the wards, never says what it opens
   else if(watcherKeyOwed(save)){const b=uiButton("Something in your pack",()=>{uncutKey(save);persist();openJournal("watcher")});b.className="journal-replay";out.append(b)} // a journey from before: the key lay with a piece already taken
+  { const w=save.watcher||{},offer=Array.isArray(w.offer)?w.offer.filter(id=>Object.hasOwn(WATCHER_ARC.boons,id)):[],kept=Array.isArray(w.boons)?w.boons.filter(id=>Object.hasOwn(WATCHER_ARC.boons,id)):[]; // step 7: the Watcher's boon, one of three, once it has fallen
+    if(offer.length){const t=document.createElement("h3");t.textContent="Choose the Watcher's boon";out.append(t);for(const id of offer){const b=WATCHER_ARC.boons[id];out.append(settingRow(b.name,uiButton("Take",()=>{chooseWatcherBoon(save,id);syncCharacterStats(save);persist();openJournal("watcher")}),b.text))}}
+    for(const id of kept){const b=WATCHER_ARC.boons[id],p=document.createElement("p");p.className="options-note";p.textContent=`${b.name}: ${b.text}`;out.append(p)} }
   const entries=watcherEntries(save);
   if(!entries.length){const p=document.createElement("p");p.className="options-note";p.textContent="Nothing written here yet.";out.append(p)}
   for(const e of entries){const article=document.createElement("article"),p=document.createElement("p");article.className="item";p.textContent=String(e.text||"");article.append(p);out.append(article)}
@@ -2484,8 +2489,8 @@ function updateMapTravelButton() {
   { let row = $("#mapThreat"); if (!row) { row = document.createElement("div"); row.id = "mapThreat"; row.className = "threat-sigil"; const label = document.createElement("span"), down = document.createElement("button"), up = document.createElement("button"); label.id = "mapThreatLabel"; down.id = "mapThreatDown"; up.id = "mapThreatUp"; down.type = up.type = "button"; down.textContent = "−"; up.textContent = "+"; down.setAttribute("aria-label", "Lower the Threat Sigil"); up.setAttribute("aria-label", "Raise the Threat Sigil");
       const dial = (dir) => { const r = game.setThreatSigil(dir); persist(); const d = $("#mapDetail"); if (d) d.textContent = r.message; updateMapTravelButton(); }; down.onclick = () => dial(-1); up.onclick = () => dial(1); row.append(label, down, up); $("#mapTravel").after(row); }
     const step = threatStep(save), at = !!game.threatSigilGlass?.();
-    $("#mapThreatLabel").textContent = `Threat Sigil ${step} of ${THREAT_SIGIL.max}${at ? "" : " · set it at a Wayglass"}`;
-    $("#mapThreatDown").disabled = !at || step <= 0; $("#mapThreatUp").disabled = !at || step >= THREAT_SIGIL.max; }
+    $("#mapThreatLabel").textContent = `Threat Sigil ${step} of ${threatMax(save)}${at ? "" : " · set it at a Wayglass"}`;
+    $("#mapThreatDown").disabled = !at || step <= 0; $("#mapThreatUp").disabled = !at || step >= threatMax(save); }
   { let n = $("#mapTowns"); if (!n) { n = document.createElement("p"); n.id = "mapTowns"; n.className = "arc-hint"; $("#mapSetHome").after(n); } // release 541: where your Listener towns are
     const towns = save.hometowns?.towns || []; n.hidden = !towns.length; n.textContent = towns.length ? `Listener towns: ${towns.map((t) => `${t.name} (${t.rx}, ${t.ry})${homeKey(save) === `${t.rx},${t.ry}` ? " · home" : save.checkpoints?.[`${t.rx},${t.ry}`] ? "" : " · Wayglass unlit"}`).join("; ")}. Tap one on the map to make it home.` : ""; }
 }
@@ -2608,7 +2613,7 @@ function openPack(tab) {
     `${save.maxHp} maximum health`,
     `${save.maxStamina} maximum stamina`,
     `${Math.round(derived.damageReduction * 100)}% damage resistance · toughness ${toughness(save.maxHp, derived.damageReduction)}`, // defence pack: health ÷ damage taken
-    `Threat Sigil ${threatStep(save)} of ${THREAT_SIGIL.max}${threatStep(save) ? ` · foes +${Math.round(THREAT_SIGIL.damage * threatStep(save) * 100)}% damage, +${Math.round(THREAT_SIGIL.health * threatStep(save) * 100)}% health` : " (set at a Wayglass)"}`,
+    `Threat Sigil ${threatStep(save)} of ${threatMax(save)}${threatStep(save) ? ` · foes +${Math.round(THREAT_SIGIL.damage * threatStep(save) * 100)}% damage, +${Math.round(THREAT_SIGIL.health * threatStep(save) * 100)}% health` : " (set at a Wayglass)"}`,
     `+${wayfarerDamage(derived.meleeBonus)} melee bonus`, // Tim 2026-11-11: damage text shows what lands (WAYFARER_DAMAGE), in whole numbers
     `+${wayfarerDamage(derived.magicBonus)} spell/projectile bonus`,
     `+${wayfarerDamage(derived.weaponBonus)} ${save.equipment?.primary?.name || "weapon"} bonus (scales with ${SCALING_LABELS[scalingOf(save.equipment?.primary)] || "Might"})`, // Tim 2026-11-12

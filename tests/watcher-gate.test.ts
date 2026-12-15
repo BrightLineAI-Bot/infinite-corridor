@@ -210,7 +210,7 @@ test('save, exact resume and migration', () => {
   // A resumed journey reaches the same shrine.
   const L = s.watcher.sites.lid, a = load(JSON.parse(JSON.stringify(s)), L.rx, L.ry), b = load(back, L.rx, L.ry); assert.equal(snap(a), snap(b));
   // Unknown fields kept; a begun with damaged sites drops begun alone, so the gate can begin again.
-  const d = JSON.parse(JSON.stringify(s)); d.watcher.felled = 'later'; d.watcher.ways = { lid: false }; const m = migrateSave(d); assert.equal(m.watcher.felled, 'later'); assert.deepEqual(m.watcher.ways, { lid: false });
+  const d = JSON.parse(JSON.stringify(s)); d.watcher.felled = 'later'; d.watcher.someday = 'later'; d.watcher.ways = { lid: false }; const m = migrateSave(d); assert.equal(m.watcher.felled, 0); /* step 7: `felled` is a count now (watcher-fight.ts) */ assert.equal(m.watcher.someday, 'later'); assert.deepEqual(m.watcher.ways, { lid: false });
   for (const bad of [{ sites: { ...s.watcher.sites, eye: { rx: 1, ry: 2 } } }, { target: { rx: 1.5, ry: 2 } }, { sites: null }, { key: null }]) {
     const x = migrateSave({ ...JSON.parse(JSON.stringify(s)), watcher: { ...JSON.parse(JSON.stringify(s.watcher)), ...bad } });
     assert.equal(x.watcher.begun, undefined, JSON.stringify(bad)); assert.equal(watcherQuestTarget(x), null);

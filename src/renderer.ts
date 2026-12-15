@@ -83,6 +83,7 @@ import { AFFIXES, dronePos, affixNames, phaseShielded, PHASE_SHIELD } from "./af
 import { actorPresentation, playerDroneVisualAnchor } from "./actor-presentation.ts";
 import { KIT_MOVES } from "./boss-kit.ts";
 import { SKY_DISCS, SEEDS } from "./skylands.ts"; // release 587; travel seeds
+import { drawWatcherEffects } from "./watcher-fight-render.ts"; // the Watcher's arc, step 7
 import { drawsBizarro, drawBizarroCreature, coreLimbPose, coreLimbAngle, drawBehaviourCues, behaviourCueOffset, behaviourJolt, drawPackMonster, drawPackTelegraphs, drawPackEffects, crystalFlightLift, drawMorphEffects, drawTurtleShell, drawGloomDark, drawGloomVeiled, drawDazed, drawNativePackEffects, drawNativePackFloor, hasNativePackEffects } from "./monster-render.ts";
 import { drawSpinoBiteOverlay } from "./spino-render.ts";
 import { TURTLE_SHELL } from "./turtle-shell.ts"; // the Mountain Turtle's shell
@@ -4030,6 +4031,7 @@ export function render(ctx, g, w, h, now) {
     if (dark) { const vx = p.x * s - w / 2 - 2, vy = (p.y - viewLift) * s - h / 2 - 2; drawGloomDark(ctx, (p.x + .5) * s, (p.y + .6 - viewLift) * s, s, { x0: vx, y0: vy, x1: vx + w + 4, y1: vy + h + 4 }, dark, { low: budget.quality === "low", reduceMotion: quiet, now }); }
     if (veiled.length) { drawPackTelegraphs(ctx, veiled, s, now, () => true, { ground: groundLift, reduceMotion: quiet }); drawGloomVeiled(ctx, veiled, s, now, { low: budget.quality === "low", reduceMotion: quiet }); }
   }
+  if (g.map?.watcherArena) drawWatcherEffects(ctx, g.enemies, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // the Watcher's arc, step 7: its marks, over its Dark (watcher-fight-render.ts)
   const markCapture = closeViewCapturing() && foeMarksShown(g), marksOn = !bareFloor && !closeViewCapturing() && foeMarksShown(g), markClock = g.paused && Number.isFinite(g.pauseStarted) ? g.pauseStarted : now, markStill = !!(g.presentation?.reduceMotion || g.presentation?.safeMode), markR = Math.max(FOE_MARKS.std.min, Math.min(FOE_MARKS.std.max, s * FOE_MARKS.std.size)); // the overhead marks (FOE_MARKS): drawn here in Standard View; in Close View's capture only noted, and Close View draws them over its scene
   if (closeViewCapturing()) foeMarksSeenReset();
   for (const e of g.enemies)

@@ -536,6 +536,35 @@ function toolsNearExtras(sc) {
     { id: "toolsLit", kind: "glow", x: end.x, y: end.y - 2, r: R(w * .22), squash: .2, tint: "lu3", amounts: [.12, .22, .3], into: EYE_INTO, falloff: 1.3, dither: 1, pulse: .2, pulseK: 1 },
   ] };
 }
+// The Watcher's arc, step 7: the eye over its mosaic (watcherSeen), and the lid come down over it (lidDown). The floor a field of
+// small stones in rows running off into the dark (unfinished at its edges); the eye an almond of light over it, or shut to a line.
+const almond = (cx, cy, rx, ry, n = 16) => { const out = []; for (let i = 0; i < n; i++) { const t = i / n * Math.PI * 2, k = Math.abs(Math.sin(t)) ** .35; out.push([R(cx + Math.cos(t) * rx), R(cy + Math.sin(t) * ry * k)]); } return out; };
+function sigilFloor(sc, seed) {
+  const { w, h } = sc, y0 = R(h * .66), out = [];
+  for (let r = 0; r < 5; r++) { const y = y0 + r * R(h * .07), n = 4 + r * 2, span = R(w * (.3 + r * .16)), x0 = R(w / 2 - span / 2);
+    for (let c = 0; c < n; c++) { if ((r + c * 3 + seed) % 5 === 0 && r >= 3) continue; const x = x0 + R(c * span / n); out.push({ kind: "mass", points: rect(x, y, x + Math.max(2, R(span / n) - 2), y + Math.max(2, R(h * .05))), ramp: ["st0", "st1", "st2"], value: .25 + .1 * ((r + c) % 3), texture: 0, lit: .2, light: [0, -1], jag: 0, seed: seed + r * 17 + c }); } }
+  return out;
+}
+function watcherSeenExtras(sc) {
+  const { w, h } = sc, cx = R(w * .5), cy = R(h * .34), rx = R(w * .34), ry = R(h * .07);
+  return { after: eyeAnchor(sc, true), layers: [
+    { id: "eyeDark", kind: "mass", points: rect(-2, -2, w + 2, h + 2), ramp: ["ink", "sky0", "sky1"], value: .2, texture: .05, texScale: [9, 9], lit: .1, light: [0, 1], jag: 0, seed: 1100 },
+    ...sigilFloor(sc, 1110),
+    { kind: "glow", x: cx, y: cy, r: R(w * .55), squash: 2.2, tint: "lu3", amounts: [.08, .16, .26], into: EYE_INTO, falloff: 1.5, dither: 1, pulse: .15, pulseK: 1 },
+    { id: "eyeWhite", kind: "mass", points: almond(cx, cy, rx, ry), ramp: ["lu2", "lu3", "lu3"], value: .8, texture: 0, lit: 0, jag: 0, seed: 1120 },
+    { id: "eyeIris", kind: "mass", points: almond(cx, cy, R(ry * 1.1), R(ry * 1.1), 12), ramp: ["vi0", "vi1", "vi2"], value: .6, texture: 0, lit: 0, jag: 0, seed: 1121 },
+    { id: "eyePupil", kind: "mass", points: almond(cx, cy, R(ry * .45), R(ry * .45), 10), ramp: ["ink", "ink", "sky0"], value: .1, texture: 0, lit: 0, jag: 0, seed: 1122 },
+  ] };
+}
+function lidDownExtras(sc) {
+  const { w, h } = sc, cx = R(w * .5), cy = R(h * .34), rx = R(w * .34);
+  return { after: eyeAnchor(sc, true), layers: [
+    { id: "lidDark", kind: "mass", points: rect(-2, -2, w + 2, h + 2), ramp: ["ink", "sky0", "sky1"], value: .15, texture: .05, texScale: [9, 9], lit: .1, light: [0, 1], jag: 0, seed: 1130 },
+    ...sigilFloor(sc, 1140),
+    { kind: "glow", x: cx, y: cy, r: R(w * .3), squash: 3, tint: "lu3", amounts: [.04, .08], into: EYE_INTO, falloff: 1.8, dither: 1 },
+    { id: "lidLine", kind: "mass", points: [[cx - rx, cy], [cx, cy + R(h * .012)], [cx + rx, cy], [cx, cy + R(h * .022)]], ramp: ["lu2", "lu3", "lu3"], value: .7, texture: 0, lit: 0, jag: 0, seed: 1150 },
+  ] };
+}
 export const GAME_STORY_SCENES = {
   riftBreach: { title: "The Breach", spec: { setting: "gorge", time: "storm", sky: "rain", landmark: "none", mood: "cold", figures: [{ id: "wayfarer", who: "wayfarer", action: "cue", to: "left" }] }, extras: riftExtras },
   memorialGrove: { title: "The Memorial Grove", spec: { setting: "forest", time: "night", sky: "stars", landmark: "watcherTomb", mood: "eerie", figures: [{ id: "wayfarer", who: "wayfarer", action: "kneel", to: "left" }] } },
@@ -573,6 +602,11 @@ export const GAME_STORY_SCENES = {
   toolsSkiff: { title: "The Tools", spec: { setting: "shore", time: "dawn", sky: "clouds", landmark: "none", mood: "calm", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "left" }] }, extras: toolsSkiffExtras },
   toolsAnnex: { title: "The Tools", spec: { setting: "ruin", time: "night", sky: "aurora", landmark: "none", mood: "eerie", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "centre" }] }, extras: toolsAnnexExtras },
   toolsNear: { title: "The Tools", spec: { setting: "moor", time: "night", sky: "stars", landmark: "none", mood: "eerie", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "left" }] }, extras: toolsNearExtras },
+  // Step 7 (2026-12-15): the eye seen (scenes.ts watcher-seen), the lid come down (watcher-lid-down), and waking at the Refuge through
+  // your own eyes: no Wayfarer in the frame, only the one across the fire who flinches (watcher-own-eyes).
+  watcherSeen: { title: "The Watcher Seen", spec: { setting: "ruin", time: "night", sky: "stars", landmark: "none", mood: "eerie", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "left" }] }, extras: watcherSeenExtras },
+  lidDown: { title: "The Lid Comes Down", spec: { setting: "ruin", time: "night", sky: "stars", landmark: "none", mood: "cold", figures: [{ id: "wayfarer", who: "wayfarer", action: "kneel", to: "left" }] }, extras: lidDownExtras },
+  ownEyes: { title: "Through Your Own Eyes", spec: { setting: "town", time: "dawn", sky: "clouds", landmark: "none", mood: "warm", figures: [{ id: "flinch", who: "stranger", action: "cue", to: "right" }] } },
   insideLid: { title: "Inside the Lid", spec: { setting: "ruin", time: "night", sky: "stars", landmark: "watcherTomb", mood: "eerie", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "right" }] } },
 };
 const STORY_CACHE = new Map();

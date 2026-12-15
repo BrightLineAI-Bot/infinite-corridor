@@ -9,6 +9,7 @@ import { ADVENTURE_BODIES, ADVENTURE_EFFECT_KINDS, drawAdventureEffect, drawSink
 import { DUELIST_BODIES } from "./duelist-render.ts"; // the Gaunt (duelists.ts)
 import { MONSTER_PACK, ATTACK_MODULES, isPackKind, BLOB, WORM, CRYSTAL, VOID, TURTLE, DANGER, FORCE_CUE, effectFootprint, bodyHitFootprint } from "./monster-pack.ts";
 import { MORPH_FORM, beamAngle } from "./listener-morph.ts";
+import { drawWatcherBody } from "./watcher-fight-render.ts"; // the Watcher's arc, step 7: the Watcher, drawn as an eye
 
 import { drawAstralWorm } from "./astral-worm-render.ts"; // release 719: the Ink Wastes' kin
 import { drawAstralMorph, drawAstralHazards, drawAstralSaddle, drawAstralInkBlobs, drawAstralBeam, drawAstralBoarding, astralBoardingRiderAlpha } from "./astral-worm-render.ts";
@@ -810,6 +811,7 @@ const BODY = {
   },
   // The Listener (release 138): a cloaked figure shaped like the Wayfarer, its face a violet void; hidden it fades.
   listener(ctx, q) {
+    if (q.e.watcherBoss) return drawWatcherBody(ctx, q); // the Watcher's arc, step 7 (a listener body, drawn as the eye)
     if (q.e.morphWorm) return drawMorphWorm(ctx, q); // release 385
     if (q.e.listenerPhase === "walled" && q.e.morphScaled) return drawMorphling(ctx, q); // release 385: the Morphling
     const { k, b, u, t, p, flip, state, e } = q, sway = Math.sin(t * 3) * u * .03, walled = e.listenerPhase === "walled";
