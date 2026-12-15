@@ -395,6 +395,72 @@ function lidTunnelExtras(sc) {
     { kind: "glow", x: cx, y: cy - 9, r: 14, squash: 1.6, tint: "lu3", amounts: [.12, .22], into: KEPT_INTO, falloff: 1.5, dither: 1, flicker: .2, flickerK: [9, 23] },
   ] };
 }
+// The Eye (the Watcher's arc, step 5): the Lidwardens' keep and the three ways into it. Each is a few masses and glows over a
+// composed setting: a vault and black water for the drain, the keep's dark face and its ledges for the window, an arched door and
+// the glint of a turning key, and, inside, a wall, a window bricked up from within and a chair with its back to it.
+const EYE_INTO = ["st0", "st1", "st2", "st3", "st4", "md0", "md1", "md2", "md3", "md4", "nr0", "nr1", "nr2", "nr3", "fa0", "fa1", "fa2", "fa3", "sky2", "sky3", "sky4", "sky5", "sky6", "wa0", "wa1", "wa2", "wa3"];
+const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+// Where the Eye's layers go: just before the figures (over the setting's land, under the Wayfarer). Indoors the setting's open-air
+// foreground (its grass and near brush) is taken out, and a floor laid under the figures.
+function eyeAnchor(sc, indoors) {
+  if (indoors) sc.layers = sc.layers.filter((q) => q.kind !== "grass" && q.id !== "fore" && q.kind !== "stars");
+  const i = sc.layers.findIndex((q) => q.kind === "actor"), prev = sc.layers[Math.max(0, i - 1)]; prev.id ||= "eyeAnchor"; return prev.id;
+}
+const eyeFloor = (w, h, y, ramp, seed) => ({ id: `eyeFloor${seed}`, kind: "mass", points: rect(-2, y, w + 2, h + 2), ramp, value: .3, texture: .3, texScale: [6, 2], lit: .3, light: [0, -1], jag: 0, seed });
+function eyeSewerExtras(sc) {
+  const { w, h } = sc, vault = [[-2, -2], [w + 2, -2]]; for (let k = 12; k >= 0; k--) { const x = R(w * k / 12), arch = Math.abs(Math.sin((k / 12) * Math.PI * 3)); vault.push([x, R(h * (.3 + .12 * (1 - arch)))]); }
+  const water = [[-2, R(h * .74)], ...Array.from({ length: 13 }, (_, k) => [R(w * k / 12), R(h * (.74 + .006 * Math.sin(k * 2.1)))]), [w + 2, R(h * .74)], [w + 2, h + 2], [-2, h + 2]];
+  const gx = R(w * .78), gy = R(h * .2), bars = []; bars.push({ kind: "mass", points: rect(gx - 10, gy - 4, gx + 10, gy + 5), ramp: ["lu1", "lu2", "lu3"], value: .7, texture: 0, lit: 0, jag: 0, seed: 950 }); for (let i = 0; i < 5; i++) bars.push({ kind: "mass", points: rect(gx - 9 + i * 4, gy - 4, gx - 8 + i * 4, gy + 5), ramp: ["ink", "st0", "st1"], value: .2, texture: 0, lit: 0, jag: 0, seed: 951 + i });
+  return { after: eyeAnchor(sc, true), layers: [
+    { id: "eyeRoomS", kind: "mass", points: rect(-2, -2, w + 2, h + 2), ramp: ["ink", "st0", "st0"], value: .3, texture: .3, texScale: [5, 4], lit: .1, light: [0, 1], jag: 0, seed: 949 },
+    { id: "eyeVault", kind: "mass", points: vault, ramp: ["st1", "st2", "st3"], value: .35, texture: .35, texScale: [3, 2], lit: .45, light: [0, 1], jag: .3, seed: 950 },
+    { kind: "glow", x: gx, y: gy + 18, r: R(h * .2), squash: 2.2, tint: "lu3", amounts: [.1, .2, .3], into: EYE_INTO, falloff: 1.4, dither: 1 },
+    ...bars,
+    { id: "eyeWater", kind: "mass", points: water, ramp: ["wa0", "wa1", "wa2"], value: .3, texture: .25, texScale: [7, 1], lit: .4, light: [0, -1], jag: 0, seed: 955 },
+    { kind: "glow", x: gx, y: R(h * .78), r: R(w * .25), squash: .25, tint: "lu3", amounts: [.08, .16], into: EYE_INTO, falloff: 1.5, dither: 1, flicker: .15, flickerK: [11, 29] },
+  ] };
+}
+function eyeWindowExtras(sc) {
+  const { w, h } = sc, x0 = R(w * .52), x1 = R(w * .9), top = R(h * .12), foot = R(h * .8), ledges = [];
+  for (let i = 0; i < 4; i++) { const y = foot - R((foot - top) * (i + 1) / 5), x = i % 2 ? x0 - 8 : x0 - 12; ledges.push({ kind: "mass", points: rect(x, y, x0 + 1, y + 3), ramp: ["st2", "st3", "st4"], value: .6, texture: .2, texScale: [2, 1], lit: .6, light: [-1, -1], jag: 0, seed: 961 + i }); }
+  const sx = R((x0 + x1) / 2) - 4, sy = top + 6; // the shutter, on the crown's face
+  return { after: eyeAnchor(sc, false), layers: [
+    { kind: "glow", x: R((x0 + x1) / 2), y: top - 8, r: 10, squash: .8, tint: "am3", amounts: [.3, .55], into: EYE_INTO, falloff: 1.6, dither: 1, flicker: .5, flickerK: [7, 19] },
+    { id: "eyeKeep", kind: "mass", points: [[x0, foot], [x0, top], [x0 + 3, top - 4], [x0 + 6, top], [x1 - 6, top], [x1 - 3, top - 4], [x1, top], [x1, foot]], ramp: ["st0", "st1", "st2"], value: .25, texture: .3, texScale: [3, 3], lit: .35, light: [-1, -.4], jag: .1, seed: 960 },
+    ...ledges,
+    { kind: "glow", x: sx + 4, y: sy + 5, r: 16, squash: 1.2, tint: "am3", amounts: [.2, .4, .6], into: EYE_INTO, falloff: 1.6, dither: 1, flicker: .3, flickerK: [7, 17] },
+    { id: "eyeShutter", kind: "mass", points: rect(sx, sy, sx + 8, sy + 10), ramp: ["am2", "am3", "am4"], value: .7, texture: .1, texScale: [1, 2], lit: 0, jag: 0, seed: 965 },
+    { kind: "mass", points: [[sx + 8, sy], [sx + 12, sy + 2], [sx + 12, sy + 11], [sx + 8, sy + 10]], ramp: ["st1", "st2", "st3"], value: .5, texture: 0, lit: .6, light: [-1, 0], jag: 0, seed: 966 },
+  ] };
+}
+function eyeKeyExtras(sc) {
+  const { w, h } = sc, cx = R(w * .66), foot = R(h * .78), dw = 18, dh = 30, arch = [[cx - dw / 2, foot]]; for (let k = 0; k <= 8; k++) { const a = Math.PI * k / 8; arch.push([R(cx - Math.cos(a) * dw / 2), R(foot - dh + 6 - Math.sin(a) * 8)]); } arch.push([cx + dw / 2, foot]);
+  return { after: eyeAnchor(sc, true), layers: [
+    { id: "eyeWall", kind: "mass", points: rect(-2, -2, w + 2, foot), ramp: ["st1", "st2", "st3"], value: .35, texture: .35, texScale: [4, 3], lit: .3, light: [-1, -.5], jag: .1, seed: 970 },
+    { id: "eyeDoor", kind: "mass", points: arch, ramp: ["ink", "ink", "st0"], value: .3, texture: .25, texScale: [1, 4], lit: .15, light: [-1, 0], jag: 0, seed: 971 },
+    { kind: "glow", x: cx + 5, y: foot - 14, r: 7, squash: 1, tint: "am3", amounts: [.3, .6], into: EYE_INTO, falloff: 1.2, dither: 1, pulse: .3, pulseK: 1 },
+    { kind: "glow", x: R(w * .15), y: R(h * .45), r: R(w * .35), squash: 1, tint: "am3", amounts: [.05, .1, .15], into: EYE_INTO, falloff: 1.7, dither: 1, flicker: .2, flickerK: [5, 13] },
+    eyeFloor(w, h, foot, ["st1", "st2", "st3"], 972),
+  ] };
+}
+function eyeKeptExtras(sc) {
+  const { w, h } = sc, wx = R(w * .38), wy = R(h * .22), ww = R(w * .3), wh = R(h * .24), bricks = [];
+  for (let r = 0; r < 6; r++) for (let c = 0; c < 4; c++) { const bx = wx + 1 + c * R(ww / 4) + (r % 2 ? 2 : 0), by = wy + 1 + r * R(wh / 6); if (bx + R(ww / 4) - 2 > wx + ww) continue; bricks.push({ kind: "mass", points: rect(bx, by, bx + R(ww / 4) - 2, by + R(wh / 6) - 2), ramp: ["st1", "st2", "st3"], value: .4 + .1 * ((r + c) % 3), texture: .2, texScale: [1, 1], lit: .3, light: [-1, -1], jag: 0, seed: 981 + r * 4 + c }); }
+  const cx = R(w * .52), seat = R(h * .7), dark = ["ink", "nr0", "nr1"], chair = [
+    { kind: "mass", points: rect(cx - 9, seat - 26, cx + 9, seat - 2), ramp: dark, value: .35, texture: .15, texScale: [1, 3], lit: .35, light: [-1, -.5], jag: 0, seed: 991 }, // the back, toward us
+    { kind: "mass", points: rect(cx - 10, seat - 2, cx + 10, seat + 2), ramp: ["nr1", "nr2", "nr3"], value: .5, texture: 0, lit: .6, light: [-1, -1], jag: 0, seed: 992 }, // the seat, worn pale
+    { kind: "mass", points: rect(cx - 9, seat + 2, cx - 7, seat + 12), ramp: dark, value: .3, texture: 0, lit: .2, light: [-1, 0], jag: 0, seed: 993 },
+    { kind: "mass", points: rect(cx + 7, seat + 2, cx + 9, seat + 12), ramp: dark, value: .3, texture: 0, lit: .2, light: [-1, 0], jag: 0, seed: 994 },
+  ];
+  return { after: eyeAnchor(sc, true), layers: [
+    { id: "eyeRoom", kind: "mass", points: rect(-2, -2, w + 2, R(h * .74)), ramp: ["st0", "st1", "st2"], value: .2, texture: .3, texScale: [5, 4], lit: .25, light: [-1, .2], jag: 0, seed: 980 },
+    { id: "eyeBricked", kind: "mass", points: rect(wx - 2, wy - 2, wx + ww + 2, wy + wh + 2), ramp: ["ink", "st0", "st1"], value: .3, texture: 0, lit: 0, jag: 0, seed: 985 },
+    ...bricks,
+    { kind: "glow", x: R(w * .2), y: R(h * .5), r: R(w * .4), squash: 1, tint: "am3", amounts: [.06, .12, .18], into: EYE_INTO, falloff: 1.7, dither: 1, flicker: .2, flickerK: [5, 13] },
+    eyeFloor(w, h, R(h * .74), ["st1", "st2", "st3"], 986),
+    ...chair,
+  ] };
+}
 export const GAME_STORY_SCENES = {
   riftBreach: { title: "The Breach", spec: { setting: "gorge", time: "storm", sky: "rain", landmark: "none", mood: "cold", figures: [{ id: "wayfarer", who: "wayfarer", action: "cue", to: "left" }] }, extras: riftExtras },
   memorialGrove: { title: "The Memorial Grove", spec: { setting: "forest", time: "night", sky: "stars", landmark: "watcherTomb", mood: "eerie", figures: [{ id: "wayfarer", who: "wayfarer", action: "kneel", to: "left" }] } },
@@ -417,6 +483,11 @@ export const GAME_STORY_SCENES = {
   lidKeep: { title: "The Lid", spec: { setting: "moor", time: "night", sky: "stars", landmark: "none", mood: "cold", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "left" }] }, extras: keptExtras },
   lidLens: { title: "The Lid", spec: { setting: "moor", time: "dawn", sky: "clouds", landmark: "none", mood: "cold", figures: [{ id: "wayfarer", who: "wayfarer", action: "cue", to: "left" }] }, extras: (sc) => lidLineExtras(sc, 4, .6) },
   lidLine: { title: "The Lid", spec: { setting: "moor", time: "night", sky: "stars", landmark: "none", mood: "cold", figures: [] }, extras: (sc) => lidLineExtras(sc) },
+  // Step 5 (2026-12-15): the Eye threshold, each way (scenes.ts watcher-eye-*), and what is kept inside the keep.
+  eyeSewer: { title: "The Eye", spec: { setting: "ruin", time: "night", sky: "stars", landmark: "none", mood: "cold", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "left" }] }, extras: eyeSewerExtras },
+  eyeWindow: { title: "The Eye", spec: { setting: "moor", time: "night", sky: "stars", landmark: "none", mood: "cold", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "left" }] }, extras: eyeWindowExtras },
+  eyeKey: { title: "The Eye", spec: { setting: "ruin", time: "night", sky: "moon", landmark: "none", mood: "eerie", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "centre" }] }, extras: eyeKeyExtras },
+  eyeKept: { title: "The Eye", spec: { setting: "ruin", time: "night", sky: "stars", landmark: "none", mood: "eerie", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "right" }] }, extras: eyeKeptExtras },
   insideLid: { title: "Inside the Lid", spec: { setting: "ruin", time: "night", sky: "stars", landmark: "watcherTomb", mood: "eerie", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "right" }] } },
 };
 const STORY_CACHE = new Map();

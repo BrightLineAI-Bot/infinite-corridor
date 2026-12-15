@@ -79,6 +79,10 @@ export const WATCHER_ARC = Object.freeze({
     Object.freeze({ id: "lid", scene: "watcher-lid-keep", sceneOf: (save) => LID_SCENES[lidWayOf(save)] || "watcher-lid-keep", movement: "The Open Eye",
       line: "You know the way out to it now. It runs as straight as a cut, and someone has kept it clear a long time.",
       passed: (save) => save?.watcher?.begun === true && !!lidWayOf(save) }),
+    // Step 5 (2026-12-15): the Eye threshold passed (watcher-eye.ts), into the Lidwardens' keep by whichever way (EYE_SCENES).
+    Object.freeze({ id: "castle", scene: "watcher-eye-sewer", sceneOf: (save) => EYE_SCENES[eyeWayOf(save)] || "watcher-eye-sewer", movement: "The Open Eye",
+      line: "Inside their keep a window is bricked up from within, and before it a chair stands with its back to it. The seat is worn smooth.",
+      passed: (save) => save?.watcher?.begun === true && !!eyeWayOf(save) }),
   ]),
   // The Uncut Key (step 2). Six wards, one for each witness journey, in the bible's order; each is cut when its beat is passed
   // (a journey's end), and only on a key already held. `shape` is the Journal line written when it appears. Never says what the
@@ -106,6 +110,9 @@ export const WATCHER_ARC = Object.freeze({
 // The Lid's ways (watcher-lid.ts WATCHER_LID.ways) and the scene each plays (scenes.ts; all titled The Lid). Read only.
 export const LID_SCENES = Object.freeze({ crypt: "watcher-lid-crypt", tunnel: "watcher-lid-tunnel", keep: "watcher-lid-keep", lens: "watcher-lid-lens" });
 const lidWayOf = (save) => { const w = save?.watcher?.ways?.lid; return typeof w === "string" && Object.hasOwn(LID_SCENES, w) ? w : null; };
+// The Eye's ways (watcher-eye.ts WATCHER_EYE.ways) and the scene each plays (scenes.ts; all titled The Eye). Read only.
+export const EYE_SCENES = Object.freeze({ sewer: "watcher-eye-sewer", window: "watcher-eye-window", key: "watcher-eye-key" });
+const eyeWayOf = (save) => { const w = save?.watcher?.ways?.eye; return typeof w === "string" && Object.hasOwn(EYE_SCENES, w) ? w : null; };
 // A beat's scene on this journey (one beat, the Lid, plays the scene of the way taken).
 export const watcherSceneOf = (b, save) => (b.sceneOf ? b.sceneOf(save) : b.scene);
 // The key's numbers (data, not literals in the rules).

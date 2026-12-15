@@ -2453,6 +2453,51 @@ function drawLidBearing(ctx, o, s, now) {
   for (let i = 0; i < 4; i++) { const tx = cx + s * (.17 + i * .045); ctx.beginPath(); ctx.moveTo(tx, cy - s * .03); ctx.lineTo(tx, cy + s * .03); ctx.stroke(); } // measured
   ctx.restore();
 }
+// The Eye's ways (watcher-eye.ts). A grate: an iron frame of bars over black water that catches a slow ripple of light (outside,
+// half sunk in the ground by the causeway; inside the keep, set flush in the floor); the grate overhead in the drain: a square of
+// pale light falling on the water through bars. The deserter: a long dark coat face to the wall, one hand closed, and until she is
+// searched a glint of a key's bow between the fingers. The bricked window: a slab of wall, the newer bricks paler than the stone
+// round them, and before it a plain chair with its back to them, the seat worn pale. Nothing allocated per frame.
+function drawEyeGrate(ctx, o, s, now) {
+  const x = o.x * s, y = o.y * s, k = .5 + .5 * Math.sin((now || 0) / 700 + o.x), inside = !!o.inside;
+  ctx.save(); ctx.fillStyle = inside ? "#141a1c" : "#0c1214"; ctx.fillRect(x + s * .12, y + s * .18, s * .76, s * .64);
+  ctx.fillStyle = `rgba(120,170,190,${(.12 + .12 * k).toFixed(2)})`; ctx.fillRect(x + s * .16, y + s * .4 + s * .06 * k, s * .68, s * .05); // the water under it, moving
+  ctx.strokeStyle = "#3a3f40"; ctx.lineWidth = Math.max(1, s * .06); ctx.strokeRect(x + s * .12, y + s * .18, s * .76, s * .64);
+  ctx.strokeStyle = "#575d5c"; ctx.lineWidth = Math.max(1, s * .04); ctx.beginPath(); for (let i = 1; i < 5; i++) { const bx = x + s * (.12 + i * .152); ctx.moveTo(bx, y + s * .18); ctx.lineTo(bx, y + s * .82); } ctx.moveTo(x + s * .12, y + s * .5); ctx.lineTo(x + s * .88, y + s * .5); ctx.stroke();
+  if (!inside) { ctx.fillStyle = "#00000033"; ctx.beginPath(); ctx.ellipse(x + s * .5, y + s * .86, s * .44, s * .08, 0, 0, 7); ctx.fill(); }
+  ctx.restore();
+}
+function drawEyeSewerUp(ctx, o, s, now) {
+  const x = o.x * s, y = o.y * s, k = .7 + .3 * Math.sin((now || 0) / 1100);
+  ctx.save(); ctx.fillStyle = `rgba(214,226,236,${(.18 * k).toFixed(2)})`; ctx.beginPath(); ctx.moveTo(x + s * .2, y - s * .6); ctx.lineTo(x + s * .8, y - s * .6); ctx.lineTo(x + s * .95, y + s * .9); ctx.lineTo(x + s * .05, y + s * .9); ctx.closePath(); ctx.fill(); // light falling through
+  ctx.fillStyle = `rgba(232,240,248,${(.3 * k).toFixed(2)})`; ctx.fillRect(x + s * .15, y + s * .3, s * .7, s * .4);
+  ctx.strokeStyle = "#1c2224"; ctx.lineWidth = Math.max(1, s * .05); ctx.beginPath(); for (let i = 0; i < 5; i++) { const bx = x + s * (.15 + i * .175); ctx.moveTo(bx, y + s * .3); ctx.lineTo(bx, y + s * .7); } ctx.stroke();
+  ctx.restore();
+}
+function drawEyeDeserter(ctx, o, s, now) {
+  const x = o.x * s, y = o.y * s, searched = o.state === "searched";
+  ctx.save(); ctx.fillStyle = "#00000055"; ctx.beginPath(); ctx.ellipse(x + s * .5, y + s * .74, s * .46, s * .13, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = "#1c1b22"; ctx.beginPath(); ctx.moveTo(x + s * .1, y + s * .66); ctx.quadraticCurveTo(x + s * .42, y + s * .3, x + s * .82, y + s * .5); ctx.lineTo(x + s * .9, y + s * .74); ctx.quadraticCurveTo(x + s * .5, y + s * .84, x + s * .14, y + s * .78); ctx.closePath(); ctx.fill(); // the long coat
+  ctx.strokeStyle = "#3a3846"; ctx.lineWidth = Math.max(1, s * .03); ctx.beginPath(); ctx.moveTo(x + s * .3, y + s * .55); ctx.quadraticCurveTo(x + s * .5, y + s * .5, x + s * .74, y + s * .58); ctx.stroke(); // a fold
+  ctx.fillStyle = "#2a2730"; ctx.beginPath(); ctx.arc(x + s * .8, y + s * .5, s * .11, 0, 7); ctx.fill(); // the hooded head, to the wall
+  ctx.fillStyle = "#b9a98e"; ctx.beginPath(); ctx.ellipse(x + s * .3, y + s * .74, s * .06, s * .04, .3, 0, 7); ctx.fill(); // the closed hand
+  if (!searched) { const k = .55 + .45 * Math.sin((now || 0) / 480); ctx.fillStyle = `rgba(222,196,128,${k.toFixed(2)})`; ctx.beginPath(); ctx.arc(x + s * .25, y + s * .72, s * .04, 0, 7); ctx.fill(); ctx.fillRect(x + s * .25, y + s * .715, s * .1, s * .025); } // the key's bow, between the fingers
+  else { ctx.fillStyle = "#8a7d6a"; ctx.fillRect(x + s * .2, y + s * .78, s * .12, s * .03); } // the strip of cloth, left
+  ctx.restore();
+}
+function drawEyeShutter(ctx, o, s) {
+  const x = o.x * s, y = o.y * s;
+  ctx.save(); ctx.fillStyle = "#26231f"; ctx.fillRect(x + s * .08, y - s * .5, s * .84, s * .9); // the window's reveal
+  for (let r = 0; r < 6; r++) for (let c = 0; c < 3; c++) { const bx = x + s * (.12 + c * .26 + (r % 2 ? .13 : 0)), by = y - s * .46 + r * s * .14; if (bx + s * .22 > x + s * .9) continue; ctx.fillStyle = (r + c) % 3 ? "#8a7a66" : "#9c8b74"; ctx.fillRect(bx, by, s * .22, s * .11); } // newer bricks, paler
+  ctx.fillStyle = "#2b2420"; ctx.fillRect(x + s * .3, y + s * .12, s * .4, s * .36); ctx.fillRect(x + s * .3, y + s * .48, s * .05, s * .3); ctx.fillRect(x + s * .65, y + s * .48, s * .05, s * .3); // the chair's back to the bricks, and its legs
+  ctx.fillStyle = "#a89a84"; ctx.fillRect(x + s * .27, y + s * .46, s * .46, s * .06); // the seat, worn pale
+  ctx.restore();
+}
+// The Lidwardens' keep (watcher-eye.ts): a fire on its crown, as the watch-keep's (KEEP_FIRE), over the keep's middle cell.
+function lidKeepFire(ctx, o, s, now) {
+  const b = o.lidFire?.bounds, blk = o.blocks?.find((q) => q.part === "t"); if (!b || !blk) return;
+  keepFire(ctx, { bounds: { x: b.x, y: b.y, w: b.w, h: b.h }, faceH: blk.faceH }, s, now, null); // tallTower's layout over the keep's footprint: the brazier on the crown's middle
+}
 // The watch-keep (watcher-lid.ts): an Upwell's shell kept by the fire-keepers. Over the facade's top (as tallTower lays it out),
 // an iron brazier and its fire: a wide warm glow, three tongues that lean and flicker out of step, and a few sparks rising. It is
 // always night over the keep, so the fire is always lit. Nothing allocated beyond the gradient the glow needs.
@@ -3548,6 +3593,10 @@ export function render(ctx, g, w, h, now) {
           } else if (o.kind === "threadRelic") { drawThreadRelic(ctx, o, s, now); // release 627
           } else if (o.kind === "lidRemains") { drawLidRemains(ctx, o, s, now); // the Watcher's arc, step 4: the fire-keeper in the bone crypt (watcher-lid.ts)
           } else if (o.kind === "lidBearing") { drawLidBearing(ctx, o, s, now); // and the bearing cut in the wall under the shrine
+          } else if (o.kind === "eyeGrate") { drawEyeGrate(ctx, o, s, now); // the Watcher's arc, step 5: the drain's grates (watcher-eye.ts)
+          } else if (o.kind === "eyeSewerUp") { drawEyeSewerUp(ctx, o, s, now); // and the grate overhead, up into the keep
+          } else if (o.kind === "eyeDeserter") { drawEyeDeserter(ctx, o, s, now); // the deserter, face to the wall
+          } else if (o.kind === "eyeShutter") { drawEyeShutter(ctx, o, s); // the bricked window on the keep's crown
           } else if (o.kind === "tornPage") { drawTornPage(ctx, o, s, now); // release 595
           } else if (o.kind === "wardrobeCache") { drawWardrobeCache(ctx, o, s, now); // the Wardrobe caches (cosmetics.ts)
           } else if (o.kind === "annexLamp") { drawAnnexLamp(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // treasure annexes
@@ -3997,6 +4046,7 @@ export function render(ctx, g, w, h, now) {
     drawStructure(ctx,o,s,p,g.map.tiles,{l,t,r,b});
     ctx.restore();
     if(o.kind==="tallTower"&&o.watchKeep&&o.fire)keepFire(ctx,o,s,worldCapture?0:now,p); // the Watcher's arc, step 4: the watch-keep's fire on its crown (watcher-lid.ts)
+    if(o.kind==="greatBuilding"&&o.lidFire)lidKeepFire(ctx,o,s,worldCapture?0:now); // step 5: and the Lidwardens' keep's (watcher-eye.ts)
     if(o.kind==="tallTower"&&!worldCapture&&!closeViewCapturing())towerStepsOver(ctx,g,o,s,mw,p,playerDraw,groundLift); // tall towers: the raised door's steps (and the Wayfarer on them) over the face
   }
   if(skyA>0)ctx.restore()}

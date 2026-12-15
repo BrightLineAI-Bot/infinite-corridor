@@ -114,7 +114,10 @@ const I = (x, y) => y * 32 + x;
 // The version a castle stands at: the lowest pinned by any of its four sections already seen (all share one), else the current.
 export function castleVersionOf(atlas, X, Y) { let v = CASTLES.version; for (let q = 0; q < 4; q++) { const s = quarterSection(X, Y, q), a = atlas?.[`${s.rx},${s.ry}`]; if (a?.castleVersion) v = Math.min(v, a.castleVersion); } return v; }
 const LIFT = .34; // landscape.ts LIFT_PER_LEVEL
-export function placeCastleQuarter(map, seed, X, Y, q, V = 1) {
+// `lid` (the Watcher's arc, step 5, watcher-eye.ts EYE_CASTLE_OPTS; only ever for the Lidwardens' castle): `climb` forces the climb to
+// the lever wherever its court has room (and, where it has none, still stands the lever on the crown); `openAir` leaves the air over
+// the keep and its climb open (no `towerAir`). Without it every castle is placed exactly as before.
+export function placeCastleQuarter(map, seed, X, Y, q, V = 1, lid = null) {
   if (!map?.tiles?.length || map.greatBuilding) return null;
   const C = CASTLES, Q = C.Q, L = castleLayout(seed, X, Y), R = L.quarters[q], T = L.T, set = (x, y, p) => { const i = I(x, y); map.tiles[i] = { ...map.tiles[i], x, y, slope: false, elev: 0, environment: undefined, canopy: undefined, structure: undefined, ...p }; };
   const wing = [], wall = [], court = [], keepSet = new Set((R.keep?.cells || []).map((c) => I(c.x, c.y)));
@@ -125,9 +128,10 @@ export function placeCastleQuarter(map, seed, X, Y, q, V = 1) {
     else { court.push(p); set(p.x, p.y, { kind: "castleCourt", landscape: "castle", blocked: false, courtyard: true, greatBuilding: true }); } }
   // version 3: the keep's door wants the Keep Key; where it was rolled and the keep has a roof, a climb up its face to a lever
   const seal = R.keep ? castleSeal(seed, X, Y, V) : null, sealed = seal ? { towerSeal: { key: seal.key, name: seal.name, tower: seal.tower, base: seal.base } } : {};
-  const climb = seal?.climb && V >= 2 && map.landscape ? planTowerClimb(map, R.keep.cells, court, [R.keep.inner, R.court.inner, ...Object.values(R.gates).map((g) => g.inner)], [R.keep.door], `${seed}:castle-climb:${X}:${Y}`) : null;
-  if (climb) { for (const c of R.keep.cells) map.tiles[I(c.x, c.y)].towerAir = true;
-    for (const c of climb.ledges) set(c.x, c.y, { kind: "battlement", landscape: "castle", blocked: false, elev: c.elev, courtyard: undefined, towerClimb: true, towerAir: true, greatBuilding: true }); }
+  const climb = (seal?.climb || (seal && lid?.climb)) && V >= 2 && map.landscape ? planTowerClimb(map, R.keep.cells, court, [R.keep.inner, R.court.inner, ...Object.values(R.gates).map((g) => g.inner)], [R.keep.door], `${seed}:castle-climb:${X}:${Y}`) : null;
+  if (climb) { if (!lid?.openAir) for (const c of R.keep.cells) map.tiles[I(c.x, c.y)].towerAir = true;
+    for (const c of climb.ledges) set(c.x, c.y, { kind: "battlement", landscape: "castle", blocked: false, elev: c.elev, courtyard: undefined, towerClimb: true, ...(lid?.openAir ? {} : { towerAir: true }), greatBuilding: true }); }
+  const airLever = !climb && seal && lid?.climb && V >= 2 && map.landscape ? R.keep.cells.filter((c) => !(c.x === R.keep.door.x && c.y === R.keep.door.y)).sort((a, b) => (hashSeed(`${seed}:castle-lid-lever:${X}:${Y}:${a.x},${a.y}`) % 997) - (hashSeed(`${seed}:castle-lid-lever:${X}:${Y}:${b.x},${b.y}`) % 997))[0] : null; // lid: no room for the climb, the lever stands on the crown all the same (reached through the air)
   const yard = climb ? court.filter((c) => !climb.ledges.some((q) => q.x === c.x && q.y === c.y)) : court;
   // a causeway from the outer gate to the middle of the section (so the gate can always be walked to)
   if (R.outer) { let { x, y } = R.outer.out; for (let n = 0; n < 64 && !(Math.abs(x - 16) <= 2 && Math.abs(y - 16) <= 2); n++) { const t = map.tiles[I(x, y)]; if (!t?.greatBuilding) set(x, y, { kind: "castleCourt", landscape: "castle", blocked: false, causeway: true }); if (x !== 16) x += Math.sign(16 - x); else y += Math.sign(16 - y); } }
@@ -143,13 +147,14 @@ export function placeCastleQuarter(map, seed, X, Y, q, V = 1) {
   if (climb) { const S = sealed.towerSeal; // version 3: the lever on the keep's top, and a sign at the climb's foot so it reads as meant
     map.objects.push({ id: `${id}-lever`, kind: "towerLever", towerSeal: S, name: `Lever · the ${N.keep}`, ...climb.lever, elev: C.roof.elev, state: "waiting", actions: ["pull"], lore: towerSealText(TOWER_SEAL.messages.climb, S) });
     map.objects.push({ id: `${id}-climb`, kind: "ruinMarker", towerClimbSign: true, name: `A climb up the ${N.keep}`, lore: towerSealText(TOWER_SEAL.messages.climb, S), ...climb.foot, state: "quiet", actions: ["inspect"] }); }
+  if (airLever) map.objects.push({ id: `${id}-lever`, kind: "towerLever", towerSeal: sealed.towerSeal, name: `Lever · the ${N.keep}`, x: airLever.x, y: airLever.y, elev: C.roof.elev, state: "waiting", actions: ["pull"], lore: towerSealText(TOWER_SEAL.messages.reach, sealed.towerSeal) });
   const kinds = BUILDINGS.styles.keep.guards, hh = (k) => hashSeed(`${seed}:castle-guard:${X}:${Y}:${q}:${k}`), open = yard.filter((c) => !map.objects.some((o) => Math.round(o.x) === c.x && Math.round(o.y) === c.y));
   for (let i = 0; i < C.courtyardGuards && open.length; i++) { const c = open[hh(`g${i}`) % open.length]; if (!map.enemySpawns.some((e) => e.x === c.x && e.y === c.y)) map.enemySpawns.push({ id: `${id}-court-${i}`, kind: kinds[hh(`k${i}`) % kinds.length], x: c.x, y: c.y, courtyardGuard: true }); }
   const faceW = 1 + W.floors * .5, blocks = [{ part: "wing", cells: wing, faceH: faceW, floors: W.floors }, { part: "wall", cells: wall, faceH: .9, floors: 1, wall: true }];
   if (R.keep) blocks.push({ part: "t", cells: R.keep.cells, faceH: 1 + T.keep.floors * .55, floors: T.keep.floors });
   const xs = [...wing, ...wall].map((c) => c.x), ys = [...wing, ...wall].map((c) => c.y), bx = Math.min(...xs), by = Math.min(...ys);
-  map.objects.push({ id, kind: "greatBuilding", v: 2, castle: true, name: N.castle, style: "keep", x: bx + (Q >> 1), y: by + Q - 1, bounds: { x: bx, y: by, w: Q, h: Q }, footprint: [...wing, ...wall, ...(R.keep?.cells || [])], blocks, doors, hatches: [], crumbled: [], grain: hh("grain") % 97, state: "closed", actions: [], ...(seal ? { sealed: true, ...(climb ? { climb: climb.ledges, lever: { ...climb.lever, state: "waiting" } } : {}) } : {}) });
-  map.greatBuilding = { id, castle: true, X, Y, q, version: V, ...(seal ? { seal: { ...sealed.towerSeal, climb: !!climb } } : {}) };
+  map.objects.push({ id, kind: "greatBuilding", v: 2, castle: true, name: N.castle, style: "keep", x: bx + (Q >> 1), y: by + Q - 1, bounds: { x: bx, y: by, w: Q, h: Q }, footprint: [...wing, ...wall, ...(R.keep?.cells || [])], blocks, doors, hatches: [], crumbled: [], grain: hh("grain") % 97, state: "closed", actions: [], ...(seal ? { sealed: true, ...(climb ? { climb: climb.ledges, lever: { ...climb.lever, state: "waiting" } } : airLever ? { lever: { x: airLever.x, y: airLever.y, state: "waiting" } } : {}) } : {}) });
+  map.greatBuilding = { id, castle: true, X, Y, q, version: V, ...(seal ? { seal: { ...sealed.towerSeal, climb: !!climb } } : {}), ...(lid ? { lid: true } : {}) };
   return map.objects[map.objects.length - 1];
 }
 
