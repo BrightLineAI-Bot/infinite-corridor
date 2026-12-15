@@ -158,10 +158,11 @@ export function beginWatcher(save, chosen) {
 }
 // The Lidwarden site whose content stands in (rx, ry) now, or null: only after the quest began, only the sites built so far (the
 // lid). The game asks this only for ground not seen before; seen ground keeps its pin (atlas lidSite).
-export const WATCHER_BUILT_SITES = Object.freeze(["lid"]);
+// Step 5 (watcher-eye.ts): the eye's castle, once its site is laid (pinned `v`, never before).
+export const WATCHER_BUILT_SITES = Object.freeze(["lid", "eye"]);
 export function watcherSiteAt(save, rx, ry) {
   if (!watcherBegun(save)) return null;
-  for (const t of WATCHER_BUILT_SITES) { const s = save.watcher.sites?.[t]; if (s && siteSections(t, s).some((q) => q.rx === rx && q.ry === ry)) return t; }
+  for (const t of WATCHER_BUILT_SITES) { const s = save.watcher.sites?.[t]; if (t === "eye" && !(Number(s?.v) >= 1)) continue; if (s && siteSections(t, s).some((q) => q.rx === rx && q.ry === ry)) return t; }
   return null;
 }
 // The lid site seen (its section pinned lidSite "lid"): one line under The Watcher, once. True the first time.
@@ -171,10 +172,11 @@ export const watcherLidFound = (save) => journalHas(save, LID_ID);
 // Where the compass leads (atlas-view.ts compassFollowTarget, `{ kind: "quest", id: "watcher" }`): the lid site while the quest is
 // begun and its Lid not passed; then (step 4, watcher-lid.ts) the eye site, the castle corner's south-east quarter, until the Eye
 // is passed (step 5); null otherwise.
+const eyeWay = (save) => { const w = save?.watcher?.ways?.eye; return typeof w === "string" && ["sewer", "window", "key"].includes(w) ? w : null; }; // step 5 (watcher-eye.ts)
 const lidWay = (save) => { const w = save?.watcher?.ways?.lid; return typeof w === "string" && ["crypt", "tunnel", "keep", "lens"].includes(w) ? w : null; };
 export function watcherQuestTarget(save) {
   if (!watcherBegun(save)) return null;
-  if (lidWay(save)) { const e = save.watcher.sites?.eye; return !save.watcher.ways?.eye && e && int(e.X) && int(e.Y) ? { rx: e.X, ry: e.Y } : null; }
+  if (lidWay(save)) { const e = save.watcher.sites?.eye; return !eyeWay(save) && e && int(e.X) && int(e.Y) ? { rx: e.X, ry: e.Y } : null; }
   const s = save.watcher.sites?.lid; return s && int(s.rx) && int(s.ry) ? { rx: s.rx, ry: s.ry } : null;
 }
 // The Journal's Leads entry, or null.
@@ -183,4 +185,4 @@ export function watcherLead(save) {
   return { title: G.follow.name, detail: lidWay(save) ? G.text.leadEye : watcherLidFound(save) ? G.text.leadSeen : G.text.lead, at, follow: { ...G.follow } };
 }
 // What the compass cache keys on (main.ts navigationTargets).
-export const watcherFollowKey = (save) => { const t = watcherQuestTarget(save); return t ? `${t.rx},${t.ry}:${watcherLidFound(save) ? 1 : 0}:${lidWay(save) || ""}` : ""; };
+export const watcherFollowKey = (save) => { const t = watcherQuestTarget(save); return t ? `${t.rx},${t.ry}:${watcherLidFound(save) ? 1 : 0}:${lidWay(save) || ""}:${eyeWay(save) || ""}` : ""; };

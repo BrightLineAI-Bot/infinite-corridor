@@ -795,7 +795,34 @@ keep it", plays before 1000.
    in the keep's section and in bone crypts first generated while the Lid stands (the crossing as generated is unchanged; the
    remains are laid over it); old lid sites keep every tile (their shrine gains only its Dig). The spider is told the Lid's lines
    once written and the scene's words once seen, never a way not taken, never a site's place.
-5. The Eye threshold: the Lidwarden castle, sewer, window and deserter's key.
+5. The Eye threshold: the Lidwarden castle, sewer, window and deserter's key. *Built (unreleased, 2026-12-15, the daily narrative
+   pass; src/watcher-eye.ts `WATCHER_EYE`; scenes.ts `watcher-eye-*`, pixel-scenes.ts `eyeSewer`, `eyeWindow`, `eyeKey`, `eyeKept`;
+   tests/watcher-eye.test.ts).* **The castle:** a Great Castle forced on the eye site's corner, its four sections pinned
+   `lidSite: "eye"`. The site is laid once (`sites.eye.v`): kept where all four sections are unexplored and a castle fits there
+   with a crown on its keep (the keep's quarter landscaped), else moved once to the nearest such corner (`from`), never again. Its
+   gates open as any castle's; the keep's door is barred from within and does not open to anyone who fought their way to it (the
+   Key Warden in the wing between holds no key here). While the Eye stands, wardens keep the courts and the halls: the
+   Lamplighter's body (adventure-creatures.ts), named Lidwardens, three to a court; once it is passed the courts stand empty. A fire
+   burns on the keep's crown in both views. **The ways:** any one passes, each only once the Lid is passed (a way met earlier passes
+   nothing and can be met again). *The sewer* (✦ Page): a grate beside the gate quarter's causeway, down into a drain flooded to
+   the knee under the gate's wing (`lidsewer:<seed>:<X>:<Y>`, laid from its id alone, one level, both ends joined), running toward
+   the keep. **A change from the design above:** it comes up not in the keep's court but through a grate in the keep's own ground
+   floor, so it is a whole way in by itself. *The window* (✦ Fold): the climb up the keep's face from its court to the lever on
+   its crown, forced on this castle, the shutter nobody latched; the air over the keep is left open, so the glider or the drone
+   can set down on its crown too. *The key* (✦ Suit): a warden dead in a crossing near the walls, face to the wall, a heavy key in
+   her closed hand and a strip of cloth tied to it, "I looked": the first ordinary crossing first entered within five sections
+   of the castle while the Eye stands (pinned `eyeKey` on its history, laid over it after everything else). Her key opens the
+   keep's door; walking in passes. Passing writes `ways.eye`, a line for the way, the beat `castle` and *The Eye*: the way taken,
+   then what they keep inside, a window bricked up from within and a chair turned away from it, the seat worn smooth. The keep's
+   crown holds the bricked window itself (one more line when read). **The hamlet:** in the first section within two of the
+   castle first seen while the Eye stands where a hamlet fits (settlements.ts applyHamlet), pinned `lidSite: "hamlet"`, with a
+   Wayglass: its wardens bar the road in words only, its folk hush, each in turn, and after the Eye they speak differently.
+   **Ward rumours:** the Page, the Fold and the Suit tell the three ways once the Lid is passed (`watcherWay`), spent with the Eye.
+   The compass leads to the eye site until the Eye is passed, then rests until step 6. Save: `watcher.ways.eye`,
+   `sites.eye.v`/`from`, `sites.hamlet`, `watcher.deserter`, `watcher.deserterKey` (additive, unknown fields kept). Generation
+   changes only on the castle's four sections, the hamlet's, and the deserter's crossing (laid over); every other castle is placed
+   byte for byte as before. The spider is told the Eye's lines once written and its scene's words once seen, never a way not
+   taken, never a site's place.
 6. The Slash and the Tools.
 7. The fight, the Lid ending, the Watcher boon and waking at the Refuge (`felled`, `boons`, `at`). Prove mid-fight exact resume.
 8. `watcherVersion` 2 ground. Prove older ground regenerates byte-identically over tens of thousands of sections.
@@ -807,18 +834,18 @@ keep it", plays before 1000.
 - [x] 1. Scenes for the existing beats; the Watcher tab (release 1291).
 - [x] 2. The Uncut Key, its six wards, *Five Things on a Ring*, *Inside the Lid*, the mural line (release 1292).
 - [x] 3. The gate: the blank given past 1000, *Kept, Out There*, the target, the four sites, the Lidwardens' shrine at the lid
-  site, the lead-in line, the compass and Leads (unreleased).
+  site, the lead-in line, the compass and Leads (release 1293).
 - [x] 3b. Step 2's beats inside the pieces: the fourth bell's Glimpse passing a shrine, link 6's note (a new Journal line, not an
   edit), the margin's eyelid from the fourth page, the Tome's watermark from the third thread ended; and the third sighting's
-  shrine (a placement: a new second-wayfarer story version, new sightings only) (unreleased).
+  shrine (a placement: a new second-wayfarer story version, new sightings only) (release 1295).
 - [x] 4. The Lid threshold (`ways.lid`, scene *The Lid*): Way 1, a key on a skeleton in a bone crypt with a bearing note; Way 2,
   the shovel under the lid site's shrine into a tunnel cut with the bearing; Way 3, a watch-keep (a new compact tower that fits far
   ground, placed beside the lid site on unexplored ground) climbed at night to read the fires, signal fires drawn in both views; the
   Lens as a fourth way. Ward rumours for the Door and the Measure (`save.leads.rumours`). Passing it turns the compass to the eye
-  site. First Lidwarden hushed lines (the fire-keeper at the watch-keep) (unreleased).
-- [ ] 5. The Eye threshold (`ways.eye`, scene *The Eye*): the Lidwarden castle forced on `sites.eye` (re-pinned once if seen), its
+  site. First Lidwarden hushed lines (the fire-keeper at the watch-keep) (release 1294).
+- [x] 5. The Eye threshold (`ways.eye`, scene *The Eye*): the Lidwarden castle forced on `sites.eye` (re-pinned once if seen), its
   front door closed to fighting, wardens while the gate stands, a Lidwarden hamlet; the sewer, the window or roof, the deserter's
-  Keep Key. Ward rumours for the Page, the Fold and the Suit.
+  Keep Key. Ward rumours for the Page, the Fold and the Suit (unreleased).
 - [ ] 6. The Slash and the Tools (`ways.slash`, `ways.tools`, scenes *The Slash*, *The Tools*): the daises, the refolded shrine,
   the Folded Seam; dig, the skiff over thin water, the Unseen Crossing door; ward rumour for the Thread. The compass then leads to
   the target.

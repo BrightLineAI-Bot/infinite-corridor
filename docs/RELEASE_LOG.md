@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1295 (this merge, #971); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1296 (this merge, #972); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1296 | Claude | claude/watcher-step5 / #972 | The Watcher's arc, step 5: the Eye threshold | Merged (#972); preview follows. |
 | 1295 | Claude | claude/watcher-step4 / #971 | The Watcher's arc, step 3b: the beats inside the witness pieces | Merged (#971); preview follows. |
 | 1294 | Claude | claude/watcher-lid / #970 | The Watcher's arc, step 4: the Lid threshold | Merged (#970); preview follows. |
 | 1293 | Claude | claude/watcher-step3 / #969 | The Watcher's arc, step 3: the gate | Merged (#969); preview follows. |

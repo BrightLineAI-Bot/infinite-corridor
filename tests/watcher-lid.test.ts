@@ -64,7 +64,7 @@ function findCrypt(s0, from, tries = 160) {
 test('the table, the beat, the scenes and the words: four ways, quiet and original, never the front door', () => {
   assert.deepEqual([...L.ways], ['crypt', 'tunnel', 'keep', 'lens']);
   assert.deepEqual(Object.keys(L.rumours), ['crypt', 'tunnel']); assert.equal(L.rumours.crypt.ward, 'door'); assert.equal(L.rumours.tunnel.ward, 'measure');
-  const b = watcherBeatOf('lid'); assert.equal(b.movement, 'The Open Eye'); assert.equal(WATCHER_ARC.beats.at(-1).id, 'lid');
+  const b = watcherBeatOf('lid'); assert.equal(b.movement, 'The Open Eye'); assert.equal(WATCHER_ARC.beats.at(-2).id, 'lid'); // step 5 (watcher-eye.ts) follows it with the Eye's beat
   for (const way of L.ways) { const def = SCENE_DEFINITIONS[LID_SCENES[way]]; assert.equal(def.title, 'The Lid'); assert.equal(def.replay, true); assert.equal(def.skippable, true);
     for (const q of def.shots) { assert.ok(GAME_STORY_SCENES[q.scene], q.scene); assert.ok(q.caption.length <= 90, q.caption); assert.ok(q.duration >= 2000 && q.duration <= 3200); } }
   for (let v = 0; v < 3; v++) { const sc = storyScene('lidLine', v), fires = sc.layers.filter((q) => /^lidFire/.test(q.id || '')); assert.equal(fires.length, 6); for (let i = 1; i < fires.length; i++) assert.ok(fires[i].r <= fires[i - 1].r && fires[i].y <= fires[i - 1].y, 'each farther, smaller'); }

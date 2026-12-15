@@ -483,6 +483,7 @@ export function outdoorMesh(map, sky, relief = null) { // R: the section's relie
   const towers = (map?.objects || []).filter((o) => o?.kind === "tallTower" && o.bounds && o.door).slice(0, 2); // tall towers: the door on the face (tall-towers.ts)
   const HW = map?.homeworld ? homeworldSolidVerts(map, relief, OUTDOOR.terrain.level) : 0; // version 35: the Machine Homeworld's forms and plants
   const keeps = towers.filter((o) => o.watchKeep && o.fire); // the watch-keep's fire on its crown (OUTDOOR.keepFire)
+  for (const o of map?.objects || []) if (o?.kind === "greatBuilding" && o.lidFire?.bounds && keeps.length < 3) keeps.push({ bounds: o.lidFire.bounds, lidKeep: true }); // step 5 (watcher-eye.ts): and the Lidwardens' keep's, over its footprint
   const V = new Float32Array((outcrops * 72 + trees.length * 240 + (TW ? Mn.max * 30 : 0) + towers.length * 30 + keeps.length * 160 + HW) * OUTDOOR_FLOATS); let n = 0;
   const frost = sky?.frost || 0;
   // Rough outcrops (rock, rubble) are faceted mounds: each tile a ring of eight points round its peak, the points shared with
@@ -568,7 +569,7 @@ export function outdoorMesh(map, sky, relief = null) { // R: the section's relie
     face(x0 - D.frame * 1.6, x1 + D.frame * 1.6, base + D.height, base + D.height + D.frame * 1.3, fy + (south ? 2 * D.proud : -2 * D.proud), D.trim); }
   // the watch-keep's fire: on the crown's drawn top (the highest of its footprint's columns), a brazier and its tongues of fire
   for (const o of keeps) { const K = OUTDOOR.keepFire, b = o.bounds, cx = b.x + b.w / 2, cy = b.y + b.h / 2; let top = 0;
-    for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) if (x >= 0 && y >= 0 && x < w && y < h) top = Math.max(top, heights[y * w + x]);
+    for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) if (x >= 0 && y >= 0 && x < w && y < h) top = Math.max(top, heights[y * w + x], o.lidKeep ? (Number(tiles[y * w + x]?.elev) || 0) * (TW?.level?.[y * w + x] > 0 ? TW.level[y * w + x] : outdoorLevelHeight(tiles[y * w + x])) : 0); // the Lidwardens' keep: its crown is a roof stood on (its tiles' own drawn height)
     if (!(top > 0)) continue;
     const ring = (r, z, k = 8, ph = 0) => { const out = []; for (let i = 0; i < k; i++) { const a = ph + i / k * 6.283; out.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r, z]); } return out; };
     const band = (A, B, col, mat) => { for (let i = 0; i < A.length; i++) { const j = (i + 1) % A.length; n = pushQuad(V, n, A[i], A[j], B[j], B[i], col, mat); } };

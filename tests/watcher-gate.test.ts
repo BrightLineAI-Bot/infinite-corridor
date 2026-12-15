@@ -189,6 +189,7 @@ test('old ground and other journeys unchanged: only the lid site\'s first sight 
     delete without.atlas[`${rx},${ry}`]; delete withQ.atlas[`${rx},${ry}`];
     const a = load(without, rx, ry), b = load(withQ, rx, ry);
     if (withQ.watcher.sites.keep) continue; // step 4 (watcher-lid.ts): the first section near the lid site, first seen while the Lid stands, that fits a watch-keep holds it
+    if (castleQuarters(withQ.watcher.sites.eye.X, withQ.watcher.sites.eye.Y).some((q) => q.rx === rx && q.ry === ry)) continue; // step 5 (watcher-eye.ts): the Lidwardens' castle stands on the eye site's four sections
     assert.equal(snap(a), snap(b), `${rx},${ry}`);
     const ea = { ...without.atlas[`${rx},${ry}`] }, eb = { ...withQ.atlas[`${rx},${ry}`] }; delete ea.color; delete eb.color; assert.deepEqual(eb, ea);
     same++;

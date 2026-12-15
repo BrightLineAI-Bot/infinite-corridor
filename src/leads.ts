@@ -13,6 +13,7 @@
 // the errand's waymarks; leads and rumours run in both modes, as extras (section 6), and a Classic rumour never points at an
 // ability its own rules already open (awakening, the hatchling).
 import { lidRumourLive } from "./watcher-lid.ts"; // the Watcher's arc, step 4: the ward rumours
+import { eyeRumourLive } from "./watcher-eye.ts"; // and step 5: the Eye's
 import { hashSeed } from "./random.ts";
 import { crossingRolled } from "./world.ts";
 import { nearestWonders, WONDERS, compassWords } from "./wonders.ts";
@@ -158,7 +159,7 @@ export const RUMOURS = Object.freeze({
   // game.ts relicAreaLoaded as a banner (never by a person), never chosen by nextRumour.
   relic: Object.freeze({ modes: [0, 1], title: RELIC_LEADS.name, open: () => false, line: () => "" }),
   // The Watcher's arc, step 4 (watcher-lid.ts lidRumours): a ward of the Uncut Key reveals a way through the Lid (the Door the crypt,
-  // the Measure the tunnel); told by the key itself (game.ts watcherLidRumours), never by a person, live while the Lid stands.
+  // the Measure the tunnel; step 5, watcher-eye.ts: the Page the sewer, the Fold the window, the Suit the deserter's key); told by the key itself (game.ts watcherLidRumours), never by a person, live while the Lid stands.
   watcherWay: Object.freeze({ modes: [0, 1], title: "A way through", open: () => false, line: () => "" }),
   wonder: Object.freeze({ modes: [0, 1], title: "A wonder",
     line: (w, rx, ry) => `People speak of ${WONDERS.kinds[w.kind].name} ${compassWords(w.rx - rx, w.ry - ry)}, about ${w.d} section${w.d === 1 ? "" : "s"} off.` }),
@@ -174,7 +175,7 @@ export function rumourLive(save, r) {
   if (r.kind === "wonder") return Number.isInteger(r.rx) && Number.isInteger(r.ry) && !save?.atlas?.[`${r.rx},${r.ry}`];
   if (r.kind === "pity") return exploring(save) && pityLive(save, r);
   if (r.kind === "relic") return relicLeadLive(save, r);
-  if (r.kind === "watcherWay") return lidRumourLive(save, r);
+  if (r.kind === "watcherWay") return lidRumourLive(save, r) || eyeRumourLive(save, r);
   if (r.kind === "horde") return RUMOURS.horde.open(save) && hordeLeadLive(save, r);
   if (r.kind === "crater") return robotHeld(save, tierOf(save)) && craterLeadLive(save, r);
   if (r.kind === "viscera") return typeof r.ability === "string" && !!boughtRumour(save, r.ability) && (!exploring(save) || storyWithheld(save, r.ability) || worldWithheld(save, r.ability)); // Phase 8: a rumour bought with Divine Viscera, until it is found
