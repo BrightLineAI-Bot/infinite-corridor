@@ -188,7 +188,7 @@ test('the felling: the Lid Comes Down, three boons offered (one chosen), the Wat
   // the Threat Sigil: 15 at a Wayglass now
   const t = ensureThreatSigil(s); t.step = 10; assert.equal(threatStep(s), 10); g.threatSigilGlass = () => ({ kind: 'checkpoint' }); /* as if at a Wayglass (tests/defence-pack.test.ts covers standing at one) */ const r = g.setThreatSigil(1); assert.equal(r.ok, true); assert.equal(threatStep(s), 11); t.step = 99; assert.equal(threatStep(s), 15);
   // the eye stays shut: its section is the ground it always was; the compass rests
-  assert.equal(watcherEyeOpen(s), false); assert.equal(watcherQuestTarget(s), null); assert.equal(watcherLead(s), null);
+  const R = s.watcher.reopened?.[0]?.target; assert.ok(R && Math.hypot(R.rx, R.ry) >= 2500, 'step 10: the eye opens again farther out'); assert.equal(watcherEyeOpen(s), true); assert.deepEqual(watcherQuestTarget(s), R); assert.ok(watcherLead(s)); /* step 10 (watcher-reopen.ts): the compass follows the reopened eye, not this one */
   s.scenes.pending = null; s.scenes.waiting = []; const back = walkIn(s); assert.equal(back.area, 'overworld'); assert.deepEqual([back.rx, back.ry], [T.rx, T.ry]);
   // the spider knows the lines written and the scenes seen, never more
   const lore = watcherKnown(s).map((q) => q.title); assert.ok(lore.includes('The Lid Comes Down')); assert.ok(!lore.includes('Through the Gate'));

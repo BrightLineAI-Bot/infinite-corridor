@@ -23,7 +23,7 @@
 // Pure rules: no DOM, nothing per frame. game.ts places and acts through these.
 import { hashSeed, byHash } from "./random.ts";
 import { lensBearing } from "./crown-finale.ts";
-import { ensureWatcher, watcherBeat, WATCHER_ARC } from "./watcher-arc.ts";
+import { ensureWatcher, watcherBeat, WATCHER_ARC, watcherEyeTarget } from "./watcher-arc.ts";
 
 const f = Object.freeze;
 export const WATCHER_LID = f({
@@ -97,9 +97,10 @@ export const lidWayTaken = (save) => (lidPassed(save) ? save.watcher.ways.lid : 
 // The eight-point word for a bearing (radians, x east, y south: the Atlas's own frame, as crown-finale.ts lensWay).
 const POINTS = ["east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east"];
 export const bearingWord = (a) => POINTS[((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8];
-// Which way the eye lies from (rx, ry): toward the quest's target (watcher-gate.ts), else along the Lens's bearing.
+// Which way the eye lies from (rx, ry): toward the quest's target (watcher-gate.ts; step 10: the eye open now, reopened farther out),
+// else along the Lens's bearing.
 export function wayToEye(save, rx, ry) {
-  const t = save?.watcher?.target, ok = t && Number.isInteger(t.rx) && Number.isInteger(t.ry) && (t.rx !== rx || t.ry !== ry);
+  const t = watcherEyeTarget(save), ok = t && Number.isInteger(t.rx) && Number.isInteger(t.ry) && (t.rx !== rx || t.ry !== ry);
   return bearingWord(ok ? Math.atan2(t.ry - ry, t.rx - rx) : lensBearing(save?.seed));
 }
 const words = (s, way) => s.replace("{way}", way);

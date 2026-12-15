@@ -49,7 +49,8 @@ import { hashSeed } from "./random.ts";
 import { inlaySigil } from "./watcher.ts";
 import { MIRROR_FORM } from "./listener-mirror.ts";
 import { watcherFellings } from "./stages.ts";
-import { ensureWatcher, watcherBeat, WATCHER_ARC } from "./watcher-arc.ts";
+import { ensureWatcher, watcherBeat, WATCHER_ARC, watcherReopenedCount, watcherEyeTarget } from "./watcher-arc.ts";
+import { reopenScale } from "./watcher-reopen.ts";
 import { toolsPassed } from "./watcher-tools.ts";
 import { watcherGateAsked } from "./watcher-hidden.ts";
 
@@ -113,12 +114,13 @@ export const watcherArenaId = (seed, rx, ry, n = 0) => `watcher-eye:${seed}:${rx
 export const isWatcherArenaId = (id) => ARENA_ID.test(String(id || ""));
 export function parseWatcherArenaId(id) { const m = String(id || "").match(ARENA_ID); return m ? { seed: m[1], rx: Number(m[2]), ry: Number(m[3]), n: Number(m[4]) } : null; }
 const begun = (save) => save?.watcher?.begun === true;
-// The eye stands open: the Tools are passed and it has not yet been felled (step 10 reopens it farther out).
-export const watcherEyeOpen = (save) => begun(save) && toolsPassed(save) && watcherFellings(save) === 0;
+// The eye stands open: the Tools are passed and every eye opened so far but this one has ended (step 10: it reopens farther out,
+// watcher-reopen.ts; the first eye is open while none has ended).
+export const watcherEyeOpen = (save) => begun(save) && toolsPassed(save) && watcherFellings(save) === watcherReopenedCount(save);
 // Is (rx, ry) the eye's section while it stands open (walking into it, the Wayfarer comes into the arena)?
-export function watcherEyeAt(save, rx, ry) { if (!watcherEyeOpen(save)) return false; const t = save.watcher.target; return !!t && t.rx === rx && t.ry === ry; }
+export function watcherEyeAt(save, rx, ry) { if (!watcherEyeOpen(save)) return false; const t = watcherEyeTarget(save); return !!t && t.rx === rx && t.ry === ry; }
 // The arena the eye at the target opens on now.
-export const watcherArenaFor = (save) => watcherArenaId(save.seed, save.watcher.target.rx, save.watcher.target.ry, watcherFellings(save));
+export const watcherArenaFor = (save) => { const t = watcherEyeTarget(save); return watcherArenaId(save.seed, t.rx, t.ry, watcherFellings(save)); };
 // A Wayfarer still in an arena whose eye has been felled since it opened wakes at the Refuge (game.ts; a save between the felling and
 // the waking, or a load into it).
 export function watcherWakeDue(save, id) { const P = parseWatcherArenaId(id); return !!P && watcherFellings(save) > P.n; }
@@ -154,12 +156,14 @@ export function generateWatcherArena(seed, id) {
 // ------------------------------------------------------------------------------------------------ tuning
 // The Watcher tuned to the Wayfarer, last (game.ts loadArea, over the region's scaling; the Threat Sigil's health is laid on after): see
 // `tuning`.
-export function tuneWatcher(c, save, stats) {
+// Step 10: the eye reopened farther out (`n`, the arena's count) is one stage higher (watcher-reopen.ts reopenScale).
+export function tuneWatcher(c, save, stats, n = 0) {
   const weapon = save.equipment?.[save.activeWeaponSlot], perHit = Math.max(6, (Number(weapon?.power) || 6) + (Number(stats?.weaponBonus ?? stats?.meleeBonus) || 0)), guard = Math.max(0, Math.min(.95, Number(stats?.damageReduction) || 0));
   const listeners = Math.min(TU.listenerCap, Math.max(0, Math.floor(Number(save?.farArray?.listeners) || 0)));
-  c.maxHp = c.hp = Math.max(1, Math.round(perHit * (TU.hits + TU.perListener * listeners) + TU.level * Math.max(1, Number(save.level) || 1)));
+  const k = reopenScale(n);
+  c.maxHp = c.hp = Math.max(1, Math.round((perHit * (TU.hits + TU.perListener * listeners) + TU.level * Math.max(1, Number(save.level) || 1)) * k.health));
   delete c.sigilHp; // the game lays the Threat Sigil's health over this (Game.applyThreatSigil)
-  c.damage = Math.max(4, Math.round((Number(save.maxHp) || 60) * TU.share / (1 - guard)));
+  c.damage = Math.max(4, Math.round((Number(save.maxHp) || 60) * TU.share / (1 - guard) * k.damage));
   Object.assign(c, { name: WATCHER_FIGHT.text.name, foundryName: WATCHER_FIGHT.text.name, watcherBoss: true, worldBoss: true, aggro: true, scale: TU.scale, bodyRadius: .5 * TU.scale, noRewards: false, packAttacks: [], packBossAttacks: [] });
   return c;
 }
