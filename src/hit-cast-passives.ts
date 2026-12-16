@@ -11,6 +11,7 @@
 // 2026-11-19), never a burn's tick, a proc (glyphWorld) or an Echo's copy; one attack counts once per foe (`gapMs`, as echoes.ts ON_HIT_ECHOES.perFoeGapMs). Extra damage these passives add
 // goes straight to health and is never a hit itself, so nothing chains. Per-foe marks are runtime only (a non-enumerable symbol on
 // the foe, never saved); the Game's own state is one object (`game._hcp`), so a hit allocates nothing.
+import { lemurArmScale } from "./lemur-echo.ts"; // Borrowed Limbs (the lemurs' Echo): a plucked arm deals less
 import { greatbowMarkBonus } from "./greatbow.ts"; // the Greatbow's Hunter's Mark: every ranged blow on a marked foe (2026-12-09)
 import { takeShock } from "./cloudfront.ts"; // the Cloudfront's Shock: a bonus on the next hit taken (2026-12-04)
 import { PLAGUE_GAS, plagued, gasTakenScale, plagueLeft } from "./plague-mines.ts";
@@ -213,7 +214,7 @@ export const weakenScale = (e, now) => { const r = e?.[MARK]; return r && r.weak
 // Encumbered: s left (0 when not), the meter's fill 0..1, and the multiple a foe's blows deal now.
 export const encumberedLeft = (e) => { const r = e?.[MARK]; return r && r.enc > 0 ? r.enc : 0; };
 export const pullMeterOf = (e) => { const r = e?.[MARK]; return r && r.pull > 0 && r.th > 0 ? Math.min(1, r.pull / r.th) : 0; };
-export const foeDealtScale = (e) => { const r = e?.[MARK]; return (r && r.enc > 0 ? ENCUMBERED.dealtMul : 1) * asceticDealtScale(e); }; // Encumbered; Tainted Ground (ascetic-headdress.ts)
+export const foeDealtScale = (e) => { const r = e?.[MARK]; return (r && r.enc > 0 ? ENCUMBERED.dealtMul : 1) * asceticDealtScale(e) * lemurArmScale(e); }; // Encumbered; Tainted Ground (ascetic-headdress.ts)
 export const encumberedAny = (game) => !!game?._hcp?.encLive;
 // Tim (2026-11-29): a boss or world beast whose poise is broken (monster-pack.ts bossPoise and the Gloomvast's reel set `poiseBreak`
 // 1..0 while it is down; the Gate Revenant's own break runs `gateBroken`) counts as staggered too.

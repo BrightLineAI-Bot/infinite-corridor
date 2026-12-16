@@ -44,6 +44,7 @@ import { drawLandCrab, drawCrabGround, crabHeldLift } from "./land-crab-render.t
 import { drawCroc, drawCrocGround, crocHeldLift } from "./croc-render.ts"; // the crocodiles: the Loamwake and the Augerjaw (Tim, 2026-12-11)
 import { drawBruiser, drawBruiserGround } from "./bruiser-render.ts"; // the Foundry Bailiffs and their sentry (Tim, 2026-12-12)
 import { bruiserHeldLift } from "./bruiser-hooks.ts";
+import { drawLemur, drawLemurGround, drawLimbsOrbit } from "./lemur-render.ts"; // the lemurs and their Echo (Tim, 2026-12-16)
 import { drawCalcineObject, drawCalcineGround, drawSinterWatch, drawSinterHeat, drawLikenessCrack } from "./calcine-render.ts"; import { drawMitreObject, drawMitreGround, MITRE_DRAWN } from "./mitre-render.ts"; /* the White Mitre (phase 4a) */ import { drawCrownGround, drawCrownObject, CROWN_DRAWN } from "./crown-finale-render.ts"; /* the Crown (phase 4b) */ import { heatPhase } from "./sinter-heart.ts"; import { likenessMending } from "./calcine.ts"; // the Calcine's outer quests (calcine.ts)
 import { drawMimicEye, drawMimicGround } from "./mimic-eye-render.ts"; // the Mimic Eye (Tim, 2026-12-06)
 import { drawVenomIcon } from "./king-cobra.ts";
@@ -3403,6 +3404,8 @@ export function render(ctx, g, w, h, now) {
   for (const e of g.enemies) if ((e.kind === "sunTitan" || e.kind === "mimicEye") && e.sunFx && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 16)) drawSunGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), capture: closeViewCapturing() }); // the Sun Titan (sun-titan-render.ts): fang marks, crescents, eruptions, flames
   for (const e of g.enemies) if ((e.kind === "mireCroc" || e.kind === "ironCroc") && e.crocFx && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 16)) drawCrocGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), capture: closeViewCapturing() }); // the crocodiles (croc-render.ts): marks, mud, the funnel, buried jaws, cracks, the wake, the laser
   for (const e of g.enemies) if (e.bruFx && (e.bruiser || e.bruiserTurret) && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 16)) drawBruiserGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode) }); // the Foundry Bailiffs (bruiser-render.ts): marks, catch spots, rounds, grenades, bursts
+  for (const e of g.enemies) if (e.lemurFx && e.kind === "lemur" && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 16)) drawLemurGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode) }); // the lemurs (lemur-render.ts): marks, berries, leaves, snowballs, the big snowball, the spray, puffs
+  if (g._borrowedLimbs) drawLimbsOrbit(ctx, g, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // Borrowed Limbs: the plucked limbs orbiting her (lemur-render.ts)
   for (const e of g.enemies) if (e.kind === "landCrab" && e.crabFx && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 16)) drawCrabGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), capture: closeViewCapturing() }); // the Land Crab (land-crab-render.ts): grapple marks and cables, spores, eruptions, the jet, stabs
   for (const e of g.enemies) if (e.kind === "mimicEye" && e.mimicFx && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 16)) drawMimicGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), capture: closeViewCapturing() }); // the Mimic Eye (mimic-eye-render.ts): beams, debris, broken ground, copies' shots
   if (g.cobraHusks) drawEchoHusks(ctx, g.cobraHusks, s, now); // its Echo, the Shed Husk: the husks the Wayfarer shed
@@ -3724,6 +3727,7 @@ export function render(ctx, g, w, h, now) {
           }
           if (e.kind === "sunTitan" || e.kind === "sunLioness") { drawSunTitan(ctx, e, s, now, ox, oy, g.presentation); return; } // the Sun Titan and its lionesses (sun-titan-render.ts)
           if (e.kind === "mireCroc" || e.kind === "ironCroc") { drawCroc(ctx, e, s, now, ox, oy, g.presentation); return; } // the crocodiles (croc-render.ts)
+          if (e.kind === "lemur") { drawLemur(ctx, e, s, now, ox, oy, g.presentation); return; } // the lemurs (lemur-render.ts)
           if (e.kind === "bruiserScreen" || e.kind === "bruiserSkull" || e.kind === "bruiserCone" || e.kind === "bruiserTurret") { drawBruiser(ctx, e, s, now, ox, oy, g.presentation); return; } // the Foundry Bailiffs and their sentry (bruiser-render.ts)
           if (e.kind === "landCrab" || e.kind === "mushroomGuy") { drawLandCrab(ctx, e, s, now, ox, oy, g.presentation); return; } // the Land Crab, Captain Mushroom and the Mushroom Guys (land-crab-render.ts)
           if (e.kind === "kingCobra") { drawKingCobra(ctx, e, s, now, ox, oy, g.presentation); return; } // the King Cobra (king-cobra-render.ts)

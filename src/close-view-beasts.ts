@@ -28,7 +28,8 @@ import { createCobraTrack, sampleCobra, cobraMesh, COBRA_RIG } from "./close-vie
 import { createSunTrack, sampleSun, sunMesh, createLionessTrack, sampleLioness, lionessMesh, SUN_RIG } from "./close-view-beast-sun.ts"; // the Sun Titan (Tim, 2026-12-06)
 import { createCrabTrack, sampleCrab, crabMesh, CRAB_RIG, createGuyTrack, guyMesh } from "./close-view-beast-crab.ts"; // the Land Crab and its Mushroom Guys (Tim, 2026-12-10)
 import { createCrocTrack, sampleCroc, crocMesh, crocLook, CROC_RIG } from "./close-view-beast-croc.ts"; // the Loamwake and the Augerjaw (Tim, 2026-12-11)
-import { createBruiserTrack, sampleBruiser, bruiserMesh, BRUISER_RIG } from "./close-view-beast-bruiser.ts"; // the Foundry Bailiffs and their sentry (Tim, 2026-12-12)
+import { createBruiserTrack, sampleBruiser, bruiserMesh, BRUISER_RIG } from "./close-view-beast-bruiser.ts";
+import { createLemurTrack, sampleLemur, lemurMesh, lemurLook, lemurExtraLook, LEMUR_RIG } from "./close-view-beast-lemur.ts"; // the lemurs (2026-12-16) // the Foundry Bailiffs and their sentry (Tim, 2026-12-12)
 import { createMimicTrack, sampleMimic, mimicMesh, MIMIC_RIG, installMimicRoster } from "./close-view-beast-mimic.ts"; // the Mimic Eye (Tim, 2026-12-06)
 import { createDuelistTrack, sampleDuelist, duelistMesh, DUELIST_RIG } from "./close-view-beast-duelist.ts";
 import { createTriceratopsTrack, sampleTriceratops, triceratopsMesh, TRICERATOPS_RIG } from "./close-view-beast-triceratops.ts";
@@ -58,6 +59,9 @@ export const TRICERATOPS_SLOT = Object.freeze({ maxBodies: 4, fullBodies: 2 });
 // The Foundry Bailiffs (2026-12-12): the three robots of a trio take their own slots (`trio`), so they never take a world beast's and a
 // world beast never takes theirs; each body is within the beast budget (BEAST_SLOT.triangles) and the three together under two beasts'.
 export const BRUISER_SLOT = Object.freeze({ maxBodies: 3 });
+// The lemurs (2026-12-16): a troupe of three to five takes its own slots (`troupe`), so it never takes a world beast's, and a world
+// beast never takes theirs; each body within LEMUR_CV.triangles (close-view-beast-lemur.ts), the whole troupe under two beasts'.
+export const LEMUR_SLOT = Object.freeze({ maxBodies: 5 });
 const duelistBody = (sample) => Object.freeze({ mesh: duelistMesh, createTrack: createDuelistTrack, sample, duelist: true, get scale() { return DUELIST_RIG.closeViewScale; } });
 
 export const CLOSE_VIEW_BEASTS = Object.freeze({
@@ -126,6 +130,9 @@ export const CLOSE_VIEW_BEASTS = Object.freeze({
   ironCroc: Object.freeze({ mesh: (tier) => crocMesh(tier, "iron"), createTrack: () => createCrocTrack("ironCroc"), sample: sampleCroc, get scale() { return CROC_RIG.closeViewScale; } }),
   // the Foundry Bailiffs: three humanoid bodies on one skeleton, their bones laid on the standard view's own joints (bruiser-rig.ts), their
   // own three slots (`trio`); their sentry a small body in the minion allowance (close-view-beast-bruiser.ts)
+  // the lemurs: a small primate on one skeleton, every bone laid on the standard view's own joints (lemur-rig.ts); borrowed limbs in their
+  // owner's coat; their own slots (`troupe`). A lemur hidden in its tree keeps its standard-view tell (hidden: not eligible).
+  lemur: Object.freeze({ mesh: (tier, foe) => lemurMesh(tier, lemurLook(foe), lemurExtraLook(foe)), createTrack: () => createLemurTrack(), sample: sampleLemur, troupe: true, get scale() { return LEMUR_RIG.closeViewScale; } }),
   bruiserScreen: Object.freeze({ mesh: (tier) => bruiserMesh(tier, "screen"), createTrack: () => createBruiserTrack("bruiserScreen"), sample: sampleBruiser, trio: true, get scale() { return BRUISER_RIG.closeViewScale; } }),
   bruiserSkull: Object.freeze({ mesh: (tier) => bruiserMesh(tier, "skull"), createTrack: () => createBruiserTrack("bruiserSkull"), sample: sampleBruiser, trio: true, get scale() { return BRUISER_RIG.closeViewScale; } }),
   bruiserCone: Object.freeze({ mesh: (tier) => bruiserMesh(tier, "cone"), createTrack: () => createBruiserTrack("bruiserCone"), sample: sampleBruiser, trio: true, get scale() { return BRUISER_RIG.closeViewScale; } }),
