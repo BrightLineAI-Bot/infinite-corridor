@@ -660,7 +660,8 @@ lengthens the Eye phase.
   moment. "Close the last line" makes the Lid's dark closer; "leave it open" moves the Slash from half health down to 40%.
 - *Tuning* is the Listener's way: health a number of the Wayfarer's own blows; a heavy blow about a third of their health (three
   fell them), a lesser move under a tenth. A minute of the weapon alone fells it at every stage of the game; a whole kit, sooner.
-- *Its boons* are six, three offered (`WATCHER_ARC.boons`). The Watcher pays its boon, not the Listener's Echo.
+- *Its boons* are six, three offered (`WATCHER_ARC.boons`). The Watcher pays its boon, not the Listener's Echo. An offer left unchosen
+  is kept: the next eye's offer waits behind it, and the Journal shows them one at a time (2026-12-16).
 - *Step 9's hook:* `watcherLastBreath` answers "lid" (the only ending built); step 9 gives it the four conditions.
 
 ### The two endings
@@ -675,7 +676,7 @@ lengthens the Eye phase.
 **Through the Gate** (hidden). If, when the Watcher falls, all four are held, its last breath asks for Touch, not the killing blow:
 - the Torn Pages whole;
 - the last line left open;
-- Wenna's suit folded and carried (offered at her body);
+- Wenna's suit folded and carried (offered at her body; where she passed at sea, ashore nearest her boat);
 - every line of the Far Sleep's key-holding dreamer heard.
 
 Touched, the Wayfarer becomes one point among many, the sigil one tile in a mosaic of thousands. It gives everything the Lid gives,
@@ -696,8 +697,10 @@ each leaves one odd line when met.
   ending choice, "leave it open". The dreamer: every line of the Far Sleep's reciter "A dreamer holding a tarnished key" (the
   Randolph Carter stories, 1915 lines) heard, from whoever spoke it. Wenna's suit: at her body (the trail's last trace, once read),
   Act offers *Fold her suit and carry it*: the green-grey suit refolded properly and taken, the mask left with her
-  (`save.lore.second.suit`). **A gap kept:** where her last sighting passed at sea there is no body to offer it at, so that journey
-  cannot hold this condition (a question for Tim).
+  (`save.lore.second.suit`). Where her last sighting passed at sea there is no body; there (Tim, 2026-12-16) her suit comes ashore on
+  the nearest land to where her boat was seen, a sodden bundle of green-grey cloth caught above the tide line, without the mask (that
+  stayed with her, out on the water), and the same *Fold her suit and carry it* is offered at it (`WATCHER_HIDDEN.shore`; one object
+  on that one section, gone once folded).
 - *The odd lines.* One each, written once in the Journal under the heading of the thing it belongs to (the Torn Pages, the Far Gate,
   the Second Wayfarer, the Far Sleep), never under The Watcher; none names the eye, the lid or a gate, and the spider is told none.
   The game looks every two seconds of play, so a condition met long ago leaves its line on the next look.
