@@ -9,14 +9,14 @@
 // bones. No allocation per frame.
 import { LEMUR_LOOKS } from "./lemurs.ts";
 import { lemurHeading } from "./lemur-moves.ts";
-import { lemurJoints, lemurShows, lemurFlyLocal, LEM_BODY, LEM_JOINTS, LEM_GROUPS } from "./lemur-rig.ts";
+import { lemurJoints, lemurShows, lemurFlyLocal, lemurPieceScale, LEM_BODY, LEM_JOINTS, LEM_GROUPS } from "./lemur-rig.ts";
 import { defineSkeleton, createPose, resetPose, setWorldAxes, resolveBone, writeSkin, meshBuilder, clamp01, TIER_DETAIL } from "./close-view-beast-rig.ts";
 
 const hex = (s) => parseInt(s.slice(1), 16);
 const B0 = LEM_BODY;
 // Emissive channels: 1 the eyes' faint amber.
 const E_EYE = 1;
-export const LEMUR_RIG = Object.freeze({ closeViewScale: 1.15, turn: 10, deathMs: 1600 });
+export const LEMUR_RIG = Object.freeze({ closeViewScale: 1.15, turn: 10, deathMs: 1600, swell: .28, wobble: .07 }); // swell, wobble: the Puppet Burst wind-up (as LEMUR_FORM)
 const RG = LEMUR_RIG;
 // The troupe's own slots (close-view-beasts.ts LEMUR_SLOT): at most this many of a troupe have bodies; each body within `triangles`.
 export const LEMUR_CV = Object.freeze({ triangles: Object.freeze({ full: 2000, balanced: 1100, low: 760 }) });
@@ -108,14 +108,15 @@ function aimAxes(dx, dy, dz, hx, hy, hz) { let m = Math.hypot(dx, dy, dz) || 1; 
 const easeTo = (dt, reduce, cur, to, rate) => reduce || !(dt > 0) ? to : cur + (to - cur) * Math.min(1, dt * rate);
 const HIDE = 1e-3;
 export function sampleLemur(tr, e, env) {
-  const now = env.now, reduce = !!env.reduce, S = Math.max(.25, Math.min(4, Number(env.scale) || 1)), dead = !!env.dead;
+  const now = env.now, reduce = !!env.reduce, dead = !!env.dead; let S = Math.max(.25, Math.min(4, Number(env.scale) || 1));
+  if (e.lemurPose === "burstWind" && !dead) { const k = clamp01(Number(e.lemurK) || 0); S *= (1 + RG.swell * k) * (1 + (reduce ? 0 : Math.sin(now / 1000 * (18 + 14 * k)) * RG.wobble * k)); } // the Puppet Burst wind-up: it puffs up (wobbling, unless reduced)
   const dt = Number.isFinite(tr.at) ? Math.min(.1, Math.max(0, (now - tr.at) / 1000)) : 0; tr.at = now;
   if (dead && tr.deathAt == null) tr.deathAt = now; if (!dead) tr.deathAt = null; const death = tr.deathAt == null ? 0 : (now - tr.deathAt) / RG.deathMs; if (death >= 1) return null;
   const h = lemurHeading(e), aim = Math.atan2(h.y, h.x); if (!Number.isFinite(tr.yaw)) tr.yaw = aim; if (!dead) tr.yaw += Math.atan2(Math.sin(aim - tr.yaw), Math.cos(aim - tr.yaw)) * Math.min(1, reduce ? 1 : dt * RG.turn);
   const yaw = tr.yaw, cf = Math.cos(yaw), sf = Math.sin(yaw), t = reduce ? 0 : now / 1000;
   const walking = (e.lemurFx?.moving || 0) > .002 && !reduce ? 1 : 0; tr.walk = easeTo(dt, reduce, tr.walk, walking, 9);
   lemurFlyLocal(e, { x: cf, y: sf }, S);
-  const J = lemurJoints(e, t, tr.walk, Math.min(1, death * 1.5), tr.joints), W = tr.world, P = tr.pose, F = tr.frame;
+  lemurPieceScale(e.lemurApart ? Math.max(.4, Number(e.scale) || 1) / S : 1); const J = lemurJoints(e, t, tr.walk, Math.min(1, death * 1.5), tr.joints); lemurPieceScale(1); const W = tr.world, P = tr.pose, F = tr.frame;
   for (let i = 0; i < LEM_JOINTS; i++) { const f = J[i * 3] * S, r = J[i * 3 + 1] * S, u = J[i * 3 + 2] * S; W[i * 3] = env.x + cf * f - sf * r; W[i * 3 + 1] = env.y + sf * f + cf * r; W[i * 3 + 2] = env.z + u; }
   resetPose(P);
   const show = lemurShows(e, tr.show), fly = e.lemurFlyLocal?.on ? e.lemurFlyLocal.part : null;

@@ -80,6 +80,8 @@ export const LEM_POSES = Object.freeze({
   flop: [V({ up: 0, crouch: .22, lean: -6, plant: 1, rSp: 90, lSp: 90, tailUp: .1, tailCurl: .1, headPitch: 18, tuck: 0 }), V({ up: 0, crouch: .22, lean: -6, plant: 1, rSp: 90, lSp: 90, tailUp: .3, tailCurl: .2, headPitch: 24 })],
   climb: [V({ up: 1, plant: 0, lean: 6, rSp: 165, lSp: 120, rSa: 26, lSa: 26, rEl: 30, lEl: 60, tuck: .6, tailUp: 0, tailCurl: .1, headPitch: 50 }), V({ up: 1, plant: 0, lean: 6, rSp: 120, lSp: 165, rSa: 26, lSa: 26, rEl: 60, lEl: 30, tuck: .4, tailUp: 0, tailCurl: .1, headPitch: 50 })],
   fall: [V({ up: .3, plant: 0, rSp: 150, lSp: 150, rSa: 60, lSa: 60, rEl: 10, lEl: 10, tuck: .2, tailUp: 1, headPitch: -10 }), V({ up: .1, plant: 0, rSp: 110, lSp: 110, rSa: 50, lSa: 50, tuck: .5, tailUp: .8, headPitch: -20 })],
+  // the Puppet Burst: it rears up, puffs out, arms and legs splayed, tail fluffed straight up (the renderer adds the swell and wobble)
+  burstWind: [V({ ...UP, rSa: 30, lSa: 30, rSp: 60, lSp: 60 }), V({ ...UP, up: .95, crouch: -.02, rSp: 95, lSp: 95, rSa: 75, lSa: 75, rEl: 5, lEl: 5, tailUp: 1, tailCurl: 0, headPitch: 20, jaw: .6, stance: .06 })],
   pileWind: [V({}), V({ crouch: .14, lean: -10, tailUp: 1, tailCurl: 1, tuck: .5, headPitch: 6 })],
   stagger: [V({ up: .3, lean: -16, rSp: 60, lSp: 60, rSa: 50, lSa: 50, plant: .3, headPitch: 20 }), V({ lean: -4 })],
   dead: [V({}), V({ up: .1, crouch: .2, roll: 165, plant: 0, rSp: 150, lSp: 150, rSa: 40, lSa: 40, rEl: 30, lEl: 30, tuck: .7, tailUp: 0, tailCurl: 0, headPitch: -20, jaw: .4 })],
@@ -91,7 +93,6 @@ const FAST = new Set(["slap", "throw", "volley", "pounce", "leaf", "spray", "bou
 export const LEM_REACT = Object.freeze({ flash: .18, flinch: Object.freeze([-18, 14, 18]), swing: 16, chatter: 14, idle: 1.1, stun: .3 });
 const ease = (x) => x * x * (3 - 2 * x);
 const POST = new Float64Array(NK);
-const FLOP_KEYS = Object.freeze(["up", "crouch", "plant", "lean", "tuck"].map((k) => KI[k]));
 // The posture now (into `out`): its pose at e.lemurK, the rest when it has none, reactions over it, the death's roll over `deathK`.
 export function lemurPosture(e, t = 0, deathK = 0, out = POST) {
   const name = e?.lemurPose && LEM_POSES[e.lemurPose] ? e.lemurPose : "rest", A = LEM_POSES[name][0], Bv = LEM_POSES[name][1], k = Math.max(0, Math.min(1, Number(e?.lemurK) || 0));
@@ -103,8 +104,8 @@ export function lemurPosture(e, t = 0, deathK = 0, out = POST) {
   const R = LEM_REACT, hit = Math.max(0, Math.min(1, (Number(e?.hitFlash) || 0) / R.flash)), stag = (Number(e?.hitStun) || 0) > R.stun ? 1 : 0;
   if (hit > 0) { out[KI.lean] += R.flinch[0] * hit; out[KI.twist] += R.flinch[1] * hit * ((e?.lemurIndex || 0) & 1 ? 1 : -1); out[KI.headPitch] += R.flinch[2] * hit; }
   if (stag) { const S0 = LEM_POSES.stagger[0]; for (let i = 0; i < NK; i++) out[i] += (S0[i] - out[i]) * .6; }
-  // the donor without its legs flops on its belly; without its arms it stands up and hops
-  if (e?.lemurLegs === 0 && name !== "dead" && !e?.lemurClimb) { const F0 = LEM_POSES.flop[0]; for (let i = 0; i < FLOP_KEYS.length; i++) out[FLOP_KEYS[i]] = F0[FLOP_KEYS[i]]; }
+  // the donor without its legs sits up on its haunches (Tim, round 2: no flop); without its arms it stands up and hops
+  if (e?.lemurLegs === 0 && name !== "dead" && !e?.lemurClimb) { out[KI.up] = Math.max(out[KI.up], .85); out[KI.sit] = Math.max(out[KI.sit], .7); out[KI.plant] = 0; out[KI.tuck] = 0; }
   if (e?.lemurArms === 0 && name !== "dead") { out[KI.up] = Math.max(out[KI.up], .8); out[KI.plant] = 0; }
   if (deathK > 0) { const D = LEM_POSES.dead[1], d = ease(Math.min(1, deathK)); for (let i = 0; i < NK; i++) out[i] += (D[i] - out[i]) * d; }
   return out;
@@ -137,6 +138,18 @@ function torsoDir(d, sp) { const cs = Math.cos(sp), ss = Math.sin(sp), f = d[0] 
 // The frame's state the helpers below read (module scratch, set at the top of lemurJoints): no closures, no arrays made per call.
 let O = J, SPN = 0, UPK = 0, PLANT = 0, PH = 0, WK = 0, AIR = 0, HOP = 0, SITK = 0, TUCK = 0, STANCE = 0;
 const U3 = new Float64Array(3), T3 = new Float64Array(3), H3 = new Float64Array(3), N3 = new Float64Array(3), TMP = new Float64Array(9);
+// The Puppet Burst (lemur-moves.ts tickPieces): each piece's joints carried by its displacement in the body frame (lf, lr, lu: tiles over the
+// scale) and turned end over end by its spin about its own middle; the joints within a piece keep their lengths.
+export const LEM_PIECES = Object.freeze([Object.freeze([3, 4, 5, 6]), Object.freeze([0, 1, 2, 41]), Object.freeze([7, 8, 9, 29, 30, 31]), Object.freeze([10, 11, 12, 32, 33, 34]), Object.freeze([13, 14, 15, 16, 35, 36, 37]), Object.freeze([17, 18, 19, 20, 38, 39, 40]), Object.freeze([21, 22, 23, 24, 25, 26, 27, 28])]);
+// The views' scale over the body's (the Close View draws its lemur closeViewScale larger): the pieces' flight is in world tiles, so it is
+// laid at 1 / that, and each piece lands where it strikes. Set by a view around its lemurJoints call (module scratch).
+let PIECE_K = 1;
+export function lemurPieceScale(k = 1) { PIECE_K = Number.isFinite(k) && k > 0 ? k : 1; }
+function layPieces(out, P) {
+  for (let g = 0; g < LEM_PIECES.length && g < P.length; g++) { const q = P[g]; if (!q || !q.on) continue; const J2 = LEM_PIECES[g]; let cf = 0, cu = 0; for (const j of J2) { cf += out[j * 3]; cu += out[j * 3 + 2]; } cf /= J2.length; cu /= J2.length;
+    const c = Math.cos(q.spin || 0), sn = Math.sin(q.spin || 0);
+    for (const j of J2) { const f = out[j * 3] - cf, u = out[j * 3 + 2] - cu; out[j * 3] = cf + f * c - u * sn + (q.lf || 0) * PIECE_K; out[j * 3 + 1] += (q.lr || 0) * PIECE_K; out[j * 3 + 2] = cu + f * sn + u * c + (q.lu || 0) * PIECE_K; } }
+}
 // Joint i of O back into the unrolled frame (relative to the hips' height), into `into`.
 function unroll(i, into) { const r = O[i * 3 + 1], u = O[i * 3 + 2] - PZ; into[0] = O[i * 3]; into[1] = r * CR + u * SR; into[2] = -r * SR + u * CR; return into; }
 // The hand's target (unrolled frame) from shoulder (sf, sr, su): the free arm's pose, drawn toward a planted paw by PLANT.
@@ -203,6 +216,7 @@ export function lemurJoints(e, t = 0, walk = 0, deathK = 0, out = J, post = null
   for (let k = 0; k < 3; k++) out[41 * 3 + k] = (out[9 * 3 + k] + out[12 * 3 + k]) / 2; out[41 * 3] += B.held;
   // a pair of its own limbs in the air (tossed, tossed back, hopping home): laid along the flight, spinning (lemurFlyLocal)
   const fl = e?.lemurFlyLocal; if (fl && fl.on) layFlying(out, fl, t);
+  if (e?.lemurApart && e.lemurFx?.pieces) layPieces(out, e.lemurFx.pieces);
   O = J; return out;
 }
 

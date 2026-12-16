@@ -3,7 +3,7 @@
 // lemur-echo.ts (Borrowed Limbs), lemur-rig.ts, lemur-render.ts and close-view-beast-lemur.ts (the art). This module never imports
 // game.ts: the game's own footing tests are handed in.
 import { LEMUR, LEMUR_SPAWN, LIMBS_ECHO_ID, LIMBS_ECHO, isLemur, noteLemurSlain, troupeFallen, troupePaid, noteTroupePaid, troupeOf, standingTree } from "./lemurs.ts";
-import { troupeHurt, lemurFumble, lemurTaken } from "./lemur-moves.ts";
+import { troupeHurt, lemurFumble } from "./lemur-moves.ts";
 import { limbsHit, limbsClock } from "./lemur-echo.ts";
 import { hasEcho } from "./echoes.ts";
 import { tileUnder, elevationAt, DEEP_WATER } from "./landscape.ts";
@@ -58,13 +58,12 @@ export function lemurWorld(game, map, width, now, open, hazard) {
 }
 const NEIGH = Object.freeze([[1, 0], [-1, 0], [0, 1], [0, -1]]);
 // A blow of the Wayfarer's landed (game.ts landHit): on a lemur, its troupe is roused (a playful one provoked, a hang-out over), a catch
-// under way is fumbled, and a donor missing a pair takes the more (LEMUR.transfer.taken); and Borrowed Limbs, when set, for melee hits.
-// `melee`: the hit was a melee hit (isMeleeSource). Returns the extra damage dealt.
+// under way is fumbled; and Borrowed Limbs, when set, for melee hits.
+// `melee`: the hit was a melee hit (isMeleeSource). Returns 0 (no extra: round 2 dropped the donor's penalty).
 export function lemurLandHit(game, e, actual, now, melee) {
   let extra = 0;
   if (isLemur(e)) {
     troupeHurt(e, game); lemurFumble(e, { enemies: game.enemies, say: (t) => { if (t) game.message = t; } });
-    const taken = lemurTaken(e); if (taken > 1 && !e.dead && e.hp > 0) { extra = Math.max(1, Math.round(actual * (taken - 1))); e.hp -= extra; if (e.hp <= 0 && !e.dead) { e.dead = true; game.defeatEnemy?.(e); } }
   }
   if (melee && hasEcho(game.save, LIMBS_ECHO_ID)) limbsHit(game, e, actual, now, (q, f, ms) => game.compassSlow?.(q, f, ms, now));
   return extra;

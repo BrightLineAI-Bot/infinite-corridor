@@ -17,7 +17,7 @@ export const LEMUR_DANGER = Object.freeze({ fill: "rgba(255,80,190,.18)", fillSt
 export const LEMUR_PUSH = Object.freeze({ fill: "rgba(140,220,255,.16)", edge: "rgba(160,230,255,.7)" });
 export const LEMUR_CATCH = Object.freeze({ edge: "rgba(255,196,80,.85)", fill: "rgba(255,196,80,.14)" });
 // Its parts' thickness (tiles at scale 1): torso, belly, neck, head, ear, eye, upper arm, forearm, hand, thigh, shin, foot, tail.
-export const LEMUR_FORM = Object.freeze({ squash: .55, torso: .13, rump: .145, belly: .075, neck: .075, head: .118, ear: .046, eye: .039, pupil: .016, upper: .04, fore: .033, hand: .032, thigh: .065, shin: .04, foot: .03, tail: .036, tailTip: .024,
+export const LEMUR_FORM = Object.freeze({ squash: .55, torso: .13, rump: .145, belly: .075, neck: .075, head: .118, ear: .046, eye: .039, pupil: .016, upper: .04, fore: .033, hand: .032, thigh: .065, shin: .04, foot: .03, tail: .036, tailTip: .024, swell: .28, wobble: .07,
   outline: "rgba(20,16,14,.85)", seam: "#f6efe2", shade: "rgba(10,8,6,.18)", glint: "#ffffff" });
 const F = LEMUR_FORM;
 const D = LEMUR_DANGER;
@@ -75,8 +75,13 @@ export function drawLemur(ctx, e, s, now, ox = 0, oy = 0, pres = null) {
   const k = lemurScreen(e, s, now, ox, oy, reduce ? 0 : q[2], deathK, reduce), u = k * s, line = Math.max(1, s * .018), L = lookOf(e.lemurLook);
   const alpha = e.dead ? Math.max(0, 1 - Math.max(0, deathK - .6) / .4) : (e.fleeFade != null ? Math.max(0, Math.min(1, e.fleeFade)) : 1); if (!(alpha > .01)) return;
   ctx.save(); ctx.globalAlpha *= alpha;
+  // the Puppet Burst's wind-up: it swells (up to `swell`) and wobbles about its feet (no wobble under reduced motion)
+  if (e.lemurPose === "burstWind") { const k = Math.max(0, Math.min(1, Number(e.lemurK) || 0)), fx = (e.x + .5) * s + ox, fy = (e.y + .72) * s + oy, wob = reduce ? 0 : Math.sin(now / 1000 * (18 + 14 * k)) * LEMUR_FORM.wobble * k, sw = 1 + LEMUR_FORM.swell * k;
+    ctx.translate(fx, fy); ctx.scale(sw * (1 + wob), sw * (1 - wob)); ctx.translate(-fx, -fy); }
   const air = Math.max(0, Number(e.lemurAir) || 0) * k, sh = Math.max(.35, 1 - air * .6);
-  oval(ctx, (e.x + .5) * s + ox, (e.y + .72) * s + oy, .3 * u * sh, .12 * u * sh, 0, "rgba(0,0,0,.28)"); // its shadow, smaller as it leaps
+  const fl = e.lemurLimbFly; if (fl?.on && fl.kind !== "hop") { const k = Math.min(1, fl.t / Math.max(.01, fl.total)); oval(ctx, (fl.fx + (fl.tx - fl.fx) * k + .5) * s + ox, (fl.fy + (fl.ty - fl.fy) * k + .72) * s + oy, .16 * s, .06 * s, 0, "rgba(0,0,0,.28)"); } // a thrown limb's shadow: where it is on the ground
+  if (e.lemurApart && e.lemurFx?.pieces) { for (const q of e.lemurFx.pieces) if (q.on) oval(ctx, (e.x + q.dx + .5) * s + ox, (e.y + q.dy + .72) * s + oy, .1 * u, .04 * u, 0, "rgba(0,0,0,.25)"); } // each piece's shadow
+  else oval(ctx, (e.x + .5) * s + ox, (e.y + .72) * s + oy, .3 * u * sh, .12 * u * sh, 0, "rgba(0,0,0,.28)"); // its shadow, smaller as it leaps
   const show = lemurShows(e, SHOW), bor = e.lemurBorrowed, BL = bor ? lookOf(bor.look) : L;
   NPART = 0;
   putPart(avg(22, 25, 28) - .02, 0);
@@ -130,7 +135,7 @@ function drawTorso(ctx, e, L, u, line, show) {
   limb(ctx, 0, 1, F.torso * u, F.torso * .95 * u, L.fur, F.outline, line);
   { // the cream belly on the spine's underside (its front, sitting up), drawn only as far as it turns toward the viewer
     let df = JB[3] - JB[0], du = JB[5] - JB[2]; const m = Math.hypot(df, du) || 1; df /= m; du /= m; const show = facing(du, 0, -df);
-    if (show > -.15) { const P = toScreen((JB[0] + JB[3]) / 2 + du * .05, 0, (JB[2] + JB[5]) / 2 - df * .05), dx = SX[1] - SX[0], dy = SY[1] - SY[0], rot = Math.atan2(dy, dx), len = Math.hypot(dx, dy);
+    if (show > -.15) { const P = toScreen((JB[0] + JB[3]) / 2 + du * .05, (JB[1] + JB[4]) / 2, (JB[2] + JB[5]) / 2 - df * .05), dx = SX[1] - SX[0], dy = SY[1] - SY[0], rot = Math.atan2(dy, dx), len = Math.hypot(dx, dy);
       oval(ctx, P.x, P.y, Math.max(1, len * .45), F.belly * u * Math.min(1, .45 + show), rot, L.belly); } }
   limb(ctx, 1, 2, F.neck * u, F.neck * .9 * u, L.fur, F.outline, line);
   // the back's darker line, a few fur tufts at the shoulders
@@ -187,7 +192,7 @@ export function drawLemurPerched(ctx, e, s, now, ox = 0, oy = 0, reduce = false)
 // ---------------------------------------------------------------- its ground and its things in the air
 const TOSS_DASH = [4, 4], NO_DASH = [];
 export function drawLemurGround(ctx, e, s, now, opts = {}) {
-  const F2 = e?.lemurFx; if (!F2) return; const quiet = !!opts.quiet, t = quiet ? 0 : now / 1000, X = (x) => (x + .5) * s, Y = (y) => (y + .72) * s;
+  const F2 = e?.lemurFx; if (!F2) return; const quiet = !!opts.quiet, t = quiet ? 0 : now / 1000, up = Number(opts.lift?.(e.x, e.y)) || 0, X = (x) => (x + .5) * s, Y = (y) => (y + .72 - up) * s; // `lift`: the ground's height under it (tiles), its marks on the deck or slope it stands on
   ctx.save(); ctx.lineCap = "round";
   for (const q of F2.marks) { if (!q.on) continue; const pulse = quiet ? .8 : .7 + .3 * Math.sin(t * 9);
     if (q.kind === "lane") { const w2 = q.w * s, x0 = X(q.x), y0 = Y(q.y), x1 = X(q.x + q.ax * q.len), y1 = Y(q.y + q.ay * q.len), px = -q.ay * w2, py = q.ax * w2;
@@ -195,6 +200,10 @@ export function drawLemurGround(ctx, e, s, now, opts = {}) {
       ctx.strokeStyle = D.edge; ctx.globalAlpha = pulse; ctx.lineWidth = Math.max(1, s * .03); ctx.stroke(); ctx.globalAlpha = 1; }
     else if (q.kind === "cone") { const C = q.water ? LEMUR_PUSH : D, a = Math.atan2(q.ay, q.ax), half = (q.arc || 40) / 2 * Math.PI / 180, x0 = X(q.x), y0 = Y(q.y);
       ctx.fillStyle = C.fill; ctx.beginPath(); ctx.moveTo(x0, y0); for (let i = 0; i <= 10; i++) { const b = a - half + half * 2 * i / 10; ctx.lineTo(x0 + Math.cos(b) * q.len * s, y0 + Math.sin(b) * q.len * s * LEMUR_FORM.squash * 1.6); } ctx.closePath(); ctx.fill(); ctx.strokeStyle = C.edge; ctx.globalAlpha = pulse; ctx.lineWidth = Math.max(1, s * .03); ctx.stroke(); ctx.globalAlpha = 1; }
+    else if (q.kind === "ring" && q.reform) { // where it reforms: a faint dashed ring, and a faint line from each piece back to it
+      ctx.setLineDash?.(TOSS_DASH); ctx.strokeStyle = "rgba(255,240,210,.55)"; ctx.lineWidth = Math.max(1, s * .02); ctx.beginPath(); ctx.ellipse(X(q.x), Y(q.y), q.r * s, q.r * s * .55, 0, 0, TAU); ctx.stroke(); ctx.setLineDash?.(NO_DASH);
+      for (const p of F2.pieces || []) { if (!p.on || p.stage === "out") continue; const d = Math.hypot(p.dx, p.dy) || 1, ex = q.r * p.dx / d, ey = q.r * p.dy / d; // from the ring's edge, once it is coming home
+        ctx.strokeStyle = p.stage === "back" ? "rgba(255,240,210,.42)" : "rgba(255,240,210,.2)"; ctx.beginPath(); ctx.moveTo(X(q.x + ex), Y(q.y + ey * .55)); ctx.lineTo(X(q.x + p.dx), Y(q.y + p.dy)); ctx.stroke(); } } // (to its shadow: a path on the ground, as the Close View's floor takes it too)
     else if (q.kind === "ring") { const r = q.r * s; if (q.shadow) { oval(ctx, X(q.x), Y(q.y), r * Math.min(1, .3 + q.t * 1.2), r * .5 * Math.min(1, .3 + q.t * 1.2), 0, "rgba(0,0,0,.35)"); }
       ctx.fillStyle = D.fill; ctx.beginPath(); ctx.ellipse(X(q.x), Y(q.y), r, r * .55, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = D.edge; ctx.globalAlpha = pulse; ctx.lineWidth = Math.max(1, s * .035); ctx.stroke(); ctx.globalAlpha = 1; }
     else if (q.kind === "toss") { const x0 = X(q.x), y0 = Y(q.y) - s * .3, x1 = X(q.x2), y1 = Y(q.y2) - s * .3, mx = (x0 + x1) / 2, my = Math.min(y0, y1) - s * 1.1; // the dotted arc a limb toss follows (amber: no harm)
@@ -222,6 +231,8 @@ export function drawLemurGround(ctx, e, s, now, opts = {}) {
     else if (q.kind === "leaves" || q.kind === "rustle") { for (let i = 0; i < 5; i++) oval(ctx, x + Math.cos(i * 1.7 + t) * r, y - s * (q.kind === "rustle" ? 1.1 : .3) + Math.sin(i * 1.7 + t * 2) * r * .5 + k * s * .3, s * .05, s * .025, i + t * 3, i % 2 ? "#6f9a3a" : "#b9782a"); }
     else if (q.kind === "dust") { ctx.strokeStyle = "rgba(150,130,100,.7)"; ctx.lineWidth = Math.max(1, s * .03); ctx.beginPath(); ctx.ellipse(x, y, r, r * .4, 0, 0, TAU); ctx.stroke(); }
     else if (q.kind === "ripple") { ctx.strokeStyle = "rgba(190,235,255,.8)"; ctx.lineWidth = Math.max(1, s * .025); ctx.beginPath(); ctx.ellipse(x, y, r, r * .45, 0, 0, TAU); ctx.stroke(); }
+    else if (q.kind === "burst") { ctx.fillStyle = "rgba(255,214,140,.35)"; ctx.beginPath(); ctx.ellipse(x, y - s * .3, r, r * .6, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = "rgba(255,240,200,.9)"; ctx.lineWidth = Math.max(1.5, s * .035);
+      for (let i = 0; i < 10; i++) { const b = i * TAU / 10 + .3; ctx.beginPath(); ctx.moveTo(x + Math.cos(b) * r * .35, y - s * .3 + Math.sin(b) * r * .25); ctx.lineTo(x + Math.cos(b) * r, y - s * .3 + Math.sin(b) * r * .6); ctx.stroke(); } }
     else if (q.kind === "pop" || q.kind === "poof") { ctx.strokeStyle = q.kind === "pop" ? "rgba(255,230,160,.9)" : "rgba(220,220,220,.8)"; ctx.lineWidth = Math.max(1, s * .025); for (let i = 0; i < 6; i++) { const b = i * TAU / 6; ctx.beginPath(); ctx.moveTo(x + Math.cos(b) * r * .4, y - s * .35 + Math.sin(b) * r * .4); ctx.lineTo(x + Math.cos(b) * r, y - s * .35 + Math.sin(b) * r); ctx.stroke(); } }
     ctx.globalAlpha = 1; }
   ctx.restore();

@@ -68,12 +68,31 @@ export const LEMUR = Object.freeze({
   // a wiggle; a dotted arc is marked to the receiver), tosses them over `flight` s (they spin through the air), the receiver catches
   // them over `catch` s (arms up). A blow on the receiver while they are in the air or being caught fumbles them: they drop where it
   // stands and hop home over `hop` s. Worn for `hold` [lo, hi] s, then tossed back (`flight` s). Killing the one wearing them drops
-  // them; they hop home (`hop` s) to their owner if it lives, else they fade. A donor missing a pair takes `taken` × damage.
-  transfer: Object.freeze({ min: 2, every: Object.freeze([8, 12]), first: 5, reach: 6, apart: 1.4, windup: .65, flight: .55, catch: .3, hop: 1.4, hold: Object.freeze([7, 10]), taken: 1.3, far: 4.2 }),
+  // them; they hop home (`hop` s) to their owner if it lives, else they fade. (Tim, 2026-12-16, round 2: no flop and no penalty for the
+  // donor: it hands them over and stays on its feet. Limbs in the air are projectiles: LEMUR.throw.)
+  transfer: Object.freeze({ min: 2, every: Object.freeze([8, 12]), first: 5, reach: 6, apart: 1.4, windup: .65, flight: .55, catch: .3, hop: 1.4, hold: Object.freeze([7, 10]), far: 4.2 }),
   // Wearing four legs: `speed` × its pace, the pounce reaching `pounce` tiles and striking `pounceMul` ×. Four arms: the fruit volley
-  // throws `volley` (two arms: `pair`) and the slap strikes `slapMul` × in a wider `slapArc`. Missing its legs: it scoots at `flop` ×
-  // its pace and cannot pounce; missing its arms: it hops (`hopOnly` × pace) and cannot slap or throw.
-  limbs: Object.freeze({ speed: 1.55, pounce: 7, pounceMul: 1.3, volley: 4, pair: 2, slapMul: 1.45, slapArc: 150, flop: .4, hopOnly: .85, band: Object.freeze([2.2, 4.8]) }),
+  // throws `volley` (two arms: `pair`) and the slap strikes `slapMul` × in a wider `slapArc`. Missing its legs: it scoots at `short` ×
+  // its pace (it bounces upright on its haunches, no flop) and cannot pounce; missing its arms: it hops (`hopOnly` × pace) and cannot
+  // slap or throw.
+  limbs: Object.freeze({ speed: 1.55, pounce: 7, pounceMul: 1.3, volley: 4, pair: 2, slapMul: 1.45, slapArc: 150, short: .8, hopOnly: .85, band: Object.freeze([2.2, 4.8]) }),
+  // Limbs in the air are projectiles (Tim, round 2): tossed to a mate, tossed back home, or thrown AT her (Limb Throw), a pair that crosses
+  // her strikes once a flight for lemurLimbThrow's damage (`r`: their reach). Limb Throw: the target where she stands at the wind-up's
+  // start (`lead` s of her motion ahead, at most `leadMax` tiles, at most `reach` tiles away); out over `flight` s, `arc` tiles high, then
+  // home over `back` s (homing on its owner), where they snap back on. The pair it throws: its legs (flung with its arms) or its arms
+  // (shrugged off), hashed per throw.
+  throw: Object.freeze({ flight: .5, back: .55, reach: 6.5, lead: .3, leadMax: 1, r: .34, arc: .9, lane: .3 }),
+  // Puppet Burst (Tim, round 2: "break apart into a bunch of different pieces like puppets... a series of explosions"): a lemur puffs up
+  // and wobbles (`windup` s, the ring `pop` tiles round it marked), then flies apart: a pop on the ring (`popShare` of its damage) and
+  // its seven pieces (head, torso, arms, legs, tail) fly out `out` [lo, hi] tiles over `outT` s, one straight at her and the rest round
+  // it, hang `hold` s, then arc back over `backT` s and reform where it stood. Every piece is a projectile out and back (`pieceShare`
+  // each, `hitR` reach, once each way). Apart it cannot be struck (untargetable; the reforming point is marked). The troupe chains it:
+  // with `min` or more fighting within `near` tiles of her, up to `max` burst one after another, `gap` [lo, hi] s apart (nearest her
+  // first); one cascade per troupe every `every` [lo, hi] s (the first after `first` s of fighting); a member late for its turn by more
+  // than `late` s (`wait` s while it finishes a move) is skipped. Only a whole lemur flies apart: when a cascade is called, worn limbs are tossed home at once and members
+  // waiting on their own limbs go last, no sooner than `recall` s after the call.
+  burst: Object.freeze({ pop: 1.1, popShare: .3, pieceShare: .12, hitR: .32, out: Object.freeze([1.8, 2.6]), outT: .35, hold: .3, backT: .45, arc: .7, spin: 2.2,
+    min: 2, near: 6, max: 5, gap: Object.freeze([.4, .6]), every: Object.freeze([14, 20]), first: 7, late: 1, wait: 2.5, recall: .9 }),
   // The slap: an arc `radius` round its front, `arc` degrees.
   slap: Object.freeze({ radius: 1.35, arc: 110, band: Object.freeze([1.1, 2.4]) }), // `band`: the ring it bounds round her between blows
   // The pounce: a circle `r` marked where she stands at the wind-up's start (`lead` s of her motion ahead, at most `leadMax` tiles), the
@@ -124,6 +143,8 @@ export const LEMUR = Object.freeze({
     arrive: "A troupe of lemurs bounces out of the undergrowth, chattering.",
     toss: "A lemur pops its arms off and tosses them to another!",
     tossLegs: "A lemur pops its legs off and tosses them to another!",
+    throwLimbs: "A lemur pulls its limbs off and hurls them at you!",
+    burst: "The lemurs puff up and fly apart, one after another!",
     fumble: "The lemur fumbles the catch; the limbs bounce away home.",
     drop: "Something drops out of the tree!",
     peace: "The lemurs settle around you, grooming and chattering. They seem to like it up here.",
@@ -146,9 +167,11 @@ export const LEMUR_ATTACKS = Object.freeze({
   lemurSpray: { id: "lemurSpray", name: "Water Spray", range: [1, 3.6], cooldown: 4, windup: .55, active: LEMUR.water.time, recover: .45, damage: 0, tags: ["ranged"], needs: "water", text: "Cheeks full of water from the pond, it sprays you down the marked cone. It does not hurt; it pushes you away." },
   lemurDrop: { id: "lemurDrop", name: "Canopy Drop", range: [0, 99], cooldown: 0, windup: .8, active: .25, recover: .55, damage: 1.1, scheduled: true, tags: ["leap"], text: "A lemur hiding in a tree drops on you: a shadow grows on the marked ring under you. Step out of it." },
   lemurPile: { id: "lemurPile", name: "Pile-On", range: [0, LEMUR.pile.near], cooldown: 0, windup: .85, active: LEMUR.pounce.flight + .05, recover: .55, damage: 1, scheduled: true, tags: ["leap"], text: "Up in the tree the troupe crouches round you on the marked ring and they all leap in together. Roll out of the ring." },
+  lemurLimbThrow: { id: "lemurLimbThrow", name: "Limb Throw", range: [2, LEMUR.throw.reach], cooldown: 8, windup: .6, active: LEMUR.throw.flight + .05, recover: .35, damage: .45, los: true, tags: ["ranged"], text: "It pulls off its legs (or shrugs off its arms) and hurls them at you along the marked lane; they fly home to it after and can strike you on the way back too. Step off the lane." },
+  lemurBurst: { id: "lemurBurst", name: "Puppet Burst", range: [0, 99], cooldown: 0, windup: .7, active: LEMUR.burst.outT + LEMUR.burst.hold + LEMUR.burst.backT + .1, recover: .4, damage: 1, scheduled: true, tags: ["ground"], text: "It puffs up and wobbles inside a marked ring, then flies apart: a pop, and its pieces shoot out, hang, and arc back to reform, striking you both ways. The troupe does it one after another: step out between the pops." },
   lemurToss: { id: "lemurToss", name: "Limb Toss", range: [0, 99], cooldown: 0, windup: LEMUR.transfer.windup, active: LEMUR.transfer.flight + LEMUR.transfer.catch, recover: .35, damage: 0, scheduled: true, tags: ["support"], text: "It pops its arms or legs off and tosses them to another lemur along a dotted arc. Strike the catcher before it catches them and it fumbles them." },
 });
-export const LEMUR_MOVES = Object.freeze(["lemurSlap", "lemurPounce", "lemurFruit", "lemurLeaves", "lemurSnowball", "lemurBoulder", "lemurSpray", "lemurDrop", "lemurPile", "lemurToss"]);
+export const LEMUR_MOVES = Object.freeze(["lemurSlap", "lemurPounce", "lemurFruit", "lemurLeaves", "lemurSnowball", "lemurBoulder", "lemurSpray", "lemurLimbThrow", "lemurDrop", "lemurPile", "lemurToss", "lemurBurst"]);
 export const LEMUR_SCHEDULED = Object.freeze(LEMUR_MOVES.filter((id) => LEMUR_ATTACKS[id].scheduled));
 
 // ---------------------------------------------------------------- the spawner (pinned per section: atlas lemurVersion)

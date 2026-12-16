@@ -7,7 +7,8 @@ import { readFileSync } from 'node:fs';
 import { arena, beast, run } from './pachy-harness.ts';
 import { LEMUR, LEMUR_KIND, LEMUR_ATTACKS, LEMUR_MOVES, LEMUR_SCHEDULED, LEMUR_POWER, LEMUR_SPAWN, LEMUR_SAVE, LEMUR_LOOKS, LIMBS_ECHO_ID, BORROWED_LIMBS, lemurSpawns, lemurHabitat, lemurFromSpawn,
   ensureLemurState, noteLemurSlain, lemurSlainBefore, troupeFallen, standingTree } from '../src/lemurs.ts';
-import { lemurPools, LEMUR_CAPS, boardOf, resetLemurRuntime, limbPace, lemurTaken, lemurFumble, troupeHurt } from '../src/lemur-moves.ts';
+import { lemurPools, LEMUR_CAPS, PIECES, boardOf, resetLemurRuntime, limbPace, lemurFumble, troupeHurt, snapPieces } from '../src/lemur-moves.ts';
+import { lemurPosture, LEM_PIECES } from '../src/lemur-rig.ts';
 import { lemurJoints, lemurShows, LEM_LINKS, LEM_J, LEM_JOINTS, LEM_POSE_NAMES, LEM_BODY } from '../src/lemur-rig.ts';
 import { drawLemur, drawLemurGround, drawLimbsOrbit, lemurScreen, lemurScreenJoints, LEMUR_DANGER, LEMUR_FORM } from '../src/lemur-render.ts';
 import { lemurMesh, LEMUR_SKELETON, LEMUR_BONES, LEMUR_AIM, LEMUR_CV, createLemurTrack, sampleLemur, lemurTrackJoints } from '../src/close-view-beast-lemur.ts';
@@ -120,14 +121,15 @@ test('leaves only in the morning by a tree; snowballs only on snow; the rolling 
 });
 
 // ------------------------------------------------------------------------------------------------ limb transfer
-test('limb transfer: a donor pops off a pair and tosses it along a marked arc; the receiver catches and wears four; the donor flops or hops and takes more; they come home', () => {
+test('limb transfer: a donor pops off a pair and tosses it along a marked arc; the receiver catches and wears four; the donor stays on its feet (no flop, no penalty); they come home', () => {
   const w = world({ player: { x: 24, y: 19 } }), es = troupe(w, 3, { key: keyOf('rowdy', 'lt') }); let toss = null, flew = false, worn = null, donorShort = null, arc = false, home = false;
   run(w, 40, () => { w.player.hp = 1e6;
     for (const e of es) { if (e.pack?.attack === 'lemurToss' && !toss) toss = e; if (e.lemurLimbFly?.on && e.lemurLimbFly.kind === 'toss') flew = true; if (e.lemurFx?.marks.some((q) => q.on && q.kind === 'toss')) arc = true;
-      if ((e.lemurArms === 4 || e.lemurLegs === 4) && !worn) worn = { id: e.id, part: e.lemurArms === 4 ? 'arms' : 'legs', pace: limbPace(e) }; if ((e.lemurArms === 0 || e.lemurLegs === 0) && !donorShort) donorShort = { id: e.id, taken: lemurTaken(e), pace: limbPace(e), show: [...lemurShows(e)] }; }
+      if ((e.lemurArms === 4 || e.lemurLegs === 4) && !worn) worn = { id: e.id, part: e.lemurArms === 4 ? 'arms' : 'legs', pace: limbPace(e) }; if ((e.lemurArms === 0 || e.lemurLegs === 0) && !donorShort) donorShort = { id: e.id, pace: limbPace(e), show: [...lemurShows(e)], up: lemurPosture(e, 1)[0], pose: e.lemurPose }; }
     if (worn && !es.some((e) => e.lemurArms !== 2 || e.lemurLegs !== 2 || e.lemurLimbFly?.on)) home = true; });
   assert.ok(toss, 'a toss'); assert.ok(arc, 'its arc marked'); assert.ok(flew, 'the limbs fly'); assert.ok(worn, 'caught and worn'); assert.ok(donorShort, 'the donor is short a pair');
-  assert.equal(donorShort.taken, LEMUR.transfer.taken); assert.ok(worn.part === 'legs' ? worn.pace === LEMUR.limbs.speed : worn.pace === 1); assert.ok(donorShort.pace < 1);
+  assert.equal(LEMUR.transfer.taken, undefined, 'no damage-taken penalty (Tim, round 2)'); assert.ok(donorShort.up >= .8, 'upright, no belly flop'); assert.notEqual(donorShort.pose, 'flop');
+  assert.ok(worn.part === 'legs' ? worn.pace === LEMUR.limbs.speed : worn.pace === 1); assert.ok(donorShort.pace < 1 || donorShort.show[1]);
   assert.ok(home, 'every limb home again after the hold');
 });
 test('limb transfer in a fight: a blow on the catcher fumbles it (the limbs hop home); killing the wearer drops them and they hop home; a reload sends every limb home', () => {
@@ -314,8 +316,9 @@ test('Close View: in 8 headings and every pose each shown bone sits on its rig j
     const tr = createLemurTrack(), e: any = { kind: 'lemur', hp: 10, x: 0, y: 0, lemurPose: pose === 'rest' ? null : pose, lemurK: k, lemurHeading: h, ...extra }, env = { now: 1000, x: 3, y: 4, z: .5, scale: S, tier: 'full', reduce: false };
     const f = sampleLemur(tr, e, env); assert.ok(f && f.skin.every(Number.isFinite)); const P = tr.pose, W = lemurTrackJoints(tr);
     for (const [name, j] of Object.entries(LEMUR_BONES) as any) { const i = LEMUR_SKELETON.index[name]; if (P.scl[i] < .01) continue; const d = Math.hypot(P.wp[i * 3] - W[j * 3], P.wp[i * 3 + 1] - W[j * 3 + 1], P.wp[i * 3 + 2] - W[j * 3 + 2]); assert.ok(d < 1e-6, `${pose}: ${name} off by ${d}`); }
+    let one = pose === 'burstWind' ? 0 : S; // (the Puppet Burst wind-up swells the whole lemur: still one scale, a larger one)
     for (const [name, to] of Object.entries(LEMUR_AIM) as any) { if (name === 'jaw') continue; const i = LEMUR_SKELETON.index[name], j = LEMUR_BONES[name]; if (P.scl[i] < .01) continue; const fx = P.wr[i * 9], fy = P.wr[i * 9 + 1], fz = P.wr[i * 9 + 2], m = Math.hypot(fx, fy, fz), dx = W[to * 3] - W[j * 3], dy = W[to * 3 + 1] - W[j * 3 + 1], dz = W[to * 3 + 2] - W[j * 3 + 2], dm = Math.hypot(dx, dy, dz);
-      assert.ok(Math.abs(m - S) < 1e-6, `${name} at one scale`); assert.ok((fx * dx + fy * dy + fz * dz) / (m * dm) > .9999, `${pose}: ${name} points at its next joint`); }
+      if (!one) { one = m; assert.ok(k === 0 || m > S * 1.05, 'swollen'); } assert.ok(Math.abs(m - one) < 1e-6, `${name} at one scale`); assert.ok((fx * dx + fy * dy + fz * dz) / (m * dm) > .9999, `${pose}: ${name} points at its next joint`); }
     if ((extra as any).lemurLent) for (const n of ['upperL', 'foreL', 'handL', 'upperR']) assert.ok(P.scl[LEMUR_SKELETON.index[n]] < .01, 'lent arms hidden on their owner');
     if ((extra as any).lemurBorrowed) for (const n of ['thighL2', 'shinR2']) assert.ok(P.scl[LEMUR_SKELETON.index[n]] > .5, 'borrowed legs shown on the wearer'); }
   const tr = createLemurTrack(), e: any = { kind: 'lemur', hp: 5, x: 0, y: 0, lemurHeading: { x: 1, y: 0 } }, env: any = { now: 1000, x: 0, y: 0, z: 0, scale: S, tier: 'low' };
@@ -337,4 +340,71 @@ test('power: an ordinary pack creature at its ring, beside the Rift Lynx and the
     const biggest = Math.max(...LEMUR_MOVES.map((id) => LEMUR_ATTACKS[id].damage)) * LEMUR.limbs.pounceMul; assert.ok(biggest < 2.2, 'its heaviest blow a modest multiple');
   }
   void g;
+});
+
+// ------------------------------------------------------------------------------------------------ round 2 (Tim, 2026-12-16): limbs that hurt, the Puppet Burst
+test('limbs in the air are projectiles: a toss to a mate that crosses her strikes once; a hop home along the ground never does', () => {
+  const w = world({ player: { x: 21, y: 19 } }), [a, b] = troupe(w, 2, { key: 'LP', x: 18 }); b.x = 24; b.y = 19; lemurPools(a); lemurPools(b);
+  a.lemurLent = { to: b.id, part: 'arms' }; a.lemurArms = 0; a.lemurLimbFly = { on: true, part: 'arms', kind: 'toss', fx: a.x, fy: a.y, tx: b.x, ty: b.y, t: 0, total: .55, arc: 1.1, to: b.id, hit: false, px: a.x, py: a.y };
+  a.packAttacks = []; b.packAttacks = []; run(w, .6); assert.equal(by(w, 'lemurLimbThrow').length, 1, 'struck once on the way across');
+  const w2 = world({ player: { x: 21, y: 19 } }), [c] = troupe(w2, 1, { key: 'LH', x: 18 }); lemurPools(c); c.packAttacks = [];
+  c.lemurLent = { to: 'gone', part: 'legs' }; c.lemurLegs = 0; c.lemurLimbFly = { on: true, part: 'legs', kind: 'hop', fx: 24, fy: 19, tx: c.x, ty: c.y, t: 0, total: 1.4, arc: .2, to: c.id, hit: false, px: 24, py: 19 };
+  run(w2, 1.6); assert.equal(w2.hurts.length, 0, 'hopping home: harmless'); assert.equal(c.lemurLegs, 2, 'and back on');
+});
+test('Limb Throw: the lane and the amber arc marked first; its limbs strike her on the way out, fly home (striking again if she stands in their way) and snap back on; a dodge takes none', () => {
+  let marked = false, out = null, home = false;
+  const r = fire('lemurLimbThrow', { player: { x: 23, y: 19 }, seconds: 3, each: (w, e, s) => { if (s?.attack === 'lemurLimbThrow' && s.phase === 'windup' && e.lemurFx.marks.some((q) => q.on && q.kind === 'lane') && e.lemurFx.marks.some((q) => q.on && q.kind === 'toss') && !w.hurts.length) marked = true;
+    if (e.lemurLimbFly?.on && e.lemurLimbFly.kind === 'throw') out = e.lemurLimbFly.part; if (out && !e.lemurLimbFly?.on && e.lemurArms === 2 && e.lemurLegs === 2) home = true; } });
+  assert.ok(marked, 'marked before it flies'); assert.ok(out, 'thrown'); assert.ok(by(r.w, 'lemurLimbThrow').length >= 1, 'it lands'); assert.ok(home, 'home and back on');
+  assert.equal(fire('lemurLimbThrow', { player: { x: 23, y: 19 }, seconds: 3, dodge: () => true }).w.hurts.length, 0);
+});
+test('Limb Throw: the limbs flying home strike her once if she stands in their way; a lemur in pieces lands at most one blow going out (the pop or a piece) and one coming back', () => {
+  const w = world({ player: { x: 21, y: 19 } }), [e] = troupe(w, 1, { key: 'RT', x: 18 }); e.lemurTroupe = null; e.packAttacks = []; lemurPools(e);
+  e.lemurThrown = true; e.lemurLent = { to: null, part: 'arms' }; e.lemurArms = 0; e.lemurLimbFly = { on: true, part: 'arms', kind: 'return', fx: 24, fy: 19, tx: e.x, ty: e.y, t: 0, total: LEMUR.throw.back, arc: 1.1, to: e.id, hit: false, px: 24, py: 19 };
+  run(w, LEMUR.throw.back + .2); assert.equal(by(w, 'lemurLimbThrow').length, 1, 'struck on the way home'); assert.equal(e.lemurArms, 2, 'and back on'); assert.ok(!e.lemurThrown);
+  // standing on the reforming point (no grace window in this harness): every piece converges on her, yet two blows at most
+  const w2 = world({ player: { x: 20, y: 19 } }), es = troupe(w2, 2, { key: keyOf('rowdy', 'cap') }); es[0].x = 20.2; es[0].y = 19.2; es[1].x = 22.5; for (const q of es) { q.packAttacks = ['lemurSlap']; q.hp = q.maxHp = 1e6; }
+  const pops = new Map(), was = new Map(); run(w2, 40, () => { w2.player.x = es[0].x; w2.player.y = es[0].y; w2.player.hp = 1e6; for (const q of es) { if (q.lemurApart && !was.get(q.id)) pops.set(q.id, (pops.get(q.id) || 0) + 1); was.set(q.id, !!q.lemurApart); } });
+  assert.ok((pops.get(es[0].id) || 0) >= 1 && by(w2, 'lemurBurst').some((h) => h.by === es[0].id), 'it bursts on her');
+  for (const q of es) { const n = by(w2, 'lemurBurst').filter((h) => h.by === q.id).length; assert.ok(n <= 2 * (pops.get(q.id) || 0), `${q.id}: ${n} blows in ${pops.get(q.id) || 0} bursts`); }
+});
+test('Puppet Burst: a cascade across the troupe, nearest her first, each pop 0.4-0.6 s after the last; the ring marked before each pop; apart it cannot be struck; pieces out and back are projectiles; one cascade per 14+ s', () => {
+  const w = world({ player: { x: 21, y: 20 } }), es = troupe(w, 4, { key: keyOf('rowdy', 'cas') }); for (const e of es) e.hp = e.maxHp = 1e6;
+  const starts = [], pops = []; let ringFirst = true, apartOk = true, maxPieces = 0;
+  run(w, 45, (t) => { w.player.hp = 1e6;
+    for (const e of es) { const s = e.pack;
+      if (s?.attack === 'lemurBurst' && s.phase === 'windup' && !e._b) { e._b = 1; starts.push({ id: e.id, t, d: Math.hypot(e.x - w.player.x, e.y - w.player.y) }); if (!e.lemurFx.marks.some((q) => q.on && q.kind === 'ring')) ringFirst = false; }
+      if (s?.attack !== 'lemurBurst') e._b = 0;
+      if (e.lemurApart) { if (!e.untargetable) apartOk = false; if (!e._p) { e._p = 1; pops.push(t); } } else e._p = 0;
+      maxPieces = Math.max(maxPieces, e.lemurFx?.pieces.filter((q) => q.on).length || 0); } });
+  assert.ok(starts.length >= 4, `bursts ${starts.length}`); assert.ok(ringFirst, 'the ring is marked from the wind-up'); assert.ok(apartOk, 'apart: untargetable');
+  assert.equal(maxPieces, PIECES.length); assert.equal(lemurPools(es[0]).pieces.length, LEMUR_CAPS.pieces);
+  const first = []; for (const q of starts) if (q.t - starts[0].t < 4) first.push(q);
+  assert.ok(first.length >= 2, 'a cascade, not one'); for (let i = 1; i < first.length; i++) assert.ok(first[i].t - first[i - 1].t >= LEMUR.burst.gap[0] - .05, `spaced ${first[i].t - first[i - 1].t}`);
+  const later = starts.find((q) => q.t - starts[0].t >= 4); if (later) assert.ok(later.t - starts[0].t >= LEMUR.burst.every[0] - .1, 'the next cascade waits');
+  assert.ok(by(w, 'lemurBurst').length > 0, 'the pops and pieces strike');
+  assert.equal(new Set(es.map((e) => e.id)).size, es.length); void pops;
+});
+test('Puppet Burst: deterministic, a dodge between pops takes none, no single blow over a fifth of a par build; a reload or a broken move snaps every piece home', () => {
+  const sim = (dodge = undefined) => { const w = world({ player: { x: 21, y: 20 }, dodge }), es = troupe(w, 3, { key: keyOf('rowdy', 'cd') }); for (const e of es) { e.packAttacks = ['lemurSlap']; e.hp = e.maxHp = 1e6; } run(w, 20, () => { w.player.hp = 1e6; }); return w; };
+  const a = noRandom(() => sim()), b = noRandom(() => sim()); assert.deepEqual(a.hurts.map((h) => [h.source, h.amount, Math.round(h.t)]), b.hurts.map((h) => [h.source, h.amount, Math.round(h.t)]));
+  assert.ok(a.hurts.some((h) => h.source === 'lemurBurst'));
+  assert.equal(sim(() => true).hurts.filter((h) => h.source === 'lemurBurst').length, 0, 'dodged: nothing');
+  const s: any = freshSave(), par = 61.5; for (const ring of [3, 20, 60]) { const c: any = createCombatant('lemur', 1, 1); lemurFromSpawn(c, {}); regionalScale(c, { ring, hpMultiplier: 1, damageMultiplier: 1, xpMultiplier: 1 }); const pop = Math.ceil(c.damage * LEMUR.burst.popShare), piece = Math.ceil(c.damage * LEMUR.burst.pieceShare), limb = Math.ceil(c.damage * LEMUR_ATTACKS.lemurLimbThrow.damage);
+    if (ring === 3) for (const n of [pop, piece, limb]) assert.ok(n <= par / 5, `ring ${ring}: ${n}`); assert.ok(piece < pop && pop < c.damage, 'pieces small, the pop below a full blow'); } void s;
+  // apart, then reloaded / broken off: whole again
+  const w = world(), [e] = troupe(w, 1, { key: 'SN' }); const P = lemurPools(e).pieces; for (const q of P) Object.assign(q, { on: true, stage: 'hold', dx: 1, dy: 1, z: .5, lf: 1, lu: .5, spin: 2 }); e.lemurApart = true; e.untargetable = true;
+  resetLemurRuntime(e); assert.ok(P.every((q) => !q.on && q.dx === 0 && q.lf === 0)); assert.ok(!e.lemurApart && !e.untargetable);
+  for (const q of P) q.on = true; e.lemurApart = true; snapPieces(e); assert.ok(P.every((q) => !q.on));
+});
+test('Puppet Burst art: pieces carry whole body parts (head, torso, arms, legs, tail) away and back with every link intact, in both views; the swell and wobble only without reduced motion', () => {
+  assert.deepEqual(PIECES, ['head', 'torso', 'armL', 'armR', 'legL', 'legR', 'tail']); assert.equal(LEM_PIECES.length, PIECES.length);
+  const e: any = { kind: 'lemur', x: 5, y: 5, scale: .9, hp: 1, lemurHeading: { x: 1, y: 0 }, lemurApart: true }; lemurPools(e); e.lemurFx.pieces.forEach((q, i) => Object.assign(q, { on: true, stage: 'hold', lf: Math.cos(i) * 2, lr: Math.sin(i) * 2, lu: .6, spin: i }));
+  const J = lemurJoints(e, 1, 0, 0, new Float64Array(LEM_JOINTS * 3)), J0 = lemurJoints({ ...e, lemurApart: false }, 1, 0, 0, new Float64Array(LEM_JOINTS * 3));
+  for (const [a, b, L] of LEM_LINKS) { if (L == null) continue; const same = LEM_PIECES.some((g) => g.includes(a) && g.includes(b)); if (!same) continue; assert.ok(Math.abs(Math.hypot(J[a * 3] - J[b * 3], J[a * 3 + 1] - J[b * 3 + 1], J[a * 3 + 2] - J[b * 3 + 2]) - L) < 1e-6, `${a}-${b} kept`); }
+  assert.ok(Math.hypot(J[3 * 3] - J0[3 * 3], J[3 * 3 + 1] - J0[3 * 3 + 1]) > 1, 'the head flew off');
+  for (const reduceMotion of [false, true]) { const ctx: any = ctx2d(); drawLemur(ctx, e, 48, 1000, 0, 0, { reduceMotion }); assert.equal(ctx.__calls.bad, 0); const g: any = ctx2d(); drawLemurGround(g, { ...e, lemurFx: { ...e.lemurFx, marks: [{ on: true, kind: 'ring', reform: 1, x: 5, y: 5, r: .45 }] } }, 48, 1000, {}); assert.equal(g.__calls.bad, 0); }
+  const tr = createLemurTrack(), f = sampleLemur(tr, e, { now: 1000, x: 5.5, y: 5.75, z: 0, scale: .9 * 1.15, tier: 'full' }); assert.ok(f && f.skin.every(Number.isFinite));
+  const W = lemurTrackJoints(tr), i = LEMUR_SKELETON.index.head; assert.ok(Math.hypot(tr.pose.wp[i * 3] - W[3 * 3], tr.pose.wp[i * 3 + 1] - W[3 * 3 + 1], tr.pose.wp[i * 3 + 2] - W[3 * 3 + 2]) < 1e-6, 'Close View: the head bone rides its piece');
+  const wind: any = { kind: 'lemur', x: 5, y: 5, scale: .9, hp: 1, lemurHeading: { x: 0, y: 1 }, lemurPose: 'burstWind', lemurK: .8 }; for (const reduceMotion of [false, true]) { const c: any = ctx2d(); drawLemur(c, wind, 48, 1234, 0, 0, { reduceMotion }); assert.equal(c.__calls.bad, 0); }
 });
