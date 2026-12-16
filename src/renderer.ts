@@ -1721,6 +1721,17 @@ export function drawReliquary(ctx, o, s, now) {
   else { ctx.fillStyle = "#4a3c4a"; ctx.beginPath(); ctx.moveTo(cx - s * .26, cy - s * .08); ctx.quadraticCurveTo(cx, cy - s * .3, cx + s * .26, cy - s * .08); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = "rgba(225,240,255,.85)"; ctx.fillRect(cx - s * .2, cy - s * .1, s * .4, s * .025); } // the lid, and the light under it
   ctx.restore();
 }
+// Her suit come ashore where her last sighting passed at sea (watcher-hidden.ts WATCHER_HIDDEN.shore): a sodden green-grey heap on a dark
+// wet patch, one sleeve trailing back toward the water. No mask.
+export function drawSecondShoreSuit(ctx, o, s) {
+  const cx = (o.x + .5) * s, cy = (o.y + .62) * s;
+  ctx.save(); ctx.translate(cx, cy); ctx.strokeStyle = "#2a241c"; ctx.lineWidth = Math.max(1, s * .03);
+  ctx.fillStyle = "rgba(40,48,52,.35)"; ctx.beginPath(); ctx.ellipse(0, s * .08, s * .36, s * .14, 0, 0, 7); ctx.fill(); // the wet ground under it
+  ctx.fillStyle = "#4e5c48"; ctx.beginPath(); ctx.ellipse(-s * .04, s * .03, s * .2, s * .1, -.2, 0, 7); ctx.fill(); ctx.stroke(); // the heap
+  ctx.fillStyle = "#5a6a52"; ctx.beginPath(); ctx.ellipse(s * .06, -s * .02, s * .12, s * .07, .3, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = "#4e5c48"; ctx.lineWidth = Math.max(1.5, s * .06); ctx.beginPath(); ctx.moveTo(s * .14, s * .05); ctx.quadraticCurveTo(s * .26, s * .14, s * .36, s * .1); ctx.stroke(); // a sleeve trailing
+  ctx.restore();
+}
 export function drawSecondTrace(ctx, o, s, now) {
   const cx = (o.x + .5) * s, cy = (o.y + .62) * s, read = o.state === "read";
   ctx.save();
@@ -3644,6 +3655,7 @@ export function render(ctx, g, w, h, now) {
           } else if (o.kind === "surveyorStatue") { drawSurveyorStatue(ctx, o, s, now); // release 551
           } else if (o.kind === "secondFootprints") { drawSecondFootprints(ctx, o, s, now); // the Second Wayfarer
           } else if (o.kind === "secondTrace") { drawSecondTrace(ctx, o, s, now);
+          } else if (o.kind === "secondShoreSuit") { drawSecondShoreSuit(ctx, o, s); // her suit ashore (watcher-hidden.ts WATCHER_HIDDEN.shore)
           } else if (o.kind === "reliquary") { const L = o.elev ? groundLift(o.x, o.y) * s : 0; if (L) { ctx.save(); ctx.translate(0, -L); } drawReliquary(ctx, o, s, now); if (L) ctx.restore(); // progression Phase 6
           } else if (o.kind === "marginNote") { drawMarginNote(ctx, o, s, now);
           } else if (o.kind === "townKeeper") { actor(ctx, o.x, o.y, s, "npc", "down", 0, "idle"); ctx.strokeStyle = "#c9a6ff"; ctx.lineWidth = Math.max(1.5, s * .05); ctx.beginPath(); ctx.arc((o.x + .5) * s, (o.y - .15) * s, s * .14, 0, 7); ctx.stroke(); // release 441: a keeper with an Aperture lens

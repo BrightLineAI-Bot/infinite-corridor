@@ -34,6 +34,7 @@ import { secondDone, secondFound } from "./second-wayfarer.ts";
 import { threadsDone, threadsStarted } from "./threads.ts";
 import { THREAT_SIGIL, watcherFellings } from "./stages.ts";
 import { MANTLE_SKIN, grantSkin, ownsSkin } from "./cosmetics.ts"; // step 10: the Watcher's Mantle, a story skin in the Wardrobe
+import { hashSeed } from "./random.ts";
 
 // Step 10 (watcher-reopen.ts): how many times the eye has opened again (save.watcher.reopened), and the eye open (or last open) now:
 // the last reopened eye's section, else the first (save.watcher.target).
@@ -258,6 +259,16 @@ export function ensureWatcher(save) {
   if (raw.at !== undefined) W.at = (Array.isArray(raw.at) ? raw.at : []).map(n0).slice(0, Math.max(0, W.felled || 0));
   if (raw.boons !== undefined) W.boons = (Array.isArray(raw.boons) ? raw.boons : []).filter(known).slice(0, Math.max(0, W.felled || 0));
   if (raw.offer !== undefined) W.offer = (W.felled || 0) > (W.boons?.length || 0) ? [...new Set((Array.isArray(raw.offer) ? raw.offer : []).filter(known))].slice(0, WATCHER_ARC.boonOffer) : [];
+  // The boons still owed queue (2026-12-16, Tim): `offer` is the one shown, `offers` the ones waiting behind it, one for each eye
+  // ended and not yet chosen for. Each queued offer is cleaned as `offer` is; the queue is cut to what is owed, and gone when empty.
+  // A journey from before the queue that ended a second eye with its first boon unchosen lost that offer when the second overwrote
+  // it: what is owed and missing is offered again, from the same roll (watcherBoonOffer), for the earliest eyes not chosen for.
+  if (raw.offer !== undefined || raw.offers !== undefined) {
+    const owed = Math.max(0, (W.felled || 0) - (W.boons?.length || 0)), clean = (o) => [...new Set((Array.isArray(o) ? o : []).filter(known))].slice(0, WATCHER_ARC.boonOffer);
+    const queue = [...(W.offer?.length ? [W.offer] : []), ...(Array.isArray(raw.offers) ? raw.offers : []).map(clean).filter((o) => o.length)].slice(0, owed);
+    for (let k = (W.boons?.length || 0) + 1; queue.length < owed; k++) queue.push(watcherBoonOffer(save.seed, k));
+    W.offer = queue.shift() || []; if (queue.length) W.offers = queue; else delete W.offers;
+  }
   for (const k of ["seen", "woke"]) if (raw[k] !== undefined && raw[k] !== true) delete W[k];
   // Step 9 (watcher-fight.ts, Through the Gate): `ascended` true or gone; `gates` a whole count, no more than the eyes ended (and at
   // least one while ascended); `ending` "lid" or "gate", or gone.
@@ -278,6 +289,10 @@ export function ensureMantleRecord(W, save = null) {
   W.mantle = { ...raw, ready: true, left, rest: Math.min(A.cooldown, num(raw.rest)), frozen, throwIn: num(raw.throwIn), foldIn: Math.min(A.foldEvery, num(raw.foldIn)), seq: Math.floor(num(raw.seq)) };
   if (save && !ownsSkin(save, MANTLE_SKIN)) grantSkin(save, MANTLE_SKIN);
   return W;
+}
+// The boons offered for the `count`th eye ended (1-based): `boonOffer` of them, in an order rolled from the seed and the count.
+export function watcherBoonOffer(seed, count) {
+  return Object.keys(WATCHER_ARC.boons).map((id) => ({ id, k: hashSeed(`${seed}:watcher:boons:v1:${count}:${id}`) })).sort((a, b) => a.k - b.k || (a.id < b.id ? -1 : 1)).slice(0, WATCHER_ARC.boonOffer).map((o) => o.id);
 }
 // The Watcher boons chosen, added into the Far Gate's totals (game.ts characterStats, beside the Queen's: crown-finale.ts crownBoonAdd).
 export function watcherBoonAdd(t, save) {
