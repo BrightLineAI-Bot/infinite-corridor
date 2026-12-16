@@ -43,9 +43,12 @@ function arm(g: any, clock: any) { const at = { x: g.player.x, y: g.player.y }; 
 // A press held for the grace and `seconds` more (frames of DT), then let go (or `keep`: still held at the end).
 function hold(g: any, clock: any, seconds: number, keep = false) { press(g, clock); for (let i = 0; i < Math.round((G + seconds) / DT); i++) frame(g, clock, true); if (!keep) frame(g, clock, false); }
 // A mage summoned at the Wayfarer's feet (x, y): the full band's release, through the real path, with a pip given.
-function summonAt(g: any, clock: any, x: number, y: number) { const at = { x: g.player.x, y: g.player.y }; Object.assign(g.player, { x, y }); g.save.mageMeter.pips = Math.max(1, g.save.mageMeter.pips); assert.equal(mageRelease(g, clock.t, B.full + .1), true); Object.assign(g.player, at); return g.mageMaster.mages.filter((m: any) => m.on).sort((a: any, b: any) => b.seq - a.seq)[0]; }
+function summonAt(g: any, clock: any, x: number, y: number) { const at = { x: g.player.x, y: g.player.y }; Object.assign(g.player, { x, y }); g.save.mageMeter.pips = Math.max(1, g.save.mageMeter.pips); assert.equal(mageRelease(g, clock.t, LATE), true); Object.assign(g.player, at); return g.mageMaster.mages.filter((m: any) => m.on).sort((a: any, b: any) => b.seq - a.seq)[0]; }
 function spyBlows(g: any) { const log: any[] = []; const own = g.mageBlow.bind(g); g.mageBlow = (e: any, amount: number, ...rest: any[]) => { log.push({ id: e.id, amount }); return own(e, amount, ...rest); }; return log; }
 const near = (a: number, b: number, eps = 1e-6) => Math.abs(a - b) <= eps;
+// A full release past the perfect window (charge-ring.ts, 2026-12-16: a perfect full release also wakes the Mage buff, tested in
+// charge-ring.test.ts), so these keep measuring the plain summon.
+const LATE = B.full + .5;
 
 test('the table: one data table, Tim\'s numbers, the Lattice text, the build lists', () => {
   assert.ok(Object.isFrozen(M) && Object.isFrozen(M.bands) && Object.isFrozen(M.empowered));
@@ -145,14 +148,14 @@ test('the hold is capped: held to the end it summons itself; Gathered Breath hol
 
 test('full charge: a pip summons a mage where she stands; three at most, a fourth replaces the oldest; no pip fizzles and keeps the charge', () => {
   const { s, g, clock } = arena({ pips: 3 }); arm(g, clock);
-  hold(g, clock, B.full + .2); const K = g.mageMaster, m1 = K.mages.find((m: any) => m.on);
+  hold(g, clock, LATE); const K = g.mageMaster, m1 = K.mages.find((m: any) => m.on);
   assert.ok(m1 && near(m1.x, 10.5, .01) && near(m1.y, 10.45, .01), 'where she stands'); assert.equal(s.mageMeter.pips, 2); assert.equal(g.message, M.messages.summon);
   const seqs = [m1.seq]; for (let i = 0; i < 2; i++) { idle(g, clock, .5); seqs.push(summonAt(g, clock, 10 + i, 12).seq); }
   assert.equal(liveMages(g).mages, 3);
   idle(g, clock, .5); const m4 = summonAt(g, clock, 15, 15); assert.equal(liveMages(g).mages, 3, 'never more than three');
   const on = K.mages.filter((m: any) => m.on).map((m: any) => m.seq).sort(); assert.ok(!on.includes(seqs[0]), 'the oldest gave way'); assert.ok(on.includes(m4.seq)); assert.equal(g.message, M.messages.replace);
   // no pip: a fizzle, the charge stays stored
-  s.mageMeter.pips = 0; arm(g, clock); const n = liveMages(g).mages; hold(g, clock, B.full + .2);
+  s.mageMeter.pips = 0; arm(g, clock); const n = liveMages(g).mages; hold(g, clock, LATE);
   assert.equal(liveMages(g).mages, n); assert.equal(g.message, M.messages.fizzle); assert.equal(g.weaponArts.armed, true, 'kept'); assert.equal(K.stats.fizzles, 1);
 });
 
@@ -322,27 +325,27 @@ test('a full charge with no mage out, "pips" (the default): an empty meter gathe
   assert.equal(M.noMageFull, 'pips'); assert.equal(M.noMage.pips, 2);
   // Tim's sequence (confirmed 2026-12-12): from an empty meter and no mages, three full charges
   const { s, g, clock } = arena({ foes: [[6, 0]], pips: 0 }); const K = () => g.mageMaster;
-  arm(g, clock); hold(g, clock, B.full + .2);
+  arm(g, clock); hold(g, clock, LATE);
   assert.equal(s.mageMeter.pips, 2, '1st: two mage charges'); assert.equal(liveMages(g).mages, 0, '1st: no summon'); assert.equal(g.message, M.messages.gather);
   assert.equal(g.weaponArts.armed, false, 'the charge is spent'); assert.equal(K().stats.fizzles, 0, 'no fizzle'); assert.equal(K().stats.gathers, 1);
-  arm(g, clock); hold(g, clock, B.full + .2);
+  arm(g, clock); hold(g, clock, LATE);
   assert.equal(liveMages(g).mages, 1, '2nd: the first mage'); assert.equal(s.mageMeter.pips, 1, '2nd: pips 2 → 1'); assert.equal(g.message, M.messages.summon);
-  arm(g, clock); hold(g, clock, B.full + .2);
+  arm(g, clock); hold(g, clock, LATE);
   assert.equal(liveMages(g).mages, 2, '3rd: the second mage'); assert.equal(s.mageMeter.pips, 0, '3rd: pips 1 → 0'); assert.equal(K().stats.gathers, 1, 'gathered once');
   // a mage out and the meter empty: the fizzle as ever (the charge kept)
-  arm(g, clock); hold(g, clock, B.full + .2); assert.equal(liveMages(g).mages, 2); assert.equal(g.message, M.messages.fizzle); assert.equal(g.weaponArts.armed, true);
+  arm(g, clock); hold(g, clock, LATE); assert.equal(liveMages(g).mages, 2); assert.equal(g.message, M.messages.fizzle); assert.equal(g.weaponArts.armed, true);
   // the cap: gathering never passes the meter (any unknown switch value reads as "pips")
-  const odd = arena({ foes: [], pips: 0 }); assert.equal(mageRelease(odd.g, odd.clock.t, B.full + .1, 'nonsense' as any), true); assert.equal(odd.s.mageMeter.pips, Math.min(M.meter.pips, M.noMage.pips)); assert.equal(liveMages(odd.g).mages, 0);
+  const odd = arena({ foes: [], pips: 0 }); assert.equal(mageRelease(odd.g, odd.clock.t, LATE, 'nonsense' as any), true); assert.equal(odd.s.mageMeter.pips, Math.min(M.meter.pips, M.noMage.pips)); assert.equal(liveMages(odd.g).mages, 0);
 });
 
 test('a full charge with no mage out, "two": two mages at once, side by side, for at most one pip (none needed); with a mage out, one as ever', () => {
   for (const pips of [2, 0]) {
-    const { s, g, clock } = arena({ foes: [], pips }); assert.equal(mageRelease(g, clock.t, B.full + .1, 'two'), true);
+    const { s, g, clock } = arena({ foes: [], pips }); assert.equal(mageRelease(g, clock.t, LATE, 'two'), true);
     const on = g.mageMaster.mages.filter((m: any) => m.on); assert.equal(on.length, M.noMage.mages, 'two mages'); assert.equal(s.mageMeter.pips, Math.max(0, pips - M.noMage.cost), `pips ${pips}: at most one spent`);
     assert.equal(g.message, M.messages.summonTwo); assert.ok(near(Math.hypot(on[0].x - on[1].x, on[0].y - on[1].y), M.noMage.spread, 1e-6), 'side by side');
     assert.ok(near((on[0].x + on[1].x) / 2, 10.5, 1e-6) && near((on[0].y + on[1].y) / 2, 10.45, 1e-6), 'either side of her');
     // a mage out: the full charge is the plain summon (a pip, else a fizzle)
-    const before = liveMages(g).mages, p = s.mageMeter.pips, ok = mageRelease(g, clock.t, B.full + .1, 'two');
+    const before = liveMages(g).mages, p = s.mageMeter.pips, ok = mageRelease(g, clock.t, LATE, 'two');
     if (p > 0) { assert.equal(ok, true); assert.equal(liveMages(g).mages, before + 1); assert.equal(s.mageMeter.pips, p - 1); } else { assert.equal(ok, false, 'no pip: a fizzle'); assert.equal(liveMages(g).mages, before); }
   }
 });

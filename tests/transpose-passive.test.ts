@@ -15,6 +15,7 @@ import { ensureLattice } from '../src/transit-lattice.ts';
 import { createLabFixture } from '../src/proving-ground-labs.ts';
 import { normalizeSockets, socketGlyph } from '../src/glyphs.ts';
 import { drawRangedEffects } from '../src/combat-visuals.ts';
+import { drawTransposeGround } from '../src/weapon-arts.ts';
 import { WEAPON_ARTS } from '../src/weapon-arts.ts';
 import { ACTION_MOTION } from '../src/action-motion.ts';
 
@@ -67,7 +68,9 @@ function recorder() {
   const calls = { arc: 0 }, noop = () => {}, grad = { addColorStop: noop };
   return { calls, ctx: new Proxy({ canvas: { width: 800, height: 600 } }, { get(t, k) { if (k in t) return t[k]; if (k === 'arc') return () => { calls.arc++; }; if (k === 'createRadialGradient' || k === 'createLinearGradient') return () => grad; if (k === 'measureText') return () => ({ width: 10 }); return noop; }, set(t, k, v) { t[k] = v; return true; } }) };
 }
-const sealArcs = (g, view) => { const r = recorder(); drawRangedEffects(r.ctx, g, 800, 600, view === 'close' ? new Set() : null); return r.calls.arc; };
+// The seal is a ground decal since 2026-12-16 (weapon-arts.ts drawTransposeGround, the renderer's ground pass in both views): the
+// ground pass and the effects pass together.
+const sealArcs = (g, view) => { const r = recorder(); drawTransposeGround(r.ctx, g, 40); drawRangedEffects(r.ctx, g, 800, 600, view === 'close' ? new Set() : null); return r.calls.arc; };
 
 test('the held press waits: a data-table number, longer than every primary cadence it covers', () => {
   assert.equal(PRIMARY_PRESS.ms, 420); assert.equal(PRIMARY_PRESS.heldWaitMs, 1000);

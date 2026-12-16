@@ -46,6 +46,7 @@ import { unharmablePerson } from "./townsfolk.ts";
 import { weaponKey } from "./items.ts";
 import { latticePassives } from "./transit-lattice.ts";
 import { WEAPON_ARTS, placeSeal, artAnchored, sealRadius } from "./weapon-arts.ts";
+import { ladderPerfect, windowOf, perfectMessage, chargeRingSpec, ringFromBands, drawChargeRing, CHARGE_RING_PASS } from "./charge-ring.ts"; // the shared charge ring and perfect window (2026-12-16)
 
 const f = Object.freeze;
 export const MAGE_MASTER = f({
@@ -61,6 +62,10 @@ export const MAGE_MASTER = f({
   pylon: f({ radius: 2, spellDamage: .1, cap: .3, damageTaken: .02, linger: .5 }),
   bands: f({ small: .6, full: 2, max: 2.8 }),
   breath: f({ span: 2, longCap: 1.6 }),
+  // The perfect window (charge-ring.ts: it opens with the full band). The full band summons rather than strikes, so a perfect full
+  // release takes its bonus this way: the summoning (or the gathering) also wakes the Mage buff for `buffSeconds` s, as a small
+  // release does (2026-12-16).
+  perfect: f({ buffSeconds: 5 }),
   small: f({ radius: 2.2, share: 1.4, stun: .2 }),
   buff: f({ seconds: 5, spellDamage: .15, transpose: .3, mages: .25 }),
   touch: f({ radius: .85, tick: .3, share: .25 }),
@@ -161,7 +166,7 @@ export function mageState(game) {
     echoes: Array.from({ length: M.echo.pool }, makeEcho),
     flashes: Array.from({ length: M.view.flashes }, () => ({ life: 0, max: 1, kind: "", x: 0, y: 0, r: 0 })),
     buff: 0, buffAmt: 0, pylon: 0, pylonN: 0, touch: M.touch.tick, charging: false, chargeK: 0, band: "", seq: 0, pipFlash: 0, empowered: 0, bandFlash: 0, growFlash: 0,
-    stats: { orbs: 0, orbHits: 0, bigs: 0, waveHits: 0, touches: 0, summons: 0, fizzles: 0, gathers: 0, echoes: 0, echoDrops: 0 }, // running counts (tests; never saved)
+    stats: { orbs: 0, orbHits: 0, bigs: 0, waveHits: 0, touches: 0, summons: 0, fizzles: 0, gathers: 0, echoes: 0, echoDrops: 0, perfects: 0 }, // running counts (tests; never saved)
   });
 }
 export function clearMageMaster(game) {
@@ -217,7 +222,9 @@ export function mageHoldTick(game, dt, now, heldFor) { mageState(game); void dt;
 export function mageRelease(game, now, heldFor, mode = M.noMageFull) {
   const K = mageState(game), k = breathK(game), band = mageBand(heldFor, k);
   K.charging = false; K.chargeK = 0; K.band = "";
-  if (band === "full") return anyMage(K) ? summon(game, K, now) : noMageFull(game, K, now, mode);
+  if (band === "full") { const b = mageBands(k), perfect = ladderPerfect(heldFor, b.full, b.max, k, windowOf(game)), ok = anyMage(K) ? summon(game, K, now) : noMageFull(game, K, now, mode);
+    if (ok && perfect) { K.buff = M.perfect.buffSeconds; K.buffAmt = mageTransposeHeld(game.save) ? M.buff.transpose : M.buff.spellDamage; K.stats.perfects++; game.message = perfectMessage(M.name); } // a perfect release (charge-ring.ts): the Mage buff as well
+    return ok; }
   if (band === "medium") { let n = 0; const share = bigShare(heldFor, k); for (const m of K.mages) if (m.on && m.age >= M.mages.rise && launchBig(game, K, m, share)) n++; if (n) { game.message = M.messages.waves; return true; }
     // Tim, 2026-12-12: with no mage out, the Wayfarer launches the great orb herself
     const p = game.player, a = game.artAim?.(null) || p.lastMoveVector || { x: 1, y: 0 }; SELF.x = p.x + .5; SELF.y = p.y + .45; SELF.dx = Number(a.x) || 1; SELF.dy = Number(a.y) || 0; SELF.emp = false; SELF.cast = 0;
@@ -489,26 +496,19 @@ function mageSpec(m, look) {
 function orbSpec(o, look) { return (o.spec ||= { source: o, x: 0, y: 0, lift: M.orb.lift, height: .5, draw: (g2, unit) => drawOrbBody(g2, o.x * unit, o.y * unit, M.orb.radius * unit * .8, 1, o.emp, false, look.t, look.still), sample: () => null }); }
 function bigSpec(b, look) { return (b.spec ||= { source: b, x: 0, y: 0, lift: 0, height: .9, draw: (g2, unit) => drawOrbBody(g2, b.x * unit, b.y * unit, M.big.radius * unit, 1, b.emp, true, look.t, look.still), sample: () => null }); }
 const LOOK = { t: 0, still: false };
-// The charge ring for the ladder (weapon-arts.ts draws none for the Salvage Blade under Mage Master). Three bands round her, each
-// its own colour and the one she holds in drawn thick and bright: SMALL lilac, MEDIUM violet, FULL gold (grey with no pip: it
-// would fizzle). The fill takes the band's colour; a marker sits at each band's start (a dot, a diamond); crossing into a band
-// flashes a ring out (bandFlash); the medium band shows a spark running its arc as the mages charge.
-const BAND_COL = (V, band, pips) => band === "full" ? (pips > 0 ? V.full : V.fizzle) : band === "medium" ? V.medium : V.small;
-function ladderRing(ctx, x, y, R, heldFor, k, still, t, pips, flashK) {
-  const V = M.view, b = mageBands(k), top = -Math.PI / 2, a = (s) => top + Math.PI * 2 * Math.min(1, s / b.max), band = heldFor >= b.full ? "full" : heldFor >= b.small ? "medium" : "small", col = BAND_COL(V, band, pips), w = Math.max(3, R * .1);
-  ctx.lineCap = "butt"; ctx.globalAlpha = .55; ctx.strokeStyle = V.track; ctx.lineWidth = w * 1.7; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.stroke();
-  ctx.lineWidth = band === "small" ? w * 1.5 : w * .8; ctx.globalAlpha = band === "small" ? 1 : .5; ctx.strokeStyle = V.small; ctx.beginPath(); ctx.arc(x, y, R, top, a(b.small)); ctx.stroke();
-  ctx.lineWidth = band === "medium" ? w * 1.5 : w * .8; ctx.globalAlpha = band === "medium" ? 1 : .5; ctx.strokeStyle = V.medium; ctx.beginPath(); ctx.arc(x, y, R, a(b.small), a(b.full)); ctx.stroke();
-  ctx.lineWidth = band === "full" ? w * 1.5 : w * .8; ctx.globalAlpha = band === "full" ? 1 : .5; ctx.strokeStyle = pips > 0 ? V.full : V.fizzle; ctx.beginPath(); ctx.arc(x, y, R, a(b.full), top + Math.PI * 2); ctx.stroke();
-  ctx.globalAlpha = 1; ctx.lineCap = "round"; ctx.strokeStyle = col; ctx.lineWidth = Math.max(2, R * .07); ctx.beginPath(); ctx.arc(x, y, R * 1.16, top, a(heldFor)); ctx.stroke(); // the fill, in its band's colour
-  ctx.fillStyle = V.fill; { const q = a(heldFor); ctx.beginPath(); ctx.arc(x + Math.cos(q) * R * 1.16, y + Math.sin(q) * R * 1.16, Math.max(2, R * .07), 0, 7); ctx.fill(); } // its leading bead
-  { const q0 = a(b.small), q1 = a(b.full), r0 = Math.max(2, R * .08); // the band markers: a dot where medium begins, a diamond where full begins
-    ctx.fillStyle = V.medium; ctx.strokeStyle = V.outline; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x + Math.cos(q0) * R, y + Math.sin(q0) * R, r0, 0, 7); ctx.fill(); ctx.stroke();
-    const mx = x + Math.cos(q1) * R, my = y + Math.sin(q1) * R; ctx.fillStyle = pips > 0 ? V.full : V.fizzle; ctx.beginPath(); ctx.moveTo(mx, my - r0 * 1.5); ctx.lineTo(mx + r0 * 1.1, my); ctx.lineTo(mx, my + r0 * 1.5); ctx.lineTo(mx - r0 * 1.1, my); ctx.closePath(); ctx.fill(); ctx.stroke(); }
-  if (band === "medium" && !still) { const q = a(b.small) + (a(b.full) - a(b.small)) * ((t * 1.5) % 1); ctx.globalAlpha = .9; ctx.fillStyle = V.charge; ctx.beginPath(); ctx.arc(x + Math.cos(q) * R, y + Math.sin(q) * R, Math.max(1.5, R * .05), 0, 7); ctx.fill(); } // the charge running round
-  if (band !== "small") { ctx.globalAlpha = still ? .45 : .28 + .22 * Math.sin(t * (band === "full" ? 16 : 10)); ctx.strokeStyle = col; ctx.lineWidth = Math.max(2, R * .05); ctx.beginPath(); ctx.arc(x, y, R * 1.3, 0, 7); ctx.stroke(); }
-  if (flashK > 0) { ctx.globalAlpha = flashK; ctx.strokeStyle = col; ctx.lineWidth = Math.max(2, R * .09 * flashK); ctx.beginPath(); ctx.arc(x, y, R * (1.2 + (still ? .2 : .5 * (1 - flashK))), 0, 7); ctx.stroke(); } // a band crossed
-  ctx.globalAlpha = 1;
+// The charge ring for the ladder (weapon-arts.ts draws none for the Salvage Blade under Mage Master): the shared ring
+// (charge-ring.ts) in three bands, SMALL lilac, MEDIUM violet, FULL gold (grey with no pip: it would fizzle), a tick at each
+// threshold, the gold perfect window at the full band's start; crossing into a band flashes a ring out (bandFlash).
+const RING = chargeRingSpec({ small: M.view.small, medium: M.view.medium, full: M.view.full, track: M.view.track, off: M.view.fizzle });
+function ladderRing(ctx, x, y, R, heldFor, k, still, t, pips, flashK, widen = 1) {
+  ringFromBands(RING, mageBands(k), heldFor, k, widen); RING.flash = flashK; RING.fullOff = !(pips > 0);
+  drawChargeRing(ctx, x, y, R, RING, still, t);
+}
+// The ring alone, at her feet (combat-visuals.ts draws it last, over every effect).
+export function drawMageRing(ctx, game, toScreen, s, t) {
+  const p = game?.player, H = game?.weaponArts?.hold; if (!p || !(p.hp > 0) || !H?.on || !mageOn(game.save)) return;
+  P.x = p.x + .5; P.y = p.y + .45; const [px, py] = toScreen(P), still = !!(game.presentation?.reduceMotion || game.presentation?.safeMode);
+  ctx.save(); try { ladderRing(ctx, px, py, s * M.view.ring, H.held, breathK(game), still, t, magePips(game.save), game.mageMaster?.bandFlash || 0, windowOf(game)); } finally { ctx.restore(); }
 }
 // The Mage meter: compact pips under the charge ring (filled, the next pip's progress, empty).
 function meterPips(ctx, x, y, s, save, flashK) {
@@ -592,7 +592,7 @@ export function drawMageMaster(ctx, game, toScreen, s, t, capture = null) {
     if (on && p.hp > 0) {
       P.x = p.x + .5; P.y = p.y + .45; const [px, py] = toScreen(P), H = game.weaponArts?.hold, k = breathK(game);
       if (K?.buff > 0) { const kk = Math.min(1, K.buff / M.buff.seconds), a0 = still ? 0 : t * 1.8; ctx.globalAlpha = .6; ctx.strokeStyle = V.glow; ctx.lineWidth = Math.max(1.5, s * .045); ctx.beginPath(); ctx.ellipse(px, py + s * .32, s * .5, s * .22, 0, a0, a0 + Math.PI * 2 * kk); ctx.stroke(); ctx.globalAlpha = 1; } // the Mage buff, its time left
-      if (H?.on) { ladderRing(ctx, px, py, s * V.ring, H.held, k, still, t, magePips(save), K?.bandFlash || 0);
+      if (H?.on) { if (!CHARGE_RING_PASS.deferred) ladderRing(ctx, px, py, s * V.ring, H.held, k, still, t, magePips(save), K?.bandFlash || 0, windowOf(game));
         if (mageBand(H.held, k) === "full") { const ok = magePips(save) > 0; ctx.globalAlpha = still ? .55 : .4 + .25 * Math.sin(t * 10); ctx.strokeStyle = ok ? V.full : V.fizzle; ctx.lineWidth = Math.max(1.5, s * .045); ctx.beginPath(); ctx.ellipse(px, py + s * .34, s * .36, s * .14, 0, 0, 7); ctx.stroke();
           if (ok) { ctx.globalAlpha = .18; ctx.fillStyle = V.full; ctx.fill(); } ctx.globalAlpha = 1; } } // where the mage will stand (grey: no pip, it would fizzle)
       meterPips(ctx, px, py + s * (V.ring + .25), s, save, K?.pipFlash || 0);

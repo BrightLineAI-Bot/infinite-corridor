@@ -2,6 +2,7 @@
 // damage and presentation hooks. All time below is elapsed simulation seconds; pause never advances it.
 // save.moonbeam is the durable resource record (normalised in items/types). Runtime owns finite pools,
 // accepted power/form snapshots, per-phase hit ledgers and the paid-use ledger; secondary attacks never generate resources.
+import { ladderPerfect, perfectMul, perfectMessage } from './charge-ring.ts'; // the shared perfect window (a leaf; 2026-12-16)
 export const MOONBEAM = Object.freeze({
   key: 'primary-moonbeam', name: 'Moon Phase', damageType: 'magic', passive: 'rephrase', version: 1,
   gauge: Object.freeze({ max: 100, tap: 5, light: 9, medium: 13, full: 18 }), uses: 10,
@@ -305,11 +306,18 @@ function freshAim(g, a) {
   const d = g.moonbeamAimNow?.(); if (!d || !Number.isFinite(d.x) || !Number.isFinite(d.y) || Math.hypot(d.x, d.y) < .01) return;
   const u = unit(g.moonbeamAim?.(d) || d); a.dx = u.x; a.dy = u.y;
 }
+// The perfect window (charge-ring.ts): it opens with the full tier and lasts the shared width × this action's quickening (its
+// times against the table's) × Gathered Breath's wider window, never past the safe window (where an overheld charge is lost).
+export function moonbeamPerfect(g, a, t) {
+  const T = a?.times; if (!T) return false; const k = clamp(T.full / M.hold.full, .05, 1, 1), w = typeof g?.chargeWindow === 'function' ? g.chargeWindow() : 1;
+  return ladderPerfect(t, T.full, T.full + T.safe, k, w);
+}
 function release(g, h, now, input = null) {
   const k = moonbeamState(g); k.hold = null; const a = h.a, c = centre(g); a.x = c.x; a.y = c.y;
   const t = h.elapsed - a.times.grace;
   if (t < a.times.light) { tap(g, a, now); return; }
   const level = t + EPS >= a.times.full ? 'full' : t + EPS >= a.times.medium ? 'medium' : 'light'; commit(g, a, now, level);
+  if (level === 'full' && moonbeamPerfect(g, a, t)) { a.power *= perfectMul(true); a.perfect = true; if (g.message !== undefined) g.message = perfectMessage(M.name); } // a perfect release (charge-ring.ts): the full move strikes harder
   freshAim(g, a); const stick = movementAim(g, input); if (stick) h.move = stick;
   a.fullRefundEligible = a.form === 'great' && level === 'full' && a.useBefore > 0;
   if (level === 'medium' && h.move) { const d = unit(h.move); a.dx = d.x; a.dy = d.y; }
@@ -542,6 +550,7 @@ function validAction(raw) {
   a.id = Math.floor(clamp(a.id, 0, 1e12)); a.age = clamp(a.age, 0, 10); a.rr = clamp(a.rr, 0, 1e12); a.phase = clamp(a.phase, 0, 100);
   a.times = { ...(plain(a.times) ? a.times : {}), ...Object.fromEntries(['grace', 'light', 'medium', 'full', 'safe'].map(key => [key, clamp(a.times?.[key], M.hold[key] * .1, M.hold[key], M.hold[key])])) };
   a.finalShare = clamp(a.finalShare, 1, M.breath.cap, 1);
+  a.perfect = a.perfect === true; // a perfect release's power was raised once, at the release; kept as saved
   a.useBefore = Math.floor(clamp(a.useBefore, 0, M.uses)); a.fullRefundEligible = a.fullRefundEligible === true; a.fullRefundPaid = a.fullRefundPaid === true;
   // Before whiffs went free, admission both committed and paid, so an old action without `committed` that says
   // `spent: true` has already paid its use: it keeps `spent` and is never charged again.

@@ -139,7 +139,7 @@ test('full: Breach fires as its art does, and two wraiths each slash three diffe
   const { g, clock } = arena({ foes }); const log = spy(g); arm(g, clock);
   for (const e of g.enemies) delete e.cripple; g.crippleFoe(g.enemies[0], 6, 1); log.length = 0;
   const power = g.artPower(clock.t); let stacks = 0;
-  hold(g, clock, B.full + .1, false, () => { stacks = crippleStacks(g.enemies[0]); log.length = 0; });
+  hold(g, clock, B.full + .5 /* past the perfect window (charge-ring.ts, 2026-12-16; tested in charge-ring.test.ts): the plain full share */, false, () => { stacks = crippleStacks(g.enemies[0]); log.length = 0; });
   assert.equal(g.extinction.stats.fulls, 1); assert.equal(g.weaponArts.armed, false, 'the charge spent');
   const breach = log.filter((q) => q.id === 'foe-0'); assert.ok(breach.length >= 1 && near(breach[0].amount, power * E.full.share * BREACH.share * breachShare(stacks), 1e-6 * breach[0].amount), 'Breach\'s blast on the crippled foe, by its stacks');
   assert.equal(liveWraiths(g), E.wraiths.count, 'two wraiths fly out of the burst');
