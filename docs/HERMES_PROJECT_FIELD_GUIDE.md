@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — The Relic Hunter holds a bearing
+## Release 1302 — The Relic Hunter holds a bearing
 
 Tim, 2026-12-16: the relic spider "keeps floating around my character and not really staying in one direction. He's supposed to maintain himself in the direction of whatever relic he's hunting or is nearest ... He shouldn't just be hopping about, moving side to side randomly." The cause: leading, its place beside her was `relicSide` (the target's side relative to her facing, snapped to the level's 4, 8 or 16 directions) recomputed every frame from her last move, so as she turned it jumped between snapped sides and chased the new place at walking speed; its facing was only left or right.
 
