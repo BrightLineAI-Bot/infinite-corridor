@@ -7,6 +7,8 @@
 // four-beat gait. When it senses something its eye (the antenna's tip, resting) brightens and a faint ring ticks out, stronger
 // as the target nears. Reduced Motion: no gait, no ring's tick, a steady eye. No allocation per frame beyond the draw record
 // itself (one reused object).
+import { RELIC_HUNTER } from "./relic-hunter.ts";
+
 const TAU = Math.PI * 2;
 export const RELIC_SPIDER_ART = Object.freeze({
   body: "#b8893a", plate: "#d9b45f", dark: "#5a4018", leg: "#3d2f1c", stalk: "#6e5124", joint: "#e7c873", eye: "#7ff6ff", eyeDim: "#2e7f8a", ringRgb: "rgba(127,246,255,", ring0: "rgb(127,246,255)", glint: "#ffffff", shadow: "rgba(4,4,6,.32)",
@@ -33,6 +35,7 @@ export const RELIC_SPIDER_SIZE = Object.freeze({
     perch: Object.freeze({ body: .04, stalk: .24, lean: .05, tip: .022, tipMin: 1.5, leg: .016, height: .6,
       facings: Object.freeze({ down: Object.freeze({ x: .2, front: false }), up: Object.freeze({ x: -.13, front: true }), left: Object.freeze({ x: .15, front: true }), right: Object.freeze({ x: -.15, front: false }) }) }),
     hop: Object.freeze({ arc: .15 }), // hopping down to the floor or climbing back: the arc's height over the straight line
+    facing: Object.freeze({ fore: .6, away: .25 }), // leading, its facing up or down the screen is foreshortened to `fore`; past `away` of it upward its head is drawn behind the body
   }),
   close: Object.freeze({
     head: .18, height: .17, perch: .5,
@@ -42,7 +45,7 @@ export const RELIC_SPIDER_SIZE = Object.freeze({
   }),
 });
 const DRAW = { x: 0, y: 0, nativeHeight: 1, lift: 0, perched: true, relicHunter: true, fn: null };
-const P = { x: 0, y: 0, up: 0, perched: true, face: 1, phase: 0, moving: 0, glow: 0, strength: 0, hop: 0, beat: 0, sq: 0, faceS: 1, at: -1, front: false, lean: 1 };
+const P = { x: 0, y: 0, up: 0, perched: true, face: 1, phase: 0, moving: 0, glow: 0, strength: 0, hop: 0, beat: 0, sq: 0, faceS: 1, at: -1, front: false, lean: 1, head: NaN, jump: 0 };
 // Hidden Deeds (hidden-deeds-run.ts): a deed uncovered gives the spider a short beat (S.deedBeat seconds, HIDDEN_DEEDS.beat): two small
 // hops on her pack and a full glint, its eye turned toward the first step's place. Reduced Motion: the glint only.
 const BEAT = Object.freeze({ hops: 2, height: .16, // its length is the runtime's (S.deedBeatLen, from HIDDEN_DEEDS.beat); the hop's height, tiles (was .22: a smaller spider hops lower)
@@ -59,9 +62,18 @@ function beatHop(u) {
 }
 // The deed's glint at the beat's b (1 at its start), 0..1 through the glint's share; 0 outside it. Shared with Close View.
 export const relicSpiderGlint = (b) => b > 0 ? Math.max(0, (b - (1 - BEAT.glint)) / BEAT.glint) : 0;
+// A cue's hop (relic-hunter-run.ts stationCue; RELIC_HUNTER.station.cue): its lift in tiles now, from the runtime's S.jump
+// (seconds left of S.jumpLen), S.jumpN hops, the first S.jumpH high and the next RELIC_HUNTER.station.cue.next of it. Shared with Close View.
+export function relicSpiderJump(S) {
+  const left = Number(S?.jump) || 0, len = Number(S?.jumpLen) || 0; if (!(left > 0) || !(len > 0)) return 0;
+  const n = Math.max(1, Math.floor(Number(S.jumpN) || 1)), u = Math.max(0, Math.min(1, 1 - left / len)), i = Math.min(n - 1, Math.floor(u * n)), v = u * n - i;
+  return Math.sin(Math.PI * v) * (Number(S.jumpH) || 0) * (i === 0 ? 1 : RELIC_HUNTER.station.cue.next);
+}
 // What it looks like now, or null when it is not out (no spider, the Wayfarer down). `x`, `y` and `up` are the standard view's:
 // resting, the pack on her sprite (RELIC_SPIDER_SIZE.std.perch.facings) and its height over her feet; leading, the floor where it
-// walks. Close View reads the rest (perched, hop, beat, phase, moving, glow, strength, faceS) and places it on her model's pack.
+// walks. Close View reads the rest (perched, hop, beat, phase, moving, glow, strength, faceS, head, jump) and places it on her
+// model's pack. Leading, `head` is its facing (radians, the runtime's S.head: toward its target, or a relic it glances at; NaN
+// when the runtime has none) and `jump` a cue's hop (tiles; 0 under Reduced Motion).
 export function relicSpiderPresentation(g) {
   const sp = g?.save?.relicHunt?.spider, S = g?.relicHunt, p = g?.player; if (!sp?.owned || !S || !p || !(p.hp > 0)) return null;
   const F = RELIC_SPIDER_SIZE.std.perch, fa = F.facings[p.facing] || F.facings.down;
@@ -71,9 +83,10 @@ export function relicSpiderPresentation(g) {
   const b = Math.max(0, Math.min(1, (Number(S.deedBeat) || 0) / (Number(S.deedBeatLen) || 1))), still = !!(g.presentation?.reduceMotion || g.presentation?.safeMode); P.beat = b; P.sq = 0;
   const nowMs = Number(g.lastUpdateNow) || 0, dt = P.at >= 0 ? Math.max(0, Math.min(.1, (nowMs - P.at) / 1000)) : 1; P.at = nowMs; // the turn eases on the game's own clock (a pause holds it)
   P.faceS = still || dt >= 1 ? P.face : P.faceS + (P.face - P.faceS) * Math.min(1, dt * BEAT.turn);
+  P.head = !perched && Number.isFinite(S.head) ? S.head : NaN; P.jump = !perched && !still ? relicSpiderJump(S) : 0;
   const arc = RELIC_SPIDER_SIZE.std.hop.arc;
   if (perched) { P.x = px; P.y = py; P.up = F.height * (1 - h) + (b > 0 && !still ? beatHop(1 - b) : 0); } // climbing back: from the floor up onto the pack; a deed's beat: small hops
-  else { const k = h; P.x = S.x + (px - S.x) * k; P.y = S.y + (py - S.y) * k; P.up = F.height * k * k + Math.sin(Math.PI * (1 - k)) * arc * (k > 0 ? 1 : 0); } // hopping down in an arc
+  else { const k = h; P.x = S.x + (px - S.x) * k; P.y = S.y + (py - S.y) * k; P.up = F.height * k * k + Math.sin(Math.PI * (1 - k)) * arc * (k > 0 ? 1 : 0) + P.jump; } // hopping down in an arc; a cue's hop
   return P;
 }
 export function relicSpiderDraw(ctx, g, s, now) {
@@ -137,17 +150,27 @@ function drawWalker(ctx, pr, s, now, reduce, sense) {
     ctx.moveTo(bx, by); ctx.lineTo(kx, ky); ctx.lineTo(fx2, fy2);
   }
   ctx.stroke();
-  // body: an abdomen behind, a head toward its facing, brass plates
-  const f = Math.abs(pr.faceS) < .05 ? (pr.face < 0 ? -.05 : .05) : pr.faceS, bob = (reduce || !pr.moving ? 0 : Math.abs(Math.sin(pr.phase * TAU * 2)) * r * .07) - pr.sq * r * .35; // the facing eases through a turn; a beat's crouch presses the body down
+  // body: an abdomen behind, a head toward its facing, brass plates. Its facing is a full turn (pr.head, toward its target: `fx`
+  // across the screen, `fy` up or down it, foreshortened), or the old left/right one (pr.faceS) where it has none or a deed's
+  // beat turns it. Facing away (up the screen) its head is drawn behind the body.
+  const useH = Number.isFinite(pr.head) && !(pr.beat > 0), fx = useH ? Math.cos(pr.head) : Math.abs(pr.faceS) < .05 ? (pr.face < 0 ? -.05 : .05) : pr.faceS, fy = useH ? Math.sin(pr.head) * Z.facing.fore : 0;
+  const bob = (reduce || !pr.moving ? 0 : Math.abs(Math.sin(pr.phase * TAU * 2)) * r * .07) - pr.sq * r * .35; // the facing eases through a turn; a beat's crouch presses the body down
   if (pr.sq > 0) { ctx.translate(cx, cy + r * .5); ctx.scale(1 + pr.sq * .6, 1 - pr.sq); ctx.translate(-cx, -(cy + r * .5)); } // squash about its feet
-  ctx.fillStyle = A.dark; ctx.beginPath(); ctx.ellipse(cx - f * r * .25, cy - bob + r * .06, r * .78, r * .58, 0, 0, TAU); ctx.fill();
-  ctx.fillStyle = A.body; ctx.beginPath(); ctx.ellipse(cx - f * r * .25, cy - bob, r * .72, r * .52, 0, 0, TAU); ctx.fill();
-  ctx.fillStyle = A.plate; ctx.beginPath(); ctx.ellipse(cx - f * r * .32, cy - bob - r * .14, r * .42, r * .24, 0, 0, TAU); ctx.fill();
-  ctx.fillStyle = A.body; ctx.beginPath(); ctx.ellipse(cx + f * r * .52, cy - bob + r * .04, r * .34, r * .3, 0, 0, TAU); ctx.fill(); // the head
-  const lit = Math.min(1, .35 + sense), er = Math.max(Z.eye.rMin, r * Z.eye.r), ex = cx + f * r * .66, ey = cy - bob; ctx.fillStyle = lit > .5 ? A.eye : A.eyeDim; ctx.globalAlpha = .5 + .5 * lit;
+  const away = fy < -Z.facing.away;
+  if (away) walkerHead(ctx, cx, cy - bob, r, fx, fy, sense);
+  ctx.fillStyle = A.dark; ctx.beginPath(); ctx.ellipse(cx - fx * r * .25, cy - bob + r * .06 - fy * r * .25, r * .78, r * .58, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = A.body; ctx.beginPath(); ctx.ellipse(cx - fx * r * .25, cy - bob - fy * r * .25, r * .72, r * .52, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = A.plate; ctx.beginPath(); ctx.ellipse(cx - fx * r * .32, cy - bob - r * .14 - fy * r * .32, r * .42, r * .24, 0, 0, TAU); ctx.fill();
+  if (!away) walkerHead(ctx, cx, cy - bob, r, fx, fy, sense);
+  deedGlint(ctx, cx + fx * r * .66, cy - bob + fy * r * .66, s, reduce, pr.beat);
+}
+// The walker's head and lens eye, toward (fx, fy) from its body's centre (cx, cy).
+function walkerHead(ctx, cx, cy, r, fx, fy, sense) {
+  const A = RELIC_SPIDER_ART, Z = RELIC_SPIDER_SIZE.std;
+  ctx.fillStyle = A.body; ctx.beginPath(); ctx.ellipse(cx + fx * r * .52, cy + r * .04 + fy * r * .52, r * .34, r * .3, 0, 0, TAU); ctx.fill(); // the head
+  const lit = Math.min(1, .35 + sense), er = Math.max(Z.eye.rMin, r * Z.eye.r), ex = cx + fx * r * .66, ey = cy + fy * r * .66; ctx.fillStyle = lit > .5 ? A.eye : A.eyeDim; ctx.globalAlpha = .5 + .5 * lit;
   ctx.beginPath(); ctx.arc(ex, ey, er, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
-  if (sense > .3) { ctx.fillStyle = A.glint; ctx.beginPath(); ctx.arc(ex + f * er * .2, ey - er * .35, Math.max(.6, er * .35), 0, TAU); ctx.fill(); }
-  deedGlint(ctx, ex, ey, s, reduce, pr.beat);
+  if (sense > .3) { ctx.fillStyle = A.glint; ctx.beginPath(); ctx.arc(ex + fx * er * .2, ey - er * .35, Math.max(.6, er * .35), 0, TAU); ctx.fill(); }
 }
 // A Region Leads cache (region-leads.ts REGION_CACHE): a small brass-bound chest with the spider's cog on its lid, its lens-blue
 // seam faintly lit while it holds something (steady under Reduced Motion); opened, the lid stands back and the seam is dark.
