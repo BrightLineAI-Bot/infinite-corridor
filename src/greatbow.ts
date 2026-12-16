@@ -34,6 +34,7 @@
 // (playerRuntime.greatbow): the hold, the arrows in flight, the rain, the trail strikes, the fire, the marks and the bleeds,
 // resumed exactly in their area. Durable: save.greatbow (items.ts ensureGreatbow: the find and forge record only).
 import { GREATBOW_ITEM } from './items.ts';
+import { ladderPerfect, perfectMul, perfectMessage } from './charge-ring.ts'; // the shared perfect window (2026-12-16)
 
 export const GREATBOW = Object.freeze({
   key: GREATBOW_ITEM.key, name: GREATBOW_ITEM.name, property: GREATBOW_ITEM.property, damageType: 'physical', passive: 'predators-eye', version: 1,
@@ -280,7 +281,15 @@ function tickHold(g, k, dt, now, input) {
   if (held && h.elapsed - t.grace + EPS < t.full + t.overdraw) return;
   // Released (or overdrawn): loose the tier the hold reached. An overdraw looses the full charge and waits for a release.
   if (held) k.releaseLatch = true;
-  k.hold = null; loose(g, k, now, tier, h.dir, h.power);
+  const perfect = !held && tier === 'full' && greatbowPerfect(g, h); // a perfect release (charge-ring.ts): the full draw strikes harder; an overdraw never is
+  k.hold = null; loose(g, k, now, tier, h.dir, h.power * perfectMul(perfect));
+  if (perfect && g.message !== undefined) g.message = perfectMessage(M.name);
+}
+// The perfect window (charge-ring.ts): it opens with the full tier and lasts the shared width × this hold's quickening (its times
+// against the table's) × Gathered Breath's wider window, never past the overdraw (where it looses itself).
+export function greatbowPerfect(g, h) {
+  const T = h?.times; if (!T) return false; const k = clamp(T.full / M.hold.full, .05, 1, 1), w = typeof g?.chargeWindow === 'function' ? g.chargeWindow() : 1;
+  return ladderPerfect(h.elapsed - T.grace, T.full, T.full + T.overdraw, k, w);
 }
 function tickBuffer(g, k, dt, now, input) {
   const b = k.buffer; if (!b) return false;

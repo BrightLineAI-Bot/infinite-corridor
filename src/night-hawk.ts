@@ -40,6 +40,7 @@ import { unharmablePerson } from "./townsfolk.ts";
 import { weaponKey } from "./items.ts";
 import { latticePassives } from "./transit-lattice.ts";
 import { WEAPON_ARTS, artFor, startBladeStream } from "./weapon-arts.ts";
+import { ladderPerfect, windowOf, perfectMul, perfectMessage, chargeRingSpec, ringFromBands, drawChargeRing, CHARGE_RING_PASS } from "./charge-ring.ts"; // the shared charge ring and perfect window (2026-12-16)
 
 const f = Object.freeze;
 const STREAM = WEAPON_ARTS.arts["blade-stream"];
@@ -110,7 +111,7 @@ export function nightHawkState(game) {
     shield: { left: 0, store: 0, pulse: 0, spin: 0, spec: null },
     storm: { on: false, age: 0, x: 0, y: 0, follow: false, stream: false, linger: 0, power: 0, mul: 1, tick: 0, scattered: false, spec: null },
     band: "", bandFlash: 0, seq: 0,
-    stats: { dives: 0, diveHits: 0, drops: 0, volleys: 0, volleyHits: 0, storms: 0, stormTicks: 0, scatterHits: 0, channels: 0, channelled: 0, absorbed: 0, stored: 0, shields: 0 }, // running counts (tests; never saved)
+    stats: { dives: 0, diveHits: 0, drops: 0, volleys: 0, volleyHits: 0, storms: 0, stormTicks: 0, scatterHits: 0, channels: 0, channelled: 0, absorbed: 0, stored: 0, shields: 0, perfects: 0 }, // running counts (tests; never saved)
   });
 }
 // A new area: the birds and the flock end (the shield is hers).
@@ -212,7 +213,8 @@ export function nightHawkRelease(game, now, heldFor) {
     game.artVisual?.(now, d, N.stream, STREAM.poseMs); return true;
   }
   if (band === "medium") { volley(game, K, now, ax, ay, power(game, now) * volleyShare(heldFor, k)); game.message = N.messages.volley; game.artVisual?.(now, d, N.stream, STREAM.poseMs); return true; }
-  tornado(game, K, now); return true;
+  const b = hawkBands(k), perfect = ladderPerfect(heldFor, b.full, b.max, k, windowOf(game)); // a perfect release (charge-ring.ts): the storm and its Blade Stream strike harder
+  tornado(game, K, now, perfectMul(perfect)); if (perfect) { K.stats.perfects++; game.message = perfectMessage(N.name); } return true;
 }
 function volley(game, K, now, ax, ay, pw) {
   const V = N.volley, p = game.player, cx = p.x + .5, cy = p.y + .45, ox = -ay, oy = ax, span = Math.max(0, V.width - 2 * V.radius);
@@ -224,9 +226,9 @@ function volley(game, K, now, ax, ay, pw) {
   }
   K.stats.volleys++;
 }
-function tornado(game, K, now) {
+function tornado(game, K, now, mul = 1) {
   const T = N.tornado, S = K.storm, p = game.player, withStream = artFor(game.save) === N.stream, shielded = K.shield.left > 0;
-  const pw = power(game, now);
+  const pw = power(game, now) * mul;
   if (withStream) startBladeStream(game, now, pw * N.full.share * (STREAM.share ?? 1), T.grow);
   else game.artVisual?.(now, game.artAim?.(null) || { x: 1, y: 0 }, N.stream, STREAM.poseMs);
   S.on = true; S.age = 0; S.x = p.x + .5; S.y = p.y + .45; S.stream = withStream; S.follow = withStream || shielded; S.linger = shielded ? T.shielded.linger : T.linger;
@@ -407,17 +409,17 @@ function drawVortex(ctx, x, y, s, K, t, still, low, save) {
 function vortexSpec(K, game) {
   return (K.shield.spec ||= { source: K.shield, x: 0, y: 0, lift: 0, height: 1.8, draw: (g2, unit) => { const p = game.player; drawVortex(g2, (p.x + .5) * unit, (p.y + .45) * unit - unit * .45, unit, K, LOOK.t, LOOK.still, LOOK.low, game.save); }, sample: () => null });
 }
-// The ladder's ring: three bands round her (silver small, indigo medium, violet full), the one she holds in drawn thick.
-function ladderRing(ctx, x, y, R, heldFor, k, still, t, flashK) {
-  const V = N.view, b = hawkBands(k), top = -Math.PI / 2, a = (q) => top + Math.PI * 2 * Math.min(1, q / b.max), band = heldFor >= b.full ? "full" : heldFor >= b.small ? "medium" : "small", col = V[band], w = Math.max(3, R * .1);
-  ctx.lineCap = "butt"; ctx.globalAlpha = .55; ctx.strokeStyle = V.track; ctx.lineWidth = w * 1.7; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.stroke();
-  const seg = (name, q0, q1) => { ctx.lineWidth = band === name ? w * 1.5 : w * .8; ctx.globalAlpha = band === name ? 1 : .5; ctx.strokeStyle = V[name]; ctx.beginPath(); ctx.arc(x, y, R, a(q0), a(q1)); ctx.stroke(); };
-  seg("small", 0, b.small); seg("medium", b.small, b.full); seg("full", b.full, b.max);
-  ctx.globalAlpha = 1; ctx.lineCap = "round"; ctx.strokeStyle = col; ctx.lineWidth = Math.max(2, R * .07); ctx.beginPath(); ctx.arc(x, y, R * 1.16, top, a(heldFor)); ctx.stroke();
-  { const q = a(heldFor); ctx.fillStyle = V.fill; ctx.beginPath(); ctx.arc(x + Math.cos(q) * R * 1.16, y + Math.sin(q) * R * 1.16, Math.max(2, R * .07), 0, 7); ctx.fill(); }
-  if (band !== "small") { ctx.globalAlpha = still ? .45 : .28 + .22 * Math.sin(t * (band === "full" ? 16 : 10)); ctx.strokeStyle = col; ctx.lineWidth = Math.max(2, R * .05); ctx.beginPath(); ctx.arc(x, y, R * 1.3, 0, 7); ctx.stroke(); }
-  if (flashK > 0) { ctx.globalAlpha = flashK; ctx.strokeStyle = col; ctx.lineWidth = Math.max(2, R * .09 * flashK); ctx.beginPath(); ctx.arc(x, y, R * (1.2 + (still ? .2 : .5 * (1 - flashK))), 0, 7); ctx.stroke(); }
-  ctx.globalAlpha = 1;
+// The ladder's ring: the shared ring (charge-ring.ts) in three bands (silver small, indigo medium, violet full), a tick at each
+// threshold and the gold perfect window at the full band's start.
+const RING = chargeRingSpec({ small: N.view.small, medium: N.view.medium, full: N.view.full, track: N.view.track });
+function ladderRing(ctx, x, y, R, heldFor, k, still, t, flashK, widen = 1) {
+  ringFromBands(RING, hawkBands(k), heldFor, k, widen); RING.flash = flashK; drawChargeRing(ctx, x, y, R, RING, still, t);
+}
+// The ring alone, at her feet (combat-visuals.ts draws it last, over every effect).
+export function drawHawkRing(ctx, game, toScreen, s, t) {
+  const p = game?.player, H = game?.weaponArts?.hold; if (!p || !(p.hp > 0) || !H?.on || !nightHawkOn(game.save)) return;
+  P.x = p.x + .5; P.y = p.y + .45; const [px, py] = toScreen(P), still = !!(game.presentation?.reduceMotion || game.presentation?.safeMode);
+  ctx.save(); try { ladderRing(ctx, px, py, s * WEAPON_ARTS.view.ring, H.held, breathK(game), still, t, game.nightHawk?.bandFlash || 0, windowOf(game)); } finally { ctx.restore(); }
 }
 // The tornado's floor: its reach ring, wind arcs turning inside it; and (not on the low tier) decorative birds deeper in the swirl.
 function drawStormFloor(ctx, K, toScreen, s, t, still, low) {
@@ -452,6 +454,6 @@ export function drawNightHawk(ctx, game, toScreen, s, t, capture = null) {
       ctx.globalAlpha = 1;
     }
     const H = game.weaponArts?.hold;
-    if (on && p.hp > 0 && H?.on) { P.x = p.x + .5; P.y = p.y + .45; const [px, py] = toScreen(P); ladderRing(ctx, px, py, s * WEAPON_ARTS.view.ring, H.held, breathK(game), still, t, K?.bandFlash || 0); }
+    if (on && p.hp > 0 && H?.on && !CHARGE_RING_PASS.deferred) { P.x = p.x + .5; P.y = p.y + .45; const [px, py] = toScreen(P); ladderRing(ctx, px, py, s * WEAPON_ARTS.view.ring, H.held, breathK(game), still, t, K?.bandFlash || 0, windowOf(game)); }
   } finally { ctx.restore(); }
 }

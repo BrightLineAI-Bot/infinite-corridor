@@ -22,6 +22,7 @@ import { FLAME_BODY } from "./flame-clone-view.ts"; // Pyromancer's fire clones 
 import { drawWhipPost, drawDriversWhipStd, isDriversWhip, lashOut } from "./drivers-whip.ts";
 import { drawGourdBack, drawGourdShrine, gourdStdBody, drawGourdArmsStd } from "./benders-gourd-view.ts"; // the Bender's Gourd (2026-12-08): slung on her back, and its shrine
 import { SKY_HAMMER, isSkyHammer, drawSkyHammerStd, drawFallenStar } from "./sky-hammer.ts";
+import { drawTransposeGround } from "./weapon-arts.ts"; // Transpose's seal as a ground decal (2026-12-16)
 import { drawCloudGround, drawStormBell, cloudDanceStdBody, drawCloudDanceStd } from "./cloudfront-view.ts"; // the Cloudfront (2026-12-04): puddles, shadows and the wave's wake under the actors; its weathervane find
 import { atlasStdDraws, drawTitanPlinth } from "./atlas-stone.ts"; // the Atlas Stone (2026-12-03): the stone rolling behind her, y-sorted with the actors; its plinth find
 import { isAscetic, drawHermitShrine, drawAsceticGround } from "./ascetic-headdress.ts"; // the Ascetic's Headdress (2026-11-30): its shrine find; the body and mask while worn // the Sky Crash (2026-11-30): over the shoulder, swung; its fallen-star find
@@ -3391,6 +3392,7 @@ export function render(ctx, g, w, h, now) {
   if (g.area === "overworld" && g.map?.mitre) drawMitreGround(ctx, g.map.mitre, g.enemies, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode), g.player); // the White Mitre: the drop, the glaze walls, the channels, the generals' marks (mitre-render.ts)
   if (g.area === "overworld" && g.map?.sinter) { drawSinterHeat(ctx, g.map.sinter, s, Number(g.save.playSeconds) || 0, heatPhase); drawSinterWatch(ctx, g.enemies, s); } // Sinter's heat lanes (the Great Kiln), patrols' near circles and cones (calcine-render.ts)
   if (g.save?.calcine?.likenessCrack != null) { const k = likenessMending(g.save); if (k != null) drawLikenessCrack(ctx, g.player, s, k); } // the Likeness broken, re-forming (sinter-heart-run.ts)
+  if (g.weaponArts?.seal?.on) drawTransposeGround(ctx, g, s, now); // Transpose's seal, painted on the ground under everything that stands or flies (weapon-arts.ts; both views: Close View captures this pass into its floor)
   const draws = [];
   const captureRift = stillworksCapture ? (effect, draw) => draws.push({ x: effect.x, y: effect.y, fn: draw }) : null;
   drawPackEffects(ctx,g.packEffects,s,now,(f)=>visibleInCamera(f,l,t,r,b,Math.max(3,f.radius||0,f.length||0)),(f)=>groundLift(f.x,f.y),closeViewCapturing()?{...g.presentation,capture:true}:g.presentation,captureRift); // capture: Close View draws what stands above the floor itself (the dino duel's falling rock)

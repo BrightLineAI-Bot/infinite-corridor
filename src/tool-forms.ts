@@ -1,6 +1,7 @@
 import { unharmablePerson } from "./townsfolk.ts"; // Tim (2026-11-20): no non-hostile person can be harmed
 import { stampAttackVisual } from "./action-motion.ts";
 import { hashSeed } from "./random.ts";
+import { ladderPerfect, ladderWindow, perfectMul, perfectMessage, windowOf, chargeRingSpec, drawChargeRing, CHARGE_RING_PASS } from "./charge-ring.ts"; // the shared charge ring and perfect window (2026-12-16)
 import { drawStarWave } from "./sky-hammer.ts"; // the Sky Crash's Starfall wave (its crest of light; lifted in Close View)
 // Tool forms (release 533; Tim, 2026-10-28: "passive abilities... one can turn the blunderbuss's 3 shot cone spread into an
 // arc... another can turn the great sweep... like 3 swords that float with you... they shoot at the nearest enemy... nanobot
@@ -716,18 +717,21 @@ export function tickOrrery(game, dt, now, held) {
   }
 }
 function bodyOf(game, e) { return typeof game.bodyRadius === "function" ? game.bodyRadius(e) : .38; }
+// The Orrery's perfect window (charge-ring.ts): it opens as the charge is full and lasts the shared width (on the charge's own
+// clock, already quickened by Gathered Breath and paced by Swift and Heavy) × Gathered Breath's wider window, before the overload.
+export const orreryPerfect = (game, held) => ladderPerfect(held, ORRERY.charge.full, ORRERY.charge.max, 1, windowOf(game));
 function release(game, c, now) {
-  const O = ORRERY, S = state(game), o = centre(game), power = game.orreryPower(), d = c.dir;
+  const O = ORRERY, S = state(game), o = centre(game), perfect = orreryPerfect(game, c.held), power = game.orreryPower(), d = c.dir;
   if (room(game) > 0 && count(game, "big") < O.caps.bigs) { const round = typeof game.takeRound === "function" ? game.takeRound(game.glyphLoadout("tool").count("echo")) : "ordinary"; // ROUNDS: the great orb takes a round
     if (!round) { S.charge = null; return; }
-    shot(game, "big", o.x + d.x * .4, o.y + d.y * .4, d, O.big.speed, toolRange("aether-orrery") / O.big.speed, power * chargeShare(c.held) * roundDamage(round), { knife: true, grow: O.big.grow, ...(round === "empowered" ? { empowered: true } : {}), rr: typeof game.chargedRelease === "function" ? game.chargedRelease() : 0 /* hit-cast-passives.ts Rapid Reload: the great orb is a charged release */ }); }
+    shot(game, "big", o.x + d.x * .4, o.y + d.y * .4, d, O.big.speed, toolRange("aether-orrery") / O.big.speed, power * chargeShare(c.held) * perfectMul(perfect) * roundDamage(round), { knife: true, grow: O.big.grow, ...(round === "empowered" ? { empowered: true } : {}), rr: typeof game.chargedRelease === "function" ? game.chargedRelease() : 0 /* hit-cast-passives.ts Rapid Reload: the great orb is a charged release */ }); }
   const h = S.halo;
   if (h && h.where === game.orreryWhere()) { h.idle = O.halo.idle; const volley = id(game, "volley"), ahead = nearest(game, o.x, o.y, O.cube.out, 6).filter((e) => (e.x + .5 - o.x) * d.x + (e.y + .45 - o.y) * d.y > 0); // forward: each laser at a foe ahead (a different one where it can), else a fan
     for (let i = 0; i < h.n && room(game) > 0 && count(game, "cube") < O.caps.lasers; i++) { const f = ahead.length ? ahead[i % ahead.length] : null, a = (i - (h.n - 1) / 2) * .18, cs = Math.cos(a), sn = Math.sin(a), ld = f ? unit(f.x + .5 - h.pts[i].x, f.y + .45 - h.pts[i].y, d.x, d.y) : { x: d.x * cs - d.y * sn, y: d.x * sn + d.y * cs };
       shot(game, "cube", h.pts[i].x, h.pts[i].y, ld, O.cube.speed, O.cube.life, power * O.cube.share, { knife: true, grow: O.cube.grow, combo: 0, cube: { phase: "out", dist: 0, leg: 0, turns: 0, side: i % 2 ? -1 : 1, targetId: null, volley, fx: ld.x, fy: ld.y, corners: [] } }); }
   }
   cloneLaser(game, now, d, power);
-  game.player.attackUntil = now + 220; stampAttackVisual(game.player, "orrery-release", 220, d); game.message = "The Orrery releases!";
+  game.player.attackUntil = now + 220; stampAttackVisual(game.player, "orrery-release", 220, d); game.message = perfect ? perfectMessage("The Orrery") : "The Orrery releases!";
 }
 
 // The shots' own motion: orbs shed pellets, the right-angle lasers turn, the clone's laser lands its second hit.
@@ -857,6 +861,21 @@ export function roundsLabel(save, weapon) {
 
 // ---------------------------------------------------------------- drawing
 const VIOLET = "#b9a6ff", TEAL = "#7ff3e6", CORE = "#f2eeff";
+// The Orrery's charge ring (charge-ring.ts): the tap's part to the grace, the charge to full (violet), full to the overload
+// (teal; at its end the overload), the gold perfect window as it turns full.
+const ORRERY_RING = chargeRingSpec({ small: VIOLET, medium: VIOLET, full: TEAL, track: "#1c1830" });
+function orreryRing(ctx, game, x, y, s, t, still) {
+  const c = game.orrery?.charge, C = ORRERY.charge; if (!c) return; const R = ORRERY_RING;
+  R.tap = C.grace; R.small = C.grace; R.full = C.full; R.max = C.max; R.held = Math.max(0, Number(c.held) || 0); R.flash = 0;
+  const W = ladderWindow(C.full, C.max, 1, windowOf(game)); R.lo = W.lo; R.hi = W.hi; // as orreryPerfect judges it
+  drawChargeRing(ctx, x, y, s * .62, R, still, t);
+}
+// The ring alone (combat-visuals.ts draws it last, over every effect).
+export function drawOrreryRing(ctx, game, toScreen, s, t) {
+  const c = game?.orrery?.charge; if (!c || !(c.held >= ORRERY.charge.grace) || !(game.player?.hp > 0)) return;
+  const [x, y] = toScreen(centre(game)), still = !!(game.presentation?.reduceMotion || game.presentation?.safeMode);
+  ctx.save(); try { orreryRing(ctx, game, x, y, s, t, still); } finally { ctx.restore(); }
+}
 export function drawOrrery(ctx, game, toScreen, s, t, capture = null) {
   const S = game.orrery, still = !!(game.presentation?.reduceMotion || game.presentation?.safeMode), q = game.presentation?.effectiveQuality || "balanced", now = game.lastUpdateNow || 0;
   const captureOrb=(source,radius,color,waist=null)=>{ // waist (close-view.ts CLOSE_VIEW_ORB_WAIST): "hero", the ring round her at her waist; "here", a waist's height over the ground under it
@@ -873,7 +892,7 @@ export function drawOrrery(ctx, game, toScreen, s, t, capture = null) {
     ctx.fillStyle = hot ? "#ffd1ee" : TEAL; ctx.beginPath();
     for (let i = 0; i < N; i++) { const u = still ? (i + .5) / N : ((i * .618 + t * 1.7) % 1), a = a0 + H * (((i * 7919) % 200) / 100 - 1) * .9, r = R * u, x = ox + Math.cos(a) * r, y = oy + Math.sin(a) * r, z = 1.5 + 2 * (1 - u); ctx.moveTo(x + z, y); ctx.arc(x, y, z, 0, 7); }
     ctx.fill();
-    ctx.strokeStyle = hot ? "#ff7ac0" : VIOLET; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(ox, oy, s * .55, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, c.held / ORRERY.charge.max)); ctx.stroke(); void k;
+    void k; void hot; if (!CHARGE_RING_PASS.deferred) orreryRing(ctx, game, ox, oy, s, t, still); // the shared charge ring (combat-visuals.ts draws it last)
   }
   const h = S?.halo;
   if (h) {

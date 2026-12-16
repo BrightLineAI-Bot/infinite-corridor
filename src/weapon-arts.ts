@@ -37,7 +37,8 @@ import { QUANDRIX } from "./quandrix-staff.ts";
 import { BREACH, CRIPPLE_CLONE, breachRelease } from "./drivers-whip.ts"; // the Driver's Whip's art and awakening (2026-11-29; its numbers live there)
 import { SKY_HAMMER, craterRelease, craterWrath } from "./sky-hammer.ts"; // the Sky Crash's art and awakening (2026-11-30; its numbers live there)
 import { ATLAS } from "./atlas-stone.ts"; // the Atlas Stone's art and awakening (2026-12-03; their numbers live there)
-import { drawTransposeSigil } from "./transpose-sigil.ts"; // Transpose's seal, drawn (2026-12-12)
+import { drawTransposeSigil } from "./transpose-sigil.ts";
+import { drawRingBacking, CHARGE_RING_PASS } from "./charge-ring.ts"; // the shared ring's dark backing, and its last pass (2026-12-16) // Transpose's seal, drawn (2026-12-12)
 import { BROIL, EDGE } from "./sentinel-rig.ts"; // the Sentinel Rig's art and awakening (2026-11-30; their numbers live there)
 
 const enemyBodyRadius = (e) => Math.max(.28, Number(e?.bodyRadius) || .38); // combat.ts enemyBodyRadius, restated (a leaf)
@@ -576,6 +577,7 @@ export function tickWeaponArts(game, dt, now, held) {
 // ---------------------------------------------------------------- presentation (standard view; Close View draws it on the floor)
 function ring(ctx, x, y, R, held, C, still, t, wd = 1) { // `wd`: Gathered Breath's wider window, drawn as it is judged
   const W = WEAPON_ARTS.charge, top = -Math.PI / 2, k = artFill(held), w = artWindow(held, wd), a0 = top + Math.PI * 2 * perfectLo(W.perfect[0], W.perfect[1], wd) / W.max, a1 = top + Math.PI * 2 * perfectHi(W.perfect[0], W.perfect[1], wd) / W.max;
+  drawRingBacking(ctx, x, y, R, Math.max(3, R * .12) * .6); // the shared ring's dark bed (charge-ring.ts), so it reads over busy effects
   ctx.lineCap = "butt"; ctx.globalAlpha = .45; ctx.strokeStyle = C.track; ctx.lineWidth = Math.max(3, R * .12); ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.stroke();
   ctx.globalAlpha = .95; ctx.strokeStyle = C.perfect; ctx.beginPath(); ctx.arc(x, y, R, a0, a1); ctx.stroke();
   ctx.strokeStyle = w === "perfect" ? C.perfect : C.ring; ctx.lineWidth = Math.max(2, R * .07); ctx.beginPath(); ctx.arc(x, y, R, top, top + Math.PI * 2 * k); ctx.stroke();
@@ -586,14 +588,34 @@ function ring(ctx, x, y, R, held, C, still, t, wd = 1) { // `wd`: Gathered Breat
 const WRATH_C = { ring: "", track: "", perfect: "" }, mix = (a, b, k) => { const p = (h, i) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16); let o = "#"; for (let i = 0; i < 3; i++) o += Math.round(p(a, i) + (p(b, i) - p(a, i)) * k).toString(16).padStart(2, "0"); return o; };
 function wrathColors(C, k) { WRATH_C.ring = mix(C.ring, SKY_HAMMER.look.wrath, k); WRATH_C.track = mix(C.track, "#5a4210", k); WRATH_C.perfect = mix(C.perfect, "#fff6c8", k * .7); return WRATH_C; }
 function star(ctx, x, y, r) { ctx.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, q = i % 2 ? r * .28 : r; i ? ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q) : ctx.moveTo(x + q, y); } ctx.closePath(); ctx.fill(); }
+// The art's charge ring at her feet (px, py): the arts' own window and pulse; Mage Master's, Extinction's and Night Hawk's
+// ladders draw their own rings (mage-master.ts, extinction.ts, night-hawk.ts).
+function artRing(ctx, game, px, py, s, t, still) {
+  const K = game.weaponArts, C = WEAPON_ARTS.colors, V = WEAPON_ARTS.view; if (ladderOn(game) || extOn(game) || hawkOn(game)) return;
+  const wr = K.art === "impact-crater" ? craterWrath(K.hurt, game.save?.maxHp) / SKY_HAMMER.crater.wrath.cap : 0;
+  if (wr > 0) { ctx.globalAlpha = .18 + .4 * wr; ctx.fillStyle = SKY_HAMMER.look.wrath; ctx.beginPath(); ctx.arc(px, py, s * V.ring * (1 + .25 * wr), 0, 7); ctx.fill(); ctx.globalAlpha = 1; } // Impact Crater's stored wrath: the ring glows brighter gold
+  ring(ctx, px, py, s * V.ring, K.hold.held, wr > 0 ? wrathColors(C, wr) : C, still, t, typeof game.chargeWindow === "function" ? game.chargeWindow() : 1);
+}
+// The ring alone (combat-visuals.ts draws it last, over every effect).
+export function drawArtRing(ctx, game, toScreen, s, t) {
+  const K = game?.weaponArts, p = game?.player; if (!K?.hold?.on || !p) return;
+  const [px, py] = toScreen(centre(game)), still = !!(game.presentation?.reduceMotion || game.presentation?.safeMode);
+  ctx.save(); try { artRing(ctx, game, px, py, s, t, still); } finally { ctx.restore(); }
+}
+// Transpose's seal, painted on the ground (Tim, 2026-12-16): renderer.ts render calls this in its ground pass, before the
+// telegraphs, projectiles, pickups and actors are drawn, in world pixels (`s` px a tile); Close View's ground texture captures
+// the same pass, so both views walk over it. Returns the ring layers drawn (0: none; tests).
+export function drawTransposeGround(ctx, game, s, now = 0) {
+  const K = game?.weaponArts, S = K?.seal; if (!S?.on || !(s > 0)) return 0;
+  const fade = Math.min(1, S.left / .6, S.age / .2), still = !!(game.presentation?.reduceMotion || game.presentation?.safeMode);
+  void now; return drawTransposeSigil(ctx, S.x * s, S.y * s, sealRadius(game) * s, S.age, fade, K.buff, still, game.presentation?.effectiveQuality === "low", WEAPON_ARTS.colors);
+}
 // One pass over the fixed pools; no allocation. Reduced motion and safe mode stop the turning and pulsing.
 export function drawWeaponArts(ctx, game, toScreen, s, t) {
   const K = game.weaponArts; if (!K) return;
   const C = WEAPON_ARTS.colors, V = WEAPON_ARTS.view, still = !!(game.presentation?.reduceMotion || game.presentation?.safeMode), p = game.player;
   ctx.save(); try {
-    const S = K.seal;
-    if (S.on) { const [x, y] = toScreen(S), fade = Math.min(1, S.left / .6, S.age / .2); // the arcane sigil (transpose-sigil.ts): rings turning against each other, no star
-      drawTransposeSigil(ctx, x, y, sealRadius(game) * s, S.age, fade, K.buff, still, game.presentation?.effectiveQuality === "low", C); }
+    // (the seal's sigil is a ground decal: drawTransposeGround, from the renderer's ground pass, under the actors)
     for (const f of K.flashes) { if (!(f.life > 0)) continue; const k = f.life / f.max, [x, y] = toScreen(f), R = f.r * s * (still ? 1 : 1.15 - .3 * k);
       if (f.kind === "dash") { const [x0, y0] = toScreen({ x: f.x0, y: f.y0 }); ctx.globalAlpha = .7 * k; ctx.strokeStyle = C.lava; ctx.lineCap = "round"; ctx.lineWidth = Math.max(3, s * .28 * k); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x, y); ctx.stroke(); continue; }
       const fill = f.kind === "eruption" ? C.lava : f.kind === "ki" ? C.ki : f.kind === "seal" ? C.seal : C.pikeTrail, line = f.kind === "eruption" ? C.lavaCore : f.kind === "ki" ? C.kiCore : f.kind === "seal" ? C.sealCore : C.pikeHead;
@@ -616,9 +638,7 @@ export function drawWeaponArts(ctx, game, toScreen, s, t) {
       else { const r = s * WEAPON_ARTS.kiShot.radius * (sh.air ? 1.2 : 1); ctx.globalAlpha = .35; ctx.fillStyle = C.ki; ctx.beginPath(); ctx.arc(x, y - lift, r * 1.5, 0, 7); ctx.fill(); ctx.globalAlpha = 1; ctx.fillStyle = C.kiCore; ctx.beginPath(); ctx.arc(x, y - lift, r * .6, 0, 7); ctx.fill(); ctx.strokeStyle = C.ki; ctx.lineWidth = Math.max(2, s * .05); ctx.beginPath(); ctx.arc(x, y - lift, r, 0, 7); ctx.stroke(); }
     }
     const [px, py] = toScreen(centre(game));
-    if (K.hold.on) { if (ladderOn(game) || extOn(game) || hawkOn(game)) { /* Mage Master's, Extinction's and Night Hawk's ladders draw their own rings (mage-master.ts drawMageMaster, extinction.ts drawExtinction, night-hawk.ts drawNightHawk) */ } else { const wr = K.art === "impact-crater" ? craterWrath(K.hurt, game.save?.maxHp) / SKY_HAMMER.crater.wrath.cap : 0;
-      if (wr > 0) { ctx.globalAlpha = .18 + .4 * wr; ctx.fillStyle = SKY_HAMMER.look.wrath; ctx.beginPath(); ctx.arc(px, py, s * V.ring * (1 + .25 * wr), 0, 7); ctx.fill(); ctx.globalAlpha = 1; } // Impact Crater's stored wrath: the ring glows brighter gold
-      ring(ctx, px, py, s * V.ring, K.hold.held, wr > 0 ? wrathColors(C, wr) : C, still, t, typeof game.chargeWindow === "function" ? game.chargeWindow() : 1); } }
+    if (K.hold.on) { if (!CHARGE_RING_PASS.deferred) artRing(ctx, game, px, py, s, t, still); } // (combat-visuals.ts draws it last, over every effect)
     else if (K.armed && K.art && p.hp > 0) { const side = p.facing === "left" ? -1 : 1, gx = px + side * s * .3, gy = py - s * V.glint, k = still ? 1 : .75 + .25 * Math.sin(t * 5); // the armed glint at the weapon hand
       ctx.globalAlpha = .9 * k; ctx.fillStyle = C.glint; star(ctx, gx, gy, s * .13 * k); ctx.globalAlpha = .3 * k; ctx.beginPath(); ctx.arc(gx, gy, s * .12, 0, 7); ctx.fill(); }
   } finally { ctx.restore(); }

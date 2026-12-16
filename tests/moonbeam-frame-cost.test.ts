@@ -8,7 +8,10 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { MOONBEAM as M, moonbeamPress, tickMoonbeam, moonbeamCounter, savedMoonbeamRuntime, restoreMoonbeamRuntime } from '../src/moonbeam.ts';
 
-const LOG_DIGEST = '881680315cbbe47bb789982ce3a36221a9e5c044c916772f61f87c0fab64f481';
+// 2026-12-16 (charge-ring.ts): the scenario's full charges are let go 0.1 s into the full tier, inside the new perfect window, so
+// they strike PERFECT_BONUS times as hard and the thinned foes fall sooner (763 hits -> 750). With the window set to zero width the
+// old digest is reproduced exactly (checked when this was changed); this is that log with the perfect releases.
+const LOG_DIGEST = 'e8bb08bcbf8855a869a3f9de2d69f622a27b897a5d04852a5c45d304304dc3ea';
 function moonScenarioLog() {
   const log: string[] = [];
   function arena(o: any = {}) {
@@ -63,7 +66,7 @@ function moonScenarioLog() {
 
 test('every Moon Phase contact strikes the same foes, in the same order, for the same damage as before', () => {
   const log = moonScenarioLog();
-  assert.equal(log.length, 763);
+  assert.equal(log.length, 750);
   assert.equal(log.at(-1), 'resume-equal|true|110', 'a resumed fight lands exactly the hits the live one does');
   assert.equal(createHash('sha256').update(log.join('\n')).digest('hex'), LOG_DIGEST);
 });
