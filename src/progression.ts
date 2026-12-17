@@ -740,7 +740,7 @@ export const HINT_SUBJECTS = Object.freeze({
   "status:encumbered": Object.freeze({ kind: "status", text: "Encumbered: pull damage fills their meter; full, they hit softer and take more." }),
   "point:constellation": Object.freeze({ kind: "banner", title: "A CONSTELLATION POINT", text: "Spend it at Sela's lens: Pack → Arcanum.", ability: true }),
   "lead:first": Object.freeze({ kind: "banner", title: "A LEAD", text: "Hold the compass to follow it, or don't: leads keep." }),
-  "quest:first": Object.freeze({ kind: "ability", ability: true, text: "A quest: the Journal's Leads say what and where. Point the compass here to follow it." }), // Phase 7
+  "quest:first": Object.freeze({ kind: "ability", ability: true, text: "A quest: the Journal's Quests say what and where. Point the compass here to follow it." }), // Phase 7
 });
 // Gates that open on Exploration with a line of their own (design 3.6, 3.9): the rows go from locked to open at Infinite II.
 export const GATE_HINTS = Object.freeze({

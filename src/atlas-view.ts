@@ -406,7 +406,7 @@ export function compassMenuModel({ area = "overworld", here = {}, quests = [], o
     for (const q of quests || []) {
       const f = q?.follow && typeof q.follow === "object" && q.follow.kind ? q.follow : null;
       if (f) groups.quests.push({ id: `follow:${f.kind}:${f.id ?? ""}`, label: String(q.title), hint: sectionOk(q.at) ? hint(q.at) : COMPASS_MENU.waymarksHint, tag: "", ...(sectionOk(q.at) ? { rx: q.at.rx, ry: q.at.ry } : {}), choose: { kind: "follow", follow: f, name: String(q.title) } });
-      else if (sectionOk(q?.at)) groups.quests.push({ id: `quest:${q.title}:${q.at.rx},${q.at.ry}`, label: String(q.title), hint: q.zone && sectionOk(q.zone) ? `about ${hint(q.zone)}` : hint(q.at), tag: "", /* 2026-11-26: a rumour is an area: its middle, never its site */ rx: q.at.rx, ry: q.at.ry, choose: { kind: "pin", rx: q.at.rx, ry: q.at.ry, name: String(q.title), ...(q.zone ? { zone: q.zone } : {}) } });
+      else if (sectionOk(q?.at)) groups.quests.push({ id: `quest:${q.pin || q.title}:${q.at.rx},${q.at.ry}`, label: String(q.title), hint: q.zone && sectionOk(q.zone) ? `about ${hint(q.zone)}` : hint(q.at), tag: "", /* 2026-11-26: a rumour is an area: its middle, never its site */ rx: q.at.rx, ry: q.at.ry, choose: { kind: "pin", rx: q.at.rx, ry: q.at.ry, name: String(q.pin || q.title), /* menus phase 2: a lead's pin name, when its title changed (main.ts activeQuests) */ ...(q.zone ? { zone: q.zone } : {}) } });
     }
     for (const o of objectives || []) {
       if (!sectionOk(o)) continue;

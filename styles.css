@@ -1476,3 +1476,24 @@ dialog summary { min-height: var(--tap); padding-block: max(.45rem, calc((var(--
 .maptools button { padding: .3rem .15rem; font-size: .8rem; }
 #atlas .maplayers button { padding-inline: .2rem; font-size: .78rem; overflow-wrap: anywhere; }
 dialog[open] select { min-height: var(--tap); }
+/* ---------------------------------------------------------------- menus phase 2: words */
+/* A subtitle under a panel title (the Forge: "Sela's"). */
+.panel-subtitle { margin: -.35rem 0 .5rem; color: #b58c50; font: italic .9rem serif; letter-spacing: .02em; }
+/* Rules as short lines: one fact a line, tighter than paragraphs. */
+.rule-line { margin: .2rem 0; }
+.chronicle-line { margin: .3rem 0; color: #d8cfbd; line-height: 1.45; }
+/* ⓘ folds: the long explanation behind one tap, after the content. */
+details.info-fold { margin: .4rem 0 .6rem; border-left: 2px solid #5f5644; padding-left: .6rem; }
+details.info-fold > summary { cursor: pointer; color: #b9ae96; font-size: .85rem; display: flex; align-items: center; }
+details.info-fold > p { margin: .25rem 0; color: #aaa28f; font-size: .85rem; line-height: 1.45; }
+.stat-row details.stat-gear { grid-column: 1 / -1; order: 2; margin: 0; }
+/* Supplies: what you carry none of, folded away. */
+details.not-carried { margin: .6rem 0; border-top: 1px solid #3c3a33; padding-top: .3rem; }
+details.not-carried > summary { cursor: pointer; color: #b9ae96; display: flex; align-items: center; }
+details.not-carried[open] > summary { margin-bottom: .4rem; }
+/* Compare chips: only what differs; the rest behind "+N more". */
+.item-comparison .compare-more { padding: .12rem .55rem; border: 1px dashed #655f52; border-radius: 3px; background: transparent; color: #c9bfa8; font-size: .72rem; width: auto; flex: none; }
+.item-comparison .compare-same { color: #aaa28f; }
+.hunter-chat-meta[hidden] { display: none; }
+details.not-carried > summary::before { content: "▸"; margin-right: .5rem; color: #b58c50; }
+details.not-carried[open] > summary::before { content: "▾"; }

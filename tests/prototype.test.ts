@@ -2557,7 +2557,7 @@ test("danger waymarks fill only their forward corner while other silhouettes poi
 test("Map defaults to a bounded dungeon floor plan and toggles simply to the Corridor Atlas",()=>{
   const main=readFileSync(new URL("../src/main.ts",import.meta.url),"utf8"),html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
   assert.match(html,/id="mapTitle"/);assert.match(html,/id="mapModeToggle"/);assert.match(html,/id="mapLegend"/);
-  assert.match(main,/function drawDungeonMap/);assert.match(main,/cols=game\.map\.width\|\|24/);assert.match(main,/rows=game\.map\.height/);assert.match(main,/game\.map\.tiles/);assert.match(main,/game\.map\.objects/);assert.match(main,/game\.player\.x/);assert.match(main,/mapMode = game\.area === "dungeon" \? "dungeon" : "atlas"/);assert.match(main,/mapMode=mapMode==="dungeon"\?"atlas":"dungeon"/);assert.match(main,/local\?"Corridor Atlas":"Dungeon Map"/);assert.match(main,/if\(mapMode==="dungeon"\)return/);
+  assert.match(main,/function drawDungeonMap/);assert.match(main,/cols=game\.map\.width\|\|24/);assert.match(main,/rows=game\.map\.height/);assert.match(main,/game\.map\.tiles/);assert.match(main,/game\.map\.objects/);assert.match(main,/game\.player\.x/);assert.match(main,/mapMode = game\.area === "dungeon" \? "dungeon" : "atlas"/);assert.match(main,/mapMode=mapMode==="dungeon"\?"atlas":"dungeon"/);assert.match(main,/local\?"Atlas":"Dungeon Map"/);assert.match(main,/if\(mapMode==="dungeon"\)return/);
 });
 
 test("provoked enemies pursue to the section gate regardless of their old home leash",()=>{

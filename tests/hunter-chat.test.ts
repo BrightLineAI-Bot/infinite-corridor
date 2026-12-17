@@ -221,7 +221,7 @@ test("the local layer answers common questions with no fetch, no key and offline
     // unmatched: the offer with a key online; the dark line without a key or offline
     const odd = "why does the sky hum at night?";
     assert.deepEqual(C.firstReply(save, odd, { hasKey: true, online: true }), { kind: "offer", text: "I don't know that one from memory. Shall I consult the star charts?", intent: "none" });
-    const nk = C.firstReply(save, odd, { hasKey: false, online: true }); assert.equal(nk.kind, "nokey"); assert.equal(nk.text, "My vision is occluded."); assert.match(nk.hint, /Options → Companion/);
+    const nk = C.firstReply(save, odd, { hasKey: false, online: true }); assert.equal(nk.kind, "nokey"); assert.equal(nk.text, "My vision is occluded."); assert.match(nk.hint, /Options → Brass spider/);
     const off = C.firstReply(save, odd, { hasKey: true, online: false }); assert.equal(off.kind, "offline"); assert.equal(off.text, "My vision is occluded.");
     // a question about something not yet found answers without spoiling it
     assert.match(C.firstReply(freshSave(), "what does Cripple Vortex do?", { hasKey: false }).text, /My vision is occluded/);

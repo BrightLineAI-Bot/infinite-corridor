@@ -112,7 +112,7 @@ export function openByDeed(game, id, ready = false) {
   q.by = "deed"; deedMarkOpened(save, id);
   journalOnce(save, `deed:${id}`, `${w.name}. ${w.text}`, DEED_WORDS.journal);
   journalOnce(save, `quest:${id}:open`, `${Q.title}. Uncovered by a deed in ${w.land}, not by any errand${Q.giver ? `; ${Q.giverName} will hear of it` : ""}. ${Q.steps.map((s) => stepText(save, id, s)).join(" ")}`, "Quests"); // the giver's own opening line shares this key: never written twice
-  const V = deedVoice(w.family); announce(game, id, DEED_WORDS.banner, `${w.name} · ${Q.title} · Journal → Leads`, ready ? V.ready : V.found);
+  const V = deedVoice(w.family); announce(game, id, DEED_WORDS.banner, `${w.name} · ${Q.title} · Journal → Quests`, ready ? V.ready : V.found);
   const follow = { kind: "quest", id: questFollowId(id) };
   if (!compassChoiceIs(save.guidance, { follow })) game.relicOffer = { follow, title: DEED_WORDS.banner, detail: Q.title, text: `${Q.title}: the first step waits. Point the compass at it?`, button: DEED_WORDS.follow, at: null };
   carryOne(game, id);
