@@ -15,13 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1312 (this merge, #PRNUM); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1312 (this merge, #988); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1312 | Claude | claude/menu-split / #PRNUM | Menus: the menu code in its own modules | Merged (#PRNUM); preview follows. |
+| 1312 | Claude | claude/menu-split / #988 | Menus: the menu code in its own modules | Merged (#988); preview follows. |
 | 1311 | Claude | claude/menu-5-bestiary-world / #987 | Menus, phase 5: World and its Bestiary | Merged (#987); preview follows. |
 | 1310 | Claude | claude/menu-4-hub / #986 | Menus, phase 4: the menu hub | Merged (#986); preview follows. |
 | 1309 | Claude | claude/menu-3-quests / #985 | Menus, phase 3: the Quests page | Merged (#985); preview follows. |
