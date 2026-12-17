@@ -11,8 +11,9 @@ import { MONSTER_PACK, PACK_KINDS } from "../src/monster-pack.ts";
 import { ECHOES } from "../src/echoes.ts";
 import { freshSave } from "../src/types.ts";
 
+import { mainSource } from "./main-source.ts";
 const read = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
-const main = read("../src/main.ts"), html = read("../index.html"), css = read("../styles.css"), pgHtml = read("../proving-ground/index.html");
+const main = mainSource(), html = read("../index.html"), css = read("../styles.css"), pgHtml = read("../proving-ground/index.html");
 const fn = (name: string) => { const i = main.indexOf(`function ${name}(`); assert.ok(i >= 0, name); return main.slice(i, main.indexOf("\n}\n", i) + 2); };
 const phase5 = css.slice(css.indexOf("menus phase 5: World and its Bestiary"));
 

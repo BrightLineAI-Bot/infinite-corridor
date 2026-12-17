@@ -20,10 +20,11 @@ test("the Well-Digger's Rope is written in full and lies only in far crossings t
 });
 
 import { readFileSync } from 'node:fs';
+import { mainSource } from "./main-source.ts";
 // The Journal's Arcana tab (Tim, 2026-11-02: "an arcana panel in the journal which has all these like threads. And all these
 // little like story beats"): every thread and story across crossings, with progress; unfound pieces never shown.
 test('the Journal has an Arcana tab listing every thread and story across crossings, showing only what has been found', () => {
-  const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+  const main = mainSource();
   // menus phase 3: the tab is the Quests page's Stories sub-tab (its old id still opens it: atlas-view.ts QUEST_PAGE.modes)
   assert.match(main, /else if\(tab==="stories"\)\{cards\(groups\.stories\);renderArcana\(body\)\}/); assert.match(readFileSync(new URL('../src/atlas-view.ts', import.meta.url), 'utf8'), /arcana: Object\.freeze\(\{ sub: "stories" \}\)/);
   assert.match(main, /for\(const id of THREAD_ORDER\)\{const T=THREADS\[id\],found=threadFound\(save,id\)\.length;arcanaCard\(out,T\.title,[^;]*T\.pieces\.slice\(0,found\)/, 'only the pieces found are shown');

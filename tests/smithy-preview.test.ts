@@ -13,6 +13,7 @@ import { rng } from '../src/random.ts';
 import { socketCount } from '../src/glyphs.ts';
 import { PRIMARY_SWINGS } from '../src/melee-swing.ts';
 
+import { mainSource } from "./main-source.ts";
 const byId = (rows) => Object.fromEntries(rows.map((q) => [q.id, q]));
 const cleaver = () => ({ id: 'primary-verge-cleaver', name: 'Verge Cleaver', slot: 'primary', property: 'impact', power: 12, basePower: 10, upgradeRank: 2, tier: 'epic', affixes: [{ id: 'attack', value: 4 }, { id: 'reach', value: .1 }] });
 
@@ -116,7 +117,7 @@ test('the roll table reproduces the old reforge arithmetic exactly', () => {
 });
 
 test('the Pack, the smith and the Sphere Forge use the preview views, with no confirm step', () => {
-  const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+  const main = mainSource();
   assert.match(main, /card\.append\(gearStatList\(gearReadout\(save, slot, item\)\)\)/, 'equipped cards list their stats');
   assert.match(main, /Reforge \$\{affixText\(a\)\} → \$\{affixText\(pv\.after\)\}/, 'the reforge button names the exact result');
   assert.match(main, /reforge-\$\{pv\.direction\}/, 'and is coloured by it');

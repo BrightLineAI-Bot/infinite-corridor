@@ -10,6 +10,7 @@ import { Game } from '../src/game.ts';
 import { normalizeSettings, DEFAULT_SETTINGS } from '../src/persistence.ts';
 import { PROVING_GROUND_HANDOFF, provingGroundAccess, provingGroundOptionRows, handoffRecord, writeHandoff, takeHandoff, clearHandoff, createJourneyFixture, productionHome, exitTarget, releaseIdentityUrl } from '../src/proving-ground-handoff.ts';
 
+import { mainSource } from "./main-source.ts";
 // An in-memory IndexedDB with one key space per database name, plus localStorage.
 function fakeStorage() {
   const dbs = new Map(), ls = new Map(), ctl = { dbs, ls, opened: [] };
@@ -71,7 +72,7 @@ test('791: Proving Ground access is on by default, survives a round trip, and of
   assert.deepEqual(provingGroundOptionRows(normalizeSettings({})), ['access', 'enter']);
   assert.deepEqual(provingGroundOptionRows(normalizeSettings({ provingGround: false })), ['access'], 'the setting stays so it can be turned back on');
   // Options → System builds exactly these rows, and Enter Proving Ground exists nowhere else.
-  const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+  const main = mainSource();
   assert.match(main, /grid\.append\(pre,copy,latest\);provingGroundRows\(grid\)/);
   assert.match(main, /function provingGroundRows\(grid\)\{for\(const row of provingGroundOptionRows\(settings\)\)/);
   assert.equal(main.match(/enterProvingGround\(/g).length, 2, 'defined once, called once (from the entry row)');

@@ -18,6 +18,7 @@ import { normalizeSockets } from '../src/glyphs.ts';
 import { Game, hatchMamaHere } from '../src/game.ts';
 import { namedFresh } from '../src/persistence.ts';
 
+import { mainSource } from "./main-source.ts";
 const hash = (v) => createHash('sha256').update(JSON.stringify(v)).digest('hex').slice(0, 16);
 const band = (tier) => APERTURE_BANDS[tier].threshold;
 const v1Save = (seed = 'PHASE3', choices = {}) => { const s = freshSave(); s.seed = seed; return startJourney(s, choices); };
@@ -72,7 +73,7 @@ test('Aerial Step is a discipline at Aperture 6 for one point, with no prerequis
   const q = v1Save('PHASE3-RESPEC'); q.perception.aperture = 12; learnAerialStep(q); q.materials.lumenDust = 99;
   assert.ok(respec(q).ok); assert.equal(skillRank(q, 'aerial-step'), 0); assert.equal(q.constellation.aerial, undefined); assert.equal(pointsFree(q), 2);
   // the Arcanum draws it (main.ts), and the Game casts it
-  const main = readFileSync('src/main.ts', 'utf8');
+  const main = mainSource();
   assert.match(main, /bid==='motion'&&aerialDiscipline\(save\)/); assert.match(main, /act:\(\)=>learnAerialStep\(save\)/); assert.match(main, /b\.caps\.map\(c=>capstoneOf\(save,c\)\)/);
   assert.match(readFileSync('src/spell-skills.ts', 'utf8'), /if\(id==='aerial-step'&&aerialStepBlocked\(game\.save\)\)/);
 });
@@ -119,7 +120,7 @@ test('awakening and the hatchling\'s mother wait for Infinite II in Exploration;
   // a rescue begun (or kept across a switch) keeps her there whatever the band
   const k = v1Save('HATCH-KEPT'); k.mounts.hatchling.quest.state = 'active'; k.mounts.hatchling.quest.rx = 3; k.mounts.hatchling.quest.ry = 3; assert.ok(hatchMamaHere(k));
   const kept = v1Save('HATCH-KEPT-2'); kept.progression.kept.push('companion:hatchling', 'awakened:awakening'); assert.ok(hatchMamaHere(kept)); assert.ok(awakenCheck(awakenable(kept), 'primary').ok);
-  assert.match(readFileSync('src/main.ts', 'utf8'), /explorationGateOpen\(save, "companion:hatchling"\)/);
+  assert.match(mainSource(), /explorationGateOpen\(save, "companion:hatchling"\)/);
 });
 
 test('weapons are never gated: the Iron Fists, Hammerfall and Great Sweep drop in Exploration, and no loot roll moves', () => {

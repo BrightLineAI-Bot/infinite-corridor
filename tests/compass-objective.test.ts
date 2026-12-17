@@ -15,7 +15,8 @@ import { WAYMARK_GUIDES, guideLairAwake, guideLairBeast, guideTarget, guideCross
 import { pentagonCentre, pentagonAt } from '../src/pentagon.ts';
 import { WORLD_BEAST_IDS } from '../src/world-beasts.ts';
 
-const G = WAYMARK_GUIDES, main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+import { mainSource } from "./main-source.ts";
+const G = WAYMARK_GUIDES, main = mainSource();
 const cold = (seed) => { const s = freshSave(); s.seed = seed; return s; };
 const woken = (seed) => { const s = cold(seed); s.perception = { ...(s.perception || {}), aperture: 99 }; return s; };
 const visit = (save, rx, ry) => { const g = new Game(save, 0); g.rx = rx; g.ry = ry; g.loadArea('overworld', false); return g; };

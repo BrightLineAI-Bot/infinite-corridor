@@ -10,6 +10,7 @@ import { createCombatant, WAYFARER_DAMAGE, wayfarerDamage } from '../src/combat.
 import { normalizeSockets, socketGlyph } from '../src/glyphs.ts';
 import { primaryProfile } from '../src/items.ts';
 import { regionalThreat } from '../src/world.ts';
+import { mainSource } from "./main-source.ts";
 import { swingTo } from './swing-helpers.ts'; // 2026-11-14: the Cleaver's weighted swing strikes after its wind-up
 
 const SHIPPED = WAYFARER_DAMAGE.scale;
@@ -122,7 +123,7 @@ test('the gold damage numbers show the scaled blow', () => {
 
 // Tim (2026-11-11): "They should show the new numbers", whole numbers, rounded as wayfarerDamage rounds, in the same wording.
 test('the character sheet and spell text show the scaled damage, whole, as a plain hit lands it', () => {
-  const src = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8'), game = readFileSync(new URL('../src/game.ts', import.meta.url), 'utf8');
+  const src = mainSource(), game = readFileSync(new URL('../src/game.ts', import.meta.url), 'utf8');
   for (const shown of ['`+${wayfarerDamage(derived.meleeBonus)} melee bonus`', '`+${wayfarerDamage(derived.magicBonus)} spell/projectile bonus`', '+${wayfarerDamage(characterStats(save).magicBonus)} spell damage`',
     'now +${wayfarerDamage(imbueAmount(save.stats?.Focus,characterStats(save).magicBonus))} a hit', 'power ${wayfarerDamage(show.damage)} · reach', '+${wayfarerDamage(r * 2)} melee and +${wayfarerDamage(r * 2)} spell damage'])
     assert.ok(src.includes(shown), `main.ts shows ${shown}`);

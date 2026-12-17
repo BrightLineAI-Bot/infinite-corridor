@@ -25,6 +25,7 @@ import { crossingAt } from '../src/quest-places.ts';
 import { regionSettled } from '../src/world.ts';
 import { FAR_REALMS, farDistance } from '../src/far-realms.ts';
 
+import { mainSource, MENU_MODULES } from "./main-source.ts";
 const ID = 'hiders', T = THREADS[ID], V = 14, KEY = 'passive:found-you', U = ARCANA_UNLOCKS[KEY], BONUS = ARCANA_PASSIVES['found-you'].bonus;
 const FAR = ['tallSlates', 'sporePrints', 'inkBlotters', 'enumerator', 'tinkerTags']; // the far threads with no home
 const floorMap = () => ({ width: 24, height: 24, entry: { x: 4, y: 5 }, objects: [], tiles: Array.from({ length: 576 }, (_, i) => ({ x: i % 24, y: Math.floor(i / 24), kind: 'floor', blocked: false })) });
@@ -127,7 +128,7 @@ test('the passive: Found You, an Arcana passive opened only by the Hiders\' end,
     assert.ok(!storyWithheld(s, KEY) && !worldWithheld(s, KEY), 'never withheld by the progression routes: it simply is not had');
     s.arcana = { unlocked: { [KEY]: true } }; assert.equal(stateV0(s, row), 'owned'); assert.equal(ownership(s)[KEY], 'owned'); }
   // nothing else in the game opens it: only settleArcanaUnlocks writes save.arcana.unlocked, and only from a finished set
-  const src = ['game.ts', 'main.ts', 'quest-run.ts', 'world-finds.ts', 'proving-ground.ts', 'proving-ground-labs.ts'].map((f) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8')).join('\n');
+  const src = ['game.ts', 'main.ts', ...MENU_MODULES, 'quest-run.ts', 'world-finds.ts', 'proving-ground.ts', 'proving-ground-labs.ts'].map((f) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8')).join('\n');
   assert.doesNotMatch(src, /found-you/, 'no other code names it'); assert.doesNotMatch(src, /arcana\.unlocked\s*\[[^\]]*\]\s*=/, 'nothing else writes an unlock');
 });
 
@@ -217,7 +218,7 @@ test('optional throughout: a journey that never touches it loses nothing, and no
   for (const row of PROGRESSION_ROWS) if (row.id !== KEY) assert.ok(!JSON.stringify(row).includes('Pinfold'), `${row.id} asks nothing of it`);
   for (const mode of [0, 1]) { const s = journey(`PIN-OPT-${mode}`, mode); assert.ok(!liveRumours(s).length || !liveRumours(s).some((r) => r.kind === ID)); assert.equal(trailLeads(s).length, 0); }
   const names = /hiders|found-you/;
-  for (const f of ['game.ts', 'main.ts', 'leads.ts', 'thread-trails.ts', 'quest-run.ts', 'world-finds.ts', 'world-routes.ts', 'proving-ground.ts', 'proving-ground-labs.ts'])
+  for (const f of ['game.ts', 'main.ts', ...MENU_MODULES, 'leads.ts', 'thread-trails.ts', 'quest-run.ts', 'world-finds.ts', 'world-routes.ts', 'proving-ground.ts', 'proving-ground-labs.ts'])
     assert.doesNotMatch(readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8'), names, `${f} never names it`);
 });
 
@@ -226,7 +227,7 @@ test('the Journal\'s Arcana names its home, and its card says what completing it
   assert.equal(arcanaHint(ID, saveFrame(s)), `${ARCANA_REGIONS.words[arcanaToward(ID, saveFrame(s))]} of the Refuge, 1000 to 1100 sections out`);
   assert.equal(arcanaHint(ID, IDENTITY_FRAME), 'west of the Refuge, 1000 to 1100 sections out');
   assert.match(row(ID).where, /1000 to 1100 sections out/); assert.equal(row(ID).found, 0); assert.equal(row(ID).total, 4); assert.equal(row('tallSlates').where, null, 'the older far threads keep no home');
-  assert.match(readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8'), /Completing it opens \$\{U\.name\}/, 'the Arcana card names the passive, as for the Seven Bells');
+  assert.match(mainSource(), /Completing it opens \$\{U\.name\}/, 'the Arcana card names the passive, as for the Seven Bells');
 });
 
 test('exact resume: a crossing saved with its chalk mark waiting, and again once read, reloads with the mark where it lay and as it was; a thread half read goes on', () => {

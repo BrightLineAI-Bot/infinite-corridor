@@ -15,6 +15,7 @@ import { awakenCheck, chooseCap, BRANCHES } from '../src/constellation.ts';
 import { CAIRN_KEEPER, speakCairnKeeper, addSurveyorLink } from '../src/surveyor.ts';
 import { LAB_FOG, labFogLook, labFogState } from '../src/labyrinths.ts';
 
+import { mainSource } from "./main-source.ts";
 const finish = {
   bells: (s) => { s.lore.bells = '1234567'; }, lamplighter: (s) => { (s.lore.threads ||= {}).lamplighter = THREADS.lamplighter.pieces.map((_, i) => `d${i}`); },
   hiders: (s) => { (s.lore.threads ||= {}).hiders = THREADS.hiders.pieces.map((_, i) => `d${i}`); },
@@ -37,7 +38,7 @@ test('nothing is locked on any journey: an old save, a fresh one, and one carryi
     assert.ok(chooseCap(s, 'motion', 'slipstream').ok); assert.ok(chooseCap(s, 'motion', 'aerial-step').ok, 'Aerial Step as a second capstone, as before');
     assert.ok(!arcanaHas(s, 'passive:bell-toll') && !arcanaHas(s, 'passive:lamplight')); }
   const p = readFileSync(new URL('../src/persistence.ts', import.meta.url), 'utf8'); assert.doesNotMatch(p, /beginArcanaGates|arcana/i, 'journeys are created as before');
-  const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8'); assert.doesNotMatch(main, /arcanaOpen|arcanaClue|C: not yet open/, 'no locked entries or clues');
+  const main = mainSource(); assert.doesNotMatch(main, /arcanaOpen|arcanaClue|C: not yet open/, 'no locked entries or clues');
   assert.deepEqual(ensureArcanaState({ arcana: { gated: 1, unlocked: { 'passive:bell-toll': true, junk: 1, future: true }, extra: 1 } }).arcana, { gated: 1, unlocked: { 'passive:bell-toll': true, future: true }, extra: 1 }, 'normalised; an old flag and unknown fields kept, unread');
 });
 
@@ -64,7 +65,7 @@ test('the first quest: the Cairn Keeper at the Refuge sets you on the chain; the
   // Once one link is found the errand no longer places links; her next words name where the rest went.
   assert.equal(addSurveyorLink({ width: 24, height: 24, entry: { x: 4, y: 5 }, objects: [], tiles: Array.from({ length: 576 }, (_, i) => ({ x: i % 24, y: Math.floor(i / 24), kind: 'floor', blocked: false })) }, s, 'dungeon:CAIRN:g1:1:1:next'), null);
   assert.equal(speakCairnKeeper(s, null, arcanaHint('surveyor')).message, `"So it was there. The rest went the way he did: ${arcanaHint('surveyor')}. He never came back for them. You might."`); assert.equal(s.arcana.starter, 'done');
-  const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+  const main = mainSource();
   assert.match(main, /add\("The Cairn Keeper's errand"/); assert.doesNotMatch(main, /add\("The Surveyor's Chain"/, 'the chain itself is still not an Active quest (release 581)');
   assert.match(main, /Completing it opens \$\{U\.name\}/);
   // On a journey that has found links she only talks, and nothing is forced.

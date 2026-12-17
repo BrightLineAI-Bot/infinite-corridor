@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { freshSave } from '../src/types.ts';
 import { Game } from '../src/game.ts';
 
+import { mainSource } from "./main-source.ts";
 function inDungeon() {
   const s = freshSave(); s.seed = 'SIGIL449'; s.consumables.crossingSigil = 3; s.checkpoints['4,-2'] = { rx: 4, ry: -2, x: 16, y: 16, name: 'Far Glass' };
   s.session.activeDungeonId = 'dungeon:SIGIL449:g1:7:2:room'; s.session.dungeonReturn = { rx: 7, ry: 2, x: 16, y: 16 };
@@ -25,7 +26,7 @@ test('with no Wayglass chosen it still takes you to the entrance; outside a dung
 });
 
 test('Supplies has a Use button for it, and the Atlas button names where it goes', () => {
-  const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+  const main = mainSource();
   assert.match(main, /openSigilAtlas\(\); \}\); \/\/ CROSSING_SIGIL: anywhere\n    use\.disabled = !\(save\.consumables\.crossingSigil > 0\)/);
   assert.match(main, /game\.useCrossingSigil\(save\.checkpoints\?\.\[key\] \? key : null\)/);
   assert.match(main, /Use Crossing Sigil ×\$\{save\.consumables\.crossingSigil \|\| 0\} → /);

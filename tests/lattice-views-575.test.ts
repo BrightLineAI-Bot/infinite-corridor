@@ -7,6 +7,7 @@ import { latticePassiveGroups, PASSIVE_KEYS, BRANCH_IDS, BRANCHES, NODE_EFFECTS,
 import { FIELD_KEYS, TOOL_FORM_KEYS } from '../src/lattice-fields.ts';
 import { APERTURE_SKILLS } from '../src/items.ts';
 
+import { mainSource } from "./main-source.ts";
 test('every Lattice passive sits in exactly one group', () => {
   const groups = latticePassiveGroups(), all = groups.flatMap((g) => g.keys);
   assert.deepEqual([...all].sort(), [...PASSIVE_KEYS, ...FIELD_KEYS, ...TOOL_FORM_KEYS].sort());
@@ -26,7 +27,7 @@ test('a skill holds its own modifier and capstones; what is always on is General
 });
 
 test('the Lattice page has Passives, Echoes and All views, and folds that remember being open', () => {
-  const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+  const main = mainSource();
   assert.match(main, /LATTICE_VIEWS=\[\['passives','Passives'\],\['echoes','Echoes'\],\['all','All'\]\]/);
   assert.match(main, /latticePassiveGroups\(\)/); assert.match(main, /latticeFolds\.add\(g\.id\)/);
 });

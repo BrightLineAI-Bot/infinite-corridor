@@ -14,6 +14,7 @@ import { PROVING_GROUND_HANDOFF, handoffRecord, writeHandoff, takeHandoff, creat
 import { createYardFixture, TEST_TILE } from '../src/proving-ground-labs.ts';
 import { TRAINING_YARD, yardOffer, yardRefusal, yardRequest, yardSetup, lendYardAbility } from '../src/training-yard.ts';
 
+import { mainSource } from "./main-source.ts";
 function fakeStorage() {
   const dbs = new Map(), ls = new Map(), ctl = { dbs, ls, opened: [] };
   const space = (name) => { if (!dbs.has(name)) dbs.set(name, new Map()); return dbs.get(name); };
@@ -70,7 +71,7 @@ test('phase 5: Try it is offered only for owned abilities the yard can show', ()
   assert.ok(yardOffer(exploration(), 'spell:aegis'), 'Exploration: Aegis is held from the start');
   assert.equal(yardOffer(c, 'no-such-ability'), null);
   // The how-to page draws the button from yardOffer, only while Proving Ground access is on, through the one handoff.
-  const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+  const main = mainSource();
   assert.match(main, /const offer=provingGroundAccess\(settings\)\?yardOffer\(save,id\):null;\s*if\(offer\)/);
   assert.match(main, /handOverJourney\(b,\{yard:yardRequest\(save,offer\.id\)/);
   assert.match(main, /writeHandoff\(handoffRecord\(save,\{release:\d+,slot:getActiveSlot\(\),returnUrl:location\.href\.split\("#"\)\[0\],yard\}\)\)/);

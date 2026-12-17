@@ -4,8 +4,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
+import { mainSource } from "./main-source.ts";
 const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
-const main = readFileSync(new URL("../src/main.ts", import.meta.url), "utf8");
+const main = mainSource();
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const at = css.indexOf("menus phase 3: one control system");
 const block = css.slice(at);

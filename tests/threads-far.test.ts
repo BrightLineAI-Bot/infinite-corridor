@@ -11,6 +11,7 @@ import { Game, pinDungeonLayout } from '../src/game.ts';
 import { FAR_REALMS, farDistance } from '../src/far-realms.ts';
 import { THREADS, THREAD_ORDER, THREAD_RULES, STORY_BUDGET, budgetFor, threadIn, inBand, sharedThreads, sharedRate, threadWeight, storyVersionFor, storyVersionOf, addThreadRelic, readThreadRelic, threadFound, threadsDone, threadsStarted } from '../src/threads.ts';
 
+import { mainSource } from "./main-source.ts";
 const FAR = ['tallSlates', 'sporePrints', 'inkBlotters'];
 const map = () => ({ width: 24, height: 24, entry: { x: 4, y: 5 }, objects: [], tiles: Array.from({ length: 576 }, (_, i) => ({ x: i % 24, y: Math.floor(i / 24), kind: 'floor', blocked: false })) });
 const roll = (key) => (hashSeed(key) % 10000) / 10000;
@@ -50,7 +51,7 @@ test('story version 2: the budget is 0.12, one table entry; version 1 keeps 0.13
     assert.ok(!/corridor/i.test(T.pieces.join(' ')), `${id}: the pieces never name what the Corridor is`); assert.equal(threadWeight(id, 2), 2); }
   assert.deepEqual(THREAD_ORDER.filter((id) => THREADS[id].shared?.[2]), FAR, 'only the far threads join at version 2');
   for (const id of THREAD_ORDER.filter((t) => !FAR.includes(t))) assert.equal(threadWeight(id, 2), 1, `${id} keeps an even share`);
-  const rend = readFileSync(new URL('../src/renderer.ts', import.meta.url), 'utf8'), main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+  const rend = readFileSync(new URL('../src/renderer.ts', import.meta.url), 'utf8'), main = mainSource();
   for (const k of ['slate', 'print', 'blotter']) assert.match(rend, new RegExp(`case "${k}"`), `the ${k} is drawn`);
   assert.match(main, /beyond: "the far realms/, 'the Arcana says where the far threads lie');
   const bible = readFileSync(new URL('../docs/narrative-bible.md', import.meta.url), 'utf8'); for (const id of FAR) assert.ok(bible.includes(THREADS[id].title), `${id} is in the bible's thread list`);

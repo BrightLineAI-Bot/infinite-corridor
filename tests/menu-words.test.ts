@@ -16,8 +16,9 @@ import { startJourney } from '../src/progression.ts';
 import { TALK_HEAD } from '../src/hunter-chat.ts';
 import { Game } from '../src/game.ts';
 
+import { mainSource } from "./main-source.ts";
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
-const main = read('../src/main.ts'), html = read('../index.html'), pgHtml = read('../proving-ground/index.html'), chat = read('../src/hunter-chat.ts');
+const main = mainSource(), html = read('../index.html'), pgHtml = read('../proving-ground/index.html'), chat = read('../src/hunter-chat.ts');
 const v1Save = (seed = 'MENU-WORDS') => { const s = freshSave(); s.seed = seed; return startJourney(s, {}); };
 
 test('the Chronicle speaks in sentences: no thread ids, raw statuses or counters', () => {

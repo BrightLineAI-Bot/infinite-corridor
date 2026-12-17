@@ -8,6 +8,7 @@ import { Game } from '../src/game.ts';
 import { READING_ORDER, readingAt } from '../src/lore.ts';
 import { pageIn, addTornPage, readTornPage, pagesFound, PAGE_TEXT, PAGES_FINAL, TORN_PAGES } from '../src/torn-pages.ts';
 
+import { mainSource } from "./main-source.ts";
 const seed = 'PAGES595';
 const crossings = (reading, n) => { const out = []; for (let r = TORN_PAGES.minDepth; r < 60 && out.length < n; r++) for (let x = -r; x <= r && out.length < n; x++) for (const y of [r - Math.abs(x), Math.abs(x) - r]) { const id = `dungeon:${seed}:g1:${x}:${y}:room`; if (pageIn(seed, id) === reading && !out.some((q) => q.id === id)) out.push({ id, rx: x, ry: y }); } return out; };
 const map = () => ({ width: 24, height: 24, entry: { x: 4, y: 5 }, objects: [], tiles: Array.from({ length: 576 }, (_, i) => ({ x: i % 24, y: Math.floor(i / 24), kind: 'floor', blocked: false })) });
@@ -34,5 +35,5 @@ test('the tenth page completes the book; in the game each page is written in the
   const g0 = freshSave(); g0.seed = seed; const [c] = crossings('longCampaign', 1); g0.session.activeDungeonId = c.id; g0.session.dungeonReturn = { rx: c.rx, ry: c.ry, x: 16, y: 16 };
   const g = new Game(g0, 0); g.loadArea('dungeon', false); const o = g.map.objects.find((q) => q.kind === 'tornPage');
   assert.ok(o, 'the page lies in the crossing'); { g.enemies = []; Object.assign(g.player, { x: o.x, y: o.y + .2 }); assert.ok(g.interact('read', o.id).ok); assert.ok(g0.narrative.journal.some((j) => j.title === 'The Torn Pages')); assert.equal(g0.lore.pages.longCampaign, c.id); }
-  const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8'); assert.match(main, /TORN_PAGES\.title/); assert.doesNotMatch(main, /add\("The Torn Pages"/);
+  const main = mainSource(); assert.match(main, /TORN_PAGES\.title/); assert.doesNotMatch(main, /add\("The Torn Pages"/);
 });

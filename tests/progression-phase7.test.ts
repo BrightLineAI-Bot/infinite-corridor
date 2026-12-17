@@ -25,6 +25,7 @@ import { openSeaSection, farSleepSection } from '../src/landscape.ts';
 import { generateRegion, regionSettled } from '../src/world.ts';
 import { Game } from '../src/game.ts';
 
+import { mainSource } from "./main-source.ts";
 const band = (tier) => APERTURE_BANDS[tier].threshold;
 // Phase 8 (tests/progression-phase8.test.ts) withholds its own quests' and the Viscera forms too; these tests hold those aside
 // (kept), so they see Phase 7's alone, as when it shipped.
@@ -224,7 +225,7 @@ test('compendium, Journal and how-to: an open quest names its step, a hinted rew
   assert.equal(all.find((e) => e.id === 'field:continuous-assault'), undefined, 'hidden (X): unknown until yours');
   assert.equal(all.find((e) => e.id === 'spell:gravity-well'), undefined, 'a hinted reward of a thread not begun: unknown');
   assert.equal(howToPage(s, 'pocket-time'), null, 'a rumour has no page');
-  const main = readFileSync('src/main.ts', 'utf8');
+  const main = mainSource();
   assert.match(main, /questLeads\(save\)/); assert.match(main, /something waits at the end/); assert.match(main, /Something waits at the end\./);
 });
 

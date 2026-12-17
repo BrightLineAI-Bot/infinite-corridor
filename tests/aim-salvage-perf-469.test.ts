@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { freshSave } from '../src/types.ts';
 import { Game, pickMeleeTarget, salvageInventoryItems, AUTO_AIM, TARGET_LOCK } from '../src/game.ts';
 
+import { mainSource } from "./main-source.ts";
 const flat = (w = 32) => ({ width: w, height: w, tiles: Array.from({ length: w * w }, (_, i) => ({ x: i % w, y: Math.floor(i / w), kind: 'floor', blocked: false })), objects: [], enemySpawns: [] });
 const foe = (id, x, y) => ({ id, kind: 'ashling', x, y, hp: 50, maxHp: 50 });
 
@@ -28,9 +29,9 @@ test('release 471: a tapped lock leads the swing as before (up to 5 past reach);
 test('salvage several carried pieces at once', () => {
   const s = freshSave(), mk = (n, tier) => ({ id: `i${n}`, name: `Piece ${n}`, slot: 'charm', tier, power: 2 }); s.inventory = [mk(1, 'common'), mk(2, 'rare'), mk(3, 'common')]; const iron = s.materials.cinderIron || 0;
   const r = salvageInventoryItems(s, [s.inventory[0], s.inventory[2]]); assert.equal(r.count, 2); assert.deepEqual(s.inventory.map((q) => q.id), ['i2']); assert.equal(s.materials.cinderIron, iron + r.iron);
-  const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8'); assert.match(main, /uiButton\("Select all"/); assert.match(main, /Salvage selected \(\$\{n\}\)/); assert.match(main, /if \(gearPick\.has\(item\)\) gearPick\.delete\(item\); else gearPick\.add\(item\)/);
+  const main = mainSource(); assert.match(main, /uiButton\("Select all"/); assert.match(main, /Salvage selected \(\$\{n\}\)/); assert.match(main, /if \(gearPick\.has\(item\)\) gearPick\.delete\(item\); else gearPick\.add\(item\)/);
 });
 
 test('no shadowBlur glow left in the swing arc, the Watcher tomb or the dais', () => {
-  for (const f of ['../src/main.ts', '../src/renderer.ts']) assert.doesNotMatch(readFileSync(new URL(f, import.meta.url), 'utf8'), /shadowBlur = (?!0)/);
+  for (const text of [mainSource(), readFileSync(new URL('../src/renderer.ts', import.meta.url), 'utf8')]) assert.doesNotMatch(text, /shadowBlur = (?!0)/);
 });

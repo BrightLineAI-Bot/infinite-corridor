@@ -13,6 +13,7 @@ import { Game, pinDungeonLayout } from '../src/game.ts';
 import { FAR_REALMS, farDistance } from '../src/far-realms.ts';
 import { THREADS, THREAD_ORDER, THREAD_RULES, STORY_BUDGET, budgetFor, threadIn, sharedThreads, sharedRate, threadWeight, storyVersionFor, storyVersionOf, addThreadRelic, readThreadRelic, threadFound, threadsDone } from '../src/threads.ts';
 
+import { mainSource } from "./main-source.ts";
 const OLD_FAR = ['tallSlates', 'sporePrints', 'inkBlotters'], FAR = [...OLD_FAR, 'enumerator', 'tinkerTags'];
 const map = () => ({ width: 24, height: 24, entry: { x: 4, y: 5 }, objects: [], tiles: Array.from({ length: 576 }, (_, i) => ({ x: i % 24, y: Math.floor(i / 24), kind: 'floor', blocked: false })) });
 const roll = (key) => (hashSeed(key) % 10000) / 10000;
@@ -149,6 +150,6 @@ test('in the game, a far thread is read to its end in version 4 crossings past 1
     assert.ok(s.narrative.journal.some((j) => j.text === T.pieces[i]), `piece ${i + 1} is in the Journal`);
     if (r.done) { assert.ok(s.narrative.journal.some((j) => j.text === T.ending)); assert.ok((g.questNotices || []).some((k) => k.title === 'QUEST COMPLETE' && k.detail.includes(T.title))); } }
   assert.ok(threadsDone(s).includes(id));
-  const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+  const main = mainSource();
   assert.match(main, /for\(const id of threadsStarted\(save\)\)\{const T=THREADS\[id\]/, 'the Tome makes a book of every thread begun');
 });

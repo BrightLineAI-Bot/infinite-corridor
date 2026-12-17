@@ -74,9 +74,9 @@ import { GLIMPSES, glimpseFor, witnessGlimpse } from "./glimpses.ts";
 import { startGlimpse, paintRule } from "./glimpse-render.ts";
 import { ruleRows } from "./elders.ts";
 import { relayRuleAt, crossingSection, knownRelaySections } from "./relay-network.ts";
-import { scenePlaybackPlan, commitScene, queueScene } from "./scenes.ts";
+import { scenePlaybackPlan,commitScene,queueScene } from "./scenes.ts";
 import { watcherFollowKey } from "./watcher-gate.ts"; // the Watcher's arc, step 3: the gate's Lead and the compass key
-import { hasPixelStory, storySequence, createStoryPainter, playTheatreEntry, fitCanvas } from "./pixel-story.ts"; // 2026-12-08: story scenes, the Sky Glimpse and the Scene Theatre in pixels
+import { hasPixelStory,storySequence,createStoryPainter,playTheatreEntry,fitCanvas } from "./pixel-story.ts"; // 2026-12-08: story scenes, the Sky Glimpse and the Scene Theatre in pixels
 function uiButton(label, click) {
   const b = document.createElement("button");
   b.type = "button";
@@ -223,7 +223,14 @@ function openShop(vendorId = "vendor-vela") {
 }
 
 import { loadSave, sizeText, saveGame, autosaveDue, fightUnderway, setWriteTimingListener, flushSaves, loadSettings, effectiveQuality, getActiveSlot, storageReport, saveBlocked, markSlotDamaged } from "./persistence.ts";
-import { Game, actionReadiness, enemyDangerRadius, enemyBlowByReach, gearReadout, forgePreview } from "./game.ts";
+import {
+  Game,
+  actionReadiness,
+  enemyDangerRadius,
+  enemyBlowByReach,
+  gearReadout,
+  forgePreview,
+} from "./game.ts";
 import { createInput } from "./input.ts";
 import { render as baseRender, renderScaleForViewport } from "./renderer.ts";
 import { freshSave, setCompassChoice, setCompassDoor, compassChoiceIs } from "./types.ts";
@@ -293,7 +300,17 @@ import { applyDungeonDiscovery, dungeonPointDiscovered, dungeonTileVisibility } 
 import { LAB_FOG, labFogOf, labFogAt, labFogState } from "./labyrinths.ts"; // LAB_FOG: a labyrinth chamber's map shows only what has been seen
 import { worldStewardReport } from "./story.ts";
 import { ensureViewportState,acceptViewportHunt,deferViewportHunt,archiveViewportHunt,foundryTrialDecision,foundryAdmission,huntIntegrationDiagnostics } from "./foundry.ts";
-import { generateRegion as generateWorldRegion, generateDungeon, sectionSummary, regionalThreat, apertureTier, APERTURE_THRESHOLDS, perceived, wayfindingTargets, sectionSignals, wayfindingCues } from "./world.ts";
+import {
+  generateRegion as generateWorldRegion,
+  generateDungeon,
+  sectionSummary,
+  regionalThreat,
+  apertureTier,
+  APERTURE_THRESHOLDS,
+  perceived,
+  wayfindingTargets, sectionSignals,
+  wayfindingCues,
+} from "./world.ts";
 import { warmWayfindingSignals, keptSectionSignals } from "./world.ts";
 import { bellsRung, BELLS } from "./bells.ts"; // release 431
 import { WORLD_BEASTS, retreatsUnderWay } from "./world-beasts.ts"; // release 605

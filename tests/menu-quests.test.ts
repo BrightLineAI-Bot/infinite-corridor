@@ -8,8 +8,9 @@ import { QUEST_PAGE, questModeOf, questKind, questGroups, questTabsShown, questT
 import { relicKindsFound, RELIC_RECORDS } from "../src/relic-hunter.ts";
 import { freshSave, migrateSave } from "../src/types.ts";
 
+import { mainSource } from "./main-source.ts";
 const read = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
-const main = read("../src/main.ts"), css = read("../styles.css"), types = read("../src/types.ts");
+const main = mainSource(), css = read("../styles.css"), types = read("../src/types.ts");
 const fn = (name: string) => { const i = main.indexOf(`function ${name}(`); assert.ok(i >= 0, name); return main.slice(i, main.indexOf("\n}\n", i) + 2); };
 
 test("the sub-groups, in order, with the Journal's old tabs mapped onto them", () => {
