@@ -253,8 +253,10 @@ test('the Journal page draws from the model without throwing, fresh and rich (DO
   const texts = (n) => typeof n === 'string' ? n : [n.textContent, ...n.children.map(texts)].join(' ');
   for (const s of [freshSave(), richSave()]) {
     const out = el('div'), opened = [];
-    const render = new Function('document', 'uiButton', 'compendium', 'save', 'openJournal', `${body}; return renderTaught;`)(
-      { createElement: el }, (label, click) => { const b = el('button'); b.textContent = label; b.click = click; return b; }, compendium, s, (m) => opened.push(m));
+    // menus phase 7: renderTaught adds a search box and jump chips (menu-shell.ts); stubbed here
+    const listSearch = () => Object.assign(el('div'), { apply() {}, after() {} }), jumpChips = () => el('div');
+    const render = new Function('document', 'uiButton', 'compendium', 'save', 'openJournal', 'listSearch', 'jumpChips', 'journal', `${body}; return renderTaught;`)(
+      { createElement: el }, (label, click) => { const b = el('button'); b.textContent = label; b.click = click; return b; }, compendium, s, (m) => opened.push(m), listSearch, jumpChips, null);
     render(out);
     const all = texts(out);
     assert.match(all, /What the Corridor Taught You/); assert.match(all, /Pace\. .*hours played/); assert.match(all, /Echoes/);
