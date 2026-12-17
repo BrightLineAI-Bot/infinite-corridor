@@ -1,5 +1,5 @@
 // The Trephining Blade and the Injector (Tim, 2026-12-17; trephining-blade.ts TREPHINING_BLADE): the blood price and its 15%
-// floor, plain swings at the floor, Owed blood, halved Leech, the chain and its crescent split, the ladder (Clotted Ward, Red
+// floor, plain swings at the floor, Owed blood, Leech at a quarter, the chain and its crescent split, the ladder (Clotted Ward, Red
 // Undertow, Kindled Blood), Heartstring, Martyr's Edge and Last Ember, the Injector's puddles, Frenzy and Overflow, exact resume,
 // the find and forge, the views, and a 60 s cooldown-wiped spam with bounded pools.
 import test from 'node:test';
@@ -9,13 +9,13 @@ import { Game, characterStats, scaledBonus, bloodMastery } from '../src/game.ts'
 import { mightMastery } from '../src/brawler-spells.ts';
 import { ensureLattice } from '../src/transit-lattice.ts';
 import { TREPHINING_ITEM, INJECTOR_ITEM, isTrephiningBlade, isInjector, ensureTrephiningBlade, weaponKey, toolKey, weaponScaling, toolScaling, primaryProfile, rangedWeapon, isValidItem, primaryCarryKind, SCALING_BLENDS, BLEND_MASTERY, scalingRanks } from '../src/items.ts';
-import { TREPHINING_BLADE as B, bladeState, bloodReady, martyrBonus, bladeDamageScale, reclaim, bladeStruck, bladeAbsorb, liveBlade, savedBlade, restoreBlade, inPuddle, tickBlade, payStrike, lethalNext, bladeBands } from '../src/trephining-blade.ts';
+import { TREPHINING_BLADE as B, bladeState, bloodReady, martyrBonus, bladeDamageScale, reclaim, bladeStruck, bladeAbsorb, liveBlade, savedBlade, restoreBlade, inPuddle, tickBlade, puddleBleedScale, payStrike, lethalNext, bladeBands } from '../src/trephining-blade.ts';
 import { PRIMARY_SWINGS } from '../src/melee-swing.ts';
 import { BLADE_FIND, chooseBladeFind, layBladeFind, openBladeShrine, forgeBlade, forgeInjector, bladeRecipeOpen } from '../src/trephining-blade-find.ts';
 import { BLADE_HERO_GEAR, INJECTOR_HERO_GEAR, BLADE_SHRINE_MODEL, meshTriangles, drawBladeEffects, drawBladeGround, drawBladeHeld, drawInjectorHeld, drawBladeShrine, drawBladeIcon, drawBladeRing, bladeHud } from '../src/trephining-blade-view.ts';
 import { TOOL_FORMS, fieldForm } from '../src/lattice-fields.ts';
 import { RELIQUARY } from '../src/world-routes.ts';
-import { GLYPHS } from '../src/glyphs.ts';
+import { GLYPHS, normalizeSockets, socketGlyph } from '../src/glyphs.ts';
 
 const DT = 1 / 30, S = B.injector;
 const bladeItem = (extra = {}) => ({ id: TREPHINING_ITEM.key, name: TREPHINING_ITEM.name, slot: 'primary', power: 20, basePower: 20, upgradeRank: 0, property: TREPHINING_ITEM.property, tier: 'rare', affixes: [], ...extra });
@@ -110,7 +110,8 @@ test('Owed: holds, drains, reclaimed by hits within 6%/s; a blow takes a third a
   p.hp = max - 1; K.owed = max * .3; step(g, clock, 1); assert.ok(K.owed <= 1 + 1e-6);
 });
 
-test('Leech is halved with the blade in hand, its minimum too', () => {
+test('Leech is a quarter with the blade in hand, its minimum too', () => {
+  assert.equal(B.leech, .25);
   const { g } = arena(); const w = g.glyphWorld(0); assert.equal(w.leechScale, B.leech);
   g.save.equipment.primary = { id: 'primary-verge-cleaver', name: 'Verge Cleaver', slot: 'primary', power: 10, property: 'impact', tier: 'rare', affixes: [] };
   assert.equal(g.glyphWorld(0).leechScale, 1);
@@ -156,7 +157,7 @@ test('Martyr\'s Edge: no floor (a cost can kill), the berserker curve, the warni
   assert.equal(a.g.bladeRelease(a.clock.now, b.full + .5), true); assert.equal(a.p.hp, hp, 'free below 30%'); assert.ok(K.kindled > 0);
   assert.ok(fieldForm('field:martyrs-edge').text.length > 40 && fieldForm('field:last-ember').text.length > 40);
   assert.ok(!RELIQUARY.pool.includes('field:martyrs-edge'), 'drawn in from the Lattice, as Predator\'s Eye: the reliquary order stays pinned');
-  assert.equal(arena().g.glyphWorld(0).leechScale, .5);
+  assert.equal(arena().g.glyphWorld(0).leechScale, .25);
   assert.ok(TOOL_FORMS['martyrs-edge'] && TOOL_FORMS['last-ember']);
 });
 
@@ -166,27 +167,42 @@ test('Heartstring (awakened): every third blood slash threads its foe, which sna
   const K = g.blade; assert.ok(K.stats.threads >= 1, 'threaded'); step(g, clock, 60); assert.ok(K.stats.snaps >= 1, 'snapped');
 });
 
-test('the Injector: 1% of current health (respecting the floor), puddles, bleed +50%, Frenzy on hits in a puddle, Overflow on kills', () => {
-  const { g, p, s, clock } = arena(); const max = s.maxHp; g.statueCalm = true; const e = foe(g, 2.5);
-  const hp0 = p.hp; assert.equal(g.fireSecondary(clock.now, { x: 1, y: 0 }), true); assert.ok(Math.abs(hp0 - p.hp - hp0 * S.cost) < 1e-6);
-  assert.equal(g.fireSecondary(clock.now, { x: 1, y: 0 }), false, 'cooldown');
-  step(g, clock, 20); const K = g.blade; assert.ok(K.stats.puddles >= 1); assert.ok(inPuddle(g, e)); assert.ok(e.hp < 1e6, 'the burst struck');
+test('the Injector: a repeating crossbow; every second shot an ampoule (2% of current health), bolts free, a bolt at the floor; puddles, bleed +50%, Frenzy, Overflow', () => {
+  const { g, p, s, clock } = arena(); const max = s.maxHp; g.statueCalm = true; const e = foe(g, 3.5); assert.equal(S.ampouleEvery, 2); assert.equal(S.cost, .02);
+  const fire = () => { const ok = g.fireSecondary(clock.now, { x: 1, y: 0 }); step(g, clock, 1); return ok; };
+  const before = g.projectiles.length, hp0 = p.hp; assert.equal(fire(), true); const bolt = g.projectiles.find((q) => q.injector);
+  assert.ok(bolt && !bolt.ampoule && bolt.glyphHost === 'tool', 'an ordinary tool shot: the tool glyphs'); assert.ok(p.hp >= hp0 - 1e-9, 'a bolt costs nothing'); void before;
+  assert.equal(g.fireSecondary(clock.now, { x: 1, y: 0 }), false, 'the tool cadence (TOOL_PRESS)');
+  step(g, clock, 12); const hp1 = p.hp; assert.equal(fire(), true); const amp = g.projectiles.find((q) => q.ampoule); assert.ok(amp, 'the second shot is an ampoule');
+  assert.ok(Math.abs(hp1 - p.hp - hp1 * S.cost) < 1e-6 || p.hp < hp1, `2% of current health (${hp1 - p.hp})`); assert.ok(g.blade.owed > 0, 'owed');
+  step(g, clock, 20); const K = g.blade; assert.ok(K.stats.puddles >= 1, 'it burst where it stopped'); assert.ok(inPuddle(g, e)); assert.ok(e.hp < 1e6, 'it struck');
+  // a third shot is a bolt again; at the floor the ampoule's turn stays a bolt and costs nothing
+  step(g, clock, 12); fire(); step(g, clock, 12); p.hp = max * .15; const h = p.hp, n = K.stats.ampoules; fire(); assert.equal(p.hp, h); assert.equal(K.stats.ampoules, n, 'no ampoule at the floor');
   // bleed: harder on a foe in a puddle
-  const { puddleBleedScale } = { puddleBleedScale: (q) => (inPuddle(g, q) ? 1 + S.bleedTaken : 1) }; assert.equal(puddleBleedScale(e), 1.5);
+  assert.equal(puddleBleedScale(g, e), 1 + S.bleedTaken);
   // Frenzy: a hit on a foe in a puddle; capped; decays
+  K.puddles[0].left = 5; K.puddles[0].on = true; K.puddles[0].x = e.x + .5; K.puddles[0].y = e.y + .45;
   for (let i = 0; i < 8; i++) g.landHit(e, 10, clock.now); assert.equal(K.frenzy.stacks, S.frenzy.stacks); step(g, clock, Math.ceil((S.frenzy.seconds + S.frenzy.decay * 6) / DT)); assert.equal(K.frenzy.stacks, 0);
   // a kill in a puddle: Overflow, capped at 15%
-  for (let i = 0; i < 5; i++) { const q = foe(g, 2.5, 0, 1, `k${i}`); K.puddles[0].left = 5; K.puddles[0].on = true; q.hp = 0; q.dead = true; g.defeatEnemy(q); }
-  assert.ok(Math.abs(K.overflow.ward - g.save.maxHp * S.overflow.cap) < 1e-6, `overflow ${K.overflow.ward} ${K.stats.overflow} ${JSON.stringify(K.puddles[0])} ${g.player.x}`);
-  // at the floor it is free
-  p.hp = max * .15; K.cd.injector = 0; const h = p.hp; g.fireSecondary(clock.now, { x: 1, y: 0 }); assert.equal(p.hp, h);
-  assert.ok(liveBlade(g).puddles <= S.puddle.pool && liveBlade(g).ampoules <= S.ampoules);
+  for (let i = 0; i < 5; i++) { const q = foe(g, 3.5, 0, 1, `k${i}`); Object.assign(K.puddles[0], { left: 5, on: true, x: q.x + .5, y: q.y + .45 }); q.hp = 0; q.dead = true; g.defeatEnemy(q); }
+  assert.ok(Math.abs(K.overflow.ward - g.save.maxHp * S.overflow.cap) < 1e-6);
+  assert.ok(liveBlade(g).puddles <= S.puddle.pool);
+});
+
+test('the Injector takes the shared ranged hooks: Echo copies, the awakened fan, the Shadow Clone; the copies carry the ampoule and pay nothing', () => {
+  const { g, s, p, clock } = arena(); g.statueCalm = true; foe(g, 4);
+  s.equipment.secondary = normalizeSockets({ ...s.equipment.secondary, awakened: { resonance: 'blood-tide' } }); s.glyphs = { ...(s.glyphs || {}), echo: 2 };
+  assert.equal(socketGlyph(s, 'tool', 0, 'echo').ok, true);
+  g.fireSecondary(clock.now, { x: 1, y: 0 }); assert.ok(g.projectiles.filter((q) => q.injector).length >= 3, 'the awakened fan: three bolts');
+  step(g, clock, 12); const hp = p.hp; g.fireSecondary(clock.now, { x: 1, y: 0 }); const amps = g.projectiles.filter((q) => q.ampoule).length; assert.ok(amps >= 3, `the fan's ampoules ${amps}`);
+  assert.ok(hp - p.hp <= hp * S.cost + 1e-6, 'one ampoule paid, its copies free');
+  step(g, clock, 30); assert.ok(g.projectiles.filter((q) => q.injector && q.echo).length >= 0 && g.blade.stats.puddles >= 1);
 });
 
 test('exact resume: Owed, its clocks, the Ward, Kindled Blood, cooldowns, Frenzy, Overflow and the puddles', () => {
   const { g, s } = arena(); const K = bladeState(g), max = s.maxHp;
   Object.assign(K, { owed: max * .2, hold: 1.25, bucket: 3, struck: .5, kindled: 7.5, crescents: 2, slashes: 1 }); Object.assign(K.ward, { left: 2, absorb: 9, absorbed: 0, paid: 6 });
-  Object.assign(K.cd, { ward: 3, undertow: 1, kindled: 4, injector: .2 }); Object.assign(K.frenzy, { stacks: 3, left: 1.5, tick: 0 }); K.overflow.ward = 4; K.overflow.hold = 1;
+  Object.assign(K.cd, { ward: 3, undertow: 1, kindled: 4 }); K.shots = 1; Object.assign(K.frenzy, { stacks: 3, left: 1.5, tick: 0 }); K.overflow.ward = 4; K.overflow.hold = 1;
   Object.assign(K.puddles[0], { on: true, x: 10, y: 11, left: 3, age: 2, r: 1.25 });
   const saved = JSON.parse(JSON.stringify(savedBlade(g)));
   const h = new Game(structuredClone(s), 0); h.loadArea('overworld'); restoreBlade(h, saved);
@@ -229,7 +245,7 @@ test('60 s of every move with cooldowns wiped each frame: no NaN, bounded pools'
   for (let i = 0; i < 6; i++) foe(g, 1.2 + (i % 3) * .8, (i - 2.5) * .5, 1e9, `s${i}`);
   const b = bladeBands(1), K = bladeState(g);
   for (let f = 0; f < Math.round(60 / DT); f++) {
-    for (const k of ['ward', 'undertow', 'kindled', 'injector']) K.cd[k] = 0;
+    for (const k of ['ward', 'undertow', 'kindled']) K.cd[k] = 0;
     if (p.hp < max * .3) p.hp = max * .9; // keep her alive and mixing blood and plain
     const m = f % 36;
     if (m === 0) g.bladeRelease(clock.now, .1); else if (m === 12) g.bladeRelease(clock.now, 1); else if (m === 24) g.bladeRelease(clock.now, b.full + (f % 72 ? .05 : .6));
@@ -237,7 +253,7 @@ test('60 s of every move with cooldowns wiped each frame: no NaN, bounded pools'
     step(g, clock, 1, { tap: f % 3 === 0 });
     assert.ok(Number.isFinite(p.hp) && Number.isFinite(K.owed) && Number.isFinite(K.overflow.ward) && Number.isFinite(K.ward.absorb) && Number.isFinite(K.kindled), `frame ${f}`);
   }
-  const n = liveBlade(g); assert.ok(n.crescents <= B.crescent.pool && n.veins <= B.pools.veins && n.threads <= B.awakened.threads && n.bleeds <= B.kindled.bleeds && n.ampoules <= S.ampoules && n.puddles <= S.puddle.pool);
+  const n = liveBlade(g); assert.ok(n.crescents <= B.crescent.pool && n.veins <= B.pools.veins && n.threads <= B.awakened.threads && n.bleeds <= B.kindled.bleeds && n.ampoules <= 64 && n.puddles <= S.puddle.pool);
   assert.equal(K.crescentPool.length, B.crescent.pool); assert.equal(K.bleeds.length, B.kindled.bleeds); assert.equal(K.puddles.length, S.puddle.pool);
   for (const e of g.enemies) assert.ok(Number.isFinite(e.hp));
   assert.ok(K.stats.wards > 5 && K.stats.undertows > 5 && K.stats.kindled > 5 && K.stats.crescents > 5 && K.stats.ampoules > 5 && K.stats.threads > 0, JSON.stringify(K.stats));

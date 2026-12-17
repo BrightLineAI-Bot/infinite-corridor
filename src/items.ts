@@ -64,7 +64,7 @@ export const isGreatbow=(item)=>!!item&&(item.id===GREATBOW_ITEM.key||item.name=
 // other number lives in trephining-blade.ts TREPHINING_BLADE.
 export const TREPHINING_ITEM=Object.freeze({name:'Trephining Blade',key:'primary-trephining-blade',property:'garnet',profile:Object.freeze({shape:'arc',range:1.8,arc:150,damage:9})});
 export const isTrephiningBlade=(item)=>!!item&&(item.id===TREPHINING_ITEM.key||item.name===TREPHINING_ITEM.name||String(item.id||'').startsWith(`${TREPHINING_ITEM.key}-`));
-export const INJECTOR_ITEM=Object.freeze({name:'Injector',key:'secondary-injector',property:'ampoule',damage:8,cooldown:.75});
+export const INJECTOR_ITEM=Object.freeze({name:'Injector',key:'secondary-injector',property:'ampoule',damage:9,share:1.05,speed:15,range:7}); // a repeating hand crossbow: its bolt (the tool cadence, TOOL_PRESS)
 export const isInjector=(item)=>!!item&&(item.id===INJECTOR_ITEM.key||item.name===INJECTOR_ITEM.name||String(item.id||'').startsWith(`${INJECTOR_ITEM.key}-`));
 // save.trephiningBlade = { v: 1, unlocked, forged, injectorForged, find } (additive at schema 14; types.ts freshSave and migrateSave).
 // Unknown fields kept, idempotent; a broken find is dropped; a later version is kept as it is.
@@ -141,7 +141,7 @@ export const RANGED_WEAPONS={'spark-coil':{name:'Spark Coil',damage:8,share:1.6,
  'secondary-storm-winder':{name:STORM_WINDER.name,damage:STORM_WINDER.damage,speed:0,lifetime:0,cooldown:STORM_WINDER.tap.cooldown,damageType:'magic',path:'portal',stormWinder:true}/* the Storm Winder (storm-winder.ts): portals, never fired; a Might + Focus tool */,
  'secondary-zipcaster':{name:ZIPCASTER.name,damage:ZIPCASTER.damage,speed:0,lifetime:0,cooldown:ZIPCASTER.cooldown,damageType:'physical',path:'rocket',zipcaster:true}/* the Zipcaster (zipcaster.ts): homing rockets from its own pool; Might and Finesse */,
  'secondary-cloudfront':{name:CLOUDFRONT.name,damage:CLOUDFRONT.damage,speed:0,lifetime:0,cooldown:CLOUDFRONT.split.cooldown,damageType:'magic',path:'cloud',cloudfront:true}/* the Cloudfront (cloudfront.ts): storm clouds that strike on their own; never fired; a magic tool (Focus) */,
- [INJECTOR_ITEM.key]:{name:INJECTOR_ITEM.name,damage:INJECTOR_ITEM.damage,speed:0,lifetime:0,cooldown:INJECTOR_ITEM.cooldown,damageType:'physical',path:'ampoule',injector:true}/* the Injector (trephining-blade.ts): ampoules from its own pool; Might + Vigor */,
+ [INJECTOR_ITEM.key]:{name:INJECTOR_ITEM.name,damage:INJECTOR_ITEM.damage,share:INJECTOR_ITEM.share,speed:INJECTOR_ITEM.speed,lifetime:INJECTOR_ITEM.range/INJECTOR_ITEM.speed,damageType:'physical',path:'straight',injector:true}/* the Injector (trephining-blade.ts): an ordinary shot tool (tool-shots.ts fireSimpleShot); every second shot an ampoule (injectorShot); Vigor + lesser Might */,
  'secondary-carbine':{name:'Carbine',damage:CARBINE.base,speed:CARBINE.speed,lifetime:CARBINE.range/CARBINE.speed,cooldown:CARBINE.cadence,damageType:'magic',path:'straight',carbine:true}/* the profile of a Spark Coil at +CARBINE_RANK (tool-forms.ts CARBINE: a stamina tool, Finesse; its numbers live there) */};
 // Release 533 (Tim: "the needle caster... after +6 it gets upgraded to a blunderbuss... 3 shots at once"): a Needle Caster
 // reaching +BLUNDERBUSS_RANK becomes a Blunderbuss (normalizeItemUpgrade renames it; rangedWeapon gives the three-pellet cone).

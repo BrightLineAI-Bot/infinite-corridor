@@ -122,6 +122,7 @@ export function fireSimpleShot(game, now = 0, direction = null, action = null) {
   });
   const shot = preparedProjectiles[preparedProjectiles.length - 1];
   if (weapon.legs) spindleLegs(shot, weapon, reachMultiplier); // the Lumen Spindle
+  if (weapon.injector) game.injectorShot?.(shot, now); // the Injector (trephining-blade.ts): every second shot an ampoule, paid in blood; before the copies, which carry it
   if(toolVisual&&toolKind){toolVisual.toolShotId=shot.id;if(toolKind==='rift-bombard')shot.visualFlight={v:1,duration:shot.life};}
   shot.damage = Math.max(1, Math.round(shot.damage * glyphs.mods.damage));
   if (round === "empowered") { shot.damage = Math.max(1, Math.round(shot.damage * roundDamage(round))); shot.empowered = true; } // ROUNDS.empowered.damage: before the copies below, so pellets, Echoes, fan and clone carry it

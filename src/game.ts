@@ -84,9 +84,9 @@ import { layMoonbeamFind, moonbeamScent, openMoonbeamShrine, forgeMoonbeam, gift
 import { GREATBOW, greatbowState, greatbowPress, tickGreatbow, clearGreatbow, greatbowMoveScale, greatbowSpread, savedGreatbow, restoreGreatbow } from "./greatbow.ts"; // the Greatbow (2026-12-09)
 import { layGreatbowFind, greatbowScent, openGreatbowShrine, forgeGreatbow } from "./greatbow-find.ts";
 import { isGreatbow } from "./items.ts";
-import { TREPHINING_BLADE, bladeState, tickBlade, clearBlade, bladeContact, bladeSlashHits, bladeHit, bladeDamageScale, bladeTempo, bladeLeechScale, bladeAbsorb, bladeStruck, bladeCounter, bladeLandHit, bladeFoeFell, bladeHoldTick as bladeLadderTick, bladeRelease as bladeLadderRelease, injectorPress, savedBlade, restoreBlade, bloodReady, frenzyScale } from "./trephining-blade.ts"; // the Trephining Blade and the Injector (2026-12-17)
+import { TREPHINING_BLADE, bladeState, tickBlade, clearBlade, bladeContact, bladeSlashHits, bladeHit, bladeDamageScale, bladeTempo, bladeLeechScale, bladeAbsorb, bladeStruck, bladeCounter, bladeLandHit, bladeFoeFell, bladeHoldTick as bladeLadderTick, bladeRelease as bladeLadderRelease, injectorShot, injectorBurst, savedBlade, restoreBlade, bloodReady, frenzyScale } from "./trephining-blade.ts"; // the Trephining Blade and the Injector (2026-12-17)
 import { layBladeFind, bladeScent, openBladeShrine, forgeBlade, forgeInjector } from "./trephining-blade-find.ts";
-import { isTrephiningBlade, isInjector, INJECTOR_ITEM } from "./items.ts";
+import { isTrephiningBlade, isInjector } from "./items.ts";
 import { ARCHITECTS_COMPASS, compassState, compassPress, tickCompass, clearCompass, compassStepBlocked, compassFooting, isCompassItem } from "./architects-compass.ts"; // the Architect's Compass (2026-12-12)
 import { layCompassFind, compassScent, openCompassCairn, forgeCompass } from "./architects-compass-find.ts";
 import { relicDropOnKill } from "./relic-drops-run.ts"; // relic drops (Unreleased): strong foes drop found relics
@@ -11104,7 +11104,6 @@ export class Game {
     if (this.minesOn()) { const accepted = minesPress(this, now, direction, action); return accepted; }
     if (this.cloudOn()) { if (this._attackFiring) return false; const did = cloudPress(this, now, this.shotAim(direction)); if (did) this.cancelConsumeVisual("tool"); return !!did; } // cloudfront.ts: split, pop and (awakened) the wave, from the Tool button only: Attack never touches the Cloudfront, even as the active slot (Tim, 2026-12-04: a tool, not a weapon); the clouds strike on their own
     if (this.zipOn()) { const accepted = zipPress(this, now, this.shotAim(direction)); if (accepted) this.cancelConsumeVisual(this._attackFiring ? "attack" : "tool"); return accepted; } // zipcaster.ts: homing rockets from its own pool (never the shared shot list, so Cluster Shell and the rounds never read them)
-    if (this.injectorOn()) { const ok = injectorPress(this, now, this.shotAim(direction)); if (ok) this.cancelConsumeVisual(this._attackFiring ? "attack" : "tool"); return ok; } // trephining-blade.ts: the Injector's ampoules
     if (isStormWinder(this.save.equipment?.secondary)) return winderPress(this, now, direction, action); // storm-winder.ts: a tap opens a portal under a foe; a hold steps through one to it // plague-mines.ts: a tap lays a mine; with mines out, a hold bursts them all
     if (this.isOrrery()) { const accepted=orreryPress(this, now, direction, action); if(accepted)this.cancelConsumeVisual('tool'); return accepted; } // tool-forms.ts: the Aether Orrery's own tap, halo and charge
     return fireSimpleShot(this, now, direction, action); // tool-shots.ts: Spark Coil, Needle Caster, Blunderbuss, Lumen Spindle, Rift Bombard
@@ -11324,9 +11323,7 @@ export class Game {
     return actual;
   }
   injectorOn() { return isInjector(this.save.equipment?.secondary); }
-  injectorPower(now = this.lastUpdateNow || 0) { return TREPHINING_BLADE.injector.share * this.toolMight() * this.emberScale() * (INJECTOR_ITEM.damage + this.toolBonus("melee")) * this.glyphLoadout("tool").mods.damage * (1 + armorGlyphBonus(this.save).attackDamage) * frenzyScale(this) * (now < (this.boxingUntil || 0) ? 1 + (BRAWLER["shadow-boxing"].damage || 0) : 1); }
-  injectorBlow(e, amount, now = this.lastUpdateNow || 0) { return this.mineBlow(e, amount, now, true, .1); } // the tool's blow: tool glyphs, a hit with on-hit effects
-  injectorFired(now, d) { const p = this.player; p.attackUntil = now + 220; p.meleeUntil = 0; p.meleeStrike = null; const v = stampAttackVisual(p, "emitter", 220, d); if (v) v.toolAppearance = { v: 1, kind: "injector" }; }
+  injectorShot(shot) { return injectorShot(this, shot); } // tool-shots.ts: every second Injector shot an ampoule
   // The Architect's Compass (architects-compass.ts ARCHITECTS_COMPASS): the hooks its rules call. Runtime game.compass; never saved.
   compassEquipped() { return isCompassItem(this.save.equipment?.primary) && this.save.activeWeaponSlot !== "secondary"; }
   compassBlocked(now = this.lastUpdateNow || 0) { return this.moonbeamBlocked(now); }
@@ -14141,6 +14138,7 @@ export class Game {
     if (this.save.watcher?.mantle) this.mantleFrame(dt); // the Watcher's arc, step 10: the Mantle holds the shots that come near before they land (watcher-mantle.ts)
     this.riderUp(); // release 748: hostile shots, blasts and auras meet the rider where drawn
     if(!fellIntoHazard&&this.projectiles.length)this.projectiles = advanceEnemyProjectileBehaviors(this.projectiles,p,dt,{cap:this.area==="dungeon"?32:64});
+    const amps = (this._ampoules ||= []); amps.length = 0; if (this.blade) for (const q of this.projectiles) if (q.ampoule) amps.push(q); // the Injector's ampoules in flight (trephining-blade.ts): one that leaves the list below bursts where it stopped
     if(!fellIntoHazard&&this.projectiles.length)this.projectiles = updateProjectiles(
       this.projectiles,
       this.enemies,
@@ -14170,6 +14168,7 @@ export class Game {
       wayfarerDamage, // Tim 2026-11-11: the Wayfarer's shots land at WAYFARER_DAMAGE.scale (hostile shots never reach foes)
       this.shotOccluder(), // Close View only: raised ground stops the Wayfarer's shots (tool-forms.ts RANGED_OCCLUSION)
     );
+    for (let i = 0; i < amps.length; i++) { const q = amps[i]; if (q.dead || !this.projectiles.includes(q)) injectorBurst(this, q); } amps.length = 0; // an ampoule ended: its puddle where it stopped
     for(const fx of this.effects)if(fx.hostile&&!fx.hitPlayer&&Math.hypot(p.x+.5-fx.x,p.y+.52-fx.y)<=fx.radius){fx.hitPlayer=true;const safe=sanctuary&&Math.hypot(p.x-sanctuary.x,p.y-sanctuary.y)<sanctuary.radius;if(!safe&&!this.statueCalm&&now>(p.invulnerableUntil||0)){const owner=fx.ownerId?this.enemies.find(q=>q.id===fx.ownerId)||null:null;p.hp-=Math.max(1,Math.ceil(fx.damage*damageTakenScale(this.save,this.guardRemaining>0,characterStats(this.save),this.vortexCut(owner))));this.noteHurtVisualImpact();this.parryBlow(owner,now,fx.damage);p.invulnerableUntil=now+700}} // Power Aegis: a blast goes back to whoever loosed it
     const hammerState=this.resolveHammerfallStartup(),hammerObserved=hammerState.status==='pending'?hammerState.effect:null;this._hammerfallObserved=hammerObserved;
     if(this.effects.length)this.tickHammerClaps(dt); // the awakened Hammerfall's clap: its closing lines draw foes in (brawler-spells.ts HAMMER_CLAP.pull)

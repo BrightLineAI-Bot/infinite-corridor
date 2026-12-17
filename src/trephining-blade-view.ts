@@ -173,10 +173,16 @@ export function drawBladeEffects(ctx, game, toScreen, s, t) {
         ctx.fillStyle = hot ? L.ember : L.blood; ctx.beginPath(); ctx.arc(bx, by, R, a - C.arc, a + C.arc); ctx.arc(bx - c.dx * R * .45, by - c.dy * R * .45, R * .85, a + C.arc * .9, a - C.arc * .9, true); ctx.closePath(); ctx.fill(); }
       ctx.globalAlpha = 1; ctx.strokeStyle = L.wineDeep; ctx.lineWidth = Math.max(1.5, s * .03); ctx.beginPath(); ctx.arc(cx, cy, R, a - C.arc, a + C.arc); ctx.stroke(); // the dark outer edge
       ctx.globalAlpha = .95; ctx.strokeStyle = hot ? L.emberHot : L.rose; ctx.lineWidth = Math.max(1.5, s * .045); ctx.beginPath(); ctx.arc(cx - c.dx * R * .08, cy - c.dy * R * .08, R * .9, a - C.arc * .7, a + C.arc * .7); ctx.stroke(); }
-    // ampoules in flight: a small garnet vial, a glint
-    for (const am of K.ampoules) { if (!am.on) continue; const [ax, ay] = toScreen(am), a = Math.atan2(am.dy, am.dx) + (still ? 0 : am.age * 14);
-      ctx.globalAlpha = .35; ctx.strokeStyle = L.blood; ctx.lineWidth = Math.max(1.5, s * .04); ctx.beginPath(); ctx.moveTo(ax - am.dx * s * .6, ay - s * .2 - am.dy * s * .6); ctx.lineTo(ax, ay - s * .25); ctx.stroke(); // its streak
-      ctx.save(); ctx.translate(ax, ay - s * .25); ctx.rotate(a); ctx.globalAlpha = 1; ctx.fillStyle = L.wineDeep; ctx.fillRect(-s * .13, -s * .065, s * .26, s * .13); ctx.fillStyle = L.glass; ctx.fillRect(-s * .12, -s * .055, s * .24, s * .11); ctx.fillStyle = L.steel; ctx.fillRect(s * .1, -s * .045, s * .05, s * .09); ctx.fillStyle = L.roseGlow; ctx.fillRect(-s * .08, -s * .04, s * .1, s * .025); ctx.restore(); }
+    // the Injector's shots (in the shared shot list): a bolt (a dark shaft, a steel head, pale fletching) or a garnet ampoule
+    for (const q of game.projectiles || []) { if (!q.injector || q.dead) continue; const [ax, ay] = toScreen(q), m = Math.hypot(q.dx, q.dy) || 1, ux = q.dx / m, uy = q.dy / m, lift = s * .25, gx = ax, gy = ay - lift;
+      if (q.ampoule) { const a = Math.atan2(uy, ux) + (still ? 0 : (q.age || 0) * 14);
+        ctx.globalAlpha = .35; ctx.strokeStyle = L.blood; ctx.lineWidth = Math.max(1.5, s * .04); ctx.beginPath(); ctx.moveTo(ax - ux * s * .6, ay - s * .2 - uy * s * .6); ctx.lineTo(gx, gy); ctx.stroke(); // its streak
+        ctx.save(); ctx.translate(gx, gy); ctx.rotate(a); ctx.globalAlpha = 1; ctx.fillStyle = L.wineDeep; ctx.fillRect(-s * .13, -s * .065, s * .26, s * .13); ctx.fillStyle = L.glass; ctx.fillRect(-s * .12, -s * .055, s * .24, s * .11); ctx.fillStyle = L.steel; ctx.fillRect(s * .1, -s * .045, s * .05, s * .09); ctx.fillStyle = L.roseGlow; ctx.fillRect(-s * .08, -s * .04, s * .1, s * .025); ctx.restore(); }
+      else { const L2 = s * .56, tx = gx + ux * L2 * .5, ty = gy + uy * L2 * .5, bx = gx - ux * L2 * .5, by = gy - uy * L2 * .5, nx = -uy * s * .05, ny = ux * s * .05;
+        ctx.globalAlpha = .3; ctx.strokeStyle = L.steel; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(bx - ux * s * .4, by - uy * s * .4); ctx.lineTo(bx, by); ctx.stroke(); // the air it cuts
+        ctx.globalAlpha = 1; ctx.strokeStyle = '#4a3326'; ctx.lineWidth = Math.max(2.5, s * .06); ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(tx, ty); ctx.stroke(); // the shaft
+        ctx.fillStyle = L.steel; ctx.beginPath(); ctx.moveTo(tx + ux * s * .12, ty + uy * s * .12); ctx.lineTo(tx + nx, ty + ny); ctx.lineTo(tx - nx, ty - ny); ctx.closePath(); ctx.fill(); // the head
+        ctx.fillStyle = L.rose; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx - ux * s * .1 + nx * 1.6, by - uy * s * .1 + ny * 1.6); ctx.lineTo(bx + ux * s * .05, by + uy * s * .05); ctx.lineTo(bx - ux * s * .1 - nx * 1.6, by - uy * s * .1 - ny * 1.6); ctx.closePath(); ctx.fill(); } } // the fletching
     // flashes: the ward setting, the undertow's pulse, Kindled Blood's ignition, a crescent's end, a snap, an ampoule breaking
     for (const q of K.flashes) { if (!(q.life > 0)) continue; const k = q.life / q.max, [x, y] = toScreen(q), R = q.r * s * (still ? 1 : 1.25 - .25 * k);
       const col = q.kind === 'kindled' ? L.ember : q.kind === 'ward' || q.kind === 'snap' ? L.rose : L.blood;

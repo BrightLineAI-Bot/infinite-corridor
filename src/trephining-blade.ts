@@ -1,5 +1,5 @@
 // The Trephining Blade and the Injector (Tim, 2026-12-17; corrections the same day). A primary blade that spends her own blood,
-// and its companion tool. Every number is in TREPHINING_BLADE below; game.ts supplies the hooks (bladeBlow, injectorBlow, artOpen,
+// and its companion tool. Every number is in TREPHINING_BLADE below; game.ts supplies the hooks (bladeBlow, injectorShot, artOpen,
 // artAim, reachLock, chargeQuicken, bladeVisual, orreryWhere) and calls in at the swing's contact, on each hit, in the frame's
 // damage tally and every frame. trephining-blade-view.ts draws it; trephining-blade-find.ts finds and forges it.
 //
@@ -30,16 +30,20 @@
 //    bar warns when the next slash would) and adds a berserker bonus: none above `martyr.none` of maximum health, rising to
 //    +`martyr.max` at `martyr.full` and below. Last Ember (`lastEmber`): below `lastEmber.below` of maximum health, Kindled Blood
 //    costs no health.
-// 8. THE INJECTOR (a tool): a hand crossbow firing blood-glass ampoules (`injector`). An ampoule costs `injector.cost` of current
-//    health (respecting the floor; at the floor it is free; owed like a slash's), bursts on the first foe, a wall or at its
-//    range, and leaves a puddle (`injector.puddle`, a fixed pool). Foes in a puddle bleed harder (× 1 + `injector.bleedTaken`);
-//    damaging a foe in a puddle gives her a Frenzy stack (`injector.frenzy`: + `per` damage each, up to `stacks`, decaying after
+// 8. THE INJECTOR (a tool): a repeating hand crossbow. Its shots are ordinary tool shots (tool-shots.ts fireSimpleShot, items.ts
+//    RANGED_WEAPONS: the tool cadence, tool glyphs, Echo copies, the awakened fan, Charged Air, the Shadow Clone), scaling with
+//    Vigor as the Blade does. Every `injector.ampouleEvery`-th shot is a blood-glass ampoule instead of a bolt (injectorShot): it
+//    costs `injector.cost` of current health (owed like a slash; never across the floor: at the floor it stays a bolt), strikes
+//    the first foe it meets, and where it ends (a foe, a wall, its range: game.ts finds it gone from the shot list) it bursts
+//    into a puddle (`injector.puddle`, a fixed pool). Foes in a puddle bleed harder (× 1 + `injector.bleedTaken`); damaging a
+//    foe in a puddle gives her a Frenzy stack (`injector.frenzy`: + `per` damage each, up to `stacks`, decaying after
 //    `seconds`); killing a foe in a puddle adds to Overflow, a ward of `injector.overflow.perKill` of maximum health a kill, at
 //    most `overflow.cap`, fading slowly. The Overflow and the Clotted Ward take blows in the frame's absorb chain.
 //
-// Bounded: crescents, veins, threads, bleeds, ampoules and puddles are fixed pools made once; nothing allocates per frame.
+// Bounded: crescents, veins, threads, bleeds and puddles are fixed pools made once (the Injector's shots live in the shared,
+// capped shot list); nothing allocates per frame.
 // Runtime game.blade; saved for exact resume (savedBlade): Owed and its clocks, the Ward, Kindled Blood, the cooldowns, Frenzy,
-// Overflow, the counters and the puddles in their area. Crescents, veins, threads, ampoules in flight and bleeds end on a reload.
+// Overflow, the counters and the puddles in their area. Crescents, veins, threads and bleeds end on a reload.
 // A new area ends what is in flight and the puddles; what is hers (Owed, the Ward, Kindled Blood, Overflow) stays. Death ends all.
 import { unharmablePerson } from './townsfolk.ts';
 import { latticePassives } from './transit-lattice.ts';
@@ -60,7 +64,7 @@ export const TREPHINING_BLADE = f({
   // the one table every weighted swing reads (kept there so the Close View cut path does not import this module).
   crescent: f({ share: 1.4, range: 3, speed: 11, radius: .42, pierce: 2, start: .5, split: f({ every: 3, count: 3, spread: .38 }), pool: 12, stun: .1 }),
   owed: f({ cap: .35, hold: 2, drain: .15, reclaim: .25, perSec: .06, struck: f({ mul: 2, seconds: 1.2, take: 1 / 3 }), counter: f({ mul: 3, seconds: 1.2 }) }),
-  leech: .5,
+  leech: .25, // Tim, 2026-12-17: a quarter (was a half)
   bands: f({ small: .6, full: 2, max: 2.8 }),
   breath: f({ span: 2, longCap: 1.6 }),
   ward: f({ cost: .06, absorb: 3, seconds: 5, cooldown: 8, refund: .04 }),
@@ -73,7 +77,8 @@ export const TREPHINING_BLADE = f({
   lastEmber: f({ id: 'last-ember', field: 'field:last-ember', name: 'Last Ember', below: .3 }),
   injector: f({
     key: INJECTOR_ITEM.key, name: INJECTOR_ITEM.name, property: INJECTOR_ITEM.property,
-    cost: .01, cooldown: INJECTOR_ITEM.cooldown, damage: INJECTOR_ITEM.damage, share: 1.1, speed: 13, range: 6.5, radius: .32, burst: .9, ampoules: 6,
+    cost: .02, ampouleEvery: 2, // every second shot an ampoule, 2% of current health (Tim, 2026-12-17); bolts cost nothing
+    // the bolt's numbers (damage, share, speed, range) are items.ts INJECTOR_ITEM / RANGED_WEAPONS, as every shot tool's
     puddle: f({ radius: 1.25, life: 5, pool: 4, merge: .8 }),
     bleedTaken: .5,
     frenzy: f({ per: .04, stacks: 5, seconds: 3, decay: .5 }),
@@ -117,21 +122,19 @@ const newCrescent = () => ({ on: false, x: 0, y: 0, dx: 1, dy: 0, left: 0, power
 const newVein = () => ({ on: false, foe: null, x: 0, y: 0, t: 0, ticks: 0, power: 0, erupted: false, age: 0, seed: 0 });
 const newThread = () => ({ on: false, foe: null, left: 0, power: 0, x0: 0, y0: 0, age: 0 });
 const newBleed = () => ({ on: false, foe: null, left: 0, tick: 0, amount: 0 });
-const newAmpoule = () => ({ on: false, x: 0, y: 0, dx: 1, dy: 0, left: 0, power: 0, age: 0 });
 const newPuddle = () => ({ on: false, x: 0, y: 0, left: 0, age: 0, r: 0, seed: 0 });
 export function bladeState(game) {
   return (game.blade ||= {
     where: typeof game.orreryWhere === 'function' ? game.orreryWhere() : '',
     owed: 0, hold: 0, bucket: 0, struck: 0, counter: 0,
     ward: { left: 0, absorb: 0, absorbed: 0, paid: 0 }, kindled: 0,
-    cd: { ward: 0, undertow: 0, kindled: 0, injector: 0 },
+    cd: { ward: 0, undertow: 0, kindled: 0 }, shots: 0,
     frenzy: { stacks: 0, left: 0, tick: 0 }, overflow: { ward: 0, hold: 0 },
     crescents: 0, slashes: 0, threadDue: false, seq: 0, band: '', bandFlash: 0, warn: 0, noBlood: 0,
     crescentPool: Array.from({ length: B.crescent.pool }, newCrescent),
     veins: Array.from({ length: B.pools.veins }, newVein),
     threads: Array.from({ length: B.awakened.threads }, newThread),
     bleeds: Array.from({ length: B.kindled.bleeds }, newBleed),
-    ampoules: Array.from({ length: S.ampoules }, newAmpoule),
     puddles: Array.from({ length: S.puddle.pool }, newPuddle),
     flashes: Array.from({ length: 10 }, () => ({ life: 0, max: 1, kind: '', x: 0, y: 0, r: 0 })),
     stats: { paid: 0, reclaimed: 0, crescents: 0, splits: 0, wards: 0, undertows: 0, kindled: 0, perfects: 0, threads: 0, snaps: 0, bleedTicks: 0, ampoules: 0, puddles: 0, overflow: 0, frenzy: 0, noBlood: 0, absorbed: 0, refunds: 0 },
@@ -144,7 +147,6 @@ export function clearBladeField(game) {
   for (const v of K.veins) { v.on = false; v.foe = null; }
   for (const t of K.threads) { t.on = false; t.foe = null; }
   for (const b of K.bleeds) { b.on = false; b.foe = null; }
-  for (const a of K.ampoules) a.on = false;
   for (const p of K.puddles) p.on = false;
   for (const q of K.flashes) q.life = 0;
 }
@@ -161,7 +163,7 @@ export function liveBlade(game) {
   for (const v of K.veins) if (v.on) n.veins++;
   for (const t of K.threads) if (t.on) n.threads++;
   for (const b of K.bleeds) if (b.on) n.bleeds++;
-  for (const a of K.ampoules) if (a.on) n.ampoules++;
+  for (const q of game.projectiles || []) if (q.ampoule) n.ampoules++;
   for (const p of K.puddles) if (p.on) n.puddles++;
   for (const q of K.flashes) if (q.life > 0) n.flashes++;
   return n;
@@ -351,27 +353,26 @@ export function inPuddle(game, e) {
   for (const p of K.puddles) if (p.on && Math.hypot(fx(e) - p.x, fy(e) - p.y) <= p.r + bodyR(e) - .38) return true;
   return false;
 }
-// A press of the Tool: one ampoule along `d` (the lock's way, else the aim). False: on cooldown, or she cannot.
-export function injectorPress(game, now, d) {
-  const K = bladeState(game), p = game.player; if (!(p?.hp > 0) || K.cd.injector > 0) return false;
+// Each Injector shot as tool-shots.ts fireSimpleShot makes it (before its copies): every `ampouleEvery`-th is an ampoule, paid in
+// blood when she can pay (never across the floor; at the floor it stays a bolt). Copies made from it (Echo, the awakened fan, the
+// Shadow Clone) carry the same flags and pay nothing. Returns true for an ampoule.
+export function injectorShot(game, shot) {
+  const K = bladeState(game); shot.injector = true; K.shots = (K.shots + 1) % Math.max(1, S.ampouleEvery);
+  if (K.shots !== 0) return false;
   if (K.where !== whereOf(game)) { clearBladeField(game); K.where = whereOf(game); }
-  K.cd.injector = S.cooldown * (typeof game.toolCooldownScale === 'function' ? Number(game.toolCooldownScale()) || 1 : 1);
-  if (bloodReady(game) || hpOf(game) > floorHp(game)) { const c = martyrOn(game.save) ? hpOf(game) * S.cost : Math.min(hpOf(game) * S.cost, Math.max(0, hpOf(game) - floorHp(game))); take(game, c, true); }
-  const m = Math.hypot(Number(d?.x) || 0, Number(d?.y) || 0), dx = m > 1e-6 ? d.x / m : 1, dy = m > 1e-6 ? d.y / m : 0, a = slotOf(K.ampoules);
-  a.on = true; a.dx = dx; a.dy = dy; a.x = centreX(game) + dx * .4; a.y = centreY(game) + dy * .4; a.left = S.range; a.age = 0;
-  a.power = Math.max(0, Number(typeof game.injectorPower === 'function' ? game.injectorPower(now) : S.damage) || 0); K.stats.ampoules++;
-  if (game.save) game.save.lastAim = { x: dx, y: dy };
-  game.injectorFired?.(now, { x: dx, y: dy }); return true;
+  const hp = hpOf(game), cost = hp * S.cost, floor = floorHp(game);
+  if (!(hp > 0) || !martyrOn(game.save) && hp - cost < floor - 1e-9) return false; // at the floor: an ordinary bolt
+  take(game, cost, true); shot.ampoule = true; shot.pierce = 0; K.stats.ampoules++; return true;
 }
 const whereOf = (game) => (typeof game.orreryWhere === 'function' ? game.orreryWhere() : '');
-function burstAmpoule(game, a, now) {
-  const K = game.blade; a.on = false;
-  for (const e of game.enemies || []) if (hittable(e) && Math.hypot(fx(e) - a.x, fy(e) - a.y) <= S.burst + bodyR(e) - .38) game.injectorBlow?.(e, a.power, now);
+// An ampoule's shot ended (it struck a foe, met a wall or ran its range: game.ts): it bursts into a puddle where it stopped.
+export function injectorBurst(game, shot) {
+  const K = bladeState(game), x = Number(shot?.x), y = Number(shot?.y); if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
   // The puddle: merged into a live one within `merge` (its life renewed), else a free slot, else the oldest.
-  let p = null; for (const q of K.puddles) if (q.on && Math.hypot(q.x - a.x, q.y - a.y) <= S.puddle.merge) { p = q; break; }
+  let p = null; for (const q of K.puddles) if (q.on && Math.hypot(q.x - x, q.y - y) <= S.puddle.merge) { p = q; break; }
   if (!p) { p = K.puddles[0]; for (const q of K.puddles) { if (!q.on) { p = q; break; } if (q.left < p.left) p = q; } p.age = 0; p.seed = (++K.seq * 1.618) % 6.283; }
-  p.on = true; p.x = a.x; p.y = a.y; p.left = S.puddle.life; p.r = S.puddle.radius; K.stats.puddles++;
-  flash(K, 'ampoule', a.x, a.y, S.burst, .35);
+  p.on = true; p.x = x; p.y = y; p.left = S.puddle.life; p.r = S.puddle.radius; K.stats.puddles++;
+  flash(K, 'ampoule', x, y, .9, .35); return p;
 }
 // A hit of hers landed on `e` (game.ts landHit): Frenzy when it stands in a puddle.
 export function bladeLandHit(game, e, now) {
@@ -394,7 +395,7 @@ export function tickBlade(game, dt, now) {
   if (!(p?.hp > 0)) { clearBlade(game); return; }
   for (const q of K.flashes) if (q.life > 0) q.life = Math.max(0, q.life - dt);
   K.bandFlash = Math.max(0, K.bandFlash - dt); K.noBlood = Math.max(0, K.noBlood - dt);
-  const cd = K.cd; cd.ward = Math.max(0, cd.ward - dt); cd.undertow = Math.max(0, cd.undertow - dt); cd.kindled = Math.max(0, cd.kindled - dt); cd.injector = Math.max(0, cd.injector - dt);
+  const cd = K.cd; cd.ward = Math.max(0, cd.ward - dt); cd.undertow = Math.max(0, cd.undertow - dt); cd.kindled = Math.max(0, cd.kindled - dt);
   // Owed: the budget refills, the pool holds then drains, never above what she is missing.
   K.bucket = Math.min(max * B.owed.perSec, K.bucket + max * B.owed.perSec * dt);
   K.struck = Math.max(0, K.struck - dt); K.counter = Math.max(0, K.counter - dt);
@@ -457,16 +458,7 @@ function tickBleeds(game, K, dt, now) {
   }
 }
 function tickInjector(game, K, dt, now) {
-  const step = .2;
-  for (const a of K.ampoules) { if (!a.on) continue; a.age += dt;
-    const dist = Math.min(a.left, S.speed * dt), n = Math.max(1, Math.ceil(dist / step)), d = dist / n;
-    for (let i = 0; i < n && a.on; i++) {
-      const nx = a.x + a.dx * d, ny = a.y + a.dy * d; if (!open(game, nx, ny)) { burstAmpoule(game, a, now); break; }
-      a.x = nx; a.y = ny; a.left -= d;
-      for (const e of game.enemies || []) if (hittable(e) && Math.hypot(fx(e) - a.x, fy(e) - a.y) < S.radius + bodyR(e)) { burstAmpoule(game, a, now); break; }
-    }
-    if (a.on && a.left <= 1e-6) burstAmpoule(game, a, now);
-  }
+  void now;
   for (const p of K.puddles) if (p.on) { p.age += dt; p.left -= dt; if (p.left <= 0) p.on = false; }
 }
 
@@ -475,12 +467,12 @@ const r3 = (n) => Math.round((Number(n) || 0) * 1000) / 1000;
 const num = (v, lo, hi) => Math.max(lo, Math.min(hi, Number.isFinite(Number(v)) ? Number(v) : lo));
 export function savedBlade(game) {
   const K = game?.blade; if (!K) return null;
-  const any = K.owed > 0 || K.ward.left > 0 || K.kindled > 0 || K.cd.ward > 0 || K.cd.undertow > 0 || K.cd.kindled > 0 || K.cd.injector > 0 || K.frenzy.stacks > 0 || K.overflow.ward > 0 || K.crescents > 0 || K.slashes > 0 || K.puddles.some((p) => p.on);
+  const any = K.owed > 0 || K.ward.left > 0 || K.kindled > 0 || K.cd.ward > 0 || K.cd.undertow > 0 || K.cd.kindled > 0 || K.frenzy.stacks > 0 || K.overflow.ward > 0 || K.crescents > 0 || K.slashes > 0 || K.puddles.some((p) => p.on);
   if (!any) return null;
   const puddles = []; for (const p of K.puddles) if (p.on) puddles.push({ x: r3(p.x), y: r3(p.y), left: r3(p.left), age: r3(p.age), r: r3(p.r) });
   return { v: 1, where: K.where, owed: r3(K.owed), hold: r3(K.hold), bucket: r3(K.bucket), struck: r3(K.struck), counter: r3(K.counter),
     ward: { left: r3(K.ward.left), absorb: r3(K.ward.absorb), absorbed: r3(K.ward.absorbed), paid: r3(K.ward.paid) }, kindled: r3(K.kindled),
-    cd: { ward: r3(K.cd.ward), undertow: r3(K.cd.undertow), kindled: r3(K.cd.kindled), injector: r3(K.cd.injector) },
+    cd: { ward: r3(K.cd.ward), undertow: r3(K.cd.undertow), kindled: r3(K.cd.kindled) }, shots: K.shots,
     frenzy: { stacks: K.frenzy.stacks, left: r3(K.frenzy.left), tick: r3(K.frenzy.tick) }, overflow: { ward: r3(K.overflow.ward), hold: r3(K.overflow.hold) },
     crescents: K.crescents % B.crescent.split.every, slashes: K.slashes % B.awakened.every, puddles };
 }
@@ -493,7 +485,7 @@ export function restoreBlade(game, raw) {
   K.struck = num(raw.struck, 0, B.owed.struck.seconds); K.counter = num(raw.counter, 0, B.owed.counter.seconds);
   const w = raw.ward || {}; K.ward.left = num(w.left, 0, B.ward.seconds); K.ward.absorb = num(w.absorb, 0, max * B.ward.cost * B.ward.absorb); K.ward.absorbed = num(w.absorbed, 0, 1e9); K.ward.paid = num(w.paid, 0, max);
   K.kindled = num(raw.kindled, 0, B.kindled.seconds + B.kindled.perfectAdd);
-  const cd = raw.cd || {}; K.cd.ward = num(cd.ward, 0, B.ward.cooldown); K.cd.undertow = num(cd.undertow, 0, B.undertow.cooldown); K.cd.kindled = num(cd.kindled, 0, B.kindled.cooldown); K.cd.injector = num(cd.injector, 0, S.cooldown * 4);
+  const cd = raw.cd || {}; K.cd.ward = num(cd.ward, 0, B.ward.cooldown); K.cd.undertow = num(cd.undertow, 0, B.undertow.cooldown); K.cd.kindled = num(cd.kindled, 0, B.kindled.cooldown); K.shots = Math.floor(num(raw.shots, 0, Math.max(0, S.ampouleEvery - 1)));
   const fr = raw.frenzy || {}; K.frenzy.stacks = Math.floor(num(fr.stacks, 0, S.frenzy.stacks)); K.frenzy.left = num(fr.left, 0, S.frenzy.seconds); K.frenzy.tick = num(fr.tick, 0, S.frenzy.decay);
   const o = raw.overflow || {}; K.overflow.ward = num(o.ward, 0, max * S.overflow.cap); K.overflow.hold = num(o.hold, 0, S.overflow.hold);
   K.crescents = Math.floor(num(raw.crescents, 0, B.crescent.split.every - 1)); K.slashes = Math.floor(num(raw.slashes, 0, B.awakened.every - 1));
