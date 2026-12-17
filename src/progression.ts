@@ -83,20 +83,20 @@ export const GROUPS = Object.freeze([
 export const PACE_SKIPS = Object.freeze(["echoes", "supplies"]);
 
 // Shared control lines (keys: input.ts; slot letters: spell-slots.ts SLOT_LABELS).
-const SLOT = "Set it in slot A, B, C or D (Pack → Arcanum), then tap that slot [F, G, C, B]";
-const SKILL = "Learn it in Pack → Arcanum, then set it in slot A, B, C or D and tap that slot [F, G, C, B] to start it.";
+const SLOT = "Set it in slot A, B, C or D (Menu → Build), then tap that slot [F, G, C, B]";
+const SKILL = "Learn it in Menu → Build, then set it in slot A, B, C or D and tap that slot [F, G, C, B] to start it.";
 const CAST = `${SLOT} to cast it at your target.`;
 const BUFF = `${SLOT}: it takes hold at once.`;
-const PASSIVE = "Learn it in Pack → Arcanum. Always on; nothing to press.";
-const WHILE = (s) => `Learn it in Pack → Arcanum. It works while ${s} holds: start ${s} from its slot.`;
-const ALT = "From Infinite III, tap the learned node's switch in Pack → Arcanum to choose this form (free, any time), or set it in a Transit Lattice passive slot.";
-const LATTICE = "Set it in a Transit Lattice passive slot (Pack → Arcanum → Lattice). Always on while it sits there.";
+const PASSIVE = "Learn it in Menu → Build. Always on; nothing to press.";
+const WHILE = (s) => `Learn it in Menu → Build. It works while ${s} holds: start ${s} from its slot.`;
+const ALT = "From Infinite III, tap the learned node's switch in Menu → Build to choose this form (free, any time), or set it in a Transit Lattice passive slot.";
+const LATTICE = "Set it in a Transit Lattice passive slot (Menu → Build → Lattice). Always on while it sits there.";
 const ART = (w) => `Set it in a Transit Lattice passive slot, equip the ${w}, Attack [J] three times to arm it, then hold Attack and let go in the ring's gold window.`;
 const FORM = (t) => `Set it in a Transit Lattice passive slot and equip the ${t}; it changes the tool's shot [Q].`;
 const AWAKE = (w) => `Awakened ${w}: Attack [J] as usual; the move comes on its own.`;
-const ECHO = "Pack → Arcanum → Echoes: set it in a notch (three notches; Lattice Echo slots add more). It works by itself when its moment comes.";
+const ECHO = "Menu → Build → Echoes: set it in a notch (three notches; Lattice Echo slots add more). It works by itself when its moment comes.";
 const GEAR = (slot) => slot === "primary" ? "Equip it as your weapon (Pack → Gear). Attack [J]; hold to charge." : slot === "tool" ? "Equip it as your tool (Pack → Gear). Tool [Q]; hold to charge." : "Equip it in Pack → Gear. Always on while worn.";
-const GLYPH = "Pack → Arcanum → Glyphs: inscribe it in a socket of a weapon, tool, spell, skill or armour.";
+const GLYPH = "Menu → Build → Glyphs: inscribe it in a socket of a weapon, tool, spell, skill or armour.";
 const MARGIN = "Fell a Margin Warden in a crossing and pick one of three; it is in the Scrapbook for good, and one pasted page runs a crossing.";
 
 // Row builders. `v0` is [route, how, gate]; `v1` is [route, tier, seen, where].
@@ -352,7 +352,7 @@ for (const [id, hint] of Object.entries(GLYPH_HINTS)) add("glyphs", `glyph:${id}
 for (const id of ["ember-choir", "wildfire", "storm-lattice", "afterimage", "grave-tether", "comet", "blood-tide", "quickstep"]) add("glyphs", `resonance:${id}`, RESONANCES[id]?.name, [], ["F", "Discovered by setting its two glyphs together"], EMERGE, `${RESONANCES[id]?.name}: ${RESONANCES[id]?.text}`, "Inscribe its two glyphs in the sockets of one weapon or tool.", "Discovered by setting its two glyphs together.", ["resonance", id]);
 for (const id of ["inferno", "maelstrom", "requiem", "sanguine-storm", "starfall", "undertow"]) add("glyphs", `triad:${id}`, TRIADS[id]?.name, [], ["F", "Three glyphs in a three-socket item"], EMERGE, `${TRIADS[id]?.name}: ${TRIADS[id]?.text}`, "Inscribe its three glyphs in a three-socket weapon, tool or armour (a relic, or a smith's socket).", "Discovered by setting its three glyphs together.", ["resonance", id]);
 for (const key of ["fire+fire", "dusk+dusk", "wind+wind", "ward+ward", "force+force", "rift+rift", "dusk+fire", "fire+wind", "fire+ward", "fire+force", "fire+rift", "dusk+wind", "dusk+ward", "dusk+force", "dusk+rift", "ward+wind", "force+wind", "rift+wind", "force+ward", "rift+ward", "force+rift"]) add("glyphs", `pairing:${key}`, PAIRINGS[key]?.name, ["caster"], ["F", "Emergent: the attributes slotted in A and B"], EMERGE, `${PAIRINGS[key]?.name}: ${PAIRINGS[key]?.text}`, "Slot spells or disciplines of these two attributes in slots A and B; it holds while both are there.", "Found the first time the pair was slotted.", ["pairing", key]);
-for (const id of ["edge", "star", "ward", "gale"]) add("glyphs", `tesseract:${id}`, `Tesseract glyph (${TESSERACTS.classes[id]?.name})`, [], ["F", "Labyrinth vaults, Pentagon keepers, reliquaries, sealed chambers, the Regent's hoard, turtle-shell vaults"], EMERGE, `A ${TESSERACTS.classes[id]?.name} Tesseract: strong lines, with a cost or a curse.`, "Pack → Arcanum → Glyphs: set it in a Tesseract slot.", "Taken from a vault or a keeper.", ["tesseract", id], { does: `A rolled ${TESSERACTS.classes[id]?.name} glyph: its first line leads, the rest are bonuses and costs (a curse at the top grade).` });
+for (const id of ["edge", "star", "ward", "gale"]) add("glyphs", `tesseract:${id}`, `Tesseract glyph (${TESSERACTS.classes[id]?.name})`, [], ["F", "Labyrinth vaults, Pentagon keepers, reliquaries, sealed chambers, the Regent's hoard, turtle-shell vaults"], EMERGE, `A ${TESSERACTS.classes[id]?.name} Tesseract: strong lines, with a cost or a curse.`, "Menu → Build → Glyphs: set it in a Tesseract slot.", "Taken from a vault or a keeper.", ["tesseract", id], { does: `A rolled ${TESSERACTS.classes[id]?.name} glyph: its first line leads, the rest are bonuses and costs (a curse at the top grade).` });
 
 // ---------------------------------------------------------------- 1.10 Marginalia (20) and supplies
 const MARGIN_HINTS = { secondWind: "Second Wind: once a crossing, a blow that would fell you leaves you standing.", shadowStep: "Shadow Step: every dodge leaves your shadow behind, repeating your attacks." };
@@ -363,7 +363,7 @@ supply("potion:restorativeDraught", POTIONS.restorativeDraught.name, ["S", "Carr
 supply("potion:highPotion", POTIONS.highPotion.name, ["W", "Brewed from draughts (Pack → Supplies), and loot"], "High Potion: brewed from draughts; heals twice as much.", "Pack → Supplies: choose it for the Potion button [H].", "Brewed, or found.", ["potion", "highPotion"]);
 supply("potion:maxPotion", POTIONS.maxPotion.name, ["W", "Brewed from draughts (Pack → Supplies), and loot"], "Max Potion: heals you fully.", "Pack → Supplies: choose it for the Potion button [H].", "Brewed, or found.", ["potion", "maxPotion"]);
 for (const id of ["emberPepper", "ironroot", "honeycomb", "windleaf", "quickgrain", "lumenCap", "bloodmoss"]) supply(`meal:${id}`, INGREDIENTS[id]?.name, ["W", "Bought from the Refuge cook or a Listener-town cook"], `${INGREDIENTS[id]?.name}: ${INGREDIENTS[id]?.text}, while the meal lasts.`, "Speak to a cook [E] and choose two ingredients; the same twice is a hearty helping.", "Bought from a cook.", ["meal", id]);
-supply("supply:stegoBait", "Stego Bait", ["F", "Cut a Wild Stegosaurus's tail and pick it up"], "Stego Bait: set it down and beasts come to it.", "Set it in the preset's item slot (Pack → Arcanum) and tap that slot to place it.", "Cut from a Wild Stegosaurus.", ["consumable", "stegoBait"], "A severed tail set down as bait.");
+supply("supply:stegoBait", "Stego Bait", ["F", "Cut a Wild Stegosaurus's tail and pick it up"], "Stego Bait: set it down and beasts come to it.", "Set it in the preset's item slot (Menu → Build) and tap that slot to place it.", "Cut from a Wild Stegosaurus.", ["consumable", "stegoBait"], "A severed tail set down as bait.");
 supply("supply:empowered-rounds", "Empowered rounds", ["F", "Crossing chests and great-tree crowns"], "Empowered rounds: your next tool shots hit half again as hard.", "Carried in the pack; tool shots [Q] spend them.", "Found in chests and crowns.", ["rounds"], "Tool shots spend them for extra damage.");
 
 // ---------------------------------------------------------------- 1.11 Mounts and companions
@@ -685,7 +685,7 @@ export function stateV1(save, row) {
 // Exploration's words for the rows it changes: how each was earned, and Long Quickening as a capstone.
 const V1_VIEW = Object.freeze({
   "skill:aerial-step": Object.freeze({ obtained: `Learned for a constellation point once Aperture reached ${EXPLORATION.aerialStep.aperture}.` }),
-  [LQ]: Object.freeze({ controls: "Crown the Motion branch with it in Pack → Arcanum (Quickening mastered, Light Feet taken). Always on; nothing to press.", obtained: "Crowned the Motion branch for 2 points, once Quickening was mastered.", does: EXPLORATION.aerialStep.cap.text }),
+  [LQ]: Object.freeze({ controls: "Crown the Motion branch with it in Menu → Build (Quickening mastered, Light Feet taken). Always on; nothing to press.", obtained: "Crowned the Motion branch for 2 points, once Quickening was mastered.", does: EXPLORATION.aerialStep.cap.text }),
   "awakened:awakening": Object.freeze({ obtained: "Awakened at Sela's forge, from Infinite II." }),
   "spell:aegis": Object.freeze({ obtained: "Held from the start of the journey." }), // Phase 4: the how-to page says where it came from
   ...Object.fromEntries(Object.entries(EXPLORATION.gates).filter(([, g]) => g.level != null).map(([id, g]) => [id, Object.freeze({ obtained: `Opened at level ${g.level}.` })])),
@@ -738,7 +738,7 @@ export function adoptExploration(save) {
 // Options → Hints "Only new abilities" too; "status" ones only with hints On; "banner" ones are a one-time event banner.
 export const HINT_SUBJECTS = Object.freeze({
   "status:encumbered": Object.freeze({ kind: "status", text: "Encumbered: pull damage fills their meter; full, they hit softer and take more." }),
-  "point:constellation": Object.freeze({ kind: "banner", title: "A CONSTELLATION POINT", text: "Spend it at Sela's lens: Pack → Arcanum.", ability: true }),
+  "point:constellation": Object.freeze({ kind: "banner", title: "A CONSTELLATION POINT", text: "Spend it at Sela's lens: Menu → Build.", ability: true }),
   "lead:first": Object.freeze({ kind: "banner", title: "A LEAD", text: "Hold the compass to follow it, or don't: leads keep." }),
   "quest:first": Object.freeze({ kind: "ability", ability: true, text: "A quest: the Journal's Quests say what and where. Point the compass here to follow it." }), // Phase 7
 });
@@ -769,7 +769,7 @@ export function hintFor(save, id) {
   if (kind === "gate") return GATE_HINTS[rowId] ? { id, kind: "ability", text: GATE_HINTS[rowId], howTo: rowId } : null;
   if (kind !== "row" || !row.hint) return null;
   const lv = exploring(save) ? levelGate(row) : null, from = storySource(save, rowId); // 4A.5: a quest's or thread's gift names where it came from
-  return { id, kind: "ability", text: lv ? `Level ${lv}: ${row.name} is yours. Set it in a slot in Pack → Arcanum.` : from ? `${row.name}, ${from}: ${row.hint.replace(/^[^:]*:\s*/, "")}` : row.hint, howTo: rowId };
+  return { id, kind: "ability", text: lv ? `Level ${lv}: ${row.name} is yours. Set it in a slot in Menu → Build.` : from ? `${row.name}, ${from}: ${row.hint.replace(/^[^:]*:\s*/, "")}` : row.hint, howTo: rowId };
 }
 
 // The how-to page of one ability (4A.3): what the compendium knows of it, as a page. Null for anything not yet known to the
@@ -807,10 +807,10 @@ function worldWhere(save, row) {
   const m = MILESTONE_FOR[row.id];
   if (worldWithheld(save, row.id)) return m ? `a milestone: ${milestoneLine(m, featCount(save, m.key))}` : "at the bottom of something";
   const [kind] = row.own;
-  if (kind === "alt") return "found; learn its node in Pack → Arcanum to use it";
+  if (kind === "alt") return "found; learn its node in Menu → Build to use it";
   if (kind === "field") return "found; it waits for the Transit Lattice (Infinite III and a Listener felled)";
-  if (kind === "spell") return "found; set it in a slot in Pack → Arcanum";
-  return "found; learn it in Pack → Arcanum";
+  if (kind === "spell") return "found; set it in a slot in Menu → Build";
+  return "found; learn it in Menu → Build";
 }
 // How a milestone or a reliquary gave it (save.feats.earned), for the compendium and the how-to page.
 export function worldObtained(save, id) {
