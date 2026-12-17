@@ -489,17 +489,18 @@ export function questWhere(e, hereRx = 0, hereRy = 0) {
   return `${place} · ${away ? `${away} section${away === 1 ? "" : "s"} ${compassHeadingWords(dx, dy)}` : zone ? "around here" : "in this section"}`;
 }
 
-// ================================================================ the menu hub (menus phase 4; Tim, 2026-12-17)
-// The pause menu is the hub: Resume first, then six tiles (Pack · Quests · Bestiary · World · Build · Options), each with a small
-// drawn icon (index.html) and one live line, worked out only as the hub opens (main.ts refreshHub). The sections reuse the panels
-// they always had: this table only routes. Every section panel wears one header (the section's icon and name, "‹ Menu" and the X).
-// Back goes up one level (menuBackStep). The last tab of a section is a per-device convenience (main.ts MENU_TAB_KEY in
-// localStorage); its scroll position lasts the session. No save change. Pure: no DOM.
+// ================================================================ the menu hub (menus phase 4; Tim, 2026-12-17; phase 5 the same day)
+// The pause menu is the hub: Resume first, then five tiles (Pack · Quests · World · Arcanum · Options), two to a row with Options
+// across the bottom, each with a small drawn icon (index.html) and one live line, worked out only as the hub opens (main.ts
+// refreshHub). Phase 5 (Tim: "nobody pauses needing the bestiary"): no Bestiary tile, it is a World sub-tab; "Build" is the
+// Arcanum again (spells, glyphs, echoes and passives; the Pack holds gear). Every section panel wears one header (the section's
+// icon and name, "‹ Menu" and the X). Back goes up one level (menuBackStep). The last tab of a section is a per-device convenience
+// (main.ts MENU_TAB_KEY in localStorage); its scroll position lasts the session. No save change. Pure: no DOM.
 export const MENU_HUB = Object.freeze({
   // [section, tile label, the tile's button id in index.html]
-  tiles: Object.freeze([["pack", "Pack", "pausedPack"], ["quests", "Quests", "pausedJournal"], ["bestiary", "Bestiary", "pausedBestiary"], ["world", "World", "pausedMap"], ["build", "Build", "pausedBuild"], ["options", "Options", "pausedOptions"]]),
-  // the panel behind each section for now (phases 5 and 6 build the Bestiary, World and Build pages proper)
-  routes: Object.freeze({ pack: "pack", quests: "journal:quests", bestiary: "journal:creatures", world: "atlas", build: "arcanum", options: "options" }),
+  tiles: Object.freeze([["pack", "Pack", "pausedPack"], ["quests", "Quests", "pausedJournal"], ["world", "World", "pausedMap"], ["arcanum", "Arcanum", "pausedArcanum"], ["options", "Options", "pausedOptions"]]),
+  // the panel behind each section (World opens its last sub-tab: the Atlas, or a page of the Journal panel)
+  routes: Object.freeze({ pack: "pack", quests: "journal:quests", world: "world", arcanum: "arcanum", options: "options" }),
   fadeMs: 140, // hub ↔ section and tab ↔ tab (styles.css --menu-fade); none under Reduce motion or Safe mode
   // Soft synthesized cues on the Effects volume, silent in Safe mode or muted: [Hz, start s, length s, wave, peak gain, glide to Hz].
   sounds: Object.freeze({
@@ -516,22 +517,154 @@ export function hubLines({ carried = 0, marks = 0, quests = 0, tracked = false, 
   return {
     pack: `${plural(n(carried), "piece")} carried · ${fmt(marks)} marks`,
     quests: n(quests) ? `${plural(n(quests), "quest")} · ${tracked ? "1 tracked" : "none tracked"}` : tracked ? "1 tracked" : "No quests yet",
-    bestiary: n(met) ? `${plural(n(met), "creature")} met` : "No creatures met yet",
-    world: `${place ? `${place} · ` : ""}${plural(n(explored), "section")} explored`,
-    build: `Level ${n(level) || 1} · ${n(free) ? `${plural(n(free), "point")} to spend` : "no points to spend"}`,
+    world: [place, plural(n(explored), "section"), ...(n(met) ? [plural(n(met), "creature")] : [])].filter(Boolean).join(" · "),
+    arcanum: `Level ${n(level) || 1} · ${n(free) ? `${plural(n(free), "point")} to spend` : "no points to spend"}`,
     options: `Journey ${n(slot) || 1} · sound ${muted ? "off" : "on"}`,
   };
 }
-// The section a Journal tab belongs to, for its header: the Quests page is Quests, Creatures is the Bestiary, the rest are World's
-// (the Chronicle, people and places, features, the map key, the Glossary and the Tome go there in phase 5).
-export function journalSection(mode) {
+
+// ================================================================ World (menus phase 5; Tim, 2026-12-17)
+// World is one section with one sideways row of sub-tabs, the same row in the Atlas and on the other pages: the Atlas (its own
+// panel), then the Bestiary, Regions & places, the Chronicle, Lore and the Map key (pages of the Journal panel, which now only
+// hosts). It opens on its last sub-tab (per device, main.ts MENU_TAB_KEY); the HUD's Map button always opens the Atlas. The
+// Journal's old tab ids still route here (worldModeOf), as the Quests page's do (questModeOf). Pure: no DOM.
+export const WORLD_PAGE = Object.freeze({
+  tabs: Object.freeze([["atlas", "Atlas"], ["bestiary", "Bestiary"], ["regions", "Regions & places"], ["chronicle", "Chronicle"], ["lore", "Lore"], ["key", "Map key"]]),
+  first: "atlas",
+  // the Journal's old tab ids (and the Tome's own sub-views) and where each now lands: { sub, focus }
+  modes: Object.freeze({
+    chronicle: Object.freeze({ sub: "chronicle" }), creatures: Object.freeze({ sub: "bestiary" }), bestiary: Object.freeze({ sub: "bestiary" }),
+    places: Object.freeze({ sub: "regions", focus: "people" }), features: Object.freeze({ sub: "regions", focus: "features" }), regions: Object.freeze({ sub: "regions" }),
+    rules: Object.freeze({ sub: "key" }), glossary: Object.freeze({ sub: "key", focus: "glossary" }), key: Object.freeze({ sub: "key" }),
+    tome: Object.freeze({ sub: "lore" }), lore: Object.freeze({ sub: "lore" }), theatre: Object.freeze({ sub: "lore", focus: "theatre" }),
+    taught: Object.freeze({ sub: "lore", view: "taught" }), atlas: Object.freeze({ sub: "atlas" }),
+  }),
+});
+// A Journal mode as { sub, focus?, view?, creature? }, or null when it is not a World page. "world:<sub>" opens a sub-tab,
+// "world:bestiary:<id>" a creature's page, "howto:<id>" an ability's how-to page (under Lore, as the Tome's compendium was).
+export function worldModeOf(mode) {
   const m = String(mode ?? "");
-  return questModeOf(m) ? "quests" : m === "creatures" ? "bestiary" : "world";
+  if (m.startsWith("howto:")) return { sub: "lore", view: "howto", howto: m.slice(6) };
+  if (m.startsWith("world:")) {
+    const [sub, ...rest] = m.slice(6).split(":"), id = rest.join(":");
+    if (!WORLD_PAGE.tabs.some(([t]) => t === sub)) return { sub: WORLD_PAGE.first };
+    return sub === "bestiary" && id ? { sub, creature: id } : id ? { sub, focus: id } : { sub };
+  }
+  return Object.hasOwn(WORLD_PAGE.modes, m) ? { ...WORLD_PAGE.modes[m] } : null;
 }
-// Back, one level at a time: the compass's quick menu, then the creature viewer, then a sub-view (a how-to page, salvage picking)
-// back to its section, then a section back to the hub, then the hub back to the game; in play, Back opens the hub.
+// The sub-tab World opens on: the one asked for, else the one remembered on this device, else the Atlas.
+export const worldTabPick = (want, remembered) => [want, remembered].find((id) => typeof id === "string" && WORLD_PAGE.tabs.some(([t]) => t === id)) || WORLD_PAGE.first;
+// The section a Journal mode belongs to, for its header: the Quests page is Quests; everything else the Journal shows is World's.
+export function journalSection(mode) {
+  return questModeOf(String(mode ?? "")) ? "quests" : "world";
+}
+// Back, one level at a time: the compass's quick menu, then the creature viewer, then a sub-view (a creature's page, a how-to
+// page, salvage picking) back to its section, then a section back to the hub, then the hub back to the game; in play, Back opens
+// the hub.
 export function menuBackStep({ compass = false, viewer = false, sub = false, section = false, hub = false } = {}) {
   return compass ? "compass" : viewer ? "viewer" : sub ? "sub" : section ? "hub" : hub ? "game" : "pause";
+}
+
+// ================================================================ the Bestiary (menus phase 5; a World sub-tab)
+// Every creature met, never one unmet (no spoilers), in two columns (one at large text), grouped by family with the world beasts
+// and bosses first; filter chips with counts and a search over name and epithet. The old Creatures page ran about 52 screens on a
+// level 41 journey; this one about 3. A row reads "Met", "Met · slain" or "Met · slain 3 · echo held". Kill counts come only from
+// what the save already counts (world and room beasts, the Questing Beast, the Stalker, the Listener): elsewhere a kind is "slain"
+// when its Echo is held or its record says defeated, and otherwise only met. No save change. Pure: no DOM.
+export const BESTIARY = Object.freeze({
+  families: Object.freeze([["world", "World beasts & bosses"], ["elite", "Elites"], ["corridor", "Corridor creatures"], ["beast", "Beasts"], ["spirit", "Spirits"], ["construct", "Constructs"], ["flesh", "Flesh & ooze"], ["sea", "Sea & grotto"], ["roof", "Roof dwellers"], ["foundry", "Foundry records"], ["other", "Others"]]),
+  chips: Object.freeze([["all", "All"], ["met", "Met"], ["slain", "Slain"], ["bosses", "Bosses"]]),
+  // the kinds that are not in the Monster Pack, by family
+  kinds: Object.freeze({
+    corridor: Object.freeze(["ashling", "glassMite", "sparkWarden", "ashenHound", "veilMoth", "rootBrute", "coilStalker", "cinderWisp", "voidSentinel", "hollowMarshal", "riftColossus", "mossGrazer", "lanternDoe", "hushling", "gateRevenant"]),
+    sea: Object.freeze(["lanceeel", "ringcoil", "sinewake", "breachfin", "mireLeech", "bogLurker", "grottoEel", "angler", "abyssalBeast", "elderWyrm", "greywhale", "tyrantMosasaur", "undertowLeviathan", "reefKraken", "abyssalKraken", "stormkraken"]),
+    elite: Object.freeze(["vesperwing", "gravitantBell", "mireApostle", "knifeChoir"]),
+  }),
+  bosses: Object.freeze(["world", "elite"]), // the Bosses chip
+  // a Monster Pack kind's family from its tags (the first that names one); a unique elder, the Listener and the Questing Beast are World's
+  tagFamily: Object.freeze({ roof: "roof", beast: "beast", dinosaur: "beast", reptile: "beast", spirit: "spirit", fiend: "spirit", ink: "spirit", construct: "construct", machine: "construct", humanoid: "construct", flesh: "flesh", ooze: "flesh", plant: "flesh" }),
+  worldKinds: Object.freeze(["listener", "questingBeast"]),
+  thumb: 44, // CSS px; each row's portrait is painted once, as it scrolls into view
+  empty: "No creatures met yet. They are written here as you meet them.",
+  none: "Nothing here matches.",
+});
+// Which family a kind belongs to. `pack` is its Monster Pack record (tags, unique), or null.
+export function bestiaryFamily(id, pack = null) {
+  for (const [fam, list] of Object.entries(BESTIARY.kinds)) if (list.includes(id)) return fam;
+  if (pack) {
+    const tags = Array.isArray(pack.tags) ? pack.tags : [];
+    if (tags.includes("roof") || pack.roofKin) return "roof";
+    if (BESTIARY.worldKinds.includes(id) || (pack.unique && tags.includes("elder"))) return "world";
+    for (const t of tags) if (BESTIARY.tagFamily[t]) return BESTIARY.tagFamily[t];
+  }
+  return "other";
+}
+// The kill count the save already keeps for a kind, or null where it keeps none (never invented).
+export function bestiaryKills(save, id) {
+  const n = (v) => Math.max(0, Math.floor(Number(v) || 0));
+  if (id === "questingBeast") return n(save?.questingBeast?.slain);
+  if (id === "stalker") return n(save?.stalker?.kills);
+  if (id === "listener") return n(save?.farArray?.listeners);
+  const wb = save?.worldBeasts?.[id];
+  if (wb && typeof wb === "object" && "slain" in wb) return n(wb.slain);
+  const rooms = save?.roomBeastSlain;
+  if (rooms && typeof rooms === "object" && id in rooms) return n(rooms[id]);
+  return null;
+}
+// One row's record: { id, name, epithet, family, kills, slain, echo, held, boss }. `entry` is the codex's [title, lore];
+// `echo` the Echo record for the kind (or null); `defeated` a record's own word that it fell (the Foundry's).
+export function bestiaryRow(save, id, entry, { pack = null, echo = null, defeated = false, family = null } = {}) {
+  const [title = id, lore = ""] = Array.isArray(entry) ? entry : [];
+  const cut = String(title).indexOf(" — "), name = cut > 0 ? String(title).slice(0, cut) : String(title), epithet = cut > 0 ? String(title).slice(cut + 3) : "";
+  const kills = bestiaryKills(save, id), held = !!(echo && save?.echoes?.owned?.[id]);
+  const fam = family || bestiaryFamily(id, pack), slain = (kills || 0) > 0 || held || !!defeated;
+  return { id, name, epithet, lore: String(lore), family: fam, kills, slain, echo: echo ? { name: echo.name, text: echo.text } : null, held, boss: BESTIARY.bosses.includes(fam) };
+}
+// "Met", "Met · slain", "Met · slain 3 · echo held".
+export function bestiaryLine(row) {
+  const bits = ["Met"];
+  if (row?.slain) bits.push(row.kills > 0 ? `slain ${row.kills}` : "slain");
+  if (row?.held) bits.push("echo held");
+  return bits.join(" · ");
+}
+// The kill line of a creature's page.
+export function bestiaryKillLine(row) {
+  if (!row?.slain) return "Met, not yet slain.";
+  if (row.kills > 0) return `Slain ${row.kills === 1 ? "once" : `${row.kills.toLocaleString("en-US")} times`}.`;
+  return "Slain.";
+}
+// The chips' counts, and the rows a chip and a search keep (name and epithet, any case; spaces between words).
+export function bestiaryCounts(rows = []) {
+  const out = { all: 0, met: 0, slain: 0, bosses: 0 };
+  for (const r of rows) { out.all++; if (r.slain) out.slain++; else out.met++; if (r.boss) out.bosses++; }
+  return out;
+}
+export function bestiaryKeeps(row, chip = "all", query = "") {
+  if (chip === "met" && row.slain) return false;
+  if (chip === "slain" && !row.slain) return false;
+  if (chip === "bosses" && !row.boss) return false;
+  const words = String(query || "").toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return true;
+  const hay = `${row.name} ${row.epithet}`.toLowerCase();
+  return words.every((w) => hay.includes(w));
+}
+// The rows in families, in BESTIARY.families order (empty families left out), each family sorted by name.
+export function bestiaryGroups(rows = []) {
+  const by = new Map(BESTIARY.families.map(([id]) => [id, []]));
+  for (const r of rows) (by.get(r.family) || by.get("other")).push(r);
+  const bare = (s) => String(s).replace(/^The /, "");
+  return BESTIARY.families.map(([id, label]) => ({ id, label, rows: by.get(id).sort((a, b) => bare(a.name).localeCompare(bare(b.name))) })).filter((g) => g.rows.length);
+}
+// A painting's crop: the bounding box of the pixels a creature's drawing covered (alpha over `floor`), padded by `pad` of its
+// size and made square, inside the canvas. `data` is ImageData-like ({ data, width, height }). Null when nothing was drawn.
+export function portraitCrop({ data, width, height }, { floor = 24, pad = .08, step = 2 } = {}) {
+  let x0 = width, y0 = height, x1 = -1, y1 = -1;
+  for (let y = 0; y < height; y += step) { const row = y * width * 4; for (let x = 0; x < width; x += step) if (data[row + x * 4 + 3] > floor) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
+  if (x1 < 0) return null;
+  x1 += step; y1 += step;
+  const side = Math.min(Math.max(width, height), Math.max(x1 - x0, y1 - y0) * (1 + 2 * pad)), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  const sx = Math.max(0, Math.min(width - side, cx - side / 2)), sy = Math.max(0, Math.min(height - side, cy - side / 2));
+  return { sx: Math.round(sx), sy: Math.round(sy), side: Math.round(Math.min(side, width - Math.max(0, sx), height - Math.max(0, sy))), touches: x0 <= 0 || y0 <= 0 || x1 >= width || y1 >= height };
 }
 
 // ================================================================ the compass, rebuilt (Tim, 2026-11-25)

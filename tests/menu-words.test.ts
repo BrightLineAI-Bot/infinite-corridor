@@ -52,7 +52,7 @@ test('the Chronicle speaks in sentences: no thread ids, raw statuses or counters
 
 test('renames: Quests, Stories, The Listener, Atlas, Forge, Glyphs, Echoes, Resume, Set waypoint, the brass spider', () => {
   // menus phase 3: Stories and The Listener live inside the Quests page now (a sub-tab, and a main arc under the Listener's name)
-  assert.ok(main.includes('["quests","Quests"]')); assert.match(read('../src/atlas-view.ts'), /\["stories", "Stories"\]/); assert.match(main, /arc\("listener",LISTENER_LEAD,/);
+  assert.match(read('../src/atlas-view.ts'), /\["quests", "Quests", "pausedJournal"\]/); // menus phase 5: the Journal's tab row went; Quests is a hub tile assert.match(read('../src/atlas-view.ts'), /\["stories", "Stories"\]/); assert.match(main, /arc\("listener",LISTENER_LEAD,/);
   for (const old of ['["quests","Leads"]', '["arcana","Arcana"]', '["gate","The Far Gate"]', "Return to world", "Sphere forge", "Glyphs & Resonances", "`Creature Echoes`", "Set manual waypoint", "Use sphere forge", '"Corridor Atlas"', 'h.textContent="The Far Gate"', 'add("The Far Array"']) assert.ok(!main.includes(old), old);
   assert.match(main, /h\.textContent='Forge';who\.className='panel-subtitle';who\.textContent='Sela’s'/);
   assert.match(main, /arcanumShell\('glyphs','Glyphs',/); assert.match(main, /arcanumShell\('echoes',`Echoes`,/);

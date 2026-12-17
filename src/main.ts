@@ -21,6 +21,7 @@ import { MOUNT_RIDE, MOUNT_BEASTS, SADDLE_NAMES, ensureMounts, mountName, mountL
 import { stageOf, tierCap, apertureCeiling, listenerKills, STAGES } from "./stages.ts";
 import { drawRangedEffects as drawCombatEffects, VIEWPORT_CLOSED, VIEWPORT_QUIET_INPUT, viewportClosedTick, viewportClosedStage, viewportNoiseFrames, drawViewportClosed } from "./combat-visuals.ts";
 import { screenToWorld, drawWaymarkIcon, rendererDiagnostics } from "./renderer.ts";
+import { drawCreatureFigure } from "./renderer.ts"; // menus phase 5: the Bestiary's portraits
 import { drawPentagonSigilIcon } from "./renderer.ts";
 import { closeViewAimPick } from "./close-view.ts"; // roof decks: the aimed Rift Step's tap (RIFT_AIM_PLAY: the sky and wall faces too)
 import { PLACE_LABEL_BOX, CLOSE_VIEW, CLOSE_VIEW_HOOKS, CLOSE_VIEW_PROPS, closeViewOn, closeViewSwitchStats, closeViewRenderDiagnostics, closeViewDrawsProps, closeViewPlaceAllowed, closeViewSteer, closeViewUnsteer, closeViewShowing, closeViewCompassRotation, closeViewBodyFacingYaw, compassFacingStep, closeViewScreenToWorld, mountCloseViewControls, closeViewLookActive, closeViewLookLabel, closeViewLookToggle, closeViewLookSet, closeViewLookActions, closeViewLookGuard, closeViewLookZoomBy, closeViewHomeZoomTake, createLookHold, closeViewPrewarmDue, prewarmCloseView, prewarmCloseViewGL } from "./close-view.ts"; // Close View (2026-11-06): interiors from behind the Wayfarer
@@ -66,7 +67,7 @@ import { CRIPPLE } from "./cripple.ts"; // Cripple damage (the Infector Mite's t
 import { ROOF_KINDS, ROOF_DWELLERS } from "./roof-dwellers.ts";
 import { curseDef } from "./haunts.ts"; // release 737: the haunt curses on the HUD
 import { activeFarQuest, farQuestInfo } from "./far-realms.ts"; // release 716 // release 403: staggerClass marks bosses on the dungeon map
-import { drawPackPortrait } from "./monster-render.ts";
+import { drawPackPortrait, drawPackFigure } from "./monster-render.ts"; // drawPackFigure: the Bestiary's cropped portraits (menus phase 5)
 import { landscapeAtlasColor, drawRockslides } from "./landscape-render.ts";
 import { hashSeed } from "./random.ts";
 import { ensureReciters, libraryBooks, setReciterMode, resetReciter } from "./travelers.ts";
@@ -85,7 +86,7 @@ import { hamletStands, legacyMouthHamlet, hamletIdentity } from "./settlements.t
 import { linksKnown } from "./linked-dungeons.ts";
 import { DIG } from "./digging.ts";
 import { ATLAS_PENTAGONS, knownPentagons, pentagonOnSection, pentagonAtlasText, pentagonCorners, pentagonAtlasRadius } from "./atlas-view.ts";
-import { zoneSections, ATLAS_ZOOM, clampZoom, sectionPixels, worldView, exploredSections, boundsOf, frame as frameSections, panStep, atlasPlaces, MAP_MARKS, mapMarkAt, toggleMapMark, dungeonWayfinding, dungeonNavigationDoors, QUEST_PAGE, questModeOf, questKind, MENU_HUB, hubLines, journalSection, menuBackStep, questGroups, questTabsShown, questTabPick, questTracked, questWhere, renderDungeonWayfindingPanel, compassGuidance, compassQuest, seedHuntGuidance, seedHuntObjectives, objectiveKey, compassMenuModel, COMPASS_ARRIVAL, compassTargetArrived, compassArrivalState, compassArrivalReset, compassArrivalStep, COMPASS_RIBBON, RIBBON_CARDINALS, RIBBON_SLOTS, ribbonLayout, compassReadoutState, compassReadout, compassDistanceText, ribbonArc, nearbyPlaces, compassDiscovery, senseRadius } from "./atlas-view.ts";
+import { zoneSections, ATLAS_ZOOM, clampZoom, sectionPixels, worldView, exploredSections, boundsOf, frame as frameSections, panStep, atlasPlaces, MAP_MARKS, mapMarkAt, toggleMapMark, dungeonWayfinding, dungeonNavigationDoors, QUEST_PAGE, questModeOf, questKind, MENU_HUB, hubLines, journalSection, menuBackStep, WORLD_PAGE, worldModeOf, worldTabPick, BESTIARY, bestiaryRow, bestiaryLine, bestiaryKillLine, bestiaryCounts, bestiaryKeeps, bestiaryGroups, portraitCrop, questGroups, questTabsShown, questTabPick, questTracked, questWhere, renderDungeonWayfindingPanel, compassGuidance, compassQuest, seedHuntGuidance, seedHuntObjectives, objectiveKey, compassMenuModel, COMPASS_ARRIVAL, compassTargetArrived, compassArrivalState, compassArrivalReset, compassArrivalStep, COMPASS_RIBBON, RIBBON_CARDINALS, RIBBON_SLOTS, ribbonLayout, compassReadoutState, compassReadout, compassDistanceText, ribbonArc, nearbyPlaces, compassDiscovery, senseRadius } from "./atlas-view.ts";
 import { GLIMPSES, GLIMPSE_ORDER, glimpseFor, witnessGlimpse, witnessedGlimpses, glimpseAllowed, glimpseSeen } from "./glimpses.ts";
 import { startGlimpse, paintRule } from "./glimpse-render.ts";
 import { eldersHeard, elderProgress, ruleRows } from "./elders.ts";
@@ -108,6 +109,9 @@ function uiButton(label, click) {
 // Menu phase 3 (one control system, styles.css): a button's tier. "go" advances (a gold hairline), "danger" (Salvage,
 // Delete) wears a muted red line that warms only on press; a plain button is the quiet secondary.
 function ctl(b, tier) { b.classList.add(`ctl-${tier}`); return b; }
+// Menus phase 5 (Tim: "the buy buttons... should all be the same size"): Buy, Equip and Strengthen take one fixed width
+// (styles.css .ctl-fixed), so they line up down a list; a label with a cost after " · " keeps its verb on the first line.
+function fixedWidth(b) { b.classList.add("ctl-fixed"); const t = b.textContent, i = t.indexOf(" · "); if (i > 0) { const small = document.createElement("small"); small.className = "ctl-sub"; small.textContent = t.slice(i); b.replaceChildren(t.slice(0, i), small); } return b; }
 export function itemIconDescriptor(item, slot = item?.slot || "empty") {
   const name=String(item?.name||""),property=String(item?.property||"empty"),h=hashSeed(`${item?.id||name}:${property}:${item?.power||0}`),family=slot==="primary"?(isMoonbeam(item)?"moonbeam":isGreatbow(item)?"greatbow"/* the Greatbow */:isArchitectsCompass(item)?"compass"/* the Architect's Compass */:name.includes("Gourd")?"gourd"/* the Bender's Gourd */:name.includes("Staff")?"staff"/* the Quandrix Staff */:name.includes("Dagger")?"daggers":name.includes("Whip")?"whip"/* the Driver's Whip */:name.includes("Sky Crash")?"skyhammer"/* the Sky Crash */:name.includes("Ascetic")?"ascetic"/* the Ascetic's Headdress */:name.includes("Atlas")?"atlas"/* the Atlas Stone */:name.includes("Sentinel")?"rig"/* the Sentinel Rig */:name.includes("Pike")?"pike":name.includes("Cleaver")?"cleaver":"sword"):slot==="secondary"?(name.includes("Bombard")?"bombard":name.includes("Spindle")?"spindle":name.includes("Carbine")?"carbine"/* the Spark Coil at +6 */:name.includes("Plague")?"mines"/* Plague Mines */:name.includes("Zipcaster")?"rockets"/* the Zipcaster */:name.includes("Storm Winder")?"winder"/* the Storm Winder */:name.includes("Cloudfront")?"cloud"/* the Cloudfront (2026-12-04) */:"caster"):slot==="armor"?(name.includes("Mantle")?"mantle":"coat"):slot==="charm"?"charm":"empty",
     accent=name.match(/Carbine/i)?"#7fe7ff":name.match(/Gourd/i)?GOURD_LOOK.colors.mark/* the Gourd's yellow writing */:name.match(/Sentinel/i)?"#7fe7ff"/* the Sentinel Rig: its cyan core */:name.match(/Zipcaster/i)?"#ffc35a"/* the Zipcaster: its rockets' flame */:name.match(/Sky Crash/i)?"#ffd98a"/* the Sky Crash's star-glow */:name.match(/Ascetic/i)?"#e3b341"/* the Headdress's gold */:name.match(/Storm Winder/i)?"#7fd8ff"/* the Storm Winder's storm */:name.match(/Cloudfront/i)?"#9fd4ff"/* the Cloudfront's lightning */:name.match(/Plague/i)?"#9dff8a"/* Plague Mines: the pods' sickly green */:name.match(/Whip/i)?"#9dff8a"/* the Driver's Whip: its cracker's green */:name.match(/Quandrix/i)?"#b896cf":name.match(/Cinder|Ember|Kiln/i)?"#e47a48":name.match(/Glass|Needle/i)?"#72d7df":name.match(/Lumen|Rift|Quiet/i)?"#b28cda":({reach:"#7cc8b5",impact:"#d89a52",focus:"#a98bd4",quick:"#75cad8",blast:"#d56755",guard:"#d2ad68",stamina:"#7fbd8c",discovery:"#b28cda",steady:"#b8b1a2"}[property]||"#9e9b90");
@@ -211,10 +215,10 @@ function openShop(vendorId = "vendor-vela") {
     };
     row.append(
       title,
-      ctl(uiButton("Buy 1", () => buy(1)), "go"),
+      fixedWidth(ctl(uiButton("Buy 1", () => buy(1)), "go")), // menus phase 5: every Buy one width, so they line up
     );
     if (id === "restorativeDraught")
-      row.append(ctl(uiButton("Buy up to 5", () => buy(5)), "go"));
+      row.append(fixedWidth(ctl(uiButton("Buy up to 5", () => buy(5)), "go")));
     body.append(row);
   }
   for (const item of shop.equipment) {
@@ -228,12 +232,12 @@ function openShop(vendorId = "vendor-vela") {
     row.append(
       title,
       comparison,
-      ctl(uiButton("Buy", () => {
+      fixedWidth(ctl(uiButton("Buy", () => {
         const r = buyFromVendor(save, vendorId, item.id);
         game.message = r.message;
         persist();
         openShop(vendorId);
-      }), "go"),
+      }), "go")),
     );
     body.append(row);
   }
@@ -609,7 +613,7 @@ function hintBusy(){
   for(const e of game.enemies)if(e&&!e.dead&&e.hp>0&&!e.ambient&&(e.aggro||e.pentArenaAwake))return true; // a foe aggroed or engaged (a boss, a Listener's, a Pentagon trial's)
   return false;
 }
-const packButton=document.querySelector('[data-action="menu"]'),pausedJournalButton=$("#pausedJournal"),pausedBuildButton=$("#pausedBuild");
+const packButton=document.querySelector('[data-action="menu"]'),pausedJournalButton=$("#pausedJournal"),pausedArcanumButton=$("#pausedArcanum");
 function watchHints(now){
   if(now-hintCheckedAt<HINT_BUDGET.checkEvery)return;hintCheckedAt=now;
   const mode=hintMode(settings);
@@ -621,7 +625,7 @@ function watchHints(now){
   const h=hintStep(save,hints,now,{busy:hintBusy(),moving,arrivedAt:hintArrivedAt,mode});if(h)showHint(h);
   updateCompassCaption(); // the idle compass's first-session caption (4.1)
   hudSet(packButton,"class:has-dot",packDot(save,mode)); // the first free constellation point (4A), until the Arcanum is opened
-  hudSet(pausedBuildButton,"class:has-dot",packDot(save,mode)); // menus phase 4: and on the hub's Build tile, where the Arcanum now opens
+  hudSet(pausedArcanumButton,"class:has-dot",packDot(save,mode)); // menus phase 4: and on the hub's Arcanum tile (phase 5: "Build" is the Arcanum again)
   hudSet(pausedJournalButton,"class:has-dot",mode!=="off"&&game.area==="overworld"&&leadDot(save,!!(compassPin||compassFollow||compassPick))); // 4.3: no needle and no lead followed for a while
 }
 function updateWorldNotices() {
@@ -1955,10 +1959,10 @@ function sectionHeadEl(section,crumb=""){
 }
 // Up to the hub ("‹ Menu", and Back from a section).
 function toHub(){menuSound("tick");const open=sectionDialogs.filter((d)=>d.open);overlayPause=false;for(const d of open)d.close();pause(true)}
-// A tile (or a HUD button) opens its section, on its remembered tab and scroll.
-function openSection(id){
+// A tile (or a HUD button) opens its section, on its remembered tab and scroll; `sub` a World sub-tab (the HUD's Map: the Atlas).
+function openSection(id,sub){
   const route=MENU_HUB.routes[id];if(!route)return;menuSound("confirm");
-  const done=route==="pack"?openPackSection():route==="journal:quests"?openJournal("quests"):route==="journal:creatures"?openJournal("creatures"):route==="atlas"?openMap():route==="arcanum"?openBuild():openOptions();
+  const done=route==="pack"?openPackSection():route==="journal:quests"?openJournal("quests"):route==="world"?openWorld(sub):route==="arcanum"?openArcanum():openOptions();
   return Promise.resolve(done).then(()=>{restoreSectionScroll();menuFade(menuAt?.dialog)});
 }
 // The tiles' one-line summaries, each part guarded so one fault never blanks the hub.
@@ -1988,6 +1992,7 @@ for(const d of [...sectionDialogs,pausePanel]){
 function menuSubView(){
   if(journal.open&&journalMode==="taught")return()=>openJournal("tome");
   if(journal.open&&journalMode.startsWith("howto:"))return()=>openJournal("taught");
+  if(journal.open&&worldModeOf(journalMode)?.creature)return()=>bestiaryBack(); // menus phase 5: a creature's page back to the Bestiary, where it was
   if(panel.open&&gearPick&&menuAt?.dialog===panel&&menuAt.tab==="gear"&&menuShowsSection(panel))return()=>{gearPick=null;openPack("gear")};
   return null;
 }
@@ -2138,7 +2143,7 @@ function playTheatre(entry){
   hint.className="glimpse-hint shown";hint.textContent=entry.kind==="scene"?"Tap to close":"Tap to skip";root.append(canvas,hint);document.body.append(root);fitCanvas(canvas);
   let player=null;
   const onHide=()=>{if(document.hidden)close()};
-  const close=()=>{if(!theatreRun)return;theatreRun=null;document.removeEventListener('visibilitychange',onHide);player?.stop();root.remove();openOptions()};
+  const close=()=>{if(!theatreRun)return;theatreRun=null;document.removeEventListener('visibilitychange',onHide);player?.stop();root.remove();openJournal("world:lore:theatre")}; // menus phase 5: back to Lore, where the Theatre is
   theatreRun={entry,close};document.addEventListener('visibilitychange',onHide);
   player=playTheatreEntry(canvas,entry,{reduceMotion:!!(settings.reduceMotion||settings.safeMode),onEnd:close});
   root.onclick=()=>{if(performance.now()-started>400)player.skip()};
@@ -2287,6 +2292,18 @@ async function handOverJourney(button,{yard=null,say=optionMessage,place="the Pr
     leavingForProvingGround=true;setTimeout(()=>{leavingForProvingGround=false},5000);location.assign(target)}
   catch(error){button.disabled=false;say(`Could not enter ${place} (${error?.message||error}). Your journey is unchanged.`,true)}}
 function provingGroundRows(grid){for(const row of provingGroundOptionRows(settings)){if(row==="access"){const box=document.createElement("input");box.type="checkbox";box.checked=settings.provingGround!==false;box.onchange=()=>{updateSetting("provingGround",box.checked);renderOptions("System")};grid.append(settingRow("Proving Ground access",box,"Shows Enter Proving Ground here. Turn it off to hide it."))}else{const b=uiButton("Enter Proving Ground",()=>enterProvingGround(b)),row=document.createElement("div"),text=document.createElement("span");b.id="enterProvingGround";row.className="setting-row";text.innerHTML="<strong>Proving Ground</strong><br><small>Try things on a scratch copy of this journey. Nothing done there is saved; Exit to game brings you back here, exactly as you left.</small>";row.append(text,b);grid.append(row)}}}
+// Menus phase 5 (Tim, 2026-12-17): the Threat Sigil (game.ts THREAT_SIGIL) lives in Options → Challenge, out of the Atlas. Its step
+// always shows; − and + work only while you stand at a Wayglass, as they always have (Game.setThreatSigil refuses elsewhere).
+function threatSigilRow(){
+  const row=document.createElement("div"),text=document.createElement("span"),dial=document.createElement("span"),down=uiButton("−",()=>turn(-1)),up=uiButton("+",()=>turn(1));
+  const step=threatStep(save),max=threatMax(save),at=!!game.threatSigilGlass?.();
+  const turn=(dir)=>{const r=game.setThreatSigil(dir);persist();renderOptions("Challenge").then(()=>optionMessage(r.message))};
+  row.className="setting-row threat-sigil";row.id="threatSigilRow";dial.className="threat-dial";
+  text.innerHTML=`<strong>Threat Sigil (this journey)</strong><br><small id="threatSigilLabel"></small>`;
+  text.querySelector("small").textContent=`Step ${step} of ${max}${step?` · foes deal +${Math.round(THREAT_SIGIL.damage*step*100)}% damage and have +${Math.round(THREAT_SIGIL.health*step*100)}% health`:""}. ${at?"You stand at a Wayglass: set it here.":"Set it while you stand at a Wayglass."}`;
+  down.setAttribute("aria-label","Lower the Threat Sigil");up.setAttribute("aria-label","Raise the Threat Sigil");down.disabled=!at||step<=0;up.disabled=!at||step>=max;
+  dial.append(down,up);row.append(text,dial);return row;
+}
 async function renderSettings(category){const grid=document.createElement("div");grid.className="settings-grid";
   if(category==="Performance"){grid.append(settingRow("Quality mode",selectSetting("quality",[["auto","Auto"],["low","Low"],["balanced","Balanced"],["full","Full"]]),`Active: ${currentQuality()}. Low uses a stable 1× render scale; other modes cap at 2×.`),settingRow("Safe mode",toggleSetting("safeMode"),"Reversible low-load presentation mode."),settingRow("Weather detail",toggleSetting("weather"),"Allows ambient weather when the renderer supports it."),settingRow("Performance diagnostics",toggleSetting("diagnostics"),"Records frame timings after the next reload."))}
   if(category==="Challenge"){ // release 651: Fractured mode, per journey
@@ -2297,13 +2314,14 @@ async function renderSettings(category){const grid=document.createElement("div")
     // Spare gear (game.ts SPARE_GEAR, 2026-11-22): off by default, so spares are salvaged on pickup and once on load.
     const dup=document.createElement("input");dup.type="checkbox";dup.checked=save.keepDuplicateGear===true;dup.onchange=()=>{if(dup.checked)save.keepDuplicateGear=true;else delete save.keepDuplicateGear;persist();game.message=dup.checked?"Duplicate gear is kept in your Pack.":"Spare duplicate gear is salvaged as you pick it up."};
     grid.append(settingRow("Keep duplicate gear (this journey)",dup,"Off by default: a piece you pick up is salvaged at once when a piece of the same kind you keep matches or beats it on every count (tier, power, rank, sockets, glyphs, affixes), for what salvaging it by hand pays. Equipped, preset and sling gear is never touched."));
+    grid.append(threatSigilRow()); // menus phase 5: moved here from the Atlas
   }
   if(category==="Camera"){/* 2026-11-27 (Tim): one Close View switch, everywhere but the dungeons of the world (close-view.ts CLOSE_VIEW_PLACES version 2); it sets both save fields */const cv=document.createElement("input");cv.type="checkbox";cv.checked=closeViewOn(save);cv.onchange=()=>{save.closeView=save.overworldCloseView=cv.checked;persist();game.message=cv.checked?(closeViewPlaceAllowed(game)?"Close View on.":"Close View on. Dungeons keep the Standard View; it returns when you leave."):"Close View off."};grid.append(settingRow("Close View (this journey)",cv,"Off by default. A camera behind the Wayfarer everywhere: the overworld, towns, buildings, keeps, castles and compounds, rooms included. Dungeons you find in the world (crossings, the Deep, labyrinths, dive sites) always use the Standard View; Close View returns as you leave. The left stick walks the way the view looks; drag the open screen to turn it; the bullseye locks on."));
     const ps=document.createElement("select");for(const[id,q]of Object.entries(CLOSE_VIEW.presets)){const o=document.createElement("option");o.value=id;o.textContent=q.label;ps.append(o)}ps.value=save.closeViewPreset||CLOSE_VIEW.defaultPreset;ps.onchange=()=>{save.closeViewPreset=ps.value;persist()};grid.append(settingRow("Close View camera",ps,"Over the shoulder (default): behind and above, looking down the way ahead. Standard: low and a little to the side. Close: tight and low. Wide: further back, a wider view."));/* release 793: the camera control, its sensitivity */const cc=document.createElement("select");for(const[id,label]of[["drag","Drag anywhere (default)"],["crescent","Pan crescent"]]){const o=document.createElement("option");o.value=id;o.textContent=label;cc.append(o)}cc.value=save.closeViewCamera==="crescent"?"crescent":"drag";cc.onchange=()=>{save.closeViewCamera=cc.value;persist()};grid.append(settingRow("Camera control",cc,"Drag anywhere: drag the open screen outside the left joystick to turn the view. Start inside the joystick to move. Each finger keeps its role until you lift it, and buttons keep their own touches. Quick turnaround: hold the stick back toward the camera and swipe down on the right, and the view swings round behind you. Pan crescent: slide along the arc round the action buttons instead."));const sv=document.createElement("input");sv.type="range";sv.min=String(CLOSE_VIEW.drag.sensitivity[0]);sv.max=String(CLOSE_VIEW.drag.sensitivity[1]);sv.step="0.1";sv.value=String(save.closeViewSensitivity||1);sv.oninput=()=>{save.closeViewSensitivity=Number(sv.value);persist()};grid.append(settingRow("Camera sensitivity",sv,"How far the view turns for a drag (or a slide along the crescent). 1 is the default."));const af=document.createElement("input");af.type="checkbox";af.checked=save.closeViewAutoFollow!==false;af.onchange=()=>{save.closeViewAutoFollow=af.checked;persist()};grid.append(settingRow("Close View auto-follow",af,"On: a moment after you last turn the view (a drag, or the crescent), it slowly follows your walk. Off: it turns only when you slide along the crescent (double tap it to put the view behind you; the bullseye at the right edge locks on)."))} // 2026-11-06
   if(category==="Controls")grid.append(settingRow("Drag sensitivity",rangeSetting("controlSensitivity",.7,1.8,.05),"Higher values reach full speed with a shorter finger drag."),settingRow("Movement deadzone",rangeSetting("controlDeadzone",0,.3,.01)),settingRow("Movement smoothing",rangeSetting("controlSmoothing",10,60,1),"Higher values respond more immediately."));
   if(category==="Accessibility")grid.append(settingRow("Damage numbers (what you deal, in gold; what you take, in red)",toggleSetting("damageNumbers")),settingRow("Status markers (icons over foes you have marked: Tempo, gas, Encumbered, Dusk, Cripple)",toggleSetting("foeMarks")),settingRow("Child-safe Glimpses (no horror or violence scenes; creatures stay)",toggleSetting("familySafe")),settingRow("Reduce motion",toggleSetting("reduceMotion")),settingRow("Screen shake (a heavy blow or a roar shakes the view; always off with Reduce motion or Safe mode)",toggleSetting("screenShake")),settingRow("High contrast",toggleSetting("highContrast")),settingRow("Interface scale",rangeSetting("uiScale",.85,1.3,.05)),settingRow("Text scale",rangeSetting("textScale",.9,1.35,.05)));
   // Progression Phase 4 (4A.2): Options → Hints, per device. Turning hints back on never replays one already seen.
-  if(category==="Hints")grid.append(settingRow("Hints",selectSetting("hints",HINT_MODES),"One short line the first time you get or use something new, once each, never in a fight. Only new abilities leaves out statuses. The Journal's how-to pages stay readable either way."));
+  if(category==="Hints")grid.append(settingRow("Hints",selectSetting("hints",HINT_MODES),"One short line the first time you get or use something new, once each, never in a fight. Only new abilities leaves out statuses. The how-to pages under World → Lore stay readable either way."));
   if(category==="Audio")grid.append(settingRow("Master volume",rangeSetting("masterVolume",0,1,.05)),settingRow("Music volume",rangeSetting("musicVolume",0,1,.05)),settingRow("Effects volume",rangeSetting("effectsVolume",0,1,.05)),settingRow("Soundtrack",selectSetting("soundtrack",[["adaptive","Adaptive"],["calm","Calm only"]]),"Adaptive: the music grows urgent in a fight and settles after. Calm only: no combat lift."),settingRow("Show track titles",toggleSetting("trackTitles"),"When a new song begins, its title scrolls in under the HUD for a few seconds."),settingRow("Music in background",toggleSetting("backgroundMusic"),"Keeps the music playing when you switch apps or lock the screen. The game stays paused and effects are silent. Lock-screen play and pause control the music only."));
   if(category==="Companion")grid.append(...companionRows(game,REGION_BANNER.kinds)); // the brass spider: its friendship and what it knows (hunter-watch.ts)
   // Release 149: Copy diagnostics always works (performance recording is a separate, optional part) and carries what a
@@ -2312,13 +2330,7 @@ async function renderSettings(category){const grid=document.createElement("div")
     // a new build, waits for it to take over (at most 15 s), saves, and reloads; with nothing new it simply reloads.
     const latest=uiButton("Get latest release",async()=>{latest.disabled=true;optionMessage("Checking for the latest release…");try{const reg=await navigator.serviceWorker?.getRegistration?.();if(reg){await reg.update();const worker=reg.installing||reg.waiting;if(worker){optionMessage("Downloading the latest release…");await new Promise((done)=>{const check=()=>{if(worker.state==="activated"||worker.state==="redundant")done()};worker.addEventListener("statechange",check);check();setTimeout(done,15000)})}}}catch(error){console.warn("Release check failed; reloading the current build.",error)}optionMessage("Reloading…");await persist();await flushSaves?.();location.reload()});
     grid.append(pre,copy,latest);provingGroundRows(grid); // release 791
-    // Release 193: preview every Glimpse (for judging them; nothing is recorded).
-    const glimpsePreviews=document.createElement("div");glimpsePreviews.className="settings-grid";for(const id of GLIMPSE_ORDER.filter((q)=>glimpseAllowed(q,settings.familySafe)))glimpsePreviews.append(uiButton(GLIMPSES[id].name,()=>playGlimpse(id,{replay:true,after:()=>openOptions()})));
-    const gRow=document.createElement("div"),gText=document.createElement("span");gRow.className="setting-row";gText.innerHTML="<strong>Glimpse previews</strong><br><small>Play each first-person Glimpse. Previews do not count as finding them.</small>";gRow.append(gText,glimpsePreviews);grid.append(gRow);
-    // 2026-12-08: the Scene Theatre plays every pixel scene, story and Glimpse painting full-screen. Nothing is recorded.
-    // Menus phase 2: only what this journey has witnessed (a story scene, a Glimpse's painting), each title unique (pixel-story.ts).
-    const theatreList=document.createElement("div"),shown=witnessedTheatreEntries({stories:replayableScenes(save).map((q)=>q.id),sequences:Object.entries(GLIMPSES).filter(([id,q])=>q.pixel&&glimpseSeen(save,id)>0).map(([,q])=>q.pixel)});theatreList.className="settings-grid";for(const entry of shown)theatreList.append(uiButton(entry.title,()=>playTheatre(entry)));if(!shown.length)theatreList.append(Object.assign(document.createElement("small"),{textContent:"Nothing witnessed yet. Scenes you see on your journey appear here."}));
-    const tRow=document.createElement("div"),tText=document.createElement("span");tRow.className="setting-row";tRow.id="sceneTheatreRow";tText.innerHTML="<strong>Scene Theatre</strong><br><small>Play again the scenes you have witnessed. Tap to skip ahead or close. Nothing is recorded.</small>";tRow.append(tText,theatreList);grid.append(tRow);
+    // Menus phase 5: the Scene Theatre moved to World → Lore (witnessed scenes only); the Glimpse previews went (seen Glimpses replay from the Tome).
    // Diagnostic probe (release 165): record five minutes of play, then copy the report.
    const probeNote=document.createElement("p");probeNote.className="options-note";const saved=storedProbeReport();
    probeNote.textContent=probe.running?`Probe running: ${Math.ceil(probe.remaining)} s left. Close this and keep playing.`:saved?`Last probe: ${saved.started} · ${saved.seconds} s · ${saved.frames} frames.`:`The diagnostic probe records ${PROBE.durationSeconds/60} minutes of play (frame times, what each part of the game costs, where you were, touches) so slowdowns can be traced. Start it, then play normally: walk, sail, fight, enter a dungeon.`;
@@ -2724,12 +2736,7 @@ function updateMapTravelButton() {
   { let b = $("#mapSetHome"); if (!b) { b = document.createElement("button"); b.id = "mapSetHome"; b.type = "button"; $("#mapHome").after(b); b.onclick = () => { const k = homeTarget(), r = game.makeHome(k); /* Make home at the Wayglass: Game.makeHome is setHome, and moves the Beast Hotel door at once */ game.message = r.message; const d = $("#mapDetail"); if (d) d.textContent = r.message; persist(); updateMapTravelButton(); drawMap(); }; }
     const k = homeTarget(), can = !!k;
     b.hidden = !can; if (can) { const [x, y] = k.split(",").map(Number), t = homePlaceName(save, x, y); b.disabled = !save.checkpoints?.[k]; b.textContent = `Make ${t || "Ember Refuge"} my home${b.disabled ? " (light its Wayglass first)" : ""}`; b.title = b.disabled ? "Light its Wayglass first." : ""; } }
-  // The Threat Sigil (game.ts THREAT_SIGIL): its step, and − / + while you stand at a Wayglass (Game.setThreatSigil).
-  { let row = $("#mapThreat"); if (!row) { row = document.createElement("div"); row.id = "mapThreat"; row.className = "threat-sigil"; const label = document.createElement("span"), down = document.createElement("button"), up = document.createElement("button"); label.id = "mapThreatLabel"; down.id = "mapThreatDown"; up.id = "mapThreatUp"; down.type = up.type = "button"; down.textContent = "−"; up.textContent = "+"; down.setAttribute("aria-label", "Lower the Threat Sigil"); up.setAttribute("aria-label", "Raise the Threat Sigil");
-      const dial = (dir) => { const r = game.setThreatSigil(dir); persist(); const d = $("#mapDetail"); if (d) d.textContent = r.message; updateMapTravelButton(); }; down.onclick = () => dial(-1); up.onclick = () => dial(1); row.append(label, down, up); $("#mapTravel").after(row); }
-    const step = threatStep(save), at = !!game.threatSigilGlass?.();
-    $("#mapThreatLabel").textContent = `Threat Sigil ${step} of ${threatMax(save)}${at ? "" : " · set it at a Wayglass"}`;
-    $("#mapThreatDown").disabled = !at || step <= 0; $("#mapThreatUp").disabled = !at || step >= threatMax(save); }
+  // Menus phase 5: the Threat Sigil moved to Options → Challenge (threatSigilRow).
   { let n = $("#mapTowns"); if (!n) { n = document.createElement("p"); n.id = "mapTowns"; n.className = "arc-hint"; $("#mapSetHome").after(n); } // release 541: where your Listener towns are
     const towns = save.hometowns?.towns || []; n.hidden = !towns.length; n.textContent = towns.length ? `Listener towns: ${towns.map((t) => `${t.name} (${t.rx}, ${t.ry})${homeKey(save) === `${t.rx},${t.ry}` ? " · home" : save.checkpoints?.[`${t.rx},${t.ry}`] ? "" : " · Wayglass unlit"}`).join("; ")}. Tap one on the map to make it home.` : ""; }
 }
@@ -2753,7 +2760,7 @@ function renderDungeonWayfinding(view,map=game.map){
 }
 function updateMapModeUI(){
   const dungeon=game.area==="dungeon",local=dungeon&&mapMode==="dungeon";
-  $("#mapModeToggle").hidden=!dungeon;$("#mapModeToggle").textContent=local?"Atlas":"Dungeon Map";/* menus phase 2: "Atlas" in every title */$("#mapTitle").textContent=local?`${game.map.name||"Dungeon"} Map${game.chartLine?.()?` · ${game.chartLine()}`:""}`:"Atlas";/* DUNGEON_CHARTING: how much of the floor is charted */atlas.querySelector(".maptools").hidden=local;$("#mapHome").hidden=local;$("#mapWaypoint").hidden=local;mapMarkButton().hidden=local;$("#mapLegend").hidden=local;const picker=$("#dungeonLevelPicker"),select=$("#dungeonLevelSelect"),progress=game.map.deepProgress;picker.hidden=!local||!game.map.multiLevel;if(!picker.hidden){const selectedId=select.value,discovered=new Set(progress?.discoveredLevelIds||[game.map.levelId]);select.replaceChildren(...(game.map.levels||[]).filter(q=>discovered.has(q.id)).map(q=>{const option=document.createElement("option");option.value=q.id;option.textContent=`${q.index+1}. ${q.name}${q.id===game.map.levelId?" · current":""}`;return option}));select.value=[...select.options].some(q=>q.value===selectedId)?selectedId:game.map.levelId;}$("#mapInstructions").textContent=local&&game.map.building?.pentagon&&game.map.building.node>=0?"Gold marks you; cyan marks your saved arrival. Numbered routes match the list below. Discovered chambers persist; previous-chamber guidance lasts until you leave or reload. Unexplored destinations stay unnamed.":local?"A bounded floor plan. Gold marks your current position. Use Discovered level to inspect known floors; hidden routes and levels remain absent until found.":"Tap an explored section to set your waypoint. It is a marker only: to have the compass point at it, hold the compass and choose it.";
+  $("#mapModeToggle").hidden=!dungeon;$("#mapModeToggle").textContent=local?"Atlas":"Dungeon Map";/* menus phase 2: "Atlas" in every title */$("#mapTitle").textContent=local?`${game.map.name||"Dungeon"} Map${game.chartLine?.()?` · ${game.chartLine()}`:""}`:"Atlas";/* DUNGEON_CHARTING: how much of the floor is charted */atlas.querySelector(".maptools").hidden=local;$("#mapHome").hidden=local;$("#mapWaypoint").hidden=local;mapMarkButton().hidden=local;$("#mapLegendFold").hidden=local;const picker=$("#dungeonLevelPicker"),select=$("#dungeonLevelSelect"),progress=game.map.deepProgress;picker.hidden=!local||!game.map.multiLevel;if(!picker.hidden){const selectedId=select.value,discovered=new Set(progress?.discoveredLevelIds||[game.map.levelId]);select.replaceChildren(...(game.map.levels||[]).filter(q=>discovered.has(q.id)).map(q=>{const option=document.createElement("option");option.value=q.id;option.textContent=`${q.index+1}. ${q.name}${q.id===game.map.levelId?" · current":""}`;return option}));select.value=[...select.options].some(q=>q.value===selectedId)?selectedId:game.map.levelId;}$("#mapInstructions").textContent=local&&game.map.building?.pentagon&&game.map.building.node>=0?"Gold marks you; cyan marks your saved arrival. Numbered routes match the list below. Discovered chambers persist; previous-chamber guidance lasts until you leave or reload. Unexplored destinations stay unnamed.":local?"A bounded floor plan. Gold marks your current position. Use Discovered level to inspect known floors; hidden routes and levels remain absent until found.":"Tap an explored section to set your waypoint. It is a marker only: to have the compass point at it, hold the compass and choose it.";
   if(local&&activeDungeonDoors(game).length)$("#mapInstructions").textContent="Blue: the door you came through. Purple: doors you’ve used. Tap a known door to set or clear a point (up to three). Tap the compass to cycle points; with none set it points north.";
   if(local){const cols=game.map.width||24,rows=game.map.height||Math.floor(game.map.tiles.length/cols),progress=game.map.deepProgress,required=progress?.requiredObjectiveIds?.length||game.map.objectives?.filter(q=>q.required).length||game.map.wings?.length||0,done=game.map.recipe==="deep-v1"?(progress?.defeatedWingIds?.length||0):(progress?.completedObjectiveIds?.length||0),deep=(game.map.deepDungeon||game.map.recipe==="deep-v1")?` · ${game.map.archetype||"threefold"}${game.map.multiLevel?` · level ${game.map.levelName}`:""} · objectives ${done}/${required}${progress?.gateOpened?" · final gate open":""}${progress?.activeAnchor?` · recovery ${progress.activeAnchor.name}`:""}`:"";$("#mapDetail").textContent=`${game.map.identity||"Dungeon"} · bounded ${cols} × ${rows} floor${deep} · position ${Math.floor(game.player.x)}, ${Math.floor(game.player.y)}`;}
   if(!local)renderDungeonWayfinding(null);
@@ -2795,14 +2802,16 @@ function openMap() {
   closeViewLookSet(game, false, true); // a menu ends Look mode (a talk or a shop does not)
   pauseForOverlay();
   if (pausePanel.open) pausePanel.close();
-  markSection(atlas, "world", "atlas"); // menus phase 4: the World section (the Atlas, for now)
+  if (journal.open) journal.close(); // menus phase 5: from a World page by its row
+  markSection(atlas, "world", "atlas"); rememberMenuTab("world", "atlas"); // menus phase 4: the World section; phase 5: its first sub-tab
+  { const row = worldTabBar("atlas"); row.id = "atlasWorldTabs"; $("#atlasWorldTabs")?.replaceWith(row); } // the World row, as on its other pages
   mapView.x = game.rx;
   mapView.y = game.ry;
   mapMode = game.area === "dungeon" ? "dungeon" : "atlas";
   if (!atlas.open) atlas.showModal();
   refreshWayglassDestinations();
   refreshAtlasPlaces();
-  renderAtlasLegend();
+  if ($("#mapLegendFold")?.open) renderAtlasLegend(); // menus phase 5: the legend is a closed fold, drawn when it opens
   renderAtlasLayerButtons();
   updateMapModeUI();
   mapView.chosen=false;if(mapMode==="atlas")showMapDetail(game.rx, game.ry);
@@ -2976,11 +2985,11 @@ function openPack(tab) {
   }catch(error){packSectionFailed("Equipped gear",error)}
   if (packTab === "wayfarer") try{
   // Spells, disciplines and capstones live in one place: the Arcanum (release 109; tabbed in release 259; menus phase 4: the hub's
-  // Build tile, with a door from this row).
+  // Arcanum tile, with a door from this row).
   const arcane=document.createElement('div');arcane.className='item';
   const sa=slotted(save,'a'),sb=slotted(save,'b'),pr=activePairing(save);
   arcane.textContent=`Slot ${slotLabel('a')}: ${sa?`${sa.symbol} ${sa.name}`:'empty'} · Slot ${slotLabel('b')}: ${sb?`${sb.symbol} ${sb.name}`:'empty'}${pr?` · Pairing: ${pr.name}`:''} · ${pointsFree(save)} constellation point${pointsFree(save)===1?'':'s'} free · Echoes ${notchesUsed(save.echoes?.equipped||[])}/${NOTCHES} notches`;
-  { const text=document.createElement('p');text.textContent=arcane.textContent;arcane.replaceChildren(text,uiButton('Open Build',()=>{menuSound('confirm');openBuild()})); }
+  { const text=document.createElement('p');text.textContent=arcane.textContent;arcane.replaceChildren(text,uiButton('Open Arcanum',()=>{menuSound('confirm');openArcanum()})); }
   body.append(arcane);
   }catch(error){packSectionFailed("Arcanum",error)}
   if (packTab === "supplies") try{
@@ -3094,7 +3103,7 @@ function openPack(tab) {
     const sling = ensureSling(save), box = document.createElement("div"), h = document.createElement("h3"); h.textContent = `Sling (${sling.length}/${SLING.size})`; box.append(h);
     if (!sling.length) { const p = document.createElement("p"); p.className = "arc-hint"; p.textContent = "Keep up to ten pieces here, out of the pack: they take no pack space and can't be sold or salvaged. Use “To sling” on a piece below."; box.append(p); }
     sling.forEach((item, i) => { const row = document.createElement("div"); row.className = "item inventory-card"; const t = document.createElement("strong"); t.textContent = `${itemTier(item).toUpperCase()} · ${item.name} +${item.upgradeRank || 0} · ${item.slot}${item.masterwork ? " · masterwork" : ""}`;
-      row.append(t, ctl(uiButton("Equip", () => { equipSlung(i); openPack(); }), "go"), uiButton("To pack", () => { const r = fromSling(save, i, EQUIPMENT_CAPACITY); game.message = r.message; persist(); openPack(); })); box.append(row); });
+      row.append(t, fixedWidth(ctl(uiButton("Equip", () => { equipSlung(i); openPack(); }), "go")), uiButton("To pack", () => { const r = fromSling(save, i, EQUIPMENT_CAPACITY); game.message = r.message; persist(); openPack(); })); box.append(row); });
     body.append(box); }
   body.append(inventoryHeading);
   const inventoryTools = document.createElement("div"),
@@ -3152,10 +3161,10 @@ function openPack(tab) {
         openPack();
       }), "danger"),
       uiButton("To sling", () => { const r = toSling(save, i); game.message = r.message; persist(); openPack(); }), // release 543
-      ctl(uiButton("Equip", () => {
+      fixedWidth(ctl(uiButton("Equip", () => {
         equipCarried(i); // the shared Equip (also the Wardrobe's quick swap)
         openPack();
-      }), "go"),
+      }), "go")),
     );
     body.append(row);
   }
@@ -3254,68 +3263,46 @@ const TRAIT_MARKS={plated:["◆","armor"],feral:["▲","damage"],swift:["»","sp
 function traitBadge(id){const meta=CREATURE_TRAITS[id]||{name:id,text:"Unknown trait."},mark=TRAIT_MARKS[id]||["·","unknown"],badge=document.createElement("span");badge.className=`trait-badge trait-${id}`;badge.textContent=`${mark[0]} ${meta.name}`;badge.title=`${mark[1]} — ${meta.text}`;return badge}
 function openCreatureViewer(id,name,coords,elite){const dialog=$("#creatureViewer"),canvas=$("#creatureViewerCanvas"),context=canvas.getContext("2d"),image=new Image(),[column,row]=coords;$("#creatureViewerTitle").textContent=name;context.clearRect(0,0,canvas.width,canvas.height);image.onload=()=>{const columns=4,rows=elite?1:2,sw=image.naturalWidth/columns,sh=image.naturalHeight/rows,side=Math.min(sw,sh),sx=column*sw+(sw-side)/2,sy=row*sh+(sh-side)/2;context.imageSmoothingEnabled=false;context.clearRect(0,0,canvas.width,canvas.height);context.drawImage(image,sx,sy,side,side,0,0,canvas.width,canvas.height)};image.src=elite?"./assets/elite-bestiary-atlas-v1-wide.png":"./assets/bestiary-atlas-v1.png";if(!dialog.open)dialog.showModal()}
 function creatureVariants(kind,baseName){const variants=Object.values(save.codex?.variants||{}).filter(v=>v.kind===kind&&v.traits?.length),details=document.createElement("details"),summary=document.createElement("summary"),list=document.createElement("div");details.className="creature-details";summary.textContent=baseName;list.className="variant-list";for(const variant of variants){const row=document.createElement("div"),name=document.createElement("strong"),badges=document.createElement("div");row.className="variant-entry";name.textContent=variant.traits.map(t=>CREATURE_TRAITS[t]?.name||t).join(" ")+" "+baseName;badges.className="trait-badges";for(const trait of variant.traits)badges.append(traitBadge(trait));row.append(name,badges);list.append(row)}if(!variants.length){const empty=document.createElement("p");empty.textContent="No variants of this creature have been recorded yet.";list.append(empty)}details.append(summary,list);return details}
-// The Journal's tabs (menus phase 3): the Quests page holds what the Stories, The Listener, The Watcher and Deep expeditions tabs
-// held (atlas-view.ts QUEST_PAGE.modes still opens each by its old id); the rest wait for the menu hub (phase 4).
-const JOURNAL_TABS=[["chronicle","Chronicle"],["quests","Quests"],["creatures","Creatures"],["places","People & Places"],["features","Encountered features"],["rules","Symbols & controls"],["glossary","Glossary"],["tome","Reciter's Tome"]];
+// ---------------------------------------------------------------- menus phase 5: World and its Bestiary (Tim, 2026-12-17; atlas-view.ts WORLD_PAGE, BESTIARY)
+// The Journal panel only hosts now: the Quests page (its own section, menus phase 3) and World's pages (the Bestiary, Regions &
+// places, the Chronicle, Lore and the Map key). The Atlas is World's first sub-tab, in its own panel; one sideways row of sub-tabs
+// (worldTabBar) runs across both, so the same row is in the Atlas and on every page. Every old Journal id still routes
+// (questModeOf, worldModeOf): "creatures" is the Bestiary, "places" and "features" Regions & places, "rules" and "glossary" the
+// Map key, "tome", "taught" and "howto:<id>" Lore. Each page is built only when it opens, never per frame.
+function worldTabBar(current){
+  const nav=document.createElement("nav");nav.className="codex-tabs world-tabs section-tabs";nav.setAttribute("aria-label","World");
+  for(const[id,label]of WORLD_PAGE.tabs){const b=uiButton(label,()=>openWorld(id));if(id===current)b.setAttribute("aria-current","page");nav.append(b)}
+  tabRowHints(nav);return nav;
+}
+// World from the hub opens its last sub-tab on this device (the Atlas the first time); the HUD's Map always opens the Atlas.
+function openWorld(sub){const tab=worldTabPick(sub,menuTabs.world);return tab==="atlas"?openMap():openJournal(`world:${tab}`)}
 function openJournal(mode = "chronicle") {
   closeViewLookSet(game, false, true); // a menu ends Look mode
   if(typeof mode!=="string")mode="chronicle";
+  const quest=questModeOf(mode),world=quest?null:(worldModeOf(mode)||{sub:"chronicle"}); // menus phase 3: the Quests page; phase 5: World's pages
+  if(world?.sub==="atlas")return openMap();
   pauseForOverlay();
   if (pausePanel.open) pausePanel.close();
+  if (atlas.open) atlas.close(); // the World row moves between the Atlas and these pages
+  bestiaryObserver?.disconnect(); // the last Bestiary list's lazy portraits
   const out = $("#journalBody");
   out.replaceChildren();
-  const nav=document.createElement("div");nav.className="codex-tabs section-tabs";
-  const quest=questModeOf(mode); // menus phase 3: "quests", "quests:<sub-tab>", and the old Stories, Listener, Watcher and Deep expeditions tabs' ids, all the Quests page
-  let tabId=mode,tabLabel="";
-  for(const [id,label] of JOURNAL_TABS){const b=uiButton(label,()=>openJournal(id));if(id===mode||id==="quests"&&quest||id==="tome"&&(mode==="taught"||mode.startsWith("howto:"))){b.setAttribute('aria-current','page');tabId=id;tabLabel=label}nav.append(b)} // release 287: the open tab is marked (gold)
-  out.append(nav);tabRowHints(nav); // menu phase 1: one sideways row, the open tab in view
-  { const section=journalSection(mode);journalMode=mode;markSection(journal,section,tabId); // menus phase 4: the Journal's header names the section its tab belongs to
-    fillSectionHead($("#journal > .section-head"),section,section==="quests"?"Journal":`Journal · ${tabLabel||"Chronicle"}`); }
-  if(mode!=="chronicle"){
-    if(quest){renderQuests(out,quest);if(!journal.open)journal.showModal();return;}
-    if(mode==="tome"){renderTome(out);if(!journal.open)journal.showModal();return;}
-    if(mode==="taught"){renderTaught(out);if(!journal.open)journal.showModal();return;}
-    if(mode.startsWith("howto:")){renderHowTo(out,mode.slice(6));if(!journal.open)journal.showModal();return;} // Phase 4: an ability's how-to page
-    const entries=mode==="glossary"?STAT_GLOSSARY.map((entry,i)=>[`term-${i}`,entry]):mode==="rules"?[
-      ["ring",["Open ring — Wayglass","Cyan marks lead toward an activated recovery point and Atlas destination. The open side of the ring faces the route."]],
-      ["chevron",["Open chevron — Skyway","Amber marks lead toward a skyway: floating discs that climb to a door in the open air, the crossing into the Skylands. Follow them and you reach one, often some eight to ten sections on. The vertex where the two lines meet points toward the crossing."]],
-      ["triangle",["Hollow triangle — World boss","Red marks lead toward a world boss: ground a world beast you have woken will claim when you arrive, or one that already holds its ground; before any has woken, the nearest crossing you have not entered. The corner filled with a red wedge faces the route."]],
-      ["spiral",["Open spiral — Watcher's Shrine","Violet marks lead toward a Watcher's Shrine, the pristine tomb that folds the Corridor and carries you somewhere else. The open end of the spiral faces the route."]],
-      ["pentagon",["Five-sided sigil — Pentagon","Gold sigils cut into the ground point toward a Pentagon not yet complete. The long point is the way; read one to learn how far."]],
-      ["guidance-arrow",["Violet compass arrow — Guidance","Points at the one target you chose: a quest or hunt you accepted, a quest you pointed it at in the Journal, an objective you tapped to, or a marker you chose in the compass's list (hold the compass). Nothing else moves it. When that target is finished or gone the compass has no needle until you choose again."]],
-      ["manual-arrow",["Cyan compass arrow — Door point","In a dungeon, points at the door you numbered on its Map; tap the compass to switch between them. Your waypoint and marks on the Atlas only get a needle when you choose one in the compass's list."]],
-      ...ATLAS_SYMBOLS.map(symbol=>[`atlas-${symbol.kind}`,[symbol.label,symbol.description]]),
-      ["atlas",["Atlas controls","Drag with one finger to pan. Pinch with two fingers, use the mouse wheel or +/− to zoom; double-tap a section to zoom in on it. Zoomed far out, the Atlas becomes a world view of everything you have explored, with the regions you have heard tinted and named. World shows all of it; Go to… jumps to a region, or to a town, district or Wayglass inside it. Tap a section with a Wayglass to choose it for travel. Tap an explored section to select it, then use Set waypoint to mark it; hold the compass and choose it to have the compass point there."]],
-      ["travel",["Travel","Activate Wayglass beacons to travel to them from the Atlas. Dungeon travel remains sealed without a Crossing Sigil."]],
-      ["combat",["Combat","Red or violet telegraphs show the exact threatened area. Dodge spends stamina; jumping avoids grounded impacts."]],
-      ["aperture",["Aperture","Exploration, discoveries, and significant enemies raise Aperture, revealing hidden layers of known places."]],
-      ["viscera",[VISCERA_GUIDE.title,visceraGuide(save)]] // 2026-11-30: where Divine Viscera come from and go
-    ]:mode==="creatures"?[
-      ...Object.entries(CODEX.creatures).filter(([id])=>save.codex?.creatures?.[id]),
-      ...Object.entries(save.codex?.foundry||{}).map(([id,q])=>[id,[q.name||"Unclassified creature",`${q.role||"unknown"} · observed modules: ${(q.modules||[]).join(", ")}${q.defeated?" · defeated":" · unresolved"}`]])
-    ]:mode==="places"?[
-      ...Object.entries(CODEX.places).filter(([id])=>save.codex?.places?.[id]),
-      ...Object.entries(save.codex?.peoplePlaces||{}).map(([id,q])=>[`${q.type||"place"}:${id}`,[q.name||id,`${q.role?q.role+" · ":""}${q.summary||"A discovered Corridor record."} ${(q.facts||[]).join(" ")}${q.crossRefs?.length?` Related: ${q.crossRefs.join(", ")}.`:""}${q.outcome?` Status: ${q.outcome}.`:""}`]])
-    ]:Object.entries(CODEX[mode]).filter(([id])=>save.codex?.[mode]?.[id]);
-    const heading=document.createElement("h3"),scope=document.createElement("p");heading.textContent=mode==="rules"?"Map symbols and controls":mode==="features"?"Encountered feature records":mode==="glossary"?"Combat and equipment terms":`${mode[0].toUpperCase()+mode.slice(1)} encountered`;scope.textContent=mode==="rules"?"A universal reference for reading the Atlas, floor marks, and controls. Encounter-specific history belongs under Features.":mode==="features"?"Objects recorded through exploration. Open a feature for its field function and its place in the Corridor.":"";out.append(heading);if(scope.textContent)out.append(scope);
-    if(!entries.length){const empty=document.createElement("p");empty.textContent="No entries recorded yet. Encounter them in the world to unlock this section.";out.append(empty);}
-    for(const [id,entry] of entries){
-      const article=document.createElement("article"),title=document.createElement("h3"),text=document.createElement("p");article.className="item codex-card";title.textContent=entry[0];text.textContent=entry[1];
-      if(mode==="rules"&&["ring","chevron","triangle","spiral","pentagon"].includes(id)){const badge=document.createElement("span");badge.className="symbol-badge";badge.append(trailMark(id));article.classList.add("symbol-card");article.prepend(badge)}
-      else if(mode==="rules"&&id.startsWith("atlas-")){const badge=document.createElement("span");badge.className="symbol-badge";badge.append(atlasMark(id.slice(6)));article.classList.add("symbol-card");article.prepend(badge)}
-      if(mode==="creatures"&&isPackKind(id)){const portrait=document.createElement("canvas");portrait.width=portrait.height=128;portrait.className="creature-portrait pack-portrait";portrait.setAttribute("role","img");portrait.setAttribute("aria-label",`${entry[0]} field illustration`);const pc=portrait.getContext("2d");if(pc)drawPackPortrait(pc,id,128,1200);article.prepend(portrait)}
-      const portraitData=mode==="creatures"&&(ELITE_PORTRAITS[id]||CREATURE_PORTRAITS[id]);
-      if(portraitData){const portrait=document.createElement("button"),[x,y]=portraitData,elite=!!ELITE_PORTRAITS[id];portrait.type="button";portrait.className="creature-portrait creature-portrait-button"+(elite?" elite-portrait":"");portrait.style.setProperty("--portrait-x",`${x*33.333}%`);portrait.style.setProperty("--portrait-y",`${y*100}%`);portrait.setAttribute("aria-label",`Enlarge ${entry[0]} field illustration`);portrait.onclick=()=>openCreatureViewer(id,entry[0],portraitData,elite);article.prepend(portrait)}
-      if(mode==="creatures")article.append(creatureVariants(id,entry[0]),text);
-      else if(mode==="places"){article.classList.add("place-card");article.prepend(placeMark(id));article.append(placeDetails(id,entry))}
-      else if(mode==="features"){article.classList.add("place-card","feature-card");article.prepend(featureMark(id));article.append(featureDetails(id,entry))}
-      else article.append(title,text);
-      if(mode==="glossary"&&entry[2]){const gear=scaledGearNames(entry[2]);if(gear.length)article.append(infoFold(`${gear.length} weapons and tools scale with ${entry[0]}`,[gear.join(", ")+"."]))} // menus phase 2
-      out.append(article);
-    }
-    if(!journal.open)journal.showModal();
-    return;
-  }
+  const section=journalSection(mode),head=$("#journal > .section-head");journalMode=mode;
+  if(quest){markSection(journal,section,"quests");fillSectionHead(head,section,"");renderQuests(out,quest);if(!journal.open)journal.showModal();return}
+  const sub=world.sub,label=WORLD_PAGE.tabs.find(([id])=>id===sub)?.[1]||"";
+  markSection(journal,section,world.creature?"bestiary-page":world.view?`lore-${world.view}`:sub);rememberMenuTab("world",sub); // menus phase 4: the section and its tab, kept on this device
+  fillSectionHead(head,section,label);
+  out.append(worldTabBar(sub)); // one sideways row, the open sub-tab in view
+  if(sub==="bestiary"){if(world.creature)renderCreaturePage(out,world.creature);else renderBestiary(out)}
+  else if(sub==="regions")renderRegions(out);
+  else if(sub==="key")renderMapKey(out);
+  else if(sub==="lore"){if(world.view==="taught")renderTaught(out);else if(world.view==="howto")renderHowTo(out,world.howto);else renderLore(out)} // Phase 4: an ability's how-to page, under Lore as the Tome's compendium
+  else renderChronicle(out);
+  if(!journal.open)journal.showModal();
+  if(world.focus)requestAnimationFrame(()=>{const t=out.querySelector(`[data-focus="${world.focus}"]`);if(t&&journal.open)journal.scrollTop+=t.getBoundingClientRect().top-journal.getBoundingClientRect().top-120});
+}
+// The Chronicle: the journey in plain sentences (menus phase 2), the journal's entries, and the scenes witnessed, to replay.
+function renderChronicle(out){
   for (const line of chronicleLines(save)) { const p = document.createElement("p"); p.className = "chronicle-line"; p.textContent = line; out.append(p); } // menus phase 2: plain sentences, no ids or counters (interactions.ts chronicleLines); Tim (2026-11-20): no standing or reputation to report
   const entries = journalDisplayEntries(save, save.narrative.journal.filter((j) => !retiredJournalEntry(j))); // Tim (2026-11-20): the old harm entries stay in the save, unshown; 2026-11-25: cleared crossings without a relay fold into one line (interactions.ts JOURNAL_CROSSINGS)
   if (!entries.length) {
@@ -3334,7 +3321,141 @@ function openJournal(mode = "chronicle") {
       out.append(article);
     }
   const witnessed=replayableScenes(save);if(witnessed.length){const heading=document.createElement("h3");heading.textContent="Witnessed scenes";out.append(heading);for(const scene of witnessed){const button=uiButton(`Replay · ${storyMenuTitle(scene.id)}`,()=>{journal.close();startScene(scene.id,{replay:true})});button.className="journal-replay";out.append(button)}}
-  if (!journal.open) journal.showModal();
+}
+// The records the Journal kept as cards: the map's symbols and controls, the Glossary, people and places, encountered features.
+function renderCodexCards(out,mode){
+    const entries=mode==="glossary"?STAT_GLOSSARY.map((entry,i)=>[`term-${i}`,entry]):mode==="rules"?[
+      ["ring",["Open ring — Wayglass","Cyan marks lead toward an activated recovery point and Atlas destination. The open side of the ring faces the route."]],
+      ["chevron",["Open chevron — Skyway","Amber marks lead toward a skyway: floating discs that climb to a door in the open air, the crossing into the Skylands. Follow them and you reach one, often some eight to ten sections on. The vertex where the two lines meet points toward the crossing."]],
+      ["triangle",["Hollow triangle — World boss","Red marks lead toward a world boss: ground a world beast you have woken will claim when you arrive, or one that already holds its ground; before any has woken, the nearest crossing you have not entered. The corner filled with a red wedge faces the route."]],
+      ["spiral",["Open spiral — Watcher's Shrine","Violet marks lead toward a Watcher's Shrine, the pristine tomb that folds the Corridor and carries you somewhere else. The open end of the spiral faces the route."]],
+      ["pentagon",["Five-sided sigil — Pentagon","Gold sigils cut into the ground point toward a Pentagon not yet complete. The long point is the way; read one to learn how far."]],
+      ["guidance-arrow",["Violet compass arrow — Guidance","Points at the one target you chose: a quest or hunt you accepted, a quest you pointed it at in Quests, an objective you tapped to, or a marker you chose in the compass's list (hold the compass). Nothing else moves it. When that target is finished or gone the compass has no needle until you choose again."]],
+      ["manual-arrow",["Cyan compass arrow — Door point","In a dungeon, points at the door you numbered on its Map; tap the compass to switch between them. Your waypoint and marks on the Atlas only get a needle when you choose one in the compass's list."]],
+      ...ATLAS_SYMBOLS.map(symbol=>[`atlas-${symbol.kind}`,[symbol.label,symbol.description]]),
+      ["atlas",["Atlas controls","Drag with one finger to pan (Pan shows arrow buttons too). Pinch with two fingers, use the mouse wheel or +/− to zoom; double-tap a section to zoom in on it. Zoomed far out, the Atlas becomes a world view of everything you have explored, with the regions you have heard tinted and named. World shows all of it; Go to… jumps to a region, or to a town, district or Wayglass inside it. Tap a section with a Wayglass to choose it for travel. Tap an explored section to select it, then use Set waypoint to mark it; hold the compass and choose it to have the compass point there."]],
+      ["travel",["Travel","Activate Wayglass beacons to travel to them from the Atlas. Dungeon travel remains sealed without a Crossing Sigil."]],
+      ["combat",["Combat","Red or violet telegraphs show the exact threatened area. Dodge spends stamina; jumping avoids grounded impacts."]],
+      ["aperture",["Aperture","Exploration, discoveries, and significant enemies raise Aperture, revealing hidden layers of known places."]],
+      ["viscera",[VISCERA_GUIDE.title,visceraGuide(save)]] // 2026-11-30: where Divine Viscera come from and go
+    ]:mode==="places"?[
+      ...Object.entries(CODEX.places).filter(([id])=>save.codex?.places?.[id]),
+      ...Object.entries(save.codex?.peoplePlaces||{}).map(([id,q])=>[`${q.type||"place"}:${id}`,[q.name||id,`${q.role?q.role+" · ":""}${q.summary||"A discovered Corridor record."} ${(q.facts||[]).join(" ")}${q.crossRefs?.length?` Related: ${q.crossRefs.join(", ")}.`:""}${q.outcome?` Status: ${q.outcome}.`:""}`]])
+    ]:Object.entries(CODEX[mode]).filter(([id])=>save.codex?.[mode]?.[id]);
+    const heading=document.createElement("h3"),scope=document.createElement("p");heading.dataset.focus={rules:"rules",glossary:"glossary",places:"people",features:"features"}[mode]||mode;heading.textContent=mode==="rules"?"Map symbols and controls":mode==="features"?"Encountered features":mode==="glossary"?"Glossary · Combat and equipment terms":"People & places";scope.textContent=mode==="rules"?"A universal reference for reading the Atlas, floor marks, and controls. Encounter-specific history belongs under Features (Regions & places).":mode==="features"?"Objects recorded through exploration. Open a feature for its field function and its place in the Corridor.":"";out.append(heading);if(scope.textContent)out.append(scope);
+    if(!entries.length){const empty=document.createElement("p");empty.textContent="No entries recorded yet. Encounter them in the world to unlock this section.";out.append(empty);}
+    for(const [id,entry] of entries){
+      const article=document.createElement("article"),title=document.createElement("h3"),text=document.createElement("p");article.className="item codex-card";title.textContent=entry[0];text.textContent=entry[1];
+      if(mode==="rules"&&["ring","chevron","triangle","spiral","pentagon"].includes(id)){const badge=document.createElement("span");badge.className="symbol-badge";badge.append(trailMark(id));article.classList.add("symbol-card");article.prepend(badge)}
+      else if(mode==="rules"&&id.startsWith("atlas-")){const badge=document.createElement("span");badge.className="symbol-badge";badge.append(atlasMark(id.slice(6)));article.classList.add("symbol-card");article.prepend(badge)}
+      if(mode==="places"){article.classList.add("place-card");article.prepend(placeMark(id));article.append(placeDetails(id,entry))}
+      else if(mode==="features"){article.classList.add("place-card","feature-card");article.prepend(featureMark(id));article.append(featureDetails(id,entry))}
+      else article.append(title,text);
+      if(mode==="glossary"&&entry[2]){const gear=scaledGearNames(entry[2]);if(gear.length)article.append(infoFold(`${gear.length} weapons and tools scale with ${entry[0]}`,[gear.join(", ")+"."]))} // menus phase 2
+      out.append(article);
+    }
+}
+// The Map key: the symbols and controls, then the Glossary (a jump button at the top goes straight to it).
+function renderMapKey(out){
+  const jump=uiButton("Glossary ›",()=>{const g=out.querySelector('[data-focus="glossary"]');if(g)journal.scrollTop+=g.getBoundingClientRect().top-journal.getBoundingClientRect().top-120});jump.className="key-jump";
+  out.append(jump);renderCodexCards(out,"rules");renderCodexCards(out,"glossary");
+}
+// Regions & places: each region heard (and "Elsewhere"), its sections and places, with Show on the Atlas; then the people and
+// places met and the features encountered (the Journal's two old tabs). A region's places are listed only when its fold opens.
+function renderRegions(out){
+  const h=document.createElement("h3");h.textContent="Regions";h.dataset.focus="regions";out.append(h);
+  const groups=atlasPlaces(save);
+  if(!groups.length){const p=document.createElement("p");p.textContent="Nothing explored yet.";out.append(p)}
+  for(const g of groups){
+    const card=document.createElement("article"),name=document.createElement("strong"),line=document.createElement("p");card.className="item region-card";name.textContent=g.name;line.className="region-line";
+    line.textContent=`${g.sections.length.toLocaleString("en-US")} section${g.sections.length===1?"":"s"} · ${g.places.length} place${g.places.length===1?"":"s"}`;
+    const show=uiButton("Show on the Atlas",()=>{openMap();fitAtlas(g.bounds)});show.classList.add("ctl-fixed");card.append(name,line,show);
+    if(g.places.length){const d=document.createElement("details"),s=document.createElement("summary");d.className="region-places";s.textContent=`Places (${g.places.length})`;d.append(s);
+      d.addEventListener("toggle",()=>{if(!d.open||d.dataset.built)return;d.dataset.built="1";for(const p of g.places){const row=document.createElement("div"),t=document.createElement("span");row.className="region-place";t.textContent=`${p.name} · ${p.rx}, ${p.ry}`;const go=uiButton("Show",()=>{openMap();mapView.x=p.rx;mapView.y=p.ry;mapView.zoom=ATLAS_ZOOM.placeZoom;mapView.chosen=true;showMapDetail(p.rx,p.ry);drawMap()});go.setAttribute("aria-label",`Show ${p.name} on the Atlas`);row.append(t,go);d.append(row)}});
+      card.append(d)}
+    out.append(card);
+  }
+  renderCodexCards(out,"places");renderCodexCards(out,"features");
+}
+// Lore: the Reciter's Tome (its books, "What the Corridor Taught You" and the how-to pages under it, the Glimpses seen), then the
+// Scene Theatre, which replays the scenes this journey has witnessed (it moved here from Options → System).
+function renderLore(out){
+  renderTome(out);
+    // 2026-12-08: the Scene Theatre plays a witnessed scene full-screen. Nothing is recorded. Menus phase 5: witnessed story scenes only.
+    const theatreList=document.createElement("div"),shown=witnessedTheatreEntries({stories:replayableScenes(save).map((q)=>q.id),sequences:[]});theatreList.className="settings-grid";for(const entry of shown)theatreList.append(uiButton(entry.title,()=>playTheatre(entry)));if(!shown.length)theatreList.append(Object.assign(document.createElement("small"),{textContent:"Nothing witnessed yet. Scenes you see on your journey appear here."}));
+    const tRow=document.createElement("section"),tText=document.createElement("span");tRow.className="library-book theatre-row";tRow.id="sceneTheatreRow";tRow.dataset.focus="theatre";tText.innerHTML="<strong>Scene Theatre</strong><br><small>Play again the scenes you have witnessed. Tap to skip ahead or close. Nothing is recorded.</small>";tRow.append(tText,theatreList);out.append(tRow);
+}
+// ---------------------------------------------------------------- the Bestiary (menus phase 5; atlas-view.ts BESTIARY)
+// Rows are built when the page opens; a chip or the search only hides and shows them. Each row's portrait is painted once, as it
+// scrolls into view (an IntersectionObserver, disconnected when the page changes), into its own canvas: the creature drawn as the
+// field draws it, on one shared scratch canvas, then cropped to the creature itself (portraitCrop) and fitted. Nothing runs per frame.
+const bestiaryView={chip:"all",query:"",scroll:0}; // the Bestiary's filter, search and place for the session (never the save)
+let bestiaryObserver=null,portraitScratch=null;
+function bestiaryRecords(){
+  const rows=[],met=save.codex?.creatures||{};
+  for(const[id,entry]of Object.entries(CODEX.creatures))if(met[id])rows.push(bestiaryRow(save,id,entry,{pack:MONSTER_PACK[id]||null,echo:ECHOES[id]||null}));
+  for(const[id,q]of Object.entries(save.codex?.foundry||{}))rows.push(bestiaryRow(save,`foundry:${id}`,[q.name||"Unclassified creature",`${q.role||"unknown"} · observed modules: ${(q.modules||[]).join(", ")}${q.defeated?" · defeated":" · unresolved"}`],{defeated:!!q.defeated,family:"foundry"}));
+  return rows;
+}
+// One creature into `canvas`, `css` px square at the screen's pixel ratio, cropped to the creature (a figure drawn too large for the
+// scratch canvas is drawn again smaller); a kind with no drawing of its own gets a drawn ring and its initial.
+function paintCreaturePortrait(canvas,id,css,name=""){
+  const dpr=Math.min(3,globalThis.devicePixelRatio||1),side=Math.max(1,Math.round(css*dpr));canvas.width=canvas.height=side;
+  const c=canvas.getContext("2d");if(!c)return;c.clearRect(0,0,side,side);
+  const S=384;portraitScratch||=Object.assign(document.createElement("canvas"),{width:S,height:S});
+  const x=portraitScratch.getContext("2d",{willReadFrequently:true});let crop=null;
+  if(x&&!id.startsWith("foundry:"))for(const tiles of [6,12,24]){
+    const tile=S/tiles;x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.clearRect(0,0,S,S);x.imageSmoothingEnabled=false;
+    let drew=false;try{drew=drawCreatureFigure(x,id,S/2/tile-.5,S*.6/tile-.82,tile,1200)||drawPackFigure(x,id,tile,S/2,S*.6,1200)}catch(error){noteError(error)}
+    x.setTransform(1,0,0,1,0,0);if(!drew)break;crop=portraitCrop(x.getImageData(0,0,S,S),{floor:150});if(crop&&!crop.touches)break;
+  }
+  c.imageSmoothingEnabled=false;canvas.dataset.drawn=crop?"figure":"sigil";
+  if(crop){c.drawImage(portraitScratch,crop.sx,crop.sy,crop.side,crop.side,0,0,side,side);return}
+  c.strokeStyle="#c2a066";c.lineWidth=Math.max(1,side*.04);c.beginPath();c.arc(side/2,side/2,side*.38,0,7);c.stroke();
+  c.fillStyle="#ead9b6";c.font=`600 ${Math.round(side*.36)}px Georgia, serif`;c.textAlign="center";c.textBaseline="middle";c.fillText((name.replace(/^The /,"")[0]||"?").toUpperCase(),side/2,side/2+side*.02);
+}
+function renderBestiary(out){
+  const rows=bestiaryRecords();
+  if(!rows.length){const p=document.createElement("p");p.className="options-note";p.textContent=BESTIARY.empty;out.append(p);return}
+  const counts=bestiaryCounts(rows),bar=document.createElement("div"),chips=document.createElement("div"),search=document.createElement("input"),list=document.createElement("div"),none=document.createElement("p"),cards=[];
+  bar.className="bestiary-filter";chips.className="bestiary-chips";chips.setAttribute("role","group");chips.setAttribute("aria-label","Show");
+  search.type="search";search.className="bestiary-search";search.placeholder="Search names";search.setAttribute("aria-label","Search the Bestiary by name or epithet");search.value=bestiaryView.query;search.autocomplete="off";
+  const apply=()=>{let any=false;for(const fam of list.children){if(!fam.dataset.family)continue;let n=0;for(const b of fam.querySelectorAll(".bestiary-row")){const keep=bestiaryKeeps(cards[b.dataset.i],bestiaryView.chip,bestiaryView.query);b.hidden=!keep;if(keep)n++}fam.hidden=!n;if(n)any=true}none.hidden=any;for(const b of chips.children)b.setAttribute("aria-pressed",String(b.dataset.chip===bestiaryView.chip))};
+  for(const[id,label]of BESTIARY.chips){const b=uiButton("",()=>{bestiaryView.chip=id;apply()}),n=document.createElement("span");b.className="bestiary-chip";b.dataset.chip=id;n.className="chip-count";n.textContent=String(counts[id]);b.append(label," ",n);chips.append(b)}
+  search.addEventListener("input",()=>{bestiaryView.query=search.value;apply()});
+  bar.append(chips,search);list.className="bestiary-list";none.className="options-note";none.textContent=BESTIARY.none;
+  bestiaryObserver=typeof IntersectionObserver==="function"?new IntersectionObserver((seen)=>{for(const q of seen){if(!q.isIntersecting)continue;bestiaryObserver?.unobserve(q.target);const r=cards[q.target.closest(".bestiary-row")?.dataset.i];if(r)paintCreaturePortrait(q.target,r.id,BESTIARY.thumb,r.name)}},{root:journal,rootMargin:"160px 0px"}):null;
+  for(const g of bestiaryGroups(rows)){
+    const fam=document.createElement("section"),h=document.createElement("h3"),n=document.createElement("small"),grid=document.createElement("div");fam.className="bestiary-family";fam.dataset.family=g.id;h.textContent=g.label;n.textContent=` ${g.rows.length}`;h.append(n);grid.className="bestiary-grid";
+    for(const r of g.rows){
+      const b=document.createElement("button"),thumb=document.createElement("canvas"),text=document.createElement("span"),name=document.createElement("strong"),line=document.createElement("small");
+      b.type="button";b.className="bestiary-row";b.dataset.i=String(cards.push(r)-1);thumb.className="bestiary-thumb";thumb.setAttribute("aria-hidden","true");thumb.width=thumb.height=1;
+      name.textContent=r.name;line.textContent=bestiaryLine(r);text.className="bestiary-text";text.append(name,line);b.append(thumb,text);
+      b.onclick=()=>{bestiaryView.scroll=journal.scrollTop;openJournal(`world:bestiary:${r.id}`);journal.scrollTop=0};
+      grid.append(b);if(bestiaryObserver)bestiaryObserver.observe(thumb);else paintCreaturePortrait(thumb,r.id,BESTIARY.thumb,r.name);
+    }
+    fam.append(h,grid);list.append(fam);
+  }
+  out.append(bar,list,none);apply();
+}
+// Back from a creature's page: the list, with its chip, its search and where it was scrolled.
+function bestiaryBack(){openJournal("world:bestiary");journal.scrollTop=bestiaryView.scroll}
+// A creature's page (a sub-view: Back and "‹ Bestiary" return to the list): the painting enlarged, the kill line, the whole lore,
+// its moves and recorded variants, and its Echo, held or not, with the way to set it.
+function renderCreaturePage(out,id){
+  const r=bestiaryRecords().find((q)=>q.id===id),back=uiButton("‹ Bestiary",()=>{menuSound("tick");bestiaryBack()});back.className="bestiary-back";out.append(back);
+  if(!r){const p=document.createElement("p");p.className="options-note";p.textContent="This creature is not in your Bestiary.";out.append(p);return}
+  const page=document.createElement("article"),head=document.createElement("header"),h=document.createElement("h3"),epi=document.createElement("p"),art=document.createElement("canvas"),kill=document.createElement("p"),lore=document.createElement("p");
+  page.className="creature-page";head.className="creature-page-head";h.textContent=r.name;epi.className="creature-epithet";epi.textContent=r.epithet;head.append(h);if(r.epithet)head.append(epi);
+  art.className="creature-painting";art.setAttribute("role","img");art.setAttribute("aria-label",`${r.name}, as you met it`);paintCreaturePortrait(art,r.id,200,r.name);
+  kill.className="creature-kills";kill.textContent=bestiaryKillLine(r);lore.className="creature-lore";lore.textContent=r.lore;page.append(head,art,kill,lore);
+  const fieldArt=ELITE_PORTRAITS[id]||CREATURE_PORTRAITS[id];if(fieldArt){const b=uiButton("Field illustration",()=>openCreatureViewer(id,r.name,fieldArt,!!ELITE_PORTRAITS[id]));page.append(b)}
+  const def=isPackKind(id)?MONSTER_PACK[id]:null,moves=def?[...new Set([...(def.attacks||[]),...(def.bossAttacks||[])])].map((a)=>ATTACK_MODULES[a]).filter((a)=>a?.name):[];
+  if(moves.length){const mh=document.createElement("h4"),ul=document.createElement("ul");mh.textContent="Moves";ul.className="creature-moves";for(const m of moves){const li=document.createElement("li"),n=document.createElement("strong");n.textContent=m.name;li.append(n);if(m.text)li.append(` · ${m.text}`);ul.append(li)}page.append(mh,ul)}
+  if(!id.startsWith("foundry:")){const v=creatureVariants(id,r.name),vs=v.querySelector("summary");if(vs)vs.textContent="Variants seen";page.append(v)}
+  if(r.echo){const box=document.createElement("section"),eh=document.createElement("h4"),et=document.createElement("p"),es=document.createElement("p");box.className="creature-echo"+(r.held?" held":"");eh.textContent=`Echo · ${r.echo.name}`;et.textContent=r.echo.text;es.className="options-note";
+    es.textContent=r.held?"Held. Set it in Menu → Arcanum → Echoes.":"Not yet held.";box.append(eh,et,es);if(r.held)box.append(ctl(uiButton("Open Echoes",()=>{menuSound("confirm");openEchoes()}),"go"));page.append(box)}
+  out.append(page);
 }
 let displayedMessage = "";
 export function tickerSeconds(distance) {
@@ -3596,7 +3717,7 @@ function frame(now) {
   if (glimpseRun || theatreRun) { game.setPaused(true, now); return; } // and while the Scene Theatre plays (2026-12-08)
   if (input.consume("pause")) game.paused ? resume() : pause();
   if (viewportSeq) input.reset(); // Viewport Closed: everything but pause is ignored until the Wayfarer wakes
-  if (input.consume("map")) openSection("world"); // menus phase 4: Map opens World (the Atlas), Journal opens Quests, Pack the Pack
+  if (input.consume("map")) openSection("world", "atlas"); // menus phase 4: Map opens World, Journal opens Quests, Pack the Pack; phase 5: Map always on the Atlas
   if (input.consume("journal")) openSection("quests");
   if (input.consume("menu")) openSection("pack");
   if (input.consume("talk")) openSpiderTalk(); // hold Pack (input.ts holdOrTap; hunter-watch.ts PACK_HOLD)
@@ -3793,6 +3914,11 @@ function refreshAtlasPlaces() {
     else { const [kind, i, j] = v.split(":").map((x, k) => k ? Number(x) : x), g = groups[i]; if (kind === "region") fitAtlas(g.bounds); else { const p = g.places[j]; mapView.x = p.rx; mapView.y = p.ry; mapView.zoom = ATLAS_ZOOM.placeZoom; showMapDetail(p.rx, p.ry); drawMap(); } }
   };
 }
+// Menus phase 5: drag already pans, so the four arrows wait behind Pan; the legend is a fold, drawn as it opens, with a way to the
+// whole Map key (World → Map key).
+$("#mapPanToggle").onclick = () => { const pan = $("#mapPan"), b = $("#mapPanToggle"); pan.hidden = !pan.hidden; b.setAttribute("aria-expanded", String(!pan.hidden)); b.classList.toggle("on", !pan.hidden); };
+$("#mapLegendFold").addEventListener("toggle", () => { if ($("#mapLegendFold").open) renderAtlasLegend(); });
+$("#mapKeyLink").onclick = () => { menuSound("tick"); openWorld("key"); };
 $("#mapWorld").onclick = () => { if (mapMode === "dungeon") return; fitAtlas(boundsOf(exploredSections(save))); };
 mapCanvas.addEventListener("pointerdown", (e) => {
   if(mapMode==="dungeon")return;
@@ -3942,14 +4068,14 @@ let arcanumFocus=null,arcanumSocket=null,arcanumAtShrine=false,tessSlot=null,tes
 function el(tag,cls,text){ // small DOM helper for the Arcanum
  const q=document.createElement(tag);if(cls)q.className=cls;if(text!==undefined)q.textContent=text;return q}
 function arcanumShell(tab,title,subtitle,fold=null){ // menus phase 2: `fold` [title, lines]: the long rule behind an ⓘ fold under the tabs
-pauseForOverlay();if(pausePanel.open)pausePanel.close();closeWardrobe();body.replaceChildren(sectionHeadEl('build','Arcanum')); // menus phase 4: the hub's Build section (phase 6 reshapes it)
+pauseForOverlay();if(pausePanel.open)pausePanel.close();closeWardrobe();body.replaceChildren(sectionHeadEl('arcanum')); // menus phase 4: the hub's section; phase 5: the Arcanum by its own name again
  const h=el('h2','',title),sub=el('p','',subtitle),tabs=el('div','codex-tabs arc-subtabs section-tabs');
  for(const[id,label]of ARCANUM_TABS){const b=uiButton(label,()=>({paths:()=>openPaths(),constellation:()=>openSkills(arcanumAtShrine),glyphs:openGlyphs,echoes:openEchoes,lattice:openLattice})[id]());if(id===tab)b.setAttribute('aria-current','page');tabs.append(b)}
- markSection(panel,'build',tab);rememberMenuTab('build',tab);
+ markSection(panel,'arcanum',tab);rememberMenuTab('arcanum',tab);
  body.append(tabs,h,sub);tabRowHints(tabs); /* menus phase 4: the sub-tabs sit under the header, one sticky block, then the page's title */ /* menu phase 3: one sideways row, like the Pack's */if(fold)body.append(infoFold(fold[0],fold[1]));if(!panel.open)panel.showModal()}
-// Menus phase 4: Build from the hub, on the Arcanum's last tab (Spells & Constellation the first time).
-const BUILD_OPEN={paths:()=>openPaths(),constellation:()=>openSkills(),glyphs:()=>openGlyphs(),echoes:()=>openEchoes(),lattice:()=>openLattice()};
-function openBuild(){return(BUILD_OPEN[menuTabs.build]||BUILD_OPEN.constellation)()}
+// Menus phase 4: the Arcanum from the hub, on its last tab (Spells & Constellation the first time).
+const ARCANUM_OPEN={paths:()=>openPaths(),constellation:()=>openSkills(),glyphs:()=>openGlyphs(),echoes:()=>openEchoes(),lattice:()=>openLattice()};
+function openArcanum(){return(ARCANUM_OPEN[menuTabs.arcanum]||ARCANUM_OPEN[menuTabs.build]||ARCANUM_OPEN.constellation)()} // menuTabs.build: the tab a phase 4 device remembered
 function arcanumFooter(){const f=el('footer','arc-foot');f.append(uiButton('Forge',openForge),uiButton('Pack',openPack),uiButton('Resume',resume));body.append(f)}
 // Release 157: element badges and Active/Passive tags so it is clear what each entry is and what it touches.
 function elemBadge(attr){const a=ATTRIBUTES[attr],b=el('span','arc-elem',`${a.icon} ${a.name}`);b.style.setProperty('--elem',a.color);return b}
@@ -4232,7 +4358,7 @@ function openKitchen(cookId,note=''){pauseForOverlay();if(pausePanel.open)pauseP
 // it (to +20) once refinement is open, and before then the hint of where it opens.
 function upgradeLabel(cost){if(cost.eligible&&cost.ascent)return`Ascend to +${cost.rank+1} · ${cost.amount.toLocaleString('en-US')} cinder iron (you have ${Math.floor(Number(save.materials?.cinderIron)||0).toLocaleString('en-US')})`;/* the Moon Phase past every limit (items.ts MOON_PHASE_ASCENT) */if(cost.eligible)return cost.refine?`Refine to +${cost.rank+1} · ${cost.amount} Divine Viscera (you hold ${visceraHeld(save)})`:`Strengthen · ${cost.amount} ${cost.kind==='weaponSphere'?'weapon':'armor'} sphere${cost.amount===1?'':'s'}`;
  if(refinementOpen(save))return`Refinement limit reached (+${REFINEMENT.max})`;return`${lateUpgradeOpen(save)?'Upgrade limit reached':`Limit reached (Infinite IV + second Gate: +${LATE_UPGRADE.ranks})`} · ${refinementHint(save)}`}
-function openForge(){pauseForOverlay();if(pausePanel.open)pausePanel.close();body.replaceChildren(sectionHeadEl('pack'),packTabBar('forge'));const h=document.createElement('h2'),who=document.createElement('p'),intro=document.createElement('p');h.textContent='Forge';who.className='panel-subtitle';who.textContent='Sela’s';/* menus phase 2: the title matches its tab, Sela's as the subtitle */intro.textContent=`Weapon Spheres ${save.materials.weaponSphere||0} · Armor Spheres ${save.materials.armorSphere||0}. Rank cost rises by one sphere each step; affixes and identity are preserved.`;body.append(h,who,intro);for(const slot of ['primary','secondary','armor','charm']){const item=save.equipment[slot];if(!item)continue;const cost=upgradeCost(item,save),/* release 457 */row=document.createElement('div'),title=document.createElement('strong'),rows=cost.eligible?forgePreview(save,slot,'upgrade'):null/* 2026-11-18: the smith's before → after (game.ts forgePreview), every stat coloured */,preview=rows?previewRows(rows):gearStatList(gearReadout(save,slot,item));row.className='item';title.textContent=`${slot.toUpperCase()} · ${item.name} +${item.upgradeRank||0}`;row.append(title,preview,ctl(uiButton(upgradeLabel(cost),()=>{game.upgradeEquipmentSlot(slot);persist();openForge()}),'go'));body.append(row)}if(whipRecipeOpen(save)){const row=document.createElement('div'),t=document.createElement('strong');row.className='item';t.textContent=`Braid a ${DRIVERS_WHIP.name} · ${WHIP_RECIPE.cinderIron} cinder iron, ${WHIP_RECIPE.lumenDust} lumen dust`;row.append(t,uiButton('Braid',()=>{game.forgeWhip();persist();openForge()}));body.append(row)} // the Driver's Whip, once its post was found (drivers-whip.ts WHIP_RECIPE)
+function openForge(){pauseForOverlay();if(pausePanel.open)pausePanel.close();body.replaceChildren(sectionHeadEl('pack'),packTabBar('forge'));const h=document.createElement('h2'),who=document.createElement('p'),intro=document.createElement('p');h.textContent='Forge';who.className='panel-subtitle';who.textContent='Sela’s';/* menus phase 2: the title matches its tab, Sela's as the subtitle */intro.textContent=`Weapon Spheres ${save.materials.weaponSphere||0} · Armor Spheres ${save.materials.armorSphere||0}. Rank cost rises by one sphere each step; affixes and identity are preserved.`;body.append(h,who,intro);for(const slot of ['primary','secondary','armor','charm']){const item=save.equipment[slot];if(!item)continue;const cost=upgradeCost(item,save),/* release 457 */row=document.createElement('div'),title=document.createElement('strong'),rows=cost.eligible?forgePreview(save,slot,'upgrade'):null/* 2026-11-18: the smith's before → after (game.ts forgePreview), every stat coloured */,preview=rows?previewRows(rows):gearStatList(gearReadout(save,slot,item));row.className='item';title.textContent=`${slot.toUpperCase()} · ${item.name} +${item.upgradeRank||0}`;row.append(title,preview,fixedWidth(ctl(uiButton(upgradeLabel(cost),()=>{game.upgradeEquipmentSlot(slot);persist();openForge()}),'go')));body.append(row)}if(whipRecipeOpen(save)){const row=document.createElement('div'),t=document.createElement('strong');row.className='item';t.textContent=`Braid a ${DRIVERS_WHIP.name} · ${WHIP_RECIPE.cinderIron} cinder iron, ${WHIP_RECIPE.lumenDust} lumen dust`;row.append(t,uiButton('Braid',()=>{game.forgeWhip();persist();openForge()}));body.append(row)} // the Driver's Whip, once its post was found (drivers-whip.ts WHIP_RECIPE)
   if(compassRecipeOpen(save)){const row=document.createElement("div"),t=document.createElement("strong");row.className="item";t.textContent=`Shape an ${COMPASS_NAME} · ${COMPASS_RECIPE.cinderIron} cinder iron, ${COMPASS_RECIPE.lumenDust} lumen dust`;row.append(t,uiButton("Shape",()=>{game.forgeCompass();persist();openForge()}));body.append(row)} // the Architect's Compass, once its cairn was found (architects-compass-find.ts)
   if(greatbowRecipeOpen(save)){const row=document.createElement("div"),t=document.createElement("strong");row.className="item";t.textContent=`Shape a ${GREATBOW_NAME} · ${GREATBOW_RECIPE.cinderIron} cinder iron, ${GREATBOW_RECIPE.lumenDust} lumen dust`;row.append(t,uiButton("Shape",()=>{game.forgeGreatbow();persist();openForge()}));body.append(row)} // the Greatbow, once its shrine was found (greatbow-find.ts)
   if(moonbeamRecipeOpen(save)){const row=document.createElement("div"),t=document.createElement("strong");row.className="item";t.textContent=`Shape a Moon Phase · ${MOONBEAM_RECIPE.cinderIron} cinder iron, ${MOONBEAM_RECIPE.lumenDust} lumen dust`;row.append(t,uiButton("Shape",()=>{game.forgeMoonbeam();persist();openForge()}));body.append(row)}

@@ -67,7 +67,7 @@ test("tier hooks: Resume, Equip, Buy, an object's actions, Strengthen, Continue 
   assert.match(html, /<button id="mapTravel" type="button" class="ctl-go">/);
   const gear = main.slice(main.indexOf('row.append( // menu phase 3: Salvage (danger)'), main.indexOf('body.append(row);', main.indexOf('row.append( // menu phase 3: Salvage (danger)')));
   assert.ok(gear.indexOf('uiButton("Salvage"') < gear.indexOf('uiButton("To sling"') && gear.indexOf('uiButton("To sling"') < gear.indexOf('uiButton("Equip"'), "Salvage · To sling · Equip, Equip at the thumb's edge");
-  assert.match(gear, /\}\), "danger"\),/); assert.match(gear, /\}\), "go"\),/);
+  assert.match(gear, /\}\), "danger"\),/); assert.match(gear, /\}\), "go"\)\),/); // menus phase 5: Equip in one fixed width (fixedWidth)
   assert.match(main, /ctl\(uiButton\("Buy 1", \(\) => buy\(1\)\), "go"\)/);
   assert.match(main, /ctl\(uiButton\("Buy", \(\) => \{/);
   assert.match(main, /body\.append\(ctl\( \/\/ menu phase 3: an object's actions advance; Resume stays quiet/);

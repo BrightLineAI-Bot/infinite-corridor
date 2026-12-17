@@ -81,7 +81,7 @@ test('each hint shows once per journey; the first scan of a journey notes what i
   assert.deepEqual(hintScan(s), [], 'the start kit is noted, not announced'); assert.ok(hintSeen(s, 'row:spell:aegis'));
   assert.deepEqual(hintScan(s), [], 'nothing new');
   s.level = 3; const [h] = hintScan(s);
-  assert.equal(h.id, 'row:spell:ember-ring'); assert.equal(h.text, 'Level 3: Ember Ring is yours. Set it in a slot in Menu → Build.', 'a gated spell opening at its level');
+  assert.equal(h.id, 'row:spell:ember-ring'); assert.equal(h.text, 'Level 3: Ember Ring is yours. Set it in a slot in Menu → Arcanum.', 'a gated spell opening at its level');
   assert.equal(h.howTo, 'spell:ember-ring'); offerHint(s, q, h, 0); assert.equal(hintStep(s, q, 6 * S).id, h.id);
   assert.deepEqual(hintScan(s), [], 'shown: never again'); assert.equal(offerHint(s, q, h, 100 * S), false);
   // hint text is the progression table's, at most a short line
@@ -245,14 +245,14 @@ test('how-to pages: built from the progression table, only for what the player k
   // every owned entry of the compendium has a page
   for (const g of compendium(s).groups) for (const e of g.entries) if (e.state === 'owned') assert.ok(howToPage(s, e.id)?.sections.length, e.id);
   const main = readFileSync('src/main.ts', 'utf8');
-  assert.match(main, /if\(mode\.startsWith\("howto:"\)\)\{renderHowTo\(out,mode\.slice\(6\)\)/); assert.match(main, /function renderHowTo\(out,id\)/);
+  assert.match(main, /else if\(world\.view==="howto"\)renderHowTo\(out,world\.howto\)/); // menus phase 5: under World → Lore (atlas-view.ts worldModeOf) assert.match(main, /function renderHowTo\(out,id\)/);
   assert.match(main, /uiButton\("How-to page",\(\)=>openJournal\(`howto:\$\{e\.id\}`\)\)/);
   assert.match(main, /hintCard\.how\.onclick=\(\)=>\{hideHint\(\);openJournal\(`howto:\$\{h\.howTo\}`\)\}/, "the hint card's How to opens the page");
 });
 
 test('wired: Leads in the Journal, rumours in the compass menu, modules built and precached', () => {
   const main = readFileSync('src/main.ts', 'utf8');
-  assert.match(main, /\["quests","Quests"\]/); assert.match(main, /function renderQuests\(out,\{sub=null,focus=null\}=\{\}\)/);
+  assert.match(readFileSync("src/atlas-view.ts", "utf8"), /\["quests", "Quests", "pausedJournal"\]/); /* menus phase 5: Quests is a hub tile, not a Journal tab */ assert.match(main, /function renderQuests\(out,\{sub=null,focus=null\}=\{\}\)/);
   // menus phase 3: the compass menu reads the Quests page's list (questBoard: activeQuests, then the rumours)
   assert.match(main, /quests:questBoard\(false\)\.filter\(\(q\)=>q\.compass\)/); assert.match(main, /const out=activeQuests\(\)\.map\(\(q\)=>\(\{\.\.\.q,compass:true\}\)\);\n  for\(const r of rumourLeads\(save\)\)/);
   for (const f of ['sw.js', 'proving-ground/sw.js']) for (const m of ['leads', 'hints']) assert.match(readFileSync(f, 'utf8'), new RegExp(`src/${m}\\.js\\?v=\\d+`), `${f} ${m}`);

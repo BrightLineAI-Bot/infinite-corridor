@@ -14,17 +14,19 @@ const line = (start: string) => { const i = main.indexOf(start); assert.ok(i >= 
 const phase4 = css.slice(css.indexOf("menus phase 4: the menu hub"));
 const pause = html.slice(html.indexOf('<dialog id="pausePanel"'), html.indexOf("</dialog>", html.indexOf('<dialog id="pausePanel"')));
 
-test("six tiles, in Tim's order, each routed to the panel it reuses", () => {
-  assert.deepEqual(MENU_HUB.tiles.map(([id]) => id), ["pack", "quests", "bestiary", "world", "build", "options"]);
-  assert.deepEqual(MENU_HUB.tiles.map(([, label]) => label), ["Pack", "Quests", "Bestiary", "World", "Build", "Options"]);
-  assert.deepEqual(MENU_HUB.routes, { pack: "pack", quests: "journal:quests", bestiary: "journal:creatures", world: "atlas", build: "arcanum", options: "options" });
-  assert.equal(hubSection("world")?.[2], "pausedMap"); assert.equal(hubSection("nope"), null);
+// Menus phase 5 (deliberate edit): five tiles, no Bestiary (a World sub-tab now), "Build" back to "Arcanum", World routed to its
+// last sub-tab (openWorld).
+test("five tiles, in Tim's order, each routed to the panel it reuses", () => {
+  assert.deepEqual(MENU_HUB.tiles.map(([id]) => id), ["pack", "quests", "world", "arcanum", "options"]);
+  assert.deepEqual(MENU_HUB.tiles.map(([, label]) => label), ["Pack", "Quests", "World", "Arcanum", "Options"]);
+  assert.deepEqual(MENU_HUB.routes, { pack: "pack", quests: "journal:quests", world: "world", arcanum: "arcanum", options: "options" });
+  assert.equal(hubSection("world")?.[2], "pausedMap"); assert.equal(hubSection("bestiary"), null); assert.equal(hubSection("nope"), null);
   const open = fn("openSection");
-  for (const want of ['openPackSection()', 'openJournal("quests")', 'openJournal("creatures")', "openMap()", "openBuild()", "openOptions()"]) assert.ok(open.includes(want), want);
+  for (const want of ['openPackSection()', 'openJournal("quests")', "openWorld(sub)", "openArcanum()", "openOptions()"]) assert.ok(open.includes(want), want);
   assert.ok(Object.isFrozen(MENU_HUB) && Object.isFrozen(MENU_HUB.tiles) && Object.isFrozen(MENU_HUB.sounds));
 });
 
-test("the hub's markup: Resume first (advance), then six tiles with a drawn icon and a live line; no emoji", () => {
+test("the hub's markup: Resume first (advance), then five tiles with a drawn icon and a live line; no emoji", () => {
   assert.match(pause, /<button id="resume" class="ctl-go">Resume<\/button>\s*<nav id="menuHub" class="hub-tiles" aria-label="Menu">/);
   const tiles = [...pause.matchAll(/<button id="(\w+)" class="hub-tile" type="button" data-section="(\w+)"><svg class="hub-icon" viewBox="0 0 24 24" aria-hidden="true"[^>]*>[\s\S]*?<\/svg><span class="hub-name">([^<]+)<\/span><small class="hub-line" data-line="(\w+)"><\/small><\/button>/g)];
   assert.deepEqual(tiles.map((m) => [m[1], m[2], m[3], m[4]]), MENU_HUB.tiles.map(([id, label, button]) => [button, id, label, id]));
@@ -36,13 +38,13 @@ test("the hub's markup: Resume first (advance), then six tiles with a drawn icon
 });
 
 test("the tiles' lines: counted as the hub opens, read plainly, never blank", () => {
-  const l = hubLines({ carried: 14, marks: 18450, quests: 3, tracked: true, met: 14, place: "Ember Refuge", explored: 349, level: 41, free: 2, slot: 1, muted: false });
-  assert.deepEqual(l, { pack: "14 pieces carried · 18,450 marks", quests: "3 quests · 1 tracked", bestiary: "14 creatures met", world: "Ember Refuge · 349 sections explored", build: "Level 41 · 2 points to spend", options: "Journey 1 · sound on" });
+  const l = hubLines({ carried: 14, marks: 18450, quests: 3, tracked: true, met: 46, place: "Ember Refuge", explored: 349, level: 41, free: 2, slot: 1, muted: false });
+  assert.deepEqual(l, { pack: "14 pieces carried · 18,450 marks", quests: "3 quests · 1 tracked", world: "Ember Refuge · 349 sections · 46 creatures", arcanum: "Level 41 · 2 points to spend", options: "Journey 1 · sound on" });
   const one = hubLines({ carried: 1, quests: 1, met: 1, explored: 1, free: 1, muted: true });
-  assert.equal(one.pack, "1 piece carried · 0 marks"); assert.equal(one.quests, "1 quest · none tracked"); assert.equal(one.bestiary, "1 creature met");
-  assert.equal(one.world, "1 section explored"); assert.equal(one.build, "Level 1 · 1 point to spend"); assert.equal(one.options, "Journey 1 · sound off");
+  assert.equal(one.pack, "1 piece carried · 0 marks"); assert.equal(one.quests, "1 quest · none tracked");
+  assert.equal(one.world, "1 section · 1 creature"); assert.equal(one.arcanum, "Level 1 · 1 point to spend"); assert.equal(one.options, "Journey 1 · sound off");
   const none = hubLines({});
-  assert.equal(none.quests, "No quests yet"); assert.equal(none.bestiary, "No creatures met yet"); assert.equal(none.build, "Level 1 · no points to spend");
+  assert.equal(none.quests, "No quests yet"); assert.equal(none.world, "0 sections"); assert.equal(none.arcanum, "Level 1 · no points to spend");
   for (const v of Object.values(hubLines({ carried: NaN, marks: -4, level: "x" as any }))) assert.ok(typeof v === "string" && v.length > 0 && !/NaN|undefined|-/.test(v), v);
   // refreshHub runs only as the hub opens: every way the pause menu opens passes the one wrapped showModal
   assert.match(main, /\{const show=pausePanel\.showModal\.bind\(pausePanel\);pausePanel\.showModal=\(\)=>\{try\{refreshHub\(\)\}catch\(error\)\{noteError\(error\)\}show\(\);menuFade\(pausePanel\)\}\}/);
@@ -64,8 +66,8 @@ test("one header for every section panel, with its tab row one opaque sticky blo
   assert.match(fn("sectionHeadEl"), /x=uiButton\("×",\(\)=>panel\.close\(\)\)/);
   assert.match(main, /body\.replaceChildren\(sectionHeadEl\("pack"\), packTabBar\(packTab\)\);/);
   assert.match(main, /body\.replaceChildren\(sectionHeadEl\('pack'\),packTabBar\('forge'\)\);/);
-  assert.match(main, /body\.replaceChildren\(sectionHeadEl\('build','Arcanum'\)\);/);
-  assert.match(main, /nav\.className="codex-tabs section-tabs";/); assert.match(main, /bar\.className='codex-tabs pack-tabs section-tabs';/); assert.match(main, /tabs=el\('div','codex-tabs arc-subtabs section-tabs'\)/);
+  assert.match(main, /body\.replaceChildren\(sectionHeadEl\('arcanum'\)\);/); // menus phase 5: the Arcanum by its own name
+  assert.match(main, /nav\.className="codex-tabs world-tabs section-tabs";/); /* menus phase 5: World's row */ assert.match(main, /bar\.className='codex-tabs pack-tabs section-tabs';/); assert.match(main, /tabs=el\('div','codex-tabs arc-subtabs section-tabs'\)/);
   // the icon is the tile's own, cloned once per header
   assert.match(fn("fillSectionHead"), /\$\(`#menuHub \[data-section="\$\{section\}"\] \.hub-icon`\)/);
   // CSS: pinned, edge to edge, opaque, exactly as tall as the tab row's offset
@@ -77,12 +79,13 @@ test("one header for every section panel, with its tab row one opaque sticky blo
   assert.doesNotMatch(phase4, /min-height: (?:[0-3]?\d)px|animation|text-shadow|drop-shadow|gradient/, "quiet: no small targets, no glow");
 });
 
-test("the Journal's header names the section its tab belongs to", () => {
+test("the Journal's header names the section its page belongs to", () => {
   assert.equal(journalSection("quests"), "quests"); assert.equal(journalSection("quests:done"), "quests"); assert.equal(journalSection("gate"), "quests");
-  assert.equal(journalSection("creatures"), "bestiary");
-  for (const m of ["chronicle", "places", "features", "rules", "glossary", "tome", "taught", "howto:x", "", undefined]) assert.equal(journalSection(m as any), "world", String(m));
+  // menus phase 5 (deliberate edit): the Bestiary is World's, so every other page is World's
+  for (const m of ["creatures", "chronicle", "places", "features", "rules", "glossary", "tome", "taught", "howto:x", "world:bestiary", "", undefined]) assert.equal(journalSection(m as any), "world", String(m));
   assert.ok(QUEST_PAGE.tabs.length > 0);
-  assert.match(main, /fillSectionHead\(\$\("#journal > \.section-head"\),section,section==="quests"\?"Journal":`Journal · \$\{tabLabel\|\|"Chronicle"\}`\);/);
+  assert.match(main, /if\(quest\)\{markSection\(journal,section,"quests"\);fillSectionHead\(head,section,""\);/);
+  assert.match(main, /fillSectionHead\(head,section,label\);/, "a World page's crumb is its sub-tab");
 });
 
 test("Back goes up one level; the X always closes to the game", () => {
@@ -108,27 +111,27 @@ test("Back goes up one level; the X always closes to the game", () => {
 });
 
 test("the HUD's Pack, Map and Journal open their sections; the Pack opens on Gear and drops the Arcanum", () => {
-  assert.match(main, /if \(input\.consume\("map"\)\) openSection\("world"\);/);
+  assert.match(main, /if \(input\.consume\("map"\)\) openSection\("world", "atlas"\);/); // menus phase 5: Map always opens the Atlas
   assert.match(main, /if \(input\.consume\("journal"\)\) openSection\("quests"\);/);
   assert.match(main, /if \(input\.consume\("menu"\)\) openSection\("pack"\);/);
   assert.match(main, /\$\("#optionsButton"\)\.onclick = \(\) => openSection\("options"\);/);
   assert.match(main, /const PACK_TABS=\[\['wayfarer','Wayfarer'\],\['gear','Gear'\],\['wardrobe','Wardrobe'\],\['forge','Forge'\],\['supplies','Supplies'\]\];/);
   assert.match(main, /let packTab=PACK_TABS\.some\(\(\[id\]\)=>id===menuTabs\.pack&&id!=='forge'\)\?menuTabs\.pack:'gear';/);
   assert.match(fn("openPackSection"), /menuTabs\.pack==='forge'\?openForge\(\):openPack\(packTab\)/);
-  assert.match(main, /uiButton\('Open Build',\(\)=>\{menuSound\('confirm'\);openBuild\(\)\}\)/, "the Wayfarer row's door to Build");
-  assert.match(main, /const BUILD_OPEN=\{paths:\(\)=>openPaths\(\),constellation:\(\)=>openSkills\(\),glyphs:\(\)=>openGlyphs\(\),echoes:\(\)=>openEchoes\(\),lattice:\(\)=>openLattice\(\)\};/);
-  // the first free point's dot follows the Arcanum to the Build tile
-  assert.match(main, /hudSet\(pausedBuildButton,"class:has-dot",packDot\(save,mode\)\);/);
+  assert.match(main, /uiButton\('Open Arcanum',\(\)=>\{menuSound\('confirm'\);openArcanum\(\)\}\)/, "the Wayfarer row's door to the Arcanum (menus phase 5: its own name again)");
+  assert.match(main, /const ARCANUM_OPEN=\{paths:\(\)=>openPaths\(\),constellation:\(\)=>openSkills\(\),glyphs:\(\)=>openGlyphs\(\),echoes:\(\)=>openEchoes\(\),lattice:\(\)=>openLattice\(\)\};/);
+  // the first free point's dot follows the Arcanum to its tile
+  assert.match(main, /hudSet\(pausedArcanumButton,"class:has-dot",packDot\(save,mode\)\);/);
   assert.match(phase4, /\.hub-tile\.has-dot::after \{/);
-  // the words that pointed at "Pack → Arcanum" now point at the Build section
-  for (const f of ["../src/progression.ts", "../src/paths.ts"]) { const t = read(f); assert.ok(!t.includes("Pack → Arcanum"), f); assert.ok(t.includes("Menu → Build"), f); }
+  // the words that pointed at "Pack → Arcanum" (then "Menu → Build") now point at the Arcanum's tile
+  for (const f of ["../src/progression.ts", "../src/paths.ts"]) { const t = read(f); assert.ok(!t.includes("Pack → Arcanum") && !t.includes("Menu → Build"), f); assert.ok(t.includes("Menu → Arcanum"), f); }
 });
 
 test("a section keeps its tab on this device and its scroll for the session, both bounded", () => {
   assert.match(main, /const MENU_TAB_KEY="corridor-menu-tabs";/);
   assert.match(main, /const menuTabs=\(\(\)=>\{try\{const v=JSON\.parse\(localStorage\.getItem\(MENU_TAB_KEY\)\|\|"\{\}"\);/);
   assert.match(fn("rememberMenuTab"), /try\{localStorage\.setItem\(MENU_TAB_KEY,JSON\.stringify\(menuTabs\)\)\}catch\{\}/);
-  for (const [where, section] of [["packTabBar", "pack"], ["arcanumShell", "build"]]) assert.match(fn(where), new RegExp(`markSection\\(panel,'${section}',\\w+\\);rememberMenuTab\\('${section}',\\w+\\);`), where);
+  for (const [where, section] of [["packTabBar", "pack"], ["arcanumShell", "arcanum"]]) assert.match(fn(where), new RegExp(`markSection\\(panel,'${section}',\\w+\\);rememberMenuTab\\('${section}',\\w+\\);`), where);
   assert.match(main, /markSection\(optionsPanel,"options",category\);rememberMenuTab\("options",category\);/);
   assert.match(main, /let optionCategory=optionCategories\.includes\(menuTabs\.options\)\?menuTabs\.options:"Journeys";/);
   // scroll: kept as a section closes (a closed dialog reads 0) or changes tab, restored as it opens; one number per section tab
