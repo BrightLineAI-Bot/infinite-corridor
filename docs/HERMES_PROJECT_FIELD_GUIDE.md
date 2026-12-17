@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — Menus, phase 2: words
+## Release 1307 — Menus, phase 2: words
 
 Tim, 2026-12-17: "make sure all the words and language is actually relevant to the tasks that we performed or the monsters that we've interacted with". Phase 2 of the approved menu overhaul (scratchpad audit `menu-audit/REPORT.md`, sections 3.2–3.4, the renames table in section 4 and phase 2 in section 6). Text and labels only; the Quests page, the hub, the Bestiary and Build (phases 3–6) are not started, and no tab moved between panels.
 
