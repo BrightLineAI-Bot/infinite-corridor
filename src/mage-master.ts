@@ -21,6 +21,9 @@
 //      stands for one pip. No pip: it fizzles with a grey puff and a line, and the stored charge is kept. With no mage out
 //      (Tim, 2026-12-12) the switch `noMageFull` decides: "pips" (default): an empty meter fills `noMage.pips` pips and summons
 //      nothing (a pip in hand summons as ever); "two" summons `noMage.mages` mages at once for at most `noMage.cost` pip.
+//    PERFECT (charge-ring.ts: the gold window at the full band's start; Tim, 2026-12-17): the mage it summons is sublime, a red
+//    crystal atop its staff and +`sublime.damage` on all it deals; a perfect gathering (no mage summoned) banks the sublime on the
+//    meter (save.mageMeter.sublime, additive) for the next mage summoned.
 //    Gathered Breath (game.chargeQuicken(`breath.span`) = k ≤ 1) brings both thresholds to k × and holds the full band open
 //    min(`breath.longCap`, 1 / k) × as long, so the maximum hold is longer.
 // 3. THE BLACK MAGES. Up to `mages.cap`; a new one takes the oldest's place. Each stands where it was summoned for `mages.life`
@@ -63,9 +66,12 @@ export const MAGE_MASTER = f({
   bands: f({ small: .6, full: 2, max: 2.8 }),
   breath: f({ span: 2, longCap: 1.6 }),
   // The perfect window (charge-ring.ts: it opens with the full band). The full band summons rather than strikes, so a perfect full
-  // release takes its bonus this way: the summoning (or the gathering) also wakes the Mage buff for `buffSeconds` s, as a small
-  // release does (2026-12-16).
-  perfect: f({ buffSeconds: 5 }),
+  // release takes its bonus this way (Tim, 2026-12-17: "the perfect charge window should give you sublime mages... their crystals
+  // will be red, at the top of their staffs... like five percent more damage"): the mage it summons is SUBLIME, dealing 1 +
+  // `damage` × on everything it deals (orbs, great orbs and their rings, the touch, their Echo copies). A perfect full charge that
+  // summons nothing (no mage out, an empty meter: it gathers pips) banks the sublime on the meter (save.mageMeter.sublime) for the
+  // next mage summoned. A sublime mage is an ordinary mage for the cap, the pylon and the seal. (It replaced 2026-12-16's Mage buff.)
+  sublime: f({ damage: .05 }),
   small: f({ radius: 2.2, share: 1.4, stun: .2 }),
   buff: f({ seconds: 5, spellDamage: .15, transpose: .3, mages: .25 }),
   touch: f({ radius: .85, tick: .3, share: .25 }),
@@ -87,11 +93,12 @@ export const MAGE_MASTER = f({
   noMage: f({ pips: 2, mages: 2, cost: 1, spread: .8 }),
   view: f({ flashes: 8, flashLife: .45, lives: f({ summon: .8, vanish: .75, land: .5, fizzle: .6 }), bandFlash: .35, growFlash: .6, ring: WEAPON_ARTS.view.ring, outline: "#05030a", tether: "#e6c8ff",
     robe: "#2b2346", robeLit: "#3f3468", trim: "#d9b45a", hood: "#1b1530", hoodRim: "#6a58a0", face: "#06040b", eyes: "#ffd35a",
-    staff: "#5a3e2b", crystal: "#c9a6ff", crystalCore: "#fff4ff", glow: "#9d7bff", charge: "#ffe3a0", seal: "#d6a8ff", shadow: "#0a0614",
+    staff: "#5a3e2b", crystal: "#c9a6ff", crystalCore: "#fff4ff",
+    /* a sublime mage's red crystal, its core, and its red-orange charge (against the gold `charge`) */ sublime: "#ff2b3d", sublimeCore: "#ffd9dc", sublimeCharge: "#ff5a2e", glow: "#9d7bff", charge: "#ffe3a0", seal: "#d6a8ff", shadow: "#0a0614",
     orb: "#7d54e0", orbCore: "#f3e9ff", wave: "#a98bff", waveCore: "#efe4ff", fizzle: "#8c8796",
     track: "#2a2040", small: "#c9b6ff", medium: "#8f6bff", full: "#ffd86a", fill: "#fff6e0", pip: "#b48cff", pipEmpty: "#3a3150" }),
   messages: f({ gather: "Two mage charges gather.", summonTwo: "Two black mages answer your call.", selfOrb: "You hurl a great orb of mage-fire.", summon: "A black mage answers your call.", replace: "A black mage answers; your oldest fades.", fizzle: "The Mage meter is empty: the summoning fizzles.",
-    burst: "Mage Master: a burst of magic, and your magic swells.", seal: "Mage Master: the seal is set, and your magic swells.", waves: "Mage Master: your mages loose their great orbs!" }),
+    burst: "Mage Master: a burst of magic, and your magic swells.", sublime: "A sublime mage answers, its crystal red.", sublimeSummon: "A sublime mage answers your call.", sublimeBank: "Your next mage will be sublime.", seal: "Mage Master: the seal is set, and your magic swells.", waves: "Mage Master: your mages loose their great orbs!" }),
 });
 const M = MAGE_MASTER, T = WEAPON_ARTS.arts.transpose;
 
@@ -110,14 +117,18 @@ export const mageTransposeHeld = (save) => held(save).tr;
 
 // ---------------------------------------------------------------- the meter (save.mageMeter)
 const whole = (v, hi) => Math.max(0, Math.min(hi, Math.floor(Number(v) || 0)));
-// Additive at schema 14: { pips, hits }; unknown fields are kept.
+// Additive at schema 14: { pips, hits } and, only while a perfect gathering's sublime is banked (2026-12-17), sublime: true
+// (kept only with a pip to summon it; otherwise dropped). Unknown fields are kept.
 export function ensureMageMeter(s) {
   if (!s || typeof s !== "object") return s;
   const m = s.mageMeter && typeof s.mageMeter === "object" && !Array.isArray(s.mageMeter) ? s.mageMeter : {};
-  const pips = whole(m.pips, M.meter.pips);
-  s.mageMeter = { ...m, pips, hits: pips >= M.meter.pips ? 0 : whole(m.hits, M.meter.hitsPerPip - 1) };
+  const pips = whole(m.pips, M.meter.pips), out = { ...m, pips, hits: pips >= M.meter.pips ? 0 : whole(m.hits, M.meter.hitsPerPip - 1) };
+  if ("sublime" in out) { if (m.sublime === true && pips > 0) out.sublime = true; else delete out.sublime; }
+  s.mageMeter = out;
   return s;
 }
+// The banked sublime (a perfect gathering's): true while the next mage summoned will be sublime.
+export const mageSublimeBanked = (save) => save?.mageMeter?.sublime === true && magePips(save) > 0;
 const meter = (save) => (save.mageMeter && typeof save.mageMeter === "object" ? save.mageMeter : ensureMageMeter(save).mageMeter);
 export const magePips = (save) => whole(save?.mageMeter?.pips, M.meter.pips);
 // A landed swing (game.ts primaryAttack, at its contact; not an Echo copy): every `hitsPerPip`-th fills a pip. Returns the pips.
@@ -149,7 +160,7 @@ const enemyBodyRadius = (e) => Math.max(.28, Number(e?.bodyRadius) || .38);
 const extra = (e) => Math.max(0, enemyBodyRadius(e) - .38);
 const hittable = (e) => !!e && !e.dead && !e.untargetable && !e.hidden && !unharmablePerson(e) && Number(e.hp) > 0;
 const fx = (e) => e.x + .5, fy = (e) => e.y + .45;
-function makeMage(i) { return { i, on: false, x: 0, y: 0, left: 0, age: 0, cool: 0, cast: 0, dx: 1, dy: 0, glow: 0, emp: false, seq: 0, spec: null }; }
+function makeMage(i) { return { i, on: false, x: 0, y: 0, left: 0, age: 0, cool: 0, cast: 0, dx: 1, dy: 0, glow: 0, emp: false, sublime: false, seq: 0, spec: null }; }
 function makeOrb() { return { on: false, x: 0, y: 0, dx: 1, dy: 0, left: 0, power: 0, emp: false, mx: 0, my: 0, foe: null, age: 0, echo: false, spec: null }; }
 function makeBig() { return { on: false, x0: 0, y0: 0, x1: 0, y1: 0, x: 0, y: 0, lift: 0, t: 0, dur: 1, power: 0, emp: false, mx: 0, my: 0, echo: false, spec: null }; }
 function makeWave() { return { on: false, x: 0, y: 0, age: 0, power: 0, emp: false, mx: 0, my: 0, echo: false, n: 0, hit: Array.from({ length: M.wave.hits }, () => null) }; }
@@ -166,7 +177,7 @@ export function mageState(game) {
     echoes: Array.from({ length: M.echo.pool }, makeEcho),
     flashes: Array.from({ length: M.view.flashes }, () => ({ life: 0, max: 1, kind: "", x: 0, y: 0, r: 0 })),
     buff: 0, buffAmt: 0, pylon: 0, pylonN: 0, touch: M.touch.tick, charging: false, chargeK: 0, band: "", seq: 0, pipFlash: 0, empowered: 0, bandFlash: 0, growFlash: 0,
-    stats: { orbs: 0, orbHits: 0, bigs: 0, waveHits: 0, touches: 0, summons: 0, fizzles: 0, gathers: 0, echoes: 0, echoDrops: 0, perfects: 0 }, // running counts (tests; never saved)
+    stats: { orbs: 0, orbHits: 0, bigs: 0, waveHits: 0, touches: 0, summons: 0, fizzles: 0, gathers: 0, echoes: 0, echoDrops: 0, perfects: 0, sublimes: 0 }, // running counts (tests; never saved)
   });
 }
 export function clearMageMaster(game) {
@@ -195,7 +206,8 @@ export const mageBuffLeft = (game) => Math.max(0, Number(game?.mageMaster?.buff)
 
 // ---------------------------------------------------------------- power and blows
 const power = (game) => Math.max(0, Number(typeof game.magePower === "function" ? game.magePower() : 0) || 0);
-const mageScale = (K, m) => (K.buff > 0 ? 1 + M.buff.mages : 1) * (m.emp ? M.empowered.damage : 1);
+// A mage's multiple: the Mage buff, the seal (empowered), sublime (a perfect summon's). Echo copies carry their first orb's power.
+const mageScale = (K, m) => (K.buff > 0 ? 1 + M.buff.mages : 1) * (m.emp ? M.empowered.damage : 1) * (m.sublime ? 1 + M.sublime.damage : 1);
 function blow(game, e, amount, now, stun, emp, mx, my) {
   const dealt = Number(typeof game.mageBlow === "function" ? game.mageBlow(e, amount, now, stun) : 0) || 0;
   if (emp && dealt > 0 && !e.dead && e.hp > 0) {
@@ -222,8 +234,8 @@ export function mageHoldTick(game, dt, now, heldFor) { mageState(game); void dt;
 export function mageRelease(game, now, heldFor, mode = M.noMageFull) {
   const K = mageState(game), k = breathK(game), band = mageBand(heldFor, k);
   K.charging = false; K.chargeK = 0; K.band = "";
-  if (band === "full") { const b = mageBands(k), perfect = ladderPerfect(heldFor, b.full, b.max, k, windowOf(game)), ok = anyMage(K) ? summon(game, K, now) : noMageFull(game, K, now, mode);
-    if (ok && perfect) { K.buff = M.perfect.buffSeconds; K.buffAmt = mageTransposeHeld(game.save) ? M.buff.transpose : M.buff.spellDamage; K.stats.perfects++; game.message = perfectMessage(M.name); } // a perfect release (charge-ring.ts): the Mage buff as well
+  if (band === "full") { const b = mageBands(k), perfect = ladderPerfect(heldFor, b.full, b.max, k, windowOf(game)), ok = anyMage(K) ? summon(game, K, now, perfect) : noMageFull(game, K, now, mode, perfect);
+    if (ok && perfect) K.stats.perfects++; // a perfect release (charge-ring.ts): its mage is sublime (or, gathering, the sublime is banked)
     return ok; }
   if (band === "medium") { let n = 0; const share = bigShare(heldFor, k); for (const m of K.mages) if (m.on && m.age >= M.mages.rise && launchBig(game, K, m, share)) n++; if (n) { game.message = M.messages.waves; return true; }
     // Tim, 2026-12-12: with no mage out, the Wayfarer launches the great orb herself
@@ -242,39 +254,44 @@ function smallRelease(game, K, now) {
 }
 const anyMage = (K) => { for (const m of K.mages) if (m.on) return true; return false; };
 // One mage at (x, y) facing d: a free slot, else the oldest gives way. True if one gave way.
-function placeMage(K, x, y, d) {
+function placeMage(K, x, y, d, sublime = false) {
   let m = null, oldest = null; for (const q of K.mages) { if (!q.on) { m = q; break; } if (!oldest || q.age > oldest.age) oldest = q; }
   const replaced = !m; if (!m) m = oldest;
-  m.on = true; m.x = x; m.y = y; m.left = M.mages.life; m.age = 0; m.cool = M.mages.first; m.cast = 0; m.dx = Number(d.x) || 1; m.dy = Number(d.y) || 0; m.glow = 0; m.emp = false; m.seq = ++K.seq;
-  K.stats.summons++; return replaced;
+  m.on = true; m.x = x; m.y = y; m.left = M.mages.life; m.age = 0; m.cool = M.mages.first; m.cast = 0; m.dx = Number(d.x) || 1; m.dy = Number(d.y) || 0; m.glow = 0; m.emp = false; m.sublime = !!sublime; m.seq = ++K.seq;
+  K.stats.summons++; if (m.sublime) K.stats.sublimes++; return replaced;
 }
-function summon(game, K, now) {
+// Sublime: a perfect release, else the banked sublime (spent here; a perfect summon leaves the bank for the next).
+function takeBank(save) { const m0 = meter(save); if (m0.sublime !== true) return false; delete m0.sublime; return true; }
+function summon(game, K, now, perfect = false) {
   const save = game.save, m0 = meter(save), p = game.player, cx = p.x + .5, cy = p.y + .45;
   if (!(m0.pips > 0)) { flash(K, "fizzle", cx, cy, .9); game.message = M.messages.fizzle; K.stats.fizzles++; return false; }
+  const sublime = !!perfect || takeBank(save);
   m0.pips = Math.max(0, m0.pips - 1);
-  const d = game.artAim?.(null) || { x: 1, y: 0 }, replaced = placeMage(K, cx, cy, d);
-  flash(K, "summon", cx, cy, 1.1); game.message = replaced ? M.messages.replace : M.messages.summon;
+  const d = game.artAim?.(null) || { x: 1, y: 0 }, replaced = placeMage(K, cx, cy, d, sublime);
+  flash(K, "summon", cx, cy, 1.1); game.message = perfect ? `${perfectMessage(M.name)} ${M.messages.sublime}` : sublime ? M.messages.sublimeSummon : replaced ? M.messages.replace : M.messages.summon;
   game.artVisual?.(now, d, "transpose", T.poseMs);
   return true;
 }
 // A full charge with no mage out (MAGE_MASTER.noMageFull). Always spends the charge.
-function noMageFull(game, K, now, mode) {
+function noMageFull(game, K, now, mode, perfect = false) {
   const m0 = meter(game.save), p = game.player, cx = p.x + .5, cy = p.y + .45, N = M.noMage;
   if (mode !== "two") { // "pips": an empty meter gathers two mage charges; a pip in hand summons as ever
-    if (whole(m0.pips, M.meter.pips) > 0) return summon(game, K, now);
+    if (whole(m0.pips, M.meter.pips) > 0) return summon(game, K, now, perfect);
     m0.pips = Math.min(M.meter.pips, whole(m0.pips, M.meter.pips) + N.pips); m0.hits = m0.pips >= M.meter.pips ? 0 : m0.hits; K.pipFlash = 1; K.stats.gathers++;
-    flash(K, "buff", cx, cy, 1.1); game.message = M.messages.gather; return true;
+    if (perfect && m0.pips > 0) m0.sublime = true; // perfect, but no mage summoned: the sublime is banked for the next mage these pips summon
+    flash(K, "buff", cx, cy, 1.1); game.message = perfect ? `${perfectMessage(M.name)} ${M.messages.gather} ${M.messages.sublimeBank}` : M.messages.gather; return true;
   }
   // "two": two mages side by side across her aim, for at most one pip
+  const sublime = !!perfect || takeBank(game.save);
   m0.pips = Math.max(0, whole(m0.pips, M.meter.pips) - N.cost);
   const d = game.artAim?.(null) || { x: 1, y: 0 }, dx = Number(d.x) || 1, dy = Number(d.y) || 0, dl = Math.hypot(dx, dy) || 1, ox = -dy / dl, oy = dx / dl;
   for (let i = 0; i < N.mages; i++) { const off = (i - (N.mages - 1) / 2) * N.spread; let x = cx + ox * off, y = cy + oy * off;
     if (typeof game.artOpen === "function" && !game.artOpen(x, y)) { x = cx; y = cy; } // a wall beside her: it stands where she does
-    placeMage(K, x, y, d); flash(K, "summon", x, y, 1.1); }
-  game.message = M.messages.summonTwo; game.artVisual?.(now, d, "transpose", T.poseMs);
+    placeMage(K, x, y, d, sublime); flash(K, "summon", x, y, 1.1); }
+  game.message = perfect ? `${perfectMessage(M.name)} ${M.messages.sublime}` : M.messages.summonTwo; game.artVisual?.(now, d, "transpose", T.poseMs);
   return true;
 }
-const SELF = { x: 0, y: 0, dx: 1, dy: 0, emp: false, cast: 0 }; // the Wayfarer as the caster of a great orb when no mage is out (one object, reused)
+const SELF = { x: 0, y: 0, dx: 1, dy: 0, emp: false, sublime: false, cast: 0 }; // the Wayfarer as the caster of a great orb when no mage is out (one object, reused)
 // A great orb from caster `m` (a mage, SELF or ECHO). An Echo copy (`copy`) passes its power and its foe or landing point
 // (`foe`, else tx, ty) and queues nothing; a first orb queues the blade's Echo copies.
 function launchBig(game, K, m, share, copy = null) {
@@ -295,7 +312,7 @@ function castOrb(game, K, m, e, copy = null) {
   if (!copy) queueEchoes(game, K, false, m, e, fx(e), fy(e), o.power);
 }
 // ---------------------------------------------------------------- Echo copies (glyphs.ts echoPlan via game.mageEchoPlan)
-const ECHO = { x: 0, y: 0, dx: 1, dy: 0, emp: false, cast: 0 }; // the caster of a copy (one object, reused)
+const ECHO = { x: 0, y: 0, dx: 1, dy: 0, emp: false, sublime: false, cast: 0 }; // the caster of a copy (one object, reused)
 function queueEchoes(game, K, big, m, foe, tx, ty, pw) {
   const plan = typeof game.mageEchoPlan === "function" ? game.mageEchoPlan() : null; if (!plan || !plan.copies) return;
   for (const c of plan.copies) {
@@ -401,10 +418,11 @@ export const sealRise = (n) => Math.min(M.seal.cap, Math.max(0, Number(n) || 0) 
 
 // ---------------------------------------------------------------- save (exact resume): the mages and the buff, in their area
 export const MAGE_RECORD = 1;
+const SUBLIME_REC = Object.freeze({ sublime: true }); // additive (2026-12-17): only a sublime mage's record carries it
 const r3 = (v) => Math.round(Number(v) * 1000) / 1000;
 export function savedMageMaster(game) {
   const K = game?.mageMaster; if (!K) return null;
-  const mages = []; for (const m of K.mages) if (m.on && m.left > 0) mages.push({ x: r3(m.x), y: r3(m.y), left: r3(m.left), age: r3(m.age), cool: r3(m.cool), dx: r3(m.dx), dy: r3(m.dy), seq: m.seq | 0 });
+  const mages = []; for (const m of K.mages) if (m.on && m.left > 0) mages.push({ x: r3(m.x), y: r3(m.y), left: r3(m.left), age: r3(m.age), cool: r3(m.cool), dx: r3(m.dx), dy: r3(m.dy), seq: m.seq | 0, ...(m.sublime ? SUBLIME_REC : null) });
   if (!mages.length && !(K.buff > 0)) return null;
   return { v: MAGE_RECORD, where: K.where, buff: r3(K.buff), buffAmt: r3(K.buffAmt), seq: K.seq | 0, mages };
 }
@@ -418,7 +436,7 @@ export function restoreMageMaster(game, rec) {
   for (let i = 0, j = 0; i < list.length && j < K.mages.length; i++) {
     const q = list[i]; if (!q || typeof q !== "object") continue; const x = Number(q.x), y = Number(q.y); if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
     const m = K.mages[j++]; m.on = true; m.x = x; m.y = y; m.left = num(q.left, 0, M.mages.life); m.age = num(q.age, 0, M.mages.life); m.cool = num(q.cool, 0, M.mages.cadence);
-    m.dx = num(q.dx, -1, 1, 1); m.dy = num(q.dy, -1, 1, 0); m.seq = num(q.seq, 0, 1e9) | 0; m.cast = 0; m.glow = 0; m.emp = false; if (!(m.left > 0)) m.on = false;
+    m.dx = num(q.dx, -1, 1, 1); m.dy = num(q.dy, -1, 1, 0); m.seq = num(q.seq, 0, 1e9) | 0; m.cast = 0; m.glow = 0; m.emp = false; m.sublime = q.sublime === true; if (!(m.left > 0)) m.on = false;
   }
   return true;
 }
@@ -429,9 +447,10 @@ export function restoreMageMaster(game, rec) {
 // keeps it readable on any floor. Idle: the body breathes, the hem and the hood's peak sway, the crystal pulses. `cast` 1 → 0
 // through a cast: it leans in, raises the staff arm and thrusts the crystal toward (dx, dy) with a rune flash. `glow` 0..1 the
 // medium band's charge (gold crystal, a gathering halo). `emp` the seal's colours. `rise` 0..1 as it is summoned (it climbs out
-// of a circle of light). No allocation; reduced motion holds every sway, blink and pulse still.
-export function drawMageBody(ctx, x, y, u, alpha, t, still, seq = 0, dx = 1, dy = 0, cast = 0, glow = 0, emp = false, rise = 1) {
-  const V = M.view, side = dx < 0 ? -1 : 1, ph = seq * 1.7, breath = still ? 0 : Math.sin(t * 2.1 + ph), bob = breath * u * .015, sway = still ? 0 : Math.sin(t * 1.4 + ph) * u * .03;
+// of a circle of light). `sublime` (a perfect summon's): the crystal is red, its charge red-orange. No allocation; reduced motion
+// holds every sway, blink and pulse still.
+export function drawMageBody(ctx, x, y, u, alpha, t, still, seq = 0, dx = 1, dy = 0, cast = 0, glow = 0, emp = false, rise = 1, sublime = false) {
+  const V = M.view, gem = sublime ? V.sublime : V.crystal, chargeCol = sublime ? V.sublimeCharge : V.charge, side = dx < 0 ? -1 : 1, ph = seq * 1.7, breath = still ? 0 : Math.sin(t * 2.1 + ph), bob = breath * u * .015, sway = still ? 0 : Math.sin(t * 1.4 + ph) * u * .03;
   const k = Math.max(0, Math.min(1, rise)), ease = 1 - (1 - k) * (1 - k), lift = (1 - ease) * u * .4, c = Math.max(0, Math.min(1, cast)), thrust = c > 0 ? Math.sin(Math.PI * Math.min(1, (1 - c) * 1.6)) : 0;
   const lean = thrust * u * .05 * side, top = y - lift + bob - thrust * u * .02, a0 = alpha * (.25 + .75 * ease);
   ctx.save(); ctx.globalAlpha = a0; ctx.lineJoin = "round"; ctx.lineCap = "round";
@@ -470,12 +489,12 @@ export function drawMageBody(ctx, x, y, u, alpha, t, still, seq = 0, dx = 1, dy 
   ctx.globalAlpha = a0; ctx.fillStyle = V.eyes; ctx.beginPath(); ctx.ellipse(ex - u * .038, ey, ew, eh, 0, 0, 7); ctx.ellipse(ex + u * .038, ey, ew, eh, 0, 0, 7); ctx.fill();
   // the crystal: a halo (violet, the seal's lilac when empowered, gold as it charges), the gem, its core; a rune ring as it casts
   const pulse = still ? .5 : .5 + .5 * Math.sin(t * (glow > .05 ? 14 : 3) + ph), cr = u * (.065 + .035 * thrust + .03 * glow * pulse);
-  ctx.globalAlpha = alpha * ease * (.22 + .18 * pulse + .35 * thrust + .3 * glow); ctx.fillStyle = glow > .05 ? V.charge : emp ? V.seal : V.crystal; ctx.beginPath(); ctx.arc(sx1, sy1, cr * (2.4 + glow), 0, 7); ctx.fill();
-  ctx.globalAlpha = alpha * ease; ctx.fillStyle = V.crystal; ctx.beginPath(); ctx.moveTo(sx1, sy1 - cr * 1.35); ctx.lineTo(sx1 + cr * .8, sy1); ctx.lineTo(sx1, sy1 + cr * 1.1); ctx.lineTo(sx1 - cr * .8, sy1); ctx.closePath(); ctx.fill();
+  ctx.globalAlpha = alpha * ease * (.22 + .18 * pulse + .35 * thrust + .3 * glow); ctx.fillStyle = glow > .05 ? chargeCol : sublime ? gem : emp ? V.seal : V.crystal; ctx.beginPath(); ctx.arc(sx1, sy1, cr * (2.4 + glow), 0, 7); ctx.fill();
+  ctx.globalAlpha = alpha * ease; ctx.fillStyle = gem; ctx.beginPath(); ctx.moveTo(sx1, sy1 - cr * 1.35); ctx.lineTo(sx1 + cr * .8, sy1); ctx.lineTo(sx1, sy1 + cr * 1.1); ctx.lineTo(sx1 - cr * .8, sy1); ctx.closePath(); ctx.fill();
   ctx.strokeStyle = V.outline; ctx.lineWidth = 1; ctx.stroke();
-  ctx.fillStyle = V.crystalCore; ctx.beginPath(); ctx.arc(sx1, sy1 - cr * .1, cr * .38, 0, 7); ctx.fill();
+  ctx.fillStyle = sublime ? V.sublimeCore : V.crystalCore; ctx.beginPath(); ctx.arc(sx1, sy1 - cr * .1, cr * .38, 0, 7); ctx.fill();
   if (c > 0) { ctx.globalAlpha = alpha * c; ctx.strokeStyle = emp ? V.seal : V.waveCore; ctx.lineWidth = Math.max(1, u * .02); ctx.beginPath(); ctx.arc(sx1, sy1, cr * (1.6 + 3 * (1 - c)), 0, 7); ctx.stroke(); }
-  if (glow > .05 && !still) { ctx.globalAlpha = alpha * glow * .8; ctx.strokeStyle = V.charge; ctx.lineWidth = Math.max(1, u * .02); ctx.beginPath(); for (let i = 0; i < 4; i++) { const a = t * 3 + i * Math.PI / 2 + ph, r0 = cr * (4.5 - 2.5 * ((t * 1.7 + i * .25) % 1)); ctx.moveTo(sx1 + Math.cos(a) * r0, sy1 + Math.sin(a) * r0); ctx.lineTo(sx1 + Math.cos(a) * r0 * .7, sy1 + Math.sin(a) * r0 * .7); } ctx.stroke(); } // motes drawn in to the gem
+  if (glow > .05 && !still) { ctx.globalAlpha = alpha * glow * .8; ctx.strokeStyle = chargeCol; ctx.lineWidth = Math.max(1, u * .02); ctx.beginPath(); for (let i = 0; i < 4; i++) { const a = t * 3 + i * Math.PI / 2 + ph, r0 = cr * (4.5 - 2.5 * ((t * 1.7 + i * .25) % 1)); ctx.moveTo(sx1 + Math.cos(a) * r0, sy1 + Math.sin(a) * r0); ctx.lineTo(sx1 + Math.cos(a) * r0 * .7, sy1 + Math.sin(a) * r0 * .7); } ctx.stroke(); } // motes drawn in to the gem
   ctx.restore();
 }
 function drawOrbBody(ctx, x, y, r, alpha, emp, big = false, t = 0, still = true) {
@@ -491,7 +510,7 @@ const P = { x: 0, y: 0 }, DASH = [6, 6], TDASH = [3, 5], NODASH = [];
 const mageAlpha = (m) => Math.max(0, Math.min(1, m.left / M.mages.fade));
 // Close View specs, made once a slot: the mage and the orbs lifted as cards (sample null: no native model; the card is the body).
 function mageSpec(m, look) {
-  return (m.spec ||= { source: m, x: 0, y: 0, lift: 0, height: 1.9, draw: (g2, unit) => drawMageBody(g2, m.x * unit, m.y * unit, unit, mageAlpha(m), look.t, look.still, m.seq, m.dx, m.dy, m.cast / M.mages.castPose, m.glow, m.emp, m.age / M.mages.rise), sample: () => null });
+  return (m.spec ||= { source: m, x: 0, y: 0, lift: 0, height: 1.9, draw: (g2, unit) => drawMageBody(g2, m.x * unit, m.y * unit, unit, mageAlpha(m), look.t, look.still, m.seq, m.dx, m.dy, m.cast / M.mages.castPose, m.glow, m.emp, m.age / M.mages.rise, m.sublime), sample: () => null });
 }
 function orbSpec(o, look) { return (o.spec ||= { source: o, x: 0, y: 0, lift: M.orb.lift, height: .5, draw: (g2, unit) => drawOrbBody(g2, o.x * unit, o.y * unit, M.orb.radius * unit * .8, 1, o.emp, false, look.t, look.still), sample: () => null }); }
 function bigSpec(b, look) { return (b.spec ||= { source: b, x: 0, y: 0, lift: 0, height: .9, draw: (g2, unit) => drawOrbBody(g2, b.x * unit, b.y * unit, M.big.radius * unit, 1, b.emp, true, look.t, look.still), sample: () => null }); }
@@ -569,7 +588,7 @@ export function drawMageMaster(ctx, game, toScreen, s, t, capture = null) {
         ctx.globalAlpha = (inside ? .6 : .3) * al; ctx.strokeStyle = m.emp ? V.seal : V.glow; ctx.lineWidth = Math.max(1, s * (inside ? .045 : .03)); if (!low) ctx.setLineDash(DASH); ctx.beginPath(); ctx.arc(x, y + s * .3, M.pylon.radius * s, a0, a0 + 7); ctx.stroke(); ctx.setLineDash(NODASH); // its small pylon
         if (m.emp) { const spin = still ? 0 : t * 1.2; ctx.globalAlpha = .75 * al; ctx.strokeStyle = V.seal; ctx.lineWidth = Math.max(1.5, s * .04); ctx.beginPath(); ctx.ellipse(x, y + s * .32, s * .44, s * .2, 0, 0, 7); ctx.stroke();
           ctx.fillStyle = V.seal; for (let i = 0; i < 6; i++) { const a = spin + i * Math.PI / 3; ctx.fillRect(x + Math.cos(a) * s * .44 - s * .025, y + s * .32 + Math.sin(a) * s * .2 - s * .025, s * .05, s * .05); } } // the seal's sigil under an empowered mage
-        if (m.glow > .02) { ctx.globalAlpha = .3 * m.glow * al * (still ? 1 : .8 + .2 * Math.sin(t * 12 + m.seq)); ctx.fillStyle = V.charge; ctx.beginPath(); ctx.arc(x, y + s * .3, M.touch.radius * s, 0, 7); ctx.fill(); ctx.globalAlpha = .8 * m.glow * al; ctx.strokeStyle = V.charge; ctx.lineWidth = Math.max(1.5, s * .04); ctx.stroke(); } // charging: the touch's reach lit
+        if (m.glow > .02) { ctx.globalAlpha = .3 * m.glow * al * (still ? 1 : .8 + .2 * Math.sin(t * 12 + m.seq)); ctx.fillStyle = m.sublime ? V.sublimeCharge : V.charge; ctx.beginPath(); ctx.arc(x, y + s * .3, M.touch.radius * s, 0, 7); ctx.fill(); ctx.globalAlpha = .8 * m.glow * al; ctx.strokeStyle = m.sublime ? V.sublimeCharge : V.charge; ctx.lineWidth = Math.max(1.5, s * .04); ctx.stroke(); } // charging: the touch's reach lit
         ctx.globalAlpha = .55 * al; ctx.fillStyle = V.shadow; ctx.beginPath(); ctx.ellipse(x, y + s * .34, s * .3, s * .1, 0, 0, 7); ctx.fill();
         if (al < 1 && !low && !still) { ctx.globalAlpha = .8 * (1 - al); ctx.fillStyle = m.emp ? V.seal : V.crystal; for (let i = 0; i < 6; i++) { const dz = ((1 - al) * 1.4 + i * .17) % 1; ctx.fillRect(x + Math.sin(i * 2.7 + m.seq) * s * .22 - 1, y - dz * s * 1.1, 2.5, 2.5); } } } // fading at its end: it comes apart into motes
       // the great orbs' shadows on the floor
@@ -578,7 +597,7 @@ export function drawMageMaster(ctx, game, toScreen, s, t, capture = null) {
       // the mages (Close View: lifted as cards)
       for (const m of K.mages) { if (!m.on) continue; P.x = m.x; P.y = m.y; const [x, y] = toScreen(P), spec = mageSpec(m, LOOK); spec.x = m.x; spec.y = m.y + .37;
         if (capture?.captureActor?.(spec)) continue;
-        drawMageBody(ctx, x, y, s, mageAlpha(m), t, still, m.seq, m.dx, m.dy, m.cast / M.mages.castPose, m.glow, m.emp, m.age / M.mages.rise);
+        drawMageBody(ctx, x, y, s, mageAlpha(m), t, still, m.seq, m.dx, m.dy, m.cast / M.mages.castPose, m.glow, m.emp, m.age / M.mages.rise, m.sublime);
         if (m.emp && !low && !still) { ctx.globalAlpha = .7 * mageAlpha(m); ctx.fillStyle = V.seal; for (let i = 0; i < 3; i++) { const q = (t * .8 + i / 3 + m.seq * .1) % 1; ctx.fillRect(x + Math.sin(i * 2.1 + t) * s * .25 - 1.5, y + s * .3 - q * s * .9, 3, 3); } ctx.globalAlpha = 1; } } // motes rising from the seal
       // the orbs (a trail of fading echoes behind each) and the great orbs
       for (const o of K.orbs) { if (!o.on) continue; const spec = orbSpec(o, LOOK); spec.x = o.x; spec.y = o.y;

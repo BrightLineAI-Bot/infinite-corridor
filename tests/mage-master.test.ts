@@ -46,8 +46,8 @@ function hold(g: any, clock: any, seconds: number, keep = false) { press(g, cloc
 function summonAt(g: any, clock: any, x: number, y: number) { const at = { x: g.player.x, y: g.player.y }; Object.assign(g.player, { x, y }); g.save.mageMeter.pips = Math.max(1, g.save.mageMeter.pips); assert.equal(mageRelease(g, clock.t, LATE), true); Object.assign(g.player, at); return g.mageMaster.mages.filter((m: any) => m.on).sort((a: any, b: any) => b.seq - a.seq)[0]; }
 function spyBlows(g: any) { const log: any[] = []; const own = g.mageBlow.bind(g); g.mageBlow = (e: any, amount: number, ...rest: any[]) => { log.push({ id: e.id, amount }); return own(e, amount, ...rest); }; return log; }
 const near = (a: number, b: number, eps = 1e-6) => Math.abs(a - b) <= eps;
-// A full release past the perfect window (charge-ring.ts, 2026-12-16: a perfect full release also wakes the Mage buff, tested in
-// charge-ring.test.ts), so these keep measuring the plain summon.
+// A full release past the perfect window (charge-ring.ts; a perfect full release summons a sublime mage, 2026-12-17, tested in
+// mage-sublime.test.ts), so these keep measuring the plain summon.
 const LATE = B.full + .5;
 
 test('the table: one data table, Tim\'s numbers, the Lattice text, the build lists', () => {

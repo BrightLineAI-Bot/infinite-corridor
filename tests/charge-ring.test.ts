@@ -150,7 +150,7 @@ test('Night Hawk, Extinction and Mage Master: a full release inside the window i
   { const b = mageBands(1), go = (held: number) => { const g = gameArena(blade, ['field:mage-master'], 'CR-MM'); g.save.mageMeter.pips = 2; assert.equal(mageRelease(g, 1000, held), true); return g; };
     const p = go(b.full + .1), l = go(b.full + P.width + .1);
     assert.equal(p.mageMaster.stats.summons, 1); assert.equal(l.mageMaster.stats.summons, 1, 'both summon');
-    assert.equal(p.mageMaster.buff, MAGE_MASTER.perfect.buffSeconds, 'perfect: the Mage buff as well'); assert.equal(l.mageMaster.buff, 0); assert.match(p.message, /Mage Master: A perfect release!/); }
+    assert.equal(p.mageMaster.mages.find((m: any) => m.on).sublime, true, 'perfect: a sublime mage (2026-12-17)'); assert.equal(l.mageMaster.mages.find((m: any) => m.on).sublime, false); assert.equal(p.mageMaster.buff, 0, 'no Mage buff now'); assert.ok(MAGE_MASTER.sublime.damage > 0); assert.match(p.message, /Mage Master: A perfect release!/); }
   // the medium and small bands are untouched
   assert.equal(ladderPerfect(1, mageBands(1).full, mageBands(1).max), false);
 });
