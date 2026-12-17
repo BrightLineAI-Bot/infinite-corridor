@@ -42,7 +42,7 @@ export const SOUNDTRACK = {
     choirLine: .16, stringLine: .1, cello: .08, horn: .12, celesta: .16,
     // The lemur troupe's theme (Tim, 2026-12-17): the struck marimba, about the dulcimer's level, and soft hand percussion
     // (soundtrack-songs.ts PERC_VOICES) well under the frame drum.
-    marimba: .11, shaker: .03, block: .05, bongo: .13,
+    marimba: .12, shaker: .04, block: .06, bongo: .15,
   },
   // The marimba: its bar's ring (s, longer below middle C) and the overtone a tuned bar carries at four times the fundamental, which
   // dies away first, and a soft knock. The hand percussion: each voice's pitch (Hz; the bongo falls to `to`), ring (s) and priority
@@ -287,7 +287,8 @@ export class Soundtrack {
     if (at >= now) {
       const drums = song.drums[DRUM_SET[d.tier]] || {};
       for (const voice in drums) { const c = drums[voice][s]; if (c && c !== ".") this.drum(d, voice, at, c); }
-      if (song.perc) { const perc = song.perc[DRUM_SET[d.tier]]; if (perc) for (const voice in perc) { const c = perc[voice][s]; if (c && c !== ".") this.hand(d.stems.groove, voice, at, SOUNDTRACK.velocity[c] || .7); } }
+      // Hand percussion; in a fight the last bar of a phrase plays the song's next fill instead (`fills`, in turn by phrase).
+      if (song.perc) { const perc = d.tier > 0 && d.bar % 8 === 7 && song.fills ? song.fills[Math.floor(d.bar / 8) % song.fills.length] : song.perc[DRUM_SET[d.tier]]; if (perc) for (const voice in perc) { const c = perc[voice][s]; if (c && c !== ".") this.hand(d.stems.groove, voice, at, SOUNDTRACK.velocity[c] || .7); } }
       for (const [start, tone, len] of song.bass[d.tier ? "combat" : "calm"]) if (start === s) this.bassNote(d, at, tone, len * d.stepDur);
       if (d.motionOn) { const ch = song.arps[d.tier >= 2 ? "busy" : "calm"][s]; if (ch && ch !== ".") this.arpNote(d, at + d.rand() * .006, Number(ch), s === 0); }
       if (d.lead) for (const [, step, len] of d.leadSteps.get((d.bar % 2) * 16 + s) || []) this.leadNote(d, at + d.rand() * .008, song.root + 12 * song.leadOct + stepToSemi((d.key || song).mode, step), len * d.stepDur);
@@ -306,7 +307,8 @@ export class Soundtrack {
     else if (d.exhale) { d.exhale = false; groove.cancelScheduledValues(t); groove.setValueAtTime(full * .5, t); groove.linearRampToValueAtTime(full, t + barDur * .5); }
     if (idx === 0 || !d.form) {
       const phrase = Math.floor(d.bar / 8);
-      d.form = song.forms[phrase === 0 ? 0 : Math.floor(d.rand() * song.forms.length)];
+      // `sections` (an encounter theme's A/B order) walks the forms in a set order; otherwise the first phrase, then a seeded pick.
+      d.form = song.forms[song.sections ? song.sections[phrase % song.sections.length] : phrase === 0 ? 0 : Math.floor(d.rand() * song.forms.length)];
       d.leadPhrase = !!song.leadPlan[phrase % song.leadPlan.length] || d.tier > 0;
       // A song with `modes` (a shape-shifter) turns to the next mode each phrase: its chords and lines keep their degrees, their colour shifts.
       const mode = song.modes ? song.modes[phrase % song.modes.length] : song.mode;

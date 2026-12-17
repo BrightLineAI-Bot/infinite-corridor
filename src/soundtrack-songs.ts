@@ -1251,41 +1251,110 @@ BOSS_SONGS.borrowedSkin = {
 };
 Object.assign(SONGS, BOSS_SONGS);
 
-// ---- Encounter themes (Tim, 2026-12-17: "Music. They can have their own donkey Kong esque theme"): a creature group's own groove, played
-// while it is with the Wayfarer (soundtrack-director.ts TROUPE). Not a boss theme: `encounter: true`, no menace, no beast beat. ORIGINAL,
-// written for this game; it borrows only a genre's feel (a laid-back jungle groove), never any melody, bass line or progression.
+// ---- Encounter themes (Tim, 2026-12-17: "Music. They can have their own donkey Kong esque theme"; then "make the lemur theme more...
+// fast paced... it can't do the same song that's always playing"): a creature group's own grooves, played while it is with the Wayfarer
+// (soundtrack-director.ts TROUPE picks one per troupe and meeting). Not boss themes: `encounter: true`, no menace, no beast beat. ORIGINAL,
+// written for this game; they borrow only a genre's feel (a bouncy jungle groove), never any melody, bass line or progression.
+// The album's tempo cap (SONG_LIMITS, 84) holds for them too (tests/soundtrack.test.ts pins every song to 58-84), so their drive comes
+// from double time: sixteenth-note hand percussion and arps, an eighth-note bass, quick lead figures and a swing.
+// Within a song: `sections` walks the forms in a set order (an A phrase, a B phrase, a varied A ...) instead of a random pick; `fills`
+// replace the hand percussion on the last bar of each phrase in a fight, in turn; `leads` hands the hook to a new voice each phrase.
 export const ENCOUNTER_SONGS = {
-  // The lemur troupe: E Dorian, laid back (Tim, the same day: "downtempo ... not too over the top ... fit in the theme of Infinite
-  // Corridor"): the album's own strings, dulcimer and horn, with a struck marimba among them. A loose swing at a walking tempo; sparse
-  // plucks trade the hook (a hopping call up high in the first bar, a lower answer settling home in the second); a bass that hops an
-  // octave; a soft shaker and wood block over the frame drum, and a bongo only when a fight drives. Calm (a friendly troupe sitting
-  // with her) is a marimba, a rattle and a soft bass.
+  // I. E Dorian, swung hard: a struck marimba and a dulcimer trade a hopping call and a tumbling answer, a horn takes the B section; a
+  // bass jumping its octaves in eighths, a shaker in sixteenths, a wood block on the offbeats, a bongo when it drives.
   ringtailRumpus: {
-    id: "ringtailRumpus", name: "Ringtail Rumpus", mood: "laid back and mischievous, a troupe lazing and swinging in the branches", encounter: true,
-    bpm: 72, swing: .18, root: 52, mode: "dorian", leadOct: 1, pedal: false,
-    pad: "strings", arp: "marimba", leads: ["marimba", "dulcimer", "marimba", "horn"], arpOct: 1,
+    id: "ringtailRumpus", name: "Ringtail Rumpus", mood: "bouncy and mischievous, a troupe swinging through the branches", encounter: true,
+    bpm: 84, swing: .22, root: 52, mode: "dorian", leadOct: 1, pedal: false,
+    pad: "strings", arp: "marimba", leads: ["marimba", "dulcimer", "horn", "marimba"], arpOct: 1,
     chords: ["1:7", "4:7", "1:7", "4:7", "3:add9", "7", "4", "5:sus4"],
     bass: {
-      calm: [[0, "R", 4], [6, "5", 2], [8, "R", 4], [14, "8", 2]],
-      combat: [[0, "R", 3], [3, "8", 1], [6, "5", 2], [8, "R", 3], [11, "8", 1], [14, "5", 2]],
+      calm: [[0, "R", 2], [4, "5", 2], [8, "R", 2], [12, "8", 2]],
+      combat: [[0, "R", 2], [2, "8", 2], [4, "5", 2], [6, "R", 1], [7, "R", 1], [8, "R", 2], [10, "8", 2], [12, "7", 2], [14, "5", 2]],
     },
-    drums: { calm: { frame: "X.......o......." }, combat: { frame: "X.....x.X......o", tom: "..........o....." }, drive: { frame: "X..x..x.X..x..x.", tom: "......o.......o.", timp: "X..............." } },
+    drums: { calm: { frame: "X.......x......." }, combat: { frame: "X..x..x.X..x..x.", tom: "......o.......o." }, drive: { frame: "X.xx..x.X.xx..xo", tom: "..o...o...o.x.xx", timp: "X.......X......." } },
     perc: {
-      calm: { shaker: "o...o.o.o...o.o." },
-      combat: { shaker: "o.x.o.x.o.x.o.x.", block: "......x.......x." },
-      drive: { shaker: "o.x.o.x.o.x.o.xo", block: "......x.......x.", bongo: "X..x....X..x...." },
+      calm: { shaker: "o.o.o.o.o.o.o.o." },
+      combat: { shaker: "xoxoxoxoxoxoxoxo", block: "..x...x...x..x.." },
+      drive: { shaker: "XoxoXoxoXoxoXoxo", block: "..x...x...x..x..", bongo: "X.xx.x.xX.xx.xxx" },
     },
-    arps: { calm: "0...2.1.....2...", busy: "0..2.1..0..2.1.3" },
+    fills: [{ bongo: "X.x.X.x.XxXxXxXx", block: "x.......x...x.x." }, { bongo: "..x.x.xxX.X.XxXx", shaker: "xxxxxxxxxxxxxxxx" }],
+    arps: { calm: "0.2.1.2.0.2.1.3.", busy: "0213021302130214" },
     motifs: {
-      a: [[0, 4, 2], [3, 6, 1], [6, 7, 4], [12, 4, 2], [16, 2, 4], [22, 1, 2], [24, 0, 8]],
-      a2: [[0, 4, 2], [3, 6, 1], [6, 9, 4], [12, 7, 2], [16, 7, 6], [24, 2, 8]],
-      b: [[0, 2, 6], [8, 4, 4], [14, 6, 2], [16, 8, 6], [24, 3, 8]],
-      c: [[0, 3, 4], [6, 5, 2], [8, 7, 6], [16, 4, 8], [26, 7, 2], [28, 8, 4]],
-      cv: [[0, 3, 4], [6, 5, 2], [8, 7, 6], [16, 4, 4], [22, 4, 1], [24, 1, 4], [30, 4, 2]],
+      a: [[0, 4, 1], [1, 6, 1], [2, 7, 2], [4, 6, 1], [6, 4, 2], [8, 4, 2], [10, 6, 2], [12, 7, 1], [13, 6, 1], [14, 4, 2], [16, 2, 2], [18, 1, 1], [19, 0, 1], [20, -1, 2], [22, 0, 2], [24, 2, 4], [28, 0, 4]],
+      a2: [[0, 4, 1], [1, 6, 1], [2, 7, 2], [4, 9, 2], [6, 7, 2], [8, 9, 1], [9, 10, 1], [10, 9, 2], [12, 7, 2], [14, 6, 2], [16, 7, 4], [20, 5, 2], [22, 4, 2], [24, 2, 6], [30, 4, 2]],
+      b: [[0, 2, 2], [2, 4, 2], [4, 6, 2], [6, 7, 2], [8, 6, 4], [12, 4, 2], [14, 2, 2], [16, 1, 2], [18, 3, 2], [20, 5, 2], [22, 6, 2], [24, 3, 4], [28, 1, 4]],
+      b2: [[0, 9, 2], [3, 9, 1], [4, 8, 2], [6, 6, 2], [8, 4, 4], [12, 6, 2], [14, 4, 2], [16, 5, 1], [17, 6, 1], [18, 8, 2], [20, 6, 2], [22, 5, 2], [24, 6, 4], [28, 8, 4]],
+      c: [[0, 3, 2], [2, 5, 2], [4, 7, 2], [6, 5, 1], [7, 7, 1], [8, 7, 4], [12, 5, 2], [14, 3, 2], [16, 4, 2], [18, 7, 2], [20, 8, 2], [22, 7, 2], [24, 8, 4], [28, 7, 2], [30, 4, 2]],
+      c2: [[0, 7, 2], [2, 5, 2], [4, 3, 2], [6, 5, 2], [8, 3, 4], [12, 2, 2], [14, 3, 2], [16, 4, 3], [19, 4, 1], [20, 7, 2], [22, 8, 1], [23, 7, 1], [24, 4, 8]],
     },
-    forms: [["a", "a2", "b", "c"], ["a", "a2", "b", "cv"]],
+    forms: [["a", "a2", "b", "c"], ["a", "a2", "b2", "c2"], ["a2", "a", "b", "c2"]],
+    sections: [0, 1, 0, 2],
     leadPlan: [1, 1, 0, 1],
-    mix: { bed: .75, groove: .75, motion: .65, lead: .8 }, echo: .35, reverb: .5,
+    mix: { bed: .65, groove: .95, motion: .8, lead: .9 }, echo: .25, reverb: .4,
+  },
+  // II. G Aeolian, nearly straight and driving: a scramble up the trunk. A marimba runs up and down the hook in eighths, strings answer
+  // and a lute takes a turn; a bass hammering eighths, tight frame drum, a bongo pattering under a shaker.
+  canopyScramble: {
+    id: "canopyScramble", name: "Canopy Scramble", mood: "quick and scrambling, a chase up through the canopy", encounter: true,
+    bpm: 84, swing: .1, root: 55, mode: "aeolian", leadOct: 1, pedal: false,
+    pad: "strings", arp: "lute", leads: ["marimba", "strings", "lute", "marimba"], arpOct: 1,
+    chords: ["1", "6", "7", "1", "4", "6", "7", "5:7"],
+    bass: {
+      calm: [[0, "R", 2], [6, "5", 2], [8, "R", 2], [12, "8", 2]],
+      combat: [[0, "R", 2], [2, "R", 2], [4, "8", 2], [6, "5", 2], [8, "R", 2], [10, "R", 2], [12, "8", 2], [14, "7", 2]],
+    },
+    drums: { calm: { frame: "X.....x.X......." }, combat: { frame: "X.x.X.x.X.x.X.xo", tom: "....o.......o.o." }, drive: { frame: "X.x.X.x.X.x.X.xx", tom: "..o.o...o.o.o.xx", timp: "X.......X......." } },
+    perc: {
+      calm: { block: "....x.......x..." },
+      combat: { shaker: "x.x.x.x.x.x.x.x.", block: "....x.......x.x.", bongo: "x..x..x...x..x.." },
+      drive: { shaker: "xoxoxoxoxoxoxoxo", block: "....x..x....x.x.", bongo: "X.xX.xX.X.xX.xXx" },
+    },
+    fills: [{ bongo: "X.X.X.X.XXXXXXXX" }, { bongo: "x.x.X..xX.xXx.XX", block: "X.......X......." }],
+    arps: { calm: "0.1.2.1.0.1.2.1.", busy: "0121012101210123" },
+    motifs: {
+      a: [[0, 0, 1], [1, 2, 1], [2, 4, 2], [4, 2, 1], [5, 4, 1], [6, 7, 2], [8, 4, 2], [10, 2, 2], [12, 4, 1], [13, 5, 1], [14, 4, 2], [16, 2, 1], [17, 4, 1], [18, 5, 2], [20, 4, 2], [22, 2, 2], [24, 2, 4], [28, 0, 4]],
+      a2: [[0, 1, 1], [1, 3, 1], [2, 5, 2], [4, 3, 1], [5, 5, 1], [6, 8, 2], [8, 6, 2], [10, 5, 2], [12, 3, 2], [14, 1, 2], [16, 0, 2], [18, 2, 2], [20, 4, 2], [22, 2, 2], [24, 0, 6], [30, -1, 2]],
+      b: [[0, 3, 4], [4, 5, 2], [6, 7, 2], [8, 7, 2], [10, 5, 1], [11, 7, 1], [12, 9, 2], [14, 7, 2], [16, 5, 4], [20, 7, 2], [22, 9, 2], [24, 7, 6], [30, 5, 2]],
+      b2: [[0, 7, 2], [2, 5, 2], [4, 3, 2], [6, 2, 2], [8, 0, 4], [12, 3, 2], [14, 5, 2], [16, 7, 1], [17, 9, 1], [18, 10, 2], [20, 9, 2], [22, 7, 2], [24, 9, 4], [28, 7, 4]],
+      c: [[0, 6, 2], [2, 8, 2], [4, 10, 2], [6, 8, 2], [8, 6, 4], [12, 5, 2], [14, 6, 2], [16, 4, 2], [18, 6, 1], [19, 8, 1], [20, 10, 2], [22, 8, 2], [24, 6, 4], [28, 4, 4]],
+      c2: [[0, 8, 1], [1, 6, 1], [2, 5, 2], [4, 6, 2], [6, 8, 2], [8, 10, 4], [12, 8, 2], [14, 6, 2], [16, 4, 4], [20, 6, 1], [21, 8, 1], [22, 10, 2], [24, 11, 2], [26, 10, 2], [28, 8, 4]],
+    },
+    forms: [["a", "a2", "b", "c"], ["a", "a2", "b2", "c2"]],
+    sections: [0, 1],
+    leadPlan: [1, 1, 0, 1],
+    mix: { bed: .6, groove: .95, motion: .75, lead: .9 }, echo: .2, reverb: .4,
+  },
+  // III. D Hijaz, a tiptoeing swing: thieves at the fig tree. A marimba and a harpsichord sneak the hook in short steps with rests between,
+  // a celesta glints on its turn, the dulcimer turns underneath; a skipping bass, a wood block like a twig snapping, a bongo when it drives.
+  figThieves: {
+    id: "figThieves", name: "The Fig Thieves", mood: "sly and tiptoeing, a troupe raiding the fig tree", encounter: true,
+    bpm: 80, swing: .28, root: 50, mode: "hijaz", leadOct: 1, pedal: false,
+    pad: "strings", arp: "dulcimer", leads: ["marimba", "harpsichord", "marimba", "celesta"], arpOct: 1,
+    chords: ["1", "2", "1", "7", "4", "7", "2", "1:sus4"],
+    bass: {
+      calm: [[0, "R", 2], [3, "R", 1], [8, "5", 2], [11, "R", 1]],
+      combat: [[0, "R", 2], [3, "R", 1], [4, "8", 2], [6, "5", 2], [8, "R", 2], [11, "R", 1], [12, "5", 2], [14, "8", 2]],
+    },
+    drums: { calm: { frame: "X.......o..o...." }, combat: { frame: "X..o..x.X..o..x.", tom: "..........o..o.." }, drive: { frame: "X..x..x.X..x..xx", tom: "...o..o...o..oxx", timp: "X.......X......." } },
+    perc: {
+      calm: { block: "x......x........", shaker: "..o...o...o...o." },
+      combat: { shaker: "x.ox.ox.x.ox.ox.", block: "x......x..x....." },
+      drive: { shaker: "xoxxoxxoxoxxoxxo", block: "x..x...x..x..x..", bongo: "X..X..x.X..X.xx." },
+    },
+    fills: [{ block: "x.x.x.x.xxxxXXXX" }, { bongo: "X..X..X.X.X.XXXX", shaker: "xxxxxxxxxxxxxxxx" }],
+    arps: { calm: "0..1..2.0..1..2.", busy: "0212.1020212.103" },
+    motifs: {
+      a: [[0, 0, 1], [2, 2, 1], [4, 4, 2], [7, 4, 1], [8, 2, 2], [10, 1, 1], [11, 2, 1], [12, 0, 2], [14, -1, 2], [16, 1, 2], [18, 3, 1], [19, 5, 1], [20, 3, 2], [22, 1, 2], [24, 3, 4], [28, 1, 2], [30, 0, 2]],
+      a2: [[0, 4, 1], [2, 4, 1], [3, 5, 1], [4, 7, 2], [6, 5, 1], [7, 4, 1], [8, 4, 4], [12, 2, 2], [14, 1, 2], [16, -1, 2], [18, 1, 2], [20, 3, 2], [22, 1, 1], [23, 0, 1], [24, -1, 4], [28, 0, 4]],
+      b: [[0, 3, 2], [2, 5, 2], [4, 7, 2], [6, 5, 1], [7, 7, 1], [8, 8, 2], [10, 7, 2], [12, 5, 2], [14, 3, 2], [16, 6, 2], [18, 8, 2], [20, 10, 2], [22, 8, 2], [24, 6, 4], [28, 8, 4]],
+      b2: [[0, 7, 4], [4, 8, 1], [5, 7, 1], [6, 5, 2], [8, 3, 4], [12, 1, 2], [14, 3, 2], [16, 3, 1], [17, 5, 1], [18, 6, 2], [20, 8, 2], [22, 6, 2], [24, 3, 4], [28, 1, 4]],
+      c: [[0, 1, 2], [2, 3, 2], [4, 5, 2], [6, 3, 1], [7, 1, 1], [8, 1, 4], [12, 3, 2], [14, 1, 2], [16, 0, 2], [18, 3, 2], [20, 4, 2], [22, 3, 1], [23, 1, 1], [24, 0, 8]],
+      c2: [[0, 5, 2], [2, 3, 1], [3, 1, 1], [4, 3, 2], [6, 5, 2], [8, 5, 4], [12, 3, 2], [14, 1, 2], [16, 4, 4], [20, 3, 2], [22, 1, 1], [23, 0, 1], [24, 0, 4], [28, 7, 2], [30, 0, 2]],
+    },
+    forms: [["a", "a2", "b", "c"], ["a", "a2", "b2", "c2"], ["a", "a2", "b", "c2"]],
+    sections: [0, 1, 0, 2],
+    leadPlan: [1, 1, 0, 1],
+    mix: { bed: .65, groove: .9, motion: .8, lead: .9 }, echo: .3, reverb: .45,
   },
 };
 Object.assign(SONGS, ENCOUNTER_SONGS);
@@ -1373,6 +1442,14 @@ export function validateSong(song) {
   for (const tier of ["calm", "combat", "drive"]) for (const [voice, pattern] of Object.entries(song.drums[tier] || {})) {
     if (!DRUM_VOICES.includes(voice)) bad.push(`${id}: drum ${voice}`);
     if (pattern.length !== L.steps || /[^Xxo.]/.test(pattern)) bad.push(`${id}: drums ${tier}.${voice}`);
+  }
+  if (song.sections != null && !(Array.isArray(song.sections) && song.sections.length && song.sections.every((x) => Number.isInteger(x) && x >= 0 && x < (song.forms?.length || 0)))) bad.push(`${id}: sections`);
+  if (song.fills != null) {
+    if (!Array.isArray(song.fills) || !song.fills.length) bad.push(`${id}: fills`);
+    else for (const fill of song.fills) for (const [voice, pattern] of Object.entries(fill || {})) {
+      if (!PERC_VOICES.includes(voice)) bad.push(`${id}: fill voice ${voice}`);
+      if (typeof pattern !== "string" || pattern.length !== L.steps || /[^Xxo.]/.test(pattern)) bad.push(`${id}: fill ${voice}`);
+    }
   }
   if (song.perc != null) {
     if (typeof song.perc !== "object" || Array.isArray(song.perc)) bad.push(`${id}: perc`);
@@ -1504,9 +1581,13 @@ export const LINER_NOTES = [
     story: "A second sun has come down to hunt. Horns call proudly over a bright open choir, the lute flickers like flares, and the timpani pace like a great cat's tread. Under the brightness something grinds, like heat you cannot look at, and before each cadence the music goes out for two beats, the way its light does." },
   { id: "borrowedSkin", beast: "The Mimic Eye", title: "Borrowed Skin", moment: "The Mimic Eye standing up out of the colours of the ground", feel: "urgent", menace: "understated",
     story: "Quick and sidelong. A harpsichord pattern that never sits still, and a celesta and a flute that answer each phrase a beat late, as if copying it. Under them a choir hums darker than it should, held notes slip a little out of true, and now and then a beat of the drum is simply missing, the way something is missing from a patch of ground you have looked at too long." },
-  // Encounter themes (ENCOUNTER_SONGS): a creature group's own groove; `troupe` names it, and it has no menace tier.
+  // Encounter themes (ENCOUNTER_SONGS): a creature group's own grooves; `troupe` names it, and they have no menace tier.
   { id: "ringtailRumpus", troupe: "The lemur troupe", title: "Ringtail Rumpus", moment: "A lemur troupe bounding round the Wayfarer", feel: "urgent",
-    story: "A troupe lazing in the branches, up to something. A struck marimba hops up a phrase and a lower answer settles back home, a dulcimer and a horn take their turns, and the bass hops its octaves under a soft shaker and a wood block, all on a loose, unhurried swing. When the troupe only wants to sit with you it is a marimba and a rattle; when it picks a fight, a small bongo joins in." },
+    story: "A troupe that cannot sit still. A struck marimba calls a hopping phrase up high and a dulcimer tumbles the answer back home; a horn takes the middle section. The bass jumps its octaves in quick eighths under a rattling shaker and an offbeat wood block, swung so the beat seems to skip from branch to branch. When the troupe only wants to sit with you it drops to a marimba and a soft rattle." },
+  { id: "canopyScramble", troupe: "The lemur troupe", title: "Canopy Scramble", moment: "A lemur troupe chasing up and down the trees", feel: "urgent",
+    story: "A scramble up the trunk and down again. A marimba runs the hook up and down in quick, nearly even steps, strings answer and a lute takes its turn, and a bass hammers eighths under a tight frame drum, a pattering bongo and a shaker." },
+  { id: "figThieves", troupe: "The lemur troupe", title: "The Fig Thieves", moment: "A lemur troupe raiding a fig tree, and her", feel: "urgent",
+    story: "Thieves on tiptoe. In the bright, sidelong Hijaz scale a marimba and a harpsichord sneak the tune forward in short steps with rests between, a celesta glints on its turn and a dulcimer turns underneath. A skipping bass and a wood block like a twig snapping keep the swing; in a fight a bongo joins and the thieves stop pretending." },
   { id: "deepTide", beast: "The Tyrant Mosasaur", title: "Teeth of the Deep Tide", moment: "The Tyrant Mosasaur rising from the deep", feel: "urgent", menace: "understated",
     story: "A sea predator rising under the boat. A rolling swing lifts and drops like a swell, a horn and strings call over the deep, and the dulcimer glints like light on dark water." },
 ];
