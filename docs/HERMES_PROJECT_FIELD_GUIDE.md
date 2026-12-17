@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — Menus, phase 4: the menu hub
+## Release 1310 — Menus, phase 4: the menu hub
 
 **CODE:** `atlas-view.ts` `MENU_HUB` holds the six tiles, the panel each routes to, the fade time (140 ms) and the three synthesized cues; `hubLines`, `journalSection` and `menuBackStep` are pure. In `main.ts` (the "menus phase 4" block), `openSection` routes a tile or HUD button, `refreshHub` fills the tile lines whenever the hub opens, `toHub` handles "‹ Menu", and `backPressed` steps up through `menuBackStep` and `menuSubView`. `sectionHeadEl`/`fillSectionHead` build the shared header; `markSection`, `rememberMenuTab` (localStorage `corridor-menu-tabs`) and `menuScroll` keep the last tab and the session's scroll. `menuFade` animates visible children only; `menuSound` plays into `audioGain` × `effectsVolume`. `PACK_TABS` no longer has the Arcanum; `openBuild` opens its last tab. `styles.css` (the phase 4 block): `.section-head` and `.section-tabs` are one sticky, opaque block.
 
