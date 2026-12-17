@@ -1681,3 +1681,65 @@ dialog button.ctl-fixed { flex: 0 0 var(--ctl-fixed-w); box-sizing: border-box; 
 dialog button.ctl-fixed .ctl-sub { display: block; margin-top: 2px; font-size: .66rem; letter-spacing: .02em; text-transform: none; opacity: .85; }
 .threat-dial { display: flex; gap: 8px; }
 .threat-dial button { min-width: var(--tap); font-size: 1.1rem; }
+
+/* ---------------------------------------------------------------- menus phase 6: the Arcanum (2026-12-17)
+   The Wayfarer's page reads like an instrument panel: small-capital labels over plain figures in a hairline grid, the five
+   attributes as rows with Increase at the right edge. Echoes, glyphs, Tesseracts and the Lattice's choices share one card: a
+   mark and a small figure across the top, the name, one line, then its state or its buttons; the card you have set wears the
+   gold rule at its left, as a tracked quest does. Quiet, as phase 3: hairlines, the same controls, nothing glows. */
+.wf-xp { margin: -.2rem 0 .8rem; }
+.wf-xp > small { color: #a99f8a; font: 400 .72rem/1.3 ui-monospace, monospace; }
+.wf-xp > .quest-meter { margin-top: .3rem; }
+.wf-dials { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr)); gap: 1px; margin: 0 0 14px; border: 1px solid #5e544399; border-radius: var(--ctl-r); background-color: #5e544355; overflow: hidden; }
+.wf-dial { display: grid; align-content: start; gap: 2px; min-width: 0; padding: 8px 10px 9px; background-color: #1d1c18; }
+.wf-dial-label { color: #a99f8a; font: 600 .64rem/1.2 var(--font-ui); letter-spacing: .1em; text-transform: uppercase; overflow-wrap: anywhere; }
+.wf-dial-value { color: #ead9b6; font: 600 1.15rem/1.15 ui-monospace, monospace; letter-spacing: -.01em; }
+.wf-dial-note { color: #8f8572; font: 400 .68rem/1.3 ui-monospace, monospace; overflow-wrap: anywhere; }
+h3.wf-head { margin: .2rem 0 .3rem; color: #d4b062; font: 600 .78rem/1.2 var(--font-ui); letter-spacing: .1em; text-transform: uppercase; }
+.wf-stat { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: 10px; row-gap: 2px; padding: 9px 0; border-bottom: 1px solid #ffffff0d; }
+.wf-stat-name { color: #ead9b6; font: 600 .95rem/1.2 var(--font-title); }
+.wf-stat-value { grid-column: 2; color: #ead9b6; font: 600 1.05rem/1 ui-monospace, monospace; text-align: right; min-width: 2ch; }
+.wf-stat-help { grid-column: 1 / 3; color: #a99f8a; font-size: .78rem; line-height: 1.4; }
+dialog .wf-stat > .wf-up { grid-column: 3; grid-row: 1 / span 2; margin: 0; }
+.wf-stat details.stat-gear { grid-column: 1 / -1; margin: 2px 0 0; }
+.wf-journey { margin-top: 12px; }
+.wf-journey-rows { display: grid; gap: 0; padding: 0 0 4px; }
+.wf-journey-row { display: flex; justify-content: space-between; gap: 12px; margin: 0; padding: 5px 0; border-bottom: 1px solid #ffffff0a; color: #a99f8a; font-size: .8rem; }
+.wf-journey-row strong { color: #ddd3bf; font: 600 .82rem ui-monospace, monospace; text-align: right; }
+/* the one card */
+.arc-grid, .arc-tiles { grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr)); gap: 8px; }
+.arc-altar { grid-template-columns: minmax(0, 1fr); gap: 8px; } /* a host's four sockets and its lines need the width */
+dialog .arc-card, .arc-host { display: flex; flex-direction: column; align-items: stretch; gap: 3px; box-sizing: border-box; min-width: 0; min-height: 0; margin: 0; padding: 9px 11px 10px; border: 1px solid #5e544399; border-radius: var(--ctl-r); background-color: #1f1e1a; box-shadow: var(--ctl-bevel); color: var(--ctl-ink); font: 400 .82rem/1.35 ui-monospace, monospace; letter-spacing: 0; text-transform: none; text-align: left; }
+dialog .arc-card.on, .arc-host.resonant { border-color: var(--ctl-gold); background-color: #24201a; box-shadow: inset 3px 0 #d4b062, var(--ctl-bevel); }
+dialog .arc-card.unknown { opacity: 1; border-style: dashed; border-color: #5e544366; background-color: transparent; box-shadow: none; }
+dialog .arc-card.unknown > * { opacity: .6; }
+dialog .arc-card.pickable { border-color: #8a7656; }
+.arc-card-top { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; min-height: 1.1rem; }
+.arc-card-sigil { color: var(--glyph, #b9a983); font-size: .95rem; line-height: 1; letter-spacing: .08em; }
+.arc-card-meta { color: #8f8572; font: 400 .68rem/1 ui-monospace, monospace; }
+.arc-card.on .arc-card-meta { color: #d4b062; }
+.arc-card > strong, .arc-host > strong { color: #ead9b6; font: 600 .92rem/1.2 var(--font-title); letter-spacing: .01em; overflow-wrap: anywhere; }
+.arc-card > small, .arc-host > small { color: #a99f8a; font-size: .74rem; line-height: 1.4; }
+.arc-card > .arc-state { margin-top: auto; padding-top: 5px; color: #8f8572; font: 600 .64rem/1.3 var(--font-ui); font-style: normal; letter-spacing: .09em; text-transform: uppercase; }
+.arc-card.on > .arc-state { color: var(--ctl-gold-ink); }
+.arc-card .tess-line { font-size: .74rem; }
+.arc-card > details.arc-tile-more { width: auto; margin-top: 2px; }
+.arc-card > details.arc-tile-more > summary { color: #b9ae96; font-size: .78rem; }
+.arc-card > details.arc-tile-more > p { margin: .2rem 0; color: #a99f8a; font-size: .74rem; line-height: 1.4; }
+dialog .arc-card button { width: 100%; margin: 4px 0 0; }
+.arc-socket-row { flex-wrap: wrap; }
+dialog .arc-socket { width: var(--tap); height: var(--tap); }
+.arc-notches { color: #a99f8a; letter-spacing: .04em; }
+/* How-tos: one fold per group, an entry per ability */
+.howto-group > summary small { color: #8f8572; font: 400 .72rem ui-monospace, monospace; }
+details.howto-entry { margin: 0 0 0 .4rem; padding-left: .7rem; border-left: 1px solid #5e544399; }
+details.howto-entry > summary { color: #ddd3bf; font-size: .86rem; overflow-wrap: anywhere; }
+details.howto-entry > summary small { color: #8f8572; font-size: .72rem; }
+details.howto-entry > p { margin: .2rem 0 .45rem; color: #b8ae99; font-size: .8rem; line-height: 1.45; }
+details.howto-entry > p strong { color: #d4b062; font-weight: 600; }
+.howto-rumour { margin: 0 0 0 .4rem; padding: .45rem 0 .45rem .7rem; border-left: 1px dashed #5e544366; color: #8f8572; font-size: .8rem; }
+.howto-tome { margin: 1rem 0 .4rem; }
+dialog .arc-tome { margin: 0 0 4px; }
+.howto-group > summary { flex-wrap: wrap; column-gap: .6ch; }
+.howto-group > summary small::before { content: "· "; }
+.arc-host .arc-glyph-line, .arc-host .arc-reso-line { font-size: .78rem; line-height: 1.4; color: #c9c0ad; }

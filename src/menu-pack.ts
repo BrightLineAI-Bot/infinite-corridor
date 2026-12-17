@@ -11,15 +11,14 @@ import { POTIONS, craftPotion, setPotionChoice, potionChoice, potionsReady } fro
 import { ensureBuild, activeBuildKind, BUILD, BUILD_KINDS, setBuildKind, setContinuousBuild, PEN_COST, costText } from "./building.ts";
 import { ensureMounts, persistentMount, MOUNT_RIDE, mountName, SADDLE_NAMES, MOUNT_BEASTS, mountLifeText } from "./beast-mounts.ts";
 import { closeViewLookSet } from "./close-view.ts";
-import { characterStats, toughness, threatStep, threatMax, THREAT_SIGIL, gearReadout, REGION_BANNER, EQUIPMENT_CAPACITY, salvageInventoryItems, salvageInventoryItem } from "./game.ts";
+import { gearReadout, REGION_BANNER, EQUIPMENT_CAPACITY, salvageInventoryItems, salvageInventoryItem } from "./game.ts";
 import { ALL_SEED_KINDS, seedCount, SEEDS, VISCERA_GUIDE, visceraGuide } from "./skylands.ts";
 import { hunterProgress } from "./relic-hunter.ts";
 import { momentsRow } from "./hunter-watch.ts";
 import { HATCHLING, growthProgress, formUnlocked } from "./hatchling.ts";
-import { wayfarerDamage } from "./combat.ts";
 import { STEGO } from "./monster-pack.ts";
 import { STEGO_BAIT } from "./stego-bait.ts";
-import { SCALING_LABELS, scalingOf, scaledGearNames, describeAffixes, itemTier, visceraHeld, explorationGateOpen, APERTURE_BANDS, ITEM_TIERS, itemScore, compareItemStats } from "./items.ts";
+import { SCALING_LABELS, scalingOf, describeAffixes, itemTier, visceraHeld, explorationGateOpen, APERTURE_BANDS, ITEM_TIERS, itemScore, compareItemStats } from "./items.ts";
 import { isAscetic, asceticBonus, ASCETIC } from "./ascetic-headdress.ts";
 import { MITE, miteRecipeOpen, MITE_RECIPE, mitesCarried, craftInfectorMite } from "./infector-mite.ts";
 import { STRIDER_RIG, striderRiding, striderRecipeOpen, STRIDER_RECIPE, rigsKept } from "./strider-rig.ts";
@@ -29,13 +28,9 @@ import { EXPLORATION } from "./journey-start.ts";
 import { DIG } from "./digging.ts";
 import { mantleHeld, mantleOn, mantleResting, WATCHER_MANTLE } from "./watcher-mantle.ts";
 import { WATCHER_ARC } from "./watcher-arc.ts";
-import { journeyStats } from "./persistence.ts";
-import { STATS } from "./types.ts";
-import { notchesUsed, NOTCHES } from "./echoes.ts";
-import { slotted, activePairing, slotLabel, BUTTON_ITEMS, PRESETS, assignPresetItem, SLOTS } from "./spell-slots.ts";
-import { pointsFree } from "./constellation.ts";
+import { BUTTON_ITEMS, PRESETS, assignPresetItem, SLOTS } from "./spell-slots.ts";
 import { lensHeld, CROWN } from "./crown-finale.ts";
-import { tabRowHints, menuTabs, rememberMenuTab, markSection, menuSound, sectionHeadEl, SPIDER_NAME, MATERIAL_WORDS, infoFold } from "./menu-shell.ts";
+import { tabRowHints, menuTabs, rememberMenuTab, markSection, sectionHeadEl, SPIDER_NAME, MATERIAL_WORDS } from "./menu-shell.ts";
 // main.ts's own names, and the other menus', bound once by main.ts (bindMenus), before any panel can open; all are
 // constants and functions that never change after load.
 let uiButton, ctl, fixedWidth, gearIcon, equipCarried, equipSlung, swapPresetNow, compareChips, ITEM_ICONS, body, panel, game,
@@ -55,7 +50,7 @@ function packSectionFailed(name,error){noteError(error);console.error(`Pack sect
 // upgrading system should be another tab"): the Pack is tabbed, and one tab bar runs across the Pack, the Forge and the
 // Arcanum, so everything is a tap apart. The Arcanum keeps its own sub-tabs (Spells & Constellation, Glyphs, Echoes).
 // Menus phase 4: the Arcanum left the Pack's row for the hub's Build tile (arcanumShell); the Pack opens on Gear, or the tab last used.
-const PACK_TABS=[['wayfarer','Wayfarer'],['gear','Gear'],['wardrobe','Wardrobe'],['forge','Forge'],['supplies','Supplies']]; // the Wardrobe (wardrobe.ts): after Gear
+const PACK_TABS=[['gear','Gear'],['wardrobe','Wardrobe'],['forge','Forge'],['supplies','Supplies']]; // the Wardrobe (wardrobe.ts): after Gear; menus phase 6: the Wayfarer (level, readouts, attributes) moved to the Arcanum
 let packTab=PACK_TABS.some(([id])=>id===menuTabs.pack&&id!=='forge')?menuTabs.pack:'gear';
 export var gearPick=null; // release 469: the pieces chosen to salvage (null: not choosing)
 // main.ts clears the pick on Resume and on Back from salvage picking (resume, menuSubView); an import cannot be assigned.
@@ -76,7 +71,7 @@ export function openPack(tab) {
   pauseForOverlay();
   if (pausePanel.open) pausePanel.close();
   body.replaceChildren(sectionHeadEl("pack"), packTabBar(packTab)); // menus phase 4: the section's header, then its tabs: one sticky block
-  if (packTab !== "wayfarer") body.append(Object.assign(document.createElement("h2"), { textContent: packTab === "gear" ? "Gear" : packTab === "wardrobe" ? "Wardrobe" : "Supplies" }));
+  body.append(Object.assign(document.createElement("h2"), { textContent: packTab === "gear" ? "Gear" : packTab === "wardrobe" ? "Wardrobe" : "Supplies" }));
   if (packTab === "wardrobe") try{ // its own small preview canvas and context, drawn only while this tab is open
     wardrobe = mountWardrobe(body, { save, fists: () => !!game.fistsEquipped?.(), reduceMotion: () => !!(settings.reduceMotion || settings.safeMode || globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches), sling: () => ensureSling(save),
       equip: { carried: (i) => equipCarried(i), slung: (i) => equipSlung(i) },
@@ -85,35 +80,6 @@ export function openPack(tab) {
       const say = () => { line.textContent = mantleOn(save) ? `On you: ${Math.ceil(save.watcher.mantle.left)} s left.` : mantleResting(save) > 0 ? WATCHER_MANTLE.text.resting(mantleResting(save)) : WATCHER_MANTLE.text.row(WATCHER_ARC.mantle); };
       name.textContent = WATCHER_MANTLE.text.name; line.style.display = 'block'; say(); row.append(name, line, uiButton(WATCHER_MANTLE.text.take, () => { const r = game.takeUpMantle(); say(); if (!r.ok) line.textContent = r.message; persist(); })); body.append(row); }
   }catch(error){closeWardrobe();packSectionFailed("Wardrobe",error)}
-  if (packTab === "wayfarer") try{
-  const heading = document.createElement("h2"),
-    summary = document.createElement("p"),
-    xp = document.createElement("progress"),
-    derived = characterStats(save);
-  heading.textContent = String(save.name);
-  summary.textContent = `LEVEL ${save.level} · XP ${save.xp}/${save.nextXp} · ${save.statPoints} stat point${save.statPoints === 1 ? "" : "s"} available · ${save.currency} marks`;
-  xp.className = "level-progress";
-  xp.max = save.nextXp;
-  xp.value = save.xp;
-  const character = document.createElement("div");
-  character.className = "character-summary";
-  for (const text of [
-    `${save.maxHp} maximum health`,
-    `${save.maxStamina} maximum stamina`,
-    `${Math.round(derived.damageReduction * 100)}% damage resistance · toughness ${toughness(save.maxHp, derived.damageReduction)}`, // defence pack: health ÷ damage taken
-    `Threat Sigil ${threatStep(save)} of ${threatMax(save)}${threatStep(save) ? ` · foes +${Math.round(THREAT_SIGIL.damage * threatStep(save) * 100)}% damage, +${Math.round(THREAT_SIGIL.health * threatStep(save) * 100)}% health` : " (set at a Wayglass)"}`,
-    `+${wayfarerDamage(derived.meleeBonus)} melee bonus`, // Tim 2026-11-11: damage text shows what lands (WAYFARER_DAMAGE), in whole numbers
-    `+${wayfarerDamage(derived.magicBonus)} spell/projectile bonus`,
-    `+${wayfarerDamage(derived.weaponBonus)} ${save.equipment?.primary?.name || "weapon"} bonus (scales with ${SCALING_LABELS[scalingOf(save.equipment?.primary)] || "Might"})`, // Tim 2026-11-12
-    `+${Math.round(derived.attackReach*100)}% melee and projectile reach`,
-  ]) {
-    const span = document.createElement("span");
-    span.textContent = text;
-    character.append(span);
-  }
-  body.append(heading, summary, xp, character);
-  { const box = document.createElement("div"), h3 = document.createElement("h3"); box.className = "character-summary journey-stats"; h3.textContent = "Your journey"; for (const [label, value] of journeyStats(save)) box.append(Object.assign(document.createElement("span"), { textContent: `${label}: ${value}` })); body.append(h3, box); } // release 387
-  }catch(error){packSectionFailed("Character",error)}
   if (packTab === "supplies") try{
   for(const [kind,label] of [['weapon','Weapon sphere'],['armor','Armor sphere']]){const row=document.createElement('div'),key=kind+'Sphere';row.className='item sphere-row';row.textContent=`${label} ×${save.materials[key]||0} · strengthens fitted equipment at the Forge.`;body.append(row)}
   }catch(error){packSectionFailed("Spheres",error)}
@@ -128,35 +94,6 @@ export function openPack(tab) {
   name.textContent = CROWN.names.lensItem; line.style.display = 'block'; line.textContent = CROWN.text.lensItem;
   row.append(name, line, uiButton('Hold it up', () => { const t = game.holdQueensLens(); if (t) line.textContent = t; persist(); })); body.append(row);
   }catch(error){packSectionFailed("Lens",error)}
-  if (packTab === "wayfarer") try{
-  const statHelp = {
-    Might: "+2 damage per rank with Might gear.", // Tim 2026-11-12 (items.ts WEAPON_SCALING / TOOL_SCALING)
-    Finesse: "+3 maximum stamina per rank, and +2 damage per rank with Finesse gear.",
-    Focus: "About +2.3 spell damage per rank, +1 to magic shots and +2 to Focus weapons.",
-    Vigor: "+8 maximum health per rank.",
-    Resolve: "+2% damage resistance per rank up to 45% in all; past 45% every rank (and more armor) still adds, with diminishing returns toward a 75% cap.",
-  };
-  for (const stat of STATS) {
-    const row = document.createElement("div"),
-      name = document.createElement("strong"),
-      help = document.createElement("small");
-    row.className = "item stat-row";
-    name.textContent = `${stat} ${save.stats[stat]}`;
-    help.textContent = statHelp[stat];
-    row.append(name, help);
-    { const kind = { Might: "might", Finesse: "stamina", Focus: "magic" }[stat], gear = kind ? scaledGearNames(kind) : []; // menus phase 2: the gear list behind a fold, not one long line
-      if (gear.length) { const fold = infoFold(`${gear.length} weapons and tools scale with ${stat}`, [gear.join(", ") + "."]); fold.classList.add("stat-gear"); row.append(fold); } }
-    if (save.statPoints)
-      row.append(
-        uiButton("Increase", () => {
-          game.allocate(stat);
-          persist();
-          openPack();
-        }),
-      );
-    body.append(row);
-  }
-  }catch(error){packSectionFailed("Stats",error)}
   if (packTab === "supplies") try{
   // Release 283/287 (Tim: "much smaller... symbols... just next to each other... a dot between each one"): one quiet line
   // of counts, the shovel's digs beneath it, then the build section: "Build with", its choices underneath (the chosen one
@@ -214,15 +151,6 @@ export function openPack(tab) {
     const note=document.createElement("p");note.className="arc-hint";note.textContent=`Preset ${other+1} keeps — ${names.join(" · ")}. Switch presets to use or change them; they cannot be sold or salvaged while kept.`;body.append(note);
   }
   }catch(error){packSectionFailed("Equipped gear",error)}
-  if (packTab === "wayfarer") try{
-  // Spells, disciplines and capstones live in one place: the Arcanum (release 109; tabbed in release 259; menus phase 4: the hub's
-  // Arcanum tile, with a door from this row).
-  const arcane=document.createElement('div');arcane.className='item';
-  const sa=slotted(save,'a'),sb=slotted(save,'b'),pr=activePairing(save);
-  arcane.textContent=`Slot ${slotLabel('a')}: ${sa?`${sa.symbol} ${sa.name}`:'empty'} · Slot ${slotLabel('b')}: ${sb?`${sb.symbol} ${sb.name}`:'empty'}${pr?` · Pairing: ${pr.name}`:''} · ${pointsFree(save)} constellation point${pointsFree(save)===1?'':'s'} free · Echoes ${notchesUsed(save.echoes?.equipped||[])}/${NOTCHES} notches`;
-  { const text=document.createElement('p');text.textContent=arcane.textContent;arcane.replaceChildren(text,uiButton('Open Arcanum',()=>{menuSound('confirm');openArcanum()})); }
-  body.append(arcane);
-  }catch(error){packSectionFailed("Arcanum",error)}
   if (packTab === "supplies") try{
   // Menus phase 2: what you hold none of folds away under "Not carried" (its rows, buttons and recipes kept inside), so the
   // tab opens on what you carry. Restorative Draughts stay out: their row holds the Potion button's choice.

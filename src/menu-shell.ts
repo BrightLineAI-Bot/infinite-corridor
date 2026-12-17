@@ -86,7 +86,7 @@ export function refreshHub(){
   tryIt(()=>{const board=questBoard();f.quests=board.length-questGroups(board).rumours.length;f.tracked=!!(questTracked(board)||questTrackedOther())});
   tryIt(()=>{f.met=Object.keys(save.codex?.creatures||{}).length});
   tryIt(()=>{f.place=$("#place")?.textContent||"";f.explored=Object.keys(save.explored||{}).length});
-  tryIt(()=>{f.level=save.level;f.free=pointsFree(save)});
+  tryIt(()=>{f.level=save.level;f.free=pointsFree(save)+Math.max(0,Number(save.statPoints)||0)}); // menus phase 6: stat points are spent in the Arcanum too
   tryIt(()=>{f.slot=getActiveSlot();f.muted=live.muted});
   const lines=hubLines(f);for(const line of pausePanel.querySelectorAll(".hub-line"))line.textContent=lines[line.dataset.line]||"";
 }

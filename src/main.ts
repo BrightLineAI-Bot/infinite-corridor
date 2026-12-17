@@ -2934,7 +2934,7 @@ bindMenuJournal({ uiButton, ctl, save, game, journal, settings, $, pausePanel, a
 bindMenuOptions({ uiButton, ctl, $, optionsBody, save, game, settings, optionsPanel, pausePanel, applyPresentationSettings,
   setHudExpanded, persist, pauseForOverlay, resume, enterProvingGround, renderSettings });
 bindMenuArcanum({ uiButton, swapPresetNow, ITEM_NAMES, pausePanel, body, panel, save, settings, game, persist, pauseForOverlay,
-  resume, pathsCompass, openForge, closeWardrobe, openPack });
+  resume, pathsCompass, openForge, closeWardrobe, openPack, openJournal });
 // Release 734: a damaged or unreadable active journey opens on the Journeys screen, saying it is kept and not saved over.
 if (saveBlocked()) { optionsState.optionCategory = "Journeys"; openOptions().then(() => optionMessage(`${saveBlocked()} Nothing you do now is saved to Journey ${getActiveSlot()}. Recover it, import a journey, or choose another slot.`, true)); }
 else if (game.paused) pausePanel.showModal();
