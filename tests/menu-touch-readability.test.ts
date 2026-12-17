@@ -22,31 +22,42 @@ test("every menu button, tab and disclosure row is at least 44 px and grows with
 });
 
 test("action buttons sit on their own row, 8 px apart", () => {
-  assert.match(phase, /\.item > strong:has\(\+ button\), \.item > p:has\(\+ button\) \{ display: block; \}/);
-  assert.match(phase, /\.item > button:not\(\[class\*="portrait"\]\) \{ margin: 8px 8px 0 0;/);
-  assert.match(phase, /#panelBody > button, \.arcana-card > button, \.slot-actions button \{ margin: 0 8px 8px 0; \}/);
+  // menu phase 3: the row is a wrapping flex line at the card's right edge (gap 6 px 8 px) instead of margins on each button
+  assert.match(phase, /\.item:has\(> button:not\(\[class\*="portrait"\]\)\) \{ display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 8px; \}/);
+  assert.match(phase, /\.item:has\(> button:not\(\[class\*="portrait"\]\)\) > :not\(button\) \{ flex: 1 1 100%;/, "the text takes its own line");
+  assert.match(phase, /\.item > button:not\(\[class\*="portrait"\]\) \{ margin: 0; flex: none; \}/);
+  assert.match(phase, /#panelBody > button, \.arcana-card > button \{ margin: 0 8px 8px 0; \}/);
+  assert.match(phase, /\.slot-actions \{ gap: 8px; justify-content: flex-end; \}/);
 });
 
-test("one close button: the compass menu's 44 px red X, pinned to the panel's top right", () => {
+test("one close button: a 44 px X pinned to the panel's top right, in the controls' quiet look (menu phase 3)", () => {
   const rule = phase.match(/dialog > \.close, \.hunter-chat-head \.close \{([^}]*)\}/)?.[1] || "";
-  for (const want of ["position: sticky", "float: right", "width: var(--tap)", "height: var(--tap)", "border: 1px solid #e0574f", "background: #3a1412", "color: #ff6a5e", "border-radius: 10px"]) assert.ok(rule.includes(want), want);
-  assert.match(css, /\.compass-menu-close \{[^}]*border: 1px solid #e0574f; border-radius: 10px; background: #3a1412; color: #ff6a5e;/, "the same look as the compass menu's X");
+  for (const want of ["position: sticky", "float: right", "width: var(--tap)", "height: var(--tap)"]) assert.ok(rule.includes(want), want);
+  const look = [...phase.matchAll(/dialog > \.close, \.hunter-chat-head \.close \{([^}]*)\}/g)].map((m) => m[1]).join(";");
+  for (const want of ["border: 1px solid var(--ctl-line)", "border-radius: var(--ctl-r)", "background-color: var(--ctl-bg)"]) assert.ok(look.includes(want), want);
+  assert.doesNotMatch(look, /#e0574f|#3a1412|#ff6a5e/, "no longer the loud red block");
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   for (const id of ["close", "optionsClose", "journalClose", "mapClose", "creatureViewerClose"]) assert.match(html, new RegExp(`<button id="${id}" class="close"`), id);
   assert.match(readFileSync(new URL("../src/hunter-chat.ts", import.meta.url), "utf8"), /btn\("✕", \(\) => dlg\.close\(\), "close"\)/, "the spider's talk keeps its close");
 });
 
-test("tab rows: Options wraps with every tab visible; the Journal and Pack scroll sideways with a fade and the open tab in view", () => {
-  assert.match(phase, /#optionsTabs \{ flex-wrap: wrap; overflow: visible; margin-right: 0; \}/);
-  assert.match(phase, /#optionsTabs button \{ flex: 1 1 auto; white-space: nowrap;/);
+test("tab rows: Options, the Journal, the Pack and the Arcanum scroll sideways with a fade and the open tab in view", () => {
+  // menu phase 3 (Tim: "For Corridor Options I like the horizontally scrolling bar. Keep it."): Options is one row again
+  assert.match(phase, /#journalBody > \.codex-tabs, \.pack-tabs, #optionsTabs \{ flex-wrap: nowrap; overflow-x: auto;/);
+  assert.doesNotMatch(phase, /#optionsTabs \{ flex-wrap: wrap;/);
   assert.doesNotMatch(css, /\.options-tabs\{margin-right:25px\}/, "no clipped Options row");
-  assert.match(phase, /#journalBody > \.codex-tabs, \.pack-tabs \{ flex-wrap: nowrap; overflow-x: auto;[^}]*mask-image: linear-gradient/);
+  assert.match(phase, /\.codex-tabs\.arc-subtabs \{ margin-top: \.2rem; flex-wrap: nowrap; overflow-x: auto;/, "the Arcanum's sub-tabs too");
   assert.match(phase, /\.pack-tabs button \{ flex: 1 0 auto; overflow: visible; text-overflow: clip;/, "Pack labels are never cut");
-  assert.match(phase, /\.codex-tabs\.more-left \{ --fade-l: 32px; \}/); assert.match(phase, /\.codex-tabs\.more-right \{ --fade-r: 48px; \}/);
+  // the fade is a pinned shadow over the edge that has more, not a mask (a mask let the page show through the sticky bar)
+  assert.doesNotMatch(phase, /mask-image/);
+  assert.match(phase, /\.arc-subtabs\)::before, :is\([^)]*\)::after \{ content: ""; position: sticky;/);
+  assert.match(phase, /\.more-left::before, :is\([^)]*\)\.more-right::after \{ opacity: 1; \}/);
   assert.match(main, /out\.append\(nav\);tabRowHints\(nav\);/, "the Journal's row");
   assert.match(fn("packTabBar"), /tabRowHints\(bar\);/, "the Pack's row");
+  assert.match(fn("renderOptions"), /tabs\.append\(b\)\}tabRowHints\(tabs\);/, "Options' row");
+  assert.match(main, /body\.append\(h,sub,tabs\);tabRowHints\(tabs\);/, "the Arcanum's row");
   const hints = fn("tabRowHints");
-  assert.match(hints, /addEventListener\("scroll", sync, \{ passive: true \}\)/);
+  assert.match(hints, /if \(!row\.tabHints\) \{ row\.tabHints = true; row\.addEventListener\("scroll", sync, \{ passive: true \}\); \}/, "one listener per row (Options keeps its row across renders)");
   assert.match(hints, /requestAnimationFrame\(/, "measured after layout, never in the game loop");
 });
 
@@ -62,6 +73,9 @@ test("tabRowHints marks the sides that have more and centres the open tab", () =
   assert.ok(classes.has("more-left") && classes.has("more-right"));
   row.scrollLeft = 900; onScroll!(); assert.ok(classes.has("more-left") && !classes.has("more-right"), "at the end: fade on the left only");
   row.scrollLeft = 0; onScroll!(); assert.ok(!classes.has("more-left") && classes.has("more-right"), "at the start: fade on the right only");
+  // menu phase 3: a second render of the same row binds no second listener, and an open tab already in view stays put
+  let bound = 0; row.addEventListener = () => { bound++; }; cur.offsetLeft = 50; row.scrollLeft = 0;
+  tabRowHints(row); frames.shift()!(); assert.equal(bound, 0, "no second scroll listener"); assert.equal(row.scrollLeft, 0, "an open tab in view is not moved");
 });
 
 test("an event banner sits below the expanded HUD instead of over its buttons", () => {
@@ -96,5 +110,6 @@ test("one font plan: serif titles and names, one UI face for buttons and tabs, t
 test("panels keep one height across their tabs; the pause menu stays hidden in the Proving Ground", () => {
   assert.match(phase, /#journal\[open\], #optionsPanel\[open\], #panel\[open\]:has\(\.pack-tabs\) \{ height: min\(/);
   assert.match(readFileSync(new URL("../src/proving-ground.ts", import.meta.url), "utf8"), /document\.querySelectorAll\("#hud, dialog, #eventBanner, \.story-scene"\)\.forEach\(element=>element\.hidden=true\)/);
-  assert.doesNotMatch(phase, /animation|transition/, "nothing new moves (Reduce motion and Safe mode untouched)");
+  const phases12 = phase.slice(0, phase.indexOf("menus phase 3: one control system"));
+  assert.doesNotMatch(phases12, /animation|transition/, "phases 1 and 2: nothing new moves (Reduce motion and Safe mode untouched)");
 });
