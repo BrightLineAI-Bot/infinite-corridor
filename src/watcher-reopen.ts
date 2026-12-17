@@ -39,7 +39,7 @@ export const WATCHER_REOPEN = f({
       "Farther out still, the fires again. They burn lower now, and closer together, as if there were fewer left to keep them.",
     ]),
     notice: "THE EYE OPENS AGAIN",
-    detail: "farther out · Journal → The Watcher · Leads",
+    detail: "farther out · Journal → Quests → Main arcs",
     lead: "It is open again, farther out. The fires run out to it.",
     tended: "Another shrine where someone has kept a fire. The ash here is colder, and whoever tends it did not brush out their footprints.",
   }),

@@ -133,7 +133,7 @@ export const RELIC_HUNTER = f({
     // Hold Pack to talk (Tim, 2026-12-12): the one-time hint, told only where the spider joins (owned once, never again), on the
     // joined line and on its banner (relic-hunter-run.ts, quest-run.ts).
     holdHint: "Hold Pack to talk to the spider.",
-    joinedBanner: "a clockwork spider rides on your shoulder · Pack → Supplies · hold Pack to talk",
+    joinedBanner: "a clockwork spider rides on your shoulder · Journal → Quests → Relic hunts · hold Pack to talk",
     inRange: "RELIC IN RANGE",
     another: "ANOTHER RELIC IN RANGE",
     hunt: "Let's hunt for it",
@@ -212,6 +212,15 @@ export function relicFoundCount(save) {
   let n = 0; eachFind(save, (R, q) => { if (q.state === "opened") n++; });
   const sites = save?.feats?.reliquary?.sites; if (plain(sites)) for (const k in sites) if (sites[k]?.state === "opened") n++;
   return n;
+}
+// Menus phase 3 (the Quests page's Relic hunts): how many of the world's relic kinds (RELIC_RECORDS) have been found at least once,
+// of how many. Read only; bounded by the records.
+export function relicKindsFound(save) {
+  let found = 0;
+  for (const R of RELIC_RECORDS) { const rec = recOf(save, R); if (!plain(rec)) continue;
+    if (R.tiered) { const list = listOf(rec, R); if (Array.isArray(list) && list.some((q) => plain(q) && q.state === "opened")) found++; }
+    else if (plain(rec.find) && (R.field !== "moonbeam" || rec.v === 1) && rec.find.state === "opened") found++; }
+  return { found, total: RELIC_RECORDS.length };
 }
 // A world find's record by field and tier (-1: one a world).
 export function findRecord(save, field, t = -1) {

@@ -157,7 +157,9 @@ test('rumours carry their hint zone through the Journal, the quick menu and the 
   const back = migrateSave(deserializeSave(serializeSave(s)));
   assert.deepEqual(back.guidance.pin, { rx: 5, ry: 4, name: 'A wonder', zone });
   assert.deepEqual(compassGuidance(back, { pin: back.guidance.pin }).zone, zone);
-  assert.match(MAIN, /for\(const r of rumours\)row\(r\.title,r\.detail,r\.at\|\|null,r\.title,null,r\.zone\|\|null\)/, 'the Journal\'s rumour rows pin with the zone');
+  // menus phase 3: the Quests page's rumour cards keep the zone (questBoard) and pin with it (questPoint)
+  assert.match(MAIN, /for\(const r of rumourLeads\(save\)\)out\.push\(\{title:r\.title,detail:r\.detail,at:r\.at\|\|null,\.\.\.\(r\.zone\?\{zone:r\.zone\}:\{\}\)/, 'the Journal\'s rumour rows keep the zone');
+  assert.match(MAIN, /compassPin=\{rx:e\.at\.rx,ry:e\.at\.ry,name:e\.pin\|\|e\.title,\.\.\.\(e\.zone\?\{zone:e\.zone\}:\{\}\)\}/, 'and pin with it');
   assert.match(MAIN, /else if\(c\.kind==="pin"\)chooseGuidance\(\{pin:\{rx:c\.rx,ry:c\.ry,name:c\.name,\.\.\.\(c\.zone\?\{zone:c\.zone\}:\{\}\)\}\}\)/);
   assert.ok(Array.isArray(rumourLeads(s)));
 });
@@ -243,8 +245,7 @@ test('one matcher says which row the compass follows: the Journal\'s Leads, Path
   const m = compassMenuModel({ area: 'overworld', here: { rx: 0, ry: 0 }, quests, pin: g.pin });
   for (const r of m.groups[0].rows) assert.equal(r.current, compassChoiceIs(g, { pin: { rx: r.choose.rx, ry: r.choose.ry, name: r.choose.name } }), r.label);
   // the Journal and the Mouth button use it; Paths uses it
-  assert.match(MAIN, /if\(follow\)\{const followed=compassChoiceIs\(save\.guidance,\{follow\}\);/);
-  assert.match(MAIN, /const pinned=compassChoiceIs\(save\.guidance,\{pin:\{rx:at\.rx,ry:at\.ry,name\}\}\)/);
+  assert.match(MAIN, /function questPointed\(e\)\{return e\.follow\?compassChoiceIs\(save\.guidance,\{follow:e\.follow\}\):e\.at\?compassChoiceIs\(save\.guidance,\{pin:\{rx:e\.at\.rx,ry:e\.at\.ry,name:e\.pin\|\|e\.title\}\}\):false\}/); // menus phase 3: the Quests page's cards
   assert.match(MAIN, /const pinned=compassChoiceIs\(save\.guidance,\{pin:\{rx:c\.rx,ry:c\.ry,name:"The Array Mouth"\}\}\)/);
   assert.match(readFileSync(new URL('../src/paths.ts', import.meta.url), 'utf8'), /const following = \(ctx, c\) => compassChoiceIs\(ctx\.compass, c\);/);
   const s = journey(); s.relayNetwork = { coordinate: { rx: 4, ry: 4 } }; setCompassChoice(s, { pin: { rx: 1, ry: 1, name: 'The Array Mouth' } });

@@ -147,7 +147,7 @@ test('message fix 2: "Not found yet" points to Leads only for what Leads lists',
   assert.match(pathsReason(s, 'field:tempo'), /a quest for Vela is under way \(Journal → Quests\)/);
   assert.match(pathsReason(s, 'casting-wind'), /^Not found yet: a milestone\. Spells cast while gliding or air-walking: 0 of 30\.$/);
   assert.match(pathsReason(s, 'cinder-heart:alt'), /end of something/);
-  assert.match(pathsReason(load('h20'), 'field:wellspring'), /Seeds for an Orchard \(Journal → Stories\)/);
+  assert.match(pathsReason(load('h20'), 'field:wellspring'), /Seeds for an Orchard \(Journal → Quests → Stories\)/);
   assert.equal(pathsReason(s, 'skill:veil-guard'), null, 'not withheld: the Arcanum keeps its own reason');
   const c = clone(s); c.progression.mode = 0; assert.equal(pathsReason(c, 'pocket-time'), null, 'Classic withholds nothing');
 });
