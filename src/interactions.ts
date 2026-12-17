@@ -51,6 +51,36 @@ export const JOURNAL_FOLDS=Object.freeze([
   Object.freeze({id:'beast-tries-folded',prefixes:['world-beast-try:','questing-beast-try:'],title:'World beasts',min:2,latest:true,line:(n)=>`Times a world beast held its ground against you: ${n}.`}),
   Object.freeze({id:'skirmishes-folded',prefixes:['skirmish:'],title:'Skirmishes',min:2,latest:false,line:(n)=>`Skirmishes witnessed: ${n}.`}),
 ]);
+// Menus phase 2 (the words pass; Tim, 2026-12-17: "make sure all the words and language is actually relevant"): the Journal's
+// Chronicle in plain sentences, never a raw id or counter. Display only; reads save.consequences and the Cartographer's Echo.
+// CHRONICLE_WORDS.threads: the known story threads by id; any other id is named from its words (`cistern-roots`: Cistern Roots).
+export const CHRONICLE_WORDS=Object.freeze({
+  relay:Object.freeze({restore:'You restored the Hollow Relay, and the Missing Crossing is resolved.',sever:'You severed the Hollow Relay, and the Missing Crossing is resolved.',open:'The Missing Crossing is not yet resolved: the Hollow Relay waits for your answer.'}),
+  threads:Object.freeze({'ember-refuge':Object.freeze({open:'Ember Refuge stands open.',resolved:'Ember Refuge stands; its story is settled.'})}),
+  echo:Object.freeze({discovered:(n)=>`The Cartographer’s Echo: you have found ${n===1?'one trace':`${n} traces`} of two.`,'site-revealed':(at)=>`The Cartographer’s Echo: both traces found${at?`. Its signal waits on the Atlas at ${at}`:''}.`,'locally-resolved':()=>'You followed the Cartographer’s Echo to the Unwritten Meridian.','echo-propagating':()=>'The Cartographer’s Echo has spread past the Unwritten Meridian.'}),
+  cleared:(n)=>`Buried crossings cleared: ${n}.`,
+});
+const timesWord=(n)=>n===1?'once':n===2?'twice':`${n} times`,visitsWord=(n)=>n===1?'one visit':`${n} visits`;
+const idWords=(id)=>String(id).split(/[-_:]+/).filter(Boolean).map(w=>w[0].toUpperCase()+w.slice(1)).join(' ');
+const endingWord=(e)=>({restore:'restored',sever:'severed'}[e]||String(e).replaceAll('-',' '));
+export function chronicleLines(s){
+  const out=[],c=s?.consequences||{},relay=c.choices?.relay,threads=c.threads||{},W=CHRONICLE_WORDS;
+  const r=relay&&String(relay).startsWith('sever')?'sever':relay?'restore':null;
+  if(r)out.push(W.relay[r]);else if(threads['missing-crossing'])out.push(W.relay.open);
+  const arc=s?.story?.arcs?.cartographersEcho;
+  if(arc&&arc.status!=='dormant'){const line=W.echo[arc.completed&&arc.status!=='echo-propagating'?'locally-resolved':arc.status];if(line)out.push(line(arc.status==='discovered'?Object.keys(arc.leads||{}).length:arc.site&&!arc.completed?`${arc.site.rx}, ${arc.site.ry}`:null));}
+  for(const[id,t]of Object.entries(threads)){if(id==='missing-crossing'||!t||typeof t!=='object')continue;
+    const known=W.threads[id],status=t.status==='resolved'?'resolved':'open';
+    if(known){out.push(known[status]);continue;}
+    out.push(status==='resolved'?`${idWords(id)} is resolved${t.ending?`: ${endingWord(t.ending)}`:''}.`:`${idWords(id)} is under way.`);}
+  const home=dungeonId(s?.seed,s?.worldGeneration);let cleared=0;
+  for(const[id,d]of Object.entries(c.dungeons||{})){if(!d||typeof d!=='object')continue;
+    const relayHall=id===home,at=String(id).split(':').slice(-3,-1).join(', '),name=relayHall?'The Hollow Relay':`A buried crossing at ${at}`,visits=Number(d.visits)||0,left=Number(d.abandoned)||0;
+    if(d.resolved&&!relayHall){cleared++;continue;}
+    out.push(d.resolved?`${name}: cleared, after ${visitsWord(visits)}.`:visits?`${name}: not yet cleared (${visitsWord(visits)}${left?`; you left it unfinished ${timesWord(left)}`:''}).`:d.bypassed?`${name}: you passed it by.`:`${name}: found, not yet entered.`);}
+  if(cleared)out.push(W.cleared(cleared));
+  return out;
+}
 export function journalDisplayEntries(s,entries=s?.narrative?.journal||[]){const C=JOURNAL_CROSSINGS,out=[];let folded=0,at=-1;
   const F=JOURNAL_FOLDS,held=F.map(()=>[]),slot=F.map(()=>-1);
   for(const j of entries){const id=String(j?.recordId||'');if(id.startsWith(C.prefix)&&s?.consequences?.dungeons?.[id.slice(C.prefix.length)]?.relayNode!==true){if(at<0)at=out.length;folded++;continue;}

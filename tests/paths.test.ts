@@ -140,14 +140,14 @@ test('message fix 1: a world-withheld extra node no longer reads "Learn Veil Gua
 });
 
 test('message fix 2: "Not found yet" points to Leads only for what Leads lists', () => {
-  assert.doesNotMatch(WORLD_WAIT, /Leads/);
+  assert.doesNotMatch(WORLD_WAIT, /Quests\)/);
   const s = load('h10');
   assert.equal(pathsReason(s, 'spell:shadow-clone'), 'Not found yet. No one speaks of how.');
-  assert.doesNotMatch(pathsReason(s, 'spell:gravity-well'), /Leads/);
-  assert.match(pathsReason(s, 'field:tempo'), /a quest for Vela is under way \(Journal → Leads\)/);
+  assert.doesNotMatch(pathsReason(s, 'spell:gravity-well'), /Journal → Quests/);
+  assert.match(pathsReason(s, 'field:tempo'), /a quest for Vela is under way \(Journal → Quests\)/);
   assert.match(pathsReason(s, 'casting-wind'), /^Not found yet: a milestone\. Spells cast while gliding or air-walking: 0 of 30\.$/);
   assert.match(pathsReason(s, 'cinder-heart:alt'), /end of something/);
-  assert.match(pathsReason(load('h20'), 'field:wellspring'), /Seeds for an Orchard \(Journal → Arcana\)/);
+  assert.match(pathsReason(load('h20'), 'field:wellspring'), /Seeds for an Orchard \(Journal → Stories\)/);
   assert.equal(pathsReason(s, 'skill:veil-guard'), null, 'not withheld: the Arcanum keeps its own reason');
   const c = clone(s); c.progression.mode = 0; assert.equal(pathsReason(c, 'pocket-time'), null, 'Classic withholds nothing');
 });

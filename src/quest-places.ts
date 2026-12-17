@@ -55,7 +55,7 @@ export const QUEST_WORDS = Object.freeze({
   counted: (n, need) => ` ${n} of ${need} so far.`,
   window: (n, need, left) => ` ${n} of ${need}: ${left} s left before the first relights.`,
   tokens: (n) => ` ${n} still lie${n === 1 ? "s" : ""} where ${n === 1 ? "it" : "they"} fell: Act to collect.`,
-  first: "A quest: the Journal's Leads say what and where. Point the compass at it to follow.",
+  first: "A quest: the Journal's Quests say what and where. Point the compass at it to follow.",
 });
 
 // ---------------------------------------------------------------- places

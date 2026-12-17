@@ -2347,12 +2347,12 @@ test("ranged ecology mixes visible bolts with uncanny instant strikes",()=>{
   const bolt=createCombatant("sparkWarden",2,2),instant=createCombatant("veilMoth",2,2),map={tiles:Array.from({length:100},()=>({kind:"ash",blocked:false}))},p={x:3,y:2};bolt.telegraph=instant.telegraph=.01;let shots=0;assert.equal(updateEnemyAI(bolt,p,map,10,.02,1,null,()=>shots++),false);assert.equal(shots,1);assert.equal(instant.instantStrike,true);assert.equal(updateEnemyAI(instant,p,map,10,.02,1,null,()=>shots++),true);assert.equal(shots,1);
 });
 
-test("release 1306 loads normal play and the isolated Proving Ground coherently",()=>{
+test("release 1307 loads normal play and the isolated Proving Ground coherently",()=>{
   const html=readFileSync(new URL("../index.html",import.meta.url),"utf8"),sw=readFileSync(new URL("../sw.js",import.meta.url),"utf8");
   const build=readFileSync(new URL("../scripts/build.mjs",import.meta.url),"utf8");
-  assert.match(html,/const release = "1306"/);assert.match(html,/styles\.css\?v=1306/);assert.match(html,/params\.get\("dev"\) === "proving-ground"/);assert.match(html,/import\(\`\$\{entry\}\?v=\$\{release\}\`\)/);
-  assert.match(sw,/CACHE_PREFIX = "infinite-corridor-"/);assert.match(sw,/`\$\{CACHE_PREFIX\}v1306`/);assert.match(sw,/styles\.css\?v=1306/);assert.match(sw,/proving-ground-labs\.js\?v=1306/);assert.match(sw,/dungeon-framework\.js\?v=1306/);assert.match(sw,/renderer\.js\?v=1306/);
-  assert.match(build,/release='1306'/);assert.match(build,/proving-ground-labs/);assert.match(build,/\.js\?v=\$\{release\}/);
+  assert.match(html,/const release = "1307"/);assert.match(html,/styles\.css\?v=1307/);assert.match(html,/params\.get\("dev"\) === "proving-ground"/);assert.match(html,/import\(\`\$\{entry\}\?v=\$\{release\}\`\)/);
+  assert.match(sw,/CACHE_PREFIX = "infinite-corridor-"/);assert.match(sw,/`\$\{CACHE_PREFIX\}v1307`/);assert.match(sw,/styles\.css\?v=1307/);assert.match(sw,/proving-ground-labs\.js\?v=1307/);assert.match(sw,/dungeon-framework\.js\?v=1307/);assert.match(sw,/renderer\.js\?v=1307/);
+  assert.match(build,/release='1307'/);assert.match(build,/proving-ground-labs/);assert.match(build,/\.js\?v=\$\{release\}/);
   assert.doesNotThrow(()=>new Script(sw),"normal-play service worker parses");
   assert.doesNotThrow(()=>new Script(readFileSync(new URL("../proving-ground/sw.js",import.meta.url),"utf8")),"Proving Ground service worker parses");
 });
@@ -2557,7 +2557,7 @@ test("danger waymarks fill only their forward corner while other silhouettes poi
 test("Map defaults to a bounded dungeon floor plan and toggles simply to the Corridor Atlas",()=>{
   const main=readFileSync(new URL("../src/main.ts",import.meta.url),"utf8"),html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
   assert.match(html,/id="mapTitle"/);assert.match(html,/id="mapModeToggle"/);assert.match(html,/id="mapLegend"/);
-  assert.match(main,/function drawDungeonMap/);assert.match(main,/cols=game\.map\.width\|\|24/);assert.match(main,/rows=game\.map\.height/);assert.match(main,/game\.map\.tiles/);assert.match(main,/game\.map\.objects/);assert.match(main,/game\.player\.x/);assert.match(main,/mapMode = game\.area === "dungeon" \? "dungeon" : "atlas"/);assert.match(main,/mapMode=mapMode==="dungeon"\?"atlas":"dungeon"/);assert.match(main,/local\?"Corridor Atlas":"Dungeon Map"/);assert.match(main,/if\(mapMode==="dungeon"\)return/);
+  assert.match(main,/function drawDungeonMap/);assert.match(main,/cols=game\.map\.width\|\|24/);assert.match(main,/rows=game\.map\.height/);assert.match(main,/game\.map\.tiles/);assert.match(main,/game\.map\.objects/);assert.match(main,/game\.player\.x/);assert.match(main,/mapMode = game\.area === "dungeon" \? "dungeon" : "atlas"/);assert.match(main,/mapMode=mapMode==="dungeon"\?"atlas":"dungeon"/);assert.match(main,/local\?"Atlas":"Dungeon Map"/);assert.match(main,/if\(mapMode==="dungeon"\)return/);
 });
 
 test("provoked enemies pursue to the section gate regardless of their old home leash",()=>{

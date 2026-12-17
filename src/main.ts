@@ -86,7 +86,7 @@ import { linksKnown } from "./linked-dungeons.ts";
 import { DIG } from "./digging.ts";
 import { ATLAS_PENTAGONS, knownPentagons, pentagonOnSection, pentagonAtlasText, pentagonCorners, pentagonAtlasRadius } from "./atlas-view.ts";
 import { zoneSections, ATLAS_ZOOM, clampZoom, sectionPixels, worldView, exploredSections, boundsOf, frame as frameSections, panStep, atlasPlaces, MAP_MARKS, mapMarkAt, toggleMapMark, dungeonWayfinding, dungeonNavigationDoors, renderDungeonWayfindingPanel, compassGuidance, compassQuest, seedHuntGuidance, seedHuntObjectives, objectiveKey, compassMenuModel, COMPASS_ARRIVAL, compassTargetArrived, compassArrivalState, compassArrivalReset, compassArrivalStep, COMPASS_RIBBON, RIBBON_CARDINALS, RIBBON_SLOTS, ribbonLayout, compassReadoutState, compassReadout, compassDistanceText, ribbonArc, nearbyPlaces, compassDiscovery, senseRadius } from "./atlas-view.ts";
-import { GLIMPSES, GLIMPSE_ORDER, glimpseFor, witnessGlimpse, witnessedGlimpses, glimpseAllowed } from "./glimpses.ts";
+import { GLIMPSES, GLIMPSE_ORDER, glimpseFor, witnessGlimpse, witnessedGlimpses, glimpseAllowed, glimpseSeen } from "./glimpses.ts";
 import { startGlimpse, paintRule } from "./glimpse-render.ts";
 import { eldersHeard, elderProgress, ruleRows } from "./elders.ts";
 import { relayRuleAt, crossingSection, knownRelaySections } from "./relay-network.ts";
@@ -97,7 +97,7 @@ import { chooseWatcherBoon } from "./watcher-fight.ts"; // step 7: the Watcher b
 import { WATCHER_MANTLE, mantleHeld, mantleOn, mantleResting } from "./watcher-mantle.ts"; // step 10: the Watcher's Mantle, taken up in the Wardrobe
 import { WATCHER_ARC, watcherBeat, watcherBeatsOwed, watcherScenesWitnessed, watcherEntries, watcherTabShown, watcherKeyStatus, watcherKeyOwed, uncutKey, watcherWatermarked } from "./watcher-arc.ts"; // the Watcher's arc, step 1 (2026-12-13): the Journal's Watcher tab
 import { watcherLead, watcherFollowKey } from "./watcher-gate.ts"; // the Watcher's arc, step 3: the gate's Lead and the compass key
-import { hasPixelStory,storySequence,createStoryPainter,theatreEntries,playTheatreEntry,fitCanvas } from "./pixel-story.ts"; // 2026-12-08: story scenes, the Sky Glimpse and the Scene Theatre in pixels
+import { hasPixelStory,storySequence,createStoryPainter,theatreEntries,witnessedTheatreEntries,storyMenuTitle,playTheatreEntry,fitCanvas } from "./pixel-story.ts"; // 2026-12-08: story scenes, the Sky Glimpse and the Scene Theatre in pixels
 function uiButton(label, click) {
   const b = document.createElement("button");
   b.type = "button";
@@ -161,6 +161,14 @@ function drawRangedEffects() { if (closeViewShowing(game)) return; /* Close View
 const closeViewLayer = { ctx: null, w: 0, h: 0 };
 const closePan = mountCloseViewControls(() => game, globalThis, { releaseMovement: (id) => input.releasePointer(id), persist: () => persist() /* 2026-11-18: Look mode's pinch on the Wayfarer keeps her Close View distance (save.closeViewZoom) */ }); // Look mode: a joystick finger joined for a pinch stops moving the Wayfarer // Close View: the pan crescent round the action buttons and its lock button, shown only in Close View
 CLOSE_VIEW_HOOKS.groundLayers.push((c, W, H, projectedShots) => { closeViewLayer.ctx = c; closeViewLayer.w = W; closeViewLayer.h = H; drawDungeonSystems(closeViewLayer); drawApertureVisuals(closeViewLayer); if (game.oculus) drawOculus(closeViewLayer, performance.now()); /* release 874 */ drawCombatEffects(c, game, W, H, projectedShots); });
+// Menus phase 2 (compare chips): a gear or shop card shows the stats that differ from the piece worn (or, into an empty slot,
+// the ones it has); unchanged and zero values wait behind a "+N more" chip. ↑ better, ↓ worse, ◇ into an empty slot.
+function compareChips(box,stats,titles=false){
+  const chip=(stat)=>{const value=document.createElement("span");value.className=`stat-${stat.direction}`;value.textContent=`${stat.direction==='up'?'↑ ':stat.direction==='down'?'↓ ':stat.direction==='empty'?'◇ ':''}${stat.label} ${stat.formatted}`;if(titles)value.title=stat.direction==='same'?`Matches equipped ${stat.label.toLowerCase()}`:stat.direction==='empty'?"Into an empty slot":`${Math.abs(stat.difference)} ${stat.direction==='up'?'more':'less'} than equipped`;return value};
+  const{shown,rest}=compareSplit(stats);for(const q of shown)box.append(chip(q));
+  if(!shown.length&&rest.length){const same=document.createElement("span");same.className="stat-same compare-same";same.textContent="Same as worn";box.append(same)}
+  if(rest.length){const more=document.createElement("button");more.type="button";more.className="compare-more";more.textContent=`+${rest.length} more`;more.setAttribute("aria-label",`Show ${rest.length} unchanged stat${rest.length===1?"":"s"}`);more.onclick=(ev)=>{ev.stopPropagation();more.replaceWith(...rest.map(chip))};box.append(more)}
+  return box}
 function openShop(vendorId = "vendor-vela") {
   pauseForOverlay();
   body.replaceChildren();
@@ -173,7 +181,7 @@ function openShop(vendorId = "vendor-vela") {
     intro = document.createElement("p");
   h.textContent = names[vendorId] || "Waystation Supplies";
   const shop = vendorShop(save, vendorId);
-  intro.textContent = shop.profile==="dungeon-relics"?`${save.currency} marks. This delver carries equipment recovered below: fewer necessities, but a markedly better chance of rare, epic, or relic-quality finds. Stock cycle ${shop.rotation ?? 0}.${game.message ? ` ${game.message}` : ""}`:`${save.currency} marks. Restorative draughts remain dependable; limited stock and equipment rotate after every four newly charted sections. Stock cycle ${shop.rotation ?? 0}.${game.message ? ` ${game.message}` : ""}`;
+  intro.textContent = shop.profile==="dungeon-relics"?`${save.currency} marks. This delver carries equipment recovered below: fewer necessities, but a markedly better chance of rare, epic, or relic-quality finds.${game.message ? ` ${game.message}` : ""}`:`${save.currency} marks. Restorative draughts remain dependable; limited stock and equipment rotate after every four newly charted sections.${game.message ? ` ${game.message}` : ""}`;
   body.append(h, intro);
   const
     offers = [
@@ -213,7 +221,7 @@ function openShop(vendorId = "vendor-vela") {
     row.className = "item";
     comparison.className="item-comparison";
     title.textContent = `${item.name} · ${item.tier||"common"} · power ${item.power} · ${price} marks${shop.purchased[item.id] ? " · sold" : ""}`;
-    for(const stat of compareItemStats(item,save.equipment[item.slot])){const value=document.createElement("span");value.className=`stat-${stat.direction}`;value.textContent=`${stat.direction==='up'?'↑ ':stat.direction==='down'?'↓ ':stat.direction==='empty'?'◇ ':''}${stat.label} ${stat.formatted}`;comparison.append(value)}
+    compareChips(comparison,compareItemStats(item,save.equipment[item.slot])); // menus phase 2: only what differs from what you wear; the rest behind "+N more"
     row.append(
       title,
       comparison,
@@ -251,7 +259,7 @@ import {
 import { createInput } from "./input.ts";
 import { render as baseRender, renderScaleForViewport } from "./renderer.ts";
 import { STATS, freshSave, setCompassChoice, setCompassDoor, compassChoiceIs } from "./types.ts";
-import { SPELLS, explorationGateOpen, ITEM_TIERS, itemTier, itemScore, describeAffixes, compareItemStats, upgradeCost, lateUpgradeOpen, LATE_UPGRADE, REFINEMENT, refinementOpen, refinementHint, visceraHeld, SMELT, smeltSphere, APERTURE_SKILLS, availableApertureSkills, skillRank, learnApertureSkill, apertureBand, APERTURE_BANDS, spellOpen, scalingOf, SCALING_LABELS, scaledGearNames } from "./items.ts";
+import { SPELLS, explorationGateOpen, ITEM_TIERS, itemTier, itemScore, describeAffixes, compareItemStats, compareSplit, upgradeCost, lateUpgradeOpen, LATE_UPGRADE, REFINEMENT, refinementOpen, refinementHint, visceraHeld, SMELT, smeltSphere, APERTURE_SKILLS, availableApertureSkills, skillRank, learnApertureSkill, apertureBand, APERTURE_BANDS, spellOpen, scalingOf, SCALING_LABELS, scaledGearNames } from "./items.ts";
 import { TESSERACTS, ensureTesseracts, setTesseract, shatterTesseract, tesseractLine, tesseractClassText } from "./tesseracts.ts";
 import { PENTAGON_LORE, PENTAGON_FINDING, inscriptionsRead } from "./pentagon.ts";
 import { GLYPHS, GLYPH_IDS, RESONANCES, TRIADS, socketGlyph, craftGlyph, describeHost, glyphDustCost, DUST_PER_GLYPH, SPELL_SOCKETS, LAYOUT_HOSTS, saveGlyphLayout, applyGlyphLayout, FIFTH_SOCKET, socketOpen, socketShown, duplicateGlyphNotes, glyphFitsHost } from "./glyphs.ts";
@@ -318,7 +326,7 @@ import { crownTomeBook, lensHeld, CROWN } from "./crown-finale.ts"; // the Crown
 import { DUNGEON_TRAPS } from "./dungeon-traps.ts";
 import { FIELD_KEYS, TOOL_FORM_KEYS, fieldForm } from "./lattice-fields.ts";
 import { ensureLattice, latticeOpen, latticeWhy, latticeCountLine, latticeSlots, nextSlotCost, unlockSlot, latticePassives, latticeEchoes, TRANSIT_LATTICE, LATTICE_LORE, KINDS as LATTICE_KINDS } from "./transit-lattice.ts";
-import { currentObjective, validActions, dungeonHistory, journalOnce, journalDisplayEntries, STAT_RESPEC, BODY_SWAP } from "./interactions.ts";
+import { currentObjective, validActions, dungeonHistory, journalOnce, journalDisplayEntries, chronicleLines, STAT_RESPEC, BODY_SWAP } from "./interactions.ts";
 import { retiredJournalEntry } from "./townsfolk.ts"; // Tim (2026-11-20): townsfolk cannot be harmed
 import { applyDungeonDiscovery, dungeonPointDiscovered, dungeonTileVisibility } from "./dungeon-framework.ts";
 import { LAB_FOG, labFogOf, labFogAt, labFogState } from "./labyrinths.ts"; // LAB_FOG: a labyrinth chamber's map shows only what has been seen
@@ -1009,10 +1017,11 @@ function renderCompassViews(now){
 }
 // Active quests (Journal tab, release 155): every hunt, errand and story lead in progress, with where it is and a
 // button that points the compass at it. Nothing here is drawn on the compass itself.
+const LISTENER_LEAD="The Listener",MOUTH_PIN="The Far Array"; // menus phase 2: the Listener's lead, by its name; the pin name stays as saved compass choices hold it
 function activeQuests(){
   // 2026-11-19 (Tim: the compass is sticky): an entry with `follow` is a source the compass can follow (types.ts
   // save.guidance.follow); the Journal's "Point compass here" and the compass menu choose it, and it no longer leads by itself.
-  const out=[],add=(title,detail,at,follow=null)=>out.push({title,detail,at:at&&Number.isInteger(at.rx)&&Number.isInteger(at.ry)?{rx:at.rx,ry:at.ry}:null,...(follow?{follow}:{})});
+  const out=[],add=(title,detail,at,follow=null,pin=null)=>out.push({title,detail,at:at&&Number.isInteger(at.rx)&&Number.isInteger(at.ry)?{rx:at.rx,ry:at.ry}:null,...(follow?{follow}:{}),...(pin?{pin}:{})});
   for(const q of questLeads(save))add(q.title,q.detail,q.at,q.follow); // progression Phase 7: the quests (quest-places.ts), first
   for(const c of Object.values(save.viewport?.contracts||{}))if(["accepted","tracking","target-located"].includes(c?.status))add(`Hunt: ${c.title||"Viewport hunt"}`,`${c.id===save.viewport.activeHuntId?"Tracked hunt · ":""}${String(c.status).replace("-"," ")}${c.summary?` · ${c.summary}`:""}`,c.target,{kind:"hunt",id:c.id});
   for(const[id,q]of Object.entries(save.farQuests||{}))if(q?.status==="open"){const name=farQuestInfo(id)?.name||id;add(name,"A far quest. Its people wait at the heart of their land.",q,{kind:"far",id,name})}
@@ -1020,7 +1029,7 @@ function activeQuests(){
   for(const c of calcineLeads(save,game.area==="overworld"?{rx:game.rx,ry:game.ry}:null))add(c.title,c.detail,c.at,c.follow); // 2026-12-11: one Lead for each open outer quest // the Calcine's outer quests (calcine.ts): the Tithe Road, then the way back in to the Saggars
   const w=save.wanderer?.quest;if(w)add("Old Quillon's errand",w.done?"Done. Find Quillon on the road to collect your pay.":w.type==="hunt"?`Defeat creatures: ${w.progress}/${w.goal}.`:w.type==="cache"?"Find his buried satchel.":"Stand in any town square.",w.type==="cache"&&!w.done?w.target:null);
   const beast=save.questingBeast?.active;if(beast)add("The Questing Beast",`It roams this section. ${questingBeastHoldNote(save)}`,beast);
-  const far=save.relayNetwork?.coordinate;if(far){const f=ensureFarArray(save),n=relaysUntilReturn(save),pieces=`Gate ${f.gate}: ${f.toNext||0}/${piecesToUnlock(f.gate)} pieces`;/* 2026-11-05: the Listener's cycle (LISTENER_CYCLE v2) */const mv=f.cycle>=3?relaysUntilMove(save):null,moveIn=mv==null?"":` The Mouth moves in ${mv} relay${mv===1?"":"s"}.`;/* v3 (2026-11-25) */if(f.cycle>=3&&f.quiet&&f.moves)add("The Far Array",`${pieces}. The Listener has left its Mouth at ${far.rx}, ${far.ry}; answer ${n} more relay${n===1?"":"s"} and the Mouth moves, with a Listener waiting at the new one.`,far);else if(!f.quiet)add("The Far Array",`${pieces}${LISTENER_CYCLE.sealsCall?` · seals ${f.pieces}/${piecesNeeded(f.gate)}`:""}. A Listener waits at its Mouth: ${far.rx}, ${far.ry}.${moveIn}`,far);else if(!f.moves)add("The Far Array",`${pieces}. The Listener is away; answer ${n} more relay${n===1?"":"s"} and one returns to its Mouth at ${far.rx}, ${far.ry}.`,far);else add("The Far Array",`Gate unlocked (tier ${f.gate}). No coordinate for the next Mouth yet: answer ${n} more relay${n===1?"":"s"}.`,null)}
+  const far=save.relayNetwork?.coordinate;if(far){/* menus phase 2: titled "The Listener"; its pin keeps the name "The Far Array" (atlas-view.ts MOUTH_PINS) */const f=ensureFarArray(save),n=relaysUntilReturn(save),pieces=`Gate ${f.gate}: ${f.toNext||0}/${piecesToUnlock(f.gate)} pieces`;/* 2026-11-05: the Listener's cycle (LISTENER_CYCLE v2) */const mv=f.cycle>=3?relaysUntilMove(save):null,moveIn=mv==null?"":` The Mouth moves in ${mv} relay${mv===1?"":"s"}.`;/* v3 (2026-11-25) */if(f.cycle>=3&&f.quiet&&f.moves)add(LISTENER_LEAD,`${pieces}. The Listener has left its Mouth at ${far.rx}, ${far.ry}; answer ${n} more relay${n===1?"":"s"} and the Mouth moves, with a Listener waiting at the new one.`,far,null,MOUTH_PIN);else if(!f.quiet)add(LISTENER_LEAD,`${pieces}${LISTENER_CYCLE.sealsCall?` · seals ${f.pieces}/${piecesNeeded(f.gate)}`:""}. A Listener waits at its Mouth: ${far.rx}, ${far.ry}.${moveIn}`,far,null,MOUTH_PIN);else if(!f.moves)add(LISTENER_LEAD,`${pieces}. The Listener is away; answer ${n} more relay${n===1?"":"s"} and one returns to its Mouth at ${far.rx}, ${far.ry}.`,far,null,MOUTH_PIN);else add(LISTENER_LEAD,`Gate unlocked (tier ${f.gate}). No coordinate for the next Mouth yet: answer ${n} more relay${n===1?"":"s"}.`,null,null,MOUTH_PIN)}
   // Pentagon finding (Tim, 2026-11-05: "it's completely on you to find it"): neither a hunt nor a followed sigil is a quest entry,
   // a compass target or an Atlas pin; the Journal's own lines say, in words, which way and how far.
   { const w=watcherLead(save);if(w)add(w.title,w.detail,w.at,w.follow); } // the Watcher's arc, step 3 (watcher-gate.ts): Kept, Out There
@@ -1043,13 +1052,13 @@ function threadLeads(){
 // Progression Phase 4 (docs/progression-design.md 4.2): the tab is Leads: quests in progress first, then the rumours heard
 // (leads.ts rumourLeads), each with "Point compass here" when it has a place (a hinted home's nearest edge, a wonder's section).
 function renderQuests(out){
-  const h=document.createElement("h3");h.textContent="Leads";out.append(h);
+  const h=document.createElement("h3");h.textContent="Quests";out.append(h);
   const row=(title,detail,at,name,follow=null,zone=null)=>{const card=document.createElement("div"),t=document.createElement("strong"),d=document.createElement("p");card.className="item";t.textContent=title;const near=zone&&Number.isFinite(zone.rx)?zone:at,away=near?Math.max(Math.abs(near.rx-game.rx),Math.abs(near.ry-game.ry)):0;d.textContent=detail+(near?` · ${zone?`somewhere within ${Math.round(zone.r)} sections of ${near.rx},${near.ry}`:`section ${near.rx},${near.ry}`} · ${away?`${away} section${away===1?"":"s"} ${compassHeading(near.rx-game.rx,near.ry-game.ry)}`:zone?"around here":"in this section"}`:""); /* 2026-11-26: a rumour is an area, never its section */card.append(t,d);
     if(follow){const followed=compassChoiceIs(save.guidance,{follow});/* 2026-11-25: the one matcher (types.ts) */card.append(uiButton(followed?"Compass points here":"Point compass here",()=>{chooseGuidance({follow});openJournal("quests")}))}
     else if(at){const pinned=compassChoiceIs(save.guidance,{pin:{rx:at.rx,ry:at.ry,name}});card.append(uiButton(pinned?"Compass points here":"Point compass here",()=>{compassPin={rx:at.rx,ry:at.ry,name,...(zone?{zone}:{})};rememberGuidance();openJournal("quests")}))}out.append(card)};
-  const quests=activeQuests(),rumours=rumourLeads(save);if(!quests.length&&!rumours.length){const p=document.createElement("p");p.className="options-note";p.textContent="No leads yet. Talk to the people of the Refuge: Maud by the cairn has work. Viewport posts hunts; Old Quillon gives errands on the road.";out.append(p)}
-  if(quests.length){const qh=document.createElement("h3");qh.textContent="Quests";out.append(qh)}
-  for(const q of quests)row(q.title,q.detail,q.at,q.title,q.follow);
+  const quests=activeQuests(),rumours=rumourLeads(save);if(!quests.length&&!rumours.length){const p=document.createElement("p");p.className="options-note";p.textContent="No quests yet. Talk to the people of the Refuge: Maud by the cairn has work. Viewport posts hunts; Old Quillon gives errands on the road.";out.append(p)}
+  if(quests.length){const qh=document.createElement("h3");qh.textContent="Under way";out.append(qh)}
+  for(const q of quests)row(q.title,q.detail,q.at,q.pin||q.title,q.follow); // menus phase 2: a lead shown under a new title keeps its old pin name (`pin`), so a compass choice already saved still matches
   if(rumours.length){const rh=document.createElement("h3");rh.textContent="Rumours";out.append(rh);for(const r of rumours)row(r.title,r.detail,r.at||null,r.title,null,r.zone||null)}
   {const ms=milestonesUnderWay(save);if(ms.length){const mh=document.createElement("h3");mh.textContent="Milestones";out.append(mh);for(const m of ms)row(m.line,`Something answers at ${m.need.toLocaleString("en-US")}.`,null,m.line)}} // Phase 6: each shown from its first count
   {const ts=threadLeads();if(ts.length){const th=document.createElement("h3");th.textContent="Threads";out.append(th);for(const t of ts)row(t.title,t.detail,null,t.title)}} // Phase 7: a hinted thread reward, once its thread is begun
@@ -1809,8 +1818,11 @@ function recoverOverlay(error){
 }
 addEventListener("error",(event)=>recoverOverlay(event.error||event.message));
 addEventListener("unhandledrejection",(event)=>recoverOverlay(event.reason));
+const SPIDER_NAME="The brass spider"; // menus phase 2
+const MATERIAL_WORDS={cinderIron:"cinder iron",lumenDust:"lumen dust",weaponSphere:"weapon sphere",armorSphere:"armor sphere"}; // menus phase 2: material keys as words
 const optionCategories=["Journeys","Challenge","Performance","Camera","Controls","Accessibility","Hints","Audio","Companion","System"];
 let optionCategory="Journeys";
+const OPTION_LABELS={Companion:"Brass spider"}; // menus phase 2: the spider by its name; the category id stays "Companion"
 function optionMessage(text,isError=false){let p=$("#optionsStatus");if(!p){p=document.createElement("p");p.id="optionsStatus";optionsBody.prepend(p)}p.textContent=text;p.className=isError?"options-note options-danger":"options-note"}
 function downloadText(name,text){const a=document.createElement("a"),url=URL.createObjectURL(new Blob([text],{type:"application/json"}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 const journeyOperation=createExclusiveOperation();
@@ -1869,22 +1881,29 @@ function renderWatcher(out){
   const entries=watcherEntries(save);
   if(!entries.length){const p=document.createElement("p");p.className="options-note";p.textContent="Nothing written here yet.";out.append(p)}
   for(const e of entries){const article=document.createElement("article"),p=document.createElement("p");article.className="item";p.textContent=String(e.text||"");article.append(p);out.append(article)}
-  const seen=watcherScenesWitnessed(save);if(seen.length){const sh=document.createElement("h3");sh.textContent="Witnessed scenes";out.append(sh);for(const sc of seen){const b=uiButton(`Replay · ${sc.title}`,()=>{journal.close();startScene(sc.id,{replay:true})});b.className="journal-replay";out.append(b)}}
+  const seen=watcherScenesWitnessed(save);if(seen.length){const sh=document.createElement("h3");sh.textContent="Witnessed scenes";out.append(sh);for(const sc of seen){const b=uiButton(`Replay · ${storyMenuTitle(sc.id)}`,()=>{journal.close();startScene(sc.id,{replay:true})});b.className="journal-replay";out.append(b)}}
   const owed=watcherBeatsOwed(save);if(owed.length){const sh=document.createElement("h3");sh.textContent="Not yet seen";out.append(sh);for(const beat of owed){const def=sceneDefinition(beat.scene);const b=uiButton(`Watch · ${def?.title||beat.id}`,()=>{watcherBeat(save,beat.id);journal.close();const p=save.scenes?.pending;if(p)startScene(p.sceneId)});b.className="journal-replay";out.append(b)}}
 }
+// Menus phase 2 (rules as paragraphs): short lines, one fact each, and the long explanation behind an ⓘ fold, content first.
+function ruleLines(out,lines,cls="options-note"){for(const line of lines){if(!line)continue;const q=document.createElement("p");q.className=`${cls} rule-line`;q.textContent=line;out.append(q)}return out}
+function sentences(text){return String(text||"").split(/(?<=[.!?])\s+(?=[A-Z0-9“"(])/).filter(Boolean)} // a paragraph, sentence by sentence
+function infoFold(title,lines){const d=document.createElement("details"),sum=document.createElement("summary");d.className="info-fold";sum.textContent=`ⓘ ${title}`;d.append(sum);for(const line of lines){const q=document.createElement("p");q.textContent=line;d.append(q)}return d}
 function renderFarGate(out){
-  const f=ensureFarArray(save),h=document.createElement("h3"),p=document.createElement("p");h.textContent="The Far Gate";p.className="options-note";out.append(h,p);
-  if(!save.relayNetwork?.coordinate){p.textContent=`No Mouth coordinate yet: the relay line has not answered. Answer five relays (restore or sever them) and the network will give you the Listener's Mouth. Gate pieces: ${f.toNext||0}/${piecesToUnlock(f.gate)}.`;return}
+  const f=ensureFarArray(save),h=document.createElement("h3"),p=document.createElement("p");h.textContent="The Listener";p.className="options-note";out.append(h,p); // menus phase 2: the page is named for the Listener; the Far Gate stays the place
+  if(!save.relayNetwork?.coordinate){p.textContent="No Mouth yet: the relay line has not answered.";ruleLines(out,["Answer five relays (restore or sever them) and the network gives you the Listener's Mouth.",`Gate pieces: ${f.toNext||0} of ${piecesToUnlock(f.gate)}.`]);return}
   const c=save.relayNetwork.coordinate,lean=relayLean(save),form=listenerForm(save);
   const cyc=listenerCycle(save),n=cyc.relaysToMove,relays=`${n} more relay${n===1?"":"s"}`,left=cyc.piecesToUnlock-cyc.pieces,R=LISTENER_RETURN.returnRelays;/* 2026-11-05: one Mouth per Gate (LISTENER_CYCLE v2) */
   const mv=cyc.movesIn,moveIn=mv==null?"":`${mv} more relay${mv===1?"":"s"}`;/* LISTENER_CYCLE v3 (Tim, 2026-11-25): the Mouth moves every five relays */
   const where=cyc.cycle>=3?(cyc.state==="away"&&f.moves?`The Listener's Mouth: ${c.rx}, ${c.ry}. The Listener has left it; answer ${moveIn} (restore or sever) and the Mouth moves, with a Listener waiting at the new one.`:cyc.state==="away"?`The Listener's Mouth: ${c.rx}, ${c.ry}. The Listener is away; answer ${relays} (restore or sever) and a Listener returns to this Mouth. The Mouth moves in ${moveIn}.`:`The Listener's Mouth: ${c.rx}, ${c.ry}. A Listener waits there${f.listeners?", beyond the Listener's Dais beside the Mouth":", in the Mouth's next run"}. The Mouth moves in ${moveIn}.`):cyc.state==="unlocked"?`The Gate is unlocked. The Mouth at ${c.rx}, ${c.ry} is spent: a town and a way into the Deep. No coordinate for the next Mouth yet: answer ${relays} (restore or sever) and the line will give it.`:cyc.state==="away"?`The Listener's Mouth: ${c.rx}, ${c.ry}. The Listener is away; answer ${relays} (restore or sever) and a Listener returns to this Mouth.`:`The Listener's Mouth: ${c.rx}, ${c.ry}. A Listener waits there${f.listeners?", beyond the Listener's Dais beside the Mouth":", in the Mouth's next run"}${LISTENER_CYCLE.sealsCall&&f.pieces<piecesNeeded(f.gate)?` once the seals of its call are broken (${f.pieces}/${piecesNeeded(f.gate)})`:""}.`;
-  if(cyc.cycle>=3)p.textContent=`${where} Gate ${f.gate} pieces: ${cyc.pieces}/${cyc.piecesToUnlock}. Each Listener you fell locks one, and so does each Gate Revenant horde you break; ${left} more unlock the Gate. Every ${LISTENER_CYCLE.moveRelays} relays the Mouth moves farther out and a Listener waits at the new one; the pieces go with you, and a Mouth where you fell the Listener becomes a town and a way into the Deep. Relays answered: ${lean.answered} (${lean.restored} restored, ${lean.severed} severed); every relay answered makes the Listener stronger, and it ${form==="open"?"wears your face":form==="walled"?"starves behind walls":"is both, by turns"}.`;
-  else p.textContent=`${where} Gate ${f.gate} pieces: ${cyc.pieces}/${cyc.piecesToUnlock}. Each Listener you fell locks one, and so does each Gate Revenant horde you break; ${left} more unlock the Gate, and then ${R} more relays give a new Mouth. After every kill the Listener leaves, and ${R} more relays call it back to this Mouth until its Gate is unlocked. Relays answered: ${lean.answered} (${lean.restored} restored, ${lean.severed} severed); every relay answered makes the Listener stronger, and it ${form==="open"?"wears your face":form==="walled"?"starves behind walls":"is both, by turns"}.`;
+  // menus phase 2: where the Listener is, then the counts, one short line each; how the Gate works behind an ⓘ fold
+  const [w0,...wRest]=sentences(where);p.textContent=w0;
+  const face=form==="open"?"wears your face":form==="walled"?"starves behind walls":"is both, by turns";
+  ruleLines(out,[...wRest,`Gate ${f.gate} pieces: ${cyc.pieces} of ${cyc.piecesToUnlock}; ${left} more unlock the Gate.`,`Relays answered: ${lean.answered} (${lean.restored} restored, ${lean.severed} severed).`,`Every relay answered makes the Listener stronger. It ${face}.`]);
+  out.append(infoFold("How the Gate works",cyc.cycle>=3?["Each Listener you fell locks one piece of the Gate, and so does each Gate Revenant horde you break.",`Every ${LISTENER_CYCLE.moveRelays} relays the Mouth moves farther out, and a Listener waits at the new one. The pieces go with you.`,"A Mouth where you fell the Listener becomes a town and a way into the Deep."]:["Each Listener you fell locks one piece of the Gate, and so does each Gate Revenant horde you break.",`After every kill the Listener leaves; ${R} more relays call it back to this Mouth, until its Gate is unlocked.`,`Once the Gate is unlocked, ${R} more relays give a new Mouth.`]));
   if(cyc.coordinate){const pinned=compassChoiceIs(save.guidance,{pin:{rx:c.rx,ry:c.ry,name:"The Array Mouth"}});out.append(uiButton(pinned?"The compass points to the Mouth":"Point compass to the Array Mouth",()=>{compassPin={rx:c.rx,ry:c.ry,name:"The Array Mouth"};rememberGuidance();openJournal("gate")}));} // release 443 (Tim: "a button... make this your active compass... so I can just start navigating to it")
   const canvas=document.createElement("canvas");canvas.width=300;canvas.height=220;canvas.style.width="100%";canvas.style.maxWidth="300px";canvas.style.display="block";canvas.style.margin="8px auto";out.append(canvas);drawGate(canvas,f);
   const stats=document.createElement("p");stats.className="options-note";stats.textContent=`Runs ${f.runs} · Listeners felled ${f.listeners}${f.ending?` · You chose to ${f.ending==="close"?"close the last line":"leave the line open"}`:""}`;out.append(stats);
-  {ensureLattice(save);const coords=document.createElement("p");coords.className="options-note far-gate-coordinates";coords.textContent=`${latticeCountLine(save)} ${latticeOpen(save)?"Spend them in the Arcanum's Transit Lattice.":latticeWhy(save)}`;out.append(coords)} // 2026-11-30 (Tim): the Transit Coordinates held, where the Gate's pieces are
+  {ensureLattice(save);const coords=document.createElement("div");coords.className="far-gate-coordinates";ruleLines(coords,sentences(`${latticeCountLine(save)} ${latticeOpen(save)?"Spend them in the Arcanum's Transit Lattice.":latticeWhy(save)}`));out.append(coords)} // menus phase 2: one sentence a line // 2026-11-30 (Tim): the Transit Coordinates held, where the Gate's pieces are
   if(f.offer.length){const t=document.createElement("h3");t.textContent="Choose a boon";out.append(t);for(const id of f.offer){const b=BOONS[id];out.append(settingRow(b.name,uiButton("Take",()=>{chooseBoon(save,id);syncCharacterStats(save);persist();openJournal("gate")}),b.text))}}
   if(f.endingPending){const t=document.createElement("h3"),q=document.createElement("p");t.textContent="The last line";q.className="options-note";q.textContent="The terminal waits for one answer. Either way, the Gate will climb again.";out.append(t,q,uiButton("Close the last line",()=>{chooseEnding(save,"close");journalOnce(save,"far-array-ending","You closed the last line. Relays across the Corridor fall quiet, but the Gate remembers, and climbs.","The Far Gate");persist();openJournal("gate")}),uiButton("Leave it open",()=>{chooseEnding(save,"open");journalOnce(save,"far-array-ending","You left the line open. Somewhere further out, another coordinate begins to hum.","The Far Gate");persist();openJournal("gate")}))}
   if(f.boons.length){const t=document.createElement("h3");t.textContent="Boons";out.append(t);for(const id of f.boons){const d=document.createElement("p");d.className="options-note";d.textContent=`${BOONS[id].name}: ${BOONS[id].text}`;out.append(d)}}
@@ -1950,7 +1969,7 @@ function arcanaCard(out, title, count, total, where, read, ending, open = false,
   out.append(card);
 }
 function renderArcana(out){
-  const h=document.createElement("h3"),intro=document.createElement("p");h.textContent="Arcana";intro.className="options-note";
+  const h=document.createElement("h3"),intro=document.createElement("p");h.textContent="Stories";intro.className="options-note";
   intro.textContent="The stories the Corridor tells across many crossings: how far you have followed each, what you have read, and where the rest lie. What you have not found yet stays hidden.";out.append(h,intro);
   const section=(title)=>{const t=document.createElement("h3");t.textContent=title;out.append(t);};
   const hints=Object.fromEntries(arcanaProgress(save).map((r)=>[r.id,r]));
@@ -2060,7 +2079,7 @@ async function handOverJourney(button,{yard=null,say=optionMessage,place="the Pr
   if(saveBlocked())return say(`This journey is not being saved just now, so ${place} cannot take a copy of it.`,true);
   const target=new URL(PROVING_GROUND_HANDOFF.entryPath,location.href).href;button.disabled=true;say(`Saving your journey for ${place}…`);
   try{if(!navigator.onLine){const reg=await navigator.serviceWorker?.getRegistration?.(target);if(!reg?.scope?.endsWith("/proving-ground/"))throw new Error("it needs one online visit before it works offline")}
-    const result=await journeyOperation.run(async()=>{await persist();await flushSaves();await writeHandoff(handoffRecord(save,{release:1306,slot:getActiveSlot(),returnUrl:location.href.split("#")[0],yard}))});
+    const result=await journeyOperation.run(async()=>{await persist();await flushSaves();await writeHandoff(handoffRecord(save,{release:1307,slot:getActiveSlot(),returnUrl:location.href.split("#")[0],yard}))});
     if(result.busy){button.disabled=false;return say("Another journey operation is already finishing.",true)}
     leavingForProvingGround=true;setTimeout(()=>{leavingForProvingGround=false},5000);location.assign(target)}
   catch(error){button.disabled=false;say(`Could not enter ${place} (${error?.message||error}). Your journey is unchanged.`,true)}}
@@ -2086,7 +2105,7 @@ async function renderSettings(category){const grid=document.createElement("div")
   if(category==="Companion")grid.append(...companionRows(game,REGION_BANNER.kinds)); // the brass spider: its friendship and what it knows (hunter-watch.ts)
   // Release 149: Copy diagnostics always works (performance recording is a separate, optional part) and carries what a
   // bug report needs: release, browser, screen, recent errors and the active journey's save.
-  if(category==="System"){const report=await storageReport(),pre=document.createElement("pre"),browser=navigator.userAgent,standalone=matchMedia?.("(display-mode: standalone)")?.matches||false,copy=uiButton("Copy diagnostics",async()=>{const data={release:1306,copiedAt:new Date().toISOString(),browser,standalone,screen:{width:innerWidth,height:innerHeight,pixelRatio:devicePixelRatio},quality:currentQuality(),settings,storage:report,recentErrors,performance:perfEnabled?globalThis.corridorPerfReport():"off",closeView:{...closeViewSwitchStats,options:{indoor:save.closeView===true,overworld:save.overworldCloseView===true},render:closeViewRenderDiagnostics()}/* 2026-11-27: how often the camera changed, how often the device failed a frame, and the GPU state */,save},text=redactTalkKey(JSON.stringify(data));try{await navigator.clipboard.writeText(text);optionMessage(`Diagnostics copied (${Math.ceil(text.length/1024)} KB), including your save. Paste it to Claude.`)}catch{downloadText(`corridor-diagnostics-${Date.now()}.json`,text);optionMessage("Copying was blocked, so the diagnostics were downloaded as a file instead.")}});pre.textContent=`Release 1306\nBrowser: ${browser}\nInstalled app: ${standalone?"yes":"no"}\nActive journey: ${getActiveSlot()}\nJourney storage: ${sizeText(report.totalStoredBytes??report.totalJourneyBytes)} stored (${sizeText(report.totalJourneyBytes)} as JSON)\nBrowser storage: ${report.usage==null?"unavailable":`${Math.ceil(report.usage/1048576)} / ${Math.ceil(report.quota/1048576)} MB`}\nRecent errors: ${recentErrors.length?recentErrors.map((e)=>e.message).join(" | "):"none"}\nPerformance recording: ${perfEnabled?"on":"off (optional; Copy diagnostics works without it)"}`;// Release 185 (Tim): the home-screen app has no reload button. "Get latest release" asks the service worker to fetch
+  if(category==="System"){const report=await storageReport(),pre=document.createElement("pre"),browser=navigator.userAgent,standalone=matchMedia?.("(display-mode: standalone)")?.matches||false,copy=uiButton("Copy diagnostics",async()=>{const data={release:1307,copiedAt:new Date().toISOString(),browser,standalone,screen:{width:innerWidth,height:innerHeight,pixelRatio:devicePixelRatio},quality:currentQuality(),settings,storage:report,recentErrors,performance:perfEnabled?globalThis.corridorPerfReport():"off",closeView:{...closeViewSwitchStats,options:{indoor:save.closeView===true,overworld:save.overworldCloseView===true},render:closeViewRenderDiagnostics()}/* 2026-11-27: how often the camera changed, how often the device failed a frame, and the GPU state */,save},text=redactTalkKey(JSON.stringify(data));try{await navigator.clipboard.writeText(text);optionMessage(`Diagnostics copied (${Math.ceil(text.length/1024)} KB), including your save. Paste it to Claude.`)}catch{downloadText(`corridor-diagnostics-${Date.now()}.json`,text);optionMessage("Copying was blocked, so the diagnostics were downloaded as a file instead.")}});pre.textContent=`Release 1307\nBrowser: ${browser}\nInstalled app: ${standalone?"yes":"no"}\nActive journey: ${getActiveSlot()}\nJourney storage: ${sizeText(report.totalStoredBytes??report.totalJourneyBytes)} stored (${sizeText(report.totalJourneyBytes)} as JSON)\nBrowser storage: ${report.usage==null?"unavailable":`${Math.ceil(report.usage/1048576)} / ${Math.ceil(report.quota/1048576)} MB`}\nRecent errors: ${recentErrors.length?recentErrors.map((e)=>e.message).join(" | "):"none"}\nPerformance recording: ${perfEnabled?"on":"off (optional; Copy diagnostics works without it)"}`;// Release 185 (Tim): the home-screen app has no reload button. "Get latest release" asks the service worker to fetch
     // a new build, waits for it to take over (at most 15 s), saves, and reloads; with nothing new it simply reloads.
     const latest=uiButton("Get latest release",async()=>{latest.disabled=true;optionMessage("Checking for the latest release…");try{const reg=await navigator.serviceWorker?.getRegistration?.();if(reg){await reg.update();const worker=reg.installing||reg.waiting;if(worker){optionMessage("Downloading the latest release…");await new Promise((done)=>{const check=()=>{if(worker.state==="activated"||worker.state==="redundant")done()};worker.addEventListener("statechange",check);check();setTimeout(done,15000)})}}}catch(error){console.warn("Release check failed; reloading the current build.",error)}optionMessage("Reloading…");await persist();await flushSaves?.();location.reload()});
     grid.append(pre,copy,latest);provingGroundRows(grid); // release 791
@@ -2094,19 +2113,20 @@ async function renderSettings(category){const grid=document.createElement("div")
     const glimpsePreviews=document.createElement("div");glimpsePreviews.className="settings-grid";for(const id of GLIMPSE_ORDER.filter((q)=>glimpseAllowed(q,settings.familySafe)))glimpsePreviews.append(uiButton(GLIMPSES[id].name,()=>playGlimpse(id,{replay:true,after:()=>openOptions()})));
     const gRow=document.createElement("div"),gText=document.createElement("span");gRow.className="setting-row";gText.innerHTML="<strong>Glimpse previews</strong><br><small>Play each first-person Glimpse. Previews do not count as finding them.</small>";gRow.append(gText,glimpsePreviews);grid.append(gRow);
     // 2026-12-08: the Scene Theatre plays every pixel scene, story and Glimpse painting full-screen. Nothing is recorded.
-    const theatreList=document.createElement("div");theatreList.className="settings-grid";for(const entry of theatreEntries())theatreList.append(uiButton(entry.title,()=>playTheatre(entry)));
-    const tRow=document.createElement("div"),tText=document.createElement("span");tRow.className="setting-row";tRow.id="sceneTheatreRow";tText.innerHTML="<strong>Scene Theatre</strong><br><small>Play each pixel scene, story and Glimpse. Tap to skip ahead or close. Nothing is recorded.</small>";tRow.append(tText,theatreList);grid.append(tRow);
+    // Menus phase 2: only what this journey has witnessed (a story scene, a Glimpse's painting), each title unique (pixel-story.ts).
+    const theatreList=document.createElement("div"),shown=witnessedTheatreEntries({stories:replayableScenes(save).map((q)=>q.id),sequences:Object.entries(GLIMPSES).filter(([id,q])=>q.pixel&&glimpseSeen(save,id)>0).map(([,q])=>q.pixel)});theatreList.className="settings-grid";for(const entry of shown)theatreList.append(uiButton(entry.title,()=>playTheatre(entry)));if(!shown.length)theatreList.append(Object.assign(document.createElement("small"),{textContent:"Nothing witnessed yet. Scenes you see on your journey appear here."}));
+    const tRow=document.createElement("div"),tText=document.createElement("span");tRow.className="setting-row";tRow.id="sceneTheatreRow";tText.innerHTML="<strong>Scene Theatre</strong><br><small>Play again the scenes you have witnessed. Tap to skip ahead or close. Nothing is recorded.</small>";tRow.append(tText,theatreList);grid.append(tRow);
    // Diagnostic probe (release 165): record five minutes of play, then copy the report.
    const probeNote=document.createElement("p");probeNote.className="options-note";const saved=storedProbeReport();
    probeNote.textContent=probe.running?`Probe running: ${Math.ceil(probe.remaining)} s left. Close this and keep playing.`:saved?`Last probe: ${saved.started} · ${saved.seconds} s · ${saved.frames} frames.`:`The diagnostic probe records ${PROBE.durationSeconds/60} minutes of play (frame times, what each part of the game costs, where you were, touches) so slowdowns can be traced. Start it, then play normally: walk, sail, fight, enter a dungeon.`;
    grid.append(probeNote);
    if(probe.running)grid.append(uiButton("Stop probe now",()=>{probe.stop();try{localStorage.setItem(PROBE_REPORT_KEY,JSON.stringify(probe.report))}catch{}renderOptions("System")}));
-   else grid.append(uiButton(`Start diagnostic probe (${PROBE.durationSeconds/60} min)`,()=>{probeGround={builds:rendererDiagnostics().groundBuilds||0,patches:rendererDiagnostics().groundPatches||0};{const T=sectionTerrainCacheStats();probeTerrain={hits:T.hits,misses:T.misses,warms:crossWarms}}probePhases={};probePrevious=null;probe.start({release:1306,browser:navigator.userAgent,screen:{width:innerWidth,height:innerHeight,pixelRatio:devicePixelRatio},canvas:{width:canvas.width,height:canvas.height},quality:currentQuality(),settings:{...settings},standalone:matchMedia?.("(display-mode: standalone)")?.matches||false,hardwareConcurrency:navigator.hardwareConcurrency,deviceMemory:navigator.deviceMemory});resume();game.message=`Diagnostic probe running for ${PROBE.durationSeconds/60} minutes: play normally. Menus pause it.`}));
+   else grid.append(uiButton(`Start diagnostic probe (${PROBE.durationSeconds/60} min)`,()=>{probeGround={builds:rendererDiagnostics().groundBuilds||0,patches:rendererDiagnostics().groundPatches||0};{const T=sectionTerrainCacheStats();probeTerrain={hits:T.hits,misses:T.misses,warms:crossWarms}}probePhases={};probePrevious=null;probe.start({release:1307,browser:navigator.userAgent,screen:{width:innerWidth,height:innerHeight,pixelRatio:devicePixelRatio},canvas:{width:canvas.width,height:canvas.height},quality:currentQuality(),settings:{...settings},standalone:matchMedia?.("(display-mode: standalone)")?.matches||false,hardwareConcurrency:navigator.hardwareConcurrency,deviceMemory:navigator.deviceMemory});resume();game.message=`Diagnostic probe running for ${PROBE.durationSeconds/60} minutes: play normally. Menus pause it.`}));
    if(storedProbeReport()&&!probe.running)grid.append(uiButton("Copy probe report",async()=>{const text=redactTalkKey(JSON.stringify(storedProbeReport()));try{await navigator.clipboard.writeText(text);optionMessage(`Probe report copied (${Math.ceil(text.length/1024)} KB). Paste it to Claude.`)}catch{downloadText(`corridor-probe-${Date.now()}.json`,text);optionMessage("Copying was blocked, so the probe report was downloaded as a file instead.")}}));
 }
   optionsBody.append(grid);
 }
-async function renderOptions(category=optionCategory){optionCategory=category;optionsBody.replaceChildren();const tabs=$("#optionsTabs");tabs.replaceChildren();for(const name of optionCategories){const b=uiButton(name,()=>renderOptions(name));b.setAttribute("aria-selected",String(name===category));tabs.append(b)}if(category==="Journeys")await renderJourneys();else await renderSettings(category)}
+async function renderOptions(category=optionCategory){optionCategory=category;optionsBody.replaceChildren();const tabs=$("#optionsTabs");tabs.replaceChildren();for(const name of optionCategories){const b=uiButton(OPTION_LABELS[name]||name,()=>renderOptions(name));b.setAttribute("aria-selected",String(name===category));tabs.append(b)}if(category==="Journeys")await renderJourneys();else await renderSettings(category)}
 async function openOptions(){pauseForOverlay();if(pausePanel.open)pausePanel.close();setHudExpanded(false);await renderOptions();if(!optionsPanel.open)optionsPanel.showModal()}
 // Release 453 (Tim, on a crossing whose exit showed only as a cyan block: "there's no exit... now I'm kind of just trapped"):
 // ways out and daises carry a word on the dungeon map.
@@ -2490,10 +2510,10 @@ function updateMapTravelButton() {
     ? `Use Crossing Sigil ×${save.consumables.crossingSigil || 0} → ${checkpoint ? checkpoint.name || "Wayglass" : game.area === "dungeon" ? "dungeon entrance" : save.activeCheckpoint?.name || "active Wayglass"}` // release 449
     : checkpoint
       ? `Travel to ${checkpoint.name || "Wayglass"}`
-      : "Return to active checkpoint";
+      : `Travel to ${save.activeCheckpoint?.name || "your active Wayglass"}`; // menus phase 2: one Travel verb in the Atlas
   travel.disabled = way ? !(left > 0) : stone ? sigil : sigil && !(left > 0);
   $("#mapHome").disabled = game.area === "dungeon" || !!game.rite; // ASCENDANCY.messages.sealed
-  $("#mapHome").textContent = `Return to ${homeName(save)}`; // release 371
+  $("#mapHome").textContent = `Travel home · ${homeName(save)}`; // release 371; menus phase 2: one Travel verb
   // Release 541 (Tim: "I'm not seeing the option to set a listener town as my home... in the atlas"): the section you tapped,
   // the Wayglass picked in the list, or where you stand, whichever is a town that can be home; the Wayglass list used to win
   // even when you had tapped the town. A town whose Wayglass is unlit says so on the button.
@@ -2530,7 +2550,7 @@ function renderDungeonWayfinding(view,map=game.map){
 }
 function updateMapModeUI(){
   const dungeon=game.area==="dungeon",local=dungeon&&mapMode==="dungeon";
-  $("#mapModeToggle").hidden=!dungeon;$("#mapModeToggle").textContent=local?"Corridor Atlas":"Dungeon Map";$("#mapTitle").textContent=local?`${game.map.name||"Dungeon"} Map${game.chartLine?.()?` · ${game.chartLine()}`:""}`:"Corridor Atlas";/* DUNGEON_CHARTING: how much of the floor is charted */atlas.querySelector(".maptools").hidden=local;$("#mapHome").hidden=local;$("#mapWaypoint").hidden=local;mapMarkButton().hidden=local;$("#mapLegend").hidden=local;const picker=$("#dungeonLevelPicker"),select=$("#dungeonLevelSelect"),progress=game.map.deepProgress;picker.hidden=!local||!game.map.multiLevel;if(!picker.hidden){const selectedId=select.value,discovered=new Set(progress?.discoveredLevelIds||[game.map.levelId]);select.replaceChildren(...(game.map.levels||[]).filter(q=>discovered.has(q.id)).map(q=>{const option=document.createElement("option");option.value=q.id;option.textContent=`${q.index+1}. ${q.name}${q.id===game.map.levelId?" · current":""}`;return option}));select.value=[...select.options].some(q=>q.value===selectedId)?selectedId:game.map.levelId;}$("#mapInstructions").textContent=local&&game.map.building?.pentagon&&game.map.building.node>=0?"Gold marks you; cyan marks your saved arrival. Numbered routes match the list below. Discovered chambers persist; previous-chamber guidance lasts until you leave or reload. Unexplored destinations stay unnamed.":local?"A bounded floor plan. Gold marks your current position. Use Discovered level to inspect known floors; hidden routes and levels remain absent until found.":"Tap an explored section to set your waypoint. It is a marker only: to have the compass point at it, hold the compass and choose it.";
+  $("#mapModeToggle").hidden=!dungeon;$("#mapModeToggle").textContent=local?"Atlas":"Dungeon Map";/* menus phase 2: "Atlas" in every title */$("#mapTitle").textContent=local?`${game.map.name||"Dungeon"} Map${game.chartLine?.()?` · ${game.chartLine()}`:""}`:"Atlas";/* DUNGEON_CHARTING: how much of the floor is charted */atlas.querySelector(".maptools").hidden=local;$("#mapHome").hidden=local;$("#mapWaypoint").hidden=local;mapMarkButton().hidden=local;$("#mapLegend").hidden=local;const picker=$("#dungeonLevelPicker"),select=$("#dungeonLevelSelect"),progress=game.map.deepProgress;picker.hidden=!local||!game.map.multiLevel;if(!picker.hidden){const selectedId=select.value,discovered=new Set(progress?.discoveredLevelIds||[game.map.levelId]);select.replaceChildren(...(game.map.levels||[]).filter(q=>discovered.has(q.id)).map(q=>{const option=document.createElement("option");option.value=q.id;option.textContent=`${q.index+1}. ${q.name}${q.id===game.map.levelId?" · current":""}`;return option}));select.value=[...select.options].some(q=>q.value===selectedId)?selectedId:game.map.levelId;}$("#mapInstructions").textContent=local&&game.map.building?.pentagon&&game.map.building.node>=0?"Gold marks you; cyan marks your saved arrival. Numbered routes match the list below. Discovered chambers persist; previous-chamber guidance lasts until you leave or reload. Unexplored destinations stay unnamed.":local?"A bounded floor plan. Gold marks your current position. Use Discovered level to inspect known floors; hidden routes and levels remain absent until found.":"Tap an explored section to set your waypoint. It is a marker only: to have the compass point at it, hold the compass and choose it.";
   if(local&&activeDungeonDoors(game).length)$("#mapInstructions").textContent="Blue: the door you came through. Purple: doors you’ve used. Tap a known door to set or clear a point (up to three). Tap the compass to cycle points; with none set it points north.";
   if(local){const cols=game.map.width||24,rows=game.map.height||Math.floor(game.map.tiles.length/cols),progress=game.map.deepProgress,required=progress?.requiredObjectiveIds?.length||game.map.objectives?.filter(q=>q.required).length||game.map.wings?.length||0,done=game.map.recipe==="deep-v1"?(progress?.defeatedWingIds?.length||0):(progress?.completedObjectiveIds?.length||0),deep=(game.map.deepDungeon||game.map.recipe==="deep-v1")?` · ${game.map.archetype||"threefold"}${game.map.multiLevel?` · level ${game.map.levelName}`:""} · objectives ${done}/${required}${progress?.gateOpened?" · final gate open":""}${progress?.activeAnchor?` · recovery ${progress.activeAnchor.name}`:""}`:"";$("#mapDetail").textContent=`${game.map.identity||"Dungeon"} · bounded ${cols} × ${rows} floor${deep} · position ${Math.floor(game.player.x)}, ${Math.floor(game.player.y)}`;}
   if(!local)renderDungeonWayfinding(null);
@@ -2541,7 +2561,7 @@ function updateMapModeUI(){
 function mapMarkButton(){let b=$("#mapMark");if(!b){b=document.createElement("button");b.id="mapMark";b.type="button";$("#mapWaypoint").after(b);b.onclick=()=>{const q=mapView.selected;if(!q||!mapView.chosen)return;const r=toggleMapMark(save,q.rx,q.ry);optionMessageOnMap(r.message);updateMapWaypointButton();drawMap();persist()}}return b}
 function optionMessageOnMap(text){const d=$("#mapDetail");if(d)d.textContent=text}
 function updateMapMarkButton(){const b=mapMarkButton(),q=mapView.selected,here=q&&mapMarkAt(save,q.rx,q.ry),full=(save.mapMarks||[]).length>=MAP_MARKS.max;b.disabled=!q||!mapView.chosen||(!here&&full);b.textContent=here?`Clear ${MAP_MARKS.names[here.color]} mark`:full?`Marks ${MAP_MARKS.max}/${MAP_MARKS.max} set`:`Mark selected section (${(save.mapMarks||[]).length}/${MAP_MARKS.max})`;b.style.borderColor=here?MAP_MARKS.colors[here.color]:""}
-function updateMapWaypointButton(){const button=$("#mapWaypoint"),selected=mapView.selected,same=selected&&save.manualWaypoint?.rx===selected.rx&&save.manualWaypoint?.ry===selected.ry;button.disabled=!selected||!mapView.chosen||!save.explored[`${selected.rx},${selected.ry}`];/* release 279: never on the section the Atlas opened on until the Wayfarer picks one */button.textContent=same?"Clear manual waypoint":"Set manual waypoint";updateMapMarkButton()}
+function updateMapWaypointButton(){const button=$("#mapWaypoint"),selected=mapView.selected,same=selected&&save.manualWaypoint?.rx===selected.rx&&save.manualWaypoint?.ry===selected.ry;button.disabled=!selected||!mapView.chosen||!save.explored[`${selected.rx},${selected.ry}`];/* release 279: never on the section the Atlas opened on until the Wayfarer picks one */button.textContent=same?"Clear waypoint":"Set waypoint";updateMapMarkButton()}
 function showMapDetail(rx, ry) {
   const key = `${rx},${ry}`;
   if (!save.explored[key]) {
@@ -2662,9 +2682,9 @@ function openPack(tab) {
   }catch(error){packSectionFailed("Lens",error)}
   if (packTab === "wayfarer") try{
   const statHelp = {
-    Might: `+2 damage per rank with Might gear: ${scaledGearNames("might").join(", ")}.`, // Tim 2026-11-12 (items.ts WEAPON_SCALING / TOOL_SCALING)
-    Finesse: `+3 maximum stamina per rank, and +2 damage per rank with stamina gear: ${scaledGearNames("stamina").join(", ")}.`,
-    Focus: `About +2.3 spell damage per rank, +1 to magic shots and +2 to Focus weapons: ${scaledGearNames("magic").join(", ")}.`,
+    Might: "+2 damage per rank with Might gear.", // Tim 2026-11-12 (items.ts WEAPON_SCALING / TOOL_SCALING)
+    Finesse: "+3 maximum stamina per rank, and +2 damage per rank with Finesse gear.",
+    Focus: "About +2.3 spell damage per rank, +1 to magic shots and +2 to Focus weapons.",
     Vigor: "+8 maximum health per rank.",
     Resolve: "+2% damage resistance per rank up to 45% in all; past 45% every rank (and more armor) still adds, with diminishing returns toward a 75% cap.",
   };
@@ -2676,6 +2696,8 @@ function openPack(tab) {
     name.textContent = `${stat} ${save.stats[stat]}`;
     help.textContent = statHelp[stat];
     row.append(name, help);
+    { const kind = { Might: "might", Finesse: "stamina", Focus: "magic" }[stat], gear = kind ? scaledGearNames(kind) : []; // menus phase 2: the gear list behind a fold, not one long line
+      if (gear.length) { const fold = infoFold(`${gear.length} weapons and tools scale with ${stat}`, [gear.join(", ") + "."]); fold.classList.add("stat-gear"); row.append(fold); } }
     if (save.statPoints)
       row.append(
         uiButton("Increase", () => {
@@ -2699,7 +2721,7 @@ function openPack(tab) {
   const chosen = ensureBuild(save).build.kind, now = activeBuildKind(save);
   const bt = document.createElement("strong"); bt.textContent = `Build with: ${BUILD.kinds[chosen].name}`;
   const pick = document.createElement("div"); pick.className = "build-choice";
-  pick.append(...BUILD_KINDS.map((k) => { const b = uiButton(`${BUILD.kinds[k].name} · ${Object.entries(BUILD.kinds[k].cost).map(([mat, n]) => `${n} ${mat}`).join(", ")}`, () => { setBuildKind(save, k); persist(); openPack("supplies"); }); if (k === chosen) b.setAttribute("aria-current", "true"); return b; }));
+  pick.append(...BUILD_KINDS.map((k) => { const b = uiButton(`${BUILD.kinds[k].name} · ${Object.entries(BUILD.kinds[k].cost).map(([mat, n]) => `${n} ${MATERIAL_WORDS[mat] || mat}`).join(", ") /* menus phase 2: words, not keys */}`, () => { setBuildKind(save, k); persist(); openPack("supplies"); }); if (k === chosen) b.setAttribute("aria-current", "true"); return b; }));
   const cont = document.createElement("label"); cont.className = "continuous-build";
   const box = Object.assign(document.createElement("input"), { type: "checkbox", checked: !!save.build.continuous }); box.onchange = () => { setContinuousBuild(save, box.checked); persist(); openPack("supplies"); };
   cont.append(box, document.createTextNode(" Continuous build: when it runs out, build with the next material"));
@@ -2752,6 +2774,10 @@ function openPack(tab) {
   body.append(arcane);
   }catch(error){packSectionFailed("Arcanum",error)}
   if (packTab === "supplies") try{
+  // Menus phase 2: what you hold none of folds away under "Not carried" (its rows, buttons and recipes kept inside), so the
+  // tab opens on what you carry. Restorative Draughts stay out: their row holds the Potion button's choice.
+  const notCarried = document.createElement("details"), ncSum = document.createElement("summary"); notCarried.className = "not-carried"; notCarried.append(ncSum);
+  const carriedOr = (n, row, keep = false) => ((Number(n) || 0) > 0 || keep ? body : notCarried).append(row);
   for (const [type, name, description] of [
     [
       "restorativeDraught",
@@ -2811,7 +2837,7 @@ function openPack(tab) {
     // Release 291: put the item on a preset (used by its slots set to Item; release 874: A, B or C).
     if (BUTTON_ITEMS.includes(type)) for (let i = 0; i < PRESETS; i++) { const pr = save.magicSkills.presets[i], b = uiButton(`Preset ${i + 1}`, () => { const r = assignPresetItem(save, i, type); game.message = r.message; persist(); openPack("supplies"); }); b.classList.add("preset-pick"); if (!SLOTS.some((q) => pr?.[q] === "item")) { /* release 309: any slot set to Item */ b.disabled = true; b.title = `Preset ${i + 1} has no slot set to Item (set slot A, B, C or D to Item in Arcanum → Spell slots).`; } else if (pr?.item === type) b.setAttribute("aria-current", "true"); row.append(b); }
     if (type === "submersible") row.append(el("small", "", " Or set a preset's utility button to Robot or Drone in Arcanum → Spell slots.")); // release 874
-    body.append(row);
+    carriedOr(save.consumables[type], row, type === "restorativeDraught");
   }
   { // Release 291 (Tim: "I don't see crossing sigils in the supplies menu anymore"): they are listed again.
     const row = document.createElement("div"), title = document.createElement("strong"), text = document.createElement("p");
@@ -2819,10 +2845,11 @@ function openPack(tab) {
     // Release 449 (Tim: "Crossing sigil is still not something I can use"): Use opens the Atlas, ready to choose where it takes you.
     const use = uiButton("Use", () => { panel.close(); openSigilAtlas(); }); // CROSSING_SIGIL: anywhere
     use.disabled = !(save.consumables.crossingSigil > 0);
-    row.append(title, text, use); body.append(row);
+    row.append(title, text, use); carriedOr(save.consumables.crossingSigil, row);
     { // Tim, 2026-11-30: the Divine Viscera count, with where they come from and go (skylands.ts VISCERA_GUIDE)
       const vr = document.createElement("div"), vt = document.createElement("strong"), vp = document.createElement("p"); vr.className = "item consumable viscera";
-      vt.textContent = `${VISCERA_GUIDE.title} ×${visceraHeld(save)}`; vp.textContent = visceraGuide(save); vr.append(vt, vp); body.append(vr); }
+      vt.textContent = `${VISCERA_GUIDE.title} ×${visceraHeld(save)}`; vp.textContent = visceraGuide(save); vr.append(vt, vp); carriedOr(visceraHeld(save), vr); }
+    { const n = notCarried.childElementCount - 1; ncSum.textContent = `Not carried (${n})`; if (n) body.append(notCarried); }
     { // The Triceratops hatchling (hatchling.ts; Tim, 2026-11-19): his growth and which form a hold of Act calls.
       const h = ensureMounts(save).hatchling, hr = document.createElement("div"), ht = document.createElement("strong"), hp = document.createElement("p"); hr.className = "item consumable stable";
       if (!h.owned) { ht.textContent = "Triceratops hatchling"; hp.textContent = h.quest.state === "active" ? `${HATCHLING.quest.names.quest}: the pen is at ${h.quest.rx}, ${h.quest.ry} (marked on your Atlas). Drive off the pack and free him.` : explorationGateOpen(save, "companion:hatchling") ? "A sick mother Triceratops at your hometown's Beast Hotel needs help. Speak to her." : `In Exploration a mother Triceratops comes to your hometown's Beast Hotel at the ${APERTURE_BANDS[EXPLORATION.gates["companion:hatchling"].tier].name} band of the Aperture.`; hr.append(ht, hp); }
@@ -2834,7 +2861,7 @@ function openPack(tab) {
       body.append(hr); }
     if (save.relicHunt?.spider?.owned) { // The Relic Hunter (relic-hunter.ts; Tim, 2026-12-09): its level, what it senses, the gauge and the lead (an info row: it is not an item and is never put away; Tim, 2026-12-11)
       const q = hunterProgress(save), sp = save.relicHunt.spider, rr = document.createElement("div"), rt = document.createElement("strong"), rp = document.createElement("p"); rr.className = "item consumable stable relic-hunter";
-      rt.textContent = `${RELIC_HUNTER.name} · level ${q.level}${sp.lock ? " · hunting" : ""}`;
+      rt.textContent = `${SPIDER_NAME} · level ${q.level}${sp.lock ? " · hunting" : ""}`; // menus phase 2: the spider by its name in every menu (the Talk title, this row, the Options tab)
       rp.textContent = `A clockwork spider. It rides on your shoulder and hops down to walk you toward relics and unique sites it senses, in dungeons, digs and Pentagons too: within ${q.stats.tiles} tiles${q.stats.sections ? ` and ${q.stats.sections} section${q.stats.sections === 1 ? "" : "s"} round you in the open world` : " here"}, its side telling ${q.stats.dirs === 4 ? "left, right, ahead or behind" : q.stats.dirs === 8 ? "the eight ways" : "the way within a few degrees"}. ${q.max ? "Fully grown." : `${q.xp}/${q.next} toward level ${q.level + 1}: it learns from every find, new section and crossing (never from fights).`}${sp.lock ? ` Hunting ${sp.lock.name}.` : ""}`;
       const g2 = regionStatus(save), lead = rumourLeads(save).find((r) => r.title === RELIC_LEADS.name), rl = document.createElement("p"); // Region Leads (2026-12-11): the gauge, its rank and the live lead (the menu only; no HUD gauge)
       rl.textContent = `Triangulation ${g2 ? g2.gauge : 0}% · rank ${q.level} of ${RELIC_HUNTER.levels.length}. ${lead ? `Live lead: ${lead.detail}` : "No lead yet: new ground, crossings and great foes fill the gauge; it leads you when it is full."}`;
@@ -2908,7 +2935,7 @@ function openPack(tab) {
     row.className = "item inventory-card";comparison.className="item-comparison";
     if (gearPick) { const on = gearPick.has(item); row.style.outline = on ? "2px solid #f0c070" : "1px dashed #4a4a44"; row.style.opacity = on ? "1" : ".6"; row.style.cursor = "pointer"; row.onclick = (ev) => { if (ev.target.closest("button")) return; if (gearPick.has(item)) gearPick.delete(item); else gearPick.add(item); openPack(); }; } // release 469
     title.textContent = `${itemTier(item).toUpperCase()} · ${item.name} · ${item.slot}`;
-    for(const stat of compareItemStats(item,save.equipment[item.slot])){const value=document.createElement("span");value.className=`stat-${stat.direction}`;value.textContent=`${stat.direction==='up'?'↑ ':stat.direction==='down'?'↓ ':''}${stat.label} ${stat.formatted}`;value.title=stat.direction==='same'?`Matches equipped ${stat.label.toLowerCase()}`:`${Math.abs(stat.difference)} ${stat.direction==='up'?'more':'less'} than equipped`;comparison.append(value)}
+    compareChips(comparison,compareItemStats(item,save.equipment[item.slot]),true); // menus phase 2: only what differs from what you wear
     row.append(
       title,
       comparison,
@@ -2954,9 +2981,9 @@ const STAT_GLOSSARY=[
   ["Upgrade rank","A preserved +rank on one item. It raises Power without rerolling identity, tier, affixes, set membership, or special behavior."],
   ["Aperture band","Dormant, Stirring, Open, and Resonant thresholds unlock disciplines and add deterministic possibilities to future eligible encounters without scaling every creature."],
   ["Aerial Step","A short traversal discipline that permits movement across lethal water or pits. It cannot cross blocked walls or gates and returns the Wayfarer to stable ground if it expires over danger."],
-  ["Might",`Each rank adds 2 damage to the weapons and tools that scale with Might: ${scaledGearNames("might").join(", ")}.`],
-  ["Focus",`Each rank adds about 2.3 spell damage (spells hit for their base, the magic bonus and Focus, then a little more), 1 to magic shots, and 2 to blows of the weapons and tools that scale with Focus: ${scaledGearNames("magic").join(", ")}.`],
-  ["Finesse",`The stamina stat. Each rank adds 3 maximum stamina and 2 damage to the weapons and tools that scale with it: ${scaledGearNames("stamina").join(", ")}.`],
+  ["Might","Each rank adds 2 damage to the weapons and tools that scale with Might.","might"], // menus phase 2: the third field names the gear list shown behind a fold
+  ["Focus","Each rank adds about 2.3 spell damage (spells hit for their base, the magic bonus and Focus, then a little more), 1 to magic shots, and 2 to blows of the weapons and tools that scale with Focus.","magic"],
+  ["Finesse","The stamina stat. Each rank adds 3 maximum stamina and 2 damage to the weapons and tools that scale with it.","stamina"],
   ["Vigor","Each rank adds 8 maximum health."],
   ["Resolve","Each rank adds 2% damage resistance until resistance reaches 45%; past 45% each rank still adds, with diminishing returns toward the 75% cap."],
   ["Resistance","Reduces incoming damage. Armor, charms, Resolve, and Ward affixes add up in full to 45%; beyond that their total keeps raising it with diminishing returns, toward a hard cap of 75%."],
@@ -3029,7 +3056,7 @@ function openJournal(mode = "chronicle") {
   const out = $("#journalBody");
   out.replaceChildren();
   const nav=document.createElement("div");nav.className="codex-tabs";
-  for(const [id,label] of [["chronicle","Chronicle"],["quests","Leads"],["dungeons","Deep expeditions"],["creatures","Creatures"],["places","People & Places"],["features","Encountered features"],["rules","Symbols & controls"],["glossary","Glossary"],["arcana","Arcana"],["tome","Reciter's Tome"],["gate","The Far Gate"],...(watcherTabShown(save)?[["watcher",WATCHER_ARC.heading]]:[])]){const b=uiButton(label,()=>openJournal(id));if(id===mode||id==="tome"&&(mode==="taught"||mode.startsWith("howto:")))b.setAttribute('aria-current','page');nav.append(b)} // release 287: the open tab is marked (gold)
+  for(const [id,label] of [["chronicle","Chronicle"],["quests","Quests"],["dungeons","Deep expeditions"],["creatures","Creatures"],["places","People & Places"],["features","Encountered features"],["rules","Symbols & controls"],["glossary","Glossary"],["arcana","Stories"],["tome","Reciter's Tome"],["gate","The Listener"],...(watcherTabShown(save)?[["watcher",WATCHER_ARC.heading]]:[])]){const b=uiButton(label,()=>openJournal(id));if(id===mode||id==="tome"&&(mode==="taught"||mode.startsWith("howto:")))b.setAttribute('aria-current','page');nav.append(b)} // release 287: the open tab is marked (gold)
   out.append(nav);tabRowHints(nav); // menu phase 1: one sideways row, the open tab in view
   if(mode!=="chronicle"){
     if(mode==="quests"){renderQuests(out);if(!journal.open)journal.showModal();return;}
@@ -3079,46 +3106,14 @@ function openJournal(mode = "chronicle") {
       if(mode==="creatures")article.append(creatureVariants(id,entry[0]),text);
       else if(mode==="places"){article.classList.add("place-card");article.prepend(placeMark(id));article.append(placeDetails(id,entry))}
       else if(mode==="features"){article.classList.add("place-card","feature-card");article.prepend(featureMark(id));article.append(featureDetails(id,entry))}
-      else article.append(title,text);out.append(article);
+      else article.append(title,text);
+      if(mode==="glossary"&&entry[2]){const gear=scaledGearNames(entry[2]);if(gear.length)article.append(infoFold(`${gear.length} weapons and tools scale with ${entry[0]}`,[gear.join(", ")+"."]))} // menus phase 2
+      out.append(article);
     }
     if(!journal.open)journal.showModal();
     return;
   }
-  const summary = document.createElement("p");
-  summary.textContent = // Tim (2026-11-20): townsfolk cannot be harmed; no standing or reputation to report
-    "Relay: " +
-    (save.consequences.choices.relay || "undecided");
-  out.append(summary);
-  const arc=save.story?.arcs?.cartographersEcho;
-  if(arc){
-    const p=document.createElement("p"),leadCount=Object.keys(arc.leads||{}).length;
-    p.textContent=`Unresolved pattern — Cartographer’s Echo: ${arc.status} · traces ${leadCount}/2${arc.site&&!arc.completed?` · Atlas signal ${arc.site.rx},${arc.site.ry}`:""}`;
-    out.append(p);
-  }
-  for (const [id, thread] of Object.entries(save.consequences.threads)) {
-    const p = document.createElement("p");
-    p.textContent =
-      id +
-      ": " +
-      thread.status +
-      (thread.ending ? " · ending: " + thread.ending : "");
-    out.append(p);
-  }
-  for (const [id, d] of Object.entries(save.consequences.dungeons)) {
-    const p = document.createElement("p");
-    p.textContent =
-      (id === `dungeon:${save.seed}:g${save.worldGeneration}`
-        ? "Hollow Relay"
-        : "Buried Crossing " + id.split(":").slice(-3, -1).join(",")) +
-      ": " +
-      (d.resolved ? "resolved" : d.visits ? "unresolved" : "unexplored") +
-      " · visits " +
-      d.visits +
-      " · left unfinished " +
-      d.abandoned +
-      (d.bypassed ? " · bypassed" : "");
-    out.append(p);
-  }
+  for (const line of chronicleLines(save)) { const p = document.createElement("p"); p.className = "chronicle-line"; p.textContent = line; out.append(p); } // menus phase 2: plain sentences, no ids or counters (interactions.ts chronicleLines); Tim (2026-11-20): no standing or reputation to report
   const entries = journalDisplayEntries(save, save.narrative.journal.filter((j) => !retiredJournalEntry(j))); // Tim (2026-11-20): the old harm entries stay in the save, unshown; 2026-11-25: cleared crossings without a relay fold into one line (interactions.ts JOURNAL_CROSSINGS)
   if (!entries.length) {
     const empty = document.createElement("p");
@@ -3135,7 +3130,7 @@ function openJournal(mode = "chronicle") {
       article.append(title, text);
       out.append(article);
     }
-  const witnessed=replayableScenes(save);if(witnessed.length){const heading=document.createElement("h3");heading.textContent="Witnessed scenes";out.append(heading);for(const scene of witnessed){const button=uiButton(`Replay · ${scene.title}`,()=>{journal.close();startScene(scene.id,{replay:true})});button.className="journal-replay";out.append(button)}}
+  const witnessed=replayableScenes(save);if(witnessed.length){const heading=document.createElement("h3");heading.textContent="Witnessed scenes";out.append(heading);for(const scene of witnessed){const button=uiButton(`Replay · ${storyMenuTitle(scene.id)}`,()=>{journal.close();startScene(scene.id,{replay:true})});button.className="journal-replay";out.append(button)}}
   if (!journal.open) journal.showModal();
 }
 let displayedMessage = "";
@@ -3734,7 +3729,7 @@ function openViewport(){pauseForOverlay();if(pausePanel.open)pausePanel.close();
  for(const[group,label]of groups){const title=document.createElement('h3');title.textContent=label;body.append(title);let entries=[];if(group==='active')entries=Object.values(viewport.contracts).filter(q=>['accepted','tracking','target-located'].includes(q.status));else if(group==='available')entries=Object.values(viewport.contracts).filter(q=>['available','deferred'].includes(q.status));else if(group==='dormant')entries=Object.values(viewport.contracts).filter(q=>q.status==='dormant');else if(group==='recent')entries=viewport.recent;else entries=Object.values(viewport.contracts).filter(q=>['completed','archived'].includes(q.status));if(!entries.length){const empty=document.createElement('p');empty.className='viewport-empty';empty.textContent=group==='recent'?'Nothing meaningful has entered the record yet.':'No records in this section.';body.append(empty);continue}
   for(const q of entries){const card=document.createElement('article'),name=document.createElement('h3'),text=document.createElement('p'),meta=document.createElement('small'),actions=document.createElement('div');card.className='item viewport-card';name.textContent=q.title||q.id;text.textContent=q.text||q.summary||'The record remains incomplete.';meta.textContent=`${q.kind||'record'} · ${q.status||'recorded'}${q.target?` · ${q.target.rx},${q.target.ry}`:''}${q.reward?` · ${viewportReward(q)}`:''}`;actions.className='viewport-actions';if(['available','deferred'].includes(q.status)){actions.append(uiButton('Accept hunt',()=>{const r=acceptViewportHunt(save,q.id,{avoid:(x,y)=>game.huntSiteAvoided(x,y)});/* release 557: off explored ground */if(q.kind==='tracking'){save.narrative.facts['leads.active']=true}if(r.ok)chooseGuidance({follow:{kind:'hunt',id:q.id}});/* 2026-11-19 (Tim): accepting a hunt is a choice: the compass follows it */navigationCache.key=null;game.message=r.message;persist();openViewport()}));actions.append(uiButton('Archive',()=>{archiveViewportHunt(save,q.id);navigationCache.key=null;persist();openViewport()}))}else if(['accepted','tracking','target-located'].includes(q.status)){actions.append(uiButton('Guidance active',()=>{save.viewport.activeHuntId=q.id;chooseGuidance({follow:{kind:'hunt',id:q.id}});/* 2026-11-19: a choice */navigationCache.key=null;game.message=`The compass now follows ${q.title}.`;persist();openViewport()}),uiButton('Defer',()=>{deferViewportHunt(save,q.id);navigationCache.key=null;persist();openViewport()}))}else if((q.kind==='trial'||q.foundry)&&q.status==='completed'&&!q.decision){/* release 134: the decision now really admits the lifeform (Viewport bestiary) */for(const[d,l]of[['corridor','Let it enter the Corridor'],['rare','Let it roam, but rarely'],['dungeon','Reserve for dungeons'],...(q.kind==='trial'?[['rework','Rework and return later']]:[]),['archive','Archive']])actions.append(uiButton(l,()=>{if(q.kind==='trial')foundryTrialDecision(save,q.id,d);if(d!=='rework'){q.status='completed';foundryAdmission(save,q.id,d)}persist();openViewport()}))}else if(q.decision&&q.foundry||q.kind==='trial'&&q.decision){const done=document.createElement('p');done.className='viewport-empty';done.textContent={corridor:'Admitted: it now roams the Corridor.',rare:'Admitted: it roams, rarely.',dungeon:'Admitted to the dungeons.',archive:'Archived.',rework:'Set aside for rework.'}[q.decision]||'';actions.append(done)}card.append(name,text,meta,actions);body.append(card)}
  }
- body.append(uiButton('Return to world',resume));if(!panel.open)panel.showModal();}
+ body.append(uiButton('Resume',resume));if(!panel.open)panel.showModal();}
 // ---------------------------------------------------------------- the Arcanum (release 109)
 // One place for spells, the Aperture Constellation, Glyphs and Echoes (Tim, 2026-10-16), styled understated at his
 // request. Tabs share one shell; nodes, sockets and tiles are tapped instead of picked from lists.
@@ -3744,18 +3739,19 @@ const ARCANUM_TABS=[['paths','Paths'],['constellation','Spells & Constellation']
 let arcanumFocus=null,arcanumSocket=null,arcanumAtShrine=false,tessSlot=null,tessShatter=null;
 function el(tag,cls,text){ // small DOM helper for the Arcanum
  const q=document.createElement(tag);if(cls)q.className=cls;if(text!==undefined)q.textContent=text;return q}
-function arcanumShell(tab,title,subtitle){pauseForOverlay();if(pausePanel.open)pausePanel.close();body.replaceChildren(packTabBar('arcanum'));
+function arcanumShell(tab,title,subtitle,fold=null){ // menus phase 2: `fold` [title, lines]: the long rule behind an ⓘ fold under the tabs
+pauseForOverlay();if(pausePanel.open)pausePanel.close();body.replaceChildren(packTabBar('arcanum'));
  const h=el('h2','',title),sub=el('p','',subtitle),tabs=el('div','codex-tabs arc-subtabs');
  for(const[id,label]of ARCANUM_TABS){const b=uiButton(label,()=>({paths:()=>openPaths(),constellation:()=>openSkills(arcanumAtShrine),glyphs:openGlyphs,echoes:openEchoes,lattice:openLattice})[id]());if(id===tab)b.setAttribute('aria-current','page');tabs.append(b)}
- body.append(h,sub,tabs);if(!panel.open)panel.showModal()}
-function arcanumFooter(){const f=el('footer','arc-foot');f.append(uiButton('Sphere forge',openForge),uiButton('Pack',openPack),uiButton('Return to world',resume));body.append(f)}
+ body.append(h,sub,tabs);if(fold)body.append(infoFold(fold[0],fold[1]));if(!panel.open)panel.showModal()}
+function arcanumFooter(){const f=el('footer','arc-foot');f.append(uiButton('Forge',openForge),uiButton('Pack',openPack),uiButton('Resume',resume));body.append(f)}
 // Release 157: element badges and Active/Passive tags so it is clear what each entry is and what it touches.
 function elemBadge(attr){const a=ATTRIBUTES[attr],b=el('span','arc-elem',`${a.icon} ${a.name}`);b.style.setProperty('--elem',a.color);return b}
 function kindTag(text,active){return el('span',`arc-kind ${active?'active':'passive'}`,text)}
 function nodeKind(n,skill){if(n.id==='active')return n.alt?[`Passive · changes how ${APERTURE_SKILLS[ALT_PASSIVES[n.ref]?.affects]?.name||skill.name} works`,false]:['Active · cast it from slot A, B, C or D',true];const k=n.kind||(n.alt?ALT_PASSIVES[n.ref]?.kind:NODE_EFFECTS[n.ref||n.id]?.kind);/* n.kind: Exploration's Long Quickening capstone and Aerial Step discipline (progression Phase 3) */return k==='cast'?['Active · a new ability for slot A, B, C or D',true]:k==='always'?['Passive · always on',false]:k==='changes'?[`Passive · changes how ${skill.name} works`,false]:[`Passive · works while ${skill.name}'s buff is running`,false]}
 // Constellation: each branch is a path of glowing nodes — the active (with rank pips), its modifier, then two capstones.
 function openSkills(atShrine=false){arcanumAtShrine=atShrine;if(packDot(save,hintMode(settings)))clearPackDot(save);/* Phase 4: the Pack's dot goes once the Arcanum is opened */const value=save.perception?.aperture||0,free=pointsFree(save);
- arcanumShell('constellation',`Spells & Constellation`,`${free} point${free===1?'':'s'} free · Aperture ${value} (${apertureBand(value).name}), one point per ${POINT_EVERY}${save.constellation.bonus?`, ${save.constellation.bonus} kept from before`:''}. Ranks and modifiers cost 1, capstones 2; a mastered branch can take both. Tap an entry to read it.${atShrine?' This shrine can reset everything.':' Respec at a shrine.'}`);
+ arcanumShell('constellation',`Spells & Constellation`,`${free} point${free===1?'':'s'} free · Aperture ${value} (${apertureBand(value).name}). Tap an entry to read it.${atShrine?' This shrine can reset everything.':''}`,["How points work",[`You gain one point for every ${POINT_EVERY} Aperture${save.constellation.bonus?`, plus ${save.constellation.bonus} kept from before`:''}.`,"Ranks and modifiers cost 1 point; capstones cost 2.","A mastered branch can take both capstones.","Respec at a shrine."]]); // menus phase 2: the rule as short lines behind a fold
  const sky=el('div','arc-sky');ensureSlots(save);
  {const key=el('section','arc-key');key.append(el('p','','Elements:'));for(const a of Object.keys(ATTRIBUTES))key.append(elemBadge(a));key.append(el('p','',''),kindTag('⚡ Active',true),el('span','',' you cast it from slot A, B, C or D, then it recovers. '),kindTag('Passive',false),el('span','',' works by itself once learned: always, or while that skill\'s buff is running.'));sky.append(key)}
  // 2026-11-15 (Tim: "we can do a b c and d"): the four slots are lettered in their on-screen order (SLOT_ORDER, SLOT_LABELS).
@@ -3862,7 +3858,7 @@ function openPaths(){const m=pathsModel(save,{here:{rx:game.rx,ry:game.ry}}),L=m
 function presetCastables(){return[...new Set(SLOTS.map(q=>slotted(save,q)).filter(Boolean))]} // release 874: A, B and C
 function syncArmorGlyphs(){syncCharacterStats(save);game.player.maxStamina=save.maxStamina;game.player.hp=Math.min(game.player.hp,save.maxHp);game.sync?.()}
 // Glyphs: tap a socket, then tap a glyph tile to set it; resonating pairs glow.
-function openGlyphs(){arcanumShell('glyphs','Glyphs & Resonances',`Glyph dust ${save.glyphDust||0}. Tap a socket, then a glyph to set it. The same glyph acts differently in a weapon, a tool, a spell, an Aperture skill or armor (armor glyphs give steady bonuses); two in one host can wake a Resonance. Glyphs always come back out intact.`);
+function openGlyphs(){arcanumShell('glyphs','Glyphs',`Glyph dust ${save.glyphDust||0}. Tap a socket, then a glyph to set it.`,["How glyphs work",["The same glyph acts differently in a weapon, a tool, a spell, an Aperture skill or armor; armor glyphs give steady bonuses.","Two glyphs in one host can wake a Resonance.","Glyphs always come back out intact."]]); // menus phase 2: the title matches its tab
  // one spell host per slotted spell (release 113); describeHost reads the readied spell, so it is set per host below
  const slotSpells=[...new Set(presetCastables().filter(c=>c.kind==='spell').map(c=>c.id))],spellIds=slotSpells,readied=save.equippedSpell; // release 335: only the active preset's spells (A, B and its Build button); none when it holds none
  for(const id of spellIds)save.spellGlyphs[id]||=Array(SPELL_SOCKETS).fill(null);
@@ -3917,7 +3913,7 @@ function openGlyphs(){arcanumShell('glyphs','Glyphs & Resonances',`Glyph dust ${
  arcanumFooter()}
 // Creature Echoes (release 99): defeated creatures' signature moves set into three notches.
 function openEchoes(){const used=notchesUsed(save.echoes.equipped);
- arcanumShell('echoes',`Creature Echoes`,`${used} of ${NOTCHES} notches set. An Echo is a defeated creature’s signature move, carried in you; it triggers on your own dodges, jumps, hits, kills, wounds, casts and shots. Guardians always leave theirs.`);
+ arcanumShell('echoes',`Echoes`,`${used} of ${NOTCHES} notches set.`,["What an Echo is",["An Echo is a defeated creature’s signature move, carried in you.","It triggers on your own dodges, jumps, hits, kills, wounds, casts and shots.","Guardians always leave theirs."]]); // menus phase 2: the title matches its tab
  body.append(el('p','arc-notches',`Notches ${'◆'.repeat(used)}${'◇'.repeat(Math.max(0,NOTCHES-used))}`));
  const grid=el('div','arc-grid');
  for(const id of ECHO_IDS){const e=ECHOES[id],owned=save.echoes.owned[id],on=save.echoes.equipped.includes(id),creature=e.creature||MONSTER_PACK[id]?.name||id,c=el(owned?'button':'div','arc-card echo-card'+(on?' on':'')+(owned?'':' unknown'));if(owned)c.type='button';
@@ -3990,7 +3986,7 @@ function openSmithy(note='',last=null){pauseForOverlay();if(pausePanel.open)paus
  (save.inventory||[]).forEach((item,i)=>{const row=document.createElement('div');row.className='item';row.textContent=`${item.name} (${itemTier(item)}) `;row.append(uiButton(`Salvage · ${salvageYieldText(save,SMITHY.salvage.iron[itemTier(item)]||1)}${lock('salvage')}`,()=>act(salvageItem(save,i))));body.append(row)});
  visceraShelf(body,'smith',(m)=>openSmithy(m));
  tesseractRefineShelf(body,'smith',(m)=>openSmithy(m)); // 2026-11-30
- body.append(uiButton('Return to world',resume));if(!panel.open)panel.showModal()}
+ body.append(uiButton('Resume',resume));if(!panel.open)panel.showModal()}
 // Progression Phase 8 (docs/progression-design.md 2.2 route V, 3.4): once refinement is open (past 1,000 sections), Sela's forge
 // and every smith sell the four Viscera forms (quests.ts VISCERA_SHOP, prices as data) and a rumour of the nearest ability still
 // unknown. A form already yours, or one Classic's rules give, is not on the shelf.
@@ -4025,12 +4021,12 @@ function openKitchen(cookId,note=''){pauseForOverlay();if(pausePanel.open)pauseP
  if(kitchenPick.length===2){const [a,b]=kitchenPick,row=document.createElement('div'),t=document.createElement('strong');row.className='item';t.textContent=`${mealName(a,b)} · ${mealPrice(a,b)} marks`;const d=document.createElement('div');d.textContent=`${mealPercent(a,b)}, for ${MEAL.seconds/60} minutes.`;
   row.append(t,d,uiButton('Eat',()=>{const r=game.eatAt(cookId,a,b);persist();if(r.ok){kitchenPick=[];resume()}else openKitchen(cookId,r.message)}),uiButton('Clear',()=>{kitchenPick=[];openKitchen(cookId)}));body.append(row)}
  else{const p=document.createElement('p');p.textContent=kitchenPick.length?`${INGREDIENTS[kitchenPick[0]].name}, and…`:'Nothing chosen yet.';body.append(p)}
- body.append(uiButton('Return to world',resume));if(!panel.open)panel.showModal()}
+ body.append(uiButton('Resume',resume));if(!panel.open)panel.showModal()}
 // Refinement (items.ts REFINEMENT): the forge's one-tap upgrade names its cost: spheres up to the normal cap, Divine Viscera above
 // it (to +20) once refinement is open, and before then the hint of where it opens.
 function upgradeLabel(cost){if(cost.eligible&&cost.ascent)return`Ascend to +${cost.rank+1} · ${cost.amount.toLocaleString('en-US')} cinder iron (you have ${Math.floor(Number(save.materials?.cinderIron)||0).toLocaleString('en-US')})`;/* the Moon Phase past every limit (items.ts MOON_PHASE_ASCENT) */if(cost.eligible)return cost.refine?`Refine to +${cost.rank+1} · ${cost.amount} Divine Viscera (you hold ${visceraHeld(save)})`:`Strengthen · ${cost.amount} ${cost.kind==='weaponSphere'?'weapon':'armor'} sphere${cost.amount===1?'':'s'}`;
  if(refinementOpen(save))return`Refinement limit reached (+${REFINEMENT.max})`;return`${lateUpgradeOpen(save)?'Upgrade limit reached':`Limit reached (Infinite IV + second Gate: +${LATE_UPGRADE.ranks})`} · ${refinementHint(save)}`}
-function openForge(){pauseForOverlay();if(pausePanel.open)pausePanel.close();body.replaceChildren(packTabBar('forge'));const h=document.createElement('h2'),intro=document.createElement('p');h.textContent='Sela’s Sphere Forge';intro.textContent=`Weapon Spheres ${save.materials.weaponSphere||0} · Armor Spheres ${save.materials.armorSphere||0}. Rank cost rises by one sphere each step; affixes and identity are preserved.`;body.append(h,intro);for(const slot of ['primary','secondary','armor','charm']){const item=save.equipment[slot];if(!item)continue;const cost=upgradeCost(item,save),/* release 457 */row=document.createElement('div'),title=document.createElement('strong'),rows=cost.eligible?forgePreview(save,slot,'upgrade'):null/* 2026-11-18: the smith's before → after (game.ts forgePreview), every stat coloured */,preview=rows?previewRows(rows):gearStatList(gearReadout(save,slot,item));row.className='item';title.textContent=`${slot.toUpperCase()} · ${item.name} +${item.upgradeRank||0}`;row.append(title,preview,uiButton(upgradeLabel(cost),()=>{game.upgradeEquipmentSlot(slot);persist();openForge()}));body.append(row)}if(whipRecipeOpen(save)){const row=document.createElement('div'),t=document.createElement('strong');row.className='item';t.textContent=`Braid a ${DRIVERS_WHIP.name} · ${WHIP_RECIPE.cinderIron} cinder iron, ${WHIP_RECIPE.lumenDust} lumen dust`;row.append(t,uiButton('Braid',()=>{game.forgeWhip();persist();openForge()}));body.append(row)} // the Driver's Whip, once its post was found (drivers-whip.ts WHIP_RECIPE)
+function openForge(){pauseForOverlay();if(pausePanel.open)pausePanel.close();body.replaceChildren(packTabBar('forge'));const h=document.createElement('h2'),who=document.createElement('p'),intro=document.createElement('p');h.textContent='Forge';who.className='panel-subtitle';who.textContent='Sela’s';/* menus phase 2: the title matches its tab, Sela's as the subtitle */intro.textContent=`Weapon Spheres ${save.materials.weaponSphere||0} · Armor Spheres ${save.materials.armorSphere||0}. Rank cost rises by one sphere each step; affixes and identity are preserved.`;body.append(h,who,intro);for(const slot of ['primary','secondary','armor','charm']){const item=save.equipment[slot];if(!item)continue;const cost=upgradeCost(item,save),/* release 457 */row=document.createElement('div'),title=document.createElement('strong'),rows=cost.eligible?forgePreview(save,slot,'upgrade'):null/* 2026-11-18: the smith's before → after (game.ts forgePreview), every stat coloured */,preview=rows?previewRows(rows):gearStatList(gearReadout(save,slot,item));row.className='item';title.textContent=`${slot.toUpperCase()} · ${item.name} +${item.upgradeRank||0}`;row.append(title,preview,uiButton(upgradeLabel(cost),()=>{game.upgradeEquipmentSlot(slot);persist();openForge()}));body.append(row)}if(whipRecipeOpen(save)){const row=document.createElement('div'),t=document.createElement('strong');row.className='item';t.textContent=`Braid a ${DRIVERS_WHIP.name} · ${WHIP_RECIPE.cinderIron} cinder iron, ${WHIP_RECIPE.lumenDust} lumen dust`;row.append(t,uiButton('Braid',()=>{game.forgeWhip();persist();openForge()}));body.append(row)} // the Driver's Whip, once its post was found (drivers-whip.ts WHIP_RECIPE)
   if(compassRecipeOpen(save)){const row=document.createElement("div"),t=document.createElement("strong");row.className="item";t.textContent=`Shape an ${COMPASS_NAME} · ${COMPASS_RECIPE.cinderIron} cinder iron, ${COMPASS_RECIPE.lumenDust} lumen dust`;row.append(t,uiButton("Shape",()=>{game.forgeCompass();persist();openForge()}));body.append(row)} // the Architect's Compass, once its cairn was found (architects-compass-find.ts)
   if(greatbowRecipeOpen(save)){const row=document.createElement("div"),t=document.createElement("strong");row.className="item";t.textContent=`Shape a ${GREATBOW_NAME} · ${GREATBOW_RECIPE.cinderIron} cinder iron, ${GREATBOW_RECIPE.lumenDust} lumen dust`;row.append(t,uiButton("Shape",()=>{game.forgeGreatbow();persist();openForge()}));body.append(row)} // the Greatbow, once its shrine was found (greatbow-find.ts)
   if(moonbeamRecipeOpen(save)){const row=document.createElement("div"),t=document.createElement("strong");row.className="item";t.textContent=`Shape a Moon Phase · ${MOONBEAM_RECIPE.cinderIron} cinder iron, ${MOONBEAM_RECIPE.lumenDust} lumen dust`;row.append(t,uiButton("Shape",()=>{game.forgeMoonbeam();persist();openForge()}));body.append(row)}
@@ -4044,7 +4040,7 @@ if(nunchakuRecipeOpen(save)){const row=document.createElement('div'),t=document.
  visceraShelf(body,'forge',()=>openForge()); // Phase 8: Divine Viscera
  tesseractRefineShelf(body,'forge',()=>openForge()); // 2026-11-30: Tesseract refinement
  const iron=document.createElement('div');iron.className='item';iron.textContent=`Cinder Iron ${save.materials.cinderIron||0} · weapon +${save.weaponLevel||0}`;iron.append(uiButton('Reinforce weapon · 3 iron',()=>{game.upgrade();persist();openForge()}),uiButton(`Smelt weapon sphere · ${SMELT.cost} iron`,()=>{game.message=smeltSphere(save,'weaponSphere').message;persist();openForge()}),uiButton(`Smelt armor sphere · ${SMELT.cost} iron`,()=>{game.message=smeltSphere(save,'armorSphere').message;persist();openForge()}));body.append(iron,salvageYieldPicker(openForge)); // release 259: moved here from the Pack; 383: smelting; 2026-11-18: what salvage yields
- body.append(uiButton('Return to world',resume));if(!panel.open)panel.showModal()}
+ body.append(uiButton('Resume',resume));if(!panel.open)panel.showModal()}
 function openInteraction(id) { // Tim (2026-11-20): no strike-a-resident confirmation any more
   const o = game.map.objects.find((q) => q.id === id);
   if (!o) return;
@@ -4097,7 +4093,7 @@ function openInteraction(id) { // Tim (2026-11-20): no strike-a-resident confirm
         restore: "Restore the Relay",
         sever: "Sever the Relay",
         inspect: "Inspect terminal",
-        upgrade:"Use sphere forge",
+        upgrade:"Use the Forge",
         attune:"Attune (constellation)",
         buySkiff:"Buy a skiff",
         buyRig:"Buy a dive rig",
@@ -4115,7 +4111,7 @@ function openInteraction(id) { // Tim (2026-11-20): no strike-a-resident confirm
       );
     }
   if (wayHome) { const b = uiButton(`Make ${wayHome.name} my home`, () => { const r = game.makeHomeAtWayglass(id); persist(); openInteraction(id); const m = document.createElement("p"); m.textContent = r.message; body.append(m); }); b.id = "wayglassSetHome"; body.append(b); }
-  body.append(uiButton("Return to world", resume));
+  body.append(uiButton("Resume", resume));
   if (!panel.open) panel.showModal();
 }
 // Tim, 2026-12-07: an action that carried the Wayfarer away (a Watcher's fold, any crossing or travel) left this panel up on

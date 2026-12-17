@@ -24,7 +24,7 @@ import { readFileSync } from 'node:fs';
 // little like story beats"): every thread and story across crossings, with progress; unfound pieces never shown.
 test('the Journal has an Arcana tab listing every thread and story across crossings, showing only what has been found', () => {
   const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
-  assert.match(main, /\["arcana","Arcana"\]/); assert.match(main, /if\(mode==="arcana"\)\{renderArcana\(out\)/);
+  assert.match(main, /\["arcana","Stories"\]/); assert.match(main, /if\(mode==="arcana"\)\{renderArcana\(out\)/);
   assert.match(main, /for\(const id of THREAD_ORDER\)\{const T=THREADS\[id\],found=threadFound\(save,id\)\.length;arcanaCard\(out,T\.title,[^;]*T\.pieces\.slice\(0,found\)/, 'only the pieces found are shown');
   for (const name of ['The Seven Bells', "The Surveyor's Chain", 'TORN_PAGES.title', '"Ilse"', '"Glimpses"']) assert.ok(main.includes(name), name);
 });

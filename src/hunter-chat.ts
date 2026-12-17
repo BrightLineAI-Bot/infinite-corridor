@@ -236,6 +236,8 @@ export function appendLog(entry, store, key) {
   return kept;
 }
 export function clearLog(store) { const S = storeOf(store); try { S?.removeItem(HUNTER_CHAT.logKey); } catch { /* blocked */ } CONVO.now = newConversation(); }
+// The Talk header (menus phase 2): one in-world line, only when the spider can't reach its star charts.
+export const TALK_HEAD = Object.freeze({ nokey: "Answering from memory. Add a key in Options → Brass spider.", offline: "Offline: answering from memory.", capped: "Today's allowance is spent: answering from memory. See Options → Brass spider." });
 export function allowanceText(spent) {
   const C = HUNTER_TALK.caps, left = (a, b) => Math.max(0, a - b);
   return `today ${left(C.messagesPerDay, spent.messagesToday)} of ${C.messagesPerDay} requests and ${usdText(left(C.usdPerDay, spent.usdToday))} of ${usdText(C.usdPerDay)} left`;
@@ -266,8 +268,11 @@ export function openHunterChat(ctx, store) {
   let ctl = null, busy = false;
   const online = () => (typeof navigator === "undefined" ? true : navigator.onLine !== false);
   const refresh = () => {
-    const rec = readLink(store), s = spentNow(rec), M = HUNTER_TALK.models[rec.model];
-    meta.textContent = `${rec.key ? `${(M?.name || rec.model).replace(/^Claude /, "")}` : "No key"} · ${online() ? "online" : "offline"} · this talk ${usdText(CONVO.now.usd)} · ${allowanceText(s)}`;
+    const rec = readLink(store), s = spentNow(rec);
+    // Menus phase 2 (no machinery in the fiction): the header says only why the spider can't consult its charts, if it can't;
+    // the model, the requests and the money left live with the key in Options → Brass spider (hunter-link.ts spendText).
+    const capped = rec.key && !capCheck(s).ok;
+    meta.textContent = !rec.key ? TALK_HEAD.nokey : !online() ? TALK_HEAD.offline : capped ? TALK_HEAD.capped : ""; meta.hidden = !meta.textContent;
     send.disabled = busy; input.disabled = busy; if (mic) mic.disabled = busy;
     const v = voice.on(); mute.textContent = v ? "Voice on" : "Voice off"; mute.setAttribute("aria-pressed", String(v)); mute.title = v ? "Mute the spider" : "Let the spider speak";
   };

@@ -109,6 +109,21 @@ export function theatreEntries() {
     ...Object.entries(PIXEL_SCENES).map(([id, sc]) => ({ key: `scene:${id}`, kind: "scene", id, title: sc.title || id })),
   ];
 }
+// Menus phase 2 (Tim, 2026-12-17; the menu audit: the Theatre showed every Watcher scene, seen or not, as "The Lid" four times):
+// a story's menu title, unique: a title several scene definitions share takes the way the player took, the last word of its id
+// ("watcher-lid-crypt": "The Lid · the crypt"). Pure; read by the Theatre and the Journal's replay lists.
+const SHARED_TITLES = new Map(); for (const d of Object.values(SCENE_DEFINITIONS)) SHARED_TITLES.set(d.title, (SHARED_TITLES.get(d.title) || 0) + 1);
+export function storyMenuTitle(id) {
+  const d = SCENE_DEFINITIONS[id]; if (!d) return String(id || "");
+  return SHARED_TITLES.get(d.title) > 1 ? `${d.title} · the ${String(d.id).split("-").pop()}` : d.title;
+}
+// The Theatre's list for a journey: only what the player has witnessed, so nothing unseen is spoiled. `witnessed.stories`: story
+// scene ids witnessed (scenes.ts replayableScenes); `witnessed.sequences`: pixel sequences seen in play (a Glimpse sighted, by
+// its `pixel` id). The paintings a story is made of are not listed apart from it.
+export function witnessedTheatreEntries(witnessed = {}) {
+  const stories = new Set(witnessed.stories || []), seqs = new Set(witnessed.sequences || []);
+  return theatreEntries().filter((e) => (e.kind === "story" ? stories.has(e.id) : e.kind === "sequence" ? seqs.has(e.id) : false)).map((e) => (e.kind === "story" ? { ...e, title: storyMenuTitle(e.id) } : e));
+}
 // What an entry plays: a sequence (played once) or a scene (looped).
 export function theatreSubject(entry) {
   if (!entry) return null;

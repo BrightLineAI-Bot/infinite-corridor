@@ -49,11 +49,44 @@ export const FIRST_JOURNEY = Object.freeze({
   // The idle compass's caption on a first session (both modes): no quest taken yet, and under `captionSeconds` of play.
   caption: "Talk to the people of the Refuge to find work.",
   captionSeconds: 1800,
+  // Menus phase 2 (Tim, 2026-12-17: the words should match what we've done): a newcomer is a Wayfarer below this level and with
+  // less than this much play. Past either, the first-journey lines are never said, and the Refuge's people greet a settled
+  // Wayfarer with SETTLED_LINES instead of their first-day words.
+  newcomer: Object.freeze({ level: 8, seconds: 3 * 3600 }),
 });
+export const newcomer = (save) => (Number(save?.level) || 1) < FIRST_JOURNEY.newcomer.level && (Number(save?.playSeconds) || 0) < FIRST_JOURNEY.newcomer.seconds;
+// The Refuge's people to a Wayfarer who is no longer new (menus phase 2), each in their own voice. One line, turned by play time
+// (`rotateSeconds`), so it changes between visits without writing anything to the save. A rumour or a quest still comes first.
+export const SETTLED_LINES = Object.freeze({
+  rotateSeconds: 600,
+  lines: Object.freeze({
+    "vendor-vela": Object.freeze([
+      "Back again. Whatever's out there, I've draughts enough for the road home.",
+      "You've walked further than anyone I supply. Spend your marks before the Corridor spends them for you.",
+      "People ask me where you go. I tell them: wherever my stock runs out.",
+    ]),
+    "warden-oren": Object.freeze([
+      "The wall held while you were gone. It always does, with you out there drawing the trouble away.",
+      "You walk in like a warden now. Keep your guard up past the gate: the Corridor doesn't care how far you've come.",
+      "If the old habits need drilling out, you know where I stand.",
+    ]),
+    "keeper-sela": Object.freeze([
+      "Your Aperture's wider than when you first came through. I can see it from here, like heat off a stone.",
+      "Bring me spheres and I'll teach your steel to hold a shape it shouldn't.",
+      "The beacon burns steadier with you out there. I don't pretend to know why.",
+    ]),
+  }),
+});
+// A settled Wayfarer's greeting from `speakerId`, or null (a newcomer, or someone without settled lines).
+export function settledLine(save, speakerId) {
+  const list = SETTLED_LINES.lines[speakerId]; if (!list || newcomer(save)) return null;
+  const turn = Math.floor((Number(save?.playSeconds) || 0) / SETTLED_LINES.rotateSeconds) + hashSeed(String(speakerId));
+  return list[((turn % list.length) + list.length) % list.length];
+}
 const errandTaken = (save) => !!save?.arcana?.starter || (save?.lore?.surveyor?.links || []).length > 0;
 // The speaker's first-journey line, once (marks it told), or null.
 export function firstJourneyLine(save, speakerId) {
-  const line = FIRST_JOURNEY.lines[speakerId]; if (!line || !exploring(save) || errandTaken(save)) return null;
+  const line = FIRST_JOURNEY.lines[speakerId]; if (!line || !exploring(save) || errandTaken(save) || !newcomer(save)) return null; // menus phase 2: never to a Wayfarer past the first hours
   const L = ensureLeads(save); if (L.told[speakerId]) return null;
   L.told[speakerId] = true; return line;
 }
