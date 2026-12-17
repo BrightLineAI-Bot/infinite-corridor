@@ -17,6 +17,7 @@ import { dungeonHistory, ACTION_DONE, actionDone } from '../src/interactions.ts'
 import { ensureStalker } from '../src/stalker.ts';
 import { withMotionDefault, systemReducedMotion, normalizeSettings } from '../src/persistence.ts';
 
+import { mainSource } from "./main-source.ts";
 const journey = (seed) => { const s = migrateSave(freshSave()); s.seed = seed; return { s, g: new Game(s, 0) }; };
 const errand = (seed) => { const j = journey(seed); j.s.arcana = { ...(j.s.arcana || {}), starter: 'set' }; return j; };
 // Enters a crossing the way the game does (its door on the land), or loads it by id when no door is given.
@@ -105,7 +106,7 @@ test('the Refuge\'s world-boss cue, its quest and its waymark stay hidden until 
   g.rx = 1; g.ry = 0; g.loadArea('overworld'); assert.equal(s.atlas['1,0'].quietBossVersion, 1, 'ground first seen now is pinned');
   assert.equal(g.map.objects.some((o) => o.kind === 'wayfindingCue' && o.name === 'a great enemy'), false, 'and its marks lead elsewhere');
   const old = structuredClone(s); old.atlas['2,1'] = { terrain: 'ash' }; assert.ok(wayfindingTargets(old.seed, 2, 1, old.worldGeneration, old).some((t) => t.name === 'a great enemy'), 'ground seen before keeps the marks it was generated with');
-  const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8'); assert.match(main, /save\.worldFlags\?\.worldBossAwake&&!save\.worldFlags\?\.worldBossDead\)add\("A great enemy"/, 'the Journal lists it only once it is awake');
+  const main = mainSource(); assert.match(main, /save\.worldFlags\?\.worldBossAwake&&!save\.worldFlags\?\.worldBossDead\)add\("A great enemy"/, 'the Journal lists it only once it is awake');
   assert.equal(worldBossCueLive(s), false);
   s.worldFlags.worldBossAwake = true; g.rx = 0; g.ry = 0; g.loadArea('overworld'); // a save that had it woken (by a test or a later wake path) still sees it, as before
   assert.ok(g.map.objects.some((o) => o.id === 'world-boss')); assert.ok(wayfindingTargets(s.seed, 2, 2, s.worldGeneration, s).some((t) => t.name === 'a great enemy'));

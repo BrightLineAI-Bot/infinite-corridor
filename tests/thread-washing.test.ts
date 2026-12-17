@@ -17,6 +17,7 @@ import { compassFollowTarget } from '../src/atlas-view.ts';
 import { nextRumour, recordRumour, rumourLive, questLeadCount } from '../src/leads.ts';
 import { crossingAt } from '../src/quest-places.ts';
 
+import { mainSource } from "./main-source.ts";
 const ID = 'washing', T = THREADS[ID], V = 6;
 const dmap = () => ({ width: 24, height: 24, entry: { x: 4, y: 5 }, objects: [], tiles: Array.from({ length: 576 }, (_, i) => ({ x: i % 24, y: Math.floor(i / 24), kind: 'floor', blocked: false })) });
 // Crossings on the ring `d` sections walked out, spread round it, over several seeds.
@@ -107,7 +108,7 @@ for (const mode of ['classic', 'exploration']) test(`in the game (${mode}): the 
   assert.deepEqual(s.lore.threadGifts, { washing: true }); assert.equal(s.lore.arcanaClaimed?.washing, undefined, 'no ability, nothing claimed');
   assert.equal(trailBegun(s, ID), false); assert.equal(trailPlace(s, ID), null); assert.equal(compassFollowTarget(s, s.guidance.follow), null, 'nothing left to follow'); assert.equal(questLeadCount(s), leadsBefore);
   const row = arcanaProgress(s).find((q) => q.id === ID); assert.ok(row.complete && row.found === 6, 'the Arcana card is whole');
-  const tome = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8'); assert.match(tome, /for\(const id of threadsStarted\(save\)\)/, 'the Tome keeps every thread begun as a book');
+  const tome = mainSource(); assert.match(tome, /for\(const id of threadsStarted\(save\)\)/, 'the Tome keeps every thread begun as a book');
 });
 
 test('the needle moves only when the crossing pointed at is entered without the bundle, or a bundle is read; with none near it points home', () => {

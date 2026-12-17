@@ -8,6 +8,7 @@ import { freshSave, migrateSave } from '../src/types.ts';
 import { Game } from '../src/game.ts';
 import { THREADS, THREAD_ORDER, THREAD_RULES, threadIn, inBand, addThreadRelic, readThreadRelic, threadFound, threadsDone, threadsStarted } from '../src/threads.ts';
 
+import { mainSource } from "./main-source.ts";
 const T = THREADS.beekeeper;
 const map = () => ({ width: 24, height: 24, entry: { x: 4, y: 5 }, objects: [], tiles: Array.from({ length: 576 }, (_, i) => ({ x: i % 24, y: Math.floor(i / 24), kind: 'floor', blocked: false })) });
 const roll = (key) => (hashSeed(key) % 10000) / 10000;
@@ -76,6 +77,6 @@ test('the last jar writes the ending in the Journal, raises QUEST COMPLETE, and 
   assert.ok(threadsDone(s).includes('beekeeper')); assert.ok(s.narrative.journal.some((j) => j.text === T.ending)); assert.ok(s.narrative.journal.some((j) => j.text === T.pieces.at(-1)));
   assert.ok((g.questNotices || []).some((q) => /beekeeper/i.test(q.detail)));
   assert.ok(threadsStarted(s).includes('beekeeper'));
-  const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+  const main = mainSource();
   assert.match(main, /for\(const id of threadsStarted\(save\)\)\{const T=THREADS\[id\]/, 'the Tome makes a book of every thread begun');
 });

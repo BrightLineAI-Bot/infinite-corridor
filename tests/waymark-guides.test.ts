@@ -15,6 +15,7 @@ import { WAYMARK_GUIDES, GUIDE_KINDS, guideCell, guideCellHost, guideHost, guide
 import { PENTAGON_SIGIL_MARK, pentagonSigilReach } from '../src/renderer.ts';
 import { SKY_DISCS } from '../src/skylands.ts';
 
+import { mainSource } from "./main-source.ts";
 const G = WAYMARK_GUIDES, SEEDS = ['GUIDE1', 'TIM1', 'S0', 'D7'];
 const woken = (seed) => { const s = freshSave(); s.seed = seed; s.perception = { ...(s.perception || {}), aperture: 99 }; return s; };
 const visit = (seed, rx, ry, save = woken(seed)) => { const g = new Game(save, 0); g.rx = rx; g.ry = ry; g.loadArea('overworld', false); return g; };
@@ -175,7 +176,7 @@ test('the smaller pentagon with the line (the release 729 gold cue) is gone from
 });
 
 test('the Journal says where each mark leads', () => {
-  const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+  const main = mainSource();
   assert.match(main, /Amber marks lead toward a skyway/); assert.match(main, /Red marks lead toward a world boss/); assert.match(main, /Violet marks lead toward a Watcher's Shrine/);
   assert.match(main, /Five-sided sigil — Pentagon/); assert.match(main, /\["ring","chevron","triangle","spiral","pentagon"\]\.includes\(id\)/); assert.match(main, /drawPentagonSigilIcon\(ctx,82\)/);
   assert.doesNotMatch(main, /dungeon entrance or buried route/); assert.doesNotMatch(main, /shrine, ruin, or strange discovery/);

@@ -9,8 +9,9 @@ import { WARDROBE, WARDROBE_SLOTS, WARDROBE_GEAR_FLOATS, wardrobeOwned, wardrobe
 import { drawWayfarerSprite, wayfarerSpriteGlobals } from '../src/renderer.ts';
 import { setWayfarerBody } from '../src/journey-start.ts';
 
+import { mainSource } from "./main-source.ts";
 const read = (p: string) => fs.readFileSync(new URL(p, import.meta.url), 'utf8');
-const main = read('../src/main.ts'), source = read('../src/wardrobe.ts');
+const main = mainSource(), source = read('../src/wardrobe.ts');
 const item = (id: string, name: string, slot: string, extra = {}) => ({ id, name, slot, power: 6, tier: 'rare', ...extra });
 const journey = () => { const s: any = freshSave(); s.seed = 'WARDROBE'; return s; };
 

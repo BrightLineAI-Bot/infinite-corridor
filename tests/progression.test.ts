@@ -22,6 +22,7 @@ import { SEEDS } from '../src/skylands.ts';
 import { SLOT_TOOLS } from '../src/spell-slots.ts';
 import { freshSave, migrateSave } from '../src/types.ts';
 
+import { mainSource } from "./main-source.ts";
 const ids = new Set(PROGRESSION_ROWS.map((r) => r.id));
 const slug = (name) => String(name).toLowerCase().replace(/[^a-z]+/g, '-');
 const inGroup = (g) => PROGRESSION_ROWS.filter((r) => r.group === g).map((r) => r.id).sort();
@@ -233,8 +234,8 @@ test('nothing is saved: the save keeps its shape before and after, fresh and mig
 });
 
 test('wired: the Tome opens the compendium, and the module is built and precached', () => {
-  const main = readFileSync('src/main.ts', 'utf8');
-  assert.match(main, /import \{ compendium \} from "\.\/progression\.ts"/);
+  const main = mainSource();
+  assert.match(main, /import \{[^}]*\bcompendium\b[^}]*\} from "\.\/progression\.ts"/);
   assert.match(main, /function renderTaught\(out\)/); assert.match(main, /if\(world\.view==="taught"\)renderTaught\(out\);/); // menus phase 5: the compendium under World → Lore (atlas-view.ts worldModeOf)
   assert.match(main, /uiButton\("What the Corridor Taught You",\(\)=>openJournal\("taught"\)\)/);
   for (const f of ['sw.js', 'proving-ground/sw.js']) assert.match(readFileSync(f, 'utf8'), /src\/progression\.js\?v=\d+/, f);
@@ -246,7 +247,7 @@ test('wired: the Tome opens the compendium, and the module is built and precache
 });
 
 test('the Journal page draws from the model without throwing, fresh and rich (DOM stub)', () => {
-  const src = readFileSync('src/main.ts', 'utf8'), body = src.match(/function renderTaught\(out\)\{[\s\S]*?\n\}\n/)?.[0];
+  const src = mainSource(), body = src.match(/function renderTaught\(out\)\{[\s\S]*?\n\}\n/)?.[0];
   assert.ok(body, 'renderTaught found');
   const el = (tag) => ({ tag, children: [], attrs: {}, textContent: '', className: '', append(...k) { this.children.push(...k); }, setAttribute(k, v) { this.attrs[k] = v; } });
   const texts = (n) => typeof n === 'string' ? n : [n.textContent, ...n.children.map(texts)].join(' ');

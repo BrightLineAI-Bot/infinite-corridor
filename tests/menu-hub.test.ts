@@ -7,8 +7,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { MENU_HUB, hubSection, hubLines, journalSection, menuBackStep, QUEST_PAGE } from "../src/atlas-view.ts";
 
+import { mainSource } from "./main-source.ts";
 const read = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
-const main = read("../src/main.ts"), html = read("../index.html"), css = read("../styles.css"), pgHtml = read("../proving-ground/index.html");
+const main = mainSource(), html = read("../index.html"), css = read("../styles.css"), pgHtml = read("../proving-ground/index.html");
 const fn = (name: string) => { const i = main.indexOf(`function ${name}(`); assert.ok(i >= 0, name); return main.slice(i, main.indexOf("\n}\n", i) + 2); };
 const line = (start: string) => { const i = main.indexOf(start); assert.ok(i >= 0, start); return main.slice(i, main.indexOf("\n", i)); };
 const phase4 = css.slice(css.indexOf("menus phase 4: the menu hub"));

@@ -10,6 +10,7 @@ import { FIFTH_SOCKET, SOCKET_MAX, socketCount, socketOpen, socketShown, sockets
 import { REFINEMENT, refinementOpen, unlockRefinement, upgradeLimit, upgradeCost, itemCap } from '../src/items.ts';
 import { addSocket } from '../src/smithy.ts';
 
+import { mainSource } from "./main-source.ts";
 const awake = { resonance: 'ember-choir', version: 1 };
 const relic = (slot, name, property, extra = {}) => ({ id: `${slot}-5550001`, name, slot, power: 51, basePower: 45, upgradeRank: 6, property, tier: 'relic', affixes: [], ...extra });
 function geared() {
@@ -88,6 +89,6 @@ test('the fifth is not shown until it opens (Tim: it clutters the window), then 
   far(s); for (const slot of ['secondary', 'armor']) assert.equal(socketsShown(s, s.equipment[slot]), 5, `${slot}: shown once open`);
   const { gearReadout } = await import('../src/game.ts'), t = geared();
   assert.equal(gearReadout(t, 'armor').find((q) => q.id === 'sockets').value, 4, 'the Pack counts four'); far(t); assert.equal(gearReadout(t, 'armor').find((q) => q.id === 'sockets').value, 5);
-  const { readFileSync } = await import('node:fs'), main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+  const { readFileSync } = await import('node:fs'), main = mainSource();
   assert.match(main, /if\(extra&&!socketShown\(save,item,i\)\)return/); assert.match(main, /\(extra\?fifth:ring\)\.append\(b\)/); assert.match(main, /arc-socket-row arc-fifth-row/);
 });

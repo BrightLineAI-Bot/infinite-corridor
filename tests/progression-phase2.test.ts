@@ -22,6 +22,7 @@ import { guideHostable } from '../src/waymark-guides.ts';
 import { learnRank } from '../src/constellation.ts';
 import { Game } from '../src/game.ts';
 
+import { mainSource } from "./main-source.ts";
 const OLD = 'CINDER-VERGE-47', TIM = 'CORRIDOR-MUHAPQHU';
 const seedWith = (pred, prefix = 'TURN') => { for (let i = 0; i < 5000; i++) { const s = `${prefix}-${i}`; if (pred(frameOf(s, 1))) return s; } throw new Error('no seed'); };
 const ODD = seedWith((f) => f.turn === 1 && !f.mirror), MIRROR = seedWith((f) => f.mirror && f.turn === 3), QUARTER = seedWith((f) => f.turn === 2 && !f.mirror);
@@ -107,7 +108,7 @@ test('creator choices: every weapon and tool card applies the chosen piece at th
     for (const c of cards) { assert.equal(c.scales, SCALING_LABELS[table[c.key]]); assert.ok(c.name && c.style && c.goodWith.length, c.key); assert.match(c.style, /^[A-Z]/); }
   }
   assert.ok(startCards('tool').some((c) => c.name === 'Hammerfall') && startCards('tool').some((c) => c.name === 'Great Sweep'));
-  const main = readFileSync('src/main.ts', 'utf8');
+  const main = mainSource();
   assert.match(main, /startCardGroup\("Choose your weapon","weapon"/); assert.match(main, /startCardGroup\("Choose your tool","tool"/);
   assert.match(main, /mode:mode\.value\(\),weapon:weapon\.value\(\),tool:tool\.value\(\)/);
   assert.match(readFileSync('src/persistence.ts', 'utf8'), /\|\|namedFresh\(\);/, 'an empty slot starts a new journey');
@@ -250,7 +251,7 @@ test('200-seed sweep: turned towns, first hunts and the Far Sleep\'s edge land o
 test('wired: built and precached; the Options toggle and the compendium name the mode', () => {
   for (const f of ['sw.js', 'proving-ground/sw.js']) assert.match(readFileSync(f, 'utf8'), /src\/journey-start\.js\?v=\d+/, f);
   assert.match(readFileSync('scripts/build.mjs', 'utf8'), /'journey-start'/);
-  const main = readFileSync('src/main.ts', 'utf8');
+  const main = mainSource();
   assert.match(main, /function renderProgressionToggle\(\)/); assert.match(main, /confirm\(switchText\(save,other\.mode\)\)/); assert.match(main, /e\.aggro/);
   assert.match(main, /Progression: \$\{c\.mode\.name\}/);
   assert.doesNotMatch(readFileSync('src/journey-start.ts', 'utf8'), /^import (?!\{ hashSeed \} from "\.\/random\.ts")/m, 'journey-start.ts imports only random.ts');

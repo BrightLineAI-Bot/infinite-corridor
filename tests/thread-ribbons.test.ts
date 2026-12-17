@@ -20,6 +20,7 @@ import { crossingAt } from '../src/quest-places.ts';
 import { regionSettled } from '../src/world.ts';
 import { FAR_REALMS, farDistance } from '../src/far-realms.ts';
 
+import { mainSource } from "./main-source.ts";
 const ID = 'ribbons', T = THREADS[ID], V = 9;
 const floorMap = () => ({ width: 24, height: 24, entry: { x: 4, y: 5 }, objects: [], tiles: Array.from({ length: 576 }, (_, i) => ({ x: i % 24, y: Math.floor(i / 24), kind: 'floor', blocked: false })) });
 // Crossings on the ring `d` sections walked out, spread round it, over several seeds.
@@ -46,7 +47,7 @@ test('written in full, never a wave: six ribbons in order, an ending, its own re
   assert.match(T.ending, /and is well\.$/);
   const relics = THREAD_ORDER.map((id) => THREADS[id].relic); assert.equal(new Set(relics).size, relics.length, 'every thread has its own relic');
   assert.match(readFileSync(new URL('../src/renderer.ts', import.meta.url), 'utf8'), /case "ribbon"/);
-  assert.match(readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8'), /reaches: "the deep reaches/, 'the Journal words its band');
+  assert.match(mainSource(), /reaches: "the deep reaches/, 'the Journal words its band');
   const bible = readFileSync(new URL('../docs/narrative-bible.md', import.meta.url), 'utf8'); assert.ok(bible.includes(T.title)); assert.match(bible, /Story version 9/);
   assert.deepEqual(ARCANA_REGIONS.sets[ID], { toward: 'sw', from: 72, to: 110 });
   for (let x = -120; x <= 120; x++) for (let y = -120; y <= 120; y++) if (inArcanaHome(ID, x, y, IDENTITY_FRAME)) assert.ok(inBand('reaches', x, y), `${x},${y} is in the deep reaches`);

@@ -23,7 +23,8 @@ import { hamletSection } from '../src/settlements.ts';
 import { crossingRolled } from '../src/world.ts';
 import { APERTURE_BANDS } from '../src/items.ts';
 
-const MAIN = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+import { mainSource } from "./main-source.ts";
+const MAIN = mainSource();
 const CSS = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
 function lift(name) {
   const at = MAIN.indexOf(`function ${name}(`); assert.ok(at >= 0, `main.ts has ${name}`);

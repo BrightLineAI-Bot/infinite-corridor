@@ -19,6 +19,7 @@ import { nextRumour, recordRumour, rumourLive, questLeadCount, RUMOURS, RUMOUR_O
 import { crossingAt } from '../src/quest-places.ts';
 import { regionSettled } from '../src/world.ts';
 
+import { mainSource } from "./main-source.ts";
 const ID = 'turves', T = THREADS[ID], V = 8;
 const floorMap = () => ({ width: 24, height: 24, entry: { x: 4, y: 5 }, objects: [], tiles: Array.from({ length: 576 }, (_, i) => ({ x: i % 24, y: Math.floor(i / 24), kind: 'floor', blocked: false })) });
 // Crossings on the ring `d` sections walked out, spread round it, over several seeds.
@@ -119,7 +120,7 @@ for (const mode of [0, 1]) test(`in the game (${mode ? 'exploration' : 'classic'
   assert.equal(s.lore.threadGifts.turves, true); assert.equal(s.lore.arcanaClaimed?.turves, undefined, 'no ability, nothing claimed');
   assert.equal(trailBegun(s, ID), false); assert.equal(compassFollowTarget(s, s.guidance.follow), null, 'nothing left to follow'); assert.equal(questLeadCount(s), leadsBefore);
   assert.ok(arcanaProgress(s).find((q) => q.id === ID).complete, 'the Arcana card is whole');
-  assert.match(readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8'), /for\(const id of threadsStarted\(save\)\)/, 'the Tome keeps every thread begun as a book');
+  assert.match(mainSource(), /for\(const id of threadsStarted\(save\)\)/, 'the Tome keeps every thread begun as a book');
 });
 
 // On many worlds, from the rumour to the gift: a player who hears it, goes to the home, and then follows only the compass (or,

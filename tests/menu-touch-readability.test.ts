@@ -4,8 +4,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
+import { mainSource } from "./main-source.ts";
 const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
-const main = readFileSync(new URL("../src/main.ts", import.meta.url), "utf8");
+const main = mainSource();
 const phase = css.slice(css.indexOf("/* Menu phase 1, touch and readability"));
 const fn = (name: string) => { const at = main.indexOf(`function ${name}(`); assert.ok(at >= 0, name); return main.slice(at, main.indexOf("\n}", at) + 2); };
 

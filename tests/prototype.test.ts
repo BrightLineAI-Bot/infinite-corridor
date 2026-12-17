@@ -84,6 +84,7 @@ import { DEEP_ARCHETYPE_IDS, DEEP_STORY_PACKAGES, deepV2Id, deepV2Levels, genera
 import { SCENE_DEFINITIONS,freshSceneState,ensureSceneState,sceneVariant,queueScene,commitScene,scenePlaybackPlan,recoverInterruptedScene,apertureRitualState,requestApertureRitual } from "../src/scenes.ts";
 import { ARENA_FAMILIES,DUNGEON_ACTIVE_CAP,arenaEligible,generateBespokeArena,arenaDescriptor,generateVariedDungeon,generateUnifiedDungeon,populateDungeonHazards } from "../src/arenas.ts";
 import { DUNGEON_CONTRACT_SCHEMA,ORDINARY_GENERATOR_VERSION,annotateDungeon,applyDungeonDiscovery,dungeonDiscoveryReport,dungeonPointDiscovered,dungeonTileVisibility,dungeonTopologyHash,normalizeDungeonDiscovery,revealDungeonAt } from "../src/dungeon-framework.ts";
+import { mainSource } from "./main-source.ts";
 import {
   normalizeVector,
   shapeStick,
@@ -459,7 +460,7 @@ test("ordinary Wayglass generation is sparse, semantically distinct, and bounded
   assert.ok(checkpoints/total>.045&&checkpoints/total<.09);assert.ok(rests>checkpoints*4);for(let my=-4;my<4;my++)for(let mx=-4;mx<4;mx++){const anchor=wayglassLatticeAnchor("sparse-wayglass",mx*WAYGLASS_LATTICE_SIZE,my*WAYGLASS_LATTICE_SIZE,1);assert.ok(generateRegion("sparse-wayglass",anchor.x,anchor.y,1).objects.some(o=>o.kind==="checkpoint"))}for(let y=-15;y<=15;y++)for(let x=-15;x<=15;x++)assert.ok(Math.min(...points.map(p=>Math.max(Math.abs(p.x-x),Math.abs(p.y-y))))<=WAYGLASS_LATTICE_SIZE-1);
 });
 test("Atlas details do not reveal unvisited generated terrain",()=>{
-  const source=readFileSync(new URL("../src/main.ts",import.meta.url),"utf8");
+  const source=mainSource();
   assert.match(source,/if \(!save\.explored\[key\]\)/);
   assert.match(source,/uncharted\. No terrain or landmark data has been recorded/);
   const guard=source.indexOf("if (!save.explored[key])"),summary=source.indexOf("sectionSummary(save.seed",guard);
@@ -1329,7 +1330,7 @@ test("released-stick dodge falls back to persisted diagonal movement memory", ()
 });
 test("procedural score uses evolving harmony filtered ambience restrained percussion and safe mute", async () => {
   const { readFileSync } = await import("node:fs"),
-    src = readFileSync(new URL("../src/main.ts", import.meta.url), "utf8");
+    src = mainSource();
   assert.match(src, /addEventListener\(["']pointerdown["'],\s*startAmbience/);
   assert.match(src, /chords\s*=\s*\[\s*\[55,\s*82\.41,\s*110,\s*130\.81\]/);
   assert.match(src, /createDynamicsCompressor/);
@@ -1945,14 +1946,14 @@ test("HUD keeps compact vitals and ticker while details expand on demand", () =>
   assert.match(style, /#hudDetails\[hidden\]\s*\{\s*display:\s*none/);
 });
 test("closing temporary overlays resumes play without reopening Pause",()=>{
-  const source=readFileSync(new URL("../src/main.ts",import.meta.url),"utf8");
+  const source=mainSource();
   assert.match(source,/function pauseForOverlay\(\)[\s\S]*overlayPause = true;[\s\S]*pause\(false\)/);
   assert.match(source,/if \(overlayPause\) resume\(\);\s*else pausePanel\.showModal\(\)/);
   assert.match(source,/\$\("#mapClose"\)\.onclick = \(\) => atlas\.close\(\)/);
   assert.doesNotMatch(source,/\$\("#mapClose"\)[\s\S]{0,100}pause\(\)/);
 });
 test("atlas supports direct pointer panning without sacrificing tap selection", () => {
-  const source = readFileSync(new URL("../src/main.ts", import.meta.url), "utf8"),
+  const source = mainSource(),
     style = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   assert.match(source, /pointerdown/);
   assert.match(source, /pointermove/);
@@ -1977,7 +1978,7 @@ test("expanded creature ecology is deterministic and recorded in the field codex
   assert.deepEqual(migrated.codex,{creatures:{},places:{},features:{},variants:{},peoplePlaces:{}});
 });
 test("journal exposes encounter codex sections and an always-available symbol guide",()=>{
-  const source=readFileSync(new URL("../src/main.ts",import.meta.url),"utf8");
+  const source=mainSource();
   assert.match(source,/Creatures/);assert.match(source,/Places/);assert.match(source,/Features/);assert.match(source,/Map symbols and controls/);/* menus phase 5: World → Map key */assert.match(source,/Open ring — Wayglass/);
 });
 
@@ -2004,7 +2005,7 @@ test("origin dungeons never inherit the overworld refuge sanctuary that suppress
   const s=freshSave(),g=new Game(s,0);s.session.activeDungeonId=dungeonId(s.seed,s.worldGeneration);g.loadArea("dungeon");const guardian=g.enemies.find(e=>e.kind==="hollowMarshal");g.player.x=guardian.x+1;g.player.y=guardian.y;g.update(.1,idle(),100);assert.equal(guardian.aggro,true);
 });
 test("journal and pack expose illustrated field-card hooks",()=>{
-  const main=readFileSync(new URL("../src/main.ts",import.meta.url),"utf8"),css=readFileSync(new URL("../styles.css",import.meta.url),"utf8");
+  const main=mainSource(),css=readFileSync(new URL("../styles.css",import.meta.url),"utf8");
   assert.match(main,/CREATURE_PORTRAITS/);assert.match(main,/creature-painting/);/* menus phase 5: the Bestiary's painting replaced the codex card's portrait */assert.match(main,/dataset\.slot = slot/);assert.match(css,/bestiary-atlas-v1\.png/);assert.match(css,/\.codex-card/);
 });
 test("production build packages offline image assets",()=>{
@@ -2028,12 +2029,12 @@ test("creature classes vary scale independently of strength and limit segmented 
 });
 
 test("large creature warnings use one truthful outer boundary without an obscuring inner barrier",()=>{
-  const main=readFileSync(new URL("../src/main.ts",import.meta.url),"utf8"),renderer=readFileSync(new URL("../src/renderer.ts",import.meta.url),"utf8");
+  const main=mainSource(),renderer=readFileSync(new URL("../src/renderer.ts",import.meta.url),"utf8");
   assert.match(main,/large: \(Number\(e\.scale\) \|\| 1\) > 1\.25/);assert.match(main,/if \(!q\.large\) ctx\.fill\(\)/);assert.match(main,/radius: enemyDangerRadius\(e\)/);assert.doesNotMatch(renderer,/r \* 0\.72/);assert.doesNotMatch(renderer,/enemyDangerRadius/);
 });
 
 test("rotating creature wards are a rare explicit trait and scale outside the body",()=>{
-  const main=readFileSync(new URL("../src/main.ts",import.meta.url),"utf8"),common=createCombatant("riftColossus",4,4,true),warded=createCombatant("riftColossus",4,4,true,["orbital"]);
+  const main=mainSource(),common=createCombatant("riftColossus",4,4,true),warded=createCombatant("riftColossus",4,4,true,["orbital"]);
   assert.equal(common.traits.includes("orbital"),false);assert.equal(warded.traits.includes("orbital"),true);assert.equal(CREATURE_TRAITS.orbital.name,"Orbital");assert.match(main,/e\.traits\?\.includes\("orbital"\)/);assert.match(main,/Math\.max\(\.68,\(Number\(e\.scale\)\|\|1\)\*\.62\)/);assert.doesNotMatch(main,/!e\.dead && e\.visualTier\) \{/);
 });
 
@@ -2098,7 +2099,7 @@ test("Viewport is reachable at Ember Refuge and tracking leads persist",()=>{
 });
 test("Viewport has a distinct physical Refuge rendering",()=>{const renderer=readFileSync(new URL('../src/renderer.ts',import.meta.url),'utf8');assert.match(renderer,/viewport:\s*\[/);assert.match(renderer,/o\.kind === "viewport"/);assert.match(renderer,/VIEWPORT/)});
 test("combat indicators use the exact snapshotted damage geometry and ranged fire clears it", () => {
-  const main = readFileSync(new URL("../src/main.ts", import.meta.url), "utf8"),
+  const main = mainSource(),
     game = readFileSync(new URL("../src/game.ts", import.meta.url), "utf8");
   assert.match(
     game,
@@ -2117,7 +2118,7 @@ test("combat indicators use the exact snapshotted damage geometry and ranged fir
 });
 test("Fold cover portrait and unfolded landscape layouts use safe areas and resize observers", () => {
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8"),
-    main = readFileSync(new URL("../src/main.ts", import.meta.url), "utf8");
+    main = mainSource();
   assert.match(css, /@media\s*\(orientation:\s*portrait\)/);
   assert.match(css, /orientation:\s*portrait\) and \(max-width:\s*390px/);
   assert.match(css, /orientation:\s*landscape\) and \(max-height:\s*540px/);
@@ -2165,7 +2166,7 @@ test("environment interactions persist distinct tree and boulder states", () => 
 });
 
 test("Pack spell cards do not reference an undefined inventory item", () => {
-  const source=readFileSync(new URL("../src/main.ts",import.meta.url),"utf8");
+  const source=mainSource();
   assert.doesNotMatch(source,/row\.dataset\.slot\s*=\s*item\.slot/);
   assert.match(source,/row\.dataset\.slot\s*=\s*["']spell["']/);
 });
@@ -2217,20 +2218,20 @@ test("authoritative door spans and body occupancy keep roofs open on thresholds 
 });
 
 test("structure repair stays at generation boundaries and shared occupancy drives gameplay",()=>{
- const world=readFileSync(new URL("../src/world.ts",import.meta.url),"utf8"),game=readFileSync(new URL("../src/game.ts",import.meta.url),"utf8"),main=readFileSync(new URL("../src/main.ts",import.meta.url),"utf8");assert.match(world,/validateEnterableStructures\(region\);return region/);assert.match(game,/footprintInsideStructure[\s\S]*structureOccupancy/);assert.doesNotMatch(main,/validateEnterableStructures/);const r=generateRegion("legacy-geometry-repair",3,-38,1),before=JSON.stringify(r.objects.map(o=>[o.id,o.state]));validateEnterableStructures(r);assert.equal(JSON.stringify(r.objects.map(o=>[o.id,o.state])),before);
+ const world=readFileSync(new URL("../src/world.ts",import.meta.url),"utf8"),game=readFileSync(new URL("../src/game.ts",import.meta.url),"utf8"),main=mainSource();assert.match(world,/validateEnterableStructures\(region\);return region/);assert.match(game,/footprintInsideStructure[\s\S]*structureOccupancy/);assert.doesNotMatch(main,/validateEnterableStructures/);const r=generateRegion("legacy-geometry-repair",3,-38,1),before=JSON.stringify(r.objects.map(o=>[o.id,o.state]));validateEnterableStructures(r);assert.equal(JSON.stringify(r.objects.map(o=>[o.id,o.state])),before);
 });
 
 test("journal renders the same minimalist trail marks used on the floor",()=>{
-  const source=readFileSync(new URL("../src/main.ts",import.meta.url),"utf8"),html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+  const source=mainSource(),html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
   assert.match(source,/function trailMark/);assert.match(source,/Open ring — Wayglass/);assert.match(source,/Open chevron — Skyway/);assert.match(source,/Hollow triangle — World boss/);assert.match(source,/Open spiral — Watcher's Shrine/);assert.match(source,/MAJOR THREAT/);assert.match(source,/SITE REACHED/);assert.match(html,/id="eventBanner"/);
 });
 
 test("world discovery banners identify their destination and suppress activated Wayglasses",()=>{
-  const main=readFileSync(new URL("../src/main.ts",import.meta.url),"utf8");assert.match(main,/WAYGLASS REACHED/);assert.match(main,/CROSSING REACHED/);assert.match(main,/CORRIDOR BREACH/);assert.match(main,/SITE REACHED/);assert.match(main,/q\.kind===\"checkpoint\"&&activatedHere/);assert.doesNotMatch(main,/UNUSUAL SITE REACHED/);
+  const main=mainSource();assert.match(main,/WAYGLASS REACHED/);assert.match(main,/CROSSING REACHED/);assert.match(main,/CORRIDOR BREACH/);assert.match(main,/SITE REACHED/);assert.match(main,/q\.kind===\"checkpoint\"&&activatedHere/);assert.doesNotMatch(main,/UNUSUAL SITE REACHED/);
 });
 
 test("Atlas shows unresolved distant signals without revealing intervening terrain",()=>{
-  const main=readFileSync(new URL("../src/main.ts",import.meta.url),"utf8");assert.match(main,/signalBySection=new Map/);assert.match(main,/!seen && !frontier && !signal/);assert.match(main,/drawWaymarkIcon\(mctx,signal\.signalKind/);assert.match(main,/UNRESOLVED SIGNAL/);assert.match(main,/signals\.length} unresolved signals/);
+  const main=mainSource();assert.match(main,/signalBySection=new Map/);assert.match(main,/!seen && !frontier && !signal/);assert.match(main,/drawWaymarkIcon\(mctx,signal\.signalKind/);assert.match(main,/UNRESOLVED SIGNAL/);assert.match(main,/signals\.length} unresolved signals/);
 });
 
 test("rare architectural sites provide deterministic wards arcologies cloisters and fortress ruins",()=>{
@@ -2246,11 +2247,11 @@ test("building roofs conceal contents outside and cut away only in their own int
 });
 
 test("Atlas pans from compact discovery records and details only current or selected sections",()=>{
-  const main=readFileSync(new URL("../src/main.ts",import.meta.url),"utf8"),game=readFileSync(new URL("../src/game.ts",import.meta.url),"utf8"),renderer=readFileSync(new URL("../src/renderer.ts",import.meta.url),"utf8");assert.match(game,/this\.save\.atlas \|\|=/);assert.match(game,/terrain: this\.map\.dominant/);assert.match(main,/save\.atlas\?\.\[key\]/);assert.match(main,/w \/ \(2 \* cell\)/);assert.match(main,/detailed\?sites:compact/);assert.doesNotMatch(main,/const region = generateRegion\(save\.seed, rx, ry/);assert.match(renderer,/ctx\.beginPath\(\);for\(const c of cells\)ctx\.rect/);assert.match(renderer,/function structureRenderMeta\(o\)/);assert.equal((renderer.match(/new Set\(cells\.map/g)||[]).length,1);
+  const main=mainSource(),game=readFileSync(new URL("../src/game.ts",import.meta.url),"utf8"),renderer=readFileSync(new URL("../src/renderer.ts",import.meta.url),"utf8");assert.match(game,/this\.save\.atlas \|\|=/);assert.match(game,/terrain: this\.map\.dominant/);assert.match(main,/save\.atlas\?\.\[key\]/);assert.match(main,/w \/ \(2 \* cell\)/);assert.match(main,/detailed\?sites:compact/);assert.doesNotMatch(main,/const region = generateRegion\(save\.seed, rx, ry/);assert.match(renderer,/ctx\.beginPath\(\);for\(const c of cells\)ctx\.rect/);assert.match(renderer,/function structureRenderMeta\(o\)/);assert.equal((renderer.match(/new Set\(cells\.map/g)||[]).length,1);
 });
 
 test("Atlas detail labels choose non-overlapping offsets and elide text that cannot fit",()=>{
-  const main=readFileSync(new URL("../src/main.ts",import.meta.url),"utf8");assert.match(main,/function drawAtlasLabels\(labels,bounds,fontSize\)/);assert.match(main,/candidates=\[\[label\.x\+7,label\.y-5\]/);assert.match(main,/!placed\.some\(p=>overlap\(p,q\)\)/);assert.match(main,/text=text\.slice\(0,-2\)\+"…"/);assert.match(main,/if\(!spot\)continue/);
+  const main=mainSource();assert.match(main,/function drawAtlasLabels\(labels,bounds,fontSize\)/);assert.match(main,/candidates=\[\[label\.x\+7,label\.y-5\]/);assert.match(main,/!placed\.some\(p=>overlap\(p,q\)\)/);assert.match(main,/text=text\.slice\(0,-2\)\+"…"/);assert.match(main,/if\(!spot\)continue/);
 });
 
 test("district streets and every walk-in building remain reachable from the section hub",()=>{
@@ -2295,12 +2296,12 @@ test("district inspection records optional architectural lore",()=>{
 });
 
 test("equipped gear uses deterministic family silhouettes elemental accents and power marks",()=>{
-  const main=readFileSync(new URL("../src/main.ts",import.meta.url),"utf8"),css=readFileSync(new URL("../styles.css",import.meta.url),"utf8");
+  const main=mainSource(),css=readFileSync(new URL("../styles.css",import.meta.url),"utf8");
   assert.match(main,/function itemIconDescriptor/);assert.match(main,/"pike"/);assert.match(main,/"cleaver"/);assert.match(main,/"sword"/);assert.match(main,/"bombard"/);assert.match(main,/"spindle"/);assert.match(main,/"caster"/);assert.match(main,/"mantle"/);assert.match(main,/"coat"/);assert.match(main,/gearIcon\(item,slot\)/);assert.match(main,/dataset\.family/);assert.match(main,/Math\.ceil\(q\.power\/3\)/);assert.match(css,/\.gear-icon/);assert.doesNotMatch(css,/\.gear-card::before/);
 });
 
 test("journal trail examples invoke the exact ground-waymark drawing function",()=>{
-  const main=readFileSync(new URL("../src/main.ts",import.meta.url),"utf8"),renderer=readFileSync(new URL("../src/renderer.ts",import.meta.url),"utf8");
+  const main=mainSource(),renderer=readFileSync(new URL("../src/renderer.ts",import.meta.url),"utf8");
   assert.match(renderer,/export function drawWaymarkIcon/);assert.match(renderer,/drawWaymarkIcon\(ctx,o\.signalKind,s\)/);assert.match(main,/import \{ screenToWorld, drawWaymarkIcon, rendererDiagnostics \}/);assert.match(main,/drawWaymarkIcon\(ctx,signal,82\)/);assert.doesNotMatch(main,/M 13 0 A 13 13/);
 });
 
@@ -2335,7 +2336,7 @@ test("void sentinels are rare deterministic deep-region creatures with animated 
 });
 
 test("Atlas imports its wayfinding dependency and frame errors cannot terminate animation",()=>{
-  const main=readFileSync(new URL("../src/main.ts",import.meta.url),"utf8");assert.match(main,/wayfindingCues,\s*\} from "\.\/world\.ts"/);assert.match(main,/function frame\(now\) \{\s*try \{/);assert.match(main,/finally \{\s*requestAnimationFrame\(frame\)/);
+  const main=mainSource();assert.match(main,/wayfindingCues,\s*\} from "\.\/world\.ts"/);assert.match(main,/function frame\(now\) \{\s*try \{/);assert.match(main,/finally \{\s*requestAnimationFrame\(frame\)/);
 });
 
 test("full-footprint shelter collision prevents doorway wall pockets",()=>{
@@ -2347,12 +2348,12 @@ test("ranged ecology mixes visible bolts with uncanny instant strikes",()=>{
   const bolt=createCombatant("sparkWarden",2,2),instant=createCombatant("veilMoth",2,2),map={tiles:Array.from({length:100},()=>({kind:"ash",blocked:false}))},p={x:3,y:2};bolt.telegraph=instant.telegraph=.01;let shots=0;assert.equal(updateEnemyAI(bolt,p,map,10,.02,1,null,()=>shots++),false);assert.equal(shots,1);assert.equal(instant.instantStrike,true);assert.equal(updateEnemyAI(instant,p,map,10,.02,1,null,()=>shots++),true);assert.equal(shots,1);
 });
 
-test("release 1311 loads normal play and the isolated Proving Ground coherently",()=>{
+test("release 1312 loads normal play and the isolated Proving Ground coherently",()=>{
   const html=readFileSync(new URL("../index.html",import.meta.url),"utf8"),sw=readFileSync(new URL("../sw.js",import.meta.url),"utf8");
   const build=readFileSync(new URL("../scripts/build.mjs",import.meta.url),"utf8");
-  assert.match(html,/const release = "1311"/);assert.match(html,/styles\.css\?v=1311/);assert.match(html,/params\.get\("dev"\) === "proving-ground"/);assert.match(html,/import\(\`\$\{entry\}\?v=\$\{release\}\`\)/);
-  assert.match(sw,/CACHE_PREFIX = "infinite-corridor-"/);assert.match(sw,/`\$\{CACHE_PREFIX\}v1311`/);assert.match(sw,/styles\.css\?v=1311/);assert.match(sw,/proving-ground-labs\.js\?v=1311/);assert.match(sw,/dungeon-framework\.js\?v=1311/);assert.match(sw,/renderer\.js\?v=1311/);
-  assert.match(build,/release='1311'/);assert.match(build,/proving-ground-labs/);assert.match(build,/\.js\?v=\$\{release\}/);
+  assert.match(html,/const release = "1312"/);assert.match(html,/styles\.css\?v=1312/);assert.match(html,/params\.get\("dev"\) === "proving-ground"/);assert.match(html,/import\(\`\$\{entry\}\?v=\$\{release\}\`\)/);
+  assert.match(sw,/CACHE_PREFIX = "infinite-corridor-"/);assert.match(sw,/`\$\{CACHE_PREFIX\}v1312`/);assert.match(sw,/styles\.css\?v=1312/);assert.match(sw,/proving-ground-labs\.js\?v=1312/);assert.match(sw,/dungeon-framework\.js\?v=1312/);assert.match(sw,/renderer\.js\?v=1312/);
+  assert.match(build,/release='1312'/);assert.match(build,/proving-ground-labs/);assert.match(build,/\.js\?v=\$\{release\}/);
   assert.doesNotThrow(()=>new Script(sw),"normal-play service worker parses");
   assert.doesNotThrow(()=>new Script(readFileSync(new URL("../proving-ground/sw.js",import.meta.url),"utf8")),"Proving Ground service worker parses");
 });
@@ -2446,7 +2447,7 @@ test("development server serves versioned assets and rejects traversal",async(t)
 });
 
 test("Atlas opening tap cannot immediately activate travel controls",()=>{
-  const main=readFileSync(new URL("../src/main.ts",import.meta.url),"utf8");
+  const main=mainSource();
   assert.equal((main.match(/\$\("#mapTravel"\)\.onclick/g)||[]).length,1);
   assert.match(main,/atlasOpenedAt = performance\.now\(\)/);
   assert.match(main,/performance\.now\(\) - atlasOpenedAt < 500/);
@@ -2475,19 +2476,19 @@ test("tiered inventory affixes are visible mechanical sortable and auto-salvage 
   const strong={...generateItem("strong",15),power:20,tier:"relic",affixes:[{id:"attack",value:7}]},iron=s.materials.cinderIron;
   const stored=storeInventoryItem(s,strong);assert.equal(stored.stored,true);assert.equal(s.inventory.length,EQUIPMENT_CAPACITY);assert.ok(s.inventory.some(q=>q.id===strong.id));assert.equal(stored.iron,1);assert.equal(s.materials.cinderIron,iron+1);/* tool rounds (2026-11-11): a full pack's salvage pays the tier's iron again (a common piece: 1); release 663 paid none */
   const n=s.inventory.length,manual=salvageInventoryItem(s,0);assert.ok(manual.iron>=1);assert.equal(s.inventory.length,n-1);
-  const main=readFileSync(new URL("../src/main.ts",import.meta.url),"utf8");assert.match(main,/inventoryView[\s\S]*slotFilter[\s\S]*tierFilter[\s\S]*sortFilter/);assert.match(main,/describeAffixes/);
+  const main=mainSource();assert.match(main,/inventoryView[\s\S]*slotFilter[\s\S]*tierFilter[\s\S]*sortFilter/);assert.match(main,/describeAffixes/);
 });
 
 test("inventory comparisons mark every improved and reduced equipped stat independently",()=>{
   const equipped={slot:"charm",power:6,affixes:[{id:"movement",value:.12},{id:"reach",value:.08}]},candidate={slot:"charm",power:8,affixes:[{id:"movement",value:.05},{id:"ward",value:.09}]},stats=compareItemStats(candidate,equipped),byId=Object.fromEntries(stats.map(q=>[q.id,q]));
   assert.equal(byId.power.direction,"up");assert.equal(byId.movement.direction,"down");assert.equal(byId.reach.direction,"down");assert.equal(byId.ward.direction,"up");assert.equal(byId.ward.formatted,"9%");
-  const main=readFileSync(new URL("../src/main.ts",import.meta.url),"utf8"),css=readFileSync(new URL("../styles.css",import.meta.url),"utf8");assert.match(main,/compareItemStats\(item,save\.equipment\[item\.slot\]\)/);assert.match(main,/↑ /);assert.match(main,/↓ /);assert.match(css,/\.stat-up[\s\S]*#91d79a/);assert.match(css,/\.stat-down[\s\S]*#e58c87/);
+  const main=mainSource(),css=readFileSync(new URL("../styles.css",import.meta.url),"utf8");assert.match(main,/compareItemStats\(item,save\.equipment\[item\.slot\]\)/);assert.match(main,/↑ /);assert.match(main,/↓ /);assert.match(css,/\.stat-up[\s\S]*#91d79a/);assert.match(css,/\.stat-down[\s\S]*#e58c87/);
 });
 
 test("manual waypoint and guidance share one compact compass without replacing each other",()=>{
-  const html=readFileSync(new URL("../index.html",import.meta.url),"utf8"),main=readFileSync(new URL("../src/main.ts",import.meta.url),"utf8"),style=readFileSync(new URL("../styles.css",import.meta.url),"utf8");
+  const html=readFileSync(new URL("../index.html",import.meta.url),"utf8"),main=mainSource(),style=readFileSync(new URL("../styles.css",import.meta.url),"utf8");
   assert.match(html,/id="navCompass"[\s\S]*id="navGuidanceArrow"[\s\S]*id="navManualArrow"/);
-  assert.match(main,/function navigationTargets\(\)[\s\S]*activeHuntId[\s\S]*save\.manualWaypoint[\s\S]*guidance[\s\S]*manual/);
+  assert.match(main,/function navigationTargets\(\)[\s\S]*save\.manualWaypoint[\s\S]*guidance[\s\S]*manual/);assert.match(main,/activeHuntId/); // menu split: activeHuntId (activeQuests) now lives in menu-journal.ts, after main.ts in mainSource(), so the order is checked without it
   assert.match(html,/id="mapWaypoint"/);assert.match(main,/\$\("#mapWaypoint"\)\.onclick/);assert.match(main,/save\.manualWaypoint=same\?null:\{kind:"section",area:"overworld"/);
   assert.match(main,/Math\.atan2\(dy,dx\)[\s\S]*updateNavigationCompass\(\)/);
   assert.match(style,/\.nav-compass\s*\{[\s\S]*position:\s*absolute[\s\S]*border-radius:\s*50%/);
@@ -2510,7 +2511,7 @@ test("elite combatants are genuinely boss-scale but remain below Gate Revenant t
 
 test("save v11 migration preserves old progress and initializes elite contracts",()=>{const old=freshSave();old.version=9;delete old.elites;old.currency=77;const s=migrateSave(old);assert.equal(s.version,SAVE_VERSION);assert.equal(s.currency,77);assert.equal(s.elites.contracts.vesperwing.state,'available');assert.equal(s.materials.weaponSphere,0);assert.equal(s.viewport.schema,VIEWPORT_SCHEMA)});
 
-test("elite journal art is bundled and release build includes the elite module",()=>{const main=readFileSync(new URL('../src/main.ts',import.meta.url),'utf8'),css=readFileSync(new URL('../styles.css',import.meta.url),'utf8'),build=readFileSync(new URL('../scripts/build.mjs',import.meta.url),'utf8'),sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');assert.match(main,/ELITE_PORTRAITS/);assert.match(css,/elite-bestiary-atlas-v1-wide\.png/);assert.match(build,/'elites'/);assert.match(sw,/elite-bestiary-atlas-v1-wide\.png/)});
+test("elite journal art is bundled and release build includes the elite module",()=>{const main=mainSource(),css=readFileSync(new URL('../styles.css',import.meta.url),'utf8'),build=readFileSync(new URL('../scripts/build.mjs',import.meta.url),'utf8'),sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');assert.match(main,/ELITE_PORTRAITS/);assert.match(css,/elite-bestiary-atlas-v1-wide\.png/);assert.match(build,/'elites'/);assert.match(sw,/elite-bestiary-atlas-v1-wide\.png/)});
 
 test("rare gate predators alone can carry aggro through a dungeon exit",()=>{
   const s=freshSave();let id=null;
@@ -2550,12 +2551,12 @@ test("ambient fauna stay sparse, deterministic, passive, and recognizable",()=>{
 });
 
 test("danger waymarks fill only their forward corner while other silhouettes point naturally",()=>{
-  const main=readFileSync(new URL("../src/main.ts",import.meta.url),"utf8"),renderer=readFileSync(new URL("../src/renderer.ts",import.meta.url),"utf8");
+  const main=mainSource(),renderer=readFileSync(new URL("../src/renderer.ts",import.meta.url),"utf8");
   assert.match(renderer,/if\(signalKind==='danger'\).*lineTo\(s\*\.07,-s\*\.09\).*lineTo\(s\*\.07,s\*\.09\)/);assert.doesNotMatch(renderer,/lineTo\(s\*\.43,0\)/);assert.match(main,/open side of the ring faces the route/);assert.match(main,/vertex where the two lines meet points toward the crossing/);assert.match(main,/corner filled with a red wedge faces the route/);assert.match(main,/open end of the spiral faces the route/);assert.match(main,/canvas\.width=canvas\.height=96/);
 });
 
 test("Map defaults to a bounded dungeon floor plan and toggles simply to the Corridor Atlas",()=>{
-  const main=readFileSync(new URL("../src/main.ts",import.meta.url),"utf8"),html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+  const main=mainSource(),html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
   assert.match(html,/id="mapTitle"/);assert.match(html,/id="mapModeToggle"/);assert.match(html,/id="mapLegend"/);
   assert.match(main,/function drawDungeonMap/);assert.match(main,/cols=game\.map\.width\|\|24/);assert.match(main,/rows=game\.map\.height/);assert.match(main,/game\.map\.tiles/);assert.match(main,/game\.map\.objects/);assert.match(main,/game\.player\.x/);assert.match(main,/mapMode = game\.area === "dungeon" \? "dungeon" : "atlas"/);assert.match(main,/mapMode=mapMode==="dungeon"\?"atlas":"dungeon"/);assert.match(main,/local\?"Atlas":"Dungeon Map"/);assert.match(main,/if\(mapMode==="dungeon"\)return/);
 });
@@ -2580,7 +2581,7 @@ test("roadside shelters vary from timber shacks to masonry houses and miniature 
 test("Vela sells the Crossing Sigil and trade failures remain visible in the shop",async()=>{
   const {buyFromVela}=await import('../src/game.ts'),s=freshSave();s.currency=100;
   const result=buyFromVela(s,'crossingSigil');assert.equal(result.ok,true);assert.equal(s.consumables.crossingSigil,1);
-  const main=readFileSync(new URL('../src/main.ts',import.meta.url),'utf8');assert.match(main,/game\.message \? ` \$\{game\.message\}`/);
+  const main=mainSource();assert.match(main,/game\.message \? ` \$\{game\.message\}`/);
 });
 
 test("ranged creatures use restrained deterministic projectile patterns",()=>{
@@ -2591,25 +2592,25 @@ test("ranged creatures use restrained deterministic projectile patterns",()=>{
 });
 
 test("Atlas exposes every activated Wayglass as an explicit fast-travel destination",()=>{
- const html=readFileSync(new URL('../index.html',import.meta.url),'utf8'),main=readFileSync(new URL('../src/main.ts',import.meta.url),'utf8');
+ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8'),main=mainSource();
  assert.match(html,/id="mapWayglassSelect"/);assert.match(main,/Object\.entries\(save\.checkpoints\|\|\{\}\)/);assert.match(main,/function selectedWayglassKey/);assert.match(main,/mapWayglassSelect"\)\.onchange/);assert.match(main,/game\.travelToCheckpoint\(save\.checkpoints\?\.\[key\] \? key : null\)/);
 });
 
 test("supply caches cannot masquerade as Wayglass travel points",()=>{
  const region=generateRegion("CINDER-VERGE-47",0,-2,1),cache=region.objects.find(o=>o.kind==="supplyCache");assert.ok(cache);assert.equal(region.objects.some(o=>o.kind==="checkpoint"),false);
  const sites=sectionSites("CINDER-VERGE-47",0,-2,1);assert.ok(sites.some(o=>o.kind==="supplyCache"&&o.name==="Supply Cache"));assert.equal(sites.some(o=>o.kind==="checkpoint"),false);
- const renderer=readFileSync(new URL("../src/renderer.ts",import.meta.url),"utf8"),main=readFileSync(new URL("../src/main.ts",import.meta.url),"utf8");assert.match(renderer,/kind === "chest" \|\| kind === "cache" \|\| kind === "supplyCache"/);assert.match(main,/kind==="supplyCache"\?"cache"/);assert.match(main,/cache:"#d7b96f"/);
+ const renderer=readFileSync(new URL("../src/renderer.ts",import.meta.url),"utf8"),main=mainSource();assert.match(renderer,/kind === "chest" \|\| kind === "cache" \|\| kind === "supplyCache"/);assert.match(main,/kind==="supplyCache"\?"cache"/);assert.match(main,/cache:"#d7b96f"/);
 });
 
 test("Singing Arrays are intermediate rest points without becoming fast-travel Wayglasses",()=>{
- const main=readFileSync(new URL("../src/main.ts",import.meta.url),"utf8");
+ const main=mainSource();
  assert.match(main,/o\.kind==="shrine"[\s\S]*REST POINT REACHED[\s\S]*save\.activeCheckpoint=/);
  assert.match(main,/respawn updated; no fast travel/);
  assert.doesNotMatch(main,/save\.checkpoints\[.*shrine/);
 });
 
 test("Atlas and Journal share the exact landmark symbol vocabulary",()=>{
- const main=readFileSync(new URL("../src/main.ts",import.meta.url),"utf8"),html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+ const main=mainSource(),html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
  for(const label of ["Wayglass","Singing Array","Crossing / Glass Kiln","Town","District / Ruin","Major Danger","Unusual Site"])assert.match(main,new RegExp(label.replace("/","\\/"))); // release 213: supply caches and shelters are no longer Atlas symbols (Tim); towns are
  assert.match(main,/function drawAtlasGlyph/);assert.match(main,/function atlasMark/);assert.match(main,/renderAtlasLegend/);assert.match(html,/id="mapLegend"/);
 });
@@ -2625,27 +2626,27 @@ test("Reach is a build-wide melee and projectile distance stat",()=>{
  const s=freshSave();s.equipment.primary.affixes=[{id:"reach",value:.1}];s.equipment.secondary={id:"spark-coil",name:"Spark Coil",slot:"secondary",power:3,affixes:[{id:"reach",value:.25}]};s.equipment.charm={name:"Quiet Compass",slot:"charm",power:1,affixes:[{id:"reach",value:.15}]};
  assert.equal(characterStats(s).attackReach,.5);
  const g=new Game(s,0);assert.equal(g.fireSecondary(100,{x:1,y:0}),true);assert.ok(Math.abs(g.projectiles[0].life-2.4)<1e-9);
- const items=readFileSync(new URL("../src/items.ts",import.meta.url),"utf8"),main=readFileSync(new URL("../src/main.ts",import.meta.url),"utf8");assert.match(items,/secondary:\['attack','reach'\]/);assert.match(items,/labels=\{power:'Power',attack:'Attack',reach:'Reach'/);assert.match(main,/Reach does not enlarge explosions or spell areas/);
+ const items=readFileSync(new URL("../src/items.ts",import.meta.url),"utf8"),main=mainSource();assert.match(items,/secondary:\['attack','reach'\]/);assert.match(items,/labels=\{power:'Power',attack:'Attack',reach:'Reach'/);assert.match(main,/Reach does not enlarge explosions or spell areas/);
 });
 
 test("Journal groups encountered variants by creature and opens a large portrait viewer",()=>{
- const html=readFileSync(new URL("../index.html",import.meta.url),"utf8"),main=readFileSync(new URL("../src/main.ts",import.meta.url),"utf8");
+ const html=readFileSync(new URL("../index.html",import.meta.url),"utf8"),main=mainSource();
  assert.match(html,/id="creatureViewer"[\s\S]*id="creatureViewerCanvas"/);assert.match(main,/function creatureVariants\(kind,baseName\)/);assert.match(main,/filter\(v=>v\.kind===kind/);assert.match(main,/trait-badge trait-/);assert.match(main,/function openCreatureViewer/);assert.match(main,/imageSmoothingEnabled=false/);assert.doesNotMatch(main,/if\(mode==="creatures"\)for\(const \[id,v\]/);
 });
 
 test("Journal glossary explains Power Attack Reach and area terminology",()=>{
- const main=readFileSync(new URL("../src/main.ts",import.meta.url),"utf8");
+ const main=mainSource();
  for(const term of ["Power","Attack","Reach","Blast radius","Spell radius","Resistance"])assert.ok(main.includes(`["${term}"`));
  assert.match(readFileSync(new URL("../src/atlas-view.ts",import.meta.url),"utf8"),/glossary: Object\.freeze\(\{ sub: "key", focus: "glossary" \}\)/);/* menus phase 5: under World → Map key */assert.match(main,/Combat and equipment terms/);
 });
 
 test("encountered places carry bounded visual sigils and expandable Corridor lore",()=>{
- const main=readFileSync(new URL("../src/main.ts",import.meta.url),"utf8");
+ const main=mainSource();
  assert.match(main,/const PLACE_LORE=/);assert.match(main,/Root-Sunk Cistern stored coolant and drinking water/);assert.match(main,/function placeMark\(id\)/);assert.match(main,/function placeDetails\(id,entry\)/);assert.match(main,/mode==="places"[\s\S]*placeMark\(id\)[\s\S]*placeDetails\(id,entry\)/);
 });
 
 test("Features and Symbols tabs have distinct scopes without duplicated presentation",()=>{
- const main=readFileSync(new URL("../src/main.ts",import.meta.url),"utf8");
+ const main=mainSource();
  assert.match(main,/"Encountered features"/);assert.match(main,/"Map symbols and controls"/);/* menus phase 5: World → Regions & places and World → Map key, not Journal tabs */assert.match(main,/A universal reference for reading the Atlas/);assert.match(main,/FIELD FUNCTION —/);assert.match(main,/VISUAL CUE —/);assert.match(main,/CORRIDOR RECORD —/);assert.match(main,/const FEATURE_LORE=/);assert.match(main,/const FEATURE_VISUAL=/);assert.match(main,/id==="trap:fire"/);assert.match(main,/id==="trap:spikes"/);assert.match(main,/id==="bossCue"/);assert.match(main,/function featureDetails\(id,entry\)/);
 });
 
@@ -2738,7 +2739,7 @@ test("resonant and lost-bearer stories resolve through mechanisms and reunion wi
  {const{s,g,id}=gameForStory("lost-bearer-v1"),before=s.materials.weaponSphere,relic=g.map.objects.find(o=>o.kind==="storyRelic"),ghost=g.map.objects.find(o=>o.kind==="storyGhost");Object.assign(g.player,{x:relic.x,y:relic.y});g.interact("collect",relic.id);Object.assign(g.player,{x:ghost.x,y:ghost.y});g.interact("listen",ghost.id);assert.equal(deepDungeonProgress(s,id).story.completed,true);assert.equal(s.materials.weaponSphere,before+1);assert.match(g.message,/reunite/)}
 });
 
-test("deep expedition journal and build expose schema records without revealing undiscovered stories",()=>{const main=readFileSync(new URL("../src/main.ts",import.meta.url),"utf8"),build=readFileSync(new URL("../scripts/build.mjs",import.meta.url),"utf8"),sw=readFileSync(new URL("../sw.js",import.meta.url),"utf8");assert.match(main,/Deep expeditions/);assert.match(main,/No formal story has been discovered here/);assert.match(main,/completedObjectiveIds/);assert.match(build,/deep-dungeons/);assert.match(sw,/deep-dungeons\.js/) });
+test("deep expedition journal and build expose schema records without revealing undiscovered stories",()=>{const main=mainSource(),build=readFileSync(new URL("../scripts/build.mjs",import.meta.url),"utf8"),sw=readFileSync(new URL("../sw.js",import.meta.url),"utf8");assert.match(main,/Deep expeditions/);assert.match(main,/No formal story has been discovered here/);assert.match(main,/completedObjectiveIds/);assert.match(build,/deep-dungeons/);assert.match(sw,/deep-dungeons\.js/) });
 
 test("descent and fortress expose deterministic stable playable level maps",()=>{
  for(const archetype of ["descent","fortress"]){const id=deepV2Id("LEVELS",1,7,-9,archetype),levels=deepV2Levels(id);assert.ok(levels.length>=2);assert.equal(new Set(levels.map(q=>q.stableId)).size,levels.length);for(const level of levels){const a=generateDeepV2Dungeon("LEVELS",id,{levelId:level.id}),b=generateDeepV2Dungeon("LEVELS",id,{levelId:level.id});assert.deepEqual(a,b);assert.equal(a.levelId,level.id);assert.equal(a.levelStableId,level.stableId);assert.equal(a.multiLevel,true);assert.ok(reachableDungeonCells(a,a.entry).size>100)}}
@@ -2880,7 +2881,7 @@ test("slot write coordinator never crosses snapshots between slots",async()=>{
 test("new journey transition saves only the prior occupied journey and activates after durable creation",async()=>{const calls=[],activate=[],create=async(slot,options)=>{calls.push(["create",slot,options.name]);return{slot}},saveCurrent=async()=>calls.push(["save-current"]),flush=async()=>calls.push(["flush"]);await commitNewJourneyTransition({activeSlot:1,targetSlot:2,targetEmpty:true,options:{name:"Second"},saveCurrent,flush,create,activate:slot=>activate.push(slot)});assert.deepEqual(calls,[["save-current"],["flush"],["create",2,"Second"]]);assert.deepEqual(activate,[2]);calls.length=0;activate.length=0;await commitNewJourneyTransition({activeSlot:2,targetSlot:2,targetEmpty:true,options:{name:"Fresh"},saveCurrent,flush,create,activate:slot=>activate.push(slot)});assert.deepEqual(calls,[["flush"],["create",2,"Fresh"]]);assert.deepEqual(activate,[2])});
 test("failed journey persistence never changes the active slot",async()=>{let active=1;await assert.rejects(()=>commitNewJourneyTransition({activeSlot:1,targetSlot:2,targetEmpty:true,options:{},saveCurrent:async()=>{},flush:async()=>{},create:async()=>{throw new Error("storage denied")},activate:slot=>{active=slot}}),/storage denied/);assert.equal(active,1)});
 test("rapid journey creation is single-flight and releases after completion",async()=>{const gate=createExclusiveOperation();let release;const held=new Promise(resolve=>{release=resolve}),first=gate.run(async()=>{await held;return"created"}),second=await gate.run(async()=>"duplicate");assert.equal(second.busy,true);release();assert.deepEqual(await first,{ok:true,value:"created"});assert.equal(gate.busy,false)});
-test("journey creation and rename use in-panel forms without native prompt or stale-slot overwrite",()=>{const main=readFileSync(new URL("../src/main.ts",import.meta.url),"utf8");assert.match(main,/function renderJourneyCreator/);assert.match(main,/function renderJourneyRename/);assert.match(main,/commitNewJourneyTransition/);assert.match(main,/targetEmpty:meta\.empty/);assert.doesNotMatch(main,/prompt\(/);assert.match(main,/confirmInput\.onchange/);assert.match(main,/New journey was not created/);assert.match(main,/Journey switch failed/)});
+test("journey creation and rename use in-panel forms without native prompt or stale-slot overwrite",()=>{const main=mainSource();assert.match(main,/function renderJourneyCreator/);assert.match(main,/function renderJourneyRename/);assert.match(main,/commitNewJourneyTransition/);assert.match(main,/targetEmpty:meta\.empty/);assert.doesNotMatch(main,/prompt\(/);assert.match(main,/confirmInput\.onchange/);assert.match(main,/New journey was not created/);assert.match(main,/Journey switch failed/)});
 
 test("global settings normalize safe mobile quality without touching saves",()=>{
   const settings=normalizeSettings({quality:"nonsense",controlSensitivity:99,safeMode:true});
@@ -2890,7 +2891,7 @@ test("global settings normalize safe mobile quality without touching saves",()=>
 });
 
 test("overworld compass reuses active-section waymarks instead of regenerating neighboring regions per frame",()=>{
-  const main=readFileSync(new URL("../src/main.ts",import.meta.url),"utf8"),body=main.slice(main.indexOf("function navigationTargets()"),main.indexOf("function updateNavigationArrow("));
+  const main=mainSource(),body=main.slice(main.indexOf("function navigationTargets()"),main.indexOf("function updateNavigationArrow("));
   assert.doesNotMatch(body,/wayfindingCues\(|generateRegion\(|drawMap\(|persist\(/);assert.match(body,/navigationCache\.map===game\.map&&navigationCache\.key===key/);assert.match(body,/game\.map\.objects\.filter\(q=>q\.kind==="wayfindingCue"\)/);assert.match(main,/source: "cached-dual-targets"/);
 });
 
@@ -2910,7 +2911,7 @@ test("presentation tiers reduce actual overworld weather and ambient work",()=>{
 });
 
 test("deleting the active journey switches slots and reloads before another autosave",()=>{
-  const main=readFileSync(new URL("../src/main.ts",import.meta.url),"utf8");
+  const main=mainSource();
   assert.match(main,/await flushSaves\(\);await deleteJourney\(meta\.slot\)/);
   assert.match(main,/if\(meta\.slot===active\)\{setActiveSlot\([\s\S]+?location\.reload\(\);return\}/);
 });
@@ -2923,7 +2924,7 @@ test("camera culling includes visible actors and intersecting structures only",(
 });
 
 test("mobile frame work uses one loop while smooth HUD values remain full-rate",()=>{
-  const main=readFileSync(new URL("../src/main.ts",import.meta.url),"utf8");
+  const main=mainSource();
   assert.equal((main.match(/requestAnimationFrame\(frame\)/g)||[]).length,2);
   assert.doesNotMatch(main,/requestAnimationFrame\(loop\)/);
   assert.match(main,/nextSlowUiRefresh = now \+ 100/);
@@ -2969,7 +2970,7 @@ test("deep physical shortcuts seal and open complete traversable cuts",()=>{
 });
 
 test("pause escape, Viewport metadata, render restoration, and failed travel have explicit safe paths",()=>{
-  const main=readFileSync(new URL("../src/main.ts",import.meta.url),"utf8");
+  const main=mainSource();
   assert.match(main,/pausePanel\.addEventListener\("cancel",\(event\)=>event\.preventDefault\(\)\)/);
   assert.doesNotMatch(main,/meta\.textContent=q\.kind==='hunt'\?q\.kind/);
   assert.match(main,/function render\([\s\S]*?renderObjectPredicate \|\|=[\s\S]*?baseRender[\s\S]*?\} finally \{/);
@@ -2994,7 +2995,7 @@ test("renderer culls section actors roofs hazards and ambient markers to the cam
 });
 
 test("phone diagnostics are opt-in and report frame pacing rather than average FPS alone",()=>{
-  const main=readFileSync(new URL("../src/main.ts",import.meta.url),"utf8");
+  const main=mainSource();
   assert.match(main,/new URLSearchParams\(location\.search\)\.has\("perf"\)/);
   assert.match(main,/globalThis\.corridorPerfReport/);
   assert.match(main,/median: percentile\(values, \.5\)/);
@@ -3014,7 +3015,7 @@ test("overworld simulation keeps nearby and dangerous enemies active while dorma
 });
 
 test("overworld performance caches structure geometry and failed chase retries",()=>{
-  const renderer=readFileSync(new URL("../src/renderer.ts",import.meta.url),"utf8"),game=readFileSync(new URL("../src/game.ts",import.meta.url),"utf8"),main=readFileSync(new URL("../src/main.ts",import.meta.url),"utf8");
+  const renderer=readFileSync(new URL("../src/renderer.ts",import.meta.url),"utf8"),game=readFileSync(new URL("../src/game.ts",import.meta.url),"utf8"),main=mainSource();
   assert.match(renderer,/const structureRenderCache = new WeakMap/);
   assert.match(renderer,/function mapObjectLists\(map\)/);
   assert.match(game,/ai\.pathRetryAt=now\+350/);
@@ -3054,8 +3055,8 @@ test("runtime discovery persists per level and Proving Ground exposes safe dunge
 
 test("ordinary dungeon death returns to its real entrance on traversable ground",()=>{const s=freshSave(),id="dungeon:CINDER-VERGE-47:g1:8:9:hollow";s.session.activeDungeonId=id;s.session.dungeonReturn={rx:8,ry:9,x:10,y:10};const g=new Game(s,0);g.loadArea("dungeon",false);assert.equal(g.map.generatorVersion,5);g.player.hp=0;g.update(.016,idle(),1000);assert.equal(g.area,"dungeon");assert.deepEqual([g.player.x,g.player.y],[g.map.entry.x,g.map.entry.y]);assert.equal(footprintOpen(g.map,g.map.width,g.player.x,g.player.y),true);assert.equal(dungeonTileVisibility(g.map,g.player.x,g.player.y),"visible")});
 
-test("dungeon renderer and Atlas suppress undiscovered tiles objects and enemies",()=>{const renderer=readFileSync(new URL("../src/renderer.ts",import.meta.url),"utf8"),main=readFileSync(new URL("../src/main.ts",import.meta.url),"utf8");assert.match(renderer,/dungeonTileVisibility/);assert.match(renderer,/discoveredInDungeon\(g,e\)/);assert.match(renderer,/discoveredInDungeon\(g,o\)/);assert.match(main,/dungeonTileVisibility\(map,tile\.x,tile\.y\)/);assert.match(main,/dungeonPointDiscovered\(map,o\)/)});
-test("dungeon overlay geometry does not leak silhouettes from unrevealed cards",()=>{const main=readFileSync(new URL("../src/main.ts",import.meta.url),"utf8");assert.match(main,/dungeonPointDiscovered\(game\.map,e\)/);assert.match(main,/dungeonPointDiscovered\(game\.map,o\)/);const effects=readFileSync(new URL("../src/combat-visuals.ts",import.meta.url),"utf8");assert.match(effects,/dungeonPointDiscovered\(game\.map,p\)/);assert.doesNotMatch(activeDungeonEnemies.toString(),/dungeonPointDiscovered/,"undiscovered enemies may still roam into a revealed card")});
+test("dungeon renderer and Atlas suppress undiscovered tiles objects and enemies",()=>{const renderer=readFileSync(new URL("../src/renderer.ts",import.meta.url),"utf8"),main=mainSource();assert.match(renderer,/dungeonTileVisibility/);assert.match(renderer,/discoveredInDungeon\(g,e\)/);assert.match(renderer,/discoveredInDungeon\(g,o\)/);assert.match(main,/dungeonTileVisibility\(map,tile\.x,tile\.y\)/);assert.match(main,/dungeonPointDiscovered\(map,o\)/)});
+test("dungeon overlay geometry does not leak silhouettes from unrevealed cards",()=>{const main=mainSource();assert.match(main,/dungeonPointDiscovered\(game\.map,e\)/);assert.match(main,/dungeonPointDiscovered\(game\.map,o\)/);const effects=readFileSync(new URL("../src/combat-visuals.ts",import.meta.url),"utf8");assert.match(effects,/dungeonPointDiscovered\(game\.map,p\)/);assert.doesNotMatch(activeDungeonEnemies.toString(),/dungeonPointDiscovered/,"undiscovered enemies may still roam into a revealed card")});
 test("deterministic dungeon hazards vary while preserving safe critical spaces",()=>{const types=new Set();for(const recipe of ["hollow","cistern","kiln"])for(let variant=0;variant<12;variant++){const a=generateUnifiedDungeon("TRAP-PACK",`trap:${recipe}:${variant}`,recipe,{sizeProfile:"standard",variant}),b=generateUnifiedDungeon("TRAP-PACK",`trap:${recipe}:${variant}`,recipe,{sizeProfile:"standard",variant}),hazards=a.objects.filter(o=>o.kind==="trap");assert.deepEqual(hazards,b.objects.filter(o=>o.kind==="trap"));assert.ok(hazards.length>=3&&hazards.length<=5,`${recipe}:${variant} hazards ${hazards.length}`);for(const trap of hazards){types.add(trap.trapType);assert.ok(!a.tiles[trap.y*a.width+trap.x].blocked);assert.ok(Math.hypot(trap.x-a.entry.x,trap.y-a.entry.y)>=6||!trap.id.includes(":hazard:"));for(const point of [...(a.objectives||[]),...a.enemySpawns.filter(e=>e.boss)])assert.ok(Math.hypot(trap.x-point.x,trap.y-point.y)>=3||!trap.id.includes(":hazard:"))}}assert.deepEqual([...types].sort(),["fire","spikes"])});
 test("ordinary dungeon recipes have distinct masonry and floor identities",()=>{const renderer=readFileSync(new URL("../src/renderer.ts",import.meta.url),"utf8"),pairs=[];for(const recipe of ["hollow","cistern","kiln"]){for(const generator of [(r)=>generateVariedDungeon("IDENTITY",`identity:v3:${r}`,r),(r)=>generateUnifiedDungeon("IDENTITY",`identity:v4:${r}`,r,{sizeProfile:"standard",variant:2})]){const map=generator(recipe),kinds=new Set(map.tiles.map(t=>t.kind));assert.ok(kinds.has(`${recipe}Wall`),`${recipe} wall`);assert.ok(kinds.has(`${recipe}Floor`),`${recipe} floor`);assert.equal(map.diagnostic.visualIdentity,`${recipe}-masonry`);pairs.push(`${recipe}Wall:${recipe}Floor`)}}assert.equal(new Set(pairs).size,3);for(const kind of ["hollowWall","hollowFloor","cisternWall","cisternFloor","kilnWall","kilnFloor"])assert.match(renderer,new RegExp(`t\\.kind===\\"${kind}\\"`))});
 test("Hollow Relay walls retain a strong luminance separation from floors",()=>{const renderer=readFileSync(new URL("../src/renderer.ts",import.meta.url),"utf8");assert.match(renderer,/hollowFloor: \["#46575a", "#53666a"\]/);assert.match(renderer,/hollowWall: \["#101619", "#20292d"\]/);assert.match(renderer,/t\.kind==="hollowWall"[^\n]+#05090b55/)});

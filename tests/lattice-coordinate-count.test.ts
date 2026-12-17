@@ -10,6 +10,7 @@ import { listenerFelled, ensureFarArray } from '../src/far-array.ts';
 import { APERTURE_BANDS } from '../src/items.ts';
 import { freshSave, migrateSave } from '../src/types.ts';
 
+import { mainSource } from "./main-source.ts";
 const reload = (s) => migrateSave(JSON.parse(JSON.stringify(s)));
 // The shape of Tim's journey: three kills paid one by one before the v2 cut-over (4 + 5 + 6 = 15), Gate 4 reached through
 // them, three slots bought (4 + 4 + 5 = 13), and three v2 kills since, each one piece of Gate 4 (3/5).
@@ -52,7 +53,7 @@ test('with every slot unlocked it says so instead of a cost', () => {
 });
 
 test('the count shows on the kill message, the Lattice screen and the Far Gate', () => {
-  const game = readFileSync(new URL('../src/game.ts', import.meta.url), 'utf8'), main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+  const game = readFileSync(new URL('../src/game.ts', import.meta.url), 'utf8'), main = mainSource();
   const note = game.match(/function latticeNote\(save\) \{[^\n]*/)?.[0] || ''; assert.match(note, /: ` \$\{latticeCountLine\(save, \{ short: true \}\)\}`/, 'a kill that pays nothing still says the count');
   assert.match(main, /arcanumShell\('lattice','Transit Lattice',latticeCountLine\(save\)\)/);
   const far = main.slice(main.indexOf('function renderFarGate('), main.indexOf('function renderFarGate(') + 8000); assert.match(far, /latticeCountLine\(save\)/);

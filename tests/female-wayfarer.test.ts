@@ -9,6 +9,7 @@ import { namedFresh } from '../src/persistence.ts';
 import { decodeCloseViewHero, closeViewHeroBodyAsset, createHeroPoseState, createHeroFrame, sampleCloseViewHero, HERO_BODY_TRIANGLES, HERO_BRAID, HERO_FEMALE, HERO_PROPORTIONS, sculptHeroPoint } from '../src/close-view-hero.ts';
 import { STD_FEMALE, stdBraidSide } from '../src/renderer.ts';
 
+import { mainSource } from "./main-source.ts";
 const meta = JSON.parse(fs.readFileSync(new URL('../assets/wayfarer/rogue-v2.json', import.meta.url), 'utf8'));
 const file = fs.readFileSync(new URL('../assets/wayfarer/rogue-v2.bin', import.meta.url));
 const male = decodeCloseViewHero(meta, file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength)), female = closeViewHeroBodyAsset(male, 'female');
@@ -37,7 +38,7 @@ test('the creator\'s body choice is stored with the weapon and tool and persists
   assert.equal(namedFresh('Default', 'BODY-SEED').wayfarer.body, 'male');
   assert.equal(namedFresh('Odd', 'BODY-SEED', { body: 'x' }).wayfarer.body, 'male');
   // the creator asks it beside the weapon and tool, and passes it on; Options -> System can change it later
-  const main = fs.readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+  const main = mainSource();
   assert.match(main, /body=startBodyGroup\(\),choices=\[mode\.box,body\.box,weapon\.box,tool\.box\]/);
   assert.match(main, /weapon:weapon\.value\(\),tool:tool\.value\(\),body:body\.value\(\)/);
   assert.doesNotMatch(main, /wayfarerBodyRow/, 'Tim 2026-11-28: the body changes only at Oren or a town Keeper, for marks');

@@ -18,6 +18,7 @@ import { secondFootprintsIn, SECOND_WAYFARER } from '../src/second-wayfarer.ts';
 import { threadIn, THREADS, THREAD_ORDER, threadsDone } from '../src/threads.ts';
 import { knownLore, runHunterTool } from '../src/hunter-rules.ts';
 
+import { mainSource } from "./main-source.ts";
 const src = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const fresh = (seed = 'UNCUT') => { const s = freshSave(); s.seed = seed; return s; };
 const keyLines = (s) => s.narrative.journal.filter((j) => j.recordId === 'watcher-key' || String(j.recordId).startsWith('watcher-ward:'));
@@ -202,7 +203,7 @@ test('the spider knows the key only once it is held, and only the wards that are
 });
 
 test('wired into the game, the Journal, the save and the bible', () => {
-  const game = src('src/game.ts'), main = src('src/main.ts'), types = src('src/types.ts');
+  const game = src('src/game.ts'), main = mainSource(), types = src('src/types.ts');
   for (const w of ['bells', 'chain', 'pages', 'second', 'threads', 'pentagon']) assert.match(game, new RegExp(`this\\.watcherKey\\("${w}"\\)`), w);
   assert.match(game, /watcherBeat\(this\.save, "ring"\)/); assert.match(game, /watcherBeat\(this\.save, "fold"\)/); assert.match(game, /watcherMural\(this\.save\)/);
   assert.match(main, /watcherKeyStatus\(save\)/); assert.match(main, /watcherKeyOwed\(save\)/);

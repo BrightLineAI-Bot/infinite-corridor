@@ -12,6 +12,7 @@ import { WORLD_WAIT } from '../src/constellation.ts';
 import { APERTURE_BANDS } from '../src/items.ts';
 import { RELIQUARY } from '../src/world-routes.ts';
 
+import { mainSource } from "./main-source.ts";
 const load = (h) => migrateSave(JSON.parse(readFileSync(new URL(`./fixtures/paths-sim-${h}.json`, import.meta.url), 'utf8')));
 const clone = (s) => JSON.parse(JSON.stringify(s));
 const v1Save = (seed = 'PATHS') => { const s = freshSave(); s.seed = seed; return startJourney(s, {}); };
@@ -135,7 +136,7 @@ test('compass actions are the Journal\'s: the same follow for a quest, the same 
 test('message fix 1: a world-withheld extra node no longer reads "Learn Veil Guard first."', () => {
   const s = load('h10'); assert.ok(s.magicSkills.learned['veil-guard'] >= 1);
   const r = pathsReason(s, 'pocket-time'); assert.ok(r); assert.doesNotMatch(r, /Learn/); assert.match(r, /^Not found yet: the end of a story you have not begun/);
-  const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+  const main = mainSource();
   assert.match(main, /show\.extra&&worldWithheld\(save,show\.id\)\?pathsReason\(save,show\.id\)\|\|WORLD_WAIT/);
 });
 
@@ -157,14 +158,14 @@ test('message fix 3: the Listener is named where its rewards are', () => {
   assert.equal(bandOpensText(s, 13), 'Opens at the Infinite III band of the Aperture, once a Listener falls.');
   assert.equal(bandOpensText(s, 12), 'Opens at the Infinite II band of the Aperture.');
   const ahead = compendium(clone(s)).ahead.find((a) => a.label === 'Infinite III'); assert.equal(ahead.note, 'once a Listener falls');
-  const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+  const main = mainSource();
   assert.match(main, /show\.unlockTier\?bandOpensText\(save,show\.unlockTier\)/);
   assert.match(main, /Secondary forms open at the \$\{APERTURE_BANDS\[ALT_UNLOCK_TIER\]\.name\} band of the Aperture\$\{listenerGated/);
   assert.match(main, /It opens only once a Listener falls at the Far Gate/);
 });
 
 test('the Arcanum opens Paths as its first sub-tab, built only when opened', () => {
-  const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+  const main = mainSource();
   assert.match(main, /const ARCANUM_TABS=\[\['paths','Paths'\],\['constellation','Spells & Constellation'\]/);
   assert.match(main, /paths:\(\)=>openPaths\(\)/);
   assert.match(main, /function pathsCompass\(c\)\{if\(c\.follow\)chooseGuidance\(\{follow:c\.follow\}\);else if\(c\.pin\)\{compassPin=/);
