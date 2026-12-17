@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — Menus, phase 5: World and its Bestiary
+## Release 1311 — Menus, phase 5: World and its Bestiary
 
 Tim, 2026-12-17: "nobody pauses needing the bestiary"; "Build should be replaced with Arcanum" (the Arcanum holds spells, glyphs, echoes and passives, the Pack holds gear); "the buy buttons... should all be the same size". Phase 5 of the approved menu overhaul, on top of phases 1 to 4 (releases 1306 to 1310).
 
