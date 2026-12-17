@@ -68,7 +68,7 @@ import { compassCaption, noteFollow, leadDot } from "./leads.ts"; // Phase 4: le
 import { READINGS, bookProgress, readingAt, readingKnown, takeCompletedReading } from "./lore.ts";
 import { hamletStands, legacyMouthHamlet, hamletIdentity } from "./settlements.ts";
 import { linksKnown } from "./linked-dungeons.ts";
-import { ATLAS_PENTAGONS, knownPentagons, pentagonOnSection, pentagonAtlasText, pentagonCorners, pentagonAtlasRadius } from "./atlas-view.ts";
+import { ATLAS_PENTAGONS, knownPentagons, pentagonOnSection, pentagonAtlasText, pentagonCorners, pentagonAtlasRadius, gearCompare } from "./atlas-view.ts";
 import { zoneSections, ATLAS_ZOOM, clampZoom, sectionPixels, worldView, exploredSections, boundsOf, frame as frameSections, panStep, atlasPlaces, MAP_MARKS, mapMarkAt, toggleMapMark, dungeonWayfinding, dungeonNavigationDoors, MENU_HUB, menuBackStep, worldModeOf, renderDungeonWayfindingPanel, compassGuidance, compassQuest, seedHuntObjectives, objectiveKey, compassMenuModel, COMPASS_ARRIVAL, compassTargetArrived, compassArrivalState, compassArrivalReset, compassArrivalStep, COMPASS_RIBBON, RIBBON_CARDINALS, RIBBON_SLOTS, ribbonLayout, compassReadoutState, compassReadout, compassDistanceText, ribbonArc, nearbyPlaces, compassDiscovery, senseRadius } from "./atlas-view.ts";
 import { GLIMPSES, glimpseFor, witnessGlimpse } from "./glimpses.ts";
 import { startGlimpse, paintRule } from "./glimpse-render.ts";
@@ -148,9 +148,11 @@ const closePan = mountCloseViewControls(() => game, globalThis, { releaseMovemen
 CLOSE_VIEW_HOOKS.groundLayers.push((c, W, H, projectedShots) => { closeViewLayer.ctx = c; closeViewLayer.w = W; closeViewLayer.h = H; drawDungeonSystems(closeViewLayer); drawApertureVisuals(closeViewLayer); if (game.oculus) drawOculus(closeViewLayer, performance.now()); /* release 874 */ drawCombatEffects(c, game, W, H, projectedShots); });
 // Menus phase 2 (compare chips): a gear or shop card shows the stats that differ from the piece worn (or, into an empty slot,
 // the ones it has); unchanged and zero values wait behind a "+N more" chip. ↑ better, ↓ worse, ◇ into an empty slot.
+// Menus phase 7 (Tim: only what changes against what you wear, as small + and − chips, green and red; a 0% stat hidden):
+// atlas-view.ts gearCompare words each chip ("+4 Power", "−3% Reach"); the unchanged stats that are not zero wait behind "+N more".
 function compareChips(box,stats,titles=false){
-  const chip=(stat)=>{const value=document.createElement("span");value.className=`stat-${stat.direction}`;value.textContent=`${stat.direction==='up'?'↑ ':stat.direction==='down'?'↓ ':stat.direction==='empty'?'◇ ':''}${stat.label} ${stat.formatted}`;if(titles)value.title=stat.direction==='same'?`Matches equipped ${stat.label.toLowerCase()}`:stat.direction==='empty'?"Into an empty slot":`${Math.abs(stat.difference)} ${stat.direction==='up'?'more':'less'} than equipped`;return value};
-  const{shown,rest}=compareSplit(stats);for(const q of shown)box.append(chip(q));
+  const chip=(c)=>{const value=document.createElement("span");value.className=`stat-${c.tone}`;value.textContent=c.text;if(titles)value.title=c.title;return value};
+  const{shown,rest}=gearCompare(stats);for(const q of shown)box.append(chip(q));
   if(!shown.length&&rest.length){const same=document.createElement("span");same.className="stat-same compare-same";same.textContent="Same as worn";box.append(same)}
   if(rest.length){const more=document.createElement("button");more.type="button";more.className="compare-more";more.textContent=`+${rest.length} more`;more.setAttribute("aria-label",`Show ${rest.length} unchanged stat${rest.length===1?"":"s"}`);more.onclick=(ev)=>{ev.stopPropagation();more.replaceWith(...rest.map(chip))};box.append(more)}
   return box}
@@ -318,7 +320,7 @@ import { createSimClock, simClockStep, simClockDraw } from "./sim-clock.ts"; // 
 import { PROVING_GROUND_HANDOFF, handoffRecord, writeHandoff } from "./proving-ground-handoff.ts"; // release 791
 import { bindMenuShell, placeEventBanner, rememberMenuTab, menuAt, menuShowsSection, markSection, keepSectionScroll,
   restoreSectionScroll, menuFade, menuSound, fillSectionHead, sectionHeadEl, openSection, refreshHub } from "./menu-shell.ts";
-import { bindMenuJournal, questBoard, journalMode, worldTabBar, openWorld, openJournal, bestiaryBack } from "./menu-journal.ts";
+import { bindMenuJournal, questBoard, questNews, journalMode, worldTabBar, openWorld, openJournal, bestiaryBack } from "./menu-journal.ts";
 import { bindMenuOptions, optionsState, optionMessage, downloadText, journeyOperation, settingRow, selectSetting, rangeSetting,
   toggleSetting, provingGroundRows, threatSigilRow, renderOptions, openOptions } from "./menu-options.ts";
 import { bindMenuPack, packState, gearPick, closeWardrobe, packTabBar, openPackSection, openPack } from "./menu-pack.ts";
@@ -1717,13 +1719,13 @@ pausePanel.addEventListener("close",()=>{if(!pausePanel.open&&game.paused&&!over
 // backPressed. sectionDialogs are the four section panels; menuScroll keeps each tab's scroll for the session.
 const menuScroll=new Map(),sectionDialogs=[panel,atlas,journal,optionsPanel];
 // Up to the hub ("‹ Menu", and Back from a section).
-function toHub(){menuSound("tick");const open=sectionDialogs.filter((d)=>d.open);overlayPause=false;for(const d of open)d.close();pause(true)}
+function toHub(){menuSound("close");const open=sectionDialogs.filter((d)=>d.open);overlayPause=false;for(const d of open)d.close();pause(true)}
 // The menus (menu-*.ts) take main.ts's names once, when bound below; the few that change after load they read (and, for the
 // compass pin, write) through `live`: the audio the menu's cues play into, the mute, and the compass pin.
 const live={get audio(){return audio},get audioGain(){return audioGain},get muted(){return muted},get compassPin(){return compassPin},set compassPin(v){compassPin=v}};
 // The menu's shell takes main.ts's names here, before the hub below is wired (menu-shell.ts).
 bindMenuShell({ uiButton, panel, settings, $, save, pausePanel, questTrackedOther, sectionDialogs, menuScroll, toHub, live,
-  noteError, openArcanum, questBoard, openWorld, openJournal, openOptions, openPackSection });
+  noteError, openArcanum, questBoard, openWorld, openJournal, openOptions, openPackSection, questNews, persistSoon });
 // Every way the hub opens (pause, Back, a panel closing, returning from the background) passes here: the lines, then the fade.
 {const show=pausePanel.showModal.bind(pausePanel);pausePanel.showModal=()=>{try{refreshHub()}catch(error){noteError(error)}show();menuFade(pausePanel)}}
 // Every way a section closes keeps its scroll first (a closed dialog reads a scroll of 0).
@@ -1733,7 +1735,7 @@ for(const head of document.querySelectorAll("dialog > .section-head")){head.quer
 // The cues, and a tab's fade and scroll, from two listeners per panel: a tab ticks, the X and Resume close, an advance button
 // confirms. A section's own tab row (.section-tabs) keeps the old tab's scroll, then opens the new one where it was left.
 for(const d of [...sectionDialogs,pausePanel]){
-  d.addEventListener("click",(e)=>{const b=e.target?.closest?.("button");if(!b||b.disabled)return;if(b.closest(".codex-tabs,.options-tabs")){if(b.closest(".section-tabs"))keepSectionScroll(d);menuSound("tick")}else if(b.matches(".close,#resume"))menuSound("close");else if(b.matches(".ctl-go"))menuSound("confirm")},true);
+  d.addEventListener("click",(e)=>{const b=e.target?.closest?.("button");if(!b||b.disabled)return;if(b.closest(".codex-tabs,.options-tabs")){if(b.closest(".section-tabs"))keepSectionScroll(d);menuSound("tick")}else if(b.closest(".quest-jumps,.bestiary-chips,.key-jump"))menuSound("tick");else if(b.matches(".close,#resume,.menu-back"))menuSound("close");else if(b.matches(".ctl-go,[data-cue=\"confirm\"]"))menuSound("confirm")},true); // menus phase 7: one cue per kind, from here only: a tab or a jump ticks, a way back closes, an advance confirms
   d.addEventListener("click",(e)=>{const b=e.target?.closest?.("button");if(!b||!d.open)return;if(b.closest(".quest-subtabs"))menuFade(d.querySelector(".quest-group"));if(!b.closest(".section-tabs")||menuAt?.dialog!==d)return;restoreSectionScroll();const page=d.querySelector("#journalBody,#panelBody,#optionsBody");menuFade(page,page?.id!=="optionsBody")});
 }
 // A sub-view goes back to its section: a how-to page to the compendium, the compendium to the Tome, salvage picking to the Gear.
@@ -2887,7 +2889,7 @@ function backPressed(){
   const viewer=$("#creatureViewer");if(viewer?.open){viewer.close();return}
   const open=[panel,atlas,journal,optionsPanel].filter((d)=>d.open),sub=open.length?menuSubView():null;
   const step=menuBackStep({sub:!!sub,section:open.length>0,hub:pausePanel.open});
-  if(step==="sub"){menuSound("tick");sub();return}
+  if(step==="sub"){menuSound("close");sub();return}
   if(step==="hub"){toHub();return}
   if(step==="game"){menuSound("close");resume();return}
   pause(true);

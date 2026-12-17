@@ -23,8 +23,8 @@ import { ensureLattice, latticeOpen, nextSlotCost, latticeCountLine, LATTICE_LOR
 import { journeyStats } from "./persistence.ts";
 import { STATS } from "./types.ts";
 import { compendium } from "./progression.ts";
-import { arcanumTabs, arcanumHowtoGroups, wayfarerDials } from "./atlas-view.ts";
-import { tabRowHints, menuTabs, rememberMenuTab, markSection, sectionHeadEl, infoFold, menuSound } from "./menu-shell.ts";
+import { arcanumTabs, arcanumHowtoGroups, wayfarerDials, menuNew } from "./atlas-view.ts";
+import { tabRowHints, menuTabs, rememberMenuTab, markSection, sectionHeadEl, infoFold, menuSound, newMark, seenNow, listSearch, menuAt } from "./menu-shell.ts";
 // main.ts's own names, and the other menus', bound once by main.ts (bindMenus), before any panel can open; all are
 // constants and functions that never change after load.
 let uiButton, swapPresetNow, ITEM_NAMES, pausePanel, body, panel, save, settings, game, persist, pauseForOverlay, resume,
@@ -45,7 +45,8 @@ export function el(tag,cls,text){ // small DOM helper for the Arcanum
 function arcanumShell(tab,title,subtitle,fold=null){ // menus phase 2: `fold` [title, lines]: the long rule behind an ⓘ fold under the tabs
 pauseForOverlay();if(pausePanel.open)pausePanel.close();closeWardrobe();body.replaceChildren(sectionHeadEl('arcanum')); // menus phase 4: the hub's section; phase 5: the Arcanum by its own name again
  const h=el('h2','',title),sub=el('p','',subtitle),tabs=el('div','codex-tabs arc-subtabs section-tabs');
- for(const[id,label]of arcanumTabs({lattice:latticeOpen(save)})){const b=uiButton(label,()=>{menuSound('tick');({wayfarer:()=>openWayfarer(),paths:()=>openPaths(),constellation:()=>openSkills(arcanumAtShrine),glyphs:openGlyphs,echoes:openEchoes,lattice:openLattice,howto:()=>openHowtos()})[id]()});if(id===tab)b.setAttribute('aria-current','page');tabs.append(b)} // menus phase 6: no Lattice tab until it opens
+ const fresh={echoes:menuNew(save,'echoes').length>0,glyphs:menuNew(save,'glyphs').length>0}; // menus phase 7: a new Echo or glyph, not yet looked at
+ for(const[id,label]of arcanumTabs({lattice:latticeOpen(save)})){const b=uiButton(label,()=>{({wayfarer:()=>openWayfarer(),paths:()=>openPaths(),constellation:()=>openSkills(arcanumAtShrine),glyphs:openGlyphs,echoes:openEchoes,lattice:openLattice,howto:()=>openHowtos()})[id]()});if(id===tab)b.setAttribute('aria-current','page');else newMark(b,fresh[id]);tabs.append(b)} // menus phase 6: no Lattice tab until it opens; phase 7: the tab ticks from main.ts's one listener
  markSection(panel,'arcanum',tab);rememberMenuTab('arcanum',tab);
  body.append(tabs,h,sub);tabRowHints(tabs); /* menus phase 4: the sub-tabs sit under the header, one sticky block, then the page's title */ /* menu phase 3: one sideways row, like the Pack's */if(fold)body.append(infoFold(fold[0],fold[1]));if(!panel.open)panel.showModal()}
 // Menus phase 4: the Arcanum from the hub, on its last tab (phase 6: the Wayfarer the first time; a remembered Lattice tab
@@ -81,7 +82,7 @@ function openWayfarer(){
  body.append(el('h3','wf-head',pts?`Attributes · ${pts} to spend`:'Attributes'));
  for(const stat of STATS){const row=el('div','wf-stat'),v=Number(save.stats?.[stat])||1;row.append(el('strong','wf-stat-name',stat),el('span','wf-stat-value',String(v)),el('small','wf-stat-help',STAT_HELP[stat]));
   {const kind={Might:'might',Finesse:'stamina',Focus:'magic'}[stat],gear=kind?scaledGearNames(kind):[];if(gear.length){const fold=infoFold(`${gear.length} weapons and tools scale with ${stat}`,[gear.join(', ')+'.']);fold.classList.add('stat-gear');row.append(fold)}} // menus phase 2: the gear list behind a fold
-  if(pts){const up=uiButton('Increase',()=>{menuSound('confirm');game.allocate(stat);persist();openWayfarer()});up.className='ctl-go wf-up';up.setAttribute('aria-label',`Increase ${stat}`);row.append(up)}
+  if(pts){const up=uiButton('Increase',()=>{game.allocate(stat);persist();openWayfarer()});up.className='ctl-go wf-up';up.setAttribute('aria-label',`Increase ${stat}`);row.append(up)}
   body.append(row)}
  {const fold=el('details','paths-fold wf-journey'),rows=el('div','wf-journey-rows');fold.append(el('summary','','Your journey')); // release 387's figures
   for(const[label,value]of journeyStats(save)){const r=el('p','wf-journey-row');r.append(el('span','',label),el('strong','',String(value)));rows.append(r)}fold.append(rows);body.append(fold)}
@@ -102,7 +103,7 @@ function openHowtos(){
     d.append(q)}};
   if(howtoFolds.has(g.id)){d.open=true;fill()}d.addEventListener('toggle',()=>{if(d.open){howtoFolds.add(g.id);fill()}else howtoFolds.delete(g.id)});body.append(d)}
  if(!groups.length)body.append(el('p','arc-why','Nothing yet. What you learn appears here.'));
- const tome=uiButton("Reciter's Tome ›",()=>{menuSound('confirm');openJournal('taught')});tome.className='arc-tome';body.append(el('p','arc-hint howto-tome','Everything the Corridor taught you, with the Pace line and a page for each ability to try in the Training Yard, is in World → Lore.'),tome);
+ const tome=uiButton("Reciter's Tome ›",()=>openJournal('taught'));tome.className='arc-tome';tome.dataset.cue='confirm'; /* menus phase 7: main.ts's one listener confirms it */body.append(el('p','arc-hint howto-tome','Everything the Corridor taught you, with the Pace line and a page for each ability to try in the Training Yard, is in World → Lore.'),tome);
  arcanumFooter()}
 // Release 157: element badges and Active/Passive tags so it is clear what each entry is and what it touches.
 function elemBadge(attr){const a=ATTRIBUTES[attr],b=el('span','arc-elem',`${a.icon} ${a.name}`);b.style.setProperty('--elem',a.color);return b}
@@ -216,7 +217,9 @@ export function openPaths(){const m=pathsModel(save,{here:{rx:game.rx,ry:game.ry
 function presetCastables(){return[...new Set(SLOTS.map(q=>slotted(save,q)).filter(Boolean))]} // release 874: A, B and C
 function syncArmorGlyphs(){syncCharacterStats(save);game.player.maxStamina=save.maxStamina;game.player.hp=Math.min(game.player.hp,save.maxHp);game.sync?.()}
 // Glyphs: tap a socket, then tap a glyph tile to set it; resonating pairs glow.
-function openGlyphs(){arcanumShell('glyphs','Glyphs',`Glyph dust ${save.glyphDust||0}. Tap a socket, then a glyph to set it.`,["How glyphs work",["The same glyph acts differently in a weapon, a tool, a spell, an Aperture skill or armor; armor glyphs give steady bonuses.","Two glyphs in one host can wake a Resonance.","Glyphs always come back out intact."]]); // menus phase 2: the title matches its tab
+let glyphsFresh=null; // menus phase 7: the glyphs new at this look, kept while the page redraws under your taps
+const redrawing=(tab)=>panel.open&&menuAt?.dialog===panel&&menuAt.section==='arcanum'&&menuAt.tab===tab; // the page drawn again under a tap
+function openGlyphs(){if(!redrawing('glyphs')||!glyphsFresh){glyphsFresh=new Set(menuNew(save,'glyphs'));seenNow('glyphs')}arcanumShell('glyphs','Glyphs',`Glyph dust ${save.glyphDust||0}. Tap a socket, then a glyph to set it.`,["How glyphs work",["The same glyph acts differently in a weapon, a tool, a spell, an Aperture skill or armor; armor glyphs give steady bonuses.","Two glyphs in one host can wake a Resonance.","Glyphs always come back out intact."]]); // menus phase 2: the title matches its tab
  // one spell host per slotted spell (release 113); describeHost reads the readied spell, so it is set per host below
  const slotSpells=[...new Set(presetCastables().filter(c=>c.kind==='spell').map(c=>c.id))],spellIds=slotSpells,readied=save.equippedSpell; // release 335: only the active preset's spells (A, B and its Build button); none when it holds none
  for(const id of spellIds)save.spellGlyphs[id]||=Array(SPELL_SOCKETS).fill(null);
@@ -243,7 +246,7 @@ function openGlyphs(){arcanumShell('glyphs','Glyphs',`Glyph dust ${save.glyphDus
  const hint=el('p','arc-hint',target?`Choose a glyph for the ${target.host==='melee'?'primary':target.host==='armor'?'armor':target.host.startsWith('spell:')?SPELLS[target.host.slice(6)].name:target.host.startsWith('skill:')?APERTURE_SKILLS[target.host.slice(6)]?.name||'skill':target.host} socket ${target.index+1}${current?`, or clear ${GLYPHS[current].name}`:''}.`:'Tap a socket above to start setting glyphs.');body.append(hint);
  if(target&&current){const clear=uiButton(`Clear ${GLYPHS[current].name}`,()=>{const r=socketGlyph(save,hostKey,target.index,null);game.message=r.message;if(hostKey==='armor')syncArmorGlyphs();persist();openGlyphs()});clear.className='arc-go ctl-go';body.append(clear)}
  const pouch=el('div','arc-grid');
- for(const id of[...GLYPH_IDS.filter(q=>save.glyphCodex.glyphs[q]),...GLYPH_IDS.filter(q=>!save.glyphCodex.glyphs[q])]){const known=save.glyphCodex.glyphs[id],n=save.glyphs[id]||0,t=arcCard('div','glyph-card'+(known?'':' unknown')+(target&&known&&n>0&&glyphFitsHost(id,hostKey)?' pickable':''),{mark:known?GLYPHS[id].sigil:'?',meta:known?`×${n}`:'',name:known?GLYPHS[id].name:'Unknown',line:known?'':'Find one to learn it'});t.style.setProperty('--glyph',GLYPHS[id].color); // menus phase 6: the one card
+ for(const id of[...GLYPH_IDS.filter(q=>save.glyphCodex.glyphs[q]),...GLYPH_IDS.filter(q=>!save.glyphCodex.glyphs[q])]){const known=save.glyphCodex.glyphs[id],n=save.glyphs[id]||0,t=arcCard('div','glyph-card'+(known?'':' unknown')+(target&&known&&n>0&&glyphFitsHost(id,hostKey)?' pickable':''),{mark:known?GLYPHS[id].sigil:'?',meta:known?`×${n}`:'',name:known?GLYPHS[id].name:'Unknown',line:known?'':'Find one to learn it'});if(glyphsFresh.has(id))newMark(t.querySelector('.arc-card-name'),true);t.style.setProperty('--glyph',GLYPHS[id].color); // menus phase 6: the one card
   if(known){const more=el('details','arc-tile-more'),sum=el('summary','','Effects');more.append(sum,el('p','',`Weapon: ${GLYPHS[id].text.melee}`),el('p','',`Tool: ${GLYPHS[id].text.tool}`),el('p','',`Spell: ${GLYPHS[id].text.spell}`),el('p','',`Armor: ${GLYPHS[id].text.armor}`),el('p','',`Skill: ${GLYPHS[id].text.skill}`));const ins=uiButton(`Inscribe · ${glyphDustCost(id)} dust`,()=>{const r=craftGlyph(save,id);game.message=r.message;persist();openGlyphs()});more.append(ins);t.append(more)}
   if(target&&known&&n>0&&!glyphFitsHost(id,hostKey))t.append(el('small','arc-lock-hint',GLYPHS[id].text[hostKey.startsWith('skill:')?'skill':'spell'])); // glyphs.ts glyphFitsHost: Gathered Breath is not offered to a spell or skill
   else if(target&&known&&n>0){const set=uiButton('Set here',()=>{const r=socketGlyph(save,hostKey,target.index,id);game.message=r.message;if(hostKey==='armor')syncArmorGlyphs();persist();arcanumSocket=null;openGlyphs()});set.className='arc-go ctl-go';t.append(set)}
@@ -269,15 +272,19 @@ function openGlyphs(){arcanumShell('glyphs','Glyphs',`Glyph dust ${save.glyphDus
   body.append(list)}
  arcanumFooter()}
 // Creature Echoes (release 99): defeated creatures' signature moves set into three notches.
-export function openEchoes(){const used=notchesUsed(save.echoes.equipped);
+let echoesFresh=null; // menus phase 7: the Echoes new at this look, kept while the page redraws under your taps
+export function openEchoes(){const used=notchesUsed(save.echoes.equipped);if(!redrawing('echoes')||!echoesFresh){echoesFresh=new Set(menuNew(save,'echoes'));seenNow('echoes')}
  arcanumShell('echoes',`Echoes`,`${used} of ${NOTCHES} notches set.`,["What an Echo is",["An Echo is a defeated creature’s signature move, carried in you.","It triggers on your own dodges, jumps, hits, kills, wounds, casts and shots.","Guardians always leave theirs."]]); // menus phase 2: the title matches its tab
  body.append(el('p','arc-notches',`Notches ${'◆'.repeat(used)}${'◇'.repeat(Math.max(0,NOTCHES-used))}`));
- const grid=el('div','arc-grid');
+ const grid=el('div','arc-grid'),held=ECHO_IDS.filter(q=>save.echoes.owned[q]).length;
+ if(!held)body.append(el('p','options-note list-empty','None held yet. Each Echo below is a creature\u2019s move: defeat one of them and its Echo is yours to set.')); // menus phase 7: an empty state
+ const find=listSearch('echoes',grid,{rows:'.echo-card',label:'Search the Echoes',placeholder:'Search Echoes or creatures',none:'No Echo or creature goes by those words.'});body.append(find);
  for(const id of[...ECHO_IDS.filter(q=>save.echoes.owned[q]),...ECHO_IDS.filter(q=>!save.echoes.owned[q])]){const e=ECHOES[id],owned=save.echoes.owned[id],on=save.echoes.equipped.includes(id),creature=e.creature||MONSTER_PACK[id]?.name||id; // menus phase 6: the ones you hold first
   const c=arcCard(owned?'button':'div','echo-card'+(on?' on':'')+(owned?'':' unknown'),{mark:'◆'.repeat(e.cost),meta:`${e.cost} notch${e.cost===1?'':'es'}`,name:owned?e.name:'Unknown Echo',line:owned?`${creature} — ${e.text}`:(e.taken||`Defeat a ${creature} to take it.`),state:owned?(on?'Set · tap to set aside':'Tap to set'):''});
   if(owned)c.onclick=()=>{const r=toggleEcho(save,id);game.message=r.message;persist();openEchoes()};
+  if(echoesFresh.has(id))newMark(c.querySelector('.arc-card-name'),true);
   grid.append(c)}
- body.append(grid);arcanumFooter()}
+ body.append(grid);find.apply();arcanumFooter()}
 // Release 363: the Transit Lattice. Passive forms and Echoes drawn in from other histories hold here beyond the usual rules.
 // Release 575 (Tim: "split it up a little bit... passives based on the skill that they benefit... force channel... quickening...
 // all the passives that are associated with that specific skill can just be underneath it... click on it... expand... the all

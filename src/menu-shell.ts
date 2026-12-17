@@ -4,16 +4,16 @@
 // (placeEventBanner), and what several panels share: the ⓘ fold (infoFold), the spider's name and the material words. The hub's wiring (the tiles, the listeners, showModal), toHub, menuSubView and backPressed stay in main.ts,
 // which owns the pause state they change. The pure data is atlas-view.ts MENU_HUB. The other menu-*.ts modules import this one;
 // it imports none of them.
-import { MENU_HUB, questGroups, questTracked, hubLines } from "./atlas-view.ts";
+import { MENU_HUB, questGroups, questTracked, hubLines, menuNew, markMenuSeen } from "./atlas-view.ts";
 import { getActiveSlot } from "./persistence.ts";
 import { pointsFree } from "./constellation.ts";
 // main.ts's own names, and the other menus', bound once by main.ts (bindMenuShell, just before the hub is wired), before any panel can open. They are
 // constants and functions; the few values that change after load are read through `live` (main.ts).
 let uiButton, panel, settings, $, save, pausePanel, questTrackedOther, sectionDialogs, menuScroll, toHub, live, noteError,
-  openArcanum, questBoard, openWorld, openJournal, openOptions, openPackSection;
+  openArcanum, questBoard, openWorld, openJournal, openOptions, openPackSection, questNews, persistSoon;
 export function bindMenuShell(h) {
   ({uiButton, panel, settings, $, save, pausePanel, questTrackedOther, sectionDialogs, menuScroll, toHub, live, noteError,
-  openArcanum, questBoard, openWorld, openJournal, openOptions, openPackSection} = h);
+  openArcanum, questBoard, openWorld, openJournal, openOptions, openPackSection, questNews, persistSoon} = h);
 }
 
 // Menu phase 1 (2026-12-17): a banner never covers the expanded HUD's buttons; while the HUD is open it sits just below it.
@@ -84,12 +84,51 @@ export function openSection(id,sub){
 export function refreshHub(){
   const f={},tryIt=(fn)=>{try{fn()}catch(error){noteError(error)}};
   tryIt(()=>{f.carried=(save.inventory||[]).filter(Boolean).length;f.marks=save.currency||0});
-  tryIt(()=>{const board=questBoard();f.quests=board.length-questGroups(board).rumours.length;f.tracked=!!(questTracked(board)||questTrackedOther())});
+  tryIt(()=>{const board=f.board=questBoard();f.quests=board.length-questGroups(board).rumours.length;f.tracked=!!(questTracked(board)||questTrackedOther())});
   tryIt(()=>{f.met=Object.keys(save.codex?.creatures||{}).length});
   tryIt(()=>{f.place=$("#place")?.textContent||"";f.explored=Object.keys(save.explored||{}).length});
   tryIt(()=>{f.level=save.level;f.free=pointsFree(save)+Math.max(0,Number(save.statPoints)||0)}); // menus phase 6: stat points are spent in the Arcanum too
   tryIt(()=>{f.slot=getActiveSlot();f.muted=live.muted});
   const lines=hubLines(f);for(const line of pausePanel.querySelectorAll(".hub-line"))line.textContent=lines[line.dataset.line]||"";
+  // Menus phase 7: a tile's "new" dot, while something inside is new and unseen (atlas-view.ts MENU_SEEN), worked out here only.
+  const fresh={pack:false,quests:false,world:false,arcanum:false};
+  tryIt(()=>{fresh.pack=menuNew(save,"gear").length>0});
+  tryIt(()=>{fresh.quests=Object.values(questNews(f.board)).some((n)=>n>0)});
+  tryIt(()=>{fresh.world=menuNew(save,"creatures").length+menuNew(save,"foundry").length>0});
+  tryIt(()=>{fresh.arcanum=menuNew(save,"echoes").length+menuNew(save,"glyphs").length>0});
+  for(const[id,,button]of MENU_HUB.tiles){const b=document.getElementById(button);if(b)newMark(b,!!fresh[id],"has-new")}
+}
+// ---------------------------------------------------------------- menus phase 7: the finishing pass (Tim, 2026-12-17)
+// A "new" dot: on a tab or a row, a small gold dot after its label (span.new-dot); on a hub tile, its class (has-new).
+export function newMark(el,on,cls=null){
+  if(!el)return el;if(cls){el.classList.toggle(cls,!!on);return el}
+  const had=el.querySelector(":scope > .new-dot");if(!on){had?.remove();return el}
+  if(!had){const d=document.createElement("span");d.className="new-dot";d.setAttribute("role","img");d.setAttribute("aria-label","new");el.append(d)}
+  return el;
+}
+// Marks a kind as seen as its tab is shown (atlas-view.ts markMenuSeen) and saves soon when that changed the record.
+export function seenNow(kind,keys=null){try{if(markMenuSeen(save,kind,keys))persistSoon?.()}catch(error){noteError(error)}}
+// A search over a long list (the Bestiary's pattern): rows are only hidden and shown, never rebuilt; `heads` (section titles) hide
+// while a search runs; `groups` hide when none of their rows match. The words typed last for the session per list (`key`).
+const listQueries=new Map(),rowText=new WeakMap();
+export function listSearch(key,root,{rows,heads=null,groups=null,label,placeholder="Search",none="Nothing here matches."}){
+  const box=document.createElement("div"),input=document.createElement("input"),miss=document.createElement("p");
+  box.className="list-search";input.type="search";input.className="bestiary-search";input.placeholder=placeholder;input.setAttribute("aria-label",label||placeholder);input.autocomplete="off";input.value=listQueries.get(key)||"";
+  miss.className="options-note list-none";miss.textContent=none;miss.hidden=true;root.classList.add("searchable");
+  const apply=()=>{
+    const q=input.value.trim().toLowerCase();listQueries.set(key,input.value);let any=false;
+    for(const r of root.querySelectorAll(rows)){let t=rowText.get(r);if(t===undefined){t=(r.textContent||"").toLowerCase();rowText.set(r,t)}const hit=!q||t.includes(q);r.hidden=!hit;if(hit)any=true}
+    if(heads)for(const h of root.querySelectorAll(heads))h.hidden=!!q;
+    if(groups)for(const g of root.querySelectorAll(groups))g.hidden=!!q&&!g.querySelector(`:is(${rows}):not([hidden])`);
+    miss.hidden=!q||any;
+  };
+  input.addEventListener("input",apply);box.append(input,miss);box.apply=apply;return box;
+}
+// Jump chips: one tap to each part of a long page (the Quests page's Main arcs pattern). `parts` [label, element].
+export function jumpChips(dialog,parts){
+  const row=document.createElement("div");row.className="quest-jumps list-jumps";
+  for(const[label,target]of parts)row.append(uiButton(label,()=>{dialog.scrollTop+=target.getBoundingClientRect().top-dialog.getBoundingClientRect().top-120}));
+  return row;
 }
 export const SPIDER_NAME="The brass spider"; // menus phase 2
 export const MATERIAL_WORDS={cinderIron:"cinder iron",lumenDust:"lumen dust",weaponSphere:"weapon sphere",armorSphere:"armor sphere"}; // menus phase 2: material keys as words

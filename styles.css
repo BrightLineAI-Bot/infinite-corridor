@@ -1743,3 +1743,20 @@ dialog .arc-tome { margin: 0 0 4px; }
 .howto-group > summary { flex-wrap: wrap; column-gap: .6ch; }
 .howto-group > summary small::before { content: "· "; }
 .arc-host .arc-glyph-line, .arc-host .arc-reso-line { font-size: .78rem; line-height: 1.4; color: #c9c0ad; }
+/* ---------------------------------------------------------------- menus phase 7: the finishing pass (2026-12-17)
+   "New" dots (atlas-view.ts MENU_SEEN): one small gold dot after a tab's or a row's label, and in a hub tile's top right corner;
+   nothing lit up, no motion. A search over a long list hides rows (the Bestiary's field); jump chips run in one sideways row.
+   Gear compare chips: the change only, signed, a touch larger than before so the numbers read at a glance. */
+.new-dot { display: inline-block; flex: none; width: 7px; height: 7px; margin: 0 0 0 7px; border-radius: 50%; background: #f0c86a; vertical-align: .12em; pointer-events: none; }
+.codex-tabs button > .new-dot, .pack-tabs button > .new-dot { margin-left: 6px; vertical-align: .18em; }
+.hub-tile.has-new::after { content: ""; position: absolute; top: 7px; right: 7px; width: 7px; height: 7px; border-radius: 50%; background: #f0c86a; }
+.searchable [hidden], .list-search [hidden] { display: none !important; }
+.list-search { margin: .4rem 0 .6rem; }
+.list-search .list-none { margin: .6rem 0 0; }
+dialog .list-search input:disabled { opacity: .55; }
+.list-jumps { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 0 .6rem; padding-bottom: 2px; }
+.list-jumps::-webkit-scrollbar { display: none; }
+dialog .list-jumps > button { min-height: var(--tap); padding: 0 .75rem; color: #c9bfa8; text-transform: none; letter-spacing: .02em; font-size: .8rem; }
+.list-empty { margin: .6rem 0; color: #a99f8a; font-style: italic; }
+.item-comparison .stat-up, .item-comparison .stat-down { font: 600 .78rem/1.2 ui-monospace, monospace; letter-spacing: 0; padding: .16rem .4rem; font-variant-numeric: tabular-nums; }
+.item-comparison .stat-same { font-size: .74rem; }

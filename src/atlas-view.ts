@@ -15,7 +15,7 @@ import { PENTAGON, parsePentagonId, pentagonPlan, pentagonLinkKey, pentagonCentr
 import { dungeonPointDiscovered } from "./dungeon-framework.ts";
 import { labFogOf, labFogState } from "./labyrinths.ts";
 import { TALL_TOWERS } from "./tall-towers.ts";
-import { sectionSignals } from "./world.ts"; import { wonderAt } from "./wonders.ts"; import { APERTURE_BANDS, apertureBand } from "./items.ts"; // the compass's nearby places (2026-11-25; 2026-11-26: only the five kinds Tim named)
+import { sectionSignals } from "./world.ts"; import { wonderAt } from "./wonders.ts"; import { APERTURE_BANDS, apertureBand, compareSplit } from "./items.ts"; import { hashSeed } from "./random.ts"; // the compass's nearby places (2026-11-25; 2026-11-26: only the five kinds Tim named)
 import { worldBeastsHeld } from "./world-beasts.ts"; import { guideHost } from "./waymark-guides.ts";
 
 const DUNGEON_ROUTE_TAGS = { exit: "OUT", deepReturn: "RETURN", buildingStair: "STAIR", deepTransition: "PASSAGE", deepStair: "DEEP STAIR", annexStair: "DOWN", warpDais: "DAIS", deepPortal: "PORTAL", deepShortcut: "SHORTCUT", emberDoor: "EMBER DOOR", labGate: "DOOR" };
@@ -521,6 +521,106 @@ export function hubLines({ carried = 0, marks = 0, quests = 0, tracked = false, 
     arcanum: `Level ${n(level) || 1} · ${n(free) ? `${plural(n(free), "point")} to spend` : "no points to spend"}`,
     options: `Journey ${n(slot) || 1} · sound ${muted ? "off" : "on"}`,
   };
+}
+
+// ================================================================ menus phase 7: the finishing pass (Tim, 2026-12-17)
+// "New" dots: a small gold dot on a hub tile, a section tab and a list row while something inside is new and unseen. What has
+// been seen is save.menuSeen (additive at schema 14; ensureMenuSeen runs in types.ts freshSave and migrateSave), kept small:
+//   creatures, foundry, echoes, glyphs: how many entries of an append-only record (codex.creatures, codex.foundry, echoes.owned,
+//     glyphCodex.glyphs, in their stored order) had been seen; the entries after that count are new.
+//   gear: short hashes of the ids of the gear seen (the pack, what is worn, the sling, the other preset's), at most `gearCap`, replaced on each look.
+//   quests: short hashes (questSeenKey) of the quest rows and story steps seen, at most `questCap`, oldest dropped first; null
+//     until the Quests page is first worked out, when everything on it is taken as seen (menu-journal.ts questNews).
+// A save without the record (every save before this) is seeded as all seen, so no dot lights at once. Unknown fields are kept.
+// Viewing a tab marks what it shows as seen (markMenuSeen); the dots are worked out only as the hub or a tab opens, never per frame.
+export const MENU_SEEN = Object.freeze({
+  version: 1,
+  counts: Object.freeze(["creatures", "foundry", "echoes", "glyphs"]),
+  gearCap: 96, // EQUIPMENT_CAPACITY (60) + four worn + the sling's ten + the other preset's, with room
+  questCap: 160, // quest rows and story steps: a board holds a few dozen
+  questTabs: Object.freeze(["arcs", "quests", "stories", "region"]), // the Quests sub-tabs that carry dots (not rumours, relic hunts or Done)
+});
+const seenPlain = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+const keysOn = (o) => (seenPlain(o) ? Object.keys(o).filter((k) => o[k]) : []);
+// The entries of each counted record, in stored order.
+export function menuSeenRecords(save) {
+  return { creatures: keysOn(save?.codex?.creatures), foundry: keysOn(save?.codex?.foundry), echoes: keysOn(save?.echoes?.owned), glyphs: keysOn(save?.glyphCodex?.glyphs) };
+}
+// A piece of gear's key: a short hash of its id (drops carry their own), else of its name.
+export const gearSeenKey = (item) => hashSeed(String(item?.id ?? item?.name ?? "")).toString(36);
+// Every piece the journey holds: the pack, what is worn, the sling, the other preset's.
+export function gearHeld(save) {
+  const out = [], put = (q) => { if (seenPlain(q) && q.slot) out.push(gearSeenKey(q)); };
+  for (const q of Array.isArray(save?.inventory) ? save.inventory : []) put(q);
+  for (const q of Object.values(seenPlain(save?.equipment) ? save.equipment : {})) put(q);
+  for (const q of Array.isArray(save?.sling) ? save.sling : []) put(q);
+  for (const set of Array.isArray(save?.presetGear) ? save.presetGear : []) for (const q of Object.values(seenPlain(set) ? set : {})) put(q);
+  return [...new Set(out)];
+}
+const capTail = (list, cap) => (list.length > cap ? list.slice(list.length - cap) : list);
+const cleanKeys = (v, cap) => capTail([...new Set((Array.isArray(v) ? v : []).filter((k) => typeof k === "string" && k))], cap);
+// `raw`: the stored journey as read (migrateSave passes it: the save it builds starts from a fresh one, whose record must not stand
+// in for a journey that never had one).
+export function ensureMenuSeen(save, raw = save) {
+  if (!save || typeof save !== "object") return save;
+  const m = seenPlain(raw?.menuSeen) ? save.menuSeen : null;
+  if (!seenPlain(m)) { // never recorded: everything the journey holds now counts as seen
+    const r = menuSeenRecords(save);
+    save.menuSeen = { v: MENU_SEEN.version, ...Object.fromEntries(MENU_SEEN.counts.map((k) => [k, r[k].length])), gear: capTail(gearHeld(save), MENU_SEEN.gearCap), quests: null };
+    return save;
+  }
+  const out = { ...m, v: MENU_SEEN.version };
+  for (const k of MENU_SEEN.counts) out[k] = Math.max(0, Math.floor(Number(m[k]) || 0));
+  out.gear = cleanKeys(m.gear, MENU_SEEN.gearCap);
+  out.quests = m.quests === null || m.quests === undefined ? null : cleanKeys(m.quests, MENU_SEEN.questCap);
+  save.menuSeen = out;
+  return save;
+}
+// What is new in one kind: for a counted kind the record's entries past the count; for "gear" the held pieces' keys not yet seen
+// (pack pieces only: the pack is where they arrive); for "quests" the given keys not yet seen (none while it is still unseeded).
+export function menuNew(save, kind, keys = null) {
+  const m = save?.menuSeen;
+  if (!seenPlain(m)) return [];
+  if (MENU_SEEN.counts.includes(kind)) return menuSeenRecords(save)[kind].slice(Math.max(0, Number(m[kind]) || 0));
+  if (kind === "gear") { const seen = new Set(Array.isArray(m.gear) ? m.gear : []); return [...new Set((Array.isArray(save.inventory) ? save.inventory : []).filter((q) => seenPlain(q) && q.slot).map(gearSeenKey))].filter((k) => !seen.has(k)); }
+  if (kind === "quests") { if (!Array.isArray(m.quests)) return []; const seen = new Set(m.quests); return (keys || []).filter((k) => !seen.has(k)); }
+  return [];
+}
+// Marks a kind seen (for "quests", the given keys). Returns true when the record changed (the caller then saves soon).
+export function markMenuSeen(save, kind, keys = null) {
+  if (!save || typeof save !== "object") return false;
+  if (!seenPlain(save.menuSeen)) ensureMenuSeen(save);
+  const m = save.menuSeen;
+  if (MENU_SEEN.counts.includes(kind)) { const n = menuSeenRecords(save)[kind].length; if (m[kind] === n) return false; m[kind] = n; return true; }
+  if (kind === "gear") { const next = capTail(gearHeld(save), MENU_SEEN.gearCap), was = Array.isArray(m.gear) ? m.gear : []; if (next.length === was.length && next.every((k, i) => k === was[i])) return false; m.gear = next; return true; }
+  if (kind === "quests") {
+    const was = Array.isArray(m.quests) ? m.quests : [], have = new Set(was), add = [...new Set(keys || [])].filter((k) => !have.has(k));
+    if (Array.isArray(m.quests) && !add.length) return false;
+    m.quests = capTail([...was, ...add], MENU_SEEN.questCap); return true;
+  }
+  return false;
+}
+// A quest row's key: its kind, its title and the first sentence of what to do next with the numbers taken out, so a count
+// ticking ("3 of 5") is not a new step but a new instruction is. A story's step is its title and how far it has gone.
+export function questSeenKey(e) {
+  const next = String(e?.detail || "").split(/(?<=[.!?])\s/)[0].replace(/[-\u2212]?[\d,.]*\d/g, "#");
+  return hashSeed(`${e?.kind || "quest"}|${e?.title || ""}|${next}`).toString(36);
+}
+export const storySeenKey = (title, count) => hashSeed(`story|${title}|${Math.max(0, Math.floor(Number(count) || 0))}`).toString(36);
+
+// Gear compare chips (menus phase 7; Tim: only what changes against what you wear, as small + and − chips, green and red; a stat
+// at 0% hidden). From items.ts compareItemStats: `shown` the changes (`text` "+4 Power", "−3% Reach"; `tone` up or down; a piece
+// for an empty slot shows its non-zero stats as gains), `rest` the unchanged ones that are not zero (behind "+N more").
+export function gearCompare(stats) {
+  const { shown, rest } = compareSplit(stats), pct = (id) => ["reach", "movement", "ward"].includes(id);
+  const mag = (q, v) => (pct(q.id) ? Math.round(Math.abs(v) * 100) : Math.round(Math.abs(v) * 100) / 100), unit = (q) => (pct(q.id) ? "%" : "");
+  const chips = [];
+  for (const q of shown) {
+    const d = q.direction === "empty" ? q.value : q.difference, m = mag(q, d), up = d > 0;
+    if (!m) continue; // a change that rounds to nothing (0%) is not shown
+    chips.push({ id: q.id, tone: up ? "up" : "down", text: `${up ? "+" : "\u2212"}${m}${unit(q)} ${q.label}`, title: q.direction === "empty" ? "Into an empty slot" : `${m}${unit(q)} ${up ? "more" : "less"} than worn: ${q.formatted} against ${mag(q, q.current)}${unit(q)}` });
+  }
+  return { shown: chips, rest: rest.filter((q) => mag(q, q.value) !== 0).map((q) => ({ id: q.id, tone: "same", text: `${q.label} ${q.formatted}`, title: `Matches worn ${q.label.toLowerCase()}` })) };
 }
 
 // ================================================================ World (menus phase 5; Tim, 2026-12-17)

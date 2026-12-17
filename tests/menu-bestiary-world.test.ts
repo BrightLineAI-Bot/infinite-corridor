@@ -27,7 +27,7 @@ test("the hub: Resume plus five tiles, two to a row with Options across the bott
   assert.equal(hubLines({ explored: 3 }).world, "3 sections", "no creatures yet: no count");
   for (const word of ["sectionHeadEl('build'", "rememberMenuTab('build'", "openBuild", "BUILD_OPEN", "Open Build", "Menu → Build"]) assert.ok(!main.includes(word), word);
   for (const f of ["../src/progression.ts", "../src/paths.ts"]) assert.ok(!read(f).includes("Menu → Build") && read(f).includes("Menu → Arcanum"), f);
-  assert.match(main, /uiButton\('Increase',\(\)=>\{menuSound\('confirm'\);game\.allocate\(stat\)/, "menus phase 6: the Wayfarer's attributes are raised in the Arcanum (the Pack's door to it went with its Wayfarer tab)");
+  assert.match(main, /uiButton\('Increase',\(\)=>\{game\.allocate\(stat\)/, "menus phase 6: the Wayfarer's attributes are raised in the Arcanum (the Pack's door to it went with its Wayfarer tab)");
   assert.match(fn("openArcanum"), /ARCANUM_OPEN\[menuTabs\.arcanum\]\|\|ARCANUM_OPEN\[menuTabs\.build\]/, "a tab remembered under phase 4's name still opens");
 });
 
@@ -152,7 +152,7 @@ test("a creature's page: the painting enlarged, the kill line, the lore, moves a
   assert.match(page, /kill\.textContent=bestiaryKillLine\(r\)/); assert.match(page, /lore\.textContent=r\.lore/);
   assert.match(page, /mh\.textContent="Moves"/); assert.match(page, /creatureVariants\(id,r\.name\)/);
   assert.match(page, /es\.textContent=r\.held\?"Held\. Set it in Menu → Arcanum → Echoes\.":"Not yet held\.";/);
-  assert.match(page, /ctl\(uiButton\("Open Echoes",\(\)=>\{menuSound\("confirm"\);openEchoes\(\)\}\),"go"\)/);
+  assert.match(page, /ctl\(uiButton\("Open Echoes",\(\)=>openEchoes\(\)\),"go"\)/);
   assert.match(fn("renderBestiary"), /b\.onclick=\(\)=>\{bestiaryView\.scroll=journal\.scrollTop;openJournal\(`world:bestiary:\$\{r\.id\}`\);journal\.scrollTop=0\};/);
 });
 
