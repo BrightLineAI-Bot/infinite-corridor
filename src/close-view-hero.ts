@@ -470,6 +470,13 @@ const PRIMARY_CUTS = Object.freeze([
   Object.freeze({ yawA:-.85, yawB:-1.25, pitchA:.16, pitchB:.42, side:-.18, twist:-.18 }),
   Object.freeze({ yawA:.08, yawB:-.45, pitchA:-.12, pitchB:-.55, side:-.04, twist:.06 }),
 ]);
+// The Trephining Blade's three cuts (trephining-blade.ts; Tim, 2026-12-17): a forehand cut, a backhand cut, then a rising slash from
+// low across the body up past the shoulder (its crescent leaves at the top). Same fields as PRIMARY_CUTS; presentation only.
+export const BLADE_CUTS = Object.freeze([
+  Object.freeze({ yawA:.7, yawB:-.35, pitchA:.3, pitchB:.1, side:.12, twist:.24 }),
+  Object.freeze({ yawA:-.9, yawB:.45, pitchA:.12, pitchB:.3, side:-.2, twist:-.22 }),
+  Object.freeze({ yawA:.35, yawB:-.2, pitchA:-.85, pitchB:.95, side:-.02, twist:.12 }),
+]);
 function rotateY(pose,node,angle){const o=node*10+3,s=Math.sin(angle/2),c=Math.cos(angle/2),x=pose[o],y=pose[o+1],z=pose[o+2],w=pose[o+3];pose[o]=x*c-z*s;pose[o+1]=y*c+w*s;pose[o+2]=z*c+x*s;pose[o+3]=w*c-y*s;}
 // The Cinder Pike's three thrusts (close-view-hero primaryPose). Per step: the shaft's yaw and pitch (radians, model space),
 // its height and the drive forward (shares of arm reach), a sideways offset, and how far the lunge opens. Presentation only:
@@ -616,7 +623,7 @@ function moonbeamPose(asset,state,pose,profile,action,p,reducedMotion,speed=0,no
 function primaryPose(state,pose,profile,p,step=1){
   step=Number.isInteger(step)&&step>=1&&step<=3?step:1;
   const commit=p<.12?smoothstep(p/.12):p<=.40?1:1-smoothstep((p-.40)/.60);
-  const travel=smoothstep((p-.12)/.28),cut=PRIMARY_CUTS[step-1],pike=profile==='cinder-pike';
+  const travel=smoothstep((p-.12)/.28),cut=(profile==='trephining-blade'?BLADE_CUTS:PRIMARY_CUTS)[step-1],pike=profile==='cinder-pike';
   // Torso commitment and a free-arm counterbalance leave the independent source feet alone.
   if(commit>0){if(pike){const L=PIKE_LUNGE,T=PIKE_THRUST[step-1],k=commit*(.55+.45*smoothstep((p-.14)/.16));lungeStance(state,pose,commit,T.lunge);rotateY(pose,27,L.turn*commit);const u=commit*state.standShare,S=HERO_STAND;rotateX(pose,27,L.lean*k+S.spine*u);rotateX(pose,24,L.chest*k+S.chest*u);rotateX(pose,4,-L.look*k+S.neck*u);}else{rotateY(pose,27,cut.twist*commit);rotateX(pose,24,(step===3?.15:.07)*commit);rotateX(pose,4,-.05*commit);rotateX(pose,12,-.28*commit);rotateZ(pose,12,-cut.twist*.4*commit);}}
   build(state.asset,state,pose);
@@ -2147,7 +2154,7 @@ export function sampleCloseViewHero(asset, state, input, out) {
   const action=input.action,p=clamp(Number(action?.phase)||0),knocked=action?.kind==='hit'&&action.profile==='knockdown';
   // Accepted action progress, not wall-clock idle breathing, owns every action blend.
   const hammerAction=action?.kind==='melee'&&action.profile==='hammer';
-  const timedPrimary=action?.kind==='melee'&&['melee','cinder-pike','verge-cleaver','fist','fistCharge','gourd'].includes(action.profile)&&Number.isFinite(action.poseMs),timedAction=action?.kind==='dodge'||timedPrimary;
+  const timedPrimary=action?.kind==='melee'&&['melee','cinder-pike','verge-cleaver','trephining-blade','fist','fistCharge','gourd'].includes(action.profile)&&Number.isFinite(action.poseMs),timedAction=action?.kind==='dodge'||timedPrimary;
   const idleMs=timedAction&&Number.isFinite(action.poseMs)?action.profile==='fistCharge'||action.profile==='gourd'&&action.gourdMove==='hold'?action.poseMs:action.poseMs+p*(Number(action.durationMs)||(timedPrimary?240:260)):input.nowMs;
   const chestOpening=action?.kind==='interact'&&action.profile==='chest-open';
   const shovelDigging=action?.kind==='interact'&&(action.profile==='shovel-dig'||action.profile==='iron-shovel-dig');
@@ -2167,7 +2174,7 @@ export function sampleCloseViewHero(asset, state, input, out) {
   const bowHeld=(input.heldProfile==='greatbow'||input.heldProfile==='greatbow-drawn')&&!knocked&&action?.kind!=='death'&&action?.kind!=='dodge'; // the Greatbow: its own carry and draw (greatbowPose, after the gait)
   const hammerHeld=input.heldProfile==='sky-hammer'&&!knocked&&action?.kind!=='death'&&action?.kind!=='dodge'; // the Sky Crash's own carry, slam and raise (skyHammerPose)
   const whipAction=action?.kind==='melee'&&action.profile==='melee'&&input.heldProfile==='drivers-whip'&&!action.weaponArt&&!action.awakenedArt; // drivers-whip.ts: a lash's throw (whipLashPose)
-  const primaryAction=action?.kind==='melee'&&!action.weaponArt&&['cinder-pike','verge-cleaver'].includes(action.profile)?action.profile:null,heldPrimary=['cinder-pike','verge-cleaver'].includes(input.heldProfile)?input.heldProfile:null,
+  const primaryAction=action?.kind==='melee'&&!action.weaponArt&&['cinder-pike','verge-cleaver','trephining-blade'].includes(action.profile)?action.profile:null,heldPrimary=['cinder-pike','verge-cleaver','trephining-blade'].includes(input.heldProfile)?input.heldProfile:null,
     meleeMotion=action?.kind==='melee'?sampleMeleeActionPose(action.meleeAction??(action.profile==='fist'&&!action.awakenedArt&&[1,2,3].includes(action.fistStep)?FIST_DESCRIPTORS[FIST_MOVES[action.fistStep]]:null)/* a fist record with no contact descriptor: the chain's own timing */,p,action?.primaryStage?.step??action?.primaryMotion?.step??action?.primaryStep??action?.fistStep,action?.fistLead):null;
   let clip = null, weight = 0, time = 0, dx = 0, dz = 0, aerialCast = false;
   state.clip = speed > 2.8 ? 'Run' : speed > 0 ? 'Walk' : 'Idle'; state.clipTime = phase;

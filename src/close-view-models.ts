@@ -1,6 +1,7 @@
 import { GREATBOW_HERO_GEAR, GREATBOW_DRAWN_GEAR, GREATBOW_SHRINE_MODEL } from './greatbow-view.ts';
 import { COMPASS_HERO_GEAR, COMPASS_CAIRN_MODEL } from './architects-compass-view.ts';
-import { BLADE_HERO_GEAR, INJECTOR_HERO_GEAR, BLADE_SHRINE_MODEL } from './trephining-blade-view.ts'; // the Trephining Blade and the Injector (2026-12-17) // the Architect's Compass (2026-12-12) // the Greatbow (2026-12-09)
+import { BLADE_SHRINE_MODEL } from './trephining-blade-view.ts';
+import { BLADE_HERO_GEAR, INJECTOR_HERO_GEAR } from './trephining-blade-cv.ts'; // the Close View blade and crossbow // the Trephining Blade and the Injector (2026-12-17) // the Architect's Compass (2026-12-12) // the Greatbow (2026-12-09)
 import { MOONBEAM_HERO_GEAR, MOONPHASE_HERO_GEAR, MOONBEAM_SHRINE_MODEL, MOONBEAM_NATIVE_SHOULDER_POSE, nativeMoonbeamGear, sampleMoonbeamPose } from './moonbeam-view.ts';
 // Raw recipes are RGB meshes; compiled vertices add explicit scalar alpha for the GPU model stream.
 import { MESH_FLOATS, prism, box, bevel, flare, taper, ellipsoid, ringLoft, verticalLoft, curvedTube, membrane, part, block, hypot2, hypot3 } from './close-view-mesh.ts';

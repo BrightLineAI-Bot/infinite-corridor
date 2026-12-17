@@ -258,3 +258,27 @@ test('60 s of every move with cooldowns wiped each frame: no NaN, bounded pools'
   for (const e of g.enemies) assert.ok(Number.isFinite(e.hp));
   assert.ok(K.stats.wards > 5 && K.stats.undertows > 5 && K.stats.kindled > 5 && K.stats.crescents > 5 && K.stats.ampoules > 5 && K.stats.threads > 0, JSON.stringify(K.stats));
 });
+
+test('Close View: held gear inside its budget; effects from a fixed slot pool under each tier\'s budget; finite, bounded, fewer slots with reduced motion', async () => {
+  const CV = await import('../src/trephining-blade-cv.ts');
+  assert.ok(CV.gearTriangles(CV.BLADE_HERO_GEAR) <= 96 && CV.gearTriangles(CV.INJECTOR_HERO_GEAR) <= 96);
+  for (const k of Object.keys(CV.BLADE_EFFECT_MODELS)) assert.ok(CV.bladeEffectTriangles(k) > 0 && CV.bladeEffectTriangles(k) <= 64, k);
+  assert.ok(CV.BLADE_CV.budget.low < CV.BLADE_CV.budget.balanced && CV.BLADE_CV.budget.balanced < CV.BLADE_CV.budget.full && CV.BLADE_CV.budget.full <= 3000);
+  const { g, clock } = arena({ awakened: true }); g.statueCalm = true; for (let i = 0; i < 6; i++) foe(g, 1.3 + (i % 3) * .7, (i - 2.5) * .5, 1e9, `cv${i}`);
+  const K = bladeState(g); K.kindled = 5; K.ward.left = 3; K.ward.absorb = 10; K.overflow.ward = 5; g.bladeRelease(clock.now, 1);
+  const out = new Float32Array(CV.BLADE_EFFECT_TRIANGLES * 3 * 10 + 30), seen = new Set();
+  for (let f = 0; f < 240; f++) {
+    if (f % 40 === 5) { K.cd.undertow = 0; g.bladeRelease(clock.now, 1); }
+    if (f % 30 === 15) g.fireSecondary(clock.now, { x: 1, y: 0 });
+    if (f === 100) Object.assign(K.crescentPool[0], { on: true, x: g.player.x - 2, y: g.player.y - 2.5, dx: -1, dy: 0, left: 2.5, age: 0, n: 0, split: true }); // a crescent in flight (the tool keeps cutting the chain short here)
+    step(g, clock, 1, { tap: f % 3 === 0 });
+    for (const tier of ['full', 'balanced', 'low']) for (const reduce of [false, true]) {
+      const n = CV.bladeEffectPlan(g, reduce, tier, clock.now); assert.ok(n <= (reduce ? CV.BLADE_CV.reduced : CV.BLADE_CV.slots));
+      let tri = 0, off = 0; for (let i = 0; i < n; i++) { const S = CV.BLADE_EFFECT_SLOTS[i]; seen.add(S.kind); tri += CV.bladeEffectTriangles(S.kind); off = CV.writeBladeEffectSlot(out, off, out.length, S); }
+      assert.ok(tri <= CV.bladeEffectBudget(tier), `${tier}: ${tri}`); assert.ok(off <= out.length);
+      for (let i = 0; i < off; i++) if (!Number.isFinite(out[i])) assert.fail(`NaN at ${i}`);
+    }
+  }
+  assert.ok(seen.has('crescent') || seen.has('crescentEmber'), 'a crescent drawn'); for (const k of ['seg', 'segRim', 'flame', 'tendril', 'clot', 'shell', 'bolt', 'ampoule']) assert.ok(seen.has(k), `drawn: ${k} (${[...seen].join(', ')})`);
+  assert.equal(CV.BLADE_EFFECT_SLOTS.length, CV.BLADE_CV.slots, 'the pool never grows');
+});

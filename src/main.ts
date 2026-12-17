@@ -52,7 +52,7 @@ import { drawCompassIcon } from "./architects-compass-view.ts";
 import { COMPASS_RECIPE, compassRecipeOpen } from "./architects-compass-find.ts";
 import { GREATBOW_RECIPE, greatbowRecipeOpen } from "./greatbow-find.ts";
 import { BLADE_RECIPE, INJECTOR_RECIPE, bladeRecipeOpen } from "./trephining-blade-find.ts"; // the Trephining Blade and the Injector (2026-12-17)
-import { bladeHud } from "./trephining-blade-view.ts";
+import { bladeHud, bladeSwingLook } from "./trephining-blade-view.ts";
 import { TREPHINING_BLADE } from "./trephining-blade.ts";
 import { isMoonbeam, isGreatbow, GREATBOW_NAME, isArchitectsCompass, COMPASS_NAME } from "./items.ts";
 import { MOONBEAM_RECIPE, moonbeamRecipeOpen } from "./moonbeam-find.ts";
@@ -1653,7 +1653,7 @@ function drawTruthfulCombatGeometry(layer = null) {
     ctx.arc(sx(q.x), sy(q.y), q.radius * s, 0, Math.PI * 2);
     ctx.stroke();
   }
-  if (g.swing && layer) drawSwingSweep(ctx, g.swing, sx, sy, s); // Close View's floor; Standard View draws it with the Wayfarer (renderer.ts)
+  if (g.swing && layer) drawSwingSweep(ctx, g.swing, sx, sy, s, g.swing.weapon === "trephining-blade" ? bladeSwingLook(game) : undefined); /* the Trephining Blade's sweep in its wine (trephining-blade-view.ts) */ // Close View's floor; Standard View draws it with the Wayfarer (renderer.ts)
   drawWhipLashes(ctx, game, sx, sy, s, !!layer); // the Driver's Whip: each lash's S, lingering and fading, drawn from the very samples it strikes with (drivers-whip.ts)
   if (g.melee && g.melee.shape !== "lash" && g.melee.shape !== "rig") { // the Sentinel Rig draws its own chop: the sector the arm sweeps (sentinel-rig.ts drawSentinel)
     const q = g.melee,

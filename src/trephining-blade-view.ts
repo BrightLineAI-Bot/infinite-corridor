@@ -121,10 +121,13 @@ export function drawBladeGround(ctx, game, s, now = 0) {
 }
 
 // ---------------------------------------------------------------- effects (combat-visuals.ts drawRangedEffects; both views)
-export function drawBladeEffects(ctx, game, toScreen, s, t) {
+// `capture` (Close View's floor pass, combat-visuals.ts projectedShots): Close View draws these as models (trephining-blade-cv.ts), so
+// only the "no blood" ring is left for the floor here.
+export function drawBladeEffects(ctx, game, toScreen, s, t, capture = null) {
   const K = game?.blade; if (!K) return; const p = game.player, still = quiet(game), lo = low(game), hot = K.kindled > 0;
   ctx.save(); try {
     const [px, py] = toScreen({ x: p.x + .5, y: p.y + .45 });
+    if (capture) { if (K.noBlood > 0) { ctx.globalAlpha = .6 * K.noBlood; ctx.strokeStyle = '#8b8490'; ctx.lineWidth = 2; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.arc(px, py, s * .5, 0, TAU); ctx.stroke(); ctx.setLineDash([]); } return; }
     // Kindled Blood: a warm halo at her feet and rising sparks
     if (hot) { const k = Math.min(1, K.kindled / 1.5); ctx.globalAlpha = .28 * k; ctx.fillStyle = L.ember; ctx.beginPath(); ctx.ellipse(px, py + s * .32, s * .6, s * .24, 0, 0, TAU); ctx.fill();
       // ember tongues licking up round her (a ring of flame shapes), and rising sparks
