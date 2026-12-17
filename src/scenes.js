@@ -1,4 +1,4 @@
-import { hashSeed } from "./random.js?v=r1300-cf23cbb8c19e";
+import { hashSeed } from "./random.js?v=r1304-27e72c99ce05";
 
 export const SCENE_SCHEMA = "infinite-corridor-scene/1.0.0";
 // Each shot names its pixel painting (`scene`: pixel-scenes.ts GAME_STORY_SCENES, drawn by pixel-story.ts); `panel` is the

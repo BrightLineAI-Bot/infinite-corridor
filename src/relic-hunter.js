@@ -24,13 +24,14 @@
 // journey that had already opened one gets it on its next overworld section), or from Sela's errand (quests.ts "relic-hunter").
 // It is not an item (Tim, 2026-12-11): it takes no slot of any kind and is never put away; once owned it is always out:
 //   resting  no target in range: it rides on the Wayfarer's shoulder;
-//   leading  a target within range: it hops down and walks beside her, on the side of the target relative to where she faces
-//            (relicSide): left, right, ahead or behind at level 1, finer at higher levels. It walks her there.
+//   leading  a target within range: it hops down and holds a station beside her on the bearing to its target, facing it
+//            (RELIC_HUNTER.station; 2026-12-16). It walks her there. Its words tell the side relative to where she faces
+//            (relicSide): left, right, ahead or behind at level 1, finer at higher levels.
 //   choosing a relic or unique site coming into range is told ("RELIC IN RANGE") with "Let's hunt for it": a hunt locks it, and it
 //            keeps that target even when another comes into range ("ANOTHER RELIC IN RANGE", with "Hunt this one instead").
 // It levels by use: every relic or site found while it is out gives experience (RELIC_HUNTER.xp); its levels (RELIC_HUNTER.levels)
 // widen its range and narrow its pointer (more directions, more distance bands).
-import { hashSeed } from "./random.js?v=r1300-cf23cbb8c19e";
+import { hashSeed } from "./random.js?v=r1304-27e72c99ce05";
 
 const f = Object.freeze;
 const plain = (v) => !!v && typeof v === "object" && !Array.isArray(v);
@@ -98,7 +99,32 @@ export const RELIC_HUNTER = f({
   }),
   verbs: f(["open", "collect", "dig", "read", "take"]), // an object still holding something offers one of these
   done: f(["opened", "used", "dug", "read", "collected", "claimed", "taken", "empty"]),
-  walk: f({ offset: 1.15, speed: 5.2, catchup: 8, far: 7, hop: .35, stride: .55 }), // tiles from her, tiles a second, hop seconds, tiles a step
+  walk: f({ offset: 1.15, hop: .35, stride: .55 }), // tiles from her, hop seconds (pack to floor), tiles a step (2026-12-16: its free walk's speed, catch-up and far are retired: it holds a station)
+  // Its station (Tim, 2026-12-16: "he keeps floating around my character ... he's supposed to maintain himself in the direction of
+  // whatever relic he's hunting or is nearest"). Leading, it stands `walk.offset` from her on the true bearing to its target and
+  // moves with her; only that bearing round her and its distance out ease (relic-hunter-run.ts stationStep). Presentation only:
+  // what it senses, its target, its side and bands, are the rules above, unchanged.
+  //   turn, turnMax   the bearing round her eases at `turn` a second, never faster than `turnMax` radians a second (a new
+  //                   target walks round her, never through her)
+  //   out             its distance from her eases at this a second (hopping down it walks out from her feet)
+  //   share, hold     near the target it stands at most `share` of her distance to it (never past it); within `hold` tiles of
+  //                   it the bearing is held (she stands on it)
+  //   face, faceMax   its facing eases toward the target at `face` a second, at most `faceMax` radians a second
+  //   linger          seconds it holds its station after the target is lost before it climbs back (no flicker at range's edge)
+  //   moving          tiles a second under which its legs stand still
+  //   glance          several relics or sites in range: after `delay` seconds settled it turns, at most `turn` radians a
+  //                   second, to each of the `max` nearest others and holds `hold` seconds once within `arrive` radians of it
+  //                   (its hold runs at `creep` of the clock while it is still turning), then back to its target, slowly for `settle`
+  //                   seconds. Again when its target changes, after `again` seconds, or when a new one comes into range,
+  //                   after `fresh` seconds. Off under Reduced Motion.
+  //   cue             a short hop when its target changes (`change`), and an excited one as she comes within `excite.tiles`
+  //                   (`near`): `hops` hops in `len` seconds, the first `height` tiles high, the next `next` of it
+  //   excite          she is within `tiles` of the target (out again past `exit`): an excited stance, its feet tapping `tap`
+  //                   steps a second. No hop and no tapping under Reduced Motion.
+  station: f({ turn: 4, turnMax: 3.5, out: 6, share: .6, hold: .5, face: 7, faceMax: 6, linger: 1, moving: .25,
+    glance: f({ max: 3, delay: .8, hold: 1.2, turn: 1.6, arrive: .14, creep: .25, settle: 1.2, again: 20, fresh: 6 }),
+    cue: f({ change: f({ hops: 1, len: .4, height: .14 }), near: f({ hops: 2, len: .5, height: .1 }), next: .6 }),
+    excite: f({ tiles: 2.5, exit: 3.5, tap: 3 }) }),
   notice: f({ gap: 4, seen: 24 }), // seconds between two notices; ids remembered per area (no notice twice)
   bandWords: f({ 2: f(["far", "near"]), 3: f(["far", "near", "close"]), 4: f(["far", "near", "close", "very close"]) }),
   text: f({

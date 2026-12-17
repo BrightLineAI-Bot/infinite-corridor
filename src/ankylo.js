@@ -19,7 +19,7 @@
 //     "boulderPush" | "ride" | "batSet" | "bat" | "crouch" | "leap" | "leapSlam" | "spinUp" | "spin" | "dizzy";
 //   e.ankyloAir (tiles off the ground); e.ankyloSpin (radians, the whirlwind's turn); e.ankyloRide (true while it stands on its boulder);
 //   e.ankyloHeading { x, y }; e.ankyloFx (the pools: rocks, lobs, blasts, shards, lava, wave, boulder).
-import { hashSeed } from "./random.js?v=r1300-cf23cbb8c19e";
+import { hashSeed } from "./random.js?v=r1304-27e72c99ce05";
 
 const TAU = Math.PI * 2;
 export const ANKYLO_KIND = "ankylo";

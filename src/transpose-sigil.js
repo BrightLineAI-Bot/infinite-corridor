@@ -14,8 +14,12 @@
 // Cost: each layer is painted once into a sprite (glimpse-paint.ts makeCanvas: an OffscreenCanvas or a canvas) at a size
 // bucket (`sprite.sizes`, chosen from the seal's on-screen size) and redrawn by one transform and one drawImage per layer a
 // frame. Where no canvas can be made (tests, a refused context) the same paths are drawn directly. No per-frame allocation.
-// Both views: weapon-arts.ts drawWeaponArts calls drawTransposeSigil on the floor layer, which Close View projects.
-import { makeCanvas } from "./glimpse-paint.js?v=r1300-cf23cbb8c19e";
+// A GROUND DECAL (Tim, 2026-12-16: "it's too bright. And it's in the foreground... It should just be kind of like painted on the
+// ground. And the character and all the enemies should be walking over it"): both views draw it in the renderer's ground pass,
+// before the actors, telegraphs, projectiles and pickups (weapon-arts.ts drawTransposeGround from renderer.ts render, which Close
+// View's ground texture captures too), never over them. It is dimmed to paint (`decal`): a faint bed, the rings at `decal.layers`,
+// a soft corona (`decal.corona`), the standing band a thin low glow; no additive blending anywhere.
+import { makeCanvas } from "./glimpse-paint.js?v=r1304-27e72c99ce05";
 
 const f = Object.freeze;
 export const TRANSPOSE_SIGIL = f({
@@ -30,6 +34,8 @@ export const TRANSPOSE_SIGIL = f({
   spin: f({ outer: .3, middle: -.42, centre: .18 }), // rad/s; the inner orbit and knot turn against the outer orbits
   sprite: f({ sizes: f([128, 256, 512]), over: 1.25 }), // sprite px per seal diameter on screen (times `over`, to the next bucket)
   line: f({ outer: .02, orbit: .011, ribbon: .018, dust: .009 }), // stroke widths as shares of the radius
+  // Painted on the ground (2026-12-16; was a .22 bed, .9 rings, a .75 corona and a .35-.5 band): alphas times the fade.
+  decal: f({ bed: .12, layers: .42, corona: .4, band: .16, bandPulse: .06, bandStill: .2 }),
 });
 const G = TRANSPOSE_SIGIL, TAU = Math.PI * 2;
 
@@ -82,7 +88,7 @@ function paintWeave(ctx, R, C) {
 function paintCore(ctx, R, C) { // the eclipsed sun: a soft corona, a dark disc with a bright rim, two faint spiral arms
   const a0 = ctx.globalAlpha, g = typeof ctx.createRadialGradient === "function" ? ctx.createRadialGradient(0, 0, R * G.ring.core * .9, 0, 0, R * G.ring.corona) : null;
   if (g) { g.addColorStop(0, C.sealCore); g.addColorStop(.35, C.seal); g.addColorStop(1, "rgba(184,150,207,0)"); }
-  ctx.globalAlpha = a0 * (g ? .75 : .3); ctx.fillStyle = g || C.seal; ctx.beginPath(); ctx.arc(0, 0, R * G.ring.corona, 0, TAU); ctx.fill(); // (no gradient to be had: a flat haze)
+  ctx.globalAlpha = a0 * (g ? G.decal.corona : .3); ctx.fillStyle = g || C.seal; ctx.beginPath(); ctx.arc(0, 0, R * G.ring.corona, 0, TAU); ctx.fill(); // (no gradient to be had: a flat haze)
   const S = G.spiral; ctx.globalAlpha = a0 * .55; ctx.strokeStyle = C.sealCore; ctx.lineWidth = Math.max(1, R * G.line.orbit); ctx.lineCap = "round";
   for (let k = 0; k < S.arms; k++) { ctx.beginPath(); for (let i = 0; i <= 40; i++) { const u = i / 40, t = k * TAU / S.arms + u * S.turns * TAU, r = R * (S.from + (S.to - S.from) * u); i ? ctx.lineTo(Math.cos(t) * r, Math.sin(t) * r) : ctx.moveTo(Math.cos(t) * r, Math.sin(t) * r); } ctx.stroke(); }
   ctx.globalAlpha = a0; ctx.fillStyle = C.sealDeep; ctx.beginPath(); ctx.arc(0, 0, R * G.ring.core, 0, TAU); ctx.fill(); // the dark disc
@@ -122,13 +128,14 @@ export function drawTransposeSigil(ctx, x, y, R, age, fade, buff, still, low, C)
   const t = still ? 0 : Math.max(0, Number(age) || 0), L = sprites(R * 2, C), spinO = t * G.spin.outer, spinM = t * G.spin.middle, spinC = t * G.spin.centre;
   let n = 0; ctx.save();
   try {
-    ctx.globalAlpha = .22 * fade; ctx.fillStyle = C.sealDeep; ctx.beginPath(); ctx.arc(x, y, R, 0, TAU); ctx.fill(); // the ground under it
-    ctx.globalAlpha = .9 * fade;
+    const D = G.decal; ctx.globalCompositeOperation = "source-over"; // paint on the ground: never additive
+    ctx.globalAlpha = D.bed * fade; ctx.fillStyle = C.sealDeep; ctx.beginPath(); ctx.arc(x, y, R, 0, TAU); ctx.fill(); // the ground under it
+    ctx.globalAlpha = D.layers * fade;
     for (let i = 0; i < LAYERS.length; i++) {
       if (i === DUST && low) continue;
       layer(ctx, L, i, x, y, R, i === OUTER || i === DUST ? spinO : i === MIDDLE ? spinM : spinC, C); n++;
     }
-    if (buff) { ctx.globalAlpha = (still ? .45 : .35 + .15 * Math.sin(t * 4)) * fade; ctx.strokeStyle = C.sealCore; ctx.lineWidth = Math.max(2, R * .045); ctx.beginPath(); ctx.arc(x, y, R * G.ring.outer, 0, TAU); ctx.stroke(); } // standing in it: the band glows
+    if (buff) { ctx.globalAlpha = (still ? D.bandStill : D.band + D.bandPulse * Math.sin(t * 4)) * fade; ctx.strokeStyle = C.sealCore; ctx.lineWidth = Math.max(2, R * .045); ctx.beginPath(); ctx.arc(x, y, R * G.ring.outer, 0, TAU); ctx.stroke(); } // standing in it: the band glows
   } finally { ctx.restore(); }
   return n;
 }

@@ -1,41 +1,43 @@
-import { drawMoonbeamEffects } from './moonbeam-view.js?v=r1300-cf23cbb8c19e';
-import { drawGreatbowEffects } from './greatbow-view.js?v=r1300-cf23cbb8c19e';
-import { drawCompassEffects } from './architects-compass-view.js?v=r1300-cf23cbb8c19e'; // the Architect's Compass (2026-12-12) // the Greatbow (2026-12-09)
+import { drawMoonbeamEffects } from './moonbeam-view.js?v=r1304-27e72c99ce05';
+import { drawGreatbowEffects } from './greatbow-view.js?v=r1304-27e72c99ce05';
+import { drawCompassEffects, drawCompassRing } from './architects-compass-view.js?v=r1304-27e72c99ce05'; // the Architect's Compass (2026-12-12) // the Greatbow (2026-12-09)
 // Body only: capture can lift the same silhouette while rings, targeting and attack geometry retain their owners.
 function drawShadowBody(ctx,x,y,s){
     ctx.fillStyle = "#1b1030"; ctx.beginPath(); ctx.moveTo(x - s * .24, y + s * .34); ctx.quadraticCurveTo(x - s * .28, y - s * .1, x - s * .12, y - s * .2); ctx.lineTo(x + s * .12, y - s * .2); ctx.quadraticCurveTo(x + s * .28, y - s * .1, x + s * .24, y + s * .34); ctx.closePath(); ctx.fill(); // cloak
     ctx.beginPath(); ctx.arc(x, y - s * .32, s * .15, 0, 7); ctx.fill(); // hood
     ctx.fillStyle = "#b48cff"; ctx.fillRect(x - s * .07, y - s * .34, s * .04, s * .03); ctx.fillRect(x + s * .03, y - s * .34, s * .04, s * .03); // eyes
 }
-import { drawHatchVisuals } from "./hatchling-render.js?v=r1300-cf23cbb8c19e"; // the Triceratops hatchling
-import { dungeonPointDiscovered } from "./dungeon-framework.js?v=r1300-cf23cbb8c19e";
-import { projectileVisualPoint } from "./actor-presentation.js?v=r1300-cf23cbb8c19e";
-import { SHADOW_CLONE } from "./late-spells.js?v=r1300-cf23cbb8c19e";
-import { drawBrawler, drawBrawlerAuras } from "./brawler-spells.js?v=r1300-cf23cbb8c19e";
-import { drawOrbit } from "./orbit-volley.js?v=r1300-cf23cbb8c19e";
-import { drawToolForms, drawOrrery, shotFade } from "./tool-forms.js?v=r1300-cf23cbb8c19e";
-import { drawQuandrix } from "./quandrix-staff.js?v=r1300-cf23cbb8c19e"; // the Quandrix Staff (2026-11-13)
-import { drawGourd } from "./benders-gourd-view.js?v=r1300-cf23cbb8c19e"; // the Bender's Gourd (2026-12-08)
-import { drawStrider } from "./strider-rig.js?v=r1300-cf23cbb8c19e"; // the Strider Rig (2026-11-30)
-import { drawSentinel } from "./sentinel-rig.js?v=r1300-cf23cbb8c19e"; // the Sentinel Rig (2026-11-30): the cannon's pulses, Broil's eruptions, Edge's slashes
-import { drawNunchaku } from "./tool-nunchaku.js?v=r1300-cf23cbb8c19e"; // the Nunchaku (2026-12-07): its slashes, crescents, Prismatic Bursts and the Torrent ring
-import { drawZipcaster } from "./zipcaster.js?v=r1300-cf23cbb8c19e"; // the Zipcaster (2026-11-30): rockets, their bursts, Rocket Rain
-import { drawMites } from "./infector-mite.js?v=r1300-cf23cbb8c19e"; // the Infector Mite (2026-11-29)
-import { drawCrippleSpells } from "./cripple-spells.js?v=r1300-cf23cbb8c19e";
-import { drawCrippleClones, lashPresentation } from "./drivers-whip.js?v=r1300-cf23cbb8c19e";
-import { drawPlagueMines } from "./plague-mines.js?v=r1300-cf23cbb8c19e"; // Plague Mines: the mines (Close View: pods), their gas, novas and spikes // the Driver's Whip: Cripple clones, Breach's blasts, Close View's lifted lash // Cripple Vortex and Kneecapper (2026-11-29)
-import { drawSkyHammerEffects } from "./sky-hammer.js?v=r1300-cf23cbb8c19e";
-import { drawCloudfront } from "./cloudfront-view.js?v=r1300-cf23cbb8c19e"; // the Cloudfront (2026-12-04): clouds, bolts, rain, puddles, the wave (Close View: lifted as models)
-import { drawAtlasEffects } from "./atlas-stone.js?v=r1300-cf23cbb8c19e"; // the Atlas Stone (2026-12-03): shards, flying rings, meteors, flashes, the hunger (Close View: the stone lifted as models)
-import { drawAsceticEffects } from "./ascetic-headdress.js?v=r1300-cf23cbb8c19e"; // the Ascetic's Headdress (2026-11-30): Tainted Ground, the Wave, eruptions and the gauge // the Sky Crash (2026-11-30): spears, afterimages, novas, craters, Heightened Senses
-import { drawStormWinder } from "./storm-winder.js?v=r1300-cf23cbb8c19e"; // the Storm Winder (2026-11-30): portals, the teleport's streak, Mystical Armor
-import { drawWeaponArts } from "./weapon-arts.js?v=r1300-cf23cbb8c19e"; // weapon arts (2026-11-13)
-import { drawProcFlashes } from "./hit-cast-passives.js?v=r1300-cf23cbb8c19e"; // Severed's red eruption and Encumbered's blue splash (2026-11-30)
-import { drawAwakenedArts } from "./awakened-arts.js?v=r1300-cf23cbb8c19e"; // awakened arts (2026-11-13)
-import { drawPyromancer } from "./pyromancer.js?v=r1300-cf23cbb8c19e"; // Pyromancer (2026-12-12): burning swathes, eruptions and the fire clones
-import { drawExtinction } from "./extinction.js?v=r1300-cf23cbb8c19e"; // Extinction (2026-12-12): the whip's wraiths, Wraith Mode's aura and its ladder ring
-import { drawNightHawk } from "./night-hawk.js?v=r1300-cf23cbb8c19e"; // Night Hawk (2026-12-12): the blackbirds, the Wind Vortex, the volley, the tornado flock and its ladder ring
-import { drawMageMaster } from "./mage-master.js?v=r1300-cf23cbb8c19e"; // Mage Master (2026-12-12): the black mages, their orbs and rings, the ladder ring and the Mage meter
+import { drawHatchVisuals } from "./hatchling-render.js?v=r1304-27e72c99ce05"; // the Triceratops hatchling
+import { dungeonPointDiscovered } from "./dungeon-framework.js?v=r1304-27e72c99ce05";
+import { projectileVisualPoint } from "./actor-presentation.js?v=r1304-27e72c99ce05";
+import { SHADOW_CLONE } from "./late-spells.js?v=r1304-27e72c99ce05";
+import { drawBrawler, drawBrawlerAuras } from "./brawler-spells.js?v=r1304-27e72c99ce05";
+import { drawOrbit } from "./orbit-volley.js?v=r1304-27e72c99ce05";
+import { drawToolForms, drawOrrery, drawOrreryRing, shotFade } from "./tool-forms.js?v=r1304-27e72c99ce05";
+import { drawQuandrix } from "./quandrix-staff.js?v=r1304-27e72c99ce05"; // the Quandrix Staff (2026-11-13)
+import { drawGourd } from "./benders-gourd-view.js?v=r1304-27e72c99ce05"; // the Bender's Gourd (2026-12-08)
+import { drawStrider } from "./strider-rig.js?v=r1304-27e72c99ce05"; // the Strider Rig (2026-11-30)
+import { drawSentinel } from "./sentinel-rig.js?v=r1304-27e72c99ce05"; // the Sentinel Rig (2026-11-30): the cannon's pulses, Broil's eruptions, Edge's slashes
+import { drawNunchaku } from "./tool-nunchaku.js?v=r1304-27e72c99ce05"; // the Nunchaku (2026-12-07): its slashes, crescents, Prismatic Bursts and the Torrent ring
+import { drawZipcaster } from "./zipcaster.js?v=r1304-27e72c99ce05"; // the Zipcaster (2026-11-30): rockets, their bursts, Rocket Rain
+import { drawMites } from "./infector-mite.js?v=r1304-27e72c99ce05"; // the Infector Mite (2026-11-29)
+import { drawCrippleSpells } from "./cripple-spells.js?v=r1304-27e72c99ce05";
+import { drawCrippleClones, lashPresentation } from "./drivers-whip.js?v=r1304-27e72c99ce05";
+import { drawPlagueMines } from "./plague-mines.js?v=r1304-27e72c99ce05"; // Plague Mines: the mines (Close View: pods), their gas, novas and spikes // the Driver's Whip: Cripple clones, Breach's blasts, Close View's lifted lash // Cripple Vortex and Kneecapper (2026-11-29)
+import { drawSkyHammerEffects } from "./sky-hammer.js?v=r1304-27e72c99ce05";
+import { drawCloudfront } from "./cloudfront-view.js?v=r1304-27e72c99ce05"; // the Cloudfront (2026-12-04): clouds, bolts, rain, puddles, the wave (Close View: lifted as models)
+import { drawAtlasEffects } from "./atlas-stone.js?v=r1304-27e72c99ce05"; // the Atlas Stone (2026-12-03): shards, flying rings, meteors, flashes, the hunger (Close View: the stone lifted as models)
+import { drawAsceticEffects } from "./ascetic-headdress.js?v=r1304-27e72c99ce05"; // the Ascetic's Headdress (2026-11-30): Tainted Ground, the Wave, eruptions and the gauge // the Sky Crash (2026-11-30): spears, afterimages, novas, craters, Heightened Senses
+import { drawStormWinder } from "./storm-winder.js?v=r1304-27e72c99ce05"; // the Storm Winder (2026-11-30): portals, the teleport's streak, Mystical Armor
+import { drawWeaponArts, drawArtRing } from "./weapon-arts.js?v=r1304-27e72c99ce05"; // weapon arts (2026-11-13)
+import { CHARGE_RING, CHARGE_RING_PASS, chargeRingSpec, drawChargeRing, ladderWindow, windowOf } from "./charge-ring.js?v=r1304-27e72c99ce05"; // the shared charge ring, drawn last (2026-12-16)
+import { MOONBEAM } from "./moonbeam.js?v=r1304-27e72c99ce05"; import { GREATBOW } from "./greatbow.js?v=r1304-27e72c99ce05";
+import { drawProcFlashes } from "./hit-cast-passives.js?v=r1304-27e72c99ce05"; // Severed's red eruption and Encumbered's blue splash (2026-11-30)
+import { drawAwakenedArts } from "./awakened-arts.js?v=r1304-27e72c99ce05"; // awakened arts (2026-11-13)
+import { drawPyromancer } from "./pyromancer.js?v=r1304-27e72c99ce05"; // Pyromancer (2026-12-12): burning swathes, eruptions and the fire clones
+import { drawExtinction, drawExtinctionRing } from "./extinction.js?v=r1304-27e72c99ce05"; // Extinction (2026-12-12): the whip's wraiths, Wraith Mode's aura and its ladder ring
+import { drawNightHawk, drawHawkRing } from "./night-hawk.js?v=r1304-27e72c99ce05"; // Night Hawk (2026-12-12): the blackbirds, the Wind Vortex, the volley, the tornado flock and its ladder ring
+import { drawMageMaster, drawMageRing } from "./mage-master.js?v=r1304-27e72c99ce05"; // Mage Master (2026-12-12): the black mages, their orbs and rings, the ladder ring and the Mage meter
 // Appearance only: both views share the same tapered horn dimensions in world tiles.
 export const TRICERATOPS_HORN_VISUAL = Object.freeze({ color: "#fff0bd", tip: .34, base: -.18, radius: .095 });
 export function triceratopsHornFrame(shot) {
@@ -60,7 +62,14 @@ export const shotDrawPoint = (p) => p?.triceratopsHorn && p.visualLaunch ? proje
 export const hornScreenLift = (p) => p?.triceratopsHorn ? Math.max(0, (Number(p.visualHeight) || 0) - TRICERATOPS_HORN_TRAIL.feet) : 0;
 export const standardProjectile = (p) => !p.knife && !p.arcWave && !p.fireBomb && !p.shard && !p.orrery && !p.kneecap; // Kneecapper: drawn by drawCrippleSpells
 export const standardProjectileColor = (p) => p.aegisReflected ? "#ffd36b" /* Power Aegis: a blow sent back (brawler-spells.ts PARRY_LOOK.spark) */ : p.hostile ? (p.morphOrb?"#ff7be6":p.morphBarb?"#9a62b0":p.path==="grenade"?"#e36b4f":p.path==="arc"?"#f0c66e":p.homingTurnRate?"#b7ce83":p.splitAfter!=null?"#ef9b70":"#d28af0") : p.triceratopsHorn ? TRICERATOPS_HORN_VISUAL.color : p.droneRocket ? "#ff8a3d" : p.carbine ? (p.shadow ? "#b48cff" : "#7fe7ff") /* the Carbine's beam (tool-forms.ts CARBINE.colors.beam; the Shadow Clone's in CLONE_CARBINE.colors.beam) */ : p.damageType === "magic" ? "#9fe8db" : "#d6b276";
+// Both views' effects pass. Every charge ring is drawn last, over every effect (CHARGE_RING_PASS: the modules leave their rings to
+// drawChargeRings while it is set), so a charge reads however busy the fight (2026-12-16).
 export function drawRangedEffects(ctx,game,width,height,projectedShots=null) {
+  CHARGE_RING_PASS.deferred = true;
+  try { rangedEffects(ctx, game, width, height, projectedShots); } finally { CHARGE_RING_PASS.deferred = false; }
+  drawChargeRings(ctx, game, width, height);
+}
+function rangedEffects(ctx,game,width,height,projectedShots=null) {
   const s = Math.round(Math.max(28, Math.min(44, width / 12))),
     toScreen = (q0) => { const q = shotDrawPoint(q0); return [
       width / 2 + (q.x - game.player.x) * s,
@@ -220,6 +229,39 @@ export function drawRangedEffects(ctx,game,width,height,projectedShots=null) {
     ctx.stroke();
     ctx.globalAlpha = 1;
   }
+}
+
+// ---------------------------------------------------------------- the charge rings, last (charge-ring.ts)
+// One fixed point and one fixed screen pair for the whole pass: the modules' ring draws destructure it at once (no allocation).
+const RV = { w: 0, h: 0, s: 1, px: 0, py: 0 }, RV_OUT = [0, 0];
+const ringToScreen = (q) => { RV_OUT[0] = RV.w / 2 + (q.x - RV.px) * RV.s; RV_OUT[1] = RV.h / 2 + (q.y - RV.py) * RV.s; return RV_OUT; };
+// Moon Phase and the Greatbow: the tap's part, then the light, medium and full tiers on the shared ring; their perfect window opens
+// with the full tier (moonbeam.ts moonbeamPerfect, greatbow.ts greatbowPerfect judge it the same way).
+const MOON_RING = chargeRingSpec({ small: "#cfe0ff", medium: "#7fa6ff", full: "#f3f7ff", track: "#141a2e" });
+const BOW_RING = chargeRingSpec({ small: "#e8d6a8", medium: "#d08a3a", full: "#ff5a3a", track: "#2a1c12" });
+function tierRing(R, T, elapsed, end, table, widen) {
+  const k = Math.max(.05, Math.min(1, T.full / table.full)), W = ladderWindow(T.full, T.full + end, k, widen);
+  R.tap = T.light; R.small = T.medium; R.full = T.full; R.max = T.full + end; R.held = Math.max(0, elapsed - T.grace); R.lo = W.lo; R.hi = W.hi; R.flash = 0; return R;
+}
+export function drawMoonRing(ctx, game, toScreen, s, t) {
+  const h = game?.moonbeam?.hold, T = h?.a?.times, p = game?.player; if (!T || !p || !(p.hp > 0) || !(h.elapsed > T.grace)) return;
+  const [x, y] = toScreen(PLAYER_AT(p)), still = !!(game.presentation?.reduceMotion || game.presentation?.safeMode);
+  ctx.save(); try { drawChargeRing(ctx, x, y, s * CHARGE_RING.look.radius, tierRing(MOON_RING, T, h.elapsed, T.safe, MOONBEAM.hold, windowOf(game)), still, t); } finally { ctx.restore(); }
+}
+export function drawBowRing(ctx, game, toScreen, s, t) {
+  const h = game?.greatbow?.hold, T = h?.times, p = game?.player; if (!T || !p || !(p.hp > 0) || !(h.elapsed > T.grace)) return;
+  const [x, y] = toScreen(PLAYER_AT(p)), still = !!(game.presentation?.reduceMotion || game.presentation?.safeMode);
+  ctx.save(); try { drawChargeRing(ctx, x, y, s * CHARGE_RING.look.radius, tierRing(BOW_RING, T, h.elapsed, T.overdraw, GREATBOW.hold, windowOf(game)), still, t); } finally { ctx.restore(); }
+}
+const AT = { x: 0, y: 0 }, PLAYER_AT = (p) => { AT.x = p.x + .5; AT.y = p.y + .45; return AT; };
+// Every charge ring, over every effect: the arts' ring, Mage Master's, Night Hawk's and Extinction's ladders, the Compass, the
+// Orrery, Moon Phase and the Greatbow (each draws only while its own charge is held).
+export function drawChargeRings(ctx, game, width, height) {
+  const p = game?.player; if (!p) return;
+  RV.w = width; RV.h = height; RV.s = Math.round(Math.max(28, Math.min(44, width / 12))); RV.px = p.x; RV.py = p.y;
+  const s = RV.s, t = performance.now() / 1000;
+  drawArtRing(ctx, game, ringToScreen, s, t); drawMageRing(ctx, game, ringToScreen, s, t); drawHawkRing(ctx, game, ringToScreen, s, t); drawExtinctionRing(ctx, game, ringToScreen, s, t);
+  drawCompassRing(ctx, game, ringToScreen, s); drawOrreryRing(ctx, game, ringToScreen, s, t); drawMoonRing(ctx, game, ringToScreen, s, t); drawBowRing(ctx, game, ringToScreen, s, t);
 }
 
 // The Rite of Ascendancy (ascendancy.ts): a band of flame along the section's four edges while the rite burns. Only the flames on

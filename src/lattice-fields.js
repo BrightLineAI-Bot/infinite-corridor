@@ -7,26 +7,26 @@
 // least FIELD.minLife s: Ember Ring, Grave Sun, Gravity Well, Stillpoint, the perfect Orbit Volley's vortex) and you are in
 // it while your centre is inside its radius. "A spell running" is any of your spells still in play: a field or a burst,
 // Aegis, Shadow Boxing, your Shadow Clone, or Orbit Volley's gathering orbs. Pure data and rules; game.ts applies them.
-import { latticePassives } from "./transit-lattice.js?v=r1300-cf23cbb8c19e";
-import { SPELLS } from "./items.js?v=r1300-cf23cbb8c19e"; // Aura Shards' text names the auras; read lazily (a getter)
-import { CRIPPLE_VORTEX } from "./cripple-spells.js?v=r1300-cf23cbb8c19e"; // the Cripple Vortex aura's radius (Aura Shards)
-import { SUNBURST, CONTINUOUS_ASSAULT } from "./tool-forms.js?v=r1300-cf23cbb8c19e";
-import { QUANDRIX } from "./quandrix-staff.js?v=r1300-cf23cbb8c19e";
-import { WEAPON_ARTS } from "./weapon-arts.js?v=r1300-cf23cbb8c19e";
-import { CYCLONE_HOLD } from "./brawler-spells.js?v=r1300-cf23cbb8c19e"; // the held Cyclone Heel (2026-11-29); read lazily (the "ki-blast" text getter)
-import { BREACH } from "./drivers-whip.js?v=r1300-cf23cbb8c19e"; // the Driver's Whip's art (2026-11-29)
-import { EXTINCTION } from "./extinction.js?v=r1300-cf23cbb8c19e"; // Extinction, the Driver's Whip's passive (2026-12-12); read lazily (a getter)
-import { CRIPPLE } from "./cripple.js?v=r1300-cf23cbb8c19e"; // the Cripple stack cap Extinction doubles
-import { SKY_HAMMER } from "./sky-hammer.js?v=r1300-cf23cbb8c19e"; // the Sky Crash's art (2026-11-30)
-import { BROIL } from "./sentinel-rig.js?v=r1300-cf23cbb8c19e";
-import { ARCHITECTS_COMPASS } from "./architects-compass.js?v=r1300-cf23cbb8c19e"; // Earth Mother (2026-12-12): the Compass's passive
-import { GREATBOW } from "./greatbow.js?v=r1300-cf23cbb8c19e"; // the Greatbow's passive (2026-12-09)
-import { BENDERS_GOURD } from "./benders-gourd.js?v=r1300-cf23cbb8c19e"; // the Bender's Gourd's passive (2026-12-08)
-import { PYROMANCER } from "./pyromancer.js?v=r1300-cf23cbb8c19e";
-import { NIGHT_HAWK } from "./night-hawk.js?v=r1300-cf23cbb8c19e"; // Night Hawk, the Fourfold Daggers' blackbird passive (2026-12-12); read lazily (a getter)
-import { MAGE_MASTER } from "./mage-master.js?v=r1300-cf23cbb8c19e"; // Mage Master, the Salvage Blade's mage passive (2026-12-12); read lazily (a getter) // Pyromancer, the Verge Cleaver's fire passive (2026-12-12); read lazily (a getter)
-import { ATLAS } from "./atlas-stone.js?v=r1300-cf23cbb8c19e"; // the Atlas Stone's art (2026-12-03) // the Sentinel Rig's art (2026-11-30)
-import { PASSIVE_TEXT, TEMPO, SHATTERPOINT, RAPID_RELOAD, POWER_AEGIS } from "./hit-cast-passives.js?v=r1300-cf23cbb8c19e"; // Tim's on-hit and charge passives (2026-11-19)
+import { latticePassives } from "./transit-lattice.js?v=r1304-27e72c99ce05";
+import { SPELLS } from "./items.js?v=r1304-27e72c99ce05"; // Aura Shards' text names the auras; read lazily (a getter)
+import { CRIPPLE_VORTEX } from "./cripple-spells.js?v=r1304-27e72c99ce05"; // the Cripple Vortex aura's radius (Aura Shards)
+import { SUNBURST, CONTINUOUS_ASSAULT } from "./tool-forms.js?v=r1304-27e72c99ce05";
+import { QUANDRIX } from "./quandrix-staff.js?v=r1304-27e72c99ce05";
+import { WEAPON_ARTS } from "./weapon-arts.js?v=r1304-27e72c99ce05";
+import { CYCLONE_HOLD } from "./brawler-spells.js?v=r1304-27e72c99ce05"; // the held Cyclone Heel (2026-11-29); read lazily (the "ki-blast" text getter)
+import { BREACH } from "./drivers-whip.js?v=r1304-27e72c99ce05"; // the Driver's Whip's art (2026-11-29)
+import { EXTINCTION } from "./extinction.js?v=r1304-27e72c99ce05"; // Extinction, the Driver's Whip's passive (2026-12-12); read lazily (a getter)
+import { CRIPPLE } from "./cripple.js?v=r1304-27e72c99ce05"; // the Cripple stack cap Extinction doubles
+import { SKY_HAMMER } from "./sky-hammer.js?v=r1304-27e72c99ce05"; // the Sky Crash's art (2026-11-30)
+import { BROIL } from "./sentinel-rig.js?v=r1304-27e72c99ce05";
+import { ARCHITECTS_COMPASS } from "./architects-compass.js?v=r1304-27e72c99ce05"; // Earth Mother (2026-12-12): the Compass's passive
+import { GREATBOW } from "./greatbow.js?v=r1304-27e72c99ce05"; // the Greatbow's passive (2026-12-09)
+import { BENDERS_GOURD } from "./benders-gourd.js?v=r1304-27e72c99ce05"; // the Bender's Gourd's passive (2026-12-08)
+import { PYROMANCER } from "./pyromancer.js?v=r1304-27e72c99ce05";
+import { NIGHT_HAWK } from "./night-hawk.js?v=r1304-27e72c99ce05"; // Night Hawk, the Fourfold Daggers' blackbird passive (2026-12-12); read lazily (a getter)
+import { MAGE_MASTER } from "./mage-master.js?v=r1304-27e72c99ce05"; // Mage Master, the Salvage Blade's mage passive (2026-12-12); read lazily (a getter) // Pyromancer, the Verge Cleaver's fire passive (2026-12-12); read lazily (a getter)
+import { ATLAS } from "./atlas-stone.js?v=r1304-27e72c99ce05"; // the Atlas Stone's art (2026-12-03) // the Sentinel Rig's art (2026-11-30)
+import { PASSIVE_TEXT, TEMPO, SHATTERPOINT, RAPID_RELOAD, POWER_AEGIS } from "./hit-cast-passives.js?v=r1304-27e72c99ce05"; // Tim's on-hit and charge passives (2026-11-19)
 
 export const FIELD = { minLife: 1 };
 // Aura Shards (Tim, 2026-12-12: "Aura spells, the ones that live on you and work over time... linger, but they don't count as
@@ -62,7 +62,7 @@ export const LINGERING_NOTE = "(Ember Ring, Grave Sun, Gravity Well, Stillpoint,
 // Double Major (Tim, 2026-12-12: "If you have Double Major as a passive, you can have two skills active at the same time"): a
 // general Lattice passive (key field:double-major). Without it one Aperture skill holds at a time and a new one replaces it; with
 // it `maxActive` hold (the save keeps two slots: magicSkills.active, the newer, and magicSkills.active2, the older, so 2 is the
-// most it supports). The rules are constellation.js?v=r1300-cf23cbb8c19e's (makeRoomForSkill, activeSkill, settleDoubleMajor).
+// most it supports). The rules are constellation.js?v=r1304-27e72c99ce05's (makeRoomForSkill, activeSkill, settleDoubleMajor).
 export const DOUBLE_MAJOR = Object.freeze({ id: "double-major", field: "field:double-major", name: "Double Major", maxActive: 2,
   text: "Two skills can be active at once. Using a third ends the older of the two, and its ending goes off as if its time had run out; set Double Major aside and the newer one ends." });
 export const FIELD_PASSIVES = {
@@ -127,7 +127,7 @@ TOOL_FORMS.pyromancer = { name: PYROMANCER_NAME, get text() { const P = PYROMANC
   return `With the Verge Cleaver: every swing leaves a swathe of burning ground along its arc for ${W.life} s; foes standing in it take ${Math.round(W.share * 100)}% of a hit every ${W.tick} s and are set burning. With ${P.slamPassive.name} worn too, a jump-attack slam that lands on or near burning ground (the Fissure's lava crack counts) erupts: every foe within ${E.radius} tiles takes ${E.share}x a hit (more the more fire lies there), the fire round the landing is consumed, and ${C.branching[0]} fire clones of you rise from it, leap at your foes and slam them for ${Math.round(C.share * 100)}% of a hit. Each foe the clones strike while it stands in fire raises ${C.branching[1]} more from where it stands, and the next wave ${C.branching[2]} from each: ${C.depth} waves at most, ${C.cap} clones at most, one wave every ${C.cooldown} s. Nothing with any other weapon. Scales with Might.`; } };
 // Mage Master (Tim, 2026-12-12; mage-master.ts MAGE_MASTER): the Salvage Blade's mage passive. A getter, as Pyromancer's.
 TOOL_FORMS["mage-master"] = { name: "Mage Master", get text() { const M = MAGE_MASTER, B = M.bands, E = M.empowered;
-  return `With the Salvage Blade: every ${M.meter.hitsPerPip} swings that land fill a pip of the Mage meter (${M.meter.pips} pips). ${ARM.split(";")[0]}; then hold Attack. Let go early: with Transpose held its seal is set, else a burst of magic round you; either way your magic damage rises ${Math.round(M.buff.spellDamage * 100)}% for ${M.buff.seconds} s (${Math.round(M.buff.transpose * 100)}% with Transpose), and your mages' with it. Hold on past ${B.small} s and your mages glow and charge with you, scorching any foe that touches them; let go and each lobs a great orb that bursts into a ring of energy, harder the longer you held (with no mage out you hurl one yourself). Hold to ${B.full} s and let go (or hold to ${B.max} s) to spend a pip and summon a black mage where you stand: it casts magic orbs at your target for ${M.mages.life} s (up to ${M.mages.cap}; a new one replaces the oldest), and standing near them gives a small share of Transpose's buff for each (at most +${Math.round(M.pylon.cap * 100)}% magic damage). ${M.noMageFull === "two" ? `With no mage out, a full charge summons ${M.noMage.mages} at once.` : `With no mage out and an empty meter, a full charge gathers ${M.noMage.pips} pips instead.`} Echo glyphs in the blade echo every orb. A mage in Transpose's seal is empowered: its hits deal ${E.damage}x, build Encumbered and pull foes toward it, the seal grows, and its buff rises ${Math.round(M.seal.perMage * 100)}% for each (at most +${Math.round(M.seal.cap * 100)}%). Gathered Breath reaches each band sooner and holds the last longer. Nothing with any other weapon. Grows with Focus.`; } };
+  return `With the Salvage Blade: every ${M.meter.hitsPerPip} swings that land fill a pip of the Mage meter (${M.meter.pips} pips). ${ARM.split(";")[0]}; then hold Attack. Let go early: with Transpose held its seal is set, else a burst of magic round you; either way your magic damage rises ${Math.round(M.buff.spellDamage * 100)}% for ${M.buff.seconds} s (${Math.round(M.buff.transpose * 100)}% with Transpose), and your mages' with it. Hold on past ${B.small} s and your mages glow and charge with you, scorching any foe that touches them; let go and each lobs a great orb that bursts into a ring of energy, harder the longer you held (with no mage out you hurl one yourself). Hold to ${B.full} s and let go (or hold to ${B.max} s) to spend a pip and summon a black mage where you stand: it casts magic orbs at your target for ${M.mages.life} s (up to ${M.mages.cap}; a new one replaces the oldest), and standing near them gives a small share of Transpose's buff for each (at most +${Math.round(M.pylon.cap * 100)}% magic damage). Let go inside the gold perfect window at the full band's start and the mage is sublime: a red crystal tops its staff and it deals ${Math.round(M.sublime.damage * 100)}% more damage. ${M.noMageFull === "two" ? `With no mage out, a full charge summons ${M.noMage.mages} at once.` : `With no mage out and an empty meter, a full charge gathers ${M.noMage.pips} pips instead.`} Echo glyphs in the blade echo every orb. A mage in Transpose's seal is empowered: its hits deal ${E.damage}x, build Encumbered and pull foes toward it, the seal grows, and its buff rises ${Math.round(M.seal.perMage * 100)}% for each (at most +${Math.round(M.seal.cap * 100)}%). Gathered Breath reaches each band sooner and holds the last longer. Nothing with any other weapon. Grows with Focus.`; } };
 // Night Hawk (Tim, 2026-12-12; night-hawk.ts NIGHT_HAWK): the Fourfold Daggers' blackbird passive. A getter, as Mage Master's.
 TOOL_FORMS["night-hawk"] = { name: "Night Hawk", get text() { const H = NIGHT_HAWK, B = H.bands, S = H.shield, V = H.volley, T = H.tornado;
   return `With the Fourfold Daggers: every cut sends a blackbird diving on what you strike (${Math.round(H.dive.share * 100)}% of the cut; Echo copies send theirs too; up to ${H.dive.cap} diving at once). ${ARM.split(";")[0]}; then hold Attack. Every release spends the charge. Let go before ${B.small} s for the Wind Vortex: for ${S.seconds} s you take ${Math.round(S.reduction * 100)}% less damage, and it stores what it stops and ${Math.round(S.through * 100)}% of what gets through (up to ${Math.round(S.storeCap * 100)}% of your maximum health); each cut that strikes channels ${Math.round(S.channel.share * 100)}% of the store into the foe (at most ${S.channel.cap}x the cut). Let go from ${B.small} s for the Blackbird Volley: ${V.count} birds in a staggered rank ${V.width} tiles wide fly ${V.range} tiles, piercing every foe (${V.min}x to ${V.max}x a hit, the longer you held). Hold to ${B.full} s (it releases itself at ${B.max} s) for the Tornado Flock: ${T.birds} blackbirds sweep in from four sides and circle ${T.radius + T.grow} tiles round you, striking every foe inside every ${T.tick} s, then scatter outward through your foes; with Blade Stream held its blade storm fires too, ${T.grow} tile wider. With the Wind Vortex up the flock follows you for ${T.shielded.linger} s, ${T.shielded.damage}x harder. Gathered Breath reaches each band sooner. Nothing with any other weapon. Scales with Might.`; } };

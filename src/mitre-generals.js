@@ -29,8 +29,8 @@
 // one health (the head figure's `concordPool`); the Ligature's anchors (creatures of their own) and whether it is down on the span. A
 // move under way is not kept (resetGeneralRuntime, as every foe's move is let go on a reload). Every choice is hashed from stable ids (no
 // Math.random); every pool is capped; nothing is allocated per frame past a move's own small record when it begins.
-import { hashSeed } from "./random.js?v=r1300-cf23cbb8c19e";
-import { startThrall } from "./machine-thralls.js?v=r1300-cf23cbb8c19e";
+import { hashSeed } from "./random.js?v=r1304-27e72c99ce05";
+import { startThrall } from "./machine-thralls.js?v=r1304-27e72c99ce05";
 
 const TAU = Math.PI * 2;
 export const MITRE_GENERALS = {
@@ -73,7 +73,7 @@ export const GENERAL_ATTACKS = {
 };
 const MOVES = { glazier: ["glazePour", "glazeGlob", "ladleSweep", "glazeFiring", "glazeCrazing", "glostCoat"], concord: ["concordFormation", "concordChorus", "concordStrike", "concordTurn", "concordKneel"], ligature: ["ligatureReel", "ligatureSnap", "ligatureDrop", "ligatureLash"] };
 
-let K = null; // monster-pack.js?v=r1300-cf23cbb8c19e's helpers: { bodyRadius, damageOf }
+let K = null; // monster-pack.js?v=r1304-27e72c99ce05's helpers: { bodyRadius, damageOf }
 export function installGeneralKit(kit) { K = kit; }
 const hyp = (x, y) => Math.sqrt(x * x + y * y);
 const unit = (x, y) => { const m = hyp(x, y); return m > 1e-9 ? { x: x / m, y: y / m } : { x: 1, y: 0 }; };

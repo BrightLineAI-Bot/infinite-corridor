@@ -3,12 +3,13 @@
 // legs (a femur and a tibia each, thin prisms) posed every frame by a simple procedural cycle. Resting it rides on her pack at the
 // perch the hero frame poses with her (close-view-hero.ts packSocket, close-view-player-forms.ts CLOSE_VIEW_PACK_PERCH: the end of
 // the pack away from its lantern), its forelegs raised like a little antenna and the rest folded to grip; leading it walks on
-// the floor beside her, about her head's size (relic-hunter-render.ts RELIC_SPIDER_SIZE.close), turned toward what it leads to.
+// the floor beside her, about her head's size (relic-hunter-render.ts RELIC_SPIDER_SIZE.close), at its station on the bearing to
+// what it leads to and turned toward it (relic-hunter-run.ts stationStep, 2026-12-16; a cue's short hop under it).
 // Its cues are the scene's own lights: the lens glows when it senses, a flecked ring ticks out round it, and the deed's beat hops
 // it on the pack with a bloom of light (relicSpiderDecals). Reduced Motion: no gait, no hop, a steady ring. The low tier draws
 // three-sided legs. Everything is written into the caller's buffer from fixed scratch: nothing is allocated per frame.
-import { MESH_FLOATS, ellipsoid, part } from './close-view-mesh.js?v=r1300-cf23cbb8c19e';
-import { RELIC_SPIDER_ART, RELIC_SPIDER_SIZE, relicSpiderPresentation, relicSpiderGlint } from './relic-hunter-render.js?v=r1300-cf23cbb8c19e';
+import { MESH_FLOATS, ellipsoid, part, hypot2, hypot3 } from './close-view-mesh.js?v=r1304-27e72c99ce05';
+import { RELIC_SPIDER_ART, RELIC_SPIDER_SIZE, relicSpiderPresentation, relicSpiderGlint } from './relic-hunter-render.js?v=r1304-27e72c99ce05';
 
 const TAU = Math.PI * 2, FLOATS = 10; // close-view-models.ts MODEL_FLOATS: position, normal, colour, alpha
 const hex = (c) => parseInt(c.slice(1), 16);
@@ -62,21 +63,23 @@ export function relicSpiderCloseFrame(g, pack, body, ground, now, reduce, tier, 
     const hop = reduce ? 0 : Math.max(0, pr.up - RELIC_SPIDER_SIZE.std.perch.height) * Z.hop.beat; // the standard view's hop (tiles), scaled to the model on the pack
     V.k = H * Z.perch; V.Fx = pF0; V.Fy = pF1; V.Fz = pF2; V.Ux = pU0; V.Uy = pU1; V.Uz = pU2; V.Ox = ax + pU0 * hop; V.Oy = ay + pU1 * hop; V.Oz = az + pU2 * hop; V.floor = false; V.yaw = Math.atan2(pF1, pF0);
   } else { // on the floor (or hopping between): upright, turned toward where it leads (its walk when no target is known)
-    const fx = S.x + .5, fy = S.y + .75, mx = fx - V.lastX, my = fy - V.lastY, moved = Math.hypot(mx, my);
-    let want = Number.isFinite(S.tx) && Number.isFinite(S.ty) && S.target ? Math.atan2(S.ty + .75 - fy, S.tx + .5 - fx) : moved > 1e-4 ? Math.atan2(my, mx) : V.yaw;
+    // its facing: the runtime's (pr.head, already eased toward its target or the relic it glances at, held while paused), else
+    // toward the target or its walk, eased here
+    const fx = S.x + .5, fy = S.y + .75, mx = fx - V.lastX, my = fy - V.lastY, moved = hypot2(mx, my), held = Number.isFinite(pr.head);
+    let want = held ? pr.head : Number.isFinite(S.tx) && Number.isFinite(S.ty) && S.target ? Math.atan2(S.ty + .75 - fy, S.tx + .5 - fx) : moved > 1e-4 ? Math.atan2(my, mx) : V.yaw;
     if (!Number.isFinite(want)) want = Math.atan2(pF1, pF0);
     const dt = Number.isFinite(V.at) ? Math.max(0, Math.min(.1, (now - V.at) / 1000)) : 0;
-    if (!Number.isFinite(V.yaw) || reduce) V.yaw = want; else { const d = Math.atan2(Math.sin(want - V.yaw), Math.cos(want - V.yaw)); V.yaw += d * Math.min(1, M.turn * dt); }
+    if (!Number.isFinite(V.yaw) || reduce || held) V.yaw = want; else { const d = Math.atan2(Math.sin(want - V.yaw), Math.cos(want - V.yaw)); V.yaw += d * Math.min(1, M.turn * dt); }
     const c = Math.cos(V.yaw), s = Math.sin(V.yaw); V.Fx = c; V.Fy = s; V.Fz = 0; V.Ux = 0; V.Uy = 0; V.Uz = 1;
     const kk = h > 0 ? h : 0, arc = RELIC_SPIDER_SIZE.close.hop.arc * Math.sin(Math.PI * kk);
     if (pr.perched) { V.Ox = ax; V.Oy = ay; V.Oz = ground + (az - ground) * (1 - kk); } // climbing back up onto the pack
-    else { V.Ox = fx + (ax - fx) * kk; V.Oy = fy + (ay - fy) * kk; V.Oz = ground + (az - ground) * kk + arc; } // hopping down in an arc
+    else { V.Ox = fx + (ax - fx) * kk; V.Oy = fy + (ay - fy) * kk; V.Oz = ground + (az - ground) * kk + arc + (reduce ? 0 : pr.jump); } // hopping down in an arc; a cue's hop (relic-hunter-render.ts relicSpiderJump)
     V.k = H * (1 - (1 - Z.perch) * (pr.perched ? 1 - kk : kk)); V.floor = kk === 0; V.lastX = fx; V.lastY = fy;
   }
   V.Sx = V.Uy * V.Fz - V.Uz * V.Fy; V.Sy = V.Uz * V.Fx - V.Ux * V.Fz; V.Sz = V.Ux * V.Fy - V.Uy * V.Fx; // S = U × F
-  { const l = Math.hypot(V.Sx, V.Sy, V.Sz) || 1; V.Sx /= l; V.Sy /= l; V.Sz /= l; } // (U and F are near-perpendicular; F re-squared below)
+  { const l = hypot3(V.Sx, V.Sy, V.Sz) || 1; V.Sx /= l; V.Sy /= l; V.Sz /= l; } // (U and F are near-perpendicular; F re-squared below)
   V.Fx = V.Sy * V.Uz - V.Sz * V.Uy; V.Fy = V.Sz * V.Ux - V.Sx * V.Uz; V.Fz = V.Sx * V.Uy - V.Sy * V.Ux; // F = S × U
-  { const l = Math.hypot(V.Fx, V.Fy, V.Fz) || 1; V.Fx /= l; V.Fy /= l; V.Fz /= l; }
+  { const l = hypot3(V.Fx, V.Fy, V.Fz) || 1; V.Fx /= l; V.Fy /= l; V.Fz /= l; }
   V.at = now; poseLegs(); worldOf(M.lens[0] + M.lens[3], 0, M.lens[2], V.eye, 0); V.on = true; return true;
 }
 // A model point (x, y, z) into the world, written at out[o..o+2].
@@ -112,9 +115,9 @@ export function writeRelicSpiderModel(out, offset) {
 }
 // One thin leg segment from L[i] to L[j]: V.sides flat faces round it (no caps: the joints hide them).
 function segment(out, o, L, i, j, r, c, a) {
-  const ax = L[i], ay = L[i + 1], az = L[i + 2], dx = L[j] - ax, dy = L[j + 1] - ay, dz = L[j + 2] - az, len = Math.hypot(dx, dy, dz) || 1, ux = dx / len, uy = dy / len, uz = dz / len;
+  const ax = L[i], ay = L[i + 1], az = L[i + 2], dx = L[j] - ax, dy = L[j + 1] - ay, dz = L[j + 2] - az, len = hypot3(dx, dy, dz) || 1, ux = dx / len, uy = dy / len, uz = dz / len;
   let ex = uy, ey = -ux, ez = 0; if (Math.abs(uz) > .9) { ex = 0; ey = uz; ez = -uy; } // e1 ⟂ the segment (× Z, or × X when it stands upright)
-  { const l = Math.hypot(ex, ey, ez) || 1; ex /= l; ey /= l; ez /= l; }
+  { const l = hypot3(ex, ey, ez) || 1; ex /= l; ey /= l; ez /= l; }
   const fx = uy * ez - uz * ey, fy = uz * ex - ux * ez, fz = ux * ey - uy * ex, n = V.sides, R = LEG_RGB[c], G = LEG_RGB[c + 1], B = LEG_RGB[c + 2];
   for (let s = 0; s < n; s++) {
     const a0 = (s + .5) * TAU / n - Math.PI / n, a1 = a0 + TAU / n, am = a0 + Math.PI / n, c0 = Math.cos(a0) * r, s0 = Math.sin(a0) * r, c1 = Math.cos(a1) * r, s1 = Math.sin(a1) * r;

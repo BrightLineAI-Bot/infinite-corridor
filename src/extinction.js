@@ -33,9 +33,10 @@
 // end on a reload). Everything runs on the update's dt (a pause or a background stops it). A new area or a death ends the wraiths.
 // Presentation: reduced motion and safe mode hold every sway and flutter still and draw no afterimages or smoke; the low quality
 // tier draws no smoke and a single streak in place of afterimages.
-import { latticePassives } from "./transit-lattice.js?v=r1300-cf23cbb8c19e";
-import { isDriversWhip, BREACH, breachRelease } from "./drivers-whip.js?v=r1300-cf23cbb8c19e";
-import { unharmablePerson } from "./townsfolk.js?v=r1300-cf23cbb8c19e";
+import { latticePassives } from "./transit-lattice.js?v=r1304-27e72c99ce05";
+import { isDriversWhip, BREACH, breachRelease } from "./drivers-whip.js?v=r1304-27e72c99ce05";
+import { unharmablePerson } from "./townsfolk.js?v=r1304-27e72c99ce05";
+import { ladderPerfect, windowOf, perfectMul, perfectMessage, chargeRingSpec, ringFromBands, drawChargeRing, CHARGE_RING_PASS } from "./charge-ring.js?v=r1304-27e72c99ce05"; // the shared charge ring and perfect window (2026-12-16)
 
 const f = Object.freeze;
 export const EXTINCTION = f({
@@ -110,7 +111,7 @@ export function extinctionState(game) {
     where: typeof game.orreryWhere === "function" ? game.orreryWhere() : "",
     wraiths: Array.from({ length: X.pool }, (_, i) => makeWraith(i)),
     mode: 0, modeFlash: 0, burst: 0, bx: 0, by: 0, band: "", bandFlash: 0, seq: 0,
-    stats: { lunges: 0, chops: 0, modes: 0, fulls: 0, slashes: 0, kept: 0 }, // running counts (tests; never saved)
+    stats: { lunges: 0, chops: 0, modes: 0, fulls: 0, slashes: 0, kept: 0, perfects: 0 }, // running counts (tests; never saved)
   });
 }
 function endWraith(w) { w.on = false; w.foe = null; for (let i = 0; i < w.hits.length; i++) w.hits[i] = null; w.tn = 0; w.th = 0; }
@@ -181,15 +182,16 @@ export function extinctionRelease(game, now, heldFor) {
   } else if (band === "medium") {
     game.message = K.mode > 0 ? X.messages.renew : X.messages.mode; K.mode = X.mode.seconds; K.modeFlash = 1; K.stats.modes++;
   } else {
-    const blasts = breachRelease(game, now, power(game, now) * X.full.share * BREACH.share);
+    const b = extinctionBands(breathK(game)), perfect = ladderPerfect(heldFor, b.full, b.max, breathK(game), windowOf(game)), mul = perfectMul(perfect); // a perfect release (charge-ring.ts): Breach and its wraiths strike harder
+    const blasts = breachRelease(game, now, power(game, now) * X.full.share * BREACH.share * mul);
     let prey = false; for (const e of game.enemies || []) if (foeOk(game, e) && Math.hypot(cx(e) - x0, cy(e) - y0) - bodyR(e) <= X.wraiths.hunt) { prey = true; break; }
     if (!blasts && !prey) { K.stats.kept++; game.message = X.messages.none; return false; }
-    const pw = power(game, now) * X.wraiths.share, cr = crip(game), base = Math.atan2(dy, dx);
+    const pw = power(game, now) * X.wraiths.share * mul, cr = crip(game), base = Math.atan2(dy, dx);
     for (let i = 0; i < X.wraiths.count; i++) {
       const a = base + (X.wraiths.count > 1 ? (i / (X.wraiths.count - 1) - .5) * 2 * X.wraiths.spread : 0);
       launch(K, "slash", x0, y0, Math.cos(a), Math.sin(a), pw, cr);
     }
-    K.burst = 1; K.bx = x0; K.by = y0; K.stats.fulls++; game.message = X.messages.full;
+    K.burst = 1; K.bx = x0; K.by = y0; K.stats.fulls++; game.message = X.messages.full; if (perfect) { K.stats.perfects++; game.message = perfectMessage(X.name); }
   }
   if (typeof game.artVisual === "function") game.artVisual(now, d, "breach", BREACH.poseMs);
   return true;
@@ -357,23 +359,18 @@ function wraithPose(w) {
   else if (w.phase === "fade") POSE.fade = Math.min(1, w.t / (lunge ? L.fade : W.fade));
   return POSE;
 }
-// The charge ring for the ladder (weapon-arts.ts draws none for the whip under Extinction): three bands round her, SMALL lilac
-// (the lunge), MEDIUM violet (Wraith Mode), FULL Breach's green; the band she holds drawn thick and bright, its fill in its colour,
-// a marker at each band's start, a ring flashed out as a band is crossed.
-function ladderRing(ctx, x, y, R, heldFor, k, still, t, flashK) {
-  const V = X.view, b = extinctionBands(k), top = -Math.PI / 2, A = (s) => top + Math.PI * 2 * Math.min(1, s / b.max), band = heldFor >= b.full ? "full" : heldFor >= b.small ? "medium" : "small", col = band === "full" ? V.full : band === "medium" ? V.medium : V.small, w = Math.max(3, R * .1);
-  ctx.lineCap = "butt"; ctx.globalAlpha = .55; ctx.strokeStyle = V.track; ctx.lineWidth = w * 1.7; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.stroke();
-  ctx.lineWidth = band === "small" ? w * 1.5 : w * .8; ctx.globalAlpha = band === "small" ? 1 : .5; ctx.strokeStyle = V.small; ctx.beginPath(); ctx.arc(x, y, R, top, A(b.small)); ctx.stroke();
-  ctx.lineWidth = band === "medium" ? w * 1.5 : w * .8; ctx.globalAlpha = band === "medium" ? 1 : .5; ctx.strokeStyle = V.medium; ctx.beginPath(); ctx.arc(x, y, R, A(b.small), A(b.full)); ctx.stroke();
-  ctx.lineWidth = band === "full" ? w * 1.5 : w * .8; ctx.globalAlpha = band === "full" ? 1 : .5; ctx.strokeStyle = V.full; ctx.beginPath(); ctx.arc(x, y, R, A(b.full), top + Math.PI * 2); ctx.stroke();
-  ctx.globalAlpha = 1; ctx.lineCap = "round"; ctx.strokeStyle = col; ctx.lineWidth = Math.max(2, R * .07); ctx.beginPath(); ctx.arc(x, y, R * 1.16, top, A(heldFor)); ctx.stroke();
-  { const q = A(heldFor); ctx.fillStyle = V.fill; ctx.beginPath(); ctx.arc(x + Math.cos(q) * R * 1.16, y + Math.sin(q) * R * 1.16, Math.max(2, R * .07), 0, 7); ctx.fill(); }
-  { const q0 = A(b.small), q1 = A(b.full), r0 = Math.max(2, R * .08); ctx.strokeStyle = V.outline; ctx.lineWidth = 1;
-    ctx.fillStyle = V.medium; ctx.beginPath(); ctx.arc(x + Math.cos(q0) * R, y + Math.sin(q0) * R, r0, 0, 7); ctx.fill(); ctx.stroke();
-    const mx = x + Math.cos(q1) * R, my = y + Math.sin(q1) * R; ctx.fillStyle = V.full; ctx.beginPath(); ctx.moveTo(mx, my - r0 * 1.5); ctx.lineTo(mx + r0 * 1.1, my); ctx.lineTo(mx, my + r0 * 1.5); ctx.lineTo(mx - r0 * 1.1, my); ctx.closePath(); ctx.fill(); ctx.stroke(); }
-  if (band !== "small") { ctx.globalAlpha = still ? .45 : .28 + .22 * Math.sin(t * (band === "full" ? 16 : 10)); ctx.strokeStyle = col; ctx.lineWidth = Math.max(2, R * .05); ctx.beginPath(); ctx.arc(x, y, R * 1.3, 0, 7); ctx.stroke(); }
-  if (flashK > 0) { ctx.globalAlpha = flashK; ctx.strokeStyle = col; ctx.lineWidth = Math.max(2, R * .09 * flashK); ctx.beginPath(); ctx.arc(x, y, R * (1.2 + (still ? .2 : .5 * (1 - flashK))), 0, 7); ctx.stroke(); }
-  ctx.globalAlpha = 1;
+// The charge ring for the ladder (weapon-arts.ts draws none for the whip under Extinction): the shared ring (charge-ring.ts) in
+// three bands, SMALL lilac (the lunge), MEDIUM violet (Wraith Mode), FULL Breach's green, a tick at each threshold, the gold
+// perfect window at the full band's start, a ring flashed out as a band is crossed.
+const RING = chargeRingSpec({ small: X.view.small, medium: X.view.medium, full: X.view.full, track: X.view.track });
+function ladderRing(ctx, x, y, R, heldFor, k, still, t, flashK, widen = 1) {
+  ringFromBands(RING, extinctionBands(k), heldFor, k, widen); RING.flash = flashK; drawChargeRing(ctx, x, y, R, RING, still, t);
+}
+// The ring alone, at her feet (combat-visuals.ts draws it last, over every effect).
+export function drawExtinctionRing(ctx, game, toScreen, s, t) {
+  const p = game?.player, H = game?.weaponArts?.hold; if (!p || !(p.hp > 0) || !H?.on || !extinctionOn(game.save)) return;
+  P.x = p.x + .5; P.y = p.y + .45; const [px, py] = toScreen(P), still = !!(game.presentation?.reduceMotion || game.presentation?.safeMode);
+  ctx.save(); try { ladderRing(ctx, px, py, s * X.view.ring, H.held, breathK(game), still, t, game.extinction?.bandFlash || 0, windowOf(game)); } finally { ctx.restore(); }
 }
 // Wraith Mode on her: a dark ring of shadow at her feet with its time left as a lit arc, a dim veil about her, and slow smoke
 // rising round her with an ember mote or two (no smoke under reduced motion or on the low tier). Subtle: it never hides her.
@@ -397,7 +394,7 @@ export function drawExtinction(ctx, game, toScreen, s, t, capture = null) {
     ctx.lineCap = "round"; ctx.lineJoin = "round";
     if (p && p.hp > 0) { P.x = p.x + .5; P.y = p.y + .45; const [px, py] = toScreen(P);
       if (K?.mode > 0) drawAura(ctx, px, py, s, t, K, still, low);
-      const H = game.weaponArts?.hold; if (on && H?.on) ladderRing(ctx, px, py, s * V.ring, H.held, breathK(game), still, t, K?.bandFlash || 0); }
+      const H = game.weaponArts?.hold; if (on && H?.on && !CHARGE_RING_PASS.deferred) ladderRing(ctx, px, py, s * V.ring, H.held, breathK(game), still, t, K?.bandFlash || 0, windowOf(game)); }
     if (!K) return;
     if (K.burst > 0) { P.x = K.bx; P.y = K.by; const [x, y] = toScreen(P), k = K.burst, R = s * (still ? .9 : .5 + .9 * (1 - k)); // the burst the pair tears out of
       ctx.globalAlpha = .35 * k; ctx.fillStyle = V.aura; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill(); ctx.globalAlpha = .8 * k; ctx.strokeStyle = V.auraRim; ctx.lineWidth = Math.max(2, s * .06 * k); ctx.stroke(); }

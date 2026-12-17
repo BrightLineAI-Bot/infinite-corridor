@@ -37,7 +37,8 @@
 // Bounded: blocks, spires, tiles, worms, cables, seeds, rocks, briars and flashes are fixed pools made once (game.compass);
 // nothing is allocated per frame. NOT SAVED: a reload, an area change or death clears them all, the hold and the armed charge
 // (as weapon arts' charges). Durable: save.architectsCompass (items.ts ensureArchitectsCompass: the find and forge record only).
-import { COMPASS_ITEM } from './items.js?v=r1300-cf23cbb8c19e';
+import { COMPASS_ITEM } from './items.js?v=r1304-27e72c99ce05';
+import { ladderPerfect, perfectMul, perfectMessage, windowOf } from './charge-ring.js?v=r1304-27e72c99ce05'; // the shared perfect window (2026-12-16)
 
 const f = Object.freeze;
 export const ARCHITECTS_COMPASS = f({
@@ -278,14 +279,17 @@ function release(g, k, now) {
   const h = k.hold; k.hold = null; if (!h) return;
   const G = M.hold.grace; if (h.elapsed < G - EPS) { tap(g, k, now, h.dir, h.power); return; }
   const band = compassBand(h.elapsed - G, breathK(g), k.armed);
-  if (band === 'small') volley(g, k, now, h.dir, h.power); else if (band === 'medium') spireRelease(g, k, now, h.dir, h.power); else fullRelease(g, k, now, h.dir, h.power);
+  if (band === 'small') volley(g, k, now, h.dir, h.power); else if (band === 'medium') spireRelease(g, k, now, h.dir, h.power);
+  else { const perfect = !h.auto && compassPerfect(g, h.elapsed - G); fullRelease(g, k, now, h.dir, h.power * perfectMul(perfect)); if (perfect && g.message !== undefined) g.message = perfectMessage(M.name); } // a perfect release (charge-ring.ts): the Upheaval and its worm strike harder
 }
+// The perfect window (charge-ring.ts) for a hold `heldFor` s past the grace: it opens with the full band (armed only).
+export function compassPerfect(g, heldFor) { const kk = breathK(g), b = compassBands(kk); return ladderPerfect(heldFor, b.full, b.max, kk, windowOf(g)); }
 function tickHold(g, k, dt, now, input) {
   const h = k.hold; if (!h) return;
   const held = !h.released && !!input?.held?.(h.action); if (held) h.elapsed += dt;
   if (h.elapsed > M.hold.grace && !h.shown) { h.shown = true; g.compassVisual?.('charge', now, h.dir || g.save?.lastAim, M.bands.max + 1); }
   if (held && h.elapsed - M.hold.grace < compassBands(breathK(g)).max) return;
-  if (held) k.releaseLatch = true; // held to the cap: it releases itself, and waits for Attack to be let go
+  if (held) { k.releaseLatch = true; h.auto = true; } // held to the cap: it releases itself (never perfect), and waits for Attack to be let go
   release(g, k, now);
 }
 function tickBuffer(g, k, dt, now, input) {

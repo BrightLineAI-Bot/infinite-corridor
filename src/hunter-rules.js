@@ -18,34 +18,34 @@
 // functions (spell-clone.ts ownSpellFx, spellRunning, inOwnField) about it, on a scratch object that stands in for the Game.
 // Each phase is judged twice: as it is, and with Aura Shards held (lattice-fields.ts AURA_SHARDS: an aura counts as a field and a
 // spell running), so a verdict can say "yes, with Aura Shards" once the player knows of it.
-import { PROGRESSION_ROWS, howToPage, progressionState, ROW_BY_ID } from "./progression.js?v=r1300-cf23cbb8c19e";
-import { SPELLS, APERTURE_SKILLS, APERTURE_BANDS, apertureBand } from "./items.js?v=r1300-cf23cbb8c19e";
-import { FIELD, FIELD_PASSIVES, AURA_SHARDS, auraNames, DOUBLE_MAJOR } from "./lattice-fields.js?v=r1300-cf23cbb8c19e"; // Aura Shards (2026-12-12): its auras and the scratch save that holds it; DOUBLE_MAJOR (2026-12-12): its facts come from its table
-import { PYROMANCER } from "./pyromancer.js?v=r1300-cf23cbb8c19e"; // Pyromancer (2026-12-12): its facts come from its table
-import { NIGHT_HAWK, hawkBands } from "./night-hawk.js?v=r1300-cf23cbb8c19e"; // Night Hawk (2026-12-12): its facts come from its table
-import { MAGE_MASTER, mageBands } from "./mage-master.js?v=r1300-cf23cbb8c19e"; // Mage Master (2026-12-12): its facts come from its table
-import { WEAPON_ARTS } from "./weapon-arts.js?v=r1300-cf23cbb8c19e"; // Transpose's seal radius (Mage Master's empowered mages)
-import { EXTINCTION, extinctionBands } from "./extinction.js?v=r1300-cf23cbb8c19e"; // Extinction (2026-12-12): its facts come from its table
-import { CRIPPLE } from "./cripple.js?v=r1300-cf23cbb8c19e";
-import { ARCHITECTS_COMPASS, compassBands } from "./architects-compass.js?v=r1300-cf23cbb8c19e"; // the Architect's Compass and Earth Mother (2026-12-12): their facts come from the table // the Cripple cap and tick Extinction changes
-import { BREACH } from "./drivers-whip.js?v=r1300-cf23cbb8c19e"; // Breach, Extinction's full band
-import { BRANCHES, ALT_PASSIVES, NODE_EFFECTS } from "./constellation.js?v=r1300-cf23cbb8c19e";
-import { ownSpellFx, spellRunning, inOwnField, shadowCloneActive } from "./spell-clone.js?v=r1300-cf23cbb8c19e";
-import { CRIPPLE_VORTEX } from "./cripple-spells.js?v=r1300-cf23cbb8c19e";
-import { ORBIT } from "./orbit-volley.js?v=r1300-cf23cbb8c19e";
-import { latticePassives, TRANSIT_LATTICE } from "./transit-lattice.js?v=r1300-cf23cbb8c19e";
-import { SLOT_LABELS, SLOT_ORDER } from "./spell-slots.js?v=r1300-cf23cbb8c19e";
-import { GLYPHS, CHARGE_GLYPH } from "./glyphs.js?v=r1300-cf23cbb8c19e";
-import { QUESTS, QUEST_IDS, farthest, stepPlace } from "./quests.js?v=r1300-cf23cbb8c19e";
-import { THREADS, THREAD_ORDER, threadFound, arcanaWhere } from "./threads.js?v=r1300-cf23cbb8c19e";
-import { robotHeld } from "./crater-gate.js?v=r1300-cf23cbb8c19e";
-import { deedsKnown, deedCarryWords } from "./hidden-deeds.js?v=r1300-cf23cbb8c19e"; // Hidden Deeds: only the deeds done are ever told; deed leads: the field words
-import { READINGS, READING_ORDER } from "./lore.js?v=r1300-cf23cbb8c19e";
-import { watcherKnown } from "./watcher-arc.js?v=r1300-cf23cbb8c19e"; // the Watcher's arc (2026-12-13): only the beats met, only the scenes witnessed
-import { WORLD_BEASTS } from "./world-beasts.js?v=r1300-cf23cbb8c19e";
-import { MONSTER_PACK } from "./monster-pack.js?v=r1300-cf23cbb8c19e";
-import { relaysAwayOf } from "./far-array.js?v=r1300-cf23cbb8c19e";
-import { milestonesUnderWay } from "./world-routes.js?v=r1300-cf23cbb8c19e";
+import { PROGRESSION_ROWS, howToPage, progressionState, ROW_BY_ID } from "./progression.js?v=r1304-27e72c99ce05";
+import { SPELLS, APERTURE_SKILLS, APERTURE_BANDS, apertureBand } from "./items.js?v=r1304-27e72c99ce05";
+import { FIELD, FIELD_PASSIVES, AURA_SHARDS, auraNames, DOUBLE_MAJOR } from "./lattice-fields.js?v=r1304-27e72c99ce05"; // Aura Shards (2026-12-12): its auras and the scratch save that holds it; DOUBLE_MAJOR (2026-12-12): its facts come from its table
+import { PYROMANCER } from "./pyromancer.js?v=r1304-27e72c99ce05"; // Pyromancer (2026-12-12): its facts come from its table
+import { NIGHT_HAWK, hawkBands } from "./night-hawk.js?v=r1304-27e72c99ce05"; // Night Hawk (2026-12-12): its facts come from its table
+import { MAGE_MASTER, mageBands } from "./mage-master.js?v=r1304-27e72c99ce05"; // Mage Master (2026-12-12): its facts come from its table
+import { WEAPON_ARTS } from "./weapon-arts.js?v=r1304-27e72c99ce05"; // Transpose's seal radius (Mage Master's empowered mages)
+import { EXTINCTION, extinctionBands } from "./extinction.js?v=r1304-27e72c99ce05"; // Extinction (2026-12-12): its facts come from its table
+import { CRIPPLE } from "./cripple.js?v=r1304-27e72c99ce05";
+import { ARCHITECTS_COMPASS, compassBands } from "./architects-compass.js?v=r1304-27e72c99ce05"; // the Architect's Compass and Earth Mother (2026-12-12): their facts come from the table // the Cripple cap and tick Extinction changes
+import { BREACH } from "./drivers-whip.js?v=r1304-27e72c99ce05"; // Breach, Extinction's full band
+import { BRANCHES, ALT_PASSIVES, NODE_EFFECTS } from "./constellation.js?v=r1304-27e72c99ce05";
+import { ownSpellFx, spellRunning, inOwnField, shadowCloneActive } from "./spell-clone.js?v=r1304-27e72c99ce05";
+import { CRIPPLE_VORTEX } from "./cripple-spells.js?v=r1304-27e72c99ce05";
+import { ORBIT } from "./orbit-volley.js?v=r1304-27e72c99ce05";
+import { latticePassives, TRANSIT_LATTICE } from "./transit-lattice.js?v=r1304-27e72c99ce05";
+import { SLOT_LABELS, SLOT_ORDER } from "./spell-slots.js?v=r1304-27e72c99ce05";
+import { GLYPHS, CHARGE_GLYPH } from "./glyphs.js?v=r1304-27e72c99ce05";
+import { QUESTS, QUEST_IDS, farthest, stepPlace } from "./quests.js?v=r1304-27e72c99ce05";
+import { THREADS, THREAD_ORDER, threadFound, arcanaWhere } from "./threads.js?v=r1304-27e72c99ce05";
+import { robotHeld } from "./crater-gate.js?v=r1304-27e72c99ce05";
+import { deedsKnown, deedCarryWords } from "./hidden-deeds.js?v=r1304-27e72c99ce05"; // Hidden Deeds: only the deeds done are ever told; deed leads: the field words
+import { READINGS, READING_ORDER } from "./lore.js?v=r1304-27e72c99ce05";
+import { watcherKnown } from "./watcher-arc.js?v=r1304-27e72c99ce05"; // the Watcher's arc (2026-12-13): only the beats met, only the scenes witnessed
+import { WORLD_BEASTS } from "./world-beasts.js?v=r1304-27e72c99ce05";
+import { MONSTER_PACK } from "./monster-pack.js?v=r1304-27e72c99ce05";
+import { relaysAwayOf } from "./far-array.js?v=r1304-27e72c99ce05";
+import { milestonesUnderWay } from "./world-routes.js?v=r1304-27e72c99ce05";
 
 const f = Object.freeze;
 export const HUNTER_RULES = f({
@@ -299,6 +299,7 @@ export function mageMasterFacts() {
       small: `a release before ${B.small} s: with Transpose held its seal is set as ever, else a burst of magic (${M.small.share}x the mage power within ${M.small.radius} tiles); either way +${Math.round(M.buff.spellDamage * 100)}% magic damage for ${M.buff.seconds} s (+${Math.round(M.buff.transpose * 100)}% with Transpose), and the mages strike ${Math.round(M.buff.mages * 100)}% harder while it lasts`,
       medium: `from ${B.small} s every mage charges with you; a foe touching one takes ${Math.round(M.touch.share * 100)}% of the mage power every ${M.touch.tick} s. Released, each mage lobs a great orb that bursts into a ${M.wave.radius}-tile ring of energy all round, ${M.big.min}x to ${M.big.max}x the mage power by how long you held; with no mage out you hurl one great orb yourself`,
       full: `from ${B.full} s (it releases itself at ${B.max} s): one pip summons a black mage where you stand; with none it fizzles and the charge is kept`,
+      perfect: `a full release inside the gold perfect window at the full band's start summons a sublime mage: a red crystal atop its staff, +${Math.round(M.sublime.damage * 100)}% damage on everything it deals; with no mage summoned (gathering pips) the next mage summoned is sublime`,
       fullWithNoMageOut: M.noMageFull === "two" ? `with no mage out it summons ${M.noMage.mages} black mages at once, for at most ${M.noMage.cost} pip (none needed)`
         : `with no mage out and an empty Mage meter it fills ${M.noMage.pips} pips and summons nothing (in place of the fizzle); the next full charges summon as ever` },
     mages: { cap: M.mages.cap, seconds: M.mages.life, extendable: false, replaces: "the oldest", casts: `a magic orb every ${M.mages.cadence} s at your locked target within ${M.mages.range} tiles, else the nearest foe`,

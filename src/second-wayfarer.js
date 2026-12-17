@@ -15,12 +15,12 @@
 // second-hand, and from then on everyone she met thanked her for what the Wayfarer had done. She carried their thanks a section
 // ahead, kept it, and set it down, and at the last section she is found dead, laid out beside the folded suit, under a note in blood
 // in a hand that does not know what letters are (Tim, 2026-11-19): who wrote it is never said. All writing is original to the game. Pure rules: no DOM.
-// Save: save.lore.second = { begun: dungeonId, trail: [{ rx, ry }], found: n, passed: [i], spot?: { i, x, y }, suit?: true } (additive, created when the
+// Save: save.lore.second = { begun: dungeonId, trail: [{ rx, ry }], found: n, passed: [i], spot?: { i, x, y }, suit?: true, shore?: { v, rx, ry, x, y, skip } } (additive, created when the
 // trail begins; normalised by ensureSecondWayfarer, unknown fields kept).
-import { hashSeed } from "./random.js?v=r1300-cf23cbb8c19e";
-import { regionVersionOf } from "./lore.js?v=r1300-cf23cbb8c19e";
-import { threadIn, storyVersionOf } from "./threads.js?v=r1300-cf23cbb8c19e";
-import { CALLOW_SUIT, grantSkin, ownsSkin } from "./cosmetics.js?v=r1300-cf23cbb8c19e"; // Callow's suit: the trail's end gives it (Tim, 2026-12-08)
+import { hashSeed } from "./random.js?v=r1304-27e72c99ce05";
+import { regionVersionOf } from "./lore.js?v=r1304-27e72c99ce05";
+import { threadIn, storyVersionOf } from "./threads.js?v=r1304-27e72c99ce05";
+import { CALLOW_SUIT, grantSkin, ownsSkin } from "./cosmetics.js?v=r1304-27e72c99ce05"; // Callow's suit: the trail's end gives it (Tim, 2026-12-08)
 
 export const SECOND_WAYFARER = {
   storyVersion: 5,       // crossings pinned at this story version or later may hold the footprints (threads.ts STORY_BUDGET)
@@ -98,6 +98,18 @@ export function ensureSecondWayfarer(save) {
   s.begun = typeof s.begun === "string" ? s.begun : "";
   if (s.found && s.found === s.trail.length && s.found < SECOND_WAYFARER.sightings) s.trail.push(secondSightingAfter(save.seed, s.trail[s.found - 1], s.found));
   if (s.suit !== undefined && (s.suit !== true || s.found < SECOND_WAYFARER.sightings)) delete s.suit; // the Watcher's arc, step 9 (watcher-hidden.ts): her suit folded and carried, true only once the trail is done
+  // The Watcher's arc (2026-12-16; watcher-hidden.ts WATCHER_HIDDEN.shore): where her last sighting passed at sea, the shore her suit
+  // came ashore on: { v, rx, ry, x?, y?, skip: [sections tried and found with no ground] }, kept only on such a trail; unknown fields kept.
+  if (s.shore !== undefined) {
+    const sh = s.shore, last = SECOND_WAYFARER.sightings - 1, ok = s.found >= SECOND_WAYFARER.sightings && s.passed.includes(last) && sh && typeof sh === "object" && !Array.isArray(sh) && Number.isInteger(sh.v) && sh.v >= 1;
+    if (!ok) delete s.shore;
+    else {
+      const out = { ...sh, skip: (Array.isArray(sh.skip) ? sh.skip : []).map(section).filter(Boolean).slice(0, 64) };
+      if (int(sh.rx) === null || int(sh.ry) === null) { delete out.rx; delete out.ry; delete out.x; delete out.y; }
+      else if (int(sh.x) === null || int(sh.y) === null) { delete out.x; delete out.y; }
+      s.shore = out;
+    }
+  }
   const sp = s.spot; if (sp && Number.isInteger(sp.i) && Number.isInteger(sp.x) && Number.isInteger(sp.y) && sp.i === s.found && s.found < s.trail.length) s.spot = { i: sp.i, x: sp.x, y: sp.y }; else delete s.spot;
   return save;
 }
@@ -152,7 +164,7 @@ export function readSecondFootprints(save, o) {
 }
 // Where a trace lies in its section: open ground nearest a point `edge` tiles in from the edge, toward the next sighting (or, for
 // the last, straight on out). Overworld sections only; null when there is no open ground.
-function traceSpot(map, from, toward) {
+export function traceSpot(map, from, toward) {
   const w = map.width || 32, E = SECOND_WAYFARER.edge, dx = toward.rx - from.rx, dy = toward.ry - from.ry, len = Math.hypot(dx, dy) || 1, c = (w - 1) / 2;
   const px = c + dx / len * (c - E), py = c + dy / len * (c - E), taken = new Set((map.objects || []).map((o) => `${Math.round(o.x)},${Math.round(o.y)}`));
   let best = null, bd = Infinity;

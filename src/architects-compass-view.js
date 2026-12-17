@@ -14,8 +14,9 @@
 // tree of stone and leaf), flying tiles, the upheaval's heaving tiles, the Engine Worm (ceramic plates over sinew, ribs and
 // cables, a glowing core; overgrown with moss and roots under Earth Mother), its sweeping beam, the cables' and roots' snaking
 // lines, seeds, rocks, briars and flashes. Reduced motion keeps every form, still.
-import { ARCHITECTS_COMPASS as C, wormPhase, wormPoint, wormBeamAngle, cablePoint, compassLift } from './architects-compass.js?v=r1300-cf23cbb8c19e';
-import { LIFT_PER_LEVEL } from './landscape.js?v=r1300-cf23cbb8c19e';
+import { ARCHITECTS_COMPASS as C, wormPhase, wormPoint, wormBeamAngle, cablePoint, compassLift, compassBands } from './architects-compass.js?v=r1304-27e72c99ce05';
+import { chargeRingSpec, ringFromBands, drawChargeRing, windowOf, CHARGE_RING_PASS } from './charge-ring.js?v=r1304-27e72c99ce05'; // the shared charge ring (2026-12-16)
+import { LIFT_PER_LEVEL } from './landscape.js?v=r1304-27e72c99ce05';
 
 const f = Object.freeze;
 export const COMPASS_LOOK = f({
@@ -312,6 +313,18 @@ export function compassDraws(ctx, game, s, now, closeCapture = false) {
 }
 const PT = { x: 0, y: 0, z: 0 };
 // Over the world: flying tiles, the upheaval's heaving slabs, the beam, cables and roots, briars, seeds, rocks and flashes.
+const RING = chargeRingSpec({ small: K.stoneLight, medium: K.brass, full: K.inlay, track: '#2a2620', off: '#3a3530' });
+function compassRing(ctx, game, toScreen, s, still) {
+  const k = game?.compass, h = k?.hold; if (!h || !(h.elapsed > C.hold.grace) || !(game.player?.hp > 0)) return;
+  PT.x = game.player.x + .5; PT.y = game.player.y + .45; const a = toScreen(PT); if (!a) return;
+  const kk = clamp(game.compassChargeScale?.(C.breath.span) ?? game.chargeQuicken?.(C.breath.span) ?? 1, .05, 1), held = h.elapsed - C.hold.grace;
+  ringFromBands(RING, compassBands(kk), k.armed ? held : Math.min(held, compassBands(kk).full - .001), kk, windowOf(game), !!k.armed); RING.fullOff = !k.armed;
+  drawChargeRing(ctx, a[0], a[1], s * .7, RING, still, (Number(game.lastUpdateNow) || 0) / 1000);
+}
+// The ring alone (combat-visuals.ts draws it last, over every effect).
+export function drawCompassRing(ctx, game, toScreen, s) {
+  const still = !!(game?.presentation?.reduceMotion || game?.presentation?.safeMode); ctx.save(); try { compassRing(ctx, game, toScreen, s, still); } finally { ctx.restore(); }
+}
 export function drawCompassEffects(ctx, game, toScreen, s, capture = null) {
   const k = game?.compass; if (!k) return;
   if (capture) { const still0 = !!(game.presentation?.reduceMotion || game.presentation?.safeMode); ctx.save(); try { for (const w of k.worms) if (w.on && wormPhase(w.age) === 'beam') drawBeam(ctx, w, toScreen, s, still0, Number(game.lastUpdateNow) || 0, true); } finally { ctx.restore(); } return; } // Close View: the beam's soft glow on the floor (smooth canvas alpha); the column itself is a lit model
@@ -344,10 +357,9 @@ export function drawCompassEffects(ctx, game, toScreen, s, capture = null) {
       ctx.beginPath(); ctx.ellipse(a[0], a[1], r, r * .55, 0, 0, Math.PI * 2); ctx.stroke();
       if (q.kind === 'erupt' || q.kind === 'spire' || q.kind === 'upheaval' || q.kind === 'shatter') { ctx.fillStyle = K.dust; for (let i = 0; i < 6; i++) { const ang = i * 1.05 + q.x, d = r * .7, h = t * s * (.5 + .2 * (i % 3)); ctx.fillRect(a[0] + Math.cos(ang) * d - s * .04, a[1] + Math.sin(ang) * d * .55 - h, s * .09, s * .09); } } }
     ctx.globalAlpha = 1;
-    // The charge ring round her: small, medium and (armed) full bands, the full segment greyed while unarmed.
-    const h = k.hold; if (h && h.elapsed > C.hold.grace) { PT.x = game.player.x + .5; PT.y = game.player.y + .45; const a = toScreen(PT); if (a) { const R = s * .7, held = h.elapsed - C.hold.grace, B = C.bands, top = -Math.PI / 2, ang = (v) => top + Math.PI * 2 * clamp(v / B.max);
-      ctx.lineWidth = Math.max(3, s * .09); for (let bi = 0; bi < 3; bi++) { const v0 = bi === 0 ? 0 : bi === 1 ? B.small : B.full, v1 = bi === 0 ? B.small : bi === 1 ? B.full : B.max, col = bi === 0 ? K.stoneLight : bi === 1 ? K.brass : k.armed ? K.inlay : '#3a3530'; { ctx.globalAlpha = .45; ctx.strokeStyle = col; ctx.beginPath(); ctx.arc(a[0], a[1], R, ang(v0), ang(v1)); ctx.stroke(); } }
-      const cap = k.armed ? B.max : B.full - .001; ctx.globalAlpha = 1; ctx.strokeStyle = held >= B.full && k.armed ? K.inlay : held >= B.small ? K.brass : K.stoneLight; ctx.beginPath(); ctx.arc(a[0], a[1], R, top, ang(Math.min(held, cap))); ctx.stroke(); } }
+    // The charge ring round her (the shared ring, charge-ring.ts): small, medium and (armed) full bands, the full segment greyed
+    // and without its perfect window while unarmed. Drawn last by combat-visuals.ts while it defers the rings.
+    if (!CHARGE_RING_PASS.deferred) compassRing(ctx, game, toScreen, s, still);
   } finally { ctx.restore(); }
 }
 

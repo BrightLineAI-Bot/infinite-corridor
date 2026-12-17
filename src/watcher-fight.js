@@ -43,16 +43,17 @@
 // a blow already in the air when it began is held), it is the Lid, and nothing is lost. A save made on its last breath resumes it
 // exactly (the breath is on the fight, the Touch on the arena's objects).
 //
-// Save (additive, schema 14; ensureWatcher): watcher.seen, .felled (the eyes ended, either way), .at, .offer, .boons, .woke, .ending
+// Save (additive, schema 14; ensureWatcher): watcher.seen, .felled (the eyes ended, either way), .at, .offer, .offers (offers waiting
+// behind .offer, 2026-12-16), .boons, .woke, .ending
 // ("lid" | "gate", the last), .ascended (true once through the gate), .gates (how many of the endings were the gate). Pure rules: no DOM.
-import { hashSeed } from "./random.js?v=r1300-cf23cbb8c19e";
-import { inlaySigil } from "./watcher.js?v=r1300-cf23cbb8c19e";
-import { MIRROR_FORM } from "./listener-mirror.js?v=r1300-cf23cbb8c19e";
-import { watcherFellings } from "./stages.js?v=r1300-cf23cbb8c19e";
-import { ensureWatcher, watcherBeat, WATCHER_ARC, watcherReopenedCount, watcherEyeTarget } from "./watcher-arc.js?v=r1300-cf23cbb8c19e";
-import { reopenScale } from "./watcher-reopen.js?v=r1300-cf23cbb8c19e";
-import { toolsPassed } from "./watcher-tools.js?v=r1300-cf23cbb8c19e";
-import { watcherGateAsked } from "./watcher-hidden.js?v=r1300-cf23cbb8c19e";
+import { hashSeed } from "./random.js?v=r1304-27e72c99ce05";
+import { inlaySigil } from "./watcher.js?v=r1304-27e72c99ce05";
+import { MIRROR_FORM } from "./listener-mirror.js?v=r1304-27e72c99ce05";
+import { watcherFellings } from "./stages.js?v=r1304-27e72c99ce05";
+import { ensureWatcher, watcherBeat, WATCHER_ARC, watcherReopenedCount, watcherEyeTarget, watcherBoonOffer } from "./watcher-arc.js?v=r1304-27e72c99ce05";
+import { reopenScale } from "./watcher-reopen.js?v=r1304-27e72c99ce05";
+import { toolsPassed } from "./watcher-tools.js?v=r1304-27e72c99ce05";
+import { watcherGateAsked } from "./watcher-hidden.js?v=r1304-27e72c99ce05";
 
 const f = Object.freeze;
 export const WATCHER_FIGHT = f({
@@ -344,9 +345,9 @@ export function watcherSeen(save) {
 // Your Own Eyes, which waits behind it). Once per eye: false when this eye was already felled. `ring`: sections out, whole.
 export function watcherFelled(save, ring, n = watcherFellings(save), ending = "lid") {
   if (!save?.narrative || !begun(save) || watcherFellings(save) > n) return false;
-  const w = ensureWatcher(save), ids = Object.keys(WATCHER_ARC.boons), count = watcherFellings(save) + 1;
-  const order = ids.map((id) => ({ id, k: hashSeed(`${save.seed}:watcher:boons:v1:${count}:${id}`) })).sort((a, b) => a.k - b.k || (a.id < b.id ? -1 : 1));
-  w.felled = count; w.at = [...(Array.isArray(w.at) ? w.at : []), Math.max(0, Math.round(Number(ring) || 0))]; w.offer = order.slice(0, WATCHER_ARC.boonOffer).map((o) => o.id);
+  const w = ensureWatcher(save), count = watcherFellings(save) + 1, offer = watcherBoonOffer(save.seed, count);
+  w.felled = count; w.at = [...(Array.isArray(w.at) ? w.at : []), Math.max(0, Math.round(Number(ring) || 0))];
+  if (Array.isArray(w.offer) && w.offer.length) w.offers = [...(Array.isArray(w.offers) ? w.offers : []), offer]; else w.offer = offer; // an unchosen boon is kept: this one waits behind it (2026-12-16)
   const gate = ending === "gate"; w.ending = gate ? "gate" : "lid"; // step 9: Through the Gate counts as an eye ended, as the Lid does
   if (gate) { w.ascended = true; w.gates = Math.max(0, Math.floor(Number(w.gates) || 0)) + 1; }
   watcherBeat(save, gate ? "gate" : "felled");
@@ -357,5 +358,7 @@ export function watcherWoke(save) { if (!save?.narrative || watcherFellings(save
 // One of the three offered, chosen: kept in `boons`, the offer gone. True when chosen.
 export function chooseWatcherBoon(save, id) {
   const w = save?.watcher; if (!w || !Array.isArray(w.offer) || !w.offer.includes(id) || !Object.hasOwn(WATCHER_ARC.boons, id)) return false;
-  w.boons = [...(Array.isArray(w.boons) ? w.boons : []), id]; w.offer = []; return true;
+  w.boons = [...(Array.isArray(w.boons) ? w.boons : []), id];
+  const next = Array.isArray(w.offers) ? w.offers.filter((o) => Array.isArray(o) && o.length) : []; w.offer = next.shift() || []; // the next waiting offer comes up
+  if (next.length) w.offers = next; else delete w.offers; return true;
 }
