@@ -10,9 +10,9 @@
 // The pose contract the art reads (bruiser-rig.ts; never timing): e.bruPose (the move's pose or null), e.bruK (0 .. 1 through it),
 // e.bruHeading { x, y }, e.bruWalk (tiles walked), e.bruAim (0 .. 1: its gun raised), e.bruAir (tiles up: the cleave's leap),
 // e.bruHolding, e.bruLift (0 .. 1: the Wayfarer lifted), e.bruFx (pools; its clock drives the lights).
-import { hashSeed } from "./random.js?v=r1304-27e72c99ce05";
-import { BRUISER, BRUISERS, BRUISER_ATTACKS, BRUISER_GRABS, TURRET_KIND, TURRET_MOVES, isBruiser, isBruiserTurret, tuneTurret } from "./bruisers.js?v=r1304-27e72c99ce05";
-import { boardOf, squadFrame, squadAllows, squadGapScale, grenadeSpot, allyInLine, roleOf } from "./bruiser-squad.js?v=r1304-27e72c99ce05";
+import { hashSeed } from "./random.js?v=r1305-0559cdbd756d";
+import { BRUISER, BRUISERS, BRUISER_ATTACKS, BRUISER_GRABS, TURRET_KIND, TURRET_MOVES, isBruiser, isBruiserTurret, tuneTurret } from "./bruisers.js?v=r1305-0559cdbd756d";
+import { boardOf, squadFrame, squadAllows, squadGapScale, grenadeSpot, allyInLine, roleOf } from "./bruiser-squad.js?v=r1305-0559cdbd756d";
 
 const TAU = Math.PI * 2;
 const hyp = (x, y) => Math.sqrt(x * x + y * y);

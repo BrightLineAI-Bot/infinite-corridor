@@ -11,7 +11,7 @@
 //   is stopped when its note ends and its nodes disconnected when it has. One noise buffer and one reverb impulse are
 //   built once, never per note.
 // - Muted means nothing is scheduled at all. It never reads or writes game state.
-import { SONGS, STINGERS, WINDS, stepToSemi, chordSemis, pc, MODES } from "./soundtrack-songs.js?v=r1304-27e72c99ce05";
+import { SONGS, STINGERS, WINDS, stepToSemi, chordSemis, pc, MODES } from "./soundtrack-songs.js?v=r1305-0559cdbd756d";
 
 export const SOUNDTRACK = {
   lookahead: .12, interval: 25,
@@ -19,8 +19,9 @@ export const SOUNDTRACK = {
   // Share of the voice budget each priority may fill: 1 ornaments (arps, bells, edge taps), 2 harmony, 3 pulse and melody.
   share: { 1: .7, 2: .88, 3: 1 },
   // Bars between allowed change points, and crossfade length in bars, by the kind of change the director asks for.
-  quantum: { boss: 1, context: 2, chapter: 4, rotate: 8 },
-  crossfade: { boss: 1, context: 2, chapter: 2, rotate: 2 },
+  // troupe: an encounter theme (soundtrack-director.ts TROUPE) comes in within two bars, crossfading over two, like a change of place.
+  quantum: { boss: 1, troupe: 2, context: 2, chapter: 4, rotate: 8 },
+  crossfade: { boss: 1, troupe: 2, context: 2, chapter: 2, rotate: 2 },
   easeBars: 2,
   tiers: { up: [.34, .7], down: [.22, .58] },
   duck: { level: .3, attack: .15, release: 1.6 },
@@ -39,10 +40,18 @@ export const SOUNDTRACK = {
     // to sit at the level the flute did.
     flute: .073, recorder: .062, ney: .082, frame: .34, edge: .12, tom: .26, timp: .28, bridge: .05,
     choirLine: .16, stringLine: .1, cello: .08, horn: .12, celesta: .16,
+    // The lemur troupe's theme (Tim, 2026-12-17): the struck marimba, about the dulcimer's level, and soft hand percussion
+    // (soundtrack-songs.ts PERC_VOICES) well under the frame drum.
+    marimba: .12, shaker: .04, block: .06, bongo: .15,
   },
+  // The marimba: its bar's ring (s, longer below middle C) and the overtone a tuned bar carries at four times the fundamental, which
+  // dies away first, and a soft knock. The hand percussion: each voice's pitch (Hz; the bongo falls to `to`), ring (s) and priority
+  // (1 ornament, 2 harmony, 3 pulse).
+  marimba: { ring: .6, low: 1.4, overtone: 4, overtoneLevel: .4, overtoneRing: .08, knock: .12 },
+  perc: { shaker: { hz: 6000, ring: .06, priority: 1 }, block: { hz: 1150, ring: .07, priority: 1 }, bongo: { hz: 320, to: 285, ring: .18, priority: 2 } },
   // Lead voices: the highest note each sits comfortably at (a line above it drops an octave), and the gain a pluck or
   // bell gets when it carries the melody rather than an arpeggio.
-  leadCeiling: { cello: 67, horn: 74, choir: 79, strings: 86, harpsichord: 86, lute: 81, dulcimer: 88, bell: 88, celesta: 91, flute: 88, recorder: 86, ney: 84 },
+  leadCeiling: { cello: 67, horn: 74, choir: 79, strings: 86, harpsichord: 86, lute: 81, dulcimer: 88, bell: 88, celesta: 91, flute: 88, recorder: 86, ney: 84, marimba: 86 },
   leadGain: { harpsichord: 3, lute: 1.9, dulcimer: 1.35, bell: 1.15 },
   // A wind's turn in a fight passes to this voice (no flute doubling in combat).
   combatLead: "strings",
@@ -278,6 +287,8 @@ export class Soundtrack {
     if (at >= now) {
       const drums = song.drums[DRUM_SET[d.tier]] || {};
       for (const voice in drums) { const c = drums[voice][s]; if (c && c !== ".") this.drum(d, voice, at, c); }
+      // Hand percussion; in a fight the last bar of a phrase plays the song's next fill instead (`fills`, in turn by phrase).
+      if (song.perc) { const perc = d.tier > 0 && d.bar % 8 === 7 && song.fills ? song.fills[Math.floor(d.bar / 8) % song.fills.length] : song.perc[DRUM_SET[d.tier]]; if (perc) for (const voice in perc) { const c = perc[voice][s]; if (c && c !== ".") this.hand(d.stems.groove, voice, at, SOUNDTRACK.velocity[c] || .7); } }
       for (const [start, tone, len] of song.bass[d.tier ? "combat" : "calm"]) if (start === s) this.bassNote(d, at, tone, len * d.stepDur);
       if (d.motionOn) { const ch = song.arps[d.tier >= 2 ? "busy" : "calm"][s]; if (ch && ch !== ".") this.arpNote(d, at + d.rand() * .006, Number(ch), s === 0); }
       if (d.lead) for (const [, step, len] of d.leadSteps.get((d.bar % 2) * 16 + s) || []) this.leadNote(d, at + d.rand() * .008, song.root + 12 * song.leadOct + stepToSemi((d.key || song).mode, step), len * d.stepDur);
@@ -296,7 +307,8 @@ export class Soundtrack {
     else if (d.exhale) { d.exhale = false; groove.cancelScheduledValues(t); groove.setValueAtTime(full * .5, t); groove.linearRampToValueAtTime(full, t + barDur * .5); }
     if (idx === 0 || !d.form) {
       const phrase = Math.floor(d.bar / 8);
-      d.form = song.forms[phrase === 0 ? 0 : Math.floor(d.rand() * song.forms.length)];
+      // `sections` (an encounter theme's A/B order) walks the forms in a set order; otherwise the first phrase, then a seeded pick.
+      d.form = song.forms[song.sections ? song.sections[phrase % song.sections.length] : phrase === 0 ? 0 : Math.floor(d.rand() * song.forms.length)];
       d.leadPhrase = !!song.leadPlan[phrase % song.leadPlan.length] || d.tier > 0;
       // A song with `modes` (a shape-shifter) turns to the next mode each phrase: its chords and lines keep their degrees, their colour shifts.
       const mode = song.modes ? song.modes[phrase % song.modes.length] : song.mode;
@@ -386,6 +398,8 @@ export class Soundtrack {
     else if (kind === "horn") this.horn(dest, t, midi, dur, vel);
     else if (kind === "celesta") this.celesta(dest, t, midi, vel);
     else if (kind === "bell") this.bell(dest, t, midi, vel * SOUNDTRACK.leadGain.bell, dark?.shade || 0);
+    // A marimba melody: a pulse-priority voice, so the hook is not dropped before the ornaments; a long note is struck again halfway, softer.
+    else if (kind === "marimba") { this.marimba(dest, t, midi, vel, 0, 3); if (dur > 1.6) this.marimba(dest, t + dur / 2, midi, vel * .7, 0, 3); }
     else {
       // A plucked melody (harpsichord, lute, dulcimer): a long note is struck again halfway, softer.
       const v = vel * (SOUNDTRACK.leadGain[kind] || 1);
@@ -556,6 +570,28 @@ export class Soundtrack {
     a.connect(g); b.connect(bg); bg.connect(g); g.connect(dest);
     this.hit(g.gain, t, .002, SOUNDTRACK.level.celesta * vel, 1.5);
     this.finish([a, b], [a, b, bg, g], end);
+  }
+  // A struck wooden bar: a sine with its fourth-harmonic overtone dying first and a soft knock of noise; one voice. `_cold` keeps the
+  // arp call's shape (a dark theme's shade, unused); `priority` 1 as an arp, 3 as the melody.
+  marimba(dest, t, midi, vel, _cold = 0, priority = 1) {
+    const M = SOUNDTRACK.marimba, ring = M.ring * (midi < 60 ? M.low : 1), end = t + ring + .05; if (!this.claim(priority, t, end)) return;
+    const f0 = mtof(midi), a = this.osc("sine", f0, t), b = this.osc("sine", f0 * M.overtone, t), bg = this.gain(0), nz = this.noiseSource(t), bp = this.filter("bandpass", Math.min(6000, f0 * 3), 1.5), ng = this.gain(0), g = this.gain(0);
+    this.hit(bg.gain, t, .001, M.overtoneLevel, M.overtoneRing); this.hit(ng.gain, t, .001, M.knock, .02);
+    a.connect(g); b.connect(bg); bg.connect(g); nz.connect(bp); bp.connect(ng); ng.connect(g); g.connect(dest);
+    this.hit(g.gain, t, .002, SOUNDTRACK.level.marimba * vel, ring);
+    this.finish([a, b, nz], [a, b, bg, nz, bp, ng, g], end);
+  }
+  // Hand percussion (soundtrack-songs.ts PERC_VOICES), one short voice each: the shaker filtered noise (left out on the low tier), the
+  // block a hollow knock, the bongo a small pitched skin that drops as it speaks.
+  hand(dest, voice, t, vel) {
+    const P = SOUNDTRACK.perc[voice]; if (!P || (voice === "shaker" && this.quality === "low")) return;
+    const end = t + P.ring + .03; if (!this.claim(P.priority, t, end)) return;
+    const g = this.gain(0); g.connect(dest);
+    this.hit(g.gain, t, voice === "shaker" ? .008 : .001, SOUNDTRACK.level[voice] * vel, P.ring);
+    if (voice === "shaker") { const nz = this.noiseSource(t), hp = this.filter("highpass", P.hz, .9); nz.connect(hp); hp.connect(g); this.finish([nz], [nz, hp, g], end); return; }
+    const o = this.osc(voice === "block" ? "triangle" : "sine", P.hz, t);
+    if (voice === "bongo") o.frequency.exponentialRampToValueAtTime(P.to, t + P.ring * .6);
+    o.connect(g); this.finish([o], [o, g], end);
   }
   frame(dest, t, vel) {
     const end = t + .7; if (!this.claim(3, t, end)) return;

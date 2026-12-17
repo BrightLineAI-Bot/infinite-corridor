@@ -36,11 +36,11 @@
 // flight are not (a reload ends them). A pause stops it all (update time). A new area clears the birds and the flock (the
 // shield is hers and stays); death ends the shield. Reduced motion holds the wings and swirls still; the low tier draws
 // simpler birds (no trails, no sheen) and fewer (no decorative birds in the flock, fewer feathers).
-import { unharmablePerson } from "./townsfolk.js?v=r1304-27e72c99ce05";
-import { weaponKey } from "./items.js?v=r1304-27e72c99ce05";
-import { latticePassives } from "./transit-lattice.js?v=r1304-27e72c99ce05";
-import { WEAPON_ARTS, artFor, startBladeStream } from "./weapon-arts.js?v=r1304-27e72c99ce05";
-import { ladderPerfect, windowOf, perfectMul, perfectMessage, chargeRingSpec, ringFromBands, drawChargeRing, CHARGE_RING_PASS } from "./charge-ring.js?v=r1304-27e72c99ce05"; // the shared charge ring and perfect window (2026-12-16)
+import { unharmablePerson } from "./townsfolk.js?v=r1305-0559cdbd756d";
+import { weaponKey } from "./items.js?v=r1305-0559cdbd756d";
+import { latticePassives } from "./transit-lattice.js?v=r1305-0559cdbd756d";
+import { WEAPON_ARTS, artFor, startBladeStream } from "./weapon-arts.js?v=r1305-0559cdbd756d";
+import { ladderPerfect, windowOf, perfectMul, perfectMessage, chargeRingSpec, ringFromBands, drawChargeRing, CHARGE_RING_PASS } from "./charge-ring.js?v=r1305-0559cdbd756d"; // the shared charge ring and perfect window (2026-12-16)
 
 const f = Object.freeze;
 const STREAM = WEAPON_ARTS.arts["blade-stream"];

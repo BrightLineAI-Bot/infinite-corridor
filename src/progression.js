@@ -25,43 +25,43 @@
 // What each one does is read from the game's own tables (doesText), so the how-to never drifts from the game.
 //
 // The compendium (compendium()) and the Pace line (pace()) read the save as it is; nothing new is saved.
-import { SPELLS, APERTURE_SKILLS, APERTURE_BANDS, apertureBand, skillRank, spellOpen, spellOpenClassic, explorationGateOpen, weaponKey, toolKey, WEAPON_SCALING, TOOL_SCALING, SCALING_LABELS, FOURFOLD_DAGGERS, QUANDRIX_STAFF } from "./items.js?v=r1304-27e72c99ce05";
-import { ensureProgression, progressionMode, progressionKept, modeInfo, PROGRESSION_MODES, PROGRESSION_RECORD, START_FRAME, saveFrame, EXPLORATION, exploring } from "./journey-start.js?v=r1304-27e72c99ce05";
-import { freshViewportState } from "./foundry.js?v=r1304-27e72c99ce05";
-import { ensureSlots, PRESETS } from "./spell-slots.js?v=r1304-27e72c99ce05";
-import { BRANCHES, ALT_PASSIVES, hasNode, altUnlocked } from "./constellation.js?v=r1304-27e72c99ce05";
-import { FIELD_PASSIVES, TOOL_FORMS } from "./lattice-fields.js?v=r1304-27e72c99ce05";
-import { latticeOpen, TRANSIT_LATTICE } from "./transit-lattice.js?v=r1304-27e72c99ce05";
-import { AWAKENED_ARTS } from "./weapon-arts.js?v=r1304-27e72c99ce05";
-import { DRIVERS_WHIP_FIND } from "./drivers-whip.js?v=r1304-27e72c99ce05"; // the Driver's Whip's find (2026-11-29)
-import { GREATBOW } from "./greatbow.js?v=r1304-27e72c99ce05"; // the Greatbow (2026-12-09)
-import { GREATBOW_FIND } from "./greatbow-find.js?v=r1304-27e72c99ce05";
-import { ARCHITECTS_COMPASS } from "./architects-compass.js?v=r1304-27e72c99ce05"; // the Architect's Compass (2026-12-12)
-import { COMPASS_FIND } from "./architects-compass-find.js?v=r1304-27e72c99ce05";
-import { BENDERS_GOURD, GOURD_FIND } from "./benders-gourd.js?v=r1304-27e72c99ce05"; // the Bender's Gourd (2026-12-08)
-import { PLAGUE_MINES, PLAGUE_MINES_FIND, PLAGUE_SPIKES } from "./plague-mines.js?v=r1304-27e72c99ce05"; // Plague Mines' find (2026-11-29)
-import { SKY_HAMMER } from "./sky-hammer.js?v=r1304-27e72c99ce05"; // the Sky Crash (2026-11-30)
-import { STORM_WINDER } from "./storm-winder.js?v=r1304-27e72c99ce05"; // the Storm Winder (2026-11-30)
-import { BROIL, EDGE } from "./sentinel-rig.js?v=r1304-27e72c99ce05"; // the Sentinel Rig's find, art and awakening (2026-11-30)
-import { ZIPCASTER, ROCKET_RAIN } from "./zipcaster.js?v=r1304-27e72c99ce05"; // the Zipcaster's find (2026-11-30)
-import { CLOUDFRONT } from "./cloudfront.js?v=r1304-27e72c99ce05"; // the Cloudfront's find and awakening (2026-12-04)
-import { ATLAS } from "./atlas-stone.js?v=r1304-27e72c99ce05"; // the Atlas Stone (2026-12-03)
-import { ASCETIC } from "./ascetic-headdress.js?v=r1304-27e72c99ce05"; // the Ascetic's Headdress (2026-11-30)
-import { HAMMER_CLAP } from "./brawler-spells.js?v=r1304-27e72c99ce05";
-import { ECHOES, MINION_ECHOES } from "./echoes.js?v=r1304-27e72c99ce05";
-import { MONSTER_PACK } from "./monster-pack.js?v=r1304-27e72c99ce05";
-import { GLYPHS, RESONANCES, TRIADS } from "./glyphs.js?v=r1304-27e72c99ce05";
-import { PAIRINGS } from "./spell-slots.js?v=r1304-27e72c99ce05";
-import { TESSERACTS, tesseractClass } from "./tesseracts.js?v=r1304-27e72c99ce05";
-import { MARGINALIA } from "./marginalia.js?v=r1304-27e72c99ce05";
-import { POTIONS, potionKnown } from "./potions.js?v=r1304-27e72c99ce05";
-import { INGREDIENTS } from "./meals.js?v=r1304-27e72c99ce05";
-import { MOUNT_BEASTS } from "./beast-mounts.js?v=r1304-27e72c99ce05";
-import { ARCANA_UNLOCKS, arcanaHas } from "./lore.js?v=r1304-27e72c99ce05";
-import { SEEDS } from "./skylands.js?v=r1304-27e72c99ce05";
-import { tierCap } from "./stages.js?v=r1304-27e72c99ce05"; // the Listener named where its rewards are (Paths, part 1)
-import { WORLD_ROUTE_OF, MILESTONES, MILESTONE_FOR, RELIQUARY, worldWithheld, earnedWorld, formFound, featCount, milestoneLine, milestonesUnderWay } from "./world-routes.js?v=r1304-27e72c99ce05"; // Phase 6
-import { STORY_ROUTE_OF, STORY_SEEN, STORY_SINCE, QUESTS, QUEST_FOR, QUEST_IDS, questOpen, questStep, threadReward, carrierOf, storyWithheld, VISCERA_SHOP, boughtRumour } from "./quests.js?v=r1304-27e72c99ce05"; // Phase 7; Phase 8
+import { SPELLS, APERTURE_SKILLS, APERTURE_BANDS, apertureBand, skillRank, spellOpen, spellOpenClassic, explorationGateOpen, weaponKey, toolKey, WEAPON_SCALING, TOOL_SCALING, SCALING_LABELS, FOURFOLD_DAGGERS, QUANDRIX_STAFF } from "./items.js?v=r1305-0559cdbd756d";
+import { ensureProgression, progressionMode, progressionKept, modeInfo, PROGRESSION_MODES, PROGRESSION_RECORD, START_FRAME, saveFrame, EXPLORATION, exploring } from "./journey-start.js?v=r1305-0559cdbd756d";
+import { freshViewportState } from "./foundry.js?v=r1305-0559cdbd756d";
+import { ensureSlots, PRESETS } from "./spell-slots.js?v=r1305-0559cdbd756d";
+import { BRANCHES, ALT_PASSIVES, hasNode, altUnlocked } from "./constellation.js?v=r1305-0559cdbd756d";
+import { FIELD_PASSIVES, TOOL_FORMS } from "./lattice-fields.js?v=r1305-0559cdbd756d";
+import { latticeOpen, TRANSIT_LATTICE } from "./transit-lattice.js?v=r1305-0559cdbd756d";
+import { AWAKENED_ARTS } from "./weapon-arts.js?v=r1305-0559cdbd756d";
+import { DRIVERS_WHIP_FIND } from "./drivers-whip.js?v=r1305-0559cdbd756d"; // the Driver's Whip's find (2026-11-29)
+import { GREATBOW } from "./greatbow.js?v=r1305-0559cdbd756d"; // the Greatbow (2026-12-09)
+import { GREATBOW_FIND } from "./greatbow-find.js?v=r1305-0559cdbd756d";
+import { ARCHITECTS_COMPASS } from "./architects-compass.js?v=r1305-0559cdbd756d"; // the Architect's Compass (2026-12-12)
+import { COMPASS_FIND } from "./architects-compass-find.js?v=r1305-0559cdbd756d";
+import { BENDERS_GOURD, GOURD_FIND } from "./benders-gourd.js?v=r1305-0559cdbd756d"; // the Bender's Gourd (2026-12-08)
+import { PLAGUE_MINES, PLAGUE_MINES_FIND, PLAGUE_SPIKES } from "./plague-mines.js?v=r1305-0559cdbd756d"; // Plague Mines' find (2026-11-29)
+import { SKY_HAMMER } from "./sky-hammer.js?v=r1305-0559cdbd756d"; // the Sky Crash (2026-11-30)
+import { STORM_WINDER } from "./storm-winder.js?v=r1305-0559cdbd756d"; // the Storm Winder (2026-11-30)
+import { BROIL, EDGE } from "./sentinel-rig.js?v=r1305-0559cdbd756d"; // the Sentinel Rig's find, art and awakening (2026-11-30)
+import { ZIPCASTER, ROCKET_RAIN } from "./zipcaster.js?v=r1305-0559cdbd756d"; // the Zipcaster's find (2026-11-30)
+import { CLOUDFRONT } from "./cloudfront.js?v=r1305-0559cdbd756d"; // the Cloudfront's find and awakening (2026-12-04)
+import { ATLAS } from "./atlas-stone.js?v=r1305-0559cdbd756d"; // the Atlas Stone (2026-12-03)
+import { ASCETIC } from "./ascetic-headdress.js?v=r1305-0559cdbd756d"; // the Ascetic's Headdress (2026-11-30)
+import { HAMMER_CLAP } from "./brawler-spells.js?v=r1305-0559cdbd756d";
+import { ECHOES, MINION_ECHOES } from "./echoes.js?v=r1305-0559cdbd756d";
+import { MONSTER_PACK } from "./monster-pack.js?v=r1305-0559cdbd756d";
+import { GLYPHS, RESONANCES, TRIADS } from "./glyphs.js?v=r1305-0559cdbd756d";
+import { PAIRINGS } from "./spell-slots.js?v=r1305-0559cdbd756d";
+import { TESSERACTS, tesseractClass } from "./tesseracts.js?v=r1305-0559cdbd756d";
+import { MARGINALIA } from "./marginalia.js?v=r1305-0559cdbd756d";
+import { POTIONS, potionKnown } from "./potions.js?v=r1305-0559cdbd756d";
+import { INGREDIENTS } from "./meals.js?v=r1305-0559cdbd756d";
+import { MOUNT_BEASTS } from "./beast-mounts.js?v=r1305-0559cdbd756d";
+import { ARCANA_UNLOCKS, arcanaHas } from "./lore.js?v=r1305-0559cdbd756d";
+import { SEEDS } from "./skylands.js?v=r1305-0559cdbd756d";
+import { tierCap } from "./stages.js?v=r1305-0559cdbd756d"; // the Listener named where its rewards are (Paths, part 1)
+import { WORLD_ROUTE_OF, MILESTONES, MILESTONE_FOR, RELIQUARY, worldWithheld, earnedWorld, formFound, featCount, milestoneLine, milestonesUnderWay } from "./world-routes.js?v=r1305-0559cdbd756d"; // Phase 6
+import { STORY_ROUTE_OF, STORY_SEEN, STORY_SINCE, QUESTS, QUEST_FOR, QUEST_IDS, questOpen, questStep, threadReward, carrierOf, storyWithheld, VISCERA_SHOP, boughtRumour } from "./quests.js?v=r1305-0559cdbd756d"; // Phase 7; Phase 8
 
 export const PROGRESSION_TABLE_VERSION = EXPLORATION.table; // 2 from Phase 3: Exploration's gates (journey-start.ts EXPLORATION)
 export const ROUTES = Object.freeze({
@@ -336,10 +336,12 @@ const ECHO_HINTS = {
   ironCroc: "Auger Leap: with Aerial Step slotted, jump again in the air for one of its charges.",
   // The Foundry Bailiffs (Tim, 2026-12-12; bruisers.ts CLOSED_CIRCUIT): one Echo for felling all three of a trio.
   foundryBailiffs: "Closed Circuit: melee hits wire foes; every fourth closes a current through them all.",
+  // The lemurs (2026-12-16; lemurs.ts BORROWED_LIMBS): one Echo for felling the last of a troupe.
+  lemur: "Borrowed Limbs: melee hits pluck an arm or a leg off a foe; three plucked, the next hit flings them.",
 };
 for (const [id, hint] of Object.entries(ECHO_HINTS)) {
   const parent = MINION_ECHOES[id] ? creatureOf(MINION_ECHOES[id]) : null, who = creatureOf(id), the = /^the /i.test(who) ? who.replace(/^The /, "the ") : `${/^[AEIOU]/.test(who) ? "an" : "a"} ${who}`;
-  const how = id === "triceratops" ? "The first kill of a hostile Triceratops" : id === "foundryBailiffs" ? "Felling the last of a trio of the Foundry Bailiffs" : parent ? `The first kill of ${the}, once ${parent.replace(/^The /, "the ")} has fallen` : `The first kill of ${the}`;
+  const how = id === "triceratops" ? "The first kill of a hostile Triceratops" : id === "foundryBailiffs" ? "Felling the last of a trio of the Foundry Bailiffs" : id === "lemur" ? "Felling the last lemur of a troupe" : parent ? `The first kill of ${the}, once ${parent.replace(/^The /, "the ")} has fallen` : `The first kill of ${the}`;
   add("echoes", `echo:${id}`, ECHOES[id]?.name, ["beastcaller"], ["F", how], W("F", null, "H", "A first kill, as today; a creature you have seen shows its Echo as rumoured"), hint, ECHO, `${how}.`, ["echo", id]);
 }
 

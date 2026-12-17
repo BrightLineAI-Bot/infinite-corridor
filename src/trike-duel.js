@@ -8,7 +8,7 @@
 // (triceratops-render.ts triceratopsPoseName reads these moves as its charge, sweep and rear/stomp). Numbers in TRIKE_DUEL and
 // TRIKE_ATTACKS; monster-pack.ts hands the shared helpers over once (installTrikeKit) and calls trikeDuelTick each fighting frame.
 // Pure and deterministic; nothing is allocated per frame but a move's own small record.
-import { hashSeed } from "./random.js?v=r1304-27e72c99ce05";
+import { hashSeed } from "./random.js?v=r1305-0559cdbd756d";
 
 export const TRIKE_DUEL = {
   version: 1,

@@ -8,18 +8,18 @@
 // the spider's voice when the player turned it on (main.ts speaks a notice's `say` and game.spiderSay), its beat (a hop and a
 // glint, its eye turned toward the first step's place; Reduced Motion: the glint only, relic-hunter-render.ts), the deed named
 // under the Journal's "Deeds", the quest's own Journal line, and the compass offered on the spider's card ("Follow it").
-import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1304-27e72c99ce05";
-import { QUESTS, QUEST_RUN_IDS, questState, questOpen, questFollowId, stepPlace, storyWithheld } from "./quests.js?v=r1304-27e72c99ce05";
-import { exploring, progressionKept } from "./journey-start.js?v=r1304-27e72c99ce05";
-import { ROW_BY_ID, stateV0 } from "./progression.js?v=r1304-27e72c99ce05";
-import { openQuest, questCarry, stepText } from "./quest-places.js?v=r1304-27e72c99ce05";
-import { journalOnce } from "./interactions.js?v=r1304-27e72c99ce05";
-import { compassChoiceIs } from "./types.js?v=r1304-27e72c99ce05";
-import { familyAt, notableFoe } from "./region-leads.js?v=r1304-27e72c99ce05";
-import { aboard, sailable } from "./boats.js?v=r1304-27e72c99ce05";
-import { mapWidth } from "./tool-kit.js?v=r1304-27e72c99ce05";
-import { relicRuntime } from "./relic-hunter-run.js?v=r1304-27e72c99ce05";
-import { HIDDEN_DEEDS, DEED_IDS, DEED_WORDS, deedRecord, deedPicks, deedTally, deedFeel, deedDue, deedDone, deedOpened, deedMarkOpened, deedWords, deedVoice, deedCarryWords } from "./hidden-deeds.js?v=r1304-27e72c99ce05";
+import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1305-0559cdbd756d";
+import { QUESTS, QUEST_RUN_IDS, questState, questOpen, questFollowId, stepPlace, storyWithheld } from "./quests.js?v=r1305-0559cdbd756d";
+import { exploring, progressionKept } from "./journey-start.js?v=r1305-0559cdbd756d";
+import { ROW_BY_ID, stateV0 } from "./progression.js?v=r1305-0559cdbd756d";
+import { openQuest, questCarry, stepText } from "./quest-places.js?v=r1305-0559cdbd756d";
+import { journalOnce } from "./interactions.js?v=r1305-0559cdbd756d";
+import { compassChoiceIs } from "./types.js?v=r1305-0559cdbd756d";
+import { familyAt, notableFoe } from "./region-leads.js?v=r1305-0559cdbd756d";
+import { aboard, sailable } from "./boats.js?v=r1305-0559cdbd756d";
+import { mapWidth } from "./tool-kit.js?v=r1305-0559cdbd756d";
+import { relicRuntime } from "./relic-hunter-run.js?v=r1305-0559cdbd756d";
+import { HIDDEN_DEEDS, DEED_IDS, DEED_WORDS, deedRecord, deedPicks, deedTally, deedFeel, deedDue, deedDone, deedOpened, deedMarkOpened, deedWords, deedVoice, deedCarryWords } from "./hidden-deeds.js?v=r1305-0559cdbd756d";
 
 const has = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k);
 const spiderOwned = (game) => !!game.save?.relicHunt?.spider?.owned;
