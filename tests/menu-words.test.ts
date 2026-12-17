@@ -51,7 +51,8 @@ test('the Chronicle speaks in sentences: no thread ids, raw statuses or counters
 });
 
 test('renames: Quests, Stories, The Listener, Atlas, Forge, Glyphs, Echoes, Resume, Set waypoint, the brass spider', () => {
-  for (const tab of ['["quests","Quests"]', '["arcana","Stories"]', '["gate","The Listener"]']) assert.ok(main.includes(tab), tab);
+  // menus phase 3: Stories and The Listener live inside the Quests page now (a sub-tab, and a main arc under the Listener's name)
+  assert.ok(main.includes('["quests","Quests"]')); assert.match(read('../src/atlas-view.ts'), /\["stories", "Stories"\]/); assert.match(main, /arc\("listener",LISTENER_LEAD,/);
   for (const old of ['["quests","Leads"]', '["arcana","Arcana"]', '["gate","The Far Gate"]', "Return to world", "Sphere forge", "Glyphs & Resonances", "`Creature Echoes`", "Set manual waypoint", "Use sphere forge", '"Corridor Atlas"', 'h.textContent="The Far Gate"', 'add("The Far Array"']) assert.ok(!main.includes(old), old);
   assert.match(main, /h\.textContent='Forge';who\.className='panel-subtitle';who\.textContent='Sela’s'/);
   assert.match(main, /arcanumShell\('glyphs','Glyphs',/); assert.match(main, /arcanumShell\('echoes',`Echoes`,/);
@@ -59,7 +60,7 @@ test('renames: Quests, Stories, The Listener, Atlas, Forge, Glyphs, Echoes, Resu
   assert.match(main, /`Travel home · \$\{homeName\(save\)\}`/, 'one Travel verb in the Atlas');
   assert.match(main, /const OPTION_LABELS=\{Companion:"Brass spider"\}/); assert.match(main, /const SPIDER_NAME="The brass spider"/);
   // The Listener's lead keeps its saved pin name, so a compass already pointed at it still matches.
-  assert.match(main, /const LISTENER_LEAD="The Listener",MOUTH_PIN="The Far Array"/); assert.match(main, /row\(q\.title,q\.detail,q\.at,q\.pin\|\|q\.title,q\.follow\)/);
+  assert.match(main, /const LISTENER_LEAD="The Listener",MOUTH_PIN="The Far Array"/); assert.match(main, /pin:\{rx:e\.at\.rx,ry:e\.at\.ry,name:e\.pin\|\|e\.title\}/); // menus phase 3: the Quests page's one matcher
   assert.match(read('../src/atlas-view.ts'), /name: String\(q\.pin \|\| q\.title\)/);
   // Words elsewhere that send you to a tab use its new name.
   for (const f of ['quest-run', 'hidden-deeds-run', 'quest-places', 'progression', 'paths', 'far-array', 'game']) { const src = read(`../src/${f}.ts`); assert.doesNotMatch(src, /Journal → Leads|Journal's Leads say|Journal's Far Gate|\(Journal → Arcana\)/, f); }

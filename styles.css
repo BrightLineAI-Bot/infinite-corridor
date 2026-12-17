@@ -1556,3 +1556,33 @@ dialog input[type="checkbox"], dialog input[type="radio"], dialog input[type="ra
 #pausePanel button { min-width: 7.5rem; margin: 5px; padding: .3rem 1rem; }
 body.reduce-motion dialog button { transition: none; }
 @media (prefers-reduced-motion: reduce) { dialog button { transition: none; } }
+/* ---------------------------------------------------------------- menus phase 3: the Quests page (2026-12-17)
+   The Journal's Quests tab: the Tracked card, a sideways row of sub-tabs (the Arcanum's sub-tab style), and one quest card for
+   every lead: the title in the title face with a small type tag, the next step, where it lies, and the controls at the right edge. */
+.quest-tracked { margin: .6rem 0 .2rem; }
+.quest-tracked > h3, .quest-arc > h3 { margin: .5rem 0 .3rem; font-family: var(--font-title); letter-spacing: .02em; }
+.quest-tracked > h3 { font-size: .8rem; text-transform: uppercase; letter-spacing: .12em; color: #b58c50; font-family: var(--font-ui); }
+#journalBody > .quest-subtabs { position: static; margin: .4rem 0 .5rem; } /* below the Journal's own sticky row: it scrolls with the page, full width */
+.quest-card { margin: .45rem 0; padding: 10px 12px; border: 1px solid #77684b55; border-radius: var(--ctl-r); background-color: #211f1a; box-shadow: inset 3px 0 #a9814577; }
+.quest-card.is-tracked { border-color: var(--ctl-gold); box-shadow: inset 3px 0 #d4b062; background-color: #262116; }
+.quest-card.is-current { box-shadow: inset 3px 0 #d4b062; }
+.quest-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.quest-head > strong { min-width: 0; font: 600 1.02rem/1.25 var(--font-title); color: #ead9b6; overflow-wrap: anywhere; }
+.quest-tag { flex: none; padding: .05rem .4rem; border: 1px solid #6a5e48; border-radius: 3px; color: #c9b58c; font: 600 .62rem/1.5 var(--font-ui); text-transform: uppercase; letter-spacing: .08em; white-space: nowrap; }
+.quest-card p { margin: .3rem 0 0; }
+.quest-next { color: #ddd3bf; line-height: 1.4; }
+.quest-where { color: #a99f8a; font: .78rem/1.35 ui-monospace, monospace; }
+.quest-card > details.info-fold { margin: .3rem 0 0; }
+.quest-card > button { display: block; margin: 8px 0 0 auto; }
+.quest-empty { margin: .6rem 0; }
+.quest-subhead { margin: .9rem 0 .2rem; color: #b9ae96; font: 600 .75rem/1.4 var(--font-ui); text-transform: uppercase; letter-spacing: .1em; }
+.quest-arc { margin: .2rem 0 1rem; padding-bottom: .4rem; border-bottom: 1px solid #5e544366; }
+details.arc-page { margin: .4rem 0 0; border-left: 2px solid #5f5644; padding-left: .6rem; }
+details.arc-page > summary { cursor: pointer; color: #c9bfa8; display: flex; align-items: center; }
+details.arc-page > summary::before { content: "▸"; margin-right: .5rem; color: #b58c50; }
+details.arc-page[open] > summary::before { content: "▾"; }
+.quest-meter { height: 6px; margin: .5rem 0 .1rem; border: 1px solid var(--ctl-line); border-radius: 3px; background-color: #151512; overflow: hidden; }
+.quest-meter > span { display: block; height: 100%; background-color: var(--ctl-gold); }
+.quest-dots { color: #c9b58c; letter-spacing: .1em; overflow-wrap: anywhere; }
+.quest-jumps { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: .2rem 0 .6rem; }
+.quest-jumps > button { flex: none; }

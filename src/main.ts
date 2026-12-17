@@ -32,7 +32,7 @@ import { sectionAtlasColor, ATLAS_TILE_COLORS } from "./atlas-colors.ts";
 import { sectionRegion, regionName, REGIONS, biomeFor } from "./landscape.ts"; // release 573; biomeFor: a section a tall tower's lookout charted
 import { skylandLabel, SEEDS, seedCount, ALL_SEED_KINDS, declaredMode, rerunLabel, SKY_MODES, VISCERA_GUIDE, visceraGuide } from "./skylands.ts";
 import { TALL_TOWERS, nearestSeedHunt, activeSeedHunts } from "./tall-towers.ts";
-import { RELIC_HUNTER, RELIC_LEADS, hunterProgress } from "./relic-hunter.ts";import { regionStatus } from "./region-leads.ts"; // Region Leads: the gauge and the live lead on the Relic Hunter's row (2026-12-11) // the Relic Hunter: its card and its Pack row (2026-12-09)
+import { RELIC_HUNTER, RELIC_LEADS, hunterProgress, relicKindsFound } from "./relic-hunter.ts";import { regionStatus, regionWords } from "./region-leads.ts"; // Region Leads: the gauge and the live lead on the Relic Hunter's row (2026-12-11) // the Relic Hunter: its card and its Pack row (2026-12-09)
 import { stopSpiderVoice, readVoice, speakText } from "./hunter-voice.ts"; // the spider's voice stops with any pause (Relic Hunter "Talk", voice)
 import { watchHunter, companionRows, momentsRow, openTalk, PACK_HOLD, packHoldActive } from "./hunter-watch.ts"; // the spider's memory and shared moments (Relic Hunter "Talk", phase 1) // the Relic Hunter: its card and its Pack row (2026-12-09)
 import { redactTalkKey } from "./hunter-link.ts"; // Copy diagnostics never carries the spider's API key (Relic Hunter "Talk", phase 2)
@@ -77,7 +77,7 @@ import { howToPage, hintFor } from "./progression.ts"; // Phase 4: how-to pages 
 import { pathsModel, pathsHeaderText, pathsReason, bandOpensText, listenerGated, PATHS, PATHS_WORDS } from "./paths.ts"; // Paths, the progression view (part 1): the model, the locked reasons
 import { HINT_BUDGET, HINT_MODES, hintMode, hintQueue, hintScan, offerHint, hintStep, dismissHint, packDot, clearPackDot } from "./hints.ts"; // Phase 4: first-use hints
 import { milestonesUnderWay, worldWithheld, WORLD_ROUTE_OF, MILESTONE_FOR, featCount, milestoneLine } from "./world-routes.ts"; // Phase 6: milestones under way; what Exploration withholds
-import { questOfFollow, questStep, questState, threadReward, storyWithheld, STORY_SEEN, carrierOf, SEEDED_IDS, THREAD_REWARDS } from "./quests.ts"; import { questLeads } from "./quest-places.ts"; // Phase 7: quests and thread rewards
+import { questOfFollow, questStep, questState, threadReward, storyWithheld, STORY_SEEN, carrierOf, SEEDED_IDS, THREAD_REWARDS, QUESTS } from "./quests.ts"; import { deedsKnown } from "./hidden-deeds.ts"; /* menus phase 3: the Quests page's Done */ import { questLeads } from "./quest-places.ts"; // Phase 7: quests and thread rewards
 import { refineView, REFINE_WORDS } from "./tesseract-refine.ts"; import { visceraShop, buyVisceraForm, buyVisceraRumour } from "./world-finds.ts"; // Phase 8: Divine Viscera at Sela's forge and every smith
 import { rumourLeads, compassCaption, noteFollow, leadDot } from "./leads.ts"; // Phase 4: leads, rumours, the first-session caption, the Journal dot
 import { READINGS, READING_ORDER, bookProgress, ensureLore, readingAt, readingKnown, takeCompletedReading, inArcanaHome, ARCANA_UNLOCKS, arcanaHas } from "./lore.ts";
@@ -85,7 +85,7 @@ import { hamletStands, legacyMouthHamlet, hamletIdentity } from "./settlements.t
 import { linksKnown } from "./linked-dungeons.ts";
 import { DIG } from "./digging.ts";
 import { ATLAS_PENTAGONS, knownPentagons, pentagonOnSection, pentagonAtlasText, pentagonCorners, pentagonAtlasRadius } from "./atlas-view.ts";
-import { zoneSections, ATLAS_ZOOM, clampZoom, sectionPixels, worldView, exploredSections, boundsOf, frame as frameSections, panStep, atlasPlaces, MAP_MARKS, mapMarkAt, toggleMapMark, dungeonWayfinding, dungeonNavigationDoors, renderDungeonWayfindingPanel, compassGuidance, compassQuest, seedHuntGuidance, seedHuntObjectives, objectiveKey, compassMenuModel, COMPASS_ARRIVAL, compassTargetArrived, compassArrivalState, compassArrivalReset, compassArrivalStep, COMPASS_RIBBON, RIBBON_CARDINALS, RIBBON_SLOTS, ribbonLayout, compassReadoutState, compassReadout, compassDistanceText, ribbonArc, nearbyPlaces, compassDiscovery, senseRadius } from "./atlas-view.ts";
+import { zoneSections, ATLAS_ZOOM, clampZoom, sectionPixels, worldView, exploredSections, boundsOf, frame as frameSections, panStep, atlasPlaces, MAP_MARKS, mapMarkAt, toggleMapMark, dungeonWayfinding, dungeonNavigationDoors, QUEST_PAGE, questModeOf, questKind, questGroups, questTabsShown, questTabPick, questTracked, questWhere, renderDungeonWayfindingPanel, compassGuidance, compassQuest, seedHuntGuidance, seedHuntObjectives, objectiveKey, compassMenuModel, COMPASS_ARRIVAL, compassTargetArrived, compassArrivalState, compassArrivalReset, compassArrivalStep, COMPASS_RIBBON, RIBBON_CARDINALS, RIBBON_SLOTS, ribbonLayout, compassReadoutState, compassReadout, compassDistanceText, ribbonArc, nearbyPlaces, compassDiscovery, senseRadius } from "./atlas-view.ts";
 import { GLIMPSES, GLIMPSE_ORDER, glimpseFor, witnessGlimpse, witnessedGlimpses, glimpseAllowed, glimpseSeen } from "./glimpses.ts";
 import { startGlimpse, paintRule } from "./glimpse-render.ts";
 import { eldersHeard, elderProgress, ruleRows } from "./elders.ts";
@@ -1024,24 +1024,24 @@ const LISTENER_LEAD="The Listener",MOUTH_PIN="The Far Array"; // menus phase 2: 
 function activeQuests(){
   // 2026-11-19 (Tim: the compass is sticky): an entry with `follow` is a source the compass can follow (types.ts
   // save.guidance.follow); the Journal's "Point compass here" and the compass menu choose it, and it no longer leads by itself.
-  const out=[],add=(title,detail,at,follow=null,pin=null)=>out.push({title,detail,at:at&&Number.isInteger(at.rx)&&Number.isInteger(at.ry)?{rx:at.rx,ry:at.ry}:null,...(follow?{follow}:{}),...(pin?{pin}:{})});
-  for(const q of questLeads(save))add(q.title,q.detail,q.at,q.follow); // progression Phase 7: the quests (quest-places.ts), first
-  for(const c of Object.values(save.viewport?.contracts||{}))if(["accepted","tracking","target-located"].includes(c?.status))add(`Hunt: ${c.title||"Viewport hunt"}`,`${c.id===save.viewport.activeHuntId?"Tracked hunt · ":""}${String(c.status).replace("-"," ")}${c.summary?` · ${c.summary}`:""}`,c.target,{kind:"hunt",id:c.id});
-  for(const[id,q]of Object.entries(save.farQuests||{}))if(q?.status==="open"){const name=farQuestInfo(id)?.name||id;add(name,"A far quest. Its people wait at the heart of their land.",q,{kind:"far",id,name})}
-  { const r=rescueGuidance(save.mounts?.hatchling);if(r)add(HATCHLING.quest.names.quest,"His mother at the Beast Hotel asked you to save him.",r,{kind:"rescue"}); }
-  for(const c of calcineLeads(save,game.area==="overworld"?{rx:game.rx,ry:game.ry}:null))add(c.title,c.detail,c.at,c.follow); // 2026-12-11: one Lead for each open outer quest // the Calcine's outer quests (calcine.ts): the Tithe Road, then the way back in to the Saggars
-  const w=save.wanderer?.quest;if(w)add("Old Quillon's errand",w.done?"Done. Find Quillon on the road to collect your pay.":w.type==="hunt"?`Defeat creatures: ${w.progress}/${w.goal}.`:w.type==="cache"?"Find his buried satchel.":"Stand in any town square.",w.type==="cache"&&!w.done?w.target:null);
-  const beast=save.questingBeast?.active;if(beast)add("The Questing Beast",`It roams this section. ${questingBeastHoldNote(save)}`,beast);
-  const far=save.relayNetwork?.coordinate;if(far){/* menus phase 2: titled "The Listener"; its pin keeps the name "The Far Array" (atlas-view.ts MOUTH_PINS) */const f=ensureFarArray(save),n=relaysUntilReturn(save),pieces=`Gate ${f.gate}: ${f.toNext||0}/${piecesToUnlock(f.gate)} pieces`;/* 2026-11-05: the Listener's cycle (LISTENER_CYCLE v2) */const mv=f.cycle>=3?relaysUntilMove(save):null,moveIn=mv==null?"":` The Mouth moves in ${mv} relay${mv===1?"":"s"}.`;/* v3 (2026-11-25) */if(f.cycle>=3&&f.quiet&&f.moves)add(LISTENER_LEAD,`${pieces}. The Listener has left its Mouth at ${far.rx}, ${far.ry}; answer ${n} more relay${n===1?"":"s"} and the Mouth moves, with a Listener waiting at the new one.`,far,null,MOUTH_PIN);else if(!f.quiet)add(LISTENER_LEAD,`${pieces}${LISTENER_CYCLE.sealsCall?` · seals ${f.pieces}/${piecesNeeded(f.gate)}`:""}. A Listener waits at its Mouth: ${far.rx}, ${far.ry}.${moveIn}`,far,null,MOUTH_PIN);else if(!f.moves)add(LISTENER_LEAD,`${pieces}. The Listener is away; answer ${n} more relay${n===1?"":"s"} and one returns to its Mouth at ${far.rx}, ${far.ry}.`,far,null,MOUTH_PIN);else add(LISTENER_LEAD,`Gate unlocked (tier ${f.gate}). No coordinate for the next Mouth yet: answer ${n} more relay${n===1?"":"s"}.`,null,null,MOUTH_PIN)}
+  const out=[],add=(title,detail,at,follow=null,pin=null,kind="quest")=>out.push({title,detail,at:at&&Number.isInteger(at.rx)&&Number.isInteger(at.ry)?{rx:at.rx,ry:at.ry}:null,...(follow?{follow}:{}),...(pin?{pin}:{}),kind}); // menus phase 3: `kind` (atlas-view.ts QUEST_PAGE.kinds) files it on the Quests page
+  for(const q of questLeads(save))add(q.title,q.detail,q.at,q.follow,null,save.quests?.open?.[q.id]?.by==="deed"?"deed":"quest"); // progression Phase 7: the quests (quest-places.ts), first
+  for(const c of Object.values(save.viewport?.contracts||{}))if(["accepted","tracking","target-located"].includes(c?.status))add(`Hunt: ${c.title||"Viewport hunt"}`,`${c.id===save.viewport.activeHuntId?"Tracked hunt · ":""}${String(c.status).replace("-"," ")}${c.summary?` · ${c.summary}`:""}`,c.target,{kind:"hunt",id:c.id},null,"hunt");
+  for(const[id,q]of Object.entries(save.farQuests||{}))if(q?.status==="open"){const name=farQuestInfo(id)?.name||id;add(name,"A far quest. Its people wait at the heart of their land.",q,{kind:"far",id,name},null,"far")}
+  { const r=rescueGuidance(save.mounts?.hatchling);if(r)add(HATCHLING.quest.names.quest,"His mother at the Beast Hotel asked you to save him.",r,{kind:"rescue"},null,"rescue"); }
+  for(const c of calcineLeads(save,game.area==="overworld"?{rx:game.rx,ry:game.ry}:null))add(c.title,c.detail,c.at,c.follow,null,"calcine"); // 2026-12-11: one Lead for each open outer quest // the Calcine's outer quests (calcine.ts): the Tithe Road, then the way back in to the Saggars
+  const w=save.wanderer?.quest;if(w)add("Old Quillon's errand",w.done?"Done. Find Quillon on the road to collect your pay.":w.type==="hunt"?`Defeat creatures: ${w.progress}/${w.goal}.`:w.type==="cache"?"Find his buried satchel.":"Stand in any town square.",w.type==="cache"&&!w.done?w.target:null,null,null,"errand");
+  const beast=save.questingBeast?.active;if(beast)add("The Questing Beast",`It roams this section. ${questingBeastHoldNote(save)}`,beast,null,null,"beast");
+  const far=save.relayNetwork?.coordinate;if(far){/* menus phase 2: titled "The Listener"; its pin keeps the name "The Far Array" (atlas-view.ts MOUTH_PINS) */const f=ensureFarArray(save),n=relaysUntilReturn(save),pieces=`Gate ${f.gate}: ${f.toNext||0}/${piecesToUnlock(f.gate)} pieces`;/* 2026-11-05: the Listener's cycle (LISTENER_CYCLE v2) */const mv=f.cycle>=3?relaysUntilMove(save):null,moveIn=mv==null?"":` The Mouth moves in ${mv} relay${mv===1?"":"s"}.`;/* v3 (2026-11-25) *//* menus phase 3: what to do first (the Quests card's line), the pieces after */if(f.cycle>=3&&f.quiet&&f.moves)add(LISTENER_LEAD,`The Listener has left its Mouth at ${far.rx}, ${far.ry}; answer ${n} more relay${n===1?"":"s"} and the Mouth moves, with a Listener waiting at the new one. ${pieces}.`,far,null,MOUTH_PIN,"listener");else if(!f.quiet)add(LISTENER_LEAD,`A Listener waits at its Mouth: ${far.rx}, ${far.ry}.${moveIn} ${pieces}${LISTENER_CYCLE.sealsCall?` · seals ${f.pieces}/${piecesNeeded(f.gate)}`:""}.`,far,null,MOUTH_PIN,"listener");else if(!f.moves)add(LISTENER_LEAD,`The Listener is away; answer ${n} more relay${n===1?"":"s"} and one returns to its Mouth at ${far.rx}, ${far.ry}. ${pieces}.`,far,null,MOUTH_PIN,"listener");else add(LISTENER_LEAD,`Gate unlocked (tier ${f.gate}). No coordinate for the next Mouth yet: answer ${n} more relay${n===1?"":"s"}.`,null,null,MOUTH_PIN,"listener")}
   // Pentagon finding (Tim, 2026-11-05: "it's completely on you to find it"): neither a hunt nor a followed sigil is a quest entry,
   // a compass target or an Atlas pin; the Journal's own lines say, in words, which way and how far.
-  { const w=watcherLead(save);if(w)add(w.title,w.detail,w.at,w.follow); } // the Watcher's arc, step 3 (watcher-gate.ts): Kept, Out There
-  { const at=secondNext(save);if(at)add(SECOND_WAYFARER.title,`Someone dressed as you, a section ahead. Go where they marked: ${secondFound(save)} of ${SECOND_WAYFARER.sightings} found.`,at,{kind:"quest",id:"second"}); } // the Second Wayfarer's trail: the compass follows it once taken up
-  for(const t of trailLeads(save))add(t.title,t.detail,t.at,t.follow); // 2026-11-21: a followed thread (thread-trails.ts): the crossing holding its next piece
-  if(save.arcana?.starter==="set"&&!(save.lore?.surveyor?.links||[]).length)add("The Cairn Keeper's errand","Go into any crossing: the first link of Abel Corwin's chain lies in the first one you enter.",null,{kind:"quest",id:"errand"}); // 2026-11-11: the first quest
-  const echo=save.story?.arcs?.cartographersEcho;if(echo?.site&&!echo.completed)add("The Unwritten Meridian","The cartographer's echo waits here.",echo.site);
-  if(save.narrative?.facts?.["leads.active"]&&!save.narrative.facts["leads.complete"])add("Relay leads","Follow the wayfinding marks toward the buried crossings.",null,{kind:"quest",id:"leads"});
-  if(save.worldFlags?.worldBossAwake&&!save.worldFlags?.worldBossDead)add("A great enemy","Something vast waits at the heart of the Corridor.",{rx:0,ry:0});
+  { const w=watcherLead(save);if(w)add(w.title,w.detail,w.at,w.follow,null,"watcher"); } // the Watcher's arc, step 3 (watcher-gate.ts): Kept, Out There
+  { const at=secondNext(save);if(at)add(SECOND_WAYFARER.title,`Someone dressed as you, a section ahead. Go where they marked: ${secondFound(save)} of ${SECOND_WAYFARER.sightings} found.`,at,{kind:"quest",id:"second"},null,"second"); } // the Second Wayfarer's trail: the compass follows it once taken up
+  for(const t of trailLeads(save))add(t.title,t.detail,t.at,t.follow,null,"thread"); // 2026-11-21: a followed thread (thread-trails.ts): the crossing holding its next piece
+  if(save.arcana?.starter==="set"&&!(save.lore?.surveyor?.links||[]).length)add("The Cairn Keeper's errand","Go into any crossing: the first link of Abel Corwin's chain lies in the first one you enter.",null,{kind:"quest",id:"errand"},null,"errand"); // 2026-11-11: the first quest
+  const echo=save.story?.arcs?.cartographersEcho;if(echo?.site&&!echo.completed)add("The Unwritten Meridian","The cartographer's echo waits here.",echo.site,null,null,"story");
+  if(save.narrative?.facts?.["leads.active"]&&!save.narrative.facts["leads.complete"])add("Relay leads","Follow the wayfinding marks toward the buried crossings.",null,{kind:"quest",id:"leads"},null,"relay");
+  if(save.worldFlags?.worldBossAwake&&!save.worldFlags?.worldBossDead)add("A great enemy","Something vast waits at the heart of the Corridor.",{rx:0,ry:0},null,null,"enemy");
   return out;
 }
 // Progression Phase 7: threads begun whose ending holds a hinted reward (quests.ts, visibility H) and has not given it yet. A hidden
@@ -1052,21 +1052,132 @@ function threadLeads(){
     const T=THREADS[set],n=T?threadFound(save,set).length:0;if(!T||!n||n>=T.pieces.length)continue;out.push({title:T.title,detail:`${n} of ${T.pieces.length} · something waits at the end`})}
   return out;
 }
-// Progression Phase 4 (docs/progression-design.md 4.2): the tab is Leads: quests in progress first, then the rumours heard
-// (leads.ts rumourLeads), each with "Point compass here" when it has a place (a hinted home's nearest edge, a wonder's section).
-function renderQuests(out){
-  const h=document.createElement("h3");h.textContent="Quests";out.append(h);
-  const row=(title,detail,at,name,follow=null,zone=null)=>{const card=document.createElement("div"),t=document.createElement("strong"),d=document.createElement("p");card.className="item";t.textContent=title;const near=zone&&Number.isFinite(zone.rx)?zone:at,away=near?Math.max(Math.abs(near.rx-game.rx),Math.abs(near.ry-game.ry)):0;d.textContent=detail+(near?` · ${zone?`somewhere within ${Math.round(zone.r)} sections of ${near.rx},${near.ry}`:`section ${near.rx},${near.ry}`} · ${away?`${away} section${away===1?"":"s"} ${compassHeading(near.rx-game.rx,near.ry-game.ry)}`:zone?"around here":"in this section"}`:""); /* 2026-11-26: a rumour is an area, never its section */card.append(t,d);
-    if(follow){const followed=compassChoiceIs(save.guidance,{follow});/* 2026-11-25: the one matcher (types.ts) */card.append(uiButton(followed?"Compass points here":"Point compass here",()=>{chooseGuidance({follow});openJournal("quests")}))}
-    else if(at){const pinned=compassChoiceIs(save.guidance,{pin:{rx:at.rx,ry:at.ry,name}});card.append(uiButton(pinned?"Compass points here":"Point compass here",()=>{compassPin={rx:at.rx,ry:at.ry,name,...(zone?{zone}:{})};rememberGuidance();openJournal("quests")}))}out.append(card)};
-  const quests=activeQuests(),rumours=rumourLeads(save);if(!quests.length&&!rumours.length){const p=document.createElement("p");p.className="options-note";p.textContent="No quests yet. Talk to the people of the Refuge: Maud by the cairn has work. Viewport posts hunts; Old Quillon gives errands on the road.";out.append(p)}
-  if(quests.length){const qh=document.createElement("h3");qh.textContent="Under way";out.append(qh)}
-  for(const q of quests)row(q.title,q.detail,q.at,q.pin||q.title,q.follow); // menus phase 2: a lead shown under a new title keeps its old pin name (`pin`), so a compass choice already saved still matches
-  if(rumours.length){const rh=document.createElement("h3");rh.textContent="Rumours";out.append(rh);for(const r of rumours)row(r.title,r.detail,r.at||null,r.title,null,r.zone||null)}
-  {const ms=milestonesUnderWay(save);if(ms.length){const mh=document.createElement("h3");mh.textContent="Milestones";out.append(mh);for(const m of ms)row(m.line,`Something answers at ${m.need.toLocaleString("en-US")}.`,null,m.line)}} // Phase 6: each shown from its first count
-  {const ts=threadLeads();if(ts.length){const th=document.createElement("h3");th.textContent="Threads";out.append(th);for(const t of ts)row(t.title,t.detail,null,t.title)}} // Phase 7: a hinted thread reward, once its thread is begun
-  const near=objectiveList().filter((o)=>o.kind==="challenge");if(near.length){const h2=document.createElement("h3");h2.textContent="Unfinished challenges you have found";out.append(h2);for(const o of near)row(o.name,"Not yet cleared",{rx:o.rx,ry:o.ry},o.name)}
-  if(compassPin||compassFollow)out.append(uiButton("Stop pointing the compass",()=>{chooseGuidance();openJournal("quests")}));
+// Menus phase 3, the Quests page (Tim, 2026-12-17: "every kind of quest in one place"; atlas-view.ts QUEST_PAGE). The Journal's
+// Quests tab: the Tracked card (what the compass follows, with Stop), then one sideways row of sub-tabs: Main arcs (the Watcher, the
+// Listener, the Calcine, the Second Wayfarer), Quests, Stories, Relic hunts, Region & world, Rumours, Done. Every lead is the same
+// card (questCard): title, a small type tag, the next step, where it lies, and "Point compass here". Folded in here: the old Stories,
+// The Listener, The Watcher and Deep expeditions tabs (their pages, whole) and the Pack's Relic Hunter rows. Built only as it opens.
+// questBoard: every live lead once. The compass's hold menu reads the same list (compassMenuData; `compass` marks the rows it offers,
+// in the order it always had: the quests under way, then the rumours with a place); `page` adds the rows only this page shows.
+function questBoard(page=true){
+  const out=activeQuests().map((q)=>({...q,compass:true}));
+  for(const r of rumourLeads(save))out.push({title:r.title,detail:r.detail,at:r.at||null,...(r.zone?{zone:r.zone}:{}),kind:r.title===RELIC_LEADS.name?"relic":"rumour",compass:!!r.at}); // Phase 4: rumours with a place (a hinted home's nearest edge, a wonder's section)
+  if(page){
+    for(const m of milestonesUnderWay(save))out.push({title:m.line,detail:`Something answers at ${m.need.toLocaleString("en-US")}.`,at:null,kind:"milestone"}); // Phase 6: each shown from its first count
+    for(const t of threadLeads())out.push({title:t.title,detail:t.detail,at:null,kind:"thread"}); // Phase 7: a hinted thread reward, once its thread is begun
+    for(const o of objectiveList())if(o.kind==="challenge")out.push({title:o.name,detail:`Not yet cleared. In ${regionWords(save,o.rx,o.ry)}.`,at:{rx:o.rx,ry:o.ry},kind:"challenge"}); // with the region's name, not only its section
+  }
+  for(const e of out)e.current=questPointed(e);
+  return out;
+}
+// Whether the compass follows this lead now, and pointing it there: one matcher (types.ts compassChoiceIs). A lead shown under a new
+// title keeps its old pin name (`pin`, menus phase 2), so a compass choice already saved still matches.
+function questPointed(e){return e.follow?compassChoiceIs(save.guidance,{follow:e.follow}):e.at?compassChoiceIs(save.guidance,{pin:{rx:e.at.rx,ry:e.at.ry,name:e.pin||e.title}}):false}
+function questPoint(e){if(e.follow)chooseGuidance({follow:e.follow});else if(e.at){compassPin={rx:e.at.rx,ry:e.at.ry,name:e.pin||e.title,...(e.zone?{zone:e.zone}:{})};rememberGuidance()}}
+// The compass's choice when it is none of the board's leads: a pin (the Array Mouth), a marker, or an objective tapped to.
+function questTrackedOther(){
+  syncGuidance();
+  if(compassPin)return{title:compassPin.name||"A place on the Atlas",tag:"Pinned",detail:"",at:Number.isInteger(compassPin.rx)?{rx:compassPin.rx,ry:compassPin.ry}:null,...(compassPin.zone?{zone:compassPin.zone}:{})};
+  if(compassFollow?.kind==="marker"){const w=compassFollow.id==="waypoint"?save.manualWaypoint:(save.mapMarks||[]).find((m)=>`mark:${m.color}`===compassFollow.id);return{title:compassFollow.id==="waypoint"?(w?.label||"Your waypoint"):`${MAP_MARKS.names[w?.color]||"A"} mark`,tag:"Marker",detail:"",at:w&&Number.isInteger(w.rx)?{rx:w.rx,ry:w.ry}:null}}
+  if(compassFollow)return{title:compassFollow.name||"A lead",tag:"Lead",detail:"",at:null};
+  if(compassPick!=null){const o=objectiveList().find((q)=>objectiveKey(q)===compassPick);return{title:o?.name||"An objective",tag:"Objective",detail:"",at:o&&Number.isInteger(o.rx)?{rx:o.rx,ry:o.ry}:null}}
+  return null;
+}
+// One card everywhere: the title and a small type tag, one line on what to do next (the rest behind an ⓘ fold), where it lies, and
+// "Point compass here" (advance tier, the card's one action) or, on the Tracked card, Stop pointing.
+function questCard(e,sub,{tracked=false}={}){
+  const T=QUEST_PAGE.tracked,card=document.createElement("article"),head=document.createElement("div"),t=document.createElement("strong"),tag=document.createElement("span");
+  card.className=`quest-card${tracked?" is-tracked":e.current?" is-current":""}`;head.className="quest-head";t.textContent=e.title;tag.className="quest-tag";tag.textContent=e.tag||questKind(e.kind).tag;head.append(t,tag);card.append(head);
+  const [next,...more]=sentences(e.detail);
+  if(next){const p=document.createElement("p");p.className="quest-next";p.textContent=next;card.append(p)}
+  const where=questWhere(e,game.rx,game.ry);if(where){const p=document.createElement("p");p.className="quest-where";p.textContent=where;card.append(p)}
+  if(more.length)card.append(infoFold("More",more));
+  if(tracked)card.append(uiButton(T.stop,()=>{chooseGuidance();openJournal(`quests:${sub}`)}));
+  else if(e.follow||e.at){const b=uiButton(e.current?T.pointed:T.point,()=>{questPoint(e);openJournal(`quests:${sub}`)});if(!e.current)ctl(b,"go");card.append(b)}
+  return card;
+}
+function questEmpty(out,text){const p=document.createElement("p");p.className="options-note quest-empty";p.textContent=text;out.append(p)}
+function questSubhead(out,text){const h=document.createElement("h4");h.className="quest-subhead";h.textContent=text;out.append(h)}
+const QUEST_TAB_KEY="corridor-quest-tab"; // the last sub-tab: a per-device convenience, never the save
+let questTab=(()=>{try{return localStorage.getItem(QUEST_TAB_KEY)}catch{return null}})();
+function renderQuests(out,{sub=null,focus=null}={}){
+  const board=questBoard(),groups=questGroups(board),done=questsDone(),relics=!!save.relicHunt?.spider?.owned||groups.relics.length>0||relicKindsFound(save).found>0;
+  const shown=questTabsShown({relics,done:done.length}),tab=questTabPick(sub,questTab,shown);
+  if(tab!==questTab){questTab=tab;try{localStorage.setItem(QUEST_TAB_KEY,tab)}catch{}}
+  { const box=document.createElement("section"),h=document.createElement("h3"),e=questTracked(board)||questTrackedOther();box.className="quest-tracked";h.textContent=QUEST_PAGE.tracked.title;box.append(h); // the quest the compass follows
+    if(e)box.append(questCard(e,tab,{tracked:true}));else questEmpty(box,QUEST_PAGE.tracked.none);out.append(box); }
+  const nav=document.createElement("div");nav.className="codex-tabs arc-subtabs quest-subtabs";
+  for(const[id,label]of shown){const b=uiButton(label,()=>openJournal(`quests:${id}`));if(id===tab)b.setAttribute("aria-current","page");nav.append(b)}
+  out.append(nav);tabRowHints(nav);
+  const body=document.createElement("div");body.className="quest-group";out.append(body);
+  const cards=(list)=>{for(const e of list)body.append(questCard(e,tab))},kind=(list,k)=>list.filter((e)=>e.kind===k),not=(list,k)=>list.filter((e)=>e.kind!==k);
+  if(tab==="arcs")renderArcs(body,groups.arcs,focus);
+  else if(tab==="quests"){cards(groups.quests);if(!groups.quests.length)questEmpty(body,QUEST_PAGE.empty.quests)}
+  else if(tab==="stories"){cards(groups.stories);renderArcana(body)}
+  else if(tab==="relics")renderRelics(body,groups.relics);
+  else if(tab==="region"){const ch=kind(groups.region,"challenge");cards(not(groups.region,"challenge"));if(ch.length){questSubhead(body,"Unfinished challenges you have found");cards(ch)}if(!groups.region.length)questEmpty(body,QUEST_PAGE.empty.region);renderDeep(body)}
+  else if(tab==="rumours"){const ms=kind(groups.rumours,"milestone");cards(not(groups.rumours,"milestone"));if(ms.length){questSubhead(body,"Milestones");cards(ms)}if(!groups.rumours.length)questEmpty(body,QUEST_PAGE.empty.rumours)}
+  else if(tab==="done")for(const e of done)body.append(questCard(e,tab));
+  if(focus)requestAnimationFrame(()=>{const t=body.querySelector(`[data-focus="${focus}"]`);if(t&&journal.open)journal.scrollTop+=t.getBoundingClientRect().top-journal.getBoundingClientRect().top-72});
+}
+// Main arcs: each arc under its name, its lead as a card, then its whole page (the old Journal tab) behind one fold, opened when it
+// waits on a choice (a boon, the last line, a key) or when a pointer led here (openJournal("watcher"), ("gate")).
+function renderArcs(out,leads,focus){
+  const of=(k)=>leads.filter((e)=>e.kind===k);
+  const arc=(id,title,list,page,open,extra=null)=>{const sec=document.createElement("section"),h=document.createElement("h3");sec.className="quest-arc";sec.dataset.focus=id;h.textContent=title;sec.append(h);for(const e of list)sec.append(questCard(e,"arcs"));
+    if(extra)extra(sec);
+    if(page){const d=document.createElement("details"),s=document.createElement("summary");d.className="arc-page";d.open=!!open||focus===id;s.textContent=`${title}: the whole page`;d.append(s);page(d);d.querySelector(":scope > h3")?.remove();sec.append(d)}
+    secs.push([title,sec])};
+  const w=save.watcher||{},f=ensureFarArray(save),secs=[];
+  if(watcherTabShown(save)||of("watcher").length)arc("watcher",WATCHER_ARC.heading,of("watcher"),renderWatcher,(Array.isArray(w.offer)&&w.offer.length>0)||watcherKeyOwed(save)); // as the Watcher tab was: shown once met
+  arc("listener",LISTENER_LEAD,of("listener"),renderFarGate,f.offer.length>0||!!f.endingPending||!of("listener").length);
+  if(of("calcine").length)arc("calcine","The Calcine",of("calcine"),null,false);
+  if(secondBegun(save)||of("second").length)arc("second",SECOND_WAYFARER.title,of("second"),null,false,renderSecondArc);
+  if(secs.length>1){const jump=document.createElement("div");jump.className="quest-jumps";for(const[title,sec]of secs)jump.append(uiButton(title,()=>{journal.scrollTop+=sec.getBoundingClientRect().top-journal.getBoundingClientRect().top-72}));out.append(jump)} // a long tab: one tap to each arc
+  for(const[,sec]of secs)out.append(sec);
+}
+// Relic hunts (from the Pack's Supplies): the brass spider's level and sense, its triangulation gauge, the live relic lead, and the
+// world's relics found out of all of them.
+function renderRelics(out,leads){
+  const sp=save.relicHunt?.spider,k=relicKindsFound(save);
+  if(sp?.owned){
+    const q=hunterProgress(save),g2=regionStatus(save),gauge=g2?g2.gauge:0,card=document.createElement("article"),head=document.createElement("div"),t=document.createElement("strong"),tag=document.createElement("span"),sense=document.createElement("p"),meter=document.createElement("div"),fill=document.createElement("span"),ml=document.createElement("p");
+    card.className="quest-card relic-hunter";head.className="quest-head";t.textContent=`${SPIDER_NAME} · level ${q.level}`;tag.className="quest-tag";tag.textContent=sp.lock?"Hunting":"Senses";head.append(t,tag); // menus phase 2: the spider by its name in every menu
+    sense.className="quest-next";sense.textContent=sp.lock?`Hunting ${sp.lock.name}.`:`It senses relics within ${q.stats.tiles} tiles${q.stats.sections?` and ${q.stats.sections} section${q.stats.sections===1?"":"s"} round you in the open world`:" here"}.`;
+    meter.className="quest-meter";meter.setAttribute("role","img");meter.setAttribute("aria-label",`Triangulation ${gauge}%`);fill.style.width=`${Math.max(0,Math.min(100,gauge))}%`;meter.append(fill);
+    ml.className="quest-where";ml.textContent=`Triangulation ${gauge}% · rank ${q.level} of ${RELIC_HUNTER.levels.length}${q.max?" · fully grown":` · ${q.xp}/${q.next} toward level ${q.level+1}`}`;
+    card.append(head,sense,meter,ml,infoFold("How the spider hunts",[`A clockwork spider. It rides on your shoulder and hops down to walk you toward relics and unique sites it senses, in dungeons, digs and Pentagons too.`,`Its side tells ${q.stats.dirs===4?"left, right, ahead or behind":q.stats.dirs===8?"the eight ways":"the way within a few degrees"}.`,"It learns from every find, new section and crossing, never from fights.","New ground, crossings and great foes fill the gauge; when it is full it gives a lead."]));out.append(card);
+  }
+  questSubhead(out,"The live lead");
+  for(const e of leads)out.append(questCard(e,"relics"));
+  if(!leads.length)questEmpty(out,"No lead yet: new ground, crossings and great foes fill the gauge, and the spider leads you when it is full.");
+  questSubhead(out,"Relics found");
+  { const p=document.createElement("p"),dots=document.createElement("p");p.className="options-note";p.textContent=`${k.found} of the world's ${k.total} relics found${k.found?"":" yet"}.`;dots.className="quest-dots";dots.textContent=Array.from({length:k.total},(_,i)=>i<k.found?"●":"○").join(" ");dots.setAttribute("aria-label",`${k.found} of ${k.total}`);out.append(p,dots); }
+}
+// Region & world: the deep expeditions (the old tab, whole), after the leads.
+function renderDeep(out){
+  const heading=document.createElement("h3");heading.textContent="Deep expeditions";heading.dataset.focus="deep";out.append(heading);
+  const records=Object.entries(save.consequences?.dungeons||{}).filter(([,h])=>h.deep?.name);
+  if(!records.length){const empty=document.createElement("p");empty.className="options-note";empty.textContent="No deep landmark has been entered yet.";out.append(empty)}
+  for(const[id,h]of records){const p=h.deep,article=document.createElement("article"),title=document.createElement("h3"),text=document.createElement("p"),story=document.createElement("p");article.className="item codex-card place-card";title.textContent=`${p.name} · ${p.archetype}`;text.textContent=`Objectives ${p.completedObjectiveIds?.length||p.defeatedWingIds?.length||0}/${p.requiredObjectiveIds?.length||3} · discovered levels ${p.discoveredLevelIds?.length||1} · recovery ${p.activeAnchor?.name||"entrance"} · opened routes ${p.openedShortcutIds?.length||p.defeatedWingIds?.length||0} · ${p.completed?"cleared":"unresolved"}.`;story.textContent=p.story?.started?`Story: ${p.story.storyId} · beats ${p.story.completedBeatIds?.length||0} · scenes ${p.story.scenesWitnessed?.length||0} · ${p.story.completed?"resolved":"in progress"}.`:"No formal story has been discovered here.";article.append(title,text,story);out.append(article)}
+}
+// Done: finished quests and threads with what they gave, built only from what the save already holds (no new record).
+function questsDone(){
+  const out=[],put=(title,kind,detail)=>out.push({title,kind,detail,at:null});
+  for(const[id,q]of Object.entries(save.quests?.open||{})){const Q=QUESTS[id];if(Q&&q?.state==="done")put(Q.title,q.by==="deed"?"deed":"quest",`Reward: ${Q.name}. From ${Q.giverName}.`)}
+  for(const d of deedsKnown(save))put(d.name,"deed",`${String(d.text||"").replace(/\.?$/,".")} It opened ${d.quest}.`);
+  for(const c of Object.values(save.viewport?.contracts||{}))if(c?.status==="completed"){const r=Object.entries(c.reward||{}).filter(([,v])=>Number(v)>0).map(([k,v])=>`${v} ${MATERIAL_WORDS[k]||k.replace(/([A-Z])/g," $1").toLowerCase()}`).join(", ");put(`Hunt: ${c.title||"Viewport hunt"}`,"hunt",r?`Reward: ${r}.`:"Done.")}
+  for(const[id,q]of Object.entries(save.farQuests||{}))if(q&&q.status!=="open")put(farQuestInfo(id)?.name||id,"far","Reached: its people met you at the heart of their land.");
+  { const n=Number(save.wanderer?.completed)||0;if(n>0)put("Old Quillon's errands","errand",`${n} done, and paid.`); }
+  const gave=(id)=>{const t=threadReward(save,id),u=arcanaUnlockFrom(id),U=u&&ARCANA_UNLOCKS[u];return save.lore?.arcanaClaimed?.[id]&&t?`Reward: ${t.name}.`:U&&arcanaHas(save,u)?`Reward: ${U.name}.`:"Its ending is written under Stories."};
+  for(const id of THREAD_ORDER){const T=THREADS[id];if(threadFound(save,id).length>=T.pieces.length)put(T.title,"thread",gave(id))}
+  if(bellsRung(save).split("").filter(Boolean).length>=BELLS.count)put("The Seven Bells","story",gave("bells"));
+  if(surveyorComplete(save))put("The Surveyor's Chain","story",gave("surveyor"));
+  if(pagesFound(save).length>=READING_ORDER.length)put(TORN_PAGES.title,"story",gave("pages"));
+  if(secondFound(save)>=SECOND_WAYFARER.sightings)put(SECOND_WAYFARER.title,"second",gave("second"));
+  { const f=ensureFarArray(save);if(f.listeners>0)put(LISTENER_LEAD,"listener",`${f.listeners} felled.${f.boons.length?` Boons: ${f.boons.map((id)=>BOONS[id]?.name).filter(Boolean).join(", ")}.`:""}`); }
+  { const kept=(Array.isArray(save.watcher?.boons)?save.watcher.boons:[]).filter((id)=>Object.hasOwn(WATCHER_ARC.boons,id));if(kept.length)put(WATCHER_ARC.heading,"watcher",`Boon${kept.length===1?"":"s"}: ${kept.map((id)=>WATCHER_ARC.boons[id].name).join(", ")}.`); }
+  return out;
 }
 // Tapping the compass names its target and steps to the next objective (release 153).
 navCompass.setAttribute("role","button");navCompass.tabIndex=0;
@@ -1136,7 +1247,7 @@ function compassMenuData(){
   if(game.area==="dungeon")return compassMenuModel({area:"dungeon",here,doors:dungeonCompassPoints(),doorPick:dungeonCompassPick});
   if(game.area!=="overworld")return compassMenuModel({area:game.area});
   syncGuidance();const objectives=objectiveList().map(o=>({...o,tag:OBJECTIVE_KINDS[o.kind]?.label||""}));
-  return compassMenuModel({area:"overworld",here,quests:[...activeQuests(),...rumourLeads(save).filter((r)=>r.at).map((r)=>({title:r.title,detail:r.detail,at:r.at,...(r.zone?{zone:r.zone}:{})}))]/* Phase 4: rumours with a place */,objectives,waypoint:save.manualWaypoint,marks:save.mapMarks,pin:compassPin,follow:compassPin?null:compassFollow,pickKey:compassPin||compassFollow?null:compassPick}); // exactly the choice (Tim, 2026-11-19)
+  return compassMenuModel({area:"overworld",here,quests:questBoard(false).filter((q)=>q.compass)/* menus phase 3: the Quests page's own list (the quests under way, then the rumours with a place) */,objectives,waypoint:save.manualWaypoint,marks:save.mapMarks,pin:compassPin,follow:compassPin?null:compassFollow,pickKey:compassPin||compassFollow?null:compassPick}); // exactly the choice (Tim, 2026-11-19)
 }
 function renderCompassMenu(){
   const m=compassMenuData(),out=[];
@@ -1971,9 +2082,10 @@ function arcanaCard(out, title, count, total, where, read, ending, open = false,
     card.append(d); }
   out.append(card);
 }
+// Stories (the Quests page's sub-tab since menus phase 3; the Journal's Arcana tab before): every thread and story told across
+// crossings, how far you have followed each, and the Scrapbook. The Second Wayfarer is a main arc now (renderSecondArc).
 function renderArcana(out){
-  const h=document.createElement("h3"),intro=document.createElement("p");h.textContent="Stories";intro.className="options-note";
-  intro.textContent="The stories the Corridor tells across many crossings: how far you have followed each, what you have read, and where the rest lie. What you have not found yet stays hidden.";out.append(h,intro);
+  out.append(infoFold("What the stories are",["The stories the Corridor tells across many crossings: how far you have followed each, what you have read, and where the rest lie.","What you have not found yet stays hidden."]));
   const section=(title)=>{const t=document.createElement("h3");t.textContent=title;out.append(t);};
   const hints=Object.fromEntries(arcanaProgress(save).map((r)=>[r.id,r]));
   section("Threads");
@@ -1982,11 +2094,15 @@ function renderArcana(out){
   const rung=bellsRung(save).split("").filter(Boolean);arcanaCard(out,"The Seven Bells",rung.length,BELLS.count,hints.bells.where,rung.map((k)=>[`The bell for ${BELL_GLIMPSES[k]?.who||"someone"}`,(BELL_GLIMPSES[k]?.lines||[]).join(" ")]),rung.length>=BELLS.count?BELL_FINAL:null,false,hints.bells);
   const links=Array.isArray(save.lore?.surveyor?.links)?save.lore.surveyor.links:[];arcanaCard(out,"The Surveyor's Chain",links.length,SURVEYOR.links,hints.surveyor.where,links.slice().sort((a,b)=>a-b).map((i)=>[`Link ${i+1}`,SURVEYOR_NOTES[i]||""]),surveyorComplete(save)?"With every link, the last map turned out to be the world itself. Abel Corwin's statue stands where the Far Sleep begins.":null,false,hints.surveyor);
   const pages=pagesFound(save);arcanaCard(out,TORN_PAGES.title,pages.length,READING_ORDER.length,hints.pages.where,pages.map((r)=>[READINGS[r]?.name||r,PAGE_TEXT[r]||""]),pages.length>=READING_ORDER.length?PAGES_FINAL:null,false,hints.pages);
-  { const n=secondFound(save),begun=secondBegun(save),at=secondNext(save),read=begun?[["Footprints",SECOND_FOOTPRINTS.read(save.lore.second.trail[0])],...Array.from({length:n},(_,i)=>[`${i+1}`,save.lore.second.passed?.includes(i)?secondTraceText(save,i):`${SECOND_SIGHTINGS[i]} ${secondTraceText(save,i)}`])]:[];
-    if(begun)arcanaCard(out,SECOND_WAYFARER.title,n,SECOND_WAYFARER.sightings,at?`the sections they marked; the next is ${at.rx}, ${at.ry}`:"the sections they marked",read,n>=SECOND_WAYFARER.sightings?SECOND_ENDING:null,false,{id:"second"}); } // the Second Wayfarer: shown once the footprints are found (unknown until then)
   const met=ilseMet(save).split("").filter(Boolean),meetings=Object.keys(ILSE_MEETINGS);arcanaCard(out,"Ilse",met.length,meetings.length,"lit roads, now and then",met.map((k)=>[ILSE_MEETINGS[k]?.name||"Ilse",(ILSE_MEETINGS[k]?.lines||[]).join(" ")]),null);
   const glimpses=GLIMPSE_ORDER.filter((id)=>glimpseAllowed(id,settings.familySafe)),seen=witnessedGlimpses(save).filter((id)=>glimpses.includes(id));
   const g=document.createElement("article"),gh=document.createElement("h4"),gp=document.createElement("p");g.className="item arcana-card";gh.textContent="Glimpses";gp.className="options-note";gp.textContent=`${seen.length} of ${glimpses.length} seen · through other eyes, anywhere in the Corridor. The Reciter's Tome replays them.`;g.append(gh,gp);out.append(g);
+  { const found=ensureMarginalia(save).found,sb=document.createElement("article"),st=document.createElement("h4"),sp=document.createElement("p");sb.className="item arcana-card scrapbook";st.textContent=`Scrapbook · ${found.length} of ${Object.keys(MARGINALIA).length} marginalia`;sp.className="options-note";sp.textContent=found.length?found.map((id)=>`${MARGINALIA[id].name}: ${MARGINALIA[id].text}`).join(" · "):`From Infinite IV, Margin Wardens in the crossings offer marginalia: rules that hold for one crossing. Each one you take is kept here, to paste in as you enter.`;sb.append(st,sp);out.append(sb); } // release 459; menus phase 3: moved here from the Pack's Supplies
+}
+// The Second Wayfarer (a main arc since menus phase 3): shown once the footprints are found (unknown until then).
+function renderSecondArc(out){
+  { const n=secondFound(save),begun=secondBegun(save),at=secondNext(save),read=begun?[["Footprints",SECOND_FOOTPRINTS.read(save.lore.second.trail[0])],...Array.from({length:n},(_,i)=>[`${i+1}`,save.lore.second.passed?.includes(i)?secondTraceText(save,i):`${SECOND_SIGHTINGS[i]} ${secondTraceText(save,i)}`])]:[];
+    if(begun)arcanaCard(out,SECOND_WAYFARER.title,n,SECOND_WAYFARER.sightings,at?`the sections they marked; the next is ${at.rx}, ${at.ry}`:"the sections they marked",read,n>=SECOND_WAYFARER.sightings?SECOND_ENDING:null,false,{id:"second"}); } // the Second Wayfarer: shown once the footprints are found (unknown until then)
 }
 // The compendium (docs/progression-design.md section 5; Phase 1): a page of the Reciter's Tome, "What the Corridor Taught You".
 // The Pace line sits at its top for every player. It reads the save (progression.ts compendium) and writes nothing; an ability
@@ -2862,13 +2978,10 @@ function openPack(tab) {
         for (const k of HATCHLING.formIds) { const F2 = HATCHLING.forms[k], b = uiButton(`${F2.name}${h.form === k ? " ✓" : ""}`, () => { const r = game.chooseHatchlingForm(k); game.message = r.message; persist(); openPack("supplies"); }); b.title = formUnlocked(h, k) ? F2.text : "Not grown yet"; b.disabled = !formUnlocked(h, k) || h.form === k; line.append(b); }
         hr.append(line); }
       body.append(hr); }
-    if (save.relicHunt?.spider?.owned) { // The Relic Hunter (relic-hunter.ts; Tim, 2026-12-09): its level, what it senses, the gauge and the lead (an info row: it is not an item and is never put away; Tim, 2026-12-11)
+    if (save.relicHunt?.spider?.owned) { // The brass spider (relic-hunter.ts; Tim, 2026-12-09). Menus phase 3: its level, sense, gauge and the live lead moved to the Journal's Quests → Relic hunts; this row points there (its book and Talk stay below)
       const q = hunterProgress(save), sp = save.relicHunt.spider, rr = document.createElement("div"), rt = document.createElement("strong"), rp = document.createElement("p"); rr.className = "item consumable stable relic-hunter";
-      rt.textContent = `${SPIDER_NAME} · level ${q.level}${sp.lock ? " · hunting" : ""}`; // menus phase 2: the spider by its name in every menu (the Talk title, this row, the Options tab)
-      rp.textContent = `A clockwork spider. It rides on your shoulder and hops down to walk you toward relics and unique sites it senses, in dungeons, digs and Pentagons too: within ${q.stats.tiles} tiles${q.stats.sections ? ` and ${q.stats.sections} section${q.stats.sections === 1 ? "" : "s"} round you in the open world` : " here"}, its side telling ${q.stats.dirs === 4 ? "left, right, ahead or behind" : q.stats.dirs === 8 ? "the eight ways" : "the way within a few degrees"}. ${q.max ? "Fully grown." : `${q.xp}/${q.next} toward level ${q.level + 1}: it learns from every find, new section and crossing (never from fights).`}${sp.lock ? ` Hunting ${sp.lock.name}.` : ""}`;
-      const g2 = regionStatus(save), lead = rumourLeads(save).find((r) => r.title === RELIC_LEADS.name), rl = document.createElement("p"); // Region Leads (2026-12-11): the gauge, its rank and the live lead (the menu only; no HUD gauge)
-      rl.textContent = `Triangulation ${g2 ? g2.gauge : 0}% · rank ${q.level} of ${RELIC_HUNTER.levels.length}. ${lead ? `Live lead: ${lead.detail}` : "No lead yet: new ground, crossings and great foes fill the gauge; it leads you when it is full."}`;
-      rr.append(rt, rp, rl); body.append(rr); }
+      rt.textContent = `${SPIDER_NAME} · level ${q.level}${sp.lock ? " · hunting" : ""}`; rp.textContent = "Its sense, its gauge and the live relic lead are under Journal → Quests → Relic hunts.";
+      rr.append(rt, rp, ctl(uiButton("Relic hunts", () => { panel.close(); openJournal("relics"); }), "go")); body.append(rr); }
     if (save.relicHunt?.spider?.owned) body.append(momentsRow(save, { game, kinds: REGION_BANNER.kinds })); // the spider's shared-moments book and its Talk button (hunter-watch.ts)
     { // Release 748 (Tim, 2026-11-04): the stable, up to MOUNT_RIDE.cap caught beasts. Ride calls one beside you (as Act with nothing near does).
       const q = ensureMounts(save), sr = document.createElement("div"), stt = document.createElement("strong"), sp = document.createElement("p"); sr.className = "item consumable stable";
@@ -2881,7 +2994,6 @@ function openPack(tab) {
         if (blocked) { ride.disabled = true; ride.title = blocked; }
         const let_ = uiButton("Release", () => { game.releaseStabled(m.id); persist(); openPack("supplies"); }); line.append(ride); if (!persistentMount(m)) line.append(let_); sr.append(line); }
       body.append(sr); }
-    { const found = ensureMarginalia(save).found, sb = document.createElement("div"), st = document.createElement("strong"), sp = document.createElement("p"); sb.className = "item consumable"; st.textContent = `Scrapbook · ${found.length} of ${Object.keys(MARGINALIA).length} marginalia`; sp.textContent = found.length ? found.map((id) => `${MARGINALIA[id].name}: ${MARGINALIA[id].text}`).join(" · ") : `From Infinite IV, Margin Wardens in the crossings offer marginalia: rules that hold for one crossing. Each one you take is kept here, to paste in as you enter.`; sb.append(st, sp); body.append(sb); } // release 459
   }
   }catch(error){packSectionFailed("Consumables",error)}
   if (packTab === "gear") try{
@@ -3051,6 +3163,9 @@ const TRAIT_MARKS={plated:["◆","armor"],feral:["▲","damage"],swift:["»","sp
 function traitBadge(id){const meta=CREATURE_TRAITS[id]||{name:id,text:"Unknown trait."},mark=TRAIT_MARKS[id]||["·","unknown"],badge=document.createElement("span");badge.className=`trait-badge trait-${id}`;badge.textContent=`${mark[0]} ${meta.name}`;badge.title=`${mark[1]} — ${meta.text}`;return badge}
 function openCreatureViewer(id,name,coords,elite){const dialog=$("#creatureViewer"),canvas=$("#creatureViewerCanvas"),context=canvas.getContext("2d"),image=new Image(),[column,row]=coords;$("#creatureViewerTitle").textContent=name;context.clearRect(0,0,canvas.width,canvas.height);image.onload=()=>{const columns=4,rows=elite?1:2,sw=image.naturalWidth/columns,sh=image.naturalHeight/rows,side=Math.min(sw,sh),sx=column*sw+(sw-side)/2,sy=row*sh+(sh-side)/2;context.imageSmoothingEnabled=false;context.clearRect(0,0,canvas.width,canvas.height);context.drawImage(image,sx,sy,side,side,0,0,canvas.width,canvas.height)};image.src=elite?"./assets/elite-bestiary-atlas-v1-wide.png":"./assets/bestiary-atlas-v1.png";if(!dialog.open)dialog.showModal()}
 function creatureVariants(kind,baseName){const variants=Object.values(save.codex?.variants||{}).filter(v=>v.kind===kind&&v.traits?.length),details=document.createElement("details"),summary=document.createElement("summary"),list=document.createElement("div");details.className="creature-details";summary.textContent=baseName;list.className="variant-list";for(const variant of variants){const row=document.createElement("div"),name=document.createElement("strong"),badges=document.createElement("div");row.className="variant-entry";name.textContent=variant.traits.map(t=>CREATURE_TRAITS[t]?.name||t).join(" ")+" "+baseName;badges.className="trait-badges";for(const trait of variant.traits)badges.append(traitBadge(trait));row.append(name,badges);list.append(row)}if(!variants.length){const empty=document.createElement("p");empty.textContent="No variants of this creature have been recorded yet.";list.append(empty)}details.append(summary,list);return details}
+// The Journal's tabs (menus phase 3): the Quests page holds what the Stories, The Listener, The Watcher and Deep expeditions tabs
+// held (atlas-view.ts QUEST_PAGE.modes still opens each by its old id); the rest wait for the menu hub (phase 4).
+const JOURNAL_TABS=[["chronicle","Chronicle"],["quests","Quests"],["creatures","Creatures"],["places","People & Places"],["features","Encountered features"],["rules","Symbols & controls"],["glossary","Glossary"],["tome","Reciter's Tome"]];
 function openJournal(mode = "chronicle") {
   closeViewLookSet(game, false, true); // a menu ends Look mode
   if(typeof mode!=="string")mode="chronicle";
@@ -3059,23 +3174,14 @@ function openJournal(mode = "chronicle") {
   const out = $("#journalBody");
   out.replaceChildren();
   const nav=document.createElement("div");nav.className="codex-tabs";
-  for(const [id,label] of [["chronicle","Chronicle"],["quests","Quests"],["dungeons","Deep expeditions"],["creatures","Creatures"],["places","People & Places"],["features","Encountered features"],["rules","Symbols & controls"],["glossary","Glossary"],["arcana","Stories"],["tome","Reciter's Tome"],["gate","The Listener"],...(watcherTabShown(save)?[["watcher",WATCHER_ARC.heading]]:[])]){const b=uiButton(label,()=>openJournal(id));if(id===mode||id==="tome"&&(mode==="taught"||mode.startsWith("howto:")))b.setAttribute('aria-current','page');nav.append(b)} // release 287: the open tab is marked (gold)
+  const quest=questModeOf(mode); // menus phase 3: "quests", "quests:<sub-tab>", and the old Stories, Listener, Watcher and Deep expeditions tabs' ids, all the Quests page
+  for(const [id,label] of JOURNAL_TABS){const b=uiButton(label,()=>openJournal(id));if(id===mode||id==="quests"&&quest||id==="tome"&&(mode==="taught"||mode.startsWith("howto:")))b.setAttribute('aria-current','page');nav.append(b)} // release 287: the open tab is marked (gold)
   out.append(nav);tabRowHints(nav); // menu phase 1: one sideways row, the open tab in view
   if(mode!=="chronicle"){
-    if(mode==="quests"){renderQuests(out);if(!journal.open)journal.showModal();return;}
+    if(quest){renderQuests(out,quest);if(!journal.open)journal.showModal();return;}
     if(mode==="tome"){renderTome(out);if(!journal.open)journal.showModal();return;}
     if(mode==="taught"){renderTaught(out);if(!journal.open)journal.showModal();return;}
     if(mode.startsWith("howto:")){renderHowTo(out,mode.slice(6));if(!journal.open)journal.showModal();return;} // Phase 4: an ability's how-to page
-    if(mode==="arcana"){renderArcana(out);if(!journal.open)journal.showModal();return;}
-    if(mode==="gate"){renderFarGate(out);if(!journal.open)journal.showModal();return;}
-    if(mode==="watcher"){renderWatcher(out);if(!journal.open)journal.showModal();return;}
-    if(mode==="dungeons"){
-      const heading=document.createElement("h3");heading.textContent="Deep expeditions";out.append(heading);
-      const records=Object.entries(save.consequences?.dungeons||{}).filter(([,h])=>h.deep?.name);
-      if(!records.length){const empty=document.createElement("p");empty.textContent="No deep landmark has been entered yet.";out.append(empty)}
-      for(const[id,h]of records){const p=h.deep,article=document.createElement("article"),title=document.createElement("h3"),text=document.createElement("p"),story=document.createElement("p");article.className="item codex-card place-card";title.textContent=`${p.name} · ${p.archetype}`;text.textContent=`Objectives ${p.completedObjectiveIds?.length||p.defeatedWingIds?.length||0}/${p.requiredObjectiveIds?.length||3} · discovered levels ${p.discoveredLevelIds?.length||1} · recovery ${p.activeAnchor?.name||"entrance"} · opened routes ${p.openedShortcutIds?.length||p.defeatedWingIds?.length||0} · ${p.completed?"cleared":"unresolved"}.`;story.textContent=p.story?.started?`Story: ${p.story.storyId} · beats ${p.story.completedBeatIds?.length||0} · scenes ${p.story.scenesWitnessed?.length||0} · ${p.story.completed?"resolved":"in progress"}.`:"No formal story has been discovered here.";article.append(title,text,story);out.append(article)}
-      if(!journal.open)journal.showModal();return;
-    }
     const entries=mode==="glossary"?STAT_GLOSSARY.map((entry,i)=>[`term-${i}`,entry]):mode==="rules"?[
       ["ring",["Open ring — Wayglass","Cyan marks lead toward an activated recovery point and Atlas destination. The open side of the ring faces the route."]],
       ["chevron",["Open chevron — Skyway","Amber marks lead toward a skyway: floating discs that climb to a door in the open air, the crossing into the Skylands. Follow them and you reach one, often some eight to ten sections on. The vertex where the two lines meet points toward the crossing."]],

@@ -427,6 +427,68 @@ export function compassMenuModel({ area = "overworld", here = {}, quests = [], o
   return { groups: out, count: out.reduce((n, g) => n + g.rows.length, 0), clearable: area === "overworld" && (sectionOk(pin) || !!follow?.kind || pickKey != null) };
 }
 
+// ================================================================ the Quests page (menus phase 3; Tim, 2026-12-17: "every kind of quest in one place")
+// The Journal's Quests tab holds every lead the game keeps, in sub-groups, each as the same card. main.ts questBoard() gathers the
+// live leads once (activeQuests, the rumours, milestones, hinted threads and challenges) and both this page and the compass's hold
+// menu read that one list (the menu takes the rows with a place, as before). Each entry names its `kind`; KINDS says its sub-group
+// and its small type tag. Pure: no DOM, no save writes; the page is built only when it is opened, never per frame. The last
+// sub-tab is a per-device convenience (main.ts QUEST_TAB_KEY in localStorage), never the save.
+export const QUEST_PAGE = Object.freeze({
+  tabs: Object.freeze([["arcs", "Main arcs"], ["quests", "Quests"], ["stories", "Stories"], ["relics", "Relic hunts"], ["region", "Region & world"], ["rumours", "Rumours"], ["done", "Done"]]),
+  first: "quests", // a first look, or a remembered sub-tab no longer shown
+  // the Journal's old tabs, and pointers from elsewhere, land on their sub-group (and, in Main arcs, open that arc's page)
+  modes: Object.freeze({ quests: Object.freeze({}), arcana: Object.freeze({ sub: "stories" }), gate: Object.freeze({ sub: "arcs", focus: "listener" }), watcher: Object.freeze({ sub: "arcs", focus: "watcher" }), dungeons: Object.freeze({ sub: "region", focus: "deep" }), relics: Object.freeze({ sub: "relics" }) }),
+  kinds: Object.freeze({
+    watcher: Object.freeze({ group: "arcs", tag: "Watcher" }), listener: Object.freeze({ group: "arcs", tag: "Listener" }), calcine: Object.freeze({ group: "arcs", tag: "Calcine" }), second: Object.freeze({ group: "arcs", tag: "Second Wayfarer" }),
+    quest: Object.freeze({ group: "quests", tag: "Quest" }), deed: Object.freeze({ group: "quests", tag: "Deed" }), errand: Object.freeze({ group: "quests", tag: "Errand" }), rescue: Object.freeze({ group: "quests", tag: "Rescue" }),
+    thread: Object.freeze({ group: "stories", tag: "Thread" }), story: Object.freeze({ group: "stories", tag: "Story" }),
+    relic: Object.freeze({ group: "relics", tag: "Relic lead" }),
+    hunt: Object.freeze({ group: "region", tag: "Hunt" }), far: Object.freeze({ group: "region", tag: "Far quest" }), beast: Object.freeze({ group: "region", tag: "World beast" }), enemy: Object.freeze({ group: "region", tag: "Great enemy" }), relay: Object.freeze({ group: "region", tag: "Relays" }), challenge: Object.freeze({ group: "region", tag: "Challenge" }),
+    rumour: Object.freeze({ group: "rumours", tag: "Rumour" }), milestone: Object.freeze({ group: "rumours", tag: "Milestone" }),
+  }),
+  // a sub-group shown with nothing in it says, in a line, where to go (a group that cannot hold anything yet is hidden instead)
+  empty: Object.freeze({
+    quests: "No one has asked anything of you yet. Talk to the people of the Refuge: Maud by the cairn has work, and Old Quillon gives errands on the road.",
+    region: "Nothing out in the wide world yet. Viewport's board in the Refuge posts hunts; far quests, world beasts and the challenges you find wait here.",
+    rumours: "No rumours yet. Townsfolk and travellers tell them as you talk.",
+  }),
+  tracked: Object.freeze({ title: "Tracked", none: "The needle rests. Point it at a quest below, or hold the compass to choose.", stop: "Stop pointing", point: "Point compass here", pointed: "Compass points here" }),
+});
+// A Journal mode ("quests", "quests:stories", or an old tab's id) as { sub, focus }, or null when it is not the Quests page.
+export function questModeOf(mode) {
+  const m = String(mode ?? "");
+  if (m.startsWith("quests:")) { const sub = m.slice(7); return QUEST_PAGE.tabs.some(([id]) => id === sub) ? { sub } : {}; }
+  return Object.hasOwn(QUEST_PAGE.modes, m) ? { ...QUEST_PAGE.modes[m] } : null;
+}
+// The sub-group and tag of an entry's kind (an unknown kind is a plain quest).
+export const questKind = (kind) => QUEST_PAGE.kinds[kind] || QUEST_PAGE.kinds.quest;
+// The entries sorted into their sub-groups, in the order given (the compass menu's order within each).
+export function questGroups(entries = []) {
+  const out = Object.fromEntries(QUEST_PAGE.tabs.map(([id]) => [id, []]));
+  for (const e of entries || []) if (e && e.title) out[questKind(e.kind).group].push(e);
+  return out;
+}
+// The sub-tabs shown: Relic hunts once the spider is owned or a relic is found (`relics`), Done once something is (`done` > 0);
+// every other sub-group always, with its empty line when it holds nothing.
+export function questTabsShown({ relics = false, done = 0 } = {}) {
+  return QUEST_PAGE.tabs.filter(([id]) => (id === "relics" ? !!relics : id === "done" ? done > 0 : true));
+}
+// The sub-tab to open: the one asked for, else the one remembered, else the first, each only while it is shown.
+export function questTabPick(want, remembered, shown) {
+  const ok = (id) => typeof id === "string" && shown.some(([s]) => s === id);
+  return ok(want) ? want : ok(remembered) ? remembered : ok(QUEST_PAGE.first) ? QUEST_PAGE.first : shown[0]?.[0] || QUEST_PAGE.first;
+}
+// The one entry the compass follows now (main.ts marks it `current` through types.ts compassChoiceIs), or null.
+export const questTracked = (entries = []) => (entries || []).find((e) => e && e.current) || null;
+// "section 4, -2 · 3 sections north-east": where a card's lead lies from here; a rumour is an area (its zone), never its site.
+export function questWhere(e, hereRx = 0, hereRy = 0) {
+  const zone = e?.zone && Number.isFinite(e.zone.rx) ? e.zone : null, near = zone || (e?.at && Number.isInteger(e.at.rx) && Number.isInteger(e.at.ry) ? e.at : null);
+  if (!near) return "";
+  const dx = near.rx - (hereRx | 0), dy = near.ry - (hereRy | 0), away = Math.max(Math.abs(dx), Math.abs(dy));
+  const place = zone ? `somewhere within ${Math.round(zone.r)} sections of ${near.rx},${near.ry}` : `section ${near.rx},${near.ry}`;
+  return `${place} · ${away ? `${away} section${away === 1 ? "" : "s"} ${compassHeadingWords(dx, dy)}` : zone ? "around here" : "in this section"}`;
+}
+
 // ================================================================ the compass, rebuilt (Tim, 2026-11-25)
 // "Fix the compass so it's consistent, shows all the things, and just works; it needs to be reliable." One target, resolved once
 // (main.ts navigationTargets → compassGuidance, or the dungeon's door point), and one readout of it per HUD frame (compassReadout,

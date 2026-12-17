@@ -75,7 +75,7 @@ export const PATHS_WORDS = Object.freeze({
   secret: "Not found yet. No one speaks of how.",
   paths: "(Arcanum → Paths)",
   leads: "(Journal → Quests)",
-  arcana: "(Journal → Stories)",
+  arcana: "(Journal → Quests → Stories)",
   reliquary: "something at the end of a dungeon: a Deep floor, a horde, a Pentagon's heart, a vault",
   story: "the end of a story you have not begun",
   deed: "a deed you have not begun",

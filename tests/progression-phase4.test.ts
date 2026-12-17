@@ -252,8 +252,9 @@ test('how-to pages: built from the progression table, only for what the player k
 
 test('wired: Leads in the Journal, rumours in the compass menu, modules built and precached', () => {
   const main = readFileSync('src/main.ts', 'utf8');
-  assert.match(main, /\["quests","Quests"\]/); assert.match(main, /h\.textContent="Quests"/);
-  assert.match(main, /quests:\[\.\.\.activeQuests\(\),\.\.\.rumourLeads\(save\)/);
+  assert.match(main, /\["quests","Quests"\]/); assert.match(main, /function renderQuests\(out,\{sub=null,focus=null\}=\{\}\)/);
+  // menus phase 3: the compass menu reads the Quests page's list (questBoard: activeQuests, then the rumours)
+  assert.match(main, /quests:questBoard\(false\)\.filter\(\(q\)=>q\.compass\)/); assert.match(main, /const out=activeQuests\(\)\.map\(\(q\)=>\(\{\.\.\.q,compass:true\}\)\);\n  for\(const r of rumourLeads\(save\)\)/);
   for (const f of ['sw.js', 'proving-ground/sw.js']) for (const m of ['leads', 'hints']) assert.match(readFileSync(f, 'utf8'), new RegExp(`src/${m}\\.js\\?v=\\d+`), `${f} ${m}`);
   assert.match(readFileSync('scripts/build.mjs', 'utf8'), /'leads','hints'/);
   const game = readFileSync('src/game.ts', 'utf8');
