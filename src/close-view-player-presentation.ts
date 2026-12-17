@@ -19,6 +19,8 @@ export const CLOSE_VIEW_HELD_GEAR = Object.freeze({
   moonbeam: Object.freeze({ hand: 'left', scale: 1, grip: 'one' }),
   greatbow: Object.freeze({ hand: 'left', scale: 1, grip: 'one' }), // the Greatbow (2026-12-09): in the displayed left hand, the right draws (greatbow-view.ts)
   'greatbow-drawn': Object.freeze({ hand: 'left', scale: 1, grip: 'one' }),
+  'trephining-blade': Object.freeze({ hand: 'left', scale: 1, grip: 'one' }), // the Trephining Blade (2026-12-17): where every primary sword is
+  'injector': Object.freeze({ hand: 'right', scale: .9, grip: 'one' }), // the Injector (2026-12-17): the hand crossbow in the right hand
   'architects-compass': Object.freeze({ hand: 'right', scale: 1, grip: 'one' }), // the Architect's Compass (2026-12-12): reverse grip, like a karambit (architects-compass-view.ts)
   moonphase: Object.freeze({ hand: 'left', scale: 1, grip: 'one' }),
   melee: Object.freeze({ hand: 'left', scale: 1, grip: 'one' }),
@@ -541,7 +543,7 @@ export function closeViewSwimPhases(gaitRadians, clockMs, reducedMotion, out) {
   out[0] = (a % 1 + 1) % 1; out[1] = (b % 1 + 1) % 1; return out;
 }
 export function playerFormModelKey(form,held='melee') {
-  const profile=['salvage-blade','cinder-pike','verge-cleaver','quandrix-staff','fourfold-daggers','drivers-whip','sky-hammer','sentinel-rig','moonbeam','moonphase'/* Tim, 2026-12-11: the Moon Phase (either form) in the robot or the power suit held nothing, so its swings were not seen */].includes(held)?'melee':CANONICAL_TOOL_FORM_PROFILE[held]||held;
+  const profile=['salvage-blade','trephining-blade','cinder-pike','verge-cleaver','quandrix-staff','fourfold-daggers','drivers-whip','sky-hammer','sentinel-rig','moonbeam','moonphase'/* Tim, 2026-12-11: the Moon Phase (either form) in the robot or the power suit held nothing, so its swings were not seen */].includes(held)?'melee':CANONICAL_TOOL_FORM_PROFILE[held]||held;
   return form&&PLAYER_HELD_PROFILES.includes(profile)?`${form.kind}:${profile}`:form?.kind||null;
 }
 
