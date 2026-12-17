@@ -519,11 +519,25 @@ let atlasDrag = null,
   sigilAtlas = false; // CROSSING_SIGIL: the Atlas was opened to use a Crossing Sigil (its travel button burns one, anywhere)
 const atlasPointers = new Map();
 const announcedThreats = new Set();
+// Menu phase 1 (2026-12-17): a banner never covers the expanded HUD's buttons; while the HUD is open it sits just below it.
+// Measured only when a banner shows or the HUD opens or closes, never per frame.
+function placeEventBanner() {
+  const banner = document.getElementById("eventBanner"), box = document.getElementById("hud");
+  if (!banner) return;
+  banner.style.top = box?.classList.contains("expanded") ? `${Math.round(box.getBoundingClientRect().bottom + 8)}px` : "";
+}
+// Menu phase 1: a row of tabs that scrolls sideways shows a fade on the side that has more, and opens with the current tab in view.
+function tabRowHints(row) {
+  const sync = () => { const max = row.scrollWidth - row.clientWidth; row.classList.toggle("more-left", row.scrollLeft > 2); row.classList.toggle("more-right", row.scrollLeft < max - 2); };
+  row.addEventListener("scroll", sync, { passive: true });
+  requestAnimationFrame(() => { const cur = row.querySelector("[aria-current],[aria-selected=\"true\"]"); if (cur && row.scrollWidth > row.clientWidth) row.scrollLeft = Math.max(0, cur.offsetLeft - (row.clientWidth - cur.offsetWidth) / 2); sync(); });
+}
 function showEventBanner(title, detail = "", kind = "discovery") {
   const banner = $("#eventBanner");
   banner.querySelector("strong").textContent = title;
   banner.querySelector("span").textContent = detail;
   banner.className = kind;
+  placeEventBanner();
   requestAnimationFrame(() => banner.classList.add("visible"));
   clearTimeout(bannerTimer);
   bannerTimer = setTimeout(() => banner.classList.remove("visible"), 3200);
@@ -1178,6 +1192,7 @@ function setHudExpanded(open) {
   hud.classList.toggle("expanded", open);
   hudDetails.hidden = !open;
   for (const b of hudToggles) b.setAttribute("aria-expanded", String(open));
+  placeEventBanner();
 }
 for (const b of hudToggles) b.onclick = () => setHudExpanded(hudDetails.hidden);
 // Release 327 (Tim: "the music and the game is too low... on my headphones... too understated, so it just needs to be
@@ -2584,6 +2599,7 @@ let wardrobe=null; // the open Wardrobe's preview (wardrobe.ts mountWardrobe), r
 function closeWardrobe(){wardrobe?.dispose();wardrobe=null}
 function packTabBar(current){closeWardrobe();const bar=document.createElement('nav');bar.className='codex-tabs pack-tabs';bar.setAttribute('aria-label','Pack');
  for(const[id,label]of PACK_TABS){const b=uiButton(label,()=>id==='arcanum'?openSkills():id==='forge'?openForge():openPack(id));if(id===current)b.setAttribute('aria-current','page');bar.append(b)}
+ tabRowHints(bar); // menu phase 1: scrolls sideways when the labels do not fit (large text)
  return bar}
 function openPack(tab) {
   closeViewLookSet(game, false, true); // a menu ends Look mode
@@ -3014,7 +3030,7 @@ function openJournal(mode = "chronicle") {
   out.replaceChildren();
   const nav=document.createElement("div");nav.className="codex-tabs";
   for(const [id,label] of [["chronicle","Chronicle"],["quests","Leads"],["dungeons","Deep expeditions"],["creatures","Creatures"],["places","People & Places"],["features","Encountered features"],["rules","Symbols & controls"],["glossary","Glossary"],["arcana","Arcana"],["tome","Reciter's Tome"],["gate","The Far Gate"],...(watcherTabShown(save)?[["watcher",WATCHER_ARC.heading]]:[])]){const b=uiButton(label,()=>openJournal(id));if(id===mode||id==="tome"&&(mode==="taught"||mode.startsWith("howto:")))b.setAttribute('aria-current','page');nav.append(b)} // release 287: the open tab is marked (gold)
-  out.append(nav);
+  out.append(nav);tabRowHints(nav); // menu phase 1: one sideways row, the open tab in view
   if(mode!=="chronicle"){
     if(mode==="quests"){renderQuests(out);if(!journal.open)journal.showModal();return;}
     if(mode==="tome"){renderTome(out);if(!journal.open)journal.showModal();return;}
