@@ -35,11 +35,15 @@ export const MODES = {
 // Chord shapes as scale steps above the degree.
 export const CHORD_SHAPES = { "": [0, 2, 4], "7": [0, 2, 4, 6], add9: [0, 2, 4, 8], sus2: [0, 1, 4], sus4: [0, 3, 4] };
 export const DRUM_VOICES = ["frame", "tom", "timp"];
+// Hand percussion (Tim, 2026-12-17: the lemur troupe's own theme): a song's optional `perc` layer, kept apart from `drums` so the album's
+// ritual drums stay as they are. shaker (a seed rattle), block (a hollow wood block), bongo (a small high hand drum).
+export const PERC_VOICES = ["shaker", "block", "bongo"];
 export const INSTRUMENTS = {
+  // marimba: a wooden bar, struck (the lemur troupe's theme).
   pads: ["strings", "choir", "both"],
-  arps: ["harpsichord", "lute", "dulcimer", "bell"],
+  arps: ["harpsichord", "lute", "dulcimer", "bell", "marimba"],
   // Lead voices: the genre's choir, strings, cello, horn, plucks and bells carry most melodies; winds are an occasional answer.
-  leads: ["choir", "strings", "cello", "horn", "harpsichord", "lute", "dulcimer", "bell", "celesta", "flute", "recorder", "ney"],
+  leads: ["choir", "strings", "cello", "horn", "harpsichord", "lute", "dulcimer", "bell", "celesta", "flute", "recorder", "ney", "marimba"],
 };
 // What the song table must stay within (the brief: slow and spacious, about 60-84 BPM).
 export const SONG_LIMITS = { bpm: [58, 84], swing: [0, .3], bars: 8, steps: 16 };
@@ -1247,6 +1251,45 @@ BOSS_SONGS.borrowedSkin = {
 };
 Object.assign(SONGS, BOSS_SONGS);
 
+// ---- Encounter themes (Tim, 2026-12-17: "Music. They can have their own donkey Kong esque theme"): a creature group's own groove, played
+// while it is with the Wayfarer (soundtrack-director.ts TROUPE). Not a boss theme: `encounter: true`, no menace, no beast beat. ORIGINAL,
+// written for this game; it borrows only a genre's feel (a laid-back jungle groove), never any melody, bass line or progression.
+export const ENCOUNTER_SONGS = {
+  // The lemur troupe: E Dorian, laid back (Tim, the same day: "downtempo ... not too over the top ... fit in the theme of Infinite
+  // Corridor"): the album's own strings, dulcimer and horn, with a struck marimba among them. A loose swing at a walking tempo; sparse
+  // plucks trade the hook (a hopping call up high in the first bar, a lower answer settling home in the second); a bass that hops an
+  // octave; a soft shaker and wood block over the frame drum, and a bongo only when a fight drives. Calm (a friendly troupe sitting
+  // with her) is a marimba, a rattle and a soft bass.
+  ringtailRumpus: {
+    id: "ringtailRumpus", name: "Ringtail Rumpus", mood: "laid back and mischievous, a troupe lazing and swinging in the branches", encounter: true,
+    bpm: 72, swing: .18, root: 52, mode: "dorian", leadOct: 1, pedal: false,
+    pad: "strings", arp: "marimba", leads: ["marimba", "dulcimer", "marimba", "horn"], arpOct: 1,
+    chords: ["1:7", "4:7", "1:7", "4:7", "3:add9", "7", "4", "5:sus4"],
+    bass: {
+      calm: [[0, "R", 4], [6, "5", 2], [8, "R", 4], [14, "8", 2]],
+      combat: [[0, "R", 3], [3, "8", 1], [6, "5", 2], [8, "R", 3], [11, "8", 1], [14, "5", 2]],
+    },
+    drums: { calm: { frame: "X.......o......." }, combat: { frame: "X.....x.X......o", tom: "..........o....." }, drive: { frame: "X..x..x.X..x..x.", tom: "......o.......o.", timp: "X..............." } },
+    perc: {
+      calm: { shaker: "o...o.o.o...o.o." },
+      combat: { shaker: "o.x.o.x.o.x.o.x.", block: "......x.......x." },
+      drive: { shaker: "o.x.o.x.o.x.o.xo", block: "......x.......x.", bongo: "X..x....X..x...." },
+    },
+    arps: { calm: "0...2.1.....2...", busy: "0..2.1..0..2.1.3" },
+    motifs: {
+      a: [[0, 4, 2], [3, 6, 1], [6, 7, 4], [12, 4, 2], [16, 2, 4], [22, 1, 2], [24, 0, 8]],
+      a2: [[0, 4, 2], [3, 6, 1], [6, 9, 4], [12, 7, 2], [16, 7, 6], [24, 2, 8]],
+      b: [[0, 2, 6], [8, 4, 4], [14, 6, 2], [16, 8, 6], [24, 3, 8]],
+      c: [[0, 3, 4], [6, 5, 2], [8, 7, 6], [16, 4, 8], [26, 7, 2], [28, 8, 4]],
+      cv: [[0, 3, 4], [6, 5, 2], [8, 7, 6], [16, 4, 4], [22, 4, 1], [24, 1, 4], [30, 4, 2]],
+    },
+    forms: [["a", "a2", "b", "c"], ["a", "a2", "b", "cv"]],
+    leadPlan: [1, 1, 0, 1],
+    mix: { bed: .75, groove: .75, motion: .65, lead: .8 }, echo: .35, reverb: .5,
+  },
+};
+Object.assign(SONGS, ENCOUNTER_SONGS);
+
 // Short scored moments, 2-6 s. Played in the current song's key (its tonic pitch class, around middle C), in their own
 // mode. Events: [beat, instrument, scale step or [steps], length in beats, velocity].
 export const STINGERS = {
@@ -1306,6 +1349,7 @@ export function validateSong(song) {
   if (song.intensityFloor != null && !(song.intensityFloor >= 0 && song.intensityFloor <= 1)) bad.push(`${id}: intensity floor`);
   if (!INSTRUMENTS.pads.includes(song.pad) || !INSTRUMENTS.arps.includes(song.arp) || !(song.leads?.length && song.leads.every((l) => INSTRUMENTS.leads.includes(l)))) bad.push(`${id}: instrument`);
   if (song.chords?.length !== L.bars) bad.push(`${id}: needs ${L.bars} chords`);
+  if (song.encounter && song.boss) bad.push(`${id}: an encounter theme is not a boss theme`);
   const dis = song.dissonance || [];
   if (!Array.isArray(dis) || !dis.every((x) => Number.isInteger(x) && x >= 1 && x <= 11) || new Set(dis).size !== dis.length) bad.push(`${id}: dissonance`);
   if (song.dark != null) bad.push(...darkProblems(song));
@@ -1329,6 +1373,16 @@ export function validateSong(song) {
   for (const tier of ["calm", "combat", "drive"]) for (const [voice, pattern] of Object.entries(song.drums[tier] || {})) {
     if (!DRUM_VOICES.includes(voice)) bad.push(`${id}: drum ${voice}`);
     if (pattern.length !== L.steps || /[^Xxo.]/.test(pattern)) bad.push(`${id}: drums ${tier}.${voice}`);
+  }
+  if (song.perc != null) {
+    if (typeof song.perc !== "object" || Array.isArray(song.perc)) bad.push(`${id}: perc`);
+    else for (const tier of Object.keys(song.perc)) {
+      if (!["calm", "combat", "drive"].includes(tier)) { bad.push(`${id}: perc ${tier}`); continue; }
+      for (const [voice, pattern] of Object.entries(song.perc[tier] || {})) {
+        if (!PERC_VOICES.includes(voice)) bad.push(`${id}: perc voice ${voice}`);
+        if (typeof pattern !== "string" || pattern.length !== L.steps || /[^Xxo.]/.test(pattern)) bad.push(`${id}: perc ${tier}.${voice}`);
+      }
+    }
   }
   for (const k of ["calm", "busy"]) if (song.arps[k]?.length !== L.steps || /[^0-7.]/.test(song.arps[k])) bad.push(`${id}: arp ${k}`);
   for (const [name, notes] of Object.entries(song.motifs)) for (const [start, , len] of notes)
@@ -1450,6 +1504,9 @@ export const LINER_NOTES = [
     story: "A second sun has come down to hunt. Horns call proudly over a bright open choir, the lute flickers like flares, and the timpani pace like a great cat's tread. Under the brightness something grinds, like heat you cannot look at, and before each cadence the music goes out for two beats, the way its light does." },
   { id: "borrowedSkin", beast: "The Mimic Eye", title: "Borrowed Skin", moment: "The Mimic Eye standing up out of the colours of the ground", feel: "urgent", menace: "understated",
     story: "Quick and sidelong. A harpsichord pattern that never sits still, and a celesta and a flute that answer each phrase a beat late, as if copying it. Under them a choir hums darker than it should, held notes slip a little out of true, and now and then a beat of the drum is simply missing, the way something is missing from a patch of ground you have looked at too long." },
+  // Encounter themes (ENCOUNTER_SONGS): a creature group's own groove; `troupe` names it, and it has no menace tier.
+  { id: "ringtailRumpus", troupe: "The lemur troupe", title: "Ringtail Rumpus", moment: "A lemur troupe bounding round the Wayfarer", feel: "urgent",
+    story: "A troupe lazing in the branches, up to something. A struck marimba hops up a phrase and a lower answer settles back home, a dulcimer and a horn take their turns, and the bass hops its octaves under a soft shaker and a wood block, all on a loose, unhurried swing. When the troupe only wants to sit with you it is a marimba and a rattle; when it picks a fight, a small bongo joins in." },
   { id: "deepTide", beast: "The Tyrant Mosasaur", title: "Teeth of the Deep Tide", moment: "The Tyrant Mosasaur rising from the deep", feel: "urgent", menace: "understated",
     story: "A sea predator rising under the boat. A rolling swing lifts and drops like a swell, a horn and strings call over the deep, and the dulcimer glints like light on dark water." },
 ];

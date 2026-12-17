@@ -9,6 +9,7 @@
 // - Intensity 0-1: rises quickly with hostiles engaged or near and with damage dealt or taken, holds a moment, then decays
 //   over about ten seconds. "Calm only" (the Soundtrack setting) holds it at 0.
 // - A world beast or boss in the fight switches to its own theme (BOSS_THEMES, by bossKey), or the shared boss track.
+// - A lemur troupe with the Wayfarer brings in its own laid-back groove (TROUPE), after a boss and the duel in priority.
 // - The dino duel (DUEL): while the Spinosaurus and the Wild Stegosaurus fight near the Wayfarer, the score is hushed (`hush`)
 //   and battle-sfx.ts carries the fight; no boss theme starts until it is over.
 import { SONGS, MUSIC_SELECTION, MUSIC_CONTEXTS } from "./soundtrack-songs.ts";
@@ -63,6 +64,21 @@ export function sampleDuel(game, range = DUEL.range) {
     const b = (game.enemies || []).find((q) => q.id === fid); if (!b || !duelAlive(b) || !meets(a, b)) continue;
     const by = (k) => a.kind === k ? a : b.kind === k ? b : null; return { a, b, spino: by("spinoRex"), stego: by("wildStego"), apato: by("earthApato") }; }
   return null;
+}
+// An encounter theme (Tim, 2026-12-17: "Music. They can have their own donkey Kong esque theme", then "downtempo ... not too over
+// the top"): while a lemur troupe is with the Wayfarer, its own laid-back groove plays (soundtrack-songs.ts ENCOUNTER_SONGS).
+// A lemur counts when it is alive, of `kind`, within `range` tiles of her, not hidden on its perch, and with her: fighting or
+// pranking her (aggro), hanging out beside her or chattering under her tree (`states`), or climbing after her. `min` such lemurs
+// make a troupe. The theme comes in `leadIn` s after the troupe does (so a lemur bounding past does not turn the music), stays
+// `linger` s after the last of them leaves her, falls or goes back to play, then the song from before picks up again with the
+// change of place's crossfade (soundtrack.ts quantum and crossfade "troupe"). Priority: the dino duel's hush, then a boss (or its
+// linger), then the troupe, then the place. Calm only keeps it at its calm tier, as it does every song.
+export const TROUPE = { kind: "lemur", song: "ringtailRumpus", range: 14, min: 1, states: ["hang", "below"], leadIn: 1, linger: 6 };
+// Is `e` a lemur of a troupe that is with the Wayfarer, `d` tiles from her?
+export function troupeWith(e, d, T = TROUPE) {
+  if (!e || e.kind !== T.kind || e.dead || !(e.hp > 0) || e.illusion || e.summonedBy || d > T.range) return false;
+  if (e.lemurState === "perch" || e.hidden) return false;
+  return !!e.aggro || T.states.includes(e.lemurState) || !!e.lemurClimb;
 }
 // Each world boss's own theme (Phase 2, Tim 2026-11-14): bossKey -> a song id in SONGS with boss: true (soundtrack-songs.ts,
 // LINER_NOTES tells each one's story). Keys are world beast ids (WORLD_BEASTS) or, for bosses that are not world beasts,
@@ -147,10 +163,11 @@ export function songsFor(context, chapter, selection = MUSIC_SELECTION) {
 // One reading of the game for the director. `memo` keeps what it needs between readings (the boss being fought).
 export function sampleMusic(game, memo = {}) {
   const p = game?.player || {}, save = game?.save || {}, D = DIRECTOR;
-  let engaged = 0, near = 0, foeHp = 0, boss = null, bossD = Infinity;
+  let engaged = 0, near = 0, foeHp = 0, boss = null, bossD = Infinity, troupe = 0;
   for (const e of game?.enemies || []) {
     if (!e || e.dead || !(e.hp > 0) || e.ambient) continue;
     const d = Math.hypot((e.x || 0) - (p.x || 0), (e.y || 0) - (p.y || 0));
+    if (troupeWith(e, d)) troupe++;
     // Also the Gate Revenants' hunt (gatePredator) and the Ashen Moth's chrysalis, whose quiet theme waits for the hatching.
     const bossLike = e.boss || e.worldBeast || e.questingBeast || e.gatePredator || e.mothChrysalis || (D.themedBeasts.includes(e.kind) && (e.pachyRoom || e.pachyAmbush) && !e.pachyDisguised);
     const fought = e.aggro || e.pentArenaAwake || (D.seaBosses.includes(e.seaKind) && d < D.seaRange);
@@ -175,7 +192,7 @@ export function sampleMusic(game, memo = {}) {
     context: musicContext(game), chapter: journeyChapter(save), paused: !!game?.paused,
     engaged, near, foeHp, playerHp: Number(p.hp) || 0, dead: !(Number(p.hp) > 0) || !!game?.fallen,
     boss: boss ? { id: String(boss.id ?? ""), kind: bossKey(boss), ...(boss.mothChrysalis ? { quiet: true } : {}) } : null, bossDefeated,
-    duel: !!pair, duelFall,
+    duel: !!pair, duelFall, troupe: troupe >= TROUPE.min,
     checkpoint: cp ? `${cp.rx},${cp.ry},${cp.x},${cp.y}` : null,
     region: game?.area === "overworld" ? (game.farRealm?.type ? `far:${game.farRealm.type}` : game.map?.landscape?.biome || null) : null,
     atHome: game?.area === "overworld" && `${game.rx},${game.ry}` === home,
@@ -189,6 +206,7 @@ export class MusicDirector {
     this.intensity = 0; this.lastHot = -Infinity; this.lastHurt = -Infinity; this.lastHit = -Infinity; this.lastTime = null;
     this.last = null; this.bossId = null; this.bossQuiet = false; this.bossSeen = -Infinity; this.cool = {}; this.context = null; this.chapter = null;
     this.duel = "off"; this.duelSince = -Infinity; this.duelSeen = -Infinity;
+    this.troupe = "off"; this.troupeSince = -Infinity; this.troupeSeen = -Infinity;
   }
   nextDwell() { const [a, b] = DIRECTOR.dwell; return a + (b - a) * this.rand(); }
   ready(kind, now) { const c = DIRECTOR.cooldowns[kind] ?? 0; if (this.cool[kind] != null && (c === Infinity || now - this.cool[kind] < c)) return false; this.cool[kind] = now; return true; }
@@ -236,10 +254,21 @@ export class MusicDirector {
     }
     if (snap.bossDefeated) { stingers.push("victory"); this.bossSeen = -Infinity; }
     const bossOn = !dueling && (snap.boss || now - this.bossSeen < D.bossLinger);
+    // The lemur troupe (TROUPE): off -> lead (`leadIn` s) -> on -> tail (`linger` s after it leaves her) -> off. The duel's hush and a
+    // boss come first; the troupe's state still runs underneath, so its theme picks up after a boss if the troupe is still about.
+    const rawTroupe = !!snap.troupe && !dueling && !!this.songs[TROUPE.song];
+    if (rawTroupe) this.troupeSeen = now;
+    if (this.troupe === "off") { if (rawTroupe) { this.troupe = "lead"; this.troupeSince = now; } }
+    else if (this.troupe === "lead") { if (!rawTroupe) this.troupe = "off"; else if (now - this.troupeSince >= TROUPE.leadIn) this.troupe = "on"; }
+    else if (rawTroupe) this.troupe = "on";
+    else if (now - this.troupeSeen >= TROUPE.linger) this.troupe = "off";
+    else this.troupe = "tail";
+    const troupeOn = !bossOn && !dueling && (this.troupe === "on" || this.troupe === "tail");
+    if (troupeOn) this.choose(TROUPE.song, now, "troupe");
     // Places and chapters.
-    if (!bossOn) {
+    if (!bossOn && !troupeOn) {
       this.bossId = null; this.bossQuiet = false;
-      const wasBoss = this.songs[this.songId]?.boss, moved = snap.context !== this.context, turned = snap.chapter !== this.chapter;
+      const wasBoss = this.songs[this.songId]?.boss || this.songs[this.songId]?.encounter, moved = snap.context !== this.context, turned = snap.chapter !== this.chapter;
       const list = songsFor(snap.context, snap.chapter, this.selection).map((s) => s.id);
       if (!this.songId || wasBoss || moved) {
         // After a boss, the song from before it picks up again if the place still suits it.
@@ -254,11 +283,11 @@ export class MusicDirector {
       else if (snap.checkpoint && prev.checkpoint !== snap.checkpoint && !snap.dead && this.ready("rest", now)) stingers.push("rest");
       if (dueling) { /* nor a departure or a region */ }
       else if (prev.atHome && !snap.atHome && snap.chapter === 1 && this.ready("departure", now)) stingers.push("departure");
-      else if (snap.region && prev.region && snap.region !== prev.region && !bossOn && this.intensity < .3 && this.ready("region", now)) stingers.push("region");
+      else if (snap.region && prev.region && snap.region !== prev.region && !bossOn && !troupeOn && this.intensity < .3 && this.ready("region", now)) stingers.push("region");
     }
     this.context = snap.context; this.chapter = snap.chapter; this.last = snap;
     // `hush`: the score's level (soundtrack.ts setHush), 0 while the dinosaurs duel.
-    return { songId: this.songId, intensity: this.intensity, change: this.change || "context", stingers, duel: this.duel, hush: dueling ? 0 : 1 };
+    return { songId: this.songId, intensity: this.intensity, change: this.change || "context", stingers, duel: this.duel, troupe: this.troupe, hush: dueling ? 0 : 1 };
   }
 }
 // The HUD's now-playing label (Tim, 2026-11-27: "scroll the title of the track in the heads-up display when a new song comes
