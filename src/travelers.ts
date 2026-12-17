@@ -292,7 +292,7 @@ function readingSpeech(save, readingId, { reciter, voices = null }) {
 // The first voice heard in a Reading names it; nothing names a Reading you have not heard.
 function placeNote(found) { return found ? ` · You are in ${found.name.replace(/^The /, "the ")}.` : ""; }
 // A fragment of a Reading not yet heard is noted without naming it (release 193).
-function pieceNote(found, save = null) { return !found ? "" : found.completed ? ` · Recitation complete: ${READINGS[found.readingId].name}.` : save && !readingKnown(save, found.readingId) ? " · A fragment is remembered (Reciter's Tome)." : ` · A fragment of ${READINGS[found.readingId].name} is remembered (Reciter's Tome)`; }
+function pieceNote(found, save = null) { return !found ? "" : found.completed ? ` · Recitation complete: ${READINGS[found.readingId].name}.` : save && !readingKnown(save, found.readingId) ? " · A fragment is remembered (World → Lore)." : ` · A fragment of ${READINGS[found.readingId].name} is remembered (World → Lore)`; }
 
 // ------------------------------------------------------------------ the wandering cartographer
 // One errand at a time. Kinds: hunt (defeat creatures), cache (find a satchel at a section), town (reach a town).

@@ -76,10 +76,10 @@ test("one list for the page and the compass's hold menu: the menu keeps its rows
 });
 
 test("the Journal: the folded tabs are gone, and their pages render, whole, inside Quests", () => {
-  const tabs = main.slice(main.indexOf("const JOURNAL_TABS="), main.indexOf("\n", main.indexOf("const JOURNAL_TABS=")));
-  for (const id of ["chronicle", "quests", "creatures", "places", "features", "rules", "glossary", "tome"]) assert.ok(tabs.includes(`["${id}",`), id);
-  for (const gone of ["arcana", "gate", "watcher", "dungeons"]) assert.ok(!tabs.includes(`["${gone}",`), gone);
-  assert.match(main, /const quest=questModeOf\(mode\);/); assert.match(main, /if\(quest\)\{renderQuests\(out,quest\);/);
+  // menus phase 5: the Journal's own tab row is gone (World's pages have World's row); every old id still routes
+  assert.ok(!main.includes("const JOURNAL_TABS="), "no Journal tab row");
+  for (const gone of ["arcana", "gate", "watcher", "dungeons"]) assert.ok(questModeOf(gone), gone);
+  assert.match(main, /const quest=questModeOf\(mode\),world=quest\?null:\(worldModeOf\(mode\)\|\|\{sub:"chronicle"\}\);/); assert.match(main, /renderQuests\(out,quest\);if\(!journal\.open\)journal\.showModal\(\);return\}/);
   const arcs = fn("renderArcs");
   assert.match(arcs, /arc\("watcher",WATCHER_ARC\.heading,of\("watcher"\),renderWatcher,/); assert.match(arcs, /arc\("listener",LISTENER_LEAD,of\("listener"\),renderFarGate,/);
   assert.match(arcs, /arc\("calcine","The Calcine"/); assert.match(arcs, /arc\("second",SECOND_WAYFARER\.title,of\("second"\),null,false,renderSecondArc\)/);

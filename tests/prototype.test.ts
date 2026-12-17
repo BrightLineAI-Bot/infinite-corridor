@@ -1978,7 +1978,7 @@ test("expanded creature ecology is deterministic and recorded in the field codex
 });
 test("journal exposes encounter codex sections and an always-available symbol guide",()=>{
   const source=readFileSync(new URL("../src/main.ts",import.meta.url),"utf8");
-  assert.match(source,/Creatures/);assert.match(source,/Places/);assert.match(source,/Features/);assert.match(source,/Symbols & controls/);assert.match(source,/Open ring — Wayglass/);
+  assert.match(source,/Creatures/);assert.match(source,/Places/);assert.match(source,/Features/);assert.match(source,/Map symbols and controls/);/* menus phase 5: World → Map key */assert.match(source,/Open ring — Wayglass/);
 });
 
 test("defeat banners stay rare while distinguishing breaches elites guardians bosses and singular threats",()=>{
@@ -2005,7 +2005,7 @@ test("origin dungeons never inherit the overworld refuge sanctuary that suppress
 });
 test("journal and pack expose illustrated field-card hooks",()=>{
   const main=readFileSync(new URL("../src/main.ts",import.meta.url),"utf8"),css=readFileSync(new URL("../styles.css",import.meta.url),"utf8");
-  assert.match(main,/CREATURE_PORTRAITS/);assert.match(main,/creature-portrait/);assert.match(main,/dataset\.slot = slot/);assert.match(css,/bestiary-atlas-v1\.png/);assert.match(css,/\.codex-card/);
+  assert.match(main,/CREATURE_PORTRAITS/);assert.match(main,/creature-painting/);/* menus phase 5: the Bestiary's painting replaced the codex card's portrait */assert.match(main,/dataset\.slot = slot/);assert.match(css,/bestiary-atlas-v1\.png/);assert.match(css,/\.codex-card/);
 });
 test("production build packages offline image assets",()=>{
   const build=readFileSync(new URL("../scripts/build.mjs",import.meta.url),"utf8");
@@ -2347,12 +2347,12 @@ test("ranged ecology mixes visible bolts with uncanny instant strikes",()=>{
   const bolt=createCombatant("sparkWarden",2,2),instant=createCombatant("veilMoth",2,2),map={tiles:Array.from({length:100},()=>({kind:"ash",blocked:false}))},p={x:3,y:2};bolt.telegraph=instant.telegraph=.01;let shots=0;assert.equal(updateEnemyAI(bolt,p,map,10,.02,1,null,()=>shots++),false);assert.equal(shots,1);assert.equal(instant.instantStrike,true);assert.equal(updateEnemyAI(instant,p,map,10,.02,1,null,()=>shots++),true);assert.equal(shots,1);
 });
 
-test("release 1310 loads normal play and the isolated Proving Ground coherently",()=>{
+test("release 1311 loads normal play and the isolated Proving Ground coherently",()=>{
   const html=readFileSync(new URL("../index.html",import.meta.url),"utf8"),sw=readFileSync(new URL("../sw.js",import.meta.url),"utf8");
   const build=readFileSync(new URL("../scripts/build.mjs",import.meta.url),"utf8");
-  assert.match(html,/const release = "1310"/);assert.match(html,/styles\.css\?v=1310/);assert.match(html,/params\.get\("dev"\) === "proving-ground"/);assert.match(html,/import\(\`\$\{entry\}\?v=\$\{release\}\`\)/);
-  assert.match(sw,/CACHE_PREFIX = "infinite-corridor-"/);assert.match(sw,/`\$\{CACHE_PREFIX\}v1310`/);assert.match(sw,/styles\.css\?v=1310/);assert.match(sw,/proving-ground-labs\.js\?v=1310/);assert.match(sw,/dungeon-framework\.js\?v=1310/);assert.match(sw,/renderer\.js\?v=1310/);
-  assert.match(build,/release='1310'/);assert.match(build,/proving-ground-labs/);assert.match(build,/\.js\?v=\$\{release\}/);
+  assert.match(html,/const release = "1311"/);assert.match(html,/styles\.css\?v=1311/);assert.match(html,/params\.get\("dev"\) === "proving-ground"/);assert.match(html,/import\(\`\$\{entry\}\?v=\$\{release\}\`\)/);
+  assert.match(sw,/CACHE_PREFIX = "infinite-corridor-"/);assert.match(sw,/`\$\{CACHE_PREFIX\}v1311`/);assert.match(sw,/styles\.css\?v=1311/);assert.match(sw,/proving-ground-labs\.js\?v=1311/);assert.match(sw,/dungeon-framework\.js\?v=1311/);assert.match(sw,/renderer\.js\?v=1311/);
+  assert.match(build,/release='1311'/);assert.match(build,/proving-ground-labs/);assert.match(build,/\.js\?v=\$\{release\}/);
   assert.doesNotThrow(()=>new Script(sw),"normal-play service worker parses");
   assert.doesNotThrow(()=>new Script(readFileSync(new URL("../proving-ground/sw.js",import.meta.url),"utf8")),"Proving Ground service worker parses");
 });
@@ -2636,7 +2636,7 @@ test("Journal groups encountered variants by creature and opens a large portrait
 test("Journal glossary explains Power Attack Reach and area terminology",()=>{
  const main=readFileSync(new URL("../src/main.ts",import.meta.url),"utf8");
  for(const term of ["Power","Attack","Reach","Blast radius","Spell radius","Resistance"])assert.ok(main.includes(`["${term}"`));
- assert.match(main,/\["glossary","Glossary"\]/);assert.match(main,/Combat and equipment terms/);
+ assert.match(readFileSync(new URL("../src/atlas-view.ts",import.meta.url),"utf8"),/glossary: Object\.freeze\(\{ sub: "key", focus: "glossary" \}\)/);/* menus phase 5: under World → Map key */assert.match(main,/Combat and equipment terms/);
 });
 
 test("encountered places carry bounded visual sigils and expandable Corridor lore",()=>{
@@ -2646,7 +2646,7 @@ test("encountered places carry bounded visual sigils and expandable Corridor lor
 
 test("Features and Symbols tabs have distinct scopes without duplicated presentation",()=>{
  const main=readFileSync(new URL("../src/main.ts",import.meta.url),"utf8");
- assert.match(main,/\["features","Encountered features"\]/);assert.match(main,/\["rules","Symbols & controls"\]/);assert.match(main,/A universal reference for reading the Atlas/);assert.match(main,/FIELD FUNCTION —/);assert.match(main,/VISUAL CUE —/);assert.match(main,/CORRIDOR RECORD —/);assert.match(main,/const FEATURE_LORE=/);assert.match(main,/const FEATURE_VISUAL=/);assert.match(main,/id==="trap:fire"/);assert.match(main,/id==="trap:spikes"/);assert.match(main,/id==="bossCue"/);assert.match(main,/function featureDetails\(id,entry\)/);
+ assert.match(main,/"Encountered features"/);assert.match(main,/"Map symbols and controls"/);/* menus phase 5: World → Regions & places and World → Map key, not Journal tabs */assert.match(main,/A universal reference for reading the Atlas/);assert.match(main,/FIELD FUNCTION —/);assert.match(main,/VISUAL CUE —/);assert.match(main,/CORRIDOR RECORD —/);assert.match(main,/const FEATURE_LORE=/);assert.match(main,/const FEATURE_VISUAL=/);assert.match(main,/id==="trap:fire"/);assert.match(main,/id==="trap:spikes"/);assert.match(main,/id==="bossCue"/);assert.match(main,/function featureDetails\(id,entry\)/);
 });
 
 function reachableDungeonCells(map,start){

@@ -1598,7 +1598,6 @@ details.arc-page[open] > summary::before { content: "▾"; }
 #pausePanel > p { margin: .15rem 0 .8rem; text-align: center; color: #a99f8a; font-size: .82rem; }
 #pausePanel > #resume { display: block; width: 100%; min-height: calc(var(--tap) + 12px); margin: 0 0 12px; font-size: .9rem; letter-spacing: .16em; }
 .hub-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-@media (min-width: 700px) { .hub-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 #pausePanel .hub-tile { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 10px; row-gap: 3px; min-width: 0; min-height: calc(var(--tap) + 26px); margin: 0; padding: 10px 18px 10px 12px; text-align: left; }
 .hub-tile .hub-icon { grid-row: 1 / span 2; width: 26px; height: 26px; color: #c2a066; }
 .hub-tile .hub-name { align-self: end; color: var(--ctl-ink); font-size: .8rem; letter-spacing: .12em; }
@@ -1623,3 +1622,62 @@ details.arc-page[open] > summary::before { content: "▾"; }
 :is(#journalBody, #panelBody, #optionsPanel) .section-tabs::before { box-shadow: 14px 0 16px 12px var(--menu-sheet); }
 :is(#journalBody, #panelBody, #optionsPanel) .section-tabs::after { box-shadow: -20px 0 20px 16px var(--menu-sheet); }
 @media (orientation: landscape) and (max-height: 540px) { #atlas[open] { --pad: 8px; } }
+
+/* ---------------------------------------------------------------- menus phase 5: World and its Bestiary (2026-12-17)
+   The hub's five tiles two to a row, Options across the bottom. World's one sideways row of sub-tabs sits under the header in the
+   Atlas as on its other pages. The Bestiary: filter chips and a search, then families of rows in two columns (one at large text:
+   the column's floor is in rem, which Text scale moves), each row a 44 px portrait, the name and one line. The Atlas folds its pan
+   arrows and its legend. Buy, Equip and Strengthen take one width so they line up. Quiet, as phase 3: hairlines, nothing glows. */
+.hub-tile[data-section="options"] { grid-column: 1 / -1; }
+#atlas > .world-tabs.section-tabs { position: sticky; top: calc(var(--section-head-h) - var(--pad) - 1px); z-index: 5; display: flex; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; margin: -10px calc(-1 * var(--pad)) 10px; padding: 4px var(--pad) 0; background-color: var(--menu-sheet); border-bottom: 1px solid #5e544399; }
+#atlas > .world-tabs::-webkit-scrollbar { display: none; }
+.world-tabs button { flex: none; white-space: nowrap; }
+@media (orientation: landscape) and (max-height: 540px) { #atlas > .world-tabs.section-tabs { grid-column: 1 / -1; position: static; margin: 0 0 6px; } }
+.bestiary-filter { display: grid; gap: 8px; margin: 0 0 10px; }
+.bestiary-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+dialog .bestiary-chip { flex: 1 1 auto; min-width: 0; margin: 0; padding: .3rem .6rem; }
+dialog .bestiary-chip[aria-pressed="true"] { color: var(--ctl-gold-ink); border-color: var(--ctl-gold); background-color: var(--ctl-gold-bg); }
+.bestiary-chip .chip-count { color: #a99f8a; font: 400 .7rem/1 ui-monospace, monospace; letter-spacing: 0; }
+.bestiary-search { box-sizing: border-box; width: 100%; min-height: var(--tap); padding: 0 .8rem; border: 1px solid var(--ctl-line); border-radius: var(--ctl-r); background-color: #12110f; color: #ead9b6; font: 400 .9rem var(--font-ui); }
+.bestiary-search:focus-visible { outline: 2px solid var(--ctl-focus); outline-offset: 1px; }
+.bestiary-family { margin: 0 0 12px; }
+.bestiary-family[hidden], .bestiary-row[hidden] { display: none; }
+.bestiary-family > h3 { margin: .4rem 0 .4rem; color: #d4b062; font: 600 .82rem/1.2 var(--font-ui); letter-spacing: .1em; text-transform: uppercase; }
+.bestiary-family > h3 small { color: #8f8572; font: 400 .72rem ui-monospace, monospace; letter-spacing: 0; }
+.bestiary-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12.5rem), 1fr)); gap: 6px; }
+dialog .bestiary-row { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; column-gap: 10px; min-width: 0; min-height: calc(44px + 12px); margin: 0; padding: 6px 10px 6px 6px; text-align: left; text-transform: none; letter-spacing: 0; }
+.bestiary-thumb { width: 44px; height: 44px; border-radius: 4px; background: #0d0c0b; image-rendering: pixelated; }
+.bestiary-text { display: grid; gap: 2px; min-width: 0; }
+.bestiary-text strong { display: -webkit-box; overflow: hidden; color: #ead9b6; font: 600 .86rem/1.2 var(--font-title); -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.bestiary-text small { color: #a99f8a; font: 400 .7rem/1.3 ui-monospace, monospace; }
+dialog .bestiary-back { margin: 0 0 8px; }
+.creature-page-head h3 { margin: 0; font: 600 1.25rem/1.2 var(--font-title); color: #ead9b6; }
+.creature-epithet { margin: .1rem 0 .6rem; color: #b9a983; font-style: italic; }
+.creature-painting { display: block; width: min(200px, 60vw); height: min(200px, 60vw); margin: 0 auto 10px; border: 1px solid #5e5443; border-radius: 6px; background: #0d0c0b; image-rendering: pixelated; }
+dialog .creature-full { display: block; margin: 0 auto 10px; }
+.creature-kills { margin: 0 0 .5rem; color: #d4b062; text-align: center; }
+.creature-lore { line-height: 1.5; }
+.creature-moves { margin: .3rem 0 .8rem; padding-left: 1.1rem; }
+.creature-moves li { margin: .25rem 0; }
+.creature-echo { margin: 10px 0; padding: 10px 12px; border: 1px solid var(--ctl-line); border-radius: var(--ctl-r); }
+.creature-echo.held { border-color: #8e7445; }
+.creature-echo h4 { margin: 0 0 .3rem; }
+.region-card .region-line { margin: .1rem 0 .4rem; color: #a99f8a; }
+.region-places .region-place { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 0; }
+.region-places .region-place > span { min-width: 0; overflow-wrap: anywhere; }
+dialog .key-jump { display: block; margin: 0 0 8px auto; }
+.theatre-row .settings-grid { margin-top: 8px; }
+/* the Atlas: Pan folds the arrows (drag pans), the legend is a fold with a way to the Map key */
+#mapPanToggle.on { color: var(--ctl-gold-ink); border-color: var(--ctl-gold); }
+#mapPan { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+#mapPan[hidden] { display: none; }
+.atlas-legend-fold { margin-top: 10px; }
+.atlas-legend-fold > summary { color: #cdbf9f; }
+dialog .map-key-link { display: block; margin: 8px 0 0 auto; }
+.atlas-legend-item { white-space: normal; }
+/* one width for Buy, Equip and Strengthen, so they line up down a list (its cost on a second, small line) */
+:root { --ctl-fixed-w: 8.25rem; }
+dialog button.ctl-fixed { flex: 0 0 var(--ctl-fixed-w); box-sizing: border-box; width: var(--ctl-fixed-w); max-width: 100%; white-space: normal; text-align: center; }
+dialog button.ctl-fixed .ctl-sub { display: block; margin-top: 2px; font-size: .66rem; letter-spacing: .02em; text-transform: none; opacity: .85; }
+.threat-dial { display: flex; gap: 8px; }
+.threat-dial button { min-width: var(--tap); font-size: 1.1rem; }

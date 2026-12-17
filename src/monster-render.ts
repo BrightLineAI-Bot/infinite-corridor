@@ -2187,6 +2187,14 @@ function drawWeb(ctx, x, y, r, alpha) {
   ctx.globalAlpha = 1;
 }
 
+// Menus phase 5 (the Bestiary): the same field art with no backdrop, centred on (cx, cy) at `tile` pixels a tile, so the caller
+// can find and crop to the creature itself. Drawing only.
+export function drawPackFigure(ctx, kind, tile, cx, cy, now = 0) {
+  if (!isPackKind(kind)) return false;
+  const def = MONSTER_PACK[kind];
+  ctx.save(); paintPackMonster(ctx, { id: `portrait-${kind}`, kind, x: cx / tile - .5, y: cy / tile - .82, scale: def.form?.scale || 1, facingX: 1, pack: null }, tile, now, "down", def, false); ctx.restore();
+  return true;
+}
 // Bestiary portrait: the same field art, framed on a small canvas.
 export function drawPackPortrait(ctx, kind, size, now = 0) {
   if (!isPackKind(kind)) return false;

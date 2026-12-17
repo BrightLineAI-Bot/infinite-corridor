@@ -70,7 +70,7 @@ export const PATHS_WORDS = Object.freeze({
   classic: "Classic: the bands open most of it. Quests and milestones are extra routes.",
   switchNote: "Switch it in Options → Journeys.",
   listener: "once a Listener falls",
-  arcanum: "Take it in Menu → Build.",
+  arcanum: "Take it in Menu → Arcanum.",
   notFound: "Not found yet",
   secret: "Not found yet. No one speaks of how.",
   paths: "(Arcanum → Paths)",
@@ -226,8 +226,8 @@ function hangs(row) {
 function foundEntry(ctx, row) {
   const k = row.own[0];
   if (k === "field") return entry(ctx, row, latticeOpen(ctx.save) ? "next" : "known", `Found. It waits for the Transit Lattice: ${bandWords(ctx.save, TRANSIT_LATTICE.openTier, TRANSIT_LATTICE.openListeners)}.`);
-  if (k === "alt") return entry(ctx, row, "next", `Found. Learn ${nodeName(row.own[1])} in Menu → Build to use it.`);
-  if (k === "spell") return entry(ctx, row, "next", "Found. Set it in a slot in Menu → Build.");
+  if (k === "alt") return entry(ctx, row, "next", `Found. Learn ${nodeName(row.own[1])} in Menu → Arcanum to use it.`);
+  if (k === "spell") return entry(ctx, row, "next", "Found. Set it in a slot in Menu → Arcanum.");
   return entry(ctx, row, "next", `Found. ${PATHS_WORDS.arcanum}`);
 }
 // An ability the core rules gate (levelling, bands, the Arcanum, the forge), or any ability in Classic.
