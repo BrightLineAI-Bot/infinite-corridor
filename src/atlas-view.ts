@@ -565,6 +565,32 @@ export function menuBackStep({ compass = false, viewer = false, sub = false, sec
   return compass ? "compass" : viewer ? "viewer" : sub ? "sub" : section ? "hub" : hub ? "game" : "pause";
 }
 
+// ================================================================ menus phase 6: the Arcanum (Tim, 2026-12-17: the name stays)
+// Its tabs in order: who you are (Wayfarer: the readouts and the five attributes, moved in from the Pack), what you cast and
+// learn, what you set (Glyphs, Echoes, the Lattice), where to go next (Paths), and how each thing works (How-tos: the Tome's
+// how-to entries for what the Arcanum holds). The Lattice tab is not drawn until the Lattice opens (transit-lattice.ts
+// latticeOpen). The compendium groups the How-tos tab shows are progression.ts GROUPS ids; Lattice field passives only once
+// the Lattice is open. Gear, supplies, mounts and marginalia stay in the Reciter's Tome (World → Lore). Pure: no DOM.
+export const ARCANUM_PAGE = Object.freeze({
+  tabs: Object.freeze([["wayfarer", "Wayfarer"], ["constellation", "Spells"], ["glyphs", "Glyphs"], ["echoes", "Echoes"], ["lattice", "Lattice"], ["paths", "Paths"], ["howto", "How-tos"]].map((t) => Object.freeze(t))),
+  howtoGroups: Object.freeze(["disciplines", "spells", "nodes", "forms", "lattice", "arcana", "arts", "awakened", "traversal", "echoes", "glyphs"]),
+});
+export const arcanumTabs = ({ lattice = false } = {}) => ARCANUM_PAGE.tabs.filter(([id]) => id !== "lattice" || lattice);
+export const arcanumTabShown = (id, { lattice = false } = {}) => arcanumTabs({ lattice }).some(([t]) => t === id);
+export const arcanumHowtoGroups = ({ lattice = false } = {}) => ARCANUM_PAGE.howtoGroups.filter((g) => g !== "lattice" || lattice);
+// The readouts at the top of Arcanum → Wayfarer, from figures the menu already reads (game.ts characterStats, the damage as it
+// lands: combat.ts wayfarerDamage): plain words, whole numbers, and only what counts: the weapon's own line only with a weapon
+// held, reach and speed only above zero, the Threat Sigil only once it is set. Each is { label, value, note }.
+export function wayfarerDials({ maxHp = 0, maxStamina = 0, reduction = 0, toughness = 0, melee = 0, magic = 0, weapon = null, reach = 0, speed = 0, threat = null } = {}) {
+  const n = (v) => Number(v) || 0, whole = (v) => Math.round(n(v)).toLocaleString("en-US"), pct = (v) => Math.round(n(v) * 100), signed = (v) => `${n(v) < 0 ? "−" : "+"}${whole(Math.abs(n(v)))}`;
+  const rows = [["Health", whole(maxHp)], ["Stamina", whole(maxStamina)], ["Resistance", `${pct(reduction)}%`, `toughness ${whole(toughness)}`], ["Melee", signed(melee)], ["Spells & shots", signed(magic)]];
+  if (weapon && weapon.name) rows.push([String(weapon.name), signed(weapon.bonus), weapon.scaling ? `scales with ${weapon.scaling}` : ""]);
+  if (pct(reach) > 0) rows.push(["Reach", `+${pct(reach)}%`, "melee and shots"]);
+  if (pct(speed) > 0) rows.push(["Speed", `+${pct(speed)}%`, "on foot"]);
+  if (threat && n(threat.step) > 0) rows.push(["Threat Sigil", `${n(threat.step)} of ${n(threat.max)}`, `foes +${pct(n(threat.damage) * n(threat.step))}% damage, +${pct(n(threat.health) * n(threat.step))}% health`]);
+  return rows.map(([label, value, note = ""]) => ({ label, value, note }));
+}
+
 // ================================================================ the Bestiary (menus phase 5; a World sub-tab)
 // Every creature met, never one unmet (no spoilers), in two columns (one at large text), grouped by family with the world beasts
 // and bosses first; filter chips with counts and a search over name and epithet. The old Creatures page ran about 52 screens on a

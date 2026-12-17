@@ -23,11 +23,12 @@ export function placeEventBanner() {
   if (!banner) return;
   banner.style.top = box?.classList.contains("expanded") ? `${Math.round(box.getBoundingClientRect().bottom + 8)}px` : "";
 }
-// Menu phase 1: a row of tabs that scrolls sideways shows a fade on the side that has more, and opens with the current tab in view.
+// Menu phase 1: a row of tabs that scrolls sideways shows a fade on the side that has more, and opens with the current tab in view
+// (menus phase 6: clear of the fade too, so a tab half under it is centred).
 export function tabRowHints(row) {
   const sync = () => { const max = row.scrollWidth - row.clientWidth; row.classList.toggle("more-left", row.scrollLeft > 2); row.classList.toggle("more-right", row.scrollLeft < max - 2); };
   if (!row.tabHints) { row.tabHints = true; row.addEventListener("scroll", sync, { passive: true }); } // menu phase 3: Options keeps one row across renders
-  requestAnimationFrame(() => { const cur = row.querySelector("[aria-current],[aria-selected=\"true\"]"), seen = cur && cur.offsetLeft >= row.scrollLeft && cur.offsetLeft + cur.offsetWidth <= row.scrollLeft + row.clientWidth; if (cur && !seen && row.scrollWidth > row.clientWidth) row.scrollLeft = Math.max(0, cur.offsetLeft - (row.clientWidth - cur.offsetWidth) / 2); sync(); });
+  requestAnimationFrame(() => { const cur = row.querySelector("[aria-current],[aria-selected=\"true\"]"), max = row.scrollWidth - row.clientWidth, fadeL = row.scrollLeft > 2 ? 24 : 0, fadeR = row.scrollLeft < max - 2 ? 24 : 0, seen = cur && cur.offsetLeft >= row.scrollLeft + fadeL && cur.offsetLeft + cur.offsetWidth <= row.scrollLeft + row.clientWidth - fadeR; if (cur && !seen && row.scrollWidth > row.clientWidth) row.scrollLeft = Math.max(0, cur.offsetLeft - (row.clientWidth - cur.offsetWidth) / 2); sync(); });
 }
 // ---------------------------------------------------------------- menus phase 4: the menu hub (Tim, 2026-12-17; atlas-view.ts MENU_HUB)
 // The pause menu is the hub: Resume, then Pack · Quests · Bestiary · World · Build · Options. A tile opens its section's panel as
@@ -86,7 +87,7 @@ export function refreshHub(){
   tryIt(()=>{const board=questBoard();f.quests=board.length-questGroups(board).rumours.length;f.tracked=!!(questTracked(board)||questTrackedOther())});
   tryIt(()=>{f.met=Object.keys(save.codex?.creatures||{}).length});
   tryIt(()=>{f.place=$("#place")?.textContent||"";f.explored=Object.keys(save.explored||{}).length});
-  tryIt(()=>{f.level=save.level;f.free=pointsFree(save)});
+  tryIt(()=>{f.level=save.level;f.free=pointsFree(save)+Math.max(0,Number(save.statPoints)||0)}); // menus phase 6: stat points are spent in the Arcanum too
   tryIt(()=>{f.slot=getActiveSlot();f.muted=live.muted});
   const lines=hubLines(f);for(const line of pausePanel.querySelectorAll(".hub-line"))line.textContent=lines[line.dataset.line]||"";
 }

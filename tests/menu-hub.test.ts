@@ -116,11 +116,11 @@ test("the HUD's Pack, Map and Journal open their sections; the Pack opens on Gea
   assert.match(main, /if \(input\.consume\("journal"\)\) openSection\("quests"\);/);
   assert.match(main, /if \(input\.consume\("menu"\)\) openSection\("pack"\);/);
   assert.match(main, /\$\("#optionsButton"\)\.onclick = \(\) => openSection\("options"\);/);
-  assert.match(main, /const PACK_TABS=\[\['wayfarer','Wayfarer'\],\['gear','Gear'\],\['wardrobe','Wardrobe'\],\['forge','Forge'\],\['supplies','Supplies'\]\];/);
+  assert.match(main, /const PACK_TABS=\[\['gear','Gear'\],\['wardrobe','Wardrobe'\],\['forge','Forge'\],\['supplies','Supplies'\]\];/); // menus phase 6: the Wayfarer moved to the Arcanum
   assert.match(main, /let packTab=PACK_TABS\.some\(\(\[id\]\)=>id===menuTabs\.pack&&id!=='forge'\)\?menuTabs\.pack:'gear';/);
   assert.match(fn("openPackSection"), /menuTabs\.pack==='forge'\?openForge\(\):openPack\(packTab\)/);
-  assert.match(main, /uiButton\('Open Arcanum',\(\)=>\{menuSound\('confirm'\);openArcanum\(\)\}\)/, "the Wayfarer row's door to the Arcanum (menus phase 5: its own name again)");
-  assert.match(main, /const ARCANUM_OPEN=\{paths:\(\)=>openPaths\(\),constellation:\(\)=>openSkills\(\),glyphs:\(\)=>openGlyphs\(\),echoes:\(\)=>openEchoes\(\),lattice:\(\)=>openLattice\(\)\};/);
+  assert.ok(!main.includes("uiButton('Open Arcanum'"), "menus phase 6: the Wayfarer tab and its door to the Arcanum left the Pack; the Wayfarer is the Arcanum's first tab");
+  assert.match(main, /const ARCANUM_OPEN=\{wayfarer:\(\)=>openWayfarer\(\),constellation:\(\)=>openSkills\(\),glyphs:\(\)=>openGlyphs\(\),echoes:\(\)=>openEchoes\(\),lattice:\(\)=>openLattice\(\),paths:\(\)=>openPaths\(\),howto:\(\)=>openHowtos\(\)\};/);
   // the first free point's dot follows the Arcanum to its tile
   assert.match(main, /hudSet\(pausedArcanumButton,"class:has-dot",packDot\(save,mode\)\);/);
   assert.match(phase4, /\.hub-tile\.has-dot::after \{/);
