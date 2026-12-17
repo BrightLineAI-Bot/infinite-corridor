@@ -235,7 +235,7 @@ test('nothing is saved: the save keeps its shape before and after, fresh and mig
 test('wired: the Tome opens the compendium, and the module is built and precached', () => {
   const main = readFileSync('src/main.ts', 'utf8');
   assert.match(main, /import \{ compendium \} from "\.\/progression\.ts"/);
-  assert.match(main, /function renderTaught\(out\)/); assert.match(main, /if\(mode==="taught"\)\{renderTaught\(out\)/);
+  assert.match(main, /function renderTaught\(out\)/); assert.match(main, /if\(world\.view==="taught"\)renderTaught\(out\);/); // menus phase 5: the compendium under World → Lore (atlas-view.ts worldModeOf)
   assert.match(main, /uiButton\("What the Corridor Taught You",\(\)=>openJournal\("taught"\)\)/);
   for (const f of ['sw.js', 'proving-ground/sw.js']) assert.match(readFileSync(f, 'utf8'), /src\/progression\.js\?v=\d+/, f);
   assert.match(readFileSync('scripts/build.mjs', 'utf8'), /'progression'/);

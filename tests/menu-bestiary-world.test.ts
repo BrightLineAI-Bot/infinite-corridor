@@ -192,7 +192,7 @@ test("the Atlas: pan arrows behind Pan, the legend a closed fold with a way to t
 
 test("Buy, Equip and Strengthen: one fixed width, lined up down the list", () => {
   assert.match(fn("fixedWidth"), /b\.classList\.add\("ctl-fixed"\);/);
-  for (const call of ['fixedWidth(ctl(uiButton("Buy 1"', 'fixedWidth(ctl(uiButton("Buy up to 5"', 'fixedWidth(ctl(uiButton("Buy", () => {', 'fixedWidth(ctl(uiButton("Equip", () => { equipSlung(i)', 'fixedWidth(ctl(uiButton("Equip", () => {\n        equipCarried(i)', "fixedWidth(ctl(uiButton(upgradeLabel(cost),"]) assert.ok(main.includes(call), call);
+  for (const call of ['fixedWidth(ctl(uiButton("Buy 1"', 'fixedWidth(ctl(uiButton("Buy up to 5"', 'fixedWidth(ctl(uiButton("Buy", () => {', 'fixedWidth(ctl(uiButton("Equip", () => { equipSlung(i)', 'fixedWidth(ctl(uiButton("Equip", () => {\n        equipCarried(i)', "(cost.eligible?fixedWidth:(q)=>q)(ctl(uiButton(upgradeLabel(cost),"]) assert.ok(main.includes(call), call);
   assert.match(phase5, /dialog button\.ctl-fixed \{ flex: 0 0 var\(--ctl-fixed-w\); box-sizing: border-box; width: var\(--ctl-fixed-w\);/);
   assert.match(phase5, /:root \{ --ctl-fixed-w: [\d.]+rem; \}/, "in rem, so it grows with Text scale");
 });

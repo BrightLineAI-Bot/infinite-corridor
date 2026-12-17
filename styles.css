@@ -1654,6 +1654,7 @@ dialog .bestiary-back { margin: 0 0 8px; }
 .creature-page-head h3 { margin: 0; font: 600 1.25rem/1.2 var(--font-title); color: #ead9b6; }
 .creature-epithet { margin: .1rem 0 .6rem; color: #b9a983; font-style: italic; }
 .creature-painting { display: block; width: min(200px, 60vw); height: min(200px, 60vw); margin: 0 auto 10px; border: 1px solid #5e5443; border-radius: 6px; background: #0d0c0b; image-rendering: pixelated; }
+dialog .creature-full { display: block; margin: 0 auto 10px; }
 .creature-kills { margin: 0 0 .5rem; color: #d4b062; text-align: center; }
 .creature-lore { line-height: 1.5; }
 .creature-moves { margin: .3rem 0 .8rem; padding-left: 1.1rem; }
