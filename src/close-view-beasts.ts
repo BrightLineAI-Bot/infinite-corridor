@@ -60,7 +60,7 @@ export const TRICERATOPS_SLOT = Object.freeze({ maxBodies: 4, fullBodies: 2 });
 // world beast never takes theirs; each body is within the beast budget (BEAST_SLOT.triangles) and the three together under two beasts'.
 export const BRUISER_SLOT = Object.freeze({ maxBodies: 3 });
 // The lemurs (2026-12-16): a troupe of three to five takes its own slots (`troupe`), so it never takes a world beast's, and a world
-// beast never takes theirs; each body within LEMUR_CV.triangles (close-view-beast-lemur.ts), the whole troupe under two beasts'.
+// beast never takes theirs; each body within LEMUR_CV.triangles (close-view-beast-lemur.ts), the whole troupe at full under the Bailiffs' three.
 export const LEMUR_SLOT = Object.freeze({ maxBodies: 5 });
 const duelistBody = (sample) => Object.freeze({ mesh: duelistMesh, createTrack: createDuelistTrack, sample, duelist: true, get scale() { return DUELIST_RIG.closeViewScale; } });
 

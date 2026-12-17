@@ -50,10 +50,22 @@ export const LEMUR = Object.freeze({
   // The troupe (lemur-moves.ts troupeFrame): kept apart `apart` tiles; a scan of the area's creatures every `scan` s; at most
   // `maxWindups` of a troupe winding up a blow at once; `sight` tiles: a member this near her (or hurt) wakes the whole troupe.
   troupe: Object.freeze({ apart: 1.2, push: 1.6, scan: .5, maxWindups: 2, sight: 6.5, size: Object.freeze([3, 5]), nearSize: Object.freeze([3, 4]), nearDepth: 8 }),
-  // Temper, per troupe (hashed): a rowdy troupe fights; a playful one plays and only pranks (a throw now and then, `prank` s apart)
-  // until one of it is hurt; then it fights as a rowdy one does. `rowdy` the percentage that are rowdy. A lone lemur (no troupe: the
-  // Proving Ground) is always rowdy.
-  temper: Object.freeze({ rowdy: 65, prank: Object.freeze([5, 8]) }),
+  // Moods (Tim, 2026-12-17: "you just don't know what they're gonna do"): each time a troupe notices her it rolls one, hashed from its id
+  // and that encounter's count (no tell; every move keeps its own telegraph). `weights` in 100: rowdy (it hunts her: the fight),
+  // friendly (it hangs out with her on any ground: sits near her, grooms, chatters, follows her a little, at most `follow` tiles from
+  // home, until one of it is hurt), skittish (it scatters: a moment of pranks, `parting` [lo, hi] s of throws only, then it runs `flee`
+  // tiles off from her and comes home after `away` [lo, hi] s), brawly (it picks a fight with an ordinary creature within `brawl.range`
+  // tiles of its home instead of her: no such creature, and it rolls again among the others), fickle (it starts as one of the others
+  // and flips to another after `flip` [lo, hi] s). A blow on any of them makes it rowdy. A friendly mood lasts `friendFor` [lo, hi] s,
+  // then plays at home and, noticing her again, is friendly again (it stays friendly until hurt). A lone lemur is always rowdy.
+  // `prank`: the throws' spacing while pranking.
+  temper: Object.freeze({ weights: Object.freeze({ rowdy: 45, friendly: 15, skittish: 15, brawly: 15, fickle: 10 }), flip: Object.freeze([6, 15]),
+    friendFor: Object.freeze([25, 45]), follow: 7, parting: Object.freeze([1.5, 3]), flee: 7, away: Object.freeze([10, 18]), prank: Object.freeze([5, 8]) }),
+  // The brawl: its fighters bound to the creature and cuff it, `reach` tiles, one blow every `every` s each, `share` of a lemur's
+  // blow (as a skirmish's blows: game.ts gives her nothing for its fall); for `last` [lo, hi] s at most, or until it falls. Only an
+  // ordinary creature (lemur-moves.ts brawlOk: no boss, world beast, guardian, elite, keep, quest or skirmish creature, no person) of
+  // health at most `hpCap` × the lemur's.
+  brawl: Object.freeze({ range: 9, reach: 1.1, every: 1.2, share: .5, last: Object.freeze([10, 16]), hpCap: 4 }),
   // Interest (Tim: "they probably won't always hunt you to a completion"): engaged, a troupe fights `fight` [lo, hi] s (rowdy; playful
   // after provocation `provoked`); when it is spent and none of them has been hurt for `calm` s, it loses interest and goes to play
   // for `play` [lo, hi] s near its home, then looks again (a rowdy troupe re-engages if she is within `rejoin` tiles; a playful one only
@@ -86,13 +98,14 @@ export const LEMUR = Object.freeze({
   // and wobbles (`windup` s, the ring `pop` tiles round it marked), then flies apart: a pop on the ring (`popShare` of its damage) and
   // its seven pieces (head, torso, arms, legs, tail) fly out `out` [lo, hi] tiles over `outT` s, one straight at her and the rest round
   // it, hang `hold` s, then arc back over `backT` s and reform where it stood. Every piece is a projectile out and back (`pieceShare`
-  // each, `hitR` reach, once each way). Apart it cannot be struck (untargetable; the reforming point is marked). The troupe chains it:
+  // each, `hitR` reach, once each way). Flying out and hanging it cannot be struck (untargetable); once its pieces turn for home it
+  // can, at the marked reforming point (Tim, 2026-12-17: the counter window), and a blow then leaves it `stagger` s dazed once whole. The troupe chains it:
   // with `min` or more fighting within `near` tiles of her, up to `max` burst one after another, `gap` [lo, hi] s apart (nearest her
   // first); one cascade per troupe every `every` [lo, hi] s (the first after `first` s of fighting); a member late for its turn by more
   // than `late` s (`wait` s while it finishes a move) is skipped. Only a whole lemur flies apart: when a cascade is called, worn limbs are tossed home at once and members
   // waiting on their own limbs go last, no sooner than `recall` s after the call.
-  burst: Object.freeze({ pop: 1.1, popShare: .3, pieceShare: .12, hitR: .32, out: Object.freeze([1.8, 2.6]), outT: .35, hold: .3, backT: .45, arc: .7, spin: 2.2,
-    min: 2, near: 6, max: 5, gap: Object.freeze([.4, .6]), every: Object.freeze([14, 20]), first: 7, late: 1, wait: 2.5, recall: .9 }),
+  burst: Object.freeze({ pop: 1.1, popShare: .45, pieceShare: .2, hitR: .32, out: Object.freeze([1.8, 2.6]), outT: .35, hold: .3, backT: .45, arc: .7, spin: 2.2,
+    min: 2, near: 6, max: 5, gap: Object.freeze([.4, .6]), every: Object.freeze([14, 20]), first: 7, late: 1, wait: 2.5, recall: .9, stagger: .7 }),
   // The slap: an arc `radius` round its front, `arc` degrees.
   slap: Object.freeze({ radius: 1.35, arc: 110, band: Object.freeze([1.1, 2.4]) }), // `band`: the ring it bounds round her between blows
   // The pounce: a circle `r` marked where she stands at the wind-up's start (`lead` s of her motion ahead, at most `leadMax` tiles), the
@@ -167,7 +180,7 @@ export const LEMUR_ATTACKS = Object.freeze({
   lemurSpray: { id: "lemurSpray", name: "Water Spray", range: [1, 3.6], cooldown: 4, windup: .55, active: LEMUR.water.time, recover: .45, damage: 0, tags: ["ranged"], needs: "water", text: "Cheeks full of water from the pond, it sprays you down the marked cone. It does not hurt; it pushes you away." },
   lemurDrop: { id: "lemurDrop", name: "Canopy Drop", range: [0, 99], cooldown: 0, windup: .8, active: .25, recover: .55, damage: 1.1, scheduled: true, tags: ["leap"], text: "A lemur hiding in a tree drops on you: a shadow grows on the marked ring under you. Step out of it." },
   lemurPile: { id: "lemurPile", name: "Pile-On", range: [0, LEMUR.pile.near], cooldown: 0, windup: .85, active: LEMUR.pounce.flight + .05, recover: .55, damage: 1, scheduled: true, tags: ["leap"], text: "Up in the tree the troupe crouches round you on the marked ring and they all leap in together. Roll out of the ring." },
-  lemurLimbThrow: { id: "lemurLimbThrow", name: "Limb Throw", range: [2, LEMUR.throw.reach], cooldown: 8, windup: .6, active: LEMUR.throw.flight + .05, recover: .35, damage: .45, los: true, tags: ["ranged"], text: "It pulls off its legs (or shrugs off its arms) and hurls them at you along the marked lane; they fly home to it after and can strike you on the way back too. Step off the lane." },
+  lemurLimbThrow: { id: "lemurLimbThrow", name: "Limb Throw", range: [2, LEMUR.throw.reach], cooldown: 8, windup: .6, active: LEMUR.throw.flight + .05, recover: .35, damage: .5, los: true, tags: ["ranged"], text: "It pulls off its legs (or shrugs off its arms) and hurls them at you along the marked lane; they fly home to it after and can strike you on the way back too. Step off the lane." },
   lemurBurst: { id: "lemurBurst", name: "Puppet Burst", range: [0, 99], cooldown: 0, windup: .7, active: LEMUR.burst.outT + LEMUR.burst.hold + LEMUR.burst.backT + .1, recover: .4, damage: 1, scheduled: true, tags: ["ground"], text: "It puffs up and wobbles inside a marked ring, then flies apart: a pop, and its pieces shoot out, hang, and arc back to reform, striking you both ways. The troupe does it one after another: step out between the pops." },
   lemurToss: { id: "lemurToss", name: "Limb Toss", range: [0, 99], cooldown: 0, windup: LEMUR.transfer.windup, active: LEMUR.transfer.flight + LEMUR.transfer.catch, recover: .35, damage: 0, scheduled: true, tags: ["support"], text: "It pops its arms or legs off and tosses them to another lemur along a dotted arc. Strike the catcher before it catches them and it fumbles them." },
 });

@@ -7,14 +7,14 @@ import { readFileSync } from 'node:fs';
 import { arena, beast, run } from './pachy-harness.ts';
 import { LEMUR, LEMUR_KIND, LEMUR_ATTACKS, LEMUR_MOVES, LEMUR_SCHEDULED, LEMUR_POWER, LEMUR_SPAWN, LEMUR_SAVE, LEMUR_LOOKS, LIMBS_ECHO_ID, BORROWED_LIMBS, lemurSpawns, lemurHabitat, lemurFromSpawn,
   ensureLemurState, noteLemurSlain, lemurSlainBefore, troupeFallen, standingTree } from '../src/lemurs.ts';
-import { lemurPools, LEMUR_CAPS, PIECES, boardOf, resetLemurRuntime, limbPace, lemurFumble, troupeHurt, snapPieces } from '../src/lemur-moves.ts';
+import { lemurPools, LEMUR_CAPS, PIECES, boardOf, resetLemurRuntime, limbPace, lemurFumble, troupeHurt, snapPieces, lemurReformHit, rollMood, LEMUR_MOODS, brawlOk } from '../src/lemur-moves.ts';
 import { lemurPosture, LEM_PIECES } from '../src/lemur-rig.ts';
 import { lemurJoints, lemurShows, LEM_LINKS, LEM_J, LEM_JOINTS, LEM_POSE_NAMES, LEM_BODY } from '../src/lemur-rig.ts';
 import { drawLemur, drawLemurGround, drawLimbsOrbit, lemurScreen, lemurScreenJoints, LEMUR_DANGER, LEMUR_FORM } from '../src/lemur-render.ts';
-import { lemurMesh, LEMUR_SKELETON, LEMUR_BONES, LEMUR_AIM, LEMUR_CV, createLemurTrack, sampleLemur, lemurTrackJoints } from '../src/close-view-beast-lemur.ts';
+import { lemurMesh, LEMUR_SKELETON, LEMUR_BONES, LEMUR_AIM, LEMUR_CV, LEMUR_CV_LOOK, createLemurTrack, sampleLemur, lemurTrackJoints } from '../src/close-view-beast-lemur.ts';
 import { lemurArmScale, limbsState, limbsHit } from '../src/lemur-echo.ts';
-import { lemurSlain, lemurWorld, isWaterTile } from '../src/lemur-hooks.ts';
-import { CLOSE_VIEW_BEASTS, LEMUR_SLOT, closeViewBeastAllowance } from '../src/close-view-beasts.ts';
+import { lemurSlain, lemurWorld, isWaterTile, lemurLandHit } from '../src/lemur-hooks.ts';
+import { CLOSE_VIEW_BEASTS, LEMUR_SLOT, BRUISER_SLOT, closeViewBeastAllowance } from '../src/close-view-beasts.ts';
 import { BEAST_SLOT } from '../src/close-view-beast-rig.ts';
 import { MONSTER_PACK, ATTACK_MODULES, PACK_KINDS, GUARDIAN_POOL, OVERWORLD_PACK_POOLS, DANGER, packVariant, staggerClass, bossPoiseOf } from '../src/monster-pack.ts';
 import { behaviourProfile } from '../src/enemy-behaviour.ts';
@@ -146,13 +146,48 @@ test('limb transfer in a fight: a blow on the catcher fumbles it (the limbs hop 
 });
 
 // ------------------------------------------------------------------------------------------------ the troupe: temper, interest, play
-test('temper: a playful troupe only pranks with throws until one of it is hurt; then it fights; a rowdy troupe loses interest when left alone and goes to play', () => {
-  const pk = keyOf('playful', 'pl'), w = world({ player: { x: 21, y: 19.5 }, trees: [{ x: 16, y: 21, fx: 16, fy: 20 }] }), es = troupe(w, 3, { key: pk }); const close = new Set();
+test('moods: a friendly troupe hangs out with her (no blow) until one of it is hurt; then it fights (rowdy); a rowdy troupe loses interest when left alone and goes to play', () => {
+  const pk = keyOf('friendly', 'fr'), w = world({ player: { x: 21, y: 19.5 }, trees: [{ x: 16, y: 21, fx: 16, fy: 20 }] }), es = troupe(w, 3, { key: pk }); const close = new Set();
   run(w, 12, () => { for (const e of es) if (e.pack?.attack && !ATTACK_MODULES[e.pack.attack].tags.includes('ranged') && !ATTACK_MODULES[e.pack.attack].scheduled) close.add(e.pack.attack); w.player.hp = 1e6; });
-  assert.equal(close.size, 0, `no melee from a playful troupe (${[...close]})`);
+  assert.equal(close.size, 0, `no melee from a friendly troupe (${[...close]})`); assert.equal(boardOf(es[0]).mood, 'friend');
   troupeHurt(es[0], w); assert.equal(boardOf(es[0]).mood, 'fight'); let melee = 0; run(w, 15, () => { for (const e of es) if (e.pack?.attack === 'lemurSlap' || e.pack?.attack === 'lemurPounce') melee++; w.player.hp = 1e6; }); assert.ok(melee > 0, 'provoked, it fights');
   const rk = keyOf('rowdy', 'ro'), w2 = world({ player: { x: 21, y: 19.5 } }), r2 = troupe(w2, 3, { key: rk }); let played = false;
   run(w2, LEMUR.interest.fight[1] + LEMUR.interest.calm + 3, () => { if (boardOf(r2[0])?.mood === 'play') played = true; w2.player.hp = 1e6; }); assert.ok(played, 'it lost interest and went to play');
+});
+// ------------------------------------------------------------------------------------------------ moods (Tim, 2026-12-17: you don't know what they'll do)
+test('moods: every mood is rolled, near its weight, over many troupes; the roll is hashed (the same troupe, the same encounter: the same mood; a reload rolls it again the same)', () => {
+  const W = LEMUR.temper.weights, n = 4000, count = Object.fromEntries(LEMUR_MOODS.map((k) => [k, 0]));
+  for (let i = 0; i < n; i++) count[rollMood(`T${i}:mood:0`)]++;
+  for (const k of LEMUR_MOODS) { assert.ok(count[k] > 0, `${k} reachable`); assert.ok(Math.abs(count[k] / n - W[k] / 100) < .03, `${k}: ${count[k]}`); }
+  assert.equal(Object.values(W).reduce((a, b) => a + b, 0), 100);
+  for (let i = 0; i < 50; i++) { assert.equal(rollMood(`R${i}:mood:3`), rollMood(`R${i}:mood:3`)); assert.notEqual(rollMood(`R${i}:x`, 'rowdy', 'fickle'), 'rowdy'); }
+  const w = world(), [a] = troupe(w, 2, { key: 'RELOAD-1' }); run(w, .1); const first = boardOf(a).temper;
+  const w2 = world(), [b] = troupe(w2, 2, { key: 'RELOAD-1' }); run(w2, .1); assert.equal(boardOf(b).temper, first, 'a reload rolls the same');
+  const sim = (key) => { const w = world({ player: { x: 22, y: 19 } }), es = troupe(w, 3, { key }); const seen = []; run(w, 30, () => { w.player.hp = 1e6; const m = boardOf(es[0])?.mood; if (seen[seen.length - 1] !== m) seen.push(m); }); return seen.join(','); };
+  for (const k of ['DET-a', 'DET-b']) assert.equal(noRandom(() => sim(k)), noRandom(() => sim(k)), 'the same course');
+});
+test('moods: skittish pranks a moment, scatters away from her and comes home later; fickle flips once to another mood', () => {
+  const key = keyOf('skittish', 'sk'), w = world({ player: { x: 22, y: 19 } }), es = troupe(w, 3, { key }); const home = es[0].lemurHome; let fled = false, far = 0, back = false, melee = 0;
+  run(w, LEMUR.temper.parting[1] + LEMUR.temper.away[1] + LEMUR.interest.play[1] + 8, () => { w.player.hp = 1e6; const b = boardOf(es[0]); if (b.mood === 'flee') fled = true;
+    for (const e of es) { if (e.pack?.attack === 'lemurSlap' || e.pack?.attack === 'lemurPounce') melee++; if (b.mood === 'flee') far = Math.max(far, Math.hypot(e.x - home.x, e.y - home.y)); }
+    if (fled && b.mood !== 'flee' && es.every((e) => Math.hypot(e.x - home.x, e.y - home.y) < LEMUR.play.range + 2)) back = true; });
+  assert.ok(fled, 'it scattered'); assert.ok(far > LEMUR.temper.flee * .6, `ran off ${far}`); assert.ok(back, 'home again'); assert.equal(melee, 0, 'no blows at her');
+  const fk = keyOf('fickle', 'fk'), w2 = world({ player: { x: 22, y: 19 } }), f2 = troupe(w2, 3, { key: fk }); const whims = [];
+  run(w2, LEMUR.temper.flip[1] + 2, () => { w2.player.hp = 1e6; const b = boardOf(f2[0]); if (b.whim && whims[whims.length - 1] !== b.whim) whims.push(b.whim); });
+  assert.ok(whims.length >= 2 && whims[0] !== whims[1], `flipped ${whims}`); assert.ok(!whims.includes('fickle'));
+});
+test('moods: brawly picks a fight with an ordinary creature near its home (never a boss, a guardian, an elite, a person or a lemur), bounded; with none it rolls another mood', () => {
+  const key = keyOf('brawly', 'br'), w = world({ player: { x: 22, y: 19 } });
+  const hound: any = { id: 'hound', kind: 'ashenHound', x: 15, y: 21, hp: 60, maxHp: 60, damage: 5 }, boss: any = { id: 'boss', kind: 'ashenHound', x: 16, y: 18, hp: 60, maxHp: 60, boss: true }, warden: any = { id: 'w', kind: 'militia', x: 17, y: 21, hp: 40, maxHp: 40 };
+  w.enemies.push(boss, warden, hound); const es = troupe(w, 3, { key }); let brawled = false, ended = -1, t0 = -1; const bossHp = boss.hp;
+  run(w, LEMUR.brawl.last[1] + 4, (t) => { w.player.hp = 1e6; const b = boardOf(es[0]); if (b.mood === 'brawl') { brawled = true; if (t0 < 0) t0 = t; } else if (brawled && ended < 0) ended = t; });
+  assert.ok(brawled, 'it picked a fight'); assert.ok(hound.hp < 60, 'the hound took blows'); assert.equal(boss.hp, bossHp, 'never the boss'); assert.equal(warden.hp, 40, 'never a person');
+  assert.equal(by(w, 'lemurSlap').length + by(w, 'lemurPounce').length, 0, 'not her'); assert.ok(ended > 0 && ended - t0 <= LEMUR.brawl.last[1] + .2, 'bounded');
+  if (hound.dead) assert.ok(hound.noRewards, 'its fall pays her nothing');
+  const lem: any = { maxHp: 30 }; for (const f of ['boss', 'worldBeast', 'eliteId', 'dungeonRole', 'objectiveId', 'questId', 'summonedBy', 'skirmishId', 'friendly', 'hidden']) assert.equal(brawlOk({ id: 'q', kind: 'x', hp: 10, maxHp: 10, [f]: f === 'dungeonRole' ? 'gateWarden' : true }, lem), false, f);
+  assert.equal(brawlOk({ id: 'q', kind: 'x', hp: 10, maxHp: 10 }, lem), true); assert.equal(brawlOk({ id: 'q', kind: 'x', hp: 500, maxHp: 500 }, lem), false, 'too big'); assert.equal(brawlOk({ id: 'q', kind: 'lemur', hp: 10, maxHp: 10 }, lem), false);
+  const w3 = world({ player: { x: 22, y: 19 } }), e3 = troupe(w3, 3, { key }); run(w3, 2, () => { w3.player.hp = 1e6; }); const b3 = boardOf(e3[0]); assert.notEqual(b3.mood, 'brawl'); assert.ok(['fight', 'friend', 'prank', 'flee'].includes(b3.mood), `none near: it rolls again (${b3.mood})`);
+  assert.equal(noRandom(() => { const w4 = world({ player: { x: 22, y: 19 } }), e4 = troupe(w4, 3, { key }); run(w4, 2, () => { w4.player.hp = 1e6; }); return boardOf(e4[0]).mood; }), b3.mood, 'the same again');
 });
 test('at most two of a troupe wind up at once; members keep apart', () => {
   const w = world({ player: { x: 21, y: 20 } }), es = troupe(w, 5, { key: keyOf('rowdy', 'mw') }); let most = 0;
@@ -307,7 +342,7 @@ test('Standard View: every pose in 8 headings draws finite (reduced motion too) 
 test('Close View: within the beast budget and the troupe\'s own (bones, triangles per tier), cached per coat; in their own slots', () => {
   assert.ok(LEMUR_SKELETON.count <= BEAST_SLOT.maxBones, `${LEMUR_SKELETON.count} bones`);
   for (let look = 0; look < LEMUR_LOOKS.length; look++) for (const tier of ['full', 'balanced', 'low']) { const m = lemurMesh(tier, look, (look + 1) % LEMUR_LOOKS.length); assert.ok(m.triangles <= LEMUR_CV.triangles[tier] && m.triangles <= BEAST_SLOT.triangles[tier], `${look} ${tier}: ${m.triangles}`); assert.equal(lemurMesh(tier, look, (look + 1) % LEMUR_LOOKS.length), m, 'cached'); }
-  assert.ok(lemurMesh('full', 0, 0).triangles * LEMUR_SLOT.maxBodies <= BEAST_SLOT.triangles.full * 2, 'a whole troupe under two beasts');
+  assert.ok(lemurMesh('full', 0, 0).triangles * LEMUR_SLOT.maxBodies <= BEAST_SLOT.triangles.full * BRUISER_SLOT.maxBodies, 'a whole troupe under the Bailiffs\' three bodies (round 3: a fuller body, Tim 2026-12-17)');
   assert.ok(CLOSE_VIEW_BEASTS.lemur?.troupe); assert.equal(closeViewBeastAllowance('lemur'), 'beast');
 });
 test('Close View: in 8 headings and every pose each shown bone sits on its rig joint and points at the next, at one scale; lent limbs shrink away; no allocation per frame; death fades', () => {
@@ -368,16 +403,16 @@ test('Limb Throw: the limbs flying home strike her once if she stands in their w
   assert.ok((pops.get(es[0].id) || 0) >= 1 && by(w2, 'lemurBurst').some((h) => h.by === es[0].id), 'it bursts on her');
   for (const q of es) { const n = by(w2, 'lemurBurst').filter((h) => h.by === q.id).length; assert.ok(n <= 2 * (pops.get(q.id) || 0), `${q.id}: ${n} blows in ${pops.get(q.id) || 0} bursts`); }
 });
-test('Puppet Burst: a cascade across the troupe, nearest her first, each pop 0.4-0.6 s after the last; the ring marked before each pop; apart it cannot be struck; pieces out and back are projectiles; one cascade per 14+ s', () => {
+test('Puppet Burst: a cascade across the troupe, nearest her first, each pop 0.4-0.6 s after the last; the ring marked before each pop; apart it cannot be struck; pieces out and back are projectiles; one cascade per 14+ s', () => { // (Tim, 2026-12-17: it can be struck while it reforms)
   const w = world({ player: { x: 21, y: 20 } }), es = troupe(w, 4, { key: keyOf('rowdy', 'cas') }); for (const e of es) e.hp = e.maxHp = 1e6;
-  const starts = [], pops = []; let ringFirst = true, apartOk = true, maxPieces = 0;
+  const starts = [], pops = []; let ringFirst = true, apartOk = true, maxPieces = 0, reformOpen = false;
   run(w, 45, (t) => { w.player.hp = 1e6;
     for (const e of es) { const s = e.pack;
       if (s?.attack === 'lemurBurst' && s.phase === 'windup' && !e._b) { e._b = 1; starts.push({ id: e.id, t, d: Math.hypot(e.x - w.player.x, e.y - w.player.y) }); if (!e.lemurFx.marks.some((q) => q.on && q.kind === 'ring')) ringFirst = false; }
       if (s?.attack !== 'lemurBurst') e._b = 0;
-      if (e.lemurApart) { if (!e.untargetable) apartOk = false; if (!e._p) { e._p = 1; pops.push(t); } } else e._p = 0;
+      if (e.lemurApart) { const home = e.lemurFx.pieces.some((q) => q.on && q.stage === 'back'); if (home ? e.untargetable : !e.untargetable) apartOk = false; if (home) reformOpen = true; if (!e._p) { e._p = 1; pops.push(t); } } else e._p = 0;
       maxPieces = Math.max(maxPieces, e.lemurFx?.pieces.filter((q) => q.on).length || 0); } });
-  assert.ok(starts.length >= 4, `bursts ${starts.length}`); assert.ok(ringFirst, 'the ring is marked from the wind-up'); assert.ok(apartOk, 'apart: untargetable');
+  assert.ok(starts.length >= 4, `bursts ${starts.length}`); assert.ok(ringFirst, 'the ring is marked from the wind-up'); assert.ok(apartOk, 'flying out: untargetable; coming home: open to a blow'); assert.ok(reformOpen);
   assert.equal(maxPieces, PIECES.length); assert.equal(lemurPools(es[0]).pieces.length, LEMUR_CAPS.pieces);
   const first = []; for (const q of starts) if (q.t - starts[0].t < 4) first.push(q);
   assert.ok(first.length >= 2, 'a cascade, not one'); for (let i = 1; i < first.length; i++) assert.ok(first[i].t - first[i - 1].t >= LEMUR.burst.gap[0] - .05, `spaced ${first[i].t - first[i - 1].t}`);
@@ -396,6 +431,28 @@ test('Puppet Burst: deterministic, a dodge between pops takes none, no single bl
   const w = world(), [e] = troupe(w, 1, { key: 'SN' }); const P = lemurPools(e).pieces; for (const q of P) Object.assign(q, { on: true, stage: 'hold', dx: 1, dy: 1, z: .5, lf: 1, lu: .5, spin: 2 }); e.lemurApart = true; e.untargetable = true;
   resetLemurRuntime(e); assert.ok(P.every((q) => !q.on && q.dx === 0 && q.lf === 0)); assert.ok(!e.lemurApart && !e.untargetable);
   for (const q of P) q.on = true; e.lemurApart = true; snapPieces(e); assert.ok(P.every((q) => !q.on));
+});
+test('Puppet Burst counter window (Tim, 2026-12-17): flying out it cannot be struck; once its pieces turn home it can, and a blow then scatters fur and leaves it dazed once whole; the harder pop and pieces stay under a fifth of a par build', () => {
+  const w = world({ player: { x: 21, y: 20 } }), es = troupe(w, 2, { key: keyOf('rowdy', 'rh') }); for (const e of es) { e.packAttacks = ['lemurSlap']; e.hp = e.maxHp = 1e6; }
+  let outShut = true, opened = null; run(w, 20, () => { w.player.hp = 1e6; for (const e of es) { if (!e.lemurApart) continue; const home = e.lemurFx.pieces.some((q) => q.on && q.stage === 'back');
+    if (!home && !e.untargetable) outShut = false; if (home && !opened) { opened = e; assert.equal(e.untargetable, false); const g: any = { enemies: w.enemies, save: freshSave() }; lemurLandHit(g, e, 5, 0, true); assert.ok(e.lemurReformHit, 'struck as it reforms'); assert.ok(e.lemurFx.puffs.some((q) => q.on && q.kind === 'poof'), 'a scatter of fur'); } }
+    if (opened && !opened.lemurApart && opened._dz == null) { opened._dz = opened.lemurPose; opened._rec = opened.pack?.phase === 'recover' ? opened.pack.t : 0; } });
+  assert.ok(outShut, 'out and holding: untargetable'); assert.ok(opened, 'a reform came'); assert.equal(opened._dz, 'stagger', 'dazed once whole'); assert.ok(opened._rec > LEMUR_ATTACKS.lemurBurst.recover, 'a longer recovery');
+  const e: any = { lemurApart: false }; assert.equal(lemurReformHit(e), false, 'whole: no counter');
+  assert.ok(LEMUR.burst.popShare >= .4 && LEMUR.burst.pieceShare >= .18, 'a real nuisance'); assert.ok(LEMUR.burst.popShare < 1 && LEMUR.burst.pieceShare < LEMUR.burst.popShare);
+  for (const ring of [3, 20, 60]) { const c: any = createCombatant('lemur', 1, 1); lemurFromSpawn(c, {}); regionalScale(c, { ring, hpMultiplier: 1, damageMultiplier: 1, xpMultiplier: 1 }); const pop = Math.ceil(c.damage * LEMUR.burst.popShare); if (ring === 3) assert.ok(pop <= 61.5 / 5, `ring 3 pop ${pop}`); }
+});
+test('Close View round 3 (Tim, 2026-12-17): one skin through each limb and the tail, never across a piece the burst throws apart; every piece meets the body at a wooden bead', () => {
+  const PIECE = { head: 'head', jaw: 'head', pelvis: 'torso', chest: 'torso', upperL: 'armL', foreL: 'armL', handL: 'armL', upperR: 'armR', foreR: 'armR', handR: 'armR', thighL: 'legL', shinL: 'legL', footL: 'legL', thighR: 'legR', shinR: 'legR', footR: 'legR',
+    upperL2: 'armL2', foreL2: 'armL2', upperR2: 'armR2', foreR2: 'armR2', thighL2: 'legL2', shinL2: 'legL2', thighR2: 'legR2', shinR2: 'legR2', heldFruit: 'held', heldSnow: 'held' };
+  for (let i = 0; i < 7; i++) PIECE['tail' + i] = 'tail';
+  const name = (i) => LEMUR_SKELETON.names[i], bead = [(LEMUR_CV_LOOK.bead >> 16 & 255) / 255, (LEMUR_CV_LOOK.bead >> 8 & 255) / 255, (LEMUR_CV_LOOK.bead & 255) / 255];
+  for (const tier of ['full', 'balanced', 'low']) { const m = lemurMesh(tier, 1, 2), S = m.skin, Cc = m.colors; let blended = 0; const beads = new Set();
+    for (let v = 0; v < m.vertexCount; v++) { const a = name(S[v * 4]), b = name(S[v * 4 + 2]), w = S[v * 4 + 3];
+      if (w > 0 && a !== b) { blended++; assert.equal(PIECE[a], PIECE[b], `${tier}: a skin across ${a} and ${b}`); }
+      if (Math.abs(Cc[v * 3] - bead[0]) < 1e-3 && Math.abs(Cc[v * 3 + 1] - bead[1]) < 1e-3 && Math.abs(Cc[v * 3 + 2] - bead[2]) < 1e-3) beads.add(PIECE[a]); }
+    assert.ok(blended > 50, `${tier}: limbs bend in one skin (${blended})`);
+    for (const p of ['head', 'armL', 'armR', 'legL', 'legR', 'tail', 'armL2', 'armR2', 'legL2', 'legR2']) assert.ok(beads.has(p), `${tier}: ${p} has its bead`); }
 });
 test('Puppet Burst art: pieces carry whole body parts (head, torso, arms, legs, tail) away and back with every link intact, in both views; the swell and wobble only without reduced motion', () => {
   assert.deepEqual(PIECES, ['head', 'torso', 'armL', 'armR', 'legL', 'legR', 'tail']); assert.equal(LEM_PIECES.length, PIECES.length);

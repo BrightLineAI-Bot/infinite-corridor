@@ -16,6 +16,7 @@ const TAU = Math.PI * 2;
 export const LEMUR_DANGER = Object.freeze({ fill: "rgba(255,80,190,.18)", fillStrong: "rgba(255,80,190,.32)", edge: "rgba(255,130,210,.72)" });
 export const LEMUR_PUSH = Object.freeze({ fill: "rgba(140,220,255,.16)", edge: "rgba(160,230,255,.7)" });
 export const LEMUR_CATCH = Object.freeze({ edge: "rgba(255,196,80,.85)", fill: "rgba(255,196,80,.14)" });
+export const LEMUR_STRIKE = Object.freeze({ fill: "rgba(255,206,90,.32)", edge: "rgba(255,226,140,.95)" }); // the reforming point once it can be struck: hit it now
 // Its parts' thickness (tiles at scale 1): torso, belly, neck, head, ear, eye, upper arm, forearm, hand, thigh, shin, foot, tail.
 export const LEMUR_FORM = Object.freeze({ squash: .55, torso: .13, rump: .145, belly: .075, neck: .075, head: .118, ear: .046, eye: .039, pupil: .016, upper: .04, fore: .033, hand: .032, thigh: .065, shin: .04, foot: .03, tail: .036, tailTip: .024, swell: .28, wobble: .07,
   outline: "rgba(20,16,14,.85)", seam: "#f6efe2", shade: "rgba(10,8,6,.18)", glint: "#ffffff" });
@@ -200,8 +201,11 @@ export function drawLemurGround(ctx, e, s, now, opts = {}) {
       ctx.strokeStyle = D.edge; ctx.globalAlpha = pulse; ctx.lineWidth = Math.max(1, s * .03); ctx.stroke(); ctx.globalAlpha = 1; }
     else if (q.kind === "cone") { const C = q.water ? LEMUR_PUSH : D, a = Math.atan2(q.ay, q.ax), half = (q.arc || 40) / 2 * Math.PI / 180, x0 = X(q.x), y0 = Y(q.y);
       ctx.fillStyle = C.fill; ctx.beginPath(); ctx.moveTo(x0, y0); for (let i = 0; i <= 10; i++) { const b = a - half + half * 2 * i / 10; ctx.lineTo(x0 + Math.cos(b) * q.len * s, y0 + Math.sin(b) * q.len * s * LEMUR_FORM.squash * 1.6); } ctx.closePath(); ctx.fill(); ctx.strokeStyle = C.edge; ctx.globalAlpha = pulse; ctx.lineWidth = Math.max(1, s * .03); ctx.stroke(); ctx.globalAlpha = 1; }
-    else if (q.kind === "ring" && q.reform) { // where it reforms: a faint dashed ring, and a faint line from each piece back to it
-      ctx.setLineDash?.(TOSS_DASH); ctx.strokeStyle = "rgba(255,240,210,.55)"; ctx.lineWidth = Math.max(1, s * .02); ctx.beginPath(); ctx.ellipse(X(q.x), Y(q.y), q.r * s, q.r * s * .55, 0, 0, TAU); ctx.stroke(); ctx.setLineDash?.(NO_DASH);
+    else if (q.kind === "ring" && q.reform) { // where it reforms: a faint dashed ring, and a faint line from each piece back to it; once
+      // they turn for home (it can be struck now) the ring fills and brightens to the "strike here" amber, pulsing unless reduced
+      let home = false; for (const p of F2.pieces || []) if (p.on && p.stage === "back") { home = true; break; }
+      if (home) { ctx.fillStyle = LEMUR_STRIKE.fill; ctx.beginPath(); ctx.ellipse(X(q.x), Y(q.y), q.r * s * (quiet ? 1 : 1 + .12 * Math.sin(t * 16)), q.r * s * .55 * (quiet ? 1 : 1 + .12 * Math.sin(t * 16)), 0, 0, TAU); ctx.fill(); ctx.strokeStyle = LEMUR_STRIKE.edge; ctx.lineWidth = Math.max(1.5, s * .035); ctx.stroke(); }
+      else { ctx.setLineDash?.(TOSS_DASH); ctx.strokeStyle = "rgba(255,240,210,.55)"; ctx.lineWidth = Math.max(1, s * .02); ctx.beginPath(); ctx.ellipse(X(q.x), Y(q.y), q.r * s, q.r * s * .55, 0, 0, TAU); ctx.stroke(); ctx.setLineDash?.(NO_DASH); }
       for (const p of F2.pieces || []) { if (!p.on || p.stage === "out") continue; const d = Math.hypot(p.dx, p.dy) || 1, ex = q.r * p.dx / d, ey = q.r * p.dy / d; // from the ring's edge, once it is coming home
         ctx.strokeStyle = p.stage === "back" ? "rgba(255,240,210,.42)" : "rgba(255,240,210,.2)"; ctx.beginPath(); ctx.moveTo(X(q.x + ex), Y(q.y + ey * .55)); ctx.lineTo(X(q.x + p.dx), Y(q.y + p.dy)); ctx.stroke(); } } // (to its shadow: a path on the ground, as the Close View's floor takes it too)
     else if (q.kind === "ring") { const r = q.r * s; if (q.shadow) { oval(ctx, X(q.x), Y(q.y), r * Math.min(1, .3 + q.t * 1.2), r * .5 * Math.min(1, .3 + q.t * 1.2), 0, "rgba(0,0,0,.35)"); }
