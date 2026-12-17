@@ -30,7 +30,8 @@ import { mantleHeld, mantleOn, mantleResting, WATCHER_MANTLE } from "./watcher-m
 import { WATCHER_ARC } from "./watcher-arc.ts";
 import { BUTTON_ITEMS, PRESETS, assignPresetItem, SLOTS } from "./spell-slots.ts";
 import { lensHeld, CROWN } from "./crown-finale.ts";
-import { tabRowHints, menuTabs, rememberMenuTab, markSection, sectionHeadEl, SPIDER_NAME, MATERIAL_WORDS } from "./menu-shell.ts";
+import { tabRowHints, menuTabs, rememberMenuTab, markSection, sectionHeadEl, SPIDER_NAME, MATERIAL_WORDS, menuAt, newMark, seenNow, listSearch } from "./menu-shell.ts";
+import { menuNew, gearSeenKey } from "./atlas-view.ts";
 // main.ts's own names, and the other menus', bound once by main.ts (bindMenus), before any panel can open; all are
 // constants and functions that never change after load.
 let uiButton, ctl, fixedWidth, gearIcon, equipCarried, equipSlung, swapPresetNow, compareChips, ITEM_ICONS, body, panel, game,
@@ -55,10 +56,12 @@ let packTab=PACK_TABS.some(([id])=>id===menuTabs.pack&&id!=='forge')?menuTabs.pa
 export var gearPick=null; // release 469: the pieces chosen to salvage (null: not choosing)
 // main.ts clears the pick on Resume and on Back from salvage picking (resume, menuSubView); an import cannot be assigned.
 export const packState={get gearPick(){return gearPick},set gearPick(v){gearPick=v}};
+let gearFresh=null; // menus phase 7: the pieces new when the Gear tab was opened
 let wardrobe=null; // the open Wardrobe's preview (wardrobe.ts mountWardrobe), released whenever the Pack shows anything else
 export function closeWardrobe(){wardrobe?.dispose();wardrobe=null}
 export function packTabBar(current){closeWardrobe();const bar=document.createElement('nav');bar.className='codex-tabs pack-tabs section-tabs';bar.setAttribute('aria-label','Pack');
- for(const[id,label]of PACK_TABS){const b=uiButton(label,()=>id==='forge'?openForge():openPack(id));if(id===current)b.setAttribute('aria-current','page');bar.append(b)}
+ const newGear=current!=='gear'&&menuNew(save,'gear').length>0; // menus phase 7: a piece carried and not yet looked at
+ for(const[id,label]of PACK_TABS){const b=uiButton(label,()=>id==='forge'?openForge():openPack(id));if(id===current)b.setAttribute('aria-current','page');else if(id==='gear')newMark(b,newGear);bar.append(b)}
  tabRowHints(bar); // menu phase 1: scrolls sideways when the labels do not fit (large text)
  markSection(panel,'pack',current);rememberMenuTab('pack',current); // menus phase 4: the Pack section, its tab kept on this device
  return bar}
@@ -68,6 +71,7 @@ export function openPack(tab) {
   closeViewLookSet(game, false, true); // a menu ends Look mode
   if (typeof tab === "string" && PACK_TABS.some(([id]) => id === tab && id !== "forge")) packTab = tab; // a click event is not a tab
   if (packTab === "forge") packTab = "gear";
+  if (packTab === "gear" && (!gearFresh || !(panel.open && menuAt?.dialog === panel && menuAt.section === "pack" && menuAt.tab === "gear"))) { gearFresh = new Set(menuNew(save, "gear")); seenNow("gear"); } // menus phase 7: new at this look, kept while the Gear redraws under your taps
   pauseForOverlay();
   if (pausePanel.open) pausePanel.close();
   body.replaceChildren(sectionHeadEl("pack"), packTabBar(packTab)); // menus phase 4: the section's header, then its tabs: one sticky block
@@ -286,7 +290,9 @@ export function openPack(tab) {
   tierFilter.onchange = () => { inventoryView.tier = tierFilter.value; openPack(); };
   sortFilter.onchange = () => { inventoryView.sort = sortFilter.value; openPack(); };
   inventoryTools.append(slotFilter, tierFilter, sortFilter);
-  body.append(inventoryTools);
+  const carried = save.inventory.filter((q) => q && typeof q === "object" && ["primary", "secondary", "armor", "charm"].includes(q.slot)).length;
+  if (!carried) { const p = document.createElement("p"); p.className = "options-note list-empty"; p.textContent = `Nothing carried. What you find, win or buy is carried here, up to ${EQUIPMENT_CAPACITY} pieces.`; body.append(p); } // menus phase 7: an empty state
+  else body.append(inventoryTools);
   // Release 469: Select all, tap a card to leave it out, then salvage the rest. The choice lasts while the Pack is open.
   gearPick = gearPick ? new Set([...gearPick].filter((q) => save.inventory.includes(q))) : null;
   const visibleItems = save.inventory.map((item, index) => ({ item, index }))
@@ -296,19 +302,24 @@ export function openPack(tab) {
     .sort((a,b) => inventoryView.sort === "name" ? a.item.name.localeCompare(b.item.name)
       : inventoryView.sort === "slot" ? a.item.slot.localeCompare(b.item.slot) || itemScore(b.item)-itemScore(a.item)
       : inventoryView.sort === "power" ? b.item.power-a.item.power : itemScore(b.item)-itemScore(a.item));
-  { const bar = document.createElement("div"); bar.className = "inventory-tools";
-    if (!gearPick) bar.append(uiButton("Select all", () => { gearPick = new Set(visibleItems.map((q) => q.item)); openPack(); }));
+  const list = document.createElement("div"); list.className = "carried-list";
+  const find = carried ? listSearch("gear", list, { rows: ".inventory-card", label: "Search carried gear", placeholder: "Search carried gear", none: "No piece carried goes by those words." }) : null; // menus phase 7
+  const shownItems = () => [...list.querySelectorAll(".inventory-card:not([hidden])")].map((r) => save.inventory[Number(r.dataset.i)]).filter(Boolean); // menus phase 7: Select all takes only what the search leaves shown
+  if (carried) { const bar = document.createElement("div"); bar.className = "inventory-tools";
+    if (!gearPick) bar.append(uiButton("Select all", () => { gearPick = new Set(shownItems()); openPack(); }));
     else { const n = gearPick.size, iron = [...gearPick].reduce((t, q) => t + (SMITHY.salvage.iron[itemTier(q)] ?? 1), 0) /* the same table salvage pays from */, go = uiButton(`Salvage selected (${n}) · ${salvageYieldText(save, iron)}`, () => { const r = salvageInventoryItems(save, [...gearPick]); gearPick = null; game.message = `Salvaged ${r.count} piece${r.count === 1 ? "" : "s"} for ${salvagePaidText(save, r)}.`; persist(); openPack(); }); go.disabled = !n; ctl(go, "danger"); /* 2026-11-18: in the chosen yield (smithy.ts SALVAGE_YIELD) */
       const tip = document.createElement("span"); tip.className = "options-note"; tip.textContent = "Tap a piece to leave it out (or put it back).";
-      bar.append(go, uiButton("Select all", () => { gearPick = new Set(visibleItems.map((q) => q.item)); openPack(); }), uiButton("Cancel", () => { gearPick = null; openPack(); }), tip); }
-    body.append(bar); }
+      bar.append(go, uiButton("Select all", () => { gearPick = new Set(shownItems()); openPack(); }), uiButton("Cancel", () => { gearPick = null; openPack(); }), tip); }
+    if (gearPick) find.querySelector("input").disabled = true; // the search holds still while pieces are picked, so nothing hidden is picked
+    body.append(bar, find); }
+  if (carried && !visibleItems.length) { const p = document.createElement("p"); p.className = "options-note list-empty"; p.textContent = "Nothing carried matches these choices."; body.append(p); }
   for (const { item, index: i } of visibleItems) {
     if (!["primary", "secondary", "armor", "charm"].includes(item.slot))
       continue;
     const row = document.createElement("div"),title=document.createElement("strong"),comparison=document.createElement("div");
-    row.className = "item inventory-card";comparison.className="item-comparison";
+    row.className = "item inventory-card";row.dataset.i = String(i);comparison.className="item-comparison";
     if (gearPick) { const on = gearPick.has(item); row.style.outline = on ? "2px solid #f0c070" : "1px dashed #4a4a44"; row.style.opacity = on ? "1" : ".6"; row.style.cursor = "pointer"; row.onclick = (ev) => { if (ev.target.closest("button")) return; if (gearPick.has(item)) gearPick.delete(item); else gearPick.add(item); openPack(); }; } // release 469
-    title.textContent = `${itemTier(item).toUpperCase()} · ${item.name} · ${item.slot}`;
+    title.textContent = `${itemTier(item).toUpperCase()} · ${item.name} · ${item.slot}`; if (gearFresh?.has(gearSeenKey(item))) newMark(title, true); // menus phase 7: new
     compareChips(comparison,compareItemStats(item,save.equipment[item.slot]),true); // menus phase 2: only what differs from what you wear
     row.append( // menu phase 3: Salvage (danger) · To sling · Equip (advance), Equip at the thumb's edge
       title,
@@ -325,8 +336,9 @@ export function openPack(tab) {
         openPack();
       }), "go")),
     );
-    body.append(row);
+    list.append(row);
   }
+  body.append(list); find?.apply();
   }catch(error){packSectionFailed("Carried equipment",error)}
   if (!panel.open) panel.showModal();
 }

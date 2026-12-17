@@ -45,7 +45,7 @@ test("the Wayfarer moved from the Pack: its readouts, the five attributes with I
   assert.match(w, /arcanumShell\('wayfarer',/);
   assert.match(w, /wayfarerDials\(\{maxHp:save\.maxHp,maxStamina:save\.maxStamina,reduction:d\.damageReduction,/);
   assert.match(w, /for\(const stat of STATS\)/);
-  assert.match(w, /uiButton\('Increase',\(\)=>\{menuSound\('confirm'\);game\.allocate\(stat\);persist\(\);openWayfarer\(\)\}\);up\.className='ctl-go wf-up'/);
+  assert.match(w, /uiButton\('Increase',\(\)=>\{game\.allocate\(stat\);persist\(\);openWayfarer\(\)\}\);up\.className='ctl-go wf-up'/);
   assert.match(w, /if\(pts\)\{const up=uiButton\('Increase'/, "Increase only while points wait");
   assert.match(w, /journeyStats\(save\)/);
   for (const stat of ["Might", "Finesse", "Focus", "Vigor", "Resolve"]) assert.match(arcanum, new RegExp(`\\b${stat}:"`), stat);

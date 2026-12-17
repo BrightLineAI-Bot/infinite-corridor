@@ -28,7 +28,7 @@ import { deedsKnown } from "./hidden-deeds.ts";
 import { questLeads } from "./quest-places.ts";
 import { rumourLeads } from "./leads.ts";
 import { ARCANA_UNLOCKS, arcanaHas, READING_ORDER, inArcanaHome, READINGS, ensureLore, bookProgress, readingKnown } from "./lore.ts";
-import { QUEST_PAGE, questKind, questWhere, questGroups, questTabsShown, questTabPick, questTracked, WORLD_PAGE, worldTabPick, questModeOf, worldModeOf, journalSection, atlasPlaces, ATLAS_ZOOM, bestiaryRow, portraitCrop, BESTIARY, bestiaryCounts, bestiaryKeeps, bestiaryGroups, bestiaryLine, bestiaryKillLine } from "./atlas-view.ts";
+import { QUEST_PAGE, questKind, questWhere, questGroups, questTabsShown, questTabPick, questTracked, WORLD_PAGE, worldTabPick, questModeOf, worldModeOf, journalSection, atlasPlaces, ATLAS_ZOOM, bestiaryRow, portraitCrop, BESTIARY, bestiaryCounts, bestiaryKeeps, bestiaryGroups, bestiaryLine, bestiaryKillLine, MENU_SEEN, menuNew, questSeenKey, storySeenKey } from "./atlas-view.ts";
 import { GLIMPSE_ORDER, glimpseAllowed, witnessedGlimpses, GLIMPSES } from "./glimpses.ts";
 import { paintRule } from "./glimpse-render.ts";
 import { eldersHeard, elderProgress, ruleRows } from "./elders.ts";
@@ -54,7 +54,7 @@ import { secondNext, SECOND_WAYFARER, secondFound, secondBegun, SECOND_FOOTPRINT
 import { ilseMet, ILSE_MEETINGS } from "./ilse.ts";
 import { provingGroundAccess } from "./proving-ground-handoff.ts";
 import { yardOffer, TRAINING_YARD, yardSetup, yardRequest } from "./training-yard.ts";
-import { tabRowHints, menuTabs, rememberMenuTab, markSection, menuSound, fillSectionHead, SPIDER_NAME, MATERIAL_WORDS, infoFold } from "./menu-shell.ts";
+import { tabRowHints, menuTabs, rememberMenuTab, markSection, fillSectionHead, SPIDER_NAME, MATERIAL_WORDS, infoFold, newMark, seenNow, listSearch, jumpChips } from "./menu-shell.ts";
 // main.ts's own names, and the other menus', bound once by main.ts (bindMenus), before any panel can open. They are
 // constants and functions; the few values that change after load are read through `live` (main.ts).
 let uiButton, ctl, save, game, journal, settings, $, pausePanel, atlas, mapView, rememberGuidance, chooseGuidance,
@@ -125,6 +125,7 @@ export function questBoard(page=true){
 function questCard(e,sub,{tracked=false}={}){
   const T=QUEST_PAGE.tracked,card=document.createElement("article"),head=document.createElement("div"),t=document.createElement("strong"),tag=document.createElement("span");
   card.className=`quest-card${tracked?" is-tracked":e.current?" is-current":""}`;head.className="quest-head";t.textContent=e.title;tag.className="quest-tag";tag.textContent=e.tag||questKind(e.kind).tag;head.append(t,tag);card.append(head);
+  if(!tracked&&questFresh?.has(questSeenKey(e)))newMark(t,true); // menus phase 7: new and unseen
   const [next,...more]=sentences(e.detail);
   if(next){const p=document.createElement("p");p.className="quest-next";p.textContent=next;card.append(p)}
   const where=questWhere(e,game.rx,game.ry);if(where){const p=document.createElement("p");p.className="quest-where";p.textContent=where;card.append(p)}
@@ -135,6 +136,30 @@ function questCard(e,sub,{tracked=false}={}){
 }
 function questEmpty(out,text){const p=document.createElement("p");p.className="options-note quest-empty";p.textContent=text;out.append(p)}
 function questSubhead(out,text){const h=document.createElement("h4");h.className="quest-subhead";h.textContent=text;out.append(h)}
+// Menus phase 7: the "new" dots on the Quests page (atlas-view.ts MENU_SEEN). A row's key is questSeenKey; a story's step is its
+// title and how far it has gone (storySteps, the counts the Stories cards show). questNews: the unseen rows per sub-tab, for the
+// hub's tile and the sub-tab row; the first time it runs on a journey (menuSeen.quests null) everything on the page is taken as seen.
+let questFresh=null,storyFresh=null; // the unseen keys of the sub-tab being drawn, only while it is drawn
+const questDrawn={tab:null,fresh:null}; // the sub-tab last drawn and what was new on it
+function storySteps(){
+  const out=[],put=(title,n)=>{if(n>0)out.push(storySeenKey(title,n))};
+  for(const id of THREAD_ORDER){const T=THREADS[id];put(T.title,Math.min(threadFound(save,id).length,T.pieces.length))}
+  put("The Seven Bells",bellsRung(save).split("").filter(Boolean).length);
+  put("The Surveyor's Chain",Array.isArray(save.lore?.surveyor?.links)?save.lore.surveyor.links.length:0);
+  put(TORN_PAGES.title,pagesFound(save).length);put("Ilse",ilseMet(save).split("").filter(Boolean).length);
+  { const glimpses=GLIMPSE_ORDER.filter((id)=>glimpseAllowed(id,settings.familySafe));put("Glimpses",witnessedGlimpses(save).filter((id)=>glimpses.includes(id)).length); }
+  put("Scrapbook",ensureMarginalia(save).found.length);
+  return out;
+}
+function questKeys(board){
+  const g=questGroups(board),out={};for(const tab of MENU_SEEN.questTabs)out[tab]=(g[tab]||[]).map(questSeenKey);
+  out.stories.push(...storySteps());return out;
+}
+export function questNews(board=questBoard()){
+  const keys=questKeys(board);
+  if(!Array.isArray(save.menuSeen?.quests))seenNow("quests",Object.values(keys).flat()); // first look: all seen
+  return Object.fromEntries(MENU_SEEN.questTabs.map((tab)=>[tab,menuNew(save,"quests",keys[tab]).length]));
+}
 const QUEST_TAB_KEY="corridor-quest-tab"; // the last sub-tab: a per-device convenience, never the save
 let questTab=(()=>{try{return localStorage.getItem(QUEST_TAB_KEY)}catch{return null}})();
 function renderQuests(out,{sub=null,focus=null}={}){
@@ -143,18 +168,23 @@ function renderQuests(out,{sub=null,focus=null}={}){
   if(tab!==questTab){questTab=tab;try{localStorage.setItem(QUEST_TAB_KEY,tab)}catch{}}
   { const box=document.createElement("section"),h=document.createElement("h3"),e=questTracked(board)||questTrackedOther();box.className="quest-tracked";h.textContent=QUEST_PAGE.tracked.title;box.append(h); // the quest the compass follows
     if(e)box.append(questCard(e,tab,{tracked:true}));else questEmpty(box,QUEST_PAGE.tracked.none);out.append(box); }
+  const news=questNews(board),keys=questKeys(board),again=journal.open&&questDrawn.tab===tab&&!!questModeOf(journalMode),fresh=again?questDrawn.fresh:new Set(menuNew(save,"quests",keys[tab]||[])); // menus phase 7: the rows new at this look, kept while the page redraws under a tap
+  questDrawn.tab=tab;questDrawn.fresh=fresh;
   const nav=document.createElement("div");nav.className="codex-tabs arc-subtabs quest-subtabs";
-  for(const[id,label]of shown){const b=uiButton(label,()=>openJournal(`quests:${id}`));if(id===tab)b.setAttribute("aria-current","page");nav.append(b)}
+  for(const[id,label]of shown){const b=uiButton(label,()=>openJournal(`quests:${id}`));if(id===tab)b.setAttribute("aria-current","page");else newMark(b,news[id]>0);nav.append(b)}
   out.append(nav);tabRowHints(nav);
   const body=document.createElement("div");body.className="quest-group";out.append(body);
+  questFresh=storyFresh=fresh;try{
   const cards=(list)=>{for(const e of list)body.append(questCard(e,tab))},kind=(list,k)=>list.filter((e)=>e.kind===k),not=(list,k)=>list.filter((e)=>e.kind!==k);
   if(tab==="arcs")renderArcs(body,groups.arcs,focus);
   else if(tab==="quests"){cards(groups.quests);if(!groups.quests.length)questEmpty(body,QUEST_PAGE.empty.quests)}
-  else if(tab==="stories"){cards(groups.stories);renderArcana(body)}
+  else if(tab==="stories"){const find=listSearch("stories",body,{rows:".arcana-card,.quest-card",heads:":scope > h3",label:"Search the stories",placeholder:"Search stories",none:"No story holds those words."});body.append(find);cards(groups.stories);renderArcana(body);find.after(jumpChips(journal,[...body.querySelectorAll(":scope > h3")].map((h)=>[h.textContent,h])));find.apply()} // menus phase 7: a search and a jump to each part
   else if(tab==="relics")renderRelics(body,groups.relics);
   else if(tab==="region"){const ch=kind(groups.region,"challenge");cards(not(groups.region,"challenge"));if(ch.length){questSubhead(body,"Unfinished challenges you have found");cards(ch)}if(!groups.region.length)questEmpty(body,QUEST_PAGE.empty.region);renderDeep(body)}
   else if(tab==="rumours"){const ms=kind(groups.rumours,"milestone");cards(not(groups.rumours,"milestone"));if(ms.length){questSubhead(body,"Milestones");cards(ms)}if(!groups.rumours.length)questEmpty(body,QUEST_PAGE.empty.rumours)}
   else if(tab==="done")for(const e of done)body.append(questCard(e,tab));
+  }finally{questFresh=storyFresh=null}
+  if(keys[tab])seenNow("quests",keys[tab]); // menus phase 7: what this sub-tab shows is seen now
   if(focus)requestAnimationFrame(()=>{const t=body.querySelector(`[data-focus="${focus}"]`);if(t&&journal.open)journal.scrollTop+=t.getBoundingClientRect().top-journal.getBoundingClientRect().top-72});
 }
 // Main arcs: each arc under its name, its lead as a card, then its whole page (the old Journal tab) behind one fold, opened when it
@@ -272,7 +302,7 @@ const ARCANA_BANDS = { near: "crossings near the Refuge", middle: "crossings of 
 // the Readings still missing; otherwise the band words as before. The count names its unit ("5 of 7 bells rung").
 function arcanaCard(out, title, count, total, where, read, ending, open = false, hint = null) {
   const card = document.createElement("article"), h = document.createElement("h4"), meta = document.createElement("p"), dots = document.createElement("p");
-  card.className = "item arcana-card"; h.textContent = title; meta.className = "options-note";
+  card.className = "item arcana-card"; h.textContent = title; meta.className = "options-note"; if (storyFresh?.has(storySeenKey(title, Math.min(count, total)))) newMark(h, true); // menus phase 7
   const unit = hint?.unit || "found", home = hint?.home && hint.where, here = home && inArcanaHome(hint.id, game.rx, game.ry) ? " · you are in that region now" : "", pages = hint?.id === "pages" && hint.where;
   if (home || pages) where = hint.where;
   meta.textContent = count >= total ? `Complete · ${total} of ${total} ${hint?.unit || ""}`.trim() : count ? `${count} of ${total} ${unit} · ${home ? `the rest most likely lie ${where}` : pages ? `still to find: ${where}` : `the rest lie in ${where}`}${here}` : `Not begun · ${home ? `most likely ${where}` : pages ? `one in each Reading: ${where}` : `look in ${where}`}${here}`;
@@ -300,8 +330,8 @@ function renderArcana(out){
   const pages=pagesFound(save);arcanaCard(out,TORN_PAGES.title,pages.length,READING_ORDER.length,hints.pages.where,pages.map((r)=>[READINGS[r]?.name||r,PAGE_TEXT[r]||""]),pages.length>=READING_ORDER.length?PAGES_FINAL:null,false,hints.pages);
   const met=ilseMet(save).split("").filter(Boolean),meetings=Object.keys(ILSE_MEETINGS);arcanaCard(out,"Ilse",met.length,meetings.length,"lit roads, now and then",met.map((k)=>[ILSE_MEETINGS[k]?.name||"Ilse",(ILSE_MEETINGS[k]?.lines||[]).join(" ")]),null);
   const glimpses=GLIMPSE_ORDER.filter((id)=>glimpseAllowed(id,settings.familySafe)),seen=witnessedGlimpses(save).filter((id)=>glimpses.includes(id));
-  const g=document.createElement("article"),gh=document.createElement("h4"),gp=document.createElement("p");g.className="item arcana-card";gh.textContent="Glimpses";gp.className="options-note";gp.textContent=`${seen.length} of ${glimpses.length} seen · through other eyes, anywhere in the Corridor. The Reciter's Tome replays them.`;g.append(gh,gp);out.append(g);
-  { const found=ensureMarginalia(save).found,sb=document.createElement("article"),st=document.createElement("h4"),sp=document.createElement("p");sb.className="item arcana-card scrapbook";st.textContent=`Scrapbook · ${found.length} of ${Object.keys(MARGINALIA).length} marginalia`;sp.className="options-note";sp.textContent=found.length?found.map((id)=>`${MARGINALIA[id].name}: ${MARGINALIA[id].text}`).join(" · "):`From Infinite IV, Margin Wardens in the crossings offer marginalia: rules that hold for one crossing. Each one you take is kept here, to paste in as you enter.`;sb.append(st,sp);out.append(sb); } // release 459; menus phase 3: moved here from the Pack's Supplies
+  const g=document.createElement("article"),gh=document.createElement("h4"),gp=document.createElement("p");g.className="item arcana-card";gh.textContent="Glimpses";if(storyFresh?.has(storySeenKey("Glimpses",seen.length)))newMark(gh,true);gp.className="options-note";gp.textContent=`${seen.length} of ${glimpses.length} seen · through other eyes, anywhere in the Corridor. The Reciter's Tome replays them.`;g.append(gh,gp);out.append(g);
+  { const found=ensureMarginalia(save).found,sb=document.createElement("article"),st=document.createElement("h4"),sp=document.createElement("p");sb.className="item arcana-card scrapbook";st.textContent=`Scrapbook · ${found.length} of ${Object.keys(MARGINALIA).length} marginalia`;if(storyFresh?.has(storySeenKey("Scrapbook",found.length)))newMark(st,true);sp.className="options-note";sp.textContent=found.length?found.map((id)=>`${MARGINALIA[id].name}: ${MARGINALIA[id].text}`).join(" · "):`From Infinite IV, Margin Wardens in the crossings offer marginalia: rules that hold for one crossing. Each one you take is kept here, to paste in as you enter.`;sb.append(st,sp);out.append(sb); } // release 459; menus phase 3: moved here from the Pack's Supplies
 }
 // The Second Wayfarer (a main arc since menus phase 3): shown once the footprints are found (unknown until then).
 function renderSecondArc(out){
@@ -313,24 +343,26 @@ function renderSecondArc(out){
 // not yet found is never named, only counted in its group's dots. Each known one opens to its hint, how-to and where it came from.
 function renderTaught(out){
   const c=compendium(save),line=(cls,text)=>{const p=document.createElement("p");p.className=cls;p.textContent=text;return p};
-  out.append(uiButton("← The Reciter's Tome",()=>openJournal("tome")));
+  out.append(Object.assign(uiButton("← The Reciter's Tome",()=>openJournal("tome")),{className:"menu-back"})); // menus phase 7: a way back closes (main.ts's cue)
   const h=document.createElement("h3");h.textContent=c.title;out.append(h);
+  const find=listSearch("taught",out,{rows:".arcana-card > details",groups:".arcana-card",label:"Search what the Corridor taught you",placeholder:"Search abilities",none:"Nothing you know goes by those words."}),jumps=[];out.append(find); // menus phase 7: a search, and a jump to each group
   const pace=line("options-note compendium-pace","");const b=document.createElement("strong");b.textContent="Pace. ";pace.append(b,c.paceText);out.append(pace);if(c.mode)out.append(line("options-note",`Progression: ${c.mode.name}. Switch it in Options → Journeys.`));
   out.append(line("options-note",c.intro),line("options-note",c.before));
   if(c.ahead.length){const a=document.createElement("article"),ah=document.createElement("h4");a.className="item arcana-card";ah.textContent="Level-ups ahead";a.append(ah);for(const q of c.ahead)a.append(line("options-note",`${q.label}${q.note?` (${q.note})`:""}: ${q.names.join(", ")}`));out.append(a)}
   for(const g of c.groups){
-    const card=document.createElement("article"),gh=document.createElement("h4"),dots=line("compendium-dots",Array.from({length:g.total},(_,i)=>i<g.entries.length?"●":"○").join(" "));card.className="item arcana-card";gh.textContent=g.title;
+    const card=document.createElement("article");if(g.entries.length)jumps.push([g.title,card]);const gh=document.createElement("h4"),dots=line("compendium-dots",Array.from({length:g.total},(_,i)=>i<g.entries.length?"●":"○").join(" "));card.className="item arcana-card";gh.textContent=g.title;
     const more=g.entries.length-g.owned;dots.setAttribute("aria-label",`${g.entries.length} of ${g.total} known`);card.append(gh,line("options-note",`${g.owned} of ${g.total} yours${more?` · ${more} more known`:""}`),dots);
     for(const e of g.entries){const d=document.createElement("details"),sum=document.createElement("summary");sum.textContent=`${e.name} · ${e.label}`;d.append(sum);if(e.hint)d.append(line("options-note",e.hint));
       for(const[label,text]of[["How to",e.controls],["What it does",e.does],["How it came",e.obtained]])if(text){const p=line("",""),k=document.createElement("strong");k.textContent=`${label}. `;p.append(k,text);d.append(p)}
       if(e.state!=="rumoured")d.append(uiButton("How-to page",()=>openJournal(`howto:${e.id}`))); // Phase 4 (4A.3)
       card.append(d)}
     out.append(card)}
+  if(jumps.length>1)find.after(jumpChips(journal,jumps));find.apply();
 }
 // An ability's how-to page (docs/progression-design.md 4A.3; progression.ts howToPage): controls, what it does with the game's
 // own numbers, and where it came from. Only for what the player knows (never a spoiler); readable at any time.
 function renderHowTo(out,id){
-  out.append(uiButton("← What the Corridor Taught You",()=>openJournal("taught")));
+  out.append(Object.assign(uiButton("← What the Corridor Taught You",()=>openJournal("taught")),{className:"menu-back"}));
   const page=howToPage(save,id),h=document.createElement("h3");
   if(!page){h.textContent="How to";const p=document.createElement("p");p.className="options-note";p.textContent="Nothing known of this yet.";out.append(h,p);return}
   h.textContent=`How to: ${page.name}`;out.append(h);const g=document.createElement("p");g.className="options-note";g.textContent=page.group+(page.hint?` · ${page.hint}`:"");out.append(g);
@@ -343,11 +375,13 @@ function renderHowTo(out,id){
 // The Watcher's sigil as a watermark (the Watcher's arc, step 3b): the closed lid, the open eye, the stroke across and the tools
 // below, drawn faint in the paper's own colour, a little darker, behind the words of a thread's book ended third or later.
 const TOME_WATERMARK=`url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="-60 -70 120 160" fill="none" stroke="#8a7a62" stroke-opacity=".16" stroke-width="3.2" stroke-linecap="round"><path d="M-22 -52 Q0 -64 22 -52"/><circle r="30"/><path d="M-22 0 Q0 -16 22 0 Q0 16 -22 0Z"/><circle r="5" fill="#8a7a62" fill-opacity=".16"/><path d="M-50 30 L50 -30"/><path d="M-10 52 L10 62 L0 80 M10 42 L10 48"/></svg>')}")`;
+let tomeSearch=null; // the Tome's search, applied once Lore has drawn its last book (renderLore)
 function renderTome(out){
   ensureReciters(save);const rerender=()=>openJournal("tome");
   const h=document.createElement("h3"),intro=document.createElement("p"),status=document.createElement("p");h.textContent="The Reciter's Tome";
   intro.className="options-note";intro.textContent="The books you have heard in the Corridor. Reciters you have met appear under their book; choose how each one recites, or send them back to the first line.";status.className="options-note";out.append(h,intro,status);
   out.append(uiButton("What the Corridor Taught You",()=>openJournal("taught"))); // the compendium and the Pace line (renderTaught)
+  out.append(tomeSearch=listSearch("tome",out,{rows:".library-book",label:"Search the Reciter's Tome",placeholder:"Search the Tome",none:"No book holds those words."})); // menus phase 7: the Tome runs to many screens
   // Release 191: what the Corridor remembers, one entry per Reading with its fragments found. Only Readings already
   // heard are listed, and nothing hints at how many others there are (Tim, 2026-10-19).
   ensureLore(save);const books=document.createElement("section"),bth=document.createElement("h3"),bnote=document.createElement("p");books.className="library-book lore-books";bth.textContent="What the Corridor Remembers";bnote.className="options-note";bnote.textContent="Every region holds the residue of lives that are gone. Its fragments are passages heard from travellers and reciters, things glimpsed, and words found in crossings.";books.append(bth,bnote);
@@ -491,7 +525,8 @@ function creatureVariants(kind,baseName){const variants=Object.values(save.codex
 // Map key, "tome", "taught" and "howto:<id>" Lore. Each page is built only when it opens, never per frame.
 export function worldTabBar(current){
   const nav=document.createElement("nav");nav.className="codex-tabs world-tabs section-tabs";nav.setAttribute("aria-label","World");
-  for(const[id,label]of WORLD_PAGE.tabs){const b=uiButton(label,()=>openWorld(id));if(id===current)b.setAttribute("aria-current","page");nav.append(b)}
+  const met=current!=="bestiary"&&menuNew(save,"creatures").length+menuNew(save,"foundry").length>0; // menus phase 7: a creature met and not yet looked at
+  for(const[id,label]of WORLD_PAGE.tabs){const b=uiButton(label,()=>openWorld(id));if(id===current)b.setAttribute("aria-current","page");else if(id==="bestiary")newMark(b,met);nav.append(b)}
   tabRowHints(nav);return nav;
 }
 // World from the hub opens its last sub-tab on this device (the Atlas the first time); the HUD's Map always opens the Atlas.
@@ -501,6 +536,7 @@ export function openJournal(mode = "chronicle") {
   if(typeof mode!=="string")mode="chronicle";
   const quest=questModeOf(mode),world=quest?null:(worldModeOf(mode)||{sub:"chronicle"}); // menus phase 3: the Quests page; phase 5: World's pages
   if(world?.sub==="atlas")return openMap();
+  if(!quest)questDrawn.tab=null;if(world?.sub!=="bestiary")bestiaryFresh=null; // menus phase 7: what was new is kept only while its own page redraws
   pauseForOverlay();
   if (pausePanel.open) pausePanel.close();
   if (atlas.open) atlas.close(); // the World row moves between the Atlas and these pages
@@ -578,7 +614,8 @@ function renderCodexCards(out,mode){
 // The Map key: the symbols and controls, then the Glossary (a jump button at the top goes straight to it).
 function renderMapKey(out){
   const jump=uiButton("Glossary ›",()=>{const g=out.querySelector('[data-focus="glossary"]');if(g)journal.scrollTop+=g.getBoundingClientRect().top-journal.getBoundingClientRect().top-120});jump.className="key-jump";
-  out.append(jump);renderCodexCards(out,"rules");renderCodexCards(out,"glossary");
+  const find=listSearch("key",out,{rows:".codex-card",heads:":scope > h3, :scope > p:not(.list-none)",label:"Search the Map key and the Glossary",placeholder:"Search symbols and terms",none:"No symbol or term goes by those words."}); // menus phase 7
+  out.append(jump,find);renderCodexCards(out,"rules");renderCodexCards(out,"glossary");find.apply();
 }
 // Regions & places: each region heard (and "Elsewhere"), its sections and places, with Show on the Atlas; then the people and
 // places met and the features encountered (the Journal's two old tabs). A region's places are listed only when its fold opens.
@@ -604,13 +641,14 @@ function renderLore(out){
     // 2026-12-08: the Scene Theatre plays a witnessed scene full-screen. Nothing is recorded. Menus phase 5: witnessed story scenes only.
     const theatreList=document.createElement("div"),shown=witnessedTheatreEntries({stories:replayableScenes(save).map((q)=>q.id),sequences:[]});theatreList.className="settings-grid";for(const entry of shown)theatreList.append(uiButton(entry.title,()=>playTheatre(entry)));if(!shown.length)theatreList.append(Object.assign(document.createElement("small"),{textContent:"Nothing witnessed yet. Scenes you see on your journey appear here."}));
     const tRow=document.createElement("section"),tText=document.createElement("span");tRow.className="library-book theatre-row";tRow.id="sceneTheatreRow";tRow.dataset.focus="theatre";tText.innerHTML="<strong>Scene Theatre</strong><br><small>Play again the scenes you have witnessed. Tap to skip ahead or close. Nothing is recorded.</small>";tRow.append(tText,theatreList);out.append(tRow);
+    tomeSearch?.apply();tomeSearch=null;
 }
 // ---------------------------------------------------------------- the Bestiary (menus phase 5; atlas-view.ts BESTIARY)
 // Rows are built when the page opens; a chip or the search only hides and shows them. Each row's portrait is painted once, as it
 // scrolls into view (an IntersectionObserver, disconnected when the page changes), into its own canvas: the creature drawn as the
 // field draws it, on one shared scratch canvas, then cropped to the creature itself (portraitCrop) and fitted. Nothing runs per frame.
 const bestiaryView={chip:"all",query:"",scroll:0}; // the Bestiary's filter, search and place for the session (never the save)
-let bestiaryObserver=null,portraitScratch=null;
+let bestiaryObserver=null,portraitScratch=null,bestiaryFresh=null;
 function bestiaryRecords(){
   const rows=[],met=save.codex?.creatures||{};
   for(const[id,entry]of Object.entries(CODEX.creatures))if(met[id])rows.push(bestiaryRow(save,id,entry,{pack:MONSTER_PACK[id]||null,echo:ECHOES[id]||null}));
@@ -645,7 +683,8 @@ function paintCreaturePortrait(canvas,id,css,name=""){
   c.fillStyle="#ead9b6";c.font=`600 ${Math.round(side*.36)}px Georgia, serif`;c.textAlign="center";c.textBaseline="middle";c.fillText((name.replace(/^The /,"")[0]||"?").toUpperCase(),side/2,side/2+side*.02);
 }
 function renderBestiary(out){
-  const rows=bestiaryRecords();
+  if(!journal.open||!bestiaryFresh)bestiaryFresh=new Set([...menuNew(save,"creatures"),...menuNew(save,"foundry").map((id)=>`foundry:${id}`)]); // menus phase 7: met since the last look, kept while the Journal stays open (a creature's page and back)
+  const rows=bestiaryRecords(),fresh=bestiaryFresh;seenNow("creatures");seenNow("foundry");
   if(!rows.length){const p=document.createElement("p");p.className="options-note";p.textContent=BESTIARY.empty;out.append(p);return}
   const counts=bestiaryCounts(rows),bar=document.createElement("div"),chips=document.createElement("div"),search=document.createElement("input"),list=document.createElement("div"),none=document.createElement("p"),cards=[];
   bar.className="bestiary-filter";chips.className="bestiary-chips";chips.setAttribute("role","group");chips.setAttribute("aria-label","Show");
@@ -660,7 +699,7 @@ function renderBestiary(out){
     for(const r of g.rows){
       const b=document.createElement("button"),thumb=document.createElement("canvas"),text=document.createElement("span"),name=document.createElement("strong"),line=document.createElement("small");
       b.type="button";b.className="bestiary-row";b.dataset.i=String(cards.push(r)-1);thumb.className="bestiary-thumb";thumb.setAttribute("aria-hidden","true");thumb.width=thumb.height=1;
-      name.textContent=r.name;line.textContent=bestiaryLine(r);text.className="bestiary-text";text.append(name,line);b.append(thumb,text);
+      name.textContent=r.name;line.textContent=bestiaryLine(r);text.className="bestiary-text";text.append(name,line);b.append(thumb,text);if(fresh.has(r.id))newMark(name,true);
       b.onclick=()=>{bestiaryView.scroll=journal.scrollTop;openJournal(`world:bestiary:${r.id}`);journal.scrollTop=0};
       grid.append(b);if(bestiaryObserver)bestiaryObserver.observe(thumb);else paintCreaturePortrait(thumb,r.id,BESTIARY.thumb,r.name);
     }
@@ -673,7 +712,7 @@ export function bestiaryBack(){openJournal("world:bestiary");journal.scrollTop=b
 // A creature's page (a sub-view: Back and "‹ Bestiary" return to the list): the painting enlarged, the kill line, the whole lore,
 // its moves and recorded variants, and its Echo, held or not, with the way to set it.
 function renderCreaturePage(out,id){
-  const r=bestiaryRecords().find((q)=>q.id===id),back=uiButton("‹ Bestiary",()=>{menuSound("tick");bestiaryBack()});back.className="bestiary-back";out.append(back);
+  const r=bestiaryRecords().find((q)=>q.id===id),back=uiButton("‹ Bestiary",()=>bestiaryBack());back.className="bestiary-back menu-back";out.append(back);
   if(!r){const p=document.createElement("p");p.className="options-note";p.textContent="This creature is not in your Bestiary.";out.append(p);return}
   const page=document.createElement("article"),head=document.createElement("header"),h=document.createElement("h3"),epi=document.createElement("p"),art=document.createElement("canvas"),kill=document.createElement("p"),lore=document.createElement("p");
   page.className="creature-page";head.className="creature-page-head";h.textContent=r.name;epi.className="creature-epithet";epi.textContent=r.epithet;head.append(h);if(r.epithet)head.append(epi);
@@ -684,6 +723,6 @@ function renderCreaturePage(out,id){
   if(moves.length){const mh=document.createElement("h4"),ul=document.createElement("ul");mh.textContent="Moves";ul.className="creature-moves";for(const m of moves){const li=document.createElement("li"),n=document.createElement("strong");n.textContent=m.name;li.append(n);if(m.text)li.append(` · ${m.text}`);ul.append(li)}page.append(mh,ul)}
   if(!id.startsWith("foundry:")){const v=creatureVariants(id,r.name),vs=v.querySelector("summary");if(vs)vs.textContent="Variants seen";page.append(v)}
   if(r.echo){const box=document.createElement("section"),eh=document.createElement("h4"),et=document.createElement("p"),es=document.createElement("p");box.className="creature-echo"+(r.held?" held":"");eh.textContent=`Echo · ${r.echo.name}`;et.textContent=r.echo.text;es.className="options-note";
-    es.textContent=r.held?"Held. Set it in Menu → Arcanum → Echoes.":"Not yet held.";box.append(eh,et,es);if(r.held)box.append(ctl(uiButton("Open Echoes",()=>{menuSound("confirm");openEchoes()}),"go"));page.append(box)}
+    es.textContent=r.held?"Held. Set it in Menu → Arcanum → Echoes.":"Not yet held.";box.append(eh,et,es);if(r.held)box.append(ctl(uiButton("Open Echoes",()=>openEchoes()),"go"));page.append(box)}
   out.append(page);
 }

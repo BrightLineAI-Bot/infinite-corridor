@@ -49,7 +49,7 @@ test("the sub-tab asked for, else the one remembered, else Quests; only ever one
   assert.equal(questTabPick(null, "done", shown), "quests", "a remembered tab no longer shown"); assert.equal(questTabPick("relics", null, shown), "quests");
   // remembered per device (localStorage, guarded), never in the save
   assert.match(main, /const QUEST_TAB_KEY="corridor-quest-tab";/); assert.match(main, /try\{localStorage\.setItem\(QUEST_TAB_KEY,tab\)\}catch\{\}/);
-  assert.doesNotMatch(fn("renderQuests"), /save\.(menuSeen|questTab|ui)\b/); assert.doesNotMatch(types, /menuSeen|questTab/, "no save field: no new badges in this phase");
+  assert.doesNotMatch(fn("renderQuests"), /save\.(menuSeen|questTab|ui)\b/); assert.doesNotMatch(types, /questTab/, "the sub-tab is never in the save"); assert.match(types, /ensureMenuSeen\(s,raw\)/, "menus phase 7: the one menu record in the save is menuSeen, the new dots (atlas-view.ts MENU_SEEN)");
 });
 
 test("the card: where a lead lies from here, a rumour as an area; the Tracked card is the one the compass follows", () => {
@@ -86,7 +86,7 @@ test("the Journal: the folded tabs are gone, and their pages render, whole, insi
   assert.match(arcs, /arc\("calcine","The Calcine"/); assert.match(arcs, /arc\("second",SECOND_WAYFARER\.title,of\("second"\),null,false,renderSecondArc\)/);
   assert.match(arcs, /d\.open=!!open\|\|focus===id/, "a pointer, or a choice waiting, opens the page");
   const page = fn("renderQuests");
-  assert.match(page, /else if\(tab==="stories"\)\{cards\(groups\.stories\);renderArcana\(body\)\}/); assert.match(page, /renderDeep\(body\)/); assert.match(page, /renderRelics\(body,groups\.relics\)/);
+  assert.match(page, /else if\(tab==="stories"\)\{const find=listSearch\("stories",body,[^;]*\);body\.append\(find\);cards\(groups\.stories\);renderArcana\(body\);/); assert.match(page, /renderDeep\(body\)/); assert.match(page, /renderRelics\(body,groups\.relics\)/);
   assert.match(fn("renderSecondArc"), /arcanaCard\(out,SECOND_WAYFARER\.title/); assert.doesNotMatch(fn("renderArcana"), /SECOND_WAYFARER/);
   assert.match(fn("renderArcana"), /Scrapbook · \$\{found\.length\} of/, "the Scrapbook is a story now");
   assert.match(fn("renderDeep"), /No formal story has been discovered here\./); assert.match(fn("renderDeep"), /heading\.dataset\.focus="deep"/);

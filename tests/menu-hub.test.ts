@@ -99,7 +99,7 @@ test("Back goes up one level; the X always closes to the game", () => {
   const back = fn("backPressed");
   assert.match(back, /if\(closeCompassMenu\(\)\)return;/); assert.match(back, /if\(viewer\?\.open\)\{viewer\.close\(\);return\}/);
   assert.match(back, /const step=menuBackStep\(\{sub:!!sub,section:open\.length>0,hub:pausePanel\.open\}\);/);
-  assert.match(back, /if\(step==="sub"\)\{menuSound\("tick"\);sub\(\);return\}/); assert.match(back, /if\(step==="hub"\)\{toHub\(\);return\}/); assert.match(back, /if\(step==="game"\)\{menuSound\("close"\);resume\(\);return\}/);
+  assert.match(back, /if\(step==="sub"\)\{menuSound\("close"\);sub\(\);return\}/); assert.match(back, /if\(step==="hub"\)\{toHub\(\);return\}/); assert.match(back, /if\(step==="game"\)\{menuSound\("close"\);resume\(\);return\}/);
   // sub-views: a how-to page → the compendium → the Tome; salvage picking → the Gear
   const sub = fn("menuSubView");
   assert.match(sub, /journalMode==="taught"\)return\(\)=>openJournal\("tome"\)/); assert.match(sub, /journalMode\.startsWith\("howto:"\)\)return\(\)=>openJournal\("taught"\)/); assert.match(sub, /gearPick=null;openPack\("gear"\)/);
@@ -157,9 +157,9 @@ test("fades and cues: short, quiet, on the Effects volume, none in Safe mode or 
   const snd = fn("menuSound");
   assert.match(snd, /level=Number\(settings\.effectsVolume\?\?1\);if\(!notes\|\|!audio\|\|!audioGain\|\|muted\|\|settings\.safeMode\|\|!\(level>0\)\)return;/);
   assert.match(snd, /g\.gain\.exponentialRampToValueAtTime\(peak\*level,/); assert.match(snd, /o\.connect\(g\)\.connect\(audioGain\)/);
-  // a tab ticks, the X and Resume close, an advance button confirms; a tile confirms; ‹ Menu and Back tick
-  assert.match(main, /if\(b\.closest\("\.codex-tabs,\.options-tabs"\)\)\{if\(b\.closest\("\.section-tabs"\)\)keepSectionScroll\(d\);menuSound\("tick"\)\}else if\(b\.matches\("\.close,#resume"\)\)menuSound\("close"\);else if\(b\.matches\("\.ctl-go"\)\)menuSound\("confirm"\)/);
-  assert.match(fn("openSection"), /menuSound\("confirm"\)/); assert.match(fn("toHub"), /^function toHub\(\)\{menuSound\("tick"\);/);
+  // a tab ticks, the X and Resume close, an advance button confirms; a tile confirms; menus phase 7: ‹ Menu and Back close, a jump ticks
+  assert.match(main, /if\(b\.closest\("\.codex-tabs,\.options-tabs"\)\)\{if\(b\.closest\("\.section-tabs"\)\)keepSectionScroll\(d\);menuSound\("tick"\)\}else if\(b\.closest\("\.quest-jumps,\.bestiary-chips,\.key-jump"\)\)menuSound\("tick"\);else if\(b\.matches\("\.close,#resume,\.menu-back"\)\)menuSound\("close"\);else if\(b\.matches\("\.ctl-go,\[data-cue=\\"confirm\\"\]"\)\)menuSound\("confirm"\)/);
+  assert.match(fn("openSection"), /menuSound\("confirm"\)/); assert.match(fn("toHub"), /^function toHub\(\)\{menuSound\("close"\);/);
 });
 
 test("the Proving Ground never shows the hub; its markup and its own entry points are unchanged", () => {

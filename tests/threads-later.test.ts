@@ -26,7 +26,7 @@ import { mainSource } from "./main-source.ts";
 test('the Journal has an Arcana tab listing every thread and story across crossings, showing only what has been found', () => {
   const main = mainSource();
   // menus phase 3: the tab is the Quests page's Stories sub-tab (its old id still opens it: atlas-view.ts QUEST_PAGE.modes)
-  assert.match(main, /else if\(tab==="stories"\)\{cards\(groups\.stories\);renderArcana\(body\)\}/); assert.match(readFileSync(new URL('../src/atlas-view.ts', import.meta.url), 'utf8'), /arcana: Object\.freeze\(\{ sub: "stories" \}\)/);
+  assert.match(main, /else if\(tab==="stories"\)\{[^\n]*?body\.append\(find\);cards\(groups\.stories\);renderArcana\(body\);/); assert.match(readFileSync(new URL('../src/atlas-view.ts', import.meta.url), 'utf8'), /arcana: Object\.freeze\(\{ sub: "stories" \}\)/);
   assert.match(main, /for\(const id of THREAD_ORDER\)\{const T=THREADS\[id\],found=threadFound\(save,id\)\.length;arcanaCard\(out,T\.title,[^;]*T\.pieces\.slice\(0,found\)/, 'only the pieces found are shown');
   for (const name of ['The Seven Bells', "The Surveyor's Chain", 'TORN_PAGES.title', '"Ilse"', '"Glimpses"']) assert.ok(main.includes(name), name);
 });
