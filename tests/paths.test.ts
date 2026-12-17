@@ -11,6 +11,7 @@ import { questLeads } from '../src/quest-places.ts';
 import { WORLD_WAIT } from '../src/constellation.ts';
 import { APERTURE_BANDS } from '../src/items.ts';
 import { RELIQUARY } from '../src/world-routes.ts';
+import { ARCANUM_PAGE } from '../src/atlas-view.ts';
 
 import { mainSource } from "./main-source.ts";
 const load = (h) => migrateSave(JSON.parse(readFileSync(new URL(`./fixtures/paths-sim-${h}.json`, import.meta.url), 'utf8')));
@@ -164,9 +165,9 @@ test('message fix 3: the Listener is named where its rewards are', () => {
   assert.match(main, /It opens only once a Listener falls at the Far Gate/);
 });
 
-test('the Arcanum opens Paths as its first sub-tab, built only when opened', () => {
+test('the Arcanum has a Paths sub-tab, built only when opened', () => {
   const main = mainSource();
-  assert.match(main, /const ARCANUM_TABS=\[\['paths','Paths'\],\['constellation','Spells & Constellation'\]/);
+  assert.ok(ARCANUM_PAGE.tabs.some(([id, label]) => id === 'paths' && label === 'Paths'), 'menus phase 6: Paths follows the Wayfarer, Spells, Glyphs, Echoes and the Lattice'); // atlas-view.ts ARCANUM_PAGE
   assert.match(main, /paths:\(\)=>openPaths\(\)/);
   assert.match(main, /function pathsCompass\(c\)\{if\(c\.follow\)chooseGuidance\(\{follow:c\.follow\}\);else if\(c\.pin\)\{compassPin=/);
   assert.equal((main.match(/pathsModel\(/g) || []).length, 1, 'one call, in openPaths');
