@@ -27,6 +27,8 @@ import { IRON_ATTACKS, IRON_START, IRON_RUN, IRON_MOVES } from "./iron-croc.ts";
 import { BRUISER_ATTACKS, BRUISER_MOVES, TURRET_MOVES, isBruiser, isBruiserKin } from "./bruisers.ts"; // the Foundry Bailiffs (Tim, 2026-12-12)
 import { BRUISER_START, BRUISER_RUN, installBruiserKit, bruiserFrame, bruTick, bruCan, bruHeading, resetBruiserRuntime, bruPoseDefaults, bruEndAttack } from "./bruiser-moves.ts"; // their runtime
 import { trioVector } from "./bruiser-squad.ts"; // their squad brain
+import { LEMUR_ATTACKS, LEMUR_MOVES, LEMUR_POWER, isLemur } from "./lemurs.ts"; // the lemurs (Tim, 2026-12-16)
+import { LEMUR_START, LEMUR_RUN, installLemurKit, lemurFrame, lemurTick, lemurCan, lemurVector, lemurHeading, lemurEndAttack, resetLemurRuntime, lemurPoseDefaults } from "./lemur-moves.ts"; // their runtime
 import { SUN_ATTACKS, SUN_START, SUN_RUN, SUN_MOVES, installSunKit, sunFrame, sunTick, sunCan, sunHeading, resetSunRuntime, sunPoseDefaults } from "./sun-titan.ts"; // the Sun Titan (Tim, 2026-12-06)
 import { MIMIC_ATTACKS, MIMIC_START, MIMIC_RUN, MIMIC_PICKED, installMimicKit, mimicFrame, mimicTick, mimicCan, mimicHeading, mimicEndAttack, resetMimicRuntime, mimicPoseDefaults } from "./mimic-eye.ts"; // the Mimic Eye (Tim, 2026-12-06)
 import { calmedFoe } from "./ankylo-calm.ts"; // its statue's calm and its Echo's confusion: a foe that will not fight the Wayfarer
@@ -115,6 +117,8 @@ export const BRAINS = {
   coiler: { id: "coiler", name: "Presses close to coil", preferred: [1, 2] },
   // The Foundry Bailiffs (bruiser-squad.ts): each walks to its place in the trio's formation (suppress, flank, cut).
   trio: { id: "trio", name: "Works as a squad", preferred: [1.6, 6] },
+  // The lemurs (lemur-moves.ts): a troupe bounding round her, closing to slap and pounce, keeping range while it carries something to throw.
+  troupe: { id: "troupe", name: "Bounds about as a troupe", preferred: [1.1, 5.4] },
   // The Gaunt (duelists.ts): closes in, circles (flipping direction now and then), keeps off its kin, hops to reposition and after it
   // attacks; its own band is DUELISTS.ai[kind].preferred.
   fencer: { id: "fencer", name: "Circles, feints and hops in", preferred: [1.5, 2.6] },
@@ -379,6 +383,7 @@ export const ATTACK_MODULES = {
   ...MIRE_ATTACKS, // the Loamwake (mire-croc.ts; every other number is in MIRE)
   ...IRON_ATTACKS, // the Augerjaw (iron-croc.ts; every other number is in IRON)
   ...BRUISER_ATTACKS, // the Foundry Bailiffs and their sentry (bruisers.ts; every other number is in BRUISER)
+  ...LEMUR_ATTACKS, // the lemurs (lemurs.ts; every other number is in LEMUR)
   ...SUN_ATTACKS, // the Sun Titan (sun-titan.ts; every other number is in SUN)
   ...MIMIC_ATTACKS, // the Mimic Eye (mimic-eye.ts; every other number is in MIMIC)
   ...BREAKER_ATTACKS, // the Crown's Breakers (crown-breaker.ts; every other number is in BREAKER)
@@ -1277,6 +1282,16 @@ export const MONSTER_PACK = {
     palette: ["#d8d2c8", "#8e1020", "#ff3b4e", "#4a4238"], render: "ligatureAnchor", tags: ["machine", "construct"],
     lore: "A porcelain bollard bolted to the span, a red cable wound taut round it and running up into the dark. It does not fight. It only holds.",
   },
+  // The lemurs (Tim, 2026-12-16; lemurs.ts): an ordinary pack creature in troupes of three to five on new wooded, wet and snowy ground
+  // (LEMUR_SPAWN, atlas lemurVersion), never rolled by the ordinary pools, guardians or the donors (unique; lemurKin keeps its own kit).
+  // Its one Echo is Borrowed Limbs (lemurs.ts LIMBS_ECHO), paid when the last of a troupe falls. Listed before the Pachydomus, who stays last.
+  lemur: {
+    id: "lemur", name: "Lemur", epithet: "The Borrowing Troupe", unique: true, lemurKin: true,
+    stats: [...LEMUR_POWER.stats], form: { scale: LEMUR_POWER.scale }, sizeClass: "small", movement: "skitter", brain: "troupe",
+    attacks: [...LEMUR_MOVES], bossAttacks: [],
+    palette: ["#8f8a84", "#2b2725", "#ffae2a", "#ece4d6"], render: "lemur", tags: ["beast", "primate", "troupe"],
+    lore: "Big amber eyes, a black mask, a long tail ringed black and white, and no sense of what belongs to whom: a troupe of lemurs pops its arms and legs off and tosses them to one another, so one bounds on four legs while another flops about on none. They pelt you with berries from the trees, spray you with water from the pond, fling leaves in the morning and snowballs in the snow, swarm up a great tree after you, and sometimes just sit with you up there. They seldom fight to the end; they would rather play.",
+  },
   pachy: {
     id: "pachy", name: "The Pachydomus", epithet: "The Dome That Waits", unique: true,
     stats: [360, 18, 0], form: { scale: 1.8 }, sizeClass: "huge", movement: "walk", brain: "restless",
@@ -1386,7 +1401,7 @@ export function validateMonster(def) {
 // monster (only modules their movement can perform), so encounters keep surprising.
 export function packVariant(kind, identity) {
   const def = MONSTER_PACK[kind];
-  if (!def || kind === "voidWalker" || def.roofKin || def.adventureKin || def.duelistKin || def.crownKin) return { hybridAttack: null, donor: null }; // the roof dwellers (and the adventure creatures, and the Gaunt) keep their own kits
+  if (!def || kind === "voidWalker" || def.roofKin || def.adventureKin || def.duelistKin || def.crownKin || def.lemurKin) return { hybridAttack: null, donor: null }; // the roof dwellers (and the adventure creatures, and the Gaunt) keep their own kits
   const n = hashSeed(`pack-variant:v${MONSTER_PACK_VERSION}:${kind}:${identity}`);
   if (n % 100 >= 22) return { hybridAttack: null, donor: null };
   const move = MOVEMENT_MODES[def.movement], own = new Set([...def.attacks, ...(def.bossAttacks || [])]);
@@ -1417,6 +1432,7 @@ export function packCombatantFields(kind, id, boss = false, definition = MONSTER
     ...(kind === "landCrab" ? crabPoseDefaults() : {}),
     ...(kind === "mireCroc" || kind === "ironCroc" ? crocPoseDefaults() : {}),
     ...(isBruiserKin({ kind }) ? bruPoseDefaults() : {}),
+    ...(kind === "lemur" ? lemurPoseDefaults() : {}),
     ...(kind === "sunTitan" ? sunPoseDefaults() : {}),
     ...(kind === "mimicEye" ? mimicPoseDefaults() : {}),
     ...(kind === "breaker" ? breakerPoseDefaults() : {}),
@@ -1473,6 +1489,7 @@ export function resetPackRuntime(enemy) {
   if (enemy.spinoHeldBy) delete enemy.spinoHeldBy; // a creature in the Spinosaurus's jaws is let go by a reload
   if (enemy.kind === "landCrab") resetCrabRuntime(enemy); // the Land Crab: no move, hazard or sortie resumes; whatever it held is let go
   if (isCroc(enemy)) resetCrocRuntime(enemy); // the crocodiles: up, no move or hazard resumes; whatever it held is let go
+  if (isLemur(enemy)) resetLemurRuntime(enemy); // the lemurs: no move resumes, every limb home, a climb ended at its foot
   if (isBruiserKin(enemy)) resetBruiserRuntime(enemy); // the Foundry Bailiffs: no move, hold or relay resumes; rounds, grenades and the sentry carry on
   if (enemy.kind === "kingCobra") resetCobraRuntime(enemy); // the King Cobra: no move or hazard resumes; whatever it held is let go
   if (enemy.kind === "sunTitan") resetSunRuntime(enemy); // the Sun Titan: no move, hazard, darkness or hop resumes; its void-touched clock is kept
@@ -2247,6 +2264,7 @@ function endAttack(e, s) {
   if (e.kind === "spinoRex") { e.spinoPose = null; e.spinoAir = 0; e.spinoDig = 0; e.spinoGrab = null; } // whatever it held is let go on its next frame (spinoTick: s.spinoHolding)
   if (e.kind === "pachy") { e.pachyPose = null; e.pachyAir = 0; s.windupTotal = 0; }
   if (isCroc(e)) crocEndAttack(e, s); // the crocodiles: pose, air, a disguise end with the move; a hold is let go on its next frame (crocFrame)
+  if (isLemur(e)) lemurEndAttack(e, s); // the lemurs: pose, air and marks end with the move
   if (isBruiserKin(e)) bruEndAttack(e, s); // the Foundry Bailiffs: pose, air and marks end with the move; a hold is let go on its next frame (bruiserFrame)
   if (e.kind === "landCrab") crabEndAttack(e, s); // the Land Crab: its pose, dash and cables end with the move; a hold is let go on its next frame (crabFrame)
   if (e.kind === "kingCobra") { e.cobraPose = null; e.cobraRearTo = 0; e.cobraHoodTo = 0; s.windupTotal = 0; } // a hold is let go on its next frame (cobraFrame: the grab's guard)
@@ -2288,6 +2306,7 @@ const START = {
   ...CRAB_START, // the Land Crab (land-crab.ts)
   ...MIRE_START, ...IRON_START, // the crocodiles (mire-croc.ts, iron-croc.ts)
   ...BRUISER_START, // the Foundry Bailiffs (bruiser-moves.ts)
+  ...LEMUR_START, // the lemurs (lemur-moves.ts)
   ...SUN_START, // the Sun Titan (sun-titan.ts)
   ...MIMIC_START, // the Mimic Eye (mimic-eye.ts)
   ...APATO_START, // the Earth Apatosaurus (earth-apato.ts)
@@ -2664,6 +2683,7 @@ const RUN = {
   ...CRAB_RUN, // the Land Crab (land-crab.ts)
   ...MIRE_RUN, ...IRON_RUN, // the crocodiles
   ...BRUISER_RUN, // the Foundry Bailiffs
+  ...LEMUR_RUN, // the lemurs
   ...SUN_RUN, // the Sun Titan (sun-titan.ts)
   ...MIMIC_RUN, // the Mimic Eye (mimic-eye.ts)
   ...APATO_RUN, // the Earth Apatosaurus (earth-apato.ts)
@@ -4836,6 +4856,7 @@ Object.assign(RUN, {
 function brainVector(e, s, w, def) {
   const p = center(w.player), brain = BRAINS[e.brain || def.brain] || BRAINS.duelist, [near, far] = brain.preferred, d = distance(p, e), to = unit(p.x - e.x, p.y - e.y), side = { x: -to.y * s.orbitDir, y: to.x * s.orbitDir };
   if (brain.id === "trio") return trioVector(e, w); // the Foundry Bailiffs: their places round her (bruiser-squad.ts)
+  if (brain.id === "troupe") return lemurVector(e, w); // the lemurs: bounding round her as a troupe (lemur-moves.ts)
   if (brain.id === "vantage" && e.advHome && Math.hypot(e.x - e.advHome.x, e.y - e.advHome.y) > ADV.vantage.leash) return { ...unit(e.advHome.x - e.x, e.advHome.y - e.y), speed: .9 }; // back to its high ground
   if (brain.id === "orbit" || brain.id === "loop") { const radial = (d - (near + far) / 2) * .7; return { x: side.x * .85 + to.x * radial, y: side.y * .85 + to.y * radial, speed: .95 }; }
   if (brain.id === "kite" || brain.id === "artillery" || brain.id === "vantage") {
@@ -4877,6 +4898,7 @@ function attackReady(e, s, w, id, d) {
   if (e.kind === "breaker" && !breakerCan(e, s, w, id)) return false; // BREAKER: the arm's form, the rage, the reconfigure
   if (e.kind === "hookwing" && !hookwingCan(e, s, w, id)) return false; // HOOKWING: one holder at a time, the grab-free time
   if (isCroc(e) && !crocCan(e, s, w, id)) return false; // the crocodiles: each move from under the ground or up top; grabs never while she is held
+  if (isLemur(e) && !lemurCan(e, s, w, id)) return false; // the lemurs: what each move needs (ammo, snow, a slope, the morning), its limbs, the troupe's two at a time
   if (isBruiserKin(e) && !bruCan(e, s, w, id)) return false; // the Foundry Bailiffs: their own moves, the squad's permissions (one grab, no shot through a friend, the relay)
   if (e.kind === "landCrab" && !crabCan(e, s, w, id)) return false; // CRAB: its grabs never while she is held, one set of cables at a time
   if (e.kind === "kingCobra" && !cobraCan(e, s, w, id)) return false; // COBRA: the caps, its prey, the hypnosis's gap
@@ -5607,7 +5629,7 @@ export function updatePackMonster(e, w) {
   if (e.pack && w.dt > 0) { if (w.bossPace && bossPaced(e)) e.pack.paced = true; else delete e.pack.paced; if (e.pack.paced && worldBossPaced(e)) e.pack.worldPaced = true; else delete e.pack.worldPaced; } // release 421 (a paused frame changes nothing)
   if (e.kind === "astralWorm" || e.kind === "astralMirage") { if (w.dt > 0) updateAstralActor(e, w); return; }
   if (e.kind === "voidWalker" && !(w.dt > 0)) return;
-  if (e.dead) { if (e.kind === "voidWalker") { voidClear(e, w); if (e.pack?.attack) endAttack(e, e.pack); } if (e.gloomDark) gloomDarkEnd(e, w, false); if (e.kind === "spinoRex" && e.pack) spinoLetGo(e, e.pack, w); if (e.kind === "wildStego" && e.pack) stegoLetGo(e, e.pack, w); if (e.kind === "earthApato") { if (e.pack) apatoLetGo(e, e.pack, w); apatoFx(e, w); } if (e.kind === "pachy") pachyFrame(e, e.pack || {}, w); if (e.kind === "ankylo") ankyloFrame(e, e.pack || {}, w); if (e.kind === "machineQueen") queenFrame(e, e.pack || {}, w); if (e.kind === "hookwing") hookwingFrame(e, e.pack || {}, w); if (e.kind === "kingCobra") cobraFrame(e, e.pack || {}, w); if (e.kind === "landCrab") crabFrame(e, e.pack || {}, w); if (isCroc(e)) crocFrame(e, e.pack || {}, w); if (isBruiserKin(e)) bruiserFrame(e, e.pack || {}, w); if (e.kind === "sunTitan") sunFrame(e, e.pack || {}, w); if (e.kind === "mimicEye") mimicFrame(e, e.pack || {}, w); return; }
+  if (e.dead) { if (e.kind === "voidWalker") { voidClear(e, w); if (e.pack?.attack) endAttack(e, e.pack); } if (e.gloomDark) gloomDarkEnd(e, w, false); if (e.kind === "spinoRex" && e.pack) spinoLetGo(e, e.pack, w); if (e.kind === "wildStego" && e.pack) stegoLetGo(e, e.pack, w); if (e.kind === "earthApato") { if (e.pack) apatoLetGo(e, e.pack, w); apatoFx(e, w); } if (e.kind === "pachy") pachyFrame(e, e.pack || {}, w); if (e.kind === "ankylo") ankyloFrame(e, e.pack || {}, w); if (e.kind === "machineQueen") queenFrame(e, e.pack || {}, w); if (e.kind === "hookwing") hookwingFrame(e, e.pack || {}, w); if (e.kind === "kingCobra") cobraFrame(e, e.pack || {}, w); if (e.kind === "landCrab") crabFrame(e, e.pack || {}, w); if (isCroc(e)) crocFrame(e, e.pack || {}, w); if (isBruiserKin(e)) bruiserFrame(e, e.pack || {}, w); if (isLemur(e)) lemurFrame(e, e.pack || {}, w); if (e.kind === "sunTitan") sunFrame(e, e.pack || {}, w); if (e.kind === "mimicEye") mimicFrame(e, e.pack || {}, w); return; }
   if (e.spinoHeldBy && spinoHolds(e, w)) return; // in the Spinosaurus's jaws: it does nothing until let go
   if (e.stegoHeldBy && stegoHolds(e, w)) { if (e.pack?.attack) endAttack(e, e.pack); return; } // the dino duel: the Spinosaurus in the stego's jaws, shaken
   if ((e.apatoHeldBy || e.apatoDazed > 0 || e.apatoVenom > 0) && w.dt > 0 && apatoAfflicted(e, e.pack, w)) return; // the dino duel: coiled in the Earth Apatosaurus's neck, or dazed by its venom (earth-apato.ts)
@@ -5616,6 +5638,7 @@ export function updatePackMonster(e, w) {
   if (e.kind === "mimicEye" && mimicFrame(e, s, w)) return; // the Mimic Eye: its pools, stance, skin, form clock and copies (mimic-eye.ts)
   if (e.kind === "landCrab" && crabFrame(e, s, w)) return; // the Land Crab: its feet, hazards, Captain Mushroom and the grab's guard (land-crab.ts)
   if (isCroc(e) && crocFrame(e, s, w)) return; // the crocodiles: the burrow's clocks, a strike, hazards, wake and the grab's guard (croc-burrow.ts)
+  if (isLemur(e) && lemurFrame(e, s, w)) return; // the lemurs: their pools, limbs in the air and borrowed limbs' clocks (lemur-moves.ts)
   if (isBruiserKin(e) && bruiserFrame(e, s, w)) return; // the Foundry Bailiffs: the squad board, the hold's guard, rounds, grenades, the sentry's clock, the relay (bruiser-moves.ts)
   if (e.kind === "mushroomGuy" && mushroomGuyTick(e, w)) return; // a Mushroom Guy: gone with its time or its crab
   if (e.kind === "kingCobra" && cobraFrame(e, s, w)) return; // the King Cobra: its body, venom, husks, the grab's guard and the shed (king-cobra.ts)
@@ -5669,6 +5692,7 @@ export function updatePackMonster(e, w) {
   // game.ts VERTICAL_SEPARATION (Tim, 2026-11-26): with the Wayfarer far above (a great tree's crown), a creature that does not fly
   // (`e.farBelow`, set by the game each frame) loses interest: an attack under way ends (a leap, a teleport, a windup) and it
   // wanders, waits or goes home below. A shot already loosed flies on. When the Wayfarer comes down it notices them as ever.
+  if (isLemur(e) && lemurTick(e, s, w, p, d)) return; // the lemurs' own brain between moves: moods, play, berry and water runs, climbing to her up a great tree or a skyway, the hang-out, the hiding tree (lemur-moves.ts)
   if (e.farBelow) { e.aggro = false; if (s.attack) endAttack(e, s); s.tele = null; }
   // ankylo-calm.ts (Tim, 2026-12-02): in the Ancient Ankylosaurus's statue's section, or confused by its Echo, a creature will not fight the
   // Wayfarer: it loses interest as one far below does (an attack under way ends), shows itself and idles or wanders. It can still be hit.
@@ -5742,7 +5766,7 @@ export function updatePackMonster(e, w) {
   const hold = def.adventureKin && advHold(e), moved = hold || w.move(e, v.x / m * speed, v.y / m * speed, { phase: !!move.phases });
   s.moveFailed = !moved; if (!moved && !move.phases) w.detour?.(e, speed);
   if (def.duelistKin) s.duelStuck = moved ? 0 : (s.duelStuck || 0) + dt; // the Gaunt: walled in on foot for a while, it hops (duelTick)
-  e.facingX = e.kind === "wildStego" ? (stegoHeading(e).x >= 0 ? 1 : -1) : e.kind === "spinoRex" ? (spinoHeading(e).x >= 0 ? 1 : -1) : e.kind === "earthApato" && e.apatoHeading ? (e.apatoHeading.x >= 0 ? 1 : -1) : e.kind === "pachy" ? (pachyHeading(e).x >= 0 ? 1 : -1) : e.kind === "ankylo" ? (ankyloHeading(e).x >= 0 ? 1 : -1) : e.kind === "machineQueen" ? (queenHeading(e).x >= 0 ? 1 : -1) : e.kind === "mimicEye" ? (mimicHeading(e).x >= 0 ? 1 : -1) : e.kind === "kingCobra" ? (cobraHeading(e).x >= 0 ? 1 : -1) : e.kind === "landCrab" ? (crabHeading(e).x >= 0 ? 1 : -1) : isCroc(e) ? (crocHeading(e).x >= 0 ? 1 : -1) : isBruiserKin(e) ? (bruHeading(e).x >= 0 ? 1 : -1) : e.kind === "sunTitan" ? (sunHeading(e).x >= 0 ? 1 : -1) : (p.x - e.x) >= 0 ? 1 : -1;
+  e.facingX = e.kind === "wildStego" ? (stegoHeading(e).x >= 0 ? 1 : -1) : e.kind === "spinoRex" ? (spinoHeading(e).x >= 0 ? 1 : -1) : e.kind === "earthApato" && e.apatoHeading ? (e.apatoHeading.x >= 0 ? 1 : -1) : e.kind === "pachy" ? (pachyHeading(e).x >= 0 ? 1 : -1) : e.kind === "ankylo" ? (ankyloHeading(e).x >= 0 ? 1 : -1) : e.kind === "machineQueen" ? (queenHeading(e).x >= 0 ? 1 : -1) : e.kind === "mimicEye" ? (mimicHeading(e).x >= 0 ? 1 : -1) : e.kind === "kingCobra" ? (cobraHeading(e).x >= 0 ? 1 : -1) : e.kind === "landCrab" ? (crabHeading(e).x >= 0 ? 1 : -1) : isCroc(e) ? (crocHeading(e).x >= 0 ? 1 : -1) : isBruiserKin(e) ? (bruHeading(e).x >= 0 ? 1 : -1) : isLemur(e) ? (lemurHeading(e).x >= 0 ? 1 : -1) : e.kind === "sunTitan" ? (sunHeading(e).x >= 0 ? 1 : -1) : (p.x - e.x) >= 0 ? 1 : -1;
   if (s.gap > 0) return;
   if (hunting && (e.inRock || !w.los(e, w.player))) return; // move toward the player first; never begin a grab/sky attack from an unseen room (release 437: nor from inside rock; it comes out to you first)
   if (B) { packTokenAttack(e, s, w, B, b, d); return; } // enemy-behaviour.ts: the attack tokens, and the shape of the blow
@@ -6563,6 +6587,7 @@ installGeneralKit({ bodyRadius, damageOf, rayLength }); // the White Mitre's gen
 installCobraKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength });
 installCrabKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength }); // the Land Crab's module (land-crab.ts) likewise
 installCrocKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength }); // the crocodiles' burrow (croc-burrow.ts) likewise
+installLemurKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength }); // the lemurs (lemur-moves.ts)
 installBruiserKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength, bossPace: (e) => bossPaced(e) ? BOSS_PACE.damage : 1 }); // the Foundry Bailiffs (bruiser-moves.ts) likewise
 installSunKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength, attackReady, availableAttacks, bossPoise: (e, s, w) => bossPoiseOf(e) ? bossPoise(e, s, w) : false }); // the Sun Titan's module (sun-titan.ts) likewise, with its own pick // the King Cobra's module (king-cobra.ts) likewise
 installMimicKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength, pack: MONSTER_PACK, attacks: ATTACK_MODULES }); // the Mimic Eye's module (mimic-eye.ts) likewise

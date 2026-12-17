@@ -28,6 +28,7 @@ import { drawDoomChaser, drawDoomEffect, DOOM_EFFECT_KINDS } from "./doom-chaser
 import { ASTRAL, astralBeamAnchors } from "./astral-worm.ts";
 
 import { liftAt, LIFT_PER_LEVEL } from "./landscape.ts";
+import { drawLemurBody } from "./lemur-render.ts"; // the lemurs (2026-12-16): their pack portrait and generic body
 import { ACTION_MOTION } from "./action-motion.ts"; // the ordinary strike's length, for the core bestiary's Standard View motion
 
 const TAU = Math.PI * 2;
@@ -539,6 +540,7 @@ const BODY = {
   ...SEED_REALM_BODIES, // seed realms (seed-realm-render.ts)
   ...ADVENTURE_BODIES, // adventure creatures (adventure-creature-render.ts): drawn once, then stamped
   ...DUELIST_BODIES, // the Gaunt (duelist-render.ts): drawn once per pose, then stamped
+  lemur(ctx, q) { drawLemurBody(ctx, q); }, // the lemurs (lemur-render.ts: the game draws them itself; this is the portrait and the bare pack path)
   lightningGiant(ctx, q) { drawLightningGiant(ctx, q, q.t * 1000); },
   briarStag(ctx, q) { drawBriarStag(ctx, q, q.t * 1000); }, // release 705
   wildStego(ctx, q) { drawWildStego(ctx, q, q.t * 1000); },
