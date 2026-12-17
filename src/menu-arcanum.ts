@@ -280,7 +280,7 @@ export function openEchoes(){const used=notchesUsed(save.echoes.equipped);if(!re
  if(!held)body.append(el('p','options-note list-empty','None held yet. Each Echo below is a creature\u2019s move: defeat one of them and its Echo is yours to set.')); // menus phase 7: an empty state
  const find=listSearch('echoes',grid,{rows:'.echo-card',label:'Search the Echoes',placeholder:'Search Echoes or creatures',none:'No Echo or creature goes by those words.'});body.append(find);
  for(const id of[...ECHO_IDS.filter(q=>save.echoes.owned[q]),...ECHO_IDS.filter(q=>!save.echoes.owned[q])]){const e=ECHOES[id],owned=save.echoes.owned[id],on=save.echoes.equipped.includes(id),creature=e.creature||MONSTER_PACK[id]?.name||id; // menus phase 6: the ones you hold first
-  const c=arcCard(owned?'button':'div','echo-card'+(on?' on':'')+(owned?'':' unknown'),{mark:'◆'.repeat(e.cost),meta:`${e.cost} notch${e.cost===1?'':'es'}`,name:owned?e.name:'Unknown Echo',line:owned?`${creature} — ${e.text}`:(e.taken||`Defeat a ${creature} to take it.`),state:owned?(on?'Set · tap to set aside':'Tap to set'):''});
+  const c=arcCard(owned?'button':'div','echo-card'+(on?' on':'')+(owned?'':' unknown'),{mark:'◆'.repeat(e.cost),meta:`${e.cost} notch${e.cost===1?'':'es'}`,name:owned?e.name:'Unknown Echo',line:owned?`${creature} — ${e.text}`:(e.taken||`Defeat ${/^the /i.test(creature)?creature:`a ${creature}`} to take it.`),state:owned?(on?'Set · tap to set aside':'Tap to set'):''});
   if(owned)c.onclick=()=>{const r=toggleEcho(save,id);game.message=r.message;persist();openEchoes()};
   if(echoesFresh.has(id))newMark(c.querySelector('.arc-card-name'),true);
   grid.append(c)}

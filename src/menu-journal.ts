@@ -54,7 +54,7 @@ import { secondNext, SECOND_WAYFARER, secondFound, secondBegun, SECOND_FOOTPRINT
 import { ilseMet, ILSE_MEETINGS } from "./ilse.ts";
 import { provingGroundAccess } from "./proving-ground-handoff.ts";
 import { yardOffer, TRAINING_YARD, yardSetup, yardRequest } from "./training-yard.ts";
-import { tabRowHints, menuTabs, rememberMenuTab, markSection, menuSound, fillSectionHead, SPIDER_NAME, MATERIAL_WORDS, infoFold, newMark, seenNow, listSearch, jumpChips } from "./menu-shell.ts";
+import { tabRowHints, menuTabs, rememberMenuTab, markSection, fillSectionHead, SPIDER_NAME, MATERIAL_WORDS, infoFold, newMark, seenNow, listSearch, jumpChips } from "./menu-shell.ts";
 // main.ts's own names, and the other menus', bound once by main.ts (bindMenus), before any panel can open. They are
 // constants and functions; the few values that change after load are read through `live` (main.ts).
 let uiButton, ctl, save, game, journal, settings, $, pausePanel, atlas, mapView, rememberGuidance, chooseGuidance,
