@@ -17,7 +17,7 @@ const journey = () => { const s: any = freshSave(); s.seed = 'WARDROBE'; return 
 test('the Pack has a Wardrobe tab, right after Gear, and the Gear tab keeps its own Equip', () => {
   const m = /const PACK_TABS=(\[.*?\]\]);/.exec(main); assert.ok(m, 'PACK_TABS');
   const ids = [...m![1].matchAll(/\['(\w+)','(\w+)'\]/g)].map((q) => q[1]);
-  assert.deepEqual(ids, ['wayfarer', 'gear', 'wardrobe', 'forge', 'arcanum', 'supplies']);
+  assert.deepEqual(ids, ['wayfarer', 'gear', 'wardrobe', 'forge', 'supplies']); // menus phase 4: the Arcanum is the hub's Build tile
   assert.match(main, /if \(packTab === "wardrobe"\) try\{[\s\S]*?mountWardrobe\(body,/);
   assert.match(main, /uiButton\("Equip", \(\) => \{\s*equipCarried\(i\);/, 'the Gear tab equips through the shared function');
   assert.match(main, /function equipCarried\(index\) \{ const ok = equipFromInventory\(save, index\);/, 'which keeps equipFromInventory\'s rules');

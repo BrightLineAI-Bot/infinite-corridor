@@ -1586,3 +1586,40 @@ details.arc-page[open] > summary::before { content: "▾"; }
 .quest-dots { color: #c9b58c; letter-spacing: .1em; overflow-wrap: anywhere; }
 .quest-jumps { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: .2rem 0 .6rem; }
 .quest-jumps > button { flex: none; }
+/* ---------------------------------------------------------------- menus phase 4: the menu hub (2026-12-17)
+   The pause menu is the hub: Resume first (advance), then six tiles in a tidy grid, each a small drawn icon, its name in the
+   controls' small capitals and one live line (main.ts refreshHub). The top right of a tile stays clear for a "new" dot.
+   Every section panel wears one header (the section's icon and name, "‹ Menu" and the X); with the section's own tab row under it,
+   it forms one opaque sticky block, so no sliver of the page shows between them. The fades are main.ts menuFade (none under
+   Reduce motion or Safe mode). Quiet, as phase 3: hairlines, the same controls, nothing glows. */
+:root { --section-head-h: calc(var(--tap) + 12px); --menu-sheet: #1b1a17; }
+#pausePanel { width: min(94vw, 460px); max-width: calc(100vw - 16px); --pad: 16px; padding: var(--pad); text-align: left; }
+#pausePanel > h2 { margin: 0; text-align: center; font-size: 1.3rem; }
+#pausePanel > p { margin: .15rem 0 .8rem; text-align: center; color: #a99f8a; font-size: .82rem; }
+#pausePanel > #resume { display: block; width: 100%; min-height: calc(var(--tap) + 12px); margin: 0 0 12px; font-size: .9rem; letter-spacing: .16em; }
+.hub-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+@media (min-width: 700px) { .hub-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+#pausePanel .hub-tile { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 10px; row-gap: 3px; min-width: 0; min-height: calc(var(--tap) + 26px); margin: 0; padding: 10px 18px 10px 12px; text-align: left; }
+.hub-tile .hub-icon { grid-row: 1 / span 2; width: 26px; height: 26px; color: #c2a066; }
+.hub-tile .hub-name { align-self: end; color: var(--ctl-ink); font-size: .8rem; letter-spacing: .12em; }
+.hub-tile .hub-line { grid-column: 2; align-self: start; min-width: 0; color: #a99f8a; font: 400 .7rem/1.3 ui-monospace, monospace; letter-spacing: 0; text-transform: none; overflow-wrap: anywhere; }
+.hub-tile .hub-line:empty { display: none; }
+.hub-tile.has-dot::after { content: ""; position: absolute; top: 7px; right: 7px; width: 7px; height: 7px; border-radius: 50%; background: #f0c86a; }
+/* One section header: "‹ Menu", the icon, the name (and a small crumb naming the panel behind it), the X; pinned. */
+.section-head { position: sticky; top: calc(-1 * var(--pad)); z-index: 6; display: flex; align-items: center; gap: 8px; box-sizing: border-box; height: var(--section-head-h); margin: calc(-1 * var(--pad)) calc(-1 * var(--pad)) 0; padding: 6px 6px 6px 8px; background-color: var(--menu-sheet); border-bottom: 1px solid #5e544366; text-align: left; }
+.section-head .section-back { flex: none; margin: 0; padding: .3rem .7rem; }
+.section-icon { flex: none; display: grid; place-items: center; width: 24px; height: 24px; color: #c2a066; }
+.section-icon > svg { width: 24px; height: 24px; }
+.section-title { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; min-width: 0; overflow: hidden; }
+.section-head .section-name { margin: 0; color: #ead9b6; font: 600 1.1rem/1.15 var(--font-title); letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.section-head .section-crumb, #atlas .section-head #mapTitle { margin: 0; color: #a99f8a; font: 400 .7rem/1.3 ui-monospace, monospace; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.section-head > .close { position: static; float: none; flex: none; margin: 0 0 0 auto; width: var(--tap); height: var(--tap); padding: 0; display: grid; place-items: center; border: 1px solid var(--ctl-line); border-radius: var(--ctl-r); background-color: var(--ctl-bg); color: #cdbf9f; font: 400 26px/1 var(--font-ui); text-transform: none; letter-spacing: 0; box-shadow: var(--ctl-bevel); }
+.section-head > .close:active { color: var(--ctl-gold-ink); border-color: var(--ctl-gold); }
+.section-head > .close:focus:not(:focus-visible) { outline: none; }
+#panel:has(> #panelBody > .section-head) > #close { display: none; } /* the Pack and Build carry their own X in the header */
+#atlas > .section-head, #optionsPanel > .section-head { margin-bottom: 10px; }
+/* The section's own tab row sits right under the header, edge to edge and opaque. */
+:is(#journalBody, #panelBody, #optionsPanel) :is(.codex-tabs, .options-tabs).section-tabs { position: sticky; top: calc(var(--section-head-h) - var(--pad) - 1px); z-index: 5; margin: 0 calc(-1 * var(--pad)) 10px; padding: 4px var(--pad) 0; background-color: var(--menu-sheet); backdrop-filter: none; border-bottom: 1px solid #5e544399; }
+:is(#journalBody, #panelBody, #optionsPanel) .section-tabs::before { box-shadow: 14px 0 16px 12px var(--menu-sheet); }
+:is(#journalBody, #panelBody, #optionsPanel) .section-tabs::after { box-shadow: -20px 0 20px 16px var(--menu-sheet); }
+@media (orientation: landscape) and (max-height: 540px) { #atlas[open] { --pad: 8px; } }

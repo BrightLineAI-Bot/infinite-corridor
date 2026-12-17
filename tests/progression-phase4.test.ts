@@ -81,7 +81,7 @@ test('each hint shows once per journey; the first scan of a journey notes what i
   assert.deepEqual(hintScan(s), [], 'the start kit is noted, not announced'); assert.ok(hintSeen(s, 'row:spell:aegis'));
   assert.deepEqual(hintScan(s), [], 'nothing new');
   s.level = 3; const [h] = hintScan(s);
-  assert.equal(h.id, 'row:spell:ember-ring'); assert.equal(h.text, 'Level 3: Ember Ring is yours. Set it in a slot in Pack → Arcanum.', 'a gated spell opening at its level');
+  assert.equal(h.id, 'row:spell:ember-ring'); assert.equal(h.text, 'Level 3: Ember Ring is yours. Set it in a slot in Menu → Build.', 'a gated spell opening at its level');
   assert.equal(h.howTo, 'spell:ember-ring'); offerHint(s, q, h, 0); assert.equal(hintStep(s, q, 6 * S).id, h.id);
   assert.deepEqual(hintScan(s), [], 'shown: never again'); assert.equal(offerHint(s, q, h, 100 * S), false);
   // hint text is the progression table's, at most a short line

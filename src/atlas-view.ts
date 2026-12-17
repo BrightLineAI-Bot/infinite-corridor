@@ -489,6 +489,51 @@ export function questWhere(e, hereRx = 0, hereRy = 0) {
   return `${place} · ${away ? `${away} section${away === 1 ? "" : "s"} ${compassHeadingWords(dx, dy)}` : zone ? "around here" : "in this section"}`;
 }
 
+// ================================================================ the menu hub (menus phase 4; Tim, 2026-12-17)
+// The pause menu is the hub: Resume first, then six tiles (Pack · Quests · Bestiary · World · Build · Options), each with a small
+// drawn icon (index.html) and one live line, worked out only as the hub opens (main.ts refreshHub). The sections reuse the panels
+// they always had: this table only routes. Every section panel wears one header (the section's icon and name, "‹ Menu" and the X).
+// Back goes up one level (menuBackStep). The last tab of a section is a per-device convenience (main.ts MENU_TAB_KEY in
+// localStorage); its scroll position lasts the session. No save change. Pure: no DOM.
+export const MENU_HUB = Object.freeze({
+  // [section, tile label, the tile's button id in index.html]
+  tiles: Object.freeze([["pack", "Pack", "pausedPack"], ["quests", "Quests", "pausedJournal"], ["bestiary", "Bestiary", "pausedBestiary"], ["world", "World", "pausedMap"], ["build", "Build", "pausedBuild"], ["options", "Options", "pausedOptions"]]),
+  // the panel behind each section for now (phases 5 and 6 build the Bestiary, World and Build pages proper)
+  routes: Object.freeze({ pack: "pack", quests: "journal:quests", bestiary: "journal:creatures", world: "atlas", build: "arcanum", options: "options" }),
+  fadeMs: 140, // hub ↔ section and tab ↔ tab (styles.css --menu-fade); none under Reduce motion or Safe mode
+  // Soft synthesized cues on the Effects volume, silent in Safe mode or muted: [Hz, start s, length s, wave, peak gain, glide to Hz].
+  sounds: Object.freeze({
+    tick: Object.freeze([Object.freeze([2093, 0, 0.035, "sine", 0.035, 0])]), // a tab
+    confirm: Object.freeze([Object.freeze([523.25, 0, 0.05, "triangle", 0.06, 0]), Object.freeze([196, 0.008, 0.11, "sine", 0.07, 0])]), // a tile, an advance button
+    close: Object.freeze([Object.freeze([620, 0, 0.16, "sine", 0.04, 240])]), // the X, Resume, back to the game
+  }),
+});
+export const hubSection = (id) => MENU_HUB.tiles.find(([s]) => s === id) || null;
+const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+// The tiles' one-line summaries from a few counts main.ts gathers as the hub opens.
+export function hubLines({ carried = 0, marks = 0, quests = 0, tracked = false, met = 0, place = "", explored = 0, level = 1, free = 0, slot = 1, muted = false } = {}) {
+  const n = (v) => Math.max(0, Math.floor(Number(v) || 0)), fmt = (v) => n(v).toLocaleString("en-US");
+  return {
+    pack: `${plural(n(carried), "piece")} carried · ${fmt(marks)} marks`,
+    quests: n(quests) ? `${plural(n(quests), "quest")} · ${tracked ? "1 tracked" : "none tracked"}` : tracked ? "1 tracked" : "No quests yet",
+    bestiary: n(met) ? `${plural(n(met), "creature")} met` : "No creatures met yet",
+    world: `${place ? `${place} · ` : ""}${plural(n(explored), "section")} explored`,
+    build: `Level ${n(level) || 1} · ${n(free) ? `${plural(n(free), "point")} to spend` : "no points to spend"}`,
+    options: `Journey ${n(slot) || 1} · sound ${muted ? "off" : "on"}`,
+  };
+}
+// The section a Journal tab belongs to, for its header: the Quests page is Quests, Creatures is the Bestiary, the rest are World's
+// (the Chronicle, people and places, features, the map key, the Glossary and the Tome go there in phase 5).
+export function journalSection(mode) {
+  const m = String(mode ?? "");
+  return questModeOf(m) ? "quests" : m === "creatures" ? "bestiary" : "world";
+}
+// Back, one level at a time: the compass's quick menu, then the creature viewer, then a sub-view (a how-to page, salvage picking)
+// back to its section, then a section back to the hub, then the hub back to the game; in play, Back opens the hub.
+export function menuBackStep({ compass = false, viewer = false, sub = false, section = false, hub = false } = {}) {
+  return compass ? "compass" : viewer ? "viewer" : sub ? "sub" : section ? "hub" : hub ? "game" : "pause";
+}
+
 // ================================================================ the compass, rebuilt (Tim, 2026-11-25)
 // "Fix the compass so it's consistent, shows all the things, and just works; it needs to be reliable." One target, resolved once
 // (main.ts navigationTargets → compassGuidance, or the dungeon's door point), and one readout of it per HUD frame (compassReadout,

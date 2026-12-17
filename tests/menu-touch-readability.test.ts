@@ -55,7 +55,7 @@ test("tab rows: Options, the Journal, the Pack and the Arcanum scroll sideways w
   assert.match(main, /out\.append\(nav\);tabRowHints\(nav\);/, "the Journal's row");
   assert.match(fn("packTabBar"), /tabRowHints\(bar\);/, "the Pack's row");
   assert.match(fn("renderOptions"), /tabs\.append\(b\)\}tabRowHints\(tabs\);/, "Options' row");
-  assert.match(main, /body\.append\(h,sub,tabs\);tabRowHints\(tabs\);/, "the Arcanum's row");
+  assert.match(main, /body\.append\(tabs,h,sub\);tabRowHints\(tabs\);/, "the Arcanum's row (menus phase 4: under the header, then the page's title)");
   const hints = fn("tabRowHints");
   assert.match(hints, /if \(!row\.tabHints\) \{ row\.tabHints = true; row\.addEventListener\("scroll", sync, \{ passive: true \}\); \}/, "one listener per row (Options keeps its row across renders)");
   assert.match(hints, /requestAnimationFrame\(/, "measured after layout, never in the game loop");

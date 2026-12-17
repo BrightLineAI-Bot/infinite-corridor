@@ -85,7 +85,7 @@ import { hamletStands, legacyMouthHamlet, hamletIdentity } from "./settlements.t
 import { linksKnown } from "./linked-dungeons.ts";
 import { DIG } from "./digging.ts";
 import { ATLAS_PENTAGONS, knownPentagons, pentagonOnSection, pentagonAtlasText, pentagonCorners, pentagonAtlasRadius } from "./atlas-view.ts";
-import { zoneSections, ATLAS_ZOOM, clampZoom, sectionPixels, worldView, exploredSections, boundsOf, frame as frameSections, panStep, atlasPlaces, MAP_MARKS, mapMarkAt, toggleMapMark, dungeonWayfinding, dungeonNavigationDoors, QUEST_PAGE, questModeOf, questKind, questGroups, questTabsShown, questTabPick, questTracked, questWhere, renderDungeonWayfindingPanel, compassGuidance, compassQuest, seedHuntGuidance, seedHuntObjectives, objectiveKey, compassMenuModel, COMPASS_ARRIVAL, compassTargetArrived, compassArrivalState, compassArrivalReset, compassArrivalStep, COMPASS_RIBBON, RIBBON_CARDINALS, RIBBON_SLOTS, ribbonLayout, compassReadoutState, compassReadout, compassDistanceText, ribbonArc, nearbyPlaces, compassDiscovery, senseRadius } from "./atlas-view.ts";
+import { zoneSections, ATLAS_ZOOM, clampZoom, sectionPixels, worldView, exploredSections, boundsOf, frame as frameSections, panStep, atlasPlaces, MAP_MARKS, mapMarkAt, toggleMapMark, dungeonWayfinding, dungeonNavigationDoors, QUEST_PAGE, questModeOf, questKind, MENU_HUB, hubLines, journalSection, menuBackStep, questGroups, questTabsShown, questTabPick, questTracked, questWhere, renderDungeonWayfindingPanel, compassGuidance, compassQuest, seedHuntGuidance, seedHuntObjectives, objectiveKey, compassMenuModel, COMPASS_ARRIVAL, compassTargetArrived, compassArrivalState, compassArrivalReset, compassArrivalStep, COMPASS_RIBBON, RIBBON_CARDINALS, RIBBON_SLOTS, ribbonLayout, compassReadoutState, compassReadout, compassDistanceText, ribbonArc, nearbyPlaces, compassDiscovery, senseRadius } from "./atlas-view.ts";
 import { GLIMPSES, GLIMPSE_ORDER, glimpseFor, witnessGlimpse, witnessedGlimpses, glimpseAllowed, glimpseSeen } from "./glimpses.ts";
 import { startGlimpse, paintRule } from "./glimpse-render.ts";
 import { eldersHeard, elderProgress, ruleRows } from "./elders.ts";
@@ -609,7 +609,7 @@ function hintBusy(){
   for(const e of game.enemies)if(e&&!e.dead&&e.hp>0&&!e.ambient&&(e.aggro||e.pentArenaAwake))return true; // a foe aggroed or engaged (a boss, a Listener's, a Pentagon trial's)
   return false;
 }
-const packButton=document.querySelector('[data-action="menu"]'),pausedJournalButton=$("#pausedJournal");
+const packButton=document.querySelector('[data-action="menu"]'),pausedJournalButton=$("#pausedJournal"),pausedBuildButton=$("#pausedBuild");
 function watchHints(now){
   if(now-hintCheckedAt<HINT_BUDGET.checkEvery)return;hintCheckedAt=now;
   const mode=hintMode(settings);
@@ -621,6 +621,7 @@ function watchHints(now){
   const h=hintStep(save,hints,now,{busy:hintBusy(),moving,arrivedAt:hintArrivedAt,mode});if(h)showHint(h);
   updateCompassCaption(); // the idle compass's first-session caption (4.1)
   hudSet(packButton,"class:has-dot",packDot(save,mode)); // the first free constellation point (4A), until the Arcanum is opened
+  hudSet(pausedBuildButton,"class:has-dot",packDot(save,mode)); // menus phase 4: and on the hub's Build tile, where the Arcanum now opens
   hudSet(pausedJournalButton,"class:has-dot",mode!=="off"&&game.area==="overworld"&&leadDot(save,!!(compassPin||compassFollow||compassPick))); // 4.3: no needle and no lead followed for a while
 }
 function updateWorldNotices() {
@@ -1907,6 +1908,89 @@ panel.addEventListener("close",closeWardrobe); // the Wardrobe's preview is rele
 // stayed paused with no menu: a freeze. Back on the pause menu now means Continue. Overlay transitions close the menu
 // after pauseForOverlay(), so they are not mistaken for a dismissal.
 pausePanel.addEventListener("close",()=>{if(!pausePanel.open&&game.paused&&!overlayPause&&!document.hidden&&![atlas,panel,journal,optionsPanel].some((d)=>d.open))resume()});
+// ---------------------------------------------------------------- menus phase 4: the menu hub (Tim, 2026-12-17; atlas-view.ts MENU_HUB)
+// The pause menu is the hub: Resume, then Pack · Quests · Bestiary · World · Build · Options. A tile opens its section's panel as
+// it always was (routing, not a rebuild). Every section panel wears one header: the section's icon and name, "‹ Menu" (up to the
+// hub) and the X (to the game). Back goes up one level (backPressed, atlas-view.ts menuBackStep). A section's last tab is kept on
+// this device (MENU_TAB_KEY, localStorage, never the save) and its scroll for the session (menuScroll: one number per tab). The
+// tiles' lines are worked out as the hub opens (refreshHub), never per frame; a fade is one short opacity animation (menuFade).
+const MENU_TAB_KEY="corridor-menu-tabs";
+const menuTabs=(()=>{try{const v=JSON.parse(localStorage.getItem(MENU_TAB_KEY)||"{}");return v&&typeof v==="object"&&!Array.isArray(v)?v:{}}catch{return{}}})();
+function rememberMenuTab(section,tab){if(typeof tab!=="string"||menuTabs[section]===tab)return;menuTabs[section]=tab;try{localStorage.setItem(MENU_TAB_KEY,JSON.stringify(menuTabs))}catch{}}
+const menuScroll=new Map(),sectionDialogs=[panel,atlas,journal,optionsPanel];
+let menuAt=null,journalMode="chronicle"; // the section on show ({dialog, section, tab}); the Journal's open tab
+const menuKey=(at)=>`${at.section}:${at.tab}`;
+function menuShowsSection(d){return d===panel?!!panel.querySelector("#panelBody > .section-head"):sectionDialogs.includes(d)}
+function markSection(dialog,section,tab){menuAt={dialog,section,tab:String(tab)}}
+function keepSectionScroll(d){if(d&&menuAt?.dialog===d&&d.open&&menuShowsSection(d))menuScroll.set(menuKey(menuAt),d.scrollTop)}
+function restoreSectionScroll(){const at=menuAt;if(at?.dialog?.open&&menuShowsSection(at.dialog))at.dialog.scrollTop=menuScroll.get(menuKey(at))||0}
+const menuStill=()=>!!(settings.reduceMotion||settings.safeMode||globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+// The fade (MENU_HUB.fadeMs) is the browser's own animation of opacity, so no style rule changes under it. `parts`: a tab's page
+// fades without its header and tab row, and only the children on screen (at most a screenful, never the whole list).
+function menuFade(el,parts=false){
+  if(!el||menuStill()||typeof el.animate!=="function")return;const fade=(n)=>{try{n.animate(MENU_FADE,{duration:MENU_HUB.fadeMs,easing:"ease-out"})}catch{/* a nicety */}};
+  if(!parts)return fade(el);const box=(el.closest("dialog")||el).getBoundingClientRect();
+  for(const c of el.children){if(c.matches(".section-head,.section-tabs"))continue;const r=c.getBoundingClientRect();if(r.top>box.bottom)break;if(r.bottom>=box.top)fade(c)}
+}
+const MENU_FADE=[{opacity:0},{opacity:1}];
+// The menu's three soft cues (MENU_HUB.sounds), synthesized like the notice sounds, on the Effects volume; silent in Safe mode,
+// muted, or before the first tap has started the audio.
+function menuSound(kind){
+  const notes=MENU_HUB.sounds[kind],level=Number(settings.effectsVolume??1);if(!notes||!audio||!audioGain||muted||settings.safeMode||!(level>0))return;
+  try{const t=audio.currentTime+.005;for(const[f,at,d,type,peak,to]of notes){const o=audio.createOscillator(),g=audio.createGain(),s=t+at;o.type=type;o.frequency.setValueAtTime(f,s);if(to)o.frequency.exponentialRampToValueAtTime(to,s+d);g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(peak*level,s+Math.min(.008,d/3));g.gain.exponentialRampToValueAtTime(.0001,s+d);o.connect(g).connect(audioGain);o.start(s);o.stop(s+d+.02)}}catch{/* sound is a nicety */}
+}
+// A section's header: the tile's own icon, the section's name and a small crumb (the panel behind it, for now).
+function fillSectionHead(head,section,crumb){
+  if(!head)return;head.dataset.section=section;const icon=head.querySelector(".section-icon"),name=head.querySelector(".section-name"),small=head.querySelector(".section-crumb");
+  if(icon&&icon.dataset.for!==section){icon.dataset.for=section;const svg=$(`#menuHub [data-section="${section}"] .hub-icon`);icon.replaceChildren(...(svg?[svg.cloneNode(true)]:[]))}
+  if(name&&name.id!=="mapTitle")name.textContent=MENU_HUB.tiles.find(([s])=>s===section)?.[1]||name.textContent;
+  if(small&&crumb!==undefined){small.textContent=crumb;small.hidden=!crumb}
+}
+// The Pack and Build share the panel that talks, shops and forges also use, so their header is built into the panel's body and
+// goes with it; the panel's own X steps aside while it shows (styles.css).
+function sectionHeadEl(section,crumb=""){
+  const h=document.createElement("header"),back=uiButton("‹ Menu",toHub),icon=document.createElement("span"),title=document.createElement("span"),name=document.createElement("h2"),small=document.createElement("small"),x=uiButton("×",()=>panel.close());
+  h.className="section-head";back.className="section-back";icon.className="section-icon";icon.setAttribute("aria-hidden","true");title.className="section-title";name.className="section-name";small.className="section-crumb";x.className="close";x.setAttribute("aria-label","Close");
+  title.append(name,small);h.append(back,icon,title,x);fillSectionHead(h,section,crumb);return h;
+}
+// Up to the hub ("‹ Menu", and Back from a section).
+function toHub(){menuSound("tick");const open=sectionDialogs.filter((d)=>d.open);overlayPause=false;for(const d of open)d.close();pause(true)}
+// A tile (or a HUD button) opens its section, on its remembered tab and scroll.
+function openSection(id){
+  const route=MENU_HUB.routes[id];if(!route)return;menuSound("confirm");
+  const done=route==="pack"?openPackSection():route==="journal:quests"?openJournal("quests"):route==="journal:creatures"?openJournal("creatures"):route==="atlas"?openMap():route==="arcanum"?openBuild():openOptions();
+  return Promise.resolve(done).then(()=>{restoreSectionScroll();menuFade(menuAt?.dialog)});
+}
+// The tiles' one-line summaries, each part guarded so one fault never blanks the hub.
+function refreshHub(){
+  const f={},tryIt=(fn)=>{try{fn()}catch(error){noteError(error)}};
+  tryIt(()=>{f.carried=(save.inventory||[]).filter(Boolean).length;f.marks=save.currency||0});
+  tryIt(()=>{const board=questBoard();f.quests=board.length-questGroups(board).rumours.length;f.tracked=!!(questTracked(board)||questTrackedOther())});
+  tryIt(()=>{f.met=Object.keys(save.codex?.creatures||{}).length});
+  tryIt(()=>{f.place=$("#place")?.textContent||"";f.explored=Object.keys(save.explored||{}).length});
+  tryIt(()=>{f.level=save.level;f.free=pointsFree(save)});
+  tryIt(()=>{f.slot=getActiveSlot();f.muted=muted});
+  const lines=hubLines(f);for(const line of pausePanel.querySelectorAll(".hub-line"))line.textContent=lines[line.dataset.line]||"";
+}
+// Every way the hub opens (pause, Back, a panel closing, returning from the background) passes here: the lines, then the fade.
+{const show=pausePanel.showModal.bind(pausePanel);pausePanel.showModal=()=>{try{refreshHub()}catch(error){noteError(error)}show();menuFade(pausePanel)}}
+// Every way a section closes keeps its scroll first (a closed dialog reads a scroll of 0).
+for(const d of sectionDialogs){const close=d.close.bind(d);d.close=(value)=>{keepSectionScroll(d);close(value)}}
+for(const[id,,button]of MENU_HUB.tiles){const b=document.getElementById(button);if(b)b.onclick=()=>openSection(id)}
+for(const head of document.querySelectorAll("dialog > .section-head")){head.querySelector(".section-back").onclick=toHub;fillSectionHead(head,head.dataset.section)}
+// The cues, and a tab's fade and scroll, from two listeners per panel: a tab ticks, the X and Resume close, an advance button
+// confirms. A section's own tab row (.section-tabs) keeps the old tab's scroll, then opens the new one where it was left.
+for(const d of [...sectionDialogs,pausePanel]){
+  d.addEventListener("click",(e)=>{const b=e.target?.closest?.("button");if(!b||b.disabled)return;if(b.closest(".codex-tabs,.options-tabs")){if(b.closest(".section-tabs"))keepSectionScroll(d);menuSound("tick")}else if(b.matches(".close,#resume"))menuSound("close");else if(b.matches(".ctl-go"))menuSound("confirm")},true);
+  d.addEventListener("click",(e)=>{const b=e.target?.closest?.("button");if(!b||!d.open)return;if(b.closest(".quest-subtabs"))menuFade(d.querySelector(".quest-group"));if(!b.closest(".section-tabs")||menuAt?.dialog!==d)return;restoreSectionScroll();const page=d.querySelector("#journalBody,#panelBody,#optionsBody");menuFade(page,page?.id!=="optionsBody")});
+}
+// A sub-view goes back to its section: a how-to page to the compendium, the compendium to the Tome, salvage picking to the Gear.
+function menuSubView(){
+  if(journal.open&&journalMode==="taught")return()=>openJournal("tome");
+  if(journal.open&&journalMode.startsWith("howto:"))return()=>openJournal("taught");
+  if(panel.open&&gearPick&&menuAt?.dialog===panel&&menuAt.tab==="gear"&&menuShowsSection(panel))return()=>{gearPick=null;openPack("gear")};
+  return null;
+}
 // Release 145: an overlay that throws while opening has already paused the game (and may have closed the pause menu),
 // leaving nothing on screen. Wherever the error surfaces (the frame loop, a button handler, a promise), show the pause
 // menu with the error, so play can continue and the cause can be reported.
@@ -1935,7 +2019,7 @@ addEventListener("unhandledrejection",(event)=>recoverOverlay(event.reason));
 const SPIDER_NAME="The brass spider"; // menus phase 2
 const MATERIAL_WORDS={cinderIron:"cinder iron",lumenDust:"lumen dust",weaponSphere:"weapon sphere",armorSphere:"armor sphere"}; // menus phase 2: material keys as words
 const optionCategories=["Journeys","Challenge","Performance","Camera","Controls","Accessibility","Hints","Audio","Companion","System"];
-let optionCategory="Journeys";
+let optionCategory=optionCategories.includes(menuTabs.options)?menuTabs.options:"Journeys"; // menus phase 4: the tab last used on this device
 const OPTION_LABELS={Companion:"Brass spider"}; // menus phase 2: the spider by its name; the category id stays "Companion"
 function optionMessage(text,isError=false){let p=$("#optionsStatus");if(!p){p=document.createElement("p");p.id="optionsStatus";optionsBody.prepend(p)}p.textContent=text;p.className=isError?"options-note options-danger":"options-note"}
 function downloadText(name,text){const a=document.createElement("a"),url=URL.createObjectURL(new Blob([text],{type:"application/json"}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
@@ -2198,7 +2282,7 @@ async function handOverJourney(button,{yard=null,say=optionMessage,place="the Pr
   if(saveBlocked())return say(`This journey is not being saved just now, so ${place} cannot take a copy of it.`,true);
   const target=new URL(PROVING_GROUND_HANDOFF.entryPath,location.href).href;button.disabled=true;say(`Saving your journey for ${place}…`);
   try{if(!navigator.onLine){const reg=await navigator.serviceWorker?.getRegistration?.(target);if(!reg?.scope?.endsWith("/proving-ground/"))throw new Error("it needs one online visit before it works offline")}
-    const result=await journeyOperation.run(async()=>{await persist();await flushSaves();await writeHandoff(handoffRecord(save,{release:1309,slot:getActiveSlot(),returnUrl:location.href.split("#")[0],yard}))});
+    const result=await journeyOperation.run(async()=>{await persist();await flushSaves();await writeHandoff(handoffRecord(save,{release:1310,slot:getActiveSlot(),returnUrl:location.href.split("#")[0],yard}))});
     if(result.busy){button.disabled=false;return say("Another journey operation is already finishing.",true)}
     leavingForProvingGround=true;setTimeout(()=>{leavingForProvingGround=false},5000);location.assign(target)}
   catch(error){button.disabled=false;say(`Could not enter ${place} (${error?.message||error}). Your journey is unchanged.`,true)}}
@@ -2224,7 +2308,7 @@ async function renderSettings(category){const grid=document.createElement("div")
   if(category==="Companion")grid.append(...companionRows(game,REGION_BANNER.kinds)); // the brass spider: its friendship and what it knows (hunter-watch.ts)
   // Release 149: Copy diagnostics always works (performance recording is a separate, optional part) and carries what a
   // bug report needs: release, browser, screen, recent errors and the active journey's save.
-  if(category==="System"){const report=await storageReport(),pre=document.createElement("pre"),browser=navigator.userAgent,standalone=matchMedia?.("(display-mode: standalone)")?.matches||false,copy=uiButton("Copy diagnostics",async()=>{const data={release:1309,copiedAt:new Date().toISOString(),browser,standalone,screen:{width:innerWidth,height:innerHeight,pixelRatio:devicePixelRatio},quality:currentQuality(),settings,storage:report,recentErrors,performance:perfEnabled?globalThis.corridorPerfReport():"off",closeView:{...closeViewSwitchStats,options:{indoor:save.closeView===true,overworld:save.overworldCloseView===true},render:closeViewRenderDiagnostics()}/* 2026-11-27: how often the camera changed, how often the device failed a frame, and the GPU state */,save},text=redactTalkKey(JSON.stringify(data));try{await navigator.clipboard.writeText(text);optionMessage(`Diagnostics copied (${Math.ceil(text.length/1024)} KB), including your save. Paste it to Claude.`)}catch{downloadText(`corridor-diagnostics-${Date.now()}.json`,text);optionMessage("Copying was blocked, so the diagnostics were downloaded as a file instead.")}});pre.textContent=`Release 1309\nBrowser: ${browser}\nInstalled app: ${standalone?"yes":"no"}\nActive journey: ${getActiveSlot()}\nJourney storage: ${sizeText(report.totalStoredBytes??report.totalJourneyBytes)} stored (${sizeText(report.totalJourneyBytes)} as JSON)\nBrowser storage: ${report.usage==null?"unavailable":`${Math.ceil(report.usage/1048576)} / ${Math.ceil(report.quota/1048576)} MB`}\nRecent errors: ${recentErrors.length?recentErrors.map((e)=>e.message).join(" | "):"none"}\nPerformance recording: ${perfEnabled?"on":"off (optional; Copy diagnostics works without it)"}`;// Release 185 (Tim): the home-screen app has no reload button. "Get latest release" asks the service worker to fetch
+  if(category==="System"){const report=await storageReport(),pre=document.createElement("pre"),browser=navigator.userAgent,standalone=matchMedia?.("(display-mode: standalone)")?.matches||false,copy=uiButton("Copy diagnostics",async()=>{const data={release:1310,copiedAt:new Date().toISOString(),browser,standalone,screen:{width:innerWidth,height:innerHeight,pixelRatio:devicePixelRatio},quality:currentQuality(),settings,storage:report,recentErrors,performance:perfEnabled?globalThis.corridorPerfReport():"off",closeView:{...closeViewSwitchStats,options:{indoor:save.closeView===true,overworld:save.overworldCloseView===true},render:closeViewRenderDiagnostics()}/* 2026-11-27: how often the camera changed, how often the device failed a frame, and the GPU state */,save},text=redactTalkKey(JSON.stringify(data));try{await navigator.clipboard.writeText(text);optionMessage(`Diagnostics copied (${Math.ceil(text.length/1024)} KB), including your save. Paste it to Claude.`)}catch{downloadText(`corridor-diagnostics-${Date.now()}.json`,text);optionMessage("Copying was blocked, so the diagnostics were downloaded as a file instead.")}});pre.textContent=`Release 1310\nBrowser: ${browser}\nInstalled app: ${standalone?"yes":"no"}\nActive journey: ${getActiveSlot()}\nJourney storage: ${sizeText(report.totalStoredBytes??report.totalJourneyBytes)} stored (${sizeText(report.totalJourneyBytes)} as JSON)\nBrowser storage: ${report.usage==null?"unavailable":`${Math.ceil(report.usage/1048576)} / ${Math.ceil(report.quota/1048576)} MB`}\nRecent errors: ${recentErrors.length?recentErrors.map((e)=>e.message).join(" | "):"none"}\nPerformance recording: ${perfEnabled?"on":"off (optional; Copy diagnostics works without it)"}`;// Release 185 (Tim): the home-screen app has no reload button. "Get latest release" asks the service worker to fetch
     // a new build, waits for it to take over (at most 15 s), saves, and reloads; with nothing new it simply reloads.
     const latest=uiButton("Get latest release",async()=>{latest.disabled=true;optionMessage("Checking for the latest release…");try{const reg=await navigator.serviceWorker?.getRegistration?.();if(reg){await reg.update();const worker=reg.installing||reg.waiting;if(worker){optionMessage("Downloading the latest release…");await new Promise((done)=>{const check=()=>{if(worker.state==="activated"||worker.state==="redundant")done()};worker.addEventListener("statechange",check);check();setTimeout(done,15000)})}}}catch(error){console.warn("Release check failed; reloading the current build.",error)}optionMessage("Reloading…");await persist();await flushSaves?.();location.reload()});
     grid.append(pre,copy,latest);provingGroundRows(grid); // release 791
@@ -2240,12 +2324,12 @@ async function renderSettings(category){const grid=document.createElement("div")
    probeNote.textContent=probe.running?`Probe running: ${Math.ceil(probe.remaining)} s left. Close this and keep playing.`:saved?`Last probe: ${saved.started} · ${saved.seconds} s · ${saved.frames} frames.`:`The diagnostic probe records ${PROBE.durationSeconds/60} minutes of play (frame times, what each part of the game costs, where you were, touches) so slowdowns can be traced. Start it, then play normally: walk, sail, fight, enter a dungeon.`;
    grid.append(probeNote);
    if(probe.running)grid.append(uiButton("Stop probe now",()=>{probe.stop();try{localStorage.setItem(PROBE_REPORT_KEY,JSON.stringify(probe.report))}catch{}renderOptions("System")}));
-   else grid.append(uiButton(`Start diagnostic probe (${PROBE.durationSeconds/60} min)`,()=>{probeGround={builds:rendererDiagnostics().groundBuilds||0,patches:rendererDiagnostics().groundPatches||0};{const T=sectionTerrainCacheStats();probeTerrain={hits:T.hits,misses:T.misses,warms:crossWarms}}probePhases={};probePrevious=null;probe.start({release:1309,browser:navigator.userAgent,screen:{width:innerWidth,height:innerHeight,pixelRatio:devicePixelRatio},canvas:{width:canvas.width,height:canvas.height},quality:currentQuality(),settings:{...settings},standalone:matchMedia?.("(display-mode: standalone)")?.matches||false,hardwareConcurrency:navigator.hardwareConcurrency,deviceMemory:navigator.deviceMemory});resume();game.message=`Diagnostic probe running for ${PROBE.durationSeconds/60} minutes: play normally. Menus pause it.`}));
+   else grid.append(uiButton(`Start diagnostic probe (${PROBE.durationSeconds/60} min)`,()=>{probeGround={builds:rendererDiagnostics().groundBuilds||0,patches:rendererDiagnostics().groundPatches||0};{const T=sectionTerrainCacheStats();probeTerrain={hits:T.hits,misses:T.misses,warms:crossWarms}}probePhases={};probePrevious=null;probe.start({release:1310,browser:navigator.userAgent,screen:{width:innerWidth,height:innerHeight,pixelRatio:devicePixelRatio},canvas:{width:canvas.width,height:canvas.height},quality:currentQuality(),settings:{...settings},standalone:matchMedia?.("(display-mode: standalone)")?.matches||false,hardwareConcurrency:navigator.hardwareConcurrency,deviceMemory:navigator.deviceMemory});resume();game.message=`Diagnostic probe running for ${PROBE.durationSeconds/60} minutes: play normally. Menus pause it.`}));
    if(storedProbeReport()&&!probe.running)grid.append(uiButton("Copy probe report",async()=>{const text=redactTalkKey(JSON.stringify(storedProbeReport()));try{await navigator.clipboard.writeText(text);optionMessage(`Probe report copied (${Math.ceil(text.length/1024)} KB). Paste it to Claude.`)}catch{downloadText(`corridor-probe-${Date.now()}.json`,text);optionMessage("Copying was blocked, so the probe report was downloaded as a file instead.")}}));
 }
   optionsBody.append(grid);
 }
-async function renderOptions(category=optionCategory){optionCategory=category;optionsBody.replaceChildren();const tabs=$("#optionsTabs");tabs.replaceChildren();for(const name of optionCategories){const b=uiButton(OPTION_LABELS[name]||name,()=>renderOptions(name));b.setAttribute("aria-selected",String(name===category));tabs.append(b)}tabRowHints(tabs); /* menu phase 3: one sideways row again (Tim: "I like the horizontally scrolling bar") */if(category==="Journeys")await renderJourneys();else await renderSettings(category)}
+async function renderOptions(category=optionCategory){optionCategory=category;markSection(optionsPanel,"options",category);rememberMenuTab("options",category);optionsBody.replaceChildren();const tabs=$("#optionsTabs");tabs.replaceChildren();for(const name of optionCategories){const b=uiButton(OPTION_LABELS[name]||name,()=>renderOptions(name));b.setAttribute("aria-selected",String(name===category));tabs.append(b)}tabRowHints(tabs); /* menu phase 3: one sideways row again (Tim: "I like the horizontally scrolling bar") */if(category==="Journeys")await renderJourneys();else await renderSettings(category)}
 async function openOptions(){pauseForOverlay();if(pausePanel.open)pausePanel.close();setHudExpanded(false);await renderOptions();if(!optionsPanel.open)optionsPanel.showModal()}
 // Release 453 (Tim, on a crossing whose exit showed only as a cyan block: "there's no exit... now I'm kind of just trapped"):
 // ways out and daises carry a word on the dungeon map.
@@ -2711,6 +2795,7 @@ function openMap() {
   closeViewLookSet(game, false, true); // a menu ends Look mode (a talk or a shop does not)
   pauseForOverlay();
   if (pausePanel.open) pausePanel.close();
+  markSection(atlas, "world", "atlas"); // menus phase 4: the World section (the Atlas, for now)
   mapView.x = game.rx;
   mapView.y = game.ry;
   mapMode = game.area === "dungeon" ? "dungeon" : "atlas";
@@ -2731,22 +2816,26 @@ function packSectionFailed(name,error){noteError(error);console.error(`Pack sect
 // should be just buttons to get through things... spells and echoes... under one tab, and then the armor and weapon
 // upgrading system should be another tab"): the Pack is tabbed, and one tab bar runs across the Pack, the Forge and the
 // Arcanum, so everything is a tap apart. The Arcanum keeps its own sub-tabs (Spells & Constellation, Glyphs, Echoes).
-const PACK_TABS=[['wayfarer','Wayfarer'],['gear','Gear'],['wardrobe','Wardrobe'],['forge','Forge'],['arcanum','Arcanum'],['supplies','Supplies']]; // the Wardrobe (wardrobe.ts): after Gear
-let packTab='wayfarer';
+// Menus phase 4: the Arcanum left the Pack's row for the hub's Build tile (arcanumShell); the Pack opens on Gear, or the tab last used.
+const PACK_TABS=[['wayfarer','Wayfarer'],['gear','Gear'],['wardrobe','Wardrobe'],['forge','Forge'],['supplies','Supplies']]; // the Wardrobe (wardrobe.ts): after Gear
+let packTab=PACK_TABS.some(([id])=>id===menuTabs.pack&&id!=='forge')?menuTabs.pack:'gear';
 var gearPick=null; // release 469: the pieces chosen to salvage (null: not choosing)
 let wardrobe=null; // the open Wardrobe's preview (wardrobe.ts mountWardrobe), released whenever the Pack shows anything else
 function closeWardrobe(){wardrobe?.dispose();wardrobe=null}
-function packTabBar(current){closeWardrobe();const bar=document.createElement('nav');bar.className='codex-tabs pack-tabs';bar.setAttribute('aria-label','Pack');
- for(const[id,label]of PACK_TABS){const b=uiButton(label,()=>id==='arcanum'?openSkills():id==='forge'?openForge():openPack(id));if(id===current)b.setAttribute('aria-current','page');bar.append(b)}
+function packTabBar(current){closeWardrobe();const bar=document.createElement('nav');bar.className='codex-tabs pack-tabs section-tabs';bar.setAttribute('aria-label','Pack');
+ for(const[id,label]of PACK_TABS){const b=uiButton(label,()=>id==='forge'?openForge():openPack(id));if(id===current)b.setAttribute('aria-current','page');bar.append(b)}
  tabRowHints(bar); // menu phase 1: scrolls sideways when the labels do not fit (large text)
+ markSection(panel,'pack',current);rememberMenuTab('pack',current); // menus phase 4: the Pack section, its tab kept on this device
  return bar}
+// Menus phase 4: the Pack from the hub or the HUD, on its last tab (the Forge too).
+function openPackSection(){return menuTabs.pack==='forge'?openForge():openPack(packTab)}
 function openPack(tab) {
   closeViewLookSet(game, false, true); // a menu ends Look mode
-  if (typeof tab === "string" && PACK_TABS.some(([id]) => id === tab && id !== "arcanum" && id !== "forge")) packTab = tab; // a click event is not a tab
-  if (packTab === "arcanum" || packTab === "forge") packTab = "wayfarer";
+  if (typeof tab === "string" && PACK_TABS.some(([id]) => id === tab && id !== "forge")) packTab = tab; // a click event is not a tab
+  if (packTab === "forge") packTab = "gear";
   pauseForOverlay();
   if (pausePanel.open) pausePanel.close();
-  body.replaceChildren(packTabBar(packTab));
+  body.replaceChildren(sectionHeadEl("pack"), packTabBar(packTab)); // menus phase 4: the section's header, then its tabs: one sticky block
   if (packTab !== "wayfarer") body.append(Object.assign(document.createElement("h2"), { textContent: packTab === "gear" ? "Gear" : packTab === "wardrobe" ? "Wardrobe" : "Supplies" }));
   if (packTab === "wardrobe") try{ // its own small preview canvas and context, drawn only while this tab is open
     wardrobe = mountWardrobe(body, { save, fists: () => !!game.fistsEquipped?.(), reduceMotion: () => !!(settings.reduceMotion || settings.safeMode || globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches), sling: () => ensureSling(save),
@@ -2886,10 +2975,12 @@ function openPack(tab) {
   }
   }catch(error){packSectionFailed("Equipped gear",error)}
   if (packTab === "wayfarer") try{
-  // Spells, disciplines and capstones live in one place: the Arcanum tab (release 109; tabbed in release 259).
+  // Spells, disciplines and capstones live in one place: the Arcanum (release 109; tabbed in release 259; menus phase 4: the hub's
+  // Build tile, with a door from this row).
   const arcane=document.createElement('div');arcane.className='item';
   const sa=slotted(save,'a'),sb=slotted(save,'b'),pr=activePairing(save);
   arcane.textContent=`Slot ${slotLabel('a')}: ${sa?`${sa.symbol} ${sa.name}`:'empty'} · Slot ${slotLabel('b')}: ${sb?`${sb.symbol} ${sb.name}`:'empty'}${pr?` · Pairing: ${pr.name}`:''} · ${pointsFree(save)} constellation point${pointsFree(save)===1?'':'s'} free · Echoes ${notchesUsed(save.echoes?.equipped||[])}/${NOTCHES} notches`;
+  { const text=document.createElement('p');text.textContent=arcane.textContent;arcane.replaceChildren(text,uiButton('Open Build',()=>{menuSound('confirm');openBuild()})); }
   body.append(arcane);
   }catch(error){packSectionFailed("Arcanum",error)}
   if (packTab === "supplies") try{
@@ -3173,10 +3264,13 @@ function openJournal(mode = "chronicle") {
   if (pausePanel.open) pausePanel.close();
   const out = $("#journalBody");
   out.replaceChildren();
-  const nav=document.createElement("div");nav.className="codex-tabs";
+  const nav=document.createElement("div");nav.className="codex-tabs section-tabs";
   const quest=questModeOf(mode); // menus phase 3: "quests", "quests:<sub-tab>", and the old Stories, Listener, Watcher and Deep expeditions tabs' ids, all the Quests page
-  for(const [id,label] of JOURNAL_TABS){const b=uiButton(label,()=>openJournal(id));if(id===mode||id==="quests"&&quest||id==="tome"&&(mode==="taught"||mode.startsWith("howto:")))b.setAttribute('aria-current','page');nav.append(b)} // release 287: the open tab is marked (gold)
+  let tabId=mode,tabLabel="";
+  for(const [id,label] of JOURNAL_TABS){const b=uiButton(label,()=>openJournal(id));if(id===mode||id==="quests"&&quest||id==="tome"&&(mode==="taught"||mode.startsWith("howto:"))){b.setAttribute('aria-current','page');tabId=id;tabLabel=label}nav.append(b)} // release 287: the open tab is marked (gold)
   out.append(nav);tabRowHints(nav); // menu phase 1: one sideways row, the open tab in view
+  { const section=journalSection(mode);journalMode=mode;markSection(journal,section,tabId); // menus phase 4: the Journal's header names the section its tab belongs to
+    fillSectionHead($("#journal > .section-head"),section,section==="quests"?"Journal":`Journal · ${tabLabel||"Chronicle"}`); }
   if(mode!=="chronicle"){
     if(quest){renderQuests(out,quest);if(!journal.open)journal.showModal();return;}
     if(mode==="tome"){renderTome(out);if(!journal.open)journal.showModal();return;}
@@ -3502,9 +3596,9 @@ function frame(now) {
   if (glimpseRun || theatreRun) { game.setPaused(true, now); return; } // and while the Scene Theatre plays (2026-12-08)
   if (input.consume("pause")) game.paused ? resume() : pause();
   if (viewportSeq) input.reset(); // Viewport Closed: everything but pause is ignored until the Wayfarer wakes
-  if (input.consume("map")) openMap();
-  if (input.consume("journal")) openJournal();
-  if (input.consume("menu")) openPack();
+  if (input.consume("map")) openSection("world"); // menus phase 4: Map opens World (the Atlas), Journal opens Quests, Pack the Pack
+  if (input.consume("journal")) openSection("quests");
+  if (input.consume("menu")) openSection("pack");
   if (input.consume("talk")) openSpiderTalk(); // hold Pack (input.ts holdOrTap; hunter-watch.ts PACK_HOLD)
   if(tickScene(now))return;
   const viewportBefore = viewportSeq ? viewportClosedStage(viewportSeq, viewportReduced()) : null;
@@ -3581,12 +3675,8 @@ function frame(now) {
     if (probe.running) { try { if (!game.paused && !document.hidden && ![pausePanel,atlas,panel,journal,optionsPanel].some((d)=>d.open)) probeSample(probeInterval); else { probePhases = {}; probePrevious = null; } } catch (error) { console.warn("Probe sample failed", error); } }
   }
 }
-$("#resume").onclick = resume;
-$("#pausedPack").onclick = openPack;
-$("#pausedMap").onclick = openMap;
-$("#pausedJournal").onclick = openJournal;
-$("#pausedOptions").onclick = openOptions;
-$("#optionsButton").onclick = openOptions;
+$("#resume").onclick = resume; // menus phase 4: the hub's tiles are wired with the hub (openSection)
+$("#optionsButton").onclick = () => openSection("options");
 $("#optionsClose").onclick = () => optionsPanel.close();
 $("#journalClose").onclick = () => journal.close();
 $("#creatureViewerClose").onclick=()=>$("#creatureViewer").close();
@@ -3788,13 +3878,16 @@ for (const d of [panel, atlas, journal, optionsPanel])
 // (cancel) or browser history (popstate, kept armed by a guard entry so back never leaves the game page).
 // A menu open: close it and show the pause menu. Only the creature viewer: close it, back to the codex under it.
 // The pause menu open: Continue (as release 125). In play: open the pause menu.
+// Menus phase 4: up one level (atlas-view.ts menuBackStep): a sub-view to its section, a section to the hub, the hub to the game.
 function backPressed(){
   if(glimpseRun)return;
   if(closeCompassMenu())return; // 2026-11-19: Back closes the compass's quick menu and resumes, as its X does
   const viewer=$("#creatureViewer");if(viewer?.open){viewer.close();return}
-  const open=[panel,atlas,journal,optionsPanel].filter((d)=>d.open);
-  if(open.length){overlayPause=false;for(const d of open)d.close();pause(true);return}
-  if(pausePanel.open){resume();return}
+  const open=[panel,atlas,journal,optionsPanel].filter((d)=>d.open),sub=open.length?menuSubView():null;
+  const step=menuBackStep({sub:!!sub,section:open.length>0,hub:pausePanel.open});
+  if(step==="sub"){menuSound("tick");sub();return}
+  if(step==="hub"){toHub();return}
+  if(step==="game"){menuSound("close");resume();return}
   pause(true);
 }
 for(const d of [panel,atlas,journal,optionsPanel,pausePanel,$("#creatureViewer")])d?.addEventListener("cancel",(event)=>{event.preventDefault();backPressed()}); // release 291: the pause menu too (back on it resumes; before, the dialog closed and play stayed frozen)
@@ -3849,10 +3942,14 @@ let arcanumFocus=null,arcanumSocket=null,arcanumAtShrine=false,tessSlot=null,tes
 function el(tag,cls,text){ // small DOM helper for the Arcanum
  const q=document.createElement(tag);if(cls)q.className=cls;if(text!==undefined)q.textContent=text;return q}
 function arcanumShell(tab,title,subtitle,fold=null){ // menus phase 2: `fold` [title, lines]: the long rule behind an ⓘ fold under the tabs
-pauseForOverlay();if(pausePanel.open)pausePanel.close();body.replaceChildren(packTabBar('arcanum'));
- const h=el('h2','',title),sub=el('p','',subtitle),tabs=el('div','codex-tabs arc-subtabs');
+pauseForOverlay();if(pausePanel.open)pausePanel.close();closeWardrobe();body.replaceChildren(sectionHeadEl('build','Arcanum')); // menus phase 4: the hub's Build section (phase 6 reshapes it)
+ const h=el('h2','',title),sub=el('p','',subtitle),tabs=el('div','codex-tabs arc-subtabs section-tabs');
  for(const[id,label]of ARCANUM_TABS){const b=uiButton(label,()=>({paths:()=>openPaths(),constellation:()=>openSkills(arcanumAtShrine),glyphs:openGlyphs,echoes:openEchoes,lattice:openLattice})[id]());if(id===tab)b.setAttribute('aria-current','page');tabs.append(b)}
- body.append(h,sub,tabs);tabRowHints(tabs); /* menu phase 3: one sideways row, like the Pack's */if(fold)body.append(infoFold(fold[0],fold[1]));if(!panel.open)panel.showModal()}
+ markSection(panel,'build',tab);rememberMenuTab('build',tab);
+ body.append(tabs,h,sub);tabRowHints(tabs); /* menus phase 4: the sub-tabs sit under the header, one sticky block, then the page's title */ /* menu phase 3: one sideways row, like the Pack's */if(fold)body.append(infoFold(fold[0],fold[1]));if(!panel.open)panel.showModal()}
+// Menus phase 4: Build from the hub, on the Arcanum's last tab (Spells & Constellation the first time).
+const BUILD_OPEN={paths:()=>openPaths(),constellation:()=>openSkills(),glyphs:()=>openGlyphs(),echoes:()=>openEchoes(),lattice:()=>openLattice()};
+function openBuild(){return(BUILD_OPEN[menuTabs.build]||BUILD_OPEN.constellation)()}
 function arcanumFooter(){const f=el('footer','arc-foot');f.append(uiButton('Forge',openForge),uiButton('Pack',openPack),uiButton('Resume',resume));body.append(f)}
 // Release 157: element badges and Active/Passive tags so it is clear what each entry is and what it touches.
 function elemBadge(attr){const a=ATTRIBUTES[attr],b=el('span','arc-elem',`${a.icon} ${a.name}`);b.style.setProperty('--elem',a.color);return b}
@@ -4135,7 +4232,7 @@ function openKitchen(cookId,note=''){pauseForOverlay();if(pausePanel.open)pauseP
 // it (to +20) once refinement is open, and before then the hint of where it opens.
 function upgradeLabel(cost){if(cost.eligible&&cost.ascent)return`Ascend to +${cost.rank+1} · ${cost.amount.toLocaleString('en-US')} cinder iron (you have ${Math.floor(Number(save.materials?.cinderIron)||0).toLocaleString('en-US')})`;/* the Moon Phase past every limit (items.ts MOON_PHASE_ASCENT) */if(cost.eligible)return cost.refine?`Refine to +${cost.rank+1} · ${cost.amount} Divine Viscera (you hold ${visceraHeld(save)})`:`Strengthen · ${cost.amount} ${cost.kind==='weaponSphere'?'weapon':'armor'} sphere${cost.amount===1?'':'s'}`;
  if(refinementOpen(save))return`Refinement limit reached (+${REFINEMENT.max})`;return`${lateUpgradeOpen(save)?'Upgrade limit reached':`Limit reached (Infinite IV + second Gate: +${LATE_UPGRADE.ranks})`} · ${refinementHint(save)}`}
-function openForge(){pauseForOverlay();if(pausePanel.open)pausePanel.close();body.replaceChildren(packTabBar('forge'));const h=document.createElement('h2'),who=document.createElement('p'),intro=document.createElement('p');h.textContent='Forge';who.className='panel-subtitle';who.textContent='Sela’s';/* menus phase 2: the title matches its tab, Sela's as the subtitle */intro.textContent=`Weapon Spheres ${save.materials.weaponSphere||0} · Armor Spheres ${save.materials.armorSphere||0}. Rank cost rises by one sphere each step; affixes and identity are preserved.`;body.append(h,who,intro);for(const slot of ['primary','secondary','armor','charm']){const item=save.equipment[slot];if(!item)continue;const cost=upgradeCost(item,save),/* release 457 */row=document.createElement('div'),title=document.createElement('strong'),rows=cost.eligible?forgePreview(save,slot,'upgrade'):null/* 2026-11-18: the smith's before → after (game.ts forgePreview), every stat coloured */,preview=rows?previewRows(rows):gearStatList(gearReadout(save,slot,item));row.className='item';title.textContent=`${slot.toUpperCase()} · ${item.name} +${item.upgradeRank||0}`;row.append(title,preview,ctl(uiButton(upgradeLabel(cost),()=>{game.upgradeEquipmentSlot(slot);persist();openForge()}),'go'));body.append(row)}if(whipRecipeOpen(save)){const row=document.createElement('div'),t=document.createElement('strong');row.className='item';t.textContent=`Braid a ${DRIVERS_WHIP.name} · ${WHIP_RECIPE.cinderIron} cinder iron, ${WHIP_RECIPE.lumenDust} lumen dust`;row.append(t,uiButton('Braid',()=>{game.forgeWhip();persist();openForge()}));body.append(row)} // the Driver's Whip, once its post was found (drivers-whip.ts WHIP_RECIPE)
+function openForge(){pauseForOverlay();if(pausePanel.open)pausePanel.close();body.replaceChildren(sectionHeadEl('pack'),packTabBar('forge'));const h=document.createElement('h2'),who=document.createElement('p'),intro=document.createElement('p');h.textContent='Forge';who.className='panel-subtitle';who.textContent='Sela’s';/* menus phase 2: the title matches its tab, Sela's as the subtitle */intro.textContent=`Weapon Spheres ${save.materials.weaponSphere||0} · Armor Spheres ${save.materials.armorSphere||0}. Rank cost rises by one sphere each step; affixes and identity are preserved.`;body.append(h,who,intro);for(const slot of ['primary','secondary','armor','charm']){const item=save.equipment[slot];if(!item)continue;const cost=upgradeCost(item,save),/* release 457 */row=document.createElement('div'),title=document.createElement('strong'),rows=cost.eligible?forgePreview(save,slot,'upgrade'):null/* 2026-11-18: the smith's before → after (game.ts forgePreview), every stat coloured */,preview=rows?previewRows(rows):gearStatList(gearReadout(save,slot,item));row.className='item';title.textContent=`${slot.toUpperCase()} · ${item.name} +${item.upgradeRank||0}`;row.append(title,preview,ctl(uiButton(upgradeLabel(cost),()=>{game.upgradeEquipmentSlot(slot);persist();openForge()}),'go'));body.append(row)}if(whipRecipeOpen(save)){const row=document.createElement('div'),t=document.createElement('strong');row.className='item';t.textContent=`Braid a ${DRIVERS_WHIP.name} · ${WHIP_RECIPE.cinderIron} cinder iron, ${WHIP_RECIPE.lumenDust} lumen dust`;row.append(t,uiButton('Braid',()=>{game.forgeWhip();persist();openForge()}));body.append(row)} // the Driver's Whip, once its post was found (drivers-whip.ts WHIP_RECIPE)
   if(compassRecipeOpen(save)){const row=document.createElement("div"),t=document.createElement("strong");row.className="item";t.textContent=`Shape an ${COMPASS_NAME} · ${COMPASS_RECIPE.cinderIron} cinder iron, ${COMPASS_RECIPE.lumenDust} lumen dust`;row.append(t,uiButton("Shape",()=>{game.forgeCompass();persist();openForge()}));body.append(row)} // the Architect's Compass, once its cairn was found (architects-compass-find.ts)
   if(greatbowRecipeOpen(save)){const row=document.createElement("div"),t=document.createElement("strong");row.className="item";t.textContent=`Shape a ${GREATBOW_NAME} · ${GREATBOW_RECIPE.cinderIron} cinder iron, ${GREATBOW_RECIPE.lumenDust} lumen dust`;row.append(t,uiButton("Shape",()=>{game.forgeGreatbow();persist();openForge()}));body.append(row)} // the Greatbow, once its shrine was found (greatbow-find.ts)
   if(moonbeamRecipeOpen(save)){const row=document.createElement("div"),t=document.createElement("strong");row.className="item";t.textContent=`Shape a Moon Phase · ${MOONBEAM_RECIPE.cinderIron} cinder iron, ${MOONBEAM_RECIPE.lumenDust} lumen dust`;row.append(t,uiButton("Shape",()=>{game.forgeMoonbeam();persist();openForge()}));body.append(row)}
