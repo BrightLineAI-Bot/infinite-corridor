@@ -283,7 +283,7 @@ function planVolley(b, w) {
   let cx = 0, cy = 0; for (const id of ids) { const m = byId(w, id); cx += m.x - th.x; cy += m.y - th.y; } const ax = th.x - p.x, ay = th.y - p.y; // the row on the side its mates are
   b.volley = { thrower: th.id, n: ids.length, i: 0, plucked: 0, side: (-ay * cx + ax * cy) >= 0 ? 1 : -1 }; b.volleys++; K.beginAttack(th, th.pack, "lemurTailVolley", w); w.say?.(LEMUR.text.tailVolley);
 }
-function endVolley(b, w) { for (const id of b.volleyIds) hopTail(byId(w, id)); b.volley = null; b.volleyIds.length = 0; b.volleyAt = b.clock + span(`${b.id}:volleyNext:${b.volleys}`, LEMUR.tailVolley.every); }
+function endVolley(b, w) { for (const id of b.volleyIds) hopTail(byId(w, id)); hopTail(byId(w, b.volley?.thrower)); b.volley = null; b.volleyIds.length = 0; b.volleyAt = b.clock + span(`${b.id}:volleyNext:${b.volleys}`, LEMUR.tailVolley.every); }
 function rowFormed(b, w, th) { const V = LEMUR.tailVolley, p = w.player; let ax = th.x - p.x, ay = th.y - p.y; const m = hyp(ax, ay) || 1; ax /= m; ay /= m; const sd = b.volley.side || 1;
   for (let i = 0; i < b.volleyIds.length; i++) { const q = byId(w, b.volleyIds[i]); if (!q || q.dead) continue; const k = (i + 1) * V.spacing, back = .25 + .1 * (i % 2); if (hyp(th.x - ay * sd * k + ax * back - q.x, th.y + ax * sd * k + ay * back - q.y) > .3) return false; } return true; }
 const inVolley = (b, e) => !!b?.volley && (b.volley.thrower === e.id || b.volleyIds.includes(e.id));
@@ -727,8 +727,8 @@ export const LEMUR_RUN = {
     if (s.phase === "windup") { pose(e, "throwWind", windK(s, "lemurTailVolley") * .5); lemurFace(e, w.player.x - e.x, w.player.y - e.y);
       if (s.t <= 0) { d.wait = (Number(d.wait) || 0) + w.dt; if (!rowFormed(b, w, e) && d.wait < V.formMore) return; toPhase(s, "active", A.active); d.at = 0; } return; } // the row in place (or `formMore` s more at most)
     if (s.phase !== "active") return; d.at += w.dt;
-    const i = vo.i, mate = i < b.volleyIds.length ? byId(w, b.volleyIds[i]) : null;
-    if (!mate || mate.dead) { if (i < b.volleyIds.length) { vo.i++; return; } if (d.at > i * V.gap + .3) { clearMarks(e); toPhase(s, "recover", A.recover); } return; }
+    const i = vo.i, n = b.volleyIds.length, mate = i < n ? byId(w, b.volleyIds[i]) : i === n ? e : null; // its own tail last (Tim, 2026-12-17)
+    if (!mate || mate.dead || (mate === e && i === n && e.lemurTailOff && !(e.lemurFx?.spear?.stage === "hold"))) { if (i <= n) { vo.i++; return; } if (d.at > i * V.gap + .3) { clearMarks(e); toPhase(s, "recover", A.recover); } return; }
     const fireAt = i * V.gap + V.flash;
     if (vo.plucked <= i && d.at >= fireAt - V.flash) { vo.plucked = i + 1; const t = lead(w, w.player, V.lead, LEMUR.tail.leadMax), fan = (i % 2 ? 1 : -1) * Math.min(i, 2) * .5 * V.fan * DEG, a = Math.atan2(t.y - e.y, t.x - e.x) + fan, ax = Math.cos(a), ay = Math.sin(a);
       clearMarks(e); mark(e, "lane", { x: e.x, y: e.y, ax, ay, len: Math.max(.5, ray(w, { x: e.x, y: e.y }, { x: ax, y: ay }, LEMUR.tail.reach)), w: LEMUR.tail.lane, total: 0, spear: 1 });

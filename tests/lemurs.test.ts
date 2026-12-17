@@ -481,10 +481,12 @@ test('Tail Volley: the troupe lines up in a row at the thrower\'s side; it pluck
       for (const e of es) { const q = e.lemurFx?.spear, st = q?.on ? q.stage : ''; if (st === 'fly' && e._st !== 'fly' && q.volley && (!fires.length || t - fires[0] < 3)) fires.push(t); e._st = st; } });
     return { w, es, vol, lined, flashes, plucked: plucked.size, fires, opts }; };
   const a = noRandom(() => sim()); assert.ok(a.vol && a.vol.n >= 2, `a volley (${a.vol?.n})`); assert.equal(a.lined, a.vol.n, 'all of them in a row at its side'); assert.ok(a.flashes > 0, 'aim lines flashed');
-  assert.equal(a.fires.length, a.vol.n, 'every tail fired'); for (let i = 1; i < a.fires.length; i++) assert.ok(Math.abs(a.fires[i] - a.fires[i - 1] - LEMUR.tailVolley.gap) < .05, `spaced ${a.fires[i] - a.fires[i - 1]}`);
-  const vh = by(a.w, 'lemurTailVolley').filter((h) => h.t / 1000 - a.fires[0] < 3), th = a.es.find((e) => e.id === a.vol.thrower), full = Math.ceil(th.damage * LEMUR_ATTACKS.lemurTailVolley.damage); assert.equal(vh.length, a.vol.n, 'standing still, every spear lands'); assert.ok(vh.every((h) => h.amount === full));
+  assert.equal(a.fires.length, a.vol.n + 1, 'every tail fired, the thrower\'s own last'); for (let i = 1; i < a.fires.length; i++) assert.ok(Math.abs(a.fires[i] - a.fires[i - 1] - LEMUR.tailVolley.gap) < .05, `spaced ${a.fires[i] - a.fires[i - 1]}`);
+  const vh = by(a.w, 'lemurTailVolley').filter((h) => h.t / 1000 - a.fires[0] < 3), th = a.es.find((e) => e.id === a.vol.thrower), full = Math.ceil(th.damage * LEMUR_ATTACKS.lemurTailVolley.damage); assert.equal(vh.length, a.vol.n + 1, 'standing still, every spear lands'); assert.ok(vh.every((h) => h.amount === full));
   assert.ok(a.opts.filter((o) => o.source === 'lemurTailVolley').every((o) => o.beam), 'the short grace'); assert.ok(LEMUR.tailVolley.gap > .32, 'past the beam grace (320 ms)');
-  assert.ok(a.es.every((e) => !e.lemurTailOff), 'every tail back on');
+  assert.ok(a.es.every((e) => !e.lemurTailOff), 'every tail back on, the thrower\'s too');
+  { const c: any = createCombatant('lemur', 1, 1); lemurFromSpawn(c, {}); regionalScale(c, { ring: 3, hpMultiplier: 1, damageMultiplier: 1, xpMultiplier: 1 }); const all = (LEMUR.tailVolley.mates + 1) * Math.ceil(c.damage * LEMUR_ATTACKS.lemurTailVolley.damage) / 61.5;
+    assert.ok(all >= 1.1 && all <= 1.5, `a full volley at ring 3: ${Math.round(all * 100)}% of a par build (Tim: take them all and you may die)`); }
   assert.deepEqual(noRandom(() => sim()).fires, a.fires, 'the same');
   const c = noRandom(() => sim(1)); assert.ok(by(c.w, 'lemurTailVolley').length <= 1 && c.plucked <= 2, `broken off (${by(c.w, 'lemurTailVolley').length} landed)`); assert.ok(c.es.every((e) => !e.lemurTailOff), 'the rest hopped home');
 });

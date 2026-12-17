@@ -18,7 +18,7 @@ export const LEMUR_PUSH = Object.freeze({ fill: "rgba(140,220,255,.16)", edge: "
 export const LEMUR_CATCH = Object.freeze({ edge: "rgba(255,196,80,.85)", fill: "rgba(255,196,80,.14)" });
 export const LEMUR_STRIKE = Object.freeze({ fill: "rgba(255,206,90,.32)", edge: "rgba(255,226,140,.95)" }); // the reforming point once it can be struck: hit it now
 // Its parts' thickness (tiles at scale 1): torso, belly, neck, head, ear, eye, upper arm, forearm, hand, thigh, shin, foot, tail.
-export const LEMUR_FORM = Object.freeze({ squash: .55, torso: .13, rump: .145, belly: .075, neck: .075, head: .118, ear: .046, eye: .039, pupil: .016, upper: .04, fore: .033, hand: .032, thigh: .065, shin: .04, foot: .03, tail: .036, tailTip: .024, swell: .28, wobble: .07, bead: "#a87a4c",
+export const LEMUR_FORM = Object.freeze({ squash: .55, torso: .13, rump: .145, belly: .075, neck: .075, head: .118, ear: .052, eye: .039, pupil: .016, upper: .04, fore: .033, hand: .032, thigh: .065, shin: .04, foot: .03, tail: .036, tailTip: .024, swell: .28, wobble: .07, bead: "#a87a4c",
   outline: "rgba(20,16,14,.85)", seam: "#f6efe2", shade: "rgba(10,8,6,.18)", glint: "#ffffff" });
 const F = LEMUR_FORM;
 const D = LEMUR_DANGER;
@@ -156,7 +156,8 @@ function headPt(a, b, c) { const J = JB, A = HA; return toScreen(J[9] + A[0] * a
 function drawHead(ctx, e, L, u, line, t) {
   headAxes(); const A = HA, r = F.head * u, look = facing(A[0], A[1], A[2]);
   // the ears behind or in front of the head as they face
-  const ears = () => { for (const j of [5, 6]) { disc(ctx, SX[j], SY[j], F.ear * u + line, F.outline); disc(ctx, SX[j], SY[j], F.ear * u, L.belly); disc(ctx, SX[j], SY[j], F.ear * u * .55, L.furDark); } };
+  const ears = () => { for (const j of [5, 6]) { const x = SX[j], y = SY[j], r = F.ear * u, dx = SX[j] - SX[3], dy = SY[j] - SY[3], m = Math.hypot(dx, dy) || 1; // round, furry: the coat, a pale inside, a soft tuft at the rim
+    disc(ctx, x, y, r + line, F.outline); disc(ctx, x + dx / m * r * .55, y + dy / m * r * .55, r * .42 + line, F.outline); disc(ctx, x, y, r, L.fur); disc(ctx, x + dx / m * r * .55, y + dy / m * r * .55, r * .42, L.fur); disc(ctx, x - dx / m * r * .12, y - dy / m * r * .12, r * .6, L.belly); } };
   if (look > -.2) ears();
   disc(ctx, SX[3], SY[3], r + line, F.outline); disc(ctx, SX[3], SY[3], r, L.fur);
   // white cheek ruffs either side of the face, a darker crown

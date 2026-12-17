@@ -101,9 +101,11 @@ function buildBody(look, extraLook, tier) {
     M.color(C.eye, E_EYE).ellipsoid({ at: [.062, sd * .029, .016], F: [1, sd * .22, 0], radius: [.012, .02, .02], rings: low ? 2 : 3, seg: low ? 5 : 7, minSeg: 4 }); // big, round, forward
     if (!low) { M.color(0x0b0806).ellipsoid({ at: [.072, sd * .03, .016], F: [1, sd * .22, 0], radius: [.004, .009, .012], rings: 2, seg: 5 }); M.color(0xffffff).ellipsoid({ at: [.073, sd * .023, .026], radius: [.003, .004, .004], rings: 2, seg: 4 }); }
     if (!low) for (const [f, u, rr, k] of [[-.005, -.03, .03, 1], [-.03, -.042, .024, .8]]) M.color(C.belly).ellipsoid({ at: [f, sd * .058, u], F: [-.6, sd * .5, -.6], radius: [rr, rr * .6, rr * .75 * k], rings: 2, seg: 5, minSeg: 4 }); // cheek tufts
-    // the ear: a furry point up and out, a pale inside
-    M.color(C.fur).lathe({ at: [-.028, sd * .048, .046], F: [-.15, sd * .55, 1], U: [1, 0, 0], rings: low ? [[0, .028], [.07, 0]] : [[0, .03], [.03, .026], [.07, 0]], seg: low ? 5 : 7, rs: 1, us: .42, minSeg: 4, caps: false });
-    if (!low) M.color(C.belly).lathe({ at: [-.021, sd * .05, .05], F: [-.15, sd * .55, 1], U: [1, 0, 0], rings: [[0, .019], [.048, 0]], seg: 6, rs: 1, us: .28, minSeg: 4, caps: false }); }
+    // the ear (Tim, 2026-12-17: rounded): a round furry disc up and out, cupped toward the front, a pale inside, a furry root
+    const ex = -.03, ey = sd * .062, ez = .062, EF = [1, sd * .4, .1];
+    M.color(C.fur).ellipsoid({ at: [ex, ey, ez], F: EF, radius: [.013, .035, .036], rings: low ? 2 : 3, seg: low ? 6 : 9, minSeg: 5 });
+    M.color(C.belly).ellipsoid({ at: [ex + .008, ey + sd * .003, ez - .002], F: EF, radius: [.007, .024, .025], rings: 2, seg: low ? 5 : 8, minSeg: 4 });
+    if (!low) M.color(C.fur).ellipsoid({ at: [ex - .006, ey - sd * .004, ez - .03], F: EF, radius: [.012, .026, .014], rings: 2, seg: 6, minSeg: 4 }); } // its furry root into the head
   M.bone("head").color(C.fur).lathe({ at: [-.012, 0, -.022], F: [-.45, 0, -1], rings: [[0, .05], [.035, .042], [.048, .034]], seg: low ? 6 : 9, caps: false, minSeg: 5 }); // the nape down to its joint
   M.color(J.bead).ellipsoid({ at: [-.033, 0, -.066], radius: [.03, .03, .026], rings: low ? 2 : 3, seg: low ? 5 : 7, minSeg: 4 }); // the neck's bead
   if (!low) M.color(C.fur).ellipsoid({ at: [-.06, 0, .0], F: [-1, 0, -.5], radius: [.04, .045, .028], rings: 2, seg: 6, minSeg: 4 }); // a scruff at the nape
