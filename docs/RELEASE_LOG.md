@@ -15,13 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1305 (this merge, #PR); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1305 (this merge, #981); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1305 | Claude | claude/lemurs | Lemur troupes, their Echo Borrowed Limbs, and three troupe themes | Merging. |
+| 1305 | Claude | claude/lemurs / #981 | Lemur troupes, their Echo Borrowed Limbs, and three troupe themes | Merging. |
 | 1304 | Claude | claude/mage-no-perfect / #980 | Mage Master's perfect charge summons a sublime mage | Merged (#980); preview follows. |
 | 1303 | Claude | claude/charge-ring / #979 | Charge rings and perfect windows; the Transpose sigil on the ground | Merged (#979); preview follows. |
 | 1302 | Claude | claude/spider-bearing / #978 | The relic spider holds a bearing | Merged (#978); preview follows. |
