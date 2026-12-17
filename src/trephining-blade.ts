@@ -51,14 +51,14 @@ export const TREPHINING_BLADE = f({
   key: TREPHINING_ITEM.key, name: TREPHINING_ITEM.name, property: TREPHINING_ITEM.property, weapon: 'trephining-blade', version: 1,
   // The weapon's profile (items.ts PRIMARY_PROFILES reads it): its reach and base damage.
   profile: TREPHINING_ITEM.profile, // items.ts (its identity table, so items.ts reads it without this module)
-  // Might + Vigor: items.ts SCALING_BLENDS['might+vigor'] (Might whole, Vigor at .5), SCALING_CAPS (at most 40 invested Vigor
-  // ranks count) and BLEND_MASTERY (half Might Mastery), where every blend lives.
-  scaling: 'might+vigor',
+  // Vigor + lesser Might (Tim, 2026-12-17: "you're fighting with blood"): items.ts SCALING_BLENDS['vigor+might'] (every invested
+  // Vigor rank whole, Might at .25; no cap) and BLEND_MASTERY (a quarter of Might Mastery). It reads ranks, not maximum health.
+  scaling: 'vigor+might',
   blood: f({ slash: .03, crescent: .015, floor: .15 }),
-  plain: f({ share: .42 }), // at or below the floor: a plain swing's share of the blood swing's
-  // The chain's steps (cut 3.05, cut 2.47, the rise 4.07 of a hit: the brief's 1.05 / .85 / 1.4 × 2.9, measured to the Iron Fists) and timings are melee-swing.ts PRIMARY_SWINGS['trephining-blade'],
+  plain: f({ share: .45 }), // at or below the floor: a plain swing's share of the blood swing's
+  // The chain's steps (cut 2.84, cut 2.3, the rise 3.79 of a hit: the brief's 1.05 / .85 / 1.4 × 2.7 for a Vigor build, measured to the Iron Fists) and timings are melee-swing.ts PRIMARY_SWINGS['trephining-blade'],
   // the one table every weighted swing reads (kept there so the Close View cut path does not import this module).
-  crescent: f({ share: 1.5, range: 3, speed: 11, radius: .42, pierce: 2, start: .5, split: f({ every: 3, count: 3, spread: .38 }), pool: 12, stun: .1 }),
+  crescent: f({ share: 1.4, range: 3, speed: 11, radius: .42, pierce: 2, start: .5, split: f({ every: 3, count: 3, spread: .38 }), pool: 12, stun: .1 }),
   owed: f({ cap: .35, hold: 2, drain: .15, reclaim: .25, perSec: .06, struck: f({ mul: 2, seconds: 1.2, take: 1 / 3 }), counter: f({ mul: 3, seconds: 1.2 }) }),
   leech: .5,
   bands: f({ small: .6, full: 2, max: 2.8 }),

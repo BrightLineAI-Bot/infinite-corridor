@@ -86,11 +86,11 @@ export const PRIMARY_SWINGS = Object.freeze({
   // (the rules leaf throws it at the rise's contact). Quicker than the Cleaver, heavier than the daggers. `share` is each step's
   // share of a hit (tuned against the Iron Fists by measurement: tests/trephining-blade.test.ts).
   'trephining-blade': Object.freeze({
-    hilt: .3, bubble: .48, foePad: .1, bufferMs: 150, lungeFrom: .4, lungeStop: .8, lungeCone: .5, knockback: .15, extraShare: 3.2,
+    hilt: .3, bubble: .48, foePad: .1, bufferMs: 150, lungeFrom: .4, lungeStop: .8, lungeCone: .5, knockback: .15, extraShare: 3.0,
     steps: Object.freeze([
-      Object.freeze({ name: 'cut', windupMs: 150, holdMs: 30, activeMs: 80, hitStopMs: 45, followEndMs: 300, chainMs: 300, recoveryMs: 470, lunge: .25, from: -80, to: 80, cock: -25, overshoot: 20, share: 3.05 }),
-      Object.freeze({ name: 'cut-back', windupMs: 120, holdMs: 0, activeMs: 80, hitStopMs: 45, followEndMs: 280, chainMs: 280, recoveryMs: 450, lunge: .2, from: 80, to: -80, cock: 22, overshoot: -18, share: 2.47 }),
-      Object.freeze({ name: 'rise', windupMs: 230, holdMs: 50, activeMs: 90, hitStopMs: 80, followEndMs: 470, chainMs: 500, recoveryMs: 700, lunge: .4, from: -60, to: 60, cock: -35, overshoot: 25, share: 4.07 }),
+      Object.freeze({ name: 'cut', windupMs: 150, holdMs: 30, activeMs: 80, hitStopMs: 45, followEndMs: 300, chainMs: 300, recoveryMs: 470, lunge: .25, from: -80, to: 80, cock: -25, overshoot: 20, share: 2.84 }),
+      Object.freeze({ name: 'cut-back', windupMs: 120, holdMs: 0, activeMs: 80, hitStopMs: 45, followEndMs: 280, chainMs: 280, recoveryMs: 450, lunge: .2, from: 80, to: -80, cock: 22, overshoot: -18, share: 2.3 }),
+      Object.freeze({ name: 'rise', windupMs: 230, holdMs: 50, activeMs: 90, hitStopMs: 80, followEndMs: 470, chainMs: 500, recoveryMs: 700, lunge: .4, from: -60, to: 60, cock: -35, overshoot: 25, share: 3.79 }),
     ]),
   }),
 });

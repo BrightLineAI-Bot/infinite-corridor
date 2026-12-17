@@ -254,7 +254,7 @@ import { MIRROR_FORM, isMirror, tickMirrorListener, tickReflection } from "./lis
 import { MORPH_FORM, isMorph, tickMorphListener, tickWorm } from "./listener-morph.ts";
 import { swapPreset, stashForOtherPreset } from "./build-presets.ts";
 import { SHADOW_CLONE, CLONE_AIM, cloneOffset, clonePosition, tickSpellFields } from "./late-spells.ts";
-import { mightMastery, FIST_AFTERIMAGE, CYCLONE_HOLD, CYCLONE_HELD_MAX_MS, cycloneBlast } from "./brawler-spells.ts"; // the Might rework (2026-11-29): Might Mastery, afterimage punches, the held Cyclone Heel
+import { mightMastery, MIGHT_MASTERY, FIST_AFTERIMAGE, CYCLONE_HOLD, CYCLONE_HELD_MAX_MS, cycloneBlast } from "./brawler-spells.ts"; // the Might rework (2026-11-29): Might Mastery, afterimage punches, the held Cyclone Heel
 import { BRAWLER, IRON_FISTS, BRAWLER_ECHO, fistCharge, fistPerfect, fistHeld, fistBeatWindow, fistOnBeat, fistCalloutLevel, PERFECT_RHYTHM, gainFistRhythm, tickFistRhythm, rhythmStacks, rhythmAllBonus, rhythmFistBonus, savedFistRhythm, restoreFistRhythm, IMBUE, imbueSpark, ESSENCE_WALK } from "./brawler-spells.ts"; // release 483; 489: Iron Fists; Imbue Weapon; Essence Walk
 import { PLUNGE, PLUNGE_DIVE, plungeProfile, plungeKind, HAMMER_CLAP, hammerClapCatches, hammerClapPose, hammerClapEnd } from "./brawler-spells.ts"; // jump attacks (2026-11-12); the awakened Hammerfall's clap (2026-11-14)
 import { SHADOW_DASH, shadowDashMs, shadowDashTravel, normalizeShadowDash, markShadowTrail, shadowTrailTick, LAVA_RUSH, normalizeArtRush, CYCLONE_HEEL, normalizeCycloneHeel, cycloneTravel } from "./brawler-spells.ts"; // Shadow Boxing's charge (2026-11-14); shadow trails (presentation only)
@@ -1581,9 +1581,14 @@ export function scaledBonus(save, scaling, channel = "melee", derived = characte
   const ranks = scalingRanks(scaling, statRank, save); if (ranks == null) return base; // items.ts SCALING_BLENDS: a two-stat blend reads the weighted ranks
   return base + (ranks - statRank(save, magic ? "Focus" : "Might")) * k;
 }
+// Blood Mastery (the Trephining Blade, Tim 2026-12-17: "you're fighting with blood"): Might Mastery's own curve (brawler-spells.ts
+// MIGHT_MASTERY) read from invested Vigor RANKS, times BLEND_MASTERY's quarter of Might Mastery. Ranks, never maximum health, so
+// health multipliers grow her pool and not this.
+export function bloodMastery(save) { const M = MIGHT_MASTERY, v = Math.max(0, Math.floor(Number(save?.stats?.Vigor) || 1) - 1), n = (1 + M.k * v ** M.exp) * (1 + (mightMastery(save) - 1) * (Number(BLEND_MASTERY["vigor+might"]) || 0)); return Number.isFinite(n) && n >= 1 ? n : 1; }
 // Might Mastery as a piece's scaling reads it: whole for a Might piece; for a piece that reads a blend of stats (items.ts SCALING_BLENDS) at its BLEND_MASTERY share, none for any other (brawler-spells.ts mightMastery).
 export function scalingMight(save, scaling) {
   if (scaling === "might") return mightMastery(save);
+  if (scaling === "vigor+might") return bloodMastery(save); // the Trephining Blade and its Injector: Vigor leads, as Might does a Might weapon
   const k = Number(BLEND_MASTERY[scaling]) || 0; return k > 0 ? 1 + (mightMastery(save) - 1) * k : 1;
 }
 // The cadence of an ordinary press (a weapon without a weighted swing) and of a tool shot, before glyphs and armor speed.

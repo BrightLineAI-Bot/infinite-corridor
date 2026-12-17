@@ -5,9 +5,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { freshSave, migrateSave } from '../src/types.ts';
-import { Game, characterStats, scaledBonus } from '../src/game.ts';
+import { Game, characterStats, scaledBonus, bloodMastery } from '../src/game.ts';
+import { mightMastery } from '../src/brawler-spells.ts';
 import { ensureLattice } from '../src/transit-lattice.ts';
-import { TREPHINING_ITEM, INJECTOR_ITEM, isTrephiningBlade, isInjector, ensureTrephiningBlade, weaponKey, toolKey, weaponScaling, toolScaling, primaryProfile, rangedWeapon, isValidItem, primaryCarryKind, SCALING_BLENDS, SCALING_CAPS, scalingRanks } from '../src/items.ts';
+import { TREPHINING_ITEM, INJECTOR_ITEM, isTrephiningBlade, isInjector, ensureTrephiningBlade, weaponKey, toolKey, weaponScaling, toolScaling, primaryProfile, rangedWeapon, isValidItem, primaryCarryKind, SCALING_BLENDS, BLEND_MASTERY, scalingRanks } from '../src/items.ts';
 import { TREPHINING_BLADE as B, bladeState, bloodReady, martyrBonus, bladeDamageScale, reclaim, bladeStruck, bladeAbsorb, liveBlade, savedBlade, restoreBlade, inPuddle, tickBlade, payStrike, lethalNext, bladeBands } from '../src/trephining-blade.ts';
 import { PRIMARY_SWINGS } from '../src/melee-swing.ts';
 import { BLADE_FIND, chooseBladeFind, layBladeFind, openBladeShrine, forgeBlade, forgeInjector, bladeRecipeOpen } from '../src/trephining-blade-find.ts';
@@ -20,7 +21,7 @@ const DT = 1 / 30, S = B.injector;
 const bladeItem = (extra = {}) => ({ id: TREPHINING_ITEM.key, name: TREPHINING_ITEM.name, slot: 'primary', power: 20, basePower: 20, upgradeRank: 0, property: TREPHINING_ITEM.property, tier: 'rare', affixes: [], ...extra });
 const injectorItem = () => ({ id: INJECTOR_ITEM.key, name: INJECTOR_ITEM.name, slot: 'secondary', power: 18, basePower: 18, upgradeRank: 0, property: INJECTOR_ITEM.property, tier: 'rare', affixes: [] });
 function arena(o = {}) {
-  const s = freshSave(); s.seed = 'BLADE'; s.level = 20; s.stats.Might = 20; s.stats.Vigor = 10;
+  const s = freshSave(); s.seed = 'BLADE'; s.level = 20; s.stats.Vigor = 20;
   if (o.passives) { s.perception.aperture = 3255; s.farArray = { listeners: 1 }; ensureLattice(s); s.lattice.passives = o.passives; }
   if (o.leech) s.equipment.primary = bladeItem({ sockets: [{ glyph: 'leech' }] }); else s.equipment.primary = bladeItem(o.awakened ? { awakened: { resonance: 'blood-tide' } } : {});
   s.equipment.secondary = injectorItem(); s.activeWeaponSlot = 'primary';
@@ -36,7 +37,7 @@ function step(g, clock, n = 1, o = {}) { for (let i = 0; i < n; i++) g.update(DT
 function swing(g, clock, frames = 10) { step(g, clock, 1, { tap: true }); step(g, clock, frames); }
 const fakeCtx = () => new Proxy({ calls: 0 }, { get: (t, k) => (k in t ? t[k] : () => { t.calls++; }), set: (t, k, v) => { t[k] = v; return true; } });
 
-test('one frozen table; identity, profile, Might + Vigor with its cap, carry and the tool row', () => {
+test('one frozen table; identity, profile, Vigor-led scaling with no cap, carry and the tool row', () => {
   assert.ok(Object.isFrozen(B) && Object.isFrozen(B.owed) && Object.isFrozen(B.injector) && Object.isFrozen(PRIMARY_SWINGS['trephining-blade']));
   assert.equal(B.blood.slash, .03); assert.equal(B.blood.crescent, .015); assert.equal(B.blood.floor, .15);
   assert.equal(B.owed.cap, .35); assert.equal(B.owed.hold, 2); assert.equal(B.owed.drain, .15); assert.equal(B.owed.reclaim, .25); assert.equal(B.owed.perSec, .06);
@@ -44,13 +45,24 @@ test('one frozen table; identity, profile, Might + Vigor with its cap, carry and
   assert.equal(B.undertow.cost, .08); assert.equal(B.undertow.foes, 8); assert.equal(B.undertow.radius, 3.4);
   assert.equal(B.kindled.cost, .12); assert.equal(B.kindled.seconds, 10); assert.equal(B.kindled.cooldown, 8); assert.ok(B.kindled.cooldown < B.kindled.seconds, 'the light-weaving loop: recast before it ends');
   const w = bladeItem(); assert.ok(isTrephiningBlade(w) && isValidItem(w)); assert.equal(weaponKey(w), 'trephining-blade'); assert.equal(primaryProfile(w).range, TREPHINING_ITEM.profile.range); assert.equal(primaryCarryKind(w), 'trephining-blade');
-  assert.equal(weaponScaling(w), 'might+vigor'); assert.deepEqual({ ...SCALING_BLENDS['might+vigor'] }, { might: 1, vigor: .5 }); assert.equal(SCALING_CAPS['might+vigor'].vigor, 40);
-  const t = injectorItem(); assert.ok(isInjector(t) && isValidItem(t)); assert.equal(toolKey(t), 'injector'); assert.equal(toolScaling(t), 'might+vigor'); assert.ok(rangedWeapon(t).injector);
-  // the cap: Vigor past 40 invested ranks adds nothing more
+  assert.equal(weaponScaling(w), 'vigor+might'); assert.deepEqual({ ...SCALING_BLENDS['vigor+might'] }, { vigor: 1, might: .25 }); assert.equal(BLEND_MASTERY['vigor+might'], .25);
+  const t = injectorItem(); assert.ok(isInjector(t) && isValidItem(t)); assert.equal(toolKey(t), 'injector'); assert.equal(toolScaling(t), 'vigor+might'); assert.ok(rangedWeapon(t).injector);
+  // Vigor leads at Might's own per-rank value, Might at a quarter, and there is no cap on Vigor ranks
   const s = freshSave(), rank = (sv, st) => Math.max(1, Number(sv.stats[st]) || 1);
-  s.stats.Might = 1; s.stats.Vigor = 41; const at = scalingRanks('might+vigor', rank, s); s.stats.Vigor = 200; assert.equal(scalingRanks('might+vigor', rank, s), at); assert.equal(at, 1 + .5 * 40);
-  s.stats.Vigor = 11; assert.equal(scalingRanks('might+vigor', rank, s), 1 + 5);
-  s.equipment.primary = w; s.stats.Might = 10; s.stats.Vigor = 1; const m = scaledBonus(s, 'might+vigor', 'melee'); s.stats.Vigor = 21; assert.ok(scaledBonus(s, 'might+vigor', 'melee') > m, 'Vigor raises the blade');
+  s.stats.Might = 1; s.stats.Vigor = 41; assert.equal(scalingRanks('vigor+might', rank, s), 41); s.stats.Vigor = 201; assert.equal(scalingRanks('vigor+might', rank, s), 201, 'no cap');
+  s.stats.Vigor = 1; s.stats.Might = 41; assert.equal(scalingRanks('vigor+might', rank, s), 11);
+  s.equipment.primary = w; const v = freshSave(); v.equipment.primary = w; v.stats.Vigor = 30; const m = freshSave(); m.equipment.primary = w; m.stats.Might = 30;
+  const might = freshSave(); might.stats.Might = 30; might.equipment.primary = { id: 'primary-iron-fists', name: 'Iron Fists', slot: 'primary', power: 20, property: 'brawler', tier: 'rare', affixes: [] };
+  assert.equal(scaledBonus(v, 'vigor+might', 'melee'), scaledBonus(might, 'might', 'melee'), 'a Vigor rank is worth what a Might rank is to a Might weapon');
+  assert.ok(scaledBonus(v, 'vigor+might', 'melee') > scaledBonus(m, 'vigor+might', 'melee') * 1.5, 'stacking Vigor beats stacking Might');
+  assert.ok(Math.abs(bloodMastery(v) - mightMastery(might)) < 1e-12, 'Vigor takes Might Mastery\'s curve');
+});
+
+test('health multipliers grow her pool, never the blade\'s damage (it reads Vigor ranks)', () => {
+  const a = arena(), base = a.g.primaryMight() * a.g.meleeCore(), hp = characterStats(a.g.save).maxHp;
+  a.g.save.maxHp = hp * 3; a.g.player.hp = hp * 3; // as armour, glyphs, resonances or boons would multiply it
+  assert.equal(a.g.primaryMight() * a.g.meleeCore(), base);
+  a.g.save.stats.Vigor += 10; assert.ok(a.g.primaryMight() * a.g.meleeCore() > base, 'more Vigor ranks: more damage');
 });
 
 test('saves: additive at schema 14, normalised in freshSave and migrateSave, unknown fields kept', () => {
