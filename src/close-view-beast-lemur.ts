@@ -9,7 +9,7 @@
 // bones. No allocation per frame.
 import { LEMUR_LOOKS } from "./lemurs.ts";
 import { lemurHeading } from "./lemur-moves.ts";
-import { lemurJoints, lemurShows, lemurFlyLocal, lemurPieceScale, LEM_BODY, LEM_JOINTS, LEM_GROUPS } from "./lemur-rig.ts";
+import { lemurJoints, lemurShows, lemurFlyLocal, lemurSpearLocal, lemurPieceScale, LEM_BODY, LEM_JOINTS, LEM_GROUPS } from "./lemur-rig.ts";
 import { defineSkeleton, createPose, resetPose, setWorldAxes, resolveBone, writeSkin, meshBuilder, clamp01, TIER_DETAIL } from "./close-view-beast-rig.ts";
 
 const hex = (s) => parseInt(s.slice(1), 16);
@@ -172,7 +172,7 @@ export function sampleLemur(tr, e, env) {
   const h = lemurHeading(e), aim = Math.atan2(h.y, h.x); if (!Number.isFinite(tr.yaw)) tr.yaw = aim; if (!dead) tr.yaw += Math.atan2(Math.sin(aim - tr.yaw), Math.cos(aim - tr.yaw)) * Math.min(1, reduce ? 1 : dt * RG.turn);
   const yaw = tr.yaw, cf = Math.cos(yaw), sf = Math.sin(yaw), t = reduce ? 0 : now / 1000;
   const walking = (e.lemurFx?.moving || 0) > .002 && !reduce ? 1 : 0; tr.walk = easeTo(dt, reduce, tr.walk, walking, 9);
-  lemurFlyLocal(e, { x: cf, y: sf }, S);
+  lemurFlyLocal(e, { x: cf, y: sf }, S); lemurSpearLocal(e, { x: cf, y: sf }, S);
   lemurPieceScale(e.lemurApart ? Math.max(.4, Number(e.scale) || 1) / S : 1); const J = lemurJoints(e, t, tr.walk, Math.min(1, death * 1.5), tr.joints); lemurPieceScale(1); const W = tr.world, P = tr.pose, F = tr.frame;
   for (let i = 0; i < LEM_JOINTS; i++) { const f = J[i * 3] * S, r = J[i * 3 + 1] * S, u = J[i * 3 + 2] * S; W[i * 3] = env.x + cf * f - sf * r; W[i * 3 + 1] = env.y + sf * f + cf * r; W[i * 3 + 2] = env.z + u; }
   resetPose(P);
@@ -186,6 +186,7 @@ export function sampleLemur(tr, e, env) {
     else { aimAxes(cf, sf, 0, 0, 0, 1); }
     if (name === "jaw") { const jaw = clamp01(Number(e.lemurPose === "chatter" ? .5 + .5 * Math.sin(t * 14) : e.lemurPose === "spray" || e.lemurPose === "gulp" ? 1 : 0)), c = Math.cos(jaw * .5), sn = Math.sin(jaw * .5); // the jaw drops about the head's right axis
       const fx = AX[0] * c - AX[6] * sn, fy = AX[1] * c - AX[7] * sn, fz = AX[2] * c - AX[8] * sn; aimAxes(fx, fy, fz, AX[6], AX[7], AX[8]); }
+    if (e.lemurTailOff && !e.lemurSpearLocal?.on && name.startsWith("tail")) s = HIDE; // its tail off and out of sight: the stump's socket shows
     if (name === "heldFruit") s = e.lemurAmmo === "fruit" ? S : HIDE;
     if (name === "heldSnow") s = e.lemurPose === "snowPack" || e.lemurPose === "throw" && e.lemurSnow ? S : HIDE;
     lay(P, i, W[o], W[o + 1], W[o + 2], s); }

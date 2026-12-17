@@ -3,7 +3,7 @@
 // lemur-echo.ts (Borrowed Limbs), lemur-rig.ts, lemur-render.ts and close-view-beast-lemur.ts (the art). This module never imports
 // game.ts: the game's own footing tests are handed in.
 import { LEMUR, LEMUR_SPAWN, LIMBS_ECHO_ID, LIMBS_ECHO, isLemur, noteLemurSlain, troupeFallen, troupePaid, noteTroupePaid, troupeOf, standingTree } from "./lemurs.ts";
-import { troupeHurt, lemurFumble, lemurReformHit } from "./lemur-moves.ts";
+import { troupeHurt, lemurFumble, lemurReformHit, lemurVolleyHit } from "./lemur-moves.ts";
 import { limbsHit, limbsClock } from "./lemur-echo.ts";
 import { hasEcho } from "./echoes.ts";
 import { tileUnder, elevationAt, DEEP_WATER } from "./landscape.ts";
@@ -37,6 +37,9 @@ export function lemurWorld(game, map, width, now, open, hazard) {
     // a brawly troupe's blow on another creature (lemur-moves.ts brawlTick): as a skirmish's or a duel's, its fall pays her nothing
     // (noRewards: game.ts defeatEnemy gives no reward, Echo, spoils or first-kill record for it)
     lemurBrawlHit(src, q, n) { if (!q || q.dead || !game.enemies?.includes(q)) return; q.hp -= n; q.hitFlash = Math.max(q.hitFlash || 0, .18); if (q.hp <= 0) { q.hp = 0; q.dead = true; q.noRewards = true; game.defeatEnemy?.(q); } },
+    // a troupe harrying a world beast or a boss (lemur-moves.ts harassTick, already capped and floored): its health only, as any
+    // blow's, never its death (the cap keeps it far above that), no reward, phase change of its own or hunt step for her
+    lemurBossHit(src, q, n) { if (!q || q.dead || !game.enemies?.includes(q)) return; q.hp = Math.max(1, q.hp - n); q.hitFlash = Math.max(q.hitFlash || 0, .12); },
     lemurMorning() { const C = LEMUR.clock, t = Number(game.save?.playSeconds) || 0; return (t % C.day) / C.day < C.morning; },
     // her perch: on a great tree's branches (canopy) or a skyway (sky platform), `levels` or more up
     lemurPerch() { if (k.perchAt === k.now) return k.perch; k.perchAt = k.now; const p = game.player, P = k.perch, t = p ? k.tile(p.x, p.y) : null, lv = p ? k.lemurLevel(p.x, p.y) : 0;
@@ -67,6 +70,7 @@ export function lemurLandHit(game, e, actual, now, melee) {
   let extra = 0;
   if (isLemur(e)) {
     lemurReformHit(e); // struck as it reforms: a scatter, and dazed once whole
+    lemurVolleyHit(e); // struck while throwing a Tail Volley: it ends, the unthrown tails hop home
     troupeHurt(e, game); lemurFumble(e, { enemies: game.enemies, say: (t) => { if (t) game.message = t; } });
   }
   if (melee && hasEcho(game.save, LIMBS_ECHO_ID)) limbsHit(game, e, actual, now, (q, f, ms) => game.compassSlow?.(q, f, ms, now));

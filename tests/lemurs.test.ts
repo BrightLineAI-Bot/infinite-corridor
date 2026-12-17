@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { arena, beast, run } from './pachy-harness.ts';
 import { LEMUR, LEMUR_KIND, LEMUR_ATTACKS, LEMUR_MOVES, LEMUR_SCHEDULED, LEMUR_POWER, LEMUR_SPAWN, LEMUR_SAVE, LEMUR_LOOKS, LIMBS_ECHO_ID, BORROWED_LIMBS, lemurSpawns, lemurHabitat, lemurFromSpawn,
   ensureLemurState, noteLemurSlain, lemurSlainBefore, troupeFallen, standingTree } from '../src/lemurs.ts';
-import { lemurPools, LEMUR_CAPS, PIECES, boardOf, resetLemurRuntime, limbPace, lemurFumble, troupeHurt, snapPieces, lemurReformHit, rollMood, LEMUR_MOODS, brawlOk } from '../src/lemur-moves.ts';
+import { lemurPools, LEMUR_CAPS, PIECES, boardOf, resetLemurRuntime, limbPace, lemurFumble, troupeHurt, snapPieces, lemurReformHit, rollMood, LEMUR_MOODS, brawlOk, lemurVolleyHit, rollBossMood, LEMUR_BOSS_MOODS } from '../src/lemur-moves.ts';
 import { lemurPosture, LEM_PIECES } from '../src/lemur-rig.ts';
 import { lemurJoints, lemurShows, LEM_LINKS, LEM_J, LEM_JOINTS, LEM_POSE_NAMES, LEM_BODY } from '../src/lemur-rig.ts';
 import { drawLemur, drawLemurGround, drawLimbsOrbit, lemurScreen, lemurScreenJoints, LEMUR_DANGER, LEMUR_FORM } from '../src/lemur-render.ts';
@@ -372,7 +372,8 @@ test('power: an ordinary pack creature at its ring, beside the Rift Lynx and the
     const lem = mk('lemur'), lynx = mk('riftLynx'), spin = mk('veilSpinner');
     assert.ok(lem.maxHp < lynx.maxHp && lem.maxHp > lynx.maxHp * .5, `ring ${ring}: hp ${lem.maxHp} vs lynx ${lynx.maxHp}`);
     assert.ok(lem.damage <= lynx.damage && lem.damage >= spin.damage * .6, `ring ${ring}: damage ${lem.damage} vs ${lynx.damage}/${spin.damage}`);
-    const biggest = Math.max(...LEMUR_MOVES.map((id) => LEMUR_ATTACKS[id].damage)) * LEMUR.limbs.pounceMul; assert.ok(biggest < 2.2, 'its heaviest blow a modest multiple');
+    const TAIL = ['lemurTailSpear', 'lemurTailVolley'], biggest = Math.max(...LEMUR_MOVES.filter((id) => !TAIL.includes(id)).map((id) => LEMUR_ATTACKS[id].damage)) * LEMUR.limbs.pounceMul; assert.ok(biggest < 2.2, 'its heaviest blow (but the tail moves, Tim 2026-12-17) a modest multiple');
+    for (const id of TAIL) assert.ok(LEMUR_ATTACKS[id].damage >= 1.6 && LEMUR_ATTACKS[id].damage <= 2.4, `${id}: the heavy band`);
   }
   void g;
 });
@@ -453,6 +454,57 @@ test('Close View round 3 (Tim, 2026-12-17): one skin through each limb and the t
       if (Math.abs(Cc[v * 3] - bead[0]) < 1e-3 && Math.abs(Cc[v * 3 + 1] - bead[1]) < 1e-3 && Math.abs(Cc[v * 3 + 2] - bead[2]) < 1e-3) beads.add(PIECE[a]); }
     assert.ok(blended > 50, `${tier}: limbs bend in one skin (${blended})`);
     for (const p of ['head', 'armL', 'armR', 'legL', 'legR', 'tail', 'armL2', 'armR2', 'legL2', 'legR2']) assert.ok(beads.has(p), `${tier}: ${p} has its bead`); }
+});
+// ------------------------------------------------------------------------------------------------ the tail moves (Tim, 2026-12-17: "throw them like spears", "rapid fire")
+test('Tail Spear: an aim line and a rear-back first; a heavy straight throw that strikes once (a dodge takes none); it sticks, flies home striking again for less, and snaps back on; one solo tail of a troupe in the air', () => {
+  let lane = false, flew = false, stuck = 0, home = false, offWhileFlying = true;
+  const r = fire('lemurTailSpear', { player: { x: 24, y: 19 }, seconds: 5, each: (w, e, s) => { const q = e.lemurFx?.spear;
+    if (s?.attack === 'lemurTailSpear' && s.phase === 'windup' && e.lemurFx.marks.some((m) => m.on && m.kind === 'lane' && m.spear) && !w.hurts.length && e.lemurPose === 'throwWind') lane = true;
+    if (q?.on && q.stage === 'fly') { flew = true; if (!e.lemurTailOff) offWhileFlying = false; } if (q?.on && q.stage === 'stick') stuck += w.dt; if (flew && !q?.on && !e.lemurTailOff) home = true; } });
+  assert.ok(lane, 'the aim line, before'); assert.ok(flew && offWhileFlying, 'thrown, its tail off'); assert.ok(Math.abs(stuck - LEMUR.tail.stick) < .1, `stuck ${stuck}`); assert.ok(home, 'back on');
+  const hits = by(r.w, 'lemurTailSpear'), full = Math.ceil(r.e.damage * LEMUR_ATTACKS.lemurTailSpear.damage); assert.ok(hits.length >= 1 && hits[0].amount === full, `the heavy blow ${hits[0]?.amount} vs ${full}`);
+  assert.ok(LEMUR_ATTACKS.lemurTailSpear.damage >= 1.6 && LEMUR_ATTACKS.lemurTailSpear.windup >= .6 && LEMUR_ATTACKS.lemurTailSpear.windup <= .8);
+  if (hits.length > 1) assert.ok(hits[1].amount < full / 2, 'the way home: less');
+  assert.equal(fire('lemurTailSpear', { player: { x: 24, y: 19 }, seconds: 5, dodge: () => true }).w.hurts.length, 0, 'dodged');
+  const w = world({ player: { x: 23, y: 19 } }), es = troupe(w, 3, { key: keyOf('rowdy', 'tsl') }); for (const e of es) e.packAttacks = ['lemurTailSpear']; let most = 0;
+  run(w, 20, () => { w.player.hp = 1e6; let n = 0; for (const e of es) if (e.lemurFx?.spear?.on && !e.lemurFx.spear.volley) n++; most = Math.max(most, n); }); assert.ok(most >= 1 && most <= LEMUR.tail.solo, `${most} in the air`);
+  const e = es[0]; e.lemurTailOff = true; lemurPools(e).spear.on = true; resetLemurRuntime(e); assert.ok(!e.lemurTailOff && !e.lemurFx.spear.on, 'a reload: its tail on');
+  const s1 = noRandom(() => fire('lemurTailSpear', { player: { x: 24, y: 19 }, seconds: 5 }).w.hurts.map((h) => [h.amount, Math.round(h.t)])), s2 = noRandom(() => fire('lemurTailSpear', { player: { x: 24, y: 19 }, seconds: 5 }).w.hurts.map((h) => [h.amount, Math.round(h.t)])); assert.deepEqual(s1, s2);
+});
+test('Tail Volley: the troupe lines up in a row at the thrower\'s side; it plucks and fires their tails one by one, each aim flashed first, about 0.38 s apart, each near a Tail Spear (a short grace, so all can land); a blow on the thrower ends it and the rest hop home; every tail back on', () => {
+  const sim = (hitAt = -1) => { const w = world({ player: { x: 24, y: 19 } }), es = troupe(w, 5, { key: keyOf('rowdy', 'tvl'), x: 17 }); for (const e of es) { e.packAttacks = ['lemurSlap']; e.hp = e.maxHp = 1e6; } const opts = []; const h0 = w.hurt; w.hurt = (src, n, o) => { if (String(o?.source).startsWith('lemurTail')) opts.push(o); return h0(src, n, o); };
+    let lined = 0, flashes = 0, plucked = new Set(), hitDone = false, vol = null; const fires = [];
+    run(w, 26, (t) => { w.player.hp = 1e6; const b = boardOf(es[0]); if (b?.volley) { vol ||= { ...b.volley, ids: [...b.volleyIds] }; const th = es.find((e) => e.id === b.volley.thrower);
+        if (th.pack?.attack === 'lemurTailVolley' && th.pack.phase === 'active' && !lined) { const p = w.player, ax = th.x - p.x, ay = th.y - p.y, m = Math.hypot(ax, ay); lined = b.volleyIds.filter((id, i) => { const q = es.find((e) => e.id === id), along = ((q.x - th.x) * ax + (q.y - th.y) * ay) / m, side = Math.abs((-(q.x - th.x) * ay + (q.y - th.y) * ax) / m); return Math.abs(along) < .6 && Math.abs(side - (i + 1) * LEMUR.tailVolley.spacing) < .45; }).length; }
+        if (th.lemurFx.marks.some((q) => q.on && q.spear)) flashes++; for (const id of b.volleyIds) if (es.find((e) => e.id === id).lemurTailOff) plucked.add(id);
+        if (hitAt >= 0 && !hitDone && b.volley.i >= hitAt && th.pack?.phase === 'active') { hitDone = true; lemurVolleyHit(th); } }
+      for (const e of es) { const q = e.lemurFx?.spear, st = q?.on ? q.stage : ''; if (st === 'fly' && e._st !== 'fly' && q.volley && (!fires.length || t - fires[0] < 3)) fires.push(t); e._st = st; } });
+    return { w, es, vol, lined, flashes, plucked: plucked.size, fires, opts }; };
+  const a = noRandom(() => sim()); assert.ok(a.vol && a.vol.n >= 2, `a volley (${a.vol?.n})`); assert.equal(a.lined, a.vol.n, 'all of them in a row at its side'); assert.ok(a.flashes > 0, 'aim lines flashed');
+  assert.equal(a.fires.length, a.vol.n, 'every tail fired'); for (let i = 1; i < a.fires.length; i++) assert.ok(Math.abs(a.fires[i] - a.fires[i - 1] - LEMUR.tailVolley.gap) < .05, `spaced ${a.fires[i] - a.fires[i - 1]}`);
+  const vh = by(a.w, 'lemurTailVolley').filter((h) => h.t / 1000 - a.fires[0] < 3), th = a.es.find((e) => e.id === a.vol.thrower), full = Math.ceil(th.damage * LEMUR_ATTACKS.lemurTailVolley.damage); assert.equal(vh.length, a.vol.n, 'standing still, every spear lands'); assert.ok(vh.every((h) => h.amount === full));
+  assert.ok(a.opts.filter((o) => o.source === 'lemurTailVolley').every((o) => o.beam), 'the short grace'); assert.ok(LEMUR.tailVolley.gap > .32, 'past the beam grace (320 ms)');
+  assert.ok(a.es.every((e) => !e.lemurTailOff), 'every tail back on');
+  assert.deepEqual(noRandom(() => sim()).fires, a.fires, 'the same');
+  const c = noRandom(() => sim(1)); assert.ok(by(c.w, 'lemurTailVolley').length <= 1 && c.plucked <= 2, `broken off (${by(c.w, 'lemurTailVolley').length} landed)`); assert.ok(c.es.every((e) => !e.lemurTailOff), 'the rest hopped home');
+});
+// ------------------------------------------------------------------------------------------------ world beasts and bosses (Tim, 2026-12-17)
+test('boss moods: join, fight (a capped nuisance: never past 5% of its health, never its fall, nothing for her), flee (and back when it is gone), ignore; hashed', () => {
+  const W = LEMUR.bossMoods.weights, n = 4000, count = Object.fromEntries(LEMUR_BOSS_MOODS.map((k) => [k, 0])); for (let i = 0; i < n; i++) count[rollBossMood(`B${i}`)]++;
+  for (const k of LEMUR_BOSS_MOODS) { assert.ok(count[k] > 0, k); assert.ok(Math.abs(count[k] / n - W[k] / 100) < .03, `${k} ${count[k]}`); }
+  const keyFor = (want) => { for (let i = 0; ; i++) { const k = `bm${want}${i}`; if (rollBossMood(`${k}:boss:tyrant:1`) === want) return k; } };
+  const sim = (want, seconds = 30, gone = -1) => { const w = world({ player: { x: 30, y: 30 } }); const boss: any = { id: 'tyrant', kind: 'crimsonTyrant', worldBeast: 'crimsonTyrant', boss: true, x: 22, y: 19, hp: 4000, maxHp: 4000, bodyRadius: .8 }; w.enemies.push(boss);
+    const es = troupe(w, 4, { key: keyFor(want) }); for (const e of es) e.packAttacks = ['lemurSlap']; const home = es[0].lemurHome; let far = 0, back = false, moods = new Set();
+    run(w, seconds, (t) => { w.player.hp = 1e6; moods.add(boardOf(es[0]).mood); if (t >= gone && gone >= 0 && !boss.dead) { boss.dead = true; boss.hp = 0; }
+      for (const e of es) far = Math.max(far, Math.hypot(e.x - boss.x, e.y - boss.y)); if (gone >= 0 && t > gone + 2 && es.every((e) => Math.hypot(e.x - home.x, e.y - home.y) < LEMUR.play.range + 2)) back = true; });
+    return { w, es, boss, far, back, moods, b: boardOf(es[0]) }; };
+  const f = sim('fight'); assert.equal(f.b.bossMood, 'fight'); assert.ok(f.boss.hp < 4000, 'harried'); assert.ok(4000 - f.boss.hp <= 4000 * LEMUR.bossMoods.cap + 1e-9, `capped ${4000 - f.boss.hp}`); assert.ok(!f.boss.dead && !f.boss.noRewards && !f.boss.rewarded, 'never its fall, nothing marked');
+  assert.equal(f.w.hurts.length, 0, 'not her');
+  const j = sim('join', 4); assert.equal(j.b.bossMood, 'join'); assert.ok(j.moods.has('fight'));
+  const fl = sim('flee', 40, 10); assert.ok(fl.moods.has('flee')); assert.ok(fl.far > LEMUR.bossMoods.flee * .6, `kept away ${fl.far}`); assert.ok(fl.back, 'home again once it is gone');
+  const ig = sim('ignore', 3); assert.equal(ig.b.bossMood, 'ignore'); assert.ok(!ig.moods.has('harass') && !ig.moods.has('flee'));
+  assert.deepEqual(noRandom(() => [...sim('fight', 10).moods]), noRandom(() => [...sim('fight', 10).moods]), 'the same');
+  const h = sim('fight', 3); troupeHurt(h.es[0], h.w); assert.equal(h.b.mood, 'fight', 'a blow of hers: rowdy');
 });
 test('Puppet Burst art: pieces carry whole body parts (head, torso, arms, legs, tail) away and back with every link intact, in both views; the swell and wobble only without reduced motion', () => {
   assert.deepEqual(PIECES, ['head', 'torso', 'armL', 'armR', 'legL', 'legR', 'tail']); assert.equal(LEM_PIECES.length, PIECES.length);

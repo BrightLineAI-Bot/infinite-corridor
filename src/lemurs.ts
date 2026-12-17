@@ -61,6 +61,14 @@ export const LEMUR = Object.freeze({
   // `prank`: the throws' spacing while pranking.
   temper: Object.freeze({ weights: Object.freeze({ rowdy: 45, friendly: 15, skittish: 15, brawly: 15, fickle: 10 }), flip: Object.freeze([6, 15]),
     friendFor: Object.freeze([25, 45]), follow: 7, parting: Object.freeze([1.5, 3]), flee: 7, away: Object.freeze([10, 18]), prank: Object.freeze([5, 8]) }),
+  // A world beast or a boss near (Tim, 2026-12-17: "they can join the fight or they can fight you or they can run away"): within
+  // `range` tiles of its home, each new one the troupe meets rolls (hashed from the troupe, the beast and the meeting) one of `weights`
+  // in 100: join (it fights her beside the beast, its own moves and their marks), fight (it harries the beast: cuffs, `share` of a
+  // lemur's blow each, `every` s apart, never past `cap` of the beast's health in all from one troupe, never below `floor` of it, never
+  // the blow that fells it; for `last` [lo, hi] s), flee (it scatters `flee` tiles off from the beast and keeps away while it is near;
+  // home again `away` [lo, hi] s after it goes), or ignore (as it was). A beast gone (fallen, or `range` × 1.5 off) ends it. A blow of
+  // hers makes it rowdy.
+  bossMoods: Object.freeze({ weights: Object.freeze({ join: 35, fight: 25, flee: 30, ignore: 10 }), range: 10, share: .5, every: 1.4, cap: .05, floor: .1, last: Object.freeze([15, 25]), flee: 9 }),
   // The brawl: its fighters bound to the creature and cuff it, `reach` tiles, one blow every `every` s each, `share` of a lemur's
   // blow (as a skirmish's blows: game.ts gives her nothing for its fall); for `last` [lo, hi] s at most, or until it falls. Only an
   // ordinary creature (lemur-moves.ts brawlOk: no boss, world beast, guardian, elite, keep, quest or skirmish creature, no person) of
@@ -106,6 +114,22 @@ export const LEMUR = Object.freeze({
   // waiting on their own limbs go last, no sooner than `recall` s after the call.
   burst: Object.freeze({ pop: 1.1, popShare: .45, pieceShare: .2, hitR: .32, out: Object.freeze([1.8, 2.6]), outT: .35, hold: .3, backT: .45, arc: .7, spin: 2.2,
     min: 2, near: 6, max: 5, gap: Object.freeze([.4, .6]), every: Object.freeze([14, 20]), first: 7, late: 1, wait: 2.5, recall: .9, stagger: .7 }),
+  // The Tail Spear (Tim, 2026-12-17: "they can take their tails off and throw them like spears ... a strong move"): it pulls its tail
+  // off at the tail's joint, rears back with it held stiff (a thin aim line `lane` wide marked `reach` tiles toward where she will be,
+  // `lead` s of her motion ahead, at most `leadMax`), then hurls it: straight and fast (`speed` tiles a second), through everything in
+  // its line to `reach` (a wall stops it), striking her once (`r` reach). It sticks where it stops for `stick` s, wiggles free and
+  // flies home over `back` s to snap on again, a projectile on the way (`backShare` of the throw's blow). The lemurs' heavy blow: Tim
+  // lifted the fifth-of-a-par-build cap for the tail moves alone. At most `solo` tails of a troupe in the air from solo throws.
+  tail: Object.freeze({ lane: .09, reach: 7.5, lead: .25, leadMax: 1.2, speed: 15, r: .3, stick: 1, back: .6, backShare: .2, solo: 1, hold: .55 }),
+  // The Tail Volley (Tim, 2026-12-17: "one lemur could take the tails off the others ... they could all line up ... rapid fire"): with
+  // `min` or more whole, free lemurs fighting within `near` tiles of her, the troupe board picks the nearest her to throw and up to
+  // `mates` of the others nearest it; they scamper into a row at its side, facing her (`form` s, and up to `formMore` s more until the row is in place: the row is the tell; `spacing` tiles apart), then
+  // it plucks each tail in turn and fires it, `gap` s apart, each one's aim line flashed `flash` s before (`fan` degrees either way of
+  // her, `lead` s ahead). Each spear the volley's `share` of a lemur's blow; its post-hit grace short (the game's beam window, shorter
+  // than `gap`), so every spear can land: all of them can kill a par build; dodge between them. A blow on the thrower ends it (the
+  // tails it has not thrown hop home). Once every `every` [lo, hi] s per troupe (the first after `first`), never with a cascade or a
+  // limb transfer under way.
+  tailVolley: Object.freeze({ min: 3, mates: 4, near: 8, form: 1.3, formMore: 1.2, spacing: .55, gap: .38, flash: .3, fan: 7, lead: .2, every: Object.freeze([18, 25]), first: 9 }),
   // The slap: an arc `radius` round its front, `arc` degrees.
   slap: Object.freeze({ radius: 1.35, arc: 110, band: Object.freeze([1.1, 2.4]) }), // `band`: the ring it bounds round her between blows
   // The pounce: a circle `r` marked where she stands at the wind-up's start (`lead` s of her motion ahead, at most `leadMax` tiles), the
@@ -158,6 +182,8 @@ export const LEMUR = Object.freeze({
     tossLegs: "A lemur pops its legs off and tosses them to another!",
     throwLimbs: "A lemur pulls its limbs off and hurls them at you!",
     burst: "The lemurs puff up and fly apart, one after another!",
+    tailSpear: "A lemur pulls off its tail and hurls it like a spear!",
+    tailVolley: "The lemurs line up beside one of them, tails high!",
     fumble: "The lemur fumbles the catch; the limbs bounce away home.",
     drop: "Something drops out of the tree!",
     peace: "The lemurs settle around you, grooming and chattering. They seem to like it up here.",
@@ -182,9 +208,11 @@ export const LEMUR_ATTACKS = Object.freeze({
   lemurPile: { id: "lemurPile", name: "Pile-On", range: [0, LEMUR.pile.near], cooldown: 0, windup: .85, active: LEMUR.pounce.flight + .05, recover: .55, damage: 1, scheduled: true, tags: ["leap"], text: "Up in the tree the troupe crouches round you on the marked ring and they all leap in together. Roll out of the ring." },
   lemurLimbThrow: { id: "lemurLimbThrow", name: "Limb Throw", range: [2, LEMUR.throw.reach], cooldown: 8, windup: .6, active: LEMUR.throw.flight + .05, recover: .35, damage: .5, los: true, tags: ["ranged"], text: "It pulls off its legs (or shrugs off its arms) and hurls them at you along the marked lane; they fly home to it after and can strike you on the way back too. Step off the lane." },
   lemurBurst: { id: "lemurBurst", name: "Puppet Burst", range: [0, 99], cooldown: 0, windup: .7, active: LEMUR.burst.outT + LEMUR.burst.hold + LEMUR.burst.backT + .1, recover: .4, damage: 1, scheduled: true, tags: ["ground"], text: "It puffs up and wobbles inside a marked ring, then flies apart: a pop, and its pieces shoot out, hang, and arc back to reform, striking you both ways. The troupe does it one after another: step out between the pops." },
+  lemurTailSpear: { id: "lemurTailSpear", name: "Tail Spear", range: [2.2, LEMUR.tail.reach], cooldown: 10.5, windup: .7, active: LEMUR.tail.reach / LEMUR.tail.speed + .05, recover: .5, damage: 2.2, los: true, tags: ["ranged"], text: "It pulls off its ringed tail at the joint, stiff as a spear, rears back behind a thin aim line, and hurls it straight through everything in its line: the lemurs' heaviest blow. The tail sticks, wiggles free and flies home, striking again on the way." },
+  lemurTailVolley: { id: "lemurTailVolley", name: "Tail Volley", range: [0, 99], cooldown: 0, windup: LEMUR.tailVolley.form, active: LEMUR.tailVolley.mates * LEMUR.tailVolley.gap + .45, recover: .6, damage: 2.15, scheduled: true, tags: ["ranged"], text: "The troupe lines up in a row beside one of them; it plucks their tails one by one and fires them at you, each aim line flashed first. Take them all and you may not get up. Strike the thrower to end it." },
   lemurToss: { id: "lemurToss", name: "Limb Toss", range: [0, 99], cooldown: 0, windup: LEMUR.transfer.windup, active: LEMUR.transfer.flight + LEMUR.transfer.catch, recover: .35, damage: 0, scheduled: true, tags: ["support"], text: "It pops its arms or legs off and tosses them to another lemur along a dotted arc. Strike the catcher before it catches them and it fumbles them." },
 });
-export const LEMUR_MOVES = Object.freeze(["lemurSlap", "lemurPounce", "lemurFruit", "lemurLeaves", "lemurSnowball", "lemurBoulder", "lemurSpray", "lemurLimbThrow", "lemurDrop", "lemurPile", "lemurToss", "lemurBurst"]);
+export const LEMUR_MOVES = Object.freeze(["lemurSlap", "lemurPounce", "lemurFruit", "lemurLeaves", "lemurSnowball", "lemurBoulder", "lemurSpray", "lemurLimbThrow", "lemurDrop", "lemurPile", "lemurToss", "lemurBurst", "lemurTailSpear", "lemurTailVolley"]);
 export const LEMUR_SCHEDULED = Object.freeze(LEMUR_MOVES.filter((id) => LEMUR_ATTACKS[id].scheduled));
 
 // ---------------------------------------------------------------- the spawner (pinned per section: atlas lemurVersion)

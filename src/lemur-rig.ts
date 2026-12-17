@@ -212,6 +212,12 @@ export function lemurJoints(e, t = 0, walk = 0, deathK = 0, out = J, post = null
     let f = -.05 * CP, r = 0, u = -.05 * SP + .02; rolled(out, 21, f, r, u);
     for (let i = 1; i <= B.tail.n; i++) { a -= curl * (i / B.tail.n) * 1.6; y += sway * (i / B.tail.n); const cy = Math.cos(y);
       f += TL * Math.cos(a) * cy; r += TL * Math.sin(y); u += TL * Math.sin(a) * cy; rolled(out, 21 + i, f, r, u); } }
+  // its tail off (the Tail Spear): the stump kept where the tail's root was (lemurStump); the tail laid as a straight spear where it is
+  // (lemurSpearLocal), or, not in sight, drawn in to its root
+  STUMP[0] = out[63]; STUMP[1] = out[64]; STUMP[2] = out[65];
+  if (e?.lemurTailOff) { const sl = e.lemurSpearLocal; if (sl && sl.on) { const m = Math.hypot(sl.df, sl.dr, sl.du) || 1, half = B.tail.n * TL / 2;
+      for (let i = 0; i <= B.tail.n; i++) { const k = i * TL - half; set(out, 21 + i, sl.f + sl.df / m * k, sl.r + sl.dr / m * k, sl.u + sl.du / m * k); } }
+    else for (let i = 1; i <= B.tail.n; i++) set(out, 21 + i, out[63], out[64], out[65]); }
   // the held thing: between the hands, a little ahead
   for (let k = 0; k < 3; k++) out[41 * 3 + k] = (out[9 * 3 + k] + out[12 * 3 + k]) / 2; out[41 * 3] += B.held;
   // a pair of its own limbs in the air (tossed, tossed back, hopping home): laid along the flight, spinning (lemurFlyLocal)
@@ -239,6 +245,17 @@ export function lemurShows(e, out = SHOW) {
   out[0] = lent?.part === "arms" && fly !== "arms" ? 0 : 1; out[1] = lent?.part === "legs" && fly !== "legs" ? 0 : 1;
   out[2] = bor?.part === "arms" && (Number(bor.caught) || 0) > 0 ? 1 : 0; out[3] = bor?.part === "legs" && (Number(bor.caught) || 0) > 0 ? 1 : 0;
   return out;
+}
+// Where the tail's root was this frame (body frame), for the stump of a lemur whose tail is off.
+const STUMP = new Float64Array(3);
+export const lemurStump = () => STUMP;
+// Its tail as a spear (lemur-moves.ts e.lemurFx.spear, world tiles) into its own frame before the joints: fills e.lemurSpearLocal
+// { on, f, r, u, df, dr, du } (the spear's middle and direction), like lemurFlyLocal.
+export function lemurSpearLocal(e, h, sc = 1) {
+  const q = e?.lemurFx?.spear, L = e && (e.lemurSpearLocal ||= { on: false, f: 0, r: 0, u: 0, df: 1, dr: 0, du: 0 }); if (!L) return null;
+  if (!e.lemurTailOff || !q || !q.on) { L.on = false; return L; }
+  const s = Math.max(.3, sc), dx = q.x - e.x, dy = q.y - e.y; L.on = true; L.f = (dx * h.x + dy * h.y) / s; L.r = (-dx * h.y + dy * h.x) / s; L.u = ((Number(q.z) || 0) + .1) / s;
+  L.df = q.ax * h.x + q.ay * h.y; L.dr = -q.ax * h.y + q.ay * h.x; L.du = Number(q.az) || 0; return L;
 }
 // The owner's flight record into its own frame (lemur-moves.ts keeps e.lemurLimbFly in world tiles; the views ask for it in the body's
 // frame before the joints): fills e.lemurFlyLocal { on, part, kind, k, f, r, u }. `h` its heading {x, y}; `sc` its scale.

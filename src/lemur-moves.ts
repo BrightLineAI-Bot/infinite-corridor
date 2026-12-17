@@ -47,8 +47,8 @@ function pose(e, name, k = 0) { e.lemurPose = name; e.lemurK = Math.max(0, Math.
 function timedPose(e, name, t) { e.lemurPose = name; e.lemurK = 0; e.lemurPoseT = t; e.lemurPoseTotal = t; }
 
 // ---------------------------------------------------------------- the pools (one allocation, on first sight)
-export const LEMUR_CAPS = Object.freeze({ shots: 6, lobs: 2, marks: 5, puffs: 8, pieces: 7 });
-export const LEMUR_FX_VERSION = 2; // 2: the Puppet Burst's pieces
+export const LEMUR_CAPS = Object.freeze({ shots: 6, lobs: 2, marks: 5, puffs: 8, pieces: 7, spear: 1 });
+export const LEMUR_FX_VERSION = 3; // 2: the Puppet Burst's pieces; 3: its tail as a spear
 function poolOf(n, make) { const a = new Array(n); for (let i = 0; i < n; i++) a[i] = make(); return a; }
 const freshShot = () => ({ on: false, kind: "", x: 0, y: 0, vx: 0, vy: 0, r: 0, life: 0, total: 0, dmg: 0, src: "", seed: 0 });
 const freshLob = () => ({ on: false, x0: 0, y0: 0, x1: 0, y1: 0, t: 0, flight: 0, arc: 0, r: 0, dmg: 0 });
@@ -58,11 +58,15 @@ const freshPuff = () => ({ on: false, kind: "", x: 0, y: 0, r: 0, t: 0, total: 0
 // place in world tiles (dx, dy, z) and in the lemur's own frame over its scale (lf, lr, lu: the rig reads these), its stage and clock.
 export const PIECES = Object.freeze(["head", "torso", "armL", "armR", "legL", "legR", "tail"]);
 const freshPiece = () => ({ on: false, stage: "", t: 0, ax: 1, ay: 0, dist: 0, dx: 0, dy: 0, z: 0, lf: 0, lr: 0, lu: 0, spin: 0, s0: 0, hitOut: false, hitBack: false, dmg: 0 });
+// Its own tail as a spear (one a lemur, LEMUR.tail): held ("hold": at `x, y, z` along `ax, ay, az`), in flight ("fly": from x0, y0 out
+// `len` tiles), stuck where it stopped ("stick"), flying home ("back": from sx, sy), or bouncing home harmless ("hop"); `thrower` the
+// lemur that threw it (its owner, or a volley's thrower), `dmg` and `back` its blows, `volley` thrown in a Tail Volley.
+const freshSpear = () => ({ on: false, stage: "", t: 0, total: 0, x: 0, y: 0, z: 0, ax: 1, ay: 0, az: 0, x0: 0, y0: 0, len: 0, sx: 0, sy: 0, px: 0, py: 0, hit: false, dmg: 0, back: 0, volley: false, thrower: null, spin: 0 });
 const freshBall = () => ({ on: false, rolling: false, x: 0, y: 0, ax: 1, ay: 0, r: 0, speed: 0, run: 0, len: 0, dmg: 0, hit: false, spin: 0 });
 export function lemurPools(e) {
   if (e.lemurFx && e.lemurFx.v === LEMUR_FX_VERSION && Array.isArray(e.lemurFx.shots)) return e.lemurFx;
   const C = LEMUR_CAPS;
-  e.lemurFx = { v: LEMUR_FX_VERSION, clock: 0, lx: Number(e.x) || 0, ly: Number(e.y) || 0, moving: 0, shots: poolOf(C.shots, freshShot), lobs: poolOf(C.lobs, freshLob), marks: poolOf(C.marks, freshMark), puffs: poolOf(C.puffs, freshPuff), ball: freshBall(), spray: { on: false, ax: 1, ay: 0, t: 0, total: 0 }, pieces: poolOf(C.pieces, freshPiece), burstHit: 0 };
+  e.lemurFx = { v: LEMUR_FX_VERSION, clock: 0, lx: Number(e.x) || 0, ly: Number(e.y) || 0, moving: 0, shots: poolOf(C.shots, freshShot), lobs: poolOf(C.lobs, freshLob), marks: poolOf(C.marks, freshMark), puffs: poolOf(C.puffs, freshPuff), ball: freshBall(), spray: { on: false, ax: 1, ay: 0, t: 0, total: 0 }, pieces: poolOf(C.pieces, freshPiece), spear: freshSpear(), burstHit: 0 };
   return e.lemurFx;
 }
 const take = (list) => { for (let i = 0; i < list.length; i++) if (!list[i].on) return list[i]; return null; };
@@ -76,6 +80,8 @@ export function clearLemurPools(e) { const F = e.lemurFx; if (!F) return; for (c
 // A blow of hers landed on it while it reforms (lemur-hooks.ts lemurLandHit): a scatter of fur where it comes together, and a daze
 // once it is whole (LEMUR.burst.stagger). True when it was reforming.
 export function lemurReformHit(e) { if (!e?.lemurApart) return false; e.lemurReformHit = true; lemurPuff(e, "poof", e.x, e.y, .55, .4); lemurPuff(e, "pop", e.x, e.y, .4, .3); return true; }
+// Its tail home and on (a reload, its death, a volley broken off with it never thrown).
+export function snapTail(e) { const q = e?.lemurFx?.spear; if (q) { q.on = false; q.stage = ""; q.thrower = null; } if (e) e.lemurTailOff = false; }
 export function snapPieces(e) { const P = e?.lemurFx?.pieces; if (P) for (const q of P) { q.on = false; q.dx = q.dy = q.z = q.lf = q.lr = q.lu = q.spin = q.s0 = 0; } if (e) { e.lemurApart = false; e.lemurReformHit = false; if (e.lemurState !== "perch") e.untargetable = false; } }
 
 // ---------------------------------------------------------------- the pose contract's rest; a reload; a move broken off
@@ -88,10 +94,10 @@ export function resetLemurRuntime(e) {
   if (c && Number.isFinite(c.tx) && Number.isFinite(c.ty) && c.kind !== "up") { e.x = c.tx; e.y = c.ty; }
   Object.assign(e, lemurPoseDefaults(), { lemurWalk: Number(e.lemurWalk) || 0, lemurUp: up || (!!c && c.kind !== "down"), lemurState: perch ? "perch" : "" });
   delete e.lemurFlyLocal; delete e.lemurGoal; delete e.lemurClimbGoal; delete e.lemurPlay; delete e.lemurNextRun; delete e.lemurBrawlAt;
-  clearLemurPools(e); snapPieces(e); e.lemurThrown = false; if (e.lemurFx) { e.lemurFx.lx = Number(e.x) || 0; e.lemurFx.ly = Number(e.y) || 0; }
+  clearLemurPools(e); snapPieces(e); snapTail(e); e.lemurThrown = false; if (e.lemurFx) { e.lemurFx.lx = Number(e.x) || 0; e.lemurFx.ly = Number(e.y) || 0; }
   e.untargetable = false; e.hidden = perch; if (perch) e.untargetable = true; return e;
 }
-export function lemurEndAttack(e, s) { if (e.lemurApart) snapPieces(e); e.lemurReformHit = false; e.lemurAir = 0; if (s) s.windupTotal = 0; clearMarks(e); if (e.lemurPoseT <= 0) { e.lemurPose = null; e.lemurK = 0; } if (e.lemurState !== "perch") { e.untargetable = false; e.hidden = false; } const b = boardOf(e); if (b && b.toss && b.toss.donor === e.id && !(e.lemurLimbFly?.on)) b.toss = null; }
+export function lemurEndAttack(e, s) { if (e.lemurApart) snapPieces(e); if (e.lemurFx?.spear?.on && e.lemurFx.spear.stage === "hold" && e.lemurFx.spear.thrower === e.id) snapTail(e); /* a throw broken off: its tail back on */ e.lemurReformHit = false; e.lemurAir = 0; if (s) s.windupTotal = 0; clearMarks(e); if (e.lemurPoseT <= 0) { e.lemurPose = null; e.lemurK = 0; } if (e.lemurState !== "perch") { e.untargetable = false; e.hidden = false; } const b = boardOf(e); if (b && b.toss && b.toss.donor === e.id && !(e.lemurLimbFly?.on)) b.toss = null; }
 
 // ---------------------------------------------------------------- the troupe board (runtime only, shared by one troupe's members)
 const BOARD = Symbol("lemurTroupe");
@@ -100,7 +106,7 @@ function attach(e, b) { if (e[BOARD] !== b) Object.defineProperty(e, BOARD, { va
 function createBoard(id, solo) {
   const temper = solo ? "rowdy" : rollMood(`${id}:mood:0`); // the first encounter's mood (a reload rolls it again, the same)
   return { id, solo, at: -1, scanAt: -1e9, clock: 0, members: [], alive: 0, temper, encounters: 0, whim: "", flipTo: null, flipAt: 0, moodLeft: 0, fleeAfter: false, fleeFrom: { x: 0, y: 0 }, brawlId: null, brawls: 0, engaged: false, provoked: false, friendly: false, wary: false, mood: "idle", fightLeft: 0, playLeft: 0, bouts: 0,
-    lastHurt: -1e9, burstAt: LEMUR.burst.first, cascade: null, cascadeIds: [], cascadeAt: [], cascades: 0, nextToss: LEMUR.transfer.first, toss: null, tosses: 0, pileAt: 0, pileWant: 0, pileSpot: { x: 0, y: 0 }, ready: [], near: [], boulderAt: 0, prankAt: 0, pranks: 0, prankId: null, perchOn: false, ascent: 0, peace: false, windups: 0, runners: 0, said: "" };
+    lastHurt: -1e9, burstAt: LEMUR.burst.first, volleyAt: LEMUR.tailVolley.first, volley: null, bossId: null, bossMood: "", bossMeets: 0, bossScanAt: -1e9, bossDealt: 0, volleys: 0, volleyIds: [], cascade: null, cascadeIds: [], cascadeAt: [], cascades: 0, nextToss: LEMUR.transfer.first, toss: null, tosses: 0, pileAt: 0, pileWant: 0, pileSpot: { x: 0, y: 0 }, ready: [], near: [], boulderAt: 0, prankAt: 0, pranks: 0, prankId: null, perchOn: false, ascent: 0, peace: false, windups: 0, runners: 0, said: "" };
 }
 // The board for `e` (made on the first member seen; the others join it on the scan), refreshed once a frame by whichever member runs first.
 export function troupeFrame(e, w) {
@@ -112,7 +118,7 @@ export function troupeFrame(e, w) {
   else for (let i = b.members.length - 1; i >= 0; i--) if (b.members[i].dead) b.members.splice(i, 1);
   b.alive = b.members.length;
   let wind = 0, run = 0; for (const m of b.members) { const s = m.pack; if (s?.attack && s.phase === "windup" && !A_(s.attack)?.scheduled) wind++; if (m.lemurState === "forage" || m.lemurState === "drink") run++; } b.windups = wind; b.runners = run;
-  mood(b, w, dt); perchWatch(b, w); planToss(b, w); planPile(b, w); planBurst(b, w);
+  bossWatch(b, w); mood(b, w, dt); perchWatch(b, w); planToss(b, w); planPile(b, w); planBurst(b, w); planVolley(b, w);
   return b;
 }
 function scan(b, w, e) {
@@ -142,9 +148,25 @@ function mood(b, w, dt) {
   if (b.flipTo && b.clock >= b.flipAt) { const to = b.flipTo; b.flipTo = null; if (!b.provoked && b.mood !== "idle" && b.mood !== "play") enterMood(b, w, to); }
   if (b.mood === "fight") { b.fightLeft -= dt; if (b.fightLeft <= 0 && b.clock - b.lastHurt >= I.calm && !b.solo) { toPlay(b); w.say?.(LEMUR.text.bored); } }
   else if (b.mood === "prank") { b.fightLeft -= dt; if (b.fightLeft <= 0) { if (b.fleeAfter) { b.fleeAfter = false; b.mood = "flee"; b.moodLeft = span(`${b.id}:away:${b.bouts}`, T.away); b.fleeFrom.x = p.x; b.fleeFrom.y = p.y; } else toPlay(b); } }
-  else if (b.mood === "friend" || b.mood === "flee") { b.moodLeft -= dt; if (b.moodLeft <= 0) toPlay(b); }
+  else if (b.mood === "friend" || b.mood === "flee" || b.mood === "harass") { b.moodLeft -= dt; if (b.moodLeft <= 0) toPlay(b); }
   else if (b.mood === "brawl") { b.moodLeft -= dt; const q = foeById(w, b.brawlId), home = homeOf(b); if (b.moodLeft <= 0 || !q || q.dead || !(q.hp > 0) || !home || hyp(q.x - home.x, q.y - home.y) > LEMUR.brawl.range * 1.5) { b.brawlId = null; toPlay(b); } }
   else if (b.mood === "play") { b.playLeft -= dt; if (b.playLeft <= 0) { b.mood = "idle"; b.wary = true; } }
+}
+// A world beast or a boss near its home (LEMUR.bossMoods): each new one rolls the troupe's answer to it.
+export const LEMUR_BOSS_MOODS = Object.freeze(["join", "fight", "flee", "ignore"]);
+export function rollBossMood(key) { const W = LEMUR.bossMoods.weights; let tot = 0; for (const k of LEMUR_BOSS_MOODS) tot += W[k]; let h = hashSeed(key) % tot; for (const k of LEMUR_BOSS_MOODS) { if (h < W[k]) return k; h -= W[k]; } return "ignore"; }
+export const isBossy = (q) => !!q && !q.dead && q.hp > 0 && !isLemur(q) && !!(q.worldBeast || q.boss || q.questingBeast || q.stalker || q.gatePredator || q.marginWarden);
+function bossWatch(b, w) {
+  if (b.solo || b.clock - b.bossScanAt < LEMUR.troupe.scan) return; b.bossScanAt = b.clock; const BM = LEMUR.bossMoods, home = homeOf(b); if (!home) return;
+  let best = null, bd = BM.range; const cur = b.bossId ? foeById(w, b.bossId) : null;
+  if (cur && isBossy(cur) && hyp(cur.x - home.x, cur.y - home.y) <= BM.range * 1.5) best = cur; else for (const q of w.enemies || []) { if (!isBossy(q)) continue; const d = hyp(q.x - home.x, q.y - home.y); if (d <= bd) { bd = d; best = q; } }
+  if (!best) { if (b.bossId) { b.bossId = null; const was = b.bossMood; b.bossMood = ""; if (b.mood === "harass") toPlay(b); else if (b.mood === "flee" && was === "flee") b.moodLeft = Math.min(b.moodLeft, span(`${b.id}:bossAway:${b.bossMeets}`, LEMUR.temper.away)); } return; }
+  if (best.id !== b.bossId) { b.bossId = best.id; b.bossMeets++; b.bossDealt = 0; b.bossMood = b.provoked ? "join" : rollBossMood(`${b.id}:boss:${best.id}:${b.bossMeets}`);
+    if (b.bossMood === "join") enterMood(b, w, "rowdy");
+    else if (b.bossMood === "fight") { b.mood = "harass"; b.engaged = false; b.flipTo = null; b.moodLeft = span(`${b.id}:harass:${b.bossMeets}`, BM.last); }
+    else if (b.bossMood === "flee") { b.mood = "flee"; b.engaged = false; b.flipTo = null; b.fleeAfter = false; b.moodLeft = 3; } }
+  if (b.bossMood === "flee" && b.mood === "flee") { b.fleeFrom.x = best.x; b.fleeFrom.y = best.y; b.moodLeft = Math.max(b.moodLeft, 3); } // away from the beast while it is near
+  if (b.bossMood === "join" && b.mood === "fight") b.fightLeft = Math.max(b.fightLeft, 4); // no losing interest beside it
 }
 function toPlay(b) { b.mood = "play"; b.engaged = false; b.playLeft = span(`${b.id}:play:${b.bouts}`, LEMUR.interest.play); }
 // Into a mood: rowdy fights; friendly hangs out with her; skittish pranks a moment, then flees; brawly picks a fight with an ordinary
@@ -180,7 +202,7 @@ function brawlTarget(b, w) {
 // A blow landed on one of the troupe (lemur-hooks.ts lemurLandHit): the fight renews at once; a playful troupe is provoked; peace ends.
 export function troupeHurt(e, w = null) {
   const b = boardOf(e); if (!b) return;
-  b.lastHurt = b.clock; b.provoked = true; b.friendly = false; b.peace = false; b.engaged = true; b.flipTo = null; b.fleeAfter = false; b.brawlId = null; b.whim = "rowdy";
+  b.lastHurt = b.clock; b.provoked = true; b.friendly = false; b.peace = false; b.engaged = true; b.flipTo = null; b.fleeAfter = false; b.brawlId = null; b.whim = "rowdy"; if (b.bossMood) b.bossMood = "join";
   if (b.mood !== "fight") { b.mood = "fight"; b.fightLeft = span(`${b.id}:fight:${b.bouts++}`, LEMUR.interest.provoked); }
   else b.fightLeft = Math.max(b.fightLeft, LEMUR.interest.calm + 2);
   for (const m of b.members) if (m.lemurState === "play" || m.lemurState === "hang") m.lemurState = "";
@@ -245,7 +267,36 @@ function planBurst(b, w) {
 }
 // Whether `e` waits its turn in a cascade.
 // All its own limbs on and nothing borrowed or in the air: only a whole lemur flies apart (or throws its limbs).
-const whole = (m) => !m.lemurLent && !m.lemurBorrowed && !m.lemurLimbFly?.on && !(m.lemurCatch > 0);
+const whole = (m) => !m.lemurLent && !m.lemurBorrowed && !m.lemurLimbFly?.on && !(m.lemurCatch > 0) && !m.lemurTailOff;
+// The Tail Volley (LEMUR.tailVolley): the thrower (nearest her) and up to `mates` of the others nearest it, whole, free and fighting.
+function planVolley(b, w) {
+  const V = LEMUR.tailVolley; if (b.volley) { const th = byId(w, b.volley.thrower); if (b.volley.broken || !th || th.dead || th.pack?.attack !== "lemurTailVolley") endVolley(b, w); return; }
+  if (b.mood !== "fight" || b.peace || b.cascade || b.toss || b.clock < b.volleyAt || !K) return;
+  const p = w.player, pick = b.near; pick.length = 0;
+  for (const m of b.members) if (free(m) && whole(m) && !m.lemurUp && !m.lemurState && !m.lemurFx?.spear?.on && hyp(p.x - m.x, p.y - m.y) <= V.near) pick.push(m);
+  if (pick.length < V.min) { pick.length = 0; return; }
+  pick.sort((a, c) => hyp(p.x - a.x, p.y - a.y) - hyp(p.x - c.x, p.y - c.y) || (a.lemurIndex || 0) - (c.lemurIndex || 0));
+  let th = pick[0], bestSum = Infinity; for (const c of pick) { let sum = 0; for (const m of pick) if (m !== c) sum += hyp(m.x - c.x, m.y - c.y); if (sum < bestSum - 1e-9) { bestSum = sum; th = c; } } // the one in the middle of them: the row forms fast
+  const ids = b.volleyIds; ids.length = 0; for (let i = 0; i < pick.length; i++) if (pick[i] !== th) ids.push(pick[i]);
+  ids.sort((a, c) => hyp(th.x - a.x, th.y - a.y) - hyp(th.x - c.x, th.y - c.y) || (a.lemurIndex || 0) - (c.lemurIndex || 0)); ids.length = Math.min(ids.length, V.mates);
+  for (let i = 0; i < ids.length; i++) ids[i] = ids[i].id; pick.length = 0;
+  let cx = 0, cy = 0; for (const id of ids) { const m = byId(w, id); cx += m.x - th.x; cy += m.y - th.y; } const ax = th.x - p.x, ay = th.y - p.y; // the row on the side its mates are
+  b.volley = { thrower: th.id, n: ids.length, i: 0, plucked: 0, side: (-ay * cx + ax * cy) >= 0 ? 1 : -1 }; b.volleys++; K.beginAttack(th, th.pack, "lemurTailVolley", w); w.say?.(LEMUR.text.tailVolley);
+}
+function endVolley(b, w) { for (const id of b.volleyIds) hopTail(byId(w, id)); b.volley = null; b.volleyIds.length = 0; b.volleyAt = b.clock + span(`${b.id}:volleyNext:${b.volleys}`, LEMUR.tailVolley.every); }
+function rowFormed(b, w, th) { const V = LEMUR.tailVolley, p = w.player; let ax = th.x - p.x, ay = th.y - p.y; const m = hyp(ax, ay) || 1; ax /= m; ay /= m; const sd = b.volley.side || 1;
+  for (let i = 0; i < b.volleyIds.length; i++) { const q = byId(w, b.volleyIds[i]); if (!q || q.dead) continue; const k = (i + 1) * V.spacing, back = .25 + .1 * (i % 2); if (hyp(th.x - ay * sd * k + ax * back - q.x, th.y + ax * sd * k + ay * back - q.y) > .3) return false; } return true; }
+const inVolley = (b, e) => !!b?.volley && (b.volley.thrower === e.id || b.volleyIds.includes(e.id));
+// A mate in the line: its place `spacing` tiles apart behind the thrower (away from her), a little zig-zag; it waits there, tail up.
+function queueTick(e, w, b) {
+  const V = LEMUR.tailVolley, th = byId(w, b.volley.thrower), p = w.player, i = b.volleyIds.indexOf(e.id); if (!th || i < 0) return false;
+  let ax = th.x - p.x, ay = th.y - p.y; const m = hyp(ax, ay) || 1; ax /= m; ay /= m; const sd = b.volley.side || 1, k = (i + 1) * V.spacing, back = .25 + .1 * (i % 2); // a row at its side, a half step back
+  const tx = th.x - ay * sd * k + ax * back, ty = th.y + ax * sd * k + ay * back; e.aggro = false; e.lemurState = "";
+  if (hyp(tx - e.x, ty - e.y) > .12) { stepTo(e, w, tx, ty, paceOf(e) * 2); if (e.lemurPoseT <= 0) e.lemurPose = null; } else { lemurFace(e, th.x - e.x, th.y - e.y); if (!e.lemurTailOff) pose(e, "sit", .6); }
+  return true;
+}
+// Her blow on a volley's thrower (lemur-hooks.ts lemurLandHit): the volley ends; its unthrown tails hop home.
+export function lemurVolleyHit(e, w = null) { const b = boardOf(e); if (!b?.volley || b.volley.thrower !== e.id) return false; if (e.pack?.attack === "lemurTailVolley" && K) { clearMarks(e); toPhase(e.pack, "recover", A_("lemurTailVolley").recover); timedPose(e, "stagger", .5); } if (w) endVolley(b, w); else b.volley.broken = true; return true; }
 const waitsBurst = (b, e) => { if (!b?.cascade) return false; for (let i = b.cascade.i; i < b.cascadeIds.length; i++) if (b.cascadeIds[i] === e.id) return true; return false; };
 
 // ---------------------------------------------------------------- every frame (before the shared brain)
@@ -255,7 +306,7 @@ export function lemurFrame(e, s, w) {
   const F = lemurPools(e), dt = w.dt; F.clock += dt;
   if (!e.lemurHeading) lemurFace(e, w.player.x - e.x, w.player.y - e.y);
   if (e.dead) { lemurDies(e, w); return true; }
-  tickWalk(e, F); tickPools(e, w, F); tickLimbs(e, w, dt); tickPieces(e, w, F, dt);
+  tickWalk(e, F); tickPools(e, w, F); tickLimbs(e, w, dt); tickPieces(e, w, F, dt); tickSpear(e, w, F.spear, dt);
   if (e.lemurPoseT > 0) { e.lemurPoseT = Math.max(0, e.lemurPoseT - dt); if (!s?.attack) { e.lemurK = 1 - e.lemurPoseT / Math.max(.01, e.lemurPoseTotal); if (e.lemurPoseT <= 0) { e.lemurPose = null; e.lemurK = 0; } } }
   if (e.lemurCatch > 0) { e.lemurCatch = Math.max(0, e.lemurCatch - dt); if (e.lemurCatch <= 0 && e.lemurBorrowed && !e.lemurBorrowed.caught) caught(e); }
   if (s && s.gap > 0 && !s.attack) s.gap = Math.min(s.gap, (Number(e.attackGap) || LEMUR_POWER.attackGap) * 2 + .3);
@@ -285,7 +336,7 @@ function lemurDies(e, w) {
   if (e.lemurLimbFly?.on) { lemurPuff(e, "poof", e.lemurLimbFly.fx, e.lemurLimbFly.fy, .4, .4); e.lemurLimbFly.on = false; }
   const b = boardOf(e); if (b?.toss && (b.toss.donor === e.id || b.toss.receiver === e.id)) b.toss = null;
   for (const q of e.lemurFx?.shots || []) q.on = false; for (const q of e.lemurFx?.lobs || []) q.on = false; if (e.lemurFx) { e.lemurFx.ball.on = false; e.lemurFx.spray.on = false; for (const q of e.lemurFx.marks) q.on = false; }
-  snapPieces(e); e.lemurAir = 0; e.lemurClimb = null;
+  snapPieces(e); if (e.lemurFx?.spear?.on) lemurPuff(e, "poof", e.lemurFx.spear.x, e.lemurFx.spear.y, .3, .4); snapTail(e); e.lemurAir = 0; e.lemurClimb = null;
 }
 const byId = (w, id) => { if (id == null) return null; for (const q of w.enemies || []) if (q.id === id && isLemur(q)) return q; return null; };
 // The owner's limbs, now flying: tossed to `to` ("toss"), tossed back home from a wearer ("return"), or hopping home over the ground ("hop").
@@ -339,6 +390,31 @@ function tickPieces(e, w, F, dt) {
   if (!live) { const hit = !!e.lemurReformHit; snapPieces(e); e.lemurReformHit = hit; lemurPuff(e, "pop", e.x, e.y, .45, .35); } // (the move's own end reads the daze)
 }
 
+// Its tail as a spear (LEMUR.tail): flies straight, strikes her once (the volley's with the short beam grace, so the next can land);
+// sticks; flies home striking again (once); or hops home harmless. Home: on again with a pop.
+function tickSpear(e, w, q, dt) {
+  if (!q || !q.on || q.stage === "hold") return; const T = LEMUR.tail, p = w.player; q.t += dt; q.spin += dt * 14;
+  if (q.stage === "fly") { const d = Math.min(q.len, q.t * T.speed); q.x = q.x0 + q.ax * d; q.y = q.y0 + q.ay * d; q.z = .42; q.az = 0;
+    if (!q.hit && p.hp > 0 && segDist(p.x, p.y, q.px, q.py, q.x, q.y) <= T.r + .28) { q.hit = true; const src = (q.thrower && byId(w, q.thrower)) || e; if (hurt(src, w, q.dmg, q.volley ? "lemurTailVolley" : "lemurTailSpear", q.volley ? BEAM : null)) lemurPuff(e, "pop", p.x, p.y, .4, .3); }
+    q.px = q.x; q.py = q.y; if (d >= q.len) { q.stage = "stick"; q.t = 0; q.total = T.stick; q.z = .12; q.az = -.35; lemurPuff(e, "dust", q.x, q.y, .35, .3); } return; }
+  if (q.stage === "stick") { if (q.t >= q.total) { q.stage = "back"; q.t = 0; q.total = T.back; q.sx = q.x; q.sy = q.y; q.px = q.x; q.py = q.y; q.hit = false; lemurPuff(e, "dust", q.x, q.y, .3, .3); } return; }
+  const k = Math.min(1, q.t / Math.max(.01, q.total)), hop = q.stage === "hop"; q.x = q.sx + (e.x - q.sx) * k; q.y = q.sy + (e.y - q.sy) * k;
+  q.z = hop ? .1 + Math.abs(Math.sin(k * Math.PI * 4)) * .25 : .3 + Math.sin(k * Math.PI) * .5; const m = hyp(e.x - q.sx, e.y - q.sy) || 1; q.ax = (e.x - q.sx) / m; q.ay = (e.y - q.sy) / m; q.az = 0;
+  if (!hop && !q.hit && p.hp > 0 && segDist(p.x, p.y, q.px, q.py, q.x, q.y) <= T.r + .28) { q.hit = true; if (hurt(e, w, q.back, "lemurTailSpear")) lemurPuff(e, "pop", p.x, p.y, .3, .25); }
+  q.px = q.x; q.py = q.y;
+  if (k >= 1) { snapTail(e); lemurPuff(e, "pop", e.x, e.y, .3, .3); if (!e.pack?.attack) timedPose(e, "attach", .35); }
+}
+const BEAM = Object.freeze({ beam: true }); // the game's short post-hit grace (packHurt: 320 ms, under the volley's gap)
+// Its tail off and held as a spear: by itself (`holder` = it: over its shoulder, reared back, aimed along ax, ay), or by a volley's
+// thrower (`holder` the thrower: in its raised hand).
+function holdTail(e, holder, ax, ay) { const q = lemurPools(e).spear; e.lemurTailOff = true; q.on = true; q.stage = "hold"; q.t = 0; q.hit = false; q.volley = false; q.thrower = holder.id; q.ax = ax; q.ay = ay; q.az = .35; q.x = holder.x - ax * .18; q.y = holder.y - ay * .18; q.z = .62; q.spin = 0; return q; }
+// Thrown: from where it is held, straight along (ax, ay), out to `reach` or the first wall.
+function throwTail(e, q, w, ax, ay, dmg, back, volley) { const T = LEMUR.tail, h = (q.thrower && byId(w, q.thrower)) || e; q.stage = "fly"; q.t = 0; q.hit = false; q.ax = ax; q.ay = ay; q.az = 0; q.x0 = h.x; q.y0 = h.y; q.px = h.x; q.py = h.y;
+  q.len = Math.max(.5, ray(w, { x: h.x, y: h.y }, { x: ax, y: ay }, T.reach)); q.dmg = dmg; q.back = back; q.volley = !!volley; }
+// A tail held but never thrown (the volley broken off): it bounces home harmless.
+function hopTail(e) { const q = e?.lemurFx?.spear; if (!q?.on || q.stage !== "hold") return; q.stage = "hop"; q.t = 0; q.total = 1; q.sx = q.x; q.sy = q.y; q.hit = true; }
+const tailsUp = (b) => { let n = 0; for (const m of b?.members || []) if (m.lemurFx?.spear?.on && !m.lemurFx.spear.volley) n++; return n; };
+
 // ---------------------------------------------------------------- the brain between moves
 // Called by the pack brain each frame before it looks at heights or the attack loop; true when the frame is spent here.
 export function lemurTick(e, s, w, p, d) {
@@ -352,9 +428,11 @@ export function lemurTick(e, s, w, p, d) {
   if (P?.on) { if (!e.lemurUp) return ascend(e, s, w, b, P, p, d); if (b.peace) return hang(e, w, b, p, d); if (d > LEMUR.climb.follow && !b.peace) { bound(e, w, P, b); return true; } }
   else if (e.lemurUp) { descend(e, w); return true; }
   if (e.lemurState === "forage" || e.lemurState === "drink") return runTick(e, w, b, p, d);
+  if (b.volley && b.volley.thrower !== e.id && b.volleyIds.includes(e.id)) return queueTick(e, w, b);
   if (b.mood === "friend") return friendTick(e, w, b, p);
   if (b.mood === "flee") return fleeTick(e, w, b);
   if (b.mood === "brawl") return brawlTick(e, w, b);
+  if (b.mood === "harass") return harassTick(e, w, b);
   if (b.mood === "idle" || b.mood === "play" || (b.mood === "prank" && b.prankId !== e.id)) { prankPlan(e, w, b); if (b.prankId !== e.id) { e.aggro = false; playTick(e, w, b, dt); return true; } }
   if (b.mood === "prank" && b.prankId === e.id) { if (startRun(e, s, w, b, d)) return true; e.aggro = true; return false; }
   if (startRun(e, s, w, b, d)) return true;
@@ -447,6 +525,18 @@ function brawlTick(e, w, b) {
   const n = Math.max(1, Math.round((Number(e.damage) || 4) * R.share)); if (w.lemurBrawlHit) w.lemurBrawlHit(e, q, n); else brawlHit(q, n);
   lemurPuff(e, "pop", q.x, q.y, .3, .25); return true;
 }
+// Harrying a world beast or a boss (LEMUR.bossMoods fight): cuffs, a nuisance never more: the troupe's blows on it stop at `cap` of its
+// health, never take it under `floor`, never fell it (the game's hook takes the health and nothing else: no reward, phase or hunt step).
+function harassTick(e, w, b) {
+  const BM = LEMUR.bossMoods, q = foeById(w, b.bossId); e.aggro = false; e.lemurState = "harass"; if (!q || !isBossy(q)) return true;
+  const d = hyp(q.x - e.x, q.y - e.y), reach = 1.2 + (Number(q.bodyRadius) || 0);
+  if (d > reach) { stepTo(e, w, q.x, q.y, paceOf(e) * 1.15); if (e.lemurPoseT <= 0) e.lemurPose = null; return true; }
+  lemurFace(e, q.x - e.x, q.y - e.y); const at = Number(e.lemurBrawlAt) || 0; if (b.clock < at) return true;
+  e.lemurBrawlAt = b.clock + BM.every * (.85 + .3 * frac(`${e.id}:harass:${Math.floor(b.clock)}`)); timedPose(e, "slap", .3); lemurPuff(e, "pop", q.x, q.y, .3, .25);
+  const max = Math.max(0, Number(q.maxHp) || 0), n = Math.max(1, Math.round((Number(e.damage) || 4) * BM.share)), room = Math.min(BM.cap * max - b.bossDealt, (Number(q.hp) || 0) - BM.floor * max);
+  if (room >= 1) { const k = Math.min(n, Math.floor(room)); b.bossDealt += k; if (w.lemurBossHit) w.lemurBossHit(e, q, k); else { q.hp -= k; q.hitFlash = .18; } }
+  return true;
+}
 // The blow with no game to deal it (the harness): as a skirmish's (its fall: no reward).
 export function brawlHit(q, n) { if (!q || q.dead) return; q.hp -= n; q.hitFlash = .18; if (q.hp <= 0) { q.hp = 0; q.dead = true; q.noRewards = true; q.rewarded = true; } }
 function nearestMate(e, b, r) { let best = null, bd = r; for (const m of b.members) { if (m === e || m.dead || m.lemurState === "perch") continue; const d = hyp(m.x - e.x, m.y - e.y); if (d < bd) { bd = d; best = m; } } return best; }
@@ -512,6 +602,8 @@ export function lemurCan(e, s, w, id) {
   if (b?.peace && w.lemurPerch?.()?.on) return false;
   if (b?.pileWant && e.lemurUp) return false; // the troupe is gathering for a pile-on
   if (waitsBurst(b, e) || e.lemurApart) return false; // its turn in a Puppet Burst cascade is coming (or it is in pieces)
+  if (inVolley(b, e) || e.lemurTailOff) { if (id === "lemurTailSpear" || inVolley(b, e)) return false; } // in a volley's line; its tail off
+  if (id === "lemurTailSpear" && (!whole(e) || (b && (b.cascade || b.volley || b.mood !== "fight" || tailsUp(b) >= LEMUR.tail.solo)))) return false; // a whole lemur, in a fight, one tail of the troupe's in the air
   if (e.lemurAmmo === "water" && (id === "lemurSlap" || id === "lemurPounce")) return false; // a mouthful of water: it sprays first
   if (id === "lemurLimbThrow" && (e.lemurLent || e.lemurBorrowed || e.lemurLimbFly?.on || e.lemurArms !== 2 || e.lemurLegs !== 2)) return false;
   const arms = Number(e.lemurArms ?? 2), legs = Number(e.lemurLegs ?? 2), p = w.player;
@@ -560,6 +652,9 @@ export const LEMUR_START = {
     const len = hyp(t.x - e.x, t.y - e.y); mark(e, "lane", { x: e.x, y: e.y, ax: (t.x - e.x) / (len || 1), ay: (t.y - e.y) / (len || 1), len, w: TH.lane, total: 0 }); mark(e, "toss", { x: e.x, y: e.y, x2: t.x, y2: t.y, total: 0 });
     lemurFace(e, t.x - e.x, t.y - e.y); pose(e, d.part === "arms" ? "shrug" : "detach", 0); },
   lemurBurst(e, s, w) { s.windupTotal = s.t; mark(e, "ring", { x: e.x, y: e.y, r: LEMUR.burst.pop, total: 0, burst: 1 }); lemurFace(e, w.player.x - e.x, w.player.y - e.y); pose(e, "burstWind", 0); },
+  lemurTailSpear(e, s, w) { const d = s.data, T = LEMUR.tail; s.windupTotal = s.t; let t = lead(w, w.player, T.lead, T.leadMax); let ax = t.x - e.x, ay = t.y - e.y; const m = hyp(ax, ay) || 1; ax /= m; ay /= m; d.ax = ax; d.ay = ay;
+    mark(e, "lane", { x: e.x, y: e.y, ax, ay, len: Math.max(.5, ray(w, { x: e.x, y: e.y }, { x: ax, y: ay }, T.reach)), w: T.lane, total: 0, spear: 1 }); lemurFace(e, ax, ay); holdTail(e, e, ax, ay); lemurPuff(e, "pop", e.x - ax * .3, e.y - ay * .3, .25, .25); pose(e, "throwWind", 0); w.say?.(LEMUR.text.tailSpear); },
+  lemurTailVolley(e, s, w) { s.windupTotal = s.t; s.data.i = 0; s.data.at = 0; lemurFace(e, w.player.x - e.x, w.player.y - e.y); pose(e, "throwWind", 0); s.tele = null; },
   lemurToss(e, s, w) { const d = s.data, to = byId(w, e.lemurTossTo); s.windupTotal = s.t; d.to = e.lemurTossTo; d.part = e.lemurTossPart || "arms"; e.lemurTosses = (Number(e.lemurTosses) || 0) + 1;
     if (to) { lemurFace(e, to.x - e.x, to.y - e.y); mark(e, "toss", { x: e.x, y: e.y, x2: to.x, y2: to.y, total: 0 }); } pose(e, d.part === "arms" ? "shrug" : "detach", 0); s.tele = null; },
 };
@@ -619,6 +714,26 @@ export const LEMUR_RUN = {
       if (!d.stopped) { const mx = tx - e.x, my = ty - e.y; if (hyp(mx, my) > 1e-6 && !w.move(e, mx, my)) d.stopped = true; }
       e.lemurAir = Math.sin(k * Math.PI) * P.air / Math.max(.4, e.scale || 1); pose(e, "pounce", k);
       if (k >= 1 || d.stopped) { e.lemurAir = 0; clearMarks(e); const p = w.player, b = boardOf(e); if (!d.hit && hyp(p.x - d.spot.x, p.y - d.spot.y) <= LEMUR.pile.r + .2) { d.hit = true; hurt(e, w, lemurDmg(e, "lemurPile"), "lemurPile"); } void b; timedPose(e, "land", A.recover); toPhase(s, "recover", A.recover); } return; }
+  },
+  lemurTailSpear(e, s, w) { const d = s.data, A = A_("lemurTailSpear"), T = LEMUR.tail, q = lemurPools(e).spear;
+    if (s.phase === "windup") { const k = windK(s, "lemurTailSpear"); pose(e, "throwWind", k); if (q.on && q.stage === "hold") { q.x = e.x - d.ax * (.18 + .2 * k); q.y = e.y - d.ay * (.18 + .2 * k); q.az = .35 + .25 * k; } // reared back, the spear raised
+      if (s.t <= 0) { clearMarks(e); if (q.on && q.stage === "hold") throwTail(e, q, w, d.ax, d.ay, lemurDmg(e, "lemurTailSpear"), lemurDmg(e, "lemurTailSpear", T.backShare), false); pose(e, "throw", 0); toPhase(s, "active", A.active); } return; }
+    if (s.phase === "active") { pose(e, "throw", 1 - s.t / A.active); if (s.t <= 0) toPhase(s, "recover", A.recover); }
+  },
+  // The volley's thrower: the line forms through the wind-up; then every `gap` s it plucks the next tail (its aim line flashed `flash`
+  // s before) and fires it, fanned a little either side of where she will be.
+  lemurTailVolley(e, s, w) { const d = s.data, A = A_("lemurTailVolley"), V = LEMUR.tailVolley, b = boardOf(e), vo = b?.volley;
+    if (!vo || vo.thrower !== e.id) { if (s.phase !== "recover") { clearMarks(e); toPhase(s, "recover", A.recover); } return; }
+    if (s.phase === "windup") { pose(e, "throwWind", windK(s, "lemurTailVolley") * .5); lemurFace(e, w.player.x - e.x, w.player.y - e.y);
+      if (s.t <= 0) { d.wait = (Number(d.wait) || 0) + w.dt; if (!rowFormed(b, w, e) && d.wait < V.formMore) return; toPhase(s, "active", A.active); d.at = 0; } return; } // the row in place (or `formMore` s more at most)
+    if (s.phase !== "active") return; d.at += w.dt;
+    const i = vo.i, mate = i < b.volleyIds.length ? byId(w, b.volleyIds[i]) : null;
+    if (!mate || mate.dead) { if (i < b.volleyIds.length) { vo.i++; return; } if (d.at > i * V.gap + .3) { clearMarks(e); toPhase(s, "recover", A.recover); } return; }
+    const fireAt = i * V.gap + V.flash;
+    if (vo.plucked <= i && d.at >= fireAt - V.flash) { vo.plucked = i + 1; const t = lead(w, w.player, V.lead, LEMUR.tail.leadMax), fan = (i % 2 ? 1 : -1) * Math.min(i, 2) * .5 * V.fan * DEG, a = Math.atan2(t.y - e.y, t.x - e.x) + fan, ax = Math.cos(a), ay = Math.sin(a);
+      clearMarks(e); mark(e, "lane", { x: e.x, y: e.y, ax, ay, len: Math.max(.5, ray(w, { x: e.x, y: e.y }, { x: ax, y: ay }, LEMUR.tail.reach)), w: LEMUR.tail.lane, total: 0, spear: 1 });
+      holdTail(mate, e, ax, ay); timedPose(mate, "stagger", .25); lemurPuff(mate, "pop", mate.x, mate.y, .25, .25); pose(e, "throwWind", 1); lemurFace(e, ax, ay); }
+    if (d.at >= fireAt) { const q = mate.lemurFx?.spear; if (q?.on && q.stage === "hold") throwTail(mate, q, w, q.ax, q.ay, lemurDmg(e, "lemurTailVolley"), lemurDmg(e, "lemurTailSpear", LEMUR.tail.backShare), true); clearMarks(e); pose(e, "throw", 0); vo.i++; }
   },
   lemurLimbThrow(e, s, w) { const d = s.data, A = A_("lemurLimbThrow");
     if (s.phase === "windup") { pose(e, d.part === "arms" ? "shrug" : "detach", windK(s, "lemurLimbThrow"));

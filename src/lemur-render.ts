@@ -9,7 +9,7 @@
 // Flat fills and strokes only (no gradients); nothing allocated per frame beyond canvas calls (scratch at module scope).
 import { LEMUR, LEMUR_LOOKS, BORROWED_LIMBS, isLemur } from "./lemurs.ts";
 import { lemurHeading } from "./lemur-moves.ts";
-import { lemurJoints, lemurPosture, lemurShows, lemurFlyLocal, LEM_BODY, LEM_JOINTS, LEM_J } from "./lemur-rig.ts";
+import { lemurJoints, lemurPosture, lemurShows, lemurFlyLocal, lemurSpearLocal, lemurStump, LEM_BODY, LEM_JOINTS, LEM_J } from "./lemur-rig.ts";
 import { limbsOrbit } from "./lemur-echo.ts";
 
 const TAU = Math.PI * 2;
@@ -18,7 +18,7 @@ export const LEMUR_PUSH = Object.freeze({ fill: "rgba(140,220,255,.16)", edge: "
 export const LEMUR_CATCH = Object.freeze({ edge: "rgba(255,196,80,.85)", fill: "rgba(255,196,80,.14)" });
 export const LEMUR_STRIKE = Object.freeze({ fill: "rgba(255,206,90,.32)", edge: "rgba(255,226,140,.95)" }); // the reforming point once it can be struck: hit it now
 // Its parts' thickness (tiles at scale 1): torso, belly, neck, head, ear, eye, upper arm, forearm, hand, thigh, shin, foot, tail.
-export const LEMUR_FORM = Object.freeze({ squash: .55, torso: .13, rump: .145, belly: .075, neck: .075, head: .118, ear: .046, eye: .039, pupil: .016, upper: .04, fore: .033, hand: .032, thigh: .065, shin: .04, foot: .03, tail: .036, tailTip: .024, swell: .28, wobble: .07,
+export const LEMUR_FORM = Object.freeze({ squash: .55, torso: .13, rump: .145, belly: .075, neck: .075, head: .118, ear: .046, eye: .039, pupil: .016, upper: .04, fore: .033, hand: .032, thigh: .065, shin: .04, foot: .03, tail: .036, tailTip: .024, swell: .28, wobble: .07, bead: "#a87a4c",
   outline: "rgba(20,16,14,.85)", seam: "#f6efe2", shade: "rgba(10,8,6,.18)", glint: "#ffffff" });
 const F = LEMUR_FORM;
 const D = LEMUR_DANGER;
@@ -38,7 +38,7 @@ const SX = new Float64Array(LEM_JOINTS), SY = new Float64Array(LEM_JOINTS), DEPT
 let JB = null, HX = 1, HY = 0, KK = 1, BX = 0, BY = 0, S_ = 1, OX = 0, OY = 0;
 // The joints of `e` projected (pixels into SX / SY; DEPTH toward the viewer). Returns the scale (tiles per plan unit).
 export function lemurScreen(e, s, now, ox = 0, oy = 0, walk = 0, deathK = 0, reduce = false) {
-  const h = lemurHeading(e), k = Math.max(.4, Number(e.scale) || .82); lemurFlyLocal(e, h, k);
+  const h = lemurHeading(e), k = Math.max(.4, Number(e.scale) || .82); lemurFlyLocal(e, h, k); lemurSpearLocal(e, h, k);
   const J = lemurJoints(e, reduce ? 0 : now / 1000, walk, deathK), bx = e.x + .5, by = e.y + .72;
   JB = J; HX = h.x; HY = h.y; KK = k; BX = bx; BY = by; S_ = s; OX = ox; OY = oy;
   for (let i = 0; i < LEM_JOINTS; i++) { const f = J[i * 3] * k, r = J[i * 3 + 1] * k, u = J[i * 3 + 2] * k;
@@ -95,7 +95,7 @@ export function drawLemur(ctx, e, s, now, ox = 0, oy = 0, pres = null) {
   if (e.lemurAmmo || e.lemurPose === "snowPack" || e.lemurPose === "leafWind") putPart(DEPTH[41] + .03, 11);
   for (let i = 1; i < NPART; i++) { const d = ORDER[i * 2], id = ORDER[i * 2 + 1]; let j = i - 1; while (j >= 0 && ORDER[j * 2] > d) { ORDER[(j + 1) * 2] = ORDER[j * 2]; ORDER[(j + 1) * 2 + 1] = ORDER[j * 2 + 1]; j--; } ORDER[(j + 1) * 2] = d; ORDER[(j + 1) * 2 + 1] = id; }
   for (let i = 0; i < NPART; i++) { const id = ORDER[i * 2 + 1];
-    if (id === 0) drawTail(ctx, e, L, u, line);
+    if (id === 0) { if (!e.lemurTailOff || e.lemurSpearLocal?.on) drawTail(ctx, e, L, u, line); if (e.lemurTailOff) drawStump(ctx, L, u, line); }
     else if (id === 1 || id === 2) drawLeg(ctx, id === 1 ? 13 : 17, L, u, line, false);
     else if (id === 3 || id === 4) drawLeg(ctx, id === 3 ? 35 : 38, BL, u, line, true);
     else if (id === 5) drawTorso(ctx, e, L, u, line, show);
@@ -110,6 +110,8 @@ export function drawLemur(ctx, e, s, now, ox = 0, oy = 0, pres = null) {
   if (e.lemurPose === "chatter" && !reduce) drawChatter(ctx, u, t);
   ctx.restore();
 }
+// Its tail off: a short ringed stump at the root, a wooden bead in its socket (the puppet's joint, as in Close View).
+function drawStump(ctx, L, u, line) { const S = lemurStump(), P = toScreen(S[0], S[1], S[2]); disc(ctx, P.x, P.y, F.tail * u * 1.2 + line, F.outline); disc(ctx, P.x, P.y, F.tail * u * 1.2, L.ringLight); disc(ctx, P.x, P.y, F.tail * u * .6, LEMUR_FORM.bead); }
 function drawTail(ctx, e, L, u, line) {
   const n = LEM_BODY.tail.n, rings = Math.max(5, Math.min(9, Number(e.lemurRings) || 7)), bands = n * 2;
   for (let i = 0; i < n; i++) { const a = 21 + i, b = a + 1, w0 = (F.tail - (F.tail - F.tailTip) * i / n) * u, w1 = (F.tail - (F.tail - F.tailTip) * (i + 1) / n) * u;
