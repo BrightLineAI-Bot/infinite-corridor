@@ -15,13 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1307 (this merge, #PRNUM); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1307 (this merge, #983); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1307 | Claude | claude/menu-2-words / #PRNUM | Menus, phase 2: words | Merged (#PRNUM); preview follows. |
+| 1307 | Claude | claude/menu-2-words / #983 | Menus, phase 2: words | Merged (#983); preview follows. |
 | 1306 | Claude | claude/menu-1-touch / #982 | Menus, phase 1: touch and readability | Merged (#982); preview follows. |
 | 1305 | Claude | claude/lemurs / #981 | Lemur troupes, their Echo Borrowed Limbs, and three troupe themes | Merging. |
 | 1304 | Claude | claude/mage-no-perfect / #980 | Mage Master's perfect charge summons a sublime mage | Merged (#980); preview follows. |
