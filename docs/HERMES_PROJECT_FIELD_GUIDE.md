@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — Menus, phase 1: touch and readability
+## Release 1306 — Menus, phase 1: touch and readability
 
 Tim, 2026-12-17: the menus should have "that triple A feel... easier to navigate... more coherent or cohesive" without changing the whole look. Phase 1 of the approved seven-phase menu overhaul (scratchpad audit `menu-audit/REPORT.md`, sections 3.5–3.7, 5 and 6): touch targets, one close button, tab rows, banner layering, hover and one font plan. Measured on Tim's screen (475 × 661 CSS px, DPR 2.6) over 38 menu pages of a level 41 test journey: buttons, tabs and fold-out rows under 44 px went from 917 of 1,033 (89%) to 0; all controls including checkboxes and sliders from 959 of 1,076 (89%) to 29 (3%, only checkboxes and range sliders).
 
