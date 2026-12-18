@@ -15,13 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1315 (this merge, #PRNUM); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1315 (this merge, #991); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1315 | Claude | claude/menu-tighten / #PRNUM | Menus: tighter spells, drag to swap, skills heading | Merged (#PRNUM); preview follows. |
+| 1315 | Claude | claude/menu-tighten / #991 | Menus: tighter spells, drag to swap, skills heading | Merged (#991); preview follows. |
 | 1314 | Claude | claude/menu-7-finish / #990 | Menus: the finishing pass | Merged (#990); preview follows. |
 | 1313 | Claude | claude/menu-6-arcanum / #989 | Menus: the Arcanum | Merged (#989); preview follows. |
 | 1312 | Claude | claude/menu-split / #988 | Menus: the menu code in its own modules | Merged (#988); preview follows. |
