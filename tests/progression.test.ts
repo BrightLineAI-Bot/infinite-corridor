@@ -72,6 +72,7 @@ test('drift guard: every row names an ability that exists in the code', () => {
     'awakened:spiral-volley': /awakened: Object\.freeze\(\{ radius:/.test(readFileSync('src/greatbow.ts', 'utf8')), // the awakened Greatbow
     'awakened:grinding-tiles': /awakened: f\(\{ every:/.test(readFileSync('src/architects-compass.ts', 'utf8')), // the awakened Architect's Compass (2026-12-12)
     'awakened:heartstring': /awakened: f\(\{ every:/.test(readFileSync('src/trephining-blade.ts', 'utf8')), // the awakened Trephining Blade (2026-12-17)
+    'awakened:keynote': /keynote: f\(\{ every:/.test(readFileSync('src/rampart-staff.ts', 'utf8')), // the awakened Rampart Staff (2026-12-18)
     'gear:ash-wrap': freshSave().equipment.armor.id === 'ash-wrap', 'companion:hatchling': 'hatchling' in freshSave().mounts,
     'supply:stegoBait': /stegoBait/.test(readFileSync('src/spell-slots.ts', 'utf8')), 'supply:empowered-rounds': 'empowered' in freshSave().rounds,
     'utility:oculus': true, 'utility:sling': Array.isArray(freshSave().sling), 'utility:glider': /save\.glider/.test(readFileSync('src/game.ts', 'utf8')),

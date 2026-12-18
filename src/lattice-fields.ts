@@ -21,6 +21,7 @@ import { SKY_HAMMER } from "./sky-hammer.ts"; // the Sky Crash's art (2026-11-30
 import { BROIL } from "./sentinel-rig.ts";
 import { ARCHITECTS_COMPASS } from "./architects-compass.ts"; // Earth Mother (2026-12-12): the Compass's passive
 import { GREATBOW } from "./greatbow.ts";
+import { RAMPART_STAFF } from "./rampart-staff.ts"; // the Rampart Staff's passive (2026-12-18); read lazily (a getter)
 import { TREPHINING_BLADE } from "./trephining-blade.ts"; // the Trephining Blade's two passives (2026-12-17); read lazily (getters) // the Greatbow's passive (2026-12-09)
 import { BENDERS_GOURD } from "./benders-gourd.ts"; // the Bender's Gourd's passive (2026-12-08)
 import { PYROMANCER } from "./pyromancer.ts";
@@ -137,6 +138,9 @@ TOOL_FORMS["martyrs-edge"] = { name: "Martyr's Edge", get text() { const T = TRE
   return `With the ${T.name}: the reins come off. Its blood costs no longer stop at ${Math.round(T.blood.floor * 100)}% of your health: they can kill you (the health bar flashes when your next cut would), and your swings always carry blood. Instead of going plain when you run low, the blade grows hungrier: no bonus above ${Math.round(M.none * 100)}% health, rising to +${Math.round(M.max * 100)}% damage at ${Math.round(M.full * 100)}% and below. Nothing with any other weapon.`; } };
 TOOL_FORMS["last-ember"] = { name: "Last Ember", get text() { const T = TREPHINING_BLADE;
   return `With the ${T.name}: below ${Math.round(T.lastEmber.below * 100)}% of your maximum health, Kindled Blood (the full charge) costs no health. Its cooldown still holds. Nothing with any other weapon.`; } };
+// The Rampart Staff's passive (Tim, 2026-12-18; rampart-staff.ts RAMPART_STAFF.tenet). A getter, as Martyr's Edge's.
+TOOL_FORMS.tenet = { name: "Tenet", get text() { const T = RAMPART_STAFF, N = T.tenet;
+  return `With the ${T.name}: Ballast holds up to ${N.max} (not ${T.ballast.max}), the Ironwood Guard's Riposte window is ${Math.round((N.widen - 1) * 100)}% longer, and the Psionic Shield starts refilling ${N.idle} s after a blow (not ${T.shield.idle} s). Nothing with any other weapon.`; } };
 // Rapid Reload (Tim, 2026-11-19; hit-cast-passives.ts RAPID_RELOAD): every charged release counts, whatever the tool or weapon.
 TOOL_FORMS["rapid-reload"] = { name: "Rapid Reload", text: PASSIVE_TEXT["rapid-reload"], rules: RAPID_RELOAD };
 export const FIELD_KEYS = Object.keys(FIELD_PASSIVES).map((id) => `field:${id}`);

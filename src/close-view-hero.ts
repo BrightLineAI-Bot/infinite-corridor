@@ -684,6 +684,46 @@ function bladeCutPose(state,pose,angle,commit,along,step=1){
   state.clip='derived-blade-cut';state.clipTime=u;state.primaryStep=step;
 }
 
+// The Rampart Staff (rampart-staff.ts; Tim, 2026-12-18: "carried across his body with both hands... uses his staff for all the
+// things"): a Bo staff always in both hands, solved as the pike's shaft is (one line through both grips), never one-handed and
+// never on the back. Each pose is the shaft's yaw (radians, model space: ~a quarter turn lays it across the chest) and pitch, and
+// its middle's height below the shoulder line and its distance forward (shares of arm reach); `twist` turns the chest with it.
+// CARRY: a diagonal across the body. GUARD (the Ironwood Guard, and the brace while a charge is held): level across the chest.
+// The moves are sampled along their own swing (`along` 0..1, close-view.ts staffHeroSwing reads the live swing, as the Blade's cut):
+// SPIN, the staff level over her head turning a whole turn (its tips draw the spin's ring); TWIST, level at the waist, swept across
+// the front from one side to the other (both ends whip across); SLAM, raised high and brought down in front; GROUNDSWELL, low and
+// turning a whole turn; STONEWAKE, lifted overhead, then driven down into the ground. OVERHEAD (phase 2, the Skull Clamp's great
+// blasts): lifted level over her head in both hands. Presentation only.
+export const STAFF_POSES = Object.freeze({
+  carry: Object.freeze({ yaw: 1.40, pitch: .9, height: -.34, forward: .40, twist: 0 }),
+  guard: Object.freeze({ yaw: 1.57, pitch: .06, height: -.14, forward: .46, twist: 0 }),
+  overhead: Object.freeze({ yaw: 1.57, pitch: .04, height: .42, forward: .14, twist: 0 }),
+});
+const STAFF_SAMPLE = { yaw: 0, pitch: 0, height: 0, forward: 0, twist: 0 };
+export function sampleStaffMove(mode, along, out = STAFF_SAMPLE) {
+  const u = clamp(along), e = smoothstep(u), TAU = Math.PI * 2;
+  if (mode === 'spin') { out.yaw = 1.57 + TAU * e; out.pitch = .05; out.height = .26; out.forward = .16; out.twist = .22 * Math.sin(TAU * e); }
+  else if (mode === 'twist') { out.yaw = 1.2 - 2.1 * e; out.pitch = .02; out.height = -.14; out.forward = .5 + .16 * Math.sin(Math.PI * u); out.twist = .4 - .8 * e; }
+  else if (mode === 'slam') { const d = u < .35 ? 0 : smoothstep((u - .35) / .45); out.yaw = .12; out.pitch = 1.25 - 1.3 * d; out.height = .40 - .58 * d; out.forward = .22 + .42 * d; out.twist = -.08; }
+  else if (mode === 'groundswell') { out.yaw = 1.57 + TAU * e; out.pitch = -.18; out.height = -.44; out.forward = .30; out.twist = .18 * Math.sin(TAU * e); }
+  else if (mode === 'stonewake') { const d = u < .45 ? 0 : smoothstep((u - .45) / .3); out.yaw = .1; out.pitch = 1.35 - 1.85 * d; out.height = .52 - .98 * d; out.forward = .16 + .44 * d; out.twist = 0; }
+  else { const K = STAFF_POSES[mode] || STAFF_POSES.carry; out.yaw = K.yaw; out.pitch = K.pitch; out.height = K.height; out.forward = K.forward; out.twist = K.twist; }
+  return out;
+}
+const STAFF_BASE = { yaw: 0, pitch: 0, height: 0, forward: 0, twist: 0 };
+function staffPose(state,pose,mode,along,commit,guard=false){
+  const B=sampleStaffMove(guard?'guard':'carry',0,STAFF_BASE),k=clamp(commit),M=mode?sampleStaffMove(mode,along):B;
+  const yaw=B.yaw+(M.yaw-B.yaw)*k,pitch=B.pitch+(M.pitch-B.pitch)*k,height=B.height+(M.height-B.height)*k,forward=B.forward+(M.forward-B.forward)*k,twist=B.twist+(M.twist-B.twist)*k;
+  if(twist){rotateY(pose,27,twist*.6);rotateY(pose,24,twist*.4);}
+  build(state.asset,state,pose);
+  const t=state.primaryTarget,g=state.global,ls=12*16,le=11*16,lw=7*16,rs=22*16,re=21*16,rw=18*16;
+  const reach=Math.min(hypot3(g[le+12]-g[ls+12],g[le+13]-g[ls+13],g[le+14]-g[ls+14])+hypot3(g[lw+12]-g[le+12],g[lw+13]-g[le+13],g[lw+14]-g[le+14]),hypot3(g[re+12]-g[rs+12],g[re+13]-g[rs+13],g[re+14]-g[rs+14])+hypot3(g[rw+12]-g[re+12],g[rw+13]-g[re+13],g[rw+14]-g[re+14]));
+  const cx=(g[ls+12]+g[rs+12])/2,cy=(g[ls+13]+g[rs+13])/2,cz=(g[ls+14]+g[rs+14])/2;
+  const nx=Math.sin(yaw)*Math.cos(pitch),ny=Math.sin(pitch),nz=Math.cos(yaw)*Math.cos(pitch),half=reach*.24,x=cx,y=cy+height*reach,z=cz+forward*reach;
+  t[0]=x-nx*half;t[1]=y-ny*half;t[2]=z-nz*half;const rr=solveArm(state,pose,false,t,yaw,pitch);
+  t[0]=x+nx*half;t[1]=y+ny*half;t[2]=z+nz*half;const lr=solveArm(state,pose,true,t,yaw,pitch);
+  state.primaryGripResidual=Math.max(rr,lr);state.clip=mode?`derived-staff-${mode}`:guard?'derived-staff-guard':'derived-staff-carry';state.clipTime=clamp(along);
+}
 function cleaverFourPose(state,pose,p,stage){
   const A=CLEAVER_ARM,m=A.sign,cut=cleaverCutMotion(stage,p),w=cut.weight;
   if(w>0){rotateY(pose,27,m*cut.twist);rotateX(pose,24,(.10-.05*cut.rise)*w);rotateX(pose,4,-.045*w);rotateX(pose,A.free,-.28*w);rotateZ(pose,A.free,m*cut.twist*.4);}
@@ -2201,7 +2241,7 @@ export function sampleCloseViewHero(asset, state, input, out) {
   const bowHeld=(input.heldProfile==='greatbow'||input.heldProfile==='greatbow-drawn')&&!knocked&&action?.kind!=='death'&&action?.kind!=='dodge'; // the Greatbow: its own carry and draw (greatbowPose, after the gait)
   const hammerHeld=input.heldProfile==='sky-hammer'&&!knocked&&action?.kind!=='death'&&action?.kind!=='dodge'; // the Sky Crash's own carry, slam and raise (skyHammerPose)
   const whipAction=action?.kind==='melee'&&action.profile==='melee'&&input.heldProfile==='drivers-whip'&&!action.weaponArt&&!action.awakenedArt; // drivers-whip.ts: a lash's throw (whipLashPose)
-  const primaryAction=action?.kind==='melee'&&!action.weaponArt&&['cinder-pike','verge-cleaver','trephining-blade'].includes(action.profile)?action.profile:null,heldPrimary=['cinder-pike','verge-cleaver','trephining-blade'].includes(input.heldProfile)?input.heldProfile:null,
+  const primaryAction=action?.kind==='melee'&&!action.weaponArt&&['cinder-pike','verge-cleaver','trephining-blade','rampart-staff'].includes(action.profile)?action.profile:null,heldPrimary=['cinder-pike','verge-cleaver','trephining-blade','rampart-staff'].includes(input.heldProfile)?input.heldProfile:null,
     meleeMotion=action?.kind==='melee'?sampleMeleeActionPose(action.meleeAction??(action.profile==='fist'&&!action.awakenedArt&&[1,2,3].includes(action.fistStep)?FIST_DESCRIPTORS[FIST_MOVES[action.fistStep]]:null)/* a fist record with no contact descriptor: the chain's own timing */,p,action?.primaryStage?.step??action?.primaryMotion?.step??action?.primaryStep??action?.fistStep,action?.fistLead):null;
   let clip = null, weight = 0, time = 0, dx = 0, dz = 0, aerialCast = false;
   state.clip = speed > 2.8 ? 'Run' : speed > 0 ? 'Walk' : 'Idle'; state.clipTime = phase;
@@ -2227,6 +2267,7 @@ export function sampleCloseViewHero(asset, state, input, out) {
   else if(carryProfile==='verge-cleaver'&&(!primaryStage||primaryStage.kind==='cleaver-four'))cleaverFourPose(state,state.pose,primaryAction?p:0,primaryStage);
   else if(hammerHeld)skyHammerPose(asset,state,state.pose,action?.kind==='melee'?(action.weaponArt==='impact-crater'?.34+.66*p:action.weaponArt?-1:p):-1,clamp(Number(input.artCharge)||0),input.reducedMotion); // sky-hammer.ts: carried over the shoulder, slammed, raised by Impact Crater's charge
   else if(whipAction)whipLashPose(asset,state,state.pose,[1,2,3].includes(action.primaryStep)?action.primaryStep:1,p,input.reducedMotion);
+  else if(primaryAction==='rampart-staff'||(!primaryAction&&heldPrimary==='rampart-staff'))staffPose(state,state.pose,primaryAction?String(action.staffMode||''):'',Number(action?.staffAlong)||0,primaryAction?clamp(Number(action.staffCommit)||0):0,input.staffGuard===true); // the Rampart Staff: both hands on the staff, always (STAFF_POSES)
   else if(primaryAction==='trephining-blade'&&Number.isFinite(action.bladeAngle))bladeCutPose(state,state.pose,action.bladeAngle,clamp(Number(action.bladeCommit)||0),clamp(Number(action.bladeAlong)||0),action.primaryStep);
   else if(primaryAction)primaryPose(state,state.pose,primaryAction,p,action.primaryStep);
   else if(heldPrimary)primaryPose(state,state.pose,heldPrimary,0);

@@ -2,7 +2,7 @@
 // Glyphs, Echoes, the Lattice, Paths and the How-tos (menus phase 6). Game rules live in constellation.ts, glyphs.ts, echoes.ts
 // and their kin; the preset swap, stat allocation (game.allocate) and the compass pick from Paths (pathsCompass) stay outside.
 import { droneGate } from "./vehicle-gates.ts";
-import { characterStats, syncCharacterStats, toughness, threatStep, threatMax, THREAT_SIGIL } from "./game.ts";
+import { characterStats, syncCharacterStats, toughness, threatStep, threatMax, THREAT_SIGIL, DAMAGE_REDUCTION } from "./game.ts";
 import { ESSENCE_WALK, essenceExempt, IMBUE, imbueAmount } from "./brawler-spells.ts";
 import { wayfarerDamage, WAYFARER_DAMAGE } from "./combat.ts";
 import { MONSTER_PACK } from "./monster-pack.ts";
@@ -67,7 +67,7 @@ const STAT_HELP={
  Finesse:"+3 maximum stamina per rank, and +2 damage per rank with Finesse gear.",
  Focus:"About +2.3 spell damage per rank, +1 to magic shots and +2 to Focus weapons.",
  Vigor:"+8 maximum health per rank.",
- Resolve:"+2% damage resistance per rank up to 45% in all; past 45% every rank (and more armor) still adds, with diminishing returns toward a 75% cap.",
+ Resolve:"+2% damage resistance per rank up to "+Math.round(DAMAGE_REDUCTION.soft*100)+"% in all; past "+Math.round(DAMAGE_REDUCTION.soft*100)+"% every rank (and more armor) still adds, with diminishing returns toward a "+Math.round(DAMAGE_REDUCTION.cap*100)+"% cap.", // the numbers are the curve's own (stages.ts DAMAGE_REDUCTION; Tim 2026-12-18: the text said 75%)
 };
 function openWayfarer(){
  const d=characterStats(save),pts=Math.max(0,Number(save.statPoints)||0),fmt=(v)=>(Number(v)||0).toLocaleString("en-US"),primary=save.equipment?.primary;
