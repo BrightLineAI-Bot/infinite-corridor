@@ -15,7 +15,7 @@ import { BLADE_FIND, chooseBladeFind, layBladeFind, openBladeShrine, forgeBlade,
 import { BLADE_HERO_GEAR, INJECTOR_HERO_GEAR, BLADE_SHRINE_MODEL, meshTriangles, drawBladeEffects, drawBladeGround, drawBladeHeld, drawInjectorHeld, drawBladeShrine, drawBladeIcon, drawBladeRing, bladeHud } from '../src/trephining-blade-view.ts';
 import { TOOL_FORMS, fieldForm } from '../src/lattice-fields.ts';
 import { RELIQUARY } from '../src/world-routes.ts';
-import { GLYPHS, normalizeSockets, socketGlyph } from '../src/glyphs.ts';
+import { GLYPHS, glyphHit, normalizeSockets, socketGlyph } from '../src/glyphs.ts';
 
 const DT = 1 / 30, S = B.injector;
 const bladeItem = (extra = {}) => ({ id: TREPHINING_ITEM.key, name: TREPHINING_ITEM.name, slot: 'primary', power: 20, basePower: 20, upgradeRank: 0, property: TREPHINING_ITEM.property, tier: 'rare', affixes: [], ...extra });
@@ -110,12 +110,25 @@ test('Owed: holds, drains, reclaimed by hits within 6%/s; a blow takes a third a
   p.hp = max - 1; K.owed = max * .3; step(g, clock, 1); assert.ok(K.owed <= 1 + 1e-6);
 });
 
-test('Leech is a quarter with the blade in hand, its minimum too', () => {
-  assert.equal(B.leech, .25);
-  const { g } = arena(); const w = g.glyphWorld(0); assert.equal(w.leechScale, B.leech);
+test('Leech is a quarter with the blade in hand, and its per-hit minimum is gone', () => {
+  assert.equal(B.leech, .25); assert.equal(B.leechMinimum, 0);
+  const { g } = arena(); const w = g.glyphWorld(0); assert.equal(w.leechScale, B.leech); assert.equal(w.leechMinimum, 0);
   g.save.equipment.primary = { id: 'primary-verge-cleaver', name: 'Verge Cleaver', slot: 'primary', power: 10, property: 'impact', tier: 'rare', affixes: [] };
-  assert.equal(g.glyphWorld(0).leechScale, 1);
+  assert.equal(g.glyphWorld(0).leechScale, 1); assert.equal(g.glyphWorld(0).leechMinimum, 1);
   assert.ok(GLYPHS.leech.floor.melee > 0);
+});
+
+test('with the blade in hand a small hit heals only its share; elsewhere the minimum still holds', () => {
+  const heal = (scale, minimum, host = 'melee', copies = 1) => {
+    let healed = 0; const world = { now: 0, maxHp: 1000, leechScale: scale, leechMinimum: minimum, heal: (n) => { healed += n; }, enemies: [] };
+    const loadout = { host, has: (id) => id === 'leech', count: (id) => (id === 'leech' ? copies : 0), resonant: () => false };
+    glyphHit(world, loadout, { x: 0, y: 0, hp: 50 }, 10, {}); return healed;
+  };
+  const tiny = 10 * GLYPHS.leech.hit.melee;
+  assert.ok(Math.abs(heal(B.leech, B.leechMinimum) - tiny * B.leech) < 1e-9, 'share of damage, quartered, no minimum');
+  assert.ok(Math.abs(heal(B.leech, B.leechMinimum, 'melee', 2) - tiny * B.leech * 2) < 1e-9, 'two copies: twice the share, still no minimum');
+  assert.ok(Math.abs(heal(1, 1) - 1000 * GLYPHS.leech.floor.melee) < 1e-9, 'any other weapon keeps the minimum');
+  assert.ok(Math.abs(heal(B.leech, B.leechMinimum, 'tool') - 1000 * GLYPHS.leech.floor.tool) < 1e-9, 'tool Leech is untouched');
 });
 
 test('blows: the Ward absorbs first, then Overflow; a struck frame cuts Owed by a third', () => {
@@ -279,6 +292,48 @@ test('Close View: held gear inside its budget; effects from a fixed slot pool un
       for (let i = 0; i < off; i++) if (!Number.isFinite(out[i])) assert.fail(`NaN at ${i}`);
     }
   }
-  assert.ok(seen.has('crescent') || seen.has('crescentEmber'), 'a crescent drawn'); for (const k of ['seg', 'segRim', 'flame', 'tendril', 'clot', 'shell', 'bolt', 'ampoule']) assert.ok(seen.has(k), `drawn: ${k} (${[...seen].join(', ')})`);
+  assert.ok(seen.has('crescent') || seen.has('crescentEmber'), 'a crescent drawn'); for (const k of ['streak', 'streakDim', 'drop', 'flame', 'tendril', 'clot', 'shell', 'bolt', 'ampoule']) assert.ok(seen.has(k), `drawn: ${k} (${[...seen].join(', ')})`);
   assert.equal(CV.BLADE_EFFECT_SLOTS.length, CV.BLADE_CV.slots, 'the pool never grows');
+});
+
+test('Close View: the Blade\'s cuts move her sword arm and the tip runs along the slash streak; the rise climbs from low to high', async () => {
+  const fs = await import('node:fs');
+  const { decodeCloseViewHero, createHeroPoseState, createHeroFrame, sampleCloseViewHero, BLADE_CUTS } = await import('../src/close-view-hero.ts');
+  const { writeCloseViewHeroGear, MODEL_FLOATS } = await import('../src/close-view-models.ts');
+  const { BLADE_CV } = await import('../src/trephining-blade-cv.ts');
+  const meta = JSON.parse(fs.readFileSync(new URL('../assets/wayfarer/rogue-v2.json', import.meta.url), 'utf8')), raw = fs.readFileSync(new URL('../assets/wayfarer/rogue-v2.bin', import.meta.url));
+  const asset = decodeCloseViewHero(meta, raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength));
+  const mesh = new Float32Array(512 * 3 * MODEL_FLOATS);
+  const pose = (step, deg, commit, along) => { const state = createHeroPoseState(asset), frame = createHeroFrame(asset);
+    assert.ok(sampleCloseViewHero(asset, state, { nowMs: 2000, reducedMotion: false, x: 0, y: 0, groundZ: 0, liftZ: 0, yaw: 0, height: 1.3776, speed: 0, gaitPhase: 0, alpha: 1, tint: [1, 1, 1], hitFlash: 0, heldProfile: 'trephining-blade', handProfile: 'trephining-blade',
+      action: { kind: 'melee', profile: 'trephining-blade', primaryStep: step, phase: .3, durationMs: 470, poseMs: 2000, yaw: 0, bladeAngle: deg * Math.PI / 180, bladeCommit: commit, bladeAlong: along } }, frame));
+    const m = frame.rightSocket, n = writeCloseViewHeroGear(mesh, 0, { profile: 'trephining-blade', rightSocket: m, leftSocket: frame.leftSocket }); let tip = null, far = -1; // gripped on the weapon socket
+    for (let i = 0; i < n; i += MODEL_FLOATS) { const d = Math.hypot(mesh[i] - m[12], mesh[i + 1] - m[13]); if (d > far) { far = d; tip = [mesh[i], mesh[i + 1], mesh[i + 2]]; } }
+    return { clip: state.clip, grip: [m[12], m[13], m[14]], tip, deg: Math.atan2(tip[1], tip[0]) * 180 / Math.PI }; };
+  assert.equal(BLADE_CUTS.length, 3);
+  const rest = pose(1, 0, 0, 0), S = BLADE_CV.streak;
+  for (const step of [1, 2, 3]) for (const deg of [-80, -40, 0, 40, 80]) {
+    const w = (deg + 80) / 160, r = pose(step, deg, 1, w);
+    assert.equal(r.clip, 'derived-blade-cut');
+    assert.ok(Math.abs(r.deg - deg) < 8, `step ${step} at ${deg}°: the tip points at ${r.deg.toFixed(1)}°`);
+    const tr = Math.hypot(r.tip[0], r.tip[1]), sr = S.tip - (step === 3 ? S.riseBow * (2 * w - 1) ** 2 : 0), sz = step === 3 ? S.rise[0] + (S.rise[1] - S.rise[0]) * w : S.z;
+    assert.ok(Math.abs(tr - sr) < .15 && Math.abs(r.tip[2] - sz) < .15, `step ${step} at ${deg}°: the tip (${tr.toFixed(2)}, ${r.tip[2].toFixed(2)}) on the streak (${sr.toFixed(2)}, ${sz.toFixed(2)})`);
+  }
+  assert.ok(Math.hypot(...pose(1, 40, 1, .75).grip.map((v, i) => v - rest.grip[i])) > .2, 'the cut carries her sword hand well out from the carry');
+  const low = pose(3, -80, 1, 0), high = pose(3, 80, 1, 1); assert.ok(high.tip[2] - low.tip[2] > 1.4, `the rise climbs (${low.tip[2].toFixed(2)} to ${high.tip[2].toFixed(2)})`);
+  const half = pose(1, 40, .5, .75), full = pose(1, 40, 1, .75); assert.ok(Math.hypot(...half.grip.map((v, i) => v - rest.grip[i])) < Math.hypot(...full.grip.map((v, i) => v - rest.grip[i])), 'the wind-up raises it by degrees');
+});
+
+test('Close View: the live swing hands the hero its angle and commitment; streaks thin and short-lived, drops flicked off at the end', async () => {
+  const CV = await import('../src/trephining-blade-cv.ts');
+  const { g, clock } = arena(); g.statueCalm = true; foe(g, 1.4, 0, 1e9, 'cvh');
+  const out = {}, seen = []; let streaks = 0, drops = 0, lastAt = -1;
+  for (let f = 0; f < 90; f++) { step(g, clock, 1, { tap: f % 3 === 0 });
+    const a = CV.bladeHeroSwing(g, clock.now, 0, out); if (Number.isFinite(a)) { seen.push(a); assert.ok(out.bladeCommit >= 0 && out.bladeCommit <= 1 && out.bladeAlong >= 0 && out.bladeAlong <= 1); }
+    const n = CV.bladeEffectPlan(g, false, 'full', clock.now); for (let i = 0; i < n; i++) { const S = CV.BLADE_EFFECT_SLOTS[i]; if (S.kind === 'streak' || S.kind === 'streakDim') { streaks++; lastAt = f; for (const v of S.q) assert.ok(Number.isFinite(v)); } if (S.kind === 'drop') drops++; }
+    assert.equal(CV.bladeEffectPlan(g, true, 'full', clock.now) >= 0, true); }
+  assert.ok(seen.length > 20 && streaks > 0 && drops > 0, `${seen.length} posed frames, ${streaks} streak pieces, ${drops} drops`);
+  assert.ok(Math.max(...seen) - Math.min(...seen) > 1.5, 'the blade sweeps');
+  assert.ok(CV.BLADE_CV.streak.fadeMs <= 200 && CV.BLADE_CV.streak.width <= .35, 'short-lived and thin');
+  assert.equal(CV.bladeHeroSwing({ player: {}, pendingMeleeContact: null }, 0, 0, out), NaN);
 });

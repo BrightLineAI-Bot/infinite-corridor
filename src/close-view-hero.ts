@@ -470,13 +470,19 @@ const PRIMARY_CUTS = Object.freeze([
   Object.freeze({ yawA:-.85, yawB:-1.25, pitchA:.16, pitchB:.42, side:-.18, twist:-.18 }),
   Object.freeze({ yawA:.08, yawB:-.45, pitchA:-.12, pitchB:-.55, side:-.04, twist:.06 }),
 ]);
-// The Trephining Blade's three cuts (trephining-blade.ts; Tim, 2026-12-17): a forehand cut, a backhand cut, then a rising slash from
-// low across the body up past the shoulder (its crescent leaves at the top). Same fields as PRIMARY_CUTS; presentation only.
+// The Trephining Blade's three cuts (trephining-blade.ts; Tim, 2026-12-17; reworked 2026-12-18 when the cuts never moved her arm):
+// the Blade is gripped on the weapon socket (close-view-player-presentation.ts closeViewHandRoles: rightSocket), so its cuts solve
+// that arm, and the blade follows the live swing's own angle (close-view.ts action.bladeAngle, the same angle the slash streak is drawn from), so
+// the tip sweeps where the streak is: a cut, a cut back, then a rising slash from low to high. Per step: `height` the hand's height
+// against the shoulder line at the start and end of the cut (in arm reaches), `pitch` the blade's climb (radians) at each end,
+// `radius` the hand's distance out from the chest (in reaches), `twist` the torso's turn with the blade (a share of its angle),
+// `lean` the chest's bow into the cut. Presentation only.
 export const BLADE_CUTS = Object.freeze([
-  Object.freeze({ yawA:.7, yawB:-.35, pitchA:.3, pitchB:.1, side:.12, twist:.24 }),
-  Object.freeze({ yawA:-.9, yawB:.45, pitchA:.12, pitchB:.3, side:-.2, twist:-.22 }),
-  Object.freeze({ yawA:.35, yawB:-.2, pitchA:-.85, pitchB:.95, side:-.02, twist:.12 }),
+  Object.freeze({ height: Object.freeze([-.30, -.26]), pitch: Object.freeze([.06, .02]), radius: .66, twist: .34, lean: .10 }),
+  Object.freeze({ height: Object.freeze([-.24, -.30]), pitch: Object.freeze([.02, .08]), radius: .66, twist: .34, lean: .08 }),
+  Object.freeze({ height: Object.freeze([-.66, .30]), pitch: Object.freeze([-.80, .95]), radius: .62, twist: .26, lean: .16 }),
 ]);
+export const BLADE_POSE = Object.freeze({ yawSign: 1, yawOffset: 0, pitchSign: 1, sideSign: 1 }); // the source-space frame (probed)
 function rotateY(pose,node,angle){const o=node*10+3,s=Math.sin(angle/2),c=Math.cos(angle/2),x=pose[o],y=pose[o+1],z=pose[o+2],w=pose[o+3];pose[o]=x*c-z*s;pose[o+1]=y*c+w*s;pose[o+2]=z*c+x*s;pose[o+3]=w*c-y*s;}
 // The Cinder Pike's three thrusts (close-view-hero primaryPose). Per step: the shaft's yaw and pitch (radians, model space),
 // its height and the drive forward (shares of arm reach), a sideways offset, and how far the lunge opens. Presentation only:
@@ -623,7 +629,7 @@ function moonbeamPose(asset,state,pose,profile,action,p,reducedMotion,speed=0,no
 function primaryPose(state,pose,profile,p,step=1){
   step=Number.isInteger(step)&&step>=1&&step<=3?step:1;
   const commit=p<.12?smoothstep(p/.12):p<=.40?1:1-smoothstep((p-.40)/.60);
-  const travel=smoothstep((p-.12)/.28),cut=(profile==='trephining-blade'?BLADE_CUTS:PRIMARY_CUTS)[step-1],pike=profile==='cinder-pike';
+  const travel=smoothstep((p-.12)/.28),cut=PRIMARY_CUTS[step-1],pike=profile==='cinder-pike';
   // Torso commitment and a free-arm counterbalance leave the independent source feet alone.
   if(commit>0){if(pike){const L=PIKE_LUNGE,T=PIKE_THRUST[step-1],k=commit*(.55+.45*smoothstep((p-.14)/.16));lungeStance(state,pose,commit,T.lunge);rotateY(pose,27,L.turn*commit);const u=commit*state.standShare,S=HERO_STAND;rotateX(pose,27,L.lean*k+S.spine*u);rotateX(pose,24,L.chest*k+S.chest*u);rotateX(pose,4,-L.look*k+S.neck*u);}else{rotateY(pose,27,cut.twist*commit);rotateX(pose,24,(step===3?.15:.07)*commit);rotateX(pose,4,-.05*commit);rotateX(pose,12,-.28*commit);rotateZ(pose,12,-cut.twist*.4*commit);}}
   build(state.asset,state,pose);
@@ -655,6 +661,24 @@ function primaryPose(state,pose,profile,p,step=1){
     state.primaryGripResidual=solveArm(state,pose,false,t,yaw,pitch);state.clip='derived-onehand-gladius';
   }
   state.clipTime=p;state.primaryStep=step;
+}
+
+// The Blade's cut (BLADE_CUTS): solved on a copy at full commitment, then blended over the carry by `commit` (0 at rest, 1 through
+// the cut); `angle` is the blade's angle from her facing (radians, the swing's own), `along` how far through the cut (0..1).
+function bladeCutPose(state,pose,angle,commit,along,step=1){
+  step=Number.isInteger(step)&&step>=1&&step<=3?step:1;const C=BLADE_CUTS[step-1],P=BLADE_POSE,o=state.other;
+  if(!(commit>0)){state.primaryGripResidual=0;state.clip='derived-blade-cut';state.clipTime=0;state.primaryStep=step;return;}
+  o.set(pose);
+  const tw=Math.max(-.7,Math.min(.7,angle*C.twist))*P.sideSign;rotateY(o,27,tw*.55);rotateY(o,24,tw*.45);rotateX(o,24,C.lean);rotateX(o,27,C.lean*.5);
+  build(state.asset,state,o);
+  const g=state.global,ls=12*16,rs=22*16,re=21*16,rw=18*16,t=state.primaryTarget;
+  const reach=hypot3(g[re+12]-g[rs+12],g[re+13]-g[rs+13],g[re+14]-g[rs+14])+hypot3(g[rw+12]-g[re+12],g[rw+13]-g[re+13],g[rw+14]-g[re+14]);
+  const cx=(g[ls+12]+g[rs+12])/2,cy=(g[ls+13]+g[rs+13])/2,cz=(g[ls+14]+g[rs+14])/2,u=clamp(along),h=C.height[0]+(C.height[1]-C.height[0])*u,pitch=C.pitch[0]+(C.pitch[1]-C.pitch[0])*u;
+  const sx=Math.sin(angle)*P.sideSign,sz=Math.cos(angle),r=C.radius*reach*Math.cos(Math.max(-1.2,Math.min(1.2,pitch))*.35);
+  t[0]=cx+sx*r;t[1]=cy+h*reach;t[2]=cz+sz*r;
+  state.primaryGripResidual=solveArm(state,o,false,t,P.yawSign*angle+P.yawOffset,P.pitchSign*pitch);
+  blend(pose,o,commit);build(state.asset,state,pose);
+  state.clip='derived-blade-cut';state.clipTime=u;state.primaryStep=step;
 }
 
 function cleaverFourPose(state,pose,p,stage){
@@ -2200,6 +2224,7 @@ export function sampleCloseViewHero(asset, state, input, out) {
   else if(carryProfile==='verge-cleaver'&&(!primaryStage||primaryStage.kind==='cleaver-four'))cleaverFourPose(state,state.pose,primaryAction?p:0,primaryStage);
   else if(hammerHeld)skyHammerPose(asset,state,state.pose,action?.kind==='melee'?(action.weaponArt==='impact-crater'?.34+.66*p:action.weaponArt?-1:p):-1,clamp(Number(input.artCharge)||0),input.reducedMotion); // sky-hammer.ts: carried over the shoulder, slammed, raised by Impact Crater's charge
   else if(whipAction)whipLashPose(asset,state,state.pose,[1,2,3].includes(action.primaryStep)?action.primaryStep:1,p,input.reducedMotion);
+  else if(primaryAction==='trephining-blade'&&Number.isFinite(action.bladeAngle))bladeCutPose(state,state.pose,action.bladeAngle,clamp(Number(action.bladeCommit)||0),clamp(Number(action.bladeAlong)||0),action.primaryStep);
   else if(primaryAction)primaryPose(state,state.pose,primaryAction,p,action.primaryStep);
   else if(heldPrimary)primaryPose(state,state.pose,heldPrimary,0);
   else state.primaryGripResidual=0;

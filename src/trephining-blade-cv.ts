@@ -9,7 +9,8 @@
 // garnet pommel. 96 triangles at most (held gear's share).
 // THE INJECTOR: a compact repeating hand crossbow: a walnut stock and bone grip, short recurved blackened limbs and a pale string,
 // a bolt in the groove, and a box magazine of three garnet ampoules over the stock.
-// THE EFFECTS: curved blood slashes along the live swing (ember while Kindled Blood burns), crescents and their split, Heartstring's
+// THE EFFECTS: thin tapered blood streaks behind the blade's tip through each cut (pale at the head, deep wine at the tail, blood
+// flicked off as it ends) (ember while Kindled Blood burns), crescents and their split, Heartstring's
 // thread and snap, the Clotted Ward (clots orbiting inside a rose shell), Overflow's brimming shell, the Red Undertow's veins on the
 // floor and the tendrils that burst up, Kindled Blood's flames and embers, Searing Bleed's drops, the Injector's bolts and
 // ampoules, and flashes. The puddles are the ground pass's (renderer.ts drawBladeGround: Close View captures it into its floor).
@@ -24,12 +25,20 @@ export const BLADE_CV = f({
   closeViewDy: .37, // actors stand at y + .82 in Close View, the rules' centre is y + .45 (as greatbow-view.ts)
   slots: 96, reduced: 56,
   budget: f({ full: 1500, balanced: 1000, low: 520 }),
-  slash: f({ step: .14, z: .82, rise: f([.25, 1.45]), inner: .6, alpha: .95, trail: 22, keep: 1.9 }), // keep: radians of trail behind the blade
+  // the slash streak (2026-12-18: thin tapered streaks that follow the blade's tip, close-view-hero.ts bladeCutPose): `tip` the tip's
+  // distance out from her (tiles) and `z` its height through a cut, `hand` and `handZ` the grip's; the rise climbs `rise` (tip height,
+  // low to high) and draws in by `riseBow` at its ends; `width` the streak's depth down the blade at its head (a share of the blade),
+  // tapering to nothing at its tail; `keep` radians of streak behind the tip, `step` radians a piece, at most `trail` pieces;
+  // `fadeMs` its life once the cut ends; `edge` the share of the streak (from its head) drawn bright pale, `rim` the share with a
+  // pale outer rim. `drops`: blood flicked off the tip as each cut ends (`n` drops, `speed` tiles/s, `lift` up, `gravity`, `life` s).
+  streak: f({ tip: 1.29, z: 1.04, hand: .29, handZ: f([1.0, .87, 1.22]), rise: f([.15, 2.04]), riseBow: .46, width: .3, keep: 1.25, step: .1, trail: 18,
+    alpha: .9, tail: .3, fadeMs: 130, edge: .22, rim: .55, rimWidth: .045,
+    drops: f({ n: 6, speed: 2.6, lift: 1.2, gravity: 6, life: .42, scale: 1.4, spread: .9 }) }),
   crescent: f({ z: .78, scale: .9 }),
   ward: f({ radius: .62, z: .65, spin: 1.4, clots: 8 }),
   vein: f({ segs: 5, jitter: .22, tendrils: 5, height: .9 }),
   kindled: f({ flames: 7, embers: 6, radius: .42 }),
-  colors: f({ blood: hexRgb(L.blood), wine: hexRgb(L.wine), garnet: hexRgb(L.garnet), deep: hexRgb(L.wineDeep), rose: hexRgb(L.rose), glow: hexRgb(L.roseGlow), ember: hexRgb(L.ember), hot: hexRgb(L.emberHot),
+  colors: f({ pale: f([1, .86, .88]), blood: hexRgb(L.blood), wine: hexRgb(L.wine), garnet: hexRgb(L.garnet), deep: hexRgb(L.wineDeep), rose: hexRgb(L.rose), glow: hexRgb(L.roseGlow), ember: hexRgb(L.ember), hot: hexRgb(L.emberHot),
     steel: hexRgb(L.steel), dark: hexRgb(L.steelDark), bone: hexRgb(L.bone), glass: hexRgb(L.glass), wood: hexRgb('#6a4a36'), woodDark: hexRgb('#3b2a22') }),
 });
 const C = BLADE_CV.colors;
@@ -92,7 +101,7 @@ export const INJECTOR_HERO_GEAR = injectorParts();
 export const gearTriangles = (parts) => { let n = 0; for (const p of parts) n += p.mesh.length / 27; return n; };
 
 // ---------------------------------------------------------------- effect forms (local: +x forward, +z up; unit tiles)
-function segForm(col, r0 = BLADE_CV.slash.inner, r1 = .9) { const o = [], d = BLADE_CV.slash.step * .56, P = (a, r) => [Math.cos(a) * r, Math.sin(a) * r, 0]; twoSided(o, P(-d, r0), P(-d, r1), P(d, r1), P(d, r0), col); return o; } // 4: the trail's body, or (r0 .9) its bright rim at the blade's edge
+function streakForm() { const o = []; twoSided(o, [0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [1, 1, 1]); return o; } // 4: a placeholder; a streak slot is drawn from its own corners (S.q) and colour (S.rgb)
 // A crescent standing upright across its flight (+x forward): an arc through the width (y) and height (z), bowed forward at its
 // middle, thick at the middle and fine at its horns, with a bright core line. Two-sided.
 function crescentForm(col, core) { const o = [], N = 8, A = 1.15, P = (a, r) => [.32 * Math.cos(a) * r - .2, Math.sin(a) * r, .62 * Math.cos(a) * r - .45];
@@ -111,7 +120,7 @@ function boltForm() { const o = [], s = .012; box(o, -.3, .2, -s, s, -s, s, C.wo
   twoSided(o, [-.3, 0, 0], [-.18, 0, 0], [-.22, .05, 0], [-.31, .05, 0], C.rose); twoSided(o, [-.3, 0, 0], [-.18, 0, 0], [-.22, -.05, 0], [-.31, -.05, 0], C.rose); return o; } // 22
 function ampouleForm() { const o = []; box(o, -.1, .1, -.045, .045, -.045, .045, C.glass); box(o, .1, .14, -.03, .03, -.03, .03, C.steel); return o; } // 20
 const FORMS = {
-  seg: [segForm(C.blood), 0], segRim: [segForm(C.rose, .9, 1), 1], segEdge: [segForm(C.glow, BLADE_CV.slash.inner, 1), 1], segEmber: [segForm(C.ember), 1], segRimEmber: [segForm(C.hot, .9, 1), 1],
+  streak: [streakForm(), 1], streakDim: [streakForm(), 0], // drawn from each slot's own corners and colour (writeBladeEffectSlot)
   crescent: [crescentForm(C.blood, C.glow), 1], crescentEmber: [crescentForm(C.ember, C.hot), 1],
   thread: [stripForm(C.glow, .012), 1], vein: [stripForm(C.wine, .045), 0], veinCore: [stripForm(C.blood, .02), 1],
   ring: [ringForm(C.rose), 1], ringBlood: [ringForm(C.blood, .7), 1], ringEmber: [ringForm(C.ember, .75), 1], shell: [ringForm(C.rose, .88), 1],
@@ -123,7 +132,20 @@ const GLOW = f(Object.fromEntries(Object.entries(FORMS).map(([k, v]) => [k, v[1]
 export const bladeEffectTriangles = (kind) => (BLADE_EFFECT_MODELS[kind]?.length || 0) / 27;
 export const BLADE_EFFECT_TRIANGLES = BLADE_CV.budget.full;
 export const bladeEffectBudget = (tier) => BLADE_CV.budget[tier] ?? BLADE_CV.budget.low;
-export const BLADE_EFFECT_SLOTS = f(Array.from({ length: BLADE_CV.slots }, () => ({ kind: 'seg', x: 0, y: 0, z: 0, yaw: 0, pitch: 0, scale: 1, sx: 1, sz: 1, alpha: 1 })));
+export const BLADE_EFFECT_SLOTS = f(Array.from({ length: BLADE_CV.slots }, () => ({ kind: 'drop', x: 0, y: 0, z: 0, yaw: 0, pitch: 0, scale: 1, sx: 1, sz: 1, alpha: 1, q: new Float32Array(12), rgb: new Float32Array(3) }))); // q: a streak's four corners from (x, y, z)
+
+// ---------------------------------------------------------------- the hero's cut (close-view-hero.ts bladeCutPose)
+// The live swing as the hero's cut: returns the blade's angle from her drawn facing `yaw` (radians), the angle the slash streak's
+// leading edge is drawn at (so the tip runs along it), and writes `bladeCommit` (0 at the carry, 1 through the cut: raised over the
+// wind-up, lowered over the recovery) and `bladeAlong` (0..1 through the cut) on `out`. NaN when no Blade swing is live.
+const HS = {};
+export function bladeHeroSwing(game, now, yaw, out) {
+  const q = game?.pendingMeleeContact?.weapon === 'trephining-blade' ? swingIndicator(game, now, HS) : null; if (!q || !Number.isFinite(yaw)) return NaN;
+  out.bladeCommit = clamp(q.weight); // melee-swing.ts sampleSwing: raised over the wind-up, 1 through the cut, lowered over the recovery
+  const a = q.phase === 'active' && Number.isFinite(q.trail) ? q.trail : q.angle; let rel = a - yaw; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
+  out.bladeAlong = clamp((a - q.from) / ((q.to - q.from) || 1));
+  return rel;
+}
 
 // ---------------------------------------------------------------- the plan (read-only over game.blade, the live swing and the shots)
 const PLAN = { n: 0, tri: 0, max: 0, budget: 0 }, SW = {};
@@ -133,22 +155,47 @@ function put(kind, x, y, z) { const P = PLAN; if (P.n >= P.max || !Number.isFini
 // A line from (x0, y0, z0) to (x1, y1, z1) as one strip slot.
 function line(kind, x0, y0, z0, x1, y1, z1, alpha = 1, width = 1) { const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, h = Math.hypot(dx, dy), d = Math.hypot(h, dz); if (!(d > 1e-3)) return null;
   const S = put(kind, x0, y0, z0); if (!S) return null; S.yaw = Math.atan2(dy, dx); S.pitch = Math.atan2(dz, h); S.sx = d; S.scale = width; S.sz = width; S.alpha = alpha; return S; }
+// The blade's tip through a cut (w 0..1 through it): its distance out from her and its height; the rise climbs from low to high.
+const streakTipR = (w, rise) => BLADE_CV.streak.tip - (rise ? BLADE_CV.streak.riseBow * (2 * w - 1) ** 2 : 0);
+const streakTipZ = (w, rise) => (rise ? BLADE_CV.streak.rise[0] + (BLADE_CV.streak.rise[1] - BLADE_CV.streak.rise[0]) * w : BLADE_CV.streak.z);
+// A streak piece's corners (from the slot's origin): the tip at angles a0 and a1, and points `w0`, `w1` of the way down the blade
+// toward her hand; `out` > 1 lifts it just proud of the tip (the rim).
+function streakCorners(S, cx, cy, a0, a1, w0, w1, from, total, rise, out) { const ST = BLADE_CV.streak, Q = S.q;
+  for (let k = 0; k < 2; k++) { const a = k ? a1 : a0, wd = k ? w1 : w0, w = clamp((a - from) / total), r = streakTipR(w, rise) * out, z = streakTipZ(w, rise), hz = rise ? ST.handZ[1] + (ST.handZ[2] - ST.handZ[1]) * w : ST.handZ[0];
+    const c = Math.cos(a), s = Math.sin(a), ri = r + (ST.hand - r) * wd, zi = z + (hz - z) * wd, o = k ? 6 : 0;
+    Q[o] = c * r; Q[o + 1] = s * r; Q[o + 2] = z; Q[o + 3] = c * ri; Q[o + 4] = s * ri; Q[o + 5] = zi; } }
 // Fills the slots in priority order: the live slash, crescents, the Injector's shots, threads, the ward and Overflow, veins and
 // tendrils, Kindled Blood's flames, bleeding, flashes. Returns how many were filled. Positions are the rules' (centres at y + .45).
 export function bladeEffectPlan(game, reduce = false, tier = 'balanced', nowMs = NaN) {
   PLAN.n = 0; PLAN.tri = 0; PLAN.max = reduce ? BLADE_CV.reduced : BLADE_CV.slots; PLAN.budget = bladeEffectBudget(tier);
   const K = game?.blade, p = game?.player; if (!p) return 0;
   const now = Number.isFinite(nowMs) ? nowMs : Number(game.lastUpdateNow) || 0, t = now / 1000, cx = p.x + .5, cy = p.y + .45, hot = !!(K && K.kindled > 0), F = BLADE_CV;
-  // the live slash: segments along the arc swept so far (from the cock to the blade), at chest height; the rise climbs as it goes
+  // the live slash: a thin streak behind the blade's tip, from its tail (deep wine, nothing wide) to its head (pale, the blade's
+  // depth), where the tip is through the cut (the rise climbing from low to high); it fades within `fadeMs` of the cut's end, and the
+  // blood flicks off the tip as it does
   const q = game.pendingMeleeContact?.weapon === 'trephining-blade' ? swingIndicator(game, now, SW) : null;
-  if (q && (q.phase === 'active' || q.phase === 'follow')) {
-    const end = q.phase === 'active' ? (q.trail ?? q.angle) : q.angle, dir = q.to >= q.from ? 1 : -1, start = Math.abs(end - q.from) > F.slash.keep ? end - dir * F.slash.keep : q.from, span = Math.abs(end - start), n = Math.min(F.slash.trail, Math.max(1, Math.ceil(span / F.slash.step)));
-    const fade = q.phase === 'active' ? 1 : clamp(1 - (q.elapsedMs - (q.activeEnd || 0)) / 220), rise = q.step === 3, total = Math.abs(q.to - q.from) || 1;
-    for (let i = 0; i < n && fade > 0; i++) { const u = (i + .5) / n, a = start + dir * span * u, w = Math.abs(a - q.from) / total; // w: how far along the whole cut this piece lies (the rise climbs with it)
-      const z = rise ? F.slash.rise[0] + (F.slash.rise[1] - F.slash.rise[0]) * w : F.slash.z, al = F.slash.alpha * fade * (u < .3 ? .35 + 2 * u : 1); // solid but for its fading tail (a thin stipple over a bright floor read pale)
-      const S = put(hot ? 'segEmber' : 'seg', cx, cy, z); if (!S) break; S.yaw = a; S.scale = q.tip; S.sx = q.tip; S.alpha = al; if (rise) S.pitch = -.22; // the rise's pieces lean into the climb
-      const Rm = put(hot ? 'segRimEmber' : 'segRim', cx, cy, z + .005); if (Rm) { Rm.yaw = a; Rm.scale = q.tip; Rm.sx = q.tip; Rm.alpha = al; Rm.pitch = S.pitch; } }
-    if (q.phase === 'active') { const w = Math.abs(end - q.from) / total, E = put('segEdge', cx, cy, (rise ? F.slash.rise[0] + (F.slash.rise[1] - F.slash.rise[0]) * w : F.slash.z) + .01); if (E) { E.yaw = end; E.scale = q.tip * 1.03; E.sx = q.tip * 1.03; } } }
+  if (q) {
+    const ST = F.streak, rise = q.step === 3, total = q.to - q.from || 1, dir = total >= 0 ? 1 : -1, since = q.elapsedMs - (q.activeEnd || 0);
+    const life = q.phase === 'active' ? 1 : q.phase === 'follow' || q.phase === 'recover' || q.phase === 'done' ? clamp(1 - since / ST.fadeMs) : 0;
+    if (life > 0) {
+      const head = q.phase === 'active' ? (q.trail ?? q.angle) : q.to, tail = dir * (head - q.from) > ST.keep ? head - dir * ST.keep : q.from, span = Math.abs(head - tail), n = Math.min(ST.trail, Math.max(1, Math.ceil(span / ST.step)));
+      const rgbHead = hot ? C.hot : C.pale, rgbBody = hot ? C.ember : C.blood, rgbTail = hot ? C.garnet : C.deep;
+      for (let i = 0; i < n; i++) { const u0 = i / n, u1 = (i + 1) / n, a0 = tail + dir * span * u0, a1 = tail + dir * span * u1;
+        const w0 = ST.width * u0 ** .85, w1 = ST.width * (i === n - 1 ? u1 * .55 : u1) ** .85, um = (u0 + u1) / 2; // tapered: nothing at the tail, pointed at the head
+        const S = put(um > 1 - ST.edge ? 'streak' : 'streakDim', cx, cy, 0); if (!S) break;
+        streakCorners(S, cx, cy, a0, a1, w0, w1, q.from, total, rise, 1);
+        const col = um > 1 - ST.edge ? rgbHead : um > .4 ? rgbBody : rgbTail; S.rgb[0] = col[0]; S.rgb[1] = col[1]; S.rgb[2] = col[2]; S.alpha = life * (um < ST.tail ? ST.alpha * (.35 + .65 * um / ST.tail) : 1); // solid but for its tail (a thin stipple reads pale on a bright floor)
+        if (um > 1 - ST.rim) { const Rm = put('streak', cx, cy, 0); if (Rm) { streakCorners(Rm, cx, cy, a0, a1, ST.rimWidth, ST.rimWidth, q.from, total, rise, 1.012); Rm.rgb[0] = C.glow[0]; Rm.rgb[1] = C.glow[1]; Rm.rgb[2] = C.glow[2]; Rm.alpha = life * (um > 1 - ST.rim * .5 ? 1 : ST.alpha); } } }
+    }
+    // the blood flicked off the tip as the cut ends: drops thrown on along the cut, falling
+    const D = ST.drops, te = since / 1000;
+    if (!reduce && q.phase !== 'active' && q.phase !== 'windup' && q.phase !== 'hold' && te >= 0 && te < D.life) {
+      const ar = q.to, w = 1, r = streakTipR(w, rise), z = streakTipZ(w, rise), tx = -Math.sin(ar) * dir, ty = Math.cos(ar) * dir;
+      for (let k = 0; k < D.n; k++) { const v = D.speed * (.45 + .55 * ((k * .618) % 1)), spread = (k - (D.n - 1) / 2) / D.n * D.spread * 2, ox = Math.cos(ar) * spread * te, oy = Math.sin(ar) * spread * te;
+        const S = put('drop', cx + Math.cos(ar) * r + tx * v * te + ox, cy + Math.sin(ar) * r + ty * v * te + oy, z + D.lift * te * (.3 + .7 * ((k * .37) % 1)) - D.gravity * te * te); if (!S) break;
+        S.scale = D.scale * (1 - .4 * k / D.n); S.sx = S.scale; S.sz = S.scale * 1.4; S.alpha = clamp(1.6 * (1 - te / D.life)); } // solid until late in their fall
+    }
+  }
   if (K) {
     for (const c of K.crescentPool) { if (!c.on) continue; const S = put(hot ? 'crescentEmber' : 'crescent', c.x, c.y, F.crescent.z); if (!S) break; S.yaw = Math.atan2(c.dy, c.dx); S.scale = F.crescent.scale; S.sx = F.crescent.scale; S.alpha = c.split ? .9 : 1;
       const D = put('drop', c.x - c.dx * .6, c.y - c.dy * .6, F.crescent.z - .15 - (reduce ? 0 : (c.age * 2) % .3)); if (D) D.alpha = .8; }
@@ -187,10 +234,17 @@ export function bladeEffectPlan(game, reduce = false, tier = 'balanced', nowMs =
     S.scale = (fl.kind === 'snap' ? .45 : fl.kind === 'undertow' ? fl.r * .45 : fl.r) * (reduce ? 1 : 1.25 - .25 * k); S.sx = S.scale; S.alpha = .85 * k; if (fl.kind === 'snap') { S.pitch = Math.PI / 2; S.sz = S.scale; S.yaw = Math.atan2(fl.y - cy, fl.x - cx); } }
   return PLAN.n;
 }
+const STREAK_ORDER = f([f([0, 2, 3]), f([0, 3, 1]), f([0, 3, 2]), f([0, 1, 3])]); // corner indices (tip0 0, inner0 1, tip1 2, inner1 3): front, then back
 // One slot into Close View's model stream (MODEL_FLOATS 10: position, normal, rgb, alpha; +2 lit from within), as greatbow-view.ts.
 export function writeBladeEffectSlot(out, offset, end, S) {
   const m = BLADE_EFFECT_MODELS[S.kind]; if (!m || !Number.isSafeInteger(offset) || offset < 0 || offset + m.length / 9 * 10 > Math.min(end, out.length)) return offset;
   if (!Number.isFinite(S.x + S.y + S.z + S.yaw + S.pitch + S.scale + S.sx + S.sz + S.alpha) || !(S.scale > 0) || !(S.sx > 0) || !(S.sz > 0)) return offset;
+  if (S.kind === 'streak' || S.kind === 'streakDim') { // two-sided quad from the slot's own corners: tip0, inner0, tip1, inner1
+    const Q = S.q, glow = GLOW[S.kind] ? 2 : 0, a = clamp(S.alpha); for (let i = 0; i < 12; i++) if (!Number.isFinite(Q[i])) return offset;
+    const ux = Q[6] - Q[0], uy = Q[7] - Q[1], uz = Q[8] - Q[2], vx = Q[3] - Q[0], vy = Q[4] - Q[1], vz = Q[5] - Q[2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+    for (let side = 0; side < 2; side++) for (let t = 0; t < 2; t++) { const idx = STREAK_ORDER[side * 2 + t], sg = side ? -1 : 1;
+      for (let v = 0; v < 3; v++) { const c = idx[v] * 3; out[offset++] = S.x + Q[c]; out[offset++] = S.y + Q[c + 1]; out[offset++] = S.z + Q[c + 2]; out[offset++] = nx * sg; out[offset++] = ny * sg; out[offset++] = nz * sg; out[offset++] = S.rgb[0]; out[offset++] = S.rgb[1]; out[offset++] = S.rgb[2]; out[offset++] = glow + a; } }
+    return offset; }
   const cy = Math.cos(S.yaw), sy = Math.sin(S.yaw), cp = Math.cos(S.pitch), sp = Math.sin(S.pitch), glow = GLOW[S.kind] ? 2 : 0, a = clamp(S.alpha);
   for (let i = 0; i < m.length; i += 9) {
     const lx = m[i] * S.sx, ly = m[i + 1] * S.scale, lz = m[i + 2] * S.sz, px = lx * cp - lz * sp, pz = lx * sp + lz * cp;

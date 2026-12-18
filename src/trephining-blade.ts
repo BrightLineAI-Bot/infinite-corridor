@@ -16,7 +16,8 @@
 //    most `owed.perSec` of maximum health a second (a token bucket). Struck, the rate is × `owed.struck.mul` for
 //    `owed.struck.seconds` s and the blow takes `owed.struck.take` of the pool away (it never adds to it); after a perfect parry
 //    or a dodge through a blow, × `owed.counter.mul`. Leech and every other heal never refill it.
-// 3. LEECH. With the Blade in hand, Leech-type healing on her melee hits (the Leech glyph and its resonances) is × `leech`.
+// 3. LEECH. With the Blade in hand, Leech-type healing on her melee hits (the Leech glyph and its resonances) is × `leech`,
+//    and Leech's per-hit minimum of max health is × `leechMinimum` (0: gone; only the share of damage dealt heals).
 // 4. THE CHAIN: cut, cut, a rising slash that throws a blood crescent (`crescent`: `range` tiles, through `pierce` foes); every
 //    `crescent.split.every`-th crescent splits into `crescent.split.count` in a fan.
 // 5. THE LADDER (weapon-arts.ts hands the Blade's charge here: three presses arm it, hold past the grace; every band spends it):
@@ -65,6 +66,7 @@ export const TREPHINING_BLADE = f({
   crescent: f({ share: 1.4, range: 3, speed: 11, radius: .42, pierce: 2, start: .5, split: f({ every: 3, count: 3, spread: .38 }), pool: 12, stun: .1 }),
   owed: f({ cap: .35, hold: 2, drain: .15, reclaim: .25, perSec: .06, struck: f({ mul: 2, seconds: 1.2, take: 1 / 3 }), counter: f({ mul: 3, seconds: 1.2 }) }),
   leech: .25, // Tim, 2026-12-17: a quarter (was a half)
+  leechMinimum: 0, // Tim, 2026-12-18: Leech's per-hit minimum (glyphs.ts GLYPHS.leech.floor) is × this with the Blade in hand: none
   bands: f({ small: .6, full: 2, max: 2.8 }),
   breath: f({ span: 2, longCap: 1.6 }),
   ward: f({ cost: .06, absorb: 3, seconds: 5, cooldown: 8, refund: .04 }),
@@ -192,6 +194,7 @@ export const frenzyScale = (game) => 1 + S.frenzy.per * Math.max(0, Math.min(S.f
 // Kindled Blood's attack speed: the swing's cadence × this (< 1 while it burns).
 export const bladeTempo = (game) => (game?.blade?.kindled > 0 ? 1 / (1 + B.kindled.speed) : 1);
 export const bladeLeechScale = (game) => (bladeInHand(game?.save) ? B.leech : 1);
+export const bladeLeechMinimum = (game) => (bladeInHand(game?.save) ? B.leechMinimum : 1);
 
 // ---------------------------------------------------------------- paying blood
 // Takes `amount` health (already settled against the floor) and records it as paid this frame, so the damage tally does not

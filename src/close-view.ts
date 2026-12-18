@@ -1,4 +1,4 @@
-import { BLADE_CV, BLADE_EFFECT_TRIANGLES, BLADE_EFFECT_SLOTS, bladeEffectPlan, bladeEffectBudget, writeBladeEffectSlot } from './trephining-blade-cv.ts'; // the Trephining Blade and the Injector (2026-12-17)
+import { BLADE_CV, BLADE_EFFECT_TRIANGLES, BLADE_EFFECT_SLOTS, bladeEffectPlan, bladeHeroSwing, bladeEffectBudget, writeBladeEffectSlot } from './trephining-blade-cv.ts'; // the Trephining Blade and the Injector (2026-12-17)
 import { COMPASS_LOOK, COMPASS_EFFECT_TRIANGLES, COMPASS_EFFECT_SLOTS, compassEffectPlan, compassEffectBudget, writeCompassEffectSlot, compassMoveNow, compassPoseAt } from './architects-compass-view.ts'; // the Architect's Compass (2026-12-12)
 import { compassLift } from './architects-compass.ts';
 import { hypot2, hypot3 } from './close-view-mesh.ts'; // Math.hypot without its per-call garbage, bit-identical (phone performance audit, 2026-12-12)
@@ -4614,7 +4614,8 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
     if (stunned || watched || moonGlide) track.pace = 0;
     else if(!importedDodge&&!leavingImportedDodge)track.pace += (speed - track.pace) * (1 - Math.exp(-elapsed * 14));
     if(leavingImportedDodge)track.dodgeUntil=null;
-    if (who.hp < track.hp) { const I = CREATURE_MOTION.impact; track.blow = Math.max(0, Math.min(1, (track.hp - who.hp) / Math.max(1, Number(who.maxHp) || 1) / I.heavyShare)); if (who.bhv?.stagger > 0) track.blow = 1; track.hitAt = now; } // the blow's weight (CREATURE_MOTION.impact)
+    const bloodPaid = who === player ? Number(g.blade?.stats?.paid) || 0 : 0, priced = Math.max(0, bloodPaid - (track.bloodPaid ?? bloodPaid)); track.bloodPaid = bloodPaid; // trephining-blade.ts: health she pays for a cut is no blow (no hit flash, no flinch)
+    if (who.hp < track.hp - priced - 1e-6) { const I = CREATURE_MOTION.impact; track.blow = Math.max(0, Math.min(1, (track.hp - priced - who.hp) / Math.max(1, Number(who.maxHp) || 1) / I.heavyShare)); if (who.bhv?.stagger > 0) track.blow = 1; track.hitAt = now; } // the blow's weight (CREATURE_MOTION.impact)
     const hit = Math.max(0, Math.min(1, Math.max(who.hitFlash || 0, MODEL_TIMING.hitSec - (now - track.hitAt) / 1000) / MODEL_TIMING.hitSec));
     if (winding && !track.winding) track.windAt = now;
     if (attack && !track.attacking) track.attackAt = now;
@@ -4844,6 +4845,7 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
         else if(drink?.active){action.kind='drink';action.profile=drink.itemKind;action.phase=drink.phase;action.durationMs=drink.durationMs;}
         else if(pickupPhase!==null){action.kind='interact';action.profile=placingStone?'stone-place':shovelProfile||(openingChest?'chest-open':'cache-pickup');action.phase=pickupPhase;action.durationMs=player.cachePickupVisual.durationMs;}
         action.meleeAction = action.kind === 'melee' && attack ? meleeAction : null;
+        action.bladeAngle = who === player && action.kind === 'melee' && action.profile === 'trephining-blade' && !action.weaponArt ? bladeHeroSwing(g, now, action.yaw, action) : NaN; // trephining-blade-cv.ts: the cut follows the swing's own angle (close-view-hero.ts bladeCutPose)
         // Generic primaries retain their accepted logical breathing phase at both blend endpoints.
         if (action.kind === 'melee' && action.profile === 'melee' && Number.isFinite(visualRecord?.poseMs)) action.poseMs = visualRecord.poseMs;
         // The Carbine shouldered (close-view-player-presentation.ts CARBINE_HOLD): whenever it is the tool in hand, carried, charging

@@ -341,10 +341,12 @@ export function glyphHit(world, loadout, e, dealt, ctx = {}) {
   const burn = (target, seconds) => { const dps = Math.max(1, Math.round(dealt * .25)); target.glyphBurn = { until: Math.max(target.glyphBurn?.until || 0, now + seconds * 1000), dps: Math.max(target.glyphBurn?.dps || 0, dps), tick: target.glyphBurn?.tick || 0 }; };
   if (loadout.has("ignite")) burn(e, GLYPHS.ignite.hit[host]);
   // Release 281: a share of damage dealt, but never less than `floor` of max health per landed hit, so Leech still shows at high level.
-  // The Trephining Blade (2026-12-17): with it in hand, Leech-type healing on her melee hits (Leech, its minimum, Blood Tide, Sanguine
+  // The Trephining Blade (2026-12-17): with it in hand, Leech-type healing on her melee hits (Leech, Blood Tide, Sanguine
   // Storm, Undertow) is × world.leechScale (trephining-blade.ts TREPHINING_BLADE.leech); 1 everywhere else.
   const ls = host === "melee" && world.leechScale > 0 && world.leechScale < 1 ? world.leechScale : 1;
-  if (loadout.has("leech") && dealt > 0) world.heal(Math.max(dealt * GLYPHS.leech.hit[host], (world.maxHp || 0) * GLYPHS.leech.floor[host]) * loadout.count("leech") * (loadout.resonant("blood-tide") ? 2 : 1) * ls);
+  // world.leechMinimum (2026-12-18, trephining-blade.ts leechMinimum) scales that per-hit minimum on melee hits; 0 removes it.
+  const lm = host === "melee" && world.leechMinimum >= 0 && world.leechMinimum < 1 ? world.leechMinimum : 1;
+  if (loadout.has("leech") && dealt > 0) world.heal(Math.max(dealt * GLYPHS.leech.hit[host], (world.maxHp || 0) * GLYPHS.leech.floor[host] * lm) * loadout.count("leech") * (loadout.resonant("blood-tide") ? 2 : 1) * ls);
   if (loadout.has("heavy") && host !== "spell") e.hitStun = Math.max(e.hitStun || 0, .12 * boss + .1);
   if (loadout.has("tether")) {
     if (host === "spell" && ctx.origin) { const dx = ctx.origin.x - (e.x + .5), dy = ctx.origin.y - (e.y + .45), m = Math.hypot(dx, dy) || 1, pull = Math.min(m, GLYPHS.tether.hit.spell); world.nudge?.(e, dx / m * pull, dy / m * pull); if (!ctx.pulled) world.pull?.(e, dealt); /* Encumbered (hit-cast-passives.ts): a pull's damage, counted once when the pulse pulls already */ }
