@@ -84,6 +84,9 @@ import { layMoonbeamFind, moonbeamScent, openMoonbeamShrine, forgeMoonbeam, gift
 import { GREATBOW, greatbowState, greatbowPress, tickGreatbow, clearGreatbow, greatbowMoveScale, greatbowSpread, savedGreatbow, restoreGreatbow } from "./greatbow.ts"; // the Greatbow (2026-12-09)
 import { layGreatbowFind, greatbowScent, openGreatbowShrine, forgeGreatbow } from "./greatbow-find.ts";
 import { isGreatbow } from "./items.ts";
+import { TREPHINING_BLADE, bladeState, tickBlade, clearBlade, bladeContact, bladeSlashHits, bladeHit, bladeDamageScale, bladeTempo, bladeLeechOn, bladeLeech, bladeAbsorb, bladeStruck, bladeCounter, bladeLandHit, bladeFoeFell, bladeHoldTick as bladeLadderTick, bladeRelease as bladeLadderRelease, injectorShot, injectorBurst, savedBlade, restoreBlade, bloodReady, frenzyScale } from "./trephining-blade.ts"; // the Trephining Blade and the Injector (2026-12-17)
+import { layBladeFind, bladeScent, openBladeShrine, forgeBlade, forgeInjector } from "./trephining-blade-find.ts";
+import { isTrephiningBlade, isInjector } from "./items.ts";
 import { ARCHITECTS_COMPASS, compassState, compassPress, tickCompass, clearCompass, compassStepBlocked, compassFooting, isCompassItem } from "./architects-compass.ts"; // the Architect's Compass (2026-12-12)
 import { layCompassFind, compassScent, openCompassCairn, forgeCompass } from "./architects-compass-find.ts";
 import { relicDropOnKill } from "./relic-drops-run.ts"; // relic drops (Unreleased): strong foes drop found relics
@@ -251,7 +254,7 @@ import { MIRROR_FORM, isMirror, tickMirrorListener, tickReflection } from "./lis
 import { MORPH_FORM, isMorph, tickMorphListener, tickWorm } from "./listener-morph.ts";
 import { swapPreset, stashForOtherPreset } from "./build-presets.ts";
 import { SHADOW_CLONE, CLONE_AIM, cloneOffset, clonePosition, tickSpellFields } from "./late-spells.ts";
-import { mightMastery, FIST_AFTERIMAGE, CYCLONE_HOLD, CYCLONE_HELD_MAX_MS, cycloneBlast } from "./brawler-spells.ts"; // the Might rework (2026-11-29): Might Mastery, afterimage punches, the held Cyclone Heel
+import { mightMastery, MIGHT_MASTERY, FIST_AFTERIMAGE, CYCLONE_HOLD, CYCLONE_HELD_MAX_MS, cycloneBlast } from "./brawler-spells.ts"; // the Might rework (2026-11-29): Might Mastery, afterimage punches, the held Cyclone Heel
 import { BRAWLER, IRON_FISTS, BRAWLER_ECHO, fistCharge, fistPerfect, fistHeld, fistBeatWindow, fistOnBeat, fistCalloutLevel, PERFECT_RHYTHM, gainFistRhythm, tickFistRhythm, rhythmStacks, rhythmAllBonus, rhythmFistBonus, savedFistRhythm, restoreFistRhythm, IMBUE, imbueSpark, ESSENCE_WALK } from "./brawler-spells.ts"; // release 483; 489: Iron Fists; Imbue Weapon; Essence Walk
 import { PLUNGE, PLUNGE_DIVE, plungeProfile, plungeKind, HAMMER_CLAP, hammerClapCatches, hammerClapPose, hammerClapEnd } from "./brawler-spells.ts"; // jump attacks (2026-11-12); the awakened Hammerfall's clap (2026-11-14)
 import { SHADOW_DASH, shadowDashMs, shadowDashTravel, normalizeShadowDash, markShadowTrail, shadowTrailTick, LAVA_RUSH, normalizeArtRush, CYCLONE_HEEL, normalizeCycloneHeel, cycloneTravel } from "./brawler-spells.ts"; // Shadow Boxing's charge (2026-11-14); shadow trails (presentation only)
@@ -1578,9 +1581,14 @@ export function scaledBonus(save, scaling, channel = "melee", derived = characte
   const ranks = scalingRanks(scaling, statRank, save); if (ranks == null) return base; // items.ts SCALING_BLENDS: a two-stat blend reads the weighted ranks
   return base + (ranks - statRank(save, magic ? "Focus" : "Might")) * k;
 }
+// Blood Mastery (the Trephining Blade, Tim 2026-12-17: "you're fighting with blood"): Might Mastery's own curve (brawler-spells.ts
+// MIGHT_MASTERY) read from invested Vigor RANKS, times BLEND_MASTERY's quarter of Might Mastery. Ranks, never maximum health, so
+// health multipliers grow her pool and not this.
+export function bloodMastery(save) { const M = MIGHT_MASTERY, v = Math.max(0, Math.floor(Number(save?.stats?.Vigor) || 1) - 1), n = (1 + M.k * v ** M.exp) * (1 + (mightMastery(save) - 1) * (Number(BLEND_MASTERY["vigor+might"]) || 0)); return Number.isFinite(n) && n >= 1 ? n : 1; }
 // Might Mastery as a piece's scaling reads it: whole for a Might piece; for a piece that reads a blend of stats (items.ts SCALING_BLENDS) at its BLEND_MASTERY share, none for any other (brawler-spells.ts mightMastery).
 export function scalingMight(save, scaling) {
   if (scaling === "might") return mightMastery(save);
+  if (scaling === "vigor+might") return bloodMastery(save); // the Trephining Blade and its Injector: Vigor leads, as Might does a Might weapon
   const k = Number(BLEND_MASTERY[scaling]) || 0; return k > 0 ? 1 + (mightMastery(save) - 1) * k : 1;
 }
 // The cadence of an ordinary press (a weapon without a weighted swing) and of a tool shot, before glyphs and armor speed.
@@ -3576,6 +3584,7 @@ export class Game {
     if (s.playerRuntime.gourdSlip) restoreGourdSlip(this, s.playerRuntime.gourdSlip); // the Bender's Gourd: Slipstream's stacks resume on their clock
     restoreMoonbeamRuntime(this, this.player.hp > 0 ? s.playerRuntime.moonbeam : null, now);
     clearCompass(this); // the Architect's Compass: nothing it raised is saved (architects-compass.ts): a load starts clear
+    if (s.playerRuntime.trephiningBlade || this.blade) restoreBlade(this, this.player.hp > 0 ? s.playerRuntime.trephiningBlade : null); // trephining-blade.ts: Owed and its clocks, the Ward, Kindled Blood, cooldowns, Frenzy, Overflow, the puddles
     if (s.playerRuntime.greatbow || this.greatbow) restoreGreatbow(this, this.player.hp > 0 ? s.playerRuntime.greatbow : null); // the Greatbow: arrows, rain, fire, marks and bleeds resume in their area
     restoreQuandrixHold(this, s.playerRuntime.quandrixHold); // the Quandrix Staff's held or let-go hand resumes as let go, on its clock (quandrix-staff.ts)
     { const w = mapWidth(this.map, this.area), h = Math.floor((this.map?.tiles?.length || 0) / (w || 1)) || w, p = this.player; // release 736 (S9): a position far outside the map moved the Wayfarer a section on
@@ -4192,7 +4201,7 @@ export class Game {
     if(area==="overworld"&&!this.map.settlement)applyTunnels(this.map,this.save,overworldDigKey(this.rx,this.ry),true); // release 423: tunnels dug in the open world
     if(area==="overworld"){const seen=this.save.atlas?.[`${this.rx},${this.ry}`];const lid=seen?seen.lidSite==="lid"||seen.lidSite==="tended":watcherSiteAt(this.save,this.rx,this.ry)==="lid"||reopenShrineAt(this.save,this.rx,this.ry)/* step 10: a reopened eye's tended shrine (watcher-reopen.ts), forced the same way, without the Dig */,third=seen?seen.secondShrine>=1:secondShrineDue(this.save,this.rx,this.ry);/* step 3b: the Second Wayfarer's third sighting stands at a shrine (second-wayfarer.ts SECOND_WAYFARER.shrine) */if(third)this.map.secondShrine=true;if(!seen||seen.watcherVersion||lid||third)placeWatcherOverworld(this.map,mapWidth(this.map,area),this.save.seed,this.rx,this.ry,lid||third||((!seen||!!seen.guideVersion)&&guideHost(this.save.seed,"shrine",this.rx,this.ry)));this._shrineOpenNew=watchedGround(seen?seen.watcherVersion:watcherGroundVersion(this.save))&&openWatcherShrines(this.map)>0&&!seen;/* step 8 (watcher-after.ts): on ground first seen after an ending the tombs above ground stand open */} /* the Watcher's arc, step 3: the Lidwardens' shrine at the lid site, forced as a guided host's (watcher-gate.ts) */if(area==="overworld"&&(this.save.atlas?.[`${this.rx},${this.ry}`]?.lidSite==="lid"||(!this.save.atlas?.[`${this.rx},${this.ry}`]&&watcherSiteAt(this.save,this.rx,this.ry)==="lid")))this.markLidShrine();/* step 4: Dig under it (watcher-lid.ts) */ // release 289: sections first seen from now on; waymark guides: a guided shrine host always holds its Watcher's Shrine
     if(area==="overworld"){this._relicFirstSeen=!this.save.atlas?.[`${this.rx},${this.ry}`];this._relicNew=this._deedNew=!this.save.explored?.[`${this.rx},${this.ry}`]} // Region Leads (relic-hunter-run.ts): a lead's cache is laid only on ground first seen; a new section fills the gauge
-    if(area==="overworld")this._moonbeamFirstSeen=this._greatbowFirstSeen=this._compassFirstSeen=this._gourdFirstSeen=this._nunchakuFirstSeen=this._miteFirstSeen=this._whipFirstSeen=this._minesFirstSeen=this._striderFirstSeen=this._tierFindFirstSeen=!this.save.atlas?.[`${this.rx},${this.ry}`]; // the Infector hive (laid last, below) reads whether the section is new ground
+    if(area==="overworld")this._bladeFirstSeen=this._moonbeamFirstSeen=this._greatbowFirstSeen=this._compassFirstSeen=this._gourdFirstSeen=this._nunchakuFirstSeen=this._miteFirstSeen=this._whipFirstSeen=this._minesFirstSeen=this._striderFirstSeen=this._tierFindFirstSeen=!this.save.atlas?.[`${this.rx},${this.ry}`]; // the Infector hive (laid last, below) reads whether the section is new ground
     if(area==="overworld")addSectionCache(this.map,this.save,this.rx,this.ry,!this.save.atlas?.[`${this.rx},${this.ry}`]); // the Wardrobe caches (cosmetics.ts): a section first seen from now on may hold one, recorded in the save
     if(area==="overworld"||area==="dungeon")for(const o of this.map.objects||[])if(o.kind==="watcherTomb"&&this.save.worldFlags[`watcher-tomb:${o.id}`])o.state="opened";
     if(area==="dungeon")for(const o of this.map.objects||[])if(o.kind==="warpDais"&&this.save.worldFlags[`warp-dais:${this.areaId()}:${o.id}`])o.state="attuned"; // release 301
@@ -4660,6 +4669,7 @@ export class Game {
     if (area === "overworld") { layNunchakuFind(this.map, this.save, this.rx, this.ry, this._nunchakuFirstSeen === true); this._nunchakuFirstSeen = false; const scent = nunchakuScent(this.save, this.rx, this.ry); if (scent) this.message = scent; } // the Nunchaku's rack (tool-nunchaku.ts NUNCHAKU_FIND): after every other find, the very last object of its section, on new ground only
     if (area === "overworld") { layGourdFind(this.map, this.save, this.rx, this.ry, this._gourdFirstSeen === true); this._gourdFirstSeen = false; const scent = gourdScent(this.save, this.rx, this.ry); if (scent) this.message = scent; } // the Bender's Gourd's shrine (benders-gourd.ts GOURD_FIND): after the Nunchaku's rack, the very last object of its section, on new ground only
     if (area === "overworld") { layCompassFind(this.map, this.save, this.rx, this.ry, this._compassFirstSeen === true); this._compassFirstSeen = false; const cs = compassScent(this.save, this.rx, this.ry); if (cs) this.message = cs; } // the Architect's Compass's cairn (architects-compass-find.ts)
+    if (area === "overworld") { layBladeFind(this.map, this.save, this.rx, this.ry, this._bladeFirstSeen === true); this._bladeFirstSeen = false; const bs = bladeScent(this.save, this.rx, this.ry); if (bs) this.message = bs; } // the Trephining Blade's reliquary (trephining-blade-find.ts)
     if (area === "overworld") { layGreatbowFind(this.map, this.save, this.rx, this.ry, this._greatbowFirstSeen === true); this._greatbowFirstSeen = false; const scent = greatbowScent(this.save, this.rx, this.ry); if (scent) this.message = scent; } // the Greatbow's shrine (greatbow-find.ts)
     if (area === "overworld") { layMoonbeamFind(this.map, this.save, this.rx, this.ry, this._moonbeamFirstSeen === true); this._moonbeamFirstSeen = false; const scent = moonbeamScent(this.save, this.rx, this.ry); if (scent) this.message = scent; } // every find's scent has the same say as the Driver's post's: a flavour line never hides it
     if (area === "overworld") this.secondShoreArrive(); // the Watcher's arc (2026-12-16): her suit ashore, after every find, so nothing laid above moves
@@ -4846,6 +4856,7 @@ export class Game {
         toolSwing:this.toolSwing?normalizeToolSwing(this.toolSwing):(Number.isInteger(this.save.session.playerRuntime.toolSwing?.v)&&this.save.session.playerRuntime.toolSwing.v>GREAT_SWEEP_RECORD_VERSION?structuredClone(this.save.session.playerRuntime.toolSwing):null), // the Great Sweep mid-swing (great-sweep.ts; additive, schema 14; a newer record kept opaque)
         artRush:this.artRush?normalizeArtRush(this.artRush):(Number.isInteger(this.save.session.playerRuntime.artRush?.v)&&this.save.session.playerRuntime.artRush.v>LAVA_RUSH.v?structuredClone(this.save.session.playerRuntime.artRush):null), // the Lava Slash rush mid-way (additive, schema 14; a newer record kept opaque)
         moonbeam:savedMoonbeamRuntime(this) ?? (Number.isInteger(this.save.session.playerRuntime.moonbeam?.v) && this.save.session.playerRuntime.moonbeam.v > 1 ? structuredClone(this.save.session.playerRuntime.moonbeam) : null),
+        trephiningBlade:savedBlade(this) ?? (Number(this.save.session?.playerRuntime?.trephiningBlade?.v) > 1 ? structuredClone(this.save.session.playerRuntime.trephiningBlade) : null), // trephining-blade.ts: Owed, the Ward, Kindled Blood, cooldowns, Frenzy, Overflow and the puddles in their area
         greatbow:savedGreatbow(this) ?? (Number(this.save.session?.playerRuntime?.greatbow?.v) > 1 ? structuredClone(this.save.session.playerRuntime.greatbow) : null), // the Greatbow (greatbow.ts): the draw, arrows, rain, fire, marks, bleeds; a newer record kept as it is // the Greatbow (greatbow.ts): the draw, arrows, rain, fire, marks, bleeds
         gourdSlip:savedGourdSlip(this), // the Bender's Gourd: Slipstream's stacks (their clock is gourdSlipUntil, RESUME_GAME_CLOCKS)
         quandrixHold:savedQuandrixHold(this)??(Number.isInteger(this.save.session.playerRuntime.quandrixHold?.v)&&this.save.session.playerRuntime.quandrixHold.v>QUANDRIX.release.record?structuredClone(this.save.session.playerRuntime.quandrixHold):null), // the Quandrix Staff's held or let-go hand (additive, schema 14; a newer record kept opaque)
@@ -5932,7 +5943,7 @@ export class Game {
   glyphWorld(now) {
     const game = this, p = this.player;
     return {
-      now, enemies: this.enemies, maxHp: game.save.maxHp,
+      now, enemies: this.enemies, maxHp: game.save.maxHp, bloodLeech: bladeLeechOn(this) ? (n) => { const got = bladeLeech(game, n); if (got >= 1) (game.glyphVisuals ||= []).push({ kind: "heal", x: p.x + .5, y: p.y - .1, amount: Math.round(got), life: .9, max: .9 }); } : undefined, // trephining-blade.ts: with the Blade, Leech heals wounds, then reclaims Owed at half
       damage(e, amount) { if (e.dead) return; alertEnemy(e); const before = Math.max(0,e.hp); e.hp -= wayfarerDamage(amount * strikeAmplifier(game.save) * vulnScale(e, now)); /* Tim 2026-11-11: WAYFARER_DAMAGE; Tempo's window */ game.astralPlayerHit(e, Math.max(0,before-Math.max(0,e.hp))); e.hitFlash = .18; if (e.hp <= 0) { e.dead = true; game.defeatEnemy(e); } },
       heal(amount) { game.glyphHealPool = (game.glyphHealPool || 0) + amount; const whole = Math.floor(game.glyphHealPool); if (whole > 0) { game.glyphHealPool -= whole; const before = p.hp; p.hp = Math.min(game.save.maxHp, p.hp + whole); if (p.hp > before) (game.glyphVisuals ||= []).push({ kind: "heal", x: p.x + .5, y: p.y - .1, amount: p.hp - before, life: .9, max: .9 }); } },
       stamina(amount) { p.stamina = Math.min(game.save.maxStamina, (p.stamina || 0) + amount); },
@@ -6969,6 +6980,7 @@ export class Game {
     if (o.kind === "nunchakuRack") { const r = openNunchakuRack(this.save, o, (item) => this.storeFoundWhip(item)); this.message = r.message; if (r.first) journalOnce(this.save, "nunchaku-rack", r.message, "The Nunchaku"); this.sync(); return r; } // the Nunchaku (tool-nunchaku.ts)
     if (o.kind === "regionCache") { const r = openRegionCacheHere(this, o); if (r.notice) this.worldNotices([r.notice]); if (r.first) journalOnce(this.save, `region-cache:${o.t}`, r.message, "The Relic Hunter's lead"); this.sync(); return r; } // Region Leads (region-leads.ts)
     if (o.kind === "compassCairn") { const r = openCompassCairn(this.save, o, (item) => this.storeFoundGear(item)); this.message = r.message; if (r.first) journalOnce(this.save, "compass-cairn", r.message, ARCHITECTS_COMPASS.name); this.sync(); return r; } // the Architect's Compass (architects-compass-find.ts)
+    if (o.kind === "bladeShrine") { const r = openBladeShrine(this.save, o, (item) => this.storeFoundGear(item)); this.message = r.message; if (r.first) journalOnce(this.save, "blade-shrine", r.message, TREPHINING_BLADE.name); this.sync(); return r; } // the Trephining Blade and the Injector (trephining-blade-find.ts)
     if (o.kind === "greatbowShrine") { const r = openGreatbowShrine(this.save, o, (item) => this.storeFoundGear(item)); this.message = r.message; if (r.first) journalOnce(this.save, "greatbow-shrine", r.message, GREATBOW.name); this.sync(); return r; } // the Greatbow (greatbow-find.ts)
     if (o.kind === "moonbeamShrine") { const r = openMoonbeamShrine(this.save, o, (item) => this.storeFoundGear(item)); this.message = r.message; if (r.first) journalOnce(this.save, "moonbeam-shrine", r.message, "Moonbeam"); this.sync(); return r; }
     if (o.kind === "gourdShrine") { const r = openGourdShrine(this.save, o, (item) => this.storeFoundGourd(item)); this.message = r.message; if (r.first) journalOnce(this.save, "gourd-shrine", r.message, "The Bender's Gourd"); this.sync(); return r; } // the Bender's Gourd (benders-gourd.ts)
@@ -7652,6 +7664,7 @@ export class Game {
     clearExtinctionWraiths(this, true); // and Extinction's wraiths and Wraith Mode
     clearAscetic(this); // the Ascetic's Headdress: a death ends Tainted Ground
     clearCompass(this); // death: the compass's blocks sink and its worm is gone
+    clearBlade(this); // trephining-blade.ts: death ends Owed, the Ward, Kindled Blood and all in flight
     clearGreatbow(this); // death lets the draw down and clears the arrows, rain, fire, marks and bleeds
     clearMoonbeam(this); // death cancels Moonbeam actions and effects, retaining its durable gauge and uses
     clearAtlas(this); // the Atlas Stone: a death ends the roll and all in flight (the hunger is kept)
@@ -8361,7 +8374,8 @@ export class Game {
   packHurt(source, amount, options = {}, now = performance.now()) {
     const p = this.player;
     if (this.statueCalm || calmedFoe(source)) return false; // ankylo-calm.ts: no creature fights the Wayfarer by the Ancient Ankylosaurus's statue; a confused one does not either
-    if (source?.illusion || !(amount > 0) || now <= (p.invulnerableUntil || 0) && !options.piercing) return false; // release 709: the Sunfall pierces a dodge
+    if (source?.illusion || !(amount > 0)) return false;
+    if (now <= (p.invulnerableUntil || 0) && !options.piercing) { if (this.blade && now < (p.dodgeUntil || 0)) bladeCounter(this); return false; } // trephining-blade.ts: a dodge through a blow is a counter // release 709: the Sunfall pierces a dodge
     if (options.jumpable && now < (this.jumpUntil || 0)) return false;
     if (source && isBodyBlow(options.source) && !this.bodyReach(source)) return false; // Tim (2026-11-04): a body blow does not carry five levels up or down (ELEVATION_REACH)
     if (source && enclosureShields(this, { x: source.x + .5, y: source.y + .6 })) return false; // release 696: the enclosure's walls turn it
@@ -10479,6 +10493,7 @@ export class Game {
     this._burnAt = null; this.worldFeat("burnsSurvived");
   }
   landHit(e, actual, now = this.lastUpdateNow || 0, src = null) { if (!(actual > 0) || !e || unharmablePerson(e)) return;
+    if (this.blade) bladeLandHit(this, e, now); // trephining-blade.ts: a hit on a foe in an Injector puddle builds Frenzy
     calcineBlow(this); // the Likeness breaks on the Wayfarer's first blow that lands (calcine-run.ts; Sinter, phase 3b)
     if (src && typeof src === "object") { if (src.rr > 0) this.featRelease(src.rr); if (src.onBeat === true) e._beatAt = now; } // Phase 6: charged releases landed; a blow on the beat (Ki Blast's milestone)
     // Power Aegis: a reflect is the Wayfarer's own hit (Tim, 2026-11-19); whatever its on-hit effects do never parries (`_reflecting`), so nothing ping-pongs
@@ -10526,6 +10541,7 @@ export class Game {
     if (unharmablePerson(e)) { keepPersonWhole(e); return; } // Tim (2026-11-20): a person is never felled by the Wayfarer's side (the skirmish's own kills never come here)
     if (e.watcherBoss && this.watcherBreath(e)) return; // the Watcher's arc, step 9: its last breath asks for Touch (watcher-fight.ts watcherBreathHold)
     this.syncAstralClone(e);
+    if (this.blade && !e.rewarded) bladeFoeFell(this, e); // trephining-blade.ts: a foe felled in an Injector puddle feeds Overflow
     if (e.rewarded) return;
     crownSlain(this, e); // a Hookwing lets go as it falls (crown-hooks.ts)
     if (e.beastHotelOpponent) {
@@ -10748,7 +10764,7 @@ export class Game {
   // ---- Weighted swings (melee-swing.ts PRIMARY_SWINGS; Tim 2026-11-14). The same clock, hit and root motion in every area
   // and in both views. The record lives on pendingMeleeContact at version 3 and saves with the journey (exact resume).
   // The weapons that swing this way (melee-swing.ts PRIMARY_SWINGS): the Verge Cleaver, the Fourfold Daggers and the Cinder Pike.
-  swingWeaponKind(){const p=this.save.equipment?.primary;if(!p)return null;const kind=p.id==='primary-verge-cleaver'||p.name==='Verge Cleaver'?'verge-cleaver':isFourfoldDaggers(p)?'fourfold-daggers':p.id==='primary-cinder-pike'||p.name==='Cinder Pike'?'cinder-pike':null;return kind&&swingSpec(kind)?kind:null;}
+  swingWeaponKind(){const p=this.save.equipment?.primary;if(!p)return null;const kind=p.id==='primary-verge-cleaver'||p.name==='Verge Cleaver'?'verge-cleaver':isFourfoldDaggers(p)?'fourfold-daggers':p.id==='primary-cinder-pike'||p.name==='Cinder Pike'?'cinder-pike':isTrephiningBlade(p)?'trephining-blade':null;return kind&&swingSpec(kind)?kind:null;}
   // The step a chained press starts (the Cleaver keeps its own combo counter, advancePrimaryCombo): the next, looping after the last.
   noteSwingChain(q){const n=PRIMARY_SWINGS[q.weapon]?.steps?.length||1;this._swingNext={weapon:q.weapon,step:q.step%n+1};}
   // A press while a swing is up: start the next step now if its chain point has passed, keep it (buffer) if it comes within
@@ -10925,7 +10941,7 @@ export class Game {
     if (!echo && broilOn(this)) return []; // sentinel-rig.ts: Technomancer's Broil holds the arms in the ground
     if (!echo && !this._shadowArrive && (this.shadowDash || (now < (this.boxingUntil || 0) && this.shadowDashBegin(primaryProfile(this.save.equipment.primary).range * (1 + characterStats(this.save).attackReach) * glyphs.mods.range, now)))) return []; // release 485; 2026-11-14: Shadow Boxing charges to the foe (SHADOW_DASH) and this press lands on arrival (shadowDashLand)
     if (!committed && !echo && this.skyHammerOn()) return this.hammerSlam(now, _direction); // sky-hammer.ts: a slow, heavy slam and its light spears (its own cadence and Echo afterimages)
-    const acceptedCooldown=PRIMARY_PRESS.ms*glyphs.mods.cooldown*(1-armorGlyphBonus(this.save).attackSpeed);
+    const acceptedCooldown=PRIMARY_PRESS.ms*glyphs.mods.cooldown*(1-armorGlyphBonus(this.save).attackSpeed)*(this.blade?bladeTempo(this):1)/* trephining-blade.ts: Kindled Blood's attack speed */;
     if (!echo) { this.player.attackReadyAt = swingKind ? now /* the swing record gates the next press (swingChainDue) */ : now + acceptedCooldown; this.cancelConsumeVisual('attack'); noteArtPress(this); } // weapon-arts.ts: an accepted press arms the weapon's art
     if (!echo) tesseractHarm(this.save, this.player, armorGlyphBonus(this.save).selfHarm); // a Tesseract glyph's cost: each swing bites back (never below TESSERACTS.harmFloor)
     if (!swingCall) { this.player.attackUntil = now + ACTION_MOTION.meleeMs;
@@ -10954,7 +10970,7 @@ export class Game {
     if (attackVisual) {
       const primary = this.save.equipment.primary;
       attackVisual.weaponKind = primary?.id === "primary-cinder-pike" || primary?.name === "Cinder Pike" ? "cinder-pike"
-        : primary?.id === "primary-verge-cleaver" || primary?.name === "Verge Cleaver" ? "verge-cleaver" : isFourfoldDaggers(primary) ? FOURFOLD_DAGGERS.closeView.model /* a dagger in each hand (close-view-models.ts) */ : isDriversWhip(primary) ? "drivers-whip" /* the lash (close-view-models.ts heroDriversWhip) */ : isSentinelRig(primary) ? "sentinel-rig" /* the arms on her back (sentinel-rig.ts; close-view.ts draws them) */ : "salvage-blade";
+        : primary?.id === "primary-verge-cleaver" || primary?.name === "Verge Cleaver" ? "verge-cleaver" : isFourfoldDaggers(primary) ? FOURFOLD_DAGGERS.closeView.model /* a dagger in each hand (close-view-models.ts) */ : isDriversWhip(primary) ? "drivers-whip" /* the lash (close-view-models.ts heroDriversWhip) */ : isSentinelRig(primary) ? "sentinel-rig" /* the arms on her back (sentinel-rig.ts; close-view.ts draws them) */ : isTrephiningBlade(primary) ? "trephining-blade" /* trephining-blade-view.ts */ : "salvage-blade";
       const logicalNow = now - (this.presentationPausedMs || 0);
       const newCleaverMotion=attackVisual.weaponKind==='verge-cleaver'&&(!!swingKind||this.attackAction==='attack'&&this.closeViewActionEligible()); // the weighted swing: always the clocked three-step combo
       const primaryStep = attackVisual.weaponKind === 'verge-cleaver'
@@ -10989,20 +11005,26 @@ export class Game {
       { x: geometry.dx, y: geometry.dy },
       followCut ? 1 : 0,
     );
+    // The Trephining Blade (trephining-blade.ts): at a swing's contact her own blade decides blood or plain for the whole swing and
+    // pays the slash (the rise throws the crescent); the swing record keeps it, so its later hits and its Echo copies follow it.
+    const bladeSwing = swingCall?.kind === "trephining-blade" || (!swingCall && !committed && isTrephiningBlade(this.save.equipment.primary));
+    if (bladeSwing && swingCall && committed && swingCall.contact && !isEcho) { const hb = (profile.damage + (Number(committed.meleeBonus) || 0)) * (1 + (Number(committed.attackDamage) || 0)) * this.primaryMight() * this.emberScale(); committed.blood = bladeContact(this, now, Number(committed.primaryStep) || 1, swingCall.aim?.x ?? geometry.dx, swingCall.aim?.y ?? geometry.dy, hb * bladeDamageScale(this, true), !!committed.awakened); }
+    const bladeK = bladeSwing ? bladeDamageScale(this, committed && committed.blood != null ? committed.blood === 1 : bloodReady(this)) : 1;
     const cutShare = daggers ? FOURFOLD_DAGGERS.share : swingCall ? swingCall.share : lash ? lash.share : chop ? chop.share * rigBoost : rig ? rigBoost : Number(profile.share) || 1; // a swing step's share (melee-swing.ts PRIMARY_SWINGS); a plain swing's, its profile's (items.ts PRIMARY_PROFILES: the Salvage Blade's Focus boost)
     const contact = !swingCall || swingCall.contact, extra = swingCall ? PRIMARY_SWINGS[swingCall.kind].extraShare : 1; // once per swing: the Shadow Clone, the Echo, the awakened move (the Echo and the Clone scaled by the slower swing's cadence; the awakened move, every third swing, keeps its own weight)
     const pounce = isEcho || followCut || !hits.some((q) => !unharmablePerson(q)) ? 1 : pounceBonus(this, now);
     // The swing's physical damage on each foe it strikes (foe-independent until the Nanobot's scatter and the glyphs), before the
     // Wayfarer's damage scale; Triceratops Chop's spikes take their share of it (echoes.ts TRICERATOPS_CHOP).
-    const swingBoxing = committed?committed.boxing:(now < (this.boxingUntil || 0) ? BRAWLER["shadow-boxing"] : null), swingBase = (profile.damage + (committed?Number(committed.meleeBonus)||0:this.swingBonus(glyphs))) * (1 + (committed?Number(committed.attackDamage)||0:armorGlyphBonus(this.save).attackDamage)) * (isEcho ? echo.share : 1) * cutShare * pounce * (1 + (swingBoxing?.damage || 0)) * ((committed?committed.spellblade:this.spellbladeOn(now)) ? 1 + FIELD_PASSIVES.spellblade.damage : 1) * this.primaryMight() * this.emberScale(); /* release 515: Spellblade */ /* release 485: Shadow Boxing */ /* release 335: armor Volatile */ /* 2026-11-29: Might Mastery, Ember Form's share */
+    const swingBoxing = committed?committed.boxing:(now < (this.boxingUntil || 0) ? BRAWLER["shadow-boxing"] : null), swingBase = (profile.damage + (committed?Number(committed.meleeBonus)||0:this.swingBonus(glyphs))) * (1 + (committed?Number(committed.attackDamage)||0:armorGlyphBonus(this.save).attackDamage)) * (isEcho ? echo.share : 1) * cutShare * pounce * (1 + (swingBoxing?.damage || 0)) * ((committed?committed.spellblade:this.spellbladeOn(now)) ? 1 + FIELD_PASSIVES.spellblade.damage : 1) * this.primaryMight() * this.emberScale() * bladeK; /* the Trephining Blade: blood or plain, Kindled Blood, Martyr's Edge, Frenzy */ /* release 515: Spellblade */ /* release 485: Shadow Boxing */ /* release 335: armor Volatile */ /* 2026-11-29: Might Mastery, Ember Form's share */
     // One record of the swing's hit, read by meleeHitFoe for each foe it strikes (the whip's lingering S keeps it to strike later).
-    const strike = { glyphs, isEcho, echoShare: isEcho ? echo.share : 1, cutShare, base: swingBase, boxing: swingBoxing, committed, imbue: null, at: now, daggerKind, lash, rig };
+    const strike = { glyphs, isEcho, echoShare: isEcho ? echo.share : 1, cutShare, base: swingBase, boxing: swingBoxing, committed, imbue: null, at: now, daggerKind, lash, rig, blade: bladeSwing && !isEcho && committed?.blood === 1 };
     if (rig && !isEcho) { // sentinel-rig.ts: the chop's look, the cannon's pulse (a whole hit, its own share), the awakened slash
       if (chop) { noteRigChop(this, rigStep, now, geometry.dx, geometry.dy); for (const e of hits) noteRigHit(this, e, geometry.dx, geometry.dy); } else fireRigPulse(this, now, geometry.dx, geometry.dy, swingBase);
       if (chop && this.save.equipment.primary?.awakened) spawnEdgeSlash(this, geometry.x, geometry.y, geometry.dx, geometry.dy, chop, swingBase / Math.max(1e-6, chop.share));
     }
     if (whipS) whipS.hit = strike;
     for (const e of hits) this.meleeHitFoe(e, strike, now);
+    if (strike.blade && hits.length) bladeSlashHits(this, now, hits, swingBase / Math.max(1e-6, cutShare)); // Heartstring (awakened): the thread's foe
     if (daggerKind && nightHawkOn(this.save) && (swingCall || daggers)) { // night-hawk.ts: each cut sends a blackbird (a swing step: one a blade, sent at its contact; an Echo copy's cuts too); her own cuts channel the Wind Vortex's store
       if (swingCall) nightHawkCut(this, now, hits, swingBase, swingCall.aim?.x ?? geometry.dx, swingCall.aim?.y ?? geometry.dy, swingCall.contact ? Math.max(1, Number(swingCall.blades) || 1) : 0, hits.length > 0 && hawkFirstStrike(committed, Number(swingCall.blade) || 0));
       else nightHawkCut(this, now, hits, swingBase, geometry.dx, geometry.dy, 1, !isEcho);
@@ -11015,7 +11037,7 @@ export class Game {
     // Awakened primary: every third swing releases the weapon's own awakened move (awakened-arts.ts: Fissure, Returning blades,
     // Lance, Spell runes) from a normal hit (the crescent's base). The piercing crescent stays only as the fallback for a weapon
     // with no move of its own (none today) and carries the weapon's glyphs.
-    if (!isEcho && !followCut && contact && (committed?committed.awakened:this.save.equipment.primary?.awakened) && (this.awakenSwings = (this.awakenSwings || 0) + 1) % AWAKENED_ARTS.every === 0 && !awakenedSwing(this, now, { x: geometry.dx, y: geometry.dy }, (profile.damage + (committed?committed.meleeBonus:this.swingBonus(glyphs))) * (1 + (committed?committed.attackDamage:armorGlyphBonus(this.save).attackDamage)) * this.primaryMight() * (lash ? 1 : this.emberScale()) /* the whip's Cripple clones take Ember Form through their own link (drivers-whip.ts) */, hits))
+    if (!isEcho && !followCut && contact && !bladeSwing /* the Trephining Blade: Heartstring is its own (trephining-blade.ts) */ && (committed?committed.awakened:this.save.equipment.primary?.awakened) && (this.awakenSwings = (this.awakenSwings || 0) + 1) % AWAKENED_ARTS.every === 0 && !awakenedSwing(this, now, { x: geometry.dx, y: geometry.dy }, (profile.damage + (committed?committed.meleeBonus:this.swingBonus(glyphs))) * (1 + (committed?committed.attackDamage:armorGlyphBonus(this.save).attackDamage)) * this.primaryMight() * (lash ? 1 : this.emberScale()) /* the whip's Cripple clones take Ember Form through their own link (drivers-whip.ts) */, hits))
       this.projectiles.push({ id: `crescent-${now}`, x: this.player.x + .5 + geometry.dx * .4, y: this.player.y + .45 + geometry.dy * .4, dx: geometry.dx, dy: geometry.dy, speed: 9, life: .55, damage: Math.max(1, Math.round((profile.damage + (committed?committed.meleeBonus:this.swingBonus(glyphs))) * (1 + (committed?committed.attackDamage:armorGlyphBonus(this.save).attackDamage)) * .7)), damageType: "physical", path: "straight", age: 0, hits: {}, pierce: 6, glyphHost: "melee", crescent: true /* release 341: armor Volatile, as on the swing */ });
     const plan = !isEcho && !followCut && contact && !rig /* the rig's Echo glyphs are arms (sentinel-rig.ts) */ && echoPlan(glyphs);
     if (plan) {
@@ -11051,6 +11073,7 @@ export class Game {
       this.defeatEnemy(e);
     }
     if (!isEcho) this.landHit(e, Math.max(0, hpBefore - Math.max(0, e.hp)), now, "melee"); // on-hit Echoes (a glyph's Echo copy is not a new hit)
+    if (H.blade && !isEcho) bladeHit(this, e, Math.max(0, hpBefore - Math.max(0, e.hp)), now); // trephining-blade.ts: owed blood reclaimed; Kindled Blood's Searing Bleed
     glyphHit(this.glyphWorld(now), glyphs, e, dealt, { echo: isEcho });
     if (!isEcho && !scattered) this.bellToll(e, dealt + imbued, now); // 2026-11-11: Bell Toll
   }
@@ -11278,6 +11301,29 @@ export class Game {
     const logicalNow = now - (this.presentationPausedMs || 0), prior = recentHeroPresentation(p, logicalNow, p.x, p.y);
     v.poseMs = prior?.now ?? Math.max(0, logicalNow); if (prior) v.facingYaw = Math.atan2(Math.sin(prior.yaw), Math.cos(prior.yaw));
   }
+  // The Trephining Blade and the Injector (trephining-blade.ts TREPHINING_BLADE): the hooks its rules call. Runtime game.blade;
+  // saved playerRuntime.trephiningBlade.
+  bladeEquipped() { return isTrephiningBlade(this.save.equipment?.primary) && this.save.activeWeaponSlot !== "secondary"; }
+  bladeLadder() { return this.bladeEquipped(); } // weapon-arts.ts: the Blade's charge runs its own ladder
+  bladeHoldTick(dt, now, held) { return bladeLadderTick(this, dt, now, held); }
+  bladeRelease(now, held) { return bladeLadderRelease(this, now, held); }
+  bladeHitBase(now = this.lastUpdateNow || 0) { return this.plungeBase(now) * bladeDamageScale(this, true); } // one blood hit of the blade (the Undertow's power)
+  bladeBledOut() { this.message = "Martyr's Edge: the blade took the last of her blood."; }
+  bladeVisual(kind, now) { const p = this.player; this.cancelConsumeVisual("attack"); p.attackUntil = Math.max(p.attackUntil || 0, now + 360); const v = stampAttackVisual(p, "melee", 360, this.save.lastAim); if (v) { v.weaponKind = "trephining-blade"; v.bladeRitual = String(kind || ""); } }
+  // One blow of the blade's own effects (physical): crescents, veins, Heartstring (`proc`: the weapon's glyphs and on-hit), bleeds and vein ticks (not).
+  bladeBlow(e, amount, now, context = {}) {
+    if (!e || e.dead || e.untargetable || unharmablePerson(e) || !(amount > 0)) return 0;
+    const proc = context.proc === true, glyphs = this.glyphLoadout("melee"), before = Math.max(0, e.hp);
+    const dealt = Math.max(1, Math.round(proc ? glyphDamage(glyphs, e, amount * vulnScale(e, now), {}, now) : amount * vulnScale(e, now)));
+    alertEnemy(e); e.hp -= wayfarerDamage(dealt); const actual = Math.max(0, before - Math.max(0, e.hp));
+    e.hitFlash = Math.max(e.hitFlash || 0, proc ? .16 : .06); if (context.stun > 0) e.hitStun = Math.max(e.hitStun || 0, e.boss || e.eliteId ? context.stun * .25 : context.stun);
+    if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
+    this.astralPlayerHit(e, actual);
+    if (actual > 0 && proc) { glyphHit(this.glyphWorld(now), glyphs, e, dealt, { echo: false, origin: { x: context.x ?? e.x + .5, y: context.y ?? e.y + .45 } }); this.landHit(e, actual, now, (this._bladeSrc ||= { melee: true, glyphHost: "melee", rr: 0 })); }
+    return actual;
+  }
+  injectorOn() { return isInjector(this.save.equipment?.secondary); }
+  injectorShot(shot) { return injectorShot(this, shot); } // tool-shots.ts: every second Injector shot an ampoule
   // The Architect's Compass (architects-compass.ts ARCHITECTS_COMPASS): the hooks its rules call. Runtime game.compass; never saved.
   compassEquipped() { return isCompassItem(this.save.equipment?.primary) && this.save.activeWeaponSlot !== "secondary"; }
   compassBlocked(now = this.lastUpdateNow || 0) { return this.moonbeamBlocked(now); }
@@ -11319,6 +11365,8 @@ export class Game {
     v.poseMs = prior?.now ?? Math.max(0, logicalNow); if (prior) v.facingYaw = Math.atan2(Math.sin(prior.yaw), Math.cos(prior.yaw));
   }
   forgeCompass() { const r = forgeCompass(this.save, (item) => this.storeFoundGear(item)); this.message = r.message; return r; }
+  forgeBlade() { const r = forgeBlade(this.save, (item) => this.storeFoundGear(item)); this.message = r.message; return r; }
+  forgeInjector() { const r = forgeInjector(this.save, (item) => this.storeFoundGear(item)); this.message = r.message; return r; }
   forgeGreatbow() { const r = forgeGreatbow(this.save, (item) => this.storeFoundGear(item)); this.message = r.message; return r; }
   forgeMoonbeam() { const r = forgeMoonbeam(this.save, (item) => this.storeFoundGear(item)); this.message = r.message; return r; }
   // The load's one-time gifts (the constructor's [journal id, text] pairs): a Journal line each, and shown after loadArea, ahead of
@@ -11934,7 +11982,7 @@ export class Game {
   turnShot(q, now) { return turnShot(this, q, now); }
   aegisReflect(now) { return aegisReflect(this, now); }
   reflectBlow(foe, n, now = this.lastUpdateNow || 0) { return reflectBlow(this, foe, n, now); }
-  perfectParry(now = this.lastUpdateNow || 0, foe = null) { return perfectParry(this, now, foe); }
+  perfectParry(now = this.lastUpdateNow || 0, foe = null) { if (this.blade) bladeCounter(this); return perfectParry(this, now, foe); }
   castBrawler(spell, cds, key, now = this.lastUpdateNow || 0) { return castBrawler(this, spell, cds, key, now); }
   // The Aether Orrery (tool-forms.ts): its power is spell power (Focus and magic bonus, SPELL_POWER) for ORRERY.base, times the
   // tool's glyph damage and the Pairing's and armor's spell damage. orreryStrike lands one of its pulses or contact hits on a
@@ -13592,7 +13640,7 @@ export class Game {
     if (!((this._watcherOddIn = (Number(this._watcherOddIn) || 0) - Math.max(0, Number(dt) || 0)) > 0)) { this._watcherOddIn = WATCHER_HIDDEN.every; watcherOddLines(this.save); } // the Watcher's arc, step 9: a hidden condition met leaves one odd line (every `every` s of play, never per frame)
     reconcileAstralCompanions(this);
     this.syncAstralRiders();
-    const p = this.player; let hpStart = p.hp; // the frame's health baseline: what it loses below this is damage (lowered to the health ceiling below: a clamp is not damage)
+    this._bloodPaid = 0; const p = this.player; let hpStart = p.hp; // the frame's health baseline: what it loses below this is damage (lowered to the health ceiling below: a clamp is not damage)
     this._parryHit = false; this._gourdParry = false; this._moonbeamParry = false; this._parryFoe = null; this._parryBack = false; this._reflectFoe = null; this._parryShot = false; this._parryBolt = false; this._parryCarried = 0; // Power Aegis: the blows of this frame (parryBlow)
     if (this.ordinaryCloseViewBody()) this._hurtVisualWitness = false;
     this._consumeVisualAcceptedHp = null;
@@ -13656,6 +13704,7 @@ export class Game {
     if (this.carbine) this.tickCarbine(dt, now, !!input.held?.(this.carbine.charge?.action || (this.carbine.pending?.on && this.carbine.pending.action) || "tool")); // the Carbine: its charge, afterglow and Continuous Assault's lasers
     if (this.moonbeam || this.moonbeamEquipped()) { moonbeamState(this); tickMoonbeam(this, dt, now, input); }
     if (this.compass || this.compassEquipped()) { compassState(this); tickCompass(this, dt, now, input); } // the Architect's Compass: its blocks, spires, worms and her footing on them
+    if (this.blade || this.bladeEquipped() || this.injectorOn()) { bladeState(this); tickBlade(this, dt, now); } // trephining-blade.ts: Owed blood, the Ward, Kindled Blood, crescents, veins, threads, bleeds, ampoules and puddles
     if (this.greatbow || this.greatbowEquipped()) { greatbowState(this); tickGreatbow(this, dt, now, input); } // the Greatbow: its world runs on (marks, rain, fire) even when swapped away
     if (this.gourd || this.gourdEquipped()) { gourdState(this); tickGourd(this, dt, now, input); } // the Bender's Gourd: its fists, ward, tiers, vortex, clap and Slipstream (benders-gourd.ts)
     if (this.quandrix) tickQuandrix(this, dt, now, !!input.held?.((this.quandrix.hold.on ? this.quandrix.hold.action : this.quandrix.press.action) || "attack")); // the Quandrix Staff: its hands, the Mage's Hand fist and the awakened slam
@@ -14089,6 +14138,7 @@ export class Game {
     if (this.save.watcher?.mantle) this.mantleFrame(dt); // the Watcher's arc, step 10: the Mantle holds the shots that come near before they land (watcher-mantle.ts)
     this.riderUp(); // release 748: hostile shots, blasts and auras meet the rider where drawn
     if(!fellIntoHazard&&this.projectiles.length)this.projectiles = advanceEnemyProjectileBehaviors(this.projectiles,p,dt,{cap:this.area==="dungeon"?32:64});
+    const amps = (this._ampoules ||= []); amps.length = 0; if (this.blade) for (const q of this.projectiles) if (q.ampoule) amps.push(q); // the Injector's ampoules in flight (trephining-blade.ts): one that leaves the list below bursts where it stopped
     if(!fellIntoHazard&&this.projectiles.length)this.projectiles = updateProjectiles(
       this.projectiles,
       this.enemies,
@@ -14118,6 +14168,7 @@ export class Game {
       wayfarerDamage, // Tim 2026-11-11: the Wayfarer's shots land at WAYFARER_DAMAGE.scale (hostile shots never reach foes)
       this.shotOccluder(), // Close View only: raised ground stops the Wayfarer's shots (tool-forms.ts RANGED_OCCLUSION)
     );
+    for (let i = 0; i < amps.length; i++) { const q = amps[i]; if (q.dead || !this.projectiles.includes(q)) injectorBurst(this, q); } amps.length = 0; // an ampoule ended: its puddle where it stopped
     for(const fx of this.effects)if(fx.hostile&&!fx.hitPlayer&&Math.hypot(p.x+.5-fx.x,p.y+.52-fx.y)<=fx.radius){fx.hitPlayer=true;const safe=sanctuary&&Math.hypot(p.x-sanctuary.x,p.y-sanctuary.y)<sanctuary.radius;if(!safe&&!this.statueCalm&&now>(p.invulnerableUntil||0)){const owner=fx.ownerId?this.enemies.find(q=>q.id===fx.ownerId)||null:null;p.hp-=Math.max(1,Math.ceil(fx.damage*damageTakenScale(this.save,this.guardRemaining>0,characterStats(this.save),this.vortexCut(owner))));this.noteHurtVisualImpact();this.parryBlow(owner,now,fx.damage);p.invulnerableUntil=now+700}} // Power Aegis: a blast goes back to whoever loosed it
     const hammerState=this.resolveHammerfallStartup(),hammerObserved=hammerState.status==='pending'?hammerState.effect:null;this._hammerfallObserved=hammerObserved;
     if(this.effects.length)this.tickHammerClaps(dt); // the awakened Hammerfall's clap: its closing lines draw foes in (brawler-spells.ts HAMMER_CLAP.pull)
@@ -14332,6 +14383,7 @@ export class Game {
       if (wave && (onBoard || this.swimming)) { const c = waveCrest(wave, this.seaHazards.clock); if (c.pos !== null && wave.warned !== c.cycle) { wave.warned = c.cycle; this.message = "A rogue wave sweeps across the sea. Burst through it (dodge) or brace!"; } }
       if (onBoard && this.seaHazards.whirlpools.some((v) => Math.hypot(v.x - p.x - .5, v.y - p.y - .7) < v.radius) && now > (this.whirlMessageAt || 0)) { this.whirlMessageAt = now + 9000; this.message = "A maelstrom has the skiff. Row hard for the rim!"; }
     }
+    if (this._bloodPaid > 0) { hpStart = Math.max(p.hp, hpStart - this._bloodPaid); this._bloodPaid = 0; } // trephining-blade.ts: her own blood price is never damage taken (no Ink Shield refund, Aegis, wrath or hurt)
     const astralRawLoss=Math.max(0,hpStart-p.hp);
     // Aboard, the hull takes its share of every hit; a hull at zero sinks the skiff (it returns to its home dock).
     if (this.area === "overworld" && aboard(this.save) && p.hp < hpStart) {
@@ -14342,6 +14394,7 @@ export class Game {
     const preSoak = p.hp; // Impact Crater's wrath (weapon-arts.ts noteArtHurt): what the rig's or the robot's plating soaks counts as damage taken
     if (striderRiding(this.save) && p.hp < hpStart) { const r = striderAbsorb(this, hpStart - p.hp); p.hp = hpStart - r.kept; } // the Strider Rig's plating takes its share (strider-rig.ts STRIDER_RIG.plate); at 0 it breaks and sets her down
     if (this.mechUp() && p.hp < hpStart) { const r = mechAbsorb(this.save, hpStart - p.hp); p.hp = hpStart - r.kept; if (r.broke) this.message = MECH_NOTES.broke(); else if (r.stripped) this.message = MECH_NOTES.stripped(mechEmpowered(this.save)); } // release 599: re-forging takes time // release 317; 383: re-forged from iron
+    if (this.blade && p.hp < hpStart && !fellIntoHazard) p.hp = hpStart - bladeAbsorb(this, hpStart - p.hp); // the Clotted Ward, then Overflow (trephining-blade.ts)
     const soaked = Math.max(0, p.hp - preSoak);
     this._astralDamagePending=false;
     // Drain healing is settled only after the existing hull mitigation, never from intercepted damage.
@@ -14369,6 +14422,7 @@ export class Game {
     if (fieldOn(this.save, "sanctum") && p.hp > 0 && this.inOwnField()) { const S = FIELD_PASSIVES.sanctum; if (p.hp < hpStart && !fellIntoHazard) p.hp = hpStart - (hpStart - p.hp) * (1 - S.guard); p.hp = Math.min(this.save.maxHp, p.hp + this.save.maxHp * S.mend * dt); }
     if (this.nightHawk && p.hp < hpStart && !fellIntoHazard && !(now < (this.aegisUntil || 0))) p.hp = nightHawkHurt(this, hpStart, p.hp); // night-hawk.ts: the Wind Vortex takes its share off and stores it
     if (this.weaponArts?.hold?.on && !fellIntoHazard && !(now < (this.aegisUntil || 0))) noteArtHurt(this, Math.max(0, hpStart - p.hp) + soaked); // Impact Crater: damage taken while it charges (after mitigation) stores wrath
+    if (this.blade && p.hp < hpStart && !fellIntoHazard) bladeStruck(this); // trephining-blade.ts: struck, the reclaim rises and the blow takes a third of the Owed pool
     this.tickHotSprings(dt, p.hp < hpStart || !!fellIntoHazard, now); // the healing hot springs (HOT_SPRINGS): after every blow and guard of the frame
     const hurtVisualAccepted = !!this._hurtVisualWitness && p.hp > 0 && p.hp < hpStart && !fellIntoHazard && !this.fallen && !(now < (p.stunnedUntil || 0));
     this._hurtVisualWitness = null;

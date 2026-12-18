@@ -67,7 +67,7 @@ test('the table: one window and one bonus, the weapon arts\' own, and the arts\'
   assert.equal(ladderPerfect(1.99, 2, 2.8), false); assert.equal(ladderPerfect(2, 2, 2.8), true); assert.equal(ladderPerfect(2 + P.width, 2, 2.8), true); assert.equal(ladderPerfect(2.31, 2, 2.8), false);
   assert.equal(ladderPerfect(NaN, 2, 2.8), false);
   // the modules read the table: no window of their own
-  for (const f of ['mage-master', 'night-hawk', 'extinction', 'architects-compass', 'moonbeam', 'greatbow', 'tool-forms']) {
+  for (const f of ['mage-master', 'night-hawk', 'extinction', 'architects-compass', 'moonbeam', 'greatbow', 'tool-forms', 'trephining-blade']) {
     const src = readFileSync(new URL(`../src/${f}.ts`, import.meta.url), 'utf8'); assert.match(src, /from ["']\.\/charge-ring\.ts["']/, `${f} reads charge-ring.ts`); }
   const build = readFileSync(new URL('../scripts/build.mjs', import.meta.url), 'utf8'), sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8'), pg = readFileSync(new URL('../proving-ground/sw.js', import.meta.url), 'utf8');
   assert.ok(build.includes("'charge-ring'")); assert.ok(sw.includes('./src/charge-ring.js?v=')); assert.ok(pg.includes('../src/charge-ring.js?v='));

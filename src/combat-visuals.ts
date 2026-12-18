@@ -1,6 +1,7 @@
 import { drawMoonbeamEffects } from './moonbeam-view.ts';
 import { drawGreatbowEffects } from './greatbow-view.ts';
-import { drawCompassEffects, drawCompassRing } from './architects-compass-view.ts'; // the Architect's Compass (2026-12-12) // the Greatbow (2026-12-09)
+import { drawCompassEffects, drawCompassRing } from './architects-compass-view.ts';
+import { drawBladeEffects, drawBladeRing } from './trephining-blade-view.ts'; // the Trephining Blade and the Injector (2026-12-17) // the Architect's Compass (2026-12-12) // the Greatbow (2026-12-09)
 // Body only: capture can lift the same silhouette while rings, targeting and attack geometry retain their owners.
 function drawShadowBody(ctx,x,y,s){
     ctx.fillStyle = "#1b1030"; ctx.beginPath(); ctx.moveTo(x - s * .24, y + s * .34); ctx.quadraticCurveTo(x - s * .28, y - s * .1, x - s * .12, y - s * .2); ctx.lineTo(x + s * .12, y - s * .2); ctx.quadraticCurveTo(x + s * .28, y - s * .1, x + s * .24, y + s * .34); ctx.closePath(); ctx.fill(); // cloak
@@ -60,7 +61,7 @@ export const TRICERATOPS_HORN_TRAIL = Object.freeze({ length: .95, width: .07, f
 // A horn shot is drawn where it leaves the horns, settling onto its path (its visual launch); other shots where they are.
 export const shotDrawPoint = (p) => p?.triceratopsHorn && p.visualLaunch ? projectileVisualPoint(p, 0) : p;
 export const hornScreenLift = (p) => p?.triceratopsHorn ? Math.max(0, (Number(p.visualHeight) || 0) - TRICERATOPS_HORN_TRAIL.feet) : 0;
-export const standardProjectile = (p) => !p.knife && !p.arcWave && !p.fireBomb && !p.shard && !p.orrery && !p.kneecap; // Kneecapper: drawn by drawCrippleSpells
+export const standardProjectile = (p) => !p.knife && !p.arcWave && !p.fireBomb && !p.shard && !p.orrery && !p.kneecap && !p.injector; // the Injector's bolts and ampoules: drawn by trephining-blade-view.ts // Kneecapper: drawn by drawCrippleSpells
 export const standardProjectileColor = (p) => p.aegisReflected ? "#ffd36b" /* Power Aegis: a blow sent back (brawler-spells.ts PARRY_LOOK.spark) */ : p.hostile ? (p.morphOrb?"#ff7be6":p.morphBarb?"#9a62b0":p.path==="grenade"?"#e36b4f":p.path==="arc"?"#f0c66e":p.homingTurnRate?"#b7ce83":p.splitAfter!=null?"#ef9b70":"#d28af0") : p.triceratopsHorn ? TRICERATOPS_HORN_VISUAL.color : p.droneRocket ? "#ff8a3d" : p.carbine ? (p.shadow ? "#b48cff" : "#7fe7ff") /* the Carbine's beam (tool-forms.ts CARBINE.colors.beam; the Shadow Clone's in CLONE_CARBINE.colors.beam) */ : p.damageType === "magic" ? "#9fe8db" : "#d6b276";
 // Both views' effects pass. Every charge ring is drawn last, over every effect (CHARGE_RING_PASS: the modules leave their rings to
 // drawChargeRings while it is set), so a charge reads however busy the fight (2026-12-16).
@@ -143,6 +144,7 @@ function rangedEffects(ctx,game,width,height,projectedShots=null) {
   drawQuandrix(ctx, game, toScreen, s, t, projectedShots); // the Quandrix Staff: hands, the fist, the slam, suction and the ring
   drawMoonbeamEffects(ctx, game, toScreen, s, projectedShots);
   drawGreatbowEffects(ctx, game, toScreen, s, projectedShots);
+  drawBladeEffects(ctx, game, toScreen, s, t, projectedShots); // the Trephining Blade: crescents, the Ward, the Undertow's veins, Kindled Blood, Heartstring, bleeds, ampoules, its ring
   drawCompassEffects(ctx, game, toScreen, s, projectedShots); // the Architect's Compass: tiles, the upheaval, the beam, cables and roots, briars, seeds, rocks, its ring // the Greatbow: arrows, rain, fire, marks, bleeding
   drawGourd(ctx, game, toScreen, s, t, projectedShots); // the Bender's Gourd: ripples, fists, the ward, the vortex, the clap and Slipstream's trail
   drawStrider(ctx, game, toScreen, s, t, projectedShots); // the Strider Rig: its rockets' telegraphs, rockets, bullets and the burst dodge's jet (Close View: a lifted jet)
@@ -261,7 +263,7 @@ export function drawChargeRings(ctx, game, width, height) {
   RV.w = width; RV.h = height; RV.s = Math.round(Math.max(28, Math.min(44, width / 12))); RV.px = p.x; RV.py = p.y;
   const s = RV.s, t = performance.now() / 1000;
   drawArtRing(ctx, game, ringToScreen, s, t); drawMageRing(ctx, game, ringToScreen, s, t); drawHawkRing(ctx, game, ringToScreen, s, t); drawExtinctionRing(ctx, game, ringToScreen, s, t);
-  drawCompassRing(ctx, game, ringToScreen, s); drawOrreryRing(ctx, game, ringToScreen, s, t); drawMoonRing(ctx, game, ringToScreen, s, t); drawBowRing(ctx, game, ringToScreen, s, t);
+  drawCompassRing(ctx, game, ringToScreen, s); drawOrreryRing(ctx, game, ringToScreen, s, t); drawMoonRing(ctx, game, ringToScreen, s, t); drawBowRing(ctx, game, ringToScreen, s, t); drawBladeRing(ctx, game, ringToScreen, s, t);
 }
 
 // The Rite of Ascendancy (ascendancy.ts): a band of flame along the section's four edges while the rite burns. Only the flames on

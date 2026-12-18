@@ -470,6 +470,21 @@ const PRIMARY_CUTS = Object.freeze([
   Object.freeze({ yawA:-.85, yawB:-1.25, pitchA:.16, pitchB:.42, side:-.18, twist:-.18 }),
   Object.freeze({ yawA:.08, yawB:-.45, pitchA:-.12, pitchB:-.55, side:-.04, twist:.06 }),
 ]);
+// The Trephining Blade's three cuts (trephining-blade.ts; Tim, 2026-12-17; reworked 2026-12-18 when the cuts never moved her arm):
+// the Blade is gripped on the weapon socket (close-view-player-presentation.ts closeViewHandRoles: rightSocket), so its cuts solve
+// that arm, and the blade follows the live swing's own angle (close-view.ts action.bladeAngle, the same angle the slash streak is drawn from), so
+// the tip sweeps where the streak is: a cut, a cut back, then a rising slash from low to high. Per step: `height` the hand's height
+// against the shoulder line at the start and end of the cut (in arm reaches), `pitch` the blade's climb (radians) at each end,
+// `radius` the hand's distance out from the chest (in reaches), `twist` the torso's turn with the blade (a share of its angle),
+// `lean` the chest's bow into the cut, `roll` the wrist's turn of the blade about its own length (radians) so that its curved,
+// serrated cutting edge leads the stroke and the spine trails (Tim, 2026-12-18: "you can't be hitting people with a non cutting
+// edge"): the cut back turns the blade over. Presentation only.
+export const BLADE_CUTS = Object.freeze([
+  Object.freeze({ height: Object.freeze([-.30, -.26]), pitch: Object.freeze([.06, .02]), radius: .66, twist: .34, lean: .10, roll: 0 }),
+  Object.freeze({ height: Object.freeze([-.24, -.30]), pitch: Object.freeze([.02, .08]), radius: .66, twist: .34, lean: .08, roll: Math.PI }),
+  Object.freeze({ height: Object.freeze([-.66, .30]), pitch: Object.freeze([-.80, .95]), radius: .62, twist: .26, lean: .16, roll: .7 }),
+]);
+export const BLADE_POSE = Object.freeze({ yawSign: 1, yawOffset: 0, pitchSign: 1, sideSign: 1 }); // the source-space frame (probed)
 function rotateY(pose,node,angle){const o=node*10+3,s=Math.sin(angle/2),c=Math.cos(angle/2),x=pose[o],y=pose[o+1],z=pose[o+2],w=pose[o+3];pose[o]=x*c-z*s;pose[o+1]=y*c+w*s;pose[o+2]=z*c+x*s;pose[o+3]=w*c-y*s;}
 // The Cinder Pike's three thrusts (close-view-hero primaryPose). Per step: the shaft's yaw and pitch (radians, model space),
 // its height and the drive forward (shares of arm reach), a sideways offset, and how far the lunge opens. Presentation only:
@@ -648,6 +663,25 @@ function primaryPose(state,pose,profile,p,step=1){
     state.primaryGripResidual=solveArm(state,pose,false,t,yaw,pitch);state.clip='derived-onehand-gladius';
   }
   state.clipTime=p;state.primaryStep=step;
+}
+
+// The Blade's cut (BLADE_CUTS): solved on a copy at full commitment, then blended over the carry by `commit` (0 at rest, 1 through
+// the cut); `angle` is the blade's angle from her facing (radians, the swing's own), `along` how far through the cut (0..1).
+function bladeCutPose(state,pose,angle,commit,along,step=1){
+  step=Number.isInteger(step)&&step>=1&&step<=3?step:1;const C=BLADE_CUTS[step-1],P=BLADE_POSE,o=state.other;
+  if(!(commit>0)){state.primaryGripResidual=0;state.clip='derived-blade-cut';state.clipTime=0;state.primaryStep=step;return;}
+  o.set(pose);
+  const tw=Math.max(-.7,Math.min(.7,angle*C.twist))*P.sideSign;rotateY(o,27,tw*.55);rotateY(o,24,tw*.45);rotateX(o,24,C.lean);rotateX(o,27,C.lean*.5);
+  build(state.asset,state,o);
+  const g=state.global,ls=12*16,rs=22*16,re=21*16,rw=18*16,t=state.primaryTarget;
+  const reach=hypot3(g[re+12]-g[rs+12],g[re+13]-g[rs+13],g[re+14]-g[rs+14])+hypot3(g[rw+12]-g[re+12],g[rw+13]-g[re+13],g[rw+14]-g[re+14]);
+  const cx=(g[ls+12]+g[rs+12])/2,cy=(g[ls+13]+g[rs+13])/2,cz=(g[ls+14]+g[rs+14])/2,u=clamp(along),h=C.height[0]+(C.height[1]-C.height[0])*u,pitch=C.pitch[0]+(C.pitch[1]-C.pitch[0])*u;
+  const sx=Math.sin(angle)*P.sideSign,sz=Math.cos(angle),r=C.radius*reach*Math.cos(Math.max(-1.2,Math.min(1.2,pitch))*.35);
+  t[0]=cx+sx*r;t[1]=cy+h*reach;t[2]=cz+sz*r;
+  state.primaryGripResidual=solveArm(state,o,false,t,P.yawSign*angle+P.yawOffset,P.pitchSign*pitch);
+  if(C.roll)rotateX(o,16,C.roll); // the weapon socket's own +X is the blade's length: turned about it, the edge faces the stroke
+  blend(pose,o,commit);build(state.asset,state,pose);
+  state.clip='derived-blade-cut';state.clipTime=u;state.primaryStep=step;
 }
 
 function cleaverFourPose(state,pose,p,stage){
@@ -2147,7 +2181,7 @@ export function sampleCloseViewHero(asset, state, input, out) {
   const action=input.action,p=clamp(Number(action?.phase)||0),knocked=action?.kind==='hit'&&action.profile==='knockdown';
   // Accepted action progress, not wall-clock idle breathing, owns every action blend.
   const hammerAction=action?.kind==='melee'&&action.profile==='hammer';
-  const timedPrimary=action?.kind==='melee'&&['melee','cinder-pike','verge-cleaver','fist','fistCharge','gourd'].includes(action.profile)&&Number.isFinite(action.poseMs),timedAction=action?.kind==='dodge'||timedPrimary;
+  const timedPrimary=action?.kind==='melee'&&['melee','cinder-pike','verge-cleaver','trephining-blade','fist','fistCharge','gourd'].includes(action.profile)&&Number.isFinite(action.poseMs),timedAction=action?.kind==='dodge'||timedPrimary;
   const idleMs=timedAction&&Number.isFinite(action.poseMs)?action.profile==='fistCharge'||action.profile==='gourd'&&action.gourdMove==='hold'?action.poseMs:action.poseMs+p*(Number(action.durationMs)||(timedPrimary?240:260)):input.nowMs;
   const chestOpening=action?.kind==='interact'&&action.profile==='chest-open';
   const shovelDigging=action?.kind==='interact'&&(action.profile==='shovel-dig'||action.profile==='iron-shovel-dig');
@@ -2167,7 +2201,7 @@ export function sampleCloseViewHero(asset, state, input, out) {
   const bowHeld=(input.heldProfile==='greatbow'||input.heldProfile==='greatbow-drawn')&&!knocked&&action?.kind!=='death'&&action?.kind!=='dodge'; // the Greatbow: its own carry and draw (greatbowPose, after the gait)
   const hammerHeld=input.heldProfile==='sky-hammer'&&!knocked&&action?.kind!=='death'&&action?.kind!=='dodge'; // the Sky Crash's own carry, slam and raise (skyHammerPose)
   const whipAction=action?.kind==='melee'&&action.profile==='melee'&&input.heldProfile==='drivers-whip'&&!action.weaponArt&&!action.awakenedArt; // drivers-whip.ts: a lash's throw (whipLashPose)
-  const primaryAction=action?.kind==='melee'&&!action.weaponArt&&['cinder-pike','verge-cleaver'].includes(action.profile)?action.profile:null,heldPrimary=['cinder-pike','verge-cleaver'].includes(input.heldProfile)?input.heldProfile:null,
+  const primaryAction=action?.kind==='melee'&&!action.weaponArt&&['cinder-pike','verge-cleaver','trephining-blade'].includes(action.profile)?action.profile:null,heldPrimary=['cinder-pike','verge-cleaver','trephining-blade'].includes(input.heldProfile)?input.heldProfile:null,
     meleeMotion=action?.kind==='melee'?sampleMeleeActionPose(action.meleeAction??(action.profile==='fist'&&!action.awakenedArt&&[1,2,3].includes(action.fistStep)?FIST_DESCRIPTORS[FIST_MOVES[action.fistStep]]:null)/* a fist record with no contact descriptor: the chain's own timing */,p,action?.primaryStage?.step??action?.primaryMotion?.step??action?.primaryStep??action?.fistStep,action?.fistLead):null;
   let clip = null, weight = 0, time = 0, dx = 0, dz = 0, aerialCast = false;
   state.clip = speed > 2.8 ? 'Run' : speed > 0 ? 'Walk' : 'Idle'; state.clipTime = phase;
@@ -2193,6 +2227,7 @@ export function sampleCloseViewHero(asset, state, input, out) {
   else if(carryProfile==='verge-cleaver'&&(!primaryStage||primaryStage.kind==='cleaver-four'))cleaverFourPose(state,state.pose,primaryAction?p:0,primaryStage);
   else if(hammerHeld)skyHammerPose(asset,state,state.pose,action?.kind==='melee'?(action.weaponArt==='impact-crater'?.34+.66*p:action.weaponArt?-1:p):-1,clamp(Number(input.artCharge)||0),input.reducedMotion); // sky-hammer.ts: carried over the shoulder, slammed, raised by Impact Crater's charge
   else if(whipAction)whipLashPose(asset,state,state.pose,[1,2,3].includes(action.primaryStep)?action.primaryStep:1,p,input.reducedMotion);
+  else if(primaryAction==='trephining-blade'&&Number.isFinite(action.bladeAngle))bladeCutPose(state,state.pose,action.bladeAngle,clamp(Number(action.bladeCommit)||0),clamp(Number(action.bladeAlong)||0),action.primaryStep);
   else if(primaryAction)primaryPose(state,state.pose,primaryAction,p,action.primaryStep);
   else if(heldPrimary)primaryPose(state,state.pose,heldPrimary,0);
   else state.primaryGripResidual=0;

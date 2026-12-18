@@ -20,7 +20,8 @@ import { CRIPPLE } from "./cripple.ts"; // the Cripple stack cap Extinction doub
 import { SKY_HAMMER } from "./sky-hammer.ts"; // the Sky Crash's art (2026-11-30)
 import { BROIL } from "./sentinel-rig.ts";
 import { ARCHITECTS_COMPASS } from "./architects-compass.ts"; // Earth Mother (2026-12-12): the Compass's passive
-import { GREATBOW } from "./greatbow.ts"; // the Greatbow's passive (2026-12-09)
+import { GREATBOW } from "./greatbow.ts";
+import { TREPHINING_BLADE } from "./trephining-blade.ts"; // the Trephining Blade's two passives (2026-12-17); read lazily (getters) // the Greatbow's passive (2026-12-09)
 import { BENDERS_GOURD } from "./benders-gourd.ts"; // the Bender's Gourd's passive (2026-12-08)
 import { PYROMANCER } from "./pyromancer.ts";
 import { NIGHT_HAWK } from "./night-hawk.ts"; // Night Hawk, the Fourfold Daggers' blackbird passive (2026-12-12); read lazily (a getter)
@@ -131,6 +132,11 @@ TOOL_FORMS["mage-master"] = { name: "Mage Master", get text() { const M = MAGE_M
 // Night Hawk (Tim, 2026-12-12; night-hawk.ts NIGHT_HAWK): the Fourfold Daggers' blackbird passive. A getter, as Mage Master's.
 TOOL_FORMS["night-hawk"] = { name: "Night Hawk", get text() { const H = NIGHT_HAWK, B = H.bands, S = H.shield, V = H.volley, T = H.tornado;
   return `With the Fourfold Daggers: every cut sends a blackbird diving on what you strike (${Math.round(H.dive.share * 100)}% of the cut; Echo copies send theirs too; up to ${H.dive.cap} diving at once). ${ARM.split(";")[0]}; then hold Attack. Every release spends the charge. Let go before ${B.small} s for the Wind Vortex: for ${S.seconds} s you take ${Math.round(S.reduction * 100)}% less damage, and it stores what it stops and ${Math.round(S.through * 100)}% of what gets through (up to ${Math.round(S.storeCap * 100)}% of your maximum health); each cut that strikes channels ${Math.round(S.channel.share * 100)}% of the store into the foe (at most ${S.channel.cap}x the cut). Let go from ${B.small} s for the Blackbird Volley: ${V.count} birds in a staggered rank ${V.width} tiles wide fly ${V.range} tiles, piercing every foe (${V.min}x to ${V.max}x a hit, the longer you held). Hold to ${B.full} s (it releases itself at ${B.max} s) for the Tornado Flock: ${T.birds} blackbirds sweep in from four sides and circle ${T.radius + T.grow} tiles round you, striking every foe inside every ${T.tick} s, then scatter outward through your foes; with Blade Stream held its blade storm fires too, ${T.grow} tile wider. With the Wind Vortex up the flock follows you for ${T.shielded.linger} s, ${T.shielded.damage}x harder. Gathered Breath reaches each band sooner. Nothing with any other weapon. Scales with Might.`; } };
+// The Trephining Blade's passives (Tim, 2026-12-17; trephining-blade.ts TREPHINING_BLADE.martyr / .lastEmber). Getters, as Night Hawk's.
+TOOL_FORMS["martyrs-edge"] = { name: "Martyr's Edge", get text() { const T = TREPHINING_BLADE, M = T.martyr;
+  return `With the ${T.name}: the reins come off. Its blood costs no longer stop at ${Math.round(T.blood.floor * 100)}% of your health: they can kill you (the health bar flashes when your next cut would), and your swings always carry blood. Instead of going plain when you run low, the blade grows hungrier: no bonus above ${Math.round(M.none * 100)}% health, rising to +${Math.round(M.max * 100)}% damage at ${Math.round(M.full * 100)}% and below. Nothing with any other weapon.`; } };
+TOOL_FORMS["last-ember"] = { name: "Last Ember", get text() { const T = TREPHINING_BLADE;
+  return `With the ${T.name}: below ${Math.round(T.lastEmber.below * 100)}% of your maximum health, Kindled Blood (the full charge) costs no health. Its cooldown still holds. Nothing with any other weapon.`; } };
 // Rapid Reload (Tim, 2026-11-19; hit-cast-passives.ts RAPID_RELOAD): every charged release counts, whatever the tool or weapon.
 TOOL_FORMS["rapid-reload"] = { name: "Rapid Reload", text: PASSIVE_TEXT["rapid-reload"], rules: RAPID_RELOAD };
 export const FIELD_KEYS = Object.keys(FIELD_PASSIVES).map((id) => `field:${id}`);
