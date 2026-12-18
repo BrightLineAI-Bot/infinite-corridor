@@ -73,7 +73,9 @@ export function ensureTrephiningBlade(save){
   const raw=nunPlain(save.trephiningBlade)?save.trephiningBlade:{};
   if(Number.isInteger(raw.v)&&raw.v>1){save.trephiningBlade=raw;return raw;}
   const n=(v)=>Math.max(0,Math.min(1e6,Math.floor(Number(v)||0)));
-  save.trephiningBlade={...raw,v:1,unlocked:raw.unlocked===true,forged:n(raw.forged),injectorForged:n(raw.injectorForged),find:nunchakuFindRecord(raw.find)};
+  // 2026-12-18 (injector-find.ts): the Injector has its own find. A journey whose reliquary was opened before the split (it gave both)
+  // keeps the Injector's recipe: `injectorUnlocked` absent and `unlocked` true reads as true.
+  save.trephiningBlade={...raw,v:1,unlocked:raw.unlocked===true,forged:n(raw.forged),injectorForged:n(raw.injectorForged),find:nunchakuFindRecord(raw.find),injectorUnlocked:raw.injectorUnlocked===true||(raw.injectorUnlocked===undefined&&raw.unlocked===true),injectorFind:nunchakuFindRecord(raw.injectorFind)};
   return save.trephiningBlade;
 }
 // The Architect's Compass (architects-compass.ts, Tim 2026-12-12): identity and its durable find/forge record only (as the Greatbow's).
