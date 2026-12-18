@@ -15,13 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1318 (this merge, #PRNUM); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1318 (this merge, #995); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1318 | Claude | claude/pad-bindings / #PRNUM | Controller: remappable buttons | Merged (#PRNUM); preview follows. |
+| 1318 | Claude | claude/pad-bindings / #995 | Controller: remappable buttons | Merged (#995); preview follows. |
 | 1317 | Claude | claude/close-view-feel / #994 | Close View: game feel | Merged (#994); preview follows. |
 | 1316 | Claude | claude/trephining-blade / #992 | The Trephining Blade and the Injector | Merging. |
 | 1315 | Claude | claude/menu-tighten / #991 | Menus: tighter spells, drag to swap, skills heading | Merged (#991); preview follows. |
