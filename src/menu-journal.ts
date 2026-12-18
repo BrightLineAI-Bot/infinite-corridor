@@ -33,6 +33,7 @@ import { QUEST_PAGE, questKind, questWhere, questGroups, questTabsShown, questTa
 import { GLIMPSE_ORDER, glimpseAllowed, witnessedGlimpses, GLIMPSES } from "./glimpses.ts";
 import { RESEARCH, bestiaryLoreTiers, bestiaryPlainLine, bestiaryMoves, bestiaryNature, bestiaryDeep, researchGreat, researchKills, researchRank, researchNext } from "./bestiary-lore.ts"; // the Bestiary's lore and research ranks
 import { paintRule } from "./glimpse-render.ts";
+import { HUNTS, activeHunt, huntBoardOpen, huntDetail, huntGate, huntPin, huntName, huntable } from "./hunts.ts"; // the hunt board: its lead on the Quests page, and posting from a creature's page
 import { eldersHeard, elderProgress, ruleRows } from "./elders.ts";
 import { questingBeastHoldNote } from "./questing-beast.ts";
 import { ensureFarArray, relaysUntilReturn, piecesToUnlock, relaysUntilMove, LISTENER_CYCLE, piecesNeeded, BOONS, relayLean, listenerForm, listenerCycle, LISTENER_RETURN, chooseBoon, chooseEnding } from "./far-array.ts";
@@ -62,12 +63,12 @@ import { tabRowHints, menuTabs, rememberMenuTab, markSection, fillSectionHead, S
 let uiButton, ctl, save, game, journal, settings, $, pausePanel, atlas, mapView, rememberGuidance, chooseGuidance,
   objectiveList, questPointed, questPoint, questTrackedOther, persist, pauseForOverlay, live, noteError, playGlimpse,
   playTheatre, handOverJourney, drawMap, showMapDetail, openMap, startScene, fitAtlas, openEchoes,
-  settingRow;
+  settingRow, openHuntBoard;
 export function bindMenuJournal(h) {
   ({uiButton, ctl, save, game, journal, settings, $, pausePanel, atlas, mapView, rememberGuidance, chooseGuidance,
   objectiveList, questPointed, questPoint, questTrackedOther, persist, pauseForOverlay, live, noteError, playGlimpse,
   playTheatre, handOverJourney, drawMap, showMapDetail, openMap, startScene, fitAtlas, openEchoes,
-  settingRow} = h);
+  settingRow, openHuntBoard} = h);
 }
 
 // Active quests (Journal tab, release 155): every hunt, errand and story lead in progress, with where it is and a
@@ -83,6 +84,7 @@ function activeQuests(){
   { const r=rescueGuidance(save.mounts?.hatchling);if(r)add(HATCHLING.quest.names.quest,"His mother at the Beast Hotel asked you to save him.",r,{kind:"rescue"},null,"rescue"); }
   for(const c of calcineLeads(save,game.area==="overworld"?{rx:game.rx,ry:game.ry}:null))add(c.title,c.detail,c.at,c.follow,null,"calcine"); // 2026-12-11: one Lead for each open outer quest // the Calcine's outer quests (calcine.ts): the Tithe Road, then the way back in to the Saggars
   const w=save.wanderer?.quest;if(w)add("Old Quillon's errand",w.done?"Done. Find Quillon on the road to collect your pay.":w.type==="hunt"?`Defeat creatures: ${w.progress}/${w.goal}.`:w.type==="cache"?"Find his buried satchel.":"Stand in any town square.",w.type==="cache"&&!w.done?w.target:null,null,null,"errand");
+  { const h=activeHunt(save);if(h){const pin=huntPin(h);add(pin.name,huntDetail(save,game.area==="overworld"?{rx:game.rx,ry:game.ry}:null),h,null,pin.name,"hunt")} } // the hunt board (hunts.ts): the hunt posted now, its compass a pin on its section
   const beast=save.questingBeast?.active;if(beast)add("The Questing Beast",`It roams this section. ${questingBeastHoldNote(save)}`,beast,null,null,"beast");
   const far=save.relayNetwork?.coordinate;if(far){/* menus phase 2: titled "The Listener"; its pin keeps the name "The Far Array" (atlas-view.ts MOUTH_PINS) */const f=ensureFarArray(save),n=relaysUntilReturn(save),pieces=`Gate ${f.gate}: ${f.toNext||0}/${piecesToUnlock(f.gate)} pieces`;/* 2026-11-05: the Listener's cycle (LISTENER_CYCLE v2) */const mv=f.cycle>=3?relaysUntilMove(save):null,moveIn=mv==null?"":` The Mouth moves in ${mv} relay${mv===1?"":"s"}.`;/* v3 (2026-11-25) *//* menus phase 3: what to do first (the Quests card's line), the pieces after */if(f.cycle>=3&&f.quiet&&f.moves)add(LISTENER_LEAD,`The Listener has left its Mouth at ${far.rx}, ${far.ry}; answer ${n} more relay${n===1?"":"s"} and the Mouth moves, with a Listener waiting at the new one. ${pieces}.`,far,null,MOUTH_PIN,"listener");else if(!f.quiet)add(LISTENER_LEAD,`A Listener waits at its Mouth: ${far.rx}, ${far.ry}.${moveIn} ${pieces}${LISTENER_CYCLE.sealsCall?` · seals ${f.pieces}/${piecesNeeded(f.gate)}`:""}.`,far,null,MOUTH_PIN,"listener");else if(!f.moves)add(LISTENER_LEAD,`The Listener is away; answer ${n} more relay${n===1?"":"s"} and one returns to its Mouth at ${far.rx}, ${far.ry}. ${pieces}.`,far,null,MOUTH_PIN,"listener");else add(LISTENER_LEAD,`Gate unlocked (tier ${f.gate}). No coordinate for the next Mouth yet: answer ${n} more relay${n===1?"":"s"}.`,null,null,MOUTH_PIN,"listener")}
   // Pentagon finding (Tim, 2026-11-05: "it's completely on you to find it"): neither a hunt nor a followed sigil is a quest entry,
@@ -238,6 +240,7 @@ function questsDone(){
   for(const c of Object.values(save.viewport?.contracts||{}))if(c?.status==="completed"){const r=Object.entries(c.reward||{}).filter(([,v])=>Number(v)>0).map(([k,v])=>`${v} ${MATERIAL_WORDS[k]||k.replace(/([A-Z])/g," $1").toLowerCase()}`).join(", ");put(`Hunt: ${c.title||"Viewport hunt"}`,"hunt",r?`Reward: ${r}.`:"Done.")}
   for(const[id,q]of Object.entries(save.farQuests||{}))if(q&&q.status!=="open")put(farQuestInfo(id)?.name||id,"far","Reached: its people met you at the heart of their land.");
   { const n=Number(save.wanderer?.completed)||0;if(n>0)put("Old Quillon's errands","errand",`${n} done, and paid.`); }
+  { const d=Object.entries(save.hunts?.done||{}).filter(([,n])=>Number(n)>0);if(d.length)put(HUNTS.text.title,"hunt",`${d.map(([k,n])=>`${huntName(k)} ${n}`).join(", ")}.`); } // the hunt board: each creature's hunts done
   const gave=(id)=>{const t=threadReward(save,id),u=arcanaUnlockFrom(id),U=u&&ARCANA_UNLOCKS[u];return save.lore?.arcanaClaimed?.[id]&&t?`Reward: ${t.name}.`:U&&arcanaHas(save,u)?`Reward: ${U.name}.`:"Its ending is written under Stories."};
   for(const id of THREAD_ORDER){const T=THREADS[id];if(threadFound(save,id).length>=T.pieces.length)put(T.title,"thread",gave(id))}
   if(bellsRung(save).split("").filter(Boolean).length>=BELLS.count)put("The Seven Bells","story",gave("bells"));
@@ -733,6 +736,19 @@ function renderBestiary(out){
   }
   out.append(bar,list,none);apply();
 }
+// The hunt board's row on a creature's page (hunts.ts): before the thousandth crossing, a quiet line on a researched creature the
+// board could call; after it, "Post a hunt" (or why not yet), or, while its hunt is posted, where it is and the way to call it off.
+function huntRow(page,kind,rank){
+  if(!huntable(kind)||rank<1)return;
+  const box=document.createElement("section"),h=document.createElement("h4"),p=document.createElement("p"),acts=document.createElement("div");box.className="creature-hunt";h.textContent="Hunt";p.className="options-note";acts.className="hunt-actions";box.append(h,p);
+  if(!huntBoardOpen(save)){h.remove();p.textContent=HUNTS.text.locked;box.className="creature-hunt locked";page.append(box);return}
+  const a=activeHunt(save),g=huntGate(save,kind),redraw=()=>{persist();openJournal(`world:bestiary:${kind}`)};
+  if(a&&a.kind===kind){p.textContent=`Posted at ${a.rx}, ${a.ry}. ${huntDetail(save,game.area==="overworld"?{rx:game.rx,ry:game.ry}:null)}`;acts.append(ctl(uiButton("Call off the hunt",()=>{game.cancelHunt();redraw()}),"danger"))}
+  else if(g.ok){p.textContent=`Call it out of the Corridor: the board names ground nearby. ${HUNTS.text.swift(HUNTS.swift.seconds)}`;acts.append(ctl(uiButton("Post a hunt",()=>{const r=game.postHunt(kind);if(r.ok)chooseGuidance({pin:r.pin});redraw()}),"go"))}
+  else p.textContent=g.text;
+  if(openHuntBoard)acts.append(uiButton("Hunt board",()=>openHuntBoard()));
+  box.append(acts);page.append(box);
+}
 // Back from a creature's page: the list, with its chip, its search and where it was scrolled.
 export function bestiaryBack(){openJournal("world:bestiary");journal.scrollTop=bestiaryView.scroll}
 // A creature's page (a sub-view: Back and "‹ Bestiary" return to the list). The Bestiary's lore (2026-12-18): the name and its
@@ -757,7 +773,7 @@ function renderCreaturePage(out,id){
   if(pack&&rank>=RESEARCH.notes){const nature=bestiaryNature(id);if(nature){const nh=document.createElement("h4"),np=document.createElement("p");nh.textContent="Field notes";np.className="creature-nature";np.textContent=nature;page.append(nh,np)}}
   if(!foundry){const v=creatureVariants(id,r.name),vs=v.querySelector("summary");if(vs)vs.textContent="Variants seen";page.append(v)}
   const kill=document.createElement("p");kill.className="creature-kills";kill.textContent=bestiaryKillLine(r);
-  if(!foundry){const rs=document.createElement("section"),rh=document.createElement("h4"),rl=document.createElement("p");rs.className="creature-research";rh.textContent=rank>0?`Research rank ${rank}`:"Research · seen";rl.className="options-note";rl.textContent=next?`${next.need===1?"1 more kill":`${next.need} more kills`} for rank ${next.rank}.`:"Research complete.";rs.append(rh,kill,rl);page.append(rs)}else page.append(kill);
+  if(!foundry){const rs=document.createElement("section"),rh=document.createElement("h4"),rl=document.createElement("p");rs.className="creature-research";rh.textContent=rank>0?`Research rank ${rank}`:"Research · seen";rl.className="options-note";rl.textContent=next?`${next.need===1?"1 more kill":`${next.need} more kills`} for rank ${next.rank}.`:"Research complete.";rs.append(rh,kill,rl);page.append(rs);huntRow(page,kind,rank)}else page.append(kill);
   if(r.echo){const box=document.createElement("section"),eh=document.createElement("h4"),et=document.createElement("p"),es=document.createElement("p");box.className="creature-echo"+(r.held?" held":"");
     if(r.held||rank>=RESEARCH.notes){eh.textContent=`Echo · ${r.echo.name}`;et.textContent=r.echo.text;es.className="options-note";
     es.textContent=r.held?"Held. Set it in Menu → Arcanum → Echoes.":"Not yet held.";box.append(eh,et,es);if(r.held)box.append(ctl(uiButton("Open Echoes",()=>openEchoes()),"go"))}
