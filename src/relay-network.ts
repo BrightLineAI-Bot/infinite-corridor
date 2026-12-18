@@ -94,7 +94,7 @@ const ELIGIBLE = (areaId) => !/^(far-array:|hunt-instance:|hunt-arena:|elite-por
 
 export function relayCoordinate(save) { const c = hashSeed(`${save.seed}:relay-coordinate`); return { rx: (c % 2 ? 1 : -1) * (40 + c % 23), ry: ((c >>> 3) % 2 ? 1 : -1) * (40 + (c >>> 5) % 23) }; }
 export function ensureRelayNetwork(save) {
-  const net = (save.relayNetwork ||= { version: RELAY_VERSION, nodes: {}, fragments: 0, mouthRule: MOUTH_RULE.version }); // mouthRule: far-array.ts MOUTH v4
+  const net = (save.relayNetwork ||= { version: RELAY_VERSION, nodes: {}, fragments: 0, mouthRule: MOUTH_RULE.version }); // mouthRule: far-array.ts MOUTH v4/v5
   net.nodes ||= {}; net.fragments ||= 0;
   // Release 136: the hidden five-guardian chain and the relay nodes share one "network answered" fact. Whichever came
   // first, the coordinate is now always recorded and journaled (before, the guardian chain left it unrecorded).
