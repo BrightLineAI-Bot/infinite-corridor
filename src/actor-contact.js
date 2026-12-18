@@ -1,7 +1,7 @@
-import { enemyBodyRadius } from "./combat.js?v=r1322-03c7b0f88a30";
-import { activeSkill } from "./items.js?v=r1322-03c7b0f88a30"; // Double Major (2026-12-12): either active-skill slot
-import { liftAt, LIFT_PER_LEVEL } from "./landscape.js?v=r1322-03c7b0f88a30";
-import { phaseShielded } from "./affixes.js?v=r1322-03c7b0f88a30";
+import { enemyBodyRadius } from "./combat.js?v=r1324-b52360d7f904";
+import { activeSkill } from "./items.js?v=r1324-b52360d7f904"; // Double Major (2026-12-12): either active-skill slot
+import { liftAt, LIFT_PER_LEVEL } from "./landscape.js?v=r1324-b52360d7f904";
+import { phaseShielded } from "./affixes.js?v=r1324-b52360d7f904";
 
 export const ACTOR_CONTACT = Object.freeze({ playerRadius: .26, step: .16, maxSteps: 256, epsilon: 1e-7 });
 // Solid dodges (Tim, 2026-11-25: "Dodge should not take you through enemies. Like Elden Ring, you can get boxed in and you

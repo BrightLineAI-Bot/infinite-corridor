@@ -25,8 +25,8 @@
 // 2 a lit line). A mural is read with Act at the floor before it (a `pentMural` object): its title and caption, journalled
 // once per mural (save.lore.murals, additive at schema 14, normalised in lore.ts ensureLore). Pure: hashes of the Pentagon
 // and the chamber, nothing else. Older Pentagons never call in here, so they regenerate byte for byte.
-import { hashSeed, byHash } from "./random.js?v=r1322-03c7b0f88a30";
-import { SIGIL_BOUNDS, sigilFits, inlaySigil } from "./watcher.js?v=r1322-03c7b0f88a30";
+import { hashSeed, byHash } from "./random.js?v=r1324-b52360d7f904";
+import { SIGIL_BOUNDS, sigilFits, inlaySigil } from "./watcher.js?v=r1324-b52360d7f904";
 
 export const PENTAGON_HALLS = {
   since: 8, // the Pentagon version that first has halls

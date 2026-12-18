@@ -7,8 +7,8 @@
 //
 // DRAFT NARRATIVE: the fragment texts below are placeholders written to fit the existing lore. The operator owns the
 // relay story; rewrite FRAGMENTS freely. The mechanics never depend on their wording.
-import { hashSeed } from "./random.js?v=r1322-03c7b0f88a30";
-import { listenerReturns, ensureFarArray, MOUTH_RULE } from "./far-array.js?v=r1322-03c7b0f88a30";
+import { hashSeed } from "./random.js?v=r1324-b52360d7f904";
+import { listenerReturns, ensureFarArray, MOUTH_RULE } from "./far-array.js?v=r1324-b52360d7f904";
 
 export const RELAY_VERSION = 1;
 // Relay placement v2 (release 142): Wolfram's Rule 110, a class IV ("complex") cellular automaton. Each row of sections
@@ -94,7 +94,7 @@ const ELIGIBLE = (areaId) => !/^(far-array:|hunt-instance:|hunt-arena:|elite-por
 
 export function relayCoordinate(save) { const c = hashSeed(`${save.seed}:relay-coordinate`); return { rx: (c % 2 ? 1 : -1) * (40 + c % 23), ry: ((c >>> 3) % 2 ? 1 : -1) * (40 + (c >>> 5) % 23) }; }
 export function ensureRelayNetwork(save) {
-  const net = (save.relayNetwork ||= { version: RELAY_VERSION, nodes: {}, fragments: 0, mouthRule: MOUTH_RULE.version }); // mouthRule: far-array.ts MOUTH v4
+  const net = (save.relayNetwork ||= { version: RELAY_VERSION, nodes: {}, fragments: 0, mouthRule: MOUTH_RULE.version }); // mouthRule: far-array.ts MOUTH v4/v5
   net.nodes ||= {}; net.fragments ||= 0;
   // Release 136: the hidden five-guardian chain and the relay nodes share one "network answered" fact. Whichever came
   // first, the coordinate is now always recorded and journaled (before, the guardian chain left it unrecorded).

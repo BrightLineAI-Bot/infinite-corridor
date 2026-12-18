@@ -8,8 +8,8 @@
 // calls guardians in; from gate 3 it hides behind them until they fall. Felling it raises the Gate a tier (harder
 // guardians that borrow moves) and offers a choice of three boons; the first time, it also asks how the story ends,
 // though the climb goes on either way. State: save.farArray (additive). The lore stays open on purpose.
-import { hashSeed, rng } from "./random.js?v=r1322-03c7b0f88a30";
-import { openSeaSection, castleSection, openSeaGlance } from "./landscape.js?v=r1322-03c7b0f88a30";
+import { hashSeed, rng } from "./random.js?v=r1324-b52360d7f904";
+import { openSeaSection, castleSection, openSeaGlance } from "./landscape.js?v=r1324-b52360d7f904";
 
 export const FAR = {
   piecesBase: 2, // gate 1 needs 3 pieces, gate 2 needs 4, ...
@@ -339,7 +339,8 @@ export function mouthCoordinateV3(seed, mouth, previous = null, avoid = []) {
 // The place is worked out once, when the Mouth moves, and stored (net.coordinate), so a reload or an exact resume never moves it.
 // The rule is pinned per journey (relayNetwork.mouthRule): a network made from this release, or a journey loaded under it
 // (types.ts migrateSave, ensureMouthRule), takes v4 for its next move; one pinned at 3 keeps mouthCoordinateV3 byte for byte.
-export const MOUTH_RULE = { version: 4 };
+// From MOUTH v5 the current rule is 5 (a journey at 4 moves up on load); a network at 4 still places by v4 byte for byte.
+export const MOUTH_RULE = { version: 5 }; // MOUTH v5 (below) from 2026-12-18's second pass
 export const MOUTH_V4 = {
   near: MOUTH_V3.near, farther: MOUTH_V3.farther, nearCap: MOUTH_V3.nearCap, spread: MOUTH_V3.spread, // v3's walk, from the ring's edge
   minStep: MOUTH_V3.minStep, ground: MOUTH_V3.ground, refugeClear: 2, tries: 48, perSector: 12,
@@ -348,7 +349,10 @@ export const MOUTH_V4 = {
 };
 export function ensureMouthRule(save) {
   const net = save?.relayNetwork; if (!net || typeof net !== "object") return save;
-  if (!(Number.isInteger(net.mouthRule) && net.mouthRule >= 3)) net.mouthRule = MOUTH_RULE.version;
+  // A missing or invalid rule, or one a journey was given automatically by an earlier release (4 and up, below the current), takes
+  // the current rule; 3 (only ever a pin) is kept, and so is a rule above the current one (a later release's).
+  const r = net.mouthRule;
+  if (!(Number.isInteger(r) && r >= 3) || (r >= 4 && r < MOUTH_RULE.version)) net.mouthRule = MOUTH_RULE.version;
   return save;
 }
 // Explored sections counted per coarse cell (one pass, at most `readCap` sections).
@@ -404,7 +408,9 @@ function settledRing(save, a, cells, glance) {
   for (let i = 0; i < steps; i++) { ce += E[i]; cl += L[i]; const rho = (i + 1) * dr; if (rho <= reach && cl > 0 && ce / cl >= V.fill) r = rho; }
   const cov = [];
   for (let s = 0; s < S; s++) { let e = 0, l = 0; for (let i = 0; i < steps; i++) { const rho = (i + 1) * dr; if (rho < r - V.arc || rho > r + V.arc) continue; e += sE[s * steps + i]; l += sL[s * steps + i]; } cov.push(l > 0 ? Math.round(e / l * 1000) / 1000 : null); }
-  return { r, cov, dr, samples };
+  // MOUTH v5: the settled ground's edge, the farthest radius whose own band (three steps) is still `edgeFill` explored.
+  let edge = 0; for (let i = 0; i < steps; i++) { const rho = (i + 1) * dr; if (rho > reach) break; let e = 0, l = 0; for (let j = Math.max(0, i - 1); j <= Math.min(steps - 1, i + 1); j++) { e += E[j]; l += L[j]; } if (l > 0 && e / l >= MOUTH_V5.edgeFill) edge = rho; }
+  return { r, cov, dr, samples, edge };
 }
 // The journey's settled territory: { anchors: [{ rx, ry, mass, host, r, cov }], explored, samples, seaChecks }. Rings are measured
 // for the hosting anchors only. Bounded: one pass over explored sections, at most `sampleCap` samples per hosting anchor.
@@ -412,7 +418,7 @@ export function mouthTerritory(save) {
   const V = MOUTH_V4, seed = save?.seed, info = territoryCells(save), sea = new Map(); let seaChecks = 0;
   const glance = (x, y) => { const k = `${x},${y}`; let v = sea.get(k); if (v === undefined) { seaChecks++; v = openSeaGlance(seed, x, y, V.ground); sea.set(k, v); } return v; };
   let samples = 0;
-  const anchors = territoryAnchors(info).map((a) => { if (!a.host) return { ...a, r: null, cov: null }; const ring = settledRing(save, a, info.cells, glance); samples += ring.samples; return { ...a, r: ring.r, cov: ring.cov }; });
+  const anchors = territoryAnchors(info).map((a) => { if (!a.host) return { ...a, r: null, cov: null }; const ring = settledRing(save, a, info.cells, glance); samples += ring.samples; return { ...a, r: ring.r, cov: ring.cov, edge: ring.edge }; });
   return { anchors, explored: info.n, samples, seaChecks };
 }
 // The Atlas Territory overlay's caption for one anchor (main.ts drawAtlasTerritory).
@@ -449,6 +455,81 @@ export function mouthCoordinateV4(save, mouth, previous = null, avoid = [], terr
   }
   return mouthCoordinateV3(seed, mouth, previous, avoid);
 }
+// MOUTH v5 (Tim, 2026-12-18, the second pass: "the mouths don't always have to expand the territory... they can be in areas within
+// the territory... until that area gets filled up. And then... the mouth will be started farther out"; "it's fine that the mouth is
+// far away from the center of the cluster... as long as it's not like a 200 square walk... from the nearest... waypoint... the
+// other rule like 40... was pretty good"). Over v4's territory (same anchor, host and ring):
+// - inside first: `innerSamples` points spread evenly over the host's inner disc (out to the settled ground's edge, the farthest
+//   radius whose own band is still `edgeFill` explored, at most `innerMax`) read which land is still unexplored (open water by the same one-sample glance as the ring). While
+//   at least `innerOpen` of that land is unexplored, the Mouth stands on one of those unexplored land points;
+// - otherwise, or when no inner point fits, past the ring's edge: `perSector` points a sector `outMin`..`outMax` beyond the ring;
+// - the walk: a Mouth's distance to the nearest activated Wayglass (save.checkpoints, Ember Refuge among them) is at least
+//   `wayMin` and at most `wayMax`, and within `aimLo`..`aimHi` where it can be (the nearer that band, the better);
+// - sectors (v4's `sectors`, explored share of the inner disc, or of the ring's edge outside, plus v4's `repeat` per old Mouth or
+//   town already in the sector) are taken thinnest first; ties by the seed;
+// - v3's and v4's exclusions hold (open sea and castles at `ground`, Ember Refuge within `refugeClear`, old Mouths, towns,
+//   `minStep` from the Mouth it left). Relaxed in order: the sector preference (any sector), then inside first (outside), then v4.
+// Worked out once when the Mouth moves, from the save as it is, and stored, like v4. `mouthPlanV5` also returns how it chose.
+export const MOUTH_V5 = {
+  wayMin: 35, aimLo: 40, aimHi: 80, wayMax: 100, // the walk from the nearest activated Wayglass, in sections (straight line)
+  innerOpen: .15, innerSamples: 600, innerMax: 200, edgeFill: .5, // inside first, while at least `innerOpen` of the inner disc's land is unexplored
+  outMin: 8, outMax: 110, perSector: 24, // past the ring's edge
+  wayglassCap: 4000, // activated Wayglasses read
+};
+const sectorOf = (dx, dy, S) => { const t = Math.atan2(dy, dx); return Math.floor((t < 0 ? t + Math.PI * 2 : t) / (Math.PI * 2) * S) % S; };
+export function activeWayglasses(save) {
+  const out = []; for (const c of Object.values(save?.checkpoints && typeof save.checkpoints === "object" ? save.checkpoints : {})) { if (out.length >= MOUTH_V5.wayglassCap) break; if (c && Number.isInteger(c.rx) && Number.isInteger(c.ry)) out.push({ rx: c.rx, ry: c.ry }); }
+  if (!out.length) out.push({ rx: 0, ry: 0 }); // Ember Refuge
+  return out;
+}
+const nearestWalk = (ways, x, y) => { let d = Infinity; for (const w of ways) { const q = Math.hypot(x - w.rx, y - w.ry); if (q < d) d = q; } return d; };
+export function mouthPlanV5(save, mouth, previous = null, avoid = [], territory = mouthTerritory(save)) {
+  const V = MOUTH_V5, V4 = MOUTH_V4, seed = save.seed, S = V4.sectors, host = mouthHost(seed, mouth, territory), ex = save?.explored || {};
+  const fallback = (why) => ({ at: mouthCoordinateV4(save, mouth, previous, avoid, territory), phase: "v4", why, host, inner: null, candidates: [] });
+  if (!host) return fallback("no territory");
+  const ways = activeWayglasses(save), taken = new Set(avoid.map((q) => `${q.rx},${q.ry}`)), H = (tag) => hashSeed(`${seed}:listener-mouth:v5:${mouth}:${tag}`);
+  const sea = new Map(), glance = (x, y) => { const k = `${x},${y}`; let v = sea.get(k); if (v === undefined) { v = openSeaGlance(seed, x, y, V4.ground); sea.set(k, v); } return v; };
+  const walkScore = (d) => (d < V.aimLo ? V.aimLo - d : d > V.aimHi ? d - V.aimHi : 0);
+  const fits = (p) => { // every rule but the full sea test (asked last, for the one chosen)
+    if (Math.abs(p.rx) + Math.abs(p.ry) <= V4.refugeClear || taken.has(`${p.rx},${p.ry}`)) return false;
+    if (previous && Math.abs(p.rx - previous.rx) + Math.abs(p.ry - previous.ry) < V4.minStep) return false;
+    p.walk = nearestWalk(ways, p.rx, p.ry); return p.walk >= V.wayMin && p.walk <= V.wayMax && !castleSection(seed, p.rx, p.ry);
+  };
+  const marks = (score, inside, R) => { const seen = new Set(); for (const q of [previous, ...avoid]) { if (!q || seen.has(`${q.rx},${q.ry}`)) continue; seen.add(`${q.rx},${q.ry}`); const d = Math.hypot(q.rx - host.rx, q.ry - host.ry); if (inside ? d > R : d <= host.r) continue; score[sectorOf(q.rx - host.rx, q.ry - host.ry, S)] += V4.repeat; } return score; };
+  // Take the candidates sector by sector (thinnest first), and in each the best walk (ties by the seed); the first that is not open sea.
+  const choose = (cands, score) => {
+    const order = score.map((c, i) => i).sort((a, b) => score[a] - score[b] || H(`sector:${a}`) - H(`sector:${b}`));
+    for (const s of order) { const list = cands.filter((p) => p.sector === s).sort((a, b) => walkScore(a.walk) - walkScore(b.walk) || a.h - b.h);
+      for (const p of list) if (!openSeaSection(seed, p.rx, p.ry, V4.ground)) return { rx: p.rx, ry: p.ry, sector: s, preferred: s === order[0] }; }
+    return null;
+  };
+  // Inside first.
+  const R = Math.min(V.innerMax, host.edge || host.r || 0), landN = new Float64Array(S), seenN = new Float64Array(S), inner = [], keys = new Set();
+  let land = 0, open = 0;
+  for (let i = 0; i < V.innerSamples; i++) {
+    const h = H(`in:${i}`), t = (h % 4096) / 4096 * Math.PI * 2, rho = R * Math.sqrt((((h >>> 12) % 4096) + .5) / 4096);
+    const p = { rx: host.rx + Math.round(rho * Math.cos(t)), ry: host.ry + Math.round(rho * Math.sin(t)), h }, k = `${p.rx},${p.ry}`;
+    const seen = !!ex[k]; if (!seen && glance(p.rx, p.ry)) continue;
+    const s = sectorOf(p.rx - host.rx, p.ry - host.ry, S); land++; landN[s]++; if (seen) { seenN[s]++; continue; }
+    open++; if (keys.has(k)) continue; keys.add(k); p.sector = s; if (fits(p)) inner.push(p);
+  }
+  const openShare = land ? open / land : 0, innerInfo = { R, openShare, cov: [...landN].map((l, s) => (l ? Math.round(seenN[s] / l * 1000) / 1000 : null)) };
+  if (openShare >= V.innerOpen && inner.length) {
+    const c = choose(inner, marks(innerInfo.cov.map((c) => (c == null ? 2 : c)), true, R));
+    if (c) return { at: { rx: c.rx, ry: c.ry }, phase: "inside", sector: c.sector, preferred: c.preferred, host, inner: innerInfo, candidates: inner };
+  }
+  // Past the ring's edge.
+  const outer = [];
+  for (let s = 0; s < S; s++) for (let j = 0; j < V.perSector; j++) {
+    const h = H(`out:${s}:${j}`), t = (s + ((h % 1024) + .5) / 1024) / S * Math.PI * 2, d = (host.r || 0) + V.outMin + (h >>> 10) % (V.outMax - V.outMin + 1);
+    const p = { rx: host.rx + Math.round(d * Math.cos(t)), ry: host.ry + Math.round(d * Math.sin(t)), h, sector: s };
+    if (fits(p)) outer.push(p);
+  }
+  const c = choose(outer, marks(host.cov.map((c) => (c == null ? 2 : c)), false));
+  if (c) return { at: { rx: c.rx, ry: c.ry }, phase: "outside", sector: c.sector, preferred: c.preferred, host, inner: innerInfo, candidates: outer };
+  return fallback("nothing fits the walk");
+}
+export const mouthCoordinateV5 = (save, mouth, previous = null, avoid = [], territory = mouthTerritory(save)) => mouthPlanV5(save, mouth, previous, avoid, territory).at;
 // v3: the Mouth moves. The old Mouth joins pastMouths (it keeps its town); a compass or a pick set on it follows to the new one.
 function moveMouthV3(save, f, net) {
   // `felled` (2026-11-26): whether a Listener fell at the Mouth it leaves; hometowns.ts grantTowns raises no town at a Mouth
@@ -457,7 +538,10 @@ function moveMouthV3(save, f, net) {
   const avoid = [...past, old, ...(Array.isArray(save.hometowns?.towns) ? save.hometowns.towns : [])];
   f.mouth++; f.quiet = false; f.moves = false; f.atMouth = 0; f.returns = int0(f.returns) + 1; f.relaysAt = answeredRelays(save);
   net.pastMouths = [...past, old].slice(-8); // (towns keep every older Mouth: silentMouthAt)
-  if (net.mouthRule >= 4) { // MOUTH v4: from the journey's settled territory (the host anchor and its ring are kept for the record)
+  if (net.mouthRule >= 5) { // MOUTH v5: inside the territory first, within a walk of a Wayglass
+    const t = mouthTerritory(save), plan = mouthPlanV5(save, f.mouth, old, avoid, t);
+    net.coordinate = plan.at; net.mouthTerritory = { mouth: f.mouth, rule: 5, phase: plan.phase, anchors: t.anchors.filter((a) => a.host).map((a) => ({ rx: a.rx, ry: a.ry, r: a.r, mass: a.mass })) };
+  } else if (net.mouthRule >= 4) { // MOUTH v4: from the journey's settled territory (the host anchor and its ring are kept for the record)
     const t = mouthTerritory(save), c = mouthCoordinateV4(save, f.mouth, old, avoid, t);
     net.coordinate = c; net.mouthTerritory = { mouth: f.mouth, rule: 4, anchors: t.anchors.filter((a) => a.host).map((a) => ({ rx: a.rx, ry: a.ry, r: a.r, mass: a.mass })) };
   } else net.coordinate = mouthCoordinateV3(save.seed, f.mouth, old, avoid);
