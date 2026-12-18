@@ -176,9 +176,9 @@ test('the smaller pentagon with the line (the release 729 gold cue) is gone from
 });
 
 test('the Journal says where each mark leads', () => {
-  const main = mainSource();
+  const main = mainSource() + readFileSync(new URL('../src/atlas-view.ts', import.meta.url), 'utf8'); // 2026-12-18: the Map key's words are atlas-view.ts MAP_KEY
   assert.match(main, /Amber marks lead toward a skyway/); assert.match(main, /Red marks lead toward a world boss/); assert.match(main, /Violet marks lead toward a Watcher's Shrine/);
-  assert.match(main, /Five-sided sigil — Pentagon/); assert.match(main, /\["ring","chevron","triangle","spiral","pentagon"\]\.includes\(id\)/); assert.match(main, /drawPentagonSigilIcon\(ctx,82\)/);
+  assert.match(main, /Five-sided sigil — Pentagon/); assert.match(main, /K\("floor", "ring"[\s\S]*K\("floor", "chevron"[\s\S]*K\("floor", "triangle"[\s\S]*K\("floor", "spiral"[\s\S]*K\("floor", "pentagon"/); assert.match(main, /drawPentagonSigilIcon\(ctx,82\)/);
   assert.doesNotMatch(main, /dungeon entrance or buried route/); assert.doesNotMatch(main, /shrine, ruin, or strange discovery/);
 });
 

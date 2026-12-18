@@ -1693,6 +1693,10 @@ dialog .creature-full { display: block; margin: 0 auto 10px; }
 .region-places .region-place { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 0; }
 .region-places .region-place > span { min-width: 0; overflow-wrap: anywhere; }
 dialog .key-jump { display: block; margin: 0 0 8px auto; }
+/* World → Map key (2026-12-18): the symbols in groups, each with a short note */
+.key-group { margin: 0 0 14px; }
+.key-group > h4 { margin: 14px 0 4px; color: #e3c98a; font-size: .95rem; letter-spacing: .04em; }
+.key-group > .key-note { margin: 0 0 8px; color: #a99f8a; font-size: .85rem; }
 .theatre-row .settings-grid { margin-top: 8px; }
 /* the Atlas: Pan folds the arrows (drag pans), the legend is a fold with a way to the Map key */
 #mapPanToggle.on { color: var(--ctl-gold-ink); border-color: var(--ctl-gold); }

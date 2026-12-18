@@ -16,5 +16,7 @@ test('a Watcher\'s shrine is recorded on the Atlas, marked and listed', () => {
   s.explored[`${found[0]},${found[1]}`] = true;
   assert.ok(atlasPlaces(s).some((gr) => gr.places.some((p) => p.kind === 'watcherTomb' && p.rx === found[0] && p.ry === found[1])), 'in Go to…');
   const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
-  assert.match(main, /kind:"watcherTomb",label:"Watcher's shrine"/); assert.match(main, /kind==="watcherTomb"\?"watcher"/); assert.match(main, /signal==="watcher"/);
+  // 2026-12-18 (an accurate Map key): the glyph table, its drawer and the key's words moved to atlas-view.ts; main.ts draws with them
+  const view = readFileSync(new URL('../src/atlas-view.ts', import.meta.url), 'utf8');
+  assert.match(view, /K\("places", "watcherTomb", "Watcher's shrine"/); assert.match(view, /watcherTomb: "watcher"/); assert.match(view, /signal === "watcher"/); assert.match(main, /drawAtlasGlyph\(mctx,kind,x,y,size\)/);
 });

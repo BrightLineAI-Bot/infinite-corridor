@@ -28,6 +28,7 @@ import { deedsKnown } from "./hidden-deeds.ts";
 import { questLeads } from "./quest-places.ts";
 import { rumourLeads } from "./leads.ts";
 import { ARCANA_UNLOCKS, arcanaHas, READING_ORDER, inArcanaHome, READINGS, ensureLore, bookProgress, readingKnown } from "./lore.ts";
+import { MAP_KEY, MAP_KEY_GROUPS, MAP_KEY_ICON, drawMapKeyIcon } from "./atlas-view.ts"; // World → Map key (2026-12-18)
 import { QUEST_PAGE, questKind, questWhere, questGroups, questTabsShown, questTabPick, questTracked, WORLD_PAGE, worldTabPick, questModeOf, worldModeOf, journalSection, atlasPlaces, ATLAS_ZOOM, bestiaryRow, portraitCrop, BESTIARY, bestiaryCategories, bestiaryCounts, bestiaryKeeps, bestiaryGroups, bestiaryLine, bestiaryKillLine, MENU_SEEN, menuNew, questSeenKey, storySeenKey } from "./atlas-view.ts";
 import { GLIMPSE_ORDER, glimpseAllowed, witnessedGlimpses, GLIMPSES } from "./glimpses.ts";
 import { RESEARCH, bestiaryLoreTiers, bestiaryPlainLine, bestiaryMoves, bestiaryNature, bestiaryDeep, researchGreat, researchKills, researchRank, researchNext } from "./bestiary-lore.ts"; // the Bestiary's lore and research ranks
@@ -60,12 +61,12 @@ import { tabRowHints, menuTabs, rememberMenuTab, markSection, fillSectionHead, S
 // constants and functions; the few values that change after load are read through `live` (main.ts).
 let uiButton, ctl, save, game, journal, settings, $, pausePanel, atlas, mapView, rememberGuidance, chooseGuidance,
   objectiveList, questPointed, questPoint, questTrackedOther, persist, pauseForOverlay, live, noteError, playGlimpse,
-  playTheatre, handOverJourney, drawMap, ATLAS_SYMBOLS, atlasMark, showMapDetail, openMap, startScene, fitAtlas, openEchoes,
+  playTheatre, handOverJourney, drawMap, showMapDetail, openMap, startScene, fitAtlas, openEchoes,
   settingRow;
 export function bindMenuJournal(h) {
   ({uiButton, ctl, save, game, journal, settings, $, pausePanel, atlas, mapView, rememberGuidance, chooseGuidance,
   objectiveList, questPointed, questPoint, questTrackedOther, persist, pauseForOverlay, live, noteError, playGlimpse,
-  playTheatre, handOverJourney, drawMap, ATLAS_SYMBOLS, atlasMark, showMapDetail, openMap, startScene, fitAtlas, openEchoes,
+  playTheatre, handOverJourney, drawMap, showMapDetail, openMap, startScene, fitAtlas, openEchoes,
   settingRow} = h);
 }
 
@@ -492,7 +493,7 @@ const FEATURE_LORE={
   bossCue:"A Colossus Trace is evidence of an exceptional creature rather than the creature itself. Its presence marks a section where preparation or retreat is warranted."
 };
 const FEATURE_VISUAL={tree:"A branching ashwood silhouette rooted directly in the floor.",rock:"A low faceted boulder with an angular mineral outline.",relayTerminal:"A narrow console with a bright central command line.","trap:fire":"A vent grate marked by warm orange slits and old scorch lines.","trap:spikes":"A row of triangular floor seams; the points rise from those exact lines.",vine:"A curved living cable spanning a visible gap.",bossCue:"A large red triangular trace and disturbed ground marking a threat far larger than an ordinary creature."};
-function featureMark(id){if(ATLAS_SYMBOLS.some(q=>q.kind===id))return atlasMark(id);const canvas=document.createElement("canvas"),context=canvas.getContext("2d");canvas.width=canvas.height=64;canvas.className="place-symbol feature-symbol";canvas.setAttribute("role","img");canvas.setAttribute("aria-label",FEATURE_VISUAL[id]||`${id} field silhouette`);context.translate(32,32);context.strokeStyle=id==="bossCue"?"#d16b62":id.startsWith("trap:")?"#df9a61":"#9fc1ae";context.fillStyle=context.strokeStyle;context.lineWidth=4;context.beginPath();
+function featureMark(id){if(MAP_KEY.some(q=>q.icon.draw==="site"&&q.icon.kind===id))return mapKeyIcon({label:id,icon:{draw:"site",kind:id}});const canvas=document.createElement("canvas"),context=canvas.getContext("2d");canvas.width=canvas.height=64;canvas.className="place-symbol feature-symbol";canvas.setAttribute("role","img");canvas.setAttribute("aria-label",FEATURE_VISUAL[id]||`${id} field silhouette`);context.translate(32,32);context.strokeStyle=id==="bossCue"?"#d16b62":id.startsWith("trap:")?"#df9a61":"#9fc1ae";context.fillStyle=context.strokeStyle;context.lineWidth=4;context.beginPath();
   if(id==="tree"){context.moveTo(0,24);context.lineTo(0,-20);context.moveTo(0,-9);context.lineTo(-17,-22);context.moveTo(0,-3);context.lineTo(18,-17);context.moveTo(0,8);context.lineTo(-13,0)}
   else if(id==="rock"){context.moveTo(-23,12);context.lineTo(-14,-13);context.lineTo(5,-22);context.lineTo(23,-3);context.lineTo(17,18);context.lineTo(-12,21);context.closePath();context.moveTo(-14,-13);context.lineTo(4,4);context.lineTo(23,-3)}
   else if(id==="relayTerminal"){context.rect(-16,-24,32,48);context.moveTo(-9,-11);context.lineTo(9,-11);context.moveTo(-9,0);context.lineTo(9,0);context.moveTo(-9,11);context.lineTo(2,11)}
@@ -518,7 +519,10 @@ for(const[id,line]of Object.entries(PENTAGON_LORE.vent))if(CODEX.creatures[id])C
 for(const[id,d]of Object.entries(MONSTER_PACK))if(!CODEX.creatures[id])CODEX.creatures[id]=[`${d.name} — ${d.epithet}`,d.lore];
 Object.assign(CODEX.creatures,{stalker:["The Stalker — The Silver That Follows","Hunts the Wayfarer across the overworld, one at a time, and never inside a town, a shelter or a dungeon. A cat, an ape on bat's wings, a silver pool that cannot be struck; it leaves decoys, and calls silver copies of itself when hurt."],tentacle:["Kraken Tentacle — a limb risen","Rises where a kraken marked its ring, slams, sways, slams again and sinks. It can be cut down."]});
 const ELITE_PORTRAITS={vesperwing:[0,0],gravitantBell:[1,0],mireApostle:[2,0],knifeChoir:[3,0]};
-function trailMark(kind){const canvas=document.createElement("canvas"),signal={ring:"beacon",chevron:"crossing",triangle:"danger",spiral:"event",pentagon:"pentagon"}[kind];canvas.width=canvas.height=96;const ctx=canvas.getContext("2d");canvas.className=`trail-symbol ${kind}`;canvas.setAttribute("role","img");canvas.setAttribute("aria-label",`${signal} floor mark pointing right`);if(ctx){ctx.translate(48,48);if(kind==="pentagon"){ctx.translate(-18,0);drawPentagonSigilIcon(ctx,82)}else drawWaymarkIcon(ctx,signal,82)}return canvas} // waymark guides: the Pentagon sigil drawn as on the ground, at the same tile size
+// World → Map key (2026-12-18): each key icon is drawn by the map's own drawer and colours (atlas-view.ts drawMapKeyIcon), at
+// twice its shown size for sharp phones; the floor marks by renderer.ts drawWaymarkIcon and drawPentagonSigilIcon, as on the ground.
+export function mapKeyIcon(entry){const icon=entry.icon;if(icon.draw==="waymark"||icon.draw==="sigil")return trailMark(icon,entry.label);const canvas=document.createElement("canvas"),B=MAP_KEY_ICON;canvas.width=canvas.height=B.box*2;canvas.className="atlas-symbol";canvas.setAttribute("role","img");canvas.setAttribute("aria-label",entry.label);const context=canvas.getContext("2d");if(context){context.scale(2,2);drawMapKeyIcon(context,icon)}return canvas}
+function trailMark(icon,label){const canvas=document.createElement("canvas");canvas.width=canvas.height=96;const ctx=canvas.getContext("2d");canvas.className=`trail-symbol ${icon.kind||"pentagon"}`;canvas.setAttribute("role","img");canvas.setAttribute("aria-label",`${label}, pointing right`);if(ctx){ctx.translate(48,48);if(icon.draw==="sigil"){ctx.translate(-18,0);drawPentagonSigilIcon(ctx,82)}else drawWaymarkIcon(ctx,icon.kind,82)}return canvas} // waymark guides: the Pentagon sigil drawn as on the ground, at the same tile size
 const TRAIT_MARKS={plated:["◆","armor"],feral:["▲","damage"],swift:["»","speed"],vital:["●","vitality"],keen:["✦","precision"],farcasting:["⌁","range"],orbital:["◎","orbit"]};
 function traitBadge(id){const meta=CREATURE_TRAITS[id]||{name:id,text:"Unknown trait."},mark=TRAIT_MARKS[id]||["·","unknown"],badge=document.createElement("span");badge.className=`trait-badge trait-${id}`;badge.textContent=`${mark[0]} ${meta.name}`;badge.title=`${mark[1]} — ${meta.text}`;return badge}
 function openCreatureViewer(id,name,coords,elite){const dialog=$("#creatureViewer"),canvas=$("#creatureViewerCanvas"),context=canvas.getContext("2d"),image=new Image(),[column,row]=coords;$("#creatureViewerTitle").textContent=name;context.clearRect(0,0,canvas.width,canvas.height);image.onload=()=>{const columns=4,rows=2/* menus phase 5: the elites' atlas fills only its top row of square cells */,sw=image.naturalWidth/columns,sh=image.naturalHeight/rows,side=Math.min(sw,sh),sx=column*sw+(sw-side)/2,sy=row*sh+(sh-side)/2;context.imageSmoothingEnabled=false;context.clearRect(0,0,canvas.width,canvas.height);context.drawImage(image,sx,sy,side,side,0,0,canvas.width,canvas.height)};image.src=elite?"./assets/elite-bestiary-atlas-v1-wide.png":"./assets/bestiary-atlas-v1.png";if(!dialog.open)dialog.showModal()}
@@ -586,21 +590,8 @@ function renderChronicle(out){
 }
 // The records the Journal kept as cards: the map's symbols and controls, the Glossary, people and places, encountered features.
 function renderCodexCards(out,mode){
-    const entries=mode==="glossary"?STAT_GLOSSARY.map((entry,i)=>[`term-${i}`,entry]):mode==="rules"?[
-      ["ring",["Open ring — Wayglass","Cyan marks lead toward an activated recovery point and Atlas destination. The open side of the ring faces the route."]],
-      ["chevron",["Open chevron — Skyway","Amber marks lead toward a skyway: floating discs that climb to a door in the open air, the crossing into the Skylands. Follow them and you reach one, often some eight to ten sections on. The vertex where the two lines meet points toward the crossing."]],
-      ["triangle",["Hollow triangle — World boss","Red marks lead toward a world boss: ground a world beast you have woken will claim when you arrive, or one that already holds its ground; before any has woken, the nearest crossing you have not entered. The corner filled with a red wedge faces the route."]],
-      ["spiral",["Open spiral — Watcher's Shrine","Violet marks lead toward a Watcher's Shrine, the pristine tomb that folds the Corridor and carries you somewhere else. The open end of the spiral faces the route."]],
-      ["pentagon",["Five-sided sigil — Pentagon","Gold sigils cut into the ground point toward a Pentagon not yet complete. The long point is the way; read one to learn how far."]],
-      ["guidance-arrow",["Violet compass arrow — Guidance","Points at the one target you chose: a quest or hunt you accepted, a quest you pointed it at in Quests, an objective you tapped to, or a marker you chose in the compass's list (hold the compass). Nothing else moves it. When that target is finished or gone the compass has no needle until you choose again."]],
-      ["manual-arrow",["Cyan compass arrow — Door point","In a dungeon, points at the door you numbered on its Map; tap the compass to switch between them. Your waypoint and marks on the Atlas only get a needle when you choose one in the compass's list."]],
-      ...ATLAS_SYMBOLS.map(symbol=>[`atlas-${symbol.kind}`,[symbol.label,symbol.description]]),
-      ["atlas",["Atlas controls","Drag with one finger to pan (Pan shows arrow buttons too). Pinch with two fingers, use the mouse wheel or +/− to zoom; double-tap a section to zoom in on it. Zoomed far out, the Atlas becomes a world view of everything you have explored, with the regions you have heard tinted and named. World shows all of it; Go to… jumps to a region, or to a town, district or Wayglass inside it. Tap a section with a Wayglass to choose it for travel. Tap an explored section to select it, then use Set waypoint to mark it; hold the compass and choose it to have the compass point there."]],
-      ["travel",["Travel","Activate Wayglass beacons to travel to them from the Atlas. Dungeon travel remains sealed without a Crossing Sigil."]],
-      ["combat",["Combat","Red or violet telegraphs show the exact threatened area. Dodge spends stamina; jumping avoids grounded impacts."]],
-      ["aperture",["Aperture","Exploration, discoveries, and significant enemies raise Aperture, revealing hidden layers of known places."]],
-      ["viscera",[VISCERA_GUIDE.title,visceraGuide(save)]] // 2026-11-30: where Divine Viscera come from and go
-    ]:mode==="places"?[
+    if(mode==="rules")return renderKeySymbols(out);
+    const entries=mode==="glossary"?STAT_GLOSSARY.map((entry,i)=>[`term-${i}`,entry]):mode==="places"?[
       ...Object.entries(CODEX.places).filter(([id])=>save.codex?.places?.[id]),
       ...Object.entries(save.codex?.peoplePlaces||{}).map(([id,q])=>[`${q.type||"place"}:${id}`,[q.name||id,`${q.role?q.role+" · ":""}${q.summary||"A discovered Corridor record."} ${(q.facts||[]).join(" ")}${q.crossRefs?.length?` Related: ${q.crossRefs.join(", ")}.`:""}${q.outcome?` Status: ${q.outcome}.`:""}`]])
     ]:Object.entries(CODEX[mode]).filter(([id])=>save.codex?.[mode]?.[id]);
@@ -608,8 +599,6 @@ function renderCodexCards(out,mode){
     if(!entries.length){const empty=document.createElement("p");empty.textContent="No entries recorded yet. Encounter them in the world to unlock this section.";out.append(empty);}
     for(const [id,entry] of entries){
       const article=document.createElement("article"),title=document.createElement("h3"),text=document.createElement("p");article.className="item codex-card";title.textContent=entry[0];text.textContent=entry[1];
-      if(mode==="rules"&&["ring","chevron","triangle","spiral","pentagon"].includes(id)){const badge=document.createElement("span");badge.className="symbol-badge";badge.append(trailMark(id));article.classList.add("symbol-card");article.prepend(badge)}
-      else if(mode==="rules"&&id.startsWith("atlas-")){const badge=document.createElement("span");badge.className="symbol-badge";badge.append(atlasMark(id.slice(6)));article.classList.add("symbol-card");article.prepend(badge)}
       if(mode==="places"){article.classList.add("place-card");article.prepend(placeMark(id));article.append(placeDetails(id,entry))}
       else if(mode==="features"){article.classList.add("place-card","feature-card");article.prepend(featureMark(id));article.append(featureDetails(id,entry))}
       else article.append(title,text);
@@ -617,10 +606,35 @@ function renderCodexCards(out,mode){
       out.append(article);
     }
 }
+// The Map key's symbols (2026-12-18, Tim: "this whole section, the symbols and the language isn't actually accurate"): every mark
+// the Atlas, its world view, the floor and the dungeon map draw, in groups (atlas-view.ts MAP_KEY_GROUPS, MAP_KEY), each icon by
+// the map's own drawer, then the compass and the controls as words.
+const KEY_CONTROLS=[
+  ["guidance-arrow","Violet compass arrow — Guidance","Points at the one target you chose: a quest or hunt you accepted, a quest you pointed it at in Quests, an objective you tapped to, or a marker you chose in the compass's list (hold the compass). Nothing else moves it. When that target is finished or gone the compass has no needle until you choose again."],
+  ["manual-arrow","Cyan compass arrow — Door point","In a dungeon, points at the door you numbered on its Map; tap the compass to switch between them. Your waypoint and marks on the Atlas only get a needle when you choose one in the compass's list."],
+  ["atlas","Atlas controls","Drag with one finger to pan (Pan shows arrow buttons too). Pinch with two fingers, use the mouse wheel or +/− to zoom; double-tap a section to zoom in on it. Zoomed far out, the Atlas becomes a world view of everything you have explored, with the regions you have heard tinted and named. World shows all of it; Go to… jumps to a region, or to a town, district or Wayglass inside it. Tap a section with a Wayglass to choose it for travel. Tap an explored section to select it, then use Set waypoint to mark it; hold the compass and choose it to have the compass point there. The buttons under the map show or hide each layer: Pentagons, Wayglasses, Places, Signals, Objectives, Waypoint & death and Regions."],
+  ["travel","Travel","Activate Wayglass beacons to travel to them from the Atlas. Dungeon travel remains sealed without a Crossing Sigil."],
+  ["combat","Combat","Red or violet telegraphs show the exact threatened area. Dodge spends stamina; jumping avoids grounded impacts."],
+  ["aperture","Aperture","Exploration, discoveries, and significant enemies raise Aperture, revealing hidden layers of known places."],
+];
+function renderKeySymbols(out){
+  const heading=document.createElement("h3"),scope=document.createElement("p");heading.dataset.focus="rules";heading.textContent="Map symbols and controls";scope.textContent="A universal reference for reading the Atlas, the dungeon map, floor marks and the compass, each symbol drawn as the map draws it. Encounter-specific history belongs under Features (Regions & places).";out.append(heading,scope);
+  const parts=[],chips=document.createElement("div");out.append(chips);
+  for(const g of MAP_KEY_GROUPS){
+    const section=document.createElement("section"),title=document.createElement("h4");section.className="key-group";section.dataset.group=g.id;title.textContent=g.title;section.append(title);
+    if(g.note){const note=document.createElement("p");note.className="key-note";note.textContent=g.note;section.append(note)}
+    const rows=g.id==="controls"?[...KEY_CONTROLS.map(([id,label,text])=>({id,label,text,icon:null})),{id:"viscera",label:VISCERA_GUIDE.title,text:visceraGuide(save),icon:null}/* 2026-11-30: where Divine Viscera come from and go */]:MAP_KEY.filter(e=>e.group===g.id);
+    for(const e of rows){const article=document.createElement("article"),name=document.createElement("h3"),text=document.createElement("p");article.className="item codex-card";article.dataset.key=e.id;name.textContent=e.label;text.textContent=e.text;
+      if(e.icon){const badge=document.createElement("span");badge.className="symbol-badge";badge.append(mapKeyIcon(e));article.classList.add("symbol-card");article.prepend(badge)}
+      article.append(name,text);section.append(article)}
+    out.append(section);parts.push([g.short,section]);
+  }
+  chips.replaceWith(jumpChips(journal,parts));
+}
 // The Map key: the symbols and controls, then the Glossary (a jump button at the top goes straight to it).
 function renderMapKey(out){
   const jump=uiButton("Glossary ›",()=>{const g=out.querySelector('[data-focus="glossary"]');if(g)journal.scrollTop+=g.getBoundingClientRect().top-journal.getBoundingClientRect().top-120});jump.className="key-jump";
-  const find=listSearch("key",out,{rows:".codex-card",heads:":scope > h3, :scope > p:not(.list-none)",label:"Search the Map key and the Glossary",placeholder:"Search symbols and terms",none:"No symbol or term goes by those words."}); // menus phase 7
+  const find=listSearch("key",out,{rows:".codex-card",heads:":scope > h3, :scope > p:not(.list-none), :scope > .list-jumps, .key-note",groups:".key-group",label:"Search the Map key and the Glossary",placeholder:"Search symbols and terms",none:"No symbol or term goes by those words."}); // menus phase 7
   out.append(jump,find);renderCodexCards(out,"rules");renderCodexCards(out,"glossary");find.apply();
 }
 // Regions & places: each region heard (and "Elsewhere"), its sections and places, with Show on the Atlas; then the people and

@@ -1978,7 +1978,7 @@ test("expanded creature ecology is deterministic and recorded in the field codex
   assert.deepEqual(migrated.codex,{creatures:{},places:{},features:{},variants:{},peoplePlaces:{}});
 });
 test("journal exposes encounter codex sections and an always-available symbol guide",()=>{
-  const source=mainSource();
+  const source=mainSource()+readFileSync(new URL("../src/atlas-view.ts",import.meta.url),"utf8"); // 2026-12-18: the Map key's words are data in atlas-view.ts (MAP_KEY)
   assert.match(source,/Creatures/);assert.match(source,/Places/);assert.match(source,/Features/);assert.match(source,/Map symbols and controls/);/* menus phase 5: World → Map key */assert.match(source,/Open ring — Wayglass/);
 });
 
@@ -2222,7 +2222,7 @@ test("structure repair stays at generation boundaries and shared occupancy drive
 });
 
 test("journal renders the same minimalist trail marks used on the floor",()=>{
-  const source=mainSource(),html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+  const source=mainSource()+readFileSync(new URL("../src/atlas-view.ts",import.meta.url),"utf8"),html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
   assert.match(source,/function trailMark/);assert.match(source,/Open ring — Wayglass/);assert.match(source,/Open chevron — Skyway/);assert.match(source,/Hollow triangle — World boss/);assert.match(source,/Open spiral — Watcher's Shrine/);assert.match(source,/MAJOR THREAT/);assert.match(source,/SITE REACHED/);assert.match(html,/id="eventBanner"/);
 });
 
@@ -2302,7 +2302,7 @@ test("equipped gear uses deterministic family silhouettes elemental accents and 
 
 test("journal trail examples invoke the exact ground-waymark drawing function",()=>{
   const main=mainSource(),renderer=readFileSync(new URL("../src/renderer.ts",import.meta.url),"utf8");
-  assert.match(renderer,/export function drawWaymarkIcon/);assert.match(renderer,/drawWaymarkIcon\(ctx,o\.signalKind,s\)/);assert.match(main,/import \{ screenToWorld, drawWaymarkIcon, rendererDiagnostics \}/);assert.match(main,/drawWaymarkIcon\(ctx,signal,82\)/);assert.doesNotMatch(main,/M 13 0 A 13 13/);
+  assert.match(renderer,/export function drawWaymarkIcon/);assert.match(renderer,/drawWaymarkIcon\(ctx,o\.signalKind,s\)/);assert.match(main,/import \{ screenToWorld, drawWaymarkIcon, rendererDiagnostics \}/);assert.match(main,/drawWaymarkIcon\(ctx,icon\.kind,82\)/);/* 2026-12-18: the Map key's floor marks */assert.doesNotMatch(main,/M 13 0 A 13 13/);
 });
 
 test("rare shelters host deterministic merchants creatures and displacement thresholds",()=>{
@@ -2348,12 +2348,12 @@ test("ranged ecology mixes visible bolts with uncanny instant strikes",()=>{
   const bolt=createCombatant("sparkWarden",2,2),instant=createCombatant("veilMoth",2,2),map={tiles:Array.from({length:100},()=>({kind:"ash",blocked:false}))},p={x:3,y:2};bolt.telegraph=instant.telegraph=.01;let shots=0;assert.equal(updateEnemyAI(bolt,p,map,10,.02,1,null,()=>shots++),false);assert.equal(shots,1);assert.equal(instant.instantStrike,true);assert.equal(updateEnemyAI(instant,p,map,10,.02,1,null,()=>shots++),true);assert.equal(shots,1);
 });
 
-test("release 1318 loads normal play and the isolated Proving Ground coherently",()=>{
+test("release 1319 loads normal play and the isolated Proving Ground coherently",()=>{
   const html=readFileSync(new URL("../index.html",import.meta.url),"utf8"),sw=readFileSync(new URL("../sw.js",import.meta.url),"utf8");
   const build=readFileSync(new URL("../scripts/build.mjs",import.meta.url),"utf8");
-  assert.match(html,/const release = "1318"/);assert.match(html,/styles\.css\?v=1318/);assert.match(html,/params\.get\("dev"\) === "proving-ground"/);assert.match(html,/import\(\`\$\{entry\}\?v=\$\{release\}\`\)/);
-  assert.match(sw,/CACHE_PREFIX = "infinite-corridor-"/);assert.match(sw,/`\$\{CACHE_PREFIX\}v1318`/);assert.match(sw,/styles\.css\?v=1318/);assert.match(sw,/proving-ground-labs\.js\?v=1318/);assert.match(sw,/dungeon-framework\.js\?v=1318/);assert.match(sw,/renderer\.js\?v=1318/);
-  assert.match(build,/release='1318'/);assert.match(build,/proving-ground-labs/);assert.match(build,/\.js\?v=\$\{release\}/);
+  assert.match(html,/const release = "1319"/);assert.match(html,/styles\.css\?v=1319/);assert.match(html,/params\.get\("dev"\) === "proving-ground"/);assert.match(html,/import\(\`\$\{entry\}\?v=\$\{release\}\`\)/);
+  assert.match(sw,/CACHE_PREFIX = "infinite-corridor-"/);assert.match(sw,/`\$\{CACHE_PREFIX\}v1319`/);assert.match(sw,/styles\.css\?v=1319/);assert.match(sw,/proving-ground-labs\.js\?v=1319/);assert.match(sw,/dungeon-framework\.js\?v=1319/);assert.match(sw,/renderer\.js\?v=1319/);
+  assert.match(build,/release='1319'/);assert.match(build,/proving-ground-labs/);assert.match(build,/\.js\?v=\$\{release\}/);
   assert.doesNotThrow(()=>new Script(sw),"normal-play service worker parses");
   assert.doesNotThrow(()=>new Script(readFileSync(new URL("../proving-ground/sw.js",import.meta.url),"utf8")),"Proving Ground service worker parses");
 });
@@ -2551,7 +2551,7 @@ test("ambient fauna stay sparse, deterministic, passive, and recognizable",()=>{
 });
 
 test("danger waymarks fill only their forward corner while other silhouettes point naturally",()=>{
-  const main=mainSource(),renderer=readFileSync(new URL("../src/renderer.ts",import.meta.url),"utf8");
+  const main=mainSource()+readFileSync(new URL("../src/atlas-view.ts",import.meta.url),"utf8"),renderer=readFileSync(new URL("../src/renderer.ts",import.meta.url),"utf8");
   assert.match(renderer,/if\(signalKind==='danger'\).*lineTo\(s\*\.07,-s\*\.09\).*lineTo\(s\*\.07,s\*\.09\)/);assert.doesNotMatch(renderer,/lineTo\(s\*\.43,0\)/);assert.match(main,/open side of the ring faces the route/);assert.match(main,/vertex where the two lines meet points toward the crossing/);assert.match(main,/corner filled with a red wedge faces the route/);assert.match(main,/open end of the spiral faces the route/);assert.match(main,/canvas\.width=canvas\.height=96/);
 });
 
@@ -2599,7 +2599,7 @@ test("Atlas exposes every activated Wayglass as an explicit fast-travel destinat
 test("supply caches cannot masquerade as Wayglass travel points",()=>{
  const region=generateRegion("CINDER-VERGE-47",0,-2,1),cache=region.objects.find(o=>o.kind==="supplyCache");assert.ok(cache);assert.equal(region.objects.some(o=>o.kind==="checkpoint"),false);
  const sites=sectionSites("CINDER-VERGE-47",0,-2,1);assert.ok(sites.some(o=>o.kind==="supplyCache"&&o.name==="Supply Cache"));assert.equal(sites.some(o=>o.kind==="checkpoint"),false);
- const renderer=readFileSync(new URL("../src/renderer.ts",import.meta.url),"utf8"),main=mainSource();assert.match(renderer,/kind === "chest" \|\| kind === "cache" \|\| kind === "supplyCache"/);assert.match(main,/kind==="supplyCache"\?"cache"/);assert.match(main,/cache:"#d7b96f"/);
+ const renderer=readFileSync(new URL("../src/renderer.ts",import.meta.url),"utf8"),main=mainSource();assert.match(renderer,/kind === "chest" \|\| kind === "cache" \|\| kind === "supplyCache"/);const view=readFileSync(new URL("../src/atlas-view.ts",import.meta.url),"utf8");assert.match(view,/supplyCache: "cache"/);assert.match(view,/cache: "#d7b96f"/);/* 2026-12-18: the Atlas glyph table moved to atlas-view.ts */
 });
 
 test("Singing Arrays are intermediate rest points without becoming fast-travel Wayglasses",()=>{
@@ -2610,9 +2610,9 @@ test("Singing Arrays are intermediate rest points without becoming fast-travel W
 });
 
 test("Atlas and Journal share the exact landmark symbol vocabulary",()=>{
- const main=mainSource(),html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
- for(const label of ["Wayglass","Singing Array","Crossing / Glass Kiln","Town","District / Ruin","Major Danger","Unusual Site"])assert.match(main,new RegExp(label.replace("/","\\/"))); // release 213: supply caches and shelters are no longer Atlas symbols (Tim); towns are
- assert.match(main,/function drawAtlasGlyph/);assert.match(main,/function atlasMark/);assert.match(main,/renderAtlasLegend/);assert.match(html,/id="mapLegend"/);
+ const main=mainSource(),view=readFileSync(new URL("../src/atlas-view.ts",import.meta.url),"utf8"),html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+ for(const label of ["Wayglass","Singing Array","Crossing / Glass Kiln","Town","District / Ruin","Major Danger","unusual site"])assert.match(view,new RegExp(label.replace("/","\\/"))); // release 213: supply caches and shelters are no longer Atlas symbols (Tim); towns are. 2026-12-18: the key's words are atlas-view.ts MAP_KEY, and an unusual site is one of the six "Other site" kinds
+ assert.match(view,/export function drawAtlasGlyph/);assert.match(main,/function mapKeyIcon/);assert.match(main,/renderAtlasLegend/);assert.match(html,/id="mapLegend"/);
 });
 
 test("district roofs cut away only on true interior tiles and door sigils center on the door",()=>{
