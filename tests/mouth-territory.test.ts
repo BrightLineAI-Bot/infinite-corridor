@@ -22,7 +22,7 @@ const answer = (s) => commitRelayNode(s, { areaId: `dungeon:${s.seed}:g1:${n++ %
 const relays = (s, k) => { let last = null; for (let i = 0; i < k; i++) last = answer(s); return last; };
 
 test('the data table: v3 distances reused, the rule version, and v3 regenerates byte for byte', () => {
-  assert.equal(MOUTH_RULE.version, 4);
+  assert.equal(MOUTH_RULE.version, 5); // MOUTH v5 (tests/mouth-within.test.ts) is current; v4 is kept for journeys at 4
   for (const k of ['near', 'farther', 'nearCap', 'spread', 'minStep', 'ground']) assert.equal(MOUTH_V4[k], MOUTH_V3[k], `${k} is v3's`);
   assert.deepEqual(MOUTH_V3, { near: 40, spread: 23, farther: 4, nearCap: 120, minStep: 20, tries: 48, ground: 29 });
   assert.ok(MOUTH_V4.fill > .5 && MOUTH_V4.fill < .7 && MOUTH_V4.sampleCap <= 4000 && MOUTH_V4.rays >= MOUTH_V4.sectors);
@@ -32,18 +32,18 @@ test('the data table: v3 distances reused, the rule version, and v3 regenerates 
 
 test('versioning: a new network takes v4, an old journey switches on load without its Mouth moving, a v3 pin keeps v3', () => {
   n = 0; const s = journey('VFOUR'); disc(s, 0, 0, 12); relays(s, RELAY_TARGET);
-  assert.equal(s.relayNetwork.mouthRule, 4, 'a network made now');
+  assert.equal(s.relayNetwork.mouthRule, MOUTH_RULE.version, 'a network made now');
   assert.equal(freshSave().relayNetwork, undefined, 'a fresh journey has no network until relays answer');
   const old = JSON.parse(JSON.stringify(s)); delete old.relayNetwork.mouthRule;
   const c = { ...old.relayNetwork.coordinate }, up = reload(old);
-  assert.equal(up.relayNetwork.mouthRule, 4, 'switched on load'); assert.deepEqual(up.relayNetwork.coordinate, c, 'the current Mouth stays');
+  assert.equal(up.relayNetwork.mouthRule, MOUTH_RULE.version, 'switched on load'); assert.deepEqual(up.relayNetwork.coordinate, c, 'the current Mouth stays');
   assert.equal(up.farArray.moveAt, old.farArray.moveAt, 'and so does when it next moves');
   const pinned = JSON.parse(JSON.stringify(s)); pinned.relayNetwork.mouthRule = 3; assert.equal(reload(pinned).relayNetwork.mouthRule, 3, 'a v3 pin is kept');
   const odd = JSON.parse(JSON.stringify(s)); odd.relayNetwork.mouthRule = 'x'; odd.relayNetwork.someFutureField = 7; const o2 = reload(odd);
-  assert.equal(o2.relayNetwork.mouthRule, 4); assert.equal(o2.relayNetwork.someFutureField, 7, 'unknown fields kept');
+  assert.equal(o2.relayNetwork.mouthRule, MOUTH_RULE.version); assert.equal(o2.relayNetwork.someFutureField, 7, 'unknown fields kept');
   assert.equal(ensureMouthRule(freshSave()).relayNetwork, undefined, 'never makes a network');
   // The v3-pinned journey moves exactly where v3 says; the v4 one by its territory.
-  const p = reload(pinned), q = reload(s), avoidOf = (j) => [...(j.relayNetwork.pastMouths || []), j.relayNetwork.coordinate, ...(j.hometowns?.towns || [])];
+  const p = reload(pinned), q = reload(s); q.relayNetwork.mouthRule = 4; /* a journey at 4 (MOUTH v5 moves it to 5 on load) */ const avoidOf = (j) => [...(j.relayNetwork.pastMouths || []), j.relayNetwork.coordinate, ...(j.hometowns?.towns || [])];
   const v3want = mouthCoordinateV3(p.seed, 1, p.relayNetwork.coordinate, avoidOf(p)), v4want = mouthCoordinateV4(q, 1, q.relayNetwork.coordinate, avoidOf(q));
   n = 500; relays(p, 5); n = 500; relays(q, 5);
   assert.equal(p.farArray.mouth, 1); assert.deepEqual(p.relayNetwork.coordinate, v3want, 'v3 pin');
@@ -142,7 +142,8 @@ test('determinism and exact resume: the Mouth is fixed when it moves; reloads an
 test("Tim's kind of journey: loaded unpinned, the Mouth he is walking to stays and the next one comes from his territory", () => {
   n = 0; const s = journey('CORRIDOR-MUHAPQHU'); disc(s, 0, 0, 9); disc(s, 30, -20, 6); for (let k = 0; k < 60; k++) s.explored[`${k},${-k % 7}`] = true;
   relays(s, RELAY_TARGET); delete s.relayNetwork.mouthRule; const c0 = { ...s.relayNetwork.coordinate };
-  const r = reload(s); assert.equal(r.relayNetwork.mouthRule, 4); assert.deepEqual(r.relayNetwork.coordinate, c0);
+  const r = reload(s); assert.equal(r.relayNetwork.mouthRule, MOUTH_RULE.version); assert.deepEqual(r.relayNetwork.coordinate, c0);
+  r.relayNetwork.mouthRule = 4; // the v4 rule, as it placed this journey's Mouths before MOUTH v5
   n = 300; relays(r, 4); assert.deepEqual(r.relayNetwork.coordinate, c0, 'not before its move');
   const t = mouthTerritory(r), want = mouthCoordinateV4(r, 1, c0, [c0, ...(r.hometowns?.towns || [])], t); answer(r);
   assert.deepEqual(r.relayNetwork.coordinate, want); assert.deepEqual(r.relayNetwork.pastMouths.at(-1), { ...c0, felled: false });
