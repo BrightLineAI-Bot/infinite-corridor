@@ -172,7 +172,8 @@ import { APATO, APATO_ROOMS, apatoRoomsPin, apatoRoomSpawn, tuneApatoClone, apat
 import { queenSectionTick, queenDamageLayers, queenReward, queenRestore, queenFoeFrame, queenSlain, installQueenHooks } from "./machine-queen-hooks.ts";
 import { crownWorld, hookwingInput, crownLetGo, crownSlain } from "./crown-hooks.ts";
 import { breakerDeflects, glanceShot } from "./crown-breaker.ts";
-import { calcinePlace, calcineAct, calcineFoeDown, calcineQueenFell, calcineTick, calcineCrossing, installCalcineKit, calcineBlow } from "./calcine-run.ts"; // the Calcine's outer quests (calcine.ts): the Tithe Road, the sluice, the Saggars
+import { calcinePlace, calcineAct, calcineFoeDown, calcineQueenFell, calcineTick, calcineCrossing, installCalcineKit, calcineBlow } from "./calcine-run.ts";
+import { HUNTS, huntArrive, huntSettle, huntPost, huntCancel, huntPin, huntLeave, activeHunt, installHuntKit } from "./hunts.ts"; // the hunt board (hunts.ts): a creature called from the Bestiary, laid over its section, paid without anything lasting // the Calcine's outer quests (calcine.ts): the Tithe Road, the sluice, the Saggars
 import { saggarsStep, applySaggars } from "./calcine.ts";
 import { slipPitsStep, applySlipPits, SLIP_PITS } from "./calcine-slip.ts";
 import { patternStoreStep, applyPatternStore } from "./calcine-store.ts"; import { signalPylonsStep, applySignalPylons } from "./calcine-pylons.ts"; import { secondsVaultStep, applySecondsVault } from "./calcine-seconds.ts"; import { tollhouseStep, applyTollhouse } from "./calcine-tollhouse.ts"; import { sinterStep, applySinter } from "./sinter.ts"; import { mitreStep, applyMitre, isMitreFoe } from "./mitre.ts"; /* the White Mitre (phase 4a): its floors over the capital's centre */ /* Sinter, the capital (phase 3a): a district's ground */ /* the Calcine's Quests 5 and 6: the vault's and the gatehouse's ground */ // the Calcine's Quest 4, the Signal Pylons: the yard's ground // the Calcine's Quest 3, the Pattern Store: the store's ground // the Calcine's Quest 2, the Slip Pits: the quarry's ground
@@ -1447,7 +1448,8 @@ export function skillReduction(save, foeCut = 0) {
 // The share of a foe's blow that lands (see DAMAGE_LAYERS). `guarded`: a ward guard holds and this blow is one it takes.
 // `foeCut`: the skill-layer guard against the foe that dealt it (skillReduction), never past skillCap or the floor.
 installQueenHooks({ ensureAI: (c) => ensureAI(c), markArrival: (c) => markArrival(c), awardExperience: (s, n) => awardExperience(s, n), enemyDefeatNotice: (e, a) => enemyDefeatNotice(e, a), footprintOpen: (...a) => footprintOpen(...a), echoEvent: (...a) => echoEvent(...a), onConstellationKill: (g) => onConstellationKill(g) }); // machine-queen-hooks.ts: the game's helpers, handed over once
-installCalcineKit({ ensureAI: (c) => ensureAI(c), los: (map, a, b) => hasLineOfSight(a, b, map, 32) }); // the Calcine's outer quests (calcine-run.ts)
+installCalcineKit({ ensureAI: (c) => ensureAI(c), los: (map, a, b) => hasLineOfSight(a, b, map, 32) });
+installHuntKit({ ensureAI: (c) => ensureAI(c), stats: (s) => characterStats(s) }); // the hunt board (hunts.ts) // the Calcine's outer quests (calcine-run.ts)
 export function damageTakenScale(save, guarded = false, stats = characterStats(save), foeCut = 0) {
   const L = DAMAGE_LAYERS, Q = queenDamageLayers(save), layers = (1 - reductionGuard(stats.damageReduction) * Q.armor) * (1 - skillReduction(save, foeCut)) * (guarded ? L.guard : 1) * hurtScale(save) * Q.taken; // Q: the Machine Queen's armour corrosion (exactly 1 and 1 with no stacks)
   return Math.max(L.floor, layers) * (1 + THREAT_SIGIL.damage * threatStep(save));
@@ -3969,7 +3971,7 @@ export class Game {
     this.defeatEnemy = (e) => {
       const first = !e.rewarded,
         r = defeat(e);
-      if (first && e.kind !== "npc" && !e.ambient && !e.respawned) { // building respawns give no Aperture
+      if (first && e.kind !== "npc" && !e.ambient && !e.respawned && !e.huntOf) { // building respawns give no Aperture (nor a hunt's creatures, hunts.ts)
         const guardian = isCrossingGuardian(e), area = this.areaId();
         if (!killPaid(this.save, "a", area, e.id)) { // once per foe, read from the kill ledger (types.ts KILL_LEDGER)
           gainAperture(
@@ -4661,6 +4663,7 @@ export class Game {
     this.placeCaches(); // world caches (world.ts WORLD_CACHES): last, over the place as loaded; new ground and new crossings only
     this.placeHatchRescue(); // the hatchling's rescue site (hatchling.ts): the pen and its guards, over the place as loaded
     calcinePlace(this); // the Calcine's outer quests (calcine-run.ts): the chain's beginning on arrival, the Tithe-Wagon, the sluice, the Saggars
+    huntArrive(this); if (this.huntMoved) { this.huntMoved = false; this.huntRepin(); } // the hunt board (hunts.ts): the hunted creature and its own kind, over the section as loaded
     this.placeSeedHunt(); // the seed hunts (tall-towers.ts TALL_TOWERS.seedHunt): an object over the place as loaded, after the caches
     if (area === "dungeon" && !this.map.beastHotel && !this.map.pentFinale && !this.map.pentArena && !this.map.tallTower && !this.map.lidTunnel&&!this.map.eyeSewer&&!this.map.watcherArena) addCrossingCache(this.map, this.save, this.areaId()); /* the Wardrobe caches (cosmetics.ts): the very last object laid in a crossing, after its relics, foes, traps, terrain passes and world caches, so a waiting cache moves nothing already there (pre-publish reviews 1 and 2, 2026-11-28) */ if (area === "dungeon" && history?.lidKey >= 1 && !this.map.multiLevel) { history.lidKeyAt ||= lidKeySpot(this.map, loadingId) || undefined; const at = history.lidKeyAt; if (at && Number.isInteger(at.x) && Number.isInteger(at.y)) this.map.objects.push(lidKeyObject(at, history.lidKey === 2)); } /* the Watcher's arc, step 4 (watcher-lid.ts): the fire-keeper's remains in a bone crypt, after everything else, their spot pinned on first sight */ if (area === "dungeon" && history && history.eyeKey === undefined && !history.lidKey && history.visits === 1 && eyeKeyFresh(this.save, loadingId, this.map)) { history.eyeKey = WATCHER_EYE.deserter.version; noteDeserter(this.save, loadingId); } if (area === "dungeon" && history?.eyeKey >= 1 && !this.map.multiLevel) { history.eyeKeyAt ||= eyeDeserterSpot(this.map, loadingId) || undefined; const at = history.eyeKeyAt; if (at && Number.isInteger(at.x) && Number.isInteger(at.y)) this.map.objects.push(eyeDeserterObject(at, history.eyeKey === 2)); else if (history.eyeKey === 1 && this.save.watcher?.deserter === loadingId) { history.eyeKey = 0; noteDeserter(this.save, null); } } /* the Watcher's arc, step 5 (watcher-eye.ts): the first ordinary crossing near the Lidwardens' castle first entered while the Eye stands holds the deserter (`eyeKey` 1, 2 once searched), laid after everything else, her spot pinned on first sight (none reached: the next crossing near takes her) */
     if (area === "overworld") { layMiteFind(this.map, this.save, this.rx, this.ry, this._miteFirstSeen === true); this._miteFirstSeen = false; const scent = miteScent(this.save, this.rx, this.ry); if (scent) this.message = scent; } // the Infector hive (infector-mite.ts MITE_FIND): the very last object laid in its section, on new ground only
@@ -10573,6 +10576,7 @@ export class Game {
     if (e.thrallReinforce) return queenReward(this, e); // the Machine Queen's reinforcements: a small fixed reward, never scaled by tier (machine-thralls.ts THRALL.reward)
     if(e.noRewards){if(isMitreFoe(e))calcineFoeDown(this,e);/* the White Mitre: a Concord figure or a cable anchor pays nothing but still counts (mitre-run.ts) */e.rewarded=true;return}
     if (e.respawned) return this.respawnReward(e); // building respawns: experience, marks and now and then an item; nothing lasting
+    if (e.huntOf) return this.huntReward(e); // the hunt board (hunts.ts): research, marks, experience and items; nothing lasting
     calcineFoeDown(this, e); // the Calcine's Tithe-Wagon (calcine-run.ts): its fall opens the cages
     this.questKill(e); // progression Phase 8: a quest's step may count this foe (quest-places.ts questEvent)
     if(e.arenaId&&this.map?.arena){const history=dungeonHistory(this.save,this.areaId());history.resolved=true;history.guardianDefeated=true;history.visitOpen=false;this.defeatNotice={title:'WORLD THREAT BROKEN',detail:`${this.map.name} · the persistent arena falls quiet`,kind:'danger'}}
@@ -13135,6 +13139,44 @@ export class Game {
     this.defeatNotice = enemyDefeatNotice(e, this.area);
     const ranks = rankAndFileKill(e), rate = respawnDropRate(respawnPlace(this.areaId())) * (ranks ? RANK_AND_FILE_LOOT.gear : 1); // a Pentagon's respawned creatures drop as freshly laid ones do (Tim, 2026-11-12), and the rank and file less (RANK_AND_FILE_LOOT)
     if (rate >= 1 || hashSeed(`${this.save.seed}:respawn-drop:${this.save.dropCounter}:${this.areaStateId()}:${e.id}`) % 1000 < rate * 1000) this.obtainDrop(e.kind, ordinaryMonsterGearDrop(e), ranks);
+    echoEvent(this, "kill", this.lastUpdateNow || 0, { enemy: e });
+    onConstellationKill(this);
+  }
+  // The hunt board (hunts.ts). Post a hunt for `kind` from where the Wayfarer stands; the compass points at its section.
+  postHunt(kind) {
+    const r = huntPost(this.save, kind, { rx: this.rx, ry: this.ry }); this.message = r.message;
+    if (r.ok) { setCompassChoice(this.save, { pin: r.pin }); (this.questNotices ||= []).push({ title: "HUNT POSTED", detail: r.message, kind: "quest" }); if (this.area === "overworld" && this.rx === r.hunt.rx && this.ry === r.hunt.ry) huntArrive(this); }
+    return r;
+  }
+  // Call it off: its creatures here leave, and a compass pointed at it rests.
+  cancelHunt() {
+    const a = activeHunt(this.save), pin = huntPin(a), r = huntCancel(this.save); this.message = r.message; if (!r.ok) return r;
+    huntLeave(this, r.id); this.huntUnpin(pin); return r;
+  }
+  huntUnpin(pin) { const g = this.save.guidance?.pin; if (pin && g && g.rx === pin.rx && g.ry === pin.ry && g.name === pin.name) setCompassChoice(this.save, {}); }
+  // The board named other ground (hunts.ts huntArrive): a compass on the old place follows it.
+  huntRepin() { const a = activeHunt(this.save), g = this.save.guidance?.pin, pin = huntPin(a); if (pin && g && g.name === pin.name) setCompassChoice(this.save, { pin }); }
+  // A hunt's creature falls (defeatEnemy; its research kill is counted above). The hunted one pays HUNTS.reward (marks, experience,
+  // items through the ordinary loot path, research), an escort a share of an ordinary kill. No Echo, Sigil, glyph, Aperture, first
+  // spoils, bounty, cooldown of a world beast's own or quest progress: the building respawns' rule (respawnReward).
+  huntReward(e) {
+    e.rewarded = true;
+    const a = activeHunt(this.save), pin = huntPin(a), roll = (hashSeed(`${this.save.seed}:hunt:v${HUNTS.version}:drop:${e.id}:${this.save.dropCounter}`) % 1000) / 1000;
+    const won = e.huntTarget ? huntSettle(this.save, e, roll) : null, R = HUNTS.reward;
+    const marks = won ? won.marks : R.escort.marks; this.save.currency += marks;
+    const oldHp = this.save.maxHp, oldStamina = this.save.maxStamina, xpGain = Math.max(1, Math.round((won ? R.xp : 10 * R.escort.xp) * Math.max(1, Number(e.xpMultiplier) || 1))), levels = awardExperience(this.save, xpGain); this.hatchlingFeed(xpGain);
+    if (levels) { this.player.hp = Math.min(this.save.maxHp, this.player.hp + this.save.maxHp - oldHp); this.player.stamina = Math.min(this.save.maxStamina, this.player.stamina + this.save.maxStamina - oldStamina); this.player.maxStamina = this.save.maxStamina; }
+    if (won) {
+      for (let i = 0; i < won.drops; i++) this.obtainDrop(won.major ? `skyecho:${won.kind}` : e.kind, !won.major);
+      this.huntUnpin(pin);
+      this.defeatNotice = { title: "HUNT COMPLETE", detail: `${won.name} · +${marks} marks${won.swift ? " · swiftly" : ""} · research +${won.research}`, kind: "quest" };
+      if (won.rank) (this.questNotices ||= []).push({ title: `RESEARCH RANK ${won.rank}`, detail: won.name, kind: "discovery" });
+      journalOnce(this.save, `hunt-first:${won.kind}`, `${HUNTS.text.done(won.name)} The board keeps the count.`, HUNTS.text.title); // once a kind: the board keeps every other
+    } else {
+      if (hashSeed(`${this.save.seed}:hunt:v${HUNTS.version}:escort:${e.id}:${this.save.dropCounter}`) % 1000 < R.escort.drop * 1000) this.obtainDrop(e.kind, ordinaryMonsterGearDrop(e), rankAndFileKill(e));
+      this.defeatNotice = enemyDefeatNotice(e, this.area);
+    }
+    this.message = levels ? `Level ${this.save.level} reached — health and stamina increased. ${this.save.statPoints} stat point${this.save.statPoints === 1 ? "" : "s"} to spend in Menu → Arcanum.` : won ? `${HUNTS.text.done(won.name)} +${marks} marks.` : `Recovered ${marks} mark${marks === 1 ? "" : "s"} from the fallen creature.`;
     echoEvent(this, "kill", this.lastUpdateNow || 0, { enemy: e });
     onConstellationKill(this);
   }

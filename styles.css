@@ -1857,3 +1857,16 @@ dialog .pad-bind > .pad-clear { width: var(--tap); padding: 0; font-size: 1.1rem
 .pad-bind.waiting > .pad-key { grid-column: 1 / -1; grid-row: 2; justify-self: stretch; border-color: var(--ctl-gold); }
 .pad-bind.waiting > .pad-key small { color: #c8b48a; font-weight: 400; }
 .pad-sticks { margin-top: 6px; }
+/* The hunt board (hunts.ts, menu-hunts.ts): one row a creature, its name and research beside the button; a creature's page holds
+   its own Hunt box under Research. */
+.hunt-intro { color: #cdbf9f; line-height: 1.45; }
+.hunt-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: .5rem; }
+.hunt-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid #8b806422; }
+.hunt-row-text { min-width: 0; display: grid; gap: 2px; }
+.hunt-row-text small { color: #a99f8a; overflow-wrap: anywhere; }
+.hunt-row > button { flex: none; }
+.hunt-done { margin: .2rem 0; color: #cdbf9f; }
+.creature-hunt { margin: 10px 0; padding: 10px 12px; border: 1px solid var(--ctl-line); border-radius: var(--ctl-r); }
+.creature-hunt h4 { margin: 0 0 .3rem; }
+.creature-hunt p { margin: .2rem 0; }
+.creature-hunt.locked { border-style: dashed; }
