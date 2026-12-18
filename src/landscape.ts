@@ -697,6 +697,11 @@ export function openSeaQuick(seed, rx, ry, margin = .2, version = LANDSCAPE_VERS
   const q = n / 16; if (q < OPEN_SEA.minWater - margin) return false; if (q > OPEN_SEA.minWater + margin) return true;
   return openSeaSection(seed, rx, ry, version);
 }
+// The Listener's Mouth v4 (far-array.ts mouthTerritory): is the section's centre under open water? One sea-level sample (a
+// 256th of openSeaSection's cost), for counting how much of a wide disc is land; never used to place anything. Additive.
+export function openSeaGlance(seed, rx, ry, version = LANDSCAPE_VERSION) {
+  return version >= 2 && Math.abs(rx) + Math.abs(ry) >= OPEN_SEA.minDepth && seaLevel(seed, rx * 32 + 16, ry * 32 + 16, version).o > T.ocean;
+}
 export function applyLandscape(map, seed, rx, ry, { explored = false, version = LANDSCAPE_VERSION, openSea = false, hamlet = false, buoy = true, coherence = 0, unsealed = null } = {}) {
   if (!map || map.landscape || explored || map.settlement || Math.abs(rx) + Math.abs(ry) <= 1 || map.tiles?.length !== 1024) return map;
   if (hamlet && !homeworldHamletKept(seed, rx, ry, version)) hamlet = false; // version 36: the Calcine's towns are rarer (no hamlet comes, so none is kept flat)

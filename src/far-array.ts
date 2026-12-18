@@ -9,7 +9,7 @@
 // guardians that borrow moves) and offers a choice of three boons; the first time, it also asks how the story ends,
 // though the climb goes on either way. State: save.farArray (additive). The lore stays open on purpose.
 import { hashSeed, rng } from "./random.ts";
-import { openSeaSection, castleSection } from "./landscape.ts";
+import { openSeaSection, castleSection, openSeaGlance } from "./landscape.ts";
 
 export const FAR = {
   piecesBase: 2, // gate 1 needs 3 pieces, gate 2 needs 4, ...
@@ -318,6 +318,137 @@ export function mouthCoordinateV3(seed, mouth, previous = null, avoid = []) {
   }
   return at;
 }
+// MOUTH v4 (Tim, 2026-12-18: "it should be within a certain ring of... whatever area has the concentration... and then once
+// that area gets more densely explored the... mouths could be positioned farther and farther out... an ever-expanding ring of
+// enforced density"; and, the same day, "twenty to thirty sections is not enough... I'm an ultra powerful god but I still have
+// to go walk"). A Mouth that moves under v4 is placed from the journey's own explored sections:
+// - the anchor is the densest explored ground (mouthTerritory): explored sections are counted on a coarse grid of `cell`-section
+//   cells; cells holding at least `denseCell` are dense, and 8-connected dense cells form clusters weighed by their sections. A
+//   cluster's anchor is the centre of explored ground in a (2*`kernel`+1)-cell window inside it: of the windows within `peak` of
+//   the densest, the one nearest the cluster's centre of mass. The heaviest cluster
+//   always hosts; another hosts too once it holds `secondMass` sections, and each move picks a host weighted by mass;
+// - the settled ring is the largest radius around the anchor within which at least `fill` of the land is explored (open water
+//   left out, read with one sea-level sample a section, landscape version `ground`), measured on `rays` rays, at most
+//   `sampleCap` samples and never beyond `rMax`;
+// - the Mouth goes out from the ring's edge by v3's own distance (`near`, `farther` a Mouth up to `nearCap`, up to `spread`
+//   more), in the ring's thinnest-explored sector (`sectors` arcs, explored share within `arc` of the edge, plus `repeat` for each
+//   old Mouth or town already out past the ring in that sector; ties by the seed),
+//   and never nearer the anchor (Chebyshev) than v3's minimum for that Mouth from the origin. v3's exclusions hold (open sea and
+//   castles at `ground`, Ember Refuge within `refugeClear`, old Mouths, towns, `minStep` from the Mouth it left); `perSector`
+//   tries a sector and `tries` in all, then the v3 rule.
+// The place is worked out once, when the Mouth moves, and stored (net.coordinate), so a reload or an exact resume never moves it.
+// The rule is pinned per journey (relayNetwork.mouthRule): a network made from this release, or a journey loaded under it
+// (types.ts migrateSave, ensureMouthRule), takes v4 for its next move; one pinned at 3 keeps mouthCoordinateV3 byte for byte.
+export const MOUTH_RULE = { version: 4 };
+export const MOUTH_V4 = {
+  near: MOUTH_V3.near, farther: MOUTH_V3.farther, nearCap: MOUTH_V3.nearCap, spread: MOUTH_V3.spread, // v3's walk, from the ring's edge
+  minStep: MOUTH_V3.minStep, ground: MOUTH_V3.ground, refugeClear: 2, tries: 48, perSector: 12,
+  cell: 8, kernel: 1, denseCell: 16, peak: .75, secondMass: 1000, maxAnchors: 3, readCap: 200000, // the anchor
+  fill: .6, rays: 48, sectors: 8, rMax: 320, sampleCap: 1600, arc: 20, repeat: .15, // the settled ring and its thinnest arc
+};
+export function ensureMouthRule(save) {
+  const net = save?.relayNetwork; if (!net || typeof net !== "object") return save;
+  if (!(Number.isInteger(net.mouthRule) && net.mouthRule >= 3)) net.mouthRule = MOUTH_RULE.version;
+  return save;
+}
+// Explored sections counted per coarse cell (one pass, at most `readCap` sections).
+function territoryCells(save) {
+  const C = MOUTH_V4.cell, cells = new Map(), ex = save?.explored && typeof save.explored === "object" ? save.explored : {}; let n = 0;
+  for (const k in ex) {
+    if (n >= MOUTH_V4.readCap) break; if (!ex[k]) continue;
+    const i = k.indexOf(","), x = Number(k.slice(0, i)), y = Number(k.slice(i + 1)); if (i < 0 || !Number.isInteger(x) || !Number.isInteger(y)) continue;
+    n++; const cx = Math.floor(x / C), cy = Math.floor(y / C), ck = `${cx},${cy}`;
+    let c = cells.get(ck); if (!c) cells.set(ck, (c = { cx, cy, n: 0, sx: 0, sy: 0 })); c.n++; c.sx += x; c.sy += y;
+  }
+  return { cells, n };
+}
+const cellOrder = (a, b) => b.n - a.n || (Math.abs(a.cx) + Math.abs(a.cy)) - (Math.abs(b.cx) + Math.abs(b.cy)) || a.cx - b.cx || a.cy - b.cy;
+// The dense clusters' anchors, heaviest first: [{ rx, ry, mass }].
+function territoryAnchors({ cells }) {
+  const V = MOUTH_V4, K = V.kernel, all = [...cells.values()], dense = all.filter((c) => c.n >= V.denseCell);
+  const win = (c) => { let n = 0, sx = 0, sy = 0; for (let dy = -K; dy <= K; dy++) for (let dx = -K; dx <= K; dx++) { const q = cells.get(`${c.cx + dx},${c.cy + dy}`); if (q) { n += q.n; sx += q.sx; sy += q.sy; } } return { n, sx, sy }; };
+  const comps = [];
+  if (!dense.length) { if (all.length) comps.push(all); }
+  else { const seen = new Set(), isDense = (k) => (cells.get(k)?.n || 0) >= V.denseCell;
+    for (const c of dense) { const k0 = `${c.cx},${c.cy}`; if (seen.has(k0)) continue; seen.add(k0); const comp = [], stack = [c];
+      while (stack.length) { const q = stack.pop(); comp.push(q); for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const k = `${q.cx + dx},${q.cy + dy}`; if (!seen.has(k) && isDense(k)) { seen.add(k); stack.push(cells.get(k)); } } }
+      comps.push(comp); } }
+  const anchors = comps.map((comp) => {
+    // The densest windows (within `peak` of the densest), and of those the one nearest the cluster's centre of mass, so ground
+    // explored evenly anchors at its middle and a dense core still wins over a thin spread.
+    const ws = comp.map((c) => win(c)), top = ws.reduce((t, w) => Math.max(t, w.n), 0), mass = comp.reduce((t, c) => t + c.n, 0);
+    const mx = comp.reduce((t, c) => t + c.sx, 0) / mass, my = comp.reduce((t, c) => t + c.sy, 0) / mass;
+    let best = null, bw = null, bd = Infinity;
+    comp.forEach((c, i) => { const w = ws[i]; if (w.n < top * V.peak) return; const d = Math.hypot(w.sx / w.n - mx, w.sy / w.n - my); if (d < bd - 1e-9 || (Math.abs(d - bd) <= 1e-9 && cellOrder(c, best) < 0)) { best = c; bw = w; bd = d; } });
+    return { rx: Math.round(bw.sx / bw.n), ry: Math.round(bw.sy / bw.n), mass };
+  });
+  anchors.sort((a, b) => b.mass - a.mass || a.rx - b.rx || a.ry - b.ry);
+  return anchors.slice(0, V.maxAnchors).map((a, i) => ({ ...a, host: i === 0 || a.mass >= V.secondMass }));
+}
+// The settled ring around one anchor, and the explored share of each sector within `arc` of its edge.
+function settledRing(save, a, cells, glance) {
+  const V = MOUTH_V4, C = V.cell, ex = save?.explored || {};
+  let far = 0; for (const c of cells.values()) far = Math.max(far, Math.hypot(Math.max(Math.abs(c.cx * C - a.rx), Math.abs(c.cx * C + C - a.rx)), Math.max(Math.abs(c.cy * C - a.ry), Math.abs(c.cy * C + C - a.ry))));
+  const reach = Math.min(V.rMax, Math.ceil(far)), outer = reach + V.arc, dr = Math.max(1, Math.ceil(V.rays * outer / V.sampleCap)), steps = Math.ceil(outer / dr), S = V.sectors;
+  const E = new Float64Array(steps), L = new Float64Array(steps), sE = new Float64Array(S * steps), sL = new Float64Array(S * steps);
+  let samples = 0;
+  for (let k = 0; k < V.rays; k++) {
+    const t = (k + .5) / V.rays * Math.PI * 2, cos = Math.cos(t), sin = Math.sin(t), s = Math.floor(k * S / V.rays);
+    for (let i = 0; i < steps; i++) {
+      const rho = (i + 1) * dr - (k * 7) % dr, x = Math.round(a.rx + rho * cos), y = Math.round(a.ry + rho * sin), seen = !!ex[`${x},${y}`]; samples++;
+      if (!seen && glance(x, y)) continue;
+      L[i] += rho; sL[s * steps + i] += rho; if (seen) { E[i] += rho; sE[s * steps + i] += rho; }
+    }
+  }
+  let ce = 0, cl = 0, r = 0;
+  for (let i = 0; i < steps; i++) { ce += E[i]; cl += L[i]; const rho = (i + 1) * dr; if (rho <= reach && cl > 0 && ce / cl >= V.fill) r = rho; }
+  const cov = [];
+  for (let s = 0; s < S; s++) { let e = 0, l = 0; for (let i = 0; i < steps; i++) { const rho = (i + 1) * dr; if (rho < r - V.arc || rho > r + V.arc) continue; e += sE[s * steps + i]; l += sL[s * steps + i]; } cov.push(l > 0 ? Math.round(e / l * 1000) / 1000 : null); }
+  return { r, cov, dr, samples };
+}
+// The journey's settled territory: { anchors: [{ rx, ry, mass, host, r, cov }], explored, samples, seaChecks }. Rings are measured
+// for the hosting anchors only. Bounded: one pass over explored sections, at most `sampleCap` samples per hosting anchor.
+export function mouthTerritory(save) {
+  const V = MOUTH_V4, seed = save?.seed, info = territoryCells(save), sea = new Map(); let seaChecks = 0;
+  const glance = (x, y) => { const k = `${x},${y}`; let v = sea.get(k); if (v === undefined) { seaChecks++; v = openSeaGlance(seed, x, y, V.ground); sea.set(k, v); } return v; };
+  let samples = 0;
+  const anchors = territoryAnchors(info).map((a) => { if (!a.host) return { ...a, r: null, cov: null }; const ring = settledRing(save, a, info.cells, glance); samples += ring.samples; return { ...a, r: ring.r, cov: ring.cov }; });
+  return { anchors, explored: info.n, samples, seaChecks };
+}
+// The Atlas Territory overlay's caption for one anchor (main.ts drawAtlasTerritory).
+export const territoryCaption = (a) => `Settled · ${a.r || 0} sections`;
+// The anchor Mouth number `mouth` goes out from: the only host, or one of several chosen by the seed, weighted by mass.
+export function mouthHost(seed, mouth, territory) {
+  const hosts = territory.anchors.filter((a) => a.host); if (hosts.length < 2) return hosts[0] || null;
+  let h = hashSeed(`${seed}:listener-mouth:v4:${mouth}:anchor`) % hosts.reduce((t, a) => t + a.mass, 0);
+  for (const a of hosts) { if (h < a.mass) return a; h -= a.mass; }
+  return hosts[0];
+}
+// Where a v4 Mouth stands after `mouth` Mouths: see MOUTH_V4. `territory` may be passed in when already measured.
+export function mouthCoordinateV4(save, mouth, previous = null, avoid = [], territory = mouthTerritory(save)) {
+  const V = MOUTH_V4, seed = save.seed, host = mouthHost(seed, mouth, territory);
+  if (!host) return mouthCoordinateV3(seed, mouth, previous, avoid);
+  const tie = (s) => hashSeed(`${seed}:listener-mouth:v4:${mouth}:sector:${s}`), score = host.cov.map((c) => (c == null ? 2 : c));
+  // Each Mouth already out past the ring in a sector (the one it left, older Mouths, towns) counts `repeat` against it, so the
+  // Mouths go round the ring instead of returning to one thin side a narrow road to the last Mouth hardly fills.
+  const marked = new Set();
+  for (const q of [previous, ...avoid]) { if (!q || marked.has(`${q.rx},${q.ry}`)) continue; marked.add(`${q.rx},${q.ry}`); const dx = q.rx - host.rx, dy = q.ry - host.ry; if (Math.hypot(dx, dy) <= host.r) continue;
+    const t = Math.atan2(dy, dx); score[Math.floor((t < 0 ? t + Math.PI * 2 : t) / (Math.PI * 2) * V.sectors) % V.sectors] += V.repeat; }
+  const order = score.map((c, s) => s).sort((a, b) => score[a] - score[b] || tie(a) - tie(b));
+  const nearM = Math.min(V.nearCap, V.near + V.farther * Math.max(0, mouth)), taken = new Set(avoid.map((q) => `${q.rx},${q.ry}`));
+  const out = (v) => Math.sign(v) * Math.ceil(Math.abs(v) - 1e-9);
+  let k = 0;
+  for (const s of order) for (let j = 0; j < V.perSector && k < V.tries; j++, k++) {
+    const c = hashSeed(`${seed}:listener-mouth:v4:${mouth}:${k}`), t = (s + ((c % 1024) + .5) / 1024) / V.sectors * Math.PI * 2, d = host.r + nearM + (c >>> 10) % V.spread;
+    let dx = d * Math.cos(t), dy = d * Math.sin(t); const cheb = Math.max(Math.abs(dx), Math.abs(dy)); if (cheb < nearM) { dx *= nearM / cheb; dy *= nearM / cheb; }
+    const at = { rx: host.rx + out(dx), ry: host.ry + out(dy) };
+    if (Math.abs(at.rx) + Math.abs(at.ry) <= V.refugeClear) continue;
+    if (previous && Math.abs(at.rx - previous.rx) + Math.abs(at.ry - previous.ry) < V.minStep) continue;
+    if (taken.has(`${at.rx},${at.ry}`) || castleSection(seed, at.rx, at.ry) || openSeaSection(seed, at.rx, at.ry, V.ground)) continue;
+    return at;
+  }
+  return mouthCoordinateV3(seed, mouth, previous, avoid);
+}
 // v3: the Mouth moves. The old Mouth joins pastMouths (it keeps its town); a compass or a pick set on it follows to the new one.
 function moveMouthV3(save, f, net) {
   // `felled` (2026-11-26): whether a Listener fell at the Mouth it leaves; hometowns.ts grantTowns raises no town at a Mouth
@@ -326,7 +457,10 @@ function moveMouthV3(save, f, net) {
   const avoid = [...past, old, ...(Array.isArray(save.hometowns?.towns) ? save.hometowns.towns : [])];
   f.mouth++; f.quiet = false; f.moves = false; f.atMouth = 0; f.returns = int0(f.returns) + 1; f.relaysAt = answeredRelays(save);
   net.pastMouths = [...past, old].slice(-8); // (towns keep every older Mouth: silentMouthAt)
-  net.coordinate = mouthCoordinateV3(save.seed, f.mouth, old, avoid);
+  if (net.mouthRule >= 4) { // MOUTH v4: from the journey's settled territory (the host anchor and its ring are kept for the record)
+    const t = mouthTerritory(save), c = mouthCoordinateV4(save, f.mouth, old, avoid, t);
+    net.coordinate = c; net.mouthTerritory = { mouth: f.mouth, rule: 4, anchors: t.anchors.filter((a) => a.host).map((a) => ({ rx: a.rx, ry: a.ry, r: a.r, mass: a.mass })) };
+  } else net.coordinate = mouthCoordinateV3(save.seed, f.mouth, old, avoid);
   const n = answeredRelays(save); while (f.moveAt <= n) f.moveAt += LISTENER_CYCLE.moveRelays;
   const g = save.guidance && typeof save.guidance === "object" ? save.guidance : null, at = (q) => q && q.rx === old.rx && q.ry === old.ry;
   if (g && ((at(g.pin) && MOUTH_PINS.includes(g.pin.name)) || g.pick === `${old.rx},${old.ry}`)) // a new object, so main.ts syncGuidance picks it up

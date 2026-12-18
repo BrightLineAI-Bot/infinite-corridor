@@ -73,6 +73,7 @@ import { hamletStands, legacyMouthHamlet, hamletIdentity } from "./settlements.t
 import { linksKnown } from "./linked-dungeons.ts";
 import { ATLAS_PENTAGONS, knownPentagons, pentagonOnSection, pentagonAtlasText, pentagonCorners, pentagonAtlasRadius, gearCompare } from "./atlas-view.ts";
 import { zoneSections, ATLAS_ZOOM, clampZoom, sectionPixels, worldView, exploredSections, boundsOf, frame as frameSections, panStep, atlasPlaces, MAP_MARKS, mapMarkAt, toggleMapMark, dungeonWayfinding, dungeonNavigationDoors, MENU_HUB, menuBackStep, worldModeOf, renderDungeonWayfindingPanel, compassGuidance, compassQuest, seedHuntObjectives, objectiveKey, compassMenuModel, COMPASS_ARRIVAL, compassTargetArrived, compassArrivalState, compassArrivalReset, compassArrivalStep, COMPASS_RIBBON, RIBBON_CARDINALS, RIBBON_SLOTS, ribbonLayout, compassReadoutState, compassReadout, compassDistanceText, ribbonArc, nearbyPlaces, compassDiscovery, senseRadius } from "./atlas-view.ts";
+import { mouthTerritory, territoryCaption } from "./far-array.ts"; // MOUTH v4: the Atlas Territory overlay
 import { GLIMPSES, glimpseFor, witnessGlimpse } from "./glimpses.ts";
 import { startGlimpse, paintRule } from "./glimpse-render.ts";
 import { ruleRows } from "./elders.ts";
@@ -1923,6 +1924,7 @@ function renderAtlasLayerButtons(){
   const save_=()=>{try{localStorage.setItem(ATLAS_LAYER_KEY,JSON.stringify(atlasLayers))}catch{}renderAtlasLayerButtons();drawMap()};
   for(const[k,label]of ATLAS_LAYERS){const b=uiButton(label,()=>{atlasLayers[k]=!atlasLayers[k];save_()});b.setAttribute("aria-pressed",String(atlasLayers[k]));row.append(b)}
   const allOn=ATLAS_LAYERS.every(([k])=>atlasLayers[k]),all=uiButton(allOn?"All off":"All on",()=>{for(const[k]of ATLAS_LAYERS)atlasLayers[k]=!allOn;save_()});row.append(all);
+  const land=uiButton("Territory",()=>{setTerritoryOverlay(!territoryOverlay);renderAtlasLayerButtons();drawMap()});land.id="mapTerritory";land.title="Show your settled territory";land.setAttribute("aria-pressed",String(territoryOverlay));row.append(land); // MOUTH v4: its own toggle, off by default, not under All on/off
 }
 // 2026-11-28 (Tim): each Pentagon found is drawn over the ground it stands on, a five-sided shape at its real footprint (atlas-view.ts
 // pentagonCorners), never smaller than ATLAS_PENTAGONS.minRadius: an amber outline while unfinished, a jade fill (the land still
@@ -1939,6 +1941,26 @@ function drawAtlasPentagons(w,h,cell){
     mctx.fillStyle=S.fill;mctx.fill();mctx.strokeStyle=S.halo;mctx.lineWidth=S.width+2.5;mctx.stroke();mctx.strokeStyle=S.line;mctx.lineWidth=S.width;mctx.stroke()}
   mctx.restore();
 }
+// MOUTH v4 (Tim, 2026-12-18: "I don't wanna see the ring... maybe there could be a toggleable display on the map... to see how
+// large the territory is"): the Territory button at the end of the layer row (not one of the layers All on/off sets), off by default and kept per device, shades the settled ring
+// around each anchor the next Mouth is placed from (far-array.ts mouthTerritory) and captions its radius. Off, nothing is
+// measured or drawn. Measured once each time the Atlas opens (explored ground does not change with the Atlas open).
+const ATLAS_TERRITORY_KEY="corridor-atlas-territory";
+let territoryOverlay=(()=>{try{return localStorage.getItem(ATLAS_TERRITORY_KEY)==="1"}catch{return false}})(),atlasTerritoryCache={save:null,at:NaN,t:null};
+function atlasTerritory(){if(atlasTerritoryCache.save!==save||atlasTerritoryCache.at!==atlasOpenedAt)atlasTerritoryCache={save,at:atlasOpenedAt,t:mouthTerritory(save)};return atlasTerritoryCache.t}
+function drawAtlasTerritory(w,h,cell){
+  if(!territoryOverlay)return;const t=atlasTerritory();
+  mctx.save();mctx.textAlign="center";mctx.font="bold 11px system-ui, sans-serif";
+  for(const a of t.anchors){if(!a.host)continue;const x=w/2+(a.rx-mapView.x)*cell+mapView.panX,y=h/2+(a.ry-mapView.y)*cell+mapView.panY,R=Math.max(3,(a.r||0)*cell);
+    if(x+R<0||y+R<0||x-R>w||y-R>h)continue;
+    mctx.beginPath();mctx.arc(x,y,R,0,Math.PI*2);mctx.fillStyle=ATLAS_TERRITORY.fill;mctx.fill();
+    mctx.setLineDash([6,4]);mctx.lineWidth=2;mctx.strokeStyle=ATLAS_TERRITORY.line;mctx.stroke();mctx.setLineDash([]);
+    mctx.beginPath();mctx.arc(x,y,3.5,0,Math.PI*2);mctx.fillStyle=ATLAS_TERRITORY.line;mctx.fill();
+    const text=territoryCaption(a),ty=Math.max(14,Math.min(h-24,y-R-6));mctx.lineWidth=3;mctx.strokeStyle="rgba(9,16,24,.9)";mctx.strokeText(text,Math.max(60,Math.min(w-60,x)),ty);mctx.fillStyle=ATLAS_TERRITORY.text;mctx.fillText(text,Math.max(60,Math.min(w-60,x)),ty)}
+  mctx.restore();
+}
+const ATLAS_TERRITORY={fill:"rgba(240,192,112,.10)",line:"rgba(240,192,112,.85)",text:"#f6dca6"};
+function setTerritoryOverlay(on){territoryOverlay=!!on;try{localStorage.setItem(ATLAS_TERRITORY_KEY,territoryOverlay?"1":"0")}catch{}}
 function drawRelayOverlay(w,h,cell,cols,rows){
   const at=(rx,ry)=>({x:w/2+(rx-mapView.x)*cell+mapView.panX,y:h/2+(ry-mapView.y)*cell+mapView.panY}),answered=[];
   for(const[id,n]of Object.entries(save.relayNetwork?.nodes||{})){const c=crossingSection(id);if(c)answered.push({...c,choice:n.choice})}
@@ -2033,6 +2055,7 @@ function drawMap() {
       if(openSections.has(key)){mctx.save();mctx.strokeStyle=ATLAS_FRAMES.openChallenge;mctx.lineWidth=2;mctx.setLineDash([5,3]);mctx.strokeRect(x+5,y+5,cell-10,cell-10);mctx.restore()}
       if(key===targetKey){mctx.save();mctx.strokeStyle=ATLAS_FRAMES.compassTarget;mctx.lineWidth=3;mctx.strokeRect(x+1.5,y+1.5,cell-3,cell-3);mctx.restore()}
     }
+  drawAtlasTerritory(w,h,cell);
   drawAtlasPentagons(w,h,cell);
   if(relayOverlay)drawRelayOverlay(w,h,cell,cols,rows);
   drawLinkedDungeons(w,h,cell);
@@ -2178,6 +2201,7 @@ function drawAtlasWorld(w,h,cell,signals){
   drawLinkedDungeons(w,h,cell);
   if(atlasLayers.signals)for(const s of signals)dot(s.targetRx,s.targetRy,2.5,"#b8a0e0");
   if(atlasLayers.waypoints&&save.lastDeath){const[x,y]=at(save.lastDeath.rx,save.lastDeath.ry);drawDeathGlyph(mctx,x,y,5,save.lastDeath.valid===false)}
+  drawAtlasTerritory(w,h,cell);
   drawAtlasPentagons(w,h,cell); // the Pentagons found: over the small site marks (zoomed out they would hide it), under you and the pins
   if(mapView.selected)dot(mapView.selected.rx,mapView.selected.ry,5,null,"#ffffff");
   dot(game.rx,game.ry,4,"#fff4a8","#091018");dot(game.rx,game.ry,8,null,"rgba(255,244,168,.55)");
