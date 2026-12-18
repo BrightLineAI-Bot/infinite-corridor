@@ -15,9 +15,14 @@
 //    `owed.drain` of itself a second. Each Blade hit reclaims `owed.reclaim` of the damage it dealt from the pool as health, at
 //    most `owed.perSec` of maximum health a second (a token bucket). Struck, the rate is × `owed.struck.mul` for
 //    `owed.struck.seconds` s and the blow takes `owed.struck.take` of the pool away (it never adds to it); after a perfect parry
-//    or a dodge through a blow, × `owed.counter.mul`. Leech and every other heal never refill it.
-// 3. LEECH. With the Blade in hand, Leech-type healing on her melee hits (the Leech glyph and its resonances) is × `leech`,
-//    and Leech's per-hit minimum of max health is × `leechMinimum` (0: gone; only the share of damage dealt heals).
+//    or a dodge through a blow, × `owed.counter.mul`. Other heals never refill it.
+// 3. LEECH AND WOUNDS (Tim, 2026-12-18). Her lost health is of two kinds: WOUNDS, health lost to anything but her own blood price
+//    (blows, hazards) and not yet healed (at most what she is missing), and SPENT BLOOD, what she paid (above). With the Blade as
+//    her primary, Leech-type healing (the Leech glyph with its minimum, Blood Tide, Sanguine Storm, the Undertow resonance; melee
+//    and tool hosts, not spells) heals at full strength but only into her wounds; what is left over reclaims the Owed pool at
+//    `leech.owedShare` (each 1 left over reclaims that much), inside the same `owed.perSec` budget her hits draw on, so Leech
+//    plus hits never reclaims faster than hits alone could. Leech never heals spent blood directly: what fades from Owed first is
+//    gone until ordinary healing (potions, meals, regeneration) restores it, which heals her wounds first.
 // 4. THE CHAIN: cut, cut, a rising slash that throws a blood crescent (`crescent`: `range` tiles, through `pierce` foes); every
 //    `crescent.split.every`-th crescent splits into `crescent.split.count` in a fan.
 // 5. THE LADDER (weapon-arts.ts hands the Blade's charge here: three presses arm it, hold past the grace; every band spends it):
@@ -65,8 +70,7 @@ export const TREPHINING_BLADE = f({
   // the one table every weighted swing reads (kept there so the Close View cut path does not import this module).
   crescent: f({ share: 1.4, range: 3, speed: 11, radius: .42, pierce: 2, start: .5, split: f({ every: 3, count: 3, spread: .38 }), pool: 12, stun: .1 }),
   owed: f({ cap: .35, hold: 2, drain: .15, reclaim: .25, perSec: .06, struck: f({ mul: 2, seconds: 1.2, take: 1 / 3 }), counter: f({ mul: 3, seconds: 1.2 }) }),
-  leech: .25, // Tim, 2026-12-17: a quarter (was a half)
-  leechMinimum: 0, // Tim, 2026-12-18: Leech's per-hit minimum (glyphs.ts GLYPHS.leech.floor) is × this with the Blade in hand: none
+  leech: f({ owedShare: .5 }), // Tim, 2026-12-18: full-strength Leech heals wounds only; the rest reclaims Owed at half
   bands: f({ small: .6, full: 2, max: 2.8 }),
   breath: f({ span: 2, longCap: 1.6 }),
   ward: f({ cost: .06, absorb: 3, seconds: 5, cooldown: 8, refund: .04 }),
@@ -128,7 +132,7 @@ const newPuddle = () => ({ on: false, x: 0, y: 0, left: 0, age: 0, r: 0, seed: 0
 export function bladeState(game) {
   return (game.blade ||= {
     where: typeof game.orreryWhere === 'function' ? game.orreryWhere() : '',
-    owed: 0, hold: 0, bucket: 0, struck: 0, counter: 0,
+    owed: 0, hold: 0, bucket: 0, struck: 0, counter: 0, wounds: 0, lastHp: NaN,
     ward: { left: 0, absorb: 0, absorbed: 0, paid: 0 }, kindled: 0,
     cd: { ward: 0, undertow: 0, kindled: 0 }, shots: 0,
     frenzy: { stacks: 0, left: 0, tick: 0 }, overflow: { ward: 0, hold: 0 },
@@ -139,7 +143,7 @@ export function bladeState(game) {
     bleeds: Array.from({ length: B.kindled.bleeds }, newBleed),
     puddles: Array.from({ length: S.puddle.pool }, newPuddle),
     flashes: Array.from({ length: 10 }, () => ({ life: 0, max: 1, kind: '', x: 0, y: 0, r: 0 })),
-    stats: { paid: 0, reclaimed: 0, crescents: 0, splits: 0, wards: 0, undertows: 0, kindled: 0, perfects: 0, threads: 0, snaps: 0, bleedTicks: 0, ampoules: 0, puddles: 0, overflow: 0, frenzy: 0, noBlood: 0, absorbed: 0, refunds: 0 },
+    stats: { paid: 0, reclaimed: 0, crescents: 0, splits: 0, wards: 0, undertows: 0, kindled: 0, perfects: 0, threads: 0, snaps: 0, bleedTicks: 0, ampoules: 0, puddles: 0, overflow: 0, frenzy: 0, noBlood: 0, absorbed: 0, refunds: 0, leechWounds: 0, leechOwed: 0, wounded: 0 },
   });
 }
 // A new area: what is in flight and the puddles end; Owed, the Ward, Kindled Blood, Frenzy and Overflow are hers and stay.
@@ -156,7 +160,7 @@ export function clearBladeField(game) {
 export function clearBlade(game) {
   const K = game.blade; if (!K) return;
   clearBladeField(game);
-  K.owed = 0; K.hold = 0; K.struck = 0; K.counter = 0; K.kindled = 0; K.ward.left = 0; K.ward.absorb = 0; K.ward.absorbed = 0; K.ward.paid = 0;
+  K.owed = 0; K.hold = 0; K.struck = 0; K.counter = 0; K.wounds = 0; K.lastHp = NaN; K.kindled = 0; K.ward.left = 0; K.ward.absorb = 0; K.ward.absorbed = 0; K.ward.paid = 0;
   K.frenzy.stacks = 0; K.frenzy.left = 0; K.overflow.ward = 0; K.overflow.hold = 0; K.band = ''; K.warn = 0;
 }
 export function liveBlade(game) {
@@ -193,15 +197,33 @@ export function bladeDamageScale(game, blood = bloodReady(game)) {
 export const frenzyScale = (game) => 1 + S.frenzy.per * Math.max(0, Math.min(S.frenzy.stacks, Number(game?.blade?.frenzy?.stacks) || 0));
 // Kindled Blood's attack speed: the swing's cadence × this (< 1 while it burns).
 export const bladeTempo = (game) => (game?.blade?.kindled > 0 ? 1 / (1 + B.kindled.speed) : 1);
-export const bladeLeechScale = (game) => (bladeInHand(game?.save) ? B.leech : 1);
-export const bladeLeechMinimum = (game) => (bladeInHand(game?.save) ? B.leechMinimum : 1);
+// ---------------------------------------------------------------- wounds and Leech
+// Her wounds kept current: any change to her health since the Blade last looked that the Blade did not make itself is a wound
+// (a loss) or ordinary healing (a gain, which closes wounds first). The Blade's own changes (paying, reclaiming, Leech, the Ward's
+// refund) move `lastHp` with them. Wounds never exceed what she is missing.
+export function syncWounds(game) {
+  const K = game?.blade, p = game?.player; if (!K || !p) return 0; const hp = Math.max(0, Number(p.hp) || 0);
+  if (Number.isFinite(K.lastHp)) { const d = hp - K.lastHp; if (d < 0) K.stats.wounded -= d; K.wounds = d < 0 ? K.wounds - d : Math.max(0, K.wounds - d); }
+  K.wounds = Math.max(0, Math.min(K.wounds, maxHp(game) - hp)); K.lastHp = hp; return K.wounds;
+}
+// Leech-type healing with the Blade as her primary (glyphs.ts, through glyphWorld's bloodLeech): `amount` heals wounds at full
+// strength; the rest reclaims Owed at `leech.owedShare` within the reclaim budget. Never spent blood directly. Returns the health.
+export function bladeLeech(game, amount) {
+  const K = bladeState(game), p = game.player; if (!(amount > 0) || !(p?.hp > 0)) return 0;
+  syncWounds(game); const max = maxHp(game);
+  const w = Math.min(amount, K.wounds, Math.max(0, max - p.hp)); if (w > 0) { p.hp += w; K.wounds -= w; K.stats.leechWounds += w; }
+  let r = 0; const left = (amount - w) * B.leech.owedShare;
+  if (left > 0 && K.owed > 0) { const m = owedMul(K); r = Math.min(left, K.owed, K.bucket * m, Math.max(0, max - p.hp)); if (r > 0) { K.bucket -= r / m; K.owed -= r; p.hp += r; K.stats.reclaimed += r; K.stats.leechOwed += r; } else r = 0; }
+  K.lastHp = p.hp; return w + r;
+}
+export const bladeLeechOn = (game) => isTrephiningBlade(game?.save?.equipment?.primary);
 
 // ---------------------------------------------------------------- paying blood
 // Takes `amount` health (already settled against the floor) and records it as paid this frame, so the damage tally does not
 // count it. `owe`: it goes into the Owed pool. Returns what was taken.
 function take(game, amount, owe) {
   const K = bladeState(game), p = game.player; let n = Math.max(0, Math.min(hpOf(game), Number(amount) || 0)); if (!(n > 0)) return 0;
-  p.hp = Math.max(0, p.hp - n); game._bloodPaid = (Number(game._bloodPaid) || 0) + n; K.stats.paid += n;
+  syncWounds(game); p.hp = Math.max(0, p.hp - n); K.lastHp = p.hp; /* spent blood is never a wound */ game._bloodPaid = (Number(game._bloodPaid) || 0) + n; K.stats.paid += n;
   if (owe) { K.owed = Math.min(maxHp(game) * B.owed.cap, K.owed + n); K.hold = B.owed.hold; }
   if (p.hp <= 0 && typeof game.bladeBledOut === 'function') game.bladeBledOut();
   return n;
@@ -227,7 +249,7 @@ export function reclaim(game, dealt, mul = 1) {
   const K = game?.blade, p = game?.player; if (!K || !(dealt > 0) || !(K.owed > 0) || !(p?.hp > 0)) return 0;
   const m = owedMul(K) * Math.max(1, Number(mul) || 1), n = Math.min(dealt * B.owed.reclaim * m, K.owed, K.bucket * m, Math.max(0, maxHp(game) - p.hp));
   if (!(n > 0)) return 0;
-  K.bucket -= n / m; K.owed -= n; p.hp += n; K.stats.reclaimed += n; return n;
+  syncWounds(game); K.bucket -= n / m; K.owed -= n; p.hp += n; K.stats.reclaimed += n; K.lastHp = p.hp; return n;
 }
 // She was struck this frame (after the absorb chain): the reclaim rate doubles for a while and the blow takes a third of the pool.
 export function bladeStruck(game) { const K = game?.blade; if (!K) return; K.struck = B.owed.struck.seconds; K.owed *= 1 - B.owed.struck.take; }
@@ -396,6 +418,7 @@ export function tickBlade(game, dt, now) {
   const where = whereOf(game); if (K.where !== where) { clearBladeField(game); K.where = where; }
   const p = game.player, max = maxHp(game);
   if (!(p?.hp > 0)) { clearBlade(game); return; }
+  syncWounds(game);
   for (const q of K.flashes) if (q.life > 0) q.life = Math.max(0, q.life - dt);
   K.bandFlash = Math.max(0, K.bandFlash - dt); K.noBlood = Math.max(0, K.noBlood - dt);
   const cd = K.cd; cd.ward = Math.max(0, cd.ward - dt); cd.undertow = Math.max(0, cd.undertow - dt); cd.kindled = Math.max(0, cd.kindled - dt);
@@ -406,7 +429,7 @@ export function tickBlade(game, dt, now) {
   K.owed = Math.max(0, Math.min(K.owed, owedCap(game))); if (K.owed < 1e-3) K.owed = 0;
   // The Ward: when it runs out untouched, a little blood comes back.
   if (K.ward.left > 0) { K.ward.left -= dt; if (K.ward.left <= 0 || K.ward.absorb <= 1e-6) { const untouched = !(K.ward.absorbed > 0); K.ward.left = 0; K.ward.absorb = 0;
-    if (untouched && K.ward.paid > 0) { const n = Math.min(max * B.ward.refund, K.ward.paid, max - p.hp); if (n > 0) { p.hp += n; K.stats.refunds++; game.message = B.messages.wardRefund; } } K.ward.paid = 0; } }
+    if (untouched && K.ward.paid > 0) { const n = Math.min(max * B.ward.refund, K.ward.paid, max - p.hp); if (n > 0) { syncWounds(game); p.hp += n; K.lastHp = p.hp; K.stats.refunds++; game.message = B.messages.wardRefund; } } K.ward.paid = 0; } }
   if (K.kindled > 0) K.kindled = Math.max(0, K.kindled - dt);
   // Frenzy decays a stack every `decay` s once `seconds` have passed without one; Overflow fades after its hold.
   const F = K.frenzy; if (F.stacks > 0) { if (F.left > 0) F.left -= dt; else { F.tick += dt; while (F.tick >= S.frenzy.decay && F.stacks > 0) { F.tick -= S.frenzy.decay; F.stacks--; } } }
@@ -470,10 +493,10 @@ const r3 = (n) => Math.round((Number(n) || 0) * 1000) / 1000;
 const num = (v, lo, hi) => Math.max(lo, Math.min(hi, Number.isFinite(Number(v)) ? Number(v) : lo));
 export function savedBlade(game) {
   const K = game?.blade; if (!K) return null;
-  const any = K.owed > 0 || K.ward.left > 0 || K.kindled > 0 || K.cd.ward > 0 || K.cd.undertow > 0 || K.cd.kindled > 0 || K.frenzy.stacks > 0 || K.overflow.ward > 0 || K.crescents > 0 || K.slashes > 0 || K.puddles.some((p) => p.on);
+  const any = K.owed > 0 || K.wounds > 0 || K.ward.left > 0 || K.kindled > 0 || K.cd.ward > 0 || K.cd.undertow > 0 || K.cd.kindled > 0 || K.frenzy.stacks > 0 || K.overflow.ward > 0 || K.crescents > 0 || K.slashes > 0 || K.puddles.some((p) => p.on);
   if (!any) return null;
   const puddles = []; for (const p of K.puddles) if (p.on) puddles.push({ x: r3(p.x), y: r3(p.y), left: r3(p.left), age: r3(p.age), r: r3(p.r) });
-  return { v: 1, where: K.where, owed: r3(K.owed), hold: r3(K.hold), bucket: r3(K.bucket), struck: r3(K.struck), counter: r3(K.counter),
+  return { v: 1, where: K.where, owed: r3(K.owed), wounds: r3(K.wounds), hold: r3(K.hold), bucket: r3(K.bucket), struck: r3(K.struck), counter: r3(K.counter),
     ward: { left: r3(K.ward.left), absorb: r3(K.ward.absorb), absorbed: r3(K.ward.absorbed), paid: r3(K.ward.paid) }, kindled: r3(K.kindled),
     cd: { ward: r3(K.cd.ward), undertow: r3(K.cd.undertow), kindled: r3(K.cd.kindled) }, shots: K.shots,
     frenzy: { stacks: K.frenzy.stacks, left: r3(K.frenzy.left), tick: r3(K.frenzy.tick) }, overflow: { ward: r3(K.overflow.ward), hold: r3(K.overflow.hold) },
@@ -484,7 +507,7 @@ export function restoreBlade(game, raw) {
   if (!raw || typeof raw !== 'object' || raw.v !== 1) return null;
   const K = bladeState(game), max = maxHp(game);
   K.where = typeof raw.where === 'string' ? raw.where : whereOf(game);
-  K.owed = num(raw.owed, 0, max * B.owed.cap); K.hold = num(raw.hold, 0, B.owed.hold); K.bucket = num(raw.bucket, 0, max * B.owed.perSec);
+  K.owed = num(raw.owed, 0, max * B.owed.cap); K.wounds = num(raw.wounds, 0, Math.max(0, max - (Number(game.player?.hp) >= 0 ? Number(game.player.hp) : 0))); K.lastHp = NaN; /* the next look takes her health as it is */ K.hold = num(raw.hold, 0, B.owed.hold); K.bucket = num(raw.bucket, 0, max * B.owed.perSec);
   K.struck = num(raw.struck, 0, B.owed.struck.seconds); K.counter = num(raw.counter, 0, B.owed.counter.seconds);
   const w = raw.ward || {}; K.ward.left = num(w.left, 0, B.ward.seconds); K.ward.absorb = num(w.absorb, 0, max * B.ward.cost * B.ward.absorb); K.ward.absorbed = num(w.absorbed, 0, 1e9); K.ward.paid = num(w.paid, 0, max);
   K.kindled = num(raw.kindled, 0, B.kindled.seconds + B.kindled.perfectAdd);

@@ -37,8 +37,10 @@ const V = BLADE_LOOK;
 // ---------------------------------------------------------------- the blade, drawn (Standard View; tiles scaled by `s` px)
 // The blade along angle `a` from the hand at (hx, hy): grip behind, guard, blade out to `len` tiles. `kind`: 0 rest, 1 swinging,
 // `hot` Kindled Blood (0..1).
-export function drawBladeShape(ctx, hx, hy, a, s, len = V.std.length, hot = 0, glow = 0, still = false, t = 0) {
-  const c = Math.cos(a), sn = Math.sin(a), nx = -sn, ny = c, W = V.std.width * s, Lp = len * s, G = V.std.grip * s;
+// `edge` +1 puts the cutting edge on the side the angle turns toward (+n), -1 on the other: on a swing it is the stroke's own
+// direction, so the curved, serrated edge leads and the spine trails (Tim, 2026-12-18).
+export function drawBladeShape(ctx, hx, hy, a, s, len = V.std.length, hot = 0, glow = 0, still = false, t = 0, edgeSide = 1) {
+  const c = Math.cos(a), sn = Math.sin(a), f = edgeSide < 0 ? -1 : 1, nx = -sn * f, ny = c * f, W = V.std.width * s, Lp = len * s, G = V.std.grip * s;
   const P = (u, w) => [hx + c * u + nx * w, hy + sn * u + ny * w];
   // grip and pommel
   ctx.lineCap = 'round'; ctx.strokeStyle = L.bone; ctx.lineWidth = Math.max(2, W * .7); ctx.beginPath(); ctx.moveTo(...P(-G, 0)); ctx.lineTo(...P(0, 0)); ctx.stroke();
@@ -69,7 +71,7 @@ export function drawBladeHeld(ctx, x, y, s, facing, game, now, swing = null) {
   ctx.save(); try {
     if (swing && swing.weight > .02 && swing.phase !== 'recover') { // on the swing: the blade along its drawn angle from the hand
       const hx = x + Math.cos(swing.angle) * swing.hilt * s * .6, hy = y + Math.sin(swing.angle) * swing.hilt * s * .6;
-      ctx.globalAlpha = clamp(swing.weight); drawBladeShape(ctx, hx, hy, swing.angle, s, Math.max(V.std.length, swing.tip * .82), hot, Math.max(glow, .5), still, t); return;
+      ctx.globalAlpha = clamp(swing.weight); drawBladeShape(ctx, hx, hy, swing.angle, s, Math.max(V.std.length, swing.tip * .82), hot, Math.max(glow, .5), still, t, swing.to >= swing.from ? 1 : -1); return;
     }
     const v = game?.player?.attackVisual, ritual = v?.weaponKind === 'trephining-blade' && v.bladeRitual && (Number(now) || 0) < (game.player.attackUntil || 0);
     const side = facing === 'left' ? -1 : 1, up = facing === 'up';

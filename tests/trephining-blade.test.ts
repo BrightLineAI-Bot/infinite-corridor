@@ -9,7 +9,7 @@ import { Game, characterStats, scaledBonus, bloodMastery } from '../src/game.ts'
 import { mightMastery } from '../src/brawler-spells.ts';
 import { ensureLattice } from '../src/transit-lattice.ts';
 import { TREPHINING_ITEM, INJECTOR_ITEM, isTrephiningBlade, isInjector, ensureTrephiningBlade, weaponKey, toolKey, weaponScaling, toolScaling, primaryProfile, rangedWeapon, isValidItem, primaryCarryKind, SCALING_BLENDS, BLEND_MASTERY, scalingRanks } from '../src/items.ts';
-import { TREPHINING_BLADE as B, bladeState, bloodReady, martyrBonus, bladeDamageScale, reclaim, bladeStruck, bladeAbsorb, liveBlade, savedBlade, restoreBlade, inPuddle, tickBlade, puddleBleedScale, payStrike, lethalNext, bladeBands } from '../src/trephining-blade.ts';
+import { TREPHINING_BLADE as B, syncWounds, bladeState, bloodReady, martyrBonus, bladeDamageScale, reclaim, bladeStruck, bladeAbsorb, liveBlade, savedBlade, restoreBlade, inPuddle, tickBlade, puddleBleedScale, payStrike, lethalNext, bladeBands } from '../src/trephining-blade.ts';
 import { PRIMARY_SWINGS } from '../src/melee-swing.ts';
 import { BLADE_FIND, chooseBladeFind, layBladeFind, openBladeShrine, forgeBlade, forgeInjector, bladeRecipeOpen } from '../src/trephining-blade-find.ts';
 import { BLADE_HERO_GEAR, INJECTOR_HERO_GEAR, BLADE_SHRINE_MODEL, meshTriangles, drawBladeEffects, drawBladeGround, drawBladeHeld, drawInjectorHeld, drawBladeShrine, drawBladeIcon, drawBladeRing, bladeHud } from '../src/trephining-blade-view.ts';
@@ -110,25 +110,63 @@ test('Owed: holds, drains, reclaimed by hits within 6%/s; a blow takes a third a
   p.hp = max - 1; K.owed = max * .3; step(g, clock, 1); assert.ok(K.owed <= 1 + 1e-6);
 });
 
-test('Leech is a quarter with the blade in hand, and its per-hit minimum is gone', () => {
-  assert.equal(B.leech, .25); assert.equal(B.leechMinimum, 0);
-  const { g } = arena(); const w = g.glyphWorld(0); assert.equal(w.leechScale, B.leech); assert.equal(w.leechMinimum, 0);
-  g.save.equipment.primary = { id: 'primary-verge-cleaver', name: 'Verge Cleaver', slot: 'primary', power: 10, property: 'impact', tier: 'rare', affixes: [] };
-  assert.equal(g.glyphWorld(0).leechScale, 1); assert.equal(g.glyphWorld(0).leechMinimum, 1);
-  assert.ok(GLYPHS.leech.floor.melee > 0);
+// Leech with the Blade as her primary (Tim, 2026-12-18): full strength, into her wounds only; the rest reclaims Owed at half.
+const leechLoadout = (host = 'melee', copies = 1, tide = false) => ({ host, has: (id) => id === 'leech', count: (id) => (id === 'leech' ? copies : 0), resonant: (r) => tide && r === 'blood-tide' });
+const leechOf = (max, dealt, host = 'melee', copies = 1, tide = false) => Math.max(dealt * GLYPHS.leech.hit[host], max * GLYPHS.leech.floor[host]) * copies * (tide ? 2 : 1);
+function wounded(g, p, n) { bladeState(g); syncWounds(g); p.hp -= n; syncWounds(g); } // a blow's worth of health lost to a foe
+
+test('Leech heals her wounds at full strength (its minimum, copies and Blood Tide intact), and no further', () => {
+  const { g, p, s, clock } = arena(); const max = s.maxHp, K = bladeState(g); assert.equal(B.leech.owedShare, .5);
+  wounded(g, p, 80); assert.ok(Math.abs(K.wounds - 80) < 1e-9);
+  const w = g.glyphWorld(clock.now); assert.equal(typeof w.bloodLeech, 'function');
+  const hp = p.hp; glyphHit(w, leechLoadout(), { x: 0, y: 0, hp: 1e6 }, 100, {}); const full = leechOf(max, 100);
+  assert.ok(Math.abs(p.hp - hp - full) < 1e-6, `full strength: ${(p.hp - hp).toFixed(2)} vs ${full.toFixed(2)}`); assert.ok(Math.abs(K.wounds - (80 - full)) < 1e-6);
+  const h2 = p.hp, small = leechOf(max, 1); glyphHit(w, leechLoadout(), { x: 0, y: 0, hp: 1e6 }, 1, {}); assert.ok(Math.abs(p.hp - h2 - small) < 1e-6, 'the per-hit minimum is back');
+  const h3 = p.hp; glyphHit(w, leechLoadout('melee', 2, true), { x: 0, y: 0, hp: 1e6 }, 1, {}); assert.ok(Math.abs(p.hp - h3 - Math.min(K.wounds + (p.hp - h3), leechOf(max, 1, 'melee', 2, true))) < 1e-6, 'two copies and Blood Tide');
+  for (let i = 0; i < 20; i++) glyphHit(w, leechLoadout(), { x: 0, y: 0, hp: 1e6 }, 500, {}); assert.ok(K.wounds < 1e-9 && Math.abs(p.hp - max) < 1e-6, 'her wounds closed');
+  payStrike(g, B.blood.slash); const spent = max * B.blood.slash; K.owed = 0; wounded(g, p, 30);
+  for (let i = 0; i < 20; i++) glyphHit(w, leechLoadout(), { x: 0, y: 0, hp: 1e6 }, 500, {}); assert.ok(Math.abs(p.hp - (max - spent)) < 1e-6, `and no further: what she spent stays spent (${p.hp.toFixed(2)})`);
 });
 
-test('with the blade in hand a small hit heals only its share; elsewhere the minimum still holds', () => {
-  const heal = (scale, minimum, host = 'melee', copies = 1) => {
-    let healed = 0; const world = { now: 0, maxHp: 1000, leechScale: scale, leechMinimum: minimum, heal: (n) => { healed += n; }, enemies: [] };
-    const loadout = { host, has: (id) => id === 'leech', count: (id) => (id === 'leech' ? copies : 0), resonant: () => false };
-    glyphHit(world, loadout, { x: 0, y: 0, hp: 50 }, 10, {}); return healed;
-  };
-  const tiny = 10 * GLYPHS.leech.hit.melee;
-  assert.ok(Math.abs(heal(B.leech, B.leechMinimum) - tiny * B.leech) < 1e-9, 'share of damage, quartered, no minimum');
-  assert.ok(Math.abs(heal(B.leech, B.leechMinimum, 'melee', 2) - tiny * B.leech * 2) < 1e-9, 'two copies: twice the share, still no minimum');
-  assert.ok(Math.abs(heal(1, 1) - 1000 * GLYPHS.leech.floor.melee) < 1e-9, 'any other weapon keeps the minimum');
-  assert.ok(Math.abs(heal(B.leech, B.leechMinimum, 'tool') - 1000 * GLYPHS.leech.floor.tool) < 1e-9, 'tool Leech is untouched');
+test('Leech never heals spent blood directly; what is left over reclaims Owed at half, inside the reclaim budget', () => {
+  const { g, p, s, clock } = arena(); const max = s.maxHp, K = bladeState(g);
+  payStrike(g, B.blood.slash); payStrike(g, B.blood.slash); const paid = max * B.blood.slash * 2; assert.ok(Math.abs(K.owed - paid) < 1e-6); assert.equal(K.wounds, 0, 'paying is never a wound');
+  const w = g.glyphWorld(clock.now);
+  // no Owed (it faded): Leech gives nothing back of what she spent
+  const owed = K.owed; K.owed = 0; const hp0 = p.hp; w.bloodLeech(50); assert.equal(p.hp, hp0, 'spent blood stays spent'); K.owed = owed;
+  // Owed held, budget open: each 1 left over reclaims .5
+  K.bucket = max; const hp1 = p.hp; w.bloodLeech(4); assert.ok(Math.abs(p.hp - hp1 - 2) < 1e-9 && Math.abs(K.owed - (owed - 2)) < 1e-9, 'overflow at 50%');
+  // wounds first, then the overflow
+  wounded(g, p, 3); const hp2 = p.hp, o2 = K.owed; w.bloodLeech(5); assert.ok(Math.abs(p.hp - hp2 - (3 + 1)) < 1e-9 && K.wounds < 1e-9 && Math.abs(K.owed - (o2 - 1)) < 1e-9);
+  // the cap: Leech shares the hits' owed.perSec budget; stacked Leech in one frame never reclaims more than it
+  K.owed = max * .3; p.hp = max * .5; K.lastHp = NaN; syncWounds(g); K.wounds = 0; K.struck = 0; K.counter = 0; K.bucket = max * B.owed.perSec * .1; const hp3 = p.hp;
+  for (let i = 0; i < 40; i++) w.bloodLeech(max); reclaim(g, max * 10);
+  assert.ok(p.hp - hp3 <= max * B.owed.perSec * .1 + 1e-6, `capped: ${(p.hp - hp3).toFixed(3)} <= ${(max * B.owed.perSec * .1).toFixed(3)}`);
+  step(g, clock, 30); const hp4 = p.hp; for (let i = 0; i < 40; i++) w.bloodLeech(max); assert.ok(p.hp - hp4 <= max * B.owed.perSec + 1e-6, 'a second refills at most one second\'s budget');
+});
+
+test('wounds: blows add them, ordinary healing closes them first, they never exceed what she is missing; other weapons heal as ever', () => {
+  const { g, p, s, clock } = arena(); const max = s.maxHp, K = bladeState(g); step(g, clock, 1);
+  p.hp -= 40; step(g, clock, 1); assert.ok(Math.abs(K.wounds - 40) < 1e-6, `a loss she did not pay is a wound (${K.wounds})`);
+  payStrike(g, B.blood.slash); step(g, clock, 1); assert.ok(Math.abs(K.wounds - 40) < 1e-6, 'paying adds nothing');
+  p.hp += 25; step(g, clock, 1); assert.ok(Math.abs(K.wounds - 15) < 1e-6, `a potion closes wounds first (${K.wounds})`);
+  p.hp = max; step(g, clock, 1); assert.equal(K.wounds, 0);
+  // any other primary: no bloodLeech, Leech heals through world.heal with its minimum, as ever
+  g.save.equipment.primary = { id: 'primary-verge-cleaver', name: 'Verge Cleaver', slot: 'primary', power: 10, property: 'impact', tier: 'rare', affixes: [] };
+  const w = g.glyphWorld(clock.now); assert.equal(w.bloodLeech, undefined);
+  let healed = 0; const world = { now: 0, maxHp: 1000, heal: (n) => { healed += n; }, enemies: [] }; glyphHit(world, leechLoadout(), { x: 0, y: 0, hp: 50 }, 10, {});
+  assert.ok(Math.abs(healed - 1000 * GLYPHS.leech.floor.melee) < 1e-9, 'the minimum, at full strength');
+  healed = 0; glyphHit({ ...world, bloodLeech: () => assert.fail('spells never route through the Blade') }, leechLoadout('spell'), { x: 0, y: 0, hp: 50 }, 10, {}); assert.ok(healed > 0);
+  // the Injector's tool Leech follows the Blade's rule while the Blade is her primary
+  g.save.equipment.primary = bladeItem(); g.save.activeWeaponSlot = 'secondary'; assert.equal(typeof g.glyphWorld(clock.now).bloodLeech, 'function');
+});
+
+test('wounds resume exactly with playerRuntime.trephiningBlade and are clamped on restore', () => {
+  const { g, p, s, clock } = arena(); const max = s.maxHp; wounded(g, p, 55); const saved = savedBlade(g); assert.ok(Math.abs(saved.wounds - 55) < 1e-3);
+  const b = arena(); b.p.hp = p.hp; const K = restoreBlade(b.g, JSON.parse(JSON.stringify(saved))); assert.ok(Math.abs(K.wounds - 55) < 1e-3);
+  step(b.g, b.clock, 1); assert.ok(Math.abs(K.wounds - 55) < 1e-3, 'the first look after a resume adds nothing');
+  const c = arena(); c.p.hp = max - 10; const K2 = restoreBlade(c.g, { ...saved, wounds: 1e9 }); assert.ok(K2.wounds <= 10 + 1e-9, 'never more than she is missing');
+  const d = arena(); const K3 = restoreBlade(d.g, { ...saved, wounds: 'x' }); assert.equal(K3.wounds, 0);
 });
 
 test('blows: the Ward absorbs first, then Overflow; a struck frame cuts Owed by a third', () => {
@@ -170,7 +208,7 @@ test('Martyr\'s Edge: no floor (a cost can kill), the berserker curve, the warni
   assert.equal(a.g.bladeRelease(a.clock.now, b.full + .5), true); assert.equal(a.p.hp, hp, 'free below 30%'); assert.ok(K.kindled > 0);
   assert.ok(fieldForm('field:martyrs-edge').text.length > 40 && fieldForm('field:last-ember').text.length > 40);
   assert.ok(!RELIQUARY.pool.includes('field:martyrs-edge'), 'drawn in from the Lattice, as Predator\'s Eye: the reliquary order stays pinned');
-  assert.equal(arena().g.glyphWorld(0).leechScale, .25);
+  assert.equal(typeof arena().g.glyphWorld(0).bloodLeech, 'function');
   assert.ok(TOOL_FORMS['martyrs-edge'] && TOOL_FORMS['last-ember']);
 });
 
@@ -336,4 +374,39 @@ test('Close View: the live swing hands the hero its angle and commitment; streak
   assert.ok(Math.max(...seen) - Math.min(...seen) > 1.5, 'the blade sweeps');
   assert.ok(CV.BLADE_CV.streak.fadeMs <= 200 && CV.BLADE_CV.streak.width <= .35, 'short-lived and thin');
   assert.equal(CV.bladeHeroSwing({ player: {}, pendingMeleeContact: null }, 0, 0, out), NaN);
+});
+
+test('every cut leads with the curved, serrated cutting edge and the spine trails (Close View and Standard View)', async () => {
+  const fs = await import('node:fs');
+  const { decodeCloseViewHero, createHeroPoseState, createHeroFrame, sampleCloseViewHero } = await import('../src/close-view-hero.ts');
+  const { writeCloseViewHeroGear, MODEL_FLOATS } = await import('../src/close-view-models.ts');
+  const { BLADE_MESH } = await import('../src/trephining-blade-cv.ts');
+  const { drawBladeShape } = await import('../src/trephining-blade-view.ts');
+  const meta = JSON.parse(fs.readFileSync(new URL('../assets/wayfarer/rogue-v2.json', import.meta.url), 'utf8')), raw = fs.readFileSync(new URL('../assets/wayfarer/rogue-v2.bin', import.meta.url));
+  const asset = decodeCloseViewHero(meta, raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength)), mesh = new Float32Array(512 * 3 * MODEL_FLOATS);
+  // The model: the teeth and the honed line stand on the recipe's +y side (the spine is the thick -y side), which the hero gear writer
+  // carries to the weapon socket's -Z; so the edge's outward normal in the world is -Z of the socket.
+  const { BLADE_HERO_GEAR } = await import('../src/trephining-blade-cv.ts'); assert.ok(BLADE_HERO_GEAR.length > 0); let edgeY = 0, spineY = 0, n = 0;
+  for (const p of BLADE_HERO_GEAR) for (let i = 0; i < p.mesh.length; i += 9) { const z = p.mesh[i + 2] + p.pz; if (z > BLADE_MESH.base + .1 && z < BLADE_MESH.tip - .1) { edgeY = Math.max(edgeY, p.mesh[i + 1] + p.py + .25); spineY = Math.min(spineY, p.mesh[i + 1] + p.py + .25); n++; } }
+  assert.ok(n > 0 && edgeY > BLADE_MESH.width * .9 && -spineY < edgeY, `edge on +y (${edgeY.toFixed(3)}), spine on -y (${spineY.toFixed(3)})`);
+  const at = (step, deg, along) => { const state = createHeroPoseState(asset), frame = createHeroFrame(asset);
+    sampleCloseViewHero(asset, state, { nowMs: 2000, reducedMotion: false, x: 0, y: 0, groundZ: 0, liftZ: 0, yaw: 0, height: 1.3776, speed: 0, gaitPhase: 0, alpha: 1, tint: [1, 1, 1], hitFlash: 0, heldProfile: 'trephining-blade', handProfile: 'trephining-blade',
+      action: { kind: 'melee', profile: 'trephining-blade', primaryStep: step, phase: .3, durationMs: 470, poseMs: 2000, yaw: 0, bladeAngle: deg * Math.PI / 180, bladeCommit: 1, bladeAlong: along } }, frame);
+    const m = frame.rightSocket, k = writeCloseViewHeroGear(mesh, 0, { profile: 'trephining-blade', rightSocket: m, leftSocket: frame.leftSocket }); let tip = null, far = -1;
+    for (let i = 0; i < k; i += MODEL_FLOATS) { const d = Math.hypot(mesh[i] - m[12], mesh[i + 1] - m[13], mesh[i + 2] - m[14]); if (d > far) { far = d; tip = [mesh[i], mesh[i + 1], mesh[i + 2]]; } }
+    const l = Math.hypot(m[8], m[9], m[10]); return { tip, edge: [-m[8] / l, -m[9] / l, -m[10] / l] }; };
+  const SW = PRIMARY_SWINGS['trephining-blade'].steps;
+  for (const [i, st] of SW.entries()) for (const u of [.3, .5, .7]) {
+    const deg = st.from + (st.to - st.from) * u, d = Math.sign(st.to - st.from) * 2, a = at(i + 1, deg, u), b = at(i + 1, deg + d, u + d / (st.to - st.from));
+    const v = b.tip.map((x, j) => x - a.tip[j]), lv = Math.hypot(...v), dot = (a.edge[0] * v[0] + a.edge[1] * v[1] + a.edge[2] * v[2]) / lv;
+    assert.ok(dot > .5, `${st.name} at ${(u * 100).toFixed(0)}%: the edge leads (edge · travel ${dot.toFixed(2)})`);
+  }
+  // Standard View: the honed edge (the rose line) on the side the stroke travels toward, for an increasing and a decreasing cut
+  for (const side of [1, -1]) { const lines = []; let path = [], stroke = null;
+    const ctx = new Proxy({}, { get: (o, k) => k === 'moveTo' || k === 'lineTo' ? (x, y) => path.push([x, y]) : k === 'beginPath' ? () => { path = []; } : k === 'stroke' ? () => lines.push({ style: o.strokeStyle, path: path.slice() }) : k in o ? o[k] : () => {}, set: (o, k, v) => { o[k] = v; return true; } });
+    void stroke; const a = .4; drawBladeShape(ctx, 0, 0, a, 40, 1, 0, 0, true, 0, side);
+    const honed = lines.find((x) => x.style === B.look.rose && x.path.length > 4); assert.ok(honed, 'the honed edge drawn');
+    const travel = [-Math.sin(a) * side, Math.cos(a) * side], mid = honed.path[3];
+    assert.ok(mid[0] * travel[0] + mid[1] * travel[1] > 0, `Standard View, stroke ${side > 0 ? 'turning +' : 'turning -'}: the edge leads`);
+  }
 });

@@ -1429,9 +1429,10 @@ body.reduce-motion .hunter-chat-form .hunter-mic.listening::after{display:none}
 body.reduce-motion .utility-buttons button.pack-hold.holding::before { animation: none; transform: scaleX(1); opacity: .7; }
 @media (prefers-reduced-motion: reduce) { .utility-buttons button.pack-hold.holding::before { animation: none; transform: scaleX(1); opacity: .7; } }
 
-/* The Trephining Blade (2026-12-17; main.ts updateHud): the Owed blood band (dark garnet) runs from her health (--hp) to --owed,
+/* The Trephining Blade (2026-12-17; main.ts updateHud): the Owed blood band (dark garnet, striped) runs from her health (--hp) to --owed,
+   then her wounds (a flat bruise brown, 2026-12-18: what Leech can heal) to --wounds;
    the Clotted Ward and Overflow glow pale rose round the bar (--shield), and with Martyr's Edge the bar flashes before a lethal cut. */
-#vitals #healthBar.owed, #vitals #healthBar.owed::-webkit-progress-bar { background: linear-gradient(to right, transparent 0 var(--hp, 0%), transparent var(--owed, 0%)), repeating-linear-gradient(-45deg, #7d1233 0 3px, #4a0d1f 3px 6px) 0 0 / var(--owed, 0%) 100% no-repeat, linear-gradient(to left, #7a7d77 0, #5c5f5a var(--rot, 0%), #090a09 var(--rot, 0%)); }
+#vitals #healthBar.owed, #vitals #healthBar.owed::-webkit-progress-bar { background: linear-gradient(to right, transparent 0 var(--hp, 0%), transparent var(--owed, 0%)), repeating-linear-gradient(-45deg, #7d1233 0 3px, #4a0d1f 3px 6px) 0 0 / var(--owed, 0%) 100% no-repeat, linear-gradient(#8a5a3c, #8a5a3c) 0 0 / var(--wounds, 0%) 100% no-repeat, linear-gradient(to left, #7a7d77 0, #5c5f5a var(--rot, 0%), #090a09 var(--rot, 0%)); }
 #vitals #healthBar.shielded { border-color: #f4c6cf; box-shadow: 0 0 0 1px #f4c6cf, 0 0 calc(3px + var(--shield, 0%) * .5) #ffdbe2; }
 #vitals #healthBar.blood-warn { animation: blood-warn .5s steps(2, jump-none) infinite; }
 @keyframes blood-warn { from { outline: 2px solid #ff3355; } to { outline: 2px solid transparent; } }

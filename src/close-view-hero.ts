@@ -476,11 +476,13 @@ const PRIMARY_CUTS = Object.freeze([
 // the tip sweeps where the streak is: a cut, a cut back, then a rising slash from low to high. Per step: `height` the hand's height
 // against the shoulder line at the start and end of the cut (in arm reaches), `pitch` the blade's climb (radians) at each end,
 // `radius` the hand's distance out from the chest (in reaches), `twist` the torso's turn with the blade (a share of its angle),
-// `lean` the chest's bow into the cut. Presentation only.
+// `lean` the chest's bow into the cut, `roll` the wrist's turn of the blade about its own length (radians) so that its curved,
+// serrated cutting edge leads the stroke and the spine trails (Tim, 2026-12-18: "you can't be hitting people with a non cutting
+// edge"): the cut back turns the blade over. Presentation only.
 export const BLADE_CUTS = Object.freeze([
-  Object.freeze({ height: Object.freeze([-.30, -.26]), pitch: Object.freeze([.06, .02]), radius: .66, twist: .34, lean: .10 }),
-  Object.freeze({ height: Object.freeze([-.24, -.30]), pitch: Object.freeze([.02, .08]), radius: .66, twist: .34, lean: .08 }),
-  Object.freeze({ height: Object.freeze([-.66, .30]), pitch: Object.freeze([-.80, .95]), radius: .62, twist: .26, lean: .16 }),
+  Object.freeze({ height: Object.freeze([-.30, -.26]), pitch: Object.freeze([.06, .02]), radius: .66, twist: .34, lean: .10, roll: 0 }),
+  Object.freeze({ height: Object.freeze([-.24, -.30]), pitch: Object.freeze([.02, .08]), radius: .66, twist: .34, lean: .08, roll: Math.PI }),
+  Object.freeze({ height: Object.freeze([-.66, .30]), pitch: Object.freeze([-.80, .95]), radius: .62, twist: .26, lean: .16, roll: .7 }),
 ]);
 export const BLADE_POSE = Object.freeze({ yawSign: 1, yawOffset: 0, pitchSign: 1, sideSign: 1 }); // the source-space frame (probed)
 function rotateY(pose,node,angle){const o=node*10+3,s=Math.sin(angle/2),c=Math.cos(angle/2),x=pose[o],y=pose[o+1],z=pose[o+2],w=pose[o+3];pose[o]=x*c-z*s;pose[o+1]=y*c+w*s;pose[o+2]=z*c+x*s;pose[o+3]=w*c-y*s;}
@@ -677,6 +679,7 @@ function bladeCutPose(state,pose,angle,commit,along,step=1){
   const sx=Math.sin(angle)*P.sideSign,sz=Math.cos(angle),r=C.radius*reach*Math.cos(Math.max(-1.2,Math.min(1.2,pitch))*.35);
   t[0]=cx+sx*r;t[1]=cy+h*reach;t[2]=cz+sz*r;
   state.primaryGripResidual=solveArm(state,o,false,t,P.yawSign*angle+P.yawOffset,P.pitchSign*pitch);
+  if(C.roll)rotateX(o,16,C.roll); // the weapon socket's own +X is the blade's length: turned about it, the edge faces the stroke
   blend(pose,o,commit);build(state.asset,state,pose);
   state.clip='derived-blade-cut';state.clipTime=u;state.primaryStep=step;
 }
