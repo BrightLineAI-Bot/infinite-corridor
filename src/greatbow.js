@@ -33,8 +33,8 @@
 // fixed pools made once (game.greatbow); hit ledgers are fixed arrays; nothing is allocated per frame. Saved: the record below
 // (playerRuntime.greatbow): the hold, the arrows in flight, the rain, the trail strikes, the fire, the marks and the bleeds,
 // resumed exactly in their area. Durable: save.greatbow (items.ts ensureGreatbow: the find and forge record only).
-import { GREATBOW_ITEM } from './items.js?v=r1314-5d116b8bf649';
-import { ladderPerfect, perfectMul, perfectMessage } from './charge-ring.js?v=r1314-5d116b8bf649'; // the shared perfect window (2026-12-16)
+import { GREATBOW_ITEM } from './items.js?v=r1316-11e77d1a2175';
+import { ladderPerfect, perfectMul, perfectMessage } from './charge-ring.js?v=r1316-11e77d1a2175'; // the shared perfect window (2026-12-16)
 
 export const GREATBOW = Object.freeze({
   key: GREATBOW_ITEM.key, name: GREATBOW_ITEM.name, property: GREATBOW_ITEM.property, damageType: 'physical', passive: 'predators-eye', version: 1,

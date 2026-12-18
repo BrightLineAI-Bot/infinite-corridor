@@ -7,9 +7,9 @@
 //
 // Everything balance-related is data in GLYPHS and RESONANCES. The Game calls hostLoadout() when it attacks and
 // glyphHit() after each hit lands; world-side effects go through a small adapter so this file stays testable.
-import { unharmablePerson } from "./townsfolk.js?v=r1314-5d116b8bf649"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { hashSeed } from "./random.js?v=r1314-5d116b8bf649";
-import { tesseractBonus, TESSERACT_LINES } from "./tesseracts.js?v=r1314-5d116b8bf649";
+import { unharmablePerson } from "./townsfolk.js?v=r1316-11e77d1a2175"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { hashSeed } from "./random.js?v=r1316-11e77d1a2175";
+import { tesseractBonus, TESSERACT_LINES } from "./tesseracts.js?v=r1316-11e77d1a2175";
 
 export const GLYPH_VERSION = 1;
 export const HOSTS = ["melee", "tool", "spell"];
@@ -341,7 +341,11 @@ export function glyphHit(world, loadout, e, dealt, ctx = {}) {
   const burn = (target, seconds) => { const dps = Math.max(1, Math.round(dealt * .25)); target.glyphBurn = { until: Math.max(target.glyphBurn?.until || 0, now + seconds * 1000), dps: Math.max(target.glyphBurn?.dps || 0, dps), tick: target.glyphBurn?.tick || 0 }; };
   if (loadout.has("ignite")) burn(e, GLYPHS.ignite.hit[host]);
   // Release 281: a share of damage dealt, but never less than `floor` of max health per landed hit, so Leech still shows at high level.
-  if (loadout.has("leech") && dealt > 0) world.heal(Math.max(dealt * GLYPHS.leech.hit[host], (world.maxHp || 0) * GLYPHS.leech.floor[host]) * loadout.count("leech") * (loadout.resonant("blood-tide") ? 2 : 1));
+  // The Trephining Blade (2026-12-18): with it as her primary, Leech-type healing on melee and tool hosts (Leech with its minimum,
+  // Blood Tide, Sanguine Storm, Undertow) goes through world.bloodLeech (trephining-blade.ts bladeLeech: wounds first, then Owed at
+  // half); every other weapon, and spells, heal as ever.
+  const leech = (n) => (host !== "spell" && typeof world.bloodLeech === "function" ? world.bloodLeech(n) : world.heal(n));
+  if (loadout.has("leech") && dealt > 0) leech(Math.max(dealt * GLYPHS.leech.hit[host], (world.maxHp || 0) * GLYPHS.leech.floor[host]) * loadout.count("leech") * (loadout.resonant("blood-tide") ? 2 : 1));
   if (loadout.has("heavy") && host !== "spell") e.hitStun = Math.max(e.hitStun || 0, .12 * boss + .1);
   if (loadout.has("tether")) {
     if (host === "spell" && ctx.origin) { const dx = ctx.origin.x - (e.x + .5), dy = ctx.origin.y - (e.y + .45), m = Math.hypot(dx, dy) || 1, pull = Math.min(m, GLYPHS.tether.hit.spell); world.nudge?.(e, dx / m * pull, dy / m * pull); if (!ctx.pulled) world.pull?.(e, dealt); /* Encumbered (hit-cast-passives.ts): a pull's damage, counted once when the pulse pulls already */ }
@@ -359,7 +363,7 @@ export function glyphHit(world, loadout, e, dealt, ctx = {}) {
       world.damage(next, amount, { chained: true });
       if (loadout.resonant("wildfire")) burn(next, GLYPHS.ignite.hit[host] || 2);
       if (loadout.resonant("maelstrom")) { const dx = e.x - next.x, dy = e.y - next.y, m = Math.hypot(dx, dy) || 1, pull = Math.max(0, Math.min(1.2, m - .8)); if (pull > 0) world.nudge?.(next, dx / m * pull, dy / m * pull); world.pull?.(next, amount); /* Encumbered: the dragging arc's damage */ } // release 529
-      if (loadout.resonant("sanguine-storm")) world.heal(amount * .06); // release 529
+      if (loadout.resonant("sanguine-storm")) leech(amount * .06); // release 529
       if (loadout.resonant("storm-lattice")) world.blast(next.x + .5, next.y + .45, 1, Math.max(1, Math.round(dealt * .4)), { chained: true });
       from = next;
     }
@@ -374,7 +378,7 @@ export function glyphHit(world, loadout, e, dealt, ctx = {}) {
   if (e.dead && !ctx.burst && loadout.resonant("inferno") && (e.glyphBurn?.until || 0) > now) world.blast(e.x + .5, e.y + .45, 1.9, Math.max(1, Math.round(6 + dealt * .8)), { burst: true, chained: true });
   if (ctx.echo && loadout.resonant("requiem")) e.hitStun = Math.max(e.hitStun || 0, 1 * boss);
   if (ctx.echo && !ctx.burst && loadout.resonant("starfall")) world.blast(e.x + .5, e.y + .45, 1, Math.max(1, Math.round(dealt * .5)), { burst: true, chained: true });
-  if (e.dead && loadout.resonant("undertow")) world.heal((world.maxHp || 0) * .05);
+  if (e.dead && loadout.resonant("undertow")) leech((world.maxHp || 0) * .05);
 }
 // Burn and slow, ticked by the Game every frame. Returns enemies killed by burning.
 export function tickGlyphStatus(enemies, dt, now, onBurnDeath = () => {}, scale = 1, scaleOf = null) { // scaleOf(e, now): a foe's own damage multiple (hit-cast-passives.ts vulnScale: Tempo) // scale: the Wayfarer's damage scale (WAYFARER_DAMAGE), burns being the Wayfarer's

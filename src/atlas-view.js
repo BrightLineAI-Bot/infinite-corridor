@@ -2,21 +2,21 @@
 // a worldview … zoom to region … see more of the map at large"). Pure helpers for main.ts: the zoom range, framing a
 // set of sections, and the places a player can jump to (the explored world, each region they have heard, and the
 // towns, districts and Wayglasses inside it), plus the shared optional route-panel renderer.
-import { calcineTarget, calcineFollowQuest } from "./calcine.js?v=r1314-5d116b8bf649"; // the Calcine's outer quests
-import { secondWayfarerTarget } from "./second-wayfarer.js?v=r1314-5d116b8bf649";
-import { watcherQuestTarget } from "./watcher-gate.js?v=r1314-5d116b8bf649"; // the Watcher's arc, step 3: Kept, Out There
-import { trailOfFollow, trailTarget } from "./thread-trails.js?v=r1314-5d116b8bf649"; // 2026-11-21: a followed thread (the Washing at Sallowby)
-import { nearestCrossing } from "./leads.js?v=r1314-5d116b8bf649"; // Progression Phase 4: the Cairn Keeper's errand on an Exploration journey
-import { exploring } from "./journey-start.js?v=r1314-5d116b8bf649";
-import { questOfFollow } from "./quests.js?v=r1314-5d116b8bf649"; import { questTarget } from "./quest-places.js?v=r1314-5d116b8bf649"; // progression Phase 7: a followed quest
-import { READINGS, READING_ORDER, readingAt, readingKnown } from "./lore.js?v=r1314-5d116b8bf649";
-import { hamletStands, legacyMouthHamlet, hamletIdentity } from "./settlements.js?v=r1314-5d116b8bf649";
-import { PENTAGON, parsePentagonId, pentagonPlan, pentagonLinkKey, pentagonCentre, pentagonCompleted } from "./pentagon.js?v=r1314-5d116b8bf649";
-import { dungeonPointDiscovered } from "./dungeon-framework.js?v=r1314-5d116b8bf649";
-import { labFogOf, labFogState } from "./labyrinths.js?v=r1314-5d116b8bf649";
-import { TALL_TOWERS } from "./tall-towers.js?v=r1314-5d116b8bf649";
-import { sectionSignals } from "./world.js?v=r1314-5d116b8bf649"; import { wonderAt } from "./wonders.js?v=r1314-5d116b8bf649"; import { APERTURE_BANDS, apertureBand, compareSplit } from "./items.js?v=r1314-5d116b8bf649"; import { hashSeed } from "./random.js?v=r1314-5d116b8bf649"; // the compass's nearby places (2026-11-25; 2026-11-26: only the five kinds Tim named)
-import { worldBeastsHeld } from "./world-beasts.js?v=r1314-5d116b8bf649"; import { guideHost } from "./waymark-guides.js?v=r1314-5d116b8bf649";
+import { calcineTarget, calcineFollowQuest } from "./calcine.js?v=r1316-11e77d1a2175"; // the Calcine's outer quests
+import { secondWayfarerTarget } from "./second-wayfarer.js?v=r1316-11e77d1a2175";
+import { watcherQuestTarget } from "./watcher-gate.js?v=r1316-11e77d1a2175"; // the Watcher's arc, step 3: Kept, Out There
+import { trailOfFollow, trailTarget } from "./thread-trails.js?v=r1316-11e77d1a2175"; // 2026-11-21: a followed thread (the Washing at Sallowby)
+import { nearestCrossing } from "./leads.js?v=r1316-11e77d1a2175"; // Progression Phase 4: the Cairn Keeper's errand on an Exploration journey
+import { exploring } from "./journey-start.js?v=r1316-11e77d1a2175";
+import { questOfFollow } from "./quests.js?v=r1316-11e77d1a2175"; import { questTarget } from "./quest-places.js?v=r1316-11e77d1a2175"; // progression Phase 7: a followed quest
+import { READINGS, READING_ORDER, readingAt, readingKnown } from "./lore.js?v=r1316-11e77d1a2175";
+import { hamletStands, legacyMouthHamlet, hamletIdentity } from "./settlements.js?v=r1316-11e77d1a2175";
+import { PENTAGON, parsePentagonId, pentagonPlan, pentagonLinkKey, pentagonCentre, pentagonCompleted } from "./pentagon.js?v=r1316-11e77d1a2175";
+import { dungeonPointDiscovered } from "./dungeon-framework.js?v=r1316-11e77d1a2175";
+import { labFogOf, labFogState } from "./labyrinths.js?v=r1316-11e77d1a2175";
+import { TALL_TOWERS } from "./tall-towers.js?v=r1316-11e77d1a2175";
+import { sectionSignals } from "./world.js?v=r1316-11e77d1a2175"; import { wonderAt } from "./wonders.js?v=r1316-11e77d1a2175"; import { APERTURE_BANDS, apertureBand, compareSplit } from "./items.js?v=r1316-11e77d1a2175"; import { hashSeed } from "./random.js?v=r1316-11e77d1a2175"; // the compass's nearby places (2026-11-25; 2026-11-26: only the five kinds Tim named)
+import { worldBeastsHeld } from "./world-beasts.js?v=r1316-11e77d1a2175"; import { guideHost } from "./waymark-guides.js?v=r1316-11e77d1a2175";
 
 const DUNGEON_ROUTE_TAGS = { exit: "OUT", deepReturn: "RETURN", buildingStair: "STAIR", deepTransition: "PASSAGE", deepStair: "DEEP STAIR", annexStair: "DOWN", warpDais: "DAIS", deepPortal: "PORTAL", deepShortcut: "SHORTCUT", emberDoor: "EMBER DOOR", labGate: "DOOR" };
 export const DUNGEON_DOOR_WAYPOINTS = { max: 3 };
@@ -689,6 +689,27 @@ export function wayfarerDials({ maxHp = 0, maxStamina = 0, reduction = 0, toughn
   if (pct(speed) > 0) rows.push(["Speed", `+${pct(speed)}%`, "on foot"]);
   if (threat && n(threat.step) > 0) rows.push(["Threat Sigil", `${n(threat.step)} of ${n(threat.max)}`, `foes +${pct(n(threat.damage) * n(threat.step))}% damage, +${pct(n(threat.health) * n(threat.step))}% health`]);
   return rows.map(([label, value, note = ""]) => ({ label, value, note }));
+}
+// Menus tighten (Tim, 2026-12-18: "if I have something in slot A and I want it to be in slot C I should just be able to drag it
+// up into slot C and then those just swap"): Arcanum → Spells' slot rows swap by drag or by two taps. The gesture's numbers:
+// a press on a row (not its letter) becomes a drag after `longPressMs` held still; moving more than `slopPx` first is a scroll and
+// ends it; the letter (the handle) drags after `slopPx` of movement, and a press that never moves that far is a tap.
+export const SLOT_DRAG = Object.freeze({ longPressMs: 380, slopPx: 8 });
+// The setSlot calls (spell-slots.ts) that swap slots `from` and `to` of `slots`, in the order to try: setSlot puts a key in a slot
+// and swaps whatever the other slot held, so one call swaps the pair. The first moves `to`'s key into `from`; the second, `from`'s
+// key into `to` (the only one when `to` is empty, and the fallback when setSlot turns the first down). [] when nothing would move.
+export function slotSwapPlan(slots, from, to) {
+  if (!slots || from === to || !Object.hasOwn(slots, from) || !Object.hasOwn(slots, to)) return [];
+  const x = slots[from] ?? null, y = slots[to] ?? null;
+  if (x === y) return [];
+  return [...(y ? [[from, y]] : []), ...(x ? [[to, x]] : [])];
+}
+// Which row a drag is over: the index of the [top, bottom] span holding `y` (the rows' rectangles, read once when the drag
+// starts), else the nearest row while `y` is within `reach` of the list, else -1.
+export function slotDropIndex(spans, y, reach = 24) {
+  let best = -1, gap = Infinity;
+  for (let i = 0; i < spans.length; i++) { const [top, bottom] = spans[i]; if (y >= top && y <= bottom) return i; const d = y < top ? top - y : y - bottom; if (d < gap) { gap = d; best = i; } }
+  return gap <= reach ? best : -1;
 }
 
 // ================================================================ the Bestiary (menus phase 5; a World sub-tab)

@@ -4,9 +4,9 @@
 // (monster-render.ts drawPackSprite), so a crowd of them costs a blit a frame. The art reads only the pose contract (never timing):
 // e.breakerPose/Arm/Shift/Fist/Shield/Hand/Rage, e.hookPose/Air/Holding, crownSpawnProgress. `quiet` (reduced motion) stills sway.
 // Palette: the homeworld's (HOMEWORLD_LOOK): white porcelain, silver, red sinew and seams, black, a little blue.
-import { HOMEWORLD_LOOK as L } from "./machine-homeworld.js?v=r1314-5d116b8bf649";
-import { BREAKER } from "./crown-breaker.js?v=r1314-5d116b8bf649";
-import { crownSpawnProgress } from "./crown-spawner.js?v=r1314-5d116b8bf649";
+import { HOMEWORLD_LOOK as L } from "./machine-homeworld.js?v=r1316-11e77d1a2175";
+import { BREAKER } from "./crown-breaker.js?v=r1316-11e77d1a2175";
+import { crownSpawnProgress } from "./crown-spawner.js?v=r1316-11e77d1a2175";
 
 const TAU = Math.PI * 2;
 function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.lineTo(x + w - r, y); c.quadraticCurveTo(x + w, y, x + w, y + r); c.lineTo(x + w, y + h - r); c.quadraticCurveTo(x + w, y + h, x + w - r, y + h); c.lineTo(x + r, y + h); c.quadraticCurveTo(x, y + h, x, y + h - r); c.lineTo(x, y + r); c.quadraticCurveTo(x, y, x + r, y); c.closePath(); }

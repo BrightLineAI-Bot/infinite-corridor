@@ -6,15 +6,15 @@
 // `game._shotAimPoint`): no state here. game.ts keeps a method of the same name for each (`fireSecondary` keeps the dispatch to
 // the other tools and ends in fireSimpleShot), the hooks its rules call and the names tests and the Proving Ground use.
 // The Rift Bombard's blast (the detonation callback of updateProjectiles) and the projectile pipeline stay in game.ts.
-import { ACTION_MOTION, TOOL_ACTION_TIMING, attackVisualDeadline, normalizeAttackVisual, normalizePendingToolUse, sampleToolActionMotion, simpleToolAppearanceKind, stampAttackVisual, toolUseStartupMs } from "./action-motion.js?v=r1314-5d116b8bf649";
-import { ARC_WAVE, CLUSTER, SUNBURST, TOOL_RANGE, arcWaveEcho, arcWaveLife, retireArcWaves, roundDamage, sharedShotCount, usesRounds } from "./tool-forms.js?v=r1314-5d116b8bf649";
-import { FIELD_PASSIVES, fieldOn } from "./lattice-fields.js?v=r1314-5d116b8bf649";
-import { SHADOW_CLONE, clonePosition } from "./late-spells.js?v=r1314-5d116b8bf649";
-import { echoEvent } from "./echoes.js?v=r1314-5d116b8bf649";
-import { echoPlan } from "./glyphs.js?v=r1314-5d116b8bf649";
-import { hashSeed } from "./random.js?v=r1314-5d116b8bf649";
-import { primaryCarryKind, rangedWeapon } from "./items.js?v=r1314-5d116b8bf649";
-import { TOOL_PRESS, awakenedFan, awakenedFanShare, echoShotTimers } from "./tool-kit.js?v=r1314-5d116b8bf649";
+import { ACTION_MOTION, TOOL_ACTION_TIMING, attackVisualDeadline, normalizeAttackVisual, normalizePendingToolUse, sampleToolActionMotion, simpleToolAppearanceKind, stampAttackVisual, toolUseStartupMs } from "./action-motion.js?v=r1316-11e77d1a2175";
+import { ARC_WAVE, CLUSTER, SUNBURST, TOOL_RANGE, arcWaveEcho, arcWaveLife, retireArcWaves, roundDamage, sharedShotCount, usesRounds } from "./tool-forms.js?v=r1316-11e77d1a2175";
+import { FIELD_PASSIVES, fieldOn } from "./lattice-fields.js?v=r1316-11e77d1a2175";
+import { SHADOW_CLONE, clonePosition } from "./late-spells.js?v=r1316-11e77d1a2175";
+import { echoEvent } from "./echoes.js?v=r1316-11e77d1a2175";
+import { echoPlan } from "./glyphs.js?v=r1316-11e77d1a2175";
+import { hashSeed } from "./random.js?v=r1316-11e77d1a2175";
+import { primaryCarryKind, rangedWeapon } from "./items.js?v=r1316-11e77d1a2175";
+import { TOOL_PRESS, awakenedFan, awakenedFanShare, echoShotTimers } from "./tool-kit.js?v=r1316-11e77d1a2175";
 
 // Close View's delayed tool use (playerRuntime.pendingToolUse, v1): what a prepared shot or effect carries over a startup and a save.
 const PREPARED_SHOT_FIELDS=['dx','dy','speed','life','damage','damageType','path','turnAfter','legRange','returning','blastRadius','glyphHost','pierce','ricochet','sunburst','scale','grow','arcWave','visualFlight'];
@@ -122,6 +122,7 @@ export function fireSimpleShot(game, now = 0, direction = null, action = null) {
   });
   const shot = preparedProjectiles[preparedProjectiles.length - 1];
   if (weapon.legs) spindleLegs(shot, weapon, reachMultiplier); // the Lumen Spindle
+  if (weapon.injector) game.injectorShot?.(shot, now); // the Injector (trephining-blade.ts): every second shot an ampoule, paid in blood; before the copies, which carry it
   if(toolVisual&&toolKind){toolVisual.toolShotId=shot.id;if(toolKind==='rift-bombard')shot.visualFlight={v:1,duration:shot.life};}
   shot.damage = Math.max(1, Math.round(shot.damage * glyphs.mods.damage));
   if (round === "empowered") { shot.damage = Math.max(1, Math.round(shot.damage * roundDamage(round))); shot.empowered = true; } // ROUNDS.empowered.damage: before the copies below, so pellets, Echoes, fan and clone carry it

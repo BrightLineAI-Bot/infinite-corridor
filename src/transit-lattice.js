@@ -11,8 +11,8 @@
 // per kind, and what is set: `passives` (a constellation node id for its primary form, `id:alt` for its secondary) and
 // `echoes` (Echo ids). What a passive or Echo set here does is read by constellation.ts (nodeOn/altOn) and echoes.ts
 // (activeEchoes); setting one is done there, so this module stays free of both. Balance as data.
-import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1314-5d116b8bf649";
-import { piecesNeeded, piecesToUnlock } from "./far-array.js?v=r1314-5d116b8bf649";
+import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1316-11e77d1a2175";
+import { piecesNeeded, piecesToUnlock } from "./far-array.js?v=r1316-11e77d1a2175";
 
 // payPer: "gate" pays each Gate once, when it is unlocked (Tim, 2026-11-05: "the coordinates should come once per gate"), its
 // pieces + 1 for the Listener (363's "components + 1"); "kill" is releases 363-759's payment for every Listener kill.

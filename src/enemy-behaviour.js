@@ -16,9 +16,9 @@
 // and test world behaves exactly as before. Nothing here is saved: the runtime record `e.bhv` is not enumerable (a resumed
 // creature re-derives it; saves stay schema 14 and unchanged apart from the art's small numeric flags), all choices are hashed from stable ids (no Math.random), and the work
 // per frame is O(active creatures) plus a bounded kin check (BEHAVIOUR.spacing.scan).
-import { hashSeed } from "./random.js?v=r1314-5d116b8bf649";
-import { cowerRoll, WAYFARER_DREAD } from "./lore.js?v=r1314-5d116b8bf649"; // the Wayfarer's dread (Tim, 2026-11-15): a few lesser creatures cower
-import { createTactics, tacticsFrame, tacticsAllow, tacticsRing } from "./squad-tactics.js?v=r1314-5d116b8bf649"; // squad tactics (Tim, 2026-11-15): roles, places, the surround, punish windows
+import { hashSeed } from "./random.js?v=r1316-11e77d1a2175";
+import { cowerRoll, WAYFARER_DREAD } from "./lore.js?v=r1316-11e77d1a2175"; // the Wayfarer's dread (Tim, 2026-11-15): a few lesser creatures cower
+import { createTactics, tacticsFrame, tacticsAllow, tacticsRing } from "./squad-tactics.js?v=r1316-11e77d1a2175"; // squad tactics (Tim, 2026-11-15): roles, places, the surround, punish windows
 
 export const BEHAVIOUR_VERSION = 1;
 

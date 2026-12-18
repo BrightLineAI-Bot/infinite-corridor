@@ -2,7 +2,7 @@
 // shrubs and rocks, not in chopping every tree: "you don't have to tell me where they are … they should be pretty rare".
 // A strange thing keeps its ordinary shape (and solidity) but shimmers, doubles and sheds pale motes (renderer.ts).
 // Touching it always opens a Glimpse; afterwards it is ordinary. Nothing marks them on the Atlas. Pure rules: no DOM.
-import { hashSeed } from "./random.js?v=r1314-5d116b8bf649";
+import { hashSeed } from "./random.js?v=r1316-11e77d1a2175";
 
 // Balance: the share of overworld sections holding one strange thing, and how near the Refuge they can be.
 export const STRANGE = { version: 1, chance: .035, minDepth: 1 };

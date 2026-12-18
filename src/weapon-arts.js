@@ -29,17 +29,17 @@
 // Transpose's seal: standing in it, all the Wayfarer's magic damage (MAGIC_DAMAGE_SOURCES: spells, Imbue, dodge bursts, the
 // Carbine and every magic tool, the Quandrix Staff) deals `spellDamage` more and she takes `damageTaken` more from every blow
 // (game.ts armorGlyphBonus reads transposeBonus; quandrixPower adds transposeMagic).
-import { unharmablePerson } from "./townsfolk.js?v=r1314-5d116b8bf649"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { latticePassives } from "./transit-lattice.js?v=r1314-5d116b8bf649";
-import { weaponKey } from "./items.js?v=r1314-5d116b8bf649";
-import { perfectLo, perfectHi } from "./glyphs.js?v=r1314-5d116b8bf649"; // Gathered Breath's wider perfect window (CHARGE_GLYPH.window)
-import { QUANDRIX } from "./quandrix-staff.js?v=r1314-5d116b8bf649";
-import { BREACH, CRIPPLE_CLONE, breachRelease } from "./drivers-whip.js?v=r1314-5d116b8bf649"; // the Driver's Whip's art and awakening (2026-11-29; its numbers live there)
-import { SKY_HAMMER, craterRelease, craterWrath } from "./sky-hammer.js?v=r1314-5d116b8bf649"; // the Sky Crash's art and awakening (2026-11-30; its numbers live there)
-import { ATLAS } from "./atlas-stone.js?v=r1314-5d116b8bf649"; // the Atlas Stone's art and awakening (2026-12-03; their numbers live there)
-import { drawTransposeSigil } from "./transpose-sigil.js?v=r1314-5d116b8bf649";
-import { drawRingBacking, CHARGE_RING_PASS } from "./charge-ring.js?v=r1314-5d116b8bf649"; // the shared ring's dark backing, and its last pass (2026-12-16) // Transpose's seal, drawn (2026-12-12)
-import { BROIL, EDGE } from "./sentinel-rig.js?v=r1314-5d116b8bf649"; // the Sentinel Rig's art and awakening (2026-11-30; their numbers live there)
+import { unharmablePerson } from "./townsfolk.js?v=r1316-11e77d1a2175"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { latticePassives } from "./transit-lattice.js?v=r1316-11e77d1a2175";
+import { weaponKey } from "./items.js?v=r1316-11e77d1a2175";
+import { perfectLo, perfectHi } from "./glyphs.js?v=r1316-11e77d1a2175"; // Gathered Breath's wider perfect window (CHARGE_GLYPH.window)
+import { QUANDRIX } from "./quandrix-staff.js?v=r1316-11e77d1a2175";
+import { BREACH, CRIPPLE_CLONE, breachRelease } from "./drivers-whip.js?v=r1316-11e77d1a2175"; // the Driver's Whip's art and awakening (2026-11-29; its numbers live there)
+import { SKY_HAMMER, craterRelease, craterWrath } from "./sky-hammer.js?v=r1316-11e77d1a2175"; // the Sky Crash's art and awakening (2026-11-30; its numbers live there)
+import { ATLAS } from "./atlas-stone.js?v=r1316-11e77d1a2175"; // the Atlas Stone's art and awakening (2026-12-03; their numbers live there)
+import { drawTransposeSigil } from "./transpose-sigil.js?v=r1316-11e77d1a2175";
+import { drawRingBacking, CHARGE_RING_PASS } from "./charge-ring.js?v=r1316-11e77d1a2175"; // the shared ring's dark backing, and its last pass (2026-12-16) // Transpose's seal, drawn (2026-12-12)
+import { BROIL, EDGE } from "./sentinel-rig.js?v=r1316-11e77d1a2175"; // the Sentinel Rig's art and awakening (2026-11-30; their numbers live there)
 
 const enemyBodyRadius = (e) => Math.max(.28, Number(e?.bodyRadius) || .38); // combat.ts enemyBodyRadius, restated (a leaf)
 
@@ -229,7 +229,11 @@ const extOn = (game) => typeof game?.extinctionLadder === "function" && !!game.e
 // off on its own: the whip to Extinction, the daggers to Night Hawk, the Salvage Blade to Mage Master.
 export const NIGHT_HAWK_ART = "night-hawk";
 const hawkOn = (game) => typeof game?.nightHawkLadder === "function" && !!game.nightHawkLadder();
-const artOf = (game) => artFor(game.save) || (ladderOn(game) ? MAGE_ART : extOn(game) ? EXTINCTION_ART : hawkOn(game) ? NIGHT_HAWK_ART : null);
+// The Trephining Blade (trephining-blade.ts; Tim, 2026-12-17): its own ladder, with no Lattice art: three presses arm it and the
+// hold runs its bands (game.ts bladeLadder / bladeHoldTick / bladeRelease): the Clotted Ward, the Red Undertow, Kindled Blood.
+export const BLADE_ART = "trephining-blade";
+const bladeOn = (game) => typeof game?.bladeLadder === "function" && !!game.bladeLadder();
+const artOf = (game) => artFor(game.save) || (ladderOn(game) ? MAGE_ART : extOn(game) ? EXTINCTION_ART : hawkOn(game) ? NIGHT_HAWK_ART : bladeOn(game) ? BLADE_ART : null);
 // Transpose's seal radius now: its own, grown by the empowered mages standing in it (mage-master.ts writes seal.grow).
 export const sealRadius = (game) => WEAPON_ARTS.arts.transpose.radius + Math.max(0, Number(game?.weaponArts?.seal?.grow) || 0);
 const hittable = (e) => !!e && !e.dead && !e.untargetable && !e.hidden && !unharmablePerson(e) && Number(e.hp) > 0;
@@ -368,6 +372,10 @@ function release(game, now, held) {
   }
   if (hawkOn(game)) { // Night Hawk's ladder (night-hawk.ts nightHawkRelease): every band spends the stored charge
     if (game.artBlocked(now) || !game.nightHawkRelease(now, held)) return false;
+    K.armed = false; K.presses = 0; K.rr = typeof game.chargedRelease === "function" ? game.chargedRelease() : 0; return true;
+  }
+  if (bladeOn(game)) { // the Trephining Blade's ladder (trephining-blade.ts bladeRelease): false keeps the charge (on cooldown, no blood)
+    if (game.artBlocked(now) || !game.bladeRelease(now, held)) return false;
     K.armed = false; K.presses = 0; K.rr = typeof game.chargedRelease === "function" ? game.chargedRelease() : 0; return true;
   }
   if (ladderOn(game)) { // Mage Master's ladder (mage-master.ts mageRelease): false keeps the charge stored (a fizzle)
@@ -554,6 +562,7 @@ export function tickWeaponArts(game, dt, now, held) {
       else { K.latch = true; game.artFistTap(now, { x: F.dx, y: F.dy }, F.step); } } }
     else if (H.on && extOn(game)) { H.held += dt; if (game.extinctionHoldTick(dt, now, H.held)) release(game, now, H.held); } // Extinction's ladder: real seconds (Gathered Breath moves its bands); held to its cap it releases itself
     else if (H.on && hawkOn(game)) { H.held += dt; if (game.nightHawkHoldTick(dt, now, H.held)) release(game, now, H.held); } // Night Hawk's ladder: real seconds (Gathered Breath moves its bands); held to its cap it releases itself
+    else if (H.on && bladeOn(game)) { H.held += dt; if (game.bladeHoldTick(dt, now, H.held)) release(game, now, H.held); } // the Trephining Blade's ladder: real seconds (Gathered Breath moves its bands); held to its end it releases itself
     else if (H.on && ladderOn(game)) { H.held += dt; if (game.mageHoldTick(dt, now, H.held)) release(game, now, H.held); } // Mage Master's ladder: real seconds (its bands take Gathered Breath); held to its cap it releases itself
     else if (H.on) { H.held += dt / (game.chargeQuicken ? game.chargeQuicken(C.perfect[0]) : 1); if (H.held >= C.max) release(game, now, H.held); } // Gathered Breath: the charge fills sooner
     else if (id === "broil" && K.armed && K.heldFor >= G && !game.artBlocked(now)) { // Technomancer's Broil: held past the grace, the charge is spent and the hold begins (game.ts broilHoldBegin)
@@ -591,7 +600,7 @@ function star(ctx, x, y, r) { ctx.beginPath(); for (let i = 0; i < 8; i++) { con
 // The art's charge ring at her feet (px, py): the arts' own window and pulse; Mage Master's, Extinction's and Night Hawk's
 // ladders draw their own rings (mage-master.ts, extinction.ts, night-hawk.ts).
 function artRing(ctx, game, px, py, s, t, still) {
-  const K = game.weaponArts, C = WEAPON_ARTS.colors, V = WEAPON_ARTS.view; if (ladderOn(game) || extOn(game) || hawkOn(game)) return;
+  const K = game.weaponArts, C = WEAPON_ARTS.colors, V = WEAPON_ARTS.view; if (ladderOn(game) || extOn(game) || hawkOn(game) || bladeOn(game)) return;
   const wr = K.art === "impact-crater" ? craterWrath(K.hurt, game.save?.maxHp) / SKY_HAMMER.crater.wrath.cap : 0;
   if (wr > 0) { ctx.globalAlpha = .18 + .4 * wr; ctx.fillStyle = SKY_HAMMER.look.wrath; ctx.beginPath(); ctx.arc(px, py, s * V.ring * (1 + .25 * wr), 0, 7); ctx.fill(); ctx.globalAlpha = 1; } // Impact Crater's stored wrath: the ring glows brighter gold
   ring(ctx, px, py, s * V.ring, K.hold.held, wr > 0 ? wrathColors(C, wr) : C, still, t, typeof game.chargeWindow === "function" ? game.chargeWindow() : 1);

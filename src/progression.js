@@ -25,43 +25,45 @@
 // What each one does is read from the game's own tables (doesText), so the how-to never drifts from the game.
 //
 // The compendium (compendium()) and the Pace line (pace()) read the save as it is; nothing new is saved.
-import { SPELLS, APERTURE_SKILLS, APERTURE_BANDS, apertureBand, skillRank, spellOpen, spellOpenClassic, explorationGateOpen, weaponKey, toolKey, WEAPON_SCALING, TOOL_SCALING, SCALING_LABELS, FOURFOLD_DAGGERS, QUANDRIX_STAFF } from "./items.js?v=r1314-5d116b8bf649";
-import { ensureProgression, progressionMode, progressionKept, modeInfo, PROGRESSION_MODES, PROGRESSION_RECORD, START_FRAME, saveFrame, EXPLORATION, exploring } from "./journey-start.js?v=r1314-5d116b8bf649";
-import { freshViewportState } from "./foundry.js?v=r1314-5d116b8bf649";
-import { ensureSlots, PRESETS } from "./spell-slots.js?v=r1314-5d116b8bf649";
-import { BRANCHES, ALT_PASSIVES, hasNode, altUnlocked } from "./constellation.js?v=r1314-5d116b8bf649";
-import { FIELD_PASSIVES, TOOL_FORMS } from "./lattice-fields.js?v=r1314-5d116b8bf649";
-import { latticeOpen, TRANSIT_LATTICE } from "./transit-lattice.js?v=r1314-5d116b8bf649";
-import { AWAKENED_ARTS } from "./weapon-arts.js?v=r1314-5d116b8bf649";
-import { DRIVERS_WHIP_FIND } from "./drivers-whip.js?v=r1314-5d116b8bf649"; // the Driver's Whip's find (2026-11-29)
-import { GREATBOW } from "./greatbow.js?v=r1314-5d116b8bf649"; // the Greatbow (2026-12-09)
-import { GREATBOW_FIND } from "./greatbow-find.js?v=r1314-5d116b8bf649";
-import { ARCHITECTS_COMPASS } from "./architects-compass.js?v=r1314-5d116b8bf649"; // the Architect's Compass (2026-12-12)
-import { COMPASS_FIND } from "./architects-compass-find.js?v=r1314-5d116b8bf649";
-import { BENDERS_GOURD, GOURD_FIND } from "./benders-gourd.js?v=r1314-5d116b8bf649"; // the Bender's Gourd (2026-12-08)
-import { PLAGUE_MINES, PLAGUE_MINES_FIND, PLAGUE_SPIKES } from "./plague-mines.js?v=r1314-5d116b8bf649"; // Plague Mines' find (2026-11-29)
-import { SKY_HAMMER } from "./sky-hammer.js?v=r1314-5d116b8bf649"; // the Sky Crash (2026-11-30)
-import { STORM_WINDER } from "./storm-winder.js?v=r1314-5d116b8bf649"; // the Storm Winder (2026-11-30)
-import { BROIL, EDGE } from "./sentinel-rig.js?v=r1314-5d116b8bf649"; // the Sentinel Rig's find, art and awakening (2026-11-30)
-import { ZIPCASTER, ROCKET_RAIN } from "./zipcaster.js?v=r1314-5d116b8bf649"; // the Zipcaster's find (2026-11-30)
-import { CLOUDFRONT } from "./cloudfront.js?v=r1314-5d116b8bf649"; // the Cloudfront's find and awakening (2026-12-04)
-import { ATLAS } from "./atlas-stone.js?v=r1314-5d116b8bf649"; // the Atlas Stone (2026-12-03)
-import { ASCETIC } from "./ascetic-headdress.js?v=r1314-5d116b8bf649"; // the Ascetic's Headdress (2026-11-30)
-import { HAMMER_CLAP } from "./brawler-spells.js?v=r1314-5d116b8bf649";
-import { ECHOES, MINION_ECHOES } from "./echoes.js?v=r1314-5d116b8bf649";
-import { MONSTER_PACK } from "./monster-pack.js?v=r1314-5d116b8bf649";
-import { GLYPHS, RESONANCES, TRIADS } from "./glyphs.js?v=r1314-5d116b8bf649";
-import { PAIRINGS } from "./spell-slots.js?v=r1314-5d116b8bf649";
-import { TESSERACTS, tesseractClass } from "./tesseracts.js?v=r1314-5d116b8bf649";
-import { MARGINALIA } from "./marginalia.js?v=r1314-5d116b8bf649";
-import { POTIONS, potionKnown } from "./potions.js?v=r1314-5d116b8bf649";
-import { INGREDIENTS } from "./meals.js?v=r1314-5d116b8bf649";
-import { MOUNT_BEASTS } from "./beast-mounts.js?v=r1314-5d116b8bf649";
-import { ARCANA_UNLOCKS, arcanaHas } from "./lore.js?v=r1314-5d116b8bf649";
-import { SEEDS } from "./skylands.js?v=r1314-5d116b8bf649";
-import { tierCap } from "./stages.js?v=r1314-5d116b8bf649"; // the Listener named where its rewards are (Paths, part 1)
-import { WORLD_ROUTE_OF, MILESTONES, MILESTONE_FOR, RELIQUARY, worldWithheld, earnedWorld, formFound, featCount, milestoneLine, milestonesUnderWay } from "./world-routes.js?v=r1314-5d116b8bf649"; // Phase 6
-import { STORY_ROUTE_OF, STORY_SEEN, STORY_SINCE, QUESTS, QUEST_FOR, QUEST_IDS, questOpen, questStep, threadReward, carrierOf, storyWithheld, VISCERA_SHOP, boughtRumour } from "./quests.js?v=r1314-5d116b8bf649"; // Phase 7; Phase 8
+import { SPELLS, APERTURE_SKILLS, APERTURE_BANDS, apertureBand, skillRank, spellOpen, spellOpenClassic, explorationGateOpen, weaponKey, toolKey, WEAPON_SCALING, TOOL_SCALING, SCALING_LABELS, FOURFOLD_DAGGERS, QUANDRIX_STAFF } from "./items.js?v=r1316-11e77d1a2175";
+import { ensureProgression, progressionMode, progressionKept, modeInfo, PROGRESSION_MODES, PROGRESSION_RECORD, START_FRAME, saveFrame, EXPLORATION, exploring } from "./journey-start.js?v=r1316-11e77d1a2175";
+import { freshViewportState } from "./foundry.js?v=r1316-11e77d1a2175";
+import { ensureSlots, PRESETS } from "./spell-slots.js?v=r1316-11e77d1a2175";
+import { BRANCHES, ALT_PASSIVES, hasNode, altUnlocked } from "./constellation.js?v=r1316-11e77d1a2175";
+import { FIELD_PASSIVES, TOOL_FORMS } from "./lattice-fields.js?v=r1316-11e77d1a2175";
+import { latticeOpen, TRANSIT_LATTICE } from "./transit-lattice.js?v=r1316-11e77d1a2175";
+import { AWAKENED_ARTS } from "./weapon-arts.js?v=r1316-11e77d1a2175";
+import { DRIVERS_WHIP_FIND } from "./drivers-whip.js?v=r1316-11e77d1a2175"; // the Driver's Whip's find (2026-11-29)
+import { GREATBOW } from "./greatbow.js?v=r1316-11e77d1a2175"; // the Greatbow (2026-12-09)
+import { GREATBOW_FIND } from "./greatbow-find.js?v=r1316-11e77d1a2175";
+import { ARCHITECTS_COMPASS } from "./architects-compass.js?v=r1316-11e77d1a2175"; // the Architect's Compass (2026-12-12)
+import { COMPASS_FIND } from "./architects-compass-find.js?v=r1316-11e77d1a2175";
+import { TREPHINING_BLADE } from "./trephining-blade.js?v=r1316-11e77d1a2175"; // the Trephining Blade and the Injector (2026-12-17)
+import { BLADE_FIND } from "./trephining-blade-find.js?v=r1316-11e77d1a2175";
+import { BENDERS_GOURD, GOURD_FIND } from "./benders-gourd.js?v=r1316-11e77d1a2175"; // the Bender's Gourd (2026-12-08)
+import { PLAGUE_MINES, PLAGUE_MINES_FIND, PLAGUE_SPIKES } from "./plague-mines.js?v=r1316-11e77d1a2175"; // Plague Mines' find (2026-11-29)
+import { SKY_HAMMER } from "./sky-hammer.js?v=r1316-11e77d1a2175"; // the Sky Crash (2026-11-30)
+import { STORM_WINDER } from "./storm-winder.js?v=r1316-11e77d1a2175"; // the Storm Winder (2026-11-30)
+import { BROIL, EDGE } from "./sentinel-rig.js?v=r1316-11e77d1a2175"; // the Sentinel Rig's find, art and awakening (2026-11-30)
+import { ZIPCASTER, ROCKET_RAIN } from "./zipcaster.js?v=r1316-11e77d1a2175"; // the Zipcaster's find (2026-11-30)
+import { CLOUDFRONT } from "./cloudfront.js?v=r1316-11e77d1a2175"; // the Cloudfront's find and awakening (2026-12-04)
+import { ATLAS } from "./atlas-stone.js?v=r1316-11e77d1a2175"; // the Atlas Stone (2026-12-03)
+import { ASCETIC } from "./ascetic-headdress.js?v=r1316-11e77d1a2175"; // the Ascetic's Headdress (2026-11-30)
+import { HAMMER_CLAP } from "./brawler-spells.js?v=r1316-11e77d1a2175";
+import { ECHOES, MINION_ECHOES } from "./echoes.js?v=r1316-11e77d1a2175";
+import { MONSTER_PACK } from "./monster-pack.js?v=r1316-11e77d1a2175";
+import { GLYPHS, RESONANCES, TRIADS } from "./glyphs.js?v=r1316-11e77d1a2175";
+import { PAIRINGS } from "./spell-slots.js?v=r1316-11e77d1a2175";
+import { TESSERACTS, tesseractClass } from "./tesseracts.js?v=r1316-11e77d1a2175";
+import { MARGINALIA } from "./marginalia.js?v=r1316-11e77d1a2175";
+import { POTIONS, potionKnown } from "./potions.js?v=r1316-11e77d1a2175";
+import { INGREDIENTS } from "./meals.js?v=r1316-11e77d1a2175";
+import { MOUNT_BEASTS } from "./beast-mounts.js?v=r1316-11e77d1a2175";
+import { ARCANA_UNLOCKS, arcanaHas } from "./lore.js?v=r1316-11e77d1a2175";
+import { SEEDS } from "./skylands.js?v=r1316-11e77d1a2175";
+import { tierCap } from "./stages.js?v=r1316-11e77d1a2175"; // the Listener named where its rewards are (Paths, part 1)
+import { WORLD_ROUTE_OF, MILESTONES, MILESTONE_FOR, RELIQUARY, worldWithheld, earnedWorld, formFound, featCount, milestoneLine, milestonesUnderWay } from "./world-routes.js?v=r1316-11e77d1a2175"; // Phase 6
+import { STORY_ROUTE_OF, STORY_SEEN, STORY_SINCE, QUESTS, QUEST_FOR, QUEST_IDS, questOpen, questStep, threadReward, carrierOf, storyWithheld, VISCERA_SHOP, boughtRumour } from "./quests.js?v=r1316-11e77d1a2175"; // Phase 7; Phase 8
 
 export const PROGRESSION_TABLE_VERSION = EXPLORATION.table; // 2 from Phase 3: Exploration's gates (journey-start.ts EXPLORATION)
 export const ROUTES = Object.freeze({
@@ -237,6 +239,10 @@ art("mage-master", "Set it in a Transit Lattice passive slot and equip the Salva
 art("earth-mother", `Set it in a Transit Lattice passive slot and equip the ${ARCHITECTS_COMPASS.name}: the Great Spire grows as a great tree raining seeds, the awakened spinning tiles fling rocks, and the Engine Worm takes root, leaving briar patches.`, ["caster", "blade"], W("R", null, "X", "A reliquary, from the seeded pool"), "Earth Mother: the compass's spire becomes a seed-raining tree and its worm takes root.");
 // Extinction (Tim, 2026-12-12; extinction.ts): the Driver's Whip's necromancer passive, found the same way (a reliquary's; Classic: a Lattice pick).
 art("extinction", "Set it in a Transit Lattice passive slot and equip the Driver's Whip: foes carry twice the Cripple stacks; Attack three times to arm the charge, then hold Attack: let go early for a wraith's lunge, in the middle for Wraith Mode (Cripple ticks faster), or at the end for Breach and two slashing wraiths.", ["blade"], W("R", null, "X", "A reliquary, from the seeded pool"), "Extinction: the whip's charge looses wraiths; Cripple stacks twice as high.");
+// The Trephining Blade's passives (Tim, 2026-12-17; trephining-blade.ts): both drawn in once the Lattice opens (as Predator's Eye),
+// since each needs the Blade, itself a once-a-world find. (Not the reliquary pool: its order is pinned per seed.)
+art("martyrs-edge", `Set it in a Transit Lattice passive slot and equip the ${TREPHINING_BLADE.name}: the blood costs no longer stop at ${Math.round(TREPHINING_BLADE.blood.floor * 100)}% and can kill you, and the blade grows stronger as your health falls.`, ["blade", "brawler"], W("F", null, "H", `Drawn in once the Lattice opens; it needs the ${TREPHINING_BLADE.name}, found once a world at a bloodletter's reliquary`), "Martyr's Edge: the blade's floor is gone; a berserker's hunger rises as your health falls.");
+art("last-ember", `Set it in a Transit Lattice passive slot and equip the ${TREPHINING_BLADE.name}: below ${Math.round(TREPHINING_BLADE.lastEmber.below * 100)}% health, Kindled Blood costs no health.`, ["blade", "brawler"], W("F", null, "H", `Drawn in once the Lattice opens; it needs the ${TREPHINING_BLADE.name}, found once a world at a bloodletter's reliquary`), "Last Ember: Kindled Blood is free while you are badly hurt.");
 // Night Hawk (Tim, 2026-12-12; night-hawk.ts): the Fourfold Daggers' blackbird passive, found the same way (a reliquary's; Classic: a Lattice pick).
 art("night-hawk", "Set it in a Transit Lattice passive slot and equip the Fourfold Daggers: every cut [J] sends a blackbird; Attack three times to arm the charge, then hold Attack: let go early for the Wind Vortex, in the middle for a volley of birds, or at the end for the Tornado Flock.", ["blade"], W("R", null, "X", "A reliquary, from the seeded pool"), "Night Hawk: blackbirds dive with every dagger cut; the charge shields, volleys or raises a tornado flock.");
 art("pyromancer", "Set it in a Transit Lattice passive slot and equip the Verge Cleaver: swing [J] to lay burning ground; with Spinosaur's Echo worn, jump [K] and Attack [J] in the air to slam down on the fire.", ["brawler"], W("R", null, "X", "A reliquary, from the seeded pool"), "Fire Lord: Verge Cleaver swings leave burning ground; a jump-attack slam on it erupts and raises fire clones.");
@@ -259,6 +265,7 @@ awake("hammerfall-clap", "Hammerfall clap", ["brawler"], "The awakened Hammerfal
 awake("sweep-freeze", "Great Sweep freeze", ["brawler"], "The awakened Great Sweep freezes whatever its blade touches.", "Awakened Great Sweep: use the tool [Q] as usual.", "Whatever its blade touches freezes (with Mirage of Blades, whatever the blades cut); bosses freeze after many touches.", ["awakened", "great-sweep"]);
 awake("quandrix-slam", "Quandrix slam", ["caster"], "The awakened Quandrix Staff: hold Attack to slam your last hand down.", "Awakened Quandrix Staff: hold Attack [J] to slam the last hand down; let go in the ring's gold window for a perfect burst.", "The held slam replaces the crescent: the last hand cast slams down and keeps working until its charge runs out.", ["awakened", "quandrix-staff"]);
 awake("grinding-tiles", "Grinding Tiles", ["caster", "blade"], `The awakened ${ARCHITECTS_COMPASS.name}: every third Raise sets the top tiles of your blocks spinning in place.`, `Awakened ${ARCHITECTS_COMPASS.name}: every third tap of Attack [J], the tops of the standing blocks spin and grind nearby foes.`, `Every ${ARCHITECTS_COMPASS.awakened.every}rd tap, each standing block's top tile spins in place for ${ARCHITECTS_COMPASS.awakened.seconds} s, grinding foes within ${ARCHITECTS_COMPASS.awakened.radius} tiles every ${ARCHITECTS_COMPASS.awakened.tick} s.`, ["awakened", "architects-compass"]);
+awake("heartstring", "Heartstring", ["blade", "brawler"], `The awakened ${TREPHINING_BLADE.name}: every third blood slash threads its foe; the thread snaps a moment later.`, `Awakened ${TREPHINING_BLADE.name}: every ${TREPHINING_BLADE.awakened.every}rd blood slash of Attack [J] threads the foe it strikes.`, `Every ${TREPHINING_BLADE.awakened.every}rd blood slash threads the foe it struck; ${TREPHINING_BLADE.awakened.delay} s later the thread snaps for ${TREPHINING_BLADE.awakened.share}x a hit, reclaiming Owed blood at ${TREPHINING_BLADE.awakened.reclaimMul}x the rate.`, ["awakened", "trephining-blade"]);
 awake("spiral-volley", "Spiral Volley", ["gunner", "blade"], `The awakened ${GREATBOW.name}: the full draw's side arrows spiral around the great arrow.`, `Awakened ${GREATBOW.name}: hold Attack [J] to the full draw; the two side arrows spiral around the great arrow and drill the foe it stops on.`, `The full draw's two side arrows twist around the great arrow (${GREATBOW.awakened.radius} tiles out) instead of arcing wide, cutting everything they pass up to ${GREATBOW.awakened.cap} times a foe, then drill the target for ${GREATBOW.awakened.drill} s.`, ["awakened", "greatbow"]);
 awake("tide-crash", "Tide Crash", ["caster"], `The awakened Bender's Gourd: every ${BENDERS_GOURD.crash.every}rd fist is a two-handed Tide Crash.`, "Awakened Bender's Gourd: tap Attack [J] as usual; every third fist crashes down with both hands.", `Every ${BENDERS_GOURD.crash.every}rd tap fist is brought down by both hands, striking everything within ${BENDERS_GOURD.crash.radius} tiles and leaving a tide pool that Soaks; Slipstream gives +${Math.round(BENDERS_GOURD.slipstream.awakenedPer * 100)}% a stack instead of +${Math.round(BENDERS_GOURD.slipstream.per * 100)}%.`, ["awakened", "benders-gourd"]);
 awake("plague-spikes", "Plague spikes", ["blade"], `Awakened Plague Mines: every burst shoots ${PLAGUE_SPIKES.count} piercing bone spikes.`, "Awakened Plague Mines: lay and burst them [Q] as usual.", `Every mine that bursts also shoots ${PLAGUE_SPIKES.count} bone spikes, ahead, behind and to both sides; each pierces, strikes and lays Cripple.`, ["awakened", "plague-mines"]);
@@ -279,6 +286,8 @@ gear("quandrix-staff", "Quandrix Staff", "primary", ["caster"], ["F", "The level
 gear("drivers-whip", "Driver's Whip", "primary", ["blade"], ["F", `Found once a world at a Driver's post, ${DRIVERS_WHIP_FIND.ring.min} to ${DRIVERS_WHIP_FIND.ring.max} sections out; then forged at Sela's forge`], "Driver's Whip: a long lash that lays Cripple; the third crack lays more.", "Found at a Driver's post, or forged at Sela's forge.", W("F", null, "H", "Found once a world at a Driver's post far out (drivers-whip.ts DRIVERS_WHIP_FIND), then forged"), "A long lash that lays Cripple stacks.");
 gear("benders-gourd", BENDERS_GOURD.name, "primary", ["caster"], ["F", `Found once a world at a wayfarer's shrine, ${GOURD_FIND.ring.min} to ${GOURD_FIND.ring.max} sections out; then forged at Sela's forge`], "Bender's Gourd: water fists; hold to ward, then a Tide Fist, then a vortex you clap shut.", "Found at a wayfarer's shrine, or forged at Sela's forge.", W("F", null, "H", "Found once a world at a wayfarer's shrine on ground not yet explored (benders-gourd.ts GOURD_FIND)"), "Water fists at range, one hand then the other; hold Attack to raise a ward (a perfect parry starts Riptide), then a Tide Fist, then a vortex you clap shut. Landed hits build Slipstream.");
 gear("architects-compass", ARCHITECTS_COMPASS.name, "primary", ["caster", "blade"], ["F", `Found once a world at an architect's cairn, ${COMPASS_FIND.ring.min} to ${COMPASS_FIND.ring.max} sections out; then forged at Sela's forge`], `${ARCHITECTS_COMPASS.name}: raise stone blocks under foes and stand on them; hold for tiles, a spire or a worm.`, "Found at an architect's cairn, or forged at Sela's forge.", W("F", null, "H", "Found once a world at an architect's cairn on ground not yet explored (architects-compass-find.ts COMPASS_FIND)"), "Tap Attack to raise a block under your target (stand on it); hold and let go early to fling the blocks' tops, in the middle for a Great Spire, or after three taps to the end for the Upheaval and its Engine Worm.");
+gear("trephining-blade", TREPHINING_BLADE.name, "primary", ["blade", "brawler"], ["F", `Found once a world at a bloodletter's reliquary, ${BLADE_FIND.ring.min} to ${BLADE_FIND.ring.max} sections out; then forged at Sela's forge`], `${TREPHINING_BLADE.name}: a blade that spends your blood; the rising slash throws a blood crescent.`, "Found at a bloodletter's reliquary, or forged at Sela's forge.", W("F", null, "H", "Found once a world at a bloodletter's reliquary on ground not yet explored (trephining-blade-find.ts BLADE_FIND)"), `Its attacks cost your blood (a slash ${+(TREPHINING_BLADE.blood.slash * 100).toFixed(1)}% of your maximum health), never taking you below ${Math.round(TREPHINING_BLADE.blood.floor * 100)}%. Blood you spend shows as the striped Owed band on your health bar, won back by hitting before it fades. Leech heals your wounds (the bruise band), not spent blood; whatever Leech has left over wins back Owed. Attack ${3} times to arm the charge, then hold Attack: the Clotted Ward, the Red Undertow or Kindled Blood.`);
+gear("injector", TREPHINING_BLADE.injector.name, "tool", ["blade", "brawler"], ["F", "Found with the Trephining Blade at a bloodletter's reliquary; then forged at Sela's forge"], `${TREPHINING_BLADE.injector.name}: a hand crossbow of blood-glass ampoules that leave bleeding puddles.`, "Found with the Trephining Blade, or forged at Sela's forge.", W("F", null, "H", "Found with the Trephining Blade at its reliquary (trephining-blade-find.ts)"), `Each ampoule costs ${Math.round(TREPHINING_BLADE.injector.cost * 100)}% of your health and leaves a puddle for ${TREPHINING_BLADE.injector.puddle.life} s: foes in it bleed ${Math.round(TREPHINING_BLADE.injector.bleedTaken * 100)}% harder, hitting them builds Frenzy (+${Math.round(TREPHINING_BLADE.injector.frenzy.per * 100)}% damage a stack, up to ${TREPHINING_BLADE.injector.frenzy.stacks}), and a kill in one adds Overflow, a ward of up to ${Math.round(TREPHINING_BLADE.injector.overflow.cap * 100)}% of your health.`);
 gear("greatbow", GREATBOW.name, "primary", ["gunner", "blade"], ["F", `Found once a world at a hunter's shrine, ${GREATBOW_FIND.ring.min} to ${GREATBOW_FIND.ring.max} sections out; then forged at Sela's forge`], `${GREATBOW.name}: a huge bow; tap for a volley, hold to draw a marking arrow, a rain of arrows or three great arrows.`, "Found at a hunter's shrine, or forged at Sela's forge.", W("F", null, "H", "Found once a world at a hunter's shrine on ground not yet explored (greatbow-find.ts GREATBOW_FIND)"), "Tap Attack for a volley of three arrows; hold to draw: a fast arrow that lays Hunter's Mark, a sky arrow that rains on an area (marked foes bleed), or three great piercing arrows trailing burning rain.");
 gear("moonbeam", "Moon Phase", "primary", ["caster", "blade", "brawler"], ["F", "A rare shrine find on unexplored ground, then forge copies"], "Moon Phase: a quick magic rapier; landed attacks fill the moon.", "Found at its shrine, then forged at Sela's forge.", W("F", null, "H", "Find its shrine on unexplored ground"), "Quick rapier cuts and charged flourishes. Awakened, fill the moon and fully charge to become Moonbeam for ten attack uses; completing its full spin/dash refunds two uses. Holding past the final window drops the charge and costs stamina.");
 gear("plague-mines", PLAGUE_MINES.name, "tool", ["blade"], ["F", `Found once a world at a plague-sower's cairn, ${PLAGUE_MINES_FIND.ring.min} to ${PLAGUE_MINES_FIND.ring.max} sections out; then forged at Sela's forge`], `Plague Mines: lay up to ${PLAGUE_MINES.max} (one more bursts the oldest); hold to burst them, or let a foe step on one.`, "Found at a plague-sower's cairn, or forged at Sela's forge.", W("F", null, "H", "Found once a world at a plague-sower's cairn (plague-mines.ts PLAGUE_MINES_FIND), then forged"), "Mines that burst into crippling gas.");
@@ -440,6 +449,7 @@ function awakenedHeld(save, which) {
   if (which === "quandrix-staff") return woke.some((q) => q.slot === "primary" && weaponKey(q) === "quandrix-staff");
   if (which === "moonbeam") return woke.some((q) => q.slot === "primary" && weaponKey(q) === "moonbeam");
   if (which === "architects-compass") return woke.some((q) => q.slot === "primary" && weaponKey(q) === "architects-compass");
+  if (which === "trephining-blade") return woke.some((q) => q.slot === "primary" && weaponKey(q) === "trephining-blade");
   if (which === "greatbow") return woke.some((q) => q.slot === "primary" && weaponKey(q) === "greatbow");
   if (which === "benders-gourd") return woke.some((q) => q.slot === "primary" && weaponKey(q) === "benders-gourd");
   if (which === "cloudfront") return woke.some((q) => q.slot === "secondary" && toolKey(q) === "cloudfront");
