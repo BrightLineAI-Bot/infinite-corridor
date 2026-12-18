@@ -1,3 +1,4 @@
+import { CLOSE_VIEW_FEEL } from "./close-view-polish.ts"; // the game-feel pass: the controller's deadzones and curves (its `pad` row)
 export function normalizeVector(x, y) {
   const m = Math.hypot(x, y);
   return m > 1 ? { x: x / m, y: y / m } : { x, y };
@@ -17,6 +18,22 @@ export function smoothAxis(current, target, dt, response = 30) {
 export function dragVector(dx, dy, radius = 52, deadzone = .08) {
   return shapeStick(dx / radius, dy / radius, deadzone, 1.2);
 }
+// A controller stick with a radial deadzone (CLOSE_VIEW_FEEL.pad): nothing within `dead` of the centre, full at `outer` and past it,
+// and between them the tilt's share of that span raised to `curve` (fine control near the centre), along the stick's own direction
+// (a radial deadzone never bends a diagonal toward an axis). Writes into `out` (reused), never longer than 1. Pure, no allocation.
+export function padStick(x, y, dead, outer, curve, out = { x: 0, y: 0 }) {
+  x = Number.isFinite(x) ? x : 0; y = Number.isFinite(y) ? y : 0; const m = Math.sqrt(x * x + y * y);
+  if (!(m > dead)) { out.x = out.y = 0; return out; }
+  const t = Math.min(1, (m - dead) / Math.max(1e-6, outer - dead)), k = Math.pow(t, Math.max(.1, curve)) / m;
+  out.x = x * k; out.y = y * k; return out;
+}
+// The browser Gamepad API's standard mapping, mirroring the keys and the touch buttons (Options -> Controls says so). A/Cross Jump,
+// B/Circle Dodge, X/Square Act, Y/Triangle Drink; RB Attack, RT Tool, LB slot A, LT slot B; D-pad up slot C, right slot D, left the
+// preset swap, down the Oculus; Start Pause, Back/Select the Map, the left stick's click the Pack, the right stick's click the
+// Close View lock-on (`lock`, main.ts). Indices are the standard layout's buttons.
+export const PAD_BUTTONS = Object.freeze({ 0: "jump", 1: "dodge", 2: "interact", 3: "potion", 4: "utility", 5: "attack", 6: "spell", 7: "tool", 8: "map", 9: "pause", 10: "menu", 11: "lock", 12: "spell2", 13: "oculus", 14: "preset", 15: "spell3" });
+const PAD_KEYS = Object.freeze(Object.fromEntries(Object.entries(PAD_BUTTONS).map(([i, a]) => [`pad:${i}`, a]))); // a button's held "key" (never a keyboard key's name)
+const PAD_COUNT = 16, PAD_KEY = Object.freeze(Array.from({ length: PAD_COUNT }, (_, i) => `pad:${i}`)); // made once, read every frame
 export function createInput(root, host = globalThis, options = {}) {
   const state = {
       x: 0,
@@ -37,6 +54,7 @@ export function createInput(root, host = globalThis, options = {}) {
       spell3: false, // release 874: slot C
       utility: false, // release 874: the fixed utility button; 2026-11-15: save slot d, shown as slot A
       oculus: false, // 2026-11-15: the Oculus's own button under the compass
+      lock: false, // the game-feel pass: a controller's right stick click (Close View's lock-on; main.ts)
     },
     target = { x: 0, y: 0 },
     keys = new Set(),
@@ -88,6 +106,7 @@ export function createInput(root, host = globalThis, options = {}) {
     for (const k in drags) drags[k].on = false;
     for (const k in holds) { holds[k].seq++; holdEnd(holds[k]); } // a press under way makes nothing (its later release is ignored)
     clearPointer();
+    pad.skip = true; pad.move.x = pad.move.y = pad.look.x = pad.look.y = 0; // a button still down after this presses nothing until let go
     state.x = state.y = 0;
     for (const k in state) if (k !== "x" && k !== "y") state[k] = false;
   }
@@ -96,14 +115,23 @@ export function createInput(root, host = globalThis, options = {}) {
     // typing "i" into the Talk panel opened the Pack over it, and Escape there resumed the game under it).
     if (typing(e.target)) return;
     const k = e.key.toLowerCase();
-    keys.add(k);
-    if (actions[k] && !e.repeat) {
-      const H = holdFor(actions[k]);
-      if (!H) latch.add(actions[k]);
-      else if (H.id === null && H.key === null) { H.seq++; H.key = k; H.at = performance.now(); H.fired = false; H.el = H.button; H.el?.classList?.add("holding"); }
-    }
+    pressKey(k, actions[k], e.repeat);
     if ([" ", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k))
       e.preventDefault();
+  }
+  // A key (or a controller button, as "pad:<index>") going down: held, and its action latched, or begun as a hold-or-tap.
+  function pressKey(k, action, repeat = false) {
+    keys.add(k);
+    if (action && !repeat) {
+      const H = holdFor(action);
+      if (!H) latch.add(action);
+      else if (H.id === null && H.key === null) { H.seq++; H.key = k; H.at = performance.now(); H.fired = false; H.el = H.button; H.el?.classList?.add("holding"); }
+    }
+  }
+  // ...and coming up: a hold-or-tap it began is made (the hold, if held long enough, else the tap).
+  function releaseKey(k) {
+    keys.delete(k);
+    for (const a in holds) { const H = holds[a]; if (H.key !== k) continue; const fired = H.fired; holdEnd(H); if (fired) continue; if (performance.now() - H.at >= H.ms) holdFire(H); else latch.add(a); }
   }
   function move(e) {
     const record = pointers.get(e.pointerId);
@@ -166,10 +194,29 @@ export function createInput(root, host = globalThis, options = {}) {
   root.addEventListener?.("dragstart", noMenu);
   canvas.oncontextmenu = (e) => e.preventDefault();
   host.addEventListener?.("keydown", keydown);
-  host.addEventListener?.("keyup", (e) => {
-    const k = e.key.toLowerCase(); keys.delete(k);
-    for (const a in holds) { const H = holds[a]; if (H.key !== k) continue; const fired = H.fired; holdEnd(H); if (fired) continue; if (performance.now() - H.at >= H.ms) holdFire(H); else latch.add(a); }
-  });
+  host.addEventListener?.("keyup", (e) => releaseKey(e.key.toLowerCase()));
+  // A controller (the Gamepad API). Nothing is read until the browser says one is connected; then update() reads the first connected
+  // pad once a frame while the game runs, and only its Start button every CLOSE_VIEW_FEEL.pad.pausedPollMs while paused. Buttons
+  // count from their press (an edge), held while down; the left stick walks (radial deadzone and curve, padStick), the right stick
+  // is kept for the Close View camera (padLook). One record, reused; no allocation a frame.
+  const pad = { n: 0, name: "", down: new Uint8Array(PAD_COUNT), skip: false, wait: 0, move: { x: 0, y: 0 }, look: { x: 0, y: 0 } };
+  const padLetGo = () => { for (let i = 0; i < PAD_COUNT; i++) if (pad.down[i]) { pad.down[i] = 0; releaseKey(PAD_KEY[i]); } pad.move.x = pad.move.y = pad.look.x = pad.look.y = 0; };
+  const firstPad = () => { const list = host.navigator?.getGamepads?.(); if (!list) return null; for (let i = 0; i < list.length; i++) { const q = list[i]; if (q && q.connected !== false) return q; } return null; };
+  const padPressed = (b) => !!b && (b.pressed === true || Number(b.value) > CLOSE_VIEW_FEEL.pad.trigger);
+  function pollPad(dt, paused) {
+    if (pad.n <= 0) return;
+    const P = CLOSE_VIEW_FEEL.pad;
+    if (paused) { padLetGo(); if ((pad.wait -= Math.max(0, dt) * 1000) > 0) return; pad.wait = P.pausedPollMs; } else pad.wait = 0;
+    const gp = firstPad(); if (!gp) { padLetGo(); return; }
+    const b = gp.buttons || [], a = gp.axes || [], skip = pad.skip; pad.skip = false;
+    if (paused) { const on = padPressed(b[9]); if (on && !pad.down[9] && !skip) latch.add("pause"); pad.down[9] = on ? 1 : 0; return; } // only Start, to resume
+    padStick(Number(a[0]), Number(a[1]), P.dead, P.outer, P.curve, pad.move); padStick(Number(a[2]), Number(a[3]), P.lookDead, P.outer, P.lookCurve, pad.look);
+    for (let i = 0; i < PAD_COUNT; i++) { const on = padPressed(b[i]), k = PAD_KEY[i];
+      if (on && !pad.down[i]) { pad.down[i] = 1; if (skip) keys.add(k); else pressKey(k, PAD_BUTTONS[i]); }
+      else if (!on && pad.down[i]) { pad.down[i] = 0; releaseKey(k); } }
+  }
+  host.addEventListener?.("gamepadconnected", (e) => { pad.n++; pad.name = String(e?.gamepad?.id || "Controller"); pad.skip = true; });
+  host.addEventListener?.("gamepaddisconnected", () => { pad.n = Math.max(0, pad.n - 1); if (!pad.n) { padLetGo(); pad.name = ""; } });
   host.addEventListener?.("blur", reset);
   root.addEventListener?.("visibilitychange", () => {
     if (root.hidden) reset();
@@ -258,7 +305,8 @@ export function createInput(root, host = globalThis, options = {}) {
   return {
     state,
     reset,
-    update(dt = 1 / 60) {
+    update(dt = 1 / 60, paused = false) {
+      pollPad(dt, paused);
       if (movementPointer === null) {
         const v = normalizeVector(
           (keys.has("d") || keys.has("arrowright") ? 1 : 0) -
@@ -268,6 +316,7 @@ export function createInput(root, host = globalThis, options = {}) {
         );
         target.x = v.x;
         target.y = v.y;
+        if (pad.move.x * pad.move.x + pad.move.y * pad.move.y > target.x * target.x + target.y * target.y) { target.x = pad.move.x; target.y = pad.move.y; } // the left stick, when it is pushed further than the keys
       }
       const response = Math.max(10, Math.min(60, Number(options.controlSmoothing) || 30));
       state.x = smoothAxis(state.x, target.x, dt, response);
@@ -298,8 +347,12 @@ export function createInput(root, host = globalThis, options = {}) {
     held(a) {
       if (heldButtons.has(a)) return true;
       for (const k in actions) if (actions[k] === a && keys.has(k)) return true;
+      for (const k in PAD_KEYS) if (PAD_KEYS[k] === a && keys.has(k)) return true; // a controller button
       return false;
     },
+    // The controller: whether one is connected and its name (Options -> Controls), and the right stick, shaped (the Close View camera).
+    pad() { return { connected: pad.n > 0, name: pad.name }; },
+    padLook() { return pad.look; },
     // RIFT_AIM_PLAY / CLONE_AIM: how far (CSS px, y down) the pointer holding action `a`'s button has moved since the press, or
     // null when no pointer holds it (a key has no drag). One object, reused.
     aimDrag(a) {

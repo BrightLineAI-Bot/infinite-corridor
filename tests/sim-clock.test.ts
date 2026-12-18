@@ -147,9 +147,9 @@ test('an object moved after the step, a jump of more than a tile, a new area and
 test('the game and the Proving Ground step through the sim clock behind the unchanged clamp', () => {
   const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8'), lab = readFileSync(new URL('../src/proving-ground.ts', import.meta.url), 'utf8');
   assert.match(main, /const dt = Math\.min\(0\.05, Math\.max\(0, \(now - last\) \/ 1000\)\)/);
-  assert.match(main, /simClockStep\(simClock, game, dt, now, \(stepDt, stepNow\) => \{[^}]*closeViewSteer\(game, input\.state, stepNow\); try \{ game\.update\(stepDt,/);
+  assert.match(main, /simClockStep\(simClock, game, dt, now, \(stepDt, stepNow\) => \{[^}]*closeViewSteer\(game, input\.state, stepNow\); if \(steer\) closeViewFeel\(game, input\.state, stepNow\); \/\*[^*]*\*\/ try \{ game\.update\(stepDt,/); // the game-feel pass: CLOSE_VIEW_FEEL runs on the steered step
   assert.match(main, /simClockDraw\(simClock, game, \(\) => \{[\s\S]{0,200}render\(ctx, game, innerWidth, innerHeight, now\);\s*drawDungeonSystems\(\);\s*drawRangedEffects\(\);/);
-  assert.match(lab, /simClockStep\(simClock,game,dt,now,\(stepDt,stepNow\)=>\{closeViewSteer\(game,input\.state,stepNow\);try\{game\.update\(stepDt,input,stepNow\)\}/);
+  assert.match(lab, /simClockStep\(simClock,game,dt,now,\(stepDt,stepNow\)=>\{if\(closeViewSteer\(game,input\.state,stepNow\)\)closeViewFeel\(game,input\.state,stepNow\);try\{game\.update\(stepDt,input,stepNow\)\}/);
   assert.match(lab, /simClockDraw\(simClock,game,\(\)=>\{render\(ctx,game/);
   assert.ok(!/game\.update\(dt,/.test(main) && !/game\.update\(dt,/.test(lab), 'no frame-dt update is left');
 });

@@ -85,3 +85,63 @@ export function fadeToward(a, want, dt, sec) {
 // A cross-fade's overlay alpha `t` seconds after it began: 1 (the old frame) easing to 0 over `sec`.
 export const crossfadeAlpha = (t, sec) => (sec > 0 ? 1 - smoothstep01(t / sec) : 0);
 
+
+// ------------------------------------------------------------------------------------------------ Close View game feel
+// CLOSE_VIEW_FEEL (Tim, 2026-12-18: "smooth fluid controls through all the different mobility options", "not janky"; the
+// standard view "absolutely perfect" and untouched). Every number of the feel pass in one table, the blueprint a later engine
+// port reads. What each part touches:
+// camera (presentation only): the follow point rides a critically damped spring of rate `follow` (per second; `reducedFollow`
+//   with Reduced Motion or Safe Mode: less lag), never more than `followMax` tiles off the feet. `lead`: the follow point leads
+//   the Wayfarer's low-passed travel by `time` seconds of it, at most `max` tiles, eased (SmoothDamp, `tau` seconds), cut short
+//   where a wall stands in the way (never through one), times `reducedScale` with Reduced Motion. `land`: a landing dips the
+//   whole view (eye and aim) by `jump` tiles after a jump, `perLevel` a level of a fall's drop (at most `max`), peaking `peakMs`
+//   after the touchdown and settling by about five times that (landDip); none with Reduced Motion (no camera bob of any kind).
+// move (the simulation, Close View only; close-view.ts closeViewFeel): the camera-relative stick the Wayfarer walks by eases
+//   toward what is held at a constant acceleration: full speed from rest in `accelSec`, to rest in `decelSec`, and a reversal
+//   (more than 90 degrees from the way she moves) `reverseBoost` times as hard, so a turn curves through a few frames instead
+//   of snapping. A push from rest starts at `start` of the stick (never under the game's .15 movement threshold, so a Dodge or
+//   an aim pressed with it reads the stick). A frame with an action press (attack, dodge, jump, tool, a spell slot) takes the
+//   stick as held at once: every action goes exactly where the stick points.
+// jump (the simulation, Close View only): `bufferMs`: Jump pressed this long or less before an ordinary jump lands is kept and
+//   made on the landing (it was "Already airborne."); `coyoteMs`: Jump this long or less after walking off a ledge is still a
+//   jump from it (game.ts: the fall it began is taken back into the jump, from the ledge's height).
+// pad (input.ts, both views): a browser Gamepad's sticks get a radial deadzone `dead` (and full past `outer`) and a response
+//   curve `curve` (the left stick moves; `look*` for the right stick, which turns the Close View camera `lookYawDeg` /
+//   `lookPitchDeg` degrees a second at full tilt). Triggers count as pressed past `trigger`. While the game is paused only the
+//   Start button is read, every `pausedPollMs`; with no controller connected nothing is read at all.
+export const CLOSE_VIEW_FEEL = Object.freeze({
+  version: 1,
+  camera: Object.freeze({
+    follow: 12, reducedFollow: 20, followMax: .8,
+    lead: Object.freeze({ time: .3, max: .65, tau: .25, reducedScale: .3 }),
+    land: Object.freeze({ jump: .05, perLevel: .045, max: .14, peakMs: 70 }),
+  }),
+  move: Object.freeze({ accelSec: .1, decelSec: .075, reverseBoost: 2, start: .22, gapSec: .1 }),
+  jump: Object.freeze({ bufferMs: 120, coyoteMs: 110 }),
+  pad: Object.freeze({ dead: .18, outer: .95, curve: 1.5, lookDead: .16, lookCurve: 1.8, lookYawDeg: 200, lookPitchDeg: 110, trigger: .35, pausedPollMs: 250 }),
+});
+
+// One fixed step of the eased stick (CLOSE_VIEW_FEEL.move): o.vx, o.vy move toward (tx, ty) by at most dt / accelSec (speeding
+// up) or dt / decelSec (slowing), reverseBoost times that against the way it moves. From rest it starts at `start` along the
+// stick. Pure arithmetic in place, bounded: the result's length never exceeds the larger of the old and the target's. No allocation.
+export function feelRamp(o, tx, ty, dt, M = CLOSE_VIEW_FEEL.move) {
+  tx = Number.isFinite(tx) ? tx : 0; ty = Number.isFinite(ty) ? ty : 0;
+  let vx = Number.isFinite(o.vx) ? o.vx : 0, vy = Number.isFinite(o.vy) ? o.vy : 0;
+  if (!(dt > 0)) { o.vx = vx; o.vy = vy; return o; }
+  const tm = Math.sqrt(tx * tx + ty * ty), vm = Math.sqrt(vx * vx + vy * vy);
+  if (vm < 1e-6 && tm > 1e-6) { const k = Math.min(tm, M.start) / tm; vx = tx * k; vy = ty * k; } // from rest: the start, along the stick
+  const dx = tx - vx, dy = ty - vy, dm = Math.sqrt(dx * dx + dy * dy);
+  if (dm < 1e-9) { o.vx = tx; o.vy = ty; return o; }
+  let rate = tm > Math.sqrt(vx * vx + vy * vy) ? 1 / M.accelSec : 1 / M.decelSec;
+  if (vx * tx + vy * ty < 0) rate *= M.reverseBoost;
+  const step = rate * dt;
+  if (step >= dm) { vx = tx; vy = ty; } else { vx += dx / dm * step; vy += dy / dm * step; }
+  o.vx = vx; o.vy = vy; return o;
+}
+
+// The landing's dip (CLOSE_VIEW_FEEL.camera.land): `amp` tiles down at `peakMs` after the touchdown, `ms` after it, then easing
+// back (x e^(1 - x), x = ms / peakMs: smooth from 0, never past the peak, under 2% of it by eight peaks). 0 outside [0, 8 peaks].
+export function landDip(ms, amp, peakMs = CLOSE_VIEW_FEEL.camera.land.peakMs) {
+  if (!(ms >= 0) || !(amp > 0) || !(peakMs > 0)) return 0; const x = ms / peakMs; if (x >= 8) return 0;
+  return amp * x * Math.exp(1 - x);
+}
