@@ -690,6 +690,27 @@ export function wayfarerDials({ maxHp = 0, maxStamina = 0, reduction = 0, toughn
   if (threat && n(threat.step) > 0) rows.push(["Threat Sigil", `${n(threat.step)} of ${n(threat.max)}`, `foes +${pct(n(threat.damage) * n(threat.step))}% damage, +${pct(n(threat.health) * n(threat.step))}% health`]);
   return rows.map(([label, value, note = ""]) => ({ label, value, note }));
 }
+// Menus tighten (Tim, 2026-12-18: "if I have something in slot A and I want it to be in slot C I should just be able to drag it
+// up into slot C and then those just swap"): Arcanum → Spells' slot rows swap by drag or by two taps. The gesture's numbers:
+// a press on a row (not its letter) becomes a drag after `longPressMs` held still; moving more than `slopPx` first is a scroll and
+// ends it; the letter (the handle) drags after `slopPx` of movement, and a press that never moves that far is a tap.
+export const SLOT_DRAG = Object.freeze({ longPressMs: 380, slopPx: 8 });
+// The setSlot calls (spell-slots.ts) that swap slots `from` and `to` of `slots`, in the order to try: setSlot puts a key in a slot
+// and swaps whatever the other slot held, so one call swaps the pair. The first moves `to`'s key into `from`; the second, `from`'s
+// key into `to` (the only one when `to` is empty, and the fallback when setSlot turns the first down). [] when nothing would move.
+export function slotSwapPlan(slots, from, to) {
+  if (!slots || from === to || !Object.hasOwn(slots, from) || !Object.hasOwn(slots, to)) return [];
+  const x = slots[from] ?? null, y = slots[to] ?? null;
+  if (x === y) return [];
+  return [...(y ? [[from, y]] : []), ...(x ? [[to, x]] : [])];
+}
+// Which row a drag is over: the index of the [top, bottom] span holding `y` (the rows' rectangles, read once when the drag
+// starts), else the nearest row while `y` is within `reach` of the list, else -1.
+export function slotDropIndex(spans, y, reach = 24) {
+  let best = -1, gap = Infinity;
+  for (let i = 0; i < spans.length; i++) { const [top, bottom] = spans[i]; if (y >= top && y <= bottom) return i; const d = y < top ? top - y : y - bottom; if (d < gap) { gap = d; best = i; } }
+  return gap <= reach ? best : -1;
+}
 
 // ================================================================ the Bestiary (menus phase 5; a World sub-tab)
 // Every creature met, never one unmet (no spoilers), in two columns (one at large text), grouped by family with the world beasts
