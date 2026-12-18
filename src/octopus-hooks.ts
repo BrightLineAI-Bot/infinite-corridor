@@ -19,14 +19,13 @@ export { octoPairingFor, OCTO_PAIRING } from "./great-octopus.ts";
 
 const byId = (game, id) => { if (id == null) return null; for (const e of game.enemies || []) if (e.id === id && isOctopus(e)) return e; return null; };
 // The pack world's entries (game.ts packWorld spreads them in): one object per game, its functions made once; the game's own helpers
-// handed over each frame. `par`: a par build's toughness at her stat points (the cap on each blow: octopus-moves.ts OCTO_CAP); `aboard`:
-// she is in her skiff; `hull(n)`: a blow to the hull alone (boats.ts hullStrike, through the game); `ink(s)`: she is blinded s seconds
+// handed over each frame. `aboard`: she is in her skiff; `hull(n)`: a blow to the hull alone (boats.ts hullStrike, through the game); `ink(s)`: she is blinded s seconds
 // (the Stormkraken's darkness, game.inkUntil); `callAlly`: the Signal Flare's answer (installOctopusAllyHook), or none.
-export function octoWorld(game, par, aboard, hull, now) {
-  const k = game._octoWorld || (game._octoWorld = { par: null, aboard: null, hull: null, now: 0,
-    octoPar() { return k.par ? k.par() : 0; }, octoAboard() { return !!k.aboard?.(); }, octoHull(n) { k.hull?.(n); },
+export function octoWorld(game, aboard, hull, now) {
+  const k = game._octoWorld || (game._octoWorld = { aboard: null, hull: null, now: 0,
+    octoAboard() { return !!k.aboard?.(); }, octoHull(n) { k.hull?.(n); },
     octoInk(seconds) { game.inkUntil = Math.max(Number(game.inkUntil) || 0, k.now + seconds * 1000); }, octoCallAlly: null });
-  k.par = par; k.aboard = aboard; k.hull = hull; k.now = now; k.octoCallAlly = typeof game.octoCallAlly === "function" ? game.octoCallAlly : null; return k;
+  k.aboard = aboard; k.hull = hull; k.now = now; k.octoCallAlly = typeof game.octoCallAlly === "function" ? game.octoCallAlly : null; return k;
 }
 // The Signal Flare's answer: `fn(octopus)` (the game's sky-whale, when it is built). Null clears it.
 export function installOctopusAllyHook(game, fn) { game.octoCallAlly = typeof fn === "function" ? fn : null; return !!game.octoCallAlly; }

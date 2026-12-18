@@ -251,7 +251,7 @@ export const OCTO_START = {
     s.tele = null; pose(e, "riseWind", 0); },
   octoKeel(e, s, w) { const d = s.data; d.spot = { x: w.player.x, y: w.player.y }; aimAt(e, d.spot.x, d.spot.y); s.windupTotal = s.t; s.tele = { type: "circle", x: d.spot.x, y: d.spot.y, radius: OCTO.keel.r }; pose(e, "keel", 0); },
   octoSound(e, s, w) { const d = s.data; s.windupTotal = s.t; d.spot = { x: w.player.x, y: w.player.y }; d.k = 0; s.tele = { type: "circle", x: d.spot.x, y: d.spot.y, radius: OCTO.sound.r }; pose(e, "riseWind", 0); },
-  octoLash(e, s) { const d = s.data, L = OCTO.lash; octoFace(e, d.aim.x, d.aim.y); s.windupTotal = s.t; e.octoArm = pickArm(e, s, OCTO_ARMS.back); lane(e, s, d.aim, L.len, L.width); aimAt(e, e.x + d.aim.x * L.len * .8, e.y + d.aim.y * L.len * .8); pose(e, "lashWind", 0); },
+  octoLash(e, s) { const d = s.data, L = OCTO.lash; octoFace(e, d.aim.x, d.aim.y); s.windupTotal = s.t; e.octoArm = pickArm(e, s, OCTO_ARMS.lash); lane(e, s, d.aim, L.len, L.width); aimAt(e, e.x + d.aim.x * L.len * .8, e.y + d.aim.y * L.len * .8); pose(e, "lashWind", 0); },
   octoRain(e, s, w) { const R = OCTO.rain, p = w.player, d = s.data; s.windupTotal = s.t; d.laid = 0;
     for (let i = 0; i < R.drops; i++) { const a = frac(`${e.id}:rain:${s.seq}:${i}`) * TAU, r = i === 0 ? 0 : R.spread * Math.sqrt(frac(`${e.id}:rainr:${s.seq}:${i}`)), x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r;
       if (hazard(e, "ring", x, y, { r: R.r, warn: s.t + R.warn + i * R.lag, dmg: octoDmg(e, w, "octoRain"), src: "octoRain" })) d.laid++; }

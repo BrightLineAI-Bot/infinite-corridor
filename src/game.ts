@@ -8690,7 +8690,7 @@ export class Game {
       ...crocWorld(game, map, width), // the crocodiles' swimmable ground (croc-hooks.ts)
       ...lemurWorld(game, map, width, now, (x, y) => footprintOpen(map, width, x, y), (x, y) => !!footprintHazard(map, width, x, y)), // the lemurs: trees, shores, snow, her perch on a great tree or a skyway (lemur-hooks.ts)
       ...bruiserWorld(game, (x, y) => footprintOpen(map, width, x, y), (x, y) => !!footprintHazard(map, width, x, y), () => beastThreatReference(statPointTotal(game.save)).toughness), // the Foundry Bailiffs: ground she may be swatted onto (bruiser-hooks.ts)
-      ...octoWorld(game, () => beastThreatReference(statPointTotal(game.save)).toughness, () => game.area === "overworld" && aboard(game.save), (n) => { if (hullStrike(game.save, n)) { p.sailVx = p.sailVy = 0; game.message = "The skiff breaks apart! Swim for it; the Shipwright will raise it at the dock."; } }, now), // the Aeromantle: the cap on its blows, her skiff, its ink, the Signal Flare's answer (octopus-hooks.ts)
+      ...octoWorld(game, () => game.area === "overworld" && aboard(game.save), (n) => { if (hullStrike(game.save, n)) { p.sailVx = p.sailVy = 0; game.message = "The skiff breaks apart! Swim for it; the Shipwright will raise it at the dock."; } }, now), // the Aeromantle: her skiff, its ink, the Signal Flare's answer (octopus-hooks.ts)
       ...cobraWorld(game, now, sanctuary), // the King Cobra's venom, gaze, husk freeze and prey list (king-cobra-hooks.ts)
       ...sunWorld(game, now, sanctuary), // the Sun Titan's prey (the Triceratops out beside her) and its void (sun-titan-hooks.ts)
       ...mimicWorld(game), // the Mimic Eye's forms and its save counts (mimic-eye-hooks.ts)

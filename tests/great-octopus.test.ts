@@ -146,7 +146,7 @@ test('the Signal Flare: only on a calledIn hunt with the game\'s ally hook, belo
   const r = fire('octoFlare'); assert.equal(r.w.called, 1); assert.ok(r.w.said.includes(OCTO.text.flare));
   const n = fire('octoFlare', { extra: {} }); void n;
   const w = world(), e = octo(w, { pairing: 'alone' }); e.packAttacks = ['octoFlare']; e.hp = 1; e.maxHp = 10; run(w, 4); assert.equal(w.called, 0, 'alone: never');
-  const g: any = { enemies: [] }; assert.ok(installOctopusAllyHook(g, () => {})); const k = octoWorld(g, () => 1, () => false, () => {}, 0); assert.equal(typeof k.octoCallAlly, 'function'); installOctopusAllyHook(g, null); assert.equal(octoWorld(g, () => 1, () => false, () => {}, 0).octoCallAlly, null);
+  const g: any = { enemies: [] }; assert.ok(installOctopusAllyHook(g, () => {})); const k = octoWorld(g, () => false, () => {}, 0); assert.equal(typeof k.octoCallAlly, 'function'); installOctopusAllyHook(g, null); assert.equal(octoWorld(g, () => false, () => {}, 0).octoCallAlly, null);
   // the pairings: deterministic per hunt, about their per mille
   let rel = 0, cal = 0, riv = 0; for (let i = 0; i < 4000; i++) { const a = octoPairingFor('P', `h${i}`, 'whale'), b = octoPairingFor('P', `h${i}`, 'octopus'); assert.equal(octoPairingFor('P', `h${i}`, 'octopus'), b); if (a === 'released') rel++; if (b === 'calledIn') cal++; if (b === 'rivals') riv++; }
   const P = OCTO_PAIRING.perMille; assert.ok(Math.abs(rel / 4 - P.released) < 20 && Math.abs(cal / 4 - P.calledIn) < 20 && Math.abs(riv / 4 - P.rivals) < 20, `${rel} ${cal} ${riv}`);

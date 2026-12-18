@@ -23,7 +23,7 @@ export const OCTO_JOINTS = 47;
 export const armJoint = (i, k) => i * ARM_POINTS + k;
 // Which arm is which: 0 front right, round its right side to 3 back right, 4 back left round to 7 front left. Arms 1 and 6 carry the
 // gold sucker plates; arm 7 the laser emitter; the grab uses a front arm (0 or 7 by the move's hash).
-export const OCTO_ARMS = Object.freeze({ plated: Object.freeze([1, 6]), laser: 7, front: Object.freeze([0, 7]), back: Object.freeze([3, 4]) });
+export const OCTO_ARMS = Object.freeze({ plated: Object.freeze([1, 6]), laser: 7, front: Object.freeze([0, 7]), back: Object.freeze([3, 4]), lash: Object.freeze([2, 5]) });
 export const OCTO_RIG = Object.freeze({
   seg: Object.freeze([.44, .4, .34, .28]), // each segment's fixed length, root to tip (an arm about 1.46 at scale 1)
   root: .32, // the arms' roots ring the underside this far out
@@ -42,7 +42,7 @@ export const armTheta = (i) => THETA[i];
 const BASE = Object.freeze({
   land: Object.freeze([-.5, -.06, .05, .3]),
   sea: Object.freeze([-.22, -.02, .06, .2]),
-  sky: Object.freeze([-1.05, -1.3, -1.25, -.8]),
+  sky: Object.freeze([-.85, -1.25, -1.3, -.85]),
 });
 
 // Each segment's turn aside at rest (the tips' spiral; alternate arms curl opposite ways), by medium.
@@ -75,7 +75,7 @@ const AIM = new Float64Array(2);
 // What it is doing, as targets (TA, TB). `walk`: 0..1 how much it is moving; `t` seconds (0 under reduced motion).
 function targets(e, t, walk, deathK, reduce) {
   const medium = e.octoMedium === "sea" || e.octoMedium === "sky" ? e.octoMedium : "land", R = OCTO_RIG, W = R.wave, G = R.gait;
-  const base = BASE[medium], inflate = clamp01(Number(e.octoInflate) || 0), hb = R.hb[medium] + (medium === "sky" ? Math.max(0, Number(e.octoAlt) || 0) : 0);
+  const base = BASE[medium], inflate = clamp01(Number(e.octoInflate) || 0), bob = reduce ? 0 : medium === "sky" ? .14 * Math.sin(t * 1.3) : medium === "sea" ? .04 * Math.sin(t * 1.7) : 0, hb = R.hb[medium] + bob + (medium === "sky" ? Math.max(0, Number(e.octoAlt) || 0) : 0); // aloft it bobs like a balloon on the wind; at sea it rides the swell
   const h = e.octoHeading || { x: 1, y: 0 }, hx = Number(h.x) || 1, hy = Number(h.y) || 0, sc = Math.max(.6, Number(e.scale) || 2.1), crawl = (Number(e.octoWalk) || 0) / sc;
   TB[0] = hb; TB[1] = inflate; TB[2] = 0; TB[3] = 0; TB[4] = Number(e.octoSpin) || 0; TB[5] = 0; TB[6] = 0; TB[7] = clamp01(Number(e.octoSink) || 0);
   // the medium's resting posture with its wave, gait, swim or hang
@@ -95,10 +95,10 @@ function targets(e, t, walk, deathK, reduce) {
   const pose = e.octoPose, k = clamp01(Number(e.octoK) || 0), arm = Number.isInteger(e.octoArm) && e.octoArm >= 0 && e.octoArm < 8 ? e.octoArm : 0;
   aimLocal(e, hx, hy, sc, AIM); const tf = AIM[0], tr = AIM[1], tu = medium === "sky" ? 0 : .05;
   switch (pose) {
-    case "sweepWind": case "sweep": { const wind = pose === "sweepWind", u = wind ? smooth(k) : 1 - smooth(k);
-      for (const i of FOUR) { const side = Math.sin(THETA[i]) >= 0 ? 1 : -1, back = side * (.9 * u) - side * (wind ? 0 : 1.6 * smooth(k)) ;
-        bl(i, back * .6, back * .8, back, back * 1.1, -.25, -.05, .05, wind ? .5 : .1, .92); } break; }
-    case "slamWind": { const u = smooth(k); reachArm(arm, tf, tr, 1.6, TB[0]); bl(arm, AZ[0] * u, AZ[1] * u, AZ[2] * u, AZ[3] * u, .95, .9, .55, -.1, u); break; }
+    case "sweepWind": case "sweep": { const wind = pose === "sweepWind"; // the front arms coil back to their own side, then sweep across the front low and wide
+      for (const i of FOUR) { const side = Math.sin(THETA[i]) >= 0 ? 1 : -1, back = wind ? side * 1.1 * smooth(k) : side * (1.1 - 2.6 * smooth(k * 1.4)), lift = wind ? .55 * smooth(k) : .1;
+        bl(i, back * .5, back * .7, back * .9, back, lift - .35, lift * .6, .05, wind ? .55 : .15, .95); } break; }
+    case "slamWind": { const u = smooth(k); reachArm(arm, tf, tr, 2.6, TB[0]); bl(arm, AZ[0] * u * .6, AZ[1] * u * .6, AZ[2] * u * .6, AZ[3] * u * .6, 1.4, 1.25, .8, .15, u); TB[3] = .25 * u; break; } // reared a little behind the blow
     case "slam": { reachArm(arm, tf, tr, tu, TB[0], .05); blendArm(arm, AZ, PI4, 1); break; }
     case "grabWind": { const u = smooth(k); bl(arm, 0, .3, .7, 1.1, .35, .9, 1.25, 1.45, u); break; }
     case "grabRun": { reachArm(arm, tf, tr, tu + .15, TB[0], .4); blendArm(arm, AZ, PI4, .5 + .5 * smooth(k)); break; }
@@ -118,7 +118,7 @@ function targets(e, t, walk, deathK, reduce) {
     case "whirl": { for (let i = 0; i < 8; i++) bl(i, .3, .5, .7, .9, -.15, -.05, 0, .05, .9); break; }
     case "riseWind": case "rise": for (let i = 0; i < 8; i++) bl(i, 0, 0, 0, 0, -1.3, -1.2, -1, -.9, pose === "riseWind" ? smooth(k) : 1); break;
     case "keel": { for (const i of FOUR) { reachArm(i, tf, tr, .3, TB[0], .9); blendArm(i, AZ, PI4, smooth(k)); } break; }
-    case "lashWind": { const i = arm; bl(i, Math.PI * .8, Math.PI * .7, Math.PI * .6, Math.PI * .5, .6, .9, 1, .8, smooth(k)); break; }
+    case "lashWind": { const i = arm, u = smooth(k); bl(i, 0, 0, 0, 0, 1.3, 1.45, 1.2, .7, u); break; } // swung up over its mantle
     case "lash": { reachArm(arm, tf, tr, tu, TB[0], 0); blendArm(arm, AZ, PI4, 1); break; }
     case "flare": TB[2] = 1; TB[6] = .5; break;
     case "hatch": { const u = smooth(k); for (let i = 0; i < 8; i++) { const late = clamp01((k - i * .06) / .5); bl(i, 0, 0, 0, 0, .9, 1.3, 1.5, 1.5, 1 - late); } TB[1] = .3 * (1 - u); break; }
