@@ -6,6 +6,7 @@ import * as CV from '../src/close-view.ts';
 const legacyRig = (run) => { const was = CV.CLOSE_VIEW_HOOKS.orbit; CV.CLOSE_VIEW_HOOKS.orbit = false; try { return run(); } finally { CV.CLOSE_VIEW_HOOKS.orbit = was; } }; // the pre-2026-11-18 collision rig
 import { createInput } from '../src/input.ts';
 
+import { mainSource } from "./main-source.ts";
 // Look mode (Tim, 2026-11-13): a long press on the compass in Close View; a pinch zooms the Close View camera onto the Wayfarer
 // or the character/creature/prop in front; Attack, Dodge, a spell (Rift Step is one) and the Tool end it; Action, Jump and
 // walking keep it. Runtime only. Drives the production camera without a GPU, as close-view-camera-comfort.test.ts does.
@@ -48,7 +49,7 @@ test('the hold (2026-11-19: the Oculus for Look mode, the compass for its menu):
   h.down(3, 10, 10, 3000); h.move(3, 10 + L.holdSlop + 1, 10); assert.equal(h.due(3000 + L.holdMs * 2), false, 'a slide is no hold');
   h.down(4, 10, 10, 5000); assert.equal(h.due(5000 + L.holdMs), true); assert.equal(h.takeClick(), false, 'a hold that did nothing (standard view) leaves the click alone');
   assert.ok(L.holdMs >= 450, 'never fires on an ordinary tap (the input reads a tap as under 450 ms)');
-  const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+  const main = mainSource();
   // 2026-11-19 (Tim): Look mode's hold moved from the compass to the Oculus button (main.ts wireHold); the compass's hold now
   // opens its quick menu. The same hold (createLookHold) and the same Close View gate, on the Oculus.
   assert.match(main, /navCompass\.addEventListener\("click",\(\)=>\{\n\s*if\(compassHold\.takeClick\(\)\)return;/, 'the compass click consults the hold first');
@@ -165,7 +166,7 @@ test('it resets: a pause or menu, leaving Close View, a new area, death and a re
   on(); const held = CV.closeViewCamera(); g.paused = true; g.pauseStarted = now; frame(g, 30); assert.equal(CV.closeViewLookActive(), true, 'a talk keeps Look mode'); assert.deepEqual(CV.closeViewCamera(), held, 'and the zoomed view holds still');
   g.paused = false; frame(g, 2); assert.equal(CV.closeViewLookActive(), true);
   // the pause menu, Pack, Map and Journal end it as they open (main.ts)
-  const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+  const main = mainSource();
   for (const fn of ['function openMap() {\n  atlasOpenedAt = performance.now(); sigilAtlas = false;', 'function openPack(tab) {', 'function openJournal(mode = "chronicle") {']) assert.ok(main.includes(`${fn}\n  closeViewLookSet(game, false, true);`), fn);
   assert.match(main, /function pause\(show = true(?:, urgent = false)?\) \{\n  if \(show\) \{ overlayPause = false; closeViewLookSet\(game, false, true\); \}/);
   CV.closeViewLookSet(g, false, true); assert.equal(CV.closeViewLookActive(), false); assert.equal(CV.closeViewLookState().zoom, 0, 'a menu snaps back'); frame(g, 2);

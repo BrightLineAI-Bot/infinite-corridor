@@ -18,6 +18,7 @@ import { APERTURE_BANDS } from '../src/items.ts';
 import { DEFAULT_SETTINGS, normalizeSettings } from '../src/persistence.ts';
 import { Game } from '../src/game.ts';
 
+import { mainSource } from "./main-source.ts";
 const v1Save = (seed = 'PHASE4') => { const s = freshSave(); s.seed = seed; return startJourney(s, {}); };
 const classicSave = (seed = 'PHASE4-C') => { const s = freshSave(); s.seed = seed; return startJourney(s, { mode: 0 }); };
 const hint = (id, kind = 'ability') => ({ id, kind, text: `hint ${id}` });
@@ -71,7 +72,7 @@ test('hints are suppressed in fights, scenes and menus, wait for 5 s of calm, an
   assert.equal(hintStep(s, q, 56 * S, { moving: true, arrivedAt: 0 }), null, 'not while walking about');
   assert.equal(hintStep(s, q, 56.5 * S, { moving: true, arrivedAt: 55 * S }).id, 'calm', 'just after an area loads it may');
   // main.ts reads the fight, the scenes and the menus
-  const main = readFileSync('src/main.ts', 'utf8'), busy = main.match(/function hintBusy\(\)\{[\s\S]*?\n\}/)?.[0] || '';
+  const main = mainSource(), busy = main.match(/function hintBusy\(\)\{[\s\S]*?\n\}/)?.[0] || '';
   for (const k of ['game.paused', 'glimpseRun', 'compassMenuOpen', 'closeViewLookActive()', 'game.rite', 'game.fall', 'journal', 'e.aggro', 'e.pentArenaAwake']) assert.ok(busy.includes(k), k);
   assert.match(main, /watchHints\(performance\.now\(\)\); \/\/ Progression Phase 4/);
 });
@@ -81,7 +82,7 @@ test('each hint shows once per journey; the first scan of a journey notes what i
   assert.deepEqual(hintScan(s), [], 'the start kit is noted, not announced'); assert.ok(hintSeen(s, 'row:spell:aegis'));
   assert.deepEqual(hintScan(s), [], 'nothing new');
   s.level = 3; const [h] = hintScan(s);
-  assert.equal(h.id, 'row:spell:ember-ring'); assert.equal(h.text, 'Level 3: Ember Ring is yours. Set it in a slot in Pack → Arcanum.', 'a gated spell opening at its level');
+  assert.equal(h.id, 'row:spell:ember-ring'); assert.equal(h.text, 'Level 3: Ember Ring is yours. Set it in a slot in Menu → Arcanum.', 'a gated spell opening at its level');
   assert.equal(h.howTo, 'spell:ember-ring'); offerHint(s, q, h, 0); assert.equal(hintStep(s, q, 6 * S).id, h.id);
   assert.deepEqual(hintScan(s), [], 'shown: never again'); assert.equal(offerHint(s, q, h, 100 * S), false);
   // hint text is the progression table's, at most a short line
@@ -113,7 +114,7 @@ test('the first free constellation point: a one-time banner, then a dot on the P
   assert.ok(!hintScan(s).some((x) => x.id === 'point:constellation'), 'never again');
   // a journey that had points before hints began: no banner, no dot
   const old = v1Save('P4-OLD'); old.perception.aperture = 12; hintScan(old); assert.equal(packDot(old), false);
-  const main = readFileSync('src/main.ts', 'utf8');
+  const main = mainSource();
   assert.match(main, /hudSet\(packButton,"class:has-dot",packDot\(save,mode\)\)/); assert.match(main, /if\(packDot\(save,hintMode\(settings\)\)\)clearPackDot\(save\)/);
   assert.match(main, /questQueue\.push\(\{title:h\.title,detail:h\.text,kind:"discovery"\}\)/, 'banners go through the banner queue (never stacked)');
 });
@@ -127,7 +128,7 @@ test('Options → Hints: on by default, per device; Only new abilities leaves ou
   assert.ok(offerHint(s, q, hint('ab'), 0, 'abilities')); assert.equal(hintStep(s, q, 6 * S, { mode: 'off' }), null, 'off: nothing shows');
   // off: what is gained meanwhile is noted, so turning hints back on never replays it
   const t = v1Save(); hintScan(t); t.level = 6; assert.deepEqual(hintScan(t, 'off'), []); assert.ok(hintSeen(t, 'row:spell:ember-ring')); assert.deepEqual(hintScan(t, 'on'), []);
-  const main = readFileSync('src/main.ts', 'utf8');
+  const main = mainSource();
   assert.match(main, /"Accessibility","Hints","Audio"/); assert.match(main, /if\(category==="Hints"\)grid\.append\(settingRow\("Hints",selectSetting\("hints",HINT_MODES\)/);
 });
 
@@ -229,7 +230,7 @@ test('the idle compass caption: first session only, until a quest is taken', () 
   assert.equal(compassCaption(s, { idle: false }), null); assert.equal(compassCaption(s, { idle: true, area: 'dungeon' }), null);
   s.playSeconds = FIRST_JOURNEY.captionSeconds; assert.equal(compassCaption(s, { idle: true }), null);
   s.playSeconds = 10; s.arcana = { starter: 'set' }; assert.equal(compassCaption(s, { idle: true }), null);
-  assert.match(readFileSync('src/main.ts', 'utf8'), /updateCompassCaption\(\); \/\/ the idle compass's first-session caption/);
+  assert.match(mainSource(), /updateCompassCaption\(\); \/\/ the idle compass's first-session caption/);
 });
 
 test('how-to pages: built from the progression table, only for what the player knows', () => {
@@ -244,16 +245,17 @@ test('how-to pages: built from the progression table, only for what the player k
   s.perception.aperture = 6; const open = howToPage(s, 'skill:aerial-step'); assert.equal(open.state, 'open'); assert.match(open.sections.at(-1)[1], /^Not yet yours/);
   // every owned entry of the compendium has a page
   for (const g of compendium(s).groups) for (const e of g.entries) if (e.state === 'owned') assert.ok(howToPage(s, e.id)?.sections.length, e.id);
-  const main = readFileSync('src/main.ts', 'utf8');
-  assert.match(main, /if\(mode\.startsWith\("howto:"\)\)\{renderHowTo\(out,mode\.slice\(6\)\)/); assert.match(main, /function renderHowTo\(out,id\)/);
+  const main = mainSource();
+  assert.match(main, /else if\(world\.view==="howto"\)renderHowTo\(out,world\.howto\)/); // menus phase 5: under World → Lore (atlas-view.ts worldModeOf) assert.match(main, /function renderHowTo\(out,id\)/);
   assert.match(main, /uiButton\("How-to page",\(\)=>openJournal\(`howto:\$\{e\.id\}`\)\)/);
   assert.match(main, /hintCard\.how\.onclick=\(\)=>\{hideHint\(\);openJournal\(`howto:\$\{h\.howTo\}`\)\}/, "the hint card's How to opens the page");
 });
 
 test('wired: Leads in the Journal, rumours in the compass menu, modules built and precached', () => {
-  const main = readFileSync('src/main.ts', 'utf8');
-  assert.match(main, /\["quests","Leads"\]/); assert.match(main, /h\.textContent="Leads"/);
-  assert.match(main, /quests:\[\.\.\.activeQuests\(\),\.\.\.rumourLeads\(save\)/);
+  const main = mainSource();
+  assert.match(readFileSync("src/atlas-view.ts", "utf8"), /\["quests", "Quests", "pausedJournal"\]/); /* menus phase 5: Quests is a hub tile, not a Journal tab */ assert.match(main, /function renderQuests\(out,\{sub=null,focus=null\}=\{\}\)/);
+  // menus phase 3: the compass menu reads the Quests page's list (questBoard: activeQuests, then the rumours)
+  assert.match(main, /quests:questBoard\(false\)\.filter\(\(q\)=>q\.compass\)/); assert.match(main, /const out=activeQuests\(\)\.map\(\(q\)=>\(\{\.\.\.q,compass:true\}\)\);\n  for\(const r of rumourLeads\(save\)\)/);
   for (const f of ['sw.js', 'proving-ground/sw.js']) for (const m of ['leads', 'hints']) assert.match(readFileSync(f, 'utf8'), new RegExp(`src/${m}\\.js\\?v=\\d+`), `${f} ${m}`);
   assert.match(readFileSync('scripts/build.mjs', 'utf8'), /'leads','hints'/);
   const game = readFileSync('src/game.ts', 'utf8');

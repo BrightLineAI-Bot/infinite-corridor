@@ -10,6 +10,7 @@ import { freshSave, migrateSave } from '../src/types.ts';
 import { Game, generatePinnedDungeon, skyRoundSpawns } from '../src/game.ts';
 import { validActions } from '../src/interactions.ts';
 import { generateSkyIslands, generateBespokeArena } from '../src/arenas.ts';
+import { mainSource } from "./main-source.ts";
 import {
   SKY_DAIS, SKY_ISLES, VISCERA_PAYOUT, visceraPayout, rerunJumpCost, rerunJumps, SKY_ANNEX, SKY_MODES, SKYLANDS, RERUN, VISCERA, VISCERA_GUIDE, rerunCost, rerunId, rerunOffer, skyIslesOf, skyIsleCount, isleOfRound,
   rollSkylandMode, skylandSection, skylandPlan, skylandModeOf, skylandTierOf, ensureSkylands, declareSkyland, withdrawDeclared, stairDaisActions,
@@ -97,7 +98,7 @@ test('the Viscera count: in Supplies, in the Skylands, and a Journal entry namin
   const s = freshSave(); s.skylands.viscera = 4; const text = visceraGuide(s);
   assert.match(text, /You hold 4/); assert.equal(VISCERA_GUIDE.title, 'Divine Viscera');
   for (const w of ['any Skyland fight', 'Divine Challenge', 'canyon crater', 'Rite of Ascendancy', 'seed realm', 'shell vault', 'Sky Stair', 'run it again', '1,000 sections', 'forge forms', 'Tesseract refinement']) assert.ok(text.includes(w), w);
-  const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8'), game = readFileSync(new URL('../src/game.ts', import.meta.url), 'utf8');
+  const main = mainSource(), game = readFileSync(new URL('../src/game.ts', import.meta.url), 'utf8');
   assert.match(main, /\["viscera",\[VISCERA_GUIDE\.title,visceraGuide\(save\)\]\]/, 'a Journal entry (Symbols & controls)');
   assert.match(main, /\$\{VISCERA_GUIDE\.title\} ×\$\{visceraHeld\(save\)\}/, 'a Supplies row');
   assert.match(main, /game\.map\?\.skyland \? ` · Viscera \$\{visceraHeld\(save\)\}`/, 'the HUD line in the Skylands');

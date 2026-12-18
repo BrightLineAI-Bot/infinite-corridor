@@ -10,6 +10,7 @@ import { Game } from '../src/game.ts';
 import { normalizeSettings, DEFAULT_SETTINGS } from '../src/persistence.ts';
 import { PROVING_GROUND_HANDOFF, provingGroundAccess, provingGroundOptionRows, handoffRecord, writeHandoff, takeHandoff, clearHandoff, createJourneyFixture, productionHome, exitTarget, releaseIdentityUrl } from '../src/proving-ground-handoff.ts';
 
+import { mainSource } from "./main-source.ts";
 // An in-memory IndexedDB with one key space per database name, plus localStorage.
 function fakeStorage() {
   const dbs = new Map(), ls = new Map(), ctl = { dbs, ls, opened: [] };
@@ -71,7 +72,7 @@ test('791: Proving Ground access is on by default, survives a round trip, and of
   assert.deepEqual(provingGroundOptionRows(normalizeSettings({})), ['access', 'enter']);
   assert.deepEqual(provingGroundOptionRows(normalizeSettings({ provingGround: false })), ['access'], 'the setting stays so it can be turned back on');
   // Options → System builds exactly these rows, and Enter Proving Ground exists nowhere else.
-  const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+  const main = mainSource();
   assert.match(main, /grid\.append\(pre,copy,latest\);provingGroundRows\(grid\)/);
   assert.match(main, /function provingGroundRows\(grid\)\{for\(const row of provingGroundOptionRows\(settings\)\)/);
   assert.equal(main.match(/enterProvingGround\(/g).length, 2, 'defined once, called once (from the entry row)');
@@ -174,7 +175,7 @@ test('791: the laboratory page never loads production persistence or names a pro
   for (const [name, text] of sources) assert.doesNotMatch(text, /["'`]\.\.\//, `${name} has a parent-path literal`);
   // Its worker never caches the published identity, and the production worker precaches the new module.
   assert.match(readFileSync(new URL('../proving-ground/sw.js', import.meta.url), 'utf8'), /release-identity\.json"\)\)return/);
-  for (const f of ['../sw.js', '../proving-ground/sw.js']) assert.match(readFileSync(new URL(f, import.meta.url), 'utf8'), /src\/proving-ground-handoff\.js\?v=1306/);
+  for (const f of ['../sw.js', '../proving-ground/sw.js']) assert.match(readFileSync(new URL(f, import.meta.url), 'utf8'), /src\/proving-ground-handoff\.js\?v=1315/);
   assert.match(readFileSync(new URL('../scripts/build.mjs', import.meta.url), 'utf8'), /'proving-ground-handoff'/);
 });
 

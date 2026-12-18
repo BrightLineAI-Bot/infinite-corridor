@@ -103,7 +103,7 @@ export function settleQuests(game) {
     if (Q.wakes === "relic-hunter" && questOpen(game.save, id) && game.save.relicHunt?.spider?.owned) { questState(game.save, id).state = "done"; continue; } // woken another way first: the errand closes quietly
     if (!questDue(game.save, id, tier, Q.ability ? ["owned", "open"].includes(stateV0(game.save, ROW_BY_ID[Q.ability])) : false)) continue;
     openQuest(game.save, id, { giverAt }); out.push(id);
-    (game.questNotices ||= []).push({ title: QUEST_WORDS.open, detail: `${Q.title} · ${Q.giver ? `${Q.giverName} asks for you` : "far out, something calls"} · Journal → Leads`, kind: "quest" });
+    (game.questNotices ||= []).push({ title: QUEST_WORDS.open, detail: `${Q.title} · ${Q.giver ? `${Q.giverName} asks for you` : "far out, something calls"} · Journal → Quests`, kind: "quest" });
     journalOnce(game.save, `quest:${id}:open`, `${Q.title}. ${Q.giver ? `${Q.giverName} ${Q.giver === "quarry-keeper" ? "at the Refuge quarry" : "at the Refuge"} has work for you.` : Q.opened || ""} ${Q.steps.map((q) => q.text).join(" ")}`, "Quests");
   }
   for (const id of QUEST_RUN_IDS) { const g = questGift(game.save, id); if (!g) continue; // a quest's gift, handed once as it opens (or, opened before gifts, now)

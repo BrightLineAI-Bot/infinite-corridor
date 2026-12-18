@@ -18,6 +18,7 @@ import { secondFootprintsIn, secondDone, SECOND_WAYFARER } from '../src/second-w
 import { threadIn } from '../src/threads.ts';
 import { knownLore, runHunterTool } from '../src/hunter-rules.ts';
 
+import { mainSource } from "./main-source.ts";
 const src = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const SCENES = WATCHER_ARC.beats.map((b) => b.scene);
 const fresh = (seed = 'WATCHER-ARC') => { const s = freshSave(); s.seed = seed; return s; };
@@ -178,9 +179,9 @@ test('the spider knows only what was met: a beat line once written, a scene\'s w
 });
 
 test('wired into the game, the Journal and the build', () => {
-  const game = src('src/game.ts'), main = src('src/main.ts');
+  const game = src('src/game.ts'), main = mainSource();
   for (const id of ['eye', 'map', 'book', 'door', 'suit', 'answered']) assert.match(game, new RegExp(`watcherBeat\\(this\\.save, ?"${id}"\\)`), id);
-  assert.match(main, /\["watcher",WATCHER_ARC\.heading\]/); assert.match(main, /function renderWatcher\(out\)/); assert.match(main, /mode==="watcher"\)\{renderWatcher\(out\)/);
+  assert.match(main, /function renderWatcher\(out\)/); assert.match(main, /if\(watcherTabShown\(save\)\|\|of\("watcher"\)\.length\)arc\("watcher",WATCHER_ARC\.heading,of\("watcher"\),renderWatcher,/); // menus phase 3: a main arc of the Quests page, shown once met
   assert.match(src('scripts/build.mjs'), /'watcher-arc'/);
   for (const sw of ['sw.js', 'proving-ground/sw.js']) assert.match(src(sw), /src\/watcher-arc\.js\?v=/);
   assert.match(src('docs/narrative-bible.md'), /Scenes for the existing beats, and the Watcher heading in the Journal\. \*Built/);

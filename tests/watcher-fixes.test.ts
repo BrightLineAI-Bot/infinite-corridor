@@ -16,6 +16,7 @@ import { WATCHER_HIDDEN, secondShoreDue, secondShoreChoose, laySecondShoreSuit, 
 import { WATCHER_ARC, ensureWatcher, uncutKey, watcherBoonOffer } from '../src/watcher-arc.ts';
 import { watcherFelled, chooseWatcherBoon } from '../src/watcher-fight.ts';
 
+import { mainSource, MENU_MODULES } from "./main-source.ts";
 const H = WATCHER_HIDDEN, S = H.shore, LAST = SECOND_WAYFARER.sightings - 1;
 const fresh = (seed) => { const s = freshSave(); s.seed = seed; return s; };
 const copy = (s) => JSON.parse(JSON.stringify(s));
@@ -107,7 +108,7 @@ test('her suit ashore: normalised additively (kept only on a trail done at sea, 
   const land1 = trailSave('SH-N', 'land'); land1.lore.second.shore = { v: 1, rx: 1, ry: 1 }; ensureSecondWayfarer(land1); assert.ok(!('shore' in land1.lore.second));
   const bad = trailSave('SH-N', 'sea'); bad.lore.second.shore = 'yes'; ensureSecondWayfarer(bad); assert.ok(!('shore' in bad.lore.second));
   assert.equal(migrateSave(copy(trailSave('SH-N', 'sea'))).lore.second.shore, undefined, 'nothing added by a load');
-  for (const f of ['src/main.ts', 'src/hunter-lore.ts', 'src/hunter-rules.ts']) assert.ok(!readFileSync(f, 'utf8').includes('secondShoreSuit'), f);
+  for (const f of ['src/main.ts', ...MENU_MODULES.map((m) => `src/${m}`), 'src/hunter-lore.ts', 'src/hunter-rules.ts']) assert.ok(!readFileSync(f, 'utf8').includes('secondShoreSuit'), f);
 });
 
 // A journey at the eye's felling, as the arc leaves it (no Game needed).
@@ -129,7 +130,7 @@ test('an unchosen Watcher boon is kept: a second felling queues behind it, each 
   // chosen at once: no queue ever (as before)
   const t = felledReady('WB-Q2'); watcherFelled(t, 1500, 0); chooseWatcherBoon(t, t.watcher.offer[0]); watcherFelled(t, 2600, 1); assert.deepEqual(t.watcher.offer, watcherBoonOffer(t.seed, 2)); assert.ok(!('offers' in t.watcher));
   // the Journal: the shown offer, with how many wait behind it
-  const main = readFileSync('src/main.ts', 'utf8'); assert.match(main, /offer=Array\.isArray\(w\.offer\)/); assert.match(main, /more after this/);
+  const main = mainSource(); assert.match(main, /offer=Array\.isArray\(w\.offer\)/); assert.match(main, /more after this/);
   assert.equal(WATCHER_ARC.boonOffer, 3);
 });
 

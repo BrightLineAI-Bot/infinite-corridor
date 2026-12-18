@@ -1917,6 +1917,19 @@ function drawRiteTree(ctx, o, s, now) {
 // on its chest. Flat fills and batched paths only (no gradients or blur): about a dozen fills and strokes a frame, no more
 // than the old ellipse, slabs and seven tendrils. Its pose shows its mind: faded while it stalks, an afterimage as it
 // slips a blow, down on one knee while its poise is broken, eyes and sigil flaring as it winds up.
+// Menus phase 5 (the Bestiary's portraits): one creature drawn still, as the field draws it, at tile (x, y) with `s` pixels a tile.
+// Drawing only, into the canvas it is given; false when the kind has no drawing of its own here (the other Monster Pack kinds
+// are monster-render.ts drawPackFigure). The kinds with renderers of their own are drawn by them, as the field loop does.
+const FIGURE_DRAWS = { sunTitan: drawSunTitan, sunLioness: drawSunTitan, mireCroc: drawCroc, ironCroc: drawCroc, lemur: drawLemur, bruiserScreen: drawBruiser, bruiserSkull: drawBruiser, bruiserCone: drawBruiser, bruiserTurret: drawBruiser, landCrab: drawLandCrab, mushroomGuy: drawLandCrab, kingCobra: drawKingCobra, mimicEye: drawMimicEye, machineQueen: drawMachineQueen, ankylo: drawAnkylo };
+export function drawCreatureFigure(ctx, kind, x, y, s, now = 0) {
+  const own = FIGURE_DRAWS[kind];
+  if (own) { own(ctx, { kind, packKind: kind, x, y, scale: MONSTER_PACK[kind]?.form?.scale || 1, ai: { facing: "down" }, facingX: 1, hp: 1, maxHp: 1 }, s, now, 0, 0, { reduceMotion: true }); return true; }
+  const sea = SEA_CREATURES[kind];
+  if (sea) { const k = sea.size || 1; drawSeaCreature(ctx, { kind, seaKind: kind, x, y, segments: sea.segments || 1, scale: k, leviathan: !!sea.leviathan, ai: { facing: "right" } }, s, now, sea.colors, null); return true; }
+  if (kind === "gateRevenant") { drawGateRevenant(ctx, { kind, x, y, ai: { facing: "down" } }, s, now); return true; }
+  if (!COLORS[kind] || Object.hasOwn(MONSTER_PACK, kind)) return false;
+  actor(ctx, x, y, s, kind, "down", 0, "idle", false, 1); return true;
+}
 export function drawGateRevenant(ctx, e, s, now, ox = 0, oy = 0) { // exported for the creature preview tests
   const [cloth, shade, ember] = COLORS.gateRevenant, sc = Math.max(.6, Number(e.scale) || 1), u = s * sc, T = now / 1000;
   const k = (e.x + ox + .5) * s, base = (e.y + oy) * s + s * .82, fx = (e.facingX || 1) < 0 ? -1 : 1;

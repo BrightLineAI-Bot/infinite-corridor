@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
+import { mainSource } from "./main-source.ts";
 // No DOM at import.
 const touched = [];
 const traps = ['document', 'window', 'requestAnimationFrame', 'matchMedia', 'OffscreenCanvas', 'ImageData'];
@@ -159,7 +160,7 @@ test('the lantern lies in a pool at the walker\'s feet, not a halo', () => {
 });
 
 test('the game wires the engine in: story canvas from tickScene, clean stop, Theatre in Options, build lists', () => {
-  const main = src('src/main.ts'), build = src('scripts/build.mjs'), sw = src('sw.js'), pg = src('proving-ground/sw.js'), render = src('src/glimpse-render.ts');
+  const main = mainSource(), build = src('scripts/build.mjs'), sw = src('sw.js'), pg = src('proving-ground/sw.js'), render = src('src/glimpse-render.ts');
   assert.match(main, /from "\.\/pixel-story\.ts"/);
   assert.match(main, /sceneRuntime\.pixel=hasPixelStory\(plan\)\?pixelSceneStart\(\):null/);
   assert.match(main, /function tickScene\(now\)[\s\S]*?pixelSceneDraw\(now\);return true\}/, 'tickScene paints the pixel story');
@@ -167,9 +168,9 @@ test('the game wires the engine in: story canvas from tickScene, clean stop, The
   assert.match(main, /if\(gap>250\|\|pausePanel\.open\)sceneRuntime\.started\+=gap/, 'the shot clock holds while paused or backgrounded');
   assert.match(main, /if \(glimpseRun \|\| theatreRun\) \{ game\.setPaused\(true, now\); return; \}/);
   assert.match(main, /<strong>Scene Theatre<\/strong>/);
-  assert.match(main, /for\(const entry of theatreEntries\(\)\)/);
+  assert.match(main, /shown=witnessedTheatreEntries\(\{stories:replayableScenes\(save\)/); assert.match(main, /for\(const entry of shown\)/); // menus phase 2: only what was witnessed
   assert.match(main, /document\.addEventListener\('visibilitychange',onHide\)/, 'the Theatre closes in the background');
-  assert.doesNotMatch(main.slice(main.indexOf('function playTheatre'), main.indexOf('// The Arcana')), /witnessGlimpse|commitScene|journal\.push|facts\[/, 'the Theatre records nothing');
+  assert.doesNotMatch(main.slice(main.indexOf('function playTheatre'), main.indexOf('\n}\n', main.indexOf('function playTheatre')) + 2), /witnessGlimpse|commitScene|journal\.push|facts\[/, 'the Theatre records nothing');
   assert.match(render, /if \(def\.pixel\) return startPixelGlimpse/);
   for (const m of ['pixel-scene', 'pixel-figures', 'pixel-compose', 'pixel-scenes', 'pixel-story']) {
     assert.ok(build.includes(`'${m}'`), `build lists ${m}`); assert.ok(sw.includes(`"./src/${m}.js?v=`), `sw precaches ${m}`); assert.ok(pg.includes(`"../src/${m}.js?v=`), `PG sw precaches ${m}`);

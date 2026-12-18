@@ -640,7 +640,7 @@ const VOICE = f({
   notFromMemory: "I don't know that one from memory.",
   offer: "Shall I consult the star charts?",
   dark: "My vision is occluded.", // Tim, 2026-12-12 (was "The stars are dark to me.")
-  hints: f({ nokey: "Add a key in Options → Companion.", offline: "No connection." }),
+  hints: f({ nokey: "Add a key in Options → Brass spider.", offline: "No connection." }),
   reading: "Reading the movements…",
 });
 const sure = (m) => m.length && m[0].score >= HUNTER_RULES.sure;

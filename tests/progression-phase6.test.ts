@@ -20,6 +20,7 @@ import { toggleAlt, toggleLatticePassive, learnExtra, altChosen, altOpen, ALT_PA
 import { generateRegion, generateDungeon } from '../src/world.ts';
 import { Game } from '../src/game.ts';
 
+import { mainSource } from "./main-source.ts";
 const band = (tier) => APERTURE_BANDS[tier].threshold;
 const v1Save = (seed = 'PHASE6') => { const s = freshSave(); s.seed = seed; return startJourney(s, {}); };
 const classicSave = (seed = 'PHASE6-C') => { const s = freshSave(); s.seed = seed; return startJourney(s, { mode: 0 }); };
@@ -268,7 +269,7 @@ test('reachability: every c and R ability has a working route', () => {
 });
 
 test('wired: modules built and precached; the Journal shows milestones; no model names', () => {
-  const build = readFileSync('scripts/build.mjs', 'utf8'), sw = readFileSync('sw.js', 'utf8'), pg = readFileSync('proving-ground/sw.js', 'utf8'), main = readFileSync('src/main.ts', 'utf8');
+  const build = readFileSync('scripts/build.mjs', 'utf8'), sw = readFileSync('sw.js', 'utf8'), pg = readFileSync('proving-ground/sw.js', 'utf8'), main = mainSource();
   for (const m of ['world-routes', 'world-finds', 'world-leads']) { assert.ok(build.includes(`'${m}'`), m); assert.ok(sw.includes(`./src/${m}.js?v=`), m); assert.ok(pg.includes(`../src/${m}.js?v=`), m); }
   assert.match(main, /milestonesUnderWay\(save\)/); assert.match(readFileSync('src/renderer.ts', 'utf8'), /o\.kind === "reliquary"/);
   for (const f of ['src/world-routes.ts', 'src/world-finds.ts', 'src/world-leads.ts']) assert.ok(!/claude|opus|sonnet|fable/i.test(readFileSync(f, 'utf8')), f);

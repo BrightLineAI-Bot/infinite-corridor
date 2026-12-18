@@ -8,6 +8,7 @@ import { freshSave, migrateSave } from '../src/types.ts';
 import { salvageInventoryItem, salvageInventoryItems, storeInventoryItem, EQUIPMENT_CAPACITY } from '../src/game.ts';
 import { SMITHY, SALVAGE_YIELD, ensureSalvageYield, setSalvageYield, paySalvage, salvageItem, salvageYieldText } from '../src/smithy.ts';
 
+import { mainSource } from "./main-source.ts";
 const relic = (id) => ({ id, name: 'Kiln Mantle', slot: 'armor', property: 'guard', power: 20, basePower: 20, upgradeRank: 0, tier: 'relic', affixes: [] });
 const common = (id) => ({ ...relic(id), power: 2, basePower: 2, tier: 'common' });
 
@@ -73,7 +74,7 @@ test('rounding never drifts: a hundred commons pay exactly twenty lumen dust', (
 });
 
 test('the choice is offered at the Sphere Forge and the smith, and salvage buttons name the yield', () => {
-  const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+  const main = mainSource();
   assert.match(main, /function salvageYieldPicker\(/);
   assert.match(main, /body\.append\(iron,salvageYieldPicker\(openForge\)\)/, 'Sela\'s Sphere Forge');
   assert.match(main, /salvageYieldPicker\(\(\)=>openSmithy\(note\)\)/, 'the town smith');

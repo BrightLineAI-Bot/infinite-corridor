@@ -23,6 +23,7 @@ import { skylandSection } from '../src/skylands.ts';
 import { buySkiff } from '../src/boats.ts';
 import { grantTidemantle } from '../src/water-traversal.ts';
 
+import { mainSource } from "./main-source.ts";
 const idle = { state: { x: 0, y: 0 }, consume: () => false, held: () => false, reset() {} };
 const fresh = (seed) => { const s = freshSave(); s.seed = seed; s.consumables.crossingSigil = 3; return s; };
 const at = (s, rx, ry) => { const g = new Game(s, 0); g.rx = rx; g.ry = ry; g.loadArea('overworld', false); return g; };
@@ -225,7 +226,7 @@ test('the Proving Ground: a sigil there acts on its scratch journey only', () =>
 });
 
 test('the Pack and the Atlas offer it anywhere', () => {
-  const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+  const main = mainSource();
   assert.match(main, /const use = uiButton\("Use", \(\) => \{ panel\.close\(\); openSigilAtlas\(\); \}\);/);
   assert.match(main, /use\.disabled = !\(save\.consumables\.crossingSigil > 0\);/);
   assert.match(main, /const travelled=game\.area === "dungeon" \|\| sigilAtlas/);

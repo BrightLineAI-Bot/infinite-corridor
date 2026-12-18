@@ -16,6 +16,7 @@ import { SURVEYOR, surveyorCrossing, addSurveyorLink, takeSurveyorLink, surveyor
 import { THREADS, THREAD_ORDER, THREAD_BANDS, STORY_BUDGET, threadIn, inBand, addThreadRelic, readThreadRelic, threadsDone, arcanaProgress, arcanaWhere, ARCANA_REWARDS, settleArcanaRewards, arcanaComplete, ensureThreadState } from '../src/threads.ts';
 import { farDistance, FAR_REALMS } from '../src/far-realms.ts';
 
+import { mainSource } from "./main-source.ts";
 const map = () => ({ width: 24, height: 24, entry: { x: 4, y: 5 }, objects: [], tiles: Array.from({ length: 576 }, (_, i) => ({ x: i % 24, y: Math.floor(i / 24), kind: 'floor', blocked: false })) });
 // Crossings spread over every direction, `per` at each Manhattan distance from `lo` to `hi`.
 const spread = (lo, hi, per, tag = 'a') => { const out = []; for (let d = lo; d <= hi; d++) for (let i = 0; i < per; i++) { const x = ((i * 7919 + d * 31) % (2 * d + 1)) - d, y = ((i >> 1) % 2 ? 1 : -1) * (d - Math.abs(x)), seed = `ARC${i % 9}`; out.push([seed, `dungeon:${seed}:g1:${x}:${y}:${tag}${d}-${i}`, x, y]); } return out; };
@@ -123,7 +124,7 @@ test('the Journal\'s Arcana: counts with their unit and a hint of where the rest
   s.lore.pages = { longCampaign: 'dungeon:ARCJ:g1:1:2:x' }; s.lore.entered = { riverThatRemembers: true, longCampaign: true };
   const p = row('pages', false); assert.equal(p.found, 1); assert.equal(p.where, `${READINGS.riverThatRemembers.name} (north, 7 to 18 sections out); 8 in Readings not yet heard`); assert.equal(arcanaWhere(s, 'pages', true), p.where);
   assert.equal(readingRegionHint('dreamlands'), 'every way, 36 sections out and more'); assert.equal(readingRegionHint('longCampaign'), 'every way, within 6 sections of the Refuge');
-  const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+  const main = mainSource();
   assert.match(main, /const hints=Object\.fromEntries\(arcanaProgress\(save\)/); assert.match(main, /the rest most likely lie \$\{where\}/); assert.match(main, /you are in that region now/); assert.match(main, /inArcanaHome\(hint\.id, game\.rx, game\.ry\)/);
   assert.doesNotMatch(main, /add\("The Seven Bells"/, 'still not among Active quests (release 581)');
 });

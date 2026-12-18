@@ -16,6 +16,7 @@ import { AERIAL_RINGS, aerialRingState } from '../src/close-view.ts';
 import { decodeCloseViewHero, createHeroPoseState, createHeroFrame, sampleCloseViewHero, AERIAL_CAST_POSE } from '../src/close-view-hero.ts';
 import { ACTION_MOTION } from '../src/action-motion.ts';
 
+import { mainSource } from "./main-source.ts";
 const SEED = 'ROOF', W = 32, ROW = 30, A = APERTURE_SKILLS['aerial-step'];
 const inp = (x: number, y = 0, jump = false) => { let j = jump; return { state: { x, y }, consume: (k: string) => k === 'jump' && j ? (j = false, true) : false, held: () => false }; };
 // A Wayfarer in an open-world section with Aerial Step learned (and Quickening to rank 3, for its secondary form).
@@ -240,7 +241,7 @@ test('the general cast flourish turns the free wrist and follows through mid-cas
 });
 
 test('the Arcanum gives Quickening the same secondary-form button Aerial Step has (main.ts reads ALT_PASSIVES for the discipline node)', () => {
-  const main = fs.readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+  const main = mainSource();
   assert.match(main, /\{id:'active',\.\.\.\(ALT_PASSIVES\[skill\.id\]\?\.discipline\?\{ref:skill\.id\}:\{\}\)/, 'the Quickening node carries its own ref');
   assert.match(main, /if\(show\.ref&&ALT_PASSIVES\[show\.ref\]\)\{const A=ALT_PASSIVES\[show\.ref\],learned=show\.id==='active'\?rank>0:/, 'the swap box opens for it once it has a rank');
   assert.match(main, /const castId=show\.id==='active'&&rank>0&&!show\.alt\?skill\.id:/, 'no slot buttons while it is the passive');

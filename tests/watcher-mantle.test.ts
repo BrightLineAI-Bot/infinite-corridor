@@ -27,6 +27,7 @@ import { WATCHER_FIGHT, watcherEyeOpen, watcherArenaFor, tuneWatcher } from '../
 import { WATCHER_MANTLE, grantMantle, takeUpMantle, tickMantle, mantleOn, mantleHeld, mantleResting, mantleFoldTo } from '../src/watcher-mantle.ts';
 import { WATCHER_REOPEN, watcherReopenDue, chooseReopen, settleReopen, reopenKeepSite, reopenScale } from '../src/watcher-reopen.ts';
 
+import { mainSource } from "./main-source.ts";
 const A = WATCHER_ARC.mantle, Wm = WATCHER_MANTLE, src = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const fresh = (seed) => { const s = freshSave(); s.seed = seed; return s; };
 const copy = (s) => JSON.parse(JSON.stringify(s));
@@ -81,7 +82,7 @@ test('Through the Gate gives the Mantle and its skin; it joins the Wardrobe; str
   // its body: Callow's cut and plate, recoloured (no new triangles); the face dark, the slit lit as the eye
   assert.equal(HERO_BODY_KITS.mantle, CLOSE_VIEW_MANTLE_KIT); assert.equal(CLOSE_VIEW_MANTLE_KIT_TRIANGLES, CLOSE_VIEW_CALLOW_KIT_TRIANGLES); assert.ok(CLOSE_VIEW_MANTLE_KIT_TRIANGLES <= CLOSE_VIEW_WAYFARER_KIT_TRIANGLES);
   const face = CLOSE_VIEW_MANTLE_KIT.filter((p) => p.node === 3); assert.ok(face.some((p) => p.color === CLOSE_VIEW_MANTLE.colors.eye && p.glow > 1)); assert.ok(face.every((p) => p.color === CLOSE_VIEW_MANTLE.colors.eye || p.color === CLOSE_VIEW_MANTLE.colors.dark));
-  assert.match(src('src/main.ts'), /WATCHER_MANTLE\.text\.take/, 'taken up from the Wardrobe');
+  assert.match(mainSource(), /WATCHER_MANTLE\.text\.take/, 'taken up from the Wardrobe');
 });
 
 test('the form: taken up for its time, its body drawn over anything worn, then it rests; refused inside the suit', () => {

@@ -11,6 +11,7 @@ import { STORY_BUDGET, threadIn, storyVersionFor } from '../src/threads.ts';
 import { compassFollowTarget } from '../src/atlas-view.ts';
 import { SECOND_WAYFARER, SECOND_TRACES, SECOND_SIGHTINGS, SECOND_ENDING, SECOND_LAST_WORDS, SECOND_HAND, SECOND_PASSED_LAST, secondFootprintsIn, secondSightingAfter, addSecondFootprints, readSecondFootprints, addSecondTrace, readSecondTrace, secondNext, secondFound, secondDone, secondBegun, ensureSecondWayfarer, secondWayfarerTarget, secondTraceText } from '../src/second-wayfarer.ts';
 
+import { mainSource, MENU_MODULES } from "./main-source.ts";
 const dmap = () => ({ width: 24, height: 24, entry: { x: 4, y: 5 }, objects: [], tiles: Array.from({ length: 576 }, (_, i) => ({ x: i % 24, y: Math.floor(i / 24), kind: 'floor', blocked: false })) });
 const omap = (sea = false) => ({ width: 32, height: 32, objects: [], tiles: Array.from({ length: 1024 }, (_, i) => ({ x: i % 32, y: Math.floor(i / 32), kind: sea ? 'water' : 'grass', blocked: false })) });
 const ring = (d, n, tag = 'sw') => Array.from({ length: n }, (_, i) => { const seed = `SECOND${i % 9}`, x = ((i * 7919) % (2 * d + 1)) - d, y = (i % 2 ? 1 : -1) * (d - Math.abs(x)); return [seed, `dungeon:${seed}:g1:${x}:${y}:dungeon-g1-${x}-${y}-${tag}${i}`, x, y]; });
@@ -129,7 +130,7 @@ test('in the game: footprints read through Act begin the trail and point the com
 });
 
 test('wired: Journal quest and Arcana, the Tome, the renderer, and the module lists', () => {
-  const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+  const main = mainSource();
   assert.match(main, /add\(SECOND_WAYFARER\.title,[^;]*\{kind:"quest",id:"second"\}/); assert.match(main, /arcanaCard\(out,SECOND_WAYFARER\.title/); assert.match(main, /e\.textContent=SECOND_ENDING/);
   assert.match(readFileSync(new URL('../src/renderer.ts', import.meta.url), 'utf8'), /o\.kind === "secondTrace"\) \{ drawSecondTrace/);
   assert.match(readFileSync(new URL('../scripts/build.mjs', import.meta.url), 'utf8'), /'second-wayfarer'/);
@@ -153,7 +154,7 @@ test('the ending (Tim, 2026-11-19): her body at the last stop, the note in blood
     assert.doesNotMatch(text, /wound|gore|guts|torn open|entrails/i, 'restrained');
   }
   assert.match(SECOND_TRACES[4]({ rx: 1, ry: 2 }), /footprints round my fire that are not mine, bare/, 'something follows her too');
-  for (const f of ['../src/game.ts', '../src/main.ts', '../src/second-wayfarer.ts']) assert.doesNotMatch(readFileSync(new URL(f, import.meta.url), 'utf8'), /nobody is ahead of you/i, f);
+  for (const f of ['../src/game.ts', '../src/main.ts', ...MENU_MODULES.map((m) => `../src/${m}`), '../src/second-wayfarer.ts']) assert.doesNotMatch(readFileSync(new URL(f, import.meta.url), 'utf8'), /nobody is ahead of you/i, f);
   assert.match(readFileSync(new URL('../src/game.ts', import.meta.url), 'utf8'), /title: "QUEST COMPLETE", detail: `\$\{SECOND_WAYFARER\.title\} · no one is ahead of you now`/);
   const r = readFileSync(new URL('../src/renderer.ts', import.meta.url), 'utf8'), draw = r.slice(r.indexOf('export function drawSecondTrace'), r.indexOf('export function drawSurveyorStatue'));
   for (const part of ['lying along the ground', 'the folded suit', 'the bundle', 'the flat stone at her head', 'the writing: short square strokes', 'bare prints going back']) assert.ok(draw.includes(part), part);

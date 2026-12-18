@@ -99,10 +99,10 @@ export const WATCHER_FIGHT = f({
     leave: "You step back off the stones onto ground you walked. Behind you the eye does not close.",
     phase: f({ lid: "The lid is down. It is dark, and it is listening.", eye: "The eye opens.", slash: "The stroke runs through everything. The floor folds.", tools: "It takes up your tools." }),
     fold: "The floor folds, and you with it.",
-    fell: "THE LID COMES DOWN", fellDetail: "Journal → The Watcher · choose its boon",
+    fell: "THE LID COMES DOWN", fellDetail: "Journal → Quests → Main arcs · choose its boon",
     breath: "It does not close. The lid stays up, and the eye is very near, and it is not asking to be struck.", breathNotice: "ITS LAST BREATH", breathDetail: "Touch it, or strike",
     touchName: "The open eye", touchLabel: "Touch the eye", touch: "You put out your hand, and touch it.",
-    gate: "THROUGH THE GATE", gateDetail: "Journal → The Watcher · choose its boon",
+    gate: "THROUGH THE GATE", gateDetail: "Journal → Quests → Main arcs · choose its boon",
     wake: "You wake at Ember Refuge, by the Wayglass, as after a death. Everything you carried is with you.",
   }),
 });

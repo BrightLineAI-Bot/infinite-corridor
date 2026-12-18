@@ -9,15 +9,16 @@ import { WARDROBE, WARDROBE_SLOTS, WARDROBE_GEAR_FLOATS, wardrobeOwned, wardrobe
 import { drawWayfarerSprite, wayfarerSpriteGlobals } from '../src/renderer.ts';
 import { setWayfarerBody } from '../src/journey-start.ts';
 
+import { mainSource } from "./main-source.ts";
 const read = (p: string) => fs.readFileSync(new URL(p, import.meta.url), 'utf8');
-const main = read('../src/main.ts'), source = read('../src/wardrobe.ts');
+const main = mainSource(), source = read('../src/wardrobe.ts');
 const item = (id: string, name: string, slot: string, extra = {}) => ({ id, name, slot, power: 6, tier: 'rare', ...extra });
 const journey = () => { const s: any = freshSave(); s.seed = 'WARDROBE'; return s; };
 
 test('the Pack has a Wardrobe tab, right after Gear, and the Gear tab keeps its own Equip', () => {
   const m = /const PACK_TABS=(\[.*?\]\]);/.exec(main); assert.ok(m, 'PACK_TABS');
   const ids = [...m![1].matchAll(/\['(\w+)','(\w+)'\]/g)].map((q) => q[1]);
-  assert.deepEqual(ids, ['wayfarer', 'gear', 'wardrobe', 'forge', 'arcanum', 'supplies']);
+  assert.deepEqual(ids, ['gear', 'wardrobe', 'forge', 'supplies']); // menus phase 4: the Arcanum is the hub's Build tile; phase 6: the Wayfarer moved to the Arcanum
   assert.match(main, /if \(packTab === "wardrobe"\) try\{[\s\S]*?mountWardrobe\(body,/);
   assert.match(main, /uiButton\("Equip", \(\) => \{\s*equipCarried\(i\);/, 'the Gear tab equips through the shared function');
   assert.match(main, /function equipCarried\(index\) \{ const ok = equipFromInventory\(save, index\);/, 'which keeps equipFromInventory\'s rules');

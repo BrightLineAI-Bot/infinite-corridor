@@ -5,7 +5,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-for (const file of ['../src/main.ts', '../src/wardrobe.ts', '../src/game.ts', '../src/renderer.ts', '../src/close-view.ts']) test(`${file.slice(7)}: every UPPER_CASE name it reads is declared or imported`, () => {
+import { MENU_MODULES } from "./main-source.ts";
+for (const file of ['../src/main.ts', ...MENU_MODULES.map((f) => `../src/${f}`), '../src/wardrobe.ts', '../src/game.ts', '../src/renderer.ts', '../src/close-view.ts']) test(`${file.slice(7)}: every UPPER_CASE name it reads is declared or imported`, () => {
   const src = fs.readFileSync(new URL(file, import.meta.url), 'utf8');
   const code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:\\])\/\/[^\n]*/g, '$1').replace(/'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"/g, '""');
   const used = new Set([...code.matchAll(/(?<![.\w$])([A-Z][A-Z0-9_]{2,})\s*(?:\.|\[)/g)].map((m) => m[1]));

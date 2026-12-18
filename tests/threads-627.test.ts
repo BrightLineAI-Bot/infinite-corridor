@@ -8,6 +8,7 @@ import { freshSave, migrateSave } from '../src/types.ts';
 import { Game } from '../src/game.ts';
 import { THREADS, THREAD_ORDER, THREAD_RULES, threadIn, inBand, addThreadRelic, readThreadRelic, threadFound, threadsDone } from '../src/threads.ts';
 
+import { mainSource } from "./main-source.ts";
 const seed = 'THREADS627';
 const crossings = (thread, n) => { const out = []; for (let r = THREAD_RULES.minDepth; r < 90 && out.length < n; r++) for (let x = -r; x <= r && out.length < n; x++) for (const y of [r - Math.abs(x), Math.abs(x) - r]) { const id = `dungeon:${seed}:g1:${x}:${y}:room`; if (threadIn(seed, id) === thread && !out.includes(id)) out.push(id); } return out; };
 const map = () => ({ width: 24, height: 24, entry: { x: 4, y: 5 }, objects: [], tiles: Array.from({ length: 576 }, (_, i) => ({ x: i % 24, y: Math.floor(i / 24), kind: 'floor', blocked: false })) });
@@ -39,6 +40,6 @@ test('the last piece completes the thread; in the game each piece is written in 
   const g = new Game(s, 0); g.loadArea('dungeon', false); const o = g.map.objects.find((q) => q.kind === 'threadRelic'); assert.ok(o, 'laid in the crossing'); assert.equal(o.index, T.pieces.length - 1);
   g.player.x = o.x; g.player.y = o.y; const r = g.interact('read', o.id); assert.ok(r.ok && r.done, g.message);
   assert.deepEqual(threadsDone(s), ['lamplighter']); assert.ok(s.narrative.journal.some((j) => j.text === T.ending)); assert.ok((g.questNotices || []).some((q) => /lamplighter/i.test(q.detail)));
-  const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8'), rend = readFileSync(new URL('../src/renderer.ts', import.meta.url), 'utf8');
+  const main = mainSource(), rend = readFileSync(new URL('../src/renderer.ts', import.meta.url), 'utf8');
   assert.match(main, /threadsStarted\(save\)/); assert.match(rend, /export function drawThreadRelic/); for (const k of new Set(THREAD_ORDER.map((t) => THREADS[t].relic))) if (k !== 'shell') assert.match(rend, new RegExp(`case "${k}"`));
 });

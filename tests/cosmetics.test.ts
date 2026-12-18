@@ -18,6 +18,7 @@ import { CINDER_PIKE_STD, quandrixStaffColors } from '../src/cosmetics-render.ts
 import { decodeCloseViewHero } from '../src/close-view-hero.ts';
 import { createWardrobePose, poseWardrobe, wardrobeSkinRows, wardrobeWear, wardrobeTryOn } from '../src/wardrobe.ts';
 
+import { mainSource } from "./main-source.ts";
 const read = (p: string) => fs.readFileSync(new URL(p, import.meta.url), 'utf8');
 const journey = (seed = 'COSMETICS') => { const s: any = freshSave(); s.seed = seed; return s; };
 const typeItem = (id: string, extra = {}) => ({ ...COSMETIC_TYPES.find((t) => t.id === id)!.item, power: 6, ...extra });
@@ -184,7 +185,7 @@ test('the Wardrobe: rows a type with Default, found skins and locked ones; weari
   // forms: the suit on the imported hero; Ember Form and the robot as their own models
   assert.ok(poseWardrobe(st, s, { nowMs: 500, reducedMotion: true, form: { kind: 'playerPowerSuit', scale: 1 } })); assert.equal(st.native, ''); assert.equal(st.input.powerSuit, true);
   assert.ok(poseWardrobe(st, s, { nowMs: 500, reducedMotion: true, form: { kind: 'playerEmberForm', scale: 1.3 } })); assert.match(st.native, /^playerEmberForm/); assert.ok(st.gearFloats > 0);
-  const main = read('../src/main.ts'); assert.match(main, /form: \(\) => closeViewPlayerForm\(game\), persist: \(\) => persistSoon\(\)/);
+  const main = mainSource(); assert.match(main, /form: \(\) => closeViewPlayerForm\(game\), persist: \(\) => persistSoon\(\)/);
 });
 
 test('in the game: a crossing\'s cache is laid on load, opens to a skin, writes the Journal and stays opened', async () => {

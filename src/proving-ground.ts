@@ -43,7 +43,7 @@ const utilitySelect=panel.querySelector("#pgUtility");utilitySelect.value=UTILIT
 const applyLabUtility=()=>{if(game)for(let i=0;i<PRESETS;i++)setPresetUtility(game.save,i,utilitySelect.value)};
 // Cosmetics step 2: every skin owned (and a set worn) in the lab's scratch save only (cosmetics.ts grantAllCosmetics); never a production journey.
 const skinsSelect=document.querySelector("#pgSkins"),applyLabSkins=()=>{if(!game)return;if(game.save.wayfarer)delete game.save.wayfarer.cosmetics;if(skinsSelect.value)grantAllCosmetics(game.save,skinsSelect.value==='owned'?'':skinsSelect.value)};
-const interactionDialog=document.createElement("dialog");interactionDialog.id="pgInteraction";interactionDialog.innerHTML=`<form method="dialog"><h2></h2><p class="pg-interaction-lore"></p><p class="pg-interaction-status" aria-live="polite"></p><div class="pg-interaction-actions"></div><button value="cancel">Return to world</button></form>`;document.body.append(interactionDialog);interactionDialog.hidden=false;
+const interactionDialog=document.createElement("dialog");interactionDialog.id="pgInteraction";interactionDialog.innerHTML=`<form method="dialog"><h2></h2><p class="pg-interaction-lore"></p><p class="pg-interaction-status" aria-live="polite"></p><div class="pg-interaction-actions"></div><button value="cancel">Resume</button></form>`;document.body.append(interactionDialog);interactionDialog.hidden=false;
 const routesDialog=document.createElement("dialog");routesDialog.id="pgRoutes";
 routesDialog.innerHTML=`<h2>Known dungeon routes</h2><p>Scratch fixture paused. Close this panel, then press Resume to continue.</p><div class="pg-route-body"></div><form method="dialog"><button>Close routes</button></form>`;
 document.body.append(routesDialog);

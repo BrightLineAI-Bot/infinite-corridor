@@ -24,6 +24,7 @@ import { WATCHER_HIDDEN, watcherHiddenHeld, watcherGateAsked, watcherOddLines, p
 import { SCENE_DEFINITIONS } from '../src/scenes.ts';
 import { GAME_STORY_SCENES, storyScene } from '../src/pixel-scenes.ts';
 
+import { MENU_MODULES } from "./main-source.ts";
 const X = WATCHER_FIGHT, H = WATCHER_HIDDEN, src = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const fresh = (seed) => { const s = freshSave(); s.seed = seed; return s; };
 const copy = (s) => JSON.parse(JSON.stringify(s));
@@ -82,7 +83,7 @@ test('each leaves one odd line, under its own heading, once; none is listed unde
   hold.pages(t); g.update(1 / 30, idle, 1033); assert.ok(!t.narrative.journal.some((j) => j.recordId === `${H.prefix}pages`), 'not the next frame');
   for (let i = 0; i < H.every * 30 + 2; i++) g.update(1 / 30, idle, 1066 + i * 33); assert.ok(t.narrative.journal.some((j) => j.recordId === `${H.prefix}pages`), `within ${H.every} s`);
   // nothing in the Journal's tabs or the spider names them
-  for (const f of ['src/main.ts', 'src/hunter-lore.ts', 'src/hunter-rules.ts']) assert.ok(!src(f).includes('watcher-hidden'), f);
+  for (const f of ['src/main.ts', ...MENU_MODULES.map((m) => `src/${m}`), 'src/hunter-lore.ts', 'src/hunter-rules.ts']) assert.ok(!src(f).includes('watcher-hidden'), f);
 });
 
 test('the suit, at her body: offered only on the read last trace (not at sea), folded once; the trace\'s own actions unchanged', () => {

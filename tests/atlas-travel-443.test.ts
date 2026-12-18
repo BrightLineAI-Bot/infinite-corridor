@@ -5,7 +5,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+import { mainSource } from "./main-source.ts";
+const main = mainSource();
 
 test('Wayglass destinations are listed by section, numerically', () => {
   assert.match(main, /sort\(\(a,b\)=>\(a\[1\]\.rx-b\[1\]\.rx\)\|\|\(a\[1\]\.ry-b\[1\]\.ry\)/);
@@ -23,5 +24,5 @@ test('tapping a section with (or right beside) a Wayglass chooses it for travel'
 });
 
 test('the Far Gate journal can point the compass at the Array Mouth', () => {
-  assert.match(main, /uiButton\(pinned\?"The compass points to the Mouth":"Point compass to the Array Mouth",\(\)=>\{compassPin=\{rx:c\.rx,ry:c\.ry,name:"The Array Mouth"\};rememberGuidance\(\)/);
+  assert.match(main, /uiButton\(pinned\?"The compass points to the Mouth":"Point compass to the Array Mouth",\(\)=>\{live\.compassPin=\{rx:c\.rx,ry:c\.ry,name:"The Array Mouth"\};rememberGuidance\(\)/);
 });

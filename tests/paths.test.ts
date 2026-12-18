@@ -11,7 +11,9 @@ import { questLeads } from '../src/quest-places.ts';
 import { WORLD_WAIT } from '../src/constellation.ts';
 import { APERTURE_BANDS } from '../src/items.ts';
 import { RELIQUARY } from '../src/world-routes.ts';
+import { ARCANUM_PAGE } from '../src/atlas-view.ts';
 
+import { mainSource } from "./main-source.ts";
 const load = (h) => migrateSave(JSON.parse(readFileSync(new URL(`./fixtures/paths-sim-${h}.json`, import.meta.url), 'utf8')));
 const clone = (s) => JSON.parse(JSON.stringify(s));
 const v1Save = (seed = 'PATHS') => { const s = freshSave(); s.seed = seed; return startJourney(s, {}); };
@@ -135,19 +137,19 @@ test('compass actions are the Journal\'s: the same follow for a quest, the same 
 test('message fix 1: a world-withheld extra node no longer reads "Learn Veil Guard first."', () => {
   const s = load('h10'); assert.ok(s.magicSkills.learned['veil-guard'] >= 1);
   const r = pathsReason(s, 'pocket-time'); assert.ok(r); assert.doesNotMatch(r, /Learn/); assert.match(r, /^Not found yet: the end of a story you have not begun/);
-  const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+  const main = mainSource();
   assert.match(main, /show\.extra&&worldWithheld\(save,show\.id\)\?pathsReason\(save,show\.id\)\|\|WORLD_WAIT/);
 });
 
 test('message fix 2: "Not found yet" points to Leads only for what Leads lists', () => {
-  assert.doesNotMatch(WORLD_WAIT, /Leads/);
+  assert.doesNotMatch(WORLD_WAIT, /Quests\)/);
   const s = load('h10');
   assert.equal(pathsReason(s, 'spell:shadow-clone'), 'Not found yet. No one speaks of how.');
-  assert.doesNotMatch(pathsReason(s, 'spell:gravity-well'), /Leads/);
-  assert.match(pathsReason(s, 'field:tempo'), /a quest for Vela is under way \(Journal → Leads\)/);
+  assert.doesNotMatch(pathsReason(s, 'spell:gravity-well'), /Journal → Quests/);
+  assert.match(pathsReason(s, 'field:tempo'), /a quest for Vela is under way \(Journal → Quests\)/);
   assert.match(pathsReason(s, 'casting-wind'), /^Not found yet: a milestone\. Spells cast while gliding or air-walking: 0 of 30\.$/);
   assert.match(pathsReason(s, 'cinder-heart:alt'), /end of something/);
-  assert.match(pathsReason(load('h20'), 'field:wellspring'), /Seeds for an Orchard \(Journal → Arcana\)/);
+  assert.match(pathsReason(load('h20'), 'field:wellspring'), /Seeds for an Orchard \(Journal → Quests → Stories\)/);
   assert.equal(pathsReason(s, 'skill:veil-guard'), null, 'not withheld: the Arcanum keeps its own reason');
   const c = clone(s); c.progression.mode = 0; assert.equal(pathsReason(c, 'pocket-time'), null, 'Classic withholds nothing');
 });
@@ -157,15 +159,15 @@ test('message fix 3: the Listener is named where its rewards are', () => {
   assert.equal(bandOpensText(s, 13), 'Opens at the Infinite III band of the Aperture, once a Listener falls.');
   assert.equal(bandOpensText(s, 12), 'Opens at the Infinite II band of the Aperture.');
   const ahead = compendium(clone(s)).ahead.find((a) => a.label === 'Infinite III'); assert.equal(ahead.note, 'once a Listener falls');
-  const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+  const main = mainSource();
   assert.match(main, /show\.unlockTier\?bandOpensText\(save,show\.unlockTier\)/);
   assert.match(main, /Secondary forms open at the \$\{APERTURE_BANDS\[ALT_UNLOCK_TIER\]\.name\} band of the Aperture\$\{listenerGated/);
   assert.match(main, /It opens only once a Listener falls at the Far Gate/);
 });
 
-test('the Arcanum opens Paths as its first sub-tab, built only when opened', () => {
-  const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
-  assert.match(main, /const ARCANUM_TABS=\[\['paths','Paths'\],\['constellation','Spells & Constellation'\]/);
+test('the Arcanum has a Paths sub-tab, built only when opened', () => {
+  const main = mainSource();
+  assert.ok(ARCANUM_PAGE.tabs.some(([id, label]) => id === 'paths' && label === 'Paths'), 'menus phase 6: Paths follows the Wayfarer, Spells, Glyphs, Echoes and the Lattice'); // atlas-view.ts ARCANUM_PAGE
   assert.match(main, /paths:\(\)=>openPaths\(\)/);
   assert.match(main, /function pathsCompass\(c\)\{if\(c\.follow\)chooseGuidance\(\{follow:c\.follow\}\);else if\(c\.pin\)\{compassPin=/);
   assert.equal((main.match(/pathsModel\(/g) || []).length, 1, 'one call, in openPaths');
