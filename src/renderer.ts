@@ -5,7 +5,7 @@ import { isMoonbeam, isGreatbow, activeSkill } from './items.ts'; // activeSkill
 import { drawGreatbowHeld, drawGreatbowShrine } from './greatbow-view.ts';
 import { drawCompassHeld, drawCompassCairn, compassDraws, compassStdPose, compassStdLift, COMPASS_LOOK } from './architects-compass-view.ts'; // the Architect's Compass (2026-12-12)
 import { isArchitectsCompass, isTrephiningBlade, isInjector } from './items.ts';
-import { drawBladeHeld, drawBladeSwing, drawBladeGround, drawBladeShrine, drawInjectorHeld } from './trephining-blade-view.ts'; // the Trephining Blade and the Injector (2026-12-17) // the Greatbow (2026-12-09)
+import { drawBladeHeld, drawBladeSwing, drawBladeGround, drawBladeShrine, drawInjectorHeld, drawInjectorCart } from './trephining-blade-view.ts'; // the Trephining Blade and the Injector (2026-12-17) // the Greatbow (2026-12-09)
 import { drawNunchakuStd, drawNunchakuRack, isNunchaku, nunchakuStdLeanOf } from "./tool-nunchaku.ts"; // the Nunchaku (2026-12-07): the pair in hand and its rack
 import { wayfarerBody } from "./journey-start.ts"; // the Wayfarer's body (Standard View: STD_FEMALE)
 import { hatchlingDraw, drawHatchMama, drawHatchPen } from "./hatchling-render.ts"; // the Triceratops hatchling
@@ -3657,6 +3657,7 @@ export function render(ctx, g, w, h, now) {
           } else if (o.kind === "regionCache") { drawRegionCache(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // Region Leads: a lead's cache (relic-hunter-render.ts)
           } else if (o.kind === "compassCairn") { drawCompassCairn(ctx,o,s);
           } else if (o.kind === "bladeShrine") { drawBladeShrine(ctx,o,s);
+          } else if (o.kind === "injectorCart") { drawInjectorCart(ctx,o,s); // the Injector's cart (injector-find.ts)
           } else if (o.kind === "greatbowShrine") { drawGreatbowShrine(ctx,o,s);
           } else if (o.kind === "moonbeamShrine") { drawMoonbeamShrine(ctx,o,s,now);
           } else if (o.kind === "gourdShrine") { drawGourdShrine(ctx, o, s, now); // the Bender's Gourd's shrine (benders-gourd.ts)

@@ -1,6 +1,6 @@
 import { GREATBOW_HERO_GEAR, GREATBOW_DRAWN_GEAR, GREATBOW_SHRINE_MODEL } from './greatbow-view.ts';
 import { COMPASS_HERO_GEAR, COMPASS_CAIRN_MODEL } from './architects-compass-view.ts';
-import { BLADE_SHRINE_MODEL } from './trephining-blade-view.ts';
+import { BLADE_SHRINE_MODEL, INJECTOR_CART_MODEL } from './trephining-blade-view.ts';
 import { BLADE_HERO_GEAR, INJECTOR_HERO_GEAR } from './trephining-blade-cv.ts'; // the Close View blade and crossbow // the Trephining Blade and the Injector (2026-12-17) // the Architect's Compass (2026-12-12) // the Greatbow (2026-12-09)
 import { MOONBEAM_HERO_GEAR, MOONPHASE_HERO_GEAR, MOONBEAM_SHRINE_MODEL, MOONBEAM_NATIVE_SHOULDER_POSE, nativeMoonbeamGear, sampleMoonbeamPose } from './moonbeam-view.ts';
 // Raw recipes are RGB meshes; compiled vertices add explicit scalar alpha for the GPU model stream.
@@ -844,7 +844,7 @@ function moonShoulderSleeve(p){
 }
 const playerMoonbeam=playerUnarmed,playerMoonphase=playerUnarmed.map(moonShoulderSleeve),playerMoonbeamGear=nativeMoonbeamGear(),playerMoonphaseGear=nativeMoonbeamGear(true);
 const NATIVE_MOON_POSE={};
-const models = { moonbeamShrine:MOONBEAM_SHRINE_MODEL, greatbowShrine:GREATBOW_SHRINE_MODEL, bladeShrine:BLADE_SHRINE_MODEL, compassCairn:COMPASS_CAIRN_MODEL, playerMoonbeam, playerMoonphase, playerMoonbeamGear, playerMoonphaseGear, ...companions, ...CLOSE_VIEW_EFFECT_MODELS, ...QUANDRIX_HAND_MODELS /* the Quandrix Staff's hands */, nativeOrb, mirageBlade, ...MIRAGE_BLADE_MODELS, corridorDrone, playerShadow:playerWraith, crippleWraith /* the Driver's Whip's Cripple clone */, player, wayfarer: player, playerTool, playerUnarmed, playerShovel, playerHammer, playerHammerStomp, playerSweep, playerMirage, playerOrrery, playerCinderPike, playerVergeCleaver,
+const models = { moonbeamShrine:MOONBEAM_SHRINE_MODEL, greatbowShrine:GREATBOW_SHRINE_MODEL, bladeShrine:BLADE_SHRINE_MODEL, injectorCart:INJECTOR_CART_MODEL, compassCairn:COMPASS_CAIRN_MODEL, playerMoonbeam, playerMoonphase, playerMoonbeamGear, playerMoonphaseGear, ...companions, ...CLOSE_VIEW_EFFECT_MODELS, ...QUANDRIX_HAND_MODELS /* the Quandrix Staff's hands */, nativeOrb, mirageBlade, ...MIRAGE_BLADE_MODELS, corridorDrone, playerShadow:playerWraith, crippleWraith /* the Driver's Whip's Cripple clone */, player, wayfarer: player, playerTool, playerUnarmed, playerShovel, playerHammer, playerHammerStomp, playerSweep, playerMirage, playerOrrery, playerCinderPike, playerVergeCleaver,
   ...CLOSE_VIEW_PLAYER_FORM_MODELS, ...playerFormModels, playerSkiff: CLOSE_VIEW_SKIFF_MODEL /* CLOSE_VIEW_WATER.boat */, ashling, rootBrute, pallidCrawler, hollowMarshal, ashenHound, coilStalker, ...CLOSE_VIEW_ARCOLOGY_MODELS, ...CLOSE_VIEW_PENTAGON_MODELS, ...CLOSE_VIEW_ADVENTURE_MODELS, voidWalker: STILLWORKS_WALKER_MODEL, ...CLOSE_VIEW_FOUNDRY_MODELS, ...CLOSE_VIEW_FOUNDRY_VARIANTS, ...CLOSE_VIEW_PROP_MODELS };
 const modelVertices = Object.fromEntries(Object.entries(models).map(([kind, parts]) => [
   kind, parts.reduce((size, item) => size + item.mesh.length / MESH_FLOATS, 0),

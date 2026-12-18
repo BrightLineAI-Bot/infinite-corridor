@@ -66,10 +66,10 @@ test('health multipliers grow her pool, never the blade\'s damage (it reads Vigo
 });
 
 test('saves: additive at schema 14, normalised in freshSave and migrateSave, unknown fields kept', () => {
-  const s = freshSave(); assert.deepEqual(s.trephiningBlade, { v: 1, unlocked: false, forged: 0, injectorForged: 0, find: null });
+  const s = freshSave(); assert.deepEqual(s.trephiningBlade, { v: 1, unlocked: false, forged: 0, injectorForged: 0, find: null, injectorUnlocked: false, injectorFind: null }); // 2026-12-18: the Injector's own find (injector-find.ts)
   const old = JSON.parse(JSON.stringify(s)); delete old.trephiningBlade; assert.deepEqual(migrateSave(old).trephiningBlade, s.trephiningBlade);
   const odd = JSON.parse(JSON.stringify(s)); odd.trephiningBlade = { v: 1, unlocked: true, forged: -3, mystery: 7, find: { rx: 'x' } }; const m = migrateSave(odd);
-  assert.equal(m.version, 14); assert.equal(m.trephiningBlade.mystery, 7); assert.equal(m.trephiningBlade.forged, 0); assert.equal(m.trephiningBlade.find, null); assert.equal(m.trephiningBlade.unlocked, true);
+  assert.equal(m.version, 14); assert.equal(m.trephiningBlade.mystery, 7); assert.equal(m.trephiningBlade.forged, 0); assert.equal(m.trephiningBlade.find, null); assert.equal(m.trephiningBlade.unlocked, true); assert.equal(m.trephiningBlade.injectorUnlocked, true, 'a reliquary opened before the split gave both');
   const future = { v: 3, whatever: 1 }; const f = { trephiningBlade: future }; ensureTrephiningBlade(f); assert.equal(f.trephiningBlade, future, 'a later version is kept as it is');
 });
 
@@ -263,15 +263,16 @@ test('exact resume: Owed, its clocks, the Ward, Kindled Blood, cooldowns, Frenzy
   g.sync?.(); const rt = g.save.session?.playerRuntime?.trephiningBlade; if (rt) assert.equal(rt.v, 1);
 });
 
-test('the find: one reliquary a world on unexplored ground; it gives the Blade and the Injector and opens both forges', () => {
+test('the find: one reliquary a world on unexplored ground; it gives the Blade and opens its forge (the Injector has its own find)', () => {
   const { g, s } = arena(); s.inventory = []; const f1 = chooseBladeFind(s), f2 = chooseBladeFind(structuredClone(s));
   assert.ok(f1 && f1.rx === f2.rx && f1.ry === f2.ry, 'deterministic'); const d = Math.abs(f1.rx) + Math.abs(f1.ry); assert.ok(d >= BLADE_FIND.ring.min && d <= BLADE_FIND.ring.max);
   g.rx = f1.rx; g.ry = f1.ry; g._bladeFirstSeen = true; const map = { tiles: g.map.tiles, width: g.map.width, objects: [], entry: { x: 2, y: 2 } };
   const o = layBladeFind(map, s, f1.rx, f1.ry, true); assert.ok(o && o.kind === 'bladeShrine');
   assert.equal(layBladeFind(map, s, f1.rx, f1.ry, true), null, 'one only');
-  const stored = []; const r = openBladeShrine(s, o, (it) => { stored.push(it); return true; }); assert.equal(r.ok, true); assert.deepEqual(stored.map((q) => q.name), [TREPHINING_ITEM.name, INJECTOR_ITEM.name]);
+  const stored = []; const r = openBladeShrine(s, o, (it) => { stored.push(it); return true; }); assert.equal(r.ok, true); assert.deepEqual(stored.map((q) => q.name), [TREPHINING_ITEM.name]);
   assert.ok(bladeRecipeOpen(s)); s.materials = { cinderIron: 100, lumenDust: 100 };
-  assert.equal(forgeBlade(s, () => true).ok, true); assert.equal(forgeInjector(s, () => true).ok, true); assert.equal(s.trephiningBlade.forged, 1); assert.equal(s.trephiningBlade.injectorForged, 1);
+  assert.equal(forgeBlade(s, () => true).ok, true); assert.equal(forgeInjector(s, () => true).ok, false, 'the Injector\'s recipe waits for its own find'); assert.equal(s.trephiningBlade.forged, 1); assert.equal(s.trephiningBlade.injectorForged, 0);
+  s.trephiningBlade.injectorUnlocked = true; assert.equal(forgeInjector(s, () => true).ok, true); assert.equal(s.trephiningBlade.injectorForged, 1); void INJECTOR_ITEM;
   assert.equal(openBladeShrine(s, o, () => true).first, false, 'never twice');
 });
 

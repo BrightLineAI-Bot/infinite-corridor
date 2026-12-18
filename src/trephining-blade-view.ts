@@ -229,6 +229,22 @@ export function drawBladeShrine(ctx, o, s) {
     if (!open) { drawBladeShape(ctx, x - s * .25, y - s * .18, -.12, s, .5, 0, .6); ctx.fillStyle = L.glass; ctx.fillRect(x + s * .12, y - s * .32, s * .07, s * .16); } // the blade laid across it, an ampoule standing
   } finally { ctx.restore(); }
 }
+// The Injector's overturned infirmary cart (injector-find.ts; Standard View, a top-down tile): a wooden cart tipped on its side, one
+// wheel up, a wine cloth hanging off it and blood-glass ampoules spilled across the grass; the hand crossbow lies among them
+// until taken. Wood and spilled glass, where the reliquary is stone and a basin.
+export function drawInjectorCart(ctx, o, s) {
+  const x = (o.x + .5) * s, y = (o.y + .5) * s, open = o.state === 'opened';
+  ctx.save(); try {
+    ctx.fillStyle = '#3b2a22'; ctx.fillRect(x - s * .36, y - s * .16, s * .58, s * .3); // the cart bed, on its side
+    ctx.fillStyle = '#6a4a36'; for (let i = 0; i < 3; i++) ctx.fillRect(x - s * .34, y - s * .14 + i * s * .09, s * .54, s * .06); // its planks
+    ctx.strokeStyle = '#2a1d18'; ctx.lineWidth = Math.max(1.5, s * .05); ctx.beginPath(); ctx.arc(x + s * .26, y - s * .12, s * .13, 0, TAU); ctx.stroke(); // the wheel, up
+    ctx.beginPath(); for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3; ctx.moveTo(x + s * .26 - Math.cos(a) * s * .13, y - s * .12 - Math.sin(a) * s * .13); ctx.lineTo(x + s * .26 + Math.cos(a) * s * .13, y - s * .12 + Math.sin(a) * s * .13); } ctx.stroke();
+    ctx.fillStyle = open ? L.wineDeep : L.wine; ctx.beginPath(); ctx.moveTo(x - s * .36, y - s * .16); ctx.lineTo(x - s * .1, y - s * .16); ctx.lineTo(x - s * .16, y + s * .24); ctx.lineTo(x - s * .4, y + s * .2); ctx.closePath(); ctx.fill(); // the cloth
+    for (let i = 0; i < (open ? 2 : 4); i++) { const ax = x - s * .2 + i * s * .13, ay = y + s * .26 + (i % 2) * s * .05; ctx.fillStyle = L.glass; ctx.fillRect(ax - s * .03, ay - s * .06, s * .06, s * .1); ctx.fillStyle = L.blood; ctx.fillRect(ax - s * .02, ay - s * .01, s * .04, s * .04); } // spilled ampoules
+    if (!open) { ctx.fillStyle = '#2a262c'; ctx.fillRect(x + s * .02, y + s * .2, s * .3, s * .05); ctx.strokeStyle = L.rose; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x + s * .3, y + s * .12); ctx.lineTo(x + s * .22, y + s * .22); ctx.lineTo(x + s * .3, y + s * .32); ctx.stroke(); } // the Injector, waiting
+  } finally { ctx.restore(); }
+}
+export function drawInjectorCartIcon(ctx, x, y, size) { drawInjectorCart(ctx, { x: x / size - .5, y: y / size - .5, state: 'closed' }, size); }
 export function drawBladeIcon(ctx, x, y, size) {
   ctx.save(); try { drawBladeShape(ctx, x - size * .32, y + size * .3, -Math.PI / 4, size * 1.25, .62, 0, .7); } finally { ctx.restore(); }
 }
@@ -285,4 +301,22 @@ export const BLADE_SHRINE_MODEL = (() => { const a = [], b = [], c = [];
   box(a, -.34, .34, -.22, .22, 0, .3, hex('#3b3438')); box(b, -.2, .2, -.14, .14, .3, .34, hex(L.wine));
   box(c, -.28, .2, -.02, .02, .36, .38, hex(L.garnet)); box(c, .2, .27, -.03, .03, .35, .39, hex(L.bone)); box(c, .1, .14, .1, .14, .3, .46, hex(L.glass));
   return f([mesh(a), mesh(b), mesh(c)]); })();
+// The overturned cart in Close View (+x along the cart, +z up; tile units): tipped on its side, its floor stands up as a wall of
+// planks, its two side boards lie one on the ground and one up top, an open box facing -y whose load has spilled out: a wine cloth
+// over the top board, blood-glass ampoules in the grass and the Injector among them; a spoked wheel stands off the far side and the
+// shafts stick out behind. Wood and spilled glass, where the reliquary is a stone table and a basin.
+export const INJECTOR_CART_MODEL = (() => { const a = [], b = [], c = [], d = [], K = 1.3;
+  const box = (o, x0, x1, y0, y1, z0, z1, col) => { [x0, x1, y0, y1, z0, z1] = [x0 * K, x1 * K, y0 * K, y1 * K, z0 * K, z1 * K]; quad(o, [x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], col); quad(o, [x1, y1, z0], [x0, y1, z0], [x0, y1, z1], [x1, y1, z1], col);
+    quad(o, [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1], col); quad(o, [x0, y1, z0], [x0, y0, z0], [x0, y0, z1], [x0, y1, z1], col); quad(o, [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], col); };
+  const W = hex('#6a4a36'), D = hex('#3b2a22'), I = hex('#2a1d18');
+  box(a, -.4, .3, -.02, .03, 0, .42, D); for (const z of [.1, .21, .32]) box(b, -.39, .29, -.035, -.02, z, z + .015, I); // the floor, standing, and its plank seams
+  box(a, -.4, .3, -.34, -.02, 0, .03, W); box(a, -.4, .3, -.34, -.02, .39, .42, W); box(a, -.4, -.37, -.34, -.02, .03, .39, W); // the side boards and the tail
+  for (let k = 0; k < 8; k++) { const a0 = k * Math.PI / 4, a1 = (k + 1) * Math.PI / 4, r = .19 * K, cx = -.02 * K, cy = .06 * K, cz = .22 * K, p = (aa, rr, y) => [cx + Math.cos(aa) * rr, y, cz + Math.sin(aa) * rr];
+    quad(c, p(a0, r, cy), p(a1, r, cy), p(a1, r - .04 * K, cy), p(a0, r - .04 * K, cy), I); quad(c, p(a0, r - .04 * K, cy + .02), p(a1, r - .04 * K, cy + .02), p(a1, r, cy + .02), p(a0, r, cy + .02), I); } // the wheel
+  box(c, -.03, .0, .04, .08, .06, .38, I); box(c, -.18, .14, .04, .08, .205, .235, I); // two spokes
+  box(c, .3, .72, -.01, .02, .06, .09, W); box(c, .3, .72, -.01, .02, .32, .35, W); // the shafts
+  quad(d, [-.3, -.36, .43], [.2, -.36, .43], [.24, -.52, .0], [-.32, -.5, .0], hex(L.wine)); quad(d, [.2, -.36, .43], [-.3, -.36, .43], [-.32, -.5, .0], [.24, -.52, .0], hex(L.wine)); // the cloth, both faces
+  for (let i = 0; i < 4; i++) { const x = -.28 + i * .13, y = -.6 - (i % 2) * .08; box(d, x, x + .06, y, y + .06, 0, .11, hex(L.glass)); box(d, x + .01, x + .05, y + .01, y + .05, .02, .07, hex(L.blood)); } // spilled ampoules
+  box(d, .02, .32, -.78, -.72, 0, .05, hex('#2a262c')); box(d, .26, .29, -.9, -.6, .01, .04, hex(L.rose)); // the Injector on the grass
+  return f([mesh(a), mesh(b), mesh(c), mesh(d)]); })();
 export const meshTriangles = (parts) => { let n = 0; for (const p of parts) n += p.mesh.length / 27; return n; };
