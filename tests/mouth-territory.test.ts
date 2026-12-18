@@ -170,5 +170,5 @@ test('the Atlas Territory overlay is off by default, kept per device, and draws 
   assert.equal((main.match(/drawAtlasTerritory\(w,h,cell\);/g) || []).length, 2, 'drawn in the section and the world view');
   assert.ok(!/ATLAS_LAYERS=\[[^\n]*territory/i.test(main), 'not one of the layers All on turns on');
   assert.match(main, /localStorage\.setItem\(ATLAS_TERRITORY_KEY,territoryOverlay\?"1":"0"\)/, 'kept per device');
-  assert.match(read('../src/menu-journal.ts'), /\["territory",\["Territory \(Atlas button\)","Off until you turn it on\./);
+  assert.match(read('../src/menu-journal.ts'), /\["territory","Territory \(Atlas button\)","Off until you turn it on\./);
 });
