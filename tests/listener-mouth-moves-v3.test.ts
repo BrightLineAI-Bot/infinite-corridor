@@ -162,6 +162,7 @@ function timsSave() {
 
 test("Tim's journey migrates cleanly: the Listener v2 owed him still returns at relay 53, and the Mouth first moves at relay 57", () => {
   const raw = timsSave(); delete raw.farArray.cycle; delete raw.farArray.v3At; delete raw.farArray.moveAt;
+  raw.relayNetwork.mouthRule = 3; // pinned to the v3 placement rule (a journey loaded unpinned takes MOUTH v4: tests/mouth-territory.test.ts)
   const s = reload(raw), f = s.farArray;
   assert.deepEqual([f.cycle, f.moveAt, f.v3At], [3, 57, { relays: 52, mouth: 3 }]);
   assert.deepEqual([f.gate, f.toNext, f.listeners, f.atMouth, f.quiet, f.moves, f.relaysAt, f.returns], [4, 2, 5, 2, true, false, 48, 1], 'nothing else changes on load');
