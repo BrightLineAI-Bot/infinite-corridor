@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — The hunt board
+## Release 1324 — The hunt board
 
 Tim, 2026-12-18: "after you make it past the 1,000 mark... specific hunts for specific monsters, Monster Hunter style": the Wayfarer calls on a creature known from the Bestiary and hunts it, the ordinary creatures and the world beasts alike. It complements the Skyway's Divine Challenges (what the sky sends) by being about one creature you have studied.
 
