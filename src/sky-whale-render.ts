@@ -91,7 +91,7 @@ function drawHull(ctx, e, t, reduce) {
   if (!bellyShows && !bayOut) drawKeel(ctx, lw, t);
   // the hull's faces turned toward the viewer
   hullPoints(); hullFaces(ctx); hullOutline(ctx, lw);
-  drawSeams(ctx, lw); drawRail(ctx, lw, rightNear, t); drawPanels(ctx, t, lw);
+  drawSeams(ctx, lw); drawPatches(ctx, lw); drawRail(ctx, lw, rightNear, t); drawPanels(ctx, t, lw);
   drawHead(ctx, e, lw, rightNear, t);
   if (bellyShows || bayOut) drawKeel(ctx, lw, t);
   drawFluke(ctx, lw, false);
@@ -150,6 +150,15 @@ function drawSeams(ctx, lw) {
       if (!faces(f, jj)) { on = false; continue; } if (!on) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); on = true; }
     ctx.stroke(); }
 }
+// Old repairs on the envelope: a few stitched patches of fresher hide, each on the faces shown (a hide that has been patched for years).
+const PATCHES = Object.freeze([[.95, .82, .3], [-.7, .6, -.45], [.15, .97, .15], [-1.4, .7, .5]]);
+function drawPatches(ctx, lw) {
+  for (const [f, sn, cs] of PATCHES) { sectionAt(f, SEC); const k = Math.hypot(sn, cs) || 1, ct = cs / k, st = sn / k, j = Math.round(((Math.atan2(st, ct) + Math.PI / 2) / TAU) * NT - .5 + NT) % NT; if (!faces(f, j)) continue;
+    let n = 0; for (const [df, da] of [[-.22, -.18], [.22, -.2], [.24, .16], [-.2, .2]]) { const a = Math.atan2(st, ct) + da, p = bodyScr(f + df, SEC.rr * Math.cos(a) * 1.01, SEC.uc + SEC.ru * Math.sin(a) * 1.01); PATCH[n++] = p.x; PATCH[n++] = p.y; }
+    ctx.beginPath(); ctx.moveTo(PATCH[0], PATCH[1]); for (let i = 2; i < 8; i += 2) ctx.lineTo(PATCH[i], PATCH[i + 1]); ctx.closePath(); ctx.fillStyle = "rgba(226,196,140,.55)"; ctx.fill();
+    dashSet(ctx, S_ * .035, S_ * .04); ctx.strokeStyle = C.seam; ctx.lineWidth = Math.max(1, lw * .8); ctx.stroke(); ctx.setLineDash?.(NO_DASH); }
+}
+const PATCH = new Float64Array(8);
 // Whether the face nearest (f, ring j) is shown.
 function faces(f, j) { let i = 0; while (i < NS - 2 && STF[i + 1] < f) i++; return !!FACE[i * NT + j]; }
 // The pewter rail where envelope meets hide, with its glowing portholes, on the flank toward the viewer (and the far one's line over the top).
@@ -257,7 +266,7 @@ function hull(pts, n) {
 // The Great Bomb (the Hushfall): a plump finned iron-blue bomb with a glowing teal band, its nose round, an ivory ring tail; `drogue`
 // 0..1 a little parachute fluttering above it as it falls. (x, y) its centre on screen, `u` pixels a tile.
 export function drawGreatBomb(ctx, x, y, u, yaw, drogue, t) {
-  const L2 = .62 * u, R = .27 * u, c = Math.cos(yaw), s2 = Math.sin(yaw) * SQ;
+  const L2 = .85 * u, R = .36 * u, c = Math.cos(yaw), s2 = Math.sin(yaw) * SQ;
   if (drogue > .02) { const dy = -L2 * 1.5 - u * .45 * drogue, sway = Math.sin(t * 7) * u * .06; ctx.strokeStyle = "rgba(60,50,40,.7)"; ctx.lineWidth = Math.max(1, u * .015); ctx.beginPath(); ctx.moveTo(x - R * .6, y - L2 * .7); ctx.lineTo(x + sway - u * .3, y + dy + u * .12); ctx.moveTo(x + R * .6, y - L2 * .7); ctx.lineTo(x + sway + u * .3, y + dy + u * .12); ctx.stroke();
     ctx.fillStyle = C.drogue; ctx.beginPath(); ctx.ellipse(x + sway, y + dy + u * .1, u * .36 * drogue, u * .16, 0, Math.PI, TAU); ctx.fill(); ctx.strokeStyle = C.bombBand; ctx.lineWidth = Math.max(1, u * .03); ctx.stroke(); }
   // nose down: tail fins above, the body, the band, the nose below

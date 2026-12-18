@@ -286,8 +286,8 @@ const RUN = {
   whaleSwoop(e, r, w, T, d, dt) { const a = A_("whaleSwoop"), C = S.swoop, p = w.player;
     if (r.phase === "windup") { steer(e, w, e.x + d.lx * 6, e.y + d.ly * 6, S.fly.slow * .6, S.fly.turn * 3, dt); e.whalePitch = ease(e.whalePitch, .32, dt * 3); e.whaleJaw = ease(e.whaleJaw, .7, dt * 3); if (r.mt <= 0) { d.k = 0; toPhase(r, "active", d.len / C.speed + .15); } return; }
     if (r.phase === "active") { const h = whaleHeading(e); h.x = d.lx; h.y = d.ly; const step = Math.min(C.speed * dt, Math.max(0, d.len - d.k)); d.k += step; e.x = clamp(e.x + d.lx * step, S.fly.inset, bounds(w)); e.y = clamp(e.y + d.ly * step, S.fly.inset, bounds(w));
-      easeAlt(e, S.alt.low, S.alt.dive, dt); e.whalePitch = ease(e.whalePitch, .12, dt * 4); e.whaleBank = ease(e.whaleBank, 0, dt * 4);
-      if (!d.hit && p.hp > 0 && (Number(e.whaleAlt) || 0) < S.alt.reach + .3 && hyp(p.x - e.x, p.y - e.y) <= C.width + .25) { d.hit = true; if (w.hurt(e, whaleDmg(e, w, "whaleSwoop"), { source: "whaleSwoop" })) { const m = hyp(p.x - e.x, p.y - e.y) || 1; w.throwPlayer?.(e, { x: (p.x - e.x) / m, y: (p.y - e.y) / m }, 1.2); } }
+      easeAlt(e, S.alt.low, S.alt.dive, dt); settleHigh(e); e.whalePitch = ease(e.whalePitch, .12, dt * 4); e.whaleBank = ease(e.whaleBank, 0, dt * 4);
+      if (!d.hit && p.hp > 0 && (Number(e.whaleAlt) || 0) <= S.alt.reach && hyp(p.x - e.x, p.y - e.y) <= C.width + .25) { d.hit = true; if (w.hurt(e, whaleDmg(e, w, "whaleSwoop"), { source: "whaleSwoop" })) { const m = hyp(p.x - e.x, p.y - e.y) || 1; w.throwPlayer?.(e, { x: (p.x - e.x) / m, y: (p.y - e.y) / m }, 1.2); } }
       const rv = whaleRival(e, w); if (rv && !d.fired && rv.id !== e.whaleAllyOf && hyp(rv.x - e.x, rv.y - e.y) <= C.width + (Number(rv.bodyRadius) || .5)) { d.fired = 1; w.hurtCreature?.(e, rv, whaleDmg(e, w, "whaleSwoop")); }
       if (r.mt <= 0 || d.k >= d.len) { clearMoveMarks(e); e.whaleJaw = 0; toPhase(r, "recover", .01); } return; }
   },
