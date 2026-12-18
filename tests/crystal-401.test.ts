@@ -30,5 +30,7 @@ test('it dodges less and staggers sooner', () => {
 });
 
 test('found Watcher\'s Daises are drawn on the dungeon map', () => {
-  const src = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8'); assert.match(src, /const colors=\{warpDais:"#c9a6ff"/); assert.match(src, /o\.kind==="warpDais"/);
+  const src = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8'), view = readFileSync(new URL('../src/atlas-view.ts', import.meta.url), 'utf8');
+  // 2026-12-18 (an accurate Map key): the dungeon map's colours and marks are atlas-view.ts DUNGEON_MAP_COLORS and drawDungeonMapMark
+  assert.match(view, /DUNGEON_MAP_COLORS = Object\.freeze\(\{ warpDais: "#c9a6ff"/); assert.match(view, /kind === "warpDais"/); assert.match(src, /const colors=DUNGEON_MAP_COLORS;/); assert.match(src, /o\.kind==="warpDais"/);
 });
