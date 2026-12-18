@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — The hunt board: only real creatures are hunted
+## Release 1325 — The hunt board: only real creatures are hunted
 
 **CODE:** `src/hunts.ts` `normActive` keeps an active hunt only when its `kind` is an own key of `MONSTER_PACK` or `WORLD_BEASTS`. Release 1324's review found that a hand-edited `save.hunts.active.kind` of `"__proto__"` or `"constructor"` reached `createCombatant` in `loadArea` and threw, so the journey could not start.
 
