@@ -3,7 +3,7 @@ import { COMPASS_LOOK, COMPASS_EFFECT_TRIANGLES, COMPASS_EFFECT_SLOTS, compassEf
 import { compassLift } from './architects-compass.ts';
 import { hypot2, hypot3 } from './close-view-mesh.ts'; // Math.hypot without its per-call garbage, bit-identical (phone performance audit, 2026-12-12)
 import { GREATBOW_LOOK, GREATBOW_EFFECT_TRIANGLES, GREATBOW_EFFECT_SLOTS, GREATBOW_NOCK_TRIANGLES, greatbowEffectPlan, greatbowEffectBudget, writeGreatbowEffectSlot, writeGreatbowNock, greatbowDrawState, greatbowHeldProfile } from './greatbow-view.ts'; // the Greatbow (2026-12-09)
-import { mireUnder } from "./beast-passive-run.ts"; // Mire Walk (Tim, 2026-12-12)
+import { mireUnder, passiveOn } from "./beast-passive-run.ts"; // Mire Walk (Tim, 2026-12-12)
 import { moonbeamHeldProfile, MOONBEAM_NATIVE_GEAR_TRIANGLES, MOONBEAM_EFFECT_TRIANGLES, MOONBEAM_EFFECT_SLOTS, moonbeamEffectPlan, moonbeamEffectBudget, writeMoonbeamEffectSlot, MOONBEAM_TRAIL_TRIANGLES, MOONBEAM_CLOSE_VIEW_DY, createMoonbeamTrail, moonbeamTrailActive, recordMoonbeamTrail, writeMoonbeamTrail } from './moonbeam-view.ts';
 import { weaponArtCharge, javelinInFlight, artWrath } from "./weapon-arts.ts"; // weapon arts (2026-11-13): the Close View charge pose; the pike gone from her hands while the javelin flies
 import { rangedWeapon, PRIMARY_CARRY_MODEL, primaryCarryKind, isBendersGourd, activeSkill } from './items.ts'; // activeSkill: Double Major's either slot
@@ -67,7 +67,7 @@ import { lanternReach, lanternNightReach } from "./spell-slots.ts"; // the Lante
 import { cloudLight, sampleCloudDance } from "./cloudfront.ts"; // the Cloudfront (2026-12-04): a bolt briefly brightens the scene
 import { atlasCarryLight } from "./atlas-stone.ts"; // the Atlas Stone carried overhead lights the way (round 2)
 import { OUTDOOR, outdoorScene, outdoorInsideHouse, outdoorTreeObject, outdoorPropObject, propScene, outdoorRelief, outdoorSurfaceZ, outdoorLightning, LIGHTNING, outdoorRoofZ, outdoorRoofTopAt, OUTDOOR_FLOATS, outdoorTowerAir, outdoorMoodId } from "./close-view-outdoor.ts";
-import { CLOSE_VIEW_POLISH, smoothDamp, softTilt, recentreStep, fadeToward, smoothstep01, crossfadeAlpha, inertiaRelease, inertiaDecay, inertiaTravel } from "./close-view-polish.ts"; // the polish pass (2026-11-19): smooth pitch, zoom, recentre, fades, cross-fades and hit-stop
+import { CLOSE_VIEW_POLISH, CLOSE_VIEW_FEEL, feelRamp, landDip, smoothDamp, softTilt, recentreStep, fadeToward, smoothstep01, crossfadeAlpha, inertiaRelease, inertiaDecay, inertiaTravel } from "./close-view-polish.ts"; // the polish pass (2026-11-19): smooth pitch, zoom, recentre, fades, cross-fades and hit-stop
 import { roofDeckAt, roofDeckById } from "./roof-decks.ts"; // roof decks: the Wayfarer on a roof, the roof kept, the tap on a roof
 import { chopSpikePose, chopHornVerts, TRICERATOPS_CHOP } from "./echoes.ts"; // Triceratops Chop's spikes (drawn with the floor's decals)
 const CHOP_CV_POSE = {}, CHOP_CV_VERTS = new Float32Array(48), CHOP_CV_COLORS = Object.freeze({ horn: parseInt(TRICERATOPS_CHOP.draw.horn.slice(1), 16), flash: parseInt(TRICERATOPS_CHOP.draw.flash.slice(1), 16) });
@@ -233,7 +233,8 @@ export const CLOSE_VIEW = Object.freeze({
     // point that rides a critically damped spring of rate `follow` (per second) after the Wayfarer's feet, never more than
     // `followMax` tiles behind (a dodge or a knock-back is followed, not jumped to); `followSnap` tiles or more away (a fall, a
     // teleport) it is there at once
-    follow: 16, followMax: .45, followSnap: 3,
+    // The game-feel pass (2026-12-18): the rate and the bound are CLOSE_VIEW_FEEL.camera's (16 and .45 before it: all but locked).
+    follow: CLOSE_VIEW_FEEL.camera.follow, followMax: CLOSE_VIEW_FEEL.camera.followMax, followSnap: 3,
     // version 5 (Tim: "where we're tearing through the walls"): the line from the Wayfarer's chest to the camera is kept clear
     // of walls (probed every `sightStep` tiles, `sightPad` tiles to either side): the boom's spring is pulled in to where that
     // line clears before any wall can come between. `hardPad`: nearer a wall than this the camera is never put (cut at once;
@@ -1428,11 +1429,11 @@ function turnCamera(g, now) {
   // Consume it once before the direct-paused fallback, so observed pauses cannot shift clocks twice.
   const pausedTotal = Number(g.presentationPausedMs) || 0, held = Math.max(0, pausedTotal - CAM.pausedTotal);
   CAM.pausedTotal = pausedTotal;
-  if (held > 0) { CAM.panAt += held; CAM.qtAt += held; if (CAM.qtT0 >= 0) CAM.qtT0 += held; CAM.pausedAt = NaN; CAM.lastNow = now; }
+  if (held > 0) { CAM.panAt += held; CAM.qtAt += held; FEEL.landAt += held; if (CAM.qtT0 >= 0) CAM.qtT0 += held; CAM.pausedAt = NaN; CAM.lastNow = now; }
   // Camera time stops with the game, including a pending quick turn and the manual-look grace period.
   // Keep the wall clock current so unpausing cannot fast-forward a spring or infer a burst of travel.
   if (g.paused) { if (!Number.isFinite(CAM.pausedAt)) CAM.pausedAt = CAM.lastNow || now; CAM.lastNow = now; CAM.dt = 0; return; }
-  if (Number.isFinite(CAM.pausedAt)) { const held = Math.max(0, now - CAM.pausedAt); CAM.panAt += held; CAM.qtAt += held; if (CAM.qtT0 >= 0) CAM.qtT0 += held; CAM.pausedAt = NaN; CAM.lastNow = now; }
+  if (Number.isFinite(CAM.pausedAt)) { const held = Math.max(0, now - CAM.pausedAt); CAM.panAt += held; CAM.qtAt += held; FEEL.landAt += held; if (CAM.qtT0 >= 0) CAM.qtT0 += held; CAM.pausedAt = NaN; CAM.lastNow = now; }
   const P = CLOSE_VIEW.crescent, p = g.player, dt = CAM.lastNow ? Math.max(0, Math.min(.1, (now - CAM.lastNow) / 1000)) : 0, dx = p.x - CAM.lastX, dy = p.y - CAM.lastY;
   CAM.lastNow = now; CAM.lastX = p.x; CAM.lastY = p.y; CAM.dt = dt;
   if (dt <= 0) return;
@@ -1517,6 +1518,14 @@ export function closeViewPan(dx, dy, now = 0) {
   const P = CLOSE_VIEW.crescent, a = (Number(dx) || 0) * P.yaw; CAM.recentre = NaN; CAM.targetRecentre = false; CAM.centeredRear = false; CAM.yawV = 0;
   CAM.yaw = wrap(CAM.yaw + a); CAM.inputYaw = wrap(CAM.inputYaw + a);
   const PR = closeViewPitchRange(); CAM.pitchUser = softTilt(CAM.pitchUser, (Number(dy) || 0) * P.pitch, PR[0], PR[1], CLOSE_VIEW_POLISH.drag.softTiltDeg * DEG); CAM.panAt = now; // the polish pass: the tilt slows into its limits (soft), never a hard stop // 2026-11-18: the orbit's whole sphere (CLOSE_VIEW.camera.orbit)
+}
+// A controller's right stick (input.ts padLook, already shaped; CLOSE_VIEW_FEEL.pad): turns the view `lookYawDeg` and tilts it
+// `lookPitchDeg` degrees a second at full tilt, as a drag would (right turns right; up looks up), over `dt` seconds of play. Locked
+// on, the lock owns the view (nothing). Returns true when it turned the view.
+export function closeViewPadLook(g, x, y, dt, now = 0) {
+  const P = CLOSE_VIEW_FEEL.pad, K = CLOSE_VIEW.crescent; x = Number(x) || 0; y = Number(y) || 0;
+  if (!(dt > 0) || (!x && !y) || !g || g.paused || g.lockedTarget?.() || !closeViewShowing(g)) return false;
+  const t = Math.min(.1, dt); closeViewPan(x * P.lookYawDeg * DEG * t / K.yaw, y * P.lookPitchDeg * DEG * t / K.pitch, now); return true;
 }
 // A double tap on the crescent: the camera goes back behind the Wayfarer (the way they last faced or walked).
 export function closeViewPlayerFacingYaw(g, now = 0, baseYaw = NaN, { phase = null, importedReady = null } = {}) {
@@ -1809,6 +1818,66 @@ function clearanceOffset(g, fx, fy, ax, ay, centered, dt, mix) {
   return CAM.rigActive ? d : 0;
 }
 
+// ------------------------------------------------------------------------------------------------ the game-feel pass
+// CLOSE_VIEW_FEEL (close-view-polish.ts; Tim, 2026-12-18): what Close View adds to how the Wayfarer moves and is followed. FEEL holds
+// the eased stick (vx, vy) and its clock (at: the last step's time, map: the floor it ran on), a buffered Jump's press time (bufAt),
+// the camera's travel lead (leadX/Y and their speeds) and the landing dip's clock (landAt, landAmp; airUntil: the jump in the air;
+// fallSeen: the fall landing already dipped for). Runtime only (never saved): a reload or a new floor starts the stick as held.
+const FEEL = { vx: 0, vy: 0, at: NaN, map: null, bufAt: -1e9, g: null, leadX: 0, leadY: 0, leadVX: 0, leadVY: 0, landAt: -1e9, landAmp: 0, airUntil: 0, fallSeen: NaN, landMap: null, dip: 0 };
+function feelLeadReset() { FEEL.leadX = FEEL.leadY = FEEL.leadVX = FEEL.leadVY = 0; }
+function feelReset() { FEEL.vx = FEEL.vy = 0; FEEL.at = NaN; FEEL.map = null; FEEL.bufAt = -1e9; feelLeadReset(); FEEL.landAt = -1e9; FEEL.landAmp = 0; FEEL.airUntil = 0; FEEL.fallSeen = NaN; FEEL.landMap = null; FEEL.dip = 0; }
+// The camera's lead (CLOSE_VIEW_FEEL.camera.lead): the follow point eases toward `time` seconds of the low-passed travel (CAM.head,
+// tiles a second) ahead of the feet, at most `max`; locked on or in Look mode the framing is theirs (no lead); a wall in the way
+// halves it, then takes it away (the follow point never stands in or behind a wall). Two wall probes a frame at most; no allocation.
+function feelLead(g, tx, ty, dt, reduce) {
+  const L = CLOSE_VIEW_FEEL.camera.lead, k = reduce ? L.reducedScale : 1, cap = L.max * k;
+  let wx = CAM.headX * L.time * k, wy = CAM.headY * L.time * k; const m = hypot2(wx, wy);
+  if (!(m > 1e-4) || LOOK.on || CAM.lockId) wx = wy = 0; else if (m > cap) { wx *= cap / m; wy *= cap / m; }
+  if ((wx || wy) && (camWall(g.map, tx + wx, ty + wy) || !sightTo(g.map, tx, ty, tx + wx, ty + wy))) { wx *= .5; wy *= .5; if (camWall(g.map, tx + wx, ty + wy)) wx = wy = 0; }
+  smoothDamp(FEEL, "leadX", "leadVX", wx, L.tau, dt); smoothDamp(FEEL, "leadY", "leadVY", wy, L.tau, dt);
+}
+// The landing's weight (CLOSE_VIEW_FEEL.camera.land): how far the view dips this frame (tiles, >= 0). An ordinary jump's landing (its
+// jumpUntil passing with no fall or glide to follow) or a fall's (game.fallLanded, its drop) starts a dip; the clock stops while
+// paused (turnCamera shifts landAt by the pause). Reduced Motion: nothing (no camera bob). Presentation only.
+function feelLand(g, now, reduce) {
+  const Ld = CLOSE_VIEW_FEEL.camera.land, clock = g.paused && Number.isFinite(g.pauseStarted) ? g.pauseStarted : now, fl = g.fallLanded;
+  if (FEEL.landMap !== g.map) { FEEL.landMap = g.map; FEEL.airUntil = 0; FEEL.landAt = -1e9; FEEL.fallSeen = fl?.at; }
+  const ju = Number(g.jumpUntil) || 0;
+  if (ju > clock) FEEL.airUntil = ju;
+  else if (FEEL.airUntil > 0) { if (!g.fall && !g.glide && !g.droneLift) { FEEL.landAt = FEEL.airUntil; FEEL.landAmp = Ld.jump; } FEEL.airUntil = 0; }
+  if (fl && Number.isFinite(fl.at) && fl.at !== FEEL.fallSeen) { FEEL.fallSeen = fl.at; FEEL.landAt = Math.min(clock, fl.at); FEEL.landAmp = Math.min(Ld.max, Math.max(Ld.jump, (Number(fl.drop) || 0) * Ld.perLevel)); }
+  return (FEEL.dip = reduce ? 0 : landDip(clock - FEEL.landAt, FEEL.landAmp));
+}
+// Could a Jump pressed now, in the last of an ordinary jump, wait for the landing (CLOSE_VIEW_FEEL.jump.bufferMs)? Not when Jump in
+// the air does something of its own: the glider (a great tree's canopy), the drone's booster, the suit's boost, Auger Leap's
+// second jump, a wall's hold, a plunge.
+function jumpBufferable(g) {
+  return !g.glide && !g.fall && !g.wallCling && !g.droneLift && !g.plunge && !g.mechUp?.() && !g.droneUp?.() && !(g.save?.glider && g.map?.canopy) && !passiveOn(g.save, "ironCroc");
+}
+// The feel pass on the simulation's input, Close View only: main.ts and the Proving Ground call it after closeViewSteer has turned the
+// stick (it does nothing unless that step was steered), once a fixed step at that step's time, and closeViewUnsteer puts the stick
+// back after Game.update as before. It (1) keeps a Jump pressed in the last `bufferMs` of an ordinary jump and makes it on the
+// landing; (2) lets Game.update take a Jump `coyoteMs` into a fall begun by walking off a ledge (game.closeViewCoyoteMs, set for
+// this step only); (3) eases the steered stick (feelRamp), except on a step with an action press, which takes the stick as held.
+// A gap between steps longer than `gapSec` (a pause) counts as one step, so a paused journey resumes exactly as it would have gone on;
+// a new floor or a reload starts from the stick as held. Returns true when it ran. No allocation.
+export function closeViewFeel(g, state, now) {
+  if (!CAM.steered || !state || !g?.player || g.paused) return false;
+  const M = CLOSE_VIEW_FEEL.move, J = CLOSE_VIEW_FEEL.jump, clock = Number(now); if (!Number.isFinite(clock)) return false;
+  let dt = FEEL.map === g.map && Number.isFinite(FEEL.at) ? (clock - FEEL.at) / 1000 : NaN;
+  if (!(dt >= 0)) { FEEL.vx = Number(state.x) || 0; FEEL.vy = Number(state.y) || 0; FEEL.bufAt = -1e9; dt = 0; }
+  else if (dt > M.gapSec) { if (FEEL.bufAt > -1e8) FEEL.bufAt += clock - FEEL.at - 1000 / 60; dt = 1 / 60; }
+  FEEL.at = clock; FEEL.map = g.map; FEEL.g = g; g.closeViewCoyoteMs = J.coyoteMs;
+  const air = clock < (Number(g.jumpUntil) || 0);
+  if (state.jump) { if (air && g.jumpUntil - clock <= J.bufferMs && jumpBufferable(g)) { state.jump = false; FEEL.bufAt = clock; } else FEEL.bufAt = -1e9; }
+  else if (FEEL.bufAt > -1e8) { if (clock - FEEL.bufAt > J.bufferMs) FEEL.bufAt = -1e9; else if (!air && !g.fall && !g.glide && !g.wallCling) { state.jump = true; FEEL.bufAt = -1e9; } }
+  const act = state.attack || state.dodge || state.jump || state.tool || state.spell || state.spell2 || state.spell3 || state.utility;
+  if (act || dt === 0) { FEEL.vx = Number(state.x) || 0; FEEL.vy = Number(state.y) || 0; } else feelRamp(FEEL, Number(state.x) || 0, Number(state.y) || 0, dt, M);
+  state.x = FEEL.vx; state.y = FEEL.vy; return true;
+}
+// For tests: the eased stick and a buffered Jump's press time (copies).
+export function closeViewFeelState() { return { vx: FEEL.vx, vy: FEEL.vy, bufAt: FEEL.bufAt, leadX: FEEL.leadX, leadY: FEEL.leadY, landAt: FEEL.landAt, landAmp: FEEL.landAmp, dip: FEEL.dip }; }
+
 // Turn a stick (or keys) into world movement, camera-relative: pushing up walks the way the view looks. The basis is latched
 // for the gesture against the view's slow automatic chase (the assist turns toward where you already walk; a basis that
 // followed it would bend the walk into a spiral), but follows every turn you or a command make: a pan turns it at once, and
@@ -1857,10 +1926,10 @@ export function closeViewSteer(g, state, now = NaN) {
   if (pull) { wx += fx * pull * mag; wy += fy * pull * mag; const k = mag / hypot2(wx, wy); wx *= k; wy *= k; } // same speed, bent toward (or away from) the foe
   CAM.sx = sx; CAM.sy = sy; CAM.stickYaw = idle ? NaN : Math.atan2(wy, wx); state.x = wx; state.y = wy; CAM.steered = true; return true;
 }
-export function closeViewUnsteer(state) { if (CAM.steered && state) { state.x = CAM.sx; state.y = CAM.sy; } CAM.steered = false; }
+export function closeViewUnsteer(state) { if (CAM.steered && state) { state.x = CAM.sx; state.y = CAM.sy; } CAM.steered = false; if (FEEL.g) { FEEL.g.closeViewCoyoteMs = 0; FEEL.g = null; } }
 export function closeViewCamera() { return { orbit: orbitOn(), orbitRadius: CAM.orbitR, zoomScale: ORBIT_FRAME.scale, indoorOrbit: ORBIT_FRAME.indoor, elevation: CAM.orbitElev, yaw: CAM.yaw, inputYaw: CAM.inputYaw, distance: CAM.shown, anchorZ: CAM.zA, x: CAM.cx, y: CAM.cy, height: CAM.hc, shoulder: CAM.shoulder, rigOffset: CAM.rigOffset, pitch: Math.atan2(CAM.sinP, CAM.cosP), pitchUser: CAM.pitchUser, lockId: CAM.lockId, centeredRear: CAM.centeredRear, targetRecentre: CAM.targetRecentre, bodyYaw: CAM.bodyYaw, bodyDesiredYaw: CAM.bodyDesiredYaw, bodyTransient: CAM.bodyTransient, valid: CAM.valid, drawn: CAM.drawn }; }
 export const closeViewWallAt = (map, x, y) => wallAt(map, x, y); // for tests: is (x, y) inside a wall (or off the floor)?
-export function resetCloseViewCamera() { XF.t0 = -1; XF.map = null; XF.drawnAt = -1e9; XF.below = XF.composite = false; REC.v = 0; CAM.fitOff = CAM.zoomS = NaN; CAM.fitOffV = CAM.zoomV = 0; CAM.threat = CAM.threatV = CAM.threatFor = CAM.threatPull = CAM.duelPull = CAM.duelPullV = 0; CAM.targetMode = false; CAM.basisHold = false; CAM.basisFollow = false; CAM.stickYaw = NaN; CAM.strafeR = NaN; CAM.strafeId = null; CAM.map = null; CAM.bodyYaw = CAM.bodyDesiredYaw = NaN; CAM.bodyTransient = false; CAM.targetRecentre = false; CAM.centeredRear = false; CAM.recentre = NaN; CAM.valid = false; CAM.drawn = false; LOOK.on = false; LOOK.want = LOOK.s = LOOK.sV = 0; LOOK.map = null; lookForget(); }
+export function resetCloseViewCamera() { feelReset(); XF.t0 = -1; XF.map = null; XF.drawnAt = -1e9; XF.below = XF.composite = false; REC.v = 0; CAM.fitOff = CAM.zoomS = NaN; CAM.fitOffV = CAM.zoomV = 0; CAM.threat = CAM.threatV = CAM.threatFor = CAM.threatPull = CAM.duelPull = CAM.duelPullV = 0; CAM.targetMode = false; CAM.basisHold = false; CAM.basisFollow = false; CAM.stickYaw = NaN; CAM.strafeR = NaN; CAM.strafeId = null; CAM.map = null; CAM.bodyYaw = CAM.bodyDesiredYaw = NaN; CAM.bodyTransient = false; CAM.targetRecentre = false; CAM.centeredRear = false; CAM.recentre = NaN; CAM.valid = false; CAM.drawn = false; LOOK.on = false; LOOK.want = LOOK.s = LOOK.sV = 0; LOOK.map = null; lookForget(); }
 // ------------------------------------------------------------------------------------------------ Look mode (CLOSE_VIEW.camera.look)
 // Runtime only: nothing here is saved, and a reload starts with it off. `s` is the eased zoom, `want` the asked one; the subject
 // (`key`: its game object, null for the Wayfarer) and its aim point (tx, ty, tz, eased) are chosen after each frame's actors are
@@ -2647,9 +2716,11 @@ export function renderCloseView(ctx, g, w, h, now, baseRender, mix = 1) {
   // the camera for this frame. Version 4: the boom hangs from the follow point (CLOSE_VIEW.camera.follow), not the feet
   let fx = Math.cos(CAM.yaw), fy = Math.sin(CAM.yaw), rx = -fy, ry = fx; const dt = CAM.valid ? CAM.dt : 1; let followSnapped = false;
   { const tx = footX(p), ty = footY(p), off = hypot2(tx - CAM.fpx, ty - CAM.fpy);
-    if (!Number.isFinite(off) || off > C.followSnap || !CAM.valid) { CAM.fpx = tx; CAM.fpy = ty; CAM.fvx = CAM.fvy = 0; followSnapped = true; }
-    else if (CAM.dt > 0) { spring(CAM, "fpx", "fvx", tx, C.follow, CAM.dt); spring(CAM, "fpy", "fvy", ty, C.follow, CAM.dt); const ex = CAM.fpx - tx, ey = CAM.fpy - ty, el = hypot2(ex, ey); if (el > C.followMax) { CAM.fpx = tx + ex / el * C.followMax; CAM.fpy = ty + ey / el * C.followMax; } }
-    if (camWall(g.map, CAM.fpx, CAM.fpy) || !sightTo(g.map, tx, ty, CAM.fpx, CAM.fpy)) { CAM.fpx = tx; CAM.fpy = ty; CAM.fvx = CAM.fvy = 0; } }
+    // the game-feel pass (CLOSE_VIEW_FEEL.camera): a softer spring (less with Reduced Motion) after a point that leads the travel
+    const CF = CLOSE_VIEW_FEEL.camera, rate = reduce ? CF.reducedFollow : C.follow;
+    if (!Number.isFinite(off) || off > C.followSnap || !CAM.valid) { CAM.fpx = tx; CAM.fpy = ty; CAM.fvx = CAM.fvy = 0; followSnapped = true; feelLeadReset(); }
+    else if (CAM.dt > 0) { feelLead(g, tx, ty, CAM.dt, reduce); spring(CAM, "fpx", "fvx", tx + FEEL.leadX, rate, CAM.dt); spring(CAM, "fpy", "fvy", ty + FEEL.leadY, rate, CAM.dt); const ex = CAM.fpx - tx, ey = CAM.fpy - ty, el = hypot2(ex, ey); if (el > C.followMax) { CAM.fpx = tx + ex / el * C.followMax; CAM.fpy = ty + ey / el * C.followMax; } }
+    if (camWall(g.map, CAM.fpx, CAM.fpy) || !sightTo(g.map, tx, ty, CAM.fpx, CAM.fpy)) { CAM.fpx = tx; CAM.fpy = ty; CAM.fvx = CAM.fvy = 0; feelLeadReset(); } }
   if (followSnapped && camWasValid) xfadeBegin(ctx, now, CLOSE_VIEW_POLISH.crossfade.transitionSec); // a teleport on the floor: cross-faded, not cut
   // The fixed-distance orbit (Tim, 2026-11-18; CLOSE_VIEW.camera.orbit): the camera keeps the chosen distance from the Wayfarer
   // whatever stands between; nothing pulls it in or snaps it, and walls between are cut open round the Wayfarer instead
@@ -2715,7 +2786,7 @@ export function renderCloseView(ctx, g, w, h, now, baseRender, mix = 1) {
   { const V = C.vertical, leapClock = g.paused && Number.isFinite(g.pauseStarted) ? g.pauseStarted : now, leaping = RELIEF.map === g.map && !g.fall && DECK_Z.map !== g.map && leapClock < (g.jumpUntil || 0) + V.jumpHold, tau = reduce ? V.reducedTau : leaping ? Math.min(V.tau, V.jumpTau) : V.tau, lag = CAM.zA - playerZ;
     if (!CAM.valid || followSnapped || !Number.isFinite(lag) || Math.abs(lag) >= V.snap || !(tau > 0)) { CAM.zA = playerZ; CAM.zAV = 0; }
     else { spring(CAM, "zA", "zAV", playerZ, 2 / tau, dt); const d = CAM.zA - playerZ, cap = DECK_Z.map === g.map ? Math.max(V.maxLag, V.deckLag) : V.maxLag; if (Math.abs(d) > cap) { CAM.zA = playerZ + Math.sign(d) * cap; CAM.zAV = 0; } } } // on or over a roof deck (deckFeetLift): the roof's own lag
-  const anchorZ = CAM.zA;
+  const anchorZ = CAM.zA - feelLand(g, now, reduce); // CLOSE_VIEW_FEEL.camera.land: a landing's weight (eye and aim dip together)
   // Sample the final eye, not the previous frame's position. Arches and the roof
   // remain solid even when a collision or a jump changes the camera in one frame.
   const cap = (x, y) => outdoor ? Infinity : (interiorTerrain(g.map) ? surfaceZ(g.map, x, y) : 0) + Math.min(hallHeight(g.map) - .15, archCapAt(g.map, x, y));
