@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — The Listener's Mouth: inside your territory first, near a Wayglass
+## Release 1323 — The Listener's Mouth: inside your territory first, near a Wayglass
 
 Tim, 2026-12-18 (after MOUTH v4, release 1321): the first Mouth keeps the regular rule; "the mouths don't always have to expand the territory... they can be in areas within the territory... until that area gets filled up. And then... the mouth will be started farther out"; "it's fine that the mouth is far away from the center of the cluster... as long as it's not like a 200 square walk... from the nearest... waypoint... the other rule like 40... was pretty good."
 
