@@ -15,13 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1323 (this merge, #PRNUM); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1323 (this merge, #1000); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1323 | Claude | claude/mouth-within / #PRNUM | The Listener's Mouth: inside your territory first, near a Wayglass | Merged (#PRNUM); preview follows. |
+| 1323 | Claude | claude/mouth-within / #1000 | The Listener's Mouth: inside your territory first, near a Wayglass | Merged (#1000); preview follows. |
 | 1322 | Claude | claude/injector-find / #999 | The Injector's own find site, with leads to and from the reliquary | Merging. |
 | 1321 | Claude | claude/mouth-territory / #998 | The Listener's Mouth follows your territory | Merged (#998); preview follows. |
 | 1320 | Claude | claude/bestiary-lore / #997 | World: the Bestiary's lore | Merged (#997); preview follows. |
