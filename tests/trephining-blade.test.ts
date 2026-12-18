@@ -413,5 +413,5 @@ test('every cut leads with the curved, serrated cutting edge and the spine trail
 
 test('the gear text explains the blood price, the Owed band and how Leech works with the Blade', async () => {
   const { ROW_BY_ID, howTo } = await import('../src/progression.ts'); const t = howTo(ROW_BY_ID['gear:trephining-blade']).does;
-  for (const words of ['cost your blood', 'a slash 3.5%', 'never taking you below 15%', 'striped Owed band', 'won back by hitting before it fades', 'Leech heals your wounds (the bruise band), not spent blood', 'wins back Owed']) assert.ok(t.includes(words), `${words}: ${t}`);
+  for (const words of ['cost your blood', 'a slash 3%', 'never taking you below 15%', 'striped Owed band', 'won back by hitting before it fades', 'Leech heals your wounds (the bruise band), not spent blood', 'wins back Owed']) assert.ok(t.includes(words), `${words}: ${t}`);
 });
