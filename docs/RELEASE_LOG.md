@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1320 (this merge, #997); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1321 (this merge, #998); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1321 | Claude | claude/mouth-territory / #998 | The Listener's Mouth follows your territory | Merged (#998); preview follows. |
 | 1320 | Claude | claude/bestiary-lore / #997 | World: the Bestiary's lore | Merged (#997); preview follows. |
 | 1319 | Claude | claude/map-key-accuracy / #996 | World: an accurate Map key | Merged (#996); preview follows. |
 | 1318 | Claude | claude/pad-bindings / #995 | Controller: remappable buttons | Merged (#995); preview follows. |
