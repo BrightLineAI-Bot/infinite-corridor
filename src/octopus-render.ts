@@ -1,0 +1,187 @@
+// The Aeromantle in Standard View (Tim, 2026-12-18): seen from above and a little in front, as every creature here, drawn from the shared
+// rig (octopus-rig.ts octoJoints) so the arms, the mantle, the eyes and the siphon sit exactly where the Close View body puts them. The
+// look: a crimson-violet hide shading to oxblood, a cream underside and cream sucker cups down the inside of each arm, blue-green lamp
+// spots along the arms and the mantle; the clean-tech parts in ivory and pale gold with a teal glow: the siphon's ivory nozzle and its
+// rings, the gold sucker plates on two arms, the laser arm's ivory sleeve and its amber lamp-glass lens. Big golden eyes with bar pupils
+// under heavy lids. Inflated, the mantle swells into a balloon with pale gores and a sheen. At sea what is under the water is drawn
+// dim and blue under a ring of ripples; diving, only its shadow shows. Its ground: every mark in DANGER pink while it warns, the ink
+// clouds, the Array Pulse's rings, the amber laser (a thin aim line, then the beam), the Siphon Lance's jet, bursts.
+// Arms are drawn back to front with the body at its own depth. Reads only the pose contract; nothing allocated per frame beyond canvas
+// calls (one rig store a creature, made once; module scratch otherwise). Reduced motion: no wave, sway or flicker.
+import { OCTO } from "./great-octopus.ts";
+import { octoHeading } from "./octopus-moves.ts";
+import { octoJoints, createOctoStore, mantleRadii, OCTO_JOINTS, OJ, ARM_COUNT, ARM_POINTS, OCTO_ARMS, STORE, armJoint } from "./octopus-rig.ts";
+
+const TAU = Math.PI * 2;
+export const OCTO_ART = Object.freeze({
+  hide: "#922c52", hideLight: "#c4506e", hideDark: "#4e1430", hideDeep: "#2c0a1a", belly: "#f2dcc4", bellyDark: "#c9a58c", sucker: "#f7e6d2", suckerIn: "#9a4a52",
+  lamp: "#5fe0d0", lampGlow: "rgba(95,224,208,", ivory: "#f1ead8", ivoryDark: "#b8ae96", gold: "#e3c370", goldLight: "#fff0b8", goldDark: "#9c7a32", teal: "#3fd0c8",
+  eye: "#f2c14a", eyeRing: "#7a4a12", pupil: "#14080c", lid: "#7a2240", beak: "#2a1a14", outline: "#1a0610",
+  water: "rgba(40,120,150,", ink: "#1a1026", inkEdge: "rgba(70,40,110,", laser: OCTO.laser.color, laserCore: OCTO.laser.core, laserAim: OCTO.laser.aim, jet: "#e8fbff", jetEdge: "rgba(120,220,240,",
+});
+const C = OCTO_ART;
+export const OCTO_DANGER = Object.freeze({ fill: "rgba(255,80,190,.18)", fillStrong: "rgba(255,80,190,.32)", edge: "rgba(255,130,210,.72)" });
+const D = OCTO_DANGER;
+// Its parts' sizes (tiles at scale 1): an arm's half width at its root and tip, the eye, the sucker cups, the lamps, the squash of depth.
+export const OCTO_FORM = Object.freeze({ armRoot: .19, armTip: .028, eye: .115, sucker: .028, lamp: .018, squash: .55, shadow: .9 });
+const F = OCTO_FORM;
+
+// One rig store and joint array a creature (made on first sight), and its drawn death.
+const KEEP = new WeakMap();
+function keepOf(e) { let q = KEEP.get(e); if (!q) { q = { store: createOctoStore(), J: new Float64Array(OCTO_JOINTS * 3), death: 0, at: 0 }; KEEP.set(e, q); } return q; }
+// ---------------------------------------------------------------- projection (module scratch)
+let HX = 1, HY = 0, KK = 2.1, BX = 0, BY = 0, S_ = 1, OX = 0, OY = 0, LIFT = 0;
+const SX = new Float64Array(OCTO_JOINTS), SY = new Float64Array(OCTO_JOINTS), DEPTH = new Float64Array(OCTO_JOINTS), UP = new Float64Array(OCTO_JOINTS);
+// The joints of `e` on screen (pixels into SX / SY; DEPTH: toward the viewer; UP: tiles up, at scale 1 × its scale). Returns its scale.
+export function octoScreen(e, s, now, ox = 0, oy = 0, walk = 0, deathK = 0, reduce = false) {
+  const q = keepOf(e), h = octoHeading(e), k = Math.max(.6, Number(e.scale) || OCTO.scale), J = octoJoints(e, q.store, q.J, now, reduce ? 0 : now / 1000, walk, deathK, reduce);
+  HX = h.x; HY = h.y; KK = k; BX = e.x + .5; BY = e.y + .7; S_ = s; OX = ox; OY = oy; LIFT = 0;
+  for (let i = 0; i < OCTO_JOINTS; i++) { const f = J[i * 3] * k, r = J[i * 3 + 1] * k, u = J[i * 3 + 2] * k;
+    SX[i] = (BX + HX * f - HY * r) * s + ox; SY[i] = (BY + (HY * f + HX * r) * F.squash - u) * s + oy; DEPTH[i] = HY * f + HX * r; UP[i] = u; }
+  return k;
+}
+export const octoScreenJoints = () => ({ x: SX, y: SY, depth: DEPTH, up: UP });
+export const octoRigStore = (e) => keepOf(e).store;
+
+// ---------------------------------------------------------------- helpers (no allocation)
+function disc(ctx, x, y, r, fill) { ctx.beginPath(); ctx.arc(x, y, Math.max(.5, r), 0, TAU); ctx.fillStyle = fill; ctx.fill(); }
+function oval(ctx, x, y, rx, ry, rot, fill) { ctx.beginPath(); ctx.ellipse(x, y, Math.max(.5, rx), Math.max(.5, ry), rot, 0, TAU); ctx.fillStyle = fill; ctx.fill(); }
+const OUT = new Float64Array(ARM_POINTS * 4); // an arm's outline: the left edge then the right edge
+// An arm's outline (smooth, tapering) from its five joints; `wk` × the width; `under` true: drawn as the part under the water.
+function armPath(ctx, i, u) {
+  const R = F.armRoot * KK * S_, T = F.armTip * KK * S_;
+  for (let k = 0; k < ARM_POINTS; k++) { const j = armJoint(i, k), a = k ? armJoint(i, k - 1) : j, b = k < ARM_POINTS - 1 ? armJoint(i, k + 1) : j;
+    let dx = SX[b] - SX[a], dy = SY[b] - SY[a]; const m = Math.hypot(dx, dy) || 1; dx /= m; dy /= m; const w = R + (T - R) * Math.pow(k / (ARM_POINTS - 1), .8);
+    OUT[k * 2] = SX[j] - dy * w; OUT[k * 2 + 1] = SY[j] + dx * w; OUT[(ARM_POINTS * 2 - 1 - k) * 2] = SX[j] + dy * w; OUT[(ARM_POINTS * 2 - 1 - k) * 2 + 1] = SY[j] - dx * w; }
+  const n = ARM_POINTS * 2; ctx.beginPath(); ctx.moveTo(OUT[0], OUT[1]);
+  for (let k = 1; k < n; k++) { const mx = (OUT[(k - 1) * 2] + OUT[k * 2]) / 2, my = (OUT[(k - 1) * 2 + 1] + OUT[k * 2 + 1]) / 2; ctx.quadraticCurveTo(OUT[(k - 1) * 2], OUT[(k - 1) * 2 + 1], mx, my); }
+  ctx.lineTo(OUT[(n - 1) * 2], OUT[(n - 1) * 2 + 1]); ctx.closePath();
+}
+// Along an arm at fraction g (0 root, 1 tip): its screen point into PT and its half width.
+const PT = { x: 0, y: 0, w: 0, nx: 0, ny: 0 };
+function alongArm(i, g) { const f = g * (ARM_POINTS - 1), k = Math.min(ARM_POINTS - 2, Math.floor(f)), t = f - k, a = armJoint(i, k), b = armJoint(i, k + 1);
+  PT.x = SX[a] + (SX[b] - SX[a]) * t; PT.y = SY[a] + (SY[b] - SY[a]) * t; let dx = SX[b] - SX[a], dy = SY[b] - SY[a]; const m = Math.hypot(dx, dy) || 1; PT.nx = -dy / m; PT.ny = dx / m;
+  PT.w = (F.armRoot + (F.armTip - F.armRoot) * Math.pow(g, .8)) * KK * S_; return PT; }
+// ---------------------------------------------------------------- an arm
+function drawArm(ctx, e, i, t, reduce, glow, sea) {
+  const line = Math.max(1, S_ * .02), under = sea && UP[armJoint(i, 2)] < 0;
+  ctx.globalAlpha = under ? .45 : 1;
+  armPath(ctx, i, 1); ctx.fillStyle = C.outline; ctx.lineWidth = line * 2.2; ctx.strokeStyle = C.outline; ctx.stroke();
+  ctx.fillStyle = under ? "#5a3a60" : C.hide; ctx.fill();
+  // the lit top (a lighter stripe along the side turned up the screen) and the cream underside cups along the other
+  const side = PT.ny; void side;
+  ctx.lineCap = "round";
+  // the lit top: one soft highlight down the side turned up the screen
+  ctx.strokeStyle = under ? "rgba(140,110,150,.5)" : "rgba(214,110,140,.75)"; ctx.lineWidth = Math.max(1, F.armRoot * KK * S_ * .35); ctx.beginPath();
+  for (let g = .04; g <= .9; g += .086) { const P = alongArm(i, g), sg = P.ny < 0 ? 1 : -1, x = P.x + P.nx * P.w * .45 * sg, y = P.y + P.ny * P.w * .45 * sg; if (g < .05) ctx.moveTo(x, y); else ctx.lineTo(x, y); } ctx.stroke();
+  for (let g = .1; g < .92; g += .1) { const P = alongArm(i, g), sg = P.ny < 0 ? -1 : 1, r = Math.max(1, F.sucker * KK * S_ * (1.2 - g * .8));
+    disc(ctx, P.x + P.nx * P.w * .62 * sg, P.y + P.ny * P.w * .62 * sg, r, C.sucker); disc(ctx, P.x + P.nx * P.w * .62 * sg, P.y + P.ny * P.w * .62 * sg, r * .45, C.suckerIn); }
+  // the lamps: blue-green spots down the arm, breathing
+  const breathe = reduce ? .8 : .6 + .4 * Math.sin(t * 2.2 + i * .9);
+  for (let g = .2; g < .9; g += .17) { const P = alongArm(i, g); disc(ctx, P.x, P.y, Math.max(1, F.lamp * KK * S_ * 1.8), C.lampGlow + (.25 * breathe).toFixed(3) + ")"); disc(ctx, P.x, P.y, Math.max(1, F.lamp * KK * S_), C.lamp); }
+  // the clean-tech parts: the gold sucker plates (arms 1 and 6), the laser arm's ivory sleeve and lens (arm 7)
+  if (OCTO_ARMS.plated.includes(i)) for (let g = .3; g < .92; g += .12) { const P = alongArm(i, g), a = Math.atan2(P.ny, P.nx);
+    ctx.save(); ctx.translate(P.x, P.y); ctx.rotate(a); ctx.fillStyle = C.goldDark; ctx.fillRect(-P.w * .95, -P.w * .42, P.w * 1.9, P.w * .84); ctx.fillStyle = C.gold; ctx.fillRect(-P.w * .85, -P.w * .34, P.w * 1.7, P.w * .62);
+    ctx.fillStyle = C.goldLight; ctx.fillRect(-P.w * .7, -P.w * .3, P.w * 1.4, P.w * .14); if (glow > .05) { ctx.fillStyle = `rgba(255,236,160,${(.6 * glow).toFixed(3)})`; ctx.beginPath(); ctx.arc(0, 0, P.w * .3, 0, TAU); ctx.fill(); } ctx.restore(); }
+  if (i === OCTO_ARMS.laser) { // the ivory sleeve over its outer half, an amber strip along it (the charge glow climbing it)
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    for (let pass = 0; pass < 3; pass++) { ctx.strokeStyle = pass === 0 ? C.ivoryDark : pass === 1 ? C.ivory : `rgba(255,179,71,${(.35 + .65 * glow).toFixed(3)})`; ctx.beginPath();
+      for (let g = .45; g <= .97; g += .052) { const P = alongArm(i, g); if (g < .46) ctx.moveTo(P.x, P.y); else ctx.lineTo(P.x, P.y); ctx.lineWidth = Math.max(1, P.w * (pass === 0 ? 2.3 : pass === 1 ? 1.9 : .5)); } ctx.stroke(); }
+    for (const g of BANDS) { const P = alongArm(i, g); disc(ctx, P.x, P.y, P.w * 1.2, C.ivoryDark); disc(ctx, P.x, P.y, P.w * .5, C.teal); }
+    const tip = armJoint(i, ARM_POINTS - 1); disc(ctx, SX[tip], SY[tip], F.armRoot * KK * S_ * .55, C.ivoryDark); disc(ctx, SX[tip], SY[tip], F.armRoot * KK * S_ * .38, C.laser);
+    disc(ctx, SX[tip], SY[tip], F.armRoot * KK * S_ * .2, C.laserCore);
+    if (glow > .05) { ctx.globalAlpha = (under ? .45 : 1) * Math.min(1, glow) * .6; disc(ctx, SX[tip], SY[tip], F.armRoot * KK * S_ * (1.1 + .6 * glow), C.laser); } }
+  ctx.globalAlpha = 1;
+}
+// ---------------------------------------------------------------- the body
+const MR = new Float64Array(3);
+function drawBody(ctx, e, q, t, reduce, sea) {
+  const line = Math.max(1, S_ * .02), S = q.store, inf = S[STORE.inflate], m = OJ.mantle, hd = OJ.head; mantleRadii(S, MR);
+  const rx = MR[1] * KK * S_ * .82, ry = (MR[2] * .72 + MR[0] * .25 * Math.abs(HY)) * KK * S_, mx = SX[m], my = SY[m];
+  // the head under the mantle, then the mantle (behind or in front of the head by which way it faces)
+  if (DEPTH[m] > DEPTH[hd]) { drawHead(ctx, S, t, reduce, line); drawMantle(ctx, S, t, reduce, line, mx, my, rx, ry, inf); } else { drawMantle(ctx, S, t, reduce, line, mx, my, rx, ry, inf); drawHead(ctx, S, t, reduce, line); }
+  void sea;
+}
+function drawHead(ctx, S, t, reduce, line) { const hd = OJ.head; { const hr = .3 * KK * S_; oval(ctx, SX[hd], SY[hd], hr * 1.06 + line, hr * .86 + line, 0, C.outline); oval(ctx, SX[hd], SY[hd], hr * 1.06, hr * .86, 0, C.hide); oval(ctx, SX[hd], SY[hd] + hr * .3, hr * .8, hr * .45, 0, C.belly);
+    // the siphon: an ivory nozzle with teal rings, glowing as it fires
+    const sp = OJ.siphon, nz = OJ.nozzle, jet = S[STORE.jet], w = .07 * KK * S_; ctx.lineCap = "round"; ctx.strokeStyle = C.outline; ctx.lineWidth = w * 2 + line * 2; ctx.beginPath(); ctx.moveTo(SX[sp], SY[sp]); ctx.lineTo(SX[nz], SY[nz]); ctx.stroke();
+    ctx.strokeStyle = C.ivory; ctx.lineWidth = w * 2; ctx.beginPath(); ctx.moveTo(SX[sp], SY[sp]); ctx.lineTo(SX[nz], SY[nz]); ctx.stroke();
+    for (const g of RINGS) disc(ctx, SX[sp] + (SX[nz] - SX[sp]) * g, SY[sp] + (SY[nz] - SY[sp]) * g, w * .55, C.teal);
+    disc(ctx, SX[nz], SY[nz], w * 1.05, C.ivoryDark); disc(ctx, SX[nz], SY[nz], w * .6, jet > .1 ? C.jet : C.outline); if (jet > .1) { ctx.globalAlpha = Math.min(1, jet) * .5; disc(ctx, SX[nz], SY[nz], w * (1.6 + jet), C.teal); ctx.globalAlpha = 1; }
+    // the eyes: golden, bar pupils, heavy lids; only the side turned to the viewer shows whole
+    for (const j of EYES) { const front = DEPTH[j] >= DEPTH[hd] - .15 * KK; if (!front) continue; const er = F.eye * KK * S_, blink = reduce ? 0 : (Math.sin(t * .7 + j) > .985 ? 1 : 0);
+      oval(ctx, SX[j], SY[j], er * 1.25, er * 1.15, 0, C.lid); oval(ctx, SX[j], SY[j], er, er * (1 - .9 * blink), 0, C.eye); oval(ctx, SX[j], SY[j], er * .75, er * .2 * (1 - blink), 0, C.pupil);
+      ctx.fillStyle = C.lid; ctx.beginPath(); ctx.ellipse(SX[j], SY[j] - er * .35, er * 1.15, er * .55, 0, Math.PI, TAU); ctx.fill(); disc(ctx, SX[j] - er * .35, SY[j] - er * .2, er * .18, "#fff8e0"); }
+    // the beak, bared as it rears
+    const bk = OJ.beak, open = S[STORE.beak], rear = S[STORE.rear]; if (rear > .08 || open > .1) { const br = .12 * KK * S_ * (.6 + .4 * Math.max(rear, open));
+      ctx.fillStyle = C.beak; ctx.beginPath(); ctx.moveTo(SX[bk] - br, SY[bk] - br * .2); ctx.quadraticCurveTo(SX[bk], SY[bk] + br * (1 + open), SX[bk] + br, SY[bk] - br * .2); ctx.quadraticCurveTo(SX[bk], SY[bk] + br * .3, SX[bk] - br, SY[bk] - br * .2); ctx.fill(); } } }
+function drawMantle(ctx, S, t, reduce, line, mx, my, rx, ry, inf) {
+    oval(ctx, mx, my, rx + line * 1.5, ry + line * 1.5, 0, C.outline);
+    const g = ctx.createRadialGradient(mx - rx * .3, my - ry * .4, Math.max(1, rx * .1), mx, my, Math.max(rx, ry)); g.addColorStop(0, C.hideLight); g.addColorStop(.55, C.hide); g.addColorStop(1, C.hideDark);
+    oval(ctx, mx, my, rx, ry, 0, g);
+    // the balloon: pale gores down the swollen mantle and a sheen, stronger as it fills
+    if (inf > .05) { ctx.strokeStyle = `rgba(242,220,196,${(.35 * inf).toFixed(3)})`; ctx.lineWidth = Math.max(1, S_ * .02); for (let k = -2; k <= 2; k++) { ctx.beginPath(); ctx.ellipse(mx, my, Math.abs(k) * rx * .3 + 1, ry, 0, -Math.PI / 2, Math.PI / 2, k < 0); ctx.stroke(); }
+      oval(ctx, mx - rx * .35, my - ry * .45, rx * .28, ry * .18, -.5, `rgba(255,240,240,${(.35 * inf).toFixed(3)})`); }
+    // its markings: cream flecks and the lamps along the mantle's edge; the ivory band round its base (the vents it fills and empties by)
+    for (let k = 0; k < 7; k++) { const a = k * .9 + 1.2, px = mx + Math.cos(a) * rx * .55, py = my + Math.sin(a) * ry * .5; disc(ctx, px, py, Math.max(1, rx * .06), k % 2 ? C.bellyDark : C.hideDark); }
+    const breathe = reduce ? .8 : .6 + .4 * Math.sin(t * 1.6); for (let k = 0; k < 6; k++) { const a = Math.PI * (.15 + k * .14), px = mx + Math.cos(a) * rx * .92, py = my + Math.sin(a) * ry * .82; disc(ctx, px, py, Math.max(1, rx * .07), C.lampGlow + (.3 * breathe).toFixed(3) + ")"); disc(ctx, px, py, Math.max(1, rx * .035), C.lamp); }
+    ctx.strokeStyle = C.ivory; ctx.lineWidth = Math.max(1.5, S_ * .045); ctx.beginPath(); ctx.ellipse(mx, my + ry * .62, rx * .78, ry * .2, 0, 0, Math.PI); ctx.stroke();
+    ctx.strokeStyle = C.teal; ctx.lineWidth = Math.max(1, S_ * .015); ctx.beginPath(); ctx.ellipse(mx, my + ry * .62, rx * .78, ry * .2, 0, .2, Math.PI - .2); ctx.stroke(); }
+const BANDS = Object.freeze([.6, .8]), RINGS = Object.freeze([.35, .7]), EYES = Object.freeze([OJ.eyeL, OJ.eyeR]);
+// ---------------------------------------------------------------- the creature
+const ORDER = new Float64Array(ARM_COUNT * 2 + 2);
+export function drawOctopus(ctx, e, s, now, ox = 0, oy = 0, pres = null) {
+  if (e?.kind !== "greatOctopus") return;
+  const reduce = !!(pres?.reduceMotion || pres?.safeMode), q = keepOf(e), t = reduce ? 0 : now / 1000, dt = q.at ? Math.max(0, Math.min(.1, (now - q.at) / 1000)) : 0; q.at = now;
+  q.death = e.dead ? Math.min(1, q.death + dt / 1.6) : 0; const deathK = reduce && e.dead ? 1 : q.death;
+  const sub = Number(e.octoSink) || 0, alt = Math.max(0, Number(e.octoAlt) || 0), sea = e.octoMedium === "sea" || sub > .05;
+  const alpha = e.dead ? Math.max(0, 1 - Math.max(0, deathK - .7) / .3) : (e.fleeFade != null ? Math.max(0, Math.min(1, e.fleeFade)) : 1); if (!(alpha > .01)) return;
+  const walk = Math.min(1, (Number(e.octoFx?.moving) || 0) * 30);
+  // its height: aloft, the rig lifts the body (octoAlt is in the rig); at sea it sits low in the water; diving, only its shadow
+  const k = octoScreen(e, s, now, ox, oy, reduce ? 0 : walk, deathK, reduce), u = k * s;
+  ctx.save(); ctx.globalAlpha *= alpha;
+  const shadowK = Math.max(.25, 1 - alt / 6); oval(ctx, (e.x + .5) * s + ox, (e.y + .7) * s + oy, F.shadow * u * shadowK, F.shadow * .4 * u * shadowK, 0, `rgba(0,0,0,${(.3 * shadowK).toFixed(3)})`);
+  if (e.octoSub && sub > .6) { oval(ctx, (e.x + .5) * s + ox, (e.y + .7) * s + oy, .9 * u, .45 * u, 0, "rgba(10,20,40,.45)"); ctx.restore(); return; } // under the water: its shadow running at her
+  if (sea) { ctx.strokeStyle = C.water + ".55)"; ctx.lineWidth = Math.max(1, s * .03); for (let r = 0; r < 2; r++) { const g = reduce ? .5 : (t * .6 + r * .5) % 1; ctx.globalAlpha = alpha * (1 - g) * .8; ctx.beginPath(); ctx.ellipse((e.x + .5) * s + ox, (e.y + .7) * s + oy, (.7 + g * .8) * u, (.3 + g * .35) * u, 0, 0, TAU); ctx.stroke(); } ctx.globalAlpha = alpha; }
+  // the arms back to front, the body at its own depth
+  let n = 0; const bodyDepth = DEPTH[OJ.head];
+  for (let i = 0; i < ARM_COUNT; i++) { let d = 0; for (let k2 = 1; k2 < ARM_POINTS; k2++) d += DEPTH[armJoint(i, k2)]; ORDER[n * 2] = d / (ARM_POINTS - 1) + (UP[armJoint(i, 3)] > UP[OJ.head] ? .2 * KK : 0); ORDER[n * 2 + 1] = i; n++; }
+  ORDER[n * 2] = bodyDepth; ORDER[n * 2 + 1] = -1; n++;
+  for (let i = 1; i < n; i++) { const d = ORDER[i * 2], id = ORDER[i * 2 + 1]; let j = i - 1; while (j >= 0 && ORDER[j * 2] > d) { ORDER[(j + 1) * 2] = ORDER[j * 2]; ORDER[(j + 1) * 2 + 1] = ORDER[j * 2 + 1]; j--; } ORDER[(j + 1) * 2] = d; ORDER[(j + 1) * 2 + 1] = id; }
+  const glow = q.store[STORE.glow];
+  for (let i = 0; i < n; i++) { const id = ORDER[i * 2 + 1]; if (id < 0) drawBody(ctx, e, q, t, reduce, sea); else drawArm(ctx, e, id, t, reduce, glow, sea); }
+  if (sea && !reduce) { ctx.strokeStyle = "rgba(220,245,255,.5)"; ctx.lineWidth = Math.max(1, s * .02); ctx.beginPath(); ctx.ellipse((e.x + .5) * s + ox, (e.y + .62) * s + oy, .75 * u, .25 * u, 0, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke(); } // the waterline over it
+  ctx.restore();
+}
+// ---------------------------------------------------------------- its ground and its light
+const NO_DASH = Object.freeze([]), DASH = [6, 4];
+let GS = 1; const gx = (x) => (x + .5) * GS, gy = (y) => (y + .7) * GS;
+export function drawOctopusGround(ctx, e, s, now, opts = {}) {
+  const F2 = e.octoFx; if (!F2 || e.kind !== "greatOctopus") return; const quiet = !!opts.quiet, t = quiet ? 0 : now / 1000, lw = Math.max(1, s * .03); GS = s;
+  for (const q of F2.hz) { if (!q.on) continue;
+    if (q.kind === "ink") { const fade = Math.min(1, q.t / .3) * Math.min(1, (q.life - q.t) / .8); ctx.globalAlpha = .85 * fade;
+      for (let i = 0; i < 9; i++) { const a = i * 2.39 + (quiet ? 0 : t * .3), r = q.r * (.25 + .55 * ((i * 37) % 10) / 10), px = gx(q.x) + Math.cos(a) * r * s, py = gy(q.y) + Math.sin(a) * r * s * .6; disc(ctx, px, py, q.r * s * (.35 + .1 * Math.sin(i + t)), C.ink); }
+      ctx.strokeStyle = C.inkEdge + ".6)"; ctx.lineWidth = lw; ctx.beginPath(); ctx.ellipse(gx(q.x), gy(q.y), q.r * s, q.r * s * .62, 0, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; continue; }
+    if (q.kind === "pulse") { const P = OCTO.pulse, r = q.r2 * s; ctx.strokeStyle = D.edge; ctx.lineWidth = P.band * s; ctx.globalAlpha = .45; ctx.beginPath(); ctx.ellipse(gx(q.x), gy(q.y), r, r * .62, 0, 0, TAU); ctx.stroke();
+      ctx.globalAlpha = .9; ctx.strokeStyle = C.goldLight; ctx.lineWidth = Math.max(1, s * .04); ctx.beginPath(); ctx.ellipse(gx(q.x), gy(q.y), r, r * .62, 0, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; continue; }
+    const warn = q.warn > 0, a = warn ? 1 - q.warn / (q.total || 1) : 1;
+    if (q.kind === "aim") { DASH[0] = s * .12; DASH[1] = s * .08; ctx.setLineDash?.(DASH); ctx.strokeStyle = D.edge; ctx.fillStyle = D.fillStrong; ctx.lineWidth = lw; ctx.beginPath(); ctx.ellipse(gx(q.x), gy(q.y), q.r * s, q.r * s * .62, 0, 0, TAU); ctx.fill(); ctx.stroke(); ctx.setLineDash?.(NO_DASH); continue; }
+    if (q.kind === "ring") { ctx.fillStyle = warn && a > .7 ? D.fillStrong : D.fill; ctx.strokeStyle = D.edge; ctx.lineWidth = lw; ctx.beginPath(); ctx.arc(gx(q.x), gy(q.y), q.r * s, 0, TAU); ctx.fill(); ctx.stroke(); if (warn) { ctx.beginPath(); ctx.arc(gx(q.x), gy(q.y), q.r * s * a, 0, TAU); ctx.stroke(); }
+      if (q.src === "octoRain" && warn) { const z = (1 - a) * 3 * s; disc(ctx, gx(q.x), gy(q.y) - z, Math.max(2, s * .08), C.ink); } continue; } }
+  // the beam: the laser's thin aim line, its beam (amber, a white core, a scorch where it ends), the Siphon Lance's jet
+  const B = e.octoBeam; if (B?.on) { const len = B.len, x0 = gx(e.x), y0 = gy(e.y) - (Number(e.octoAlt) || 0) * s * .6 - .4 * s, x1 = gx(e.x + Math.cos(B.a) * len), y1 = gy(e.y + Math.sin(B.a) * len), fade = B.kind === "fade" ? Math.max(0, 1 - B.t / .25) : 1; ctx.lineCap = "round";
+    if (B.kind === "aim") { ctx.strokeStyle = C.laserAim; ctx.lineWidth = Math.max(1, s * .035); DASH[0] = s * .2; DASH[1] = s * .12; ctx.setLineDash?.(DASH); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.setLineDash?.(NO_DASH); }
+    else if (B.kind === "jet" || (B.kind === "fade" && B.width >= OCTO.jet.width)) { ctx.globalAlpha = fade; ctx.strokeStyle = C.jetEdge + ".45)"; ctx.lineWidth = B.width * 2.4 * s; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.strokeStyle = C.jet; ctx.lineWidth = B.width * s; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.globalAlpha = 1; }
+    else { ctx.globalAlpha = fade; const flick = quiet ? 1 : .85 + .15 * Math.sin(t * 50); ctx.strokeStyle = `rgba(255,179,71,${(.35 * flick).toFixed(3)})`; ctx.lineWidth = B.width * 3 * s; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+      ctx.strokeStyle = C.laser; ctx.lineWidth = B.width * 1.2 * s; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.strokeStyle = C.laserCore; ctx.lineWidth = Math.max(1, B.width * .45 * s); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+      disc(ctx, x1, y1, B.width * 1.6 * s, "rgba(255,200,120,.6)"); ctx.globalAlpha = 1; } }
+  for (const q of F2.bursts) { if (!q.on) continue; const u = q.t / (q.total || 1), r = q.r * s * (.4 + .6 * u), x = gx(q.x), y = gy(q.y); ctx.globalAlpha = Math.max(0, 1 - u);
+    if (q.kind === 2) { if (u < .25) disc(ctx, x, y - .2 * s, q.r * s * .6 * (1 - u * 2), "#fff4e0"); ctx.strokeStyle = "rgba(240,230,210,.9)"; ctx.lineWidth = lw * 1.4; ctx.beginPath(); ctx.ellipse(x, y, q.r * s * (.5 + u), q.r * s * (.5 + u) * .55, 0, 0, TAU); ctx.stroke(); }
+    else if (q.kind === 3 || q.kind === 5) { for (let i = 0; i < 6; i++) { const a2 = i * 1.05 + q.x * 3; disc(ctx, x + Math.cos(a2) * r * .6, y + Math.sin(a2) * r * .35, Math.max(1, q.r * s * .18), C.ink); } } // ink splashes
+    else if (q.kind === 4) { ctx.strokeStyle = "rgba(220,245,255,.9)"; ctx.lineWidth = lw; ctx.beginPath(); ctx.ellipse(x, y, r, r * .55, 0, 0, TAU); ctx.stroke(); for (let i = 0; i < 6; i++) { const a2 = i * 1.05; ctx.beginPath(); ctx.moveTo(x + Math.cos(a2) * r * .4, y); ctx.lineTo(x + Math.cos(a2) * r * .7, y - Math.sin(Math.PI * u) * .7 * s - .2 * s); ctx.stroke(); } } // spray
+    else if (q.kind === 6) { ctx.strokeStyle = "rgba(255,240,200,.85)"; ctx.lineWidth = lw * 1.2; ctx.beginPath(); ctx.ellipse(x, y, r, r * .6, 0, 0, TAU); ctx.stroke(); } // a gust or a pulse leaving the plates
+    else if (q.kind === 7) { disc(ctx, x, y, q.r * s * (1 - u * .5), "rgba(255,179,71,.7)"); disc(ctx, x, y, q.r * s * .4, C.laserCore); } // a laser's scorch
+    else if (q.kind === 8) { const h = (1 - (1 - u) * (1 - u)) * 7 * s; ctx.strokeStyle = "rgba(95,224,208,.8)"; ctx.lineWidth = Math.max(3, s * .25); ctx.beginPath(); ctx.moveTo(x, y - .5 * s); ctx.lineTo(x, y - .5 * s - h); ctx.stroke(); disc(ctx, x, y - .5 * s - h, s * .5, "rgba(200,255,250,.8)"); } // the Signal Flare's column
+    else { ctx.strokeStyle = "rgba(230,220,200,.9)"; ctx.lineWidth = lw; ctx.beginPath(); ctx.ellipse(x, y, r, r * .6, 0, 0, TAU); ctx.stroke(); }
+    ctx.globalAlpha = 1; }
+}
