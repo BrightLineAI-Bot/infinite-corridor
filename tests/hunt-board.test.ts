@@ -165,3 +165,12 @@ test("Proving Ground isolation: scratch saves hold no hunts; the board's modules
   const build = readFileSync(new URL("../scripts/build.mjs", import.meta.url), "utf8"), sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8"), pg = readFileSync(new URL("../proving-ground/sw.js", import.meta.url), "utf8");
   for (const mod of ["hunts", "menu-hunts"]) { assert.match(build, new RegExp(`'${mod}'`)); assert.match(sw, new RegExp(`/src/${mod}\\.js\\?v=`)); assert.match(pg, new RegExp(`/src/${mod}\\.js\\?v=`)); }
 });
+
+test('a hand-edited active hunt naming no real creature (or an Object key) is dropped, not laid', async () => {
+  const { ensureHunts } = await import('../src/hunts.ts');
+  const { freshSave } = await import('../src/types.ts');
+  for (const kind of ['__proto__', 'constructor', 'toString', 'hasOwnProperty', 'noSuchCreature']) {
+    const s = freshSave(); s.hunts = { v: 1, n: 1, active: { n: 0, kind, rx: 3, ry: 4, v: 1 }, cool: {}, done: {}, recent: [] };
+    ensureHunts(s); assert.equal(s.hunts.active ?? null, null, kind);
+  }
+});
