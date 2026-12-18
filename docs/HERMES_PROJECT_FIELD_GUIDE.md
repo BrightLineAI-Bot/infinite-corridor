@@ -6,6 +6,14 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Release 1322 — The Injector's own find: the infirmary cart
+
+Tim, 2026-12-18: "The injector should be a separate location as well... if you get one, it can give you like a lead to go get the other one. That's fine, but they're not gonna be together."
+
+**CODE:** `src/injector-find.ts` holds `INJECTOR_FIND` (key `injector-find:v1`, ring 18–40, at least 12 sections from the reliquary), `chooseInjectorFind`, `layInjectorFind`, `openInjectorCart`, `leadAfterBlade`, `leadAfterInjector` and `pairLeadLive`. `trephining-blade-find.ts`: the reliquary gives the Blade only; the Injector forge opens on `injectorUnlocked`. `save.trephiningBlade` gains `injectorUnlocked` and `injectorFind` (normalised in `items.ts` `ensureTrephiningBlade`). `leads.ts` adds the `bladePair` rumour kind with its live check and hint area. The cart is drawn in `trephining-blade-view.ts` (Standard View) and as a 246-triangle Close View model. Tests: `tests/injector-find.test.ts`; `tests/trephining-blade.test.ts` updated for the split.
+
+**BOUNDARY:** additive at schema 14. An absent `injectorUnlocked` with `unlocked` true means the reliquary gave both before the split, so that journey keeps the Injector, its forge and never gets a cart. A reliquary placed but not found keeps its place and now gives the Blade alone. The cart is laid only on first-sight, unexplored ground under its own pinned key; the reliquary's choice and every other find are unchanged. No `Math.random`.
+
 ## Release 1321 — The Listener's Mouth follows your territory
 
 Tim, 2026-12-18: a Mouth placed in a random diagonal corner can land on the far side from all his progress. The Mouth should sit "within a certain ring of... whatever area has the concentration", the ring growing as that ground fills in ("an ever-expanding ring of enforced density"), anchored at the densest area from the start, with a toggleable display on the map "to see how large the territory is" (not always shown). The same day: "twenty to thirty sections is not enough... I'm an ultra powerful god but I still have to go walk", so the walk out from the ring keeps v3's distances.
