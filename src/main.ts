@@ -1182,7 +1182,7 @@ function voice(
 }
 // A short cue for a notice that carries one (the Pentagon's shortcuts): a clank and a low settle, through the music bus.
 const NOTICE_SOUNDS = { shortcut: [[196, 0, 0.18, "square"], [146.83, 0.12, 0.3, "triangle"], [98, 0.3, 0.55, "triangle"]],
-  parry: [[1322.5, 0, 0.12, "square"], [1975.5, 0.02, 0.28, "triangle"], [987.77, 0.05, 0.4, "triangle"]] }; // Power Aegis: a bright struck-metal ring
+  parry: [[2637 / 2, 0, 0.12, "square"], [1975.5, 0.02, 0.28, "triangle"], [987.77, 0.05, 0.4, "triangle"]] }; // Power Aegis: a bright struck-metal ring
 function playNoticeSound(kind) {
   const notes = NOTICE_SOUNDS[kind]; if (!audio || !notes || muted) return;
   try { const t = audio.currentTime; for (const [f, at, d, type] of notes) voice(f, t + at, d, 0.12, type); } catch { /* sound is a nicety */ }
