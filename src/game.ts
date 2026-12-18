@@ -206,6 +206,7 @@ import { SENTINEL_RIG, BROIL, EDGE, isSentinelRig, rigArmShare, nextRigStep, rig
 import { ATLAS, ATLAS_VIEW, isAtlasStone, pressStone, consumeStone, hungerFull, tickAtlas, clearAtlas, savedAtlas, restoreAtlas, layAtlasFinds, atlasScent, openTitanPlinth, rollSeconds, pulseProc } from "./atlas-stone.ts"; // the Atlas Stone (2026-12-03): a rolling stone, its moon, rings and Titan's Hunger
 import { CLOUDFRONT, isCloudfront, cloudPress, tickCloudfront, clearCloudfront, savedCloudfront, restoreCloudfront, layCloudFinds, cloudScent, openStormBell, cloudProc, cloudLabel, strikeTempo } from "./cloudfront.ts"; // the Cloudfront (2026-12-04): a storm cloud that strikes on its own, splits, rains and sends a wave
 import { ZIPCASTER, isZipcaster, zipPress, tickZipcaster, clearZipcaster, layZipFinds, zipScent, openZipCache } from "./zipcaster.ts"; // the Zipcaster (2026-11-30): homing rockets and Rocket Rain
+import { NIMBUS, nimbusMove, nimbusRiding, nimbusDodgeMs, nimbusDodgeScale, nimbusDodgePuff, tickNimbus } from "./nimbus.ts"; // the Nimbus (Tim, 2026-12-18): a Lattice passive, ride a low cloud
 import { STRIDER_RIG, toggleStrider, tickStrider, clearStrider, savedStrider, restoreStrider, dismountStrider, striderDodge, striderDodgeScale, striderRiding, striderNoteOwn, striderAbsorb, layStriderFind, striderScent, openStriderWreck } from "./strider-rig.ts"; // the Strider Rig (2026-11-30): an item you ride
 import { MITE, releaseMite, tickMites, clearMites, savedMites, restoreMites, layMiteFind, miteScent, openMiteHive } from "./infector-mite.ts"; // the Infector Mite (an item)
 import { DRIVERS_WHIP, CRIPPLE_CLONE, isDriversWhip, whipStep, nextWhipStep, tickCrippleClones, clearCrippleClones, castLash, lashFirstHits, tickWhipLashes, clearWhipLashes, cloneLashAmount, cloneEmberScale, layWhipFind, whipScent, openWhipPost, forgeDriversWhip } from "./drivers-whip.ts"; // the Driver's Whip, Cripple clones and Breach (the Cripple kit, step 3)
@@ -1543,7 +1544,8 @@ export function characterStats(save) {
     // Aperture Resonance (release 136): every Aperture band past Resonant strengthens the Wayfarer.
     resonance=apertureResonance(save),
     boons=watcherBoonAdd(crownBoonAdd(boonTotals(save),save),save), // Far Gate boons (release 138), the Queen's boon (crown-finale.ts) and the Watcher's (watcher-arc.ts)
-    ag=armorGlyphBonus(save); // release 295: glyphs set in the armor
+    ag=armorGlyphBonus(save), // release 295: glyphs set in the armor
+    moveBase=affixValue(armor, "movement") + affixValue(charm, "movement")+(active?.id==='quickening'?.12+.08*rank:0)+(older?.id==='quickening'?.12+.08*rank2:0)+pairingMods(save).speed+boons.speed+ag.move+edgeMoveBonus(save)/* Arcane Edge: Wind */;
   return {
     maxHp: Math.round((60 + (level - 1) * 6 + (vigor - 1) * 8 + resonance * APERTURE_RESONANCE.hp + boons.hp) * (1 + ag.hp) * (1 + resonance * APERTURE_RESONANCE.hpShare)), // defence pack: +3% a band past Resonant
     maxStamina: 50 + (level - 1) + (finesse - 1) * 3 + boons.stamina,
@@ -1569,7 +1571,7 @@ export function characterStats(save) {
     attackReach: affixValue(primary, "reach") + affixValue(secondary, "reach") + affixValue(charm, "reach")+skillReachBonus(active,rank)+skillReachBonus(older,rank2)/* SKILL_MELEE: Ember Form */+(ag.reach||0)/* release 461: Long Arm */,
     // The skills' melee parts of the two above (constellation.ts SKILL_MELEE): skillReach also stretches a punch, Hammerfall and the Great Sweep.
     skillMelee: skillMeleeBonus(active,rank)+skillMeleeBonus(older,rank2), skillReach: skillReachBonus(active,rank)+skillReachBonus(older,rank2),
-    moveSpeed: affixValue(armor, "movement") + affixValue(charm, "movement")+(active?.id==='quickening'?.12+.08*rank:0)+(older?.id==='quickening'?.12+.08*rank2:0)+pairingMods(save).speed+boons.speed+ag.move+edgeMoveBonus(save)/* Arcane Edge: Wind */,
+    moveSpeed: moveBase + nimbusMove(save, moveBase) /* the Nimbus (nimbus.ts): +12%, never lifting the sum past its ceiling */,
     armorPower,
     charmPower,
   };
@@ -3533,6 +3535,7 @@ export class Game {
       dodgeReadyAt: now + s.playerRuntime.dodgeCooldown,
       invulnerableUntil: now + s.playerRuntime.invulnerability,
       dodgeUntil: now + s.playerRuntime.dodgeMotion,
+      ...(s.playerRuntime.nimbusDodge === true ? { nimbusDodge: true, dodgeMs: NIMBUS.dodge.ms } : {}), // the Nimbus (nimbus.ts): a resumed dodge keeps its pace and length
       dodgeX: s.playerRuntime.dodgeX || 0,
       dodgeY: s.playerRuntime.dodgeY || 0,
       dodgeVisual: normalizeDodgeVisual(s.playerRuntime.dodgeVisual),
@@ -4882,6 +4885,7 @@ export class Game {
         dodgeCooldown: remaining(this.player.dodgeReadyAt, clock),
         invulnerability: remaining(this.player.invulnerableUntil, clock),
         dodgeMotion: remaining(this.player.dodgeUntil, clock),
+        ...(this.player.nimbusDodge === true && clock < (this.player.dodgeUntil || 0) ? { nimbusDodge: true } : {}), // the Nimbus (nimbus.ts): a dodge on the cloud, mid-flight
         dodgeX: this.player.dodgeX,
         dodgeY: this.player.dodgeY,
         dodgeVisual: normalizeDodgeVisual(this.player.dodgeVisual),
@@ -13824,7 +13828,7 @@ export class Game {
       const lockedForDodge = this.lockedTarget?.(), lockDx = lockedForDodge && !lockedForDodge.dead && !lockedForDodge.hidden && !lockedForDodge.untargetable ? lockedForDodge.x - p.x : 0, lockDy = lockedForDodge && !lockedForDodge.dead && !lockedForDodge.hidden && !lockedForDodge.untargetable ? lockedForDodge.y - p.y : 0;
       const cardinal = p.facing === "right" ? 0 : p.facing === "down" ? Math.PI / 2 : p.facing === "left" ? Math.PI : -Math.PI / 2;
       const facingYaw = Math.hypot(lockDx, lockDy) > .01 ? Math.atan2(lockDy, lockDx) : cardinal;
-      const mired = stagMireAt(this.packEffects, p.x, p.y), r = dodge(p, now, x, y, dodgeCost(this.save) * (mired ? STAG.mire.dodgeCost : 1)); if (r.ok) { this.beginTriceratopsDash(now, mountPress ? mountPress.charge > 0 : input.held?.("dodge") === true, mountPress?.charge || 0); if (!aboard(this.save) && !this.mountRide?.()) markShadowTrail(this, p.x, p.y, now, "dodge"); /* the dodge's after-images (presentation only) */ this.cancelPendingMeleeContact('dodge'); this.resolveToolSwing(now); /* great-sweep.ts: a dodge cancels the spin; the rest of its blow lands at once */ this.cancelFists(now); /* 2026-11-13: a dodge cancels any fist step or charge */ this.cancelCyclone(now); /* and the Cyclone Heel, held or spinning */ p.dodgeMired = mired; if (striderDodge(this, now)) this.message = STRIDER_RIG.say.burst; /* strider-rig.ts: every fifth dodge riding is a burst */ tesseractHarm(this.save, p, armorGlyphBonus(this.save).dodgeHarm); /* a Tesseract's cost: health per dodge */ } // release 708: the Briar Stag's mire
+      const mired = stagMireAt(this.packEffects, p.x, p.y), onNimbus = !mountPress && nimbusRiding(this) /* the Nimbus (nimbus.ts): a quicker, longer dodge on the cloud */, r = dodge(p, now, x, y, dodgeCost(this.save) * (mired ? STAG.mire.dodgeCost : 1), nimbusDodgeMs(onNimbus)); if (r.ok) { if (onNimbus || p.nimbusDodge) { p.nimbusDodge = onNimbus; p.dodgeMs = nimbusDodgeMs(onNimbus); } if (onNimbus) nimbusDodgePuff(this, p.dodgeX, p.dodgeY); /* the fields exist only once a Nimbus dodge has been */ this.beginTriceratopsDash(now, mountPress ? mountPress.charge > 0 : input.held?.("dodge") === true, mountPress?.charge || 0); if (!aboard(this.save) && !this.mountRide?.()) markShadowTrail(this, p.x, p.y, now, "dodge"); /* the dodge's after-images (presentation only) */ this.cancelPendingMeleeContact('dodge'); this.resolveToolSwing(now); /* great-sweep.ts: a dodge cancels the spin; the rest of its blow lands at once */ this.cancelFists(now); /* 2026-11-13: a dodge cancels any fist step or charge */ this.cancelCyclone(now); /* and the Cyclone Heel, held or spinning */ p.dodgeMired = mired; if (striderDodge(this, now)) this.message = STRIDER_RIG.say.burst; /* strider-rig.ts: every fifth dodge riding is a burst */ tesseractHarm(this.save, p, armorGlyphBonus(this.save).dodgeHarm); /* a Tesseract's cost: health per dodge */ } // release 708: the Briar Stag's mire
       if (r.ok && mantleOn(this.save)) this.mantleFold(p, now); // the Watcher's arc, step 10: in the Mantle a dodge folds the way a little (watcher-mantle.ts)
       if (r.ok && TREE_FOOTING.dodgeAxes === 4 && this.area === "overworld" && this.map?.canopy && !this.droneLift && (this.skyAir != null || tileUnder(this.map, mapWidth(this.map, this.area), p.x, p.y)?.canopy)) { // great-tree footing: on a branch a dodge goes along an axis
         const ax = Math.abs(p.dodgeX) >= Math.abs(p.dodgeY); p.dodgeX = ax ? Math.sign(p.dodgeX) || 1 : 0; p.dodgeY = ax ? 0 : Math.sign(p.dodgeY) || 1; p.lastMoveVector = { x: p.dodgeX, y: p.dodgeY };
@@ -13915,6 +13919,7 @@ export class Game {
     if (this.triceratopsDrillSteer(dt, now)) { x = 0; y = 0; } // only the acquired drill steers; rider attacks remain independent
     if (!dodging && this.shadowDash) { x = 0; y = 0; } this.shadowDashSteer(dt, now); // Shadow Boxing's charge carries the Wayfarer (a dodge cancels it)
     if (!dodging && this.artRush) { x = 0; y = 0; } this.artRushSteer(dt, now); // the Lava Slash rush (2026-11-14): the same, its own clock
+    tickNimbus(this, dt, now); // the Nimbus (nimbus.ts): its wisps and puffs (presentation only)
     if (tickBeastPassives(this, dt, now, x, y)) { x = 0; y = 0; } // the lesser beasts' passives: the discharge patches, and Mire Walk (moving her under the ground in place of the walk)
     if (!dodging && broilOn(this)) { x = 0; y = 0; } // Technomancer's Broil: the arms are in the ground and she stands still while it is held
     if (!dodging && this.cycloneHeel) { const k = this.cycloneHeel.mode === "held" ? CYCLONE_HOLD.moveScale : 0; x *= k; y *= k; } this.cycloneSteer(dt, now); // the Cyclone Heel: held, she walks while spinning (CYCLONE_HOLD.moveScale); a saved one-shot spin travels on its own path
@@ -13926,7 +13931,7 @@ export class Game {
     if (TREE_KEEL.on && this.area === "overworld" && this.map?.canopy && !this.droneLift && !this.glide && (Math.abs(x) > .15 || Math.abs(y) > .15)) { const k = this.treeKeel(x, y, dodging, dt, now); if (k !== null) { if (Math.abs(x) >= Math.abs(y)) y = k; else x = k; } }
     const swimming = this.swimsHere(footprintHazard(this.map, mapWidth(this.map, this.area), p.x, p.y)), underfoot = this.map.landscape ? tileUnder(this.map, mapWidth(this.map, this.area), p.x, p.y)?.kind : null;
     const sailing = this.area === "overworld" && aboard(this.save);
-    let speed = (this.moonbeamBodyLocked() ? 0 : 1) * greatbowMoveScale(this) /* the Greatbow drawn: a slowed aim walk */ * (dodging ? 4.8 * striderDodgeScale(p) /* the Strider Rig's burst dodge */ : 2.4 * (striderRiding(this.save) && !aboard(this.save) ? STRIDER_RIG.speed : 1)) * (1 + slipMove(characterStats(this.save).moveSpeed, gourdSlipSpeed(this, now))) /* the Bender's Gourd's Slipstream: added, never multiplied, under its ceiling */ * (!dodging && now < (p.slowUntil || 0) ? (p.slowFactor || .5) : 1) * (this.map.underwater ? DIVE.speed : 1) * (sailing ? BOAT.speed : swimming ? (this.mechUp() ? MECH_WATER.speed : TIDEMANTLE.speed) : dodging ? (p.dodgeMired ? STAG.mire.dodgeSpeed : 1) : mireSpeed(underfoot)) * (!dodging && !sailing && !swimming && this.mountRide() ? MOUNT_BEASTS[this.mountRide().beast].speed : 1), // release 748: riding (dodges unchanged)
+    let speed = (this.moonbeamBodyLocked() ? 0 : 1) * greatbowMoveScale(this) /* the Greatbow drawn: a slowed aim walk */ * (dodging ? 4.8 * striderDodgeScale(p) /* the Strider Rig's burst dodge */ * nimbusDodgeScale(p, now) /* the Nimbus's quicker dodge (nimbus.ts) */ : 2.4 * (striderRiding(this.save) && !aboard(this.save) ? STRIDER_RIG.speed : 1)) * (1 + slipMove(characterStats(this.save).moveSpeed, gourdSlipSpeed(this, now))) /* the Bender's Gourd's Slipstream: added, never multiplied, under its ceiling */ * (!dodging && now < (p.slowUntil || 0) ? (p.slowFactor || .5) : 1) * (this.map.underwater ? DIVE.speed : 1) * (sailing ? BOAT.speed : swimming ? (this.mechUp() ? MECH_WATER.speed : TIDEMANTLE.speed) : dodging ? (p.dodgeMired ? STAG.mire.dodgeSpeed : 1) : mireSpeed(underfoot)) * (!dodging && !sailing && !swimming && this.mountRide() ? MOUNT_BEASTS[this.mountRide().beast].speed : 1), // release 748: riding (dodges unchanged)
       dx = x * speed * dt,
       dy = y * speed * dt;
     // Sailing has momentum: velocity eases toward the stick; a dodge is an oar burst.
