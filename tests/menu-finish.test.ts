@@ -29,7 +29,7 @@ test("save.menuSeen: a journey that never had it is seeded as all seen, so no do
   const m = s.menuSeen, r = menuSeenRecords(s);
   assert.equal(m.v, MENU_SEEN.version);
   for (const k of MENU_SEEN.counts) { assert.equal(m[k], r[k].length, k); assert.deepEqual(menuNew(s, k), [], k); }
-  assert.equal(m.creatures, 3, "the stored journey's own count, not the fresh base's"); assert.equal(m.echoes, 2); assert.equal(m.foundry, 1);
+  assert.equal(m.creatures, 5, "the stored journey's own count, not the fresh base's (the Bestiary's lore, deliberate edit: its two Echoes held mark their creatures met, story.ts ensureCodexResearch)"); assert.equal(m.echoes, 2); assert.equal(m.foundry, 1);
   assert.deepEqual(menuNew(s, "gear"), [], "every piece held counts as seen");
   assert.ok(gearHeld(s).every((k) => m.gear.includes(k)));
   assert.equal(m.quests, null, "the quest rows are taken as seen the first time the Quests page is worked out (menu-journal.ts questNews)");
@@ -41,7 +41,7 @@ test("save.menuSeen: fresh journeys start with it; a stored record is kept, norm
   const raw: any = oldJourney();
   raw.menuSeen = { v: 1, creatures: 1, foundry: "x", echoes: -4, glyphs: 2.7, gear: [...Array.from({ length: 140 }, (_, i) => `g${i}`), 5, null, "g139"], quests: [...Array.from({ length: 200 }, (_, i) => `q${i}`)], later: { kept: true } };
   const s: any = migrateSave(clone(raw)), m = s.menuSeen;
-  assert.equal(m.creatures, 1, "a stored count is kept: the two creatures met since are new"); assert.deepEqual(menuNew(s, "creatures"), ["glassMite", "coilStalker"]);
+  assert.equal(m.creatures, 1, "a stored count is kept: the two creatures met since are new"); assert.deepEqual(menuNew(s, "creatures"), ["glassMite", "coilStalker", "riftLynx", "sunderjaw"]); // deliberate edit: the Echoes held mark their creatures met
   assert.equal(m.foundry, 0); assert.equal(m.echoes, 0); assert.equal(m.glyphs, 2);
   assert.equal(m.gear.length, MENU_SEEN.gearCap, "gear capped"); assert.equal(m.gear.at(-1), "g139", "the newest kept"); assert.ok(m.gear.every((k: unknown) => typeof k === "string"));
   assert.equal(m.quests.length, MENU_SEEN.questCap, "quest keys capped"); assert.equal(m.quests[0], `q${200 - MENU_SEEN.questCap}`, "the oldest dropped first");
@@ -59,7 +59,7 @@ test("save.menuSeen exact resume: a saved record comes back byte for byte, and m
   assert.equal(JSON.stringify(migrateSave(JSON.parse(JSON.stringify(back))).menuSeen), stored, "idempotent");
   assert.deepEqual(menuNew(back, "echoes"), ["listener"], "what was unseen when saved is still new after the load");
   assert.deepEqual(menuNew(back, "gear"), [gearSeenKey({ id: "armor-999" })]);
-  assert.deepEqual(menuNew(back, "creatures"), []);
+  assert.deepEqual(menuNew(back, "creatures"), ["listener"], "deliberate edit (the Bestiary's lore): the Listener's Echo, held since, marks it met, and it is new");
 });
 
 test("new and seen: a viewed kind clears; gear is held pieces only; quest rows by key; nothing changes when nothing is new", () => {

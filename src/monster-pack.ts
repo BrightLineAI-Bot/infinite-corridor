@@ -2220,6 +2220,7 @@ function beginAttack(e, s, id, w, prey = null) {
   s.data.target = { ...p };
   START[id]?.(e, s, w, attack);
   dinoCue(w, e, "windup", id);
+  if (!prey) w.moveSeen?.(e, id); // the Bestiary's research (bestiary-lore.ts): a move the Wayfarer saw begin
 }
 // The dino duel (DINO_DUEL.spacing): the two big bodies stand farther apart than other foes, so a blow between them is measured to
 // the near side of the other's bulk: its centre moved `reach` tiles toward the striker (never past it).

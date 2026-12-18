@@ -29,8 +29,9 @@ import { questLeads } from "./quest-places.ts";
 import { rumourLeads } from "./leads.ts";
 import { ARCANA_UNLOCKS, arcanaHas, READING_ORDER, inArcanaHome, READINGS, ensureLore, bookProgress, readingKnown } from "./lore.ts";
 import { MAP_KEY, MAP_KEY_GROUPS, MAP_KEY_ICON, drawMapKeyIcon } from "./atlas-view.ts"; // World → Map key (2026-12-18)
-import { QUEST_PAGE, questKind, questWhere, questGroups, questTabsShown, questTabPick, questTracked, WORLD_PAGE, worldTabPick, questModeOf, worldModeOf, journalSection, atlasPlaces, ATLAS_ZOOM, bestiaryRow, portraitCrop, BESTIARY, bestiaryCounts, bestiaryKeeps, bestiaryGroups, bestiaryLine, bestiaryKillLine, MENU_SEEN, menuNew, questSeenKey, storySeenKey } from "./atlas-view.ts";
+import { QUEST_PAGE, questKind, questWhere, questGroups, questTabsShown, questTabPick, questTracked, WORLD_PAGE, worldTabPick, questModeOf, worldModeOf, journalSection, atlasPlaces, ATLAS_ZOOM, bestiaryRow, portraitCrop, BESTIARY, bestiaryCategories, bestiaryCounts, bestiaryKeeps, bestiaryGroups, bestiaryLine, bestiaryKillLine, MENU_SEEN, menuNew, questSeenKey, storySeenKey } from "./atlas-view.ts";
 import { GLIMPSE_ORDER, glimpseAllowed, witnessedGlimpses, GLIMPSES } from "./glimpses.ts";
+import { RESEARCH, bestiaryLoreTiers, bestiaryPlainLine, bestiaryMoves, bestiaryNature, bestiaryDeep, researchGreat, researchKills, researchRank, researchNext } from "./bestiary-lore.ts"; // the Bestiary's lore and research ranks
 import { paintRule } from "./glimpse-render.ts";
 import { eldersHeard, elderProgress, ruleRows } from "./elders.ts";
 import { questingBeastHoldNote } from "./questing-beast.ts";
@@ -512,6 +513,11 @@ Object.assign(CODEX.creatures,{greywhale:['Greywhale — the calm giant','Drifts
 Object.assign(CODEX.creatures,{vesperwing:['Vesperwing — The Ashen Meridian','A winged elite that dives and casts from range. Its additional aspects are fixed by the encounter seed.'],gravitantBell:['Gravitant Bell — The Weight Below','A hovering elite whose readable gravity field pulls loose bodies inward before a radial strike.'],mireApostle:['Mire Apostle — Saint of the Low Water','A plated ooze beast that leaves bounded venom pools and carries Clearroot in its drowned shell.'],knifeChoir:['Choir of Knives — The Divided Cantor','A segmented summoner whose orbiting shard-creatures are capped and yield no rewards.']});
 for(const id of ROOF_KINDS){const d=MONSTER_PACK[id];CODEX.creatures[id]=[`${d.name} — ${d.epithet}`,`${d.lore} ${d.attacks.map(a=>ATTACK_MODULES[a]?.text).filter(Boolean).join(' ')} ${ROOF_DWELLERS.codex}`]} // the Pentagon roofs' dwellers (roof-dwellers.ts)
 for(const[id,line]of Object.entries(PENTAGON_LORE.vent))if(CODEX.creatures[id])CODEX.creatures[id]=[CODEX.creatures[id][0],`${CODEX.creatures[id][1]} ${line}`]; // vent-life of the keeps and Pentagons (narrative bible, section 1)
+// The Bestiary's lore (2026-12-18, Tim: "I'm not seeing all the creatures that I fought"): every other creature the game puts in the
+// field had no record here, so the codex wrote it down and the Bestiary never showed it (the Land Crab, the crocodiles, the dinosaurs'
+// kin, the far realms' folk, the Calcine, the Gaunt, adventure ground's creatures, the Stalker, a kraken's limb).
+for(const[id,d]of Object.entries(MONSTER_PACK))if(!CODEX.creatures[id])CODEX.creatures[id]=[`${d.name} — ${d.epithet}`,d.lore];
+Object.assign(CODEX.creatures,{stalker:["The Stalker — The Silver That Follows","Hunts the Wayfarer across the overworld, one at a time, and never inside a town, a shelter or a dungeon. A cat, an ape on bat's wings, a silver pool that cannot be struck; it leaves decoys, and calls silver copies of itself when hurt."],tentacle:["Kraken Tentacle — a limb risen","Rises where a kraken marked its ring, slams, sways, slams again and sinks. It can be cut down."]});
 const ELITE_PORTRAITS={vesperwing:[0,0],gravitantBell:[1,0],mireApostle:[2,0],knifeChoir:[3,0]};
 // World → Map key (2026-12-18): each key icon is drawn by the map's own drawer and colours (atlas-view.ts drawMapKeyIcon), at
 // twice its shown size for sharp phones; the floor marks by renderer.ts drawWaymarkIcon and drawPentagonSigilIcon, as on the ground.
@@ -703,13 +709,16 @@ function renderBestiary(out){
   const counts=bestiaryCounts(rows),bar=document.createElement("div"),chips=document.createElement("div"),search=document.createElement("input"),list=document.createElement("div"),none=document.createElement("p"),cards=[];
   bar.className="bestiary-filter";chips.className="bestiary-chips";chips.setAttribute("role","group");chips.setAttribute("aria-label","Show");
   search.type="search";search.className="bestiary-search";search.placeholder="Search names";search.setAttribute("aria-label","Search the Bestiary by name or epithet");search.value=bestiaryView.query;search.autocomplete="off";
-  const apply=()=>{let any=false;for(const fam of list.children){if(!fam.dataset.family)continue;let n=0;for(const b of fam.querySelectorAll(".bestiary-row")){const keep=bestiaryKeeps(cards[b.dataset.i],bestiaryView.chip,bestiaryView.query);b.hidden=!keep;if(keep)n++}fam.hidden=!n;const count=fam.querySelector("h3 small");if(count)count.textContent=` ${n}`;if(n)any=true}none.hidden=any;for(const b of chips.children)b.setAttribute("aria-pressed",String(b.dataset.chip===bestiaryView.chip))};
+  const apply=()=>{let any=false;for(const cat of list.children){let shown=0;for(const fam of cat.querySelectorAll(".bestiary-family")){let n=0;for(const b of fam.querySelectorAll(".bestiary-row")){const keep=bestiaryKeeps(cards[b.dataset.i],bestiaryView.chip,bestiaryView.query);b.hidden=!keep;if(keep)n++}fam.hidden=!n;const count=fam.querySelector("h4 small");if(count)count.textContent=` ${n}`;shown+=n}cat.hidden=!shown;if(shown)any=true}none.hidden=any;for(const b of chips.children)b.setAttribute("aria-pressed",String(b.dataset.chip===bestiaryView.chip))}; // the Bestiary's lore: two categories, the families inside each
   for(const[id,label]of BESTIARY.chips){const b=uiButton("",()=>{bestiaryView.chip=id;apply()}),n=document.createElement("span");b.className="bestiary-chip";b.dataset.chip=id;n.className="chip-count";n.textContent=String(counts[id]);b.append(label," ",n);chips.append(b)}
   search.addEventListener("input",()=>{bestiaryView.query=search.value;apply()});
   bar.append(chips,search);list.className="bestiary-list";none.className="options-note";none.textContent=BESTIARY.none;
   bestiaryObserver=typeof IntersectionObserver==="function"?new IntersectionObserver((seen)=>{for(const q of seen){if(!q.isIntersecting)continue;bestiaryObserver?.unobserve(q.target);const r=cards[q.target.closest(".bestiary-row")?.dataset.i];if(r)paintCreaturePortrait(q.target,r.id,BESTIARY.thumb,r.name)}},{root:journal,rootMargin:"160px 0px"}):null;
-  for(const g of bestiaryGroups(rows)){
-    const fam=document.createElement("section"),h=document.createElement("h3"),n=document.createElement("small"),grid=document.createElement("div");fam.className="bestiary-family";fam.dataset.family=g.id;h.textContent=g.label;n.textContent=` ${g.rows.length}`;h.append(n);grid.className="bestiary-grid";
+  for(const c of bestiaryCategories(rows)){
+   const cat=document.createElement("section"),ch=document.createElement("h3");cat.className="bestiary-category";cat.dataset.category=c.id;ch.className="bestiary-category-head";ch.textContent=c.label;cat.append(ch);
+   if(c.intro){const ci=document.createElement("p");ci.className="bestiary-category-intro";ci.textContent=c.intro;cat.append(ci)}
+   for(const g of c.groups){
+    const fam=document.createElement("section"),h=document.createElement("h4"),n=document.createElement("small"),grid=document.createElement("div");fam.className="bestiary-family";fam.dataset.family=g.id;h.textContent=g.label;n.textContent=` ${g.rows.length}`;h.append(n);grid.className="bestiary-grid";
     for(const r of g.rows){
       const b=document.createElement("button"),thumb=document.createElement("canvas"),text=document.createElement("span"),name=document.createElement("strong"),line=document.createElement("small");
       b.type="button";b.className="bestiary-row";b.dataset.i=String(cards.push(r)-1);thumb.className="bestiary-thumb";thumb.setAttribute("aria-hidden","true");thumb.width=thumb.height=1;
@@ -717,26 +726,40 @@ function renderBestiary(out){
       b.onclick=()=>{bestiaryView.scroll=journal.scrollTop;openJournal(`world:bestiary:${r.id}`);journal.scrollTop=0};
       grid.append(b);if(bestiaryObserver)bestiaryObserver.observe(thumb);else paintCreaturePortrait(thumb,r.id,BESTIARY.thumb,r.name);
     }
-    fam.append(h,grid);list.append(fam);
+    fam.append(h,grid);cat.append(fam);
+   }
+   list.append(cat);
   }
   out.append(bar,list,none);apply();
 }
 // Back from a creature's page: the list, with its chip, its search and where it was scrolled.
 export function bestiaryBack(){openJournal("world:bestiary");journal.scrollTop=bestiaryView.scroll}
-// A creature's page (a sub-view: Back and "‹ Bestiary" return to the list): the painting enlarged, the kill line, the whole lore,
-// its moves and recorded variants, and its Echo, held or not, with the way to set it.
+// A creature's page (a sub-view: Back and "‹ Bestiary" return to the list). The Bestiary's lore (2026-12-18): the name and its
+// family, the painting, one plain line of what it does, its lore (tiers as research and the deep reaches open them, a quiet hint for
+// each still closed), its moves (only those seen, "???" for the rest; detail as research rises), its nature at the last rank, the
+// variants recorded, its research (kills, rank, the kills to the next) and its Echo, held or not, with the way to set it.
 function renderCreaturePage(out,id){
   const r=bestiaryRecords().find((q)=>q.id===id),back=uiButton("‹ Bestiary",()=>bestiaryBack());back.className="bestiary-back menu-back";out.append(back);
   if(!r){const p=document.createElement("p");p.className="options-note";p.textContent="This creature is not in your Bestiary.";out.append(p);return}
-  const page=document.createElement("article"),head=document.createElement("header"),h=document.createElement("h3"),epi=document.createElement("p"),art=document.createElement("canvas"),kill=document.createElement("p"),lore=document.createElement("p");
-  page.className="creature-page";head.className="creature-page-head";h.textContent=r.name;epi.className="creature-epithet";epi.textContent=r.epithet;head.append(h);if(r.epithet)head.append(epi);
+  const foundry=id.startsWith("foundry:"),kind=foundry?save.codex?.foundry?.[id.slice(8)]?.kind||"":id,pack=isPackKind(id)?MONSTER_PACK[id]:null;
+  const great=researchGreat(kind),kills=researchKills(save,kind,r.slain),rank=foundry?(r.slain?RESEARCH.lore.deeper:0):researchRank(kills,great),next=researchNext(kills,great);
+  const page=document.createElement("article"),head=document.createElement("header"),h=document.createElement("h3"),epi=document.createElement("p"),fam=document.createElement("p"),art=document.createElement("canvas"),plain=document.createElement("p");
+  page.className="creature-page";head.className="creature-page-head";h.textContent=r.name;epi.className="creature-epithet";epi.textContent=r.epithet;fam.className="creature-family";fam.textContent=(BESTIARY.families.find(([f])=>f===r.family)||[,""])[1];head.append(h);if(r.epithet)head.append(epi);if(fam.textContent)head.append(fam);
   art.className="creature-painting";art.setAttribute("role","img");art.setAttribute("aria-label",`${r.name}, as you met it`);paintCreaturePortrait(art,r.id,200,r.name);
-  kill.className="creature-kills";kill.textContent=bestiaryKillLine(r);lore.className="creature-lore";lore.textContent=r.lore;page.append(head,art,kill,lore);
+  plain.className="creature-plain";plain.textContent=bestiaryPlainLine(r.lore,!!pack);page.append(head,art);
   if(FIELD_PAINTED.has(id)){const b=uiButton("Full painting",()=>openCreatureViewer(id,r.name,ELITE_PORTRAITS[id]||CREATURE_PORTRAITS[id],!!ELITE_PORTRAITS[id]));b.className="creature-full";page.append(b)}
-  const def=isPackKind(id)?MONSTER_PACK[id]:null,moves=def?[...new Set([...(def.attacks||[]),...(def.bossAttacks||[])])].map((a)=>ATTACK_MODULES[a]).filter((a)=>a?.name):[];
-  if(moves.length){const mh=document.createElement("h4"),ul=document.createElement("ul");mh.textContent="Moves";ul.className="creature-moves";for(const m of moves){const li=document.createElement("li"),n=document.createElement("strong");n.textContent=m.name;li.append(n);if(m.text)li.append(` · ${m.text}`);ul.append(li)}page.append(mh,ul)}
-  if(!id.startsWith("foundry:")){const v=creatureVariants(id,r.name),vs=v.querySelector("summary");if(vs)vs.textContent="Variants seen";page.append(v)}
-  if(r.echo){const box=document.createElement("section"),eh=document.createElement("h4"),et=document.createElement("p"),es=document.createElement("p");box.className="creature-echo"+(r.held?" held":"");eh.textContent=`Echo · ${r.echo.name}`;et.textContent=r.echo.text;es.className="options-note";
-    es.textContent=r.held?"Held. Set it in Menu → Arcanum → Echoes.":"Not yet held.";box.append(eh,et,es);if(r.held)box.append(ctl(uiButton("Open Echoes",()=>openEchoes()),"go"));page.append(box)}
+  page.append(plain);
+  const extra={met:ROOF_KINDS.includes(id)?[ROOF_DWELLERS.codex]:[],deeper:PENTAGON_LORE.vent[id]?[PENTAGON_LORE.vent[id]]:[]},tiers=bestiaryLoreTiers(kind,rank,bestiaryDeep(save),extra);
+  if(tiers.length){const lh=document.createElement("h4"),box=document.createElement("section");lh.textContent="Lore";box.className="creature-lore";box.append(lh);for(const t of tiers){const p=document.createElement("p");p.className=t.text?`lore-tier lore-${t.tier}`:"lore-tier lore-locked options-note";p.textContent=t.text||t.hint;box.append(p)}page.append(box)}
+  const moves=pack?bestiaryMoves(save,id,rank):[];
+  if(moves.length){const mh=document.createElement("h4"),ul=document.createElement("ul");mh.textContent="Moves";ul.className="creature-moves";for(const m of moves){const li=document.createElement("li"),n=document.createElement("strong");if(m.unseen){li.className="move-unseen";n.textContent=RESEARCH.hints.unseen;li.append(n);ul.append(li);continue}n.textContent=m.name;li.append(n);if(m.text)li.append(` · ${m.text}`);if(m.detail){const d=document.createElement("small");d.className="move-detail";d.textContent=m.detail;li.append(d)}ul.append(li)}page.append(mh,ul)}
+  if(pack&&rank>=RESEARCH.notes){const nature=bestiaryNature(id);if(nature){const nh=document.createElement("h4"),np=document.createElement("p");nh.textContent="Field notes";np.className="creature-nature";np.textContent=nature;page.append(nh,np)}}
+  if(!foundry){const v=creatureVariants(id,r.name),vs=v.querySelector("summary");if(vs)vs.textContent="Variants seen";page.append(v)}
+  const kill=document.createElement("p");kill.className="creature-kills";kill.textContent=bestiaryKillLine(r);
+  if(!foundry){const rs=document.createElement("section"),rh=document.createElement("h4"),rl=document.createElement("p");rs.className="creature-research";rh.textContent=rank>0?`Research rank ${rank}`:"Research · seen";rl.className="options-note";rl.textContent=next?`${next.need===1?"1 more kill":`${next.need} more kills`} for rank ${next.rank}.`:"Research complete.";rs.append(rh,kill,rl);page.append(rs)}else page.append(kill);
+  if(r.echo){const box=document.createElement("section"),eh=document.createElement("h4"),et=document.createElement("p"),es=document.createElement("p");box.className="creature-echo"+(r.held?" held":"");
+    if(r.held||rank>=RESEARCH.notes){eh.textContent=`Echo · ${r.echo.name}`;et.textContent=r.echo.text;es.className="options-note";
+    es.textContent=r.held?"Held. Set it in Menu → Arcanum → Echoes.":"Not yet held.";box.append(eh,et,es);if(r.held)box.append(ctl(uiButton("Open Echoes",()=>openEchoes()),"go"))}
+    else{eh.textContent="Echo";es.className="options-note";es.textContent=RESEARCH.hints.echo(RESEARCH.notes);box.append(eh,es)}page.append(box)}
   out.append(page);
 }

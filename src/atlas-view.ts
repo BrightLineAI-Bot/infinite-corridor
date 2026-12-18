@@ -720,17 +720,21 @@ export function slotDropIndex(spans, y, reach = 24) {
 // when its Echo is held or its record says defeated, and otherwise only met. No save change. Pure: no DOM.
 export const BESTIARY = Object.freeze({
   families: Object.freeze([["world", "World beasts & bosses"], ["elite", "Elites"], ["corridor", "Corridor creatures"], ["beast", "Beasts"], ["spirit", "Spirits"], ["construct", "Constructs"], ["flesh", "Flesh & ooze"], ["sea", "Sea & grotto"], ["roof", "Roof dwellers"], ["foundry", "Foundry records"], ["other", "Others"]]),
-  chips: Object.freeze([["all", "All"], ["met", "Met"], ["slain", "Slain"], ["bosses", "Bosses"]]),
+  // The Bestiary's lore (2026-12-18, bestiary-lore.ts): two top-level categories, the major threats (the world family) apart from
+  // every other creature, the families grouped inside each. Tim: each has its own story; the Corridor is as wide as an ocean.
+  categories: Object.freeze([["threats", "Major threats", "The Corridor is as wide as an ocean, and all kinds of things are found in it. Each of these has its own story, and each goes after its own ends, as you do."], ["creatures", "Creatures", ""]]),
+  threatFamilies: Object.freeze(["world"]),
+  chips: Object.freeze([["all", "All"], ["threats", "Major threats"], ["creatures", "Creatures"], ["slain", "Slain"], ["met", "Not yet slain"]]),
   // the kinds that are not in the Monster Pack, by family
   kinds: Object.freeze({
     corridor: Object.freeze(["ashling", "glassMite", "sparkWarden", "ashenHound", "veilMoth", "rootBrute", "coilStalker", "cinderWisp", "voidSentinel", "hollowMarshal", "riftColossus", "mossGrazer", "lanternDoe", "hushling", "gateRevenant"]),
-    sea: Object.freeze(["lanceeel", "ringcoil", "sinewake", "breachfin", "mireLeech", "bogLurker", "grottoEel", "angler", "abyssalBeast", "elderWyrm", "greywhale", "tyrantMosasaur", "undertowLeviathan", "reefKraken", "abyssalKraken", "stormkraken"]),
+    sea: Object.freeze(["lanceeel", "ringcoil", "sinewake", "breachfin", "mireLeech", "bogLurker", "grottoEel", "angler", "abyssalBeast", "elderWyrm", "greywhale", "tyrantMosasaur", "undertowLeviathan", "reefKraken", "abyssalKraken", "stormkraken", "tentacle"]),
     elite: Object.freeze(["vesperwing", "gravitantBell", "mireApostle", "knifeChoir"]),
   }),
   bosses: Object.freeze(["world", "elite"]), // the Bosses chip
   // a Monster Pack kind's family from its tags (the first that names one); a unique elder, the Listener and the Questing Beast are World's
-  tagFamily: Object.freeze({ roof: "roof", beast: "beast", dinosaur: "beast", reptile: "beast", spirit: "spirit", fiend: "spirit", ink: "spirit", construct: "construct", machine: "construct", humanoid: "construct", flesh: "flesh", ooze: "flesh", plant: "flesh" }),
-  worldKinds: Object.freeze(["listener", "questingBeast"]),
+  tagFamily: Object.freeze({ roof: "roof", beast: "beast", dinosaur: "beast", reptile: "beast", spirit: "spirit", fiend: "spirit", ink: "spirit", construct: "construct", machine: "construct", humanoid: "construct", flesh: "flesh", ooze: "flesh", plant: "flesh", fungus: "flesh", thrall: "construct", crab: "beast", dormant: "beast" }),
+  worldKinds: Object.freeze(["listener", "questingBeast", "stalker"]),
   thumb: 44, // CSS px; each row's portrait is painted once, as it scrolls into view
   empty: "No creatures met yet. They are written here as you meet them.",
   none: "Nothing here matches.",
@@ -738,6 +742,7 @@ export const BESTIARY = Object.freeze({
 // Which family a kind belongs to. `pack` is its Monster Pack record (tags, unique), or null.
 export function bestiaryFamily(id, pack = null) {
   for (const [fam, list] of Object.entries(BESTIARY.kinds)) if (list.includes(id)) return fam;
+  if (!pack && BESTIARY.worldKinds.includes(id)) return "world"; // the Stalker (no Monster Pack record)
   if (pack) {
     const tags = Array.isArray(pack.tags) ? pack.tags : [];
     if (tags.includes("roof") || pack.roofKin) return "roof";
@@ -746,8 +751,14 @@ export function bestiaryFamily(id, pack = null) {
   }
   return "other";
 }
-// The kill count the save already keeps for a kind, or null where it keeps none (never invented).
+// The kill count the save already keeps for a kind, or null where it keeps none (never invented): the larger of the Bestiary's own
+// count (save.codex.kills, 2026-12-18) and the older counters below, so a kill both keep is never counted twice.
 export function bestiaryKills(save, id) {
+  const own = save?.codex?.kills?.[id], old = savedKills(save, id);
+  if (!(Number(own) > 0)) return old;
+  return Math.max(Math.floor(Number(own)), old || 0);
+}
+function savedKills(save, id) {
   const n = (v) => Math.max(0, Math.floor(Number(v) || 0));
   if (id === "questingBeast") return n(save?.questingBeast?.slain);
   if (id === "stalker") return n(save?.stalker?.kills);
@@ -765,7 +776,7 @@ export function bestiaryRow(save, id, entry, { pack = null, echo = null, defeate
   const cut = String(title).indexOf(" — "), name = cut > 0 ? String(title).slice(0, cut) : String(title), epithet = cut > 0 ? String(title).slice(cut + 3) : "";
   const kills = bestiaryKills(save, id), held = !!(echo && save?.echoes?.owned?.[id]);
   const fam = family || bestiaryFamily(id, pack), slain = (kills || 0) > 0 || held || !!defeated;
-  return { id, name, epithet, lore: String(lore), family: fam, kills, slain, echo: echo ? { name: echo.name, text: echo.text } : null, held, boss: BESTIARY.bosses.includes(fam) };
+  return { id, name, epithet, lore: String(lore), family: fam, kills, slain, echo: echo ? { name: echo.name, text: echo.text } : null, held, boss: BESTIARY.bosses.includes(fam), threat: BESTIARY.threatFamilies.includes(fam) };
 }
 // "Met", "Met · slain", "Met · slain 3 · echo held".
 export function bestiaryLine(row) {
@@ -782,14 +793,15 @@ export function bestiaryKillLine(row) {
 }
 // The chips' counts, and the rows a chip and a search keep (name and epithet, any case; spaces between words).
 export function bestiaryCounts(rows = []) {
-  const out = { all: 0, met: 0, slain: 0, bosses: 0 };
-  for (const r of rows) { out.all++; if (r.slain) out.slain++; else out.met++; if (r.boss) out.bosses++; }
+  const out = { all: 0, threats: 0, creatures: 0, slain: 0, met: 0 };
+  for (const r of rows) { out.all++; if (r.slain) out.slain++; else out.met++; if (r.threat) out.threats++; else out.creatures++; }
   return out;
 }
 export function bestiaryKeeps(row, chip = "all", query = "") {
   if (chip === "met" && row.slain) return false;
   if (chip === "slain" && !row.slain) return false;
-  if (chip === "bosses" && !row.boss) return false;
+  if (chip === "threats" && !row.threat) return false;
+  if (chip === "creatures" && row.threat) return false;
   const words = String(query || "").toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return true;
   const hay = `${row.name} ${row.epithet}`.toLowerCase();
@@ -801,6 +813,11 @@ export function bestiaryGroups(rows = []) {
   for (const r of rows) (by.get(r.family) || by.get("other")).push(r);
   const bare = (s) => String(s).replace(/^The /, "");
   return BESTIARY.families.map(([id, label]) => ({ id, label, rows: by.get(id).sort((a, b) => bare(a.name).localeCompare(bare(b.name))) })).filter((g) => g.rows.length);
+}
+// The two top-level categories, each with its families (empty categories left out): [{ id, label, intro, groups }].
+export function bestiaryCategories(rows = []) {
+  const threat = (r) => BESTIARY.threatFamilies.includes(r.family);
+  return BESTIARY.categories.map(([id, label, intro]) => ({ id, label, intro, groups: bestiaryGroups(rows.filter((r) => (id === "threats") === threat(r))) })).filter((c) => c.groups.length);
 }
 // A painting's crop: the bounding box of the pixels a creature's drawing covered (alpha over `floor`), padded by `pad` of its
 // size and made square, inside the canvas. `data` is ImageData-like ({ data, width, height }). Null when nothing was drawn.
