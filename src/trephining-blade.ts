@@ -64,7 +64,7 @@ export const TREPHINING_BLADE = f({
   // Vigor + lesser Might (Tim, 2026-12-17: "you're fighting with blood"): items.ts SCALING_BLENDS['vigor+might'] (every invested
   // Vigor rank whole, Might at .25; no cap) and BLEND_MASTERY (a quarter of Might Mastery). It reads ranks, not maximum health.
   scaling: 'vigor+might',
-  blood: f({ slash: .035, crescent: .015, floor: .15 }), // Tim, 2026-12-18: slash 3% -> 3.5%
+  blood: f({ slash: .03, crescent: .015, floor: .15 }), // Tim, 2026-12-18: slash 3% (3.5% measured too harsh; struck x1.5 kept)
   plain: f({ share: .45 }), // at or below the floor: a plain swing's share of the blood swing's
   // The chain's steps (cut 2.84, cut 2.3, the rise 3.79 of a hit: the brief's 1.05 / .85 / 1.4 × 2.7 for a Vigor build, measured to the Iron Fists) and timings are melee-swing.ts PRIMARY_SWINGS['trephining-blade'],
   // the one table every weighted swing reads (kept there so the Close View cut path does not import this module).

@@ -39,7 +39,7 @@ const fakeCtx = () => new Proxy({ calls: 0 }, { get: (t, k) => (k in t ? t[k] : 
 
 test('one frozen table; identity, profile, Vigor-led scaling with no cap, carry and the tool row', () => {
   assert.ok(Object.isFrozen(B) && Object.isFrozen(B.owed) && Object.isFrozen(B.injector) && Object.isFrozen(PRIMARY_SWINGS['trephining-blade']));
-  assert.equal(B.blood.slash, .035); assert.equal(B.blood.crescent, .015); assert.equal(B.blood.floor, .15);
+  assert.equal(B.blood.slash, .03); assert.equal(B.blood.crescent, .015); assert.equal(B.blood.floor, .15);
   assert.equal(B.owed.cap, .35); assert.equal(B.owed.hold, 2); assert.equal(B.owed.drain, .15); assert.equal(B.owed.reclaim, .25); assert.equal(B.owed.perSec, .06); assert.equal(B.owed.struck.mul, 1.5); assert.equal(B.owed.counter.mul, 3);
   assert.equal(B.ward.cost, .06); assert.equal(B.ward.absorb, 3); assert.equal(B.ward.cooldown, 8); assert.equal(B.ward.refund, .04);
   assert.equal(B.undertow.cost, .08); assert.equal(B.undertow.foes, 8); assert.equal(B.undertow.radius, 3.4);
