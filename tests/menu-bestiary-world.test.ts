@@ -100,18 +100,20 @@ test("kill counts only where the save keeps them; otherwise slain without a numb
   assert.equal(bestiaryLine(bestiaryRow(s, "foundry:x", ["Lattice Hound", ""], { defeated: true, family: "foundry" })), "Met · slain");
 });
 
-test("chips and search: All / Met / Slain / Bosses with counts; name and epithet, any case", () => {
+test("chips and search: All / Major threats / Creatures / Slain / Not yet slain with counts; name and epithet, any case", () => {
   const rows = [
     { name: "The Crimson Tyrant", epithet: "The Fire That Wants the World", slain: true, boss: true, family: "world" },
     { name: "Rift Lynx", epithet: "The Cat Between Steps", slain: true, boss: false, family: "beast" },
     { name: "Glass Mite", epithet: "", slain: false, boss: false, family: "corridor" },
     { name: "Vesperwing", epithet: "The Ashen Meridian", slain: false, boss: true, family: "elite" },
   ] as any[];
-  assert.deepEqual(bestiaryCounts(rows), { all: 4, met: 2, slain: 2, bosses: 2 });
-  assert.deepEqual(BESTIARY.chips.map(([id]) => id), ["all", "met", "slain", "bosses"]);
+  // the Bestiary's lore (deliberate edit, 2026-12-18): the major threats are a category of their own, and the chips follow it
+  for (const r of rows) r.threat = r.family === "world";
+  assert.deepEqual(bestiaryCounts(rows), { all: 4, threats: 1, creatures: 3, slain: 2, met: 2 });
+  assert.deepEqual(BESTIARY.chips.map(([id]) => id), ["all", "threats", "creatures", "slain", "met"]);
   const names = (chip: string, q = "") => rows.filter((r) => bestiaryKeeps(r, chip, q)).map((r) => r.name);
   assert.deepEqual(names("all"), rows.map((r) => r.name)); assert.deepEqual(names("met"), ["Glass Mite", "Vesperwing"]);
-  assert.deepEqual(names("slain"), ["The Crimson Tyrant", "Rift Lynx"]); assert.deepEqual(names("bosses"), ["The Crimson Tyrant", "Vesperwing"]);
+  assert.deepEqual(names("slain"), ["The Crimson Tyrant", "Rift Lynx"]); assert.deepEqual(names("threats"), ["The Crimson Tyrant"]); assert.deepEqual(names("creatures"), ["Rift Lynx", "Glass Mite", "Vesperwing"]);
   assert.deepEqual(names("all", "  FIRE world "), ["The Crimson Tyrant"], "epithet words, any case"); assert.deepEqual(names("all", "between"), ["Rift Lynx"]);
   assert.deepEqual(names("met", "lynx"), []);
   assert.deepEqual(bestiaryGroups(rows).map((g) => g.id), ["world", "elite", "corridor", "beast"], "world beasts first, empty families left out");
@@ -149,7 +151,7 @@ test("rows: two columns, one at large text; a 44 px portrait painted once as it 
 test("a creature's page: the painting enlarged, the kill line, the lore, moves and variants, its Echo with the way to set it", () => {
   const page = fn("renderCreaturePage");
   assert.match(page, /uiButton\("‹ Bestiary",/); assert.match(page, /paintCreaturePortrait\(art,r\.id,200,r\.name\)/);
-  assert.match(page, /kill\.textContent=bestiaryKillLine\(r\)/); assert.match(page, /lore\.textContent=r\.lore/);
+  assert.match(page, /kill\.textContent=bestiaryKillLine\(r\)/); assert.match(page, /plain\.textContent=bestiaryPlainLine\(r\.lore,!!pack\)/); // the Bestiary's lore (deliberate edit): one plain line, the lore below it
   assert.match(page, /mh\.textContent="Moves"/); assert.match(page, /creatureVariants\(id,r\.name\)/);
   assert.match(page, /es\.textContent=r\.held\?"Held\. Set it in Menu → Arcanum → Echoes\.":"Not yet held\.";/);
   assert.match(page, /ctl\(uiButton\("Open Echoes",\(\)=>openEchoes\(\)\),"go"\)/);

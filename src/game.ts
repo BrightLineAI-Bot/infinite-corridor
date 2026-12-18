@@ -135,6 +135,7 @@ import { HORDE, rollHorde, ensureHorde, hordeKill, hordeSpawnPoints } from "./re
 import{ELITE_KINDS,eliteVariant,ensureEliteState,eliteStateInPlace,recordPortalPrey,completeElite,gravityPull,addEliteHazard,tickEliteHazards,tickEliteStatus,cleansePoison,applyPoison,applyStrongPoison}from'./elites.ts';
 import{domainSectionAt,HUNT_FOUNDRY,huntTraceStage,admittedFoundrySpawn,refreshViewportBoard,generatedHuntSpawn,foundryCandidate,foundryEncounter,validateFoundryCandidate,activeViewportHunt,completeViewportHunt,recordViewportArrival,domainEncounterPlan,completeDomainBoss,manifestationMechanics,ensureHuntInstance,beginHuntInstance,abandonHuntInstance,completeHuntInstance,cleanupHuntInstance,recordPeoplePlace,resolveHuntDestination}from'./foundry.ts';
 import{ensureCorridorSystems,storySiteFor,recordSectionVisit,recordCreatureEncounter,recordCreatureDefeat,recordRevelationLead}from'./story.ts';
+import{RESEARCH,noteCodexSeen,noteCodexKill,noteCodexMove}from'./bestiary-lore.ts';/* the Bestiary's research: creatures met, kills and moves seen (save.codex, additive) */
 import{generateVariedDungeon,generateUnifiedDungeon,generateBespokeArena,generateSkyIslands,populateDungeonEncounters,DUNGEON_ACTIVE_CAP}from'./arenas.ts';
 import{applyDungeonDiscovery,discoveryForLevel,dungeonChunkId,revealDungeonAt,DUNGEON_CHARTING,chartableGround,chartProgress,chartRecord,chartOwed}from'./dungeon-framework.ts';
 import{ensureSceneState,queueScene}from'./scenes.ts';
@@ -8788,6 +8789,7 @@ export class Game {
       indoors: game.area === "dungeon", // the dino duel's rockfall: every interior has a ceiling (monster-pack.ts dinoBigMove)
       // The dino duel's sound cues (monster-pack.ts dinoCue): kept for main.ts to hand to battle-sfx.ts each frame, the newest
       // DINO_CUES_KEPT at most. Runtime only, never saved; sound only, so the fight is the same with or without it.
+      moveSeen(e, id) { if (e && !e.illusion && !e.foundryId && Math.hypot(e.x - p.x, e.y - p.y) <= RESEARCH.seen.reach) noteCodexMove(game.save, e.kind, id); }, // the Bestiary: a move started near the Wayfarer is seen
       dinoSfx(cue) { const q = game.dinoCues ||= []; if (q.length >= DINO_CUES_KEPT) q.shift(); q.push(cue); },
       shake(power, seconds) { const was = game.spinoShake && now < game.spinoShake.until ? game.spinoShake.power : 0; game.spinoShake = { at: now, until: now + seconds * 1000, power: Math.max(power, was) }; },
       spinoHold(source, seconds) { if (now < (p.dodgeUntil || 0) || p.hp <= 0 || sanctuary && Math.hypot(p.x - sanctuary.x, p.y - sanctuary.y) < sanctuary.radius) return false; p.heldUntil = now + seconds * 1000; p.heldBy = source.id; p.heldFirm = true; game.cancelPendingMeleeContact?.("held"); return true; },
@@ -10551,6 +10553,7 @@ export class Game {
     this.syncAstralClone(e);
     if (this.blade && !e.rewarded) bladeFoeFell(this, e); // trephining-blade.ts: a foe felled in an Injector puddle feeds Overflow
     if (e.rewarded) return;
+    { const up = noteCodexKill(this.save, e); if (up) (this.questNotices ||= []).push({ title: `RESEARCH RANK ${up.rank}`, detail: up.name, kind: "discovery" }); } // the Bestiary's research (bestiary-lore.ts): counted once, a rank risen said
     crownSlain(this, e); // a Hookwing lets go as it falls (crown-hooks.ts)
     if (e.beastHotelOpponent) {
       const m = mountById(this.save, e.beastHotelOpponent);
@@ -14098,6 +14101,7 @@ export class Game {
         recordCreatureEncounter(this.save,e);
         this.defeatNotice={title:'UNCLASSIFIED LIFEFORM',detail:`${e.foundryName} · ${e.foundryRole} · journal record added`,kind:e.foundryRole==='passive'?'discovery':'danger'};
       }
+      if((this._codexSeenIn=(this._codexSeenIn||0)-dt)<=0){this._codexSeenIn=RESEARCH.seen.every;noteCodexSeen(this.save,this.enemies,p,RESEARCH.seen.reach)} // the Bestiary: a creature come near is met, wherever it was made (bestiary-lore.ts)
     }
     this.reconcileHeldTool(now);
     shadowTrailTick(this, now); /* presentation only: a dodge's trail follows him and closes when it ends */
