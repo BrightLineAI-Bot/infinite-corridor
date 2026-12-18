@@ -23,7 +23,7 @@ import { ensureLattice, latticeOpen, nextSlotCost, latticeCountLine, LATTICE_LOR
 import { journeyStats } from "./persistence.ts";
 import { STATS } from "./types.ts";
 import { compendium } from "./progression.ts";
-import { arcanumTabs, arcanumHowtoGroups, wayfarerDials, menuNew } from "./atlas-view.ts";
+import { arcanumTabs, arcanumHowtoGroups, wayfarerDials, menuNew, SLOT_DRAG, slotSwapPlan, slotDropIndex } from "./atlas-view.ts";
 import { tabRowHints, menuTabs, rememberMenuTab, markSection, sectionHeadEl, infoFold, menuSound, newMark, seenNow, listSearch, menuAt } from "./menu-shell.ts";
 // main.ts's own names, and the other menus', bound once by main.ts (bindMenus), before any panel can open; all are
 // constants and functions that never change after load.
@@ -107,33 +107,72 @@ function openHowtos(){
  arcanumFooter()}
 // Release 157: element badges and Active/Passive tags so it is clear what each entry is and what it touches.
 function elemBadge(attr){const a=ATTRIBUTES[attr],b=el('span','arc-elem',`${a.icon} ${a.name}`);b.style.setProperty('--elem',a.color);return b}
+// Menus tighten: a heading over one kind of castable in Arcanum → Spells ("Spells", "Skills"), with one line on what they are.
+function groupHead(title,kind,line){const h=el('header',`arc-group-head ${kind}`);h.dataset.group=kind;h.append(el('h3','',title),el('small','',line));return h}
 function kindTag(text,active){return el('span',`arc-kind ${active?'active':'passive'}`,text)}
 function nodeKind(n,skill){if(n.id==='active')return n.alt?[`Passive · changes how ${APERTURE_SKILLS[ALT_PASSIVES[n.ref]?.affects]?.name||skill.name} works`,false]:['Active · cast it from slot A, B, C or D',true];const k=n.kind||(n.alt?ALT_PASSIVES[n.ref]?.kind:NODE_EFFECTS[n.ref||n.id]?.kind);/* n.kind: Exploration's Long Quickening capstone and Aerial Step discipline (progression Phase 3) */return k==='cast'?['Active · a new ability for slot A, B, C or D',true]:k==='always'?['Passive · always on',false]:k==='changes'?[`Passive · changes how ${skill.name} works`,false]:[`Passive · works while ${skill.name}'s buff is running`,false]}
+// Menus tighten: the slot rows' swap. slotPick is the slot whose letter was tapped (the next letter tapped swaps with it); slotMenu
+// the slot whose ⋯ is open. Both are this page's only, never saved. A swap is the one setSlot call slotSwapPlan names (setSlot
+// swaps what the other slot held), so the preset, its pairing, the HUD's buttons and the cooldowns (kept by spell, not slot)
+// follow it exactly as they follow "Set in A".
+let slotPick=null,slotMenu=null;
+function slotSwapNow(from,to){slotPick=null;slotMenu=null;let r=null;for(const[q,key]of slotSwapPlan(ensureSlots(save),from,to)){r=setSlot(save,q,key);if(r.ok)break}
+ if(r){game.message=r.ok&&!r.pairing?`Slots ${slotLabel(from)} and ${slotLabel(to)} swapped.`:r.message;if(r.ok)menuSound('confirm');persist()}openSkills(arcanumAtShrine)}
+// The drag (pointer events, so touch and mouse alike): a press on a letter drags once it moves past SLOT_DRAG.slopPx; a press
+// held still on the rest of a row for SLOT_DRAG.longPressMs drags too, and moving first is a scroll (the browser takes it and
+// the press is dropped), so a plain swipe never starts one. The rows' spans are read once when a drag starts; a ghost of the row
+// follows the finger and the row under it is lit; letting go there swaps. Nothing runs between drags: listeners on this list only.
+function slotDrag(list){const rows=[...list.querySelectorAll('.arc-slot')];let d=null,eat=false;
+ const end=()=>{if(!d)return;clearTimeout(d.timer);d.ghost?.remove();for(const r of rows)r.classList.remove('dragging','drop-target');list.classList.remove('is-dragging');d=null};
+ const start=()=>{if(!d||d.on)return;d.on=true;if(!d.handle)try{d.row.setPointerCapture(d.id)}catch{}/* the letter holds its own capture from the press */const L=list.getBoundingClientRect(),R=d.row.getBoundingClientRect();d.spans=rows.map((r)=>{const b=r.getBoundingClientRect();return[b.top,b.bottom]});
+  const g=d.row.cloneNode(true);g.querySelector('.arc-slot-tools')?.remove();g.classList.add('slot-ghost');g.setAttribute('aria-hidden','true');g.style.top=`${R.top-L.top}px`;d.ghost=g;list.append(g);d.row.classList.add('dragging');list.classList.add('is-dragging');try{navigator.vibrate?.(10)}catch{}};
+ const over=(y)=>{const i=slotDropIndex(d.spans,y);d.to=i>=0?rows[i]:null;for(const r of rows)r.classList.toggle('drop-target',r===d.to&&r!==d.row);d.ghost.style.transform=`translateY(${y-d.y0}px)`};
+ list.addEventListener('pointerdown',(e)=>{if(d||e.button>0)return;const row=e.target.closest('.arc-slot'),handle=!!e.target.closest('.slot-grip');if(!row||(!handle&&e.target.closest('button,a,input,select,details')))return;
+  d={id:e.pointerId,row,x0:e.clientX,y0:e.clientY,handle,on:false,to:null,timer:0,ghost:null};if(handle){try{e.target.closest('.slot-grip').setPointerCapture(e.pointerId)}catch{}}else d.timer=setTimeout(start,SLOT_DRAG.longPressMs)});
+ list.addEventListener('pointermove',(e)=>{if(!d||e.pointerId!==d.id)return;if(!d.on){if(Math.hypot(e.clientX-d.x0,e.clientY-d.y0)<=SLOT_DRAG.slopPx)return;if(!d.handle)return end();start()}e.preventDefault();over(e.clientY)});
+ list.addEventListener('pointerup',(e)=>{if(!d||e.pointerId!==d.id)return;if(!d.on)return end();const from=d.row.dataset.slot,to=d.to?.dataset.slot;eat=true;setTimeout(()=>{eat=false},0);end();if(to&&to!==from)setTimeout(()=>slotSwapNow(from,to),0)}); // after the click this release makes (eaten above), so the redraw never takes it
+ list.addEventListener('pointercancel',end);list.addEventListener('lostpointercapture',(e)=>{if(d?.on&&e.pointerId===d.id)end()});
+ list.addEventListener('touchmove',(e)=>{if(d?.on&&e.cancelable)e.preventDefault()},{passive:false}); // a drag holds the page still
+ list.addEventListener('contextmenu',(e)=>{if(d)e.preventDefault()}); // a long press is the drag, not the browser's menu
+ list.addEventListener('click',(e)=>{if(eat){eat=false;e.stopPropagation();e.preventDefault();return}if(slotPick&&!e.target.closest('button')){const row=e.target.closest('.arc-slot');if(row&&row.dataset.slot!==slotPick)slotSwapNow(slotPick,row.dataset.slot)}},true)}
 // Constellation: each branch is a path of glowing nodes — the active (with rank pips), its modifier, then two capstones.
-export function openSkills(atShrine=false){arcanumAtShrine=atShrine;if(packDot(save,hintMode(settings)))clearPackDot(save);/* Phase 4: the Pack's dot goes once the Arcanum is opened */const value=save.perception?.aperture||0,free=pointsFree(save);
+export function openSkills(atShrine=false){if(!redrawing('constellation')){slotPick=null;slotMenu=null}/* menus tighten: a fresh look starts with no slot picked or open */arcanumAtShrine=atShrine;if(packDot(save,hintMode(settings)))clearPackDot(save);/* Phase 4: the Pack's dot goes once the Arcanum is opened */const value=save.perception?.aperture||0,free=pointsFree(save);
  arcanumShell('constellation',`Spells & Constellation`,`${free} point${free===1?'':'s'} free · Aperture ${value} (${apertureBand(value).name}). Tap an entry to read it.${atShrine?' This shrine can reset everything.':''}`,["How points work",[`You gain one point for every ${POINT_EVERY} Aperture${save.constellation.bonus?`, plus ${save.constellation.bonus} kept from before`:''}.`,"Ranks and modifiers cost 1 point; capstones cost 2.","A mastered branch can take both capstones.","Respec at a shrine."]]); // menus phase 2: the rule as short lines behind a fold
  const sky=el('div','arc-sky');ensureSlots(save);
  {const key=el('section','arc-key');key.append(el('p','','Elements:'));for(const a of Object.keys(ATTRIBUTES))key.append(elemBadge(a));key.append(el('p','',''),kindTag('⚡ Active',true),el('span','',' you cast it from slot A, B, C or D, then it recovers. '),kindTag('Passive',false),el('span','',' works by itself once learned: always, or while that skill\'s buff is running.'));sky.append(key)}
  // 2026-11-15 (Tim: "we can do a b c and d"): the four slots are lettered in their on-screen order (SLOT_ORDER, SLOT_LABELS).
- const inSlot=(key)=>SLOTS.find(q=>save.magicSkills.slots[q]===key),slotButtons=(key,after)=>[...SLOT_ORDER.map(q=>{const here=save.magicSkills.slots[q]===key,n=slotLabel(q),b=uiButton(here?`In slot ${n}`:`Set in ${n}`,()=>{const r=setSlot(save,q,key);game.message=r.message;persist();after();openSkills(atShrine)});if(here)b.disabled=true;return b})]; // release 309; 874: the Build button is slot C; 2026-11-15: D, the utility place
+ const inSlot=(key)=>SLOTS.find(q=>save.magicSkills.slots[q]===key),slotButtons=(key,after)=>{const row=el('div','arc-slot-set');row.append(...SLOT_ORDER.map(q=>{const here=save.magicSkills.slots[q]===key,n=slotLabel(q),b=uiButton(here?`In slot ${n}`:`Set in ${n}`,()=>{const r=setSlot(save,q,key);game.message=r.message;persist();after();openSkills(atShrine)});if(here)b.disabled=true;return b}));return row}; // release 309; 874: the Build button is slot C; 2026-11-15: D, the utility place; menus tighten: one row of its own under the words
  // The four slots (release 874: C; 2026-11-15: D, the utility button), and the Pairing the attributes of B and C (save keys a and b) make.
  {const box=el('section','arc-branch arc-slots');box.append(el('h3','','Spell slots'));
   // Release 261: two spell presets; the slots below belong to the active one (the HUD's preset button switches them too).
-  {const row=el('div','codex-tabs arc-presets');for(let i=0;i<PRESETS;i++){const b=uiButton(`Preset ${i+1}`,()=>{if((save.magicSkills.preset||0)!==i)swapPresetNow()/* release 541; shared with the Wardrobe */;openSkills(atShrine)});if((save.magicSkills.preset||0)===i)b.setAttribute('aria-current','page');row.append(b)}box.append(row)
+  {const row=el('div','codex-tabs arc-presets');for(let i=0;i<PRESETS;i++){const b=uiButton(`Preset ${i+1}`,()=>{if((save.magicSkills.preset||0)!==i)swapPresetNow()/* release 541; shared with the Wardrobe */;slotPick=null;slotMenu=null;openSkills(atShrine)});if((save.magicSkills.preset||0)===i)b.setAttribute('aria-current','page');row.append(b)}box.append(row)
    // Release 874's per-preset utility row is gone (2026-11-15): the utility button is slot A of each preset, set below like the
    // others, and the Oculus has its own button under the compass.
   }
   const toolSym={build:'⚒',lantern:LANTERN.symbol,robot:'⛭',drone:'✈',item:'◇'},toolText=(t)=>t.tool==='lantern'?`${LANTERN.name} (${lanternLit(save)?'lit':'shuttered'})`:t.tool==='item'?`Item${t.item?` (${ITEM_NAMES[t.item]||t.item})`:' (choose it in Supplies)'}`:slotToolName(t);
-  for(const q of SLOT_ORDER){const c=slotted(save,q),t=!c&&slotTool(save,q),row=el('div','arc-slot');row.dataset.slot=q;row.dataset.label=slotLabel(q);const sym=el('span','slot-sym',c?c.symbol:t?toolSym[t.tool]||'◇':'+');sym.style.color=c?c.color:t?.tool==='lantern'?LANTERN.color:'';row.append(el('strong','',slotLabel(q)),sym,el('span','',c?c.name:t?toolText(t):'Empty — choose below'));if(c)row.append(elemBadge(c.attr));
+  // Menus tighten (Tim, 2026-12-18: "that section is primarily just for displaying information"): one compact row a slot (its
+  // letter, mark, name and element), and one quiet ⋯ that opens Build, Item, the Lantern, the Robot and Clear under it. The
+  // letter is a handle: drag it (or long-press the row) onto another slot to swap the two, or tap two letters (slotSwapNow).
+  const list=el('div','arc-slot-list');
+  for(const q of SLOT_ORDER){const c=slotted(save,q),t=!c&&slotTool(save,q),open=slotMenu===q,row=el('div','arc-slot'+(slotPick===q?' picked':slotPick?' pick-target':'')+(open?' open':''));row.dataset.slot=q;row.dataset.label=slotLabel(q);const sym=el('span','slot-sym',c?c.symbol:t?toolSym[t.tool]||'◇':'+');sym.style.color=c?c.color:t?.tool==='lantern'?LANTERN.color:'';
+   const what=c?c.name:t?toolText(t):'Empty',grip=el('button','slot-grip');grip.type='button';grip.append(el('span','slot-grip-dots','⠿'),el('strong','',slotLabel(q)));grip.setAttribute('aria-label',slotPick===q?`Slot ${slotLabel(q)} picked: tap another slot's letter to swap, or this one to cancel`:slotPick?`Swap slot ${slotLabel(slotPick)} with slot ${slotLabel(q)} (${what})`:`Slot ${slotLabel(q)}: ${what}. Drag onto another slot, or tap it then another slot's letter, to swap the two`);
+   grip.onclick=()=>{if(slotPick&&slotPick!==q)return slotSwapNow(slotPick,q);slotPick=slotPick===q?null:q;slotMenu=null;menuSound('tick');openSkills(atShrine)};
+   row.append(grip,sym,el('span','slot-name',c?c.name:t?toolText(t):'Empty — set one below or ⋯'));if(c)row.append(elemBadge(c.attr));
+   const more=uiButton('⋯',()=>{slotMenu=open?null:q;slotPick=null;openSkills(atShrine)});more.className='slot-more';more.setAttribute('aria-label',`${open?'Close':'Change'} slot ${slotLabel(q)}`);more.setAttribute('aria-expanded',String(open));row.append(more);
+   if(open){const tools=el('div','arc-slot-tools');
    // Release 309 (Tim: "you can put build in any one of those three available slots"): Build or the preset's item in any slot.
    /* the Lantern (spell-slots.ts LANTERN) is carried from the start and goes in any slot like Build; 2026-11-15: so do the
       Robot and the Drone (the utility button's frame forms), the Drone once the drone can answer (the fourth Gate) */
-   for(const tool of ['build','item','lantern',...FRAME_TOOLS]){if(tool==='drone'&&t?.tool!=='drone'&&!droneGate(save).ok)continue;const b=uiButton(tool==='build'?'Build':tool==='lantern'?LANTERN.name:tool==='item'?'Item':slotToolName({tool}),()=>{const r=setSlot(save,q,t?.tool===tool?null:tool);game.message=r.message;persist();openSkills(atShrine)});b.dataset.tool=tool;if(t?.tool===tool)b.setAttribute('aria-current','true');row.append(b)}
-   if(c||t){const clear=uiButton('Clear',()=>{const r=setSlot(save,q,null);game.message=r.message;persist();openSkills(atShrine)});row.append(clear)}box.append(row)}
+   for(const tool of ['build','item','lantern',...FRAME_TOOLS]){if(tool==='drone'&&t?.tool!=='drone'&&!droneGate(save).ok)continue;const b=uiButton(tool==='build'?'Build':tool==='lantern'?LANTERN.name:tool==='item'?'Item':slotToolName({tool}),()=>{const r=setSlot(save,q,t?.tool===tool?null:tool);game.message=r.message;persist();openSkills(atShrine)});b.dataset.tool=tool;if(t?.tool===tool)b.setAttribute('aria-current','true');tools.append(b)}
+   if(c||t){const clear=uiButton('Clear',()=>{const r=setSlot(save,q,null);game.message=r.message;persist();openSkills(atShrine)});tools.append(clear)}row.append(tools)}
+   list.append(row)}
+  box.append(list);slotDrag(list);
+  box.append(el('p','arc-hint slot-hint',slotPick?`Swapping ${slotLabel(slotPick)}: tap another slot's letter.`:'Drag a slot by its letter onto another to swap them, or tap two letters.'));
   const pr=activePairing(save);box.append(el('p','',pr?`Pairing: ${pr.name} — ${pr.text}`:`Fill slots ${slotLabel('a')} and ${slotLabel('b')}: their two attributes form a Pairing, a small bonus while both stay set. ${slotLabel('d')} and ${slotLabel('c')} stand apart.`));
   sky.append(box)}
  // The spell branch: the cast-button spell, with its glyph sockets.
- {const card=el('section','arc-branch spells');card.dataset.branch='spells';const head=el('header','arc-branch-head');head.append(el('h3','','Spells'),kindTag('Active',true));
+ sky.append(groupHead('Spells','spells','Cast from a slot, each with two glyph sockets.')); // menus tighten: the heading the card's own head was
+ {const card=el('section','arc-branch spells');card.dataset.branch='spells';
   const path=el('div','arc-path spell-path'),detail=el('div','arc-detail'),focus=arcanumFocus?.branch==='spells'?SPELLS[arcanumFocus.node]:null,show=focus||SPELLS[presetCastables().find(c=>c.kind==='spell')?.id]||SPELLS[save.equippedSpell||'ember-ring']; /* release 335: the active preset's spell */
   for(const sp of Object.values(SPELLS)){const on=!!inSlot(`spell:${sp.id}`),row=el('button',`arc-node core ${on?'owned':spellOpen(save,sp.id)?'ready':'locked'}${focus===sp?' focus':''}`),n=row;row.type='button';row.dataset.slot='spell';const attr=CASTABLES[`spell:${sp.id}`]?.attr||'fire',orb=el('span','arc-node-orb',CASTABLES[`spell:${sp.id}`]?.symbol||'✶');orb.style.color=ATTRIBUTES[attr].color;n.append(orb,el('span','arc-node-name',`${sp.name} ${ATTRIBUTES[attr].icon}`),el('span','arc-sockets-mini',(save.spellGlyphs?.[sp.id]||[null,null]).map(g=>g?GLYPHS[g].sigil:'○').join(' ')));n.onclick=()=>{arcanumFocus={branch:'spells',node:sp.id};openSkills(atShrine)};path.append(n)}
   // Release 497 (Tim: "the spells have become... clumped together... they should just become a scrollable line where you can
@@ -147,8 +186,12 @@ export function openSkills(atShrine=false){arcanumAtShrine=atShrine;if(packDot(s
   {const boosts=[show.scaling==='stamina'?`Finesse ${save.stats?.Finesse||1}: ${show.name} grows with Finesse (stamina) in Focus's place, as a Focus spell grows with Focus`:`Focus ${save.stats?.Focus||1}: +${wayfarerDamage(characterStats(save).magicBonus)} spell damage`],pr=activePairing(save);if(pr&&(pr.mods.spellDamage||pr.mods.cooldown))boosts.push(`Pairing ${pr.name}: ${pr.text}`);
    for(const bid of BRANCH_IDS){const b=BRANCHES[bid];for(const node of[b.mod,...b.caps]){const fx=NODE_EFFECTS[node.id];if(fx?.spells)boosts.push(`${node.name} (${b.name}, ${hasNode(save,node.id)?'learned':'not learned'}): ${fx.spells} Only while ${APERTURE_SKILLS[b.active].name} is active.`)}}
    const list=el('ul','arc-boosts');for(const t of boosts)list.append(el('li','',t));detail.append(el('small','arc-hint','What affects your spells:'),list,el('small','arc-hint','Other constellation entries change their own discipline, not your spells.'))}
-  if(spellOpen(save,show.id))detail.append(...slotButtons(`spell:${show.id}`,()=>{arcanumFocus={branch:'spells',node:show.id}}));else detail.append(el('small','arc-why',storyWithheld(save,`spell:${show.id}`)?pathsReason(save,`spell:${show.id}`)||WORLD_WAIT:show.unlockTier?bandOpensText(save,show.unlockTier):`Opens at level ${EXPLORATION.gates[`spell:${show.id}`]?.level} (Exploration).`)); // release 365; progression Phase 3: Exploration's spells by level
-  card.append(head,path,detail);sky.append(card)}
+  if(spellOpen(save,show.id))detail.append(slotButtons(`spell:${show.id}`,()=>{arcanumFocus={branch:'spells',node:show.id}}));else detail.append(el('small','arc-why',storyWithheld(save,`spell:${show.id}`)?pathsReason(save,`spell:${show.id}`)||WORLD_WAIT:show.unlockTier?bandOpensText(save,show.unlockTier):`Opens at level ${EXPLORATION.gates[`spell:${show.id}`]?.level} (Exploration).`)); // release 365; progression Phase 3: Exploration's spells by level
+  card.append(path,detail);sky.append(card)}
+ // Menus tighten (Tim, 2026-12-18: "there's no heading that says skills... Amber form? Just seems like a spell, but it's a skill"):
+ // the Aperture disciplines (items.ts APERTURE_SKILLS, CASTABLES kind "skill"), each branch's skill and the passives it grows,
+ // under their own heading, as the spells (SPELLS, kind "spell") are under theirs.
+ sky.append(groupHead('Skills','skills','Aperture disciplines: a branch\'s skill (⚡) is cast from a slot; the rest of it is passive.'));
  for(const bid of BRANCH_IDS){const b=BRANCHES[bid],skill=APERTURE_SKILLS[b.active],rank=skillRank(save,skill.id),modOn=!!save.constellation.mods[b.mod.id],caps=branchCaps(save,bid),mastered=rank>=skill.maxRank,open=value>=skill.threshold;
   const card=el('section','arc-branch'+(open?'':' sealed'));card.dataset.branch=bid;
   const attr=CASTABLES[`skill:${skill.id}`]?.attr,head=el('header','arc-branch-head'),slotOf=inSlot(`skill:${skill.id}`)||(bid==='motion'?inSlot('skill:aerial-step'):null),bound=!!slotOf;if(attr){card.dataset.elem=attr;card.style.setProperty('--elem',ATTRIBUTES[attr].color)}head.append(el('h3','',b.name),...(attr?[elemBadge(attr)]:[]),el('span','arc-branch-state',`${bound?`◉ Slot ${slotOf.toUpperCase()} · `:''}${!open?`Opens at Aperture ${skill.threshold}`:caps.length===2?'Fully crowned':mastered?'Mastered':`${rank}/${skill.maxRank}`}`));if(bound)card.classList.add('bound');
@@ -176,7 +219,7 @@ export function openSkills(atShrine=false){arcanumAtShrine=atShrine;if(packDot(s
   if(show.can){const go=uiButton(`${show.verb} · ${show.cost} pt${show.cost>1?'s':''}`,()=>{const r=show.act();game.message=r.message;persist();arcanumFocus={branch:bid,node:show.id};openSkills(atShrine)});go.className='arc-go ctl-go';detail.append(go)}
   // A learned discipline (or Aerial Step, a castable capstone) can go in slot A or B.
   const castId=show.id==='active'&&rank>0&&!show.alt?skill.id:show.aerial&&show.state==='owned'?'aerial-step':show.id==='aerial-step'&&!show.lq&&caps.includes('aerial-step')&&!show.alt?'aerial-step':null;
-  if(castId)detail.append(...slotButtons(`skill:${castId}`,()=>{arcanumFocus={branch:bid,node:show.id}}));
+  if(castId)detail.append(slotButtons(`skill:${castId}`,()=>{arcanumFocus={branch:bid,node:show.id}}));
   if(!show.can&&show.state==='locked')detail.append(el('small','arc-why',show.cap?(modOn?`Master ${skill.name} (${skill.maxRank} ranks) first.`:`Take ${b.mod.name} and master ${skill.name} first.`):show.aerial?`Opens at Aperture ${EXPLORATION.aerialStep.aperture}.`:show.extra&&worldWithheld(save,show.id)?pathsReason(save,show.id)||WORLD_WAIT/* Paths part 1: a world-withheld extra, not "Learn X first" */:show.id==='mod'||show.extra?`Learn ${skill.name} first.`:`Opens at Aperture ${skill.threshold}.`));
   card.append(head,path,detail);sky.append(card)}
  body.append(sky);
