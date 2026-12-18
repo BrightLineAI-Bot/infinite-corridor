@@ -347,6 +347,8 @@ const ECHO_HINTS = {
   foundryBailiffs: "Closed Circuit: melee hits wire foes; every fourth closes a current through them all.",
   // The lemurs (2026-12-16; lemurs.ts BORROWED_LIMBS): one Echo for felling the last of a troupe.
   lemur: "Borrowed Limbs: melee hits pluck an arm or a leg off a foe; three plucked, the next hit flings them.",
+  // Thunderbelly (Tim, 2026-12-18; sky-whale.ts PAYLOAD_BAY): its first fall, as every world beast's.
+  skyWhale: "Payload Bay: a spell loads your next three weapon or tool hits with homing rockets; weapon and tool hits trim your spell cooldowns.",
 };
 for (const [id, hint] of Object.entries(ECHO_HINTS)) {
   const parent = MINION_ECHOES[id] ? creatureOf(MINION_ECHOES[id]) : null, who = creatureOf(id), the = /^the /i.test(who) ? who.replace(/^The /, "the ") : `${/^[AEIOU]/.test(who) ? "an" : "a"} ${who}`;
