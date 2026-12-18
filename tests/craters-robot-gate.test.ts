@@ -101,7 +101,7 @@ test('a rumour leads to the nearest crater once the robot is unlocked (none befo
 test('the Atlas marks a crater seen as a crater once the robot is unlocked', async () => {
   const { readFileSync } = await import('node:fs'); const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
   assert.match(main, /function atlasSiteKind\(site\)\{return site\?\.kind==="dungeon"&&site\.name===CANYON\.name&&game\.robotReady\(\)\?"canyonCrater":site\?\.kind\}/);
-  assert.match(main, /drawAtlasSite\(atlasSiteKind\(site\)/); assert.match(main, /kind:"canyonCrater",label:"Canyon Crater"/);
+  assert.match(main, /drawAtlasSite\(atlasSiteKind\(site\)/); assert.match(readFileSync(new URL('../src/atlas-view.ts', import.meta.url), 'utf8'), /K\("places", "canyonCrater", "Canyon Crater"/); // 2026-12-18: the Map key's entries are atlas-view.ts MAP_KEY
   const { g } = atCrater(); const site = g.save.atlas[`${findCrater()[0]},${findCrater()[1]}`]?.sites?.find((q) => q.name === CANYON.name);
   assert.ok(site, 'the crater is on the Atlas record either way'); assert.equal(g.robotReady(), false); unlock(g.save); assert.equal(g.robotReady(), true);
 });

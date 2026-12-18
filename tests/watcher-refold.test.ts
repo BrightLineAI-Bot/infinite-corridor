@@ -124,7 +124,8 @@ test('the object panel closes when an action carries the Wayfarer away, and the 
   assert.match(fn, /if \(interactionPlace\(\) !== before \|\| !game\.map\?\.objects\?\.some\(\(q\) => q\.id === id\)\) \{ resume\(\); return; \}/);
   assert.match(main, /const interactionPlace = \(\) => `\$\{game\.area\}\|\$\{game\.rx\},\$\{game\.ry\}\|/);
   assert.match(main, /touch: \(o\.kind === "watcherTomb" && o\.actionLabels\?\.touch\) \|\| "Touch"/);
-  const legend = main.slice(main.indexOf('{kind:"watcherTomb",label:"Watcher\'s shrine"'), main.indexOf('{kind:"watcherTomb",label:"Watcher\'s shrine"') + 220);
+  const view = readFileSync(new URL('../src/atlas-view.ts', import.meta.url), 'utf8'), at = view.indexOf('K("places", "watcherTomb", "Watcher\'s shrine"'); // 2026-12-18: the Map key's words are atlas-view.ts MAP_KEY
+  assert.ok(at >= 0); const legend = view.slice(at, at + 260);
   assert.doesNotMatch(legend, /once/); assert.match(legend, /every time/);
   const game = readFileSync(new URL('../src/game.ts', import.meta.url), 'utf8'); assert.doesNotMatch(game, /folds you away, once/);
 });

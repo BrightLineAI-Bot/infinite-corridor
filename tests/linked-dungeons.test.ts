@@ -68,5 +68,8 @@ test("the game sends a linked dungeon's guardian's door to its other mouth, and 
   assert.match(game, /this\.map\?\.multiLevel \? linkedExit\(/);
   assert.match(game, /mouthsIn\(this\.save,this\.rx,this\.ry\)\)placeMouth\(this\.map,id\)/);
   assert.match(main, /drawLinkedDungeons\(w,h,cell\)/);
-  assert.match(main, /LINKED_COLOR="#7dff9e"/);
+  // 2026-12-18 (an accurate Map key): the green pair is drawn by atlas-view.ts drawLinkedPair, which the Map key also uses
+  const view = readFileSync(new URL('../src/atlas-view.ts', import.meta.url), 'utf8');
+  assert.match(view, /LINKED_COLOR = "#7dff9e"/);
+  assert.match(main, /drawLinkedPair\(mctx,ax,ay,bx,by,r\)/);
 });

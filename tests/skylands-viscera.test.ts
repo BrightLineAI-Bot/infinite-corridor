@@ -99,7 +99,7 @@ test('the Viscera count: in Supplies, in the Skylands, and a Journal entry namin
   assert.match(text, /You hold 4/); assert.equal(VISCERA_GUIDE.title, 'Divine Viscera');
   for (const w of ['any Skyland fight', 'Divine Challenge', 'canyon crater', 'Rite of Ascendancy', 'seed realm', 'shell vault', 'Sky Stair', 'run it again', '1,000 sections', 'forge forms', 'Tesseract refinement']) assert.ok(text.includes(w), w);
   const main = mainSource(), game = readFileSync(new URL('../src/game.ts', import.meta.url), 'utf8');
-  assert.match(main, /\["viscera",\[VISCERA_GUIDE\.title,visceraGuide\(save\)\]\]/, 'a Journal entry (Symbols & controls)');
+  assert.match(main, /\{id:"viscera",label:VISCERA_GUIDE\.title,text:visceraGuide\(save\)/, 'a Journal entry (Symbols & controls; the Map key rows of release 1319)');
   assert.match(main, /\$\{VISCERA_GUIDE\.title\} ×\$\{visceraHeld\(save\)\}/, 'a Supplies row');
   assert.match(main, /game\.map\?\.skyland \? ` · Viscera \$\{visceraHeld\(save\)\}`/, 'the HUD line in the Skylands');
   assert.equal(game.includes("spend it in the Skylands' Divine Challenge"), false); assert.equal((game.match(/spend it at the Ascension Dais at a Sky Stair's foot/g) || []).length, 3);
