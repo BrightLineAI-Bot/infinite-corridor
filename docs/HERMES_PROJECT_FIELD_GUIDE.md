@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — The Listener's Mouth follows your territory
+## Release 1321 — The Listener's Mouth follows your territory
 
 Tim, 2026-12-18: a Mouth placed in a random diagonal corner can land on the far side from all his progress. The Mouth should sit "within a certain ring of... whatever area has the concentration", the ring growing as that ground fills in ("an ever-expanding ring of enforced density"), anchored at the densest area from the start, with a toggleable display on the map "to see how large the territory is" (not always shown). The same day: "twenty to thirty sections is not enough... I'm an ultra powerful god but I still have to go walk", so the walk out from the ring keeps v3's distances.
 
