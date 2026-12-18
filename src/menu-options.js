@@ -2,19 +2,20 @@
 // creator, rename, the progression switch), the setting rows, the Proving Ground's rows and the Threat Sigil's row. Options →
 // System's diagnostics, the probe and the Copy diagnostics text (renderSettings) stay in main.ts: they hold the probe's running
 // state and the release number the release checklist bumps in main.ts.
-import { threatStep, threatMax, THREAT_SIGIL } from "./game.js?v=r1316-11e77d1a2175";
-import { startCards, PROGRESSION_MODES, START_KIT, switchText, switchProgression } from "./progression.js?v=r1316-11e77d1a2175";
-import { WAYFARER_BODY, progressionMode, modeInfo } from "./journey-start.js?v=r1316-11e77d1a2175";
-import { createExclusiveOperation, getActiveSlot, saveBlocked, flushSaves, setActiveSlot, commitNewJourneyTransition, renameJourney, listJourneySlots, journeySizeText, duplicateJourney, exportJourney, recoverJourney, deleteJourney, importJourney, saveSettings } from "./persistence.js?v=r1316-11e77d1a2175";
-import { provingGroundOptionRows } from "./proving-ground-handoff.js?v=r1316-11e77d1a2175";
-import { tabRowHints, menuTabs, rememberMenuTab, markSection } from "./menu-shell.js?v=r1316-11e77d1a2175";
-// main.js?v=r1316-11e77d1a2175's own names, and the other menus', bound once by main.ts (bindMenus), before any panel can open; all are
+import { threatStep, threatMax, THREAT_SIGIL } from "./game.js?v=r1322-03c7b0f88a30";
+import { startCards, PROGRESSION_MODES, START_KIT, switchText, switchProgression } from "./progression.js?v=r1322-03c7b0f88a30";
+import { WAYFARER_BODY, progressionMode, modeInfo } from "./journey-start.js?v=r1322-03c7b0f88a30";
+import { createExclusiveOperation, getActiveSlot, saveBlocked, flushSaves, setActiveSlot, commitNewJourneyTransition, renameJourney, listJourneySlots, journeySizeText, duplicateJourney, exportJourney, recoverJourney, deleteJourney, importJourney, saveSettings } from "./persistence.js?v=r1322-03c7b0f88a30";
+import { provingGroundOptionRows } from "./proving-ground-handoff.js?v=r1322-03c7b0f88a30";
+import { tabRowHints, menuTabs, rememberMenuTab, markSection } from "./menu-shell.js?v=r1322-03c7b0f88a30";
+import { PAD_ACTIONS, PAD_PRESETS, PAD_STICK_SETTINGS, bindPadButton, clearPadBinding, normalizePadBindings, padButtonName } from "./input.js?v=r1322-03c7b0f88a30";
+// main.js?v=r1322-03c7b0f88a30's own names, and the other menus', bound once by main.ts (bindMenus), before any panel can open; all are
 // constants and functions that never change after load.
 let uiButton, ctl, $, optionsBody, save, game, settings, optionsPanel, pausePanel, applyPresentationSettings, setHudExpanded,
-  persist, pauseForOverlay, resume, enterProvingGround, renderSettings;
+  persist, pauseForOverlay, resume, enterProvingGround, renderSettings, input;
 export function bindMenuOptions(h) {
   ({uiButton, ctl, $, optionsBody, save, game, settings, optionsPanel, pausePanel, applyPresentationSettings, setHudExpanded,
-  persist, pauseForOverlay, resume, enterProvingGround, renderSettings} = h);
+  persist, pauseForOverlay, resume, enterProvingGround, renderSettings, input} = h);
 }
 
 const optionCategories=["Journeys","Challenge","Performance","Camera","Controls","Accessibility","Hints","Audio","Companion","System"];
@@ -60,6 +61,43 @@ export function selectSetting(key,choices){const s=document.createElement("selec
 export function rangeSetting(key,min,max,step){const input=document.createElement("input");input.type="range";input.min=min;input.max=max;input.step=step;input.value=settings[key];input.oninput=()=>updateSetting(key,Number(input.value));return input}
 export function toggleSetting(key){const input=document.createElement("input");input.type="checkbox";input.checked=!!settings[key];input.onchange=()=>updateSetting(key,input.checked);return input}
 function updateSetting(key,value){Object.assign(settings,saveSettings({...settings,[key]:value}));applyPresentationSettings();optionMessage(`${key.replace(/([A-Z])/g," $1")} updated. Quality changes apply without changing journey data.`)}
+// Options -> Controls -> Controller buttons (Tim, 2026-12-18: map every button to whatever you want). Every action with its button;
+// Change waits for the next button pressed on the controller (input.ts capturePad, PAD_CAPTURE_MS, nothing else happens while it
+// waits) and a button another action holds swaps with it; × leaves an action without a button, except Pause. Default, Souls and
+// Reset (bindings and the stick settings); then the sticks. All stored with the other device settings (persistence.ts).
+export const PAD_CAPTURE_MS=5000;
+let padCapture=null; // { action, cancel, timer }: the one Change waiting for a button
+function padSettings(changes,note,at=""){Object.assign(settings,saveSettings({...settings,...changes}));applyPresentationSettings();renderPadSection(note,at)}
+function endPadCapture(){if(!padCapture)return;clearInterval(padCapture.timer);const c=padCapture.cancel;padCapture=null;c?.()}
+function startPadCapture(action,label){endPadCapture();const started=performance.now(),c={action,cancel:null,timer:0};padCapture=c;
+  c.cancel=input.capturePad((button)=>{if(padCapture!==c)return;clearInterval(c.timer);padCapture=null;if(button<0)return renderPadSection("No button pressed: nothing changed.",action);
+    const r=bindPadButton(settings.padBindings,action,button),other=r.swapped?PAD_ACTIONS.find(([a])=>a===r.swapped)?.[1]:null;
+    padSettings({padBindings:r.bindings},`${label}: ${padButtonName(button)}.${other?` ${other} moved to ${padButtonName(r.bindings[r.swapped])}.`:""}`,action)},PAD_CAPTURE_MS);
+  c.timer=setInterval(()=>{const left=document.querySelector?.("#padCaptureLeft");if(!left||padCapture!==c){clearInterval(c.timer);return}left.textContent=String(Math.max(0,Math.ceil((PAD_CAPTURE_MS-(performance.now()-started))/1000)))},250);
+  renderPadSection()}
+function renderPadSection(note="",at=""){const box=document.querySelector?.("#padBindings");if(box)box.replaceWith(padBindingSection(note,at))}
+export function padBindingSection(note="",at=""){ // `note` shows under action `at`'s row (where the thumb is), else at the top
+  const box=document.createElement("section"),h=document.createElement("h3"),status=document.createElement("p"),presets=document.createElement("div"),list=document.createElement("ul"),table=normalizePadBindings(settings.padBindings),pd=input.pad();
+  box.id="padBindings";box.className="pad-binds";h.textContent="Controller buttons";status.className="options-note pad-status";status.setAttribute("aria-live","polite");
+  status.textContent=(!at&&note)||(pd.connected?"Change, then press the button you want. A button another action uses swaps with it.":"No controller connected: press any button on it so the browser shows it, then Change.");
+  presets.className="pad-presets";const same=(t)=>PAD_ACTIONS.every(([a])=>table[a]===t[a]);
+  const preset=(label,id,text)=>{const b=uiButton(label,()=>{endPadCapture();padSettings({padBindings:PAD_PRESETS[id]},text)});b.setAttribute("aria-pressed",String(same(PAD_PRESETS[id])));return b};
+  presets.append(preset("Default","default","Default layout: A Jump, B Dodge, X Act, Y Drink, RB Attack, RT Tool."),preset("Souls","souls","Souls layout: RB Attack, RT Tool, B Dodge, A Act, X Drink, Y Preset swap, L3 Jump, R3 Lock-on."),
+    uiButton("Reset",()=>{endPadCapture();padSettings({padBindings:PAD_PRESETS.default,padInvertY:false,padSwapSticks:false,padLookSpeed:PAD_STICK_SETTINGS.lookSpeed.default,padDeadzone:PAD_STICK_SETTINGS.deadzone.default},"Buttons and sticks reset to the default.")}));
+  list.className="pad-bind-list";
+  for(const[action,label]of PAD_ACTIONS){const li=document.createElement("li"),name=document.createElement("span"),key=document.createElement("span"),waiting=padCapture?.action===action;
+    li.className=`pad-bind${waiting?" waiting":""}`;li.dataset.padAction=action;name.className="pad-act";name.textContent=label;key.className="pad-key";
+    if(waiting){key.className="pad-key pad-wait";key.innerHTML=`Press a button… <small>(cancels in <b id="padCaptureLeft">${Math.ceil(PAD_CAPTURE_MS/1000)}</b> s)</small>`;li.append(name,key,uiButton("Cancel",()=>{endPadCapture();renderPadSection("Nothing changed.",action)}));list.append(li);continue}
+    key.textContent=padButtonName(table[action]);if(table[action]<0)key.classList.add("none");
+    const change=uiButton("Change",()=>startPadCapture(action,label));change.setAttribute("aria-label",`Change ${label}`);
+    const clear=uiButton("×",()=>{endPadCapture();const r=clearPadBinding(settings.padBindings,action);if(!r.ok)return renderPadSection(r.message,action);padSettings({padBindings:r.bindings},`${label}: no button.`,action)});clear.className="pad-clear";clear.setAttribute("aria-label",`Clear ${label}`);clear.disabled=table[action]<0;
+    li.append(name,key,change,clear);if(at===action&&note){const p=document.createElement("p");p.className="pad-note";p.setAttribute("role","status");p.textContent=note;li.append(p)}list.append(li)}
+  const sticks=document.createElement("div");sticks.className="settings-grid pad-sticks";
+  sticks.append(settingRow("Invert camera Y",toggleSetting("padInvertY"),"The right stick pushed up looks down."),settingRow("Swap sticks",toggleSetting("padSwapSticks"),"The right stick moves, the left turns the camera."),
+    settingRow("Camera speed",rangeSetting("padLookSpeed",PAD_STICK_SETTINGS.lookSpeed.min,PAD_STICK_SETTINGS.lookSpeed.max,PAD_STICK_SETTINGS.lookSpeed.step),"How fast the stick turns the Close View camera."),
+    settingRow("Stick deadzone",rangeSetting("padDeadzone",PAD_STICK_SETTINGS.deadzone.min,PAD_STICK_SETTINGS.deadzone.max,PAD_STICK_SETTINGS.deadzone.step),"Raise it if the Wayfarer drifts with the stick let go."));
+  box.append(h,status,presets,list,sticks);return box;
+}
 export function provingGroundRows(grid){for(const row of provingGroundOptionRows(settings)){if(row==="access"){const box=document.createElement("input");box.type="checkbox";box.checked=settings.provingGround!==false;box.onchange=()=>{updateSetting("provingGround",box.checked);renderOptions("System")};grid.append(settingRow("Proving Ground access",box,"Shows Enter Proving Ground here. Turn it off to hide it."))}else{const b=uiButton("Enter Proving Ground",()=>enterProvingGround(b)),row=document.createElement("div"),text=document.createElement("span");b.id="enterProvingGround";row.className="setting-row";text.innerHTML="<strong>Proving Ground</strong><br><small>Try things on a scratch copy of this journey. Nothing done there is saved; Exit to game brings you back here, exactly as you left.</small>";row.append(text,b);grid.append(row)}}}
 // Menus phase 5 (Tim, 2026-12-17): the Threat Sigil (game.ts THREAT_SIGIL) lives in Options → Challenge, out of the Atlas. Its step
 // always shows; − and + work only while you stand at a Wayglass, as they always have (Game.setThreatSigil refuses elsewhere).
@@ -73,5 +111,5 @@ export function threatSigilRow(){
   down.setAttribute("aria-label","Lower the Threat Sigil");up.setAttribute("aria-label","Raise the Threat Sigil");down.disabled=!at||step<=0;up.disabled=!at||step>=max;
   dial.append(down,up);row.append(text,dial);return row;
 }
-export async function renderOptions(category=optionCategory){optionCategory=category;markSection(optionsPanel,"options",category);rememberMenuTab("options",category);optionsBody.replaceChildren();const tabs=$("#optionsTabs");tabs.replaceChildren();for(const name of optionCategories){const b=uiButton(OPTION_LABELS[name]||name,()=>renderOptions(name));b.setAttribute("aria-selected",String(name===category));tabs.append(b)}tabRowHints(tabs); /* menu phase 3: one sideways row again (Tim: "I like the horizontally scrolling bar") */if(category==="Journeys")await renderJourneys();else await renderSettings(category)}
+export async function renderOptions(category=optionCategory){endPadCapture();optionCategory=category;markSection(optionsPanel,"options",category);rememberMenuTab("options",category);optionsBody.replaceChildren();const tabs=$("#optionsTabs");tabs.replaceChildren();for(const name of optionCategories){const b=uiButton(OPTION_LABELS[name]||name,()=>renderOptions(name));b.setAttribute("aria-selected",String(name===category));tabs.append(b)}tabRowHints(tabs); /* menu phase 3: one sideways row again (Tim: "I like the horizontally scrolling bar") */if(category==="Journeys")await renderJourneys();else await renderSettings(category)}
 export async function openOptions(){pauseForOverlay();if(pausePanel.open)pausePanel.close();setHudExpanded(false);await renderOptions();if(!optionsPanel.open)optionsPanel.showModal();tabRowHints($("#optionsTabs"))} // menus phase 7: measured again once the panel shows (the first open measured a hidden row: no edge fade)

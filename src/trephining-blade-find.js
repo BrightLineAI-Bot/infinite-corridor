@@ -1,9 +1,10 @@
 // The Trephining Blade's acquisition (as the Greatbow's): one deterministic shrine find a world on unvisited ground, which gives the
-// Blade and its Injector together and opens a forge recipe for each. (Tim, 2026-12-17: the Injector unlocks alongside the Blade.)
+// Blade and opens its forge recipe. (Tim, 2026-12-18: the Injector has its own find, injector-find.ts; a journey whose reliquary
+// gave both before the split keeps both.)
 // This module appends one object after terrain generation; it never edits tiles, regenerates a section or grants gear on load.
-import { hashSeed } from './random.js?v=r1316-11e77d1a2175';
-import { FIND_PLACE, reachableFindTile, settleFindSpot } from './landscape.js?v=r1316-11e77d1a2175'; // where a find may stand (reachable ground)
-import { ensureTrephiningBlade, TREPHINING_ITEM, INJECTOR_ITEM } from './items.js?v=r1316-11e77d1a2175';
+import { hashSeed } from './random.js?v=r1322-03c7b0f88a30';
+import { FIND_PLACE, reachableFindTile, settleFindSpot } from './landscape.js?v=r1322-03c7b0f88a30'; // where a find may stand (reachable ground)
+import { ensureTrephiningBlade, TREPHINING_ITEM, INJECTOR_ITEM } from './items.js?v=r1322-03c7b0f88a30';
 
 export const BLADE_FIND = Object.freeze({
   v: 1,
@@ -33,10 +34,11 @@ export function injectorItem(save, forged = false) {
 }
 
 export const bladeRecipeOpen = (save) => record(save)?.unlocked === true;
+const injectorOpen = (save) => record(save)?.injectorUnlocked === true; // injector-find.ts injectorRecipeOpen
 
-function forgeOne(save, store, R, itemOf, counter, label) {
+function forgeOne(save, store, R, itemOf, counter, label, open = bladeRecipeOpen, where = 'at the bloodletter\'s reliquary') {
   const materials = (save.materials ||= {}), iron = Math.max(0, Number(materials.cinderIron) || 0), dust = Math.max(0, Number(materials.lumenDust) || 0);
-  if (!bladeRecipeOpen(save)) return { ok: false, message: `Find the ${label} at the bloodletter's reliquary before forging copies.` };
+  if (!open(save)) return { ok: false, message: `Find the ${label} ${where} before forging copies.` };
   if (iron < R.cinderIron || dust < R.lumenDust) return { ok: false, message: `A ${label} needs ${R.cinderIron} cinder iron and ${R.lumenDust} lumen dust (you have ${iron} and ${dust}).` };
   const state = record(save); state[counter] += 1; const item = itemOf(save, true);
   if (typeof store === 'function' && store(item) === false) { state[counter] -= 1; return { ok: false, message: 'Your pack is full.' }; }
@@ -44,7 +46,7 @@ function forgeOne(save, store, R, itemOf, counter, label) {
   return { ok: true, item, message: `Forged a ${label} for ${R.cinderIron} cinder iron and ${R.lumenDust} lumen dust. It is in your pack.` };
 }
 export const forgeBlade = (save, store) => forgeOne(save, store, BLADE_RECIPE, bladeItem, 'forged', TREPHINING_ITEM.name);
-export const forgeInjector = (save, store) => forgeOne(save, store, INJECTOR_RECIPE, injectorItem, 'injectorForged', INJECTOR_ITEM.name);
+export const forgeInjector = (save, store) => forgeOne(save, store, INJECTOR_RECIPE, injectorItem, 'injectorForged', INJECTOR_ITEM.name, injectorOpen, 'in the overturned infirmary cart');
 
 export function bladeFindCandidate(seed, i) {
   const h = hashSeed(`${seed}:${BLADE_FIND.key}:${i}`), R = BLADE_FIND.ring, d = R.min + (h % (R.max - R.min + 1)), t = (h >>> 8) % (4 * d), q = Math.floor(t / d), k = t % d;
@@ -108,12 +110,9 @@ export function openBladeShrine(save, object, store) {
   if (!canonical) return { ok: false, first: false, message: 'Nothing here to take.' };
   if (find.state === 'opened') { Object.assign(object, { state: 'opened', actions: [], name: BLADE_FIND.opened }); return { ok: true, first: false, message: `The ${TREPHINING_ITEM.name} has already been taken.` }; }
   if (find.state !== 'waiting') return { ok: false, first: false, message: 'Nothing here to take.' };
-  const blade = bladeItem(save, false), tool = injectorItem(save, false);
-  if (typeof store === 'function') {
-    if (store(blade) === false) return { ok: false, first: false, message: `Your pack is full: make room to take the ${TREPHINING_ITEM.name}.` };
-    if (store(tool) === false) { const inv = Array.isArray(save.inventory) ? save.inventory : []; for (let i = inv.length - 1; i >= 0; i--) if (inv[i]?.id === blade.id) { inv.splice(i, 1); break; } return { ok: false, first: false, message: `Your pack is full: make room for the ${TREPHINING_ITEM.name} and the ${INJECTOR_ITEM.name}.` }; }
-  }
+  const blade = bladeItem(save, false);
+  if (typeof store === 'function' && store(blade) === false) return { ok: false, first: false, message: `Your pack is full: make room to take the ${TREPHINING_ITEM.name}.` };
   Object.assign(object, { state: 'opened', actions: [], name: BLADE_FIND.opened });
   find.state = 'opened'; state.unlocked = true;
-  return { ok: true, first: true, item: blade, tool, message: `The ${TREPHINING_ITEM.name} and its ${INJECTOR_ITEM.name} are in your pack. Forge copies at Sela's forge: the Blade for ${BLADE_RECIPE.cinderIron} cinder iron and ${BLADE_RECIPE.lumenDust} lumen dust, the Injector for ${INJECTOR_RECIPE.cinderIron} and ${INJECTOR_RECIPE.lumenDust}.` };
+  return { ok: true, first: true, item: blade, message: `The ${TREPHINING_ITEM.name} is in your pack. Forge copies at Sela's forge for ${BLADE_RECIPE.cinderIron} cinder iron and ${BLADE_RECIPE.lumenDust} lumen dust.` };
 }

@@ -1,4 +1,4 @@
-import{hashSeed}from'./random.js?v=r1316-11e77d1a2175';
+import{hashSeed}from'./random.js?v=r1322-03c7b0f88a30';
 export const CORRIDOR_STORY_SCHEMA='corridor-revelations/1.0.0',STEWARD_SCHEMA='world-steward/1.0.0';
 const bounded=(o,n=32)=>Object.fromEntries(Object.entries(o||{}).slice(-n));
 const journal=(s,id,title,text,category='observation')=>{if(!s.narrative.journal.some(q=>q.recordId===id))s.narrative.journal.push({recordId:id,instanceKey:'record:'+id,title,text,category,provenance:'original'})};
@@ -15,3 +15,19 @@ export function recordSectionVisit(s,rx,ry,region,first=true){ensureCorridorSyst
 export function recordCreatureEncounter(s,e){ensureCorridorSystems(s);const w=s.worldSteward,kind=e.kind||'unknown';w.creatureKinds[kind]=(w.creatureKinds[kind]||0)+1;const tier=e.foundryId?'foundry':e.ambient?'passive':e.eliteId?'elite':e.dungeonRole?'guardian':e.boss?'boss':'ordinary';w.encounters[tier]=(w.encounters[tier]||0)+1;if(e.foundryId)w.foundryCandidates[e.foundryId]={role:e.foundryRole,name:e.foundryName,encountered:(w.foundryCandidates[e.foundryId]?.encountered||0)+1,defeated:w.foundryCandidates[e.foundryId]?.defeated||0};return tier}
 export function recordCreatureDefeat(s,e){ensureCorridorSystems(s);const w=s.worldSteward,tier=e.foundryId?'foundry':e.eliteId?'elite':e.dungeonRole?'guardian':e.boss?'boss':'ordinary';w.defeats[tier]=(w.defeats[tier]||0)+1;if(e.foundryId){const q=w.foundryCandidates[e.foundryId]||{role:e.foundryRole,name:e.foundryName,encountered:1,defeated:0};q.defeated++;w.foundryCandidates[e.foundryId]=q}return tier}
 export function worldStewardReport(s){ensureCorridorSystems(s);const w=s.worldSteward,recommendations=[],known=Object.keys(w.creatureKinds).length,gap=w.sections-w.lastMajorDiscoverySection;if(w.sections>=20&&known<8)recommendations.push({category:'ecology',reason:'few creature families across sustained exploration',suggestion:'add a bounded regional species'});if(gap>=18)recommendations.push({category:'story',reason:`${gap} explored sections since a major discovery`,suggestion:'add or surface one revelation entry point'});if(w.systems.waterBarriers>=6&&!s.capabilities?.swim)recommendations.push({category:'traversal',reason:'repeated water barriers without a traversal answer',suggestion:'prepare the first water-survival progression quest'});if(w.encounters.foundry>=4&&Object.keys(w.foundryCandidates).length<2)recommendations.push({category:'foundry',reason:'experimental ecology is repeating',suggestion:'review a new validated candidate family'});return{schema:STEWARD_SCHEMA,progressionBand:Math.min(9,Math.floor((s.level||1)/5)),sections:w.sections,maxDepth:w.maxDepth,knownCreatureKinds:known,recommendations:recommendations.slice(0,4)}}
+// The Bestiary's research (2026-12-18; bestiary-lore.ts): save.codex.kills (kills per creature kind) and save.codex.moves (the
+// move ids seen per kind), additive at schema 14. Each is written only once there is something to keep (a fresh codex stays as it
+// was); here they are cleaned (whole positive counts, capped; lists of distinct ids, capped) and backfilled from what an older save
+// already holds: the world beasts', the Questing Beast's, the Stalker's and the Listeners' kills, the big rooms' beasts, and the
+// Echoes held (met). Only ever adds: a kind met stays met, a count never falls. Unknown fields are kept.
+export const CODEX_RESEARCH=Object.freeze({kills:1e6,moves:32,rooms:Object.freeze(['spinoRex','wildStego','earthApato','pachy']),bailiffs:Object.freeze(['bruiserScreen','bruiserSkull','bruiserCone'])});
+export function ensureCodexResearch(s){
+ const c=s?.codex;if(!c||typeof c!=='object'||Array.isArray(c))return s;const R=CODEX_RESEARCH,plain=(o)=>o&&typeof o==='object'&&!Array.isArray(o);
+ if('kills' in c){const k={};if(plain(c.kills))for(const[id,v]of Object.entries(c.kills)){const n=Math.floor(Number(v));if(n>0)k[id]=Math.min(R.kills,n)}c.kills=k}
+ if('moves' in c){const m={};if(plain(c.moves))for(const[id,v]of Object.entries(c.moves))if(Array.isArray(v)){const l=[...new Set(v.filter((x)=>typeof x==='string'&&x))].slice(0,R.moves);if(l.length)m[id]=l}c.moves=m}
+ const met=(id)=>{if(!plain(c.creatures))c.creatures={};c.creatures[id]=true},kill=(id,v)=>{const n=Math.min(R.kills,Math.floor(Number(v)||0));if(!(n>0))return;met(id);if(!plain(c.kills))c.kills={};if(!(c.kills[id]>=n))c.kills[id]=n};
+ if(plain(s.worldBeasts))for(const[id,q]of Object.entries(s.worldBeasts))if(plain(q)){kill(id,q.slain);if(Number(q.escaped)>0)met(id)}
+ kill('questingBeast',s.questingBeast?.slain);kill('stalker',s.stalker?.kills);kill('listener',s.farArray?.listeners);
+ if(plain(s.roomBeastSlain))for(const id of R.rooms)kill(id,s.roomBeastSlain[id]);
+ if(plain(s.echoes?.owned))for(const[id,held]of Object.entries(s.echoes.owned))if(held){if(id==='foundryBailiffs')R.bailiffs.forEach(met);else if(/^[a-z][A-Za-z]*$/.test(id))met(id)}
+ return s}

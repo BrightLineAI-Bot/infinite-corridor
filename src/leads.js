@@ -12,21 +12,21 @@
 // CAIRN_LINES.plain) and, taken, the compass follows it to the nearest crossing (nearestCrossing). Classic keeps today's lines and
 // the errand's waymarks; leads and rumours run in both modes, as extras (section 6), and a Classic rumour never points at an
 // ability its own rules already open (awakening, the hatchling).
-import { lidRumourLive } from "./watcher-lid.js?v=r1316-11e77d1a2175"; // the Watcher's arc, step 4: the ward rumours
-import { eyeRumourLive } from "./watcher-eye.js?v=r1316-11e77d1a2175"; // and step 5: the Eye's
-import { slashRumourLive } from "./watcher-slash.js?v=r1316-11e77d1a2175"; // and step 6: the Slash's (the Thread tells the refold)
-import { hashSeed } from "./random.js?v=r1316-11e77d1a2175";
-import { crossingRolled } from "./world.js?v=r1316-11e77d1a2175";
-import { nearestWonders, WONDERS, compassWords } from "./wonders.js?v=r1316-11e77d1a2175";
-import { arcanaHint, arcanaToward, arcanaHas, ARCANA_REGIONS, ARCANA_UNLOCKS } from "./lore.js?v=r1316-11e77d1a2175";
-import { ensureLeads, exploring, saveFrame, EXPLORATION, LEAD_RECORD } from "./journey-start.js?v=r1316-11e77d1a2175";
-import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1316-11e77d1a2175";
-import { HORDE_RUMOUR, RELIQUARY, worldWithheld } from "./world-routes.js?v=r1316-11e77d1a2175"; // Phase 6: the horde rumour (2.7)
-import { nearestHorde, hordeLeadLive, pityLead, pityLive, nearestCrater, craterLeadLive, cratersEntered } from "./world-leads.js?v=r1316-11e77d1a2175"; // Phase 6: the strong lead (G3); 2026-11-30: the nearest crater
-import { CRATER_GATE, robotHeld } from "./crater-gate.js?v=r1316-11e77d1a2175";
-import { QUEST_IDS, questOpen, boughtRumour, paidRumourView, storyWithheld } from "./quests.js?v=r1316-11e77d1a2175"; // Phase 7: quests count as leads; Phase 8: a bought rumour
-import { relicLeadLive, RELIC_LEADS } from "./relic-hunter.js?v=r1316-11e77d1a2175"; // 2026-12-09: relic leads (the mercy rule for gear finds)
-import { threadFound } from "./threads.js?v=r1316-11e77d1a2175"; import { TRAIL_IDS, trailBegun } from "./thread-trails.js?v=r1316-11e77d1a2175"; // 2026-11-21: the Washing at Sallowby (a rumour, then a quest the compass can follow)
+import { lidRumourLive } from "./watcher-lid.js?v=r1322-03c7b0f88a30"; // the Watcher's arc, step 4: the ward rumours
+import { eyeRumourLive } from "./watcher-eye.js?v=r1322-03c7b0f88a30"; // and step 5: the Eye's
+import { slashRumourLive } from "./watcher-slash.js?v=r1322-03c7b0f88a30"; // and step 6: the Slash's (the Thread tells the refold)
+import { hashSeed } from "./random.js?v=r1322-03c7b0f88a30";
+import { crossingRolled } from "./world.js?v=r1322-03c7b0f88a30";
+import { nearestWonders, WONDERS, compassWords } from "./wonders.js?v=r1322-03c7b0f88a30";
+import { arcanaHint, arcanaToward, arcanaHas, ARCANA_REGIONS, ARCANA_UNLOCKS } from "./lore.js?v=r1322-03c7b0f88a30";
+import { ensureLeads, exploring, saveFrame, EXPLORATION, LEAD_RECORD } from "./journey-start.js?v=r1322-03c7b0f88a30";
+import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1322-03c7b0f88a30";
+import { HORDE_RUMOUR, RELIQUARY, worldWithheld } from "./world-routes.js?v=r1322-03c7b0f88a30"; // Phase 6: the horde rumour (2.7)
+import { nearestHorde, hordeLeadLive, pityLead, pityLive, nearestCrater, craterLeadLive, cratersEntered } from "./world-leads.js?v=r1322-03c7b0f88a30"; // Phase 6: the strong lead (G3); 2026-11-30: the nearest crater
+import { CRATER_GATE, robotHeld } from "./crater-gate.js?v=r1322-03c7b0f88a30";
+import { QUEST_IDS, questOpen, boughtRumour, paidRumourView, storyWithheld } from "./quests.js?v=r1322-03c7b0f88a30"; // Phase 7: quests count as leads; Phase 8: a bought rumour
+import { relicLeadLive, RELIC_LEADS } from "./relic-hunter.js?v=r1322-03c7b0f88a30"; import { pairLeadLive } from "./injector-find.js?v=r1322-03c7b0f88a30"; // 2026-12-18: the Trephining Blade and the Injector point to each other // 2026-12-09: relic leads (the mercy rule for gear finds)
+import { threadFound } from "./threads.js?v=r1322-03c7b0f88a30"; import { TRAIL_IDS, trailBegun } from "./thread-trails.js?v=r1322-03c7b0f88a30"; // 2026-11-21: the Washing at Sallowby (a rumour, then a quest the compass can follow)
 
 export const LEADS = Object.freeze({
   floor: 2, // G2: at least this many leads the player can act on now
@@ -209,6 +209,7 @@ export function rumourLive(save, r) {
   if (r.kind === "wonder") return Number.isInteger(r.rx) && Number.isInteger(r.ry) && !save?.atlas?.[`${r.rx},${r.ry}`];
   if (r.kind === "pity") return exploring(save) && pityLive(save, r);
   if (r.kind === "relic") return relicLeadLive(save, r);
+  if (r.kind === "bladePair") return pairLeadLive(save, r); // injector-find.ts: while the other find still waits
   if (r.kind === "watcherWay") return lidRumourLive(save, r) || eyeRumourLive(save, r) || slashRumourLive(save, r);
   if (r.kind === "horde") return RUMOURS.horde.open(save) && hordeLeadLive(save, r);
   if (r.kind === "crater") return robotHeld(save, tierOf(save)) && craterLeadLive(save, r);
@@ -308,6 +309,7 @@ export const RUMOUR_ZONE = Object.freeze({ siteRadius: 2, difficulty: Object.fre
 export function rumourDifficulty(r) {
   if (r?.kind === "horde") return RUMOUR_ZONE.difficulty.horde;
   if (r?.kind === "crater") return RUMOUR_ZONE.difficulty.crater;
+  if (r?.kind === "bladePair") return RUMOUR_ZONE.difficulty.relic; // injector-find.ts: as a relic lead's area
   if (r?.kind === "relic") return RUMOUR_ZONE.radius[r.zd] ? r.zd : RUMOUR_ZONE.difficulty.relic; // Region Leads (2026-12-11): a lead's area narrows with the Relic Hunter's level (region-leads.ts TRIANGULATION.zone)
   if (r?.kind === "wonder") { const kind = Object.keys(WONDERS.kinds).find((k) => WONDERS.kinds[k].atlas === r.name); return RUMOUR_ZONE.difficulty[kind] || 1; }
   return 1;
@@ -319,7 +321,7 @@ export function rumourZone(save, r) {
     const h = ARCANA_REGIONS.sets[set], a = (ARCANA_REGIONS.headings[arcanaToward(set, saveFrame(save))] * Math.PI) / 180, mid = (h.from + h.to) / 2;
     return { rx: Math.round(Math.cos(a) * mid) + 0, ry: Math.round(-Math.sin(a) * mid) + 0, r: Math.max(1, (h.to - h.from) / 2), site: false };
   }
-  if (r.kind === "wonder" || r.kind === "horde" || r.kind === "crater" || r.kind === "relic") {
+  if (r.kind === "wonder" || r.kind === "horde" || r.kind === "crater" || r.kind === "relic" || r.kind === "bladePair") {
     const radius = RUMOUR_ZONE.radius[rumourDifficulty(r)] || RUMOUR_ZONE.siteRadius, n = Math.floor(radius / Math.SQRT2), k = hashSeed(`${save?.seed}:compass-zone:${r.id}`), span = 2 * n + 1;
     return { rx: r.rx + (k % span) - n, ry: r.ry + (Math.floor(k / span) % span) - n, r: radius, site: true };
   }

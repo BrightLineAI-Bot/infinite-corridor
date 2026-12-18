@@ -17,7 +17,7 @@
 //   turret    one for the trio: the suppressor (or a lone robot) sets it down; it pins her while they flank.
 // A way out always stays: the three places are a third of a turn apart at most two of them close, and each is a place to walk
 // to, not a wall. Per frame: one scan of the creatures every `scan` s (bounded by the area's creatures), then O(3).
-import { BRUISER, BRUISERS, isBruiser, isBruiserTurret } from "./bruisers.js?v=r1316-11e77d1a2175";
+import { BRUISER, BRUISERS, isBruiser, isBruiserTurret } from "./bruisers.js?v=r1322-03c7b0f88a30";
 
 export const SQUAD = Object.freeze({
   // Roles go by where each stands (the farthest from her suppresses; flank and cut by the side of her each is on), held at least `hold`

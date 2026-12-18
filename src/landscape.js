@@ -10,16 +10,16 @@
 //
 // Sections already explored keep their original terrain (Game.loadArea pins the version in the atlas); the starting
 // ring, settlements, exit corridors, the central plaza, structures, rivers/canyons, objects and spawns are protected.
-import { farCivAt } from "./far-realms.js?v=r1316-11e77d1a2175";
-import { MACHINE_HOMEWORLD, HOMEWORLD_WALKABLE, HOMEWORLD_BLOCKED, HOMEWORLD_LETHAL, HOMEWORLD_REGION_ATLAS, FORM_KIND, homeworldDistance, homeworldZone, homeworldRecord, wallSides, homeworldHamletKept } from "./machine-homeworld.js?v=r1316-11e77d1a2175";
-import { hashSeed, byHash } from "./random.js?v=r1316-11e77d1a2175";
-import { placeDock } from "./boats.js?v=r1316-11e77d1a2175";
-import { activeFrame, frameFor, toFrame } from "./journey-start.js?v=r1316-11e77d1a2175";
-import { growTrees, TREES_V14, TREES_V18 } from "./trees.js?v=r1316-11e77d1a2175";
-import { growMushrooms, MUSHROOM_KINDS } from "./great-mushrooms.js?v=r1316-11e77d1a2175";
-import { DOMAIN_WALKABLE, DOMAIN_BLOCKED } from "./domain-looks.js?v=r1316-11e77d1a2175";
-import { trapHit, TRAP_REGION } from "./dungeon-traps.js?v=r1316-11e77d1a2175";
-import { castleQuarterMay } from "./castles.js?v=r1316-11e77d1a2175";
+import { farCivAt } from "./far-realms.js?v=r1322-03c7b0f88a30";
+import { MACHINE_HOMEWORLD, HOMEWORLD_WALKABLE, HOMEWORLD_BLOCKED, HOMEWORLD_LETHAL, HOMEWORLD_REGION_ATLAS, FORM_KIND, homeworldDistance, homeworldZone, homeworldRecord, wallSides, homeworldHamletKept } from "./machine-homeworld.js?v=r1322-03c7b0f88a30";
+import { hashSeed, byHash } from "./random.js?v=r1322-03c7b0f88a30";
+import { placeDock } from "./boats.js?v=r1322-03c7b0f88a30";
+import { activeFrame, frameFor, toFrame } from "./journey-start.js?v=r1322-03c7b0f88a30";
+import { growTrees, TREES_V14, TREES_V18 } from "./trees.js?v=r1322-03c7b0f88a30";
+import { growMushrooms, MUSHROOM_KINDS } from "./great-mushrooms.js?v=r1322-03c7b0f88a30";
+import { DOMAIN_WALKABLE, DOMAIN_BLOCKED } from "./domain-looks.js?v=r1322-03c7b0f88a30";
+import { trapHit, TRAP_REGION } from "./dungeon-traps.js?v=r1322-03c7b0f88a30";
+import { castleQuarterMay } from "./castles.js?v=r1322-03c7b0f88a30";
 
 // Version 1: release 94 landscape. Version 2 (Waterbodies, water world W1): seas spanning many sections with islands
 // and a deep-ocean band, inland lakes, swamps and poison swamps. Version 3 (the Skiff, W2): docks with a Shipwright.
@@ -118,7 +118,7 @@ export const STRATA_BANDS = ["strataRed", "strataOchre", "strataCream", "strataR
 const STRATA_WALKABLE = ["washSand", "sageScrub", "alkaliPool", ...STRATA_BANDS];
 export const STRATA_BLOCKED = ["strataSpire"];
 // The Machine Homeworld (version 35): its kinds are machine-homeworld.ts HOMEWORLD_WALKABLE and HOMEWORLD_BLOCKED (applyHomeworld).
-export { HOMEWORLD_WALKABLE, HOMEWORLD_BLOCKED } from "./machine-homeworld.js?v=r1316-11e77d1a2175";
+export { HOMEWORLD_WALKABLE, HOMEWORLD_BLOCKED } from "./machine-homeworld.js?v=r1322-03c7b0f88a30";
 // Thresholds tuned so roughly a third of sections carry a landscape feature (see tests/landscape.test.ts).
 const T = { ocean: 0.70, beach: 0.675, mountain: 0.68, alien: 0.75, desert: 0.67 };
 const SHALLOWS_FROM = T.ocean - .012; // sea level above which water is shallows (below it, beach)
@@ -696,6 +696,11 @@ export function openSeaQuick(seed, rx, ry, margin = .2, version = LANDSCAPE_VERS
   let n = 0; for (let y = 4; y < 32; y += 8) for (let x = 4; x < 32; x += 8) if (seaLevel(seed, rx * 32 + x, ry * 32 + y, version).o > T.ocean) n++;
   const q = n / 16; if (q < OPEN_SEA.minWater - margin) return false; if (q > OPEN_SEA.minWater + margin) return true;
   return openSeaSection(seed, rx, ry, version);
+}
+// The Listener's Mouth v4 (far-array.ts mouthTerritory): is the section's centre under open water? One sea-level sample (a
+// 256th of openSeaSection's cost), for counting how much of a wide disc is land; never used to place anything. Additive.
+export function openSeaGlance(seed, rx, ry, version = LANDSCAPE_VERSION) {
+  return version >= 2 && Math.abs(rx) + Math.abs(ry) >= OPEN_SEA.minDepth && seaLevel(seed, rx * 32 + 16, ry * 32 + 16, version).o > T.ocean;
 }
 export function applyLandscape(map, seed, rx, ry, { explored = false, version = LANDSCAPE_VERSION, openSea = false, hamlet = false, buoy = true, coherence = 0, unsealed = null } = {}) {
   if (!map || map.landscape || explored || map.settlement || Math.abs(rx) + Math.abs(ry) <= 1 || map.tiles?.length !== 1024) return map;

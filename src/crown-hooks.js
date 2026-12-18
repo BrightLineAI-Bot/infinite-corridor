@@ -1,6 +1,6 @@
 // The Crown's creatures' hooks into the game (crown-breaker.ts, crown-hookwing.ts, crown-spawner.ts): game.ts calls only these, each one
 // line. This module never imports game.ts: the game's own floor tests are handed in.
-import { HOOKWING, HOOKWING_KIND } from "./crown-hookwing.js?v=r1316-11e77d1a2175";
+import { HOOKWING, HOOKWING_KIND } from "./crown-hookwing.js?v=r1322-03c7b0f88a30";
 
 const holderOf = (game, id) => { if (id == null) return null; for (const e of game.enemies || []) if (e.id === id && e.kind === HOOKWING_KIND) return e; return null; };
 

@@ -12,8 +12,8 @@
 // lemur-moves.ts; the pose rig both views read is lemur-rig.ts; the Standard View lemur-render.ts; the Close View
 // close-view-beast-lemur.ts; the game's hooks and the Echo lemur-hooks.ts. Original design: a ring-tailed, big-eyed, grey-brown
 // stylised lemur; nothing borrowed from any film or cartoon.
-import { hashSeed } from "./random.js?v=r1316-11e77d1a2175";
-import { crocGround } from "./croc-burrow.js?v=r1316-11e77d1a2175";
+import { hashSeed } from "./random.js?v=r1322-03c7b0f88a30";
+import { crocGround } from "./croc-burrow.js?v=r1322-03c7b0f88a30";
 
 export const LEMUR_KIND = "lemur";
 export const isLemur = (e) => e?.kind === LEMUR_KIND;

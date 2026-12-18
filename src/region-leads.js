@@ -29,11 +29,11 @@
 //   { v: 1, gauge, weights: { family: weight }, n (leads fired), seen (the highest lead told), sites: [site], told: [keys],
 //     kills: { area: count }, entered: [ids], welcome: "pending" | "done", tryAt }
 //   site { t (its lead number), family, rx, ry, i (candidate index), ox, oy, cap, state "waiting" | "opened" | "gone", pick, x?, y?, place? }
-import { hashSeed } from "./random.js?v=r1316-11e77d1a2175";
-import { sectionRegion, biomeFor, regionName, REGIONS, LANDSCAPE_VERSION, FIND_PLACE, reachableFindTile } from "./landscape.js?v=r1316-11e77d1a2175";
-import { guideHostable } from "./waymark-guides.js?v=r1316-11e77d1a2175";
-import { townAt } from "./hometowns.js?v=r1316-11e77d1a2175";
-import { registerRelicSource, findRecord, wayWords, hunterLevel, RELIC_LEADS, RELIC_RECORDS } from "./relic-hunter.js?v=r1316-11e77d1a2175";
+import { hashSeed } from "./random.js?v=r1322-03c7b0f88a30";
+import { sectionRegion, biomeFor, regionName, REGIONS, LANDSCAPE_VERSION, FIND_PLACE, reachableFindTile } from "./landscape.js?v=r1322-03c7b0f88a30";
+import { guideHostable } from "./waymark-guides.js?v=r1322-03c7b0f88a30";
+import { townAt } from "./hometowns.js?v=r1322-03c7b0f88a30";
+import { registerRelicSource, findRecord, wayWords, hunterLevel, RELIC_LEADS, RELIC_RECORDS } from "./relic-hunter.js?v=r1322-03c7b0f88a30";
 
 const f = Object.freeze;
 const plain = (v) => !!v && typeof v === "object" && !Array.isArray(v);
