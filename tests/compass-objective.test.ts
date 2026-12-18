@@ -183,5 +183,6 @@ test('the early red mark stays cheap: no section built, at most one ring scan wi
 });
 
 test('the Journal says where a red mark leads before any world boss has woken', () => {
-  assert.match(main, /Red marks lead toward a world boss: [^"]*before any has woken, the nearest crossing you have not entered/);
+  // 2026-12-18: the Map key's words are data in atlas-view.ts (MAP_KEY)
+  assert.match(main + readFileSync(new URL('../src/atlas-view.ts', import.meta.url), 'utf8'), /Red marks lead toward a world boss: [^"]*before any has woken, the nearest crossing you have not entered/);
 });

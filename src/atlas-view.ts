@@ -1064,3 +1064,232 @@ export function pentagonCorners(x, y, cell, out = []) {
   for (let i = 0; i < 5; i++) { const a = (-90 + 72 * i) * Math.PI / 180; out[i * 2] = x + Math.cos(a) * r; out[i * 2 + 1] = y + Math.sin(a) * r; }
   return out;
 }
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// The map's marks and the Map key (2026-12-18, Tim: "the symbol for the linked crossing is actually used multiple times...
+// this whole section, the symbols and the language isn't actually accurate"). Every mark the Atlas, its world view and the
+// dungeon map draw is drawn by one of the functions below, and World → Map key (menu-journal.ts) and the Atlas's own
+// "Map symbols" fold (main.ts) draw each key icon with the same function and the same colours, so the two cannot drift
+// apart again. Paths only, into the canvas they are given; nothing allocated per call beyond what the map did before.
+
+// Atlas places (the Places and Wayglasses layers): each recorded site kind (game.ts loadArea `sites`) is drawn as a glyph
+// by its family; a kind not listed falls to "event", the violet hook. `sky` has no shape of its own and draws the hook's
+// shape in its own pale colour, without the arrowhead (main.ts has always drawn it so).
+export const ATLAS_SITE_SIGNAL = Object.freeze({ town: "town", checkpoint: "beacon", shrine: "array", dungeon: "crossing", bossCue: "danger", shack: "shack", architecturalDistrict: "district", supplyCache: "cache", watcherTomb: "watcher", skyStair: "sky", canyonCrater: "crater" });
+export const ATLAS_GLYPH_COLORS = Object.freeze({ beacon: "#72d7df", array: "#8ed1c1", crossing: "#d5a464", danger: "#d16b62", event: "#a68ad2", shack: "#d8bd83", district: "#c9a58b", cache: "#d7b96f", town: "#f0c070", watcher: "#c9b8ff", sky: "#fff1c8", crater: "#ff9f4a" });
+export const atlasSiteSignal = (kind) => ATLAS_SITE_SIGNAL[kind] || "event";
+export function drawAtlasGlyph(context, kind, x, y, size) {
+  const signal = atlasSiteSignal(kind); context.save(); context.translate(x, y); context.lineWidth = Math.max(1.4, size * .22); context.strokeStyle = ATLAS_GLYPH_COLORS[signal]; context.fillStyle = context.strokeStyle; context.beginPath();
+  if (signal === "beacon") context.arc(0, 0, size * .7, 0, Math.PI * 1.65); else if (signal === "array") { context.arc(0, 0, size * .62, 0, Math.PI * 2); context.moveTo(-size * .7, 0); context.lineTo(size * .7, 0); context.moveTo(0, -size * .7); context.lineTo(0, size * .7); } else if (signal === "cache") { context.rect(-size * .65, -size * .45, size * 1.3, size * .9); context.moveTo(-size * .65, -size * .12); context.lineTo(size * .65, -size * .12); } else if (signal === "crossing") { context.moveTo(-size * .7, -size * .55); context.lineTo(size * .55, 0); context.lineTo(-size * .7, size * .55); } else if (signal === "danger") { context.moveTo(-size * .65, size * .6); context.lineTo(0, -size * .75); context.lineTo(size * .65, size * .6); context.closePath(); } else if (signal === "shack" || signal === "town") { context.moveTo(-size * .75, 0); context.lineTo(0, -size * .7); context.lineTo(size * .75, 0); context.lineTo(size * .55, 0); context.lineTo(size * .55, size * .7); context.lineTo(-size * .55, size * .7); context.lineTo(-size * .55, 0); context.closePath(); } else if (signal === "watcher") { context.moveTo(-size * .85, 0); context.quadraticCurveTo(0, -size * .8, size * .85, 0); context.quadraticCurveTo(0, size * .8, -size * .85, 0); context.moveTo(size * .3, 0); context.arc(0, 0, size * .3, 0, Math.PI * 2); } else if (signal === "crater") { context.arc(0, 0, size * .72, 0, Math.PI * 2); context.moveTo(size * .32, 0); context.arc(0, 0, size * .32, 0, Math.PI * 2); context.moveTo(size * .55, -size * .55); context.lineTo(size * 1.05, -size * 1.05); } else if (signal === "district") { context.rect(-size * .65, -size * .65, size * 1.3, size * 1.3); context.moveTo(-size * .65, 0); context.lineTo(size * .65, 0); context.moveTo(0, -size * .65); context.lineTo(0, size * .65); } else { context.arc(0, 0, size * .65, 0, Math.PI * 1.5); context.lineTo(size * .75, 0); }
+  context.stroke(); if (signal === "danger") { context.beginPath(); context.moveTo(0, -size * .75); context.lineTo(-size * .18, -size * .42); context.lineTo(size * .18, -size * .42); context.closePath(); context.fill(); } else if (["beacon", "crossing", "event"].includes(signal)) { context.beginPath(); context.moveTo(size * .72, 0); context.lineTo(size * 1.05, -size * .3); context.lineTo(size * 1.05, size * .3); context.closePath(); context.fill(); } context.restore();
+}
+// The last death (the Waypoint & death layer, and the dungeon map): a rose ring crossed, faded while it cannot be reached.
+export const DEATH_MARK = Object.freeze({ color: "#ff718f", faded: .45 });
+export function drawDeathGlyph(context, x, y, size, faded = false) { context.save(); context.translate(x, y); context.globalAlpha = faded ? DEATH_MARK.faded : 1; context.strokeStyle = DEATH_MARK.color; context.lineWidth = Math.max(1.5, size * .2); context.beginPath(); context.arc(0, 0, size * .65, 0, 7); context.moveTo(-size * .42, -size * .42); context.lineTo(size * .42, size * .42); context.moveTo(size * .42, -size * .42); context.lineTo(-size * .42, size * .42); context.stroke(); context.restore(); }
+// Release 217: a linked dungeon's two mouths, a dashed green line between double green rings.
+export const LINKED_COLOR = "#7dff9e";
+export function drawLinkedPair(context, ax, ay, bx, by, r) {
+  context.save(); context.strokeStyle = LINKED_COLOR; context.lineWidth = 2; context.setLineDash([6, 5]); context.globalAlpha = .85; context.beginPath(); context.moveTo(ax, ay); context.lineTo(bx, by); context.stroke();
+  context.setLineDash([]); context.globalAlpha = 1; for (const [x, y] of [[ax, ay], [bx, by]]) { context.beginPath(); context.arc(x, y, r, 0, 7); context.stroke(); context.beginPath(); context.arc(x, y, r * .45, 0, 7); context.stroke(); } context.restore();
+}
+// The Pentagons layer: the footprint's five corners (pentagonCorners) in its state's style; `scale` thickens the key's icon.
+export function drawAtlasPentagonShape(context, P, S, scale = 1) {
+  context.beginPath(); context.moveTo(P[0], P[1]); for (let i = 1; i < 5; i++) context.lineTo(P[i * 2], P[i * 2 + 1]); context.closePath();
+  context.fillStyle = S.fill; context.fill(); context.strokeStyle = S.halo; context.lineWidth = S.width * scale + 2.5 * Math.max(1, scale * .8); context.stroke(); context.strokeStyle = S.line; context.lineWidth = S.width * scale; context.stroke();
+}
+// Pins (release 223: fixed size, at every zoom). `p` is { kind, color, inner? }: a map mark, the hatchling's rescue and Abel
+// Corwin's statue are flags; a seed hunt is a seed; the rest (the waypoint, the compass target, the Stalker, a retreating
+// beast) are round-headed pins. Off the map's edge each becomes an arrow in its colour (drawAtlasEdgeArrow).
+export const ATLAS_PIN = Object.freeze({ size: 9, edge: 18 });
+export const ATLAS_PIN_COLORS = Object.freeze({ waypoint: "#5fe7ee", statue: "#d9d4c6", hatchling: "#f2cf35", stalker: "#d8e2ee", retreat: "#ff8f4a", chain: "#c79a3e", chainLink: "#e6c46a" });
+export const ATLAS_FLAG_PINS = Object.freeze(["mark", "hatchling", "statue"]);
+export function drawAtlasPin(context, x, y, p, S = ATLAS_PIN.size) {
+  context.fillStyle = "rgba(0,0,0,.35)"; context.beginPath(); context.ellipse(x, y, S * .55, S * .22, 0, 0, 7); context.fill();
+  if (ATLAS_FLAG_PINS.includes(p.kind)) { context.strokeStyle = "#091018"; context.lineWidth = 2; context.beginPath(); context.moveTo(x, y); context.lineTo(x, y - S * 2.6); context.stroke(); context.beginPath(); context.moveTo(x, y - S * 2.6); context.lineTo(x + S * 1.6, y - S * 2.1); context.lineTo(x, y - S * 1.6); context.closePath(); context.fillStyle = p.color; context.fill(); context.stroke(); return; } // release 355: a map mark is a small flag
+  if (p.kind === "seedHunt") { const cy = y - S * 1.5; context.beginPath(); context.moveTo(x, cy - S * 1.3); context.quadraticCurveTo(x + S * .95, cy, x, cy + S * 1.1); context.quadraticCurveTo(x - S * .95, cy, x, cy - S * 1.3); context.closePath(); context.fillStyle = p.color; context.strokeStyle = "#091018"; context.lineWidth = 2; context.fill(); context.stroke(); context.fillStyle = p.inner || "#ffffff"; context.beginPath(); context.ellipse(x, cy + S * .1, S * .32, S * .55, 0, 0, 7); context.fill(); return; } // tall towers: the seed's own colour at its heart
+  context.beginPath(); context.moveTo(x, y); context.bezierCurveTo(x - S * .2, y - S * .8, x - S, y - S * 1.3, x - S, y - S * 2); context.arc(x, y - S * 2, S, Math.PI, 0); context.bezierCurveTo(x + S, y - S * 1.3, x + S * .2, y - S * .8, x, y); context.closePath();
+  context.fillStyle = p.color; context.strokeStyle = "#091018"; context.lineWidth = 2; context.fill(); context.stroke();
+  context.fillStyle = "#091018"; context.beginPath(); context.arc(x, y - S * 2, S * .38, 0, 7); context.fill();
+}
+// The arrow at the map's edge for a pin out of view, pointing along +x from the origin (the caller translates and rotates).
+export function drawAtlasEdgeArrow(context, color, S = ATLAS_PIN.size) { context.beginPath(); context.moveTo(S * 1.3, 0); context.lineTo(-S * .8, -S * .95); context.lineTo(-S * .35, 0); context.lineTo(-S * .8, S * .95); context.closePath(); context.fillStyle = color; context.strokeStyle = "#091018"; context.lineWidth = 2; context.fill(); context.stroke(); }
+// Release 551: Corwin's chain, through the crossings its links lie in ([x, y] screen points), on to his statue (the last point).
+export function drawSurveyorChain(context, points) { context.save(); context.strokeStyle = ATLAS_PIN_COLORS.chain; context.lineWidth = 2; context.setLineDash([5, 3]); context.beginPath(); points.forEach(([x, y], i) => { if (i) context.lineTo(x, y); else context.moveTo(x, y); }); context.stroke(); context.setLineDash([]); context.fillStyle = ATLAS_PIN_COLORS.chainLink; for (let i = 0; i < points.length - 1; i++) { const [x, y] = points[i]; context.beginPath(); context.ellipse(x, y, 3.5, 2, 0, 0, 7); context.fill(); } context.restore(); }
+// Section frames (release 153 and after): the compass target's gold frame, an unfinished challenge's dashed violet one, the
+// waypoint's cyan square, and a section charted from a tower's lookout (dashed tan; the caller fills it with the land's colour).
+export const ATLAS_FRAMES = Object.freeze({ compassTarget: "#ffd34d", openChallenge: "#b48cff", waypoint: "#5fe7ee", charted: "#c9b98a" });
+export function drawSectionFrame(context, kind, x, y, cell) {
+  context.save(); context.strokeStyle = ATLAS_FRAMES[kind];
+  if (kind === "openChallenge") { context.lineWidth = 2; context.setLineDash([5, 3]); context.strokeRect(x + 5, y + 5, cell - 10, cell - 10); }
+  else if (kind === "compassTarget") { context.lineWidth = 3; context.strokeRect(x + 1.5, y + 1.5, cell - 3, cell - 3); }
+  else if (kind === "waypoint") { context.lineWidth = 1; context.strokeRect(x + 8, y + 8, cell - 16, cell - 16); }
+  else { context.lineWidth = 1; context.setLineDash([3, 3]); context.strokeRect(x + 2, y + 2, cell - 4, cell - 4); }
+  context.restore();
+}
+// 2026-11-26: a rumour's area (a compass target with a hint zone), its sections tinted and outlined in the target's gold.
+export const ATLAS_ZONE = Object.freeze({ fill: "rgba(255,211,77,.16)", line: "#ffd34d", width: 2, dash: Object.freeze([6, 4]) });
+export function drawZoneCell(context, x, y, cell) { context.save(); context.fillStyle = ATLAS_ZONE.fill; context.fillRect(x, y, cell, cell); context.strokeStyle = ATLAS_ZONE.line; context.lineWidth = ATLAS_ZONE.width; context.setLineDash(ATLAS_ZONE.dash); context.strokeRect(x, y, cell, cell); context.restore(); }
+// Small round marks: the world view's Wayglasses, towns, districts and signals, you, and the selected section.
+export const ATLAS_DOTS = Object.freeze({ wayglass: "#5fe7ee", town: "#f0c070", district: "#c9a58b", signal: "#b8a0e0", you: "#fff4a8", youHalo: "rgba(255,244,168,.55)", selected: "#ffffff", crossing: "#e0a050" });
+export function drawAtlasDot(context, x, y, r, fill, stroke) { context.beginPath(); context.arc(x, y, r, 0, 7); if (fill) { context.fillStyle = fill; context.fill(); context.strokeStyle = "#091018"; context.lineWidth = 1.5; context.stroke(); } if (stroke) { context.strokeStyle = stroke; context.lineWidth = 2; context.stroke(); } }
+// The world view's crossings (dungeons and arenas): an amber triangle.
+export function drawWorldCrossing(context, x, y, r) { context.fillStyle = ATLAS_DOTS.crossing; context.strokeStyle = "#091018"; context.lineWidth = 1.5; context.beginPath(); context.moveTo(x, y - r); context.lineTo(x + r, y + r * .8); context.lineTo(x - r, y + r * .8); context.closePath(); context.fill(); context.stroke(); }
+// The Relays overlay: a crossing whose relay still waits (violet triangle), and an answered relay (restored: cyan; severed: dark).
+export const RELAY_MARKS = Object.freeze({ waiting: "#c9a6ffdd", restored: Object.freeze({ fill: "#7fe7ff", line: "#e8fbff", glow: "#7fe7ff33" }), severed: Object.freeze({ fill: "#2a2236", line: "#9b86c4" }), link: "#7fe7ffaa", severedLink: "#6a5a7a99" });
+export function drawRelayWaiting(context, x, y, r) { context.fillStyle = RELAY_MARKS.waiting; context.beginPath(); context.moveTo(x, y - r * 1.6); context.lineTo(x + r * 1.3, y + r * .9); context.lineTo(x - r * 1.3, y + r * .9); context.closePath(); context.fill(); }
+export function drawRelayNode(context, x, y, r, choice, glow = true) { const M = choice === "restore" ? RELAY_MARKS.restored : RELAY_MARKS.severed; context.fillStyle = M.fill; context.strokeStyle = M.line; context.beginPath(); context.arc(x, y, r, 0, 7); context.fill(); context.stroke(); if (glow && choice === "restore") { context.fillStyle = RELAY_MARKS.restored.glow; context.beginPath(); context.arc(x, y, r * 2.4, 0, 7); context.fill(); } }
+// The dungeon map: each object kind it marks, its colour; doors out and shortcuts are upright bars, traps triangles, a warp
+// dais a ringed dot, the rest dots. Bosses still standing are pink diamonds; the numbered doors are pins by what you know.
+export const DUNGEON_MAP_COLORS = Object.freeze({ warpDais: "#c9a6ff", annexAltar: "#ffd27a", pentShortcut: "#9fd0ae", annexStair: "#f2e6a8", buildingStair: "#f2e6a8", labKey: "#e8c45a", deepStair: "#e8c2ff", emberDoor: "#ffb35a", exit: "#72d7df", chest: "#d8bd83", supplyCache: "#7fc992", relayTerminal: "#b28cda", relayNode: "#ff7a7a", trap: "#d16b62", vine: "#77b98b", apertureDoor: "#c493dd", sealedGate: "#d16b62", deepReturn: "#7bc7d3", hubAnchor: "#e4cf7a", deepTransition: "#dbc18a", deepShortcut: "#9fd0ae", deepPortal: "#bbb4ef", storyActor: "#d9e7ef", storyScene: "#efb18f" });
+export function drawDungeonMapMark(context, kind, x, y, cell) {
+  context.fillStyle = DUNGEON_MAP_COLORS[kind]; context.strokeStyle = "#0b1014"; context.lineWidth = 2; context.beginPath();
+  if (kind === "exit" || kind === "deepShortcut") context.rect(x - cell * .32, y - cell * .42, cell * .64, cell * .84);
+  else if (kind === "trap") { context.moveTo(x, y - cell * .42); context.lineTo(x + cell * .4, y + cell * .35); context.lineTo(x - cell * .4, y + cell * .35); context.closePath(); }
+  else if (kind === "warpDais") { context.arc(x, y, Math.max(4, cell * .42), 0, 7); context.fill(); context.stroke(); context.beginPath(); context.fillStyle = "#f3eaff"; context.arc(x, y, Math.max(1.5, cell * .13), 0, 7); }
+  else context.arc(x, y, Math.max(3, cell * .28), 0, 7);
+  context.fill(); context.stroke();
+}
+export const DUNGEON_BOSS_MARK = Object.freeze({ fill: "#ff5ab4", line: "#1a0710" });
+export function drawDungeonBossMark(context, x, y, r) { context.fillStyle = DUNGEON_BOSS_MARK.fill; context.strokeStyle = DUNGEON_BOSS_MARK.line; context.lineWidth = 2; context.beginPath(); context.moveTo(x, y - r); context.lineTo(x + r, y); context.lineTo(x, y + r); context.lineTo(x - r, y); context.closePath(); context.fill(); context.stroke(); context.fillStyle = DUNGEON_BOSS_MARK.line; context.beginPath(); context.arc(x, y, Math.max(1.5, r * .28), 0, 7); context.fill(); }
+export const DUNGEON_DOOR_COLOR = Object.freeze({ arrival: "#59cbff", visited: "#c285ff", known: "#f3d9a0" });
+export function drawDungeonDoorMark(context, x, y, r, mark, slot) {
+  context.beginPath(); context.arc(x, y, r, 0, Math.PI * 2); context.fillStyle = DUNGEON_DOOR_COLOR[mark] || DUNGEON_DOOR_COLOR.known; context.fill(); context.lineWidth = 2; context.strokeStyle = "#0b1014"; context.stroke();
+  if (slot > 0) { context.beginPath(); context.arc(x, y, r + 2, 0, Math.PI * 2); context.strokeStyle = "#f6ffff"; context.stroke(); context.font = "bold 10px monospace"; context.lineWidth = 3; context.strokeStyle = "#0b1014"; context.fillStyle = "#f6ffff"; context.strokeText(String(slot), x + r + 3, y - 3); context.fillText(String(slot), x + r + 3, y - 3); }
+}
+export const DUNGEON_ARRIVAL_COLOR = "#89d7ed";
+export function drawDungeonArrival(context, x, y) { context.strokeStyle = DUNGEON_ARRIVAL_COLOR; context.lineWidth = 2; context.strokeRect(x - 5, y - 5, 10, 10); }
+// You: a gold dot (the Atlas), ringed and haloed in the world view, outlined on the dungeon map.
+export function drawYouMark(context, x, y, view = "atlas", r = 5) {
+  if (view === "world") { drawAtlasDot(context, x, y, 4, ATLAS_DOTS.you, "#091018"); drawAtlasDot(context, x, y, 8, null, ATLAS_DOTS.youHalo); return; }
+  context.fillStyle = ATLAS_DOTS.you; context.beginPath(); context.arc(x, y, r, 0, 7);
+  if (view === "dungeon") { context.strokeStyle = "#17140b"; context.lineWidth = 2; context.fill(); context.stroke(); } else context.fill();
+}
+
+// World → Map key: every mark the maps draw, grouped, each with the icon its map draws (`icon`, drawn by drawMapKeyIcon or,
+// for the floor marks, by renderer.ts drawWaymarkIcon and drawPentagonSigilIcon) and the marks it explains (`marks`, the
+// names tests/map-key-accuracy.test.ts checks against the map's own code). Words say what each is and when it shows.
+// `atlas: true` entries are also listed in the Atlas's own "Map symbols" fold.
+const MAP_KEY_SHORT = { places: "Places", world: "Zoomed out", travel: "You", marks: "Your marks", dangers: "Dangers", quests: "Quests", relays: "Relays", floor: "Floor marks", dungeon: "Dungeon", controls: "Controls" };
+export const MAP_KEY_GROUPS = Object.freeze([
+  ["places", "Places on the Atlas", "Drawn on the sections you have explored, under Places (Wayglasses have their own layer). Tap a section to read the names of what stands there."],
+  ["world", "Zoomed out", "Zoomed far out, the Atlas becomes the world view: one pixel a section, with places as small marks."],
+  ["travel", "You and the view", ""],
+  ["marks", "Your marks", "Your waypoint and last death are under Waypoint & death."],
+  ["dangers", "Dangers and challenges", ""],
+  ["quests", "Quests and hunts", "Shown while a quest, rumour or hunt is under way."],
+  ["relays", "Relays", "Only while the Relays button is on; the rest of the land dims."],
+  ["floor", "Floor marks and signals", "Cut into the ground, they point the way to something nearby. On the Atlas, the same mark over a section you have not explored is an unresolved signal."],
+  ["dungeon", "Dungeon map", "Inside a dungeon, its map marks only what you have found on the floor shown."],
+  ["controls", "Compass and controls", ""],
+].map(([id, title, note]) => Object.freeze({ id, title, note, short: MAP_KEY_SHORT[id] })));
+const K = (group, id, label, text, icon, marks, atlas = false) => Object.freeze({ group, id, label, text, icon: Object.freeze(icon), marks: Object.freeze(marks), atlas });
+export const MAP_KEY = Object.freeze([
+  // Places
+  K("places", "town", "Town", "Ember Refuge, the hamlets and the towns: people, trade and rest. A gold house.", { draw: "site", kind: "town" }, ["site:town"], true),
+  K("places", "checkpoint", "Wayglass", "A cyan open ring. Activate one to travel to it from the Atlas and to make it your recovery point. Under Wayglasses.", { draw: "site", kind: "checkpoint" }, ["site:checkpoint"], true),
+  K("places", "shrine", "Singing Array", "A green-grey ringed cross. A rest point: reaching it moves where death returns you, but you cannot travel to it.", { draw: "site", kind: "shrine" }, ["site:shrine"], true),
+  K("places", "dungeon", "Crossing / Glass Kiln", "An amber chevron: the entrance to a bounded dungeon. A Glass Kiln is one built round heat, traps and stronger rewards.", { draw: "site", kind: "dungeon" }, ["site:dungeon"], true),
+  K("places", "linkedDungeon", "Linked crossing", "Two green double rings joined by a dashed green line: the two mouths of one dungeon. Past its second level, the guardian's door leads out of the other mouth. Drawn once you know both mouths.", { draw: "linked" }, ["linked"], true),
+  K("places", "canyonCrater", "Canyon Crater", "An orange ringed crater. Shown once the robot is yours (until then the crater shows as a crossing, its mouth sealed with hard clay): its auger drills down to the wreck and its Divine Viscera.", { draw: "site", kind: "canyonCrater" }, ["site:canyonCrater"], true),
+  K("places", "architecturalDistrict", "District / Ruin", "A tan four-square grid: a larger group of buildings and streets you can enter, with residents, enemies and lore.", { draw: "site", kind: "architecturalDistrict" }, ["site:architecturalDistrict"], true),
+  K("places", "skyStair", "Sky Stair", "A pale cream hook with no arrowhead: a way into the Skylands. What waits above changes; the Ascension Dais at its foot takes Divine Viscera to choose.", { draw: "site", kind: "skyStair" }, ["site:skyStair"], true),
+  K("places", "watcherTomb", "Watcher's shrine", "A lilac eye: a pristine tomb with the Watcher's sigil. It folds the Corridor and carries you somewhere far off every time it is touched.", { draw: "site", kind: "watcherTomb" }, ["site:watcherTomb"], true),
+  K("places", "otherSite", "Other site", "A violet hook with an arrowhead. It marks any of six kinds: an unusual site or ruin, a dive buoy, a shipwright, an arena, the Unwritten Meridian and a shaft into the Deep. The map draws them all alike: tap the section to read which.", { draw: "site", kind: "ruinMarker" }, ["site:ruinMarker", "site:diveSite", "site:shipwright", "site:arenaEntrance", "site:storyEcho", "site:deepShaft"], true),
+  K("places", "pentagonOpen", "Pentagon, not yet completed", "An amber five-sided outline over the ground a Pentagon you have found covers. Under Pentagons.", { draw: "pentagon", state: "open" }, ["pentagon:open"], true),
+  K("places", "pentagonDone", "Pentagon, completed", "The same shape filled jade: its Tesseract is earned.", { draw: "pentagon", state: "done" }, ["pentagon:done"], true),
+  // The world view
+  K("world", "worldWayglass", "Wayglass, zoomed out", "A cyan dot.", { draw: "dot", kind: "wayglass" }, ["dot:wayglass"]),
+  K("world", "worldTown", "Town, zoomed out", "A gold dot.", { draw: "dot", kind: "town" }, ["dot:town"]),
+  K("world", "worldDistrict", "District, zoomed out", "A tan dot.", { draw: "dot", kind: "district" }, ["dot:district"]),
+  K("world", "worldCrossing", "Crossing or arena, zoomed out", "An amber triangle: a section holding a dungeon entrance or an arena.", { draw: "worldCrossing" }, ["worldCrossing"]),
+  K("world", "worldSignal", "Signal, zoomed out", "A small lilac dot where a floor mark points (see Floor marks).", { draw: "dot", kind: "signal" }, ["dot:signal"]),
+  // You and your way
+  K("travel", "you", "You", "A gold dot where you stand; zoomed out, ringed with a soft halo. On a dungeon map it is labelled YOU.", { draw: "you" }, ["you"], true),
+  K("travel", "selected", "Selected section, zoomed out", "A white ring round the section you tapped.", { draw: "dot", kind: "selected" }, ["dot:selected"]),
+  K("marks", "waypoint", "Your waypoint", "A cyan pin, and a cyan square inside its section. Set it with Set waypoint; it is a marker only until you choose it in the compass's list.", { draw: "pin", kind: "waypoint" }, ["pin:waypoint", "frame:waypoint"], true),
+  K("travel", "edgeArrow", "Off the map", "An arrow at the map's edge, in a pin's colour, points to a pin out of view; the number is how many sections away it is.", { draw: "edgeArrow" }, ["edgeArrow"], true),
+  K("travel", "charted", "Charted from a lookout", "A dashed tan outline, tinted with the land: a section a tall tower's lookout charted, not yet walked. Labelled CHARTED close up.", { draw: "frame", kind: "charted" }, ["frame:charted"]),
+  // Dangers
+  K("dangers", "bossCue", "Major Danger", "A red triangle with a filled tip: a boss-scale or exceptional threat lives in this section.", { draw: "site", kind: "bossCue" }, ["site:bossCue"], true),
+  K("dangers", "openChallenge", "Unfinished challenge", "A dashed violet frame inside a section whose crossing or arena you have not yet cleared. Under Objectives.", { draw: "frame", kind: "openChallenge" }, ["frame:openChallenge"], true),
+  K("dangers", "stalker", "The Stalker", "A pale pin where the Stalker is, while it hunts you.", { draw: "pin", kind: "stalker" }, ["pin:stalker"], true),
+  K("dangers", "retreat", "A beast retreating", "An orange pin: a world beast you drove off, on its way back to its lair.", { draw: "pin", kind: "retreat" }, ["pin:retreat"], true),
+  // Your marks
+  K("marks", "lastDeath", "Last death", "A rose ring crossed through, where you last fell (under Waypoint & death). A death in a dungeon is marked on its entrance section, and at the exact spot on that dungeon's map. Faded when the place can no longer be reached. Never a waypoint or a travel target.", { draw: "death" }, ["death", "death:dungeon"], true),
+  K("marks", "mapMark", "Your marks", "Small flags in rose, green or violet: up to three sections you marked with Mark selected section. Only the Atlas shows them.", { draw: "pin", kind: "mark" }, ["pin:mark"], true),
+  // Quests
+  K("quests", "compassTarget", "Compass target", "A gold pin and a gold frame round its section: the one target your compass points at. Tap the compass for the next.", { draw: "pin", kind: "compassTarget" }, ["pin:compassTarget", "frame:compassTarget"], true),
+  K("quests", "zone", "A rumour's area", "Sections tinted and outlined in dashed gold: a rumour's target is somewhere inside. The compass turns warm there.", { draw: "zone" }, ["zone"], true),
+  K("quests", "seedHunt", "Seed hunt", "A gold seed with the seed's own colour at its heart: where a seed glimpsed from a tower lies.", { draw: "pin", kind: "seedHunt" }, ["pin:seedHunt"], true),
+  K("quests", "hatchling", "The hatchling", "A yellow flag where the hatchling waits to be rescued.", { draw: "pin", kind: "hatchling" }, ["pin:hatchling"], true),
+  K("quests", "surveyor", "Corwin's chain", "A dashed brass chain through the crossings his links lay in, ending in a pale flag at Abel Corwin's statue. Drawn once you hold his twelve links.", { draw: "chain" }, ["chain", "pin:statue"], true),
+  // Relays
+  K("relays", "relayWaiting", "Relay waiting", "A violet triangle: an explored crossing whose relay you have not answered.", { draw: "relay", kind: "waiting" }, ["relay:waiting"]),
+  K("relays", "relayRestored", "Relay restored", "A bright cyan node, joined to its nearest answered neighbours.", { draw: "relay", kind: "restore" }, ["relay:restore"]),
+  K("relays", "relaySevered", "Relay severed", "A dark node outlined in violet; links between two severed relays are dim.", { draw: "relay", kind: "sever" }, ["relay:sever"]),
+  // Floor marks (drawn by renderer.ts; the waymark guides on ground first seen from their release, the older marks elsewhere)
+  K("floor", "ring", "Open ring — Wayglass", "Cyan marks lead toward an activated recovery point and Atlas destination. The open side of the ring faces the route.", { draw: "waymark", kind: "beacon" }, ["floor:beacon"]),
+  K("floor", "chevron", "Open chevron — Skyway or crossing", "Amber marks lead toward a skyway on newer ground: floating discs that climb to a door into the Skylands, often eight to ten sections on. On older ground they lead to a buried crossing. The vertex where the two lines meet points toward the crossing.", { draw: "waymark", kind: "crossing" }, ["floor:crossing"]),
+  K("floor", "triangle", "Hollow triangle — World boss", "Red marks lead toward a world boss: a world beast's ground, or a dangerous hunt you accepted; before any has woken, the nearest crossing you have not entered. The corner filled with a red wedge faces the route.", { draw: "waymark", kind: "danger" }, ["floor:danger"]),
+  K("floor", "spiral", "Open spiral — Watcher's Shrine or unusual site", "Violet marks lead toward a Watcher's Shrine on newer ground: the pristine tomb that folds the Corridor. On older ground they lead to an unusual site. The open end of the spiral faces the route.", { draw: "waymark", kind: "event" }, ["floor:event"]),
+  K("floor", "story", "Pale spiral — Story", "Grey-tan marks lead toward a story you are following: a hunt, the Far Array, Quillon's satchel or the Unwritten Meridian.", { draw: "waymark", kind: "story" }, ["floor:story"]),
+  K("floor", "wonder", "Gold pentagon with a line — Labyrinth or Pentagon", "On older ground, a small gold pentagon whose line points toward the nearest labyrinth or Pentagon on ground you have not explored.", { draw: "waymark", kind: "wonder" }, ["floor:wonder"]),
+  K("floor", "pentagon", "Five-sided sigil — Pentagon", "Gold sigils cut into the ground point toward a Pentagon not yet complete. The long point is the way; read one to learn how far.", { draw: "sigil" }, ["floor:pentagonSigil"]),
+  // The dungeon map
+  K("dungeon", "dExit", "Way out", "A cyan bar, tagged EXIT, DOOR OUT or WAY BACK.", { draw: "dungeon", kind: "exit" }, ["dungeon:exit"]),
+  K("dungeon", "dDeepReturn", "Way out of the Deep", "A teal dot tagged EXIT.", { draw: "dungeon", kind: "deepReturn" }, ["dungeon:deepReturn"]),
+  K("dungeon", "dShortcut", "Shortcut in the Deep", "A green bar.", { draw: "dungeon", kind: "deepShortcut" }, ["dungeon:deepShortcut"]),
+  K("dungeon", "dPentShortcut", "Shortcut in a Pentagon", "A green dot: a shortcut between a Pentagon's chambers.", { draw: "dungeon", kind: "pentShortcut" }, ["dungeon:pentShortcut"]),
+  K("dungeon", "dStair", "Stair, ladder or door", "A cream dot in a great building or a treasure annex, tagged by where it goes (LADDER UP, DOOR, STAIR DOWN) or SEALED and BARRED.", { draw: "dungeon", kind: "buildingStair" }, ["dungeon:buildingStair", "dungeon:annexStair"]),
+  K("dungeon", "dDeepStair", "Deep stair", "A lilac dot tagged DEEP STAIR.", { draw: "dungeon", kind: "deepStair" }, ["dungeon:deepStair"]),
+  K("dungeon", "dTransition", "Level crossing", "A sand dot: a way to another level of a deep dungeon.", { draw: "dungeon", kind: "deepTransition" }, ["dungeon:deepTransition"]),
+  K("dungeon", "dHub", "Hub", "A gold dot: a deep dungeon's hub.", { draw: "dungeon", kind: "hubAnchor" }, ["dungeon:hubAnchor"]),
+  K("dungeon", "dPortal", "Return lattice", "A pale violet dot: a way back to the hub, which wakes once its task is done.", { draw: "dungeon", kind: "deepPortal" }, ["dungeon:deepPortal"]),
+  K("dungeon", "dDais", "Warp dais", "A violet dot with a pale heart, tagged DAIS: a teleport dais you have found.", { draw: "dungeon", kind: "warpDais" }, ["dungeon:warpDais"]),
+  K("dungeon", "dEmber", "Ember door", "An orange dot tagged EMBER DOOR.", { draw: "dungeon", kind: "emberDoor" }, ["dungeon:emberDoor"]),
+  K("dungeon", "dAperture", "Unseen crossing", "A mauve dot: a door only a high Aperture opens.", { draw: "dungeon", kind: "apertureDoor" }, ["dungeon:apertureDoor"]),
+  K("dungeon", "dKey", "Labyrinth key", "A gold dot tagged KEY.", { draw: "dungeon", kind: "labKey" }, ["dungeon:labKey"]),
+  K("dungeon", "dChest", "Chest", "A tan dot.", { draw: "dungeon", kind: "chest" }, ["dungeon:chest"]),
+  K("dungeon", "dCache", "Supply cache", "A green dot.", { draw: "dungeon", kind: "supplyCache" }, ["dungeon:supplyCache"]),
+  K("dungeon", "dAltar", "Annex altar", "A gold dot: a treasure annex's altar, once found and seen.", { draw: "dungeon", kind: "annexAltar" }, ["dungeon:annexAltar"]),
+  K("dungeon", "dTerminal", "Crossing terminal", "A violet dot: where you restore or sever this crossing's relay.", { draw: "dungeon", kind: "relayTerminal" }, ["dungeon:relayTerminal"]),
+  K("dungeon", "dRelay", "Relay", "A coral dot: a relay inside the dungeon.", { draw: "dungeon", kind: "relayNode" }, ["dungeon:relayNode"]),
+  K("dungeon", "dVine", "Vine", "A green dot: a vine to swing across on.", { draw: "dungeon", kind: "vine" }, ["dungeon:vine"]),
+  K("dungeon", "dStoryActor", "Figure to witness", "A pale dot: someone a story wants you to see.", { draw: "dungeon", kind: "storyActor" }, ["dungeon:storyActor"]),
+  K("dungeon", "dStoryScene", "Scene", "A peach dot: a scene a story left behind.", { draw: "dungeon", kind: "storyScene" }, ["dungeon:storyScene"]),
+  K("dungeon", "dTrap", "Trap", "A red triangle.", { draw: "dungeon", kind: "trap" }, ["dungeon:trap"]),
+  K("dungeon", "dGate", "Sealed gate", "A red dot.", { draw: "dungeon", kind: "sealedGate" }, ["dungeon:sealedGate"]),
+  K("dungeon", "dBoss", "Boss", "A pink diamond: a boss still standing on this level.", { draw: "boss" }, ["dungeon:boss"]),
+  K("dungeon", "dDoorArrival", "Door you came in by", "A blue dot (with a cyan square where you arrived, when it is not a door). Doors you can travel to are numbered as in the list below the map.", { draw: "door", mark: "arrival" }, ["door:arrival", "dungeon:arrival"]),
+  K("dungeon", "dDoorVisited", "Door you have been through", "A violet dot.", { draw: "door", mark: "visited" }, ["door:visited"]),
+  K("dungeon", "dDoorKnown", "Door you know of", "A cream dot.", { draw: "door", mark: "known" }, ["door:known"]),
+]);
+// The key's icon box: a 44 px canvas, the glyph centred at 22 with size 13 (the Atlas legend's size before 2026-12-18).
+export const MAP_KEY_ICON = Object.freeze({ box: 44, c: 22, size: 13, pin: 10, cell: 20, zoom: 2 }); // pin: a pin's size; zoom: the tiny world-view marks drawn larger
+const keyPinColor = (kind) => kind === "compassTarget" ? ATLAS_FRAMES.compassTarget : kind === "seedHunt" ? TALL_TOWERS.seedHunt.marker : ATLAS_PIN_COLORS[kind];
+// Draw one key icon with the map's own drawer. Returns false for an icon this module does not draw (the floor marks, which
+// renderer.ts draws, and text-only entries).
+export function drawMapKeyIcon(context, icon) {
+  const B = MAP_KEY_ICON, c = B.c;
+  switch (icon?.draw) {
+    case "site": drawAtlasGlyph(context, icon.kind, c, c, B.size); return true;
+    case "death": drawDeathGlyph(context, c, c, B.size); return true;
+    case "linked": drawLinkedPair(context, 10, 33, 33, 10, 6); return true;
+    case "pentagon": drawAtlasPentagonShape(context, pentagonCorners(c, c + 2, 14 / pentagonAtlasRadius(), []), icon.state === "done" ? ATLAS_PENTAGONS.done : ATLAS_PENTAGONS.open, 1.4); return true;
+    case "pin": if (icon.kind === "mark") { for (let i = 0; i < 3; i++) drawAtlasPin(context, 7 + i * 12, 40 - i * 5, { kind: "mark", color: MAP_MARKS.colors[i] }, 7); return true; } drawAtlasPin(context, ATLAS_FLAG_PINS.includes(icon.kind) ? c - 6 : c, 40, { kind: icon.kind, color: keyPinColor(icon.kind), inner: "#c79aff" }, B.pin); return true;
+    case "edgeArrow": context.save(); context.translate(c, c); drawAtlasEdgeArrow(context, ATLAS_FRAMES.compassTarget, B.pin + 2); context.restore(); return true;
+    case "chain": drawSurveyorChain(context, [[6, 34], [18, 26], [28, 20]]); drawAtlasPin(context, 33, 30, { kind: "statue", color: ATLAS_PIN_COLORS.statue }, 6); return true;
+    case "frame": if (icon.kind === "charted") { context.save(); context.globalAlpha = .55; context.fillStyle = "#6a6a52"; context.fillRect(c - 16 + 2, c - 16 + 2, 28, 28); context.restore(); } if (icon.kind === "waypoint") drawSectionFrame(context, "waypoint", c - 18, c - 18, 36); else drawSectionFrame(context, icon.kind, c - 16, c - 16, 32); return true;
+    case "zone": drawZoneCell(context, c - 14, c - 14, 28); return true;
+    case "dot": context.save(); context.translate(c, c); context.scale(B.zoom, B.zoom); if (icon.kind === "selected") drawAtlasDot(context, 0, 0, 5, null, ATLAS_DOTS.selected); else drawAtlasDot(context, 0, 0, icon.kind === "signal" ? 2.5 : 4, ATLAS_DOTS[icon.kind]); context.restore(); return true;
+    case "worldCrossing": drawWorldCrossing(context, c, c + 1, 10); return true;
+    case "you": context.save(); context.translate(c, c); context.scale(B.zoom, B.zoom); drawYouMark(context, 0, 0, "world"); context.restore(); return true;
+    case "relay": if (icon.kind === "waiting") drawRelayWaiting(context, c, c + 2, 7); else drawRelayNode(context, c, c, 6, icon.kind); return true;
+    case "dungeon": drawDungeonMapMark(context, icon.kind, c, c, B.cell); return true;
+    case "boss": drawDungeonBossMark(context, c, c, 10); return true;
+    case "door": drawDungeonDoorMark(context, c, c, 8, icon.mark, 0); return true;
+    default: return false;
+  }
+}
+// The Atlas fold's short list: the key's Atlas entries, group by group as the Map key shows them.
+export const atlasLegendEntries = () => MAP_KEY_GROUPS.flatMap((g) => MAP_KEY.filter((e) => e.atlas && e.group === g.id));
