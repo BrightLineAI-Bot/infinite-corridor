@@ -1,26 +1,26 @@
-import{normalizeSockets}from'./glyphs.js?v=r1305-0559cdbd756d';
-import{rng,pick}from'./random.js?v=r1305-0559cdbd756d';
-import{CARBINE,TOOL_RANGE}from'./tool-forms.js?v=r1305-0559cdbd756d';
-import{FAR_REALMS,farDistance}from'./far-realms.js?v=r1305-0559cdbd756d';
-import{EXPLORATION,exploring}from'./journey-start.js?v=r1305-0559cdbd756d';
-import{CRIPPLE_VORTEX,KNEECAPPER}from'./cripple-spells.js?v=r1305-0559cdbd756d';/* the Cripple kit's two spells (2026-11-29) */
-import{DRIVERS_WHIP,isDriversWhip}from'./drivers-whip.js?v=r1305-0559cdbd756d';/* the Cripple kit's whip (2026-11-29, step 3): its numbers live there */
+import{normalizeSockets}from'./glyphs.js?v=r1314-5d116b8bf649';
+import{rng,pick}from'./random.js?v=r1314-5d116b8bf649';
+import{CARBINE,TOOL_RANGE}from'./tool-forms.js?v=r1314-5d116b8bf649';
+import{FAR_REALMS,farDistance}from'./far-realms.js?v=r1314-5d116b8bf649';
+import{EXPLORATION,exploring}from'./journey-start.js?v=r1314-5d116b8bf649';
+import{CRIPPLE_VORTEX,KNEECAPPER}from'./cripple-spells.js?v=r1314-5d116b8bf649';/* the Cripple kit's two spells (2026-11-29) */
+import{DRIVERS_WHIP,isDriversWhip}from'./drivers-whip.js?v=r1314-5d116b8bf649';/* the Cripple kit's whip (2026-11-29, step 3): its numbers live there */
 export{isDriversWhip};
-import{PLAGUE_MINES,isPlagueMines}from'./plague-mines.js?v=r1305-0559cdbd756d';/* the Cripple kit's tool (2026-11-29, step 4): its numbers live there */
+import{PLAGUE_MINES,isPlagueMines}from'./plague-mines.js?v=r1314-5d116b8bf649';/* the Cripple kit's tool (2026-11-29, step 4): its numbers live there */
 export{isPlagueMines};
-import{SKY_HAMMER,isSkyHammer}from'./sky-hammer.js?v=r1305-0559cdbd756d';/* the Sky Crash (2026-11-30): a Might + Focus primary; its numbers live there */
+import{SKY_HAMMER,isSkyHammer}from'./sky-hammer.js?v=r1314-5d116b8bf649';/* the Sky Crash (2026-11-30): a Might + Focus primary; its numbers live there */
 export{isSkyHammer};
-import{STORM_WINDER,isStormWinder}from'./storm-winder.js?v=r1305-0559cdbd756d';/* the Storm Winder (2026-11-30): a Might + Focus tool; its numbers live there */
+import{STORM_WINDER,isStormWinder}from'./storm-winder.js?v=r1314-5d116b8bf649';/* the Storm Winder (2026-11-30): a Might + Focus tool; its numbers live there */
 export{isStormWinder};
-import{SENTINEL_RIG,isSentinelRig}from'./sentinel-rig.js?v=r1305-0559cdbd756d';/* the Sentinel Rig (2026-11-30): its numbers live there */
+import{SENTINEL_RIG,isSentinelRig}from'./sentinel-rig.js?v=r1314-5d116b8bf649';/* the Sentinel Rig (2026-11-30): its numbers live there */
 export{isSentinelRig};
-import{ZIPCASTER,isZipcaster}from'./zipcaster.js?v=r1305-0559cdbd756d';/* the Zipcaster (2026-11-30): its numbers live there */
-export{isZipcaster};import{ASCETIC,isAscetic}from'./ascetic-headdress.js?v=r1305-0559cdbd756d';/* the Ascetic's Headdress (2026-11-30): a primary with no basic attack; its numbers live there */
-export{isAscetic};import{ATLAS,isAtlasStone}from'./atlas-stone.js?v=r1305-0559cdbd756d';/* the Atlas Stone (2026-12-03): a rolling stone; its numbers live there */
+import{ZIPCASTER,isZipcaster}from'./zipcaster.js?v=r1314-5d116b8bf649';/* the Zipcaster (2026-11-30): its numbers live there */
+export{isZipcaster};import{ASCETIC,isAscetic}from'./ascetic-headdress.js?v=r1314-5d116b8bf649';/* the Ascetic's Headdress (2026-11-30): a primary with no basic attack; its numbers live there */
+export{isAscetic};import{ATLAS,isAtlasStone}from'./atlas-stone.js?v=r1314-5d116b8bf649';/* the Atlas Stone (2026-12-03): a rolling stone; its numbers live there */
 export{isAtlasStone};
-import{CLOUDFRONT,isCloudfront}from'./cloudfront.js?v=r1305-0559cdbd756d';/* the Cloudfront (2026-12-04): a storm cloud that follows her; its numbers live there */
+import{CLOUDFRONT,isCloudfront}from'./cloudfront.js?v=r1314-5d116b8bf649';/* the Cloudfront (2026-12-04): a storm cloud that follows her; its numbers live there */
 export{isCloudfront};
-import{storyWithheld}from'./quests.js?v=r1305-0559cdbd756d';/* progression Phase 7: a quest's or thread's spell waits until earned */
+import{storyWithheld}from'./quests.js?v=r1314-5d116b8bf649';/* progression Phase 7: a quest's or thread's spell waits until earned */
 // The Nunchaku (tool-nunchaku.ts, 2026-12-07): the item's identity only, here so isValidItem and rangedWeapon can read it without
 // importing the tool's runtime; every number of the tool lives in tool-nunchaku.ts NUNCHAKU. Found once, then forged; never rolled.
 export const NUNCHAKU_ITEM=Object.freeze({name:'Nunchaku',key:'secondary-nunchaku',property:'linked'});
@@ -309,6 +309,9 @@ export function itemScore(item){const tier=ITEM_TIERS.indexOf(itemTier(item));re
 export function describeAffixes(item){return affixList(item).map(a=>a.id==='attack'?'+'+a.value+' attack':a.id==='reach'?'+ '+Math.round(a.value*100)+'% reach':a.id==='movement'?'+ '+Math.round(a.value*100)+'% movement speed':a.id==='ward'?'+ '+Math.round(a.value*100)+'% resistance':'+'+a.value+' '+a.id)}
 export function itemMechanicalStats(item){if(!item)return{};const ranged=rangedWeapon(item),primary=primaryProfile(item),stats={power:Number(item.power)||0,attack:affixValue(item,'attack'),reach:affixValue(item,'reach'),movement:affixValue(item,'movement'),ward:affixValue(item,'ward')};if(item.slot==='primary')Object.assign(stats,{damage:primary.damage,attackRange:primary.range,attackArc:primary.arc});if(item.slot==='secondary'&&ranged)Object.assign(stats,ranged.brawlerTool||ranged.orrery?{damage:ranged.damage}:{damage:ranged.damage,cooldown:ranged.cooldown??.36,projectileSpeed:ranged.speed,projectileRange:ranged.speed*ranged.lifetime,blastRadius:ranged.radius||0});/* release 489; 493: Hammerfall and Great Sweep fire no shots */return stats}
 export function compareItemStats(item,equipped){const next=itemMechanicalStats(item),current=itemMechanicalStats(equipped),ids=[...new Set([...Object.keys(next),...Object.keys(current)])],labels={power:'Power',attack:'Attack',reach:'Reach',movement:'Movement speed',ward:'Resistance',damage:'Base damage',attackRange:'Attack range',attackArc:'Attack arc',cooldown:'Cooldown',projectileSpeed:'Projectile speed',projectileRange:'Projectile range',blastRadius:'Blast radius'},percent=new Set(['reach','movement','ward']);return ids.map(id=>{const value=Number(next[id])||0,prior=Number(current[id])||0,difference=Math.round((value-prior)*100)/100,direction=!equipped?'empty':difference>0?'up':difference<0?'down':'same',formatted=percent.has(id)?Math.round(value*100)+'%':String(Math.round(value*100)/100);return{id,label:labels[id]||id,value,current:prior,difference,direction,formatted}})}
+// Menus phase 2 (compare chips, main.ts compareChips): the stats a card shows (`shown`: better, worse, or a non-zero stat into an
+// empty slot) and the ones folded behind "+N more" (`rest`: unchanged, or zero into an empty slot). Pure.
+export function compareSplit(stats){const shown=[],rest=[];for(const q of stats||[])(q.direction==='up'||q.direction==='down'||(q.direction==='empty'&&q.value!==0)?shown:rest).push(q);return{shown,rest}}
 export function normalizeItemUpgrade(item){if(!item)return item;const rank=Math.max(0,Math.floor(Number(item.upgradeRank)||0)),cap=isMoonbeam(item)?MOON_PHASE_ASCENT.most/* the Moon Phase's ascent: no ceiling of its own */:Math.max(itemCap(item)+LATE_UPGRADE.ranks/* release 457: never trim ranks earned past the base cap */,item.refined===true?REFINEMENT.max:0/* refinement */),upgradeRank=Math.min(rank,cap),gain=rankPower(item,upgradeRank)/* the rank itself, but for the Moon Phase past +20 */,savedPower=Math.max(1,Math.floor(Number(item.power)||1)),recordedBase=Math.max(1,Math.floor(Number(item.basePower??savedPower)||1)),basePower=recordedBase+gain===savedPower?recordedBase:Math.max(1,savedPower-gain);return{...item,basePower,upgradeRank,power:basePower+gain,...(isMoonbeam(item)?{name:MOONBEAM_ITEM.name}:{})/* stable id and legacy name normalize to the current display name */,...(item.name==='Needle Caster'&&upgradeRank>=BLUNDERBUSS_RANK?{name:'Blunderbuss'}:{})/* release 533 */,...(item.name==='Spark Coil'&&upgradeRank>=CARBINE_RANK?{name:'Carbine'}:{})/* 2026-11-12 */,...(item.affixes!==undefined?{affixes:normalizeAffixes(item.affixes)}:{})}}
 // Smelting (release 383; Tim, 2026-10-24: "we can use cinder iron to build armor spheres... currently there's not a really
 // good way to get armor spheres or weapon spheres... merge the iron into armor spheres or weapon spheres"). At the Forge,

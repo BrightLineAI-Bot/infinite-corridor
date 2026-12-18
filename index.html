@@ -8,7 +8,7 @@
     />
     <meta name="theme-color" content="#10151d" />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="stylesheet" href="./styles.css?v=r1305-0559cdbd756d" />
+    <link rel="stylesheet" href="./styles.css?v=r1314-5d116b8bf649" />
     <title>Infinite Corridor</title>
   </head>
   <body>
@@ -109,24 +109,30 @@
         <button id="close" class="close">×</button>
         <div id="panelBody"></div>
       </dialog>
-      <dialog id="pausePanel">
-        <h2>Paused</h2>
+      <!-- menus phase 4 (Tim, 2026-12-17): the pause menu is the hub. Resume first, then the tiles (phase 5: five, Pack · Quests ·
+           World · Arcanum · Options, two to a row with Options across the bottom), each a small drawn icon, its
+           name and one live line (main.ts refreshHub, worked out as the hub opens). A tile opens its section's panel (atlas-view.ts
+           MENU_HUB); each section's header borrows its tile's icon. The top right of a tile stays clear for a "new" dot. -->
+      <dialog id="pausePanel" aria-labelledby="pauseTitle">
+        <h2 id="pauseTitle">Paused</h2>
         <p>Progress saved. Time is still.</p>
-        <button id="resume">Resume</button><button id="pausedMap">Atlas</button
-        ><button id="pausedJournal">Journal</button
-        ><button id="pausedPack">Pack</button
-        ><button id="pausedOptions">Options</button>
+        <button id="resume" class="ctl-go">Resume</button>
+        <nav id="menuHub" class="hub-tiles" aria-label="Menu">
+          <button id="pausedPack" class="hub-tile" type="button" data-section="pack"><svg class="hub-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9.5h14v9.8a1.7 1.7 0 0 1-1.7 1.7H6.7A1.7 1.7 0 0 1 5 19.3z"/><path d="M9 9.5V7a3 3 0 0 1 6 0v2.5"/><path d="M5 13h14"/><rect x="10.4" y="11.6" width="3.2" height="3" rx=".5"/></svg><span class="hub-name">Pack</span><small class="hub-line" data-line="pack"></small></button>
+          <button id="pausedJournal" class="hub-tile" type="button" data-section="quests"><svg class="hub-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V3.2"/><path d="M6 4h11.5l-2.6 3.6 2.6 3.6H6"/><circle cx="6" cy="21" r=".9" fill="currentColor"/></svg><span class="hub-name">Quests</span><small class="hub-line" data-line="quests"></small></button>
+          <button id="pausedMap" class="hub-tile" type="button" data-section="world"><svg class="hub-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.6"/><path d="M12 5.2l2.1 6.8L12 18.8 9.9 12z"/><path d="M12 5.2 9.9 12h4.2z" fill="currentColor"/><path d="M12 1.8v1.6M12 20.6v1.6M1.8 12h1.6M20.6 12h1.6"/></svg><span class="hub-name">World</span><small class="hub-line" data-line="world"></small></button>
+          <button id="pausedArcanum" class="hub-tile" type="button" data-section="arcanum"><svg class="hub-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.8" cy="17.2" r="1.9"/><circle cx="12" cy="6.4" r="1.9"/><circle cx="18.4" cy="14.2" r="1.9"/><path d="M6.8 15.5 11 8.1M13.3 7.9l3.9 4.7M7.7 17l8.8-2.4"/><path d="M18.6 3.4v3M17.1 4.9h3" stroke-width="1.1"/></svg><span class="hub-name">Arcanum</span><small class="hub-line" data-line="arcanum"></small></button>
+          <button id="pausedOptions" class="hub-tile" type="button" data-section="options"><svg class="hub-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="1.9" fill="#1f1e1a"/><circle cx="15.5" cy="12" r="1.9" fill="#1f1e1a"/><circle cx="7.5" cy="17" r="1.9" fill="#1f1e1a"/></svg><span class="hub-name">Options</span><small class="hub-line" data-line="options"></small></button>
+        </nav>
       </dialog>
       <dialog id="optionsPanel" aria-labelledby="optionsTitle">
-        <button id="optionsClose" class="close" aria-label="Close options">×</button>
-        <h2 id="optionsTitle">Corridor Options</h2>
+        <header class="section-head" data-section="options"><button class="section-back" type="button">‹ Menu</button><span class="section-icon" aria-hidden="true"></span><span class="section-title"><h2 id="optionsTitle" class="section-name">Options</h2></span><button id="optionsClose" class="close" aria-label="Close options">×</button></header>
         <p class="options-intro">Journey files and device settings. The Corridor remains paused while this panel is open.</p>
-        <nav id="optionsTabs" class="options-tabs" aria-label="Options categories"></nav>
+        <nav id="optionsTabs" class="options-tabs section-tabs" aria-label="Options categories"></nav>
         <div id="optionsBody"></div>
       </dialog>
       <dialog id="journal">
-        <button id="journalClose" class="close">×</button>
-        <h2>Wayfarer’s Journal</h2>
+        <header class="section-head" data-section="quests"><button class="section-back" type="button">‹ Menu</button><span class="section-icon" aria-hidden="true"></span><span class="section-title"><h2 id="journalTitle" class="section-name">Quests</h2><small id="journalCrumb" class="section-crumb">Journal</small></span><button id="journalClose" class="close" aria-label="Close the journal">×</button></header>
         <div id="journalBody"></div>
       </dialog>
       <section id="storyScene" class="story-scene" hidden aria-live="polite" aria-label="Story scene">
@@ -143,8 +149,8 @@
         <canvas id="creatureViewerCanvas" width="512" height="512"></canvas>
       </dialog>
       <dialog id="atlas">
-        <button id="mapClose" class="close">×</button>
-        <h2 id="mapTitle">Corridor Atlas</h2>
+        <header class="section-head" data-section="world"><button class="section-back" type="button">‹ Menu</button><span class="section-icon" aria-hidden="true"></span><span class="section-title"><strong class="section-name">World</strong><h2 id="mapTitle">Atlas</h2></span><button id="mapClose" class="close" aria-label="Close the atlas">×</button></header>
+        <nav id="atlasWorldTabs" class="codex-tabs world-tabs section-tabs" aria-label="World"></nav>
         <button id="mapModeToggle" type="button" hidden>Dungeon Map</button>
         <label id="dungeonLevelPicker" class="wayglass-picker" hidden>Discovered level
           <select id="dungeonLevelSelect" aria-label="Discovered dungeon level"></select>
@@ -153,31 +159,33 @@
         <div class="maptools">
           <button id="mapPlus">+</button><button id="mapMinus">−</button
           ><button id="mapWorld" type="button">World</button><select id="mapPlaces" aria-label="Go to a place"></select
-          ><button id="mapN">↑</button><button id="mapW">←</button
-          ><button id="mapCenter">Center</button><button id="mapE">→</button
-          ><button id="mapS">↓</button
+          ><button id="mapCenter">Center</button
+          ><button id="mapPanToggle" type="button" aria-label="Pan buttons" aria-expanded="false" aria-controls="mapPan">Pan</button
           ><button id="mapRelays" aria-pressed="false">Relays</button>
+          <!-- menus phase 5: drag pans, so the four arrows wait behind Pan -->
+          <div id="mapPan" class="map-pan" role="group" aria-label="Pan the Atlas" hidden><button id="mapW" aria-label="Pan west">←</button><button id="mapN" aria-label="Pan north">↑</button><button id="mapS" aria-label="Pan south">↓</button><button id="mapE" aria-label="Pan east">→</button></div>
         </div>
         <div id="mapLayers" class="maplayers" role="group" aria-label="Atlas layers"></div>
         <label class="wayglass-picker">Activated Wayglass
           <select id="mapWayglassSelect" aria-label="Fast travel destination"></select>
         </label>
-        <button id="mapTravel" type="button">
-          Return to active checkpoint
-        </button>
+        <button id="mapTravel" type="button" class="ctl-go">Travel to your active Wayglass</button>
         <button id="mapUnstick" type="button" title="Trapped by terrain? Dungeons: back to this level's entrance. Overworld: the nearest ground that leads out. Free, 30 s cooldown.">Stuck? Get me out</button>
-        <button id="mapHome" type="button">Return to Ember Refuge</button>
-        <button id="mapWaypoint" type="button">Set waypoint to selected section</button>
+        <button id="mapHome" type="button">Travel home · Ember Refuge</button>
+        <button id="mapWaypoint" type="button">Set waypoint</button>
         <p id="mapDetail">Select an explored section for details.</p>
         <p id="mapInstructions">
           Pinch, scroll or use +/− to zoom; double-tap a section to zoom in. Zoom far out for the whole world,
-          or use World and Go to…. Tap an explored section to select it, then use the waypoint button.
+          or use World and Go to…. Tap an explored section to select it, then Set waypoint.
         </p>
-        <div id="mapLegend" class="atlas-legend" aria-label="Atlas symbol guide"></div>
+        <details id="mapLegendFold" class="atlas-legend-fold"><summary>Map symbols</summary>
+          <div id="mapLegend" class="atlas-legend" aria-label="Atlas symbol guide"></div>
+          <button id="mapKeyLink" type="button" class="map-key-link">Map key ›</button>
+        </details>
       </dialog>
     </main>
     <script type="module">
-      const release = "r1305-0559cdbd756d";
+      const release = "r1314-5d116b8bf649";
       const params = new URLSearchParams(location.search);
       const entry = params.get("dev") === "proving-ground"
         ? "./src/proving-ground.js"

@@ -15,9 +15,9 @@
 //   unchanged, and a reload rolls the same kill the same way.
 // Save: save.relicDrops = { v, dropped } (additive at schema 14; ensureRelicDrops from freshSave and migrateSave). `dropped`
 // numbers the dropped pieces' ids; a later version is kept as it is and drops nothing here.
-import { rng } from './random.js?v=r1305-0559cdbd756d';
-import { normalizeSockets } from './glyphs.js?v=r1305-0559cdbd756d';
-import { AFFIX_POOLS, ITEM_TIERS, LATE_UPGRADE, REFINEMENT, describeAffixes, isMoonbeam, itemCap, normalizeItemUpgrade, rankPower, rollAffixValue } from './items.js?v=r1305-0559cdbd756d';
+import { rng } from './random.js?v=r1314-5d116b8bf649';
+import { normalizeSockets } from './glyphs.js?v=r1314-5d116b8bf649';
+import { AFFIX_POOLS, ITEM_TIERS, LATE_UPGRADE, REFINEMENT, describeAffixes, isMoonbeam, itemCap, normalizeItemUpgrade, rankPower, rollAffixValue } from './items.js?v=r1314-5d116b8bf649';
 
 const f = Object.freeze;
 // All the numbers. The reasoning (Tim's framing: "most drops are lower than my upgraded weapons; world bosses can drop near my

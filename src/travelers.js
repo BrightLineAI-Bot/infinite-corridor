@@ -4,13 +4,13 @@
 // Travellers: groups of people (some mounted) walk the trails or wander a section, stop when the Wayfarer comes near,
 // and talk. Peddlers trade. Old Quillon, a wandering cartographer, gives one errand at a time; finish it and the next
 // time you meet him he pays and hands you the next.
-import { hashSeed, rng, pick, byHash } from "./random.js?v=r1305-0559cdbd756d";
-import { LETHAL_KINDS } from "./landscape.js?v=r1305-0559cdbd756d";
-import { hamletRoll } from "./settlements.js?v=r1305-0559cdbd756d";
-import { RECITERS, RECITATIONS } from "./recitations.js?v=r1305-0559cdbd756d";
-import { ELDERS, ELDER_NAME, elderPlan } from "./elders.js?v=r1305-0559cdbd756d";
-import { saveFrame, frameFor } from "./journey-start.js?v=r1305-0559cdbd756d";
-import { READINGS, readingAt, nextReadingLine, hearLine, heardLine, bookPieces, ensureLore, discoverReading, readingKnown } from "./lore.js?v=r1305-0559cdbd756d";
+import { hashSeed, rng, pick, byHash } from "./random.js?v=r1314-5d116b8bf649";
+import { LETHAL_KINDS } from "./landscape.js?v=r1314-5d116b8bf649";
+import { hamletRoll } from "./settlements.js?v=r1314-5d116b8bf649";
+import { RECITERS, RECITATIONS } from "./recitations.js?v=r1314-5d116b8bf649";
+import { ELDERS, ELDER_NAME, elderPlan } from "./elders.js?v=r1314-5d116b8bf649";
+import { saveFrame, frameFor } from "./journey-start.js?v=r1314-5d116b8bf649";
+import { READINGS, readingAt, nextReadingLine, hearLine, heardLine, bookPieces, ensureLore, discoverReading, readingKnown } from "./lore.js?v=r1314-5d116b8bf649";
 
 export const TRAVEL_VERSION = 1;
 export const TRAVEL = { reciterChance: 0.12, trailChance: 0.08, trailNearTown: 0.6, groupChance: 0.2, groupChanceOnTrail: 0.42, minDepth: 1, speed: 1.15, pauseRadius: 2.4, spacing: 0.9, wandererChance: 0.07, wandererChanceReady: 0.22 };
@@ -292,7 +292,7 @@ function readingSpeech(save, readingId, { reciter, voices = null }) {
 // The first voice heard in a Reading names it; nothing names a Reading you have not heard.
 function placeNote(found) { return found ? ` · You are in ${found.name.replace(/^The /, "the ")}.` : ""; }
 // A fragment of a Reading not yet heard is noted without naming it (release 193).
-function pieceNote(found, save = null) { return !found ? "" : found.completed ? ` · Recitation complete: ${READINGS[found.readingId].name}.` : save && !readingKnown(save, found.readingId) ? " · A fragment is remembered (Reciter's Tome)." : ` · A fragment of ${READINGS[found.readingId].name} is remembered (Reciter's Tome)`; }
+function pieceNote(found, save = null) { return !found ? "" : found.completed ? ` · Recitation complete: ${READINGS[found.readingId].name}.` : save && !readingKnown(save, found.readingId) ? " · A fragment is remembered (World → Lore)." : ` · A fragment of ${READINGS[found.readingId].name} is remembered (World → Lore)`; }
 
 // ------------------------------------------------------------------ the wandering cartographer
 // One errand at a time. Kinds: hunt (defeat creatures), cache (find a satchel at a section), town (reach a town).

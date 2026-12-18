@@ -12,21 +12,21 @@
 // CAIRN_LINES.plain) and, taken, the compass follows it to the nearest crossing (nearestCrossing). Classic keeps today's lines and
 // the errand's waymarks; leads and rumours run in both modes, as extras (section 6), and a Classic rumour never points at an
 // ability its own rules already open (awakening, the hatchling).
-import { lidRumourLive } from "./watcher-lid.js?v=r1305-0559cdbd756d"; // the Watcher's arc, step 4: the ward rumours
-import { eyeRumourLive } from "./watcher-eye.js?v=r1305-0559cdbd756d"; // and step 5: the Eye's
-import { slashRumourLive } from "./watcher-slash.js?v=r1305-0559cdbd756d"; // and step 6: the Slash's (the Thread tells the refold)
-import { hashSeed } from "./random.js?v=r1305-0559cdbd756d";
-import { crossingRolled } from "./world.js?v=r1305-0559cdbd756d";
-import { nearestWonders, WONDERS, compassWords } from "./wonders.js?v=r1305-0559cdbd756d";
-import { arcanaHint, arcanaToward, arcanaHas, ARCANA_REGIONS, ARCANA_UNLOCKS } from "./lore.js?v=r1305-0559cdbd756d";
-import { ensureLeads, exploring, saveFrame, EXPLORATION, LEAD_RECORD } from "./journey-start.js?v=r1305-0559cdbd756d";
-import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1305-0559cdbd756d";
-import { HORDE_RUMOUR, RELIQUARY, worldWithheld } from "./world-routes.js?v=r1305-0559cdbd756d"; // Phase 6: the horde rumour (2.7)
-import { nearestHorde, hordeLeadLive, pityLead, pityLive, nearestCrater, craterLeadLive, cratersEntered } from "./world-leads.js?v=r1305-0559cdbd756d"; // Phase 6: the strong lead (G3); 2026-11-30: the nearest crater
-import { CRATER_GATE, robotHeld } from "./crater-gate.js?v=r1305-0559cdbd756d";
-import { QUEST_IDS, questOpen, boughtRumour, paidRumourView, storyWithheld } from "./quests.js?v=r1305-0559cdbd756d"; // Phase 7: quests count as leads; Phase 8: a bought rumour
-import { relicLeadLive, RELIC_LEADS } from "./relic-hunter.js?v=r1305-0559cdbd756d"; // 2026-12-09: relic leads (the mercy rule for gear finds)
-import { threadFound } from "./threads.js?v=r1305-0559cdbd756d"; import { TRAIL_IDS, trailBegun } from "./thread-trails.js?v=r1305-0559cdbd756d"; // 2026-11-21: the Washing at Sallowby (a rumour, then a quest the compass can follow)
+import { lidRumourLive } from "./watcher-lid.js?v=r1314-5d116b8bf649"; // the Watcher's arc, step 4: the ward rumours
+import { eyeRumourLive } from "./watcher-eye.js?v=r1314-5d116b8bf649"; // and step 5: the Eye's
+import { slashRumourLive } from "./watcher-slash.js?v=r1314-5d116b8bf649"; // and step 6: the Slash's (the Thread tells the refold)
+import { hashSeed } from "./random.js?v=r1314-5d116b8bf649";
+import { crossingRolled } from "./world.js?v=r1314-5d116b8bf649";
+import { nearestWonders, WONDERS, compassWords } from "./wonders.js?v=r1314-5d116b8bf649";
+import { arcanaHint, arcanaToward, arcanaHas, ARCANA_REGIONS, ARCANA_UNLOCKS } from "./lore.js?v=r1314-5d116b8bf649";
+import { ensureLeads, exploring, saveFrame, EXPLORATION, LEAD_RECORD } from "./journey-start.js?v=r1314-5d116b8bf649";
+import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1314-5d116b8bf649";
+import { HORDE_RUMOUR, RELIQUARY, worldWithheld } from "./world-routes.js?v=r1314-5d116b8bf649"; // Phase 6: the horde rumour (2.7)
+import { nearestHorde, hordeLeadLive, pityLead, pityLive, nearestCrater, craterLeadLive, cratersEntered } from "./world-leads.js?v=r1314-5d116b8bf649"; // Phase 6: the strong lead (G3); 2026-11-30: the nearest crater
+import { CRATER_GATE, robotHeld } from "./crater-gate.js?v=r1314-5d116b8bf649";
+import { QUEST_IDS, questOpen, boughtRumour, paidRumourView, storyWithheld } from "./quests.js?v=r1314-5d116b8bf649"; // Phase 7: quests count as leads; Phase 8: a bought rumour
+import { relicLeadLive, RELIC_LEADS } from "./relic-hunter.js?v=r1314-5d116b8bf649"; // 2026-12-09: relic leads (the mercy rule for gear finds)
+import { threadFound } from "./threads.js?v=r1314-5d116b8bf649"; import { TRAIL_IDS, trailBegun } from "./thread-trails.js?v=r1314-5d116b8bf649"; // 2026-11-21: the Washing at Sallowby (a rumour, then a quest the compass can follow)
 
 export const LEADS = Object.freeze({
   floor: 2, // G2: at least this many leads the player can act on now
@@ -49,11 +49,44 @@ export const FIRST_JOURNEY = Object.freeze({
   // The idle compass's caption on a first session (both modes): no quest taken yet, and under `captionSeconds` of play.
   caption: "Talk to the people of the Refuge to find work.",
   captionSeconds: 1800,
+  // Menus phase 2 (Tim, 2026-12-17: the words should match what we've done): a newcomer is a Wayfarer below this level and with
+  // less than this much play. Past either, the first-journey lines are never said, and the Refuge's people greet a settled
+  // Wayfarer with SETTLED_LINES instead of their first-day words.
+  newcomer: Object.freeze({ level: 8, seconds: 3 * 3600 }),
 });
+export const newcomer = (save) => (Number(save?.level) || 1) < FIRST_JOURNEY.newcomer.level && (Number(save?.playSeconds) || 0) < FIRST_JOURNEY.newcomer.seconds;
+// The Refuge's people to a Wayfarer who is no longer new (menus phase 2), each in their own voice. One line, turned by play time
+// (`rotateSeconds`), so it changes between visits without writing anything to the save. A rumour or a quest still comes first.
+export const SETTLED_LINES = Object.freeze({
+  rotateSeconds: 600,
+  lines: Object.freeze({
+    "vendor-vela": Object.freeze([
+      "Back again. Whatever's out there, I've draughts enough for the road home.",
+      "You've walked further than anyone I supply. Spend your marks before the Corridor spends them for you.",
+      "People ask me where you go. I tell them: wherever my stock runs out.",
+    ]),
+    "warden-oren": Object.freeze([
+      "The wall held while you were gone. It always does, with you out there drawing the trouble away.",
+      "You walk in like a warden now. Keep your guard up past the gate: the Corridor doesn't care how far you've come.",
+      "If the old habits need drilling out, you know where I stand.",
+    ]),
+    "keeper-sela": Object.freeze([
+      "Your Aperture's wider than when you first came through. I can see it from here, like heat off a stone.",
+      "Bring me spheres and I'll teach your steel to hold a shape it shouldn't.",
+      "The beacon burns steadier with you out there. I don't pretend to know why.",
+    ]),
+  }),
+});
+// A settled Wayfarer's greeting from `speakerId`, or null (a newcomer, or someone without settled lines).
+export function settledLine(save, speakerId) {
+  const list = SETTLED_LINES.lines[speakerId]; if (!list || newcomer(save)) return null;
+  const turn = Math.floor((Number(save?.playSeconds) || 0) / SETTLED_LINES.rotateSeconds) + hashSeed(String(speakerId));
+  return list[((turn % list.length) + list.length) % list.length];
+}
 const errandTaken = (save) => !!save?.arcana?.starter || (save?.lore?.surveyor?.links || []).length > 0;
 // The speaker's first-journey line, once (marks it told), or null.
 export function firstJourneyLine(save, speakerId) {
-  const line = FIRST_JOURNEY.lines[speakerId]; if (!line || !exploring(save) || errandTaken(save)) return null;
+  const line = FIRST_JOURNEY.lines[speakerId]; if (!line || !exploring(save) || errandTaken(save) || !newcomer(save)) return null; // menus phase 2: never to a Wayfarer past the first hours
   const L = ensureLeads(save); if (L.told[speakerId]) return null;
   L.told[speakerId] = true; return line;
 }

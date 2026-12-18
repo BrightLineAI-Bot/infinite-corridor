@@ -12,10 +12,10 @@
 // - A lemur troupe with the Wayfarer brings in one of its own grooves (TROUPE, pickTroupeSong), after a boss and the duel in priority.
 // - The dino duel (DUEL): while the Spinosaurus and the Wild Stegosaurus fight near the Wayfarer, the score is hushed (`hush`)
 //   and battle-sfx.ts carries the fight; no boss theme starts until it is over.
-import { SONGS, MUSIC_SELECTION, MUSIC_CONTEXTS } from "./soundtrack-songs.js?v=r1305-0559cdbd756d";
-import { apertureTier } from "./world.js?v=r1305-0559cdbd756d";
-import { townAt } from "./hometowns.js?v=r1305-0559cdbd756d";
-import { seededRandom } from "./soundtrack.js?v=r1305-0559cdbd756d";
+import { SONGS, MUSIC_SELECTION, MUSIC_CONTEXTS } from "./soundtrack-songs.js?v=r1314-5d116b8bf649";
+import { apertureTier } from "./world.js?v=r1314-5d116b8bf649";
+import { townAt } from "./hometowns.js?v=r1314-5d116b8bf649";
+import { seededRandom } from "./soundtrack.js?v=r1314-5d116b8bf649";
 
 export const DIRECTOR = {
   engagedRange: 14, nearRange: 8, bossRange: 22,

@@ -1,14 +1,14 @@
-import{followHuntTrace}from'./foundry.js?v=r1305-0559cdbd756d';import{APERTURE_BANDS}from'./items.js?v=r1305-0559cdbd756d';import{reciterTalk,travelerTalk,wandererTalk,collectWandererCache}from'./travelers.js?v=r1305-0559cdbd756d';import{hearElder}from'./elders.js?v=r1305-0559cdbd756d';import{ensurePerceptionInPlace}from'./types.js?v=r1305-0559cdbd756d';import{wayfarerBody,setWayfarerBody,WAYFARER_BODY}from'./journey-start.js?v=r1305-0559cdbd756d';import{dungeonId,apertureTier,perceived}from'./world.js?v=r1305-0559cdbd756d';
-import { skylandActions, altarActions, offerViscera, seedCount, stairDaisActions, declareSkyland, withdrawDeclared, rerunActions } from './skylands.js?v=r1305-0559cdbd756d';
-import { realmSeedKinds } from './seed-realms.js?v=r1305-0559cdbd756d'; // seed realms
-import{DIG,addStone}from'./digging.js?v=r1305-0559cdbd756d';import{shipwrightActions,ensureBoatState,addWood}from'./boats.js?v=r1305-0559cdbd756d';import{diveSiteActions}from'./diving.js?v=r1305-0559cdbd756d';import{diveGate,underwaterGate}from'./vehicle-gates.js?v=r1305-0559cdbd756d';
-import{hashSeed}from'./random.js?v=r1305-0559cdbd756d';import{cappedAperture,THREAT_SIGIL,threatStep,ensureThreatSigil}from'./stages.js?v=r1305-0559cdbd756d';import{relayNodeActions,inspectRelayNode,commitRelayNode,relayObjectiveSuffix}from'./relay-network.js?v=r1305-0559cdbd756d';import{ensureEliteState,acceptContract}from'./elites.js?v=r1305-0559cdbd756d';// Release 277: adds { stone, wood, restorativeDraught } to the pack and returns " +1 stone, +1 wood..." (empty when nothing).
+import{followHuntTrace}from'./foundry.js?v=r1314-5d116b8bf649';import{APERTURE_BANDS}from'./items.js?v=r1314-5d116b8bf649';import{reciterTalk,travelerTalk,wandererTalk,collectWandererCache}from'./travelers.js?v=r1314-5d116b8bf649';import{hearElder}from'./elders.js?v=r1314-5d116b8bf649';import{ensurePerceptionInPlace}from'./types.js?v=r1314-5d116b8bf649';import{wayfarerBody,setWayfarerBody,WAYFARER_BODY}from'./journey-start.js?v=r1314-5d116b8bf649';import{dungeonId,apertureTier,perceived}from'./world.js?v=r1314-5d116b8bf649';
+import { skylandActions, altarActions, offerViscera, seedCount, stairDaisActions, declareSkyland, withdrawDeclared, rerunActions } from './skylands.js?v=r1314-5d116b8bf649';
+import { realmSeedKinds } from './seed-realms.js?v=r1314-5d116b8bf649'; // seed realms
+import{DIG,addStone}from'./digging.js?v=r1314-5d116b8bf649';import{shipwrightActions,ensureBoatState,addWood}from'./boats.js?v=r1314-5d116b8bf649';import{diveSiteActions}from'./diving.js?v=r1314-5d116b8bf649';import{diveGate,underwaterGate}from'./vehicle-gates.js?v=r1314-5d116b8bf649';
+import{hashSeed}from'./random.js?v=r1314-5d116b8bf649';import{cappedAperture,THREAT_SIGIL,threatStep,ensureThreatSigil}from'./stages.js?v=r1314-5d116b8bf649';import{relayNodeActions,inspectRelayNode,commitRelayNode,relayObjectiveSuffix}from'./relay-network.js?v=r1314-5d116b8bf649';import{ensureEliteState,acceptContract}from'./elites.js?v=r1314-5d116b8bf649';// Release 277: adds { stone, wood, restorativeDraught } to the pack and returns " +1 stone, +1 wood..." (empty when nothing).
 function grantSpoils(s,g){const out=[];if(g.stone>0){addStone(s,g.stone);out.push(`+${g.stone} stone`)}if(g.wood>0){addWood(s,g.wood);out.push(`+${g.wood} wood`)}if(g.restorativeDraught>0){s.consumables.restorativeDraught=(Number(s.consumables.restorativeDraught)||0)+g.restorativeDraught;out.push(`+${g.restorativeDraught} restorative draught${g.restorativeDraught>1?'s':''}`)}return out.length?' '+out.join(', ')+'.':''}
 export const NARRATIVE_SCHEMA='infinite-corridor-narrative/1.0.0';
-import{recordRevelationLead,completeRevelationArc}from'./story.js?v=r1305-0559cdbd756d';
-import{ensureViewportState,activeViewportHunt}from'./foundry.js?v=r1305-0559cdbd756d';
-import{apertureRitualState,requestApertureRitual}from'./scenes.js?v=r1305-0559cdbd756d';
-import{secondSuitOffered,WATCHER_HIDDEN}from'./watcher-hidden.js?v=r1305-0559cdbd756d'; // the Watcher's arc, step 9: her suit offered at her body
+import{recordRevelationLead,completeRevelationArc}from'./story.js?v=r1314-5d116b8bf649';
+import{ensureViewportState,activeViewportHunt}from'./foundry.js?v=r1314-5d116b8bf649';
+import{apertureRitualState,requestApertureRitual}from'./scenes.js?v=r1314-5d116b8bf649';
+import{secondSuitOffered,WATCHER_HIDDEN}from'./watcher-hidden.js?v=r1314-5d116b8bf649'; // the Watcher's arc, step 9: her suit offered at her body
 export const CONTENT_PACK={schema:NARRATIVE_SCHEMA,id:'cinder-verge-core',provenance:{source:'original',author:'Infinite Corridor prototype'},entities:[{id:'vela',kind:'person',name:'Vela Quen'},{id:'quiet-array',kind:'place',name:'Quiet Array'}],records:[{id:'crossing-beacon',targets:['checkpoint'],actions:['activate'],variants:['The beacon speaks your name before you touch it. “Wayfarer: crossing incomplete.”'],effects:[{type:'fact',key:'crossing.beacon',value:true}],journal:'The beacon knew me before I arrived. It called the crossing incomplete.',once:true,globalUnique:true},{id:'vela-objective',targets:['npc'],actions:['speak'],variants:['Vela lowers her voice. “Three signal sites point beneath the Relay. Find them; cancel whatever is learning our crossings.”'],effects:[{type:'fact',key:'crossing.objective',value:true}],journal:'Vela sent me to trace the signal sites and cancel the mechanism below the Relay.',once:true,globalUnique:true},{id:'array-objective',targets:['shrine'],actions:['inspect'],variants:['The Array resolves three fixed signal sites, then a buried command: CANCEL CROSSING.'],effects:[{type:'fact',key:'crossing.objective',value:true},{type:'fact',key:'array.heard',value:true}],journal:'The Array marked three signal sites and a cancellation mechanism beneath the Relay.',once:true,globalUnique:true},{id:'signal-site',targets:['ruinMarker'],actions:['inspect'],variants:['A scorched receiver repeats one coordinate. The signal is deliberate, not a haunting.'],effects:[{type:'fact',key:'crossing.signal',value:true}],journal:'A signal site confirmed that the buried transmission is deliberate.',once:true,globalUnique:true},{id:'relay-restored',targets:['chest'],actions:['open'],when:{fact:'crossing.marshal',equals:true},variants:['The cancellation teeth lock. Power returns to the Relay — and something distant notices.'],effects:[{type:'fact',key:'crossing.restored',value:true}],journal:'I cancelled the mechanism and restored the Hollow Relay.',once:true,globalUnique:true},{id:'crossing-warning',targets:['exit'],actions:['exit'],when:{fact:'crossing.restored',equals:true},variants:['A distant voice crosses the restored line: “Don’t let it learn your way home.”'],effects:[{type:'fact',key:'crossing.complete',value:true}],journal:'A distant voice warned: “Don’t let it learn your way home.”',once:true,globalUnique:true},{id:'relay-door',targets:['door'],actions:['open','force'],variants:['The relay door exhales iron dust and reveals a dark receiving hall.'],effects:[{type:'fact',key:'relay.open',value:true}],journal:'The abandoned relay opened onto a silent receiving hall.',once:true}]};
 export function validateContentPack(pack){if(pack?.schema!==NARRATIVE_SCHEMA||!Array.isArray(pack.records)||!pack.provenance)return false;const ids=new Set;return pack.records.every(r=>typeof r.id==='string'&&!ids.has(r.id)&&ids.add(r.id)&&Array.isArray(r.targets)&&Array.isArray(r.actions)&&Array.isArray(r.variants)&&r.variants.length&&r.effects.every(e=>['fact','flag','heal','currency','material'].includes(e.type)))}
 export function selectRecordVariant(record,instanceKey,save){const chosen=save.narrative.selectedVariants;if(!(instanceKey in chosen))chosen[instanceKey]=hashSeed(`${save.seed}:${record.id}:${instanceKey}`)%record.variants.length;return record.variants[chosen[instanceKey]]}
@@ -51,6 +51,36 @@ export const JOURNAL_FOLDS=Object.freeze([
   Object.freeze({id:'beast-tries-folded',prefixes:['world-beast-try:','questing-beast-try:'],title:'World beasts',min:2,latest:true,line:(n)=>`Times a world beast held its ground against you: ${n}.`}),
   Object.freeze({id:'skirmishes-folded',prefixes:['skirmish:'],title:'Skirmishes',min:2,latest:false,line:(n)=>`Skirmishes witnessed: ${n}.`}),
 ]);
+// Menus phase 2 (the words pass; Tim, 2026-12-17: "make sure all the words and language is actually relevant"): the Journal's
+// Chronicle in plain sentences, never a raw id or counter. Display only; reads save.consequences and the Cartographer's Echo.
+// CHRONICLE_WORDS.threads: the known story threads by id; any other id is named from its words (`cistern-roots`: Cistern Roots).
+export const CHRONICLE_WORDS=Object.freeze({
+  relay:Object.freeze({restore:'You restored the Hollow Relay, and the Missing Crossing is resolved.',sever:'You severed the Hollow Relay, and the Missing Crossing is resolved.',open:'The Missing Crossing is not yet resolved: the Hollow Relay waits for your answer.'}),
+  threads:Object.freeze({'ember-refuge':Object.freeze({open:'Ember Refuge stands open.',resolved:'Ember Refuge stands; its story is settled.'})}),
+  echo:Object.freeze({discovered:(n)=>`The Cartographer’s Echo: you have found ${n===1?'one trace':`${n} traces`} of two.`,'site-revealed':(at)=>`The Cartographer’s Echo: both traces found${at?`. Its signal waits on the Atlas at ${at}`:''}.`,'locally-resolved':()=>'You followed the Cartographer’s Echo to the Unwritten Meridian.','echo-propagating':()=>'The Cartographer’s Echo has spread past the Unwritten Meridian.'}),
+  cleared:(n)=>`Buried crossings cleared: ${n}.`,
+});
+const timesWord=(n)=>n===1?'once':n===2?'twice':`${n} times`,visitsWord=(n)=>n===1?'one visit':`${n} visits`;
+const idWords=(id)=>String(id).split(/[-_:]+/).filter(Boolean).map(w=>w[0].toUpperCase()+w.slice(1)).join(' ');
+const endingWord=(e)=>({restore:'restored',sever:'severed'}[e]||String(e).replaceAll('-',' '));
+export function chronicleLines(s){
+  const out=[],c=s?.consequences||{},relay=c.choices?.relay,threads=c.threads||{},W=CHRONICLE_WORDS;
+  const r=relay&&String(relay).startsWith('sever')?'sever':relay?'restore':null;
+  if(r)out.push(W.relay[r]);else if(threads['missing-crossing'])out.push(W.relay.open);
+  const arc=s?.story?.arcs?.cartographersEcho;
+  if(arc&&arc.status!=='dormant'){const line=W.echo[arc.completed&&arc.status!=='echo-propagating'?'locally-resolved':arc.status];if(line)out.push(line(arc.status==='discovered'?Object.keys(arc.leads||{}).length:arc.site&&!arc.completed?`${arc.site.rx}, ${arc.site.ry}`:null));}
+  for(const[id,t]of Object.entries(threads)){if(id==='missing-crossing'||!t||typeof t!=='object')continue;
+    const known=W.threads[id],status=t.status==='resolved'?'resolved':'open';
+    if(known){out.push(known[status]);continue;}
+    out.push(status==='resolved'?`${idWords(id)} is resolved${t.ending?`: ${endingWord(t.ending)}`:''}.`:`${idWords(id)} is under way.`);}
+  const home=dungeonId(s?.seed,s?.worldGeneration);let cleared=0;
+  for(const[id,d]of Object.entries(c.dungeons||{})){if(!d||typeof d!=='object')continue;
+    const relayHall=id===home,at=String(id).split(':').slice(-3,-1).join(', '),name=relayHall?'The Hollow Relay':`A buried crossing at ${at}`,visits=Number(d.visits)||0,left=Number(d.abandoned)||0;
+    if(d.resolved&&!relayHall){cleared++;continue;}
+    out.push(d.resolved?`${name}: cleared, after ${visitsWord(visits)}.`:visits?`${name}: not yet cleared (${visitsWord(visits)}${left?`; you left it unfinished ${timesWord(left)}`:''}).`:d.bypassed?`${name}: you passed it by.`:`${name}: found, not yet entered.`);}
+  if(cleared)out.push(W.cleared(cleared));
+  return out;
+}
 export function journalDisplayEntries(s,entries=s?.narrative?.journal||[]){const C=JOURNAL_CROSSINGS,out=[];let folded=0,at=-1;
   const F=JOURNAL_FOLDS,held=F.map(()=>[]),slot=F.map(()=>-1);
   for(const j of entries){const id=String(j?.recordId||'');if(id.startsWith(C.prefix)&&s?.consequences?.dungeons?.[id.slice(C.prefix.length)]?.relayNode!==true){if(at<0)at=out.length;folded++;continue;}

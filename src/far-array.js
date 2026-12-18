@@ -8,8 +8,8 @@
 // calls guardians in; from gate 3 it hides behind them until they fall. Felling it raises the Gate a tier (harder
 // guardians that borrow moves) and offers a choice of three boons; the first time, it also asks how the story ends,
 // though the climb goes on either way. State: save.farArray (additive). The lore stays open on purpose.
-import { hashSeed, rng } from "./random.js?v=r1305-0559cdbd756d";
-import { openSeaSection, castleSection } from "./landscape.js?v=r1305-0559cdbd756d";
+import { hashSeed, rng } from "./random.js?v=r1314-5d116b8bf649";
+import { openSeaSection, castleSection } from "./landscape.js?v=r1314-5d116b8bf649";
 
 export const FAR = {
   piecesBase: 2, // gate 1 needs 3 pieces, gate 2 needs 4, ...
@@ -279,13 +279,13 @@ export function listenerFelled(save) {
   const lock = lockGatePiece(save, "listener", f);
   if (f.cycle >= 3) { // v3: the Listener leaves; the next move gives a new Mouth with a Listener waiting
     f.quiet = true; f.moves = true; f.relaysAt = answeredRelays(save); const k = relaysUntilMoveOf(save, f) ?? LISTENER_CYCLE.moveRelays;
-    return `The Listener falls silent. ${lock.text} Choose a boon in the Journal's Far Gate. The Listener leaves this Mouth. Answer ${k} more relay${k === 1 ? "" : "s"} (restore or sever) and the Mouth moves; a Listener will wait at the new one, and where you fell it a town will gather. This Mouth stays, a town and a way into the Deep.`;
+    return `The Listener falls silent. ${lock.text} Choose a boon on the Listener's page (Journal → Quests → Main arcs). The Listener leaves this Mouth. Answer ${k} more relay${k === 1 ? "" : "s"} (restore or sever) and the Mouth moves; a Listener will wait at the new one, and where you fell it a town will gather. This Mouth stays, a town and a way into the Deep.`;
   }
   if (!lock.unlocked && LISTENER_CYCLE.leavesAfterKill) { f.quiet = true; f.moves = false; f.relaysAt = answeredRelays(save); }
   const R = LISTENER_RETURN.returnRelays;
   const after = lock.unlocked ? `The Mouth goes quiet: answer ${R} more relays (restore or sever) and the line will give the next Mouth. This Mouth stays, a town and a way into the Deep.`
     : f.quiet ? `The Listener leaves, but its Mouth stays: answer ${R} more relays (restore or sever) and a Listener returns to it.` : `The Listener stays at this Mouth.`;
-  return `The Listener falls silent. ${lock.text} Choose a boon in the Journal's Far Gate. ${after}`;
+  return `The Listener falls silent. ${lock.text} Choose a boon on the Listener's page (Journal → Quests → Main arcs). ${after}`;
 }
 // How many more relays must answer before the Listener's line speaks again (0 when it is not quiet).
 export function relaysUntilReturn(save) { return relaysLeft(save, ensureFarArray(save)); }

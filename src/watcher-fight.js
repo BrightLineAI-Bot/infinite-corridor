@@ -46,14 +46,14 @@
 // Save (additive, schema 14; ensureWatcher): watcher.seen, .felled (the eyes ended, either way), .at, .offer, .offers (offers waiting
 // behind .offer, 2026-12-16), .boons, .woke, .ending
 // ("lid" | "gate", the last), .ascended (true once through the gate), .gates (how many of the endings were the gate). Pure rules: no DOM.
-import { hashSeed } from "./random.js?v=r1305-0559cdbd756d";
-import { inlaySigil } from "./watcher.js?v=r1305-0559cdbd756d";
-import { MIRROR_FORM } from "./listener-mirror.js?v=r1305-0559cdbd756d";
-import { watcherFellings } from "./stages.js?v=r1305-0559cdbd756d";
-import { ensureWatcher, watcherBeat, WATCHER_ARC, watcherReopenedCount, watcherEyeTarget, watcherBoonOffer } from "./watcher-arc.js?v=r1305-0559cdbd756d";
-import { reopenScale } from "./watcher-reopen.js?v=r1305-0559cdbd756d";
-import { toolsPassed } from "./watcher-tools.js?v=r1305-0559cdbd756d";
-import { watcherGateAsked } from "./watcher-hidden.js?v=r1305-0559cdbd756d";
+import { hashSeed } from "./random.js?v=r1314-5d116b8bf649";
+import { inlaySigil } from "./watcher.js?v=r1314-5d116b8bf649";
+import { MIRROR_FORM } from "./listener-mirror.js?v=r1314-5d116b8bf649";
+import { watcherFellings } from "./stages.js?v=r1314-5d116b8bf649";
+import { ensureWatcher, watcherBeat, WATCHER_ARC, watcherReopenedCount, watcherEyeTarget, watcherBoonOffer } from "./watcher-arc.js?v=r1314-5d116b8bf649";
+import { reopenScale } from "./watcher-reopen.js?v=r1314-5d116b8bf649";
+import { toolsPassed } from "./watcher-tools.js?v=r1314-5d116b8bf649";
+import { watcherGateAsked } from "./watcher-hidden.js?v=r1314-5d116b8bf649";
 
 const f = Object.freeze;
 export const WATCHER_FIGHT = f({
@@ -99,10 +99,10 @@ export const WATCHER_FIGHT = f({
     leave: "You step back off the stones onto ground you walked. Behind you the eye does not close.",
     phase: f({ lid: "The lid is down. It is dark, and it is listening.", eye: "The eye opens.", slash: "The stroke runs through everything. The floor folds.", tools: "It takes up your tools." }),
     fold: "The floor folds, and you with it.",
-    fell: "THE LID COMES DOWN", fellDetail: "Journal → The Watcher · choose its boon",
+    fell: "THE LID COMES DOWN", fellDetail: "Journal → Quests → Main arcs · choose its boon",
     breath: "It does not close. The lid stays up, and the eye is very near, and it is not asking to be struck.", breathNotice: "ITS LAST BREATH", breathDetail: "Touch it, or strike",
     touchName: "The open eye", touchLabel: "Touch the eye", touch: "You put out your hand, and touch it.",
-    gate: "THROUGH THE GATE", gateDetail: "Journal → The Watcher · choose its boon",
+    gate: "THROUGH THE GATE", gateDetail: "Journal → Quests → Main arcs · choose its boon",
     wake: "You wake at Ember Refuge, by the Wayglass, as after a death. Everything you carried is with you.",
   }),
 });

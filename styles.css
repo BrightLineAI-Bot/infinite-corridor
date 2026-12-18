@@ -486,7 +486,7 @@ dialog button {
 }
 .codex-card{position:relative;min-height:78px;margin:.45rem 0;padding:12px 12px 12px 98px;border:1px solid #77684b55;background:linear-gradient(105deg,#28251fdd,#191917cc);box-shadow:inset 3px 0 #a9814577}.codex-card h3{margin:.1rem 0 .3rem;color:#e7d7b7}.codex-card p{margin:0;color:#bdb4a2;line-height:1.4}.creature-portrait{position:absolute;top:7px;left:7px;width:78px;height:78px;border:1px solid #9a7b4d88;background-image:linear-gradient(#0000,#0005),url('./assets/bestiary-atlas-v1.png');background-size:400% 200%;background-position:var(--portrait-x) var(--portrait-y);box-shadow:inset 0 0 14px #000,0 2px 8px #0008}
 .elite-portrait{background-image:linear-gradient(#0000,#0003),url('./assets/elite-bestiary-atlas-v1-wide.png');border-color:#bd8257aa;box-shadow:inset 0 0 14px #000,0 0 12px #9d5a4a55}
-.creature-portrait-button{padding:0;cursor:zoom-in;border-radius:4px;color:transparent}.creature-portrait-button:hover,.creature-portrait-button:focus-visible{border-color:#ead09a;box-shadow:inset 0 0 14px #000,0 0 14px #d1a86788}.creature-details>summary,.place-details>summary{cursor:pointer;color:#e7d7b7;font:bold 1.05rem serif;list-style-position:outside}.creature-details>summary::marker,.place-details>summary::marker{color:#b88d55}.creature-details[open]>summary,.place-details[open]>summary{margin-bottom:7px}.variant-list{display:grid;gap:7px;margin-top:10px}.variant-entry{padding:8px;border-left:2px solid #756a58;background:#10141488}.variant-entry strong{display:block;margin-bottom:6px;color:#d8cfbd}.trait-badges{display:flex;flex-wrap:wrap;gap:5px}.trait-badge{padding:3px 7px;border:1px solid currentColor;border-radius:999px;font:10px monospace;background:#111b}.trait-plated{color:#8fb5cf}.trait-feral{color:#e17c70}.trait-swift{color:#76cbd4}.trait-vital{color:#8fc68a}.trait-keen{color:#e4bc67}.trait-farcasting{color:#bd96df}.trait-orbital{color:#d78bd4}
+.creature-portrait-button{padding:0;cursor:zoom-in;border-radius:4px;color:transparent}.creature-portrait-button:focus-visible{border-color:#ead09a;box-shadow:inset 0 0 14px #000,0 0 14px #d1a86788}@media (hover:hover){.creature-portrait-button:hover{border-color:#ead09a;box-shadow:inset 0 0 14px #000,0 0 14px #d1a86788}}.creature-details>summary,.place-details>summary{cursor:pointer;color:#e7d7b7;font:bold 1.05rem serif;list-style-position:outside}.creature-details>summary::marker,.place-details>summary::marker{color:#b88d55}.creature-details[open]>summary,.place-details[open]>summary{margin-bottom:7px}.variant-list{display:grid;gap:7px;margin-top:10px}.variant-entry{padding:8px;border-left:2px solid #756a58;background:#10141488}.variant-entry strong{display:block;margin-bottom:6px;color:#d8cfbd}.trait-badges{display:flex;flex-wrap:wrap;gap:5px}.trait-badge{padding:3px 7px;border:1px solid currentColor;border-radius:999px;font:10px monospace;background:#111b}.trait-plated{color:#8fb5cf}.trait-feral{color:#e17c70}.trait-swift{color:#76cbd4}.trait-vital{color:#8fc68a}.trait-keen{color:#e4bc67}.trait-farcasting{color:#bd96df}.trait-orbital{color:#d78bd4}
 #creatureViewer{width:min(92vw,620px);text-align:center}#creatureViewerCanvas{display:block;width:min(78vw,512px);height:auto;max-height:72vh;margin:0 auto;border:1px solid #93784e;background:radial-gradient(circle,#2d302b,#0c100f 72%);image-rendering:pixelated;box-shadow:inset 0 0 28px #000,0 8px 28px #000b}
 .place-card{padding-left:92px}.place-symbol{position:absolute;left:13px;top:12px;width:64px;height:64px;padding:5px;border:1px solid #756a58;border-radius:50%;background:#0d1313;box-shadow:inset 0 0 12px #000,0 0 12px #735f3f44}.place-details p{margin:.4rem 0}.place-lore{padding-top:8px;border-top:1px solid #77684b55;color:#d0c2a8!important}
 .symbol-card{padding-left:92px;min-height:78px}.symbol-badge{position:absolute;left:10px;top:8px;display:grid;place-items:center;width:70px;height:60px;border:1px solid #6f6858;border-radius:9px;background:#0c1315cc;box-shadow:inset 0 0 12px #000b,0 0 15px #826b3b2e}.trail-symbol{width:64px;height:64px;filter:drop-shadow(0 0 4px #d0b97888)}.atlas-symbol{width:44px;height:44px;image-rendering:auto;filter:drop-shadow(0 0 3px #d0b97855)}.atlas-legend{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}.atlas-legend-item{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;font-size:.78rem}.atlas-legend-item .atlas-symbol{width:28px;height:28px}
@@ -513,7 +513,7 @@ dialog button {
 .settings-grid{display:grid;gap:10px;margin-top:12px}.setting-row{display:grid;grid-template-columns:minmax(140px,1fr) minmax(130px,1fr);gap:12px;align-items:center;padding:8px;border-bottom:1px solid #74654e33}.setting-row input,.setting-row select{width:100%;min-height:36px;background:#101613;color:#e0d8c7;border:1px solid #665f50}.options-danger{border-color:#a74d45!important;color:#ffc4b4!important}.health-badge{font:10px monospace;text-transform:uppercase;color:#8fc68a}.damaged .health-badge{color:#e17c70}
 body.high-contrast{filter:contrast(1.15)}
 .hunter-key,.hunter-test{display:grid;gap:6px;min-width:0}.hunter-key-line{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.hunter-key-line input{flex:1 1 140px;min-width:0;width:auto}.hunter-key-line button,.hunter-test button{min-height:40px;padding:8px 12px}.hunter-key-status,.hunter-spend{color:#aaa28f;overflow-wrap:anywhere}.hunter-test-result{margin:0 8px 6px;overflow-wrap:anywhere}.hunter-test-result q{display:block;margin:6px 0 2px;color:#e8dcc0;font-style:italic}
-@media(max-width:540px){.setting-row{grid-template-columns:1fr}.slot-grid{grid-template-columns:1fr}#optionsPanel{padding:13px}.options-tabs{margin-right:25px}}
+@media(max-width:540px){.setting-row{grid-template-columns:1fr}.slot-grid{grid-template-columns:1fr}#optionsPanel{padding:13px;--pad:13px}}
 #atlas {
   text-align: center;
 }
@@ -561,7 +561,7 @@ body.high-contrast{filter:contrast(1.15)}
 }
 .gear-card{position:relative;display:grid;grid-template-columns:58px 1fr;grid-template-rows:auto auto auto;column-gap:9px;min-height:76px;background:linear-gradient(135deg,#2c2922,#1d1c19);box-shadow:inset 3px 0 #a9824d66}.gear-icon{grid-row:1/4;width:54px;height:54px;align-self:center;border-radius:50%;background:#101416;image-rendering:auto}.gear-card small{color:#a99572;letter-spacing:.12em}.gear-card strong{color:#ead9b8}.gear-card span{color:#aaa18f;font-size:.75rem}.inventory-card{border:1px solid #6b5f49;margin:.35rem 0;background:linear-gradient(90deg,#27241f,#1a1917)}
 .item-comparison{display:flex;flex-wrap:wrap;gap:.3rem .5rem;margin:.35rem 0}.item-comparison span{padding:.12rem .3rem;border:1px solid #655f52;border-radius:3px;font-size:.72rem}.item-comparison .stat-up{color:#91d79a;border-color:#4f8c58;background:#17351e88}.item-comparison .stat-down{color:#e58c87;border-color:#9a4c48;background:#3e181888}.item-comparison .stat-same{color:#aaa18f}
-.codex-tabs{position:sticky;top:-18px;z-index:2;padding:.55rem 0;background:#191917ee;backdrop-filter:blur(6px);border-bottom:1px solid #8e744744}.codex-tabs button:focus,.codex-tabs button:hover{border-color:#b58c50;color:#f0dbb5;box-shadow:0 0 10px #8f632744}
+.codex-tabs{position:sticky;top:-18px;z-index:2;padding:.55rem 0;background:#191917ee;backdrop-filter:blur(6px);border-bottom:1px solid #8e744744}.codex-tabs button:focus-visible{border-color:#b58c50;color:#f0dbb5;box-shadow:0 0 10px #8f632744}@media (hover:hover){.codex-tabs button:hover{border-color:#b58c50;color:#f0dbb5;box-shadow:0 0 10px #8f632744}} /* menu phase 1: a tapped tab keeps no glow on a phone (no :focus, hover only with a mouse) */
 .level-progress {
   width: 100%;
   height: 10px;
@@ -1428,3 +1428,335 @@ body.reduce-motion .hunter-chat-form .hunter-mic.listening::after{display:none}
 .utility-buttons button.pack-hold.holding::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: #f0c86a; transform-origin: left center; transform: scaleX(0); pointer-events: none; animation: pack-hold-fill var(--pack-hold-ms, 450ms) linear forwards; }
 body.reduce-motion .utility-buttons button.pack-hold.holding::before { animation: none; transform: scaleX(1); opacity: .7; }
 @media (prefers-reduced-motion: reduce) { .utility-buttons button.pack-hold.holding::before { animation: none; transform: scaleX(1); opacity: .7; } }
+
+/* Menu phase 1, touch and readability (2026-12-17, Tim's menu overhaul). Same look: colours, gold accents and card art stay.
+   --tap is the smallest touch target: 44 px, larger with Text scale (rem) and Interface scale (--ui-scale, main.ts
+   applyPresentationSettings). One font plan: serif for panel titles and names, the monospace body for text and numbers,
+   and one UI face (--font-ui) for every menu button and tab. */
+:root { --tap: max(44px, calc(2.75rem * var(--ui-scale, 1))); --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; --font-title: serif; }
+dialog { --pad: 18px; }
+dialog button { font-family: var(--font-ui); font-weight: 600; font-size: .875rem; line-height: 1.2; letter-spacing: .01em; padding: .35rem .8rem; touch-action: manipulation; }
+dialog[open] button { min-height: var(--tap); min-width: var(--tap); }
+dialog h2 { font-family: var(--font-title); letter-spacing: .02em; }
+.codex-card h3 { font-family: var(--font-title); }
+/* Action buttons (Equip, Salvage, To sling, Buy, Use, Speak, Trade...): see menu phase 3's action rows below. */
+.stat-row > button { margin: 0; }
+#panelBody > button, .arcana-card > button { margin: 0 8px 8px 0; }
+/* One close button, pinned to the panel's top right while it scrolls (menu phase 3 gives it the controls' quiet look). */
+dialog > .close, .hunter-chat-head .close { position: sticky; top: calc(6px - var(--pad)); z-index: 5; float: right; width: var(--tap); height: var(--tap); min-width: var(--tap); min-height: var(--tap); margin: calc(6px - var(--pad)) calc(6px - var(--pad)) 6px 10px; padding: 0; display: grid; place-items: center; cursor: pointer; }
+.hunter-chat-head .close { position: static; float: none; margin: 0; }
+dialog.hunter-chat { --pad: 12px; }
+dialog > .close:focus:not(:focus-visible) { outline: none; }
+/* Tabs: 44 px; a sticky tab bar leaves the close button its corner. */
+.codex-tabs button, .options-tabs button { min-height: var(--tap); }
+/* The Journal's, the Pack's and Options' tabs: one row that scrolls sideways when it does not fit, with a fade on the side that has
+   more (menu phase 3 draws it); the open tab is scrolled into view (main.ts tabRowHints). Labels are never cut. */
+#journalBody > .codex-tabs, .pack-tabs, #optionsTabs { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+#journalBody > .codex-tabs { margin-right: calc(var(--tap) + 4px); }
+#journalBody > .codex-tabs::-webkit-scrollbar, .pack-tabs::-webkit-scrollbar, #optionsTabs::-webkit-scrollbar { display: none; }
+#journalBody > .codex-tabs button { flex: none; white-space: nowrap; }
+.pack-tabs { margin-right: 0; }
+.pack-tabs button { flex: 1 0 auto; overflow: visible; text-overflow: clip; font-size: .75rem; padding: .35rem .3rem; }
+/* Panels keep one height across their tabs, so the tab bar never jumps. */
+#journal[open], #optionsPanel[open], #panel[open]:has(.pack-tabs) { height: min(calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px), 900px); }
+#pausePanel button { min-width: 7.5rem; margin: 6px; padding: .5rem 1rem; }
+/* Disclosure rows (creature and place names, "Read it again", "Effects") are 44 px tall too. */
+dialog summary { min-height: var(--tap); padding-block: max(.45rem, calc((var(--tap) - 1.3em) / 2)); }
+.maptools button { padding: .3rem .15rem; font-size: .8rem; }
+#atlas .maplayers button { padding-inline: .2rem; font-size: .78rem; overflow-wrap: anywhere; }
+dialog[open] select { min-height: var(--tap); }
+/* ---------------------------------------------------------------- menus phase 2: words */
+/* A subtitle under a panel title (the Forge: "Sela's"). */
+.panel-subtitle { margin: -.35rem 0 .5rem; color: #b58c50; font: italic .9rem serif; letter-spacing: .02em; }
+/* Rules as short lines: one fact a line, tighter than paragraphs. */
+.rule-line { margin: .2rem 0; }
+.chronicle-line { margin: .3rem 0; color: #d8cfbd; line-height: 1.45; }
+/* ⓘ folds: the long explanation behind one tap, after the content. */
+details.info-fold { margin: .4rem 0 .6rem; border-left: 2px solid #5f5644; padding-left: .6rem; }
+details.info-fold > summary { cursor: pointer; color: #b9ae96; font-size: .85rem; display: flex; align-items: center; }
+details.info-fold > p { margin: .25rem 0; color: #aaa28f; font-size: .85rem; line-height: 1.45; }
+.stat-row details.stat-gear { grid-column: 1 / -1; order: 2; margin: 0; }
+/* Supplies: what you carry none of, folded away. */
+details.not-carried { margin: .6rem 0; border-top: 1px solid #3c3a33; padding-top: .3rem; }
+details.not-carried > summary { cursor: pointer; color: #b9ae96; display: flex; align-items: center; }
+details.not-carried[open] > summary { margin-bottom: .4rem; }
+/* Compare chips: only what differs; the rest behind "+N more". */
+.item-comparison .compare-more { padding: .12rem .55rem; border: 1px dashed #655f52; border-radius: 3px; background: transparent; color: #c9bfa8; font-size: .72rem; width: auto; flex: none; }
+.item-comparison .compare-same { color: #aaa28f; }
+.hunter-chat-meta[hidden] { display: none; }
+details.not-carried > summary::before { content: "▸"; margin-right: .5rem; color: #b58c50; }
+details.not-carried[open] > summary::before { content: "▾"; }
+/* ---------------------------------------------------------------- menus phase 3: one control system (2026-12-17)
+   Tim: "each button should be like an adornment, like something you press on a console... not gaudy"; "like flying a
+   plane: dials and switches... designed not to distract you". One quiet instrument panel for every menu control:
+   three tiers (advance: a gold hairline and a faint warm fill; secondary: a hairline; danger: a muted red hairline that
+   warms only on press), one radius, a fine top bevel, a pressed state, one focus ring and one disabled look. Labels in
+   small capitals: uppercase at a smaller size with open tracking (real uppercase, not font-synthesised small caps, which
+   some phone fonts render with mixed glyphs). The hit area stays var(--tap) (44 px or more); the visual weight comes down, not the target.
+   Nothing glows, no gradients; the press eases over 80 ms, and not at all under Reduce motion or Safe mode. */
+:root { --ctl-r: 5px; --ctl-line: #5e5443; --ctl-bg: #1f1e1a; --ctl-ink: #ddd3bf; --ctl-bevel: inset 0 1px 0 #ffffff0f, inset 0 -1px 0 #00000040; --ctl-gold: #b8914f; --ctl-gold-ink: #f0dcae; --ctl-gold-bg: #2a2417; --ctl-red: #7d433b; --ctl-red-ink: #dcb2a6; --ctl-focus: #5fe0d8; }
+dialog button { border-radius: var(--ctl-r); text-transform: uppercase; letter-spacing: .07em; font-size: .78rem; padding: .3rem .85rem; transition: background-color .08s, border-color .08s, box-shadow .08s, transform .08s; }
+dialog button { border-color: var(--ctl-line); background-color: var(--ctl-bg); color: var(--ctl-ink); box-shadow: var(--ctl-bevel); }
+dialog button:active:not(:disabled) { background-color: #161512; box-shadow: inset 0 2px 4px #000000a0; transform: translateY(1px); }
+dialog button:focus-visible, dialog summary:focus-visible { outline: 2px solid var(--ctl-focus); outline-offset: 2px; }
+dialog button:disabled { opacity: .42; cursor: default; box-shadow: none; }
+@media (hover:hover) { dialog button:not(:disabled):hover { border-color: #8a7656; } }
+/* Advance: the action that moves you on (Resume, Equip, Buy, Speak, Trade, Travel). */
+dialog .ctl-go { border-color: var(--ctl-gold); background-color: var(--ctl-gold-bg); color: var(--ctl-gold-ink); box-shadow: inset 0 1px 0 #f0c87a1c, inset 0 -1px 0 #00000040; }
+dialog .ctl-go:active:not(:disabled) { background-color: #1d190f; box-shadow: inset 0 2px 4px #000000a0; }
+/* Danger (Salvage, Delete): a muted red hairline; it warms only under the thumb. */
+dialog .ctl-danger, dialog button.options-danger { border-color: var(--ctl-red) !important; color: var(--ctl-red-ink) !important; background-color: var(--ctl-bg); }
+dialog .ctl-danger:active:not(:disabled), dialog button.options-danger:active:not(:disabled) { border-color: #c4574b !important; background-color: #33150f; color: #ffd2c6 !important; }
+/* The close X: the same quiet control, square, pinned. */
+dialog > .close, .hunter-chat-head .close { border: 1px solid var(--ctl-line); border-radius: var(--ctl-r); background-color: var(--ctl-bg); color: #cdbf9f; font: 400 26px/1 var(--font-ui); text-transform: none; letter-spacing: 0; box-shadow: var(--ctl-bevel), 0 0 0 10px #191917, 0 -24px 0 10px #191917; }
+.hunter-chat-head .close { box-shadow: var(--ctl-bevel); font-size: 22px; }
+dialog > .close:active, .hunter-chat-head .close:active { color: var(--ctl-gold-ink); border-color: var(--ctl-gold); }
+/* Tabs (Options, Journal, Pack, Arcanum): one row of quiet labels on a hairline; the open one wears a slim gold rule. */
+.codex-tabs, .options-tabs { gap: 2px; border-bottom: 1px solid #5e544399; }
+.options-tabs { padding: 0; margin: 4px 0 12px; position: relative; }
+.codex-tabs button, .options-tabs button, .pack-tabs button { flex: none; border: 0; border-radius: var(--ctl-r) var(--ctl-r) 0 0; background-color: transparent; box-shadow: none; color: #a89c84; padding: .3rem .75rem; font-size: .75rem; letter-spacing: .09em; white-space: nowrap; }
+.codex-tabs button[aria-current], .codex-tabs button[aria-selected="true"], .options-tabs button[aria-selected="true"] { border: 0; color: var(--ctl-gold-ink); background-color: #e2c04f10; box-shadow: inset 0 -2px 0 #d4b062; }
+.codex-tabs button:active, .options-tabs button:active { transform: none; background-color: #ffffff08; box-shadow: inset 0 -2px 0 #6e6250; }
+.codex-tabs button[aria-current]:active, .options-tabs button[aria-selected="true"]:active { box-shadow: inset 0 -2px 0 #d4b062; }
+.codex-tabs button:focus-visible, .options-tabs button:focus-visible { outline-offset: -2px; box-shadow: none; }
+.codex-tabs.arc-subtabs { margin-top: .2rem; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+/* The sideways rows' fade: a shadow in the panel's colour pinned over the edge that has more (main.ts tabRowHints sets
+   .more-left / .more-right). Not a mask: a mask also faded the sticky bar's own background and let the page show through. */
+:is(#journalBody > .codex-tabs, .pack-tabs, #optionsTabs, .arc-subtabs)::before, :is(#journalBody > .codex-tabs, .pack-tabs, #optionsTabs, .arc-subtabs)::after { content: ""; position: sticky; z-index: 1; flex: none; width: 1px; align-self: stretch; pointer-events: none; opacity: 0; }
+:is(#journalBody > .codex-tabs, .pack-tabs, #optionsTabs, .arc-subtabs)::before { left: 0; margin-right: -3px; box-shadow: 14px 0 16px 12px #191917; }
+:is(#journalBody > .codex-tabs, .pack-tabs, #optionsTabs, .arc-subtabs)::after { right: 0; margin-left: -3px; box-shadow: -20px 0 20px 16px #191917; }
+:is(#journalBody > .codex-tabs, .pack-tabs, #optionsTabs, .arc-subtabs).more-left::before, :is(#journalBody > .codex-tabs, .pack-tabs, #optionsTabs, .arc-subtabs).more-right::after { opacity: 1; }
+.codex-tabs.arc-subtabs::-webkit-scrollbar { display: none; }
+/* Action rows: the text takes the line, the buttons sit together at the right edge, 8 px apart; a single button rides
+   beside its text when it fits. */
+.item:has(> button:not([class*="portrait"])) { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 8px; }
+.item:has(> button:not([class*="portrait"])) > :not(button) { flex: 1 1 100%; min-width: 0; margin-block: 0; }
+.item:has(> button:not([class*="portrait"]):only-of-type) > :not(button):first-child { flex-basis: 12rem; }
+.item > button:not([class*="portrait"]) { margin: 0; flex: none; }
+.slot-actions { gap: 8px; justify-content: flex-end; }
+.slot-actions button, .consumable button { padding: .3rem .85rem; }
+/* Pack gear and shop cards: name, the differing stats, a hairline, then the controls. */
+.inventory-card { padding: 10px 12px; }
+.inventory-card > strong { font-size: .95rem; letter-spacing: .01em; color: #e6d6b4; }
+.item > strong, .item > p { text-wrap: pretty; }
+/* The Atlas's dense grids: the same controls, tighter tracking so a word never breaks. */
+.maptools button, #atlas .maplayers button { letter-spacing: .02em; font-size: .7rem; overflow-wrap: normal; hyphens: none; }
+#atlas .maplayers button { letter-spacing: 0; font-size: .64rem; }
+/* The dials and switches beside the buttons: selects, checkboxes, sliders and the spider's text field share the panel. */
+dialog select { background-color: #151512; color: var(--ctl-ink); border: 1px solid var(--ctl-line); border-radius: var(--ctl-r); padding-inline: .5rem; font-size: .85rem; }
+dialog input[type="checkbox"], dialog input[type="radio"], dialog input[type="range"] { accent-color: var(--ctl-gold); }
+.hunter-chat-form input { background-color: #151512; color: var(--ctl-ink); border: 1px solid var(--ctl-line); border-radius: var(--ctl-r); }
+.item:has(> button) > .item-comparison { align-items: center; margin: 2px 0 0; padding-bottom: 8px; border-bottom: 1px solid #ffffff0d; }
+/* A shop card's single Buy rides beside the item's name; its stats follow on their own line, with no hairline. */
+.shop-offer > .item-comparison { order: 1; padding-bottom: 0; border-bottom: 0; }
+.item-comparison .compare-more { position: relative; min-height: 40px; min-width: 0; padding: 0 .55rem; border: 0; background-color: transparent; box-shadow: none; margin-block: -10px; color: #c9bfa8; font: .72rem ui-monospace, monospace; text-transform: none; letter-spacing: 0; }
+.item-comparison .compare-more::before { content: ""; position: absolute; inset: calc(50% - .75rem) 0; border: 1px dashed #6a6252; border-radius: 3px; pointer-events: none; }
+.item-comparison .compare-more:active { transform: none; box-shadow: none; color: var(--ctl-gold-ink); }
+/* The pause menu: the same controls, structure unchanged. */
+#pausePanel button { min-width: 7.5rem; margin: 5px; padding: .3rem 1rem; }
+body.reduce-motion dialog button { transition: none; }
+@media (prefers-reduced-motion: reduce) { dialog button { transition: none; } }
+/* ---------------------------------------------------------------- menus phase 3: the Quests page (2026-12-17)
+   The Journal's Quests tab: the Tracked card, a sideways row of sub-tabs (the Arcanum's sub-tab style), and one quest card for
+   every lead: the title in the title face with a small type tag, the next step, where it lies, and the controls at the right edge. */
+.quest-tracked { margin: .6rem 0 .2rem; }
+.quest-tracked > h3, .quest-arc > h3 { margin: .5rem 0 .3rem; font-family: var(--font-title); letter-spacing: .02em; }
+.quest-tracked > h3 { font-size: .8rem; text-transform: uppercase; letter-spacing: .12em; color: #b58c50; font-family: var(--font-ui); }
+#journalBody > .quest-subtabs { position: static; margin: .4rem 0 .5rem; } /* below the Journal's own sticky row: it scrolls with the page, full width */
+.quest-card { margin: .45rem 0; padding: 10px 12px; border: 1px solid #77684b55; border-radius: var(--ctl-r); background-color: #211f1a; box-shadow: inset 3px 0 #a9814577; }
+.quest-card.is-tracked { border-color: var(--ctl-gold); box-shadow: inset 3px 0 #d4b062; background-color: #262116; }
+.quest-card.is-current { box-shadow: inset 3px 0 #d4b062; }
+.quest-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.quest-head > strong { min-width: 0; font: 600 1.02rem/1.25 var(--font-title); color: #ead9b6; overflow-wrap: anywhere; }
+.quest-tag { flex: none; padding: .05rem .4rem; border: 1px solid #6a5e48; border-radius: 3px; color: #c9b58c; font: 600 .62rem/1.5 var(--font-ui); text-transform: uppercase; letter-spacing: .08em; white-space: nowrap; }
+.quest-card p { margin: .3rem 0 0; }
+.quest-next { color: #ddd3bf; line-height: 1.4; }
+.quest-where { color: #a99f8a; font: .78rem/1.35 ui-monospace, monospace; }
+.quest-card > details.info-fold { margin: .3rem 0 0; }
+.quest-card > button { display: block; margin: 8px 0 0 auto; }
+.quest-empty { margin: .6rem 0; }
+.quest-subhead { margin: .9rem 0 .2rem; color: #b9ae96; font: 600 .75rem/1.4 var(--font-ui); text-transform: uppercase; letter-spacing: .1em; }
+.quest-arc { margin: .2rem 0 1rem; padding-bottom: .4rem; border-bottom: 1px solid #5e544366; }
+details.arc-page { margin: .4rem 0 0; border-left: 2px solid #5f5644; padding-left: .6rem; }
+details.arc-page > summary { cursor: pointer; color: #c9bfa8; display: flex; align-items: center; }
+details.arc-page > summary::before { content: "▸"; margin-right: .5rem; color: #b58c50; }
+details.arc-page[open] > summary::before { content: "▾"; }
+.quest-meter { height: 6px; margin: .5rem 0 .1rem; border: 1px solid var(--ctl-line); border-radius: 3px; background-color: #151512; overflow: hidden; }
+.quest-meter > span { display: block; height: 100%; background-color: var(--ctl-gold); }
+.quest-dots { color: #c9b58c; letter-spacing: .1em; overflow-wrap: anywhere; }
+.quest-jumps { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: .2rem 0 .6rem; }
+.quest-jumps > button { flex: none; }
+/* ---------------------------------------------------------------- menus phase 4: the menu hub (2026-12-17)
+   The pause menu is the hub: Resume first (advance), then six tiles in a tidy grid, each a small drawn icon, its name in the
+   controls' small capitals and one live line (main.ts refreshHub). The top right of a tile stays clear for a "new" dot.
+   Every section panel wears one header (the section's icon and name, "‹ Menu" and the X); with the section's own tab row under it,
+   it forms one opaque sticky block, so no sliver of the page shows between them. The fades are main.ts menuFade (none under
+   Reduce motion or Safe mode). Quiet, as phase 3: hairlines, the same controls, nothing glows. */
+:root { --section-head-h: calc(var(--tap) + 12px); --menu-sheet: #1b1a17; }
+#pausePanel { width: min(94vw, 460px); max-width: calc(100vw - 16px); --pad: 16px; padding: var(--pad); text-align: left; }
+#pausePanel > h2 { margin: 0; text-align: center; font-size: 1.3rem; }
+#pausePanel > p { margin: .15rem 0 .8rem; text-align: center; color: #a99f8a; font-size: .82rem; }
+#pausePanel > #resume { display: block; width: 100%; min-height: calc(var(--tap) + 12px); margin: 0 0 12px; font-size: .9rem; letter-spacing: .16em; }
+.hub-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+#pausePanel .hub-tile { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 10px; row-gap: 3px; min-width: 0; min-height: calc(var(--tap) + 26px); margin: 0; padding: 10px 18px 10px 12px; text-align: left; }
+.hub-tile .hub-icon { grid-row: 1 / span 2; width: 26px; height: 26px; color: #c2a066; }
+.hub-tile .hub-name { align-self: end; color: var(--ctl-ink); font-size: .8rem; letter-spacing: .12em; }
+.hub-tile .hub-line { grid-column: 2; align-self: start; min-width: 0; color: #a99f8a; font: 400 .7rem/1.3 ui-monospace, monospace; letter-spacing: 0; text-transform: none; overflow-wrap: anywhere; }
+.hub-tile .hub-line:empty { display: none; }
+.hub-tile.has-dot::after { content: ""; position: absolute; top: 7px; right: 7px; width: 7px; height: 7px; border-radius: 50%; background: #f0c86a; }
+/* One section header: "‹ Menu", the icon, the name (and a small crumb naming the panel behind it), the X; pinned. */
+.section-head { position: sticky; top: calc(-1 * var(--pad)); z-index: 6; display: flex; align-items: center; gap: 8px; box-sizing: border-box; height: var(--section-head-h); margin: calc(-1 * var(--pad)) calc(-1 * var(--pad)) 0; padding: 6px 6px 6px 8px; background-color: var(--menu-sheet); border-bottom: 1px solid #5e544366; text-align: left; }
+.section-head .section-back { flex: none; margin: 0; padding: .3rem .7rem; }
+.section-icon { flex: none; display: grid; place-items: center; width: 24px; height: 24px; color: #c2a066; }
+.section-icon > svg { width: 24px; height: 24px; }
+.section-title { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; min-width: 0; overflow: hidden; }
+.section-head .section-name { margin: 0; color: #ead9b6; font: 600 1.1rem/1.15 var(--font-title); letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.section-head .section-crumb, #atlas .section-head #mapTitle { margin: 0; color: #a99f8a; font: 400 .7rem/1.3 ui-monospace, monospace; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.section-head > .close { position: static; float: none; flex: none; margin: 0 0 0 auto; width: var(--tap); height: var(--tap); padding: 0; display: grid; place-items: center; border: 1px solid var(--ctl-line); border-radius: var(--ctl-r); background-color: var(--ctl-bg); color: #cdbf9f; font: 400 26px/1 var(--font-ui); text-transform: none; letter-spacing: 0; box-shadow: var(--ctl-bevel); }
+.section-head > .close:active { color: var(--ctl-gold-ink); border-color: var(--ctl-gold); }
+.section-head > .close:focus:not(:focus-visible) { outline: none; }
+#panel:has(> #panelBody > .section-head) > #close { display: none; } /* the Pack and Build carry their own X in the header */
+#atlas > .section-head, #optionsPanel > .section-head { margin-bottom: 10px; }
+/* The section's own tab row sits right under the header, edge to edge and opaque. */
+:is(#journalBody, #panelBody, #optionsPanel) :is(.codex-tabs, .options-tabs).section-tabs { position: sticky; top: calc(var(--section-head-h) - var(--pad) - 1px); z-index: 5; margin: 0 calc(-1 * var(--pad)) 10px; padding: 4px var(--pad) 0; background-color: var(--menu-sheet); backdrop-filter: none; border-bottom: 1px solid #5e544399; }
+:is(#journalBody, #panelBody, #optionsPanel) .section-tabs::before { box-shadow: 14px 0 16px 12px var(--menu-sheet); }
+:is(#journalBody, #panelBody, #optionsPanel) .section-tabs::after { box-shadow: -20px 0 20px 16px var(--menu-sheet); }
+@media (orientation: landscape) and (max-height: 540px) { #atlas[open] { --pad: 8px; } }
+
+/* ---------------------------------------------------------------- menus phase 5: World and its Bestiary (2026-12-17)
+   The hub's five tiles two to a row, Options across the bottom. World's one sideways row of sub-tabs sits under the header in the
+   Atlas as on its other pages. The Bestiary: filter chips and a search, then families of rows in two columns (one at large text:
+   the column's floor is in rem, which Text scale moves), each row a 44 px portrait, the name and one line. The Atlas folds its pan
+   arrows and its legend. Buy, Equip and Strengthen take one width so they line up. Quiet, as phase 3: hairlines, nothing glows. */
+.hub-tile[data-section="options"] { grid-column: 1 / -1; }
+#atlas > .world-tabs.section-tabs { position: sticky; top: calc(var(--section-head-h) - var(--pad) - 1px); z-index: 5; display: flex; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; margin: -10px calc(-1 * var(--pad)) 10px; padding: 4px var(--pad) 0; background-color: var(--menu-sheet); border-bottom: 1px solid #5e544399; }
+#atlas > .world-tabs::-webkit-scrollbar { display: none; }
+.world-tabs button { flex: none; white-space: nowrap; }
+@media (orientation: landscape) and (max-height: 540px) { #atlas > .world-tabs.section-tabs { grid-column: 1 / -1; position: static; margin: 0 0 6px; } }
+.bestiary-filter { display: grid; gap: 8px; margin: 0 0 10px; }
+.bestiary-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+dialog .bestiary-chip { flex: 1 1 auto; min-width: 0; margin: 0; padding: .3rem .6rem; }
+dialog .bestiary-chip[aria-pressed="true"] { color: var(--ctl-gold-ink); border-color: var(--ctl-gold); background-color: var(--ctl-gold-bg); }
+.bestiary-chip .chip-count { color: #a99f8a; font: 400 .7rem/1 ui-monospace, monospace; letter-spacing: 0; }
+.bestiary-search { box-sizing: border-box; width: 100%; min-height: var(--tap); padding: 0 .8rem; border: 1px solid var(--ctl-line); border-radius: var(--ctl-r); background-color: #12110f; color: #ead9b6; font: 400 .9rem var(--font-ui); }
+.bestiary-search:focus-visible { outline: 2px solid var(--ctl-focus); outline-offset: 1px; }
+.bestiary-family { margin: 0 0 12px; }
+.bestiary-family[hidden], .bestiary-row[hidden] { display: none; }
+.bestiary-family > h3 { margin: .4rem 0 .4rem; color: #d4b062; font: 600 .82rem/1.2 var(--font-ui); letter-spacing: .1em; text-transform: uppercase; }
+.bestiary-family > h3 small { color: #8f8572; font: 400 .72rem ui-monospace, monospace; letter-spacing: 0; }
+.bestiary-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12.5rem), 1fr)); gap: 6px; }
+dialog .bestiary-row { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; column-gap: 10px; min-width: 0; min-height: calc(44px + 12px); margin: 0; padding: 6px 10px 6px 6px; text-align: left; text-transform: none; letter-spacing: 0; }
+.bestiary-thumb { width: 44px; height: 44px; border-radius: 4px; background: #0d0c0b; image-rendering: pixelated; }
+.bestiary-text { display: grid; gap: 2px; min-width: 0; }
+.bestiary-text strong { display: -webkit-box; overflow: hidden; color: #ead9b6; font: 600 .86rem/1.2 var(--font-title); -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.bestiary-text small { color: #a99f8a; font: 400 .7rem/1.3 ui-monospace, monospace; }
+dialog .bestiary-back { margin: 0 0 8px; }
+.creature-page-head h3 { margin: 0; font: 600 1.25rem/1.2 var(--font-title); color: #ead9b6; }
+.creature-epithet { margin: .1rem 0 .6rem; color: #b9a983; font-style: italic; }
+.creature-painting { display: block; width: min(200px, 60vw); height: min(200px, 60vw); margin: 0 auto 10px; border: 1px solid #5e5443; border-radius: 6px; background: #0d0c0b; image-rendering: pixelated; }
+dialog .creature-full { display: block; margin: 0 auto 10px; }
+.creature-kills { margin: 0 0 .5rem; color: #d4b062; text-align: center; }
+.creature-lore { line-height: 1.5; }
+.creature-moves { margin: .3rem 0 .8rem; padding-left: 1.1rem; }
+.creature-moves li { margin: .25rem 0; }
+.creature-echo { margin: 10px 0; padding: 10px 12px; border: 1px solid var(--ctl-line); border-radius: var(--ctl-r); }
+.creature-echo.held { border-color: #8e7445; }
+.creature-echo h4 { margin: 0 0 .3rem; }
+.region-card .region-line { margin: .1rem 0 .4rem; color: #a99f8a; }
+.region-places .region-place { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 0; }
+.region-places .region-place > span { min-width: 0; overflow-wrap: anywhere; }
+dialog .key-jump { display: block; margin: 0 0 8px auto; }
+.theatre-row .settings-grid { margin-top: 8px; }
+/* the Atlas: Pan folds the arrows (drag pans), the legend is a fold with a way to the Map key */
+#mapPanToggle.on { color: var(--ctl-gold-ink); border-color: var(--ctl-gold); }
+#mapPan { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+#mapPan[hidden] { display: none; }
+.atlas-legend-fold { margin-top: 10px; }
+.atlas-legend-fold > summary { color: #cdbf9f; }
+dialog .map-key-link { display: block; margin: 8px 0 0 auto; }
+.atlas-legend-item { white-space: normal; }
+/* one width for Buy, Equip and Strengthen, so they line up down a list (its cost on a second, small line) */
+:root { --ctl-fixed-w: 8.25rem; }
+dialog button.ctl-fixed { flex: 0 0 var(--ctl-fixed-w); box-sizing: border-box; width: var(--ctl-fixed-w); max-width: 100%; white-space: normal; text-align: center; }
+dialog button.ctl-fixed .ctl-sub { display: block; margin-top: 2px; font-size: .66rem; letter-spacing: .02em; text-transform: none; opacity: .85; }
+.threat-dial { display: flex; gap: 8px; }
+.threat-dial button { min-width: var(--tap); font-size: 1.1rem; }
+
+/* ---------------------------------------------------------------- menus phase 6: the Arcanum (2026-12-17)
+   The Wayfarer's page reads like an instrument panel: small-capital labels over plain figures in a hairline grid, the five
+   attributes as rows with Increase at the right edge. Echoes, glyphs, Tesseracts and the Lattice's choices share one card: a
+   mark and a small figure across the top, the name, one line, then its state or its buttons; the card you have set wears the
+   gold rule at its left, as a tracked quest does. Quiet, as phase 3: hairlines, the same controls, nothing glows. */
+.wf-xp { margin: -.2rem 0 .8rem; }
+.wf-xp > small { color: #a99f8a; font: 400 .72rem/1.3 ui-monospace, monospace; }
+.wf-xp > .quest-meter { margin-top: .3rem; }
+.wf-dials { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr)); gap: 1px; margin: 0 0 14px; border: 1px solid #5e544399; border-radius: var(--ctl-r); background-color: #5e544355; overflow: hidden; }
+.wf-dial { display: grid; align-content: start; gap: 2px; min-width: 0; padding: 8px 10px 9px; background-color: #1d1c18; }
+.wf-dial-label { color: #a99f8a; font: 600 .64rem/1.2 var(--font-ui); letter-spacing: .1em; text-transform: uppercase; overflow-wrap: anywhere; }
+.wf-dial-value { color: #ead9b6; font: 600 1.15rem/1.15 ui-monospace, monospace; letter-spacing: -.01em; }
+.wf-dial-note { color: #8f8572; font: 400 .68rem/1.3 ui-monospace, monospace; overflow-wrap: anywhere; }
+h3.wf-head { margin: .2rem 0 .3rem; color: #d4b062; font: 600 .78rem/1.2 var(--font-ui); letter-spacing: .1em; text-transform: uppercase; }
+.wf-stat { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: 10px; row-gap: 2px; padding: 9px 0; border-bottom: 1px solid #ffffff0d; }
+.wf-stat-name { color: #ead9b6; font: 600 .95rem/1.2 var(--font-title); }
+.wf-stat-value { grid-column: 2; color: #ead9b6; font: 600 1.05rem/1 ui-monospace, monospace; text-align: right; min-width: 2ch; }
+.wf-stat-help { grid-column: 1 / 3; color: #a99f8a; font-size: .78rem; line-height: 1.4; }
+dialog .wf-stat > .wf-up { grid-column: 3; grid-row: 1 / span 2; margin: 0; }
+.wf-stat details.stat-gear { grid-column: 1 / -1; margin: 2px 0 0; }
+.wf-journey { margin-top: 12px; }
+.wf-journey-rows { display: grid; gap: 0; padding: 0 0 4px; }
+.wf-journey-row { display: flex; justify-content: space-between; gap: 12px; margin: 0; padding: 5px 0; border-bottom: 1px solid #ffffff0a; color: #a99f8a; font-size: .8rem; }
+.wf-journey-row strong { color: #ddd3bf; font: 600 .82rem ui-monospace, monospace; text-align: right; }
+/* the one card */
+.arc-grid, .arc-tiles { grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr)); gap: 8px; }
+.arc-altar { grid-template-columns: minmax(0, 1fr); gap: 8px; } /* a host's four sockets and its lines need the width */
+dialog .arc-card, .arc-host { display: flex; flex-direction: column; align-items: stretch; gap: 3px; box-sizing: border-box; min-width: 0; min-height: 0; margin: 0; padding: 9px 11px 10px; border: 1px solid #5e544399; border-radius: var(--ctl-r); background-color: #1f1e1a; box-shadow: var(--ctl-bevel); color: var(--ctl-ink); font: 400 .82rem/1.35 ui-monospace, monospace; letter-spacing: 0; text-transform: none; text-align: left; }
+dialog .arc-card.on, .arc-host.resonant { border-color: var(--ctl-gold); background-color: #24201a; box-shadow: inset 3px 0 #d4b062, var(--ctl-bevel); }
+dialog .arc-card.unknown { opacity: 1; border-style: dashed; border-color: #5e544366; background-color: transparent; box-shadow: none; }
+dialog .arc-card.unknown > * { opacity: .6; }
+dialog .arc-card.pickable { border-color: #8a7656; }
+.arc-card-top { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; min-height: 1.1rem; }
+.arc-card-sigil { color: var(--glyph, #b9a983); font-size: .95rem; line-height: 1; letter-spacing: .08em; }
+.arc-card-meta { color: #8f8572; font: 400 .68rem/1 ui-monospace, monospace; }
+.arc-card.on .arc-card-meta { color: #d4b062; }
+.arc-card > strong, .arc-host > strong { color: #ead9b6; font: 600 .92rem/1.2 var(--font-title); letter-spacing: .01em; overflow-wrap: anywhere; }
+.arc-card > small, .arc-host > small { color: #a99f8a; font-size: .74rem; line-height: 1.4; }
+.arc-card > .arc-state { margin-top: auto; padding-top: 5px; color: #8f8572; font: 600 .64rem/1.3 var(--font-ui); font-style: normal; letter-spacing: .09em; text-transform: uppercase; }
+.arc-card.on > .arc-state { color: var(--ctl-gold-ink); }
+.arc-card .tess-line { font-size: .74rem; }
+.arc-card > details.arc-tile-more { width: auto; margin-top: 2px; }
+.arc-card > details.arc-tile-more > summary { color: #b9ae96; font-size: .78rem; }
+.arc-card > details.arc-tile-more > p { margin: .2rem 0; color: #a99f8a; font-size: .74rem; line-height: 1.4; }
+dialog .arc-card button { width: 100%; margin: 4px 0 0; }
+.arc-socket-row { flex-wrap: wrap; }
+dialog .arc-socket { width: var(--tap); height: var(--tap); }
+.arc-notches { color: #a99f8a; letter-spacing: .04em; }
+/* How-tos: one fold per group, an entry per ability */
+.howto-group > summary small { color: #8f8572; font: 400 .72rem ui-monospace, monospace; }
+details.howto-entry { margin: 0 0 0 .4rem; padding-left: .7rem; border-left: 1px solid #5e544399; }
+details.howto-entry > summary { color: #ddd3bf; font-size: .86rem; overflow-wrap: anywhere; }
+details.howto-entry > summary small { color: #8f8572; font-size: .72rem; }
+details.howto-entry > p { margin: .2rem 0 .45rem; color: #b8ae99; font-size: .8rem; line-height: 1.45; }
+details.howto-entry > p strong { color: #d4b062; font-weight: 600; }
+.howto-rumour { margin: 0 0 0 .4rem; padding: .45rem 0 .45rem .7rem; border-left: 1px dashed #5e544366; color: #8f8572; font-size: .8rem; }
+.howto-tome { margin: 1rem 0 .4rem; }
+dialog .arc-tome { margin: 0 0 4px; }
+.howto-group > summary { flex-wrap: wrap; column-gap: .6ch; }
+.howto-group > summary small::before { content: "· "; }
+.arc-host .arc-glyph-line, .arc-host .arc-reso-line { font-size: .78rem; line-height: 1.4; color: #c9c0ad; }
+/* ---------------------------------------------------------------- menus phase 7: the finishing pass (2026-12-17)
+   "New" dots (atlas-view.ts MENU_SEEN): one small gold dot after a tab's or a row's label, and in a hub tile's top right corner;
+   nothing lit up, no motion. A search over a long list hides rows (the Bestiary's field); jump chips run in one sideways row.
+   Gear compare chips: the change only, signed, a touch larger than before so the numbers read at a glance. */
+.new-dot { display: inline-block; flex: none; width: 7px; height: 7px; margin: 0 0 0 7px; border-radius: 50%; background: #f0c86a; vertical-align: .12em; pointer-events: none; }
+.codex-tabs button > .new-dot, .pack-tabs button > .new-dot { margin-left: 6px; vertical-align: .18em; }
+.hub-tile.has-new::after { content: ""; position: absolute; top: 7px; right: 7px; width: 7px; height: 7px; border-radius: 50%; background: #f0c86a; }
+.searchable [hidden], .list-search [hidden] { display: none !important; }
+.list-search { margin: .4rem 0 .6rem; }
+.list-search .list-none { margin: .6rem 0 0; }
+dialog .list-search input:disabled { opacity: .55; }
+.list-jumps { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 0 .6rem; padding-bottom: 2px; }
+.list-jumps::-webkit-scrollbar { display: none; }
+dialog .list-jumps > button { min-height: var(--tap); padding: 0 .75rem; color: #c9bfa8; text-transform: none; letter-spacing: .02em; font-size: .8rem; }
+.list-empty { margin: .6rem 0; color: #a99f8a; font-style: italic; }
+.item-comparison .stat-up, .item-comparison .stat-down { font: 600 .78rem/1.2 ui-monospace, monospace; letter-spacing: 0; padding: .16rem .4rem; font-variant-numeric: tabular-nums; }
+.item-comparison .stat-same { font-size: .74rem; }

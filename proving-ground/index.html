@@ -8,11 +8,11 @@
     />
     <meta name="theme-color" content="#10151d" />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="stylesheet" href="../styles.css?v=r1305-0559cdbd756d" />
+    <link rel="stylesheet" href="../styles.css?v=r1314-5d116b8bf649" />
     <title>Infinite Corridor — Proving Ground</title>
   </head>
   <body>
-    <aside id="pgIdentity" class="pg-identity" role="status"><strong>PROVING GROUND</strong><span>Experimental · isolated scratch state · build PG-1 / Release r1305-0559cdbd756d</span><button id="pgDiagnosticsToggle" type="button">Diagnostics</button><button id="pgGlimpsesToggle" type="button">Glimpses</button><button id="pgLatest" type="button">Get latest release</button><button id="pgExit" type="button" hidden>Exit to game</button><small id="pgLatestStatus" role="status"></small></aside>
+    <aside id="pgIdentity" class="pg-identity" role="status"><strong>PROVING GROUND</strong><span>Experimental · isolated scratch state · build PG-1 / Release r1314-5d116b8bf649</span><button id="pgDiagnosticsToggle" type="button">Diagnostics</button><button id="pgGlimpsesToggle" type="button">Glimpses</button><button id="pgLatest" type="button">Get latest release</button><button id="pgExit" type="button" hidden>Exit to game</button><small id="pgLatestStatus" role="status"></small></aside>
     <dialog id="pgDiagnostics"><button id="pgDiagnosticsClose" class="close" aria-label="Close diagnostics">×</button><h2>Mobile diagnostics</h2><dl id="pgDiagnosticsBody"></dl><button id="pgReset" type="button">Reset Proving Ground data</button><p id="pgResetStatus" role="status"></p></dialog>
     <dialog id="pgGlimpses"><button id="pgGlimpsesClose" class="close" aria-label="Close Glimpses">×</button><h2>Glimpses</h2><p>First-person scenes. Tap a scene to let go of it.</p><div id="pgGlimpseList"></div></dialog>
     <section id="glimpse" class="glimpse" hidden aria-label="Glimpse"><canvas id="glimpseCanvas"></canvas><p id="glimpseHint" class="glimpse-hint">Tap to let go</p></section>
@@ -135,7 +135,7 @@
       </dialog>
       <dialog id="atlas">
         <button id="mapClose" class="close">×</button>
-        <h2 id="mapTitle">Corridor Atlas</h2>
+        <h2 id="mapTitle">Atlas</h2>
         <button id="mapModeToggle" type="button" hidden>Dungeon Map</button>
         <label id="dungeonLevelPicker" class="wayglass-picker" hidden>Discovered level
           <select id="dungeonLevelSelect" aria-label="Discovered dungeon level"></select>
@@ -153,21 +153,21 @@
           <select id="mapWayglassSelect" aria-label="Fast travel destination"></select>
         </label>
         <button id="mapTravel" type="button">
-          Return to active checkpoint
+          Travel to your active Wayglass
         </button>
         <button id="mapUnstick" type="button" title="Trapped by terrain? Dungeons: back to this level's entrance. Overworld: the nearest ground that leads out. Free, 30 s cooldown.">Stuck? Get me out</button>
-        <button id="mapHome" type="button">Return to Ember Refuge</button>
-        <button id="mapWaypoint" type="button">Set waypoint to selected section</button>
+        <button id="mapHome" type="button">Travel home · Ember Refuge</button>
+        <button id="mapWaypoint" type="button">Set waypoint</button>
         <p id="mapDetail">Select an explored section for details.</p>
         <p id="mapInstructions">
-          Tap an explored section to select it, then use the waypoint button. Zoom in to reveal the
+          Tap an explored section to select it, then Set waypoint. Zoom in to reveal the
           position and names of discovered sites inside each section.
         </p>
         <div id="mapLegend" class="atlas-legend" aria-label="Atlas symbol guide"></div>
       </dialog>
     </main>
     <script type="module">
-      const release = "r1305-0559cdbd756d";
+      const release = "r1314-5d116b8bf649";
       const params = new URLSearchParams(location.search);
       document.documentElement.dataset.release = release; // release 791: Get latest release shows it
       const entry = "../src/proving-ground-mobile.js";

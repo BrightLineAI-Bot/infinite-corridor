@@ -8,9 +8,9 @@
 // Effects: "embers", "fog" and "signal" are drawn as overlay layers when the plan allows two or more layers (medium and
 // high quality); "fade" on the last shot is the closing fade every story scene has. STORY_EFFECTS_UNDRAWN lists the
 // effects that draw nothing in pixels yet. Pure data and functions; DOM only when a player is created.
-import { SCENE_DEFINITIONS } from "./scenes.js?v=r1305-0559cdbd756d";
-import { createScenePlayer, sequenceStats } from "./pixel-scene.js?v=r1305-0559cdbd756d";
-import { PIXEL_SCENES, PIXEL_SEQUENCES, GAME_STORY_SCENES, storyScene } from "./pixel-scenes.js?v=r1305-0559cdbd756d";
+import { SCENE_DEFINITIONS } from "./scenes.js?v=r1314-5d116b8bf649";
+import { createScenePlayer, sequenceStats } from "./pixel-scene.js?v=r1314-5d116b8bf649";
+import { PIXEL_SCENES, PIXEL_SEQUENCES, GAME_STORY_SCENES, storyScene } from "./pixel-scenes.js?v=r1314-5d116b8bf649";
 
 export const STORY_VIEW = { w: 180, h: 320 };
 const R = Math.round;
@@ -42,7 +42,7 @@ function sceneFor(name, variant, effect, layers) {
 }
 const SEQ_CACHE = new Map();
 // A scenes.ts plan -> a pixel sequence (cached by everything that shapes it). Shots keep the plan's durations, so the
-// sequence's shot starts line up with main.js?v=r1305-0559cdbd756d's shot clock. The title shows over the first shot; each shot's caption at
+// sequence's shot starts line up with main.js?v=r1314-5d116b8bf649's shot clock. The title shows over the first shot; each shot's caption at
 // the foot; shots of one painting continue its clock and cut, others fade; every story ends in a short fade.
 export function storySequence(plan) {
   if (!hasPixelStory(plan)) return null;
@@ -108,6 +108,21 @@ export function theatreEntries() {
     ...Object.values(SCENE_DEFINITIONS).filter((d) => hasPixelStory(demoPlan(d.id))).map((d) => ({ key: `story:${d.id}`, kind: "story", id: d.id, title: d.title })),
     ...Object.entries(PIXEL_SCENES).map(([id, sc]) => ({ key: `scene:${id}`, kind: "scene", id, title: sc.title || id })),
   ];
+}
+// Menus phase 2 (Tim, 2026-12-17; the menu audit: the Theatre showed every Watcher scene, seen or not, as "The Lid" four times):
+// a story's menu title, unique: a title several scene definitions share takes the way the player took, the last word of its id
+// ("watcher-lid-crypt": "The Lid · the crypt"). Pure; read by the Theatre and the Journal's replay lists.
+const SHARED_TITLES = new Map(); for (const d of Object.values(SCENE_DEFINITIONS)) SHARED_TITLES.set(d.title, (SHARED_TITLES.get(d.title) || 0) + 1);
+export function storyMenuTitle(id) {
+  const d = SCENE_DEFINITIONS[id]; if (!d) return String(id || "");
+  return SHARED_TITLES.get(d.title) > 1 ? `${d.title} · the ${String(d.id).split("-").pop()}` : d.title;
+}
+// The Theatre's list for a journey: only what the player has witnessed, so nothing unseen is spoiled. `witnessed.stories`: story
+// scene ids witnessed (scenes.ts replayableScenes); `witnessed.sequences`: pixel sequences seen in play (a Glimpse sighted, by
+// its `pixel` id). The paintings a story is made of are not listed apart from it.
+export function witnessedTheatreEntries(witnessed = {}) {
+  const stories = new Set(witnessed.stories || []), seqs = new Set(witnessed.sequences || []);
+  return theatreEntries().filter((e) => (e.kind === "story" ? stories.has(e.id) : e.kind === "sequence" ? seqs.has(e.id) : false)).map((e) => (e.kind === "story" ? { ...e, title: storyMenuTitle(e.id) } : e));
 }
 // What an entry plays: a sequence (played once) or a scene (looped).
 export function theatreSubject(entry) {

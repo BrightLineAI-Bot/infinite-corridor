@@ -1,17 +1,17 @@
-import { currentDungeonDoors } from './game.js?v=r1305-0559cdbd756d';
-import { dungeonWayfinding, dungeonNavigationDoors, renderDungeonWayfindingPanel } from "./atlas-view.js?v=r1305-0559cdbd756d";
-import { serializeSave, deserializeSave } from './save-codec.js?v=r1305-0559cdbd756d';
-import { RECOVERY_CONTEXT, recoveryScope, createRecoveryEnvelope, readRecoveryCheckpoint, writeRecoveryCheckpoint, clearRecoveryCheckpoint } from './proving-ground-recovery.js?v=r1305-0559cdbd756d';
-import { drawRangedEffects } from "./combat-visuals.js?v=r1305-0559cdbd756d";
-import { drawOculusDais } from "./oculus.js?v=r1305-0559cdbd756d"; // release 874
-import { UTILITY, PRESETS, presetUtility, setPresetUtility } from "./spell-slots.js?v=r1305-0559cdbd756d"; import { grantAllCosmetics } from "./cosmetics.js?v=r1305-0559cdbd756d"; // cosmetics step 2: the lab's scratch skins // release 874: the lab's utility button
-import { createInput } from "./input.js?v=r1305-0559cdbd756d";
-import { render, renderScaleForViewport, screenToWorld } from "./renderer.js?v=r1305-0559cdbd756d";
-import { CLOSE_VIEW_HOOKS, closeViewOn, closeViewDrawsProps, invalidateCloseViewDiagnostics, closeViewSteer, closeViewUnsteer, closeViewShowing, closeViewScreenToWorld, closeViewAimPick, mountCloseViewControls } from "./close-view.js?v=r1305-0559cdbd756d"; // the Close View lab
-import { LABORATORIES, DEFAULT_PROVING_SEED, scenariosForLab, createLabFixture, labReport, teleportTargets, refreshTeleportOptions, resolveTeleportTarget, selectLabBuildMaterial, describeLabInteraction, dispatchLabInteraction, createLabInteractionLifecycle, labInteractionClockReady, COMBAT_ENVIRONMENTS, TEST_TILE, stampTestTile, naturalLanternRecoveryReady, naturalLanternRecoveryWitness, restoreNaturalLanternRecoveryFixture } from "./proving-ground-labs.js?v=r1305-0559cdbd756d";
-import { createSimClock, simClockStep, simClockDraw } from "./sim-clock.js?v=r1305-0559cdbd756d"; // feel pass 1: fixed steps and interpolated drawing, as in the game
-import { takeHandoff, createJourneyFixture, exitTarget } from "./proving-ground-handoff.js?v=r1305-0559cdbd756d"; // release 791: Enter Proving Ground from Options
-import { createYardFixture } from "./proving-ground-labs.js?v=r1305-0559cdbd756d"; import { TRAINING_YARD } from "./training-yard.js?v=r1305-0559cdbd756d"; // progression Phase 5: the Training Yard
+import { currentDungeonDoors } from './game.js?v=r1314-5d116b8bf649';
+import { dungeonWayfinding, dungeonNavigationDoors, renderDungeonWayfindingPanel } from "./atlas-view.js?v=r1314-5d116b8bf649";
+import { serializeSave, deserializeSave } from './save-codec.js?v=r1314-5d116b8bf649';
+import { RECOVERY_CONTEXT, recoveryScope, createRecoveryEnvelope, readRecoveryCheckpoint, writeRecoveryCheckpoint, clearRecoveryCheckpoint } from './proving-ground-recovery.js?v=r1314-5d116b8bf649';
+import { drawRangedEffects } from "./combat-visuals.js?v=r1314-5d116b8bf649";
+import { drawOculusDais } from "./oculus.js?v=r1314-5d116b8bf649"; // release 874
+import { UTILITY, PRESETS, presetUtility, setPresetUtility } from "./spell-slots.js?v=r1314-5d116b8bf649"; import { grantAllCosmetics } from "./cosmetics.js?v=r1314-5d116b8bf649"; // cosmetics step 2: the lab's scratch skins // release 874: the lab's utility button
+import { createInput } from "./input.js?v=r1314-5d116b8bf649";
+import { render, renderScaleForViewport, screenToWorld } from "./renderer.js?v=r1314-5d116b8bf649";
+import { CLOSE_VIEW_HOOKS, closeViewOn, closeViewDrawsProps, invalidateCloseViewDiagnostics, closeViewSteer, closeViewUnsteer, closeViewShowing, closeViewScreenToWorld, closeViewAimPick, mountCloseViewControls } from "./close-view.js?v=r1314-5d116b8bf649"; // the Close View lab
+import { LABORATORIES, DEFAULT_PROVING_SEED, scenariosForLab, createLabFixture, labReport, teleportTargets, refreshTeleportOptions, resolveTeleportTarget, selectLabBuildMaterial, describeLabInteraction, dispatchLabInteraction, createLabInteractionLifecycle, labInteractionClockReady, COMBAT_ENVIRONMENTS, TEST_TILE, stampTestTile, naturalLanternRecoveryReady, naturalLanternRecoveryWitness, restoreNaturalLanternRecoveryFixture } from "./proving-ground-labs.js?v=r1314-5d116b8bf649";
+import { createSimClock, simClockStep, simClockDraw } from "./sim-clock.js?v=r1314-5d116b8bf649"; // feel pass 1: fixed steps and interpolated drawing, as in the game
+import { takeHandoff, createJourneyFixture, exitTarget } from "./proving-ground-handoff.js?v=r1314-5d116b8bf649"; // release 791: Enter Proving Ground from Options
+import { createYardFixture } from "./proving-ground-labs.js?v=r1314-5d116b8bf649"; import { TRAINING_YARD } from "./training-yard.js?v=r1314-5d116b8bf649"; // progression Phase 5: the Training Yard
 const canvas=document.querySelector("#game"),app=document.querySelector("#app"),ctx=canvas.getContext("2d");
 document.body.classList.add("proving-ground");document.querySelectorAll("#hud, dialog, #eventBanner, .story-scene").forEach(element=>element.hidden=true);
 const query=new URLSearchParams(location.search),implemented=LABORATORIES.filter(q=>q.status==="implemented");let selectedLab=implemented.some(q=>q.id===query.get("lab"))?query.get("lab"):"shelters";
@@ -43,7 +43,7 @@ const utilitySelect=panel.querySelector("#pgUtility");utilitySelect.value=UTILIT
 const applyLabUtility=()=>{if(game)for(let i=0;i<PRESETS;i++)setPresetUtility(game.save,i,utilitySelect.value)};
 // Cosmetics step 2: every skin owned (and a set worn) in the lab's scratch save only (cosmetics.ts grantAllCosmetics); never a production journey.
 const skinsSelect=document.querySelector("#pgSkins"),applyLabSkins=()=>{if(!game)return;if(game.save.wayfarer)delete game.save.wayfarer.cosmetics;if(skinsSelect.value)grantAllCosmetics(game.save,skinsSelect.value==='owned'?'':skinsSelect.value)};
-const interactionDialog=document.createElement("dialog");interactionDialog.id="pgInteraction";interactionDialog.innerHTML=`<form method="dialog"><h2></h2><p class="pg-interaction-lore"></p><p class="pg-interaction-status" aria-live="polite"></p><div class="pg-interaction-actions"></div><button value="cancel">Return to world</button></form>`;document.body.append(interactionDialog);interactionDialog.hidden=false;
+const interactionDialog=document.createElement("dialog");interactionDialog.id="pgInteraction";interactionDialog.innerHTML=`<form method="dialog"><h2></h2><p class="pg-interaction-lore"></p><p class="pg-interaction-status" aria-live="polite"></p><div class="pg-interaction-actions"></div><button value="cancel">Resume</button></form>`;document.body.append(interactionDialog);interactionDialog.hidden=false;
 const routesDialog=document.createElement("dialog");routesDialog.id="pgRoutes";
 routesDialog.innerHTML=`<h2>Known dungeon routes</h2><p>Scratch fixture paused. Close this panel, then press Resume to continue.</p><div class="pg-route-body"></div><form method="dialog"><button>Close routes</button></form>`;
 document.body.append(routesDialog);

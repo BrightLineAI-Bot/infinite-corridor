@@ -27,7 +27,7 @@
 // stands at every stair's foot (SKY_DAIS): paid, it chooses the climb's mode and makes sure of a fight; unpaid, the climb rolls as
 // before, the sky gate included. A cleared Skyland runs again one Ascension up at the dais by its way out (RERUN). Runs begun from
 // now on are laid out as 3-5 linked islands (SKY_ISLES; arenas.ts generateSkyIslands), named `:v2` so older runs keep the arena.
-import { hashSeed, byHash } from "./random.js?v=r1305-0559cdbd756d";
+import { hashSeed, byHash } from "./random.js?v=r1314-5d116b8bf649";
 
 export const SKYLANDS = {
   version: 3, /* release 585: 2 = the stone skyway ascent; 587: 3 = floating discs */ macro: 8, chance: .65, minDepth: 14, maxTier: 20, hpPerTier: .6, damagePerTier: .25,
@@ -299,7 +299,7 @@ export function rerunOffer(save, id, resolved = true, steps = 1) {
 export function rerunLabel(save, id, steps = 1) { const k = n0(steps), r = rerunOffer(save, id, true, k); if (k === 0) return `Run it again, same Ascension · Ascension ${r.tier} · costs ${r.cost}, a clear pays ${visceraPayout(skylandModeOf(id), r.tier)} (you hold ${visceraOf(save)})`; return r.tier > SKYLANDS.maxTier ? `Run it again · Ascension ${SKYLANDS.maxTier} is the height` : `Run it again, +${k} · Ascension ${r.tier} · costs ${r.cost}, a clear pays ${visceraPayout(skylandModeOf(id), r.tier)} (you hold ${visceraOf(save)})`; }
 export const visceraOf = (save) => n0(save?.skylands?.viscera);
 // Tim, 2026-11-30: the count in Supplies and in the Skylands, and a Journal entry, "Divine Viscera": where they come from and where
-// they go (main.ts: Pack → Supplies, Journal → Symbols & controls, the HUD's line while in the Skylands).
+// they go (main.ts: Pack → Supplies, World → Map key, the HUD's line while in the Skylands).
 export const VISCERA_GUIDE = {
   title: "Divine Viscera",
   sources: ["clearing any Skyland fight: more the higher its Ascension, and half again for a Divine Challenge (the Skylands are the place to farm them)", "the fallen wreck at the bottom of a canyon crater", "the bloom on the crown of a Rite of Ascendancy's tree", "the heart of a seed realm, when it falls", "the heart of a Mountain Turtle's shell vault"],

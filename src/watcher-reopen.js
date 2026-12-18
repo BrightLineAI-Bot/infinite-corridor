@@ -21,11 +21,11 @@
 // Generation changes only in a reopened eye's site and keep sections, first seen with them (swept). Save (additive, schema 14; watcher-arc.ts
 // ensureWatcher): save.watcher.reopened = [{ at, target: { rx, ry }, sites: [{ rx, ry }], keeps: [{ rx, ry } | null] }]. Pure rules:
 // no DOM, nothing per frame.
-import { hashSeed } from "./random.js?v=r1305-0559cdbd756d";
-import { lensBearing } from "./crown-finale.js?v=r1305-0559cdbd756d";
-import { WATCHER_ARC, ensureWatcher, watcherReopenedCount, watcherEyeTarget } from "./watcher-arc.js?v=r1305-0559cdbd756d";
-import { watcherFellings } from "./stages.js?v=r1305-0559cdbd756d";
-import { toolsPassed } from "./watcher-tools.js?v=r1305-0559cdbd756d";
+import { hashSeed } from "./random.js?v=r1314-5d116b8bf649";
+import { lensBearing } from "./crown-finale.js?v=r1314-5d116b8bf649";
+import { WATCHER_ARC, ensureWatcher, watcherReopenedCount, watcherEyeTarget } from "./watcher-arc.js?v=r1314-5d116b8bf649";
+import { watcherFellings } from "./stages.js?v=r1314-5d116b8bf649";
+import { toolsPassed } from "./watcher-tools.js?v=r1314-5d116b8bf649";
 
 const f = Object.freeze;
 export const WATCHER_REOPEN = f({
@@ -39,7 +39,7 @@ export const WATCHER_REOPEN = f({
       "Farther out still, the fires again. They burn lower now, and closer together, as if there were fewer left to keep them.",
     ]),
     notice: "THE EYE OPENS AGAIN",
-    detail: "farther out · Journal → The Watcher · Leads",
+    detail: "farther out · Journal → Quests → Main arcs",
     lead: "It is open again, farther out. The fires run out to it.",
     tended: "Another shrine where someone has kept a fire. The ash here is colder, and whoever tends it did not brush out their footprints.",
   }),
