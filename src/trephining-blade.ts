@@ -64,12 +64,12 @@ export const TREPHINING_BLADE = f({
   // Vigor + lesser Might (Tim, 2026-12-17: "you're fighting with blood"): items.ts SCALING_BLENDS['vigor+might'] (every invested
   // Vigor rank whole, Might at .25; no cap) and BLEND_MASTERY (a quarter of Might Mastery). It reads ranks, not maximum health.
   scaling: 'vigor+might',
-  blood: f({ slash: .03, crescent: .015, floor: .15 }),
+  blood: f({ slash: .035, crescent: .015, floor: .15 }), // Tim, 2026-12-18: slash 3% -> 3.5%
   plain: f({ share: .45 }), // at or below the floor: a plain swing's share of the blood swing's
   // The chain's steps (cut 2.84, cut 2.3, the rise 3.79 of a hit: the brief's 1.05 / .85 / 1.4 × 2.7 for a Vigor build, measured to the Iron Fists) and timings are melee-swing.ts PRIMARY_SWINGS['trephining-blade'],
   // the one table every weighted swing reads (kept there so the Close View cut path does not import this module).
   crescent: f({ share: 1.4, range: 3, speed: 11, radius: .42, pierce: 2, start: .5, split: f({ every: 3, count: 3, spread: .38 }), pool: 12, stun: .1 }),
-  owed: f({ cap: .35, hold: 2, drain: .15, reclaim: .25, perSec: .06, struck: f({ mul: 2, seconds: 1.2, take: 1 / 3 }), counter: f({ mul: 3, seconds: 1.2 }) }),
+  owed: f({ cap: .35, hold: 2, drain: .15, reclaim: .25, perSec: .06, struck: f({ mul: 1.5, seconds: 1.2, take: 1 / 3 }) /* Tim, 2026-12-18: 2 -> 1.5 */, counter: f({ mul: 3, seconds: 1.2 }) }),
   leech: f({ owedShare: .5 }), // Tim, 2026-12-18: full-strength Leech heals wounds only; the rest reclaims Owed at half
   bands: f({ small: .6, full: 2, max: 2.8 }),
   breath: f({ span: 2, longCap: 1.6 }),
@@ -251,7 +251,7 @@ export function reclaim(game, dealt, mul = 1) {
   if (!(n > 0)) return 0;
   syncWounds(game); K.bucket -= n / m; K.owed -= n; p.hp += n; K.stats.reclaimed += n; K.lastHp = p.hp; return n;
 }
-// She was struck this frame (after the absorb chain): the reclaim rate doubles for a while and the blow takes a third of the pool.
+// She was struck this frame (after the absorb chain): the reclaim rate rises (× owed.struck.mul) for a while and the blow takes a third of the pool.
 export function bladeStruck(game) { const K = game?.blade; if (!K) return; K.struck = B.owed.struck.seconds; K.owed *= 1 - B.owed.struck.take; }
 // A perfect parry, or a dodge through a blow: the reclaim rate triples for a while.
 export function bladeCounter(game) { const K = game?.blade; if (!K || !bladeInHand(game.save)) return; K.counter = B.owed.counter.seconds; }

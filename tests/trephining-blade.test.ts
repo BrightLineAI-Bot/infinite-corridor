@@ -39,8 +39,8 @@ const fakeCtx = () => new Proxy({ calls: 0 }, { get: (t, k) => (k in t ? t[k] : 
 
 test('one frozen table; identity, profile, Vigor-led scaling with no cap, carry and the tool row', () => {
   assert.ok(Object.isFrozen(B) && Object.isFrozen(B.owed) && Object.isFrozen(B.injector) && Object.isFrozen(PRIMARY_SWINGS['trephining-blade']));
-  assert.equal(B.blood.slash, .03); assert.equal(B.blood.crescent, .015); assert.equal(B.blood.floor, .15);
-  assert.equal(B.owed.cap, .35); assert.equal(B.owed.hold, 2); assert.equal(B.owed.drain, .15); assert.equal(B.owed.reclaim, .25); assert.equal(B.owed.perSec, .06);
+  assert.equal(B.blood.slash, .035); assert.equal(B.blood.crescent, .015); assert.equal(B.blood.floor, .15);
+  assert.equal(B.owed.cap, .35); assert.equal(B.owed.hold, 2); assert.equal(B.owed.drain, .15); assert.equal(B.owed.reclaim, .25); assert.equal(B.owed.perSec, .06); assert.equal(B.owed.struck.mul, 1.5); assert.equal(B.owed.counter.mul, 3);
   assert.equal(B.ward.cost, .06); assert.equal(B.ward.absorb, 3); assert.equal(B.ward.cooldown, 8); assert.equal(B.ward.refund, .04);
   assert.equal(B.undertow.cost, .08); assert.equal(B.undertow.foes, 8); assert.equal(B.undertow.radius, 3.4);
   assert.equal(B.kindled.cost, .12); assert.equal(B.kindled.seconds, 10); assert.equal(B.kindled.cooldown, 8); assert.ok(B.kindled.cooldown < B.kindled.seconds, 'the light-weaving loop: recast before it ends');
@@ -80,7 +80,7 @@ test('a slash costs 3% of max health into Owed; the price is never damage taken 
   const K = g.blade; assert.ok(K.stats.paid > 0, 'paid'); assert.ok(Math.abs(K.stats.paid - max * B.blood.slash) < 1e-6, `one slash ${K.stats.paid}`);
   assert.ok(p.hp < before + 1e-6 && p.hp <= before - max * B.blood.slash * .2, `still paid under the Aegis (${before} -> ${p.hp})`);
   // the floor: at 16% a slash takes only down to 15%
-  p.hp = max * .16; K.owed = 0; const r = payStrike(g, B.blood.slash); assert.ok(Math.abs(r - max * .01) < 1e-6); assert.ok(Math.abs(p.hp - max * .15) < 1e-6);
+  p.hp = max * .16; K.owed = 0; const r = payStrike(g, B.blood.slash); assert.ok(Math.abs(r - max * .01) < 1e-6, 'only what is above the floor'); assert.ok(Math.abs(p.hp - max * .15) < 1e-6);
   assert.equal(payStrike(g, B.blood.slash), 0, 'nothing at the floor'); assert.equal(bloodReady(g), false);
 });
 
@@ -99,13 +99,13 @@ test('the chain: the rise throws a crescent through two foes; every third cresce
   const e = g.enemies; assert.ok(e[1].hp < 1e6, 'the second foe is reached');
 });
 
-test('Owed: holds, drains, reclaimed by hits within 6%/s; a blow takes a third and doubles the rate; Leech never refills it', () => {
+test('Owed: holds, drains, reclaimed by hits within 6%/s; a blow takes a third and raises the rate; Leech never refills it', () => {
   const { g, p, s, clock } = arena(); const max = s.maxHp, K = bladeState(g);
   p.hp = max * .7; K.owed = max * .2; K.hold = 2; K.bucket = max * B.owed.perSec;
   step(g, clock, 30); assert.ok(Math.abs(K.owed - max * .2) < 1e-6, 'held for 2 s'); step(g, clock, 45); assert.ok(K.owed < max * .2 && K.owed > max * .1, 'then drains');
   const o = K.owed, hp0 = p.hp, n = reclaim(g, 1e6); assert.ok(n > 0 && n <= max * B.owed.perSec + 1e-6, `capped by the budget ${n}`); assert.ok(Math.abs(p.hp - hp0 - n) < 1e-9 && Math.abs(K.owed - (o - n)) < 1e-9);
   K.owed = max * .3; bladeStruck(g); assert.ok(Math.abs(K.owed - max * .2) < 1e-6, 'a third gone'); assert.ok(K.struck > 0);
-  K.bucket = max * B.owed.perSec; const got = reclaim(g, 1e6); assert.ok(got > max * B.owed.perSec * 1.5, 'the doubled rate lifts the budget too');
+  K.bucket = max * B.owed.perSec; const got = reclaim(g, 1e6); assert.ok(got >= max * B.owed.perSec * B.owed.struck.mul - 1e-6 && got > max * B.owed.perSec, 'the struck rate lifts the budget too');
   // the cap: never more than the health she is missing
   p.hp = max - 1; K.owed = max * .3; step(g, clock, 1); assert.ok(K.owed <= 1 + 1e-6);
 });
@@ -409,4 +409,9 @@ test('every cut leads with the curved, serrated cutting edge and the spine trail
     const travel = [-Math.sin(a) * side, Math.cos(a) * side], mid = honed.path[3];
     assert.ok(mid[0] * travel[0] + mid[1] * travel[1] > 0, `Standard View, stroke ${side > 0 ? 'turning +' : 'turning -'}: the edge leads`);
   }
+});
+
+test('the gear text explains the blood price, the Owed band and how Leech works with the Blade', async () => {
+  const { ROW_BY_ID, howTo } = await import('../src/progression.ts'); const t = howTo(ROW_BY_ID['gear:trephining-blade']).does;
+  for (const words of ['cost your blood', 'a slash 3.5%', 'never taking you below 15%', 'striped Owed band', 'won back by hitting before it fades', 'Leech heals your wounds (the bruise band), not spent blood', 'wins back Owed']) assert.ok(t.includes(words), `${words}: ${t}`);
 });
