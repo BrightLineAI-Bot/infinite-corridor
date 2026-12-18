@@ -1814,3 +1814,26 @@ dialog .item > button:not([class*="portrait"]) { max-width: 100%; white-space: n
 /* A discipline's head (name, element, state) wraps under large text rather than spilling past the panel. */
 .arc-branch-head { flex-wrap: wrap; row-gap: 2px; }
 .arc-branch-head > h3 { min-width: 0; }
+/* Options -> Controls -> Controller buttons (2026-12-18, menu-options.ts padBindingSection): one row an action, its button in a
+   fixed chip, Change and ×; the waiting row ("Press a button…") lights gold. Touch-sized; wraps under large text. */
+.pad-binds { margin: 4px 0 6px; padding: 10px 0 0; border-top: 1px solid #74654e55; scroll-margin-top: 1rem; }
+.pad-binds > h3 { margin: 0 0 4px; }
+.pad-binds > .pad-status { margin: 0 0 8px; min-height: 2.9em; }
+.pad-presets { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
+.pad-presets > button { flex: 1 1 5.5rem; min-height: var(--tap); }
+dialog .pad-presets > button[aria-pressed="true"] { border-color: var(--ctl-gold); color: var(--ctl-gold-ink); background-color: var(--ctl-gold-bg); }
+.pad-bind-list { list-style: none; margin: 0; padding: 0; border: 1px solid #5e544399; border-radius: var(--ctl-r); }
+.pad-bind { display: grid; grid-template-columns: minmax(0, 1fr) minmax(4.6rem, auto) auto var(--tap); align-items: center; gap: 6px 8px; min-height: var(--tap); padding: 3px 4px 3px 10px; border-bottom: 1px solid #5e544355; }
+.pad-bind:last-child { border-bottom: 0; }
+.pad-act { min-width: 0; overflow-wrap: anywhere; color: var(--ctl-ink); font: 400 .9rem/1.25 var(--font-ui); }
+.pad-note { grid-column: 1 / -1; margin: 0 0 4px; color: var(--ctl-gold-ink); font: 400 .8rem/1.35 var(--font-ui); }
+.pad-key { justify-self: end; box-sizing: border-box; min-width: 4.6rem; padding: 4px 8px; border: 1px solid var(--ctl-line); border-radius: 999px; background-color: #151512; color: var(--ctl-gold-ink); font: 600 .8rem/1.2 var(--font-ui); text-align: center; white-space: nowrap; }
+.pad-key.none { color: #7e7666; border-style: dashed; }
+.pad-bind > button { min-height: 40px; }
+dialog .pad-bind > .pad-clear { width: var(--tap); padding: 0; font-size: 1.1rem; letter-spacing: 0; }
+.pad-bind.waiting { grid-template-columns: minmax(0, 1fr) auto; background-color: #2a2417; box-shadow: inset 3px 0 #d4b062; }
+.pad-bind.waiting > .pad-key { grid-column: 1 / -1; grid-row: 2; justify-self: stretch; white-space: normal; border-color: var(--ctl-gold); animation: pad-wait 1s ease-in-out infinite alternate; }
+.pad-bind.waiting > .pad-key small { color: #c8b48a; font-weight: 400; }
+@keyframes pad-wait { from { box-shadow: 0 0 0 0 #d4b06200; } to { box-shadow: 0 0 0 3px #d4b06240; } }
+body.reduce-motion .pad-bind.waiting > .pad-key { animation: none; }
+.pad-sticks { margin-top: 6px; }
