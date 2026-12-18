@@ -74,7 +74,7 @@ const now = (save) => Number(save?.playSeconds) || 0;
 // ---------------------------------------------------------------- the save (save.hunts; absent until the first hunt)
 function normActive(a) {
   if (!a || typeof a !== "object" || Array.isArray(a)) return null;
-  if (typeof a.kind !== "string" || !a.kind || !int(a.n) || a.n < 0 || !int(a.rx) || !int(a.ry)) return null;
+  if (typeof a.kind !== "string" || !a.kind || !(Object.hasOwn(MONSTER_PACK, a.kind) || Object.hasOwn(WORLD_BEASTS, a.kind)) /* only a creature the game can make (a hand-edited "__proto__" stopped the journey) */ || !int(a.n) || a.n < 0 || !int(a.rx) || !int(a.ry)) return null;
   const out = { ...a, id: `hunt:${a.n}`, n: a.n, kind: a.kind, v: VERSIONS.includes(a.v) ? a.v : HUNTS.version, rx: a.rx, ry: a.ry, major: a.major === true };
   out.from = a.from && int(a.from.rx) && int(a.from.ry) ? { rx: a.from.rx, ry: a.from.ry } : { rx: a.rx, ry: a.ry };
   if (a.at && Number.isFinite(a.at.x) && Number.isFinite(a.at.y)) out.at = { x: a.at.x, y: a.at.y }; else delete out.at;
