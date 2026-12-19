@@ -2435,8 +2435,8 @@ function rampartDomeOverlay(ctx, g, now) {
   const reduce = !!(g?.presentation?.reduceMotion || g?.presentation?.safeMode), S = g?.rampart?.shield; if (!S || !(S.max > 0) || !CAM.valid || !(S.hp > .01 || S.broken > 0 || S.rebuild > 0)) return;
   const p = g.player, X = footX(p), Y = footY(p), feet = Number.isFinite(HERO_FEET.z) ? HERO_FEET.z : surfaceZ(g.map, X, Y), toCam = Math.atan2(CAM.cy - Y, CAM.cx - X), side = toCam + 1.5708;
   let q = project(X, Y, feet + DOME.chest); if (!q) return; const cx = q.sx, cy = q.sy; // project() reuses one record: read each before the next
-  q = project(X + Math.cos(side) * DOME.radius, Y + Math.sin(side) * DOME.radius, feet + DOME.chest); if (!q) return; const rx = Math.hypot(q.sx - cx, q.sy - cy);
-  q = project(X, Y, feet + DOME.chest + DOME.height * .62); if (!q) return; const ry = Math.max(rx * .9, Math.hypot(q.sx - cx, q.sy - cy));
+  q = project(X + Math.cos(side) * DOME.radius, Y + Math.sin(side) * DOME.radius, feet + DOME.chest); if (!q) return; const rx = hypot2(q.sx - cx, q.sy - cy);
+  q = project(X, Y, feet + DOME.chest + DOME.height * .62); if (!q) return; const ry = Math.max(rx * .9, hypot2(q.sx - cx, q.sy - cy));
   const a = Number(S.hitA) || 0; q = project(X + Math.cos(a) * DOME.radius, Y + Math.sin(a) * DOME.radius, feet + DOME.chest);
   drawPsionicDome(ctx, S, cx, cy, rx, ry, now / 1000, reduce, g.presentation?.effectiveQuality === 'low', q ? q.sx - cx : 1, q ? q.sy - cy : 0);
 }
