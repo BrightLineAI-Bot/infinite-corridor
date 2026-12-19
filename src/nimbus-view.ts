@@ -14,6 +14,8 @@ import { liftedRecord, liftedView } from "./sky-hammer.ts";
 import { ellipsoid, part } from "./close-view-mesh.ts";
 
 const L = NIMBUS.look, C = L.colors, TAU = Math.PI * 2, PT = { x: 0, y: 0 };
+// The cloud-rest's look (tiles): `stones` round a basin of radius `ring`, the resting cloud `rise` over it.
+export const REST = Object.freeze({ stones: 7, ring: .36, rise: .3, stone: "#8e939b", stoneLight: "#b9bec6", basin: "#2b3340", mist: "#c9d3e0", glow: Object.freeze([.62, .74, .95]) });
 const quiet = (game) => !!(game?.presentation?.reduceMotion || game?.presentation?.safeMode);
 // The puffs of the cloud's body, as [x, y, r] in units of `look.width` (x across, y down the screen, r the radius); the crown's
 // lit tops; drawn back to front. Fixed tables.
@@ -110,8 +112,29 @@ function cloudModel(kind = "idle") {
   out.push(lit(part(E42, .02, 0, .03, puff ? .3 : .22, puff ? .24 : .17, .05, hex(kind === "flash" || puff ? C.spark : C.sheen), 0, 0, 0, 0, true))); // the blue sheen (or the flicker) inside
   return out;
 }
-export const NIMBUS_MODELS = Object.freeze({ nimbusCloud: cloudModel(), nimbusCloudFlash: cloudModel("flash"), nimbusCloudRun: cloudModel("run"), nimbusCloudPuff: cloudModel("puff") });
+// The cloud-rest (nimbus-find.ts; a Close View prop, close-view.ts CLOSE_VIEW_PROPS): seven weathered pale stones round a dark
+// shallow basin and, until it is taken, a small cloud lying low in it. `empty`: the basin alone, a faint mist on it.
+function restModel(empty = false) {
+  const K = L.close, R = REST.ring, out = [part(E10, 0, 0, .005, R * .82, R * .82, .012, hex(REST.basin), 0, 0, 0, 0, true)];
+  for (let i = 0; i < REST.stones; i++) { const a = i * TAU / REST.stones + .2, h = .1 + .05 * ((i * 5) % 3); out.push(part(E52, Math.cos(a) * R, Math.sin(a) * R, h * .6, .09, .08, h, hex(i % 2 ? REST.stone : REST.stoneLight), 0, 0, 0, 0, true)); }
+  if (empty) out.push(part(E62, 0, 0, .04, R * .5, R * .45, .03, hex(K.wisp), 0, 0, 0, 0, true));
+  else for (let i = 0; i < 3; i++) { const a = i * TAU / 3 + .6; out.push(part(E62, Math.cos(a) * .12, Math.sin(a) * .1, .28 + .03 * (i % 2), .18, .15, .09, hex(i ? K.body : K.lit), 0, 0, 0, 0, true)); }
+  return out;
+}
+export const NIMBUS_MODELS = Object.freeze({ nimbusCloud: cloudModel(), nimbusCloudFlash: cloudModel("flash"), nimbusCloudRun: cloudModel("run"), nimbusCloudPuff: cloudModel("puff"), nimbusRest: restModel(), nimbusRestEmpty: restModel(true) });
 export const NIMBUS_TRIANGLES = Object.freeze(Object.fromEntries(Object.entries(NIMBUS_MODELS).map(([k, parts]) => [k, parts.reduce((a, q) => a + q.mesh.length / 27, 0)])));
+
+// ---------------------------------------------------------------- the cloud-rest (Standard View; renderer.ts)
+export function drawNimbusRest(ctx, o, s, now = 0, still = false) {
+  const x = (o.x + .5) * s, y = (o.y + .65) * s, R = REST.ring * s, empty = o.state === "opened";
+  ctx.save(); try {
+    ctx.globalAlpha = .9; ctx.fillStyle = REST.basin; ctx.beginPath(); ctx.ellipse(x, y, R * .9, R * .48, 0, 0, TAU); ctx.fill();
+    for (let i = 0; i < REST.stones; i++) { const a = i * TAU / REST.stones + .2, h = (.1 + .05 * ((i * 5) % 3)) * s, sx = x + Math.cos(a) * R, sy = y + Math.sin(a) * R * .52;
+      ctx.globalAlpha = 1; ctx.fillStyle = i % 2 ? REST.stone : REST.stoneLight; ctx.beginPath(); ctx.ellipse(sx, sy - h * .5, s * .075, h * .6, 0, 0, TAU); ctx.fill(); }
+    if (empty) { ctx.globalAlpha = .35; ctx.fillStyle = REST.mist; ctx.beginPath(); ctx.ellipse(x, y - s * .02, R * .55, R * .2, 0, 0, TAU); ctx.fill(); }
+    else { const t = now / 1000, bob = still ? 0 : Math.sin(t * TAU * L.bobHz) * L.bob * s; drawNimbusCloud(ctx, x, y - REST.rise * s + bob, s * .72, t, still, 0, 0); }
+  } finally { ctx.restore(); }
+}
 
 // ---------------------------------------------------------------- the icon (the Arcanum's Lattice card)
 // The cloud on a dusk-blue disc, drawn into a `size`-pixel square.

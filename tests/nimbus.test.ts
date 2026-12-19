@@ -1,6 +1,7 @@
-// The Nimbus (Tim, 2026-12-18; src/nimbus.ts, src/nimbus-view.ts): a Transit Lattice passive. Held, the Wayfarer rides a low cloud:
-// +12% movement speed (never lifting the movement bonuses past the Slipstream ceiling), and a dodge begun on the cloud is quicker
-// (215 ms, not 260) and goes farther, at the dodge's own stamina cost, i-frames and refusals. Integration tests on a full Game.
+// The Nimbus (Tim, 2026-12-18; 2026-12-19: "you have to find it in the world"; src/nimbus.ts, src/nimbus-view.ts): owned once found
+// at its cloud-rest (nimbus-find.ts; tests/nimbus-find.test.ts), always on unless set aside. Riding it: +12% movement speed (never
+// lifting the movement bonuses past the Slipstream ceiling), and a dodge begun on the cloud is quicker (215 ms, not 260) and goes
+// farther, at the dodge's own stamina cost, i-frames and refusals. Integration tests on a full Game.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -9,8 +10,9 @@ import { Game, characterStats, dodgeCost } from '../src/game.ts';
 import { ensureLattice, latticeOpen, TRANSIT_LATTICE } from '../src/transit-lattice.ts';
 import { NIMBUS, NIMBUS_BASE_DODGE, nimbusHeld, nimbusMove, nimbusRiding, nimbusLift, tickNimbus, nimbusText, nimbusDodgeScale } from '../src/nimbus.ts';
 import { NIMBUS_MODELS, NIMBUS_TRIANGLES, drawNimbus, drawNimbusStd, drawNimbusGround, drawNimbusIcon } from '../src/nimbus-view.ts';
-import { FIELD_PASSIVES, FIELD_KEYS, GENERAL_FIELD_KEYS, fieldForm } from '../src/lattice-fields.ts';
-import { toggleLatticePassive, latticePassiveGroups } from '../src/constellation.ts';
+import { FIELD_KEYS } from '../src/lattice-fields.ts';
+import { toggleLatticePassive } from '../src/constellation.ts';
+import { setNimbusRide } from '../src/nimbus.ts';
 import { ROW_BY_ID, howToPage } from '../src/progression.ts';
 import { BENDERS_GOURD } from '../src/benders-gourd.ts';
 import { APERTURE_BANDS } from '../src/items.ts';
@@ -23,7 +25,7 @@ const idle = { state: { x: 0, y: 0 }, consume: () => false, held: () => false, r
 const walk = (x: number, y: number, presses: string[] = []) => { const p = new Set(presses); return { state: { x, y }, consume: (a: string) => p.delete(a), held: () => false, reset() {} }; };
 function openSave(held = true, seed = 'NIMBUS') {
   const s: any = freshSave(); s.seed = seed; s.perception.aperture = APERTURE_BANDS[TRANSIT_LATTICE.openTier].threshold; s.farArray = { ...(s.farArray || {}), listeners: 1 }; ensureLattice(s);
-  s.lattice.passives = held ? [KEY] : []; return s;
+  s.nimbus = { v: 1, owned: held, ride: true, find: null }; return s;
 }
 function arena(held = true, extra: (s: any) => void = () => {}) {
   const s = openSave(held); extra(s); const g: any = new Game(s, 0);
@@ -38,18 +40,16 @@ function dodgeOnce(g: any, t0 = 1000) {
   return { ms: until - t0, dist: p.x - x0, spent, iframes, t };
 }
 
-test('the Nimbus is a Transit Lattice passive in the General group, opened with the Lattice, its numbers in NIMBUS', () => {
-  assert.ok(FIELD_KEYS.includes(KEY)); assert.deepEqual(GENERAL_FIELD_KEYS, [KEY]); assert.equal(FIELD_PASSIVES.nimbus.rules, NIMBUS); assert.equal(fieldForm(KEY).name, 'The Nimbus');
-  const groups = Object.fromEntries(latticePassiveGroups().map((g) => [g.id, g.keys]));
-  assert.ok(groups.general.includes(KEY)); assert.ok(!groups.spells.includes(KEY), 'not under Spells: it needs no spell');
-  const row = ROW_BY_ID[KEY]; assert.ok(row, 'a progression row'); assert.equal(row.group, 'lattice'); assert.equal(row.v0.route, 'a'); assert.deepEqual(row.v0.gate, { tier: TRANSIT_LATTICE.openTier, listeners: TRANSIT_LATTICE.openListeners }); assert.equal(row.v1.route, 'a');
-  const shut = openSave(false); shut.farArray.listeners = 0; assert.ok(!latticeOpen(shut)); assert.equal(toggleLatticePassive(shut, KEY).ok, false, 'not before the Lattice opens');
-  assert.equal(nimbusHeld(shut), false);
-  const s = openSave(false); assert.ok(latticeOpen(s)); const r = toggleLatticePassive(s, KEY); assert.ok(r.ok, r.message); assert.ok(nimbusHeld(s)); assert.ok(toggleLatticePassive(s, KEY).ok); assert.equal(nimbusHeld(s), false, 'cleared again');
-  const text = FIELD_PASSIVES.nimbus.text; assert.equal(text, nimbusText());
+test('the Nimbus is found, not a Lattice pick: owned, it is always on with a toggle; its numbers in NIMBUS', () => {
+  assert.ok(!FIELD_KEYS.includes(KEY), 'not a Lattice passive'); const s0 = openSave(false); assert.equal(toggleLatticePassive(s0, KEY).ok, false);
+  const row = ROW_BY_ID['utility:nimbus']; assert.ok(row, 'a progression row'); assert.equal(row.group, 'traversal'); assert.equal(row.v0.route, 'F'); assert.equal(ROW_BY_ID[KEY], undefined);
+  assert.equal(nimbusHeld(s0), false); assert.equal(setNimbusRide(s0, true).ok, false, 'no toggle before it is found');
+  const s = openSave(true); assert.ok(nimbusHeld(s)); assert.ok(setNimbusRide(s, false).ok); assert.equal(nimbusHeld(s), false, 'set aside'); assert.equal(characterStats(s).moveSpeed, 0);
+  assert.ok(setNimbusRide(s, true).ok); assert.ok(nimbusHeld(s)); assert.equal(characterStats(s).moveSpeed, NIMBUS.move);
+  const text = nimbusText();
   for (const n of ['12%', '0.215 s', '0.26 s', '20% farther', '+60%', 'Relay Step', 'stamina']) assert.ok(text.includes(n), n);
-  assert.ok(!/\b(claude|opus|sonnet|haiku|fable|gpt)\b/i.test(text)); assert.ok(!/gold|yellow/i.test(text));
-  const page = howToPage(openSave(true), KEY); assert.ok(page, 'a How-to page'); assert.ok(JSON.stringify(page).includes('A low cloud bears you'));
+  assert.ok(!/\b(claude|opus|sonnet|haiku|fable|gpt)\b/i.test(text)); assert.ok(!/gold|yellow|Lattice/i.test(text));
+  const page = howToPage(openSave(true), 'utility:nimbus'); assert.ok(page, 'a How-to page'); assert.ok(JSON.stringify(page).includes('A low cloud'));
   assert.equal(NIMBUS.moveCeiling, BENDERS_GOURD.slipstream.ceiling, 'the same ceiling as Slipstream');
 });
 
@@ -123,10 +123,11 @@ test('the look stays original and the Close View rules hold', () => {
   assert.doesNotMatch(src + rules, /localStorage|indexedDB|persistence\.ts/);
 });
 
-test('saves: the passive is a Lattice key (no new record), kept by freshSave and migrateSave; a mid-dodge resume keeps its pace and length', () => {
-  const raw: any = openSave(true); raw.lattice.somethingNew = { keep: 1 }; raw.nimbusFuture = 'kept';
-  const m: any = migrateSave(structuredClone(raw)); assert.deepEqual(m.lattice.passives, [KEY]); assert.deepEqual(m.lattice.somethingNew, { keep: 1 }); assert.equal(m.nimbusFuture, 'kept'); assert.equal(m.schemaVersion ?? m.schema ?? 14, raw.schemaVersion ?? raw.schema ?? 14);
-  assert.equal(freshSave().lattice?.passives?.includes(KEY) ?? false, false);
+test('saves: save.nimbus is additive at schema 14, kept by freshSave and migrateSave; a mid-dodge resume keeps its pace and length', () => {
+  const raw: any = openSave(true); raw.nimbus.future = 'kept'; raw.nimbusFuture = 'kept';
+  const m: any = migrateSave(structuredClone(raw)); assert.equal(m.nimbus.owned, true); assert.equal(m.nimbus.ride, true); assert.equal(m.nimbus.future, 'kept'); assert.equal(m.nimbusFuture, 'kept');
+  const off: any = structuredClone(raw); off.nimbus.ride = false; assert.equal(migrateSave(off).nimbus.ride, false, 'the toggle survives a load');
+  assert.deepEqual(freshSave().nimbus, { v: 1, owned: false, ride: true, find: null });
   const { g } = arena(true); const t0 = 1000; g.update(DT, walk(1, 0, ['dodge']), t0); for (let i = 0; i < 4; i++) g.update(DT, idle, t0 + (i + 1) * DT * 1000);
   const now = t0 + 4 * DT * 1000, snap = g.exportSnapshot(now); assert.equal(snap.session.playerRuntime.nimbusDodge, true); const left = snap.session.playerRuntime.dodgeMotion; assert.ok(left > 0 && left < NIMBUS.dodge.ms);
   const { main, puts } = splitSnapshot(snapshotSave(snap)), v = validateJourney(assembleSave(structuredClone(main), new Map(structuredClone(puts)))); assert.equal(v.health, 'healthy', v.error);
@@ -136,7 +137,7 @@ test('saves: the passive is a Lattice key (no new record), kept by freshSave and
 
 test('the Proving Ground: a scratch fixture rides the Nimbus without touching a production journey', () => {
   const fx: any = createLabFixture({ lab: 'combat-assets', scenario: 'nimbus-ride', seed: 'PG-NIMBUS', now: 1000 });
-  assert.ok(fx.save.lattice.passives.includes(KEY)); assert.ok(nimbusHeld(fx.save)); assert.equal(nimbusRiding(fx.game), true);
+  assert.ok(!fx.save.lattice.passives.includes(KEY)); assert.equal(fx.save.nimbus.owned, true); assert.ok(nimbusHeld(fx.save)); assert.equal(nimbusRiding(fx.game), true);
   const other: any = createLabFixture({ lab: 'combat-assets', scenario: 'blade-spark-ashling', seed: 'PG-NIMBUS', now: 1000 }); assert.equal(nimbusHeld(other.save), false, 'only the Nimbus scenario holds it');
-  assert.equal(freshSave().lattice?.passives?.includes(KEY) ?? false, false, 'a fresh journey has nothing');
+  assert.equal(freshSave().nimbus.owned, false, 'a fresh journey has nothing');
 });

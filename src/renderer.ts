@@ -22,7 +22,7 @@ import { drawQuandrixStaff } from "./quandrix-staff.ts";
 import { stdWeaponLook, STD_PLAIN, bodyLook } from "./cosmetics.ts"; import { drawCinderPikeStd, drawWardrobeCache, quandrixStaffColors } from "./cosmetics-render.ts"; import { javelinInFlight, weaponArtCharge } from "./weapon-arts.ts"; // the cosmetics plan, step 2
 import { FLAME_BODY } from "./flame-clone-view.ts"; // Pyromancer's fire clones (2026-12-12)
 import { drawWhipPost, drawDriversWhipStd, isDriversWhip, lashOut } from "./drivers-whip.ts";
-import { drawNimbusStd, drawNimbusGround } from "./nimbus-view.ts"; import { nimbusLift } from "./nimbus.ts"; // the Nimbus (2026-12-18): the cloud she rides
+import { drawNimbusStd, drawNimbusGround, drawNimbusRest } from "./nimbus-view.ts"; import { nimbusLift } from "./nimbus.ts"; // the Nimbus (2026-12-18): the cloud she rides
 import { drawGourdBack, drawGourdShrine, gourdStdBody, drawGourdArmsStd } from "./benders-gourd-view.ts"; // the Bender's Gourd (2026-12-08): slung on her back, and its shrine
 import { SKY_HAMMER, isSkyHammer, drawSkyHammerStd, drawFallenStar } from "./sky-hammer.ts";
 import { drawTransposeGround } from "./weapon-arts.ts"; // Transpose's seal as a ground decal (2026-12-16)
@@ -3660,6 +3660,7 @@ export function render(ctx, g, w, h, now) {
           } else if (o.kind === "compassCairn") { drawCompassCairn(ctx,o,s);
           } else if (o.kind === "bladeShrine") { drawBladeShrine(ctx,o,s);
           } else if (o.kind === "injectorCart") { drawInjectorCart(ctx,o,s); // the Injector's cart (injector-find.ts)
+          } else if (o.kind === "nimbusRest" || o.kind === "nimbusRestEmpty") { drawNimbusRest(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // the Nimbus's cloud-rest (nimbus-find.ts)
           } else if (o.kind === "greatbowShrine") { drawGreatbowShrine(ctx,o,s);
           } else if (o.kind === "moonbeamShrine") { drawMoonbeamShrine(ctx,o,s,now);
           } else if (o.kind === "gourdShrine") { drawGourdShrine(ctx, o, s, now); // the Bender's Gourd's shrine (benders-gourd.ts)
