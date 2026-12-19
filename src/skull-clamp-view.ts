@@ -19,6 +19,7 @@ const quiet = (game) => !!(game?.presentation?.reduceMotion || game?.presentatio
 const low = (game) => game?.presentation?.effectiveQuality === 'low';
 export const CLAMP_VIEW = Object.freeze({
   eyeUp: .29, // Standard View: her eyes above the tile's centre, in tiles
+  eyePulseMs: 260, // the eyes' and glass's slow pulse (both views; still under reduced motion)
   head: Object.freeze({ band: .26, bandH: .15, strap: .13, bolt: .07 }), // shares of her head rect
   crystal: Object.freeze({ x: .68, lean: .55, len: .22, w: .1 }), // the shard: where it rises on the head (share), its lean (rad), length and width (tiles)
   motes: Object.freeze({ radius: .34, up: .3, spin: 1.3, size: Object.freeze([.04, .055, .075]) }),
@@ -57,8 +58,9 @@ export function drawClampHeadStd(ctx, at, k, head, eyes, facing, glow = 0, still
     if (back) return;
     // her eyes: burning pale cyan through the face
     const [ex0, ex1, ey, es] = eyes, list = facing === 'left' ? [ex0] : facing === 'right' ? [ex1] : [ex0, ex1];
+    const pulse = still ? 1 : .88 + .12 * Math.sin(t * 1000 / CLAMP_VIEW.eyePulseMs); // in step with Close View's glow (close-view.ts clampOverlay)
     for (const ex of list) { const [x, y] = at(ex, ey), sz = es * k;
-      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .35 + .4 * glow; ctx.fillStyle = L.glass; ctx.fillRect(x - sz * .5, y - sz * .45, sz * 2, sz * 1.9); ctx.globalCompositeOperation = 'source-over';
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = (.22 + .3 * glow) * pulse; ctx.fillStyle = L.glass; ctx.fillRect(x - sz * .4, y - sz * .35, sz * 1.8, sz * 1.7); ctx.globalCompositeOperation = 'source-over'; // a soft halo, smaller than the glass's
       ctx.globalAlpha = 1; ctx.fillStyle = L.eye; ctx.fillRect(Math.round(x), Math.round(y), Math.max(2, Math.round(sz)), Math.max(2, Math.round(sz))); }
   } finally { ctx.restore(); }
 }

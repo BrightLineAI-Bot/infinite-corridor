@@ -1203,7 +1203,7 @@ export function writeCloseViewHeroKit(out,offset,gear,frame) {
 export function writeCloseViewClampHead(out,offset,gear,frame,glow=0) {
   const n=CLAMP_HEAD_TRIANGLES*3;if(frame?.headKit!=='clamp'||frame.headVertexCount!==n||!Number.isSafeInteger(offset)||offset<0||offset+n*MODEL_FLOATS>out.length)return offset;
   const src=frame.headPositionsNormals,alpha=Number.isFinite(gear?.alpha)?Math.max(0,Math.min(1,gear.alpha)):1,hit=Math.max(0,Math.min(1,Number(gear?.hitFlash)||0)),k=1+Math.max(0,Math.min(1,Number(glow)||0))*.7;let v=0;
-  for(let p=0;p<CLOSE_VIEW_CLAMP_HEAD.length;p++){const part=CLOSE_VIEW_CLAMP_HEAD[p],m=part.vertices.length,lift=part.glow>1.3?k:1,r=CLAMP_HEAD_RGB[p*3]*lift*(1-hit*.6)+.96*hit*.6,g=CLAMP_HEAD_RGB[p*3+1]*lift*(1-hit*.6)+.34*hit*.6,b=CLAMP_HEAD_RGB[p*3+2]*lift*(1-hit*.6)+.23*hit*.6;
+  for(let p=0;p<CLOSE_VIEW_CLAMP_HEAD.length;p++){const part=CLOSE_VIEW_CLAMP_HEAD[p],m=part.vertices.length,lift=part.glow>1.25?k:1,r=CLAMP_HEAD_RGB[p*3]*lift*(1-hit*.6)+.96*hit*.6,g=CLAMP_HEAD_RGB[p*3+1]*lift*(1-hit*.6)+.34*hit*.6,b=CLAMP_HEAD_RGB[p*3+2]*lift*(1-hit*.6)+.23*hit*.6;
     for(let i=0;i<m;i++,v++){const s=v*6;out[offset++]=src[s];out[offset++]=src[s+1];out[offset++]=src[s+2];out[offset++]=src[s+3];out[offset++]=src[s+4];out[offset++]=src[s+5];out[offset++]=r;out[offset++]=g;out[offset++]=b;out[offset++]=alpha;}}
   return offset;
 }

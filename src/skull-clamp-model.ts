@@ -10,8 +10,8 @@
 // deep cyan; her eyes burn the same pale cyan. Every face is wound outward from its part's `core` (fixed when it is made).
 const f = Object.freeze;
 export const CLAMP_HEAD_LOOK = f({
-  colors: f({ iron: 0x3a383d, ironLit: 0x7a7680, bolt: 0xc9b07a, glass: 0x8fe3ff, glassDeep: 0x3a8fc0, eye: 0xd8fbff }),
-  glow: f({ glass: 1.75, deep: 1.45, eye: 2.4, iron: 1 }),
+  colors: f({ iron: 0x3a383d, ironLit: 0x7a7680, bolt: 0xc9b07a, glass: 0x8fe3ff, glassDeep: 0x3a8fc0, eye: 0x8fe3ff /* the glass's own hue: its light from inside the skull (Tim, 2026-12-19) */ }),
+  glow: f({ glass: 1.75, deep: 1.45, eye: 1.3 /* below the glass: the glass stays the brightest thing on the head */, iron: 1 }),
   // the hero's head in bind space (rogue-v2): x ±.152, y 1.944 (chin) to 2.325 (crown), z -.18 (back) to .232 (nose); eyes near y 2.19
   band: f({ y: 2.196, h: .056, rx: .168, rz: .216, cz: .022, sides: 8 }),
   strap: f({ cy: 2.215, r: .172, w: .04, z: .0, segs: 5 }),
