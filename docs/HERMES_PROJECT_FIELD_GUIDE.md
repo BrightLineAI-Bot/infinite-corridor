@@ -6,6 +6,14 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Release 1336 — Thunderbelly, the Aeromantle and the Bailiffs at the Stalker's health
+
+Tim (2026-12-19): "Let's make them the health of the stalker. Same thing with the lemurs and bruisers"; then "Leave lemurs as they are".
+
+**CODE:** `SKY_WHALE_POWER.hpShare` (src/sky-whale.ts) and `OCTO_POWER.hpShare` (src/great-octopus.ts) are 1 (both were 2.2). `BRUISER_POWER.hpShare` (src/bruisers.ts) is 1/3 a robot (was 1.3), so the trio holds 1.0 Stalker instead of 3.9. All are read against `stalkerBaseVitals` before the regional ramp. `BRUISER_POWER.turret.hpShare` is .624 of its owner (was .16), which keeps the Bailiff Sentry at .208 of the Stalker's health. Damage shares are unchanged. At level 40 the whale and the octopus fall from about 216.6k to 98.5k and one Bailiff from 128.0k to 32.8k. In the power tests the trio falls in about 0.3× the Stalker's time (it dodges; they do not), the octopus in about 1.4× the trio's, taking about 0.8× the Stalker's damage a second, and a melee-only build fells the whale in 1.1–1.8× the trio's time.
+
+**BOUNDARY:** Health only. No damage, caps, Beast Torment, pairing odds or timings changed (the hatch at 6 s and a rival's arrival at 3 s are now a larger share of a shorter fight), and the lemurs are untouched. The Questing Beast's health comes from the pool's profile vitals, not these overrides, so the pool rule holds. Saves and generators are untouched: these are spawn-time tuning values, and a creature already wounded keeps its wounds as fractions.
+
 ## Release 1335 — The Skull Clamp's eyes
 
 Tim, 2026-12-19: "his eyes should just be shining blue like the color of the crystal... the crystal light is now emanating from within his skull... not overly bright".
