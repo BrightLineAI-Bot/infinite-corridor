@@ -1,6 +1,7 @@
 import { GREATBOW_HERO_GEAR, GREATBOW_DRAWN_GEAR, GREATBOW_SHRINE_MODEL } from './greatbow-view.ts';
 import { COMPASS_HERO_GEAR, COMPASS_CAIRN_MODEL } from './architects-compass-view.ts';
 import { BLADE_SHRINE_MODEL, INJECTOR_CART_MODEL, INJECTOR_CART_OPEN_MODEL } from './trephining-blade-view.ts';
+import { RAMPART_WALL_MODEL } from './rampart-staff-cv.ts'; // the Rampart Staff's find (2026-12-18)
 import { BLADE_HERO_GEAR, INJECTOR_HERO_GEAR } from './trephining-blade-cv.ts'; // the Close View blade and crossbow // the Trephining Blade and the Injector (2026-12-17) // the Architect's Compass (2026-12-12) // the Greatbow (2026-12-09)
 import { MOONBEAM_HERO_GEAR, MOONPHASE_HERO_GEAR, MOONBEAM_SHRINE_MODEL, MOONBEAM_NATIVE_SHOULDER_POSE, nativeMoonbeamGear, sampleMoonbeamPose } from './moonbeam-view.ts';
 // Raw recipes are RGB meshes; compiled vertices add explicit scalar alpha for the GPU model stream.
@@ -243,6 +244,9 @@ export const CLOSE_VIEW_HERO_WEAPON_FORM = Object.freeze({
   // collar and a leaf-shaped iron point, widest `leaf.wide` above its base and faceted along a midrib, its lower facets ember-lit.
   pike: Object.freeze({ length: 1.79, trail: .65, shaftRadius: Object.freeze([.019, .016]), collar: .05, collarRadius: .024,
     leaf: Object.freeze({ length: .24, wide: .095, width: .046, rib: .013 }) }),
+  // The Rampart Staff (rampart-staff.ts, 2026-12-18): a Bo staff held two-handed in the pike's frame, its middle near the hands;
+  // `trail` below the grip, `length` in all; the iron shoes `shoe` long at each end, the wrap `wrap` either side of the middle.
+  boStaff: Object.freeze({ length: 1.78, trail: .74, radius: .03, shoe: .09, shoeRadius: .038, wrap: .1, wrapRadius: .034, band: .02 }), // 2026-12-19 (Tim): thicker, so it reads against her dark outfit
 });
 const RGB = c => [(c >> 16) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255];
 // tris: [[point, normal], x3][]. Mesh rows follow part(): position minus (px=0, pz=1.19), normal, RGB.
@@ -381,6 +385,21 @@ const heroCarbine = (() => {
 // facets (from the collar to the widest) glow ember, the cinder. Its axis is the recipe +Z line through the canonical grip,
 // so both pike hands close on the shaft.
 export const CINDER_PIKE_COLOURS = Object.freeze({ shaft: 0x7a5a3c, iron: 0x8d918f, collar: 0x3a4246, ember: 0xf3a55c });
+// The Rampart Staff for the imported hero (rampart-staff.ts): dark ironwood, iron shoes at both ends, a pale wrap at its middle with
+// two bronze bands. 84 triangles (the largest held gear is 96).
+export const RAMPART_STAFF_COLOURS = Object.freeze({ wood: 0x9a7048, woodLit: 0xb4875a, iron: 0xe2b04e, wrap: 0xd9c49a, band: 0xc89a3e }); // 2026-12-19 (Tim): a lighter wood and bright bronze end caps, read against her dark outfit
+const heroRampartStaff = (() => {
+  const F = CLOSE_VIEW_HERO_WEAPON_FORM.boStaff, C = RAMPART_STAFF_COLOURS, X = .17, Y = -.25, z0 = .79 - F.trail, z1 = z0 + F.length, mid = (z0 + z1) / 2;
+  return Object.freeze([
+    heldTube([[X, Y, z0, F.shoeRadius], [X, Y, z0 + F.shoe, F.shoeRadius]], 6, C.iron, { caps: 1 }), // the lower bronze cap (16)
+    heldTube([[X, Y, z0 + F.shoe, F.radius], [X, Y, mid - F.wrap, F.radius]], 6, C.wood), // the ironwood below the wrap (12)
+    heldTube([[X, Y, mid - F.wrap, F.wrapRadius], [X, Y, mid + F.wrap, F.wrapRadius]], 6, C.wrap), // the wrap (12)
+    heldTube([[X, Y, mid + F.wrap, F.radius], [X, Y, z1 - F.shoe, F.radius]], 6, C.woodLit), // the ironwood above (12)
+    heldTube([[X, Y, z1 - F.shoe, F.shoeRadius], [X, Y, z1, F.shoeRadius]], 6, C.iron, { caps: 2 }), // the upper shoe (16)
+    heldTube([[X, Y, mid - F.wrap - F.band, F.wrapRadius * 1.08], [X, Y, mid - F.wrap, F.wrapRadius * 1.08]], 4, C.band), // the bronze bands (2 x 8)
+    heldTube([[X, Y, mid + F.wrap, F.wrapRadius * 1.08], [X, Y, mid + F.wrap + F.band, F.wrapRadius * 1.08]], 4, C.band),
+  ]);
+})();
 const heroCinderPike = (() => {
   const F = CLOSE_VIEW_HERO_WEAPON_FORM.pike, C = CINDER_PIKE_COLOURS, X = .17, Y = -.25, L = F.leaf;
   const butt = .79 - F.trail, tip = butt + F.length, base = tip - L.length, neck = base - F.collar, wide = base + L.wide;
@@ -844,7 +863,7 @@ function moonShoulderSleeve(p){
 }
 const playerMoonbeam=playerUnarmed,playerMoonphase=playerUnarmed.map(moonShoulderSleeve),playerMoonbeamGear=nativeMoonbeamGear(),playerMoonphaseGear=nativeMoonbeamGear(true);
 const NATIVE_MOON_POSE={};
-const models = { moonbeamShrine:MOONBEAM_SHRINE_MODEL, greatbowShrine:GREATBOW_SHRINE_MODEL, bladeShrine:BLADE_SHRINE_MODEL, injectorCart:INJECTOR_CART_MODEL, injectorCartOpen:INJECTOR_CART_OPEN_MODEL, compassCairn:COMPASS_CAIRN_MODEL, playerMoonbeam, playerMoonphase, playerMoonbeamGear, playerMoonphaseGear, ...companions, ...CLOSE_VIEW_EFFECT_MODELS, ...QUANDRIX_HAND_MODELS /* the Quandrix Staff's hands */, nativeOrb, mirageBlade, ...MIRAGE_BLADE_MODELS, corridorDrone, playerShadow:playerWraith, crippleWraith /* the Driver's Whip's Cripple clone */, player, wayfarer: player, playerTool, playerUnarmed, playerShovel, playerHammer, playerHammerStomp, playerSweep, playerMirage, playerOrrery, playerCinderPike, playerVergeCleaver,
+const models = { moonbeamShrine:MOONBEAM_SHRINE_MODEL, greatbowShrine:GREATBOW_SHRINE_MODEL, bladeShrine:BLADE_SHRINE_MODEL,rampartWall:RAMPART_WALL_MODEL/* the Rampart Staff's fallen watch-wall (rampart-staff-cv.ts) */, injectorCart:INJECTOR_CART_MODEL, injectorCartOpen:INJECTOR_CART_OPEN_MODEL, compassCairn:COMPASS_CAIRN_MODEL, playerMoonbeam, playerMoonphase, playerMoonbeamGear, playerMoonphaseGear, ...companions, ...CLOSE_VIEW_EFFECT_MODELS, ...QUANDRIX_HAND_MODELS /* the Quandrix Staff's hands */, nativeOrb, mirageBlade, ...MIRAGE_BLADE_MODELS, corridorDrone, playerShadow:playerWraith, crippleWraith /* the Driver's Whip's Cripple clone */, player, wayfarer: player, playerTool, playerUnarmed, playerShovel, playerHammer, playerHammerStomp, playerSweep, playerMirage, playerOrrery, playerCinderPike, playerVergeCleaver,
   ...CLOSE_VIEW_PLAYER_FORM_MODELS, ...playerFormModels, playerSkiff: CLOSE_VIEW_SKIFF_MODEL /* CLOSE_VIEW_WATER.boat */, ashling, rootBrute, pallidCrawler, hollowMarshal, ashenHound, coilStalker, ...CLOSE_VIEW_ARCOLOGY_MODELS, ...CLOSE_VIEW_PENTAGON_MODELS, ...CLOSE_VIEW_ADVENTURE_MODELS, voidWalker: STILLWORKS_WALKER_MODEL, ...CLOSE_VIEW_FOUNDRY_MODELS, ...CLOSE_VIEW_FOUNDRY_VARIANTS, ...CLOSE_VIEW_PROP_MODELS };
 const modelVertices = Object.fromEntries(Object.entries(models).map(([kind, parts]) => [
   kind, parts.reduce((size, item) => size + item.mesh.length / MESH_FLOATS, 0),
@@ -1067,7 +1086,7 @@ const heroSkyHammer = (() => {
 // The Storm Winder for the imported hero: its round shield (close-view-sweep-gear.ts HERO_STORM_SHIELD), the same mesh it is
 // carried as on the off arm, in the hand while it is thrown.
 const heroStormWinder = HERO_STORM_SHIELD;
-const HERO_GEAR = Object.freeze({moonbeam:MOONBEAM_HERO_GEAR,moonphase:MOONPHASE_HERO_GEAR,greatbow:GREATBOW_HERO_GEAR,'greatbow-drawn':GREATBOW_DRAWN_GEAR/* greatbow-view.ts: braced and drawn */,'architects-compass':COMPASS_HERO_GEAR/* architects-compass-view.ts: reverse grip */,'trephining-blade':BLADE_HERO_GEAR/* trephining-blade-view.ts */,injector:INJECTOR_HERO_GEAR/* trephining-blade-view.ts: the hand crossbow */,nunchaku:heroNunchaku/* tool-nunchaku.ts */,'sky-hammer':heroSkyHammer,'storm-winder':heroStormWinder,melee:heroSalvageBlade,'fourfold-daggers':heroDagger,'drivers-whip':heroDriversWhip,'drivers-whip-out':heroDriversWhipOut,'salvage-blade':heroSalvageBlade,'cinder-pike':heroCinderPike,'verge-cleaver':heroVergeCleaver,'shovel-dig':wayfarerToolMaterials(shovelGear),'iron-shovel-dig':wayfarerToolMaterials(shovelGear),fist:fistGauntlet,'fistCharge':fistGauntlet,emitter:wayfarerToolMaterials(emitterGear),hammer:wayfarerToolMaterials(playerHammer.slice(-2)),mirage:playerMirage.slice(-2),'orrery-tap':playerOrrery.slice(-3),'orrery-release':playerOrrery.slice(-3),'rift-bombard':wayfarerToolMaterials(riftBombard),'great-sweep':HERO_GREAT_SWEEP,blunderbuss:wayfarerToolMaterials(blunderbuss),'lumen-spindle':wayfarerToolMaterials(lumenSpindle),'spark-coil':wayfarerToolMaterials(sparkCoil),'needle-caster':wayfarerToolMaterials(needleCaster),carbine:heroCarbine,'quandrix-staff':heroQuandrixStaff,'plague-mines':heroPlagueMines,'sentinel-rig':heroSentinelBracer,zipcaster:heroZipcaster});
+const HERO_GEAR = Object.freeze({moonbeam:MOONBEAM_HERO_GEAR,moonphase:MOONPHASE_HERO_GEAR,greatbow:GREATBOW_HERO_GEAR,'greatbow-drawn':GREATBOW_DRAWN_GEAR/* greatbow-view.ts: braced and drawn */,'architects-compass':COMPASS_HERO_GEAR/* architects-compass-view.ts: reverse grip */,'trephining-blade':BLADE_HERO_GEAR/* trephining-blade-view.ts */,'rampart-staff':heroRampartStaff/* the Rampart Staff (rampart-staff.ts), two-handed */,injector:INJECTOR_HERO_GEAR/* trephining-blade-view.ts: the hand crossbow */,nunchaku:heroNunchaku/* tool-nunchaku.ts */,'sky-hammer':heroSkyHammer,'storm-winder':heroStormWinder,melee:heroSalvageBlade,'fourfold-daggers':heroDagger,'drivers-whip':heroDriversWhip,'drivers-whip-out':heroDriversWhipOut,'salvage-blade':heroSalvageBlade,'cinder-pike':heroCinderPike,'verge-cleaver':heroVergeCleaver,'shovel-dig':wayfarerToolMaterials(shovelGear),'iron-shovel-dig':wayfarerToolMaterials(shovelGear),fist:fistGauntlet,'fistCharge':fistGauntlet,emitter:wayfarerToolMaterials(emitterGear),hammer:wayfarerToolMaterials(playerHammer.slice(-2)),mirage:playerMirage.slice(-2),'orrery-tap':playerOrrery.slice(-3),'orrery-release':playerOrrery.slice(-3),'rift-bombard':wayfarerToolMaterials(riftBombard),'great-sweep':HERO_GREAT_SWEEP,blunderbuss:wayfarerToolMaterials(blunderbuss),'lumen-spindle':wayfarerToolMaterials(lumenSpindle),'spark-coil':wayfarerToolMaterials(sparkCoil),'needle-caster':wayfarerToolMaterials(needleCaster),carbine:heroCarbine,'quandrix-staff':heroQuandrixStaff,'plague-mines':heroPlagueMines,'sentinel-rig':heroSentinelBracer,zipcaster:heroZipcaster});
 // Suit armor (124 solid-plate triangles) + the largest held gear (96). The suit's helmet and pack
 // (kit stream) take the hero past one 256-triangle actor slot, so the shared model buffer keeps a
 // fixed HERO_SLOT_EXTRA_TRIANGLES reservation for the imported hero.

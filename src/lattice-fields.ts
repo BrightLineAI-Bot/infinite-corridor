@@ -21,6 +21,7 @@ import { SKY_HAMMER } from "./sky-hammer.ts"; // the Sky Crash's art (2026-11-30
 import { BROIL } from "./sentinel-rig.ts";
 import { ARCHITECTS_COMPASS } from "./architects-compass.ts"; // Earth Mother (2026-12-12): the Compass's passive
 import { GREATBOW } from "./greatbow.ts";
+import { RAMPART_STAFF } from "./rampart-staff.ts"; // the Rampart Staff's passive (2026-12-18); read lazily (a getter)
 import { TREPHINING_BLADE } from "./trephining-blade.ts"; // the Trephining Blade's two passives (2026-12-17); read lazily (getters) // the Greatbow's passive (2026-12-09)
 import { BENDERS_GOURD } from "./benders-gourd.ts"; // the Bender's Gourd's passive (2026-12-08)
 import { PYROMANCER } from "./pyromancer.ts";
@@ -28,6 +29,7 @@ import { NIGHT_HAWK } from "./night-hawk.ts"; // Night Hawk, the Fourfold Dagger
 import { MAGE_MASTER } from "./mage-master.ts"; // Mage Master, the Salvage Blade's mage passive (2026-12-12); read lazily (a getter) // Pyromancer, the Verge Cleaver's fire passive (2026-12-12); read lazily (a getter)
 import { ATLAS } from "./atlas-stone.ts"; // the Atlas Stone's art (2026-12-03) // the Sentinel Rig's art (2026-11-30)
 import { PASSIVE_TEXT, TEMPO, SHATTERPOINT, RAPID_RELOAD, POWER_AEGIS } from "./hit-cast-passives.ts"; // Tim's on-hit and charge passives (2026-11-19)
+import { NIMBUS, nimbusText } from "./nimbus.ts"; // the Nimbus (Tim, 2026-12-18): ride a low cloud; read lazily (a getter)
 
 export const FIELD = { minLife: 1 };
 // Aura Shards (Tim, 2026-12-12: "Aura spells, the ones that live on you and work over time... linger, but they don't count as
@@ -80,6 +82,9 @@ export const FIELD_PASSIVES = {
   // Aura Shards (Tim, 2026-12-12; AURA_SHARDS above). A getter: the spell names are read from items.ts SPELLS when the text is.
   "aura-shards": { name: AURA_SHARDS.name, rules: AURA_SHARDS, get text() { return `Your auras (${auraNames()}) count as lingering spells while they last: centred on you, so you always stand inside them, and each counts as a spell running. Every passive that works inside or with your lingering spells works with them (Sanctum, Wellspring Ground, Charged Air, Spellblade); Drift Field has nothing to drag, as an aura already goes where you go.`; } },
   "double-major": { name: DOUBLE_MAJOR.name, text: DOUBLE_MAJOR.text, rules: DOUBLE_MAJOR }, // Double Major (2026-12-12): two skills at once
+  // The Nimbus (Tim, 2026-12-18; nimbus.ts NIMBUS): movement and the dodge, needing no spell; `general` puts it in the Lattice's
+  // General group (constellation.ts latticePassiveGroups), not under Spells.
+  nimbus: { name: NIMBUS.name, rules: NIMBUS, general: true, get text() { return nimbusText(); } },
 };
 // The auras' names, in AURA_SHARDS order ("A, B, C and D").
 export function auraNames() { const n = Object.keys(AURA_SHARDS.auras).map((id) => SPELLS[id]?.name || id); return n.length > 1 ? `${n.slice(0, -1).join(", ")} and ${n[n.length - 1]}` : n.join(""); }
@@ -137,9 +142,14 @@ TOOL_FORMS["martyrs-edge"] = { name: "Martyr's Edge", get text() { const T = TRE
   return `With the ${T.name}: the reins come off. Its blood costs no longer stop at ${Math.round(T.blood.floor * 100)}% of your health: they can kill you (the health bar flashes when your next cut would), and your swings always carry blood. Instead of going plain when you run low, the blade grows hungrier: no bonus above ${Math.round(M.none * 100)}% health, rising to +${Math.round(M.max * 100)}% damage at ${Math.round(M.full * 100)}% and below. Nothing with any other weapon.`; } };
 TOOL_FORMS["last-ember"] = { name: "Last Ember", get text() { const T = TREPHINING_BLADE;
   return `With the ${T.name}: below ${Math.round(T.lastEmber.below * 100)}% of your maximum health, Kindled Blood (the full charge) costs no health. Its cooldown still holds. Nothing with any other weapon.`; } };
+// The Rampart Staff's passive (Tim, 2026-12-18; rampart-staff.ts RAMPART_STAFF.tenet). A getter, as Martyr's Edge's.
+TOOL_FORMS.tenet = { name: "Tenet", get text() { const T = RAMPART_STAFF, N = T.tenet;
+  return `With the ${T.name}: Ballast holds up to ${N.max} (not ${T.ballast.max}), the Ironwood Guard's Riposte window is ${Math.round((N.widen - 1) * 100)}% longer, and the Psionic Shield starts refilling ${N.idle} s after a blow (not ${T.shield.idle} s). Nothing with any other weapon.`; } };
 // Rapid Reload (Tim, 2026-11-19; hit-cast-passives.ts RAPID_RELOAD): every charged release counts, whatever the tool or weapon.
 TOOL_FORMS["rapid-reload"] = { name: "Rapid Reload", text: PASSIVE_TEXT["rapid-reload"], rules: RAPID_RELOAD };
 export const FIELD_KEYS = Object.keys(FIELD_PASSIVES).map((id) => `field:${id}`);
+// The field passives that need no spell (FIELD_PASSIVES `general`): listed with the Lattice's General group, not its Spells group.
+export const GENERAL_FIELD_KEYS = Object.keys(FIELD_PASSIVES).filter((id) => FIELD_PASSIVES[id].general === true).map((id) => `field:${id}`);
 // Guiding Moonlight (Tim, 2026-12-09): the id `rephrase` is historical (the working name), kept because saves and lists store `field:rephrase`.
 TOOL_FORMS.rephrase = { name: "Guiding Moonlight", text: "With Moon Phase: rapier hits gather three piercing light daggers; charged moves release extra daggers, the counter calls six falling light swords, and the auger hunts longer. As Moonbeam, weaker copies of your crescents return. Copies generate no new copies or moon charge. Nothing with another weapon." };
 

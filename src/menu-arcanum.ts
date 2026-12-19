@@ -2,7 +2,7 @@
 // Glyphs, Echoes, the Lattice, Paths and the How-tos (menus phase 6). Game rules live in constellation.ts, glyphs.ts, echoes.ts
 // and their kin; the preset swap, stat allocation (game.allocate) and the compass pick from Paths (pathsCompass) stay outside.
 import { droneGate } from "./vehicle-gates.ts";
-import { characterStats, syncCharacterStats, toughness, threatStep, threatMax, THREAT_SIGIL } from "./game.ts";
+import { characterStats, syncCharacterStats, toughness, threatStep, threatMax, THREAT_SIGIL, DAMAGE_REDUCTION } from "./game.ts";
 import { ESSENCE_WALK, essenceExempt, IMBUE, imbueAmount } from "./brawler-spells.ts";
 import { wayfarerDamage, WAYFARER_DAMAGE } from "./combat.ts";
 import { MONSTER_PACK } from "./monster-pack.ts";
@@ -19,7 +19,7 @@ import { notchesUsed, NOTCHES, ECHO_IDS, ECHOES, toggleEcho, toggleLatticeEcho }
 import { ATTRIBUTES, ensureSlots, SLOTS, SLOT_ORDER, slotLabel, setSlot, PRESETS, LANTERN, lanternLit, slotToolName, slotted, slotTool, FRAME_TOOLS, activePairing, CASTABLES, PAIRINGS } from "./spell-slots.ts";
 import { ALT_PASSIVES, NODE_EFFECTS, pointsFree, POINT_EVERY, BRANCH_IDS, BRANCHES, hasNode, WORLD_WAIT, branchCaps, learnRank, learnMod, capstoneOf, chooseCap, learnExtra, aerialDiscipline, learnAerialStep, altChosen, altOpen, toggleAlt, ALT_UNLOCK_TIER, respecCost, respec, passiveForm, toggleLatticePassive, latticePassiveGroups, PASSIVE_KEYS } from "./constellation.ts";
 import { fieldForm, FIELD_KEYS, TOOL_FORM_KEYS } from "./lattice-fields.ts";
-import { NIMBUS, nimbusOwned, nimbusHeld, setNimbusRide, nimbusText } from "./nimbus.ts"; import { drawNimbusIcon } from "./nimbus-view.ts"; // the Nimbus (2026-12-19): owned once found; its toggle on the Wayfarer page
+import { NIMBUS, NIMBUS_WORDS, nimbusOwned, nimbusHeld, nimbusWear, nimbusSlot, nimbusOffered, nimbusText } from "./nimbus.ts"; import { drawNimbusIcon } from "./nimbus-view.ts"; // the Nimbus (2026-12-19): found in the world; its own slot on the Wayfarer page before the Lattice opens, a Lattice passive after
 import { ensureLattice, latticeOpen, nextSlotCost, latticeCountLine, LATTICE_LORE, latticePassives, latticeEchoes, latticeSlots, TRANSIT_LATTICE, unlockSlot, KINDS as LATTICE_KINDS } from "./transit-lattice.ts";
 import { journeyStats } from "./persistence.ts";
 import { STATS } from "./types.ts";
@@ -68,7 +68,7 @@ const STAT_HELP={
  Finesse:"+3 maximum stamina per rank, and +2 damage per rank with Finesse gear.",
  Focus:"About +2.3 spell damage per rank, +1 to magic shots and +2 to Focus weapons.",
  Vigor:"+8 maximum health per rank.",
- Resolve:"+2% damage resistance per rank up to 45% in all; past 45% every rank (and more armor) still adds, with diminishing returns toward a 75% cap.",
+ Resolve:"+2% damage resistance per rank up to "+Math.round(DAMAGE_REDUCTION.soft*100)+"% in all; past "+Math.round(DAMAGE_REDUCTION.soft*100)+"% every rank (and more armor) still adds, with diminishing returns toward a "+Math.round(DAMAGE_REDUCTION.cap*100)+"% cap.", // the numbers are the curve's own (stages.ts DAMAGE_REDUCTION; Tim 2026-12-18: the text said 75%)
 };
 function openWayfarer(){
  const d=characterStats(save),pts=Math.max(0,Number(save.statPoints)||0),fmt=(v)=>(Number(v)||0).toLocaleString("en-US"),primary=save.equipment?.primary;
@@ -80,8 +80,9 @@ function openWayfarer(){
   weapon:primary?{name:primary.name,bonus:wayfarerDamage(d.weaponBonus),scaling:SCALING_LABELS[scalingOf(primary)]||'Might'}:null,reach:d.attackReach,speed:d.moveSpeed,
   threat:{step:threatStep(save),max:threatMax(save),damage:THREAT_SIGIL.damage,health:THREAT_SIGIL.health}})){const r=el('div','wf-dial');r.append(el('small','wf-dial-label',q.label),el('strong','wf-dial-value',q.value));if(q.note)r.append(el('small','wf-dial-note',q.note));dials.append(r)}
  body.append(dials);
- if(nimbusOwned(save)){const on=nimbusHeld(save),card=el('section','arc-branch wf-nimbus'),icon=nimbusIcon(),b=uiButton(on?'Riding · tap to step off':'Walking · tap to ride',()=>{game.message=setNimbusRide(save,!on).message;syncCharacterStats(save);persist();openWayfarer()}); // the Nimbus (2026-12-19): found in the world, always on unless set aside here
-  b.setAttribute('aria-pressed',String(on));b.className='ctl-go wf-nimbus-toggle';b.style.marginTop='8px';const head=el('strong','',`${NIMBUS.name} · ${on?'riding':'set aside'}`),text=el('small','',nimbusText());head.style.display='block';head.style.minHeight='40px';text.style.display='block';text.style.clear='both';if(icon)card.append(icon);card.append(head,text,b);body.append(card)}
+ if(nimbusOwned(save)){const on=nimbusHeld(save),lat=nimbusSlot(save)==='lattice',card=el('section','arc-branch wf-nimbus'),icon=nimbusIcon(); // the Nimbus (2026-12-19): its own slot (free) until the Lattice opens; then a Lattice passive, linked there
+  const b=lat?uiButton('Open the Lattice ›',()=>openLattice('passives')):uiButton(on?'Unequip':'Equip',()=>{game.message=nimbusWear(save,!on).message;syncCharacterStats(save);persist();openWayfarer()});
+  b.setAttribute('aria-pressed',String(on));b.className='ctl-go wf-nimbus-toggle';b.style.marginTop='8px';const head=el('strong','',`${NIMBUS_WORDS.card} · ${NIMBUS.name}`),state=el('em','arc-state',lat?(on?NIMBUS_WORDS.inLattice:NIMBUS_WORDS.notInLattice):on?'Equipped: you ride it':'Unequipped: you walk'),text=el('small','',nimbusText());head.style.display='block';state.style.display='block';state.style.minHeight='22px';text.style.display='block';text.style.clear='both';if(icon)card.append(icon);card.append(head,state,text,b);body.append(card)}
  body.append(el('h3','wf-head',pts?`Attributes · ${pts} to spend`:'Attributes'));
  for(const stat of STATS){const row=el('div','wf-stat'),v=Number(save.stats?.[stat])||1;row.append(el('strong','wf-stat-name',stat),el('span','wf-stat-value',String(v)),el('small','wf-stat-help',STAT_HELP[stat]));
   {const kind={Might:'might',Finesse:'stamina',Focus:'magic'}[stat],gear=kind?scaledGearNames(kind):[];if(gear.length){const fold=infoFold(`${gear.length} weapons and tools scale with ${stat}`,[gear.join(', ')+'.']);fold.classList.add('stat-gear');row.append(fold)}} // menus phase 2: the gear list behind a fold
@@ -347,7 +348,7 @@ function openLattice(view=latticeView){if(!latticeOpen(save))return openWayfarer
  body.append(el('p','arc-lore',LATTICE_LORE));
  const views=el('div','codex-tabs arc-subtabs lattice-views');for(const[id,label]of LATTICE_VIEWS){const b=uiButton(label,()=>openLattice(id));if(id===view)b.setAttribute('aria-current','page');views.append(b)}body.append(views);
  const held=latticePassives(save),echoes=latticeEchoes(save),rerun=(r)=>{game.message=r.message;syncCharacterStats(save);persist();openLattice()};
- const passiveCard=(key,showUnknown)=>{const field=String(key).startsWith('field:'),f=field?fieldForm(key):passiveForm(key),on=held.includes(key);if(!f)return null;
+ const passiveCard=(key,showUnknown)=>{if(key===NIMBUS.key&&!nimbusOffered(save))return null; /* the Nimbus: offered only once found in the world */const field=String(key).startsWith('field:'),f=field?fieldForm(key):passiveForm(key),on=held.includes(key);if(!f)return null;
   const shut=!on&&worldWithheld(save,key),mile=shut&&MILESTONE_FOR[key];if(shut&&!mile)return null; // Phase 6: a reliquary's pick stays unnamed until found; a milestone's shows its count
   const known=!shut&&(field||hasNode(save,f.id));if(!known&&!showUnknown)return null;
   const working=!field&&f.alt===altChosen(save,f.id),c=el('button','arc-card'+(on?' on':'')+(known?'':' unknown'));c.type='button';
