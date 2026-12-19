@@ -31,6 +31,7 @@ import { freshViewportState } from "./foundry.ts";
 import { ensureSlots, PRESETS } from "./spell-slots.ts";
 import { BRANCHES, ALT_PASSIVES, hasNode, altUnlocked } from "./constellation.ts";
 import { FIELD_PASSIVES, TOOL_FORMS } from "./lattice-fields.ts";
+import { NIMBUS } from "./nimbus.ts"; // the Nimbus (2026-12-18): its row's route
 import { latticeOpen, TRANSIT_LATTICE } from "./transit-lattice.ts";
 import { AWAKENED_ARTS } from "./weapon-arts.ts";
 import { DRIVERS_WHIP_FIND } from "./drivers-whip.ts"; // the Driver's Whip's find (2026-11-29)
@@ -186,7 +187,7 @@ form("rift-wake", ["blade"], W("R", null, "X", "A reliquary, from the seeded poo
 form("fold", ["blade"], W("V", "R5", "D", "Divine Viscera"), "Quick Fold: Rift Step recovers faster.");
 form("anchor", ["blade"], W("c", "Under", "D", "Clear 10 Deep floors"), "Rift Echo: Rift Step leaves a burst where you stood.");
 
-// ---------------------------------------------------------------- 1.4 Transit Lattice field passives (9: Aura Shards, 2026-12-12) and the Arcana passives (3)
+// ---------------------------------------------------------------- 1.4 Transit Lattice field passives (11: Aura Shards, Double Major, 2026-12-12; the Nimbus, 2026-12-18) and the Arcana passives (3)
 const LT = ["a", "A Transit Lattice pick: Infinite III and one Listener felled", { tier: TRANSIT_LATTICE.openTier, listeners: TRANSIT_LATTICE.openListeners }];
 const field = (id, arch, v1, hint) => add("lattice", `field:${id}`, FIELD_PASSIVES[id]?.name, arch, LT, v1, hint, LATTICE, "Drawn into the Transit Lattice once it opened.", ["field", id]);
 field("sanctum", ["warden"], W("a", "R4", "D", "Free when the Lattice opens"), "Sanctum: inside your own lingering spell, take less and mend.");
@@ -203,6 +204,8 @@ field("aura-shards", ["caster", "warden", "spellblade"], W("R", null, "X", "A re
 // Double Major (Tim, 2026-12-12; lattice-fields.ts DOUBLE_MAJOR): two skills active at once. Found as Mage Master is: a reliquary's,
 // from the seeded pool (world-routes.ts RELIQUARY.pool); Classic: a Lattice pick as the others.
 field("double-major", ["brawler", "spellblade", "warden"], W("R", null, "X", "A reliquary, from the seeded pool"), "Double Major: two Aperture skills can be active at once; a third ends the older.");
+// The Nimbus (Tim, 2026-12-18; nimbus.ts NIMBUS.unlock): a Lattice pick in either mode, drawn in once the Lattice opens (no route of its own).
+field("nimbus", [], W("a", "R4", "D", NIMBUS.unlock.v1), "The Nimbus: ride a low cloud. You move faster, and your dodges go quicker and farther.");
 const arcana = (key, from, hint, tier = "R1", where = `${from}, unchanged`) => add("arcana", key, ARCANA_UNLOCKS[key]?.name, [], ["d", `Completing ${from}`], W("d", tier, "D", where), hint, "Always on once opened; nothing to press.", `Opened by completing ${from}.`, ["arcana", key]);
 arcana("passive:bell-toll", "the Seven Bells", "Bell Toll: a heavy blow tolls like a cracked bell, and foes near it reel.");
 arcana("passive:lamplight", "the Lamplighter's Round", "Lamplighter's Light: whatever light you see by reaches farther.");

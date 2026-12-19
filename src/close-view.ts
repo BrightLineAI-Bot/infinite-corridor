@@ -4894,7 +4894,7 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
         if (defeat) { action.kind = 'death'; action.profile = 'death'; action.phase = defeat.amount; action.durationMs = defeat.durationMs; }
         else if (stunned) { action.kind = 'hit'; action.profile = 'knockdown'; }
         else if ((now < (player.dodgeUntil || 0) || now < (player.landRollUntil || 0)) && !closeViewStriding(g) /* seated on the rig she never rolls: the rig scurries */) { // FALL.rollPose: the landing roll replays the dodge roll from its start on touchdown
-          action.kind = 'dodge'; action.durationMs = 260;
+          action.kind = 'dodge'; action.durationMs = now < (player.dodgeUntil || 0) && player.dodgeMs > 0 ? player.dodgeMs : 260; // the Nimbus's dodge is shorter (nimbus.ts NIMBUS.dodge.ms)
           action.phase = 1 - Math.min(1, (Math.max(player.dodgeUntil || 0, player.landRollUntil || 0) - now) / action.durationMs);
           const visual=player.dodgeVisual;if(Number.isFinite(visual?.facingYaw))action.yaw=visual.facingYaw;
           action.moveX=player.dodgeX||0;action.moveY=player.dodgeY||0;
