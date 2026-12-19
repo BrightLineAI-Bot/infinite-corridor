@@ -1,6 +1,6 @@
 import { BLADE_CV, BLADE_EFFECT_TRIANGLES, BLADE_EFFECT_SLOTS, bladeEffectPlan, bladeHeroSwing, bladeEffectBudget, writeBladeEffectSlot } from './trephining-blade-cv.ts'; // the Trephining Blade and the Injector (2026-12-17)
 import { TREPHINING_BLADE } from './trephining-blade.ts'; // the Injector's cadence (close-view-hero.ts injectorPose's load)
-import { drawPsionicDome } from './rampart-staff-view.ts'; import { drawClampWorld, clampGlow } from './skull-clamp-view.ts'; import { CLAMP_HEAD_TRIANGLES } from './skull-clamp-model.ts'; import { clampWorn } from './skull-clamp.ts'; import { writeCloseViewClampHead } from './close-view-models.ts'; // the Skull Clamp (2026-12-19) // the Psionic Shield's dome, drawn in the overlay pass
+import { drawPsionicDome } from './rampart-staff-view.ts'; import { drawClampWorld, clampGlow, CLAMP_VIEW } from './skull-clamp-view.ts'; import { CLAMP_HEAD_TRIANGLES } from './skull-clamp-model.ts'; import { clampWorn } from './skull-clamp.ts'; import { writeCloseViewClampHead } from './close-view-models.ts'; // the Skull Clamp (2026-12-19) // the Psionic Shield's dome, drawn in the overlay pass
 import { RAMPART_CV, RAMPART_EFFECT_TRIANGLES, RAMPART_EFFECT_SLOTS, rampartEffectPlan, rampartEffectBudget, writeRampartEffectSlot, staffHeroSwing } from './rampart-staff-cv.ts'; // the Rampart Staff (2026-12-18)
 import { COMPASS_LOOK, COMPASS_EFFECT_TRIANGLES, COMPASS_EFFECT_SLOTS, compassEffectPlan, compassEffectBudget, writeCompassEffectSlot, compassMoveNow, compassPoseAt } from './architects-compass-view.ts'; // the Architect's Compass (2026-12-12)
 import { compassLift } from './architects-compass.ts';
@@ -2441,14 +2441,15 @@ function clampOverlay(ctx, g, now) {
   const E = CLAMP_EYE_ARR; if (CLAMP_EYE.ok && hypot2(CLAMP_EYE.x - X, CLAMP_EYE.y - Y) < 1.2) { E[0] = CLAMP_EYE.x; E[1] = CLAMP_EYE.y; E[2] = CLAMP_EYE.z; } else { E[0] = X; E[1] = Y; E[2] = feet + CLAMP_CV.eye; }
   let q = project(X, Y, feet); if (!q) return; const y0 = q.sy; q = project(X, Y, feet + 1); if (!q) return; const s = Math.max(8, Math.abs(y0 - q.sy));
   if (CLAMP_EYE.ok && clampWorn(g.save) && !(g.presentation?.effectiveQuality === 'low')) { // the thoughtglass and her eyes glow (a soft bloom over the model)
-    const glow = clampGlow(g), a = Math.max(0, Math.min(1, CLAMP_EYE.alpha)) * (.32 + .55 * glow), pulse = g.presentation?.reduceMotion ? 1 : .9 + .1 * Math.sin(now / 260);
+    const glow = clampGlow(g), a = Math.max(0, Math.min(1, CLAMP_EYE.alpha)) * (.32 + .55 * glow), pulse = g.presentation?.reduceMotion ? 1 : .9 + .1 * Math.sin(now / CLAMP_VIEW.eyePulseMs);
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    bloomAt(ctx, CLAMP_EYE.gx, CLAMP_EYE.gy, CLAMP_EYE.gz, s * .22 * (1 + .5 * glow) * pulse, a); bloomAt(ctx, E[0], E[1], E[2], s * .13 * (1 + .5 * glow) * pulse, a);
+    bloomAt(ctx, CLAMP_EYE.gx, CLAMP_EYE.gy, CLAMP_EYE.gz, s * .22 * (1 + .5 * glow) * pulse, a); bloomAt(ctx, E[0], E[1], E[2], s * .1 * (1 + .4 * glow) * pulse, a * .8, true); // her eyes: the glass's hue, a smaller bloom than the glass's
     ctx.restore(); }
   drawClampWorld(ctx, g, CLAMP_P, s, E, feet, now / 1000, false);
 }
-function bloomAt(ctx, x, y, z, R, a) { const q = project(x, y, z); if (!q || !(R > 0)) return; ctx.save(); ctx.globalAlpha = a; ctx.translate(q.sx, q.sy); ctx.scale(R, R); ctx.fillStyle = clampBloom(ctx); ctx.fillRect(-1, -1, 2, 2); ctx.restore(); }
-const BLOOM = { ctx: null, g: null }; // one unit radial gradient per canvas, made once (no per-frame allocation)
+function bloomAt(ctx, x, y, z, R, a, eye = false) { const q = project(x, y, z); if (!q || !(R > 0)) return; ctx.save(); ctx.globalAlpha = a; ctx.translate(q.sx, q.sy); ctx.scale(R, R); ctx.fillStyle = eye ? clampEyeBloom(ctx) : clampBloom(ctx); ctx.fillRect(-1, -1, 2, 2); ctx.restore(); }
+const BLOOM = { ctx: null, g: null, eyeCtx: null, eye: null };
+function clampEyeBloom(ctx) { if (BLOOM.eyeCtx !== ctx) { const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, 1); gr.addColorStop(0, 'rgba(143,227,255,.75)'); gr.addColorStop(.45, 'rgba(143,227,255,.3)'); gr.addColorStop(1, 'rgba(143,227,255,0)'); BLOOM.eyeCtx = ctx; BLOOM.eye = gr; } return BLOOM.eye; } // the eyes' bloom: the glass's hue (SKULL_CLAMP.look.glass), no white core // one unit radial gradient per canvas, made once (no per-frame allocation)
 function clampBloom(ctx) { if (BLOOM.ctx !== ctx) { const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, 1); gr.addColorStop(0, 'rgba(220,250,255,.9)'); gr.addColorStop(.35, 'rgba(143,227,255,.45)'); gr.addColorStop(1, 'rgba(143,227,255,0)'); BLOOM.ctx = ctx; BLOOM.g = gr; } return BLOOM.g; }
 const DOME = { chest: .8, radius: .62, height: .95 };
 function rampartDomeOverlay(ctx, g, now) {

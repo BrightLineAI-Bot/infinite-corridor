@@ -72,7 +72,7 @@ export const SKULL_CLAMP = f({
   pools: f({ flashes: 16, chains: 6 }),
   look: f({
     iron: '#3c3a3f', ironLit: '#77737a', ironDark: '#1d1c20', bolt: '#a9a2a6', glass: '#8fe3ff', glassDeep: '#2f6f9a', glassLit: '#e6fbff',
-    eye: '#bff4ff', beam: '#8fe3ff', beamCore: '#ffffff', wave: '#b9a6ff', pulse: '#7fd8ff', quake: '#c9b0ff',
+    eye: '#8fe3ff' /* the glass's hue (Tim, 2026-12-19: her eyes shine with the crystal's light) */, beam: '#8fe3ff', beamCore: '#ffffff', wave: '#b9a6ff', pulse: '#7fd8ff', quake: '#c9b0ff',
     ring: f({ track: '#121a20', small: '#b9e8ff', medium: '#b9a6ff', full: '#ffffff' }),
     note: f({ weapon: '#e0b45c', clamp: '#8fe3ff' }),
   }),

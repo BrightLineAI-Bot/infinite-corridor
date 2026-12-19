@@ -246,3 +246,13 @@ test('Fault Line\'s HUD: the charge on the shield bar (main.ts), the Shatter dra
   assert.ok(v.includes("q.kind === 'shatter'") && cv.includes("q.kind === 'shatter'"));
   void ensureRampartStaff;
 });
+
+test('her eyes glow in the thoughtglass\'s own hue (Tim, 2026-12-19), dimmer than the glass; the Ascetic\'s head keeps the body\'s skin', async () => {
+  const { CLAMP_HEAD_LOOK } = await import('../src/skull-clamp-model.ts'); const { CLAMP_VIEW } = await import('../src/skull-clamp-view.ts');
+  const C = CLAMP_HEAD_LOOK.colors, G = CLAMP_HEAD_LOOK.glow;
+  assert.equal(C.eye, C.glass, 'Close View: the eyes are the glass\'s colour'); assert.ok(G.eye > 1 && G.eye < G.glass, 'they glow, but the glass stays the brightest thing on the head');
+  assert.equal(C0.look.eye, C0.look.glass, 'Standard View: the same'); assert.equal(parseInt(C0.look.glass.slice(1), 16), C.glass, 'both views share one hue');
+  assert.ok(CLAMP_VIEW.eyePulseMs > 0);
+  const { readFileSync } = await import('node:fs'); const gl = readFileSync(new URL('../src/close-view-hero-gl.ts', import.meta.url), 'utf8');
+  assert.match(gl, /u_body>5\.5\) return v_class==4\?[^;]*asceticHeadSkin\(\)/, 'u_body 6: the head and hair in the body\'s tone, the lenses dark');
+});
