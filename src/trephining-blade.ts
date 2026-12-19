@@ -89,6 +89,9 @@ export const TREPHINING_BLADE = f({
     bleedTaken: .5,
     frenzy: f({ per: .04, stacks: 5, seconds: 3, decay: .5 }),
     overflow: f({ perKill: .05, cap: .15, hold: 2, fade: .01 }),
+    // presentation only (2026-12-18 polish): how an ampoule's burst looks where it ends (`reach`: a foe or wall this close counts),
+    // and how long Overflow's drink flows
+    burst: f({ reach: .45, drinkLife: .6, foe: f({ r: 1.15, life: .5, z: .62 }), wall: f({ r: .95, life: .45, z: .45 }), end: f({ r: .9, life: .45, z: .06 }) }),
   }),
   pools: f({ veins: 8, hits: 8 }),
   look: f({
@@ -142,7 +145,7 @@ export function bladeState(game) {
     threads: Array.from({ length: B.awakened.threads }, newThread),
     bleeds: Array.from({ length: B.kindled.bleeds }, newBleed),
     puddles: Array.from({ length: S.puddle.pool }, newPuddle),
-    flashes: Array.from({ length: 10 }, () => ({ life: 0, max: 1, kind: '', x: 0, y: 0, r: 0 })),
+    flashes: Array.from({ length: 10 }, () => ({ life: 0, max: 1, kind: '', x: 0, y: 0, r: 0, z: 0, dx: 0, dy: 0 })), // z, dx, dy: where and which way a burst or a drink went (presentation)
     stats: { paid: 0, reclaimed: 0, crescents: 0, splits: 0, wards: 0, undertows: 0, kindled: 0, perfects: 0, threads: 0, snaps: 0, bleedTicks: 0, ampoules: 0, puddles: 0, overflow: 0, frenzy: 0, noBlood: 0, absorbed: 0, refunds: 0, leechWounds: 0, leechOwed: 0, wounded: 0 },
   });
 }
@@ -174,9 +177,9 @@ export function liveBlade(game) {
   for (const q of K.flashes) if (q.life > 0) n.flashes++;
   return n;
 }
-function flash(K, kind, x, y, r, life = .4) {
+function flash(K, kind, x, y, r, life = .4, z = 0, dx = 0, dy = 0) {
   let s = K.flashes[0]; for (const q of K.flashes) { if (!(q.life > 0)) { s = q; break; } if (q.life < s.life) s = q; }
-  s.life = life; s.max = life; s.kind = kind; s.x = x; s.y = y; s.r = r;
+  s.life = life; s.max = life; s.kind = kind; s.x = x; s.y = y; s.r = r; s.z = z; s.dx = dx; s.dy = dy; return s;
 }
 const hittable = (e) => !!e && !e.dead && !e.untargetable && !e.hidden && !unharmablePerson(e) && Number(e.hp) > 0;
 const bodyR = (e) => Math.max(.28, Number(e?.bodyRadius) || .38);
@@ -390,6 +393,7 @@ export function injectorShot(game, shot) {
   take(game, cost, true); shot.ampoule = true; shot.pierce = 0; K.stats.ampoules++; return true;
 }
 const whereOf = (game) => (typeof game.orreryWhere === 'function' ? game.orreryWhere() : '');
+const blockedAt = (game, x, y) => { const M = game?.map, n = M?.tiles?.length || 0, W = M?.width || Math.round(Math.sqrt(n)) || 0, tx = Math.floor(x), ty = Math.floor(y); if (!W || tx < 0 || ty < 0 || tx >= W) return false; const t = M.tiles[ty * W + tx]; return !!t && !!t.blocked; };
 // An ampoule's shot ended (it struck a foe, met a wall or ran its range: game.ts): it bursts into a puddle where it stopped.
 export function injectorBurst(game, shot) {
   const K = bladeState(game), x = Number(shot?.x), y = Number(shot?.y); if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
@@ -397,7 +401,12 @@ export function injectorBurst(game, shot) {
   let p = null; for (const q of K.puddles) if (q.on && Math.hypot(q.x - x, q.y - y) <= S.puddle.merge) { p = q; break; }
   if (!p) { p = K.puddles[0]; for (const q of K.puddles) { if (!q.on) { p = q; break; } if (q.left < p.left) p = q; } p.age = 0; p.seed = (++K.seq * 1.618) % 6.283; }
   p.on = true; p.x = x; p.y = y; p.left = S.puddle.life; p.r = S.puddle.radius; K.stats.puddles++;
-  flash(K, 'ampoule', x, y, .9, .35); return p;
+  // the burst's look (presentation): on a foe it splashes up its body and is larger, on a wall it splashes back off it, at the end
+  // of its range it bursts on the ground (S.burst)
+  const m = Math.hypot(Number(shot.dx) || 0, Number(shot.dy) || 0) || 1, ux = (Number(shot.dx) || 0) / m, uy = (Number(shot.dy) || 0) / m;
+  let at = 'end'; for (const e of game.enemies || []) if (e && Math.hypot(fx(e) - x, fy(e) - y) <= bodyR(e) + S.burst.reach) { at = 'foe'; break; }
+  if (at === 'end' && blockedAt(game, x + ux * S.burst.reach, y + uy * S.burst.reach)) at = 'wall';
+  const B2 = S.burst[at]; flash(K, 'ampoule', x, y, B2.r, B2.life, B2.z, ux, uy); return p;
 }
 // A hit of hers landed on `e` (game.ts landHit): Frenzy when it stands in a puddle.
 export function bladeLandHit(game, e, now) {
@@ -408,6 +417,7 @@ export function bladeLandHit(game, e, now) {
 export function bladeFoeFell(game, e) {
   const K = game?.blade; if (!K || !inPuddle(game, e)) return false;
   const O = S.overflow; K.overflow.ward = Math.min(maxHp(game) * O.cap, K.overflow.ward + maxHp(game) * O.perKill); K.overflow.hold = O.hold; K.stats.overflow++;
+  flash(K, 'drink', fx(e), fy(e), .5, S.burst.drinkLife, .55); // presentation: the puddle's blood drinks up into her shield
   game.message = B.messages.overflow; return true;
 }
 

@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1326 (this merge, #1003); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1327 (this merge, #1004); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1327 | Claude | claude/injector-polish / #1004 | The Injector, polished (presentation only) | Merging. |
 | 1326 | Claude | claude/nimbus / #1003 | The Nimbus | Merged (#1003); preview follows. |
 | 1325 | Claude | claude/hunt-guard / #1002 | The hunt board: only real creatures are hunted | Merged (#1002); preview follows. |
 | 1324 | Claude | claude/hunt-board / #1001 | The hunt board | Merged (#1001); preview follows. |
