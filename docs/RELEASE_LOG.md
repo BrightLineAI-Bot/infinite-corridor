@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1329 (this merge, #1006); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1330 (this merge, #PR); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1330 | Claude | claude/rampart-staff | The Rampart Staff (Defense kit, phase 1) | Merging. |
 | 1329 | Claude | claude/nimbus-quest / #1006 | The Nimbus: a lead you earn | Merged (#1006); preview follows. |
 | 1328 | Claude | claude/nimbus-find / #1005 | The Nimbus is found in the world | Merged (#1005); preview follows. |
 | 1327 | Claude | claude/injector-polish / #1004 | The Injector, polished (presentation only) | Merging. |
