@@ -14,9 +14,9 @@
 // tree of stone and leaf), flying tiles, the upheaval's heaving tiles, the Engine Worm (ceramic plates over sinew, ribs and
 // cables, a glowing core; overgrown with moss and roots under Earth Mother), its sweeping beam, the cables' and roots' snaking
 // lines, seeds, rocks, briars and flashes. Reduced motion keeps every form, still.
-import { ARCHITECTS_COMPASS as C, wormPhase, wormPoint, wormBeamAngle, cablePoint, compassLift, compassBands } from './architects-compass.js?v=r1332-d8ed5633b024';
-import { chargeRingSpec, ringFromBands, drawChargeRing, windowOf, CHARGE_RING_PASS } from './charge-ring.js?v=r1332-d8ed5633b024'; // the shared charge ring (2026-12-16)
-import { LIFT_PER_LEVEL } from './landscape.js?v=r1332-d8ed5633b024';
+import { ARCHITECTS_COMPASS as C, wormPhase, wormPoint, wormBeamAngle, cablePoint, compassLift, compassBands } from './architects-compass.js?v=r1335-35ffc2cb754c';
+import { chargeRingSpec, ringFromBands, drawChargeRing, windowOf, CHARGE_RING_PASS } from './charge-ring.js?v=r1335-35ffc2cb754c'; // the shared charge ring (2026-12-16)
+import { LIFT_PER_LEVEL } from './landscape.js?v=r1335-35ffc2cb754c';
 
 const f = Object.freeze;
 export const COMPASS_LOOK = f({

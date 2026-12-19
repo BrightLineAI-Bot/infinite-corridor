@@ -15,9 +15,9 @@
 //   unchanged, and a reload rolls the same kill the same way.
 // Save: save.relicDrops = { v, dropped } (additive at schema 14; ensureRelicDrops from freshSave and migrateSave). `dropped`
 // numbers the dropped pieces' ids; a later version is kept as it is and drops nothing here.
-import { rng } from './random.js?v=r1332-d8ed5633b024';
-import { normalizeSockets } from './glyphs.js?v=r1332-d8ed5633b024';
-import { AFFIX_POOLS, ITEM_TIERS, LATE_UPGRADE, REFINEMENT, describeAffixes, isMoonbeam, itemCap, normalizeItemUpgrade, rankPower, rollAffixValue } from './items.js?v=r1332-d8ed5633b024';
+import { rng } from './random.js?v=r1335-35ffc2cb754c';
+import { normalizeSockets } from './glyphs.js?v=r1335-35ffc2cb754c';
+import { AFFIX_POOLS, ITEM_TIERS, LATE_UPGRADE, REFINEMENT, describeAffixes, isMoonbeam, itemCap, normalizeItemUpgrade, rankPower, rollAffixValue } from './items.js?v=r1335-35ffc2cb754c';
 
 const f = Object.freeze;
 // All the numbers. The reasoning (Tim's framing: "most drops are lower than my upgraded weapons; world bosses can drop near my
@@ -71,6 +71,7 @@ export function ensureRelicDrops(save) {
 const GUARDIAN_ROLES = new Set(['gateWarden', 'objectiveGuardian', 'wingMiniboss', 'finalBoss', 'skyland', 'seedRealmHeart', 'canyonWarden']);
 export function relicDropClass(e) {
   if (!e || e.summonedBy || e.illusion || e.astralCompanionOf || e.ambient || e.noRewards || e.respawned || e.fracReinforcement || e.thrallReinforce || e.farArraySummon || e.domainReinforcement) return null;
+  if (e.octopus) return 'elite'; // the Aeromantle (great-octopus.ts): a world beast of the pool at the Foundry Bailiffs' power, so their class of drop
   if (e.worldBeast || e.questingBeast || e.stalker || e.worldBoss || e.farArrayBoss === 'listener' || e.pentFinaleBeast) return 'worldBeast';
   if (e.boss || e.pentBoss || e.marginWarden || e.fracWarden || e.mireHeart || e.deepLair || (e.dungeonRole && GUARDIAN_ROLES.has(e.dungeonRole)) || e.kind === 'hollowMarshal' || e.packGuardian) return 'boss';
   if (e.gatePredator || e.kind === 'gateRevenant' || e.kind === 'riftColossus' || e.hordeOf || e.farArrayBoss) return 'rift';

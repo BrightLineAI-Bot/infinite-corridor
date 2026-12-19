@@ -7,17 +7,19 @@
 // Release 263: guardians and world beasts leave their creature's Echo by chance (ECHO_DROPS); ordinary kills do not.
 //
 // Data lives in ECHOES; the Game calls echoEvent() at its trigger points and tickEchoes() every frame.
-import { QUEEN_ECHO, queenEtch } from "./machine-queen.js?v=r1332-d8ed5633b024"; // the Machine Queen's Echo (Tim, 2026-12-04)
-import { COBRA_ECHO } from "./king-cobra.js?v=r1332-d8ed5633b024"; // the King Cobra's Echo (Tim, 2026-12-05)
-import { SUN_ECHO } from "./sun-titan.js?v=r1332-d8ed5633b024"; // the Sun Titan's Echo, the Nova Lion (Tim, 2026-12-06)
-import { MIMIC_ECHO } from "./mimic-eye.js?v=r1332-d8ed5633b024"; // the Mimic Eye's Echo (Tim, 2026-12-06)
-import { unharmablePerson } from "./townsfolk.js?v=r1332-d8ed5633b024"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { rng } from "./random.js?v=r1332-d8ed5633b024";
-import { latticeEchoes, toggleLatticeSlot } from "./transit-lattice.js?v=r1332-d8ed5633b024";
-import { ENCUMBERED } from "./hit-cast-passives.js?v=r1332-d8ed5633b024"; // Maw's Hunger: a pull with no damage of its own (Tim, 2026-11-19)
-import { BEAST_PASSIVES, BEAST_PASSIVE_TEXT, BEAST_SLAIN_KEYS } from "./beast-passives.js?v=r1332-d8ed5633b024"; // the lesser beasts' passives (Tim, 2026-12-12)
-import { CIRCUIT_ECHO_ID, CIRCUIT_ECHO } from "./bruisers.js?v=r1332-d8ed5633b024"; // the Foundry Bailiffs' Echo, Closed Circuit (Tim, 2026-12-12)
-import { LIMBS_ECHO_ID, LIMBS_ECHO } from "./lemurs.js?v=r1332-d8ed5633b024"; // the lemurs' Echo, Borrowed Limbs (2026-12-16)
+import { QUEEN_ECHO, queenEtch } from "./machine-queen.js?v=r1335-35ffc2cb754c"; // the Machine Queen's Echo (Tim, 2026-12-04)
+import { COBRA_ECHO } from "./king-cobra.js?v=r1335-35ffc2cb754c"; // the King Cobra's Echo (Tim, 2026-12-05)
+import { SUN_ECHO } from "./sun-titan.js?v=r1335-35ffc2cb754c"; // the Sun Titan's Echo, the Nova Lion (Tim, 2026-12-06)
+import { MIMIC_ECHO } from "./mimic-eye.js?v=r1335-35ffc2cb754c"; // the Mimic Eye's Echo (Tim, 2026-12-06)
+import { unharmablePerson } from "./townsfolk.js?v=r1335-35ffc2cb754c"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { rng } from "./random.js?v=r1335-35ffc2cb754c";
+import { latticeEchoes, toggleLatticeSlot } from "./transit-lattice.js?v=r1335-35ffc2cb754c";
+import { ENCUMBERED } from "./hit-cast-passives.js?v=r1335-35ffc2cb754c"; // Maw's Hunger: a pull with no damage of its own (Tim, 2026-11-19)
+import { BEAST_PASSIVES, BEAST_PASSIVE_TEXT, BEAST_SLAIN_KEYS } from "./beast-passives.js?v=r1335-35ffc2cb754c"; // the lesser beasts' passives (Tim, 2026-12-12)
+import { CIRCUIT_ECHO_ID, CIRCUIT_ECHO } from "./bruisers.js?v=r1335-35ffc2cb754c"; // the Foundry Bailiffs' Echo, Closed Circuit (Tim, 2026-12-12)
+import { LIMBS_ECHO_ID, LIMBS_ECHO } from "./lemurs.js?v=r1335-35ffc2cb754c"; // the lemurs' Echo, Borrowed Limbs (2026-12-16)
+import { PAYLOAD_ECHO_ID, PAYLOAD_ECHO } from "./sky-whale.js?v=r1335-35ffc2cb754c"; // Thunderbelly's Echo, Payload Bay (Tim, 2026-12-18)
+import { EIGHT_MINDS, EIGHT_MINDS_ECHO } from "./great-octopus.js?v=r1335-35ffc2cb754c"; // the Aeromantle's Echo, Eight Minds (Tim, 2026-12-18)
 
 export const ECHO_VERSION = 1;
 export const NOTCHES = 3;
@@ -189,6 +191,14 @@ ECHOES[CIRCUIT_ECHO_ID] = { ...CIRCUIT_ECHO };
 // The lemurs (2026-12-16; lemurs.ts BORROWED_LIMBS, lemur-echo.ts): an on-hit Echo, melee hits only; given when the last of a troupe falls
 // (lemur-hooks.ts lemurSlain), or on load for a troupe paid before (grantSlainEchoes). Its id is the pack kind's own (one Echo a pack creature).
 ECHOES[LIMBS_ECHO_ID] = { ...LIMBS_ECHO };
+// Thunderbelly (Tim, 2026-12-18; sky-whale.ts PAYLOAD_BAY, sky-whale-echo.ts): a hybrid's on-hit Echo. Its id is the whale's own world-beast
+// id, so it is certain on its first fall (echoDrop: a world beast) and caught up on load for a whale slain before (grantSlainEchoes reads
+// save.worldBeasts). Spells load the weapon; weapon and tool hits hurry the spells.
+ECHOES[PAYLOAD_ECHO_ID] = { ...PAYLOAD_ECHO };
+// The Aeromantle (Tim, 2026-12-18; great-octopus.ts EIGHT_MINDS): a passive Echo with no trigger of its own: while set, items.ts
+// scalingRanks reads it (eightMindsRanks). Its id is the world beast's (and the pack kind's), so it is taken as every world beast's is:
+// certain on the first fall (`certain`, echoDrop; a hatch-born one too), or on load for an octopus slain before (grantSlainEchoes).
+ECHOES[EIGHT_MINDS.id] = { ...EIGHT_MINDS_ECHO };
 for (const [id, P] of Object.entries(BEAST_PASSIVES)) ECHOES[id] = { name: P.name, cost: P.cost, trigger: P.trigger, module: P.key, creature: P.creature, passive: true, text: BEAST_PASSIVE_TEXT[id] };
 // Stegosaur's Grip, the wall cling (game.ts wallCling*). A jump pushed into a vertical surface (a solid tile, a house's wall, or
 // ground 2 or more levels above the jump) holds there; the stick held into the wall, or let go, keeps the hold (no time limit, as

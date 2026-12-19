@@ -8,15 +8,15 @@
 // and re-exports AERIAL and RIFT_FLASH. This module never imports game.ts and holds no state: `riftAim`, `riftPress`,
 // `riftAimMark`, `riftFlashAt`, `_riftArm`, `_riftTarget`, `_riftAhead`, `castAction`, `aerialCasts`, `fall` and `glide` stay
 // on the Game. game.ts locals reach it as Game methods: armorBonus (armorGlyphBonus), tesseractHarm.
-import { mireUnder, mirePress } from "./beast-passive-run.js?v=r1332-d8ed5633b024"; // Mire Walk (Tim, 2026-12-12)
-import { ACTION_MOTION } from "./action-motion.js?v=r1332-d8ed5633b024";
-import { ALT_PASSIVES, makeRoomForSkill, RIFT_AIM, RIFT_AIM_PLAY, aerialChargesNow, aerialStepBlocked, altChosen, riftAimResolve, riftStep, riftStepAimed, riftStepReady, skillDurationScale } from "./constellation.js?v=r1332-d8ed5633b024";
-import { APERTURE_SKILLS, skillRank } from "./items.js?v=r1332-d8ed5633b024";
-import { CASTABLES, SLOT_ACTIONS, availableCastables, pairingMods, slotLabel, slotTool, slotted, toggleLantern } from "./spell-slots.js?v=r1332-d8ed5633b024";
-import { closeViewAimYaw } from "./close-view.js?v=r1332-d8ed5633b024";
-import { edgeArm } from "./hit-cast-passives.js?v=r1332-d8ed5633b024";
-import { skillGlyphMods } from "./glyphs.js?v=r1332-d8ed5633b024";
-import { tileLiftScale } from "./landscape.js?v=r1332-d8ed5633b024";
+import { mireUnder, mirePress } from "./beast-passive-run.js?v=r1335-35ffc2cb754c"; // Mire Walk (Tim, 2026-12-12)
+import { ACTION_MOTION } from "./action-motion.js?v=r1335-35ffc2cb754c";
+import { ALT_PASSIVES, makeRoomForSkill, RIFT_AIM, RIFT_AIM_PLAY, aerialChargesNow, aerialStepBlocked, altChosen, riftAimResolve, riftStep, riftStepAimed, riftStepReady, skillDurationScale } from "./constellation.js?v=r1335-35ffc2cb754c";
+import { APERTURE_SKILLS, skillRank } from "./items.js?v=r1335-35ffc2cb754c";
+import { CASTABLES, SLOT_ACTIONS, availableCastables, pairingMods, slotLabel, slotTool, slotted, toggleLantern } from "./spell-slots.js?v=r1335-35ffc2cb754c";
+import { closeViewAimYaw } from "./close-view.js?v=r1335-35ffc2cb754c";
+import { edgeArm } from "./hit-cast-passives.js?v=r1335-35ffc2cb754c";
+import { skillGlyphMods } from "./glyphs.js?v=r1335-35ffc2cb754c";
+import { tileLiftScale } from "./landscape.js?v=r1335-35ffc2cb754c";
 
 export const RIFT_FLASH = .6; // release 519: seconds an instant Rift Step lights its button
 // Aerial Step (moved from game.ts, where the fall code reads it): its two messages.
@@ -100,7 +100,7 @@ export function castSlot(game, slot, now = game.lastUpdateNow || 0, moving = fal
   if (!c) { game.message = `Slot ${slotLabel(slot)} is empty — fill it in the Arcanum.`; return false; }
   if (mireUnder(game)) return mirePress(game, c.id, now); // Mire Walk (beast-passive-run.ts): under the ground the Aegis surfaces her; nothing else is cast
   if (c.kind !== "skill" && game.penned(now)) return false; // release 697 (Tim: "you should be able to use items" in a pen): only spells are refused there
-  game.castAction = SLOT_ACTIONS[slot] || "spell"; try { return game.castCost(c.kind === "skill" ? game.activateApertureSkill(c.id) : game.castSpell(c.id)); } finally { game.castAction = null; } // release 417: the button a held Shadow Clone listens to
+  game.castAction = SLOT_ACTIONS[slot] || "spell"; try { return castNote(game, c, game.castCost(c.kind === "skill" ? game.activateApertureSkill(c.id) : game.castSpell(c.id)), now); } finally { game.castAction = null; } // release 417: the button a held Shadow Clone listens to
 }
 // A Tesseract's castHarm: health lost with each cast that answers (never below TESSERACTS.harmFloor). Returns the cast's result.
 export function castCost(game, ok) { if (ok) game.tesseractHarm(game.armorBonus().castHarm); return ok; }
@@ -108,8 +108,11 @@ export function castKey(game, key) {
   const c = CASTABLES[key]; if (!c || !availableCastables(game.save).includes(key)) { game.message = "Not learned yet."; return false; }
   if (mireUnder(game)) return mirePress(game, c.id); // Mire Walk
   if (c.kind !== "skill" && game.penned(game.lastUpdateNow || 0)) return false; // release 697
-  return game.castCost(c.kind === "skill" ? game.activateApertureSkill(c.id) : game.castSpell(c.id));
+  return castNote(game, c, game.castCost(c.kind === "skill" ? game.activateApertureSkill(c.id) : game.castSpell(c.id)));
 }
+// The Skull Clamp (skull-clamp.ts): with the Ascetic's Headdress as her primary, a spell she casts from her own press is a ◆ note
+// (one a cast; an Echo copy or an auto-cast never comes through here). Returns the cast's result unchanged.
+function castNote(game, c, ok, now = game.lastUpdateNow || 0) { if (ok && c?.kind !== "skill" && typeof game.clampSpellNote === "function") game.clampSpellNote(now); return ok; }
 // Release 874's fixed utility button is slot D (2026-11-15): it does what D holds, as A, B and C do theirs. Build and the
 // Robot or Drone answer exactly as the utility button did (pressBuild with `moving`, pressFrame).
 export function pressUtility(game, now = game.lastUpdateNow || 0, moving = false) { return game.castSlot("d", now, moving); }

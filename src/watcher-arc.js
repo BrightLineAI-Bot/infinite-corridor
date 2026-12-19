@@ -26,15 +26,15 @@
 // Save: save.watcher = { v, key: null | { from }, wards: [ward ids, in the order cut] } (additive, schema 14; ensureWatcher in
 // freshSave and migrateSave; unknown fields kept). The beats read what is already kept (the Journal, save.farArray, save.lore,
 // save.feats); the scenes use save.scenes (and its additive `waiting` list). Pure rules: no DOM, nothing per frame.
-import { queueOrWaitScene, SCENE_DEFINITIONS } from "./scenes.js?v=r1332-d8ed5633b024";
-import { bellsRung, BELLS } from "./bells.js?v=r1332-d8ed5633b024";
-import { pagesFound } from "./torn-pages.js?v=r1332-d8ed5633b024";
-import { READING_ORDER } from "./lore.js?v=r1332-d8ed5633b024";
-import { secondDone, secondFound } from "./second-wayfarer.js?v=r1332-d8ed5633b024";
-import { threadsDone, threadsStarted } from "./threads.js?v=r1332-d8ed5633b024";
-import { THREAT_SIGIL, watcherFellings } from "./stages.js?v=r1332-d8ed5633b024";
-import { MANTLE_SKIN, grantSkin, ownsSkin } from "./cosmetics.js?v=r1332-d8ed5633b024"; // step 10: the Watcher's Mantle, a story skin in the Wardrobe
-import { hashSeed } from "./random.js?v=r1332-d8ed5633b024";
+import { queueOrWaitScene, SCENE_DEFINITIONS } from "./scenes.js?v=r1335-35ffc2cb754c";
+import { bellsRung, BELLS } from "./bells.js?v=r1335-35ffc2cb754c";
+import { pagesFound } from "./torn-pages.js?v=r1335-35ffc2cb754c";
+import { READING_ORDER } from "./lore.js?v=r1335-35ffc2cb754c";
+import { secondDone, secondFound } from "./second-wayfarer.js?v=r1335-35ffc2cb754c";
+import { threadsDone, threadsStarted } from "./threads.js?v=r1335-35ffc2cb754c";
+import { THREAT_SIGIL, watcherFellings } from "./stages.js?v=r1335-35ffc2cb754c";
+import { MANTLE_SKIN, grantSkin, ownsSkin } from "./cosmetics.js?v=r1335-35ffc2cb754c"; // step 10: the Watcher's Mantle, a story skin in the Wardrobe
+import { hashSeed } from "./random.js?v=r1335-35ffc2cb754c";
 
 // Step 10 (watcher-reopen.ts): how many times the eye has opened again (save.watcher.reopened), and the eye open (or last open) now:
 // the last reopened eye's section, else the first (save.watcher.target).

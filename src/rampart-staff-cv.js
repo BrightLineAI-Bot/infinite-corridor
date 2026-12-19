@@ -9,8 +9,8 @@
 // is open, the Riposte's star, Groundswell's and Stonewake's expanding amber rings, the Keynote's pale ring. The cracks and the
 // fissures are the ground pass's (rampart-staff-view.ts drawRampartGround; Close View captures it into its floor).
 // Reduced motion holds every turn and pulse still and uses fewer slots.
-import { RAMPART_STAFF as R, riposteOpen } from './rampart-staff.js?v=r1332-d8ed5633b024';
-import { swingIndicator } from './melee-swing.js?v=r1332-d8ed5633b024';
+import { RAMPART_STAFF as R, riposteOpen } from './rampart-staff.js?v=r1335-35ffc2cb754c';
+import { swingIndicator } from './melee-swing.js?v=r1335-35ffc2cb754c';
 
 const f = Object.freeze;
 const hexRgb = (h) => { const n = parseInt(String(h).slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
@@ -85,6 +85,7 @@ export function rampartEffectPlan(game, reduce = false, tier = 'balanced', nowMs
   for (const q of K.flashes) { if (!(q.life > 0)) continue; const u = 1 - q.life / q.max, k = reduce ? 1 : u;
     if (q.kind === 'riposte') put('star', q.x, q.y, .8, reduce ? 0 : u * 1.5, q.r * (.6 + .6 * k), q.r * (.6 + .6 * k), 1, 1 - u);
     else if (q.kind === 'break') { for (let i = 0; i < (reduce ? 4 : 8); i++) { const a = i * 2.39, d = B.radius * (1 + 1.4 * k); put('shard', q.x + Math.cos(a) * d, q.y + Math.sin(a) * d, B.z + (1 - u) * .5 - u * .4, a, 1.4, 1.4, 1.4, 1 - u); } }
+    else if (q.kind === 'shatter') { put('ringPale', q.x, q.y, .06, 0, q.r * (.25 + .85 * k), q.r * (.25 + .85 * k), 1.2, .95 * (1 - u)); for (let i = 0; i < (reduce ? 4 : 8); i++) { const a = i * 2.39, d = q.r * (.3 + .8 * k); put('shard', q.x + Math.cos(a) * d, q.y + Math.sin(a) * d, B.z + (1 - u) * .3, a, 1.6, 1.6, 1.6, 1 - u); } } // Fault Line's Shatter
     else if (q.kind === 'restore' || q.kind === 'guard') put('ringPale', q.x, q.y, .05, 0, q.r * (1.2 - .4 * k), q.r * (1.2 - .4 * k), 1, .8 * (1 - u));
     else put(q.kind === 'keynote' ? 'ringPale' : 'ring', q.x, q.y, .04, 0, q.r * (.35 + .65 * k), q.r * (.35 + .65 * k), 1, .9 * (1 - u));
   }

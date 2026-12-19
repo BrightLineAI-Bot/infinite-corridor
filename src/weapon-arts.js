@@ -29,17 +29,17 @@
 // Transpose's seal: standing in it, all the Wayfarer's magic damage (MAGIC_DAMAGE_SOURCES: spells, Imbue, dodge bursts, the
 // Carbine and every magic tool, the Quandrix Staff) deals `spellDamage` more and she takes `damageTaken` more from every blow
 // (game.ts armorGlyphBonus reads transposeBonus; quandrixPower adds transposeMagic).
-import { unharmablePerson } from "./townsfolk.js?v=r1332-d8ed5633b024"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { latticePassives } from "./transit-lattice.js?v=r1332-d8ed5633b024";
-import { weaponKey } from "./items.js?v=r1332-d8ed5633b024";
-import { perfectLo, perfectHi } from "./glyphs.js?v=r1332-d8ed5633b024"; // Gathered Breath's wider perfect window (CHARGE_GLYPH.window)
-import { QUANDRIX } from "./quandrix-staff.js?v=r1332-d8ed5633b024";
-import { BREACH, CRIPPLE_CLONE, breachRelease } from "./drivers-whip.js?v=r1332-d8ed5633b024"; // the Driver's Whip's art and awakening (2026-11-29; its numbers live there)
-import { SKY_HAMMER, craterRelease, craterWrath } from "./sky-hammer.js?v=r1332-d8ed5633b024"; // the Sky Crash's art and awakening (2026-11-30; its numbers live there)
-import { ATLAS } from "./atlas-stone.js?v=r1332-d8ed5633b024"; // the Atlas Stone's art and awakening (2026-12-03; their numbers live there)
-import { drawTransposeSigil } from "./transpose-sigil.js?v=r1332-d8ed5633b024";
-import { drawRingBacking, CHARGE_RING_PASS } from "./charge-ring.js?v=r1332-d8ed5633b024"; // the shared ring's dark backing, and its last pass (2026-12-16) // Transpose's seal, drawn (2026-12-12)
-import { BROIL, EDGE } from "./sentinel-rig.js?v=r1332-d8ed5633b024"; // the Sentinel Rig's art and awakening (2026-11-30; their numbers live there)
+import { unharmablePerson } from "./townsfolk.js?v=r1335-35ffc2cb754c"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { latticePassives } from "./transit-lattice.js?v=r1335-35ffc2cb754c";
+import { weaponKey } from "./items.js?v=r1335-35ffc2cb754c";
+import { perfectLo, perfectHi } from "./glyphs.js?v=r1335-35ffc2cb754c"; // Gathered Breath's wider perfect window (CHARGE_GLYPH.window)
+import { QUANDRIX } from "./quandrix-staff.js?v=r1335-35ffc2cb754c";
+import { BREACH, CRIPPLE_CLONE, breachRelease } from "./drivers-whip.js?v=r1335-35ffc2cb754c"; // the Driver's Whip's art and awakening (2026-11-29; its numbers live there)
+import { SKY_HAMMER, craterRelease, craterWrath } from "./sky-hammer.js?v=r1335-35ffc2cb754c"; // the Sky Crash's art and awakening (2026-11-30; its numbers live there)
+import { ATLAS } from "./atlas-stone.js?v=r1335-35ffc2cb754c"; // the Atlas Stone's art and awakening (2026-12-03; their numbers live there)
+import { drawTransposeSigil } from "./transpose-sigil.js?v=r1335-35ffc2cb754c";
+import { drawRingBacking, CHARGE_RING_PASS } from "./charge-ring.js?v=r1335-35ffc2cb754c"; // the shared ring's dark backing, and its last pass (2026-12-16) // Transpose's seal, drawn (2026-12-12)
+import { BROIL, EDGE } from "./sentinel-rig.js?v=r1335-35ffc2cb754c"; // the Sentinel Rig's art and awakening (2026-11-30; their numbers live there)
 
 const enemyBodyRadius = (e) => Math.max(.28, Number(e?.bodyRadius) || .38); // combat.ts enemyBodyRadius, restated (a leaf)
 
@@ -286,6 +286,7 @@ export const MAGIC_DAMAGE_SOURCES = Object.freeze({
   "greatbow": "own", // the Greatbow: volleys, the marking arrow, rain, great arrows, fire and bleeds (greatbow.ts; game.ts greatbowPower)
   "benders-gourd": "own", // the Bender's Gourd: fists, Tide Fist, vortex ticks, clap, Tide Crash (game.ts gourdPower: meleePower, armor attack damage)
   "secondary-cloudfront": "spell-damage", // the Cloudfront's bolts, chains, puddles, pops and wave (game.ts cloudPower)
+  "secondary-skull-clamp": "spell-damage", // the Skull Clamp's psychic moves, Codas and refrain procs (game.ts clampPower)
   "mage-master": "spell-damage", // Mage Master's black mages: orbs, touch, great orbs' rings and the small burst (game.ts magePower)
   "transpose-seal": "own", // the seal's own burn (sealTickDamage): standing in it, the Wayfarer's buff reaches it as all her magic
 });

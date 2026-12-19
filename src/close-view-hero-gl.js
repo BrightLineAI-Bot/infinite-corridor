@@ -26,6 +26,7 @@ export const HERO_ASCETIC_SKIN = Object.freeze({
     cloth: Object.freeze([.52, .39, .25]), dark: Object.freeze([.3, .22, .14]) }),
   band: Object.freeze({ y0: 1.625, y1: 1.85, wave: .005, x: .335, folds: 26, slant: 1.2, edge: .018, knot: Object.freeze([.02, 1.69, .05]) }),
   tone: Object.freeze({ dark: Object.freeze([.5, .36, .27]), lit: Object.freeze([.73, .56, .42]), hollow: Object.freeze([.06, .012, 0]) }),
+  head: .94, // the head under the Skull Clamp: the body's tone a touch darker, so the face sits in the same light as the trunk (asceticHeadSkin)
   mottle: .07, ash: Object.freeze({ color: Object.freeze([.53, .5, .46]), legs: .5, feet: .55, arms: .18, patches: .16 }),
   ribs: Object.freeze({ y0: 1.37, step: .062, count: 6, curve: .9, x0: .045, x1: .31, ridge: .1, groove: .15, back: .28, far: .94 }),
   belly: Object.freeze({ y: 1.29, sigma: .06, x: .13, by: .12 }), spine: Object.freeze({ y0: 1.2, y1: 1.97, step: .065, r: .014, lift: .12, groove: .045, by: .12 }),
@@ -137,7 +138,7 @@ flat in int v_layer; flat in int v_class;
 uniform sampler2DArray u_hero; uniform float u_pass; uniform float u_alpha; uniform float u_powerSuit;
 uniform vec3 u_tint; uniform float u_hit; uniform vec3 u_sil; uniform vec4 u_water;
 uniform float u_female; // 1 for her body (close-view-hero.ts closeViewHeroBodyAsset), so a body look can dress her apart
-uniform float u_body; // a body skin's look (cosmetics.ts bodyLook().shade): 0 none, 1 Crystalline armour, 2 Wraith armour, 3 the Ascetic's Headdress, 4 Callow's suit, 5 the Likeness
+uniform float u_body; // a body skin's look (cosmetics.ts bodyLook().shade): 0 none, 1 Crystalline armour, 2 Wraith armour, 3 the Ascetic's Headdress, 4 Callow's suit, 5 the Likeness, 6 the Ascetic's body under the Skull Clamp (close-view.ts)
 vec3 g_facet; vec3 g_glint; // the crystal's flat facet normal (toward the eye) and its highlight, set in main() while u_body is on
 // Crystalline armour (cosmetics step 4): from the elbow down and the knee down (v_crystal, the forearm, hand, shin and foot skin
 // weights, so the crystal merges in smoothly where the skin blends) pale prismatic crystal over the source's painted shading, each flat
@@ -179,6 +180,12 @@ vec3 asceticSkin(vec3 c) {
   float bf; float b=asceticBand(v_bind,bf); // her chest band
   return mix(mix(skin,asceticCloth(fold,turn),w),asceticCloth(bf,turn),b);
 }
+// The head under the Skull Clamp (u_body 6): the body's own weathered tone and its turn, without the trunk's marks (the head mesh's
+// bind space is its own, so the body's rib, ash and wrap maps must not be read there: they had turned it a pale ash grey).
+vec3 asceticHeadSkin() {
+  float turn=clamp(dot(normalize(v_nrm),normalize(u_eye-v_pos)),0.0,1.0);
+  return (mix(${glv(HERO_ASCETIC_SKIN.tone.dark)},${glv(HERO_ASCETIC_SKIN.tone.lit)},smoothstep(.0,.8,turn))+${glv(HERO_ASCETIC_SKIN.tone.hollow)}*(1.0-turn)*(1.0-turn))*${glf(HERO_ASCETIC_SKIN.head)};
+}
 vec3 asceticGold(vec3 c) {
   if(v_class==4) return vec3(.10,.06,.02);
   float l=dot(c,vec3(.2126,.7152,.0722)), turn=clamp(dot(normalize(v_nrm),normalize(u_eye-v_pos)),0.0,1.0);
@@ -212,6 +219,7 @@ vec3 likenessGlaze(vec3 c) {
   return mix(glaze,vec3(.55,.06,.08),seam*.8);
 }
 vec3 wayfarerPalette(vec3 c) {
+  if(u_body>5.5) return v_class==4?vec3(.08,.06,.05):(v_layer==1||v_class==0)?asceticHeadSkin():asceticSkin(c); // the Ascetic's body under the Skull Clamp (6): the head and hair in the body's own weathered skin (no gold: the Clamp's iron and thoughtglass are its head); the source's lenses dark sockets, where the Clamp's eyes burn
   if(u_body>4.5) return likenessGlaze(c); // the Likeness
   if(u_body>3.5) return callowCloth(c); // Callow's suit
   if(u_body>2.5) return (v_class==4||v_layer==1||v_class==0)?asceticGold(c):asceticSkin(c); // the Ascetic's Headdress

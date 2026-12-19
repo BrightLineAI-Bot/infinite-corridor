@@ -17,8 +17,8 @@
 //
 // Save (additive, schema 14; watcher-arc.ts ensureWatcher, ensureMantleRecord): save.watcher.mantle = { ready: true, left (s on, 0 off), rest (s resting),
 // frozen: [{ x, y, damage }], throwIn, foldIn, seq } (each normalised; unknown fields kept). Pure rules: no DOM.
-import { WATCHER_ARC } from "./watcher-arc.js?v=r1332-d8ed5633b024"; // its numbers (WATCHER_ARC.mantle); the record is normalised there (ensureWatcher)
-import { MANTLE_SKIN, grantSkin, ownsSkin } from "./cosmetics.js?v=r1332-d8ed5633b024";
+import { WATCHER_ARC } from "./watcher-arc.js?v=r1335-35ffc2cb754c"; // its numbers (WATCHER_ARC.mantle); the record is normalised there (ensureWatcher)
+import { MANTLE_SKIN, grantSkin, ownsSkin } from "./cosmetics.js?v=r1335-35ffc2cb754c";
 
 const f = Object.freeze;
 export const WATCHER_MANTLE = f({
