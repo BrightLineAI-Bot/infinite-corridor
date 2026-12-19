@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1331 (this merge, #1008); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1332 (this merge, #1009); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1332 | Claude | claude/fire-clone-stride / #1009 | Flame clones read the hero's vertex data at its width | Merged (#1009); preview follows. |
 | 1331 | Claude | claude/ascetic-body / #1008 | The Ascetic body, refined (visual only) | Merging. |
 | 1330 | Claude | claude/rampart-staff / #1007 | The Rampart Staff (Defense kit, phase 1) | Merging. |
 | 1329 | Claude | claude/nimbus-quest / #1006 | The Nimbus: a lead you earn | Merged (#1006); preview follows. |

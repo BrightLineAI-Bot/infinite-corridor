@@ -22,6 +22,7 @@
 // still drawn). Low tier: fewer re-poses, no halo, tongues or drifting embers (the wings and the slam's flash stay). Without the
 // hero model or its GPU program, close-view.ts draws the clone as before (the lit hammer-stomp model, close-view-models.ts).
 import { createHeroPoseState, createHeroFrame, sampleCloseViewHero } from './close-view-hero.ts';
+import { HERO_STATIC_FLOATS } from './close-view-hero-gl.ts';
 import { bodyLook, heroGearSkin } from './cosmetics.ts';
 import { writeCloseViewHeroEquipment, writeCloseViewHeroKit, MODEL_FLOATS, HERO_EQUIPMENT_MAX_TRIANGLES, HERO_KIT_MAX_TRIANGLES } from './close-view-models.ts';
 
@@ -221,7 +222,7 @@ function prepare(gl, s, hero, asset) {
     const A = s.program.A, at = (name) => (A[name] !== undefined && A[name] >= 0 ? A[name] : -1);
     gl.bindVertexArray(s.vaoBody); gl.bindBuffer(gl.ARRAY_BUFFER, s.body); gl.bufferData(gl.ARRAY_BUFFER, H.pool * asset.vertexCount * 6 * 4, gl.DYNAMIC_DRAW);
     for (const [n, o] of [['a_pos', 0], ['a_nrm', 12]]) { const k = at(n); if (k >= 0) { gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, 3, gl.FLOAT, false, 24, o); } }
-    gl.bindBuffer(gl.ARRAY_BUFFER, hero.static); for (const [n, z, o] of [['a_uv', 2, 0], ['a_layer', 1, 8]]) { const k = at(n); if (k >= 0) { gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, z, gl.FLOAT, false, 16, o); } } // her uvs and texture layers (the hero's own static buffer)
+    gl.bindBuffer(gl.ARRAY_BUFFER, hero.static); for (const [n, z, o] of [['a_uv', 2, 0], ['a_layer', 1, 8]]) { const k = at(n); if (k >= 0) { gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, z, gl.FLOAT, false, HERO_STATIC_FLOATS * 4, o); /* the hero's static buffer layout (close-view-hero-gl.ts), never a literal: release 1331 widened it to 7 floats */ } } // her uvs and texture layers (the hero's own static buffer)
     { const k = at('a_col'); if (k >= 0) { gl.disableVertexAttribArray(k); gl.vertexAttrib3f(k, 0, 0, 0); } }
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, hero.indices);
     gl.bindVertexArray(s.vaoExtra); gl.bindBuffer(gl.ARRAY_BUFFER, s.extra); gl.bufferData(gl.ARRAY_BUFFER, H.pool * FIRE_CLONE_EXTRA_VERTICES * MODEL_FLOATS * 4, gl.DYNAMIC_DRAW);
