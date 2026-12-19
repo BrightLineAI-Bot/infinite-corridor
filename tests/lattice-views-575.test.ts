@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { latticePassiveGroups, PASSIVE_KEYS, BRANCH_IDS, BRANCHES, NODE_EFFECTS, ALT_PASSIVES } from '../src/constellation.ts';
-import { FIELD_KEYS, TOOL_FORM_KEYS } from '../src/lattice-fields.ts';
+import { FIELD_KEYS, TOOL_FORM_KEYS, GENERAL_FIELD_KEYS, FIELD_PASSIVES } from '../src/lattice-fields.ts';
 import { APERTURE_SKILLS } from '../src/items.ts';
 
 import { mainSource } from "./main-source.ts";
@@ -22,8 +22,8 @@ test('a skill holds its own modifier and capstones; what is always on is General
     for (const key of g.keys) assert.ok([b.mod, ...b.caps].some((n) => key === n.id || key === `${n.id}:alt`), `${key} belongs to ${bid}`);
   }
   assert.equal(byId.force.title, 'Force Channel'); assert.ok(byId.force.keys.includes('overflow:alt'), 'Wellspring sits under Force Channel');
-  for (const key of byId.general.keys) { const [id, alt] = key.split(':'); assert.equal(alt ? ALT_PASSIVES[id].kind : NODE_EFFECTS[id].kind, 'always'); }
-  assert.ok(byId.general.keys.includes('light-feet')); assert.deepEqual(byId.spells.keys, FIELD_KEYS); assert.deepEqual(byId.tools.keys, TOOL_FORM_KEYS);
+  for (const key of byId.general.keys) { const [id, alt] = key.split(':'); if (id === 'field') { assert.equal(FIELD_PASSIVES[alt].general, true, key); continue; } /* 2026-12-18: a general field passive (the Nimbus) */ assert.equal(alt ? ALT_PASSIVES[id].kind : NODE_EFFECTS[id].kind, 'always'); }
+  assert.ok(byId.general.keys.includes('light-feet')); assert.ok(byId.general.keys.includes('field:nimbus')); assert.deepEqual(byId.spells.keys, FIELD_KEYS.filter((k) => !GENERAL_FIELD_KEYS.includes(k))); assert.deepEqual(GENERAL_FIELD_KEYS, ['field:nimbus']); assert.deepEqual(byId.tools.keys, TOOL_FORM_KEYS);
 });
 
 test('the Lattice page has Passives, Echoes and All views, and folds that remember being open', () => {
