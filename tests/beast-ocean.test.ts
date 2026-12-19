@@ -15,7 +15,7 @@ import {
   worldBeastsLost, consumeVoidTerrain, applyVoidScars,
 } from '../src/world-beasts.ts';
 
-const MARINE_BEASTS = ['voidWalker', 'psychicCrystal', 'lightningGiant', 'mountainTurtle', 'wildStego']; // release 257: the Giant crosses the sea on its cloud; release 261: the Turtle walks it on ice
+const MARINE_BEASTS = ['voidWalker', 'psychicCrystal', 'lightningGiant', 'mountainTurtle', 'wildStego', 'greatOctopus']; // release 257: the Giant crosses the sea on its cloud; release 261: the Turtle walks it on ice
 const SIDES = { east: [1, 0], west: [-1, 0], north: [0, -1], south: [0, 1] };
 const at = (map, x, y) => map.tiles[y * 32 + x];
 const position = e => ({ x: e.x, y: e.y });
@@ -95,7 +95,7 @@ test('unrelated world beasts and their ordinary landing/LOS callbacks do not gai
   assert.equal(footprintOpen(map, 32, 15, 15), false); assert.equal(footprintSailable(map, 32, 15, 15), true);
   assert.equal(world.marineOpen(15, 15), true); assert.equal(world.marineTileOpen(15.5, 15.5), true);
   assert.equal(world.los({ kind: 'tremorWorm', x: 10, y: 12 }, { x: 17, y: 12 }), false);
-  for (const kind of WORLD_BEAST_IDS.filter(id => !MARINE_BEASTS.includes(id) && id !== "astralWorm")) {
+  for (const kind of WORLD_BEAST_IDS.filter(id => !MARINE_BEASTS.includes(id) && id !== "astralWorm" && id !== "skyWhale")) {
     const save = isolatedSave(); save.worldBeasts[kind].active = { rx: 12, ry: 8, tries: 0 };
     assert.equal(worldBeastFor(save, map, 12, 8), null, `${kind} still needs its original terrain`);
   }

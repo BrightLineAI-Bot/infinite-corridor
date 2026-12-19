@@ -357,10 +357,14 @@ const ECHO_HINTS = {
   foundryBailiffs: "Closed Circuit: melee hits wire foes; every fourth closes a current through them all.",
   // The lemurs (2026-12-16; lemurs.ts BORROWED_LIMBS): one Echo for felling the last of a troupe.
   lemur: "Borrowed Limbs: melee hits pluck an arm or a leg off a foe; three plucked, the next hit flings them.",
+  // Thunderbelly (Tim, 2026-12-18; sky-whale.ts PAYLOAD_BAY): its first fall, as every world beast's.
+  skyWhale: "Payload Bay: a spell loads homing rockets onto your next three hits; your hits trim spell cooldowns.",
+  // The Aeromantle (Tim, 2026-12-18; great-octopus.ts EIGHT_MINDS): its first fall.
+  greatOctopus: "Eight Minds: weapons, tools and skills also read your highest stat at 60%, when that is more.",
 };
 for (const [id, hint] of Object.entries(ECHO_HINTS)) {
   const parent = MINION_ECHOES[id] ? creatureOf(MINION_ECHOES[id]) : null, who = creatureOf(id), the = /^the /i.test(who) ? who.replace(/^The /, "the ") : `${/^[AEIOU]/.test(who) ? "an" : "a"} ${who}`;
-  const how = id === "triceratops" ? "The first kill of a hostile Triceratops" : id === "foundryBailiffs" ? "Felling the last of a trio of the Foundry Bailiffs" : id === "lemur" ? "Felling the last lemur of a troupe" : parent ? `The first kill of ${the}, once ${parent.replace(/^The /, "the ")} has fallen` : `The first kill of ${the}`;
+  const how = id === "triceratops" ? "The first kill of a hostile Triceratops" : id === "foundryBailiffs" ? "Felling the last of a trio of the Foundry Bailiffs" : id === "lemur" ? "Felling the last lemur of a troupe" : id === "greatOctopus" ? "The first fall of the Aeromantle, the great octopus" : parent ? `The first kill of ${the}, once ${parent.replace(/^The /, "the ")} has fallen` : `The first kill of ${the}`;
   add("echoes", `echo:${id}`, ECHOES[id]?.name, ["beastcaller"], ["F", how], W("F", null, "H", "A first kill, as today; a creature you have seen shows its Echo as rumoured"), hint, ECHO, `${how}.`, ["echo", id]);
 }
 
