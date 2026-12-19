@@ -269,3 +269,10 @@ test('Close View: the staff is always two-handed; each move samples a finite sha
   assert.ok(sampleStaffMove('slam', 0, {}).pitch > 1 && sampleStaffMove('slam', 1, {}).pitch < .1, 'raised, then brought down');
   const src = readFileSync(new URL('../src/close-view-player-presentation.ts', import.meta.url), 'utf8'); assert.match(src, /'rampart-staff': Object\.freeze\(\{ hand: 'left', scale: 1, grip: 'pike' \}\)/, 'held in both hands (the polearm frame)');
 });
+
+test('the shield takes a source strength (phase 2: the Skull Clamp alone grants half, capped at half)', async () => {
+  const { SHIELD_SOURCES, shieldStrength } = await import('../src/rampart-staff.ts');
+  const A = arena({ level: 80, stats: { Resolve: 341 } }), dr = characterStats(A.s).damageReduction, full = shieldMax(A.s, dr, A.s.maxHp);
+  assert.ok(near(shieldMax(A.s, dr, A.s.maxHp, SHIELD_SOURCES.clampAlone), full * .5, 1e-9)); assert.ok(shieldMax(A.s, dr, A.s.maxHp, .5) <= A.s.maxHp * R.shield.share * .5 + 1e-9);
+  assert.equal(shieldStrength(A.s), 1); assert.equal(shieldStrength(arena({ primary: fists(20) }).s), 0); assert.equal(shieldMax(A.s, dr, A.s.maxHp, 0), 0);
+});

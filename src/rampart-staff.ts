@@ -110,7 +110,13 @@ export const fortitude = (dr) => Math.min(R.fortitude.cap, R.fortitude.k * exces
 export const tenacity = (dr) => { const x = excessReduction(dr); return R.tenacity.max * x / (x + R.tenacity.knee); };
 // Her Resolve ranks above the soft cap: what the excess would take in Resolve, never more than the Resolve she has put in.
 export function excessRanks(save, dr) { const res = Math.max(0, Math.floor(Number(save?.stats?.Resolve) || 1) - 1); return Math.max(0, Math.min(res, excessReduction(dr) / R.rankShare)); }
-export function shieldMax(save, dr, hp = Number(save?.maxHp) || 60) { const n = excessRanks(save, dr); return Math.max(0, hp) * Math.min(R.shield.share, R.shield.share * n / (n + R.shield.knee)); }
+// `strength` (0..1): the share of the shield its source grants (shieldStrength). The cap scales with it, so a half source caps at half.
+export function shieldMax(save, dr, hp = Number(save?.maxHp) || 60, strength = 1) { const n = excessRanks(save, dr), k = Math.max(0, Math.min(1, Number(strength) || 0)); return Math.max(0, hp) * k * Math.min(R.shield.share, R.shield.share * n / (n + R.shield.knee)); }
+// What grants the Psionic Shield, and how much of it: the Rampart Staff in full. Phase 2 (Tim, 2026-12-18): the Skull Clamp grants
+// it too, at full strength with the staff and at `clampAlone` (half: about 17.5% of maximum health at the cap) without it; it adds
+// its row here and nothing else changes (the tick, the absorb chain and the HUD read only this).
+export const SHIELD_SOURCES = f({ staff: 1, clampAlone: .5 });
+export const shieldStrength = (save) => (rampartKit(save) ? SHIELD_SOURCES.staff : 0);
 // The staff's guard while a blow lands (game.ts damageTakenScale): the brace while she holds a charge, the Ironwood stance, set
 // each frame by tickRampart and cleared when the staff is put away. Keyed by the save (as Earth Resolve's guard is).
 export const RAMPART_GUARD = new WeakMap();
@@ -195,7 +201,7 @@ export const shieldBroken = (game) => (Number(game?.rampart?.shield?.broken) || 
 // `loss` health is about to be lost to blows this frame (after every layer, the Aegis and the parries): the shield takes what it can,
 // Ballast fills from what her defence turned aside and what the shield took. Returns what still gets through.
 export function rampartAbsorb(game, loss, now = 0) {
-  const K = game?.rampart; if (!K || !(loss > 0) || !rampartKit(game.save)) return loss;
+  const K = game?.rampart; if (!K || !(loss > 0) || !(shieldStrength(game.save) > 0)) return loss;
   const S = K.shield; let left = loss, took = 0;
   S.idle = tenetOn(game.save) ? R.tenet.idle : R.shield.idle; // struck: the refill waits
   if (S.hp > 0 && !(S.broken > 0)) {
@@ -308,8 +314,8 @@ export function tickRampart(game, dt, now) {
   if (guard < 1) RAMPART_GUARD.set(save, guard); else RAMPART_GUARD.delete(save);
   // The Psionic Shield.
   const S = K.shield; S.flash = Math.max(0, S.flash - dt); S.ripple = Math.max(0, S.ripple - dt);
-  S.max = kit ? shieldMax(save, drDerived(game), maxHp(game)) : 0;
-  if (!kit) { S.hp = 0; S.broken = 0; S.rebuild = 0; }
+  const grant = shieldStrength(save); S.max = grant > 0 ? shieldMax(save, drDerived(game), maxHp(game), grant) : 0;
+  if (!(grant > 0)) { S.hp = 0; S.broken = 0; S.rebuild = 0; }
   else if (S.broken > 0) { S.broken = Math.max(0, S.broken - dt); if (S.broken <= 0) { S.rebuild = R.shield.rebuild; } }
   else if (S.rebuild > 0) { S.rebuild = Math.max(0, S.rebuild - dt); S.hp = Math.min(S.max, S.hp + S.max / R.shield.rebuild * dt); if (S.rebuild <= 0 && S.max > 0) { game.message = R.messages.restored; flash(K, 'restore', centreX(game), centreY(game), 1, .5); } }
   else if (S.idle > 0) S.idle = Math.max(0, S.idle - dt);
@@ -341,7 +347,7 @@ export function restoreRampart(game, raw) {
   if (!raw || typeof raw !== 'object' || raw.v !== 1) return null;
   const K = rampartState(game), S = K.shield, s = raw.shield || {};
   K.ballast = num(raw.ballast, 0, R.tenet.max); K.hold = num(raw.hold, 0, R.ballast.hold); K.bucket = num(raw.bucket, 0, R.ballast.rate);
-  S.max = rampartKit(game.save) ? shieldMax(game.save, drDerived(game), maxHp(game)) : 0;
+  { const grant = shieldStrength(game.save); S.max = grant > 0 ? shieldMax(game.save, drDerived(game), maxHp(game), grant) : 0; }
   S.hp = num(s.hp, 0, Math.max(0, S.max)); S.idle = num(s.idle, 0, Math.max(R.shield.idle, R.tenet.idle)); S.broken = num(s.broken, 0, R.shield.breakCooldown); S.rebuild = num(s.rebuild, 0, R.shield.rebuild);
   const I = R.ironwood; K.stance = num(raw.stance, 0, I.seconds); K.perfect = num(raw.perfect, 0, Math.min(K.stance, I.perfect * R.tenet.widen * 2)); K.rebound = num(raw.rebound, 0, I.reboundSeconds);
   const cd = raw.cd || {}; K.cd.stance = num(cd.stance, 0, I.cooldown); K.cd.groundswell = num(cd.groundswell, 0, R.groundswell.cooldown); K.cd.stonewake = num(cd.stonewake, 0, R.stonewake.cooldown);
