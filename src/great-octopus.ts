@@ -29,7 +29,7 @@ export const isOctopus = (e) => e?.kind === OCTO_KIND;
 // the Stalker's; regional scaling is the world beasts' ramp (Wayfarer-tuned below ring 100, phased in to ring 150, Beast Torment on its
 // blows). It is not a world boss: no evasive springs, no boss pacing. Measured against the trio and the Stalker (the power table in
 // tests/great-octopus.test.ts): a fight about as long as theirs and about as much damage taken a second.
-export const OCTO_POWER = Object.freeze({ hpShare: 3.3, damageShare: 1.4, staggerResistance: .9, attackGap: .25 });
+export const OCTO_POWER = Object.freeze({ hpShare: 2.25, damageShare: 1.4, staggerResistance: .9, attackGap: .25 });
 
 // ---------------------------------------------------------------- the numbers (every move's own; the attack rows below)
 export const OCTO = Object.freeze({
@@ -43,6 +43,10 @@ export const OCTO = Object.freeze({
   // s of fighting, not within `gap` s of its last landing. It goes up sooner when she keeps out of its reach (`far` tiles for `farFor` s),
   // when it cannot reach her (`stuck` s of failed steps) and, wounded below `hurt` of its health, more often (gap × `hurtGap`).
   sky: Object.freeze({ time: 11, first: 10, gap: 22, far: 7.5, farFor: 3, stuck: 1.5, hurt: .5, hurtGap: .6, settle: 1.2, rise: 1.2, gust: 2.2, gustPush: .9 }),
+  // The Siphon Jet (its pacing, Tim 2026-12-18: health held under the Questing Beast's, as every world beast's): between its moves, when a
+  // blade is swinging within `reach` tiles of it or a shot is within `shot` tiles and closing, it fires its siphon and shoots `dist` tiles
+  // aside round her (a little back) over `time` s, untargetable, in a puff of ink; at most once every `every` s (`hurt` × that below half health).
+  jetback: Object.freeze({ every: 1.6, hurt: .8, time: .45, dist: 3.4, reach: 3, shot: 2.6 }),
   // Grabs (the Eightfold Embrace, octoGrab): its front arm lashes out along a lane `reach` long and `width` either side (marked through
   // the wind-up); caught, she is lifted `lift` s, squeezed `ticks` times `every` s apart (`share` each) and drawn to the beak for the
   // end blow (`end` share), then dropped (`knock` s down). Each attack or dodge press takes `mash` s off the hold (never below `floor`);

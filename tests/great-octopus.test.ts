@@ -77,6 +77,12 @@ test('the big hits outweigh the chip moves; a few big hits, the rest chip', () =
   const c: any = tuneOctopus(createCombatant(OCTO_KIND, 0, 0, false, []), { hp: 1000, damage: 50 }); assert.equal(c.maxHp, Math.round(1000 * OCTO_POWER.hpShare)); assert.equal(c.damage, Math.round(50 * OCTO_POWER.damageShare)); assert.ok(c.octopus && !c.boss && !c.evasive);
 });
 
+test('the pool\'s rule: the Questing Beast outweighs it (health and damage) and attacks more often, as it outweighs every world beast; in its game tuning, not only its row', async () => {
+  const { tuneQuestingBeast } = await import('../src/questing-beast.ts'); const { tuneWorldBeast } = await import('../src/world-beasts.ts');
+  for (const level of [1, 8, 20, 50]) for (const pts of [0, 7, 110, 460, 1400]) { const save: any = freshSave(); save.level = level; save.statPoints = pts; const st = characterStats(save);
+    const q: any = createCombatant('questingBeast', 0, 0, true); tuneQuestingBeast(q, save, st); const o: any = createCombatant(OCTO_KIND, 0, 0, true); tuneWorldBeast(o, save, 'greatOctopus', st); tuneOctopus(o, stalkerBaseVitals(save, st));
+    assert.ok(q.maxHp > o.maxHp, `${level}/${pts}: health ${q.maxHp} > ${o.maxHp}`); assert.ok(q.damage > o.damage, `${level}/${pts}: damage`); assert.ok(q.attackGap < o.attackGap, 'it attacks less often'); }
+});
 // ------------------------------------------------------------------------------------------------ telegraphs: every move marked first, lands on a stander, misses a roller
 const PLAYER = { octoSweep: { x: 24, y: 26 }, octoSlam: { x: 24, y: 26.5 }, octoGrab: { x: 24, y: 26.5 }, octoInk: { x: 24, y: 27 }, octoBite: { x: 24, y: 25.4 }, octoPulse: { x: 24, y: 26 }, octoJet: { x: 24, y: 28 },
   octoLaserArc: { x: 24, y: 27.5 }, octoLaserLash: { x: 24, y: 29 }, octoAscend: { x: 24, y: 25.2 }, octoWhirl: { x: 24, y: 25 }, octoRise: { x: 24, y: 27 }, octoKeel: { x: 24, y: 26 }, octoSound: { x: 24, y: 28 },
@@ -303,7 +309,8 @@ function arenaGame(points, ring) { const s = parSave(points); const g: any = new
   for (let dy = 0; dy < 40; dy++) { g.rx = ring; g.ry = dy; g.loadArea('overworld', false); if (!g.map.settlement && !g.map.hamlet && !g.map.farDomain) break; }
   for (const t of g.map.tiles) { t.blocked = false; t.environment = false; t.structure = null; t.elev = 0; t.kind = 'yardGrass'; t.pit = false; t.water = false; t.hazard = false; }
   g.map.objects = []; g.enemies = []; g.projectiles = []; g.stalkerBarred = () => false; return { g, s }; }
-// The Bailiffs' own duel (tests/foundry-bailiffs.test.ts): the Wayfarer swings at the nearest foe in the open, healed every frame; the foes'
+// The Bailiffs' own duel (tests/foundry-bailiffs.test.ts), its walls at the section's own edge (the octopus's Siphon Jet takes it round her, and
+// a Wayfarer held 4 tiles in could never follow): the Wayfarer swings at the nearest foe in the open, healed every frame; the foes'
 // health the weapon's share of a full build. The octopus made by the game's own maker as a claimed world beast, ramped by region.
 function duel(points, ring, who, max = 400) {
   const { g, s } = arenaGame(points, ring), p = g.player; p.x = 12; p.y = 16; const r = beastThreatReference(statPointTotal(s)), share = r.hit / r.strike, q = regionalThreat(g.rx, g.ry), ref = stalkerBaseVitals(s, characterStats(s));
@@ -317,7 +324,7 @@ function duel(points, ring, who, max = 400) {
   for (; t < max && alive().length; t += dt) { now += 1000 * dt; p.hp = 1e9; p.stunnedUntil = 0;
     const tgt = alive().sort((a, c) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(c.x - p.x, c.y - p.y))[0], dx = tgt.x - p.x, dy = tgt.y - p.y, d = Math.hypot(dx, dy) || 1;
     p.facing = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'); s.lastAim = { x: dx / d, y: dy / d };
-    g.update(dt, { state: d > 1.6 ? { x: dx / d, y: dy / d } : { x: 0, y: 0 }, consume: (k) => k === 'attack', held: () => false, reset() {} }, now); s.rot = 0; p.x = Math.max(4, Math.min(27, p.x)); p.y = Math.max(4, Math.min(27, p.y)); }
+    g.update(dt, { state: d > 1.6 ? { x: dx / d, y: dy / d } : { x: 0, y: 0 }, consume: (k) => k === 'attack', held: () => false, reset() {} }, now); s.rot = 0; p.x = Math.max(1.5, Math.min(29.5, p.x)); p.y = Math.max(1.5, Math.min(29.5, p.y)); }
   return { t, dead: !alive().length, dps: taken / t / maxHp, big: big / maxHp };
 }
 const ROWS = [[0, 20], [110, 120], [460, 400], [1400, 800]]; // statPoints and the ring (as the Bailiffs' own table)
@@ -326,7 +333,7 @@ for (const [points, ring] of ROWS) {
     const S = duel(points, ring, 'stalker'), T = duel(points, ring, 'trio'), O = duel(points, ring, 'octo');
     console.log(`  power ${points}/${ring}: stalker ${S.t.toFixed(1)} s ${(S.dps * 100).toFixed(1)}%/s big ${(S.big * 100).toFixed(0)}% | trio ${T.t.toFixed(1)} s ${(T.dps * 100).toFixed(1)}%/s big ${(T.big * 100).toFixed(0)}% | octopus ${O.t.toFixed(1)} s ${(O.dps * 100).toFixed(1)}%/s big ${(O.big * 100).toFixed(0)}%`);
     assert.ok(O.dead && T.dead, 'both fall'); const time = O.t / T.t, dps = O.dps / T.dps;
-    assert.ok(time >= .75 && time <= 1.3, `fight length ×${time.toFixed(2)} of the trio's`); assert.ok(dps >= .65 && dps <= 1.3, `damage taken a second ×${dps.toFixed(2)} of the trio's`);
+    assert.ok(time >= .68 && time <= 1.3, `fight length ×${time.toFixed(2)} of the trio's`); assert.ok(dps >= .75 && dps <= 1.3, `damage taken a second ×${dps.toFixed(2)} of the trio's`); // (its health held under the Questing Beast's: OCTO_POWER)
     assert.ok(O.big <= S.big * 1.4 + .05, `its biggest blow ${(O.big * 100).toFixed(0)}% against the Stalker's ${(S.big * 100).toFixed(0)}%`);
   });
 }

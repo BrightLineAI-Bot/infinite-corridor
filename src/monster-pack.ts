@@ -1958,7 +1958,7 @@ export const BOSS_POISE = {
   landCrab: { hits: [12, 17, 24], guard: 10, breakTime: 2.2 }, // the Land Crab: a Margin Warden's weight in a hard shell
   mireCroc: { hits: [12, 17, 24], guard: 10, breakTime: 2.2 }, // the Loamwake: as the Land Crab
   ironCroc: { hits: [12, 17, 24], guard: 10, breakTime: 2.2 }, // the Augerjaw: as the Land Crab
-  greatOctopus: { hits: [24, 34, 46], guard: 20, breakTime: 2.2 }, // the Aeromantle: about the three Bailiffs' poise together
+  greatOctopus: { hits: [30, 42, 56], guard: 24, breakTime: 1.8 }, // the Aeromantle: about the three Bailiffs' poise together
   bruiserScreen: { hits: [9, 13, 18], guard: 8, breakTime: 1.8 }, bruiserSkull: { hits: [10, 14, 20], guard: 9, breakTime: 1.8 }, bruiserCone: { hits: [9, 13, 18], guard: 8, breakTime: 1.8 }, // the Foundry Bailiffs: a third of a beast each, a little lighter
   kingCobra: { hits: [13, 18, 25], guard: 10, breakTime: 2.4 }, // the King Cobra: a long body that shrugs off most blows; broken, it lies stunned a moment longer
   ankylo: { hits: [13, 18, 25], guard: 10, breakTime: 2.4 }, // the Ancient Ankylosaurus: a hide like a wall

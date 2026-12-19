@@ -64,7 +64,7 @@ export const octoBeamOf = (e) => e.octoBeam || (e.octoBeam = { on: false, kind: 
 
 // ---------------------------------------------------------------- defaults and a reload
 export const octoPoseDefaults = () => ({ octoPose: null, octoK: 0, octoWalk: 0, octoMedium: "land", octoAir: false, octoAlt: 0, octoInflate: 0, octoSink: 0, octoSub: false, octoArm: 0, octoAimX: NaN, octoAimY: NaN, octoBeamA: 0, octoSpin: 0,
-  octoHolding: false, octoLift: 0, octoGrabLeft: 0, octoGrabTotal: 0, octoMash: 0, octoSkyLeft: 0, octoClock: 0, octoLandAt: -1e9, octoFar: 0, octoStuck: 0, octoSettling: false, octoEngaged: false });
+  octoHolding: false, octoLift: 0, octoGrabLeft: 0, octoGrabTotal: 0, octoMash: 0, octoSkyLeft: 0, octoClock: 0, octoLandAt: -1e9, octoFar: 0, octoStuck: 0, octoSettling: false, octoEngaged: false, octoDart: 0, octoDartX: 0, octoDartY: 0, octoDartAt: -1e9 });
 // A reload (game.ts loadArea, monster-pack.ts restorePackRuntime): no move or hold resumes; aloft it stays aloft (its sky time kept);
 // on the ground it stands on the ground; under the water it surfaces; a hatch entry lands at once; an ink cloud burns on.
 export function resetOctoRuntime(e) {
@@ -74,7 +74,7 @@ export function resetOctoRuntime(e) {
   if (e.octoEntry) { e.octoEntry = null; e.octoAir = false; }
   if (e.octoAir) { e.octoAlt = OCTO.media.sky.alt; e.octoInflate = 1; e.flying = true; e.octoMedium = "sky"; } else { e.flying = false; if (e.octoMedium === "sky") e.octoMedium = "land"; }
   if (e.octoFx) { e.octoFx.lx = Number(e.x) || 0; e.octoFx.ly = Number(e.y) || 0; }
-  e.untargetable = false; return e;
+  e.octoDart = 0; e.untargetable = false; return e;
 }
 // A move broken off (monster-pack.ts endAttack): its pose, marks and beam end with it; a hold is let go on its next frame; under the
 // water it surfaces; a drop in mid-fall lands where it is.
@@ -103,6 +103,7 @@ export function octoFrame(e, s, w) {
   if (!grabbing && e.octoHolding) e.octoHolding = false;
   if (e.dead) { if (e.octoHolding) letGo(e, s, w); clearMoveMarks(e); if (e.octoBeam) e.octoBeam.on = false; e.octoEngaged = false; e.octoAlt = Math.max(0, (Number(e.octoAlt) || 0) - dt * 3); return true; }
   if (e.octoEntry && entryTick(e, s, w, dt)) return true;
+  if (e.octoDart > 0) { const J = OCTO.jetback, step = J.dist / J.time * Math.min(dt, e.octoDart); e.octoDart -= dt; w.move?.(e, e.octoDartX * step, e.octoDartY * step, { phase: false }); e.untargetable = e.octoDart > 0; if (!(e.octoDart > 0)) { e.octoDart = 0; e.untargetable = false; } }
   e.octoEngaged = !!e.aggro && !e.fleeTo && !e.retreating; // the soundtrack director's flag (octopus-hooks.ts octoEngagement)
   if (e.aggro) e.octoClock = (Number(e.octoClock) || 0) + dt;
   e.octoMedium = octoMediumOf(e, w);
@@ -191,12 +192,16 @@ function flareWanted(e, w) { return !e.octoFlared && typeof w.octoCallAlly === "
 // ---------------------------------------------------------------- between moves
 // Its turn toward her; its reasons to go up (kept out of reach, stuck); the end of its time aloft (the drop, or it settles).
 export function octoTick(e, s, w, p) {
-  if (s.attack || s.broken > 0 || e.hitStun > 0) return false;
+  if (s.broken > 0 || e.hitStun > 0) return false;
   const dt = w.dt, d = hyp(p.x - e.x, p.y - e.y);
+  if (s.attack) { if (s.phase !== "recover" || !(e.octoDart <= 0) || !jetbackWanted(e, w, d) || !K?.endAttack) return false; K.endAttack(e, s); } // it may jet out of a move's recovery, never out of the move
   turnTo(e, p.x, p.y, OCTO.turn, dt);
   e.octoFar = d > OCTO.sky.far ? (Number(e.octoFar) || 0) + dt : 0;
   e.octoStuck = s.moveFailed ? (Number(e.octoStuck) || 0) + dt : Math.max(0, (Number(e.octoStuck) || 0) - dt * 2);
   if (e.octoSettling) return true; // coming down: it drifts, nothing else
+  if (e.octoDart > 0) return true; // jetting back
+  if (jetbackWanted(e, w, d)) { const J = OCTO.jetback, side = hashSeed(`${e.id}:jet:${Math.round(e.octoClock * 10)}`) % 2 ? 1 : -1, ax = (e.x - p.x) / (d || 1), ay = (e.y - p.y) / (d || 1), bx = ax * .35 - ay * side, by = ay * .35 + ax * side, m = hyp(bx, by) || 1;
+    e.octoDartX = bx / m; e.octoDartY = by / m; e.octoDart = J.time; e.octoDartAt = Number(e.octoClock) || 0; e.untargetable = true; octoBurst(e, e.x, e.y, .9, 5, .45); return true; }
   if (e.octoMedium === "sky" && (Number(e.octoSkyLeft) || 0) <= 0) {
     const ok = !w.open || w.open(e.x, e.y) || w.oceanAt?.(e.x, e.y); // only onto ground it may stand on (or the sea)
     if (ok && (s.cd.octoDrop || 0) <= 0 && K?.beginAttack && d <= OCTO_ATTACKS.octoDrop.range[1] + octoRadius(e)) { s.state = "attack"; s.last = "octoDrop"; K.beginAttack(e, s, "octoDrop", w); return true; }
@@ -204,12 +209,20 @@ export function octoTick(e, s, w, p) {
   }
   return false;
 }
+// The Siphon Jet (OCTO.jetback): a blade swinging in reach, or a shot closing, at most once each `every` s; never aloft (it drifts there).
+function jetbackWanted(e, w, d) {
+  const J = OCTO.jetback, clock = Number(e.octoClock) || 0, hurt = (Number(e.hp) || 0) < (Number(e.maxHp) || 0) * .5; if (e.octoMedium === "sky" || clock - (Number(e.octoDartAt) || -1e9) < J.every * (hurt ? J.hurt : 1)) return false;
+  if (w.playerSwinging && d <= J.reach + octoRadius(e)) return true;
+  for (const q of w.playerShots || NO_SHOTS) { const dx = e.x - q.x, dy = e.y - q.y; if (hyp(dx, dy) <= J.shot && (dx * (q.dx || 0) + dy * (q.dy || 0)) > 0) return true; }
+  return false;
+}
+const NO_SHOTS = Object.freeze([]);
 // Its movement round her, by medium (monster-pack.ts brainVector, brain "tides"): on land it closes to arm's length and circles; at sea it
 // keeps a little off; aloft it drifts round her at the length of its trailing arms. Never closer than `apart` to an ally (the sky-whale).
 const VEC = { x: 0, y: 0, speed: 0 };
 export function octoVector(e, w, orbitDir = 1) {
   const p = w.player, dx = p.x - e.x, dy = p.y - e.y, d = hyp(dx, dy) || 1, tx = dx / d, ty = dy / d, sx = -ty * orbitDir, sy = tx * orbitDir, m = e.octoMedium || "land";
-  const near = m === "sky" ? 2.2 : m === "sea" ? 2.2 : 1.3, far = m === "sky" ? 4.4 : m === "sea" ? 4.2 : 2.7;
+  const near = m === "sky" ? 2.4 : m === "sea" ? 2.4 : 2, far = m === "sky" ? 4.6 : m === "sea" ? 4.4 : 3.4;
   if (d > far) { VEC.x = tx; VEC.y = ty; VEC.speed = .95; }
   else if (d < near) { VEC.x = -tx * .6 + sx; VEC.y = -ty * .6 + sy; VEC.speed = .55; }
   else { VEC.x = sx * .9 + tx * .2; VEC.y = sy * .9 + ty * .2; VEC.speed = m === "sky" ? .6 : .45; }
