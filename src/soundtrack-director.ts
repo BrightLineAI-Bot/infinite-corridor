@@ -106,6 +106,7 @@ export const BOSS_THEMES = {
   sunTitan: "secondSun", /* the Sun Titan (Tim, 2026-12-06) */
   mimicEye: "borrowedSkin", /* the Mimic Eye (Tim, 2026-12-06) */
   skyWhale: "ballastAndThunder", /* Thunderbelly (Tim, 2026-12-18): a placeholder theme until its own is written */
+  greatOctopus: "farAboveTheTide", /* the Aeromantle (Tim, 2026-12-18): provisional, until its own theme is written */
   ankylo: "stoneRemembers", /* the Ancient Ankylosaurus (Tim, 2026-12-02): the roaming world beast, by its id */
   pachy: "skullDrum", /* the Pachydomus (Tim, 2026-11-27): the roaming world beast (2026-11-28) by its id, one of a big room or an ambush by its kind (DIRECTOR.themedBeasts) */
   astralWorm: "coilOfStars", questingBeast: "quarryBays", stalker: "eyesBehind", listener: "whatListens",

@@ -1271,6 +1271,29 @@ BOSS_SONGS.ballastAndThunder = {
   dark: { shade: .35, sub: .8, rumble: .6, drop: 2 },
   mix: { bed: .9, groove: .85, motion: .7, lead: .9 }, echo: .4, reverb: .7,
 };
+// The Aeromantle (Tim, 2026-12-18; PROVISIONAL: an original theme of its own is to come from the music pass, and replaces this one in place):
+// D Dorian, bold and buoyant, a voyage into the unknown; horns call a wide, rising line over strings that swell like a filling sail, a
+// harp rolls like a swell under a hull, and timpani lean on the downbeat like a great weight lifting. Understated menace: a low cello
+// answers every horn call from underneath, a shadow under the water.
+BOSS_SONGS.farAboveTheTide = {
+  id: "farAboveTheTide", name: "Far Above the Tide", mood: "bold and buoyant, a voyage into something too big to see whole",
+  bpm: 76, swing: .08, root: 50, mode: "dorian", leadOct: 1, pedal: true, boss: true, intensityFloor: .45,
+  pad: "strings", arp: "lute", leads: ["horn", "strings", "horn", "cello"], arpOct: 1,
+  chords: ["1", "7", "4", "1", "3", "7", "4", "5:sus4"],
+  bass: { calm: [[0, "R", 10], [10, "5", 6]], combat: [[0, "R", 3], [3, "5", 3], [6, "R", 2], [8, "8", 3], [11, "5", 3], [14, "R", 2]] },
+  drums: { calm: { timp: "X..............." }, combat: { timp: "X.......x.......", frame: "x...x..xx...x..x" }, drive: { timp: "X.....x.X.......", tom: "....o.....o...o.", frame: "x..xx..xx..xx..x" } },
+  arps: { calm: "0...2...4...2...", busy: "0.2.4.7.4.2.0.2." },
+  motifs: {
+    a: [[0, 0, 4], [4, 4, 4], [8, 7, 6], [14, 6, 2], [16, 3, 8], [24, 1, 8]],
+    a2: [[0, 3, 4], [4, 4, 4], [8, 10, 6], [14, 7, 2], [16, 7, 8], [24, 4, 8]],
+    b: [[0, 6, 4], [4, 9, 4], [8, 11, 6], [14, 9, 2], [16, 7, 4], [20, 6, 4], [24, 3, 8]],
+    c: [[0, 4, 4], [4, 2, 4], [8, 0, 4], [12, -1, 4], [16, 0, 16]],
+  },
+  forms: [["a", "a2", "b", "c"]],
+  leadPlan: [1, 1, 0, 1],
+  dark: { shade: .35, sub: .75, shadow: [1], sag: .2 },
+  mix: { bed: .85, groove: .8, motion: .6, lead: .9 }, echo: .45, reverb: .7,
+};
 Object.assign(SONGS, BOSS_SONGS);
 
 // ---- Encounter themes (Tim, 2026-12-17: "Music. They can have their own donkey Kong esque theme"; then "make the lemur theme more...
@@ -1605,6 +1628,8 @@ export const LINER_NOTES = [
     story: "Quick and sidelong. A harpsichord pattern that never sits still, and a celesta and a flute that answer each phrase a beat late, as if copying it. Under them a choir hums darker than it should, held notes slip a little out of true, and now and then a beat of the drum is simply missing, the way something is missing from a patch of ground you have looked at too long." },
   { id: "ballastAndThunder", beast: "Thunderbelly", title: "Ballast and Thunder", moment: "Thunderbelly's shadow sliding over the ground", feel: "awe", menace: "overt",
     story: "Something the size of a house turns slowly overhead. Horns call a wide line that climbs and then drops away, a dulcimer turns underneath like a fan, and the strings swell and sag like a great envelope breathing. Then the timpani fall in a stick of beats, one after another, the way the bombs do. (A placeholder until its own theme is written.)" },
+  { id: "farAboveTheTide", beast: "The Aeromantle", title: "Far Above the Tide", moment: "The great octopus filling its mantle and lifting off the ground", feel: "awe", menace: "understated",
+    story: "Provisional, until its own theme is written. Bold and buoyant: horns call a wide line that keeps climbing, strings swell like a sail filling, and a harp rolls like the swell under a hull. Every time the horns call, a low cello answers from underneath, like something under the water that has not shown itself yet." },
   // Encounter themes (ENCOUNTER_SONGS): a creature group's own grooves; `troupe` names it, and they have no menace tier.
   { id: "ringtailRumpus", troupe: "The lemur troupe", title: "Ringtail Rumpus", moment: "A lemur troupe bounding round the Wayfarer", feel: "urgent",
     story: "A troupe that cannot sit still. A struck marimba calls a hopping phrase up high and a dulcimer tumbles the answer back home; a horn takes the middle section. The bass jumps its octaves in quick eighths under a rattling shaker and an offbeat wood block, swung so the beat seems to skip from branch to branch. When the troupe only wants to sit with you it drops to a marimba and a soft rattle." },

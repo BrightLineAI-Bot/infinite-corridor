@@ -24,7 +24,7 @@ const once = (key, x = 1, y = 0) => { let done = false; return { state: { x, y }
 test('every Echo-eligible pack creature has exactly one Echo; explicit no-Echo creatures grant none; notches cap what can be set at once', () => {
   // Release 699: the Stalker's Echo (Tim's task) is the one Echo of a creature outside the pack; it names its creature itself.
   // 2026-12-12: the lesser beasts' passives (beast-passives.ts) are their beasts' Echoes, and those beasts are not pack creatures.
-  assert.deepEqual([...ECHO_IDS].filter(id=>id!=='stalker'&&id!=='triceratops'&&!['landCrab','mireCroc','ironCroc','foundryBailiffs','skyWhale'].includes(id)).sort(), PACK_KINDS.filter(id=>!MONSTER_PACK[id].noEcho).sort()); assert.equal(ECHOES.stalker.creature, 'The Stalker');
+  assert.deepEqual([...ECHO_IDS].filter(id=>id!=='stalker'&&id!=='triceratops'&&!['landCrab','mireCroc','ironCroc','foundryBailiffs','skyWhale','greatOctopus'].includes(id)).sort(), PACK_KINDS.filter(id=>!MONSTER_PACK[id].noEcho).sort()); assert.equal(ECHOES.stalker.creature, 'The Stalker');
   // 2026-11-12: the Wild Stegosaurus has its Echo now, Stegosaur's Grip (tests/wall-cling.test.ts).
   assert.deepEqual(PACK_KINDS.filter(id=>MONSTER_PACK[id].noEcho), ['astralWorm']);
   assert.equal(ECHOES.astralWorm, undefined);

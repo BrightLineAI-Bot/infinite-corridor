@@ -19,6 +19,7 @@ import { BEAST_PASSIVES, BEAST_PASSIVE_TEXT, BEAST_SLAIN_KEYS } from "./beast-pa
 import { CIRCUIT_ECHO_ID, CIRCUIT_ECHO } from "./bruisers.ts"; // the Foundry Bailiffs' Echo, Closed Circuit (Tim, 2026-12-12)
 import { LIMBS_ECHO_ID, LIMBS_ECHO } from "./lemurs.ts"; // the lemurs' Echo, Borrowed Limbs (2026-12-16)
 import { PAYLOAD_ECHO_ID, PAYLOAD_ECHO } from "./sky-whale.ts"; // Thunderbelly's Echo, Payload Bay (Tim, 2026-12-18)
+import { EIGHT_MINDS, EIGHT_MINDS_ECHO } from "./great-octopus.ts"; // the Aeromantle's Echo, Eight Minds (Tim, 2026-12-18)
 
 export const ECHO_VERSION = 1;
 export const NOTCHES = 3;
@@ -194,6 +195,10 @@ ECHOES[LIMBS_ECHO_ID] = { ...LIMBS_ECHO };
 // id, so it is certain on its first fall (echoDrop: a world beast) and caught up on load for a whale slain before (grantSlainEchoes reads
 // save.worldBeasts). Spells load the weapon; weapon and tool hits hurry the spells.
 ECHOES[PAYLOAD_ECHO_ID] = { ...PAYLOAD_ECHO };
+// The Aeromantle (Tim, 2026-12-18; great-octopus.ts EIGHT_MINDS): a passive Echo with no trigger of its own: while set, items.ts
+// scalingRanks reads it (eightMindsRanks). Its id is the world beast's (and the pack kind's), so it is taken as every world beast's is:
+// certain on the first fall (`certain`, echoDrop; a hatch-born one too), or on load for an octopus slain before (grantSlainEchoes).
+ECHOES[EIGHT_MINDS.id] = { ...EIGHT_MINDS_ECHO };
 for (const [id, P] of Object.entries(BEAST_PASSIVES)) ECHOES[id] = { name: P.name, cost: P.cost, trigger: P.trigger, module: P.key, creature: P.creature, passive: true, text: BEAST_PASSIVE_TEXT[id] };
 // Stegosaur's Grip, the wall cling (game.ts wallCling*). A jump pushed into a vertical surface (a solid tile, a house's wall, or
 // ground 2 or more levels above the jump) holds there; the stick held into the wall, or let go, keeps the hold (no time limit, as

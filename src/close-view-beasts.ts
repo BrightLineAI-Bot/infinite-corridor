@@ -30,7 +30,8 @@ import { createCrabTrack, sampleCrab, crabMesh, CRAB_RIG, createGuyTrack, guyMes
 import { createCrocTrack, sampleCroc, crocMesh, crocLook, CROC_RIG } from "./close-view-beast-croc.ts"; // the Loamwake and the Augerjaw (Tim, 2026-12-11)
 import { createBruiserTrack, sampleBruiser, bruiserMesh, BRUISER_RIG } from "./close-view-beast-bruiser.ts";
 import { createLemurTrack, sampleLemur, lemurMesh, lemurLook, lemurExtraLook, LEMUR_RIG } from "./close-view-beast-lemur.ts"; // the lemurs (2026-12-16) // the Foundry Bailiffs and their sentry (Tim, 2026-12-12)
-import { createMimicTrack, sampleMimic, mimicMesh, MIMIC_RIG, installMimicRoster } from "./close-view-beast-mimic.ts"; // the Mimic Eye (Tim, 2026-12-06)
+import { createMimicTrack, sampleMimic, mimicMesh, MIMIC_RIG, installMimicRoster } from "./close-view-beast-mimic.ts";
+import { createOctopusTrack, sampleOctopus, octopusMesh, OCTO_CV } from "./close-view-beast-octopus.ts"; // the Aeromantle (Tim, 2026-12-18) // the Mimic Eye (Tim, 2026-12-06)
 import { createDuelistTrack, sampleDuelist, duelistMesh, DUELIST_RIG } from "./close-view-beast-duelist.ts";
 import { createTriceratopsTrack, sampleTriceratops, triceratopsMesh, TRICERATOPS_RIG } from "./close-view-beast-triceratops.ts";
 import { createWhaleTrack, sampleWhale, whaleMesh, WHALE_CV } from "./close-view-beast-sky-whale.ts"; // Thunderbelly (Tim, 2026-12-18)
@@ -141,6 +142,10 @@ export const CLOSE_VIEW_BEASTS = Object.freeze({
   // the Mimic Eye: the chameleon on all fours or upright, its turret eyes on their own bones; in a borrowed form, that beast's own body
   // (close-view-beast-mimic.ts, on a proxy over it)
   mimicEye: Object.freeze({ mesh: mimicMesh, createTrack: createMimicTrack, sample: sampleMimic, get scale() { return MIMIC_RIG.closeViewScale; } }),
+  // the Aeromantle: eight arms of four bones laid on the shared rig's joints (octopus-rig.ts), the mantle that fills like a balloon, its ivory,
+  // gold and lamp-glass parts; a world beast of the pool, so the beast slot (its own triangle budget OCTO_CV.triangles inside the slot's).
+  // Under the water (diving) it keeps the billboard, which draws only its shadow then.
+  greatOctopus: Object.freeze({ mesh: (tier) => octopusMesh(tier), createTrack: createOctopusTrack, sample: sampleOctopus, eligible: (e) => !(e.octoSub && (Number(e.octoSink) || 0) > .6), get scale() { return OCTO_CV.closeViewScale; } }),
   // her machine thralls (not a creature kind: a thrall keeps its source kind; closeViewBeastSpec routes it here once its change has passed
   // the swap): small bodies in the minion allowance, by class
   machineThrall: Object.freeze({ mesh: thrallMesh, createTrack: createThrallTrack, sample: sampleThrall, minion: true, eligible: thrallBodyEligible, get scale() { return THRALL_RIG.closeViewScale; } }),

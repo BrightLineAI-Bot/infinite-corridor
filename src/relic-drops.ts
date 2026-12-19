@@ -71,6 +71,7 @@ export function ensureRelicDrops(save) {
 const GUARDIAN_ROLES = new Set(['gateWarden', 'objectiveGuardian', 'wingMiniboss', 'finalBoss', 'skyland', 'seedRealmHeart', 'canyonWarden']);
 export function relicDropClass(e) {
   if (!e || e.summonedBy || e.illusion || e.astralCompanionOf || e.ambient || e.noRewards || e.respawned || e.fracReinforcement || e.thrallReinforce || e.farArraySummon || e.domainReinforcement) return null;
+  if (e.octopus) return 'elite'; // the Aeromantle (great-octopus.ts): a world beast of the pool at the Foundry Bailiffs' power, so their class of drop
   if (e.worldBeast || e.questingBeast || e.stalker || e.worldBoss || e.farArrayBoss === 'listener' || e.pentFinaleBeast) return 'worldBeast';
   if (e.boss || e.pentBoss || e.marginWarden || e.fracWarden || e.mireHeart || e.deepLair || (e.dungeonRole && GUARDIAN_ROLES.has(e.dungeonRole)) || e.kind === 'hollowMarshal' || e.packGuardian) return 'boss';
   if (e.gatePredator || e.kind === 'gateRevenant' || e.kind === 'riftColossus' || e.hordeOf || e.farArrayBoss) return 'rift';
