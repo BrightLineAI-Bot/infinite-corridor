@@ -133,7 +133,7 @@ export function poseWardrobe(st, save, { yaw = WARDROBE.frontYaw, nowMs = 0, red
   }
   I.nowMs = nowMs; I.reducedMotion = reducedMotion; I.yaw = yaw; I.heldProfile = h.held; I.handProfile = h.held; I.heldTool = h.offhand || null; I.powerSuit = form?.kind === 'playerPowerSuit';
   I.cleaverFrame = h.held === 'verge-cleaver' ? cleaverCarryFrame() : null; I.carbineHold = h.carbine;
-  const B = bodyLook(save), clamp = isSkullClamp(save?.equipment?.secondary), bare = clamp && (B.kit === 'ascetic' || B.kit === 'asceticF'); I.bodyKit = bare ? `${B.kit}Bare` : B.kit; I.bodyShade = bare ? HERO_GAUNT.bare : B.shade; I.headKit = clamp ? 'clamp' : ''; // the body skin (cosmetics step 4), as close-view.ts sets it; the Skull Clamp on her head (the Ascetic's mask left off under it)
+  const B = bodyLook(save); I.bodyKit = B.kit; I.bodyShade = B.shade; const clamp = isSkullClamp(save?.equipment?.secondary); if (clamp && (B.kit === 'ascetic' || B.kit === 'asceticF')) { I.bodyKit = `${B.kit}Bare`; I.bodyShade = HERO_GAUNT.bare; } I.headKit = clamp ? 'clamp' : ''; // the body skin (cosmetics step 4), as close-view.ts sets it; the Skull Clamp on her head (the Ascetic's mask left off under it)
   if (!sampleCloseViewHero(st.asset, st.pose, I, fr) || !fr.ready) return false;
   G.profile = I.powerSuit && h.held === 'fist' ? '' : h.profile; G.skin = heroGearSkin(save, G.profile); G.offhandSkin = h.offhand ? equippedSkin(save, 'secondary') : '';
   G.leftSocket = fr.leftSocket; G.rightSocket = fr.rightSocket; G.tint = I.tint; G.offhand = h.offhand || null; G.single = h.single;
