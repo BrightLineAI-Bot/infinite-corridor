@@ -74,7 +74,7 @@ test('drift guard: every row names an ability that exists in the code', () => {
     'awakened:heartstring': /awakened: f\(\{ every:/.test(readFileSync('src/trephining-blade.ts', 'utf8')), // the awakened Trephining Blade (2026-12-17)
     'gear:ash-wrap': freshSave().equipment.armor.id === 'ash-wrap', 'companion:hatchling': 'hatchling' in freshSave().mounts,
     'supply:stegoBait': /stegoBait/.test(readFileSync('src/spell-slots.ts', 'utf8')), 'supply:empowered-rounds': 'empowered' in freshSave().rounds,
-    'utility:oculus': true, 'utility:sling': Array.isArray(freshSave().sling), 'utility:glider': /save\.glider/.test(readFileSync('src/game.ts', 'utf8')), 'utility:nimbus': 'nimbus' in freshSave() /* 2026-12-19: the Nimbus, found in the world (nimbus-find.ts) */,
+    'utility:oculus': true, 'utility:sling': Array.isArray(freshSave().sling), 'utility:glider': /save\.glider/.test(readFileSync('src/game.ts', 'utf8')),
     'utility:tidemantle': 'swim' in freshSave().capabilities, 'utility:skiff': 'owned' in freshSave().boat, 'utility:diving': 'dive' in freshSave().capabilities,
     'utility:shovel': 'shovel' in freshSave().digging, 'utility:crossingSigil': 'crossingSigil' in freshSave().consumables, 'utility:returnEmber': 'embers' in freshSave().theDeep,
   };

@@ -20,6 +20,7 @@ import { wayfarerBody } from './journey-start.ts'; // the Wayfarer's body: which
 import { createFireClonePool, beginFireClones, admitFireClone, fireCloneDecals } from './fire-clone-hero.ts'; // Fire Lord's flame clones on her own model (2026-12-12)
 import { actorPresentation, actorProfile, designedAlpha, actorModelKey, packActionPresentation, nativeCreatureCoverage, projectileVisualHeight, projectileVisualPoint, readProjectileVisualFlight, shotVisualHeight } from "./actor-presentation.ts";
 import { closeViewHeldToolKind, writeCloseViewHeldTool } from './close-view-sweep-gear.ts'; import { heroGearSkin, equippedSkin, bodyLook } from './cosmetics.ts'; // the Great Sweep and the Orrery held in the right hand (2026-11-14)
+import { nimbusPose } from './nimbus.ts'; // the Nimbus's riding pose (2026-12-19)
 import { GOURD_LOOK, GOURD_CLOSE_KINDS, GOURD_CLOSE_TRIANGLES, GOURD_WATER_TRIANGLES, GOURD_WATER_SLOTS, gourdWaterPlan, gourdWaterBudget, gourdWaterTriangles, writeGourdWaterSlot, gourdBodyAction } from './benders-gourd-view.ts'; // the Bender's Gourd (2026-12-08): slung on her back (its models and their reserved room)
 import { isSentinelRig, sentinelPose, closeArmKind } from './sentinel-rig.ts'; // the Sentinel Rig (2026-11-30): its harness and arms on her back
 import { STRIDER_RIG, striderRiding, striderGait, striderSettle, striderBoost, striderMorph, striderClimbLook } from './strider-rig.ts'; // the Strider Rig (2026-11-30): the rider seated on its saddle, the rig walking under her
@@ -4872,6 +4873,7 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
         input.wayfarerKit = !form || form.kind === 'playerIronFists' || form.kind === 'playerPowerSuit'; // the standard kit, or the suit's helmet and pack
         { const B = bodyLook(g.save); input.bodyKit = B.kit; input.bodyShade = B.shade; } // cosmetics.ts: a body skin (its kit and shader look; the hero drops both on the suit)
         input.accel = ordinary ? track.lean : 0;
+        { const rp = ordinary ? nimbusPose(g, now, reduce) : null; if (rp) { input.speed = 0; input.accel = rp.cv; } } // the Nimbus's riding pose (nimbus.ts): no stride, a lean into her travel and a sway; actions keep their own
         input.turn = ordinary && (pose === 'idle' || pose === 'walk') ? turn : 0;
         input.hurtFront = NaN; input.hurtSide = NaN;
         if (ordinary && hurtPhase !== null) { // flinch away from the nearest live foe (presentation only)

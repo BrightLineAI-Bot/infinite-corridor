@@ -1,17 +1,27 @@
 // The Nimbus (Tim, 2026-12-18: "There's a new passive called the Nimbus. You just get to ride around on the nimbus. It makes your
-// dodges faster and travel farther. It increases your movement speed also."; 2026-12-19: "Nimbus is not a granted drop for the
-// game. You have to find it in the world."). Found once a world at a cloud-rest on unexplored ground (nimbus-find.ts), and then
-// owned for good: always on, with a toggle in the Arcanum (Wayfarer) so she can choose not to ride. Release 1326 held it as a
-// Transit Lattice passive (`field:nimbus`); a save that holds that key is converted on load (adoptLatticeNimbus).
+// dodges faster and travel farther. It increases your movement speed also."; 2026-12-19: "you have to find it in the world"; and
+// later the same day: a Transit Lattice passive you find; "you're just always on the nimbus... it doesn't change the way the game
+// works"; mounts override it). Found at a cloud-rest the game leads her to once hidden conditions are met (nimbus-find.ts), then
+// hers at every Infinite tier (Tim: "available from all infinite tiers"). Before the Transit Lattice opens it has its own slot: the
+// Arcanum's Wayfarer page, "Found passive", Equip / Unequip, free (`worn`). Once the Lattice opens it moves there (key
+// `field:nimbus`, the General group) and takes a passive slot like the others; worn then, it is carried into a free slot, or left
+// unequipped and said once when every slot is set (nimbusHandOver). Set in a slot she rides it; cleared she walks. Never offered
+// before it is found.
 //
 // SAVE (additive at schema 14; ensureNimbus in freshSave and migrateSave; unknown fields kept):
-//   save.nimbus = { v: 1, owned, ride, find }   `owned` the cloud found; `ride` the toggle (true unless she turned it off);
-//                                                `find` the cloud-rest's site (nimbus-find.ts) or null.
+//   save.nimbus = { v: 2, owned, worn, handed, find, quest }
+//     owned   the cloud found; worn: equipped in its own slot (before the Lattice opens); handed: moved into the Lattice (once);
+//     find    the cloud-rest's site; quest: the hidden conditions' lead (nimbus-find.ts NIMBUS_QUEST).
+//   Release 1326 (`field:nimbus` picked, no record): found and equipped, in the Lattice as it was. Release 1328 (v 1, `owned`,
+//   `ride`): found, and worn when `ride` was on (`ride` is dropped); with the Lattice open, handed over on the next area loaded.
 //
 // Rules and numbers (all in NIMBUS; game.ts reads them):
-//   - speed: `move` is added to characterStats' moveSpeed while the passive is held (everywhere, as Relay Step's boon is), but it
-//     never lifts the movement bonuses past `moveCeiling` (the Bender's Gourd's Slipstream ceiling): at or over it, it adds nothing.
-//   - dodges: a dodge begun while she rides the cloud (nimbusRiding: on her own feet, not sailing, swimming, diving, gliding, lifted
+//   - speed: `move` is added to her movement bonus only while she rides the cloud (game.ts movement, nimbusSpeed: never on a mount,
+//     the Strider Rig, a boat, in the robot or drone, gliding or under the ground), never lifting the bonuses past `moveCeiling`
+//     (the Bender's Gourd's Slipstream ceiling): at or over it, it adds nothing.
+//   - nothing else: riding changes no traversal (water, falls, edges, heights, collision and climbing are her own on foot); its
+//     hover (nimbusLift) is drawn only, never a height the game reads.
+//   - dodges: a dodge begun while she rides the cloud (nimbusRiding: on her own feet, not sailing, diving, gliding, lifted
 //     by the drone, mounted, on the Strider Rig, in the robot or under the ground) lasts `dodge.ms` (the Wayfarer's dodge is 260 ms)
 //     at `dodge.speed` x the dodge's pace, so it is quicker and goes farther. Its stamina cost, i-frames (420 ms) and every refusal
 //     rule are the dodge's own, unchanged; the infinite dodge stays infinite. Other dodges (the Strider Rig's burst, a mount's dash,
@@ -21,6 +31,8 @@
 // The look (nimbus-view.ts): a low pale storm-grey cloud under her feet that drifts, trails wisps when she moves and puffs on a
 // dodge. The pools here are presentation only (never saved), made once and reused; nothing is allocated per frame.
 import { aboard } from "./boats.ts";
+import { latticePassives, latticeOpen } from "./transit-lattice.ts";
+import { registerRelicSource } from "./relic-hunter.ts";
 import { striderRiding } from "./strider-rig.ts";
 
 const f = Object.freeze;
@@ -41,6 +53,10 @@ export const NIMBUS = f({
     wisp: f({ pool: 8, every: .07, life: .5, minSpeed: .6, size: .13, grow: 1.6, back: .2 }),
     puff: f({ pool: 6, n: 6, life: .36, size: .12, spread: 1.7 }),
     tiers: f({ low: f({ wisps: 3, puffs: 3, every: .14 }), balanced: f({ wisps: 6, puffs: 4, every: .09 }), full: f({ wisps: 8, puffs: 6, every: .07 }) }),
+    // The riding pose (Tim, 2026-12-19: "rather than walking... a nimbus movement pose"): no walk or run cycle while she rides; a
+    // balanced stance, leaning into her travel (`lean` radians in Standard View at full pace, `accel` of Close View's body lean,
+    // reached at `pace` tiles a second), a slow sway (`sway` radians, `swayHz`). Actions keep their own poses. Reduced motion: still.
+    pose: f({ lean: .14, accel: .7, pace: 2.4, sway: .035, swayHz: .45 }),
     flicker: f({ every: 2.6, len: .12 }), // the faint inner lightning: a short flicker once in a while (none under reduced motion)
     colors: f({ belly: "#5d6a82", shade: "#8391a8", body: "#a9b5c6", lit: "#d2dae6", rim: "#eef3f9", sheen: "#8fb1de", spark: "#d6e6ff", shadow: "#0a0f18", wisp: "#c9d3e0" }),
     // Close View's models are lit by the scene (and the torch warms them), so they take a darker slate: the same cloud on screen.
@@ -51,42 +67,87 @@ const pct = (v) => Math.round(v * 100);
 // The Arcanum's and the How-to's text (progression.ts utility:nimbus, menu-arcanum.ts), its numbers from the table.
 export function nimbusText() {
   const D = NIMBUS.dodge, far = D.speed * D.ms / NIMBUS_BASE_DODGE.ms;
-  return `A low cloud that rests where the Corridor thins to vapour, and bears whoever it settles under. You move ${pct(NIMBUS.move)}% faster (never past +${pct(NIMBUS.moveCeiling)}% in all). Riding it, your dodges take ${D.ms / 1000} s, not ${NIMBUS_BASE_DODGE.ms / 1000} s, and go ${pct(far - 1)}% farther, more with its speed; their stamina and guard are unchanged. You step off it to sail, swim, glide, ride a mount, the Strider Rig or the robot; its speed still counts there, as Relay Step's does.`;}
+  return `A low cloud that rests where the Corridor thins to vapour, and bears whoever it settles under. You move ${pct(NIMBUS.move)}% faster (never past +${pct(NIMBUS.moveCeiling)}% in all). Riding it, your dodges take ${D.ms / 1000} s, not ${NIMBUS_BASE_DODGE.ms / 1000} s, and go ${pct(far - 1)}% farther, more with its speed; their stamina and guard are unchanged. Mounted, aboard, on the Strider Rig, in the robot or gliding, you step off it, and its speed and dodges go with it. It changes nothing else: water, edges, falls and heights are as they are on foot.`;}
 
 // ---------------------------------------------------------------- ownership (save.nimbus)
 const plain = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+export const NIMBUS_SAVE = f({ v: 2 });
 const findRecord = (q) => { if (!plain(q) || !Number.isInteger(q.rx) || !Number.isInteger(q.ry) || !Number.isInteger(q.i) || !["waiting", "opened"].includes(q.state)) return null;
-  const out = { ...q, v: 1 }; for (const k of ["x", "y", "place"]) if (out[k] != null && !Number.isFinite(Number(out[k]))) delete out[k]; return out; };
-// A save that held release 1326's Lattice key: owned (and riding), its slot freed by transit-lattice.ts RETIRED_PASSIVES.
-export function adoptLatticeNimbus(save, passives = save?.lattice?.passives) {
-  if (!save || typeof save !== "object" || !Array.isArray(passives) || !passives.includes(NIMBUS.key)) return false;
-  const n = plain(save.nimbus) ? save.nimbus : {}; save.nimbus = { ...n, owned: true, ride: n.ride !== false, adopted: true }; return true;
+  const out = { ...q, v: q.v === 2 ? 2 : 1 }; for (const k of ["x", "y", "place", "ox", "oy"]) if (out[k] != null && !Number.isFinite(Number(out[k]))) delete out[k]; return out; };
+const questRecord = (q) => { const r = plain(q) ? q : {}; return { ...r, granted: r.granted === true, told: r.told === true, tryAt: Number.isInteger(r.tryAt) && r.tryAt >= 0 ? r.tryAt : -1 }; };
+// Sets the key in a free Lattice passive slot (the save's own list; the Lattice works it once it is open). True when set.
+function equip(save) {
+  const l = plain(save.lattice) ? save.lattice : (save.lattice = { passives: [] }); if (!Array.isArray(l.passives)) l.passives = [];
+  if (l.passives.includes(NIMBUS.key)) return true;
+  const slots = 2 + Math.max(0, Math.floor(Number(l.extra?.passive) || 0)); if (l.passives.length >= slots) return false;
+  l.passives.push(NIMBUS.key); return true;
 }
 export function ensureNimbus(save) {
   if (!save || typeof save !== "object") return null;
-  adoptLatticeNimbus(save);
-  const raw = plain(save.nimbus) ? save.nimbus : {};
-  save.nimbus = { ...raw, v: 1, owned: raw.owned === true, ride: raw.ride !== false, find: findRecord(raw.find) };
-  if (save.nimbus.owned && save.nimbus.find?.state === "waiting") save.nimbus.find.state = "opened"; // owned: its rest is empty
-  return save.nimbus;
+  const raw = plain(save.nimbus) ? save.nimbus : {}, picked = Array.isArray(save.lattice?.passives) && save.lattice.passives.includes(NIMBUS.key);
+  const old = plain(save.nimbus) && save.nimbus.v !== NIMBUS_SAVE.v; // release 1328's record (v 1)
+  const { ride, ...rest } = raw;
+  save.nimbus = { ...rest, v: NIMBUS_SAVE.v, owned: raw.owned === true || picked /* 1326: picked counts as found */, worn: raw.worn === true || (old && raw.owned === true && ride !== false) /* 1328: riding was on */, handed: raw.handed === true || picked, find: findRecord(raw.find), quest: questRecord(raw.quest) };
+  const n = save.nimbus;
+  // 1328 chose a fixed site at load; one never laid (no spot yet) was never seen and is dropped: the lead places a new one (v 2)
+  if (n.find && n.find.v === 1 && n.find.state === "waiting" && !Number.isFinite(n.find.x)) n.find = null;
+  if (n.find && n.find.v === 1 && n.find.state === "waiting") n.quest.granted = true; // a laid 1328 site is kept, as its own lead
+  if (n.owned && n.find?.state === "waiting") n.find.state = "opened"; // owned: its rest is empty
+  if (n.owned) n.quest.granted = true;
+  return n;
 }
 export const nimbusOwned = (save) => save?.nimbus?.owned === true;
-// Held now: owned and not turned off (the Arcanum's toggle).
-export const nimbusHeld = (save) => nimbusOwned(save) && save.nimbus.ride !== false;
-export function setNimbusRide(save, on) {
-  const n = ensureNimbus(save); if (!n?.owned) return { ok: false, message: "You have not found the Nimbus." };
-  n.ride = on !== false; return { ok: true, message: n.ride ? "You call the Nimbus: it settles under your feet." : "You let the Nimbus drift off: you walk." };
+// Equipped now: before the Lattice opens, its own slot (`worn`); after, a Lattice passive slot.
+export const nimbusHeld = (save) => nimbusOwned(save) && (latticeOpen(save) ? latticePassives(save).includes(NIMBUS.key) : save.nimbus.worn === true);
+// Where its slot is now: "own" (the Arcanum card) or "lattice".
+export const nimbusSlot = (save) => (latticeOpen(save) ? "lattice" : "own");
+export const NIMBUS_WORDS = f({
+  card: "Found passive", inLattice: "Equipped in the Transit Lattice", notInLattice: "In the Transit Lattice: set it in a passive slot to ride",
+  worn: "You step onto the Nimbus: it settles under your feet.", off: "You let the Nimbus drift off: you walk.", notFound: "You have not found the Nimbus.",
+  lattice: "The Nimbus lives in the Transit Lattice now: set or clear it there.",
+  handed: "The Transit Lattice draws the Nimbus in: it holds one of its passive slots now.",
+  full: "The Transit Lattice draws the Nimbus in, but every passive slot is set: clear one in the Lattice to ride it again.",
+});
+// Its own slot (before the Lattice opens): equip (ride) or unequip. Free.
+export function nimbusWear(save, on) {
+  const n = ensureNimbus(save); if (!n?.owned) return { ok: false, message: NIMBUS_WORDS.notFound };
+  if (latticeOpen(save)) return { ok: false, message: NIMBUS_WORDS.lattice };
+  n.worn = on !== false; return { ok: true, message: n.worn ? NIMBUS_WORDS.worn : NIMBUS_WORDS.off };
 }
+// Found now (game.ts, the rest stepped onto): equipped at once. Before the Lattice opens, its own slot; after, a free Lattice slot
+// (none free: it waits there to be set). Returns the line said after the find's own.
+export function nimbusAfterFind(save) {
+  const n = ensureNimbus(save); if (!n?.owned) return "";
+  if (!latticeOpen(save)) { n.worn = true; return "It rides with you at every tier: Arcanum → Wayfarer → Found passive to set it aside."; }
+  n.handed = true; return equip(save) ? "The Transit Lattice draws it in: it holds one of its passive slots." : "Every Transit Lattice passive slot is set: clear one there to ride it.";
+}
+// The hand-over, once, as the Lattice opens (game.ts on every area loaded; cheap): worn, it takes a free Lattice passive slot, or is
+// left unequipped when every slot is set. Returns null, or { moved, message } the first time (the message said once).
+export function nimbusHandOver(save) {
+  const n = save?.nimbus; if (!n?.owned || n.handed === true || !latticeOpen(save)) return null;
+  n.handed = true; if (!n.worn) return { moved: false, message: null };
+  const moved = equip(save); n.worn = false; return { moved, message: moved ? NIMBUS_WORDS.handed : NIMBUS_WORDS.full };
+}
+// Whether the Lattice may offer the pick now (constellation.ts toggleLatticePassive, menu-arcanum.ts): found, or already set.
+export const nimbusOffered = (save) => nimbusOwned(save) || (Array.isArray(save?.lattice?.passives) && save.lattice.passives.includes(NIMBUS.key));
+// The cloud-rest joins what the Relic Hunter senses and can hunt (relic-hunter.ts): its object in an area, its record across
+// sections. `noLead`: no relic lead points at it (its own lead is nimbus-find.ts's). Registered here, where types.ts loads it, so
+// a hunt locked on it survives a reload.
+registerRelicSource({ kind: "nimbusRest", cls: "relic", field: "nimbus", site: "a cloud that keeps still", noLead: true });
 // Its part of the movement bonus, given the rest of it (`base`): `move`, cut so the sum stays at or under `moveCeiling`.
 export function nimbusMove(save, base) {
   if (!nimbusHeld(save)) return 0;
   const b = Number(base) || 0; return Math.max(0, Math.min(NIMBUS.move, NIMBUS.moveCeiling - b));
 }
-// Is she riding the cloud now (on her own feet, nothing else carrying her)?
+// Her movement bonus with the Nimbus's part, only while she rides the cloud (game.ts movement).
+export const nimbusSpeed = (game, base) => (Number(base) || 0) + (nimbusRiding(game) ? nimbusMove(game.save, base) : 0);
+// Is she riding the cloud now (on her own feet, nothing else carrying her)? Mounts override it (Tim, 2026-12-19): a mount, the
+// Strider Rig, a boat, the robot or drone; so do the glider, the drone's lift, a dive and Mire Walk. Over water she rides as she
+// walks: swimming is her own (the cloud changes nothing about it).
 export function nimbusRiding(game) {
   const s = game?.save, p = game?.player; if (!s || !p || !nimbusHeld(s) || !(Number(p.hp) > 0)) return false;
   if ((game.area === "overworld" && aboard(s)) || striderRiding(s) || game.mountRide?.() || game.mechUp?.() || game.droneUp?.()) return false;
-  if (game.glide || game.droneLift || game.swimming === true || game.map?.underwater || game.beastPass?.dive) return false;
+  if (game.glide || game.droneLift || game.map?.underwater || game.beastPass?.dive) return false;
   return true;
 }
 // The dodge's length (ms) and pace for one begun now.
@@ -127,6 +188,17 @@ export function nimbusDodgePuff(game, dx = 0, dy = 1) {
   for (let i = 0; i < n; i++) { const q = S.puffs[i], a = Math.atan2(-dy, -dx) + (i - (n - 1) / 2) * (Math.PI * 1.3 / Math.max(1, n - 1)), v = L.spread * (.8 + .2 * (i % 2));
     q.on = true; q.x = p.x + .5; q.y = p.y + .82; q.vx = Math.cos(a) * v; q.vy = Math.sin(a) * v * .6; q.life = q.max = L.life; q.r = L.size * (1 + .2 * (i % 3)); q.seq = i; made++; }
   S.flash = .18; return made;
+}
+// The riding pose now, or null (not riding, or an action under way: an attack, a dodge, a cast, a hit, a stun). `std`: Standard
+// View's lean (radians, clockwise: into her travel across the screen, with the sway); `cv`: Close View's body lean (-1..1, forward
+// into her travel). Pure; no allocation (one reused record).
+const POSE = { std: 0, cv: 0, move: 0 };
+export function nimbusPose(game, now, still = quiet(game)) {
+  if (!nimbusRiding(game)) return null; const p = game.player, t = Number(now) || 0;
+  if (t < (p.attackUntil || 0) || t < (p.meleeUntil || 0) || t < (p.castUntil || 0) || t < (p.dodgeUntil || 0) || t < (p.landRollUntil || 0) || t < (p.stunnedUntil || 0) || t < (p.actionVisualUntil || 0)) return null;
+  const P = NIMBUS.look.pose, K = game.nimbus, move = still || !K ? 0 : Math.max(0, Math.min(1, (Number(K.speed) || 0) / P.pace));
+  const sway = still ? 0 : P.sway * Math.sin(t / 1000 * Math.PI * 2 * P.swayHz);
+  POSE.move = move; POSE.std = still ? 0 : P.lean * move * (K ? K.dx : 0) + sway; POSE.cv = still ? 0 : Math.max(-1, Math.min(1, P.accel * move + sway * 2)); return POSE;
 }
 // How high she stands (tiles), for both views: the hover and its slow bob (still under reduced motion and safe mode).
 export function nimbusLift(game, now) {

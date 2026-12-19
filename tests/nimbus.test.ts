@@ -8,11 +8,10 @@ import { readFileSync } from 'node:fs';
 import { freshSave, migrateSave } from '../src/types.ts';
 import { Game, characterStats, dodgeCost } from '../src/game.ts';
 import { ensureLattice, latticeOpen, TRANSIT_LATTICE } from '../src/transit-lattice.ts';
-import { NIMBUS, NIMBUS_BASE_DODGE, nimbusHeld, nimbusMove, nimbusRiding, nimbusLift, tickNimbus, nimbusText, nimbusDodgeScale } from '../src/nimbus.ts';
+import { NIMBUS, NIMBUS_BASE_DODGE, nimbusHeld, nimbusMove, nimbusRiding, nimbusLift, tickNimbus, nimbusText, nimbusDodgeScale, nimbusSpeed, nimbusPose } from '../src/nimbus.ts';
 import { NIMBUS_MODELS, NIMBUS_TRIANGLES, drawNimbus, drawNimbusStd, drawNimbusGround, drawNimbusIcon } from '../src/nimbus-view.ts';
 import { FIELD_KEYS } from '../src/lattice-fields.ts';
 import { toggleLatticePassive } from '../src/constellation.ts';
-import { setNimbusRide } from '../src/nimbus.ts';
 import { ROW_BY_ID, howToPage } from '../src/progression.ts';
 import { BENDERS_GOURD } from '../src/benders-gourd.ts';
 import { APERTURE_BANDS } from '../src/items.ts';
@@ -25,7 +24,7 @@ const idle = { state: { x: 0, y: 0 }, consume: () => false, held: () => false, r
 const walk = (x: number, y: number, presses: string[] = []) => { const p = new Set(presses); return { state: { x, y }, consume: (a: string) => p.delete(a), held: () => false, reset() {} }; };
 function openSave(held = true, seed = 'NIMBUS') {
   const s: any = freshSave(); s.seed = seed; s.perception.aperture = APERTURE_BANDS[TRANSIT_LATTICE.openTier].threshold; s.farArray = { ...(s.farArray || {}), listeners: 1 }; ensureLattice(s);
-  s.nimbus = { v: 1, owned: held, ride: true, find: null }; return s;
+  s.nimbus = { v: 2, owned: held, handed: held, find: null }; s.lattice.passives = held ? [KEY] : []; return s; // found, and set in the open Lattice
 }
 function arena(held = true, extra: (s: any) => void = () => {}) {
   const s = openSave(held); extra(s); const g: any = new Game(s, 0);
@@ -40,29 +39,24 @@ function dodgeOnce(g: any, t0 = 1000) {
   return { ms: until - t0, dist: p.x - x0, spent, iframes, t };
 }
 
-test('the Nimbus is found, not a Lattice pick: owned, it is always on with a toggle; its numbers in NIMBUS', () => {
-  assert.ok(!FIELD_KEYS.includes(KEY), 'not a Lattice passive'); const s0 = openSave(false); assert.equal(toggleLatticePassive(s0, KEY).ok, false);
-  const row = ROW_BY_ID['utility:nimbus']; assert.ok(row, 'a progression row'); assert.equal(row.group, 'traversal'); assert.equal(row.v0.route, 'F'); assert.equal(ROW_BY_ID[KEY], undefined);
-  assert.equal(nimbusHeld(s0), false); assert.equal(setNimbusRide(s0, true).ok, false, 'no toggle before it is found');
-  const s = openSave(true); assert.ok(nimbusHeld(s)); assert.ok(setNimbusRide(s, false).ok); assert.equal(nimbusHeld(s), false, 'set aside'); assert.equal(characterStats(s).moveSpeed, 0);
-  assert.ok(setNimbusRide(s, true).ok); assert.ok(nimbusHeld(s)); assert.equal(characterStats(s).moveSpeed, NIMBUS.move);
+test('the Nimbus is a Lattice passive you find: never offered before it is found; equipped, she rides; its numbers in NIMBUS', () => {
+  assert.ok(FIELD_KEYS.includes(KEY)); const s0 = openSave(false); assert.equal(toggleLatticePassive(s0, KEY).ok, false, 'not offered before it is found'); assert.equal(nimbusHeld(s0), false);
+  const row = ROW_BY_ID[KEY]; assert.ok(row, 'a progression row'); assert.equal(row.group, 'lattice'); assert.equal(row.v0.route, 'F'); assert.deepEqual([...row.own], ['nimbus']); assert.equal(ROW_BY_ID['utility:nimbus'], undefined);
+  const s = openSave(false); s.nimbus.owned = true; assert.ok(toggleLatticePassive(s, KEY).ok, 'found: offered'); assert.ok(nimbusHeld(s)); assert.ok(toggleLatticePassive(s, KEY).ok); assert.equal(nimbusHeld(s), false, 'cleared: she walks');
+  assert.equal(characterStats(openSave(true)).moveSpeed, 0, 'its speed is never a stat: only while she rides (game.ts movement)');
   const text = nimbusText();
-  for (const n of ['12%', '0.215 s', '0.26 s', '20% farther', '+60%', 'Relay Step', 'stamina']) assert.ok(text.includes(n), n);
-  assert.ok(!/\b(claude|opus|sonnet|haiku|fable|gpt)\b/i.test(text)); assert.ok(!/gold|yellow|Lattice/i.test(text));
-  const page = howToPage(openSave(true), 'utility:nimbus'); assert.ok(page, 'a How-to page'); assert.ok(JSON.stringify(page).includes('A low cloud'));
+  for (const n of ['12%', '0.215 s', '0.26 s', '20% farther', '+60%', 'stamina', 'changes nothing else']) assert.ok(text.includes(n), n);
+  assert.ok(!/\b(claude|opus|sonnet|haiku|fable|gpt)\b/i.test(text)); assert.ok(!/gold|yellow/i.test(text));
+  const page = howToPage(openSave(true), KEY); assert.ok(page, 'a How-to page'); assert.ok(JSON.stringify(page).includes('A low cloud'));
   assert.equal(NIMBUS.moveCeiling, BENDERS_GOURD.slipstream.ceiling, 'the same ceiling as Slipstream');
 });
 
-test('speed: +12% only while held, and never lifting the movement bonuses past the ceiling (never negative)', () => {
-  assert.equal(characterStats(openSave(false)).moveSpeed, 0); assert.equal(characterStats(openSave(true)).moveSpeed, NIMBUS.move);
-  const boon = (held: boolean) => { const s = openSave(held); s.farArray.boons = ['relay-step']; return characterStats(s).moveSpeed; };
-  assert.ok(Math.abs(boon(true) - (.05 + NIMBUS.move)) < 1e-9, 'adds to Relay Step'); assert.ok(Math.abs(boon(false) - .05) < 1e-9);
+test('speed: +12% only while riding, and never lifting the movement bonuses past the ceiling (never negative)', () => {
+  const { g } = arena(true), off = arena(false).g; assert.equal(nimbusSpeed(g, 0), NIMBUS.move); assert.equal(nimbusSpeed(off, 0), 0); assert.ok(Math.abs(nimbusSpeed(g, .05) - (.05 + NIMBUS.move)) < 1e-9, 'adds to Relay Step');
+  g.mountRide = () => ({ beast: 'x' }); assert.equal(nimbusSpeed(g, 0), 0, 'mounted: none');
   const s = openSave(true);
   for (const base of [-1, 0, .3, .48, .5, .55, .59, .6, .7, 2]) { const add = nimbusMove(s, base); assert.ok(add >= 0 && add <= NIMBUS.move, `${base}: ${add}`); assert.ok(base + add <= Math.max(base, NIMBUS.moveCeiling) + 1e-12, `${base}: within the ceiling`); }
   assert.equal(nimbusMove(s, .55), NIMBUS.moveCeiling - .55); assert.equal(nimbusMove(s, .7), 0); assert.equal(nimbusMove(openSave(false), 0), 0); assert.equal(nimbusMove(s, NaN), NIMBUS.move);
-  // Quickening at its top rank and a Fleet Hand margin: the sum stops at the ceiling.
-  const q = openSave(true); q.meal = null; q.magicSkills.learned.quickening = 5; q.magicSkills.active = { id: 'quickening', remaining: 9 }; const withQ = characterStats(q).moveSpeed, plainQ = (() => { const t = openSave(false); t.magicSkills.learned.quickening = 5; t.magicSkills.active = { id: 'quickening', remaining: 9 }; return characterStats(t).moveSpeed; })();
-  assert.ok(withQ >= plainQ && withQ <= Math.max(plainQ, NIMBUS.moveCeiling) + 1e-12, `${plainQ} -> ${withQ}`);
 });
 
 test('the dodge on the cloud is quicker and goes farther; stamina, i-frames and the refusal are unchanged; walking is faster', () => {
@@ -77,9 +71,11 @@ test('the dodge on the cloud is quicker and goes farther; stamina, i-frames and 
   const a = run(false), b = run(true); assert.ok(Math.abs(b / a - (1 + NIMBUS.move)) < .01, `walk ${a.toFixed(3)} -> ${b.toFixed(3)}`);
 });
 
-test('off the cloud (aboard, on the Strider Rig, mounted, gliding, swimming) the dodge is the ordinary one', () => {
-  const cases: Array<[string, (g: any) => void]> = [['strider', (g) => { g.save.striderRig = { ...(g.save.striderRig || {}), riding: true }; }], ['mounted', (g) => { g.mountRide = () => ({ beast: 'x' }); }], ['gliding', (g) => { g.glide = { z: 2, vx: 0, vy: 0 }; }], ['swimming', (g) => { g.swimming = true; }], ['robot', (g) => { g.mechUp = () => true; }]];
-  for (const [name, set] of cases) { const { g } = arena(true); set(g); assert.equal(nimbusRiding(g), false, name); assert.equal(nimbusLift(g, 0), 0, name); }
+test('mounts override it (a mount, the Strider Rig, a boat, the robot or drone, the glider): no cloud, no speed, no dodge bonus; it returns on foot', () => {
+  const cases: Array<[string, (g: any) => void]> = [['strider', (g) => { g.save.striderRig = { ...(g.save.striderRig || {}), riding: true }; }], ['mounted', (g) => { g.mountRide = () => ({ beast: 'x' }); }], ['gliding', (g) => { g.glide = { z: 2, vx: 0, vy: 0 }; }], ['robot', (g) => { g.mechUp = () => true; }], ['drone', (g) => { g.droneUp = () => true; }]];
+  for (const [name, set] of cases) { const { g } = arena(true); set(g); assert.equal(nimbusRiding(g), false, name); assert.equal(nimbusLift(g, 0), 0, name); assert.equal(nimbusSpeed(g, 0), 0, name); assert.equal(nimbusPose(g, 0), null, name); }
+  { const { g } = arena(true); g.swimming = true; assert.equal(nimbusRiding(g), true, 'swimming is her own: the cloud stays, the water rules are hers'); }
+  { const { g } = arena(true); g.mountRide = () => ({ beast: 'x' }); assert.equal(nimbusRiding(g), false); delete g.mountRide; assert.equal(nimbusRiding(g), true, 'it returns as she dismounts'); }
   const { g } = arena(true); g.save.striderRig = { ...(g.save.striderRig || {}), riding: true }; g.update(DT, walk(1, 0, ['dodge']), 1000); assert.equal(g.player.dodgeUntil - 1000, NIMBUS_BASE_DODGE.ms); assert.notEqual(g.player.nimbusDodge, true);
   const boat = openSave(true); boat.boat = { ...(boat.boat || {}), owned: true, aboard: true }; const bg: any = new Game(boat, 0); bg.area = 'overworld'; assert.equal(nimbusRiding(bg), false, 'aboard the skiff');
   assert.equal(nimbusDodgeScale({ nimbusDodge: true, dodgeUntil: 10 }, 20), 1, 'only while that dodge runs');
@@ -125,9 +121,9 @@ test('the look stays original and the Close View rules hold', () => {
 
 test('saves: save.nimbus is additive at schema 14, kept by freshSave and migrateSave; a mid-dodge resume keeps its pace and length', () => {
   const raw: any = openSave(true); raw.nimbus.future = 'kept'; raw.nimbusFuture = 'kept';
-  const m: any = migrateSave(structuredClone(raw)); assert.equal(m.nimbus.owned, true); assert.equal(m.nimbus.ride, true); assert.equal(m.nimbus.future, 'kept'); assert.equal(m.nimbusFuture, 'kept');
-  const off: any = structuredClone(raw); off.nimbus.ride = false; assert.equal(migrateSave(off).nimbus.ride, false, 'the toggle survives a load');
-  assert.deepEqual(freshSave().nimbus, { v: 1, owned: false, ride: true, find: null });
+  const m: any = migrateSave(structuredClone(raw)); assert.equal(m.nimbus.owned, true); assert.deepEqual(m.lattice.passives, [KEY], 'still set in the Lattice'); assert.equal(m.nimbus.future, 'kept'); assert.equal(m.nimbusFuture, 'kept');
+  const off: any = structuredClone(raw); off.lattice.passives = []; assert.equal(migrateSave(off).lattice.passives.includes(KEY), false, 'cleared stays cleared');
+  assert.deepEqual(freshSave().nimbus, { v: 2, owned: false, worn: false, handed: false, find: null, quest: { granted: false, told: false, tryAt: -1 } });
   const { g } = arena(true); const t0 = 1000; g.update(DT, walk(1, 0, ['dodge']), t0); for (let i = 0; i < 4; i++) g.update(DT, idle, t0 + (i + 1) * DT * 1000);
   const now = t0 + 4 * DT * 1000, snap = g.exportSnapshot(now); assert.equal(snap.session.playerRuntime.nimbusDodge, true); const left = snap.session.playerRuntime.dodgeMotion; assert.ok(left > 0 && left < NIMBUS.dodge.ms);
   const { main, puts } = splitSnapshot(snapshotSave(snap)), v = validateJourney(assembleSave(structuredClone(main), new Map(structuredClone(puts)))); assert.equal(v.health, 'healthy', v.error);
@@ -137,7 +133,7 @@ test('saves: save.nimbus is additive at schema 14, kept by freshSave and migrate
 
 test('the Proving Ground: a scratch fixture rides the Nimbus without touching a production journey', () => {
   const fx: any = createLabFixture({ lab: 'combat-assets', scenario: 'nimbus-ride', seed: 'PG-NIMBUS', now: 1000 });
-  assert.ok(!fx.save.lattice.passives.includes(KEY)); assert.equal(fx.save.nimbus.owned, true); assert.ok(nimbusHeld(fx.save)); assert.equal(nimbusRiding(fx.game), true);
+  assert.ok(fx.save.lattice.passives.includes(KEY)); assert.equal(fx.save.nimbus.owned, true); assert.ok(nimbusHeld(fx.save)); assert.equal(nimbusRiding(fx.game), true);
   const other: any = createLabFixture({ lab: 'combat-assets', scenario: 'blade-spark-ashling', seed: 'PG-NIMBUS', now: 1000 }); assert.equal(nimbusHeld(other.save), false, 'only the Nimbus scenario holds it');
   assert.equal(freshSave().nimbus.owned, false, 'a fresh journey has nothing');
 });
