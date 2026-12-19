@@ -13,7 +13,6 @@
 // (activeEchoes); setting one is done there, so this module stays free of both. Balance as data.
 import { APERTURE_BANDS, apertureBand } from "./items.ts";
 import { piecesNeeded, piecesToUnlock } from "./far-array.ts";
-import { adoptLatticeNimbus } from "./nimbus.ts"; // 2026-12-19: release 1326's Lattice Nimbus becomes the owned one
 
 // payPer: "gate" pays each Gate once, when it is unlocked (Tim, 2026-11-05: "the coordinates should come once per gate"), its
 // pieces + 1 for the Listener (363's "components + 1"); "kill" is releases 363-759's payment for every Listener kill.
@@ -31,11 +30,9 @@ const gatesUnlocked = (save) => Math.max(1, Math.floor(Number(save?.farArray?.ga
 // Passives that no longer exist, dropped from `passives` wherever a save is read (freshSave, migrateSave): the slot they held is
 // free again. Setting a passive costs nothing, so there is nothing to refund. 2026-11-12: the Lumen Carbine passive became the
 // Carbine, the Spark Coil's upgraded form (tool-forms.ts CARBINE; items.ts CARBINE_RANK).
-// 2026-12-19: the Nimbus left the Lattice (Tim: "you have to find it in the world"); a save that held it owns it (nimbus.ts
-// adoptLatticeNimbus, before the key is dropped).
-export const RETIRED_PASSIVES = Object.freeze(["field:lumen-carbine", "field:nimbus"]);
+export const RETIRED_PASSIVES = Object.freeze(["field:lumen-carbine"]);
 export function ensureLattice(save) {
-  const l = save.lattice && typeof save.lattice === "object" ? save.lattice : {}; adoptLatticeNimbus(save, l.passives); const int = (v, max = Infinity) => Math.max(0, Math.min(max, Math.floor(Number(v) || 0)));
+  const l = save.lattice && typeof save.lattice === "object" ? save.lattice : {}, int = (v, max = Infinity) => Math.max(0, Math.min(max, Math.floor(Number(v) || 0)));
   const list = (v) => (Array.isArray(v) ? v : []).filter((q, i, a) => typeof q === "string" && q && a.indexOf(q) === i && !RETIRED_PASSIVES.includes(q));
   const extra = { ...(l.extra && typeof l.extra === "object" ? l.extra : {}), passive: int(l.extra?.passive, TRANSIT_LATTICE.extra.passive), echo: int(l.extra?.echo, TRANSIT_LATTICE.extra.echo) };
   save.lattice = { ...l, coordinates: int(l.coordinates), paidFor: int(l.paidFor), extra, passives: list(l.passives).slice(0, TRANSIT_LATTICE.base.passive + extra.passive), echoes: list(l.echoes).slice(0, TRANSIT_LATTICE.base.echo + extra.echo) };

@@ -293,7 +293,7 @@ function opensAt(ctx, t, states, by) {
   const { save, v1 } = ctx, out = [], b = by.get(t);
   if (b?.spells.length) out.push(`${b.spells.length} spell${b.spells.length === 1 ? "" : "s"}: ${b.spells.join(", ")}`);
   if (b?.others.length) out.push(b.others.join(", "));
-  if (!latticeOpen(save) && TRANSIT_LATTICE.openTier === t) { const free = PROGRESSION_ROWS.filter((r) => (r.group === "lattice" || r.group === "arts") && states[r.id] === "locked" && !(v1 && worldWithheld(save, r.id)) && !(v1 && secretRow(save, r))).length; out.push(`the Transit Lattice${free ? ` and ${free} passive${free === 1 ? "" : "s"}` : ""}`); }
+  if (!latticeOpen(save) && TRANSIT_LATTICE.openTier === t) { const free = PROGRESSION_ROWS.filter((r) => (r.group === "lattice" || r.group === "arts") && r.own[0] !== "nimbus" /* the Nimbus is found in the world, not opened by the Lattice */ && states[r.id] === "locked" && !(v1 && worldWithheld(save, r.id)) && !(v1 && secretRow(save, r))).length; out.push(`the Transit Lattice${free ? ` and ${free} passive${free === 1 ? "" : "s"}` : ""}`); }
   if (!altUnlocked(save) && ALT_UNLOCK_TIER === t) out.push("secondary forms");
   if (v1) for (const id of QUEST_IDS) { const Q = QUESTS[id]; if (Q.gate.tier === t && !Q.gate.far && !questState(save, id) && storyWithheld(save, Q.ability)) out.push(`${Q.name}'s quest`); }
   return out;

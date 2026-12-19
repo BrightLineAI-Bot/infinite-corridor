@@ -17,7 +17,8 @@ import { HAMMER_CLAP } from "./brawler-spells.ts"; // the awakened Hammerfall's 
 import { resonancesOf, RESONANCES, normalizeSockets, AWAKENED_SOCKETS, skillGlyphMods, skillInfusion, SKILL_INFUSE_AFTER_STEP, armorGlyphBonus } from "./glyphs.ts";
 import { pairingMods } from "./spell-slots.ts";
 import { latticePassives, toggleLatticeSlot } from "./transit-lattice.ts";
-import { fieldForm, FIELD_KEYS, TOOL_FORM_KEYS, DOUBLE_MAJOR } from "./lattice-fields.ts";
+import { fieldForm, FIELD_KEYS, TOOL_FORM_KEYS, DOUBLE_MAJOR, GENERAL_FIELD_KEYS } from "./lattice-fields.ts";
+import { NIMBUS, nimbusOffered } from "./nimbus.ts"; // the Nimbus: a Lattice pick unlocked by its find (2026-12-19)
 import { AWAKENED_ARTS, AWAKENED_IDS } from "./weapon-arts.ts"; // awakened arts: each primary's own move (2026-11-13)
 import { TESSERACTS } from "./tesseracts.ts";
 import { PASSIVE_TEXT } from "./hit-cast-passives.ts"; // the on-cast nodes (Tim, 2026-11-19)
@@ -151,11 +152,12 @@ export function latticePassiveGroups() {
   const general = [], groups = BRANCH_IDS.map((bid) => { const b = BRANCHES[bid], keys = [];
     for (const n of [b.mod, ...b.caps]) for (const key of [n.id, `${n.id}:alt`]) ((key.endsWith(":alt") ? ALT_PASSIVES[n.id]?.kind : NODE_EFFECTS[n.id]?.kind) === "always" ? general : keys).push(key);
     return { id: bid, skill: true, title: APERTURE_SKILLS[b.active].name, sub: "", keys }; });
-  return [...groups, { id: "spells", title: "Spells", sub: "While your spells run or linger", keys: FIELD_KEYS }, { id: "tools", title: "Tools", sub: "Tool forms", keys: TOOL_FORM_KEYS }, { id: "general", title: "General", sub: "Always on", keys: general }];
+  return [...groups, { id: "spells", title: "Spells", sub: "While your spells run or linger", keys: FIELD_KEYS.filter((k) => !GENERAL_FIELD_KEYS.includes(k)) }, { id: "tools", title: "Tools", sub: "Tool forms", keys: TOOL_FORM_KEYS }, { id: "general", title: "General", sub: "Always on", keys: [...general, ...GENERAL_FIELD_KEYS] }]; // the Nimbus (2026-12-18): a general field passive
 }
 export function toggleLatticePassive(save, key) {
   const f = passiveForm(key); if (!f) return { ok: false, message: "That is not a passive." };
   if (worldWithheld(save, key) && !(save.lattice?.passives || []).includes(key)) return { ok: false, message: WORLD_WAIT }; // Phase 6: not found yet (one set before stays clearable)
+  if (key === NIMBUS.key && !nimbusOffered(save)) return { ok: false, message: WORLD_WAIT }; // the Nimbus (nimbus.ts, 2026-12-19): offered only once found in the world
   if (f.field) return toggleLatticeSlot(save, "passive", key, f.name); // release 515: nothing to learn first
   if (f.id === "aerial-step" && aerialDiscipline(save) && !(save.lattice?.passives || []).includes(key)) return { ok: false, message: `In Exploration ${EXPLORATION.aerialStep.cap.name} is the Motion capstone itself, and Aerial Step a discipline: neither has a form to draw into the Lattice.` };
   return toggleLatticeSlot(save, "passive", key, f.name, () => !hasNode(save, f.id) ? `Learn ${passiveForm(f.id).name} first: the Lattice draws in a form of a passive you know.` : f.alt === altChosen(save, f.id) ? `${f.name} already works: it is the form you have chosen.` : "");
