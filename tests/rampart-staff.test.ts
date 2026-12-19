@@ -167,7 +167,7 @@ test('Tenet: more Ballast, a wider Riposte and a quicker refill, only with the s
 });
 
 test('saves: additive at schema 14, normalised in freshSave and migrateSave, unknown fields kept', () => {
-  const s = freshSave(); assert.deepEqual(s.rampartStaff, { v: 1, unlocked: false, forged: 0, find: null });
+  const s = freshSave(); assert.deepEqual(s.rampartStaff, { v: 1, unlocked: false, forged: 0, find: null, clampUnlocked: false, clampForged: 0, clampFind: null, canticles: 0 });
   const old = JSON.parse(JSON.stringify(s)); delete old.rampartStaff; assert.deepEqual(migrateSave(old).rampartStaff, s.rampartStaff);
   const odd = JSON.parse(JSON.stringify(s)); odd.rampartStaff = { v: 1, unlocked: true, forged: -3, mystery: 7, find: { rx: 'x' } }; const m = migrateSave(odd);
   assert.equal(m.version, 14); assert.equal(m.rampartStaff.mystery, 7); assert.equal(m.rampartStaff.forged, 0); assert.equal(m.rampartStaff.find, null); assert.equal(m.rampartStaff.unlocked, true);

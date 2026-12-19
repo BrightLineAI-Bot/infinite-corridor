@@ -68,6 +68,13 @@ export const RAMPART_STAFF = f({
   stonewake: f({ radius: 3, share: 7, perBallast: .05, stun: .5, cooldown: 8, fissure: f({ seconds: 3, radius: 1.6, tick: .5, share: .25, pull: 1, max: FISSURE_MAX }) }), // fissure.max (Tim, 2026-12-19): up to three on the ground at once; a fourth replaces the oldest
   keynote: f({ every: 3, radius: 2.6, share: .9, stun: .2 }),
   tenet: f({ id: 'tenet', field: 'field:tenet', name: 'Tenet', max: 150, widen: 1.5, idle: 2 }),
+  // Fault Line (a Transit Lattice passive, Tim 2026-12-19): with a Psionic Shield source (the staff, or the Skull Clamp alone at half).
+  // PRESSURE: her damage x (1 + `pressure` x the shield's missing share; the whole of it while broken or rebuilding).
+  // SHATTER: whenever the shield breaks it bursts round her, `shatter.radius` tiles, for the shield's maximum x `shatter.factor`.
+  // SHIELD CHARGE: what the shield absorbs fills it (full at `charge.fill` x the shield's maximum, cumulative). Full, Ironwood Guard
+  // (or, with the Clamp alone, a Perform with no refrain spelled) spends it: the shield up, DETONATE (a Shatter x how full the
+  // shield was, then the break); broken or rebuilding, REFORGE (whole at once, no cooldown).
+  faultLine: f({ id: 'fault-line', field: 'field:fault-line', name: 'Fault Line', pressure: .25, shatter: f({ radius: 3, factor: 1.5, stun: .4, knock: .8 }), charge: f({ fill: 1 }) }),
   pools: f({ flashes: 12, cracks: 6, fissures: FISSURE_MAX, hits: 16 }), // fissures: stonewake.fissure.max
   look: f({
     wood: '#9a7048', woodDark: '#4e3622', woodLit: '#c09466', iron: '#e2b04e', ironDark: '#8a6420', wrap: '#d9c49a', // 2026-12-19: lighter wood, bright bronze caps (`iron` keeps its name: the caps)
@@ -76,7 +83,7 @@ export const RAMPART_STAFF = f({
   }),
   messages: f({
     cooldown: 'Not yet: the staff is still settling.', guard: 'Ironwood Guard.', riposte: 'Riposte!',
-    groundswell: 'Groundswell!', stonewake: 'Stonewake!', stonewakePerfect: 'Stonewake', broken: 'The Psionic Shield breaks!', restored: 'The Psionic Shield holds again.',
+    groundswell: 'Groundswell!', stonewake: 'Stonewake!', stonewakePerfect: 'Stonewake', broken: 'The Psionic Shield breaks!', restored: 'The Psionic Shield holds again.', detonate: 'Fault Line: the shield detonates!', reforge: 'Fault Line: the shield reforged!',
   }),
 });
 const R = RAMPART_STAFF;
@@ -86,16 +93,17 @@ export const RAMPART_CURVE = f({ soft: .45, cap: .8, knee: 1 });
 const DAMAGE_REDUCTION = RAMPART_CURVE;
 
 // ---------------------------------------------------------------- who holds what (memoised: no allocation a frame)
-const HELD = { list: undefined, len: -1, tenet: false };
+const HELD = { list: undefined, len: -1, tenet: false, fault: false };
 function passives(save) {
   const list = latticePassives(save);
-  if (HELD.list !== list || HELD.len !== list.length) { HELD.list = list; HELD.len = list.length; HELD.tenet = list.includes(R.tenet.field); }
+  if (HELD.list !== list || HELD.len !== list.length) { HELD.list = list; HELD.len = list.length; HELD.tenet = list.includes(R.tenet.field); HELD.fault = list.includes(R.faultLine.field); }
   return HELD;
 }
 // The kit: the Rampart Staff is her equipped primary (Fortitude, Tenacity, the Psionic Shield and Ballast hold, whichever slot is in hand).
 export const rampartKit = (save) => isRampartStaff(save?.equipment?.primary);
 export const rampartInHand = (save) => rampartKit(save) && save?.activeWeaponSlot !== 'secondary';
 export const tenetOn = (save) => rampartKit(save) && passives(save).tenet;
+export const faultLineOn = (save) => shieldStrength(save) > 0 && passives(save).fault; // Fault Line: any shield source
 const maxHp = (game) => Math.max(1, Number(game?.save?.maxHp) || 60);
 const num = (v, lo, hi) => Math.max(lo, Math.min(hi, Number.isFinite(Number(v)) ? Number(v) : lo));
 
@@ -136,11 +144,11 @@ export function rampartState(game) {
     where: typeof game.orreryWhere === 'function' ? game.orreryWhere() : '',
     ballast: 0, hold: 0, bucket: 0,
     shield: { hp: 0, idle: 0, broken: 0, rebuild: 0, max: 0, flash: 0, ripple: 0, hitA: 0 }, // ripple/hitA: presentation only (where the last blow met it)
-    stance: 0, perfect: 0, rebound: 0, cd: { stance: 0, groundswell: 0, stonewake: 0 }, slams: 0, seq: 0, band: '', bandFlash: 0, braced: false,
+    stance: 0, perfect: 0, rebound: 0, charge: 0, cd: { stance: 0, groundswell: 0, stonewake: 0 }, slams: 0, seq: 0, band: '', bandFlash: 0, braced: false,
     flashes: Array.from({ length: R.pools.flashes }, newFlash),
     cracks: Array.from({ length: R.pools.cracks }, newCrack),
     fissures: Array.from({ length: R.stonewake.fissure.max }, newFissure), seq2: 0,
-    stats: { ballast: 0, spent: 0, prevented: 0, absorbed: 0, breaks: 0, ripostes: 0, guards: 0, groundswells: 0, stonewakes: 0, perfects: 0, keynotes: 0, fissureTicks: 0, rebounds: 0 },
+    stats: { ballast: 0, spent: 0, prevented: 0, absorbed: 0, breaks: 0, shatters: 0, detonates: 0, reforges: 0, ripostes: 0, guards: 0, groundswells: 0, stonewakes: 0, perfects: 0, keynotes: 0, fissureTicks: 0, rebounds: 0 },
   });
 }
 export function clearRampartField(game) {
@@ -152,9 +160,9 @@ export function clearRampartField(game) {
 export function clearRampart(game) {
   const K = game.rampart; if (!K) return;
   clearRampartField(game);
-  K.ballast = 0; K.hold = 0; K.stance = 0; K.perfect = 0; K.rebound = 0; K.band = ''; K.braced = false;
+  K.ballast = 0; K.hold = 0; K.stance = 0; K.perfect = 0; K.rebound = 0; K.charge = 0; K.band = ''; K.braced = false;
   const S = K.shield; S.hp = 0; S.idle = 0; S.broken = 0; S.rebuild = 0; S.flash = 0;
-  if (game.save) RAMPART_GUARD.delete(game.save);
+  if (game.save) { RAMPART_GUARD.delete(game.save); PRESSURE.delete(game.save); }
 }
 export function liveRampart(game) {
   const K = game.rampart, n = { flashes: 0, cracks: 0, fissures: 0 }; if (!K) return n;
@@ -201,6 +209,25 @@ function keynote(game, now) {
 }
 
 // ---------------------------------------------------------------- the Psionic Shield and Ballast (game.ts, the frame's damage tally)
+// Fault Line's Pressure now (0..pressure): the shield's missing share, all of it while broken or rebuilding. Set each frame for
+// game.ts armorGlyphBonus (its damage, as the Clamp's refrains are), keyed by the save; 0 without Fault Line.
+const PRESSURE = new WeakMap();
+export const faultPressure = (save) => (save && typeof save === 'object' ? PRESSURE.get(save) || 0 : 0);
+function pressureOf(game) { const S = game.rampart?.shield; if (!S || !(S.max > 0)) return 0; const k = S.broken > 0 || S.rebuild > 0 ? 1 : 1 - Math.max(0, Math.min(1, S.hp / S.max)); return R.faultLine.pressure * k; }
+// The Shatter: a psionic burst round her, the shield's maximum x the factor x `share` (1 on a natural break; a Detonate's fullness).
+function shatter(game, now, share = 1) {
+  const K = game.rampart, F = R.faultLine.shatter, S = K.shield, x = centreX(game), y = centreY(game), power = Math.max(0, S.max) * F.factor * Math.max(0, Math.min(1, share));
+  if (power > 0) for (const e of game.enemies || []) if (hittable(e) && Math.hypot(fx(e) - x, fy(e) - y) <= F.radius + bodyR(e) - .38) blow(game, e, power, now, F.stun, x, y, F.knock);
+  K.stats.shatters++; flash(K, 'shatter', x, y, F.radius, .7); return power;
+}
+function breakShield(game, now, burst = true) { const K = game.rampart, S = K.shield; S.hp = 0; S.broken = R.shield.breakCooldown; S.rebuild = 0; K.stats.breaks++; flash(K, 'break', centreX(game), centreY(game), 1.1, .7); game.message = R.messages.broken; game.rampartVisual?.('break', now); if (burst && faultLineOn(game.save)) shatter(game, now, 1); }
+export const chargeFull = (game) => (Number(game?.rampart?.charge) || 0) >= 1 - 1e-9 && faultLineOn(game?.save);
+// Fault Line's context action (Ironwood Guard with the charge full; the Clamp alone: a Perform with nothing spelled). True: spent.
+export function faultAction(game, now) {
+  const K = game.rampart; if (!K || !chargeFull(game)) return false; const S = K.shield; K.charge = 0;
+  if (S.broken > 0 || S.rebuild > 0 || !(S.hp > 0)) { S.broken = 0; S.rebuild = 0; S.idle = 0; S.hp = S.max; K.stats.reforges++; flash(K, 'restore', centreX(game), centreY(game), 1.2, .6); game.message = R.messages.reforge; return true; }
+  const full = S.max > 0 ? S.hp / S.max : 0; K.stats.detonates++; shatter(game, now, full); breakShield(game, now, false); game.message = R.messages.detonate; return true;
+}
 export const shieldBroken = (game) => (Number(game?.rampart?.shield?.broken) || 0) > 0;
 // `loss` health is about to be lost to blows this frame (after every layer, the Aegis and the parries): the shield takes what it can,
 // Ballast fills from what her defence turned aside and what the shield took. Returns what still gets through.
@@ -210,7 +237,8 @@ export function rampartAbsorb(game, loss, now = 0) {
   S.idle = tenetOn(game.save) ? R.tenet.idle : R.shield.idle; // struck: the refill waits
   if (S.hp > 0 && !(S.broken > 0)) {
     took = Math.min(left, S.hp); S.hp -= took; left -= took; K.stats.absorbed += took; S.flash = .25; S.ripple = .5; S.hitA = blowAngle(game);
-    if (S.hp <= 1e-6) { S.hp = 0; S.broken = R.shield.breakCooldown; S.rebuild = 0; K.stats.breaks++; flash(K, 'break', centreX(game), centreY(game), 1.1, .7); game.message = R.messages.broken; game.rampartVisual?.('break', now); }
+    if (faultLineOn(game.save) && S.max > 0) K.charge = Math.min(1, (Number(K.charge) || 0) + took / (S.max * R.faultLine.charge.fill)); // Fault Line: what it takes fills the charge
+    if (S.hp <= 1e-6) breakShield(game, now);
   }
   const dr = drDerived(game), share = Math.max(.05, (1 - Math.min(DAMAGE_REDUCTION.cap, dr)) * (1 - tenacity(dr)) * (RAMPART_GUARD.get(game.save) ?? 1)), prevented = loss * (1 / share - 1);
   K.stats.prevented += prevented; gainBallast(game, (prevented + took) / maxHp(game) * R.ballast.perHp * (K.braced ? R.ballast.guardMul : 1));
@@ -272,6 +300,7 @@ export function rampartRelease(game, now, held) {
 }
 function refuse(game) { game.message = R.messages.cooldown; return false; }
 function castGuard(game, now) {
+  if (faultAction(game, now)) return true; // Fault Line: the charge full, the small band spends it (Detonate or Reforge)
   const K = game.rampart, I = R.ironwood; if (K.cd.stance > 0) return refuse(game);
   K.stance = I.seconds; K.perfect = I.perfect * (tenetOn(game.save) ? R.tenet.widen : 1) * (typeof game.chargeWindow === 'function' ? Math.max(1, Math.min(2, Number(game.chargeWindow()) || 1)) : 1); K.cd.stance = I.cooldown; K.stats.guards++;
   flash(K, 'guard', centreX(game), centreY(game), .9, .5); game.message = R.messages.guard; game.rampartVisual?.('guard', now); return true;
@@ -326,6 +355,7 @@ export function tickRampart(game, dt, now) {
   else if (S.idle > 0) S.idle = Math.max(0, S.idle - dt);
   else S.hp = Math.min(S.max, S.hp + S.max * R.shield.regen * dt);
   S.hp = Math.max(0, Math.min(S.hp, S.max));
+  if (faultLineOn(save)) { const pr = pressureOf(game); if (pr > 0) PRESSURE.set(save, pr); else PRESSURE.delete(save); } else { PRESSURE.delete(save); K.charge = 0; }
   tickFissures(game, K, dt, now);
 }
 function tickFissures(game, K, dt, now) {
@@ -342,10 +372,10 @@ function tickFissures(game, K, dt, now) {
 const r3 = (n) => Math.round((Number(n) || 0) * 1000) / 1000;
 export function savedRampart(game) {
   const K = game?.rampart; if (!K) return null; const S = K.shield;
-  const any = K.ballast > 0 || S.hp > 0 || S.broken > 0 || S.rebuild > 0 || S.idle > 0 || K.stance > 0 || K.rebound > 0 || K.cd.stance > 0 || K.cd.groundswell > 0 || K.cd.stonewake > 0 || K.slams > 0;
+  const any = K.charge > 0 || K.ballast > 0 || S.hp > 0 || S.broken > 0 || S.rebuild > 0 || S.idle > 0 || K.stance > 0 || K.rebound > 0 || K.cd.stance > 0 || K.cd.groundswell > 0 || K.cd.stonewake > 0 || K.slams > 0;
   if (!any) return null;
   return { v: 1, ballast: r3(K.ballast), hold: r3(K.hold), bucket: r3(K.bucket), shield: { hp: r3(S.hp), idle: r3(S.idle), broken: r3(S.broken), rebuild: r3(S.rebuild) },
-    stance: r3(K.stance), perfect: r3(K.perfect), rebound: r3(K.rebound), cd: { stance: r3(K.cd.stance), groundswell: r3(K.cd.groundswell), stonewake: r3(K.cd.stonewake) }, slams: K.slams % R.keynote.every };
+    stance: r3(K.stance), perfect: r3(K.perfect), rebound: r3(K.rebound), cd: { stance: r3(K.cd.stance), groundswell: r3(K.cd.groundswell), stonewake: r3(K.cd.stonewake) }, slams: K.slams % R.keynote.every, ...(K.charge > 0 ? { charge: r3(K.charge) } : {}) }; // charge: Fault Line's (additive)
 }
 export function restoreRampart(game, raw) {
   if (game.rampart) clearRampart(game);
@@ -356,6 +386,6 @@ export function restoreRampart(game, raw) {
   S.hp = num(s.hp, 0, Math.max(0, S.max)); S.idle = num(s.idle, 0, Math.max(R.shield.idle, R.tenet.idle)); S.broken = num(s.broken, 0, R.shield.breakCooldown); S.rebuild = num(s.rebuild, 0, R.shield.rebuild);
   const I = R.ironwood; K.stance = num(raw.stance, 0, I.seconds); K.perfect = num(raw.perfect, 0, Math.min(K.stance, I.perfect * R.tenet.widen * 2)); K.rebound = num(raw.rebound, 0, I.reboundSeconds);
   const cd = raw.cd || {}; K.cd.stance = num(cd.stance, 0, I.cooldown); K.cd.groundswell = num(cd.groundswell, 0, R.groundswell.cooldown); K.cd.stonewake = num(cd.stonewake, 0, R.stonewake.cooldown);
-  K.slams = Math.floor(num(raw.slams, 0, R.keynote.every - 1));
+  K.slams = Math.floor(num(raw.slams, 0, R.keynote.every - 1)); K.charge = num(raw.charge, 0, 1);
   return K;
 }
