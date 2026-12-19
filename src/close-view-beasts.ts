@@ -33,6 +33,7 @@ import { createLemurTrack, sampleLemur, lemurMesh, lemurLook, lemurExtraLook, LE
 import { createMimicTrack, sampleMimic, mimicMesh, MIMIC_RIG, installMimicRoster } from "./close-view-beast-mimic.ts"; // the Mimic Eye (Tim, 2026-12-06)
 import { createDuelistTrack, sampleDuelist, duelistMesh, DUELIST_RIG } from "./close-view-beast-duelist.ts";
 import { createTriceratopsTrack, sampleTriceratops, triceratopsMesh, TRICERATOPS_RIG } from "./close-view-beast-triceratops.ts";
+import { createWhaleTrack, sampleWhale, whaleMesh, WHALE_CV } from "./close-view-beast-sky-whale.ts"; // Thunderbelly (Tim, 2026-12-18)
 
 // A beast in your section is always in sight (Tim, 2026-11-14: "when you're in Close View, the world bosses should always be
 // visible whenever they're in the same section as you... You should know where they are"). The Close View had kept every
@@ -147,6 +148,9 @@ export const CLOSE_VIEW_BEASTS = Object.freeze({
   // the Gaunt: the converted Rogue body, slimmed, hooded and armed per kind (close-view-beast-duelist.ts); their own slots
   // the Triceratops of the herds (all three dispositions share the hide); the ridden mount is admitted by close-view.ts itself
   triceratops: Object.freeze({ mesh: triceratopsMesh, createTrack: createTriceratopsTrack, sample: sampleTriceratops, herd: true, lowBillboard: true, eligible: (e) => !e.mountView, get scale() { return TRICERATOPS_RIG.closeViewScale; } }),
+  // Thunderbelly: the whale on one skeleton of root bones laid on the shared pose (sky-whale-rig.ts); what it throws (rockets, bombs,
+  // the Great Bomb, the mushroom clouds) stands up as bones of its own body. A world beast: the beast slot, in sight anywhere in its section.
+  skyWhale: Object.freeze({ mesh: (tier) => whaleMesh(tier), createTrack: createWhaleTrack, sample: sampleWhale, get scale() { return WHALE_CV.closeViewScale; } }),
   gauntDuelist: duelistBody(sampleDuelist),
   gauntCutthroat: duelistBody(sampleDuelist),
   gauntLongarm: duelistBody(sampleDuelist),

@@ -18,6 +18,7 @@ import { ENCUMBERED } from "./hit-cast-passives.ts"; // Maw's Hunger: a pull wit
 import { BEAST_PASSIVES, BEAST_PASSIVE_TEXT, BEAST_SLAIN_KEYS } from "./beast-passives.ts"; // the lesser beasts' passives (Tim, 2026-12-12)
 import { CIRCUIT_ECHO_ID, CIRCUIT_ECHO } from "./bruisers.ts"; // the Foundry Bailiffs' Echo, Closed Circuit (Tim, 2026-12-12)
 import { LIMBS_ECHO_ID, LIMBS_ECHO } from "./lemurs.ts"; // the lemurs' Echo, Borrowed Limbs (2026-12-16)
+import { PAYLOAD_ECHO_ID, PAYLOAD_ECHO } from "./sky-whale.ts"; // Thunderbelly's Echo, Payload Bay (Tim, 2026-12-18)
 
 export const ECHO_VERSION = 1;
 export const NOTCHES = 3;
@@ -189,6 +190,10 @@ ECHOES[CIRCUIT_ECHO_ID] = { ...CIRCUIT_ECHO };
 // The lemurs (2026-12-16; lemurs.ts BORROWED_LIMBS, lemur-echo.ts): an on-hit Echo, melee hits only; given when the last of a troupe falls
 // (lemur-hooks.ts lemurSlain), or on load for a troupe paid before (grantSlainEchoes). Its id is the pack kind's own (one Echo a pack creature).
 ECHOES[LIMBS_ECHO_ID] = { ...LIMBS_ECHO };
+// Thunderbelly (Tim, 2026-12-18; sky-whale.ts PAYLOAD_BAY, sky-whale-echo.ts): a hybrid's on-hit Echo. Its id is the whale's own world-beast
+// id, so it is certain on its first fall (echoDrop: a world beast) and caught up on load for a whale slain before (grantSlainEchoes reads
+// save.worldBeasts). Spells load the weapon; weapon and tool hits hurry the spells.
+ECHOES[PAYLOAD_ECHO_ID] = { ...PAYLOAD_ECHO };
 for (const [id, P] of Object.entries(BEAST_PASSIVES)) ECHOES[id] = { name: P.name, cost: P.cost, trigger: P.trigger, module: P.key, creature: P.creature, passive: true, text: BEAST_PASSIVE_TEXT[id] };
 // Stegosaur's Grip, the wall cling (game.ts wallCling*). A jump pushed into a vertical surface (a solid tile, a house's wall, or
 // ground 2 or more levels above the jump) holds there; the stick held into the wall, or let go, keeps the hold (no time limit, as

@@ -64,7 +64,7 @@ test('claims are stored, never derived: a beast holding a section keeps it; land
   noRandom(() => { assert.equal(worldBeastFor(s, sectionMap(), 30, 9)?.worldBeast, 'machineQueen'); assert.equal(worldBeastFor(s, sectionMap(), 31, 9)?.worldBeast, 'kingCobra'); });
   const sea = freshSave(); sea.seed = 'C-SEA'; ensureWorldBeasts(sea); sea.perception = { aperture: 1e6 }; let met = 0;
   for (let i = 0; i < 1500; i++) { for (const id of WORLD_BEAST_IDS) { sea.worldBeasts[id].active = null; sea.worldBeasts[id].cooldown = 0; } sea.beastGap = { fresh: 6, recent: [] };
-    const q = worldBeastFor(sea, sectionMap('ocean'), 20 + i, 3); if (!q) continue; met++; assert.ok(['voidWalker', 'psychicCrystal', 'astralWorm', 'lightningGiant', 'mountainTurtle', 'wildStego'].includes(q.worldBeast), q.worldBeast); }
+    const q = worldBeastFor(sea, sectionMap('ocean'), 20 + i, 3); if (!q) continue; met++; assert.ok(['voidWalker', 'psychicCrystal', 'astralWorm', 'lightningGiant', 'mountainTurtle', 'wildStego', 'skyWhale'].includes(q.worldBeast), q.worldBeast); }
   assert.ok(met > 20, `marine beasts still meet at sea (${met})`);
 });
 
