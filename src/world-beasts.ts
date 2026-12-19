@@ -8,6 +8,7 @@ import { QUEEN_PROFILE, QUEEN_KIND } from "./machine-queen.ts";
 import { COBRA_PROFILE, COBRA_KIND } from "./king-cobra.ts";
 import { SUN_PROFILE, SUN_KIND } from "./sun-titan.ts";
 import { MIMIC_PROFILE, MIMIC_KIND } from "./mimic-eye.ts";
+import { SKY_WHALE_PROFILE, SKY_WHALE_APERTURE } from "./sky-whale.ts"; // Thunderbelly (Tim, 2026-12-18)
 // World beasts (release 235; Tim, 2026-10-19: "more monsters similar to the Questing Beast … strong … varied moves and
 // attacks … hyper-aggressive … crazy amounts of health … roaming world bosses … you still get three tries" (four since release 307: "4 tries... is fair"). Each one
 // works the way the Questing Beast does (src/questing-beast.ts, which is left as it was): now and then it claims a wild
@@ -270,6 +271,12 @@ export const WORLD_BEASTS = {
     slain: "The Mimic Eye sinks down and its tail uncurls; the colours drain out of its skin, and the last thing to stop moving is one eye, then the other.",
     gone: "The Mimic Eye has learned what it wanted here. Its skin goes the colour of the ground and it is simply gone; somewhere else, something will meet itself.",
   },
+  // Thunderbelly, the bombardier whale (Tim, 2026-12-18; sky-whale.ts). Its row `chance` is 0, as the Mimic Eye's: it adds nothing to the
+  // per-section total; it is an ordinary member of the pool, picked as often as any other where it is eligible, on any overworld section
+  // (explored or not), over land or sea (it flies: MARINE_BEASTS). Its health and blows are the Stalker's shares (its `health` and
+  // `damage` rules, game.ts): about the three Foundry Bailiffs together, not a world boss's. It flies home over everything to the sea and
+  // is never seen passing.
+  skyWhale: SKY_WHALE_PROFILE,
 };
 export const WORLD_BEAST_IDS = Object.keys(WORLD_BEASTS);
 // The dinosaurs' roaming (Tim, 2026-11-28: "make the dinosaurs incredibly rare in the inner ring, and then in the far out they can be
@@ -703,7 +710,7 @@ export function pursuitSpawn(save, id, map, rx, ry, dx, dy) {
 // large creatures shouldn't be trapped on small islands"). Flood the section over the ground the beast can stand on or
 // cross in its retreat (retreatPassable for its retreatMoves). A region is sound when it reaches a section edge (a way
 // out) and holds at least PLACEMENT.minRegion tiles (PLACEMENT.big for the large beasts). Returns { ok: Uint8Array(1024) }.
-export const PLACEMENT = { minRegion: 40, big: 120, bigBeasts: ["mountainTurtle", "morphingBlob", "tremorWorm", "lightningGiant", "astralWorm", "briarStag", "ashenMoth", "crimsonTyrant", "doomChaser", "wildStego", "spinoRex", "earthApato", "pachy", "ankylo", "machineQueen", "kingCobra", "sunTitan", "mimicEye"] };
+export const PLACEMENT = { minRegion: 40, big: 120, bigBeasts: ["mountainTurtle", "morphingBlob", "tremorWorm", "lightningGiant", "astralWorm", "briarStag", "ashenMoth", "crimsonTyrant", "doomChaser", "wildStego", "spinoRex", "earthApato", "pachy", "ankylo", "machineQueen", "kingCobra", "sunTitan", "mimicEye", "skyWhale"] };
 export function placementRegions(map, here) {
   const tiles = map?.tiles || [], B = WORLD_BEASTS[here], mode = B?.retreatMoves || "walk", need = PLACEMENT.bigBeasts.includes(here) ? PLACEMENT.big : PLACEMENT.minRegion;
   const pass = (t) => !!t && (beastGround(here, t) || retreatPassable(t, mode)), label = new Int32Array(1024).fill(-1), ok = new Uint8Array(1024);
@@ -717,7 +724,7 @@ export function placementRegions(map, here) {
   return { ok };
 }
 // Ground a beast can be placed on: open land, or open sea for the marine beasts.
-const MARINE_BEASTS = new Set(["voidWalker", "psychicCrystal", "astralWorm", "lightningGiant", "mountainTurtle", "wildStego"]); // release 261: the Turtle walks the sea on ice (the Wild Stegosaurus swims it)
+const MARINE_BEASTS = new Set(["voidWalker", "psychicCrystal", "astralWorm", "lightningGiant", "mountainTurtle", "wildStego", "skyWhale"]); // Thunderbelly flies over the sea too // release 261: the Turtle walks the sea on ice (the Wild Stegosaurus swims it)
 function beastGround(here, t) {
   const marine = MARINE_BEASTS.has(here);
   return marine && marineTileOpen(t) || here === "astralWorm" && astralSpawnWater(t) || !t.blocked && !t.structure && !t.environment && !LETHAL_KINDS.has(t.kind);
@@ -785,7 +792,7 @@ function fleeSpawn(save, here, rx, ry) {
 // rollout... the void walker... at any level starting at aperture 3... and the crystal... at aperture 8, you can see the
 // questing beast"). The Aperture tier (items.ts APERTURE_BANDS; tier 3 is the Resonant band) a new meeting needs. A beast
 // already met (active, retreating or tracked) is never withdrawn by this.
-export const BEAST_APERTURE = { mountainTurtle: 3, voidWalker: 3, psychicCrystal: 3, morphingBlob: 4, lightningGiant: 5, astralWorm: 6, briarStag: 6, ashenMoth: 7, crimsonTyrant: 8, doomChaser: 8, nanobotKnight: 7, tremorWorm: 7, questingBeast: 8, wildStego: 5, spinoRex: 6, earthApato: 14 /* Tim, 2026-11-25: Infinite IV (was 6); one already claiming a section keeps it */, pachy: 6 /* the Pachydomus, as the Spinosaurus */, ankylo: 6 /* the Ancient Ankylosaurus, as the Pachydomus */, machineQueen: 8 /* the Machine Queen, as the Crimson Tyrant */, kingCobra: 8 /* the King Cobra, as the Machine Queen */, sunTitan: 8 /* the Sun Titan, as the King Cobra */, mimicEye: 8 /* the Mimic Eye, as the King Cobra */ };
+export const BEAST_APERTURE = { mountainTurtle: 3, voidWalker: 3, psychicCrystal: 3, morphingBlob: 4, lightningGiant: 5, astralWorm: 6, briarStag: 6, ashenMoth: 7, crimsonTyrant: 8, doomChaser: 8, nanobotKnight: 7, tremorWorm: 7, questingBeast: 8, wildStego: 5, spinoRex: 6, earthApato: 14 /* Tim, 2026-11-25: Infinite IV (was 6); one already claiming a section keeps it */, pachy: 6 /* the Pachydomus, as the Spinosaurus */, ankylo: 6 /* the Ancient Ankylosaurus, as the Pachydomus */, machineQueen: 8 /* the Machine Queen, as the Crimson Tyrant */, kingCobra: 8 /* the King Cobra, as the Machine Queen */, sunTitan: 8 /* the Sun Titan, as the King Cobra */, mimicEye: 8 /* the Mimic Eye, as the King Cobra */, skyWhale: SKY_WHALE_APERTURE /* Thunderbelly, as the Lightning Giant */ };
 export const beastUnlocked = (save, id) => apertureTier(save?.perception?.aperture || 0) >= (BEAST_APERTURE[id] ?? 0);
 // Release 567 (Tim: "I have never... seen the tremor worm yet"): a beast held its section until it was killed or had beaten
 // the Wayfarer, so one that claimed a section the Wayfarer only passed through waited there for good, and never met them
@@ -848,7 +855,7 @@ export function worldBeastFor(save, map, rx, ry) {
 // - only a beast that is free: not holding, hunting or retreating anywhere, and not cooling down after its last hunt (it cannot be
 //   seen in two places, nor walk by just after it died).
 // Which beast, which way and whether one passes are still fixed by the seed, the section and the explored count.
-export const PASSING = { chance: .02, minDepth: 6, speed: 1.7, ready: true, once: true, not: ["wildStego", "spinoRex", "earthApato", "pachy", "ankylo", "machineQueen", "kingCobra", "sunTitan", "mimicEye"] }; // `not`: beasts never seen passing (the Wild Stegosaurus: so every passer an existing journey would see is the one it saw)
+export const PASSING = { chance: .02, minDepth: 6, speed: 1.7, ready: true, once: true, not: ["wildStego", "spinoRex", "earthApato", "pachy", "ankylo", "machineQueen", "kingCobra", "sunTitan", "mimicEye", "skyWhale"] }; // `not`: beasts never seen passing (the Wild Stegosaurus: so every passer an existing journey would see is the one it saw)
 export function passingBeastFor(save, map, rx, ry, explored = 0) {
   if (!map || map.settlement || map.tiles?.length !== 1024 || Math.abs(rx) + Math.abs(ry) < PASSING.minDepth) return null;
   if (PASSING.ready && !encounterReady(save) || PASSING.once && ensureBeastGap(save).passed) return null; // sightings (2026-11-11)
@@ -901,11 +908,13 @@ export function legacyBeastProfileVitals(profile, save, stats = {}) {
 // A row whose `health` names another beast's health takes that beast's (Tim, 2026-12-02: the Ancient Ankylosaurus has the Stalker's health,
 // less than the other dinosaurs). The game hands the rule over once (setBeastHealth: game.ts, which holds the Stalker's), so this module
 // never imports it; the regional ramp (beastHealthTier) then applies as for every world beast, as it does to the Stalker's.
-const BEAST_HEALTH = {};
+const BEAST_HEALTH = {}, BEAST_DAMAGE = {};
 export function setBeastHealth(name, fn) { BEAST_HEALTH[name] = fn; }
+// A row whose `damage` names a rule takes its blow from it (Thunderbelly: a share of the Stalker's, as each Foundry Bailiff's).
+export function setBeastDamage(name, fn) { BEAST_DAMAGE[name] = fn; }
 export function tuneWorldBeast(c, save, id, stats = {}) {
   const B = WORLD_BEASTS[id]; if (!B) return c;
-  const v = beastProfileVitals(B, save, stats), as = B.health && BEAST_HEALTH[B.health], hp = as ? Math.max(1, Math.round(as(save, stats))) : Math.max(Math.round((Number(c.maxHp) || 0) * BEAST_BALANCE.hp), v.hp), damage = v.damage; // release 307: the pack's own health floor scales too; Beast Torment: its blows are the reference's alone
+  const v = beastProfileVitals(B, save, stats), as = B.health && BEAST_HEALTH[B.health], hp = as ? Math.max(1, Math.round(as(save, stats))) : Math.max(Math.round((Number(c.maxHp) || 0) * BEAST_BALANCE.hp), v.hp), dm = B.damage && BEAST_DAMAGE[B.damage], damage = dm ? Math.max(1, Math.round(dm(save, stats))) : v.damage; // release 307: the pack's own health floor scales too; Beast Torment: its blows are the reference's alone
   Object.assign(c, { worldBeast: id, boss: true, hp, maxHp: hp, damage, beastTuningVersion: BEAST_THREAT.version, staggerResistance: B.staggerResistance, speedMultiplier: B.speed, attackGap: B.attackGap, evasive: true });
   return c;
 }

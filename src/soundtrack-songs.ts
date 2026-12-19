@@ -1249,6 +1249,28 @@ BOSS_SONGS.borrowedSkin = {
   dark: { shade: .4, sub: .7, shadow: [3], sag: .3, skip: .15, vowel: "oo" },
   mix: { bed: .8, groove: .9, motion: .75, lead: .85 }, echo: .5, reverb: .6,
 };
+// Thunderbelly, the bombardier whale (Tim, 2026-12-18): a PLACEHOLDER until its own theme is written (a music task to come), so the
+// boss-theme coverage holds. E Aeolian, slow and heavy like something huge turning overhead: horns call a wide rising line that drops
+// away, a dulcimer turns under it like a fan, the strings swell and sag, and the timpani fall in sticks of beats like bombs.
+BOSS_SONGS.ballastAndThunder = {
+  id: "ballastAndThunder", name: "Ballast and Thunder", mood: "vast and lumbering overhead, then the sky falls in beats",
+  bpm: 70, swing: .06, root: 52, mode: "aeolian", leadOct: 1, pedal: true, boss: true, intensityFloor: .45,
+  pad: "strings", arp: "dulcimer", leads: ["horn", "strings", "choir", "horn"], arpOct: 1,
+  chords: ["1", "6", "3", "7", "1", "4", "6", "5:sus4"],
+  bass: { calm: [[0, "R", 10], [10, "5", 6]], combat: [[0, "R", 3], [4, "R", 2], [6, "5", 2], [8, "R", 3], [12, "7", 2], [14, "5", 2]] },
+  drums: { calm: { timp: "X..............." }, combat: { timp: "X.......X.x.x...", frame: "x...x...x...x..." }, drive: { timp: "X...X...X.x.x.x.", tom: "......o.......o.", frame: "x.x.x.x.x.x.x.x." } },
+  arps: { calm: "0...1...2...1...", busy: "0.1.2.1.0.1.2.4." },
+  motifs: {
+    a: [[0, 0, 4], [4, 4, 4], [8, 7, 6], [14, 6, 2], [16, 5, 8], [24, 2, 8]],
+    a2: [[0, 2, 4], [4, 4, 2], [6, 5, 2], [8, 6, 8], [16, 6, 4], [20, 4, 4], [24, 1, 8]],
+    b: [[0, 9, 6], [6, 8, 2], [8, 7, 4], [12, 5, 4], [16, 4, 2], [18, 3, 2], [20, 2, 2], [22, 1, 2], [24, 0, 8]],
+    c: [[0, 5, 4], [4, 4, 4], [8, 2, 4], [12, 1, 4], [16, 0, 16]],
+  },
+  forms: [["a", "a2", "b", "c"]],
+  leadPlan: [1, 1, 0, 1],
+  dark: { shade: .35, sub: .8, rumble: .6, drop: 2 },
+  mix: { bed: .9, groove: .85, motion: .7, lead: .9 }, echo: .4, reverb: .7,
+};
 Object.assign(SONGS, BOSS_SONGS);
 
 // ---- Encounter themes (Tim, 2026-12-17: "Music. They can have their own donkey Kong esque theme"; then "make the lemur theme more...
@@ -1581,6 +1603,8 @@ export const LINER_NOTES = [
     story: "A second sun has come down to hunt. Horns call proudly over a bright open choir, the lute flickers like flares, and the timpani pace like a great cat's tread. Under the brightness something grinds, like heat you cannot look at, and before each cadence the music goes out for two beats, the way its light does." },
   { id: "borrowedSkin", beast: "The Mimic Eye", title: "Borrowed Skin", moment: "The Mimic Eye standing up out of the colours of the ground", feel: "urgent", menace: "understated",
     story: "Quick and sidelong. A harpsichord pattern that never sits still, and a celesta and a flute that answer each phrase a beat late, as if copying it. Under them a choir hums darker than it should, held notes slip a little out of true, and now and then a beat of the drum is simply missing, the way something is missing from a patch of ground you have looked at too long." },
+  { id: "ballastAndThunder", beast: "Thunderbelly", title: "Ballast and Thunder", moment: "Thunderbelly's shadow sliding over the ground", feel: "awe", menace: "overt",
+    story: "Something the size of a house turns slowly overhead. Horns call a wide line that climbs and then drops away, a dulcimer turns underneath like a fan, and the strings swell and sag like a great envelope breathing. Then the timpani fall in a stick of beats, one after another, the way the bombs do. (A placeholder until its own theme is written.)" },
   // Encounter themes (ENCOUNTER_SONGS): a creature group's own grooves; `troupe` names it, and they have no menace tier.
   { id: "ringtailRumpus", troupe: "The lemur troupe", title: "Ringtail Rumpus", moment: "A lemur troupe bounding round the Wayfarer", feel: "urgent",
     story: "A troupe that cannot sit still. A struck marimba calls a hopping phrase up high and a dulcimer tumbles the answer back home; a horn takes the middle section. The bass jumps its octaves in quick eighths under a rattling shaker and an offbeat wood block, swung so the beat seems to skip from branch to branch. When the troupe only wants to sit with you it drops to a marimba and a soft rattle." },

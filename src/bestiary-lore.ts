@@ -210,6 +210,7 @@ export const BESTIARY_LORE = Object.freeze({
   bruiserSkull: L("One of the Foundry Bailiffs, its faceplate a grinning chrome skull. It is the one that laughs, if a machine can.", null, null, true),
   bruiserCone: L("One of the Foundry Bailiffs, the one with no face to read.", null, null, true),
   bruiserTurret: L("A squat sentry the Foundry Bailiffs set down to pin you while they close in.", null, null, true),
+  skyWhale: L("Sailors swear a whale once swallowed a balloon and liked the view so much it never came down. Thunderbelly does not say.", "When its gasbag tears it groans like a ship's timbers, and every gull for miles goes quiet.", null, true),
   // ---- the Calcine (narrative bible section 10)
   titheWagon: L("The White Cart pushes itself along the fired ruts toward Sinter, carrying its tithe in cages.", null, null, true),
   levigator: L("Set in the Calcine's clay quarry to keep the white slip stirred. The slip it keeps holds nothing up.", null, null, true),

@@ -192,6 +192,8 @@ import { MIRE_GROUND, grantBeastPassive, electroDodge, mireWalkDive, mireUnder, 
 import { crocWorld, crocMayStep, crocGrabInput, crocLandHit, crocSlain } from "./croc-hooks.ts"; // the crocodiles: thin hooks only
 import { BRUISER_SPAWN, bruiserSpawns, bruiserSlainBefore, tuneBruiser } from "./bruisers.ts"; // the Foundry Bailiffs (Tim, 2026-12-12)
 import { bruiserWorld, bruiserGrabInput, bruiserMeleeHit, bruiserSlain, bruiserRestore } from "./bruiser-hooks.ts"; // their hooks: thin, one line each
+import { SKY_WHALE_POWER, SKY_WHALE_ID } from "./sky-whale.ts"; // Thunderbelly, the bombardier whale (Tim, 2026-12-18)
+import { skyWhaleWorld, skyWhaleSlain, skyWhaleOutOfReach, skyWhaleCast, skyWhaleLandHit, skyWhaleTick } from "./sky-whale-hooks.ts"; // its hooks: thin, one line each
 import { LEMUR_SPAWN, lemurSpawns, lemurSlainBefore, lemurFromSpawn } from "./lemurs.ts"; // the lemurs (Tim, 2026-12-16)
 import { lemurWorld, lemurLandHit, lemurSlain } from "./lemur-hooks.ts"; // their hooks: thin, one line each
 import { limbsAny } from "./lemur-echo.ts"; // Borrowed Limbs: a plucked arm cuts a foe's shots too
@@ -250,7 +252,7 @@ import { thrallEligible, thrallClassOf, startThrall } from "./machine-thralls.ts
 import { buildDomain, domainWait, domainArrival } from "./far-domains.ts";
 import { ROOF_DWELLERS, roofSpawns, roofTick, tuneDweller, useRoof } from "./roof-dwellers.ts"; // the Pentagon roofs' dwellers
 import { HAUNT, hauntPlan, hauntSpawns, hauntKnot, splitDelay, curseDef, rollCurses, layCurse, curseBlocking, expireCurses, cursesOut, cursesIn, GLOOM_FINALE, gloomFinaleSpawn, gloomVitals, gloomOrbSpots, gloomDarkLevel } from "./haunts.ts";
-import { setBeastHealth, beastUnlocked as beastOpenFor, beastRoamsAt, ensureWorldBeasts as ensureBeastsFor, WORLD_BEAST_IDS, beastProfileVitals, liveBeastReference, BEAST_PLAY, WORLD_BEASTS, BEAST_HOMES, BEAST_FOREST, CHRYSALIS, mothChrysalisFor, encounterMet, RETREAT, PURSUIT, retreatsUnderWay, replanRetreat, noteSectionVisit, BLOB_SPLIT, canPursue, pursued, pursuitSpawn, worldBeastFor, passingBeastFor, passingSeen, worldBeastHoldNote, BEAST_ENGAGEMENT, tuneWorldBeast, worldBeastSlain, worldBeastCaught, worldBeastEaten, worldBeastPlayerFell, worldBeastPatience, beastEngaged, keepBeastWounds, carryBeastWounds, takeCarriedWounds, beginRetreat, beginDungeonRetreat, worldBeastForDungeon, retreatTarget, retreatPath, retreatCrossed, retreatEnded, worldBeastsLost, walkerReachableTiles, walkerRetreatDoors, applyVoidScars, consumeVoidTerrain, isMarineTile, marineTileOpen } from "./world-beasts.ts";
+import { setBeastHealth, setBeastDamage, beastUnlocked as beastOpenFor, beastRoamsAt, ensureWorldBeasts as ensureBeastsFor, WORLD_BEAST_IDS, beastProfileVitals, liveBeastReference, BEAST_PLAY, WORLD_BEASTS, BEAST_HOMES, BEAST_FOREST, CHRYSALIS, mothChrysalisFor, encounterMet, RETREAT, PURSUIT, retreatsUnderWay, replanRetreat, noteSectionVisit, BLOB_SPLIT, canPursue, pursued, pursuitSpawn, worldBeastFor, passingBeastFor, passingSeen, worldBeastHoldNote, BEAST_ENGAGEMENT, tuneWorldBeast, worldBeastSlain, worldBeastCaught, worldBeastEaten, worldBeastPlayerFell, worldBeastPatience, beastEngaged, keepBeastWounds, carryBeastWounds, takeCarriedWounds, beginRetreat, beginDungeonRetreat, worldBeastForDungeon, retreatTarget, retreatPath, retreatCrossed, retreatEnded, worldBeastsLost, walkerReachableTiles, walkerRetreatDoors, applyVoidScars, consumeVoidTerrain, isMarineTile, marineTileOpen } from "./world-beasts.ts";
 import { questingBeastFor, questingBeastHoldNote, questingBeastWindow, questingBeastLeaves, questingBeastLost, tuneQuestingBeast, questingBeastSlain, questingBeastPlayerFell, ensureQuestingBeast } from "./questing-beast.ts";
 import { ensureLattice, grantCoordinates, latticeOpen, latticeCountLine } from "./transit-lattice.ts";
 import { ensureHometowns, grantTowns, townAt, homeKey, homeCenter, homeName, homeCandidate, setHome, homePlaceName } from "./hometowns.ts";
@@ -1477,6 +1479,10 @@ export function stalkerBaseHp(save, stats = {}) { return stalkerVitals(gateReven
 // (bruisers.ts tuneBruiser: each a share of it; their ramp and Torment then the Stalker's, game.ts regionalScale).
 export function stalkerBaseVitals(save, stats = {}) { const beast = beastProfileVitals({ hitsToKill: 0, hpPerLevel: 0, damageShare: STALKER.vitals.damageShare }, save, stats); return stalkerVitals(gateRevenantVitals(save, stats, true).hp * BEAST_THREAT.endurance, beast.damage); }
 setBeastHealth("stalker", stalkerBaseHp);
+// Thunderbelly (sky-whale.ts SKY_WHALE_POWER): about the three Foundry Bailiffs together, so shares of the Stalker's base vitals as theirs are
+// (its world-beast row names these rules; the regional ramp and Beast Torment then apply as for every world beast).
+setBeastHealth(SKY_WHALE_ID, (save, stats) => stalkerBaseVitals(save, stats).hp * SKY_WHALE_POWER.hpShare);
+setBeastDamage(SKY_WHALE_ID, (save, stats) => stalkerBaseVitals(save, stats).damage * SKY_WHALE_POWER.damageShare);
 export function wayfarerTuned(e) { return !!(e.worldBeast || e.landCrab || e.croc || e.bruiser || e.bruiserTurret || e.deepLair || e.stegoRoom || e.apatoRoom || pachyTuned(e) || e.apatoCloneOf || spinoTuned(e) || e.questingBeast || e.stalker || e.gatePredator || e.fracWarden || e.marginWarden || e.mireHeart || e.farArrayBoss || e.farArraySummon || e.skyEcho || e.astralCompanionOf || e.mothChrysalis || e.ambient || e.passiveBehavior || e.passingBeast || e.gloomFinale); } // the Gloomvast (haunts.ts GLOOM_FINALE) is tuned to the Wayfarer
 // The one regional scaling of a fresh foe (scaleFresh, and foes made later in the same ground). A beast keeps its share of health.
 export function regionalScale(e, q) {
@@ -2722,7 +2728,7 @@ export function daggerCutHits(player, enemies, map, width, profile, direction, c
 export function pickMeleeTarget(player, enemies, map, width, reach, core = reach, contact = null) {
   const out = [];
   for (const e of enemies) {
-    if (!autoAimable(e) || e.farBelow) continue; // release 419; VERTICAL_SEPARATION: never a creature far below
+    if (!autoAimable(e) || e.farBelow || e.skyHigh) continue; // release 419; VERTICAL_SEPARATION: never a creature far below; nor Thunderbelly high in the sky
     const x = e.x + 0.5 - (player.x + 0.5),
       y = e.y + 0.45 - (player.y + 0.45),
       distance = Math.hypot(x, y);
@@ -2833,7 +2839,7 @@ export function updateEffects(effects, enemies, dt, onDefeat = () => {}, damageF
       for (const e of enemies) {
         if (fx.only && !fx.only.includes(e)) continue; // great-sweep.ts: a swing's blow lands only on the foes its blade crossed
         if (
-          e.dead || e.untargetable || unharmablePerson(e) /* Tim (2026-11-20): no pulse, blast, punch or field of the Wayfarer's touches a person */ || e.farBelow /* VERTICAL_SEPARATION */ ||
+          e.dead || e.untargetable || unharmablePerson(e) /* Tim (2026-11-20): no pulse, blast, punch or field of the Wayfarer's touches a person */ || e.farBelow /* VERTICAL_SEPARATION */ || (fx.brawler && skyWhaleOutOfReach(e)) /* a brawler's blow (Hammerfall, its clap, a punch, the Great Sweep) does not reach Thunderbelly high in the sky */ ||
           (fx.clap ? !hammerClapCatches(fx, e.x + 0.5, e.y + 0.45, Math.max(0, enemyBodyRadius(e) - 0.38)) || (admits && !admits(fx, e)) /* the awakened Hammerfall's clap: the rectangle between its closing lines (brawler-spells.ts HAMMER_CLAP) */ :
           Math.hypot(e.x + 0.5 - fx.x, e.y + 0.45 - fx.y) >
             fx.radius + Math.max(0, enemyBodyRadius(e) - 0.38) || (admits && Number.isFinite(fx.reachX) && !admits(fx, e)) /* a punch: never past a wall (game.ts fistReaches) */)
@@ -5656,7 +5662,7 @@ export class Game {
     if (hurt > 0) { p.hp = Math.max(1, p.hp - hurt); p.invulnerableUntil = Math.max(p.invulnerableUntil || 0, now + 400); this.message = `A hard landing: ${Math.round(drop * 10) / 10} levels down.`; }
     return hurt;
   }
-  bodyReach(e) { return bodyBlowReaches(this.map, mapWidth(this.map, this.area), e, this.player, null, this.playerLevel()); }
+  bodyReach(e) { if (skyWhaleOutOfReach(e)) return false; /* Thunderbelly cruising high: out of a blow's reach (sky-whale-hooks.ts) */ return bodyBlowReaches(this.map, mapWidth(this.map, this.area), e, this.player, null, this.playerLevel()); }
   // Cripple damage (cripple.ts): every source lays stacks through here (its strength from the source's Finesse bonus, miteBonus).
   crippleFoe(e, n = 1, power = 0) { if (!e || e.dead || e.isPlayer || unharmablePerson(e)) return 0; return applyCripple(e, n, power, staggerClass(e), extinctionCapMul(this.save)); } // Extinction held with the whip: the cap doubled (extinction.ts)
   crippleStacksOf(e) { return crippleStacks(e); }
@@ -5807,6 +5813,7 @@ export class Game {
   // release; a roll never is); "ring" the rings' ice: physical, the full hit route but not melee (glyphs, on-hit Echoes), the
   // freeze laid by atlas-stone.ts; "plain" the moon, its shards and meteors: a plain physical blow (no on-hit, nothing chains).
   atlasBlow(e, amount, now, kind, stun = 0, x = e.x + .5, y = e.y + .45, knock = 0) {
+    if (skyWhaleOutOfReach(e)) return 0; // Thunderbelly high in the sky: a weapon's blow (its art, its rings, its echo) does not reach it; shots and spells do
     if (!e || e.dead || e.untargetable || unharmablePerson(e) || !(amount > 0)) return 0;
     if (kind === "roll" || kind === "nuke") {
       const K = this.weaponArts, rr = K ? K.rr : 0, C = this.atlas?.consume; if (K) K.rr = kind === "nuke" ? Number(C?.rr) || 0 : 0;
@@ -5849,11 +5856,13 @@ export class Game {
   // A slam's (or Impact Crater's) physical blow: artBlow (the weapon's glyphs, on-hit Echoes, the stagger; never a knock on a foe
   // that holds its ground). Rapid Reload's charged release is only Impact Crater's (`crater`).
   hammerBlow(e, amount, now, stun = 0, x = e.x + .5, y = e.y + .45, knock = 0, crater = false) {
+    if (skyWhaleOutOfReach(e)) return 0; // Thunderbelly high in the sky: a weapon's blow (its art, its rings, its echo) does not reach it; shots and spells do
     const K = this.weaponArts, rr = K ? K.rr : 0; if (K && !crater) K.rr = 0;
     try { const a = this.artBlow(e, amount, now, stun, x, y, knock); if (a > 0) noteHammerHit(this); return a; } finally { if (K) K.rr = rr; }
   }
   // An Echo afterimage's copy of the slam: no new hit (no on-hit Echoes, no stagger), the Echo glyphs' own rules (echoTakenScale).
   hammerEcho(e, amount, now, x = e.x + .5, y = e.y + .45) {
+    if (skyWhaleOutOfReach(e)) return 0; // Thunderbelly high in the sky: a weapon's blow (its art, its rings, its echo) does not reach it; shots and spells do
     if (!e || e.dead || e.untargetable || unharmablePerson(e) || !(amount > 0)) return 0;
     alertEnemy(e); const g = this.glyphLoadout("melee"); if (this.scatterCheck(e, true, glyphsReachSwarm(g), now)) return 0;
     const dealt = glyphDamage(g, e, amount, { echo: true }, now), before = Math.max(0, e.hp); e.hp -= wayfarerDamage(dealt * echoTakenScale(e, now));
@@ -5876,6 +5885,7 @@ export class Game {
   // Stone's rings: through novaProc (its own icd and budget, SKY_HAMMER.pulse) the glyphs as Echo strikes and the on-hit Echoes,
   // a source that is not melee.
   hammerNova(e, amount, now, stun = 0, x = this.player.x + .5, y = this.player.y + .45) {
+    if (skyWhaleOutOfReach(e)) return 0; // Thunderbelly high in the sky: a weapon's blow (its art, its rings, its echo) does not reach it; shots and spells do
     const actual = this.hammerMagic(e, amount, now, stun);
     if (actual > 0 && novaProc(this, e, now)) { const glyphs = this.glyphLoadout("melee"); glyphHit(this.glyphWorld(now), glyphs, e, actual, { echo: true, origin: { x, y } }); this.landHit(e, actual, now, (this._hammerNovaSrc ||= { glyphHost: "melee", hammerNova: true })); }
     return actual;
@@ -5955,6 +5965,7 @@ export class Game {
   // (the foe's damage-taken multiple, no on-hit procs), as the mite's bite does.
   striderPower() { const tool = this.save.activeWeaponSlot === "secondary" && this.save.equipment?.secondary; return (STRIDER_RIG.power.base + (tool ? this.toolBonus("melee") : this.weaponBonus())) * this.glyphLoadout("melee").mods.damage * (1 + armorGlyphBonus(this.save).attackDamage); }
   striderBlow(e, amount, now = this.lastUpdateNow || 0) {
+    if (skyWhaleOutOfReach(e)) return 0; // Thunderbelly high in the sky: a weapon's blow (its art, its rings, its echo) does not reach it; shots and spells do
     if (!this.miteFoeOk(e) || !(amount > 0)) return 0; alertEnemy(e); const before = Math.max(0, e.hp);
     e.hp -= wayfarerDamage(amount * vulnScale(e, now)); const actual = Math.max(0, before - Math.max(0, e.hp)); this.astralPlayerHit(e, actual); e.hitFlash = Math.max(e.hitFlash || 0, .08);
     striderNoteOwn(this, actual); // not counted in the damage rate the rig reads
@@ -8710,6 +8721,7 @@ export class Game {
       ...crocWorld(game, map, width), // the crocodiles' swimmable ground (croc-hooks.ts)
       ...lemurWorld(game, map, width, now, (x, y) => footprintOpen(map, width, x, y), (x, y) => !!footprintHazard(map, width, x, y)), // the lemurs: trees, shores, snow, her perch on a great tree or a skyway (lemur-hooks.ts)
       ...bruiserWorld(game, (x, y) => footprintOpen(map, width, x, y), (x, y) => !!footprintHazard(map, width, x, y), () => beastThreatReference(statPointTotal(game.save)).toughness), // the Foundry Bailiffs: ground she may be swatted onto (bruiser-hooks.ts)
+      ...skyWhaleWorld(game, () => beastThreatReference(statPointTotal(game.save)).toughness, (e) => Number.isFinite(e?.threatRing) ? beastTorment(e.threatRing) : 1), // Thunderbelly: every blow's cap, the section's width, the hatch's release (sky-whale-hooks.ts)
       ...cobraWorld(game, now, sanctuary), // the King Cobra's venom, gaze, husk freeze and prey list (king-cobra-hooks.ts)
       ...sunWorld(game, now, sanctuary), // the Sun Titan's prey (the Triceratops out beside her) and its void (sun-titan-hooks.ts)
       ...mimicWorld(game), // the Mimic Eye's forms and its save counts (mimic-eye-hooks.ts)
@@ -10541,12 +10553,13 @@ export class Game {
       if (e.kind === "mimicEye") mimicLandHit(this, e, src); /* the Mimic Eye learns the kind of blow that landed (mimic-eye-hooks.ts) */
       if (e.croc) crocLandHit(this, e, actual, src); /* a crocodile: an eye hit surfaces it, a charged one flips or downs it, its window's extra (croc-hooks.ts) */
       if (isMeleeSource(src)) bruiserMeleeHit(this, e, actual, now); /* Closed Circuit, the Foundry Bailiffs' Echo: melee hits only (bruiser-echo.ts) */
-      lemurLandHit(this, e, actual, now, isMeleeSource(src)); /* the lemurs: the troupe roused, a catch fumbled, a limbless donor's extra; Borrowed Limbs on melee hits (lemur-hooks.ts) */ }
+      lemurLandHit(this, e, actual, now, isMeleeSource(src)); /* the lemurs: the troupe roused, a catch fumbled, a limbless donor's extra; Borrowed Limbs on melee hits (lemur-hooks.ts) */
+      skyWhaleLandHit(this, e, actual, now, src); /* Payload Bay, Thunderbelly's Echo: weapon and tool hits launch the loaded rockets and hurry the spells (sky-whale-echo.ts) */ }
     finally { if (rf) this._reflecting = false; } }
   // hit-cast-passives.ts hooks: a foe's damage multiple now (Tempo), a new charged release's id (Rapid Reload), a spell cast.
   vulnScale(e, now = this.lastUpdateNow || 0) { return vulnScale(e, now); }
   chargedRelease(cost = 0) { return chargedRelease(this, cost); }
-  passiveCast(now = this.lastUpdateNow || 0, at = null) { passiveCast(this, now, CASTABLES[`spell:${this.save.equippedSpell}`]?.attr || null, Number(this._essencePaying) || 0, at); if (this.glide || this.aerialHeld()) this.worldFeat("airCasts"); } // Phase 6: Casting Wind's milestone
+  passiveCast(now = this.lastUpdateNow || 0, at = null) { passiveCast(this, now, CASTABLES[`spell:${this.save.equippedSpell}`]?.attr || null, Number(this._essencePaying) || 0, at); skyWhaleCast(this, now, this.payloadPower()); /* Payload Bay: a cast loads the bay */ if (this.glide || this.aerialHeld()) this.worldFeat("airCasts"); } // Phase 6: Casting Wind's milestone
   // Encumbered (hit-cast-passives.ts ENCUMBERED): damage a pull dealt fills the foe's meter (its class sets the threshold).
   pullBuild(e, amount, now = this.lastUpdateNow || 0) { return pullBuild(this, e, amount, now, staggerClass(e)); }
   // Glyph Mine × Rift Step (hit-cast-passives.ts RIFT_MINE): a step taken from `from` to `to`, `charges` left (constellation.ts riftCommit).
@@ -10738,6 +10751,7 @@ export class Game {
     if (e.kind === "pachy" && pachyTuned(e)) notePachySlain(this.save, e.id); // the Pachycephalosaurus: never laid again (pachy.ts save.pachy)
     if (e.croc) crocSlain(this, e); // a crocodile: its hold and hazards go; never laid again (croc-burrow.ts save.crocs)
     { const taught = bruiserSlain(this, e); if (taught) { this.defeatNotice = { title: taught.title, detail: taught.detail, kind: "discovery" }; this.glyphNotice = taught.detail; if (!taught.old) journalOnce(this.save, `echo:${taught.id}`, taught.text, taught.name); } } // the Foundry Bailiffs: a robot noted; the last of a trio pays its Echo, Closed Circuit, once (bruiser-hooks.ts)
+    { const salvage = skyWhaleSlain(this, e); if (salvage) this.glyphNotice = `${salvage.title}: ${salvage.detail}.`; } // Thunderbelly: its bay's salvage, once a kill (sky-whale-hooks.ts); its Echo, Payload Bay, is echoDrop's (a world beast's first kill)
     { const taught = lemurSlain(this, e); if (taught) { this.defeatNotice = { title: taught.title, detail: taught.detail, kind: "discovery" }; this.glyphNotice = taught.detail; if (!taught.old) journalOnce(this.save, `echo:${taught.id}`, taught.text, taught.name); } } // the lemurs: a lemur noted; the last of a troupe pays its Echo, Borrowed Limbs, once (lemur-hooks.ts)
     { const taught = grantBeastPassive(this.save, e); if (taught) { this.defeatNotice = { title: taught.title, detail: taught.detail, kind: "discovery" }; this.glyphNotice = taught.detail; journalOnce(this.save, `beast-passive:${taught.id}`, taught.text, taught.name); } } // the lesser beasts' passives (beast-passive-run.ts): the first kill teaches its passive (its Echo)
     if (e.kind === "landCrab") crabSlain(this, e); // the Land Crab: its hold, hazards and Mushroom Guys go, Captain Mushroom flies off; never laid again (land-crab.ts save.landCrab)
@@ -11102,7 +11116,7 @@ export class Game {
     const boxing = H.boxing, base = H.base, scattered = this.scatterCheck(e, true, glyphsReachSwarm(glyphs), now), dealt = scattered ? 0 : glyphDamage(glyphs, e, base, { echo: isEcho }, now); // release 245: plain steel scatters the Nanobot Knight
     if (!scattered && H.imbue == null) H.imbue = H.committed ? Number(H.committed.imbue) || 0 : this.imbueBonus(H.at); // Imbue Weapon as it stood at the press
     const imbued = scattered ? 0 : Math.round(H.imbue * H.echoShare * cutShare), hpBefore = Math.max(0,e.hp); // Imbue Weapon: the magic share of the hit
-    e.hp -= wayfarerDamage((dealt + imbued) * (isEcho ? echoTakenScale(e, now) : 1)); // Tim 2026-11-11 (WAYFARER_DAMAGE); Shadow Boxing's heal and the glyphs keep `dealt`; Plague Mines' gas: an Echo copy is no new hit (landHit), so it takes the gas here
+    e.hp -= wayfarerDamage((dealt + imbued) * (isEcho ? echoTakenScale(e, now) : e.whaleTaken > 1 ? e.whaleTaken : 1)); /* Thunderbelly low: exposed (an Echo copy takes it through echoTakenScale) */ // Tim 2026-11-11 (WAYFARER_DAMAGE); Shadow Boxing's heal and the glyphs keep `dealt`; Plague Mines' gas: an Echo copy is no new hit (landHit), so it takes the gas here
     if (imbued > 0) imbueSpark(this, e.x + .5, e.y + .45, now);
     if (!isEcho) this.frenzyBlow(e); // balance pack (C10): a swing is a blow
     if (boxing && dealt > 0 && this.player.hp > 0) this.player.hp = Math.min(this.save.maxHp, this.player.hp + dealt * boxing.heal); // release 485: Shadow Boxing heals
@@ -11131,6 +11145,7 @@ export class Game {
   // as an Echo's (no new hit, no stagger; echoTakenScale), as the hammer's afterimages (hammerEcho).
   whipCrackFoe(e) { return this.miteFoeOk(e) && this.whipLashFoe(e); }
   whipCrackBlow(e, amount, now, x, y, echo = false) {
+    if (skyWhaleOutOfReach(e)) return 0; // Thunderbelly high in the sky: a weapon's blow (its art, its rings, its echo) does not reach it; shots and spells do
     if (!e || e.dead || e.untargetable || unharmablePerson(e) || !(amount > 0)) return 0;
     if (!echo) { const K = this.weaponArts, rr = K ? K.rr : 0; if (K) K.rr = 0; try { return this.artBlow(e, amount, now, DRIVERS_WHIP.crack.stun, x, y, 0); } finally { if (K) K.rr = rr; } }
     alertEnemy(e); const g = this.glyphLoadout("melee"); if (this.scatterCheck(e, true, glyphsReachSwarm(g), now)) return 0;
@@ -11180,6 +11195,7 @@ export class Game {
   }
   // One blow of a hand, a slam tick or a burst: magic, carrying the weapon's glyphs, through the Wayfarer's damage scale.
   quandrixBlow(e, amount, now, stun = 0, x = e.x + .5, y = e.y + .45) {
+    if (skyWhaleOutOfReach(e)) return 0; // Thunderbelly high in the sky: a weapon's blow (its art, its rings, its echo) does not reach it; shots and spells do
     if (!e || e.dead || e.untargetable || !(amount > 0)) return 0;
     alertEnemy(e); const glyphs = this.glyphLoadout("melee"), dealt = glyphDamage(glyphs, e, amount, { echo: false }, now), hpBefore = Math.max(0, e.hp);
     e.hp -= wayfarerDamage(dealt); const actual = Math.max(0, hpBefore - Math.max(0, e.hp));
@@ -11228,6 +11244,7 @@ export class Game {
   moonbeamEchoPlan() { const plan = echoPlan(this.glyphLoadout("melee")); return plan && { ...plan, delay: (Number(plan.delay) || 0) / 1000, copies: plan.copies.map((c) => ({ ...c, delay: (Number(c.delay) || 0) / 1000 })) }; }
   moonbeamClone(now) { return this.quandrixClone(now); }
   moonbeamBlow(e, amount, now, context = {}) {
+    if (skyWhaleOutOfReach(e)) return 0; // Thunderbelly high in the sky: a weapon's blow (its art, its rings, its echo) does not reach it; shots and spells do
     if (!this.moonbeamEligible(e) || !(amount > 0)) return 0;
     // Power belongs to the accepted Moonbeam action. A swapped-in weapon cannot lend it its glyphs or on-hit effects.
     const dealt = Math.max(1, Math.round(amount * vulnScale(e, now))), before = Math.max(0, e.hp);
@@ -11283,6 +11300,7 @@ export class Game {
   // Storm Hands (benders-gourd.ts GOURD_STORM; with the Cloudfront worn): while on, the blow deals its `share` more as lightning;
   // a landed blow on a foe the Cloudfront electrified starts or refreshes it (never an Echo copy or the clone's fist).
   gourdBlow(e, amount, now, stun = 0, x = e.x + .5, y = e.y + .45, o = null) {
+    if (skyWhaleOutOfReach(e)) return 0; // Thunderbelly high in the sky: a weapon's blow (its art, its rings, its echo) does not reach it; shots and spells do
     if (!e || e.dead || e.untargetable || unharmablePerson(e) || !(amount > 0) || !this.miteFoeOk(e)) return 0;
     const echo = !!o?.echo, tick = !!o?.tick, add = o?.imbue ? this.imbueBonus(now) : 0, storm = 1 + gourdStormShare(this, now);
     alertEnemy(e); const glyphs = this.glyphLoadout("melee"), dealt = glyphDamage(glyphs, e, (amount * storm + add) * vulnScale(e, now), { echo }, now), before = Math.max(0, e.hp);
@@ -11357,6 +11375,7 @@ export class Game {
   bladeVisual(kind, now) { const p = this.player; this.cancelConsumeVisual("attack"); p.attackUntil = Math.max(p.attackUntil || 0, now + 360); const v = stampAttackVisual(p, "melee", 360, this.save.lastAim); if (v) { v.weaponKind = "trephining-blade"; v.bladeRitual = String(kind || ""); } }
   // One blow of the blade's own effects (physical): crescents, veins, Heartstring (`proc`: the weapon's glyphs and on-hit), bleeds and vein ticks (not).
   bladeBlow(e, amount, now, context = {}) {
+    if (skyWhaleOutOfReach(e)) return 0; // Thunderbelly high in the sky: a weapon's blow (its art, its rings, its echo) does not reach it; shots and spells do
     if (!e || e.dead || e.untargetable || unharmablePerson(e) || !(amount > 0)) return 0;
     const proc = context.proc === true, glyphs = this.glyphLoadout("melee"), before = Math.max(0, e.hp);
     const dealt = Math.max(1, Math.round(proc ? glyphDamage(glyphs, e, amount * vulnScale(e, now), {}, now) : amount * vulnScale(e, now)));
@@ -11397,6 +11416,7 @@ export class Game {
   compassSlow(e, factor, ms, now = this.lastUpdateNow || 0) { const q = e.glyphSlow; if (q && typeof q === "object") { q.until = Math.max(q.until || 0, now + ms); q.factor = Math.min(q.factor || 1, factor); } else e.glyphSlow = { until: now + ms, factor }; }
   // One blow of the compass (physical, stone): a direct eruption's or a tile's first blow (`proc`) carries the weapon's glyphs.
   compassBlow(e, amount, now, context = {}) {
+    if (skyWhaleOutOfReach(e)) return 0; // Thunderbelly high in the sky: a weapon's blow (its art, its rings, its echo) does not reach it; shots and spells do
     if (!this.compassEligible(e) || !(amount > 0)) return 0;
     const glyphs = this.glyphLoadout("melee"), proc = context.proc === true && this.compassEquipped();
     const dealt = Math.max(1, Math.round(proc ? glyphDamage(glyphs, e, amount * vulnScale(e, now), {}, now) : amount * vulnScale(e, now))), before = Math.max(0, e.hp);
@@ -11491,6 +11511,7 @@ export class Game {
   // like any blow (Tempo's window; plain horn scatters the Nanobot Knight), with kill credit. Never a hit: no landHit, glyphs,
   // frenzy blow or Tesseract heal, so it feeds no on-hit effect and nothing chains. Returns the health it took.
   chopBlow(e, amount, now = this.lastUpdateNow || 0) {
+    if (skyWhaleOutOfReach(e)) return 0; // Thunderbelly high in the sky: a weapon's blow (its art, its rings, its echo) does not reach it; shots and spells do
     if (!e || e.dead || e.untargetable || unharmablePerson(e) || !(amount > 0)) return 0;
     alertEnemy(e); if (this.scatterCheck(e, true, false, now)) return 0;
     const C = TRICERATOPS_CHOP, hpBefore = Math.max(0, e.hp); e.hp -= wayfarerDamage(Math.max(1, Math.round(amount * vulnScale(e, now))));
@@ -11563,7 +11584,7 @@ export class Game {
   cycloneTarget() {
     const p = this.player, t = this.reachLock(); if (t && autoAimable(t)) return t;
     let best = null, bd = Infinity;
-    for (const e of this.enemies) { if (!autoAimable(e) || e.farBelow) continue; /* VERTICAL_SEPARATION */ const d = Math.hypot(e.x - p.x, e.y - p.y) - Math.max(0, enemyBodyRadius(e) - .38); if (d <= CYCLONE_HEEL.range && d < bd) { bd = d; best = e; } }
+    for (const e of this.enemies) { if (!autoAimable(e) || e.farBelow || e.skyHigh) continue; /* VERTICAL_SEPARATION; Thunderbelly high */ const d = Math.hypot(e.x - p.x, e.y - p.y) - Math.max(0, enemyBodyRadius(e) - .38); if (d <= CYCLONE_HEEL.range && d < bd) { bd = d; best = e; } }
     return best;
   }
   // The held Cyclone Heel (brawler-spells.ts CYCLONE_HOLD; Tim, 2026-11-29), begun by weapon-arts.ts when the armed art's
@@ -11714,6 +11735,9 @@ export class Game {
   tickCarbine(dt, now, held) { return tickCarbine(this, dt, now, held); }
   // For the tool modules (they never import game.ts): exactly the old calls on game.ts's own helpers.
   armorBonus() { return armorGlyphBonus(this.save); }
+  // Payload Bay (sky-whale.ts PAYLOAD_BAY): her equipped spell's own hit, as spell-cast.ts makes it (its Focus scaling, glyph and armour
+  // spell bonuses): what each mini-rocket takes a share of.
+  payloadPower() { const spell = SPELLS[this.save.equippedSpell] || SPELLS["ember-ring"]; if (!spell) return 0; return Math.max(1, Math.round(this.spellPower(spell) * this.glyphLoadout("spell").mods.damage * (1 + pairingMods(this.save).spellDamage) * (1 + this.armorBonus().spellDamage))); }
   tesseractHarm(share) { return tesseractHarm(this.save, this.player, share); } // spell-skills.ts castCost: a Tesseract's castHarm
   attackHits(player, enemies, map, width, profile, direction) { return primaryAttackHits(player, enemies, map, width, profile, direction); } // spell-clone.ts cloneSwing
   alertFoe(e) { alertEnemy(e); } // spell-clone.ts cloneSwing
@@ -11835,7 +11859,7 @@ export class Game {
     const p = this.player, R = PLUNGE_DIVE.range, t = this.reachLock();
     if (t && autoAimable(t) && Math.hypot(t.x - p.x, t.y - p.y) - Math.max(0, enemyBodyRadius(t) - .38) <= R) return t;
     let best = null, bd = Infinity;
-    for (const e of this.enemies) { if (!autoAimable(e) || e.farBelow) continue; /* VERTICAL_SEPARATION */ const d = Math.hypot(e.x - p.x, e.y - p.y) - Math.max(0, enemyBodyRadius(e) - .38); if (d <= R && d < bd) { bd = d; best = e; } }
+    for (const e of this.enemies) { if (!autoAimable(e) || e.farBelow || e.skyHigh) continue; /* VERTICAL_SEPARATION; Thunderbelly high */ const d = Math.hypot(e.x - p.x, e.y - p.y) - Math.max(0, enemyBodyRadius(e) - .38); if (d <= R && d < bd) { bd = d; best = e; } }
     return best;
   }
   // Each frame before the move: the dive flies on toward its foe in quarter-tile steps through the collision mover (as Shadow
@@ -14290,6 +14314,7 @@ export class Game {
     if (this.strider || this.save.striderRig?.riding) tickStrider(this, dt, now); // the Strider Rig (strider-rig.ts): its gatling, rockets and burst-dodge jet
     if (this.mites) tickMites(this, dt, now); // the Infector Mite (infector-mite.ts): the mites hunt, bite and fade
     tickEchoes(this, dt, now, { x, y });
+    skyWhaleTick(this, dt, now); // Payload Bay's rockets (sky-whale-echo.ts)
     sunEchoTick(this, dt, now, { x, y }); // the Nova Lion: now and then, moving, a flamethrower pours at the nearest foe
     tickConstellation(this, dt, now);
     tickHitCastPassives(this, dt, now); // Glyph Mine sigils, Rapid Reload's refund, Arcane Edge's Wind
