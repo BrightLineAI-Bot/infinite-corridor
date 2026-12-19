@@ -15,12 +15,19 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1322 (this merge, #999); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1329 (this merge, #1006); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1329 | Claude | claude/nimbus-quest / #1006 | The Nimbus: a lead you earn | Merged (#1006); preview follows. |
+| 1328 | Claude | claude/nimbus-find / #1005 | The Nimbus is found in the world | Merged (#1005); preview follows. |
+| 1327 | Claude | claude/injector-polish / #1004 | The Injector, polished (presentation only) | Merging. |
+| 1326 | Claude | claude/nimbus / #1003 | The Nimbus | Merged (#1003); preview follows. |
+| 1325 | Claude | claude/hunt-guard / #1002 | The hunt board: only real creatures are hunted | Merged (#1002); preview follows. |
+| 1324 | Claude | claude/hunt-board / #1001 | The hunt board | Merged (#1001); preview follows. |
+| 1323 | Claude | claude/mouth-within / #1000 | The Listener's Mouth: inside your territory first, near a Wayglass | Merged (#1000); preview follows. |
 | 1322 | Claude | claude/injector-find / #999 | The Injector's own find site, with leads to and from the reliquary | Merging. |
 | 1321 | Claude | claude/mouth-territory / #998 | The Listener's Mouth follows your territory | Merged (#998); preview follows. |
 | 1320 | Claude | claude/bestiary-lore / #997 | World: the Bestiary's lore | Merged (#997); preview follows. |

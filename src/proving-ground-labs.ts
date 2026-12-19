@@ -40,6 +40,7 @@ import { ensureMech, setEmpowered, DRONE } from "./vehicle-gates.ts";
 import { ensureLattice } from "./transit-lattice.ts";
 import { ensureSlots, setSlot } from "./spell-slots.ts";
 import { fieldOn } from "./lattice-fields.ts";
+import { ensureNimbus, NIMBUS } from "./nimbus.ts"; // the Nimbus's lab scenario (2026-12-19)
 import { foundryCandidate, admittedFoundrySpawn, validateFoundryCandidate } from "./foundry.ts";
 import { AFFIXES, SHAMAN } from "./affixes.ts";
 import { addDungeonReciter, addDungeonElder } from "./travelers.ts";
@@ -185,6 +186,8 @@ const COMBAT_ASSETS = [
   ...Object.values(SPELLS).map((spell) => ({ id: `cast-spell-${spell.id}`, label: `Cast inspection · ${spell.name}`, primary: "Salvage Blade", tool: "Spark Coil", spell: spell.id, foe: "ashling", castInspection: { kind: "spell", id: spell.id } })),
   ...Object.values(APERTURE_SKILLS).map((skill) => ({ id: `cast-skill-${skill.id}`, label: `Cast inspection · ${skill.name}`, primary: "Salvage Blade", tool: "Spark Coil", spell: "ember-ring", foe: "ashling", castInspection: { kind: "skill", id: skill.id } })),
   { id: "blade-needle-ashling", label: "Salvage Blade + Needle Caster · Ashling", primary: "Salvage Blade", tool: "Needle Caster", spell: "ember-ring", foe: "ashling" },
+  // The Nimbus (2026-12-19; nimbus.ts): found (as if at its cloud-rest) and set in the scratch save's Lattice, so she rides the cloud; run and dodge to see it.
+  { id: "nimbus-ride", label: "The Nimbus · ride, run and dodge", primary: "Salvage Blade", tool: "Spark Coil", spell: "ember-ring", foe: "ashling", nimbus: true },
 ];
 const CREATURE_ASSET_KINDS = ["ashling","ashenHound","rootBrute","coilStalker","hollowMarshal","glassMite","sparkWarden","cinderWisp","veilMoth","voidSentinel","weepingSaint","hangedChoir","graveLantern","pallidCrawler","mirrorShade","amalgam","gnawingMaw","cinderSeraph","lumenWraith","veilSpinner","riftLynx","sunderjaw","thunderhorn","siegeBeetle","gloomwisp","gloomgorge","latticeHunter","archiveBehemoth","riftGrazer"];
 const FOUNDRY_BODIES = ["quadruped","floating","segmented","tentacled","geometric","biomechanical"];
@@ -731,6 +734,7 @@ function combatAssetFixture(scenario, seed, now, moonbeamLab = false) {
   }
   ensureLattice(save);
   save.lattice.passives = spec.passive ? [`field:${spec.passive}`] : [];
+  { const n = ensureNimbus(save); n.owned = spec.nimbus === true; n.handed = n.owned; if (n.owned) save.lattice.passives = [NIMBUS.key]; } // the Nimbus: found and set in the (open) Lattice, only in its own scenario (scratch save)
   Object.assign(game.player, { x: placement.player.x, y: placement.player.y, facing: placement.dx < 0 ? "left" : placement.dx > 0 ? "right" : placement.dy < 0 ? "up" : "down" });
   save.lastAim = { x: placement.dx, y: placement.dy };
   game.enemies = [game.createEnemyFromSpawn({ id: `proving:combat-assets:${spec.id}`, kind: spec.foe, x: placement.foe.x, y: placement.foe.y }, "dungeon")];

@@ -17,6 +17,7 @@ import { drawBrawler, drawBrawlerAuras } from "./brawler-spells.ts";
 import { drawOrbit } from "./orbit-volley.ts";
 import { drawToolForms, drawOrrery, drawOrreryRing, shotFade } from "./tool-forms.ts";
 import { drawQuandrix } from "./quandrix-staff.ts"; // the Quandrix Staff (2026-11-13)
+import { drawNimbus } from "./nimbus-view.ts"; // the Nimbus (2026-12-18)
 import { drawGourd } from "./benders-gourd-view.ts"; // the Bender's Gourd (2026-12-08)
 import { drawStrider } from "./strider-rig.ts"; // the Strider Rig (2026-11-30)
 import { drawSentinel } from "./sentinel-rig.ts"; // the Sentinel Rig (2026-11-30): the cannon's pulses, Broil's eruptions, Edge's slashes
@@ -148,6 +149,7 @@ function rangedEffects(ctx,game,width,height,projectedShots=null) {
   drawRampartEffects(ctx, game, toScreen, s, t, projectedShots); // the Rampart Staff: the Psionic Shield's bubble, Ballast's marks, the Riposte, the arts' rings
   drawBladeEffects(ctx, game, toScreen, s, t, projectedShots); // the Trephining Blade: crescents, the Ward, the Undertow's veins, Kindled Blood, Heartstring, bleeds, ampoules, its ring
   drawCompassEffects(ctx, game, toScreen, s, projectedShots); // the Architect's Compass: tiles, the upheaval, the beam, cables and roots, briars, seeds, rocks, its ring // the Greatbow: arrows, rain, fire, marks, bleeding
+  drawNimbus(ctx, game, toScreen, s, t, projectedShots); // the Nimbus: Close View's lifted cloud, its shadow, wisps and puffs on the floor (Standard View: renderer.ts)
   drawGourd(ctx, game, toScreen, s, t, projectedShots); // the Bender's Gourd: ripples, fists, the ward, the vortex, the clap and Slipstream's trail
   drawStrider(ctx, game, toScreen, s, t, projectedShots); // the Strider Rig: its rockets' telegraphs, rockets, bullets and the burst dodge's jet (Close View: a lifted jet)
   drawMites(ctx, game, toScreen, s, t, projectedShots); // the Infector Mite: the mites, their bites and the cracked jar

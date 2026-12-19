@@ -5,8 +5,9 @@ import { isMoonbeam, isGreatbow, activeSkill } from './items.ts'; // activeSkill
 import { drawGreatbowHeld, drawGreatbowShrine } from './greatbow-view.ts';
 import { drawCompassHeld, drawCompassCairn, compassDraws, compassStdPose, compassStdLift, COMPASS_LOOK } from './architects-compass-view.ts'; // the Architect's Compass (2026-12-12)
 import { isArchitectsCompass, isTrephiningBlade, isInjector } from './items.ts';
-import { drawBladeHeld, drawBladeSwing, drawBladeGround, drawBladeShrine, drawInjectorHeld, drawInjectorCart } from './trephining-blade-view.ts';
-import { drawRampartHeld, drawRampartSwing, drawRampartGround, drawRampartWall } from './rampart-staff-view.ts'; import { isRampartStaff } from './items.ts'; // the Rampart Staff (2026-12-18) // the Trephining Blade and the Injector (2026-12-17) // the Greatbow (2026-12-09)
+import { drawBladeHeld, drawBladeSwing, drawBladeGround, drawBladeShrine, drawInjectorHeld, drawInjectorCart } from './trephining-blade-view.ts'; // the Trephining Blade and the Injector (2026-12-17) // the Greatbow (2026-12-09)
+import { TREPHINING_BLADE } from './trephining-blade.ts'; // the Injector's cadence (its Standard View load)
+import { drawRampartHeld, drawRampartSwing, drawRampartGround, drawRampartWall } from './rampart-staff-view.ts'; import { isRampartStaff } from './items.ts'; // the Rampart Staff (2026-12-18)
 import { drawNunchakuStd, drawNunchakuRack, isNunchaku, nunchakuStdLeanOf } from "./tool-nunchaku.ts"; // the Nunchaku (2026-12-07): the pair in hand and its rack
 import { wayfarerBody } from "./journey-start.ts"; // the Wayfarer's body (Standard View: STD_FEMALE)
 import { hatchlingDraw, drawHatchMama, drawHatchPen } from "./hatchling-render.ts"; // the Triceratops hatchling
@@ -22,6 +23,7 @@ import { drawQuandrixStaff } from "./quandrix-staff.ts";
 import { stdWeaponLook, STD_PLAIN, bodyLook } from "./cosmetics.ts"; import { drawCinderPikeStd, drawWardrobeCache, quandrixStaffColors } from "./cosmetics-render.ts"; import { javelinInFlight, weaponArtCharge } from "./weapon-arts.ts"; // the cosmetics plan, step 2
 import { FLAME_BODY } from "./flame-clone-view.ts"; // Pyromancer's fire clones (2026-12-12)
 import { drawWhipPost, drawDriversWhipStd, isDriversWhip, lashOut } from "./drivers-whip.ts";
+import { drawNimbusStd, drawNimbusGround, drawNimbusRest } from "./nimbus-view.ts"; import { nimbusLift, nimbusPose } from "./nimbus.ts"; let STD_RIDE = false; // the Nimbus (2026-12-18): the cloud she rides
 import { drawGourdBack, drawGourdShrine, gourdStdBody, drawGourdArmsStd } from "./benders-gourd-view.ts"; // the Bender's Gourd (2026-12-08): slung on her back, and its shrine
 import { SKY_HAMMER, isSkyHammer, drawSkyHammerStd, drawFallenStar } from "./sky-hammer.ts";
 import { drawTransposeGround } from "./weapon-arts.ts"; // Transpose's seal as a ground decal (2026-12-16)
@@ -3662,6 +3664,7 @@ export function render(ctx, g, w, h, now) {
           } else if (o.kind === "rampartWall") { drawRampartWall(ctx,o,s); // the Rampart Staff's fallen watch-wall (rampart-staff-find.ts)
           } else if (o.kind === "bladeShrine") { drawBladeShrine(ctx,o,s);
           } else if (o.kind === "injectorCart") { drawInjectorCart(ctx,o,s); // the Injector's cart (injector-find.ts)
+          } else if (o.kind === "nimbusRest" || o.kind === "nimbusRestEmpty") { drawNimbusRest(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // the Nimbus's cloud-rest (nimbus-find.ts)
           } else if (o.kind === "greatbowShrine") { drawGreatbowShrine(ctx,o,s);
           } else if (o.kind === "moonbeamShrine") { drawMoonbeamShrine(ctx,o,s,now);
           } else if (o.kind === "gourdShrine") { drawGourdShrine(ctx, o, s, now); // the Bender's Gourd's shrine (benders-gourd.ts)
@@ -3813,11 +3816,12 @@ export function render(ctx, g, w, h, now) {
     nativeDecorations: () => drawNativePlayerDecorations(ctx,g,s,g.paused&&Number.isFinite(g.pauseStarted)?g.pauseStarted:now),
     jumpBaseMs: JUMP.base,
     jumpLift: jumpLift(g, g.paused&&Number.isFinite(g.pauseStarted)?g.pauseStarted:now),
-    y: onDisc && !worldCapture ? onDisc.y - .75 + onDisc.r + .001 : p.y, x: p.x, lift: g.droneLift && interior
+    y: onDisc && !worldCapture ? onDisc.y - .75 + onDisc.r + .001 : p.y, x: p.x, lift: nimbusLift(g, now) /* the Nimbus (nimbus.ts): she stands on the cloud */ + (g.droneLift && interior
       ? Math.max(0, g.droneLift.z - supportLevel) * LIFT_PER_LEVEL
-      : g.droneLift && g.area === "overworld" ? Math.max(0, g.droneLift.z - (tileUnder(g.map, mw, p.x, p.y)?.elev || 0)) * LIFT_PER_LEVEL * tileLiftScale(tileUnder(g.map, mw, p.x, p.y)) : g.glide && g.area === "overworld" ? Math.max(0, discLift(g.glide.z) * CANOPY_LIFT - groundLift(p.x, p.y)) : fallLift != null ? fallLift - groundLift(p.x, p.y) : /* release 647: the drone's booster lifts the Wayfarer */ hopLift != null ? Math.max(0, hopLift - groundLift(p.x, p.y)) + stepLift : /* a sky hop stays at its platform's height over the gap */ g.skyLevel > 0 && !worldCapture ? discLift(g.skyLevel) : g.raftZ ? discLift(g.raftZ) : stepLift + crabHeldLift(g) + Math.max(crocHeldLift(g), bruiserHeldLift(g) * .9) + compassStdLift(g) /* on the Architect's Compass's blocks (architects-compass.ts) */ /* (and lifted or swatted aloft by a Foundry Bailiff) (and in a crocodile's jaws) held up in a Land Crab's claw: her own sprite (land-crab-render.ts) */, // 635: a glide's height alpha: g.raftZ < -.3 ? Math.max(.25, .65 + g.raftZ * .2) : 1, // release 615: riding a raft above or beneath the level
+      : g.droneLift && g.area === "overworld" ? Math.max(0, g.droneLift.z - (tileUnder(g.map, mw, p.x, p.y)?.elev || 0)) * LIFT_PER_LEVEL * tileLiftScale(tileUnder(g.map, mw, p.x, p.y)) : g.glide && g.area === "overworld" ? Math.max(0, discLift(g.glide.z) * CANOPY_LIFT - groundLift(p.x, p.y)) : fallLift != null ? fallLift - groundLift(p.x, p.y) : /* release 647: the drone's booster lifts the Wayfarer */ hopLift != null ? Math.max(0, hopLift - groundLift(p.x, p.y)) + stepLift : /* a sky hop stays at its platform's height over the gap */ g.skyLevel > 0 && !worldCapture ? discLift(g.skyLevel) : g.raftZ ? discLift(g.raftZ) : stepLift + crabHeldLift(g) + Math.max(crocHeldLift(g), bruiserHeldLift(g) * .9) + compassStdLift(g) /* on the Architect's Compass's blocks (architects-compass.ts) */ /* (and lifted or swatted aloft by a Foundry Bailiff) (and in a crocodile's jaws) held up in a Land Crab's claw: her own sprite (land-crab-render.ts) */), // 635: a glide's height alpha: g.raftZ < -.3 ? Math.max(.25, .65 + g.raftZ * .2) : 1, // release 615: riding a raft above or beneath the level
     fn: () => {
       if (g.glide && g.area === "overworld" && g.glide.open !== false) drawLeafGlider(ctx, p, s, now); // release 635; 641: only while open
+      if (g.nimbus && !closeViewCapturing()) drawNimbusStd(ctx, g, s, now, (p.y + .82) * s, lift); // the Nimbus: the cloud under her feet (Close View lifts a model: nimbus-view.ts drawNimbus)
       if (jumping) {
         ctx.fillStyle = "#05050477";
         ctx.beginPath();
@@ -3879,7 +3883,8 @@ export function render(ctx, g, w, h, now) {
       const stdQuiet = !!(g.presentation?.reduceMotion || g.presentation?.safeMode), gourdStd = kd || suited || mech || seatInfo ? null : gourdStdBody(g, now, stdQuiet, s), danceStd = kd || suited || mech || seatInfo || handsFree ? null : cloudDanceStdBody(g, stdQuiet, p.facing); // the weight pass (2026-12-11): the gourd's blows and the Cloudfront's dance move her body (benders-gourd-view.ts GOURD_STD_POSE, cloudfront-view.ts CLOUD_DANCE_STD)
       const compassStd = !kd && !suited && !mech && !seatInfo && STD_COMPASS ? compassStdPose(g, p.facing, now) : null; // the Architect's Compass: the raise, the heave, the crouch
       const bodyDx = gourdStd ? gourdStd.dx : 0, bodyDy = gourdStd ? gourdStd.dy : 0, bodySquash = (gourdStd ? gourdStd.squash : 0) + (danceStd ? danceStd.squash : 0) + (compassStd ? compassStd.crouch * COMPASS_LOOK.std.crouch : 0); // the compass's crouches
-      const rushLean = (kd || suited || mech || seatInfo ? 0 : cleaverRushLean(g) + (handsFree ? 0 : nunchakuStdLeanOf(g, now)) /* the Nunchaku's strike: into the blow (tool-nunchaku.ts) */) + (aerialK > 0 ? AERIAL_STD_ARMS.lean * aerialK * (p.facing === "right" ? 1 : p.facing === "left" ? -1 : 0) : 0) + (gourdStd ? gourdStd.tilt : 0) + (danceStd ? danceStd.tilt : 0) + (compassStd ? compassStd.lean : 0); // the Verge Cleaver's Lava Slash rush (2026-11-14): tipped into the charge
+      const ridePose = kd || suited || mech || seatInfo ? null : nimbusPose(g, now); STD_RIDE = !!ridePose; // the Nimbus: a balanced stance leaning into her travel
+      const rushLean = (ridePose ? ridePose.std : 0) + (kd || suited || mech || seatInfo ? 0 : cleaverRushLean(g) + (handsFree ? 0 : nunchakuStdLeanOf(g, now)) /* the Nunchaku's strike: into the blow (tool-nunchaku.ts) */) + (aerialK > 0 ? AERIAL_STD_ARMS.lean * aerialK * (p.facing === "right" ? 1 : p.facing === "left" ? -1 : 0) : 0) + (gourdStd ? gourdStd.tilt : 0) + (danceStd ? danceStd.tilt : 0) + (compassStd ? compassStd.lean : 0); // the Verge Cleaver's Lava Slash rush (2026-11-14): tipped into the charge
       if (aerialK > 0 && p.facing === "down") drawAerialArmsStd(ctx, p.x, p.y - (lift + seat) / s, s, p.facing, aerialK); // facing the camera, the arms go behind the body
       const bodyMoved = !!(rushLean || bodyDx || bodyDy || bodySquash); if (bodyMoved) { const fx = (p.x + .5) * s, fy = (p.y + .9) * s - lift; ctx.save(); ctx.translate(fx + bodyDx, fy + bodyDy); ctx.rotate(rushLean); if (bodySquash) ctx.scale(1 + bodySquash * .5, 1 - bodySquash); ctx.translate(-fx, -fy); } // squash and stretch about her feet
       if (!suited && !mech) drawAerialRingsStd(ctx, g, (p.x + .5) * s, (p.y + .82) * s - lift - seat, s, now, 0); // Aerial Step: the rings' far halves, behind the legs
@@ -3893,7 +3898,7 @@ export function render(ctx, g, w, h, now) {
         s,
         "player",
         p.facing,
-        Math.floor(p.walkPhase || 0),
+        STD_RIDE ? 0 : Math.floor(p.walkPhase || 0), // the Nimbus's riding pose: no walk cycle (nimbus.ts nimbusPose)
         now < (p.attackUntil || 0) ? "attack" : "walk",false,(g.save.magicSkills?.active?.id==='ember-form'?1.25+.05*(g.save.magicSkills.active.rank||1):activeSkill(g.save,'ember-form')?1.25+.05*(activeSkill(g.save,'ember-form').rank||1):1)*golemScale(p,now,!!(g.presentation?.reduceMotion||g.presentation?.safeMode)), // Dome Rush's Earth Golem: larger
       ); const moonbeamInHand=STD_MOONBEAM; STD_MOONBEAM=false; const bowInHand=STD_GREATBOW; STD_GREATBOW=false; const compassInHand=STD_COMPASS; STD_COMPASS=false; const bladeInHandStd=STD_BLADE; STD_BLADE=false; const staffInHandStd=STD_STAFF; STD_STAFF=false; STD_HANDS_FREE = false; STD_SALVAGE = false; const pikeInHand = STD_PIKE; STD_PIKE = false; const whipInHand = STD_WHIP; STD_WHIP = false; const hammerInHand = STD_HAMMER; STD_HAMMER = false; STD_RIG = false; STD_LOOK = STD_PLAIN; STD_BODY = "male"; STD_ARMOUR = null;
       if (!suited && !mech && golemOn(p, now)) drawPachyGolem(ctx, (p.x + .5) * s, (p.y + .82) * s - lift - seat, s, golemScale(p, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)), (p.echoGolemUntil - now) / (PACHY_ECHO.seconds * 1000), now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // its rocky plates and its time (pachy-render.ts)
@@ -3909,7 +3914,7 @@ export function render(ctx, g, w, h, now) {
       if (compassInHand && !(mech && !suited && !rigDome)) drawCompassHeld(ctx, rigX, heldY, s, p.facing, g, now); // the Architect's Compass: reverse grip, on its key poses
       if (staffInHandStd && !(g.pendingMeleeContact?.v === 3 && g.pendingMeleeContact.weapon === 'rampart-staff')) drawRampartHeld(ctx, rigX, heldY, s, p.facing, g, now); // the Rampart Staff carried (on a swing, its swing draws it below)
       if (bladeInHandStd && !(g.pendingMeleeContact?.v === 3 && g.pendingMeleeContact.weapon === 'trephining-blade')) drawBladeHeld(ctx, rigX, heldY, s, p.facing, g, now); // the Trephining Blade carried (on a swing, its swing draws it below)
-      if (!suited && !mech && !kd && !handsFree && g.save.activeWeaponSlot === "secondary" && isInjector(g.save.equipment?.secondary)) drawInjectorHeld(ctx, rigX, rigY, s, p.facing, now < (p.attackUntil || 0)); // the Injector in hand
+      if (!suited && !mech && !kd && !handsFree && g.save.activeWeaponSlot === "secondary" && isInjector(g.save.equipment?.secondary)) { const av = p.attackVisual, firing = now < (p.attackUntil || 0), dur = Number(av?.durationMs) || 0; drawInjectorHeld(ctx, rigX, rigY, s, p.facing, firing, firing && dur > 0 ? Math.max(0, Math.min(1, 1 - (p.attackUntil - now) / dur)) : -1, Number(g.blade?.shots) === Math.max(1, TREPHINING_BLADE.injector.ampouleEvery) - 1, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); } // the Injector in hand: its kick, string and load (trephining-blade-view.ts)
       if (bowInHand && !(mech && !suited && !rigDome)) drawGreatbowHeld(ctx, rigX, heldY, s, p.facing, g, now); // the Greatbow: slung, or upright on the aim and drawn (raised with the robot or the suit; the robot's pod: over its glass below)
       if (gourdOnBack) { if (bodyMoved) { const fx = (p.x + .5) * s, fy = (p.y + .9) * s - lift; ctx.save(); ctx.translate(fx + bodyDx, fy + bodyDy); ctx.rotate(rushLean); if (bodySquash) ctx.scale(1 + bodySquash * .5, 1 - bodySquash); ctx.translate(-fx, -fy); } drawGourdBack(ctx, rigX, rigY, s, p.facing, "front", rigStill, now / 1000, gourdWater); if (bodyMoved) ctx.restore(); } // the chest sling (or the whole gourd, her back to us), moving with her body
       if (!suited && !mech && !kd && !handsFree && g.save.activeWeaponSlot === "secondary" && isZipcaster(g.save.equipment?.secondary)) drawZipcasterStd(ctx, rigX, rigY, s, p.facing, now < (p.attackUntil || 0)); // the Zipcaster's pod on her forearm
@@ -3998,12 +4003,14 @@ export function render(ctx, g, w, h, now) {
       fn:()=>drawDrone(ctx,x,rawY,s,p.facing,quiet?0:clock,carry,g.droneHealFx||0),
       nativeDecorations:()=>drawDrone(ctx,x,rawY,s,p.facing,quiet?0:clock,carry,g.droneHealFx||0,true)});
   }
+  if (g.nimbus) { g.nimbus.drawLift = nimbusLift(g, now); g.nimbus.drawJump = playerDraw.jumpLift || 0; } // the Nimbus: where she stands, for its shadow and Close View's lifted cloud (nimbus-view.ts)
   if (relicDraw?.perched) relicDraw.lift = (playerDraw.lift || 0) + (playerDraw.jumpLift || 0); // the Relic Hunter rides on her pack: lifted with her
   if ((!roofUnder || worldCapture) && !cobraHidesPlayer(g)) draws.push(playerDraw); // swallowed by the King Cobra: not drawn until it spits her out
   if (!worldCapture && !closeViewCapturing() && g.atlas) atlasStdDraws(g, ctx, s, now, draws); // the Atlas Stone: the stone, its moon and rings, and her aura ring's halves either side of her, sorted with the actors (Close View lifts it as models: atlas-stone.ts drawAtlasEffects)
   { const fz = g.area === "overworld" ? g.droneFizzleFx : null; if (fz && now < fz.until && visibleInCamera(fz, l, t, r, b, 4)) { const under = tileUnder(g.map, mw, fz.x, fz.y); draws.push({ y: fz.y + .01, x: fz.x, lift: (fz.levels || 0) * LIFT_PER_LEVEL * tileLiftScale(under), inSky: true, fn: () => drawDroneFizzle(ctx, fz, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)) }); } } // the drone fizzle
   if (closeViewCapturing()) closeViewTake(draws.splice(0), playerDraw); // CLOSE VIEW (2/3): the actors become billboards
   if (!worldCapture && !closeViewCapturing() && (g.ascetic || isAscetic(g.save.equipment?.primary))) { ASC_S = s; drawAsceticGround(ctx, g, ASC_AT, s, now / 1000); } // the Ascetic's Headdress: Tainted Ground and the gauge under the actors (ascetic-headdress.ts)
+  if (!worldCapture && !closeViewCapturing() && g.nimbus) { ASC_S = s; drawNimbusGround(ctx, g, ASC_AT, s, now, groundLift(p.x, p.y) * s); } // the Nimbus: its shadow, wisps and puffs under the actors (nimbus-view.ts)
   if (!worldCapture && !closeViewCapturing() && g.cloudfront) { ASC_S = s; drawCloudGround(ctx, g, ASC_AT, s, now / 1000); } // the Cloudfront: puddles, the clouds' shadows and the wave's wake under the actors (cloudfront-view.ts)
   draws.sort((a, b) => a.y - b.y);
   for (const d of draws) {

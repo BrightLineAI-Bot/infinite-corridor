@@ -872,6 +872,23 @@ function phasedToolBodyLoad(pose,profile,p,action,A=SOURCE_RIGHT_ARM){
   rotateX(pose,27,brace*.4);rotateX(pose,24,brace);rotateY(pose,4,-twist*.6);
   rotateX(pose,A.free,-recipe.guard*pulse);rotateZ(pose,A.free,-A.sign*twist*.3);
 }
+// The Injector (trephining-blade.ts; 2026-12-18 polish): the hand crossbow raised and aimed level at eye height, its arm a little
+// across the body; each shot kicks the hand back and up (`kick`, peaking at `kickAt` of the shot and settled by `recover`), and
+// when the next shot is an ampoule the free hand comes up to the magazine and seats it (`load`, from..to of the shot). Shoulder-
+// relative offsets in source units (side, up, forward), as toolPose. Reduced motion: the kick at `reduced` of its size.
+export const INJECTOR_POSE = Object.freeze({ aim: Object.freeze({ side: .05, up: -.02, forward: .58, pitch: .02 }), kick: Object.freeze({ back: .09, lift: .03, pitch: .3 }), kickAt: .07, recover: .42,
+  load: Object.freeze({ from: .42, rise: .16, to: .86, up: .08, over: .02, back: -.06 }), reduced: .45 });
+function injectorPose(state,pose,p,weight,load,reduce){
+  const P=INJECTOR_POSE,A=heldArm('injector'),r=-A.sign,o=state.other,g=state.global,t=state.primaryTarget;
+  o.set(pose);build(state.asset,state,o);
+  const kick=(p<P.kickAt?smoothstep(p/P.kickAt):1-smoothstep((p-P.kickAt)/(P.recover-P.kickAt)))*(reduce?P.reduced:1),sh=A.shoulder*16;
+  t[0]=g[sh+12]+P.aim.side*r;t[1]=g[sh+13]+P.aim.up+P.kick.lift*kick;t[2]=g[sh+14]+P.aim.forward-P.kick.back*kick;
+  state.primaryGripResidual=solveArm(state,o,A.left,t,0,P.aim.pitch+P.kick.pitch*kick);
+  if(load){const L=smoothstep((p-P.load.from)/P.load.rise)*(1-smoothstep((p-P.load.to)/Math.max(.05,1-P.load.to)));
+    if(L>0){build(state.asset,state,o);const gp=A.grip*16,fr=A.free*16,fx=g[fr+12],fy=g[fr+13]-.12,fz=g[fr+14]+.1;
+      t[0]=fx+(g[gp+12]+P.load.over*r-fx)*L;t[1]=fy+(g[gp+13]+P.load.up-fy)*L;t[2]=fz+(g[gp+14]+P.load.back-fz)*L;solveArm(state,o,!A.left,t,0,0);}}
+  blend(pose,o,weight);state.clip='derived-injector';state.clipTime=p;
+}
 function toolPose(state,pose,profile,p,weight,action){
   if(action?.toolMotion&&action.toolMotion.v!==1)return;
   if(action?.toolUse&&['unknown','cancelled'].includes(toolUsePoseTime(action,p*(Number(action?.durationMs)||180)).phase))return;
@@ -2343,6 +2360,7 @@ export function sampleCloseViewHero(asset, state, input, out) {
       // braced chest-height hold like the named tools, rather than pointing at the ceiling.
       else if (kind === 'ranged' && profile === 'emitter' && carbineHeld) state.clip='derived-carbine-shoulder'; // the Carbine: shouldered below, not raised
       else if (kind === 'ranged' && profile === 'emitter' && (action.nunchaku === 1 || action.nunchaku === -1)) nunchakuStrikePose(asset,state,state.pose,action.nunchaku,p,action.durationMs,action.nunchakuContact,input.reducedMotion); // tool-nunchaku.ts: the stick's strike, forehand or backhand
+      else if (kind === 'ranged' && profile === 'emitter' && input.injectorHold === true) injectorPose(state,state.pose,p,weight,action.injectorLoad===true,input.reducedMotion); // the Injector: aimed at eye level, a recoil kick, the ampoule loaded every second shot (INJECTOR_POSE)
       else if (kind === 'ranged' && profile === 'emitter') { toolPose(state,state.pose,profile,p,weight,action); state.clip='derived-ranged'; }
       else if (kind === 'ranged') { const A=heldArm(profile); rotateX(state.pose, A.shoulder, -.8 * weight); rotateX(state.pose, A.elbow, -.4 * weight - .15 * pulse); }
       else if (kind === 'cast') {
@@ -2358,7 +2376,7 @@ export function sampleCloseViewHero(asset, state, input, out) {
         rotateX(state.pose, 12, -.25 * pulse); rotateX(state.pose, 22, -.25 * pulse);
         ordinaryAirPose(asset,state,state.pose,action.jumpAir,input.reducedMotion,input.heldProfile==='cinder-pike',input.nowMs);
       }
-      if(state.clip!=='derived-ordinary-jump'&&state.clip!=='derived-cling'&&!(kind==='ranged'&&['rift-bombard','blunderbuss','lumen-spindle'].includes(profile)))state.clip = kind==='ranged'?'derived-ranged':kind==='cast'?'derived-cast':'derived-jump';
+      if(state.clip!=='derived-ordinary-jump'&&state.clip!=='derived-cling'&&state.clip!=='derived-injector'&&!(kind==='ranged'&&['rift-bombard','blunderbuss','lumen-spindle'].includes(profile)))state.clip = kind==='ranged'?'derived-ranged':kind==='cast'?'derived-cast':'derived-jump';
     }
   }
   fallRelease(asset,state,action?.kind||'',action?.profile,input.nowMs,input.heldProfile==='cinder-pike');

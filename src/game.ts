@@ -174,7 +174,8 @@ import { APATO, APATO_ROOMS, apatoRoomsPin, apatoRoomSpawn, tuneApatoClone, apat
 import { queenSectionTick, queenDamageLayers, queenReward, queenRestore, queenFoeFrame, queenSlain, installQueenHooks } from "./machine-queen-hooks.ts";
 import { crownWorld, hookwingInput, crownLetGo, crownSlain } from "./crown-hooks.ts";
 import { breakerDeflects, glanceShot } from "./crown-breaker.ts";
-import { calcinePlace, calcineAct, calcineFoeDown, calcineQueenFell, calcineTick, calcineCrossing, installCalcineKit, calcineBlow } from "./calcine-run.ts"; // the Calcine's outer quests (calcine.ts): the Tithe Road, the sluice, the Saggars
+import { calcinePlace, calcineAct, calcineFoeDown, calcineQueenFell, calcineTick, calcineCrossing, installCalcineKit, calcineBlow } from "./calcine-run.ts";
+import { HUNTS, huntArrive, huntSettle, huntPost, huntCancel, huntPin, huntLeave, activeHunt, installHuntKit } from "./hunts.ts"; // the hunt board (hunts.ts): a creature called from the Bestiary, laid over its section, paid without anything lasting // the Calcine's outer quests (calcine.ts): the Tithe Road, the sluice, the Saggars
 import { saggarsStep, applySaggars } from "./calcine.ts";
 import { slipPitsStep, applySlipPits, SLIP_PITS } from "./calcine-slip.ts";
 import { patternStoreStep, applyPatternStore } from "./calcine-store.ts"; import { signalPylonsStep, applySignalPylons } from "./calcine-pylons.ts"; import { secondsVaultStep, applySecondsVault } from "./calcine-seconds.ts"; import { tollhouseStep, applyTollhouse } from "./calcine-tollhouse.ts"; import { sinterStep, applySinter } from "./sinter.ts"; import { mitreStep, applyMitre, isMitreFoe } from "./mitre.ts"; /* the White Mitre (phase 4a): its floors over the capital's centre */ /* Sinter, the capital (phase 3a): a district's ground */ /* the Calcine's Quests 5 and 6: the vault's and the gatehouse's ground */ // the Calcine's Quest 4, the Signal Pylons: the yard's ground // the Calcine's Quest 3, the Pattern Store: the store's ground // the Calcine's Quest 2, the Slip Pits: the quarry's ground
@@ -207,6 +208,8 @@ import { SENTINEL_RIG, BROIL, EDGE, isSentinelRig, rigArmShare, nextRigStep, rig
 import { ATLAS, ATLAS_VIEW, isAtlasStone, pressStone, consumeStone, hungerFull, tickAtlas, clearAtlas, savedAtlas, restoreAtlas, layAtlasFinds, atlasScent, openTitanPlinth, rollSeconds, pulseProc } from "./atlas-stone.ts"; // the Atlas Stone (2026-12-03): a rolling stone, its moon, rings and Titan's Hunger
 import { CLOUDFRONT, isCloudfront, cloudPress, tickCloudfront, clearCloudfront, savedCloudfront, restoreCloudfront, layCloudFinds, cloudScent, openStormBell, cloudProc, cloudLabel, strikeTempo } from "./cloudfront.ts"; // the Cloudfront (2026-12-04): a storm cloud that strikes on its own, splits, rains and sends a wave
 import { ZIPCASTER, isZipcaster, zipPress, tickZipcaster, clearZipcaster, layZipFinds, zipScent, openZipCache } from "./zipcaster.ts"; // the Zipcaster (2026-11-30): homing rockets and Rocket Rain
+import { NIMBUS_FALL_KINDS, noteNimbusFall, nimbusArrive, openNimbusRest } from "./nimbus-find.ts"; // the Nimbus's cloud-rest and its lead (2026-12-19)
+import { NIMBUS, nimbusSpeed, nimbusAfterFind, nimbusRiding, nimbusDodgeMs, nimbusDodgeScale, nimbusDodgePuff, tickNimbus } from "./nimbus.ts"; // the Nimbus (Tim, 2026-12-18): a Lattice passive, ride a low cloud
 import { STRIDER_RIG, toggleStrider, tickStrider, clearStrider, savedStrider, restoreStrider, dismountStrider, striderDodge, striderDodgeScale, striderRiding, striderNoteOwn, striderAbsorb, layStriderFind, striderScent, openStriderWreck } from "./strider-rig.ts"; // the Strider Rig (2026-11-30): an item you ride
 import { MITE, releaseMite, tickMites, clearMites, savedMites, restoreMites, layMiteFind, miteScent, openMiteHive } from "./infector-mite.ts"; // the Infector Mite (an item)
 import { DRIVERS_WHIP, CRIPPLE_CLONE, isDriversWhip, whipStep, nextWhipStep, tickCrippleClones, clearCrippleClones, castLash, lashFirstHits, tickWhipLashes, clearWhipLashes, cloneLashAmount, cloneEmberScale, layWhipFind, whipScent, openWhipPost, forgeDriversWhip } from "./drivers-whip.ts"; // the Driver's Whip, Cripple clones and Breach (the Cripple kit, step 3)
@@ -1449,7 +1452,8 @@ export function skillReduction(save, foeCut = 0) {
 // The share of a foe's blow that lands (see DAMAGE_LAYERS). `guarded`: a ward guard holds and this blow is one it takes.
 // `foeCut`: the skill-layer guard against the foe that dealt it (skillReduction), never past skillCap or the floor.
 installQueenHooks({ ensureAI: (c) => ensureAI(c), markArrival: (c) => markArrival(c), awardExperience: (s, n) => awardExperience(s, n), enemyDefeatNotice: (e, a) => enemyDefeatNotice(e, a), footprintOpen: (...a) => footprintOpen(...a), echoEvent: (...a) => echoEvent(...a), onConstellationKill: (g) => onConstellationKill(g) }); // machine-queen-hooks.ts: the game's helpers, handed over once
-installCalcineKit({ ensureAI: (c) => ensureAI(c), los: (map, a, b) => hasLineOfSight(a, b, map, 32) }); // the Calcine's outer quests (calcine-run.ts)
+installCalcineKit({ ensureAI: (c) => ensureAI(c), los: (map, a, b) => hasLineOfSight(a, b, map, 32) });
+installHuntKit({ ensureAI: (c) => ensureAI(c), stats: (s) => characterStats(s) }); // the hunt board (hunts.ts) // the Calcine's outer quests (calcine-run.ts)
 export function damageTakenScale(save, guarded = false, stats = characterStats(save), foeCut = 0) {
   const L = DAMAGE_LAYERS, Q = queenDamageLayers(save), layers = (1 - reductionGuard(stats.damageReduction) * Q.armor) * (1 - skillReduction(save, foeCut)) * (guarded ? L.guard : 1) * hurtScale(save) * Q.taken * rampartTakenScale(save, stats.damageReduction); // Q: the Machine Queen's armour corrosion (exactly 1 and 1 with no stacks); rampart-staff.ts: Tenacity and the staff's guard (exactly 1 without the Rampart Staff)
   return Math.max(L.floor, layers) * (1 + THREAT_SIGIL.damage * threatStep(save));
@@ -1543,7 +1547,8 @@ export function characterStats(save) {
     // Aperture Resonance (release 136): every Aperture band past Resonant strengthens the Wayfarer.
     resonance=apertureResonance(save),
     boons=watcherBoonAdd(crownBoonAdd(boonTotals(save),save),save), // Far Gate boons (release 138), the Queen's boon (crown-finale.ts) and the Watcher's (watcher-arc.ts)
-    ag=armorGlyphBonus(save); // release 295: glyphs set in the armor
+    ag=armorGlyphBonus(save), // release 295: glyphs set in the armor
+    moveBase=affixValue(armor, "movement") + affixValue(charm, "movement")+(active?.id==='quickening'?.12+.08*rank:0)+(older?.id==='quickening'?.12+.08*rank2:0)+pairingMods(save).speed+boons.speed+ag.move+edgeMoveBonus(save)/* Arcane Edge: Wind */;
   return {
     maxHp: Math.round((60 + (level - 1) * 6 + (vigor - 1) * 8 + resonance * APERTURE_RESONANCE.hp + boons.hp) * (1 + ag.hp) * (1 + resonance * APERTURE_RESONANCE.hpShare)), // defence pack: +3% a band past Resonant
     maxStamina: 50 + (level - 1) + (finesse - 1) * 3 + boons.stamina,
@@ -1569,7 +1574,7 @@ export function characterStats(save) {
     attackReach: affixValue(primary, "reach") + affixValue(secondary, "reach") + affixValue(charm, "reach")+skillReachBonus(active,rank)+skillReachBonus(older,rank2)/* SKILL_MELEE: Ember Form */+(ag.reach||0)/* release 461: Long Arm */,
     // The skills' melee parts of the two above (constellation.ts SKILL_MELEE): skillReach also stretches a punch, Hammerfall and the Great Sweep.
     skillMelee: skillMeleeBonus(active,rank)+skillMeleeBonus(older,rank2), skillReach: skillReachBonus(active,rank)+skillReachBonus(older,rank2),
-    moveSpeed: affixValue(armor, "movement") + affixValue(charm, "movement")+(active?.id==='quickening'?.12+.08*rank:0)+(older?.id==='quickening'?.12+.08*rank2:0)+pairingMods(save).speed+boons.speed+ag.move+edgeMoveBonus(save)/* Arcane Edge: Wind */,
+    moveSpeed: moveBase, // the Nimbus's part is added only while she rides the cloud (game.ts movement, nimbus.ts nimbusSpeed)
     armorPower,
     charmPower,
   };
@@ -3537,6 +3542,7 @@ export class Game {
       dodgeReadyAt: now + s.playerRuntime.dodgeCooldown,
       invulnerableUntil: now + s.playerRuntime.invulnerability,
       dodgeUntil: now + s.playerRuntime.dodgeMotion,
+      ...(s.playerRuntime.nimbusDodge === true ? { nimbusDodge: true, dodgeMs: NIMBUS.dodge.ms } : {}), // the Nimbus (nimbus.ts): a resumed dodge keeps its pace and length
       dodgeX: s.playerRuntime.dodgeX || 0,
       dodgeY: s.playerRuntime.dodgeY || 0,
       dodgeVisual: normalizeDodgeVisual(s.playerRuntime.dodgeVisual),
@@ -3976,7 +3982,7 @@ export class Game {
     this.defeatEnemy = (e) => {
       const first = !e.rewarded,
         r = defeat(e);
-      if (first && e.kind !== "npc" && !e.ambient && !e.respawned) { // building respawns give no Aperture
+      if (first && e.kind !== "npc" && !e.ambient && !e.respawned && !e.huntOf) { // building respawns give no Aperture (nor a hunt's creatures, hunts.ts)
         const guardian = isCrossingGuardian(e), area = this.areaId();
         if (!killPaid(this.save, "a", area, e.id)) { // once per foe, read from the kill ledger (types.ts KILL_LEDGER)
           gainAperture(
@@ -4158,6 +4164,7 @@ export class Game {
     applyDungeonDiscovery(this.map,next,this.map._dungeonRevealMode||"normal");return changed;
   }
   loadArea(area, capture = true) {
+    const nimbusMessageBefore = this.message; // the Nimbus's scent and rumour never cover a message this load already said (a dream's first section, a region's name)
     if (area === "overworld" && watcherReopenDue(this.save)) this.settleWatcherReopen(false); // the Watcher's arc, step 10: the eye opens again farther out, settled once on unexplored ground (watcher-reopen.ts)
     if (area === "overworld" && this.save?.watcher?.begun === true && !(Number(this.save.watcher.sites?.eye?.v) >= 1)) this.settleWatcherEye(); // the Watcher's arc, step 5: the eye site laid once, on unexplored ground (watcher-eye.ts pinEyeSite)
     if (area === "overworld" && this.save?.watcher?.begun === true && (!(Number(this.save.watcher.sites?.slash?.v) >= 1) || !(Number(this.save.watcher.sites?.tools?.v) >= 1))) this.settleWatcherSlashTools(); // step 6: the slash and tools sites settled once, on unexplored ground (watcher-slash.ts pinSectionSite)
@@ -4210,6 +4217,7 @@ export class Game {
     if(area==="overworld"&&!this.map.settlement)applyTunnels(this.map,this.save,overworldDigKey(this.rx,this.ry),true); // release 423: tunnels dug in the open world
     if(area==="overworld"){const seen=this.save.atlas?.[`${this.rx},${this.ry}`];const lid=seen?seen.lidSite==="lid"||seen.lidSite==="tended":watcherSiteAt(this.save,this.rx,this.ry)==="lid"||reopenShrineAt(this.save,this.rx,this.ry)/* step 10: a reopened eye's tended shrine (watcher-reopen.ts), forced the same way, without the Dig */,third=seen?seen.secondShrine>=1:secondShrineDue(this.save,this.rx,this.ry);/* step 3b: the Second Wayfarer's third sighting stands at a shrine (second-wayfarer.ts SECOND_WAYFARER.shrine) */if(third)this.map.secondShrine=true;if(!seen||seen.watcherVersion||lid||third)placeWatcherOverworld(this.map,mapWidth(this.map,area),this.save.seed,this.rx,this.ry,lid||third||((!seen||!!seen.guideVersion)&&guideHost(this.save.seed,"shrine",this.rx,this.ry)));this._shrineOpenNew=watchedGround(seen?seen.watcherVersion:watcherGroundVersion(this.save))&&openWatcherShrines(this.map)>0&&!seen;/* step 8 (watcher-after.ts): on ground first seen after an ending the tombs above ground stand open */} /* the Watcher's arc, step 3: the Lidwardens' shrine at the lid site, forced as a guided host's (watcher-gate.ts) */if(area==="overworld"&&(this.save.atlas?.[`${this.rx},${this.ry}`]?.lidSite==="lid"||(!this.save.atlas?.[`${this.rx},${this.ry}`]&&watcherSiteAt(this.save,this.rx,this.ry)==="lid")))this.markLidShrine();/* step 4: Dig under it (watcher-lid.ts) */ // release 289: sections first seen from now on; waymark guides: a guided shrine host always holds its Watcher's Shrine
     if(area==="overworld"){this._relicFirstSeen=!this.save.atlas?.[`${this.rx},${this.ry}`];this._relicNew=this._deedNew=!this.save.explored?.[`${this.rx},${this.ry}`]} // Region Leads (relic-hunter-run.ts): a lead's cache is laid only on ground first seen; a new section fills the gauge
+    if(area==="overworld")this._nimbusFirstSeen=!this.save.atlas?.[`${this.rx},${this.ry}`]; // the Nimbus's cloud-rest (nimbus-find.ts): laid only on ground first seen
     if(area==="overworld")this._bladeFirstSeen=this._injectorFirstSeen=this._rampartFirstSeen=this._moonbeamFirstSeen=this._greatbowFirstSeen=this._compassFirstSeen=this._gourdFirstSeen=this._nunchakuFirstSeen=this._miteFirstSeen=this._whipFirstSeen=this._minesFirstSeen=this._striderFirstSeen=this._tierFindFirstSeen=!this.save.atlas?.[`${this.rx},${this.ry}`]; // the Infector hive (laid last, below) reads whether the section is new ground
     if(area==="overworld")addSectionCache(this.map,this.save,this.rx,this.ry,!this.save.atlas?.[`${this.rx},${this.ry}`]); // the Wardrobe caches (cosmetics.ts): a section first seen from now on may hold one, recorded in the save
     if(area==="overworld"||area==="dungeon")for(const o of this.map.objects||[])if(o.kind==="watcherTomb"&&this.save.worldFlags[`watcher-tomb:${o.id}`])o.state="opened";
@@ -4668,6 +4676,7 @@ export class Game {
     this.placeCaches(); // world caches (world.ts WORLD_CACHES): last, over the place as loaded; new ground and new crossings only
     this.placeHatchRescue(); // the hatchling's rescue site (hatchling.ts): the pen and its guards, over the place as loaded
     calcinePlace(this); // the Calcine's outer quests (calcine-run.ts): the chain's beginning on arrival, the Tithe-Wagon, the sluice, the Saggars
+    huntArrive(this); if (this.huntMoved) { this.huntMoved = false; this.huntRepin(); } // the hunt board (hunts.ts): the hunted creature and its own kind, over the section as loaded
     this.placeSeedHunt(); // the seed hunts (tall-towers.ts TALL_TOWERS.seedHunt): an object over the place as loaded, after the caches
     if (area === "dungeon" && !this.map.beastHotel && !this.map.pentFinale && !this.map.pentArena && !this.map.tallTower && !this.map.lidTunnel&&!this.map.eyeSewer&&!this.map.watcherArena) addCrossingCache(this.map, this.save, this.areaId()); /* the Wardrobe caches (cosmetics.ts): the very last object laid in a crossing, after its relics, foes, traps, terrain passes and world caches, so a waiting cache moves nothing already there (pre-publish reviews 1 and 2, 2026-11-28) */ if (area === "dungeon" && history?.lidKey >= 1 && !this.map.multiLevel) { history.lidKeyAt ||= lidKeySpot(this.map, loadingId) || undefined; const at = history.lidKeyAt; if (at && Number.isInteger(at.x) && Number.isInteger(at.y)) this.map.objects.push(lidKeyObject(at, history.lidKey === 2)); } /* the Watcher's arc, step 4 (watcher-lid.ts): the fire-keeper's remains in a bone crypt, after everything else, their spot pinned on first sight */ if (area === "dungeon" && history && history.eyeKey === undefined && !history.lidKey && history.visits === 1 && eyeKeyFresh(this.save, loadingId, this.map)) { history.eyeKey = WATCHER_EYE.deserter.version; noteDeserter(this.save, loadingId); } if (area === "dungeon" && history?.eyeKey >= 1 && !this.map.multiLevel) { history.eyeKeyAt ||= eyeDeserterSpot(this.map, loadingId) || undefined; const at = history.eyeKeyAt; if (at && Number.isInteger(at.x) && Number.isInteger(at.y)) this.map.objects.push(eyeDeserterObject(at, history.eyeKey === 2)); else if (history.eyeKey === 1 && this.save.watcher?.deserter === loadingId) { history.eyeKey = 0; noteDeserter(this.save, null); } } /* the Watcher's arc, step 5 (watcher-eye.ts): the first ordinary crossing near the Lidwardens' castle first entered while the Eye stands holds the deserter (`eyeKey` 1, 2 once searched), laid after everything else, her spot pinned on first sight (none reached: the next crossing near takes her) */
     if (area === "overworld") { layMiteFind(this.map, this.save, this.rx, this.ry, this._miteFirstSeen === true); this._miteFirstSeen = false; const scent = miteScent(this.save, this.rx, this.ry); if (scent) this.message = scent; } // the Infector hive (infector-mite.ts MITE_FIND): the very last object laid in its section, on new ground only
@@ -4684,6 +4693,7 @@ export class Game {
     if (area === "overworld") { layGreatbowFind(this.map, this.save, this.rx, this.ry, this._greatbowFirstSeen === true); this._greatbowFirstSeen = false; const scent = greatbowScent(this.save, this.rx, this.ry); if (scent) this.message = scent; } // the Greatbow's shrine (greatbow-find.ts)
     if (area === "overworld") { layMoonbeamFind(this.map, this.save, this.rx, this.ry, this._moonbeamFirstSeen === true); this._moonbeamFirstSeen = false; const scent = moonbeamScent(this.save, this.rx, this.ry); if (scent) this.message = scent; } // every find's scent has the same say as the Driver's post's: a flavour line never hides it
     if (area === "overworld") this.secondShoreArrive(); // the Watcher's arc (2026-12-16): her suit ashore, after every find, so nothing laid above moves
+    if (area === "overworld") { nimbusArrive(this, this._nimbusFirstSeen === true, this.message === nimbusMessageBefore); this._nimbusFirstSeen = false; } // the Nimbus (nimbus-find.ts, 2026-12-19): the Lattice hand-over, the lead earned by hidden conditions (the spider tells it and hunts it), the rest laid on ground first seen as its section's last object, its scent; never covering a message this load already said
     if (this._statueGoneTold) { this._statueGoneTold = false; this.message = ANKYLO_STATUE.messages.gone; } // the crumbled statue is told once, so no find's scent may cover it
     if (area === "dungeon") treasureAnnexArrive(this, this._resumeNow ?? this.lastUpdateNow ?? 0); else { this.annexBloom = null; this._annexTile = -1; } // treasure annexes: a woken annex laid again, last of all, so nothing placed above moves onto its ground (on a resume, on the resume's clock, so a bloom or the necropolis gate's opening carries on)
     this.hordeTimer = 0; if (area === "dungeon") this.applyHorde(); // release 269: a horde dungeon holds only its Revenants
@@ -4888,6 +4898,7 @@ export class Game {
         dodgeCooldown: remaining(this.player.dodgeReadyAt, clock),
         invulnerability: remaining(this.player.invulnerableUntil, clock),
         dodgeMotion: remaining(this.player.dodgeUntil, clock),
+        ...(this.player.nimbusDodge === true && clock < (this.player.dodgeUntil || 0) ? { nimbusDodge: true } : {}), // the Nimbus (nimbus.ts): a dodge on the cloud, mid-flight
         dodgeX: this.player.dodgeX,
         dodgeY: this.player.dodgeY,
         dodgeVisual: normalizeDodgeVisual(this.player.dodgeVisual),
@@ -7002,6 +7013,7 @@ export class Game {
     if (o.kind === "compassCairn") { const r = openCompassCairn(this.save, o, (item) => this.storeFoundGear(item)); this.message = r.message; if (r.first) journalOnce(this.save, "compass-cairn", r.message, ARCHITECTS_COMPASS.name); this.sync(); return r; } // the Architect's Compass (architects-compass-find.ts)
     if (o.kind === "bladeShrine") { const r = openBladeShrine(this.save, o, (item) => this.storeFoundGear(item)); this.message = r.message; if (r.first) { journalOnce(this.save, "blade-shrine", r.message, TREPHINING_BLADE.name); const lead = leadAfterBlade(this.save, this.rx, this.ry); if (lead) { recordRumour(this.save, lead, "blade-shrine"); this.message = `${r.message} ${lead.text}`; } } this.sync(); return r; } // the Trephining Blade (trephining-blade-find.ts), and a lead to the Injector's cart (injector-find.ts)
     if (o.kind === "rampartWall") { const r = openRampartWall(this.save, o, (item) => this.storeFoundGear(item)); this.message = r.message; if (r.first) journalOnce(this.save, "rampart-wall", r.message, RAMPART_STAFF.name); this.sync(); return r; } // the Rampart Staff (rampart-staff-find.ts)
+    if (o.kind === "nimbusRest") { const r = openNimbusRest(this.save, o); if (r.first) { r.message = `${r.message} ${nimbusAfterFind(this.save)}`; journalOnce(this.save, "nimbus-rest", r.message, NIMBUS.name); this.nimbusFoundAt = this.lastUpdateNow || 0; } this.message = r.message; this.refreshDerivedStats?.(); this.sync(); return r; } // the Nimbus (nimbus-find.ts): hers for good
     if (o.kind === "injectorCart") { const r = openInjectorCart(this.save, o, (item) => this.storeFoundGear(item)); this.message = r.message; if (r.first) { journalOnce(this.save, "injector-cart", r.message, TREPHINING_BLADE.injector.name); const lead = leadAfterInjector(this.save, this.rx, this.ry); if (lead) { recordRumour(this.save, lead, "injector-cart"); this.message = `${r.message} ${lead.text}`; } } this.sync(); return r; } // the Injector (injector-find.ts), and a lead to the reliquary
     if (o.kind === "greatbowShrine") { const r = openGreatbowShrine(this.save, o, (item) => this.storeFoundGear(item)); this.message = r.message; if (r.first) journalOnce(this.save, "greatbow-shrine", r.message, GREATBOW.name); this.sync(); return r; } // the Greatbow (greatbow-find.ts)
     if (o.kind === "moonbeamShrine") { const r = openMoonbeamShrine(this.save, o, (item) => this.storeFoundGear(item)); this.message = r.message; if (r.first) journalOnce(this.save, "moonbeam-shrine", r.message, "Moonbeam"); this.sync(); return r; }
@@ -7619,6 +7631,7 @@ export class Game {
   // The recovery after a fall (moved here from update by release 329, unchanged): beasts reset for a fresh duel, the
   // Wayfarer wakes at the active checkpoint.
   resolveDeath(now, input, fellIntoHazard = false, terrainHazard = null) {
+    if ((fellIntoHazard && NIMBUS_FALL_KINDS.includes(terrainHazard)) || this._fatalFall) noteNimbusFall(this.save); // a death by falling (a lethal drop, a pit, a chasm): one of the Nimbus lead's hidden conditions (nimbus-find.ts NIMBUS_QUEST)
     const p = this.player, home = this.area === "overworld" ? this.glideHome : null; this.glideHome = null; // TREE_GLIDE.home: read before the carried states clear
     const lostTo = fellIntoHazard ? hazardDeathWords(terrainHazard, tileUnder(this.map, mapWidth(this.map, this.area), p.x, p.y)) : null; // QA 926 (HAZARD_DEATH): read where it happened
     // Release 423 (Tim: "the world bosses... keep their health when you die... it only resets after they die"): a living beast's
@@ -10190,6 +10203,7 @@ export class Game {
   // tick nor a proc's damage (glyphWorld): those never call this. One reused record, so a hit allocates nothing.
   // ---------------------------------------------------------------- progression Phase 6 (world-routes.ts, world-finds.ts)
   // A milestone's deed: counted, and any threshold reached granted at once with a banner, a Journal line and (hints.ts) its hint.
+  journalNimbus(text) { journalOnce(this.save, "nimbus-lead", text, NIMBUS.name); } // the Nimbus's lead (nimbus-find.ts nimbusArrive)
   worldFeat(key, n = 1) { const notes = countFeat(this.save, key, n); if (notes.length) { this.worldNotices(notes); this.kiBlastGrant(); } return notes; }
   // The Ki Blast item (ki-blast.ts): unlocked, with its starting stack, once the Iron Fists' Lattice art (row field:ki-blast) is
   // owned by the journey's own rules (or set in a Lattice slot). Checked on load, on a milestone and every few seconds (the Lattice opening); cheap once granted.
@@ -10584,6 +10598,7 @@ export class Game {
     if (e.thrallReinforce) return queenReward(this, e); // the Machine Queen's reinforcements: a small fixed reward, never scaled by tier (machine-thralls.ts THRALL.reward)
     if(e.noRewards){if(isMitreFoe(e))calcineFoeDown(this,e);/* the White Mitre: a Concord figure or a cable anchor pays nothing but still counts (mitre-run.ts) */e.rewarded=true;return}
     if (e.respawned) return this.respawnReward(e); // building respawns: experience, marks and now and then an item; nothing lasting
+    if (e.huntOf) return this.huntReward(e); // the hunt board (hunts.ts): research, marks, experience and items; nothing lasting
     calcineFoeDown(this, e); // the Calcine's Tithe-Wagon (calcine-run.ts): its fall opens the cages
     this.questKill(e); // progression Phase 8: a quest's step may count this foe (quest-places.ts questEvent)
     if(e.arenaId&&this.map?.arena){const history=dungeonHistory(this.save,this.areaId());history.resolved=true;history.guardianDefeated=true;history.visitOpen=false;this.defeatNotice={title:'WORLD THREAT BROKEN',detail:`${this.map.name} · the persistent arena falls quiet`,kind:'danger'}}
@@ -13164,6 +13179,44 @@ export class Game {
     echoEvent(this, "kill", this.lastUpdateNow || 0, { enemy: e });
     onConstellationKill(this);
   }
+  // The hunt board (hunts.ts). Post a hunt for `kind` from where the Wayfarer stands; the compass points at its section.
+  postHunt(kind) {
+    const r = huntPost(this.save, kind, { rx: this.rx, ry: this.ry }); this.message = r.message;
+    if (r.ok) { setCompassChoice(this.save, { pin: r.pin }); (this.questNotices ||= []).push({ title: "HUNT POSTED", detail: r.message, kind: "quest" }); if (this.area === "overworld" && this.rx === r.hunt.rx && this.ry === r.hunt.ry) huntArrive(this); }
+    return r;
+  }
+  // Call it off: its creatures here leave, and a compass pointed at it rests.
+  cancelHunt() {
+    const a = activeHunt(this.save), pin = huntPin(a), r = huntCancel(this.save); this.message = r.message; if (!r.ok) return r;
+    huntLeave(this, r.id); this.huntUnpin(pin); return r;
+  }
+  huntUnpin(pin) { const g = this.save.guidance?.pin; if (pin && g && g.rx === pin.rx && g.ry === pin.ry && g.name === pin.name) setCompassChoice(this.save, {}); }
+  // The board named other ground (hunts.ts huntArrive): a compass on the old place follows it.
+  huntRepin() { const a = activeHunt(this.save), g = this.save.guidance?.pin, pin = huntPin(a); if (pin && g && g.name === pin.name) setCompassChoice(this.save, { pin }); }
+  // A hunt's creature falls (defeatEnemy; its research kill is counted above). The hunted one pays HUNTS.reward (marks, experience,
+  // items through the ordinary loot path, research), an escort a share of an ordinary kill. No Echo, Sigil, glyph, Aperture, first
+  // spoils, bounty, cooldown of a world beast's own or quest progress: the building respawns' rule (respawnReward).
+  huntReward(e) {
+    e.rewarded = true;
+    const a = activeHunt(this.save), pin = huntPin(a), roll = (hashSeed(`${this.save.seed}:hunt:v${HUNTS.version}:drop:${e.id}:${this.save.dropCounter}`) % 1000) / 1000;
+    const won = e.huntTarget ? huntSettle(this.save, e, roll) : null, R = HUNTS.reward;
+    const marks = won ? won.marks : R.escort.marks; this.save.currency += marks;
+    const oldHp = this.save.maxHp, oldStamina = this.save.maxStamina, xpGain = Math.max(1, Math.round((won ? R.xp : 10 * R.escort.xp) * Math.max(1, Number(e.xpMultiplier) || 1))), levels = awardExperience(this.save, xpGain); this.hatchlingFeed(xpGain);
+    if (levels) { this.player.hp = Math.min(this.save.maxHp, this.player.hp + this.save.maxHp - oldHp); this.player.stamina = Math.min(this.save.maxStamina, this.player.stamina + this.save.maxStamina - oldStamina); this.player.maxStamina = this.save.maxStamina; }
+    if (won) {
+      for (let i = 0; i < won.drops; i++) this.obtainDrop(won.major ? `skyecho:${won.kind}` : e.kind, !won.major);
+      this.huntUnpin(pin);
+      this.defeatNotice = { title: "HUNT COMPLETE", detail: `${won.name} · +${marks} marks${won.swift ? " · swiftly" : ""} · research +${won.research}`, kind: "quest" };
+      if (won.rank) (this.questNotices ||= []).push({ title: `RESEARCH RANK ${won.rank}`, detail: won.name, kind: "discovery" });
+      journalOnce(this.save, `hunt-first:${won.kind}`, `${HUNTS.text.done(won.name)} The board keeps the count.`, HUNTS.text.title); // once a kind: the board keeps every other
+    } else {
+      if (hashSeed(`${this.save.seed}:hunt:v${HUNTS.version}:escort:${e.id}:${this.save.dropCounter}`) % 1000 < R.escort.drop * 1000) this.obtainDrop(e.kind, ordinaryMonsterGearDrop(e), rankAndFileKill(e));
+      this.defeatNotice = enemyDefeatNotice(e, this.area);
+    }
+    this.message = levels ? `Level ${this.save.level} reached — health and stamina increased. ${this.save.statPoints} stat point${this.save.statPoints === 1 ? "" : "s"} to spend in Menu → Arcanum.` : won ? `${HUNTS.text.done(won.name)} +${marks} marks.` : `Recovered ${marks} mark${marks === 1 ? "" : "s"} from the fallen creature.`;
+    echoEvent(this, "kill", this.lastUpdateNow || 0, { enemy: e });
+    onConstellationKill(this);
+  }
   // Release 666: the HUD's fracture meter, while Fractured mode holds here: kills of need, and the Warden when it is up.
   fractureMeter() {
     const mode = this.fracturedHere(); if (!mode) return null;
@@ -13809,7 +13862,7 @@ export class Game {
       const lockedForDodge = this.lockedTarget?.(), lockDx = lockedForDodge && !lockedForDodge.dead && !lockedForDodge.hidden && !lockedForDodge.untargetable ? lockedForDodge.x - p.x : 0, lockDy = lockedForDodge && !lockedForDodge.dead && !lockedForDodge.hidden && !lockedForDodge.untargetable ? lockedForDodge.y - p.y : 0;
       const cardinal = p.facing === "right" ? 0 : p.facing === "down" ? Math.PI / 2 : p.facing === "left" ? Math.PI : -Math.PI / 2;
       const facingYaw = Math.hypot(lockDx, lockDy) > .01 ? Math.atan2(lockDy, lockDx) : cardinal;
-      const mired = stagMireAt(this.packEffects, p.x, p.y), r = dodge(p, now, x, y, dodgeCost(this.save) * (mired ? STAG.mire.dodgeCost : 1)); if (r.ok) { this.beginTriceratopsDash(now, mountPress ? mountPress.charge > 0 : input.held?.("dodge") === true, mountPress?.charge || 0); if (!aboard(this.save) && !this.mountRide?.()) markShadowTrail(this, p.x, p.y, now, "dodge"); /* the dodge's after-images (presentation only) */ this.cancelPendingMeleeContact('dodge'); this.resolveToolSwing(now); /* great-sweep.ts: a dodge cancels the spin; the rest of its blow lands at once */ this.cancelFists(now); /* 2026-11-13: a dodge cancels any fist step or charge */ this.cancelCyclone(now); /* and the Cyclone Heel, held or spinning */ p.dodgeMired = mired; if (striderDodge(this, now)) this.message = STRIDER_RIG.say.burst; /* strider-rig.ts: every fifth dodge riding is a burst */ tesseractHarm(this.save, p, armorGlyphBonus(this.save).dodgeHarm); /* a Tesseract's cost: health per dodge */ } // release 708: the Briar Stag's mire
+      const mired = stagMireAt(this.packEffects, p.x, p.y), onNimbus = !mountPress && nimbusRiding(this) /* the Nimbus (nimbus.ts): a quicker, longer dodge on the cloud */, r = dodge(p, now, x, y, dodgeCost(this.save) * (mired ? STAG.mire.dodgeCost : 1), nimbusDodgeMs(onNimbus)); if (r.ok) { if (onNimbus || p.nimbusDodge) { p.nimbusDodge = onNimbus; p.dodgeMs = nimbusDodgeMs(onNimbus); } if (onNimbus) nimbusDodgePuff(this, p.dodgeX, p.dodgeY); /* the fields exist only once a Nimbus dodge has been */ this.beginTriceratopsDash(now, mountPress ? mountPress.charge > 0 : input.held?.("dodge") === true, mountPress?.charge || 0); if (!aboard(this.save) && !this.mountRide?.()) markShadowTrail(this, p.x, p.y, now, "dodge"); /* the dodge's after-images (presentation only) */ this.cancelPendingMeleeContact('dodge'); this.resolveToolSwing(now); /* great-sweep.ts: a dodge cancels the spin; the rest of its blow lands at once */ this.cancelFists(now); /* 2026-11-13: a dodge cancels any fist step or charge */ this.cancelCyclone(now); /* and the Cyclone Heel, held or spinning */ p.dodgeMired = mired; if (striderDodge(this, now)) this.message = STRIDER_RIG.say.burst; /* strider-rig.ts: every fifth dodge riding is a burst */ tesseractHarm(this.save, p, armorGlyphBonus(this.save).dodgeHarm); /* a Tesseract's cost: health per dodge */ } // release 708: the Briar Stag's mire
       if (r.ok && mantleOn(this.save)) this.mantleFold(p, now); // the Watcher's arc, step 10: in the Mantle a dodge folds the way a little (watcher-mantle.ts)
       if (r.ok && TREE_FOOTING.dodgeAxes === 4 && this.area === "overworld" && this.map?.canopy && !this.droneLift && (this.skyAir != null || tileUnder(this.map, mapWidth(this.map, this.area), p.x, p.y)?.canopy)) { // great-tree footing: on a branch a dodge goes along an axis
         const ax = Math.abs(p.dodgeX) >= Math.abs(p.dodgeY); p.dodgeX = ax ? Math.sign(p.dodgeX) || 1 : 0; p.dodgeY = ax ? 0 : Math.sign(p.dodgeY) || 1; p.lastMoveVector = { x: p.dodgeX, y: p.dodgeY };
@@ -13900,6 +13953,7 @@ export class Game {
     if (this.triceratopsDrillSteer(dt, now)) { x = 0; y = 0; } // only the acquired drill steers; rider attacks remain independent
     if (!dodging && this.shadowDash) { x = 0; y = 0; } this.shadowDashSteer(dt, now); // Shadow Boxing's charge carries the Wayfarer (a dodge cancels it)
     if (!dodging && this.artRush) { x = 0; y = 0; } this.artRushSteer(dt, now); // the Lava Slash rush (2026-11-14): the same, its own clock
+    tickNimbus(this, dt, now); // the Nimbus (nimbus.ts): its wisps and puffs (presentation only)
     if (tickBeastPassives(this, dt, now, x, y)) { x = 0; y = 0; } // the lesser beasts' passives: the discharge patches, and Mire Walk (moving her under the ground in place of the walk)
     if (!dodging && broilOn(this)) { x = 0; y = 0; } // Technomancer's Broil: the arms are in the ground and she stands still while it is held
     if (!dodging && this.cycloneHeel) { const k = this.cycloneHeel.mode === "held" ? CYCLONE_HOLD.moveScale : 0; x *= k; y *= k; } this.cycloneSteer(dt, now); // the Cyclone Heel: held, she walks while spinning (CYCLONE_HOLD.moveScale); a saved one-shot spin travels on its own path
@@ -13911,7 +13965,7 @@ export class Game {
     if (TREE_KEEL.on && this.area === "overworld" && this.map?.canopy && !this.droneLift && !this.glide && (Math.abs(x) > .15 || Math.abs(y) > .15)) { const k = this.treeKeel(x, y, dodging, dt, now); if (k !== null) { if (Math.abs(x) >= Math.abs(y)) y = k; else x = k; } }
     const swimming = this.swimsHere(footprintHazard(this.map, mapWidth(this.map, this.area), p.x, p.y)), underfoot = this.map.landscape ? tileUnder(this.map, mapWidth(this.map, this.area), p.x, p.y)?.kind : null;
     const sailing = this.area === "overworld" && aboard(this.save);
-    let speed = (this.moonbeamBodyLocked() ? 0 : 1) * greatbowMoveScale(this) /* the Greatbow drawn: a slowed aim walk */ * (dodging ? 4.8 * striderDodgeScale(p) /* the Strider Rig's burst dodge */ : 2.4 * (striderRiding(this.save) && !aboard(this.save) ? STRIDER_RIG.speed : 1)) * (1 + slipMove(characterStats(this.save).moveSpeed, gourdSlipSpeed(this, now))) /* the Bender's Gourd's Slipstream: added, never multiplied, under its ceiling */ * (!dodging && now < (p.slowUntil || 0) ? (p.slowFactor || .5) : 1) * (this.map.underwater ? DIVE.speed : 1) * (sailing ? BOAT.speed : swimming ? (this.mechUp() ? MECH_WATER.speed : TIDEMANTLE.speed) : dodging ? (p.dodgeMired ? STAG.mire.dodgeSpeed : 1) : mireSpeed(underfoot)) * (!dodging && !sailing && !swimming && this.mountRide() ? MOUNT_BEASTS[this.mountRide().beast].speed : 1), // release 748: riding (dodges unchanged)
+    let speed = (this.moonbeamBodyLocked() ? 0 : 1) * greatbowMoveScale(this) /* the Greatbow drawn: a slowed aim walk */ * (dodging ? 4.8 * striderDodgeScale(p) /* the Strider Rig's burst dodge */ * nimbusDodgeScale(p, now) /* the Nimbus's quicker dodge (nimbus.ts) */ : 2.4 * (striderRiding(this.save) && !aboard(this.save) ? STRIDER_RIG.speed : 1)) * (1 + slipMove(nimbusSpeed(this, characterStats(this.save).moveSpeed) /* the Nimbus: only while she rides the cloud (never mounted) */, gourdSlipSpeed(this, now))) /* the Bender's Gourd's Slipstream: added, never multiplied, under its ceiling */ * (!dodging && now < (p.slowUntil || 0) ? (p.slowFactor || .5) : 1) * (this.map.underwater ? DIVE.speed : 1) * (sailing ? BOAT.speed : swimming ? (this.mechUp() ? MECH_WATER.speed : TIDEMANTLE.speed) : dodging ? (p.dodgeMired ? STAG.mire.dodgeSpeed : 1) : mireSpeed(underfoot)) * (!dodging && !sailing && !swimming && this.mountRide() ? MOUNT_BEASTS[this.mountRide().beast].speed : 1), // release 748: riding (dodges unchanged)
       dx = x * speed * dt,
       dy = y * speed * dt;
     // Sailing has momentum: velocity eases toward the stick; a dodge is an oar burst.
