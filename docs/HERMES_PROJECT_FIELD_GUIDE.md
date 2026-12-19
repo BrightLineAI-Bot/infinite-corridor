@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — The Nimbus
+## Release 1326 — The Nimbus
 
 Tim, 2026-12-18: "There's a new passive called the Nimbus. You just get to ride around on the nimbus. It makes your dodges faster and travel farther. It increases your movement speed also." It lives in the Transit Lattice, the home release 515 gave "the passives that modify the Dodge", in its General group.
 
