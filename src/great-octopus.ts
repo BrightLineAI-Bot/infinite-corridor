@@ -28,8 +28,9 @@ export const isOctopus = (e) => e?.kind === OCTO_KIND;
 // Its health is `hpShare` of the Stalker's (game.ts stalkerBaseVitals: the Foundry Bailiffs' reference) and its blow `damageShare` of
 // the Stalker's; regional scaling is the world beasts' ramp (Wayfarer-tuned below ring 100, phased in to ring 150, Beast Torment on its
 // blows). It is not a world boss: no evasive springs, no boss pacing. Measured against the trio and the Stalker (the power table in
-// tests/great-octopus.test.ts): a fight about as long as theirs and about as much damage taken a second.
-export const OCTO_POWER = Object.freeze({ hpShare: 2.2, damageShare: 1.4, staggerResistance: .9, attackGap: .25 });
+// tests/great-octopus.test.ts): its health the Stalker's, as the trio's together (2026-12-19), a fight about 1.4 times the trio's
+// and about the Stalker's damage taken a second.
+export const OCTO_POWER = Object.freeze({ hpShare: 1, damageShare: 1.4, staggerResistance: .9, attackGap: .25 }); // hpShare: the Stalker's health (Tim, 2026-12-19; 2.2 before)
 
 // ---------------------------------------------------------------- the numbers (every move's own; the attack rows below)
 export const OCTO = Object.freeze({

@@ -24,7 +24,7 @@ import { Game, characterStats, regionalScale, wayfarerTuned, stalkerBaseVitals, 
 import { regionalThreat } from '../src/world.ts';
 import { beastThreatReference, statPointTotal } from '../src/stages.ts';
 import { serializeSave, deserializeSave } from '../src/persistence.ts';
-import { BRUISER_KINDS, tuneBruiser } from '../src/bruisers.ts';
+import { BRUISER_KINDS, tuneBruiser, BRUISER_POWER } from '../src/bruisers.ts';
 import { tuneQuestingBeast } from '../src/questing-beast.ts';
 
 const noRandom = (fn) => { const r = Math.random; Math.random = () => { throw new Error('Math.random in the whale'); }; try { return fn(); } finally { Math.random = r; } };
@@ -175,10 +175,10 @@ test('in the game: the pool\'s claim brings it on any overworld section, explore
   for (const explored of [false, true]) { const { g, s, e } = claimGame('WHALE-0', explored); assert.ok(e, `a whale (explored ${explored})`); assert.equal(e.worldBeast, SKY_WHALE_ID); assert.ok(e.boss);
     const ref = stalkerBaseVitals(s, characterStats(s)); assert.ok(Math.abs(e.maxHp - Math.round(ref.hp * SKY_WHALE_POWER.hpShare)) <= 2, `${e.maxHp} against ${ref.hp}`); assert.ok(Math.abs(e.damage - Math.round(ref.damage * SKY_WHALE_POWER.damageShare)) <= 2); }
   assert.ok(poolEligible({ perception: { aperture: 39652 }, seed: 'x' }, SKY_WHALE_ID, 30, 2)); assert.ok(!poolEligible({ perception: { aperture: 0 } }, SKY_WHALE_ID, 30, 2), 'not before its tier');
-  // under the Questing Beast's health and blow at every level (a pool member), and under the trio's three bodies together
+  // under the Questing Beast's health and blow at every level (a pool member), and as much as the trio's three bodies together (2026-12-19)
   for (const level of [1, 8, 20, 50]) { const s: any = freshSave(); s.level = level; s.statPoints = level - 1; s.maxHp = 60 + (level - 1) * 6; const st = characterStats(s), ref = stalkerBaseVitals(s, st), c: any = tuneWorldBeast(createCombatant(SKY_WHALE_KIND, 0, 0, true, []), s, SKY_WHALE_ID, st), qb: any = createCombatant('questingBeast', 0, 0, true); tuneQuestingBeast(qb, s, st);
     assert.ok(c.maxHp < qb.maxHp && c.damage < qb.damage, `level ${level}: ${c.maxHp}/${c.damage} under the Questing Beast's ${qb.maxHp}/${qb.damage}`);
-    const trio = BRUISER_KINDS.reduce((n, k) => n + tuneBruiser(createCombatant(k, 0, 0, false, []), ref).maxHp, 0); assert.ok(c.maxHp < trio, 'less than the trio\'s bodies together'); }
+    const trio = BRUISER_KINDS.reduce((n, k) => n + tuneBruiser(createCombatant(k, 0, 0, false, []), ref).maxHp, 0); assert.ok(Math.abs(c.maxHp - trio) <= 2, `the trio's bodies together: ${c.maxHp} against ${trio}`); }
 });
 test('its fall pays the world-beast bounty, its salvage once, and Payload Bay (certain on the first, caught up on load); never twice', () => {
   const { g, s, e } = claimGame('WHALE-PAY'); const iron = Number(s.materials?.cinderIron) || 0, dust = Number(s.materials?.lumenDust) || 0, marks = Number(s.currency) || 0;
@@ -262,13 +262,13 @@ function duel(points, ring, who, ranged = 0, max = 420) {
   return { t, dead: !alive().length, dps: taken / t / maxHp, big: big / maxHp, hp: foes.reduce((n, e) => n + e.maxHp, 0) };
 }
 for (const [points, ring] of [[0, 20], [110, 120], [1400, 800]]) {
-  test(`power at statPoints ${points} (ring ${ring}): about the three Foundry Bailiffs together; melee only fells it in about their time, in its low windows`, { timeout: 420000 }, () => {
+  test(`power at statPoints ${points} (ring ${ring}): the Stalker's health, as the three Foundry Bailiffs together; melee only fells it in its low windows`, { timeout: 420000 }, () => {
     const S = duel(points, ring, 'stalker'), T = duel(points, ring, 'trio'), pace = T.hp / T.t, R = duel(points, ring, 'whale', pace), M = duel(points, ring, 'whale');
     console.log(`  whale ${points}/${ring}: trio ${T.t.toFixed(1)} s ${(T.dps * 100).toFixed(1)}%/s big ${(T.big * 100).toFixed(0)}% | stalker big ${(S.big * 100).toFixed(0)}% | whale (ranged at the trio's pace) ${R.t.toFixed(1)} s ${(R.dps * 100).toFixed(1)}%/s big ${(R.big * 100).toFixed(0)}% | melee only ${M.t.toFixed(1)} s`);
-    assert.ok(R.dead && M.dead, 'it falls either way'); assert.ok(Math.abs(R.hp / T.hp - SKY_WHALE_POWER.hpShare / 3.9) < .02, 'its share of the trio\'s health');
+    assert.ok(R.dead && M.dead, 'it falls either way'); assert.ok(Math.abs(R.hp / T.hp - SKY_WHALE_POWER.hpShare / (3 * BRUISER_POWER.hpShare)) < .02, 'its share of the trio\'s health');
     const dps = R.dps / T.dps; assert.ok(dps >= .6 && dps <= 1.35, `damage taken a second ×${dps.toFixed(2)} of the trio's`);
     assert.ok(R.big <= S.big * 1.4 + .06 && M.big <= S.big * 1.4 + .06, `its biggest blow ${(Math.max(R.big, M.big) * 100).toFixed(0)}% against the Stalker's ${(S.big * 100).toFixed(0)}%`);
-    assert.ok(M.t >= T.t * .6 && M.t <= T.t * 1.4, `melee only ×${(M.t / T.t).toFixed(2)} of the trio's fight`); assert.ok(R.t < M.t, 'a ranged build fells it sooner');
+    assert.ok(M.t >= T.t * .8 && M.t <= T.t * 2, `melee only ×${(M.t / T.t).toFixed(2)} of the trio's fight`); assert.ok(R.t < M.t, 'a ranged build fells it sooner');
   });
 }
 test('high in the sky, no weapon art reaches it: every blow centred on it that skips bodyReach (Atlas, Hammer and the rest) returns 0 and takes nothing', () => {

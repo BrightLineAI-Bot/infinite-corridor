@@ -329,11 +329,11 @@ function duel(points, ring, who, max = 400) {
 }
 const ROWS = [[0, 20], [110, 120], [460, 400], [1400, 800]]; // statPoints and the ring (as the Bailiffs' own table)
 for (const [points, ring] of ROWS) {
-  test(`power at statPoints ${points} (ring ${ring}): the octopus is about the Foundry Bailiffs together; its biggest blow within the Stalker's`, { timeout: 240000 }, () => {
+  test(`power at statPoints ${points} (ring ${ring}): the octopus at the Stalker's health, as the Foundry Bailiffs together; its biggest blow within the Stalker's`, { timeout: 240000 }, () => {
     const S = duel(points, ring, 'stalker'), T = duel(points, ring, 'trio'), O = duel(points, ring, 'octo');
     console.log(`  power ${points}/${ring}: stalker ${S.t.toFixed(1)} s ${(S.dps * 100).toFixed(1)}%/s big ${(S.big * 100).toFixed(0)}% | trio ${T.t.toFixed(1)} s ${(T.dps * 100).toFixed(1)}%/s big ${(T.big * 100).toFixed(0)}% | octopus ${O.t.toFixed(1)} s ${(O.dps * 100).toFixed(1)}%/s big ${(O.big * 100).toFixed(0)}%`);
-    assert.ok(O.dead && T.dead, 'both fall'); const time = O.t / T.t, dps = O.dps / T.dps;
-    assert.ok(time >= .68 && time <= 1.3, `fight length ×${time.toFixed(2)} of the trio's`); assert.ok(dps >= .75 && dps <= 1.3, `damage taken a second ×${dps.toFixed(2)} of the trio's`); // (its health held under the Questing Beast's: OCTO_POWER)
+    assert.ok(O.dead && T.dead, 'both fall'); const time = O.t / T.t, dps = O.dps / S.dps;
+    assert.ok(time >= 1.15 && time <= 1.65, `fight length ×${time.toFixed(2)} of the trio's`); assert.ok(dps >= .65 && dps <= 1.15, `damage taken a second ×${dps.toFixed(2)} of the Stalker's`); // (2026-12-19: its health and the trio's both the Stalker's: OCTO_POWER)
     assert.ok(O.big <= S.big * 1.4 + .05, `its biggest blow ${(O.big * 100).toFixed(0)}% against the Stalker's ${(S.big * 100).toFixed(0)}%`);
   });
 }
