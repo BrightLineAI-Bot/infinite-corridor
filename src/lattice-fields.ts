@@ -21,7 +21,7 @@ import { SKY_HAMMER } from "./sky-hammer.ts"; // the Sky Crash's art (2026-11-30
 import { BROIL } from "./sentinel-rig.ts";
 import { ARCHITECTS_COMPASS } from "./architects-compass.ts"; // Earth Mother (2026-12-12): the Compass's passive
 import { GREATBOW } from "./greatbow.ts";
-import { RAMPART_STAFF } from "./rampart-staff.ts"; // the Rampart Staff's passive (2026-12-18); read lazily (a getter)
+import { RAMPART_STAFF } from "./rampart-staff.ts"; import { SKULL_CLAMP } from "./skull-clamp.ts"; /* Fault Line and Afterthought (2026-12-19): read lazily (getters) */ // the Rampart Staff's passive (2026-12-18); read lazily (a getter)
 import { TREPHINING_BLADE } from "./trephining-blade.ts"; // the Trephining Blade's two passives (2026-12-17); read lazily (getters) // the Greatbow's passive (2026-12-09)
 import { BENDERS_GOURD } from "./benders-gourd.ts"; // the Bender's Gourd's passive (2026-12-08)
 import { PYROMANCER } from "./pyromancer.ts";
@@ -145,6 +145,12 @@ TOOL_FORMS["last-ember"] = { name: "Last Ember", get text() { const T = TREPHINI
 // The Rampart Staff's passive (Tim, 2026-12-18; rampart-staff.ts RAMPART_STAFF.tenet). A getter, as Martyr's Edge's.
 TOOL_FORMS.tenet = { name: "Tenet", get text() { const T = RAMPART_STAFF, N = T.tenet;
   return `With the ${T.name}: Ballast holds up to ${N.max} (not ${T.ballast.max}), the Ironwood Guard's Riposte window is ${Math.round((N.widen - 1) * 100)}% longer, and the Psionic Shield starts refilling ${N.idle} s after a blow (not ${T.shield.idle} s). Nothing with any other weapon.`; } };
+// The Rampart Staff's second passive and the Skull Clamp's (Tim, 2026-12-19; rampart-staff.ts RAMPART_STAFF.faultLine, skull-clamp.ts
+// SKULL_CLAMP.afterthought). Getters, as Tenet's.
+TOOL_FORMS["fault-line"] = { name: "Fault Line", get text() { const T = RAMPART_STAFF, F = T.faultLine;
+  return `With a Psionic Shield (the ${T.name}, or the ${SKULL_CLAMP.name} alone at half): you deal up to ${Math.round(F.pressure * 100)}% more damage as the shield empties (all of it while it is broken). When it breaks it shatters in a burst round you (${F.shatter.radius} tiles, ${F.shatter.factor}× the shield's size). What it absorbs fills a Shield Charge; full, Ironwood Guard (with the Clamp alone, a Perform with nothing spelled) spends it: with the shield up it detonates (a burst as big as the shield is full, then the break), broken it reforges whole at once.`; } };
+TOOL_FORMS.afterthought = { name: "Afterthought", get text() { const C = SKULL_CLAMP;
+  return `With the ${C.name}: every Perform that lands also fires a free psychic move, the one its refrain's last note answers (◆: Recoil Wave, ○: Ring Pulse's pull), with no cooldown and no note; and refrains last ${Math.round((C.afterthought.seconds - 1) * 100)}% longer, a pinned one too. Nothing without the Clamp.`; } };
 // Rapid Reload (Tim, 2026-11-19; hit-cast-passives.ts RAPID_RELOAD): every charged release counts, whatever the tool or weapon.
 TOOL_FORMS["rapid-reload"] = { name: "Rapid Reload", text: PASSIVE_TEXT["rapid-reload"], rules: RAPID_RELOAD };
 export const FIELD_KEYS = Object.keys(FIELD_PASSIVES).map((id) => `field:${id}`);

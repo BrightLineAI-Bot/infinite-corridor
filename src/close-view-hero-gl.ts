@@ -137,7 +137,7 @@ flat in int v_layer; flat in int v_class;
 uniform sampler2DArray u_hero; uniform float u_pass; uniform float u_alpha; uniform float u_powerSuit;
 uniform vec3 u_tint; uniform float u_hit; uniform vec3 u_sil; uniform vec4 u_water;
 uniform float u_female; // 1 for her body (close-view-hero.ts closeViewHeroBodyAsset), so a body look can dress her apart
-uniform float u_body; // a body skin's look (cosmetics.ts bodyLook().shade): 0 none, 1 Crystalline armour, 2 Wraith armour, 3 the Ascetic's Headdress, 4 Callow's suit, 5 the Likeness
+uniform float u_body; // a body skin's look (cosmetics.ts bodyLook().shade): 0 none, 1 Crystalline armour, 2 Wraith armour, 3 the Ascetic's Headdress, 4 Callow's suit, 5 the Likeness, 6 the Ascetic's body under the Skull Clamp (close-view.ts)
 vec3 g_facet; vec3 g_glint; // the crystal's flat facet normal (toward the eye) and its highlight, set in main() while u_body is on
 // Crystalline armour (cosmetics step 4): from the elbow down and the knee down (v_crystal, the forearm, hand, shin and foot skin
 // weights, so the crystal merges in smoothly where the skin blends) pale prismatic crystal over the source's painted shading, each flat
@@ -212,6 +212,7 @@ vec3 likenessGlaze(vec3 c) {
   return mix(glaze,vec3(.55,.06,.08),seam*.8);
 }
 vec3 wayfarerPalette(vec3 c) {
+  if(u_body>5.5) return asceticSkin(c); // the Ascetic's body under the Skull Clamp (6): skin everywhere, the head and hair too (no gold: the Clamp's iron and thoughtglass are its head)
   if(u_body>4.5) return likenessGlaze(c); // the Likeness
   if(u_body>3.5) return callowCloth(c); // Callow's suit
   if(u_body>2.5) return (v_class==4||v_layer==1||v_class==0)?asceticGold(c):asceticSkin(c); // the Ascetic's Headdress

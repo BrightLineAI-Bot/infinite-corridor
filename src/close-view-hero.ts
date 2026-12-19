@@ -9,9 +9,14 @@ const KIT_BUFFER_TRIANGLES = Math.max(CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_V
 // Never on the suit, which keeps its own helmet and pack; the shader's body look (input.bodyShade, frame.bodyShade) is off there too.
 // `hood`: the kits whose hood covers the head, so her braid is tucked away under it (not drawn: its triangles are the last of
 // her index buffer, so the draw stops short of them; cosmetics step 5).
-export const HERO_BODY_KITS = Object.freeze({ crystal: CLOSE_VIEW_CRYSTAL_KIT, wraith: CLOSE_VIEW_WRAITH_KIT, ascetic: CLOSE_VIEW_ASCETIC_KIT, asceticF: CLOSE_VIEW_ASCETIC_KIT_F, callow: CLOSE_VIEW_CALLOW_KIT, likeness: CLOSE_VIEW_LIKENESS_KIT, mantle: CLOSE_VIEW_MANTLE_KIT }); // ascetic: the Ascetic's Headdress (his; asceticF hers, with the chest wrap); callow: Callow's suit (its own faceted mask)
+// asceticBare / asceticFBare: the Ascetic's body and rags without the mask, band and rays (every Head piece), for the Skull Clamp worn
+// with the Headdress (Tim, 2026-12-19: "rather than showing the ascetic's headdress... it'll have the skull clamp on its head").
+export const CLOSE_VIEW_ASCETIC_BARE_KIT = CLOSE_VIEW_ASCETIC_BODY_KIT, CLOSE_VIEW_ASCETIC_BARE_KIT_F = CLOSE_VIEW_ASCETIC_BODY_KIT_F; // close-view-player-forms.ts: the kits without the mask group
+export const HERO_BODY_KITS = Object.freeze({ crystal: CLOSE_VIEW_CRYSTAL_KIT, wraith: CLOSE_VIEW_WRAITH_KIT, ascetic: CLOSE_VIEW_ASCETIC_KIT, asceticF: CLOSE_VIEW_ASCETIC_KIT_F, asceticBare: CLOSE_VIEW_ASCETIC_BARE_KIT, asceticFBare: CLOSE_VIEW_ASCETIC_BARE_KIT_F, callow: CLOSE_VIEW_CALLOW_KIT, likeness: CLOSE_VIEW_LIKENESS_KIT, mantle: CLOSE_VIEW_MANTLE_KIT }); // ascetic: the Ascetic's Headdress (his; asceticF hers, with the chest wrap); callow: Callow's suit (its own faceted mask)
 export const HERO_HOODED_KITS = Object.freeze(new Set(['wraith']));
 import { CLOSE_VIEW_SHADOW_FORMS } from './close-view-shadow-forms.ts';
+import { CLOSE_VIEW_ASCETIC_BODY_KIT, CLOSE_VIEW_ASCETIC_BODY_KIT_F } from './close-view-player-forms.ts';
+import { CLOSE_VIEW_CLAMP_HEAD, CLAMP_HEAD_TRIANGLES, CLAMP_EYE_PART, CLAMP_GLASS_PART } from './skull-clamp-model.ts'; // the Skull Clamp's head (2026-12-19)
 import { CLOSE_VIEW_HERO_WEAPON_FORM } from './close-view-models.ts'; // the Carbine's stock, for its shouldered hold
 import { sampleSweepPose } from './great-sweep.ts'; // the Great Sweep's 360° swing clock (2026-11-14)
 import { TOOL_ACTION_TIMING, sampleToolActionMotion, toolUsePoseTime, primaryVisualStage, cleaverCarryFrame, sampleCycloneMotion } from './action-motion.ts';
@@ -713,7 +718,7 @@ export function sampleStaffMove(mode, along, out = STAFF_SAMPLE) {
 }
 const STAFF_BASE = { yaw: 0, pitch: 0, height: 0, forward: 0, twist: 0, lean: 0 };
 function staffPose(state,pose,mode,along,commit,guard=false){
-  const B=sampleStaffMove(guard?'guard':'carry',0,STAFF_BASE),k=clamp(commit),M=mode?sampleStaffMove(mode,along):B;
+  const B=sampleStaffMove(guard==='overhead'?'overhead':guard?'guard':'carry',0,STAFF_BASE),k=clamp(commit),M=mode?sampleStaffMove(mode,along):B;
   const yaw=B.yaw+(M.yaw-B.yaw)*k,pitch=B.pitch+(M.pitch-B.pitch)*k,height=B.height+(M.height-B.height)*k,forward=B.forward+(M.forward-B.forward)*k,twist=B.twist+(M.twist-B.twist)*k,lean=(M.lean||0)*k;
   if(twist){rotateY(pose,28,twist*.35);rotateY(pose,27,twist*.45);rotateY(pose,24,twist*.35);} // the hips lead, the chest follows
   if(lean){rotateX(pose,27,lean*.5);rotateX(pose,24,lean*.5);}
@@ -724,7 +729,18 @@ function staffPose(state,pose,mode,along,commit,guard=false){
   const nx=Math.sin(yaw)*Math.cos(pitch),ny=Math.sin(pitch),nz=Math.cos(yaw)*Math.cos(pitch),half=reach*.24,x=cx,y=cy+height*reach,z=cz+forward*reach;
   t[0]=x-nx*half;t[1]=y-ny*half;t[2]=z-nz*half;const rr=solveArm(state,pose,false,t,yaw,pitch);
   t[0]=x+nx*half;t[1]=y+ny*half;t[2]=z+nz*half;const lr=solveArm(state,pose,true,t,yaw,pitch);
-  state.primaryGripResidual=Math.max(rr,lr);state.clip=mode?`derived-staff-${mode}`:guard?'derived-staff-guard':'derived-staff-carry';state.clipTime=clamp(along);
+  state.primaryGripResidual=Math.max(rr,lr);state.clip=mode?`derived-staff-${mode}`:guard==='overhead'?'derived-staff-overhead':guard?'derived-staff-guard':'derived-staff-carry';state.clipTime=clamp(along);
+}
+// The Skull Clamp's head motions (skull-clamp.ts head.kind; `u` 0..1 through the move): THRUST (Mind Lance) the head driven forward
+// and back, TILT (Recoil Wave) a sharp sideways cant, NOD (Ring Pulse, Perform) a deep nod, RAISE (a Coda) the head thrown back
+// to the sky, then forward. Neck (4) and head (3) only, so the hands keep the weapon. Reduced motion: a third of it.
+export const CLAMP_HEAD_POSES = Object.freeze({ thrust: Object.freeze({ neck: .32, head: .18 }), tilt: Object.freeze({ roll: .42, head: .1 }), nod: Object.freeze({ neck: .38, head: .3 }), raise: Object.freeze({ neck: -.42, head: -.3, drive: .5 }) });
+function clampHeadPose(pose,kind,u,still){
+  const K=CLAMP_HEAD_POSES[kind];if(!K)return;const q=still?.33:1,hit=u<.3?smoothstep(u/.3):1-smoothstep((u-.3)/.7);
+  if(kind==='thrust'){rotateX(pose,4,K.neck*hit*q);rotateX(pose,3,-K.head*hit*q);}
+  else if(kind==='tilt'){rotateZ(pose,4,K.roll*hit*q);rotateX(pose,3,K.head*hit*q);}
+  else if(kind==='nod'){rotateX(pose,4,K.neck*hit*q);rotateX(pose,3,K.head*hit*q);}
+  else if(kind==='raise'){const back=u<.45?smoothstep(u/.45):1-smoothstep((u-.45)/.55),drive=u<.45?0:Math.sin(Math.PI*(u-.45)/.55);rotateX(pose,4,(K.neck*back+K.drive*drive*.5)*q);rotateX(pose,3,(K.head*back+K.drive*drive*.3)*q);}
 }
 function cleaverFourPose(state,pose,p,stage){
   const A=CLEAVER_ARM,m=A.sign,cut=cleaverCutMotion(stage,p),w=cut.weight;
@@ -1090,7 +1106,7 @@ function deform(asset, state) {
 // (bony joints on thin shafts, gauss over `sigma`), `waist` draws the trunk in below the ribcage (x by `by` more, centred on `y`),
 // so the ribs stand wider than the belly; the neck is thinner; `foot` slims the kept boot into a bare foot (x toward its own
 // line by `width`, the instep above `top` lowered by `instep`); `ribs` flares the ribcage back out a little over the waist.
-export const HERO_GAUNT = Object.freeze({ shade: 3, limb: .8, cap: Object.freeze({ thigh: .072, knee: .052, ankle: .04, arm: .044, wrist: .033 }), feet: .09, hands: .035,
+export const HERO_GAUNT = Object.freeze({ shade: 3, bare: 6 /* the Skull Clamp worn with it: the same gaunt fit, skin for the head (close-view-hero-gl.ts u_body 6) */, limb: .8, cap: Object.freeze({ thigh: .072, knee: .052, ankle: .04, arm: .044, wrist: .033 }), feet: .09, hands: .035,
   knob: Object.freeze({ knee: .014, elbow: .011, sigma: .07 }), waist: Object.freeze({ y: 1.28, sigma: .11, by: .18 }), ribs: Object.freeze({ y: 1.64, sigma: .12, by: .05 }),
   torso: .8, depth: .8, belly: Object.freeze({ y: 1.3, sigma: .09, by: .08 }), neck: .74, hips: Object.freeze({ y0: 1.0 }),
   foot: Object.freeze({ width: .8, top: .05, instep: .5 }) });
@@ -1189,7 +1205,7 @@ export function createHeroPoseState(asset,proportions=heroBodyProportions(asset.
   clipPose(asset, asset.clips.Roll, .08, s.other); build(asset, s, s.other); const b = asset.meta.reference.bodyNode * 16; s.rollX = s.global[b + 12]; s.rollZ = s.global[b + 14];
   return s;
 }
-export function createHeroFrame(asset) { return { asset, positionsNormals: new Float32Array(asset.vertexCount * 6), vertexCount: asset.vertexCount, indexCount: asset.indexCount, alpha: 1, tint: new Float32Array([1, 1, 1]), hitFlash: 0, leftSocket: new Float32Array(16), rightSocket: new Float32Array(16), packSocket: new Float32Array(16), packReady: false, powerSuit: false, suitPositionsNormals: new Float32Array(CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES * 3 * 6), suitVertexCount: 0, kitPositionsNormals: new Float32Array(KIT_BUFFER_TRIANGLES * 3 * 6), kitVertexCount: 0, kitSet: '', bodyShade: 0,
+export function createHeroFrame(asset) { return { asset, positionsNormals: new Float32Array(asset.vertexCount * 6), vertexCount: asset.vertexCount, indexCount: asset.indexCount, alpha: 1, tint: new Float32Array([1, 1, 1]), hitFlash: 0, leftSocket: new Float32Array(16), rightSocket: new Float32Array(16), packSocket: new Float32Array(16), packReady: false, powerSuit: false, suitPositionsNormals: new Float32Array(CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES * 3 * 6), suitVertexCount: 0, kitPositionsNormals: new Float32Array(KIT_BUFFER_TRIANGLES * 3 * 6), kitVertexCount: 0, kitSet: '', headPositionsNormals: new Float32Array(CLAMP_HEAD_TRIANGLES * 3 * 6), headVertexCount: 0, headKit: '', clampEye: new Float32Array(3), clampGlass: new Float32Array(3), clampEyeReady: false, bodyShade: 0,
   // Shadow Boxing afterimages: the same posed body drawn again, offset [dx, dy, dz, alpha] each (close-view-shadow-forms.ts).
   ghosts: new Float32Array(CLOSE_VIEW_SHADOW_FORMS.trail.max * 4), ghostCount: 0, ghostTint: new Float32Array(CLOSE_VIEW_SHADOW_FORMS.trail.tint), ready: false }; }
 
@@ -1338,7 +1354,7 @@ function refineHeroBody(asset) {
 function sculptOverlays(S, depthRatio, headRatio) {
   const map = new Map(), p = new Float64Array(3), hx = 0, hy = 2.127, hz = 0;
   const chest = { ...S, bust: { ...S.bust, depth: S.bust.depth + S.bust.kit, down: S.bust.down + S.bust.kitDown } }; // the plates on the chest (node 24) keep their clearance to the refined, rounder bust
-  for (const part of [...CLOSE_VIEW_WAYFARER_KIT, ...CLOSE_VIEW_SUIT_KIT, ...CLOSE_VIEW_POWER_SUIT_ARMOR, ...CLOSE_VIEW_CRYSTAL_KIT, ...CLOSE_VIEW_WRAITH_KIT, ...CLOSE_VIEW_ASCETIC_KIT, ...CLOSE_VIEW_ASCETIC_KIT_F, ...CLOSE_VIEW_CALLOW_KIT, ...CLOSE_VIEW_LIKENESS_KIT, ...CLOSE_VIEW_MANTLE_KIT]) {
+  for (const part of [...CLOSE_VIEW_WAYFARER_KIT, ...CLOSE_VIEW_SUIT_KIT, ...CLOSE_VIEW_POWER_SUIT_ARMOR, ...CLOSE_VIEW_CRYSTAL_KIT, ...CLOSE_VIEW_WRAITH_KIT, ...CLOSE_VIEW_ASCETIC_KIT, ...CLOSE_VIEW_ASCETIC_KIT_F, ...CLOSE_VIEW_CALLOW_KIT, ...CLOSE_VIEW_LIKENESS_KIT, ...CLOSE_VIEW_MANTLE_KIT, ...CLOSE_VIEW_CLAMP_HEAD]) {
     map.set(part, part.vertices.map(v => {
       if (part.node === 3) return [hx + (v[0] - hx) * headRatio, hy + (v[1] - hy) * headRatio, hz + (v[2] - hz) * headRatio];
       sculptHeroPoint(part.node === 24 ? chest : S, v[0], v[1], v[2] * depthRatio, p); return [p[0], p[1], p[2]];
@@ -2293,11 +2309,12 @@ export function sampleCloseViewHero(asset, state, input, out) {
   else if(carryProfile==='verge-cleaver'&&(!primaryStage||primaryStage.kind==='cleaver-four'))cleaverFourPose(state,state.pose,primaryAction?p:0,primaryStage);
   else if(hammerHeld)skyHammerPose(asset,state,state.pose,action?.kind==='melee'?(action.weaponArt==='impact-crater'?.34+.66*p:action.weaponArt?-1:p):-1,clamp(Number(input.artCharge)||0),input.reducedMotion); // sky-hammer.ts: carried over the shoulder, slammed, raised by Impact Crater's charge
   else if(whipAction)whipLashPose(asset,state,state.pose,[1,2,3].includes(action.primaryStep)?action.primaryStep:1,p,input.reducedMotion);
-  else if(primaryAction==='rampart-staff'||(!primaryAction&&heldPrimary==='rampart-staff'))staffPose(state,state.pose,primaryAction?String(action.staffMode||''):'',Number(action?.staffAlong)||0,primaryAction?clamp(Number(action.staffCommit)||0):0,input.staffGuard===true); // the Rampart Staff: both hands on the staff, always (STAFF_POSES)
+  else if(primaryAction==='rampart-staff'||(!primaryAction&&heldPrimary==='rampart-staff'))staffPose(state,state.pose,primaryAction?String(action.staffMode||''):'',Number(action?.staffAlong)||0,primaryAction?clamp(Number(action.staffCommit)||0):0,input.staffOverhead===true?'overhead':input.staffGuard===true); // the Rampart Staff: both hands on the staff, always (STAFF_POSES)
   else if(primaryAction==='trephining-blade'&&Number.isFinite(action.bladeAngle))bladeCutPose(state,state.pose,action.bladeAngle,clamp(Number(action.bladeCommit)||0),clamp(Number(action.bladeAlong)||0),action.primaryStep);
   else if(primaryAction)primaryPose(state,state.pose,primaryAction,p,action.primaryStep);
   else if(heldPrimary)primaryPose(state,state.pose,heldPrimary,0);
   else state.primaryGripResidual=0;
+  if(input.clampHead)clampHeadPose(state.pose,input.clampHead,clamp(Number(input.clampHeadT)||0),input.reducedMotion===true); // the Skull Clamp: the head does the work (skull-clamp.ts head); the arms keep the weapon
   let sweepPosed=false;
   if (action&&!meleeMotion&&!(action.kind==='melee'&&(AWAKENED_KICKS.has(action.awakenedArt)||action.profile==='fistCharge'||action.profile==='gourd'))) { // awakened-arts.ts: a kick is its own whole-body pose
     const kind = action.kind, profile = action.profile;
@@ -2410,7 +2427,7 @@ export function sampleCloseViewHero(asset, state, input, out) {
   // The Verge Cleaver's Lava Slash rush (2026-11-14; input.rushGrip, the rush's charge weight): over that lean, the blade carried
   // low and trailing, the weapon shoulder swung back and its elbow eased (close-view-shadow-forms.ts CLOSE_VIEW_SHADOW_FORMS.rush).
   {const k=clamp(Number(input.rushGrip)||0)*(input.reducedMotion?.5:1);if(k>0){const R=CLOSE_VIEW_SHADOW_FORMS.rush,right=roles.free==='leftSocket';rotateX(state.pose,right?22:12,R.grip*k);rotateX(state.pose,right?21:11,-R.elbow*k);}}
-  build(asset,state,state.pose);if(action?.kind==='dodge'){const b=asset.meta.reference.bodyNode*16;dx=-(state.global[b+12]-state.rollX)*weight;dz=-(state.global[b+14]-state.rollZ)*weight;} if(input.bodyShade===HERO_GAUNT.shade&&input.powerSuit!==true&&input.wayfarerKit===true){const fit=state.fit;state.fit=gauntFit(asset,state);try{deform(asset,state);}finally{state.fit=fit;}}else deform(asset, state); /* the Ascetic's Headdress: the gaunt body (gauntFit) */ state.rollCompX = dx; state.rollCompZ = dz;
+  build(asset,state,state.pose);if(action?.kind==='dodge'){const b=asset.meta.reference.bodyNode*16;dx=-(state.global[b+12]-state.rollX)*weight;dz=-(state.global[b+14]-state.rollZ)*weight;} if((input.bodyShade===HERO_GAUNT.shade||input.bodyShade===HERO_GAUNT.bare)&&input.powerSuit!==true&&input.wayfarerKit===true){const fit=state.fit;state.fit=gauntFit(asset,state);try{deform(asset,state);}finally{state.fit=fit;}}else deform(asset, state); /* the Ascetic's Headdress: the gaunt body (gauntFit) */ state.rollCompX = dx; state.rollCompZ = dz;
   // a swimmer is drawn about the idle hips (its root turned under it), and from the hips down, so liftZ is the hips' depth under the water
   let floor=state.minY;if(seated)floor=state.global[33*16+13];/* seated: the hips on the saddle (input.liftZ is the saddle's height) */if(swimming){const b=33*16;dx=state.restHip[0]-state.global[b+12];dz=state.restHip[2]-state.global[b+14];floor=state.global[b+13];}state.drawFloor=floor;
   const scale = input.height / state.referenceHeight, yaw = (action && Number.isFinite(action.yaw) ? action.yaw : input.yaw) + state.sweepSpin, cy = Math.cos(yaw), sy = Math.sin(yaw), v = state.vertices, dst = out.positionsNormals;
@@ -2428,6 +2445,12 @@ export function sampleCloseViewHero(asset, state, input, out) {
   // A body skin (input.bodyKit, HERO_BODY_KITS) draws its own kit in place of the standard one, by the same loop.
   const bodyKit=!out.powerSuit&&typeof input.bodyKit==='string'&&input.bodyKit&&Object.hasOwn(HERO_BODY_KITS,input.bodyKit)?input.bodyKit:'';
   if(input.wayfarerKit===true&&out.kitPositionsNormals?.length===KIT_BUFFER_TRIANGLES*18){const set=out.powerSuit?CLOSE_VIEW_SUIT_KIT:bodyKit?HERO_BODY_KITS[bodyKit]:CLOSE_VIEW_WAYFARER_KIT,count=sampleSkinnedOverlay(set,asset,state,input,out.kitPositionsNormals,scale,cy,sy,dx,dz,knocked,p);if(count>0){out.kitVertexCount=count;out.kitSet=out.powerSuit?'suit':bodyKit||'standard';}}
+  // The Skull Clamp's head (skull-clamp-model.ts), its own overlay after the kit: never on the suit (its helmet). The eye plates'
+  // centre is kept as where the Clamp's beams start (close-view.ts clampOverlay).
+  out.headVertexCount=0;out.headKit='';out.clampEyeReady=false;
+  if(input.headKit==='clamp'&&!out.powerSuit&&out.headPositionsNormals?.length===CLAMP_HEAD_TRIANGLES*18){const count=sampleSkinnedOverlay(CLOSE_VIEW_CLAMP_HEAD,asset,state,input,out.headPositionsNormals,scale,cy,sy,dx,dz,knocked,p);
+    if(count===CLAMP_HEAD_TRIANGLES*3){out.headVertexCount=count;out.headKit='clamp';const n=CLOSE_VIEW_CLAMP_HEAD[CLAMP_EYE_PART].vertices.length,o=(count-n)*6,E=out.clampEye,H=out.headPositionsNormals;E[0]=E[1]=E[2]=0;for(let i=0;i<n;i++){E[0]+=H[o+i*6]/n;E[1]+=H[o+i*6+1]/n;E[2]+=H[o+i*6+2]/n;}
+    let g0=0;for(let k=0;k<CLAMP_GLASS_PART;k++)g0+=CLOSE_VIEW_CLAMP_HEAD[k].vertices.length;const gn=CLOSE_VIEW_CLAMP_HEAD[CLAMP_GLASS_PART].vertices.length,G=out.clampGlass;G[0]=G[1]=G[2]=0;for(let i=0;i<gn;i++){G[0]+=H[(g0+i)*6]/gn;G[1]+=H[(g0+i)*6+1]/gn;G[2]+=H[(g0+i)*6+2]/gn;}out.clampEyeReady=true;}} // the glass's centre: its glow (close-view.ts clampOverlay)
   out.bodyShade=out.powerSuit?0:Number(input.bodyShade)>0?Number(input.bodyShade)|0:0; // the hero shader's body look (close-view-hero-gl.ts u_body)
   out.indexCount=hooded?asset.indexCount-asset.braid.triangles*3:asset.indexCount; // her braid tucked under the hood
   if(knocked&&p>0)applyKnockdown(out,input,cy,sy,p,state.downClearance*scale);

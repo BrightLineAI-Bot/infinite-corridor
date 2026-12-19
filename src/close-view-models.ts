@@ -863,7 +863,7 @@ function moonShoulderSleeve(p){
 }
 const playerMoonbeam=playerUnarmed,playerMoonphase=playerUnarmed.map(moonShoulderSleeve),playerMoonbeamGear=nativeMoonbeamGear(),playerMoonphaseGear=nativeMoonbeamGear(true);
 const NATIVE_MOON_POSE={};
-const models = { moonbeamShrine:MOONBEAM_SHRINE_MODEL, greatbowShrine:GREATBOW_SHRINE_MODEL, bladeShrine:BLADE_SHRINE_MODEL,rampartWall:RAMPART_WALL_MODEL/* the Rampart Staff's fallen watch-wall (rampart-staff-cv.ts) */, injectorCart:INJECTOR_CART_MODEL, injectorCartOpen:INJECTOR_CART_OPEN_MODEL, compassCairn:COMPASS_CAIRN_MODEL, playerMoonbeam, playerMoonphase, playerMoonbeamGear, playerMoonphaseGear, ...companions, ...CLOSE_VIEW_EFFECT_MODELS, ...QUANDRIX_HAND_MODELS /* the Quandrix Staff's hands */, nativeOrb, mirageBlade, ...MIRAGE_BLADE_MODELS, corridorDrone, playerShadow:playerWraith, crippleWraith /* the Driver's Whip's Cripple clone */, player, wayfarer: player, playerTool, playerUnarmed, playerShovel, playerHammer, playerHammerStomp, playerSweep, playerMirage, playerOrrery, playerCinderPike, playerVergeCleaver,
+const models = { moonbeamShrine:MOONBEAM_SHRINE_MODEL, greatbowShrine:GREATBOW_SHRINE_MODEL, bladeShrine:BLADE_SHRINE_MODEL,clampChair:CLAMP_CHAIR_MODEL,clampChairOpen:CLAMP_CHAIR_OPEN_MODEL/* the Skull Clamp's trepanner's chair (skull-clamp-model.ts) */,rampartWall:RAMPART_WALL_MODEL/* the Rampart Staff's fallen watch-wall (rampart-staff-cv.ts) */, injectorCart:INJECTOR_CART_MODEL, injectorCartOpen:INJECTOR_CART_OPEN_MODEL, compassCairn:COMPASS_CAIRN_MODEL, playerMoonbeam, playerMoonphase, playerMoonbeamGear, playerMoonphaseGear, ...companions, ...CLOSE_VIEW_EFFECT_MODELS, ...QUANDRIX_HAND_MODELS /* the Quandrix Staff's hands */, nativeOrb, mirageBlade, ...MIRAGE_BLADE_MODELS, corridorDrone, playerShadow:playerWraith, crippleWraith /* the Driver's Whip's Cripple clone */, player, wayfarer: player, playerTool, playerUnarmed, playerShovel, playerHammer, playerHammerStomp, playerSweep, playerMirage, playerOrrery, playerCinderPike, playerVergeCleaver,
   ...CLOSE_VIEW_PLAYER_FORM_MODELS, ...playerFormModels, playerSkiff: CLOSE_VIEW_SKIFF_MODEL /* CLOSE_VIEW_WATER.boat */, ashling, rootBrute, pallidCrawler, hollowMarshal, ashenHound, coilStalker, ...CLOSE_VIEW_ARCOLOGY_MODELS, ...CLOSE_VIEW_PENTAGON_MODELS, ...CLOSE_VIEW_ADVENTURE_MODELS, voidWalker: STILLWORKS_WALKER_MODEL, ...CLOSE_VIEW_FOUNDRY_MODELS, ...CLOSE_VIEW_FOUNDRY_VARIANTS, ...CLOSE_VIEW_PROP_MODELS };
 const modelVertices = Object.fromEntries(Object.entries(models).map(([kind, parts]) => [
   kind, parts.reduce((size, item) => size + item.mesh.length / MESH_FLOATS, 0),
@@ -1165,8 +1165,11 @@ export function writeCloseViewHeroEquipment(out,offset,gear,frame) {
 // equipment inside one ordinary 256-triangle actor slot of the shared model buffer.
 // On the suit, armor (124) + gear (<=96) + helmet and pack (97) fit one slot plus HERO_SLOT_EXTRA_TRIANGLES.
 export const HERO_KIT_MAX_TRIANGLES = 136;
+import { CLOSE_VIEW_ASCETIC_BODY_KIT, CLOSE_VIEW_ASCETIC_BODY_KIT_F } from './close-view-player-forms.ts';
+import { CLOSE_VIEW_CLAMP_HEAD, CLAMP_HEAD_TRIANGLES, CLAMP_HEAD_RGB, CLAMP_CHAIR_MODEL, CLAMP_CHAIR_OPEN_MODEL } from './skull-clamp-model.ts'; // the Skull Clamp's head (2026-12-19)
 const kitRgb=list=>{const rgb=new Float32Array(list.length*3);list.forEach((p,i)=>{const g=p.glow||1;rgb[i*3]=(p.color>>16)/255*g;rgb[i*3+1]=((p.color>>8)&255)/255*g;rgb[i*3+2]=(p.color&255)/255*g;});return rgb;};
 const KIT_PACK_MASK=new Map();
+const bareKit=(list)=>Object.freeze({list,triangles:list.reduce((n,p)=>n+p.vertices.length/3,0),rgb:kitRgb(list),suit:false,shade:kitShade(list)});
 const kitShade=list=>Float32Array.from(list.flatMap(p=>p.vertices.map((v,i)=>p.shade?p.shade[i]:1)));
 const KIT_SETS=Object.freeze({standard:Object.freeze({list:CLOSE_VIEW_WAYFARER_KIT,triangles:CLOSE_VIEW_WAYFARER_KIT_TRIANGLES,rgb:kitRgb(CLOSE_VIEW_WAYFARER_KIT),suit:false}),suit:Object.freeze({list:CLOSE_VIEW_SUIT_KIT,triangles:CLOSE_VIEW_SUIT_KIT_TRIANGLES,rgb:kitRgb(CLOSE_VIEW_SUIT_KIT),suit:true}),
   crystal:Object.freeze({list:CLOSE_VIEW_CRYSTAL_KIT,triangles:CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES,rgb:kitRgb(CLOSE_VIEW_CRYSTAL_KIT),suit:false}),
@@ -1175,6 +1178,7 @@ const KIT_SETS=Object.freeze({standard:Object.freeze({list:CLOSE_VIEW_WAYFARER_K
     shade:Float32Array.from(CLOSE_VIEW_WRAITH_KIT.flatMap(p=>p.vertices.map(v=>v.length<8?1:CLOSE_VIEW_WRAITH_ARMOR.coat.shade[v[7]])))}),
   // the Ascetic's cloth darkens toward its hems (close-view-player-forms.ts: each part's `shade` per vertex, baked at load)
   ascetic:Object.freeze({list:CLOSE_VIEW_ASCETIC_KIT,triangles:CLOSE_VIEW_ASCETIC_KIT_TRIANGLES,rgb:kitRgb(CLOSE_VIEW_ASCETIC_KIT),suit:false,shade:kitShade(CLOSE_VIEW_ASCETIC_KIT)}),asceticF:Object.freeze({list:CLOSE_VIEW_ASCETIC_KIT_F,triangles:CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES,rgb:kitRgb(CLOSE_VIEW_ASCETIC_KIT_F),suit:false,shade:kitShade(CLOSE_VIEW_ASCETIC_KIT_F)}),
+  asceticBare:bareKit(CLOSE_VIEW_ASCETIC_BODY_KIT),asceticFBare:bareKit(CLOSE_VIEW_ASCETIC_BODY_KIT_F), // the Skull Clamp worn with the Headdress: the body kit without the mask group (close-view-player-forms.ts), the Clamp's head in its place
   callow:Object.freeze({list:CLOSE_VIEW_CALLOW_KIT,triangles:CLOSE_VIEW_CALLOW_KIT_TRIANGLES,rgb:kitRgb(CLOSE_VIEW_CALLOW_KIT),suit:false}),
   likeness:Object.freeze({list:CLOSE_VIEW_LIKENESS_KIT,triangles:CLOSE_VIEW_LIKENESS_KIT_TRIANGLES,rgb:kitRgb(CLOSE_VIEW_LIKENESS_KIT),suit:false})}); // likeness: the Calcine's Likeness (Callow's pieces in porcelain) // callow: Callow's suit (the kit in bone and red, and its own faceted mask) // ascetic: the Ascetic's Headdress (his, and hers with the chest wrap) // crystal: the Crystalline armour skin's kit (cosmetics step 4), wraith: the Wraith armour's robe, hood and cuffs (step 5); neither larger than the standard one
 // The back pack (the standard kit's pieces 6-11: canvas body, lid, bedroll, lantern, the two straps), wherever a kit reuses them:
@@ -1193,6 +1197,16 @@ export function writeCloseViewHeroKit(out,offset,gear,frame) {
   return offset;
 }
 
+// The Skull Clamp's head (skull-clamp-model.ts), sampled by close-view-hero.ts into frame.headPositionsNormals: written after the kit
+// in its own reservation (close-view.ts CLAMP_HEAD_TRIANGLES), all of it or none. Its glass and eyes are lit past 1 (CLAMP_HEAD_RGB),
+// so they glow in the dark; `glow` (0..1, the eyes and glass flaring as a move fires) lifts them more. Returns the new offset.
+export function writeCloseViewClampHead(out,offset,gear,frame,glow=0) {
+  const n=CLAMP_HEAD_TRIANGLES*3;if(frame?.headKit!=='clamp'||frame.headVertexCount!==n||!Number.isSafeInteger(offset)||offset<0||offset+n*MODEL_FLOATS>out.length)return offset;
+  const src=frame.headPositionsNormals,alpha=Number.isFinite(gear?.alpha)?Math.max(0,Math.min(1,gear.alpha)):1,hit=Math.max(0,Math.min(1,Number(gear?.hitFlash)||0)),k=1+Math.max(0,Math.min(1,Number(glow)||0))*.7;let v=0;
+  for(let p=0;p<CLOSE_VIEW_CLAMP_HEAD.length;p++){const part=CLOSE_VIEW_CLAMP_HEAD[p],m=part.vertices.length,lift=part.glow>1.3?k:1,r=CLAMP_HEAD_RGB[p*3]*lift*(1-hit*.6)+.96*hit*.6,g=CLAMP_HEAD_RGB[p*3+1]*lift*(1-hit*.6)+.34*hit*.6,b=CLAMP_HEAD_RGB[p*3+2]*lift*(1-hit*.6)+.23*hit*.6;
+    for(let i=0;i<m;i++,v++){const s=v*6;out[offset++]=src[s];out[offset++]=src[s+1];out[offset++]=src[s+2];out[offset++]=src[s+3];out[offset++]=src[s+4];out[offset++]=src[s+5];out[offset++]=r;out[offset++]=g;out[offset++]=b;out[offset++]=alpha;}}
+  return offset;
+}
 // Reused actor-local segment frames: columns X/Y, scaled Z, then origin. No per-vertex allocation.
 const HAMMER_FRAMES=new Float64Array(12*12),HAMMER_JOINTS=new Float64Array(18);
 const hammerSmooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};

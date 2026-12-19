@@ -286,6 +286,7 @@ export const MAGIC_DAMAGE_SOURCES = Object.freeze({
   "greatbow": "own", // the Greatbow: volleys, the marking arrow, rain, great arrows, fire and bleeds (greatbow.ts; game.ts greatbowPower)
   "benders-gourd": "own", // the Bender's Gourd: fists, Tide Fist, vortex ticks, clap, Tide Crash (game.ts gourdPower: meleePower, armor attack damage)
   "secondary-cloudfront": "spell-damage", // the Cloudfront's bolts, chains, puddles, pops and wave (game.ts cloudPower)
+  "secondary-skull-clamp": "spell-damage", // the Skull Clamp's psychic moves, Codas and refrain procs (game.ts clampPower)
   "mage-master": "spell-damage", // Mage Master's black mages: orbs, touch, great orbs' rings and the small burst (game.ts magePower)
   "transpose-seal": "own", // the seal's own burn (sealTickDamage): standing in it, the Wayfarer's buff reaches it as all her magic
 });

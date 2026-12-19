@@ -1444,6 +1444,31 @@ body.reduce-motion .utility-buttons button.pack-hold.holding::before { animation
 #vitals .psi-row.broken .psi-bar i { background: repeating-linear-gradient(-45deg, #2f6f9a66 0 3px, #12232d 3px 6px); }
 #vitals .psi-row.broken .psi-text { color: #6f9fb8; }
 body.reduce-motion #vitals .psi-bar { box-shadow: none; }
+/* The Skull Clamp (2026-12-19; main.ts updateHud): a row under the health row: the last three notes (◆ amber, a weapon press; ○ cyan,
+   a Clamp move; · not yet), what they spell, and the Litany's refrains as small chips in their colours, each with a bar of its time
+   left; a pinned (large) one is ringed in white. Laid out to fit a phone's width: the chips wrap under the notes. */
+#vitals .mind-row.hidden, #vitals .mind-chip.hidden { display: none; }
+#vitals .mind-row { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-size: 10px; line-height: 12px; color: #cfe9f5; }
+#vitals .mind-notes b { display: inline-block; width: 10px; text-align: center; font-weight: 700; color: #5d6b73; }
+#vitals .mind-notes b[data-note="weapon"] { color: #e0b45c; }
+#vitals .mind-notes b[data-note="clamp"] { color: #8fe3ff; text-shadow: 0 0 3px #8fe3ff; }
+#vitals .mind-next { color: #b9d6e4; white-space: nowrap; }
+#vitals .mind-next.holding { color: #ffffff; font-weight: 700; }
+#vitals .mind-row.fizzle .mind-notes b { color: #7d8488; }
+#vitals .mind-litany { display: flex; gap: 3px; flex-wrap: wrap; }
+#vitals .mind-chip { position: relative; display: inline-flex; flex-direction: column; padding: 0 4px 2px; border: 1px solid var(--chip, #8fe3ff); border-radius: 3px; background: #0b151b; color: var(--chip, #8fe3ff); white-space: nowrap; }
+#vitals .mind-chip em { font-style: normal; font-size: 9px; line-height: 11px; }
+#vitals .mind-chip i { display: block; height: 2px; width: var(--left, 100%); background: var(--chip, #8fe3ff); }
+#vitals .mind-chip.pinned { box-shadow: 0 0 0 1px #ffffff, 0 0 4px var(--chip, #8fe3ff); }
+body.reduce-motion #vitals .mind-notes b[data-note="clamp"], body.reduce-motion #vitals .mind-chip.pinned { text-shadow: none; box-shadow: 0 0 0 1px #ffffff; }
+/* Fault Line (2026-12-19; main.ts updateHud): the Shield Charge, a gold line along the Psionic Shield bar's foot filled to --charge;
+   full, it brightens and pulses (still under reduced motion), and the text names what Ironwood Guard will do: DETONATE or REFORGE. */
+#vitals .psi-bar .psi-charge { display: none; position: absolute; left: 0; bottom: 0; height: 2px; width: var(--charge, 0%); background: #e0b45c; }
+#vitals .psi-row.fault .psi-bar .psi-charge { display: block; }
+#vitals .psi-row.charged .psi-bar .psi-charge { background: #ffdf8a; box-shadow: 0 0 4px #ffdf8a; animation: psi-charge-pulse .8s ease-in-out infinite alternate; }
+#vitals .psi-row.charged .psi-text { color: #ffdf8a; font-weight: 700; }
+@keyframes psi-charge-pulse { from { opacity: .65; } to { opacity: 1; } }
+body.reduce-motion #vitals .psi-row.charged .psi-bar .psi-charge { animation: none; }
 #vitals #healthBar.shielded { border-color: #f4c6cf; box-shadow: 0 0 0 1px #f4c6cf, 0 0 calc(3px + var(--shield, 0%) * .5) #ffdbe2; }
 #vitals #healthBar.blood-warn { animation: blood-warn .5s steps(2, jump-none) infinite; }
 @keyframes blood-warn { from { outline: 2px solid #ff3355; } to { outline: 2px solid transparent; } }
