@@ -51,7 +51,7 @@ const pct = (v) => Math.round(v * 100);
 // The Arcanum's and the How-to's text (progression.ts utility:nimbus, menu-arcanum.ts), its numbers from the table.
 export function nimbusText() {
   const D = NIMBUS.dodge, far = D.speed * D.ms / NIMBUS_BASE_DODGE.ms;
-  return `A low cloud that rests where the Corridor thins to vapour, and bears whoever it settles under. You move ${pct(NIMBUS.move)}% faster (never past +${pct(NIMBUS.moveCeiling)}% in all). Riding it, your dodges take ${D.ms / 1000} s, not ${NIMBUS_BASE_DODGE.ms / 1000} s, and go ${pct(far - 1)}% farther, more with its speed; their stamina and guard are unchanged. You step off it to sail, swim, glide, ride a mount, the Strider Rig or the robot; its speed still counts there, as Relay Step's does`;}
+  return `A low cloud that rests where the Corridor thins to vapour, and bears whoever it settles under. You move ${pct(NIMBUS.move)}% faster (never past +${pct(NIMBUS.moveCeiling)}% in all). Riding it, your dodges take ${D.ms / 1000} s, not ${NIMBUS_BASE_DODGE.ms / 1000} s, and go ${pct(far - 1)}% farther, more with its speed; their stamina and guard are unchanged. You step off it to sail, swim, glide, ride a mount, the Strider Rig or the robot; its speed still counts there, as Relay Step's does.`;}
 
 // ---------------------------------------------------------------- ownership (save.nimbus)
 const plain = (v) => !!v && typeof v === "object" && !Array.isArray(v);
