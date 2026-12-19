@@ -19,7 +19,7 @@ import { notchesUsed, NOTCHES, ECHO_IDS, ECHOES, toggleEcho, toggleLatticeEcho }
 import { ATTRIBUTES, ensureSlots, SLOTS, SLOT_ORDER, slotLabel, setSlot, PRESETS, LANTERN, lanternLit, slotToolName, slotted, slotTool, FRAME_TOOLS, activePairing, CASTABLES, PAIRINGS } from "./spell-slots.ts";
 import { ALT_PASSIVES, NODE_EFFECTS, pointsFree, POINT_EVERY, BRANCH_IDS, BRANCHES, hasNode, WORLD_WAIT, branchCaps, learnRank, learnMod, capstoneOf, chooseCap, learnExtra, aerialDiscipline, learnAerialStep, altChosen, altOpen, toggleAlt, ALT_UNLOCK_TIER, respecCost, respec, passiveForm, toggleLatticePassive, latticePassiveGroups, PASSIVE_KEYS } from "./constellation.ts";
 import { fieldForm, FIELD_KEYS, TOOL_FORM_KEYS } from "./lattice-fields.ts";
-import { NIMBUS } from "./nimbus.ts"; import { drawNimbusIcon } from "./nimbus-view.ts"; // the Nimbus (2026-12-18): its card's icon
+import { NIMBUS, nimbusOwned, nimbusHeld, setNimbusRide, nimbusText } from "./nimbus.ts"; import { drawNimbusIcon } from "./nimbus-view.ts"; // the Nimbus (2026-12-19): owned once found; its toggle on the Wayfarer page
 import { ensureLattice, latticeOpen, nextSlotCost, latticeCountLine, LATTICE_LORE, latticePassives, latticeEchoes, latticeSlots, TRANSIT_LATTICE, unlockSlot, KINDS as LATTICE_KINDS } from "./transit-lattice.ts";
 import { journeyStats } from "./persistence.ts";
 import { STATS } from "./types.ts";
@@ -80,6 +80,8 @@ function openWayfarer(){
   weapon:primary?{name:primary.name,bonus:wayfarerDamage(d.weaponBonus),scaling:SCALING_LABELS[scalingOf(primary)]||'Might'}:null,reach:d.attackReach,speed:d.moveSpeed,
   threat:{step:threatStep(save),max:threatMax(save),damage:THREAT_SIGIL.damage,health:THREAT_SIGIL.health}})){const r=el('div','wf-dial');r.append(el('small','wf-dial-label',q.label),el('strong','wf-dial-value',q.value));if(q.note)r.append(el('small','wf-dial-note',q.note));dials.append(r)}
  body.append(dials);
+ if(nimbusOwned(save)){const on=nimbusHeld(save),card=el('section','arc-branch wf-nimbus'),icon=nimbusIcon(),b=uiButton(on?'Riding · tap to step off':'Walking · tap to ride',()=>{game.message=setNimbusRide(save,!on).message;syncCharacterStats(save);persist();openWayfarer()}); // the Nimbus (2026-12-19): found in the world, always on unless set aside here
+  b.setAttribute('aria-pressed',String(on));b.className='ctl-go wf-nimbus-toggle';if(icon)card.append(icon);card.append(el('strong','',`${NIMBUS.name} · ${on?'riding':'set aside'}`),el('small','',nimbusText()),b);body.append(card)}
  body.append(el('h3','wf-head',pts?`Attributes · ${pts} to spend`:'Attributes'));
  for(const stat of STATS){const row=el('div','wf-stat'),v=Number(save.stats?.[stat])||1;row.append(el('strong','wf-stat-name',stat),el('span','wf-stat-value',String(v)),el('small','wf-stat-help',STAT_HELP[stat]));
   {const kind={Might:'might',Finesse:'stamina',Focus:'magic'}[stat],gear=kind?scaledGearNames(kind):[];if(gear.length){const fold=infoFold(`${gear.length} weapons and tools scale with ${stat}`,[gear.join(', ')+'.']);fold.classList.add('stat-gear');row.append(fold)}} // menus phase 2: the gear list behind a fold
@@ -336,8 +338,8 @@ export function openEchoes(){const used=notchesUsed(save.echoes.equipped);if(!re
 // three views. Passives: the passive slots, then the choices folded by what they serve (each skill's modifier and capstones in
 // both forms, then Spells, Tools and General: what is always on), each fold saying how many of its passives are set. Echoes:
 // the Echo slots and Echoes. All: everything in one list, as before.
-// A Lattice passive's drawn icon (the Nimbus, 2026-12-18; nimbus-view.ts drawNimbusIcon), or null: a small canvas, drawn at twice its size.
-function passiveIcon(key){if(key!==NIMBUS.key)return null;try{const cv=document.createElement('canvas');cv.width=cv.height=80;cv.className='arc-passive-icon';cv.setAttribute('aria-hidden','true');cv.style.cssText='width:40px;height:40px;float:left;margin:0 8px 4px 0';const x=cv.getContext?.('2d');if(!x)return null;x.scale(2,2);drawNimbusIcon(x,40);return cv}catch{return null}}
+// The Nimbus's drawn icon (nimbus-view.ts drawNimbusIcon), or null: a small canvas, drawn at twice its size.
+function nimbusIcon(){try{const cv=document.createElement('canvas');cv.width=cv.height=80;cv.className='arc-passive-icon';cv.setAttribute('aria-hidden','true');cv.style.cssText='width:40px;height:40px;float:left;margin:0 8px 4px 0';const x=cv.getContext?.('2d');if(!x)return null;x.scale(2,2);drawNimbusIcon(x,40);return cv}catch{return null}}
 const LATTICE_VIEWS=[['passives','Passives'],['echoes','Echoes'],['all','All']],latticeFolds=new Set();let latticeView='passives';
 function openLattice(view=latticeView){if(!latticeOpen(save))return openWayfarer(); // menus phase 6: no Lattice page (or tab) until it opens; Paths and the Tome say when
  latticeView=view;const L=ensureLattice(save),cost=nextSlotCost(save);
@@ -345,11 +347,11 @@ function openLattice(view=latticeView){if(!latticeOpen(save))return openWayfarer
  body.append(el('p','arc-lore',LATTICE_LORE));
  const views=el('div','codex-tabs arc-subtabs lattice-views');for(const[id,label]of LATTICE_VIEWS){const b=uiButton(label,()=>openLattice(id));if(id===view)b.setAttribute('aria-current','page');views.append(b)}body.append(views);
  const held=latticePassives(save),echoes=latticeEchoes(save),rerun=(r)=>{game.message=r.message;syncCharacterStats(save);persist();openLattice()};
- const passiveCard=(key,showUnknown)=>{const icon=passiveIcon(key);const field=String(key).startsWith('field:'),f=field?fieldForm(key):passiveForm(key),on=held.includes(key);if(!f)return null;
+ const passiveCard=(key,showUnknown)=>{const field=String(key).startsWith('field:'),f=field?fieldForm(key):passiveForm(key),on=held.includes(key);if(!f)return null;
   const shut=!on&&worldWithheld(save,key),mile=shut&&MILESTONE_FOR[key];if(shut&&!mile)return null; // Phase 6: a reliquary's pick stays unnamed until found; a milestone's shows its count
   const known=!shut&&(field||hasNode(save,f.id));if(!known&&!showUnknown)return null;
   const working=!field&&f.alt===altChosen(save,f.id),c=el('button','arc-card'+(on?' on':'')+(known?'':' unknown'));c.type='button';
-  if(icon)c.append(icon);c.append(el('strong','',field?`${f.name} · only in the Lattice`:`${f.name}${f.alt?' · secondary':' · primary'}`),el('small','',f.text),el('em','arc-state',mile?`Not found yet: ${milestoneLine(mile,featCount(save,mile.key))}`:!known?'Learn it in the constellation first':on?'In the Lattice — tap to clear':working?'Already working (your chosen form)':'Tap to draw it in'));
+  c.append(el('strong','',field?`${f.name} · only in the Lattice`:`${f.name}${f.alt?' · secondary':' · primary'}`),el('small','',f.text),el('em','arc-state',mile?`Not found yet: ${milestoneLine(mile,featCount(save,mile.key))}`:!known?'Learn it in the constellation first':on?'In the Lattice — tap to clear':working?'Already working (your chosen form)':'Tap to draw it in'));
   if(!known||(working&&!on))c.disabled=true;c.onclick=()=>rerun(toggleLatticePassive(save,key));return c};
  const echoCard=(id)=>{const e=ECHOES[id],on=echoes.includes(id),notched=save.echoes.equipped.includes(id),c=el('button','arc-card echo-card'+(on?' on':''));c.type='button';c.append(el('strong','',e.name),el('small','',e.text),el('em','arc-state',on?'In the Lattice — tap to clear':notched?'Already set in your notches':'Tap to draw it in (no notches used)'));if(notched&&!on)c.disabled=true;c.onclick=()=>rerun(toggleLatticeEcho(save,id));return c};
  const slotsBox=(kind)=>{const slots=latticeSlots(save,kind),set=kind==='echo'?echoes:held,box=el('section','arc-branch arc-lattice');box.append(el('h3','',kind==='echo'?`Echo slots · ${set.length}/${slots}`:`Passive slots · ${set.length}/${slots}`));

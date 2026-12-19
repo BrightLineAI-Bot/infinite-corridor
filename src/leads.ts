@@ -25,7 +25,7 @@ import { HORDE_RUMOUR, RELIQUARY, worldWithheld } from "./world-routes.ts"; // P
 import { nearestHorde, hordeLeadLive, pityLead, pityLive, nearestCrater, craterLeadLive, cratersEntered } from "./world-leads.ts"; // Phase 6: the strong lead (G3); 2026-11-30: the nearest crater
 import { CRATER_GATE, robotHeld } from "./crater-gate.ts";
 import { QUEST_IDS, questOpen, boughtRumour, paidRumourView, storyWithheld } from "./quests.ts"; // Phase 7: quests count as leads; Phase 8: a bought rumour
-import { relicLeadLive, RELIC_LEADS } from "./relic-hunter.ts"; import { pairLeadLive } from "./injector-find.ts"; // 2026-12-18: the Trephining Blade and the Injector point to each other // 2026-12-09: relic leads (the mercy rule for gear finds)
+import { relicLeadLive, RELIC_LEADS } from "./relic-hunter.ts"; import { pairLeadLive } from "./injector-find.ts"; import { nimbusLeadLive } from "./nimbus-find.ts"; /* 2026-12-19: the Nimbus's cloud-rest */ // 2026-12-18: the Trephining Blade and the Injector point to each other // 2026-12-09: relic leads (the mercy rule for gear finds)
 import { threadFound } from "./threads.ts"; import { TRAIL_IDS, trailBegun } from "./thread-trails.ts"; // 2026-11-21: the Washing at Sallowby (a rumour, then a quest the compass can follow)
 
 export const LEADS = Object.freeze({
@@ -210,6 +210,7 @@ export function rumourLive(save, r) {
   if (r.kind === "pity") return exploring(save) && pityLive(save, r);
   if (r.kind === "relic") return relicLeadLive(save, r);
   if (r.kind === "bladePair") return pairLeadLive(save, r); // injector-find.ts: while the other find still waits
+  if (r.kind === "nimbus") return nimbusLeadLive(save, r); // nimbus-find.ts: while the cloud-rest waits
   if (r.kind === "watcherWay") return lidRumourLive(save, r) || eyeRumourLive(save, r) || slashRumourLive(save, r);
   if (r.kind === "horde") return RUMOURS.horde.open(save) && hordeLeadLive(save, r);
   if (r.kind === "crater") return robotHeld(save, tierOf(save)) && craterLeadLive(save, r);
@@ -309,7 +310,7 @@ export const RUMOUR_ZONE = Object.freeze({ siteRadius: 2, difficulty: Object.fre
 export function rumourDifficulty(r) {
   if (r?.kind === "horde") return RUMOUR_ZONE.difficulty.horde;
   if (r?.kind === "crater") return RUMOUR_ZONE.difficulty.crater;
-  if (r?.kind === "bladePair") return RUMOUR_ZONE.difficulty.relic; // injector-find.ts: as a relic lead's area
+  if (r?.kind === "bladePair" || r?.kind === "nimbus") return RUMOUR_ZONE.difficulty.relic; // injector-find.ts, nimbus-find.ts: as a relic lead's area
   if (r?.kind === "relic") return RUMOUR_ZONE.radius[r.zd] ? r.zd : RUMOUR_ZONE.difficulty.relic; // Region Leads (2026-12-11): a lead's area narrows with the Relic Hunter's level (region-leads.ts TRIANGULATION.zone)
   if (r?.kind === "wonder") { const kind = Object.keys(WONDERS.kinds).find((k) => WONDERS.kinds[k].atlas === r.name); return RUMOUR_ZONE.difficulty[kind] || 1; }
   return 1;
@@ -321,7 +322,7 @@ export function rumourZone(save, r) {
     const h = ARCANA_REGIONS.sets[set], a = (ARCANA_REGIONS.headings[arcanaToward(set, saveFrame(save))] * Math.PI) / 180, mid = (h.from + h.to) / 2;
     return { rx: Math.round(Math.cos(a) * mid) + 0, ry: Math.round(-Math.sin(a) * mid) + 0, r: Math.max(1, (h.to - h.from) / 2), site: false };
   }
-  if (r.kind === "wonder" || r.kind === "horde" || r.kind === "crater" || r.kind === "relic" || r.kind === "bladePair") {
+  if (r.kind === "wonder" || r.kind === "horde" || r.kind === "crater" || r.kind === "relic" || r.kind === "bladePair" || r.kind === "nimbus") {
     const radius = RUMOUR_ZONE.radius[rumourDifficulty(r)] || RUMOUR_ZONE.siteRadius, n = Math.floor(radius / Math.SQRT2), k = hashSeed(`${save?.seed}:compass-zone:${r.id}`), span = 2 * n + 1;
     return { rx: r.rx + (k % span) - n, ry: r.ry + (Math.floor(k / span) % span) - n, r: radius, site: true };
   }
