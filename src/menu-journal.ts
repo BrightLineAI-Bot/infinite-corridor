@@ -4,6 +4,7 @@
 // Bestiary and a creature's page, with CODEX and the lore tables they draw on). The pure helpers are in atlas-view.ts
 // (QUEST_PAGE, WORLD_PAGE, BESTIARY). questPointed, questPoint and questTrackedOther stay in main.ts with the compass's guidance.
 import { surveyorComplete, SURVEYOR, SURVEYOR_NOTES } from "./surveyor.ts";
+import { DAMAGE_REDUCTION } from "./stages.ts"; // the resistance curve's soft cap and cap, shown as they are
 import { ensureMarginalia, MARGINALIA } from "./marginalia.ts";
 import { drawPentagonSigilIcon, drawWaymarkIcon, drawCreatureFigure } from "./renderer.ts";
 import { closeViewLookSet } from "./close-view.ts";
@@ -459,8 +460,8 @@ const STAT_GLOSSARY=[
   ["Focus","Each rank adds about 2.3 spell damage (spells hit for their base, the magic bonus and Focus, then a little more), 1 to magic shots, and 2 to blows of the weapons and tools that scale with Focus.","magic"],
   ["Finesse","The stamina stat. Each rank adds 3 maximum stamina and 2 damage to the weapons and tools that scale with it.","stamina"],
   ["Vigor","Each rank adds 8 maximum health."],
-  ["Resolve","Each rank adds 2% damage resistance until resistance reaches 45%; past 45% each rank still adds, with diminishing returns toward the 75% cap."],
-  ["Resistance","Reduces incoming damage. Armor, charms, Resolve, and Ward affixes add up in full to 45%; beyond that their total keeps raising it with diminishing returns, toward a hard cap of 75%."],
+  ["Resolve",`Each rank adds 2% damage resistance until resistance reaches ${Math.round(DAMAGE_REDUCTION.soft*100)}%; past ${Math.round(DAMAGE_REDUCTION.soft*100)}% each rank still adds, with diminishing returns toward the ${Math.round(DAMAGE_REDUCTION.cap*100)}% cap.`], // stages.ts DAMAGE_REDUCTION (Tim 2026-12-18: the text said 75%)
+  ["Resistance",`Reduces incoming damage. Armor, charms, Resolve, and Ward affixes add up in full to ${Math.round(DAMAGE_REDUCTION.soft*100)}%; beyond that their total keeps raising it with diminishing returns, toward a hard cap of ${Math.round(DAMAGE_REDUCTION.cap*100)}%.`],
   ["Movement","A percentage increase to ordinary movement speed; it does not reduce stamina costs."],
 ];
 const PLACE_LORE={

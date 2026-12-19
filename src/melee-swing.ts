@@ -93,6 +93,19 @@ export const PRIMARY_SWINGS = Object.freeze({
       Object.freeze({ name: 'rise', windupMs: 230, holdMs: 50, activeMs: 90, hitStopMs: 80, followEndMs: 470, chainMs: 500, recoveryMs: 700, lunge: .4, from: -60, to: 60, cock: -35, overshoot: 25, share: 3.79 }),
     ]),
   }),
+  // The Rampart Staff (Tim, 2026-12-18; rampart-staff.ts): a Bo staff. SPIN, a whole turn round her (`spin`: the swept test is cut
+  // into pieces of at most a right angle, so a long frame never folds the circle back on itself); TWIST, both ends whipping across
+  // the front at once (`pair`: the mirrored end, as the daggers' X), so a foe dead ahead takes both; SLAM, the overhead blow brought
+  // down on what is in front, which rings the Keynote when awakened. `share` is each step's share of a hit (tuned against the Iron
+  // Fists and the Verge Cleaver by measurement: tests/rampart-staff.test.ts).
+  'rampart-staff': Object.freeze({
+    hilt: .15, bubble: .5, foePad: .1, bufferMs: 160, lungeFrom: .4, lungeStop: .8, lungeCone: .5, knockback: .2, extraShare: 3.05, // the mean of the steps' shares (the twist counted twice: both ends)
+    steps: Object.freeze([
+      Object.freeze({ name: 'spin', spin: true, windupMs: 140, holdMs: 20, activeMs: 200, hitStopMs: 40, followEndMs: 420, chainMs: 380, recoveryMs: 560, lunge: .1, from: -175, to: 185, cock: -30, overshoot: 30, share: 2.5 }),
+      Object.freeze({ name: 'twist', pair: true, side: 0, windupMs: 120, holdMs: 10, activeMs: 100, hitStopMs: 40, followEndMs: 300, chainMs: 320, recoveryMs: 470, lunge: .2, from: 80, to: -20, cock: 25, overshoot: -18, share: 1.45 }),
+      Object.freeze({ name: 'slam', windupMs: 300, holdMs: 70, activeMs: 90, hitStopMs: 100, followEndMs: 520, chainMs: 560, recoveryMs: 760, lunge: .35, from: -55, to: 55, cock: -20, overshoot: 15, share: 3.8 }),
+    ]),
+  }),
 });
 // Where each weapon's Close View pose keys sit (its own pose's progress 0..1 at the end of the wind-up, of the active window
 // and of the follow-through); the weapon's pose is driven through these by the swing clock. Presentation only.
@@ -158,6 +171,13 @@ export function circleTouchesSector(px, py, r, cx, cy, rIn, rOut, a0, a1) {
   const rel = rho > 1e-9 ? Math.abs(wrap(Math.atan2(dy, dx) - mid)) : 0;
   if (rel <= half) return Math.max(0, rIn - rho, rho - rOut) <= r;
   return segmentDistance(dx, dy, a0, rIn, rOut) <= r || segmentDistance(dx, dy, a0 + span, rIn, rOut) <= r;
+}
+// A spin step's swept test (PRIMARY_SWINGS 'rampart-staff' spin): the sector from a0 to a1 (radians, unwrapped: a1 - a0 may pass
+// a half turn in one long frame) tested in pieces of at most a right angle, so circleTouchesSector's wrap never folds it.
+export function circleTouchesArc(px, py, r, cx, cy, rIn, rOut, a0, a1) {
+  const span = a1 - a0, n = Math.max(1, Math.min(8, Math.ceil(Math.abs(span) / (Math.PI / 2))));
+  for (let i = 0; i < n; i++) if (circleTouchesSector(px, py, r, cx, cy, rIn, rOut, a0 + span * i / n, a0 + span * (i + 1) / n)) return true;
+  return false;
 }
 // Exact: does a circle (px, py, r) touch the segment (ax, ay)-(bx, by)? (A thrust's swept capsule: the segment the tip
 // crossed, with the capsule's width added to r by the caller.)

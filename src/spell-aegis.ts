@@ -14,6 +14,7 @@ import { POWER_AEGIS, powerAegisOn } from "./hit-cast-passives.ts";
 import { ATTACK_MODULES, staggerClass } from "./monster-pack.ts";
 import { unharmablePerson } from "./townsfolk.ts";
 import { moonbeamCounterOpen } from "./moonbeam.ts";
+import { riposteOpen } from "./rampart-staff.ts"; // the Rampart Staff's Riposte (2026-12-18): a perfect guard without the reflect
 import { gourdPerfectOpen } from "./benders-gourd.ts"; // the Bender's Gourd's ward: a perfect parry without the reflect (2026-12-08)
 
 // Power Aegis (parryBlow): how a blow reached the Wayfarer. A creature's own blow (the parry may stagger it), and a pack
@@ -68,6 +69,7 @@ export function parryBlow(game, foe, now = game.lastUpdateNow || 0, carried = 0,
   if (!(now < (game.aegisPerfectUntil || 0)) || !(now < (game.aegisUntil || 0))) { // not the Aegis's window: the Bender's Gourd's ward may parry it (no reflect)
     const moonSource = body || (shot ? game.shotOwner(shot) : null);
     if (moonbeamCounterOpen(game, now, true) && !game.aegisGrab(moonSource, attack, now)) { game._parryHit = true; game._moonbeamParry = true; if (moonSource && !game._parryFoe) game._parryFoe = moonSource; return true; }
+    if (riposteOpen(game) && !game.aegisGrab(body, attack, now)) { game._parryHit = true; game._rampartParry = true; if (body && how & PARRY_STRIKE && !game._parryFoe) game._parryFoe = body; return true; } // rampart-staff.ts: the Ironwood Guard's Riposte window (a parried shot is swallowed, never turned)
     if (!gourdPerfectOpen(game, now) || game.aegisGrab(body, attack, now)) return false;
     game._parryHit = true; game._gourdParry = true;
     if (body && how & PARRY_STRIKE && !game._parryFoe) game._parryFoe = body; // the stagger (benders-gourd.ts gourdPerfectParry)
