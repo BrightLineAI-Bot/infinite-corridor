@@ -6,6 +6,20 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Release 1333 — Thunderbelly and the Aeromantle
+
+Tim, 2026-12-18/19: a big whale that is a blimp ("rockets that come out of a bay... a bomb... mushroom cloud... two machine guns"), a great well-articulated octopus that "can fly like a hot air balloon... be in the water or wriggle across the land" with a laser tentacle; about the Foundry Bailiffs' strength, as rare as a world beast, met on explored ground too; two separate creatures that sometimes come together (released from the hatch, called in, or fighting each other); Echoes for hybrid builds; their own music.
+
+**CODE:** `sky-whale.ts` (power 2.2× the Stalker's health, the moves including the two-pass Strafing Run, the Hushfall, the steam valve, `SKY_WHALE_PAIRINGS`/salvage, `PAYLOAD_BAY`), `sky-whale-moves.ts` (`whaleFrame`, rival/hatch/call hooks), `sky-whale-hooks.ts` (`skyWhaleEngaged`, `skySeaTune`/`skySeaTick` for the pairings), `sky-whale-echo.ts`, `sky-whale-rig.ts` (one ribbed hull, fan and cross tail, two fixed eyes), `sky-whale-render.ts`, `close-view-beast-sky-whale.ts` (38 bones). `great-octopus.ts` (`OCTO_POWER` 2.2×, 18 moves by medium plus the Siphon Jet, `OCTO_GROUND`, `OCTO_PAIRING` as `SKY_SEA_PAIRING`, `ensureOctopusState`, `EIGHT_MINDS`), `octopus-moves.ts`, `octopus-hooks.ts`, `octopus-rig.ts` (one ring wave), `octopus-render.ts`, `close-view-beast-octopus.ts` (40 bones, swept arms). `world-beasts.ts` rows with chance 0 and `POOL_LATE` [skyWhale, greatOctopus]; `game.ts` `skyWhaleOutOfReach` gates twelve area blows; `items.ts` `eightMindsRanks`. Music: `soundtrack-songs.ts` The Bombardier's March, Ink and Ether (sea/aloft forms), Brass and Brine, `STINGERS.hushfall`; `soundtrack-director.ts` `SKY_SEA_MUSIC` and the duet as boss `skySeaDuet`. Tests: sky-whale, great-octopus, sky-and-sea, sky-sea-music, plus +2 `.at(-N)` shifts and list/count edits in existing beast, aperture, echo, marine and soundtrack tests.
+
+**BOUNDARY:** additive at schema 14 (`save.worldBeasts.*`, `save.greatOctopus`, Echoes). Both are late pool members: no section an older beast would claim changes hands unless one of them takes it; no generated ground changes. Neither reaches the Questing Beast's health, damage or attack rate. Every blow is telegraphed and capped; rivals hold each other above a floor so the kill is the Wayfarer's; allies never strike each other; rewards and Echoes pay once. Pools are fixed, no per-frame allocation, no `Math.random`; Close View within 40 bones and 5000/3000/1200. All names, designs and music are original.
+
+## Release 1332 — Flame clones read the hero's vertex data at its width
+
+**CODE:** `src/fire-clone-hero.ts` binds the hero's static buffer (`a_uv` at 0, `a_layer` at 8) with stride `HERO_STATIC_FLOATS * 4`, imported from `close-view-hero-gl.ts`, instead of a literal 16. Release 1331 made that buffer 7 floats a vertex (`a_bind`); the pre-publish review of r1324 to r1331 found the clones still reading it at 4. `tests/fire-clone-stride.test.ts` ties the two.
+
+**BOUNDARY:** Presentation only (the Fire Lord's Close View flame clones on WebGL2). No save, simulation, Standard View or fallback change.
+
 ## Release 1331 — The Ascetic's body, refined
 
 Tim, 2026-12-18: "six visual passes of the wretched body... just wearing a loincloth... a band across their breasts if they're a woman, and just bare chest if they're a man".

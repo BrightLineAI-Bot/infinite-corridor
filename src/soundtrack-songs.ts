@@ -1249,6 +1249,98 @@ BOSS_SONGS.borrowedSkin = {
   dark: { shade: .4, sub: .7, shadow: [3], sag: .3, skip: .15, vowel: "oo" },
   mix: { bed: .8, groove: .9, motion: .75, lead: .85 }, echo: .5, reverb: .6,
 };
+// Thunderbelly, the bombardier whale (Tim, 2026-12-18: bombastic, a bit scary and a bit whimsical, a Jules Verne-era adventure, "fear of the
+// unknown, but a bold sense of adventure"). It and the Aeromantle's theme keep the ids their placeholders had (ballastAndThunder,
+// farAboveTheTide), so BOSS_THEMES and saved references stay as they were; only the music, titles and notes are new. G Dorian, a heavy, slow-swaying march. Horns in a low brass choir step out a dotted call, a
+// harpsichord ticks under it like the engine room, choir and strings swell together, and timpani and toms tramp the downbeats. Overt: a
+// low rumble like engines in cloud, a heartbeat thud on the bar, and every second phrase the score drops out for a beat before it lands,
+// the way a stick of bombs does. The Hushfall great bomb brings its own swell (STINGERS.hushfall, soundtrack-director.ts SKY_SEA_MUSIC).
+BOSS_SONGS.ballastAndThunder = {
+  id: "ballastAndThunder", name: "The Bombardier's March", mood: "heavy and swaying, a brass-bellied airship marching across the sky",
+  bpm: 66, swing: .18, root: 55, mode: "dorian", leadOct: 0, pedal: true, boss: true, intensityFloor: .45,
+  pad: "both", arp: "harpsichord", leads: ["horn", "horn", "strings", "choir"], arpOct: 1,
+  chords: ["1", "7", "4", "1", "3", "4", "7", "5:sus4"],
+  bass: { calm: [[0, "R", 8], [8, "5", 8]], combat: [[0, "R", 3], [3, "R", 1], [4, "5", 4], [8, "R", 3], [11, "R", 1], [12, "5", 2], [14, "8", 2]] },
+  drums: { calm: { timp: "X.......x.......", frame: "........o......." }, combat: { timp: "X.......X.......", frame: "x..xx...x..xx...", tom: "......o.......o." }, drive: { timp: "X...X...X..xX...", tom: "..o...o...o.x.xx", frame: "x..xx..xx..xx..x" } },
+  arps: { calm: "0.......2.......", busy: "0..1..2.0..1..2." },
+  motifs: {
+    a: [[0, 0, 6], [6, 0, 2], [8, 4, 6], [14, 2, 2], [16, 1, 6], [22, 3, 2], [24, 6, 8]],
+    a2: [[0, 3, 6], [6, 3, 2], [8, 7, 6], [14, 5, 2], [16, 4, 4], [20, 2, 2], [22, 1, 2], [24, 0, 8]],
+    b: [[0, 4, 4], [4, 6, 2], [6, 4, 2], [8, 2, 6], [14, 1, 2], [16, 3, 6], [22, 5, 2], [24, 7, 8]],
+    c: [[0, 8, 4], [4, 6, 2], [6, 5, 2], [8, 6, 6], [14, 4, 2], [16, 4, 8], [24, 8, 4], [28, 7, 4]],
+    c2: [[0, 8, 4], [4, 6, 2], [6, 5, 2], [8, 6, 4], [12, 10, 2], [14, 8, 2], [16, 7, 4], [20, 4, 4], [24, 4, 8]],
+  },
+  forms: [["a", "a2", "b", "c"], ["a", "a2", "b", "c2"]],
+  leadPlan: [1, 1, 0, 1],
+  dark: { shade: .3, sub: .8, rumble: .5, heart: .6, drop: 2 },
+  mix: { bed: .9, groove: .95, motion: .55, lead: .95 }, echo: .35, reverb: .65,
+};
+// The Aeromantle (Tim, 2026-12-18: the same brief; "slithering, eerie and grand"): C# Phrygian. Low strings churn a 3+3+2 figure, a cello
+// crawls the melody up and down by half and whole steps, the choir and a trembling string pad open out grandly over it, and a dulcimer
+// turns like water. Understated: a shadow a half-step over each chord, two drone voices beating, held notes that sag, an "oh" choir.
+// Its medium colours it (BOSS_THEMES "greatOctopus:sea" and "greatOctopus:sky", the same lines rescored): in the sea a deeper, wetter
+// form; aloft a lighter one, bells and celesta, the strings trembling faster, like a balloon in thin air.
+BOSS_SONGS.farAboveTheTide = {
+  id: "farAboveTheTide", name: "Ink and Ether", mood: "slithering and grand, something vast and many-armed coming up out of the unknown",
+  bpm: 68, swing: .08, root: 49, mode: "phrygian", leadOct: 0, pedal: true, boss: true, intensityFloor: .45, tremolo: 6,
+  pad: "strings", arp: "dulcimer", leads: ["cello", "strings", "choir", "cello"], arpOct: 0,
+  chords: ["1", "2", "1", "7", "6", "4", "2", "1:sus4"],
+  bass: { calm: [[0, "R", 12], [12, "5", 4]], combat: [[0, "R", 2], [2, "R", 1], [3, "5", 1], [4, "R", 2], [6, "8", 2], [8, "R", 2], [10, "R", 1], [11, "5", 1], [12, "7", 2], [14, "5", 2]] },
+  drums: { calm: { timp: "X..............." }, combat: { frame: "X..x..x...x..x..", tom: "......o.......o.", timp: "X..............." }, drive: { frame: "X..x..x.X..x..x.", tom: "..o..o..o..o..oo", timp: "X.......X......." } },
+  arps: { calm: "0..1..2..1..0...", busy: "0.1.2.1.0.1.2.3." },
+  motifs: {
+    a: [[0, 0, 6], [6, 1, 2], [8, 2, 6], [14, 1, 2], [16, 1, 4], [20, 3, 2], [22, 2, 2], [24, 1, 8]],
+    a2: [[0, 4, 6], [6, 3, 2], [8, 2, 4], [12, 1, 2], [14, 0, 2], [16, -1, 6], [22, 0, 2], [24, 1, 8]],
+    b: [[0, 5, 6], [6, 6, 2], [8, 7, 6], [14, 6, 2], [16, 5, 4], [20, 4, 2], [22, 3, 2], [24, 3, 8]],
+    c: [[0, 3, 4], [4, 2, 2], [6, 1, 2], [8, 1, 6], [14, 0, 2], [16, 0, 8], [24, -1, 2], [26, 0, 6]],
+    c2: [[0, 5, 4], [4, 3, 4], [8, 1, 8], [16, 4, 4], [20, 3, 4], [24, 0, 8]],
+  },
+  forms: [["a", "a2", "b", "c"], ["a", "a2", "b", "c2"]],
+  leadPlan: [1, 1, 0, 1],
+  dark: { shade: .45, sub: .85, shadow: [1], beat: .7, sag: .3, vowel: "oh" },
+  mix: { bed: .9, groove: .85, motion: .6, lead: .9 }, echo: .4, reverb: .7,
+};
+// The Aeromantle in the sea: the same lines, deeper and wetter; the cello and choir trade the tune, the dulcimer slower, a long echo.
+BOSS_SONGS.farAboveTheTideSea = {
+  ...BOSS_SONGS.farAboveTheTide, id: "farAboveTheTideSea", name: "Ink and Ether (Undertow)", variantOf: "farAboveTheTide",
+  mood: "slithering and grand, a shape moving under the water", leads: ["cello", "choir", "cello", "strings"], tremolo: 4.5,
+  arps: { calm: "0.....1.....2...", busy: "0..1..2..1..0.2." },
+  dark: { shade: .5, sub: .9, shadow: [1], beat: .9, sag: .35, vowel: "oo" },
+  mix: { bed: .95, groove: .8, motion: .55, lead: .85 }, echo: .6, reverb: .8,
+};
+// The Aeromantle aloft: the same lines, lighter; strings and choir carry the tune, a celesta glints, bells for the dulcimer, the strings
+// trembling faster.
+BOSS_SONGS.farAboveTheTideAloft = {
+  ...BOSS_SONGS.farAboveTheTide, id: "farAboveTheTideAloft", name: "Ink and Ether (Aloft)", variantOf: "farAboveTheTide",
+  mood: "slithering and grand, a great soft shape drifting overhead", leads: ["strings", "choir", "strings", "celesta"], tremolo: 9,
+  arp: "bell", arpOct: 1, leadOct: 1,
+  dark: { shade: .35, sub: .7, shadow: [1], beat: .5, sag: .25, vowel: "oh" },
+  mix: { bed: .8, groove: .7, motion: .7, lead: .9 }, echo: .5, reverb: .85,
+};
+// Both at once (Tim, 2026-12-18: a duet for when they appear together, released from the bay, called in or as rivals): E Dorian, the
+// march and the slither in one. Each two bars is a dotted brass call (the whale's) answered by a crawling half-step figure (the
+// octopus's); horn and cello hand the tune back and forth, the choir and trembling strings hold both, the harpsichord ticks and the
+// timpani tramp. Overt: the rumble, the heartbeat and the drop of the march.
+BOSS_SONGS.brassAndBrine = {
+  id: "brassAndBrine", name: "Brass and Brine", mood: "bombastic and uncanny, an airship and a sea monster filling the same sky",
+  bpm: 72, swing: .12, root: 52, mode: "dorian", leadOct: 0, pedal: true, boss: true, intensityFloor: .5, tremolo: 7,
+  pad: "both", arp: "harpsichord", leads: ["horn", "cello", "horn", "strings"], arpOct: 1,
+  chords: ["1", "4", "7", "1", "3", "2", "4", "5:sus4"],
+  bass: { calm: [[0, "R", 8], [8, "5", 8]], combat: [[0, "R", 3], [3, "R", 1], [4, "5", 2], [6, "8", 2], [8, "R", 3], [11, "R", 1], [12, "5", 2], [14, "7", 2]] },
+  drums: { calm: { timp: "X.......x......." }, combat: { timp: "X.......X.......", frame: "x..xx..xx..xx...", tom: "......o.......o." }, drive: { timp: "X...X...X..xX...", tom: "..o..o..o..o.oxx", frame: "x..xx..xx..xx..x" } },
+  arps: { calm: "0...1...2...1...", busy: "0..1..2.0.1.2.1." },
+  motifs: {
+    a: [[0, 0, 6], [6, 0, 2], [8, 4, 6], [14, 2, 2], [16, 3, 6], [22, 4, 1], [23, 3, 1], [24, 5, 8]],
+    a2: [[0, 6, 6], [6, 6, 2], [8, 8, 6], [14, 6, 2], [16, 4, 6], [22, 3, 1], [23, 2, 1], [24, 0, 8]],
+    b: [[0, 2, 4], [4, 3, 2], [6, 4, 2], [8, 6, 6], [14, 5, 2], [16, 5, 6], [22, 4, 1], [23, 3, 1], [24, 1, 8]],
+    c: [[0, 3, 6], [6, 3, 2], [8, 7, 6], [14, 5, 2], [16, 4, 8], [24, 8, 4], [28, 7, 4]],
+    c2: [[0, 7, 4], [4, 5, 4], [8, 3, 6], [14, 2, 1], [15, 3, 1], [16, 4, 4], [20, 4, 4], [24, 4, 8]],
+  },
+  forms: [["a", "a2", "b", "c"], ["a", "a2", "b", "c2"]],
+  leadPlan: [1, 1, 0, 1],
+  dark: { shade: .35, sub: .85, rumble: .55, heart: .5, drop: 2 },
+  mix: { bed: .9, groove: .95, motion: .6, lead: .95 }, echo: .4, reverb: .7,
+};
 Object.assign(SONGS, BOSS_SONGS);
 
 // ---- Encounter themes (Tim, 2026-12-17: "Music. They can have their own donkey Kong esque theme"; then "make the lemur theme more...
@@ -1388,6 +1480,13 @@ export const STINGERS = {
   region: { bpm: 66, mode: "dorian", events: [
     [0, "drone", -14, 4, .8], [0, "strings", [-7, -4, -3], 4, .7],
     [0, "celesta", 4, 1, .75], [1, "celesta", 5, .5, .7], [1.5, "celesta", 4, .5, .7], [2, "celesta", 2, 2, .75],
+  ] },
+  // The Hushfall (Thunderbelly's great bomb, from its tell): the score ducks and swells; a drone, rising strings, a timpani roll that
+  // gathers, a choir and a horn climbing, then one great timpani stroke as it lands.
+  hushfall: { bpm: 66, mode: "dorian", events: [
+    [0, "drone", -14, 5, .9], [0, "strings", [-7, -5, -3], 2.5, .55], [0, "timp", -14, 1.5, .6],
+    [1.5, "timp", -14, .25, .5], [1.75, "timp", -14, .25, .6], [2, "timp", -14, .25, .7], [2.25, "timp", -14, .25, .8], [2.5, "timp", -14, .25, .9],
+    [2, "choir", [-5, -3, 0], 2.5, .8], [2, "horn", -3, 1, .8], [3, "horn", -1, .5, .85], [3.5, "horn", 0, 1, .9], [4.5, "timp", -14, 1.5, 1],
   ] },
   // The Wayfarer dies: a cello falls through the scale over a darkening choir.
   death: { bpm: 56, mode: "aeolian", events: [
@@ -1581,6 +1680,16 @@ export const LINER_NOTES = [
     story: "A second sun has come down to hunt. Horns call proudly over a bright open choir, the lute flickers like flares, and the timpani pace like a great cat's tread. Under the brightness something grinds, like heat you cannot look at, and before each cadence the music goes out for two beats, the way its light does." },
   { id: "borrowedSkin", beast: "The Mimic Eye", title: "Borrowed Skin", moment: "The Mimic Eye standing up out of the colours of the ground", feel: "urgent", menace: "understated",
     story: "Quick and sidelong. A harpsichord pattern that never sits still, and a celesta and a flute that answer each phrase a beat late, as if copying it. Under them a choir hums darker than it should, held notes slip a little out of true, and now and then a beat of the drum is simply missing, the way something is missing from a patch of ground you have looked at too long." },
+  { id: "ballastAndThunder", beast: "Thunderbelly", title: "The Bombardier's March", moment: "Thunderbelly's shadow sliding over the ground, its bay doors opening", feel: "awe", menace: "overt",
+    story: "A brass-bellied airship the size of a hall, marching across the sky as if it owned it. Low horns step out a proud, dotted call, a harpsichord ticks underneath like the engine room, and choir and strings swell together while the timpani tramp. Under the pomp something rumbles like engines in cloud, and every so often the music drops out for a beat before it lands, the way a stick of bombs does. When the great bomb falls, everything swells and holds its breath." },
+  { id: "farAboveTheTide", beast: "The Aeromantle", title: "Ink and Ether", moment: "The great octopus crawling up out of the unknown", feel: "awe", menace: "understated",
+    story: "Something vast and many-armed, and nobody's map has it. Low strings churn in an uneven three-three-two, a cello crawls the tune up and down by half steps, and a choir and a trembling string pad open out grandly above it. A note always hides a half step above each chord, two low voices beat slowly against each other, and the long notes sag, as if the music cannot quite keep its shape." },
+  { id: "farAboveTheTideSea", beast: "The Aeromantle", title: "Ink and Ether (Undertow)", moment: "The Aeromantle swimming, a shape under the water", feel: "awe", menace: "understated",
+    story: "Ink and Ether gone under: the same crawling lines, deeper and wetter, cello and a darker choir trading the tune, the dulcimer slowed to a drip and every note trailing a long echo, as if heard through the water." },
+  { id: "farAboveTheTideAloft", beast: "The Aeromantle", title: "Ink and Ether (Aloft)", moment: "The Aeromantle filling its mantle and lifting off like a balloon", feel: "awe", menace: "understated",
+    story: "Ink and Ether in the air: the same lines, lighter and stranger, strings and choir carrying the tune, a celesta glinting, bells in place of the dulcimer and the strings trembling faster, like a great soft shape drifting overhead where it has no business being." },
+  { id: "brassAndBrine", beast: "Thunderbelly and the Aeromantle", title: "Brass and Brine", moment: "The whale and the great octopus in the same sky, together or at war", feel: "awe", menace: "overt",
+    story: "An airship and a sea monster filling the same sky. Every phrase is a proud dotted brass call from the March answered by a crawling half-step figure from Ink and Ether; horn and cello hand the tune back and forth while the choir and trembling strings hold them both, the harpsichord ticks and the timpani tramp. The engines rumble underneath, and now and then the whole thing drops for a beat before it lands." },
   // Encounter themes (ENCOUNTER_SONGS): a creature group's own grooves; `troupe` names it, and they have no menace tier.
   { id: "ringtailRumpus", troupe: "The lemur troupe", title: "Ringtail Rumpus", moment: "A lemur troupe bounding round the Wayfarer", feel: "urgent",
     story: "A troupe that cannot sit still. A struck marimba calls a hopping phrase up high and a dulcimer tumbles the answer back home; a horn takes the middle section. The bass jumps its octaves in quick eighths under a rattling shaker and an offbeat wood block, swung so the beat seems to skip from branch to branch. When the troupe only wants to sit with you it drops to a marimba and a soft rattle." },

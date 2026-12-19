@@ -1,3 +1,4 @@
+import { EIGHT_MINDS } from './great-octopus.ts'; // the Aeromantle's Echo, Eight Minds (Tim, 2026-12-18)
 import{normalizeSockets}from'./glyphs.ts';
 import{rng,pick}from'./random.ts';
 import{CARBINE,TOOL_RANGE}from'./tool-forms.ts';
@@ -228,7 +229,12 @@ const BLEND_STAT_NAMES=Object.freeze({vigor:'Vigor',resolve:'Resolve'});
 export const BLEND_MASTERY=Object.freeze({'might+stamina':.5,'vigor+might':.25});
 export const scalingStats=(scaling)=>SCALING_BLENDS[scaling]?Object.keys(SCALING_BLENDS[scaling]):SCALING_STATS[scaling]?[scaling]:[];
 // The ranks a scaling reads (`rank(save, statName)` the save's rank of a stat name), or null when it names no stat. No allocation.
-export function scalingRanks(scaling,rank,save){const b=SCALING_BLENDS[scaling];if(b){let n=1;for(const k in b)n+=b[k]*(rank(save,SCALING_STATS[k]||BLEND_STAT_NAMES[k])-1);return n}return SCALING_STATS[scaling]?rank(save,SCALING_STATS[scaling]):null}
+export function scalingRanks(scaling,rank,save){const b=SCALING_BLENDS[scaling];if(b){let n=1;for(const k in b)n+=b[k]*(rank(save,SCALING_STATS[k]||BLEND_STAT_NAMES[k])-1);return eightMindsRanks(n,rank,save)}return SCALING_STATS[scaling]?eightMindsRanks(rank(save,SCALING_STATS[scaling]),rank,save):null}
+// Eight Minds, the Aeromantle's Echo (Tim, 2026-12-18: hybrid builds; great-octopus.ts EIGHT_MINDS): while it is set, every weapon, tool and
+// skill that reads a stat also reads her HIGHEST of Might, Focus and Finesse at `share` of its per-rank value, when that beats the
+// piece's own: the larger of the two, never their sum. Capped at what the piece's own stat would read with every point she has put into
+// the three there (`cap`), so it rescues a hybrid and never outgrows a pure build. A piece that reads no stat is untouched. No allocation.
+export function eightMindsRanks(own,rank,save){const eq=save?.echoes?.equipped;if(!Array.isArray(eq)||!eq.includes(EIGHT_MINDS.id))return own;const m=rank(save,'Might'),f=rank(save,'Focus'),n=rank(save,'Finesse'),hi=Math.max(m,f,n),best=1+EIGHT_MINDS.share*(hi-1),cap=1+(m-1)+(f-1)+(n-1);return Math.max(own,Math.min(best,cap))}
 export const SPELLS={'cinder-dart':{id:'cinder-dart',name:'Cinder Dart',cooldown:2.5,lifetime:.8,radius:1.25,pulse:.4,damage:7,maxRange:6},'ember-ring':{id:'ember-ring',name:'Ember Ring',cooldown:6,lifetime:3,radius:2.35,pulse:.75,damage:5,maxRange:4.5},'grave-sun':{id:'grave-sun',name:'Grave Sun',cooldown:12,lifetime:4,radius:3.15,pulse:1,damage:11,maxRange:3.5},
  // Release 365: three spells from Infinite III (late-spells.ts). The Shadow Clone is not a field: `lifetime` is how long it lasts.
  'shadow-clone':{id:'shadow-clone',name:'Shadow Clone',cooldown:16,lifetime:12,radius:0,pulse:99,damage:0,maxRange:5,unlockTier:13,text:'Cast a shadow beside you that copies your swings and shots at half damage. Hold the button to send it farther, up to 5 tiles; cast again to step into it.'},
