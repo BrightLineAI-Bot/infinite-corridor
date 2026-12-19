@@ -1,31 +1,32 @@
 // The Arcanum (release 109; moved out of main.ts, code only): one shell (arcanumShell) for the Wayfarer, Spells and skills,
 // Glyphs, Echoes, the Lattice, Paths and the How-tos (menus phase 6). Game rules live in constellation.ts, glyphs.ts, echoes.ts
 // and their kin; the preset swap, stat allocation (game.allocate) and the compass pick from Paths (pathsCompass) stay outside.
-import { droneGate } from "./vehicle-gates.js?v=r1324-b52360d7f904";
-import { characterStats, syncCharacterStats, toughness, threatStep, threatMax, THREAT_SIGIL } from "./game.js?v=r1324-b52360d7f904";
-import { ESSENCE_WALK, essenceExempt, IMBUE, imbueAmount } from "./brawler-spells.js?v=r1324-b52360d7f904";
-import { wayfarerDamage, WAYFARER_DAMAGE } from "./combat.js?v=r1324-b52360d7f904";
-import { MONSTER_PACK } from "./monster-pack.js?v=r1324-b52360d7f904";
-import { APERTURE_SKILLS, apertureBand, SPELLS, spellOpen, skillRank, APERTURE_BANDS, SCALING_LABELS, scalingOf, scaledGearNames } from "./items.js?v=r1324-b52360d7f904";
-import { CRIPPLE_VORTEX, KNEECAPPER } from "./cripple-spells.js?v=r1324-b52360d7f904";
-import { EXPLORATION } from "./journey-start.js?v=r1324-b52360d7f904";
-import { pathsReason, bandOpensText, listenerGated, PATHS_WORDS, PATHS, pathsModel, pathsHeaderText } from "./paths.js?v=r1324-b52360d7f904";
-import { packDot, hintMode, clearPackDot } from "./hints.js?v=r1324-b52360d7f904";
-import { worldWithheld, MILESTONE_FOR, milestoneLine, featCount, WORLD_ROUTE_OF } from "./world-routes.js?v=r1324-b52360d7f904";
-import { storyWithheld } from "./quests.js?v=r1324-b52360d7f904";
-import { ensureTesseracts, TESSERACTS, setTesseract, tesseractClassText, tesseractLine, shatterTesseract } from "./tesseracts.js?v=r1324-b52360d7f904";
-import { GLYPHS, SPELL_SOCKETS, duplicateGlyphNotes, describeHost, LAYOUT_HOSTS, FIFTH_SOCKET, socketShown, socketOpen, saveGlyphLayout, applyGlyphLayout, socketGlyph, GLYPH_IDS, glyphFitsHost, glyphDustCost, craftGlyph, RESONANCES, TRIADS } from "./glyphs.js?v=r1324-b52360d7f904";
-import { notchesUsed, NOTCHES, ECHO_IDS, ECHOES, toggleEcho, toggleLatticeEcho } from "./echoes.js?v=r1324-b52360d7f904";
-import { ATTRIBUTES, ensureSlots, SLOTS, SLOT_ORDER, slotLabel, setSlot, PRESETS, LANTERN, lanternLit, slotToolName, slotted, slotTool, FRAME_TOOLS, activePairing, CASTABLES, PAIRINGS } from "./spell-slots.js?v=r1324-b52360d7f904";
-import { ALT_PASSIVES, NODE_EFFECTS, pointsFree, POINT_EVERY, BRANCH_IDS, BRANCHES, hasNode, WORLD_WAIT, branchCaps, learnRank, learnMod, capstoneOf, chooseCap, learnExtra, aerialDiscipline, learnAerialStep, altChosen, altOpen, toggleAlt, ALT_UNLOCK_TIER, respecCost, respec, passiveForm, toggleLatticePassive, latticePassiveGroups, PASSIVE_KEYS } from "./constellation.js?v=r1324-b52360d7f904";
-import { fieldForm, FIELD_KEYS, TOOL_FORM_KEYS } from "./lattice-fields.js?v=r1324-b52360d7f904";
-import { ensureLattice, latticeOpen, nextSlotCost, latticeCountLine, LATTICE_LORE, latticePassives, latticeEchoes, latticeSlots, TRANSIT_LATTICE, unlockSlot, KINDS as LATTICE_KINDS } from "./transit-lattice.js?v=r1324-b52360d7f904";
-import { journeyStats } from "./persistence.js?v=r1324-b52360d7f904";
-import { STATS } from "./types.js?v=r1324-b52360d7f904";
-import { compendium } from "./progression.js?v=r1324-b52360d7f904";
-import { arcanumTabs, arcanumHowtoGroups, wayfarerDials, menuNew, SLOT_DRAG, slotSwapPlan, slotDropIndex } from "./atlas-view.js?v=r1324-b52360d7f904";
-import { tabRowHints, menuTabs, rememberMenuTab, markSection, sectionHeadEl, infoFold, menuSound, newMark, seenNow, listSearch, menuAt } from "./menu-shell.js?v=r1324-b52360d7f904";
-// main.js?v=r1324-b52360d7f904's own names, and the other menus', bound once by main.ts (bindMenus), before any panel can open; all are
+import { droneGate } from "./vehicle-gates.js?v=r1332-d8ed5633b024";
+import { characterStats, syncCharacterStats, toughness, threatStep, threatMax, THREAT_SIGIL, DAMAGE_REDUCTION } from "./game.js?v=r1332-d8ed5633b024";
+import { ESSENCE_WALK, essenceExempt, IMBUE, imbueAmount } from "./brawler-spells.js?v=r1332-d8ed5633b024";
+import { wayfarerDamage, WAYFARER_DAMAGE } from "./combat.js?v=r1332-d8ed5633b024";
+import { MONSTER_PACK } from "./monster-pack.js?v=r1332-d8ed5633b024";
+import { APERTURE_SKILLS, apertureBand, SPELLS, spellOpen, skillRank, APERTURE_BANDS, SCALING_LABELS, scalingOf, scaledGearNames } from "./items.js?v=r1332-d8ed5633b024";
+import { CRIPPLE_VORTEX, KNEECAPPER } from "./cripple-spells.js?v=r1332-d8ed5633b024";
+import { EXPLORATION } from "./journey-start.js?v=r1332-d8ed5633b024";
+import { pathsReason, bandOpensText, listenerGated, PATHS_WORDS, PATHS, pathsModel, pathsHeaderText } from "./paths.js?v=r1332-d8ed5633b024";
+import { packDot, hintMode, clearPackDot } from "./hints.js?v=r1332-d8ed5633b024";
+import { worldWithheld, MILESTONE_FOR, milestoneLine, featCount, WORLD_ROUTE_OF } from "./world-routes.js?v=r1332-d8ed5633b024";
+import { storyWithheld } from "./quests.js?v=r1332-d8ed5633b024";
+import { ensureTesseracts, TESSERACTS, setTesseract, tesseractClassText, tesseractLine, shatterTesseract } from "./tesseracts.js?v=r1332-d8ed5633b024";
+import { GLYPHS, SPELL_SOCKETS, duplicateGlyphNotes, describeHost, LAYOUT_HOSTS, FIFTH_SOCKET, socketShown, socketOpen, saveGlyphLayout, applyGlyphLayout, socketGlyph, GLYPH_IDS, glyphFitsHost, glyphDustCost, craftGlyph, RESONANCES, TRIADS } from "./glyphs.js?v=r1332-d8ed5633b024";
+import { notchesUsed, NOTCHES, ECHO_IDS, ECHOES, toggleEcho, toggleLatticeEcho } from "./echoes.js?v=r1332-d8ed5633b024";
+import { ATTRIBUTES, ensureSlots, SLOTS, SLOT_ORDER, slotLabel, setSlot, PRESETS, LANTERN, lanternLit, slotToolName, slotted, slotTool, FRAME_TOOLS, activePairing, CASTABLES, PAIRINGS } from "./spell-slots.js?v=r1332-d8ed5633b024";
+import { ALT_PASSIVES, NODE_EFFECTS, pointsFree, POINT_EVERY, BRANCH_IDS, BRANCHES, hasNode, WORLD_WAIT, branchCaps, learnRank, learnMod, capstoneOf, chooseCap, learnExtra, aerialDiscipline, learnAerialStep, altChosen, altOpen, toggleAlt, ALT_UNLOCK_TIER, respecCost, respec, passiveForm, toggleLatticePassive, latticePassiveGroups, PASSIVE_KEYS } from "./constellation.js?v=r1332-d8ed5633b024";
+import { fieldForm, FIELD_KEYS, TOOL_FORM_KEYS } from "./lattice-fields.js?v=r1332-d8ed5633b024";
+import { NIMBUS, NIMBUS_WORDS, nimbusOwned, nimbusHeld, nimbusWear, nimbusSlot, nimbusOffered, nimbusText } from "./nimbus.js?v=r1332-d8ed5633b024"; import { drawNimbusIcon } from "./nimbus-view.js?v=r1332-d8ed5633b024"; // the Nimbus (2026-12-19): found in the world; its own slot on the Wayfarer page before the Lattice opens, a Lattice passive after
+import { ensureLattice, latticeOpen, nextSlotCost, latticeCountLine, LATTICE_LORE, latticePassives, latticeEchoes, latticeSlots, TRANSIT_LATTICE, unlockSlot, KINDS as LATTICE_KINDS } from "./transit-lattice.js?v=r1332-d8ed5633b024";
+import { journeyStats } from "./persistence.js?v=r1332-d8ed5633b024";
+import { STATS } from "./types.js?v=r1332-d8ed5633b024";
+import { compendium } from "./progression.js?v=r1332-d8ed5633b024";
+import { arcanumTabs, arcanumHowtoGroups, wayfarerDials, menuNew, SLOT_DRAG, slotSwapPlan, slotDropIndex } from "./atlas-view.js?v=r1332-d8ed5633b024";
+import { tabRowHints, menuTabs, rememberMenuTab, markSection, sectionHeadEl, infoFold, menuSound, newMark, seenNow, listSearch, menuAt } from "./menu-shell.js?v=r1332-d8ed5633b024";
+// main.js?v=r1332-d8ed5633b024's own names, and the other menus', bound once by main.ts (bindMenus), before any panel can open; all are
 // constants and functions that never change after load.
 let uiButton, swapPresetNow, ITEM_NAMES, pausePanel, body, panel, save, settings, game, persist, pauseForOverlay, resume,
   pathsCompass, openForge, closeWardrobe, openPack, openJournal;
@@ -46,7 +47,7 @@ function arcanumShell(tab,title,subtitle,fold=null){ // menus phase 2: `fold` [t
 pauseForOverlay();if(pausePanel.open)pausePanel.close();closeWardrobe();body.replaceChildren(sectionHeadEl('arcanum')); // menus phase 4: the hub's section; phase 5: the Arcanum by its own name again
  const h=el('h2','',title),sub=el('p','',subtitle),tabs=el('div','codex-tabs arc-subtabs section-tabs');
  const fresh={echoes:menuNew(save,'echoes').length>0,glyphs:menuNew(save,'glyphs').length>0}; // menus phase 7: a new Echo or glyph, not yet looked at
- for(const[id,label]of arcanumTabs({lattice:latticeOpen(save)})){const b=uiButton(label,()=>{({wayfarer:()=>openWayfarer(),paths:()=>openPaths(),constellation:()=>openSkills(arcanumAtShrine),glyphs:openGlyphs,echoes:openEchoes,lattice:openLattice,howto:()=>openHowtos()})[id]()});if(id===tab)b.setAttribute('aria-current','page');else newMark(b,fresh[id]);tabs.append(b)} // menus phase 6: no Lattice tab until it opens; phase 7: the tab ticks from main.js?v=r1324-b52360d7f904's one listener
+ for(const[id,label]of arcanumTabs({lattice:latticeOpen(save)})){const b=uiButton(label,()=>{({wayfarer:()=>openWayfarer(),paths:()=>openPaths(),constellation:()=>openSkills(arcanumAtShrine),glyphs:openGlyphs,echoes:openEchoes,lattice:openLattice,howto:()=>openHowtos()})[id]()});if(id===tab)b.setAttribute('aria-current','page');else newMark(b,fresh[id]);tabs.append(b)} // menus phase 6: no Lattice tab until it opens; phase 7: the tab ticks from main.js?v=r1332-d8ed5633b024's one listener
  markSection(panel,'arcanum',tab);rememberMenuTab('arcanum',tab);
  body.append(tabs,h,sub);tabRowHints(tabs); /* menus phase 4: the sub-tabs sit under the header, one sticky block, then the page's title */ /* menu phase 3: one sideways row, like the Pack's */if(fold)body.append(infoFold(fold[0],fold[1]));if(!panel.open)panel.showModal()}
 // Menus phase 4: the Arcanum from the hub, on its last tab (phase 6: the Wayfarer the first time; a remembered Lattice tab
@@ -67,7 +68,7 @@ const STAT_HELP={
  Finesse:"+3 maximum stamina per rank, and +2 damage per rank with Finesse gear.",
  Focus:"About +2.3 spell damage per rank, +1 to magic shots and +2 to Focus weapons.",
  Vigor:"+8 maximum health per rank.",
- Resolve:"+2% damage resistance per rank up to 45% in all; past 45% every rank (and more armor) still adds, with diminishing returns toward a 75% cap.",
+ Resolve:"+2% damage resistance per rank up to "+Math.round(DAMAGE_REDUCTION.soft*100)+"% in all; past "+Math.round(DAMAGE_REDUCTION.soft*100)+"% every rank (and more armor) still adds, with diminishing returns toward a "+Math.round(DAMAGE_REDUCTION.cap*100)+"% cap.", // the numbers are the curve's own (stages.ts DAMAGE_REDUCTION; Tim 2026-12-18: the text said 75%)
 };
 function openWayfarer(){
  const d=characterStats(save),pts=Math.max(0,Number(save.statPoints)||0),fmt=(v)=>(Number(v)||0).toLocaleString("en-US"),primary=save.equipment?.primary;
@@ -79,6 +80,9 @@ function openWayfarer(){
   weapon:primary?{name:primary.name,bonus:wayfarerDamage(d.weaponBonus),scaling:SCALING_LABELS[scalingOf(primary)]||'Might'}:null,reach:d.attackReach,speed:d.moveSpeed,
   threat:{step:threatStep(save),max:threatMax(save),damage:THREAT_SIGIL.damage,health:THREAT_SIGIL.health}})){const r=el('div','wf-dial');r.append(el('small','wf-dial-label',q.label),el('strong','wf-dial-value',q.value));if(q.note)r.append(el('small','wf-dial-note',q.note));dials.append(r)}
  body.append(dials);
+ if(nimbusOwned(save)){const on=nimbusHeld(save),lat=nimbusSlot(save)==='lattice',card=el('section','arc-branch wf-nimbus'),icon=nimbusIcon(); // the Nimbus (2026-12-19): its own slot (free) until the Lattice opens; then a Lattice passive, linked there
+  const b=lat?uiButton('Open the Lattice ›',()=>openLattice('passives')):uiButton(on?'Unequip':'Equip',()=>{game.message=nimbusWear(save,!on).message;syncCharacterStats(save);persist();openWayfarer()});
+  b.setAttribute('aria-pressed',String(on));b.className='ctl-go wf-nimbus-toggle';b.style.marginTop='8px';const head=el('strong','',`${NIMBUS_WORDS.card} · ${NIMBUS.name}`),state=el('em','arc-state',lat?(on?NIMBUS_WORDS.inLattice:NIMBUS_WORDS.notInLattice):on?'Equipped: you ride it':'Unequipped: you walk'),text=el('small','',nimbusText());head.style.display='block';state.style.display='block';state.style.minHeight='22px';text.style.display='block';text.style.clear='both';if(icon)card.append(icon);card.append(head,state,text,b);body.append(card)}
  body.append(el('h3','wf-head',pts?`Attributes · ${pts} to spend`:'Attributes'));
  for(const stat of STATS){const row=el('div','wf-stat'),v=Number(save.stats?.[stat])||1;row.append(el('strong','wf-stat-name',stat),el('span','wf-stat-value',String(v)),el('small','wf-stat-help',STAT_HELP[stat]));
   {const kind={Might:'might',Finesse:'stamina',Focus:'magic'}[stat],gear=kind?scaledGearNames(kind):[];if(gear.length){const fold=infoFold(`${gear.length} weapons and tools scale with ${stat}`,[gear.join(', ')+'.']);fold.classList.add('stat-gear');row.append(fold)}} // menus phase 2: the gear list behind a fold
@@ -103,7 +107,7 @@ function openHowtos(){
     d.append(q)}};
   if(howtoFolds.has(g.id)){d.open=true;fill()}d.addEventListener('toggle',()=>{if(d.open){howtoFolds.add(g.id);fill()}else howtoFolds.delete(g.id)});body.append(d)}
  if(!groups.length)body.append(el('p','arc-why','Nothing yet. What you learn appears here.'));
- const tome=uiButton("Reciter's Tome ›",()=>openJournal('taught'));tome.className='arc-tome';tome.dataset.cue='confirm'; /* menus phase 7: main.js?v=r1324-b52360d7f904's one listener confirms it */body.append(el('p','arc-hint howto-tome','Everything the Corridor taught you, with the Pace line and a page for each ability to try in the Training Yard, is in World → Lore.'),tome);
+ const tome=uiButton("Reciter's Tome ›",()=>openJournal('taught'));tome.className='arc-tome';tome.dataset.cue='confirm'; /* menus phase 7: main.js?v=r1332-d8ed5633b024's one listener confirms it */body.append(el('p','arc-hint howto-tome','Everything the Corridor taught you, with the Pace line and a page for each ability to try in the Training Yard, is in World → Lore.'),tome);
  arcanumFooter()}
 // Release 157: element badges and Active/Passive tags so it is clear what each entry is and what it touches.
 function elemBadge(attr){const a=ATTRIBUTES[attr],b=el('span','arc-elem',`${a.icon} ${a.name}`);b.style.setProperty('--elem',a.color);return b}
@@ -335,6 +339,8 @@ export function openEchoes(){const used=notchesUsed(save.echoes.equipped);if(!re
 // three views. Passives: the passive slots, then the choices folded by what they serve (each skill's modifier and capstones in
 // both forms, then Spells, Tools and General: what is always on), each fold saying how many of its passives are set. Echoes:
 // the Echo slots and Echoes. All: everything in one list, as before.
+// The Nimbus's drawn icon (nimbus-view.ts drawNimbusIcon), or null: a small canvas, drawn at twice its size.
+function nimbusIcon(){try{const cv=document.createElement('canvas');cv.width=cv.height=80;cv.className='arc-passive-icon';cv.setAttribute('aria-hidden','true');cv.style.cssText='width:40px;height:40px;float:left;margin:0 8px 4px 0';const x=cv.getContext?.('2d');if(!x)return null;x.scale(2,2);drawNimbusIcon(x,40);return cv}catch{return null}}
 const LATTICE_VIEWS=[['passives','Passives'],['echoes','Echoes'],['all','All']],latticeFolds=new Set();let latticeView='passives';
 function openLattice(view=latticeView){if(!latticeOpen(save))return openWayfarer(); // menus phase 6: no Lattice page (or tab) until it opens; Paths and the Tome say when
  latticeView=view;const L=ensureLattice(save),cost=nextSlotCost(save);
@@ -342,7 +348,7 @@ function openLattice(view=latticeView){if(!latticeOpen(save))return openWayfarer
  body.append(el('p','arc-lore',LATTICE_LORE));
  const views=el('div','codex-tabs arc-subtabs lattice-views');for(const[id,label]of LATTICE_VIEWS){const b=uiButton(label,()=>openLattice(id));if(id===view)b.setAttribute('aria-current','page');views.append(b)}body.append(views);
  const held=latticePassives(save),echoes=latticeEchoes(save),rerun=(r)=>{game.message=r.message;syncCharacterStats(save);persist();openLattice()};
- const passiveCard=(key,showUnknown)=>{const field=String(key).startsWith('field:'),f=field?fieldForm(key):passiveForm(key),on=held.includes(key);if(!f)return null;
+ const passiveCard=(key,showUnknown)=>{if(key===NIMBUS.key&&!nimbusOffered(save))return null; /* the Nimbus: offered only once found in the world */const field=String(key).startsWith('field:'),f=field?fieldForm(key):passiveForm(key),on=held.includes(key);if(!f)return null;
   const shut=!on&&worldWithheld(save,key),mile=shut&&MILESTONE_FOR[key];if(shut&&!mile)return null; // Phase 6: a reliquary's pick stays unnamed until found; a milestone's shows its count
   const known=!shut&&(field||hasNode(save,f.id));if(!known&&!showUnknown)return null;
   const working=!field&&f.alt===altChosen(save,f.id),c=el('button','arc-card'+(on?' on':'')+(known?'':' unknown'));c.type='button';

@@ -7,27 +7,29 @@
 // least FIELD.minLife s: Ember Ring, Grave Sun, Gravity Well, Stillpoint, the perfect Orbit Volley's vortex) and you are in
 // it while your centre is inside its radius. "A spell running" is any of your spells still in play: a field or a burst,
 // Aegis, Shadow Boxing, your Shadow Clone, or Orbit Volley's gathering orbs. Pure data and rules; game.ts applies them.
-import { latticePassives } from "./transit-lattice.js?v=r1324-b52360d7f904";
-import { SPELLS } from "./items.js?v=r1324-b52360d7f904"; // Aura Shards' text names the auras; read lazily (a getter)
-import { CRIPPLE_VORTEX } from "./cripple-spells.js?v=r1324-b52360d7f904"; // the Cripple Vortex aura's radius (Aura Shards)
-import { SUNBURST, CONTINUOUS_ASSAULT } from "./tool-forms.js?v=r1324-b52360d7f904";
-import { QUANDRIX } from "./quandrix-staff.js?v=r1324-b52360d7f904";
-import { WEAPON_ARTS } from "./weapon-arts.js?v=r1324-b52360d7f904";
-import { CYCLONE_HOLD } from "./brawler-spells.js?v=r1324-b52360d7f904"; // the held Cyclone Heel (2026-11-29); read lazily (the "ki-blast" text getter)
-import { BREACH } from "./drivers-whip.js?v=r1324-b52360d7f904"; // the Driver's Whip's art (2026-11-29)
-import { EXTINCTION } from "./extinction.js?v=r1324-b52360d7f904"; // Extinction, the Driver's Whip's passive (2026-12-12); read lazily (a getter)
-import { CRIPPLE } from "./cripple.js?v=r1324-b52360d7f904"; // the Cripple stack cap Extinction doubles
-import { SKY_HAMMER } from "./sky-hammer.js?v=r1324-b52360d7f904"; // the Sky Crash's art (2026-11-30)
-import { BROIL } from "./sentinel-rig.js?v=r1324-b52360d7f904";
-import { ARCHITECTS_COMPASS } from "./architects-compass.js?v=r1324-b52360d7f904"; // Earth Mother (2026-12-12): the Compass's passive
-import { GREATBOW } from "./greatbow.js?v=r1324-b52360d7f904";
-import { TREPHINING_BLADE } from "./trephining-blade.js?v=r1324-b52360d7f904"; // the Trephining Blade's two passives (2026-12-17); read lazily (getters) // the Greatbow's passive (2026-12-09)
-import { BENDERS_GOURD } from "./benders-gourd.js?v=r1324-b52360d7f904"; // the Bender's Gourd's passive (2026-12-08)
-import { PYROMANCER } from "./pyromancer.js?v=r1324-b52360d7f904";
-import { NIGHT_HAWK } from "./night-hawk.js?v=r1324-b52360d7f904"; // Night Hawk, the Fourfold Daggers' blackbird passive (2026-12-12); read lazily (a getter)
-import { MAGE_MASTER } from "./mage-master.js?v=r1324-b52360d7f904"; // Mage Master, the Salvage Blade's mage passive (2026-12-12); read lazily (a getter) // Pyromancer, the Verge Cleaver's fire passive (2026-12-12); read lazily (a getter)
-import { ATLAS } from "./atlas-stone.js?v=r1324-b52360d7f904"; // the Atlas Stone's art (2026-12-03) // the Sentinel Rig's art (2026-11-30)
-import { PASSIVE_TEXT, TEMPO, SHATTERPOINT, RAPID_RELOAD, POWER_AEGIS } from "./hit-cast-passives.js?v=r1324-b52360d7f904"; // Tim's on-hit and charge passives (2026-11-19)
+import { latticePassives } from "./transit-lattice.js?v=r1332-d8ed5633b024";
+import { SPELLS } from "./items.js?v=r1332-d8ed5633b024"; // Aura Shards' text names the auras; read lazily (a getter)
+import { CRIPPLE_VORTEX } from "./cripple-spells.js?v=r1332-d8ed5633b024"; // the Cripple Vortex aura's radius (Aura Shards)
+import { SUNBURST, CONTINUOUS_ASSAULT } from "./tool-forms.js?v=r1332-d8ed5633b024";
+import { QUANDRIX } from "./quandrix-staff.js?v=r1332-d8ed5633b024";
+import { WEAPON_ARTS } from "./weapon-arts.js?v=r1332-d8ed5633b024";
+import { CYCLONE_HOLD } from "./brawler-spells.js?v=r1332-d8ed5633b024"; // the held Cyclone Heel (2026-11-29); read lazily (the "ki-blast" text getter)
+import { BREACH } from "./drivers-whip.js?v=r1332-d8ed5633b024"; // the Driver's Whip's art (2026-11-29)
+import { EXTINCTION } from "./extinction.js?v=r1332-d8ed5633b024"; // Extinction, the Driver's Whip's passive (2026-12-12); read lazily (a getter)
+import { CRIPPLE } from "./cripple.js?v=r1332-d8ed5633b024"; // the Cripple stack cap Extinction doubles
+import { SKY_HAMMER } from "./sky-hammer.js?v=r1332-d8ed5633b024"; // the Sky Crash's art (2026-11-30)
+import { BROIL } from "./sentinel-rig.js?v=r1332-d8ed5633b024";
+import { ARCHITECTS_COMPASS } from "./architects-compass.js?v=r1332-d8ed5633b024"; // Earth Mother (2026-12-12): the Compass's passive
+import { GREATBOW } from "./greatbow.js?v=r1332-d8ed5633b024";
+import { RAMPART_STAFF } from "./rampart-staff.js?v=r1332-d8ed5633b024"; // the Rampart Staff's passive (2026-12-18); read lazily (a getter)
+import { TREPHINING_BLADE } from "./trephining-blade.js?v=r1332-d8ed5633b024"; // the Trephining Blade's two passives (2026-12-17); read lazily (getters) // the Greatbow's passive (2026-12-09)
+import { BENDERS_GOURD } from "./benders-gourd.js?v=r1332-d8ed5633b024"; // the Bender's Gourd's passive (2026-12-08)
+import { PYROMANCER } from "./pyromancer.js?v=r1332-d8ed5633b024";
+import { NIGHT_HAWK } from "./night-hawk.js?v=r1332-d8ed5633b024"; // Night Hawk, the Fourfold Daggers' blackbird passive (2026-12-12); read lazily (a getter)
+import { MAGE_MASTER } from "./mage-master.js?v=r1332-d8ed5633b024"; // Mage Master, the Salvage Blade's mage passive (2026-12-12); read lazily (a getter) // Pyromancer, the Verge Cleaver's fire passive (2026-12-12); read lazily (a getter)
+import { ATLAS } from "./atlas-stone.js?v=r1332-d8ed5633b024"; // the Atlas Stone's art (2026-12-03) // the Sentinel Rig's art (2026-11-30)
+import { PASSIVE_TEXT, TEMPO, SHATTERPOINT, RAPID_RELOAD, POWER_AEGIS } from "./hit-cast-passives.js?v=r1332-d8ed5633b024"; // Tim's on-hit and charge passives (2026-11-19)
+import { NIMBUS, nimbusText } from "./nimbus.js?v=r1332-d8ed5633b024"; // the Nimbus (Tim, 2026-12-18): ride a low cloud; read lazily (a getter)
 
 export const FIELD = { minLife: 1 };
 // Aura Shards (Tim, 2026-12-12: "Aura spells, the ones that live on you and work over time... linger, but they don't count as
@@ -63,7 +65,7 @@ export const LINGERING_NOTE = "(Ember Ring, Grave Sun, Gravity Well, Stillpoint,
 // Double Major (Tim, 2026-12-12: "If you have Double Major as a passive, you can have two skills active at the same time"): a
 // general Lattice passive (key field:double-major). Without it one Aperture skill holds at a time and a new one replaces it; with
 // it `maxActive` hold (the save keeps two slots: magicSkills.active, the newer, and magicSkills.active2, the older, so 2 is the
-// most it supports). The rules are constellation.js?v=r1324-b52360d7f904's (makeRoomForSkill, activeSkill, settleDoubleMajor).
+// most it supports). The rules are constellation.js?v=r1332-d8ed5633b024's (makeRoomForSkill, activeSkill, settleDoubleMajor).
 export const DOUBLE_MAJOR = Object.freeze({ id: "double-major", field: "field:double-major", name: "Double Major", maxActive: 2,
   text: "Two skills can be active at once. Using a third ends the older of the two, and its ending goes off as if its time had run out; set Double Major aside and the newer one ends." });
 export const FIELD_PASSIVES = {
@@ -80,6 +82,9 @@ export const FIELD_PASSIVES = {
   // Aura Shards (Tim, 2026-12-12; AURA_SHARDS above). A getter: the spell names are read from items.ts SPELLS when the text is.
   "aura-shards": { name: AURA_SHARDS.name, rules: AURA_SHARDS, get text() { return `Your auras (${auraNames()}) count as lingering spells while they last: centred on you, so you always stand inside them, and each counts as a spell running. Every passive that works inside or with your lingering spells works with them (Sanctum, Wellspring Ground, Charged Air, Spellblade); Drift Field has nothing to drag, as an aura already goes where you go.`; } },
   "double-major": { name: DOUBLE_MAJOR.name, text: DOUBLE_MAJOR.text, rules: DOUBLE_MAJOR }, // Double Major (2026-12-12): two skills at once
+  // The Nimbus (Tim, 2026-12-18; nimbus.ts NIMBUS): movement and the dodge, needing no spell; `general` puts it in the Lattice's
+  // General group (constellation.ts latticePassiveGroups), not under Spells.
+  nimbus: { name: NIMBUS.name, rules: NIMBUS, general: true, get text() { return nimbusText(); } },
 };
 // The auras' names, in AURA_SHARDS order ("A, B, C and D").
 export function auraNames() { const n = Object.keys(AURA_SHARDS.auras).map((id) => SPELLS[id]?.name || id); return n.length > 1 ? `${n.slice(0, -1).join(", ")} and ${n[n.length - 1]}` : n.join(""); }
@@ -137,9 +142,14 @@ TOOL_FORMS["martyrs-edge"] = { name: "Martyr's Edge", get text() { const T = TRE
   return `With the ${T.name}: the reins come off. Its blood costs no longer stop at ${Math.round(T.blood.floor * 100)}% of your health: they can kill you (the health bar flashes when your next cut would), and your swings always carry blood. Instead of going plain when you run low, the blade grows hungrier: no bonus above ${Math.round(M.none * 100)}% health, rising to +${Math.round(M.max * 100)}% damage at ${Math.round(M.full * 100)}% and below. Nothing with any other weapon.`; } };
 TOOL_FORMS["last-ember"] = { name: "Last Ember", get text() { const T = TREPHINING_BLADE;
   return `With the ${T.name}: below ${Math.round(T.lastEmber.below * 100)}% of your maximum health, Kindled Blood (the full charge) costs no health. Its cooldown still holds. Nothing with any other weapon.`; } };
+// The Rampart Staff's passive (Tim, 2026-12-18; rampart-staff.ts RAMPART_STAFF.tenet). A getter, as Martyr's Edge's.
+TOOL_FORMS.tenet = { name: "Tenet", get text() { const T = RAMPART_STAFF, N = T.tenet;
+  return `With the ${T.name}: Ballast holds up to ${N.max} (not ${T.ballast.max}), the Ironwood Guard's Riposte window is ${Math.round((N.widen - 1) * 100)}% longer, and the Psionic Shield starts refilling ${N.idle} s after a blow (not ${T.shield.idle} s). Nothing with any other weapon.`; } };
 // Rapid Reload (Tim, 2026-11-19; hit-cast-passives.ts RAPID_RELOAD): every charged release counts, whatever the tool or weapon.
 TOOL_FORMS["rapid-reload"] = { name: "Rapid Reload", text: PASSIVE_TEXT["rapid-reload"], rules: RAPID_RELOAD };
 export const FIELD_KEYS = Object.keys(FIELD_PASSIVES).map((id) => `field:${id}`);
+// The field passives that need no spell (FIELD_PASSIVES `general`): listed with the Lattice's General group, not its Spells group.
+export const GENERAL_FIELD_KEYS = Object.keys(FIELD_PASSIVES).filter((id) => FIELD_PASSIVES[id].general === true).map((id) => `field:${id}`);
 // Guiding Moonlight (Tim, 2026-12-09): the id `rephrase` is historical (the working name), kept because saves and lists store `field:rephrase`.
 TOOL_FORMS.rephrase = { name: "Guiding Moonlight", text: "With Moon Phase: rapier hits gather three piercing light daggers; charged moves release extra daggers, the counter calls six falling light swords, and the auger hunts longer. As Moonbeam, weaker copies of your crescents return. Copies generate no new copies or moon charge. Nothing with another weapon." };
 

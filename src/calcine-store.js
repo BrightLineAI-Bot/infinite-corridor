@@ -5,11 +5,11 @@
 // carried back to the Saggars, Dorcas fires a likeness from it at her hearth (save.calcine.likeness; worn, it changes nothing yet:
 // the patrols' zones are phase 2's). The seam: one rack holds a mould in the Wayfarer's shape, and nothing has ever set in it.
 //
-// Pure data and the store's ground (imports only random.ts, machine-homeworld.ts and calcine-slip.js?v=r1324-b52360d7f904's clearing helpers). The save,
-// the place, the compass and the Journal's lead are calcine.js?v=r1324-b52360d7f904's; the game's hooks calcine-run.js?v=r1324-b52360d7f904's; the drawings calcine-render.js?v=r1324-b52360d7f904's.
-import { hashSeed } from "./random.js?v=r1324-b52360d7f904";
-import { MACHINE_HOMEWORLD } from "./machine-homeworld.js?v=r1324-b52360d7f904";
-import { clearFormsInto, clearLanes } from "./calcine-slip.js?v=r1324-b52360d7f904";
+// Pure data and the store's ground (imports only random.ts, machine-homeworld.ts and calcine-slip.js?v=r1332-d8ed5633b024's clearing helpers). The save,
+// the place, the compass and the Journal's lead are calcine.js?v=r1332-d8ed5633b024's; the game's hooks calcine-run.js?v=r1332-d8ed5633b024's; the drawings calcine-render.js?v=r1332-d8ed5633b024's.
+import { hashSeed } from "./random.js?v=r1332-d8ed5633b024";
+import { MACHINE_HOMEWORLD } from "./machine-homeworld.js?v=r1332-d8ed5633b024";
+import { clearFormsInto, clearLanes } from "./calcine-slip.js?v=r1332-d8ed5633b024";
 
 export const PATTERN_STORE = {
   layout: 1, // the store's layout version (save.calcine.storeLayout pins it per journey)

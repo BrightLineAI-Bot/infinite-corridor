@@ -1,10 +1,11 @@
 // Data-only native geometry for Close View-visible companions and wandering speakers.
 // Admission, actor routing and lifecycle clocks remain with their existing production producers.
-import { ellipsoid, verticalLoft, curvedTube, membrane, part, block, MESH_FLOATS } from './close-view-mesh.js?v=r1324-b52360d7f904';
-import { DRIVERS_WHIP, WHIP_MOTION } from './drivers-whip.js?v=r1324-b52360d7f904';
-import { CLOUD_MODELS } from './cloudfront-view.js?v=r1324-b52360d7f904'; // the Cloudfront (2026-12-04): its clouds, bolts, arcs, rain, wave and clap
-import { GOURD_MODELS } from './benders-gourd-view.js?v=r1324-b52360d7f904'; // the Bender's Gourd (2026-12-08): slung on her back, its framed writing
-import { CLOSE_ARM_FRAMES as SENTINEL_ARM_FRAMES } from './sentinel-rig.js?v=r1324-b52360d7f904'; // the Sentinel Rig's authored arm angles // the whip's S (its steps' curl and its reach) and its Close View motion
+import { ellipsoid, verticalLoft, curvedTube, membrane, part, block, MESH_FLOATS } from './close-view-mesh.js?v=r1332-d8ed5633b024';
+import { DRIVERS_WHIP, WHIP_MOTION } from './drivers-whip.js?v=r1332-d8ed5633b024';
+import { NIMBUS_MODELS } from './nimbus-view.js?v=r1332-d8ed5633b024'; // the Nimbus (2026-12-18): the cloud she rides
+import { CLOUD_MODELS } from './cloudfront-view.js?v=r1332-d8ed5633b024'; // the Cloudfront (2026-12-04): its clouds, bolts, arcs, rain, wave and clap
+import { GOURD_MODELS } from './benders-gourd-view.js?v=r1332-d8ed5633b024'; // the Bender's Gourd (2026-12-08): slung on her back, its framed writing
+import { CLOSE_ARM_FRAMES as SENTINEL_ARM_FRAMES } from './sentinel-rig.js?v=r1332-d8ed5633b024'; // the Sentinel Rig's authored arm angles // the whip's S (its steps' curl and its reach) and its Close View motion
 
 const E6=ellipsoid(6,2),E8=ellipsoid(8,3);
 const tube=(points,color,swing,px,pz,sides=4)=>part(curvedTube(points,sides),0,0,0,1,1,1,color,swing,px,pz);
@@ -327,7 +328,7 @@ const atlasMeteor=[part(ellipsoid(6,3),0,0,.16,.16,.16,.16,AC.moon,0,0,.16,0,tru
 export const ATLAS_MODELS=Object.freeze({atlasStone0,atlasStone1,atlasStone2,atlasStone3,atlasStoneLit0,atlasStoneLit1,atlasStoneLit2,atlasStoneLit3,atlasMoon,atlasRings,atlasRingsB,atlasAura,atlasWeave,atlasRing,atlasRingThin,atlasRingFaint,atlasShard,atlasMeteor});
 export const ATLAS_TRIANGLES=Object.freeze(Object.fromEntries(Object.entries(ATLAS_MODELS).map(([k,parts])=>[k,parts.reduce((a,p)=>a+p.mesh.length/27,0)])));
 export const CLOSE_VIEW_EFFECT_MODELS=Object.freeze({hammerfallConjuration,infectorMite,whipLash,whipLashFore,whipLashBack,whipLash0,whipLash1,whipLashFore0,whipLashFore1,whipLashBack0,whipLashBack1,plagueMine,plagueTurret,striderRig,striderMech,striderDome,striderJet,
-  sentinelHarness,sentinelCannon,sentinelCannonFire,sentinelCannonStab,...RIG_ARMS,sentinelSlash,sentinelPulse,sentinelSpike,zipRocket,zipRocketFall,...SKY_EFFECT_MODELS,...ATLAS_MODELS,...CLOUD_MODELS,...GOURD_MODELS});
+  sentinelHarness,sentinelCannon,sentinelCannonFire,sentinelCannonStab,...RIG_ARMS,sentinelSlash,sentinelPulse,sentinelSpike,zipRocket,zipRocketFall,...SKY_EFFECT_MODELS,...ATLAS_MODELS,...CLOUD_MODELS,...GOURD_MODELS,...NIMBUS_MODELS});
 export const CLOSE_VIEW_COMPANION_MODELS=Object.freeze({corridorGolem,dungeonReciter,elderWanderer});
 export const CLOSE_VIEW_COMPANION_KINDS=Object.freeze(Object.keys(CLOSE_VIEW_COMPANION_MODELS));
 

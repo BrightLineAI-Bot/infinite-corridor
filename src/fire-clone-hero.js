@@ -10,7 +10,7 @@
 //   flickering up through her (value noise in world space, rising); an additive rim glow at her outline; the blade white-hot.
 // - She climbs out of the fire (the floor cuts her: below it is not drawn, its line glows), and at the end she burns away into
 //   embers (a smooth noise dissolve with a glowing edge).
-// - Round her, added in light (close-view.js?v=r1324-b52360d7f904's decal batch, depth-tested): a soft halo, flame tongues licking off her head and
+// - Round her, added in light (close-view.js?v=r1332-d8ed5633b024's decal batch, depth-tested): a soft halo, flame tongues licking off her head and
 //   shoulders, a pair of flame wings at her back (the decal kind 13, close-view-gl.ts) and rising embers; at the slam a white-hot
 //   flash and a burst of embers.
 //
@@ -21,9 +21,10 @@
 // upload a frame. Reduced motion and safe mode: the heat and the flames hold still, no embers drift (the leap is gameplay and
 // still drawn). Low tier: fewer re-poses, no halo, tongues or drifting embers (the wings and the slam's flash stay). Without the
 // hero model or its GPU program, close-view.ts draws the clone as before (the lit hammer-stomp model, close-view-models.ts).
-import { createHeroPoseState, createHeroFrame, sampleCloseViewHero } from './close-view-hero.js?v=r1324-b52360d7f904';
-import { bodyLook, heroGearSkin } from './cosmetics.js?v=r1324-b52360d7f904';
-import { writeCloseViewHeroEquipment, writeCloseViewHeroKit, MODEL_FLOATS, HERO_EQUIPMENT_MAX_TRIANGLES, HERO_KIT_MAX_TRIANGLES } from './close-view-models.js?v=r1324-b52360d7f904';
+import { createHeroPoseState, createHeroFrame, sampleCloseViewHero } from './close-view-hero.js?v=r1332-d8ed5633b024';
+import { HERO_STATIC_FLOATS } from './close-view-hero-gl.js?v=r1332-d8ed5633b024';
+import { bodyLook, heroGearSkin } from './cosmetics.js?v=r1332-d8ed5633b024';
+import { writeCloseViewHeroEquipment, writeCloseViewHeroKit, MODEL_FLOATS, HERO_EQUIPMENT_MAX_TRIANGLES, HERO_KIT_MAX_TRIANGLES } from './close-view-models.js?v=r1332-d8ed5633b024';
 
 const f = Object.freeze;
 export const FIRE_CLONE_HERO = f({
@@ -128,7 +129,7 @@ export function admitFireClone(pool, asset, spec, a, support, now, save) {
 
 // ---------------------------------------------------------------- round her: the halo, tongues, wings, embers and the flash
 // `D`: { card(X, Y, z0, z1, halfWidth, kind, alpha, param, light), vertex(X, Y, Z, lx, ly, kind, alpha, param, light), room(n),
-// rx, ry } in absolute world heights (close-view.js?v=r1324-b52360d7f904's decal batch; kinds: 3 flame, 6 ember, 9 halo, 11 tinted glow, 13 wing).
+// rx, ry } in absolute world heights (close-view.js?v=r1332-d8ed5633b024's decal batch; kinds: 3 flame, 6 ember, 9 halo, 11 tinted glow, 13 wing).
 // one corner of a wing's quad, turned `a` (cos ca, sin sa) in the camera's plane
 function wing(D, mx, my, mz, hw, hh, ca, sa, lx, ly, a, side, fl) { const u = lx * hw * ca - ly * hh * sa, w = lx * hw * sa + ly * hh * ca; D.vertex(mx + D.rx * u, my + D.ry * u, mz + w, lx, ly, 13, a, side, fl, true); }
 // a fixed table of hashes (each ember's place and pace): read, never computed a frame
@@ -211,7 +212,7 @@ export function disposeFireCloneGL(gl, s, destroyProgram = false) {
   if (destroyProgram && s.program?.p) gl.deleteProgram(s.program.p);
   s.body = s.extra = s.vaoBody = s.vaoExtra = s.indices = s.static = null; s.asset = null; s.ready = false;
 }
-// Buffers for `pool.asset`, the hero's index buffer shared (hero: close-view-hero-gl.js?v=r1324-b52360d7f904's state, prepared for the same asset).
+// Buffers for `pool.asset`, the hero's index buffer shared (hero: close-view-hero-gl.js?v=r1332-d8ed5633b024's state, prepared for the same asset).
 function prepare(gl, s, hero, asset) {
   if (!s || s.failed || !hero?.ready || hero.asset !== asset || !hero.indices || !hero.static || !hero.texture) return false;
   if (s.ready && s.asset === asset && s.indices === hero.indices && s.static === hero.static) return true;
@@ -221,7 +222,7 @@ function prepare(gl, s, hero, asset) {
     const A = s.program.A, at = (name) => (A[name] !== undefined && A[name] >= 0 ? A[name] : -1);
     gl.bindVertexArray(s.vaoBody); gl.bindBuffer(gl.ARRAY_BUFFER, s.body); gl.bufferData(gl.ARRAY_BUFFER, H.pool * asset.vertexCount * 6 * 4, gl.DYNAMIC_DRAW);
     for (const [n, o] of [['a_pos', 0], ['a_nrm', 12]]) { const k = at(n); if (k >= 0) { gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, 3, gl.FLOAT, false, 24, o); } }
-    gl.bindBuffer(gl.ARRAY_BUFFER, hero.static); for (const [n, z, o] of [['a_uv', 2, 0], ['a_layer', 1, 8]]) { const k = at(n); if (k >= 0) { gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, z, gl.FLOAT, false, 16, o); } } // her uvs and texture layers (the hero's own static buffer)
+    gl.bindBuffer(gl.ARRAY_BUFFER, hero.static); for (const [n, z, o] of [['a_uv', 2, 0], ['a_layer', 1, 8]]) { const k = at(n); if (k >= 0) { gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, z, gl.FLOAT, false, HERO_STATIC_FLOATS * 4, o); /* the hero's static buffer layout (close-view-hero-gl.ts), never a literal: release 1331 widened it to 7 floats */ } } // her uvs and texture layers (the hero's own static buffer)
     { const k = at('a_col'); if (k >= 0) { gl.disableVertexAttribArray(k); gl.vertexAttrib3f(k, 0, 0, 0); } }
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, hero.indices);
     gl.bindVertexArray(s.vaoExtra); gl.bindBuffer(gl.ARRAY_BUFFER, s.extra); gl.bufferData(gl.ARRAY_BUFFER, H.pool * FIRE_CLONE_EXTRA_VERTICES * MODEL_FLOATS * 4, gl.DYNAMIC_DRAW);

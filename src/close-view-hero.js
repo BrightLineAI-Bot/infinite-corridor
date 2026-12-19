@@ -1,9 +1,9 @@
-import { hypot2, hypot3, hypot4 } from './close-view-mesh.js?v=r1324-b52360d7f904'; // Math.hypot without its per-call garbage, bit-identical (phone performance audit, 2026-12-12)
-import { sampleMoonbeamPose, applyMoonbeamCut, moonbeamCloseCut, moonbeamTail, MOONBEAM_AIM_HAND, MOONBEAM_STANCE, MOONBEAM_HANDOVER, MOONBEAM_TAIL } from './moonbeam-view.js?v=r1324-b52360d7f904';
-import { GREATBOW_LOOK, GREATBOW_NOCK_RECIPE } from './greatbow-view.js?v=r1324-b52360d7f904';
-import { compassPoseAt } from './architects-compass-view.js?v=r1324-b52360d7f904'; // the Architect's Compass's key poses (2026-12-12) // the Greatbow's draw (2026-12-09)
+import { hypot2, hypot3, hypot4 } from './close-view-mesh.js?v=r1332-d8ed5633b024'; // Math.hypot without its per-call garbage, bit-identical (phone performance audit, 2026-12-12)
+import { sampleMoonbeamPose, applyMoonbeamCut, moonbeamCloseCut, moonbeamTail, MOONBEAM_AIM_HAND, MOONBEAM_STANCE, MOONBEAM_HANDOVER, MOONBEAM_TAIL } from './moonbeam-view.js?v=r1332-d8ed5633b024';
+import { GREATBOW_LOOK, GREATBOW_NOCK_RECIPE } from './greatbow-view.js?v=r1332-d8ed5633b024';
+import { compassPoseAt } from './architects-compass-view.js?v=r1332-d8ed5633b024'; // the Architect's Compass's key poses (2026-12-12) // the Greatbow's draw (2026-12-09)
 // Imported Wayfarer presentation only. No simulation, storage, or import-time I/O.
-import { CLOSE_VIEW_PACK_PERCH, CLOSE_VIEW_POWER_SUIT_ARMOR, CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES, CLOSE_VIEW_WAYFARER_KIT, CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_ARMOR, CLOSE_VIEW_ASCETIC_KIT, CLOSE_VIEW_ASCETIC_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_F, CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES, CLOSE_VIEW_CALLOW_KIT, CLOSE_VIEW_CALLOW_KIT_TRIANGLES, CLOSE_VIEW_LIKENESS_KIT, CLOSE_VIEW_MANTLE_KIT, CLOSE_VIEW_MANTLE_KIT_TRIANGLES } from './close-view-player-forms.js?v=r1324-b52360d7f904';
+import { CLOSE_VIEW_PACK_PERCH, CLOSE_VIEW_POWER_SUIT_ARMOR, CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES, CLOSE_VIEW_WAYFARER_KIT, CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_ARMOR, CLOSE_VIEW_ASCETIC_KIT, CLOSE_VIEW_ASCETIC_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_F, CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES, CLOSE_VIEW_CALLOW_KIT, CLOSE_VIEW_CALLOW_KIT_TRIANGLES, CLOSE_VIEW_LIKENESS_KIT, CLOSE_VIEW_MANTLE_KIT, CLOSE_VIEW_MANTLE_KIT_TRIANGLES } from './close-view-player-forms.js?v=r1332-d8ed5633b024';
 const KIT_BUFFER_TRIANGLES = Math.max(CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES, CLOSE_VIEW_CALLOW_KIT_TRIANGLES, CLOSE_VIEW_MANTLE_KIT_TRIANGLES);
 // Body skins (cosmetics.ts bodyLook, cosmetics step 4): the kit a skin draws in place of the standard one (input.bodyKit names it).
 // Never on the suit, which keeps its own helmet and pack; the shader's body look (input.bodyShade, frame.bodyShade) is off there too.
@@ -11,12 +11,12 @@ const KIT_BUFFER_TRIANGLES = Math.max(CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_V
 // her index buffer, so the draw stops short of them; cosmetics step 5).
 export const HERO_BODY_KITS = Object.freeze({ crystal: CLOSE_VIEW_CRYSTAL_KIT, wraith: CLOSE_VIEW_WRAITH_KIT, ascetic: CLOSE_VIEW_ASCETIC_KIT, asceticF: CLOSE_VIEW_ASCETIC_KIT_F, callow: CLOSE_VIEW_CALLOW_KIT, likeness: CLOSE_VIEW_LIKENESS_KIT, mantle: CLOSE_VIEW_MANTLE_KIT }); // ascetic: the Ascetic's Headdress (his; asceticF hers, with the chest wrap); callow: Callow's suit (its own faceted mask)
 export const HERO_HOODED_KITS = Object.freeze(new Set(['wraith']));
-import { CLOSE_VIEW_SHADOW_FORMS } from './close-view-shadow-forms.js?v=r1324-b52360d7f904';
-import { CLOSE_VIEW_HERO_WEAPON_FORM } from './close-view-models.js?v=r1324-b52360d7f904'; // the Carbine's stock, for its shouldered hold
-import { sampleSweepPose } from './great-sweep.js?v=r1324-b52360d7f904'; // the Great Sweep's 360° swing clock (2026-11-14)
-import { TOOL_ACTION_TIMING, sampleToolActionMotion, toolUsePoseTime, primaryVisualStage, cleaverCarryFrame, sampleCycloneMotion } from './action-motion.js?v=r1324-b52360d7f904';
-import { CARBINE_HOLD, sampleWhipThrow, CLOSE_VIEW_WHIP_THROWS, CLOSE_VIEW_RIFLE_GRIP, closeViewHeldHand, closeViewHeldScale, cleaverHandRoles, cleaverCutMotion, sampleMeleeActionPose, CLOSE_VIEW_CLEAVER_SLASHES, CLOSE_VIEW_CLEAVER_SLASH_TIMING, sampleCleaverSlash, CLOSE_VIEW_SWING_SLASHES, sampleSwingSlash, CLOSE_VIEW_DAGGER_CUTS, cleaverSlashBlade, cleaverSlashAngle, CLOSE_VIEW_GREAT_SWEEP, sampleGreatSweep, greatSweepBlade, sampleDrinkPose, sampleShovelDigPose, stonePlaceWeight, cacheReachWeight, chestOpenWeight, FALL_POSE, sampleFallPose, CLOSE_VIEW_WATER } from './close-view-player-presentation.js?v=r1324-b52360d7f904';
-import { sampleNunchakuStrike } from './close-view-player-presentation.js?v=r1324-b52360d7f904'; // the Nunchaku's strike (nunchakuStrikePose)
+import { CLOSE_VIEW_SHADOW_FORMS } from './close-view-shadow-forms.js?v=r1332-d8ed5633b024';
+import { CLOSE_VIEW_HERO_WEAPON_FORM } from './close-view-models.js?v=r1332-d8ed5633b024'; // the Carbine's stock, for its shouldered hold
+import { sampleSweepPose } from './great-sweep.js?v=r1332-d8ed5633b024'; // the Great Sweep's 360° swing clock (2026-11-14)
+import { TOOL_ACTION_TIMING, sampleToolActionMotion, toolUsePoseTime, primaryVisualStage, cleaverCarryFrame, sampleCycloneMotion } from './action-motion.js?v=r1332-d8ed5633b024';
+import { CARBINE_HOLD, sampleWhipThrow, CLOSE_VIEW_WHIP_THROWS, CLOSE_VIEW_RIFLE_GRIP, closeViewHeldHand, closeViewHeldScale, cleaverHandRoles, cleaverCutMotion, sampleMeleeActionPose, CLOSE_VIEW_CLEAVER_SLASHES, CLOSE_VIEW_CLEAVER_SLASH_TIMING, sampleCleaverSlash, CLOSE_VIEW_SWING_SLASHES, sampleSwingSlash, CLOSE_VIEW_DAGGER_CUTS, cleaverSlashBlade, cleaverSlashAngle, CLOSE_VIEW_GREAT_SWEEP, sampleGreatSweep, greatSweepBlade, sampleDrinkPose, sampleShovelDigPose, stonePlaceWeight, cacheReachWeight, chestOpenWeight, FALL_POSE, sampleFallPose, CLOSE_VIEW_WATER } from './close-view-player-presentation.js?v=r1332-d8ed5633b024';
+import { sampleNunchakuStrike } from './close-view-player-presentation.js?v=r1332-d8ed5633b024'; // the Nunchaku's strike (nunchakuStrikePose)
 export const HERO_BODY_TRIANGLES = 3328;
 export const HERO_PROPORTIONS = Object.freeze({width:.80,depth:.82,hands:.62});
 // The female Wayfarer (Tim, 2026-11-25): the same rig, clips, textures, palette and gear sockets, sculpted once per pose
@@ -684,6 +684,48 @@ function bladeCutPose(state,pose,angle,commit,along,step=1){
   state.clip='derived-blade-cut';state.clipTime=u;state.primaryStep=step;
 }
 
+// The Rampart Staff (rampart-staff.ts; Tim, 2026-12-18: "carried across his body with both hands... uses his staff for all the
+// things"): a Bo staff always in both hands, solved as the pike's shaft is (one line through both grips), never one-handed and
+// never on the back. Each pose is the shaft's yaw (radians, model space: ~a quarter turn lays it across the chest) and pitch, and
+// its middle's height below the shoulder line and its distance forward (shares of arm reach); `twist` turns the chest with it.
+// CARRY: a diagonal across the body. GUARD (the Ironwood Guard, and the brace while a charge is held): level across the chest.
+// The moves are sampled along their own swing (`along` 0..1, close-view.ts staffHeroSwing reads the live swing, as the Blade's cut):
+// SPIN, the staff level over her head turning a whole turn (its tips draw the spin's ring); TWIST, level at the waist, swept across
+// the front from one side to the other (both ends whip across); SLAM, raised high and brought down in front; GROUNDSWELL, low and
+// turning a whole turn; STONEWAKE, lifted overhead, then driven down into the ground. OVERHEAD (phase 2, the Skull Clamp's great
+// blasts): lifted level over her head in both hands. Presentation only.
+export const STAFF_POSES = Object.freeze({
+  carry: Object.freeze({ yaw: 1.40, pitch: .9, height: -.34, forward: .40, twist: 0 }),
+  guard: Object.freeze({ yaw: 1.57, pitch: .06, height: -.14, forward: .46, twist: 0 }),
+  overhead: Object.freeze({ yaw: 1.57, pitch: .04, height: .42, forward: .14, twist: 0 }),
+});
+const STAFF_SAMPLE = { yaw: 0, pitch: 0, height: 0, forward: 0, twist: 0, lean: 0 };
+export function sampleStaffMove(mode, along, out = STAFF_SAMPLE) {
+  const u = clamp(along), e = smoothstep(u), TAU = Math.PI * 2;
+  out.lean = 0;
+  if (mode === 'spin') { out.yaw = 1.57 + TAU * e; out.pitch = .05; out.height = .26; out.forward = .16; out.twist = .22 * Math.sin(TAU * e); }
+  else if (mode === 'twist') { out.yaw = 1.25 - 2.3 * e; out.pitch = .02; out.height = -.14; out.forward = .5 + .16 * Math.sin(Math.PI * u); out.twist = .85 - 1.7 * e; out.lean = .06; } // 2026-12-19: the whole body turns through the twist
+  else if (mode === 'slam') { const lift = smoothstep(u / .3), d = u < .45 ? 0 : smoothstep((u - .45) / .35); out.yaw = .12; out.pitch = 1.05 + .42 * lift - 1.5 * d; out.height = .2 + .48 * lift - .86 * d; out.forward = .18 - .08 * lift + .5 * d; out.twist = -.08; out.lean = -.2 * lift * (1 - d) + .24 * d; } // 2026-12-19: lifted high overhead (arched back), then brought down hard (bowed in)
+  else if (mode === 'groundswell') { out.yaw = 1.57 + TAU * e; out.pitch = -.18; out.height = -.44; out.forward = .30; out.twist = .18 * Math.sin(TAU * e); }
+  else if (mode === 'stonewake') { const d = u < .45 ? 0 : smoothstep((u - .45) / .3); out.yaw = .1; out.pitch = 1.35 - 1.85 * d; out.height = .52 - .98 * d; out.forward = .16 + .44 * d; out.twist = 0; }
+  else { const K = STAFF_POSES[mode] || STAFF_POSES.carry; out.yaw = K.yaw; out.pitch = K.pitch; out.height = K.height; out.forward = K.forward; out.twist = K.twist; }
+  return out;
+}
+const STAFF_BASE = { yaw: 0, pitch: 0, height: 0, forward: 0, twist: 0, lean: 0 };
+function staffPose(state,pose,mode,along,commit,guard=false){
+  const B=sampleStaffMove(guard?'guard':'carry',0,STAFF_BASE),k=clamp(commit),M=mode?sampleStaffMove(mode,along):B;
+  const yaw=B.yaw+(M.yaw-B.yaw)*k,pitch=B.pitch+(M.pitch-B.pitch)*k,height=B.height+(M.height-B.height)*k,forward=B.forward+(M.forward-B.forward)*k,twist=B.twist+(M.twist-B.twist)*k,lean=(M.lean||0)*k;
+  if(twist){rotateY(pose,28,twist*.35);rotateY(pose,27,twist*.45);rotateY(pose,24,twist*.35);} // the hips lead, the chest follows
+  if(lean){rotateX(pose,27,lean*.5);rotateX(pose,24,lean*.5);}
+  build(state.asset,state,pose);
+  const t=state.primaryTarget,g=state.global,ls=12*16,le=11*16,lw=7*16,rs=22*16,re=21*16,rw=18*16;
+  const reach=Math.min(hypot3(g[le+12]-g[ls+12],g[le+13]-g[ls+13],g[le+14]-g[ls+14])+hypot3(g[lw+12]-g[le+12],g[lw+13]-g[le+13],g[lw+14]-g[le+14]),hypot3(g[re+12]-g[rs+12],g[re+13]-g[rs+13],g[re+14]-g[rs+14])+hypot3(g[rw+12]-g[re+12],g[rw+13]-g[re+13],g[rw+14]-g[re+14]));
+  const cx=(g[ls+12]+g[rs+12])/2,cy=(g[ls+13]+g[rs+13])/2,cz=(g[ls+14]+g[rs+14])/2;
+  const nx=Math.sin(yaw)*Math.cos(pitch),ny=Math.sin(pitch),nz=Math.cos(yaw)*Math.cos(pitch),half=reach*.24,x=cx,y=cy+height*reach,z=cz+forward*reach;
+  t[0]=x-nx*half;t[1]=y-ny*half;t[2]=z-nz*half;const rr=solveArm(state,pose,false,t,yaw,pitch);
+  t[0]=x+nx*half;t[1]=y+ny*half;t[2]=z+nz*half;const lr=solveArm(state,pose,true,t,yaw,pitch);
+  state.primaryGripResidual=Math.max(rr,lr);state.clip=mode?`derived-staff-${mode}`:guard?'derived-staff-guard':'derived-staff-carry';state.clipTime=clamp(along);
+}
 function cleaverFourPose(state,pose,p,stage){
   const A=CLEAVER_ARM,m=A.sign,cut=cleaverCutMotion(stage,p),w=cut.weight;
   if(w>0){rotateY(pose,27,m*cut.twist);rotateX(pose,24,(.10-.05*cut.rise)*w);rotateX(pose,4,-.045*w);rotateX(pose,A.free,-.28*w);rotateZ(pose,A.free,m*cut.twist*.4);}
@@ -829,6 +871,23 @@ function phasedToolBodyLoad(pose,profile,p,action,A=SOURCE_RIGHT_ARM){
   rotateY(pose,28,twist*.35);rotateY(pose,27,twist);rotateY(pose,24,twist*.65);
   rotateX(pose,27,brace*.4);rotateX(pose,24,brace);rotateY(pose,4,-twist*.6);
   rotateX(pose,A.free,-recipe.guard*pulse);rotateZ(pose,A.free,-A.sign*twist*.3);
+}
+// The Injector (trephining-blade.ts; 2026-12-18 polish): the hand crossbow raised and aimed level at eye height, its arm a little
+// across the body; each shot kicks the hand back and up (`kick`, peaking at `kickAt` of the shot and settled by `recover`), and
+// when the next shot is an ampoule the free hand comes up to the magazine and seats it (`load`, from..to of the shot). Shoulder-
+// relative offsets in source units (side, up, forward), as toolPose. Reduced motion: the kick at `reduced` of its size.
+export const INJECTOR_POSE = Object.freeze({ aim: Object.freeze({ side: .05, up: -.02, forward: .58, pitch: .02 }), kick: Object.freeze({ back: .09, lift: .03, pitch: .3 }), kickAt: .07, recover: .42,
+  load: Object.freeze({ from: .42, rise: .16, to: .86, up: .08, over: .02, back: -.06 }), reduced: .45 });
+function injectorPose(state,pose,p,weight,load,reduce){
+  const P=INJECTOR_POSE,A=heldArm('injector'),r=-A.sign,o=state.other,g=state.global,t=state.primaryTarget;
+  o.set(pose);build(state.asset,state,o);
+  const kick=(p<P.kickAt?smoothstep(p/P.kickAt):1-smoothstep((p-P.kickAt)/(P.recover-P.kickAt)))*(reduce?P.reduced:1),sh=A.shoulder*16;
+  t[0]=g[sh+12]+P.aim.side*r;t[1]=g[sh+13]+P.aim.up+P.kick.lift*kick;t[2]=g[sh+14]+P.aim.forward-P.kick.back*kick;
+  state.primaryGripResidual=solveArm(state,o,A.left,t,0,P.aim.pitch+P.kick.pitch*kick);
+  if(load){const L=smoothstep((p-P.load.from)/P.load.rise)*(1-smoothstep((p-P.load.to)/Math.max(.05,1-P.load.to)));
+    if(L>0){build(state.asset,state,o);const gp=A.grip*16,fr=A.free*16,fx=g[fr+12],fy=g[fr+13]-.12,fz=g[fr+14]+.1;
+      t[0]=fx+(g[gp+12]+P.load.over*r-fx)*L;t[1]=fy+(g[gp+13]+P.load.up-fy)*L;t[2]=fz+(g[gp+14]+P.load.back-fz)*L;solveArm(state,o,!A.left,t,0,0);}}
+  blend(pose,o,weight);state.clip='derived-injector';state.clipTime=p;
 }
 function toolPose(state,pose,profile,p,weight,action){
   if(action?.toolMotion&&action.toolMotion.v!==1)return;
@@ -1027,8 +1086,14 @@ function deform(asset, state) {
 // trunk narrows about its own centre line (`torso` across, `depth` front to back), the belly is drawn in (`belly`) and the hips
 // (`hips`) ease into the legs. Below the crotch a vertex on the trunk's bones follows the leg on its side. The rigid pieces of the
 // outfit (belt, pouch, wrist guard, laces) fold to a point, so they are not drawn.
-export const HERO_GAUNT = Object.freeze({ shade: 3, limb: .8, cap: Object.freeze({ thigh: .074, knee: .056, ankle: .043, arm: .046, wrist: .036 }), feet: .09, hands: .035,
-  torso: .8, depth: .8, belly: Object.freeze({ y: 1.33, sigma: .1, by: .05 }), neck: .82, hips: Object.freeze({ y0: 1.0 }) });
+// Visual pass 1 (Tim, 2026-12-18: gaunt "but readable and not grotesque"): `knob` widens the cap a little at the knee and the elbow
+// (bony joints on thin shafts, gauss over `sigma`), `waist` draws the trunk in below the ribcage (x by `by` more, centred on `y`),
+// so the ribs stand wider than the belly; the neck is thinner; `foot` slims the kept boot into a bare foot (x toward its own
+// line by `width`, the instep above `top` lowered by `instep`); `ribs` flares the ribcage back out a little over the waist.
+export const HERO_GAUNT = Object.freeze({ shade: 3, limb: .8, cap: Object.freeze({ thigh: .072, knee: .052, ankle: .04, arm: .044, wrist: .033 }), feet: .09, hands: .035,
+  knob: Object.freeze({ knee: .014, elbow: .011, sigma: .07 }), waist: Object.freeze({ y: 1.28, sigma: .11, by: .18 }), ribs: Object.freeze({ y: 1.64, sigma: .12, by: .05 }),
+  torso: .8, depth: .8, belly: Object.freeze({ y: 1.3, sigma: .09, by: .08 }), neck: .74, hips: Object.freeze({ y0: 1.0 }),
+  foot: Object.freeze({ width: .8, top: .05, instep: .5 }) });
 const GAUNT = new WeakMap();
 const LEG_NODES = Object.freeze({ 30: 1, 29: 1, 32: -1, 31: -1 }), ARM_NODES = Object.freeze({ 12: 1, 11: 1, 22: -1, 21: -1 }), END_NODES = new Set([1, 36, 7, 6, 5, 9, 8, 18, 17, 14, 16, 20, 19]); // legs and arms (by side, the joints' own sign of x); the feet and hands, kept
 function gauntFit(asset, state) {
@@ -1042,24 +1107,25 @@ function gauntFit(asset, state) {
   const Q = [0, 0, 0, 0], near = (p, q, x, y, z) => { const dx = q[0] - p[0], dy = q[1] - p[1], dz = q[2] - p[2], l2 = dx * dx + dy * dy + dz * dz || 1, t = clamp(((x - p[0]) * dx + (y - p[1]) * dy + (z - p[2]) * dz) / l2); Q[0] = p[0] + dx * t; Q[1] = p[1] + dy * t; Q[2] = p[2] + dz * t; Q[3] = t; return Q; };
   const toLine = (o, x, y, z, cap) => { const rx = x - Q[0], ry = y - Q[1], rz = z - Q[2], r = hypot3(rx, ry, rz); if (r < 1e-9) { o[0] = x; o[1] = y; o[2] = z; return o; } const k = soft(r, cap) / r; o[0] = Q[0] + rx * k; o[1] = Q[1] + ry * k; o[2] = Q[2] + rz * k; return o; };
   const spineZ = (y) => { for (let i = 0; i < spine.length - 1; i++) if (y <= spine[i + 1][1] || i === spine.length - 2) { const t = clamp((y - spine[i][1]) / (spine[i + 1][1] - spine[i][1])); return spine[i][2] + (spine[i + 1][2] - spine[i][2]) * t; } return 0; };
-  // kind: 1 leg, 2 arm, 3 trunk, 0 kept; sg its side
+  // kind: 1 leg, 2 arm, 3 trunk, 4 foot, 0 kept; sg its side
   const shape = (x, y, z, kind, sg, o) => {
     if (kind === 1) { const h = hip[sg], k = knee[sg], f = foot[sg], upper = y >= k[1]; near(upper ? h : k, upper ? k : f, x, y, z); const t = Q[3];
-      const cap = upper ? G.cap.thigh + (G.cap.knee - G.cap.thigh) * t : G.cap.knee + (G.cap.ankle - G.cap.knee) * t; toLine(o, x, y, z, cap);
+      const cap = (upper ? G.cap.thigh + (G.cap.knee - G.cap.thigh) * t : G.cap.knee + (G.cap.ankle - G.cap.knee) * t) + G.knob.knee * gauss((y - k[1]) / G.knob.sigma); toLine(o, x, y, z, cap);
       const keep = 1 - smoothstep((y - f[1] - G.feet * .3) / G.feet); // the foot kept
       o[0] += (x - o[0]) * keep; o[1] += (y - o[1]) * keep; o[2] += (z - o[2]) * keep; return o; }
     if (kind === 2) { const s0 = shoulder[sg], e = elbow[sg], w = wrist[sg], upper = Math.abs(x) <= Math.abs(e[0]); near(upper ? s0 : e, upper ? e : w, x, y, z); const t = Q[3];
-      toLine(o, x, y, z, upper ? G.cap.arm : G.cap.arm + (G.cap.wrist - G.cap.arm) * t);
+      toLine(o, x, y, z, (upper ? G.cap.arm : G.cap.arm + (G.cap.wrist - G.cap.arm) * t) + G.knob.elbow * gauss((Math.abs(x) - Math.abs(e[0])) / G.knob.sigma));
       const keep = smoothstep((Math.abs(x) - Math.abs(w[0]) + G.hands) / G.hands); o[0] += (x - o[0]) * keep; o[1] += (y - o[1]) * keep; o[2] += (z - o[2]) * keep; return o; }
-    if (kind === 3) { const cz = spineZ(y), neck = smoothstep((y - 1.9) / .1), fx = G.torso + (G.neck - G.torso) * neck, fz = G.depth + (G.neck - G.depth) * neck; o[0] = x * fx; o[1] = y; o[2] = cz + (z - cz) * fz;
+    if (kind === 3) { const cz = spineZ(y), neck = smoothstep((y - 1.9) / .1), fx = G.torso + (G.neck - G.torso) * neck - G.waist.by * gauss((y - G.waist.y) / G.waist.sigma) + G.ribs.by * gauss((y - G.ribs.y) / G.ribs.sigma), fz = G.depth + (G.neck - G.depth) * neck; o[0] = x * fx; o[1] = y; o[2] = cz + (z - cz) * fz;
       if (z > cz) o[2] -= G.belly.by * gauss((y - G.belly.y) / G.belly.sigma) * smoothstep((z - cz) / .08); return o; }
+    if (kind === 4) { const f = foot[sg], F = G.foot; o[0] = f[0] + (x - f[0]) * F.width; o[1] = y > F.top ? F.top + (y - F.top) * (1 - F.instep) : y; o[2] = z; return o; } // the bare foot
     o[0] = x; o[1] = y; o[2] = z; return o; };
   const J = new Float64Array(12), h = 1e-3;
   for (const m of asset.meta.meshes) { if (!(m.skin >= 0) || m.procedural) continue; const joints = skin.joints;
     for (let v = m.firstVertex; v < m.firstVertex + m.vertexCount; v++) { const o = v * 3, x = P0[o], y = P0[o + 1], z = P0[o + 2];
       let best = -1, bw = -1; for (let k = 0; k < 4; k++) { const w = a.weights[v * 4 + k]; if (w > bw) { bw = w; best = joints[a.joints[v * 4 + k]]; } }
       let kind = 3, sg = x >= 0 ? 1 : -1;
-      if (END_NODES.has(best)) kind = 0; else if (LEG_NODES[best]) kind = 1; else if (ARM_NODES[best]) kind = 2; else if (y < G.hips.y0) kind = 1; // below the crotch the trunk's skirt follows the leg on its side
+      if (best === 1 || best === 36) kind = 4; else if (END_NODES.has(best)) kind = 0; else if (LEG_NODES[best]) kind = 1; else if (ARM_NODES[best]) kind = 2; else if (y < G.hips.y0) kind = 1; // below the crotch the trunk's skirt follows the leg on its side
       shape(x, y, z, kind, sg, J); const px = J[0], py = J[1], pz = J[2];
       for (let d = 0; d < 3; d++) { shape(x + (d === 0 ? h : 0), y + (d === 1 ? h : 0), z + (d === 2 ? h : 0), kind, sg, J); J[3 + d * 3] = (J[0] - px) / h; J[4 + d * 3] = (J[1] - py) / h; J[5 + d * 3] = (J[2] - pz) / h; }
       positions[o] = px; positions[o + 1] = py; positions[o + 2] = pz;
@@ -2201,7 +2267,7 @@ export function sampleCloseViewHero(asset, state, input, out) {
   const bowHeld=(input.heldProfile==='greatbow'||input.heldProfile==='greatbow-drawn')&&!knocked&&action?.kind!=='death'&&action?.kind!=='dodge'; // the Greatbow: its own carry and draw (greatbowPose, after the gait)
   const hammerHeld=input.heldProfile==='sky-hammer'&&!knocked&&action?.kind!=='death'&&action?.kind!=='dodge'; // the Sky Crash's own carry, slam and raise (skyHammerPose)
   const whipAction=action?.kind==='melee'&&action.profile==='melee'&&input.heldProfile==='drivers-whip'&&!action.weaponArt&&!action.awakenedArt; // drivers-whip.ts: a lash's throw (whipLashPose)
-  const primaryAction=action?.kind==='melee'&&!action.weaponArt&&['cinder-pike','verge-cleaver','trephining-blade'].includes(action.profile)?action.profile:null,heldPrimary=['cinder-pike','verge-cleaver','trephining-blade'].includes(input.heldProfile)?input.heldProfile:null,
+  const primaryAction=action?.kind==='melee'&&!action.weaponArt&&['cinder-pike','verge-cleaver','trephining-blade','rampart-staff'].includes(action.profile)?action.profile:null,heldPrimary=['cinder-pike','verge-cleaver','trephining-blade','rampart-staff'].includes(input.heldProfile)?input.heldProfile:null,
     meleeMotion=action?.kind==='melee'?sampleMeleeActionPose(action.meleeAction??(action.profile==='fist'&&!action.awakenedArt&&[1,2,3].includes(action.fistStep)?FIST_DESCRIPTORS[FIST_MOVES[action.fistStep]]:null)/* a fist record with no contact descriptor: the chain's own timing */,p,action?.primaryStage?.step??action?.primaryMotion?.step??action?.primaryStep??action?.fistStep,action?.fistLead):null;
   let clip = null, weight = 0, time = 0, dx = 0, dz = 0, aerialCast = false;
   state.clip = speed > 2.8 ? 'Run' : speed > 0 ? 'Walk' : 'Idle'; state.clipTime = phase;
@@ -2227,6 +2293,7 @@ export function sampleCloseViewHero(asset, state, input, out) {
   else if(carryProfile==='verge-cleaver'&&(!primaryStage||primaryStage.kind==='cleaver-four'))cleaverFourPose(state,state.pose,primaryAction?p:0,primaryStage);
   else if(hammerHeld)skyHammerPose(asset,state,state.pose,action?.kind==='melee'?(action.weaponArt==='impact-crater'?.34+.66*p:action.weaponArt?-1:p):-1,clamp(Number(input.artCharge)||0),input.reducedMotion); // sky-hammer.ts: carried over the shoulder, slammed, raised by Impact Crater's charge
   else if(whipAction)whipLashPose(asset,state,state.pose,[1,2,3].includes(action.primaryStep)?action.primaryStep:1,p,input.reducedMotion);
+  else if(primaryAction==='rampart-staff'||(!primaryAction&&heldPrimary==='rampart-staff'))staffPose(state,state.pose,primaryAction?String(action.staffMode||''):'',Number(action?.staffAlong)||0,primaryAction?clamp(Number(action.staffCommit)||0):0,input.staffGuard===true); // the Rampart Staff: both hands on the staff, always (STAFF_POSES)
   else if(primaryAction==='trephining-blade'&&Number.isFinite(action.bladeAngle))bladeCutPose(state,state.pose,action.bladeAngle,clamp(Number(action.bladeCommit)||0),clamp(Number(action.bladeAlong)||0),action.primaryStep);
   else if(primaryAction)primaryPose(state,state.pose,primaryAction,p,action.primaryStep);
   else if(heldPrimary)primaryPose(state,state.pose,heldPrimary,0);
@@ -2300,6 +2367,7 @@ export function sampleCloseViewHero(asset, state, input, out) {
       // braced chest-height hold like the named tools, rather than pointing at the ceiling.
       else if (kind === 'ranged' && profile === 'emitter' && carbineHeld) state.clip='derived-carbine-shoulder'; // the Carbine: shouldered below, not raised
       else if (kind === 'ranged' && profile === 'emitter' && (action.nunchaku === 1 || action.nunchaku === -1)) nunchakuStrikePose(asset,state,state.pose,action.nunchaku,p,action.durationMs,action.nunchakuContact,input.reducedMotion); // tool-nunchaku.ts: the stick's strike, forehand or backhand
+      else if (kind === 'ranged' && profile === 'emitter' && input.injectorHold === true) injectorPose(state,state.pose,p,weight,action.injectorLoad===true,input.reducedMotion); // the Injector: aimed at eye level, a recoil kick, the ampoule loaded every second shot (INJECTOR_POSE)
       else if (kind === 'ranged' && profile === 'emitter') { toolPose(state,state.pose,profile,p,weight,action); state.clip='derived-ranged'; }
       else if (kind === 'ranged') { const A=heldArm(profile); rotateX(state.pose, A.shoulder, -.8 * weight); rotateX(state.pose, A.elbow, -.4 * weight - .15 * pulse); }
       else if (kind === 'cast') {
@@ -2315,7 +2383,7 @@ export function sampleCloseViewHero(asset, state, input, out) {
         rotateX(state.pose, 12, -.25 * pulse); rotateX(state.pose, 22, -.25 * pulse);
         ordinaryAirPose(asset,state,state.pose,action.jumpAir,input.reducedMotion,input.heldProfile==='cinder-pike',input.nowMs);
       }
-      if(state.clip!=='derived-ordinary-jump'&&state.clip!=='derived-cling'&&!(kind==='ranged'&&['rift-bombard','blunderbuss','lumen-spindle'].includes(profile)))state.clip = kind==='ranged'?'derived-ranged':kind==='cast'?'derived-cast':'derived-jump';
+      if(state.clip!=='derived-ordinary-jump'&&state.clip!=='derived-cling'&&state.clip!=='derived-injector'&&!(kind==='ranged'&&['rift-bombard','blunderbuss','lumen-spindle'].includes(profile)))state.clip = kind==='ranged'?'derived-ranged':kind==='cast'?'derived-cast':'derived-jump';
     }
   }
   fallRelease(asset,state,action?.kind||'',action?.profile,input.nowMs,input.heldProfile==='cinder-pike');

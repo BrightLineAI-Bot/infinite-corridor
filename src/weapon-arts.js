@@ -29,17 +29,17 @@
 // Transpose's seal: standing in it, all the Wayfarer's magic damage (MAGIC_DAMAGE_SOURCES: spells, Imbue, dodge bursts, the
 // Carbine and every magic tool, the Quandrix Staff) deals `spellDamage` more and she takes `damageTaken` more from every blow
 // (game.ts armorGlyphBonus reads transposeBonus; quandrixPower adds transposeMagic).
-import { unharmablePerson } from "./townsfolk.js?v=r1324-b52360d7f904"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { latticePassives } from "./transit-lattice.js?v=r1324-b52360d7f904";
-import { weaponKey } from "./items.js?v=r1324-b52360d7f904";
-import { perfectLo, perfectHi } from "./glyphs.js?v=r1324-b52360d7f904"; // Gathered Breath's wider perfect window (CHARGE_GLYPH.window)
-import { QUANDRIX } from "./quandrix-staff.js?v=r1324-b52360d7f904";
-import { BREACH, CRIPPLE_CLONE, breachRelease } from "./drivers-whip.js?v=r1324-b52360d7f904"; // the Driver's Whip's art and awakening (2026-11-29; its numbers live there)
-import { SKY_HAMMER, craterRelease, craterWrath } from "./sky-hammer.js?v=r1324-b52360d7f904"; // the Sky Crash's art and awakening (2026-11-30; its numbers live there)
-import { ATLAS } from "./atlas-stone.js?v=r1324-b52360d7f904"; // the Atlas Stone's art and awakening (2026-12-03; their numbers live there)
-import { drawTransposeSigil } from "./transpose-sigil.js?v=r1324-b52360d7f904";
-import { drawRingBacking, CHARGE_RING_PASS } from "./charge-ring.js?v=r1324-b52360d7f904"; // the shared ring's dark backing, and its last pass (2026-12-16) // Transpose's seal, drawn (2026-12-12)
-import { BROIL, EDGE } from "./sentinel-rig.js?v=r1324-b52360d7f904"; // the Sentinel Rig's art and awakening (2026-11-30; their numbers live there)
+import { unharmablePerson } from "./townsfolk.js?v=r1332-d8ed5633b024"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { latticePassives } from "./transit-lattice.js?v=r1332-d8ed5633b024";
+import { weaponKey } from "./items.js?v=r1332-d8ed5633b024";
+import { perfectLo, perfectHi } from "./glyphs.js?v=r1332-d8ed5633b024"; // Gathered Breath's wider perfect window (CHARGE_GLYPH.window)
+import { QUANDRIX } from "./quandrix-staff.js?v=r1332-d8ed5633b024";
+import { BREACH, CRIPPLE_CLONE, breachRelease } from "./drivers-whip.js?v=r1332-d8ed5633b024"; // the Driver's Whip's art and awakening (2026-11-29; its numbers live there)
+import { SKY_HAMMER, craterRelease, craterWrath } from "./sky-hammer.js?v=r1332-d8ed5633b024"; // the Sky Crash's art and awakening (2026-11-30; its numbers live there)
+import { ATLAS } from "./atlas-stone.js?v=r1332-d8ed5633b024"; // the Atlas Stone's art and awakening (2026-12-03; their numbers live there)
+import { drawTransposeSigil } from "./transpose-sigil.js?v=r1332-d8ed5633b024";
+import { drawRingBacking, CHARGE_RING_PASS } from "./charge-ring.js?v=r1332-d8ed5633b024"; // the shared ring's dark backing, and its last pass (2026-12-16) // Transpose's seal, drawn (2026-12-12)
+import { BROIL, EDGE } from "./sentinel-rig.js?v=r1332-d8ed5633b024"; // the Sentinel Rig's art and awakening (2026-11-30; their numbers live there)
 
 const enemyBodyRadius = (e) => Math.max(.28, Number(e?.bodyRadius) || .38); // combat.ts enemyBodyRadius, restated (a leaf)
 
@@ -233,7 +233,11 @@ const hawkOn = (game) => typeof game?.nightHawkLadder === "function" && !!game.n
 // hold runs its bands (game.ts bladeLadder / bladeHoldTick / bladeRelease): the Clotted Ward, the Red Undertow, Kindled Blood.
 export const BLADE_ART = "trephining-blade";
 const bladeOn = (game) => typeof game?.bladeLadder === "function" && !!game.bladeLadder();
-const artOf = (game) => artFor(game.save) || (ladderOn(game) ? MAGE_ART : extOn(game) ? EXTINCTION_ART : hawkOn(game) ? NIGHT_HAWK_ART : bladeOn(game) ? BLADE_ART : null);
+// The Rampart Staff (rampart-staff.ts; Tim, 2026-12-18): its own ladder, with no Lattice art: three presses arm it and the hold runs
+// its bands (game.ts rampartLadder / rampartHoldTick / rampartRelease): the Ironwood Guard, Groundswell, Stonewake.
+export const RAMPART_ART = "rampart-staff";
+const rampartOn = (game) => typeof game?.rampartLadder === "function" && !!game.rampartLadder();
+const artOf = (game) => artFor(game.save) || (ladderOn(game) ? MAGE_ART : extOn(game) ? EXTINCTION_ART : hawkOn(game) ? NIGHT_HAWK_ART : bladeOn(game) ? BLADE_ART : rampartOn(game) ? RAMPART_ART : null);
 // Transpose's seal radius now: its own, grown by the empowered mages standing in it (mage-master.ts writes seal.grow).
 export const sealRadius = (game) => WEAPON_ARTS.arts.transpose.radius + Math.max(0, Number(game?.weaponArts?.seal?.grow) || 0);
 const hittable = (e) => !!e && !e.dead && !e.untargetable && !e.hidden && !unharmablePerson(e) && Number(e.hp) > 0;
@@ -376,6 +380,10 @@ function release(game, now, held) {
   }
   if (bladeOn(game)) { // the Trephining Blade's ladder (trephining-blade.ts bladeRelease): false keeps the charge (on cooldown, no blood)
     if (game.artBlocked(now) || !game.bladeRelease(now, held)) return false;
+    K.armed = false; K.presses = 0; K.rr = typeof game.chargedRelease === "function" ? game.chargedRelease() : 0; return true;
+  }
+  if (rampartOn(game)) { // the Rampart Staff's ladder (rampart-staff.ts rampartRelease): false keeps the charge (a band on cooldown)
+    if (game.artBlocked(now) || !game.rampartRelease(now, held)) return false;
     K.armed = false; K.presses = 0; K.rr = typeof game.chargedRelease === "function" ? game.chargedRelease() : 0; return true;
   }
   if (ladderOn(game)) { // Mage Master's ladder (mage-master.ts mageRelease): false keeps the charge stored (a fizzle)
@@ -563,6 +571,7 @@ export function tickWeaponArts(game, dt, now, held) {
     else if (H.on && extOn(game)) { H.held += dt; if (game.extinctionHoldTick(dt, now, H.held)) release(game, now, H.held); } // Extinction's ladder: real seconds (Gathered Breath moves its bands); held to its cap it releases itself
     else if (H.on && hawkOn(game)) { H.held += dt; if (game.nightHawkHoldTick(dt, now, H.held)) release(game, now, H.held); } // Night Hawk's ladder: real seconds (Gathered Breath moves its bands); held to its cap it releases itself
     else if (H.on && bladeOn(game)) { H.held += dt; if (game.bladeHoldTick(dt, now, H.held)) release(game, now, H.held); } // the Trephining Blade's ladder: real seconds (Gathered Breath moves its bands); held to its end it releases itself
+    else if (H.on && rampartOn(game)) { H.held += dt; if (game.rampartHoldTick(dt, now, H.held)) release(game, now, H.held); } // the Rampart Staff's ladder: real seconds (Gathered Breath moves its bands); held to its end it releases itself
     else if (H.on && ladderOn(game)) { H.held += dt; if (game.mageHoldTick(dt, now, H.held)) release(game, now, H.held); } // Mage Master's ladder: real seconds (its bands take Gathered Breath); held to its cap it releases itself
     else if (H.on) { H.held += dt / (game.chargeQuicken ? game.chargeQuicken(C.perfect[0]) : 1); if (H.held >= C.max) release(game, now, H.held); } // Gathered Breath: the charge fills sooner
     else if (id === "broil" && K.armed && K.heldFor >= G && !game.artBlocked(now)) { // Technomancer's Broil: held past the grace, the charge is spent and the hold begins (game.ts broilHoldBegin)

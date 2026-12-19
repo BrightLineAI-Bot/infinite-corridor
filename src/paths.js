@@ -21,23 +21,23 @@
 // quest-places.ts questPlace may resolve and save a new place, so a quest's place is read as it stands (stepPlace); the Far Array
 // is read raw (far-array.ts ensureFarArray normalises in place); thread and Bells progress are read per set (threads.ts
 // arcanaProgress normalises save.lore.surveyor). A test deep-compares the save before and after.
-import { APERTURE_BANDS, apertureBand, skillRank, APERTURE_SKILLS, weaponKey, toolKey } from "./items.js?v=r1324-b52360d7f904";
-import { regionalThreat } from "./world.js?v=r1324-b52360d7f904";
-import { tierCap, listenerKills, apertureCeiling, STAGES } from "./stages.js?v=r1324-b52360d7f904";
-import { exploring, progressionKept, modeInfo, progressionMode } from "./journey-start.js?v=r1324-b52360d7f904";
-import { PROGRESSION_ROWS, ROW_BY_ID, ROW_ALIASES, GROUPS, progressionState, gateV1 } from "./progression.js?v=r1324-b52360d7f904";
-import { BRANCHES, BRANCH_IDS, ALT_PASSIVES, ALT_UNLOCK_TIER, altUnlocked, hasNode } from "./constellation.js?v=r1324-b52360d7f904";
-import { latticeOpen, TRANSIT_LATTICE } from "./transit-lattice.js?v=r1324-b52360d7f904";
-import { AWAKENED_ARTS } from "./weapon-arts.js?v=r1324-b52360d7f904";
-import { ARCANA_UNLOCKS } from "./lore.js?v=r1324-b52360d7f904";
-import { THREADS, ARCANA_SETS, arcanaWhere, threadFound } from "./threads.js?v=r1324-b52360d7f904";
-import { RELAY_TARGET } from "./relay-network.js?v=r1324-b52360d7f904";
-import { relaysAwayOf } from "./far-array.js?v=r1324-b52360d7f904";
-import { rescueGuidance } from "./hatchling.js?v=r1324-b52360d7f904";
-import { compassChoiceIs } from "./types.js?v=r1324-b52360d7f904";
-import { robotHeld } from "./crater-gate.js?v=r1324-b52360d7f904";
-import { WORLD_ROUTE_OF, MILESTONES, MILESTONE_FOR, RELIQUARY, worldWithheld, earnedWorld, featCount, milestoneLine } from "./world-routes.js?v=r1324-b52360d7f904";
-import { QUESTS, QUEST_IDS, QUEST_FOR, THREAD_REWARDS, SEEDED_REWARDS, SEEDED_IDS, STORY_ROUTE_OF, STORY_SEEN, VISCERA_SHOP, seededPick, questOpen, questStep, questState, stepCount, stepDone, stepPlace, questFollowId, storyWithheld, boughtRumour } from "./quests.js?v=r1324-b52360d7f904";
+import { APERTURE_BANDS, apertureBand, skillRank, APERTURE_SKILLS, weaponKey, toolKey } from "./items.js?v=r1332-d8ed5633b024";
+import { regionalThreat } from "./world.js?v=r1332-d8ed5633b024";
+import { tierCap, listenerKills, apertureCeiling, STAGES } from "./stages.js?v=r1332-d8ed5633b024";
+import { exploring, progressionKept, modeInfo, progressionMode } from "./journey-start.js?v=r1332-d8ed5633b024";
+import { PROGRESSION_ROWS, ROW_BY_ID, ROW_ALIASES, GROUPS, progressionState, gateV1 } from "./progression.js?v=r1332-d8ed5633b024";
+import { BRANCHES, BRANCH_IDS, ALT_PASSIVES, ALT_UNLOCK_TIER, altUnlocked, hasNode } from "./constellation.js?v=r1332-d8ed5633b024";
+import { latticeOpen, TRANSIT_LATTICE } from "./transit-lattice.js?v=r1332-d8ed5633b024";
+import { AWAKENED_ARTS } from "./weapon-arts.js?v=r1332-d8ed5633b024";
+import { ARCANA_UNLOCKS } from "./lore.js?v=r1332-d8ed5633b024";
+import { THREADS, ARCANA_SETS, arcanaWhere, threadFound } from "./threads.js?v=r1332-d8ed5633b024";
+import { RELAY_TARGET } from "./relay-network.js?v=r1332-d8ed5633b024";
+import { relaysAwayOf } from "./far-array.js?v=r1332-d8ed5633b024";
+import { rescueGuidance } from "./hatchling.js?v=r1332-d8ed5633b024";
+import { compassChoiceIs } from "./types.js?v=r1332-d8ed5633b024";
+import { robotHeld } from "./crater-gate.js?v=r1332-d8ed5633b024";
+import { WORLD_ROUTE_OF, MILESTONES, MILESTONE_FOR, RELIQUARY, worldWithheld, earnedWorld, featCount, milestoneLine } from "./world-routes.js?v=r1332-d8ed5633b024";
+import { QUESTS, QUEST_IDS, QUEST_FOR, THREAD_REWARDS, SEEDED_REWARDS, SEEDED_IDS, STORY_ROUTE_OF, STORY_SEEN, VISCERA_SHOP, seededPick, questOpen, questStep, questState, stepCount, stepDone, stepPlace, questFollowId, storyWithheld, boughtRumour } from "./quests.js?v=r1332-d8ed5633b024";
 
 // ---------------------------------------------------------------- data
 export const PATHS = Object.freeze({
@@ -293,7 +293,7 @@ function opensAt(ctx, t, states, by) {
   const { save, v1 } = ctx, out = [], b = by.get(t);
   if (b?.spells.length) out.push(`${b.spells.length} spell${b.spells.length === 1 ? "" : "s"}: ${b.spells.join(", ")}`);
   if (b?.others.length) out.push(b.others.join(", "));
-  if (!latticeOpen(save) && TRANSIT_LATTICE.openTier === t) { const free = PROGRESSION_ROWS.filter((r) => (r.group === "lattice" || r.group === "arts") && states[r.id] === "locked" && !(v1 && worldWithheld(save, r.id)) && !(v1 && secretRow(save, r))).length; out.push(`the Transit Lattice${free ? ` and ${free} passive${free === 1 ? "" : "s"}` : ""}`); }
+  if (!latticeOpen(save) && TRANSIT_LATTICE.openTier === t) { const free = PROGRESSION_ROWS.filter((r) => (r.group === "lattice" || r.group === "arts") && r.own[0] !== "nimbus" /* the Nimbus is found in the world, not opened by the Lattice */ && states[r.id] === "locked" && !(v1 && worldWithheld(save, r.id)) && !(v1 && secretRow(save, r))).length; out.push(`the Transit Lattice${free ? ` and ${free} passive${free === 1 ? "" : "s"}` : ""}`); }
   if (!altUnlocked(save) && ALT_UNLOCK_TIER === t) out.push("secondary forms");
   if (v1) for (const id of QUEST_IDS) { const Q = QUESTS[id]; if (Q.gate.tier === t && !Q.gate.far && !questState(save, id) && storyWithheld(save, Q.ability)) out.push(`${Q.name}'s quest`); }
   return out;

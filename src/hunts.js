@@ -20,15 +20,15 @@
 //   world-beast cooldown or story flag, the building respawns' rule (fractured.ts RESPAWN).
 // - The save: save.hunts, additive at schema 14, absent until the first hunt is posted, normalised by ensureHunts (types.ts freshSave
 //   and migrateSave); unknown fields kept. Nothing here runs per frame.
-import { hashSeed, byHash } from "./random.js?v=r1324-b52360d7f904";
-import { MONSTER_PACK } from "./monster-pack.js?v=r1324-b52360d7f904";
-import { SEA_CREATURES } from "./sea-creatures.js?v=r1324-b52360d7f904";
-import { WORLD_BEASTS, tuneWorldBeast } from "./world-beasts.js?v=r1324-b52360d7f904";
-import { RESEARCH, codexKind, researchName, researchGreat, researchKills, researchRank, bestiaryDeep } from "./bestiary-lore.js?v=r1324-b52360d7f904";
-import { bestiaryFamily } from "./atlas-view.js?v=r1324-b52360d7f904";
-import { townAt } from "./hometowns.js?v=r1324-b52360d7f904";
-import { hamletSection } from "./settlements.js?v=r1324-b52360d7f904";
-import { openSeaSection, LETHAL_KINDS } from "./landscape.js?v=r1324-b52360d7f904";
+import { hashSeed, byHash } from "./random.js?v=r1332-d8ed5633b024";
+import { MONSTER_PACK } from "./monster-pack.js?v=r1332-d8ed5633b024";
+import { SEA_CREATURES } from "./sea-creatures.js?v=r1332-d8ed5633b024";
+import { WORLD_BEASTS, tuneWorldBeast } from "./world-beasts.js?v=r1332-d8ed5633b024";
+import { RESEARCH, codexKind, researchName, researchGreat, researchKills, researchRank, bestiaryDeep } from "./bestiary-lore.js?v=r1332-d8ed5633b024";
+import { bestiaryFamily } from "./atlas-view.js?v=r1332-d8ed5633b024";
+import { townAt } from "./hometowns.js?v=r1332-d8ed5633b024";
+import { hamletSection } from "./settlements.js?v=r1332-d8ed5633b024";
+import { openSeaSection, LETHAL_KINDS } from "./landscape.js?v=r1332-d8ed5633b024";
 
 export const HUNTS = Object.freeze({
   version: 1, // the place and spawn streams ("hunt:v1"); a hunt keeps the version it was posted under
@@ -74,7 +74,7 @@ const now = (save) => Number(save?.playSeconds) || 0;
 // ---------------------------------------------------------------- the save (save.hunts; absent until the first hunt)
 function normActive(a) {
   if (!a || typeof a !== "object" || Array.isArray(a)) return null;
-  if (typeof a.kind !== "string" || !a.kind || !int(a.n) || a.n < 0 || !int(a.rx) || !int(a.ry)) return null;
+  if (typeof a.kind !== "string" || !a.kind || !(Object.hasOwn(MONSTER_PACK, a.kind) || Object.hasOwn(WORLD_BEASTS, a.kind)) /* only a creature the game can make (a hand-edited "__proto__" stopped the journey) */ || !int(a.n) || a.n < 0 || !int(a.rx) || !int(a.ry)) return null;
   const out = { ...a, id: `hunt:${a.n}`, n: a.n, kind: a.kind, v: VERSIONS.includes(a.v) ? a.v : HUNTS.version, rx: a.rx, ry: a.ry, major: a.major === true };
   out.from = a.from && int(a.from.rx) && int(a.from.ry) ? { rx: a.from.rx, ry: a.from.ry } : { rx: a.rx, ry: a.ry };
   if (a.at && Number.isFinite(a.at.x) && Number.isFinite(a.at.y)) out.at = { x: a.at.x, y: a.at.y }; else delete out.at;

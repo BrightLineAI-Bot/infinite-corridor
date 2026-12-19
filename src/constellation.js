@@ -8,21 +8,22 @@
 //
 // Awakenings: a primary or tool at its upgrade cap whose sockets light a Resonance can be awakened at Sela's forge
 // for lumen dust. An awakened weapon keeps its Resonance name and gains a new attack shape.
-import { unharmablePerson } from "./townsfolk.js?v=r1324-b52360d7f904"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { GREATBOW } from "./greatbow.js?v=r1324-b52360d7f904";
-import { ARCHITECTS_COMPASS } from "./architects-compass.js?v=r1324-b52360d7f904"; // the Architect's Compass's awakening (2026-12-12) // the Greatbow's awakening (2026-12-09)
-import { BENDERS_GOURD } from "./benders-gourd.js?v=r1324-b52360d7f904"; // the Bender's Gourd's awakening (2026-12-08)
-import { APERTURE_SKILLS, skillRank, activeSkill, liveSkill, UPGRADE_CAPS, itemTier, normalizeItemUpgrade, APERTURE_BANDS, apertureBand, isQuandrixStaff, weaponKey, rangedWeapon, explorationGateOpen } from "./items.js?v=r1324-b52360d7f904";
-import { HAMMER_CLAP } from "./brawler-spells.js?v=r1324-b52360d7f904"; // the awakened Hammerfall's clap (2026-11-14)
-import { resonancesOf, RESONANCES, normalizeSockets, AWAKENED_SOCKETS, skillGlyphMods, skillInfusion, SKILL_INFUSE_AFTER_STEP, armorGlyphBonus } from "./glyphs.js?v=r1324-b52360d7f904";
-import { pairingMods } from "./spell-slots.js?v=r1324-b52360d7f904";
-import { latticePassives, toggleLatticeSlot } from "./transit-lattice.js?v=r1324-b52360d7f904";
-import { fieldForm, FIELD_KEYS, TOOL_FORM_KEYS, DOUBLE_MAJOR } from "./lattice-fields.js?v=r1324-b52360d7f904";
-import { AWAKENED_ARTS, AWAKENED_IDS } from "./weapon-arts.js?v=r1324-b52360d7f904"; // awakened arts: each primary's own move (2026-11-13)
-import { TESSERACTS } from "./tesseracts.js?v=r1324-b52360d7f904";
-import { PASSIVE_TEXT } from "./hit-cast-passives.js?v=r1324-b52360d7f904"; // the on-cast nodes (Tim, 2026-11-19)
-import { EXPLORATION, exploring } from "./journey-start.js?v=r1324-b52360d7f904"; // progression Phase 3: Exploration's Aerial Step and Long Quickening
-import { formFound, formWithheld, worldWithheld } from "./world-routes.js?v=r1324-b52360d7f904"; // progression Phase 6: milestones and reliquaries
+import { unharmablePerson } from "./townsfolk.js?v=r1332-d8ed5633b024"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { GREATBOW } from "./greatbow.js?v=r1332-d8ed5633b024";
+import { ARCHITECTS_COMPASS } from "./architects-compass.js?v=r1332-d8ed5633b024"; // the Architect's Compass's awakening (2026-12-12) // the Greatbow's awakening (2026-12-09)
+import { BENDERS_GOURD } from "./benders-gourd.js?v=r1332-d8ed5633b024"; // the Bender's Gourd's awakening (2026-12-08)
+import { APERTURE_SKILLS, skillRank, activeSkill, liveSkill, UPGRADE_CAPS, itemTier, normalizeItemUpgrade, APERTURE_BANDS, apertureBand, isQuandrixStaff, weaponKey, rangedWeapon, explorationGateOpen } from "./items.js?v=r1332-d8ed5633b024";
+import { HAMMER_CLAP } from "./brawler-spells.js?v=r1332-d8ed5633b024"; // the awakened Hammerfall's clap (2026-11-14)
+import { resonancesOf, RESONANCES, normalizeSockets, AWAKENED_SOCKETS, skillGlyphMods, skillInfusion, SKILL_INFUSE_AFTER_STEP, armorGlyphBonus } from "./glyphs.js?v=r1332-d8ed5633b024";
+import { pairingMods } from "./spell-slots.js?v=r1332-d8ed5633b024";
+import { latticePassives, toggleLatticeSlot } from "./transit-lattice.js?v=r1332-d8ed5633b024";
+import { fieldForm, FIELD_KEYS, TOOL_FORM_KEYS, DOUBLE_MAJOR, GENERAL_FIELD_KEYS } from "./lattice-fields.js?v=r1332-d8ed5633b024";
+import { NIMBUS, nimbusOffered } from "./nimbus.js?v=r1332-d8ed5633b024"; // the Nimbus: a Lattice pick unlocked by its find (2026-12-19)
+import { AWAKENED_ARTS, AWAKENED_IDS } from "./weapon-arts.js?v=r1332-d8ed5633b024"; // awakened arts: each primary's own move (2026-11-13)
+import { TESSERACTS } from "./tesseracts.js?v=r1332-d8ed5633b024";
+import { PASSIVE_TEXT } from "./hit-cast-passives.js?v=r1332-d8ed5633b024"; // the on-cast nodes (Tim, 2026-11-19)
+import { EXPLORATION, exploring } from "./journey-start.js?v=r1332-d8ed5633b024"; // progression Phase 3: Exploration's Aerial Step and Long Quickening
+import { formFound, formWithheld, worldWithheld } from "./world-routes.js?v=r1332-d8ed5633b024"; // progression Phase 6: milestones and reliquaries
 // Release 335: Rift Step recovers faster with the same reductions as every other skill (the pairing and armor Chain).
 const riftCooldown = (save, rank, gm) => (APERTURE_SKILLS["rift-step"].cooldown - rank) * gm.cooldown * (altOn(save, "fold") ? ALT_PASSIVES.fold.cooldown : 1) * (1 - pairingMods(save).cooldown) * (1 - armorGlyphBonus(save).spellCooldown);
 
@@ -151,11 +152,12 @@ export function latticePassiveGroups() {
   const general = [], groups = BRANCH_IDS.map((bid) => { const b = BRANCHES[bid], keys = [];
     for (const n of [b.mod, ...b.caps]) for (const key of [n.id, `${n.id}:alt`]) ((key.endsWith(":alt") ? ALT_PASSIVES[n.id]?.kind : NODE_EFFECTS[n.id]?.kind) === "always" ? general : keys).push(key);
     return { id: bid, skill: true, title: APERTURE_SKILLS[b.active].name, sub: "", keys }; });
-  return [...groups, { id: "spells", title: "Spells", sub: "While your spells run or linger", keys: FIELD_KEYS }, { id: "tools", title: "Tools", sub: "Tool forms", keys: TOOL_FORM_KEYS }, { id: "general", title: "General", sub: "Always on", keys: general }];
+  return [...groups, { id: "spells", title: "Spells", sub: "While your spells run or linger", keys: FIELD_KEYS.filter((k) => !GENERAL_FIELD_KEYS.includes(k)) }, { id: "tools", title: "Tools", sub: "Tool forms", keys: TOOL_FORM_KEYS }, { id: "general", title: "General", sub: "Always on", keys: [...general, ...GENERAL_FIELD_KEYS] }]; // the Nimbus (2026-12-18): a general field passive
 }
 export function toggleLatticePassive(save, key) {
   const f = passiveForm(key); if (!f) return { ok: false, message: "That is not a passive." };
   if (worldWithheld(save, key) && !(save.lattice?.passives || []).includes(key)) return { ok: false, message: WORLD_WAIT }; // Phase 6: not found yet (one set before stays clearable)
+  if (key === NIMBUS.key && !nimbusOffered(save)) return { ok: false, message: WORLD_WAIT }; // the Nimbus (nimbus.ts, 2026-12-19): offered only once found in the world
   if (f.field) return toggleLatticeSlot(save, "passive", key, f.name); // release 515: nothing to learn first
   if (f.id === "aerial-step" && aerialDiscipline(save) && !(save.lattice?.passives || []).includes(key)) return { ok: false, message: `In Exploration ${EXPLORATION.aerialStep.cap.name} is the Motion capstone itself, and Aerial Step a discipline: neither has a form to draw into the Lattice.` };
   return toggleLatticeSlot(save, "passive", key, f.name, () => !hasNode(save, f.id) ? `Learn ${passiveForm(f.id).name} first: the Lattice draws in a form of a passive you know.` : f.alt === altChosen(save, f.id) ? `${f.name} already works: it is the form you have chosen.` : "");
@@ -563,8 +565,10 @@ const COMPASS_AWAKE = Object.freeze({ name: "Grinding Tiles", get text() { const
 const BOW_AWAKE = Object.freeze({ name: "Spiral Volley", get text() { return `the full draw's side arrows spiral around the great arrow, cutting what they pass (up to ${GREATBOW.awakened.cap} times a foe), then drill the foe it stops on`; } });
 // The Trephining Blade's awakening is its own (trephining-blade.ts TREPHINING_BLADE.awakened): Heartstring.
 const BLADE_AWAKE = Object.freeze({ name: "Heartstring", text: "every third blood slash threads its foe; a moment later the thread snaps for a share of a hit and wins back Owed blood at double the rate" });
+// The Rampart Staff's awakening is its own (rampart-staff.ts RAMPART_STAFF.keynote): the Keynote.
+const RAMPART_AWAKE = Object.freeze({ name: "Keynote", text: "every third slam rings out from you, striking every foe close round you with a short stagger" });
 function awakenedMove(item) {
-  const key = weaponKey(item); if (key === "moonbeam") return { name: "Moonbeam", text: "fill the moon with landed Moon Phase rapier attacks, then fully charge to transform for ten attack uses; a completed full spin/dash refunds two uses; the jagged moonblade casts piercing crescents" }; if (key === "benders-gourd") return GOURD_AWAKE; if (key === "greatbow") return BOW_AWAKE; if (key === "architects-compass") return COMPASS_AWAKE; if (key === "trephining-blade") return BLADE_AWAKE; for (const id of AWAKENED_IDS) if (AWAKENED_ARTS.moves[id].weapon === key) return AWAKENED_ARTS.moves[id];
+  const key = weaponKey(item); if (key === "moonbeam") return { name: "Moonbeam", text: "fill the moon with landed Moon Phase rapier attacks, then fully charge to transform for ten attack uses; a completed full spin/dash refunds two uses; the jagged moonblade casts piercing crescents" }; if (key === "benders-gourd") return GOURD_AWAKE; if (key === "rampart-staff") return RAMPART_AWAKE; if (key === "greatbow") return BOW_AWAKE; if (key === "architects-compass") return COMPASS_AWAKE; if (key === "trephining-blade") return BLADE_AWAKE; for (const id of AWAKENED_IDS) if (AWAKENED_ARTS.moves[id].weapon === key) return AWAKENED_ARTS.moves[id];
   return { name: "Crescent", text: "every third swing releases a piercing crescent" };
 }
 export const awakenedText = (item) => item?.awakened ? `Awakened · ${RESONANCES[item.awakened.resonance]?.name || "Resonance"} · ${item.slot === "primary" ? isQuandrixStaff(item) ? "hold Attack to slam the last hand down (with Mage's Hand it becomes a suction cup that yanks foes in hard, then keeps drawing them), while every other hand flies to your target and claps; a perfect release bursts strongest" : `${awakenedMove(item).name}: ${awakenedMove(item).text}` : awakenedToolText(item)}` : "";
