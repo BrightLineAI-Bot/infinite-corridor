@@ -31,7 +31,7 @@ export const OCTO_RIG = Object.freeze({
   floor: Object.freeze({ land: .035, sea: -.42 }), // the lowest a joint may go (the ground; at sea the depth it reaches under)
   mantle: Object.freeze({ at: Object.freeze([-.24, 0, .58]), r: Object.freeze([.6, .52, .66]), inflate: Object.freeze([.75, .78, .95]), lift: .35 }),
   head: Object.freeze([.17, 0, .2]), eye: Object.freeze([.3, .23, .36]), siphon: Object.freeze([.0, .36, .16]), nozzle: .24, beak: Object.freeze([.06, 0, -.06]),
-  ease: 9, wave: Object.freeze({ speed: 2.1, travel: .85, pitch: .2, turn: .14 }), gait: Object.freeze({ stride: 1.7, lift: .55, swing: .3 }),
+  ease: 9, wave: Object.freeze({ speed: 1.9, travel: .75, pitch: .13, turn: .1, ring: .5, pulse: 2.4 }), gait: Object.freeze({ stride: 1.7, lift: .55, swing: .3 }),
   rear: .38, // the Beak Rend's rearing (tiles at scale 1)
 });
 const TAU = Math.PI * 2;
@@ -46,7 +46,7 @@ const BASE = Object.freeze({
 });
 
 // Each segment's turn aside at rest (the tips' spiral; alternate arms curl opposite ways), by medium.
-const CURL = Object.freeze({ land: Object.freeze([0, .12, .34, .75]), sea: Object.freeze([0, .16, .42, .9]), sky: Object.freeze([0, .05, .2, .55]) });
+const CURL = Object.freeze({ land: Object.freeze([0, .1, .28, .6]), sea: Object.freeze([0, .12, .32, .7]), sky: Object.freeze([0, .05, .16, .45]) });
 // The easing store: per arm 4 turns then 4 pitches (64), then the body's own. Callers keep one per creature (createOctoStore).
 export const STORE = Object.freeze({ arm: 8, hb: 64, inflate: 65, jet: 66, rear: 67, at: 68, init: 69, spin: 70, beak: 71, glow: 72, sink: 73, size: 80 });
 export const createOctoStore = () => new Float64Array(STORE.size);
@@ -78,15 +78,21 @@ function targets(e, t, walk, deathK, reduce) {
   const base = BASE[medium], inflate = clamp01(Number(e.octoInflate) || 0), bob = reduce ? 0 : medium === "sky" ? .14 * Math.sin(t * 1.3) : medium === "sea" ? .04 * Math.sin(t * 1.7) : 0, hb = R.hb[medium] + bob + (medium === "sky" ? Math.max(0, Number(e.octoAlt) || 0) : 0); // aloft it bobs like a balloon on the wind; at sea it rides the swell
   const h = e.octoHeading || { x: 1, y: 0 }, hx = Number(h.x) || 1, hy = Number(h.y) || 0, sc = Math.max(.6, Number(e.scale) || 2.1), crawl = (Number(e.octoWalk) || 0) / sc;
   TB[0] = hb; TB[1] = inflate; TB[2] = 0; TB[3] = 0; TB[4] = Number(e.octoSpin) || 0; TB[5] = 0; TB[6] = 0; TB[7] = clamp01(Number(e.octoSink) || 0);
-  // the medium's resting posture with its wave, gait, swim or hang
+  // the medium's resting posture, every arm moving as one creature (Tim, 2026-12-18: cohesive, never a heap of legs each doing its own thing):
+  // - one wave runs round the ring of arms (each arm a fixed step behind its neighbour) and down each arm from root to tip;
+  // - on land a metachronal crawl: the reach-and-plant passes round the ring in order, the near half of the arms pulling while the far half reaches;
+  // - at sea a jet swim: the whole skirt opens and closes together on the mantle's pulse, the arms trailing behind;
+  // - aloft they hang and sway together, the farther arms a beat behind, streaming back with the drift.
+  // Each arm's tip curls toward its own side (left arms left, right arms right), so the silhouette stays symmetric.
+  const swim = medium === "sea" ? (reduce ? 0 : Math.sin(t * W.pulse)) : 0; TB[1] = Math.max(TB[1], medium === "sea" ? .12 * (1 + swim) * .5 : 0); // the mantle's pulse at sea
   for (let i = 0; i < ARM_COUNT; i++) {
-    const ph = i * .785 + (i % 3) * .37, side = Math.sin(THETA[i]) >= 0 ? 1 : -1, set = i % 2, c = crawl * G.stride * TAU / 2 + set * Math.PI, lift = Math.max(0, Math.sin(c)) * walk;
+    const ring = i * TAU / ARM_COUNT, side = Math.sin(THETA[i]) >= 0 ? 1 : -1, c = crawl * G.stride * TAU / 2 - ring, lift = Math.max(0, Math.sin(c)) * walk;
     for (let k = 0; k < 4; k++) {
-      const f = (k + 1) / 4, wv = reduce ? 0 : Math.sin(t * W.speed * (medium === "sky" ? .55 : medium === "sea" ? .8 : 1) - k * W.travel + ph);
-      let az = W.turn * f * wv * (medium === "sky" ? .8 : 1) + CURL[medium][k] * (i % 2 ? 1 : -1) * (reduce ? 1 : 1 + .25 * Math.sin(t * .6 + ph)), p = base[k] + W.pitch * f * (reduce ? 0 : Math.sin(t * W.speed * .7 - k * W.travel * 1.1 + ph + 1.3)) * (medium === "sky" ? .6 : 1);
+      const f = (k + 1) / 4, sp = medium === "sky" ? .5 : medium === "sea" ? .8 : 1, wv = reduce ? 0 : Math.sin(t * W.speed * sp - k * W.travel - ring * W.ring);
+      let az = W.turn * f * wv * (medium === "sky" ? .7 : 1) + CURL[medium][k] * side, p = base[k] + W.pitch * f * (reduce ? 0 : Math.sin(t * W.speed * sp * .7 - k * W.travel - ring * W.ring + 1.3)) * (medium === "sky" ? .6 : 1);
       if (medium === "land") { if (!reduce) { p += (k === 1 ? G.lift : k === 2 ? G.lift * .4 : 0) * lift; az += (k <= 1 ? G.swing * Math.cos(c) * walk * side : 0); } }
-      else if (medium === "sea") { const back = Math.atan2(Math.sin(Math.PI - THETA[i]), Math.cos(Math.PI - THETA[i])); az = mix(az, back * .55 + az, walk * f); p = mix(p, -.05, walk * .6); } // swimming: the arms trail together behind
-      else { const back = Math.atan2(Math.sin(Math.PI - THETA[i]), Math.cos(Math.PI - THETA[i])); az += back * .22 * walk * f; p += .3 * walk * f; } // drifting: they stream back a little
+      else if (medium === "sea") { const back = Math.atan2(Math.sin(Math.PI - THETA[i]), Math.cos(Math.PI - THETA[i])); p += (k === 0 ? .22 : .1) * swim; az = mix(az, back * .55 + az, walk * f); p = mix(p, -.05, walk * .5); } // the skirt opens and closes; swimming, the arms trail behind
+      else { const back = Math.atan2(Math.sin(Math.PI - THETA[i]), Math.cos(Math.PI - THETA[i])); az += back * .22 * walk * f; p += .3 * walk * f; } // drifting: they stream back together
       TA[i * 8 + k] = az; TA[i * 8 + 4 + k] = p;
     }
   }

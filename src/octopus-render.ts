@@ -28,7 +28,7 @@ const C = OCTO_ART;
 export const OCTO_DANGER = Object.freeze({ fill: "rgba(255,80,190,.18)", fillStrong: "rgba(255,80,190,.32)", edge: "rgba(255,130,210,.72)" });
 const D = OCTO_DANGER;
 // Its parts' sizes (tiles at scale 1): an arm's half width at its root and tip, the eye, the sucker cups, the lamps, the squash of depth.
-export const OCTO_FORM = Object.freeze({ armRoot: .19, armTip: .028, eye: .14, sucker: .028, lamp: .018, squash: .55, shadow: .9 });
+export const OCTO_FORM = Object.freeze({ armRoot: .21, armTip: .03, eye: .14, sucker: .028, lamp: .018, squash: .55, shadow: .9 });
 const F = OCTO_FORM;
 
 // One rig store and joint array a creature (made on first sight), and its drawn death.
@@ -173,6 +173,9 @@ export function drawOctopus(ctx, e, s, now, ox = 0, oy = 0, pres = null) {
   ORDER[n * 2] = bodyDepth; ORDER[n * 2 + 1] = -1; n++;
   for (let i = 1; i < n; i++) { const d = ORDER[i * 2], id = ORDER[i * 2 + 1]; let j = i - 1; while (j >= 0 && ORDER[j * 2] > d) { ORDER[(j + 1) * 2] = ORDER[j * 2]; ORDER[(j + 1) * 2 + 1] = ORDER[j * 2 + 1]; j--; } ORDER[(j + 1) * 2] = d; ORDER[(j + 1) * 2 + 1] = id; }
   const glow = q.store[STORE.glow];
+  // the web: one skin between the arms' roots, drawn first, so every arm grows out of the same body (no arm floats loose of it)
+  { const hd = OJ.head; ctx.beginPath(); for (let i = 0; i <= ARM_COUNT; i++) { const a = armJoint(i % ARM_COUNT, 1), b = armJoint(i % ARM_COUNT, 0), x = SX[b] + (SX[a] - SX[b]) * .55, y = SY[b] + (SY[a] - SY[b]) * .55; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
+    ctx.closePath(); ctx.fillStyle = sea ? "rgba(60,30,50,.55)" : C.hideDark; ctx.fill(); ctx.strokeStyle = C.outline; ctx.lineWidth = Math.max(1, s * .02); ctx.stroke(); void hd; }
   for (let i = 0; i < n; i++) { const id = ORDER[i * 2 + 1]; if (id < 0) drawBody(ctx, e, q, t, reduce, sea); else drawArm(ctx, e, id, t, reduce, glow, sea); }
   if (!e.dead) drawBeam(ctx, e, s, ox, oy, reduce, t); // the laser or the jet, from the lens or the nozzle
   // the Signal Flare: a column of glowing ink shot up out of the nozzle

@@ -44,8 +44,17 @@ const armBone = (i, k) => BI[`a${i}s${k}`];
 const hash = (n) => { let x = (n | 0) * 374761393 + 668265263; x = (x ^ (x >>> 13)) * 1274126177; return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
 
 // ------------------------------------------------------------------------------------------------ the mesh
-const ARM_R0 = .2, ARM_R1 = .028, radiusAt = (f) => ARM_R0 + (ARM_R1 - ARM_R0) * Math.pow(Math.min(1, f / ARM_LEN), .8);
-function bonesAt(i, f) { if (f <= 0) return [`a${i}s0`, `a${i}s0`, 0]; for (let k = 0; k < 3; k++) if (f < CUM[k + 1]) { const t = (f - CUM[k]) / SEG[k]; return t < .7 ? [`a${i}s${k}`, `a${i}s${k}`, 0] : [`a${i}s${k}`, `a${i}s${k + 1}`, (t - .7) / .3 * .5]; } return [`a${i}s3`, `a${i}s3`, 0]; }
+const ARM_R0 = .23, ARM_R1 = .03, radiusAt = (f) => ARM_R0 + (ARM_R1 - ARM_R0) * Math.pow(Math.min(1, f / ARM_LEN), .8);
+// One swept skin per arm, bound end to end (as the lemur's limbs, close-view-beast-lemur.ts round 3): a vertex blends the bone it lies on with
+// the one before it in the segment's first half and the one after it in its second, so every joint bends as a smooth curve, never a crease
+// or a seam. Its root starts inside the body, under the web (the skirt between the arms' roots, on the head), so it grows out of the body.
+function bonesAt(i, f) { const b = (k) => `a${i}s${k}`; if (f <= 0) return [b(0), b(0), 0];
+  for (let k = 0; k < 4; k++) { const end = k < 3 ? CUM[k + 1] : ARM_LEN + 1; if (f >= end && k < 3) continue; const t = Math.min(1, (f - CUM[k]) / SEG[k]);
+    if (t < .5) return k === 0 ? [b(0), b(0), 0] : [b(k - 1), b(k), .5 + t];
+    return k < 3 ? [b(k), b(k + 1), t - .5] : [b(3), b(3), 0]; }
+  return [b(3), b(3), 0]; }
+const mid = (k) => CUM[k] + SEG[k] * .5; // a segment's middle: where its skin rides its own bone alone, so a rigid part there never slides off it
+const boneOn = (i, f) => { for (let k = 3; k >= 0; k--) if (f >= CUM[k]) return `a${i}s${k}`; return `a${i}s0`; }; // the bone a rigid part rides
 function buildArm(B, i, T, low, full) {
   const z = armZ(i), n = T.rings, plated = OCTO_ARMS.plated.includes(i), laser = i === OCTO_ARMS.laser, sections = [];
   for (let j = 0; j < n; j++) { const f = -.06 + (ARM_LEN + .06) * Math.pow(j / (n - 1), .92), r = j === n - 1 ? 0 : radiusAt(Math.max(0, f)) * (j === 0 ? 1.12 : 1);
@@ -56,13 +65,13 @@ function buildArm(B, i, T, low, full) {
         base = st > -.2 && h > .78 ? lerpHex(base0, h > .9 ? COL.slate : COL.rust, .55) : si % 3 === 0 ? lerpHex(base0, COL.hideDeep, .3) : base0; // rust and slate mottle; a dark ring every third
       return st < -.35 ? lerpHex(base, COL.bellyDark, Math.min(1, (-st - .35) / .45) * .8) : st > .75 ? lerpHex(base, COL.hideDeep, .3) : base; } });
   // the sucker cups down the underside, shrinking toward the tip (each bone-local: under the arm, -u)
-  for (let j = 0; j < T.suckers; j++) { const f = ARM_LEN * (.1 + .72 * j / Math.max(1, T.suckers - 1)), r = radiusAt(f), [ba] = bonesAt(i, f), bo = BI[ba] * 3, bw = OCTO_SKELETON.bindWorld;
+  for (let j = 0; j < T.suckers; j++) { const f = mid(Math.min(3, Math.round(j * 3 / Math.max(1, T.suckers - 1)))), r = radiusAt(f), ba = boneOn(i, f), bo = BI[ba] * 3, bw = OCTO_SKELETON.bindWorld;
     for (const side of SIDES) B.bone(ba).color(COL.sucker).ellipsoid({ at: [f - bw[bo], side * r * .32, -r * .86], radius: [r * .34, r * .34, r * .16], F: [1, 0, 0], U: [0, 0, -1], rings: 2, seg: full ? 6 : 5 }); }
   // the lamps along its back (channel 1)
-  for (let j = 0; j < T.lamps; j++) { const f = ARM_LEN * (.22 + .55 * j / Math.max(1, T.lamps - 1 || 1)), r = radiusAt(f), [ba] = bonesAt(i, f), bo = BI[ba] * 3, bw = OCTO_SKELETON.bindWorld;
+  for (let j = 0; j < T.lamps; j++) { const f = mid(1 + Math.min(1, j)), r = radiusAt(f), ba = boneOn(i, f), bo = BI[ba] * 3, bw = OCTO_SKELETON.bindWorld;
     B.bone(ba).color(COL.lamp, E_LAMP).ellipsoid({ at: [f - bw[bo], 0, r * .9], radius: [r * .22, r * .22, r * .14], rings: 2, seg: 5 }); }
   // the gold sucker plates (arms 1 and 6): pale gold scales across its back, a bright edge, a glowing stud (channel 4)
-  if (plated) for (let j = 0; j < T.plates; j++) { const f = ARM_LEN * (.28 + .6 * j / Math.max(1, T.plates - 1)), r = radiusAt(f), [ba] = bonesAt(i, f), bo = BI[ba] * 3, bw = OCTO_SKELETON.bindWorld;
+  if (plated) for (let j = 0; j < T.plates; j++) { const f = mid(Math.min(3, 4 - T.plates + j)), r = radiusAt(f), ba = boneOn(i, f), bo = BI[ba] * 3, bw = OCTO_SKELETON.bindWorld;
     B.bone(ba).color(COL.brassDark).ellipsoid({ at: [f - bw[bo], 0, r * .72], radius: [r * .62, r * .82, r * .3], rings: low ? 2 : 3, seg: low ? 6 : 9 }); // a brass scale over the suckers' back
     B.color(COL.brass).ellipsoid({ at: [f - bw[bo] + r * .05, 0, r * .8], radius: [r * .52, r * .7, r * .26], rings: 2, seg: low ? 6 : 8 });
     if (!low) for (const side of SIDES) B.color(COL.steel).ellipsoid({ at: [f - bw[bo] - r * .2, side * r * .5, r * .98], radius: [r * .09, r * .09, r * .07], rings: 2, seg: 5 }); // its rivets
@@ -82,7 +91,7 @@ function buildBody(B, T, low, full) {
   B.color(COL.hide).loft({ seg: T.mSeg, minSeg: 8, up: [1, 0, 0], caps: false, sections,
     tone: (si, k, st) => { const g = si / (n - 1), h = hash(si * 31 + k * 7), mot = h > .8 ? (h > .91 ? COL.slate : COL.rust) : 0, base0 = lerpHex(COL.hide, COL.hideLight, .3 * (1 - Math.abs(g - .55) * 2)), base = mot ? lerpHex(base0, mot, .6) : base0;
       const ridge = k % Math.max(3, Math.round(T.mSeg / 6)) === 0 && g > .25 && g < .95; // the ridges down the dome (a balloon's seams as it fills), deep-shadowed
-      return ridge ? COL.hideDeep : (k + 1) % Math.max(3, Math.round(T.mSeg / 6)) === 0 && g > .25 ? lerpHex(base, COL.hideLight, .25) : st < -.55 && g < .45 ? lerpHex(base, COL.bellyDark, .6) : st > .6 ? lerpHex(base, COL.hideDark, .35) : base; } });
+      return ridge ? lerpHex(base, COL.hideDeep, .6) : (k + 1) % Math.max(3, Math.round(T.mSeg / 6)) === 0 && g > .25 ? lerpHex(base, COL.hideLight, .25) : st < -.55 && g < .45 ? lerpHex(base, COL.bellyDark, .6) : st > .6 ? lerpHex(base, COL.hideDark, .35) : base; } });
   if (!low) for (let j = 0; j < (full ? 10 : 6); j++) { const a = hash(j * 7 + 3) * Math.PI * 2, uu = mr[2] * (.2 + .6 * hash(j * 11 + 1)), rr = Math.sqrt(Math.max(0, 1 - ((uu / mr[2] / 1.0 - .2) / .9) ** 2)) * .97; // warts on the dome
     B.bone("mantle").color(COL.hideLight).ellipsoid({ at: [Math.cos(a) * mr[0] * rr, Math.sin(a) * mr[1] * rr, uu], radius: [.04, .04, .03], rings: 2, seg: 5 }); }
   const lamps = low ? 4 : 8; for (let j = 0; j < lamps; j++) { const a = (j / lamps) * Math.PI * 2, u = -mr[2] * .1;
@@ -94,7 +103,7 @@ function buildBody(B, T, low, full) {
   B.color(COL.bellyDark).ellipsoid({ at: [.06, 0, -.11], radius: [.2, .22, .1], rings: low ? 3 : 4, seg: low ? 8 : 11 });
   if (!low) for (const s of SIDES) B.color(COL.hideDark).ellipsoid({ at: [.12, s * .2, .15], radius: [.1, .09, .05], F: [1, 0, .2], rings: 3, seg: 7 });
   // the web: the skin between the arms' roots, a dark skirt under the head
-  B.bone("head").color(COL.hideDark).lathe({ at: [0, 0, -.2], F: [0, 0, 1], seg: low ? 8 : 16, rings: [[0, .55], [.05, .5], [.13, .34], [.18, .2]], caps: false });
+  B.bone("head").color(COL.hideDark).lathe({ at: [0, 0, -.2], F: [0, 0, 1], seg: low ? 8 : 16, rings: [[0, .62], [.05, .56], [.13, .38], [.2, .2]], caps: false });
   // the eyes: golden, a dark bar pupil, a heavy lid over each (bone-local: the eye looks along +f)
   // the eyes: large and wary, amber, a horizontal slit, a heavy brow lid down over the top half (bone-local: the eye looks along +f)
   for (const nm of EYE_BONES) { B.bone(nm).color(COL.hideDeep).ellipsoid({ at: [-.02, 0, .01], radius: [.17, .17, .17], rings: 3, seg: low ? 7 : 10 });

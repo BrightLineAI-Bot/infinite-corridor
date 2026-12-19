@@ -29,7 +29,7 @@ export const isOctopus = (e) => e?.kind === OCTO_KIND;
 // the Stalker's; regional scaling is the world beasts' ramp (Wayfarer-tuned below ring 100, phased in to ring 150, Beast Torment on its
 // blows). It is not a world boss: no evasive springs, no boss pacing. Measured against the trio and the Stalker (the power table in
 // tests/great-octopus.test.ts): a fight about as long as theirs and about as much damage taken a second.
-export const OCTO_POWER = Object.freeze({ hpShare: 2.25, damageShare: 1.4, staggerResistance: .9, attackGap: .25 });
+export const OCTO_POWER = Object.freeze({ hpShare: 2.2, damageShare: 1.4, staggerResistance: .9, attackGap: .25 });
 
 // ---------------------------------------------------------------- the numbers (every move's own; the attack rows below)
 export const OCTO = Object.freeze({
