@@ -144,7 +144,9 @@ export function octoGroundHere(map, seed, cycle, rx, ry) { return octoCoastal(ma
 // the same hunt is always the same pairing, across reloads): `released` (the whale opens its bomb bay and the octopus slithers out as
 // its ally: rolled on the WHALE's hunt, octopus-hooks.ts spawnFromHatch), `calledIn` (an octopus fighting her may fire the Signal Flare
 // to call the whale: rolled on the octopus's hunt), `rivals` (the two fight each other: rolled on either). Per mille; the rest alone.
-export const OCTO_PAIRING = Object.freeze({ version: 1, perMille: Object.freeze({ released: 60, calledIn: 80, rivals: 70 }), flareBelow: .6 });
+// The one table for both beasts (2026-12-19, the sky-and-sea release): the whale's hunt rolls `released` or `rivals`, the octopus's
+// hunt `calledIn` or `rivals`, each once (its side and its spawn id), and the rest are met alone: about one hunt in twelve either way.
+export const OCTO_PAIRING = Object.freeze({ version: 1, perMille: Object.freeze({ released: 45, calledIn: 50, rivals: 35 }), flareBelow: .6 });
 export function octoPairingFor(seed, spawnId, side = "octopus") {
   const P = OCTO_PAIRING.perMille, r = hashSeed(`${seed}:octo-whale-pairing:v${OCTO_PAIRING.version}:${side}:${spawnId}`) % 1000;
   const own = side === "whale" ? P.released : P.calledIn;

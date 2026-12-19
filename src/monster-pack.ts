@@ -1317,7 +1317,7 @@ export const MONSTER_PACK = {
     stats: [400, 18, 0], form: { scale: 1 }, sizeClass: "huge", movement: "fly", brain: "artillery",
     attacks: [...SKY_WHALE_MOVES], bossAttacks: [],
     palette: ["#cfa86c", "#40566b", "#dcd4c0", "#64e3d2"], render: "skyWhale", tags: ["beast", "flier", "machine"],
-    lore: "A whale that swims through the sky, long as a ship, its back a great ribbed gasbag of stitched, sun-bleached gores that all meet at its nose. Below them it is still whale: slate hide, a cream belly scored with long grooves, a broad fluke and one heavy-lidded amber eye that watches you warily. Clean pewter fittings sit along it: a gondola keel faired into its belly with clamshell bay doors, ducted fans at its flipper tips and a pair of repeating guns on its flanks that rake the ground in strafing runs. It is a bomber. Salvos of rockets climb out of its bay, homing rockets turn after you, bombs fall in a stick along its path, and once in a while it lowers a great bomb that raises a towering cloud. High up it is beyond your blade; strike it when it swoops low, or tear its gasbag panels until it sags.",
+    lore: "A whale that swims through the sky, long as a ship, its back a great ribbed gasbag of stitched, sun-bleached gores that all meet at its nose. Below them it is still whale: slate hide, a cream belly scored with long grooves, and heavy-lidded amber eyes that watch you warily. Its tail is an airship's: a great fan, then a cross of fins. Clean pewter fittings sit along it: a gondola keel faired into its belly with clamshell bay doors, ducted fans at the tips of its short stabilisers, a brass steam valve on its crown and a pair of repeating guns on its flanks that rake the ground in strafing runs. It is a bomber. Salvos of rockets climb out of its bay, homing rockets turn after you, bombs fall in a stick along its path, and once in a while it lowers a great bomb that raises a towering cloud. High up it is beyond your blade; strike it when it swoops low, or tear its gasbag panels until it sags.",
   },
   pachy: {
     id: "pachy", name: "The Pachydomus", epithet: "The Dome That Waits", unique: true,
@@ -5715,13 +5715,15 @@ export function updatePackMonster(e, w) {
   // enforce this at the pack target-acquisition boundary on every tick.
   const friendlyTriceratops = e.kind === "triceratops" && ["good", "silly"].includes(e.triceratopsDisposition) && e.triceratopsBetrayed !== true;
   if (friendlyTriceratops) { e.aggro = false; if (s.attack) endAttack(e, s); s.tele = null; }
+  const skySeaCalm = !!e.skySeaRival && !e.skySeaProvoked && e.kind !== "skyWhale"; // the sky-and-sea rivals (sky-whale-hooks.ts): an octopus fighting the whale holds off her until she hurts it
+  if (skySeaCalm) { e.aggro = false; if (s.attack) endAttack(e, s); s.tele = null; }
   const p = center(w.player), d = distance(p, e), brain = BRAINS[e.brain || def.brain], roaming = isDungeonRoamer(e, w.area), hunting = isDungeonHunter(e, w.area);
   // Release 287 (Tim: "the crystal doesn't have to aggro to you, he can just be wandering around... if you touch him, or if
   // you attack him, he'll aggro"): a roaming dungeon Crystal ignores the Wayfarer until touched or hurt (hits alert it).
   const calmCrystal = roaming && e.kind === "psychicCrystal";
   const B = w.squad && !friendlyTriceratops ? behaviourProfile(e) : null, b = B ? behaviourState(e, w.squad) : null; // enemy-behaviour.ts: its record, before it looks for the Wayfarer
   if (calmCrystal && !e.aggro) { if (d < CRYSTAL.touchAggro || (Number.isFinite(s.calmHp) && e.hp < s.calmHp)) e.aggro = true; s.calmHp = e.hp; }
-  else if (!friendlyTriceratops && !e.aggro && !e.farBelow && d < (hunting ? CRYSTAL.roamSight : brain?.hiddenUntilAggro ? 4.2 : 7) && (!hunting || w.los(e, w.player)) && (!brain?.cone || advSees(e, w, p, d))) e.aggro = true; // a patrol sees only in its lamp's cone
+  else if (!friendlyTriceratops && !skySeaCalm && !e.aggro && !e.farBelow && d < (hunting ? CRYSTAL.roamSight : brain?.hiddenUntilAggro ? 4.2 : 7) && (!hunting || w.los(e, w.player)) && (!brain?.cone || advSees(e, w, p, d))) e.aggro = true; // a patrol sees only in its lamp's cone
   e.hidden = !!(brain?.hiddenUntilAggro && !e.aggro) || (s.attack === "burrowAmbush" && ["travel", "erupt"].includes(s.phase)) || (e.kind === "sinkmaw" ? e.advBuried !== false : !!e.advBuried);
   if (e.kind === "spinoRex" && !e.aggro && spinoPreferred(e, w)) e.aggro = true; // it scents its prey before it sees you
   if (e.kind === "wildStego" && !e.aggro && stegoRivalNear(e, w)) e.aggro = true; // the dino duel: it rises to the Spinosaurus in sight

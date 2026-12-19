@@ -10,7 +10,7 @@
 // already out carry on (their pools are saved with the whale), and a sag in progress climbs out.
 //
 // The pose contract the art reads (sky-whale-rig.ts; never timing): e.whaleAlt (tiles up), e.whaleHeading { x, y }, e.whaleBank
-// (radians, + right side down), e.whalePitch (+ nose down), e.whaleList (a sag's roll), e.whaleTail (the fluke's phase), e.whaleFans,
+// (radians, + right side down), e.whalePitch (+ nose down), e.whaleList (a sag's roll), e.whaleTail (the rudder's phase), e.whaleFans (the fans' and the tail fan's turn), e.whaleVent (0..1 the steam valve's geyser),
 // e.whaleBay (0..1 doors open), e.whaleCradle (0..1 the Great Bomb lowered), e.whaleGun (0..1 guns swung out), e.whaleFire (0..1 muzzle),
 // e.whaleGunAim (radians, world), e.whaleEye, e.whaleState, e.whaleMove, e.whaleK, e.skyHigh.
 //
@@ -56,7 +56,7 @@ export function clearWhalePools(e) { const F = e.whaleFx; if (!F) return; for (c
 // ---------------------------------------------------------------- the pose contract's rest; the run record; a reload
 export const whalePoseDefaults = () => ({ whaleAlt: S.alt.cruise, whaleBank: 0, whalePitch: 0, whaleList: 0, whaleTail: 0, whaleFans: 0, whaleBay: 0, whaleCradle: 0, whaleGun: 0, whaleFire: 0, whaleGunAim: 0, whaleEye: .6, whaleState: "cruise", whaleMove: null, whaleK: 0, skyHigh: true, aloft: true });
 const freshRun = () => ({ v: 1, state: "cruise", t: 0, high: 0, move: null, phase: null, mt: 0, total: 0, seq: 0, cd: {}, gap: S.first, last: null, fight: 0, orbit: 0, panels: -1, hatch: null, call: null,
-  d: { ax: 0, ay: 0, bx: 0, by: 0, lx: 1, ly: 0, x: 0, y: 0, tx: 0, ty: 0, n: 0, k: 0, fired: 0, hit: false, len: 0, ring: -1, ring2: -1, lock: -1, t0: 0, gun: 0 } });
+  d: { ax: 0, ay: 0, bx: 0, by: 0, lx: 1, ly: 0, x: 0, y: 0, tx: 0, ty: 0, n: 0, k: 0, fired: 0, hit: false, len: 0, ring: -1, ring2: -1, lock: -1, t0: 0, gun: 0, pass: 0, wait: 0 } });
 export function whaleRunOf(e) { if (!e.whaleRun || e.whaleRun.v !== 1 || !e.whaleRun.d) e.whaleRun = freshRun(); return e.whaleRun; }
 export function whaleHeading(e) { const h = e.whaleHeading; if (!h || !Number.isFinite(h.x) || !Number.isFinite(h.y) || !(h.x || h.y)) e.whaleHeading = { x: e.facingX < 0 ? -1 : 1, y: 0 }; return e.whaleHeading; }
 // A reload (monster-pack.ts resetPackRuntime): no move resumes; it cruises (a sag climbs out); pools already out carry on.
@@ -78,6 +78,9 @@ export function whaleDmg(e, w, id, share = 1) {
 }
 // What it is fighting: its rival (when one is set and stands), else the Wayfarer.
 const TGT = { x: 0, y: 0, rival: null };
+// A blow at its rival: the game's rival hit when it has one (sky-whale-hooks.ts: the Aeromantle's takeRivalHit, kept above its floor so
+// the kill stays the Wayfarer's), else the pack world's plain creature hit.
+function hitRival(e, w, rv, dmg) { return w.whaleHitRival ? w.whaleHitRival(e, rv, dmg) : w.hurtCreature?.(e, rv, dmg); }
 export function whaleRival(e, w) { const id = e.whaleRival; if (id == null) return null; for (const q of w.enemies || []) if (q.id === id && !q.dead && q.hp > 0) return q; return null; }
 function target(e, w) { const r = whaleRival(e, w); if (r) { TGT.x = r.x; TGT.y = r.y; TGT.rival = r; } else { TGT.x = w.player.x; TGT.y = w.player.y; TGT.rival = null; } return TGT; }
 // A blast at (x, y), `r` round: the Wayfarer if she stands in it (and is not rolling: the game's hurt decides), and its rival if one
@@ -85,7 +88,7 @@ function target(e, w) { const r = whaleRival(e, w); if (r) { TGT.x = r.x; TGT.y 
 function blast(e, w, x, y, r, dmg, src, beam = false) {
   const p = w.player; let hit = false;
   if (p.hp > 0 && hyp(p.x - x, p.y - y) <= r + .15) hit = !!w.hurt(e, dmg, beam ? { source: src, beam: true } : { source: src });
-  const rv = whaleRival(e, w); if (rv && rv.id !== e.whaleAllyOf && hyp(rv.x - x, rv.y - y) <= r + (Number(rv.bodyRadius) || .5)) w.hurtCreature?.(e, rv, dmg);
+  const rv = whaleRival(e, w); if (rv && rv.id !== e.whaleAllyOf && hyp(rv.x - x, rv.y - y) <= r + (Number(rv.bodyRadius) || .5)) hitRival(e, w, rv, dmg);
   return hit;
 }
 
@@ -103,6 +106,7 @@ function steer(e, w, tx, ty, speed, turn, dt) {
 const RING = { x: 0, y: 0 };
 function ringPoint(e, r, tx, ty, radius) { if (!r.orbit) r.orbit = hashSeed(`${e.id}:whale:orbit`) % 2 ? 1 : -1; const a = Math.atan2(e.y - ty, e.x - tx) + r.orbit * .55; RING.x = tx + Math.cos(a) * radius; RING.y = ty + Math.sin(a) * radius; return RING; }
 function easeAlt(e, to, rate, dt) { const a = Number.isFinite(e.whaleAlt) ? e.whaleAlt : S.alt.cruise, d = to - a, s = rate * dt; e.whaleAlt = Math.abs(d) <= s ? to : a + Math.sign(d) * s; }
+const vent = (e, k) => { if (k > (Number(e.whaleVent) || 0)) e.whaleVent = k; }; // the steam valve opened at least to k
 const ease = (v, to, k) => (Number(v) || 0) + (to - (Number(v) || 0)) * Math.min(1, k);
 // Where on the hull things leave from (ground point, height): the bay under its middle, the gun sponsons on its flanks.
 export function bayPoint(e, out) { out.x = e.x; out.y = e.y; out.z = Math.max(.2, (Number(e.whaleAlt) || 0) - .75); return out; }
@@ -120,7 +124,7 @@ export function whaleFrame(e, s, w) {
   if (!Number.isFinite(e.whaleHomeX)) { e.whaleHomeX = e.x; e.whaleHomeY = e.y; }
   tickPools(e, w, F, dt);
   e.whaleTail = ((Number(e.whaleTail) || 0) + dt * (2 + (r.state === "low" || r.state === "sag" ? .6 : 1.4))) % (TAU * 100); e.whaleFans = ((Number(e.whaleFans) || 0) + dt * 16) % (TAU * 100);
-  e.whaleFire = Math.max(0, (Number(e.whaleFire) || 0) - dt * 9);
+  e.whaleFire = Math.max(0, (Number(e.whaleFire) || 0) - dt * 9); e.whaleVent = Math.max(0, (Number(e.whaleVent) || 0) - dt * S.vent.fade); // the steam valve's geyser dies away (the moves open it)
   if (e.dead) { if (r.move) endMove(e, r); e.whaleAlt = Math.max(0, (Number(e.whaleAlt) || 0) - dt * .9); e.whaleList = ease(e.whaleList, .45, dt * .8); e.whalePitch = ease(e.whalePitch, .3, dt); e.whaleBay = ease(e.whaleBay, 0, dt * 3); e.skyHigh = false; e.aloft = false; return true; }
   e.hitFlash = Math.max(0, (Number(e.hitFlash) || 0) - dt); e.recoil = 0; e.hitStun = 0; // a stagger never grounds a blimp; its panels do
   if (e.fleeTo || e.retreating) { if (r.move) endMove(e, r); r.state = "cruise"; easeAlt(e, S.alt.cruise, S.alt.rate, dt); e.whaleBank = ease(e.whaleBank, 0, dt * 2); e.whalePitch = ease(e.whalePitch, -.08, dt * 2); e.whaleList = ease(e.whaleList, 0, dt); settleHigh(e);
@@ -222,10 +226,12 @@ function drop(e, F, great, x1, y1, fall, dmg, r, ring) {
 }
 // The strafe's line: through her, from the whale's side of her (`before`) to beyond her (`after`); along the whale's heading when it
 // is right over her. The head of the line of impacts: `k` tiles along it.
-function strafeLine(e, T, d) { const C = S.guns, dx = T.x - e.x, dy = T.y - e.y, m = hyp(dx, dy), h = whaleHeading(e); d.lx = m < .5 ? h.x : dx / m; d.ly = m < .5 ? h.y : dy / m;
-  d.x = T.x - d.lx * C.before; d.y = T.y - d.ly * C.before; d.len = C.before + C.after; d.ax = d.x; d.ay = d.y; }
+function strafeLine(e, T, d) { const dx = T.x - e.x, dy = T.y - e.y, m = hyp(dx, dy), h = whaleHeading(e); strafeAlong(T, d, m < .5 ? h.x : dx / m, m < .5 ? h.y : dy / m); }
+function strafeAlong(T, d, lx, ly) { const C = S.guns; d.lx = lx; d.ly = ly; d.x = T.x - lx * C.before; d.y = T.y - ly * C.before; d.len = C.before + C.after; d.ax = d.x; d.ay = d.y; }
+// The lane marked (its tell `warn` s).
+function strafeMark(e, d, warn) { const F = whalePools(e); d.ring = mark(F, "lane", d.x, d.y, { x2: d.x + d.lx * d.len, y2: d.y + d.ly * d.len, w: S.guns.width, warn, src: "whaleGuns" }); }
 const START = {
-  whaleGuns(e, r, w, T, d) { const F = whalePools(e); strafeLine(e, T, d); d.ring = mark(F, "lane", d.x, d.y, { x2: d.x + d.lx * d.len, y2: d.y + d.ly * d.len, w: S.guns.width, warn: A_("whaleGuns").windup, src: "whaleGuns" }); },
+  whaleGuns(e, r, w, T, d) { strafeLine(e, T, d); d.pass = 0; d.wait = 0; strafeMark(e, d, A_("whaleGuns").windup); },
   whaleSalvo(e, r, w, T, d) { const F = whalePools(e), C = S.salvo, a0 = frac(`${e.id}:salvo:${r.seq}`) * TAU, win = A_("whaleSalvo").windup;
     for (let i = 0; i < C.count; i++) { let x = T.x, y = T.y; if (i) { const a = a0 + i * TAU / (C.count - 1), rr = C.near + (C.far - C.near) * frac(`${e.id}:salvo:${r.seq}:${i}`); x += Math.cos(a) * rr; y += Math.sin(a) * rr; }
       mark(F, "ring", x, y, { r: C.r, warn: win + C.flight + i * C.stagger, src: "whaleSalvo", n: i }); }
@@ -250,12 +256,18 @@ const RUN = {
   whaleGuns(e, r, w, T, d, dt) { const F = whalePools(e), a = A_("whaleGuns"), C = S.guns; drift(e, r, w, T, dt, .5); e.whaleGun = ease(e.whaleGun, 1, dt * 6);
     if (r.phase === "windup") { e.whaleGunAim = Math.atan2(d.y - e.y, d.x - e.x); if (r.mt <= 0) { d.k = 0; d.fired = 0; toPhase(r, "active", a.active); } return; }
     if (r.phase === "active") { // the line of impacts races down the lane; a round from each gun in turn, each landing at the head of the line
+      if (d.wait > 0) { d.wait -= dt; e.whaleGunAim = Math.atan2(d.y - e.y, d.x - e.x); if (d.wait <= 0) { d.k = 0; d.fired = 0; } return; } // the crossing pass's tell
       d.k += dt; const px = -d.ly * C.spread * .5, py = d.lx * C.spread * .5;
-      while (d.fired * C.every <= d.k) { const along = d.fired * C.every * C.speed; if (along > d.len) break; const side = d.fired % 2 ? 1 : -1, i = takeIndex(F.rounds), j = Math.sin(d.fired * 2.3) * C.kick; gunPoint(e, side, GUN);
+      while (d.fired * C.every <= d.k) { const along = d.fired * C.every * C.speed; if (along > d.len) break; const j = Math.sin(d.fired * 2.3) * C.kick;
         d.ax = d.x + d.lx * (along + j); d.ay = d.y + d.ly * (along + j);
-        if (i >= 0) { const q = F.rounds[i]; q.on = true; q.x0 = GUN.x; q.y0 = GUN.y; q.z0 = GUN.z; q.x1 = d.ax + px * side; q.y1 = d.ay + py * side; q.t = 0; q.flight = C.flight; q.dmg = whaleDmg(e, w, "whaleGuns"); }
+        for (let side = -1; side <= 1; side += 2) { const i = takeIndex(F.rounds); if (i < 0) continue; gunPoint(e, side, GUN); const q = F.rounds[i]; // both guns at once, side by side
+          q.on = true; q.x0 = GUN.x; q.y0 = GUN.y; q.z0 = GUN.z; q.x1 = d.ax + px * side; q.y1 = d.ay + py * side; q.t = 0; q.flight = C.flight; q.dmg = whaleDmg(e, w, "whaleGuns"); }
         d.fired++; e.whaleFire = 1; }
       e.whaleGunAim = Math.atan2(d.ay - e.y, d.ax - e.x);
+      // the line run out: the crossing pass (Tim, 2026-12-19): the lane marked again through where she is now, turned `turn` radians to a
+      // hashed side, after a short tell; then the same race down it
+      if (d.pass + 1 < C.passes && d.k >= d.len / C.speed + C.flight) { d.pass++; clearMoveMarks(e); const sd = frac(`${e.id}:strafe:${r.seq}`) < .5 ? -1 : 1, a0 = Math.atan2(d.ly, d.lx) + C.turn * sd;
+        strafeAlong(T, d, Math.cos(a0), Math.sin(a0)); d.wait = C.retell; strafeMark(e, d, C.retell); return; }
       if (r.mt <= 0) { clearMoveMarks(e); toPhase(r, "recover", a.recover); } return; }
   },
   whaleSalvo(e, r, w, T, d, dt) { salvoRun(e, r, w, T, d, dt, "whaleSalvo", S.salvo, 0); },
@@ -269,26 +281,26 @@ const RUN = {
     if (r.phase === "active") { bayOpen(e, dt); d.k += dt; while (d.fired < C.count && d.fired * C.stagger <= d.k) { const q = rocket(e, F, 2, T.x, T.y, C.life, whaleDmg(e, w, "whaleHoming"), C.r, "whaleHoming", -1); if (q) { const ang = Math.atan2(T.y - e.y, T.x - e.x) + (d.fired - 1) * .9; q.vx = Math.cos(ang) * C.speed; q.vy = Math.sin(ang) * C.speed; } d.fired++; }
       if (r.mt <= 0) toPhase(r, "recover", a.recover); }
   },
-  whaleBombRun(e, r, w, T, d, dt) { const a = A_("whaleBombRun"), F = whalePools(e), C = S.bombRun;
+  whaleBombRun(e, r, w, T, d, dt) { vent(e, S.vent.run); const a = A_("whaleBombRun"), F = whalePools(e), C = S.bombRun;
     if (r.phase === "windup") { steer(e, w, d.x, d.y, S.fly.slow, S.fly.turn * 2.2, dt); easeAlt(e, S.alt.cruise, S.alt.rate, dt); bayOpen(e, dt); if (r.mt <= 0) { const dx = d.x - e.x, dy = d.y - e.y, m = hyp(dx, dy) || 1; d.lx = dx / m; d.ly = dy / m; d.len = m + (C.count - 1) / 2 * C.spacing + .5; d.k = 0; toPhase(r, "active", d.len / C.speed + C.fall + .3); } return; }
     if (r.phase === "active") { bayOpen(e, dt); if (d.k < d.len) { const h = whaleHeading(e); h.x = d.lx; h.y = d.ly; steer(e, w, e.x + d.lx * 4, e.y + d.ly * 4, C.speed, S.fly.turn, dt); d.k += C.speed * dt; }
       for (const q of F.marks) { if (!q.on || q.kind !== "ring" || q.src !== "whaleBombRun" || q.warn < 50) continue; if ((e.x - q.x) * d.lx + (e.y - q.y) * d.ly >= -.15 || d.k >= d.len) { q.warn = C.fall; q.total = C.fall; drop(e, F, false, q.x, q.y, C.fall, whaleDmg(e, w, "whaleBombRun"), C.r, F.marks.indexOf(q)); } }
       if (r.mt <= 0) toPhase(r, "recover", a.recover); return; }
     drift(e, r, w, T, dt, 1);
   },
-  whaleGreatBomb(e, r, w, T, d, dt) { const a = A_("whaleGreatBomb"), F = whalePools(e), G = S.greatBomb;
+  whaleGreatBomb(e, r, w, T, d, dt) { const a = A_("whaleGreatBomb"), F = whalePools(e), G = S.greatBomb; if (r.phase === "windup") vent(e, S.vent.hush); // the Hushfall's wind-up: it vents as it slows
     if (r.phase === "windup") { // it comes over the ring and slows: it is above the mark when the bomb falls
       const left = Math.max(.1, r.mt), dist = hyp(d.x - e.x, d.y - e.y); steer(e, w, d.x, d.y, Math.min(S.fly.speed * 1.2, dist / left + .2), S.fly.turn * 1.6, dt); easeAlt(e, S.alt.cruise, S.alt.rate, dt);
       bayOpen(e, dt, 1.25); e.whaleCradle = ease(e.whaleCradle, 1, dt / G.cradle);
       if (r.mt <= 0) { drop(e, F, true, d.x, d.y, G.fall, whaleDmg(e, w, "whaleGreatBomb"), G.r, d.ring); e.whaleCradle = 0; toPhase(r, "active", a.active); } return; }
     drift(e, r, w, T, dt, .5); if (r.phase === "active") { bayOpen(e, dt); if (r.mt <= 0) toPhase(r, "recover", a.recover); }
   },
-  whaleSwoop(e, r, w, T, d, dt) { const a = A_("whaleSwoop"), C = S.swoop, p = w.player;
+  whaleSwoop(e, r, w, T, d, dt) { const a = A_("whaleSwoop"), C = S.swoop, p = w.player; vent(e, r.phase === "windup" || d.k < d.len * .6 ? S.vent.charge : 0); // a charge: the valve blasts a geyser
     if (r.phase === "windup") { steer(e, w, e.x + d.lx * 6, e.y + d.ly * 6, S.fly.slow * .6, S.fly.turn * 3, dt); e.whalePitch = ease(e.whalePitch, .32, dt * 3); if (r.mt <= 0) { d.k = 0; toPhase(r, "active", d.len / C.speed + .15); } return; }
     if (r.phase === "active") { const h = whaleHeading(e); h.x = d.lx; h.y = d.ly; const step = Math.min(C.speed * dt, Math.max(0, d.len - d.k)); d.k += step; e.x = clamp(e.x + d.lx * step, S.fly.inset, bounds(w)); e.y = clamp(e.y + d.ly * step, S.fly.inset, bounds(w));
       easeAlt(e, S.alt.low, S.alt.dive, dt); settleHigh(e); e.whalePitch = ease(e.whalePitch, .12, dt * 4); e.whaleBank = ease(e.whaleBank, 0, dt * 4);
       if (!d.hit && p.hp > 0 && (Number(e.whaleAlt) || 0) <= S.alt.reach && hyp(p.x - e.x, p.y - e.y) <= C.width + .25) { d.hit = true; if (w.hurt(e, whaleDmg(e, w, "whaleSwoop"), { source: "whaleSwoop" })) { const m = hyp(p.x - e.x, p.y - e.y) || 1; w.throwPlayer?.(e, { x: (p.x - e.x) / m, y: (p.y - e.y) / m }, 1.2); } }
-      const rv = whaleRival(e, w); if (rv && !d.fired && rv.id !== e.whaleAllyOf && hyp(rv.x - e.x, rv.y - e.y) <= C.width + (Number(rv.bodyRadius) || .5)) { d.fired = 1; w.hurtCreature?.(e, rv, whaleDmg(e, w, "whaleSwoop")); }
+      const rv = whaleRival(e, w); if (rv && !d.fired && rv.id !== e.whaleAllyOf && hyp(rv.x - e.x, rv.y - e.y) <= C.width + (Number(rv.bodyRadius) || .5)) { d.fired = 1; hitRival(e, w, rv, whaleDmg(e, w, "whaleSwoop")); }
       if (r.mt <= 0 || d.k >= d.len) { clearMoveMarks(e); toPhase(r, "recover", .01); } return; }
   },
 };
@@ -348,7 +360,7 @@ export function skyWhaleRivalView(e, w = null) { return { x: e.x, y: e.y, altitu
 // paid. Returns the health it took.
 export function takeRivalHit(e, amount) {
   if (!e || e.dead || !(amount > 0) || !(e.maxHp > 0)) return 0; const R = SKY_WHALE_POWER.rival, before = e.hp;
-  e.hp = Math.max(Math.ceil(e.maxHp * R.floor), e.hp - Math.min(amount, e.maxHp * R.maxShare)); e.hitFlash = Math.max(Number(e.hitFlash) || 0, .12); return Math.max(0, before - e.hp);
+  e.hp = Math.max(Math.min(before, Math.ceil(e.maxHp * R.floor)), e.hp - Math.min(amount, e.maxHp * R.maxShare)); e.hitFlash = Math.max(Number(e.hitFlash) || 0, .12); const took = Math.max(0, before - e.hp); e.whaleRivalTaken = (Number(e.whaleRivalTaken) || 0) + took; return took;
 }
 // Set (or clear, with null) the creature it fights instead of her; an ally is never its rival.
 export function setWhaleRival(e, rival) { if (!e) return false; if (rival && rival.id === e.whaleAllyOf) return false; e.whaleRival = rival ? rival.id : null; if (rival) e.aggro = true; return true; }

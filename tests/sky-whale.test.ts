@@ -5,12 +5,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { arena, beast, run } from './pachy-harness.ts';
-import { SKY_WHALE, SKY_WHALE_ATTACKS, SKY_WHALE_MOVES, SKY_WHALE_POWER, SKY_WHALE_PROFILE, SKY_WHALE_CAPS, SKY_WHALE_PAIRINGS, SKY_WHALE_KIND, SKY_WHALE_ID, SKY_WHALE_SALVAGE,
-  PAYLOAD_BAY, PAYLOAD_ECHO, PAYLOAD_ECHO_ID, whalePairingRoll, whaleCallRoll, isSkyWhale } from '../src/sky-whale.ts';
+import { SKY_WHALE, SKY_WHALE_ATTACKS, SKY_WHALE_MOVES, SKY_WHALE_POWER, SKY_WHALE_PROFILE, SKY_WHALE_CAPS, SKY_SEA_PAIRING, skySeaPairing, SKY_WHALE_KIND, SKY_WHALE_ID, SKY_WHALE_SALVAGE,
+  PAYLOAD_BAY, PAYLOAD_ECHO, PAYLOAD_ECHO_ID, isSkyWhale } from '../src/sky-whale.ts';
 import { whalePools, whaleRunOf, resetWhaleRuntime, whaleDmg, skyWhaleRivalView, takeRivalHit, setWhaleRival, whaleBusyWithRival, startHatch, startCall, whalePoseDefaults } from '../src/sky-whale-moves.ts';
 import { skyWhaleEngaged, openHatchRelease, answerCall, skyWhaleSlain, skyWhaleOutOfReach } from '../src/sky-whale-hooks.ts';
 import { payloadCast, payloadHit, payloadTick, payloadState, payloadSource } from '../src/sky-whale-echo.ts';
-import { WHALE_SECTIONS, WHALE_MARKS, createWhalePose, whalePose, bodyToWorld } from '../src/sky-whale-rig.ts';
+import { WHALE_SECTIONS, WHALE_MARKS, createWhalePose, whalePose, bodyToWorld, sectionAt } from '../src/sky-whale-rig.ts';
 import { drawSkyWhale, drawSkyWhaleGround, drawPayloadRockets, WHALE_DANGER } from '../src/sky-whale-render.ts';
 import { whaleMesh, createWhaleTrack, sampleWhale, WHALE_SKELETON, WHALE_BONES, WHALE_CV } from '../src/close-view-beast-sky-whale.ts';
 import { CLOSE_VIEW_BEASTS, closeViewSectionBeast } from '../src/close-view-beasts.ts';
@@ -69,19 +69,30 @@ test('the Great Bomb: a long, unmistakable tell, a huge ring that she can walk o
   let c = null; const walk = fire('whaleGreatBomb', { each: (w, e) => { const q = e.whaleFx.marks.find((m) => m.on && m.kind === 'great'); if (q && !c) c = { x: q.x, y: q.y }; if (c) { const dx = w.player.x - c.x || .01, dy = w.player.y - c.y, m = Math.hypot(dx, dy), step = 2.4 * w.dt; if (m < SKY_WHALE.greatBomb.r + 1) { w.player.x += dx / m * step; w.player.y += dy / m * step; } } } });
   assert.equal(by(walk.w, 'whaleGreatBomb').length, 0, 'walked out of it');
 });
-test('the strafing run: a lane marked through her with a short, clear tell; the impacts race down it faster than she can run or roll; stepping off it sideways clears it, running along it does not', () => {
+test('the strafing run: a lane marked through her with a short, clear tell; the impacts race down it faster than she can run or roll; then it turns and crosses back over her once; stepping off each lane sideways clears it, running along it does not', () => {
   const A = SKY_WHALE_ATTACKS.whaleGuns, C = SKY_WHALE.guns; assert.ok(A.windup >= .6 && A.windup <= .9, `tell ${A.windup}`); assert.ok(C.speed > 4.8 * 2.5, 'faster than she runs, faster than her roll');
-  assert.ok(A.active >= (C.before + C.after) / C.speed, 'the whole lane is raked');
-  const lane = (e) => e.whaleFx.marks.find((q) => q.on && q.kind === 'lane' && q.src === 'whaleGuns');
-  // standing on the line: the rounds land at her feet (a few of them as the line passes, never a stream)
-  let lanes = 0, seen = null; const stand = fire('whaleGuns', { seconds: 6, each: (w, e) => { const q = lane(e); if (q && q !== seen) { lanes++; seen = q; } if (!q) seen = null; } });
-  const hits = by(stand.w, 'whaleGuns').length; assert.ok(lanes >= 1 && hits >= lanes && hits <= lanes * 5, `${hits} hits over ${lanes} passes`);
-  // stepping off the lane sideways while it is marked: nothing lands on her
-  const step = fire('whaleGuns', { seconds: 6, each: (w, e) => { const q = lane(e); if (!q || q.stepped) return; q.stepped = true; const dx = q.x2 - q.x, dy = q.y2 - q.y, m = Math.hypot(dx, dy); w.player.x += -dy / m * (C.width + C.r + .6); w.player.y += dx / m * (C.width + C.r + .6); } });
-  assert.equal(by(step.w, 'whaleGuns').length, 0, 'a sidestep clears it');
+  assert.equal(C.passes, 2, 'a crossing pass'); assert.ok(C.retell >= .5 && C.retell <= .7, `the crossing pass's tell ${C.retell}`); assert.ok(C.turn > .6 && C.turn < 2.2, 'it crosses at a new angle');
+  assert.ok(A.active >= C.passes * ((C.before + C.after) / C.speed + C.flight) + (C.passes - 1) * C.retell, 'every lane is raked');
+  const lane = (e) => e.whaleFx.marks.find((q) => q.on && q.kind === 'lane' && q.src === 'whaleGuns'), key = (q) => `${q.x.toFixed(3)},${q.y.toFixed(3)},${q.x2.toFixed(3)}`;
+  // standing still: each lane's rounds land at her feet (a few as the line passes, never a stream); the second lane crosses the first
+  // through where she stands
+  const seen = new Map(); const stand = fire('whaleGuns', { seconds: 6, each: (w, e) => { const q = lane(e); if (q && !seen.has(key(q))) seen.set(key(q), { dx: q.x2 - q.x, dy: q.y2 - q.y, px: w.player.x, py: w.player.y, x: q.x, y: q.y }); } });
+  const lanes = [...seen.values()], hits = by(stand.w, 'whaleGuns').length; assert.ok(lanes.length >= 2 && hits >= lanes.length && hits <= lanes.length * 8, `${hits} hits over ${lanes.length} lanes`);
+  const [l0, l1] = lanes, ang = Math.acos((l0.dx * l1.dx + l0.dy * l1.dy) / Math.hypot(l0.dx, l0.dy) / Math.hypot(l1.dx, l1.dy)); assert.ok(Math.abs(ang - C.turn) < .02, `crossing at ${ang}`);
+  const off = Math.abs((l1.px - l1.x) * l1.dy - (l1.py - l1.y) * l1.dx) / Math.hypot(l1.dx, l1.dy); assert.ok(off < .01, 'the crossing lane runs through her');
+  // stepping off each lane sideways while it is marked: nothing lands on her
+  const stepped = new Set(); const step = fire('whaleGuns', { seconds: 6, each: (w, e) => { const q = lane(e); if (!q || stepped.has(key(q))) return; stepped.add(key(q)); const dx = q.x2 - q.x, dy = q.y2 - q.y, m = Math.hypot(dx, dy); w.player.x += -dy / m * (C.width + C.r + .6); w.player.y += dx / m * (C.width + C.r + .6); } });
+  assert.ok(stepped.size >= 2); assert.equal(by(step.w, 'whaleGuns').length, 0, 'a sidestep clears each lane');
   // running down the lane (away from the whale, at her walk): the line of impacts overtakes her
   const runAlong = fire('whaleGuns', { seconds: 6, each: (w, e) => { const q = lane(e); if (!q) return; const dx = q.x2 - q.x, dy = q.y2 - q.y, m = Math.hypot(dx, dy); w.player.x += dx / m * 2.4 * w.dt; w.player.y += dy / m * 2.4 * w.dt; } });
   assert.ok(by(runAlong.w, 'whaleGuns').length > 0, 'outrunning it fails');
+  // each round stays a blow under the per-blow cap
+  assert.equal(SKY_WHALE_POWER.caps.whaleGuns, .09);
+});
+test('the steam valve: on the crown just behind the head; a charge (the Belly Sweep) opens it to a geyser, the Hushfall\'s wind-up and the Bomb Run vent; it dies away', () => {
+  const V = WHALE_MARKS.valve; assert.ok(V[0] > 0 && V[0] < 2.2 && V[2] > .8 && V[1] === 0, 'on the crown behind the head');
+  for (const [id, want] of [['whaleSwoop', SKY_WHALE.vent.charge], ['whaleGreatBomb', SKY_WHALE.vent.hush], ['whaleBombRun', SKY_WHALE.vent.run]]) { let top = 0; fire(id, { seconds: 22, each: (w, e) => { top = Math.max(top, Number(e.whaleVent) || 0); } }); assert.ok(Math.abs(top - want) < 1e-9, `${id}: ${top}`); }
+  let last = 1; fire('whaleSwoop', { seconds: 22, each: (w, e) => { last = Number(e.whaleVent) || 0; } }); assert.ok(last < .5, 'it closes again');
 });
 test('homing rockets turn slowly: a late sidestep beats them; their lock chirps first', () => {
   let chirp = 0; const stand = fire('whaleHoming', { each: (w, e) => { const q = e.whaleFx.marks.find((m) => m.on && m.kind === 'lock'); if (q) chirp = Math.max(chirp, q.n); } }); assert.equal(chirp, SKY_WHALE.homing.chirps); assert.ok(by(stand.w, 'whaleHoming').length > 0);
@@ -143,9 +154,9 @@ test('the hatch releases once at its beat; a call brings a whale in overhead as 
   const s: any = freshSave(); s.seed = 'WHALE-CALL'; s.perception.aperture = 39652; const g: any = new Game(s, 0); g.rx = 30; g.ry = 2; g.loadArea('overworld', false); g.enemies = [];
   assert.equal(openHatchRelease(g), null); const called = answerCall(g, g.player.x, g.player.y, 'OCT'); assert.ok(isSkyWhale(called) && called.whaleGuest && called.whaleAllyOf === 'OCT' && g.enemies.includes(called));
   const rel = openHatchRelease(g, () => {}); assert.ok(rel && rel.at > 0);
-  let n = { released: 0, rivals: 0 }, calls = 0; for (let i = 0; i < 4000; i++) { const k = whalePairingRoll('S', i % 7, i, -i); if (k) n[k]++; if (whaleCallRoll('S', `oct:${i}`)) calls++; assert.equal(whalePairingRoll('S', i % 7, i, -i), k); }
-  assert.ok(Math.abs(n.released / 4000 - SKY_WHALE_PAIRINGS.released / 1000) < .015 && Math.abs(n.rivals / 4000 - SKY_WHALE_PAIRINGS.rivals / 1000) < .015 && Math.abs(calls / 4000 - SKY_WHALE_PAIRINGS.called / 1000) < .015, JSON.stringify(n) + calls);
-  assert.ok(SKY_WHALE_PAIRINGS.released + SKY_WHALE_PAIRINGS.rivals <= 150, 'rare');
+  let n = { released: 0, rivals: 0 }; for (let i = 0; i < 4000; i++) { const k = skySeaPairing('S', `w${i}`, 'whale'); if (k !== 'alone') n[k]++; assert.equal(skySeaPairing('S', `w${i}`, 'whale'), k); } // one table for both beasts (tests/sky-and-sea.test.ts covers the wiring)
+  assert.ok(Math.abs(n.released / 4000 - SKY_SEA_PAIRING.perMille.released / 1000) < .015 && Math.abs(n.rivals / 4000 - SKY_SEA_PAIRING.perMille.rivals / 1000) < .015, JSON.stringify(n));
+  assert.ok(SKY_SEA_PAIRING.perMille.released + SKY_SEA_PAIRING.perMille.rivals <= 150, 'rare');
 });
 test('the soundtrack director can tell when a whale is fighting her', () => {
   const g: any = { enemies: [] }; assert.equal(skyWhaleEngaged(g).engaged, false);
@@ -218,8 +229,8 @@ test('Close View: 40 bones at most, within the beast budget per tier; its bones 
   assert.ok(CLOSE_VIEW_BEASTS[SKY_WHALE_KIND]); assert.ok(closeViewSectionBeast({ worldBeast: SKY_WHALE_ID, hp: 1 }), 'in sight anywhere in its section');
   const w = world(), e = whaleIn(w, { moves: ['whaleBarrage'] }); run(w, 3.5, () => { whaleRunOf(e).fight = 99; }); const tr = createWhaleTrack(), env = { now: 1000, x: e.x + .5, y: e.y + .75, z: 0, scale: 1, tier: 'full' };
   const f = sampleWhale(tr, e, env); assert.ok(f && f.mesh === whaleMesh('full') && f.skin.length >= WHALE_BONES * 12);
-  const P = createWhalePose(); whalePose(e, 1, 0, P, 1); P.x = env.x; P.y = env.y; const Q = { x: 0, y: 0, z: 0 }; bodyToWorld(P, WHALE_MARKS.fluke.f, 0, .06, Q);
-  const j = boneWorld(tr.pose, 'fluke'); assert.ok(Math.hypot(j[0] - Q.x, j[1] - Q.y, j[2] - Q.z) < 1e-6, 'the fluke on the rig\'s tail stock');
+  const P = createWhalePose(); whalePose(e, 1, 0, P, 1); P.x = env.x; P.y = env.y; const Q = { x: 0, y: 0, z: 0 }; const sec = sectionAt(WHALE_MARKS.tail.f, { rr: 0, ru: 0, uc: 0 }); bodyToWorld(P, WHALE_MARKS.tail.f, 0, sec.uc, Q);
+  const j = boneWorld(tr.pose, 'fins'); assert.ok(Math.hypot(j[0] - Q.x, j[1] - Q.y, j[2] - Q.z) < 1e-6, 'the tail fins on the rig\'s tail stock');
   const live = e.whaleFx.rockets.filter((q) => q.on); assert.ok(live.length > 0); const r0 = boneWorld(tr.pose, 'rocket0'); assert.ok(live.some((q) => Math.hypot(q.x + .5 - r0[0], q.y + .75 - r0[1]) < 1e-6), 'a rocket bone where a rocket flies');
   const f2 = sampleWhale(tr, e, env); assert.equal(f2, f, 'the frame is reused (no allocation)');
 });

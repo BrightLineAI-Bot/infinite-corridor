@@ -2,7 +2,7 @@
 // bomber... the bay opens to release rockets... large rockets, small rockets, big salvos, small salvos, single rockets, homing rockets...
 // two repeating guns on its end... a huge bomb that just falls from the sky and makes a mushroom cloud". A long ribbed airship hull that
 // is also a whale: stitched, sun-bleached gores radiating from its nose over its back, slate hide and a grooved cream belly below, a
-// heavy-lidded wary eye, a broad fluke; no mouth (Tim: the bay is the nearest thing to one, how it eats stays a mystery). Clean, slick
+// heavy-lidded wary eyes, an airship's cross of tail fins behind a big fan; no mouth (Tim: the bay is the nearest thing to one, how it eats stays a mystery). Clean, slick
 // fittings: a gondola keel and bomb bay faired into its belly, rocket racks, ducted fans on its flippers, two gun sponsons on its flanks
 // for its strafing runs. Bombastic and a little scary, a little whimsical, in the spirit of old adventure-novel
 // airships. An original design: no borrowed names, art or livery.
@@ -23,7 +23,7 @@
 //
 // This module is data and pure helpers (it imports random.ts only): the numbers (SKY_WHALE), its moves (SKY_WHALE_ATTACKS, spread into
 // monster-pack.ts ATTACK_MODULES for their names, text and tags), its world-beast row (SKY_WHALE_PROFILE), its power (SKY_WHALE_POWER),
-// the pairings with the octopus (SKY_WHALE_PAIRINGS, rolled deterministically, not wired yet) and its salvage. The runtime is
+// the pairings with the octopus (SKY_SEA_PAIRING, one table for both, rolled once a hunt; wired in sky-whale-hooks.ts) and its salvage. The runtime is
 // sky-whale-moves.ts, the game hooks sky-whale-hooks.ts, the shared pose sky-whale-rig.ts, the art sky-whale-render.ts and
 // close-view-beast-sky-whale.ts.
 import { hashSeed } from "./random.ts";
@@ -60,7 +60,7 @@ export const SKY_WHALE_PROFILE = Object.freeze({
   health: "skyWhale", damage: "skyWhale",
   home: "water", retreatMoves: "through",
   flee: "Thunderbelly vents a long sigh from its blowhole, turns its great head away and climbs toward the sea, its fans thrumming.",
-  homeLine: "Thunderbelly sinks into the cloud bank over the open sea, and the last you see of it is the slow beat of its fluke.",
+  homeLine: "Thunderbelly sinks into the cloud bank over the open sea, and the last you see of it is the slow turn of its tail fan.",
   arrive: "A shadow the size of a house slides over the ground, and something overhead creaks like rigging. A whale is swimming through the sky, its belly hung with fittings. Thunderbelly is here.",
   slain: "Thunderbelly's last panel tears; it groans, lists, and comes down slowly, like a ship settling into the sea.",
   gone: "Thunderbelly has bombed you enough, and rises into the clouds. In time it will cruise somewhere else.",
@@ -90,9 +90,16 @@ export const SKY_WHALE = Object.freeze({
   // Through the wind-up (the tell, its attack's windup) a lane `width` either side is marked on the ground along a line through her,
   // from `before` tiles on the whale's side of her to `after` beyond; then the two flank guns rake it: the line of impacts races along
   // it at `speed` tiles a second (six times her walk: outrunning it fails, stepping or rolling off the lane sideways clears it), a
-  // round `every` s from each gun in turn, each landing `flight` s after it leaves, `spread` apart across the lane, `r` round, scattered
+  // round `every` s from both guns side by side, each landing `flight` s after it leaves, `spread` apart across the lane, `r` round, scattered
   // `kick` along it; each kicks up dirt where it lands. Each round is a blow under the per-blow cap (SKY_WHALE_POWER.caps.guns).
-  guns: Object.freeze({ before: 5.5, after: 4.5, speed: 14.5, every: .032, flight: .1, r: .42, spread: .38, kick: .14, width: .72 }),
+  guns: Object.freeze({ before: 5.5, after: 4.5, speed: 14.5, every: .032, flight: .1, r: .42, spread: .38, kick: .14, width: .72,
+    // the crossing pass (Tim, 2026-12-19): after the first, `passes` in all; each further lane marked through where she is then, turned
+    // `turn` radians (to a hashed side), after a `retell` s tell
+    passes: 2, turn: 1.15, retell: .62 }),
+  // The steam valve on its crown (Tim, 2026-12-19): it puffs now and then (the art's own rhythm, WHALE_VENT in sky-whale-render.ts); a
+  // charge opens it to `charge` (the Belly Sweep: a tall geyser), the Bomb Run to `run`, the Hushfall's wind-up to `hush`; it closes at
+  // `fade` a second.
+  vent: Object.freeze({ charge: 1, run: .55, hush: .7, fade: 1.4 }),
   // Rocket Salvo: `count` small rockets from the bay, each on its own ring marked from the launch, landing `stagger` s apart after
   // `flight` s; the first on her, the rest round her between `near` and `far` tiles.
   salvo: Object.freeze({ count: 6, flight: 1.05, stagger: .12, r: .95, near: 1.5, far: 2.7 }),
@@ -114,7 +121,7 @@ export const SKY_WHALE = Object.freeze({
   // her; then it lingers low `linger` s (circling slowly, guns only: within reach of melee) and climbs.
   // Every `every` moves high it swoops (Tim's design: the melee build's window comes round on a rhythm, about a third of the fight).
   swoop: Object.freeze({ width: 1.25, speed: 8.5, over: 3, linger: 4.8, climb: 1.3, every: 3, ring: 2.3 }),
-  // Fluke Slam (only while it is low): the fluke comes down on a marked ring behind it.
+  // Tail Slam (only while it is low): its cross of tail fins comes down on a marked ring behind it.
   slam: Object.freeze({ back: 2.4, r: 1.7 }),
   // the mushroom clouds (presentation): at most `clouds` at once
   cloud: Object.freeze({ rise: 1.4 }),
@@ -132,39 +139,37 @@ export const SKY_WHALE = Object.freeze({
 // `damage` × its damage (then capped, SKY_WHALE_POWER.caps). `big` marks the heavy hits. `low`: started only while it cruises (not
 // while it sags or lingers low). The whale's own frame runs every move (sky-whale-moves.ts), never the shared pack brain.
 export const SKY_WHALE_ATTACKS = Object.freeze({
-  whaleGuns: { id: "whaleGuns", name: "Strafing Run", range: [0, 12], cooldown: 3.6, windup: .8, active: .85, recover: .4, damage: 0.48, tags: ["ranged"], text: "Its flank guns swing round and a lane is marked on the ground through you; then a line of bullets races down it faster than you can run. Step or roll off the lane sideways." },
+  whaleGuns: { id: "whaleGuns", name: "Strafing Run", range: [0, 12], cooldown: 3.6, windup: .8, active: 2.4, recover: .4, damage: 0.48, tags: ["ranged"], text: "Its flank guns swing round and a lane is marked on the ground through you; then a line of bullets races down it faster than you can run. Step or roll off the lane sideways: it turns and crosses back over you once more." },
   whaleSalvo: { id: "whaleSalvo", name: "Rocket Salvo", range: [0, 12], cooldown: 6, windup: 1, active: 1.8, recover: .45, damage: 0.96, tags: ["ranged", "ground"], text: "The bay doors open and a salvo of small rockets climbs out; each one's ring is marked before it falls. Get out of the rings." },
   whaleBarrage: { id: "whaleBarrage", name: "Grand Salvo", range: [0, 12], cooldown: 13, windup: 1.3, active: 2.4, recover: .6, damage: 0.9, tags: ["ranged", "ground"], text: "A long carpet of rockets marches across the ground in a marked line. Step out of the line." },
   whaleHeavy: { id: "whaleHeavy", name: "Heavy Rocket", range: [0, 12], cooldown: 8, windup: 1.1, active: 1.7, recover: .5, damage: 2.85, big: true, tags: ["ranged", "ground"], text: "One great rocket drops from the bay onto a wide marked ring, and a small cloud rolls up where it lands. Get out of the ring." },
   whaleHoming: { id: "whaleHoming", name: "Homing Rockets", range: [0, 12], cooldown: 9, windup: 1.1, active: 1.2, recover: .5, damage: 1.2, tags: ["ranged"], text: "It chirps as it locks on; then rockets leave the bay and turn after you. They turn slowly: sidestep at the last moment, or roll." },
   whaleBombRun: { id: "whaleBombRun", name: "Bomb Run", range: [0, 12], cooldown: 10, windup: 1.2, active: 2.6, recover: .5, damage: 1.65, tags: ["ground"], text: "It lines up and flies over you, dropping a stick of bombs on rings marked along its path. Step off its line." },
   whaleGreatBomb: { id: "whaleGreatBomb", name: "The Hushfall", range: [0, 12], cooldown: 40, windup: 3.6, active: 2.2, recover: 1, damage: 5.4, big: true, tags: ["ground"], text: "The bay yawns wide and a huge bomb is lowered on its cradle; an enormous ring is marked round you and fills. Run: it falls, and the blast raises a towering cloud." },
-  whaleFlukeSlam: { id: "whaleFlukeSlam", name: "Fluke Slam", range: [0, 6], cooldown: 3.2, windup: .8, active: .3, recover: .5, damage: 2.1, low: true, tags: ["melee"], text: "Low, it swings its fluke up and brings it down on the marked ring behind it. Step out of the ring; strike its flank instead." },
+  whaleFlukeSlam: { id: "whaleFlukeSlam", name: "Tail Slam", range: [0, 6], cooldown: 3.2, windup: .8, active: .3, recover: .5, damage: 2.1, low: true, tags: ["melee"], text: "Low, it swings its tail fins up and brings them down on the marked ring behind it. Step out of the ring; strike its flank instead." },
   whaleSwoop: { id: "whaleSwoop", name: "Belly Sweep", range: [0, 10], cooldown: 6, windup: 1.1, active: 1.1, recover: 3.4, damage: 2.4, tags: ["melee", "charge"], text: "It dips its nose and swoops low along the marked lane. Step out of the lane; then it lingers low, in reach of your blade." },
 });
 export const SKY_WHALE_MOVES = Object.freeze(Object.keys(SKY_WHALE_ATTACKS));
 // How often each is chosen among those ready (a weighted, hashed pick: no Math.random).
-export const SKY_WHALE_WEIGHTS = Object.freeze({ whaleGuns: 3, whaleSalvo: 3, whaleBarrage: 2, whaleHeavy: 2, whaleHoming: 2, whaleBombRun: 2, whaleGreatBomb: 3, whaleSwoop: 1, whaleFlukeSlam: 2 });
+export const SKY_WHALE_WEIGHTS = Object.freeze({ whaleGuns: 4, whaleSalvo: 3, whaleBarrage: 2, whaleHeavy: 2, whaleHoming: 2, whaleBombRun: 2, whaleGreatBomb: 3, whaleSwoop: 1, whaleFlukeSlam: 2 });
 // Bounded pools on the whale (made once, e.whaleFx): marks on the ground, rounds, rockets (small, large, homing), bombs (the run's and
 // the great one), bursts and clouds. The Close View draws up to `cvRockets` rockets and `cvBombs` bombs as bones of its own body.
 export const SKY_WHALE_CAPS = Object.freeze({ marks: 28, rounds: 24, rockets: 14, bombs: 6, bursts: 16, clouds: 3, cvRockets: 10, cvBombs: 5 });
 
-// ---------------------------------------------------------------- the octopus pairings (Tim, 2026-12-18; data only, not wired yet)
+// ---------------------------------------------------------------- the octopus pairings (Tim, 2026-12-18; wired 2026-12-19)
 // Two separate creatures, each mostly met alone; once in a while they come together, in one of three ways:
-//   released: the whale opens its bay and the octopus slithers out and drops into the fight as its ally (sky-whale-hooks.ts
-//             openHatchRelease; the spawn is the wiring step's callback);
-//   called:   an octopus fighting her calls the whale, which flies in overhead and joins as its ally, bombing (answerCall);
-//   rivals:   the two fight each other, over the sea or the land (the rival view: skyWhaleRivalView, takeRivalHit, setWhaleRival).
-// `released` and `rivals` are per whale hunt (rolled once from the seed, the hunt's cycle and its section); `called` per octopus fight
-// (the octopus's side rolls whaleCallRoll with its own key). Shares of a thousand. Deterministic: hashSeed, never Math.random.
-export const SKY_WHALE_PAIRINGS = Object.freeze({ version: 1, key: "sky-whale:pairing", released: 60, rivals: 45, called: 80 });
-// Which pairing (if any) the whale's hunt at section (rx, ry) in cycle `cycle` brings: "released", "rivals" or null.
-export function whalePairingRoll(seed, cycle, rx, ry) {
-  const P = SKY_WHALE_PAIRINGS, h = hashSeed(`${seed}:${P.key}:v${P.version}:${cycle}:${rx}:${ry}`) % 1000;
-  return h < P.released ? "released" : h < P.released + P.rivals ? "rivals" : null;
-}
-// Whether an octopus fight (its own stable key) calls the whale in.
-export function whaleCallRoll(seed, key) { const P = SKY_WHALE_PAIRINGS; return hashSeed(`${seed}:${P.key}:call:v${P.version}:${key}`) % 1000 < P.called; }
+//   released: on a whale's hunt, it opens its bay and the Aeromantle slithers out and drops into the fight as its ally;
+//   calledIn: on an octopus's hunt, its Signal Flare calls the whale, which flies in overhead and joins as its ally;
+//   rivals:   on either's hunt, the other comes and the two fight each other, over the sea or the land.
+// One table for both (great-octopus.ts OCTO_PAIRING, read here as SKY_SEA_PAIRING): rolled once a hunt from the seed, the side and the
+// hunt's spawn id (skySeaPairing). The wiring is sky-whale-hooks.ts skySeaTick; its numbers are SKY_SEA below.
+export { OCTO_PAIRING as SKY_SEA_PAIRING, octoPairingFor as skySeaPairing } from "./great-octopus.ts";
+// The pairings' numbers: the hatch opens `releaseAfter` s into the fight; a rival arrives `rivalAfter` s in, `rivalFar` tiles off; a
+// rival octopus lashes the whale every `every` s while it is in reach (its rival kit), drifting toward it at `approach` tiles a second to
+// `keep` tiles off; once she hurts one of them, that one turns on her (`provoked`: more than `slack` health lost that no rival dealt).
+export const SKY_SEA = Object.freeze({ releaseAfter: 6, rivalAfter: 3, rivalFar: 7, every: 2.4, approach: 1.6, keep: 4.5, slack: .5, lashShow: .35, // lashShow: s the lash's beam holds before its fade
+  text: Object.freeze({ rivalOcto: "Something huge and red drifts in on the wind, arms trailing, and turns on Thunderbelly!", rivalWhale: "A shadow slides over the ground: Thunderbelly has come for the great octopus!",
+    released: "The bay yawns open and something red and boneless pours out of it!", unanswered: "The flare burns out. Nothing answers this time.", lash: "The Aeromantle's laser lashes across Thunderbelly's gasbag!", turn: "It turns on you!" }) });
 
 // ---------------------------------------------------------------- the salvage (its fall, on top of the world-beast bounty)
 // A Bailiff-class reward: the world-beast marks (its row's rewardMarks, smaller than a world boss's), its first-kill Sigil (the pool's

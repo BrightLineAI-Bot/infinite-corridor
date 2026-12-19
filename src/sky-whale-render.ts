@@ -3,8 +3,8 @@
 // bones on): only the faces turned toward the viewer, each lit from the upper left, coloured by what it is: a long ribbed hull whose
 // upper part is the gasbag (alternating sun-bleached gores radiating from the nose point, stitched seams, old patches) and whose lower
 // part is whale (slate hide, mottled and scarred, a cream belly cut by long grooves), a pewter harness belt along the seam with glowing
-// portholes, a big heavy-lidded amber eye on the side of the nose, long flippers with ducted fans at their tips, a broad fluke that
-// beats, two gun sponsons on the flanks, rocket racks and the gondola keel faired into the belly with its clamshell bay doors and (when
+// portholes, a big heavy-lidded amber eye on each side of the nose, a brass steam valve on the crown, short stabilisers with ducted
+// fans at their tips, an airship's tail (a big fan, then a cross of fins), two gun sponsons on the flanks, rocket racks and the gondola keel faired into the belly with its clamshell bay doors and (when
 // it is lowered) the Great Bomb on its cradle. No mouth (Tim: the bay is the nearest thing to one). Burst panels show torn and flapping.
 //
 // Its ground (drawSkyWhaleGround, before the actors): its shadow (wider and fainter the higher it flies), every mark in DANGER pink while
@@ -26,7 +26,7 @@ export const WHALE_ART = Object.freeze({
   glass: "#64e3d2", glassHot: "#c8fff6", eyeWhite: "#f4ead4", iris: "#e7a128", irisRing: "#6e3f0c", pupil: "#140d08", lid: "#2a4260", brow: "#4c6a8c", mouth: "#21141a",
   keel: "#97a2ae", keelDark: "#4a5460", stripe: "#3fc4b4", hazard: "#e8b23c", fan: "#c3ccd6", fanDark: "#4a525c", gun: "#5d6773", gunDark: "#262d36", muzzle: "#ffd27a", flash: "#fff6d8",
   rocket: "#efe8d8", rocketNose: "#2fb3a3", rocketFin: "#c46a2c", bomb: "#2c3644", bombBand: "#4fd8c4", bombFin: "#e8e0cc", drogue: "#efe6cf",
-  torn: "#3a2412", tornEdge: "#f0c98a", puff: "rgba(238,232,220,.8)", outline: "rgba(14,14,20,.62)",
+  torn: "#3a2412", tornEdge: "#f0c98a", brass: "#c99a3e", brassDark: "#6e4c1c", brassHi: "#f3d58a", steam: "rgba(242,242,236,.72)", puff: "rgba(238,232,220,.8)", outline: "rgba(14,14,20,.62)",
   cloudCap: "#f3ead6", cloudCapShade: "#d8bfa0", cloudUnder: "#ff9a4a", cloudStem: "#cdb79a", cloudRing: "#efe2c8", cloudDust: "rgba(186,160,120,.55)", scorch: "rgba(32,22,14,.45)",
 });
 const C = WHALE_ART;
@@ -93,19 +93,18 @@ function drawHull(ctx, e, t, reduce) {
   const P = POSE, lw = Math.max(1, S_ * .02 * P.scale);
   bodyDir(P, 0, 1, 0, DIR); const rightNear = DIR.x * V[0] + DIR.y * V[1] + DIR.z * V[2] > 0, near = rightNear ? 1 : -1; // which flank faces the viewer
   bodyDir(P, 0, 0, -1, DIR); const bellyShows = DIR.x * V[0] + DIR.y * V[1] + DIR.z * V[2] > -.15;
-  // the far side's flipper, fan and gun pod; the fluke behind; the keel under the far flank
-  drawFin(ctx, -near, lw); drawGun(ctx, e, -near, lw); drawFluke(ctx, lw, true);
+  // the far side's stabiliser, fan and gun sponson; the tail behind when it points away; the keel under the far flank
+  drawFin(ctx, -near, lw); drawGun(ctx, e, -near, lw); drawTail(ctx, lw, true);
   if (!bellyShows) drawKeel(ctx, lw, t); // seen from above, the keel and its doors hang behind the hull
   // the hull: gores above, whale below; the hide's marks, the belly's grooves; the gasbag's seams, patches, torn panels and girths; the
   // harness belt along the seam, the eye; then the fittings under it
   loftPoints(BODY); loftFaces(ctx, BODY); loftOutline(ctx, BODY, lw);
-  drawHide(ctx, lw); drawGrooves(ctx, lw, near); drawSeams(ctx, lw); drawPatches(ctx, lw); drawPanels(ctx, t, lw); drawRigging(ctx, lw, near); drawBelt(ctx, lw, near); drawHead(ctx, e, lw, near);
+  drawHide(ctx, lw); drawGrooves(ctx, lw, near); drawSeams(ctx, lw); drawPatches(ctx, lw); drawPanels(ctx, t, lw); drawRigging(ctx, lw, near); drawBelt(ctx, lw, near); drawEyes(ctx, lw); drawValve(ctx, lw);
   drawRacks(ctx, lw, near); if (bellyShows) drawKeel(ctx, lw, t); if (POSE.cradle > .03) drawCradle(ctx, t); // the Great Bomb lowered hangs clear below: always in front
-  drawFluke(ctx, lw, false); drawFin(ctx, near, lw); drawGun(ctx, e, near, lw);
+  drawTail(ctx, lw, false); drawFin(ctx, near, lw); drawGun(ctx, e, near, lw);
   // dying: smoke streams up from its torn gasbag as it settles (never in reduced motion: one still plume)
   if (P.dead > 0) { const k = P.dead; for (let i = 0; i < 7; i++) { const ph = reduce ? i / 7 : (t * .6 + i / 7) % 1, f = WHALE_MARKS.panels[i % WHALE_MARKS.panels.length], b = surf(WHALE_SECTIONS, f, Math.PI / 2); ctx.globalAlpha *= (1 - ph) * .7 * Math.min(1, k * 3); disc(ctx, b.x + Math.sin(i * 2.3 + ph * 3) * S_ * .3, b.y - ph * S_ * 2.2, S_ * (.2 + ph * .45), "rgba(70,62,56,.8)"); ctx.globalAlpha /= Math.max(.001, (1 - ph) * .7 * Math.min(1, k * 3)); } }
-  // the blowhole's sigh now and then (idle, never in reduced motion)
-  if (!reduce && !e.dead) { const ph = (t * .17 + (Number(e.x) || 0) * .01) % 1; if (ph < .22) { const k = ph / .22, b = bodyScr(WHALE_MARKS.blowhole[0], 0, WHALE_MARKS.blowhole[2]); ctx.globalAlpha *= (1 - k) * .8; for (let i = 0; i < 4; i++) disc(ctx, b.x + Math.sin(i * 2.1 + k * 3) * S_ * .12 * k * 2, b.y - S_ * (.15 + k * .9) - i * S_ * .1 * k, S_ * (.08 + .1 * k), C.puff); ctx.globalAlpha /= Math.max(.001, (1 - k) * .8); } }
+  drawSteam(ctx, e, t, reduce); // the valve's puffs and geysers
 }
 function loftPoints(Lf) {
   const { NS, NT, STF, SRR, SRU, SUC, CT, ST, PW, PX, PY } = Lf;
@@ -166,46 +165,89 @@ function drawBelt(ctx, lw, near) {
     for (const f of [-1.6, -.8, 0, .8, 1.6]) { const ang2 = ang - .2 * side; if (!shown(BODY, f, ang2)) continue; const p = surf(WHALE_SECTIONS, f, ang2, 1.02);
       disc(ctx, p.x, p.y, S_ * .1 * POSE.scale, C.railDark); disc(ctx, p.x, p.y, S_ * .068 * POSE.scale, C.glass); disc(ctx, p.x - S_ * .02, p.y - S_ * .02, S_ * .026 * POSE.scale, C.glassHot); } }
 }
-// The eye: big, on the side of the nose below the gores, wary under a heavy brow and lid, an amber iris ringed dark, the pupil turned
-// toward her, a wet highlight. (No mouth: Tim, 2026-12-18.)
-function drawHead(ctx, e, lw, near) {
-  const P = POSE, M = WHALE_MARKS;
-  // the eye
-  const E = M.eye; if (!shown(BODY, E[0], near > 0 ? -.56 : Math.PI + .56)) return;
-  const ec = bodyScr(E[0], E[1] * near, E[2]), cx = ec.x, cy = ec.y, er = S_ * M.eyeSize * P.scale, open = P.eye;
-  oval(ctx, cx, cy - er * .1, er * 1.5, er * 1.15, 0, C.hideDark); // the socket's dark rim
-  oval(ctx, cx, cy, er * 1.12, er * .82, 0, C.eyeWhite);
-  const look = Math.max(-1, Math.min(1, (Number(e?.whaleHeading?.x) || 1) * .3)) * near; // the pupil turned toward the front, a wary sideways look
-  disc(ctx, cx + er * (.2 + .1 * look) * near, cy + er * .06, er * .66, C.irisRing); disc(ctx, cx + er * (.2 + .1 * look) * near, cy + er * .06, er * .56, C.iris);
-  oval(ctx, cx + er * (.26 + .1 * look) * near, cy + er * .08, er * .2, er * .34, 0, C.pupil); disc(ctx, cx + er * .02 * near, cy - er * .28, er * .16, "#fffdf6"); disc(ctx, cx + er * .4 * near, cy + er * .3, er * .07, "#fffdf6");
-  // the lids: the upper heavy (a third over the eye when open, wary), the lower a thin crease; a heavy, lighter-hided brow over all
-  ctx.fillStyle = C.lid; ctx.beginPath(); ctx.ellipse(cx, cy - er * (.95 - .75 * (1 - open)), er * 1.22, er * (.62 + .45 * (1 - open)), 0, Math.PI * .98, TAU + .02); ctx.fill();
-  ctx.strokeStyle = C.outline; ctx.lineWidth = lw * 1.2; ctx.beginPath(); ctx.ellipse(cx, cy - er * (.95 - .75 * (1 - open)) + er * (.62 + .45 * (1 - open)) * .02, er * 1.18, er * (.6 + .45 * (1 - open)), 0, Math.PI * 1.02, TAU - .02); ctx.stroke();
-  ctx.strokeStyle = C.brow; ctx.lineWidth = lw * 3.2; ctx.beginPath(); ctx.ellipse(cx, cy - er * .45, er * 1.45, er * .95, 0, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke();
-  ctx.strokeStyle = C.hideDark; ctx.lineWidth = lw; ctx.beginPath(); ctx.ellipse(cx, cy + er * .15, er * 1.15, er * .85, 0, Math.PI * .15, Math.PI * .85); ctx.stroke(); // the lower lid's crease
+// The eyes (Tim, 2026-12-19: two solid eyes, fixed one to each side of the head): each painted on its own side's surface, foreshortened
+// as that side turns (drawn in the plane of the hull there: its forward and its up along the curve), and shown only while its side faces
+// the viewer, so no single eye ever flips across. Big, wary under a heavy brow and lid, an amber iris ringed dark, the pupil turned
+// forward, a wet highlight. (No mouth: Tim, 2026-12-18.)
+const EYE = { a: 0, cA: 1, sA: 0, ready: false };
+function eyeOval(ctx, x, y, rx, ry, fill) { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, TAU); ctx.fillStyle = fill; ctx.fill(); } // in the eye's unit frame (never clamped to a pixel)
+function drawEyes(ctx, lw) {
+  const P = POSE, M = WHALE_MARKS, E = M.eye, R = M.eyeSize * P.scale;
+  if (!EYE.ready) { sectionAt(E[0], SEC); const st = Math.max(-1, Math.min(1, (E[2] - SEC.uc) / SEC.ru)); EYE.a = Math.asin(st); EYE.cA = Math.cos(EYE.a); EYE.sA = st; EYE.ready = true; }
+  for (const side of [1, -1]) {
+    bodyDir(P, 0, EYE.cA * side, EYE.sA, DIR); const facing = DIR.x * V[0] + DIR.y * V[1] + DIR.z * V[2]; if (facing <= .04) continue;
+    const c = bodyScr(E[0], E[1] * side, E[2]), cx = c.x, cy = c.y; let p = bodyScr(E[0] + 1, E[1] * side, E[2]); const ax = (p.x - cx) * R, ay = (p.y - cy) * R;
+    p = bodyScr(E[0], E[1] * side - EYE.sA * side, E[2] + EYE.cA); const bx = (p.x - cx) * R, by = (p.y - cy) * R, k = Math.max(1e-3, (Math.hypot(ax, ay) + Math.hypot(bx, by)) / 2);
+    ctx.save(); ctx.globalAlpha *= Math.min(1, facing / .18); ctx.transform?.(ax, ay, bx, by, cx, cy); const w = lw / k, open = P.eye; // unit frame: +x forward, +y up the hull
+    eyeOval(ctx, 0, .1, 1.5, 1.15, C.hideDark); eyeOval(ctx, 0, 0, 1.12, .82, C.eyeWhite);
+    eyeOval(ctx, .22, -.06, .66, .66, C.irisRing); eyeOval(ctx, .22, -.06, .56, .56, C.iris); eyeOval(ctx, .28, -.08, .2, .34, C.pupil); eyeOval(ctx, 0, .3, .16, .16, "#fffdf6"); eyeOval(ctx, .42, -.3, .07, .07, "#fffdf6");
+    // the upper lid heavy (a third over the eye when open, wary) and its edge; the brow over all; the lower lid's crease
+    ctx.fillStyle = C.lid; ctx.beginPath(); ctx.ellipse(0, .95 - .75 * (1 - open), 1.22, .62 + .45 * (1 - open), 0, Math.PI + .02, TAU - .02, true); ctx.fill();
+    ctx.strokeStyle = C.outline; ctx.lineWidth = w * 1.2; ctx.beginPath(); ctx.ellipse(0, .95 - .75 * (1 - open), 1.18, .6 + .45 * (1 - open), 0, Math.PI + .02, TAU - .02, true); ctx.stroke();
+    ctx.strokeStyle = C.brow; ctx.lineWidth = w * 3.2; ctx.beginPath(); ctx.ellipse(0, .45, 1.45, .95, 0, .08 * Math.PI, .92 * Math.PI); ctx.stroke();
+    ctx.strokeStyle = C.hideDark; ctx.lineWidth = w; ctx.beginPath(); ctx.ellipse(0, -.15, 1.15, .85, 0, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+    ctx.restore(); }
 }
-// A long pectoral flipper (a whale's, knobbed along its leading edge) with its ducted fan at the tip (the blades turn with e.whaleFans).
+// The steam valve on the crown just behind the head (Tim, 2026-12-19), where a whale's blowhole would be: a brass vent fitted into the
+// gasbag, a ring and a domed cap.
+function drawValve(ctx, lw) {
+  const P = POSE, V0 = WHALE_MARKS.valve; if (!shown(BODY, V0[0], Math.PI / 2)) return; const c = bodyScr(V0[0], 0, V0[2] + .02), r = S_ * .17 * P.scale;
+  oval(ctx, c.x, c.y, r * 1.25, r * .62, 0, C.brassDark); oval(ctx, c.x, c.y - r * .12, r, r * .5, 0, C.brass); oval(ctx, c.x, c.y - r * .3, r * .55, r * .3, 0, C.brassDark); disc(ctx, c.x - r * .15, c.y - r * .4, r * .18, C.brassHi);
+  ctx.strokeStyle = C.outline; ctx.lineWidth = lw; ctx.beginPath(); ctx.ellipse(c.x, c.y, r * 1.25, r * .62, 0, 0, TAU); ctx.stroke();
+}
+// Its steam: a puff now and then (WHALE_VENT.every, its own rhythm), and the geyser a charge opens (P.vent: tall, then dying away). A
+// fixed handful of puffs (WHALE_VENT.puffs; nothing allocated). Reduced motion: only a faint, still wisp.
+export const WHALE_VENT = Object.freeze({ every: 5.2, puff: .9, puffs: 7, rise: 2.8, wisp: .22 });
+function drawSteam(ctx, e, t, reduce) {
+  if (e.dead) return; const P = POSE, V0 = WHALE_MARKS.valve, c = bodyScr(V0[0], 0, V0[2] + .1), s = S_ * P.scale, G = WHALE_VENT;
+  if (reduce) { ctx.globalAlpha *= G.wisp; oval(ctx, c.x, c.y - s * .35, s * .16, s * .28, 0, C.steam); ctx.globalAlpha /= G.wisp; return; }
+  const ph = ((t + (Number(e.whaleHomeX) || 0) * .13) % G.every) / G.puff, idle = ph < 1 ? Math.sin(Math.PI * ph) * .35 : 0, k = Math.max(P.vent, idle); if (k <= .01) return;
+  const H = s * G.rise * k;
+  for (let i = 0; i < G.puffs; i++) { const u = ((t * (1.4 + k) + i / G.puffs) % 1), a = (1 - u) * Math.min(1, k * 2) * .85; ctx.globalAlpha *= a;
+    disc(ctx, c.x + Math.sin(i * 2.1 + t * 3) * s * .1 * u * (1 + k), c.y - H * u, s * (.09 + .22 * u) * (.6 + .6 * k), C.steam); ctx.globalAlpha /= Math.max(.001, a); }
+}
+// A short stabiliser (Tim, 2026-12-19: narrow and held in close to the hull, a dirigible's fin with a whale's hint: a slight knob along
+// its leading edge) with its ducted fan in a nacelle at the tip (the blades turn with e.whaleFans).
 function drawFin(ctx, side, lw) {
-  const P = POSE, M = WHALE_MARKS, roll = (Number(P.roll) || 0) * side * .15, n = 6;
+  const P = POSE, M = WHALE_MARKS, roll = (Number(P.roll) || 0) * side * .1, n = 4, ch = M.finChord;
   ctx.fillStyle = C.hide; ctx.strokeStyle = C.outline; ctx.lineWidth = lw * 1.2; ctx.beginPath();
-  for (let k = 0; k <= n; k++) { const kk = k / n, f = M.finRoot[0] + (M.finTip[0] - M.finRoot[0]) * kk + .12 * Math.sin(Math.PI * kk), r = (M.finRoot[1] + (M.finTip[1] - M.finRoot[1]) * kk) * side, u = M.finRoot[2] + (M.finTip[2] - M.finRoot[2]) * kk + roll * kk; const p = bodyScr(f + .04 * Math.sin(kk * 18), r, u); if (!k) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); } // the knobbed leading edge
-  for (let k = n; k >= 0; k--) { const kk = k / n, f = M.finRoot[0] - .72 * (1 - kk) + (M.finTip[0] - .2 - M.finRoot[0]) * kk, r = (M.finRoot[1] * .98 + (M.finTip[1] * .96 - M.finRoot[1] * .98) * kk) * side, u = M.finRoot[2] - .05 + (M.finTip[2] - M.finRoot[2]) * kk + roll * kk; const p = bodyScr(f, r, u); ctx.lineTo(p.x, p.y); }
+  for (let k = 0; k <= n; k++) { const kk = k / n, f = M.finRoot[0] + .22 + (M.finTip[0] - M.finRoot[0] - .12) * kk + .025 * Math.sin(kk * 14), r = (M.finRoot[1] + (M.finTip[1] - M.finRoot[1]) * kk) * side, u = M.finRoot[2] + (M.finTip[2] - M.finRoot[2]) * kk + roll * kk; const p = bodyScr(f, r, u); if (!k) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); }
+  for (let k = n; k >= 0; k--) { const kk = k / n, f = M.finRoot[0] + .22 - ch * (1 - .45 * kk) + (M.finTip[0] - M.finRoot[0] - .12) * kk, r = (M.finRoot[1] + (M.finTip[1] - M.finRoot[1]) * kk) * side, u = M.finRoot[2] - .03 + (M.finTip[2] - M.finRoot[2]) * kk + roll * kk; const p = bodyScr(f, r, u); ctx.lineTo(p.x, p.y); }
   ctx.closePath(); ctx.fill(); ctx.stroke();
-  const tp = bodyScr(M.finTip[0] - .08, M.finTip[1] * side, M.finTip[2] + roll), tx = tp.x, ty = tp.y, fr = S_ * M.fan * P.scale;
+  const tp = bodyScr(M.finTip[0], M.finTip[1] * side, M.finTip[2] + roll), tx = tp.x, ty = tp.y, fr = S_ * M.fan * P.scale;
   oval(ctx, tx, ty, fr, fr * .62, 0, C.fanDark); oval(ctx, tx, ty, fr * .78, fr * .48, 0, "rgba(30,36,44,.85)");
   ctx.strokeStyle = C.fan; ctx.lineWidth = Math.max(1, lw * 1.3); for (let k = 0; k < 3; k++) { const a = P.fans * side + k * TAU / 3; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(tx + Math.cos(a) * fr * .72, ty + Math.sin(a) * fr * .44); ctx.stroke(); }
   ctx.strokeStyle = C.rail; ctx.lineWidth = lw * 1.2; ctx.beginPath(); ctx.ellipse(tx, ty, fr, fr * .62, 0, 0, TAU); ctx.stroke(); disc(ctx, tx, ty, fr * .14, C.railHi);
 }
-// The fluke: two broad lobes with a notch, trailing edges scalloped, beating about the tail stock's end (`back`: drawn behind the hull
-// when it rises away from the viewer).
-function drawFluke(ctx, lw, back) {
-  const P = POSE, M = WHALE_MARKS.fluke; bodyDir(P, -1, 0, 0, DIR); const away = DIR.y < 0; if (away !== back) return;
-  const a = P.fluke, ca = Math.cos(a), sa = Math.sin(a), pt = (df, r) => bodyScr(M.f + df * ca, r, .08 - df * sa);
-  ctx.fillStyle = C.hide; ctx.strokeStyle = C.outline; ctx.lineWidth = lw * 1.3;
-  ctx.beginPath(); { const p = pt(.25, 0); ctx.moveTo(p.x, p.y); }
-  for (const [df, r] of [[.12, .45], [-.22, 1.25], [-.5, M.span], [-.72, M.span * .78], [-.68, .62], [-.78, .3], [-.5, 0], [-.78, -.3], [-.68, -.62], [-.72, -M.span * .78], [-.5, -M.span], [-.22, -1.25], [.12, -.45]]) { const p = pt(df, r); ctx.lineTo(p.x, p.y); }
+// The tail (Tim, 2026-12-19): an airship's, not a fluke. Body, then a big ducted fan on the tail cone (its blades turning), then a cross
+// of fins behind it: a vertical fin above and below, a horizontal one either side, swaying a little as a rudder does. Drawn behind the
+// hull when it points away from the viewer (`back`), in front when toward; within it, back to front (the fins nearer the viewer last).
+const TAILP = new Float64Array(40), FIN_ORDER = [0, 1, 2, 3], FIN_KEY = new Float64Array(4);
+const FIN_AXES = Object.freeze([[0, 0, 1], [0, 0, -1], [0, 1, 0], [0, -1, 0]]); // up, down, right, left
+const finByKey = (a, b) => FIN_KEY[a] - FIN_KEY[b];
+function drawTail(ctx, lw, back) {
+  const P = POSE, T = WHALE_MARKS.tail; bodyDir(P, -1, 0, 0, DIR); const toward = DIR.x * V[0] + DIR.y * V[1] + DIR.z * V[2] > 0; if (toward === back) return;
+  sectionAt(T.fan, SEC); const uc = SEC.uc;
+  for (let i = 0; i < 4; i++) { const ax = FIN_AXES[i]; bodyDir(P, 0, ax[1], ax[2], DIR); FIN_KEY[i] = DIR.x * V[0] + DIR.y * V[1] + DIR.z * V[2]; FIN_ORDER[i] = i; }
+  FIN_ORDER.sort(finByKey);
+  if (!toward) { for (let k = 0; k < 4; k++) drawTailFin(ctx, lw, FIN_ORDER[k], uc); drawTailFan(ctx, lw, uc); } else { drawTailFan(ctx, lw, uc); for (let k = 0; k < 4; k++) drawTailFin(ctx, lw, FIN_ORDER[k], uc); }
+}
+function drawTailFin(ctx, lw, i, uc) {
+  const P = POSE, T = WHALE_MARKS.tail, ax = FIN_AXES[i], vert = ax[2] !== 0, sway = P.rudder * (vert ? 1 : .5);
+  ctx.fillStyle = C.hide; ctx.strokeStyle = C.outline; ctx.lineWidth = lw * 1.2; ctx.beginPath();
+  for (let k = 0; k < 4; k++) { const q = FIN_SHAPE[k], df = q[0] * T.chord, sp = q[1] * T.span, f = T.f + df, sw = -df * sway, r = ax[1] * sp + (vert ? sw : 0), u = uc + ax[2] * sp + (vert ? 0 : sw * ax[1]); const p = bodyScr(f, r, u); if (!k) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); }
   ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.strokeStyle = "rgba(160,186,210,.3)"; ctx.lineWidth = lw; ctx.beginPath(); { const p = pt(-.1, 0), q = pt(-.45, M.span * .7), r2 = pt(-.45, -M.span * .7); ctx.moveTo(q.x, q.y); ctx.quadraticCurveTo(p.x, p.y, r2.x, r2.y); } ctx.stroke(); // the fluke's lit ridge
+  { const a = bodyScr(T.f - .1, ax[1] * T.span * .55, uc + ax[2] * T.span * .55), b = bodyScr(T.f - T.chord * .8, ax[1] * T.span * .55, uc + ax[2] * T.span * .55); ctx.strokeStyle = C.rail; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); } // a pewter spar
+}
+const FIN_SHAPE = Object.freeze([[0, .08], [-.18, 1], [-.82, .96], [-1, .08]]); // a tail fin's outline: [share of the chord back, share of the span out]
+function drawTailFan(ctx, lw, uc) {
+  const P = POSE, T = WHALE_MARKS.tail, n = 16; let m = 0;
+  for (let k = 0; k < n; k++) { const a = k / n * TAU, p = bodyScr(T.fan, Math.cos(a) * T.fanR, uc + Math.sin(a) * T.fanR); TAILP[m++] = p.x; TAILP[m++] = p.y; }
+  ctx.beginPath(); ctx.moveTo(TAILP[0], TAILP[1]); for (let k = 1; k < n; k++) ctx.lineTo(TAILP[k * 2], TAILP[k * 2 + 1]); ctx.closePath(); ctx.fillStyle = "rgba(24,30,38,.55)"; ctx.fill();
+  ctx.strokeStyle = C.fanDark; ctx.lineWidth = lw * 4; ctx.stroke(); ctx.strokeStyle = C.rail; ctx.lineWidth = lw * 1.4; ctx.stroke(); // the duct
+  const h = bodyScr(T.fan, 0, uc), hx = h.x, hy = h.y; ctx.strokeStyle = C.fan; ctx.lineWidth = Math.max(1, lw * 2.2); ctx.lineCap = "round";
+  for (let b = 0; b < 4; b++) { const a = P.tailFan + b * TAU / 4, p = bodyScr(T.fan, Math.cos(a) * T.fanR * .9, uc + Math.sin(a) * T.fanR * .9); ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(p.x, p.y); ctx.stroke(); }
+  disc(ctx, hx, hy, S_ * .08 * P.scale, C.gunDark); disc(ctx, hx - S_ * .02, hy - S_ * .02, S_ * .03 * P.scale, C.railHi);
 }
 // A gun sponson on the flank: a pewter blister on its mount, its twin barrels stowed pointing forward along the hull or swung toward the
 // aim (muzzle flash, recoil).

@@ -15,12 +15,12 @@
 // the bones. No allocation per frame.
 import { SKY_WHALE, SKY_WHALE_CAPS } from "./sky-whale.ts";
 import { WHALE_SECTIONS, WHALE_MARKS, createWhalePose, whalePose, bodyToWorld, bodyDir, sectionAt } from "./sky-whale-rig.ts";
-import { WHALE_ART } from "./sky-whale-render.ts";
+import { WHALE_ART, WHALE_VENT } from "./sky-whale-render.ts";
 import { defineSkeleton, createPose, resetPose, setWorldAxes, resolveBone, writeSkin, meshBuilder, clamp01, TIER_DETAIL } from "./close-view-beast-rig.ts";
 
 const hex = (s) => parseInt(s.slice(1), 16);
 const A = WHALE_ART;
-const COL = Object.freeze({ env: hex(A.envelope), envAlt: hex(A.envelopeAlt), envDark: hex(A.envelopeDark), hide: hex(A.hide), hideLight: hex(A.hideLight), hideDark: hex(A.hideDark), belly: hex(A.belly), groove: 0x7d725e,
+const COL = Object.freeze({ brass: hex(A.brass), brassDark: hex(A.brassDark), steam: 0xf2f1ea, env: hex(A.envelope), envAlt: hex(A.envelopeAlt), envDark: hex(A.envelopeDark), hide: hex(A.hide), hideLight: hex(A.hideLight), hideDark: hex(A.hideDark), belly: hex(A.belly), groove: 0x7d725e,
   rail: hex(A.rail), railDark: hex(A.railDark), glass: hex(A.glass), eyeWhite: hex(A.eyeWhite), iris: hex(A.iris), irisRing: hex(A.irisRing), pupil: hex(A.pupil), lid: hex(A.lid), brow: hex(A.brow), mouth: hex(A.mouth),
   rope: hex(A.rope), hazard: hex(A.hazard), glint: 0xfffdf6, scar: 0xa9b8c8,
   keel: hex(A.keel), keelDark: hex(A.keelDark), stripe: hex(A.stripe), fan: hex(A.fan), fanDark: hex(A.fanDark), gun: hex(A.gun), gunDark: hex(A.gunDark), muzzle: hex(A.muzzle),
@@ -30,15 +30,15 @@ const COL = Object.freeze({ env: hex(A.envelope), envAlt: hex(A.envelopeAlt), en
 export const WHALE_CV = Object.freeze({ triangles: Object.freeze({ full: 5000, balanced: 3000, low: 1200 }), rockets: Object.freeze({ full: 10, balanced: 6, low: 2 }), bombs: Object.freeze({ full: 5, balanced: 3, low: 2 }), smallCloud: Object.freeze({ full: true, balanced: true, low: false }),
   closeViewScale: 1, deathMs: 3200, heavy: 1.8, emit: Object.freeze({ glass: 1, muzzle: 2, flame: 3, fire: 4 }),
   // the mesh's resolution per tier: the hull's loft (sections × ring; an even ring count, so the gores alternate all the way round)
-  body: Object.freeze({ full: [23, 22], balanced: [16, 16], low: [12, 10] }), lidDrop: .2,
+  body: Object.freeze({ full: [22, 20], balanced: [15, 16], low: [11, 10] }), lidDrop: .2, geyser: 2.6, // the steam column's height at a full vent (tiles, before the scale)
   // the gores' rib seams: how many over the crown, and the stations each runs through (the nose point back to the leather cap)
-  ribs: Object.freeze({ full: 7, balanced: 5, low: 0 }), ribAt: Object.freeze({ full: Object.freeze([3.24, 3.1, 2.8, 2.3, 1.4, 0, -1.4, -2.1]), balanced: Object.freeze([3.24, 3.0, 2.4, 1.0, -1.0, -2.1]), low: Object.freeze([]) }) });
+  ribs: Object.freeze({ full: 6, balanced: 4, low: 0 }), ribAt: Object.freeze({ full: Object.freeze([3.24, 3.1, 2.8, 2.3, 1.4, 0, -1.4, -2.1]), balanced: Object.freeze([3.24, 3.0, 2.4, 1.0, -1.0, -2.1]), low: Object.freeze([]) }) });
 const M = WHALE_MARKS, K = M.keel, B = M.bay;
 // the gasbag panels sit on the crown (alternating a little to either side)
 const PANEL_AT = M.panels.map((f, i) => { const q = { rr: 0, ru: 0, uc: 0 }; sectionAt(f, q); const side = i % 2 ? -.3 : .3; return [f, q.rr * side, q.uc + q.ru * .95]; });
 // The skeleton: every bone a root (each is laid in the world from the shared pose), its bind at its pivot in the hull's frame.
 const BONES = [
-  ["hull", [0, 0, 0]], ["rear", [-1, 0, 0]], ["fluke", [M.fluke.f, 0, .06]], ["lidL", [M.eye[0], -M.eye[1], M.eye[2]]], ["lidR", M.eye],
+  ["hull", [0, 0, 0]], ["rear", [-1, 0, 0]], ["fins", [M.tail.f, 0, 0]], ["tailFan", [M.tail.fan, 0, 0]], ["steam", [M.valve[0], 0, M.valve[2]]], ["lidL", [M.eye[0], -M.eye[1], M.eye[2]]], ["lidR", M.eye],
   ["fanL", [M.finTip[0], -M.finTip[1], M.finTip[2]]], ["fanR", M.finTip], ["doorL", [(B.f0 + B.f1) / 2, -B.half, K.u - K.depth]], ["doorR", [(B.f0 + B.f1) / 2, B.half, K.u - K.depth]],
   ["gunL", [M.gun[0], -M.gun[1], M.gun[2]]], ["gunR", M.gun], ["cradle", [(B.f0 + B.f1) / 2, 0, K.u - K.depth - .3]], ...PANEL_AT.map((p, i) => [`panel${i}`, p]),
   ...Array.from({ length: SKY_WHALE_CAPS.cvRockets }, (_, i) => [`rocket${i}`, [0, 0, 0]]), ...Array.from({ length: SKY_WHALE_CAPS.cvBombs }, (_, i) => [`bomb${i}`, [0, 0, 0]]),
@@ -85,20 +85,26 @@ function buildMesh(tier) {
     if (!lowTier) { const g = out(side, .085); g[2] += .06 * eW; g[0] -= .04; mb.color(COL.glint, WHALE_CV.emit.glass).ellipsoid({ at: g, F, U: [0, 0, 1], radius: [.01, .025 * eW, .025 * eW], rings: 1, seg: 4 });
       const b = out(side, -.01); b[2] += .2 * eW; mb.color(COL.brow).ellipsoid({ at: b, F, U: [0, 0, 1], radius: [.06, .32 * eW, .07 * eW], rings: 2, seg: 6 }); }
     const lid = out(side, .03); mb.bone(side > 0 ? "lidR" : "lidL").color(COL.lid).ellipsoid({ at: [0, lid[1] - M.eye[1] * side, lid[2] - M.eye[2] + .12 * eW], F, U: [0, 0, 1], radius: [.085, .25 * eW, .11 * eW], rings: 2, seg: lowTier ? 6 : 8 }); }
-  // pectoral flippers (on the hull): long, knobbed along the leading edge, and their ducted fans (their own bones: duct and blades turn)
+  // the stabilisers (Tim, 2026-12-19: short, narrow, held in close to the hull; a slight knob along the leading edge) and their ducted fans
+  // (their own bones: the nacelle and its blades turn)
   for (const side of [1, -1]) {
-    const r0 = [M.finRoot[0], M.finRoot[1] * side, M.finRoot[2]], t0 = [M.finTip[0], M.finTip[1] * side, M.finTip[2]], df = t0[0] - r0[0], dr = Math.abs(t0[1] - r0[1]), pts = [[.32, 0]];
-    const nk = lowTier ? 1 : 4; for (let k = 1; k <= nk; k++) { const kk = k / (nk + 1); pts.push([.32 + (df - .1 - .32) * kk + (k % 2 ? .07 : 0), dr * kk]); } // the knobs
-    pts.push([df - .04, dr * 1.03], [df - .44, dr * .97], [-.6 + (df + .1) * .62, dr * .55], [-.78, .14]);
-    mb.bone("hull").color(COL.hide).slab({ at: r0, F: [1, 0, 0], U: [0, side, (t0[2] - r0[2]) / dr], thick: .09, points: pts, bevel: fullTier ? .025 : 0 });
-    if (!lowTier) mb.color(COL.belly).slab({ at: [r0[0], r0[1], r0[2] - .05], F: [1, 0, 0], U: [0, side, (t0[2] - r0[2]) / dr], thick: .02, points: [[.2, .1], [df * .6, dr * .6], [df * .6 - .25, dr * .55], [-.3, .15]] }); // its pale underside
-    mb.bone(side > 0 ? "fanR" : "fanL").color(COL.fanDark).lathe({ F: [1, 0, 0], rings: [[-.32, M.fan * .45], [-.02, M.fan * .92], [.24, M.fan * .82]], seg: lowTier ? 8 : 10, caps: false }); // a tapered nacelle round the fan (an engine pod, never a wheel) if (fullTier) mb.color(COL.rail).lathe({ F: [1, 0, 0], rings: [[.2, M.fan * .96], [.27, M.fan * .9]], seg: 10, caps: false }); // its bright intake lip
+    const r0 = [M.finRoot[0], M.finRoot[1] * side, M.finRoot[2]], t0 = [M.finTip[0], M.finTip[1] * side, M.finTip[2]], df = t0[0] - r0[0], dr = Math.abs(t0[1] - r0[1]), ch = M.finChord;
+    const pts = lowTier ? [[.22, 0], [df + .1, dr], [df - ch * .55, dr], [-ch + .22, 0]] : [[.22, 0], [.22 + (df - .12) * .33 + .03, dr * .33], [.22 + (df - .12) * .66, dr * .66], [df + .1, dr], [df - ch * .55, dr], [-ch + .22, 0]];
+    mb.bone("hull").color(COL.hide).slab({ at: r0, F: [1, 0, 0], U: [0, side, (t0[2] - r0[2]) / dr], thick: .08, points: pts, bevel: fullTier ? .02 : 0 });
+    mb.bone(side > 0 ? "fanR" : "fanL").color(COL.fanDark).lathe({ F: [1, 0, 0], rings: [[-.32, M.fan * .45], [-.02, M.fan * .92], [.24, M.fan * .82]], seg: lowTier ? 8 : 10, caps: false }); // a tapered nacelle round the fan (an engine pod, never a wheel)
+    if (fullTier) mb.color(COL.rail).lathe({ F: [1, 0, 0], rings: [[.2, M.fan * .96], [.27, M.fan * .9]], seg: 10, caps: false }); // its bright intake lip
     for (let b = 0, nb = lowTier ? 2 : 3; b < nb; b++) { const a = b * Math.PI * 2 / nb; mb.color(COL.fan).box({ at: [0, Math.cos(a) * M.fan * .42, Math.sin(a) * M.fan * .42], F: [1, 0, 0], U: [0, Math.cos(a), Math.sin(a)], size: [.02, .035, M.fan * .42], bevel: 0 }); }
     if (!lowTier) mb.color(COL.gunDark).ellipsoid({ at: [0, 0, 0], radius: [.1, .06, .06], rings: 2, seg: 6 }); }
-  // the fluke: two broad lobes, notched in the middle, swept back, a pale underside stripe
-  for (const side of [1, -1]) { const S = M.fluke.span, C = M.fluke.chord;
-    mb.bone("fluke").color(COL.hide).slab({ at: [0, 0, 0], F: [1, 0, 0], U: [0, side, 0], thick: .08, points: [[.1, 0], [.16, .3], [-.12, S * .7], [-C * .75, S], [-C * 1.05, S * .9], [-C * .75, S * .55], [-C * .85, S * .25], [-C * .55, .04]], bevel: .025 });
-    if (!lowTier) mb.color(COL.hideDark).slab({ at: [0, 0, .045], F: [1, 0, 0], U: [0, side, 0], thick: .01, points: [[.02, .05], [-.2, S * .6], [-C * .7, S * .92], [-C * .5, S * .4]] }); }
+  // the tail (Tim, 2026-12-19: an airship's): the big ducted fan on the tail cone (its own bone: blades and hub turn; the duct with it, a
+  // ring), then the cross of fins behind it (their own bone: a vertical fin above and below, a horizontal one either side, the rudder's
+  // sway), each with a pewter spar
+  { const T = M.tail;
+    mb.bone("tailFan").color(COL.fanDark).lathe({ F: [1, 0, 0], rings: [[-.09, T.fanR * 1.02], [.09, T.fanR]], seg: lowTier ? 10 : 12, caps: false }); if (!lowTier) mb.color(COL.rail).lathe({ F: [1, 0, 0], rings: [[.08, T.fanR * 1.05], [.12, T.fanR * .98]], seg: 12, caps: false });
+    for (let b = 0, nb = lowTier ? 2 : 4; b < nb; b++) { const a = b * Math.PI * 2 / nb; mb.color(COL.fan).box({ at: [0, Math.cos(a) * T.fanR * .48, Math.sin(a) * T.fanR * .48], F: [1, 0, 0], U: [0, Math.cos(a), Math.sin(a)], size: [.025, .07, T.fanR * .46], bevel: 0 }); }
+    mb.color(COL.gunDark).ellipsoid({ at: [0, 0, 0], radius: [.16, .1, .1], rings: 2, seg: lowTier ? 5 : 7 });
+    const fin = [[0, .08], [-.18, 1], [-.82, .96], [-1, .08]].map(([a, b]) => [a * T.chord, b * T.span]);
+    for (const [ur, uu] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) { mb.bone("fins").color(COL.hide).slab({ at: [0, 0, 0], F: [1, 0, 0], U: [0, ur, uu], thick: .07, points: fin, bevel: fullTier ? .02 : 0 });
+      if (!lowTier) mb.color(COL.rail).box({ at: [-T.chord * .45, ur * T.span * .55, uu * T.span * .55], size: [T.chord * .36, .03, .03], bevel: 0 }); } }
   // the ribs: a stitched seam along each gore's edge, all meeting at the nose point and running back to the leather cap (the gores'
   // alternating tones between them)
   { const nR = WHALE_CV.ribs[tier], fs = WHALE_CV.ribAt[tier];
@@ -117,7 +123,7 @@ function buildMesh(tier) {
     if (!lowTier) for (const f of [-1.5, -.5, .5, 1.5]) { sectionAt(f, q); mb.bone("hull").color(COL.glass, WHALE_CV.emit.glass).box({ at: [f, q.rr * cosR * 1.03 * side, q.uc + q.ru * sinR - .15], size: [.075, .02, .075], bevel: 0 }); } }
   // the rocket racks: a rail either side of the keel carrying three rockets nose forward (fittings, ivory and teal against the cream belly)
   { const R = M.racks; for (const side of [1, -1]) { mb.bone("hull").color(COL.gunDark).box({ at: [(R.f0 + R.f1) / 2, R.r * side, R.u + .06], size: [(R.f1 - R.f0) / 2 + .06, .05, .04], bevel: .2 });
-    for (let j = 0; j < (lowTier ? 1 : R.n); j++) { const rr = R.r * side + (j - (R.n - 1) / 2) * .11 * side, fc = (R.f0 + R.f1) / 2 + .05;
+    for (let j = 0; j < (lowTier ? 1 : fullTier ? R.n : 2); j++) { const rr = R.r * side + (j - (R.n - 1) / 2) * .11 * side, fc = (R.f0 + R.f1) / 2 + .05;
       mb.color(COL.rocket).lathe({ at: [fc, rr, R.u - .02], F: [1, 0, 0], rings: [[-.42, .055], [.3, .06]], seg: 5, caps: false }).color(COL.nose).lathe({ at: [fc, rr, R.u - .02], F: [1, 0, 0], rings: [[.3, .06], [.46, 0]], seg: 5, caps: false });
       if (!lowTier) mb.color(COL.fin).box({ at: [fc - .38, rr, R.u - .02], size: [.05, .08, .08], bevel: 0 }); } } }
   // the gun sponsons: a mount and a twin barrel along the bone's F, a muzzle that flashes; a pod blister on the tail stock under each
@@ -135,8 +141,10 @@ function buildMesh(tier) {
   bombMesh(mb.bone("cradle"), true, lowTier);
   // burst panels on the gasbag's crown: a torn dark patch and a ragged pale edge (each its own bone: hidden until it bursts)
   for (let i = 0; i < PANEL_AT.length; i++) { if (lowTier) mb.bone(`panel${i}`).color(COL.torn).box({ at: [0, 0, .01], size: [.36, .22, .03], bevel: 0 }); else mb.bone(`panel${i}`).color(COL.torn).ellipsoid({ at: [0, 0, .01], radius: [.4, .26, .05], rings: 2, seg: 10 }).color(COL.tornEdge).box({ at: [-.1, .15, .1], F: [1, .3, .4], size: [.2, .1, .015], bevel: 0 }); }
-  // the blowhole on the forehead, its lips paler
-  mb.bone("hull").color(COL.hideDark).ellipsoid({ at: M.blowhole, radius: [.14, .08, .035], rings: 2, seg: 6 }); if (!lowTier) mb.color(COL.hideLight).ellipsoid({ at: [M.blowhole[0] - .02, 0, M.blowhole[2] - .01], radius: [.17, .11, .03], rings: 2, seg: 6 });
+  // the brass steam valve on the crown just behind the head (Tim, 2026-12-19), and its steam (its own bone: a column of puffs a unit tall,
+  // stood up and scaled by the vent each frame; hidden when shut)
+  mb.bone("hull").color(COL.brassDark).lathe({ at: M.valve, F: [0, 0, 1], U: [1, 0, 0], rings: [[-.06, .2], [.06, .12]], seg: lowTier ? 6 : 8 }).color(COL.brass).ellipsoid({ at: [M.valve[0], 0, M.valve[2] + .07], radius: [.1, .1, .06], rings: 2, seg: lowTier ? 5 : 8 });
+  for (let i = 0, n = lowTier ? 1 : 3; i < n; i++) { const k = (i + .6) / n; mb.bone("steam").color(COL.steam).ellipsoid({ at: [Math.sin(i * 2.1) * .04, Math.cos(i * 1.7) * .04, k * .9], radius: [.1 + .14 * k, .1 + .14 * k, .17 + .06 * k], rings: lowTier ? 2 : 3, seg: lowTier ? 5 : 7 }); }
   // what it throws
   for (let i = 0; i < WHALE_CV.rockets[tier]; i++) rocketMesh(mb.bone(`rocket${i}`), lowTier);
   for (let i = 0; i < WHALE_CV.bombs[tier]; i++) smallBombMesh(mb.bone(`bomb${i}`), lowTier);
@@ -176,7 +184,7 @@ export function createWhaleTrack() {
   return { pose: createPose(WHALE_SKELETON), wp: createWhalePose(), at: NaN, deathAt: null, hitAt: -Infinity, hp: NaN,
     frame: { kind: "skyWhale", tier: "full", mesh: null, skin: null, boneCount: WHALE_SKELETON.count, alpha: 1, hit: 0, emitK: new Float32Array(4), emitA: new Float32Array(4), x: 0, y: 0, z: 0, yaw: 0, scale: 1, shadow: 0, air: 0, phase: "", contact: 0, cloud: false } };
 }
-const AX = new Float64Array(9), Q = { x: 0, y: 0, z: 0 }, Df = { x: 0, y: 0, z: 0 }, Dr = { x: 0, y: 0, z: 0 }, Du = { x: 0, y: 0, z: 0 };
+const AX = new Float64Array(9), QS = { rr: 0, ru: 0, uc: 0 }, Q = { x: 0, y: 0, z: 0 }, Df = { x: 0, y: 0, z: 0 }, Dr = { x: 0, y: 0, z: 0 }, Du = { x: 0, y: 0, z: 0 };
 function lay(P, i, x, y, z, s) { setWorldAxes(P, i, AX[0], AX[1], AX[2], AX[3], AX[4], AX[5], AX[6], AX[7], AX[8]); P.scl[i] = s; const b = P.skeleton.bind; P.off[i * 3] = x - b[i * 3]; P.off[i * 3 + 1] = y - b[i * 3 + 1]; P.off[i * 3 + 2] = z - b[i * 3 + 2]; resolveBone(P, i); }
 function aimAxes(dx, dy, dz, hx, hy, hz) { let m = Math.hypot(dx, dy, dz) || 1; const fx = dx / m, fy = dy / m, fz = dz / m; let d = hx * fx + hy * fy + hz * fz, ux = hx - d * fx, uy = hy - d * fy, uz = hz - d * fz; m = Math.hypot(ux, uy, uz);
   if (m < 1e-5) { const ax = Math.abs(fz) < .9 ? 0 : 1; ux = ax ? 1 : 0; uy = 0; uz = ax ? 0 : 1; d = ux * fx + uz * fz; ux -= d * fx; uy -= d * fy; uz -= d * fz; m = Math.hypot(ux, uy, uz) || 1; }
@@ -194,7 +202,13 @@ export function sampleWhale(tr, e, env) {
   // the hull
   bodyAxes(W, 1, 0, 0, 0, 1, 0, 0, 0, 1); at(W, 0, 0, 0); lay(P, BI.hull, Q.x, Q.y, Q.z, S);
   { const cb = W.cb, sb = W.sb; bodyAxes(W, cb, 0, -sb, 0, 1, 0, sb, 0, cb); at(W, -1, 0, 0); lay(P, BI.rear, Q.x, Q.y, Q.z, S);
-    const a = W.bend + W.fluke, ca = Math.cos(a), sa = Math.sin(a); bodyAxes(W, ca, 0, -sa, 0, 1, 0, sa, 0, ca); at(W, M.fluke.f, 0, .06); lay(P, BI.fluke, Q.x, Q.y, Q.z, S); }
+    const cr = Math.cos(W.rudder), sr = Math.sin(W.rudder); bodyAxes(W, cb * cr, sr, -sb * cr, -sr, cr, 0, sb, 0, cb); sectionAt(M.tail.f, QS); at(W, M.tail.f, 0, QS.uc); lay(P, BI.fins, Q.x, Q.y, Q.z, S);
+    const cf = Math.cos(W.tailFan), sf = Math.sin(W.tailFan); bodyAxes(W, cb, 0, -sb, 0, cf, sf, sb, -sf, cf); sectionAt(M.tail.fan, QS); at(W, M.tail.fan, 0, QS.uc); lay(P, BI.tailFan, Q.x, Q.y, Q.z, S); }
+  // the valve's steam: a puff now and then (WHALE_VENT, the Standard View's rhythm), a geyser while a charge holds it open; reduced motion a
+  // faint, still wisp; always stood upright
+  { const G = WHALE_VENT, ph = ((t + (Number(e.whaleHomeX) || 0) * .13) % G.every) / G.puff, idle = reduce ? G.wisp * .6 : ph < 1 ? Math.sin(Math.PI * ph) * .35 : 0, k = dead ? 0 : Math.max(reduce ? 0 : W.vent, idle);
+    at(W, M.valve[0], 0, M.valve[2] + .08); AX[0] = 1; AX[1] = 0; AX[2] = 0; AX[3] = 0; AX[4] = 1; AX[5] = 0; AX[6] = 0; AX[7] = 0; AX[8] = 1;
+    if (k > .02) lay(P, BI.steam, Q.x, Q.y, Q.z, S * (.4 + WHALE_CV.geyser * k)); else hide(P, BI.steam, Q.x, Q.y, Q.z); }
   bodyAxes(W, 1, 0, 0, 0, 1, 0, 0, 0, 1); for (const side of [-1, 1]) { at(W, M.eye[0], M.eye[1] * side, M.eye[2] - (1 - W.eye) * WHALE_CV.lidDrop); lay(P, side > 0 ? BI.lidR : BI.lidL, Q.x, Q.y, Q.z, S); }
   for (const side of [-1, 1]) { const a = W.fans * side, c = Math.cos(a), s = Math.sin(a); bodyAxes(W, 1, 0, 0, 0, c, s, 0, -s, c); at(W, M.finTip[0], M.finTip[1] * side, M.finTip[2]); lay(P, side > 0 ? BI.fanR : BI.fanL, Q.x, Q.y, Q.z, S); }
   for (const side of [-1, 1]) { const th = W.bay * 1.25, c = Math.cos(th), s = Math.sin(th) * side; bodyAxes(W, 1, 0, 0, 0, c, s, 0, -s, c); at(W, (B.f0 + B.f1) / 2, B.half * side, K.u - K.depth); lay(P, side > 0 ? BI.doorR : BI.doorL, Q.x, Q.y, Q.z, S); }
