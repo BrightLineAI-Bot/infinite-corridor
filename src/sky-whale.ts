@@ -11,11 +11,10 @@
 // in strength, but about as rare as one: it joins the world-beast pool (world-beasts.ts WORLD_BEASTS.skyWhale, `chance` 0 like the
 // Machine Queen's, so every section's total is unchanged; its claim, roaming, retreat, pursuit across sections and kept wounds are the
 // pool's own, on any overworld section, explored or not; never in dungeons, towns or interiors). Its health and blows are shares of the
-// Stalker's (game.ts stalkerBaseVitals), as each Bailiff's are. The three Bailiffs' bodies hold 3.9 Stalkers of health between them, but
-// a pool member must stay under the Questing Beast's (world-beasts.ts BEAST_BASELINE.questingDominance, 2.3 Stalkers): its health is 2.2
-// (about the Crimson Tyrant's), and what it lacks in health it makes up in reach (high, only shots and spells touch it). Measured in the
-// headless duel (tests/sky-whale.test.ts power): it deals about three quarters of the trio's damage a second, and a melee-only build
-// fells it in about the trio's time, a ranged one sooner.
+// Stalker's (game.ts stalkerBaseVitals), as each Bailiff's are. Its health is the Stalker's, as the three Bailiffs' bodies together
+// hold (Tim, 2026-12-19: "make them the health of the stalker"; 2.2 Stalkers before), well under the Questing Beast's, and it makes
+// up in reach (high, only shots and spells touch it). Measured in the headless duel (tests/sky-whale.test.ts power): it deals about
+// three quarters of the trio's damage a second; a melee-only build fells it in about 1.1 to 1.8 times the trio's time, a ranged one sooner.
 //
 // Airborne: cruising it is out of reach of melee (game.ts bodyReach, pickMeleeTarget: `skyHigh`); shots, thrown tools and spells reach
 // it. It comes within reach when it swoops low (its Belly Sweep and the low pass after it) and when a gasbag panel bursts and it sags
@@ -39,7 +38,7 @@ export const SKY_WHALE_NAME = "Thunderbelly";
 // at her stat points (stages.ts beastThreatReference; the Swat Relay's rule): better armour takes less, never more than the cap after her
 // guard. Rival hits (another beast's) take at most `rival.maxShare` of its health a blow and never below `rival.floor` of it.
 export const SKY_WHALE_POWER = Object.freeze({
-  hpShare: 2.2, damageShare: 1,
+  hpShare: 1, damageShare: 1, // health: the Stalker's (Tim, 2026-12-19; 2.2 before)
   caps: Object.freeze({ whaleGuns: .09, whaleSalvo: .2, whaleBarrage: .17, whaleHeavy: .34, whaleHoming: .22, whaleBombRun: .26, whaleGreatBomb: .38, whaleSwoop: .3, whaleFlukeSlam: .28 }),
   // The caps climb with Beast Torment's tier past ring 100 (as every beast's blows do), but no single blow ever takes more than `ceiling`
   // of a par build's toughness: at the far rings its Great Bomb lands as hard as the Stalker's heaviest, never past it.
