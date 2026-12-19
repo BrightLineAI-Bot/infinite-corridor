@@ -42,14 +42,15 @@
 // resume at playerRuntime.rampartStaff (savedRampart / restoreRampart): Ballast and its clocks, the shield and its break, the stance,
 // Rebound, the cooldowns and the slam count, clamped on restore. Cracks, flashes and fissures end on a reload or a new area; death ends all.
 //
-// Phase 2 (the Skull Clamp, recorded, not built): accepted primary presses and Clamp presses will write notes (a rolling record of the
-// last three); holding Tool into its first band (Perform) plays the refrain the notes match. Nothing here reads the Tool hold.
+// Phase 2 (the Skull Clamp, skull-clamp.ts): its notes, refrains and Codas are its own; here it grants the shield (shieldStrength)
+// and its Ironmind refrain folds into the damage taken and Ballast's gain (CLAMP_TAKEN, CLAMP_BALLAST). Nothing here reads the Tool.
 import { unharmablePerson } from './townsfolk.ts';
 import { latticePassives } from './transit-lattice.ts';
-import { RAMPART_ITEM, isRampartStaff } from './items.ts';
+import { RAMPART_ITEM, isRampartStaff, isSkullClamp } from './items.ts';
 import { ladderPerfect, windowOf, perfectMessage, PERFECT_BONUS } from './charge-ring.ts';
 
 const f = Object.freeze;
+const FISSURE_MAX = 3; // stonewake.fissure.max and its pool (Tim, 2026-12-19)
 export const RAMPART_STAFF = f({
   key: RAMPART_ITEM.key, name: RAMPART_ITEM.name, property: RAMPART_ITEM.property, weapon: 'rampart-staff', version: 1,
   profile: RAMPART_ITEM.profile, // items.ts (its identity table, so items.ts reads it without this module)
@@ -64,10 +65,10 @@ export const RAMPART_STAFF = f({
   breath: f({ span: 2, longCap: 1.6 }),
   ironwood: f({ seconds: 1.4, perfect: .32, taken: .5, cooldown: 4, reach: 4, stun: .6, bossShare: .3, rebound: .6, reboundSeconds: 3 }),
   groundswell: f({ radius: 2.4, share: 4.5, perBallast: .05, knock: 1, stun: .35, cooldown: 5 }),
-  stonewake: f({ radius: 3, share: 7, perBallast: .05, stun: .5, cooldown: 8, fissure: f({ seconds: 3, radius: 1.6, tick: .5, share: .25, pull: 1 }) }),
+  stonewake: f({ radius: 3, share: 7, perBallast: .05, stun: .5, cooldown: 8, fissure: f({ seconds: 3, radius: 1.6, tick: .5, share: .25, pull: 1, max: FISSURE_MAX }) }), // fissure.max (Tim, 2026-12-19): up to three on the ground at once; a fourth replaces the oldest
   keynote: f({ every: 3, radius: 2.6, share: .9, stun: .2 }),
   tenet: f({ id: 'tenet', field: 'field:tenet', name: 'Tenet', max: 150, widen: 1.5, idle: 2 }),
-  pools: f({ flashes: 12, cracks: 6, fissures: 3, hits: 16 }),
+  pools: f({ flashes: 12, cracks: 6, fissures: FISSURE_MAX, hits: 16 }), // fissures: stonewake.fissure.max
   look: f({
     wood: '#9a7048', woodDark: '#4e3622', woodLit: '#c09466', iron: '#e2b04e', ironDark: '#8a6420', wrap: '#d9c49a', // 2026-12-19: lighter wood, bright bronze caps (`iron` keeps its name: the caps)
     psi: '#8fe3ff', psiDeep: '#2f6f9a', psiGlow: '#d9f6ff', ballast: '#e0b45c', ballastDeep: '#7a5418', crack: '#2a1d14', crackLit: '#e0b45c',
@@ -116,17 +117,20 @@ export function shieldMax(save, dr, hp = Number(save?.maxHp) || 60, strength = 1
 // it too, at full strength with the staff and at `clampAlone` (half: about 17.5% of maximum health at the cap) without it; it adds
 // its row here and nothing else changes (the tick, the absorb chain and the HUD read only this).
 export const SHIELD_SOURCES = f({ staff: 1, clampAlone: .5 });
-export const shieldStrength = (save) => (rampartKit(save) ? SHIELD_SOURCES.staff : 0);
+export const shieldStrength = (save) => (rampartKit(save) ? SHIELD_SOURCES.staff : isSkullClamp(save?.equipment?.secondary) ? SHIELD_SOURCES.clampAlone : 0); // the Skull Clamp alone: half (skull-clamp.ts)
 // The staff's guard while a blow lands (game.ts damageTakenScale): the brace while she holds a charge, the Ironwood stance, set
 // each frame by tickRampart and cleared when the staff is put away. Keyed by the save (as Earth Resolve's guard is).
 export const RAMPART_GUARD = new WeakMap();
 // The kit's whole share of a blow (game.ts damageTakenScale): Tenacity and the guard. Exactly 1 without the staff.
-export function rampartTakenScale(save, dr) { if (!rampartKit(save)) return 1; return (1 - tenacity(dr)) * (RAMPART_GUARD.get(save) ?? 1); }
+export function rampartTakenScale(save, dr) { const mind = CLAMP_TAKEN.get(save) ?? 1; if (!rampartKit(save)) return mind; return (1 - tenacity(dr)) * (RAMPART_GUARD.get(save) ?? 1) * mind; }
+// The Skull Clamp's Ironmind refrain (skull-clamp.ts, set each frame while it sounds): the share of a blow she takes, and Ballast's
+// gain multiple. Here, keyed by the save, so this module needs nothing of the Clamp's (the Clamp imports this one).
+export const CLAMP_TAKEN = new WeakMap(), CLAMP_BALLAST = new WeakMap();
 
 // ---------------------------------------------------------------- state (game.rampart)
 const newFlash = () => ({ life: 0, max: 1, kind: '', x: 0, y: 0, r: 0, a: 0 });
 const newCrack = () => ({ on: false, x: 0, y: 0, a: 0, r: 0, life: 0, max: 1, seed: 0 });
-const newFissure = () => ({ on: false, x: 0, y: 0, r: 0, left: 0, tick: 0, power: 0, seed: 0 });
+const newFissure = () => ({ on: false, x: 0, y: 0, r: 0, left: 0, tick: 0, power: 0, seed: 0, born: 0 });
 export function rampartState(game) {
   return (game.rampart ||= {
     where: typeof game.orreryWhere === 'function' ? game.orreryWhere() : '',
@@ -135,7 +139,7 @@ export function rampartState(game) {
     stance: 0, perfect: 0, rebound: 0, cd: { stance: 0, groundswell: 0, stonewake: 0 }, slams: 0, seq: 0, band: '', bandFlash: 0, braced: false,
     flashes: Array.from({ length: R.pools.flashes }, newFlash),
     cracks: Array.from({ length: R.pools.cracks }, newCrack),
-    fissures: Array.from({ length: R.pools.fissures }, newFissure),
+    fissures: Array.from({ length: R.stonewake.fissure.max }, newFissure), seq2: 0,
     stats: { ballast: 0, spent: 0, prevented: 0, absorbed: 0, breaks: 0, ripostes: 0, guards: 0, groundswells: 0, stonewakes: 0, perfects: 0, keynotes: 0, fissureTicks: 0, rebounds: 0 },
   });
 }
@@ -214,6 +218,7 @@ export function rampartAbsorb(game, loss, now = 0) {
 }
 function gainBallast(game, n) {
   const K = game.rampart; if (!(n > 0)) return 0;
+  n *= CLAMP_BALLAST.get(game.save) ?? 1; // Ironmind (the Skull Clamp)
   const g = Math.min(n, K.bucket, Math.max(0, ballastMax(game.save) - K.ballast)); if (!(g > 0)) return 0;
   K.bucket -= g; K.ballast += g; K.hold = R.ballast.hold; K.stats.ballast += g; return g;
 }
@@ -284,8 +289,8 @@ function castStonewake(game, now, perfect) {
   const power = hitBase(game, now) * (W.share + W.perBallast * spent) * (perfect ? PERFECT_BONUS : 1);
   const x = centreX(game) + (Number(d?.x) || 0) * 1.2, y = centreY(game) + (Number(d?.y) || 0) * 1.2;
   for (const e of game.enemies || []) if (hittable(e) && Math.hypot(fx(e) - x, fy(e) - y) <= W.radius + bodyR(e) - .38) blow(game, e, power, now, W.stun, x, y);
-  let q = K.fissures[0]; for (const s of K.fissures) { if (!s.on) { q = s; break; } if (s.left < q.left) q = s; }
-  q.on = true; q.x = x; q.y = y; q.r = W.fissure.radius; q.left = W.fissure.seconds; q.tick = 0; q.power = hitBase(game, now) * W.fissure.share; q.seed = (++K.seq * 1.618) % 6.283;
+  let q = K.fissures[0]; for (const s of K.fissures) { if (!s.on) { q = s; break; } if (s.born < q.born) q = s; } // full: the oldest gives way
+  q.born = ++K.seq2; q.on = true; q.x = x; q.y = y; q.r = W.fissure.radius; q.left = W.fissure.seconds; q.tick = 0; q.power = hitBase(game, now) * W.fissure.share; q.seed = (++K.seq * 1.618) % 6.283;
   crack(K, x, y, Math.atan2(Number(d?.y) || 0, Number(d?.x) || 1), W.radius * .7, W.fissure.seconds);
   K.cd.stonewake = W.cooldown; K.stats.stonewakes++; if (perfect) K.stats.perfects++;
   flash(K, 'stonewake', x, y, W.radius, .7); game.message = perfect ? perfectMessage(R.messages.stonewakePerfect) : R.messages.stonewake; game.rampartVisual?.('stonewake', now); return true;
