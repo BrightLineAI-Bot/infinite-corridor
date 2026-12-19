@@ -88,14 +88,9 @@ export function rampartEffectPlan(game, reduce = false, tier = 'balanced', nowMs
     else if (q.kind === 'restore' || q.kind === 'guard') put('ringPale', q.x, q.y, .05, 0, q.r * (1.2 - .4 * k), q.r * (1.2 - .4 * k), 1, .8 * (1 - u));
     else put(q.kind === 'keynote' ? 'ringPale' : 'ring', q.x, q.y, .04, 0, q.r * (.35 + .65 * k), q.r * (.35 + .65 * k), 1, .9 * (1 - u));
   }
-  // the bubble: panels round her (brighter the fuller and where struck), its cap; broken, a dim ring at her feet
-  if (S && S.max > 0) {
-    if (S.broken > 0) put('ringDim', cx, cy, .03, 0, B.radius * 1.05, B.radius * 1.05, 1, .6);
-    else if (S.hp > .01) { const frac = Math.max(0, Math.min(1, S.hp / S.max)), struck = Math.max(0, Math.min(1, S.flash / .25)), spin = reduce ? 0 : t * B.spin;
-      for (let i = 0; i < N; i++) { const a = spin + i * 2 * Math.PI / N, sh = reduce ? .7 : .55 + .45 * Math.sin(t * 2.2 + i * 1.3), al = (.12 + .3 * frac) * sh * (1 + 1.5 * struck);
-        put(i % 3 === 0 || struck > .3 ? 'panelLit' : 'panel', cx, cy, B.z, a, B.radius, B.radius, B.height, Math.min(.85, al * (.85 + 1.2 * struck))); } // faint at rest, flaring when struck
-      if (tier !== 'low') for (let i = 0; i < N; i++) { const a = spin + i * 2 * Math.PI / N; put('cap', cx, cy, B.z, a, B.radius, B.radius, B.height, (.08 + .18 * frac) * (1 + struck)); } }
-  }
+  // the bubble itself is a soft translucent dome drawn in Close View's overlay pass (close-view.ts rampartDomeOverlay, rampart-staff-view.ts
+  // drawPsionicDome: real blending, no screen-door dots); here only, while broken, the dim ring at her feet
+  if (S && S.max > 0 && S.broken > 0) put('ringDim', cx, cy, .03, 0, B.radius * 1.05, B.radius * 1.05, 1, .6);
   // Ballast: marks round her feet, one lit for each tenth
   if (K.ballast > .5) { const n = 10, lit = Math.round(K.ballast / (K.ballast > R.ballast.max ? R.tenet.max : R.ballast.max) * n);
     for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + i * 2 * Math.PI / n; put(i < lit ? 'mark' : 'markDim', cx + Math.cos(a) * .82, cy + Math.sin(a) * .82, .06, 0, 1.4, 1.4, 1.4, i < lit ? .95 : .4); } }
@@ -134,7 +129,8 @@ const STAFF_STEPS = Object.freeze(['spin', 'twist', 'slam']), SI = {};
 export function staffHeroSwing(game, now, out, record = null, amount = 0) {
   const q = game?.pendingMeleeContact?.weapon === 'rampart-staff' ? swingIndicator(game, now, SI) : null;
   if (q) { out.staffMode = STAFF_STEPS[(q.step || 1) - 1] || 'spin'; out.staffCommit = Math.max(0, Math.min(1, q.weight));
-    const a = q.phase === 'active' && Number.isFinite(q.trail) ? q.trail : q.angle; out.staffAlong = q.phase === 'windup' || q.phase === 'hold' ? 0 : Math.max(0, Math.min(1, (a - q.from) / ((q.to - q.from) || 1))); return true; }
+    const a = q.phase === 'active' && Number.isFinite(q.trail) ? q.trail : q.angle, pre = q.phase === 'windup' || q.phase === 'hold', v = pre ? 0 : Math.max(0, Math.min(1, (a - q.from) / ((q.to - q.from) || 1)));
+    out.staffAlong = q.step === 3 ? (pre ? .45 * Math.max(0, Math.min(1, q.windup)) : .45 + .55 * v) : v; return true; } // the slam lifts through its wind-up (the first .45 of its path), then comes down
   const art = record?.weaponKind === 'rampart-staff' ? record.rampartArt : '';
   if (art === 'groundswell' || art === 'stonewake') { const u = Math.max(0, Math.min(1, Number(amount) || 0)); out.staffMode = art; out.staffAlong = u; out.staffCommit = Math.min(1, u / .12, (1 - u) / .2); return true; }
   out.staffMode = ''; out.staffAlong = 0; out.staffCommit = 0; return false;

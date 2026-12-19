@@ -1,4 +1,5 @@
 import { BLADE_CV, BLADE_EFFECT_TRIANGLES, BLADE_EFFECT_SLOTS, bladeEffectPlan, bladeHeroSwing, bladeEffectBudget, writeBladeEffectSlot } from './trephining-blade-cv.ts';
+import { drawPsionicDome } from './rampart-staff-view.ts'; // the Psionic Shield's dome, drawn in the overlay pass
 import { RAMPART_CV, RAMPART_EFFECT_TRIANGLES, RAMPART_EFFECT_SLOTS, rampartEffectPlan, rampartEffectBudget, writeRampartEffectSlot, staffHeroSwing } from './rampart-staff-cv.ts'; // the Rampart Staff (2026-12-18) // the Trephining Blade and the Injector (2026-12-17)
 import { COMPASS_LOOK, COMPASS_EFFECT_TRIANGLES, COMPASS_EFFECT_SLOTS, compassEffectPlan, compassEffectBudget, writeCompassEffectSlot, compassMoveNow, compassPoseAt } from './architects-compass-view.ts'; // the Architect's Compass (2026-12-12)
 import { compassLift } from './architects-compass.ts';
@@ -2427,6 +2428,18 @@ export function aerialRingState(g, now) {
 function worldArc(ctx, X, Y, Z, r, a0, a1) { const n = AERIAL_RINGS.points; let open = false; ctx.beginPath();
   for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n, q = project(X + Math.cos(a) * r, Y + Math.sin(a) * r, Z); if (!q) { open = false; continue; } if (open) ctx.lineTo(q.sx, q.sy); else { ctx.moveTo(q.sx, q.sy); open = true; } }
   ctx.stroke(); }
+// The Rampart Staff's Psionic Shield in Close View: the dome projected round her (its centre at her chest, its width across the
+// camera's view and its height up from her feet) and drawn with real blending over the scene, the same dome as the Standard View's.
+const DOME = { chest: .8, radius: .62, height: .95 };
+function rampartDomeOverlay(ctx, g, now) {
+  const reduce = !!(g?.presentation?.reduceMotion || g?.presentation?.safeMode), S = g?.rampart?.shield; if (!S || !(S.max > 0) || !CAM.valid || !(S.hp > .01 || S.broken > 0 || S.rebuild > 0)) return;
+  const p = g.player, X = footX(p), Y = footY(p), feet = Number.isFinite(HERO_FEET.z) ? HERO_FEET.z : surfaceZ(g.map, X, Y), toCam = Math.atan2(CAM.cy - Y, CAM.cx - X), side = toCam + 1.5708;
+  let q = project(X, Y, feet + DOME.chest); if (!q) return; const cx = q.sx, cy = q.sy; // project() reuses one record: read each before the next
+  q = project(X + Math.cos(side) * DOME.radius, Y + Math.sin(side) * DOME.radius, feet + DOME.chest); if (!q) return; const rx = Math.hypot(q.sx - cx, q.sy - cy);
+  q = project(X, Y, feet + DOME.chest + DOME.height * .62); if (!q) return; const ry = Math.max(rx * .9, Math.hypot(q.sx - cx, q.sy - cy));
+  const a = Number(S.hitA) || 0; q = project(X + Math.cos(a) * DOME.radius, Y + Math.sin(a) * DOME.radius, feet + DOME.chest);
+  drawPsionicDome(ctx, S, cx, cy, rx, ry, now / 1000, reduce, g.presentation?.effectiveQuality === 'low', q ? q.sx - cx : 1, q ? q.sy - cy : 0);
+}
 function aerialRings(ctx, g, now) {
   const S = aerialRingState(g, now); if (!S || !(S.a > 0) || !CAM.valid) return; const R = AERIAL_RINGS, p = g.player, X = footX(p), Y = footY(p);
   const feet = Number.isFinite(HERO_FEET.z) ? HERO_FEET.z : surfaceZ(g.map, X, Y), toCam = Math.atan2(CAM.cy - Y, CAM.cx - X);
@@ -3040,6 +3053,7 @@ export function renderCloseView(ctx, g, w, h, now, baseRender, mix = 1) {
   foeMarksOverlay(ctx, g, now); // FOE_MARKS: the Wayfarer's marks over each marked foe's head
   riftAimRing(ctx, g); // RIFT_AIM: the armed step's reach and the tapped point
   aerialRings(ctx, g, now); // AERIAL_RINGS: Aerial Step holding
+  rampartDomeOverlay(ctx, g, now); // the Rampart Staff's Psionic Shield: a soft translucent dome over her (rampart-staff-view.ts drawPsionicDome)
   // 6. the torch's warm cast and the vignette, both cached
   if (Q.warm && pq && !useGL) { if (!SCREEN.warm || SCREEN.warmW !== w || SCREEN.warmH !== h) { const r0 = Math.min(w, h) * .55, gr = ctx.createRadialGradient(0, 0, 0, 0, 0, r0); gr.addColorStop(0, Lt.warm); gr.addColorStop(1, "rgba(255,168,92,0)"); SCREEN.warm = gr; SCREEN.warmW = w; SCREEN.warmH = h; }
     ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.translate(pSx, pSy - .6 * pk); ctx.fillStyle = SCREEN.warm; const r0 = Math.min(w, h) * .55; ctx.fillRect(-r0, -r0, 2 * r0, 2 * r0); ctx.restore(); } // only the glow's own square

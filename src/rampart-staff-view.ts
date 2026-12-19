@@ -105,27 +105,47 @@ export function drawRampartGround(ctx, game, s, now = 0) {
 }
 
 // ---------------------------------------------------------------- effects (combat-visuals.ts drawRangedEffects; both views)
-// The Psionic Shield's bubble round her (px centre): facets brightening where it was struck, a thin strength ring, the break's
-// shards, the cooldown's cracked outline and clock. Close View draws its own bubble (rampart-staff-cv.ts): `capture` skips it here.
-export function drawPsionicBubble(ctx, game, px, py, s, t) {
-  const K = game?.rampart, S = K?.shield; if (!S || !(S.max > 0)) return false;
-  const B = V.bubble, still = quiet(game), lo = low(game), R0 = B.radius * s, frac = clamp(S.hp / S.max), struck = clamp(S.flash / .25);
+// THE PSIONIC SHIELD, drawn the same way in both views (Standard View here; Close View projects it and calls drawPsionicDome from
+// its overlay pass, close-view.ts rampartDomeOverlay): a soft, glowing, translucent dome round her, clear at its heart and brighter
+// toward its rim; a faint shimmer of hexagons across it; where a blow meets it, a ripple of rings spreading from the impact point;
+// emptied, it shatters (a white flash and shards flying out) and stands as a dim, cracked outline with the clock of its cooldown;
+// rebuilding, a bright line climbs through it from the ground up, filling it. Reduced motion holds every shimmer and spread still.
+// The gradient is made once a canvas and reused (scaled to the dome), so nothing is allocated a frame.
+const HEXES = f(Array.from({ length: 16 }, (_, i) => { const r = Math.sqrt((i + .5) / 16) * .8, a = i * 2.39996; return f([Math.cos(a) * r, Math.sin(a) * r, (i * 1.7) % 6.283]); }));
+const GRADS = new WeakMap();
+function domeGradient(ctx) { let g = GRADS.get(ctx); if (!g) { g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, 'rgba(143,227,255,0)'); g.addColorStop(.55, 'rgba(143,227,255,.05)'); g.addColorStop(.86, 'rgba(143,227,255,.22)'); g.addColorStop(.97, 'rgba(217,246,255,.55)'); g.addColorStop(1, 'rgba(217,246,255,0)'); GRADS.set(ctx, g); } return g; }
+const hexPath = (ctx, x, y, r) => { ctx.beginPath(); for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 + Math.PI / 6; k ? ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r) : ctx.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } ctx.closePath(); };
+// The dome at (cx, cy) px, radii rx, ry; `S` the shield (game.rampart.shield); (hx, hy) the screen direction of the last blow.
+export function drawPsionicDome(ctx, S, cx, cy, rx, ry, t, still = false, lo = false, hx = 1, hy = 0, flashes = null) {
+  if (!S || !(S.max > 0) || !(rx > 1) || !(ry > 1)) return false;
+  const frac = clamp(S.hp / S.max), struck = clamp(S.flash / .25);
   ctx.save(); try {
-    if (S.broken > 0) { // broken: a dim, cracked outline and the clock of its cooldown
-      const k = clamp(S.broken / R.shield.breakCooldown); ctx.globalAlpha = .7; ctx.strokeStyle = L.psi; ctx.lineWidth = 1.5; ctx.setLineDash([4, 6]);
-      ctx.beginPath(); ctx.ellipse(px, py, R0, R0 * B.squash, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
-      ctx.globalAlpha = .75; ctx.strokeStyle = L.psi; ctx.lineWidth = Math.max(2, s * .05); ctx.beginPath(); ctx.ellipse(px, py, R0 * 1.08, R0 * 1.08 * B.squash, 0, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - k)); ctx.stroke();
+    if (S.broken > 0) { // broken: a dim cracked outline and the clock of its cooldown; just broken, a white flash
+      const k = clamp(S.broken / R.shield.breakCooldown), fresh = clamp((k - .94) / .06);
+      if (fresh > 0) { ctx.globalAlpha = .55 * fresh; ctx.fillStyle = L.psiGlow; ctx.beginPath(); ctx.ellipse(cx, cy, rx * (1 + .25 * (1 - fresh)), ry * (1 + .25 * (1 - fresh)), 0, 0, TAU); ctx.fill(); }
+      ctx.globalAlpha = .55; ctx.strokeStyle = L.psi; ctx.lineWidth = 1.5; ctx.setLineDash([3, 7]); ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+      ctx.globalAlpha = .85; ctx.strokeStyle = L.psi; ctx.lineWidth = Math.max(2, rx * .06); ctx.beginPath(); ctx.ellipse(cx, cy, rx * 1.1, ry * 1.1, 0, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - k)); ctx.stroke();
       return true; }
-    if (!(frac > .01)) return false;
-    const spin = still ? 0 : t * B.spin, n = lo ? 8 : B.facets;
-    ctx.globalAlpha = (.05 + .1 * frac) * (1 + struck); ctx.fillStyle = L.psi; ctx.beginPath(); ctx.ellipse(px, py, R0, R0 * B.squash, 0, 0, TAU); ctx.fill(); // the bubble's body
-    for (let i = 0; i < n; i++) { const a0 = spin + i * TAU / n, a1 = a0 + TAU / n * .86, sh = still ? .7 : .55 + .45 * Math.sin(t * 2.2 + i * 1.3); // the facets of its rim
-      ctx.globalAlpha = (.18 + .4 * frac) * sh * (1 + struck * 1.5); ctx.strokeStyle = i % 3 ? L.psi : L.psiGlow; ctx.lineWidth = Math.max(1.2, s * B.rim * (.6 + .4 * frac));
-      ctx.beginPath(); ctx.moveTo(px + Math.cos(a0) * R0, py + Math.sin(a0) * R0 * B.squash); ctx.lineTo(px + Math.cos(a1) * R0, py + Math.sin(a1) * R0 * B.squash); ctx.stroke(); }
-    if (!lo) { ctx.globalAlpha = .55; ctx.strokeStyle = L.psiGlow; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(px, py, R0 * 1.1, R0 * 1.1 * B.squash, 0, -Math.PI / 2, -Math.PI / 2 + TAU * frac); ctx.stroke(); } // its strength
-    if (struck > .02) { ctx.globalAlpha = .55 * struck; ctx.fillStyle = L.psiGlow; ctx.beginPath(); ctx.ellipse(px, py, R0 * (1 + .08 * (1 - struck)), R0 * (1 + .08 * (1 - struck)) * B.squash, 0, 0, TAU); ctx.ellipse(px, py, R0 * .82, R0 * .82 * B.squash, 0, 0, TAU, true); ctx.fill(); } // a blow lands: the rim flares white
+    const rebuilding = S.rebuild > 0, fill = rebuilding ? clamp(1 - S.rebuild / R.shield.rebuild) : 1;
+    if (!(frac > .01) && !rebuilding) return false;
+    const body = (.55 + .45 * frac) * (1 + .8 * struck);
+    ctx.save(); ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, TAU); ctx.clip();
+    if (rebuilding) { const top = cy + ry - 2 * ry * fill; ctx.beginPath(); ctx.rect(cx - rx, top, 2 * rx, cy + ry - top); ctx.clip(); }
+    ctx.translate(cx, cy); ctx.scale(rx, ry); ctx.globalAlpha = Math.min(1, body); ctx.fillStyle = domeGradient(ctx); ctx.fillRect(-1, -1, 2, 2); ctx.restore();
+    ctx.save(); ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, TAU); ctx.clip();
+    if (!lo) for (const [ux, uy, ph] of HEXES) { const sh = still ? .45 : .5 + .5 * Math.sin(t * 2.1 + ph); ctx.globalAlpha = (.05 + .22 * sh) * (.5 + .5 * frac); ctx.strokeStyle = L.psiGlow; ctx.lineWidth = 1; hexPath(ctx, cx + ux * rx, cy + uy * ry, Math.max(3, rx * .13)); ctx.stroke(); } // the hex shimmer
+    if (rebuilding) { const y = cy + ry - 2 * ry * fill; ctx.globalAlpha = .85; ctx.strokeStyle = L.psiGlow; ctx.lineWidth = Math.max(1.5, ry * .03); ctx.beginPath(); ctx.moveTo(cx - rx, y); ctx.lineTo(cx + rx, y); ctx.stroke(); } // the fill line climbing
+    ctx.restore();
+    ctx.globalAlpha = (.25 + .35 * frac) * (1 + struck); ctx.strokeStyle = L.psiGlow; ctx.lineWidth = Math.max(1.2, rx * .025); ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, TAU); ctx.stroke(); // the rim
+    if (S.ripple > 0) { const u = clamp(1 - S.ripple / .5), hl = Math.hypot(hx, hy) || 1, px = cx + hx / hl * rx * .9, py = cy + hy / hl * ry * .9; // the ripple where the blow met it
+      for (let k = 0; k < (lo ? 1 : 3); k++) { const w = still ? .5 : clamp(u - k * .16); if (!(w > 0)) continue; ctx.globalAlpha = .8 * (1 - w); ctx.strokeStyle = L.psiGlow; ctx.lineWidth = Math.max(1.5, rx * .04 * (1 - w)); ctx.beginPath(); ctx.ellipse(px, py, rx * (.06 + .42 * w), ry * (.06 + .42 * w), 0, 0, TAU); ctx.stroke(); }
+      ctx.globalAlpha = .5 * (1 - u); ctx.fillStyle = L.psiGlow; ctx.beginPath(); ctx.ellipse(px, py, rx * .14, ry * .14, 0, 0, TAU); ctx.fill(); }
   } finally { ctx.restore(); }
-  return true;
+  void flashes; return true;
+}
+export function drawPsionicBubble(ctx, game, px, py, s, t) {
+  const S = game?.rampart?.shield, B = V.bubble; if (!S) return false;
+  const a = Number(S.hitA) || 0; return drawPsionicDome(ctx, S, px, py, B.radius * s, B.radius * s * B.squash, t, quiet(game), low(game), Math.cos(a), Math.sin(a) * B.squash);
 }
 export function drawRampartEffects(ctx, game, toScreen, s, t, capture = null) {
   const K = game?.rampart; if (!K || capture) return; // Close View draws all of these as models (rampart-staff-cv.ts)

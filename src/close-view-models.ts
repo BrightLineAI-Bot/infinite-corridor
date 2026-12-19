@@ -246,7 +246,7 @@ export const CLOSE_VIEW_HERO_WEAPON_FORM = Object.freeze({
     leaf: Object.freeze({ length: .24, wide: .095, width: .046, rib: .013 }) }),
   // The Rampart Staff (rampart-staff.ts, 2026-12-18): a Bo staff held two-handed in the pike's frame, its middle near the hands;
   // `trail` below the grip, `length` in all; the iron shoes `shoe` long at each end, the wrap `wrap` either side of the middle.
-  boStaff: Object.freeze({ length: 1.78, trail: .74, radius: .02, shoe: .1, shoeRadius: .024, wrap: .1, wrapRadius: .023, band: .018 }),
+  boStaff: Object.freeze({ length: 1.78, trail: .74, radius: .03, shoe: .09, shoeRadius: .038, wrap: .1, wrapRadius: .034, band: .02 }), // 2026-12-19 (Tim): thicker, so it reads against her dark outfit
 });
 const RGB = c => [(c >> 16) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255];
 // tris: [[point, normal], x3][]. Mesh rows follow part(): position minus (px=0, pz=1.19), normal, RGB.
@@ -387,11 +387,11 @@ const heroCarbine = (() => {
 export const CINDER_PIKE_COLOURS = Object.freeze({ shaft: 0x7a5a3c, iron: 0x8d918f, collar: 0x3a4246, ember: 0xf3a55c });
 // The Rampart Staff for the imported hero (rampart-staff.ts): dark ironwood, iron shoes at both ends, a pale wrap at its middle with
 // two bronze bands. 84 triangles (the largest held gear is 96).
-export const RAMPART_STAFF_COLOURS = Object.freeze({ wood: 0x5a3d26, woodLit: 0x7a5636, iron: 0x7c838b, wrap: 0xb9a27a, band: 0x8a6a2a });
+export const RAMPART_STAFF_COLOURS = Object.freeze({ wood: 0x9a7048, woodLit: 0xb4875a, iron: 0xe2b04e, wrap: 0xd9c49a, band: 0xc89a3e }); // 2026-12-19 (Tim): a lighter wood and bright bronze end caps, read against her dark outfit
 const heroRampartStaff = (() => {
   const F = CLOSE_VIEW_HERO_WEAPON_FORM.boStaff, C = RAMPART_STAFF_COLOURS, X = .17, Y = -.25, z0 = .79 - F.trail, z1 = z0 + F.length, mid = (z0 + z1) / 2;
   return Object.freeze([
-    heldTube([[X, Y, z0, F.shoeRadius], [X, Y, z0 + F.shoe, F.shoeRadius]], 6, C.iron, { caps: 1 }), // the lower shoe (16)
+    heldTube([[X, Y, z0, F.shoeRadius], [X, Y, z0 + F.shoe, F.shoeRadius]], 6, C.iron, { caps: 1 }), // the lower bronze cap (16)
     heldTube([[X, Y, z0 + F.shoe, F.radius], [X, Y, mid - F.wrap, F.radius]], 6, C.wood), // the ironwood below the wrap (12)
     heldTube([[X, Y, mid - F.wrap, F.wrapRadius], [X, Y, mid + F.wrap, F.wrapRadius]], 6, C.wrap), // the wrap (12)
     heldTube([[X, Y, mid + F.wrap, F.radius], [X, Y, z1 - F.shoe, F.radius]], 6, C.woodLit), // the ironwood above (12)

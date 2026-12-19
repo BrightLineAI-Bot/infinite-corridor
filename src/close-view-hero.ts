@@ -699,22 +699,24 @@ export const STAFF_POSES = Object.freeze({
   guard: Object.freeze({ yaw: 1.57, pitch: .06, height: -.14, forward: .46, twist: 0 }),
   overhead: Object.freeze({ yaw: 1.57, pitch: .04, height: .42, forward: .14, twist: 0 }),
 });
-const STAFF_SAMPLE = { yaw: 0, pitch: 0, height: 0, forward: 0, twist: 0 };
+const STAFF_SAMPLE = { yaw: 0, pitch: 0, height: 0, forward: 0, twist: 0, lean: 0 };
 export function sampleStaffMove(mode, along, out = STAFF_SAMPLE) {
   const u = clamp(along), e = smoothstep(u), TAU = Math.PI * 2;
+  out.lean = 0;
   if (mode === 'spin') { out.yaw = 1.57 + TAU * e; out.pitch = .05; out.height = .26; out.forward = .16; out.twist = .22 * Math.sin(TAU * e); }
-  else if (mode === 'twist') { out.yaw = 1.2 - 2.1 * e; out.pitch = .02; out.height = -.14; out.forward = .5 + .16 * Math.sin(Math.PI * u); out.twist = .4 - .8 * e; }
-  else if (mode === 'slam') { const d = u < .35 ? 0 : smoothstep((u - .35) / .45); out.yaw = .12; out.pitch = 1.25 - 1.3 * d; out.height = .40 - .58 * d; out.forward = .22 + .42 * d; out.twist = -.08; }
+  else if (mode === 'twist') { out.yaw = 1.25 - 2.3 * e; out.pitch = .02; out.height = -.14; out.forward = .5 + .16 * Math.sin(Math.PI * u); out.twist = .85 - 1.7 * e; out.lean = .06; } // 2026-12-19: the whole body turns through the twist
+  else if (mode === 'slam') { const lift = smoothstep(u / .3), d = u < .45 ? 0 : smoothstep((u - .45) / .35); out.yaw = .12; out.pitch = 1.05 + .42 * lift - 1.5 * d; out.height = .2 + .48 * lift - .86 * d; out.forward = .18 - .08 * lift + .5 * d; out.twist = -.08; out.lean = -.2 * lift * (1 - d) + .24 * d; } // 2026-12-19: lifted high overhead (arched back), then brought down hard (bowed in)
   else if (mode === 'groundswell') { out.yaw = 1.57 + TAU * e; out.pitch = -.18; out.height = -.44; out.forward = .30; out.twist = .18 * Math.sin(TAU * e); }
   else if (mode === 'stonewake') { const d = u < .45 ? 0 : smoothstep((u - .45) / .3); out.yaw = .1; out.pitch = 1.35 - 1.85 * d; out.height = .52 - .98 * d; out.forward = .16 + .44 * d; out.twist = 0; }
   else { const K = STAFF_POSES[mode] || STAFF_POSES.carry; out.yaw = K.yaw; out.pitch = K.pitch; out.height = K.height; out.forward = K.forward; out.twist = K.twist; }
   return out;
 }
-const STAFF_BASE = { yaw: 0, pitch: 0, height: 0, forward: 0, twist: 0 };
+const STAFF_BASE = { yaw: 0, pitch: 0, height: 0, forward: 0, twist: 0, lean: 0 };
 function staffPose(state,pose,mode,along,commit,guard=false){
   const B=sampleStaffMove(guard?'guard':'carry',0,STAFF_BASE),k=clamp(commit),M=mode?sampleStaffMove(mode,along):B;
-  const yaw=B.yaw+(M.yaw-B.yaw)*k,pitch=B.pitch+(M.pitch-B.pitch)*k,height=B.height+(M.height-B.height)*k,forward=B.forward+(M.forward-B.forward)*k,twist=B.twist+(M.twist-B.twist)*k;
-  if(twist){rotateY(pose,27,twist*.6);rotateY(pose,24,twist*.4);}
+  const yaw=B.yaw+(M.yaw-B.yaw)*k,pitch=B.pitch+(M.pitch-B.pitch)*k,height=B.height+(M.height-B.height)*k,forward=B.forward+(M.forward-B.forward)*k,twist=B.twist+(M.twist-B.twist)*k,lean=(M.lean||0)*k;
+  if(twist){rotateY(pose,28,twist*.35);rotateY(pose,27,twist*.45);rotateY(pose,24,twist*.35);} // the hips lead, the chest follows
+  if(lean){rotateX(pose,27,lean*.5);rotateX(pose,24,lean*.5);}
   build(state.asset,state,pose);
   const t=state.primaryTarget,g=state.global,ls=12*16,le=11*16,lw=7*16,rs=22*16,re=21*16,rw=18*16;
   const reach=Math.min(hypot3(g[le+12]-g[ls+12],g[le+13]-g[ls+13],g[le+14]-g[ls+14])+hypot3(g[lw+12]-g[le+12],g[lw+13]-g[le+13],g[lw+14]-g[le+14]),hypot3(g[re+12]-g[rs+12],g[re+13]-g[rs+13],g[re+14]-g[rs+14])+hypot3(g[rw+12]-g[re+12],g[rw+13]-g[re+13],g[rw+14]-g[re+14]));

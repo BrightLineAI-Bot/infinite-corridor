@@ -69,7 +69,7 @@ export const RAMPART_STAFF = f({
   tenet: f({ id: 'tenet', field: 'field:tenet', name: 'Tenet', max: 150, widen: 1.5, idle: 2 }),
   pools: f({ flashes: 12, cracks: 6, fissures: 3, hits: 16 }),
   look: f({
-    wood: '#6b4a2e', woodDark: '#3e2a1a', woodLit: '#9a744c', iron: '#8d949c', ironDark: '#3c4148', wrap: '#b9a27a',
+    wood: '#9a7048', woodDark: '#4e3622', woodLit: '#c09466', iron: '#e2b04e', ironDark: '#8a6420', wrap: '#d9c49a', // 2026-12-19: lighter wood, bright bronze caps (`iron` keeps its name: the caps)
     psi: '#8fe3ff', psiDeep: '#2f6f9a', psiGlow: '#d9f6ff', ballast: '#e0b45c', ballastDeep: '#7a5418', crack: '#2a1d14', crackLit: '#e0b45c',
     ring: f({ track: '#121a20', small: '#8fe3ff', medium: '#e0b45c', full: '#ffdf8a' }),
   }),
@@ -125,7 +125,7 @@ export function rampartState(game) {
   return (game.rampart ||= {
     where: typeof game.orreryWhere === 'function' ? game.orreryWhere() : '',
     ballast: 0, hold: 0, bucket: 0,
-    shield: { hp: 0, idle: 0, broken: 0, rebuild: 0, max: 0, flash: 0 },
+    shield: { hp: 0, idle: 0, broken: 0, rebuild: 0, max: 0, flash: 0, ripple: 0, hitA: 0 }, // ripple/hitA: presentation only (where the last blow met it)
     stance: 0, perfect: 0, rebound: 0, cd: { stance: 0, groundswell: 0, stonewake: 0 }, slams: 0, seq: 0, band: '', bandFlash: 0, braced: false,
     flashes: Array.from({ length: R.pools.flashes }, newFlash),
     cracks: Array.from({ length: R.pools.cracks }, newCrack),
@@ -199,7 +199,7 @@ export function rampartAbsorb(game, loss, now = 0) {
   const S = K.shield; let left = loss, took = 0;
   S.idle = tenetOn(game.save) ? R.tenet.idle : R.shield.idle; // struck: the refill waits
   if (S.hp > 0 && !(S.broken > 0)) {
-    took = Math.min(left, S.hp); S.hp -= took; left -= took; K.stats.absorbed += took; S.flash = .25;
+    took = Math.min(left, S.hp); S.hp -= took; left -= took; K.stats.absorbed += took; S.flash = .25; S.ripple = .5; S.hitA = blowAngle(game);
     if (S.hp <= 1e-6) { S.hp = 0; S.broken = R.shield.breakCooldown; S.rebuild = 0; K.stats.breaks++; flash(K, 'break', centreX(game), centreY(game), 1.1, .7); game.message = R.messages.broken; game.rampartVisual?.('break', now); }
   }
   const dr = drDerived(game), share = Math.max(.05, (1 - Math.min(DAMAGE_REDUCTION.cap, dr)) * (1 - tenacity(dr)) * (RAMPART_GUARD.get(game.save) ?? 1)), prevented = loss * (1 / share - 1);
@@ -210,6 +210,13 @@ function gainBallast(game, n) {
   const K = game.rampart; if (!(n > 0)) return 0;
   const g = Math.min(n, K.bucket, Math.max(0, ballastMax(game.save) - K.ballast)); if (!(g > 0)) return 0;
   K.bucket -= g; K.ballast += g; K.hold = R.ballast.hold; K.stats.ballast += g; return g;
+}
+// Where a blow met the shield (presentation: the ripple): toward the nearest foe, else straight ahead. One pass, only when struck.
+function blowAngle(game) {
+  const p = game.player, cx = p.x + .5, cy = p.y + .45; let best = null, bd = Infinity;
+  for (const e of game.enemies || []) { if (!hittable(e)) continue; const d = Math.hypot(fx(e) - cx, fy(e) - cy); if (d < bd) { bd = d; best = e; } }
+  if (best) return Math.atan2(fy(best) - cy, fx(best) - cx);
+  const a = game.save?.lastAim; return Math.atan2(Number(a?.y) || 0, Number(a?.x) || 1);
 }
 export const rampartShield = (game) => { const S = game?.rampart?.shield; return S && !(S.broken > 0) ? S.hp : 0; };
 function spendBallast(K) { const b = K.ballast; K.ballast = 0; K.hold = 0; K.stats.spent += b; return b; }
@@ -300,7 +307,7 @@ export function tickRampart(game, dt, now) {
   const guard = !kit ? 1 : K.stance > 0 ? R.ironwood.taken : K.braced ? R.guard.brace : 1;
   if (guard < 1) RAMPART_GUARD.set(save, guard); else RAMPART_GUARD.delete(save);
   // The Psionic Shield.
-  const S = K.shield; S.flash = Math.max(0, S.flash - dt);
+  const S = K.shield; S.flash = Math.max(0, S.flash - dt); S.ripple = Math.max(0, S.ripple - dt);
   S.max = kit ? shieldMax(save, drDerived(game), maxHp(game)) : 0;
   if (!kit) { S.hp = 0; S.broken = 0; S.rebuild = 0; }
   else if (S.broken > 0) { S.broken = Math.max(0, S.broken - dt); if (S.broken <= 0) { S.rebuild = R.shield.rebuild; } }
