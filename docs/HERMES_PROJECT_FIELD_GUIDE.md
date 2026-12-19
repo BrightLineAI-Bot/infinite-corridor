@@ -6,6 +6,14 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Release 1331 — The Ascetic's body, refined
+
+Tim, 2026-12-18: "six visual passes of the wretched body... just wearing a loincloth... a band across their breasts if they're a woman, and just bare chest if they're a man".
+
+**CODE:** `close-view-hero-gl.ts` `HERO_ASCETIC_SKIN` (wrap, band, chest, tone, mottle, ash, ribs, belly, spine, blades, sinew, shin, wraps, toes, scars), its GLSL built by `asceticGlsl`; the static layout is 7 floats (`HERO_STATIC_FLOATS`) with `a_bind` from `heroBindPositions` (skinned meshes, else `HERO_BIND_NONE`) and a `u_female` uniform set from the asset's body. `close-view-hero.ts` `HERO_GAUNT` gains knob, waist, ribs and foot (feet are their own vertex kind). Ascetic kits in `close-view-player-forms.ts`: parts carry `group` (`mask` first: `CLOSE_VIEW_ASCETIC_MASK_PARTS`, 86 triangles; `CLOSE_VIEW_ASCETIC_BODY_KIT`/`_F` without it), the flaps and knot tail are Hips→UpperLeg blend parts, `kitShade` darkens cloth toward the hem. Standard View: `renderer.ts` `STD_ASCETIC` and `drawAsceticStd(…, sway)`. Test: `tests/ascetic-body.test.ts`.
+
+**BOUNDARY:** visual only; no save or rule change. Kits 130 / 132 triangles, within the standard kit's 132, so the kit buffer, `HERO_KIT_MAX_TRIANGLES` and the body mesh are unchanged; the bind attribute is baked once per asset; the painted skin is shader-only with no per-frame allocation and no time input. Kept non-sexual: her band covers, no added detail. The mask group is separable for the Skull Clamp's head piece.
+
 ## Release 1330 — The Rampart Staff
 
 Tim, 2026-12-18: "a weapon that scales off defense... a Bo staff... defense into offense"; "adding more defense... it's gotta do something"; the shield "like an extra health bar... after it gets depleted, there has to be some cooldown"; carried "across his body with both hands"; staff and Clamp "scale with the same stats... defense and focus".

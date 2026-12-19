@@ -1165,18 +1165,20 @@ export function writeCloseViewHeroEquipment(out,offset,gear,frame) {
 // equipment inside one ordinary 256-triangle actor slot of the shared model buffer.
 // On the suit, armor (124) + gear (<=96) + helmet and pack (97) fit one slot plus HERO_SLOT_EXTRA_TRIANGLES.
 export const HERO_KIT_MAX_TRIANGLES = 136;
+import { CLOSE_VIEW_ASCETIC_BODY_KIT, CLOSE_VIEW_ASCETIC_BODY_KIT_F } from './close-view-player-forms.ts';
 import { CLOSE_VIEW_CLAMP_HEAD, CLAMP_HEAD_TRIANGLES, CLAMP_HEAD_RGB, CLAMP_CHAIR_MODEL, CLAMP_CHAIR_OPEN_MODEL } from './skull-clamp-model.ts'; // the Skull Clamp's head (2026-12-19)
 const kitRgb=list=>{const rgb=new Float32Array(list.length*3);list.forEach((p,i)=>{const g=p.glow||1;rgb[i*3]=(p.color>>16)/255*g;rgb[i*3+1]=((p.color>>8)&255)/255*g;rgb[i*3+2]=(p.color&255)/255*g;});return rgb;};
 const KIT_PACK_MASK=new Map();
-const bareKit=(kit)=>{const list=Object.freeze(kit.filter(p=>p.node!==3));return Object.freeze({list,triangles:list.reduce((n,p)=>n+p.vertices.length/3,0),rgb:kitRgb(list),suit:false});};
+const bareKit=(list)=>Object.freeze({list,triangles:list.reduce((n,p)=>n+p.vertices.length/3,0),rgb:kitRgb(list),suit:false,shade:kitShade(list)});
+const kitShade=list=>Float32Array.from(list.flatMap(p=>p.vertices.map((v,i)=>p.shade?p.shade[i]:1)));
 const KIT_SETS=Object.freeze({standard:Object.freeze({list:CLOSE_VIEW_WAYFARER_KIT,triangles:CLOSE_VIEW_WAYFARER_KIT_TRIANGLES,rgb:kitRgb(CLOSE_VIEW_WAYFARER_KIT),suit:false}),suit:Object.freeze({list:CLOSE_VIEW_SUIT_KIT,triangles:CLOSE_VIEW_SUIT_KIT_TRIANGLES,rgb:kitRgb(CLOSE_VIEW_SUIT_KIT),suit:true}),
   crystal:Object.freeze({list:CLOSE_VIEW_CRYSTAL_KIT,triangles:CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES,rgb:kitRgb(CLOSE_VIEW_CRYSTAL_KIT),suit:false}),
   // the wraith coat darkens toward the hem (cosmetics step 5): a shade per vertex by its coat row (vertex [.., column, row]), baked at load
   wraith:Object.freeze({list:CLOSE_VIEW_WRAITH_KIT,triangles:CLOSE_VIEW_WRAITH_KIT_TRIANGLES,rgb:kitRgb(CLOSE_VIEW_WRAITH_KIT),suit:false,
     shade:Float32Array.from(CLOSE_VIEW_WRAITH_KIT.flatMap(p=>p.vertices.map(v=>v.length<8?1:CLOSE_VIEW_WRAITH_ARMOR.coat.shade[v[7]])))}),
-  ascetic:Object.freeze({list:CLOSE_VIEW_ASCETIC_KIT,triangles:CLOSE_VIEW_ASCETIC_KIT_TRIANGLES,rgb:kitRgb(CLOSE_VIEW_ASCETIC_KIT),suit:false}),asceticF:Object.freeze({list:CLOSE_VIEW_ASCETIC_KIT_F,triangles:CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES,rgb:kitRgb(CLOSE_VIEW_ASCETIC_KIT_F),suit:false}),
-  asceticBare:bareKit(CLOSE_VIEW_ASCETIC_KIT),asceticFBare:bareKit(CLOSE_VIEW_ASCETIC_KIT_F), // the Skull Clamp worn with the Headdress: its body and rags, no mask, band or rays (close-view-hero.ts HERO_BODY_KITS)
-
+  // the Ascetic's cloth darkens toward its hems (close-view-player-forms.ts: each part's `shade` per vertex, baked at load)
+  ascetic:Object.freeze({list:CLOSE_VIEW_ASCETIC_KIT,triangles:CLOSE_VIEW_ASCETIC_KIT_TRIANGLES,rgb:kitRgb(CLOSE_VIEW_ASCETIC_KIT),suit:false,shade:kitShade(CLOSE_VIEW_ASCETIC_KIT)}),asceticF:Object.freeze({list:CLOSE_VIEW_ASCETIC_KIT_F,triangles:CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES,rgb:kitRgb(CLOSE_VIEW_ASCETIC_KIT_F),suit:false,shade:kitShade(CLOSE_VIEW_ASCETIC_KIT_F)}),
+  asceticBare:bareKit(CLOSE_VIEW_ASCETIC_BODY_KIT),asceticFBare:bareKit(CLOSE_VIEW_ASCETIC_BODY_KIT_F), // the Skull Clamp worn with the Headdress: the body kit without the mask group (close-view-player-forms.ts), the Clamp's head in its place
   callow:Object.freeze({list:CLOSE_VIEW_CALLOW_KIT,triangles:CLOSE_VIEW_CALLOW_KIT_TRIANGLES,rgb:kitRgb(CLOSE_VIEW_CALLOW_KIT),suit:false}),
   likeness:Object.freeze({list:CLOSE_VIEW_LIKENESS_KIT,triangles:CLOSE_VIEW_LIKENESS_KIT_TRIANGLES,rgb:kitRgb(CLOSE_VIEW_LIKENESS_KIT),suit:false})}); // likeness: the Calcine's Likeness (Callow's pieces in porcelain) // callow: Callow's suit (the kit in bone and red, and its own faceted mask) // ascetic: the Ascetic's Headdress (his, and hers with the chest wrap) // crystal: the Crystalline armour skin's kit (cosmetics step 4), wraith: the Wraith armour's robe, hood and cuffs (step 5); neither larger than the standard one
 // The back pack (the standard kit's pieces 6-11: canvas body, lid, bedroll, lantern, the two straps), wherever a kit reuses them:
