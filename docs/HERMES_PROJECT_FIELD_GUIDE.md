@@ -6,6 +6,14 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Release 1335 — The Skull Clamp's eyes
+
+Tim, 2026-12-19: "his eyes should just be shining blue like the color of the crystal... the crystal light is now emanating from within his skull... not overly bright".
+
+**CODE:** the eye colour is the thoughtglass hue (`#8fe3ff`) in both views: `skull-clamp-model.ts` `CLAMP_HEAD_LOOK.colors.eye` (glow 1.3, under the glass's 1.75) and `skull-clamp.ts` `SKULL_CLAMP.look.eye`; Close View's eye bloom (about 0.1 tiles, no white core) and the Standard View halo pulse with the glass (`CLAMP_VIEW.eyePulseMs` 260). `close-view-hero-gl.ts` `asceticHeadSkin()` gives the head and hair the body's tone under `u_body 6` (`HERO_ASCETIC_SKIN.head`), with the source eye lenses as dark sockets.
+
+**BOUNDARY:** visual only; no save or rule change; the glass stays the brightest thing on the head; reduced motion holds the pulse still.
+
 ## Release 1334 — The Skull Clamp (the Defense kit, phase 2)
 
 Tim, 2026-12-18/19: "the skull clamp... replaces your skull with like crystal... mind wave pushes... cyclops beams"; refrains performed by a hold from your last notes; large refrains pinned, two at most; the Clamp with any weapon at full psychic strength but small refrains and half shield; with the Ascetic's Headdress, spells as notes and the Clamp in place of the mask; Fault Line ("when your shield breaks... do damage... a shield charge... pop it or rebuild it") and Afterthought.
