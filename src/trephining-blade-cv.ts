@@ -15,7 +15,7 @@
 // floor and the tendrils that burst up, Kindled Blood's flames and embers, Searing Bleed's drops, the Injector's bolts and
 // ampoules, and flashes. The puddles are the ground pass's (renderer.ts drawBladeGround: Close View captures it into its floor).
 // Reduced motion holds every orbit, flicker and rise still and uses fewer slots.
-import { TREPHINING_BLADE as B } from './trephining-blade.ts';
+import { TREPHINING_BLADE as B, inPuddle } from './trephining-blade.ts';
 import { swingIndicator } from './melee-swing.ts';
 
 const f = Object.freeze;
@@ -42,6 +42,16 @@ export const BLADE_CV = f({
     steel: hexRgb(L.steel), dark: hexRgb(L.steelDark), bone: hexRgb(L.bone), glass: hexRgb(L.glass), wood: hexRgb('#6a4a36'), woodDark: hexRgb('#3b2a22') }),
 });
 const C = BLADE_CV.colors;
+// The Injector's Close View (2026-12-18 polish): its shots in flight (`shot`), the burst (`burst`), puddles under foes (`pulse`),
+// Frenzy round her (`frenzy`) and Overflow's drink (`drink`). Presentation only.
+export const INJ_CV = f({
+  shot: f({ z: .72, bolt: 1.3, ampoule: 1.35, tumble: 11, wobble: 7, drips: 2, dripGap: .22, dripFall: .3, trail: .95 }),
+  burst: f({ shards: 6, shardSpeed: 2.2, splash: 5, foeZ: .62, wallZ: .45, floorZ: .06, rise: 1.1, gravity: 4.5 }),
+  pulse: f({ rate: 5, z: .04, scale: .5, max: 6 }),
+  frenzy: f({ z: .78, radius: .38, spin: 2.6 }),
+
+  drink: f({ drops: 5, z: .55, arc: .55 }),
+});
 
 // ---------------------------------------------------------------- mesh helpers (9 floats a vertex: position, normal, rgb)
 function tri(o, a, b, c, col) { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
@@ -118,14 +128,15 @@ function tendrilForm() { const o = [], segs = 3; for (let i = 0; i < segs; i++) 
 function flameForm() { const o = []; for (const [u, v] of [[1, 0], [0, 1]]) { const p = [-u * .1, -v * .1, 0], q = [u * .1, v * .1, 0], t = [0, 0, 1]; tri(o, p, q, t, C.ember); tri(o, q, p, t, C.ember); const p2 = [-u * .05, -v * .05, 0], q2 = [u * .05, v * .05, 0], t2 = [0, 0, .7]; tri(o, p2, q2, t2, C.hot); tri(o, q2, p2, t2, C.hot); } return o; } // 8
 function boltForm() { const o = [], s = .012; box(o, -.3, .2, -s, s, -s, s, C.woodDark); const hb = [[.2, .035, 0], [.2, 0, .035], [.2, -.035, 0], [.2, 0, -.035]], tip = [.33, 0, 0]; for (let j = 0; j < 4; j++) tri(o, hb[j], hb[(j + 1) % 4], tip, C.steel);
   twoSided(o, [-.3, 0, 0], [-.18, 0, 0], [-.22, .05, 0], [-.31, .05, 0], C.rose); twoSided(o, [-.3, 0, 0], [-.18, 0, 0], [-.22, -.05, 0], [-.31, -.05, 0], C.rose); return o; } // 22
-function ampouleForm() { const o = []; box(o, -.1, .1, -.045, .045, -.045, .045, C.glass); box(o, .1, .14, -.03, .03, -.03, .03, C.steel); return o; } // 20
+function shardForm() { const o = []; tri(o, [-.05, -.02, 0], [.06, 0, .01], [-.04, .025, -.01], C.glow); tri(o, [-.04, .025, -.01], [.06, 0, .01], [-.05, -.02, 0], C.glass); return o; } // 2: a sliver of glass, two-sided
+function ampouleForm() { const o = []; box(o, -.08, .08, -.045, .045, -.045, .045, C.blood); box(o, -.11, -.08, -.04, .04, -.04, .04, C.glass); box(o, .08, .1, -.04, .04, -.04, .04, C.glass); box(o, .1, .14, -.028, .028, -.028, .028, C.steel); return o; } // 40: garnet glass, pale glass shoulders, a steel cap
 const FORMS = {
   streak: [streakForm(), 1], streakDim: [streakForm(), 0], // drawn from each slot's own corners and colour (writeBladeEffectSlot)
   crescent: [crescentForm(C.blood, C.glow), 1], crescentEmber: [crescentForm(C.ember, C.hot), 1],
   thread: [stripForm(C.glow, .012), 1], vein: [stripForm(C.wine, .045), 0], veinCore: [stripForm(C.blood, .02), 1],
   ring: [ringForm(C.rose), 1], ringBlood: [ringForm(C.blood, .7), 1], ringEmber: [ringForm(C.ember, .75), 1], shell: [ringForm(C.rose, .88), 1],
   clot: [clotForm(), 0], drop: [gemForm(C.blood, .03, .055), 0], ember: [gemForm(C.hot, .025, .04), 1],
-  tendril: [tendrilForm(), 0], flame: [flameForm(), 1], bolt: [boltForm(), 0], ampoule: [ampouleForm(), 1],
+  tendril: [tendrilForm(), 0], flame: [flameForm(), 1], bolt: [boltForm(), 0], ampoule: [ampouleForm(), 1], boltTrail: [stripForm(C.pale, .008), 1], shard: [shardForm(), 1], mote: [gemForm(C.blood, .035, .05), 1],
 };
 export const BLADE_EFFECT_MODELS = f(Object.fromEntries(Object.entries(FORMS).map(([k, v]) => [k, Float32Array.from(v[0])])));
 const GLOW = f(Object.fromEntries(Object.entries(FORMS).map(([k, v]) => [k, v[1]])));
@@ -164,6 +175,26 @@ function streakCorners(S, cx, cy, a0, a1, w0, w1, from, total, rise, out) { cons
   for (let k = 0; k < 2; k++) { const a = k ? a1 : a0, wd = k ? w1 : w0, w = clamp((a - from) / total), r = streakTipR(w, rise) * out, z = streakTipZ(w, rise), hz = rise ? ST.handZ[1] + (ST.handZ[2] - ST.handZ[1]) * w : ST.handZ[0];
     const c = Math.cos(a), s = Math.sin(a), ri = r + (ST.hand - r) * wd, zi = z + (hz - z) * wd, o = k ? 6 : 0;
     Q[o] = c * r; Q[o + 1] = s * r; Q[o + 2] = z; Q[o + 3] = c * ri; Q[o + 4] = s * ri; Q[o + 5] = zi; } }
+// An ampoule's burst (INJ_CV.burst): glass shards flung out and falling, a crown of blood drops, the splash spreading on the
+// ground; on a foe or a wall a ring of spray stands up where it broke. Reduced motion: the spread ring and two drops, still.
+function burstSlots(fl, reduce, cx, cy) {
+  const I = INJ_CV.burst, k = fl.life / fl.max, u = 1 - k, tau = u * fl.max, z0 = fl.z || I.floorZ, up = z0 > .2;
+  const G = put('ringBlood', fl.x, fl.y, .05); if (G) { G.scale = fl.r * (reduce ? .8 : .35 + .75 * Math.min(1, u * 2.2)); G.sx = G.scale; G.alpha = .9 * k; }
+  if (up) { const V = put('ringBlood', fl.x, fl.y, z0); if (V) { V.pitch = Math.PI / 2; V.yaw = Math.atan2(fl.y - cy, fl.x - cx); V.scale = (reduce ? .4 : .2 + .45 * Math.min(1, u * 3)) * fl.r; V.sx = V.scale; V.sz = V.scale; V.alpha = .85 * k; } }
+  if (reduce) { for (let i = 0; i < 2; i++) { const D = put('drop', fl.x + (i ? .2 : -.2), fl.y, Math.max(.05, z0 * .5)); if (D) { D.alpha = k; D.scale = 1.4; D.sx = 1.4; D.sz = 1.4; } } return; }
+  for (let i = 0; i < I.shards; i++) { const a = i * Math.PI * 2 / I.shards + .4 + i * .3, v = I.shardSpeed * (.6 + .4 * ((i * .618) % 1)), z = Math.max(.02, z0 + I.rise * tau - I.gravity * tau * tau);
+    const S = put('shard', fl.x + Math.cos(a) * v * tau * .55 - (fl.dx || 0) * .25 * tau, fl.y + Math.sin(a) * v * tau * .55 - (fl.dy || 0) * .25 * tau, z); if (!S) break; S.yaw = a; S.pitch = tau * 14 + i; S.scale = 1.5; S.sx = 1.5; S.sz = 1.5; S.alpha = Math.min(1, k * 2.5); }
+  for (let i = 0; i < I.splash; i++) { const a = i * Math.PI * 2 / I.splash + .2, v = .9 + .3 * ((i * .37) % 1), z = Math.max(.03, z0 + 1.7 * tau - 5.5 * tau * tau);
+    const D = put('drop', fl.x + Math.cos(a) * v * tau, fl.y + Math.sin(a) * v * tau, z); if (!D) break; D.scale = 1.8; D.sx = 1.8; D.sz = 2.2; D.alpha = Math.min(1, k * 2); }
+}
+// Overflow's drink (INJ_CV.drink): the blood of a foe slain in a puddle flows up in a short arc into her shield.
+function drinkSlots(fl, reduce, cx, cy) {
+  const I = INJ_CV.drink, k = fl.life / fl.max, u = 1 - k;
+  for (let d = 0; d < I.drops; d++) { const w = reduce ? (d + 1) / (I.drops + 1) : clamp(u * 1.5 - d * .12); if (!(w > 0) || w >= 1) continue;
+    const x = fl.x + (cx - fl.x) * w, y = fl.y + (cy - fl.y) * w, z = (fl.z || .3) + (I.z + .45 - (fl.z || .3)) * w + Math.sin(Math.PI * w) * I.arc;
+    const D = put(d % 2 ? 'mote' : 'drop', x, y, z); if (!D) break; D.scale = 1.6; D.sx = 1.6; D.sz = 1.6; D.alpha = Math.min(1, k * 2); }
+  if (u > .6) { const R = put('shell', cx, cy, .8); if (R) { R.scale = .5 + .15 * (u - .6); R.sx = R.scale; R.alpha = (1 - u) * 2; } }
+}
 // Fills the slots in priority order: the live slash, crescents, the Injector's shots, threads, the ward and Overflow, veins and
 // tendrils, Kindled Blood's flames, bleeding, flashes. Returns how many were filled. Positions are the rules' (centres at y + .45).
 export function bladeEffectPlan(game, reduce = false, tier = 'balanced', nowMs = NaN) {
@@ -201,7 +232,13 @@ export function bladeEffectPlan(game, reduce = false, tier = 'balanced', nowMs =
       const D = put('drop', c.x - c.dx * .6, c.y - c.dy * .6, F.crescent.z - .15 - (reduce ? 0 : (c.age * 2) % .3)); if (D) D.alpha = .8; }
   }
   // the Injector's shots (the shared shot list): bolts and ampoules
-  for (const s of game.projectiles || []) { if (!s.injector || s.dead) continue; const S = put(s.ampoule ? 'ampoule' : 'bolt', s.x, s.y, .72); if (!S) break; S.yaw = Math.atan2(s.dy || 0, s.dx || 1); if (s.ampoule && !reduce) S.pitch = (s.age || 0) * 9; S.scale = s.ampoule ? 1.2 : 1.3; S.sx = S.scale; S.sz = S.scale; }
+  // (2026-12-18 polish, INJ_CV.shot): a bolt draws a thin pale trail behind it; an ampoule tumbles end over end, wobbling, and
+  // sheds garnet drips that fall away behind it. Reduced motion: no tumble, no drips.
+  for (const s of game.projectiles || []) { if (!s.injector || s.dead) continue; const I = INJ_CV.shot, m = Math.hypot(s.dx || 0, s.dy || 0) || 1, ux = (s.dx || 0) / m, uy = (s.dy || 1e-9) / m, age = Number(s.age) || 0;
+    const S = put(s.ampoule ? 'ampoule' : 'bolt', s.x, s.y, I.z); if (!S) break; S.yaw = Math.atan2(uy, ux); S.scale = s.ampoule ? I.ampoule : I.bolt; S.sx = S.scale; S.sz = S.scale;
+    if (s.ampoule) { if (!reduce) { S.pitch = age * I.tumble; S.yaw += Math.sin(age * I.wobble) * .35; }
+      if (!reduce) for (let d = 0; d < I.drips; d++) { const back = (d + 1) * I.dripGap, fall = ((age * 2.2 + d * .37) % 1) * I.dripFall, D = put('drop', s.x - ux * back, s.y - uy * back, I.z - fall); if (!D) break; D.alpha = .9 - d * .25; D.scale = 1.2; D.sx = 1.2; D.sz = 1.5; } }
+    else { const len = Math.min(I.trail, age * 14), T = line('boltTrail', s.x - ux * (len + .3), s.y - uy * (len + .3), I.z, s.x - ux * .3, s.y - uy * .3, I.z, .75, 1); if (T) T.alpha = .7; } }
   if (!K) return PLAN.n;
   // Heartstring: a fine thread from her heart to its foe, tightening
   for (const th of K.threads) { if (!th.on || !th.foe) continue; const k = 1 - clamp(th.left / B.awakened.delay), ex = th.foe.x + .5, ey = th.foe.y + .45, mz = 1.15 + .35 * (1 - k);
@@ -230,7 +267,13 @@ export function bladeEffectPlan(game, reduce = false, tier = 'balanced', nowMs =
   // Searing Bleed: drops falling off the foe
   for (const b of K.bleeds) { if (!b.on || !b.foe) continue; for (let i = 0; i < 2; i++) { const ph = reduce ? .5 : (t * 1.3 + i * .5 + b.left) % 1, S = put('drop', b.foe.x + .5 + (i ? .14 : -.12), b.foe.y + .45, .95 - ph * .8); if (!S) break; S.alpha = .9 * (1 - ph * .5); } }
   // flashes: the ward setting, the undertow's pulse, Kindled Blood's ignition, a crescent's end, a snap, an ampoule breaking
-  for (const fl of K.flashes) { if (!(fl.life > 0)) continue; const k = fl.life / fl.max, S = put(fl.kind === 'kindled' ? 'ringEmber' : fl.kind === 'ward' ? 'ring' : 'ringBlood', fl.x, fl.y, fl.kind === 'snap' ? .85 : .06); if (!S) break;
+  // the Injector (2026-12-18 polish): a foe standing in a puddle pulses (it bleeds the harder there); Frenzy's stacks circle her
+  { const P = INJ_CV.pulse; let n = 0; for (const e of game.enemies || []) { if (n >= P.max) break; if (!e || e.dead || !inPuddle(game, e)) continue; n++;
+      const R = put('ringBlood', e.x + .5, e.y + .45, P.z); if (!R) break; const w = reduce ? .5 : .5 + .5 * Math.sin(t * P.rate + e.x * 3.1); R.scale = P.scale * (1 + .25 * w); R.sx = R.scale; R.alpha = .45 + .4 * w; } }
+  { const Fz = INJ_CV.frenzy, n = Math.max(0, Math.min(B.injector.frenzy.stacks, Number(K.frenzy?.stacks) || 0));
+    for (let i = 0; i < n; i++) { const a = i * Math.PI * 2 / B.injector.frenzy.stacks + (reduce ? 0 : t * Fz.spin), M = put('mote', cx + Math.cos(a) * Fz.radius, cy + Math.sin(a) * Fz.radius, Fz.z + (reduce ? 0 : .05 * Math.sin(t * 6 + i))); if (!M) break; M.scale = 1.5; M.sx = 1.5; M.sz = 1.5; M.alpha = K.frenzy.left > 0 ? 1 : .6; } }
+  for (const fl of K.flashes) { if (!(fl.life > 0)) continue; if (fl.kind === 'ampoule') { burstSlots(fl, reduce, cx, cy); continue; } if (fl.kind === 'drink') { drinkSlots(fl, reduce, cx, cy); continue; }
+    const k = fl.life / fl.max, S = put(fl.kind === 'kindled' ? 'ringEmber' : fl.kind === 'ward' ? 'ring' : 'ringBlood', fl.x, fl.y, fl.kind === 'snap' ? .85 : .06); if (!S) break;
     S.scale = (fl.kind === 'snap' ? .45 : fl.kind === 'undertow' ? fl.r * .45 : fl.r) * (reduce ? 1 : 1.25 - .25 * k); S.sx = S.scale; S.alpha = .85 * k; if (fl.kind === 'snap') { S.pitch = Math.PI / 2; S.sz = S.scale; S.yaw = Math.atan2(fl.y - cy, fl.x - cx); } }
   return PLAN.n;
 }
