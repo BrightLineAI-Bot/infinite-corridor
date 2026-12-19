@@ -11,9 +11,9 @@
 // Where (`places`): keeps, arcologies and the courts of the Great Castles on the overworld (`keep`), the floors inside the great buildings, castles and the Pentagon
 // (`interior`), and now and then the fog moors and the Far Sleep (`wild`). Spawns are hashed from the seed and the area, so a
 // haunted place is haunted every visit.
-import { reductionGuard } from "./stages.js?v=r1335-35ffc2cb754c"; // defence pack: the gear reduction ceiling (DAMAGE_REDUCTION.cap)
-import { hashSeed } from "./random.js?v=r1335-35ffc2cb754c";
-import { LETHAL_KINDS } from "./landscape.js?v=r1335-35ffc2cb754c";
+import { reductionGuard } from "./stages.js?v=r1336-bd33dc3d38b0"; // defence pack: the gear reduction ceiling (DAMAGE_REDUCTION.cap)
+import { hashSeed } from "./random.js?v=r1336-bd33dc3d38b0";
+import { LETHAL_KINDS } from "./landscape.js?v=r1336-bd33dc3d38b0";
 
 export const HAUNT = {
   confuse: { wisp: 3.2, gorge: 5 }, // seconds the Wayfarer's movement is reversed

@@ -7,24 +7,24 @@
 // the instance); game.ts keeps a one-line delegating method of the same name for each. This module never imports game.ts and
 // holds no state: the runtime stays on the Game under the same names (`orbit`, `crippleVortex`, `imbueUntil`, `essenceUntil`,
 // `aegisUntil`, `boxingUntil`, `_essencePaying`, `_essencePower`, ...).
-import { mireWalkDive, mireUnder, mirePress } from "./beast-passive-run.js?v=r1335-35ffc2cb754c"; // Mire Walk (Tim, 2026-12-12)
-import { ACTION_MOTION, stampCastVisual } from "./action-motion.js?v=r1335-35ffc2cb754c";
-import { AIM_MARK, AUTO_AIM, echoShotTimers, mapWidth, projectileDirection } from "./tool-kit.js?v=r1335-35ffc2cb754c";
-import { BRAWLER, BRAWLER_ECHO, ESSENCE_WALK, IMBUE, essenceCastScale, essenceExempt, essenceLockout, essenceSpellCost } from "./brawler-spells.js?v=r1335-35ffc2cb754c";
-import { CRIPPLE } from "./cripple.js?v=r1335-35ffc2cb754c";
-import { CRIPPLE_VORTEX, KNEECAPPER, inVortex, kneecapFlight, vortexBlow, vortexEvery, vortexFoeCut, vortexHeal } from "./cripple-spells.js?v=r1335-35ffc2cb754c";
-import { FIRE_BURST } from "./tool-forms.js?v=r1335-35ffc2cb754c";
-import { ORBIT, orbitCharge, orbitLaunch, orbitPerfect } from "./orbit-volley.js?v=r1335-35ffc2cb754c";
-import { POWER_AEGIS, RAPID_RELOAD, chargedRelease, echoingRecast, powerAegisOn, recastBurst, settleCastWind } from "./hit-cast-passives.js?v=r1335-35ffc2cb754c";
-import { SHADOW_CLONE, cloneOffset } from "./late-spells.js?v=r1335-35ffc2cb754c";
-import { SPELLS, skillRank, spellOpen } from "./items.js?v=r1335-35ffc2cb754c";
-import { awakenedSpellCast } from "./awakened-arts.js?v=r1335-35ffc2cb754c";
-import { echoEvent } from "./echoes.js?v=r1335-35ffc2cb754c";
-import { echoPlan } from "./glyphs.js?v=r1335-35ffc2cb754c";
-import { exploring } from "./journey-start.js?v=r1335-35ffc2cb754c";
-import { enemyBodyRadius, wayfarerDamage } from "./combat.js?v=r1335-35ffc2cb754c";
-import { pairingMods } from "./spell-slots.js?v=r1335-35ffc2cb754c";
-import { staggerClass } from "./monster-pack.js?v=r1335-35ffc2cb754c";
+import { mireWalkDive, mireUnder, mirePress } from "./beast-passive-run.js?v=r1336-bd33dc3d38b0"; // Mire Walk (Tim, 2026-12-12)
+import { ACTION_MOTION, stampCastVisual } from "./action-motion.js?v=r1336-bd33dc3d38b0";
+import { AIM_MARK, AUTO_AIM, echoShotTimers, mapWidth, projectileDirection } from "./tool-kit.js?v=r1336-bd33dc3d38b0";
+import { BRAWLER, BRAWLER_ECHO, ESSENCE_WALK, IMBUE, essenceCastScale, essenceExempt, essenceLockout, essenceSpellCost } from "./brawler-spells.js?v=r1336-bd33dc3d38b0";
+import { CRIPPLE } from "./cripple.js?v=r1336-bd33dc3d38b0";
+import { CRIPPLE_VORTEX, KNEECAPPER, inVortex, kneecapFlight, vortexBlow, vortexEvery, vortexFoeCut, vortexHeal } from "./cripple-spells.js?v=r1336-bd33dc3d38b0";
+import { FIRE_BURST } from "./tool-forms.js?v=r1336-bd33dc3d38b0";
+import { ORBIT, orbitCharge, orbitLaunch, orbitPerfect } from "./orbit-volley.js?v=r1336-bd33dc3d38b0";
+import { POWER_AEGIS, RAPID_RELOAD, chargedRelease, echoingRecast, powerAegisOn, recastBurst, settleCastWind } from "./hit-cast-passives.js?v=r1336-bd33dc3d38b0";
+import { SHADOW_CLONE, cloneOffset } from "./late-spells.js?v=r1336-bd33dc3d38b0";
+import { SPELLS, skillRank, spellOpen } from "./items.js?v=r1336-bd33dc3d38b0";
+import { awakenedSpellCast } from "./awakened-arts.js?v=r1336-bd33dc3d38b0";
+import { echoEvent } from "./echoes.js?v=r1336-bd33dc3d38b0";
+import { echoPlan } from "./glyphs.js?v=r1336-bd33dc3d38b0";
+import { exploring } from "./journey-start.js?v=r1336-bd33dc3d38b0";
+import { enemyBodyRadius, wayfarerDamage } from "./combat.js?v=r1336-bd33dc3d38b0";
+import { pairingMods } from "./spell-slots.js?v=r1336-bd33dc3d38b0";
+import { staggerClass } from "./monster-pack.js?v=r1336-bd33dc3d38b0";
 
 // The cast gesture each spell and Aperture skill plays (action-motion.ts stampCastVisual; game.ts re-exports it).
 export const CAST_GESTURES=Object.freeze({

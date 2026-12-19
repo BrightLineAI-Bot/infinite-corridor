@@ -12,8 +12,8 @@
 // This module is data, the save record, the spawner and the power: pure, it imports random.ts and croc-burrow.ts (ground classes) only. The moves and runtime are
 // bruiser-moves.ts, the squad brain and the relay bruiser-squad.ts, the game hooks bruiser-hooks.ts, the art bruiser-rig.ts,
 // bruiser-render.ts and close-view-beast-bruiser.ts.
-import { hashSeed } from "./random.js?v=r1335-35ffc2cb754c";
-import { crocGround } from "./croc-burrow.js?v=r1335-35ffc2cb754c"; // the world's ground classes (water, lava, the void: none)
+import { hashSeed } from "./random.js?v=r1336-bd33dc3d38b0";
+import { crocGround } from "./croc-burrow.js?v=r1336-bd33dc3d38b0"; // the world's ground classes (water, lava, the void: none)
 
 export const SCREEN_KIND = "bruiserScreen", SKULL_KIND = "bruiserSkull", CONE_KIND = "bruiserCone", TURRET_KIND = "bruiserTurret";
 export const BRUISER_KINDS = Object.freeze([SCREEN_KIND, SKULL_KIND, CONE_KIND]);
@@ -23,14 +23,16 @@ export const isBruiserKin = (e) => isBruiser(e) || isBruiserTurret(e);
 export const TRIO_NAME = "The Foundry Bailiffs";
 
 // ---------------------------------------------------------------- the power (Tim: "all three together about the Stalker")
-// Each robot's health is `hpShare` of the Stalker's (stalker.ts STALKER.vitals: half a full build's Gate Revenant × beast endurance)
-// and its blow `damageShare` of the Stalker's; regional scaling is the Stalker's (game.ts regionalScale: Wayfarer-tuned below ring
-// 100, the beasts' ramp to ring 150, Beast Torment on its blows). The turret's health and blow are shares of one robot's.
-// Measured (tests/foundry-bailiffs.test.ts, the headless duel): the trio, its turret and grenades included, take about as long to
-// fell as the Stalker and deal about as much in that time (see the power table in that test).
+// Each robot's health is `hpShare` of the Stalker's (stalker.ts STALKER.vitals: half a full build's Gate Revenant × beast endurance):
+// a third, so the three together hold the Stalker's health (Tim, 2026-12-19: "make them the health of the stalker"; 1.3 each, 3.9
+// together, before), and its blow `damageShare` of the Stalker's; regional scaling is the Stalker's (game.ts regionalScale: Wayfarer-tuned below ring
+// 100, the beasts' ramp to ring 150, Beast Torment on its blows). The turret's health and blow are shares of one robot's (its health
+// share rose from .16 to .624 with the 2026-12-19 cut, so the Sentry keeps the health it had: .208 of the Stalker's).
+// Measured (tests/foundry-bailiffs.test.ts, the headless duel): the trio, its turret and grenades included, fall in about a third of
+// the Stalker's time at the Stalker's health (it dodges; they do not), dealing about as much a second (see the power table in that test).
 export const BRUISER_POWER = Object.freeze({
-  hpShare: 1.3, damageShare: 1, staggerResistance: .85, attackGap: .5,
-  turret: Object.freeze({ hpShare: .16, damageShare: .55 }),
+  hpShare: 1 / 3, damageShare: 1, staggerResistance: .85, attackGap: .5,
+  turret: Object.freeze({ hpShare: .624, damageShare: .55 }),
 });
 // Who is who: name, epithet, gun, melee moves, brain speed and look (the art reads `look`).
 export const BRUISERS = Object.freeze({
