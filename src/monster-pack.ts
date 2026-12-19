@@ -1138,7 +1138,7 @@ export const MONSTER_PACK = {
     id: "greatOctopus", prototypeOnly: true, noEcho: true, name: OCTO_NAME, epithet: "Octopus of Three Tides", unique: true,
     stats: [420, 18, 0], form: { scale: 2.1 }, sizeClass: "huge", movement: "walk", brain: "tides",
     attacks: OCTO_MOVES, bossAttacks: [],
-    palette: ["#8a2c4e", "#3a1026", "#f2dcc4", "#5fe0d0"], render: "greatOctopus", tags: ["beast", "aquatic", "elder"],
+    palette: ["#6a2436", "#2f0f1a", "#c4ae94", "#4fc9b8"], render: "greatOctopus", tags: ["beast", "aquatic", "elder"],
     lore: "A vast octopus, crimson-violet with a cream underside and blue-green lamps along its arms. It crawls on land, swims half under at sea and fills its mantle like a balloon to drift on the wind, its arms trailing. Clean pale parts grow in it like coral round a wreck: an ivory siphon that fires water like a lance, two arms sheathed in gold sucker plates, and one arm that carries a lamp-glass emitter and cuts with an amber beam.",
   },
   // The Tithe-Wagon (calcine.ts, the Calcine's Quest 1, Tim 2026-12-10): the white cart on the Tithe Road, never an ordinary creature
