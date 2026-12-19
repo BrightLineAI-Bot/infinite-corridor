@@ -113,7 +113,7 @@ export function drawClampWorld(ctx, game, P, s, eye, feet, t, capture = false) {
       ctx.fillStyle = L.beamCore; ctx.globalAlpha = .85; beam(ctx, P, eye[0], eye[1], eye[2], x1, y1, z1, W * .22);
       ctx.fillStyle = L.glassLit; ctx.globalAlpha = .6; spot(ctx, P, x1, y1, z1, .3 + (still ? 0 : .06 * Math.sin(t * 23)));
       if (!lo) { ctx.strokeStyle = L.glassLit; ctx.lineWidth = 1.5; ctx.globalAlpha = .5; for (let i = 0; i < 3; i++) { const u2 = ((still ? .3 : t * 2.2) + i / 3) % 1; ring(ctx, P, eye[0] + B.dx * B.len * u2, eye[1] + B.dy * B.len * u2, eye[2] + (z1 - eye[2]) * u2, W * .6, 0, TAU, 10); } } // rings running down the beam
-      ctx.fillStyle = L.beamCore; ctx.globalAlpha = .9; spot(ctx, P, eye[0], eye[1], eye[2], .09);
+      ctx.fillStyle = L.glassLit; ctx.globalAlpha = .7; spot(ctx, P, eye[0], eye[1], eye[2], .045);
       ctx.globalCompositeOperation = 'source-over'; }
     // the Litany's motes round her head
     let n = 0; for (const sl of C.litany) if (sl.on) n++;

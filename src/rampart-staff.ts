@@ -74,7 +74,7 @@ export const RAMPART_STAFF = f({
   // SHIELD CHARGE: what the shield absorbs fills it (full at `charge.fill` x the shield's maximum, cumulative). Full, Ironwood Guard
   // (or, with the Clamp alone, a Perform with no refrain spelled) spends it: the shield up, DETONATE (a Shatter x how full the
   // shield was, then the break); broken or rebuilding, REFORGE (whole at once, no cooldown).
-  faultLine: f({ id: 'fault-line', field: 'field:fault-line', name: 'Fault Line', pressure: .25, shatter: f({ radius: 3, factor: 1.5, stun: .4, knock: .8 }), charge: f({ fill: 1 }) }),
+  faultLine: f({ id: 'fault-line', field: 'field:fault-line', name: 'Fault Line', pressure: .25, shatter: f({ radius: 3, factor: 6, stun: .4, knock: .8 }), charge: f({ fill: 1 }) }),
   pools: f({ flashes: 12, cracks: 6, fissures: FISSURE_MAX, hits: 16 }), // fissures: stonewake.fissure.max
   look: f({
     wood: '#9a7048', woodDark: '#4e3622', woodLit: '#c09466', iron: '#e2b04e', ironDark: '#8a6420', wrap: '#d9c49a', // 2026-12-19: lighter wood, bright bronze caps (`iron` keeps its name: the caps)
