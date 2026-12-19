@@ -1167,12 +1167,14 @@ export function writeCloseViewHeroEquipment(out,offset,gear,frame) {
 export const HERO_KIT_MAX_TRIANGLES = 136;
 const kitRgb=list=>{const rgb=new Float32Array(list.length*3);list.forEach((p,i)=>{const g=p.glow||1;rgb[i*3]=(p.color>>16)/255*g;rgb[i*3+1]=((p.color>>8)&255)/255*g;rgb[i*3+2]=(p.color&255)/255*g;});return rgb;};
 const KIT_PACK_MASK=new Map();
+const kitShade=list=>Float32Array.from(list.flatMap(p=>p.vertices.map((v,i)=>p.shade?p.shade[i]:1)));
 const KIT_SETS=Object.freeze({standard:Object.freeze({list:CLOSE_VIEW_WAYFARER_KIT,triangles:CLOSE_VIEW_WAYFARER_KIT_TRIANGLES,rgb:kitRgb(CLOSE_VIEW_WAYFARER_KIT),suit:false}),suit:Object.freeze({list:CLOSE_VIEW_SUIT_KIT,triangles:CLOSE_VIEW_SUIT_KIT_TRIANGLES,rgb:kitRgb(CLOSE_VIEW_SUIT_KIT),suit:true}),
   crystal:Object.freeze({list:CLOSE_VIEW_CRYSTAL_KIT,triangles:CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES,rgb:kitRgb(CLOSE_VIEW_CRYSTAL_KIT),suit:false}),
   // the wraith coat darkens toward the hem (cosmetics step 5): a shade per vertex by its coat row (vertex [.., column, row]), baked at load
   wraith:Object.freeze({list:CLOSE_VIEW_WRAITH_KIT,triangles:CLOSE_VIEW_WRAITH_KIT_TRIANGLES,rgb:kitRgb(CLOSE_VIEW_WRAITH_KIT),suit:false,
     shade:Float32Array.from(CLOSE_VIEW_WRAITH_KIT.flatMap(p=>p.vertices.map(v=>v.length<8?1:CLOSE_VIEW_WRAITH_ARMOR.coat.shade[v[7]])))}),
-  ascetic:Object.freeze({list:CLOSE_VIEW_ASCETIC_KIT,triangles:CLOSE_VIEW_ASCETIC_KIT_TRIANGLES,rgb:kitRgb(CLOSE_VIEW_ASCETIC_KIT),suit:false}),asceticF:Object.freeze({list:CLOSE_VIEW_ASCETIC_KIT_F,triangles:CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES,rgb:kitRgb(CLOSE_VIEW_ASCETIC_KIT_F),suit:false}),
+  // the Ascetic's cloth darkens toward its hems (close-view-player-forms.ts: each part's `shade` per vertex, baked at load)
+  ascetic:Object.freeze({list:CLOSE_VIEW_ASCETIC_KIT,triangles:CLOSE_VIEW_ASCETIC_KIT_TRIANGLES,rgb:kitRgb(CLOSE_VIEW_ASCETIC_KIT),suit:false,shade:kitShade(CLOSE_VIEW_ASCETIC_KIT)}),asceticF:Object.freeze({list:CLOSE_VIEW_ASCETIC_KIT_F,triangles:CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES,rgb:kitRgb(CLOSE_VIEW_ASCETIC_KIT_F),suit:false,shade:kitShade(CLOSE_VIEW_ASCETIC_KIT_F)}),
   callow:Object.freeze({list:CLOSE_VIEW_CALLOW_KIT,triangles:CLOSE_VIEW_CALLOW_KIT_TRIANGLES,rgb:kitRgb(CLOSE_VIEW_CALLOW_KIT),suit:false}),
   likeness:Object.freeze({list:CLOSE_VIEW_LIKENESS_KIT,triangles:CLOSE_VIEW_LIKENESS_KIT_TRIANGLES,rgb:kitRgb(CLOSE_VIEW_LIKENESS_KIT),suit:false})}); // likeness: the Calcine's Likeness (Callow's pieces in porcelain) // callow: Callow's suit (the kit in bone and red, and its own faceted mask) // ascetic: the Ascetic's Headdress (his, and hers with the chest wrap) // crystal: the Crystalline armour skin's kit (cosmetics step 4), wraith: the Wraith armour's robe, hood and cuffs (step 5); neither larger than the standard one
 // The back pack (the standard kit's pieces 6-11: canvas body, lid, bedroll, lantern, the two straps), wherever a kit reuses them:

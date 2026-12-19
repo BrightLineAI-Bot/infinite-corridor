@@ -233,28 +233,56 @@ function drawWraithStd(rect, R, Q, facing) {
 // a serene face (closed eyes, a long nose, a small mouth, a crimson mark on the brow) under a band and a fan of gold rays. From
 // behind, the mask's back and the rays. Body units, as the plain sprite's rects; `fan`: the rays' angles from upright (radians)
 // and lengths. No allocation: rects and one path of rays.
-export const STD_ASCETIC = Object.freeze({ torso: Object.freeze([-0.15, -0.57, 0.30, 0.27]), shoulder: Object.freeze([-0.19, -0.575, 0.38, 0.045]), neck: Object.freeze([-0.045, -0.62, 0.09, 0.06]),
+// Visual pass 1 (Tim, 2026-12-18): the trunk is a ribcage (`torso`) over a narrower `waist`, so the starved belly reads under the
+// ribs; `knee`: a knob on each thin shin.
+export const STD_ASCETIC = Object.freeze({ torso: Object.freeze([-0.15, -0.57, 0.30, 0.17]), waist: Object.freeze([-0.115, -0.41, 0.23, 0.11]), shoulder: Object.freeze([-0.19, -0.575, 0.38, 0.045]), neck: Object.freeze([-0.04, -0.62, 0.08, 0.06]),
+  knee: Object.freeze([-0.009, -0.21, 0.018, 0.035]),
   ribs: Object.freeze([-0.49, -0.44, -0.39]), rib: Object.freeze([0.075, 0.014, 0.025]), belly: Object.freeze([-0.075, -0.34, 0.15, 0.035]),
   arm: Object.freeze([0.05, -0.54, 0.27]), hand: 0.05, shin: Object.freeze([-0.125, 0.065, -0.3, 0.06, 0.24]), foot: Object.freeze([-0.15, 0.06, -0.07, 0.09, 0.08]),
-  loin: Object.freeze({ band: Object.freeze([-0.17, -0.31, 0.34, 0.045]), flap: Object.freeze([-0.1, -0.27, 0.2, 0.13]), tatters: Object.freeze([0.035, 0.06, 0.02, 0.05, 0.03]) }),
-  wrap: Object.freeze([-0.155, -0.53, 0.31, 0.085]), femaleHips: 0.02,
+  // the loincloth (pass 2): the rolled `band`, the `wrap` over the hips and the `cuff` of cloth round each thigh's top; the front
+  // `flap` (narrowing to `flapLow`, torn `tatters` under it, swaying `sway` with the walk's bob), the back flap, the `knot` on the
+  // left hip and its `tail`
+  loin: Object.freeze({ band: Object.freeze([-0.125, -0.322, 0.25, 0.032]), wrap: Object.freeze([-0.118, -0.292, 0.236, 0.05]), cuff: Object.freeze([-0.004, -0.245, 0.008, 0.026]),
+    flap: Object.freeze([-0.072, -0.292, 0.144, 0.1]), flapLow: Object.freeze([-0.058, -0.193, 0.116, 0.03]), tatters: Object.freeze([0.03, 0.05, 0.018, 0.042]), sway: 0.01,
+    back: Object.freeze([-0.1, -0.292, 0.2, 0.075]), knot: Object.freeze([0.082, -0.33, 0.04, 0.04]), tail: Object.freeze([0.093, -0.29, 0.018, 0.075]) }),
+  // the chest (pass 3): her band (`wrap`, two `folds` wound across it, the `knot` and `tail` behind); his bare chest: the `sternum`,
+  // the `collar` bones (both) and the chest's lower edge (`pec`)
+  wrap: Object.freeze([-0.155, -0.535, 0.31, 0.09]), folds: Object.freeze([-0.51, -0.483]), knot: Object.freeze([-0.02, -0.515, 0.04, 0.035]), tail: Object.freeze([-0.008, -0.48, 0.016, 0.06]),
+  // the skin (pass 4): wraps round the wrists (`cuffW`) and the ankles (`cuffA`, two turns), `ash` up the shins, a pale `scar`, the
+  // spine's `knobs` and the shoulder `blades` behind
+  cuffW: 0.032, cuffA: Object.freeze([-0.125, 0.055]), ash: Object.freeze([-0.19, 0.06]), scar: Object.freeze([0.055, -0.452, 0.045, 0.009]),
+  knobs: Object.freeze([-0.53, -0.49, -0.45, -0.41, -0.37, -0.33]), blades: Object.freeze([0.05, -0.53, 0.065, 0.012, 0.035]),
+  sternum: Object.freeze([-0.006, -0.555, 0.012, 0.13]), collar: Object.freeze([0.03, -0.566, 0.1, 0.011]), pec: Object.freeze([0.025, -0.5, 0.09, 0.012]), femaleHips: 0.02,
   head: Object.freeze([-0.15, -0.79, 0.30, 0.27]), face: Object.freeze([-0.125, -0.775, 0.25, 0.24]), eyes: Object.freeze([-0.1, 0.03, -0.668, 0.07, 0.022]), nose: Object.freeze([-0.012, -0.646, 0.024, 0.05]),
   mouth: Object.freeze([-0.03, -0.585, 0.06, 0.018]), mark: Object.freeze([-0.016, -0.748, 0.032, 0.03]), band: Object.freeze([-0.165, -0.815, 0.33, 0.045]),
   fan: Object.freeze([[-1.2, .1], [-.8, .15], [-.4, .13], [0, .17], [.4, .13], [.8, .15], [1.2, .1]]), rayBase: 0.085, knob: 0.04, fine: 60 });
-function drawAsceticStd(ctx, rect, at, R, female, facing, small = false) { // small: a tile under STD_ASCETIC.fine px draws the face as two closed eyes and the mark (a nose and mouth there are a pixel of noise)
+// her band (Standard View): rolled edges, folds wound across it
+function asceticBandStd(rect, A, R) { const W = A.wrap; rect(R.ragDark, W[0], W[1], W[2], W[3]); rect(R.rag, W[0], W[1] + .01, W[2], W[3] - .02); for (let i = 0; i < A.folds.length; i++) rect(R.ragDark, W[0] + .02, A.folds[i], W[2] - .04, .008); rect(R.ragLit, W[0] + .02, W[1] + .012, W[2] * .5, .01); }
+const STD_SIDES = Object.freeze([-1, 1]);
+export function drawAsceticStd(ctx, rect, at, R, female, facing, small = false, sway = 0) { // small: a tile under STD_ASCETIC.fine px draws the face as two closed eyes and the mark (a nose and mouth there are a pixel of noise)
   const A = STD_ASCETIC, F = A.foot, S = A.shin, L = A.loin, hips = female ? A.femaleHips : 0, back = facing === "up";
-  for (const x of [S[0], S[1]]) { rect(R.skinDark, x, S[2], S[3], S[4]); rect(R.skin, x + .012, S[2] + .02, S[3] - .024, S[4] - .06); } // thin shins
+  for (const x of [S[0], S[1]]) { rect(R.skinDark, x, S[2], S[3], S[4]); rect(R.skin, x + .012, S[2] + .02, S[3] - .024, S[4] - .06); // thin shins, ash up them, wrapped at the ankle
+    rect(R.ash, x + .006, A.ash[0], S[3] - .012, A.ash[1]); rect(R.rag, x - .004, A.cuffA[0], S[3] + .008, A.cuffA[1]); rect(R.ragDark, x - .004, A.cuffA[0] + A.cuffA[1] * .45, S[3] + .008, .01); }
   for (const x of [F[0], F[1]]) rect(R.foot, x, F[2], F[3], F[4]); // bare feet
-  rect(R.skin, ...A.torso); rect(R.skinDark, A.torso[0] + A.torso[2] - .03, A.torso[1] + .05, .03, A.torso[3] - .05); // the narrow trunk, shaded on one side
+  for (const x of [S[0], S[1]]) rect(R.skinDark, x + A.knee[0], A.knee[1], S[3] + A.knee[2], A.knee[3]); // knobbed knees
+  rect(R.skin, ...A.torso); rect(R.skin, ...A.waist); rect(R.skinDark, A.torso[0] + A.torso[2] - .03, A.torso[1] + .05, .03, A.torso[3] - .05); rect(R.skinDark, A.waist[0] + A.waist[2] - .025, A.waist[1], .025, A.waist[3]); // the ribcage over a narrower waist, shaded on one side
   rect(R.skinLit, ...A.shoulder); for (const x of [A.shoulder[0], A.shoulder[0] + A.shoulder[2] - A.knob]) rect(R.skinDark, x, A.shoulder[1] + A.shoulder[3], A.knob, .02); rect(R.skinDark, ...A.neck); // bony shoulders, hollows under them
-  if (!back) { if (female) { rect(R.ragDark, A.wrap[0], A.wrap[1], A.wrap[2], A.wrap[3]); rect(R.rag, A.wrap[0] + .01, A.wrap[1] + .012, A.wrap[2] - .02, A.wrap[3] - .03); rect(R.ragLit, A.wrap[0] + .02, A.wrap[1] + .014, A.wrap[2] * .55, .012); } // her chest wrap
+  if (!back) { const C = A.collar; for (const sd of STD_SIDES) { rect(R.skinLit, sd < 0 ? -C[0] - C[2] : C[0], C[1], C[2], C[3]); if (!female) rect(R.skinDark, sd < 0 ? -A.pec[0] - A.pec[2] : A.pec[0], A.pec[1], A.pec[2], A.pec[3]); } // collarbones; his chest's lower edge
+    if (female) asceticBandStd(rect, A, R); else rect(R.skinLit, ...A.sternum);
     for (let i = 0; i < A.ribs.length; i++) { if (female && i === 0) continue; const y = A.ribs[i], w = A.rib[0] - i * .008; rect(R.rib, -A.rib[2] - w, y, w, A.rib[1]); rect(R.rib, A.rib[2], y, w, A.rib[1]); } // ribs, the sternum bare
-    rect(R.skinDark, ...A.belly); }
-  else { rect(R.rib, -.01, A.torso[1] + .03, .02, A.torso[3] - .06); if (female) rect(R.ragDark, A.wrap[0], A.wrap[1], A.wrap[2], A.wrap[3] * .7); } // the spine; her wrap's back
-  for (const side of [-1, 1]) { const x = side < 0 ? A.torso[0] - A.arm[0] + .005 : A.torso[0] + A.torso[2] - .005; rect(R.skin, x, A.arm[1], A.arm[0], A.arm[2]); rect(R.skinDark, x, A.arm[1] + A.arm[2] * .45, A.arm[0], .02); rect(R.skinDark, x, A.arm[1] + A.arm[2], A.arm[0], A.hand); } // thin arms, a knot of elbow, the hands
-  rect(R.band, L.band[0] - hips, L.band[1], L.band[2] + 2 * hips, L.band[3]); // the loincloth: a band and a ragged flap
-  rect(back ? R.ragDark : R.rag, L.flap[0] - hips / 2, L.flap[1], L.flap[2] + hips, L.flap[3]); for (let i = 0; i < L.tatters.length; i++) { const w = (L.flap[2] + hips) / L.tatters.length; rect(back ? R.ragDark : R.rag, L.flap[0] - hips / 2 + i * w, L.flap[1] + L.flap[3], w * .8, L.tatters[i]); }
-  if (!back) rect(R.ragDark, L.flap[0] + .02, L.flap[1] + .02, .015, L.flap[3] - .02); // a fold
+    rect(R.skinDark, ...A.belly); if (!small) rect(R.skinLit, ...A.scar); }
+  else { rect(R.rib, -.01, A.torso[1] + .03, .02, A.torso[3] + A.waist[3] - .06); // the spine, its knobs and the shoulder blades' edges; her band's knot and tail behind
+    if (!small) { for (const y of A.knobs) rect(R.skinLit, -.01, y, .02, .014); const B = A.blades; if (!female) for (const sd of STD_SIDES) { rect(R.skinDark, sd < 0 ? -B[0] - B[2] : B[0], B[1] + B[4], B[2], B[3]); rect(R.skinDark, sd < 0 ? -B[0] - .012 : B[0], B[1], .012, B[4]); } }
+    if (female) { asceticBandStd(rect, A, R); rect(R.ragDark, ...A.knot); rect(R.rag, A.knot[0] + .008, A.knot[1] + .008, A.knot[2] - .016, A.knot[3] - .016); rect(R.rag, ...A.tail); } }
+  for (const side of [-1, 1]) { const x = side < 0 ? A.torso[0] - A.arm[0] + .005 : A.torso[0] + A.torso[2] - .005; rect(R.skin, x, A.arm[1], A.arm[0], A.arm[2]); rect(R.skinDark, x, A.arm[1] + A.arm[2] * .45, A.arm[0], .02); rect(R.skinDark, x, A.arm[1] + A.arm[2], A.arm[0], A.hand); rect(R.rag, x - .003, A.arm[1] + A.arm[2] - A.cuffW, A.arm[0] + .006, A.cuffW); rect(R.ragDark, x - .003, A.arm[1] + A.arm[2] - A.cuffW * .5, A.arm[0] + .006, .008); } // thin arms, a knot of elbow, the wrapped wrists, the hands
+  // the loincloth: the wrap over the hips and round each thigh's top, the rolled band, the flap (front or back), the knot and its tail
+  rect(R.rag, L.wrap[0] - hips, L.wrap[1], L.wrap[2] + 2 * hips, L.wrap[3]); for (const x of [S[0], S[1]]) { rect(R.rag, x + L.cuff[0], L.cuff[1], S[3] + L.cuff[2], L.cuff[3]); rect(R.ragDark, x + L.cuff[0], L.cuff[1] + L.cuff[3] - .008, S[3] + L.cuff[2], .008); }
+  rect(R.band, L.band[0] - hips, L.band[1], L.band[2] + 2 * hips, L.band[3]); rect(R.ragLit, L.band[0] - hips + .01, L.band[1] + .004, L.band[2] + 2 * hips - .02, .008);
+  const sw = sway ? L.sway : 0, FL = back ? L.back : L.flap, low = back ? null : L.flapLow, cloth = back ? R.ragDark : R.rag;
+  rect(cloth, FL[0] + sw, FL[1], FL[2], FL[3]); if (low) rect(cloth, low[0] + sw * 1.4, low[1], low[2], low[3]);
+  { const T = low || FL, w = T[2] / L.tatters.length; for (let i = 0; i < L.tatters.length; i++) rect(cloth, T[0] + sw * 1.6 + i * w + w * .1, T[1] + T[3], w * .8, L.tatters[i]); } // the torn hem
+  if (!back) { rect(R.ragDark, -.008 + sw, FL[1] + .012, .016, FL[3] + low[3] - .02); rect(R.ragLit, FL[0] + sw + .012, FL[1] + .006, FL[2] * .4, .01); } // the crease down its middle, the light on its top
+  if (!back) { rect(R.ragDark, L.knot[0] + hips, L.knot[1], L.knot[2], L.knot[3]); rect(R.rag, L.knot[0] + hips + .008, L.knot[1] + .008, L.knot[2] - .016, L.knot[3] - .016); rect(R.rag, L.tail[0] + hips + sw, L.tail[1], L.tail[2], L.tail[3]); } // the knot and its tail
   // the crown's rays, fanned behind the head, then the band
   const [hx, hy] = at(0, A.band[1] + .01); ctx.fillStyle = R.goldDark; ctx.beginPath();
   for (const [a, len] of A.fan) { const [tx, ty] = at(Math.sin(a) * (len + .14), A.band[1] - Math.cos(a) * len), [lx, ly] = at(Math.sin(a) * .13 - A.rayBase / 2 * Math.cos(a), A.band[1] + .01), [rx, ry] = at(Math.sin(a) * .13 + A.rayBase / 2 * Math.cos(a), A.band[1] + .01); ctx.moveTo(lx, ly); ctx.lineTo(tx, ty); ctx.lineTo(rx, ry); ctx.closePath(); }
@@ -2112,7 +2140,7 @@ function actor(
       rect(SU.mark, cx - vw * .07, vy - vh * .3, vw * .14, vh * .55); // the red stripe on the brow, down to the slit
       rect(SU.eye, vx + vw * .02, vy + vh * .2, vw * .96, vh * .2); // one dark slit across the eyes (the cheek bars are left to Close View: at this size they read as eyes)
       rect(SU.side, vx + vw * .12, vy + vh * 1.02, vw * .12, vh * .16); rect(SU.side, vx + vw * .76, vy + vh * 1.02, vw * .12, vh * .16); }; // the filter vents
-    if (STD_ARMOUR?.ascetic) drawAsceticStd(ctx, rect, (a, b) => [k + a * s * sc, base + b * s * sc - bob], STD_ARMOUR.ascetic, STD_BODY === "female", facing, s * sc < STD_ASCETIC.fine); // the Ascetic's Headdress: the gaunt body and the gold mask (ascetic-headdress.ts ASCETIC_BODY)
+    if (STD_ARMOUR?.ascetic) drawAsceticStd(ctx, rect, (a, b) => [k + a * s * sc, base + b * s * sc - bob], STD_ARMOUR.ascetic, STD_BODY === "female", facing, s * sc < STD_ASCETIC.fine, bob); // the Ascetic's Headdress: the gaunt body and the gold mask (ascetic-headdress.ts ASCETIC_BODY)
     else if (STD_ARMOUR?.robe) drawWraithStd(rect, STD_ARMOUR.robe, STD_BODY === "female" ? STD_WRAITH.female : STD_WRAITH.male, facing); // the Wraith armour: the robe in place of the plain body (her braid under the hood)
     else if (STD_BODY === "female") { const F = STD_FEMALE, B = F.braid, side = stdBraidSide(facing), bx = side * B.x - B.width / 2;
       rect(SU ? SU.body : p[1], ...F.torso); rect(SU ? SU.body : p[1], ...F.hips); if (SU) callowBody(F.torso, F.hips); else if (STD_ARMOUR) armourMarks(); // under her braid
