@@ -74,7 +74,7 @@ const plain = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 export const NIMBUS_SAVE = f({ v: 2 });
 const findRecord = (q) => { if (!plain(q) || !Number.isInteger(q.rx) || !Number.isInteger(q.ry) || !Number.isInteger(q.i) || !["waiting", "opened"].includes(q.state)) return null;
   const out = { ...q, v: q.v === 2 ? 2 : 1 }; for (const k of ["x", "y", "place", "ox", "oy"]) if (out[k] != null && !Number.isFinite(Number(out[k]))) delete out[k]; return out; };
-const questRecord = (q) => { const r = plain(q) ? q : {}; return { ...r, granted: r.granted === true, told: r.told === true, tryAt: Number.isInteger(r.tryAt) && r.tryAt >= 0 ? r.tryAt : -1 }; };
+const questRecord = (q) => { const r = plain(q) ? q : {}, out = { ...r, granted: r.granted === true, told: r.told === true, tryAt: Number.isInteger(r.tryAt) && r.tryAt >= 0 ? r.tryAt : -1 }; if (Number.isInteger(r.falls) && r.falls > 0) out.falls = Math.min(r.falls, 1e6); else delete out.falls; /* deaths by falling, a hidden condition of the lead (nimbus-find.ts noteNimbusFall); written only once there is one */ return out; };
 // Sets the key in a free Lattice passive slot (the save's own list; the Lattice works it once it is open). True when set.
 function equip(save) {
   const l = plain(save.lattice) ? save.lattice : (save.lattice = { passives: [] }); if (!Array.isArray(l.passives)) l.passives = [];

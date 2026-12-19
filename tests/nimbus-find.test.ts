@@ -25,19 +25,19 @@ const flat = () => ({ width: 32, height: 32, entry: { x: 4, y: 4 }, objects: [{ 
   tiles: Array.from({ length: 1024 }, (_, i) => ({ x: i % 32, y: Math.floor(i / 32), kind: 'grass', blocked: false })) });
 const fresh = (seed = 'NQ') => { const s: any = freshSave(); s.seed = seed; return s; };
 // The hidden conditions met: far travel (explored sections well away from the test sites), a level, and some gliding.
-function meet(s: any) { s.explored = { ...(s.explored || {}) }; for (let i = 0; i < NIMBUS_QUEST.all.explored; i++) s.explored[`${200 + i},200`] = true; s.level = NIMBUS_QUEST.all.level; s.feats = { ...(s.feats || {}), counts: { ...(s.feats?.counts || {}), glideTiles: NIMBUS_QUEST.any.glide } }; return s; }
+function meet(s: any) { s.explored = { ...(s.explored || {}) }; for (let i = 0; i < NIMBUS_QUEST.all.explored; i++) s.explored[`${200 + i},200`] = true; s.level = NIMBUS_QUEST.all.level; s.feats = { ...(s.feats || {}), counts: { ...(s.feats?.counts || {}), fallDeaths: 0 } }; s.nimbus = { ...(s.nimbus || {}), quest: { ...(s.nimbus?.quest || {}), falls: NIMBUS_QUEST.any.falls } }; return s; }
 const openLattice = (s: any) => { s.perception.aperture = APERTURE_BANDS[TRANSIT_LATTICE.openTier].threshold; s.farArray = { ...(s.farArray || {}), listeners: 1 }; ensureLattice(s); return s; };
 const granted = (seed = 'NQ', at = [0, 0], spider = false) => { const s = meet(fresh(seed)); if (spider) s.relicHunt.spider.owned = true; const g = nimbusGrant(s, at[0], at[1], spider); return { s, g }; };
 const laid = (s: any) => { const f = s.nimbus.find, map: any = flat(); return { map, o: layNimbusFind(map, s, f.rx, f.ry, true) as any }; };
 
 test('hidden conditions grant the lead once: all of `all`, one of `any`; never told; a fresh journey places nothing', () => {
   const s = fresh(); assert.equal(nimbusQuestMet(s), false); assert.equal(nimbusGrant(s, 0, 0), null); assert.equal(s.nimbus.find, null, 'no fixed placement any more');
-  meet(s); s.feats.counts.glideTiles = 0; assert.equal(nimbusQuestMet(s), false, 'one of `any` is needed');
-  for (const [k, set] of [['glide', (q: any) => { q.feats.counts.glideTiles = NIMBUS_QUEST.any.glide; }], ['skyway', (q: any) => { q.feats.counts.summitSkyways = 1; }], ['hunts', (q: any) => { q.relicHunt.spider.finds = NIMBUS_QUEST.any.hunts; }], ['peaks', (q: any) => { q.relicHunt.region = { ...(q.relicHunt.region || {}), weights: { peaks: NIMBUS_QUEST.any.peaks } }; }]] as const) {
-    const q = meet(fresh(`ANY-${k}`)); q.feats.counts.glideTiles = 0; set(q); assert.ok(nimbusQuestMet(q), k); assert.ok(nimbusQuestCounts(q)[k] >= NIMBUS_QUEST.any[k]); }
+  meet(s); s.nimbus.quest.falls = 0; assert.equal(nimbusQuestMet(s), false, 'one of `any` is needed');
+  for (const [k, set] of [['falls', (q: any) => { q.nimbus.quest.falls = NIMBUS_QUEST.any.falls; }], ['skyway', (q: any) => { q.feats.counts.summitSkyways = 1; }], ['hunts', (q: any) => { q.relicHunt.spider.finds = NIMBUS_QUEST.any.hunts; }], ['peaks', (q: any) => { q.relicHunt.region = { ...(q.relicHunt.region || {}), weights: { peaks: NIMBUS_QUEST.any.peaks } }; }]] as const) {
+    const q = meet(fresh(`ANY-${k}`)); q.nimbus.quest.falls = 0; set(q); assert.ok(nimbusQuestMet(q), k); assert.ok(nimbusQuestCounts(q)[k] >= NIMBUS_QUEST.any[k]); }
   const low = meet(fresh()); low.level = NIMBUS_QUEST.all.level - 1; assert.equal(nimbusQuestMet(low), false, 'all of `all`');
   const { s: g1, g } = granted('ONCE', [3, -2]); assert.ok(g?.rumour); assert.equal(nimbusGrant(g1, 3, -2), null, 'once'); assert.equal(nimbusGrant(g1, 9, 9), null);
-  assert.equal(g.rumour.kind, 'nimbus'); assert.match(g.rumour.text, /sections off/); assert.doesNotMatch(g.rumour.text + g.detail, /level|explored|glide|condition/i, 'the conditions are never told');
+  assert.equal(g.rumour.kind, 'nimbus'); assert.match(g.rumour.text, /sections off/); assert.doesNotMatch(g.rumour.text + g.detail, /level|explored|fall|condition/i, 'the conditions are never told');
 });
 
 test('the site is placed only at grant time: deterministic, on unexplored unseen ground, 8 to 16 sections round where she stands', () => {
@@ -153,4 +153,13 @@ test('the rest: an original look in both views, bounded, a Close View prop; the 
   const row = ROW_BY_ID[KEY]; assert.match(row.v0.how, /lead/); assert.equal(row.group, 'lattice');
   const src = readFileSync('src/nimbus-find.ts', 'utf8'); assert.doesNotMatch(src, /localStorage|indexedDB|persistence\.ts|proving-ground/);
   assert.equal(chooseNimbusFind(fresh()), null);
+});
+
+test('a death by falling (a pit, a chasm or a lethal drop) counts toward the lead; lava does not (Tim, 2026-12-19)', () => {
+  const g: any = new Game(fresh('FALLS'), 0); g.loadArea('overworld');
+  const n = () => Number(g.save.nimbus?.quest?.falls) || 0, inp = { reset() {}, consume() {} };
+  g.player.hp = 0; g.resolveDeath(1000, inp, true, 'abyss'); assert.equal(n(), 1, 'a pit');
+  g.player.hp = 0; g.resolveDeath(2000, inp, true, 'lava'); assert.equal(n(), 1, 'lava is no fall');
+  g._fatalFall = true; g.player.hp = 0; g.resolveDeath(3000, inp, false, null); assert.equal(n(), 2, 'a lethal drop');
+  assert.equal(NIMBUS_QUEST.any.falls, 150);
 });

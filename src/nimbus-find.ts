@@ -45,22 +45,26 @@ export const NIMBUS_FIND = Object.freeze({
 // The hidden conditions (Tim: "any number of conditions you might not be aware of"). All of `all`, and at least one of `any`; each
 // reads a count the save already keeps. Fitting a cloud: far travel, and the high, open, wind-bound ways.
 //   explored  sections explored (save.explored)            level  the Wayfarer's level
-//   glide     tiles glided (feats glideTiles)                skyway Cloud Hold summit skyways crossed (feats summitSkyways)
+//   falls     deaths from falls and pits (save.nimbus.quest.falls; Tim 2026-12-19, in place of tiles glided)  skyway Cloud Hold summit skyways crossed (feats summitSkyways)
 //   hunts     relics found with the Relic Hunter (relicHunt.spider.finds)
 //   peaks     the Relic Hunter's sense of the peaks (relicHunt.region.weights.peaks: new ground, entries, clears among the heights)
 export const NIMBUS_QUEST = Object.freeze({
   v: 2,
   all: Object.freeze({ explored: 45, level: 8 }),
-  any: Object.freeze({ glide: 150, skyway: 1, hunts: 2, peaks: 8 }),
+  any: Object.freeze({ falls: 150, skyway: 1, hunts: 2, peaks: 8 }),
 });
 const plain = (value) => !!value && typeof value === "object" && !Array.isArray(value);
 const cheb = (ax, ay, bx, by) => Math.max(Math.abs(ax - bx), Math.abs(ay - by));
 const exploredCount = (save) => Object.keys(plain(save?.explored) ? save.explored : {}).length;
 
 // What the conditions read now (for the tests and the field guide; never shown).
+// The ground a death counts as a fall into (game.ts resolveDeath): the drops and pits, never lava or deep water.
+export const NIMBUS_FALL_KINDS = Object.freeze(["abyss", "canyon", "slipMere"]);
+// A death by falling, counted on the Nimbus's own record until its lead is given (game.ts resolveDeath).
+export function noteNimbusFall(save) { const q = save?.nimbus?.quest; if (!q || q.granted === true) return; q.falls = Math.min(1e6, (Number.isInteger(q.falls) && q.falls > 0 ? q.falls : 0) + 1); }
 export function nimbusQuestCounts(save) {
   const c = save?.feats?.counts || {};
-  return { explored: exploredCount(save), level: Math.max(1, Math.floor(Number(save?.level) || 1)), glide: Number(c.glideTiles) || 0, skyway: Number(c.summitSkyways) || 0,
+  return { explored: exploredCount(save), level: Math.max(1, Math.floor(Number(save?.level) || 1)), falls: Number(save?.nimbus?.quest?.falls) || 0, skyway: Number(c.summitSkyways) || 0,
     hunts: Number(save?.relicHunt?.spider?.finds) || 0, peaks: Number(save?.relicHunt?.region?.weights?.peaks) || 0 };
 }
 export function nimbusQuestMet(save) {
