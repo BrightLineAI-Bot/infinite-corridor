@@ -6,6 +6,14 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Release 1327 — The Injector, polished
+
+Tim, 2026-12-18: "do the six passes on the injector too" (aim and fire, bolt and ampoule, the burst, puddles, the cart).
+
+**CODE:** `close-view-hero.ts` `injectorPose` / `INJECTOR_POSE` (aim at eye height, per-shot kick, the free hand seating the next ampoule; `close-view.ts` passes `input.injectorHold` and `action.injectorLoad`). `trephining-blade-view.ts` `drawInjectorHeld` / `INJECTOR_STD_FIRE` and `PUDDLE_STD` (Standard View kick, string snap, loose flash, growing puddles, Frenzy pips). `trephining-blade-cv.ts` `INJ_CV.shot` (bolt trail, tumbling ampoule and drips) and the burst forms (shards, blood crown, spray ring on a foe or wall). `trephining-blade.ts` `injector.burst` (display-only) records where an ampoule ended on its flash and adds the `drink` flash. `close-view-models.ts` the emptied cart through `CLOSE_VIEW_PROPS.opened`. Test: `tests/injector-polish.test.ts`.
+
+**BOUNDARY:** presentation only: no rule, damage, cost or timing changed, and no save change. Effects use the existing fixed slot pool, tier budgets and the 10-flash pool, with no per-frame allocation; pulse rings are capped at 6 foes; reduced motion shrinks the kick and holds tumbles, drips and pulses still. The carts stay within 256 triangles.
+
 ## Release 1326 — The Nimbus
 
 Tim, 2026-12-18: "There's a new passive called the Nimbus. You just get to ride around on the nimbus. It makes your dodges faster and travel farther. It increases your movement speed also." It lives in the Transit Lattice, the home release 515 gave "the passives that modify the Dodge", in its General group.
