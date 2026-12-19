@@ -346,19 +346,35 @@ const wraithKit=[];
 //   proud of it the closed eyes (two dark crescents), a small calm mouth and a crimson mark on the brow. A serene face of our own.
 // - the crown (Head): a gold band round the brow (`crown.band`) and a fan of `crown.rays` rays rising behind it, alternating long
 //   and short, each a two-faced blade so it reads from every side.
-// - the loincloth (Hips): a band round the waist (`loin.band`) and two hanging flaps, front and back, ragged at the hem
-//   (`loin.flaps`: [halfWidth, top, hem, depth, tatters]), the cloth tattered by alternating hem points.
-// - his ribs (Torso): `ribs` thin dark arcs across the chest under the skin's own shading; her chest wrap (Torso, `wrap`): a band
-//   of rag round the bust in their place.
+// Visual passes 1-6 (Tim, 2026-12-18: "only wearing a loincloth... if they're a woman, a band across the breast... bare chest
+// if they're a man"; austere and gaunt, never sexual). The skin itself (ribs, sinew, ash, scars, the hip wrap, her chest band and
+// the wrist and ankle wraps) is painted by the hero shader (close-view-hero-gl.ts HERO_ASCETIC_SKIN, on the body's own bind
+// positions, so it rides every pose and never clips); this kit adds only what stands off the body:
+// - the loincloth (Hips): the rolled top of the wrap round the waist (`loin.band`, fitted to the gaunt hips), a long front flap
+//   and a shorter back flap with torn hems (`loin.front`, `loin.back`: columns, rows [y, z], hem heights), and a knot on the
+//   left hip (`loin.knot`) with its hanging tail (`loin.tail`). The flaps' and the tail's lower rows are two-bone vertices
+//   (Hips blended toward the thigh on their side by `weight`), so the cloth swings with the gait at no cost (the Wraith coat's
+//   rule, close-view-hero.ts sampleSkinnedOverlay); each part's `fade` darkens it toward the hem (a shade per vertex).
+// - her chest band's knot (Torso, `tail`): the band itself is painted; a short tail hangs from its knot between the shoulder
+//   blades, where the camera behind her sees it.
+// Groups (`group` on each part): `mask` (the face shell, eyes, mouth, brow mark, the crown's band and rays; always the first
+// parts of both kits, CLOSE_VIEW_ASCETIC_MASK_PARTS of them) and `body` (everything else), so a later head piece can take the
+// mask's place (CLOSE_VIEW_ASCETIC_BODY_KIT / _F are the kits without it).
 export const CLOSE_VIEW_ASCETIC = Object.freeze({
   maskGlow: 1.45, // the mask, band and rays: the kit colour's lift (close-view-models.ts kitRgb), so old gold stays gold out of the light
-  colors: Object.freeze({ gold: 0xd9a53a, goldDark: 0x8a5a12, goldLit: 0xf3d27a, lid: 0x5a3a0c, mark: 0xa3122e, rag: 0x7d6c50, ragDark: 0x5a4c37, band: 0x4a3a2a, rib: 0x6a5140 }),
+  colors: Object.freeze({ gold: 0xd9a53a, goldDark: 0x8a5a12, goldLit: 0xf3d27a, lid: 0x5a3a0c, mark: 0xa3122e, rag: 0x8c6c47, ragDark: 0x5e4730, band: 0x4e3a27 }),
   mask: Object.freeze({ cols: Object.freeze([-.135, -.09, -.045, 0, .045, .09, .135]), rows: Object.freeze([2.035, 2.105, 2.175, 2.245, 2.315]), front: .14, stand: .028, curve: 2.6, arch: 1.6, nose: .024, chin: .66, centre: 2.18,
     eyes: Object.freeze({ y: 2.2, x: .058, w: .042, h: .012 }), mouth: Object.freeze({ y: 2.085, w: .032, h: .007 }), markY: 2.27 }),
   crown: Object.freeze({ band: Object.freeze({ y: 2.3, h: .045, rx: .168, rz: .2, cz: -.065, sides: 8 }), rays: 7, spread: 2.5, long: .2, short: .13, base: .03, lean: -.25 }),
-  loin: Object.freeze({ band: Object.freeze({ y: 1.13, h: .06, rx: .245, rz: .2, cz: -.03, sides: 8 }), flaps: Object.freeze([Object.freeze([.15, 1.1, .74, .215, 3]), Object.freeze([.17, 1.1, .78, -.255, 3])]) }),
-  ribs: Object.freeze([Object.freeze([1.66, .2]), Object.freeze([1.58, .19])]), ribDepth: .135, ribH: .012,
-  wrap: Object.freeze({ y: 1.71, h: .14, rx: .262, rz: .235, cz: -.02, sides: 8, front: .02 }),
+  loin: Object.freeze({ band: Object.freeze({ y: 1.1, h: .065, rx: .262, rz: .16, cz: -.045, sides: 8, flare: 1.04 }),
+    // a flap: columns (x), rows ([y, z] at the top, the middle, the hem), the hem's heights by column, each lower row's weights
+    // [inner, outer] (inner columns: between the two thighs, .5 their mean; outer: from the hips toward the thigh on their side),
+    // and the hem's inward taper
+    front: Object.freeze({ x: Object.freeze([-.13, -.045, .045, .13]), rows: Object.freeze([Object.freeze([1.115, .118]), Object.freeze([.93, .112]), Object.freeze([0, .1])]), hem: Object.freeze([.745, .7, .725, .69]), weight: Object.freeze([Object.freeze([.5, .2]), Object.freeze([.5, .42])]), taper: .9, fade: Object.freeze([1.08, .7, 1.04, .72, .14]) }),
+    back: Object.freeze({ x: Object.freeze([-.165, 0, .165]), rows: Object.freeze([Object.freeze([1.115, -.208]), Object.freeze([.99, -.228]), Object.freeze([0, -.212])]), hem: Object.freeze([.875, .835, .865]), weight: Object.freeze([Object.freeze([0, .15]), Object.freeze([.5, .35])]), taper: .92, fade: Object.freeze([1.08, .84, .9, .66, .1]) }),
+    knot: Object.freeze({ a: .78, y: 1.132, r: .03, out: .034 }), tail: Object.freeze({ w: .024, rows: Object.freeze([1.03, .9]), out: .028, weight: Object.freeze([.25, .45]), fade: Object.freeze([1.12, .9, 1, .74]) }) }),
+  // her band's knot between the shoulder blades and its short tail (Torso)
+  tail: Object.freeze({ x: .02, y: 1.66, z: -.205, w: .026, len: .13, out: .02 }),
 });
 const asceticKit=[],asceticKitF=[];
 {
@@ -385,21 +401,35 @@ const asceticKit=[],asceticKitF=[];
   for(let i=0;i<R.rays;i++){const t=(i/(R.rays-1)-.5)*R.spread,len=i%2?R.short:R.long,bx=Math.sin(t)*B.rx*.92,bz=B.cz+Math.cos(t)*B.rz*.55-.05,by=B.y+B.h*.6,ux=Math.sin(t)*.55,uy=Math.cos(t*.7),tip=[bx+ux*len*.5,by+uy*len,bz+R.lean*len],w=R.base,side=[Math.cos(t)*w,0,-Math.sin(t)*w*.3];
     const l=[bx-side[0],by,bz-side[2]],r=[bx+side[0],by,bz+side[2]],back=[bx,by+.01,bz-.025];rays.push(l,r,tip,r,back,tip);} // two faces, each blade reads from in front and behind
   both(3,K.gold,[0,2.2,-.12],rays,C.maskGlow);
-  // the loincloth: a waist band and two ragged flaps
+  for(const list of [asceticKit,asceticKitF])for(const part of list)part.group='mask'; // everything so far is the mask and its crown
+  // the body's parts: `blend` parts carry [x, y, z, boneA, boneB, weightB] (close-view-hero.ts sampleSkinnedOverlay); `fade`
+  // [yTop, yHem, top, hem]: a shade per vertex down the cloth (close-view-models.ts KIT_SETS)
+  const body=(list,node,color,core,v,{blend=false,fade=null}={})=>list.push({node,color,glow:1,core,vertices:v,group:'body',blend,fade});
+  const bodyBoth=(node,color,core,v,o)=>{body(asceticKit,node,color,core,v,o);body(asceticKitF,node,color,core,v.map(p=>p.slice()),o);};
+  const HIPS=28,THIGH_L=30,THIGH_R=32,TORSO=24,at=(x,y,z,w=0)=>[x,y,z,HIPS,x>0?THIGH_L:THIGH_R,w];
+  // the loincloth: the wrap's rolled top round the waist
   const L=C.loin,LB=L.band,lb=[],lring=(y,k2=1)=>Array.from({length:LB.sides},(_,k)=>{const a=k*Math.PI*2/LB.sides;return[Math.sin(a)*LB.rx*k2,y,LB.cz+Math.cos(a)*LB.rz*k2];});
-  const l0=lring(LB.y,1.02),l1=lring(LB.y+LB.h);for(let k=0;k<LB.sides;k++){const j=(k+1)%LB.sides;quad(lb,l0[k],l0[j],l1[j],l1[k]);}
-  both(28,K.band,[0,LB.y,LB.cz],lb);
-  L.flaps.forEach(([hw,top,hem,z,n],f)=>{const v=[],dz=Math.sign(z)*.02,xs=Array.from({length:n+1},(_,i)=>-hw+2*hw*i/n);
-    for(let i=0;i<n;i++){const a=[xs[i],top,z],b=[xs[i+1],top,z],cl=hem+(i%2?.06:0)+(f?.02:0),c=[xs[i+1]*.92,cl,z+dz],d=[xs[i]*.92,cl+(i%2?0:.05),z+dz];quad(v,a,b,c,d);}
-    both(28,f?K.ragDark:K.rag,[0,1.0,z-Math.sign(z)*.2],v);});
-  // his ribs: thin dark arcs proud of the chest
-  for(const [y,hw] of C.ribs){const v=[],n=4,pt=(i,dy)=>{const t=-1+2*i/n,x=t*hw,zz=C.ribDepth-.06*t*t;return[x,y+dy-.03*t*t,zz];};
-    for(let i=0;i<n;i++){if(i===n/2-1||i===n/2)continue;quad(v,pt(i,C.ribH),pt(i+1,C.ribH),pt(i+1,-C.ribH),pt(i,-C.ribH));} // the sternum left bare
-    tri(asceticKit,24,K.rib,[0,y,0],v);}
-  // her chest wrap: a band of rag round the bust
-  const Wr=C.wrap,wrap=[],wring=(y,k2)=>Array.from({length:Wr.sides},(_,k)=>{const a=k*Math.PI*2/Wr.sides,f=Math.cos(a)>0?1+Wr.front*Math.cos(a)/Wr.rz:1;return[Math.sin(a)*Wr.rx*k2,y,Wr.cz+Math.cos(a)*Wr.rz*k2*f];});
-  const w0=wring(Wr.y-Wr.h/2,1),w1=wring(Wr.y+Wr.h/2,.96);for(let k=0;k<Wr.sides;k++){const j=(k+1)%Wr.sides;quad(wrap,w0[k],w0[j],w1[j],w1[k]);}
-  tri(asceticKitF,24,K.rag,[0,Wr.y,Wr.cz],wrap);
+  const l0=lring(LB.y,LB.flare),l1=lring(LB.y+LB.h);for(let k=0;k<LB.sides;k++){const j=(k+1)%LB.sides;quad(lb,l0[k],l0[j],l1[j],l1[k]);}
+  bodyBoth(HIPS,K.band,[0,LB.y,LB.cz],lb);
+  // the flaps: a grid of columns by three rows (top, middle, the torn hem), the lower rows leaning toward the thighs
+  const flap=(F,color,front)=>{const v=[],n=F.x.length,P=(i,r)=>{const x=F.x[i]*(r===2?F.taper:1),y=r===2?F.hem[i]:F.rows[r][0],z=F.rows[r][1];
+      if(r===0)return at(x,y,z,0);const inner=Math.abs(F.x[i])<.06,w=F.weight[r-1][inner?0:1];
+      if(!inner)return at(x,y,z,w); // the outer columns lean from the hips toward the thigh on their side
+      return w>0?[x,y,z,x>0?THIGH_R:THIGH_L,x>0?THIGH_L:THIGH_R,w]:at(x,y,z,0);}; // the inner ones hang between the thighs (w .5: their mean), so a stride never shears them
+    for(let r=0;r<2;r++)for(let i=0;i<n-1;i++)quad(v,P(i,r),P(i+1,r),P(i+1,r+1),P(i,r+1));
+    bodyBoth(HIPS,color,[0,1.0,F.rows[0][1]+(front?-.2:.2)],v,{blend:true,fade:F.fade});};
+  flap(L.front,K.rag,true);flap(L.back,K.ragDark,false);
+  // the knot on the left hip (a low pyramid off the band) and its tail hanging down the thigh
+  const N=L.knot,na=N.a,sx=Math.sin(na),cz=Math.cos(na),c=[sx*LB.rx*LB.flare,N.y,LB.cz+cz*LB.rz*LB.flare],t=[cz,0,-sx],add=(p,d,k)=>[p[0]+d[0]*k,p[1]+d[1]*k,p[2]+d[2]*k];
+  const b0=add(add(c,t,-N.r),[0,1,0],N.r),b1=add(add(c,t,N.r),[0,1,0],N.r),b2=add(add(c,t,N.r),[0,1,0],-N.r),b3=add(add(c,t,-N.r),[0,1,0],-N.r),apex=add(c,[sx,0,cz],N.out),knot=[];
+  knot.push(b0,b1,apex,b1,b2,apex,b2,b3,apex,b3,b0,apex);
+  bodyBoth(HIPS,K.rag,add(c,[sx,0,cz],-.1),knot);
+  const T=L.tail,top=add(c,[0,1,0],-N.r*.6),o=[sx*T.out,0,cz*T.out],tp=(dx,y,w)=>{const q=add(add([top[0],y,top[2]],t,dx),o,1);return at(q[0],q[1],q[2],w);};
+  const tail=[];quad(tail,tp(-T.w,top[1],0),tp(T.w,top[1],0),tp(T.w*.9,T.rows[0],T.weight[0]),tp(-T.w*.9,T.rows[0],T.weight[0]));quad(tail,tp(-T.w*.9,T.rows[0],T.weight[0]),tp(T.w*.9,T.rows[0],T.weight[0]),tp(T.w*.5,T.rows[1],T.weight[1]),tp(-T.w*.2,T.rows[1]-.02,T.weight[1]));
+  bodyBoth(HIPS,K.rag,add(c,[sx,0,cz],-.1),tail,{blend:true,fade:T.fade});
+  // her band's tail: from the knot between her shoulder blades (the band itself is painted on her skin)
+  const BT=C.tail,bt=[];quad(bt,[BT.x-BT.w,BT.y,BT.z],[BT.x+BT.w,BT.y,BT.z],[BT.x+BT.w*.6+.02,BT.y-BT.len,BT.z-BT.out],[BT.x-BT.w*.7+.02,BT.y-BT.len+.015,BT.z-BT.out]);
+  body(asceticKitF,TORSO,K.rag,[BT.x,BT.y,BT.z+.2],bt,{fade:[BT.y,BT.y-BT.len,1,.78]});
 }
 // Callow's suit (cosmetics.ts 'callow:armour', Tim 2026-12-08: given at the end of the Second Wayfarer's trail; "a red and white
 // Wayfarer suit... different markings and colours and patterns"; "the masks should just be different. It's like a different
@@ -530,11 +560,19 @@ export const CLOSE_VIEW_PLAYER_FORM_MODELS = Object.freeze({
 });
 
 export { CLOSE_VIEW_PLAYER_FORM_PROFILES } from './close-view-player-presentation.ts';
-// The Ascetic's Headdress kits (his, and hers with the chest wrap): one bone a piece, as the crystal kit.
-export const CLOSE_VIEW_ASCETIC_KIT = Object.freeze(asceticKit.map(({node,color,glow,vertices})=>Object.freeze({node,color,glow,vertices:Object.freeze(vertices)})));
+// The Ascetic's Headdress kits (his, and hers with her band's tail). The mask's parts lead (`group` 'mask'); the cloth's flaps and
+// tail are two-bone (`blend`) parts; `shade` is a part's shade per vertex (its `fade` down the cloth, after the winding is set).
+const asceticFreeze=(list)=>Object.freeze(list.map(({node,color,glow,vertices,group,blend,fade})=>{const shade=fade?Object.freeze(vertices.map(v=>{const [y0,y1,a,b,crease=0]=fade,t=Math.max(0,Math.min(1,(y0-v[1])/(y0-y1)));return (a+(b-a)*t)*(1-crease*t*(1-Math.min(1,Math.abs(v[0])/.1)));})):null; // `crease`: the cloth sags darker down its middle
+  return Object.freeze({node,color,glow,group,...(blend?{blend:true}:{}),...(shade?{shade}:{}),vertices:Object.freeze(vertices.map(v=>Object.freeze(blend?v.slice():v.slice(0,3))))});}));
+export const CLOSE_VIEW_ASCETIC_KIT = asceticFreeze(asceticKit);
 export const CLOSE_VIEW_ASCETIC_KIT_TRIANGLES = asceticKit.reduce((n,p)=>n+p.vertices.length/3,0);
-export const CLOSE_VIEW_ASCETIC_KIT_F = Object.freeze(asceticKitF.map(({node,color,glow,vertices})=>Object.freeze({node,color,glow,vertices:Object.freeze(vertices)})));
+export const CLOSE_VIEW_ASCETIC_KIT_F = asceticFreeze(asceticKitF);
 export const CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES = asceticKitF.reduce((n,p)=>n+p.vertices.length/3,0);
+// The mask group (the leading parts of both kits) and the kits without it, for a head piece worn in the mask's place.
+export const CLOSE_VIEW_ASCETIC_MASK_PARTS = CLOSE_VIEW_ASCETIC_KIT.findIndex(p=>p.group!=='mask');
+export const CLOSE_VIEW_ASCETIC_MASK_TRIANGLES = CLOSE_VIEW_ASCETIC_KIT.slice(0,CLOSE_VIEW_ASCETIC_MASK_PARTS).reduce((n,p)=>n+p.vertices.length/3,0);
+export const CLOSE_VIEW_ASCETIC_BODY_KIT = Object.freeze(CLOSE_VIEW_ASCETIC_KIT.slice(CLOSE_VIEW_ASCETIC_MASK_PARTS));
+export const CLOSE_VIEW_ASCETIC_BODY_KIT_F = Object.freeze(CLOSE_VIEW_ASCETIC_KIT_F.slice(CLOSE_VIEW_ASCETIC_MASK_PARTS));
 // Callow's suit's kit (one bone a piece, as the standard kit).
 export const CLOSE_VIEW_CALLOW_KIT = Object.freeze(callowKit.map(({node,color,glow,vertices})=>Object.freeze({node,color,glow,vertices:Object.freeze(vertices)})));
 export const CLOSE_VIEW_CALLOW_KIT_TRIANGLES = callowKit.reduce((n,p)=>n+p.vertices.length/3,0);
