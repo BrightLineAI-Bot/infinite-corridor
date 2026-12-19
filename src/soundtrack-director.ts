@@ -16,6 +16,8 @@ import { SONGS, MUSIC_SELECTION, MUSIC_CONTEXTS } from "./soundtrack-songs.ts";
 import { apertureTier } from "./world.ts";
 import { townAt } from "./hometowns.ts";
 import { seededRandom } from "./soundtrack.ts";
+import { skyWhaleEngaged } from "./sky-whale-hooks.ts";
+import { octoEngagement } from "./octopus-hooks.ts";
 
 export const DIRECTOR = {
   engagedRange: 14, nearRange: 8, bossRange: 22,
@@ -28,7 +30,7 @@ export const DIRECTOR = {
   // Big beasts with no roaming world beast that still bring their own theme when fought (Tim, 2026-11-27: the Pachycephalosaurus of a
   // big room or an ambush), by kind; never while it lies disguised.
   themedBeasts: ["pachy"],
-  cooldowns: { region: 90, beast: 45, rest: 20, departure: Infinity },
+  cooldowns: { region: 90, beast: 45, rest: 20, departure: Infinity, hushfall: 15 },
 };
 // Chapters of the journey, from progress the save already holds. The first matching row, from the top, wins.
 export const CHAPTERS = [
@@ -92,6 +94,14 @@ export function troupeWith(e, d, T = TROUPE) {
   if (e.lemurState === "perch" || e.hidden) return false;
   return !!e.aggro || T.states.includes(e.lemurState) || !!e.lemurClimb;
 }
+// The sky and the sea (Tim, 2026-12-18): Thunderbelly (sky-whale-hooks.ts skyWhaleEngaged) and the Aeromantle (octopus-hooks.ts
+// octoEngagement). Both engaged at once, with her or with each other (released from the bay, called in, or rivals: each pairing rouses
+// both), each within `duetRange` tiles of her, is the duet: its theme (BOSS_THEMES[duetKey], Brass and Brine) takes the place of
+// either one's own while it lasts. It is a boss theme, so the dino duel's hush still comes first and the troupe still waits for it.
+// The whale's great bomb (`bomb`, from its tell until the cloud clears) swells the score: the "hushfall" story beat once on its tell
+// (DIRECTOR.cooldowns.hushfall) and the intensity held at `swell`. The octopus's medium colours its theme ("greatOctopus:sea",
+// "greatOctopus:sky"), once the new medium has held for `mediumHold` readings (about three seconds), so a hop at a shore never flips it.
+export const SKY_SEA_MUSIC = { duetRange: 28, duetKey: "skySeaDuet", swell: 1, mediumHold: 12, mediums: ["sea", "sky"] };
 // Each world boss's own theme (Phase 2, Tim 2026-11-14): bossKey -> a song id in SONGS with boss: true (soundtrack-songs.ts,
 // LINER_NOTES tells each one's story). Keys are world beast ids (WORLD_BEASTS) or, for bosses that are not world beasts,
 // creature kinds; "kind:variant" is a form a beast turns into mid-fight. Any other boss plays the shared "boss" track.
@@ -105,8 +115,10 @@ export const BOSS_THEMES = {
   kingCobra: "hoodedGaze", /* the King Cobra (Tim, 2026-12-05) */
   sunTitan: "secondSun", /* the Sun Titan (Tim, 2026-12-06) */
   mimicEye: "borrowedSkin", /* the Mimic Eye (Tim, 2026-12-06) */
-  skyWhale: "ballastAndThunder", /* Thunderbelly (Tim, 2026-12-18): a placeholder theme until its own is written */
-  greatOctopus: "farAboveTheTide", /* the Aeromantle (Tim, 2026-12-18): provisional, until its own theme is written */
+  skyWhale: "ballastAndThunder", /* Thunderbelly (Tim, 2026-12-18): The Bombardier's March */
+  greatOctopus: "farAboveTheTide", /* the Aeromantle (Tim, 2026-12-18): Ink and Ether; coloured by its medium (SKY_SEA_MUSIC) */
+  "greatOctopus:sea": "farAboveTheTideSea", "greatOctopus:sky": "farAboveTheTideAloft",
+  skySeaDuet: "brassAndBrine", /* both at once (SKY_SEA_MUSIC.duetKey): Brass and Brine */
   ankylo: "stoneRemembers", /* the Ancient Ankylosaurus (Tim, 2026-12-02): the roaming world beast, by its id */
   pachy: "skullDrum", /* the Pachydomus (Tim, 2026-11-27): the roaming world beast (2026-11-28) by its id, one of a big room or an ambush by its kind (DIRECTOR.themedBeasts) */
   astralWorm: "coilOfStars", questingBeast: "quarryBays", stalker: "eyesBehind", listener: "whatListens",
@@ -177,6 +189,8 @@ export function songsFor(context, chapter, selection = MUSIC_SELECTION) {
 // One reading of the game for the director. `memo` keeps what it needs between readings (the boss being fought).
 export function sampleMusic(game, memo = {}) {
   const p = game?.player || {}, save = game?.save || {}, D = DIRECTOR;
+  const SS = SKY_SEA_MUSIC, W = skyWhaleEngaged(game), O = octoEngagement(game), within = (e) => !!e && Math.hypot((e.x || 0) - (p.x || 0), (e.y || 0) - (p.y || 0)) <= SS.duetRange;
+  const whale = W.engaged && within(W.whale) ? W.whale : null, octo = O && (game.enemies || []).find((q) => q.id === O.id) || null, octoNear = within(octo);
   let engaged = 0, near = 0, foeHp = 0, boss = null, bossD = Infinity, troupe = 0, troupeId = null, troupeD = Infinity;
   for (const e of game?.enemies || []) {
     if (!e || e.dead || !(e.hp > 0) || e.ambient) continue;
@@ -201,11 +215,20 @@ export function sampleMusic(game, memo = {}) {
   let duelFall = null;
   if (last && !pair) for (const e of [last.spino, last.stego, last.apato, last.a, last.b]) if (e && (e.dead || !(e.hp > 0))) duelFall = e.noRewards ? "beast" : "wayfarer";
   memo.duelPair = pair;
+  // The duet: the whale and the octopus both engaged near her, and the boss in the fight one of them.
+  const duet = !!(whale && octo && octoNear && boss && (boss === whale || boss === octo));
+  // The octopus's medium, held for SS.mediumHold readings before its colour changes.
+  const med = O && SS.mediums.includes(O.medium) ? O.medium : "land";
+  if (!O) { memo.octoMedium = null; memo.octoNext = null; memo.octoHeld = 0; }
+  else if (med === memo.octoMedium) memo.octoHeld = 0;
+  else { if (med !== memo.octoNext) { memo.octoNext = med; memo.octoHeld = 0; } memo.octoHeld = (memo.octoHeld || 0) + 1; if (memo.octoMedium == null || memo.octoHeld >= SS.mediumHold) { memo.octoMedium = med; memo.octoHeld = 0; } }
+  const octoKey = memo.octoMedium && memo.octoMedium !== "land" ? `greatOctopus:${memo.octoMedium}` : "greatOctopus";
   const cp = save.activeCheckpoint, home = save.hometowns?.home || "0,0";
   return {
     context: musicContext(game), chapter: journeyChapter(save), paused: !!game?.paused,
     engaged, near, foeHp, playerHp: Number(p.hp) || 0, dead: !(Number(p.hp) > 0) || !!game?.fallen,
-    boss: boss ? { id: String(boss.id ?? ""), kind: bossKey(boss), ...(boss.mothChrysalis ? { quiet: true } : {}) } : null, bossDefeated,
+    boss: boss ? (duet ? { id: SS.duetKey, kind: SS.duetKey } : { id: String(boss.id ?? ""), kind: boss === octo || bossKey(boss) === "greatOctopus" ? octoKey : bossKey(boss), ...(boss.mothChrysalis ? { quiet: true } : {}) }) : null, bossDefeated,
+    swell: !!(whale && W.bomb),
     duel: !!pair, duelFall, troupe: troupe >= TROUPE.min ? troupeId : null,
     checkpoint: cp ? `${cp.rx},${cp.ry},${cp.x},${cp.y}` : null,
     region: game?.area === "overworld" ? (game.farRealm?.type ? `far:${game.farRealm.type}` : game.map?.landscape?.biome || null) : null,
@@ -251,6 +274,7 @@ export class MusicDirector {
     if (prev && snap.engaged < prev.engaged && prev.engaged > 0) this.lastHit = now;
     const W = D.weights;
     let target = snap.engaged * W.engaged + snap.near * W.near + (now - this.lastHurt < D.hurtHold ? W.hurt : 0) + (now - this.lastHit < D.hitHold ? W.hit : 0);
+    if (snap.swell && !snap.duel) target = Math.max(target, SKY_SEA_MUSIC.swell); // the Hushfall's swell
     if (snap.dead) target = 0;
     target = Math.min(1, target);
     if (target >= this.intensity) { this.intensity = Math.min(target, this.intensity + D.rise * dt); this.lastHot = now; }
@@ -274,6 +298,8 @@ export class MusicDirector {
       this.bossId = snap.boss.id; this.bossQuiet = quiet; this.bossSeen = now;
       this.choose(bossSongFor(snap.boss.kind, this.bossThemes, this.songs), now, "boss");
     }
+    // The Hushfall: its story beat once on the tell (not over the dino duel's hush).
+    if (snap.swell && !prev?.swell && !dueling && this.ready("hushfall", now)) stingers.push("hushfall");
     if (snap.bossDefeated) { stingers.push("victory"); this.bossSeen = -Infinity; }
     const bossOn = !dueling && (snap.boss || now - this.bossSeen < D.bossLinger);
     // The lemur troupe (TROUPE): off -> lead (`leadIn` s) -> on -> tail (`linger` s after it leaves her) -> off. The duel's hush and a
