@@ -14,16 +14,21 @@ import { octoJoints, createOctoStore, mantleRadii, OCTO_JOINTS, OJ, ARM_COUNT, A
 
 const TAU = Math.PI * 2;
 export const OCTO_ART = Object.freeze({
-  hide: "#922c52", hideLight: "#c4506e", hideDark: "#4e1430", hideDeep: "#2c0a1a", belly: "#f2dcc4", bellyDark: "#c9a58c", sucker: "#f7e6d2", suckerIn: "#9a4a52",
-  lamp: "#5fe0d0", lampGlow: "rgba(95,224,208,", ivory: "#f1ead8", ivoryDark: "#b8ae96", gold: "#e3c370", goldLight: "#fff0b8", goldDark: "#9c7a32", teal: "#3fd0c8",
-  eye: "#f2c14a", eyeRing: "#7a4a12", pupil: "#14080c", lid: "#7a2240", beak: "#2a1a14", outline: "#1a0610",
-  water: "rgba(40,120,150,", ink: "#1a1026", inkEdge: "rgba(70,40,110,", laser: OCTO.laser.color, laserCore: OCTO.laser.core, laserAim: OCTO.laser.aim, jet: "#e8fbff", jetEdge: "rgba(120,220,240,",
+  // a deep wine hide mottled with rust and slate, a bone-pale underside: menace before charm (Tim, 2026-12-18: not bubblegum)
+  hide: "#6a2436", hideLight: "#8f4050", hideDark: "#2f0f1a", hideDeep: "#18070e", rust: "#7a3922", slate: "#3b4250", belly: "#c4ae94", bellyDark: "#8a735f", sucker: "#a88d78", suckerIn: "#3a1a1e",
+  lamp: "#4fc9b8", lampGlow: "rgba(79,201,184,", teal: "#36b8b0",
+  // its clean tech: brass collars and housings on brushed steel (the old ivory and gold names kept for the art that reads them)
+  brass: "#c39a46", brassLight: "#f0d58e", brassDark: "#6e5021", steel: "#9aa3ad", steelLight: "#dde3ea", steelDark: "#4b525c",
+  ivory: "#9aa3ad", ivoryDark: "#4b525c", gold: "#c39a46", goldLight: "#f0d58e", goldDark: "#6e5021",
+  // the eyes: big and wary, amber, a horizontal slit, heavy lids
+  eye: "#f0b640", eyeRing: "#5a3410", pupil: "#0a0406", lid: "#2a0c16", beak: "#1a1210", outline: "#0e0408",
+  water: "rgba(40,120,150,", ink: "#120a1a", inkEdge: "rgba(60,36,90,", laser: OCTO.laser.color, laserCore: OCTO.laser.core, laserAim: OCTO.laser.aim, jet: "#e8fbff", jetEdge: "rgba(120,220,240,",
 });
 const C = OCTO_ART;
 export const OCTO_DANGER = Object.freeze({ fill: "rgba(255,80,190,.18)", fillStrong: "rgba(255,80,190,.32)", edge: "rgba(255,130,210,.72)" });
 const D = OCTO_DANGER;
 // Its parts' sizes (tiles at scale 1): an arm's half width at its root and tip, the eye, the sucker cups, the lamps, the squash of depth.
-export const OCTO_FORM = Object.freeze({ armRoot: .19, armTip: .028, eye: .115, sucker: .028, lamp: .018, squash: .55, shadow: .9 });
+export const OCTO_FORM = Object.freeze({ armRoot: .19, armTip: .028, eye: .14, sucker: .028, lamp: .018, squash: .55, shadow: .9 });
 const F = OCTO_FORM;
 
 // One rig store and joint array a creature (made on first sight), and its drawn death.
@@ -72,25 +77,29 @@ function drawArm(ctx, e, i, t, reduce, glow, sea) {
   const side = PT.ny; void side;
   ctx.lineCap = "round";
   // the lit top: one soft highlight down the side turned up the screen
-  ctx.strokeStyle = under ? "rgba(140,110,150,.5)" : "rgba(214,110,140,.75)"; ctx.lineWidth = Math.max(1, F.armRoot * KK * S_ * .35); ctx.beginPath();
+  ctx.strokeStyle = under ? "rgba(120,100,130,.5)" : "rgba(150,72,86,.8)"; ctx.lineWidth = Math.max(1, F.armRoot * KK * S_ * .35); ctx.beginPath();
   for (let g = .04; g <= .9; g += .086) { const P = alongArm(i, g), sg = P.ny < 0 ? 1 : -1, x = P.x + P.nx * P.w * .45 * sg, y = P.y + P.ny * P.w * .45 * sg; if (g < .05) ctx.moveTo(x, y); else ctx.lineTo(x, y); } ctx.stroke();
-  for (let g = .1; g < .92; g += .1) { const P = alongArm(i, g), sg = P.ny < 0 ? -1 : 1, r = Math.max(1, F.sucker * KK * S_ * (1.2 - g * .8));
+  for (let g = .12; g < .92; g += .13) { const P = alongArm(i, g), sg = P.ny < 0 ? -1 : 1, r = Math.max(1, F.sucker * KK * S_ * (1.1 - g * .8));
     disc(ctx, P.x + P.nx * P.w * .62 * sg, P.y + P.ny * P.w * .62 * sg, r, C.sucker); disc(ctx, P.x + P.nx * P.w * .62 * sg, P.y + P.ny * P.w * .62 * sg, r * .45, C.suckerIn); }
   // the lamps: blue-green spots down the arm, breathing
   const breathe = reduce ? .8 : .6 + .4 * Math.sin(t * 2.2 + i * .9);
-  for (let g = .2; g < .9; g += .17) { const P = alongArm(i, g); disc(ctx, P.x, P.y, Math.max(1, F.lamp * KK * S_ * 1.8), C.lampGlow + (.25 * breathe).toFixed(3) + ")"); disc(ctx, P.x, P.y, Math.max(1, F.lamp * KK * S_), C.lamp); }
-  // the clean-tech parts: the gold sucker plates (arms 1 and 6), the laser arm's ivory sleeve and lens (arm 7)
-  if (OCTO_ARMS.plated.includes(i)) for (let g = .3; g < .92; g += .12) { const P = alongArm(i, g), a = Math.atan2(P.ny, P.nx);
-    ctx.save(); ctx.translate(P.x, P.y); ctx.rotate(a); ctx.fillStyle = C.goldDark; ctx.fillRect(-P.w * .95, -P.w * .42, P.w * 1.9, P.w * .84); ctx.fillStyle = C.gold; ctx.fillRect(-P.w * .85, -P.w * .34, P.w * 1.7, P.w * .62);
-    ctx.fillStyle = C.goldLight; ctx.fillRect(-P.w * .7, -P.w * .3, P.w * 1.4, P.w * .14); if (glow > .05) { ctx.fillStyle = `rgba(255,236,160,${(.6 * glow).toFixed(3)})`; ctx.beginPath(); ctx.arc(0, 0, P.w * .3, 0, TAU); ctx.fill(); } ctx.restore(); }
-  if (i === OCTO_ARMS.laser) { // the ivory sleeve over its outer half, an amber strip along it (the charge glow climbing it)
+  for (let g = .25; g < .9; g += .3) { const P = alongArm(i, g); disc(ctx, P.x, P.y, Math.max(1, F.lamp * KK * S_ * 1.8), C.lampGlow + (.25 * breathe).toFixed(3) + ")"); disc(ctx, P.x, P.y, Math.max(1, F.lamp * KK * S_), C.lamp); }
+  // its mottle down the arm (rust and slate) and dark rings at its joints
+  for (let g = .15; g < .85; g += .23) { const P = alongArm(i, g + (i % 3) * .03); disc(ctx, P.x + P.nx * P.w * .1, P.y + P.ny * P.w * .1, P.w * .38, (i + Math.round(g * 10)) % 2 ? C.rust : C.slate); }
+  // the clean-tech parts: brass sucker plates riveted in steel (arms 1 and 6), the laser arm's steel sleeve, brass collars and lens housing (arm 7)
+  if (OCTO_ARMS.plated.includes(i)) for (let g = .26; g < .92; g += .11) { const P = alongArm(i, g), a = Math.atan2(P.ny, P.nx);
+    ctx.save(); ctx.translate(P.x, P.y); ctx.rotate(a); ctx.fillStyle = C.outline; ctx.fillRect(-P.w * 1.08, -P.w * .5, P.w * 2.16, P.w); ctx.fillStyle = C.brassDark; ctx.fillRect(-P.w * 1, -P.w * .44, P.w * 2, P.w * .88); ctx.fillStyle = C.brass; ctx.fillRect(-P.w * .9, -P.w * .36, P.w * 1.8, P.w * .64);
+    ctx.fillStyle = C.brassLight; ctx.fillRect(-P.w * .78, -P.w * .32, P.w * 1.56, P.w * .12); ctx.fillStyle = C.steel; for (const sx of RIVETS) { ctx.beginPath(); ctx.arc(sx * P.w, P.w * .12, Math.max(1, P.w * .1), 0, TAU); ctx.fill(); }
+    if (glow > .05) { ctx.fillStyle = `rgba(255,236,160,${(.6 * glow).toFixed(3)})`; ctx.beginPath(); ctx.arc(0, 0, P.w * .3, 0, TAU); ctx.fill(); } ctx.restore(); }
+  if (i === OCTO_ARMS.laser) { // a brushed-steel sleeve over its outer half with an amber strip along it (the charge glow climbing it), brass collars, and at its tip
+    // a brass lens housing round a steel barrel and the amber lamp-glass: big enough to read at the camera's distance
     ctx.lineCap = "round"; ctx.lineJoin = "round";
-    for (let pass = 0; pass < 3; pass++) { ctx.strokeStyle = pass === 0 ? C.ivoryDark : pass === 1 ? C.ivory : `rgba(255,179,71,${(.35 + .65 * glow).toFixed(3)})`; ctx.beginPath();
-      for (let g = .45; g <= .97; g += .052) { const P = alongArm(i, g); if (g < .46) ctx.moveTo(P.x, P.y); else ctx.lineTo(P.x, P.y); ctx.lineWidth = Math.max(1, P.w * (pass === 0 ? 2.3 : pass === 1 ? 1.9 : .5)); } ctx.stroke(); }
-    for (const g of BANDS) { const P = alongArm(i, g); disc(ctx, P.x, P.y, P.w * 1.2, C.ivoryDark); disc(ctx, P.x, P.y, P.w * .5, C.teal); }
-    const tip = armJoint(i, ARM_POINTS - 1); disc(ctx, SX[tip], SY[tip], F.armRoot * KK * S_ * .55, C.ivoryDark); disc(ctx, SX[tip], SY[tip], F.armRoot * KK * S_ * .38, C.laser);
-    disc(ctx, SX[tip], SY[tip], F.armRoot * KK * S_ * .2, C.laserCore);
-    if (glow > .05) { ctx.globalAlpha = (under ? .45 : 1) * Math.min(1, glow) * .6; disc(ctx, SX[tip], SY[tip], F.armRoot * KK * S_ * (1.1 + .6 * glow), C.laser); } }
+    for (let pass = 0; pass < 4; pass++) { ctx.strokeStyle = pass === 0 ? C.outline : pass === 1 ? C.steelDark : pass === 2 ? C.steel : `rgba(255,179,71,${(.35 + .65 * glow).toFixed(3)})`; ctx.beginPath();
+      for (let g = .45; g <= .97; g += .052) { const P = alongArm(i, g); if (g < .46) ctx.moveTo(P.x, P.y); else ctx.lineTo(P.x, P.y); ctx.lineWidth = Math.max(1, P.w * (pass === 0 ? 2.6 : pass === 1 ? 2.3 : pass === 2 ? 1.8 : .5)); } ctx.stroke(); }
+    for (const g of BANDS) { const P = alongArm(i, g); disc(ctx, P.x, P.y, P.w * 1.35, C.brassDark); disc(ctx, P.x, P.y, P.w * 1.15, C.brass); disc(ctx, P.x - P.w * .3, P.y - P.w * .3, P.w * .35, C.brassLight); }
+    const tip = armJoint(i, ARM_POINTS - 1), R0 = F.armRoot * KK * S_; disc(ctx, SX[tip], SY[tip], R0 * .82, C.outline); disc(ctx, SX[tip], SY[tip], R0 * .75, C.brassDark); disc(ctx, SX[tip], SY[tip], R0 * .64, C.brass);
+    disc(ctx, SX[tip], SY[tip], R0 * .46, C.steelDark); disc(ctx, SX[tip], SY[tip], R0 * .38, C.laser); disc(ctx, SX[tip], SY[tip], R0 * .18, C.laserCore); disc(ctx, SX[tip] - R0 * .35, SY[tip] - R0 * .35, R0 * .12, C.brassLight);
+    if (glow > .05) { ctx.globalAlpha = (under ? .45 : 1) * Math.min(1, glow) * .6; disc(ctx, SX[tip], SY[tip], R0 * (1.1 + .6 * glow), C.laser); } }
   ctx.globalAlpha = 1;
 }
 // ---------------------------------------------------------------- the body
@@ -102,32 +111,47 @@ function drawBody(ctx, e, q, t, reduce, sea) {
   if (DEPTH[m] > DEPTH[hd]) { drawHead(ctx, S, t, reduce, line); drawMantle(ctx, S, t, reduce, line, mx, my, rx, ry, inf); } else { drawMantle(ctx, S, t, reduce, line, mx, my, rx, ry, inf); drawHead(ctx, S, t, reduce, line); }
   void sea;
 }
-function drawHead(ctx, S, t, reduce, line) { const hd = OJ.head; { const hr = .3 * KK * S_; oval(ctx, SX[hd], SY[hd], hr * 1.06 + line, hr * .86 + line, 0, C.outline); oval(ctx, SX[hd], SY[hd], hr * 1.06, hr * .86, 0, C.hide); oval(ctx, SX[hd], SY[hd] + hr * .3, hr * .8, hr * .45, 0, C.belly);
-    // the siphon: an ivory nozzle with teal rings, glowing as it fires
-    const sp = OJ.siphon, nz = OJ.nozzle, jet = S[STORE.jet], w = .07 * KK * S_; ctx.lineCap = "round"; ctx.strokeStyle = C.outline; ctx.lineWidth = w * 2 + line * 2; ctx.beginPath(); ctx.moveTo(SX[sp], SY[sp]); ctx.lineTo(SX[nz], SY[nz]); ctx.stroke();
-    ctx.strokeStyle = C.ivory; ctx.lineWidth = w * 2; ctx.beginPath(); ctx.moveTo(SX[sp], SY[sp]); ctx.lineTo(SX[nz], SY[nz]); ctx.stroke();
-    for (const g of RINGS) disc(ctx, SX[sp] + (SX[nz] - SX[sp]) * g, SY[sp] + (SY[nz] - SY[sp]) * g, w * .55, C.teal);
-    disc(ctx, SX[nz], SY[nz], w * 1.05, C.ivoryDark); disc(ctx, SX[nz], SY[nz], w * .6, jet > .1 ? C.jet : C.outline); if (jet > .1) { ctx.globalAlpha = Math.min(1, jet) * .5; disc(ctx, SX[nz], SY[nz], w * (1.6 + jet), C.teal); ctx.globalAlpha = 1; }
-    // the eyes: golden, bar pupils, heavy lids; only the side turned to the viewer shows whole
-    for (const j of EYES) { const front = DEPTH[j] >= DEPTH[hd] - .15 * KK; if (!front) continue; const er = F.eye * KK * S_, blink = reduce ? 0 : (Math.sin(t * .7 + j) > .985 ? 1 : 0);
-      oval(ctx, SX[j], SY[j], er * 1.25, er * 1.15, 0, C.lid); oval(ctx, SX[j], SY[j], er, er * (1 - .9 * blink), 0, C.eye); oval(ctx, SX[j], SY[j], er * .75, er * .2 * (1 - blink), 0, C.pupil);
-      ctx.fillStyle = C.lid; ctx.beginPath(); ctx.ellipse(SX[j], SY[j] - er * .35, er * 1.15, er * .55, 0, Math.PI, TAU); ctx.fill(); disc(ctx, SX[j] - er * .35, SY[j] - er * .2, er * .18, "#fff8e0"); }
-    // the beak, bared as it rears
-    const bk = OJ.beak, open = S[STORE.beak], rear = S[STORE.rear]; if (rear > .08 || open > .1) { const br = .12 * KK * S_ * (.6 + .4 * Math.max(rear, open));
-      ctx.fillStyle = C.beak; ctx.beginPath(); ctx.moveTo(SX[bk] - br, SY[bk] - br * .2); ctx.quadraticCurveTo(SX[bk], SY[bk] + br * (1 + open), SX[bk] + br, SY[bk] - br * .2); ctx.quadraticCurveTo(SX[bk], SY[bk] + br * .3, SX[bk] - br, SY[bk] - br * .2); ctx.fill(); } } }
+function drawHead(ctx, S, t, reduce, line) { const hd = OJ.head, hr = .32 * KK * S_;
+  oval(ctx, SX[hd], SY[hd], hr * 1.06 + line, hr * .86 + line, 0, C.outline); oval(ctx, SX[hd], SY[hd], hr * 1.06, hr * .86, 0, C.hide); oval(ctx, SX[hd], SY[hd] + hr * .42, hr * .6, hr * .26, 0, C.bellyDark); // the throat, shadowed
+  for (let k = 0; k < 5; k++) disc(ctx, SX[hd] + (k - 2) * hr * .33, SY[hd] - hr * (.25 + .1 * (k % 2)), Math.max(1, hr * .08), k % 2 ? C.rust : C.slate); // its mottle
+  // the siphon: a brushed-steel nozzle in two brass collars, its bore glowing teal as it fires
+  const sp = OJ.siphon, nz = OJ.nozzle, jet = S[STORE.jet], w = .085 * KK * S_; ctx.lineCap = "round"; ctx.strokeStyle = C.outline; ctx.lineWidth = w * 2 + line * 2; ctx.beginPath(); ctx.moveTo(SX[sp], SY[sp]); ctx.lineTo(SX[nz], SY[nz]); ctx.stroke();
+  ctx.strokeStyle = C.steel; ctx.lineWidth = w * 2; ctx.beginPath(); ctx.moveTo(SX[sp], SY[sp]); ctx.lineTo(SX[nz], SY[nz]); ctx.stroke(); ctx.strokeStyle = C.steelLight; ctx.lineWidth = Math.max(1, w * .5); ctx.stroke();
+  for (const g of RINGS) { const x = SX[sp] + (SX[nz] - SX[sp]) * g, y = SY[sp] + (SY[nz] - SY[sp]) * g; disc(ctx, x, y, w * 1.12, C.brassDark); disc(ctx, x, y, w * .95, C.brass); disc(ctx, x - w * .3, y - w * .3, w * .3, C.brassLight); }
+  disc(ctx, SX[nz], SY[nz], w * 1.3, C.brassDark); disc(ctx, SX[nz], SY[nz], w * 1.1, C.brass); disc(ctx, SX[nz], SY[nz], w * .62, jet > .1 ? C.jet : C.outline); if (jet > .1) { ctx.globalAlpha = Math.min(1, jet) * .5; disc(ctx, SX[nz], SY[nz], w * (1.6 + jet), C.teal); ctx.globalAlpha = 1; }
+  // the eyes: large and wary, amber with a horizontal slit, a heavy brow lid slanting down toward the middle (a hunter's frown); only the side
+  // turned to the viewer shows whole
+  for (const j of EYES) { const front = DEPTH[j] >= DEPTH[hd] - .15 * KK; if (!front) continue; const er = F.eye * KK * S_, blink = reduce ? 0 : (Math.sin(t * .7 + j) > .985 ? 1 : 0), open = 1 - .9 * blink, inward = (SX[j] < SX[hd] ? 1 : -1);
+    oval(ctx, SX[j], SY[j], er * 1.28, er * 1.12, 0, C.outline); oval(ctx, SX[j], SY[j], er * 1.15, er, 0, C.hideDark);
+    oval(ctx, SX[j], SY[j] + er * .08, er * .95, er * .8 * open, 0, C.eyeRing); oval(ctx, SX[j], SY[j] + er * .08, er * .85, er * .7 * open, 0, C.eye);
+    oval(ctx, SX[j], SY[j] + er * .1, er * .78, er * .12 * open, 0, C.pupil); // the slit
+    ctx.fillStyle = C.lid; ctx.beginPath(); ctx.moveTo(SX[j] - er * 1.25, SY[j] - er * (.75 + .25 * inward)); ctx.lineTo(SX[j] + er * 1.25, SY[j] - er * (.75 - .25 * inward));
+    ctx.lineTo(SX[j] + er * 1.25, SY[j] - er * (.05 - .32 * inward)); ctx.quadraticCurveTo(SX[j], SY[j] - er * .05, SX[j] - er * 1.25, SY[j] - er * (.05 + .32 * inward)); ctx.closePath(); ctx.fill(); // the brow lid
+    ctx.strokeStyle = C.outline; ctx.lineWidth = Math.max(1, line * 1.2); ctx.beginPath(); ctx.moveTo(SX[j] - er * 1.2, SY[j] - er * (.05 + .32 * inward)); ctx.quadraticCurveTo(SX[j], SY[j] - er * .05, SX[j] + er * 1.2, SY[j] - er * (.05 - .32 * inward)); ctx.stroke();
+    disc(ctx, SX[j] - er * .35, SY[j] + er * .22, er * .09, "rgba(255,236,200,.75)"); }
+  // the beak, bared as it rears
+  const bk = OJ.beak, open = S[STORE.beak], rear = S[STORE.rear]; if (rear > .08 || open > .1) { const br = .12 * KK * S_ * (.6 + .4 * Math.max(rear, open));
+    ctx.fillStyle = C.beak; ctx.beginPath(); ctx.moveTo(SX[bk] - br, SY[bk] - br * .2); ctx.quadraticCurveTo(SX[bk], SY[bk] + br * (1 + open), SX[bk] + br, SY[bk] - br * .2); ctx.quadraticCurveTo(SX[bk], SY[bk] + br * .3, SX[bk] - br, SY[bk] - br * .2); ctx.fill(); } }
+const MOTTLE = Object.freeze([[-.45, -.35, .16, 0], [.3, -.5, .12, 1], [.5, .05, .14, 0], [-.2, .2, .1, 1], [.05, -.15, .09, 0], [-.55, .15, .11, 1], [.25, .35, .08, 0], [-.05, -.65, .1, 1]]);
 function drawMantle(ctx, S, t, reduce, line, mx, my, rx, ry, inf) {
-    oval(ctx, mx, my, rx + line * 1.5, ry + line * 1.5, 0, C.outline);
-    const g = ctx.createRadialGradient(mx - rx * .3, my - ry * .4, Math.max(1, rx * .1), mx, my, Math.max(rx, ry)); g.addColorStop(0, C.hideLight); g.addColorStop(.55, C.hide); g.addColorStop(1, C.hideDark);
-    oval(ctx, mx, my, rx, ry, 0, g);
-    // the balloon: pale gores down the swollen mantle and a sheen, stronger as it fills
-    if (inf > .05) { ctx.strokeStyle = `rgba(242,220,196,${(.35 * inf).toFixed(3)})`; ctx.lineWidth = Math.max(1, S_ * .02); for (let k = -2; k <= 2; k++) { ctx.beginPath(); ctx.ellipse(mx, my, Math.abs(k) * rx * .3 + 1, ry, 0, -Math.PI / 2, Math.PI / 2, k < 0); ctx.stroke(); }
-      oval(ctx, mx - rx * .35, my - ry * .45, rx * .28, ry * .18, -.5, `rgba(255,240,240,${(.35 * inf).toFixed(3)})`); }
-    // its markings: cream flecks and the lamps along the mantle's edge; the ivory band round its base (the vents it fills and empties by)
-    for (let k = 0; k < 7; k++) { const a = k * .9 + 1.2, px = mx + Math.cos(a) * rx * .55, py = my + Math.sin(a) * ry * .5; disc(ctx, px, py, Math.max(1, rx * .06), k % 2 ? C.bellyDark : C.hideDark); }
-    const breathe = reduce ? .8 : .6 + .4 * Math.sin(t * 1.6); for (let k = 0; k < 6; k++) { const a = Math.PI * (.15 + k * .14), px = mx + Math.cos(a) * rx * .92, py = my + Math.sin(a) * ry * .82; disc(ctx, px, py, Math.max(1, rx * .07), C.lampGlow + (.3 * breathe).toFixed(3) + ")"); disc(ctx, px, py, Math.max(1, rx * .035), C.lamp); }
-    ctx.strokeStyle = C.ivory; ctx.lineWidth = Math.max(1.5, S_ * .045); ctx.beginPath(); ctx.ellipse(mx, my + ry * .62, rx * .78, ry * .2, 0, 0, Math.PI); ctx.stroke();
-    ctx.strokeStyle = C.teal; ctx.lineWidth = Math.max(1, S_ * .015); ctx.beginPath(); ctx.ellipse(mx, my + ry * .62, rx * .78, ry * .2, 0, .2, Math.PI - .2); ctx.stroke(); }
-const NONE = Object.freeze([]), BANDS = Object.freeze([.6, .8]), RINGS = Object.freeze([.35, .7]), EYES = Object.freeze([OJ.eyeL, OJ.eyeR]);
+  oval(ctx, mx, my, rx + line * 1.5, ry + line * 1.5, 0, C.outline);
+  const g = ctx.createRadialGradient(mx - rx * .3, my - ry * .45, Math.max(1, rx * .1), mx, my, Math.max(rx, ry)); g.addColorStop(0, C.hideLight); g.addColorStop(.5, C.hide); g.addColorStop(1, C.hideDeep);
+  oval(ctx, mx, my, rx, ry, 0, g);
+  // its mottle: rust and slate blotches, dark-edged
+  ctx.globalAlpha *= .75; for (let q = 0; q < MOTTLE.length; q++) { const [u, v, r, k] = MOTTLE[q], x = mx + u * rx, y = my + v * ry, rot = q * 1.3; oval(ctx, x, y, r * rx * 1.35, r * ry * .7, rot, k ? C.slate : C.rust); oval(ctx, x + r * rx * .4, y, r * rx * .6, r * ry * .45, rot + .8, k ? C.slate : C.rust); } ctx.globalAlpha /= .75;
+  // its ridges: dark folds down the dome (the gores, when it fills, a balloon's seams), a light rim on each
+  const n = 6, w = Math.max(1, S_ * (.025 + .01 * inf)); for (let k = 1; k < n; k++) { const u = (k / n) * 2 - 1, x = mx + u * rx * .92, h = ry * Math.sqrt(1 - u * u) * .9;
+    ctx.strokeStyle = C.hideDeep; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(mx + u * rx * .3, my - ry * .92); ctx.quadraticCurveTo(x, my, mx + u * rx * .78, my + h * .75); ctx.stroke();
+    ctx.strokeStyle = `rgba(200,150,140,${(.18 + .15 * inf).toFixed(3)})`; ctx.lineWidth = Math.max(1, w * .4); ctx.beginPath(); ctx.moveTo(mx + u * rx * .3 + w, my - ry * .92); ctx.quadraticCurveTo(x + w, my, mx + u * rx * .78 + w, my + h * .75); ctx.stroke(); }
+  // warts along the crown
+  for (let k = 0; k < 9; k++) { const a = -Math.PI / 2 + (k - 4) * .28, x = mx + Math.cos(a) * rx * .7, y = my + Math.sin(a) * ry * .72; disc(ctx, x, y, Math.max(1, rx * .035), C.hideLight); }
+  if (inf > .05) oval(ctx, mx - rx * .35, my - ry * .5, rx * .22, ry * .12, -.5, `rgba(255,220,220,${(.18 * inf).toFixed(3)})`); // a dull sheen when it fills
+  const breathe = reduce ? .8 : .6 + .4 * Math.sin(t * 1.6); for (let k = 0; k < 6; k++) { const a = Math.PI * (.15 + k * .14), px = mx + Math.cos(a) * rx * .92, py = my + Math.sin(a) * ry * .82; disc(ctx, px, py, Math.max(1, rx * .06), C.lampGlow + (.25 * breathe).toFixed(3) + ")"); disc(ctx, px, py, Math.max(1, rx * .03), C.lamp); }
+  // the steel band round its base (the vents it fills and empties by), brass studs on it
+  ctx.strokeStyle = C.steelDark; ctx.lineWidth = Math.max(2, S_ * .06); ctx.beginPath(); ctx.ellipse(mx, my + ry * .62, rx * .8, ry * .2, 0, 0, Math.PI); ctx.stroke();
+  ctx.strokeStyle = C.steel; ctx.lineWidth = Math.max(1.5, S_ * .035); ctx.beginPath(); ctx.ellipse(mx, my + ry * .62, rx * .8, ry * .2, 0, 0, Math.PI); ctx.stroke();
+  for (let k = 1; k < 6; k++) { const a = k * Math.PI / 6; disc(ctx, mx + Math.cos(a) * rx * .8, my + ry * .62 + Math.sin(a) * ry * .2, Math.max(1.5, S_ * .028), C.brass); } }
+const RIVETS = Object.freeze([-.6, 0, .6]), NONE = Object.freeze([]), BANDS = Object.freeze([.6, .8]), RINGS = Object.freeze([.35, .7]), EYES = Object.freeze([OJ.eyeL, OJ.eyeR]);
 // ---------------------------------------------------------------- the creature
 const ORDER = new Float64Array(ARM_COUNT * 2 + 2);
 export function drawOctopus(ctx, e, s, now, ox = 0, oy = 0, pres = null) {

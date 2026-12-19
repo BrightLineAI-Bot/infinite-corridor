@@ -21,13 +21,13 @@ const hex = (s) => parseInt(String(s).slice(1), 16);
 const A = OCTO_ART;
 const COL = Object.freeze({ hide: hex(A.hide), hideLight: hex(A.hideLight), hideDark: hex(A.hideDark), hideDeep: hex(A.hideDeep), belly: hex(A.belly), bellyDark: hex(A.bellyDark), sucker: hex(A.sucker), suckerIn: hex(A.suckerIn),
   lamp: hex(A.lamp), ivory: hex(A.ivory), ivoryDark: hex(A.ivoryDark), gold: hex(A.gold), goldLight: hex(A.goldLight), goldDark: hex(A.goldDark), teal: hex(A.teal), eye: hex(A.eye), eyeRing: hex(A.eyeRing), pupil: hex(A.pupil), lid: hex(A.lid), beak: hex(A.beak),
-  laser: hex(A.laser), laserCore: hex(A.laserCore), jet: hex(A.jet) });
-const E_LAMP = 1, E_LASER = 2, E_HALO = 3, E_TECH = 4;
+  laser: hex(A.laser), laserCore: hex(A.laserCore), jet: hex(A.jet), rust: hex(A.rust), slate: hex(A.slate), brass: hex(A.brass), brassLight: hex(A.brassLight), brassDark: hex(A.brassDark), steel: hex(A.steel), steelLight: hex(A.steelLight), steelDark: hex(A.steelDark) });
+const E_LAMP = 1, E_LASER = 2, E_HALO = 3, E_TECH = 4, E_EYE = E_TECH; // the eyes share the tech channel's steady glow: a wary amber shine at any distance
 export const OCTO_CV = Object.freeze({
   closeViewScale: 1, turn: 6, deathMs: 2200, hitMs: 260,
   triangles: Object.freeze({ full: 4900, balanced: 2950, low: 1180 }), // its own budget, inside the beast slot's (BEAST_SLOT.triangles)
   // per tier: an arm's rings and sides, its sucker cups and lamps; the mantle's rings and sides
-  tier: Object.freeze({ full: Object.freeze({ rings: 12, seg: 9, suckers: 5, lamps: 3, mRings: 11, mSeg: 14, plates: 4 }), balanced: Object.freeze({ rings: 9, seg: 9, suckers: 3, lamps: 2, mRings: 8, mSeg: 13, plates: 3 }),
+  tier: Object.freeze({ full: Object.freeze({ rings: 12, seg: 9, suckers: 4, lamps: 2, mRings: 11, mSeg: 14, plates: 4 }), balanced: Object.freeze({ rings: 9, seg: 9, suckers: 3, lamps: 2, mRings: 8, mSeg: 13, plates: 3 }),
     low: Object.freeze({ rings: 6, seg: 7, suckers: 0, lamps: 1, mRings: 6, mSeg: 10, plates: 2 }) }),
   mantlePitch: -.35, // the mantle's long axis leans back from upright (radians)
 });
@@ -52,8 +52,9 @@ function buildArm(B, i, T, low, full) {
     sections.push({ at: [f, 0, z], rx: r, rz: r * .92, bones: bonesAt(i, f) }); }
   // the hide: crimson-violet, darker at the root and paler toward the tip, cream underneath, a ring of shade at each joint
   B.color(COL.hide).loft({ seg: T.seg, minSeg: 5, up: [0, 0, 1], caps: false, sections,
-    tone: (si, k, st) => { const g = si / (n - 1), base = g < .5 ? lerpHex(COL.hideDark, COL.hide, g / .5) : lerpHex(COL.hide, COL.hideLight, (g - .5) / .5);
-      return st < -.35 ? lerpHex(base, COL.belly, Math.min(1, (-st - .35) / .45) * .85) : st > .75 ? lerpHex(base, COL.hideDeep, .25) : base; } });
+    tone: (si, k, st) => { const g = si / (n - 1), h = hash(i * 131 + si * 17 + k * 5), base0 = g < .5 ? lerpHex(COL.hideDeep, COL.hide, g / .5) : lerpHex(COL.hide, COL.hideLight, (g - .5) / .5),
+        base = st > -.2 && h > .78 ? lerpHex(base0, h > .9 ? COL.slate : COL.rust, .55) : si % 3 === 0 ? lerpHex(base0, COL.hideDeep, .3) : base0; // rust and slate mottle; a dark ring every third
+      return st < -.35 ? lerpHex(base, COL.bellyDark, Math.min(1, (-st - .35) / .45) * .8) : st > .75 ? lerpHex(base, COL.hideDeep, .3) : base; } });
   // the sucker cups down the underside, shrinking toward the tip (each bone-local: under the arm, -u)
   for (let j = 0; j < T.suckers; j++) { const f = ARM_LEN * (.1 + .72 * j / Math.max(1, T.suckers - 1)), r = radiusAt(f), [ba] = bonesAt(i, f), bo = BI[ba] * 3, bw = OCTO_SKELETON.bindWorld;
     for (const side of SIDES) B.bone(ba).color(COL.sucker).ellipsoid({ at: [f - bw[bo], side * r * .32, -r * .86], radius: [r * .34, r * .34, r * .16], F: [1, 0, 0], U: [0, 0, -1], rings: 2, seg: full ? 6 : 5 }); }
@@ -62,13 +63,14 @@ function buildArm(B, i, T, low, full) {
     B.bone(ba).color(COL.lamp, E_LAMP).ellipsoid({ at: [f - bw[bo], 0, r * .9], radius: [r * .22, r * .22, r * .14], rings: 2, seg: 5 }); }
   // the gold sucker plates (arms 1 and 6): pale gold scales across its back, a bright edge, a glowing stud (channel 4)
   if (plated) for (let j = 0; j < T.plates; j++) { const f = ARM_LEN * (.28 + .6 * j / Math.max(1, T.plates - 1)), r = radiusAt(f), [ba] = bonesAt(i, f), bo = BI[ba] * 3, bw = OCTO_SKELETON.bindWorld;
-    B.bone(ba).color(COL.gold).box({ at: [f - bw[bo], 0, r * .78], size: [r * .55, r * .95, r * .22], bevel: low ? 0 : .3, taper: .85 });
-    if (!low) B.color(COL.goldLight).box({ at: [f - bw[bo] + r * .2, 0, r * .98], size: [r * .12, r * .8, r * .05], bevel: 0 });
-    B.color(COL.teal, E_TECH).ellipsoid({ at: [f - bw[bo], 0, r * 1.02], radius: [r * .14, r * .14, r * .08], rings: 2, seg: 5 }); }
+    B.bone(ba).color(COL.brassDark).ellipsoid({ at: [f - bw[bo], 0, r * .72], radius: [r * .62, r * .82, r * .3], rings: low ? 2 : 3, seg: low ? 6 : 9 }); // a brass scale over the suckers' back
+    B.color(COL.brass).ellipsoid({ at: [f - bw[bo] + r * .05, 0, r * .8], radius: [r * .52, r * .7, r * .26], rings: 2, seg: low ? 6 : 8 });
+    if (!low) for (const side of SIDES) B.color(COL.steel).ellipsoid({ at: [f - bw[bo] - r * .2, side * r * .5, r * .98], radius: [r * .09, r * .09, r * .07], rings: 2, seg: 5 }); // its rivets
+    B.color(COL.teal, E_TECH).ellipsoid({ at: [f - bw[bo], 0, r * 1.06], radius: [r * .14, r * .14, r * .08], rings: 2, seg: 5 }); }
   // the laser arm: an ivory sleeve over its outer half, an amber strip along it (channel 2)
   if (laser) for (let k = 2; k < 4; k++) { const b = `a${i}s${k}`, r0 = radiusAt(CUM[k]), r1 = radiusAt(CUM[k] + SEG[k]);
-    B.bone(b).color(COL.ivory).lathe({ at: [.01, 0, 0], F: [1, 0, 0], seg: low ? 6 : 9, rings: [[0, r0 * 1.12], [SEG[k] * .45, (r0 + r1) * .6], [SEG[k] * .9, r1 * 1.18]], caps: false });
-    if (!low) B.color(COL.ivoryDark).lathe({ at: [SEG[k] * .9, 0, 0], F: [1, 0, 0], seg: 8, rings: [[0, r1 * 1.25], [.02, r1 * 1.25]], caps: false });
+    B.bone(b).color(COL.steel).lathe({ at: [.01, 0, 0], F: [1, 0, 0], seg: low ? 6 : 9, rings: [[0, r0 * 1.12], [SEG[k] * .45, (r0 + r1) * .6], [SEG[k] * .9, r1 * 1.18]], caps: false });
+    B.color(COL.brass).lathe({ at: [SEG[k] * .86, 0, 0], F: [1, 0, 0], seg: low ? 6 : 9, rings: [[0, r1 * 1.4], [.035, r1 * 1.4]], caps: false }); // a brass collar
     B.color(COL.laser, E_LASER).box({ at: [SEG[k] * .45, 0, (r0 + r1) * .58], size: [SEG[k] * .4, r0 * .16, r0 * .06], bevel: 0 }); }
 }
 const SIDES = Object.freeze([-1, 1]);
@@ -78,32 +80,37 @@ function buildBody(B, T, low, full) {
   for (let j = 0; j < n; j++) { const g = j / (n - 1), u = -mr[2] * .55 + mr[2] * 1.55 * g, prof = j === n - 1 ? 0 : g < .42 ? .8 + .2 * Math.sin(g / .42 * Math.PI / 2) : Math.sqrt(Math.max(0, 1 - ((g - .42) / .58) ** 2)) * (1 - .06 * (g - .42)); // a round dome over a full belly
     sections.push({ at: [0, 0, u], rx: mr[1] * prof, rz: mr[0] * prof, bones: ["mantle", "mantle", 0] }); }
   B.color(COL.hide).loft({ seg: T.mSeg, minSeg: 8, up: [1, 0, 0], caps: false, sections,
-    tone: (si, k, st) => { const g = si / (n - 1), mot = hash(si * 31 + k * 7) > .82 ? .35 : 0, base = lerpHex(lerpHex(COL.hide, COL.hideLight, .35 * (1 - Math.abs(g - .55) * 2)), COL.hideDark, mot);
-      const gore = k % Math.max(3, Math.round(T.mSeg / 6)) === 0 && g > .3 && g < .95; // the pale gores down the dome (a balloon's seams)
-      return gore ? lerpHex(base, COL.belly, .45) : st < -.55 && g < .45 ? lerpHex(base, COL.belly, .6) : st > .6 ? lerpHex(base, COL.hideDark, .3) : base; } });
+    tone: (si, k, st) => { const g = si / (n - 1), h = hash(si * 31 + k * 7), mot = h > .8 ? (h > .91 ? COL.slate : COL.rust) : 0, base0 = lerpHex(COL.hide, COL.hideLight, .3 * (1 - Math.abs(g - .55) * 2)), base = mot ? lerpHex(base0, mot, .6) : base0;
+      const ridge = k % Math.max(3, Math.round(T.mSeg / 6)) === 0 && g > .25 && g < .95; // the ridges down the dome (a balloon's seams as it fills), deep-shadowed
+      return ridge ? COL.hideDeep : (k + 1) % Math.max(3, Math.round(T.mSeg / 6)) === 0 && g > .25 ? lerpHex(base, COL.hideLight, .25) : st < -.55 && g < .45 ? lerpHex(base, COL.bellyDark, .6) : st > .6 ? lerpHex(base, COL.hideDark, .35) : base; } });
+  if (!low) for (let j = 0; j < (full ? 10 : 6); j++) { const a = hash(j * 7 + 3) * Math.PI * 2, uu = mr[2] * (.2 + .6 * hash(j * 11 + 1)), rr = Math.sqrt(Math.max(0, 1 - ((uu / mr[2] / 1.0 - .2) / .9) ** 2)) * .97; // warts on the dome
+    B.bone("mantle").color(COL.hideLight).ellipsoid({ at: [Math.cos(a) * mr[0] * rr, Math.sin(a) * mr[1] * rr, uu], radius: [.04, .04, .03], rings: 2, seg: 5 }); }
   const lamps = low ? 4 : 8; for (let j = 0; j < lamps; j++) { const a = (j / lamps) * Math.PI * 2, u = -mr[2] * .1;
     B.bone("mantle").color(COL.lamp, E_LAMP).ellipsoid({ at: [Math.cos(a) * mr[0] * .93, Math.sin(a) * mr[1] * .93, u], radius: [.035, .035, .035], rings: 2, seg: 5 }); }
-  B.bone("mantle").color(COL.ivory).lathe({ at: [0, 0, -mr[2] * .42], F: [0, 0, 1], seg: low ? 10 : 16, rings: [[0, mr[1] * .78], [.05, mr[1] * .8], [.08, mr[1] * .74]], caps: false, rs: mr[0] / mr[1] });
-  if (!low) B.color(COL.teal, E_TECH).lathe({ at: [0, 0, -mr[2] * .36], F: [0, 0, 1], seg: 16, rings: [[0, mr[1] * .81], [.012, mr[1] * .81]], caps: false, rs: mr[0] / mr[1] });
+  B.bone("mantle").color(COL.steel).lathe({ at: [0, 0, -mr[2] * .42], F: [0, 0, 1], seg: low ? 10 : 16, rings: [[0, mr[1] * .78], [.05, mr[1] * .8], [.08, mr[1] * .74]], caps: false, rs: mr[0] / mr[1] });
+  if (!low) B.color(COL.brass).lathe({ at: [0, 0, -mr[2] * .36], F: [0, 0, 1], seg: 16, rings: [[0, mr[1] * .81], [.012, mr[1] * .81]], caps: false, rs: mr[0] / mr[1] });
   // the head: a broad dome under the mantle, cream throat, heavy brows over the eyes
   B.bone("head").color(COL.hide).ellipsoid({ at: [0, 0, 0], radius: [.3, .33, .25], rings: low ? 4 : 6, seg: low ? 8 : 12 });
-  B.color(COL.belly).ellipsoid({ at: [.06, 0, -.09], radius: [.24, .26, .14], rings: low ? 3 : 4, seg: low ? 8 : 11 });
+  B.color(COL.bellyDark).ellipsoid({ at: [.06, 0, -.11], radius: [.2, .22, .1], rings: low ? 3 : 4, seg: low ? 8 : 11 });
   if (!low) for (const s of SIDES) B.color(COL.hideDark).ellipsoid({ at: [.12, s * .2, .15], radius: [.1, .09, .05], F: [1, 0, .2], rings: 3, seg: 7 });
   // the web: the skin between the arms' roots, a dark skirt under the head
   B.bone("head").color(COL.hideDark).lathe({ at: [0, 0, -.2], F: [0, 0, 1], seg: low ? 8 : 16, rings: [[0, .55], [.05, .5], [.13, .34], [.18, .2]], caps: false });
   // the eyes: golden, a dark bar pupil, a heavy lid over each (bone-local: the eye looks along +f)
-  for (const nm of EYE_BONES) { B.bone(nm).color(COL.lid).ellipsoid({ at: [-.01, 0, .01], radius: [.14, .14, .14], rings: 3, seg: low ? 7 : 10 });
-    B.color(COL.eye).ellipsoid({ at: [.05, 0, 0], radius: [.1, .12, .11], rings: 3, seg: low ? 7 : 10 }); B.color(COL.pupil).ellipsoid({ at: [.14, 0, 0], radius: [.014, .085, .024], rings: 2, seg: 6 });
-    if (!low) { B.color(COL.lid).ellipsoid({ at: [.04, 0, .075], radius: [.11, .13, .055], F: [1, 0, -.3], rings: 2, seg: 8 }); B.color(0xfff4d8).ellipsoid({ at: [.13, -.04, .04], radius: [.012, .018, .018], rings: 2, seg: 5 }); } }
+  // the eyes: large and wary, amber, a horizontal slit, a heavy brow lid down over the top half (bone-local: the eye looks along +f)
+  for (const nm of EYE_BONES) { B.bone(nm).color(COL.hideDeep).ellipsoid({ at: [-.02, 0, .01], radius: [.17, .17, .17], rings: 3, seg: low ? 7 : 10 });
+    B.color(COL.eye, E_EYE).ellipsoid({ at: [.08, 0, -.02], radius: [.12, .15, .12], rings: 3, seg: low ? 7 : 10 }); B.color(COL.pupil).ellipsoid({ at: [.19, 0, -.03], radius: [.014, .115, .013], rings: 2, seg: 6 }); // the slit
+    B.color(COL.lid).ellipsoid({ at: [.07, 0, .085], radius: [.15, .175, .06], F: [1, 0, -.4], rings: 2, seg: low ? 6 : 9 }); if (!low) B.color(0xfff0d0).ellipsoid({ at: [.16, -.05, .0], radius: [.01, .016, .016], rings: 2, seg: 5 }); }
   // the siphon: an ivory nozzle along +f, teal rings (channel 4), a dark bore
-  B.bone("siphon").color(COL.ivory).lathe({ at: [0, 0, 0], F: [1, 0, 0], seg: low ? 7 : 11, rings: [[0, .085], [.1, .07], [.2, .062], [.24, .078], [.25, .05]], caps: false });
-  for (const at of RING_AT) B.color(COL.teal, E_TECH).lathe({ at: [at, 0, 0], F: [1, 0, 0], seg: low ? 7 : 11, rings: [[0, .074], [.018, .074]], caps: false });
-  B.color(COL.hideDeep).ellipsoid({ at: [.245, 0, 0], radius: [.01, .045, .045], rings: 2, seg: 7 });
+  B.bone("siphon").color(COL.steel).lathe({ at: [0, 0, 0], F: [1, 0, 0], seg: low ? 7 : 11, rings: [[0, .1], [.1, .085], [.2, .078], [.25, .1], [.28, .07]], caps: false });
+  for (const at of RING_AT) B.color(COL.brass).lathe({ at: [at, 0, 0], F: [1, 0, 0], seg: low ? 7 : 11, rings: [[0, .1], [.03, .1]], caps: false }); // brass collars
+  B.color(COL.teal, E_TECH).ellipsoid({ at: [.27, 0, 0], radius: [.01, .055, .055], rings: 2, seg: 8 }); // the bore's glow
   // the beak: a dark hooked beak at the hub of the arms
   B.bone("beak").color(COL.beak).ellipsoid({ at: [0, 0, 0], radius: [.09, .07, .06], rings: 3, seg: 7 }); if (!low) B.color(COL.beak).box({ at: [.08, 0, -.02], size: [.06, .035, .03], bevel: 0, taper: .3, F: [1, 0, -.6] });
   // the laser lens at the laser arm's tip: an ivory housing round an amber lamp-glass lens (channel 2)
-  B.bone("lens").color(COL.ivoryDark).lathe({ at: [-.04, 0, 0], F: [1, 0, 0], seg: low ? 7 : 10, rings: [[0, .03], [.04, .055], [.07, .05]], caps: false });
-  B.color(COL.laser, E_LASER).ellipsoid({ at: [.06, 0, 0], radius: [.025, .04, .04], rings: 2, seg: 8 }); B.color(COL.laserCore, E_LASER).ellipsoid({ at: [.08, 0, 0], radius: [.01, .02, .02], rings: 2, seg: 6 });
+  // a brass housing round a steel barrel and the amber glass: big enough to read at the camera's distance
+  B.bone("lens").color(COL.steelDark).lathe({ at: [-.08, 0, 0], F: [1, 0, 0], seg: low ? 7 : 11, rings: [[0, .04], [.05, .07], [.1, .075]], caps: false });
+  B.color(COL.brass).lathe({ at: [.02, 0, 0], F: [1, 0, 0], seg: low ? 7 : 11, rings: [[0, .1], [.03, .11], [.06, .1], [.07, .07]], caps: false });
+  B.color(COL.laser, E_LASER).ellipsoid({ at: [.08, 0, 0], radius: [.025, .065, .065], rings: 2, seg: 9 }); B.color(COL.laserCore, E_LASER).ellipsoid({ at: [.1, 0, 0], radius: [.01, .03, .03], rings: 2, seg: 6 });
 }
 const EYE_BONES = Object.freeze(["eyeL", "eyeR"]), RING_AT = Object.freeze([.06, .15]);
 // The halos (channel 3, two-sided and dithered; after mark(): drawn only while one shows): the jet's cone, the lens's flare.
