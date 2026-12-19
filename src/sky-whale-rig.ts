@@ -5,25 +5,36 @@
 // sky-whale.ts lays its bones on them. Pure; scratch objects are reused (no allocation per frame).
 import { whaleHeading } from "./sky-whale-moves.ts";
 
-// The hull's sections, tail to nose: [f, half width, half height, centre height]. A plump whale whose back is a gas envelope: a blunt
-// rounded head (the forehead high, the jaw low), the widest girth over the bay, tapering to a narrow tail stock and the fluke's root.
+// Its form (Tim, 2026-12-18): a long airship hull that is also a whale. The BODY: sections tail to nose, [f, half width, half height,
+// centre height]. A long, near-cylindrical hull (its sides run flat and level for most of its length), a rounded bullet nose where every
+// gore meets at one point, and a tail stock narrowing to the fluke. The upper hull is the gasbag: alternating gores (ribs) radiating
+// from the nose point back to `envelopeEnd`, above the `envelopeLow` line (the sine of its ring angle); below that line it is whale
+// (slate hide, a cream belly cut by long grooves) and a pewter harness belt runs along the seam. No mouth: the bomb bay under its belly
+// is the nearest thing it has to one (Tim: "how it eats stays a mystery"). Fittings: a gondola keel faired into the belly with
+// clamshell bay doors, rocket racks either side of it, two gun sponsons on the flanks, long flippers with a ducted fan at each tip.
 export const WHALE_SECTIONS = Object.freeze([
-  [-2.62, .12, .1, .08], [-2.4, .24, .2, .06], [-2.1, .42, .36, .04], [-1.7, .68, .6, .02], [-1.2, .95, .88, 0], [-.6, 1.14, 1.08, 0], [0, 1.24, 1.18, 0],
-  [.6, 1.26, 1.2, .02], [1.2, 1.2, 1.14, .04], [1.75, 1.06, 1.02, .02], [2.2, .86, .86, -.04], [2.52, .6, .62, -.08], [2.72, .3, .36, -.12], [2.8, .02, .04, -.14],
+  [-3.22, .06, .06, .1], [-3.0, .16, .15, .09], [-2.62, .34, .32, .06], [-2.12, .6, .57, .03], [-1.56, .83, .79, .01], [-.96, .94, .89, 0], [-.2, .98, .92, 0],
+  [.6, .99, .93, 0], [1.4, .98, .93, .01], [2.0, .94, .9, .02], [2.46, .84, .82, .02], [2.82, .67, .66, .02], [3.06, .44, .44, .02], [3.2, .17, .17, .02], [3.25, .02, .02, .02],
 ].map((q) => Object.freeze(q)));
-// Where the parts sit (body frame): the eye (low on the head, heavy-lidded), the jaw's hinge and its tip, the bay's gondola keel under
-// the girth, the pectoral fins' roots and tips (a ducted fan at each tip), the fluke's root and half span, the two tail guns, the four
-// gasbag panels along the back (each burst one torn open), the blowhole.
+// The gores lie on the body itself (no separate envelope any more): the same table (sky-whale-render.ts and the Close View read it).
+export const ENVELOPE_SECTIONS = WHALE_SECTIONS;
+// Where the parts sit (body frame): the eye (big, on the side of the nose below the gores, heavy-lidded), the gondola keel faired into
+// the belly and its bay, the long pectoral flippers (a ducted fan at each tip), the broad fluke, the gun sponsons on the flanks (their
+// barrels stowed pointing forward along the hull), the rocket racks, the rigging girths, the three gasbag panels along the crown (each
+// burst one torn open), the valve on the crown near the nose.
 export const WHALE_MARKS = Object.freeze({
-  eye: Object.freeze([1.95, .84, -.3]), jawHinge: Object.freeze([1.3, 0, -.5]), jawTip: Object.freeze([2.74, 0, -.32]),
-  keel: Object.freeze({ f0: -1.05, f1: 1.15, u: -1.18, half: .36, depth: .3 }), bay: Object.freeze({ f0: -.55, f1: .75, half: .3 }),
-  finRoot: Object.freeze([1.05, .95, -.55]), finTip: Object.freeze([.3, 2.05, -.85]), fan: .26,
-  fluke: Object.freeze({ f: -2.58, span: 1.35, chord: .55 }), gun: Object.freeze([-2.0, .56, .2]), gunLen: .55,
-  panels: Object.freeze([1.25, .15, -.95]), blowhole: Object.freeze([1.85, 0, 1]),
-  rail: .3, // the pewter rail along each flank: the height (share of the half height) where the envelope meets the hide
+  eye: Object.freeze([2.22, .74, -.44]), eyeSize: .27,
+  keel: Object.freeze({ f0: -1.45, f1: 1.25, u: -.78, half: .34, depth: .22 }), bay: Object.freeze({ f0: -.55, f1: .55, half: .24 }),
+  finRoot: Object.freeze([1.15, .86, -.46]), finTip: Object.freeze([-.05, 2.55, -1.0]), fan: .3,
+  fluke: Object.freeze({ f: -3.08, span: 2.0, chord: .74 }), gun: Object.freeze([-.55, 1.0, .06]), gunLen: .95,
+  racks: Object.freeze({ f0: -.15, f1: 1.0, r: .66, u: -.76, n: 3 }), straps: Object.freeze([-1.7, -.6, .5, 1.6]),
+  panels: Object.freeze([1.0, .1, -.9]), blowhole: Object.freeze([2.5, 0, .82]),
+  rail: .02, // the harness belt along each flank, on the seam where gores meet hide: the height (share of the half height) it runs at
+  envelopeLow: .02, // the gores' lower edge (the sine of the ring angle): above it gasbag, below it whale
+  envelopeEnd: -2.4, // the gores run from the nose back to here; behind it the tail stock is all whale
 });
 // The pose for drawing (never game state): the rig's numbers, filled by whalePose.
-export function createWhalePose() { return { x: 0, y: 0, alt: 0, yaw: 0, cy: 1, sy: 0, pitch: 0, roll: 0, bend: 0, fluke: 0, bay: 0, cradle: 0, gun: 0, gunAim: 0, fire: 0, jaw: 0, eye: 1, fans: 0, panels: 0, dead: 0, cp: 1, sp: 0, cr: 1, sr: 0, cb: 1, sb: 0, scale: 1 }; }
+export function createWhalePose() { return { x: 0, y: 0, alt: 0, yaw: 0, cy: 1, sy: 0, pitch: 0, roll: 0, bend: 0, fluke: 0, bay: 0, cradle: 0, gun: 0, gunAim: 0, fire: 0, eye: 1, fans: 0, panels: 0, dead: 0, cp: 1, sp: 0, cr: 1, sr: 0, cb: 1, sb: 0, scale: 1 }; }
 const clamp01 = (v) => { v = Number(v) || 0; return v < 0 ? 0 : v > 1 ? 1 : v; };
 // A slow, heavy blink now and then (every few seconds, its own rhythm): the lid comes down and lifts again.
 export const WHALE_BLINK = Object.freeze({ every: 4.7, shut: .22 });
@@ -35,7 +46,7 @@ export function whalePose(e, t, deathK, P, scale = 1) {
   P.alt = Math.max(0, Number(e.whaleAlt) || 0); P.pitch = (Number(e.whalePitch) || 0) + deathK * .22; P.roll = (Number(e.whaleBank) || 0) * .8 + (Number(e.whaleList) || 0) + deathK * .3;
   const tail = still ? 0 : Number(e.whaleTail) || 0; P.fluke = Math.sin(tail) * (.46 - deathK * .36); P.bend = Math.sin(tail - .7) * .1;
   P.bay = clamp01(e.whaleBay); P.cradle = clamp01(e.whaleCradle); P.gun = clamp01(e.whaleGun); P.gunAim = Number.isFinite(e.whaleGunAim) && P.gun > .05 ? e.whaleGunAim : yaw + Math.PI; P.fire = clamp01(e.whaleFire);
-  P.jaw = clamp01(e.whaleJaw); P.eye = e.dead ? .08 : clamp01(e.whaleEye ?? 1) * (still ? 1 : blink(t, Number(e.whaleHomeX) || 0)); P.fans = still ? .3 : Number(e.whaleFans) || 0; P.panels = Math.max(0, Math.min(WHALE_MARKS.panels.length, Math.floor(Number(e.whalePanels) || 0))); P.dead = deathK;
+  P.eye = e.dead ? .08 : clamp01(e.whaleEye ?? 1) * (still ? 1 : blink(t, Number(e.whaleHomeX) || 0)); P.fans = still ? .3 : Number(e.whaleFans) || 0; P.panels = Math.max(0, Math.min(WHALE_MARKS.panels.length, Math.floor(Number(e.whalePanels) || 0))); P.dead = deathK;
   P.cp = Math.cos(P.pitch); P.sp = Math.sin(P.pitch); P.cr = Math.cos(P.roll); P.sr = Math.sin(P.roll); P.cb = Math.cos(P.bend); P.sb = Math.sin(P.bend);
   return P;
 }
@@ -57,9 +68,9 @@ export function bodyDir(P, f, r, u, out) {
 }
 // The shadow on the ground: wider and fainter the higher it flies.
 export const WHALE_SHADOW = Object.freeze({ base: .95, grow: .14, alpha: .42, fade: .07 });
-// The section half sizes at `f` (linear between the sections), into `out` { rr, ru, uc }.
-export function sectionAt(f, out) {
-  const W = WHALE_SECTIONS; if (f <= W[0][0]) { out.rr = W[0][1]; out.ru = W[0][2]; out.uc = W[0][3]; return out; }
+// The section half sizes at `f` (linear between the sections), into `out` { rr, ru, uc }; `table` the body's by default.
+export function sectionAt(f, out, table = WHALE_SECTIONS) {
+  const W = table; if (f <= W[0][0]) { out.rr = W[0][1]; out.ru = W[0][2]; out.uc = W[0][3]; return out; }
   for (let i = 1; i < W.length; i++) if (f <= W[i][0]) { const a = W[i - 1], b = W[i], k = (f - a[0]) / (b[0] - a[0]); out.rr = a[1] + (b[1] - a[1]) * k; out.ru = a[2] + (b[2] - a[2]) * k; out.uc = a[3] + (b[3] - a[3]) * k; return out; }
   const L = W[W.length - 1]; out.rr = L[1]; out.ru = L[2]; out.uc = L[3]; return out;
 }

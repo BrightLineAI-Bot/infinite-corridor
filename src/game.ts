@@ -2830,7 +2830,7 @@ export function updateEffects(effects, enemies, dt, onDefeat = () => {}, damageF
       for (const e of enemies) {
         if (fx.only && !fx.only.includes(e)) continue; // great-sweep.ts: a swing's blow lands only on the foes its blade crossed
         if (
-          e.dead || e.untargetable || unharmablePerson(e) /* Tim (2026-11-20): no pulse, blast, punch or field of the Wayfarer's touches a person */ || e.farBelow /* VERTICAL_SEPARATION */ ||
+          e.dead || e.untargetable || unharmablePerson(e) /* Tim (2026-11-20): no pulse, blast, punch or field of the Wayfarer's touches a person */ || e.farBelow /* VERTICAL_SEPARATION */ || (fx.brawler && skyWhaleOutOfReach(e)) /* a brawler's blow (Hammerfall, its clap, a punch, the Great Sweep) does not reach Thunderbelly high in the sky */ ||
           (fx.clap ? !hammerClapCatches(fx, e.x + 0.5, e.y + 0.45, Math.max(0, enemyBodyRadius(e) - 0.38)) || (admits && !admits(fx, e)) /* the awakened Hammerfall's clap: the rectangle between its closing lines (brawler-spells.ts HAMMER_CLAP) */ :
           Math.hypot(e.x + 0.5 - fx.x, e.y + 0.45 - fx.y) >
             fx.radius + Math.max(0, enemyBodyRadius(e) - 0.38) || (admits && Number.isFinite(fx.reachX) && !admits(fx, e)) /* a punch: never past a wall (game.ts fistReaches) */)
@@ -5796,6 +5796,7 @@ export class Game {
   // release; a roll never is); "ring" the rings' ice: physical, the full hit route but not melee (glyphs, on-hit Echoes), the
   // freeze laid by atlas-stone.ts; "plain" the moon, its shards and meteors: a plain physical blow (no on-hit, nothing chains).
   atlasBlow(e, amount, now, kind, stun = 0, x = e.x + .5, y = e.y + .45, knock = 0) {
+    if (skyWhaleOutOfReach(e)) return 0; // Thunderbelly high in the sky: a weapon's blow (its art, its rings, its echo) does not reach it; shots and spells do
     if (!e || e.dead || e.untargetable || unharmablePerson(e) || !(amount > 0)) return 0;
     if (kind === "roll" || kind === "nuke") {
       const K = this.weaponArts, rr = K ? K.rr : 0, C = this.atlas?.consume; if (K) K.rr = kind === "nuke" ? Number(C?.rr) || 0 : 0;
@@ -5838,11 +5839,13 @@ export class Game {
   // A slam's (or Impact Crater's) physical blow: artBlow (the weapon's glyphs, on-hit Echoes, the stagger; never a knock on a foe
   // that holds its ground). Rapid Reload's charged release is only Impact Crater's (`crater`).
   hammerBlow(e, amount, now, stun = 0, x = e.x + .5, y = e.y + .45, knock = 0, crater = false) {
+    if (skyWhaleOutOfReach(e)) return 0; // Thunderbelly high in the sky: a weapon's blow (its art, its rings, its echo) does not reach it; shots and spells do
     const K = this.weaponArts, rr = K ? K.rr : 0; if (K && !crater) K.rr = 0;
     try { const a = this.artBlow(e, amount, now, stun, x, y, knock); if (a > 0) noteHammerHit(this); return a; } finally { if (K) K.rr = rr; }
   }
   // An Echo afterimage's copy of the slam: no new hit (no on-hit Echoes, no stagger), the Echo glyphs' own rules (echoTakenScale).
   hammerEcho(e, amount, now, x = e.x + .5, y = e.y + .45) {
+    if (skyWhaleOutOfReach(e)) return 0; // Thunderbelly high in the sky: a weapon's blow (its art, its rings, its echo) does not reach it; shots and spells do
     if (!e || e.dead || e.untargetable || unharmablePerson(e) || !(amount > 0)) return 0;
     alertEnemy(e); const g = this.glyphLoadout("melee"); if (this.scatterCheck(e, true, glyphsReachSwarm(g), now)) return 0;
     const dealt = glyphDamage(g, e, amount, { echo: true }, now), before = Math.max(0, e.hp); e.hp -= wayfarerDamage(dealt * echoTakenScale(e, now));
@@ -5865,6 +5868,7 @@ export class Game {
   // Stone's rings: through novaProc (its own icd and budget, SKY_HAMMER.pulse) the glyphs as Echo strikes and the on-hit Echoes,
   // a source that is not melee.
   hammerNova(e, amount, now, stun = 0, x = this.player.x + .5, y = this.player.y + .45) {
+    if (skyWhaleOutOfReach(e)) return 0; // Thunderbelly high in the sky: a weapon's blow (its art, its rings, its echo) does not reach it; shots and spells do
     const actual = this.hammerMagic(e, amount, now, stun);
     if (actual > 0 && novaProc(this, e, now)) { const glyphs = this.glyphLoadout("melee"); glyphHit(this.glyphWorld(now), glyphs, e, actual, { echo: true, origin: { x, y } }); this.landHit(e, actual, now, (this._hammerNovaSrc ||= { glyphHost: "melee", hammerNova: true })); }
     return actual;
@@ -5944,6 +5948,7 @@ export class Game {
   // (the foe's damage-taken multiple, no on-hit procs), as the mite's bite does.
   striderPower() { const tool = this.save.activeWeaponSlot === "secondary" && this.save.equipment?.secondary; return (STRIDER_RIG.power.base + (tool ? this.toolBonus("melee") : this.weaponBonus())) * this.glyphLoadout("melee").mods.damage * (1 + armorGlyphBonus(this.save).attackDamage); }
   striderBlow(e, amount, now = this.lastUpdateNow || 0) {
+    if (skyWhaleOutOfReach(e)) return 0; // Thunderbelly high in the sky: a weapon's blow (its art, its rings, its echo) does not reach it; shots and spells do
     if (!this.miteFoeOk(e) || !(amount > 0)) return 0; alertEnemy(e); const before = Math.max(0, e.hp);
     e.hp -= wayfarerDamage(amount * vulnScale(e, now)); const actual = Math.max(0, before - Math.max(0, e.hp)); this.astralPlayerHit(e, actual); e.hitFlash = Math.max(e.hitFlash || 0, .08);
     striderNoteOwn(this, actual); // not counted in the damage rate the rig reads
@@ -11113,6 +11118,7 @@ export class Game {
   // as an Echo's (no new hit, no stagger; echoTakenScale), as the hammer's afterimages (hammerEcho).
   whipCrackFoe(e) { return this.miteFoeOk(e) && this.whipLashFoe(e); }
   whipCrackBlow(e, amount, now, x, y, echo = false) {
+    if (skyWhaleOutOfReach(e)) return 0; // Thunderbelly high in the sky: a weapon's blow (its art, its rings, its echo) does not reach it; shots and spells do
     if (!e || e.dead || e.untargetable || unharmablePerson(e) || !(amount > 0)) return 0;
     if (!echo) { const K = this.weaponArts, rr = K ? K.rr : 0; if (K) K.rr = 0; try { return this.artBlow(e, amount, now, DRIVERS_WHIP.crack.stun, x, y, 0); } finally { if (K) K.rr = rr; } }
     alertEnemy(e); const g = this.glyphLoadout("melee"); if (this.scatterCheck(e, true, glyphsReachSwarm(g), now)) return 0;
@@ -11162,6 +11168,7 @@ export class Game {
   }
   // One blow of a hand, a slam tick or a burst: magic, carrying the weapon's glyphs, through the Wayfarer's damage scale.
   quandrixBlow(e, amount, now, stun = 0, x = e.x + .5, y = e.y + .45) {
+    if (skyWhaleOutOfReach(e)) return 0; // Thunderbelly high in the sky: a weapon's blow (its art, its rings, its echo) does not reach it; shots and spells do
     if (!e || e.dead || e.untargetable || !(amount > 0)) return 0;
     alertEnemy(e); const glyphs = this.glyphLoadout("melee"), dealt = glyphDamage(glyphs, e, amount, { echo: false }, now), hpBefore = Math.max(0, e.hp);
     e.hp -= wayfarerDamage(dealt); const actual = Math.max(0, hpBefore - Math.max(0, e.hp));
@@ -11210,6 +11217,7 @@ export class Game {
   moonbeamEchoPlan() { const plan = echoPlan(this.glyphLoadout("melee")); return plan && { ...plan, delay: (Number(plan.delay) || 0) / 1000, copies: plan.copies.map((c) => ({ ...c, delay: (Number(c.delay) || 0) / 1000 })) }; }
   moonbeamClone(now) { return this.quandrixClone(now); }
   moonbeamBlow(e, amount, now, context = {}) {
+    if (skyWhaleOutOfReach(e)) return 0; // Thunderbelly high in the sky: a weapon's blow (its art, its rings, its echo) does not reach it; shots and spells do
     if (!this.moonbeamEligible(e) || !(amount > 0)) return 0;
     // Power belongs to the accepted Moonbeam action. A swapped-in weapon cannot lend it its glyphs or on-hit effects.
     const dealt = Math.max(1, Math.round(amount * vulnScale(e, now))), before = Math.max(0, e.hp);
@@ -11265,6 +11273,7 @@ export class Game {
   // Storm Hands (benders-gourd.ts GOURD_STORM; with the Cloudfront worn): while on, the blow deals its `share` more as lightning;
   // a landed blow on a foe the Cloudfront electrified starts or refreshes it (never an Echo copy or the clone's fist).
   gourdBlow(e, amount, now, stun = 0, x = e.x + .5, y = e.y + .45, o = null) {
+    if (skyWhaleOutOfReach(e)) return 0; // Thunderbelly high in the sky: a weapon's blow (its art, its rings, its echo) does not reach it; shots and spells do
     if (!e || e.dead || e.untargetable || unharmablePerson(e) || !(amount > 0) || !this.miteFoeOk(e)) return 0;
     const echo = !!o?.echo, tick = !!o?.tick, add = o?.imbue ? this.imbueBonus(now) : 0, storm = 1 + gourdStormShare(this, now);
     alertEnemy(e); const glyphs = this.glyphLoadout("melee"), dealt = glyphDamage(glyphs, e, (amount * storm + add) * vulnScale(e, now), { echo }, now), before = Math.max(0, e.hp);
@@ -11339,6 +11348,7 @@ export class Game {
   bladeVisual(kind, now) { const p = this.player; this.cancelConsumeVisual("attack"); p.attackUntil = Math.max(p.attackUntil || 0, now + 360); const v = stampAttackVisual(p, "melee", 360, this.save.lastAim); if (v) { v.weaponKind = "trephining-blade"; v.bladeRitual = String(kind || ""); } }
   // One blow of the blade's own effects (physical): crescents, veins, Heartstring (`proc`: the weapon's glyphs and on-hit), bleeds and vein ticks (not).
   bladeBlow(e, amount, now, context = {}) {
+    if (skyWhaleOutOfReach(e)) return 0; // Thunderbelly high in the sky: a weapon's blow (its art, its rings, its echo) does not reach it; shots and spells do
     if (!e || e.dead || e.untargetable || unharmablePerson(e) || !(amount > 0)) return 0;
     const proc = context.proc === true, glyphs = this.glyphLoadout("melee"), before = Math.max(0, e.hp);
     const dealt = Math.max(1, Math.round(proc ? glyphDamage(glyphs, e, amount * vulnScale(e, now), {}, now) : amount * vulnScale(e, now)));
@@ -11370,6 +11380,7 @@ export class Game {
   compassSlow(e, factor, ms, now = this.lastUpdateNow || 0) { const q = e.glyphSlow; if (q && typeof q === "object") { q.until = Math.max(q.until || 0, now + ms); q.factor = Math.min(q.factor || 1, factor); } else e.glyphSlow = { until: now + ms, factor }; }
   // One blow of the compass (physical, stone): a direct eruption's or a tile's first blow (`proc`) carries the weapon's glyphs.
   compassBlow(e, amount, now, context = {}) {
+    if (skyWhaleOutOfReach(e)) return 0; // Thunderbelly high in the sky: a weapon's blow (its art, its rings, its echo) does not reach it; shots and spells do
     if (!this.compassEligible(e) || !(amount > 0)) return 0;
     const glyphs = this.glyphLoadout("melee"), proc = context.proc === true && this.compassEquipped();
     const dealt = Math.max(1, Math.round(proc ? glyphDamage(glyphs, e, amount * vulnScale(e, now), {}, now) : amount * vulnScale(e, now))), before = Math.max(0, e.hp);
@@ -11463,6 +11474,7 @@ export class Game {
   // like any blow (Tempo's window; plain horn scatters the Nanobot Knight), with kill credit. Never a hit: no landHit, glyphs,
   // frenzy blow or Tesseract heal, so it feeds no on-hit effect and nothing chains. Returns the health it took.
   chopBlow(e, amount, now = this.lastUpdateNow || 0) {
+    if (skyWhaleOutOfReach(e)) return 0; // Thunderbelly high in the sky: a weapon's blow (its art, its rings, its echo) does not reach it; shots and spells do
     if (!e || e.dead || e.untargetable || unharmablePerson(e) || !(amount > 0)) return 0;
     alertEnemy(e); if (this.scatterCheck(e, true, false, now)) return 0;
     const C = TRICERATOPS_CHOP, hpBefore = Math.max(0, e.hp); e.hp -= wayfarerDamage(Math.max(1, Math.round(amount * vulnScale(e, now))));

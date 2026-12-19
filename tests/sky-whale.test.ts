@@ -69,11 +69,19 @@ test('the Great Bomb: a long, unmistakable tell, a huge ring that she can walk o
   let c = null; const walk = fire('whaleGreatBomb', { each: (w, e) => { const q = e.whaleFx.marks.find((m) => m.on && m.kind === 'great'); if (q && !c) c = { x: q.x, y: q.y }; if (c) { const dx = w.player.x - c.x || .01, dy = w.player.y - c.y, m = Math.hypot(dx, dy), step = 2.4 * w.dt; if (m < SKY_WHALE.greatBomb.r + 1) { w.player.x += dx / m * step; w.player.y += dy / m * step; } } } });
   assert.equal(by(walk.w, 'whaleGreatBomb').length, 0, 'walked out of it');
 });
-test('the guns: a tracer leads, the stream walks toward her slower than she walks; stepping across it takes far less than standing', () => {
-  assert.ok(SKY_WHALE.guns.walk < 2.4, 'slower than her walk');
-  const stand = fire('whaleGuns', { seconds: 8 }), move = fire('whaleGuns', { seconds: 8, each: (w, e, t) => { w.player.x = 16 + Math.sin(t * .8) * 4; } });
-  assert.ok(by(stand.w, 'whaleGuns').length >= 3); assert.ok(by(move.w, 'whaleGuns').length < by(stand.w, 'whaleGuns').length / 2, `${by(move.w, 'whaleGuns').length} against ${by(stand.w, 'whaleGuns').length}`);
-  let tracers = 0; fire('whaleGuns', { each: (w, e) => { tracers = Math.max(tracers, e.whaleFx.marks.filter((q) => q.on && q.kind === 'tracer').length); } }); assert.equal(tracers, 2, 'a tracer from each gun');
+test('the strafing run: a lane marked through her with a short, clear tell; the impacts race down it faster than she can run or roll; stepping off it sideways clears it, running along it does not', () => {
+  const A = SKY_WHALE_ATTACKS.whaleGuns, C = SKY_WHALE.guns; assert.ok(A.windup >= .6 && A.windup <= .9, `tell ${A.windup}`); assert.ok(C.speed > 4.8 * 2.5, 'faster than she runs, faster than her roll');
+  assert.ok(A.active >= (C.before + C.after) / C.speed, 'the whole lane is raked');
+  const lane = (e) => e.whaleFx.marks.find((q) => q.on && q.kind === 'lane' && q.src === 'whaleGuns');
+  // standing on the line: the rounds land at her feet (a few of them as the line passes, never a stream)
+  let lanes = 0, seen = null; const stand = fire('whaleGuns', { seconds: 6, each: (w, e) => { const q = lane(e); if (q && q !== seen) { lanes++; seen = q; } if (!q) seen = null; } });
+  const hits = by(stand.w, 'whaleGuns').length; assert.ok(lanes >= 1 && hits >= lanes && hits <= lanes * 5, `${hits} hits over ${lanes} passes`);
+  // stepping off the lane sideways while it is marked: nothing lands on her
+  const step = fire('whaleGuns', { seconds: 6, each: (w, e) => { const q = lane(e); if (!q || q.stepped) return; q.stepped = true; const dx = q.x2 - q.x, dy = q.y2 - q.y, m = Math.hypot(dx, dy); w.player.x += -dy / m * (C.width + C.r + .6); w.player.y += dx / m * (C.width + C.r + .6); } });
+  assert.equal(by(step.w, 'whaleGuns').length, 0, 'a sidestep clears it');
+  // running down the lane (away from the whale, at her walk): the line of impacts overtakes her
+  const runAlong = fire('whaleGuns', { seconds: 6, each: (w, e) => { const q = lane(e); if (!q) return; const dx = q.x2 - q.x, dy = q.y2 - q.y, m = Math.hypot(dx, dy); w.player.x += dx / m * 2.4 * w.dt; w.player.y += dy / m * 2.4 * w.dt; } });
+  assert.ok(by(runAlong.w, 'whaleGuns').length > 0, 'outrunning it fails');
 });
 test('homing rockets turn slowly: a late sidestep beats them; their lock chirps first', () => {
   let chirp = 0; const stand = fire('whaleHoming', { each: (w, e) => { const q = e.whaleFx.marks.find((m) => m.on && m.kind === 'lock'); if (q) chirp = Math.max(chirp, q.n); } }); assert.equal(chirp, SKY_WHALE.homing.chirps); assert.ok(by(stand.w, 'whaleHoming').length > 0);
@@ -210,8 +218,8 @@ test('Close View: 40 bones at most, within the beast budget per tier; its bones 
   assert.ok(CLOSE_VIEW_BEASTS[SKY_WHALE_KIND]); assert.ok(closeViewSectionBeast({ worldBeast: SKY_WHALE_ID, hp: 1 }), 'in sight anywhere in its section');
   const w = world(), e = whaleIn(w, { moves: ['whaleBarrage'] }); run(w, 3.5, () => { whaleRunOf(e).fight = 99; }); const tr = createWhaleTrack(), env = { now: 1000, x: e.x + .5, y: e.y + .75, z: 0, scale: 1, tier: 'full' };
   const f = sampleWhale(tr, e, env); assert.ok(f && f.mesh === whaleMesh('full') && f.skin.length >= WHALE_BONES * 12);
-  const P = createWhalePose(); whalePose(e, 1, 0, P, 1); P.x = env.x; P.y = env.y; const Q = { x: 0, y: 0, z: 0 }; bodyToWorld(P, WHALE_MARKS.jawHinge[0], 0, WHALE_MARKS.jawHinge[2], Q);
-  const j = boneWorld(tr.pose, 'jaw'); assert.ok(Math.hypot(j[0] - Q.x, j[1] - Q.y, j[2] - Q.z) < 1e-6, 'the jaw on the rig\'s hinge');
+  const P = createWhalePose(); whalePose(e, 1, 0, P, 1); P.x = env.x; P.y = env.y; const Q = { x: 0, y: 0, z: 0 }; bodyToWorld(P, WHALE_MARKS.fluke.f, 0, .06, Q);
+  const j = boneWorld(tr.pose, 'fluke'); assert.ok(Math.hypot(j[0] - Q.x, j[1] - Q.y, j[2] - Q.z) < 1e-6, 'the fluke on the rig\'s tail stock');
   const live = e.whaleFx.rockets.filter((q) => q.on); assert.ok(live.length > 0); const r0 = boneWorld(tr.pose, 'rocket0'); assert.ok(live.some((q) => Math.hypot(q.x + .5 - r0[0], q.y + .75 - r0[1]) < 1e-6), 'a rocket bone where a rocket flies');
   const f2 = sampleWhale(tr, e, env); assert.equal(f2, f, 'the frame is reused (no allocation)');
 });
@@ -252,3 +260,8 @@ for (const [points, ring] of [[0, 20], [110, 120], [1400, 800]]) {
     assert.ok(M.t >= T.t * .6 && M.t <= T.t * 1.4, `melee only ×${(M.t / T.t).toFixed(2)} of the trio's fight`); assert.ok(R.t < M.t, 'a ranged build fells it sooner');
   });
 }
+test('high in the sky, no weapon art reaches it: every blow centred on it that skips bodyReach (Atlas, Hammer and the rest) returns 0 and takes nothing', () => {
+  const s = freshSave(); s.seed = 4242; const g: any = new Game(s, 0), e: any = { id: 'W', kind: SKY_WHALE_KIND, worldBeast: SKY_WHALE_ID, x: 5, y: 5, hp: 500, maxHp: 500, skyHigh: true, whaleAlt: SKY_WHALE.alt.cruise };
+  for (const fn of ['atlasBlow', 'hammerBlow', 'hammerEcho', 'hammerNova', 'striderBlow', 'whipCrackBlow', 'quandrixBlow', 'moonbeamBlow', 'gourdBlow', 'bladeBlow', 'compassBlow', 'chopBlow']) {
+    assert.equal(typeof g[fn], 'function', fn); const before = e.hp; assert.equal(g[fn](e, 50, 1000), 0, fn); assert.equal(e.hp, before, `${fn}: nothing taken`); }
+});

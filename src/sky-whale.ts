@@ -1,9 +1,10 @@
 // Thunderbelly, the bombardier whale (Tim, 2026-12-18): "a big whale that is a blimp... it flies around and does damage... mainly a
 // bomber... the bay opens to release rockets... large rockets, small rockets, big salvos, small salvos, single rockets, homing rockets...
-// two repeating guns on its end... a huge bomb that just falls from the sky and makes a mushroom cloud". A whale whose back is a gas
-// envelope of stitched, sun-bleached hide gores, its head and jaw still whale (slate hide, pale throat pleats, a heavy-lidded wary eye),
-// with clean, slick fittings along its belly (a pewter bomb bay with clamshell doors, a gondola keel, ducted fans on its pectoral fins)
-// and two repeating guns flanking its fluke. Bombastic and a little scary, a little whimsical, in the spirit of old adventure-novel
+// two repeating guns on its end... a huge bomb that just falls from the sky and makes a mushroom cloud". A long ribbed airship hull that
+// is also a whale: stitched, sun-bleached gores radiating from its nose over its back, slate hide and a grooved cream belly below, a
+// heavy-lidded wary eye, a broad fluke; no mouth (Tim: the bay is the nearest thing to one, how it eats stays a mystery). Clean, slick
+// fittings: a gondola keel and bomb bay faired into its belly, rocket racks, ducted fans on its flippers, two gun sponsons on its flanks
+// for its strafing runs. Bombastic and a little scary, a little whimsical, in the spirit of old adventure-novel
 // airships. An original design: no borrowed names, art or livery.
 //
 // Power (Tim): "about the same strength as the three Foundry Bailiffs combined", an attainable ascension-class creature, NOT a world boss
@@ -17,7 +18,7 @@
 // fells it in about the trio's time, a ranged one sooner.
 //
 // Airborne: cruising it is out of reach of melee (game.ts bodyReach, pickMeleeTarget: `skyHigh`); shots, thrown tools and spells reach
-// it. It comes within reach when it swoops low (its Baleen Sweep and the low pass after it) and when a gasbag panel bursts and it sags
+// it. It comes within reach when it swoops low (its Belly Sweep and the low pass after it) and when a gasbag panel bursts and it sags
 // low, listing, for several seconds (each `panels.at` share of its health lost). Every blow it deals is telegraphed and dodgeable.
 //
 // This module is data and pure helpers (it imports random.ts only): the numbers (SKY_WHALE), its moves (SKY_WHALE_ATTACKS, spread into
@@ -70,7 +71,8 @@ export const SKY_WHALE_APERTURE = 5; // its Aperture tier (world-beasts.ts BEAST
 export const SKY_WHALE = Object.freeze({
   version: 1,
   radius: 1.25, // its body radius for hits (tiles): the hull is long; shots meet it about its shadow
-  length: 5.6, // nose to fluke tip (tiles), the art's measure
+  length: 6.45, // nose to fluke tip (tiles), the art's measure
+  gunMount: Object.freeze({ back: .55, side: 1.0 }), // the gun sponsons (ground offsets from its centre: behind, either side; the art's WHALE_MARKS.gun)
   // altitude (tiles up): cruising, low (a swoop's pass and the linger after it), sagging; above `reach` it is out of melee's reach
   alt: Object.freeze({ cruise: 3.2, low: 1, sag: .55, reach: 1.7, rate: 2.2, dive: 6 }),
   // flight: tiles a second (cruising, low), turn (radians a second; the bank follows the turn), its standoff ring round its target,
@@ -84,10 +86,13 @@ export const SKY_WHALE = Object.freeze({
   // the bay (the art's doors): open over `open` s, shut over `shut` s
   bay: Object.freeze({ open: .55, shut: .5 }),
   lowMoves: Object.freeze(["whaleGuns", "whaleFlukeSlam", "whaleSalvo", "whaleHoming"]),
-  // Tail Guns: two repeating guns flank the fluke. A dotted tracer runs from each gun to its aim point through the wind-up; the aim
-  // point starts `lead` tiles off her (on the whale's side) and walks toward her at `walk` tiles a second (slower than she walks, so
-  // stepping across the stream clears it); rounds `every` s, each landing where the aim point was (`r` round), plunging fire.
-  guns: Object.freeze({ lead: 2.6, walk: 1.9, every: .09, flight: .28, r: .42, spread: .38, kick: .18 }),
+  // Strafing Run (Tim, 2026-12-18: "like a helicopter strafing you in a film, the ground erupting at your feet, faster than you run").
+  // Through the wind-up (the tell, its attack's windup) a lane `width` either side is marked on the ground along a line through her,
+  // from `before` tiles on the whale's side of her to `after` beyond; then the two flank guns rake it: the line of impacts races along
+  // it at `speed` tiles a second (six times her walk: outrunning it fails, stepping or rolling off the lane sideways clears it), a
+  // round `every` s from each gun in turn, each landing `flight` s after it leaves, `spread` apart across the lane, `r` round, scattered
+  // `kick` along it; each kicks up dirt where it lands. Each round is a blow under the per-blow cap (SKY_WHALE_POWER.caps.guns).
+  guns: Object.freeze({ before: 5.5, after: 4.5, speed: 14.5, every: .032, flight: .1, r: .42, spread: .38, kick: .14, width: .72 }),
   // Rocket Salvo: `count` small rockets from the bay, each on its own ring marked from the launch, landing `stagger` s apart after
   // `flight` s; the first on her, the rest round her between `near` and `far` tiles.
   salvo: Object.freeze({ count: 6, flight: 1.05, stagger: .12, r: .95, near: 1.5, far: 2.7 }),
@@ -105,7 +110,7 @@ export const SKY_WHALE = Object.freeze({
   // huge ring is marked where she stood and an inner ring fills it; the whale slows over it; then the bomb falls `fall` s (a drogue
   // flutters), bursts `r` round and raises a mushroom cloud that rolls up and lingers `cloud` s (harmless smoke).
   greatBomb: Object.freeze({ fall: 1.35, r: 4.4, cloud: 6, first: 14, cradle: .9 }),
-  // Baleen Sweep: it dips its nose and swoops low along a marked lane (`width` either side), `speed` tiles a second, `over` tiles past
+  // Belly Sweep: it dips its nose and swoops low along a marked lane (`width` either side), `speed` tiles a second, `over` tiles past
   // her; then it lingers low `linger` s (circling slowly, guns only: within reach of melee) and climbs.
   // Every `every` moves high it swoops (Tim's design: the melee build's window comes round on a rhythm, about a third of the fight).
   swoop: Object.freeze({ width: 1.25, speed: 8.5, over: 3, linger: 4.8, climb: 1.3, every: 3, ring: 2.3 }),
@@ -127,7 +132,7 @@ export const SKY_WHALE = Object.freeze({
 // `damage` × its damage (then capped, SKY_WHALE_POWER.caps). `big` marks the heavy hits. `low`: started only while it cruises (not
 // while it sags or lingers low). The whale's own frame runs every move (sky-whale-moves.ts), never the shared pack brain.
 export const SKY_WHALE_ATTACKS = Object.freeze({
-  whaleGuns: { id: "whaleGuns", name: "Tail Guns", range: [0, 12], cooldown: 3.6, windup: .9, active: 1.9, recover: .35, damage: 0.48, tags: ["ranged"], text: "Two repeating guns on its tail swing round; a dotted tracer marks where their stream will fall, and it walks toward you. Step across it." },
+  whaleGuns: { id: "whaleGuns", name: "Strafing Run", range: [0, 12], cooldown: 3.6, windup: .8, active: .85, recover: .4, damage: 0.48, tags: ["ranged"], text: "Its flank guns swing round and a lane is marked on the ground through you; then a line of bullets races down it faster than you can run. Step or roll off the lane sideways." },
   whaleSalvo: { id: "whaleSalvo", name: "Rocket Salvo", range: [0, 12], cooldown: 6, windup: 1, active: 1.8, recover: .45, damage: 0.96, tags: ["ranged", "ground"], text: "The bay doors open and a salvo of small rockets climbs out; each one's ring is marked before it falls. Get out of the rings." },
   whaleBarrage: { id: "whaleBarrage", name: "Grand Salvo", range: [0, 12], cooldown: 13, windup: 1.3, active: 2.4, recover: .6, damage: 0.9, tags: ["ranged", "ground"], text: "A long carpet of rockets marches across the ground in a marked line. Step out of the line." },
   whaleHeavy: { id: "whaleHeavy", name: "Heavy Rocket", range: [0, 12], cooldown: 8, windup: 1.1, active: 1.7, recover: .5, damage: 2.85, big: true, tags: ["ranged", "ground"], text: "One great rocket drops from the bay onto a wide marked ring, and a small cloud rolls up where it lands. Get out of the ring." },
@@ -135,7 +140,7 @@ export const SKY_WHALE_ATTACKS = Object.freeze({
   whaleBombRun: { id: "whaleBombRun", name: "Bomb Run", range: [0, 12], cooldown: 10, windup: 1.2, active: 2.6, recover: .5, damage: 1.65, tags: ["ground"], text: "It lines up and flies over you, dropping a stick of bombs on rings marked along its path. Step off its line." },
   whaleGreatBomb: { id: "whaleGreatBomb", name: "The Hushfall", range: [0, 12], cooldown: 40, windup: 3.6, active: 2.2, recover: 1, damage: 5.4, big: true, tags: ["ground"], text: "The bay yawns wide and a huge bomb is lowered on its cradle; an enormous ring is marked round you and fills. Run: it falls, and the blast raises a towering cloud." },
   whaleFlukeSlam: { id: "whaleFlukeSlam", name: "Fluke Slam", range: [0, 6], cooldown: 3.2, windup: .8, active: .3, recover: .5, damage: 2.1, low: true, tags: ["melee"], text: "Low, it swings its fluke up and brings it down on the marked ring behind it. Step out of the ring; strike its flank instead." },
-  whaleSwoop: { id: "whaleSwoop", name: "Baleen Sweep", range: [0, 10], cooldown: 6, windup: 1.1, active: 1.1, recover: 3.4, damage: 2.4, tags: ["melee", "charge"], text: "It dips its nose and swoops low along the marked lane. Step out of the lane; then it lingers low, in reach of your blade." },
+  whaleSwoop: { id: "whaleSwoop", name: "Belly Sweep", range: [0, 10], cooldown: 6, windup: 1.1, active: 1.1, recover: 3.4, damage: 2.4, tags: ["melee", "charge"], text: "It dips its nose and swoops low along the marked lane. Step out of the lane; then it lingers low, in reach of your blade." },
 });
 export const SKY_WHALE_MOVES = Object.freeze(Object.keys(SKY_WHALE_ATTACKS));
 // How often each is chosen among those ready (a weighted, hashed pick: no Math.random).
