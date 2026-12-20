@@ -6,6 +6,14 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Release 1339 — the Mire Heart is half the Morphing Blob again
+
+Tim (2026-12-20): "He's supposed to be fifty percent, but his health is ridiculous." His Heart at ring 82 had 5,835,976 health and 6,589 damage; it now loads at 809,428 and 1,872 (half the world Blob at the same place, two seeplings merged), its wounds kept.
+
+**CODE:** `game.ts regionalScale` counts `mireHeart` among the beasts, so it takes `beastHealthTier` / `beastTorment` like a world Morphing Blob instead of the ordinary `regionalThreat` multipliers (×7.21 health, ×3.52 damage at ring 82, applied on top of its own half-Blob vitals when the crypt was first loaded). A fresh Heart carries `heartVitals` = `MIRE_HEART_VITALS` (2, world-beasts.ts). On restore a Heart without that stamp goes through `retuneRestored`: rebuilt from its spawn (half the Blob's profile × merged seeplings), regionally scaled again, wounds kept as a share, a dead one kept dead, the Threat Sigil applied again. Test: tests/mire-heart-vitals.test.ts.
+
+**BOUNDARY:** Only the Mire Heart changes. Other gate wardens and guardians, the Deep lair's Heart (`tuneDeepLair`, never regionally scaled) and the world beasts keep their tuning. Additive save field `heartVitals` on a saved foe; no schema or generation change.
+
 ## Release 1338 — dry footing in the Mire Heart's lair; room and lair beasts keep their wounds
 
 Tim (2026-12-20): "let's make the swamp a little bit more crossable", and the big-room dinosaurs and the Deep's lair beasts should keep their health through a death.

@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1338 (this merge, #1016); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1339 (this merge, #PR); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1339 | Claude | claude/mire-heart-health / #PR | The Mire Heart is half the Morphing Blob again | Merging. |
 | 1338 | Claude | claude/mire-crossing / #1016 | Dry footing in the Mire Heart's lair; room and lair beasts keep their wounds | Merging. |
 | 1337 | Claude | claude/beast-wounds-death / #1015 | The Mire Heart keeps its wounds through a death | Merging. |
 | 1336 | Claude | claude/stalker-health / #1013 | Thunderbelly, the Aeromantle and the Bailiffs at the Stalker's health | Merging. |
