@@ -12,12 +12,12 @@
 // - A lemur troupe with the Wayfarer brings in one of its own grooves (TROUPE, pickTroupeSong), after a boss and the duel in priority.
 // - The dino duel (DUEL): while the Spinosaurus and the Wild Stegosaurus fight near the Wayfarer, the score is hushed (`hush`)
 //   and battle-sfx.ts carries the fight; no boss theme starts until it is over.
-import { SONGS, MUSIC_SELECTION, MUSIC_CONTEXTS } from "./soundtrack-songs.js?v=r1339-7991761f3f89";
-import { apertureTier } from "./world.js?v=r1339-7991761f3f89";
-import { townAt } from "./hometowns.js?v=r1339-7991761f3f89";
-import { seededRandom } from "./soundtrack.js?v=r1339-7991761f3f89";
-import { skyWhaleEngaged } from "./sky-whale-hooks.js?v=r1339-7991761f3f89";
-import { octoEngagement } from "./octopus-hooks.js?v=r1339-7991761f3f89";
+import { SONGS, MUSIC_SELECTION, MUSIC_CONTEXTS } from "./soundtrack-songs.js?v=r1341-f72a02c92a27";
+import { apertureTier } from "./world.js?v=r1341-f72a02c92a27";
+import { townAt } from "./hometowns.js?v=r1341-f72a02c92a27";
+import { seededRandom } from "./soundtrack.js?v=r1341-f72a02c92a27";
+import { skyWhaleEngaged } from "./sky-whale-hooks.js?v=r1341-f72a02c92a27";
+import { octoEngagement } from "./octopus-hooks.js?v=r1341-f72a02c92a27";
 
 export const DIRECTOR = {
   engagedRange: 14, nearRange: 8, bossRange: 22,

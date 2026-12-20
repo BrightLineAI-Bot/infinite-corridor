@@ -8,22 +8,23 @@
 //
 // Awakenings: a primary or tool at its upgrade cap whose sockets light a Resonance can be awakened at Sela's forge
 // for lumen dust. An awakened weapon keeps its Resonance name and gains a new attack shape.
-import { unharmablePerson } from "./townsfolk.js?v=r1339-7991761f3f89"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { GREATBOW } from "./greatbow.js?v=r1339-7991761f3f89";
-import { ARCHITECTS_COMPASS } from "./architects-compass.js?v=r1339-7991761f3f89"; // the Architect's Compass's awakening (2026-12-12) // the Greatbow's awakening (2026-12-09)
-import { BENDERS_GOURD } from "./benders-gourd.js?v=r1339-7991761f3f89"; // the Bender's Gourd's awakening (2026-12-08)
-import { APERTURE_SKILLS, skillRank, activeSkill, liveSkill, UPGRADE_CAPS, itemTier, normalizeItemUpgrade, APERTURE_BANDS, apertureBand, isQuandrixStaff, weaponKey, rangedWeapon, explorationGateOpen } from "./items.js?v=r1339-7991761f3f89";
-import { HAMMER_CLAP } from "./brawler-spells.js?v=r1339-7991761f3f89"; // the awakened Hammerfall's clap (2026-11-14)
-import { resonancesOf, RESONANCES, normalizeSockets, AWAKENED_SOCKETS, skillGlyphMods, skillInfusion, SKILL_INFUSE_AFTER_STEP, armorGlyphBonus } from "./glyphs.js?v=r1339-7991761f3f89";
-import { pairingMods } from "./spell-slots.js?v=r1339-7991761f3f89";
-import { latticePassives, toggleLatticeSlot } from "./transit-lattice.js?v=r1339-7991761f3f89";
-import { fieldForm, FIELD_KEYS, TOOL_FORM_KEYS, DOUBLE_MAJOR, GENERAL_FIELD_KEYS } from "./lattice-fields.js?v=r1339-7991761f3f89";
-import { NIMBUS, nimbusOffered } from "./nimbus.js?v=r1339-7991761f3f89"; // the Nimbus: a Lattice pick unlocked by its find (2026-12-19)
-import { AWAKENED_ARTS, AWAKENED_IDS } from "./weapon-arts.js?v=r1339-7991761f3f89"; // awakened arts: each primary's own move (2026-11-13)
-import { TESSERACTS } from "./tesseracts.js?v=r1339-7991761f3f89";
-import { PASSIVE_TEXT } from "./hit-cast-passives.js?v=r1339-7991761f3f89"; // the on-cast nodes (Tim, 2026-11-19)
-import { EXPLORATION, exploring } from "./journey-start.js?v=r1339-7991761f3f89"; // progression Phase 3: Exploration's Aerial Step and Long Quickening
-import { formFound, formWithheld, worldWithheld } from "./world-routes.js?v=r1339-7991761f3f89"; // progression Phase 6: milestones and reliquaries
+import { unharmablePerson } from "./townsfolk.js?v=r1341-f72a02c92a27"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { GREATBOW } from "./greatbow.js?v=r1341-f72a02c92a27";
+import { ARCHITECTS_COMPASS } from "./architects-compass.js?v=r1341-f72a02c92a27"; // the Architect's Compass's awakening (2026-12-12) // the Greatbow's awakening (2026-12-09)
+import { BENDERS_GOURD } from "./benders-gourd.js?v=r1341-f72a02c92a27"; // the Bender's Gourd's awakening (2026-12-08)
+import { APERTURE_SKILLS, skillRank, activeSkill, liveSkill, UPGRADE_CAPS, itemTier, normalizeItemUpgrade, APERTURE_BANDS, apertureBand, isQuandrixStaff, weaponKey, rangedWeapon, explorationGateOpen } from "./items.js?v=r1341-f72a02c92a27";
+import { HAMMER_CLAP } from "./brawler-spells.js?v=r1341-f72a02c92a27"; // the awakened Hammerfall's clap (2026-11-14)
+import { resonancesOf, RESONANCES, normalizeSockets, AWAKENED_SOCKETS, skillGlyphMods, skillInfusion, SKILL_INFUSE_AFTER_STEP, armorGlyphBonus } from "./glyphs.js?v=r1341-f72a02c92a27";
+import { pairingMods } from "./spell-slots.js?v=r1341-f72a02c92a27";
+import { latticePassives, toggleLatticeSlot } from "./transit-lattice.js?v=r1341-f72a02c92a27";
+import { fieldForm, FIELD_KEYS, TOOL_FORM_KEYS, DOUBLE_MAJOR, GENERAL_FIELD_KEYS } from "./lattice-fields.js?v=r1341-f72a02c92a27";
+import { ensureApertureBoard, boardSpent } from "./aperture-board.js?v=r1341-f72a02c92a27"; // the Aperture board (2026-12-20): it spends the same points
+import { NIMBUS, nimbusOffered } from "./nimbus.js?v=r1341-f72a02c92a27"; // the Nimbus: a Lattice pick unlocked by its find (2026-12-19)
+import { AWAKENED_ARTS, AWAKENED_IDS } from "./weapon-arts.js?v=r1341-f72a02c92a27"; // awakened arts: each primary's own move (2026-11-13)
+import { TESSERACTS } from "./tesseracts.js?v=r1341-f72a02c92a27";
+import { PASSIVE_TEXT } from "./hit-cast-passives.js?v=r1341-f72a02c92a27"; // the on-cast nodes (Tim, 2026-11-19)
+import { EXPLORATION, exploring } from "./journey-start.js?v=r1341-f72a02c92a27"; // progression Phase 3: Exploration's Aerial Step and Long Quickening
+import { formFound, formWithheld, worldWithheld } from "./world-routes.js?v=r1341-f72a02c92a27"; // progression Phase 6: milestones and reliquaries
 // Release 335: Rift Step recovers faster with the same reductions as every other skill (the pairing and armor Chain).
 const riftCooldown = (save, rank, gm) => (APERTURE_SKILLS["rift-step"].cooldown - rank) * gm.cooldown * (altOn(save, "fold") ? ALT_PASSIVES.fold.cooldown : 1) * (1 - pairingMods(save).cooldown) * (1 - armorGlyphBonus(save).spellCooldown);
 
@@ -177,6 +178,7 @@ export function toggleAlt(save, id) {
 
 // ---------------------------------------------------------------- state and points
 export function ensureConstellation(save) {
+  ensureApertureBoard(save); // the Aperture board first: its spend counts against the same points (aperture-board.ts)
   save.magicSkills ||= { schema: 1, learned: {}, selected: null, active: null, cooldowns: {}, lastSafe: null };
   const c = save.constellation && typeof save.constellation === "object" ? save.constellation : {};
   const caps = Object.fromEntries(Object.entries(c.caps || {}).filter(([b, id]) => BRANCHES[b]?.caps.some((q) => q.id === id)));
@@ -187,7 +189,7 @@ export function ensureConstellation(save) {
   // a learned Aerial Step claims the Motion capstone, and any overspend becomes grandfathered bonus points.
   if (save.constellation.aerial !== true) delete save.constellation.aerial; // progression Phase 3: Aerial Step learned as Exploration's discipline (learnAerialStep)
   if (skillRank(save, "aerial-step") > 0 && !hasNode(save, "aerial-step") && !save.constellation.aerial) { if (!save.constellation.caps.motion) save.constellation.caps.motion = "aerial-step"; else save.constellation.caps2.motion = "aerial-step"; }
-  save.constellation.bonus = Math.max(save.constellation.bonus, pointsSpent(save) - pointsEarned(save));
+  save.constellation.bonus = Math.max(save.constellation.bonus, pointsSpent(save) + boardSpent(save) - pointsEarned(save)); // the board's points too: free never below zero
   return save;
 }
 export const pointsEarned = (save) => Math.floor(Math.max(0, Number(save.perception?.aperture) || 0) / POINT_EVERY);
@@ -199,7 +201,7 @@ export function pointsSpent(save) {
   if (c.aerial === true && skillRank(save, "aerial-step") > 0) n += EXPLORATION.aerialStep.cost; // Exploration's Aerial Step discipline
   return n;
 }
-export const pointsFree = (save) => pointsEarned(save) + (save.constellation?.bonus || 0) - pointsSpent(save);
+export const pointsFree = (save) => pointsEarned(save) + (save.constellation?.bonus || 0) - pointsSpent(save) - boardSpent(save); // the Aperture board spends the same pool (aperture-board.ts)
 export const hasNode = (save, id) => !!save.constellation && (!!save.constellation.mods[id] || Object.values(save.constellation.caps || {}).includes(id) || Object.values(save.constellation.caps2 || {}).includes(id));
 // Capstones a branch holds (first, then second).
 export const branchCaps = (save, branch) => [save.constellation?.caps?.[branch], save.constellation?.caps2?.[branch]].filter(Boolean);

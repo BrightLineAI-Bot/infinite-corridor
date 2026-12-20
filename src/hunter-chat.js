@@ -24,11 +24,11 @@
 // reply when its stream has ended), cleaned of markdown and queued sentence by sentence. Speech stops when the panel closes, the page
 // hides or a new question is sent (main.ts pause() stops it too). The hold-to-talk button (shown only where the browser has speech
 // recognition) sends what was heard through firstReply like typed text.
-import { HUNTER_TALK, talkCost, capCheck } from "./hunter-talk.js?v=r1339-7991761f3f89";
-import { PERSONA, LORE_PACK, HUNTER_GLOSSARY } from "./hunter-lore.js?v=r1339-7991761f3f89";
-import { HUNTER_LINK, readLink, writeLink, recordSpend, spentNow, redactTalkKey, usdText, capFail, offlineFail, networkFail, timeoutFail, httpFail } from "./hunter-link.js?v=r1339-7991761f3f89";
-import { HUNTER_TOOLS, validateToolInput, runHunterTool, localAnswer, LOCAL_VOICE } from "./hunter-rules.js?v=r1339-7991761f3f89";
-import { chatVoice, holdToTalk, recognitionOf } from "./hunter-voice.js?v=r1339-7991761f3f89"; // the spider's voice: spoken replies and hold to talk (device speech)
+import { HUNTER_TALK, talkCost, capCheck } from "./hunter-talk.js?v=r1341-f72a02c92a27";
+import { PERSONA, LORE_PACK, HUNTER_GLOSSARY } from "./hunter-lore.js?v=r1341-f72a02c92a27";
+import { HUNTER_LINK, readLink, writeLink, recordSpend, spentNow, redactTalkKey, usdText, capFail, offlineFail, networkFail, timeoutFail, httpFail } from "./hunter-link.js?v=r1341-f72a02c92a27";
+import { HUNTER_TOOLS, validateToolInput, runHunterTool, localAnswer, LOCAL_VOICE } from "./hunter-rules.js?v=r1341-f72a02c92a27";
+import { chatVoice, holdToTalk, recognitionOf } from "./hunter-voice.js?v=r1341-f72a02c92a27"; // the spider's voice: spoken replies and hold to talk (device speech)
 
 const f = Object.freeze;
 export const HUNTER_CHAT = f({
