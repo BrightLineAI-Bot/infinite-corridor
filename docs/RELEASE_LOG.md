@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1341 (this merge, #1019); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1342 (this merge, #PRNUM); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1342 | Claude | claude/illusion-hits / #PRNUM | Mirror Shade copies break under every weapon; melee aim skips foes it cannot reach | Merged (#PRNUM); preview follows. |
 | 1341 | Claude | claude/board-respec / #1019 | The Aperture board: respec at shrines for marks, keystones swap freely | Merged (#1019); preview follows. |
 | 1340 | Claude | claude/aperture-board / #1018 | The Aperture board | Merged (#1018); preview follows. |
 | 1339 | Claude | claude/mire-heart-health / #1017 | The Mire Heart is half the Morphing Blob again | Merging. |
