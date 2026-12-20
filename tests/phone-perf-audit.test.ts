@@ -55,7 +55,7 @@ function measure(body: string) {
     const male = H.decodeCloseViewHero(meta, file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength)), female = H.closeViewHeroBodyAsset(male, 'female');
     const per = (fn, iters) => { for (let i = 0; i < 400; i++) fn(i); const runs = []; for (let r = 0; r < 7; r++) { const a = v8.getHeapStatistics().used_heap_size; for (let i = 0; i < iters; i++) fn(i); runs.push((v8.getHeapStatistics().used_heap_size - a) / iters); } runs.sort((x, y) => x - y); return runs[3]; };
     ${body}`;
-  return JSON.parse(execFileSync(process.execPath, ['--min-semi-space-size=64', '--max-semi-space-size=64', '--input-type=module', '-e', code], { encoding: 'utf8' }).trim().split('\n').pop()!);
+  return JSON.parse(execFileSync(process.execPath, ['--min-semi-space-size=64', '--max-semi-space-size=64', '--no-concurrent-recompilation' /* 2026-12-20 (Tim: fix the flake): optimise on the main thread, so the warm-up always ends with optimised code in place; on a busy CI runner the background compile could land after the measured runs began (reproduced with --concurrent-recompilation-delay=300: about 17-80 KB a sample) */, '--input-type=module', '-e', code], { encoding: 'utf8' }).trim().split('\n').pop()!);
 }
 
 test('allocation budget: one Close View hero sample (the player, a flame clone) and ten flame clones re-posed a frame', () => {
