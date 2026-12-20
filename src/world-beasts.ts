@@ -556,9 +556,13 @@ export function keepBeastWounds(q, share) {
 // keeping only the records of foes whose fight outlives a death: a Gate predator's tombstone, a world beast's or the Questing
 // Beast's hunt, and (2026-12-20, Tim: "every time I die he comes back with full health") the Poison Crypt's Mire Heart, the
 // Morphing Blob at half strength. Each keeps its wounds as a world beast does across a death (only its own death resets it; no
-// heal, no retreat for the Heart, which has no hunt window), and a slain one stays slain. The beasts of the big rooms and the
-// Deep's lairs are ordinary foes of their floor and still stand again whole.
-export const DUNGEON_DEATH_KEEPS = Object.freeze(["gatePredator", "worldBeast", "questingBeast", "mireHeart"]);
+// heal, no retreat for the Heart, which has no hunt window), and a slain one stays slain. From 2026-12-20 (Tim: "the big room,
+// dinosaurs... and those deep player beasts... keep their health through"), so do the beasts of the great buildings' big rooms
+// (the Wild Stegosaurus, the Earth Apatosaurus, the Spinosaurus and the Pachycephalosaurus: stegoRoom, apatoRoom, spinoRoom,
+// pachyRoom) and the lair beast of a floor of the Deep (deepLair; a death there wakes the Wayfarer at the same floor's entrance
+// through this same path, since a Deep floor's id is not a deep-v crossing's). The Spinosaurus that comes into a fight as an
+// interloper is not one of them: it is a one-off arrival that never comes again.
+export const DUNGEON_DEATH_KEEPS = Object.freeze(["gatePredator", "worldBeast", "questingBeast", "mireHeart", "stegoRoom", "apatoRoom", "spinoRoom", "pachyRoom", "deepLair"]);
 export const keptThroughDungeonDeath = (e) => !!e && DUNGEON_DEATH_KEEPS.some((k) => !!e[k]);
 // The Crimson Tyrant's claim (game.ts resolveDeath: a fall on ground it has claimed DRAGON.colonize.casts times ends its hunt, Tim
 // 2026-11-18) ends the hunt inside its engagement window; until that window would have closed (`until`, save.playSeconds), its next
