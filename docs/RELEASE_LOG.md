@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1340 (this merge, #1018); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1341 (this merge, #PRNUM); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1341 | Claude | claude/board-respec / #PRNUM | The Aperture board: respec at shrines for marks, keystones swap freely | Merged (#PRNUM); preview follows. |
 | 1340 | Claude | claude/aperture-board / #1018 | The Aperture board | Merged (#1018); preview follows. |
 | 1339 | Claude | claude/mire-heart-health / #1017 | The Mire Heart is half the Morphing Blob again | Merging. |
 | 1338 | Claude | claude/mire-crossing / #1016 | Dry footing in the Mire Heart's lair; room and lair beasts keep their wounds | Merging. |

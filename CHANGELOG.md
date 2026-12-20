@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Unreleased: the Aperture board's respec moves to the shrine, beside the constellation's: Attune, then "Unlearn the Aperture board" under Spells. It costs marks (200 plus half a mark for each point the board holds, so about 4,350 to get all 8,303 back), not a Wayglass visit. Bought keystones can now be turned off and on at any time for free; an off keystone gives neither its effect nor its trade-off, and keystones already bought start on.
+- Release 1341: the Aperture board's respec moves to the shrine, beside the constellation's: Attune, then "Unlearn the Aperture board" under Spells. It costs marks (200 plus half a mark for each point the board holds, so about 4,350 to get all 8,303 back), not a Wayglass visit. Bought keystones can now be turned off and on at any time for free; an off keystone gives neither its effect nor its trade-off, and keystones already bought start on.
 
 - Release 1340: the Aperture board. A new Arcanum tab (from the Infinite band) spends the constellation points that pile up: ten nodes with endless ranks that cost a little more each time (melee, spell and health %, stamina, and capped attack speed, spell cooldown, resistance, movement, extra gear drops and experience) and five keystones opened at later bands (Lingering Self, Ember Tithe, Lattice Chorus, Overflowing Blow, Glass Aperture), each with a trade-off. It uses the points you already have; unlearn it at a lit Wayglass for free.
 
