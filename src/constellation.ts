@@ -18,6 +18,7 @@ import { resonancesOf, RESONANCES, normalizeSockets, AWAKENED_SOCKETS, skillGlyp
 import { pairingMods } from "./spell-slots.ts";
 import { latticePassives, toggleLatticeSlot } from "./transit-lattice.ts";
 import { fieldForm, FIELD_KEYS, TOOL_FORM_KEYS, DOUBLE_MAJOR, GENERAL_FIELD_KEYS } from "./lattice-fields.ts";
+import { ensureApertureBoard, boardSpent } from "./aperture-board.ts"; // the Aperture board (2026-12-20): it spends the same points
 import { NIMBUS, nimbusOffered } from "./nimbus.ts"; // the Nimbus: a Lattice pick unlocked by its find (2026-12-19)
 import { AWAKENED_ARTS, AWAKENED_IDS } from "./weapon-arts.ts"; // awakened arts: each primary's own move (2026-11-13)
 import { TESSERACTS } from "./tesseracts.ts";
@@ -177,6 +178,7 @@ export function toggleAlt(save, id) {
 
 // ---------------------------------------------------------------- state and points
 export function ensureConstellation(save) {
+  ensureApertureBoard(save); // the Aperture board first: its spend counts against the same points (aperture-board.ts)
   save.magicSkills ||= { schema: 1, learned: {}, selected: null, active: null, cooldowns: {}, lastSafe: null };
   const c = save.constellation && typeof save.constellation === "object" ? save.constellation : {};
   const caps = Object.fromEntries(Object.entries(c.caps || {}).filter(([b, id]) => BRANCHES[b]?.caps.some((q) => q.id === id)));
@@ -187,7 +189,7 @@ export function ensureConstellation(save) {
   // a learned Aerial Step claims the Motion capstone, and any overspend becomes grandfathered bonus points.
   if (save.constellation.aerial !== true) delete save.constellation.aerial; // progression Phase 3: Aerial Step learned as Exploration's discipline (learnAerialStep)
   if (skillRank(save, "aerial-step") > 0 && !hasNode(save, "aerial-step") && !save.constellation.aerial) { if (!save.constellation.caps.motion) save.constellation.caps.motion = "aerial-step"; else save.constellation.caps2.motion = "aerial-step"; }
-  save.constellation.bonus = Math.max(save.constellation.bonus, pointsSpent(save) - pointsEarned(save));
+  save.constellation.bonus = Math.max(save.constellation.bonus, pointsSpent(save) + boardSpent(save) - pointsEarned(save)); // the board's points too: free never below zero
   return save;
 }
 export const pointsEarned = (save) => Math.floor(Math.max(0, Number(save.perception?.aperture) || 0) / POINT_EVERY);
@@ -199,7 +201,7 @@ export function pointsSpent(save) {
   if (c.aerial === true && skillRank(save, "aerial-step") > 0) n += EXPLORATION.aerialStep.cost; // Exploration's Aerial Step discipline
   return n;
 }
-export const pointsFree = (save) => pointsEarned(save) + (save.constellation?.bonus || 0) - pointsSpent(save);
+export const pointsFree = (save) => pointsEarned(save) + (save.constellation?.bonus || 0) - pointsSpent(save) - boardSpent(save); // the Aperture board spends the same pool (aperture-board.ts)
 export const hasNode = (save, id) => !!save.constellation && (!!save.constellation.mods[id] || Object.values(save.constellation.caps || {}).includes(id) || Object.values(save.constellation.caps2 || {}).includes(id));
 // Capstones a branch holds (first, then second).
 export const branchCaps = (save, branch) => [save.constellation?.caps?.[branch], save.constellation?.caps2?.[branch]].filter(Boolean);

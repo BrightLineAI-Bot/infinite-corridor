@@ -120,7 +120,7 @@ test("the HUD's Pack, Map and Journal open their sections; the Pack opens on Gea
   assert.match(main, /let packTab=PACK_TABS\.some\(\(\[id\]\)=>id===menuTabs\.pack&&id!=='forge'\)\?menuTabs\.pack:'gear';/);
   assert.match(fn("openPackSection"), /menuTabs\.pack==='forge'\?openForge\(\):openPack\(packTab\)/);
   assert.ok(!main.includes("uiButton('Open Arcanum'"), "menus phase 6: the Wayfarer tab and its door to the Arcanum left the Pack; the Wayfarer is the Arcanum's first tab");
-  assert.match(main, /const ARCANUM_OPEN=\{wayfarer:\(\)=>openWayfarer\(\),constellation:\(\)=>openSkills\(\),glyphs:\(\)=>openGlyphs\(\),echoes:\(\)=>openEchoes\(\),lattice:\(\)=>openLattice\(\),paths:\(\)=>openPaths\(\),howto:\(\)=>openHowtos\(\)\};/);
+  assert.match(main, /const ARCANUM_OPEN=\{wayfarer:\(\)=>openWayfarer\(\),constellation:\(\)=>openSkills\(\),board:\(\)=>openBoard\(\),glyphs:\(\)=>openGlyphs\(\),echoes:\(\)=>openEchoes\(\),lattice:\(\)=>openLattice\(\),paths:\(\)=>openPaths\(\),howto:\(\)=>openHowtos\(\)\};/);
   // the first free point's dot follows the Arcanum to its tile
   assert.match(main, /hudSet\(pausedArcanumButton,"class:has-dot",packDot\(save,mode\)\);/);
   assert.match(phase4, /\.hub-tile\.has-dot::after \{/);

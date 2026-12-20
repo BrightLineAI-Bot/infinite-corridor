@@ -1906,3 +1906,18 @@ dialog .pad-bind > .pad-clear { width: var(--tap); padding: 0; font-size: 1.1rem
 .creature-hunt h4 { margin: 0 0 .3rem; }
 .creature-hunt p { margin: .2rem 0; }
 .creature-hunt.locked { border-style: dashed; }
+/* the Aperture board (aperture-board.ts, 2026-12-20): compact node rows by group, keystone cards; the control style, nothing moves */
+.ab-group { margin: 14px 0 4px; color: #ead9b6; font: 600 1rem/1.25 var(--font-title); }
+.ab-list { display: grid; grid-template-columns: minmax(0, 1fr); }
+.ab-node { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 2px; padding: 8px 0 10px; border-bottom: 1px solid #ffffff0d; }
+.ab-node.capped .ab-name { color: var(--ctl-gold-ink); }
+.ab-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 10px; }
+.ab-name { color: #ead9b6; font: 600 .95rem/1.2 var(--font-title); overflow-wrap: anywhere; }
+.ab-rank { color: #d4b062; font: 600 .82rem/1.2 ui-monospace, monospace; }
+.ab-what, .ab-next { color: #a99f8a; font-size: .78rem; line-height: 1.4; overflow-wrap: anywhere; }
+.ab-next { color: #c9bda2; }
+.ab-buy { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+dialog .ab-buy > button { flex: 1 1 5.5rem; margin: 0; padding-inline: .5rem; text-transform: none; letter-spacing: .02em; font-size: .82rem; }
+dialog .ab-buy > button:disabled, dialog .ab-keys button:disabled { opacity: .45; }
+.ab-keys { margin-top: 6px; }
+.arc-card > small.ab-trade { color: #c9a487; }

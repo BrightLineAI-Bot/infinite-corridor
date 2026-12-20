@@ -672,11 +672,12 @@ export function menuBackStep({ compass = false, viewer = false, sub = false, sec
 // latticeOpen). The compendium groups the How-tos tab shows are progression.ts GROUPS ids; Lattice field passives only once
 // the Lattice is open. Gear, supplies, mounts and marginalia stay in the Reciter's Tome (World → Lore). Pure: no DOM.
 export const ARCANUM_PAGE = Object.freeze({
-  tabs: Object.freeze([["wayfarer", "Wayfarer"], ["constellation", "Spells"], ["glyphs", "Glyphs"], ["echoes", "Echoes"], ["lattice", "Lattice"], ["paths", "Paths"], ["howto", "How-tos"]].map((t) => Object.freeze(t))),
+  tabs: Object.freeze([["wayfarer", "Wayfarer"], ["constellation", "Spells"], ["board", "Aperture"], ["glyphs", "Glyphs"], ["echoes", "Echoes"], ["lattice", "Lattice"], ["paths", "Paths"], ["howto", "How-tos"]].map((t) => Object.freeze(t))),
   howtoGroups: Object.freeze(["disciplines", "spells", "nodes", "forms", "lattice", "arcana", "arts", "awakened", "traversal", "echoes", "glyphs"]),
 });
-export const arcanumTabs = ({ lattice = false } = {}) => ARCANUM_PAGE.tabs.filter(([id]) => id !== "lattice" || lattice);
-export const arcanumTabShown = (id, { lattice = false } = {}) => arcanumTabs({ lattice }).some(([t]) => t === id);
+// The Aperture board's tab (aperture-board.ts, 2026-12-20) is not drawn until the board opens (boardOpen), as the Lattice's.
+export const arcanumTabs = ({ lattice = false, board = false } = {}) => ARCANUM_PAGE.tabs.filter(([id]) => (id !== "lattice" || lattice) && (id !== "board" || board));
+export const arcanumTabShown = (id, { lattice = false, board = false } = {}) => arcanumTabs({ lattice, board }).some(([t]) => t === id);
 export const arcanumHowtoGroups = ({ lattice = false } = {}) => ARCANUM_PAGE.howtoGroups.filter((g) => g !== "lattice" || lattice);
 // The readouts at the top of Arcanum → Wayfarer, from figures the menu already reads (game.ts characterStats, the damage as it
 // lands: combat.ts wayfarerDamage): plain words, whole numbers, and only what counts: the weapon's own line only with a weapon
