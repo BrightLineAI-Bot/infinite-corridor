@@ -19,7 +19,7 @@ import { notchesUsed, NOTCHES, ECHO_IDS, ECHOES, toggleEcho, toggleLatticeEcho }
 import { ATTRIBUTES, ensureSlots, SLOTS, SLOT_ORDER, slotLabel, setSlot, PRESETS, LANTERN, lanternLit, slotToolName, slotted, slotTool, FRAME_TOOLS, activePairing, CASTABLES, PAIRINGS } from "./spell-slots.ts";
 import { ALT_PASSIVES, NODE_EFFECTS, pointsFree, POINT_EVERY, BRANCH_IDS, BRANCHES, hasNode, WORLD_WAIT, branchCaps, learnRank, learnMod, capstoneOf, chooseCap, learnExtra, aerialDiscipline, learnAerialStep, altChosen, altOpen, toggleAlt, ALT_UNLOCK_TIER, respecCost, respec, passiveForm, toggleLatticePassive, latticePassiveGroups, PASSIVE_KEYS } from "./constellation.ts";
 import { fieldForm, FIELD_KEYS, TOOL_FORM_KEYS } from "./lattice-fields.ts";
-import { APERTURE_BOARD, BOARD_WORDS, NODE_IDS, KEYSTONE_IDS, boardOpen, boardSpent, boardHeaderText, nodeRow, ranksCost, buyRanks, buyKeystone, keystoneOn, keystoneOpen, respecBoard, respecMarks } from "./aperture-board.ts"; // the Aperture board (2026-12-20)
+import { APERTURE_BOARD, BOARD_WORDS, NODE_IDS, KEYSTONE_IDS, boardOpen, boardSpent, boardHeaderText, nodeRow, ranksCost, buyRanks, buyKeystone, keystoneOn, keystoneOwned, toggleKeystone, keystoneOpen, respecBoard, respecMarks } from "./aperture-board.ts"; // the Aperture board (2026-12-20)
 import { NIMBUS, NIMBUS_WORDS, nimbusOwned, nimbusHeld, nimbusWear, nimbusSlot, nimbusOffered, nimbusText } from "./nimbus.ts"; import { drawNimbusIcon } from "./nimbus-view.ts"; // the Nimbus (2026-12-19): found in the world; its own slot on the Wayfarer page before the Lattice opens, a Lattice passive after
 import { ensureLattice, latticeOpen, nextSlotCost, latticeCountLine, LATTICE_LORE, latticePassives, latticeEchoes, latticeSlots, TRANSIT_LATTICE, unlockSlot, KINDS as LATTICE_KINDS } from "./transit-lattice.ts";
 import { journeyStats } from "./persistence.ts";
@@ -94,9 +94,12 @@ function openWayfarer(){
  arcanumFooter()}
 // The Aperture board (aperture-board.ts; Tim, 2026-12-20): the late sink for constellation points. Nodes in groups, each a compact
 // row (its rank, what it gives now, the next rank and its cost, then +1 / +10 / +100 buttons, a capped node's last one filling it
-// to its cap); keystones as cards, locked until their band; Unlearn at a lit Wayglass (game.threatSigilGlass). Built when opened.
+// to its cap); keystones as cards, locked until their band, a bought one turned on or off for free (toggleKeystone); Unlearn
+// (for marks) only where the constellation's respec is: Spells opened at a shrine (openSkills(true), boardRespecButton). Built when opened.
+// The board's respec at a shrine (beside the constellation's): marks on the APERTURE_BOARD.respec curve; `after` redraws.
+function boardRespecButton(after){const m=respecMarks(save),have=Math.max(0,Number(save.currency)||0),r=uiButton(`Unlearn the Aperture board · ${m.toLocaleString('en-US')} marks (you have ${have.toLocaleString('en-US')})`,()=>{const q=respecBoard(save,true);game.message=q.message;if(q.ok)game.refreshDerivedStats?.();persist();after()});r.className='arc-respec';if(have<m)r.disabled=true;return r}
 function openBoard(){if(!boardOpen(save))return openSkills(arcanumAtShrine);
- const free=pointsFree(save),spent=boardSpent(save),value=save.perception?.aperture||0,glass=!!game.threatSigilGlass?.(),fmt=(n)=>Number(n).toLocaleString('en-US');
+ const free=pointsFree(save),spent=boardSpent(save),value=save.perception?.aperture||0,fmt=(n)=>Number(n).toLocaleString('en-US');
  arcanumShell('board',BOARD_WORDS.title,`${BOARD_WORDS.line(free,spent)} Aperture ${fmt(value)} (${apertureBand(value).name}).`,['How the board works',BOARD_WORDS.fold]);
  const done=(r)=>{game.message=r.message;if(r.ok){menuSound('confirm');game.refreshDerivedStats?.()}persist();openBoard()};
  for(const[gid,gname]of APERTURE_BOARD.groups){body.append(el('h3','ab-group',gname));const list=el('div','ab-list');
@@ -109,13 +112,12 @@ function openBoard(){if(!boardOpen(save))return openSkills(arcanumAtShrine);
    list.append(row)}
   body.append(list)}
  body.append(el('h3','ab-group','Keystones'),el('p','arc-hint','Big, build-defining nodes, each opened at a later Aperture band and bought once.'));
- {const grid=el('div','arc-grid ab-keys');for(const id of KEYSTONE_IDS){const K=APERTURE_BOARD.keystones[id],own=keystoneOn(save,id),open=keystoneOpen(save,id),band=APERTURE_BANDS[K.tier];
-   const c=arcCard('div',own?'on':open?'':'unknown',{mark:'✧',meta:`${fmt(K.cost)} pts`,name:K.name,line:K.text});c.dataset.keystone=id;c.append(el('small','ab-trade',`Trade-off: ${K.trade}`));
-   if(own)c.append(el('em','arc-state','Set in the board'));else if(!open)c.append(el('em','arc-state',`Opens at ${band.name} · Aperture ${fmt(band.threshold)}`));
+ {const grid=el('div','arc-grid ab-keys');for(const id of KEYSTONE_IDS){const K=APERTURE_BOARD.keystones[id],own=keystoneOwned(save,id),on=keystoneOn(save,id),open=keystoneOpen(save,id),band=APERTURE_BANDS[K.tier];
+   const c=arcCard('div',on?'on':open?'':'unknown',{mark:'✧',meta:`${fmt(K.cost)} pts`,name:K.name,line:K.text});c.dataset.keystone=id;c.append(el('small','ab-trade',`Trade-off: ${K.trade}`));
+   if(own){c.append(el('em','arc-state',on?'On':'Off · no effect, no trade-off'));const t=uiButton(on?'Turn off · free':'Turn on · free',()=>done(toggleKeystone(save,id)));t.className=on?'':'ctl-go';t.setAttribute('aria-pressed',String(on));t.setAttribute('aria-label',`${K.name}: ${on?'on; turn it off':'off; turn it on'} (free)`);c.append(t)}else if(!open)c.append(el('em','arc-state',`Opens at ${band.name} · Aperture ${fmt(band.threshold)}`));
    else{const b=uiButton(`Set it · ${fmt(K.cost)} pts`,()=>done(buyKeystone(save,id)));b.className='ctl-go';if(free<K.cost)b.disabled=true;c.append(b)}
    grid.append(c)}body.append(grid)}
- if(glass&&spent){const m=respecMarks(),r=uiButton(`Unlearn the board · ${m?`${m} marks`:'free'}`,()=>done(respecBoard(save,true)));r.className='arc-respec ctl-danger';body.append(r)}
- else body.append(el('p','arc-why',spent?'Unlearn the whole board at a lit Wayglass: every point comes back.':'Nothing set yet. Points you spend here can be unlearned at a lit Wayglass.'));
+ body.append(el('p','arc-why',spent?`Unlearn the whole board at a shrine (Attune; the button is under Spells, beside the constellation's respec) for ${respecMarks(save).toLocaleString('en-US')} marks: every point comes back. Turning a keystone off or on is free.`:'Nothing set yet. Points you spend here can be unlearned at a shrine, for marks.'));
  arcanumFooter()}
 // Menus phase 6: the How-tos (the Reciter's Tome's "What the Corridor Taught You", progression.ts compendium) for what the
 // Arcanum holds, one fold per group. An entry known only as a rumour is named, no more; nothing unknown is named or counted
@@ -257,7 +259,7 @@ export function openSkills(atShrine=false){if(!redrawing('constellation')){slotP
  const seen=Object.keys(PAIRINGS).filter(k=>save.magicSkills.pairingsSeen?.[k]);body.append(el('h3','',`Pairings · ${seen.length} of ${Object.keys(PAIRINGS).length} found`));
  for(const k of Object.keys(PAIRINGS)){if(!seen.includes(k))continue;const p=PAIRINGS[k],[x,y]=k.split('+');body.append(el('p','arc-pairing',`${p.name} (${ATTRIBUTES[x].name} + ${ATTRIBUTES[y].name}) — ${p.text}`))}
  if(seen.length<Object.keys(PAIRINGS).length)body.append(el('p','arc-why','Set two castables of different (or matching) attributes in slots B and C to find more.'));
- if(atShrine){const r=uiButton(`Respec everything · ${respecCost(save)} lumen dust (you have ${save.materials.lumenDust||0})`,()=>{const q=respec(save);game.message=q.message;persist();openSkills(true)});r.className='arc-respec';body.append(r)}
+ if(atShrine){const r=uiButton(`Respec everything · ${respecCost(save)} lumen dust (you have ${save.materials.lumenDust||0})`,()=>{const q=respec(save);game.message=q.message;persist();openSkills(true)});r.className='arc-respec';body.append(r);if(boardOpen(save)&&boardSpent(save))body.append(boardRespecButton(()=>openSkills(true)))}
  arcanumFooter()}
 // Paths (the progression view, part 1; paths.ts): the Arcanum's first sub-tab. Built only when opened (the menu pauses the game),
 // redrawn after a compass tap; folded families draw their rows only when opened. It reads and points: "Point compass here" goes

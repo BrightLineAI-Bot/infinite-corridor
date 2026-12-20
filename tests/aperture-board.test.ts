@@ -10,7 +10,7 @@ import { createCombatant } from '../src/combat.ts';
 import { APERTURE_BANDS, activeSkill } from '../src/items.ts';
 import { ensureLattice } from '../src/transit-lattice.ts';
 import { POINT_EVERY, pointsEarned, pointsSpent, pointsFree, learnRank, learnMod, ensureConstellation, respec } from '../src/constellation.ts';
-import { APERTURE_BOARD, NODE_IDS, KEYSTONE_IDS, MOVE_CEILING, SPEED_CEILING, ensureApertureBoard, boardSpent, boardOpen, rankCost, ranksCost, maxRank, nodeRank, nodeValue, buyRanks, buyKeystone, keystoneOn, keystoneOpen, respecBoard, boardBonus, boardStat, boardMove, boardSpeed, onBoardDodge, onBoardKill, tickApertureBoard, nodeRow, boardHeaderText } from '../src/aperture-board.ts';
+import { APERTURE_BOARD, NODE_IDS, KEYSTONE_IDS, MOVE_CEILING, SPEED_CEILING, ensureApertureBoard, boardSpent, boardOpen, rankCost, ranksCost, maxRank, nodeRank, nodeValue, buyRanks, buyKeystone, keystoneOn, keystoneOwned, toggleKeystone, respecMarks, keystoneOpen, respecBoard, boardBonus, boardStat, boardMove, boardSpeed, onBoardDodge, onBoardKill, tickApertureBoard, nodeRow, boardHeaderText } from '../src/aperture-board.ts';
 import { createLabFixture } from '../src/proving-ground-labs.ts';
 
 const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
@@ -162,17 +162,58 @@ test('60 s with every keystone and cooldowns wiped each frame: no NaN, nothing u
   for (const v of Object.values(characterStats(s))) if (typeof v === 'number') assert.ok(Number.isFinite(v));
 });
 
-test('respec at a lit Wayglass: every point back, the constellation untouched', () => {
-  const s = timLike(), free = pointsFree(s), spent = pointsSpent(s);
+test('respec at a shrine for marks: cost on the data curve, refused without the marks or away from a shrine; the constellation untouched', () => {
+  const s = timLike(), free = pointsFree(s), spent = pointsSpent(s), R = APERTURE_BOARD.respec;
   buyRanks(s, 'edge', 50); buyKeystone(s, 'overflow'); assert.ok(pointsFree(s) < free);
-  assert.equal(respecBoard(s, false).ok, false, 'only at a Wayglass');
-  const r = respecBoard(s, true); assert.ok(r.ok); assert.equal(r.refunded, free - (free - ranksCost('edge', 0, 50) - APERTURE_BOARD.keystones.overflow.cost));
+  const held = boardSpent(s), cost = respecMarks(s);
+  assert.equal(cost, R.base + Math.ceil(held * R.perPoint), 'base + spent × perPoint'); assert.ok(cost > 0);
+  assert.ok(respecMarks(timLike()) === R.base, 'an empty board: the base');
+  const tim = timLike(); buyRanks(tim, 'edge', 100000); assert.ok(respecMarks(tim) > 3000 && respecMarks(tim) < 6000, `Tim's whole pile back: ${respecMarks(tim)} marks`);
+  s.currency = cost - 1;
+  assert.equal(respecBoard(s, false).ok, false, 'only at a shrine'); assert.match(respecBoard(s, false).message, /shrine/);
+  const poor = respecBoard(s, true); assert.equal(poor.ok, false, 'not without the marks'); assert.match(poor.message, /marks/); assert.equal(boardSpent(s), held, 'nothing changed'); assert.equal(s.currency, cost - 1);
+  s.currency = cost + 25; toggleKeystone(s, 'overflow');
+  const r = respecBoard(s, true); assert.ok(r.ok); assert.equal(r.refunded, held); assert.equal(r.cost, cost); assert.equal(s.currency, 25, 'the marks are taken');
   assert.equal(pointsFree(s), free); assert.equal(pointsSpent(s), spent, 'the constellation keeps its ranks'); assert.equal(boardSpent(s), 0);
+  assert.deepEqual(s.apertureBoard.keystones, {}); assert.deepEqual(s.apertureBoard.off, {}, 'an off keystone is refunded too');
   assert.equal(respecBoard(s, true).ok, false, 'nothing to unlearn');
   // and the constellation's own respec leaves the board alone
   buyRanks(s, 'edge', 5); s.materials.lumenDust = 9999; assert.ok(respec(s).ok); assert.equal(nodeRank(s, 'edge'), 5);
-  // the page offers it only at a Wayglass
-  const page = read('../src/menu-arcanum.ts'); assert.match(page, /glass=!!game\.threatSigilGlass\?\.\(\)/); assert.match(page, /respecBoard\(save,true\)/);
+  // the page: the button sits beside the constellation's shrine respec, with its cost and the marks held; never at a Wayglass
+  const page = read('../src/menu-arcanum.ts'), shrine = page.slice(page.indexOf(" if(atShrine){const r=uiButton(`Respec everything"));
+  assert.match(shrine.slice(0, 600), /if\(boardOpen\(save\)&&boardSpent\(save\)\)body\.append\(boardRespecButton\(\(\)=>openSkills\(true\)\)\)/);
+  assert.match(page, /uiButton\(`Unlearn the Aperture board · \$\{m\.toLocaleString\('en-US'\)\} marks \(you have \$\{have\.toLocaleString\('en-US'\)\}\)`/);
+  assert.match(page, /if\(have<m\)r\.disabled=true/); assert.doesNotMatch(page, /threatSigilGlass/);
+});
+
+test('keystones swap freely: off gives neither the effect nor the trade-off; the points stay spent', () => {
+  const g = timLike(APERTURE_BANDS[21].threshold); const hp0 = characterStats(g).maxHp, c0 = dodgeCost(g);
+  assert.ok(buyKeystone(g, 'glass').ok); assert.ok(buyKeystone(g, 'afterimage').ok); const free = pointsFree(g), marks = g.currency;
+  assert.ok(keystoneOn(g, 'glass') && keystoneOwned(g, 'glass'));
+  assert.ok(boardBonus(g).attackDamage > 0 && characterStats(g).maxHp < hp0 && dodgeCost(g) > c0, 'on: effect and price');
+  const off = toggleKeystone(g, 'glass'); assert.ok(off.ok && off.on === false); toggleKeystone(g, 'afterimage');
+  assert.ok(!keystoneOn(g, 'glass') && keystoneOwned(g, 'glass'));
+  assert.equal(boardBonus(g).attackDamage, 0, 'off: no effect'); assert.equal(characterStats(g).maxHp, hp0, 'off: no trade-off'); assert.equal(dodgeCost(g), c0);
+  assert.equal(pointsFree(g), free, 'free: no point back, none taken'); assert.equal(g.currency, marks, 'no marks either');
+  assert.equal(buyKeystone(g, 'glass').ok, false, 'an off keystone is still yours: never bought twice');
+  // off survives a save and load; on again restores both
+  const m = roundTrip(g); assert.deepEqual(m.apertureBoard.off, { glass: true, afterimage: true }); assert.equal(boardBonus(m).attackDamage, 0);
+  assert.ok(toggleKeystone(m, 'glass').on); assert.ok(Math.abs(boardBonus(m).attackDamage - .3) < 1e-9); assert.equal(characterStats(m).maxHp, Math.round(hp0 * .7));
+  // the runtime hooks follow it: an off Lingering Self leaves no afterimage
+  const { g: game } = arena(['afterimage'], [[10.5, 10]]); toggleKeystone(game.save, 'afterimage'); onBoardDodge(game, 0); tickApertureBoard(game, 9999); assert.equal(game.enemies[0].hp, 50000);
+  assert.equal(toggleKeystone(timLike(), 'chorus').ok, false, 'only a bought keystone toggles');
+  // the page: a toggle on every bought keystone, aria-pressed
+  assert.match(read('../src/menu-arcanum.ts'), /uiButton\(on\?'Turn off · free':'Turn on · free',\(\)=>done\(toggleKeystone\(save,id\)\)\)/);
+});
+
+test('migration: keystones bought before the toggle are on; `off` is normalised, unknown fields kept', () => {
+  const s = timLike(); buyKeystone(s, 'chorus'); buyKeystone(s, 'overflow');
+  const old = JSON.parse(JSON.stringify(s)); delete old.apertureBoard.off; old.apertureBoard.extra = 'kept';
+  const m = migrateSave(old); assert.deepEqual(m.apertureBoard.off, {}); assert.ok(keystoneOn(m, 'chorus') && keystoneOn(m, 'overflow'), 'every bought keystone on');
+  assert.equal(m.apertureBoard.extra, 'kept');
+  const odd = JSON.parse(JSON.stringify(s)); odd.apertureBoard.off = { chorus: true, glass: true, overflow: 'yes' };
+  assert.deepEqual(migrateSave(odd).apertureBoard.off, { chorus: true }, 'only bought keystones, only true');
+  for (const bad of [null, 3, 'x', []]) { const q = JSON.parse(JSON.stringify(s)); q.apertureBoard.off = bad; assert.deepEqual(migrateSave(q).apertureBoard.off, {}); }
 });
 
 test('never negative: constellation and board share one pool; a shrunken Aperture grandfathers, as the constellation always has', () => {
@@ -200,7 +241,7 @@ test('save: additive at schema 14, unknown fields kept, normalised on every load
   // a Game made from the saved journey reads the same numbers (exact resume) and saves them back unchanged
   const g: any = new Game(m, 0); assert.deepEqual(characterStats(g.save), characterStats(s)); assert.deepEqual(g.save.apertureBoard.ranks, m.apertureBoard.ranks);
   const again = roundTrip(g.save); assert.deepEqual(again.apertureBoard.ranks, m.apertureBoard.ranks); assert.deepEqual(again.apertureBoard.keystones, m.apertureBoard.keystones);
-  assert.deepEqual(freshSave().apertureBoard, { v: APERTURE_BOARD.v, ranks: {}, keystones: {} }, 'a fresh journey starts empty');
+  assert.deepEqual(freshSave().apertureBoard, { v: APERTURE_BOARD.v, ranks: {}, keystones: {}, off: {} }, 'a fresh journey starts empty');
 });
 
 test('the Proving Ground: a lab builds its own scratch save; nothing reaches the production journey', () => {
@@ -216,7 +257,7 @@ test('the Proving Ground: a lab builds its own scratch save; nothing reaches the
 test('the page: a hidden tab until the board opens, compact rows, keystone cards, the header, a How-to; the module is registered', () => {
   const page = read('../src/menu-arcanum.ts'), css = read('../styles.css'), build = read('../scripts/build.mjs');
   assert.match(page, /function openBoard\(\)\{if\(!boardOpen\(save\)\)return openSkills\(arcanumAtShrine\);/);
-  assert.match(page, /for\(const k of APERTURE_BOARD\.steps\)/); assert.match(page, /arcCard\('div',own\?'on':open\?'':'unknown'/);
+  assert.match(page, /for\(const k of APERTURE_BOARD\.steps\)/); assert.match(page, /arcCard\('div',on\?'on':open\?'':'unknown'/); // lit only while on (an off keystone is plain)
   assert.match(page, /· \$\{boardHeaderText\(save\)\}\. Tap an entry to read it\./, 'the Spells header names the board');
   assert.match(page, /BOARD_WORDS\.howto/, 'a How-to entry');
   const ab = css.slice(css.indexOf('/* the Aperture board'));

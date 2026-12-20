@@ -6,6 +6,14 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Unreleased — The Aperture board: respec at shrines for marks, keystones swap freely
+
+Tim (2026-12-20): "Respec costs marks at the same place that you respec your points. You can change the capstones that you have available or slotted… but respecing the points costs marks."
+
+**CODE:** `aperture-board.ts`: `APERTURE_BOARD.respec` is now `{ base: 200, perPoint: .5 }` marks; `respecMarks(save)` = base + ceil(`boardSpent` × perPoint); `respecBoard(save, atShrine)` refuses away from a shrine or short of marks (`save.currency`), else takes the marks and refunds every rank and keystone point (clearing `off` too). Keystones: `keystoneOwned` (bought) and `keystoneOn` (bought and not in `off`); `toggleKeystone(save, id)` turns a bought one off or on, free, anywhere, with no point or mark moved. Every effect and trade-off (`boardBonus`, `onBoardDodge`, `onBoardKill`, `tickApertureBoard`) reads `keystoneOn`, so an off keystone gives neither. Save: additive `save.apertureBoard.off = { [id]: true }`, normalised in `ensureApertureBoard` (only bought keystones, only `true`); a save without it has every bought keystone on. `menu-arcanum.ts`: `boardRespecButton` ("Unlearn the Aperture board · N marks (you have M)", disabled short of marks) sits under the constellation's "Respec everything" in `openSkills(true)` (the shrine's Attune); the board page no longer reads `game.threatSigilGlass` and points to the shrine; each bought keystone card has a free "Turn off" / "Turn on" toggle (`aria-pressed`). How-tos and the board's fold say so. Tests: tests/aperture-board.test.ts.
+
+**BOUNDARY:** The constellation's own respec (lumen dust) and the board's nodes, costs and keystones are unchanged. There is no keystone slot limit: every bought keystone may be on at once. The board's respec button shows only on Spells opened at a shrine, not on the board tab (whose shrine flag can be stale after a later Arcanum open).
+
 ## Release 1340 — The Aperture board
 
 Tim (2026-12-20): "I've got all these aperture points... I don't know what to do with them"; "backdate it all and add keystones too". His Spells page read "8303 points free · Aperture 50093 (Infinite X)" with nothing left to buy.
