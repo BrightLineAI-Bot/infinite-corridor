@@ -552,6 +552,14 @@ export function keepBeastWounds(q, share) {
   else { delete q.wounds; delete q.hpShare; }
   return q;
 }
+// A death inside an ordinary crossing wakes the Wayfarer at its entrance and lays its rooms out again (game.ts installDungeonDeath),
+// keeping only the records of foes whose fight outlives a death: a Gate predator's tombstone, a world beast's or the Questing
+// Beast's hunt, and (2026-12-20, Tim: "every time I die he comes back with full health") the Poison Crypt's Mire Heart, the
+// Morphing Blob at half strength. Each keeps its wounds as a world beast does across a death (only its own death resets it; no
+// heal, no retreat for the Heart, which has no hunt window), and a slain one stays slain. The beasts of the big rooms and the
+// Deep's lairs are ordinary foes of their floor and still stand again whole.
+export const DUNGEON_DEATH_KEEPS = Object.freeze(["gatePredator", "worldBeast", "questingBeast", "mireHeart"]);
+export const keptThroughDungeonDeath = (e) => !!e && DUNGEON_DEATH_KEEPS.some((k) => !!e[k]);
 // The Crimson Tyrant's claim (game.ts resolveDeath: a fall on ground it has claimed DRAGON.colonize.casts times ends its hunt, Tim
 // 2026-11-18) ends the hunt inside its engagement window; until that window would have closed (`until`, save.playSeconds), its next
 // hunt starts as hurt as this one ended (`woundsCarry` { share, until } on its record, additive at schema 14; moved onto the hunt by
