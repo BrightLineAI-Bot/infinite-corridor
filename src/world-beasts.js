@@ -1,15 +1,15 @@
-import { mealLure } from "./meals.js?v=r1336-bd33dc3d38b0";
-import { ensureDragonLava } from "./crimson-dragon.js?v=r1336-bd33dc3d38b0";
-import { ensureFarQuests, farDistance, FAR_REALMS } from "./far-realms.js?v=r1336-bd33dc3d38b0";
-import { ASTRAL_PROFILE } from "./astral-worm.js?v=r1336-bd33dc3d38b0";
-import { PACHY_PROFILE, PACHY_KIND } from "./pachy.js?v=r1336-bd33dc3d38b0";
-import { ANKYLO_PROFILE, ANKYLO_KIND } from "./ankylo.js?v=r1336-bd33dc3d38b0";
-import { QUEEN_PROFILE, QUEEN_KIND } from "./machine-queen.js?v=r1336-bd33dc3d38b0";
-import { COBRA_PROFILE, COBRA_KIND } from "./king-cobra.js?v=r1336-bd33dc3d38b0";
-import { SUN_PROFILE, SUN_KIND } from "./sun-titan.js?v=r1336-bd33dc3d38b0";
-import { MIMIC_PROFILE, MIMIC_KIND } from "./mimic-eye.js?v=r1336-bd33dc3d38b0";
-import { SKY_WHALE_PROFILE, SKY_WHALE_APERTURE } from "./sky-whale.js?v=r1336-bd33dc3d38b0"; // Thunderbelly (Tim, 2026-12-18)
-import { OCTO_KIND, OCTO_NAME, octoGroundHere } from "./great-octopus.js?v=r1336-bd33dc3d38b0"; // the Aeromantle (Tim, 2026-12-18)
+import { mealLure } from "./meals.js?v=r1339-7991761f3f89";
+import { ensureDragonLava } from "./crimson-dragon.js?v=r1339-7991761f3f89";
+import { ensureFarQuests, farDistance, FAR_REALMS } from "./far-realms.js?v=r1339-7991761f3f89";
+import { ASTRAL_PROFILE } from "./astral-worm.js?v=r1339-7991761f3f89";
+import { PACHY_PROFILE, PACHY_KIND } from "./pachy.js?v=r1339-7991761f3f89";
+import { ANKYLO_PROFILE, ANKYLO_KIND } from "./ankylo.js?v=r1339-7991761f3f89";
+import { QUEEN_PROFILE, QUEEN_KIND } from "./machine-queen.js?v=r1339-7991761f3f89";
+import { COBRA_PROFILE, COBRA_KIND } from "./king-cobra.js?v=r1339-7991761f3f89";
+import { SUN_PROFILE, SUN_KIND } from "./sun-titan.js?v=r1339-7991761f3f89";
+import { MIMIC_PROFILE, MIMIC_KIND } from "./mimic-eye.js?v=r1339-7991761f3f89";
+import { SKY_WHALE_PROFILE, SKY_WHALE_APERTURE } from "./sky-whale.js?v=r1339-7991761f3f89"; // Thunderbelly (Tim, 2026-12-18)
+import { OCTO_KIND, OCTO_NAME, octoGroundHere } from "./great-octopus.js?v=r1339-7991761f3f89"; // the Aeromantle (Tim, 2026-12-18)
 // World beasts (release 235; Tim, 2026-10-19: "more monsters similar to the Questing Beast … strong … varied moves and
 // attacks … hyper-aggressive … crazy amounts of health … roaming world bosses … you still get three tries" (four since release 307: "4 tries... is fair"). Each one
 // works the way the Questing Beast does (src/questing-beast.ts, which is left as it was): now and then it claims a wild
@@ -17,10 +17,10 @@ import { OCTO_KIND, OCTO_NAME, octoGroundHere } from "./great-octopus.js?v=r1336
 // cooldown counted in sections entered a new hunt can begin somewhere else. (2026-11-18, Tim: the 15-minute engagement window,
 // BEAST_ENGAGEMENT below, is now the only limit: deaths no longer end a hunt, and the per-beast `tries` are gone.) Its health and blows are tuned to the
 // Wayfarer's power. The creature itself (body, attacks, brain) is a Monster Pack entry; this module holds only the hunt.
-import { hashSeed, byHash } from "./random.js?v=r1336-bd33dc3d38b0";
-import { LETHAL_KINDS, canStep } from "./landscape.js?v=r1336-bd33dc3d38b0";
-import { sectionExits, apertureTier } from "./world.js?v=r1336-bd33dc3d38b0";
-import { stageOneBeastReference, reductionGuard, statPointTotal, beastThreatReference, BEAST_THREAT } from "./stages.js?v=r1336-bd33dc3d38b0";
+import { hashSeed, byHash } from "./random.js?v=r1339-7991761f3f89";
+import { LETHAL_KINDS, canStep } from "./landscape.js?v=r1339-7991761f3f89";
+import { sectionExits, apertureTier } from "./world.js?v=r1339-7991761f3f89";
+import { stageOneBeastReference, reductionGuard, statPointTotal, beastThreatReference, BEAST_THREAT } from "./stages.js?v=r1339-7991761f3f89";
 
 // One row per beast. `kind` is its MONSTER_PACK id. Balance lives here.
 export const WORLD_BEASTS = {
@@ -552,6 +552,18 @@ export function keepBeastWounds(q, share) {
   else { delete q.wounds; delete q.hpShare; }
   return q;
 }
+// A death inside an ordinary crossing wakes the Wayfarer at its entrance and lays its rooms out again (game.ts installDungeonDeath),
+// keeping only the records of foes whose fight outlives a death: a Gate predator's tombstone, a world beast's or the Questing
+// Beast's hunt, and (2026-12-20, Tim: "every time I die he comes back with full health") the Poison Crypt's Mire Heart, the
+// Morphing Blob at half strength. Each keeps its wounds as a world beast does across a death (only its own death resets it; no
+// heal, no retreat for the Heart, which has no hunt window), and a slain one stays slain. From 2026-12-20 (Tim: "the big room,
+// dinosaurs... and those deep player beasts... keep their health through"), so do the beasts of the great buildings' big rooms
+// (the Wild Stegosaurus, the Earth Apatosaurus, the Spinosaurus and the Pachycephalosaurus: stegoRoom, apatoRoom, spinoRoom,
+// pachyRoom) and the lair beast of a floor of the Deep (deepLair; a death there wakes the Wayfarer at the same floor's entrance
+// through this same path, since a Deep floor's id is not a deep-v crossing's). The Spinosaurus that comes into a fight as an
+// interloper is not one of them: it is a one-off arrival that never comes again.
+export const DUNGEON_DEATH_KEEPS = Object.freeze(["gatePredator", "worldBeast", "questingBeast", "mireHeart", "stegoRoom", "apatoRoom", "spinoRoom", "pachyRoom", "deepLair"]);
+export const keptThroughDungeonDeath = (e) => !!e && DUNGEON_DEATH_KEEPS.some((k) => !!e[k]);
 // The Crimson Tyrant's claim (game.ts resolveDeath: a fall on ground it has claimed DRAGON.colonize.casts times ends its hunt, Tim
 // 2026-11-18) ends the hunt inside its engagement window; until that window would have closed (`until`, save.playSeconds), its next
 // hunt starts as hurt as this one ended (`woundsCarry` { share, until } on its record, additive at schema 14; moved onto the hunt by
@@ -899,7 +911,7 @@ export function passingSeen(save) { if (PASSING.once) ensureBeastGap(save).passe
 
 // Provisional follow-on balance: level is a strength floor, never a spawn gate.
 export const BEAST_BASELINE = { level: 8, starterHit: 16, starterHp: 102, starterGuard: .025, damageFloor: 60, questingDominance: 1.15 };
-export { BEAST_GUARD_HOLD } from "./stages.js?v=r1336-bd33dc3d38b0"; // balance pack: the held guard follows the live reduction above the old cap (stages.ts)
+export { BEAST_GUARD_HOLD } from "./stages.js?v=r1339-7991761f3f89"; // balance pack: the held guard follows the live reduction above the old cap (stages.ts)
 export function beastTuningReference(save, stats = {}) { return stageOneBeastReference(save, liveBeastReference(save, stats)); }
 // The Wayfarer as they stand, before any Stage 1 hold (release 331: also what a Listener kill catches the beasts up to).
 export function liveBeastReference(save, stats = {}) {
@@ -915,6 +927,10 @@ export function beastThreatFor(save, stats = {}) { return beastThreatReference(b
 // Release 307 (Tim: "everybody's health is too much... cut their health in half... decrease their overall damage output
 // by ten percent"): every world beast's vitals (and so the Questing Beast's and the Mire Heart's, derived from them) scale here.
 export const BEAST_BALANCE = { hp: .5, damage: .9 };
+// The Mire Heart's vitals (Tim, 2026-12-20: "he's supposed to be fifty percent, but his health is ridiculous"): until 2 its region
+// was taken as an ordinary foe's (game.ts regionalScale: ×7.21 health and ×3.52 blows at ring 82) on top of half the Blob's own
+// vitals. Since 2 it takes the Blob's ramp and Torment as a world beast does; a Heart saved before is retuned on load, keeping its wounds.
+export const MIRE_HEART_VITALS = 2;
 export function beastProfileVitals(profile, save, stats = {}) {
   const r = beastThreatFor(save, stats); // Beast Torment: health from the reference's blow and level, damage from its toughness
   return { hp: Math.round(BEAST_BALANCE.hp * BEAST_THREAT.endurance * Math.max(Number(profile.nativeHpFloor) || 0, Math.round(r.strike * profile.hitsToKill + profile.hpPerLevel * r.level))), // beast endurance

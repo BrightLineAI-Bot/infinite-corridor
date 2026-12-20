@@ -21,9 +21,9 @@
 // Save (additive, schema 14, normalised in watcher-arc.ts ensureWatcher): save.watcher.ways { lid: one of WATCHER_LID.ways },
 // .dug (true: the shrine dug through), .crypt (the crossing laid as the bone crypt near the lid site), .sites.keep { rx, ry } (where the watch-keep stood up, once). Unknown fields kept.
 // Pure rules: no DOM, nothing per frame. game.ts places and acts through these.
-import { hashSeed, byHash } from "./random.js?v=r1336-bd33dc3d38b0";
-import { lensBearing } from "./crown-finale.js?v=r1336-bd33dc3d38b0";
-import { ensureWatcher, watcherBeat, WATCHER_ARC, watcherEyeTarget } from "./watcher-arc.js?v=r1336-bd33dc3d38b0";
+import { hashSeed, byHash } from "./random.js?v=r1339-7991761f3f89";
+import { lensBearing } from "./crown-finale.js?v=r1339-7991761f3f89";
+import { ensureWatcher, watcherBeat, WATCHER_ARC, watcherEyeTarget } from "./watcher-arc.js?v=r1339-7991761f3f89";
 
 const f = Object.freeze;
 export const WATCHER_LID = f({

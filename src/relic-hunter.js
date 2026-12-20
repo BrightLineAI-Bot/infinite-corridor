@@ -31,7 +31,7 @@
 //            keeps that target even when another comes into range ("ANOTHER RELIC IN RANGE", with "Hunt this one instead").
 // It levels by use: every relic or site found while it is out gives experience (RELIC_HUNTER.xp); its levels (RELIC_HUNTER.levels)
 // widen its range and narrow its pointer (more directions, more distance bands).
-import { hashSeed } from "./random.js?v=r1336-bd33dc3d38b0";
+import { hashSeed } from "./random.js?v=r1339-7991761f3f89";
 
 const f = Object.freeze;
 const plain = (v) => !!v && typeof v === "object" && !Array.isArray(v);

@@ -5,9 +5,9 @@
 // districts, the culvert (save.calcine.ways.culvert; it opens nothing yet).
 //
 // Pure data and the quarry's ground (imports only random.ts and machine-homeworld.ts). The save, the place's choice, the compass and
-// the Journal's lead are calcine.js?v=r1336-bd33dc3d38b0's; the game's hooks are calcine-run.js?v=r1336-bd33dc3d38b0's; the drawings calcine-render.js?v=r1336-bd33dc3d38b0's.
-import { hashSeed } from "./random.js?v=r1336-bd33dc3d38b0";
-import { MACHINE_HOMEWORLD } from "./machine-homeworld.js?v=r1336-bd33dc3d38b0";
+// the Journal's lead are calcine.js?v=r1339-7991761f3f89's; the game's hooks are calcine-run.js?v=r1339-7991761f3f89's; the drawings calcine-render.js?v=r1339-7991761f3f89's.
+import { hashSeed } from "./random.js?v=r1339-7991761f3f89";
+import { MACHINE_HOMEWORLD } from "./machine-homeworld.js?v=r1339-7991761f3f89";
 
 export const SLIP_PITS = {
   layout: 1, // the quarry's layout version (save.calcine.pitsLayout pins it per journey)

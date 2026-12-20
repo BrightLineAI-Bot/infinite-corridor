@@ -3,11 +3,11 @@
 // technology: chasm canyons, lava bogs, underground rivers, frozen grottoes with falling snow, bone crypts and fungal
 // hollows. It returns the same map contract as generator 4 (entry/exit, chest, trap, guardian spawn), so encounters,
 // discovery, completion and the monster pack work unchanged. Histories pinned to generators 2-4 never see it.
-import { rng, hashSeed } from "./random.js?v=r1336-bd33dc3d38b0";
-import { annotateDungeon, DUNGEON_SIZE_PROFILES } from "./dungeon-framework.js?v=r1336-bd33dc3d38b0";
-import { DUNGEON_LAYOUT_VERSION } from "./dungeon-variation.js?v=r1336-bd33dc3d38b0";
-import { carvePattern, stitchPattern, PATTERN_CATALOG, ORGANIC_CATALOG } from "./pattern-dungeons.js?v=r1336-bd33dc3d38b0";
-import { LANDSCAPE_VERSION, ensureReturnable, trappedTiles, addRamps, valueNoise } from "./landscape.js?v=r1336-bd33dc3d38b0";
+import { rng, hashSeed } from "./random.js?v=r1339-7991761f3f89";
+import { annotateDungeon, DUNGEON_SIZE_PROFILES } from "./dungeon-framework.js?v=r1339-7991761f3f89";
+import { DUNGEON_LAYOUT_VERSION } from "./dungeon-variation.js?v=r1339-7991761f3f89";
+import { carvePattern, stitchPattern, PATTERN_CATALOG, ORGANIC_CATALOG } from "./pattern-dungeons.js?v=r1339-7991761f3f89";
+import { LANDSCAPE_VERSION, ensureReturnable, trappedTiles, addRamps, valueNoise } from "./landscape.js?v=r1339-7991761f3f89";
 
 export const DUNGEON_GENERATOR_V5 = 5;
 export const LAYOUTS = ["spine", "hub", "ring", "cavern", "crypt", "descent"];
@@ -67,7 +67,12 @@ export const WARP = { chance: 50, minApart: 16 };
 // (perThousand) is pinned to it. Seep pools spawn seeplings that crawl home to the Mire Heart (a half-strength Morphing Blob)
 // and swell it; finding the Heart's lair stops the pools. Balance as data; the runtime is Game.tickMire.
 export const MIRE_CRYPT = { perThousand: 20, version: 1, lairRadius: 6, patch: .66, pools: 5, poolSpacing: 7, jets: 3, jetDamage: 10,
-  heartHp: .5, mergeHp: .06, seepEvery: 8, seepMax: 6, seepHp: 30, seepGrow: 40, seepGrowMax: 1, contact: 9, contactEvery: .8, poison: [4, 3] };
+  heartHp: .5, mergeHp: .06, seepEvery: 8, seepMax: 6, seepHp: 30, seepGrow: 40, seepGrowMax: 1, contact: 9, contactEvery: .8, poison: [4, 3],
+  // Footing (2026-12-20, Tim: "make the swamp a little bit more crossable"): laid over the generated lair (mireFooting), pinned per
+  // crypt on its record (`mire.footing`). Dry ground within `ring` of the Heart's place to fight on, and `spokes` dry causeways
+  // from there out through the mire to open ground at the lair's rim (`rim` past lairRadius), around the circle from a hashed turn.
+  // The causeways stay `poolClear` (Chebyshev) from a seep pool's middle, so the pools are still pools.
+  footing: { version: 1, ring: 3, spokes: 4, rim: 1.5, poolClear: 1 } };
 // Sleeper's Hall (release 351; docs/narrative-bible.md section 7, step 4, the Far Sleep's dream dungeons): sleep-meadow floors,
 // walls worn through to the night sky, sleeper-stones standing in the halls and low marble terraces with stairs.
 // Release 435 (Tim: "a disproportionately large number of dungeons in the dreamland are just... dreamland dungeons...
@@ -344,6 +349,32 @@ function mireCrypt(map, path, keep, set) {
     if (map.objects.some((o) => Math.hypot(o.x - q.x, o.y - q.y) < 2)) continue;
     map.objects.push({ id: `mire-jet-${k}`, kind: "trap", trapType: "fire", gas: true, x: q.x, y: q.y, dirX: dir[0], dirY: dir[1], range: 2.5, damage: M.jetDamage, phase: "armed", timer: 0, hits: {}, clue: "gas" });
   }
+}
+
+// The Mire Heart's footing (MIRE_CRYPT.footing), laid over a generated Poison Crypt (game.ts generatePinnedDungeon, pinned on the
+// crypt's record as `mire.footing`; 0 or missing lays nothing, so the generator's own lair is untouched). Only mire inside the lair
+// turns back to the crypt's dry floor: nothing is blocked or opened, no object, spawn or seep pool moves, so a crypt already
+// walked is the same crypt with dry ground in its lair. Bounded: a few breadth-first walks inside the lair's square.
+export function mireFooting(map, version) {
+  const F = MIRE_CRYPT.footing, lair = map?.mireLair; if (!(version >= 1) || !lair || !Array.isArray(map.tiles)) return map;
+  const w = map.width, h = map.height || Math.floor(map.tiles.length / w), T = map.tiles, R = lair.radius, far = R + F.rim;
+  const pools = map.seepPools || [], nearPool = (x, y) => pools.some((q) => Math.max(Math.abs(q.x - x), Math.abs(q.y - y)) <= F.poolClear);
+  const dist = (x, y) => Math.hypot(x - lair.x, y - lair.y);
+  const dry = (i) => { const t = T[i]; if (t && t.kind === "toxicMire" && !t.blocked && dist(t.x, t.y) <= R && !nearPool(t.x, t.y)) T[i] = { ...t, kind: "toxicBog" }; };
+  const x0 = Math.max(0, Math.floor(lair.x - far)), x1 = Math.min(w - 1, Math.ceil(lair.x + far)), y0 = Math.max(0, Math.floor(lair.y - far)), y1 = Math.min(h - 1, Math.ceil(lair.y + far));
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (dist(x, y) < F.ring) dry(y * w + x);
+  // The causeways: the shortest open way from the Heart's place to the rim tile nearest each spoke's bearing.
+  const turn = (hashSeed(`${map.seed}:${map.id}:mire-footing:v${version}`) % 3600) / 3600, start = Math.round(lair.y) * w + Math.round(lair.x);
+  if (!T[start] || T[start].blocked) return map;
+  const prev = new Int32Array(w * h).fill(-2), q = [start]; prev[start] = -1;
+  for (let k = 0; k < q.length; k++) { const c = q[k], x = c % w, y = (c - x) / w; for (const [dx, dy] of N4) { const nx = x + dx, ny = y + dy, n = ny * w + nx; if (nx < x0 || ny < y0 || nx > x1 || ny > y1 || prev[n] !== -2 || T[n].blocked || dist(nx, ny) > far) continue; prev[n] = c; q.push(n); } }
+  const rim = q.filter((c) => { const x = c % w, d = dist(x, (c - x) / w); return d > R && d <= far && T[c].kind !== "toxicMire"; });
+  for (let s = 0; s < F.spokes && rim.length; s++) {
+    const a = (turn + s / F.spokes) * Math.PI * 2, bx = Math.cos(a), by = Math.sin(a);
+    let best = -1, score = -Infinity; for (const c of rim) { const x = c % w, y = (c - x) / w, d = dist(x, y), v = ((x - lair.x) * bx + (y - lair.y) * by) / d; if (v > score) { score = v; best = c; } }
+    for (let c = best; c >= 0; c = prev[c]) dry(c);
+  }
+  return map;
 }
 
 // Anything the entry cannot reach (cut off by a river, chasm or lava) gets a bridged route.
