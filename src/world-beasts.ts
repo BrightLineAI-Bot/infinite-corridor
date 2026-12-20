@@ -927,6 +927,10 @@ export function beastThreatFor(save, stats = {}) { return beastThreatReference(b
 // Release 307 (Tim: "everybody's health is too much... cut their health in half... decrease their overall damage output
 // by ten percent"): every world beast's vitals (and so the Questing Beast's and the Mire Heart's, derived from them) scale here.
 export const BEAST_BALANCE = { hp: .5, damage: .9 };
+// The Mire Heart's vitals (Tim, 2026-12-20: "he's supposed to be fifty percent, but his health is ridiculous"): until 2 its region
+// was taken as an ordinary foe's (game.ts regionalScale: ×7.21 health and ×3.52 blows at ring 82) on top of half the Blob's own
+// vitals. Since 2 it takes the Blob's ramp and Torment as a world beast does; a Heart saved before is retuned on load, keeping its wounds.
+export const MIRE_HEART_VITALS = 2;
 export function beastProfileVitals(profile, save, stats = {}) {
   const r = beastThreatFor(save, stats); // Beast Torment: health from the reference's blow and level, damage from its toughness
   return { hp: Math.round(BEAST_BALANCE.hp * BEAST_THREAT.endurance * Math.max(Number(profile.nativeHpFloor) || 0, Math.round(r.strike * profile.hitsToKill + profile.hpPerLevel * r.level))), // beast endurance
