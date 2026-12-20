@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Release 1338: the Poison Crypt's Mire Heart lair now has dry footing: a wider dry ring to fight on round the Heart and dry causeways through the mire to the lair's edge (about a third of the lair is still mire, down from almost three quarters). It applies to crypts already found. The big-room dinosaurs (Wild Stegosaurus, Earth Apatosaurus, Spinosaurus, Pachycephalosaurus) and the Deep's lair beasts now keep their wounds through a death, as the Mire Heart does; a slain one stays slain.
+
 - Release 1337: the Poison Crypt's Mire Heart (the Morphing Blob) keeps its wounds when you die in the crypt, as the world beasts do; only its own death heals it.
 
 - Release 1336: Thunderbelly, the Aeromantle and the Foundry Bailiffs (all three together) now have the Stalker's health, down from 2.2, 2.2 and 3.9 Stalkers. Their damage, the Bailiff Sentry's health and the lemurs are unchanged.

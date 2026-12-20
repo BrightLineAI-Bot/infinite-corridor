@@ -6,6 +6,14 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Release 1338 — dry footing in the Mire Heart's lair; room and lair beasts keep their wounds
+
+Tim (2026-12-20): "let's make the swamp a little bit more crossable", and the big-room dinosaurs and the Deep's lair beasts should keep their health through a death.
+
+**CODE:** `underlands.ts` `MIRE_CRYPT.footing` (version 1: ring 3, spokes 4, rim 1.5, poolClear 1) and `mireFooting(map, version)` lay dry footing over a generated Poison Crypt's lair: only `toxicMire` within `mireLair.radius` becomes `toxicBog` (never within `poolClear` of a seep pool's middle), a dry ring of `ring` round the Heart's place and bounded-BFS causeways from it to dry rim tiles on hashed, evenly spaced bearings. `game.ts generatePinnedDungeon` lays it after the theme and chasm overlays whenever `map.mireLair` and a `history.mire` record exist, pinning a missing `history.mire.footing` to the current version on that load (fresh crypts, crypts found before, and Deep Mire Heart lairs). Measured over 600 crypts the lair's open tiles fall from 72% mire to 35%. `world-beasts.ts DUNGEON_DEATH_KEEPS` adds stegoRoom, apatoRoom, spinoRoom, pachyRoom and deepLair; `installDungeonDeath`'s ordinary branch (which a Deep floor, a `the-deep:` id, also takes) keeps those records, calmed, through a death. Tests: tests/mire-footing.test.ts, tests/dungeon-beast-wounds.test.ts.
+
+**BOUNDARY:** `generateExpeditionDungeon` is unchanged and `mire.footing: 0` regenerates the 1337 crypt byte for byte; a future footing change takes a new footing version. Retrofitting crypts already found is allowed only because dungeon tiles are never saved and the overlay only turns walkable mire into walkable floor: it never blocks, opens or moves anything. The Spinosaurus interloper and the overworld Pachycephalosaurus ambush are not kept through a death, and the `:deep-v` branch of `installDungeonDeath` is unchanged.
+
 ## Release 1337 — the Mire Heart keeps its wounds through a death
 
 Tim (2026-12-20): the blob in the poison dungeon "comes back with full health" every time he dies.
