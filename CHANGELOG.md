@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Unreleased: Mirror Shade copies (the look-alike reflections the tall bladed Shades split off) now break in one hit from the Moon Phase, the Greatbow and the Architect's Compass, as they always did from other weapons; before, those three weapons' cuts and arrows passed straight through them, so a copy could stand in front of you soaking your attacks. Breaking a copy gives nothing (no moon gauge, use, mark, research or reward). Melee auto-aim also no longer picks a foe two or more levels above or below you, which a swing can never reach; it picks one you can hit instead.
+
 - Release 1341: the Aperture board's respec moves to the shrine, beside the constellation's: Attune, then "Unlearn the Aperture board" under Spells. It costs marks (200 plus half a mark for each point the board holds, so about 4,350 to get all 8,303 back), not a Wayglass visit. Bought keystones can now be turned off and on at any time for free; an off keystone gives neither its effect nor its trade-off, and keystones already bought start on.
 
 - Release 1340: the Aperture board. A new Arcanum tab (from the Infinite band) spends the constellation points that pile up: ten nodes with endless ranks that cost a little more each time (melee, spell and health %, stamina, and capped attack speed, spell cooldown, resistance, movement, extra gear drops and experience) and five keystones opened at later bands (Lingering Self, Ember Tithe, Lattice Chorus, Overflowing Blow, Glass Aperture), each with a trade-off. It uses the points you already have; unlearn it at a lit Wayglass for free.

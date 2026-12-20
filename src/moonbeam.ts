@@ -44,6 +44,12 @@ const awake = (g) => !!g.save?.equipment?.primary?.awakened;
 const rep = (g) => !!g.moonbeamRephraseOn?.();
 const open = (g, x, y) => g.moonbeamOpen?.(x, y) !== false;
 const eligible = (g, e) => e && e.id != null && !e.dead && e.hp > 0 && !e.untargetable && !e.hidden && !e.illusion && !e.astralAllyOf && (g.moonbeamEligible ? g.moonbeamEligible(e) : !e.person && !e.townsfolk);
+// A Mirror Shade's copy (`illusion`) is never a target (aim, seeking, pulls, swords and the counter pass it over), but a cut, wave,
+// auger, dagger or blast that meets one breaks it in one hit, as any weapon does (Tim, 2026-12-20). The break is no hit: Game's
+// breakIllusion fells it with no damage roll, and hit() returns 0, so no use is spent and no gauge, credit or Rephrase stack is earned.
+const breakable = (g, e) => !!e && e.illusion === true && !e.dead && e.hp > 0 && !e.untargetable && !e.hidden && (g.illusionBreakable ? g.illusionBreakable(e) : true);
+const strikable = (g, e) => eligible(g, e) || breakable(g, e);
+function shatter(g, e) { if (!breakable(g, e)) return false; if (typeof g.breakIllusion === 'function') return g.breakIllusion(e) === true; e.hp = 0; e.dead = true; return true; }
 const anchored = (g, e) => g.moonbeamAnchored ? g.moonbeamAnchored(e) : ['boss', 'worldBeast', 'worldBoss', 'eliteId', 'elite', 'unique', 'questingBeast', 'kitRole'].some(k => !!e[k]);
 const reach = (g, n) => clamp(g.moonbeamReach?.(n), .1, 40, n);
 // The tiles a large body adds to a contact test (0 for an ordinary foe). Game may answer with its own body rule.
@@ -131,6 +137,7 @@ function noteCredit(a, key, n) { const r = creditRow(a, key); if (r) r.value += 
 // Ordinary phases strike once. An auger may damage again on its separate per-foe rehit clock;
 // only resource credit is capped at one (Rephrase: one and a half). Secondary sources never proc.
 function hit(g, a, e, share, now, phase, kind = 'direct', max = 1, repeatDamage = false) {
+  if (e?.illusion) { shatter(g, e); return 0; } // a copy breaks; it earns nothing
   if (!eligible(g, e)) return 0;
   const key = `${phase}:${String(e.id)}`; // the contact's credit key, built once a hit (frame cost, 2026-12-11)
   const amount = ledger(a, key, max), row = LEDGER_ROW; if (!(amount > 0) && !repeatDamage) return 0;
@@ -153,18 +160,18 @@ function hit(g, a, e, share, now, phase, kind = 'direct', max = 1, repeatDamage 
   return actual;
 }
 function areaHit(g, a, now, phase, share, radius, x = a.x, y = a.y, kind = a.origin) {
-  for (const e of g.enemies || []) if (e && Math.hypot(e.x + .5 - x, e.y + .45 - y) <= radius + bodyPad(g, e) && eligible(g, e) && sight(g, x, y, e.x + .5, e.y + .45)) hit(g, a, e, share, now, phase, kind);
+  for (const e of g.enemies || []) if (e && Math.hypot(e.x + .5 - x, e.y + .45 - y) <= radius + bodyPad(g, e) && strikable(g, e) && sight(g, x, y, e.x + .5, e.y + .45)) hit(g, a, e, share, now, phase, kind);
 }
 function lineHit(g, a, now, phase, share, length, width, x = a.x, y = a.y, dx = a.dx, dy = a.dy, kind = a.origin) {
   for (const e of g.enemies || []) { if (!e) continue; const ex = e.x + .5 - x, ey = e.y + .45 - y, along = ex * dx + ey * dy, pad = bodyPad(g, e);
-    if (along >= -.3 - pad && along <= length + pad && Math.abs(ex * dy - ey * dx) <= width + pad && eligible(g, e) && sight(g, x, y, e.x + .5, e.y + .45)) hit(g, a, e, share, now, phase, kind); }
+    if (along >= -.3 - pad && along <= length + pad && Math.abs(ex * dy - ey * dx) <= width + pad && strikable(g, e) && sight(g, x, y, e.x + .5, e.y + .45)) hit(g, a, e, share, now, phase, kind); }
 }
 function sweepHit(g, a, now, phase, share, length, degrees, kind = a.origin) {
   const cosine = Math.cos(degrees * Math.PI / 360);
   for (const e of g.enemies || []) {
     if (!e) continue;
     const dx = e.x + .5 - a.x, dy = e.y + .45 - a.y, distance = Math.hypot(dx, dy), pad = bodyPad(g, e);
-    if (distance <= length + pad && (distance < .25 + pad || (dx * a.dx + dy * a.dy) / distance >= cosine - EPS) && eligible(g, e) && sight(g, a.x, a.y, e.x + .5, e.y + .45)) hit(g, a, e, share, now, phase, kind);
+    if (distance <= length + pad && (distance < .25 + pad || (dx * a.dx + dy * a.dy) / distance >= cosine - EPS) && strikable(g, e) && sight(g, a.x, a.y, e.x + .5, e.y + .45)) hit(g, a, e, share, now, phase, kind);
   }
 }
 function pull(g, a, dt, radius, speed) {
@@ -483,7 +490,7 @@ function tickShot(g, q, dt, now) {
     if (!open(g, nx, ny)) { finishShot(g, q, now, true); break; }
     q.x = nx; q.y = ny; q.left -= s; distance -= s;
     for (let j = q.inside.length - 1; j >= 0; j--) { const e = insideFoe(g, q, j); if (!e || Math.hypot(e.x + .5 - q.x, e.y + .45 - q.y) > q.width + .45) q.inside.splice(j, 1); }
-    for (const e of g.enemies || []) { if (!e || Math.hypot(e.x + .5 - q.x, e.y + .45 - q.y) > q.width + .3 || !eligible(g, e) || !sight(g, q.x, q.y, e.x + .5, e.y + .45)) continue;
+    for (const e of g.enemies || []) { if (!e || Math.hypot(e.x + .5 - q.x, e.y + .45 - q.y) > q.width + .3 || !strikable(g, e) || !sight(g, q.x, q.y, e.x + .5, e.y + .45)) continue;
       if (q.kind === 'auger') {
         let r = q.rehits.find(r => r.id === String(e.id)); if (r && q.age - r.at < M.auger.rehit - EPS) continue;
         if (!r) { if (q.rehits.length >= M.pools.hits) continue; r = { id: String(e.id), at: -1 }; q.rehits.push(r); } r.at = q.age;

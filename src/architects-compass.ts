@@ -82,6 +82,13 @@ const active = (g) => typeof g.compassEquipped === 'function' ? !!g.compassEquip
 const awake = (g) => !!g.save?.equipment?.primary?.awakened;
 const earthMother = (g) => typeof g.compassEarthMother === 'function' ? !!g.compassEarthMother() : false;
 const eligible = (g, e) => !!e && !e.dead && e.hp > 0 && !e.untargetable && !e.hidden && !e.illusion && !e.astralAllyOf && (g.compassEligible ? g.compassEligible(e) : !e.person && !e.townsfolk);
+// A Mirror Shade's copy (`illusion`) is never a target (aim and the eruption's foe pass it over), but a slash, splash, block, tile,
+// worm, cable, rock or briar that meets one breaks it in one hit, as any weapon does (Tim, 2026-12-20). The break is no hit: Game's
+// breakIllusion fells it with no damage roll and blow() returns 0, so nothing is slowed, counted or credited, and it takes no slot
+// in a tile's or cable's hit list (a tile's proc stays owed to the first real foe).
+const breakable = (g, e) => !!e && e.illusion === true && !e.dead && e.hp > 0 && !e.untargetable && !e.hidden && (g.illusionBreakable ? g.illusionBreakable(e) : true);
+const strikable = (g, e) => eligible(g, e) || breakable(g, e);
+function shatter(g, e) { if (!breakable(g, e)) return false; if (typeof g.breakIllusion === 'function') return g.breakIllusion(e) === true; e.hp = 0; e.dead = true; return true; }
 const reduced = (g) => !!(g.presentation?.reduceMotion || g.presentation?.safeMode);
 
 // ---------------------------------------------------------------- state (game.compass, never saved)
@@ -135,12 +142,13 @@ export function compassStepBlocked(entity, map, fx0, fy0, tx, ty, flier = false)
 
 // ---------------------------------------------------------------- blows
 function blow(g, k, power, e, share, now, kind, x = NaN, y = NaN, stun = 0, proc = false) {
+  if (e?.illusion) { shatter(g, e); return 0; } // a copy breaks; it earns nothing
   if (!eligible(g, e) || !(share > 0) || !(power > 0)) return 0; const amount = power * share;
   if (typeof g.compassBlow === 'function') return Math.max(0, finite(g.compassBlow(e, amount, now, { kind, proc, stun, x: Number.isFinite(x) ? x : fx(e), y: Number.isFinite(y) ? y : fy(e) })));
   const before = e.hp; e.hp -= amount; if (e.hp <= 0) e.dead = true; return Math.max(0, before - Math.max(0, e.hp));
 }
 function area(g, k, power, x, y, r, share, now, kind, stun = 0, skip = null) {
-  let n = 0; for (const e of g.enemies || []) { if (e === skip || !eligible(g, e) || Math.hypot(fx(e) - x, fy(e) - y) > r + bodyPad(e)) continue; if (blow(g, k, power, e, share, now, kind, x, y, stun) > 0) n++; } return n;
+  let n = 0; for (const e of g.enemies || []) { if (e === skip || !strikable(g, e) || Math.hypot(fx(e) - x, fy(e) - y) > r + bodyPad(e)) continue; if (blow(g, k, power, e, share, now, kind, x, y, stun) > 0) n++; } return n;
 }
 function flash(k, kind, x, y, r = .5, dx = 1, dy = 0) {
   if (!Number.isFinite(x + y)) return; let q = k.flashes[0]; for (const z of k.flashes) { if (!z.on) { q = z; break; } if (z.life < q.life) q = z; }
@@ -219,7 +227,7 @@ function tap(g, k, now, dir, power) {
   const at = spot(g, t, d, T.ahead), ax = t ? (at.x - cx) / (Math.hypot(at.x - cx, at.y - cy) || 1) : dx, ay = t ? (at.y - cy) / (Math.hypot(at.x - cx, at.y - cy) || 1) : dy;
   // The karambit's light slash in front of her (weak: the eruption is the blow).
   const cos = Math.cos(T.slashArc * Math.PI / 360);
-  for (const e of g.enemies || []) { if (!eligible(g, e)) continue; const ex = fx(e) - cx, ey = fy(e) - cy, dd = Math.hypot(ex, ey); if (dd > T.slashReach + bodyPad(e) || (dd > EPS && (ex * ax + ey * ay) / dd < cos)) continue; blow(g, k, power, e, T.slash, now, 'slash', cx, cy); }
+  for (const e of g.enemies || []) { if (!strikable(g, e)) continue; const ex = fx(e) - cx, ey = fy(e) - cy, dd = Math.hypot(ex, ey); if (dd > T.slashReach + bodyPad(e) || (dd > EPS && (ex * ax + ey * ay) / dd < cos)) continue; blow(g, k, power, e, T.slash, now, 'slash', cx, cy); }
   // The eruption under the target, the splash round it, and the block.
   if (t) blow(g, k, power, t, T.share, now, 'erupt', at.x, at.y, T.stun, true);
   area(g, k, power, at.x, at.y, T.splashRadius, T.splash, now, 'splash', 0, t);
@@ -336,11 +344,11 @@ const WP = { x: 0, y: 0 };
 function tickWorm(g, k, w, dt, now) {
   w.age += dt; const W = M.worm, ph = wormPhase(w.age);
   if (ph === 'thrash') { w.tick -= dt; if (w.tick <= 0) { w.tick += W.thrashTick;
-    for (const e of g.enemies || []) { if (!eligible(g, e)) continue; let hit = false; for (let i = 0; i <= 6 && !hit; i++) { wormPoint(w, i / 6, w.age, WP); if (Math.hypot(fx(e) - WP.x, fy(e) - WP.y) <= W.body + .3 + bodyPad(e)) hit = true; }
+    for (const e of g.enemies || []) { if (!strikable(g, e)) continue; let hit = false; for (let i = 0; i <= 6 && !hit; i++) { wormPoint(w, i / 6, w.age, WP); if (Math.hypot(fx(e) - WP.x, fy(e) - WP.y) <= W.body + .3 + bodyPad(e)) hit = true; }
       if (hit) blow(g, k, w.power, e, W.thrashShare, now, 'thrash', WP.x, WP.y, .1); } } }
   if (ph === 'beam') { w.beamTick -= dt; if (w.beamTick <= 0) { w.beamTick += W.beamTick; k.stats.beams++;
     wormPoint(w, 0, w.age, WP); const a = wormBeamAngle(w), c = Math.cos(a), s = Math.sin(a);
-    for (const e of g.enemies || []) { if (!eligible(g, e)) continue; const ex = fx(e) - WP.x, ey = fy(e) - WP.y, along = ex * c + ey * s; if (along < -.3 || along > W.beamRange) continue;
+    for (const e of g.enemies || []) { if (!strikable(g, e)) continue; const ex = fx(e) - WP.x, ey = fy(e) - WP.y, along = ex * c + ey * s; if (along < -.3 || along > W.beamRange) continue;
       if (Math.abs(-ex * s + ey * c) <= W.beamWidth + bodyPad(e)) blow(g, k, w.power, e, W.beamShare, now, 'beam', WP.x + c * along, WP.y + s * along); } } }
   if ((ph === 'collapse' || ph === 'done') && !w.burst) burst(g, k, w, now);
   if (ph === 'done') w.on = false;
@@ -362,7 +370,7 @@ function tickCable(g, k, q, dt, now) {
   for (let st = 0; st < P.steps && budget > EPS; st++) { const step = Math.min(P.maxStep, budget); budget -= step; q.s = Math.min(q.range, q.s + step); cablePoint(q, q.s, WP);
     if (typeof open === 'function' && open.call(g, WP.x, WP.y) === false) { q.range = q.s; }
     q.x = WP.x; q.y = WP.y;
-    for (const e of g.enemies || []) { if (!eligible(g, e)) continue; const id = String(e.id); if (seen(q.hits, id) || Math.hypot(fx(e) - q.x, fy(e) - q.y) > W.cableWidth + bodyPad(e)) continue; if (!mark(q.hits, id)) break;
+    for (const e of g.enemies || []) { if (!strikable(g, e)) continue; if (e.illusion) { if (Math.hypot(fx(e) - q.x, fy(e) - q.y) <= W.cableWidth + bodyPad(e)) shatter(g, e); continue; } const id = String(e.id); if (seen(q.hits, id) || Math.hypot(fx(e) - q.x, fy(e) - q.y) > W.cableWidth + bodyPad(e)) continue; if (!mark(q.hits, id)) break;
       blow(g, k, q.power, e, q.root ? M.earthMother.roots.share : W.cableShare, now, q.root ? 'root' : 'cable', q.x, q.y, .15); }
     if (q.s >= q.range) { if (q.root) briar(k, q.x, q.y, q.power); break; } }
 }
@@ -374,7 +382,7 @@ function tickTile(g, k, q, dt, now) {
   for (let st = 0; st < P.steps && budget > EPS && q.on; st++) { const step = Math.min(P.maxStep, budget); budget -= step; const nx = q.x + q.dx * step, ny = q.y + q.dy * step;
     if (typeof g.compassOpen === 'function' && g.compassOpen(nx, ny) === false) { q.on = false; flash(k, 'shatter', q.x, q.y, .4); return; }
     q.x = nx; q.y = ny; q.left -= step;
-    for (const e of g.enemies || []) { if (!eligible(g, e)) continue; const id = String(e.id); if (seen(q.hits, id) || Math.hypot(fx(e) - q.x, fy(e) - q.y) > M.volley.radius + .3 + bodyPad(e)) continue; if (!mark(q.hits, id)) { q.on = false; return; }
+    for (const e of g.enemies || []) { if (!strikable(g, e)) continue; if (e.illusion) { if (Math.hypot(fx(e) - q.x, fy(e) - q.y) <= M.volley.radius + .3 + bodyPad(e)) shatter(g, e); continue; } const id = String(e.id); if (seen(q.hits, id) || Math.hypot(fx(e) - q.x, fy(e) - q.y) > M.volley.radius + .3 + bodyPad(e)) continue; if (!mark(q.hits, id)) { q.on = false; return; }
       blow(g, k, q.power, e, M.volley.share, now, 'tile', q.x, q.y, .1, q.hits.n === 1); flash(k, 'hit', q.x, q.y, .3, q.dx, q.dy); } }
   if (q.left <= EPS) { q.on = false; flash(k, 'shatter', q.x, q.y, .4); }
 }
@@ -382,12 +390,12 @@ function tickRock(g, k, q, dt, now) {
   const R = M.earthMother.rocks; let budget = Math.min(q.left, R.speed * dt);
   for (let st = 0; st < 16 && budget > EPS; st++) { const step = Math.min(P.maxStep, budget); budget -= step; q.x += q.dx * step; q.y += q.dy * step; q.left -= step;
     if (typeof g.compassOpen === 'function' && g.compassOpen(q.x, q.y) === false) { q.on = false; return; }
-    for (const e of g.enemies || []) if (eligible(g, e) && Math.hypot(fx(e) - q.x, fy(e) - q.y) <= R.radius + .3 + bodyPad(e)) { blow(g, k, q.power, e, R.share, now, 'rock', q.x, q.y); q.on = false; return; } }
+    for (const e of g.enemies || []) if (strikable(g, e) && Math.hypot(fx(e) - q.x, fy(e) - q.y) <= R.radius + .3 + bodyPad(e)) { blow(g, k, q.power, e, R.share, now, 'rock', q.x, q.y); q.on = false; return; } }
   if (q.left <= EPS) q.on = false;
 }
 function tickSeed(g, k, q, dt, now) { const E = M.earthMother.seeds; q.t += dt / E.fall; if (q.t < 1) return; q.on = false; area(g, k, q.power, q.x, q.y, E.burst, E.share, now, 'seed'); flash(k, 'seed', q.x, q.y, E.burst); }
 function tickBriar(g, k, q, dt, now) { const B = M.earthMother.briars; q.life -= dt; if (q.life <= 0) { q.on = false; return; } q.tick -= dt; if (q.tick > 0) return; q.tick += B.tick;
-  for (const e of g.enemies || []) { if (!eligible(g, e) || Math.hypot(fx(e) - q.x, fy(e) - q.y) > B.radius + bodyPad(e)) continue; blow(g, k, q.power, e, B.share, now, 'briar', q.x, q.y); if (typeof g.compassSlow === 'function') g.compassSlow(e, B.slow, B.slowMs, now); } }
+  for (const e of g.enemies || []) { if (!strikable(g, e) || Math.hypot(fx(e) - q.x, fy(e) - q.y) > B.radius + bodyPad(e)) continue; if (e.illusion) { shatter(g, e); continue; } blow(g, k, q.power, e, B.share, now, 'briar', q.x, q.y); if (typeof g.compassSlow === 'function') g.compassSlow(e, B.slow, B.slowMs, now); } }
 
 // ---------------------------------------------------------------- standing on them
 function rebuildSolids(g, k) {

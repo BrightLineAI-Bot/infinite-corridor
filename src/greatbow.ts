@@ -79,6 +79,13 @@ const active = (g) => typeof g.greatbowEquipped === 'function' ? !!g.greatbowEqu
 const awake = (g) => !!g.save?.equipment?.primary?.awakened;
 const open = (g, x, y) => g.greatbowOpen?.(x, y) !== false;
 const eligible = (g, e) => !!e && e.id != null && !e.dead && e.hp > 0 && !e.untargetable && !e.hidden && !e.illusion && !e.astralAllyOf && (g.greatbowEligible ? g.greatbowEligible(e) : !e.person && !e.townsfolk);
+// A Mirror Shade's copy (`illusion`) is never a target (aim, the stop, marks, bleeds, Predator's Eye pass it over), but an arrow,
+// rain, trail strike or fire that meets one breaks it in one hit, as any weapon does (Tim, 2026-12-20). The break is no hit: Game's
+// breakIllusion fells it with no damage roll and blow() returns 0, so nothing is marked, ignited, spread or credited; a lone arrow
+// stops in it, as in any body, and a piercing one flies on with its proc still owed to the first real foe.
+const breakable = (g, e) => !!e && e.illusion === true && !e.dead && e.hp > 0 && !e.untargetable && !e.hidden && (g.illusionBreakable ? g.illusionBreakable(e) : true);
+const strikable = (g, e) => eligible(g, e) || breakable(g, e);
+function shatter(g, e) { if (!breakable(g, e)) return false; if (typeof g.breakIllusion === 'function') return g.breakIllusion(e) === true; e.hp = 0; e.dead = true; return true; }
 const bodyPad = (e) => clamp(Math.max(M.body.floor, Number(e?.bodyRadius) || M.body.standard) - M.body.standard, 0, M.body.maxPad, 0);
 const fx = (e) => e.x + .5, fy = (e) => e.y + .45;
 // A small deterministic hash (no strings, no allocation): the rain's scatter.
@@ -151,6 +158,7 @@ export const greatbowMarkBonus = (g, e, src) => g?.greatbow && greatbowRangedSou
 // kind: 'proc' (a direct arrow's first blow on a foe: glyphs and on-hit effects), 'hit' (a direct blow without procs),
 // 'tick' (the spirals' repeat), 'rain' (a field's tick, a trail strike), 'fire', 'bleed'. Ranged kinds take the mark here.
 function blow(g, power, e, share, now, kind, origin = 'direct', x = NaN, y = NaN) {
+  if (e?.illusion) { shatter(g, e); return 0; } // a copy breaks; it earns nothing
   if (!eligible(g, e) || !(share > 0) || !(power > 0)) return 0;
   const ranged = kind !== 'fire' && kind !== 'bleed', amount = power * share * (ranged && greatbowMarked(g, e) ? 1 + M.mark.taken : 1);
   let actual;
@@ -324,8 +332,10 @@ function finish(g, k, a, now) {
 }
 function touch(g, k, a, now) {
   for (const e of g.enemies || []) {
-    if (!a.on || !eligible(g, e)) continue; const pad = bodyPad(e), d = Math.hypot(fx(e) - a.x, fy(e) - a.y);
-    if (d > a.radius + .3 + pad) continue; const id = String(e.id);
+    if (!a.on || !strikable(g, e)) continue; const pad = bodyPad(e), d = Math.hypot(fx(e) - a.x, fy(e) - a.y);
+    if (d > a.radius + .3 + pad) continue;
+    if (e.illusion) { shatter(g, e); if (a.kind !== 'spiral' && !a.pierce) { finish(g, k, a, now); return; } continue; } // a copy breaks, outside the hit list
+    const id = String(e.id);
     if (a.kind === 'spiral') { // repeating contact: a tick rate and a cap a foe
       let i = hitIndex(a, id); if (i < 0) { if (a.hits.length >= P.hits) continue; i = a.hits.length; a.hits.push(id); a.n[i] = 0; a.at[i] = -1; }
       if (a.n[i] >= M.awakened.cap || (a.at[i] >= 0 && a.age - a.at[i] < M.awakened.tick - EPS)) continue;
@@ -376,7 +386,8 @@ function rain(g, k, a) {
 // whatever the overlaps; a marked foe struck bleeds.
 function rainStrike(g, k, x, y, r, power, share, now, origin) {
   for (const e of g.enemies || []) {
-    if (!eligible(g, e) || Math.hypot(fx(e) - x, fy(e) - y) > r + bodyPad(e)) continue;
+    if (!strikable(g, e) || Math.hypot(fx(e) - x, fy(e) - y) > r + bodyPad(e)) continue;
+    if (e.illusion) { blow(g, power, e, share, now, 'rain', origin, x, y); continue; } // breaks; no rain clock
     const last = k.lastRain.get(e); if (last !== undefined && now - last < M.rain.gap * 1000 - EPS) continue;
     const marked = greatbowMarked(g, e), actual = blow(g, power, e, share, now, 'rain', origin, x, y);
     if (actual > 0) { k.lastRain.set(e, now); if (marked) bleedFoe(g, e, power * M.bleed.share); }
@@ -391,7 +402,8 @@ function tickFire(g, k, q, dt, now) {
   const F = M.fire; q.life -= dt; if (q.life <= 0) { q.on = false; return; }
   q.tick += dt; if (q.tick + EPS < F.tick) return; q.tick -= F.tick;
   for (const e of g.enemies || []) {
-    if (!eligible(g, e) || Math.hypot(fx(e) - q.x, fy(e) - q.y) > q.r + bodyPad(e)) continue;
+    if (!strikable(g, e) || Math.hypot(fx(e) - q.x, fy(e) - q.y) > q.r + bodyPad(e)) continue;
+    if (e.illusion) { blow(g, q.power, e, F.share, now, 'fire', 'direct', q.x, q.y); continue; } // breaks; takes no hit slot
     const id = String(e.id); let i = -1; for (let j = 0; j < q.hits.length; j++) if (q.hits[j] === id) { i = j; break; }
     if (i < 0) { if (q.hits.length >= P.hits) continue; i = q.hits.length; q.hits.push(id); q.n[i] = 0; }
     if (q.n[i] >= F.cap) continue;
