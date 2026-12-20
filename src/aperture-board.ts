@@ -13,9 +13,13 @@
 // movement never past MOVE_CEILING in all; cooldown and attack speed never past SPEED_CEILING with every other source).
 // Keystones are build-defining, bought once each for a large sum, each opened at an Aperture band (`tier`, APERTURE_BANDS).
 //
-// State: save.apertureBoard = { v, ranks: { [node]: n }, keystones: { [id]: true } } (additive at schema 14; unknown fields
-// kept; ensureApertureBoard, which ensureConstellation runs first on every load, so freshSave and migrateSave normalise it).
-// Respec at a lit Wayglass (game.threatSigilGlass) for APERTURE_BOARD.respec.marks marks: every rank and keystone comes back.
+// State: save.apertureBoard = { v, ranks: { [node]: n }, keystones: { [id]: true }, off: { [id]: true } } (additive at schema 14;
+// unknown fields kept; ensureApertureBoard, which ensureConstellation runs first on every load, so freshSave and migrateSave
+// normalise it). `keystones` is what was bought; `off` the bought ones turned off (Tim, 2026-12-20: "you can change the capstones
+// that you have... but respecing the points costs marks"): a keystone toggles on or off anywhere, free, and an off one gives
+// neither its effect nor its trade-off. A save from before `off` has every bought keystone on.
+// Respec at a shrine (Attune, where the constellation's own respec is) for marks on the curve APERTURE_BOARD.respec
+// (base + spent × perPoint): every rank and keystone point comes back.
 // Effects go through the existing paths: game.ts armorGlyphBonus (the meals' and marginalia's path: attackDamage, spellDamage,
 // hp, attackSpeed, spellCooldown, defense, dodgeCost, damageTaken), characterStats (stamina, movement), awardExperience, the
 // kill's drop rolls and the constellation's dodge/kill/tick hooks. No new actor, AI, projectile or array: the afterimage is one
@@ -29,7 +33,7 @@ const f = Object.freeze;
 export const APERTURE_BOARD = f({
   v: 1,
   openTier: 11, // the Infinite band (Aperture 1,525): past the last discipline and capstone
-  respec: f({ marks: 0 }), // at a lit Wayglass; free (Tim can change it here)
+  respec: f({ base: 200, perPoint: .5 }), // marks, at a shrine: base + spent points × perPoint (8,303 points back: about 4,350 marks)
   steps: f([1, 10, 100]), // the buttons: +1, +10, +100 (a capped node's last button fills it to its cap instead)
   groups: f([["offense", "Offense"], ["defense", "Defense"], ["utility", "Utility"]]),
   // stat: the field it adds to (see boardBonus / boardStat). per: value a rank. cap: the most it can add (omit: endless).
@@ -72,12 +76,25 @@ export function ensureApertureBoard(save) {
   for (const id of NODE_IDS) { const n = Math.floor(Number(b.ranks?.[id]) || 0), max = maxRank(id); if (n > 0) ranks[id] = Math.min(n, max); }
   for (const [id, r] of Object.entries(b.ranks || {})) if (!APERTURE_BOARD.nodes[id] && Number(r) > 0) ranks[id] = Math.floor(Number(r)); // a node a later release adds: kept (and counted) untouched
   for (const id of Object.keys(b.keystones || {})) if (b.keystones[id] === true) keys[id] = true;
-  save.apertureBoard = { ...b, v: APERTURE_BOARD.v, ranks, keystones: keys };
+  const off = {}; if (b.off && typeof b.off === "object") for (const id of Object.keys(b.off)) if (b.off[id] === true && keys[id]) off[id] = true; // only a bought keystone can be off
+  save.apertureBoard = { ...b, v: APERTURE_BOARD.v, ranks, keystones: keys, off };
   return save;
 }
 const board = (save) => save?.apertureBoard || null;
 export const nodeRank = (save, id) => Math.max(0, Math.floor(Number(board(save)?.ranks?.[id]) || 0));
-export const keystoneOn = (save, id) => board(save)?.keystones?.[id] === true && !!APERTURE_BOARD.keystones[id];
+export const keystoneOwned = (save, id) => board(save)?.keystones?.[id] === true && !!APERTURE_BOARD.keystones[id];
+// Bought and not turned off: the only state that gives a keystone's effect and its trade-off.
+export const keystoneOn = (save, id) => keystoneOwned(save, id) && board(save)?.off?.[id] !== true;
+// Free, anywhere: turn a bought keystone off or back on (its points stay spent).
+export function toggleKeystone(save, id) {
+  const K = APERTURE_BOARD.keystones[id];
+  if (!K) return { ok: false, message: "Unknown keystone." };
+  ensureApertureBoard(save);
+  if (!keystoneOwned(save, id)) return { ok: false, message: `${K.name} is not yours yet.` };
+  const off = save.apertureBoard.off;
+  if (off[id]) { delete off[id]; return { ok: true, on: true, message: `${K.name} is on.` }; }
+  off[id] = true; return { ok: true, on: false, message: `${K.name} is off: no effect, no trade-off.` };
+}
 export const maxRank = (id) => { const n = APERTURE_BOARD.nodes[id]; return n?.cap ? Math.round(n.cap / n.per) : Infinity; };
 // The cost of rank r → r + 1, and of `k` more ranks from rank r.
 export const rankCost = (id, r) => { const c = APERTURE_BOARD.nodes[id]?.cost; return c ? c.base + Math.floor(c.step * Math.max(0, r)) : Infinity; };
@@ -115,25 +132,26 @@ export function buyKeystone(save, id) {
   const K = APERTURE_BOARD.keystones[id];
   if (!K) return { ok: false, message: "Unknown keystone." };
   ensureApertureBoard(save);
-  if (keystoneOn(save, id)) return { ok: false, message: `${K.name} is already yours.` };
+  if (keystoneOwned(save, id)) return { ok: false, message: `${K.name} is already yours.` };
   if (!keystoneOpen(save, id)) return { ok: false, message: `${K.name} opens at ${APERTURE_BANDS[K.tier].name} (Aperture ${APERTURE_BANDS[K.tier].threshold.toLocaleString("en-US")}).` };
   const free = pointsFree(save);
   if (free < K.cost) return { ok: false, message: `${K.name} needs ${K.cost} points (${free} free).` };
   save.apertureBoard.keystones[id] = true;
   return { ok: true, message: `${K.name} is set in the board.` };
 }
-// At a lit Wayglass only (the caller passes whether one stands near); every rank and keystone comes back.
-export const respecMarks = () => Math.max(0, Math.floor(Number(APERTURE_BOARD.respec.marks) || 0));
-export function respecBoard(save, atWayglass) {
+// At a shrine only (the caller passes whether the Arcanum was opened there, as the constellation's respec); every rank and
+// keystone point comes back, for marks (save.currency) on the APERTURE_BOARD.respec curve.
+export const respecMarks = (save) => { const R = APERTURE_BOARD.respec, n = R.base + Math.ceil(boardSpent(save) * R.perPoint); return Number.isFinite(n) ? Math.max(0, n) : 0; };
+export function respecBoard(save, atShrine) {
   ensureApertureBoard(save);
-  const spent = boardSpent(save), cost = respecMarks(), have = Math.max(0, Number(save.currency) || 0);
-  if (!atWayglass) return { ok: false, message: "Unlearn the Aperture board at a lit Wayglass." };
+  const spent = boardSpent(save), cost = respecMarks(save), have = Math.max(0, Number(save.currency) || 0);
+  if (!atShrine) return { ok: false, message: "Unlearn the Aperture board at a shrine." };
   if (!spent) return { ok: false, message: "The Aperture board holds nothing to unlearn." };
   if (have < cost) return { ok: false, message: `Unlearning the board costs ${cost} marks (you have ${have}).` };
   if (cost) save.currency = have - cost;
   for (const id of NODE_IDS) delete save.apertureBoard.ranks[id];
-  for (const id of KEYSTONE_IDS) delete save.apertureBoard.keystones[id];
-  return { ok: true, message: `The Wayglass takes the board back: ${spent} points are free again.`, refunded: spent };
+  for (const id of KEYSTONE_IDS) { delete save.apertureBoard.keystones[id]; delete save.apertureBoard.off[id]; }
+  return { ok: true, message: `The shrine takes ${cost} marks: ${spent} points are free again.`, refunded: spent, cost };
 }
 
 // ---------------------------------------------------------------- effects
@@ -213,6 +231,6 @@ export function boardHeaderText(save) {
 export const BOARD_WORDS = f({
   title: "Aperture board",
   line: (free, spent) => `${free.toLocaleString("en-US")} point${free === 1 ? "" : "s"} free · ${spent.toLocaleString("en-US")} on the board. The same points the constellation uses.`,
-  fold: f(["The board spends your constellation points: one for every 6 Aperture you have ever gained, less what the constellation and the board hold.", "Each rank costs a little more than the last. Most nodes never end; a few stop at a cap.", "Keystones open at the later Aperture bands and change how you fight; each has a price.", "Unlearn the whole board at a lit Wayglass: every point comes back."]),
-  howto: f(["Menu → Arcanum → Aperture: tap +1, +10 or +100 on a node to buy ranks with free constellation points.", "Keystones open at later Aperture bands and cost a large sum once; each has a condition or a price.", "At a lit Wayglass, Unlearn the board gives every point back."]),
+  fold: f(["The board spends your constellation points: one for every 6 Aperture you have ever gained, less what the constellation and the board hold.", "Each rank costs a little more than the last. Most nodes never end; a few stop at a cap.", "Keystones open at the later Aperture bands and change how you fight; each has a price. Turn a bought one off or on at any time, free: off, it gives neither its effect nor its price.", "Unlearn the whole board at a shrine for marks: every point comes back."]),
+  howto: f(["Menu → Arcanum → Aperture: tap +1, +10 or +100 on a node to buy ranks with free constellation points.", "Keystones open at later Aperture bands and cost a large sum once; each has a condition or a price. Turn a bought keystone off or on whenever you like, for nothing.", "At a shrine (Attune), Unlearn the board gives every point back for marks: more the more the board holds."]),
 });
