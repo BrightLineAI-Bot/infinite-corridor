@@ -18,9 +18,9 @@ const phase6 = css.slice(css.indexOf("menus phase 6: the Arcanum"));
 const fn = (name: string) => { const i = arcanum.indexOf(`function ${name}(`); assert.ok(i >= 0, name); const m = /\n(?:export )?(?:function|const|let) /.exec(arcanum.slice(i + 1)); return arcanum.slice(i, m ? i + 1 + m.index : undefined); };
 const journey = () => { const s: any = freshSave(); s.seed = "ARCANUM6"; return s; };
 
-test("the tabs: Wayfarer first, then Spells, Glyphs, Echoes, the Lattice, Paths and How-tos", () => {
-  assert.deepEqual(ARCANUM_PAGE.tabs.map(([id]) => id), ["wayfarer", "constellation", "glyphs", "echoes", "lattice", "paths", "howto"]);
-  assert.deepEqual(ARCANUM_PAGE.tabs.map(([, l]) => l), ["Wayfarer", "Spells", "Glyphs", "Echoes", "Lattice", "Paths", "How-tos"]);
+test("the tabs: Wayfarer first, then Spells, the Aperture board, Glyphs, Echoes, the Lattice, Paths and How-tos", () => {
+  assert.deepEqual(ARCANUM_PAGE.tabs.map(([id]) => id), ["wayfarer", "constellation", "board", "glyphs", "echoes", "lattice", "paths", "howto"]); // the Aperture board (2026-12-20)
+  assert.deepEqual(ARCANUM_PAGE.tabs.map(([, l]) => l), ["Wayfarer", "Spells", "Aperture", "Glyphs", "Echoes", "Lattice", "Paths", "How-tos"]);
   assert.ok(Object.isFrozen(ARCANUM_PAGE) && Object.isFrozen(ARCANUM_PAGE.tabs));
 });
 
@@ -32,7 +32,7 @@ test("no Lattice tab until the Lattice opens (the Infinite III band and a Listen
   s.farArray.listeners = 1; assert.equal(latticeOpen(s), true);
   assert.ok(arcanumTabs({ lattice: latticeOpen(s) }).some(([id]) => id === "lattice"));
   // the shell draws only the tabs shown, and a Lattice remembered before it opened falls back to the Wayfarer
-  assert.match(fn("arcanumShell"), /for\(const\[id,label\]of arcanumTabs\(\{lattice:latticeOpen\(save\)\}\)\)/);
+  assert.match(fn("arcanumShell"), /for\(const\[id,label\]of arcanumTabs\(\{lattice:latticeOpen\(save\),board:boardOpen\(save\)\}\)\)/); // and the Aperture board's tab once it opens (2026-12-20)
   assert.match(fn("openLattice"), /^function openLattice\(view=latticeView\)\{if\(!latticeOpen\(save\)\)return openWayfarer\(\);/);
   assert.match(arcanum, /export function openArcanum\(\)\{return\(ARCANUM_OPEN\[menuTabs\.arcanum\]\|\|ARCANUM_OPEN\[menuTabs\.build\]\|\|ARCANUM_OPEN\.wayfarer\)\(\)\}/);
   assert.match(arcanum, /arcanumShell\('lattice','Transit Lattice',latticeCountLine\(save\)\)/, "the page keeps its title and count line");

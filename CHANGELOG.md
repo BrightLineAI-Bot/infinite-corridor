@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Unreleased: the Aperture board. A new Arcanum tab (from the Infinite band) spends the constellation points that pile up: ten nodes with endless ranks that cost a little more each time (melee, spell and health %, stamina, and capped attack speed, spell cooldown, resistance, movement, extra gear drops and experience) and five keystones opened at later bands (Lingering Self, Ember Tithe, Lattice Chorus, Overflowing Blow, Glass Aperture), each with a trade-off. It uses the points you already have; unlearn it at a lit Wayglass for free.
+
 - Release 1339: the Poison Crypt's Mire Heart is half the Morphing Blob again. It had been taking the full ordinary regional threat on top (about ×7 health and ×3.5 damage at ring 82). A Heart already in your save is corrected on load and keeps its wounds.
 
 - Release 1338: the Poison Crypt's Mire Heart lair now has dry footing: a wider dry ring to fight on round the Heart and dry causeways through the mire to the lair's edge (about a third of the lair is still mire, down from almost three quarters). It applies to crypts already found. The big-room dinosaurs (Wild Stegosaurus, Earth Apatosaurus, Spinosaurus, Pachycephalosaurus) and the Deep's lair beasts now keep their wounds through a death, as the Mire Heart does; a slain one stays slain.
