@@ -2735,14 +2735,19 @@ export function daggerCutHits(player, enemies, map, width, profile, direction, c
 // comes first of all: within `contact` plus the swing's contact pad (primaryAttackHits: bodyRadius - .38, not the whole body
 // radius `autoAimBody` the "in reach" test reads). Before, a foe 1.8 tiles ahead counted as in reach (core = reach +
 // TARGET_LOCK.meleeSlack, to its body's edge) and won over one standing a tile behind, so a 1.7-tile blade swung at air forever.
-export function pickMeleeTarget(player, enemies, map, width, reach, core = reach, contact = null) {
-  const out = [];
+// Illusion hits (Tim, 2026-12-20: "I'm not able to attack some enemies"): with `level` (the Wayfarer's elevation, Game.playerLevel),
+// a body blow's auto aim never picks a foe its blow cannot reach (bodyBlowReaches: ELEVATION_REACH.levels or more apart, neither
+// flying), so a swing no longer locks onto a creature on a ledge two levels up while a reachable one stands beside her. Without
+// `level` (spells, which reach any height) it picks as before. One elevation read per foe already in reach; no allocation.
+export function pickMeleeTarget(player, enemies, map, width, reach, core = reach, contact = null, level = null) {
+  const out = [], body = level != null && Number.isFinite(Number(level));
   for (const e of enemies) {
     if (!autoAimable(e) || e.farBelow || e.skyHigh) continue; // release 419; VERTICAL_SEPARATION: never a creature far below; nor Thunderbelly high in the sky
     const x = e.x + 0.5 - (player.x + 0.5),
       y = e.y + 0.45 - (player.y + 0.45),
       distance = Math.hypot(x, y);
     if (distance - autoAimBody(e) > reach) continue;
+    if (body && !bodyBlowReaches(map, width, e, player, null, Number(level))) continue; // a blow two or more levels away never lands
     let clear = true,
       steps = Math.ceil(distance * 4);
     for (let i = 1; i < steps; i++)
@@ -10613,7 +10618,7 @@ export class Game {
     if (unharmablePerson(e)) { keepPersonWhole(e); return; } // Tim (2026-11-20): a person is never felled by the Wayfarer's side (the skirmish's own kills never come here)
     if (e.watcherBoss && this.watcherBreath(e)) return; // the Watcher's arc, step 9: its last breath asks for Touch (watcher-fight.ts watcherBreathHold)
     this.syncAstralClone(e);
-    if (this.blade && !e.rewarded) bladeFoeFell(this, e); // trephining-blade.ts: a foe felled in an Injector puddle feeds Overflow
+    if (this.blade && !e.rewarded && !e.illusion) bladeFoeFell(this, e); // trephining-blade.ts: a foe felled in an Injector puddle feeds Overflow
     if (e.rewarded) return;
     if (!e.respawned && !e.risen) { const up = noteCodexKill(this.save, e); if (up) (this.questNotices ||= []).push({ title: `RESEARCH RANK ${up.rank}`, detail: up.name, kind: "discovery" }); } // the Bestiary's research (bestiary-lore.ts): counted once, a rank risen said
     crownSlain(this, e); // a Hookwing lets go as it falls (crown-hooks.ts)
@@ -11262,6 +11267,13 @@ export class Game {
   pressAimNow() { return this.lockSeenDirection() || this.save.lastAim; }
   moonbeamDrag(e, dx, dy) { const x = e.x, y = e.y; this.gourdDrag(e, dx, dy); const moved = Math.hypot(e.x - x, e.y - y); if (moved > 0) this.pullBuild(e, moved * this.moonbeamPower() * (MOONBEAM.encumber?.pullShare || 0), this.lastUpdateNow || 0); }
   moonbeamEligible(e) { return !!e && this.enemies.includes(e) && !e.dead && e.hp > 0 && !e.hidden && !e.untargetable && !e.illusion && !e.astralAllyOf && !e.farBelow && !unharmablePerson(e) && this.miteFoeOk(e); }
+  // Illusion hits (Tim, 2026-12-20: "I'm not able to attack some enemies… the tall ones that have swords"): a Mirror Shade's copies
+  // (monster-pack mirrorClones: `illusion`, 1 HP, noRewards) are never a target of the Moon Phase, the Greatbow or the Architect's
+  // Compass (their aim, seeking, marks, pulls), but a blow of theirs that meets one breaks it in one hit, as any weapon does. The
+  // break is no hit: no damage roll, glyphs, on-hit effects, gauge, use, stack, landed count, research or reward (defeatEnemy
+  // returns at noRewards; noteCodexKill skips illusions). A copy far below or hidden is not touched.
+  illusionBreakable(e) { return !!e && e.illusion === true && !e.dead && e.hp > 0 && !e.hidden && !e.untargetable && !e.farBelow && this.enemies.includes(e); }
+  breakIllusion(e) { if (!this.illusionBreakable(e)) return false; e.hp = 0; e.hitFlash = Math.max(e.hitFlash || 0, .18); e.dead = true; this.defeatEnemy(e); return true; }
   moonbeamStun(e, seconds) { if (this.moonbeamEligible(e)) e.hitStun = Math.max(e.hitStun || 0, seconds * (staggerClass(e) ? MOONBEAM.counter.resistantStunShare : 1)); }
   // moonbeam.ts reads an Echo copy's delay in seconds (clamped to 5); glyphs.ts echoPlan gives melee delays in milliseconds (250, 500),
   // which made every Echo copy of a Moon Phase swing, wave or cut fire five seconds late, as if presses were banked (live r1260).
@@ -11619,7 +11631,7 @@ export class Game {
   // stop at walls and lethal ground; straight along the aim with no foe. Returns the heading.
   artDash(now, reach, stop) {
     const p = this.player, w = this.glyphWorld(now), t = this.reachLock(), locked = t && !t.dead && !t.untargetable && !t.hidden && Math.hypot(t.x - p.x, t.y - p.y) <= reach + 1 ? t : null;
-    const foe = locked || pickMeleeTarget(p, this.enemies, this.map, mapWidth(this.map, this.area), reach)?.e;
+    const foe = locked || pickMeleeTarget(p, this.enemies, this.map, mapWidth(this.map, this.area), reach, reach, null, this.playerLevel())?.e;
     let d = null, dist = reach;
     if (foe) { d = projectileDirection(foe.x - p.x, foe.y - p.y, p.facing); dist = Math.max(0, Math.hypot(foe.x - p.x, foe.y - p.y) - stop); this.aimMark = { id: foe.id, until: now + AIM_MARK.ms }; }
     else d = this.artAim(null);
@@ -11967,7 +11979,7 @@ export class Game {
   shadowDashBegin(reach, now = this.lastUpdateNow || 0) {
     const B = BRAWLER["shadow-boxing"], p = this.player;
     if (now < (this.jumpUntil || 0) || this.fall || this.glide || this.droneLift) { this.shadowBoxStep(reach, now); return false; }
-    const t = this.reachLock(), foe = t && !t.untargetable && !t.hidden ? t : pickMeleeTarget(p, this.enemies, this.map, mapWidth(this.map, this.area), reach + B.stick)?.e;
+    const t = this.reachLock(), foe = t && !t.untargetable && !t.hidden ? t : pickMeleeTarget(p, this.enemies, this.map, mapWidth(this.map, this.area), reach + B.stick, reach + B.stick, null, this.playerLevel())?.e;
     if (!foe) return false;
     const gap = Math.hypot(foe.x - p.x, foe.y - p.y), stop = Math.max(.8, reach * .7);
     if (!(gap > reach * .9) || gap > reach + B.stick + 1) return false;
@@ -12042,7 +12054,7 @@ export class Game {
     const p = this.player, R = LAVA_RUSH;
     if (this.fall || this.glide || this.droneLift) return this.artDash(now, reach, stop);
     const t = this.reachLock(), locked = t && !t.dead && !t.untargetable && !t.hidden && Math.hypot(t.x - p.x, t.y - p.y) <= reach + 1 ? t : null;
-    const foe = locked || pickMeleeTarget(p, this.enemies, this.map, mapWidth(this.map, this.area), reach)?.e;
+    const foe = locked || pickMeleeTarget(p, this.enemies, this.map, mapWidth(this.map, this.area), reach, reach, null, this.playerLevel())?.e;
     let d, dist = reach, gap = 0;
     if (foe) { d = projectileDirection(foe.x - p.x, foe.y - p.y, p.facing); gap = Math.hypot(foe.x - p.x, foe.y - p.y); dist = Math.max(0, gap - stop); this.aimMark = { id: foe.id, until: now + AIM_MARK.ms }; }
     else d = this.artAim(null);
@@ -13315,7 +13327,7 @@ export class Game {
   }
   // Release 649 (tool-forms.ts MIRAGE): Mirage of Blades (tool-sweep.ts). mirageFoe stays here (pickMeleeTarget).
   mirageThrow(now = this.lastUpdateNow || 0) { return mirageThrow(this, now); }
-  mirageFoe(range = MIRAGE.range) { const t = this.reachLock(), p = this.player; return t && !t.untargetable && !t.hidden && Math.hypot(t.x - p.x, t.y - p.y) <= range ? t : pickMeleeTarget(p, this.enemies, this.map, mapWidth(this.map, this.area), range)?.e || null; }
+  mirageFoe(range = MIRAGE.range) { const t = this.reachLock(), p = this.player; return t && !t.untargetable && !t.hidden && Math.hypot(t.x - p.x, t.y - p.y) <= range ? t : pickMeleeTarget(p, this.enemies, this.map, mapWidth(this.map, this.area), range, range, null, this.playerLevel())?.e || null; }
   tickMirage(dt) { return tickMirage(this, dt); }
   // Release 537 (tool-forms.ts CLUSTER): a bursting Bombard shell throws its bomblets (tool-shots.ts).
   clusterShell(shot) { return clusterShell(this, shot); }
@@ -13399,7 +13411,7 @@ export class Game {
     const fistLead = 'right'; // Tim, 2026-11-13: right cross, left jab, right uppercut (the jab's hand is the other one)
     let d = direction && Math.hypot(direction.x, direction.y) > .01 && !this.reachLock() ? projectileDirection(direction.x, direction.y, p.facing) : null, dist = P.dash || 0;
     if (P.rush) { // release 491: the cross rushes to the targeted foe in range, else lands in place
-      const rush = P.rush + (boxing ? boxing.stick : 0), t = this.reachLock(), locked = t && !t.untargetable && !t.hidden && Math.hypot(t.x - p.x, t.y - p.y) <= rush + 1 ? t : null, foe = locked || pickMeleeTarget(p, this.enemies, this.map, mapWidth(this.map, this.area), rush)?.e;
+      const rush = P.rush + (boxing ? boxing.stick : 0), t = this.reachLock(), locked = t && !t.untargetable && !t.hidden && Math.hypot(t.x - p.x, t.y - p.y) <= rush + 1 ? t : null, foe = locked || pickMeleeTarget(p, this.enemies, this.map, mapWidth(this.map, this.area), rush, rush, null, this.playerLevel())?.e;
       if (foe) { d = projectileDirection(foe.x - p.x, foe.y - p.y, p.facing); dist = Math.max(0, Math.hypot(foe.x - p.x, foe.y - p.y) - P.stop); this.aimMark = { id: foe.id, until: now + AIM_MARK.ms }; }
       else d ||= projectileDirection(this.save.lastAim?.x || 0, this.save.lastAim?.y || 0, p.facing);
     } else { if (boxing && !d) this.shadowBoxStep(P.radius + .4, now); d ||= this.brawlerAim(reach).d; } // release 493: boxing carries the later steps to the foe
@@ -13501,7 +13513,7 @@ export class Game {
   meleeAimAt(range, width) {
     const core = range + TARGET_LOCK.meleeSlack, now = this.lastUpdateNow || 0, mark = (e, d) => { if (e) this.aimMark = { id: e.id, until: now + AIM_MARK.ms }; return d; };
     const locked = this.reachLock() && this.lockedDirection(range + TARGET_LOCK.meleeReach); if (locked) return mark(this.lockedTarget(), locked); // VERTICAL_SEPARATION: a swing never goes for a lock far below
-    const pick = pickMeleeTarget(this.player, this.enemies, this.map, width, range + AUTO_AIM.meleeExtra, core, range);
+    const pick = pickMeleeTarget(this.player, this.enemies, this.map, width, range + AUTO_AIM.meleeExtra, core, range, this.playerLevel()); // never a foe the swing cannot reach (ELEVATION_REACH)
     return pick ? mark(pick.e, pick.d) : null;
   }
   lockedDirection(within = Infinity) {
