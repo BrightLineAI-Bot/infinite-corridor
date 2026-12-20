@@ -6,6 +6,14 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Release 1337 — the Mire Heart keeps its wounds through a death
+
+Tim (2026-12-20): the blob in the poison dungeon "comes back with full health" every time he dies.
+
+**CODE:** `world-beasts.ts DUNGEON_DEATH_KEEPS` / `keptThroughDungeonDeath` lists which saved foes outlive a death inside an ordinary crossing: Gate predators, world beasts, the Questing Beast and (new) the Mire Heart (`underlands.ts mireCrypt`, the Morphing Blob at half strength, `mireHeart`). `game.ts installDungeonDeath` keeps only those records when it lays the crossing out again, and calms any that were angry. A kept Heart comes back with the hp it had (area restore by id, merged-seepling growth included) and stays where it fought; a slain Heart stays slain. Test: tests/dungeon-beast-wounds.test.ts (real death path, save round trip).
+
+**BOUNDARY:** Ordinary foes, guardians, the big-room beasts, the Deep's lairs and the Stillworks beast still stand again whole after a death. The Heart has no hunt, tries, window or retreat; it heals only by dying. No save fields added; the area record format is unchanged. The crypt's mire layout is unchanged.
+
 ## Release 1336 — Thunderbelly, the Aeromantle and the Bailiffs at the Stalker's health
 
 Tim (2026-12-19): "Let's make them the health of the stalker. Same thing with the lemurs and bruisers"; then "Leave lemurs as they are".
