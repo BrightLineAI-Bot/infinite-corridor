@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Release 1337: the Poison Crypt's Mire Heart (the Morphing Blob) keeps its wounds when you die in the crypt, as the world beasts do; only its own death heals it.
+
 - Release 1336: Thunderbelly, the Aeromantle and the Foundry Bailiffs (all three together) now have the Stalker's health, down from 2.2, 2.2 and 3.9 Stalkers. Their damage, the Bailiff Sentry's health and the lemurs are unchanged.
 
 - Release 1335: With the Skull Clamp worn, the Wayfarer's eyes glow in the crystal's own blue, as if its light burns from inside the skull (softer than the glass itself; a slow pulse with it, still under reduced motion). With the Ascetic's Headdress, the head under the Clamp now wears the body's weathered skin instead of a pale grey.
