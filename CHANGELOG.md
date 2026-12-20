@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Unreleased: the Aperture board. A new Arcanum tab (from the Infinite band) spends the constellation points that pile up: ten nodes with endless ranks that cost a little more each time (melee, spell and health %, stamina, and capped attack speed, spell cooldown, resistance, movement, extra gear drops and experience) and five keystones opened at later bands (Lingering Self, Ember Tithe, Lattice Chorus, Overflowing Blow, Glass Aperture), each with a trade-off. It uses the points you already have; unlearn it at a lit Wayglass for free.
+- Release 1340: the Aperture board. A new Arcanum tab (from the Infinite band) spends the constellation points that pile up: ten nodes with endless ranks that cost a little more each time (melee, spell and health %, stamina, and capped attack speed, spell cooldown, resistance, movement, extra gear drops and experience) and five keystones opened at later bands (Lingering Self, Ember Tithe, Lattice Chorus, Overflowing Blow, Glass Aperture), each with a trade-off. It uses the points you already have; unlearn it at a lit Wayglass for free.
 
 - Release 1339: the Poison Crypt's Mire Heart is half the Morphing Blob again. It had been taking the full ordinary regional threat on top (about ×7 health and ×3.5 damage at ring 82). A Heart already in your save is corrected on load and keeps its wounds.
 
