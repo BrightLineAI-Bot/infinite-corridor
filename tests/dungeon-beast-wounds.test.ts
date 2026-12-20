@@ -5,7 +5,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { rollMireCrypt } from '../src/underlands.ts';
-import { Game, pinDungeonLayout } from '../src/game.ts';
+import { Game, pinDungeonLayout, generatePinnedDungeon } from '../src/game.ts';
+import { shaftHere, floorSpecial } from '../src/the-deep.ts';
 import { dungeonHistory } from '../src/interactions.ts';
 import { freshSave } from '../src/types.ts';
 import { serializeSave, deserializeSave } from '../src/persistence.ts';
@@ -54,4 +55,50 @@ test('ordinary foes in the crypt still stand again whole after a death; a slain 
   die(g, (t += 50));
   assert.ok(!heartOf(g), 'a slain Heart does not rise after a death');
   assert.ok(Array.isArray(DUNGEON_DEATH_KEEPS) && DUNGEON_DEATH_KEEPS.includes('mireHeart'));
+});
+
+// 2026-12-20 (Tim: "the big room, dinosaurs... and those deep player beasts... keep their health through"): the beasts of the great
+// buildings' big rooms and the Deep's lair beasts keep their wounds through a death as the Mire Heart does. A floor of the Deep
+// ('the-deep:' ids, not a deep-v crossing) wakes the Wayfarer at that same floor's entrance through the same path.
+test('a big-room Wild Stegosaurus keeps its wounds through a death on its floor, calm; slain, it stays slain', () => {
+  let id = null; for (let i = 0; i < 300 && !id; i++) { const s = freshSave(); s.seed = 'ROOMS'; const f = `building:ROOMS:${i}:2:${i % 2 ? 'keep' : 'apartment'}:4:f1`; if (generatePinnedDungeon(s, f).enemySpawns.some((e) => e.kind === 'wildStego')) id = f; }
+  assert.ok(id, 'a floor with a big-room Stegosaurus');
+  const s = freshSave(); s.seed = 'ROOMS'; s.level = 30; const g = new Game(s, 0); s.session.activeDungeonId = id; s.session.dungeonReturn = { rx: g.rx, ry: g.ry, x: 16, y: 16 }; g.loadArea('dungeon', false);
+  const stego = () => g.enemies.find((q) => q.stegoRoom && !q.dead);
+  const e = stego(); assert.ok(e && keptThroughDungeonDeath(e)); const full = e.maxHp; e.hp = Math.round(full * .4); e.aggro = true;
+  let t = 1000; die(g, (t += 50));
+  const after = stego(); assert.ok(after, 'it still stands'); assert.equal(after.maxHp, full);
+  assert.ok(Math.abs(after.hp / full - .4) < .01, `its wounds are kept (${after.hp}/${full})`); assert.equal(after.aggro, false, 'calm');
+  const r = new Game(deserializeSave(serializeSave(g.exportSnapshot(t))), t + 1000); const back = r.enemies.find((q) => q.stegoRoom && !q.dead);
+  assert.ok(back && Math.abs(back.hp / full - .4) < .01, 'and after a reload');
+  after.hp = 0; after.dead = true; g.defeatEnemy(after); const xp = g.save.xp; die(g, (t += 50));
+  assert.ok(!stego(), 'a slain one does not rise after a death'); assert.equal(g.save.xp, xp, 'nothing paid again');
+  g.snapshotArea(); const r2 = new Game(deserializeSave(serializeSave(g.exportSnapshot(t))), t + 2000); die(r2, t + 3000);
+  assert.ok(!r2.enemies.some((q) => q.stegoRoom && !q.dead), 'nor after a reload and another death (its tombstone keeps the mark)'); assert.equal(r2.save.xp, xp);
+  for (const k of ['stegoRoom', 'apatoRoom', 'spinoRoom', 'pachyRoom', 'deepLair']) assert.ok(DUNGEON_DEATH_KEEPS.includes(k), k);
+});
+
+test('a lair beast of the Deep keeps its wounds through a death on its floor, calm, and the floor is the same floor', () => {
+  for (let rx = 6; rx < 90; rx++) for (let ry = -30; ry < 30; ry++) if (shaftHere('DEEP677', rx, ry)) {
+    const s = freshSave(); s.seed = 'DEEP677'; s.level = 30; const g = new Game(s, 0); g.rx = rx; g.ry = ry; g.loadArea('overworld', false);
+    const o = g.map.objects.find((q) => q.kind === 'deepShaft'); if (!o) continue; g.player.x = o.x; g.player.y = o.y; assert.ok(g.interact('descend:1', o.id).ok);
+    const id = g.areaId(); let f = 2; while (floorSpecial('DEEP677', id, f)?.id !== 'wildStego') f++;
+    g.map.deepFloor = f - 1; assert.ok(g.descendDeep({}).ok);
+    const lair = () => g.enemies.find((q) => q.deepLair && !q.dead);
+    const e = lair(); assert.ok(e); const full = e.maxHp, embers = s.theDeep.embers; e.hp = Math.round(full * .35); e.aggro = true;
+    let t = 1000; die(g, (t += 50));
+    assert.equal(g.map.deepFloor, f, 'the same floor'); assert.equal(g.areaId(), id);
+    const after = lair(); assert.ok(after, 'it still stands'); assert.equal(after.maxHp, full);
+    assert.ok(Math.abs(after.hp / full - .35) < .01, `its wounds are kept (${after.hp}/${full})`); assert.equal(after.aggro, false, 'calm');
+    assert.equal(s.theDeep.embers, embers, 'no ember paid by a death');
+    for (let k = 0; k < 30; k++) { g.player.hp = g.player.maxHp || 999; g.update(1 / 30, idle, (t += 33)); }
+    assert.ok(lair().hp <= Math.round(full * .35) + 1, 'it does not heal while you walk back');
+    // slain: the Deep Stair opens, the ember is paid once, and a death after does not raise it or pay again
+    for (const q of g.enemies) if (!q.dead && !q.ambient) { q.hp = 0; g.defeatEnemy(q); q.dead = true; }
+    assert.ok(g.map.objects.some((q) => q.kind === 'deepStair')); const paid = s.theDeep.embers; assert.equal(paid, embers + 1);
+    die(g, (t += 50));
+    assert.ok(!lair(), 'a slain lair beast stays slain'); assert.equal(s.theDeep.embers, paid, 'paid once'); assert.ok(g.map.objects.some((q) => q.kind === 'deepStair'), 'its stair still open');
+    return;
+  }
+  assert.fail('no shaft');
 });

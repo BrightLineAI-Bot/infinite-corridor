@@ -151,7 +151,7 @@ import { WATCHER_SLASH, slashSealed, slashSite, slashFoldWay, slashArrival, slas
 import { watcherBeat, uncutKey, watcherMural, watcherKeyStatus, watcherPieces, watcherBoonAdd } from "./watcher-arc.ts"; import { watcherGateSpeech, chooseWatcherSites, beginWatcher, watcherSiteAt, watcherLidSeen, WATCHER_GATE, castleQuarters } from "./watcher-gate.ts"; // step 3 (2026-12-15): the gate, the target and the Lidwarden sites // the Watcher's arc, step 1 (2026-12-13): its beats' scenes and Journal lines; step 2 (2026-12-14): the Uncut Key
 import { buildEnemyProjectilePattern, advanceEnemyProjectileBehaviors, enemyPatternWindup, tuneDungeonThreat, ENEMY_SHOT } from "./enemy-patterns.ts";
 import { varyDungeonLayout } from "./dungeon-variation.ts";
-import { generateExpeditionDungeon, DUNGEON_GENERATOR_V5, THEME_POOL_VERSION, MIRE_CRYPT, rollMireCrypt, DREAM_HALL, dreamHallRoll } from "./underlands.ts";
+import { generateExpeditionDungeon, DUNGEON_GENERATOR_V5, THEME_POOL_VERSION, MIRE_CRYPT, rollMireCrypt, mireFooting, DREAM_HALL, dreamHallRoll } from "./underlands.ts";
 import { relayNodeDecision, placeRelayNode, ensureRelayNetwork } from "./relay-network.ts";
 import { ASCENDANCY, RITE_LOCKDOWN, riteExit, saplingHere, riteRecord, triesLeft, riteSkyway, riteKey, waveGap, riteRamp } from "./ascendancy.ts";
 import { CANYON, canyonIdFor, isCanyonId, canyonHere, isClod, ensureCanyonHistory, generateCanyon, drillClod, settleClods, clodSecret } from "./canyon.ts";
@@ -833,6 +833,11 @@ export function generatePinnedDungeon(save, id, options = {}) {
   if (history.layoutVersion === 1 && !map.arena && !id.startsWith('displacement:') && !id.startsWith('elite-portal:') && !id.includes('aperture-annex')) varyDungeonLayout(map,save.seed,id);
   if (history.watcherVersion && !id.startsWith('displacement:') && !id.startsWith('dive:') && !map.multiLevel) placeWatcherDungeon(map, map.width || Math.round(Math.sqrt(map.tiles.length)), save.seed, id); // release 289
   if (history.chasm && !map.arena) carveChasm(map, save.seed, `${id}:${options.levelId || "root"}`); // release 593
+  // The Mire Heart's footing (underlands.ts MIRE_CRYPT.footing; 2026-12-20, Tim: "make the swamp a little bit more crossable"): dry
+  // ground laid over the lair's mire, pinned on the crypt's record. A crypt found before this has no footing on its record and is
+  // given the current one on its next load (Tim asked for it in the crypt he is in): the footing only turns mire inside the lair
+  // back to dry floor, and the layout's walls, ways, objects, spawns and pools are the generator's own, as they were.
+  if (map?.mireLair && history.mire && typeof history.mire === "object") { if (history.mire.footing === undefined) history.mire.footing = MIRE_CRYPT.footing.version; mireFooting(map, history.mire.footing); }
   if (history.deepAnnex) { const f = history.deepAnnex.floor; map.annexFloor = { floor: f, of: DEEP_ANNEX.floors }; map.annexName = `${DEEP_ANNEX.name} · Floor ${f}`; } // release 675
   if (isPentagonId(id) && map?.building?.pentagon) pentagonLinksIn(save, id, map); // the Pentagon's shortcut links (v6; laid over one begun before)
   if (isPentagonId(id) && map?.building?.pentagon && map.building.vault) pentagonFinaleIn(save, id, map); // the finale: the vault's opened wall, once the Regent has fallen
@@ -8352,7 +8357,8 @@ export class Game {
         if (!deep) {
           // Ordinary rooms reset, but a failed exceptional encounter retains its lifecycle record.
           // Gate tombstones prevent a new hunt; a beast keeps its wounds (world-beasts.ts DUNGEON_DEATH_KEEPS: 2026-12-20, the
-          // Poison Crypt's Mire Heart came back whole after every death) and is calm when the Wayfarer wakes at the entrance.
+          // Poison Crypt's Mire Heart came back whole after every death; so did the big rooms' beasts and the Deep's lair beasts, whose
+          // floors, 'the-deep:' ids, come through here too) and is calm when the Wayfarer wakes at the entrance.
           const exceptional = (this.save.session.areas[stateId]?.enemies || []).filter(keptThroughDungeonDeath).map((e) => e.dead || !e.aggro ? e : { ...e, aggro: false });
           if (exceptional.length) this.save.session.areas[stateId] = { encounterVersion: this.save.session.areas[stateId]?.encounterVersion || 0, enemies: exceptional, objects: {}, projectiles: [], effects: [], eliteHazards: [] };
           else delete this.save.session.areas[stateId];

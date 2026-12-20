@@ -26,7 +26,7 @@ test('rare, never plain, only in fresh histories, never also a horde', () => {
   const s = freshSave('MC'); s.seed = 'MC'; s.perception.aperture = 3255; /* release 319: the ladder opens every Poison Crypt from Infinite III */ let id = null;
   for (let i = 0; i < 4000 && !id; i++) if (rollMireCrypt('MC', `dungeon:MC:g1:${i}:3:x`, 5)) id = `dungeon:MC:g1:${i}:3:x`;
   const m = generatePinnedDungeon(s, id), h = s.consequences.dungeons[id];
-  assert.deepEqual(h.mire, { version: 1, merged: 0, found: false }); assert.equal(m.theme, 'poisonCrypt');
+  assert.deepEqual(h.mire, { version: 1, merged: 0, found: false, footing: MIRE_CRYPT.footing.version }); /* 2026-12-20: the lair's footing (tests/mire-footing.test.ts) */ assert.equal(m.theme, 'poisonCrypt');
   assert.equal(rollHorde(s, id, h), null);
   const old = 'dungeon:MC:g1:9999:3:old', oh = dungeonHistory(s, old); oh.generatorVersion = 5; oh.layoutPool = 4; generatePinnedDungeon(s, old); assert.equal(oh.mire, undefined);
 });
