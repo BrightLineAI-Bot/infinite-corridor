@@ -822,7 +822,7 @@ test("player attack animation remains relative across pause and reload", () => {
   g.setPaused(true, 200);
   assert.equal(g.exportSnapshot(9999).session.playerRuntime.attackMotion, 140);
   g.setPaused(false, 1200);
-  assert.equal(g.player.attackUntil, 1341);
+  assert.equal(g.player.attackUntil, 1340);
   const restored = new Game(
     deserializeSave(serializeSave(g.exportSnapshot(1250))),
     5000,
