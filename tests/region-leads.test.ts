@@ -20,7 +20,11 @@ import { REGION_FAMILIES, FAMILY_IDS, FAMILY_NONE, TRIANGULATION, REGION_CATALOG
 
 const SEED = "REGION-LEADS", O = { rx: 30, ry: 0 }; // a section outside the heartland whose rings hold every family but the peaks
 const cheb = (a, b) => Math.max(Math.abs(a.rx - b.rx), Math.abs(a.ry - b.ry));
-function bare(seed = SEED) { const s: any = freshSave(); s.seed = seed; return s; } // a new journey: no spider yet (Sela's errand)
+// 2026-12-21: a full gauge's lead goes first to a once-a-world find still waiting (relic-hunter.ts RELIC_LEADS.unique); these tests
+// watch the region caches, so every such find is set aside here (state "none", neither waiting nor opened), as on a journey that has found them all.
+const ONCE = ["infectorMite", "driversWhip", "plagueMines", "striderRig", "nunchaku", "bendersGourd", "moonbeam", "greatbow", "architectsCompass", "trephiningBlade", "rampartStaff"];
+function spent(s) { for (const k of ONCE) if (s[k] && typeof s[k] === "object") s[k].find = { v: 1, i: 0, rx: 900, ry: 900, state: "none" }; if (s.trephiningBlade) s.trephiningBlade.injectorFind = { v: 1, i: 0, rx: 901, ry: 900, state: "none" }; if (s.rampartStaff) s.rampartStaff.clampFind = { v: 1, i: 0, rx: 902, ry: 900, state: "none" }; return s; }
+function bare(seed = SEED) { const s: any = freshSave(); s.seed = seed; return spent(s); } // a new journey: no spider yet (Sela's errand)
 function fresh(seed = SEED) { const s: any = bare(seed); Object.assign(s.relicHunt.spider, { owned: true, out: true, perched: true }); return s; } // the spider woken
 function full(save, family) { regionFill(save, "clear", family, 1, TRIANGULATION.full / TRIANGULATION.fill.clear); assert.equal(regionRecord(save).gauge, TRIANGULATION.full); }
 // The game opens at the Refuge: held back there (no lead from the Refuge's own load), then walked to (rx, ry).
@@ -156,7 +160,7 @@ test("the cache opens once: a relic-grade piece, the lead spent and the compass 
 
 test("migration: the welcome lead fires once for a journey under way; a new journey has none; unknown fields kept", () => {
   const old: any = JSON.parse(JSON.stringify(fresh())); delete old.relicHunt.region; for (let i = 0; i < 40; i++) old.explored[`${200 + i},0`] = true; // the spider woken, before Region Leads
-  const m: any = migrateSave(old); assert.equal(m.relicHunt.region.welcome, "pending"); assert.equal(m.relicHunt.region.gauge, 0); assert.equal(m.relicHunt.spider.owned, true);
+  const m: any = spent(migrateSave(old)); assert.equal(m.relicHunt.region.welcome, "pending"); assert.equal(m.relicHunt.region.gauge, 0); assert.equal(m.relicHunt.spider.owned, true);
   const g: any = at(m, O.rx, O.ry), leads = liveRumours(m).filter((r) => r.kind === "relic");
   assert.equal(leads.length, 1); assert.equal(leads[0].cause, "welcome"); assert.equal(m.relicHunt.region.welcome, "done"); assert.ok(m.relicHunt.region.gauge <= TRIANGULATION.fill.section, "the welcome costs no gauge (only the section walked into counts)");
   assert.equal(familyOf(SEED, leads[0].rx, leads[0].ry, LANDSCAPE_VERSION), familyOf(SEED, O.rx, O.ry), "in the family it stands in");
@@ -166,7 +170,7 @@ test("migration: the welcome lead fires once for a journey under way; a new jour
   const n: any = migrateSave(odd); assert.deepEqual(n.relicHunt.region.future, { a: 1 }); assert.equal(n.relicHunt.region.gauge, 0); assert.deepEqual(n.relicHunt.region.weights, { desert: 5 });
   assert.deepEqual(migrateSave(JSON.parse(JSON.stringify(n))).relicHunt.region, n.relicHunt.region, "idempotent");
   const none: any = JSON.parse(JSON.stringify(fresh())); delete none.relicHunt.region; for (let i = 0; i < 40; i++) none.explored[`${200 + i},0`] = true;
-  const nm: any = migrateSave(none), cap = ringCap(1); for (let x = O.rx - cap; x <= O.rx + cap; x++) for (let y = O.ry - cap; y <= O.ry + cap; y++) nm.explored[`${x},${y}`] = true;
+  const nm: any = spent(migrateSave(none)), cap = ringCap(1); for (let x = O.rx - cap; x <= O.rx + cap; x++) for (let y = O.ry - cap; y <= O.ry + cap; y++) nm.explored[`${x},${y}`] = true;
   at(nm, O.rx, O.ry); assert.equal(liveRumours(nm).filter((r) => r.kind === "relic").length, 0, "no site in reach: no welcome lead, and nothing breaks"); assert.equal(nm.relicHunt.region.welcome, "pending", "it waits for ground in reach");
 });
 
