@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1348 (this merge, #1026); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1349 (this merge, #1027); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1349 | Claude | claude/restore-race / #1027 | Restore previous: no lost journey when the list is read mid-restore | Merged (#1027); preview follows. |
 | 1348 | Claude | claude/spider-hitch / #1026 | The spider's first look after a crossing no longer stutters | Merged (#1026); preview follows. |
 | 1347 | Claude | claude/journey-safety / #1025 | Journey safety: interrupted restores recover, failed loads keep autosave | Merged (#1025); preview follows. |
 | 1346 | Claude | claude/spider-significant / #1024 | The brass spider hunts only significant relics, and leads steadily | Merged (#1024); preview follows. |
