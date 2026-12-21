@@ -3672,8 +3672,8 @@ export class Game {
         );
       const pending = this.save.pendingAim,
         last = { ...this.save.lastAim };
-      this.save.lastAim = this.player.meleeAim; this._pendingAimTaken = false;
-      const hits = attack(now, explicitDirection, committed);
+      this.save.lastAim = this.player.meleeAim; this._pendingAimTaken = false; const outerAim = this._pressLastAim; this._pressLastAim = last; // AIM_AT_REST: the stick's own aim, for heldAimNow
+      let hits; try { hits = attack(now, explicitDirection, committed); } finally { this._pressLastAim = outerAim || null; }
       this.save.lastAim = last;
       if (!this._pendingAimTaken) this.save.pendingAim = pending; // a swing leaves a tap for the next Tool or Spell; a staff hand that took it used it up (AIM_RESOLVE)
       this._pendingAimTaken = false;
@@ -11015,8 +11015,8 @@ export class Game {
     if (!committed&&this.fistsEquipped()) { if (!echo) this.fistPress(now, _direction, this.attackAction || null); return []; } // release 493: the Iron Fists punch instead of swinging
     if (!committed&&this.asceticOn()) { if (!echo) this.asceticPress(now, _direction); return []; }
     if (!committed&&this.atlasOn()) { if (!echo) this.atlasPress(now, _direction); return []; } // atlas-stone.ts: one stone, sent, recalled or caught and relaunched; its own clock, no swing // ascetic-headdress.ts: no basic attack, no art; Attack fires the Viscera Wave once the gauge is full
-    if (!committed && this.compassEquipped()) { if (!echo) compassPress(this, now, _direction || this.pressAimNow(), this.attackAction || null); return []; } // the Architect's Compass: Raise and its ladder (architects-compass.ts)
-    if (!committed && this.greatbowEquipped()) { if (!echo) greatbowPress(this, now, _direction || this.pressAimNow(), this.attackAction || null); return []; } // the Greatbow: volleys and the tiered draw (greatbow.ts)
+    if (!committed && this.compassEquipped()) { if (!echo) compassPress(this, now, _direction || this.heldAimNow(), this.attackAction || null); return []; } // the Architect's Compass: Raise and its ladder (architects-compass.ts)
+    if (!committed && this.greatbowEquipped()) { if (!echo) greatbowPress(this, now, _direction || this.heldAimNow(), this.attackAction || null); return []; } // the Greatbow: volleys and the tiered draw (greatbow.ts)
     if (!committed && this.moonbeamEquipped()) { if (!echo) moonbeamPress(this, now, _direction || this.moonbeamAimNow(), this.attackAction || null); return []; } // not player.meleeAim: the Moon Phase never sets it, so it held another weapon's (or a plunge's) last swing and beat the stick (Tim, 2026-12-11)
     if (!committed&&this.gourdEquipped()) { if (!echo) gourdPress(this, now, _direction || this.pressAimNow(), this.attackAction || null); return []; } // the Bender's Gourd: fists, the ward and the tiered hold (benders-gourd.ts)
     if (!committed&&this.quandrixEquipped()) { if (!echo) quandrixPress(this, now, _direction || this.pressAimNow(), this.attackAction || null); return []; } // the Quandrix Staff casts hands (quandrix-staff.ts)
@@ -11259,16 +11259,43 @@ export class Game {
   moonbeamBodyPad(e) { return Math.max(0, enemyBodyRadius(e) - 0.38); } // moonbeam.ts bodyPad: a large foe is struck at the reach an ordinary swing has (primaryAttackHits)
   moonbeamCooldownScale() { return this.quandrixCooldownScale(); }
   moonbeamChargeScale(span) { return this.chargeQuicken(span); }
-  moonbeamAim(direction) { return this.gourdAim(direction); }
+  moonbeamAim(direction) { return this.gourdAim(direction, !this.heldLockReach()); } // AIM_AT_REST: never a lock its blows cannot strike
   moonbeamOpen(x, y) { return this.quandrixOpen(x, y); }
   moonbeamMoveAim(input) { const x = Number(input?.state?.x) || 0, y = Number(input?.state?.y) || 0, n = Math.hypot(x, y); return n > .15 ? { x: x / n, y: y / n } : null; }
   moonbeamMove(dx, dy) { const p = this.player, x = p.x + dx, y = p.y + dy, ok = this.glyphWorld(this.lastUpdateNow || 0).canStand(x, y) && this.moveGuardedCombatStep(x, y); const n = Math.hypot(dx, dy); if (ok && n > 1e-9) p.lastMoveVector = { x: dx / n, y: dy / n }; return ok; } // a step or dash is her last movement: a dodge with the stick at rest follows it, not the walk before it
-  // The Moon Phase's aim now (moonbeam.ts: a press, and a charge as it is let go): pressAimNow.
-  moonbeamAimNow() { return this.pressAimNow(); }
+  // The Moon Phase's aim now (moonbeam.ts: a press, and a charge as it is let go): heldAimNow (AIM_AT_REST).
+  moonbeamAimNow() { return this.heldAimNow(); }
   // A held-weapon press's aim (the Greatbow, the Moon Phase, the Bender's Gourd, the Quandrix Staff; 2026-12-11): the lock (or where
   // it was last seen), else the stick's last direction, which a lock also steers each frame (lastAim). Never player.meleeAim, a
   // swing's record that these weapons do not own (it could hold another weapon's last swing).
   pressAimNow() { return this.lockSeenDirection() || this.save.lastAim; }
+  // AIM_AT_REST (Tim, 2026-12-21, "I'm not able to attack some enemies"): the Moon Phase's, the Greatbow's and the Architect's
+  // Compass's press (and the Moon Phase's charge as it is let go). The lock (or where it was last seen) while these weapons can
+  // strike it (heldLockReach); else, with the stick moving this frame, lastAim as in release 1342 (a press: the swing wrapper's
+  // auto aim pick, else the stick; a charge let go: the stick); at rest, the auto aim the swings use (restAutoAim); only with no
+  // foe in range, the stick's last direction (_pressLastAim inside the wrapper, which lends lastAim the swing's aim). Before, a
+  // charge let go at rest went along that last direction even with a foe beside her (gourdAim's auto aim never ran).
+  heldAimNow() {
+    const lock = this.heldLockReach() ? this.lockSeenDirection() : null; if (lock) return lock;
+    if (this.stickMoving()) return this.save.lastAim;
+    return this.restAutoAim() || this._pressLastAim || this.save.lastAim;
+  }
+  stickMoving(now = this.lastUpdateNow || 0) { return this.resolveMovedAt === now; } // the movement stick past its dead zone this frame (set as input is read)
+  // Can the held weapon strike the locked foe? Not one far below (VERTICAL_SEPARATION: its blows and arrows pass over it), and the
+  // Moon Phase not Thunderbelly high in the sky (moonbeamBlow). Moon Phase blows otherwise ignore height, so a lock a level or two
+  // up still steers them. Also the foe a dropped or hidden lock was last seen on (lockSeenDirection's memory: a lock far below is
+  // dropped, but its memory still pointed at it). True with neither.
+  heldLockReach() {
+    const m = this.lockSeen, t = this.lockedTarget() || (m?.id ? this.enemies.find((q) => q.id === m.id) : null);
+    return !t || !t.farBelow && !(this.moonbeamEquipped() && skyWhaleOutOfReach(t));
+  }
+  // At rest: the swings' auto aim (meleeAimAt without its lock) at the weapon's own PRIMARY_PROFILES range (the Moon Phase's
+  // reach, the Greatbow's and the Compass's auto target), with the same reach scaling the swing wrapper gives it; never a foe two
+  // or more levels away (pickMeleeTarget's level filter). Null with none in range.
+  restAutoAim() {
+    const range = primaryProfile(this.save.equipment?.primary).range * (1 + characterStats(this.save).attackReach) * this.glyphLoadout("melee").mods.range;
+    return this.meleeAimAt(range, mapWidth(this.map, this.area), false);
+  }
   moonbeamDrag(e, dx, dy) { const x = e.x, y = e.y; this.gourdDrag(e, dx, dy); const moved = Math.hypot(e.x - x, e.y - y); if (moved > 0) this.pullBuild(e, moved * this.moonbeamPower() * (MOONBEAM.encumber?.pullShare || 0), this.lastUpdateNow || 0); }
   moonbeamEligible(e) { return !!e && this.enemies.includes(e) && !e.dead && e.hp > 0 && !e.hidden && !e.untargetable && !e.illusion && !e.astralAllyOf && !e.farBelow && !unharmablePerson(e) && this.miteFoeOk(e); }
   // Illusion hits (Tim, 2026-12-20: "I'm not able to attack some enemies… the tall ones that have swords"): a Mirror Shade's copies
@@ -11322,8 +11349,8 @@ export class Game {
   gourdClone(now) { return this.quandrixClone(now); } // the Shadow Clone's fist from where it stands, at its share
   gourdOpen(x, y) { return this.quandrixOpen(x, y); }
   gourdDrag(e, dx, dy) { if ([dx, dy].every(Number.isFinite)) this.moveGrounded(e, dx, dy); } // never into a wall or lethal ground
-  gourdAim(direction) {
-    const p = this.player, chosen = this.lockAim() || this.freshPendingAim(); if (chosen) return this.shotAim(direction);
+  gourdAim(direction, skipLock = false) { // skipLock (AIM_AT_REST): a lock the weapon cannot strike does not steer it
+    const p = this.player, chosen = (!skipLock && this.lockAim()) || this.freshPendingAim(); if (chosen) return this.shotAim(direction, skipLock);
     if (direction && Math.hypot(direction.x, direction.y) > .01) return projectileDirection(direction.x, direction.y, p.facing);
     const auto = selectRangedAim(p, this.enemies, this.map, mapWidth(this.map, this.area), this.gourdReach(BENDERS_GOURD.fist.reach));
     return auto ? projectileDirection(auto.x, auto.y, p.facing) : projectileDirection(this.save.lastAim?.x ?? 0, this.save.lastAim?.y ?? 0, p.facing);
@@ -11371,7 +11398,7 @@ export class Game {
   greatbowPower(now = this.lastUpdateNow || 0) { return this.meleeCore() * this.primaryMight() * this.emberScale() * (this.spellbladeOn(now) ? 1 + FIELD_PASSIVES.spellblade.damage : 1) * (now < (this.boxingUntil || 0) ? 1 + (BRAWLER["shadow-boxing"].damage || 0) : 1); }
   greatbowCooldownScale() { return this.quandrixCooldownScale(); }
   greatbowChargeScale(span) { return this.chargeQuicken(span); }
-  greatbowAim(direction) { return this.gourdAim(direction); }
+  greatbowAim(direction) { return this.gourdAim(direction, !this.heldLockReach()); }
   greatbowOpen(x, y) { return this.quandrixOpen(x, y); }
   greatbowEligible(e) { return this.moonbeamEligible(e); }
   // greatbow.ts reads an Echo copy's delay in seconds (clamped to 5), as moonbeam.ts does; echoPlan gives milliseconds (see moonbeamEchoPlan).
@@ -11468,7 +11495,7 @@ export class Game {
   compassPower(now = this.lastUpdateNow || 0) { return this.greatbowPower(now); } // one ordinary hit of the weapon (its Focus + Finesse blend: primaryMight reads weaponScaling)
   compassCooldownScale() { return this.quandrixCooldownScale(); }
   compassChargeScale(span) { return this.chargeQuicken(span); }
-  compassAim(direction) { return this.gourdAim(direction); }
+  compassAim(direction) { return this.gourdAim(direction, !this.heldLockReach()); }
   compassOpen(x, y) { return this.quandrixOpen(x, y); }
   compassEligible(e) { return this.moonbeamEligible(e); }
   compassTarget(reach) { return this.greatbowTarget(reach); }
@@ -13514,9 +13541,12 @@ export class Game {
   // moving past targets, the auto lock... has been a little bit wonky"): a target you locked by tapping wins as far as it did
   // before release 469 (TARGET_LOCK.meleeReach past the weapon); without one, auto aim takes a foe within reach first, then
   // the nearest it can reach for. The foe chosen is marked briefly (aimMark) so you can see where the blow went.
-  meleeAimAt(range, width) {
+  // AIM_AT_REST (Tim, 2026-12-21): a lock the swing cannot reach (bodyReach: two or more levels away, or Thunderbelly high) does not
+  // steer it; that press takes the auto aim below, and the lock itself stays (Close View lock-on still follows the foe). `lock`
+  // false: auto aim only (heldAimNow's rest aim, which has already weighed the lock).
+  meleeAimAt(range, width, lock = true) {
     const core = range + TARGET_LOCK.meleeSlack, now = this.lastUpdateNow || 0, mark = (e, d) => { if (e) this.aimMark = { id: e.id, until: now + AIM_MARK.ms }; return d; };
-    const locked = this.reachLock() && this.lockedDirection(range + TARGET_LOCK.meleeReach); if (locked) return mark(this.lockedTarget(), locked); // VERTICAL_SEPARATION: a swing never goes for a lock far below
+    const t = lock ? this.reachLock() : null, locked = t && this.bodyReach(t) && this.lockedDirection(range + TARGET_LOCK.meleeReach); if (locked) return mark(t, locked); // VERTICAL_SEPARATION: a swing never goes for a lock far below
     const pick = pickMeleeTarget(this.player, this.enemies, this.map, width, range + AUTO_AIM.meleeExtra, core, range, this.playerLevel()); // never a foe the swing cannot reach (ELEVATION_REACH)
     return pick ? mark(pick.e, pick.d) : null;
   }
@@ -13549,8 +13579,8 @@ export class Game {
   // A shot's aim (the tool, the Carbine, the Quandrix Staff): the lock (or where it hid), then a fresh tap, then `direction`
   // (the caller's choice: a tap, auto aim, the stick), else the saved aim. A lock clears a waiting tap; a tap used is consumed
   // (`_shotAimPoint` holds it for the tool's lob distance).
-  shotAim(direction = null) {
-    const p = this.player, lock = this.lockAim(); this._shotAimPoint = null; if (lock) { this.save.pendingAim = null; this._pendingAimTaken = true; return lock; }
+  shotAim(direction = null, skipLock = false) {
+    const p = this.player, lock = skipLock ? null : this.lockAim(); this._shotAimPoint = null; if (lock) { this.save.pendingAim = null; this._pendingAimTaken = true; return lock; }
     const q = this.freshPendingAim(); if (q) { this.save.pendingAim = null; this._pendingAimTaken = true; this._shotAimPoint = q; return projectileDirection(q.x - (p.x + .5), q.y - (p.y + .45), p.facing); }
     return projectileDirection(direction?.x ?? this.save.lastAim?.x ?? 0, direction?.y ?? this.save.lastAim?.y ?? 0, p.facing);
   }
