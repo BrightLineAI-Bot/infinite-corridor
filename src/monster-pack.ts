@@ -1339,7 +1339,10 @@ export function isPackKind(kind) { return Object.hasOwn(MONSTER_PACK, kind); }
 // `hp` × health and `damage` × blows (strongFieldTune), give `xp` × a creature's experience and `drops` extra items. `scale` stays 1:
 // their rigs, burrows and grabs are drawn and measured to their own bodies. A creature tuned under an older table comes back at this
 // one on load, its wounds kept as a share (the stamp `strongVitals` = `version`).
-export const STRONG_FIELD = Object.freeze({ version: 1, kinds: Object.freeze(["landCrab", "mireCroc", "ironCroc"]), perSection: 2, hp: 1.5, damage: 1.1, scale: 1, xp: 8, drops: 2 });
+// Version 2 (Tim, 2026-12-21, "yes"): `damage` 1.1 → 1.3, measured against the stage reference builds (tests/strong-field-damage.test.ts):
+// tuned to the Wayfarer, below the regional ramp a heavy blow takes about a tenth of her health and a grab about a seventh; at ring 150
+// (the late build) a heavy blow about 52-66% and a grab up to 78%: never one blow from full. One saved under version 1 comes back at 1.3.
+export const STRONG_FIELD = Object.freeze({ version: 2, kinds: Object.freeze(["landCrab", "mireCroc", "ironCroc"]), perSection: 2, hp: 1.5, damage: 1.3, scale: 1, xp: 8, drops: 2 });
 export const strongFieldKind = (kind) => STRONG_FIELD.kinds.includes(kind);
 // A strong field monster as tuned (croc-burrow.ts tuneCroc / land-crab.ts tuneLandCrab first): its table's health and blows, stamped.
 export function strongFieldTune(c) {
