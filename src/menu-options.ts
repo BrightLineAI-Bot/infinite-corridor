@@ -5,7 +5,7 @@
 import { threatStep, threatMax, THREAT_SIGIL } from "./game.ts";
 import { startCards, PROGRESSION_MODES, START_KIT, switchText, switchProgression } from "./progression.ts";
 import { WAYFARER_BODY, progressionMode, modeInfo } from "./journey-start.ts";
-import { createExclusiveOperation, getActiveSlot, saveBlocked, flushSaves, setActiveSlot, commitNewJourneyTransition, renameJourney, listJourneySlots, journeySizeText, duplicateJourney, exportJourney, recoverJourney, deleteJourney, importJourney, saveSettings } from "./persistence.ts";
+import { createExclusiveOperation, getActiveSlot, saveBlocked, flushSaves, setActiveSlot, commitNewJourneyTransition, renameJourney, listJourneySlots, journeySizeText, duplicateJourney, exportJourney, recoverJourney, deleteJourney, importJourney, readJourneyFile, previousJourney, restorePreviousJourney, sizeText, saveSettings } from "./persistence.ts";
 import { provingGroundOptionRows } from "./proving-ground-handoff.ts";
 import { tabRowHints, menuTabs, rememberMenuTab, markSection } from "./menu-shell.ts";
 import { PAD_ACTIONS, PAD_PRESETS, PAD_STICK_SETTINGS, bindPadButton, clearPadBinding, normalizePadBindings, padButtonName } from "./input.ts";
@@ -26,6 +26,59 @@ const OPTION_LABELS={Companion:"Brass spider"}; // menus phase 2: the spider by 
 export function optionMessage(text,isError=false){let p=$("#optionsStatus");if(!p){p=document.createElement("p");p.id="optionsStatus";optionsBody.prepend(p)}p.textContent=text;p.className=isError?"options-note options-danger":"options-note"}
 export function downloadText(name,text){const a=document.createElement("a"),url=URL.createObjectURL(new Blob([text],{type:"application/json"}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 export const journeyOperation=createExclusiveOperation();
+// Save and load through Drive or any folder (Tim, 2026-12-21): no sign-in, no Google API, no network. "Save journey to…" hands the
+// Export file to the system share sheet (Web Share Level 2), where Android lists Google Drive and the player picks a folder;
+// without file sharing (desktop browsers) it downloads, as Export does. Chrome shares only some file types and JSON is not
+// one, so when a .json file is refused the same text is offered as a .txt file (Load reads either). A cancelled share is
+// silent. "Load journey from…" picks the file back (Drive shows in Android's picker), shows what it holds and asks where it
+// goes: an empty slot, or a named slot to replace after a confirmation (its journey is kept as a recovery copy).
+export const SHARE_SAVES={title:"Infinite Corridor journey",accept:".json,.txt,application/json,text/plain",line:"Save to Google Drive (or any folder) on one device, then Load from it on another."};
+export function journeyFileName(slot,now=new Date()){const d=new Date(now),day=Number.isFinite(d.getTime())?`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`:"journey";return`infinite-corridor-${slot}-${day}.json`}
+// "shared", "cancelled" (silent) or "downloaded". env stubs navigator, File and the download in tests.
+export async function shareJourneyText(name,text,env={}){
+  const nav=env.navigator===undefined?globalThis.navigator:env.navigator,FileType=env.File===undefined?globalThis.File:env.File,download=env.download||downloadText;
+  let file=null;
+  if(nav&&typeof nav.share==="function"&&typeof nav.canShare==="function"&&typeof FileType==="function"){for(const[fileName,type]of[[name,"application/json"],[name.replace(/\.json$/,"")+".txt","text/plain"]]){try{const f=new FileType([text],fileName,{type});if(nav.canShare({files:[f]})){file=f;break}}catch{}}}
+  if(!file){download(name,text);return"downloaded"}
+  try{await nav.share({files:[file],title:SHARE_SAVES.title});return"shared"}catch(error){if(error?.name==="AbortError")return"cancelled";download(name,text);return"downloaded"}
+}
+function journeyFileText(s){return`${s.name} · Level ${s.level} · ${(s.playSeconds/3600).toFixed(1)} h played · last saved ${s.updatedAt?new Date(s.updatedAt).toLocaleString():"unknown"} · ${s.explored} sections · ${sizeText(s.bytes)}`}
+function pickJourneyFile(){const file=document.createElement("input");file.type="file";file.accept=SHARE_SAVES.accept;file.onchange=async()=>{const chosen=file.files?.[0];if(!chosen)return;optionMessage("Reading the journey file…");let read;try{read=readJourneyFile(await chosen.text())}catch(error){return optionMessage(`Nothing was loaded: ${error?.message||error} Your journeys are unchanged.`,true)}await renderLoadChoice(read)};file.click()}
+async function renderLoadChoice(read){
+  const slots=await listJourneySlots(),active=getActiveSlot();optionsBody.replaceChildren();
+  const heading=document.createElement("h3"),about=document.createElement("p"),box=document.createElement("fieldset"),legend=document.createElement("legend"),grid=document.createElement("div"),actions=document.createElement("div");
+  heading.textContent="Load journey";about.className="options-note load-file";about.textContent=journeyFileText(read.summary);box.className="start-choice load-slots";legend.textContent="Where should it go?";grid.className="start-cards";actions.className="slot-actions";
+  const firstEmpty=slots.find(q=>q.empty)?.slot;
+  for(const meta of slots){const label=document.createElement("label"),input=document.createElement("input"),text=document.createElement("span"),name=document.createElement("strong"),small=document.createElement("small");label.className="start-card";input.type="radio";input.name="load-slot";input.value=String(meta.slot);input.checked=meta.slot===firstEmpty;name.textContent=meta.empty?`New journey in slot ${meta.slot}`:`Replace ${meta.name} (slot ${meta.slot})`;small.textContent=meta.empty?"This slot is empty.":`${meta.health==="healthy"?`Level ${meta.level}`:meta.health}${meta.slot===active?" · the journey in play":""}. Kept as a recovery copy.`;text.append(name,small);label.append(input,text);grid.append(label)}
+  box.append(legend,grid);
+  const go=uiButton("Load",()=>{const slot=Number(grid.querySelector("input:checked")?.value);const meta=slots.find(q=>q.slot===slot);if(!meta)return optionMessage("Choose a slot for the journey.",true);if(meta.empty)return commitLoad(read,meta,active);renderReplaceConfirm(read,meta,active)}),cancel=uiButton("Cancel",()=>renderOptions("Journeys"));
+  actions.append(ctl(go,"go"),cancel);optionsBody.append(heading,about,box,actions);
+}
+function renderReplaceConfirm(read,meta,active){
+  optionsBody.replaceChildren();const heading=document.createElement("h3"),note=document.createElement("p"),actions=document.createElement("div");
+  heading.textContent=`Replace ${meta.name} in slot ${meta.slot}?`;note.className="options-note options-danger";note.textContent=`${read.summary.name} (Level ${read.summary.level}) will overwrite ${meta.name} in slot ${meta.slot}${meta.slot===active?", the journey in play; the game reloads":""}. ${meta.name} is kept on this device as a recovery copy.`;actions.className="slot-actions";
+  const yes=uiButton(`Replace slot ${meta.slot}`,()=>commitLoad(read,meta,active));yes.className="options-danger";
+  actions.append(yes,uiButton("Back",()=>renderLoadChoice(read)));optionsBody.append(heading,note,actions);
+}
+async function commitLoad(read,meta,active){
+  const inPlay=meta.slot===active;optionMessage("Loading the journey…");
+  try{const result=await journeyOperation.run(async()=>{if(inPlay){await persist();await flushSaves()}await importJourney(meta.slot,read,!meta.empty,{hold:inPlay})});if(result?.busy)return optionMessage("Another journey operation is already finishing.",true);if(inPlay){location.reload();return}await renderOptions("Journeys");optionMessage(`Loaded ${read.summary.name} into slot ${meta.slot}.`)}catch(error){optionMessage(`Nothing was loaded: ${error?.message||error}`,true)}
+}
+async function saveJourneyTo(slot,button){button.disabled=true;try{if(slot===getActiveSlot()&&!saveBlocked())await persist();await flushSaves();const how=await shareJourneyText(journeyFileName(slot),await exportJourney(slot,{validate:true}));if(how==="downloaded")optionMessage("Saved as a download.");else if(how==="shared")optionMessage("Journey handed to the share sheet.")}catch(error){optionMessage(`Save failed: ${error?.message||error}`,true)}finally{button.disabled=false}}
+// Restore previous (Tim, 2026-12-21): a healthy slot with a healthy recovery copy 1 shows that copy and can swap back to it
+// (persistence.ts restorePreviousJourney); the journey it replaces becomes the recovery copy, so restoring again undoes it.
+function previousText(p){return`${p.name} (lvl ${p.level}, saved ${p.updatedAt?new Date(p.updatedAt).toLocaleString():"at an unknown time"})`}
+function renderRestoreConfirm(meta,prev,active){
+  optionsBody.replaceChildren();const heading=document.createElement("h3"),note=document.createElement("p"),actions=document.createElement("div"),inPlay=meta.slot===active;
+  heading.textContent=`Restore previous journey into slot ${meta.slot}?`;note.className="options-note";note.textContent=`Restore ${previousText(prev)} into slot ${meta.slot}? The current journey (${meta.name}, lvl ${meta.level}) is kept as the recovery copy.${inPlay?" It is the journey in play; the game reloads.":""}`;actions.className="slot-actions";
+  const yes=ctl(uiButton(`Restore into slot ${meta.slot}`,async()=>{yes.disabled=true;optionMessage("Restoring the previous journey…");try{const result=await journeyOperation.run(async()=>{if(inPlay){await persist();await flushSaves()}await restorePreviousJourney(meta.slot,{hold:inPlay})});if(result?.busy){yes.disabled=false;return optionMessage("Another journey operation is already finishing.",true)}if(inPlay){location.reload();return}await renderOptions("Journeys");optionMessage(`Restored ${prev.name} into slot ${meta.slot}.`)}catch(error){yes.disabled=false;optionMessage(`Nothing was restored: ${error?.message||error}`,true)}}),"go");
+  actions.append(yes,uiButton("Cancel",()=>renderOptions("Journeys")));optionsBody.append(heading,note,actions);
+}
+function shareSection(){
+  const box=document.createElement("section"),row=document.createElement("div"),line=document.createElement("p"),loadFrom=uiButton("Load journey from…",()=>pickJourneyFile());
+  box.className="journey-share";row.className="slot-actions";line.className="options-note";line.textContent=SHARE_SAVES.line;loadFrom.id="loadJourneyFrom";
+  row.append(loadFrom);box.append(row,line);return box;
+}
 async function switchJourney(slot){if(slot===getActiveSlot()&&!saveBlocked()){resume();return}/* release 734: a blocked slot reloads, so a recovered or imported journey is what plays */try{const result=await journeyOperation.run(async()=>{await persist();await flushSaves();setActiveSlot(slot)});if(result.busy)return optionMessage("Another journey operation is already finishing.",true);location.reload()}catch(error){optionMessage(`Journey switch failed: ${error?.message||error}`,true)}}
 function journeyInput(label,value="",placeholder=""){const row=document.createElement("label"),caption=document.createElement("strong"),input=document.createElement("input");row.className="setting-row journey-input";caption.textContent=label;input.type="text";input.value=value;input.placeholder=placeholder;input.autocomplete="off";row.append(caption,input);return{row,input}}
 // Progression Phase 2 (docs/progression-design.md 4.0): the creator also asks the progression mode (Exploration recommended) and
@@ -46,11 +99,11 @@ function renderProgressionToggle(){
   box.append(h,p,button);return box;
 }
 async function renderJourneys(){
-  const active=getActiveSlot(),slots=await listJourneySlots(),grid=document.createElement("div");grid.className="slot-grid";if(!saveBlocked())optionsBody.append(renderProgressionToggle());
+  const active=getActiveSlot(),slots=await listJourneySlots(),grid=document.createElement("div");grid.className="slot-grid";if(!saveBlocked())optionsBody.append(renderProgressionToggle());optionsBody.append(shareSection());
   for(const meta of slots){const card=document.createElement("section");card.className=`slot-card ${meta.health}${meta.slot===active?" active":""}`;const h=document.createElement("h3"),health=document.createElement("span"),details=document.createElement("p"),actions=document.createElement("div");h.textContent=meta.empty?`Empty Journey ${meta.slot}`:meta.name;health.className="health-badge";health.textContent=meta.slot===active?`${meta.health} · active`:meta.health;details.textContent=meta.empty?"Ready for a new Corridor.":`Level ${meta.level} · ${meta.location} · ${meta.explored} sections · ${meta.playSeconds?`${(meta.playSeconds/3600).toFixed(1)} h played · `:""}${journeySizeText(meta)}${meta.updatedAt?` · ${new Date(meta.updatedAt).toLocaleDateString()}`:""}`;actions.className="slot-actions";
     if(meta.empty){actions.append(uiButton("New journey",()=>renderJourneyCreator(meta)))}
     else if(meta.health==="healthy"){
-      actions.append(ctl(uiButton(meta.slot===active?"Continue":"Continue here",()=>switchJourney(meta.slot)),"go"),uiButton("Start new here",()=>renderJourneyCreator(meta)),uiButton("Rename",()=>renderJourneyRename(meta)),uiButton("Duplicate",async()=>{const target=slots.find(q=>q.empty)?.slot;if(!target)return optionMessage("All three journey slots are occupied.",true);try{await duplicateJourney(meta.slot,target);await renderOptions("Journeys")}catch(e){optionMessage(e.message,true)}}),uiButton("Export",async()=>{try{downloadText(`infinite-corridor-${meta.slot}.json`,await exportJourney(meta.slot))}catch(e){optionMessage(e.message,true)}}));
+      actions.append(ctl(uiButton(meta.slot===active?"Continue":"Continue here",()=>switchJourney(meta.slot)),"go"),uiButton("Start new here",()=>renderJourneyCreator(meta)),uiButton("Rename",()=>renderJourneyRename(meta)),uiButton("Duplicate",async()=>{const target=slots.find(q=>q.empty)?.slot;if(!target)return optionMessage("All three journey slots are occupied.",true);try{await duplicateJourney(meta.slot,target);await renderOptions("Journeys")}catch(e){optionMessage(e.message,true)}}),uiButton("Export",async()=>{try{downloadText(`infinite-corridor-${meta.slot}.json`,await exportJourney(meta.slot))}catch(e){optionMessage(e.message,true)}}),uiButton("Save journey to…",function(){saveJourneyTo(meta.slot,this)}));const prev=await previousJourney(meta.slot);if(prev){const line=document.createElement("small");line.className="slot-previous";line.textContent=`Previous: ${previousText(prev)}`;details.append(document.createElement("br"),line);const restore=uiButton("Restore previous",()=>renderRestoreConfirm(meta,prev,active));restore.className="restore-previous";actions.append(restore)}
     }else actions.append(uiButton("Recover",async()=>{try{await recoverJourney(meta.slot);await renderOptions("Journeys")}catch(e){optionMessage(e.message,true)}}));
     if(!meta.empty){const del=uiButton("Delete",async()=>{if(!confirm(`Delete ${meta.name}? A recovery snapshot is kept.`)||!confirm("Confirm deletion of this journey slot."))return;try{await flushSaves();await deleteJourney(meta.slot);if(meta.slot===active){setActiveSlot(slots.find(q=>q.slot!==meta.slot&&!q.empty)?.slot||slots.find(q=>q.slot!==meta.slot)?.slot||1);location.reload();return}await renderOptions("Journeys")}catch(e){optionMessage(e.message,true)}});del.className="options-danger";actions.append(del)}
     const importer=uiButton("Import",()=>{const file=document.createElement("input");file.type="file";file.accept="application/json,.json";file.onchange=async()=>{try{const text=await file.files[0].text(),replace=!meta.empty&&confirm("Replace this slot? Its healthy save will be kept as a recovery snapshot.");if(!meta.empty&&!replace)return;await importJourney(meta.slot,text,replace);await renderOptions("Journeys")}catch(e){optionMessage(e.message,true)}};file.click()});actions.append(importer);card.append(h,health,details,actions);grid.append(card)}
