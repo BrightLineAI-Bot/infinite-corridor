@@ -67,7 +67,7 @@
 // every tool's pending Echo copies are: game.ts glyphTimers are never saved).
 // Bounds: one runtime record per Game (game.cloudfront), fixed pools made once: `pools.clouds` clouds, `bolts`, `puddles`,
 // `waves`, `bursts`, `echoes` (pending echo bolts), a `chains + 1` pick list. Nothing is allocated per frame; everything runs on the update's dt.
-import { ensureTierFinds, layTierFinds, tierFindScent, openTierFind, chooseTierFinds, liftedRecord, pulseGate, refillPulse, pulseVolatile } from "./sky-hammer.ts";
+import { registerTierFind, ensureTierFinds, layTierFinds, tierFindScent, openTierFind, chooseTierFinds, liftedRecord, pulseGate, refillPulse, pulseVolatile } from "./sky-hammer.ts";
 import { GLYPHS } from "./glyphs.ts";
 
 // Balance (2026-12-04, against every tool at level 15, item power 17, its stat 10, 60 s): the shares below were cut to .4 of the
@@ -519,3 +519,4 @@ export function restoreCloudfront(game, r, now = Number(game?.lastUpdateNow) || 
   ensureOriginal(game, K);
   return K;
 }
+registerTierFind("cloudfront", CLOUD_FIND); // (2026-12-21) a treasure annex may keep this tier's find (sky-hammer.ts registerTierFind)

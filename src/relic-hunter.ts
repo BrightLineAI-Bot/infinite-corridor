@@ -92,7 +92,13 @@ export const RELIC_LEADS = f({
   // once-a-world finds that go into a crossing nobody has entered, as the prize of a treasure annex forced on its first
   // generation (game.ts generatePinnedDungeon); the rest go to open ground. Only finds whose module registers its object
   // (registerFindObject) may; tiered finds stay in the open.
-  rehome: f({ v: 1, annexShare: .35, reach: 40, bands: f([f({ min: 6, max: 16 }), f({ min: 16, max: 40 })]), farShare: .3, scan: 1600, stale: 60, after: 15,
+  // `land` (2026-12-21, follow-up): a new open-ground placement (re-homing, a hunted skin, a region cache; never an annex's crossing) made while she owns no boat prefers,
+  // within the same ring (so never farther from her than before), a section she can walk to from hers over land (no open-sea
+  // section between: landscape.ts openSeaGlance). Kept on the record (`home.land` / a site's `land`) so its pass-ons do the same;
+  // a record placed before has no flag and passes on exactly as it did. Nothing is ever refused for it: no ring left, it takes
+  // the first candidate as before. `box`: the sections (Chebyshev) round her its walk looks at; `budget`: sections a walk may open (past it: reachable).
+  // Tiered finds (2026-12-21, follow-up) may be kept in an annex too (each tier module registers its object maker).
+  rehome: f({ v: 1, land: f({ v: 1, box: 40, budget: 400 }), annexShare: .35, reach: 40, bands: f([f({ min: 6, max: 16 }), f({ min: 16, max: 40 })]), farShare: .3, scan: 1600, stale: 60, after: 15,
     key: "relic-rehome:v1", pairs: f({ injectorCart: f(["trephiningBlade", 12]), trephiningBlade: f(["injectorCart", 12]), clampChair: f(["rampartStaff", 12]), rampartStaff: f(["clampChair", 12]) }) }),
   // THE PICKER (Journal → Quests → Relic hunts): a full gauge while a lead stands is banked as a charge (at most `charges`); one
   // charge, or a full gauge, lets her choose the relic the spider hunts next (it becomes the live lead and its focus).
@@ -102,6 +108,13 @@ export const RELIC_LEADS = f({
   // dropped first), placed round her as a re-homed relic is (the same bands, `annexShare` of them in a crossing's annex). While any
   // skin is unowned and none waits, the picker offers the next one; `share` of the gauge's leads name one. Each opens to one skin
   // she does not own (cosmetics.ts cacheSkin, its site `hunt:<t>`), once.
+  // PENTAGONS (2026-12-21, follow-up; Tim: exploring one is part of the point): a record per seen Pentagon centre within `reach`
+  // sections that still has unread relics, save.relicHunt.pent { v, n, finds: [{ t, cx, cy, V, base, door, rx, ry, x, y, state,
+  // gone? }] }. The spider leads to its door (the land door nearest her when the record was made); inside it never points at a
+  // relic (her own nearby sense finds those as before): on a floor with none left unread it nudges toward the stairs, a door or an
+  // opened link end on the way to the nearest floor that still has one. Spent ("opened") when every relic of the hall is read
+  // (`gone`: a relic its chamber had no room to lay, found so when that chamber loads). At most `max` waiting; at most `hard` Pentagons tested on one area load.
+  pent: f({ v: 1, field: "pentHall", site: "a Pentagon's relics", reach: 40, max: 8, hard: 4 }),
   skins: f({ v: 1, share: .2, max: 32, field: "skinCache", site: "a wardrobe cache", rarity: "rare", key: "skin-hunt:v1" }),
   title: "Relic lead identified",
   banner: "RELIC LEAD IDENTIFIED",
@@ -209,6 +222,9 @@ export const RELIC_HUNTER = f({
   //   near      within this many tiles of the target it points straight at it
   // `reach` (2026-12-21, steady spider): the sections round her within which it chooses a focus nothing named; past it, with no
   // lead, pin or hunt, it rides on her shoulder.
+  // (2026-12-21, follow-up) eyeHint: her hunt's annex is behind an eye wall and the way has reached it: one line, once a wall
+  // (`kept` walls remembered in spider.walls), at most once every `gap` seconds of play, within `near` tiles of it.
+  eyeHint: f({ near: 3, gap: 20, kept: 32, text: "The Relic Hunter taps the stone and goes still: an eye is carved into this wall. Strike it, and the wall will answer." }),
   focus: f({ reach: 40, nearby: f({ sections: 3, gap: 180, kept: 64 }), path: f({ cells: 4096, ahead: 10, lane: 1, drop: 2, dead: 32, deadSay: 6, rejoin: 4, seaKeep: 256, seaPending: 4, seaWait: 1.5, solid: f(["watcherTomb", "shrine", "checkpoint", "ruinMarker", "chest", "cache"]), stuck: 6, bans: 8 }), near: 1.5, idText: 120, // (2026-12-21) path.stuck: looks she pushes on one tile before the step it leads onto is left out of the way (at most path.bans a map)
     turn: (name, way, d) => `The Relic Hunter fixes on ${name}: ${way}${d > 0 ? `, about ${d} section${d === 1 ? "" : "s"} off` : ", in this section"}.`,
     nearbyText: (hint, focus) => `Another relic stirs nearby: ${hint}. Your hunt stays on ${focus}.`,
@@ -263,12 +279,13 @@ const RANK = f({ relic: 0, unique: 1, treasure: 2 });
 registerRelicSource({ field: "trephiningBlade", site: "a bloodletter's reliquary", noLead: true });
 registerRelicSource({ field: "injectorCart", from: "trephiningBlade", one: "injectorFind", site: "an overturned infirmary cart", noLead: true });
 registerRelicSource({ field: "rampartStaff", site: "a fallen watch-wall", noLead: true });
+registerRelicSource({ field: RELIC_LEADS.pent.field, tiered: true, site: RELIC_LEADS.pent.site, get: (save) => (plain(save?.relicHunt?.pent) ? save.relicHunt.pent : null), key: "finds", noLead: true }); // a Pentagon's relics (RELIC_LEADS.pent)
 registerRelicSource({ field: "clampChair", from: "rampartStaff", one: "clampFind", site: "a trepanner's chair", noLead: true });
 
 // Re-homing's hooks (RELIC_LEADS.rehome): region-leads.ts installs `move` (re-home a find round a place) and `pass` (a re-homed
 // find whose section cannot host it goes to its next candidate round the same place), so the find modules reach them through
 // this light module. `homePass` is what every find's layer calls before its own pass-on toward the Refuge's rings.
-const HOME = { move: null, pass: null };
+const HOME = { move: null, pass: null, pent: null }; // `pent` (relic-hunter-run.ts pentStep): the way inside and round a Pentagon
 export function installRehome(h) { Object.assign(HOME, h); }
 export const rehomeOn = (save) => Number(save?.relicHunt?.rehome?.v) >= 1;
 export const laidFind = (q) => Number.isFinite(q?.x) && Number.isFinite(q?.y);
@@ -355,8 +372,14 @@ export function ensureRelicHunt(save, from = undefined) {
   let finds = (Array.isArray(sk.finds) ? sk.finds : []).filter((q) => plain(q) && int(q.t) && q.t >= 0 && int(q.rx) && int(q.ry) && (q.state === "waiting" || q.state === "opened")).map((q) => ({ ...q }));
   finds = trimSkinHunts(finds, K.max);
   save.relicHunt.skins = { ...sk, v: K.v, n: Math.max(whole(sk.n), ...finds.map((q) => q.t + 1)), finds };
+  // (2026-12-21, follow-up; additive, written only once there is something to keep) a Pentagon's relics, and the eye walls told
+  if (plain(raw.pent)) { const pf = (Array.isArray(raw.pent.finds) ? raw.pent.finds : []).filter((q) => plain(q) && int(q.t) && q.t >= 0 && int(q.cx) && int(q.cy) && int(q.rx) && int(q.ry) && typeof q.base === "string" && (q.state === "waiting" || q.state === "opened")).map((q) => ({ ...q, ...(Array.isArray(q.gone) ? { gone: q.gone.filter(int).slice(0, 16) } : {}) }));
+    save.relicHunt.pent = { ...raw.pent, v: RELIC_LEADS.pent.v, n: Math.max(whole(raw.pent.n), ...pf.map((q) => q.t + 1)), finds: keepPent(pf) }; }
+  if (s.walls !== undefined) { const w = idList(s.walls, RELIC_HUNTER.eyeHint.kept); if (w.length) sp.walls = w; else delete sp.walls; }
   return save.relicHunt;
 }
+// A Pentagon's records kept: every waiting one, and the last `max` spent ones (a spent hall makes no new record: nothing unread).
+const keepPent = (list) => { const done = list.filter((q) => q.state !== "waiting"), drop = new Set(done.slice(0, Math.max(0, done.length - RELIC_LEADS.pent.max))); return drop.size ? list.filter((q) => !drop.has(q)) : list; };
 // Trims hunted skin caches past `max` (RELIC_LEADS.skins.max): the oldest opened first, then the oldest waiting. An opened cache an
 // annex kept (its `home.in`) is never dropped: its annex's history names it (annexRelic), and without it the dais would fall back
 // to an altar that pays (2026-12-21 review). Those are few (one a skin at most), so the list stays bounded.
@@ -420,6 +443,9 @@ export const RELIC_WORDS = f({
   pickSame: "The Relic Hunter is already on that trail.",
   pickWait: (gauge) => `The Relic Hunter needs a full triangulation to take up a new hunt (${gauge}%).`,
   retarget: (site, way, d) => `The Relic Hunter turns from the old trail: ${site} is nearer, ${way}, about ${secs(d)} off.`,
+  // the picker (2026-12-21, follow-up): a relic already laid on ground she has seen, beyond `reach`: it stays where it lies
+  farRow: (d) => `already lies where the world laid it, about ${secs(d)} away`,
+  farPick: (d) => `It already lies where the world laid it, about ${secs(d)} away: the Relic Hunter cannot draw it nearer.`,
   detail: (site, way, d) => d > 0 ? `${site} · ${way} · about ${secs(d)}` : site,
 });
 
@@ -478,8 +504,8 @@ export function relicLeadDue(save, rx, ry, tier = 0, live = false, here = "", { 
     const way = best.at ? wayWords(best.at.rx - rx, best.at.ry - ry) : "", d = best.at ? best.d : 0;
     return { id: `relic:reliquary:${best.site}`, kind: "relic", cause: "reliquary", site: best.site, text: RELIC_WORDS.reliquary(way, d), detail: RELIC_WORDS.detail("a reliquary", way, d), ...(best.at ? { rx: best.at.rx, ry: best.at.ry } : {}), name: RELIC_LEADS.name };
   }
-  const { R: Rr, q, t, d } = best, way = wayWords(q.rx - rx, q.ry - ry);
-  return { id: `relic:${Rr.field}:${Rr.tiered ? t : "w"}`, kind: "relic", cause: best.cause, field: Rr.field, ...(Rr.tiered ? { t } : {}), text: best.cause === "tier" ? RELIC_WORDS.tier(Rr.site, way, d) : RELIC_WORDS.drought(Rr.site, way, d), detail: RELIC_WORDS.detail(Rr.site, way, d), rx: q.rx, ry: q.ry, name: RELIC_LEADS.name };
+  const { R: Rr, q, t, d } = best, way = wayWords(q.rx - rx, q.ry - ry), site = annexHome(q) ? `${Rr.site} ${RELIC_WORDS.within}` : Rr.site; // (2026-12-21) a tier's find kept in a crossing says so
+  return { id: `relic:${Rr.field}:${Rr.tiered ? t : "w"}`, kind: "relic", cause: best.cause, field: Rr.field, ...(Rr.tiered ? { t } : {}), text: best.cause === "tier" ? RELIC_WORDS.tier(site, way, d) : RELIC_WORDS.drought(site, way, d), detail: RELIC_WORDS.detail(site, way, d), rx: q.rx, ry: q.ry, name: RELIC_LEADS.name };
 }
 // Notes a lead told (the rate limit, the drought starting again, the history). Returns the history entry.
 export function relicLeadTold(save, lead, seconds = 0) {
@@ -633,10 +659,10 @@ export function senseRelic(S, save, map, area, areaKey, rx, ry, px, py, fx, fy, 
   S.seenArea = areaKey; // (2026-12-21) the told list is kept for the session across areas (its ids carry their area), so re-entering one does not tell its relics again
   const poolBy = (id) => { for (let i = 0; i < S.n; i++) { const e = S.pool[i]; if (e.alive && e.id === id) return e; } return null; };
   // the hunt she locked
-  const lock = sp.lock; let target = null;
+  const lock = sp.lock; let target = null; S.annexStep = ""; S.annexWall = "";
   if (lock) {
     if (lock.src === "object") { if (lock.area === areaKey) target = poolBy(lock.id); }
-    else { const q = siteRecord(save, lock); if (q && lock.rx === siteRx(lock, q) && lock.ry === siteRy(lock, q)) target = findTarget(S, save, map, area, lock, q, rx, ry, W); }
+    else { const q = siteRecord(save, lock); if (q && lock.rx === siteRx(lock, q) && lock.ry === siteRy(lock, q)) target = findTarget(S, save, map, area, lock, q, rx, ry, W, px, py); }
   }
   S.lockHit = !!target;
   // its focus: kept while its relic waits (a find that moved on is followed), chosen when it has none
@@ -655,7 +681,7 @@ export function senseRelic(S, save, map, area, areaKey, rx, ry, px, py, fx, fy, 
     }
     if (!fo) { const c = chooseFocus(save, rx, ry, px, py, W, typeof prefer === "function" ? prefer() : prefer, S, areaKey, area === "overworld", null, RELIC_HUNTER.focus.reach); if (c) { fo = sp.focus = normalLock({ ...c, by: "auto" }); R0.turned = fo; } }
     if (fo) {
-      if (fo.src === "find") { const q = siteRecord(save, fo); if (q) target = findTarget(S, save, map, area, fo, q, rx, ry, W); }
+      if (fo.src === "find") { const q = siteRecord(save, fo); if (q) target = findTarget(S, save, map, area, fo, q, rx, ry, W, px, py); }
       else if (fo.src === "object" && fo.area === areaKey) target = poolBy(fo.id);
     }
   }
@@ -699,14 +725,20 @@ function siteEntry(S, slot, L, q, rx, ry, W) {
 }
 // A record's target here: in the open world its site (a relic kept in a crossing: that crossing's door, when this section holds it;
 // else the section's middle); inside the crossing that keeps it, the annex's next step (annexStep); anywhere else none.
-function findTarget(S, save, map, area, L, q, rx, ry, W) {
+function findTarget(S, save, map, area, L, q, rx, ry, W, px = 0, py = 0) {
   const inside = annexHome(q);
+  if (L.field === RELIC_LEADS.pent.field && typeof HOME.pent === "function") { // a Pentagon's relics: its door; in its courts and chambers, the way on (or nothing: she finds a floor's relics herself)
+    const st = HOME.pent(save, map, area, q, rx, ry, px, py);
+    if (area !== "overworld" && !st) return null;
+    const e = siteEntry(S, 0, L, q, rx, ry, W); if (st) { e.x = (st.rx - rx) * W + st.x; e.y = (st.ry - ry) * W + st.y; } return e;
+  }
   if (area === "overworld") {
     const e = siteEntry(S, 0, L, q, rx, ry, W); if (!inside) return e;
     const door = siteRx(L, q) === rx && siteRy(L, q) === ry && Array.isArray(map?.objects) ? map.objects.find((o) => o.id === q.home.door) : null;
     e.x = (e.rx - rx) * W + (door ? door.x : W / 2); e.y = (e.ry - ry) * W + (door ? door.y : W / 2); return e;
   }
   const step = inside ? annexStep(save, map, q) : null; if (!step) return null;
+  S.annexStep = step.step; S.annexWall = step.step === "wall" ? `${map.treasureAnnex.id}` : ""; // (2026-12-21) the eye wall's hint (relic-hunter-run.ts eyeHint)
   const e = siteEntry(S, 0, L, q, rx, ry, W); e.x = step.x; e.y = step.y; e.rx = rx; e.ry = ry; return e;
 }
 const snap = (e) => ({ id: e.id, src: e.src, cls: e.cls, name: e.name, x: e.x, y: e.y, field: e.field, t: e.t });
