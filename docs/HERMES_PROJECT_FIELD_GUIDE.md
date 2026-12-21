@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — The spider's first look after a crossing no longer stutters
+## Release 1348 — The spider's first look after a crossing no longer stutters
 
 The r1346 pre-publish review: the spider's first look after a crossing asked `game.ts seaBeyondLane` for each side it might lead through (about two a section). Each builds the next section's terrain, so the look cost as much as the crossing's own load (first look median 39 ms, p90 120 ms, max 158 ms on the review's 40-section run), a second stutter on a phone after every crossing.
 
