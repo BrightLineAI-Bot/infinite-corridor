@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — Strong field monsters, and the Bailiffs kept out of waves
+## Release 1344 — Strong field monsters, and the Bailiffs kept out of waves
 
 Tim (2026-12-21): "keep the Bailiffs out of the fractured frenzies packs... they're stronger monsters" (he first asked to double their health, then withdrew it: he had been fighting the weak copies, so the real trio's health stays); the Augerjaw, the crocodile and the crab "are coming in as swarms... there can be a couple of them in a room... they should be stronger", like Omens: not bosses, strong monsters you have to fight. The swarms were Fractured and Frenzied copies: density packs, waves, Fracture Warden calls, Rite waves and guardian kit adds took a kind from the creatures present (`fracturedOrdinary` or `e.fractured`), so a section holding a lesser beast or a Bailiff trio grew packs of untuned look-alikes (no `croc`/`landCrab`/`bruiser` flag: ordinary regional stats, about two rares each).
 
