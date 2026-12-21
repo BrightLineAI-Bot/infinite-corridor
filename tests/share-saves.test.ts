@@ -22,7 +22,7 @@ function fakeStorage() {
     const request = (fn, fail) => { const q = {}; tx.pending++; setTimeout(() => { if (fail) { q.error = tx.error = Object.assign(new Error('fake quota'), { name: 'QuotaExceededError' }); q.onerror?.(); tx.onerror?.(); return; } q.result = fn(); q.onsuccess?.(); tx.pending--; settle(); }, 0); return q; }; // ctl.failPut(key) fails that put and its transaction
     tx.objectStore = () => ({
       get: (k) => request(() => structuredClone(data.get(k))),
-      put: (v, k) => request(() => { data.set(k, structuredClone(v)); }, ctl.failPut?.(k)),
+      put: (v, k) => { const gate = ctl.gate?.(k); if (!gate) return request(() => { data.set(k, structuredClone(v)); }, ctl.failPut?.(k)); const q = {}; tx.pending++; gate.then(() => { tx.pending--; const r = request(() => { data.set(k, structuredClone(v)); }); r.onsuccess = () => q.onsuccess?.(); r.onerror = () => q.onerror?.(); }); return q; }, // ctl.gate(key) may return a promise that holds that put back
       delete: (k) => request(() => { for (const key of keysIn(k)) data.delete(key); }),
       getAllKeys: (r) => request(() => keysIn(r)),
       getAll: (r) => request(() => keysIn(r).map((k) => structuredClone(data.get(k)))),
@@ -323,4 +323,50 @@ test('journey safety: the Journeys card reads a small summary, not the whole rec
   const before = structuredClone([...ctl.data]); const prev = await P.previousJourney(1);
   assert.equal(prev.seed, 'A'); assert.deepEqual([...ctl.data], before);
   ctl.data.delete('recovery:1:1'); assert.equal((await P.previousJourney(1)).seed, 'A', 'answered from the summary alone');
+});
+
+// ---------------------------------------------------------------- Restore race (pre-publish review of 1348)
+// The slot write is held back after the staging record is stored, so another caller runs while B is staged and still in the slot.
+function holdSlotWrite(ctl) {
+  let release = null, reached; const atSlot = new Promise((r) => { reached = r; });
+  ctl.gate = (k) => { if (release || !k.startsWith('journey:1') || !ctl.data.has('restoring:1')) return null; reached(); return new Promise((r) => { release = r; }); };
+  return { atSlot, release: () => release() };
+}
+test('journey safety: the Journeys list and card read mid-restore leave the swap alone, and B ends as recovery copy 1', async () => {
+  const { ctl, P } = await swapPair(); const held = holdSlotWrite(ctl);
+  const restore = P.restorePreviousJourney(1);
+  await held.atSlot;
+  await P.listJourneySlots(); const prev = await P.previousJourney(1); // what Cancel or an Options tab does (renderJourneys)
+  assert.equal(prev.seed, 'A', 'the card still shows the copy');
+  assert.equal(ctl.data.get('restoring:1')?.previous?.seed, 'B', 'the staging record is not settled from under the restore');
+  held.release(); await restore;
+  assert.deepEqual(where(ctl, 'A'), ['journey:1']); assert.deepEqual(where(ctl, 'B'), ['recovery:1:1']); assert.equal(ctl.data.has('restoring:1'), false);
+  assert.equal((await P.previousJourney(1)).seed, 'B', 'the card offers B back');
+  await assert.rejects(Promise.all([P.restorePreviousJourney(1), P.restorePreviousJourney(1)]), /already running/, 'one restore per slot at a time');
+});
+
+test('journey safety: another page settling the staging record away mid-restore still leaves B as recovery copy 1', async () => {
+  const { ctl, P } = await swapPair(); const held = holdSlotWrite(ctl);
+  const restore = P.restorePreviousJourney(1);
+  await held.atSlot;
+  const other = await freshPersistence(); await other.listJourneySlots(); // a second tab loading: B is still in the slot, so it rolls back
+  assert.equal(ctl.data.has('restoring:1'), false, 'the other page deleted the staging record');
+  held.release(); await restore;
+  assert.deepEqual(where(ctl, 'A'), ['journey:1']); assert.deepEqual(where(ctl, 'B'), ['recovery:1:1'], 'B is kept, not lost');
+  assert.equal(ctl.data.get('recovery-summary:1').ident, `B|${ctl.data.get('recovery:1:1').updatedAt}`, 'the summary matches the copy');
+  assert.equal(ctl.data.has('restoring:1'), false);
+  const Q = await freshPersistence(); Q.setActiveSlot(1); assert.equal((await Q.loadSave()).seed, 'A'); assert.equal((await Q.previousJourney(1)).seed, 'B');
+  // a copy 1 that is neither journey is kept aside, never overwritten
+  { const { ctl, P } = await swapPair(); const held = holdSlotWrite(ctl);
+    const restore = P.restorePreviousJourney(1); await held.atSlot;
+    const other = await freshPersistence(); await other.listJourneySlots(); ctl.data.set('recovery:1:1', plain('STRANGER'));
+    held.release(); await restore;
+    assert.deepEqual(where(ctl, 'B'), ['recovery:1:1']); assert.equal(where(ctl, 'STRANGER').filter((k) => k.startsWith('damaged:1:')).length, 1); }
+});
+
+test('journey safety: mid-restore the Journeys screen cannot be re-rendered from a tab or Cancel', () => {
+  const menu = src('menu-options.ts'), confirm = menu.match(/function renderRestoreConfirm[^]*?\n\}/)[0];
+  assert.match(menu, /uiButton\(OPTION_LABELS\[name\]\|\|name,\(\)=>journeyOperation\.busy\?optionMessage\([^)]*\):renderOptions\(name\)\)/);
+  assert.match(confirm, /async\(\)=>\{yes\.disabled=true;cancel\.disabled=true;/);
+  assert.match(src('persistence.ts'), /async function settleRestore\(slot,own=false\)\{if\(!own&&restoringSlots\.has\(slot\)\)return"busy";/);
 });
