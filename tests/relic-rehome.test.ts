@@ -12,6 +12,9 @@ import { tryRegionLead, relicPickList, pickRelicHunt, relicRuntime, relicLaneWar
 import { liveRumours, rumourZone } from "../src/leads.ts";
 import { layWhipFind } from "../src/drivers-whip.ts";
 import { LANDSCAPE_VERSION } from "../src/landscape.ts";
+import { hashSeed } from "../src/random.ts";
+// (phase 2) the next move made to open ground, not into a crossing's annex (RELIC_LEADS.rehome.annexShare; tests/relic-annex.test.ts covers those)
+function openGround(save, field) { let n = save.relicHunt.rehome.n; while (hashSeed(`${save.seed}:${H.key}:annex:${field}:${n}`) % 1000 < H.annexShare * 1000) n++; save.relicHunt.rehome.n = n; }
 
 const H = RELIC_LEADS.rehome, cheb = (ax, ay, bx, by) => Math.max(Math.abs(ax - bx), Math.abs(ay - by));
 const idle = { state: { x: 0, y: 0 }, consume: () => false, held: () => false };
@@ -43,7 +46,7 @@ test("an old save opts in once: the re-homing record is added, unknown fields ke
 
 test("re-homing is deterministic across a reload, keeps the record's state, lands on unseen ground of its family, never moves a laid find", () => {
   const { save } = farGame("REHOME-DET");
-  const before = JSON.parse(JSON.stringify(save));
+  openGround(save, "driversWhip"); const before = JSON.parse(JSON.stringify(save));
   const whip = findRecord(save, "driversWhip", -1), from = { rx: whip.rx, ry: whip.ry };
   const m = rehomeFind(save, "driversWhip", -1, 200, 0); assert.ok(m?.moved, "far and never laid: moved");
   const q = findRecord(save, "driversWhip", -1);
@@ -67,7 +70,7 @@ test("re-homing is deterministic across a reload, keeps the record's state, land
 
 test("a re-homed site its section cannot hold passes on round its new place, never back toward the Refuge", () => {
   const { save } = farGame("REHOME-PASS");
-  assert.ok(rehomeFind(save, "driversWhip", -1, 200, 0)?.moved); const q = findRecord(save, "driversWhip", -1), first = { rx: q.rx, ry: q.ry, i: q.home.i };
+  openGround(save, "driversWhip"); assert.ok(rehomeFind(save, "driversWhip", -1, 200, 0)?.moved); const q = findRecord(save, "driversWhip", -1), first = { rx: q.rx, ry: q.ry, i: q.home.i };
   // the site's section loaded as ground already seen (no tile can be chosen): it passes on
   const map = { width: 32, tiles: Array.from({ length: 32 * 32 }, (_, k) => ({ x: k % 32, y: Math.floor(k / 32), kind: "grass" })), objects: [] };
   assert.equal(layWhipFind(map, save, q.rx, q.ry, false), null);
@@ -82,7 +85,7 @@ test("a re-homed site its section cannot hold passes on round its new place, nev
 
 test("the one-time reward is intact: the re-homed post is laid once on its new ground, gives the whip once, and the old site holds nothing", () => {
   const { g, save } = farGame("REHOME-ONCE");
-  const old = { ...findRecord(save, "driversWhip", -1) }; assert.ok(rehomeFind(save, "driversWhip", -1, 200, 0)?.moved); const q = findRecord(save, "driversWhip", -1);
+  const old = { ...findRecord(save, "driversWhip", -1) }; openGround(save, "driversWhip"); assert.ok(rehomeFind(save, "driversWhip", -1, 200, 0)?.moved); const q = findRecord(save, "driversWhip", -1);
   g.rx = q.rx; g.ry = q.ry; g.loadArea("overworld");
   const now = findRecord(save, "driversWhip", -1); g.rx = now.rx; g.ry = now.ry; if (!g.map.objects.some((o) => o.kind === "driversPost")) g.loadArea("overworld"); // passed on once: follow it
   const posts = g.map.objects.filter((o) => o.kind === "driversPost"); assert.equal(posts.length, 1, "one post, on its new section");

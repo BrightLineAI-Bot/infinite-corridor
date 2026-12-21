@@ -98,7 +98,7 @@ import { relicDropOnKill } from "./relic-drops-run.ts"; // relic drops (Unreleas
 import { relicAreaLoaded, tickRelicHunter, huntRelic, relicKill, relicCleared, openRegionCacheHere } from "./relic-hunter-run.ts"; // relic leads and the Relic Hunter (2026-12-09)
 import { deedArea, deedEvent, deedKill } from "./hidden-deeds-run.ts"; // Hidden Deeds (2026-12-12): ordinary play opens the quests
 import { MOONBEAM, moonbeamState, moonbeamPress, tickMoonbeam, clearMoonbeam, moonbeamCounterOpen, moonbeamCounter, moonbeamOvercharging, savedMoonbeamRuntime, restoreMoonbeamRuntime } from "./moonbeam.ts";
-import { artFor, noteArtHurt, noteArtPress, artFistIntercept, artMeleeHit, artAnchored, tickWeaponArts, transposeBonus, transposeMagic, weaponArtArmed, AWAKENED_ARTS, awakenedFor, WEAPON_ARTS, awakenedUp, landLavaSlash, refundArtCharge, fireKiShot } from "./weapon-arts.ts"; // weapon arts (2026-11-13)
+import { artFor, noteArtHurt, noteArtPress, artFistIntercept, artMeleeHit, artAnchored, tickWeaponArts, transposeBonus, transposeMagic, weaponArtArmed, AWAKENED_ARTS, awakenedFor, WEAPON_ARTS, awakenedUp, landLavaSlash, refundArtCharge, fireKiShot, kiBurstAt, kiStrike, kiHittable } from "./weapon-arts.ts"; // weapon arts (2026-11-13)
 import { awakenedSwing, awakenedArtRelease, runeStruck, tickAwakenedArts } from "./awakened-arts.ts";
 import { pyroSwing, pyroSlam, tickPyromancer, savedPyromancer, restorePyromancer } from "./pyromancer.ts";
 import { nightHawkOn, nightHawkCut, hawkFirstStrike, nightHawkHurt, nightHawkHoldTick, nightHawkRelease, tickNightHawk, savedNightHawk, restoreNightHawk } from "./night-hawk.ts"; // Night Hawk (2026-12-12): the Fourfold Daggers' blackbirds, the Wind Vortex, the volley and the tornado flock
@@ -206,7 +206,7 @@ import { PACHY, PACHY_ROOMS, PACHY_AMBUSH, PACHY_PROFILE, pachyRoomSpawn, pachyA
 import { POISON, dosePoison, tickPoison, clearPoison } from "./apato-poison.ts"; // its root venom (the Wayfarer's status)
 import { applyCripple, crippleStacks, tickCripple, clearCripple, crippleStrength } from "./cripple.ts";
 import { extinctionOn, extinctionCapMul, extinctionTickRate, extinctionHoldTick, extinctionRelease, tickExtinction, savedExtinction, restoreExtinction, clearExtinctionWraiths } from "./extinction.ts"; // Extinction (2026-12-12): the Driver's Whip's passive: the doubled Cripple cap, its charge ladder (the Wraith Lunge, Wraith Mode, Breach and its wraiths) // Cripple damage (the Cripple kit): stacking damage over time on foes
-import { KI_BLAST_ITEM, fireKiBlast, grantKiBlast } from "./ki-blast.ts"; // the Ki Blast item (2026-11-29)
+import { KI_BLAST_ITEM, fireKiBlast, grantKiBlast, kiChargePress, tickKiCharge } from "./ki-blast.ts"; // the Ki Blast item (2026-11-29)
 import { SKY_HAMMER, isSkyHammer, startSlam, tickSkyHammer, clearSkyHammer, noteHammerHit, sensesStacks, sensesBonus, slamCadenceMs, savedSkyHammer, restoreSkyHammer, laySkyHammerFinds, skyHammerScent, openFallenStar, novaProc } from "./sky-hammer.ts"; // the Sky Crash (2026-11-30): a Might + Focus primary
 import { ASCETIC, isAscetic, asceticBonus, asceticWorn, asceticWave, tickAscetic, clearAscetic, savedAscetic, restoreAscetic, asceticBuff, groundOn, asceticReadiness, layAsceticFinds, asceticScent, openHermitShrine, gaugeFillSeconds } from "./ascetic-headdress.ts"; // the Ascetic's Headdress (2026-11-30): a primary with no basic attack
 import { STORM_WINDER, isStormWinder, winderPress, tickStormWinder, clearStormWinder, savedStormWinder, restoreStormWinder, layStormWinderFinds, stormWinderScent, openStormCairn, mysticArmorBonus, mysticArmorLeft, winderLabel } from "./storm-winder.ts"; // the Storm Winder (2026-11-30): a Might + Focus tool
@@ -311,6 +311,7 @@ import { fireSimpleShot, sunburst, clusterShell, cancelPendingToolUse, releasePe
 import { dungeonDoorId, currentDungeonDoors, currentDungeonDoorIds, dungeonDoorAreaState, setDungeonDoorWaypoint, recordDungeonDoorTraversal, WAYSTONE_WARP, waystoneOutTarget, restedWaystones, DISPLACEMENT_STRAND, CROSSING_SIGIL, safeCheckpoint, travelToCheckpoint, routeOut, returnToCheckpoint, noteWayglass, travelToWaystone, travelOutOfPentagon, unstick, returnHome, sigilBlocked, sigilWayOut, useCrossingSigil, toggleDungeonDoorWaypoint, noteInternalDoorCrossings } from "./atlas.ts"; // the Atlas's travel and waypoints (moved from here, 2026-12-05; imported last, after every module it uses)
 export { dungeonDoorId, currentDungeonDoors, currentDungeonDoorIds, dungeonDoorAreaState, setDungeonDoorWaypoint, recordDungeonDoorTraversal, WAYSTONE_WARP, waystoneOutTarget, restedWaystones, DISPLACEMENT_STRAND, CROSSING_SIGIL };
 import { rumourInstead, hatchMamaTalk, placeHatchRescue, hatchGuardsLeft, hatchGuardDown, freeHatchling, settleQuests, questGiverAt, questPlaceCleared, questDone, questSection, questWhere, questKill, questTokenAct, questSpeakTo, questSpot, questArea } from "./quest-run.ts"; // the quest run (questing split, part 1)
+import { annexRelicFor, homePass } from "./relic-hunter.ts"; import { skinHuntOpened } from "./region-leads.ts"; // phase 2: a re-homed relic kept as a treasure annex's prize
 import { TREASURE_ANNEX, TURNING, EYE_WALL, turningRoll, eyeRoll, annexEligible, annexRoll, annexMisses, planTreasureAnnex, treasureAnnexArrive, treasureAnnexTick, treasureAnnexAct, treasureAnnexStrikes, treasureAnnexEyeAct } from "./treasure-annex.ts"; // treasure annexes (docs/treasure-annex-design.md)
 const remaining = (v, n) => Math.max(0, Number(v || 0) - n);
 // Release 736 (full-game review F5/F6, C12/C13): every wall-clock timer (an absolute time on the update clock, in ms) the
@@ -868,11 +869,21 @@ export function generatePinnedDungeon(save, id, options = {}) {
   // so the crossing as generated is byte for byte what it would be without it; nothing changes until the annex wakes (loadArea).
   // Turning crossings (TURNING): rarer, rolled first, on the same crossings first generated from this version on (pinned as
   // `turningAnnex`; a history already pinned for an annex, from before, is never rolled). A turning crossing holds no annex besides.
+  // Phase 2 (relic-hunter.ts RELIC_LEADS.rehome.annexShare): a crossing a waiting relic was re-homed into (its record's `home.in`)
+  // is given an annex on its first generation, whatever the rolls, and the annex's dais keeps that relic (its record takes the
+  // dais as its tile: laid; the altar gives nothing else). No room for one: the crossing rolls as it would have, and the relic
+  // passes on to its next place. Pinned `annexRelic` { v, field }.
+  const held = ordinary && history.treasureAnnex === undefined && history.turningAnnex === undefined ? annexRelicFor(save, id) : null;
+  if (held) {
+    const plan = map && !options.levelId && annexEligible(id, history) ? planTreasureAnnex(map, save.seed, id) : null;
+    if (plan) { history.turningAnnex = 0; history.treasureAnnex = TREASURE_ANNEX.version; history.annexEye = eyeRoll(save.seed, id) ? EYE_WALL.version : 0; history.annexRelic = { v: 1, field: held.field, ...(held.t >= 0 ? { t: held.t } : {}) }; held.q.x = plan.altar.x; held.q.y = plan.altar.y; }
+    else homePass(save, held.q, held.field, held.t);
+  }
   if (ordinary && history.treasureAnnex === undefined && history.turningAnnex === undefined) { const plan = map && annexEligible(id, history) && turningRoll(save.seed, id) ? planTreasureAnnex(map, save.seed, id, true) : null; history.turningAnnex = plan ? TURNING.version : 0; }
   if (ordinary && history.treasureAnnex === undefined) { const plan = history.turningAnnex >= 1 ? null : map && annexEligible(id, history) && annexRoll(save.seed, id, annexMisses(save)) ? planTreasureAnnex(map, save.seed, id) : null; history.treasureAnnex = plan ? TREASURE_ANNEX.version : 0; if (plan) history.annexEye = eyeRoll(save.seed, id) ? EYE_WALL.version : 0; }
   // Eye walls (EYE_WALL): an annex rolled just now also draws its entry, pinned as `annexEye` (1: an eye wall; 0: the coffin door).
   // An annex pinned before has no `annexEye` and keeps its coffin door; the plan is the same either way but for its entry.
-  if ((history.treasureAnnex >= 1 || history.turningAnnex >= 1) && map && !options.levelId) { const plan = planTreasureAnnex(map, save.seed, id, !(history.treasureAnnex >= 1), history.treasureAnnex >= 1 && history.annexEye >= 1); if (plan) Object.defineProperty(map, "treasureAnnex", { value: plan, configurable: true, enumerable: false, writable: true }); }
+  if ((history.treasureAnnex >= 1 || history.turningAnnex >= 1) && map && !options.levelId) { const plan = planTreasureAnnex(map, save.seed, id, !(history.treasureAnnex >= 1), history.treasureAnnex >= 1 && history.annexEye >= 1); if (plan) { Object.defineProperty(map, "treasureAnnex", { value: plan, configurable: true, enumerable: false, writable: true }); if (history.annexRelic?.field) Object.defineProperty(map, "annexRelic", { value: history.annexRelic, configurable: true, enumerable: false, writable: true }); } }
   // The Watcher's arc, step 4 (watcher-lid.ts): a bone crypt first generated while the Lid stands holds the fire-keeper's remains,
   // pinned `lidKey` 1 on its history (2 once searched); laid last in loadArea, so nothing else in the crossing moves for them.
   if (ordinary && history.lidKey === undefined && !options.levelId && lidKeyFresh(save, id, map)) history.lidKey = WATCHER_LID.crypt.version;
@@ -7062,7 +7073,7 @@ export class Game {
     if (o.kind === "zipCache") { const r = openZipCache(this.save, o, (item) => this.storeFoundGear(item)); this.message = r.message; if (r.first) journalOnce(this.save, `zip-cache:${o.tier}`, r.message, "The Zipcaster"); this.sync(); return r; } // the Zipcaster (zipcaster.ts)
     if (o.kind === "striderWreck") { const r = openStriderWreck(this.save, o); this.message = r.message; if (r.first) journalOnce(this.save, "strider-wreck", r.message, "The Strider Rig"); this.sync(); return r; } // the Strider Rig (strider-rig.ts)
     if (o.kind === "miteHive") { const r = openMiteHive(this.save, o); this.message = r.message; if (r.first) journalOnce(this.save, "infector-hive", r.message, "The Infector Mite"); this.sync(); return r; } // the Infector Mite (infector-mite.ts)
-    if (o.kind === "wardrobeCache") { const r = openWardrobeCache(this.save, o); this.message = r.message; if (r.first && r.skin) journalOnce(this.save, `wardrobe-cache:${o.site}`, `${r.message.replace(/ Wear it from Pack → Wardrobe\./, "")}`, "The Wardrobe"); this.sync(); return r; } // cosmetics.ts: one skin not owned yet
+    if (o.kind === "wardrobeCache") { const r = openWardrobeCache(this.save, o); if (r?.ok) skinHuntOpened(this.save, o.site); /* a hunted cache (region-leads.ts RELIC_LEADS.skins): its record is spent with it */ this.message = r.message; if (r.first && r.skin) journalOnce(this.save, `wardrobe-cache:${o.site}`, `${r.message.replace(/ Wear it from Pack → Wardrobe\./, "")}`, "The Wardrobe"); this.sync(); return r; } // cosmetics.ts: one skin not owned yet
     if (o.kind === "tornPage") { const r = readTornPage(this.save, o); this.message = r.message; if (r.first) { journalOnce(this.save, `torn-page:${o.reading}`, `A torn page: "${r.text}…"`, "The Torn Pages"); if (r.done) { journalOnce(this.save, "torn-page:book", PAGES_FINAL, "The Torn Pages"); this.settleArcana(); watcherBeat(this.save, "book"); } this.watcherKey("pages"); /* the Uncut Key; the Page's ward at the last */ } this.sync(); return r; } // release 595
     if (o.kind === "threadRelic") { const r = readThreadRelic(this.save, o); this.message = r.message; if (r.first) { journalOnce(this.save, `thread:${o.thread}:${o.index}`, r.text, r.title); if (r.first && o.index === 0 && !r.done && THREAD_TRAILS[o.thread]) { setCompassChoice(this.save, { follow: { kind: "quest", id: trailFollowId(o.thread) } }); /* taking up a followed thread is choosing it (thread-trails.ts) */ const at = trailPlace(this.save, o.thread); (this.questNotices ||= []).push({ title: THREAD_TRAILS[o.thread].notice, detail: `${r.title}${at ? ` · section ${at.rx}, ${at.ry}` : ""}`, kind: "quest" }); } if (r.done) { journalOnce(this.save, `thread:${o.thread}:end`, r.ending, r.title); (this.questNotices ||= []).push({ title: "QUEST COMPLETE", detail: `${r.title} · the thread is whole`, kind: "quest" }); this.settleArcana(); watcherBeat(this.save, "ring"); /* the Watcher's arc: Five Things on a Ring, at the fifth */ } this.watcherKey("threads"); /* the Uncut Key; the Thread's ward at the fifth end */ } this.sync(); return r; } // release 627
     if (o.kind === "visceraAltar" && action === "begin") return this.beginSkyChallenge(); // release 686
@@ -10265,6 +10276,10 @@ export class Game {
     return n;
   }
   kiShot(power, d) { return fireKiShot(this, power, d); } // weapon-arts.ts: the shot, in the arts' shot pool
+  kiBurstAt(x, y, power, now = this.lastUpdateNow || 0) { return kiBurstAt(this, x, y, power, now); } // ki-blast.ts charge tiers: a woven or orbiting blast bursts as the tap's
+  kiStrike(e, power, now, stun = 0, x = e.x + .5, y = e.y + .45, knock = 0) { return kiStrike(this, e, power, now, stun, x, y, knock); } // ...the beam and the shockwave, one foe
+  kiHittable(e) { return kiHittable(e); }
+  kiChargePress(slot, action, now = this.lastUpdateNow || 0) { return kiChargePress(this, slot, action, now); } // ki-blast.ts: a held Item press with the Ki Blast chosen charges
   kiBlastPower(now = this.lastUpdateNow || 0) {
     const K = KI_BLAST_ITEM, boxing = now < (this.boxingUntil || 0) ? BRAWLER["shadow-boxing"] : null, glyphs = hostLoadout(this.save, "melee");
     return (K.base + scaledBonus(this.save, "might", "melee")) * K.share * mightMastery(this.save) * this.emberScale() * (this.spellbladeOn(now) ? 1 + FIELD_PASSIVES.spellblade.damage : 1) * (1 + (boxing?.damage || 0)) * glyphs.mods.damage * (1 + armorGlyphBonus(this.save).attackDamage);
@@ -13978,6 +13993,7 @@ export class Game {
     }
     if (this.riftPress) { const q = this.riftPress; if (input.held?.(q.action) === true) { q.held += dt; if (q.held >= RIFT_AIM.hold) { this.riftPress = null; this.aimRiftStep(now, q.slot); if (this.riftAimArmed()) { this.riftAim.action = q.action; this.riftAim.held = true; } } } else { this.riftPress = null; this.castSlot(q.slot, now); } } // RIFT_AIM.hold: let go first, a step; held, the aim (still held: RIFT_AIM_PLAY's drag)
     else if (this.riftAim) this.tickRiftAim(dt, input, now); // RIFT_AIM_PLAY: the reticle, the drag and the drag's let-go
+    if (this.kiCharge) tickKiCharge(this, dt, now, input); // ki-blast.ts: the Ki Blast item's charge, its woven blasts, the beam and the shockwave
     const dodgePressed = input.consume("dodge") || !!mountPress; if (dodgePressed) this.clearAttackBuffer();
     if (dodgePressed && !this.cursed("dodge", now) && !mireUnder(this)) { // Mire Walk: no dodge from under the ground // release 737: NO DODGE
       const lockedForDodge = this.lockedTarget?.(), lockDx = lockedForDodge && !lockedForDodge.dead && !lockedForDodge.hidden && !lockedForDodge.untargetable ? lockedForDodge.x - p.x : 0, lockDy = lockedForDodge && !lockedForDodge.dead && !lockedForDodge.hidden && !lockedForDodge.untargetable ? lockedForDodge.y - p.y : 0;

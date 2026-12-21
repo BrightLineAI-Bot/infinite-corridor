@@ -15,7 +15,7 @@
 //
 // THE PAIR'S LEADS: finding either the staff or the Clamp gives a lead (leads.ts, rumour kind "mindPair") toward the other's site
 // while that one waits, as the Trephining Blade and the Injector do (injector-find.ts).
-import { homePass } from './relic-hunter.ts'; // re-homing's pass-on (2026-12-21)
+import { homePass, registerFindObject } from './relic-hunter.ts'; // re-homing's pass-on (2026-12-21)
 import { hashSeed } from './random.ts';
 import { FIND_PLACE, reachableFindTile, settleFindSpot } from './landscape.ts';
 import { ensureRampartStaff, CLAMP_ITEM, RAMPART_ITEM } from './items.ts';
@@ -98,7 +98,7 @@ export const clampChairObject = (find) => ({
 });
 export function layClampFind(map, save, rx, ry, firstSeen) {
   if (!map?.tiles?.length) return null;
-  const find = chooseClampFind(save); if (!find || find.rx !== rx || find.ry !== ry) return null;
+  const find = chooseClampFind(save); if (!find || find.rx !== rx || find.ry !== ry || find.home?.in) return null; /* phase 2: one kept in a crossing is laid there (treasure-annex.ts) */
   if (!Number.isFinite(find.x)) {
     const at = firstSeen && !map.settlement ? openSpot(map, save.seed, rx, ry) : null;
     if (!at) { if (!homePass(save, find, 'clampChair')) chooseClampFind(save, find.i + 1); return null; } /* a re-homed site passes on round its new place (relic-hunter.ts RELIC_LEADS.rehome) */
@@ -146,3 +146,4 @@ export function mindLeadLive(save, r) {
   return plain(q) && q.state === 'waiting' && Number.isInteger(q.rx) && Number.isInteger(q.ry);
 }
 export const MIND_NAMES = Object.freeze({ clamp: CLAMP_ITEM.name, staff: RAMPART_ITEM.name });
+registerFindObject('clampChair', clampChairObject); // phase 2: a treasure annex may keep it (relic-hunter.ts RELIC_LEADS.rehome.annexShare)
