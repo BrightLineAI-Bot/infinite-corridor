@@ -215,7 +215,7 @@ export function applyTreasureAnnex(map, plan, site, save = null) {
   // Phase 2 (relic-hunter.ts RELIC_LEADS.rehome.annexShare): an annex keeping a re-homed relic (map.annexRelic, pinned on the
   // crossing's history) holds that relic's own object on its dais, made from its record by its own module, opened by the game's
   // own interact from the record (once); no altar prize besides.
-  const keep = map.annexRelic?.field ? findRecord(save, map.annexRelic.field, -1) : null, make = keep ? findObjectFor(map.annexRelic.field) : null;
+  const keep = map.annexRelic?.field ? findRecord(save, map.annexRelic.field, Number.isInteger(map.annexRelic.t) ? map.annexRelic.t : -1) : null, make = keep ? findObjectFor(map.annexRelic.field) : null;
   if (keep && make && Number.isFinite(keep.x)) { const o = make(keep); const at = objects.findIndex((p) => p.id === o.id); if (at >= 0) objects[at] = Object.assign(objects[at], o); else objects.push(o); return true; }
   const aid = `annex-altar:${plan.id}`; let altar = objects.find((p) => p.id === aid);
   if (!altar) objects.push((altar = { id: aid, kind: 'annexAltar', x: plan.altar.x, y: plan.altar.y, annex: plan.style, landmark: true }));
@@ -353,7 +353,7 @@ export function treasureAnnexAct(g, o, action, store) {
 }
 // The one-time reward: the site is marked claimed in the same step as the grant, so nothing can pay twice.
 export function claimTreasureAnnex(g, plan, site, store) {
-  if (g.map?.annexRelic?.field && Number.isFinite(findRecord(g.save, g.map.annexRelic.field, -1)?.x)) return { ok: false, message: (g.message = TREASURE_ANNEX.messages.sealed) }; // phase 2: its prize is the relic on the dais, opened as itself
+  if (g.map?.annexRelic?.field && Number.isFinite(findRecord(g.save, g.map.annexRelic.field, Number.isInteger(g.map.annexRelic.t) ? g.map.annexRelic.t : -1)?.x)) return { ok: false, message: (g.message = TREASURE_ANNEX.messages.sealed) }; // phase 2: its prize is the relic on the dais, opened as itself
   const save = g.save, pick = chooseAnnexTreasure(save, plan.id), words = INSCRIPTIONS[plan.inscription], place = TREASURE_ANNEX.names[plan.style];
   let line, notice = null;
   if (pick.kind === 'passive') {

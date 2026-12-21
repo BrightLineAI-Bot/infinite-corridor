@@ -97,6 +97,12 @@ export const RELIC_LEADS = f({
   // THE PICKER (Journal → Quests → Relic hunts): a full gauge while a lead stands is banked as a charge (at most `charges`); one
   // charge, or a full gauge, lets her choose the relic the spider hunts next (it becomes the live lead and its focus).
   pick: f({ charges: 3 }),
+  // SKINS (Tim, 2026-12-21: "we still need to have a reliable way to find them"): a hunted Wardrobe cache, kept in
+  // save.relicHunt.skins { v, n (caches made), finds: [{ t, rx, ry, state, rarity, home?, x?, y? }] } (at most `max`, opened ones
+  // dropped first), placed round her as a re-homed relic is (the same bands, `annexShare` of them in a crossing's annex). While any
+  // skin is unowned and none waits, the picker offers the next one; `share` of the gauge's leads name one. Each opens to one skin
+  // she does not own (cosmetics.ts cacheSkin, its site `hunt:<t>`), once.
+  skins: f({ v: 1, share: .2, max: 32, field: "skinCache", site: "a wardrobe cache", rarity: "rare", key: "skin-hunt:v1" }),
   title: "Relic lead identified",
   banner: "RELIC LEAD IDENTIFIED",
   name: "A relic lead",
@@ -284,7 +290,7 @@ export function crossingUntouched(save, id) {
 export const annexHome = (q) => (plain(q?.home) && typeof q.home.in === "string" && q.home.in ? q.home.in : null);
 // The waiting record whose annex is this crossing: { field, t, q } or null. Bounded by the records.
 export function annexRelicFor(save, id) {
-  let hit = null; eachFind(save, (R, q, t) => { if (R.tiered || !waiting(q) || annexHome(q) !== id) return; hit = { field: R.field, t: -1, q }; return true; }); return hit;
+  let hit = null; eachFind(save, (R, q, t) => { if (!waiting(q) || annexHome(q) !== id || !FIND_OBJECTS.has(R.field)) return; hit = { field: R.field, t: R.tiered ? t : -1, q }; return true; }); return hit;
 }
 // Where the spider walks her inside a relic's annex crossing (map.treasureAnnex, save.treasureAnnexes): the threshold (or the eye
 // wall) while it sleeps, then each lamp not yet lit, in its order, then the relic on the dais. { x, y, step } or null.
@@ -344,6 +350,11 @@ export function ensureRelicHunt(save, from = undefined) {
   // re-homing and the picker's charges (RELIC_LEADS.rehome, .pick): every journey opts in once (additive; unknown fields kept)
   const rh = plain(raw.rehome) ? raw.rehome : {};
   save.relicHunt.rehome = { ...rh, v: RELIC_LEADS.rehome.v, n: whole(rh.n), charges: Math.min(RELIC_LEADS.pick.charges, whole(rh.charges)) };
+  // hunted skin caches (RELIC_LEADS.skins): every journey gets the source once; junk rows dropped, unknown fields kept
+  const sk = plain(raw.skins) ? raw.skins : {}, K = RELIC_LEADS.skins;
+  let finds = (Array.isArray(sk.finds) ? sk.finds : []).filter((q) => plain(q) && int(q.t) && q.t >= 0 && int(q.rx) && int(q.ry) && (q.state === "waiting" || q.state === "opened")).map((q) => ({ ...q }));
+  if (finds.length > K.max) { const drop = new Set(finds.filter((q) => q.state === "opened").slice(0, finds.length - K.max)); finds = finds.filter((q) => !drop.has(q)).slice(-K.max); }
+  save.relicHunt.skins = { ...sk, v: K.v, n: Math.max(whole(sk.n), ...finds.map((q) => q.t + 1)), finds };
   return save.relicHunt;
 }
 const record = (save) => (plain(save?.relicHunt) && save.relicHunt.v === RELIC_SAVE.v && plain(save.relicHunt.spider) && plain(save.relicHunt.drought) && plain(save.relicHunt.leads) ? save.relicHunt : ensureRelicHunt(save));
@@ -392,7 +403,8 @@ export const RELIC_WORDS = f({
   tier: (site, way, d) => `You have climbed past the tier that laid ${site} for you, and it still waits ${way}, about ${secs(d)} off.`,
   reliquary: (way, d) => d > 0 ? `A reliquary you won still waits unopened, ${way}, about ${secs(d)} off.` : "A reliquary you won still waits unopened where you left it.",
   unique: (site, way, d) => `The Relic Hunter's lens settles: ${site}, ${way}, about ${secs(d)} off. Something that is in the world once waits there.`,
-  within: "within a crossing", // phase 2: a relic kept as a treasure annex's prize
+  within: "within a crossing",
+  skin: (site, way, d) => `The Relic Hunter's lens catches a glint of lacquer and dyed cloth: ${site}, ${way}, about ${secs(d)} off.`, // phase 2: a relic kept as a treasure annex's prize
   rehomed: (site, way, d) => `The Relic Hunter's lens wavers and settles somewhere new: ${site}, ${way}, about ${secs(d)} off.`,
   picked: (site, way, d) => d > 0 ? `The Relic Hunter takes up the hunt: ${site}, ${way}, about ${secs(d)} off.` : `The Relic Hunter takes up the hunt: ${site}, in this section.`,
   pickWait: (gauge) => `The Relic Hunter needs a full triangulation to take up a new hunt (${gauge}%).`,
