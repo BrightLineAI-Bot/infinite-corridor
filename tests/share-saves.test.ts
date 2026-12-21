@@ -13,16 +13,16 @@ const plain = (seed = 'SHARE-1', extra = {}) => { const s = freshSave(); s.seed 
 
 // A small in-memory IndexedDB and localStorage (as tests/safety-734.test.ts), with every fetch counted.
 function fakeStorage() {
-  const data = new Map(), ls = new Map(), ctl = { data, ls };
+  const data = new Map(), ls = new Map(), ctl = { data, ls, failPut: null };
   const inRange = (k, r) => r && typeof r === 'object' ? k >= r.lower && k <= r.upper : k === r;
   const keysIn = (r) => [...data.keys()].filter((k) => inRange(k, r)).sort();
   function transaction() {
     const tx = { pending: 0, settled: false };
     const settle = () => setTimeout(() => { if (tx.pending || tx.settled) return; tx.settled = true; tx.oncomplete?.(); }, 0);
-    const request = (fn) => { const q = {}; tx.pending++; setTimeout(() => { q.result = fn(); q.onsuccess?.(); tx.pending--; settle(); }, 0); return q; };
+    const request = (fn, fail) => { const q = {}; tx.pending++; setTimeout(() => { if (fail) { q.error = tx.error = Object.assign(new Error('fake quota'), { name: 'QuotaExceededError' }); q.onerror?.(); tx.onerror?.(); return; } q.result = fn(); q.onsuccess?.(); tx.pending--; settle(); }, 0); return q; }; // ctl.failPut(key) fails that put and its transaction
     tx.objectStore = () => ({
       get: (k) => request(() => structuredClone(data.get(k))),
-      put: (v, k) => request(() => { data.set(k, structuredClone(v)); }),
+      put: (v, k) => request(() => { data.set(k, structuredClone(v)); }, ctl.failPut?.(k)),
       delete: (k) => request(() => { for (const key of keysIn(k)) data.delete(key); }),
       getAllKeys: (r) => request(() => keysIn(r)),
       getAll: (r) => request(() => keysIn(r).map((k) => structuredClone(data.get(k)))),
@@ -197,9 +197,9 @@ test('Restore previous: shown only when the slot has a healthy recovery copy; re
   await P.importJourney(1, exportText(plain('NEWER', { name: 'Newer', level: 8 })), true);
   const before = structuredClone([...ctl.data]);
   const prev = await P.previousJourney(1);
-  assert.deepEqual({ ...prev, updatedAt: 0 }, { name: 'Only', seed: 'ONLY', level: 3, playSeconds: 0, updatedAt: 0 }); assert.ok(prev.updatedAt > 0);
+  assert.deepEqual({ ...prev, updatedAt: 0 }, { name: 'Only', seed: 'ONLY', level: 3, playSeconds: 0, updatedAt: 0, ident: `ONLY|${prev.updatedAt}` }); assert.ok(prev.updatedAt > 0);
   assert.deepEqual([...ctl.data], before, 'the card reads the copy without writing');
-  ctl.data.set('recovery:1:1', { seed: 'BAD', version: 99 }); assert.equal(await P.previousJourney(1), null, 'a damaged copy offers no button');
+  ctl.data.set('recovery:1:1', { seed: 'BAD', version: 99 }); ctl.data.delete('recovery-summary:1'); assert.equal(await P.previousJourney(1), null, 'a damaged copy offers no button');
   const menu = src('menu-options.ts');
   assert.match(menu, /const prev=await previousJourney\(meta\.slot\);if\(prev\)\{[^\n]*uiButton\("Restore previous",\(\)=>renderRestoreConfirm\(meta,prev,active\)\)/, 'the button only with a copy, on healthy cards');
   assert.match(menu, /`Previous: \$\{previousText\(prev\)\}`/);
@@ -233,9 +233,94 @@ test('Restore previous: the slot in play is flushed, its autosave held, then the
   assert.equal(ctl.data.get('journey:1').seed, 'OLDER', 'the journey in memory never writes over the restored one');
   assert.equal(ctl.data.get('recovery:1:1').seed, 'PLAYING');
   const confirm = src('menu-options.ts').match(/function renderRestoreConfirm[^]*?\n\}/)[0];
-  assert.match(confirm, /if\(inPlay\)\{await persist\(\);await flushSaves\(\)\}await restorePreviousJourney\(meta\.slot,\{hold:inPlay\}\)\}\);[^\n]*if\(inPlay\)\{location\.reload\(\);return\}/);
+  assert.match(confirm, /if\(inPlay\)\{await persist\(\);await flushSaves\(\)\}await restorePreviousJourney\(meta\.slot,\{hold:inPlay,expect:prev\.ident\}\)\}\);[^\n]*if\(inPlay\)\{location\.reload\(\);return\}/);
   assert.match(confirm, /`Restore \$\{previousText\(prev\)\} into slot \$\{meta\.slot\}\? The current journey \(\$\{meta\.name\}, lvl \$\{meta\.level\}\) is kept as the recovery copy\./);
   // Cancel only goes back to the list: no storage call on that path.
   assert.match(confirm, /uiButton\("Cancel",\(\)=>renderOptions\("Journeys"\)\)/);
   for (const f of readdirSync(new URL('../src/', import.meta.url)).filter((f) => /^proving-ground.*\.ts$/.test(f))) assert.doesNotMatch(src(f), /restorePreviousJourney|previousJourney|Restore previous/, f);
+});
+
+// ---------------------------------------------------------------- Journey safety (pre-publish review of 1343)
+const where = (ctl, seed) => [...ctl.data].filter(([k, v]) => (v?.seed ?? v?.previous?.seed) === seed && !k.includes('::') && !k.startsWith('recovery-summary:')).map(([k]) => k).sort();
+async function swapPair(seedA = 'A', seedB = 'B') {
+  const ctl = fakeStorage(), P = await freshPersistence();
+  await P.importJourney(1, exportText(plain(seedA, { name: seedA, level: 3 }))); await P.importJourney(1, exportText(plain(seedB, { name: seedB, level: 7 })), true);
+  return { ctl, P };
+}
+test('journey safety: a restore stopped after the slot write is finished on the next load; one stopped before it is rolled back', async () => {
+  { // the copy (A) reached the slot; writing B as the recovery copy failed
+    const { ctl, P } = await swapPair();
+    ctl.failPut = (k) => k === 'recovery:1:1';
+    await P.restorePreviousJourney(1, { hold: true }); // the slot write landed: the page reloads and the next load finishes it
+    ctl.failPut = null;
+    assert.deepEqual(where(ctl, 'A'), ['journey:1', 'recovery:1:1']); assert.deepEqual(where(ctl, 'B'), ['restoring:1'], 'B is only staged');
+    const Q = await freshPersistence(); Q.setActiveSlot(1); const back = await Q.loadSave();
+    assert.equal(back.seed, 'A'); assert.deepEqual(where(ctl, 'B'), ['recovery:1:1']); assert.equal(ctl.data.has('restoring:1'), false);
+    assert.equal((await Q.previousJourney(1)).seed, 'B', 'the card shows B as the copy');
+  }
+  { // the slot write failed: nothing moved, the staging record goes, the error is reported
+    const { ctl, P } = await swapPair();
+    ctl.failPut = (k) => k === 'journey:1';
+    await assert.rejects(P.restorePreviousJourney(1), /quota/); ctl.failPut = null;
+    assert.deepEqual(where(ctl, 'B'), ['journey:1']); assert.deepEqual(where(ctl, 'A'), ['recovery:1:1']); assert.equal(ctl.data.has('restoring:1'), false);
+  }
+  { // the staging write failed: nothing changed at all
+    const { ctl, P } = await swapPair(); const before = structuredClone([...ctl.data]);
+    ctl.failPut = (k) => k === 'restoring:1';
+    await assert.rejects(P.restorePreviousJourney(1)); ctl.failPut = null;
+    assert.deepEqual([...ctl.data], before);
+  }
+  { // a 1343 staging record (the bare journey) whose slot no longer holds it: B is kept aside, never dropped
+    const { ctl, P } = await swapPair();
+    const b = ctl.data.get('journey:1'); ctl.data.set('restoring:1', structuredClone(b));
+    ctl.data.set('journey:1', { ...structuredClone(ctl.data.get('recovery:1:1')), updatedAt: 12345 });
+    await P.listJourneySlots();
+    assert.equal(ctl.data.has('restoring:1'), false); assert.equal(where(ctl, 'B').filter((k) => k.startsWith('damaged:1:')).length, 1, 'kept as damaged:1:<time>');
+    assert.deepEqual(where(ctl, 'A').sort(), ['journey:1', 'recovery:1:1']);
+  }
+});
+
+test('journey safety: a second Restore with a swap pending finishes that swap first and loses nothing', async () => {
+  const { ctl, P } = await swapPair();
+  ctl.failPut = (k) => k === 'recovery:1:1';
+  await P.restorePreviousJourney(1); ctl.failPut = null; // pending: A in the slot, B staged
+  await P.restorePreviousJourney(1); // settles (B becomes the copy) and swaps back
+  assert.deepEqual(where(ctl, 'B'), ['journey:1']); assert.deepEqual(where(ctl, 'A'), ['recovery:1:1']); assert.equal(ctl.data.has('restoring:1'), false);
+  await P.restorePreviousJourney(1);
+  assert.deepEqual(where(ctl, 'A'), ['journey:1']); assert.deepEqual(where(ctl, 'B'), ['recovery:1:1']);
+  // A copy that changed since the card showed it is refused.
+  await assert.rejects(P.restorePreviousJourney(1, { expect: 'B|1' }), /changed/); assert.deepEqual(where(ctl, 'A'), ['journey:1']);
+});
+
+for (const kind of ['Load', 'Restore']) test(`journey safety: a failed in-play ${kind} releases the autosave hold, and autosave works after`, async () => {
+  const { ctl, P } = await swapPair('OLDER', 'PLAYING'); P.setActiveSlot(1); const playing = await P.loadSave();
+  ctl.failPut = (k) => k === 'journey:1';
+  const op = kind === 'Load' ? P.importJourney(1, P.readJourneyFile(exportText(plain('FILE'))), true, { hold: true }) : P.restorePreviousJourney(1, { hold: true });
+  assert.match(P.saveBlocked(1), /reloading/, 'held before the first await');
+  await assert.rejects(op, /quota/); ctl.failPut = null;
+  assert.equal(P.saveBlocked(1), null, 'the hold is released');
+  assert.equal(ctl.data.get('journey:1').seed, 'PLAYING');
+  playing.level = 77; await P.saveGame(playing); await P.flushSaves();
+  assert.equal(ctl.data.get('journey:1').level, 77, 'autosave writes again');
+  assert.equal(ctl.data.has('restoring:1'), false);
+  const menu = src('menu-options.ts');
+  assert.match(menu, new RegExp(`Nothing was ${kind === 'Load' ? 'loaded' : 'restored'}: \\$\\{error\\?\\.message\\|\\|error\\} Slot \\$\\{meta\\.slot\\} is unchanged\\$\\{inPlay&&!saveBlocked\\(\\)\\?" and autosave is on":""\\}\\.`));
+});
+
+test('journey safety: the hold is set before any await, and a refused Load (occupied slot, bad file) releases it', async () => {
+  const { P } = await swapPair(); P.setActiveSlot(1);
+  const pending = P.importJourney(1, exportText(plain('X')), false, { hold: true });
+  assert.ok(P.saveBlocked(1)); await assert.rejects(pending, /explicitly replace/); assert.equal(P.saveBlocked(1), null);
+  await assert.rejects(P.importJourney(1, 'not json', true, { hold: true }), /could not be read/); assert.equal(P.saveBlocked(1), null);
+  const src1 = src('persistence.ts');
+  assert.match(src1, /export async function importJourney\(slot,text,replace=false,options=\{\}\)\{const hold=holdSlot\(/);
+  assert.match(src1, /export async function restorePreviousJourney\(slot,options=\{\}\)\{const hold=holdSlot\(/);
+});
+
+test('journey safety: the Journeys card reads a small summary, not the whole recovery copy', async () => {
+  const { ctl, P } = await swapPair();
+  assert.equal(ctl.data.get('recovery-summary:1').ident, `A|${ctl.data.get('recovery:1:1').updatedAt}`);
+  const before = structuredClone([...ctl.data]); const prev = await P.previousJourney(1);
+  assert.equal(prev.seed, 'A'); assert.deepEqual([...ctl.data], before);
+  ctl.data.delete('recovery:1:1'); assert.equal((await P.previousJourney(1)).seed, 'A', 'answered from the summary alone');
 });
