@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1355 (this merge, #1033); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1356 (this merge, #PRNUM); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1356 | Claude | claude/moon-water / #PRNUM | The Moon Phase swings on the water | Merged (#PRNUM); preview follows. |
 | 1355 | Claude | claude/relic-followups / #1033 | Relic and Ki Blast review follow-ups | Merged (#1033); preview follows. |
 | 1354 | Claude | claude/cinder-burn / #1032 | Cinder iron audit and a steadier compass test | Merged (#1032); preview follows. |
 | 1353 | Claude | claude/ki-charge / #1031 | Ki Blast charge tiers: woven blasts, the Ki beam and its shockwave | Merged (#1031); preview follows. |
