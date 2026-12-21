@@ -60,9 +60,9 @@ test('in a plain skiff the Moon Phase swings too, as every other weapon does; we
   step('attack', 'attack'); step(); assert.equal(g.player.attackVisual?.weaponKind, 'moonbeam');
 });
 
-test('the Moon Phase keeps the rest of its gate: a glide and a dive below still shut it', () => {
+test('the Moon Phase keeps the rest of its gate: a glide still shuts it (a dive below no longer does: tests/moon-phase-underwater.test.ts)', () => {
   const { g } = atSea();
   g.glide = { t: 0 }; assert.equal(g.moonbeamBlocked(), true, 'gliding'); g.glide = null;
-  g.map.underwater = true; assert.equal(g.moonbeamBlocked(), true, 'underwater'); g.map.underwater = false;
+  g.map.underwater = true; assert.equal(g.moonbeamBlocked(), false, 'underwater (SEA_WEAPONS)'); assert.equal(g.artBlocked(), true, 'weapon arts stay off below'); g.map.underwater = false;
   assert.equal(g.moonbeamBlocked(), false);
 });
