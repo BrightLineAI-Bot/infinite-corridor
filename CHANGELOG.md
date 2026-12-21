@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Unreleased: Restore previous can no longer lose the journey it replaces when the Journeys list is opened or redrawn (Cancel, an Options tab, or the game loading in a second tab) while the restore is still writing. The replaced journey always ends as the recovery copy, and the Journeys screen waits for the restore before changing tab or going back.
+- Release 1349: Restore previous can no longer lose the journey it replaces when the Journeys list is opened or redrawn (Cancel, an Options tab, or the game loading in a second tab) while the restore is still writing. The replaced journey always ends as the recovery copy, and the Journeys screen waits for the restore before changing tab or going back.
 - Release 1348: the spider's first look after you cross into a new section no longer stutters. Whether a crossing it might lead you through lands on open sea (which needs the next section built) is worked out in idle time between frames, and remembered, instead of in the frame after the crossing; where it leads you is unchanged.
 - Release 1347: journey safety for Load and Restore previous. A restore that stops part-way is finished or undone the next time the game loads, so neither journey is lost. A Load or Restore into the journey in play that fails to write now says the slot is unchanged and keeps autosave on. The Journeys tab reads a small summary of each recovery copy instead of the whole copy.
 
