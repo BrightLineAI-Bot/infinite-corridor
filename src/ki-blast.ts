@@ -126,8 +126,8 @@ export function fireKiBlast(game, now) {
 const C = KI_BLAST_ITEM.charge, EPS = 1e-6, TAU = Math.PI * 2;
 const bodyR = (e) => Math.max(.28, Number(e?.bodyRadius) || .38); // combat.ts enemyBodyRadius, restated (a leaf)
 const newBlast = () => ({ on: false, kind: "", ox: 0, oy: 0, dx: 1, dy: 0, s: 0, ph: 0, beam: -1, x: 0, y: 0, px: 0, py: 0, power: 0, age: 0 });
-const newBeam = () => ({ on: false, ox: 0, oy: 0, dx: 1, dy: 0, s: 0, spin: 0, power: 0, age: 0, n: 0, hit: Array.from({ length: C.beam.pierce }, () => "") });
-const newWave = () => ({ on: false, x: 0, y: 0, r: 0, age: 0, power: 0, n: 0, hit: Array.from({ length: C.shockwave.hits }, () => "") });
+const newBeam = () => ({ on: false, ox: 0, oy: 0, dx: 1, dy: 0, s: 0, spin: 0, power: 0, age: 0, n: 0, hit: Array.from({ length: C.beam.pierce }, () => null) }); // foes struck, by identity (no key built per foe per step)
+const newWave = () => ({ on: false, x: 0, y: 0, r: 0, age: 0, power: 0, n: 0, hit: Array.from({ length: C.shockwave.hits }, () => null) });
 export function kiChargeState(game) {
   return (game.kiCharge ||= { where: "", hold: { on: false, slot: "", action: "", elapsed: 0, grace: 0, short: 0, medium: 0, full: 0, k: 1 }, latch: "",
     blasts: Array.from({ length: C.pools.blasts }, newBlast), beams: Array.from({ length: C.pools.beams }, newBeam), waves: Array.from({ length: C.pools.waves }, newWave) });
@@ -144,7 +144,7 @@ function slot(pool, ageKey = "age") { let q = pool[0]; for (const x of pool) { i
 const centre = (game) => ({ x: game.player.x + .5, y: game.player.y + .45 });
 const blocked = (game, now) => !(game.player?.hp > 0) || now < (game.player.stunnedUntil || 0) || now < (game.player.dodgeUntil || 0) || (typeof game.cursed === "function" && game.cursed("items", now)) || (typeof game.artBlocked === "function" && game.artBlocked(now));
 function dropHold(K, latch) { const H = K.hold; if (H.on && latch) K.latch = H.action; H.on = false; H.elapsed = 0; }
-function clearField(K) { dropHold(K, true); for (const b of K.blasts) b.on = false; for (const b of K.beams) b.on = false; for (const w of K.waves) w.on = false; }
+function clearField(K) { dropHold(K, true); for (const b of K.blasts) b.on = false; for (const b of K.beams) { b.on = false; clearHits(b); } for (const w of K.waves) { w.on = false; clearHits(w); } }
 
 // The slot's press, held (spell-skills.ts pressSlot): begins the charge when a blast could be fired now. False: not begun (the
 // press is the tap it always was, with its own reasons).
@@ -172,11 +172,11 @@ export function fireKiTier(game, now, tier, perfect = false) {
   if (!K.where && typeof game.orreryWhere === "function") K.where = game.orreryWhere();
   if (tier === "full") {
     const B = slot(K.beams), mul = perfectMul(perfect);
-    B.on = true; B.ox = ox; B.oy = oy; B.dx = dx; B.dy = dy; B.s = 0; B.spin = 0; B.power = power * C.beam.share * mul; B.age = 0; B.n = 0; for (let i = 0; i < B.hit.length; i++) B.hit[i] = "";
+    B.on = true; B.ox = ox; B.oy = oy; B.dx = dx; B.dy = dy; B.s = 0; B.spin = 0; B.power = power * C.beam.share * mul; B.age = 0; B.n = 0; clearHits(B);
     const bi = K.beams.indexOf(B);
     for (const b of K.blasts) if (b.on && b.kind === "orbit" && b.beam === bi) b.on = false; // a beam that gave way takes its orbiters with it
     for (let i = 0; i < C.orbit.count; i++) { const b = slot(K.blasts); b.on = true; b.kind = "orbit"; b.beam = bi; b.ph = TAU * i / C.orbit.count; b.n = C.orbit.count; b.power = power * C.orbit.share; b.age = 0; b.ox = ox; b.oy = oy; b.dx = dx; b.dy = dy; b.s = 0; orbitAt(b, B); b.px = b.x; b.py = b.y; }
-    const W = slot(K.waves); W.on = true; W.x = c.x; W.y = c.y; W.r = 0; W.age = 0; W.power = power * C.shockwave.share * mul; W.n = 0; for (let i = 0; i < W.hit.length; i++) W.hit[i] = "";
+    const W = slot(K.waves); W.on = true; W.x = c.x; W.y = c.y; W.r = 0; W.age = 0; W.power = power * C.shockwave.share * mul; W.n = 0; clearHits(W);
   } else for (let i = 0; i < T.count; i++) {
     const b = slot(K.blasts); b.on = true; b.kind = "weave"; b.beam = -1; b.ph = i; b.n = T.count; b.ox = ox; b.oy = oy; b.dx = dx; b.dy = dy; b.s = 0; b.power = power; b.age = 0; at(b, 0); b.px = b.x; b.py = b.y;
   }
@@ -196,7 +196,8 @@ function tickWeave(game, b, dt, now) {
   }
   if (b.s >= W.range - EPS) pop(game, b, now);
 }
-const wasHit = (q, id) => { for (let i = 0; i < q.n; i++) if (q.hit[i] === id) return true; return false; };
+const wasHit = (q, e) => { for (let i = 0; i < q.n; i++) if (q.hit[i] === e) return true; return false; };
+function clearHits(q) { for (let i = 0; i < q.hit.length; i++) q.hit[i] = null; q.n = 0; } // a spent beam or wave keeps no foe alive
 function segDist(px, py, ax, ay, bx, by) { const vx = bx - ax, vy = by - ay, L = vx * vx + vy * vy, t = L > 0 ? Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / L)) : 0; return Math.hypot(px - ax - vx * t, py - ay - vy * t); }
 function tickBeam(game, K, B, bi, dt, now) {
   const A = C.beam, dist = Math.min(A.range - B.s, A.speed * dt), n = Math.max(1, Math.ceil(dist / C.step)), d = dist / n; B.age += dt;
@@ -207,23 +208,23 @@ function tickBeam(game, K, B, bi, dt, now) {
     B.s += d; B.spin += C.orbit.spin * d / A.speed;
     const hx = B.ox + B.dx * B.s, hy = B.oy + B.dy * B.s, back = Math.max(0, B.s - A.length), tx = B.ox + B.dx * back, ty = B.oy + B.dy * back;
     for (const e of game.enemies || []) {
-      if (B.n >= B.hit.length || !game.kiHittable(e) || wasHit(B, String(e.id))) continue;
+      if (B.n >= B.hit.length || !game.kiHittable(e) || wasHit(B, e)) continue;
       const ex = e.x + .5, ey = e.y + .45; if (segDist(ex, ey, tx, ty, hx, hy) >= A.width / 2 + bodyR(e)) continue;
-      B.hit[B.n++] = String(e.id); game.kiStrike(e, B.power, now, A.stun, ex - B.dx, ey - B.dy, A.knock);
+      B.hit[B.n++] = e; game.kiStrike(e, B.power, now, A.stun, ex - B.dx, ey - B.dy, A.knock);
     }
     for (const b of K.blasts) { if (!b.on || b.kind !== "orbit" || b.beam !== bi) continue; b.px = b.x; b.py = b.y; orbitAt(b, B); b.age += dt / n;
       if (!game.artOpen(b.x, b.y) || touching(game, b.x, b.y, C.blastRadius)) pop(game, b, now); }
   }
-  if (stop || B.s >= A.range - EPS) { B.on = false; for (const b of K.blasts) if (b.on && b.kind === "orbit" && b.beam === bi) pop(game, b, now); } // where the beam stops, its orbiters burst
+  if (stop || B.s >= A.range - EPS) { B.on = false; clearHits(B); for (const b of K.blasts) if (b.on && b.kind === "orbit" && b.beam === bi) pop(game, b, now); } // where the beam stops, its orbiters burst
 }
 function tickWave(game, W, dt, now) {
   const S = C.shockwave; W.age += dt; W.r = S.radius * Math.min(1, W.age / S.life);
   for (const e of game.enemies || []) {
-    if (W.n >= W.hit.length || !game.kiHittable(e) || wasHit(W, String(e.id))) continue;
+    if (W.n >= W.hit.length || !game.kiHittable(e) || wasHit(W, e)) continue;
     const ex = e.x + .5, ey = e.y + .45; if (Math.hypot(ex - W.x, ey - W.y) > W.r + Math.max(0, bodyR(e) - .38)) continue;
-    W.hit[W.n++] = String(e.id); game.kiStrike(e, W.power, now, S.stun, W.x, W.y, S.knock);
+    W.hit[W.n++] = e; game.kiStrike(e, W.power, now, S.stun, W.x, W.y, S.knock);
   }
-  if (W.age >= S.life + EPS) W.on = false;
+  if (W.age >= S.life + EPS) { W.on = false; clearHits(W); }
 }
 // Every frame (game.ts update) while game.kiCharge exists. `input`: the frame's input (held(action)).
 export function tickKiCharge(game, dt, now, input) {
