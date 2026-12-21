@@ -22,7 +22,7 @@ import { guideHostable } from "./waymark-guides.ts";
 import { townAt } from "./hometowns.ts";
 import { ensureNimbus, NIMBUS, nimbusOwned, nimbusHandOver } from "./nimbus.ts";
 import { recordRumour, rumourZone } from "./leads.ts";
-import { huntLock } from "./relic-hunter.ts";
+import { huntLock, homePass } from "./relic-hunter.ts"; // re-homing's pass-on (2026-12-21 review)
 import { setCompassChoice } from "./types.ts";
 
 export const NIMBUS_FIND = Object.freeze({
@@ -119,7 +119,7 @@ export function layNimbusFind(map, save, rx, ry, firstSeen) {
   const find = chooseNimbusFind(save); if (!find || find.rx !== rx || find.ry !== ry) return null;
   if (!Number.isFinite(find.x)) {
     const at = firstSeen && !map.settlement ? openSpot(map, save.seed, find) : null;
-    if (!at) { passOn(save, find); return null; }
+    if (!at) { if (!homePass(save, find, "nimbus")) passOn(save, find); return null; } /* a re-homed site passes on round its new place (relic-hunter.ts RELIC_LEADS.rehome), as every find's does */
     find.x = at.x; find.y = at.y; find.place = FIND_PLACE.v;
   } else if (!(find.place >= FIND_PLACE.v)) settleFindSpot(map, find, openTiles(map));
   if (map.objects?.some((o) => o.kind === "nimbusRest" || o.kind === "nimbusRestEmpty")) return null;

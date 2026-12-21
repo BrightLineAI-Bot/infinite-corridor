@@ -353,9 +353,19 @@ export function ensureRelicHunt(save, from = undefined) {
   // hunted skin caches (RELIC_LEADS.skins): every journey gets the source once; junk rows dropped, unknown fields kept
   const sk = plain(raw.skins) ? raw.skins : {}, K = RELIC_LEADS.skins;
   let finds = (Array.isArray(sk.finds) ? sk.finds : []).filter((q) => plain(q) && int(q.t) && q.t >= 0 && int(q.rx) && int(q.ry) && (q.state === "waiting" || q.state === "opened")).map((q) => ({ ...q }));
-  if (finds.length > K.max) { const drop = new Set(finds.filter((q) => q.state === "opened").slice(0, finds.length - K.max)); finds = finds.filter((q) => !drop.has(q)).slice(-K.max); }
+  finds = trimSkinHunts(finds, K.max);
   save.relicHunt.skins = { ...sk, v: K.v, n: Math.max(whole(sk.n), ...finds.map((q) => q.t + 1)), finds };
   return save.relicHunt;
+}
+// Trims hunted skin caches past `max` (RELIC_LEADS.skins.max): the oldest opened first, then the oldest waiting. An opened cache an
+// annex kept (its `home.in`) is never dropped: its annex's history names it (annexRelic), and without it the dais would fall back
+// to an altar that pays (2026-12-21 review). Those are few (one a skin at most), so the list stays bounded.
+export const keptSkinHunt = (q) => q?.state === "opened" && !!annexHome(q);
+export function trimSkinHunts(finds, max) {
+  if (finds.length <= max) return finds; let over = finds.length - max; const drop = new Set();
+  for (const q of finds) { if (!over) break; if (q.state === "opened" && !keptSkinHunt(q)) { drop.add(q); over--; } }
+  for (const q of finds) { if (!over) break; if (!drop.has(q) && !keptSkinHunt(q)) { drop.add(q); over--; } }
+  return drop.size ? finds.filter((q) => !drop.has(q)) : finds;
 }
 const record = (save) => (plain(save?.relicHunt) && save.relicHunt.v === RELIC_SAVE.v && plain(save.relicHunt.spider) && plain(save.relicHunt.drought) && plain(save.relicHunt.leads) ? save.relicHunt : ensureRelicHunt(save));
 
@@ -407,6 +417,7 @@ export const RELIC_WORDS = f({
   skin: (site, way, d) => `The Relic Hunter's lens catches a glint of lacquer and dyed cloth: ${site}, ${way}, about ${secs(d)} off.`, // phase 2: a relic kept as a treasure annex's prize
   rehomed: (site, way, d) => `The Relic Hunter's lens wavers and settles somewhere new: ${site}, ${way}, about ${secs(d)} off.`,
   picked: (site, way, d) => d > 0 ? `The Relic Hunter takes up the hunt: ${site}, ${way}, about ${secs(d)} off.` : `The Relic Hunter takes up the hunt: ${site}, in this section.`,
+  pickSame: "The Relic Hunter is already on that trail.",
   pickWait: (gauge) => `The Relic Hunter needs a full triangulation to take up a new hunt (${gauge}%).`,
   retarget: (site, way, d) => `The Relic Hunter turns from the old trail: ${site} is nearer, ${way}, about ${secs(d)} off.`,
   detail: (site, way, d) => d > 0 ? `${site} · ${way} · about ${secs(d)}` : site,

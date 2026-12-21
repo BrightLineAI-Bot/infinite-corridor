@@ -99,19 +99,28 @@ export function relicAreaLoaded(game, area) {
 }
 // Phase 2: a relic kept for a crossing of this section whose door is not on the loaded map (or whose crossing was entered before
 // its annex was planned) passes on round the same place (region-leads.ts rehomePass); its lead and focus follow (followLeads).
+// Every annex-kept record, a tier's or a hunted skin cache's too (2026-12-21 review: a skin cache whose door was missing waited
+// forever and held the picker's next-skin row).
 function annexDoorCheck(game) {
   const save = game.save, objs = game.map?.objects || [];
   eachSite(save, (field, t, site, rx, ry) => {
-    if (site || t >= 0 || rx !== game.rx || ry !== game.ry) return; const q = findRecord(save, field, t), id = annexHome(q); if (!id || laidFind(q)) return;
+    if (site || rx !== game.rx || ry !== game.ry) return; const q = findRecord(save, field, t), id = annexHome(q); if (!id || laidFind(q)) return;
     if (!objs.some((o) => o?.id === q.home.door && o.kind === "dungeon") || !crossingUntouched(save, id)) homePass(save, q, field, t);
   });
 }
 // A live lead whose find moved on (a town stood there, or the section could not hold its cache) follows it, and so does a compass
 // pinned on it; a pin on a lead that is spent is let go (it would point at nothing).
+// A pair's lead (injector-find.ts "bladePair", skull-clamp-find.ts "mindPair") names its partner find by its own words (`field`):
+// the record it points at, so it follows a partner re-homed since (2026-12-21 review).
+const PAIR_RECORDS = Object.freeze({ bladePair: Object.freeze({ injector: "injectorCart", blade: "trephiningBlade" }), mindPair: Object.freeze({ clamp: "clampChair", staff: "rampartStaff" }) });
+function pairLeadPlace(save, r) {
+  const field = PAIR_RECORDS[r?.kind]?.[r.field], q = field ? findRecord(save, field, -1) : null;
+  return q?.state === "waiting" && Number.isInteger(q.rx) && Number.isInteger(q.ry) ? { rx: q.rx, ry: q.ry } : null;
+}
 function followLeads(game) {
-  const save = game.save, live = liveRumours(save).filter((r) => r.kind === "relic");
+  const save = game.save, live = liveRumours(save).filter((r) => r.kind === "relic" || Object.hasOwn(PAIR_RECORDS, r.kind));
   for (const r of live) {
-    const at = relicLeadPlace(save, r); if (!at || (at.rx === r.rx && at.ry === r.ry)) continue;
+    const at = r.kind === "relic" ? relicLeadPlace(save, r) : pairLeadPlace(save, r); if (!at || (at.rx === r.rx && at.ry === r.ry)) continue;
     const pinned = compassChoiceIs(save.guidance, { pin: { rx: r.rx, ry: r.ry, name: r.name } }), { rumour } = recordRumour(save, { ...r, rx: at.rx, ry: at.ry }, r.by || "relic-hunter", r.at);
     if (pinned) setCompassChoice(save, { pin: pinFor(save, rumour) });
   }
@@ -258,11 +267,12 @@ export function relicPickList(game, max = 40) {
 export function pickRelicHunt(game, id) {
   const save = game?.save, list = relicPickList(game, 1e4); if (!list) return { ok: false, message: "The Relic Hunter is not with you." };
   const row = list.rows.find((q) => q.id === id); if (!row) return { ok: false, message: "That relic is no longer waiting." };
+  if (row.hunting) return { ok: false, message: RELIC_WORDS.pickSame }; // the hunt she is on already: nothing spent (2026-12-21 review)
   if (!list.ready) return { ok: false, message: RELIC_WORDS.pickWait(list.gauge) };
   const RH = save.relicHunt.rehome, R = regionRecord(save), byCharge = RH.charges > 0, gaugeWas = R.gauge; if (byCharge) RH.charges -= 1; else R.gauge = 0;
   const here = game.questSection?.() || { rx: game.rx, ry: game.ry }; let rx = row.rx, ry = row.ry;
   if (row.next) { const q = nextSkinHunt(save, here.rx, here.ry); if (!q) { if (byCharge) RH.charges += 1; else R.gauge = gaugeWas; return { ok: false, message: "No ground round you can hold a Wardrobe cache now." }; } Object.assign(row, { t: q.t, rx: q.rx, ry: q.ry, name: siteWords(q, SKINS.site) }); rx = q.rx; ry = q.ry; }
-  else if (!row.site && row.field !== REGION_CACHE.field) { const m = rehomeFind(save, row.field, row.t, here.rx, here.ry); if (m) { rx = m.q.rx; ry = m.q.ry; } }
+  let moved = false; if (!row.next && !row.site && row.field !== REGION_CACHE.field) { const m = rehomeFind(save, row.field, row.t, here.rx, here.ry); if (m) { rx = m.q.rx; ry = m.q.ry; moved = m.moved; } }
   const L = ensureLeads(save), pinWas = save.guidance?.pin, old = liveRumours(save).filter((r) => r.kind === "relic"), oldIds = new Set(old.map((r) => r.id));
   L.rumours = L.rumours.filter((r) => !oldIds.has(r.id)); // one relic lead at a time: hers replaces the one that stood
   const way = wayWords(rx - here.rx, ry - here.ry), d = Math.max(Math.abs(rx - here.rx), Math.abs(ry - here.ry)), site = row.name;
@@ -274,6 +284,7 @@ export function pickRelicHunt(game, id) {
   const g = save.guidance, pinnedOld = !!pinWas && (pinWas.name === RELIC_LEADS.name || old.some((r) => r.rx === pinWas.rx && r.ry === pinWas.ry));
   if (!(g?.pin || g?.follow || g?.pick) || (pinnedOld && !g?.follow && !g?.pick)) setCompassChoice(save, { pin: pinFor(save, rumour) }); // a quest the compass follows keeps it
   game.relicOffer = null; const S = relicRuntime(game); S.timer = 0;
+  if (moved) followLeads(game); // a pair's lead to the find just re-homed follows it now
   return { ok: true, message: (game.message = lead.text), lead: rumour };
 }
 
