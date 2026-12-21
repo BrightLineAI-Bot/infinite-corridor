@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Unreleased: the Augerjaw, the Loamwake and the Land Crab are strong field monsters now, met alone or as a pair, never in swarms: Fractured and Frenzied packs, waves, a Warden's calls, Rite waves and a guardian's adds no longer copy them (the swarms were weak untuned look-alikes), nor the Foundry Bailiffs or any other named one-of creature. The lesser beasts take 1.5× health and 1.1× damage over their Margin Warden power and give 8× experience and two extra drops. Each Foundry Bailiff has twice the health (two thirds of the Stalker's each); its Sentry and every blow are unchanged. Creatures already in your save are corrected on load and keep their wounds.
+
 - Release 1342: Mirror Shade copies (the look-alike reflections the tall bladed Shades split off) now break in one hit from the Moon Phase, the Greatbow and the Architect's Compass, as they always did from other weapons; before, those three weapons' cuts and arrows passed straight through them, so a copy could stand in front of you soaking your attacks. Breaking a copy gives nothing (no moon gauge, use, mark, research or reward). Melee auto-aim also no longer picks a foe two or more levels above or below you, which a swing can never reach; it picks one you can hit instead.
 
 - Release 1341: the Aperture board's respec moves to the shrine, beside the constellation's: Attune, then "Unlearn the Aperture board" under Spells. It costs marks (200 plus half a mark for each point the board holds, so about 4,350 to get all 8,303 back), not a Wayglass visit. Bought keystones can now be turned off and on at any time for free; an off keystone gives neither its effect nor its trade-off, and keystones already bought start on.

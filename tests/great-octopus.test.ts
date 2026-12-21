@@ -333,7 +333,7 @@ for (const [points, ring] of ROWS) {
     const S = duel(points, ring, 'stalker'), T = duel(points, ring, 'trio'), O = duel(points, ring, 'octo');
     console.log(`  power ${points}/${ring}: stalker ${S.t.toFixed(1)} s ${(S.dps * 100).toFixed(1)}%/s big ${(S.big * 100).toFixed(0)}% | trio ${T.t.toFixed(1)} s ${(T.dps * 100).toFixed(1)}%/s big ${(T.big * 100).toFixed(0)}% | octopus ${O.t.toFixed(1)} s ${(O.dps * 100).toFixed(1)}%/s big ${(O.big * 100).toFixed(0)}%`);
     assert.ok(O.dead && T.dead, 'both fall'); const time = O.t / T.t, dps = O.dps / S.dps;
-    assert.ok(time >= 1.15 && time <= 1.65, `fight length ×${time.toFixed(2)} of the trio's`); assert.ok(dps >= .65 && dps <= 1.15, `damage taken a second ×${dps.toFixed(2)} of the Stalker's`); // (2026-12-19: its health and the trio's both the Stalker's: OCTO_POWER)
+    assert.ok(time >= .55 && time <= .9, `fight length ×${time.toFixed(2)} of the trio's`); /* 2026-12-21: the trio holds twice the Stalker's health (×1.15–1.65 before) */ assert.ok(dps >= .65 && dps <= 1.15, `damage taken a second ×${dps.toFixed(2)} of the Stalker's`); // (2026-12-19: its health and the trio's both the Stalker's: OCTO_POWER)
     assert.ok(O.big <= S.big * 1.4 + .05, `its biggest blow ${(O.big * 100).toFixed(0)}% against the Stalker's ${(S.big * 100).toFixed(0)}%`);
   });
 }
