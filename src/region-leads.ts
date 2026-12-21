@@ -33,7 +33,7 @@ import { hashSeed } from "./random.ts";
 import { sectionRegion, biomeFor, regionName, REGIONS, LANDSCAPE_VERSION, FIND_PLACE, reachableFindTile } from "./landscape.ts";
 import { guideHostable } from "./waymark-guides.ts";
 import { townAt } from "./hometowns.ts";
-import { registerRelicSource, findRecord, wayWords, hunterLevel, RELIC_LEADS, RELIC_RECORDS } from "./relic-hunter.ts";
+import { registerRelicSource, findRecord, wayWords, hunterLevel, RELIC_LEADS, RELIC_RECORDS, installRehome, rehomeOn, laidFind, eachSite } from "./relic-hunter.ts";
 
 const f = Object.freeze;
 const plain = (v) => !!v && typeof v === "object" && !Array.isArray(v);
@@ -379,6 +379,79 @@ export function openRegionCache(save, o, store) {
   }
   s.state = "opened"; Object.assign(o, { state: "opened", actions: [], name: REGION_CACHE.opened });
   return { ok: true, first: true, message, notice, item, site: s };
+}
+
+// ---------------------------------------------------------------- re-homing (RELIC_LEADS.rehome; Tim, 2026-12-21)
+// "You shouldn't be forced to go back to section one." A find a lead or a hunt names, still waiting and never laid, more than
+// `reach` sections from her, is moved (the same record, in place) to new ground round her, of its own family where it has one.
+// Nothing seen changes: only a record whose section was never seen with it moves, onto a section not yet explored or seen.
+const FIELD_FAMILY = new Map(); for (const fam of FAMILY_IDS) for (const field of REGION_CATALOGUE[fam]) FIELD_FAMILY.set(field, fam);
+export const fieldFamily = (field) => FIELD_FAMILY.get(field) || null;
+const homeTotal = (B) => { let c = 0; for (let d = B.min; d <= B.max; d++) c += 8 * d; return c; };
+// The candidate with index i of band `b` round (ox, oy) for find `field` (tier t): ring by ring from a seeded first ring of the band
+// (so a find lands anywhere across the band, not always on its inner edge), wrapping to the band's inner rings; each ring from a
+// seeded start.
+export function homeCandidate(seed, field, t, ox, oy, b, i) {
+  const B = RELIC_LEADS.rehome.bands[b], span = B.max - B.min + 1, first = hashSeed(`${seed}:${RELIC_LEADS.rehome.key}:ring:${field}:${t}:${ox},${oy}:${b}`) % span; let k = i;
+  for (let j = 0; j < span; j++) { const d = B.min + ((first + j) % span), m = 8 * d; if (k < m) { const st = hashSeed(`${seed}:${RELIC_LEADS.rehome.key}:${field}:${t}:${ox},${oy}:${b}:${d}`) % m, [x, y] = ringAt(d, (k + st) % m); return { rx: ox + x, ry: oy + y }; } k -= m; }
+  return null;
+}
+// The sections holding a waiting relic other than `self` (one pass over the records, once per search).
+function takenSections(save, self) {
+  const out = new Set(); eachSite(save, (field, t, site, rx, ry) => { if (!(self && rx === self.rx && ry === self.ry && field === self.field)) out.add(`${rx},${ry}`); });
+  for (const q of regionRecord(save)?.sites || []) if (q.state === "waiting") out.add(`${q.rx},${q.ry}`);
+  return out;
+}
+// The first section from candidate `from` that may hold find `field` (strict: of its family, when it has one). Returns
+// { rx, ry, i, relaxed } or null. Bounded: at most `scan` candidates strictly, then the band again with any family.
+export function homeSite(save, field, t, ox, oy, b, from = 0, relaxed = false) {
+  const H = RELIC_LEADS.rehome, seed = save?.seed, fam = fieldFamily(field), total = homeTotal(H.bands[b]);
+  const taken = takenSections(save, { field, rx: NaN, ry: NaN }), pair = H.pairs[field], partner = pair ? findRecord(save, pair[0], -1) : null;
+  const fits = (c, strict) => {
+    const key = `${c.rx},${c.ry}`; if (save?.explored?.[key] || save?.atlas?.[key] || taken.has(key)) return false;
+    if (partner && Number.isInteger(partner.rx) && Math.max(Math.abs(c.rx - partner.rx), Math.abs(c.ry - partner.ry)) < pair[1]) return false;
+    if (strict && fam) {
+      if (fam !== "water" && !memo.has(`${seed}|${LANDSCAPE_VERSION}|${key}`)) { const ty = sectionRegion(seed, c.rx, c.ry, LANDSCAPE_VERSION).type; if (ty !== "wild" && REGION_TO.get(ty) !== fam) return false; }
+      if (familyOf(seed, c.rx, c.ry, LANDSCAPE_VERSION) !== fam) return false;
+    } else if (Math.hypot(c.rx + .5, c.ry + .5) < REGIONS.heartland) return false;
+    return !townAt(save, c.rx, c.ry) && guideHostable(seed, "shrine", c.rx, c.ry);
+  };
+  if (!relaxed && fam) { const end = Math.min(total, from + H.scan); for (let i = from; i < end; i++) { const c = homeCandidate(seed, field, t, ox, oy, b, i); if (c && fits(c, true)) return { rx: c.rx, ry: c.ry, i, relaxed: false }; } from = 0; }
+  for (let i = from; i < total; i++) { const c = homeCandidate(seed, field, t, ox, oy, b, i); if (c && fits(c, false)) return { rx: c.rx, ry: c.ry, i, relaxed: true }; }
+  return null;
+}
+// Re-homes find `field` (tier `t`, -1 one a world) round (ox, oy). Null when it may not move (not waiting, already laid, re-homing
+// off); { q, moved: false } when it lies within `reach` (kept where the world laid it); { q, moved: true } when moved. The band is
+// seeded by the journey's count of moves, so a reload repeats it.
+export function rehomeFind(save, field, t, ox, oy) {
+  const H = RELIC_LEADS.rehome, q = findRecord(save, field, t), RH = save?.relicHunt?.rehome;
+  if (!rehomeOn(save) || !plain(RH) || !plain(q) || q.state !== "waiting" || !int(q.rx) || !int(q.ry) || laidFind(q)) return null;
+  if (cheb(q.rx - ox, q.ry - oy) <= H.reach) return { q, moved: false };
+  const n = whole(RH.n), far = (hashSeed(`${save.seed}:${H.key}:band:${field}:${t}:${n}`) % 1000) < H.farShare * 1000;
+  let b = far ? 1 : 0, site = homeSite(save, field, t, ox, oy, b);
+  if (!site && b === 1) { b = 0; site = homeSite(save, field, t, ox, oy, b); }
+  if (!site) return null;
+  const from = plain(q.home?.from) ? q.home.from : { rx: q.rx, ry: q.ry, i: whole(q.i) };
+  q.home = { v: H.v, ox, oy, b, i: site.i, ...(site.relaxed ? { relaxed: true } : {}), n, from }; q.rx = site.rx; q.ry = site.ry; delete q.place;
+  RH.n = n + 1; return { q, moved: true };
+}
+// A re-homed find whose section could not host it: its next candidate round the same place. False (home dropped) when none is
+// left; the find's own pass-on then takes it.
+export function rehomePass(save, f, field, t = -1) {
+  const h = f?.home; if (!plain(h) || !int(h.ox) || !int(h.oy)) return false;
+  const b = h.b === 1 ? 1 : 0, site = homeSite(save, field, t, h.ox, h.oy, b, whole(h.i) + 1, h.relaxed === true);
+  if (!site) { delete f.home; return false; }
+  f.rx = site.rx; f.ry = site.ry; h.i = site.i; if (site.relaxed) h.relaxed = true; delete f.x; delete f.y; delete f.place; return true;
+}
+installRehome({ move: rehomeFind, pass: rehomePass });
+// The once-a-world find to re-home for a gauge's lead when none waits within reach: one never laid, its family weighted most first
+// (`families`, familyOrder), then seeded among the rest. Returns { field } or null.
+export function rehomeChoice(save, families = []) {
+  const skip = RELIC_LEADS.unique.skip, cands = [];
+  eachSite(save, (field, t, site) => { if (site || t >= 0 || skip.includes(field)) return; const q = findRecord(save, field, -1); if (q?.state === "waiting" && !laidFind(q)) cands.push(field); });
+  if (!cands.length) return null;
+  for (const fam of families) { const hit = cands.filter((c) => fieldFamily(c) === fam); if (hit.length) return { field: hit[hashSeed(`${save.seed}:${RELIC_LEADS.rehome.key}:pick:${whole(save.relicHunt?.rehome?.n)}`) % hit.length] }; }
+  return { field: cands[hashSeed(`${save.seed}:${RELIC_LEADS.rehome.key}:pick:${whole(save.relicHunt?.rehome?.n)}`) % cands.length] };
 }
 
 // ---------------------------------------------------------------- the menu

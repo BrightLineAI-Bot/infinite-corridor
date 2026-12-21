@@ -15,6 +15,7 @@
 //
 // THE PAIR'S LEADS: finding either the staff or the Clamp gives a lead (leads.ts, rumour kind "mindPair") toward the other's site
 // while that one waits, as the Trephining Blade and the Injector do (injector-find.ts).
+import { homePass } from './relic-hunter.ts'; // re-homing's pass-on (2026-12-21)
 import { hashSeed } from './random.ts';
 import { FIND_PLACE, reachableFindTile, settleFindSpot } from './landscape.ts';
 import { ensureRampartStaff, CLAMP_ITEM, RAMPART_ITEM } from './items.ts';
@@ -100,7 +101,7 @@ export function layClampFind(map, save, rx, ry, firstSeen) {
   const find = chooseClampFind(save); if (!find || find.rx !== rx || find.ry !== ry) return null;
   if (!Number.isFinite(find.x)) {
     const at = firstSeen && !map.settlement ? openSpot(map, save.seed, rx, ry) : null;
-    if (!at) { chooseClampFind(save, find.i + 1); return null; }
+    if (!at) { if (!homePass(save, find, 'clampChair')) chooseClampFind(save, find.i + 1); return null; } /* a re-homed site passes on round its new place (relic-hunter.ts RELIC_LEADS.rehome) */
     find.x = at.x; find.y = at.y; find.place = FIND_PLACE.v;
   } else if (!(find.place >= FIND_PLACE.v)) settleFindSpot(map, find, openTiles(map));
   if (map.objects?.some((o) => o.kind === 'clampChair')) return null;

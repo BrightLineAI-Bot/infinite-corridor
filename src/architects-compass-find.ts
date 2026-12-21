@@ -1,6 +1,7 @@
 // The Architect's Compass's acquisition (as the Greatbow's): one deterministic cairn find on unvisited ground, then forged copies.
 // Its own key (architects-compass-cairn-find:v1): placing it never moves or changes any other find, and ground already seen is never laid.
 // This module appends one object after terrain generation; it never edits tiles, regenerates a section or grants gear on load.
+import { homePass } from './relic-hunter.ts'; // re-homing's pass-on (2026-12-21)
 import { hashSeed } from './random.ts';
 import { FIND_PLACE, reachableFindTile, settleFindSpot } from './landscape.ts'; // where a find may stand (reachable ground)
 import { ensureArchitectsCompass, COMPASS_ITEM } from './items.ts';
@@ -81,7 +82,7 @@ export function layCompassFind(map, save, rx, ry, firstSeen) {
   const find = chooseCompassFind(save); if (!find || find.rx !== rx || find.ry !== ry) return null;
   if (!Number.isFinite(find.x)) {
     const at = firstSeen && !map.settlement ? openSpot(map, save.seed, rx, ry) : null;
-    if (!at) { chooseCompassFind(save, find.i + 1); return null; }
+    if (!at) { if (!homePass(save, find, 'architectsCompass')) chooseCompassFind(save, find.i + 1); return null; } /* a re-homed site passes on round its new place (relic-hunter.ts RELIC_LEADS.rehome) */
     find.x = at.x; find.y = at.y; find.place = FIND_PLACE.v;
   } else if (!(find.place >= FIND_PLACE.v)) settleFindSpot(map, find, openTiles(map)); // laid before FIND_PLACE.v 2: a waiting find in a walled pocket moves once to reachable ground
   if (map.objects?.some((o) => o.kind === 'compassCairn')) return null;

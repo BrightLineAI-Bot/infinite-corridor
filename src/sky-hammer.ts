@@ -48,6 +48,7 @@
 //   fields kept. `unlocked`: a find has been taken, so the hammer drops as loot from then on (items.ts FOUND_LOOT).
 // Bounds: spears, afterimages, novas and flashes are fixed pools made once per Game and reused; runtime only (a reload, a new
 // area or a death clears them; the slam's wind-up is dropped too, as a whip's lingering lash is). No per-frame allocation.
+import { homePass } from "./relic-hunter.ts"; // re-homing's pass-on (2026-12-21)
 import { hashSeed } from "./random.ts";
 import { FIND_PLACE, reachableFindTile, settleFindSpot } from "./landscape.ts"; // where a find may stand (reachable ground)
 
@@ -206,7 +207,7 @@ export function layTierFinds(map, save, field, F, tier, rx, ry, firstSeen) {
     if (!Number.isFinite(f.x)) {
       if (f.state !== "waiting") continue;
       const at = firstSeen && !map.settlement ? openSpot(map, save.seed, rx, ry, F, f.t) : null;
-      if (!at) { chooseTierFind(save, rec, F, f.t, f.i + 1, f); continue; }
+      if (!at) { if (!homePass(save, f, field, f.t)) chooseTierFind(save, rec, F, f.t, f.i + 1, f); continue; } /* a re-homed site passes on round its new place (relic-hunter.ts RELIC_LEADS.rehome) */
       f.x = at.x; f.y = at.y; f.place = FIND_PLACE.v;
     } else if (!(f.place >= FIND_PLACE.v)) settleFindSpot(map, f, openTiles(map, F)); // laid before FIND_PLACE.v 2: a waiting find in a walled pocket moves once to reachable ground
     const id = `${F.kind}:${f.t}:${f.rx},${f.ry}`; if (map.objects?.some((o) => o.id === id)) continue;

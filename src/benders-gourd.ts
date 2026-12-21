@@ -44,6 +44,7 @@
 // game's clocks (GAME_CLOCKS: a pause shifts them). Saved: the ward, vortex, Riptide and Storm Hands clocks and Slipstream's clock
 // (RESUME_GAME_CLOCKS) and its stacks (playerRuntime.gourdSlip); the live water is dropped by a reload (a churning vortex goes
 // without a clap).
+import { homePass } from "./relic-hunter.ts"; // re-homing's pass-on (2026-12-21)
 import { unharmablePerson } from "./townsfolk.ts"; // no non-hostile person can be harmed
 import { perfectLo, perfectHi } from "./glyphs.ts";
 import { soakFoe, electrified, cloudWorn } from "./cloudfront.ts"; // Soaked is the Cloudfront's status, reused; Storm Hands reads its Electrified
@@ -592,7 +593,7 @@ export function layGourdFind(map, save, rx, ry, firstSeen) {
   const f = chooseGourdFind(save); if (!f || f.rx !== rx || f.ry !== ry) return null;
   if (!Number.isFinite(f.x)) {
     const at = firstSeen && !map.settlement ? openSpot(map, save.seed, rx, ry) : null;
-    if (!at) { chooseGourdFind(save, f.i + 1); return null; }
+    if (!at) { if (!homePass(save, f, "bendersGourd")) chooseGourdFind(save, f.i + 1); return null; } /* a re-homed site passes on round its new place (relic-hunter.ts RELIC_LEADS.rehome) */
     f.x = at.x; f.y = at.y; f.place = FIND_PLACE.v;
   } else if (!(f.place >= FIND_PLACE.v)) settleFindSpot(map, f, openTiles(map)); // laid before FIND_PLACE.v 2: a waiting find in a walled pocket moves once to reachable ground
   if (map.objects?.some((o) => o.kind === "gourdShrine")) return null;
