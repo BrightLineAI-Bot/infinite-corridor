@@ -39,7 +39,7 @@
 // and save.consumables.striderRig (rigs kept). Exact resume: riding and the dodge count are durable; the salvo clock, the burst's
 // cooldown and a burst dodge under way are playerRuntime.striderRig; shots in flight are runtime only (dropped on reload, as the
 // Ki Blast's shot is).
-import { homePass } from "./relic-hunter.ts"; // re-homing's pass-on (2026-12-21)
+import { homePass, registerFindObject } from "./relic-hunter.ts"; // re-homing's pass-on (2026-12-21)
 import { activeSkill } from "./items.ts"; // Double Major (2026-12-12): either active-skill slot
 import { hashSeed } from "./random.ts";
 
@@ -191,7 +191,7 @@ export const striderWreckObject = (find) => ({ id: `strider-wreck:${find.rx},${f
 // before this load. A waiting site that is a town, or has no open ground, passes to the next candidate.
 export function layStriderFind(map, save, rx, ry, firstSeen) {
   if (!map?.tiles?.length) return null;
-  const f = chooseStriderFind(save); if (!f || f.rx !== rx || f.ry !== ry) return null;
+  const f = chooseStriderFind(save); if (!f || f.rx !== rx || f.ry !== ry || f.home?.in) return null; /* phase 2: one kept in a crossing is laid there (treasure-annex.ts) */
   if (!Number.isFinite(f.x)) {
     const at = firstSeen && !map.settlement ? openSpot(map, save.seed, rx, ry) : null;
     if (!at) { if (!homePass(save, f, "striderRig")) chooseStriderFind(save, f.i + 1); return null; } /* a re-homed site passes on round its new place (relic-hunter.ts RELIC_LEADS.rehome) */
@@ -615,3 +615,4 @@ export function drawStriderWreck(ctx, o, s, now = 0) {
     const k = (now / 900 + o.x) % 1; ctx.fillStyle = `rgba(150,150,150,${.4 * (1 - k)})`; ctx.beginPath(); ctx.arc(cx - s * .05, cy - s * (.2 + k * .35), s * (.06 + k * .08), 0, 7); ctx.fill(); }
   ctx.restore();
 }
+registerFindObject("striderRig", striderWreckObject); // phase 2: a treasure annex may keep it (relic-hunter.ts RELIC_LEADS.rehome.annexShare)

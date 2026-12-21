@@ -1,7 +1,7 @@
 // The Architect's Compass's acquisition (as the Greatbow's): one deterministic cairn find on unvisited ground, then forged copies.
 // Its own key (architects-compass-cairn-find:v1): placing it never moves or changes any other find, and ground already seen is never laid.
 // This module appends one object after terrain generation; it never edits tiles, regenerates a section or grants gear on load.
-import { homePass } from './relic-hunter.ts'; // re-homing's pass-on (2026-12-21)
+import { homePass, registerFindObject } from './relic-hunter.ts'; // re-homing's pass-on (2026-12-21)
 import { hashSeed } from './random.ts';
 import { FIND_PLACE, reachableFindTile, settleFindSpot } from './landscape.ts'; // where a find may stand (reachable ground)
 import { ensureArchitectsCompass, COMPASS_ITEM } from './items.ts';
@@ -79,7 +79,7 @@ export const compassCairnObject = (find) => ({
 
 export function layCompassFind(map, save, rx, ry, firstSeen) {
   if (!map?.tiles?.length) return null;
-  const find = chooseCompassFind(save); if (!find || find.rx !== rx || find.ry !== ry) return null;
+  const find = chooseCompassFind(save); if (!find || find.rx !== rx || find.ry !== ry || find.home?.in) return null; /* phase 2: one kept in a crossing is laid there (treasure-annex.ts) */
   if (!Number.isFinite(find.x)) {
     const at = firstSeen && !map.settlement ? openSpot(map, save.seed, rx, ry) : null;
     if (!at) { if (!homePass(save, find, 'architectsCompass')) chooseCompassFind(save, find.i + 1); return null; } /* a re-homed site passes on round its new place (relic-hunter.ts RELIC_LEADS.rehome) */
@@ -108,3 +108,4 @@ export function openCompassCairn(save, object, store) {
   find.state = 'opened'; state.unlocked = true;
   return { ok: true, first: true, item, message: `The ${COMPASS_ITEM.name} is in your pack. Forge copies for ${COMPASS_RECIPE.cinderIron} cinder iron and ${COMPASS_RECIPE.lumenDust} lumen dust.` };
 }
+registerFindObject('architectsCompass', compassCairnObject); // phase 2: a treasure annex may keep it (relic-hunter.ts RELIC_LEADS.rehome.annexShare)
