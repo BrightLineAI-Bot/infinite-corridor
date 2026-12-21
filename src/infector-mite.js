@@ -23,8 +23,9 @@
 // Save (additive at schema 14, normalised by ensureInfectorMite in freshSave and migrateSave): save.infectorMite =
 //   { v: 1, unlocked: bool (the recipe), find: null | { v, i, rx, ry, state: "waiting" | "opened", x?, y? } },
 // and save.consumables.infectorMite (a whole number, absent until the first one).
-import { hashSeed } from "./random.js?v=r1349-10445198d3ae";
-import { CRIPPLE, crippleStrength } from "./cripple.js?v=r1349-10445198d3ae";
+import { homePass, registerFindObject } from "./relic-hunter.js?v=r1357-b84d8f2c505d"; // re-homing's pass-on (2026-12-21)
+import { hashSeed } from "./random.js?v=r1357-b84d8f2c505d";
+import { CRIPPLE, crippleStrength } from "./cripple.js?v=r1357-b84d8f2c505d";
 
 export const MITE = Object.freeze({
   item: "infectorMite", name: "Infector Mite",
@@ -126,10 +127,10 @@ export const miteHiveObject = (find) => ({ id: `infector-hive:${find.rx},${find.
 // ground, passes to the next candidate (this section, now explored, is passed over).
 export function layMiteFind(map, save, rx, ry, firstSeen) {
   if (!map?.tiles?.length) return null;
-  let f = chooseMiteFind(save); if (!f || f.rx !== rx || f.ry !== ry) return null;
+  let f = chooseMiteFind(save); if (!f || f.rx !== rx || f.ry !== ry || f.home?.in) return null; /* phase 2: one kept in a crossing is laid there (treasure-annex.ts) */
   if (!Number.isFinite(f.x)) {
     const at = firstSeen && !map.settlement ? openSpot(map, save.seed, rx, ry) : null;
-    if (!at) { chooseMiteFind(save, f.i + 1); return null; }
+    if (!at) { if (!homePass(save, f, "infectorMite")) chooseMiteFind(save, f.i + 1); return null; } /* a re-homed site passes on round its new place (relic-hunter.ts RELIC_LEADS.rehome) */
     f.x = at.x; f.y = at.y;
   }
   if (map.objects?.some((o) => o.kind === "miteHive")) return null;
@@ -326,3 +327,4 @@ export function drawMiteHive(ctx, o, s, now = 0) {
   else { ctx.fillStyle = "#2a1f18"; ctx.beginPath(); ctx.ellipse(cx, cy - s * .2, s * .06, s * .03, 0, 0, 7); ctx.fill(); }
   ctx.restore();
 }
+registerFindObject("infectorMite", miteHiveObject); // phase 2: a treasure annex may keep it (relic-hunter.ts RELIC_LEADS.rehome.annexShare)

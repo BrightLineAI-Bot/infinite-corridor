@@ -1,10 +1,11 @@
 // Moonbeam's prototype acquisition: one deterministic rare shrine find on unvisited ground, then forgeable copies.
 // This module appends one object after terrain generation; it never edits tiles or regenerates a section. The shrine never
 // grants gear on load; the one exception is the one-time Moon Phase gift (giftMoonPhase, below), which the production start runs.
-import { hashSeed } from './random.js?v=r1349-10445198d3ae';
-import { FIND_PLACE, reachableFindTile, settleFindSpot } from './landscape.js?v=r1349-10445198d3ae'; // where a find may stand (reachable ground)
-import { ensureMoonbeam, ensureMoonPhaseGift, isMoonbeam, MOONBEAM_GIFT, MOONBEAM_ITEM } from './items.js?v=r1349-10445198d3ae';
-import { normalizeSockets } from './glyphs.js?v=r1349-10445198d3ae';
+import { homePass, registerFindObject } from './relic-hunter.js?v=r1357-b84d8f2c505d'; // re-homing's pass-on (2026-12-21)
+import { hashSeed } from './random.js?v=r1357-b84d8f2c505d';
+import { FIND_PLACE, reachableFindTile, settleFindSpot } from './landscape.js?v=r1357-b84d8f2c505d'; // where a find may stand (reachable ground)
+import { ensureMoonbeam, ensureMoonPhaseGift, isMoonbeam, MOONBEAM_GIFT, MOONBEAM_ITEM } from './items.js?v=r1357-b84d8f2c505d';
+import { normalizeSockets } from './glyphs.js?v=r1357-b84d8f2c505d';
 
 export const MOONBEAM_FIND = Object.freeze({
   v: 1,
@@ -78,10 +79,10 @@ export const moonbeamShrineObject = (find) => ({
 
 export function layMoonbeamFind(map, save, rx, ry, firstSeen) {
   if (!map?.tiles?.length) return null;
-  const find = chooseMoonbeamFind(save); if (!find || find.rx !== rx || find.ry !== ry) return null;
+  const find = chooseMoonbeamFind(save); if (!find || find.rx !== rx || find.ry !== ry || find.home?.in) return null; /* phase 2: one kept in a crossing is laid there (treasure-annex.ts) */
   if (!Number.isFinite(find.x)) {
     const at = firstSeen && !map.settlement ? openSpot(map, save.seed, rx, ry) : null;
-    if (!at) { chooseMoonbeamFind(save, find.i + 1); return null; }
+    if (!at) { if (!homePass(save, find, 'moonbeam')) chooseMoonbeamFind(save, find.i + 1); return null; } /* a re-homed site passes on round its new place (relic-hunter.ts RELIC_LEADS.rehome) */
     find.x = at.x; find.y = at.y; find.place = FIND_PLACE.v;
   } else if (!(find.place >= FIND_PLACE.v)) settleFindSpot(map, find, openTiles(map)); // laid before FIND_PLACE.v 2: a waiting find in a walled pocket moves once to reachable ground
   if (map.objects?.some((o) => o.kind === 'moonbeamShrine')) return null;
@@ -136,3 +137,4 @@ export function giftMoonPhase(save) {
   save.inventory.push(item); save[G.flag] = 'given';
   return { given: true, item, message: G.message };
 }
+registerFindObject('moonbeam', moonbeamShrineObject); // phase 2: a treasure annex may keep it (relic-hunter.ts RELIC_LEADS.rehome.annexShare)

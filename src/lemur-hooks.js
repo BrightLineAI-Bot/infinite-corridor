@@ -2,12 +2,12 @@
 // Everything else is lemurs.ts (data, save, spawner, power, the Echo's numbers), lemur-moves.ts (the runtime and the troupe),
 // lemur-echo.ts (Borrowed Limbs), lemur-rig.ts, lemur-render.ts and close-view-beast-lemur.ts (the art). This module never imports
 // game.ts: the game's own footing tests are handed in.
-import { LEMUR, LEMUR_SPAWN, LIMBS_ECHO_ID, LIMBS_ECHO, isLemur, noteLemurSlain, troupeFallen, troupePaid, noteTroupePaid, troupeOf, standingTree } from "./lemurs.js?v=r1349-10445198d3ae";
-import { troupeHurt, lemurFumble, lemurReformHit, lemurVolleyHit } from "./lemur-moves.js?v=r1349-10445198d3ae";
-import { limbsHit, limbsClock } from "./lemur-echo.js?v=r1349-10445198d3ae";
-import { hasEcho } from "./echoes.js?v=r1349-10445198d3ae";
-import { tileUnder, elevationAt, DEEP_WATER } from "./landscape.js?v=r1349-10445198d3ae";
-import { crocGround } from "./croc-burrow.js?v=r1349-10445198d3ae";
+import { LEMUR, LEMUR_SPAWN, LIMBS_ECHO_ID, LIMBS_ECHO, isLemur, noteLemurSlain, troupeFallen, troupePaid, noteTroupePaid, troupeOf, standingTree } from "./lemurs.js?v=r1357-b84d8f2c505d";
+import { troupeHurt, lemurFumble, lemurReformHit, lemurVolleyHit } from "./lemur-moves.js?v=r1357-b84d8f2c505d";
+import { limbsHit, limbsClock } from "./lemur-echo.js?v=r1357-b84d8f2c505d";
+import { hasEcho } from "./echoes.js?v=r1357-b84d8f2c505d";
+import { tileUnder, elevationAt, DEEP_WATER } from "./landscape.js?v=r1357-b84d8f2c505d";
+import { crocGround } from "./croc-burrow.js?v=r1357-b84d8f2c505d";
 
 const hyp = (x, y) => Math.sqrt(x * x + y * y);
 const WET = /water|river|shallow|pool|lake|tarn|cenote|pond|stream/i;

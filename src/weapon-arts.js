@@ -29,17 +29,17 @@
 // Transpose's seal: standing in it, all the Wayfarer's magic damage (MAGIC_DAMAGE_SOURCES: spells, Imbue, dodge bursts, the
 // Carbine and every magic tool, the Quandrix Staff) deals `spellDamage` more and she takes `damageTaken` more from every blow
 // (game.ts armorGlyphBonus reads transposeBonus; quandrixPower adds transposeMagic).
-import { unharmablePerson } from "./townsfolk.js?v=r1349-10445198d3ae"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { latticePassives } from "./transit-lattice.js?v=r1349-10445198d3ae";
-import { weaponKey } from "./items.js?v=r1349-10445198d3ae";
-import { perfectLo, perfectHi } from "./glyphs.js?v=r1349-10445198d3ae"; // Gathered Breath's wider perfect window (CHARGE_GLYPH.window)
-import { QUANDRIX } from "./quandrix-staff.js?v=r1349-10445198d3ae";
-import { BREACH, CRIPPLE_CLONE, breachRelease } from "./drivers-whip.js?v=r1349-10445198d3ae"; // the Driver's Whip's art and awakening (2026-11-29; its numbers live there)
-import { SKY_HAMMER, craterRelease, craterWrath } from "./sky-hammer.js?v=r1349-10445198d3ae"; // the Sky Crash's art and awakening (2026-11-30; its numbers live there)
-import { ATLAS } from "./atlas-stone.js?v=r1349-10445198d3ae"; // the Atlas Stone's art and awakening (2026-12-03; their numbers live there)
-import { drawTransposeSigil } from "./transpose-sigil.js?v=r1349-10445198d3ae";
-import { drawRingBacking, CHARGE_RING_PASS } from "./charge-ring.js?v=r1349-10445198d3ae"; // the shared ring's dark backing, and its last pass (2026-12-16) // Transpose's seal, drawn (2026-12-12)
-import { BROIL, EDGE } from "./sentinel-rig.js?v=r1349-10445198d3ae"; // the Sentinel Rig's art and awakening (2026-11-30; their numbers live there)
+import { unharmablePerson } from "./townsfolk.js?v=r1357-b84d8f2c505d"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { latticePassives } from "./transit-lattice.js?v=r1357-b84d8f2c505d";
+import { weaponKey } from "./items.js?v=r1357-b84d8f2c505d";
+import { perfectLo, perfectHi } from "./glyphs.js?v=r1357-b84d8f2c505d"; // Gathered Breath's wider perfect window (CHARGE_GLYPH.window)
+import { QUANDRIX } from "./quandrix-staff.js?v=r1357-b84d8f2c505d";
+import { BREACH, CRIPPLE_CLONE, breachRelease } from "./drivers-whip.js?v=r1357-b84d8f2c505d"; // the Driver's Whip's art and awakening (2026-11-29; its numbers live there)
+import { SKY_HAMMER, craterRelease, craterWrath } from "./sky-hammer.js?v=r1357-b84d8f2c505d"; // the Sky Crash's art and awakening (2026-11-30; its numbers live there)
+import { ATLAS } from "./atlas-stone.js?v=r1357-b84d8f2c505d"; // the Atlas Stone's art and awakening (2026-12-03; their numbers live there)
+import { drawTransposeSigil } from "./transpose-sigil.js?v=r1357-b84d8f2c505d";
+import { drawRingBacking, CHARGE_RING_PASS } from "./charge-ring.js?v=r1357-b84d8f2c505d"; // the shared ring's dark backing, and its last pass (2026-12-16) // Transpose's seal, drawn (2026-12-12)
+import { BROIL, EDGE } from "./sentinel-rig.js?v=r1357-b84d8f2c505d"; // the Sentinel Rig's art and awakening (2026-11-30; their numbers live there)
 
 const enemyBodyRadius = (e) => Math.max(.28, Number(e?.bodyRadius) || .38); // combat.ts enemyBodyRadius, restated (a leaf)
 
@@ -466,6 +466,16 @@ export function fireKiShot(game, power, d) {
   game.artVisual?.(game.lastUpdateNow || 0, { x: dx, y: dy }, "ki-blast", A.poseMs);
   return s;
 }
+// The Ki Blast item's charged tiers (ki-blast.ts): a woven or orbiting blast bursts as the tap's shot does (its burst, stun and
+// knock, in the arts' flash pool), and the beam and the shockwave strike one foe at a time; both with the Ki Blast's own flag
+// (never Severed). `kiHittable`: the arts' own foe test.
+export const kiHittable = (e) => hittable(e);
+export function kiBurstAt(game, x, y, power, now) {
+  const K = weaponArtsState(game), A = WEAPON_ARTS.kiShot; if (!K.where && typeof game.orreryWhere === "function") K.where = game.orreryWhere();
+  let n = 0; game._kiHit = true; try { n = burst(game, x, y, A.burst, Math.max(0, Number(power) || 0), A.stun, A.knock, now); } finally { game._kiHit = false; }
+  flash(K, "ki", x, y, A.burst); return n;
+}
+export function kiStrike(game, e, power, now, stun, x, y, knock) { game._kiHit = true; try { return game.artBlow(e, Math.max(0, Number(power) || 0), now, stun, x, y, knock); } finally { game._kiHit = false; } }
 function launchJavelin(game) {
   const K = game.weaponArts, W = K.windup, A = WEAPON_ARTS.arts["cinder-javelin"], c = centre(game), s = shotSlot(K);
   W.on = false;

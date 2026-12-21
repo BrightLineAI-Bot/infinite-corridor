@@ -2,14 +2,14 @@
 // creator, rename, the progression switch), the setting rows, the Proving Ground's rows and the Threat Sigil's row. Options →
 // System's diagnostics, the probe and the Copy diagnostics text (renderSettings) stay in main.ts: they hold the probe's running
 // state and the release number the release checklist bumps in main.ts.
-import { threatStep, threatMax, THREAT_SIGIL } from "./game.js?v=r1349-10445198d3ae";
-import { startCards, PROGRESSION_MODES, START_KIT, switchText, switchProgression } from "./progression.js?v=r1349-10445198d3ae";
-import { WAYFARER_BODY, progressionMode, modeInfo } from "./journey-start.js?v=r1349-10445198d3ae";
-import { createExclusiveOperation, getActiveSlot, saveBlocked, flushSaves, setActiveSlot, commitNewJourneyTransition, renameJourney, listJourneySlots, journeySizeText, duplicateJourney, exportJourney, recoverJourney, deleteJourney, importJourney, readJourneyFile, previousJourney, restorePreviousJourney, sizeText, saveSettings } from "./persistence.js?v=r1349-10445198d3ae";
-import { provingGroundOptionRows } from "./proving-ground-handoff.js?v=r1349-10445198d3ae";
-import { tabRowHints, menuTabs, rememberMenuTab, markSection } from "./menu-shell.js?v=r1349-10445198d3ae";
-import { PAD_ACTIONS, PAD_PRESETS, PAD_STICK_SETTINGS, bindPadButton, clearPadBinding, normalizePadBindings, padButtonName } from "./input.js?v=r1349-10445198d3ae";
-// main.js?v=r1349-10445198d3ae's own names, and the other menus', bound once by main.ts (bindMenus), before any panel can open; all are
+import { threatStep, threatMax, THREAT_SIGIL } from "./game.js?v=r1357-b84d8f2c505d";
+import { startCards, PROGRESSION_MODES, START_KIT, switchText, switchProgression } from "./progression.js?v=r1357-b84d8f2c505d";
+import { WAYFARER_BODY, progressionMode, modeInfo } from "./journey-start.js?v=r1357-b84d8f2c505d";
+import { createExclusiveOperation, getActiveSlot, saveBlocked, flushSaves, setActiveSlot, commitNewJourneyTransition, renameJourney, listJourneySlots, journeySizeText, duplicateJourney, exportJourney, recoverJourney, deleteJourney, importJourney, readJourneyFile, previousJourney, restorePreviousJourney, sizeText, saveSettings } from "./persistence.js?v=r1357-b84d8f2c505d";
+import { provingGroundOptionRows } from "./proving-ground-handoff.js?v=r1357-b84d8f2c505d";
+import { tabRowHints, menuTabs, rememberMenuTab, markSection } from "./menu-shell.js?v=r1357-b84d8f2c505d";
+import { PAD_ACTIONS, PAD_PRESETS, PAD_STICK_SETTINGS, bindPadButton, clearPadBinding, normalizePadBindings, padButtonName } from "./input.js?v=r1357-b84d8f2c505d";
+// main.js?v=r1357-b84d8f2c505d's own names, and the other menus', bound once by main.ts (bindMenus), before any panel can open; all are
 // constants and functions that never change after load.
 let uiButton, ctl, $, optionsBody, save, game, settings, optionsPanel, pausePanel, applyPresentationSettings, setHudExpanded,
   persist, pauseForOverlay, resume, enterProvingGround, renderSettings, input;

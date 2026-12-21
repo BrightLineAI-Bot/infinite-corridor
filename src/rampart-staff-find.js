@@ -9,9 +9,10 @@
 // Phase 2 (the Skull Clamp): the Clamp gets its own find on its own key, at least `apart` sections from this one, and each find then
 // gives a lead toward the other while that one waits (leads.ts, a new rumour kind), as the Blade and the Injector do. `apart` is
 // recorded here so the Clamp's rule reads it.
-import { hashSeed } from './random.js?v=r1349-10445198d3ae';
-import { FIND_PLACE, reachableFindTile, settleFindSpot } from './landscape.js?v=r1349-10445198d3ae';
-import { ensureRampartStaff, RAMPART_ITEM } from './items.js?v=r1349-10445198d3ae';
+import { homePass, registerFindObject } from './relic-hunter.js?v=r1357-b84d8f2c505d'; // re-homing's pass-on (2026-12-21)
+import { hashSeed } from './random.js?v=r1357-b84d8f2c505d';
+import { FIND_PLACE, reachableFindTile, settleFindSpot } from './landscape.js?v=r1357-b84d8f2c505d';
+import { ensureRampartStaff, RAMPART_ITEM } from './items.js?v=r1357-b84d8f2c505d';
 
 export const RAMPART_FIND = Object.freeze({
   v: 1,
@@ -81,10 +82,10 @@ export const rampartWallObject = (find) => ({
 });
 export function layRampartFind(map, save, rx, ry, firstSeen) {
   if (!map?.tiles?.length) return null;
-  const find = chooseRampartFind(save); if (!find || find.rx !== rx || find.ry !== ry) return null;
+  const find = chooseRampartFind(save); if (!find || find.rx !== rx || find.ry !== ry || find.home?.in) return null; /* phase 2: one kept in a crossing is laid there (treasure-annex.ts) */
   if (!Number.isFinite(find.x)) {
     const at = firstSeen && !map.settlement ? openSpot(map, save.seed, rx, ry) : null;
-    if (!at) { chooseRampartFind(save, find.i + 1); return null; }
+    if (!at) { if (!homePass(save, find, 'rampartStaff')) chooseRampartFind(save, find.i + 1); return null; } /* a re-homed site passes on round its new place (relic-hunter.ts RELIC_LEADS.rehome) */
     find.x = at.x; find.y = at.y; find.place = FIND_PLACE.v;
   } else if (!(find.place >= FIND_PLACE.v)) settleFindSpot(map, find, openTiles(map));
   if (map.objects?.some((o) => o.kind === 'rampartWall')) return null;
@@ -108,3 +109,4 @@ export function openRampartWall(save, object, store) {
   find.state = 'opened'; state.unlocked = true;
   return { ok: true, first: true, item: staff, message: `The ${RAMPART_ITEM.name} is in your pack: its keeper's staff, iron-shod at both ends. Forge copies at Sela's forge for ${RAMPART_RECIPE.cinderIron} cinder iron and ${RAMPART_RECIPE.lumenDust} lumen dust.` };
 }
+registerFindObject('rampartStaff', rampartWallObject); // phase 2: a treasure annex may keep it (relic-hunter.ts RELIC_LEADS.rehome.annexShare)

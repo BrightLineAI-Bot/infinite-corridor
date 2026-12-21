@@ -18,7 +18,7 @@
 // This module is the data, the power, the pairing table and the save record: pure (it imports random.ts only). The runtime is
 // octopus-moves.ts, the game hooks octopus-hooks.ts, the shared rig octopus-rig.ts, the art octopus-render.ts and
 // close-view-beast-octopus.ts.
-import { hashSeed } from "./random.js?v=r1349-10445198d3ae";
+import { hashSeed } from "./random.js?v=r1357-b84d8f2c505d";
 
 export const OCTO_KIND = "greatOctopus";
 export const OCTO_NAME = "The Aeromantle";

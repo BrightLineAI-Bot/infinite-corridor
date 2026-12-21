@@ -32,17 +32,18 @@
 // tier) x the slash; let go in the perfect window x `perfectMul`. It spends the links, ends the fist chain, is a charged release
 // (Rapid Reload) and adds no Perfect Rhythm stacks.
 // FIND (NUNCHAKU_FIND) and forge (NUNCHAKU.recipe): the Driver's Whip's pattern, on its own versioned key.
-import { IRON_FISTS, BRAWLER, BRAWLER_ECHO, FIST_CALLOUT, fistBeatWindow, fistOnBeat } from "./brawler-spells.js?v=r1349-10445198d3ae";
-import { echoPlan, perfectLo, perfectHi } from "./glyphs.js?v=r1349-10445198d3ae";
-import { ARC_WAVE_SHAPE, arcWaveTouches } from "./tool-forms.js?v=r1349-10445198d3ae";
-import { FIELD_PASSIVES } from "./lattice-fields.js?v=r1349-10445198d3ae";
-import { artAnchored } from "./weapon-arts.js?v=r1349-10445198d3ae";
-import { unharmablePerson } from "./townsfolk.js?v=r1349-10445198d3ae";
-import { projectileDirection, nextEffectId } from "./tool-kit.js?v=r1349-10445198d3ae";
-import { stampAttackVisual } from "./action-motion.js?v=r1349-10445198d3ae";
-import { hashSeed } from "./random.js?v=r1349-10445198d3ae";
-import { FIND_PLACE, reachableFindTile, settleFindSpot } from "./landscape.js?v=r1349-10445198d3ae"; // where a find may stand (reachable ground)
-import { NUNCHAKU_ITEM, isNunchaku, ensureNunchaku, primaryProfile, weaponKey } from "./items.js?v=r1349-10445198d3ae";
+import { homePass, registerFindObject } from "./relic-hunter.js?v=r1357-b84d8f2c505d"; // re-homing's pass-on (2026-12-21)
+import { IRON_FISTS, BRAWLER, BRAWLER_ECHO, FIST_CALLOUT, fistBeatWindow, fistOnBeat } from "./brawler-spells.js?v=r1357-b84d8f2c505d";
+import { echoPlan, perfectLo, perfectHi } from "./glyphs.js?v=r1357-b84d8f2c505d";
+import { ARC_WAVE_SHAPE, arcWaveTouches } from "./tool-forms.js?v=r1357-b84d8f2c505d";
+import { FIELD_PASSIVES } from "./lattice-fields.js?v=r1357-b84d8f2c505d";
+import { artAnchored } from "./weapon-arts.js?v=r1357-b84d8f2c505d";
+import { unharmablePerson } from "./townsfolk.js?v=r1357-b84d8f2c505d";
+import { projectileDirection, nextEffectId } from "./tool-kit.js?v=r1357-b84d8f2c505d";
+import { stampAttackVisual } from "./action-motion.js?v=r1357-b84d8f2c505d";
+import { hashSeed } from "./random.js?v=r1357-b84d8f2c505d";
+import { FIND_PLACE, reachableFindTile, settleFindSpot } from "./landscape.js?v=r1357-b84d8f2c505d"; // where a find may stand (reachable ground)
+import { NUNCHAKU_ITEM, isNunchaku, ensureNunchaku, primaryProfile, weaponKey } from "./items.js?v=r1357-b84d8f2c505d";
 export { isNunchaku, ensureNunchaku }; // ensureNunchaku (save.nunchaku) lives in items.ts so types.ts imports no combat module
 // combat.ts enemyBodyRadius, restated: importing combat.ts here would close an import cycle through combat-visuals.ts and
 // monster-pack.ts (combat.ts reads PACK_FORMS as it loads). tests/nunchaku.test.ts pins the two equal.
@@ -382,10 +383,10 @@ export const nunchakuRackObject = (find) => ({ id: `nunchaku-rack:${find.rx},${f
 // record of this section before this load. A waiting site that is a town or has no open ground passes to the next candidate.
 export function layNunchakuFind(map, save, rx, ry, firstSeen) {
   if (!map?.tiles?.length) return null;
-  const f = chooseNunchakuFind(save); if (!f || f.rx !== rx || f.ry !== ry) return null;
+  const f = chooseNunchakuFind(save); if (!f || f.rx !== rx || f.ry !== ry || f.home?.in) return null; /* phase 2: one kept in a crossing is laid there (treasure-annex.ts) */
   if (!Number.isFinite(f.x)) {
     const at = firstSeen && !map.settlement ? openSpot(map, save.seed, rx, ry) : null;
-    if (!at) { chooseNunchakuFind(save, f.i + 1); return null; }
+    if (!at) { if (!homePass(save, f, "nunchaku")) chooseNunchakuFind(save, f.i + 1); return null; } /* a re-homed site passes on round its new place (relic-hunter.ts RELIC_LEADS.rehome) */
     f.x = at.x; f.y = at.y; f.place = FIND_PLACE.v;
   } else if (!(f.place >= FIND_PLACE.v)) settleFindSpot(map, f, openTiles(map)); // laid before FIND_PLACE.v 2: a waiting find in a walled pocket moves once to reachable ground
   if (map.objects?.some((o) => o.kind === NUNCHAKU_FIND.kind)) return null;
@@ -660,3 +661,4 @@ export function drawNunchakuRack(ctx, o, s, now = 0) {
     ctx.strokeStyle = C.wood; ctx.lineWidth = Math.max(2, s * .06); ctx.beginPath(); ctx.moveTo(cx - s * .1, cy - s * .6); ctx.lineTo(cx - s * .12, cy - s * .26); ctx.moveTo(cx + s * .1, cy - s * .6); ctx.lineTo(cx + s * .12, cy - s * .26); ctx.stroke(); }
   ctx.restore();
 }
+registerFindObject("nunchaku", nunchakuRackObject); // phase 2: a treasure annex may keep it (relic-hunter.ts RELIC_LEADS.rehome.annexShare)

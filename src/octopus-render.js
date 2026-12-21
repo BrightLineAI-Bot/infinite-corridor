@@ -8,9 +8,9 @@
 // clouds, the Array Pulse's rings, the amber laser (a thin aim line, then the beam), the Siphon Lance's jet, bursts.
 // Arms are drawn back to front with the body at its own depth. Reads only the pose contract; nothing allocated per frame beyond canvas
 // calls (one rig store a creature, made once; module scratch otherwise). Reduced motion: no wave, sway or flicker.
-import { OCTO } from "./great-octopus.js?v=r1349-10445198d3ae";
-import { octoHeading } from "./octopus-moves.js?v=r1349-10445198d3ae";
-import { octoJoints, createOctoStore, mantleRadii, OCTO_JOINTS, OJ, ARM_COUNT, ARM_POINTS, OCTO_ARMS, STORE, armJoint } from "./octopus-rig.js?v=r1349-10445198d3ae";
+import { OCTO } from "./great-octopus.js?v=r1357-b84d8f2c505d";
+import { octoHeading } from "./octopus-moves.js?v=r1357-b84d8f2c505d";
+import { octoJoints, createOctoStore, mantleRadii, OCTO_JOINTS, OJ, ARM_COUNT, ARM_POINTS, OCTO_ARMS, STORE, armJoint } from "./octopus-rig.js?v=r1357-b84d8f2c505d";
 
 const TAU = Math.PI * 2;
 export const OCTO_ART = Object.freeze({

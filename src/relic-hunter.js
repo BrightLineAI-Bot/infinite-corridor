@@ -31,7 +31,7 @@
 //            keeps that target even when another comes into range ("ANOTHER RELIC IN RANGE", with "Hunt this one instead").
 // It levels by use: every relic or site found while it is out gives experience (RELIC_HUNTER.xp); its levels (RELIC_HUNTER.levels)
 // widen its range and narrow its pointer (more directions, more distance bands).
-import { hashSeed } from "./random.js?v=r1349-10445198d3ae";
+import { hashSeed } from "./random.js?v=r1357-b84d8f2c505d";
 
 const f = Object.freeze;
 const plain = (v) => !!v && typeof v === "object" && !Array.isArray(v);
@@ -76,6 +76,33 @@ export const RELIC_LEADS = f({
   // gauge full for good).
   unique: f({ skip: f(["regionCache", "nimbus"]) }),
   refresh: f({ far: 24, after: 15, gain: 8 }),
+  // RE-HOMING (Tim, 2026-12-21: "you shouldn't be forced to go back to section one"). A relic a lead or a hunt would send her to,
+  // still waiting and never laid (no tile chosen: its section was never seen with it), that lies more than `reach` sections
+  // (Chebyshev) from her is moved, as the same record (its state and its one-time reward untouched; never a second site), to new
+  // ground round her: seeded rings of band 0 (`bands[0]`, most of the time) or band 1 (`bands[1]`, a share `farShare`), the first
+  // unexplored, unseen section with no town, no other waiting relic and room for a shrine, of the find's own region family
+  // (region-leads.ts REGION_CATALOGUE) where it has one (else any family), and never within a pair's `apart` (`pairs`) of its
+  // partner. One within `reach` stays where the world laid it (the traditional place). Its record keeps `home` { v, ox, oy, b, i,
+  // relaxed?, n, from } so a section that cannot host it passes it to its next candidate round the same place (never back toward
+  // the Refuge), and a reload gives the same site. `scan`: candidates looked at for the family before any family will do. `stale`:
+  // a live lead whose find lies this far from her, told `after` new sections ago, is re-homed round her (old journeys' leads that
+  // point home). save.relicHunt.rehome { v, n (moves made), charges (leads banked) } is set by ensureRelicHunt: every journey opts in
+  // once, finds already laid stay exactly where they are.
+  // `annexShare` (phase 2, Tim, 2026-12-21: "use the treasure annexes... we made them for a reason"): the share of re-homed
+  // once-a-world finds that go into a crossing nobody has entered, as the prize of a treasure annex forced on its first
+  // generation (game.ts generatePinnedDungeon); the rest go to open ground. Only finds whose module registers its object
+  // (registerFindObject) may; tiered finds stay in the open.
+  rehome: f({ v: 1, annexShare: .35, reach: 40, bands: f([f({ min: 6, max: 16 }), f({ min: 16, max: 40 })]), farShare: .3, scan: 1600, stale: 60, after: 15,
+    key: "relic-rehome:v1", pairs: f({ injectorCart: f(["trephiningBlade", 12]), trephiningBlade: f(["injectorCart", 12]), clampChair: f(["rampartStaff", 12]), rampartStaff: f(["clampChair", 12]) }) }),
+  // THE PICKER (Journal → Quests → Relic hunts): a full gauge while a lead stands is banked as a charge (at most `charges`); one
+  // charge, or a full gauge, lets her choose the relic the spider hunts next (it becomes the live lead and its focus).
+  pick: f({ charges: 3 }),
+  // SKINS (Tim, 2026-12-21: "we still need to have a reliable way to find them"): a hunted Wardrobe cache, kept in
+  // save.relicHunt.skins { v, n (caches made), finds: [{ t, rx, ry, state, rarity, home?, x?, y? }] } (at most `max`, opened ones
+  // dropped first), placed round her as a re-homed relic is (the same bands, `annexShare` of them in a crossing's annex). While any
+  // skin is unowned and none waits, the picker offers the next one; `share` of the gauge's leads name one. Each opens to one skin
+  // she does not own (cosmetics.ts cacheSkin, its site `hunt:<t>`), once.
+  skins: f({ v: 1, share: .2, max: 32, field: "skinCache", site: "a wardrobe cache", rarity: "rare", key: "skin-hunt:v1" }),
   title: "Relic lead identified",
   banner: "RELIC LEAD IDENTIFIED",
   name: "A relic lead",
@@ -147,11 +174,13 @@ export const RELIC_HUNTER = f({
   //                   steps a second. No hop and no tapping under Reduced Motion.
   // (2026-12-21) wait: its distance from her when no walkable way to the target is known (open sea all round a walker): close
   // at her side, facing the target, so it never leads her off safe ground.
-  station: f({ turn: 4, turnMax: 3.5, out: 6, share: .6, hold: .5, face: 7, faceMax: 6, linger: 1, moving: .25, wait: .3,
+  // (2026-12-21) laneSoft: seconds after a deferred lane answer comes (relic-hunter-run.ts relicLaneWarm) in which its bearing only
+  // eases to the new way, never snaps onto it.
+  station: f({ laneSoft: 1.5, turn: 4, turnMax: 3.5, out: 6, share: .6, hold: .5, face: 7, faceMax: 6, linger: 1, moving: .25, wait: .3,
     glance: f({ max: 3, delay: .8, hold: 1.2, turn: 1.6, arrive: .14, creep: .25, settle: 1.2, again: 20, fresh: 6 }),
     cue: f({ change: f({ hops: 1, len: .4, height: .14 }), near: f({ hops: 2, len: .5, height: .1 }), next: .6 }),
     excite: f({ tiles: 2.5, exit: 3.5, tap: 3 }) }),
-  notice: f({ gap: 4, seen: 24 }), // seconds between two notices; ids remembered per area (no notice twice)
+  notice: f({ gap: 4, seen: 96 }), // seconds between two notices; ids told remembered this session, across areas (no notice twice; 2026-12-21: was 24, per area)
   // ONE FOCUS (Tim, 2026-12-21: "it just hops around and doesn't take me anywhere"; "you should still be focusing on whatever
   // relic, one at a time"; "the spider has to show you how to get there, reliably"). It follows one significant relic, its focus,
   // kept in the save (spider.focus) until that relic is taken or stops waiting (a find that moves on is followed to its new
@@ -178,7 +207,9 @@ export const RELIC_HUNTER = f({
   //             crossing's own, kept by game.ts, so a crossing there later copies it.)
   //   lane      tiles either side of an exit lane seeded as the goal (game.ts crosses within 1.45 of it)
   //   near      within this many tiles of the target it points straight at it
-  focus: f({ nearby: f({ sections: 3, gap: 180, kept: 64 }), path: f({ cells: 4096, ahead: 10, lane: 1, drop: 2, dead: 32, deadSay: 6, rejoin: 4, seaKeep: 256, seaPending: 4, seaWait: 1.5, solid: f(["watcherTomb", "shrine", "checkpoint", "ruinMarker", "chest", "cache"]) }), near: 1.5, idText: 120,
+  // `reach` (2026-12-21, steady spider): the sections round her within which it chooses a focus nothing named; past it, with no
+  // lead, pin or hunt, it rides on her shoulder.
+  focus: f({ reach: 40, nearby: f({ sections: 3, gap: 180, kept: 64 }), path: f({ cells: 4096, ahead: 10, lane: 1, drop: 2, dead: 32, deadSay: 6, rejoin: 4, seaKeep: 256, seaPending: 4, seaWait: 1.5, solid: f(["watcherTomb", "shrine", "checkpoint", "ruinMarker", "chest", "cache"]), stuck: 6, bans: 8 }), near: 1.5, idText: 120, // (2026-12-21) path.stuck: looks she pushes on one tile before the step it leads onto is left out of the way (at most path.bans a map)
     turn: (name, way, d) => `The Relic Hunter fixes on ${name}: ${way}${d > 0 ? `, about ${d} section${d === 1 ? "" : "s"} off` : ", in this section"}.`,
     nearbyText: (hint, focus) => `Another relic stirs nearby: ${hint}. Your hunt stays on ${focus}.`,
     water: (name) => `The Relic Hunter looks out over open water: the way to ${name} lies across the sea. A skiff or a swim will carry you.` }),
@@ -234,6 +265,43 @@ registerRelicSource({ field: "injectorCart", from: "trephiningBlade", one: "inje
 registerRelicSource({ field: "rampartStaff", site: "a fallen watch-wall", noLead: true });
 registerRelicSource({ field: "clampChair", from: "rampartStaff", one: "clampFind", site: "a trepanner's chair", noLead: true });
 
+// Re-homing's hooks (RELIC_LEADS.rehome): region-leads.ts installs `move` (re-home a find round a place) and `pass` (a re-homed
+// find whose section cannot host it goes to its next candidate round the same place), so the find modules reach them through
+// this light module. `homePass` is what every find's layer calls before its own pass-on toward the Refuge's rings.
+const HOME = { move: null, pass: null };
+export function installRehome(h) { Object.assign(HOME, h); }
+export const rehomeOn = (save) => Number(save?.relicHunt?.rehome?.v) >= 1;
+export const laidFind = (q) => Number.isFinite(q?.x) && Number.isFinite(q?.y);
+export function homePass(save, f, field, t = -1) { return !!(plain(f?.home) && typeof HOME.pass === "function" && HOME.pass(save, f, field, t) === true); }
+// Re-homes find `field` (tier `t`, -1 one a world) round (ox, oy): { q, moved } (moved false: it stays, within reach) or null.
+export function rehomeRelic(save, field, t, ox, oy) { return typeof HOME.move === "function" ? HOME.move(save, field, t, ox, oy) : null; }
+// Phase 2 (annexes): each once-a-world find's module registers how its object is made from its record (the same object it lays in
+// the open world), so a treasure annex's dais can hold it; the game's own interact opens it, once, from the record.
+const FIND_OBJECTS = new Map();
+export function registerFindObject(field, make) { if (typeof field === "string" && typeof make === "function" && !FIND_OBJECTS.has(field)) FIND_OBJECTS.set(field, make); }
+export const findObjectFor = (field) => FIND_OBJECTS.get(field) || null;
+// Whether a crossing was never entered nor generated (a crossing seen from outside keeps only a `discovered` history): only such a
+// one may keep a relic (its inside is generated, and the annex planned, on its first entry).
+export function crossingUntouched(save, id) {
+  const h = save?.consequences?.dungeons?.[id];
+  return !save?.session?.areas?.[id] && (!plain(h) || (!(Number(h.visits) > 0) && h.generatorVersion === undefined && h.treasureAnnex === undefined && h.turningAnnex === undefined));
+}
+// A record kept inside a crossing (its `home.in`, a crossing id), or null.
+export const annexHome = (q) => (plain(q?.home) && typeof q.home.in === "string" && q.home.in ? q.home.in : null);
+// The waiting record whose annex is this crossing: { field, t, q } or null. Bounded by the records.
+export function annexRelicFor(save, id) {
+  let hit = null; eachFind(save, (R, q, t) => { if (!waiting(q) || annexHome(q) !== id || !FIND_OBJECTS.has(R.field)) return; hit = { field: R.field, t: R.tiered ? t : -1, q }; return true; }); return hit;
+}
+// Where the spider walks her inside a relic's annex crossing (map.treasureAnnex, save.treasureAnnexes): the threshold (or the eye
+// wall) while it sleeps, then each lamp not yet lit, in its order, then the relic on the dais. { x, y, step } or null.
+export function annexStep(save, map, q) {
+  const plan = map?.treasureAnnex; if (!plan || plan.id !== annexHome(q)) return null;
+  const site = save?.treasureAnnexes?.sites?.[plan.id], stage = site?.stage || "sealed";
+  if (stage === "sealed") return plan.entry === "eye" ? { x: plan.door.x, y: plan.door.y, step: "wall" } : { x: plan.threshold.x, y: plan.threshold.y, step: "threshold" };
+  if (stage === "woken" && plan.lamps?.length) { const lit = new Set(site.lit || []); let best = null; for (const l of plan.lamps) if (!lit.has(l.id) && (!best || l.order < best.order)) best = l; if (best) return { x: best.x, y: best.y, step: "lamp" }; }
+  return { x: Number.isFinite(q.x) ? q.x : plan.altar.x, y: Number.isFinite(q.y) ? q.y : plan.altar.y, step: "altar" };
+}
+
 // ---------------------------------------------------------------- the save: save.relicHunt (additive at schema 14)
 //   v        1
 //   drought  { hw: the most relic-class finds ever counted opened, mark: explored sections when that count last rose }
@@ -279,7 +347,25 @@ export function ensureRelicHunt(save, from = undefined) {
   if (s.focus !== undefined) { const fo = normalLock(s.focus); if (fo) sp.focus = fo; else delete sp.focus; }
   if (s.noted !== undefined) { const n = idList(s.noted, RELIC_HUNTER.focus.nearby.kept); if (n.length) sp.noted = n; else delete sp.noted; }
   if (s.notedAt !== undefined) { const t = Number(s.notedAt); if (Number.isFinite(t) && t >= 0) sp.notedAt = t; else delete sp.notedAt; }
+  // re-homing and the picker's charges (RELIC_LEADS.rehome, .pick): every journey opts in once (additive; unknown fields kept)
+  const rh = plain(raw.rehome) ? raw.rehome : {};
+  save.relicHunt.rehome = { ...rh, v: RELIC_LEADS.rehome.v, n: whole(rh.n), charges: Math.min(RELIC_LEADS.pick.charges, whole(rh.charges)) };
+  // hunted skin caches (RELIC_LEADS.skins): every journey gets the source once; junk rows dropped, unknown fields kept
+  const sk = plain(raw.skins) ? raw.skins : {}, K = RELIC_LEADS.skins;
+  let finds = (Array.isArray(sk.finds) ? sk.finds : []).filter((q) => plain(q) && int(q.t) && q.t >= 0 && int(q.rx) && int(q.ry) && (q.state === "waiting" || q.state === "opened")).map((q) => ({ ...q }));
+  finds = trimSkinHunts(finds, K.max);
+  save.relicHunt.skins = { ...sk, v: K.v, n: Math.max(whole(sk.n), ...finds.map((q) => q.t + 1)), finds };
   return save.relicHunt;
+}
+// Trims hunted skin caches past `max` (RELIC_LEADS.skins.max): the oldest opened first, then the oldest waiting. An opened cache an
+// annex kept (its `home.in`) is never dropped: its annex's history names it (annexRelic), and without it the dais would fall back
+// to an altar that pays (2026-12-21 review). Those are few (one a skin at most), so the list stays bounded.
+export const keptSkinHunt = (q) => q?.state === "opened" && !!annexHome(q);
+export function trimSkinHunts(finds, max) {
+  if (finds.length <= max) return finds; let over = finds.length - max; const drop = new Set();
+  for (const q of finds) { if (!over) break; if (q.state === "opened" && !keptSkinHunt(q)) { drop.add(q); over--; } }
+  for (const q of finds) { if (!over) break; if (!drop.has(q) && !keptSkinHunt(q)) { drop.add(q); over--; } }
+  return drop.size ? finds.filter((q) => !drop.has(q)) : finds;
 }
 const record = (save) => (plain(save?.relicHunt) && save.relicHunt.v === RELIC_SAVE.v && plain(save.relicHunt.spider) && plain(save.relicHunt.drought) && plain(save.relicHunt.leads) ? save.relicHunt : ensureRelicHunt(save));
 
@@ -327,6 +413,12 @@ export const RELIC_WORDS = f({
   tier: (site, way, d) => `You have climbed past the tier that laid ${site} for you, and it still waits ${way}, about ${secs(d)} off.`,
   reliquary: (way, d) => d > 0 ? `A reliquary you won still waits unopened, ${way}, about ${secs(d)} off.` : "A reliquary you won still waits unopened where you left it.",
   unique: (site, way, d) => `The Relic Hunter's lens settles: ${site}, ${way}, about ${secs(d)} off. Something that is in the world once waits there.`,
+  within: "within a crossing",
+  skin: (site, way, d) => `The Relic Hunter's lens catches a glint of lacquer and dyed cloth: ${site}, ${way}, about ${secs(d)} off.`, // phase 2: a relic kept as a treasure annex's prize
+  rehomed: (site, way, d) => `The Relic Hunter's lens wavers and settles somewhere new: ${site}, ${way}, about ${secs(d)} off.`,
+  picked: (site, way, d) => d > 0 ? `The Relic Hunter takes up the hunt: ${site}, ${way}, about ${secs(d)} off.` : `The Relic Hunter takes up the hunt: ${site}, in this section.`,
+  pickSame: "The Relic Hunter is already on that trail.",
+  pickWait: (gauge) => `The Relic Hunter needs a full triangulation to take up a new hunt (${gauge}%).`,
   retarget: (site, way, d) => `The Relic Hunter turns from the old trail: ${site} is nearer, ${way}, about ${secs(d)} off.`,
   detail: (site, way, d) => d > 0 ? `${site} · ${way} · about ${secs(d)}` : site,
 });
@@ -356,20 +448,23 @@ export const relicDrySince = (save) => Math.max(0, exploredCount(save) - (Number
 // Tracker leads first (a deed done), then the drought. Pure apart from what it returns: relicLeadTold records it.
 // Region Leads (2026-12-11): the drought is superseded by the triangulation gauge (region-leads.ts); the game asks with
 // { drought: false }, so only the tracker leads are told from here. Records registered `noLead` are never a tracker or drought target.
-export function relicLeadDue(save, rx, ry, tier = 0, live = false, here = "", { drought = true, unique = false } = {}) {
+// `reach` (re-homing, RELIC_LEADS.rehome): the unique lead names only a find within that many sections (null otherwise: the caller
+// re-homes one, or the gauge lays a region cache), and a tracker passes over a find farther than that which was already laid
+// (one never laid it may name: the caller re-homes it round her).
+export function relicLeadDue(save, rx, ry, tier = 0, live = false, here = "", { drought = true, unique = false, reach = 0 } = {}) {
   const R = record(save); if (!R || live) return null;
   const n = exploredCount(save), gapped = n - R.leads.at < RELIC_LEADS.gap; // 2026-12-21: only the drought waits for the gap
   let best = null, bd = Infinity;
   if (unique) { // the gauge's lead: the nearest once-a-world find still waiting, at any distance (RELIC_LEADS.unique)
     eachFind(save, (Rr, q) => { if (Rr.tiered || RELIC_LEADS.unique.skip.includes(Rr.field) || !waiting(q)) return; const d = cheb(q.rx - rx, q.ry - ry); if (d < bd) { bd = d; best = { cause: "unique", R: Rr, q, t: -1, d }; } });
-    if (!best) return null;
-    const { R: Rr, q, d } = best, way = wayWords(q.rx - rx, q.ry - ry);
-    return { id: `relic:${Rr.field}:w`, kind: "relic", cause: "unique", field: Rr.field, text: RELIC_WORDS.unique(Rr.site, way, d), detail: RELIC_WORDS.detail(Rr.site, way, d), rx: q.rx, ry: q.ry, name: RELIC_LEADS.name };
+    if (!best || (reach > 0 && best.d > reach)) return null;
+    const { R: Rr, q, d } = best, way = wayWords(q.rx - rx, q.ry - ry), site = annexHome(q) ? `${Rr.site} ${RELIC_WORDS.within}` : Rr.site;
+    return { id: `relic:${Rr.field}:w`, kind: "relic", cause: "unique", field: Rr.field, text: RELIC_WORDS.unique(site, way, d), detail: RELIC_WORDS.detail(site, way, d), rx: q.rx, ry: q.ry, name: RELIC_LEADS.name };
   }
   // tracker (a): an Infinite tier passed whose own finds still wait (the lowest tier first, then the nearest)
   eachFind(save, (Rr, q, t) => {
     if (!Rr.tiered || Rr.noLead || !waiting(q) || t > tier - RELIC_LEADS.tierBehind) return;
-    const d = cheb(q.rx - rx, q.ry - ry), key = t * 1e4 + d; if (key < bd) { bd = key; best = { cause: "tier", R: Rr, q, t, d }; }
+    const d = cheb(q.rx - rx, q.ry - ry); if (reach > 0 && d > reach && laidFind(q)) return; const key = t * 1e4 + d; if (key < bd) { bd = key; best = { cause: "tier", R: Rr, q, t, d }; }
   });
   // tracker (b): a reliquary won and left unopened in another place
   if (!best) { const sites = save?.feats?.reliquary?.sites; if (plain(sites)) for (const k of Object.keys(sites).sort()) { const r = sites[k]; if (r?.state !== "waiting" || r.area === here) continue; const at = areaSection(r.area), d = at ? cheb(at.rx - rx, at.ry - ry) : 0; if (d < bd) { bd = d; best = { cause: "reliquary", site: k, at, d }; } } }
@@ -487,7 +582,7 @@ const SKIN_SITE = /^world:(-?\d+),(-?\d+)$/;
 // waiting, each skin's open-world cache waiting, each reliquary won and left. Bounded by the records. fn returning true stops it.
 export function eachSite(save, fn) {
   let stop = false;
-  eachFind(save, (R, q, t) => { if (!waiting(q)) return; if (fn(R.field, R.tiered ? t : -1, "", q.rx, q.ry, Number.isFinite(q.x) ? q.x : NaN, Number.isFinite(q.y) ? q.y : NaN, R.site, "relic") === true) return (stop = true); });
+  eachFind(save, (R, q, t) => { if (!waiting(q)) return; const inside = !!annexHome(q); if (fn(R.field, R.tiered ? t : -1, "", q.rx, q.ry, !inside && Number.isFinite(q.x) ? q.x : NaN, !inside && Number.isFinite(q.y) ? q.y : NaN, inside ? `${R.site} ${RELIC_WORDS.within}` : R.site, "relic") === true) return (stop = true); });
   if (stop) return;
   const caches = save?.wayfarer?.cosmetics?.caches; if (plain(caches)) for (const k in caches) { const r = caches[k], m = r?.state === "waiting" ? SKIN_SITE.exec(k) : null; if (m && fn(SIG.skins, -1, k, Number(m[1]), Number(m[2]), Number.isFinite(r.x) ? r.x : NaN, Number.isFinite(r.y) ? r.y : NaN, "a Wardrobe cache", "unique") === true) return; }
   const sites = save?.feats?.reliquary?.sites; if (plain(sites)) for (const k in sites) { const r = sites[k]; if (r?.state !== "waiting") continue; const at = areaSection(r.area); if (at && fn(SIG.reliquary, -1, k, at.rx, at.ry, NaN, NaN, "a reliquary", "relic") === true) return; }
@@ -500,13 +595,15 @@ const placeKey = (rx, ry, x, y, crx, cry, px, py, W) => cheb(rx - crx, ry - cry)
 // first) where a relic waits, else the nearest relic waiting anywhere: a record's site, or (in the open world, `S` the senses
 // with the loaded area's pool, `areaKey` its id) a significant object of this section that no record places. Returns a
 // lock-shaped record (never saved here) or null. Not in the open world, sites are ranked by section alone.
-export function chooseFocus(save, crx, cry, px = 16, py = 16, W = 32, prefer = null, S = null, areaKey = "", open = true, skip = null) {
+// `reach` (sections, 0: any): the nearest relic waiting anywhere is taken only within it (RELIC_HUNTER.focus.reach), so a Wayfarer
+// far out is not led back toward the Refuge by a relic nothing named; a place in `prefer` (a pin, a lead) is always taken.
+export function chooseFocus(save, crx, cry, px = 16, py = 16, W = 32, prefer = null, S = null, areaKey = "", open = true, skip = null, reach = 0) {
   if (Array.isArray(prefer)) for (const p of prefer) {
     let got = null; eachSite(save, (field, t, site, rx, ry, x, y, name, cls) => { if (rx === p.rx && ry === p.ry) { got = siteLock(field, t, site, rx, ry, name, cls); return true; } });
     if (got) return got;
   }
   let best = null, bk = Infinity;
-  eachSite(save, (field, t, site, rx, ry, x, y, name, cls) => { if (skip?.includes(field)) return; const k = open ? placeKey(rx, ry, x, y, crx, cry, px, py, W) : cheb(rx - crx, ry - cry); if (k < bk) { bk = k; best = siteLock(field, t, site, rx, ry, name, cls); } });
+  eachSite(save, (field, t, site, rx, ry, x, y, name, cls) => { if (skip?.includes(field) || (reach > 0 && cheb(rx - crx, ry - cry) > reach)) return; const k = open ? placeKey(rx, ry, x, y, crx, cry, px, py, W) : cheb(rx - crx, ry - cry); if (k < bk) { bk = k; best = siteLock(field, t, site, rx, ry, name, cls); } });
   if (open && S) for (let i = 0; i < S.n; i++) { const e = S.pool[i]; if (!e.alive) continue; const k = Math.hypot(e.x - px, e.y - py); if (k < bk) { bk = k; best = lockFor(e, areaKey); } } // a site's own object stands where its record says: the record (found first) is kept
   return best;
 }
@@ -533,13 +630,13 @@ export function senseRelic(S, save, map, area, areaKey, rx, ry, px, py, fx, fy, 
     if (S.map === map && S.area === areaKey) for (let i = 0; i < S.n; i++) { const e = S.pool[i]; if (e.alive && !entryAlive(S, e, map) && Math.hypot(e.x - px, e.y - py) <= RELIC_HUNTER.found) found.push(snap(e)); }
     gatherRelicSites(S, map, areaKey);
   } else for (let i = 0; i < S.n; i++) { const e = S.pool[i]; if (!e.alive) continue; if (!entryAlive(S, e, map)) { e.alive = false; if (Math.hypot(e.x - px, e.y - py) <= RELIC_HUNTER.found) found.push(snap(e)); } }
-  if (S.seenArea !== areaKey) { S.seen.length = 0; S.seenArea = areaKey; }
+  S.seenArea = areaKey; // (2026-12-21) the told list is kept for the session across areas (its ids carry their area), so re-entering one does not tell its relics again
   const poolBy = (id) => { for (let i = 0; i < S.n; i++) { const e = S.pool[i]; if (e.alive && e.id === id) return e; } return null; };
   // the hunt she locked
   const lock = sp.lock; let target = null;
   if (lock) {
     if (lock.src === "object") { if (lock.area === areaKey) target = poolBy(lock.id); }
-    else if (area === "overworld") { const q = siteRecord(save, lock); if (q && lock.rx === siteRx(lock, q) && lock.ry === siteRy(lock, q)) target = siteEntry(S, 0, lock, q, rx, ry, W); }
+    else { const q = siteRecord(save, lock); if (q && lock.rx === siteRx(lock, q) && lock.ry === siteRy(lock, q)) target = findTarget(S, save, map, area, lock, q, rx, ry, W); }
   }
   S.lockHit = !!target;
   // its focus: kept while its relic waits (a find that moved on is followed), chosen when it has none
@@ -550,9 +647,15 @@ export function senseRelic(S, save, map, area, areaKey, rx, ry, px, py, fx, fy, 
       if (!q) { if (siteTaken(save, fo)) R0.taken = fo; delete sp.focus; fo = null; }
       else if (siteRx(fo, q) !== fo.rx || siteRy(fo, q) !== fo.ry) { fo = sp.focus = { ...fo, rx: siteRx(fo, q), ry: siteRy(fo, q) }; }
     } else if (fo && fo.src === "object" && (fo.area !== areaKey || !poolBy(fo.id))) { if (fo.area === areaKey && found.some((q) => q.id === fo.id)) R0.taken = fo; delete sp.focus; fo = null; } // an object's focus holds in its own area while it holds something
-    if (!fo) { const c = chooseFocus(save, rx, ry, px, py, W, typeof prefer === "function" ? prefer() : prefer, S, areaKey, area === "overworld"); if (c) { fo = sp.focus = normalLock(c); R0.turned = fo; } }
+    // (2026-12-21, steady spider) a focus nothing named (chosen as the nearest: `by` "auto", or a focus saved before `by`) that is
+    // now beyond RELIC_HUNTER.focus.reach of her is let go, unless a pin or a live lead names its place; a lead's or a pick's stays
+    if (fo && fo.src === "find" && fo.by !== "lead" && fo.by !== "pick" && cheb(fo.rx - rx, fo.ry - ry) > RELIC_HUNTER.focus.reach) {
+      const P = typeof prefer === "function" ? prefer() : prefer;
+      if (Array.isArray(P) && P.some((p) => p.rx === fo.rx && p.ry === fo.ry)) fo = sp.focus = { ...fo, by: "lead" }; else { delete sp.focus; fo = null; }
+    }
+    if (!fo) { const c = chooseFocus(save, rx, ry, px, py, W, typeof prefer === "function" ? prefer() : prefer, S, areaKey, area === "overworld", null, RELIC_HUNTER.focus.reach); if (c) { fo = sp.focus = normalLock({ ...c, by: "auto" }); R0.turned = fo; } }
     if (fo) {
-      if (fo.src === "find" && area === "overworld") { const q = siteRecord(save, fo); if (q) target = siteEntry(S, 0, fo, q, rx, ry, W); }
+      if (fo.src === "find") { const q = siteRecord(save, fo); if (q) target = findTarget(S, save, map, area, fo, q, rx, ry, W); }
       else if (fo.src === "object" && fo.area === areaKey) target = poolBy(fo.id);
     }
   }
@@ -593,6 +696,18 @@ function siteEntry(S, slot, L, q, rx, ry, W) {
   e.src = "find"; e.o = q; e.cls = L.cls || "relic"; e.field = L.field; e.t = int(L.t) ? L.t : -1; e.site = L.site || ""; e.rx = qrx; e.ry = qry; e.name = L.name; e.alive = true; e.near = false;
   const x = rel ? NaN : q.x, y = rel ? NaN : q.y; e.x = (qrx - rx) * W + (Number.isFinite(x) ? x : W / 2); e.y = (qry - ry) * W + (Number.isFinite(y) ? y : W / 2);
   e.id = L.id || siteId(L.field, e.t, e.site); if (skin) e.cls = "unique"; return e;
+}
+// A record's target here: in the open world its site (a relic kept in a crossing: that crossing's door, when this section holds it;
+// else the section's middle); inside the crossing that keeps it, the annex's next step (annexStep); anywhere else none.
+function findTarget(S, save, map, area, L, q, rx, ry, W) {
+  const inside = annexHome(q);
+  if (area === "overworld") {
+    const e = siteEntry(S, 0, L, q, rx, ry, W); if (!inside) return e;
+    const door = siteRx(L, q) === rx && siteRy(L, q) === ry && Array.isArray(map?.objects) ? map.objects.find((o) => o.id === q.home.door) : null;
+    e.x = (e.rx - rx) * W + (door ? door.x : W / 2); e.y = (e.ry - ry) * W + (door ? door.y : W / 2); return e;
+  }
+  const step = inside ? annexStep(save, map, q) : null; if (!step) return null;
+  const e = siteEntry(S, 0, L, q, rx, ry, W); e.x = step.x; e.y = step.y; e.rx = rx; e.ry = ry; return e;
 }
 const snap = (e) => ({ id: e.id, src: e.src, cls: e.cls, name: e.name, x: e.x, y: e.y, field: e.field, t: e.t });
 // The lock for an entry (what the save keeps).

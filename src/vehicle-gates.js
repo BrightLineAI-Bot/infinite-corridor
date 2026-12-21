@@ -4,13 +4,13 @@
 // you've beaten either the void Walker or... the listener"; "you can't go underwater with a submersible until... infinite
 // tier 3, and... to unlock underwater travel... you have to have beaten the void Walker and... the listener at least once";
 // "infinite tier 3 and beyond... after you've unlocked the second gate with the listener... take the submersible on land";
-// "whenever you have unlocked the... fourth or fifth gate... a drone". Gates are the Gate's climbs (far-array.ts; release 704:
+// "whenever you have unlocked the... fourth or fifth gate... a drone" (2026-12-21: "six listener kills get you the drone": from the fourth Gate reached). Gates are the Gate's climbs (far-array.ts; release 704:
 // the Gate at tier g climbs after g more Listener kills, so the second Gate opens on the third kill). Pure rules; boats.ts, diving.ts and game.ts ask these.
-import { apertureTier } from "./world.js?v=r1349-10445198d3ae";
-import { listenerKills } from "./stages.js?v=r1349-10445198d3ae";
-import { ROBOT_GATE } from "./crater-gate.js?v=r1349-10445198d3ae"; // the robot's gate, shared with the Canyon craters and Shale's quest (2026-11-30)
+import { apertureTier } from "./world.js?v=r1357-b84d8f2c505d";
+import { listenerKills } from "./stages.js?v=r1357-b84d8f2c505d";
+import { ROBOT_GATE } from "./crater-gate.js?v=r1357-b84d8f2c505d"; // the robot's gate, shared with the Canyon craters and Shale's quest (2026-11-30)
 
-export const VEHICLE_GATES = { diveTier: 12, subTier: 12, underwaterTier: 13, mechTier: ROBOT_GATE.tier, mechGates: ROBOT_GATE.gates, droneGates: 4 }; // Gates opened (far-array.ts: the Gate at tier g climbs after g more Listener kills)
+export const VEHICLE_GATES = { diveTier: 12, subTier: 12, underwaterTier: 13, mechTier: ROBOT_GATE.tier, mechGates: ROBOT_GATE.gates, droneGates: 3 }; // Gates opened (far-array.ts: the Gate at tier g climbs after g more Listener kills)
 const TIER_NAMES = { 12: "Infinite II", 13: "Infinite III" };
 const tierOf = (save) => apertureTier(save?.perception?.aperture || 0);
 const walkerSlain = (save) => (Number(save?.worldBeasts?.voidWalker?.slain) || 0) > 0;
@@ -36,7 +36,7 @@ export function mechGate(save) {
 }
 export function droneGate(save) {
   const ok = gatesOpened(save) >= VEHICLE_GATES.droneGates;
-  return { ok, why: ok ? "" : `A drone answers once the fourth Gate is unlocked (${Math.min(gatesOpened(save), VEHICLE_GATES.droneGates)}/${VEHICLE_GATES.droneGates} Gates opened).` };
+  return { ok, why: ok ? "" : `A drone answers once you reach the fourth Gate (${Math.min(gatesOpened(save), VEHICLE_GATES.droneGates)}/${VEHICLE_GATES.droneGates} Gates opened).` };
 }
 
 // The robot ashore (release 317; Tim: "take the submersible... on land... walk around... boost over chasms... higher defenses...

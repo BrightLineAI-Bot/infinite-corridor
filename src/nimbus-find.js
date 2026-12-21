@@ -16,14 +16,14 @@
 //
 // VERSION 1 (release 1328): one fixed site, 24 to 38 sections out, chosen at load. A 1328 site already laid (seen) is kept where it
 // is, and its lead is told; one never laid (never seen) is dropped by nimbus.ts ensureNimbus, and the lead places a new one.
-import { hashSeed } from "./random.js?v=r1349-10445198d3ae";
-import { FIND_PLACE, reachableFindTile, settleFindSpot } from "./landscape.js?v=r1349-10445198d3ae";
-import { guideHostable } from "./waymark-guides.js?v=r1349-10445198d3ae";
-import { townAt } from "./hometowns.js?v=r1349-10445198d3ae";
-import { ensureNimbus, NIMBUS, nimbusOwned, nimbusHandOver } from "./nimbus.js?v=r1349-10445198d3ae";
-import { recordRumour, rumourZone } from "./leads.js?v=r1349-10445198d3ae";
-import { huntLock } from "./relic-hunter.js?v=r1349-10445198d3ae";
-import { setCompassChoice } from "./types.js?v=r1349-10445198d3ae";
+import { hashSeed } from "./random.js?v=r1357-b84d8f2c505d";
+import { FIND_PLACE, reachableFindTile, settleFindSpot } from "./landscape.js?v=r1357-b84d8f2c505d";
+import { guideHostable } from "./waymark-guides.js?v=r1357-b84d8f2c505d";
+import { townAt } from "./hometowns.js?v=r1357-b84d8f2c505d";
+import { ensureNimbus, NIMBUS, nimbusOwned, nimbusHandOver } from "./nimbus.js?v=r1357-b84d8f2c505d";
+import { recordRumour, rumourZone } from "./leads.js?v=r1357-b84d8f2c505d";
+import { huntLock, homePass } from "./relic-hunter.js?v=r1357-b84d8f2c505d"; // re-homing's pass-on (2026-12-21 review)
+import { setCompassChoice } from "./types.js?v=r1357-b84d8f2c505d";
 
 export const NIMBUS_FIND = Object.freeze({
   v: 2,
@@ -119,7 +119,7 @@ export function layNimbusFind(map, save, rx, ry, firstSeen) {
   const find = chooseNimbusFind(save); if (!find || find.rx !== rx || find.ry !== ry) return null;
   if (!Number.isFinite(find.x)) {
     const at = firstSeen && !map.settlement ? openSpot(map, save.seed, find) : null;
-    if (!at) { passOn(save, find); return null; }
+    if (!at) { if (!homePass(save, find, "nimbus")) passOn(save, find); return null; } /* a re-homed site passes on round its new place (relic-hunter.ts RELIC_LEADS.rehome), as every find's does */
     find.x = at.x; find.y = at.y; find.place = FIND_PLACE.v;
   } else if (!(find.place >= FIND_PLACE.v)) settleFindSpot(map, find, openTiles(map));
   if (map.objects?.some((o) => o.kind === "nimbusRest" || o.kind === "nimbusRestEmpty")) return null;

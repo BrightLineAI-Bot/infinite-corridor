@@ -8,15 +8,15 @@
 // and re-exports AERIAL and RIFT_FLASH. This module never imports game.ts and holds no state: `riftAim`, `riftPress`,
 // `riftAimMark`, `riftFlashAt`, `_riftArm`, `_riftTarget`, `_riftAhead`, `castAction`, `aerialCasts`, `fall` and `glide` stay
 // on the Game. game.ts locals reach it as Game methods: armorBonus (armorGlyphBonus), tesseractHarm.
-import { mireUnder, mirePress } from "./beast-passive-run.js?v=r1349-10445198d3ae"; // Mire Walk (Tim, 2026-12-12)
-import { ACTION_MOTION } from "./action-motion.js?v=r1349-10445198d3ae";
-import { ALT_PASSIVES, makeRoomForSkill, RIFT_AIM, RIFT_AIM_PLAY, aerialChargesNow, aerialStepBlocked, altChosen, riftAimResolve, riftStep, riftStepAimed, riftStepReady, skillDurationScale } from "./constellation.js?v=r1349-10445198d3ae";
-import { APERTURE_SKILLS, skillRank } from "./items.js?v=r1349-10445198d3ae";
-import { CASTABLES, SLOT_ACTIONS, availableCastables, pairingMods, slotLabel, slotTool, slotted, toggleLantern } from "./spell-slots.js?v=r1349-10445198d3ae";
-import { closeViewAimYaw } from "./close-view.js?v=r1349-10445198d3ae";
-import { edgeArm } from "./hit-cast-passives.js?v=r1349-10445198d3ae";
-import { skillGlyphMods } from "./glyphs.js?v=r1349-10445198d3ae";
-import { tileLiftScale } from "./landscape.js?v=r1349-10445198d3ae";
+import { mireUnder, mirePress } from "./beast-passive-run.js?v=r1357-b84d8f2c505d"; // Mire Walk (Tim, 2026-12-12)
+import { ACTION_MOTION } from "./action-motion.js?v=r1357-b84d8f2c505d";
+import { ALT_PASSIVES, makeRoomForSkill, RIFT_AIM, RIFT_AIM_PLAY, aerialChargesNow, aerialStepBlocked, altChosen, riftAimResolve, riftStep, riftStepAimed, riftStepReady, skillDurationScale } from "./constellation.js?v=r1357-b84d8f2c505d";
+import { APERTURE_SKILLS, skillRank } from "./items.js?v=r1357-b84d8f2c505d";
+import { CASTABLES, SLOT_ACTIONS, availableCastables, pairingMods, slotLabel, slotTool, slotted, toggleLantern } from "./spell-slots.js?v=r1357-b84d8f2c505d";
+import { closeViewAimYaw } from "./close-view.js?v=r1357-b84d8f2c505d";
+import { edgeArm } from "./hit-cast-passives.js?v=r1357-b84d8f2c505d";
+import { skillGlyphMods } from "./glyphs.js?v=r1357-b84d8f2c505d";
+import { tileLiftScale } from "./landscape.js?v=r1357-b84d8f2c505d";
 
 export const RIFT_FLASH = .6; // release 519: seconds an instant Rift Step lights its button
 // Aerial Step (moved from game.ts, where the fall code reads it): its two messages.
@@ -84,7 +84,9 @@ export function riftAimAhead(game) {
 // ring, then a tap on the world picks the point: placeRiftAim). A press already let go (a key tap inside one frame) steps at once.
 // Everything else casts on the press, as before.
 export function pressSlot(game, slot, action, input, now = game.lastUpdateNow || 0, moving = false) {
-  const c = slotTool(game.save, slot) ? null : slotted(game.save, slot);
+  const t = slotTool(game.save, slot);
+  if (t?.item === "kiBlast" && input?.held?.(action) === true && game.kiChargePress?.(slot, action, now)) return false; // ki-blast.ts: the Ki Blast item held charges (let go: its tier, a tap the blast it always was)
+  const c = t ? null : slotted(game.save, slot);
   if (c?.kind === "skill" && c.id === "rift-step" && input?.held?.(action) === true) { game.riftPress = { slot, action, held: 0 }; return false; }
   return game.castSlot(slot, now, moving);
 }

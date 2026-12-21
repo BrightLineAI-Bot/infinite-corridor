@@ -1,27 +1,27 @@
-import { EIGHT_MINDS } from './great-octopus.js?v=r1349-10445198d3ae'; // the Aeromantle's Echo, Eight Minds (Tim, 2026-12-18)
-import{normalizeSockets}from'./glyphs.js?v=r1349-10445198d3ae';
-import{rng,pick}from'./random.js?v=r1349-10445198d3ae';
-import{CARBINE,TOOL_RANGE}from'./tool-forms.js?v=r1349-10445198d3ae';
-import{FAR_REALMS,farDistance}from'./far-realms.js?v=r1349-10445198d3ae';
-import{EXPLORATION,exploring}from'./journey-start.js?v=r1349-10445198d3ae';
-import{CRIPPLE_VORTEX,KNEECAPPER}from'./cripple-spells.js?v=r1349-10445198d3ae';/* the Cripple kit's two spells (2026-11-29) */
-import{DRIVERS_WHIP,isDriversWhip}from'./drivers-whip.js?v=r1349-10445198d3ae';/* the Cripple kit's whip (2026-11-29, step 3): its numbers live there */
+import { EIGHT_MINDS } from './great-octopus.js?v=r1357-b84d8f2c505d'; // the Aeromantle's Echo, Eight Minds (Tim, 2026-12-18)
+import{normalizeSockets}from'./glyphs.js?v=r1357-b84d8f2c505d';
+import{rng,pick}from'./random.js?v=r1357-b84d8f2c505d';
+import{CARBINE,TOOL_RANGE}from'./tool-forms.js?v=r1357-b84d8f2c505d';
+import{FAR_REALMS,farDistance}from'./far-realms.js?v=r1357-b84d8f2c505d';
+import{EXPLORATION,exploring}from'./journey-start.js?v=r1357-b84d8f2c505d';
+import{CRIPPLE_VORTEX,KNEECAPPER}from'./cripple-spells.js?v=r1357-b84d8f2c505d';/* the Cripple kit's two spells (2026-11-29) */
+import{DRIVERS_WHIP,isDriversWhip}from'./drivers-whip.js?v=r1357-b84d8f2c505d';/* the Cripple kit's whip (2026-11-29, step 3): its numbers live there */
 export{isDriversWhip};
-import{PLAGUE_MINES,isPlagueMines}from'./plague-mines.js?v=r1349-10445198d3ae';/* the Cripple kit's tool (2026-11-29, step 4): its numbers live there */
+import{PLAGUE_MINES,isPlagueMines}from'./plague-mines.js?v=r1357-b84d8f2c505d';/* the Cripple kit's tool (2026-11-29, step 4): its numbers live there */
 export{isPlagueMines};
-import{SKY_HAMMER,isSkyHammer}from'./sky-hammer.js?v=r1349-10445198d3ae';/* the Sky Crash (2026-11-30): a Might + Focus primary; its numbers live there */
+import{SKY_HAMMER,isSkyHammer}from'./sky-hammer.js?v=r1357-b84d8f2c505d';/* the Sky Crash (2026-11-30): a Might + Focus primary; its numbers live there */
 export{isSkyHammer};
-import{STORM_WINDER,isStormWinder}from'./storm-winder.js?v=r1349-10445198d3ae';/* the Storm Winder (2026-11-30): a Might + Focus tool; its numbers live there */
+import{STORM_WINDER,isStormWinder}from'./storm-winder.js?v=r1357-b84d8f2c505d';/* the Storm Winder (2026-11-30): a Might + Focus tool; its numbers live there */
 export{isStormWinder};
-import{SENTINEL_RIG,isSentinelRig}from'./sentinel-rig.js?v=r1349-10445198d3ae';/* the Sentinel Rig (2026-11-30): its numbers live there */
+import{SENTINEL_RIG,isSentinelRig}from'./sentinel-rig.js?v=r1357-b84d8f2c505d';/* the Sentinel Rig (2026-11-30): its numbers live there */
 export{isSentinelRig};
-import{ZIPCASTER,isZipcaster}from'./zipcaster.js?v=r1349-10445198d3ae';/* the Zipcaster (2026-11-30): its numbers live there */
-export{isZipcaster};import{ASCETIC,isAscetic}from'./ascetic-headdress.js?v=r1349-10445198d3ae';/* the Ascetic's Headdress (2026-11-30): a primary with no basic attack; its numbers live there */
-export{isAscetic};import{ATLAS,isAtlasStone}from'./atlas-stone.js?v=r1349-10445198d3ae';/* the Atlas Stone (2026-12-03): a rolling stone; its numbers live there */
+import{ZIPCASTER,isZipcaster}from'./zipcaster.js?v=r1357-b84d8f2c505d';/* the Zipcaster (2026-11-30): its numbers live there */
+export{isZipcaster};import{ASCETIC,isAscetic}from'./ascetic-headdress.js?v=r1357-b84d8f2c505d';/* the Ascetic's Headdress (2026-11-30): a primary with no basic attack; its numbers live there */
+export{isAscetic};import{ATLAS,isAtlasStone}from'./atlas-stone.js?v=r1357-b84d8f2c505d';/* the Atlas Stone (2026-12-03): a rolling stone; its numbers live there */
 export{isAtlasStone};
-import{CLOUDFRONT,isCloudfront}from'./cloudfront.js?v=r1349-10445198d3ae';/* the Cloudfront (2026-12-04): a storm cloud that follows her; its numbers live there */
+import{CLOUDFRONT,isCloudfront}from'./cloudfront.js?v=r1357-b84d8f2c505d';/* the Cloudfront (2026-12-04): a storm cloud that follows her; its numbers live there */
 export{isCloudfront};
-import{storyWithheld}from'./quests.js?v=r1349-10445198d3ae';/* progression Phase 7: a quest's or thread's spell waits until earned */
+import{storyWithheld}from'./quests.js?v=r1357-b84d8f2c505d';/* progression Phase 7: a quest's or thread's spell waits until earned */
 // The Nunchaku (tool-nunchaku.ts, 2026-12-07): the item's identity only, here so isValidItem and rangedWeapon can read it without
 // importing the tool's runtime; every number of the tool lives in tool-nunchaku.ts NUNCHAKU. Found once, then forged; never rolled.
 export const NUNCHAKU_ITEM=Object.freeze({name:'Nunchaku',key:'secondary-nunchaku',property:'linked'});

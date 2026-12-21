@@ -44,13 +44,14 @@
 // game's clocks (GAME_CLOCKS: a pause shifts them). Saved: the ward, vortex, Riptide and Storm Hands clocks and Slipstream's clock
 // (RESUME_GAME_CLOCKS) and its stacks (playerRuntime.gourdSlip); the live water is dropped by a reload (a churning vortex goes
 // without a clap).
-import { unharmablePerson } from "./townsfolk.js?v=r1349-10445198d3ae"; // no non-hostile person can be harmed
-import { perfectLo, perfectHi } from "./glyphs.js?v=r1349-10445198d3ae";
-import { soakFoe, electrified, cloudWorn } from "./cloudfront.js?v=r1349-10445198d3ae"; // Soaked is the Cloudfront's status, reused; Storm Hands reads its Electrified
-import { pulseGate, refillPulse } from "./sky-hammer.js?v=r1349-10445198d3ae"; // vortex ticks pass glyphs and on-hit Echoes only through the pulse gate
-import { hashSeed } from "./random.js?v=r1349-10445198d3ae";
-import { FIND_PLACE, reachableFindTile, settleFindSpot } from "./landscape.js?v=r1349-10445198d3ae"; // where a find may stand (reachable ground)
-import { BENDERS_GOURD_ITEM, isBendersGourd, ensureBendersGourd } from "./items.js?v=r1349-10445198d3ae";
+import { homePass, registerFindObject } from "./relic-hunter.js?v=r1357-b84d8f2c505d"; // re-homing's pass-on (2026-12-21)
+import { unharmablePerson } from "./townsfolk.js?v=r1357-b84d8f2c505d"; // no non-hostile person can be harmed
+import { perfectLo, perfectHi } from "./glyphs.js?v=r1357-b84d8f2c505d";
+import { soakFoe, electrified, cloudWorn } from "./cloudfront.js?v=r1357-b84d8f2c505d"; // Soaked is the Cloudfront's status, reused; Storm Hands reads its Electrified
+import { pulseGate, refillPulse } from "./sky-hammer.js?v=r1357-b84d8f2c505d"; // vortex ticks pass glyphs and on-hit Echoes only through the pulse gate
+import { hashSeed } from "./random.js?v=r1357-b84d8f2c505d";
+import { FIND_PLACE, reachableFindTile, settleFindSpot } from "./landscape.js?v=r1357-b84d8f2c505d"; // where a find may stand (reachable ground)
+import { BENDERS_GOURD_ITEM, isBendersGourd, ensureBendersGourd } from "./items.js?v=r1357-b84d8f2c505d";
 export { isBendersGourd, ensureBendersGourd };
 
 const enemyBodyRadius = (e) => Math.max(.28, Number(e?.bodyRadius) || .38); // combat.ts enemyBodyRadius, restated (a leaf)
@@ -589,10 +590,10 @@ function openSpot(map, seed, rx, ry) { return reachableFindTile(map, openTiles(m
 export const gourdShrineObject = (find) => ({ id: `gourd-shrine:${find.rx},${find.ry}`, kind: "gourdShrine", name: find.state === "opened" ? GOURD_FIND.opened : GOURD_FIND.name, x: find.x, y: find.y, state: find.state === "opened" ? "opened" : "closed", actions: find.state === "opened" ? [] : ["open"], actionLabels: { open: "Take the gourd from the shrine" } });
 export function layGourdFind(map, save, rx, ry, firstSeen) {
   if (!map?.tiles?.length) return null;
-  const f = chooseGourdFind(save); if (!f || f.rx !== rx || f.ry !== ry) return null;
+  const f = chooseGourdFind(save); if (!f || f.rx !== rx || f.ry !== ry || f.home?.in) return null; /* phase 2: one kept in a crossing is laid there (treasure-annex.ts) */
   if (!Number.isFinite(f.x)) {
     const at = firstSeen && !map.settlement ? openSpot(map, save.seed, rx, ry) : null;
-    if (!at) { chooseGourdFind(save, f.i + 1); return null; }
+    if (!at) { if (!homePass(save, f, "bendersGourd")) chooseGourdFind(save, f.i + 1); return null; } /* a re-homed site passes on round its new place (relic-hunter.ts RELIC_LEADS.rehome) */
     f.x = at.x; f.y = at.y; f.place = FIND_PLACE.v;
   } else if (!(f.place >= FIND_PLACE.v)) settleFindSpot(map, f, openTiles(map)); // laid before FIND_PLACE.v 2: a waiting find in a walled pocket moves once to reachable ground
   if (map.objects?.some((o) => o.kind === "gourdShrine")) return null;
@@ -614,3 +615,4 @@ export function openGourdShrine(save, o, store) {
   f.state = "opened"; F.unlocked = true;
   return { ok: true, first: true, item, message: `A wayfarer's shrine: a cracked gourd sits in its niche, and the water in it moves when you do. The ${G.name} is yours. Sela can shape more now: ${GOURD_RECIPE.cinderIron} cinder iron and ${GOURD_RECIPE.lumenDust} lumen dust at her forge.` };
 }
+registerFindObject("bendersGourd", gourdShrineObject); // phase 2: a treasure annex may keep it (relic-hunter.ts RELIC_LEADS.rehome.annexShare)

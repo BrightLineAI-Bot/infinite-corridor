@@ -9,9 +9,9 @@
 // her travel; its shadow, wisps and puffs lie on the captured floor (drawNimbus, the effects pass). Reduced motion and safe mode:
 // a still cloud, no wisps, no puffs, no flicker. Quality tiers draw fewer wisps and puffs (nimbus.ts NIMBUS.look.tiers). Pools only:
 // nothing is allocated per frame (the point record and the view record are made once).
-import { NIMBUS, nimbusRiding } from "./nimbus.js?v=r1349-10445198d3ae";
-import { liftedRecord, liftedView } from "./sky-hammer.js?v=r1349-10445198d3ae";
-import { ellipsoid, part } from "./close-view-mesh.js?v=r1349-10445198d3ae";
+import { NIMBUS, nimbusRiding } from "./nimbus.js?v=r1357-b84d8f2c505d";
+import { liftedRecord, liftedView } from "./sky-hammer.js?v=r1357-b84d8f2c505d";
+import { ellipsoid, part } from "./close-view-mesh.js?v=r1357-b84d8f2c505d";
 
 const L = NIMBUS.look, C = L.colors, TAU = Math.PI * 2, PT = { x: 0, y: 0 };
 // The cloud-rest's look (tiles): `stones` round a basin of radius `ring`, the resting cloud `rise` over it.

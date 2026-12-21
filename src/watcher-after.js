@@ -17,12 +17,12 @@
 // The arena, the Refuge (seen long before) and every Lidwarden site are unchanged. Step 10 reopens the eye farther out; nothing here
 // builds it. Save: no new fields beyond save.lore.hushedAfter (lore.ts ensureLore) and the Journal line; the pins are Atlas and
 // crossing-history fields like every generator's. Pure rules: no DOM, nothing per frame.
-import { hashSeed } from "./random.js?v=r1349-10445198d3ae";
-import { WATCHER } from "./watcher.js?v=r1349-10445198d3ae";
-import { WAYFARER_DREAD, dreadWatched } from "./lore.js?v=r1349-10445198d3ae";
-import { watcherFellings } from "./stages.js?v=r1349-10445198d3ae";
-import { WATCHER_ARC } from "./watcher-arc.js?v=r1349-10445198d3ae";
-import { GLIMPSE_PLACED, GLIMPSE_MAX_SEEN, glimpseAllowed, glimpseSeen } from "./glimpses.js?v=r1349-10445198d3ae";
+import { hashSeed } from "./random.js?v=r1357-b84d8f2c505d";
+import { WATCHER } from "./watcher.js?v=r1357-b84d8f2c505d";
+import { WAYFARER_DREAD, dreadWatched } from "./lore.js?v=r1357-b84d8f2c505d";
+import { watcherFellings } from "./stages.js?v=r1357-b84d8f2c505d";
+import { WATCHER_ARC } from "./watcher-arc.js?v=r1357-b84d8f2c505d";
+import { GLIMPSE_PLACED, GLIMPSE_MAX_SEEN, glimpseAllowed, glimpseSeen } from "./glimpses.js?v=r1357-b84d8f2c505d";
 
 const f = Object.freeze;
 export const WATCHER_AFTER = f({

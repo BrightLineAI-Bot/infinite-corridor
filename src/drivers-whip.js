@@ -35,10 +35,11 @@
 // read into a fixed scratch list. The whip's lingering lashes (game.whipLashes) are a fixed pool of `lash.pool`, each with its
 // samples in preallocated typed arrays and at most `lash.maxHits` foes; the Shadow Clone's (game.cloneLashes) a second fixed pool
 // of `lash.clonePool`, ended too when the clone goes; runtime only, never saved: a reload, a new area or a death clears them (exact resume drops a lash still lingering, as it drops a flying shot's flash). Nothing is allocated per frame; everything runs on the update's dt (pause and background stop it).
-import { hashSeed } from "./random.js?v=r1349-10445198d3ae";
-import { FIND_PLACE, reachableFindTile, settleFindSpot } from "./landscape.js?v=r1349-10445198d3ae"; // where a find may stand (reachable ground)
-import { crippleStacks, clearCripple } from "./cripple.js?v=r1349-10445198d3ae";
-import { shakeQuiet } from "./spino-rex.js?v=r1349-10445198d3ae"; // the screen shake's quiet rule (Screen shake off, Reduce motion, Safe mode)
+import { homePass, registerFindObject } from "./relic-hunter.js?v=r1357-b84d8f2c505d"; // re-homing's pass-on (2026-12-21)
+import { hashSeed } from "./random.js?v=r1357-b84d8f2c505d";
+import { FIND_PLACE, reachableFindTile, settleFindSpot } from "./landscape.js?v=r1357-b84d8f2c505d"; // where a find may stand (reachable ground)
+import { crippleStacks, clearCripple } from "./cripple.js?v=r1357-b84d8f2c505d";
+import { shakeQuiet } from "./spino-rex.js?v=r1357-b84d8f2c505d"; // the screen shake's quiet rule (Screen shake off, Reduce motion, Safe mode)
 
 export const DRIVERS_WHIP = Object.freeze({
   name: "Driver's Whip", key: "primary-drivers-whip", property: "lash",
@@ -210,10 +211,10 @@ export const whipPostObject = (find) => ({ id: `drivers-post:${find.rx},${find.r
 // or to have no open ground, passes to the next candidate (this section, now explored, is passed over).
 export function layWhipFind(map, save, rx, ry, firstSeen) {
   if (!map?.tiles?.length) return null;
-  const f = chooseWhipFind(save); if (!f || f.rx !== rx || f.ry !== ry) return null;
+  const f = chooseWhipFind(save); if (!f || f.rx !== rx || f.ry !== ry || f.home?.in) return null; /* phase 2: one kept in a crossing is laid there (treasure-annex.ts) */
   if (!Number.isFinite(f.x)) {
     const at = firstSeen && !map.settlement ? openSpot(map, save.seed, rx, ry) : null;
-    if (!at) { chooseWhipFind(save, f.i + 1); return null; }
+    if (!at) { if (!homePass(save, f, "driversWhip")) chooseWhipFind(save, f.i + 1); return null; } /* a re-homed site passes on round its new place (relic-hunter.ts RELIC_LEADS.rehome) */
     f.x = at.x; f.y = at.y; f.place = FIND_PLACE.v;
   } else if (!(f.place >= FIND_PLACE.v)) settleFindSpot(map, f, openTiles(map)); // laid before FIND_PLACE.v 2: a waiting find in a walled pocket moves once to reachable ground
   if (map.objects?.some((o) => o.kind === "driversPost")) return null;
@@ -263,7 +264,7 @@ export function friendlySummons(game, now = game?.lastUpdateNow || 0) {
   if (typeof game?.shadowCloneActive === "function" && game.shadowCloneActive(now)) n++;
   return n;
 }
-// Ember Form's running record in either active slot (Double Major, 2026-12-12; as items.js?v=r1349-10445198d3ae's helper, restated: items.ts imports this module).
+// Ember Form's running record in either active slot (Double Major, 2026-12-12; as items.js?v=r1357-b84d8f2c505d's helper, restated: items.ts imports this module).
 const emberRec = (save) => { const m = save?.magicSkills, a = m?.active, b = m?.active2; return a?.id === "ember-form" && Number(a.remaining) > 0 ? a : b?.id === "ember-form" && Number(b.remaining) > 0 ? b : null; };
 const emberOn = (save) => !!emberRec(save);
 // Ember Form's boost on a clone's lash (1 when it does not hold).
@@ -542,7 +543,7 @@ export function lashHideSpan(age, still = false) {
   const S = DRIVERS_WHIP.lash, B = WHIP_MOTION.back; SPAN.out = still ? 1 : Math.min(1, Math.max(0, age) / S.unfurl); SPAN.keep = 1 - smooth((age - B[0]) / (B[1] - B[0]));
   return SPAN;
 }
-// One lash's S on the floor (main.js?v=r1349-10445198d3ae's combat overlay, both views: Close View draws it on its floor), from its record: the band
+// One lash's S on the floor (main.js?v=r1357-b84d8f2c505d's combat overlay, both views: Close View draws it on its floor), from its record: the band
 // is the area it strikes (the same samples and widths lashTouches reads) with a lit scar down its centre line, the hide runs
 // along that line, tapering from the hand to the tip, unfurling over `lash.unfurl` s with a glowing loop at its front, the
 // cracker's snap at the tip, then the hide drawn back to the hand (WHIP_MOTION) while the band and the scar linger and fade.
@@ -608,7 +609,7 @@ function drawCrackBurst(ctx, L, sx, sy, s, a, still) {
     const py = Y - s * (.45 + .35 * c); if (typeof ctx.strokeText === "function") ctx.strokeText("CRACK", X, py); ctx.fillText("CRACK", X, py); }
   ctx.globalAlpha = 1;
 }
-// Every live lash (main.js?v=r1349-10445198d3ae's combat overlay; `sx`, `sy` tiles to pixels, `s` a tile in pixels). One pass over the fixed pool.
+// Every live lash (main.js?v=r1357-b84d8f2c505d's combat overlay; `sx`, `sy` tiles to pixels, `s` a tile in pixels). One pass over the fixed pool.
 export function drawWhipLashes(ctx, game, sx, sy, s, floor = false) {
   const K = game?.whipLashes, C = game?.cloneLashes; if (!K && !C) return;
   const still = !!(game.presentation?.reduceMotion || game.presentation?.safeMode);
@@ -754,3 +755,4 @@ export function lashPresentation(game, now) {
 }
 // The lifted lash's models by step (forehand, backhand, crack) and frame (the loop at its two shares, then the whole S).
 const LIFTED = Object.freeze([Object.freeze(["whipLashFore0", "whipLashFore1", "whipLashFore"]), Object.freeze(["whipLashBack0", "whipLashBack1", "whipLashBack"]), Object.freeze(["whipLash0", "whipLash1", "whipLash"])]);
+registerFindObject("driversWhip", whipPostObject); // phase 2: a treasure annex may keep it (relic-hunter.ts RELIC_LEADS.rehome.annexShare)

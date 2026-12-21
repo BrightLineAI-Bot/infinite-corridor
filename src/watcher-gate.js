@@ -25,10 +25,10 @@
 // Generation is touched only in the lid site's section, only on its first sight after the quest began (and on every visit after,
 // by its pin); no other section, and no journey without the quest, changes.
 // Pure rules: no DOM, nothing per frame. The game passes the predicates that need its world state (game.ts beginWatcherQuest).
-import { hashSeed } from "./random.js?v=r1349-10445198d3ae";
-import { lensBearing } from "./crown-finale.js?v=r1349-10445198d3ae";
-import { hushedSpeaker } from "./lore.js?v=r1349-10445198d3ae";
-import { WATCHER_ARC, WATCHER_THRESHOLDS, ensureWatcher, watcherKeyHeld, watcherBeat, giveUncutKey, watcherReopenedCount, watcherEyeTarget } from "./watcher-arc.js?v=r1349-10445198d3ae";
+import { hashSeed } from "./random.js?v=r1357-b84d8f2c505d";
+import { lensBearing } from "./crown-finale.js?v=r1357-b84d8f2c505d";
+import { hushedSpeaker } from "./lore.js?v=r1357-b84d8f2c505d";
+import { WATCHER_ARC, WATCHER_THRESHOLDS, ensureWatcher, watcherKeyHeld, watcherBeat, giveUncutKey, watcherReopenedCount, watcherEyeTarget } from "./watcher-arc.js?v=r1357-b84d8f2c505d";
 
 export const WATCHER_GATE = Object.freeze({
   version: 1,      // the atlas pin (`lidVersion`) on a Lidwarden site's section first seen with its content

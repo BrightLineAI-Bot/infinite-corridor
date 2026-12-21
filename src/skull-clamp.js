@@ -36,12 +36,12 @@
 // tide's drag live in WeakMaps keyed by the foe (never on the foe, never saved). Nothing allocates per frame. Runtime game.clamp;
 // saved for exact resume at playerRuntime.skullClamp (savedClamp / restoreClamp), clamped on restore. A hold, a beam and the
 // flashes end on a reload or a new area; death ends all.
-import { unharmablePerson } from './townsfolk.js?v=r1349-10445198d3ae';
-import { CLAMP_ITEM, isSkullClamp, isAscetic, ensureRampartStaff } from './items.js?v=r1349-10445198d3ae';
-import { rampartKit, CLAMP_TAKEN, CLAMP_BALLAST, faultAction, chargeFull } from './rampart-staff.js?v=r1349-10445198d3ae';
-import { latticePassives } from './transit-lattice.js?v=r1349-10445198d3ae';
-import { ladderPerfect, windowOf, perfectMessage, PERFECT_BONUS } from './charge-ring.js?v=r1349-10445198d3ae';
-import { soakFoe, shockFoe, soaked } from './cloudfront.js?v=r1349-10445198d3ae';
+import { unharmablePerson } from './townsfolk.js?v=r1357-b84d8f2c505d';
+import { CLAMP_ITEM, isSkullClamp, isAscetic, ensureRampartStaff } from './items.js?v=r1357-b84d8f2c505d';
+import { rampartKit, CLAMP_TAKEN, CLAMP_BALLAST, faultAction, chargeFull } from './rampart-staff.js?v=r1357-b84d8f2c505d';
+import { latticePassives } from './transit-lattice.js?v=r1357-b84d8f2c505d';
+import { ladderPerfect, windowOf, perfectMessage, PERFECT_BONUS } from './charge-ring.js?v=r1357-b84d8f2c505d';
+import { soakFoe, shockFoe, soaked } from './cloudfront.js?v=r1357-b84d8f2c505d';
 
 const f = Object.freeze;
 const tier3 = (a, b, c) => f([a, b, c]);

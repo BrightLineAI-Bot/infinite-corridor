@@ -29,11 +29,11 @@
 //   { v: 1, gauge, weights: { family: weight }, n (leads fired), seen (the highest lead told), sites: [site], told: [keys],
 //     kills: { area: count }, entered: [ids], welcome: "pending" | "done", tryAt }
 //   site { t (its lead number), family, rx, ry, i (candidate index), ox, oy, cap, state "waiting" | "opened" | "gone", pick, x?, y?, place? }
-import { hashSeed } from "./random.js?v=r1349-10445198d3ae";
-import { sectionRegion, biomeFor, regionName, REGIONS, LANDSCAPE_VERSION, FIND_PLACE, reachableFindTile } from "./landscape.js?v=r1349-10445198d3ae";
-import { guideHostable } from "./waymark-guides.js?v=r1349-10445198d3ae";
-import { townAt } from "./hometowns.js?v=r1349-10445198d3ae";
-import { registerRelicSource, findRecord, wayWords, hunterLevel, RELIC_LEADS, RELIC_RECORDS } from "./relic-hunter.js?v=r1349-10445198d3ae";
+import { hashSeed } from "./random.js?v=r1357-b84d8f2c505d";
+import { sectionRegion, biomeFor, regionName, REGIONS, LANDSCAPE_VERSION, FIND_PLACE, reachableFindTile } from "./landscape.js?v=r1357-b84d8f2c505d";
+import { guideHostable } from "./waymark-guides.js?v=r1357-b84d8f2c505d";
+import { townAt } from "./hometowns.js?v=r1357-b84d8f2c505d";
+import { registerRelicSource, findRecord, wayWords, hunterLevel, RELIC_LEADS, RELIC_RECORDS, installRehome, rehomeOn, laidFind, eachSite, findObjectFor, annexHome, crossingUntouched, registerFindObject, keptSkinHunt } from "./relic-hunter.js?v=r1357-b84d8f2c505d";
 
 const f = Object.freeze;
 const plain = (v) => !!v && typeof v === "object" && !Array.isArray(v);
@@ -97,7 +97,7 @@ export const REGION_CATALOGUE = f({
 });
 // The rewards' helpers (treasure-annex.ts, world-finds.ts, progression.ts and each find's item maker) are handed over once by
 // relic-hunter-run.ts (installRegionHooks), so this module stays light for types.ts to import (no import cycle at load).
-const H = { ANNEX_TREASURE: { forms: [] }, treasuredItem: null, nextFromPool: () => null, grantWorld: () => null, ownedV0: () => false, copy: {} };
+const H = { crossing: null, skinsLeft: () => false, ANNEX_TREASURE: { forms: [] }, treasuredItem: null, nextFromPool: () => null, grantWorld: () => null, ownedV0: () => false, copy: {} };
 export function installRegionHooks(h) { Object.assign(H, h); }
 const COPY = new Proxy({}, { get: (_, k) => H.copy[k] });
 export const REGION_CACHE = f({
@@ -379,6 +379,142 @@ export function openRegionCache(save, o, store) {
   }
   s.state = "opened"; Object.assign(o, { state: "opened", actions: [], name: REGION_CACHE.opened });
   return { ok: true, first: true, message, notice, item, site: s };
+}
+
+// ---------------------------------------------------------------- re-homing (RELIC_LEADS.rehome; Tim, 2026-12-21)
+// "You shouldn't be forced to go back to section one." A find a lead or a hunt names, still waiting and never laid, more than
+// `reach` sections from her, is moved (the same record, in place) to new ground round her, of its own family where it has one.
+// Nothing seen changes: only a record whose section was never seen with it moves, onto a section not yet explored or seen.
+const FIELD_FAMILY = new Map(); for (const fam of FAMILY_IDS) for (const field of REGION_CATALOGUE[fam]) FIELD_FAMILY.set(field, fam);
+export const fieldFamily = (field) => FIELD_FAMILY.get(field) || null;
+const homeTotal = (B) => { let c = 0; for (let d = B.min; d <= B.max; d++) c += 8 * d; return c; };
+// The candidate with index i of band `b` round (ox, oy) for find `field` (tier t): ring by ring from a seeded first ring of the band
+// (so a find lands anywhere across the band, not always on its inner edge), wrapping to the band's inner rings; each ring from a
+// seeded start.
+export function homeCandidate(seed, field, t, ox, oy, b, i) {
+  const B = RELIC_LEADS.rehome.bands[b], span = B.max - B.min + 1, first = hashSeed(`${seed}:${RELIC_LEADS.rehome.key}:ring:${field}:${t}:${ox},${oy}:${b}`) % span; let k = i;
+  for (let j = 0; j < span; j++) { const d = B.min + ((first + j) % span), m = 8 * d; if (k < m) { const st = hashSeed(`${seed}:${RELIC_LEADS.rehome.key}:${field}:${t}:${ox},${oy}:${b}:${d}`) % m, [x, y] = ringAt(d, (k + st) % m); return { rx: ox + x, ry: oy + y }; } k -= m; }
+  return null;
+}
+// The sections holding a waiting relic other than `self` (one pass over the records, once per search).
+function takenSections(save, self) {
+  const out = new Set(); eachSite(save, (field, t, site, rx, ry) => { if (!(self && rx === self.rx && ry === self.ry && field === self.field)) out.add(`${rx},${ry}`); });
+  for (const q of regionRecord(save)?.sites || []) if (q.state === "waiting") out.add(`${q.rx},${q.ry}`);
+  return out;
+}
+// The first section from candidate `from` that may hold find `field` (strict: of its family, when it has one). Returns
+// { rx, ry, i, relaxed } or null. Bounded: at most `scan` candidates strictly, then the band again with any family.
+export function homeSite(save, field, t, ox, oy, b, from = 0, relaxed = false) {
+  const H = RELIC_LEADS.rehome, seed = save?.seed, fam = fieldFamily(field), total = homeTotal(H.bands[b]);
+  const taken = takenSections(save, { field, rx: NaN, ry: NaN }), pair = H.pairs[field], partner = pair ? findRecord(save, pair[0], -1) : null;
+  const fits = (c, strict) => {
+    const key = `${c.rx},${c.ry}`; if (save?.explored?.[key] || save?.atlas?.[key] || taken.has(key)) return false;
+    if (partner && Number.isInteger(partner.rx) && Math.max(Math.abs(c.rx - partner.rx), Math.abs(c.ry - partner.ry)) < pair[1]) return false;
+    if (strict && fam) {
+      if (fam !== "water" && !memo.has(`${seed}|${LANDSCAPE_VERSION}|${key}`)) { const ty = sectionRegion(seed, c.rx, c.ry, LANDSCAPE_VERSION).type; if (ty !== "wild" && REGION_TO.get(ty) !== fam) return false; }
+      if (familyOf(seed, c.rx, c.ry, LANDSCAPE_VERSION) !== fam) return false;
+    } else if (Math.hypot(c.rx + .5, c.ry + .5) < REGIONS.heartland) return false;
+    return !townAt(save, c.rx, c.ry) && guideHostable(seed, "shrine", c.rx, c.ry);
+  };
+  if (!relaxed && fam) { const end = Math.min(total, from + H.scan); for (let i = from; i < end; i++) { const c = homeCandidate(seed, field, t, ox, oy, b, i); if (c && fits(c, true)) return { rx: c.rx, ry: c.ry, i, relaxed: false }; } from = 0; }
+  for (let i = from; i < total; i++) { const c = homeCandidate(seed, field, t, ox, oy, b, i); if (c && fits(c, false)) return { rx: c.rx, ry: c.ry, i, relaxed: true }; }
+  return null;
+}
+// Re-homes find `field` (tier `t`, -1 one a world) round (ox, oy). Null when it may not move (not waiting, already laid, re-homing
+// off); { q, moved: false } when it lies within `reach` (kept where the world laid it); { q, moved: true } when moved. The band is
+// seeded by the journey's count of moves, so a reload repeats it.
+// Phase 2: the first candidate from `from` whose section holds an ordinary crossing nobody has entered (H.crossing, installed by
+// relic-hunter-run.ts from world.ts: its id and door object), no other relic's annex, outside the heartland, no town there, and
+// not within a pair's `apart` of its partner. { rx, ry, i, in, door } or null. Ground seen is fine: only the crossing's inside,
+// never generated, changes.
+export function homeCrossing(save, field, t, ox, oy, b, from = 0) {
+  if (typeof H.crossing !== "function") return null;
+  const total = homeTotal(RELIC_LEADS.rehome.bands[b]), used = new Set(), pair = RELIC_LEADS.rehome.pairs[field], partner = pair ? findRecord(save, pair[0], -1) : null;
+  eachSite(save, (f, tt, site) => { if (site) return; const q = findRecord(save, f, tt); const id = annexHome(q); if (id) used.add(id); });
+  for (let i = from; i < total; i++) {
+    const c = homeCandidate(save?.seed, field, t, ox, oy, b, i); if (!c || Math.hypot(c.rx + .5, c.ry + .5) < REGIONS.heartland || townAt(save, c.rx, c.ry)) continue;
+    if (partner && Number.isInteger(partner.rx) && Math.max(Math.abs(c.rx - partner.rx), Math.abs(c.ry - partner.ry)) < pair[1]) continue;
+    const x = H.crossing(save, c.rx, c.ry); if (!x || used.has(x.id) || !crossingUntouched(save, x.id)) continue;
+    return { rx: c.rx, ry: c.ry, i, in: x.id, door: x.door };
+  }
+  return null;
+}
+export function rehomeFind(save, field, t, ox, oy) {
+  const H = RELIC_LEADS.rehome, q = findRecord(save, field, t), RH = save?.relicHunt?.rehome;
+  if (!rehomeOn(save) || !plain(RH) || !plain(q) || q.state !== "waiting" || !int(q.rx) || !int(q.ry) || laidFind(q)) return null;
+  if (cheb(q.rx - ox, q.ry - oy) <= H.reach) return { q, moved: false };
+  const n = whole(RH.n), far = (hashSeed(`${save.seed}:${H.key}:band:${field}:${t}:${n}`) % 1000) < H.farShare * 1000;
+  let b = far ? 1 : 0, site = null;
+  if (findObjectFor(field) && (hashSeed(`${save.seed}:${H.key}:annex:${field}:${n}`) % 1000) < H.annexShare * 1000) site = homeCrossing(save, field, t, ox, oy, b) || (b === 1 ? homeCrossing(save, field, t, ox, oy, (b = 0)) : null); // phase 2: a treasure annex's prize
+  if (!site) site = homeSite(save, field, t, ox, oy, b);
+  if (!site && b === 1) { b = 0; site = homeSite(save, field, t, ox, oy, b); }
+  if (!site) return null;
+  const from = plain(q.home?.from) ? q.home.from : { rx: q.rx, ry: q.ry, i: whole(q.i) };
+  q.home = { v: H.v, ox, oy, b, i: site.i, ...(site.relaxed ? { relaxed: true } : {}), ...(site.in ? { in: site.in, door: site.door } : {}), n, from }; q.rx = site.rx; q.ry = site.ry; delete q.place;
+  RH.n = n + 1; return { q, moved: true };
+}
+// A re-homed find whose section could not host it: its next candidate round the same place. False (home dropped) when none is
+// left; the find's own pass-on then takes it.
+export function rehomePass(save, f, field, t = -1) {
+  const h = f?.home; if (!plain(h) || !int(h.ox) || !int(h.oy)) return false;
+  if (typeof h.in === "string") { // phase 2: a crossing that cannot keep it (no annex could be planned, or its door is not there) passes it to the next crossing round the same place, else to open ground
+    const next = homeCrossing(save, field, t, h.ox, h.oy, h.b === 1 ? 1 : 0, whole(h.i) + 1);
+    if (next) { f.rx = next.rx; f.ry = next.ry; h.i = next.i; h.in = next.in; h.door = next.door; delete f.x; delete f.y; delete f.place; return true; }
+    delete h.in; delete h.door; h.i = -1;
+  }
+  const b = h.b === 1 ? 1 : 0, site = homeSite(save, field, t, h.ox, h.oy, b, Number.isInteger(h.i) && h.i >= 0 ? h.i + 1 : 0, h.relaxed === true);
+  if (!site) { delete f.home; return false; }
+  f.rx = site.rx; f.ry = site.ry; h.i = site.i; if (site.relaxed) h.relaxed = true; delete f.x; delete f.y; delete f.place; return true;
+}
+installRehome({ move: rehomeFind, pass: rehomePass });
+// The once-a-world find to re-home for a gauge's lead when none waits within reach: one never laid, its family weighted most first
+// (`families`, familyOrder), then seeded among the rest. Returns { field } or null.
+export function rehomeChoice(save, families = []) {
+  const skip = RELIC_LEADS.unique.skip, cands = [];
+  eachSite(save, (field, t, site) => { if (site || t >= 0 || skip.includes(field)) return; const q = findRecord(save, field, -1); if (q?.state === "waiting" && !laidFind(q)) cands.push(field); });
+  if (!cands.length) return null;
+  for (const fam of families) { const hit = cands.filter((c) => fieldFamily(c) === fam); if (hit.length) return { field: hit[hashSeed(`${save.seed}:${RELIC_LEADS.rehome.key}:pick:${whole(save.relicHunt?.rehome?.n)}`) % hit.length] }; }
+  return { field: cands[hashSeed(`${save.seed}:${RELIC_LEADS.rehome.key}:pick:${whole(save.relicHunt?.rehome?.n)}`) % cands.length] };
+}
+
+// ---------------------------------------------------------------- hunted skins (RELIC_LEADS.skins; Tim, 2026-12-21)
+// A Wardrobe cache the spider can hunt, made on demand round her (the re-homing bands, `annexShare` of them in a crossing's
+// annex), registered as a relic source so the spider senses it, the picker lists it, a lead follows it and the pass-on moves it.
+const SK = RELIC_LEADS.skins;
+registerRelicSource({ field: SK.field, tiered: true, site: SK.site, get: (save) => (plain(save?.relicHunt?.skins) ? save.relicHunt.skins : null), key: "finds", noLead: true });
+export const skinHunts = (save) => (Array.isArray(save?.relicHunt?.skins?.finds) ? save.relicHunt.skins.finds : []);
+export const skinsLeft = (save) => H.skinsLeft(save) === true;
+// The waiting hunted cache nearest (ox, oy), or null.
+export function skinWaiting(save, ox, oy) { let best = null, bd = Infinity; for (const q of skinHunts(save)) if (q.state === "waiting") { const d = cheb(q.rx - ox, q.ry - oy); if (d < bd) { bd = d; best = q; } } return best; }
+// Makes the next hunted cache round (ox, oy) while a skin is unowned: deterministic from the seed and the count made. The record, or null.
+export function nextSkinHunt(save, ox, oy) {
+  const R = save?.relicHunt?.skins; if (!plain(R) || !skinsLeft(save) || !rehomeOn(save)) return null; const t = whole(R.n), Hh = RELIC_LEADS.rehome;
+  let b = (hashSeed(`${save.seed}:${SK.key}:band:${t}`) % 1000) < Hh.farShare * 1000 ? 1 : 0, site = null;
+  if ((hashSeed(`${save.seed}:${SK.key}:annex:${t}`) % 1000) < Hh.annexShare * 1000) site = homeCrossing(save, SK.field, t, ox, oy, b) || (b === 1 ? homeCrossing(save, SK.field, t, ox, oy, (b = 0)) : null);
+  if (!site) site = homeSite(save, SK.field, t, ox, oy, b); if (!site && b === 1) site = homeSite(save, SK.field, t, ox, oy, (b = 0)); if (!site) return null;
+  const q = { t, rx: site.rx, ry: site.ry, state: "waiting", rarity: SK.rarity, home: { v: Hh.v, ox, oy, b, i: site.i, ...(site.relaxed ? { relaxed: true } : {}), ...(site.in ? { in: site.in, door: site.door } : {}), n: t, from: { rx: ox, ry: oy, i: 0 } } };
+  R.finds.push(q); R.n = t + 1;
+  if (R.finds.length > SK.max) { const k = R.finds.findIndex((p) => p.state === "opened" && !keptSkinHunt(p)); if (k >= 0) R.finds.splice(k, 1); } // an annex's opened cache is never dropped (relic-hunter.ts trimSkinHunts)
+  return q;
+}
+// A hunted cache opened (game.ts, after cosmetics.ts openWardrobeCache gave its skin): its record is spent with it.
+export function skinHuntOpened(save, site) { const m = /^hunt:(\d+)$/.exec(String(site || "")); if (!m) return null; const q = skinHunts(save).find((p) => p.t === Number(m[1])); if (q) q.state = "opened"; return q || null; }
+export const skinHuntObject = (q) => ({ id: `wardrobe-cache:hunt:${q.t}`, kind: "wardrobeCache", site: `hunt:${q.t}`, rarity: q.rarity || SK.rarity, name: q.state === "opened" ? "A Wardrobe cache, opened" : "A Wardrobe cache", x: q.x, y: q.y, state: q.state === "opened" ? "opened" : "closed", actions: q.state === "opened" ? [] : ["open"] });
+registerFindObject(SK.field, skinHuntObject);
+// Lays the hunted caches of the open-world section (rx, ry) (relic-hunter-run.ts, as it loads): a tile chosen on ground seen for
+// the first time; a section that cannot hold one passes it on round the same place. Returns the objects laid.
+export function laySkinHunts(map, save, rx, ry, firstSeen) {
+  const out = []; if (!map?.tiles?.length) return out;
+  for (const q of skinHunts(save)) {
+    if (q.state !== "waiting" || q.rx !== rx || q.ry !== ry || annexHome(q)) continue;
+    if (!Number.isFinite(q.x)) {
+      const at = firstSeen && !map.settlement && !map.hamlet ? reachableFindTile(map, openTiles(map), hashSeed(`${save.seed}:${SK.key}:at:${q.t}:${rx},${ry}`)) : null;
+      if (!at) { rehomePass(save, q, SK.field, q.t); continue; }
+      q.x = at.x; q.y = at.y; q.place = FIND_PLACE.v;
+    }
+    const o = skinHuntObject(q); if ((map.objects || []).some((p) => p.id === o.id)) continue; (map.objects ||= []).push(o); out.push(o);
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------- the menu
