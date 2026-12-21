@@ -176,7 +176,7 @@ export function tickRelicHunter(game, dt, now) {
   const p = game.player, fv = facingOf(p), st = hunterStats(sp.level), still = stillOf(game), T = RELIC_HUNTER.station;
   S.glow = Math.max(0, (S.glow || 0) - dt); S.hop = Math.max(0, (S.hop || 0) - dt); S.timer -= dt; S.clock += dt;
   if (S.deedBeat > 0) S.deedBeat = Math.max(0, S.deedBeat - dt); // Hidden Deeds: the uncovering's short beat (hidden-deeds-run.ts)
-  if (S.timer <= 0) { S.timer = RELIC_HUNTER.every; look(game, save, sp, S, p, fv, now); stationLook(S, p, st, still); }
+  if (S.timer <= 0) { S.timer = RELIC_HUNTER.every; if (S.seaQ?.length && S.clock - (S.seaAt || 0) >= P.seaWait) relicLaneWarm(game); look(game, save, sp, S, p, fv, now); stationLook(S, p, st, still); } // a queued lane answer, when idle time has not come (never in the look right after a crossing)
   // Out while it has a target, and for `linger` seconds after losing one (a relic at the edge of its range does not flick it on
   // and off the pack); back on the pack, never wandering, when it has none.
   if (S.target) S.lost = 0; else if (S.lost < T.linger) S.lost += dt;
@@ -211,6 +211,38 @@ const climb = (a, b) => { const d = (Number(b.elev) || 0) - (Number(a.elev) || 0
 const ROW = .3, FEET_X = .5, FEET_Y = ROW + .5, HALF_X = .26, HALF_Y = .19;
 // A tile a solid prop stands on (game.ts PROP_SOLIDS' kinds; a test keeps the two lists alike), the goal's own excepted.
 const SOLID_KINDS = new Set(P.solid);
+// ---------------------------------------------------------------- open sea beyond a lane, off the crossing's frame
+// (RELIC_HUNTER.focus.path.seaKeep, seaPending, seaWait). SEA_LANES: answers by key, insertion order kept for the LRU.
+export const SEA_LANES = new Map();
+// The key of game.seaBeyondLane(dx, dy)'s answer from here: everything it reads (the seed, the generation, the section beyond,
+// the side, its terrain steps and its void scars); "" when it answers false without looking (not the open world, swimming, the
+// robot, gliding: asked straight).
+export function laneKey(game, dx, dy) {
+  if (game.area !== "overworld" || canSwim(game.save) || game.mechUp?.() || game.glide) return "";
+  const save = game.save, rx = game.rx + dx, ry = game.ry + dy, row = save.voidScars?.areas?.[`overworld:${rx}:${ry}:g${save.worldGeneration}`];
+  return `${save.seed}|${save.worldGeneration}|${rx},${ry}|${dx},${dy}|${JSON.stringify(game.sectionTerrainSteps(rx, ry))}|${row ? JSON.stringify(row) : ""}`;
+}
+// Asks it, and keeps the answer (the oldest let go past `seaKeep`). Returns the answer.
+export function laneSeaAsk(game, dx, dy) {
+  const key = laneKey(game, dx, dy), v = !!game.seaBeyondLane?.(dx, dy); if (!key) return v;
+  SEA_LANES.delete(key); SEA_LANES.set(key, v); while (SEA_LANES.size > P.seaKeep) SEA_LANES.delete(SEA_LANES.keys().next().value);
+  return v;
+}
+// The answer if it is known (refreshed as the newest); else false for now, queued for idle time (S.seaQ, at most `seaPending`).
+function laneSea(game, S, dx, dy) {
+  const key = laneKey(game, dx, dy); if (!key) return !!game.seaBeyondLane?.(dx, dy);
+  if (SEA_LANES.has(key)) { const v = SEA_LANES.get(key); SEA_LANES.delete(key); SEA_LANES.set(key, v); return v; }
+  const Q = (S.seaQ ||= []); if (!Q.some((q) => q.rx === game.rx && q.ry === game.ry && q.dx === dx && q.dy === dy) && Q.length < P.seaPending) { Q.push({ rx: game.rx, ry: game.ry, dx, dy }); if (Q.length === 1) S.seaAt = S.clock || 0; }
+  return false;
+}
+// One queued answer asked (main.ts in idle time; or a look once `seaWait` has passed). Queued sides of a section she has left are
+// dropped. When an answer comes, the way is decided again at the next look. Returns true when nothing is left queued.
+export function relicLaneWarm(game) {
+  const S = game.relicHunt, Q = S?.seaQ; if (!Q?.length) return true;
+  while (Q.length && (Q[0].rx !== game.rx || Q[0].ry !== game.ry)) Q.shift();
+  const q = Q.shift(); if (q) { laneSeaAsk(game, q.dx, q.dy); S.refKey = ""; S.wayKey = ""; S.seaAt = S.clock || 0; }
+  return !Q.length;
+}
 function wayField(S, map, W, game) {
   const T = map?.tiles, n = T?.length || 0, H = n ? Math.floor(n / W) : 0, tg = S.target;
   S.shut = false; S.open = game.area === "overworld";
@@ -227,7 +259,7 @@ function wayField(S, map, W, game) {
     const rk = `${tg.id}|${tg.rx},${tg.ry}|${game.rx},${game.ry}`;
     if (S.refKey !== rk) {
       S.refKey = rk; const vx = tg.rx - game.rx, vy = tg.ry - game.ry, ax = Math.abs(vx), ay = Math.abs(vy);
-      const shut = (dx, dy) => { if (deadAt(S, game.rx + dx, game.ry + dy, tg.id)) return true; try { return !!(game.seaBeyondLane?.(dx, dy) || game.capitalSealed?.(game.rx + dx, game.ry + dy)); } catch { return false; } };
+      const shut = (dx, dy) => { if (deadAt(S, game.rx + dx, game.ry + dy, tg.id)) return true; try { return !!(laneSea(game, S, dx, dy) || game.capitalSealed?.(game.rx + dx, game.ry + dy)); } catch { return false; } };
       const wx = dsx !== 0 && ax * 2 >= ay && !shut(dsx, 0), wy = dsy !== 0 && ay * 2 >= ax && !shut(0, dsy);
       S.sideX = wx ? dsx : 0; S.sideY = wy ? dsy : 0;
       if (!wx && !wy) {
@@ -285,7 +317,7 @@ function pocket(S, map, W, H, game, tg) {
   const out = (dx, dy) => { if (E) { for (let k = -L; k <= L; k++) { const x = dx > 0 ? W - 1 : dx < 0 ? 0 : (dy > 0 ? E.south : E.north) + k, y = dy > 0 ? H - 1 : dy < 0 ? 0 : (dx > 0 ? E.east : E.west) + k; if (x >= 0 && y >= 0 && x < W && y < H && F[y * W + x]) return true; } return false; }
     for (let k = 0; k < (dx ? H : W); k++) { const x = dx > 0 ? W - 1 : dx < 0 ? 0 : k, y = dy > 0 ? H - 1 : dy < 0 ? 0 : k; if (F[y * W + x]) return true; } return false; };
   let best = -Infinity, bx = 0, by = 0;
-  for (let k = 0; k < 4; k++) { const dx = k === 0 ? 1 : k === 1 ? -1 : 0, dy = k === 2 ? 1 : k === 3 ? -1 : 0, score = dx * vx + dy * vy; if (score <= best || deadAt(S, game.rx + dx, game.ry + dy, tg.id) || !out(dx, dy)) continue; let refused = false; try { refused = !!(game.seaBeyondLane?.(dx, dy) || game.capitalSealed?.(game.rx + dx, game.ry + dy)); } catch { /* none */ } if (!refused) { best = score; bx = dx; by = dy; } }
+  for (let k = 0; k < 4; k++) { const dx = k === 0 ? 1 : k === 1 ? -1 : 0, dy = k === 2 ? 1 : k === 3 ? -1 : 0, score = dx * vx + dy * vy; if (score <= best || deadAt(S, game.rx + dx, game.ry + dy, tg.id) || !out(dx, dy)) continue; let refused = false; try { refused = !!(laneSea(game, S, dx, dy) || game.capitalSealed?.(game.rx + dx, game.ry + dy)); } catch { /* none */ } if (!refused) { best = score; bx = dx; by = dy; } }
   S.pocketTried = true;
   if (!bx && !by) { S.wayOk = false; S.wayKey = ""; S.shut = true; S.pocketTried = false; return; }
   S.sideX = bx; S.sideY = by; S.wayKey = ""; wayField(S, map, W, game); S.pocketTried = false;

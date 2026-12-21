@@ -28,7 +28,7 @@ import { sectionAtlasColor, ATLAS_TILE_COLORS } from "./atlas-colors.ts";
 import { sectionRegion, regionName, REGIONS, biomeFor } from "./landscape.ts"; // release 573; biomeFor: a section a tall tower's lookout charted
 import { skylandLabel, SEEDS, seedCount, declaredMode, rerunLabel, SKY_MODES } from "./skylands.ts";
 import { TALL_TOWERS, activeSeedHunts } from "./tall-towers.ts";
-import { RELIC_HUNTER } from "./relic-hunter.ts";
+import { RELIC_HUNTER } from "./relic-hunter.ts"; import { relicLaneWarm } from "./relic-hunter-run.ts"; // the spider's lane answers in idle time
 import { stopSpiderVoice, readVoice, speakText } from "./hunter-voice.ts"; // the spider's voice stops with any pause (Relic Hunter "Talk", voice)
 import { watchHunter, companionRows, openTalk, PACK_HOLD, packHoldActive } from "./hunter-watch.ts"; // the spider's memory and shared moments (Relic Hunter "Talk", phase 1) // the Relic Hunter: its card and its Pack row (2026-12-09)
 import { redactTalkKey } from "./hunter-link.ts"; // Copy diagnostics never carries the spider's API key (Relic Hunter "Talk", phase 2)
@@ -2554,6 +2554,17 @@ function warmCrossingTerrain() {
     catch (error) { crossWarmFor.map = map; crossWarmFor.mask = mask; crossWarming = false; console.warn("Crossing warm-up failed", error); }
   });
 }
+// The Relic Hunter's lane answers (relic-hunter-run.ts relicLaneWarm): whether a crossing it would lead her through lands on open
+// sea needs the next section's terrain, so it is asked here in idle time, one a slice, never in the look after a crossing.
+let laneWarming = false;
+function warmRelicLanes() {
+  if (laneWarming || !game.relicHunt?.seaQ?.length) return;
+  laneWarming = true;
+  whenIdle(function step() {
+    try { if (relicLaneWarm(game)) laneWarming = false; else whenIdle(step); }
+    catch (error) { laneWarming = false; if (game.relicHunt) game.relicHunt.seaQ = []; console.warn("Relic Hunter lane warm-up failed", error); }
+  });
+}
 // Viewport Closed (Tim, 2026-11-04). The Game holds a dead Wayfarer for a short beat of the fall (deathBeat), then recovers
 // at the rest point exactly as before. viewportFrame tracks it: at the recovery it keeps a snapshot of the last frame
 // (the fall), shows VIEWPORT CLOSED, light static and the fade to black over it with the world frozen, then re-opens on the
@@ -2623,6 +2634,7 @@ function frame(now) {
   warmCompassSignals();
   warmSpillTerrain();
   warmCrossingTerrain();
+  warmRelicLanes();
   // Feel pass 1 (pre-warm): a floor just loaded whose Close View walls are not built yet keeps the last frame on screen for one
   // frame, and the walls are built in a task of their own, so the floor's load and the walls' build fall in different frames.
   const holdForWalls = !viewportStage && game.map !== prewarmHeld && closeViewPrewarmDue(game);

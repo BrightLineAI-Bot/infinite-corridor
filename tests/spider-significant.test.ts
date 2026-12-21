@@ -11,7 +11,7 @@ import { freshSave, migrateSave } from "../src/types.ts";
 import { serializeSave, deserializeSave } from "../src/save-codec.ts";
 import { RELIC_HUNTER, relicHunterState, senseRelic, significantKind, eachSite, chooseFocus, ensureRelicHunt, gatherRelicSites, minorLock } from "../src/relic-hunter.ts";
 import { findReach } from "../src/landscape.ts";
-import { focusLead, tryRegionLead } from "../src/relic-hunter-run.ts";
+import { focusLead, tryRegionLead, SEA_LANES, laneKey, laneSeaAsk, relicLaneWarm, relicRuntime, tickRelicHunter } from "../src/relic-hunter-run.ts";
 import { RELIC_LEADS, relicLeadDue, relicLeadLive } from "../src/relic-hunter.ts";
 import { regionRecord, TRIANGULATION } from "../src/region-leads.ts";
 import { liveRumours } from "../src/leads.ts";
@@ -221,4 +221,33 @@ test("the triangulation resolves to a unique relic first, at any distance; a sta
   g.rx = -60; g.ry = 0; g.loadArea("overworld", false);
   const live = liveRumours(save).filter((r) => r.kind === "relic"); assert.equal(live.length, 1); assert.equal(live[0].field, "skyHammer"); assert.deepEqual([live[0].rx, live[0].ry], [-58, 1]);
   assert.equal(save.relicHunt.spider.focus.id, "find:skyHammer:0");
+});
+
+// 2026-12-21 (the r1346 review): the look after a crossing asked game.seaBeyondLane for each side it might lead through, about
+// 40 ms each on a phone, as much again as the crossing's own load. Now it never asks there: an unknown answer is queued for idle
+// time (main.ts) and kept by section, side and terrain steps; the guidance it settles on is the same.
+function seaGame(seed = "CINDER-VERGE-47") {
+  const s: any = freshSave(); s.seed = seed; const g: any = new Game(s, 0); g.paused = false; s.session.paused = false;
+  Object.assign(s.relicHunt.spider, { owned: true, out: true, perched: true, level: 3, xp: RELIC_HUNTER.levels[2].xp }); return g;
+}
+test("lane answers: the kept answer equals a fresh one; the cap holds; the look after a crossing asks none and is quick", () => {
+  const P = RELIC_HUNTER.focus.path, g = seaGame(), probe = seaGame();
+  for (let i = 0; i < 6; i++) { g.rx = 30 + i; g.ry = i % 3; g.loadArea("overworld", false); probe.rx = g.rx; probe.ry = g.ry; probe.loadArea("overworld", false);
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { probe._seaLane = null; const fresh = probe.seaBeyondLane(dx, dy); assert.equal(laneSeaAsk(g, dx, dy), fresh); assert.equal(SEA_LANES.get(laneKey(g, dx, dy)), fresh, "kept as asked"); } }
+  for (let i = 0; i < P.seaKeep + 40; i++) { SEA_LANES.set(`filler|${i}`, false); while (SEA_LANES.size > P.seaKeep) SEA_LANES.delete(SEA_LANES.keys().next().value); }
+  g.rx = 50; g.ry = 2; g.loadArea("overworld", false); laneSeaAsk(g, 1, 0); assert.ok(SEA_LANES.size <= P.seaKeep, `at most ${P.seaKeep} kept`);
+  // the look after a crossing: no seaBeyondLane, quick
+  const h = seaGame(); let calls = 0; const orig = h.seaBeyondLane.bind(h); h.seaBeyondLane = (dx, dy) => { calls++; return orig(dx, dy); };
+  let now = 1000, worst = 0;
+  for (let i = 0; i < 12; i++) { h.rx = 60 + i; h.ry = (i * 3) % 7; h.loadArea("overworld", false); h.enemies = []; const S = relicRuntime(h); S.timer = 0; const before = calls, a = performance.now(); tickRelicHunter(h, 1 / 30, now += 33); worst = Math.max(worst, performance.now() - a); assert.equal(calls, before, "no lane terrain built in the look after a crossing"); }
+  assert.ok(worst < 25, `the first look took at most ${worst.toFixed(1)} ms`);
+});
+test("lane answers asked later give the same guidance as answers known at once", () => {
+  for (const seed of ["FOLLOW-B", "FOLLOW-H", "RT-1"]) {
+    const a = seaGame(seed), b = seaGame(seed); let now = 1000;
+    for (const g of [a, b]) { g.rx = 3; g.ry = -4; g.loadArea("overworld", false); g.enemies = []; }
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) laneSeaAsk(b, dx, dy); // b knows every answer before its first look
+    for (let i = 0; i < 12; i++) { now += 500; for (const g of [a, b]) { g.enemies = []; relicRuntime(g).timer = 0; tickRelicHunter(g, .5, now); } relicLaneWarm(a); }
+    const A = a.relicHunt, B = b.relicHunt; assert.equal(A.target?.id, B.target?.id, seed); assert.equal(A.wayKey, B.wayKey, `${seed}: the same way`); assert.equal(A.sideX, B.sideX); assert.equal(A.sideY, B.sideY); assert.ok(!A.seaQ?.length, "nothing left queued");
+  }
 });
