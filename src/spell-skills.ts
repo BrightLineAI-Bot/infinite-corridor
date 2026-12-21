@@ -84,7 +84,9 @@ export function riftAimAhead(game) {
 // ring, then a tap on the world picks the point: placeRiftAim). A press already let go (a key tap inside one frame) steps at once.
 // Everything else casts on the press, as before.
 export function pressSlot(game, slot, action, input, now = game.lastUpdateNow || 0, moving = false) {
-  const c = slotTool(game.save, slot) ? null : slotted(game.save, slot);
+  const t = slotTool(game.save, slot);
+  if (t?.item === "kiBlast" && input?.held?.(action) === true && game.kiChargePress?.(slot, action, now)) return false; // ki-blast.ts: the Ki Blast item held charges (let go: its tier, a tap the blast it always was)
+  const c = t ? null : slotted(game.save, slot);
   if (c?.kind === "skill" && c.id === "rift-step" && input?.held?.(action) === true) { game.riftPress = { slot, action, held: 0 }; return false; }
   return game.castSlot(slot, now, moving);
 }

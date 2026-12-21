@@ -34,6 +34,7 @@ import { drawAtlasEffects } from "./atlas-stone.ts"; // the Atlas Stone (2026-12
 import { drawAsceticEffects } from "./ascetic-headdress.ts"; // the Ascetic's Headdress (2026-11-30): Tainted Ground, the Wave, eruptions and the gauge // the Sky Crash (2026-11-30): spears, afterimages, novas, craters, Heightened Senses
 import { drawStormWinder } from "./storm-winder.ts"; // the Storm Winder (2026-11-30): portals, the teleport's streak, Mystical Armor
 import { drawWeaponArts, drawArtRing } from "./weapon-arts.ts"; // weapon arts (2026-11-13)
+import { drawKiCharge, drawKiRing } from "./ki-blast.ts"; // the Ki Blast item's charge tiers and ring (2026-12-21)
 import { CHARGE_RING, CHARGE_RING_PASS, chargeRingSpec, drawChargeRing, ladderWindow, windowOf } from "./charge-ring.ts"; // the shared charge ring, drawn last (2026-12-16)
 import { MOONBEAM } from "./moonbeam.ts"; import { GREATBOW } from "./greatbow.ts";
 import { drawProcFlashes } from "./hit-cast-passives.ts"; // Severed's red eruption and Encumbered's blue splash (2026-11-30)
@@ -156,6 +157,7 @@ function rangedEffects(ctx,game,width,height,projectedShots=null) {
   drawStrider(ctx, game, toScreen, s, t, projectedShots); // the Strider Rig: its rockets' telegraphs, rockets, bullets and the burst dodge's jet (Close View: a lifted jet)
   drawMites(ctx, game, toScreen, s, t, projectedShots); // the Infector Mite: the mites, their bites and the cracked jar
   drawCrippleSpells(ctx, game, toScreen, s, t, projectedShots); // Cripple Vortex (the aura on the ground) and Kneecapper (the lobbed ball, its burst)
+  drawKiCharge(ctx, game, toScreen, s, t); // the Ki Blast item's charge tiers: woven blasts, the beam and its orbiters, the shockwave (ki-blast.ts)
   drawWeaponArts(ctx, game, toScreen, s, t); // weapon arts: the armed glint, the charge ring, eruptions, streams, the javelin, ki and the seal
   drawProcFlashes(ctx, game, toScreen, s); // hit-cast-passives.ts PROC_FLASH: Severed (red) and Encumbered (blue), once a proc
   drawAwakenedArts(ctx, game, toScreen, s, t); // awakened arts: fissures and lava, returning blades, the lance, runes, kicks and the seal's pulse
@@ -269,7 +271,7 @@ export function drawChargeRings(ctx, game, width, height) {
   RV.w = width; RV.h = height; RV.s = Math.round(Math.max(28, Math.min(44, width / 12))); RV.px = p.x; RV.py = p.y;
   const s = RV.s, t = performance.now() / 1000;
   drawArtRing(ctx, game, ringToScreen, s, t); drawMageRing(ctx, game, ringToScreen, s, t); drawHawkRing(ctx, game, ringToScreen, s, t); drawExtinctionRing(ctx, game, ringToScreen, s, t);
-  drawCompassRing(ctx, game, ringToScreen, s); drawOrreryRing(ctx, game, ringToScreen, s, t); drawMoonRing(ctx, game, ringToScreen, s, t); drawBowRing(ctx, game, ringToScreen, s, t); drawBladeRing(ctx, game, ringToScreen, s, t); drawRampartRing(ctx, game, ringToScreen, s, t); drawClampRing(ctx, game, ringToScreen, s, t);
+  drawCompassRing(ctx, game, ringToScreen, s); drawOrreryRing(ctx, game, ringToScreen, s, t); drawMoonRing(ctx, game, ringToScreen, s, t); drawBowRing(ctx, game, ringToScreen, s, t); drawBladeRing(ctx, game, ringToScreen, s, t); drawRampartRing(ctx, game, ringToScreen, s, t); drawClampRing(ctx, game, ringToScreen, s, t); drawKiRing(ctx, game, ringToScreen, s, t);
 }
 
 // The Rite of Ascendancy (ascendancy.ts): a band of flame along the section's four edges while the rite burns. Only the flames on

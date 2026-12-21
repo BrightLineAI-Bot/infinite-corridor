@@ -466,6 +466,16 @@ export function fireKiShot(game, power, d) {
   game.artVisual?.(game.lastUpdateNow || 0, { x: dx, y: dy }, "ki-blast", A.poseMs);
   return s;
 }
+// The Ki Blast item's charged tiers (ki-blast.ts): a woven or orbiting blast bursts as the tap's shot does (its burst, stun and
+// knock, in the arts' flash pool), and the beam and the shockwave strike one foe at a time; both with the Ki Blast's own flag
+// (never Severed). `kiHittable`: the arts' own foe test.
+export const kiHittable = (e) => hittable(e);
+export function kiBurstAt(game, x, y, power, now) {
+  const K = weaponArtsState(game), A = WEAPON_ARTS.kiShot; if (!K.where && typeof game.orreryWhere === "function") K.where = game.orreryWhere();
+  let n = 0; game._kiHit = true; try { n = burst(game, x, y, A.burst, Math.max(0, Number(power) || 0), A.stun, A.knock, now); } finally { game._kiHit = false; }
+  flash(K, "ki", x, y, A.burst); return n;
+}
+export function kiStrike(game, e, power, now, stun, x, y, knock) { game._kiHit = true; try { return game.artBlow(e, Math.max(0, Number(power) || 0), now, stun, x, y, knock); } finally { game._kiHit = false; } }
 function launchJavelin(game) {
   const K = game.weaponArts, W = K.windup, A = WEAPON_ARTS.arts["cinder-javelin"], c = centre(game), s = shotSlot(K);
   W.on = false;
