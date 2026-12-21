@@ -11270,9 +11270,10 @@ export class Game {
   moonbeamEquipped() { return isMoonbeam(this.save.equipment?.primary) && this.save.activeWeaponSlot !== "secondary"; }
   // MOON_AFLOAT (Tim, 2026-12-21, live r1349: "I can't swing it while I'm on the water. I'm in the robot"): the Moon Phase took the
   // weapon arts' gate, which is shut aboard, and the robot at sea is aboard (boats.ts mechSub), so no tap, hold or charge began
-  // there since release 1207, while every ordinary weapon swung. It swings aboard now; the Greatbow and the Architect's Compass,
-  // which share this gate, keep it shut aboard (afloat false) until Tim asks.
-  moonbeamBlocked(now = this.lastUpdateNow || 0, afloat = true) { const p = this.player; return this.artBlocked(now, afloat) || now < (p.dodgeUntil || 0) || now < (p.stunnedUntil || 0) || now < (p.castUntil || 0) || now < (p.heldUntil || 0) || this.toolUseBlocksPrimary(); }
+  // there since release 1207, while every ordinary weapon swung. It swings aboard now. SEA_WEAPONS (Tim, 2026-12-21): the Greatbow
+  // and the Architect's Compass, which share this gate, work aboard too (afloat true); below (a dive, map.underwater) only the
+  // Moon Phase swings (below true): its moves there go through canStand and the guarded combat step, the seabed's own footing.
+  moonbeamBlocked(now = this.lastUpdateNow || 0, afloat = true, below = true) { const p = this.player; return this.artBlocked(now, afloat, below) || now < (p.dodgeUntil || 0) || now < (p.stunnedUntil || 0) || now < (p.castUntil || 0) || now < (p.heldUntil || 0) || this.toolUseBlocksPrimary(); }
   moonbeamBodyLocked() { return !!this.moonbeam?.hold?.stance || (!!this.moonbeam?.action && ["dash", "spin", "flourish", "step"].includes(this.moonbeam.action.mode)); } // the light step carries her itself (moonbeam.ts tickStep)
   moonbeamWhere() { return `${this.area}:${this.areaStateId()}`; }
   moonbeamRephraseOn() { return this.moonbeamEquipped() && fieldOn(this.save, "rephrase"); }
@@ -11412,7 +11413,7 @@ export class Game {
   storeFoundGourd(item) { return this.storeFoundWhip(item); }
   // The Greatbow (greatbow.ts GREATBOW): the hooks its rules call. Runtime game.greatbow; saved playerRuntime.greatbow.
   greatbowEquipped() { return isGreatbow(this.save.equipment?.primary) && this.save.activeWeaponSlot !== "secondary"; }
-  greatbowBlocked(now = this.lastUpdateNow || 0) { return this.moonbeamBlocked(now, false); } // a dodge, a stun, a cast, a hold, a tool in use
+  greatbowBlocked(now = this.lastUpdateNow || 0) { return this.moonbeamBlocked(now, true, false); } // a dodge, a stun, a cast, a hold, a tool in use; SEA_WEAPONS: it looses aboard (it never moves the hull), not below
   greatbowWhere() { return `${this.area}:${this.areaStateId()}`; }
   greatbowPredatorOn() { return this.greatbowEquipped() && fieldOn(this.save, GREATBOW.passive); } // Predator's Eye works only with the bow
   // A blow's power: the weapon's normal hit (meleeCore: Might + Finesse through weaponBonus), Might Mastery, Ember Form, and as the
@@ -11511,7 +11512,7 @@ export class Game {
   injectorShot(shot) { return injectorShot(this, shot); } // tool-shots.ts: every second Injector shot an ampoule
   // The Architect's Compass (architects-compass.ts ARCHITECTS_COMPASS): the hooks its rules call. Runtime game.compass; never saved.
   compassEquipped() { return isCompassItem(this.save.equipment?.primary) && this.save.activeWeaponSlot !== "secondary"; }
-  compassBlocked(now = this.lastUpdateNow || 0) { return this.moonbeamBlocked(now, false); }
+  compassBlocked(now = this.lastUpdateNow || 0) { return this.moonbeamBlocked(now, true, false); } // SEA_WEAPONS: it raises aboard (no stone stands on water: the eruption strikes, nothing moves the hull), not below
   compassWhere() { return `${this.area}:${this.areaStateId()}`; }
   compassEarthMother() { return this.compassEquipped() && fieldOn(this.save, ARCHITECTS_COMPASS.passive); } // Earth Mother works only with the compass
   compassPower(now = this.lastUpdateNow || 0) { return this.greatbowPower(now); } // one ordinary hit of the weapon (its Focus + Finesse blend: primaryMight reads weaponScaling)
@@ -11583,8 +11584,10 @@ export class Game {
   // The drone, its lift, a jet boost, mounts, a boat, the glider, swimming, underwater and the tool out still block it.
   // afloat: a boat underfoot (the skiff, or the robot at sea as a submersible) does not block it. Weapon arts stay off aboard;
   // the Moon Phase's own moves are its swing, and every other weapon swings aboard, so they do too (moonbeamBlocked).
-  artFrameBlocked(afloat = false) { const mech = this.mechUp(); return !!(this.droneUp() || this.droneLift || this.mechBoosting || this.mountRide() || (!afloat && aboard(this.save)) || this.glide || (this.swimming && !mech) || this.map?.underwater || this.save.activeWeaponSlot === "secondary"); }
-  artBlocked(now = this.lastUpdateNow || 0, afloat = false) { return !(this.player.hp > 0) || this.cursed("attack", now) || this.penned(now) || this.artFrameBlocked(afloat) || (!!this.fall && !this.aerialHeld()) || !!this.fallen || !!this.plunge || now < (this.plungeRecoverUntil || 0); }
+  // SEA_WEAPONS: the Greatbow and the Architect's Compass pass `afloat` too. below: a dive (map.underwater) does not block it;
+  // only the Moon Phase passes it (its steps and dashes move through canStand there, the seabed's own footing).
+  artFrameBlocked(afloat = false, below = false) { const mech = this.mechUp(); return !!(this.droneUp() || this.droneLift || this.mechBoosting || this.mountRide() || (!afloat && aboard(this.save)) || this.glide || (this.swimming && !mech) || (!below && this.map?.underwater) || this.save.activeWeaponSlot === "secondary"); }
+  artBlocked(now = this.lastUpdateNow || 0, afloat = false, below = false) { return !(this.player.hp > 0) || this.cursed("attack", now) || this.penned(now) || this.artFrameBlocked(afloat, below) || (!!this.fall && !this.aerialHeld()) || !!this.fallen || !!this.plunge || now < (this.plungeRecoverUntil || 0); }
   artOpen(x, y) { return this.quandrixOpen(x, y); }
   artAim(direction = null) { return this.quandrixAim(direction || this.player.meleeAim || this.save.lastAim); } // a manual aim, the lock, the stick, else auto aim
   // An Iron Fists step at its contact counts toward Triceratops Chop (echoes.ts): the foe nearest the blow that it reaches, and the
@@ -14622,7 +14625,7 @@ export class Game {
         if (this.storm && !was) this.message = "A storm front rolls over the sea. Wind drives the skiff and the waves come faster.";
       }
       tickSeaHazards(this.seaHazards, dt, { player: p, storm: this.storm, aboard: onBoard, swimming: !!this.swimming, dodging: now < (p.dodgeUntil || 0) || now < (this.subDiveUntil || 0) || (onBoard && now < (this.jumpUntil || 0)), tiles: this.map.tiles,
-        move: (mx, my) => { const nx = p.x + mx, ny = p.y + my, ok = aboard(this.save) ? footprintSailable(this.map, width, nx, ny) : footprintOpen(this.map, width, nx, ny, true); if (ok) { p.x = nx; p.y = ny; } return ok; },
+        move: (mx, my) => { const nx = p.x + mx, ny = p.y + my, ok = aboard(this.save) ? footprintSailable(this.map, width, nx, ny) && !bergAt(this.seaHazards, nx, ny) /* SEA_WEAPONS: a shove keeps the hull out of icebergs, as sail does (one into a berg's margin had sail haul the skiff to its dock) */ : footprintOpen(this.map, width, nx, ny, true); if (ok) { p.x = nx; p.y = ny; } return ok; },
         hurt: (n) => { p.hp = Math.max(0, p.hp - n); },
         hull: (n, why) => { if (hullStrike(this.save, n)) { p.sailVx = p.sailVy = 0; this.message = "The skiff breaks apart! Swim for it; the Shipwright will raise it at the dock."; } else this.message = { whirlpool: "The maelstrom's eye batters the hull.", wave: "The rogue wave swamps the skiff.", iceberg: "Ice grinds along the hull.", reef: "Coral scrapes the hull. Find deeper water." }[why]; },
         note: (m) => { this.message = m; } });
