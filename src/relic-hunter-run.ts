@@ -6,7 +6,7 @@
 import { recordRumour, liveRumours, rumourZone } from "./leads.ts";
 import { ensureLeads } from "./journey-start.ts";
 import { setCompassChoice, compassChoiceIs } from "./types.ts";
-import { ANNEX_TREASURE, treasuredItem } from "./treasure-annex.ts";
+import { ANNEX_TREASURE, treasuredItem, annexEligible } from "./treasure-annex.ts";
 import { nextFromPool, grantWorld } from "./world-finds.ts";
 import { ownedV0 } from "./progression.ts";
 import { whipItem } from "./drivers-whip.ts";
@@ -22,16 +22,27 @@ import { atlasItem } from "./atlas-stone.ts";
 import { cloudItem } from "./cloudfront.ts";
 import { greatbowItem } from "./greatbow-find.ts";
 import { compassItem } from "./architects-compass-find.ts"; // the Architect's Compass (2026-12-12)
-import { installRegionHooks, TRIANGULATION, REGION_WORDS, REGION_CACHE, regionRecord, regionFill, regionKill, regionEntered, regionLeadFire, regionMayTry, layRegionSites, openRegionCache, familyAt, notableFoe, familyOrder, rehomeFind, rehomeChoice } from "./region-leads.ts"; // Region Leads (2026-12-11)
-import { apertureTier } from "./world.ts";
+import { installRegionHooks, TRIANGULATION, REGION_WORDS, REGION_CACHE, regionRecord, regionFill, regionKill, regionEntered, regionLeadFire, regionMayTry, layRegionSites, openRegionCache, familyAt, notableFoe, familyOrder, rehomeFind, rehomeChoice, laySkinHunts, nextSkinHunt, skinWaiting, skinsLeft } from "./region-leads.ts";
+import { COSMETICS, ownsSkin } from "./cosmetics.ts"; // Region Leads (2026-12-11)
+import { apertureTier, crossingRolled, CROSSING_ROLLS, dungeonId } from "./world.ts";
+import { rng, hashSeed } from "./random.ts";
 import { mapWidth } from "./tool-kit.ts";
-import { RELIC_HUNTER, RELIC_LEADS, ensureRelicHunt, relicFindsTick, relicLeadDue, relicLeadTold, relicLeadPlace, relicHunterState, senseRelic, hunterGain, hunterLearn, hunterStats, huntLock, huntRelease, revalidateLock, lockFor, relicSide, bandWord, findRecord, setFocus, wayWords, siteName, rehomeOn, laidFind, eachSite, chooseFocus, RELIC_WORDS } from "./relic-hunter.ts";
+import { RELIC_HUNTER, RELIC_LEADS, ensureRelicHunt, relicFindsTick, relicLeadDue, relicLeadTold, relicLeadPlace, relicHunterState, senseRelic, hunterGain, hunterLearn, hunterStats, huntLock, huntRelease, revalidateLock, lockFor, relicSide, bandWord, findRecord, setFocus, wayWords, siteName, rehomeOn, laidFind, annexHome, homePass, crossingUntouched, eachSite, chooseFocus, RELIC_WORDS } from "./relic-hunter.ts";
 import { LETHAL_KINDS, DEEP_WATER, sideWalled, wallSidesOf } from "./landscape.ts";
 import { canSwim } from "./water-traversal.ts";
 import { aboard } from "./boats.ts";
 
 // The rewards a lead's cache may hold (region-leads.ts): handed over once, here, where the heavy modules are already loaded.
-installRegionHooks({ ANNEX_TREASURE, treasuredItem, nextFromPool, grantWorld, ownedV0, copy: { driversWhip: whipItem, plagueMines: minesItem, nunchaku: nunchakuItem, bendersGourd: gourdItem, skyHammer: skyHammerItem, stormWinder: stormWinderItem, asceticHeaddress: asceticItem, sentinelRig: sentinelItem, zipcaster: zipItem, atlasStone: atlasItem, cloudfront: cloudItem, greatbow: greatbowItem, architectsCompass: compassItem } });
+installRegionHooks({ crossing: crossingAt, skinsLeft: (save) => COSMETICS.some((c) => !ownsSkin(save, c.id)), ANNEX_TREASURE, treasuredItem, nextFromPool, grantWorld, ownedV0, copy: { driversWhip: whipItem, plagueMines: minesItem, nunchaku: nunchakuItem, bendersGourd: gourdItem, skyHammer: skyHammerItem, stormWinder: stormWinderItem, asceticHeaddress: asceticItem, sentinelRig: sentinelItem, zipcaster: zipItem, atlasStone: atlasItem, cloudfront: cloudItem, greatbow: greatbowItem, architectsCompass: compassItem } });
+// Phase 2 (annexes): the ordinary crossing a section holds, from the hashes world.ts addDungeonLandmark lays it by (its roll, its spot,
+// its door's id; no section built): { id, door } or null. A door not there after all (the section's ground had no spot for it) is
+// found when the section loads, and the relic it was to keep passes on (annexDoorCheck).
+function crossingAt(save, rx, ry) {
+  const seed = save?.seed, gen = Number(save?.worldGeneration) || 1; if (!crossingRolled(seed, rx, ry, gen)) return null;
+  const C = CROSSING_ROLLS[0], r = rng(`${seed}:${C.key}:g${gen}:${rx}:${ry}`); if (r() >= C.chance) return null; r();
+  const door = `dungeon-g${gen}-${rx}-${ry}-${Math.floor(r() * 1e6)}`, id = dungeonId(seed, gen, rx, ry, door);
+  return annexEligible(id, null) ? { id, door } : null;
+}
 const rec = (game) => (game.save?.relicHunt?.spider ? game.save.relicHunt : ensureRelicHunt(game.save));
 const say = (game, title, detail) => { (game.questNotices ||= []).push({ title, detail, kind: "discovery" }); };
 // A banner told while the journey is still opening (the Game made, no frame played yet) waits RELIC_LEADS.startDelay seconds of
@@ -76,7 +87,8 @@ export function relicAreaLoaded(game, area) {
   // still wakes it, as before, on a journey that never ran the errand.
   if (relicFindsTick(save) === "joined") { sayOnArrival(game, S, RELIC_HUNTER.name.toUpperCase(), RELIC_HUNTER.text.joinedBanner); game.message = `${R.drought.hw > 1 ? RELIC_HUNTER.text.joinedLate : RELIC_HUNTER.text.joined} ${RELIC_HUNTER.text.holdHint}`; } // the old first-find wake: a fallback only
   if (fresh) relicExplore(game, "section", familyAt(save, game.rx, game.ry));
-  layRegionSites(game.map, save, game.rx, game.ry, first); // a lead's cache, the section's last object, on ground first seen
+  annexDoorCheck(game);
+  layRegionSites(game.map, save, game.rx, game.ry, first); laySkinHunts(game.map, save, game.rx, game.ry, first); // and a hunted Wardrobe cache (RELIC_LEADS.skins) // a lead's cache, the section's last object, on ground first seen
   followLeads(game); refreshLead(game); if (rehomeLive(game)) followLeads(game); // a stale lead turns first to a relic already near her; else its find, never laid, comes to her
   const tier = apertureTier(save.perception?.aperture || 0), reach = rehomeOn(save) ? RELIC_LEADS.rehome.reach : 0, ask = () => relicLeadDue(save, game.rx, game.ry, tier, liveRumours(save).some((r) => r.kind === "relic"), game.reliquaryArea?.(area) || "", { drought: false, reach }); // trackers first; the drought is the gauge's now
   let lead = ask();
@@ -84,6 +96,15 @@ export function relicAreaLoaded(game, area) {
   if (!lead) return tryRegionLead(game);
   const { detail, ...kept } = lead; recordRumour(save, kept, "relic-hunter"); relicLeadTold(save, lead, save.playSeconds); focusLead(game, lead);
   sayOnArrival(game, S, RELIC_LEADS.banner, detail); game.message ||= lead.text; return lead;
+}
+// Phase 2: a relic kept for a crossing of this section whose door is not on the loaded map (or whose crossing was entered before
+// its annex was planned) passes on round the same place (region-leads.ts rehomePass); its lead and focus follow (followLeads).
+function annexDoorCheck(game) {
+  const save = game.save, objs = game.map?.objects || [];
+  eachSite(save, (field, t, site, rx, ry) => {
+    if (site || t >= 0 || rx !== game.rx || ry !== game.ry) return; const q = findRecord(save, field, t), id = annexHome(q); if (!id || laidFind(q)) return;
+    if (!objs.some((o) => o?.id === q.home.door && o.kind === "dungeon") || !crossingUntouched(save, id)) homePass(save, q, field, t);
+  });
 }
 // A live lead whose find moved on (a town stood there, or the section could not hold its cache) follows it, and so does a compass
 // pinned on it; a pin on a lead that is spent is let go (it would point at nothing).
@@ -162,7 +183,8 @@ export function tryRegionLead(game) {
   // one within `reach`: else one never laid, of the family she has explored most, comes to new ground round her, or a region
   // cache is laid; never a lead 170 sections home.
   const reach = rehomeOn(save) ? RELIC_LEADS.rehome.reach : 0;
-  let one = relicLeadDue(save, at.rx, at.ry, 0, false, "", { drought: false, unique: true, reach });
+  let one = reach && !welcome ? skinLead(save, at) : null; // RELIC_LEADS.skins.share of the leads name a Wardrobe cache, while a skin is unowned
+  if (!one) one = relicLeadDue(save, at.rx, at.ry, 0, false, "", { drought: false, unique: true, reach });
   if (!one && reach) { const c = rehomeChoice(save, familyOrder(save, familyAt(save, at.rx, at.ry))); if (c && rehomeFind(save, c.field, -1, at.rx, at.ry)) one = relicLeadDue(save, at.rx, at.ry, 0, false, "", { drought: false, unique: true, reach }); }
   if (one) {
     R.gauge = 0; R.tryAt = -1; if (welcome) { R.welcome = "done"; one.cause = "welcome"; }
@@ -200,21 +222,34 @@ function rehomeLive(game) {
   return null;
 }
 
+// A gauge's lead to a hunted Wardrobe cache (RELIC_LEADS.skins.share of them, seeded by the leads told): the nearest waiting
+// within reach, else the next one made round her. The lead, or null.
+function skinLead(save, at) {
+  if (!skinsLeft(save) || (hashSeed(`${save.seed}:${SKINS.key}:lead:${Number(save.relicHunt.leads?.told) || 0}`) % 1000) >= SKINS.share * 1000) return null;
+  let q = skinWaiting(save, at.rx, at.ry); if (q && Math.max(Math.abs(q.rx - at.rx), Math.abs(q.ry - at.ry)) > RELIC_LEADS.rehome.reach) q = null;
+  q ||= nextSkinHunt(save, at.rx, at.ry); if (!q) return null;
+  const site = siteWords(q, SKINS.site), way = wayWords(q.rx - at.rx, q.ry - at.ry), d = Math.max(Math.abs(q.rx - at.rx), Math.abs(q.ry - at.ry));
+  return { id: `relic:skin:${q.t}`, kind: "relic", cause: "skin", field: SKINS.field, t: q.t, rx: q.rx, ry: q.ry, name: RELIC_LEADS.name, text: RELIC_WORDS.skin(site, way, d), detail: RELIC_WORDS.detail(site, way, d) };
+}
 // ---------------------------------------------------------------- the picker (Journal → Quests → Relic hunts; RELIC_LEADS.pick)
 // What she can choose to hunt: every record-backed significant relic still waiting (the once-a-world finds, this tier's tiered finds
 // and any older one within reach, a lead's cache, a reliquary won and left), by its site's words (never the item's name), nearest
 // first. `ready`: a banked charge or a full gauge. At most `max` rows. Read only.
+const SKINS = RELIC_LEADS.skins, SKIN_NEXT = "skin:next";
+const siteWords = (q, site) => (annexHome(q) ? `${site} ${RELIC_WORDS.within}` : site);
 export function relicPickList(game, max = 40) {
   const save = game?.save, sp = save?.relicHunt?.spider; if (!sp?.owned) return null;
   const R = regionRecord(save), RH = save.relicHunt.rehome || {}, charges = Number(RH.charges) || 0, gauge = Math.round(((R?.gauge || 0) / TRIANGULATION.full) * 100);
   const tier = apertureTier(save.perception?.aperture || 0), reach = RELIC_LEADS.rehome.reach, here = game.questSection?.() || { rx: game.rx, ry: game.ry }, rows = [], fo = sp.lock || sp.focus;
   eachSite(save, (field, t, site, rx, ry, x, y, name, cls) => {
     if (field === RELIC_HUNTER.significant.skins) return; // a skin's cache is the spider's to sense, not a hunt to choose
-    const d = Math.max(Math.abs(rx - here.rx), Math.abs(ry - here.ry)); if (t >= 0 && field !== REGION_CACHE.field && t !== tier && d > reach) return;
+    const d = Math.max(Math.abs(rx - here.rx), Math.abs(ry - here.ry)); if (t >= 0 && field !== REGION_CACHE.field && field !== SKINS.field && t !== tier && d > reach) return;
     const id = site ? `${field}:${site}` : `find:${field}:${t}`;
     rows.push({ id, field, t, site, rx, ry, name: field === REGION_CACHE.field ? REGION_CACHE.site : name, cls, d, way: wayWords(rx - here.rx, ry - here.ry), hunting: fo?.id === id });
   });
   rows.sort((a, b) => a.d - b.d || (a.id < b.id ? -1 : 1));
+  // a skin to hunt while any is unowned (RELIC_LEADS.skins): the next hunted cache, made when it is chosen
+  if (!rows.some((r) => r.field === SKINS.field) && skinsLeft(save)) rows.push({ id: SKIN_NEXT, field: SKINS.field, t: -1, site: "", rx: here.rx, ry: here.ry, name: SKINS.site, cls: "unique", d: -1, way: "", hunting: false, next: true });
   return { ready: charges > 0 || (R?.gauge || 0) >= TRIANGULATION.full, charges, gauge, rows: rows.slice(0, max) };
 }
 // Chooses the relic `id` (a row of relicPickList) as the hunt: spends a banked charge (else a full gauge), re-homes it round her when
@@ -224,9 +259,10 @@ export function pickRelicHunt(game, id) {
   const save = game?.save, list = relicPickList(game, 1e4); if (!list) return { ok: false, message: "The Relic Hunter is not with you." };
   const row = list.rows.find((q) => q.id === id); if (!row) return { ok: false, message: "That relic is no longer waiting." };
   if (!list.ready) return { ok: false, message: RELIC_WORDS.pickWait(list.gauge) };
-  const RH = save.relicHunt.rehome, R = regionRecord(save); if (RH.charges > 0) RH.charges -= 1; else R.gauge = 0;
+  const RH = save.relicHunt.rehome, R = regionRecord(save), byCharge = RH.charges > 0, gaugeWas = R.gauge; if (byCharge) RH.charges -= 1; else R.gauge = 0;
   const here = game.questSection?.() || { rx: game.rx, ry: game.ry }; let rx = row.rx, ry = row.ry;
-  if (!row.site && row.field !== REGION_CACHE.field) { const m = rehomeFind(save, row.field, row.t, here.rx, here.ry); if (m) { rx = m.q.rx; ry = m.q.ry; } }
+  if (row.next) { const q = nextSkinHunt(save, here.rx, here.ry); if (!q) { if (byCharge) RH.charges += 1; else R.gauge = gaugeWas; return { ok: false, message: "No ground round you can hold a Wardrobe cache now." }; } Object.assign(row, { t: q.t, rx: q.rx, ry: q.ry, name: siteWords(q, SKINS.site) }); rx = q.rx; ry = q.ry; }
+  else if (!row.site && row.field !== REGION_CACHE.field) { const m = rehomeFind(save, row.field, row.t, here.rx, here.ry); if (m) { rx = m.q.rx; ry = m.q.ry; } }
   const L = ensureLeads(save), pinWas = save.guidance?.pin, old = liveRumours(save).filter((r) => r.kind === "relic"), oldIds = new Set(old.map((r) => r.id));
   L.rumours = L.rumours.filter((r) => !oldIds.has(r.id)); // one relic lead at a time: hers replaces the one that stood
   const way = wayWords(rx - here.rx, ry - here.ry), d = Math.max(Math.abs(rx - here.rx), Math.abs(ry - here.ry)), site = row.name;
