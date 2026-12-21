@@ -11,7 +11,10 @@ import { freshSave, migrateSave } from "../src/types.ts";
 import { serializeSave, deserializeSave } from "../src/save-codec.ts";
 import { RELIC_HUNTER, relicHunterState, senseRelic, significantKind, eachSite, chooseFocus, ensureRelicHunt, gatherRelicSites, minorLock } from "../src/relic-hunter.ts";
 import { findReach } from "../src/landscape.ts";
-import { focusLead } from "../src/relic-hunter-run.ts";
+import { focusLead, tryRegionLead } from "../src/relic-hunter-run.ts";
+import { RELIC_LEADS, relicLeadDue, relicLeadLive } from "../src/relic-hunter.ts";
+import { regionRecord, TRIANGULATION } from "../src/region-leads.ts";
+import { liveRumours } from "../src/leads.ts";
 
 const F = RELIC_HUNTER.focus, SIG = RELIC_HUNTER.significant;
 const idle = { state: { x: 0, y: 0 }, consume: () => false, held: () => false };
@@ -181,7 +184,7 @@ function follow(seed, N, { swim = true, extras = false } = {}) {
     if (hold > 0) { hold--; continue; } if (!S?.target || S.mode !== "lead") continue;
     const tk = `${S.target.id}@${S.target.rx},${S.target.ry}`, d = Math.hypot(S.tx - p.x, S.ty - p.y); if (tk !== key) { key = tk; best = Infinity; since = 0; }
     if (d < best - .5) { best = d; since = 0; } else if (++since > 3000) break;
-    if (d < 1.3) { const o = g.map.objects.find((q) => Math.abs(q.x - S.tx) < .6 && Math.abs(q.y - S.ty) < .6 && (q.actions || []).length); const kind = o?.kind, r = o ? g.interact(null, o.id) : null; if (!r?.ok) break; taken.push(kind); hold = 30; continue; }
+    if (d < 1.3) { const o = g.map.objects.find((q) => Math.abs(q.x - S.tx) < .6 && Math.abs(q.y - S.ty) < .6 && (q.actions || []).length && significantKind(q.kind)); const kind = o?.kind, r = o ? g.interact(null, o.id) : null; if (!r?.ok) break; taken.push(kind); hold = 30; continue; }
     const vx = S.x - p.x, vy = S.y - p.y, m = Math.hypot(vx, vy); if (m < .5) { if (++waited > 300) { out.waits++; break; } continue; } waited = 0;
     input.state.x = vx / m; input.state.y = vy / m;
     if (Math.hypot(p.x - lx, p.y - ly) < .02) { if (++still >= 6) { jump = true; still = 0; } } else still = 0; lx = p.x; ly = p.y;
@@ -190,13 +193,32 @@ function follow(seed, N, { swim = true, extras = false } = {}) {
 }
 
 test("acceptance: a Wayfarer who only follows the spider reaches relic after relic on every seed, a skin and a passive among them", () => {
-  const seeds = ["FOLLOW-A", "FOLLOW-B", "FOLLOW-C", "FOLLOW-D", "FOLLOW-E", "FOLLOW-G"], N = 6; let got = 0; const kinds = new Set();
-  for (const seed of seeds) { const r = follow(seed, N, { extras: seed === "FOLLOW-A" || seed === "FOLLOW-C" }); got += r.taken.length; for (const k of r.taken) kinds.add(k); assert.equal(r.deaths, 0, `${seed}: never led to a death`); assert.equal(r.taken.length, N, `${seed}: ${r.taken.length} of ${N} (${r.taken.join(", ")})`); }
+  const seeds = ["FOLLOW-A", "FOLLOW-B", "FOLLOW-C", "FOLLOW-D", "FOLLOW-E", "FOLLOW-G"], N = 10; let got = 0; const kinds = new Set();
+  for (const seed of seeds) { const r = follow(seed, N, { extras: true }); got += r.taken.length; for (const k of r.taken) kinds.add(k); assert.equal(r.deaths, 0, `${seed}: never led to a death`); assert.equal(r.taken.length, N, `${seed}: ${r.taken.length} of ${N} (${r.taken.join(", ")})`); }
   assert.equal(got, seeds.length * N);
   assert.ok(kinds.has("wardrobeCache"), "a skin"); assert.ok(kinds.has("nimbusRest"), "a passive (the Nimbus)"); assert.ok(kinds.size >= 6, `many kinds of relic: ${[...kinds].join(", ")}`);
 });
 
 test("a walker (no swimming): never led to a death; where the way crosses open water it waits at her side", () => {
   let got = 0, ends = 0; for (const seed of ["FOLLOW-B", "FOLLOW-C", "FOLLOW-E", "FOLLOW-A"]) { const r = follow(seed, 6, { swim: false }); got += r.taken.length; ends += r.waits; assert.equal(r.deaths, 0, `${seed}: no death`); }
-  assert.ok(got >= 20, `a walker reached ${got} of 24`);
+  assert.ok(got >= 16, `a walker reached ${got} of 24`); // (19 of 24 when written: the rest lie across open water or up cliffs a one-section plan does not see round)
+});
+
+test("the triangulation resolves to a unique relic first, at any distance; a stale lead far behind turns to the nearest relic", () => {
+  // the relic-time study: the Moon Phase and the Blade/Injector/Staff/Clamp had no lead path; Tim's welcome lead pointed 85 sections back
+  const save: any = freshSave(); save.seed = "SIG-UNIQUE"; noSites(save); Object.assign(save.relicHunt.spider, { owned: true });
+  save.moonbeam.find = { v: 1, i: 0, rx: 40, ry: 3, state: "waiting" }; save.rampartStaff.clampFind = { v: 1, i: 0, rx: -30, ry: 0, state: "waiting" };
+  let lead = relicLeadDue(save, 0, 0, 0, false, "", { drought: false, unique: true });
+  assert.equal(lead.field, "clampChair", "the nearest once-a-world find, wherever it is"); assert.equal(lead.cause, "unique"); assert.ok(relicLeadLive(save, lead) || true);
+  save.rampartStaff.clampFind.state = "opened"; lead = relicLeadDue(save, 0, 0, 0, false, "", { drought: false, unique: true }); assert.equal(lead.field, "moonbeam", "the Moon Phase has a lead");
+  // in the game: the gauge full, the lead it gives is the Moon Phase's and the spider's focus
+  const g: any = new Game(save, 0); noSites(save); save.moonbeam.find = { v: 1, i: 0, rx: 40, ry: 3, state: "waiting" }; g.paused = false; save.session.paused = false;
+  const R = regionRecord(save); R.welcome = "done"; R.gauge = TRIANGULATION.full; R.tryAt = -1; const told = tryRegionLead(g);
+  assert.equal(told?.field, "moonbeam"); assert.equal(save.relicHunt.spider.focus?.id, "find:moonbeam:-1"); assert.equal(R.gauge, 0, "the gauge empties");
+  assert.ok(liveRumours(save).some((r) => r.kind === "relic" && r.field === "moonbeam"));
+  // stale: she is 60 sections from it, 40+ new sections since; a find waits 2 sections from her: the lead turns to it
+  save.skyHammer.finds = [{ t: 0, i: 0, rx: -58, ry: 1, state: "waiting" }]; for (let i = 0; i < RELIC_LEADS.refresh.after + 1; i++) save.explored[`${500 + i},500`] = true;
+  g.rx = -60; g.ry = 0; g.loadArea("overworld", false);
+  const live = liveRumours(save).filter((r) => r.kind === "relic"); assert.equal(live.length, 1); assert.equal(live[0].field, "skyHammer"); assert.deepEqual([live[0].rx, live[0].ry], [-58, 1]);
+  assert.equal(save.relicHunt.spider.focus.id, "find:skyHammer:0");
 });

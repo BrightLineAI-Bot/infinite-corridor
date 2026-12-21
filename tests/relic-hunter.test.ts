@@ -106,7 +106,7 @@ test("in the game: a lead is a banner, a quiet Journal lead with an Atlas area, 
   assert.equal(save.relicHunt.spider.owned, false);
   rec.state = "opened"; g.loadArea("overworld");
   assert.equal(save.relicHunt.spider.owned, true, "the first relic-class find wakes it"); assert.ok(g.questNotices.some((q) => q.title === RELIC_HUNTER.name.toUpperCase()));
-  assert.equal(liveRumours(save).filter((r) => r.kind === "relic").length, 0, "the lead's find taken: it is gone from the Journal");
+  assert.ok(!liveRumours(save).some((r) => r.kind === "relic" && r.id === live[0].id), "the lead's find taken: it is gone from the Journal"); // (2026-12-21: a tracker lead no longer waits RELIC_LEADS.gap, so the next tier find's may stand at once)
 });
 
 test("perched when nothing waits; it hops down and leads to its one focus, at any distance, and keeps it", () => {

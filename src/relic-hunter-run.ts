@@ -24,7 +24,7 @@ import { compassItem } from "./architects-compass-find.ts"; // the Architect's C
 import { installRegionHooks, TRIANGULATION, REGION_WORDS, REGION_CACHE, regionRecord, regionFill, regionKill, regionEntered, regionLeadFire, regionMayTry, layRegionSites, openRegionCache, familyAt, notableFoe } from "./region-leads.ts"; // Region Leads (2026-12-11)
 import { apertureTier } from "./world.ts";
 import { mapWidth } from "./tool-kit.ts";
-import { RELIC_HUNTER, RELIC_LEADS, ensureRelicHunt, relicFindsTick, relicLeadDue, relicLeadTold, relicLeadPlace, relicHunterState, senseRelic, hunterGain, hunterLearn, hunterStats, huntLock, huntRelease, revalidateLock, lockFor, relicSide, bandWord, findRecord, setFocus, wayWords, siteName, eachSite } from "./relic-hunter.ts";
+import { RELIC_HUNTER, RELIC_LEADS, ensureRelicHunt, relicFindsTick, relicLeadDue, relicLeadTold, relicLeadPlace, relicHunterState, senseRelic, hunterGain, hunterLearn, hunterStats, huntLock, huntRelease, revalidateLock, lockFor, relicSide, bandWord, findRecord, setFocus, wayWords, siteName, eachSite, chooseFocus, RELIC_WORDS } from "./relic-hunter.ts";
 import { LETHAL_KINDS, DEEP_WATER, sideWalled, wallSidesOf } from "./landscape.ts";
 import { canSwim } from "./water-traversal.ts";
 import { aboard } from "./boats.ts";
@@ -69,7 +69,7 @@ export function relicAreaLoaded(game, area) {
   if (relicFindsTick(save) === "joined") { sayOnArrival(game, S, RELIC_HUNTER.name.toUpperCase(), RELIC_HUNTER.text.joinedBanner); game.message = `${R.drought.hw > 1 ? RELIC_HUNTER.text.joinedLate : RELIC_HUNTER.text.joined} ${RELIC_HUNTER.text.holdHint}`; } // the old first-find wake: a fallback only
   if (fresh) relicExplore(game, "section", familyAt(save, game.rx, game.ry));
   layRegionSites(game.map, save, game.rx, game.ry, first); // a lead's cache, the section's last object, on ground first seen
-  followLeads(game);
+  followLeads(game); refreshLead(game);
   const lead = relicLeadDue(save, game.rx, game.ry, apertureTier(save.perception?.aperture || 0), liveRumours(save).some((r) => r.kind === "relic"), game.reliquaryArea?.(area) || "", { drought: false }); // trackers first; the drought is the gauge's now
   if (!lead) return tryRegionLead(game);
   const { detail, ...kept } = lead; recordRumour(save, kept, "relic-hunter"); relicLeadTold(save, lead, save.playSeconds); focusLead(game, lead);
@@ -93,6 +93,22 @@ export function focusLead(game, lead) {
   const L = lead.cause === "reliquary" ? { id: `${RELIC_HUNTER.significant.reliquary}:${lead.site}`, src: "find", field: RELIC_HUNTER.significant.reliquary, site: lead.site, rx: lead.rx ?? 0, ry: lead.ry ?? 0, name: "a reliquary", cls: "relic" }
     : { id: `find:${lead.field}:${Number.isInteger(lead.t) ? lead.t : -1}`, src: "find", field: lead.field, ...(Number.isInteger(lead.t) && lead.t >= 0 ? { t: lead.t } : {}), rx: lead.rx, ry: lead.ry, name: siteName(lead.field) || RELIC_LEADS.name, cls: "relic" };
   const fo = setFocus(save, L); const S = relicRuntime(game); S.timer = 0; S.turnSaid = fo ? fo.id : S.turnSaid; return fo; // the lead's own banner tells it
+}
+// A live relic lead gone stale (RELIC_LEADS.refresh): `far` sections or more from her, told `after` new sections ago or more,
+// and a relic she can take now `gain` sections nearer: the lead (the same rumour) is turned to that one, with a line; the focus
+// and a compass pinned on it follow. Its old site stays a relic the spider knows.
+function refreshLead(game) {
+  const save = game.save, F = RELIC_LEADS.refresh, sp = save?.relicHunt?.spider; if (!sp?.owned || sp.lock) return null;
+  const n = Object.keys(save.explored || {}).length; if (n - (Number(save.relicHunt.leads?.at) || 0) < F.after) return null;
+  const r = liveRumours(save).find((q) => q.kind === "relic" && Number.isInteger(q.rx)); if (!r) return null;
+  const dOld = Math.max(Math.abs(r.rx - game.rx), Math.abs(r.ry - game.ry)); if (dOld < F.far) return null;
+  const c = chooseFocus(save, game.rx, game.ry); if (!c || c.field === RELIC_HUNTER.significant.skins || c.field === RELIC_HUNTER.significant.reliquary) return null;
+  const d = Math.max(Math.abs(c.rx - game.rx), Math.abs(c.ry - game.ry)); if (dOld - d < F.gain) return null;
+  const way = wayWords(c.rx - game.rx, c.ry - game.ry), pinned = compassChoiceIs(save.guidance, { pin: { rx: r.rx, ry: r.ry, name: r.name } });
+  const next = { ...r, cause: "refresh", field: c.field, rx: c.rx, ry: c.ry, text: RELIC_WORDS.retarget(c.name, way, d) }; if (Number.isInteger(c.t)) next.t = c.t; else delete next.t;
+  const { rumour } = recordRumour(save, next, r.by || "relic-hunter", r.at); save.relicHunt.leads.at = n;
+  setFocus(save, c); if (pinned) setCompassChoice(save, { pin: pinFor(save, rumour) });
+  game.message ||= next.text; const S = relicRuntime(game); S.turnSaid = c.id; return rumour;
 }
 const pinFor = (save, r) => { const zone = rumourZone(save, r); return { rx: r.rx, ry: r.ry, name: r.name || RELIC_LEADS.name, ...(zone ? { zone } : {}) }; };
 const spiderLevel = (game) => Number(game.save?.relicHunt?.spider?.level) || 1;
@@ -127,6 +143,16 @@ export function tryRegionLead(game) {
   if ((!welcome && R.gauge < TRIANGULATION.full) || !regionMayTry(save)) return null;
   if (liveRumours(save).some((r) => r.kind === "relic")) return null; // one relic lead at a time
   const at = game.questSection?.() || { rx: game.rx, ry: game.ry };
+  // 2026-12-21: the triangulation resolves to a unique relic first (RELIC_LEADS.unique): the nearest once-a-world find still
+  // waiting, at any distance; region caches only once none waits. The gauge empties as for a region lead.
+  const one = relicLeadDue(save, at.rx, at.ry, 0, false, "", { drought: false, unique: true });
+  if (one) {
+    R.gauge = 0; R.tryAt = -1; if (welcome) { R.welcome = "done"; one.cause = "welcome"; }
+    const { detail, ...kept } = one, { rumour } = recordRumour(save, kept, "relic-hunter"); relicLeadTold(save, one, save.playSeconds); focusLead(game, one);
+    const S = relicRuntime(game); sayOnArrival(game, S, REGION_WORDS.banner, detail); game.message ||= one.text;
+    const pin = pinFor(save, rumour), g = save.guidance; if (!(g?.pin || g?.follow || g?.pick)) setCompassChoice(save, { pin });
+    return one;
+  }
   const lead = regionLeadFire(save, at.rx, at.ry, { welcome, level: spiderLevel(game), here: familyAt(save, at.rx, at.ry) });
   if (!lead) return null;
   const { detail, card, banner, family: _f, ...kept } = lead, { rumour } = recordRumour(save, kept, "relic-hunter"); relicLeadTold(save, lead, save.playSeconds);
@@ -176,6 +202,7 @@ const WAY = { water: false };
 const WATER = new Set(DEEP_WATER);
 const passable = (t) => !!t && !t.chasm && !t.pit && (WAY.water && WATER.has(t.kind) ? true : !t.blocked && !LETHAL_KINDS.has(t.kind));
 const climb = (a, b) => { const d = (Number(b.elev) || 0) - (Number(a.elev) || 0); return d <= 1 && -d <= P.drop; }; // a step from a onto b: a jump up one level, a drop that does her little harm
+// Her feet: the footprint's middle and half its size (game.ts footprintOpen: x+.24..x+.76, y+.5..y+.88).
 // Her feet: the footprint's middle and half its size (game.ts footprintOpen: x+.24..x+.76, y+.5..y+.88).
 const FEET_X = .5, FEET_Y = .69, HALF_X = .26, HALF_Y = .19;
 // A tile a solid prop stands on (game.ts PROP_SOLIDS' kinds; a test keeps the two lists alike), the goal's own excepted.
@@ -260,7 +287,7 @@ function pocket(S, map, W, H, game, tg) {
   S.sideX = bx; S.sideY = by; S.wayKey = ""; wayField(S, map, W, game); S.pocketTried = false;
 }
 // Whether she can walk straight from (x0, y0) to (x1, y1): every tile along it (sampled each third of a tile) in the field (so
-// reachable), passable, and each step between them a climb of at most one level. No allocation.
+// reachable), passable, and each step between them level or down (a drop the field allows). No allocation.
 // The dead ends toward a target (runtime: S.dead, a fixed ring of P.dead sections; a new target forgets them).
 function markDead(S, rx, ry, id) {
   if (S.deadFor !== id) { S.deadFor = id; S.deadN = 0; S.deadI = 0; }
@@ -274,7 +301,8 @@ function edgy(T, i, W, H) {
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const nx = x + dx, ny = y + dy; if ((dx || dy) && nx >= 0 && ny >= 0 && nx < W && ny < H) { const t = T[ny * W + nx]; if (t && (t.chasm || t.pit || LETHAL_KINDS.has(t.kind))) return true; } }
   return false;
 }
-// (x0, y0) her feet, (x1, y1) a tile; the samples' footprint (FEET either side) must stand on such tiles too.
+// (x0, y0) her feet, (x1, y1) a tile; the samples' footprint (HALF either side) must stand on such tiles too, and each step
+// between them is level or down (a climb is taken step by step along the field, never on a straight pull).
 function lineClear(S, T, x0, y0, x1, y1) {
   const W = S.wayW, H = S.wayH, D = S.wayD, ex = x1 + .5, ey = y1 + .5, n = Math.ceil(Math.hypot(ex - x0, ey - y0) * 3); let prev = -1;
   for (let k = 0; k <= n; k++) {
@@ -283,7 +311,7 @@ function lineClear(S, T, x0, y0, x1, y1) {
       const x = Math.floor(fx + (c & 1 ? HALF_X : -HALF_X)), y = Math.floor(fy + (c & 2 ? HALF_Y : -HALF_Y)); if (x < 0 || y < 0 || x >= W || y >= H) return false;
       const i = y * W + x; if (D[i] < 0 || S.wayS[i] || !passable(T[i]) || wallSidesOf(T[i]).length) return false; // thin walls: the field's own way round
     }
-    const i = Math.floor(fy) * W + Math.floor(fx); if (i !== prev) { if (prev >= 0 && !climb(T[prev], T[i])) return false; prev = i; }
+    const i = Math.floor(fy) * W + Math.floor(fx); if (i !== prev) { if (prev >= 0 && (!climb(T[prev], T[i]) || (Number(T[i].elev) || 0) > (Number(T[prev].elev) || 0))) return false; prev = i; }
   }
   return true;
 }
@@ -323,7 +351,7 @@ function wayStep(S, p, map, W) {
   }
   let k = m - 1; while (k > 1) { const j = S.wayPath[k], x = j % S.wayW; if (lineClear(S, T, fx, fy, x, (j - x) / S.wayW)) break; k--; }
   const j = S.wayPath[k], x = j % S.wayW; S.wx = x; S.wy = (j - x) / S.wayW;
-  if (D[j] === 0 && !S.wayKey.startsWith("t:")) { S.wx += (S.wx === 0 ? -2 : S.wx === S.wayW - 1 ? 2 : 0); S.wy += (S.wy === 0 ? -2 : S.wy === S.wayH - 1 ? 2 : 0); } // a lane: on through it
+  if (D[j] === 0 && !S.wayKey.startsWith("t:")) { const ty = (j - x) / S.wayW; S.wx += (x === 0 ? -2 : x === S.wayW - 1 ? 2 : 0); S.wy += (ty === 0 ? -2 : ty === S.wayH - 1 ? 2 : 0); } // a lane: on through it
 }
 // Turns angle `a` toward `b` (radians, the short way): eased at `rate` a second, never faster than `max` radians a second.
 function easeAngle(a, b, rate, max, dt) {

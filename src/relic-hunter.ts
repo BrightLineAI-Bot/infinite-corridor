@@ -67,6 +67,15 @@ export const RELIC_LEADS = f({
   zone: 2, // the rumour zone's difficulty (leads.ts RUMOUR_ZONE.radius: 3 sections)
   startDelay: 4, // seconds of play before a banner told as a journey opens shows (the arrival's own banners would cover it)
   heldMax: 4, // banners held for that moment, at most
+  // 2026-12-21 (the relic-time study): the gauge's lead resolves to a unique relic first. `unique`: a full triangulation gauge
+  // points at the nearest once-a-world find still waiting, at any distance (every weapon and tool the world laid once: the Moon
+  // Phase, the Greatbow, the Compass, the Blade, the Injector, the Rampart Staff, the Skull Clamp and the seven others), before
+  // any region cache; `skip` the records whose own leads tell them. Tracker leads (a deed done) no longer wait for `gap`.
+  // `refresh`: a live lead `far` or more sections from her, told `after` or more new sections ago, is turned to the nearest relic
+  // she can take now when that one is at least `gain` sections nearer (Tim's welcome lead pointed 85 sections back and held the
+  // gauge full for good).
+  unique: f({ skip: f(["regionCache", "nimbus"]) }),
+  refresh: f({ far: 24, after: 40, gain: 8 }),
   title: "Relic lead identified",
   banner: "RELIC LEAD IDENTIFIED",
   name: "A relic lead",
@@ -311,6 +320,8 @@ export const RELIC_WORDS = f({
   drought: (site, way, d) => `It has been a long while since you found a relic. Something answers: ${site}, ${way}, about ${secs(d)} off.`,
   tier: (site, way, d) => `You have climbed past the tier that laid ${site} for you, and it still waits ${way}, about ${secs(d)} off.`,
   reliquary: (way, d) => d > 0 ? `A reliquary you won still waits unopened, ${way}, about ${secs(d)} off.` : "A reliquary you won still waits unopened where you left it.",
+  unique: (site, way, d) => `The Relic Hunter's lens settles: ${site}, ${way}, about ${secs(d)} off. Something that is in the world once waits there.`,
+  retarget: (site, way, d) => `The Relic Hunter turns from the old trail: ${site} is nearer, ${way}, about ${secs(d)} off.`,
   detail: (site, way, d) => d > 0 ? `${site} · ${way} · about ${secs(d)}` : site,
 });
 
@@ -339,10 +350,16 @@ export const relicDrySince = (save) => Math.max(0, exploredCount(save) - (Number
 // Tracker leads first (a deed done), then the drought. Pure apart from what it returns: relicLeadTold records it.
 // Region Leads (2026-12-11): the drought is superseded by the triangulation gauge (region-leads.ts); the game asks with
 // { drought: false }, so only the tracker leads are told from here. Records registered `noLead` are never a tracker or drought target.
-export function relicLeadDue(save, rx, ry, tier = 0, live = false, here = "", { drought = true } = {}) {
+export function relicLeadDue(save, rx, ry, tier = 0, live = false, here = "", { drought = true, unique = false } = {}) {
   const R = record(save); if (!R || live) return null;
-  const n = exploredCount(save); if (n - R.leads.at < RELIC_LEADS.gap) return null;
+  const n = exploredCount(save), gapped = n - R.leads.at < RELIC_LEADS.gap; // 2026-12-21: only the drought waits for the gap
   let best = null, bd = Infinity;
+  if (unique) { // the gauge's lead: the nearest once-a-world find still waiting, at any distance (RELIC_LEADS.unique)
+    eachFind(save, (Rr, q) => { if (Rr.tiered || RELIC_LEADS.unique.skip.includes(Rr.field) || !waiting(q)) return; const d = cheb(q.rx - rx, q.ry - ry); if (d < bd) { bd = d; best = { cause: "unique", R: Rr, q, t: -1, d }; } });
+    if (!best) return null;
+    const { R: Rr, q, d } = best, way = wayWords(q.rx - rx, q.ry - ry);
+    return { id: `relic:${Rr.field}:w`, kind: "relic", cause: "unique", field: Rr.field, text: RELIC_WORDS.unique(Rr.site, way, d), detail: RELIC_WORDS.detail(Rr.site, way, d), rx: q.rx, ry: q.ry, name: RELIC_LEADS.name };
+  }
   // tracker (a): an Infinite tier passed whose own finds still wait (the lowest tier first, then the nearest)
   eachFind(save, (Rr, q, t) => {
     if (!Rr.tiered || Rr.noLead || !waiting(q) || t > tier - RELIC_LEADS.tierBehind) return;
@@ -351,7 +368,7 @@ export function relicLeadDue(save, rx, ry, tier = 0, live = false, here = "", { 
   // tracker (b): a reliquary won and left unopened in another place
   if (!best) { const sites = save?.feats?.reliquary?.sites; if (plain(sites)) for (const k of Object.keys(sites).sort()) { const r = sites[k]; if (r?.state !== "waiting" || r.area === here) continue; const at = areaSection(r.area), d = at ? cheb(at.rx - rx, at.ry - ry) : 0; if (d < bd) { bd = d; best = { cause: "reliquary", site: k, at, d }; } } }
   // drought: the nearest world find still waiting within the radius
-  if (!best && drought && n - R.drought.mark >= RELIC_LEADS.drought) eachFind(save, (Rr, q, t) => {
+  if (!best && drought && !gapped && n - R.drought.mark >= RELIC_LEADS.drought) eachFind(save, (Rr, q, t) => {
     if (Rr.noLead || !waiting(q)) return; const d = cheb(q.rx - rx, q.ry - ry); if (d > RELIC_LEADS.radius) return;
     const key = d * 1e3 + (Rr.tiered ? t : 0); if (key < bd) { bd = key; best = { cause: "drought", R: Rr, q, t, d }; }
   });
