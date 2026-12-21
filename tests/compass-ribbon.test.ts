@@ -301,7 +301,7 @@ test('cost: the readout and the Ribbon\'s places allocate nothing a frame', () =
     for (const target of [t, hint]) { T.now = target; for (let k = 0; k < 10; k++) run(5000); }
     for (const target of [t, hint]) { T.now = target; run(2000); gc(); const b = v8.getHeapStatistics().used_heap_size; run(20000); out.push(v8.getHeapStatistics().used_heap_size - b); }
     out.push(A.compassReadout(r, t, h) === r ? 1 : 0); console.log(JSON.stringify(out));`;
-  const [plain, hinted, same] = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8' }).trim().split('\n').pop());
+  const [plain, hinted, same] = JSON.parse(execFileSync(process.execPath, ['--no-concurrent-recompilation' /* 2026-12-21 (Tim: fix your other stuff): optimise on the main thread, as phone-perf-audit does, so a background compile landing mid-measure on a busy CI runner is not read as per-frame growth (it failed 3 times that day on untouched code) */, '--input-type=module', '-e', code], { encoding: 'utf8' }).trim().split('\n').pop());
   assert.equal(same, 1, 'the same object back');
   for (const [name, grew] of [['a site', plain], ['a hinted lead', hinted]]) assert.ok(grew < 128 * 1024, `${name}: 20 000 frames grew the heap by ${grew} bytes (one object or one boxed number a frame would be 320 000 or more)`);
   // main.ts: the distance words are built only when they change; positions are written only when they move
