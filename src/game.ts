@@ -240,6 +240,7 @@ import { useJourneyFrame, saveStart, saveFrame, exploring } from "./journey-star
 import { adoptExploration, ROW_BY_ID, progressionState } from "./progression.ts"; // progression Phase 3: an Exploration journey from before its table keeps what it had
 import { questTalk, questMeal, questEvent, questHome, questCalled } from "./quest-places.ts"; // progression Phase 7: quests (b) and thread rewards (d); Phase 8: far, sea, sky, under and strange
 import { rosterGuardianKind, GUARDIAN_ROSTER } from "./monster-pack.ts"; // progression Phase 8: the guardian roster
+import { STRONG_FIELD, strongFieldTune, neverInPacks } from "./monster-pack.ts"; // strong field monsters (Tim, 2026-12-21): the lesser world beasts tougher; named one-ofs never copied into packs
 import { countFeat, reliquaryEnd, layReliquaries, openReliquary, pityTick, grantWorld } from "./world-finds.ts"; // progression Phase 6: milestones, the Reliquary and pity
 import { setWorldLeadProbe } from "./world-leads.ts"; // candidate-only physical verification
 import { ashenMeridianSection } from "./foundry.ts";
@@ -4452,7 +4453,7 @@ export class Game {
     if (area === "overworld") endMarginRun(this.save); // release 459: marginalia hold only inside the crossing
     { const here = this.map.beastHotel ? null : this.fracturedHere(area); if (here && !this.map.enemySpawns.some((q) => q.fractured)) { const w = mapWidth(this.map, area), open = (x, y) => this.fracturedOpen(x, y, w); /* release 651: Fractured mode's packs */
       const base = this.map.enemySpawns.filter((q) => fracturedOrdinary(q) && !q.duelist /* the Gaunt are never copied into a pack */), tiles = base.length ? [] : this.map.tiles.filter((t, i) => i % 7 === 0 && open(t.x, t.y));
-      this.map.enemySpawns.push(...densityPacks(this.save.seed, this.areaStateId(), here, base, tiles, open, this.map.enemySpawns.filter((q) => !q.ambient && !q.passiveBehavior && !q.retreating && !q.passingBeast && !q.stegoRoom && !q.apatoRoom && !spinoTuned(q) && !pachyTuned(q) && q.kind !== 'npc').length)); } }
+      this.map.enemySpawns.push(...densityPacks(this.save.seed, this.areaStateId(), here, base, tiles, open, this.map.enemySpawns.filter((q) => !q.ambient && !q.passiveBehavior && !q.retreating && !q.passingBeast && !q.stegoRoom && !q.apatoRoom && !spinoTuned(q) && !pachyTuned(q) && q.kind !== 'npc').length, (k) => !neverInPacks(k) /* 2026-12-21: never a pack of Bailiffs or lesser beasts */)); } }
     this.hauntGorged = false; { const hid = area === "dungeon" ? this.areaId() : `${this.rx},${this.ry}`, inside = area === "dungeon" && (isBuildingId(hid) || isCastleId(hid) || isPentagonId(hid)); // release 731: the haunts
       const plan = hauntPlan(this.save.seed, hid, { keep: area === "overworld" && !!(this.map.keep || this.map.greatBuilding?.castle), interior: inside, wild: area === "overworld" && !!(this.map.fogMoor || this.map.dream), depth: Math.abs(this.rx) + Math.abs(this.ry) });
       if (plan && !this.map.hauntPlaced) { this.map.hauntPlaced = true; const k = area === "overworld" && this.map.keep ? this.map.keep : null; this.map.enemySpawns.push(...hauntSpawns(this.map, mapWidth(this.map, area), this.save.seed, hid, plan, k && { x: k.x, y: k.y, w: k.w, h: k.h }, !k && this.map.greatBuilding?.castle ? (t) => !!(t.courtyard && t.greatBuilding) : null)); } } // release 735: a castle's courts, not the causeway outside its walls
@@ -4534,7 +4535,8 @@ export class Game {
         if(area === "dungeon" && !merged.passiveBehavior && !merged.ambient && !merged.worldBeast && !merged.stegoRoom && !merged.apatoRoom && !merged.apatoCloneOf && !spinoTuned(merged) && !pachyTuned(merged) && !merged.astralCompanionOf && !merged.pentFinaleBeast) tuneDungeonThreat(merged); // release 249: a world beast keeps its own tuning
         ensureAI(merged);
         resetPackRuntime(merged);
-        if (torment && (restored.beastTuningVersion !== BEAST_THREAT.version || e.mireHeart && restored.heartVitals !== MIRE_HEART_VITALS) || gateKin && !merged.gatePredator && restored.gateTuningVersion !== BEAST_THREAT.gateVersion) this.retuneRestored(merged, e); // Beast Torment: saved under the old tuning (stages.ts BEAST_THREAT)
+        const fieldStale = !isTombstone(restored) && e.strongField && restored.strongVitals !== STRONG_FIELD.version; // 2026-12-21: a strong field monster saved under older health (monster-pack.ts STRONG_FIELD)
+        if (torment && (restored.beastTuningVersion !== BEAST_THREAT.version || e.mireHeart && restored.heartVitals !== MIRE_HEART_VITALS) || gateKin && !merged.gatePredator && restored.gateTuningVersion !== BEAST_THREAT.gateVersion || fieldStale) this.retuneRestored(merged, e); // Beast Torment: saved under the old tuning (stages.ts BEAST_THREAT)
         if (restored.gateTuningVersion == null) delete merged.gateTuningVersion;
         if (merged.gatePredator) { tuneGatePredator(merged, this.save, characterStats(this.save)); resetGateAttack(merged, true); }
         return merged;
@@ -9888,8 +9890,8 @@ export class Game {
       if (e.stegoRoom) tuneStegoRoom(c, this.save, characterStats(this.save)); // the Wild Stegosaurus in a big room (wild-stego.ts)
       if (e.spinoRoom) tuneSpinoBeast(c, this.save, characterStats(this.save), { spinoRoom: true }); // the Spinosaurus in a big room (spino-rex.ts)
       if (e.apatoRoom) tuneApatoRoom(c, this.save, characterStats(this.save)); // the Earth Apatosaurus in a big room (earth-apato.ts)
-      if (e.landCrab) tuneLandCrab(c, tuneGatePredator(Object.assign(createCombatant("gateRevenant", 0, 0, false, []), { gatePredator: true }), this.save, characterStats(this.save)), MARGIN_RULES.warden.revenantShare); // the Land Crab: a Margin Warden's power (land-crab.ts CRAB_PROFILE)
-      if (e.croc) tuneCroc(c, tuneGatePredator(Object.assign(createCombatant("gateRevenant", 0, 0, false, []), { gatePredator: true }), this.save, characterStats(this.save)), MARGIN_RULES.warden.revenantShare); // a crocodile: a Margin Warden's power, as the Land Crab (croc-burrow.ts tuneCroc)
+      if (e.landCrab) strongFieldTune(tuneLandCrab(c, tuneGatePredator(Object.assign(createCombatant("gateRevenant", 0, 0, false, []), { gatePredator: true }), this.save, characterStats(this.save)), MARGIN_RULES.warden.revenantShare)); // the Land Crab: a Margin Warden's power (land-crab.ts CRAB_PROFILE), a strong field monster's over it (monster-pack.ts STRONG_FIELD)
+      if (e.croc) strongFieldTune(tuneCroc(c, tuneGatePredator(Object.assign(createCombatant("gateRevenant", 0, 0, false, []), { gatePredator: true }), this.save, characterStats(this.save)), MARGIN_RULES.warden.revenantShare)); // a crocodile: a Margin Warden's power, as the Land Crab (croc-burrow.ts tuneCroc), and STRONG_FIELD's over it
       if (e.lemurTroupe) lemurFromSpawn(c, e); // a lemur of a troupe: its look, size, home and hiding tree (lemurs.ts); scaled to its region with every ordinary foe (scaleFresh)
       if (e.bruiser) { tuneBruiser(c, stalkerBaseVitals(this.save, characterStats(this.save))); c.bruTrio = e.bruTrio; } // a Foundry Bailiff: a share of the Stalker's power (bruisers.ts BRUISER_POWER)
       if (e.pachyRoom || e.pachyAmbush) tunePachy(c, this.save, characterStats(this.save), { ...(e.pachyRoom ? { pachyRoom: true } : { pachyAmbush: true }), ...(e.pachyDisguised ? { pachyDisguised: true, aggro: false } : {}) }); // the Pachycephalosaurus (pachy.ts)
@@ -10011,6 +10013,7 @@ export class Game {
     const share = merged.maxHp > 0 ? Math.max(0, Math.min(1, (Number(merged.hp) || 0) / merged.maxHp)) : 1;
     Object.assign(merged, { maxHp: fresh.maxHp, hp: fresh.maxHp, damage: fresh.damage }); if (fresh.baseDamage != null) merged.baseDamage = fresh.baseDamage;
     if (fresh.beastTuningVersion != null) merged.beastTuningVersion = fresh.beastTuningVersion; if (fresh.gateTuningVersion != null) merged.gateTuningVersion = fresh.gateTuningVersion;
+    for (const k of ["strongField", "strongVitals"]) if (fresh[k] != null) merged[k] = fresh[k]; // 2026-12-21: the stamps a strong field monster is retuned by (so a second load leaves it be)
     if (fresh.threatRing == null) { delete merged.threatRing; regionalScale(merged, regionalThreat(this.rx, this.ry)); }
     merged.hp = merged.dead ? 0 : Math.max(1, Math.round(merged.maxHp * share));
     delete merged.sigilHp; this.applyThreatSigil(merged);
@@ -10752,7 +10755,7 @@ export class Game {
     this.save.currency += marks;
     const oldHp = this.save.maxHp,
       oldStamina = this.save.maxStamina,
-      xpGain = Math.round((e.seaKind ? SEA_CREATURES[e.seaKind].xp : e.boss ? 35 : 10) * Math.max(1, Number(e.xpMultiplier) || 1) * rankXp(e)),
+      xpGain = Math.round((e.seaKind ? SEA_CREATURES[e.seaKind].xp : e.boss ? 35 : 10) * Math.max(1, Number(e.xpMultiplier) || 1) * rankXp(e) * (e.strongField ? STRONG_FIELD.xp : 1)), // 2026-12-21: a strong field monster is worth more (monster-pack.ts STRONG_FIELD)
       levels = awardExperience(this.save, xpGain); this.hatchlingFeed(xpGain); if (String(e.id).startsWith("hatchling-guard:")) this.hatchGuardDown(e); // the hatchling grows from fights he is out for // 651: champions and rares give more // release 399: harder (farther, deeper) foes give more
     if (levels) {
       this.player.hp = Math.min(
@@ -10769,6 +10772,7 @@ export class Game {
     const ranks = rankAndFileKill(e); // RANK_AND_FILE_LOOT (2026-11-25): the rank and file drop less
     if ((!e.fracReinforcement || hashSeed(`${this.save.seed}:frac-drop:${this.save.dropCounter}:${e.id}`) % 100 < FRACTURED.trashDrop * 100) && (!ranks || rankAndFileGear(this.save.seed, this.areaId(), e.id, this.save.dropCounter))) this.obtainDrop(e.kind, ordinaryMonsterGearDrop(e), ranks); // release 651: a reinforcement seldom drops
     if (e.fracRank) for (let i = 0; i < (e.fracRank === "rare" ? 2 : 1); i++) this.obtainDrop(e.kind); // champions and rares drop more
+    if (e.strongField && !e.noRewards) for (let i = 0; i < STRONG_FIELD.drops; i++) this.obtainDrop(e.kind); // 2026-12-21: and so does a strong field monster (STRONG_FIELD.drops)
     { const step = threatStep(this.save); if (step && !e.summonedBy && !e.noRewards && hashSeed(`${this.save.seed}:${THREAT_SIGIL.stream}:${this.areaId()}:${e.id}:${this.save.dropCounter}`) % 1000 < THREAT_SIGIL.loot * step * 1000) this.obtainDrop(e.kind, ordinaryMonsterGearDrop(e), ranks); } // the Threat Sigil: +10% gear drops a step, on its own seeded roll
     { const luck = boardStat(this.save, "loot"); if (luck > 0 && !e.summonedBy && !e.noRewards && hashSeed(`${this.save.seed}:aperture-board:loot:v1:${this.areaId()}:${e.id}:${this.save.dropCounter}`) % 1000 < luck * 1000) this.obtainDrop(e.kind, ordinaryMonsterGearDrop(e), ranks); } // aperture-board.ts Lucky Find: its own seeded roll (none rolled without a rank)
     relicDropOnKill(this, e, (item) => storeInventoryItem(this.save, item, false)); // relic drops (relic-drops.ts RELIC_DROPS): its own seeded stream; the drop counter and every older roll unchanged
@@ -12879,7 +12883,7 @@ export class Game {
     const alive = this.enemies.filter((e) => e.riteFoe && !e.dead).length, p = this.player, w = mapWidth(this.map, "overworld");
     R.n++; R.nextAt = now + waveGap((now - R.started) / 1000) * 1000;
     if (alive >= W.cap) return;
-    const kinds = [...new Set(this.enemies.filter((e) => !e.dead && !e.ambient && !e.passiveBehavior && !e.worldBeast && !e.questingBeast && !e.stalker && e.kind !== "npc" && (e.fractured || fracturedOrdinary(e) || e.riteFoe)).map((e) => e.kind))];
+    const kinds = [...new Set(this.enemies.filter((e) => !e.dead && !e.ambient && !e.passiveBehavior && !e.worldBeast && !e.questingBeast && !e.stalker && e.kind !== "npc" && (e.fractured || fracturedOrdinary(e) || e.riteFoe)).map((e) => e.kind))].filter((k) => !neverInPacks(k)); // 2026-12-21: never a Bailiff or a lesser beast copied
     const h = hashSeed(`${this.save.seed}:rite-wave:${R.key}:${R.n}`), packs = W.packs[0] + h % (W.packs[1] - W.packs[0] + 1) + Math.round(W.packsUp * f); let left = W.cap - alive;
     const ramp = riteRamp(f), stats = characterStats(this.save), guard = reductionGuard(stats.damageReduction), perHit = liveBeastReference(this.save, stats).perHit;
     for (let k = 0; k < packs && left >= 2; k++) {
@@ -13129,7 +13133,7 @@ export class Game {
     if (now < st.nextAt) return;
     const room = Math.min(mode.cap + P.cap * pace - brought, mode.hardCap - hostile.length); if (room < mode.pack[0]) { st.nextAt = now + 2000; return; }
     st.n++; const elite = st.n % mode.surgeEvery === 0, h = hashSeed(`${this.save.seed}:frac-wave:${key}:${st.n}`);
-    const w = mapWidth(this.map, this.area), [d0, d1] = F.spawnDistance, kinds = [...new Set(this.enemies.filter((e) => e.fractured || fracturedOrdinary(e)).map((e) => e.kind))].filter((k) => k !== "npc");
+    const w = mapWidth(this.map, this.area), [d0, d1] = F.spawnDistance, kinds = [...new Set(this.enemies.filter((e) => e.fractured || fracturedOrdinary(e)).map((e) => e.kind))].filter((k) => !neverInPacks(k)); // 2026-12-21: never a Bailiff or a lesser beast (monster-pack.ts neverInPacks)
     const packs = mode.packs[0] + h % (mode.packs[1] - mode.packs[0] + 1) + P.packs * pace; let left = room, came = 0, rare = false;
     for (let k = 0; k < packs && left >= 2; k++) {
       const hk = hashSeed(`${this.save.seed}:frac-wave:${key}:${st.n}:p${k}`), base = (h >>> 4) % 628 / 100 + k * 6.283 / packs; // packs spread round the Wayfarer
@@ -13165,7 +13169,7 @@ export class Game {
     if (now >= (st.wardenCall || 0) && adds < W.adds.cap) {
       const h = hashSeed(`${this.save.seed}:fracture-call:${key}:${st.calls = (st.calls || 0) + 1}`), [lo, hi] = W.adds.size, size = Math.min(W.adds.cap - adds, lo + h % (hi - lo + 1));
       st.wardenCall = now + (W.adds.every[0] + (h >>> 5) % (W.adds.every[1] - W.adds.every[0] + 1)) * 1000;
-      const kinds = [...new Set(this.enemies.filter((e) => !e.fracWarden && (e.fractured || fracturedOrdinary(e))).map((e) => e.kind))].filter((k) => k !== "npc");
+      const kinds = [...new Set(this.enemies.filter((e) => !e.fracWarden && (e.fractured || fracturedOrdinary(e))).map((e) => e.kind))].filter((k) => !neverInPacks(k)); // 2026-12-21: as the waves
       const rank = st.calls % W.adds.championEvery === 0 ? "champion" : null;
       const pack = packSpawns(`${this.save.seed}:fracture-call:${key}:${st.calls}`, kinds.length ? kinds : FRACTURED.fallback, warden.x, warden.y, size, rank, (x, y) => this.fracturedOpen(x, y, w), `frac-wa-${(this.fracSeq = (this.fracSeq || 0) + 1)}`, { fracReinforcement: true, fracWardenAdd: true });
       for (const q of pack.filter((q) => !q.fracShaman).slice(0, size)) { const e = markArrival(this.scaleToRegion(this.createEnemyFromSpawn(q))); Object.assign(e, { aggro: true, fracWardenAdd: true }); this.enemies.push(e); }
@@ -13176,7 +13180,7 @@ export class Game {
   // Release 668 (boss-kit.ts): a guardian or elite calls `n` of the area's ordinary creatures round itself. They are summons
   // (no rewards; they go when it falls), tuned for the area like any spawn. Returns how many came.
   spawnKitAdds(e, n, now) {
-    const w = mapWidth(this.map, this.area), kinds = [...new Set(this.enemies.filter((q) => fracturedOrdinary(q) && !q.summonedBy && !q.ambient && !q.passiveBehavior && q.kind !== "npc").map((q) => q.kind))], pool = kinds.length ? kinds : FRACTURED.fallback;
+    const w = mapWidth(this.map, this.area), kinds = [...new Set(this.enemies.filter((q) => fracturedOrdinary(q) && !q.summonedBy && !q.ambient && !q.passiveBehavior && !neverInPacks(q.kind) /* 2026-12-21 */).map((q) => q.kind))], pool = kinds.length ? kinds : FRACTURED.fallback;
     let made = 0; const h = hashSeed(`${this.save.seed}:kit-adds:${e.id}:${e.kitCalls || 0}`);
     for (let i = 0; i < 16 && made < n; i++) {
       const a = ((h >>> 3) % 628) / 100 + i * 2.399, r = 1.5 + ((h >>> 9) + i) % 2, x = Math.round(e.x + Math.cos(a) * r), y = Math.round(e.y + Math.sin(a) * r);
