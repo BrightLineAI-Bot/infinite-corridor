@@ -170,9 +170,15 @@ export const RELIC_HUNTER = f({
   //             (`solid`: the kinds of game.ts PROP_SOLIDS, whose tiles it walks round)
   //             (`dead`: the sections remembered as dead ends toward the target, so a cove is walked out of, not paced; `deadSay` of them round one target and it says the way lies over water, once)
   //             (`rejoin`: off the field, it leads her back to the nearest tile of it within this many tiles)
+  //             (2026-12-21, no stutter after a crossing: whether a lane's crossing lands on open sea (game.ts seaBeyondLane builds
+  //             the next section's terrain, about 40 ms on a phone) is never asked in the look that follows a crossing. An answer
+  //             not yet known counts as open for now and is queued (at most `seaPending`); main.ts asks them in idle time, one a
+  //             slice, and a look asks one itself once `seaWait` seconds have passed with none answered (a headless game). Answers
+  //             are kept by section, side and terrain steps, `seaKeep` at most, the oldest let go first. The terrain built is the
+  //             crossing's own, kept by game.ts, so a crossing there later copies it.)
   //   lane      tiles either side of an exit lane seeded as the goal (game.ts crosses within 1.45 of it)
   //   near      within this many tiles of the target it points straight at it
-  focus: f({ nearby: f({ sections: 3, gap: 180, kept: 64 }), path: f({ cells: 4096, ahead: 10, lane: 1, drop: 2, dead: 32, deadSay: 6, rejoin: 4, solid: f(["watcherTomb", "shrine", "checkpoint", "ruinMarker", "chest", "cache"]) }), near: 1.5, idText: 120,
+  focus: f({ nearby: f({ sections: 3, gap: 180, kept: 64 }), path: f({ cells: 4096, ahead: 10, lane: 1, drop: 2, dead: 32, deadSay: 6, rejoin: 4, seaKeep: 256, seaPending: 4, seaWait: 1.5, solid: f(["watcherTomb", "shrine", "checkpoint", "ruinMarker", "chest", "cache"]) }), near: 1.5, idText: 120,
     turn: (name, way, d) => `The Relic Hunter fixes on ${name}: ${way}${d > 0 ? `, about ${d} section${d === 1 ? "" : "s"} off` : ", in this section"}.`,
     nearbyText: (hint, focus) => `Another relic stirs nearby: ${hint}. Your hunt stays on ${focus}.`,
     water: (name) => `The Relic Hunter looks out over open water: the way to ${name} lies across the sea. A skiff or a swim will carry you.` }),
