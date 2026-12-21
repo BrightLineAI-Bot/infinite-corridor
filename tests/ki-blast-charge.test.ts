@@ -35,13 +35,13 @@ const HOLD = { tap: 0, short: C.grace + (C.short + C.medium) / 2, medium: C.grac
 test('the table: thresholds, counts, weave, beam, orbit, shockwave and cost per tier are data; the weave flies the tap\'s range', () => {
   assert.ok(C.grace < C.grace + C.short && C.short < C.medium && C.medium < C.full && C.overdraw > 0);
   assert.equal(C.tiers.short.count, 2); assert.equal(C.tiers.medium.count, 3); assert.equal(C.orbit.count, 3);
-  for (const t of ['short', 'medium', 'full']) assert.equal((C.tiers as any)[t].cost, 1, 'one Ki Blast a release at every tier');
+  for (const t of ['short', 'medium']) assert.equal((C.tiers as any)[t].cost, 1, 'one Ki Blast a release at the short and medium tiers'); assert.equal((C.tiers as any).full.cost, 2, 'the full charge spends 2 (Tim, 2026-12-21)');
   assert.equal(C.weave.range, WEAPON_ARTS.kiShot.range); assert.equal(C.weave.speed, WEAPON_ARTS.kiShot.speed); assert.equal(C.blastRadius, WEAPON_ARTS.kiShot.radius);
   assert.ok(C.beam.pierce > 1 && C.shockwave.radius > 1 && C.shockwave.share > 0 && C.beam.share > 0);
   assert.equal(kiTier(0), 'tap'); assert.equal(kiTier(C.short), 'short'); assert.equal(kiTier(C.medium), 'medium'); assert.equal(kiTier(C.full), 'full');
 });
 
-test('a tap fires one Ki Blast; short fires two, medium three, full a beam with three orbiters and a shockwave; one spent each', () => {
+test('a tap fires one Ki Blast; short fires two, medium three, full a beam with three orbiters and a shockwave; one spent each, two for the full', () => {
   { const { s, g, clock } = arena(); const I = input(); I.pressed = true; step(g, clock, I, 1); assert.equal(g.weaponArts.shots.filter((x: any) => x.on && x.kind === 'ki').length, 1, 'the tap'); assert.equal(kiBlastsCarried(s), 19); assert.equal(liveKiCharged(g), 0); }
   for (const [tier, weaves] of [['short', 2], ['medium', 3]] as const) {
     const { s, g, clock } = arena({ foes: [] }); const I = input(); I.pressed = true; I.down = true; step(g, clock, I, Math.round(HOLD[tier] / DT)); I.down = false; step(g, clock, I, 1);
@@ -50,17 +50,17 @@ test('a tap fires one Ki Blast; short fires two, medium three, full a beam with 
   }
   { const { s, g, clock } = arena({ foes: [] }); const I = input(); I.pressed = true; I.down = true; step(g, clock, I, Math.round(HOLD.full / DT)); I.down = false; step(g, clock, I, 1);
     assert.equal(g.kiCharge.beams.filter((b: any) => b.on).length, 1); assert.equal(g.kiCharge.blasts.filter((b: any) => b.on && b.kind === 'orbit').length, 3); assert.equal(g.kiCharge.waves.filter((w: any) => w.on).length, 1);
-    assert.equal(kiBlastsCarried(s), 19); }
+    assert.equal(kiBlastsCarried(s), 18, 'full: two spent'); }
 });
 
 test('the cooldown follows each tier; a press inside it or with too few spends nothing; held to the end it releases itself', () => {
   const { s, g, clock } = arena({ foes: [] }); release(g, clock, HOLD.full, 2);
   assert.ok(Math.abs(g.kiBlastReadyAt - clock.t) <= C.tiers.full.cooldown * 1000 && g.kiBlastReadyAt - clock.t > (C.tiers.full.cooldown - .2) * 1000);
-  release(g, clock, HOLD.short, 2); assert.equal(kiBlastsCarried(s), 19, 'inside the cooldown: nothing');
-  step(g, clock, input(), Math.ceil(C.tiers.full.cooldown / DT)); release(g, clock, HOLD.short, 2); assert.equal(kiBlastsCarried(s), 18);
+  release(g, clock, HOLD.short, 2); assert.equal(kiBlastsCarried(s), 18, 'inside the cooldown: nothing');
+  step(g, clock, input(), Math.ceil(C.tiers.full.cooldown / DT)); release(g, clock, HOLD.short, 2); assert.equal(kiBlastsCarried(s), 17);
   // overdraw: held on past full + overdraw, the full charge goes by itself while the button is still down, once
   step(g, clock, input(), Math.ceil(C.tiers.short.cooldown / DT) + 2); const I = input(); I.pressed = true; I.down = true; step(g, clock, I, Math.round((C.grace + C.full + C.overdraw + .3) / DT));
-  assert.equal(kiBlastsCarried(s), 17); assert.ok(g.kiCharge.beams[0].on || g.kiCharge.waves.some((w: any) => w.on)); step(g, clock, I, 200); assert.equal(kiBlastsCarried(s), 17, 'held on: no second charge');
+  assert.equal(kiBlastsCarried(s), 15); assert.ok(g.kiCharge.beams[0].on || g.kiCharge.waves.some((w: any) => w.on)); step(g, clock, I, 200); assert.equal(kiBlastsCarried(s), 15, 'held on: no second charge');
   { const z = arena({ count: 0, foes: [] }); release(z.g, z.clock, HOLD.full, 2); assert.equal(liveKiCharged(z.g), 0); assert.equal(kiBlastsCarried(z.s), 0); }
 });
 

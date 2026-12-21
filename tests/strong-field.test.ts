@@ -33,9 +33,9 @@ test('the table: the lesser world beasts are the strong field monsters; named on
   for (const k of PACK_KINDS) if (!MONSTER_PACK[k].prototypeOnly) assert.ok(!neverInPacks(k), `${k}: an ordinary creature is still copied`);
   for (const k of FRACTURED.fallback) assert.ok(!neverInPacks(k));
   assert.ok(STRONG_FIELD.perSection === 2, 'alone or a pair, never more');
-  assert.ok(STRONG_FIELD.hp > 1 && STRONG_FIELD.hp <= 2, 'tougher, not a world beast'); assert.ok(STRONG_FIELD.damage > 1 && STRONG_FIELD.damage <= 1.25, 'harder hitting, never far past its kit');
+  assert.ok(STRONG_FIELD.hp > 1 && STRONG_FIELD.hp <= 2, 'tougher, not a world beast'); assert.ok(STRONG_FIELD.damage > 1 && STRONG_FIELD.damage <= 1.3, 'harder hitting, never far past its kit (1.3 from version 2)');
   assert.ok(STRONG_FIELD.xp >= RARE.xp && STRONG_FIELD.drops >= RARE.drops, 'worth at least a rare'); assert.equal(STRONG_FIELD.scale, 1);
-  const c: any = strongFieldTune({ kind: IRON_KIND, maxHp: 1000, hp: 1000, damage: 100 }); assert.deepEqual([c.maxHp, c.hp, c.damage, c.baseDamage, c.strongField, c.strongVitals], [1500, 1500, 110, 110, true, STRONG_FIELD.version]);
+  const c: any = strongFieldTune({ kind: IRON_KIND, maxHp: 1000, hp: 1000, damage: 100 }); assert.deepEqual([c.maxHp, c.hp, c.damage, c.baseDamage, c.strongField, c.strongVitals], [1500, 1500, 130, 130, true, STRONG_FIELD.version]);
   const o: any = { kind: 'ashling', maxHp: 10, hp: 10, damage: 2 }; assert.deepEqual(strongFieldTune(o), { kind: 'ashling', maxHp: 10, hp: 10, damage: 2 }, 'an ordinary creature is untouched');
 });
 
