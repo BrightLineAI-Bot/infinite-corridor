@@ -15,13 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1345 (this merge, #PRNUM); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1345 (this merge, #1023); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1345 | Claude | claude/aim-fixes / #PRNUM | Moon Phase aims at rest; a lock it cannot reach does not steer a swing | Merged (#PRNUM); preview follows. |
+| 1345 | Claude | claude/aim-fixes / #1023 | Moon Phase aims at rest; a lock it cannot reach does not steer a swing | Merged (#1023); preview follows. |
 | 1344 | Claude | claude/strong-singles / #1022 | Strong field monsters, and the Bailiffs kept out of waves | Merged (#1022); preview follows. |
 | 1343 | Claude | claude/share-saves / #1021 | Save and load journeys through Drive or any folder | Merged (#1021); preview follows. |
 | 1342 | Claude | claude/illusion-hits / #1020 | Mirror Shade copies break under every weapon; melee aim skips foes it cannot reach | Merged (#1020); preview follows. |
