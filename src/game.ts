@@ -193,7 +193,7 @@ import { MIRE_CROCS, mireCrocSpawns } from "./mire-croc.ts"; // the Loamwake
 import { IRON_CROCS, ironCrocSpawns } from "./iron-croc.ts"; // the Augerjaw
 import { MIRE_GROUND, grantBeastPassive, electroDodge, mireWalkDive, mireUnder, mireSurfaceSpot, surfaceMire, augerLeap, groundJump, tickBeastPassives, beastPassivesLeave, savedBeastPassives, restoreBeastPassives } from "./beast-passive-run.ts"; // the lesser beasts' passives: Electroshock, Mire Walk, Auger Leap (Tim, 2026-12-12)
 import { crocWorld, crocMayStep, crocGrabInput, crocLandHit, crocSlain } from "./croc-hooks.ts"; // the crocodiles: thin hooks only
-import { BRUISER_SPAWN, BRUISER_POWER, bruiserSpawns, bruiserSlainBefore, tuneBruiser } from "./bruisers.ts"; // the Foundry Bailiffs (Tim, 2026-12-12)
+import { BRUISER_SPAWN, bruiserSpawns, bruiserSlainBefore, tuneBruiser } from "./bruisers.ts"; // the Foundry Bailiffs (Tim, 2026-12-12)
 import { bruiserWorld, bruiserGrabInput, bruiserMeleeHit, bruiserSlain, bruiserRestore } from "./bruiser-hooks.ts"; // their hooks: thin, one line each
 import { SKY_WHALE_POWER, SKY_WHALE_ID } from "./sky-whale.ts"; // Thunderbelly, the bombardier whale (Tim, 2026-12-18)
 import { skyWhaleWorld, skyWhaleSlain, skyWhaleOutOfReach, skyWhaleCast, skyWhaleLandHit, skyWhaleTick, skySeaTune, skySeaTick } from "./sky-whale-hooks.ts"; // its hooks: thin, one line each
@@ -4535,7 +4535,7 @@ export class Game {
         if(area === "dungeon" && !merged.passiveBehavior && !merged.ambient && !merged.worldBeast && !merged.stegoRoom && !merged.apatoRoom && !merged.apatoCloneOf && !spinoTuned(merged) && !pachyTuned(merged) && !merged.astralCompanionOf && !merged.pentFinaleBeast) tuneDungeonThreat(merged); // release 249: a world beast keeps its own tuning
         ensureAI(merged);
         resetPackRuntime(merged);
-        const fieldStale = !isTombstone(restored) && (e.strongField && restored.strongVitals !== STRONG_FIELD.version || e.bruiser && restored.bruVitals !== BRUISER_POWER.vitals); // 2026-12-21: a strong field monster or a Foundry Bailiff saved under older health (monster-pack.ts STRONG_FIELD, bruisers.ts BRUISER_POWER.vitals)
+        const fieldStale = !isTombstone(restored) && e.strongField && restored.strongVitals !== STRONG_FIELD.version; // 2026-12-21: a strong field monster saved under older health (monster-pack.ts STRONG_FIELD)
         if (torment && (restored.beastTuningVersion !== BEAST_THREAT.version || e.mireHeart && restored.heartVitals !== MIRE_HEART_VITALS) || gateKin && !merged.gatePredator && restored.gateTuningVersion !== BEAST_THREAT.gateVersion || fieldStale) this.retuneRestored(merged, e); // Beast Torment: saved under the old tuning (stages.ts BEAST_THREAT)
         if (restored.gateTuningVersion == null) delete merged.gateTuningVersion;
         if (merged.gatePredator) { tuneGatePredator(merged, this.save, characterStats(this.save)); resetGateAttack(merged, true); }
@@ -10013,7 +10013,7 @@ export class Game {
     const share = merged.maxHp > 0 ? Math.max(0, Math.min(1, (Number(merged.hp) || 0) / merged.maxHp)) : 1;
     Object.assign(merged, { maxHp: fresh.maxHp, hp: fresh.maxHp, damage: fresh.damage }); if (fresh.baseDamage != null) merged.baseDamage = fresh.baseDamage;
     if (fresh.beastTuningVersion != null) merged.beastTuningVersion = fresh.beastTuningVersion; if (fresh.gateTuningVersion != null) merged.gateTuningVersion = fresh.gateTuningVersion;
-    for (const k of ["strongField", "strongVitals", "bruVitals"]) if (fresh[k] != null) merged[k] = fresh[k]; // 2026-12-21: the stamps a strong field monster or a Bailiff is retuned by (so a second load leaves it be)
+    for (const k of ["strongField", "strongVitals"]) if (fresh[k] != null) merged[k] = fresh[k]; // 2026-12-21: the stamps a strong field monster is retuned by (so a second load leaves it be)
     if (fresh.threatRing == null) { delete merged.threatRing; regionalScale(merged, regionalThreat(this.rx, this.ry)); }
     merged.hp = merged.dead ? 0 : Math.max(1, Math.round(merged.maxHp * share));
     delete merged.sigilHp; this.applyThreatSigil(merged);

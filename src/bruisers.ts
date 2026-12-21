@@ -6,7 +6,7 @@
 //                               and a glowing tip: no face at all; a pistol; a hydraulic claw.
 // They shoot a lot, throw grenades, set down one sentry turret between them, run in to seize the Wayfarer, lift her and shock her
 // (mash-out only, no prompt), and swat her between them (the Swat Relay: no mash-out, so its opening charge is telegraphed and
-// dodgeable). Together they hold twice the Stalker's health at its blows (2026-12-21); one alone is not a world boss. Killing all three teaches one Echo,
+// dodgeable). Together they are about the Stalker's power; one alone is not a world boss. Killing all three teaches one Echo,
 // Closed Circuit (bruiser-echo.ts). Original designs and names.
 //
 // This module is data, the save record, the spawner and the power: pure, it imports random.ts and croc-burrow.ts (ground classes) only. The moves and runtime are
@@ -24,18 +24,15 @@ export const TRIO_NAME = "The Foundry Bailiffs";
 
 // ---------------------------------------------------------------- the power (Tim: "all three together about the Stalker")
 // Each robot's health is `hpShare` of the Stalker's (stalker.ts STALKER.vitals: half a full build's Gate Revenant × beast endurance):
-// two thirds (Tim, 2026-12-21: "their health is too low now... double the health of each Bailiff"; a third before, from 2026-12-19's
-// "make them the health of the stalker"; 1.3 each before that), so the three together hold twice the Stalker's health, and its blow
-// `damageShare` of the Stalker's; regional scaling is the Stalker's (game.ts regionalScale: Wayfarer-tuned below ring
+// a third, so the three together hold the Stalker's health (Tim, 2026-12-19: "make them the health of the stalker"; 1.3 each, 3.9
+// together, before), and its blow `damageShare` of the Stalker's; regional scaling is the Stalker's (game.ts regionalScale: Wayfarer-tuned below ring
 // 100, the beasts' ramp to ring 150, Beast Torment on its blows). The turret's health and blow are shares of one robot's (its health
-// share .16, then .624 with the 2026-12-19 cut, then .312 with the 2026-12-21 doubling, so the Sentry keeps the health it had: .208 of
-// the Stalker's). `vitals` stamps a Bailiff (`bruVitals`): one saved under another stamp is retuned on load, its wounds kept as a share
-// (game.ts loadArea, retuneRestored).
-// Measured (tests/foundry-bailiffs.test.ts, the headless duel): the trio, its turret and grenades included, at the Stalker's health
-// fell in about a third of the Stalker's time (it dodges; they do not); at twice it, in about two thirds.
+// share rose from .16 to .624 with the 2026-12-19 cut, so the Sentry keeps the health it had: .208 of the Stalker's).
+// Measured (tests/foundry-bailiffs.test.ts, the headless duel): the trio, its turret and grenades included, fall in about a third of
+// the Stalker's time at the Stalker's health (it dodges; they do not), dealing about as much a second (see the power table in that test).
 export const BRUISER_POWER = Object.freeze({
-  hpShare: 2 / 3, damageShare: 1, staggerResistance: .85, attackGap: .5, vitals: 2,
-  turret: Object.freeze({ hpShare: .312, damageShare: .55 }),
+  hpShare: 1 / 3, damageShare: 1, staggerResistance: .85, attackGap: .5,
+  turret: Object.freeze({ hpShare: .624, damageShare: .55 }),
 });
 // Who is who: name, epithet, gun, melee moves, brain speed and look (the art reads `look`).
 export const BRUISERS = Object.freeze({
@@ -161,7 +158,7 @@ export function tuneBruiser(c, ref) {
   const P = BRUISER_POWER, R = BRUISERS[c.kind]; if (!R) return c;
   const hp = Math.max(1, Math.round((Number(ref?.hp) || 1) * P.hpShare)), damage = Math.max(1, Math.round((Number(ref?.damage) || 1) * P.damageShare));
   const speed = (Number(c.speedMultiplier) || 1) * R.speed;
-  Object.assign(c, { bruiser: true, bruVitals: P.vitals, boss: false, hp, maxHp: hp, damage, baseDamage: damage, staggerResistance: P.staggerResistance, attackGap: P.attackGap, attackCooldownScale: 1, telegraphScale: 1,
+  Object.assign(c, { bruiser: true, boss: false, hp, maxHp: hp, damage, baseDamage: damage, staggerResistance: P.staggerResistance, attackGap: P.attackGap, attackCooldownScale: 1, telegraphScale: 1,
     speedMultiplier: speed, bruBaseSpeed: speed, packName: R.name, aggro: false });
   return c;
 }

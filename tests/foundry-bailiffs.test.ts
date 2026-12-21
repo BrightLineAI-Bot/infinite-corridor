@@ -336,11 +336,11 @@ function relayLeft(points, ring, n) {
 }
 const ROWS = [[0, 20], [110, 120], [460, 400], [1400, 800]]; // statPoints and the ring the duel stands in (at ring 1000 the Stalker's own fight stalls in this harness, unrelated to the trio)
 for (const [points, ring] of ROWS) {
-  test(`power at statPoints ${points} (ring ${ring}): the trio holds twice the Stalker's health; a full Swat Relay leaves a par Wayfarer 20–35%`, { timeout: 240000 }, () => {
+  test(`power at statPoints ${points} (ring ${ring}): the trio holds the Stalker's health; a full Swat Relay leaves a par Wayfarer 20–35%`, { timeout: 240000 }, () => {
     const S = duel(points, ring, 'stalker'), T = duel(points, ring, 'trio');
     console.log(`  power ${points}/${ring}: stalker ${S.t.toFixed(1)} s, ${(S.dps * 100).toFixed(1)}%/s, biggest ${(S.big * 100).toFixed(0)}% | trio ${T.t.toFixed(1)} s, ${(T.dps * 100).toFixed(1)}%/s, biggest ${(T.big * 100).toFixed(0)}%`);
     assert.ok(S.dead && T.dead, 'both fall'); const time = T.t / S.t, dps = T.dps / S.dps;
-    assert.ok(time >= .4 && time <= .8, `fight length ×${time.toFixed(2)} of the Stalker's`); assert.ok(dps >= .35 && dps <= 1, `damage taken a second ×${dps.toFixed(2)} of the Stalker's`); // (2026-12-19: the trio holds the Stalker's health, and it does not dodge; 2026-12-21: twice it, ×.2–.45 before)
+    assert.ok(time >= .2 && time <= .45, `fight length ×${time.toFixed(2)} of the Stalker's`); assert.ok(dps >= .35 && dps <= .9, `damage taken a second ×${dps.toFixed(2)} of the Stalker's`); // (2026-12-19: the trio holds the Stalker's health, and it does not dodge)
     assert.ok(T.big <= S.big * 1.4 + .05, `its biggest blow ${(T.big * 100).toFixed(0)}% against the Stalker's ${(S.big * 100).toFixed(0)}%`);
     const [lo, hi] = BRUISER.relay.target, r3 = relayLeft(points, ring, 3), r2 = relayLeft(points, ring, 2), r1 = relayLeft(points, ring, 1);
     console.log(`  relay ${points}: three ${(r3.left * 100).toFixed(1)}% left, two ${(r2.left * 100).toFixed(1)}%, one ${(r1.left * 100).toFixed(1)}%`);

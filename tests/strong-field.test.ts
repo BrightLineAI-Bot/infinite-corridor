@@ -1,10 +1,11 @@
 // Strong field monsters, and the Foundry Bailiffs kept out of the waves (Tim, 2026-12-21: "keep the Bailiffs out of the fractured
-// frenzies packs... they're stronger monsters"; "double the health of each Bailiff"; the Augerjaw, the crocodile and the crab "are
+// frenzies packs... they're stronger monsters"; the Augerjaw, the crocodile and the crab "are
 // coming in as swarms... there can be a couple of them in a room... they should be stronger... like the Omens").
 // The swarms were Fractured and Frenzied copies: a pack, wave, Warden call, Rite wave or guardian add took the kind of a lesser world
 // beast or a Bailiff from the creatures present and made untuned look-alikes. Now named one-of creatures (monster-pack.ts
-// neverInPacks) are never copied; the lesser beasts take STRONG_FIELD over their Margin Warden power; a Bailiff holds two thirds of
-// the Stalker's health (its Sentry unchanged); a creature saved under the older numbers comes back at today's, its wounds kept.
+// neverInPacks) are never copied; the lesser beasts take STRONG_FIELD over their Margin Warden power; a lesser beast saved under the
+// older numbers comes back at today's, its wounds kept. The real Bailiffs' health is unchanged (Tim, 2026-12-21: he had been fighting
+// the weak copies; "leave them at the health that they have").
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { freshSave } from '../src/types.ts';
@@ -80,18 +81,16 @@ function trioFrenzy(seed = 'BRU-0') {
     const g: any = new Game(s, 0); g.rx = at[0]; g.ry = at[1]; g.loadArea('overworld', false); const es = g.enemies.filter((q) => q.bruiser); if (es.length === 3) return { g, s, es, at }; }
   return null;
 }
-test('in the game (Frenzied): the Foundry Bailiffs are never copied into packs or waves; each holds two thirds of the Stalker\'s health; its Sentry is as it was', () => {
+test('in the game (Frenzied): the Foundry Bailiffs are never copied into packs or waves; their health is unchanged (a third of the Stalker\'s each, the Sentry .208)', () => {
   const T = trioFrenzy(); assert.ok(T, 'a trio somewhere near'); const { g, s, es } = T;
   assert.ok(!g.enemies.some((q) => q.fractured && (BRUISER_KINDS.includes(q.kind) || q.kind === TURRET_KIND)), 'no Bailiff in a pack');
   let t = (FRACTURED.grace + .1) * 1000; g.tickFractured(0); for (let k = 0; k < 6; k++) g.tickFractured(t += (FRACTURED.modes.frenzied.press + .5) * 1000);
   assert.ok(!g.enemies.some((q) => q.fracReinforcement && neverInPacks(q.kind)));
-  const ref = stalkerBaseVitals(s, characterStats(s)); assert.equal(BRUISER_POWER.hpShare, 2 / 3); assert.equal(BRUISER_POWER.damageShare, 1, 'blows unchanged');
-  for (const e of es) { assert.ok(Math.abs(e.maxHp - Math.round(ref.hp * 2 / 3)) <= 1, `${e.kind}: ${e.maxHp}`); assert.equal(e.bruVitals, BRUISER_POWER.vitals); }
-  // the Sentry: .312 of its owner now (×2 owner), .624 of the old owner, the same .208 of the Stalker either way
+  const ref = stalkerBaseVitals(s, characterStats(s)); assert.equal(BRUISER_POWER.hpShare, 1 / 3); assert.equal(BRUISER_POWER.turret.hpShare, .624); assert.equal(BRUISER_POWER.damageShare, 1);
+  for (const e of es) { assert.ok(Math.abs(e.maxHp - Math.round(ref.hp / 3)) <= 1, `${e.kind}: ${e.maxHp}`); assert.ok(!e.strongField); }
   const owner: any = tuneBruiser(createCombatant('bruiserScreen', 0, 0, false, []), ref), sentry: any = tuneTurret(createCombatant(TURRET_KIND, 0, 0, false, []), owner);
-  const oldOwner = Math.round(ref.hp / 3), oldSentry = Math.round(oldOwner * .624);
-  assert.ok(Math.abs(sentry.maxHp - oldSentry) <= 2, `the Sentry ${sentry.maxHp} against ${oldSentry} before`); assert.ok(Math.abs(sentry.maxHp / ref.hp - .208) < .001);
-  assert.equal(sentry.damage, Math.round(owner.damage * BRUISER_POWER.turret.damageShare), 'its blow unchanged (the owner\'s blow is)');
+  assert.ok(Math.abs(sentry.maxHp / ref.hp - .208) < .001, 'the Sentry .208 of the Stalker\'s');
+  const e = es[1]; e.hp = Math.round(e.maxHp * .25); const r = restore(g), b = r.enemies.find((q) => q.id === e.id); assert.deepEqual([b.maxHp, b.hp], [e.maxHp, e.hp], 'a saved Bailiff comes back exactly as saved');
 });
 
 test('the lesser beasts in the game: a Margin Warden\'s power × STRONG_FIELD; tens of rares, below the Stalker and the Bailiffs', () => {
@@ -108,20 +107,13 @@ test('the lesser beasts in the game: a Margin Warden\'s power × STRONG_FIELD; t
   }
 });
 
-test('on load: a crocodile or a Bailiff saved under the older numbers comes back at today\'s, its wounds kept; a second load leaves it be', () => {
+test('on load: a crocodile saved under the older numbers comes back at today\'s, its wounds kept; a second load leaves it be', () => {
   { const { g, e } = crocFrenzy(); const want = e.maxHp; // saved before: Margin Warden power only, 40% left, mid-fight
     e.maxHp = Math.round(want / STRONG_FIELD.hp); e.hp = Math.round(e.maxHp * .4); e.damage = Math.round(e.damage / STRONG_FIELD.damage); delete e.strongVitals; delete e.strongField; e.aggro = true;
     const r = restore(g), b = r.enemies.find((q) => q.id === e.id); assert.ok(b);
     assert.ok(Math.abs(b.maxHp - want) <= 1, `${b.maxHp} against ${want}`); assert.ok(Math.abs(b.hp / b.maxHp - .4) < .01, 'its wounds kept as a share'); assert.equal(b.strongVitals, STRONG_FIELD.version); assert.ok(!b.dead);
     const r2 = restore(r, 7000), b2 = r2.enemies.find((q) => q.id === e.id); assert.deepEqual([b2.maxHp, b2.hp, b2.damage], [b.maxHp, b.hp, b.damage], 'idempotent');
     let t = 8000; for (let i = 0; i < 30; i++) { t += 1000 / 30; r2.update(1 / 30, { state: { x: 0, y: 0 }, consume: () => false, held: () => false, reset() {} }, t); } assert.ok(b2.hp > 0 && b2.maxHp === b.maxHp, 'it fights on'); }
-  { const T = trioFrenzy(); const { g, es } = T, e = es[1], want = e.maxHp;
-    e.maxHp = Math.round(want / 2); e.hp = Math.round(e.maxHp * .25); delete e.bruVitals; es[2].hp = 0; es[2].dead = true; es[2].rewarded = true; delete es[2].bruVitals;
-    const r = restore(g), b = r.enemies.find((q) => q.id === e.id), d = r.enemies.find((q) => q.id === es[2].id);
-    assert.ok(Math.abs(b.maxHp - want) <= 1, `${b.maxHp} against ${want}`); assert.ok(Math.abs(b.hp / b.maxHp - .25) < .01); assert.equal(b.bruVitals, BRUISER_POWER.vitals); assert.equal(b.damage, es[0].damage, 'its blow unchanged');
-    assert.ok(!d || d.dead, 'a fallen Bailiff stays fallen');
-    const r2 = restore(r, 7000), b2 = r2.enemies.find((q) => q.id === e.id); assert.deepEqual([b2.maxHp, b2.hp], [b.maxHp, b.hp], 'idempotent');
-    const fine = r2.enemies.find((q) => q.id === es[0].id); assert.equal(fine.maxHp, es[0].maxHp, 'one saved at today\'s numbers is left as it was'); }
 });
 
 test('rewards: a strong field monster gives STRONG_FIELD.xp × a creature\'s experience and STRONG_FIELD.drops more items', () => {
