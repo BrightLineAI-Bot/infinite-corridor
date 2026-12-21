@@ -23,9 +23,15 @@ function withFinds(seed = "RELIC-LEADS") {
   save.driversWhip = { v: 1, find: { v: 1, i: 0, rx: 20, ry: 5, state: "waiting" } };
   delete save.relicHunt; ensureRelicHunt(save); return save;
 }
+// 2026-12-21: the spider follows one focus at any distance (tests/spider-significant.test.ts); these tests watch what it does
+// with the relics of one flat area, so nothing else waits anywhere (`noSites`).
+function noSites(save) {
+  for (const k of Object.keys(save)) { const r = save[k]; if (!r || typeof r !== "object" || Array.isArray(r)) continue; if ("find" in r) r.find = null; if (Array.isArray(r.finds)) r.finds = []; if ("injectorFind" in r) r.injectorFind = null; if ("clampFind" in r) r.clampFind = null; }
+  if (save.relicHunt?.region) save.relicHunt.region.sites = [];
+}
 function world(level = 1, seed = "RELIC-SPIDER") {
   const save: any = freshSave(); save.seed = seed;
-  const g: any = new Game(save, 0); g.map = flat(); g.enemies = []; g.builds = []; g.projectiles = [];
+  const g: any = new Game(save, 0); noSites(save); g.map = flat(); g.enemies = []; g.builds = []; g.projectiles = [];
   Object.assign(g.player, { x: 16, y: 16, facing: "up", hp: 100, stamina: 100, lastMoveVector: { x: 0, y: -1 } });
   const sp = save.relicHunt.spider; Object.assign(sp, { owned: true, out: true, perched: true, xp: RELIC_HUNTER.levels[level - 1].xp, level, lock: null });
   g.relicHunt = null; return { g, save, sp };
@@ -103,12 +109,13 @@ test("in the game: a lead is a banner, a quiet Journal lead with an Atlas area, 
   assert.equal(liveRumours(save).filter((r) => r.kind === "relic").length, 0, "the lead's find taken: it is gone from the Journal");
 });
 
-test("perched when nothing is in range; it hops down and leads when a relic comes within range", () => {
+test("perched when nothing waits; it hops down and leads to its one focus, at any distance, and keeps it", () => {
+  // 2026-12-21: range decides what it tells, never where it leads; a nearer relic appearing does not switch it (no hopping)
   const { g, sp } = world(); let t = run(g, 1200);
   assert.equal(g.relicHunt.mode, "perch"); assert.equal(sp.perched, true); assert.ok(Math.hypot(g.relicHunt.x - g.player.x, g.relicHunt.y - g.player.y) < 1e-9, "on her");
-  g.map.objects.push(relic("far-star", 16 + hunterStats(1).tiles + 3, 16)); t = run(g, 1200, t); assert.equal(g.relicHunt.mode, "perch", "out of its range");
+  g.map.objects.push(relic("far-star", 16 + hunterStats(1).tiles + 3, 16)); t = run(g, 1200, t); assert.equal(g.relicHunt.mode, "lead", "out of its telling range, still its focus"); assert.equal(g.relicHunt.target.name, "far-star");
   g.map.objects.push(relic("star", 24, 16)); t = run(g, 1200, t);
-  assert.equal(g.relicHunt.mode, "lead"); assert.equal(sp.perched, false); assert.equal(g.relicHunt.target.name, "star");
+  assert.equal(g.relicHunt.mode, "lead"); assert.equal(sp.perched, false); assert.equal(g.relicHunt.target.name, "far-star", "the nearer one does not take it");
   const d = Math.hypot(g.relicHunt.x - g.player.x, g.relicHunt.y - g.player.y); assert.ok(Math.abs(d - RELIC_HUNTER.walk.offset) < .05, "walking beside her");
 });
 
@@ -133,7 +140,7 @@ test("a hunt holds its target when a second relic comes into range, and the seco
   assert.ok(g.questNotices.some((q) => q.title === RELIC_HUNTER.text.inRange)); assert.equal(g.relicOffer?.button, RELIC_HUNTER.text.hunt);
   assert.equal(g.huntRelic().ok, true); assert.equal(sp.lock?.object, "first"); assert.equal(g.relicOffer, null);
   g.questNotices = []; g.map.objects.push(relic("second", 13, 16, "moonbeamShrine")); t = run(g, 6000, t);
-  assert.ok(g.questNotices.some((q) => q.title === RELIC_HUNTER.text.another), "ANOTHER RELIC IN RANGE");
+  assert.ok(!g.questNotices.some((q) => q.title === RELIC_HUNTER.text.another), "2026-12-21: no banner for another relic"); assert.match(g.message, /^Another relic stirs nearby: second\. Your hunt stays on first\.$/, "one quiet line");
   assert.equal(g.relicOffer?.another, true); assert.equal(g.relicOffer?.button, RELIC_HUNTER.text.switchTo);
   assert.equal(sp.lock.object, "first", "the hunt goes on by default"); assert.equal(g.relicHunt.target.o.id, "first", "it still leads to the first (the second is nearer)");
   assert.equal(g.huntRelic().ok, true, "the player may switch"); assert.equal(sp.lock.object, "second"); t = run(g, 1000, t); assert.equal(g.relicHunt.target.o.id, "second");
@@ -163,13 +170,14 @@ test("levelling by use: experience per find, level by table, range and precision
   assert.equal(migrateSave(JSON.parse(JSON.stringify(save))).relicHunt.spider.out, true, "and migrated out");
   sp.out = true; for (let i = 0; i < 500; i++) hunterGain(save, "treasure"); assert.equal(sp.level, RELIC_HUNTER.levels.length, "it tops out");
   assert.equal(relicBand(30, 32, 2), 0); assert.equal(relicBand(1, 32, 4), 3); assert.equal(relicBand(20, 32, 4), 1);
-  // the same relic, 20 tiles off: out of reach at level 1, in reach at the top level, with a finer side
+  // the same relic, 20 tiles off: told only at the top level (out of level 1's range), with a finer side; led to at both (2026-12-21)
   const lo = world(1, "RELIC-RANGE"), hi = world(RELIC_HUNTER.levels.length, "RELIC-RANGE");
-  for (const w of [lo, hi]) { w.g.map.objects.push(relic("star", 16 + 14, 16 - 14)); run(w.g, 1200); }
-  assert.equal(lo.g.relicHunt.target, null); assert.equal(hi.g.relicHunt.target?.name, "star"); assert.equal(hi.g.relicHunt.side.side, "ahead-right");
+  for (const w of [lo, hi]) { w.g.questNotices = []; w.g.map.objects.push(relic("star", 16 + 14, 16 - 14)); run(w.g, 1200); }
+  assert.equal(lo.g.relicHunt.target?.name, "star"); assert.ok(!lo.g.questNotices.some((q) => q.title === RELIC_HUNTER.text.inRange), "level 1: not told");
+  assert.equal(hi.g.relicHunt.target?.name, "star"); assert.ok(hi.g.questNotices.some((q) => q.title === RELIC_HUNTER.text.inRange)); assert.equal(hi.g.relicHunt.side.side, "ahead-right");
 });
 
-test("it senses in dungeons, digs and Pentagons: reliquaries, Pentagon relics, disturbed earth, chests and wall glints", () => {
+test("it senses in dungeons and Pentagons: reliquaries and Pentagon relics; never disturbed earth, chests or wall glints (2026-12-21)", () => {
   const save: any = freshSave(); save.seed = "RELIC-UNDER"; const sp = save.relicHunt.spider; Object.assign(sp, { owned: true, out: true, xp: 0, level: 1 });
   const map: any = { width: 24, height: 24, tiles: [], objects: [
     { id: "pr", kind: "pentRelic", name: "A relic of the Fivefold Court", x: 6, y: 5, state: "waiting", actions: ["read"] },
@@ -180,9 +188,9 @@ test("it senses in dungeons, digs and Pentagons: reliquaries, Pentagon relics, d
     { id: "tree", kind: "tree", x: 5, y: 6 },
   ], wallGlints: [{ x: 1, y: 5 }] };
   const S: any = relicHunterState(), r = senseRelic(S, save, map, "dungeon", "dungeon:pent", 0, 0, 5, 5, 0, 1, 24);
-  const kinds = S.pool.slice(0, S.n).map((e) => e.src === "glint" ? "glint" : e.o.kind); assert.deepEqual(kinds, ["reliquary", "pentRelic", "digSpot", "chest", "glint"], "relics, then unique sites, then treasure (in the area's order), then the glints");
-  assert.equal(S.target.o.kind, "reliquary", "a relic before a nearer treasure"); assert.deepEqual(r.entered.map((e) => e.o.kind), ["reliquary", "pentRelic"], "only relics and unique sites are told");
-  map.wallGlints = []; const r2 = senseRelic(S, save, map, "dungeon", "dungeon:pent", 0, 0, 2, 5, 0, 1, 24); assert.deepEqual(r2.found.map((e) => e.src), ["glint"], "a glint dug beside her: found");
+  const kinds = S.pool.slice(0, S.n).map((e) => e.src === "glint" ? "glint" : e.o.kind); assert.deepEqual(kinds, ["reliquary", "pentRelic"], "relics, then unique sites; minor loot is never taken in");
+  assert.equal(S.target.o.kind, "pentRelic", "the nearest significant relic of the area"); assert.deepEqual(r.entered.map((e) => e.o.kind), ["pentRelic"], "its target is told");
+  map.wallGlints = []; const r2 = senseRelic(S, save, map, "dungeon", "dungeon:pent", 0, 0, 2, 5, 0, 1, 24); assert.deepEqual(r2.found.map((e) => e.src), [], "a glint dug beside her is not a relic");
   map.objects[0].state = "read"; map.objects[0].actions = []; const r3 = senseRelic(S, save, map, "dungeon", "dungeon:pent", 0, 0, 6, 6, 0, 1, 24); assert.deepEqual(r3.found.map((e) => e.cls), ["unique"]);
   // across sections in the open world, from level 2
   save.skyHammer = { v: 1, finds: [{ t: 0, i: 0, rx: 1, ry: 0, x: 10, y: 12, state: "waiting" }] }; sp.xp = RELIC_HUNTER.levels[1].xp; sp.level = 2;

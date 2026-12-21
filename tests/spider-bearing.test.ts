@@ -23,6 +23,11 @@ function world(seed = "SPIDER-BEARING", level = 1) {
   Object.assign(save.relicHunt.spider, { owned: true, out: true, perched: true, xp: RELIC_HUNTER.levels[level - 1].xp, level, lock: null });
   g.relicHunt = null; return { g, save, sp: save.relicHunt.spider };
 }
+// 2026-12-21 (the spider follows one focus, at any distance): a journey whose every find is spoken for, so nothing waits anywhere.
+function noSites(save) {
+  for (const k of Object.keys(save)) { const r = save[k]; if (!r || typeof r !== "object" || Array.isArray(r)) continue; if ("find" in r) r.find = null; if (Array.isArray(r.finds)) r.finds = []; if ("injectorFind" in r) r.injectorFind = null; if ("clampFind" in r) r.clampFind = null; }
+  if (save.relicHunt?.region) save.relicHunt.region.sites = [];
+}
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const off = (a, b) => Math.abs(wrap(a - b));
 function run(g, ms, t, each = null) { const end = t + ms; while (t < end) { t += 50; g.update(.05, idle, t); if (each) each(t); } return t; }
@@ -73,7 +78,8 @@ test("the target turning round her walks the station round her at a bounded rate
 });
 
 test("no target: it climbs back onto the pack and stays there, never wandering", () => {
-  const { g, sp } = world(); const star = relic("star", 23, 14); g.map.objects.push(star); let t = run(g, 1500, 1000); const S = g.relicHunt, p = g.player;
+  const { g, sp, save } = world(); noSites(save); // nothing waits elsewhere either (else it would turn to the nearest find: tests/spider-significant.test.ts)
+  const star = relic("star", 23, 14); g.map.objects.push(star); let t = run(g, 1500, 1000); const S = g.relicHunt, p = g.player;
   assert.equal(S.mode, "lead");
   g.map.objects.splice(g.map.objects.indexOf(star), 1); t = run(g, 600, t); // gone (not by her): its target is lost
   assert.equal(S.target, null);

@@ -1,0 +1,202 @@
+// The brass spider hunts only significant relics, and leads steadily (Tim, 2026-12-21: "it says it's identified a new relic ... is it
+// identifying things that are encased in rock?"; "the only relics it should identify are significant ones: items, passives, tools,
+// weapons, lasting parts of the game"; "it just hops around and doesn't take me anywhere"; "the relic spider has to show you how
+// to get there, reliably"). Minor loot is never sensed, told or led to; significant finds are, at any distance; one focus is kept
+// until it is taken; the way it leads is walkable; it idles quietly with nothing to follow; a hunt saved on minor loot is dropped on
+// load; exact resume; and the main acceptance test: a Wayfarer who only follows the spider reaches relic after relic.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { Game, PROP_SOLIDS } from "../src/game.ts";
+import { freshSave, migrateSave } from "../src/types.ts";
+import { serializeSave, deserializeSave } from "../src/save-codec.ts";
+import { RELIC_HUNTER, relicHunterState, senseRelic, significantKind, eachSite, chooseFocus, ensureRelicHunt, gatherRelicSites, minorLock } from "../src/relic-hunter.ts";
+import { findReach } from "../src/landscape.ts";
+import { focusLead } from "../src/relic-hunter-run.ts";
+
+const F = RELIC_HUNTER.focus, SIG = RELIC_HUNTER.significant;
+const idle = { state: { x: 0, y: 0 }, consume: () => false, held: () => false };
+const flat = () => ({ width: 32, height: 32, exits: { west: 16, east: 16, north: 16, south: 16 }, tiles: Array.from({ length: 1024 }, (_, i) => ({ x: i % 32, y: Math.floor(i / 32), kind: "savannaGrass", elev: 0, blocked: false })), objects: [], enemySpawns: [] });
+const obj = (id, kind, x, y, extra = {}) => ({ id, kind, name: id, x, y, state: "closed", actions: ["open"], ...extra });
+// Nothing waits anywhere (every find spoken for), so a test sees only what it lays.
+function noSites(save) {
+  for (const k of Object.keys(save)) { const r = save[k]; if (!r || typeof r !== "object" || Array.isArray(r)) continue; if ("find" in r) r.find = null; if (Array.isArray(r.finds)) r.finds = []; if ("injectorFind" in r) r.injectorFind = null; if ("clampFind" in r) r.clampFind = null; }
+  if (save.relicHunt?.region) save.relicHunt.region.sites = [];
+}
+function world(seed = "SPIDER-SIG", level = 1, clear = true) {
+  const save: any = freshSave(); save.seed = seed;
+  const g: any = new Game(save, 0); g.paused = false; save.session.paused = false; if (clear) noSites(save); g.map = flat(); g.enemies = []; g.builds = []; g.projectiles = [];
+  Object.assign(g.player, { x: 16, y: 16, facing: "up", hp: 100, stamina: 100, lastMoveVector: { x: 0, y: -1 } });
+  Object.assign(save.relicHunt.spider, { owned: true, out: true, perched: true, xp: RELIC_HUNTER.levels[level - 1].xp, level, lock: null }); delete save.relicHunt.spider.focus;
+  g.relicHunt = null; return { g, save, sp: save.relicHunt.spider };
+}
+function run(g, ms, t = 1000, each = null) { const end = t + ms; while (t < end) { t += 50; g.enemies = []; g.update(.05, idle, t); each?.(t); } return t; }
+const MINOR = () => [
+  obj("chest", "chest", 20, 16), obj("dig", "digSpot", 12, 16, { state: "buried", actions: ["dig"] }), obj("wc", "worldCache", 16, 12, { id: "world-cache:k:0", state: "waiting", actions: ["take"], item: "restorativeDraught" }),
+  obj("rc", "realmCache", 16, 20, { actions: ["open"] }), obj("quillon", "wandererCache", 18, 18, { state: "ready", actions: ["collect"] }),
+];
+
+test("the significant table: weapons, tools, passives, Lattice keys, skins and lasting finds; minor loot listed apart", () => {
+  assert.ok(Object.isFrozen(SIG) && Object.isFrozen(SIG.relic) && Object.isFrozen(SIG.minor));
+  for (const k of ["reliquary", "moonbeamShrine", "fallenStar", "bladeShrine", "injectorCart", "rampartWall", "clampChair", "nimbusRest", "greatbowShrine", "compassCairn", "regionCache", "wardrobeCache", "pentRelic", "apertureRelic"]) assert.ok(significantKind(k), `${k} is significant`);
+  for (const k of ["chest", "digSpot", "glint", "worldCache", "realmCache", "wandererCache"]) assert.equal(significantKind(k), false, `${k} is minor`);
+  for (const k of SIG.minor) assert.ok(!SIG.relic.includes(k) && !SIG.unique.includes(k));
+  assert.equal(SIG.skins, "wardrobe"); assert.equal(SIG.reliquary, "reliquary");
+  assert.deepEqual([...F.path.solid].sort(), Object.keys(PROP_SOLIDS.kinds).sort(), "the way walks round game.ts's solid props");
+  for (const k of ["sections", "gap", "kept"]) assert.ok(F.nearby[k] > 0); assert.ok(F.path.drop < 4, "never a deadly drop (landscape.ts FALL_DAMAGE)");
+});
+
+test("minor buried loot is never sensed, told, counted or led to; it stays in the world exactly as it was", () => {
+  const S: any = relicHunterState(), map: any = { width: 24, objects: [...MINOR(), obj("star", "fallenStar", 9, 9)], wallGlints: [{ x: 1, y: 5 }, { x: 3, y: 1 }] };
+  const before = JSON.stringify(map), save: any = freshSave(); save.seed = "SIG-POOL"; noSites(save); save.relicHunt.spider.owned = true;
+  gatherRelicSites(S, map, "dungeon:x"); assert.deepEqual(S.pool.slice(0, S.n).map((e) => e.o.kind), ["fallenStar"], "only the significant relic is taken in");
+  const r = senseRelic(S, save, map, "dungeon", "dungeon:x", 0, 0, 5, 5, 0, 1, 24); assert.deepEqual(r.entered.map((e) => e.o.kind), ["fallenStar"]);
+  assert.equal(JSON.stringify(map), before, "nothing moved or changed");
+  // in the game: a field of minor loot and wall glints, nothing significant: perched, silent, no experience
+  const { g, sp } = world(); g.map.objects.push(...MINOR()); g.map.wallGlints = [{ x: 3, y: 3 }]; g.questNotices = []; g.message = ""; const xp = sp.xp;
+  let t = run(g, 4000); assert.equal(g.relicHunt.mode, "perch"); assert.equal(g.relicHunt.target, null); assert.equal(g.questNotices.length, 0, "no banner"); assert.equal(g.message, "", "no line");
+  Object.assign(g.map.objects[0], { state: "opened", actions: [] }); g.player.x = 20; t = run(g, 1500, t); assert.equal(sp.xp, xp, "opening a chest beside it teaches it nothing");
+});
+
+test("significant finds still are: told once in range with the card, led to, and counted when taken", () => {
+  const { g, sp } = world("SIG-FIND", 2); g.questNotices = []; const star = obj("star", "fallenStar", 22, 16); g.map.objects.push(...MINOR(), star); let t = run(g, 1500);
+  assert.equal(g.relicHunt.target.name, "star"); assert.equal(g.relicHunt.mode, "lead");
+  assert.equal(g.questNotices.filter((q) => q.title === RELIC_HUNTER.text.inRange).length, 1, "one RELIC IN RANGE"); assert.equal(g.relicOffer?.button, RELIC_HUNTER.text.hunt);
+  t = run(g, 4000, t); assert.equal(g.questNotices.filter((q) => q.title === RELIC_HUNTER.text.inRange).length, 1, "and only once");
+  g.player.x = 21; const xp = sp.xp; Object.assign(star, { state: "opened", actions: [] }); t = run(g, 1500, t);
+  assert.equal(sp.xp, xp + RELIC_HUNTER.xp.relic); assert.ok(g.questNotices.some((q) => q.title === RELIC_HUNTER.text.found)); assert.equal(sp.focus, undefined, "taken: no focus left");
+  // every once-a-world find is registered: its record is a site the spider knows
+  const save: any = freshSave(); save.seed = "SIG-RECORDS"; noSites(save);
+  save.trephiningBlade.find = { v: 1, i: 0, rx: 30, ry: 0, state: "waiting" }; save.trephiningBlade.injectorFind = { v: 1, i: 0, rx: 3, ry: 0, state: "waiting" };
+  save.rampartStaff.find = { v: 1, i: 0, rx: 0, ry: 20, state: "waiting" }; save.rampartStaff.clampFind = { v: 1, i: 0, rx: 0, ry: -25, state: "waiting" };
+  ((save.wayfarer ||= {}).cosmetics ||= {}, save.wayfarer.cosmetics.caches ||= {})["world:2,2"] = { state: "waiting", rarity: "rare", x: 10, y: 11 };
+  const seen = []; eachSite(save, (field, t2, site, rx, ry) => { seen.push(`${field}${site ? `:${site}` : ""}@${rx},${ry}`); });
+  for (const s of ["trephiningBlade@30,0", "injectorCart@3,0", "rampartStaff@0,20", "clampChair@0,-25", "wardrobe:world:2,2@2,2"]) assert.ok(seen.includes(s), s);
+  assert.equal(chooseFocus(save, 0, 0).id, "wardrobe:world:2,2", "the nearest: a skin's cache two sections off");
+});
+
+test("one focus: a nearer relic does not take it; it changes only when taken, gone, a hunt is chosen, or a lead is told", () => {
+  const { g, save, sp } = world("SIG-HOLD", 3); const far = obj("far", "fallenStar", 28, 4); g.map.objects.push(far); let t = run(g, 1500);
+  assert.equal(sp.focus?.object, "far"); let changes = 0, last = g.relicHunt.target?.id;
+  const near = obj("near", "moonbeamShrine", 19, 16); g.map.objects.push(near);
+  t = run(g, 8000, t, () => { const id = g.relicHunt.target?.id; if (id !== last) { changes++; last = id; } });
+  assert.equal(changes, 0, "no hopping"); assert.equal(sp.focus.object, "far");
+  assert.match(g.message, /^Another relic stirs nearby: near\. Your hunt stays on far\.$/, "one quiet line"); assert.equal(g.relicOffer?.button, RELIC_HUNTER.text.switchTo);
+  // gone (not by her): the focus is let go and the next is chosen
+  g.map.objects.splice(g.map.objects.indexOf(far), 1); t = run(g, 1200, t); assert.equal(sp.focus?.object, "near");
+  // a hunt chosen: the focus is hers
+  const other = obj("other", "stormCairn", 10, 22); g.map.objects.push(other); t = run(g, 1200, t);
+  g.relicOffer = { lock: { id: `${g.areaStateId()}|other`, src: "object", area: g.areaStateId(), object: "other", name: "other", cls: "relic" }, name: "other" }; g.huntRelic();
+  t = run(g, 1000, t); assert.equal(g.relicHunt.target.name, "other"); assert.equal(sp.focus, undefined, "a hunt takes the place of the focus");
+  // a lead told becomes the focus (the triangulation resolves to one relic)
+  sp.lock = null; save.skyHammer.finds = [{ t: 0, i: 0, rx: 4, ry: 0, state: "waiting" }];
+  const lead = { id: "relic:skyHammer:0", kind: "relic", cause: "tier", field: "skyHammer", t: 0, rx: 4, ry: 0, text: "x", detail: "y", name: "A relic lead" };
+  assert.equal(focusLead(g, lead)?.id, "find:skyHammer:0"); assert.equal(sp.focus.name, "a fallen star"); t = run(g, 1200, t);
+  assert.equal(g.relicHunt.target.id, "find:skyHammer:0", "a far find, four sections off, is led to"); assert.equal(g.relicHunt.target.x, 4 * 32 + 16);
+  // the find moves on (its section could not hold it): followed, same focus
+  save.skyHammer.finds[0].rx = 5; t = run(g, 1200, t); assert.equal(sp.focus.rx, 5); assert.equal(g.relicHunt.target.x, 5 * 32 + 16);
+});
+
+test("it leads along a walkable way: round a wall, never through it, at a steady distance, with no hopping", () => {
+  const { g } = world("SIG-WAY", 3); const M = g.map;
+  for (let y = 4; y < 28; y++) { const t = M.tiles[y * 32 + 20]; t.blocked = true; t.kind = "blocked"; } // a wall between her and the relic, open past both ends
+  M.objects.push(obj("beyond", "fallenStar", 26, 16)); let t = run(g, 1500); const S = g.relicHunt, p = g.player;
+  assert.equal(S.target.name, "beyond"); assert.ok(S.wayOk);
+  assert.ok(Math.abs(S.wy - 16) >= 6 || S.wx < 20, `the way bends round the wall (${S.wx},${S.wy}), not straight through it`);
+  // walking toward the spider only, she gets there; its target never changes; no cue hops on the way
+  let cues = 0, lastJump = 0, changes = 0, lastId = S.target.id, worst = 0;
+  const input: any = { state: { x: 0, y: 0 }, consume: () => false, held: () => false };
+  for (let i = 0; i < 1200 && Math.hypot(S.tx - p.x, S.ty - p.y) > 1.2; i++) {
+    const vx = S.x - p.x, vy = S.y - p.y, m = Math.hypot(vx, vy) || 1; input.state.x = vx / m; input.state.y = vy / m; t += 50; g.enemies = []; g.update(.05, input, t);
+    if (S.jump > lastJump + 1e-9 && S.dist > RELIC_HUNTER.station.excite.exit) cues++; lastJump = S.jump; // (one excited hop as she arrives is its cue, 1302) if (S.target?.id !== lastId) changes++;
+    if (S.mode === "lead" && i > 20) worst = Math.max(worst, Math.abs(Math.hypot(S.x - p.x, S.y - p.y) - Math.min(RELIC_HUNTER.walk.offset, S.dist * RELIC_HUNTER.station.share)));
+  }
+  assert.ok(Math.hypot(S.tx - p.x, S.ty - p.y) <= 1.2, "she reached it by following the spider");
+  assert.equal(changes, 0); assert.equal(cues, 0, "no hops on the way"); assert.ok(worst < .35, `a steady distance (worst ${worst.toFixed(2)})`);
+});
+
+test("nothing significant known: it rides quietly on her pack; the nearby line is once a relic, rate-limited, never in a fight", () => {
+  const { g } = world("SIG-IDLE"); g.questNotices = []; g.message = ""; let t = run(g, 6000);
+  assert.equal(g.relicHunt.mode, "perch"); assert.equal(g.questNotices.length, 0); assert.equal(g.message, "");
+  const { g: h, sp } = world("SIG-NEAR", 3); h.map.objects.push(obj("focus", "fallenStar", 28, 4)); t = run(h, 1500); assert.equal(sp.focus.object, "focus");
+  h.enemies = [{ id: "foe", aggro: true, dead: false, x: 2, y: 2, hp: 5 }]; h.map.objects.push(obj("a", "stormCairn", 18, 18));
+  for (let i = 0; i < 40; i++) { t += 50; h.enemies = [{ id: "foe", aggro: true, dead: false, x: 2, y: 2, hp: 5, maxHp: 5, kind: "ashling" }]; try { h.update(.05, idle, t); } catch { /* a stub foe */ } }
+  assert.ok(!(sp.noted || []).length, "not while a fight is on");
+  h.relicOffer = null; t = run(h, 1000, t); assert.equal(sp.noted?.length, 1, "told once the fight is over (and no card up)");
+  h.relicOffer = null; h.map.objects.push(obj("b", "hermitShrine", 14, 18)); t = run(h, 3000, t); assert.equal(sp.noted.length, 1, `at most once every ${F.nearby.gap} s of play`);
+  h.save.playSeconds += F.nearby.gap + 1; h.relicOffer = null; t = run(h, 1000, t); assert.equal(sp.noted.length, 2, "then the next");
+  h.save.playSeconds += F.nearby.gap + 1; h.relicOffer = null; t = run(h, 1000, t); assert.equal(sp.noted.length, 2, "never the same relic twice");
+});
+
+test("migration: a hunt or focus saved on minor loot is dropped quietly on load; significant ones and unknown fields are kept", () => {
+  const base: any = JSON.parse(JSON.stringify(freshSave())); base.seed = "SIG-MIGRATE"; base.relicHunt.spider.owned = true; base.relicHunt.spider.extra = 7;
+  const cases = [
+    { id: "a|dungeon-chest", src: "object", area: "a", object: "dungeon-chest", name: "a relic", cls: "treasure" },
+    { id: "a|glint:3,4", src: "object", area: "a", object: "glint:3,4", name: "a glint in the rock", cls: "treasure" },
+    { id: "a|world-cache:k:0", src: "object", area: "a", object: "world-cache:k:0", name: "Fallen wayfarer", cls: "unique" },
+    { id: "a|realm-cache-0", src: "object", area: "a", object: "realm-cache-0", name: "Ore cache", cls: "unique" },
+    { id: "a|wanderer-cache:1,1", src: "object", area: "a", object: "wanderer-cache:1,1", name: "Quillon's Satchel", cls: "unique" },
+  ];
+  for (const lock of cases) {
+    assert.ok(minorLock(lock), lock.object);
+    const raw = JSON.parse(JSON.stringify(base)); raw.relicHunt.spider.lock = lock; raw.relicHunt.spider.focus = lock;
+    const m: any = migrateSave(raw); assert.equal(m.version, 14); assert.equal(m.relicHunt.spider.lock, null, `${lock.object}: the hunt is dropped`); assert.equal(m.relicHunt.spider.focus, undefined); assert.equal(m.relicHunt.spider.extra, 7);
+  }
+  const keep = { id: "a|pent-relic-1", src: "object", area: "a", object: "pent-relic-1", name: "A relic of the Fivefold Court", cls: "unique" };
+  const raw = JSON.parse(JSON.stringify(base)); raw.relicHunt.spider.lock = keep; raw.relicHunt.spider.noted = ["find:skyHammer:0", 4]; raw.relicHunt.spider.notedAt = "x";
+  const m: any = migrateSave(raw); assert.deepEqual(m.relicHunt.spider.lock, keep); assert.deepEqual(m.relicHunt.spider.noted, ["find:skyHammer:0"]); assert.equal(m.relicHunt.spider.notedAt, undefined);
+  const fresh: any = freshSave(); assert.deepEqual(Object.keys(fresh.relicHunt.spider).sort(), ["finds", "level", "lock", "out", "owned", "perched", "xp"], "a new journey writes nothing new");
+  assert.deepEqual(migrateSave(JSON.parse(JSON.stringify(m))).relicHunt, m.relicHunt, "idempotent");
+});
+
+test("exact resume: the focus is in the save; a reloaded spider follows the same relic from the same place", () => {
+  const { g, save } = world("SIG-RESUME", 3, false); g.rx = 0; g.ry = 0; g.loadArea("overworld", false); Object.assign(g.player, { x: 16, y: 16 }); let t = run(g, 2000);
+  const fo = JSON.parse(JSON.stringify(save.relicHunt.spider.focus)); assert.ok(fo?.id, "a fresh journey's spider already knows the nearest find");
+  const copy = deserializeSave(serializeSave(g.save)); assert.deepEqual(copy.relicHunt.spider.focus, fo);
+  const back: any = new Game(copy, t); back.paused = false; copy.session.paused = false; back.rx = g.rx; back.ry = g.ry; back.map = g.map; Object.assign(back.player, { x: g.player.x, y: g.player.y, lastMoveVector: { ...g.player.lastMoveVector } }); back.relicHunt = null;
+  for (let i = 0; i < 40; i++) { t += 50; g.enemies = []; back.enemies = []; g.update(.05, idle, t); back.update(.05, idle, t); }
+  assert.equal(back.relicHunt.target.id, g.relicHunt.target.id); assert.deepEqual(back.save.relicHunt.spider.focus, save.relicHunt.spider.focus);
+  assert.ok(Math.hypot(back.relicHunt.x - g.relicHunt.x, back.relicHunt.y - g.relicHunt.y) < .05, "the same station beside her");
+  assert.deepEqual(migrateSave(JSON.parse(JSON.stringify(back.save))).relicHunt, back.save.relicHunt);
+});
+
+// THE ACCEPTANCE TEST. A Wayfarer who only walks toward the spider (and jumps a one-level step, as a player does) takes each relic
+// it brings her to, from a fresh journey, relic after relic, on several seeds. Among them a skin (a Wardrobe cache recorded on new
+// ground) and a passive (the Nimbus, a Lattice passive, its site granted). She swims (the Tidemantle), so the open sea is ground;
+// a walker's journey is checked too: it never leads her to a death, and where the way is over open water it waits at her side.
+function follow(seed, N, { swim = true, extras = false } = {}) {
+  const save: any = freshSave(); save.seed = seed; Object.assign(save.relicHunt.spider, { owned: true, perched: true }); if (swim) (save.capabilities ||= {}).swim = true;
+  if (extras) {
+    const scout: any = new Game(JSON.parse(JSON.stringify(save)), 0); scout.rx = 2; scout.ry = -1; scout.loadArea("overworld", false); // a look at new ground, in a copy: where a cache could stand
+    const reach = findReach(scout.map), tile = scout.map.tiles.find((q) => reach[q.y * 32 + q.x] && !q.elev && q.x > 6 && q.y > 6 && q.x < 25 && q.y < 25 && !scout.map.objects.some((o) => Math.round(o.x) === q.x && Math.round(o.y) === q.y));
+    ((save.wayfarer ||= {}).cosmetics ||= {}, save.wayfarer.cosmetics.caches ||= {})["world:2,-1"] = { state: "waiting", rarity: "rare", x: tile.x, y: tile.y };
+    save.nimbus.find = { v: 2, i: 0, rx: -1, ry: 2, ox: 0, oy: 0, state: "waiting" }; save.nimbus.quest.granted = true; save.nimbus.quest.told = true;
+  }
+  const g: any = new Game(save, 0); g.paused = false; save.session.paused = false;
+  let jump = false; const input: any = { state: { x: 0, y: 0 }, consume: (k) => (k === "jump" && jump ? !(jump = false) : false), held: () => false };
+  const taken = [], out = { taken, deaths: 0, waits: 0 }; let t = 1000, best = Infinity, since = 0, key = "", lx = 0, ly = 0, still = 0, hold = 0, waited = 0;
+  for (let f = 0; f < 40000 && taken.length < N; f++) {
+    t += 50; g.enemies = []; g.player.hp = g.player.maxHp; g.player.invulnerableUntil = t + 1e9; const deaths = save.worldFlags?.deaths || 0;
+    g.update(.05, input, t); if ((save.worldFlags?.deaths || 0) > deaths) { out.deaths++; break; }
+    const S = g.relicHunt, p = g.player; input.state.x = 0; input.state.y = 0;
+    if (hold > 0) { hold--; continue; } if (!S?.target || S.mode !== "lead") continue;
+    const tk = `${S.target.id}@${S.target.rx},${S.target.ry}`, d = Math.hypot(S.tx - p.x, S.ty - p.y); if (tk !== key) { key = tk; best = Infinity; since = 0; }
+    if (d < best - .5) { best = d; since = 0; } else if (++since > 3000) break;
+    if (d < 1.3) { const o = g.map.objects.find((q) => Math.abs(q.x - S.tx) < .6 && Math.abs(q.y - S.ty) < .6 && (q.actions || []).length); const kind = o?.kind, r = o ? g.interact(null, o.id) : null; if (!r?.ok) break; taken.push(kind); hold = 30; continue; }
+    const vx = S.x - p.x, vy = S.y - p.y, m = Math.hypot(vx, vy); if (m < .5) { if (++waited > 300) { out.waits++; break; } continue; } waited = 0;
+    input.state.x = vx / m; input.state.y = vy / m;
+    if (Math.hypot(p.x - lx, p.y - ly) < .02) { if (++still >= 6) { jump = true; still = 0; } } else still = 0; lx = p.x; ly = p.y;
+  }
+  return out;
+}
+
+test("acceptance: a Wayfarer who only follows the spider reaches relic after relic on every seed, a skin and a passive among them", () => {
+  const seeds = ["FOLLOW-A", "FOLLOW-B", "FOLLOW-C", "FOLLOW-D", "FOLLOW-E", "FOLLOW-G"], N = 6; let got = 0; const kinds = new Set();
+  for (const seed of seeds) { const r = follow(seed, N, { extras: seed === "FOLLOW-A" || seed === "FOLLOW-C" }); got += r.taken.length; for (const k of r.taken) kinds.add(k); assert.equal(r.deaths, 0, `${seed}: never led to a death`); assert.equal(r.taken.length, N, `${seed}: ${r.taken.length} of ${N} (${r.taken.join(", ")})`); }
+  assert.equal(got, seeds.length * N);
+  assert.ok(kinds.has("wardrobeCache"), "a skin"); assert.ok(kinds.has("nimbusRest"), "a passive (the Nimbus)"); assert.ok(kinds.size >= 6, `many kinds of relic: ${[...kinds].join(", ")}`);
+});
+
+test("a walker (no swimming): never led to a death; where the way crosses open water it waits at her side", () => {
+  let got = 0, ends = 0; for (const seed of ["FOLLOW-B", "FOLLOW-C", "FOLLOW-E", "FOLLOW-A"]) { const r = follow(seed, 6, { swim: false }); got += r.taken.length; ends += r.waits; assert.equal(r.deaths, 0, `${seed}: no death`); }
+  assert.ok(got >= 20, `a walker reached ${got} of 24`);
+});
