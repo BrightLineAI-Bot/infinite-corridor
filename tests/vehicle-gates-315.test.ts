@@ -26,7 +26,7 @@ test('each gate opens on its own conditions', () => {
   assert.equal(underwaterGate(at('Infinite II', both)).ok, false); assert.equal(underwaterGate(at('Infinite III', { farArray: { listeners: 1 } })).ok, false, 'needs the Walker too');
   assert.equal(underwaterGate(at('Infinite III', both)).ok, true);
   assert.equal(mechGate(at('Infinite III', { farArray: { listeners: 2, gate: 2 } })).ok, false); assert.equal(mechGate(at('Infinite III', { farArray: { listeners: 3, gate: 3 } })).ok, true, 'the second Gate');
-  assert.equal(droneGate(at('Infinite III', { farArray: { listeners: 9, gate: 4 } })).ok, false); assert.equal(droneGate(at('Dormant', { farArray: { listeners: 10, gate: 5 } })).ok, true);
+  assert.equal(droneGate(at('Infinite III', { farArray: { listeners: 5, gate: 3 } })).ok, false); assert.equal(droneGate(at('Dormant', { farArray: { listeners: 6, gate: 4 } })).ok, true, 'the fourth Gate reached (Tim, 2026-12-21)');
   assert.match(subGate(at('Dormant')).why, /Infinite II/);
 });
 

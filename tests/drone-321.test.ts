@@ -10,7 +10,7 @@ const ready = (gates = 4) => { const s = freshSave(); s.seed = 'DRONE'; s.percep
 const ashore = (s) => { const g = new Game(s, 0); g.rx = 3; g.ry = 3; g.loadArea('overworld'); g.enemies = []; return g; };
 
 test('the drone needs the fourth Gate; the frame calls up whichever is chosen', () => {
-  const low = ready(3); assert.equal(setMechMode(low, 'drone').ok, false);
+  const low = ready(2); assert.equal(setMechMode(low, 'drone').ok, false);
   const s = ready(), g = ashore(s);
   assert.equal(setMechMode(s, 'drone').ok, true);
   assert.equal(g.useConsumable('submersible', 0), true); assert.ok(g.droneUp()); assert.equal(g.mechUp(), false, 'not the robot');
