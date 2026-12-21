@@ -75,7 +75,7 @@ export const RELIC_LEADS = f({
   // she can take now when that one is at least `gain` sections nearer (Tim's welcome lead pointed 85 sections back and held the
   // gauge full for good).
   unique: f({ skip: f(["regionCache", "nimbus"]) }),
-  refresh: f({ far: 24, after: 40, gain: 8 }),
+  refresh: f({ far: 24, after: 15, gain: 8 }),
   title: "Relic lead identified",
   banner: "RELIC LEAD IDENTIFIED",
   name: "A relic lead",
@@ -494,13 +494,13 @@ const placeKey = (rx, ry, x, y, crx, cry, px, py, W) => cheb(rx - crx, ry - cry)
 // first) where a relic waits, else the nearest relic waiting anywhere: a record's site, or (in the open world, `S` the senses
 // with the loaded area's pool, `areaKey` its id) a significant object of this section that no record places. Returns a
 // lock-shaped record (never saved here) or null. Not in the open world, sites are ranked by section alone.
-export function chooseFocus(save, crx, cry, px = 16, py = 16, W = 32, prefer = null, S = null, areaKey = "", open = true) {
+export function chooseFocus(save, crx, cry, px = 16, py = 16, W = 32, prefer = null, S = null, areaKey = "", open = true, skip = null) {
   if (Array.isArray(prefer)) for (const p of prefer) {
     let got = null; eachSite(save, (field, t, site, rx, ry, x, y, name, cls) => { if (rx === p.rx && ry === p.ry) { got = siteLock(field, t, site, rx, ry, name, cls); return true; } });
     if (got) return got;
   }
   let best = null, bk = Infinity;
-  eachSite(save, (field, t, site, rx, ry, x, y, name, cls) => { const k = open ? placeKey(rx, ry, x, y, crx, cry, px, py, W) : cheb(rx - crx, ry - cry); if (k < bk) { bk = k; best = siteLock(field, t, site, rx, ry, name, cls); } });
+  eachSite(save, (field, t, site, rx, ry, x, y, name, cls) => { if (skip?.includes(field)) return; const k = open ? placeKey(rx, ry, x, y, crx, cry, px, py, W) : cheb(rx - crx, ry - cry); if (k < bk) { bk = k; best = siteLock(field, t, site, rx, ry, name, cls); } });
   if (open && S) for (let i = 0; i < S.n; i++) { const e = S.pool[i]; if (!e.alive) continue; const k = Math.hypot(e.x - px, e.y - py); if (k < bk) { bk = k; best = lockFor(e, areaKey); } } // a site's own object stands where its record says: the record (found first) is kept
   return best;
 }

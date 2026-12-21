@@ -97,17 +97,19 @@ export function focusLead(game, lead) {
 // A live relic lead gone stale (RELIC_LEADS.refresh): `far` sections or more from her, told `after` new sections ago or more,
 // and a relic she can take now `gain` sections nearer: the lead (the same rumour) is turned to that one, with a line; the focus
 // and a compass pinned on it follow. Its old site stays a relic the spider knows.
+const REFRESH_SKIP = Object.freeze([...RELIC_LEADS.unique.skip, RELIC_HUNTER.significant.skins, RELIC_HUNTER.significant.reliquary]);
 function refreshLead(game) {
   const save = game.save, F = RELIC_LEADS.refresh, sp = save?.relicHunt?.spider; if (!sp?.owned || sp.lock) return null;
   const n = Object.keys(save.explored || {}).length; if (n - (Number(save.relicHunt.leads?.at) || 0) < F.after) return null;
   const r = liveRumours(save).find((q) => q.kind === "relic" && Number.isInteger(q.rx)); if (!r) return null;
   const dOld = Math.max(Math.abs(r.rx - game.rx), Math.abs(r.ry - game.ry)); if (dOld < F.far) return null;
-  const c = chooseFocus(save, game.rx, game.ry); if (!c || c.field === RELIC_HUNTER.significant.skins || c.field === RELIC_HUNTER.significant.reliquary) return null;
+  const c = chooseFocus(save, game.rx, game.ry, 16, 16, 32, null, null, "", true, REFRESH_SKIP); if (!c) return null; // a find a lead can name (not the Nimbus or a cache, which have their own; not a skin or a reliquary)
   const d = Math.max(Math.abs(c.rx - game.rx), Math.abs(c.ry - game.ry)); if (dOld - d < F.gain) return null;
   const way = wayWords(c.rx - game.rx, c.ry - game.ry), pinned = compassChoiceIs(save.guidance, { pin: { rx: r.rx, ry: r.ry, name: r.name } });
   const next = { ...r, cause: "refresh", field: c.field, rx: c.rx, ry: c.ry, text: RELIC_WORDS.retarget(c.name, way, d) }; if (Number.isInteger(c.t)) next.t = c.t; else delete next.t;
   const { rumour } = recordRumour(save, next, r.by || "relic-hunter", r.at); save.relicHunt.leads.at = n;
-  setFocus(save, c); if (pinned) setCompassChoice(save, { pin: pinFor(save, rumour) });
+  const fo = sp.focus; if (fo && (fo.field === r.field && (fo.t ?? -1) === (Number.isInteger(r.t) ? r.t : -1))) setFocus(save, c); // the focus follows only if it was on the old trail
+  if (pinned) setCompassChoice(save, { pin: pinFor(save, rumour) });
   game.message ||= next.text; const S = relicRuntime(game); S.turnSaid = c.id; return rumour;
 }
 const pinFor = (save, r) => { const zone = rumourZone(save, r); return { rx: r.rx, ry: r.ry, name: r.name || RELIC_LEADS.name, ...(zone ? { zone } : {}) }; };
@@ -203,8 +205,10 @@ const WATER = new Set(DEEP_WATER);
 const passable = (t) => !!t && !t.chasm && !t.pit && (WAY.water && WATER.has(t.kind) ? true : !t.blocked && !LETHAL_KINDS.has(t.kind));
 const climb = (a, b) => { const d = (Number(b.elev) || 0) - (Number(a.elev) || 0); return d <= 1 && -d <= P.drop; }; // a step from a onto b: a jump up one level, a drop that does her little harm
 // Her feet: the footprint's middle and half its size (game.ts footprintOpen: x+.24..x+.76, y+.5..y+.88).
-// Her feet: the footprint's middle and half its size (game.ts footprintOpen: x+.24..x+.76, y+.5..y+.88).
-const FEET_X = .5, FEET_Y = .69, HALF_X = .26, HALF_Y = .19;
+// Her tile is (round(x), round(y + ROW)), the tile the mover judges her footing and climbs by (the relic-time study's walk bot,
+// within 10% of the real walk); a tile (x, y) is reached standing at (x, y - ROW). FEET: a tile's middle from her place, and
+// HALF the footprint's half size (game.ts footprintOpen: x+.24..x+.76, y+.5..y+.88).
+const ROW = .3, FEET_X = .5, FEET_Y = ROW + .5, HALF_X = .26, HALF_Y = .19;
 // A tile a solid prop stands on (game.ts PROP_SOLIDS' kinds; a test keeps the two lists alike), the goal's own excepted.
 const SOLID_KINDS = new Set(P.solid);
 function wayField(S, map, W, game) {
@@ -269,7 +273,7 @@ function wayField(S, map, W, game) {
 // so she is never left facing a cliff. None at all: it waits at her side (S.shut).
 function pocket(S, map, W, H, game, tg) {
   const p = game.player, D = S.wayD, T = map.tiles, M = S.wayS; if (!p) return;
-  const x0 = Math.floor(p.x + FEET_X), y0 = Math.floor(p.y + FEET_Y); if (x0 < 0 || y0 < 0 || x0 >= W || y0 >= H) return;
+  const x0 = Math.round(p.x), y0 = Math.round(p.y + ROW); if (x0 < 0 || y0 < 0 || x0 >= W || y0 >= H) return;
   const R = P.rejoin; for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) { const x = x0 + dx, y = y0 + dy; if (x >= 0 && y >= 0 && x < W && y < H && D[y * W + x] >= 0) return; } // on the field, or near it
   if (!S.wayR) S.wayR = new Uint8Array(P.cells);
   const F = S.wayR, Q = S.wayQ; F.fill(0, 0, W * H); let qh = 0, qt = 0; F[y0 * W + x0] = 1; Q[qt++] = y0 * W + x0;
@@ -322,13 +326,13 @@ function wayStep(S, p, map, W) {
   const tg = S.target; if (!tg) return;
   const dt = Math.hypot(S.tx - p.x, S.ty - p.y);
   if (!S.wayOk || S.wayMap !== map || dt <= RELIC_HUNTER.focus.near) { S.wx = S.tx; S.wy = S.ty; S.wayTile = -1; S.tight = false; S.noWay = !!S.shut || (S.open && dt > RELIC_HUNTER.focus.near && (S.wayMap !== map || !S.wayOk)); return; } // in the open world it never walks her by the bare bearing (deep water, a drop): it waits for its way
-  const x0 = Math.floor(p.x + FEET_X), y0 = Math.floor(p.y + FEET_Y); if (x0 < 0 || y0 < 0 || x0 >= S.wayW || y0 >= S.wayH) { S.wx = S.tx; S.wy = S.ty; S.tight = false; S.noWay = false; return; }
+  const x0 = Math.round(p.x), y0 = Math.round(p.y + ROW); if (x0 < 0 || y0 < 0 || x0 >= S.wayW || y0 >= S.wayH) { S.wx = S.tx; S.wy = S.ty; S.tight = false; S.noWay = false; return; }
   const i0 = y0 * S.wayW + x0; if (i0 === S.wayTile) return; S.wayTile = i0; S.noWay = false;
   const D = S.wayD, T = map.tiles;
   if (D[i0] < 0) { // off the field (cut off by a wall, a ledge, shallows): back to the nearest tile of it within `rejoin`, never across deadly ground
     S.tight = true; let bj = -1, bd = Infinity; const R = P.rejoin;
     for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) { const x = x0 + dx, y = y0 + dy; if (x < 0 || y < 0 || x >= S.wayW || y >= S.wayH) continue; const j = y * S.wayW + x, q = dx * dx + dy * dy; if (D[j] >= 0 && q < bd) { bd = q; bj = j; } }
-    if (bj >= 0) { const x = bj % S.wayW; S.wx = x; S.wy = (bj - x) / S.wayW; } else { S.wx = S.tx; S.wy = S.ty; S.tight = false; S.noWay = true; } // nothing near: it waits at her side, facing the target
+    if (bj >= 0) { const x = bj % S.wayW; S.wx = x; S.wy = (bj - x) / S.wayW - ROW; } else { S.wx = S.tx; S.wy = S.ty; S.tight = false; S.noWay = true; } // nothing near: it waits at her side, facing the target
     return;
   }
   const fx = p.x + FEET_X, fy = p.y + FEET_Y;
@@ -350,7 +354,7 @@ function wayStep(S, p, map, W) {
     return;
   }
   let k = m - 1; while (k > 1) { const j = S.wayPath[k], x = j % S.wayW; if (lineClear(S, T, fx, fy, x, (j - x) / S.wayW)) break; k--; }
-  const j = S.wayPath[k], x = j % S.wayW; S.wx = x; S.wy = (j - x) / S.wayW;
+  const j = S.wayPath[k], x = j % S.wayW; S.wx = x; S.wy = (j - x) / S.wayW - ROW;
   if (D[j] === 0 && !S.wayKey.startsWith("t:")) { const ty = (j - x) / S.wayW; S.wx += (x === 0 ? -2 : x === S.wayW - 1 ? 2 : 0); S.wy += (ty === 0 ? -2 : ty === S.wayH - 1 ? 2 : 0); } // a lane: on through it
 }
 // Turns angle `a` toward `b` (radians, the short way): eased at `rate` a second, never faster than `max` radians a second.
