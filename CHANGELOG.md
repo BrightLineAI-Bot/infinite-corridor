@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Unreleased: the Moon Phase, the Greatbow and the Architect's Compass aim at the foe beside you when the stick is at rest: the lock first, else the nearest foe in reach (as swings pick), and only with none along the stick's last direction; with the stick moving they go where it points. Before, a Moon Phase charge let go while standing still went along the stick's last direction even with foes right beside you, and a tap while walking turned to a nearby foe instead of the stick. And a lock on a foe two or more levels away, which a swing cannot reach, no longer steers the swing: that press turns to a foe it can reach, and the lock stays.
+
 - Release 1342: Mirror Shade copies (the look-alike reflections the tall bladed Shades split off) now break in one hit from the Moon Phase, the Greatbow and the Architect's Compass, as they always did from other weapons; before, those three weapons' cuts and arrows passed straight through them, so a copy could stand in front of you soaking your attacks. Breaking a copy gives nothing (no moon gauge, use, mark, research or reward). Melee auto-aim also no longer picks a foe two or more levels above or below you, which a swing can never reach; it picks one you can hit instead.
 
 - Release 1341: the Aperture board's respec moves to the shrine, beside the constellation's: Attune, then "Unlearn the Aperture board" under Spells. It costs marks (200 plus half a mark for each point the board holds, so about 4,350 to get all 8,303 back), not a Wayglass visit. Bought keystones can now be turned off and on at any time for free; an off keystone gives neither its effect nor its trade-off, and keystones already bought start on.
