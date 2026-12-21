@@ -11267,15 +11267,14 @@ export class Game {
   pressAimNow() { return this.lockSeenDirection() || this.save.lastAim; }
   // AIM_AT_REST (Tim, 2026-12-21, "I'm not able to attack some enemies"): the Moon Phase's, the Greatbow's and the Architect's
   // Compass's press (and the Moon Phase's charge as it is let go). The lock (or where it was last seen) while these weapons can
-  // strike it (heldLockReach); else, with the stick moving this frame, the stick; at rest, the auto aim the swings use
-  // (restAutoAim); only with no foe in range, the stick's last direction. Before, a charge let go at rest went along that last
-  // direction even with a foe beside her (gourdAim's auto aim never ran: it was always handed lastAim). A press inside the swing
-  // wrapper (primaryAttack) reads the stick's aim from _pressLastAim, since the wrapper lends lastAim the swing's own aim.
+  // strike it (heldLockReach); else, with the stick moving this frame, lastAim as in release 1342 (a press: the swing wrapper's
+  // auto aim pick, else the stick; a charge let go: the stick); at rest, the auto aim the swings use (restAutoAim); only with no
+  // foe in range, the stick's last direction (_pressLastAim inside the wrapper, which lends lastAim the swing's aim). Before, a
+  // charge let go at rest went along that last direction even with a foe beside her (gourdAim's auto aim never ran).
   heldAimNow() {
     const lock = this.heldLockReach() ? this.lockSeenDirection() : null; if (lock) return lock;
-    const last = this._pressLastAim || this.save.lastAim;
-    if (this.stickMoving()) return last;
-    return this.restAutoAim() || last;
+    if (this.stickMoving()) return this.save.lastAim;
+    return this.restAutoAim() || this._pressLastAim || this.save.lastAim;
   }
   stickMoving(now = this.lastUpdateNow || 0) { return this.resolveMovedAt === now; } // the movement stick past its dead zone this frame (set as input is read)
   // Can the held weapon strike the locked foe? Not one far below (VERTICAL_SEPARATION: its blows and arrows pass over it), and the

@@ -29,12 +29,14 @@ test('at rest, foes beside her: Moon Phase taps and a charge let go both turn to
   assert.deepEqual(g.save.lastAim, { x: -1, y: 0 }, 'the stick\'s last direction is kept for later');
 });
 
-test('with the stick moving, the live stick direction is kept even with a foe in reach', () => {
+test('with the stick moving: a tap keeps the swing wrapper\'s auto aim (as in 1342); a charge let go keeps the stick', () => {
   const r = moonRoom([foe('ashling', 11.2, 10, 'right', 5000)]), { g, clock } = r, move = { x: 0, y: -1 };
   run(g, clock, 50, null, { move }); frame(g, clock, 'attack', null, { move }); run(g, clock, 300, null, { move });
-  assert.ok(r.aims.length > 0); assert.ok(r.aims[0].y < -.99, `the tap went along the stick (aim ${JSON.stringify(r.aims[0])})`);
-  assert.equal(lost(g), 0, 'the foe off to the side was not the aim');
-  assert.equal(g.stickMoving(), true);
+  assert.ok(r.aims.length > 0); assert.ok(r.aims[0].x > .9, `the tap turned to the foe in reach (aim ${JSON.stringify(r.aims[0])})`);
+  assert.ok(lost(g) > 0, 'and struck it'); assert.equal(g.stickMoving(), true);
+  const c = moonRoom([foe('ashling', 11.2, 10, 'right', 5000)]); c.g.enemies[0].x = 30; // no foe near: the charge follows the stick
+  run(c.g, c.clock, 50, null, { move }); hold(c.g, c.clock, 1500, { move }); run(c.g, c.clock, 300, null, { move });
+  const last = c.aims[c.aims.length - 1]; assert.ok(last.y < -.9, `the charge went along the stick (aim ${JSON.stringify(last)})`);
 });
 
 test('at rest with no foe in range, the stick\'s last direction is used', () => {
