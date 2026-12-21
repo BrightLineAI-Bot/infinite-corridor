@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — Relic re-homing, the hunt picker and a steadier spider
+## Release 1351 — Relic re-homing, the hunt picker and a steadier spider
 
 Tim (2026-12-21): "you shouldn't be forced to go back to section one... I should be able to go through the relic spider's interface, look for a relic, see it on the map... not everything pointed back to the first sections." Measured before: from section 200 the gauge's first lead pointed 163-185 sections back on three seeds (ALPHA-1, BRAVO-22, CEDAR-333), because the 13 once-a-world finds lie 10-52 sections from the Refuge and the unique-first rule took the nearest at any distance; after: every gauge lead from section 200 lies 7-37 sections off (4-5 leads a seed measured, in `tests/relic-rehome.test.ts` at most `reach`).
 
