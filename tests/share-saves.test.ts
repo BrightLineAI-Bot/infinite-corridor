@@ -1,0 +1,189 @@
+// Save and load through Drive or any folder (Tim, 2026-12-21): "Save journey to…" hands the Export file to the share sheet
+// (Web Share Level 2) or downloads it; "Load journey from…" reads a picked file through the same path as Import
+// (persistence.ts readJourneyFile + importJourney), shows it, and puts it in an empty slot or, after a confirmation, replaces
+// a slot whose journey is kept first (recovery:<slot>:1, or damaged:<slot>:<time>). No network, no Proving Ground.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { freshSave, migrateSave } from '../src/types.ts';
+import { shareJourneyText, journeyFileName, SHARE_SAVES } from '../src/menu-options.ts';
+
+const src = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
+const plain = (seed = 'SHARE-1', extra = {}) => { const s = freshSave(); s.seed = seed; Object.assign(s, extra); return JSON.parse(JSON.stringify(s)); };
+
+// A small in-memory IndexedDB and localStorage (as tests/safety-734.test.ts), with every fetch counted.
+function fakeStorage() {
+  const data = new Map(), ls = new Map(), ctl = { data, ls };
+  const inRange = (k, r) => r && typeof r === 'object' ? k >= r.lower && k <= r.upper : k === r;
+  const keysIn = (r) => [...data.keys()].filter((k) => inRange(k, r)).sort();
+  function transaction() {
+    const tx = { pending: 0, settled: false };
+    const settle = () => setTimeout(() => { if (tx.pending || tx.settled) return; tx.settled = true; tx.oncomplete?.(); }, 0);
+    const request = (fn) => { const q = {}; tx.pending++; setTimeout(() => { q.result = fn(); q.onsuccess?.(); tx.pending--; settle(); }, 0); return q; };
+    tx.objectStore = () => ({
+      get: (k) => request(() => structuredClone(data.get(k))),
+      put: (v, k) => request(() => { data.set(k, structuredClone(v)); }),
+      delete: (k) => request(() => { for (const key of keysIn(k)) data.delete(key); }),
+      getAllKeys: (r) => request(() => keysIn(r)),
+      getAll: (r) => request(() => keysIn(r).map((k) => structuredClone(data.get(k)))),
+    });
+    return tx;
+  }
+  globalThis.IDBKeyRange = { bound: (lower, upper) => ({ lower, upper }) };
+  globalThis.indexedDB = { open: () => { const q = {}; setTimeout(() => { q.result = { objectStoreNames: { contains: () => true }, createObjectStore() {}, transaction }; q.onsuccess?.(); }, 0); return q; } };
+  globalThis.localStorage = { getItem: (k) => ls.has(k) ? ls.get(k) : null, setItem: (k, v) => { ls.set(k, String(v)); }, removeItem: (k) => { ls.delete(k); } };
+  return ctl;
+}
+let instance = 0;
+const freshPersistence = () => import(`../src/persistence.ts?share-saves=${++instance}`);
+const exportText = (save) => JSON.stringify({ format: 'infinite-corridor-journey', formatVersion: 1, slot: 1, exportedAt: 5, save }, null, 2);
+
+// A stub navigator/File: canShare accepts the listed types; share resolves, or rejects with the given error.
+class FakeFile { constructor(parts, name, opts) { this.parts = parts; this.name = name; this.type = opts?.type; } }
+function stubNav({ types = ['application/json'], fail = null } = {}) {
+  const nav = { checked: [], shared: [], canShare: ({ files }) => { nav.checked.push(files[0].type); return types.includes(files[0].type); }, share: async (data) => { nav.shared.push(data); if (fail) throw fail; } };
+  return nav;
+}
+const downloads = () => { const list = []; const fn = (name, text) => list.push({ name, text }); fn.list = list; return fn; };
+
+test('Save journey to…: with file sharing, the Export file goes to the share sheet as a dated .json; nothing downloads', async () => {
+  const nav = stubNav(), download = downloads(), text = exportText(plain());
+  const name = journeyFileName(2, new Date(2026, 11, 21, 9));
+  assert.equal(name, 'infinite-corridor-2-2026-12-21.json');
+  assert.equal(await shareJourneyText(name, text, { navigator: nav, File: FakeFile, download }), 'shared');
+  assert.equal(nav.shared.length, 1); const [file] = nav.shared[0].files;
+  assert.equal(file.name, name); assert.equal(file.type, 'application/json'); assert.equal(file.parts[0], text, 'the same text Export makes');
+  assert.equal(nav.shared[0].title, SHARE_SAVES.title); assert.equal(download.list.length, 0);
+});
+
+test('Save journey to…: a share sheet that refuses JSON (Chrome) is offered the same text as .txt; Load accepts both', async () => {
+  const nav = stubNav({ types: ['text/plain'] }), download = downloads(), text = exportText(plain());
+  assert.equal(await shareJourneyText('infinite-corridor-1-2026-12-21.json', text, { navigator: nav, File: FakeFile, download }), 'shared');
+  assert.deepEqual(nav.checked, ['application/json', 'text/plain']);
+  assert.equal(nav.shared[0].files[0].name, 'infinite-corridor-1-2026-12-21.txt'); assert.equal(nav.shared[0].files[0].parts[0], text);
+  for (const kind of ['.json', '.txt', 'application/json', 'text/plain']) assert.ok(SHARE_SAVES.accept.split(',').includes(kind), kind);
+});
+
+test('Save journey to…: without file sharing (desktop) it falls back to the existing download', async () => {
+  const text = exportText(plain());
+  for (const env of [{ navigator: {} }, { navigator: null }, { navigator: stubNav({ types: [] }) }, { navigator: stubNav(), File: null }]) {
+    const download = downloads();
+    assert.equal(await shareJourneyText('j.json', text, { File: FakeFile, ...env, download }), 'downloaded');
+    assert.deepEqual(download.list, [{ name: 'j.json', text }]);
+  }
+  const download = downloads(), failed = Object.assign(new Error('no activation'), { name: 'NotAllowedError' });
+  assert.equal(await shareJourneyText('j.json', text, { navigator: stubNav({ fail: failed }), File: FakeFile, download }), 'downloaded', 'a share that fails (not cancelled) still saves');
+  assert.equal(download.list.length, 1);
+  const menu = src('menu-options.ts');
+  assert.match(menu, /downloadText\(name,text\)\{const a=document\.createElement\("a"\)/, 'the download is the existing Export download');
+});
+
+test('Save journey to…: a cancelled share is silent (no download, no message)', async () => {
+  const download = downloads(), cancelled = Object.assign(new Error('Share canceled'), { name: 'AbortError' });
+  assert.equal(await shareJourneyText('j.json', '{}', { navigator: stubNav({ fail: cancelled }), File: FakeFile, download }), 'cancelled');
+  assert.equal(download.list.length, 0);
+  const body = src('menu-options.ts').match(/async function saveJourneyTo[^\n]*/)[0];
+  assert.match(body, /if\(how==="downloaded"\)optionMessage\([^)]*\);else if\(how==="shared"\)optionMessage/, 'only a download or a share speaks');
+  assert.doesNotMatch(body, /cancelled/);
+});
+
+test('Load journey from…: a file is read and shown without touching storage, then loaded into a new slot', async () => {
+  const ctl = fakeStorage(), P = await freshPersistence();
+  const save = plain('LOAD-NEW', { name: 'Drive copy', level: 23, playSeconds: 7200, updatedAt: 1766300000000, futureTopLevel: { kept: true } });
+  const text = exportText(save), read = P.readJourneyFile(text);
+  assert.deepEqual({ ...read.summary, bytes: 0 }, { name: 'Drive copy', seed: 'LOAD-NEW', level: 23, playSeconds: 7200, updatedAt: 1766300000000, explored: 1, bytes: 0 });
+  assert.equal(read.summary.bytes, text.length); assert.equal(ctl.data.size, 0, 'reading writes nothing');
+  // A diagnostics file (journey under .save with a release) reads the same way, as Import always did.
+  assert.equal(P.readJourneyFile(JSON.stringify({ release: 1342, save })).summary.name, 'Drive copy');
+  await P.importJourney(2, read, false);
+  const stored = ctl.data.get('journey:2');
+  assert.equal(stored.seed, 'LOAD-NEW'); assert.equal(stored.level, 23); assert.deepEqual(stored.futureTopLevel, { kept: true }, 'unknown fields survive');
+  assert.equal([...ctl.data.keys()].some((k) => k.startsWith('recovery:')), false, 'an empty slot has nothing to keep');
+  P.setActiveSlot(2); const back = await P.loadSave(); assert.equal(back.name, 'Drive copy'); assert.equal(back.level, 23);
+  await assert.rejects(P.importJourney(2, P.readJourneyFile(text), false), /explicitly replace/, 'an occupied slot is never overwritten without replace');
+});
+
+test('Load journey from…: replacing a slot keeps its journey as the recovery copy, and Recover brings it back', async () => {
+  const ctl = fakeStorage(), P = await freshPersistence();
+  await P.importJourney(1, exportText(plain('OLD-ONE', { name: 'Phone journey', level: 40 })));
+  await P.importJourney(1, P.readJourneyFile(exportText(plain('FROM-DRIVE', { name: 'PC journey', level: 41 }))), true);
+  assert.equal(ctl.data.get('journey:1').seed, 'FROM-DRIVE');
+  assert.equal(ctl.data.get('recovery:1:1').seed, 'OLD-ONE', 'the replaced journey is recovery copy 1');
+  await P.importJourney(1, P.readJourneyFile(exportText(plain('THIRD', { level: 2 }))), true);
+  assert.equal(ctl.data.get('recovery:1:1').seed, 'FROM-DRIVE'); assert.equal(ctl.data.get('recovery:1:2').seed, 'OLD-ONE', 'the older copy moves to 2');
+  await P.recoverJourney(1); assert.equal(ctl.data.get('journey:1').seed, 'FROM-DRIVE');
+  // A damaged slot is replaced only after its record is copied to damaged:<slot>:<time> (the recovery copies hold healthy ones).
+  ctl.data.set('journey:3', { seed: 'BROKEN', version: 99, position: {} });
+  await P.importJourney(3, P.readJourneyFile(exportText(plain('FIX'))), true);
+  const kept = [...ctl.data.keys()].filter((k) => k.startsWith('damaged:3:'));
+  assert.equal(kept.length, 1); assert.equal(ctl.data.get(kept[0]).seed, 'BROKEN'); assert.equal(ctl.data.get('journey:3').seed, 'FIX');
+});
+
+test('Load journey from…: replacing the slot in play holds this page\'s autosave until the reload', async () => {
+  const ctl = fakeStorage(), P = await freshPersistence();
+  await P.importJourney(1, exportText(plain('IN-PLAY', { level: 5 }))); P.setActiveSlot(1);
+  const playing = await P.loadSave();
+  await P.importJourney(1, P.readJourneyFile(exportText(plain('LOADED', { level: 30 }))), true, { hold: true });
+  playing.level = 6; await P.saveGame(playing); await P.flushSaves();
+  assert.equal(ctl.data.get('journey:1').seed, 'LOADED', 'the journey in memory never writes over the loaded one');
+  assert.equal(ctl.data.get('recovery:1:1').seed, 'IN-PLAY');
+  const menu = src('menu-options.ts').match(/async function commitLoad[^]*?\n\}/)[0];
+  assert.match(menu, /if\(inPlay\)\{await persist\(\);await flushSaves\(\)\}await importJourney\(meta\.slot,read,!meta\.empty,\{hold:inPlay\}\)/);
+  assert.match(menu, /if\(inPlay\)\{location\.reload\(\);return\}/);
+});
+
+test('Load journey from…: an invalid or corrupt file is refused with a plain message and journeys are untouched', async () => {
+  const ctl = fakeStorage(), P = await freshPersistence();
+  await P.importJourney(1, exportText(plain('KEEP-ME', { level: 9 })));
+  const before = structuredClone([...ctl.data]);
+  const good = exportText(plain('X'));
+  for (const [bad, why] of [['not json at all', /could not be read/], [good.slice(0, good.length / 2), /could not be read/], ['', /could not be read/], ['null', /could not be read/], ['[1,2]', /not a journey/], [JSON.stringify({ hello: 'world' }), /not a journey/], [exportText({ ...plain('FUTURE'), version: 15 }), /newer release/], [exportText({ ...plain('NOSEED'), seed: 7 }), /not a journey/]]) {
+    assert.throws(() => P.readJourneyFile(bad), why, bad.slice(0, 30));
+    await assert.rejects(P.importJourney(1, bad, true), why);
+  }
+  assert.deepEqual([...ctl.data], before, 'nothing written, nothing kept, nothing replaced');
+  const pick = src('menu-options.ts').match(/function pickJourneyFile[^\n]*/)[0];
+  assert.match(pick, /catch\(error\)\{return optionMessage\(`Nothing was loaded: \$\{error\?\.message\|\|error\} Your journeys are unchanged\.`,true\)\}await renderLoadChoice\(read\)/, 'the file is read before any screen offers a slot');
+});
+
+test('Options → Journeys: Save journey to… beside Export on healthy slots, Load journey from… and the one-line hint', () => {
+  const menu = src('menu-options.ts');
+  assert.match(menu, /uiButton\("Export",[^\n]*?\),uiButton\("Save journey to…",function\(\)\{saveJourneyTo\(meta\.slot,this\)\}\)\);/);
+  assert.match(menu, /optionsBody\.append\(renderProgressionToggle\(\)\);optionsBody\.append\(shareSection\(\)\);/);
+  assert.equal(SHARE_SAVES.line, 'Save to Google Drive (or any folder) on one device, then Load from it on another.');
+  assert.match(menu, /exportJourney\(slot,\{validate:true\}\)/, 'only a journey that loads is sent');
+  // Replace needs its own screen naming the slot; Load on an empty slot goes straight in.
+  assert.match(menu, /if\(meta\.empty\)return commitLoad\(read,meta,active\);renderReplaceConfirm\(read,meta,active\)/);
+  assert.match(menu, /heading\.textContent=`Replace \$\{meta\.name\} in slot \$\{meta\.slot\}\?`/);
+  assert.match(menu, /uiButton\(`Replace slot \$\{meta\.slot\}`/);
+});
+
+test('Save and load use no network and never reach the Proving Ground', () => {
+  const menu = src('menu-options.ts'), persistence = src('persistence.ts');
+  const block = menu.slice(menu.indexOf('// Save and load through Drive'), menu.indexOf('async function renderJourneys'));
+  const persistenceBlock = persistence.slice(persistence.indexOf('// Save and load through Drive'), persistence.indexOf('export async function recoverJourney'));
+  for (const code of [block, persistenceBlock]) for (const net of [/fetch\(/, /XMLHttpRequest/, /sendBeacon/, /WebSocket/, /https?:\/\//, /googleapis/, /gapi/]) assert.doesNotMatch(code, net);
+  const pg = readdirSync(new URL('../src/', import.meta.url)).filter((f) => /^proving-ground.*\.ts$/.test(f));
+  assert.ok(pg.length > 3);
+  for (const f of pg) { const code = src(f); assert.doesNotMatch(code, /menu-options|shareJourneyText|readJourneyFile|importJourney|Save journey to|Load journey from/, f); }
+  const page = readFileSync(new URL('../proving-ground/index.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(page, /saveJourneyTo|loadJourneyFrom|menu-options/);
+});
+
+test('a large journey (about 12 MB): exported, read, loaded over a slot and read back intact, with timings', { timeout: 120000 }, async () => {
+  const ctl = fakeStorage(), P = await freshPersistence();
+  const big = freshSave(); big.seed = 'BIG-SHARE'; big.name = 'Big';
+  const area = (i) => ({ encounterVersion: 2, leftAt: i, enemies: Array.from({ length: 12 }, (_, n) => ({ id: `e-${i}-${n}`, kind: 'ashling', x: n + .25, y: 7.5, hp: 12, maxHp: 30, dead: n % 3 === 0, traits: ['keen'], ai: { homeX: 3, homeY: 7, mode: 'patrol' }, futureField: { kept: [1, 2] } })), objects: Object.fromEntries(Array.from({ length: 16 }, (_, n) => [`env-tree-${i}-${n}`, { state: n % 3 ? 'standing' : 'felled', hits: {} }])), projectiles: [], effects: [], eliteHazards: [] });
+  big.session.areas = Object.fromEntries(Array.from({ length: 1500 }, (_, i) => [`overworld:${i % 60}:${Math.floor(i / 60)}:g1`, area(i)]));
+  const want = migrateSave(structuredClone(big));
+  await P.importJourney(1, exportText(want)); await P.importJourney(2, exportText(plain('OTHER')));
+  let t = performance.now(); const text = await P.exportJourney(1, { validate: true }); const exportMs = performance.now() - t;
+  assert.ok(text.length > 11e6, `about 12 MB of JSON (${(text.length / 1e6).toFixed(1)} MB)`);
+  t = performance.now(); const read = P.readJourneyFile(text); const readMs = performance.now() - t;
+  t = performance.now(); await P.importJourney(2, read, true); const writeMs = performance.now() - t;
+  P.setActiveSlot(2); const back = await P.loadSave();
+  assert.equal(Object.keys(back.session.areas).length, 1500);
+  assert.deepEqual(back.session.areas['overworld:7:3:g1'], want.session.areas['overworld:7:3:g1']);
+  assert.equal(ctl.data.get('recovery:2:1').seed, 'OTHER');
+  console.log(`# share-saves big journey: ${(text.length / 1e6).toFixed(1)} MB JSON; export (read + validate + stringify) ${Math.round(exportMs)} ms; read file (parse + validate) ${Math.round(readMs)} ms; write into the slot ${Math.round(writeMs)} ms`);
+});
