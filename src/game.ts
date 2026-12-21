@@ -11265,7 +11265,11 @@ export class Game {
   // The Bender's Gourd (benders-gourd.ts BENDERS_GOURD): the hooks its rules call. Runtime game.gourd; saved: its clocks
   // (RESUME_GAME_CLOCKS) and Slipstream's stacks (playerRuntime.gourdSlip).
   moonbeamEquipped() { return isMoonbeam(this.save.equipment?.primary) && this.save.activeWeaponSlot !== "secondary"; }
-  moonbeamBlocked(now = this.lastUpdateNow || 0) { const p = this.player; return this.artBlocked(now) || now < (p.dodgeUntil || 0) || now < (p.stunnedUntil || 0) || now < (p.castUntil || 0) || now < (p.heldUntil || 0) || this.toolUseBlocksPrimary(); }
+  // MOON_AFLOAT (Tim, 2026-12-21, live r1349: "I can't swing it while I'm on the water. I'm in the robot"): the Moon Phase took the
+  // weapon arts' gate, which is shut aboard, and the robot at sea is aboard (boats.ts mechSub), so no tap, hold or charge began
+  // there since release 1207, while every ordinary weapon swung. It swings aboard now; the Greatbow and the Architect's Compass,
+  // which share this gate, keep it shut aboard (afloat false) until Tim asks.
+  moonbeamBlocked(now = this.lastUpdateNow || 0, afloat = true) { const p = this.player; return this.artBlocked(now, afloat) || now < (p.dodgeUntil || 0) || now < (p.stunnedUntil || 0) || now < (p.castUntil || 0) || now < (p.heldUntil || 0) || this.toolUseBlocksPrimary(); }
   moonbeamBodyLocked() { return !!this.moonbeam?.hold?.stance || (!!this.moonbeam?.action && ["dash", "spin", "flourish", "step"].includes(this.moonbeam.action.mode)); } // the light step carries her itself (moonbeam.ts tickStep)
   moonbeamWhere() { return `${this.area}:${this.areaStateId()}`; }
   moonbeamRephraseOn() { return this.moonbeamEquipped() && fieldOn(this.save, "rephrase"); }
@@ -11277,7 +11281,7 @@ export class Game {
   moonbeamAim(direction) { return this.gourdAim(direction, !this.heldLockReach()); } // AIM_AT_REST: never a lock its blows cannot strike
   moonbeamOpen(x, y) { return this.quandrixOpen(x, y); }
   moonbeamMoveAim(input) { const x = Number(input?.state?.x) || 0, y = Number(input?.state?.y) || 0, n = Math.hypot(x, y); return n > .15 ? { x: x / n, y: y / n } : null; }
-  moonbeamMove(dx, dy) { const p = this.player, x = p.x + dx, y = p.y + dy, ok = this.glyphWorld(this.lastUpdateNow || 0).canStand(x, y) && this.moveGuardedCombatStep(x, y); const n = Math.hypot(dx, dy); if (ok && n > 1e-9) p.lastMoveVector = { x: dx / n, y: dy / n }; return ok; } // a step or dash is her last movement: a dodge with the stick at rest follows it, not the walk before it
+  moonbeamMove(dx, dy) { const p = this.player, x = p.x + dx, y = p.y + dy, sea = this.area === "overworld" && aboard(this.save), ok = (sea ? footprintSailable(this.map, mapWidth(this.map, this.area), x, y) /* MOON_AFLOAT: a step or dash afloat keeps the hull on sailable water, as a dodge at sea does */ : this.glyphWorld(this.lastUpdateNow || 0).canStand(x, y)) && (sea ? (p.x = x, p.y = y, true) : this.moveGuardedCombatStep(x, y)); const n = Math.hypot(dx, dy); if (ok && n > 1e-9) p.lastMoveVector = { x: dx / n, y: dy / n }; return ok; } // a step or dash is her last movement: a dodge with the stick at rest follows it, not the walk before it
   // The Moon Phase's aim now (moonbeam.ts: a press, and a charge as it is let go): heldAimNow (AIM_AT_REST).
   moonbeamAimNow() { return this.heldAimNow(); }
   // A held-weapon press's aim (the Greatbow, the Moon Phase, the Bender's Gourd, the Quandrix Staff; 2026-12-11): the lock (or where
@@ -11405,7 +11409,7 @@ export class Game {
   storeFoundGourd(item) { return this.storeFoundWhip(item); }
   // The Greatbow (greatbow.ts GREATBOW): the hooks its rules call. Runtime game.greatbow; saved playerRuntime.greatbow.
   greatbowEquipped() { return isGreatbow(this.save.equipment?.primary) && this.save.activeWeaponSlot !== "secondary"; }
-  greatbowBlocked(now = this.lastUpdateNow || 0) { return this.moonbeamBlocked(now); } // a dodge, a stun, a cast, a hold, a tool in use
+  greatbowBlocked(now = this.lastUpdateNow || 0) { return this.moonbeamBlocked(now, false); } // a dodge, a stun, a cast, a hold, a tool in use
   greatbowWhere() { return `${this.area}:${this.areaStateId()}`; }
   greatbowPredatorOn() { return this.greatbowEquipped() && fieldOn(this.save, GREATBOW.passive); } // Predator's Eye works only with the bow
   // A blow's power: the weapon's normal hit (meleeCore: Might + Finesse through weaponBonus), Might Mastery, Ember Form, and as the
@@ -11504,7 +11508,7 @@ export class Game {
   injectorShot(shot) { return injectorShot(this, shot); } // tool-shots.ts: every second Injector shot an ampoule
   // The Architect's Compass (architects-compass.ts ARCHITECTS_COMPASS): the hooks its rules call. Runtime game.compass; never saved.
   compassEquipped() { return isCompassItem(this.save.equipment?.primary) && this.save.activeWeaponSlot !== "secondary"; }
-  compassBlocked(now = this.lastUpdateNow || 0) { return this.moonbeamBlocked(now); }
+  compassBlocked(now = this.lastUpdateNow || 0) { return this.moonbeamBlocked(now, false); }
   compassWhere() { return `${this.area}:${this.areaStateId()}`; }
   compassEarthMother() { return this.compassEquipped() && fieldOn(this.save, ARCHITECTS_COMPASS.passive); } // Earth Mother works only with the compass
   compassPower(now = this.lastUpdateNow || 0) { return this.greatbowPower(now); } // one ordinary hit of the weapon (its Focus + Finesse blend: primaryMight reads weaponScaling)
@@ -11574,8 +11578,10 @@ export class Game {
   // Tim, 2026-11-30: "it should work in the robot and power suit". The arts share the jump attack's blocks (plungeBlocked) but
   // for the robot and the power suit (mechUp, wading included): those swing the primary, so they charge and release its art.
   // The drone, its lift, a jet boost, mounts, a boat, the glider, swimming, underwater and the tool out still block it.
-  artFrameBlocked() { const mech = this.mechUp(); return !!(this.droneUp() || this.droneLift || this.mechBoosting || this.mountRide() || aboard(this.save) || this.glide || (this.swimming && !mech) || this.map?.underwater || this.save.activeWeaponSlot === "secondary"); }
-  artBlocked(now = this.lastUpdateNow || 0) { return !(this.player.hp > 0) || this.cursed("attack", now) || this.penned(now) || this.artFrameBlocked() || (!!this.fall && !this.aerialHeld()) || !!this.fallen || !!this.plunge || now < (this.plungeRecoverUntil || 0); }
+  // afloat: a boat underfoot (the skiff, or the robot at sea as a submersible) does not block it. Weapon arts stay off aboard;
+  // the Moon Phase's own moves are its swing, and every other weapon swings aboard, so they do too (moonbeamBlocked).
+  artFrameBlocked(afloat = false) { const mech = this.mechUp(); return !!(this.droneUp() || this.droneLift || this.mechBoosting || this.mountRide() || (!afloat && aboard(this.save)) || this.glide || (this.swimming && !mech) || this.map?.underwater || this.save.activeWeaponSlot === "secondary"); }
+  artBlocked(now = this.lastUpdateNow || 0, afloat = false) { return !(this.player.hp > 0) || this.cursed("attack", now) || this.penned(now) || this.artFrameBlocked(afloat) || (!!this.fall && !this.aerialHeld()) || !!this.fallen || !!this.plunge || now < (this.plungeRecoverUntil || 0); }
   artOpen(x, y) { return this.quandrixOpen(x, y); }
   artAim(direction = null) { return this.quandrixAim(direction || this.player.meleeAim || this.save.lastAim); } // a manual aim, the lock, the stick, else auto aim
   // An Iron Fists step at its contact counts toward Triceratops Chop (echoes.ts): the foe nearest the blow that it reaches, and the
