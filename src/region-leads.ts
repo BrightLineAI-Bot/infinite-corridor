@@ -470,7 +470,9 @@ export function homeSite(save, field, t, ox, oy, b, from = 0, relaxed = false, l
 // relic-hunter-run.ts from world.ts: its id and door object), no other relic's annex, outside the heartland, no town there, and
 // not within a pair's `apart` of its partner. { rx, ry, i, in, door } or null. Ground seen is fine: only the crossing's inside,
 // never generated, changes.
-export function homeCrossing(save, field, t, ox, oy, b, from = 0, land = null) {
+// (2026-12-21) The land preference is not applied here: an annex's crossing is kept as the world's crossing rolls chose it (its
+// door and annex plan are its own; a swap would trade a crossing that keeps the relic for one that may not).
+export function homeCrossing(save, field, t, ox, oy, b, from = 0) {
   if (typeof H.crossing !== "function") return null;
   const total = homeTotal(RELIC_LEADS.rehome.bands[b]), used = new Set(), pair = RELIC_LEADS.rehome.pairs[field], partner = pair ? findRecord(save, pair[0], -1) : null;
   eachSite(save, (f, tt, site) => { if (site) return; const q = findRecord(save, f, tt); const id = annexHome(q); if (id) used.add(id); });
@@ -479,7 +481,7 @@ export function homeCrossing(save, field, t, ox, oy, b, from = 0, land = null) {
     const x = H.crossing(save, c.rx, c.ry); return !x || used.has(x.id) || !crossingUntouched(save, x.id) ? null : { in: x.id, door: x.door }; };
   for (let i = from; i < total; i++) {
     const c = homeCandidate(save?.seed, field, t, ox, oy, b, i); const x = c && ok(c); if (!x) continue;
-    return landSwap(save, field, t, ox, oy, b, { rx: c.rx, ry: c.ry, i, ...x }, land, ok);
+    return { rx: c.rx, ry: c.ry, i, ...x };
   }
   return null;
 }
@@ -489,7 +491,7 @@ export function rehomeFind(save, field, t, ox, oy) {
   if (cheb(q.rx - ox, q.ry - oy) <= H.reach) return { q, moved: false };
   const n = whole(RH.n), far = (hashSeed(`${save.seed}:${H.key}:band:${field}:${t}:${n}`) % 1000) < H.farShare * 1000;
   let b = far ? 1 : 0, site = null; const land = landFor(save, ox, oy); // (RELIC_LEADS.rehome.land) a new placement prefers ground she can walk to
-  if (findObjectFor(field) && (hashSeed(`${save.seed}:${H.key}:annex:${field}:${n}`) % 1000) < H.annexShare * 1000) site = homeCrossing(save, field, t, ox, oy, b, 0, land) || (b === 1 ? homeCrossing(save, field, t, ox, oy, (b = 0), 0, land) : null); // phase 2: a treasure annex's prize
+  if (findObjectFor(field) && (hashSeed(`${save.seed}:${H.key}:annex:${field}:${n}`) % 1000) < H.annexShare * 1000) site = homeCrossing(save, field, t, ox, oy, b) || (b === 1 ? homeCrossing(save, field, t, ox, oy, (b = 0)) : null); // phase 2: a treasure annex's prize
   if (!site) site = homeSite(save, field, t, ox, oy, b, 0, false, land);
   if (!site && b === 1) { b = 0; site = homeSite(save, field, t, ox, oy, b, 0, false, land); }
   if (!site) return null;
@@ -503,7 +505,7 @@ export function rehomePass(save, f, field, t = -1) {
   const h = f?.home; if (!plain(h) || !int(h.ox) || !int(h.oy)) return false;
   const land = h.land >= 1 ? landReach(save, h.ox, h.oy) : null; // placed with the land preference: its pass-ons keep it (a record placed before has none)
   if (typeof h.in === "string") { // phase 2: a crossing that cannot keep it (no annex could be planned, or its door is not there) passes it to the next crossing round the same place, else to open ground
-    const next = homeCrossing(save, field, t, h.ox, h.oy, h.b === 1 ? 1 : 0, whole(h.i) + 1, land);
+    const next = homeCrossing(save, field, t, h.ox, h.oy, h.b === 1 ? 1 : 0, whole(h.i) + 1);
     if (next) { f.rx = next.rx; f.ry = next.ry; h.i = next.i; h.in = next.in; h.door = next.door; delete f.x; delete f.y; delete f.place; return true; }
     delete h.in; delete h.door; h.i = -1;
   }
@@ -535,7 +537,7 @@ export function skinWaiting(save, ox, oy) { let best = null, bd = Infinity; for 
 export function nextSkinHunt(save, ox, oy) {
   const R = save?.relicHunt?.skins; if (!plain(R) || !skinsLeft(save) || !rehomeOn(save)) return null; const t = whole(R.n), Hh = RELIC_LEADS.rehome;
   let b = (hashSeed(`${save.seed}:${SK.key}:band:${t}`) % 1000) < Hh.farShare * 1000 ? 1 : 0, site = null; const land = landFor(save, ox, oy);
-  if ((hashSeed(`${save.seed}:${SK.key}:annex:${t}`) % 1000) < Hh.annexShare * 1000) site = homeCrossing(save, SK.field, t, ox, oy, b, 0, land) || (b === 1 ? homeCrossing(save, SK.field, t, ox, oy, (b = 0), 0, land) : null);
+  if ((hashSeed(`${save.seed}:${SK.key}:annex:${t}`) % 1000) < Hh.annexShare * 1000) site = homeCrossing(save, SK.field, t, ox, oy, b) || (b === 1 ? homeCrossing(save, SK.field, t, ox, oy, (b = 0)) : null);
   if (!site) site = homeSite(save, SK.field, t, ox, oy, b, 0, false, land); if (!site && b === 1) site = homeSite(save, SK.field, t, ox, oy, (b = 0), 0, false, land); if (!site) return null;
   const q = { t, rx: site.rx, ry: site.ry, state: "waiting", rarity: SK.rarity, home: { v: Hh.v, ox, oy, b, i: site.i, ...(site.relaxed ? { relaxed: true } : {}), ...(site.in ? { in: site.in, door: site.door } : {}), ...(land ? { land: Hh.land.v } : {}), n: t, from: { rx: ox, ry: oy, i: 0 } } };
   R.finds.push(q); R.n = t + 1;

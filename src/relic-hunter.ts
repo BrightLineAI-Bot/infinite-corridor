@@ -92,7 +92,7 @@ export const RELIC_LEADS = f({
   // once-a-world finds that go into a crossing nobody has entered, as the prize of a treasure annex forced on its first
   // generation (game.ts generatePinnedDungeon); the rest go to open ground. Only finds whose module registers its object
   // (registerFindObject) may; tiered finds stay in the open.
-  // `land` (2026-12-21, follow-up): a new placement (re-homing, a hunted skin, a region cache) made while she owns no boat prefers,
+  // `land` (2026-12-21, follow-up): a new open-ground placement (re-homing, a hunted skin, a region cache; never an annex's crossing) made while she owns no boat prefers,
   // within the same ring (so never farther from her than before), a section she can walk to from hers over land (no open-sea
   // section between: landscape.ts openSeaGlance). Kept on the record (`home.land` / a site's `land`) so its pass-ons do the same;
   // a record placed before has no flag and passes on exactly as it did. Nothing is ever refused for it: no ring left, it takes
