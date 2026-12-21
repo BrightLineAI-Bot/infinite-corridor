@@ -875,9 +875,11 @@ export function generatePinnedDungeon(save, id, options = {}) {
   // passes on to its next place. Pinned `annexRelic` { v, field }.
   const held = ordinary && history.treasureAnnex === undefined && history.turningAnnex === undefined ? annexRelicFor(save, id) : null;
   if (held) {
-    const plan = map && !options.levelId && annexEligible(id, history) ? planTreasureAnnex(map, save.seed, id) : null;
-    if (plan) { history.turningAnnex = 0; history.treasureAnnex = TREASURE_ANNEX.version; history.annexEye = eyeRoll(save.seed, id) ? EYE_WALL.version : 0; history.annexRelic = { v: 1, field: held.field, ...(held.t >= 0 ? { t: held.t } : {}) }; held.q.x = plan.altar.x; held.q.y = plan.altar.y; }
-    else homePass(save, held.q, held.field, held.t);
+    const probe = PROBE_SAVES.has(save), plan = map && !options.levelId && annexEligible(id, history) ? planTreasureAnnex(map, save.seed, id) : null;
+    // A probe (threadFloorProbe: a scratch save in PROBE_SAVES) pins the scratch history as a first entry would, so its map is
+    // the same, but never lays the real record on the dais nor passes it on: only a real entry does (2026-12-21 review).
+    if (plan) { history.turningAnnex = 0; history.treasureAnnex = TREASURE_ANNEX.version; history.annexEye = eyeRoll(save.seed, id) ? EYE_WALL.version : 0; history.annexRelic = { v: 1, field: held.field, ...(held.t >= 0 ? { t: held.t } : {}) }; if (!probe) { held.q.x = plan.altar.x; held.q.y = plan.altar.y; } }
+    else if (!probe) homePass(save, held.q, held.field, held.t);
   }
   if (ordinary && history.treasureAnnex === undefined && history.turningAnnex === undefined) { const plan = map && annexEligible(id, history) && turningRoll(save.seed, id) ? planTreasureAnnex(map, save.seed, id, true) : null; history.turningAnnex = plan ? TURNING.version : 0; }
   if (ordinary && history.treasureAnnex === undefined) { const plan = history.turningAnnex >= 1 ? null : map && annexEligible(id, history) && annexRoll(save.seed, id, annexMisses(save)) ? planTreasureAnnex(map, save.seed, id) : null; history.treasureAnnex = plan ? TREASURE_ANNEX.version : 0; if (plan) history.annexEye = eyeRoll(save.seed, id) ? EYE_WALL.version : 0; }
@@ -893,11 +895,12 @@ export function generatePinnedDungeon(save, id, options = {}) {
 // now for the first time, lays a thread piece the Wayfarer can walk to. The crossing is generated exactly as a first entry would
 // (generatePinnedDungeon), on scratch history, so nothing of the journey is pinned or changed, and asked threads.ts threadPieceSpot,
 // the rule placement reads. Run once per crossing the compass would point at (the answer is kept on the trail's record).
+const PROBE_SAVES = new WeakSet(); // the probe's scratch saves: their generation never writes the journey's own relic records
 export function threadFloorProbe(save, cid) {
   if (!save?.consequences?.dungeons || !save.session) return true;
   const was = save.consequences.dungeons[cid], dungeons = { ...save.consequences.dungeons };
   if (was) dungeons[cid] = structuredClone(was); else delete dungeons[cid];
-  const scratch = { ...save, consequences: { ...save.consequences, dungeons } };
+  const scratch = { ...save, consequences: { ...save.consequences, dungeons } }; PROBE_SAVES.add(scratch);
   try { const map = generatePinnedDungeon(scratch, cid); return !!threadPieceSpot(map, scratch, cid); } catch { return false; }
 }
 setTrailFloorProbe(threadFloorProbe);

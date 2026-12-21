@@ -33,7 +33,7 @@ import { hashSeed } from "./random.ts";
 import { sectionRegion, biomeFor, regionName, REGIONS, LANDSCAPE_VERSION, FIND_PLACE, reachableFindTile } from "./landscape.ts";
 import { guideHostable } from "./waymark-guides.ts";
 import { townAt } from "./hometowns.ts";
-import { registerRelicSource, findRecord, wayWords, hunterLevel, RELIC_LEADS, RELIC_RECORDS, installRehome, rehomeOn, laidFind, eachSite, findObjectFor, annexHome, crossingUntouched, registerFindObject } from "./relic-hunter.ts";
+import { registerRelicSource, findRecord, wayWords, hunterLevel, RELIC_LEADS, RELIC_RECORDS, installRehome, rehomeOn, laidFind, eachSite, findObjectFor, annexHome, crossingUntouched, registerFindObject, keptSkinHunt } from "./relic-hunter.ts";
 
 const f = Object.freeze;
 const plain = (v) => !!v && typeof v === "object" && !Array.isArray(v);
@@ -494,7 +494,7 @@ export function nextSkinHunt(save, ox, oy) {
   if (!site) site = homeSite(save, SK.field, t, ox, oy, b); if (!site && b === 1) site = homeSite(save, SK.field, t, ox, oy, (b = 0)); if (!site) return null;
   const q = { t, rx: site.rx, ry: site.ry, state: "waiting", rarity: SK.rarity, home: { v: Hh.v, ox, oy, b, i: site.i, ...(site.relaxed ? { relaxed: true } : {}), ...(site.in ? { in: site.in, door: site.door } : {}), n: t, from: { rx: ox, ry: oy, i: 0 } } };
   R.finds.push(q); R.n = t + 1;
-  if (R.finds.length > SK.max) { const k = R.finds.findIndex((p) => p.state === "opened"); if (k >= 0) R.finds.splice(k, 1); }
+  if (R.finds.length > SK.max) { const k = R.finds.findIndex((p) => p.state === "opened" && !keptSkinHunt(p)); if (k >= 0) R.finds.splice(k, 1); } // an annex's opened cache is never dropped (relic-hunter.ts trimSkinHunts)
   return q;
 }
 // A hunted cache opened (game.ts, after cosmetics.ts openWardrobeCache gave its skin): its record is spent with it.
