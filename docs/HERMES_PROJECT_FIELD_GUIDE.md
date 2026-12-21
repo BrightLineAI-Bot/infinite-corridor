@@ -6,6 +6,25 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Unreleased — Journey safety: interrupted restores recover, failed loads keep autosave
+
+The pre-publish review of r1341→r1346 found two blockers in the 1343 journey code. First, an interrupted Restore previous could leave the replaced journey only in `restoring:<slot>`, which nothing read, and a second Restore overwrote it. Second, a failed Load or Restore into the slot in play left `writeBlocked` set, so the rest of the session silently did not save.
+
+**CODE:** `src/persistence.ts`:
+- `restorePreviousJourney` stages the swap. It writes `restoring:<slot>` = `{format:"restore-swap", previous, copy, restored}` and checks it with `writeChecked` (write, read back, compare `copyIdent`, which is seed and updatedAt). It then writes the copy into the slot. Finally `settleRestore` writes the previous journey as recovery copy 1 (`writeRecovery1`), reads it back and deletes the staging record.
+- `settleRestore(slot)` works out what happened from the slot:
+  - The slot still holds the previous journey: roll back (delete the staging record).
+  - The slot holds the restored copy: finish (write the previous journey as copy 1; any third copy found in copy 1 is first kept as `damaged:<slot>:<time>`).
+  - Anything else, including a bare 1343 staging record: keep the previous journey as `damaged:<slot>:<time>`.
+- `settleRestores` runs `settleRestore` for every slot in `loadSave` and `listJourneySlots`. `previousJourney` and `restorePreviousJourney` run it first for their own slot, so a pending swap is never overwritten.
+- `restorePreviousJourney({expect})` refuses a copy whose identity changed since the card showed it.
+- `holdSlot` sets the autosave hold synchronously, before the first await, in both `importJourney` and `restorePreviousJourney`. Its `release` restores the slot's earlier block on any failure before the slot write lands. A slot write reported failed that did commit (`slotHolds`) counts as landed.
+- `writeRecovery1` also writes `recovery-summary:<slot>` (name, seed, level, play time, saved time, ident). `previousJourney` answers from it and builds it once for an older copy, so the Journeys tab no longer validates a 12 MB copy on every render.
+
+`src/menu-options.ts`: the Load and Restore errors say "Slot N is unchanged", plus "and autosave is on" when the in-play slot is not blocked, and Restore passes `expect: prev.ident`.
+
+**BOUNDARY:** No schema change. `recovery-summary:<slot>` and the new staging shape are additive records. A build without them ignores them, and a copy written by such a build gets its summary built on first view. If an older build later rewrites copy 1, the card can show a stale summary. Restore then refuses with "The previous journey changed" rather than swapping. Journeys, recovery copies and the Export format are unchanged.
+
 ## Release 1346 — The brass spider hunts only significant relics, and leads steadily
 
 Tim, 2026-12-21: "The relic spider is just hopping around all the time. It says it's identified a new relic. Is it identifying things that are encased in rock?"; "the only relics it should identify are significant ones: items, passives, tools, weapons, lasting parts of the game"; "it just hops around, and it doesn't take me anywhere"; and "the relic spider has to show you how to get there, reliably". On his save (r1341 probe): in crossings the spider's target was a wall glint, a chest or a potion cache, re-picked as the nearest every look (168 changes, 7 perch/lead flips, 36 cue hops in 49 s; one "RELIC IN RANGE" for a cache of potions); in the open world nothing was in its level-3 range (1 section), so it stayed on the pack while his two live leads (the Nimbus 7 sections south, a Zipcaster cache 81 sections west, told once and holding the gauge full) were never walked to. The 1302 bearing held; its target did not.
