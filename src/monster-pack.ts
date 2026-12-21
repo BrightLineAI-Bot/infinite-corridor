@@ -1332,6 +1332,26 @@ export const MONSTER_PACK = {
 // generator, Echo list or standard Proving Ground menu until their integration contract is complete.
 export const PACK_KINDS = Object.keys(MONSTER_PACK).filter(id => !MONSTER_PACK[id].prototypeOnly);
 export function isPackKind(kind) { return Object.hasOwn(MONSTER_PACK, kind); }
+// Strong field monsters (Tim, 2026-12-21: "they should be like the Omens... not bosses, but pretty strong monsters... you see them
+// and you're like, I'm going to have to fight that"; "there can be a couple of them in a room", never a swarm). The lesser world
+// beasts `kinds` (the Land Crab, the Loamwake, the Augerjaw) are laid alone or as a pair on new land (land-crab.ts LAND_CRABS,
+// croc-burrow.ts crocSpawns: one lesser family a section, `perSection` at most) at a Margin Warden's power, and on top of that take
+// `hp` × health and `damage` × blows (strongFieldTune), give `xp` × a creature's experience and `drops` extra items. `scale` stays 1:
+// their rigs, burrows and grabs are drawn and measured to their own bodies. A creature tuned under an older table comes back at this
+// one on load, its wounds kept as a share (the stamp `strongVitals` = `version`).
+export const STRONG_FIELD = Object.freeze({ version: 1, kinds: Object.freeze(["landCrab", "mireCroc", "ironCroc"]), perSection: 2, hp: 1.5, damage: 1.1, scale: 1, xp: 8, drops: 2 });
+export const strongFieldKind = (kind) => STRONG_FIELD.kinds.includes(kind);
+// A strong field monster as tuned (croc-burrow.ts tuneCroc / land-crab.ts tuneLandCrab first): its table's health and blows, stamped.
+export function strongFieldTune(c) {
+  if (!c || !strongFieldKind(c.kind)) return c; const S = STRONG_FIELD;
+  c.maxHp = c.hp = Math.max(1, Math.round((Number(c.maxHp) || 1) * S.hp)); c.damage = Math.max(1, Math.round((Number(c.damage) || 1) * S.damage)); c.baseDamage = c.damage;
+  c.strongField = true; c.strongVitals = S.version; return c;
+}
+// Never copied into a pack (Tim, 2026-12-21: "keep the Bailiffs out of the fractured packs... they're stronger monsters"): a named
+// one-of creature (unique and prototypeOnly: the lesser world beasts, the Foundry Bailiffs and their Sentry, the Aeromantle, Thunderbelly,
+// the Crown's kin, a Mushroom Guy...). Fractured and Frenzied packs, waves, a Warden's calls, a Rite's waves and a guardian's adds
+// copy only the rest; a copy would be an untuned look-alike, a swarm of weak beasts.
+export const neverInPacks = (kind) => kind === "npc" || !!(MONSTER_PACK[kind]?.unique && MONSTER_PACK[kind]?.prototypeOnly);
 export const PACK_FORMS = Object.fromEntries(Object.keys(MONSTER_PACK).map((id) => [id, { ...MONSTER_PACK[id].form }]));
 export const PACK_STATS = Object.fromEntries(Object.keys(MONSTER_PACK).map((id) => [id, [...MONSTER_PACK[id].stats]]));
 
