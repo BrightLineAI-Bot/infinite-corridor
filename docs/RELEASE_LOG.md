@@ -15,13 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1344 (this merge, #PRNUM); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1344 (this merge, #1022); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1344 | Claude | claude/strong-singles / #PRNUM | Strong field monsters, and the Bailiffs kept out of waves | Merged (#PRNUM); preview follows. |
+| 1344 | Claude | claude/strong-singles / #1022 | Strong field monsters, and the Bailiffs kept out of waves | Merged (#1022); preview follows. |
 | 1343 | Claude | claude/share-saves / #1021 | Save and load journeys through Drive or any folder | Merged (#1021); preview follows. |
 | 1342 | Claude | claude/illusion-hits / #1020 | Mirror Shade copies break under every weapon; melee aim skips foes it cannot reach | Merged (#1020); preview follows. |
 | 1341 | Claude | claude/board-respec / #1019 | The Aperture board: respec at shrines for marks, keystones swap freely | Merged (#1019); preview follows. |
