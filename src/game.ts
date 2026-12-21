@@ -311,6 +311,7 @@ import { fireSimpleShot, sunburst, clusterShell, cancelPendingToolUse, releasePe
 import { dungeonDoorId, currentDungeonDoors, currentDungeonDoorIds, dungeonDoorAreaState, setDungeonDoorWaypoint, recordDungeonDoorTraversal, WAYSTONE_WARP, waystoneOutTarget, restedWaystones, DISPLACEMENT_STRAND, CROSSING_SIGIL, safeCheckpoint, travelToCheckpoint, routeOut, returnToCheckpoint, noteWayglass, travelToWaystone, travelOutOfPentagon, unstick, returnHome, sigilBlocked, sigilWayOut, useCrossingSigil, toggleDungeonDoorWaypoint, noteInternalDoorCrossings } from "./atlas.ts"; // the Atlas's travel and waypoints (moved from here, 2026-12-05; imported last, after every module it uses)
 export { dungeonDoorId, currentDungeonDoors, currentDungeonDoorIds, dungeonDoorAreaState, setDungeonDoorWaypoint, recordDungeonDoorTraversal, WAYSTONE_WARP, waystoneOutTarget, restedWaystones, DISPLACEMENT_STRAND, CROSSING_SIGIL };
 import { rumourInstead, hatchMamaTalk, placeHatchRescue, hatchGuardsLeft, hatchGuardDown, freeHatchling, settleQuests, questGiverAt, questPlaceCleared, questDone, questSection, questWhere, questKill, questTokenAct, questSpeakTo, questSpot, questArea } from "./quest-run.ts"; // the quest run (questing split, part 1)
+import { annexRelicFor, homePass } from "./relic-hunter.ts"; // phase 2: a re-homed relic kept as a treasure annex's prize
 import { TREASURE_ANNEX, TURNING, EYE_WALL, turningRoll, eyeRoll, annexEligible, annexRoll, annexMisses, planTreasureAnnex, treasureAnnexArrive, treasureAnnexTick, treasureAnnexAct, treasureAnnexStrikes, treasureAnnexEyeAct } from "./treasure-annex.ts"; // treasure annexes (docs/treasure-annex-design.md)
 const remaining = (v, n) => Math.max(0, Number(v || 0) - n);
 // Release 736 (full-game review F5/F6, C12/C13): every wall-clock timer (an absolute time on the update clock, in ms) the
@@ -868,11 +869,21 @@ export function generatePinnedDungeon(save, id, options = {}) {
   // so the crossing as generated is byte for byte what it would be without it; nothing changes until the annex wakes (loadArea).
   // Turning crossings (TURNING): rarer, rolled first, on the same crossings first generated from this version on (pinned as
   // `turningAnnex`; a history already pinned for an annex, from before, is never rolled). A turning crossing holds no annex besides.
+  // Phase 2 (relic-hunter.ts RELIC_LEADS.rehome.annexShare): a crossing a waiting relic was re-homed into (its record's `home.in`)
+  // is given an annex on its first generation, whatever the rolls, and the annex's dais keeps that relic (its record takes the
+  // dais as its tile: laid; the altar gives nothing else). No room for one: the crossing rolls as it would have, and the relic
+  // passes on to its next place. Pinned `annexRelic` { v, field }.
+  const held = ordinary && history.treasureAnnex === undefined && history.turningAnnex === undefined ? annexRelicFor(save, id) : null;
+  if (held) {
+    const plan = map && !options.levelId && annexEligible(id, history) ? planTreasureAnnex(map, save.seed, id) : null;
+    if (plan) { history.turningAnnex = 0; history.treasureAnnex = TREASURE_ANNEX.version; history.annexEye = eyeRoll(save.seed, id) ? EYE_WALL.version : 0; history.annexRelic = { v: 1, field: held.field }; held.q.x = plan.altar.x; held.q.y = plan.altar.y; }
+    else homePass(save, held.q, held.field, -1);
+  }
   if (ordinary && history.treasureAnnex === undefined && history.turningAnnex === undefined) { const plan = map && annexEligible(id, history) && turningRoll(save.seed, id) ? planTreasureAnnex(map, save.seed, id, true) : null; history.turningAnnex = plan ? TURNING.version : 0; }
   if (ordinary && history.treasureAnnex === undefined) { const plan = history.turningAnnex >= 1 ? null : map && annexEligible(id, history) && annexRoll(save.seed, id, annexMisses(save)) ? planTreasureAnnex(map, save.seed, id) : null; history.treasureAnnex = plan ? TREASURE_ANNEX.version : 0; if (plan) history.annexEye = eyeRoll(save.seed, id) ? EYE_WALL.version : 0; }
   // Eye walls (EYE_WALL): an annex rolled just now also draws its entry, pinned as `annexEye` (1: an eye wall; 0: the coffin door).
   // An annex pinned before has no `annexEye` and keeps its coffin door; the plan is the same either way but for its entry.
-  if ((history.treasureAnnex >= 1 || history.turningAnnex >= 1) && map && !options.levelId) { const plan = planTreasureAnnex(map, save.seed, id, !(history.treasureAnnex >= 1), history.treasureAnnex >= 1 && history.annexEye >= 1); if (plan) Object.defineProperty(map, "treasureAnnex", { value: plan, configurable: true, enumerable: false, writable: true }); }
+  if ((history.treasureAnnex >= 1 || history.turningAnnex >= 1) && map && !options.levelId) { const plan = planTreasureAnnex(map, save.seed, id, !(history.treasureAnnex >= 1), history.treasureAnnex >= 1 && history.annexEye >= 1); if (plan) { Object.defineProperty(map, "treasureAnnex", { value: plan, configurable: true, enumerable: false, writable: true }); if (history.annexRelic?.field) Object.defineProperty(map, "annexRelic", { value: history.annexRelic, configurable: true, enumerable: false, writable: true }); } }
   // The Watcher's arc, step 4 (watcher-lid.ts): a bone crypt first generated while the Lid stands holds the fire-keeper's remains,
   // pinned `lidKey` 1 on its history (2 once searched); laid last in loadArea, so nothing else in the crossing moves for them.
   if (ordinary && history.lidKey === undefined && !options.levelId && lidKeyFresh(save, id, map)) history.lidKey = WATCHER_LID.crypt.version;

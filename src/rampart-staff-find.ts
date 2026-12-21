@@ -9,7 +9,7 @@
 // Phase 2 (the Skull Clamp): the Clamp gets its own find on its own key, at least `apart` sections from this one, and each find then
 // gives a lead toward the other while that one waits (leads.ts, a new rumour kind), as the Blade and the Injector do. `apart` is
 // recorded here so the Clamp's rule reads it.
-import { homePass } from './relic-hunter.ts'; // re-homing's pass-on (2026-12-21)
+import { homePass, registerFindObject } from './relic-hunter.ts'; // re-homing's pass-on (2026-12-21)
 import { hashSeed } from './random.ts';
 import { FIND_PLACE, reachableFindTile, settleFindSpot } from './landscape.ts';
 import { ensureRampartStaff, RAMPART_ITEM } from './items.ts';
@@ -82,7 +82,7 @@ export const rampartWallObject = (find) => ({
 });
 export function layRampartFind(map, save, rx, ry, firstSeen) {
   if (!map?.tiles?.length) return null;
-  const find = chooseRampartFind(save); if (!find || find.rx !== rx || find.ry !== ry) return null;
+  const find = chooseRampartFind(save); if (!find || find.rx !== rx || find.ry !== ry || find.home?.in) return null; /* phase 2: one kept in a crossing is laid there (treasure-annex.ts) */
   if (!Number.isFinite(find.x)) {
     const at = firstSeen && !map.settlement ? openSpot(map, save.seed, rx, ry) : null;
     if (!at) { if (!homePass(save, find, 'rampartStaff')) chooseRampartFind(save, find.i + 1); return null; } /* a re-homed site passes on round its new place (relic-hunter.ts RELIC_LEADS.rehome) */
@@ -109,3 +109,4 @@ export function openRampartWall(save, object, store) {
   find.state = 'opened'; state.unlocked = true;
   return { ok: true, first: true, item: staff, message: `The ${RAMPART_ITEM.name} is in your pack: its keeper's staff, iron-shod at both ends. Forge copies at Sela's forge for ${RAMPART_RECIPE.cinderIron} cinder iron and ${RAMPART_RECIPE.lumenDust} lumen dust.` };
 }
+registerFindObject('rampartStaff', rampartWallObject); // phase 2: a treasure annex may keep it (relic-hunter.ts RELIC_LEADS.rehome.annexShare)

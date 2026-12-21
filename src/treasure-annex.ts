@@ -8,6 +8,7 @@
 // (treasureAnnexArrive as an area finishes loading, treasureAnnexTick each frame, treasureAnnexAct on Act). The renderer draws it
 // (treasure-annex-render.ts).
 import { hashSeed, rng } from './random.ts';
+import { findRecord, findObjectFor } from './relic-hunter.ts'; // phase 2: a relic kept as the annex's prize
 import { LETHAL_KINDS } from './landscape.ts';
 import { generateItem } from './items.ts';
 import { ownedV0 } from './progression.ts';
@@ -204,13 +205,18 @@ export function turningStep(g, plan, now = 0) {
 const STAGE_RANK = { sealed: 0, woken: 1, open: 2, claimed: 3 };
 // The annex's tiles and objects for its stage (a sealed annex lays nothing). Tiles are replaced, never edited, so the renderer's
 // ground image and Close View's walls see the change. Returns whether anything was laid.
-export function applyTreasureAnnex(map, plan, site) {
+export function applyTreasureAnnex(map, plan, site, save = null) {
   if (!map?.tiles || !plan || !site || STAGE_RANK[site.stage] < 1) return false;
   const open = STAGE_RANK[site.stage] >= 2;
   for (const c of plan.cells) { const old = map.tiles[c.i]; let kind = c.kind, blocked = c.blocked; if (c.i === plan.gate.i && kind === 'annexGate' && open) { kind = 'annexArch'; blocked = false; } if (old?.kind === kind && old.blocked === blocked && old.annex) continue; map.tiles[c.i] = { x: c.x, y: c.y, kind, blocked, detail: Number.isFinite(old?.detail) ? old.detail : (c.x * 7 + c.y * 3) & 7, annex: plan.style }; }
   for (const i of plan.sill) { const old = map.tiles[i]; if (old && !old.annex) map.tiles[i] = { ...old, kind: 'annexSill', annex: plan.style, sillOf: old.kind }; }
   const objects = (map.objects ||= []), lit = new Set(site.lit || []);
   for (const q of plan.lamps) { let o = objects.find((p) => p.id === q.id); if (!o) objects.push((o = { id: q.id, kind: 'annexLamp', name: 'Lamp stand', x: q.x, y: q.y, order: q.order, annex: plan.style })); const on = open || lit.has(q.id); Object.assign(o, { state: on ? 'lit' : 'unlit', actions: on ? [] : ['light'], actionLabels: { light: 'Light the lamp' } }); }
+  // Phase 2 (relic-hunter.ts RELIC_LEADS.rehome.annexShare): an annex keeping a re-homed relic (map.annexRelic, pinned on the
+  // crossing's history) holds that relic's own object on its dais, made from its record by its own module, opened by the game's
+  // own interact from the record (once); no altar prize besides.
+  const keep = map.annexRelic?.field ? findRecord(save, map.annexRelic.field, -1) : null, make = keep ? findObjectFor(map.annexRelic.field) : null;
+  if (keep && make && Number.isFinite(keep.x)) { const o = make(keep); const at = objects.findIndex((p) => p.id === o.id); if (at >= 0) objects[at] = Object.assign(objects[at], o); else objects.push(o); return true; }
   const aid = `annex-altar:${plan.id}`; let altar = objects.find((p) => p.id === aid);
   if (!altar) objects.push((altar = { id: aid, kind: 'annexAltar', x: plan.altar.x, y: plan.altar.y, annex: plan.style, landmark: true }));
   const claimed = site.stage === 'claimed';
@@ -251,7 +257,7 @@ export function treasureAnnexArrive(g, now = 0) {
   const plan = g.area === 'dungeon' ? g.map?.treasureAnnex : null; if (!plan) return false;
   if (plan.turning) { turningGilt(g.map, turningField(g.map), g.save?.treasureAnnexes?.sites?.[plan.id]?.reach); if (g.annexShimmer) g.annexShimmer.at.fill(-1e15); } // turning crossings: the field drawn from, and no shimmer carried in
   const site = plan.turning && !g.save?.treasureAnnexes?.sites?.[plan.id] ? null : annexSite(g.save, plan.id); if (!site || site.stage === 'sealed') return false;
-  applyTreasureAnnex(g.map, plan, site); reveal(g, plan);
+  applyTreasureAnnex(g.map, plan, site, g.save); reveal(g, plan);
   const p = tileOf(g), t = g.map.tiles[p.y * g.map.width + p.x]; if (t?.blocked) { g.player.x = plan.threshold.x; g.player.y = plan.threshold.y; } // never left inside a wall the annex raised
   const gone = ((Number(g.save.playSeconds) || 0) - (Number(site.wokeAt) || 0)) * 1000;
   if (Number.isFinite(Number(site.wokeAt)) && gone >= 0 && gone < BLOOM.ms) g.annexBloom = bloomAt(plan, now - gone);
@@ -272,7 +278,7 @@ export function treasureAnnexTick(g, now = 0) {
 }
 export function wakeTreasureAnnex(g, plan, site, now = 0) {
   site.stage = plan.type === 'lamps' ? 'woken' : 'open'; site.lit = []; site.wokeAt = Number(g.save.playSeconds) || 0;
-  applyTreasureAnnex(g.map, plan, site); reveal(g, plan);
+  applyTreasureAnnex(g.map, plan, site, g.save); reveal(g, plan);
   const p = tileOf(g); if (g.map.tiles[p.y * g.map.width + p.x]?.blocked) { g.player.x = plan.threshold.x; g.player.y = plan.threshold.y; }
   g.annexBloom = bloomAt(plan, now);
   g.message = plan.turning ? TURNING.wake : plan.entry === 'eye' ? EYE_WALL.message : TREASURE_ANNEX.messages.wake; // a turning crossing and an eye wall have their own lines
@@ -335,10 +341,10 @@ export function treasureAnnexAct(g, o, action, store) {
   if (o.kind === 'annexLamp') {
     if (STAGE_RANK[site.stage] >= 2 || site.lit.includes(o.id)) return say(M.already);
     const lamp = plan.lamps.find((q) => q.id === o.id); if (!lamp) return null;
-    if (lamp.order !== site.lit.length + 1) { site.lit = []; applyTreasureAnnex(g.map, plan, site); return say(M.gutter, { gutter: true }); }
+    if (lamp.order !== site.lit.length + 1) { site.lit = []; applyTreasureAnnex(g.map, plan, site, g.save); return say(M.gutter, { gutter: true }); }
     site.lit.push(o.id);
-    if (site.lit.length >= plan.lamps.length) { site.stage = 'open'; site.openedAt = Number(g.save.playSeconds) || 0; g.annexGateOpen = { t0: Number(g.lastUpdateNow) || 0 }; applyTreasureAnnex(g.map, plan, site); return say(M.open, { opened: true }); } // the necropolis gate opens (NECRO_GATE)
-    applyTreasureAnnex(g.map, plan, site); return say(M.lit(site.lit.length, plan.lamps.length));
+    if (site.lit.length >= plan.lamps.length) { site.stage = 'open'; site.openedAt = Number(g.save.playSeconds) || 0; g.annexGateOpen = { t0: Number(g.lastUpdateNow) || 0 }; applyTreasureAnnex(g.map, plan, site, g.save); return say(M.open, { opened: true }); } // the necropolis gate opens (NECRO_GATE)
+    applyTreasureAnnex(g.map, plan, site, g.save); return say(M.lit(site.lit.length, plan.lamps.length));
   }
   const words = INSCRIPTIONS[plan.inscription];
   if (action === 'inspect' || site.stage === 'claimed') return say(site.stage === 'claimed' && action !== 'inspect' ? M.claimed : `"${words}"`);
@@ -347,6 +353,7 @@ export function treasureAnnexAct(g, o, action, store) {
 }
 // The one-time reward: the site is marked claimed in the same step as the grant, so nothing can pay twice.
 export function claimTreasureAnnex(g, plan, site, store) {
+  if (g.map?.annexRelic?.field && Number.isFinite(findRecord(g.save, g.map.annexRelic.field, -1)?.x)) return { ok: false, message: (g.message = TREASURE_ANNEX.messages.sealed) }; // phase 2: its prize is the relic on the dais, opened as itself
   const save = g.save, pick = chooseAnnexTreasure(save, plan.id), words = INSCRIPTIONS[plan.inscription], place = TREASURE_ANNEX.names[plan.style];
   let line, notice = null;
   if (pick.kind === 'passive') {
@@ -359,7 +366,7 @@ export function claimTreasureAnnex(g, plan, site, store) {
     site.gave = { kind: pick.kind, id: item.id, name: item.name, slot: item.slot };
     line = `${item.name}, relic-grade, is in your pack.`;
   }
-  site.stage = 'claimed'; applyTreasureAnnex(g.map, plan, site);
+  site.stage = 'claimed'; applyTreasureAnnex(g.map, plan, site, g.save);
   const entry = `${place}, behind a wall in ${g.map?.name || 'a crossing'}: "${words}" It kept ${site.gave.name}.`;
   const J = save?.narrative?.journal; if (Array.isArray(J) && !J.some((j) => j.recordId === `treasure-annex:${plan.id}`)) J.push({ recordId: `treasure-annex:${plan.id}`, instanceKey: `record:treasure-annex:${plan.id}`, title: TREASURE_ANNEX.journal, text: entry, provenance: 'original' });
   return { ok: true, first: true, notice, gave: site.gave, message: (g.message = line) };
