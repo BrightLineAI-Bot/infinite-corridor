@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1351 (this merge, #1029); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1352 (this merge, #PRNUM); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1352 | Claude | claude/relic-annex / #PRNUM | Relics and skins in treasure annexes, and skins to hunt | Merged (#PRNUM); preview follows. |
 | 1351 | Claude | claude/relic-rehome / #1029 | Relic re-homing, the hunt picker and a steadier spider | Merged (#1029); preview follows. |
 | 1350 | Claude | claude/drone-gate / #1028 | The drone from the fourth Gate | Merged (#1028); preview follows. |
 | 1349 | Claude | claude/restore-race / #1027 | Restore previous: no lost journey when the list is read mid-restore | Merged (#1027); preview follows. |
