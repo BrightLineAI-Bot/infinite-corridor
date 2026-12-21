@@ -6,6 +6,12 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Unreleased — The drone from the fourth Gate
+
+**CODE:** `VEHICLE_GATES.droneGates` (src/vehicle-gates.ts) drops from 4 Gates opened to 3, so `droneGate` is met once `farArray.gate` reaches 4, the fourth Gate. The refusal now reads "A drone answers once you reach the fourth Gate (n/3 Gates opened)". Tests: gate-climb-704 (drone after 15 pieces), vehicle-gates-315 and drone-321 move their below-the-line case down one Gate.
+
+**BOUNDARY:** Only the drone threshold changes; the robot (second Gate), the submersible, diving and the Gate climb itself are unchanged. No save field changes; a journey already on the fourth Gate can pick the Drone at once.
+
 ## Release 1349 — Restore previous: no lost journey when the list is read mid-restore
 
 The r1348 pre-publish review: `restorePreviousJourney` relied on its staging record alone. If `settleRestore` ran from another caller between the staging write and the slot write (Cancel or an Options tab redrawing Journeys: `renderJourneys` → `listJourneySlots` → `settleRestores`, and `previousJourney` → `settleRestore`; or a second tab loading), it found B still in the slot, called the swap "rolled back" and deleted `restoring:<slot>`. A then landed, the restore's own settle found nothing, and the slot and `recovery:<slot>:1` both held A: B was in no record.

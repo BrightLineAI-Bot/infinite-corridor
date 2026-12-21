@@ -34,10 +34,10 @@ test('progress toward the next climb survives a save; an old journey keeps its t
   const old = freshSave(); old.farArray = { gate: 4, listeners: 3 }; ensureFarArray(old); assert.equal(old.farArray.gate, 4); assert.equal(old.farArray.toNext, 0);
 });
 
-test('the robot needs the second Gate opened (10 pieces) and the drone the fourth (20 pieces)', () => {
+test('the robot needs the second Gate opened (10 pieces) and the drone the fourth Gate reached (15 pieces)', () => {
   const s = fresh(); s.perception.aperture = 3255;
   for (let k = 1; k <= 20; k++) {
     listenerFelled(s);
-    assert.equal(mechGate(s).ok, k >= 10, `robot after ${k}`); assert.equal(droneGate(s).ok, k >= 20, `drone after ${k}`);
+    assert.equal(mechGate(s).ok, k >= 10, `robot after ${k}`); assert.equal(droneGate(s).ok, k >= 15, `drone after ${k}`);
   }
 });
