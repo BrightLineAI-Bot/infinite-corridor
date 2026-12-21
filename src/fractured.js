@@ -18,8 +18,8 @@
 // - Loot: reinforcements drop an item only `trashDrop` of the time (auto-picked up and salvaged as always); champions and
 //   rares drop more and give more experience.
 // Bounded: one reinforcement roll a frame at most, a fixed number of tile checks per spawn, the live cap.
-import { hashSeed, byHash } from "./random.js?v=r1341-f72a02c92a27";
-import { rollAffixes, SHAMAN } from "./affixes.js?v=r1341-f72a02c92a27";
+import { hashSeed, byHash } from "./random.js?v=r1349-10445198d3ae";
+import { rollAffixes, SHAMAN } from "./affixes.js?v=r1349-10445198d3ae";
 
 export const FRACTURED = {
   modes: {
@@ -81,9 +81,12 @@ export function packSpawns(key, kinds, ax, ay, size, rank, open, prefix, extra =
 }
 
 // The packs an area gains on arrival: (density − 1) × its creatures (`count`), round its ordinary creatures' places (or, with none, round open
-// floor), each pack plain, champion or with a rare leader by a hash of the area.
-export function densityPacks(seed, areaId, mode, base, openTiles, open, count = base.length) {
-  const want = Math.min(FRACTURED.maxAdded, Math.round(Math.max(count, 4) * (mode.density - 1))), out = [], kinds = base.length ? [...new Set(base.map((q) => q.kind))] : FRACTURED.fallback;
+// floor), each pack plain, champion or with a rare leader by a hash of the area. `copyable(kind)` (when given) keeps a kind out of the
+// packs (monster-pack.ts neverInPacks: the Foundry Bailiffs, the lesser world beasts...); its creatures are still anchors, so an area
+// holding none lays exactly the packs it always did.
+export function densityPacks(seed, areaId, mode, base, openTiles, open, count = base.length, copyable = null) {
+  const own = base.length ? [...new Set(base.map((q) => q.kind))].filter((k) => !copyable || copyable(k)) : [];
+  const want = Math.min(FRACTURED.maxAdded, Math.round(Math.max(count, 4) * (mode.density - 1))), out = [], kinds = own.length ? own : FRACTURED.fallback;
   const anchors = base.length ? base : openTiles;
   for (let p = 0; out.length < want && p < want * 2; p++) {
     const key = `${seed}:fractured:v1:${areaId}:pack${p}`, h = hashSeed(key), a = anchors[h % anchors.length]; if (!a) break;

@@ -9,20 +9,20 @@
 // A district section's patrols (its loops: map.sinter.patrols) and, at the gate, the checkpoint's posts are laid as the session
 // snapshot kept them (an exact resume keeps their place, loop, notice), or fresh. The alarm lives in the save (`sinter.alarm`, by
 // play-seconds), so it resumes exactly and ebbs while the Wayfarer is away; the live reinforcements are kept with the section.
-import { createCombatant } from "./combat.js?v=r1341-f72a02c92a27";
-import { resetPackRuntime } from "./monster-pack.js?v=r1341-f72a02c92a27";
-import { journalOnce } from "./interactions.js?v=r1341-f72a02c92a27";
-import { setCompassChoice } from "./types.js?v=r1341-f72a02c92a27";
-import { hashSeed } from "./random.js?v=r1341-f72a02c92a27";
-import { elevationAt } from "./landscape.js?v=r1341-f72a02c92a27";
-import { THRALL } from "./machine-thralls.js?v=r1341-f72a02c92a27";
-import { CALCINE, ensureCalcine, sinterOpen, likenessAwareness, likenessActive, slipFouled, pylonsSpot, isSection } from "./calcine.js?v=r1341-f72a02c92a27";
-import { SINTER, OPPOSITE, sinterDistrict, walkableDistrict, underwaySection, kilnWalkable, isMitreSection } from "./sinter.js?v=r1341-f72a02c92a27";
-import { SINTER_HEART } from "./sinter-heart.js?v=r1341-f72a02c92a27";
-import { installHeartKit, placeHeart, placeKiln, heartAct, heartTick, heartWatch } from "./sinter-heart-run.js?v=r1341-f72a02c92a27";
-import { scaleWatch, alarmLevel, raiseAlarm, holdAlarm, reinforcementCap } from "./sinter-watch.js?v=r1341-f72a02c92a27";
-import { sinterFreed } from "./crown-finale.js?v=r1341-f72a02c92a27"; // phase 4b: Sinter after the Crown
-import { crownCity } from "./crown-finale-run.js?v=r1341-f72a02c92a27";
+import { createCombatant } from "./combat.js?v=r1349-10445198d3ae";
+import { resetPackRuntime } from "./monster-pack.js?v=r1349-10445198d3ae";
+import { journalOnce } from "./interactions.js?v=r1349-10445198d3ae";
+import { setCompassChoice } from "./types.js?v=r1349-10445198d3ae";
+import { hashSeed } from "./random.js?v=r1349-10445198d3ae";
+import { elevationAt } from "./landscape.js?v=r1349-10445198d3ae";
+import { THRALL } from "./machine-thralls.js?v=r1349-10445198d3ae";
+import { CALCINE, ensureCalcine, sinterOpen, likenessAwareness, likenessActive, slipFouled, pylonsSpot, isSection } from "./calcine.js?v=r1349-10445198d3ae";
+import { SINTER, OPPOSITE, sinterDistrict, walkableDistrict, underwaySection, kilnWalkable, isMitreSection } from "./sinter.js?v=r1349-10445198d3ae";
+import { SINTER_HEART } from "./sinter-heart.js?v=r1349-10445198d3ae";
+import { installHeartKit, placeHeart, placeKiln, heartAct, heartTick, heartWatch } from "./sinter-heart-run.js?v=r1349-10445198d3ae";
+import { scaleWatch, alarmLevel, raiseAlarm, holdAlarm, reinforcementCap } from "./sinter-watch.js?v=r1349-10445198d3ae";
+import { sinterFreed } from "./crown-finale.js?v=r1349-10445198d3ae"; // phase 4b: Sinter after the Crown
+import { crownCity } from "./crown-finale-run.js?v=r1349-10445198d3ae";
 
 let K = null; // { ensureAI, los(map, a, b) }
 export function installSinterKit(kit) { K = kit; installHeartKit({ layFoe, stands, ground, roof, spotFrom, notice }); }

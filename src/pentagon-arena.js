@@ -14,10 +14,10 @@
 //
 // All pure: the floor, the pick and the vitals. game.ts lays the way in, spawns, tunes and rewards (pentagonArena*), and
 // pentagon-arena-render.ts draws it.
-import { hashSeed, byHash } from "./random.js?v=r1341-f72a02c92a27";
-import { pentagonPlan, pentagonVaultId, pentagonFinaleId } from "./pentagon.js?v=r1341-f72a02c92a27";
-import { WORLD_BEASTS, BEAST_BALANCE } from "./world-beasts.js?v=r1341-f72a02c92a27";
-import { BEAST_THREAT, beastThreatReference, beastTorment, beastHealthTier, statPointTotal } from "./stages.js?v=r1341-f72a02c92a27";
+import { hashSeed, byHash } from "./random.js?v=r1349-10445198d3ae";
+import { pentagonPlan, pentagonVaultId, pentagonFinaleId } from "./pentagon.js?v=r1349-10445198d3ae";
+import { WORLD_BEASTS, BEAST_BALANCE } from "./world-beasts.js?v=r1349-10445198d3ae";
+import { BEAST_THREAT, beastThreatReference, beastTorment, beastHealthTier, statPointTotal } from "./stages.js?v=r1349-10445198d3ae";
 
 // The finale's own creature, the Gloomvast (haunts.ts GLOOM_FINALE: a haunt grown grand, with its Dark). While `kind` names no creature
 // the pick leaves it out.

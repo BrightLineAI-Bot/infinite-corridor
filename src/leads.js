@@ -12,21 +12,21 @@
 // CAIRN_LINES.plain) and, taken, the compass follows it to the nearest crossing (nearestCrossing). Classic keeps today's lines and
 // the errand's waymarks; leads and rumours run in both modes, as extras (section 6), and a Classic rumour never points at an
 // ability its own rules already open (awakening, the hatchling).
-import { lidRumourLive } from "./watcher-lid.js?v=r1341-f72a02c92a27"; // the Watcher's arc, step 4: the ward rumours
-import { eyeRumourLive } from "./watcher-eye.js?v=r1341-f72a02c92a27"; // and step 5: the Eye's
-import { slashRumourLive } from "./watcher-slash.js?v=r1341-f72a02c92a27"; // and step 6: the Slash's (the Thread tells the refold)
-import { hashSeed } from "./random.js?v=r1341-f72a02c92a27";
-import { crossingRolled } from "./world.js?v=r1341-f72a02c92a27";
-import { nearestWonders, WONDERS, compassWords } from "./wonders.js?v=r1341-f72a02c92a27";
-import { arcanaHint, arcanaToward, arcanaHas, ARCANA_REGIONS, ARCANA_UNLOCKS } from "./lore.js?v=r1341-f72a02c92a27";
-import { ensureLeads, exploring, saveFrame, EXPLORATION, LEAD_RECORD } from "./journey-start.js?v=r1341-f72a02c92a27";
-import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1341-f72a02c92a27";
-import { HORDE_RUMOUR, RELIQUARY, worldWithheld } from "./world-routes.js?v=r1341-f72a02c92a27"; // Phase 6: the horde rumour (2.7)
-import { nearestHorde, hordeLeadLive, pityLead, pityLive, nearestCrater, craterLeadLive, cratersEntered } from "./world-leads.js?v=r1341-f72a02c92a27"; // Phase 6: the strong lead (G3); 2026-11-30: the nearest crater
-import { CRATER_GATE, robotHeld } from "./crater-gate.js?v=r1341-f72a02c92a27";
-import { QUEST_IDS, questOpen, boughtRumour, paidRumourView, storyWithheld } from "./quests.js?v=r1341-f72a02c92a27"; // Phase 7: quests count as leads; Phase 8: a bought rumour
-import { relicLeadLive, RELIC_LEADS } from "./relic-hunter.js?v=r1341-f72a02c92a27"; import { pairLeadLive } from "./injector-find.js?v=r1341-f72a02c92a27"; import { nimbusLeadLive } from "./nimbus-find.js?v=r1341-f72a02c92a27"; import { mindLeadLive } from "./skull-clamp-find.js?v=r1341-f72a02c92a27"; /* 2026-12-19: the Rampart Staff and the Skull Clamp point to each other */ /* 2026-12-19: the Nimbus's cloud-rest */ // 2026-12-18: the Trephining Blade and the Injector point to each other // 2026-12-09: relic leads (the mercy rule for gear finds)
-import { threadFound } from "./threads.js?v=r1341-f72a02c92a27"; import { TRAIL_IDS, trailBegun } from "./thread-trails.js?v=r1341-f72a02c92a27"; // 2026-11-21: the Washing at Sallowby (a rumour, then a quest the compass can follow)
+import { lidRumourLive } from "./watcher-lid.js?v=r1349-10445198d3ae"; // the Watcher's arc, step 4: the ward rumours
+import { eyeRumourLive } from "./watcher-eye.js?v=r1349-10445198d3ae"; // and step 5: the Eye's
+import { slashRumourLive } from "./watcher-slash.js?v=r1349-10445198d3ae"; // and step 6: the Slash's (the Thread tells the refold)
+import { hashSeed } from "./random.js?v=r1349-10445198d3ae";
+import { crossingRolled } from "./world.js?v=r1349-10445198d3ae";
+import { nearestWonders, WONDERS, compassWords } from "./wonders.js?v=r1349-10445198d3ae";
+import { arcanaHint, arcanaToward, arcanaHas, ARCANA_REGIONS, ARCANA_UNLOCKS } from "./lore.js?v=r1349-10445198d3ae";
+import { ensureLeads, exploring, saveFrame, EXPLORATION, LEAD_RECORD } from "./journey-start.js?v=r1349-10445198d3ae";
+import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1349-10445198d3ae";
+import { HORDE_RUMOUR, RELIQUARY, worldWithheld } from "./world-routes.js?v=r1349-10445198d3ae"; // Phase 6: the horde rumour (2.7)
+import { nearestHorde, hordeLeadLive, pityLead, pityLive, nearestCrater, craterLeadLive, cratersEntered } from "./world-leads.js?v=r1349-10445198d3ae"; // Phase 6: the strong lead (G3); 2026-11-30: the nearest crater
+import { CRATER_GATE, robotHeld } from "./crater-gate.js?v=r1349-10445198d3ae";
+import { QUEST_IDS, questOpen, boughtRumour, paidRumourView, storyWithheld } from "./quests.js?v=r1349-10445198d3ae"; // Phase 7: quests count as leads; Phase 8: a bought rumour
+import { relicLeadLive, RELIC_LEADS } from "./relic-hunter.js?v=r1349-10445198d3ae"; import { pairLeadLive } from "./injector-find.js?v=r1349-10445198d3ae"; import { nimbusLeadLive } from "./nimbus-find.js?v=r1349-10445198d3ae"; import { mindLeadLive } from "./skull-clamp-find.js?v=r1349-10445198d3ae"; /* 2026-12-19: the Rampart Staff and the Skull Clamp point to each other */ /* 2026-12-19: the Nimbus's cloud-rest */ // 2026-12-18: the Trephining Blade and the Injector point to each other // 2026-12-09: relic leads (the mercy rule for gear finds)
+import { threadFound } from "./threads.js?v=r1349-10445198d3ae"; import { TRAIL_IDS, trailBegun } from "./thread-trails.js?v=r1349-10445198d3ae"; // 2026-11-21: the Washing at Sallowby (a rumour, then a quest the compass can follow)
 
 export const LEADS = Object.freeze({
   floor: 2, // G2: at least this many leads the player can act on now
