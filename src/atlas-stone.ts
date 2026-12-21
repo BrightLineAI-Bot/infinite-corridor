@@ -56,7 +56,7 @@
 // meteors, flashes, hit lists), reused. No per-frame allocation.
 import { hashSeed } from "./random.ts";
 import { SWEEP_FREEZE } from "./great-sweep.ts"; // the rings' ice: the Great Sweep's own freeze build-up (Tim, 2026-12-03)
-import { ensureTierFinds, layTierFinds, tierFindScent, openTierFind, chooseTierFinds, liftedView, liftedRecord, pulseGate, refillPulse, pulseVolatile } from "./sky-hammer.ts";
+import { registerTierFind, ensureTierFinds, layTierFinds, tierFindScent, openTierFind, chooseTierFinds, liftedView, liftedRecord, pulseGate, refillPulse, pulseVolatile } from "./sky-hammer.ts";
 
 export const ATLAS = Object.freeze({
   name: "Atlas Stone", key: "primary-atlas-stone", property: "titan",
@@ -936,3 +936,4 @@ export function drawTitanPlinth(ctx, o, s, now = 0) {
     drawAtlasStoneStd(ctx, cxp, cyp - s * .62, s * .34, .5, .7, .7, .3 + .5 * pulse, 1, false); }
   ctx.restore();
 }
+registerTierFind("atlasStone", ATLAS_FIND); // (2026-12-21) a treasure annex may keep this tier's find (sky-hammer.ts registerTierFind)

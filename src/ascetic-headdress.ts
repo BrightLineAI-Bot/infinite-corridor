@@ -41,7 +41,7 @@
 // own area), so a reload resumes mid-zone exactly. Bounds: one runtime record per Game, a fixed pool of eruption flashes, one
 // wave flash; per-foe records live in a WeakMap (never on the foe, never saved). No per-frame allocation.
 import { hashSeed } from "./random.ts";
-import { ensureTierFinds, layTierFinds, tierFindScent, openTierFind, chooseTierFinds } from "./sky-hammer.ts";
+import { registerTierFind, ensureTierFinds, layTierFinds, tierFindScent, openTierFind, chooseTierFinds } from "./sky-hammer.ts";
 
 export const ASCETIC = Object.freeze({
   name: "Ascetic's Headdress", key: "primary-ascetic-headdress", property: "ascetic",
@@ -401,3 +401,4 @@ export function drawAsceticMask(ctx, x, y, r, turn = 0, face = 1) {
   ctx.fillStyle = L.crimson; ctx.beginPath(); ctx.moveTo(x + sh, y - r * .62); ctx.lineTo(x + sh + w * .08, y - r * .5); ctx.lineTo(x + sh, y - r * .4); ctx.lineTo(x + sh - w * .08, y - r * .5); ctx.closePath(); ctx.fill(); // a small crimson mark on the brow
   ctx.restore();
 }
+registerTierFind("asceticHeaddress", ASCETIC_FIND); // (2026-12-21) a treasure annex may keep this tier's find (sky-hammer.ts registerTierFind)
