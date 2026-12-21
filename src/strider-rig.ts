@@ -39,6 +39,7 @@
 // and save.consumables.striderRig (rigs kept). Exact resume: riding and the dodge count are durable; the salvo clock, the burst's
 // cooldown and a burst dodge under way are playerRuntime.striderRig; shots in flight are runtime only (dropped on reload, as the
 // Ki Blast's shot is).
+import { homePass } from "./relic-hunter.ts"; // re-homing's pass-on (2026-12-21)
 import { activeSkill } from "./items.ts"; // Double Major (2026-12-12): either active-skill slot
 import { hashSeed } from "./random.ts";
 
@@ -193,7 +194,7 @@ export function layStriderFind(map, save, rx, ry, firstSeen) {
   const f = chooseStriderFind(save); if (!f || f.rx !== rx || f.ry !== ry) return null;
   if (!Number.isFinite(f.x)) {
     const at = firstSeen && !map.settlement ? openSpot(map, save.seed, rx, ry) : null;
-    if (!at) { chooseStriderFind(save, f.i + 1); return null; }
+    if (!at) { if (!homePass(save, f, "striderRig")) chooseStriderFind(save, f.i + 1); return null; } /* a re-homed site passes on round its new place (relic-hunter.ts RELIC_LEADS.rehome) */
     f.x = at.x; f.y = at.y;
   }
   if (map.objects?.some((o) => o.kind === "striderWreck")) return null;

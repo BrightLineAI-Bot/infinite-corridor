@@ -32,6 +32,7 @@
 // tier) x the slash; let go in the perfect window x `perfectMul`. It spends the links, ends the fist chain, is a charged release
 // (Rapid Reload) and adds no Perfect Rhythm stacks.
 // FIND (NUNCHAKU_FIND) and forge (NUNCHAKU.recipe): the Driver's Whip's pattern, on its own versioned key.
+import { homePass } from "./relic-hunter.ts"; // re-homing's pass-on (2026-12-21)
 import { IRON_FISTS, BRAWLER, BRAWLER_ECHO, FIST_CALLOUT, fistBeatWindow, fistOnBeat } from "./brawler-spells.ts";
 import { echoPlan, perfectLo, perfectHi } from "./glyphs.ts";
 import { ARC_WAVE_SHAPE, arcWaveTouches } from "./tool-forms.ts";
@@ -385,7 +386,7 @@ export function layNunchakuFind(map, save, rx, ry, firstSeen) {
   const f = chooseNunchakuFind(save); if (!f || f.rx !== rx || f.ry !== ry) return null;
   if (!Number.isFinite(f.x)) {
     const at = firstSeen && !map.settlement ? openSpot(map, save.seed, rx, ry) : null;
-    if (!at) { chooseNunchakuFind(save, f.i + 1); return null; }
+    if (!at) { if (!homePass(save, f, "nunchaku")) chooseNunchakuFind(save, f.i + 1); return null; } /* a re-homed site passes on round its new place (relic-hunter.ts RELIC_LEADS.rehome) */
     f.x = at.x; f.y = at.y; f.place = FIND_PLACE.v;
   } else if (!(f.place >= FIND_PLACE.v)) settleFindSpot(map, f, openTiles(map)); // laid before FIND_PLACE.v 2: a waiting find in a walled pocket moves once to reachable ground
   if (map.objects?.some((o) => o.kind === NUNCHAKU_FIND.kind)) return null;

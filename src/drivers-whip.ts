@@ -35,6 +35,7 @@
 // read into a fixed scratch list. The whip's lingering lashes (game.whipLashes) are a fixed pool of `lash.pool`, each with its
 // samples in preallocated typed arrays and at most `lash.maxHits` foes; the Shadow Clone's (game.cloneLashes) a second fixed pool
 // of `lash.clonePool`, ended too when the clone goes; runtime only, never saved: a reload, a new area or a death clears them (exact resume drops a lash still lingering, as it drops a flying shot's flash). Nothing is allocated per frame; everything runs on the update's dt (pause and background stop it).
+import { homePass } from "./relic-hunter.ts"; // re-homing's pass-on (2026-12-21)
 import { hashSeed } from "./random.ts";
 import { FIND_PLACE, reachableFindTile, settleFindSpot } from "./landscape.ts"; // where a find may stand (reachable ground)
 import { crippleStacks, clearCripple } from "./cripple.ts";
@@ -213,7 +214,7 @@ export function layWhipFind(map, save, rx, ry, firstSeen) {
   const f = chooseWhipFind(save); if (!f || f.rx !== rx || f.ry !== ry) return null;
   if (!Number.isFinite(f.x)) {
     const at = firstSeen && !map.settlement ? openSpot(map, save.seed, rx, ry) : null;
-    if (!at) { chooseWhipFind(save, f.i + 1); return null; }
+    if (!at) { if (!homePass(save, f, "driversWhip")) chooseWhipFind(save, f.i + 1); return null; } /* a re-homed site passes on round its new place (relic-hunter.ts RELIC_LEADS.rehome) */
     f.x = at.x; f.y = at.y; f.place = FIND_PLACE.v;
   } else if (!(f.place >= FIND_PLACE.v)) settleFindSpot(map, f, openTiles(map)); // laid before FIND_PLACE.v 2: a waiting find in a walled pocket moves once to reachable ground
   if (map.objects?.some((o) => o.kind === "driversPost")) return null;

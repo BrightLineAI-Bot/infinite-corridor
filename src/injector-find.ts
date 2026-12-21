@@ -16,6 +16,7 @@
 // A journey that already holds the Injector from the reliquary never gets the site.
 //
 // THE PAIR'S LEADS: finding either gives a lead (leads.ts, rumour kind "bladePair") toward the other's site while that one waits.
+import { homePass } from './relic-hunter.ts'; // re-homing's pass-on (2026-12-21)
 import { hashSeed } from './random.ts';
 import { FIND_PLACE, reachableFindTile, settleFindSpot } from './landscape.ts';
 import { ensureTrephiningBlade, INJECTOR_ITEM, TREPHINING_ITEM } from './items.ts';
@@ -91,7 +92,7 @@ export function layInjectorFind(map, save, rx, ry, firstSeen) {
   const find = chooseInjectorFind(save); if (!find || find.rx !== rx || find.ry !== ry) return null;
   if (!Number.isFinite(find.x)) {
     const at = firstSeen && !map.settlement ? openSpot(map, save.seed, rx, ry) : null;
-    if (!at) { chooseInjectorFind(save, find.i + 1); return null; }
+    if (!at) { if (!homePass(save, find, 'injectorCart')) chooseInjectorFind(save, find.i + 1); return null; } /* a re-homed site passes on round its new place (relic-hunter.ts RELIC_LEADS.rehome) */
     find.x = at.x; find.y = at.y; find.place = FIND_PLACE.v;
   } else if (!(find.place >= FIND_PLACE.v)) settleFindSpot(map, find, openTiles(map));
   if (map.objects?.some((o) => o.kind === 'injectorCart')) return null;

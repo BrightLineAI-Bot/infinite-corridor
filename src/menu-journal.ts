@@ -12,6 +12,7 @@ import { syncCharacterStats } from "./game.ts";
 import { VISCERA_GUIDE, visceraGuide } from "./skylands.ts";
 import { RELIC_LEADS, relicKindsFound, hunterProgress, RELIC_HUNTER } from "./relic-hunter.ts";
 import { regionWords, regionStatus } from "./region-leads.ts";
+import { relicPickList, pickRelicHunt } from "./relic-hunter-run.ts"; // 2026-12-21: the relic hunt picker
 import { calcineLeads } from "./calcine.ts";
 import { rescueGuidance, HATCHLING } from "./hatchling.ts";
 import { CREATURE_TRAITS } from "./combat.ts";
@@ -223,8 +224,28 @@ function renderRelics(out,leads){
   questSubhead(out,"The live lead");
   for(const e of leads)out.append(questCard(e,"relics"));
   if(!leads.length)questEmpty(out,"No lead yet: new ground, crossings and great foes fill the gauge, and the spider leads you when it is full.");
+  renderRelicPicker(out);
   questSubhead(out,"Relics found");
   { const p=document.createElement("p"),dots=document.createElement("p");p.className="options-note";p.textContent=`${k.found} of the world's ${k.total} relics found${k.found?"":" yet"}.`;dots.className="quest-dots";dots.textContent=Array.from({length:k.total},(_,i)=>i<k.found?"●":"○").join(" ");dots.setAttribute("aria-label",`${k.found} of ${k.total}`);out.append(p,dots); }
+}
+// Choose a hunt (2026-12-21, Tim: "go through the relic spider's interface, look for a relic... it gives me the start of the lead"):
+// the relics still waiting, by their sites' words and the way to them, nearest first. A banked lead (or a full gauge) lets her pick
+// one; it becomes the live lead (its Atlas area) and the spider's focus. Without one, how much triangulation is still needed.
+function renderRelicPicker(out){
+  const P=relicPickList(game);if(!P)return;
+  questSubhead(out,"Choose a hunt");
+  const note=document.createElement("p");note.className="options-note";
+  note.textContent=P.ready?(P.charges?`${P.charges} lead${P.charges===1?"":"s"} banked: choose the relic the spider hunts next.`:"Triangulation is full: choose the relic the spider hunts next."):`Triangulation ${P.gauge}%: at 100% the spider can take up a hunt you choose (a full gauge while a lead stands is banked).`;
+  out.append(note);
+  if(!P.rows.length){questEmpty(out,"Nothing the spider knows of waits now.");return}
+  const list=document.createElement("div");list.className="relic-picks";
+  for(const r of P.rows){
+    const where=r.d>0?`${r.way}, about ${r.d} section${r.d===1?"":"s"}`:"in this section";
+    const b=uiButton(r.hunting?"Hunting":"Hunt this",()=>{const res=pickRelicHunt(game,r.id);persist();openJournal("quests:relics");if(res?.message)game.message=res.message});
+    b.disabled=!P.ready||r.hunting;
+    list.append(settingRow(r.name.charAt(0).toUpperCase()+r.name.slice(1),b,where));
+  }
+  out.append(list);
 }
 // Region & world: the deep expeditions (the old tab, whole), after the leads.
 function renderDeep(out){

@@ -23,6 +23,7 @@
 // Save (additive at schema 14, normalised by ensureInfectorMite in freshSave and migrateSave): save.infectorMite =
 //   { v: 1, unlocked: bool (the recipe), find: null | { v, i, rx, ry, state: "waiting" | "opened", x?, y? } },
 // and save.consumables.infectorMite (a whole number, absent until the first one).
+import { homePass } from "./relic-hunter.ts"; // re-homing's pass-on (2026-12-21)
 import { hashSeed } from "./random.ts";
 import { CRIPPLE, crippleStrength } from "./cripple.ts";
 
@@ -129,7 +130,7 @@ export function layMiteFind(map, save, rx, ry, firstSeen) {
   let f = chooseMiteFind(save); if (!f || f.rx !== rx || f.ry !== ry) return null;
   if (!Number.isFinite(f.x)) {
     const at = firstSeen && !map.settlement ? openSpot(map, save.seed, rx, ry) : null;
-    if (!at) { chooseMiteFind(save, f.i + 1); return null; }
+    if (!at) { if (!homePass(save, f, "infectorMite")) chooseMiteFind(save, f.i + 1); return null; } /* a re-homed site passes on round its new place (relic-hunter.ts RELIC_LEADS.rehome) */
     f.x = at.x; f.y = at.y;
   }
   if (map.objects?.some((o) => o.kind === "miteHive")) return null;

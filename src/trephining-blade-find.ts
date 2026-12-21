@@ -2,6 +2,7 @@
 // Blade and opens its forge recipe. (Tim, 2026-12-18: the Injector has its own find, injector-find.ts; a journey whose reliquary
 // gave both before the split keeps both.)
 // This module appends one object after terrain generation; it never edits tiles, regenerates a section or grants gear on load.
+import { homePass } from './relic-hunter.ts'; // re-homing's pass-on (2026-12-21)
 import { hashSeed } from './random.ts';
 import { FIND_PLACE, reachableFindTile, settleFindSpot } from './landscape.ts'; // where a find may stand (reachable ground)
 import { ensureTrephiningBlade, TREPHINING_ITEM, INJECTOR_ITEM } from './items.ts';
@@ -90,7 +91,7 @@ export function layBladeFind(map, save, rx, ry, firstSeen) {
   const find = chooseBladeFind(save); if (!find || find.rx !== rx || find.ry !== ry) return null;
   if (!Number.isFinite(find.x)) {
     const at = firstSeen && !map.settlement ? openSpot(map, save.seed, rx, ry) : null;
-    if (!at) { chooseBladeFind(save, find.i + 1); return null; }
+    if (!at) { if (!homePass(save, find, 'trephiningBlade')) chooseBladeFind(save, find.i + 1); return null; } /* a re-homed site passes on round its new place (relic-hunter.ts RELIC_LEADS.rehome) */
     find.x = at.x; find.y = at.y; find.place = FIND_PLACE.v;
   } else if (!(find.place >= FIND_PLACE.v)) settleFindSpot(map, find, openTiles(map)); // laid before FIND_PLACE.v 2: a waiting find in a walled pocket moves once to reachable ground
   if (map.objects?.some((o) => o.kind === 'bladeShrine')) return null;
