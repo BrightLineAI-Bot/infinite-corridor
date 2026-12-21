@@ -98,7 +98,7 @@ import { relicDropOnKill } from "./relic-drops-run.ts"; // relic drops (Unreleas
 import { relicAreaLoaded, tickRelicHunter, huntRelic, relicKill, relicCleared, openRegionCacheHere } from "./relic-hunter-run.ts"; // relic leads and the Relic Hunter (2026-12-09)
 import { deedArea, deedEvent, deedKill } from "./hidden-deeds-run.ts"; // Hidden Deeds (2026-12-12): ordinary play opens the quests
 import { MOONBEAM, moonbeamState, moonbeamPress, tickMoonbeam, clearMoonbeam, moonbeamCounterOpen, moonbeamCounter, moonbeamOvercharging, savedMoonbeamRuntime, restoreMoonbeamRuntime } from "./moonbeam.ts";
-import { artFor, noteArtHurt, noteArtPress, artFistIntercept, artMeleeHit, artAnchored, tickWeaponArts, transposeBonus, transposeMagic, weaponArtArmed, AWAKENED_ARTS, awakenedFor, WEAPON_ARTS, awakenedUp, landLavaSlash, refundArtCharge, fireKiShot } from "./weapon-arts.ts"; // weapon arts (2026-11-13)
+import { artFor, noteArtHurt, noteArtPress, artFistIntercept, artMeleeHit, artAnchored, tickWeaponArts, transposeBonus, transposeMagic, weaponArtArmed, AWAKENED_ARTS, awakenedFor, WEAPON_ARTS, awakenedUp, landLavaSlash, refundArtCharge, fireKiShot, kiBurstAt, kiStrike, kiHittable } from "./weapon-arts.ts"; // weapon arts (2026-11-13)
 import { awakenedSwing, awakenedArtRelease, runeStruck, tickAwakenedArts } from "./awakened-arts.ts";
 import { pyroSwing, pyroSlam, tickPyromancer, savedPyromancer, restorePyromancer } from "./pyromancer.ts";
 import { nightHawkOn, nightHawkCut, hawkFirstStrike, nightHawkHurt, nightHawkHoldTick, nightHawkRelease, tickNightHawk, savedNightHawk, restoreNightHawk } from "./night-hawk.ts"; // Night Hawk (2026-12-12): the Fourfold Daggers' blackbirds, the Wind Vortex, the volley and the tornado flock
@@ -206,7 +206,7 @@ import { PACHY, PACHY_ROOMS, PACHY_AMBUSH, PACHY_PROFILE, pachyRoomSpawn, pachyA
 import { POISON, dosePoison, tickPoison, clearPoison } from "./apato-poison.ts"; // its root venom (the Wayfarer's status)
 import { applyCripple, crippleStacks, tickCripple, clearCripple, crippleStrength } from "./cripple.ts";
 import { extinctionOn, extinctionCapMul, extinctionTickRate, extinctionHoldTick, extinctionRelease, tickExtinction, savedExtinction, restoreExtinction, clearExtinctionWraiths } from "./extinction.ts"; // Extinction (2026-12-12): the Driver's Whip's passive: the doubled Cripple cap, its charge ladder (the Wraith Lunge, Wraith Mode, Breach and its wraiths) // Cripple damage (the Cripple kit): stacking damage over time on foes
-import { KI_BLAST_ITEM, fireKiBlast, grantKiBlast } from "./ki-blast.ts"; // the Ki Blast item (2026-11-29)
+import { KI_BLAST_ITEM, fireKiBlast, grantKiBlast, kiChargePress, tickKiCharge } from "./ki-blast.ts"; // the Ki Blast item (2026-11-29)
 import { SKY_HAMMER, isSkyHammer, startSlam, tickSkyHammer, clearSkyHammer, noteHammerHit, sensesStacks, sensesBonus, slamCadenceMs, savedSkyHammer, restoreSkyHammer, laySkyHammerFinds, skyHammerScent, openFallenStar, novaProc } from "./sky-hammer.ts"; // the Sky Crash (2026-11-30): a Might + Focus primary
 import { ASCETIC, isAscetic, asceticBonus, asceticWorn, asceticWave, tickAscetic, clearAscetic, savedAscetic, restoreAscetic, asceticBuff, groundOn, asceticReadiness, layAsceticFinds, asceticScent, openHermitShrine, gaugeFillSeconds } from "./ascetic-headdress.ts"; // the Ascetic's Headdress (2026-11-30): a primary with no basic attack
 import { STORM_WINDER, isStormWinder, winderPress, tickStormWinder, clearStormWinder, savedStormWinder, restoreStormWinder, layStormWinderFinds, stormWinderScent, openStormCairn, mysticArmorBonus, mysticArmorLeft, winderLabel } from "./storm-winder.ts"; // the Storm Winder (2026-11-30): a Might + Focus tool
@@ -10276,6 +10276,10 @@ export class Game {
     return n;
   }
   kiShot(power, d) { return fireKiShot(this, power, d); } // weapon-arts.ts: the shot, in the arts' shot pool
+  kiBurstAt(x, y, power, now = this.lastUpdateNow || 0) { return kiBurstAt(this, x, y, power, now); } // ki-blast.ts charge tiers: a woven or orbiting blast bursts as the tap's
+  kiStrike(e, power, now, stun = 0, x = e.x + .5, y = e.y + .45, knock = 0) { return kiStrike(this, e, power, now, stun, x, y, knock); } // ...the beam and the shockwave, one foe
+  kiHittable(e) { return kiHittable(e); }
+  kiChargePress(slot, action, now = this.lastUpdateNow || 0) { return kiChargePress(this, slot, action, now); } // ki-blast.ts: a held Item press with the Ki Blast chosen charges
   kiBlastPower(now = this.lastUpdateNow || 0) {
     const K = KI_BLAST_ITEM, boxing = now < (this.boxingUntil || 0) ? BRAWLER["shadow-boxing"] : null, glyphs = hostLoadout(this.save, "melee");
     return (K.base + scaledBonus(this.save, "might", "melee")) * K.share * mightMastery(this.save) * this.emberScale() * (this.spellbladeOn(now) ? 1 + FIELD_PASSIVES.spellblade.damage : 1) * (1 + (boxing?.damage || 0)) * glyphs.mods.damage * (1 + armorGlyphBonus(this.save).attackDamage);
@@ -13989,6 +13993,7 @@ export class Game {
     }
     if (this.riftPress) { const q = this.riftPress; if (input.held?.(q.action) === true) { q.held += dt; if (q.held >= RIFT_AIM.hold) { this.riftPress = null; this.aimRiftStep(now, q.slot); if (this.riftAimArmed()) { this.riftAim.action = q.action; this.riftAim.held = true; } } } else { this.riftPress = null; this.castSlot(q.slot, now); } } // RIFT_AIM.hold: let go first, a step; held, the aim (still held: RIFT_AIM_PLAY's drag)
     else if (this.riftAim) this.tickRiftAim(dt, input, now); // RIFT_AIM_PLAY: the reticle, the drag and the drag's let-go
+    if (this.kiCharge) tickKiCharge(this, dt, now, input); // ki-blast.ts: the Ki Blast item's charge, its woven blasts, the beam and the shockwave
     const dodgePressed = input.consume("dodge") || !!mountPress; if (dodgePressed) this.clearAttackBuffer();
     if (dodgePressed && !this.cursed("dodge", now) && !mireUnder(this)) { // Mire Walk: no dodge from under the ground // release 737: NO DODGE
       const lockedForDodge = this.lockedTarget?.(), lockDx = lockedForDodge && !lockedForDodge.dead && !lockedForDodge.hidden && !lockedForDodge.untargetable ? lockedForDodge.x - p.x : 0, lockDy = lockedForDodge && !lockedForDodge.dead && !lockedForDodge.hidden && !lockedForDodge.untargetable ? lockedForDodge.y - p.y : 0;
