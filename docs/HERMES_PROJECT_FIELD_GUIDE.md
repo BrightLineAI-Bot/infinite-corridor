@@ -6,6 +6,12 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Release 1357 — The Moon Phase stops at icebergs afloat
+
+**CODE:** `moonbeamMove` (src/game.ts) afloat now needs `footprintSailable(...) && !bergAt(this.seaHazards, x, y)`, the same test `sail` uses. Found by the pre-publish review of r1356: `tickMoonbeam` runs before `sail`, so a dash that put the hull inside a berg made `sail` take its carried-onto-ground branch and haul the skiff to its dock. Test: tests/moon-phase-berg.test.ts sweeps berg distances for a step and a dash and asserts the skiff stays aboard and unhurt (it fails without the fix).
+
+**BOUNDARY:** Only the afloat Moon Phase move changes; sailing, the dodge at sea and land moves are unchanged. No save change.
+
 ## Release 1356 — The Moon Phase swings on the water
 
 Tim (2026-12-21, live r1349, in the empowered robot at sea): "Something's going on with my moon phase. I can't swing it while I'm on the water. I'm in the robot and it's not working." His export: open sea, `boat.aboard` with `boat.mechSub` (the robot put to sea as a submersible), the Moon Phase gift in the primary slot. Headless, every tap, hold and charge was refused at `moonbeamPress`, while an ordinary sword swung in the same state.
