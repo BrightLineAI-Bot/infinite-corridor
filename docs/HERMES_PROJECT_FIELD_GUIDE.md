@@ -6,6 +6,13 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Release 1356 — The Moon Phase swings on the water
+
+Tim (2026-12-21, live r1349, in the empowered robot at sea): "Something's going on with my moon phase. I can't swing it while I'm on the water. I'm in the robot and it's not working." His export: open sea, `boat.aboard` with `boat.mechSub` (the robot put to sea as a submersible), the Moon Phase gift in the primary slot. Headless, every tap, hold and charge was refused at `moonbeamPress`, while an ordinary sword swung in the same state.
+
+**CODE:** `game.ts moonbeamBlocked` began with `artBlocked`, the weapon arts' gate, whose `artFrameBlocked` is shut `aboard(save)`; the robot at sea is aboard (and `mechUp()` is false there), so the Moon Phase never swung afloat, from its first release (1207). MOON_AFLOAT: `artFrameBlocked(afloat = false)` and `artBlocked(now, afloat = false)` take a flag that leaves the boat out; `moonbeamBlocked(now, afloat = true)` passes it, so the Moon Phase swings aboard (robot at sea, power armor at sea, plain skiff), as every other weapon does. `greatbowBlocked` and `compassBlocked` call `moonbeamBlocked(now, false)`: unchanged. `moonbeamMove` afloat (overworld and aboard) moves only onto `footprintSailable` ground, the way a dodge at sea moves, so a light step, dash or counter step never sets the hull on land. Test: `tests/moon-phase-afloat.test.ts` (fails before, passes after).
+
+**BOUNDARY:** No save, schema, generator or balance change. Weapon arts stay shut aboard; a glide, the drone, a mount, a dive below (`map.underwater`), the tool slot and every other part of the Moon Phase's gate are unchanged. The Greatbow and the Architect's Compass still refuse aboard (same cause; left for Tim to decide).
 ## Release 1355 — Relic and Ki Blast review follow-ups
 
 The pre-publish review of releases 1351–1353 left seven non-blocking notes; Tim approved fixing them (2026-12-21).
