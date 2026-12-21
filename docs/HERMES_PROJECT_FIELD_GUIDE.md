@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — Moon Phase aims at rest; a lock it cannot reach does not steer a swing
+## Release 1345 — Moon Phase aims at rest; a lock it cannot reach does not steer a swing
 
 Follow-up to Tim's "I'm not able to attack some enemies" (2026-12-20/21). The Moon Phase's press aim (`pressAimNow`: the lock, else `save.lastAim`) never reached `gourdAim`'s auto-aim fallback, since `primaryAttack` always handed it a direction. Taps at rest still turned to a foe, but only because the swing wrapper lends `lastAim` the swing's own `meleeAimAt` pick during the press; a charge let go at rest (moonbeam.ts `freshAim`, outside the wrapper) went along the stick's last direction. The investigation's "three hounds 0.79 tiles away, untouched for 70 s" case was not aim: the Wayfarer stood inside a shack against its north wall (`shackWall` wallSides north) with the hounds outside, so neither side's blows pass (`sight`); this fix does not change that run (21,014 damage in 120 s before and after).
 
