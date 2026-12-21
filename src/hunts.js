@@ -20,15 +20,15 @@
 //   world-beast cooldown or story flag, the building respawns' rule (fractured.ts RESPAWN).
 // - The save: save.hunts, additive at schema 14, absent until the first hunt is posted, normalised by ensureHunts (types.ts freshSave
 //   and migrateSave); unknown fields kept. Nothing here runs per frame.
-import { hashSeed, byHash } from "./random.js?v=r1357-b84d8f2c505d";
-import { MONSTER_PACK } from "./monster-pack.js?v=r1357-b84d8f2c505d";
-import { SEA_CREATURES } from "./sea-creatures.js?v=r1357-b84d8f2c505d";
-import { WORLD_BEASTS, tuneWorldBeast } from "./world-beasts.js?v=r1357-b84d8f2c505d";
-import { RESEARCH, codexKind, researchName, researchGreat, researchKills, researchRank, bestiaryDeep } from "./bestiary-lore.js?v=r1357-b84d8f2c505d";
-import { bestiaryFamily } from "./atlas-view.js?v=r1357-b84d8f2c505d";
-import { townAt } from "./hometowns.js?v=r1357-b84d8f2c505d";
-import { hamletSection } from "./settlements.js?v=r1357-b84d8f2c505d";
-import { openSeaSection, LETHAL_KINDS } from "./landscape.js?v=r1357-b84d8f2c505d";
+import { hashSeed, byHash } from "./random.js?v=r1360-0760413b76e1";
+import { MONSTER_PACK } from "./monster-pack.js?v=r1360-0760413b76e1";
+import { SEA_CREATURES } from "./sea-creatures.js?v=r1360-0760413b76e1";
+import { WORLD_BEASTS, tuneWorldBeast } from "./world-beasts.js?v=r1360-0760413b76e1";
+import { RESEARCH, codexKind, researchName, researchGreat, researchKills, researchRank, bestiaryDeep } from "./bestiary-lore.js?v=r1360-0760413b76e1";
+import { bestiaryFamily } from "./atlas-view.js?v=r1360-0760413b76e1";
+import { townAt } from "./hometowns.js?v=r1360-0760413b76e1";
+import { hamletSection } from "./settlements.js?v=r1360-0760413b76e1";
+import { openSeaSection, LETHAL_KINDS } from "./landscape.js?v=r1360-0760413b76e1";
 
 export const HUNTS = Object.freeze({
   version: 1, // the place and spawn streams ("hunt:v1"); a hunt keeps the version it was posted under

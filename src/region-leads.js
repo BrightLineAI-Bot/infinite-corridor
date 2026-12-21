@@ -29,11 +29,11 @@
 //   { v: 1, gauge, weights: { family: weight }, n (leads fired), seen (the highest lead told), sites: [site], told: [keys],
 //     kills: { area: count }, entered: [ids], welcome: "pending" | "done", tryAt }
 //   site { t (its lead number), family, rx, ry, i (candidate index), ox, oy, cap, state "waiting" | "opened" | "gone", pick, x?, y?, place? }
-import { hashSeed } from "./random.js?v=r1357-b84d8f2c505d";
-import { sectionRegion, biomeFor, regionName, REGIONS, LANDSCAPE_VERSION, FIND_PLACE, reachableFindTile } from "./landscape.js?v=r1357-b84d8f2c505d";
-import { guideHostable } from "./waymark-guides.js?v=r1357-b84d8f2c505d";
-import { townAt } from "./hometowns.js?v=r1357-b84d8f2c505d";
-import { registerRelicSource, findRecord, wayWords, hunterLevel, RELIC_LEADS, RELIC_RECORDS, installRehome, rehomeOn, laidFind, eachSite, findObjectFor, annexHome, crossingUntouched, registerFindObject, keptSkinHunt } from "./relic-hunter.js?v=r1357-b84d8f2c505d";
+import { hashSeed } from "./random.js?v=r1360-0760413b76e1";
+import { sectionRegion, biomeFor, regionName, REGIONS, LANDSCAPE_VERSION, FIND_PLACE, reachableFindTile, openSeaGlance } from "./landscape.js?v=r1360-0760413b76e1";
+import { guideHostable } from "./waymark-guides.js?v=r1360-0760413b76e1";
+import { townAt } from "./hometowns.js?v=r1360-0760413b76e1";
+import { registerRelicSource, findRecord, wayWords, hunterLevel, RELIC_LEADS, RELIC_RECORDS, installRehome, rehomeOn, laidFind, eachSite, findObjectFor, annexHome, crossingUntouched, registerFindObject, keptSkinHunt } from "./relic-hunter.js?v=r1360-0760413b76e1";
 
 const f = Object.freeze;
 const plain = (v) => !!v && typeof v === "object" && !Array.isArray(v);
@@ -243,6 +243,38 @@ export function regionPick(save, family, n, ox = 0, oy = 0, cap = TRIANGULATION.
 }
 const pickKey = (p) => p.kind === "find" ? `find:${p.field}:${p.t}` : p.kind === "copy" ? `copy:${p.field}` : p.kind === "form" ? `form:${p.key}` : p.kind === "passive" ? `passive:${p.id}` : null;
 
+// ---------------------------------------------------------------- land reach (RELIC_LEADS.rehome.land; 2026-12-21, follow-up)
+// Whether she can walk from (ox, oy) to (rx, ry) over land: a best-first walk over sections, 4-way, within `box` sections of her,
+// through every section whose middle is not open sea (landscape.ts openSeaGlance, one sample a section, the island test far-array.ts
+// counts land by; a section seen before open sea existed, with no `seaVersion` on its atlas entry, is land, as game.ts reads it).
+// Bounded: at most `budget` sections opened a question; a walk that runs out of budget counts as reachable (a preference only:
+// it never refuses a site). The answer is the same whatever was asked before (the sea answers kept per place only save work).
+const LAND_KEEP = 4, lands = new Map();
+export function landReach(save, ox, oy, box = RELIC_LEADS.rehome.land.box) {
+  const seed = save?.seed, key = `${seed}|${ox},${oy}|${box}`, kept = lands.get(key); if (kept) return kept;
+  const N = 2 * box + 1, out = { seed, ox, oy, box, N, sea: new Uint8Array(N * N), atlas: save?.atlas || {}, mark: new Uint32Array(N * N), stamp: 0 };
+  if (lands.size >= LAND_KEEP) lands.delete(lands.keys().next().value); lands.set(key, out); return out;
+}
+function seaAt(L, i) {
+  const v = L.sea[i]; if (v) return v === 2; const x = i % L.N, y = (i - x) / L.N, rx = L.ox - L.box + x, ry = L.oy - L.box + y, a = L.atlas[`${rx},${ry}`];
+  const s = (!a || !!a.seaVersion) && openSeaGlance(L.seed, rx, ry); L.sea[i] = s ? 2 : 1; return s;
+}
+export function landHas(L, rx, ry) {
+  const N = L.N, tx = rx - L.ox + L.box, ty = ry - L.oy + L.box; if (tx < 0 || ty < 0 || tx >= N || ty >= N) return true;
+  const goal = ty * N + tx, c0 = L.box * N + L.box; if (goal === c0) return true; if (seaAt(L, goal)) return false;
+  const stamp = ++L.stamp, M = L.mark, budget = RELIC_LEADS.rehome.land.budget, h = (i) => { const x = i % N, y = (i - x) / N; return Math.abs(x - tx) + Math.abs(y - ty); };
+  const open = [c0]; M[c0] = stamp; let opened = 0;
+  while (open.length) {
+    let b = 0; for (let k = 1; k < open.length; k++) if (h(open[k]) < h(open[b])) b = k; const i = open[b]; open[b] = open[open.length - 1]; open.pop();
+    if (i === goal) return true; if (++opened > budget) return true;
+    const x = i % N, y = (i - x) / N;
+    for (let k = 0; k < 4; k++) { const nx = x + (k === 0 ? 1 : k === 1 ? -1 : 0), ny = y + (k === 2 ? 1 : k === 3 ? -1 : 0); if (nx < 0 || ny < 0 || nx >= N || ny >= N) continue; const j = ny * N + nx; if (M[j] === stamp) continue; M[j] = stamp; if (!seaAt(L, j)) open.push(j); }
+  }
+  return false;
+}
+// The land preference for a new placement round (ox, oy): null while she owns a boat (an island is as near), else her land reach.
+export const landFor = (save, ox, oy) => (save?.boat?.owned === true ? null : landReach(save, ox, oy));
+
 // ---------------------------------------------------------------- the site
 // The k-th section of the Chebyshev ring of radius d round (0, 0), k in [0, 8d).
 function ringAt(d, k) { const s = 2 * d, side = Math.floor(k / s), j = k % s; return side === 0 ? [-d + j, -d] : side === 1 ? [d, -d + j] : side === 2 ? [d - j, d] : [-d, d - j]; }
@@ -268,13 +300,17 @@ function anyFindAt(save, rx, ry) {
 // The first candidate from index `from` for each family wanted (one pass over the rings), stopping early once `families[0]` (the
 // first choice) is found, or with `any`, once any is. Returns Map family -> { rx, ry, i }. Cost: the region lookup per candidate
 // (cheap); the biome (the costly part of familyOf) only where the region could be a family wanted.
-export function regionSites(save, families, n, ox, oy, cap, from = 0, any = false) {
+export function regionSites(save, families, n, ox, oy, cap, from = 0, any = false, land = null) {
   const want = new Set(families), out = new Map(), total = candidates(cap), water = want.has("water"), seed = save?.seed, top = families[0];
+  // (RELIC_LEADS.rehome.land) a site she cannot walk to is swapped for one of its own ring (as far from her) she can, if any
+  const dry = (c, fam) => { if (!land || landHas(land, c.rx, c.ry)) return c; let k = c.i, d = TRIANGULATION.rings.min; while (k >= 8 * d) { k -= 8 * d; d++; } const start = c.i - k;
+    for (let j = 1; j < 8 * d; j++) { const i = start + (k + j) % (8 * d); if (i < from) continue; const q = candidate(seed, n, ox, oy, i, cap); if (!q || !landHas(land, q.rx, q.ry) || save?.explored?.[`${q.rx},${q.ry}`] || save?.atlas?.[`${q.rx},${q.ry}`]) continue; if (familyOf(seed, q.rx, q.ry, LANDSCAPE_VERSION) === fam && hostable(save, q.rx, q.ry, fam)) return { rx: q.rx, ry: q.ry, i }; }
+    return c; };
   for (let i = from; i < total && out.size < want.size; i++) {
     const c = candidate(seed, n, ox, oy, i, cap); if (!c) break; const key = `${c.rx},${c.ry}`; if (save?.explored?.[key] || save?.atlas?.[key]) continue;
     if (!water && !memo.has(`${seed}|${LANDSCAPE_VERSION}|${key}`)) { const t = sectionRegion(seed, c.rx, c.ry, LANDSCAPE_VERSION).type; if (t !== "wild" && !want.has(REGION_TO.get(t))) continue; } // no family wanted can be here
     const fam = familyOf(seed, c.rx, c.ry, LANDSCAPE_VERSION); if (!fam || !want.has(fam) || out.has(fam)) continue;
-    if (hostable(save, c.rx, c.ry, fam)) { out.set(fam, { rx: c.rx, ry: c.ry, i }); if (any || fam === top) break; }
+    if (hostable(save, c.rx, c.ry, fam)) { out.set(fam, dry({ rx: c.rx, ry: c.ry, i }, fam)); if (any || fam === top) break; }
   }
   return out;
 }
@@ -288,14 +324,14 @@ export const zoneDifficulty = (level) => { const Z = TRIANGULATION.zone; return 
 export function regionLeadFire(save, ox, oy, { welcome = false, level = 1, here = null } = {}) {
   const R = regionRecord(save); if (!R) return null;
   if (!welcome && R.gauge < TRIANGULATION.full) return null;
-  const n = R.n + 1, cap = ringCap(level), order = welcome ? [...new Set([here, ...familyOrder(save)].filter(Boolean))] : familyOrder(save, here);
+  const n = R.n + 1, cap = ringCap(level), land = landFor(save, ox, oy), order = welcome ? [...new Set([here, ...familyOrder(save)].filter(Boolean))] : familyOrder(save, here);
   const fams = order.length ? order : (welcome ? [...FAMILY_IDS] : []);
   let chosen = null, pick = null, site = null;
   // an existing thematic find within reach, in the first family that has one
   for (const fam of fams) { const p = findPick(save, fam, n, ox, oy, cap); if (p) { chosen = fam; pick = p; break; } }
   if (!chosen) {
-    let sites = regionSites(save, fams, n, ox, oy, cap, 0, welcome && !order.length);
-    if (welcome && !sites.size && order.length) sites = regionSites(save, FAMILY_IDS, n, ox, oy, cap, 0, true); // a welcome lead takes the nearest family that has ground
+    let sites = regionSites(save, fams, n, ox, oy, cap, 0, welcome && !order.length, land);
+    if (welcome && !sites.size && order.length) sites = regionSites(save, FAMILY_IDS, n, ox, oy, cap, 0, true, land); // a welcome lead takes the nearest family that has ground
     const list = welcome && !order.some((q) => sites.has(q)) ? [...sites.entries()].sort((a, b) => a[1].i - b[1].i).map((q) => q[0]) : fams;
     for (const fam of list) if (sites.has(fam)) { chosen = fam; site = sites.get(fam); pick = regionPick(save, fam, n, ox, oy, cap); break; }
   }
@@ -303,7 +339,7 @@ export function regionLeadFire(save, ox, oy, { welcome = false, level = 1, here 
   const key = pickKey(pick); if (key) R.picks = [...R.picks, key].slice(-TRIANGULATION.picks);
   let at, field, t;
   if (pick.kind === "find") { at = { rx: pick.q.rx, ry: pick.q.ry }; field = pick.field; t = pick.t; R.told = [...R.told, `find:${field}:${t}`].slice(-TRIANGULATION.told); }
-  else { const { q: _q, ...content } = pick; R.sites = keepSites([...R.sites, { t: n, family: chosen, rx: site.rx, ry: site.ry, i: site.i, ox, oy, cap, state: "waiting", pick: content }]); at = { rx: site.rx, ry: site.ry }; field = REGION_CACHE.field; t = n; }
+  else { const { q: _q, ...content } = pick; R.sites = keepSites([...R.sites, { t: n, family: chosen, rx: site.rx, ry: site.ry, i: site.i, ox, oy, cap, state: "waiting", pick: content, ...(land ? { land: RELIC_LEADS.rehome.land.v } : {}) }]); at = { rx: site.rx, ry: site.ry }; field = REGION_CACHE.field; t = n; }
   R.n = n; R.seen = Math.max(R.seen, n); R.gauge = 0; R.tryAt = -1; if (welcome) R.welcome = "done";
   const region = regionWords(save, at.rx, at.ry), way = wayWords(at.rx - ox, at.ry - oy);
   return { id: `relic:region:${n}`, kind: "relic", cause: welcome ? "welcome" : "region", field, t, rx: at.rx, ry: at.ry, zd: zoneDifficulty(level), family: chosen, name: RELIC_LEADS.name,
@@ -326,7 +362,7 @@ export const regionCacheObject = (s) => ({ id: `region-cache:${s.t}`, kind: REGI
 // Passes a site that cannot be laid to its next candidate (the same rings, from the next index); none left: the site is gone and
 // the gauge is full again. Returns the site.
 export function regionSiteNext(save, s) {
-  const R = regionRecord(save); const next = regionSites(save, [s.family], s.t, s.ox, s.oy, s.cap, s.i + 1).get(s.family);
+  const R = regionRecord(save); const next = regionSites(save, [s.family], s.t, s.ox, s.oy, s.cap, s.i + 1, false, s.land >= 1 ? landReach(save, s.ox, s.oy) : null).get(s.family);
   if (next) { s.rx = next.rx; s.ry = next.ry; s.i = next.i; } else { s.state = "gone"; R.gauge = TRIANGULATION.full; R.tryAt = -1; }
   return s;
 }
@@ -404,7 +440,14 @@ function takenSections(save, self) {
 }
 // The first section from candidate `from` that may hold find `field` (strict: of its family, when it has one). Returns
 // { rx, ry, i, relaxed } or null. Bounded: at most `scan` candidates strictly, then the band again with any family.
-export function homeSite(save, field, t, ox, oy, b, from = 0, relaxed = false) {
+// (RELIC_LEADS.rehome.land) `land`: a site she cannot walk to is swapped for one of its own ring (as far from her) she can.
+function ringOf(seed, field, t, ox, oy, b, i) { const B = RELIC_LEADS.rehome.bands[b], span = B.max - B.min + 1, first = hashSeed(`${seed}:${RELIC_LEADS.rehome.key}:ring:${field}:${t}:${ox},${oy}:${b}`) % span; let k = i; for (let j = 0; j < span; j++) { const m = 8 * (B.min + ((first + j) % span)); if (k < m) return { start: i - k, m, k }; k -= m; } return null; }
+function landSwap(save, field, t, ox, oy, b, r, land, ok) {
+  if (!r || !land || landHas(land, r.rx, r.ry)) return r; const g = ringOf(save?.seed, field, t, ox, oy, b, r.i); if (!g) return r;
+  for (let j = 1; j < g.m; j++) { const i = g.start + (g.k + j) % g.m, c = homeCandidate(save?.seed, field, t, ox, oy, b, i); if (c && landHas(land, c.rx, c.ry)) { const x = ok(c); if (x) return { ...r, ...x, rx: c.rx, ry: c.ry, i }; } }
+  return r;
+}
+export function homeSite(save, field, t, ox, oy, b, from = 0, relaxed = false, land = null) {
   const H = RELIC_LEADS.rehome, seed = save?.seed, fam = fieldFamily(field), total = homeTotal(H.bands[b]);
   const taken = takenSections(save, { field, rx: NaN, ry: NaN }), pair = H.pairs[field], partner = pair ? findRecord(save, pair[0], -1) : null;
   const fits = (c, strict) => {
@@ -416,8 +459,8 @@ export function homeSite(save, field, t, ox, oy, b, from = 0, relaxed = false) {
     } else if (Math.hypot(c.rx + .5, c.ry + .5) < REGIONS.heartland) return false;
     return !townAt(save, c.rx, c.ry) && guideHostable(seed, "shrine", c.rx, c.ry);
   };
-  if (!relaxed && fam) { const end = Math.min(total, from + H.scan); for (let i = from; i < end; i++) { const c = homeCandidate(seed, field, t, ox, oy, b, i); if (c && fits(c, true)) return { rx: c.rx, ry: c.ry, i, relaxed: false }; } from = 0; }
-  for (let i = from; i < total; i++) { const c = homeCandidate(seed, field, t, ox, oy, b, i); if (c && fits(c, false)) return { rx: c.rx, ry: c.ry, i, relaxed: true }; }
+  if (!relaxed && fam) { const end = Math.min(total, from + H.scan); for (let i = from; i < end; i++) { const c = homeCandidate(seed, field, t, ox, oy, b, i); if (c && fits(c, true)) return landSwap(save, field, t, ox, oy, b, { rx: c.rx, ry: c.ry, i, relaxed: false }, land, (q) => (fits(q, true) ? {} : null)); } from = 0; }
+  for (let i = from; i < total; i++) { const c = homeCandidate(seed, field, t, ox, oy, b, i); if (c && fits(c, false)) return landSwap(save, field, t, ox, oy, b, { rx: c.rx, ry: c.ry, i, relaxed: true }, land, (q) => (fits(q, false) ? {} : null)); }
   return null;
 }
 // Re-homes find `field` (tier `t`, -1 one a world) round (ox, oy). Null when it may not move (not waiting, already laid, re-homing
@@ -427,15 +470,18 @@ export function homeSite(save, field, t, ox, oy, b, from = 0, relaxed = false) {
 // relic-hunter-run.ts from world.ts: its id and door object), no other relic's annex, outside the heartland, no town there, and
 // not within a pair's `apart` of its partner. { rx, ry, i, in, door } or null. Ground seen is fine: only the crossing's inside,
 // never generated, changes.
+// (2026-12-21) The land preference is not applied here: an annex's crossing is kept as the world's crossing rolls chose it (its
+// door and annex plan are its own; a swap would trade a crossing that keeps the relic for one that may not).
 export function homeCrossing(save, field, t, ox, oy, b, from = 0) {
   if (typeof H.crossing !== "function") return null;
   const total = homeTotal(RELIC_LEADS.rehome.bands[b]), used = new Set(), pair = RELIC_LEADS.rehome.pairs[field], partner = pair ? findRecord(save, pair[0], -1) : null;
   eachSite(save, (f, tt, site) => { if (site) return; const q = findRecord(save, f, tt); const id = annexHome(q); if (id) used.add(id); });
+  const ok = (c) => { if (Math.hypot(c.rx + .5, c.ry + .5) < REGIONS.heartland || townAt(save, c.rx, c.ry)) return null;
+    if (partner && Number.isInteger(partner.rx) && Math.max(Math.abs(c.rx - partner.rx), Math.abs(c.ry - partner.ry)) < pair[1]) return null;
+    const x = H.crossing(save, c.rx, c.ry); return !x || used.has(x.id) || !crossingUntouched(save, x.id) ? null : { in: x.id, door: x.door }; };
   for (let i = from; i < total; i++) {
-    const c = homeCandidate(save?.seed, field, t, ox, oy, b, i); if (!c || Math.hypot(c.rx + .5, c.ry + .5) < REGIONS.heartland || townAt(save, c.rx, c.ry)) continue;
-    if (partner && Number.isInteger(partner.rx) && Math.max(Math.abs(c.rx - partner.rx), Math.abs(c.ry - partner.ry)) < pair[1]) continue;
-    const x = H.crossing(save, c.rx, c.ry); if (!x || used.has(x.id) || !crossingUntouched(save, x.id)) continue;
-    return { rx: c.rx, ry: c.ry, i, in: x.id, door: x.door };
+    const c = homeCandidate(save?.seed, field, t, ox, oy, b, i); const x = c && ok(c); if (!x) continue;
+    return { rx: c.rx, ry: c.ry, i, ...x };
   }
   return null;
 }
@@ -444,25 +490,26 @@ export function rehomeFind(save, field, t, ox, oy) {
   if (!rehomeOn(save) || !plain(RH) || !plain(q) || q.state !== "waiting" || !int(q.rx) || !int(q.ry) || laidFind(q)) return null;
   if (cheb(q.rx - ox, q.ry - oy) <= H.reach) return { q, moved: false };
   const n = whole(RH.n), far = (hashSeed(`${save.seed}:${H.key}:band:${field}:${t}:${n}`) % 1000) < H.farShare * 1000;
-  let b = far ? 1 : 0, site = null;
+  let b = far ? 1 : 0, site = null; const land = landFor(save, ox, oy); // (RELIC_LEADS.rehome.land) a new placement prefers ground she can walk to
   if (findObjectFor(field) && (hashSeed(`${save.seed}:${H.key}:annex:${field}:${n}`) % 1000) < H.annexShare * 1000) site = homeCrossing(save, field, t, ox, oy, b) || (b === 1 ? homeCrossing(save, field, t, ox, oy, (b = 0)) : null); // phase 2: a treasure annex's prize
-  if (!site) site = homeSite(save, field, t, ox, oy, b);
-  if (!site && b === 1) { b = 0; site = homeSite(save, field, t, ox, oy, b); }
+  if (!site) site = homeSite(save, field, t, ox, oy, b, 0, false, land);
+  if (!site && b === 1) { b = 0; site = homeSite(save, field, t, ox, oy, b, 0, false, land); }
   if (!site) return null;
   const from = plain(q.home?.from) ? q.home.from : { rx: q.rx, ry: q.ry, i: whole(q.i) };
-  q.home = { v: H.v, ox, oy, b, i: site.i, ...(site.relaxed ? { relaxed: true } : {}), ...(site.in ? { in: site.in, door: site.door } : {}), n, from }; q.rx = site.rx; q.ry = site.ry; delete q.place;
+  q.home = { v: H.v, ox, oy, b, i: site.i, ...(site.relaxed ? { relaxed: true } : {}), ...(site.in ? { in: site.in, door: site.door } : {}), ...(land ? { land: H.land.v } : {}), n, from }; q.rx = site.rx; q.ry = site.ry; delete q.place;
   RH.n = n + 1; return { q, moved: true };
 }
 // A re-homed find whose section could not host it: its next candidate round the same place. False (home dropped) when none is
 // left; the find's own pass-on then takes it.
 export function rehomePass(save, f, field, t = -1) {
   const h = f?.home; if (!plain(h) || !int(h.ox) || !int(h.oy)) return false;
+  const land = h.land >= 1 ? landReach(save, h.ox, h.oy) : null; // placed with the land preference: its pass-ons keep it (a record placed before has none)
   if (typeof h.in === "string") { // phase 2: a crossing that cannot keep it (no annex could be planned, or its door is not there) passes it to the next crossing round the same place, else to open ground
     const next = homeCrossing(save, field, t, h.ox, h.oy, h.b === 1 ? 1 : 0, whole(h.i) + 1);
     if (next) { f.rx = next.rx; f.ry = next.ry; h.i = next.i; h.in = next.in; h.door = next.door; delete f.x; delete f.y; delete f.place; return true; }
     delete h.in; delete h.door; h.i = -1;
   }
-  const b = h.b === 1 ? 1 : 0, site = homeSite(save, field, t, h.ox, h.oy, b, Number.isInteger(h.i) && h.i >= 0 ? h.i + 1 : 0, h.relaxed === true);
+  const b = h.b === 1 ? 1 : 0, site = homeSite(save, field, t, h.ox, h.oy, b, Number.isInteger(h.i) && h.i >= 0 ? h.i + 1 : 0, h.relaxed === true, land);
   if (!site) { delete f.home; return false; }
   f.rx = site.rx; f.ry = site.ry; h.i = site.i; if (site.relaxed) h.relaxed = true; delete f.x; delete f.y; delete f.place; return true;
 }
@@ -489,10 +536,10 @@ export function skinWaiting(save, ox, oy) { let best = null, bd = Infinity; for 
 // Makes the next hunted cache round (ox, oy) while a skin is unowned: deterministic from the seed and the count made. The record, or null.
 export function nextSkinHunt(save, ox, oy) {
   const R = save?.relicHunt?.skins; if (!plain(R) || !skinsLeft(save) || !rehomeOn(save)) return null; const t = whole(R.n), Hh = RELIC_LEADS.rehome;
-  let b = (hashSeed(`${save.seed}:${SK.key}:band:${t}`) % 1000) < Hh.farShare * 1000 ? 1 : 0, site = null;
+  let b = (hashSeed(`${save.seed}:${SK.key}:band:${t}`) % 1000) < Hh.farShare * 1000 ? 1 : 0, site = null; const land = landFor(save, ox, oy);
   if ((hashSeed(`${save.seed}:${SK.key}:annex:${t}`) % 1000) < Hh.annexShare * 1000) site = homeCrossing(save, SK.field, t, ox, oy, b) || (b === 1 ? homeCrossing(save, SK.field, t, ox, oy, (b = 0)) : null);
-  if (!site) site = homeSite(save, SK.field, t, ox, oy, b); if (!site && b === 1) site = homeSite(save, SK.field, t, ox, oy, (b = 0)); if (!site) return null;
-  const q = { t, rx: site.rx, ry: site.ry, state: "waiting", rarity: SK.rarity, home: { v: Hh.v, ox, oy, b, i: site.i, ...(site.relaxed ? { relaxed: true } : {}), ...(site.in ? { in: site.in, door: site.door } : {}), n: t, from: { rx: ox, ry: oy, i: 0 } } };
+  if (!site) site = homeSite(save, SK.field, t, ox, oy, b, 0, false, land); if (!site && b === 1) site = homeSite(save, SK.field, t, ox, oy, (b = 0), 0, false, land); if (!site) return null;
+  const q = { t, rx: site.rx, ry: site.ry, state: "waiting", rarity: SK.rarity, home: { v: Hh.v, ox, oy, b, i: site.i, ...(site.relaxed ? { relaxed: true } : {}), ...(site.in ? { in: site.in, door: site.door } : {}), ...(land ? { land: Hh.land.v } : {}), n: t, from: { rx: ox, ry: oy, i: 0 } } };
   R.finds.push(q); R.n = t + 1;
   if (R.finds.length > SK.max) { const k = R.finds.findIndex((p) => p.state === "opened" && !keptSkinHunt(p)); if (k >= 0) R.finds.splice(k, 1); } // an annex's opened cache is never dropped (relic-hunter.ts trimSkinHunts)
   return q;

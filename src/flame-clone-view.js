@@ -1,7 +1,7 @@
 // Pyromancer's fire clones, drawn (Tim, 2026-12-12: "the flame clones look bad"; then "take the Wayfarer's model exactly, the
 // same one the player is drawn with, then make it translucent and fiery"). Each clone is the Wayfarer herself, her own body as the
 // player is drawn, as living flame. It leaps along the clone's own arc (pyromancer.ts: rise, leap, slam, fade; counts, timing and
-// damage are pyromancer.js?v=r1357-b84d8f2c505d's and unchanged): a crouch-rise as it climbs out of the fire, the push-off, a tuck in the air with the
+// damage are pyromancer.js?v=r1360-0760413b76e1's and unchanged): a crouch-rise as it climbs out of the fire, the push-off, a tuck in the air with the
 // blade raised, the slam bringing it down as it lands with a white-hot flash, then it burns away into embers. flameClonePose
 // gives both views the same channels (crouch, tuck, raise, slam, flash, burn, wings).
 //
@@ -17,8 +17,8 @@
 // lit), its halo, two wings, the tongues and a few embers as drawImage and fillRect calls; no allocation (the pose is one shared
 // record). Low tier: no halo, tongues or embers. Reduced motion and safe mode: the flames hold still (no flicker, flapping or
 // rising embers); the leap itself is gameplay and still drawn.
-import { makeCanvas } from "./glimpse-paint.js?v=r1357-b84d8f2c505d";
-import { PLUNGE_AFTERIMAGE_VIEW, drawAfterimageBody } from "./brawler-spells.js?v=r1357-b84d8f2c505d";
+import { makeCanvas } from "./glimpse-paint.js?v=r1360-0760413b76e1";
+import { PLUNGE_AFTERIMAGE_VIEW, drawAfterimageBody } from "./brawler-spells.js?v=r1360-0760413b76e1";
 
 const f = Object.freeze;
 export const FLAME_CLONE_VIEW = f({

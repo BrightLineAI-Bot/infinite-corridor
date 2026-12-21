@@ -48,9 +48,9 @@
 //   fields kept. `unlocked`: a find has been taken, so the hammer drops as loot from then on (items.ts FOUND_LOOT).
 // Bounds: spears, afterimages, novas and flashes are fixed pools made once per Game and reused; runtime only (a reload, a new
 // area or a death clears them; the slam's wind-up is dropped too, as a whip's lingering lash is). No per-frame allocation.
-import { homePass } from "./relic-hunter.js?v=r1357-b84d8f2c505d"; // re-homing's pass-on (2026-12-21)
-import { hashSeed } from "./random.js?v=r1357-b84d8f2c505d";
-import { FIND_PLACE, reachableFindTile, settleFindSpot } from "./landscape.js?v=r1357-b84d8f2c505d"; // where a find may stand (reachable ground)
+import { homePass, registerFindObject, annexHome } from "./relic-hunter.js?v=r1360-0760413b76e1"; // re-homing's pass-on (2026-12-21)
+import { hashSeed } from "./random.js?v=r1360-0760413b76e1";
+import { FIND_PLACE, reachableFindTile, settleFindSpot } from "./landscape.js?v=r1360-0760413b76e1"; // where a find may stand (reachable ground)
 
 export const SKY_HAMMER = Object.freeze({
   name: "Sky Crash", key: "primary-sky-hammer", property: "star",
@@ -203,7 +203,7 @@ export function layTierFinds(map, save, field, F, tier, rx, ry, firstSeen) {
   const rec = chooseTierFinds(save, field, F, tier); if (!rec) return 0;
   let n = 0;
   for (const f of rec.finds) {
-    if (f.state === "none" || f.rx !== rx || f.ry !== ry) continue;
+    if (f.state === "none" || f.rx !== rx || f.ry !== ry || annexHome(f)) continue; // (2026-12-21) one kept in a crossing is laid there (treasure-annex.ts), never in the open
     if (!Number.isFinite(f.x)) {
       if (f.state !== "waiting") continue;
       const at = firstSeen && !map.settlement ? openSpot(map, save.seed, rx, ry, F, f.t) : null;
@@ -215,6 +215,9 @@ export function layTierFinds(map, save, field, F, tier, rx, ry, firstSeen) {
   }
   return n;
 }
+// (2026-12-21, follow-up) A tier's find may be kept as a treasure annex's prize (relic-hunter.ts RELIC_LEADS.rehome.annexShare): each
+// tier module registers how its object is made from its record, the same object it lays in the open; its own open takes it, once.
+export function registerTierFind(field, F) { registerFindObject(field, (q) => tierFindObject(F, q)); }
 // A line when a waiting find lies within F.scent sections of (rx, ry) but not in it; else null.
 export function tierFindScent(save, field, F, rx, ry) {
   const rec = save?.[field]; if (!plain(rec) || !Array.isArray(rec.finds)) return null;
@@ -236,6 +239,7 @@ export function openTierFind(save, field, F, o, make, store, said) {
 }
 
 // ---------------------------------------------------------------- the save and the item
+registerTierFind("skyHammer", SKY_HAMMER_FIND);
 export const ensureSkyHammer = (save) => ensureTierFinds(save, "skyHammer", SKY_HAMMER_FIND);
 // A found hammer (the tier-t find): an epic piece at the Wayfarer's level and `above`.
 export function skyHammerItem(save, t = 0) {

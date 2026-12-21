@@ -6,11 +6,11 @@
 // orange trim, Spindle's smooth seamed cone its sensor band, a ring of slit lights that turns, and its glowing tip. The claw's piston
 // rod telescopes (one bone, uniformly scaled between the hand and the claw) and its three talons open. The sentry is a small body in
 // the minion allowance. Meshes are built once per look and tier and cached; a frame writes only the bones. No allocation per frame.
-import { BRUISERS, isBruiserTurret } from "./bruisers.js?v=r1357-b84d8f2c505d";
-import { bruHeading } from "./bruiser-moves.js?v=r1357-b84d8f2c505d";
-import { bruiserJoints, bruPosture, BRU_BODY, BRU_JOINTS, BRUISER_PISTON, SPINDLE_POINTS } from "./bruiser-rig.js?v=r1357-b84d8f2c505d";
-import { BRUISER_ART } from "./bruiser-render.js?v=r1357-b84d8f2c505d";
-import { defineSkeleton, createPose, resetPose, setWorldAxes, resolveBone, writeSkin, meshBuilder, clamp01, kick, TIER_DETAIL } from "./close-view-beast-rig.js?v=r1357-b84d8f2c505d";
+import { BRUISERS, isBruiserTurret } from "./bruisers.js?v=r1360-0760413b76e1";
+import { bruHeading } from "./bruiser-moves.js?v=r1360-0760413b76e1";
+import { bruiserJoints, bruPosture, BRU_BODY, BRU_JOINTS, BRUISER_PISTON, SPINDLE_POINTS } from "./bruiser-rig.js?v=r1360-0760413b76e1";
+import { BRUISER_ART } from "./bruiser-render.js?v=r1360-0760413b76e1";
+import { defineSkeleton, createPose, resetPose, setWorldAxes, resolveBone, writeSkin, meshBuilder, clamp01, kick, TIER_DETAIL } from "./close-view-beast-rig.js?v=r1360-0760413b76e1";
 
 const hex = (s) => parseInt(s.slice(1), 16);
 const A = BRUISER_ART;

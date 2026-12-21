@@ -21,23 +21,23 @@
 // quest-places.ts questPlace may resolve and save a new place, so a quest's place is read as it stands (stepPlace); the Far Array
 // is read raw (far-array.ts ensureFarArray normalises in place); thread and Bells progress are read per set (threads.ts
 // arcanaProgress normalises save.lore.surveyor). A test deep-compares the save before and after.
-import { APERTURE_BANDS, apertureBand, skillRank, APERTURE_SKILLS, weaponKey, toolKey } from "./items.js?v=r1357-b84d8f2c505d";
-import { regionalThreat } from "./world.js?v=r1357-b84d8f2c505d";
-import { tierCap, listenerKills, apertureCeiling, STAGES } from "./stages.js?v=r1357-b84d8f2c505d";
-import { exploring, progressionKept, modeInfo, progressionMode } from "./journey-start.js?v=r1357-b84d8f2c505d";
-import { PROGRESSION_ROWS, ROW_BY_ID, ROW_ALIASES, GROUPS, progressionState, gateV1 } from "./progression.js?v=r1357-b84d8f2c505d";
-import { BRANCHES, BRANCH_IDS, ALT_PASSIVES, ALT_UNLOCK_TIER, altUnlocked, hasNode } from "./constellation.js?v=r1357-b84d8f2c505d";
-import { latticeOpen, TRANSIT_LATTICE } from "./transit-lattice.js?v=r1357-b84d8f2c505d";
-import { AWAKENED_ARTS } from "./weapon-arts.js?v=r1357-b84d8f2c505d";
-import { ARCANA_UNLOCKS } from "./lore.js?v=r1357-b84d8f2c505d";
-import { THREADS, ARCANA_SETS, arcanaWhere, threadFound } from "./threads.js?v=r1357-b84d8f2c505d";
-import { RELAY_TARGET } from "./relay-network.js?v=r1357-b84d8f2c505d";
-import { relaysAwayOf } from "./far-array.js?v=r1357-b84d8f2c505d";
-import { rescueGuidance } from "./hatchling.js?v=r1357-b84d8f2c505d";
-import { compassChoiceIs } from "./types.js?v=r1357-b84d8f2c505d";
-import { robotHeld } from "./crater-gate.js?v=r1357-b84d8f2c505d";
-import { WORLD_ROUTE_OF, MILESTONES, MILESTONE_FOR, RELIQUARY, worldWithheld, earnedWorld, featCount, milestoneLine } from "./world-routes.js?v=r1357-b84d8f2c505d";
-import { QUESTS, QUEST_IDS, QUEST_FOR, THREAD_REWARDS, SEEDED_REWARDS, SEEDED_IDS, STORY_ROUTE_OF, STORY_SEEN, VISCERA_SHOP, seededPick, questOpen, questStep, questState, stepCount, stepDone, stepPlace, questFollowId, storyWithheld, boughtRumour } from "./quests.js?v=r1357-b84d8f2c505d";
+import { APERTURE_BANDS, apertureBand, skillRank, APERTURE_SKILLS, weaponKey, toolKey } from "./items.js?v=r1360-0760413b76e1";
+import { regionalThreat } from "./world.js?v=r1360-0760413b76e1";
+import { tierCap, listenerKills, apertureCeiling, STAGES } from "./stages.js?v=r1360-0760413b76e1";
+import { exploring, progressionKept, modeInfo, progressionMode } from "./journey-start.js?v=r1360-0760413b76e1";
+import { PROGRESSION_ROWS, ROW_BY_ID, ROW_ALIASES, GROUPS, progressionState, gateV1 } from "./progression.js?v=r1360-0760413b76e1";
+import { BRANCHES, BRANCH_IDS, ALT_PASSIVES, ALT_UNLOCK_TIER, altUnlocked, hasNode } from "./constellation.js?v=r1360-0760413b76e1";
+import { latticeOpen, TRANSIT_LATTICE } from "./transit-lattice.js?v=r1360-0760413b76e1";
+import { AWAKENED_ARTS } from "./weapon-arts.js?v=r1360-0760413b76e1";
+import { ARCANA_UNLOCKS } from "./lore.js?v=r1360-0760413b76e1";
+import { THREADS, ARCANA_SETS, arcanaWhere, threadFound } from "./threads.js?v=r1360-0760413b76e1";
+import { RELAY_TARGET } from "./relay-network.js?v=r1360-0760413b76e1";
+import { relaysAwayOf } from "./far-array.js?v=r1360-0760413b76e1";
+import { rescueGuidance } from "./hatchling.js?v=r1360-0760413b76e1";
+import { compassChoiceIs } from "./types.js?v=r1360-0760413b76e1";
+import { robotHeld } from "./crater-gate.js?v=r1360-0760413b76e1";
+import { WORLD_ROUTE_OF, MILESTONES, MILESTONE_FOR, RELIQUARY, worldWithheld, earnedWorld, featCount, milestoneLine } from "./world-routes.js?v=r1360-0760413b76e1";
+import { QUESTS, QUEST_IDS, QUEST_FOR, THREAD_REWARDS, SEEDED_REWARDS, SEEDED_IDS, STORY_ROUTE_OF, STORY_SEEN, VISCERA_SHOP, seededPick, questOpen, questStep, questState, stepCount, stepDone, stepPlace, questFollowId, storyWithheld, boughtRumour } from "./quests.js?v=r1360-0760413b76e1";
 
 // ---------------------------------------------------------------- data
 export const PATHS = Object.freeze({

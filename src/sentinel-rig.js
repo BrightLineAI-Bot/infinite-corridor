@@ -54,8 +54,8 @@
 // Bounds: fixed pools made once per Game (game.sentinel) and reused: `cannon.pool` pulses, `EDGE.pool` slashes (each with
 // `EDGE.hits` foe slots), `BROIL.eruptions` picks, `BROIL.flashes` eruption flashes, `cannon.flashes` burst flashes. Nothing is
 // allocated per frame apart from Close View's capture closures; everything runs on the update's dt (pause and background stop it).
-import { circleTouchesSector } from "./melee-swing.js?v=r1357-b84d8f2c505d";
-import { ensureTierFinds, layTierFinds, tierFindScent, openTierFind, chooseTierFinds } from "./sky-hammer.js?v=r1357-b84d8f2c505d"; // the tiered finds (one at every Infinite tier), shared with the Sky Crash and the Storm Winder
+import { circleTouchesSector } from "./melee-swing.js?v=r1360-0760413b76e1";
+import { registerTierFind, ensureTierFinds, layTierFinds, tierFindScent, openTierFind, chooseTierFinds } from "./sky-hammer.js?v=r1360-0760413b76e1"; // the tiered finds (one at every Infinite tier), shared with the Sky Crash and the Storm Winder
 
 export const SENTINEL_RIG = Object.freeze({
   name: "Sentinel Rig", key: "primary-sentinel-rig", property: "rig",
@@ -524,3 +524,4 @@ export function drawSentinelHarness(ctx, o, s, now = 0) {
   else { ctx.strokeStyle = C.harness; ctx.lineWidth = Math.max(1, s * .03); ctx.strokeRect(cx - s * .14, cy - s * .18, s * .28, s * .26); }
   ctx.restore();
 }
+registerTierFind("sentinelRig", SENTINEL_FIND); // (2026-12-21) a treasure annex may keep this tier's find (sky-hammer.ts registerTierFind)

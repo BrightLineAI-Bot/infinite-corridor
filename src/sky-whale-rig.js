@@ -3,7 +3,7 @@
 // yaw (its heading), pitch (+ nose down), roll (its bank plus a sag's list), the tail stock's slight sway behind the bay, the rudder's
 // angle, and its altitude. sky-whale-render.ts projects these points for the Standard View; close-view-beast-
 // sky-whale.ts lays its bones on them. Pure; scratch objects are reused (no allocation per frame).
-import { whaleHeading } from "./sky-whale-moves.js?v=r1357-b84d8f2c505d";
+import { whaleHeading } from "./sky-whale-moves.js?v=r1360-0760413b76e1";
 
 // Its form (Tim, 2026-12-18): a long airship hull that is also a whale. The BODY: sections tail to nose, [f, half width, half height,
 // centre height]. A long, near-cylindrical hull (its sides run flat and level for most of its length), a rounded bullet nose where every

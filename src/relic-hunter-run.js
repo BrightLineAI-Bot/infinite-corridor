@@ -3,34 +3,36 @@
 // the update loop, huntRelic for the "Let's hunt for it" card. Runtime lives on the Game (game.relicHunt: relic-hunter.ts
 // relicHunterState, never saved; game.relicOffer: the card's offer); what must survive a reload is in save.relicHunt (the lock,
 // perched, level and experience, the drought and the lead history).
-import { recordRumour, liveRumours, rumourZone } from "./leads.js?v=r1357-b84d8f2c505d";
-import { ensureLeads } from "./journey-start.js?v=r1357-b84d8f2c505d";
-import { setCompassChoice, compassChoiceIs } from "./types.js?v=r1357-b84d8f2c505d";
-import { ANNEX_TREASURE, treasuredItem, annexEligible } from "./treasure-annex.js?v=r1357-b84d8f2c505d";
-import { nextFromPool, grantWorld } from "./world-finds.js?v=r1357-b84d8f2c505d";
-import { ownedV0 } from "./progression.js?v=r1357-b84d8f2c505d";
-import { whipItem } from "./drivers-whip.js?v=r1357-b84d8f2c505d";
-import { minesItem } from "./plague-mines.js?v=r1357-b84d8f2c505d";
-import { nunchakuItem } from "./tool-nunchaku.js?v=r1357-b84d8f2c505d";
-import { gourdItem } from "./benders-gourd.js?v=r1357-b84d8f2c505d";
-import { skyHammerItem } from "./sky-hammer.js?v=r1357-b84d8f2c505d";
-import { stormWinderItem } from "./storm-winder.js?v=r1357-b84d8f2c505d";
-import { asceticItem } from "./ascetic-headdress.js?v=r1357-b84d8f2c505d";
-import { sentinelItem } from "./sentinel-rig.js?v=r1357-b84d8f2c505d";
-import { zipItem } from "./zipcaster.js?v=r1357-b84d8f2c505d";
-import { atlasItem } from "./atlas-stone.js?v=r1357-b84d8f2c505d";
-import { cloudItem } from "./cloudfront.js?v=r1357-b84d8f2c505d";
-import { greatbowItem } from "./greatbow-find.js?v=r1357-b84d8f2c505d";
-import { compassItem } from "./architects-compass-find.js?v=r1357-b84d8f2c505d"; // the Architect's Compass (2026-12-12)
-import { installRegionHooks, TRIANGULATION, REGION_WORDS, REGION_CACHE, regionRecord, regionFill, regionKill, regionEntered, regionLeadFire, regionMayTry, layRegionSites, openRegionCache, familyAt, notableFoe, familyOrder, rehomeFind, rehomeChoice, laySkinHunts, nextSkinHunt, skinWaiting, skinsLeft } from "./region-leads.js?v=r1357-b84d8f2c505d";
-import { COSMETICS, ownsSkin } from "./cosmetics.js?v=r1357-b84d8f2c505d"; // Region Leads (2026-12-11)
-import { apertureTier, crossingRolled, CROSSING_ROLLS, dungeonId } from "./world.js?v=r1357-b84d8f2c505d";
-import { rng, hashSeed } from "./random.js?v=r1357-b84d8f2c505d";
-import { mapWidth } from "./tool-kit.js?v=r1357-b84d8f2c505d";
-import { RELIC_HUNTER, RELIC_LEADS, ensureRelicHunt, relicFindsTick, relicLeadDue, relicLeadTold, relicLeadPlace, relicHunterState, senseRelic, hunterGain, hunterLearn, hunterStats, huntLock, huntRelease, revalidateLock, lockFor, relicSide, bandWord, findRecord, setFocus, wayWords, siteName, rehomeOn, laidFind, annexHome, homePass, crossingUntouched, eachSite, chooseFocus, RELIC_WORDS } from "./relic-hunter.js?v=r1357-b84d8f2c505d";
-import { LETHAL_KINDS, DEEP_WATER, sideWalled, wallSidesOf } from "./landscape.js?v=r1357-b84d8f2c505d";
-import { canSwim } from "./water-traversal.js?v=r1357-b84d8f2c505d";
-import { aboard } from "./boats.js?v=r1357-b84d8f2c505d";
+import { recordRumour, liveRumours, rumourZone } from "./leads.js?v=r1360-0760413b76e1";
+import { ensureLeads } from "./journey-start.js?v=r1360-0760413b76e1";
+import { setCompassChoice, compassChoiceIs } from "./types.js?v=r1360-0760413b76e1";
+import { ANNEX_TREASURE, treasuredItem, annexEligible } from "./treasure-annex.js?v=r1360-0760413b76e1";
+import { nextFromPool, grantWorld } from "./world-finds.js?v=r1360-0760413b76e1";
+import { ownedV0 } from "./progression.js?v=r1360-0760413b76e1";
+import { whipItem } from "./drivers-whip.js?v=r1360-0760413b76e1";
+import { minesItem } from "./plague-mines.js?v=r1360-0760413b76e1";
+import { nunchakuItem } from "./tool-nunchaku.js?v=r1360-0760413b76e1";
+import { gourdItem } from "./benders-gourd.js?v=r1360-0760413b76e1";
+import { skyHammerItem } from "./sky-hammer.js?v=r1360-0760413b76e1";
+import { stormWinderItem } from "./storm-winder.js?v=r1360-0760413b76e1";
+import { asceticItem } from "./ascetic-headdress.js?v=r1360-0760413b76e1";
+import { sentinelItem } from "./sentinel-rig.js?v=r1360-0760413b76e1";
+import { zipItem } from "./zipcaster.js?v=r1360-0760413b76e1";
+import { atlasItem } from "./atlas-stone.js?v=r1360-0760413b76e1";
+import { cloudItem } from "./cloudfront.js?v=r1360-0760413b76e1";
+import { greatbowItem } from "./greatbow-find.js?v=r1360-0760413b76e1";
+import { compassItem } from "./architects-compass-find.js?v=r1360-0760413b76e1"; // the Architect's Compass (2026-12-12)
+import { installRegionHooks, TRIANGULATION, REGION_WORDS, REGION_CACHE, regionRecord, regionFill, regionKill, regionEntered, regionLeadFire, regionMayTry, layRegionSites, openRegionCache, familyAt, notableFoe, familyOrder, rehomeFind, rehomeChoice, laySkinHunts, nextSkinHunt, skinWaiting, skinsLeft } from "./region-leads.js?v=r1360-0760413b76e1";
+import { COSMETICS, ownsSkin } from "./cosmetics.js?v=r1360-0760413b76e1"; // Region Leads (2026-12-11)
+import { apertureTier, crossingRolled, CROSSING_ROLLS, dungeonId } from "./world.js?v=r1360-0760413b76e1";
+import { rng, hashSeed } from "./random.js?v=r1360-0760413b76e1";
+import { mapWidth } from "./tool-kit.js?v=r1360-0760413b76e1";
+import { RELIC_HUNTER, RELIC_LEADS, installRehome, ensureRelicHunt, relicFindsTick, relicLeadDue, relicLeadTold, relicLeadPlace, relicHunterState, senseRelic, hunterGain, hunterLearn, hunterStats, huntLock, huntRelease, revalidateLock, lockFor, relicSide, bandWord, findRecord, setFocus, wayWords, siteName, rehomeOn, laidFind, annexHome, homePass, crossingUntouched, eachSite, chooseFocus, RELIC_WORDS } from "./relic-hunter.js?v=r1360-0760413b76e1";
+import { LETHAL_KINDS, DEEP_WATER, sideWalled, wallSidesOf } from "./landscape.js?v=r1360-0760413b76e1";
+import { canSwim } from "./water-traversal.js?v=r1360-0760413b76e1";
+import { aboard } from "./boats.js?v=r1360-0760413b76e1";
+import { PENTAGON, pentagonPlan, regionAt, pentagonLinkKey } from "./pentagon.js?v=r1360-0760413b76e1"; // a Pentagon's relics (RELIC_LEADS.pent)
+import { PAIR_LEADS } from "./injector-find.js?v=r1360-0760413b76e1"; import { MIND_LEADS } from "./skull-clamp-find.js?v=r1360-0760413b76e1"; // the pair leads' own words (followLeads)
 
 // The rewards a lead's cache may hold (region-leads.ts): handed over once, here, where the heavy modules are already loaded.
 installRegionHooks({ crossing: crossingAt, skinsLeft: (save) => COSMETICS.some((c) => !ownsSkin(save, c.id)), ANNEX_TREASURE, treasuredItem, nextFromPool, grantWorld, ownedV0, copy: { driversWhip: whipItem, plagueMines: minesItem, nunchaku: nunchakuItem, bendersGourd: gourdItem, skyHammer: skyHammerItem, stormWinder: stormWinderItem, asceticHeaddress: asceticItem, sentinelRig: sentinelItem, zipcaster: zipItem, atlasStone: atlasItem, cloudfront: cloudItem, greatbow: greatbowItem, architectsCompass: compassItem } });
@@ -81,7 +83,7 @@ export function relicAreaLoaded(game, area) {
   if (S.mode === "lead" && !sp.perched && Number.isFinite(S.bear) && Array.isArray(S.gl)) { stationCarry(S); if (p) { S.x = p.x + Math.cos(S.bear) * S.rad; S.y = p.y + Math.sin(S.bear) * S.rad; } }
   else { S.target = null; S.mode = sp.perched ? "perch" : "lead"; S.hop = 0; stationReset(S); if (p) { S.x = p.x; S.y = p.y; } }
   const fresh = game._relicNew === true, first = game._relicFirstSeen === true; game._relicNew = false; game._relicFirstSeen = false;
-  if (area === "dungeon") { relicEntered(game); return tryRegionLead(game); }
+  if (area === "dungeon") { relicEntered(game); pentTickAll(save); return tryRegionLead(game); }
   if (area !== "overworld") return null;
   // Region Leads (Tim, 2026-12-11): the spider comes from Sela's first errand (quests.ts "relic-hunter"); the first relic opened
   // still wakes it, as before, on a journey that never ran the errand.
@@ -89,6 +91,7 @@ export function relicAreaLoaded(game, area) {
   if (fresh) relicExplore(game, "section", familyAt(save, game.rx, game.ry));
   annexDoorCheck(game);
   layRegionSites(game.map, save, game.rx, game.ry, first); laySkinHunts(game.map, save, game.rx, game.ry, first); // and a hunted Wardrobe cache (RELIC_LEADS.skins) // a lead's cache, the section's last object, on ground first seen
+  pentTickAll(save); layPentLeads(game); // a Pentagon's relics: a hall now complete is spent; a Pentagon seen within reach with relics unread gets its record
   followLeads(game); refreshLead(game); if (rehomeLive(game)) followLeads(game); // a stale lead turns first to a relic already near her; else its find, never laid, comes to her
   const tier = apertureTier(save.perception?.aperture || 0), reach = rehomeOn(save) ? RELIC_LEADS.rehome.reach : 0, ask = () => relicLeadDue(save, game.rx, game.ry, tier, liveRumours(save).some((r) => r.kind === "relic"), game.reliquaryArea?.(area) || "", { drought: false, reach }); // trackers first; the drought is the gauge's now
   let lead = ask();
@@ -117,11 +120,18 @@ function pairLeadPlace(save, r) {
   const field = PAIR_RECORDS[r?.kind]?.[r.field], q = field ? findRecord(save, field, -1) : null;
   return q?.state === "waiting" && Number.isInteger(q.rx) && Number.isInteger(q.ry) ? { rx: q.rx, ry: q.ry } : null;
 }
+// A pair lead's words for its partner's place now, from where she stands (the module's own line), or null.
+const PAIR_WORDS = Object.freeze({ bladePair: PAIR_LEADS, mindPair: MIND_LEADS });
+function pairWords(r, at, game) {
+  const P = PAIR_WORDS[r.kind]?.[r.field]; if (typeof P?.line !== "function") return null;
+  const dx = at.rx - game.rx, dy = at.ry - game.ry; return P.line(wayWords(dx, dy), Math.max(Math.abs(dx), Math.abs(dy)));
+}
 function followLeads(game) {
   const save = game.save, live = liveRumours(save).filter((r) => r.kind === "relic" || Object.hasOwn(PAIR_RECORDS, r.kind));
   for (const r of live) {
     const at = r.kind === "relic" ? relicLeadPlace(save, r) : pairLeadPlace(save, r); if (!at || (at.rx === r.rx && at.ry === r.ry)) continue;
-    const pinned = compassChoiceIs(save.guidance, { pin: { rx: r.rx, ry: r.ry, name: r.name } }), { rumour } = recordRumour(save, { ...r, rx: at.rx, ry: at.ry }, r.by || "relic-hunter", r.at);
+    const words = r.kind === "relic" ? null : pairWords(r, at, game); // (2026-12-21, follow-up) a pair's lead tells the way and distance to where its partner lies now
+    const pinned = compassChoiceIs(save.guidance, { pin: { rx: r.rx, ry: r.ry, name: r.name } }), { rumour } = recordRumour(save, { ...r, rx: at.rx, ry: at.ry, ...(words ? { text: words } : {}) }, r.by || "relic-hunter", r.at);
     if (pinned) setCompassChoice(save, { pin: pinFor(save, rumour) });
   }
   const pin = save.guidance?.pin; if (pin?.name === RELIC_LEADS.name && !liveRumours(save).some((r) => r.kind === "relic" && r.rx === pin.rx && r.ry === pin.ry)) setCompassChoice(save, {});
@@ -252,9 +262,11 @@ export function relicPickList(game, max = 40) {
   const tier = apertureTier(save.perception?.aperture || 0), reach = RELIC_LEADS.rehome.reach, here = game.questSection?.() || { rx: game.rx, ry: game.ry }, rows = [], fo = sp.lock || sp.focus;
   eachSite(save, (field, t, site, rx, ry, x, y, name, cls) => {
     if (field === RELIC_HUNTER.significant.skins) return; // a skin's cache is the spider's to sense, not a hunt to choose
-    const d = Math.max(Math.abs(rx - here.rx), Math.abs(ry - here.ry)); if (t >= 0 && field !== REGION_CACHE.field && field !== SKINS.field && t !== tier && d > reach) return;
+    const d = Math.max(Math.abs(rx - here.rx), Math.abs(ry - here.ry)); if (t >= 0 && field !== REGION_CACHE.field && field !== SKINS.field && field !== PENT.field && t !== tier && d > reach) return;
     const id = site ? `${field}:${site}` : `find:${field}:${t}`;
-    rows.push({ id, field, t, site, rx, ry, name: field === REGION_CACHE.field ? REGION_CACHE.site : name, cls, d, way: wayWords(rx - here.rx, ry - here.ry), hunting: fo?.id === id });
+    // (2026-12-21, follow-up) a relic already laid on ground she has seen, beyond reach: it stays where it lies; the row says so (information only)
+    const q = site ? null : findRecord(save, field, t), far = !!q && laidFind(q) && d > reach;
+    rows.push({ id, field, t, site, rx, ry, name: field === REGION_CACHE.field ? REGION_CACHE.site : name, cls, d, way: wayWords(rx - here.rx, ry - here.ry), hunting: fo?.id === id, ...(far ? { far: true, warn: RELIC_WORDS.farRow(d) } : {}) });
   });
   rows.sort((a, b) => a.d - b.d || (a.id < b.id ? -1 : 1));
   // a skin to hunt while any is unowned (RELIC_LEADS.skins): the next hunted cache, made when it is chosen
@@ -285,7 +297,7 @@ export function pickRelicHunt(game, id) {
   if (!(g?.pin || g?.follow || g?.pick) || (pinnedOld && !g?.follow && !g?.pick)) setCompassChoice(save, { pin: pinFor(save, rumour) }); // a quest the compass follows keeps it
   game.relicOffer = null; const S = relicRuntime(game); S.timer = 0;
   if (moved) followLeads(game); // a pair's lead to the find just re-homed follows it now
-  return { ok: true, message: (game.message = lead.text), lead: rumour };
+  return { ok: true, message: (game.message = row.far ? `${lead.text} ${RELIC_WORDS.farPick(row.d)}` : lead.text), lead: rumour, ...(row.far ? { far: true } : {}) };
 }
 
 // ---------------------------------------------------------------- every frame (a look every RELIC_HUNTER.every s)
@@ -611,6 +623,7 @@ function look(game, save, sp, S, p, fv, now) {
     if (taken) say(game, RELIC_HUNTER.text.found, `${L.name} · the Relic Hunter climbs back to your shoulder`); else game.message ||= RELIC_HUNTER.text.lost;
   }
   if (r.taken) say(game, RELIC_HUNTER.text.found, r.taken.name); // its focus taken: the next is chosen at once (the turn's line below)
+  if (S.target && S.annexWall) eyeHint(game, save, sp, S, p, now);
   if (S.target) { S.tx = S.target.x; S.ty = S.target.y; wayField(S, game.map, W, game); if ((S.shut || (S.deadFor === S.target.id && S.deadN >= P.deadSay)) && S.shutSaid !== S.target.id && !WAY.water) { S.shutSaid = S.target.id; game.message = RELIC_HUNTER.focus.water(S.target.name); } } // shut in, or many dead ends round it: across water, most likely
   if (game.relicOffer && game.relicOffer.at == null) game.relicOffer.at = now; // a lead's card made as an area loaded: its time starts at the first look
   if (game.relicOffer && now - game.relicOffer.at > RELIC_HUNTER.notice.gap * 2000) game.relicOffer = null;
@@ -644,6 +657,15 @@ function nearbyLine(game, save, sp, S, now) {
   game.message = RELIC_HUNTER.focus.nearbyText(hint, focus.name); S.glow = 1;
   game.relicOffer = { lock: lock || lockFor(e, game.areaStateId()), name: e.name, another: true, title: RELIC_HUNTER.text.another, detail: hint, button: RELIC_HUNTER.text.switchTo, at: now, quiet: true };
 }
+// (2026-12-21, follow-up) her hunt's annex lies behind an eye wall, and she has come to it: one line in the spider's voice, once a
+// wall (spider.walls, bounded), throttled (RELIC_HUNTER.eyeHint.gap seconds of play, S.eyeAt), never over a fight.
+function eyeHint(game, save, sp, S, p, now) {
+  const E = RELIC_HUNTER.eyeHint, id = S.annexWall; if (!id || Math.hypot(S.target.x - p.x, S.target.y - p.y) > E.near || fighting(game)) return false;
+  if (Array.isArray(sp.walls) && sp.walls.includes(id)) return false;
+  const t = Number(save.playSeconds) || 0; if (Number.isFinite(S.eyeAt) && t - S.eyeAt < E.gap) return false;
+  (sp.walls ||= []).push(id.slice(0, RELIC_HUNTER.focus.idText)); if (sp.walls.length > E.kept) sp.walls.splice(0, sp.walls.length - E.kept); S.eyeAt = t;
+  game.message = E.text; S.glow = 1; return true;
+}
 const SIDE = { rel: 0, side: "ahead", ux: 0, uy: -1 };
 const unsee = (S, id) => { for (const list of [S.seen, S.seenFinds]) { const i = list.indexOf(id); if (i >= 0) list.splice(i, 1); } };
 
@@ -665,4 +687,92 @@ export function openRegionCacheHere(game, o) {
   const r = openRegionCache(game.save, o, (item) => game.storeFoundGear(item));
   game.message = r.message; if (r.first) followLeads(game); // the lead is spent: a compass pinned on it is let go
   return r;
+}
+
+// ---------------------------------------------------------------- a Pentagon's relics (RELIC_LEADS.pent; 2026-12-21, follow-up)
+// One record a Pentagon she has seen within `reach` that still has unread relics (save.relicHunt.pent, additive). The spider leads
+// to its door; in its courts, to a door into the rings on the way to a chamber with a relic unread; in a chamber, nothing while
+// that floor still has one (she finds it herself; the spider's own sense of the area's relics is as before), else the stairs, a
+// door or an opened link end on the way to the nearest such floor. Spent when the hall's count is complete. Everything is read
+// from the Pentagon's plan (pentagon.ts pentagonPlan, pure and memoised) and its base floor's history; nothing is generated.
+const PENT = RELIC_LEADS.pent;
+const pentHistory = (save, base) => save?.consequences?.dungeons?.[`${base}:f1`] || null;
+const chamberOf = (base, n) => `${base}:f${n + 1}`;
+// The relics of the hall (their indices, pentagon.ts: one in seven chambers; a sealed chamber's own from version 5), and which
+// chamber holds each. Memoised by base (a few plans).
+const PENT_RELICS = new Map();
+function hallRelics(plan) {
+  let m = PENT_RELICS.get(plan.base); if (m) return m; m = new Map();
+  for (const q of plan.nodes) { if (q.relic !== undefined) m.set(q.relic, q.id); if (q.kind === "sealed" && q.sealedVault !== undefined && plan.V >= 5) m.set(PENTAGON.relics.length + q.sealedVault, q.id); }
+  if (PENT_RELICS.size >= 8) PENT_RELICS.clear(); PENT_RELICS.set(plan.base, m); return m;
+}
+const unreadIn = (save, q, plan) => { const H = pentHistory(save, q.base), read = new Set(H?.pentRelics || []), gone = new Set(q.gone || []), out = new Set(); for (const [k, id] of hallRelics(plan)) if (!read.has(k) && !gone.has(k)) out.add(id); return out; };
+// Spends a record whose hall is complete. True when it was spent now.
+function pentTick(save, q, plan = pentagonPlan(save.seed, q.cx, q.cy, q.V)) { if (q.state !== "waiting" || plan.base !== q.base || unreadIn(save, q, plan).size) return false; q.state = "opened"; return true; }
+export function pentTickAll(save) { const R = save?.relicHunt?.pent; if (!Array.isArray(R?.finds)) return 0; let n = 0; for (const q of R.finds) if (q.state === "waiting" && pentTick(save, q)) n++; return n; }
+// The way from `from` (a chamber's id, or a place: land, c0..c4, central) to the nearest chamber with a relic unread, over the
+// plan's doors (fallen, sigil, secret and shortcut doors cost more: open ways first; an opened link end as an open door). The first
+// step { to, edge? world? }, or null. Small: a Pentagon has a few dozen chambers and places; runs at a look, never per frame.
+function pentRoute(save, plan, q, from, want) {
+  if (!want.size) return null; const H = pentHistory(save, q.base), opened = new Set(H?.labOpen || []), adj = new Map();
+  const link = (a, b, w, via) => { (adj.get(a) || adj.set(a, []).get(a)).push({ to: b, w, via }); (adj.get(b) || adj.set(b, []).get(b)).push({ to: a, w, via }); };
+  for (const e of plan.edges) if (!e.cut) link(e.a, e.b, e.sigil || e.shortcut || e.secret ? 4 : 1, { edge: e });
+  for (const w of plan.world) if (!w.balcony) link(w.node, w.place, w.exterior && !opened.has(w.exterior) ? 4 : 1, { world: w });
+  for (const L of plan.links || []) if (opened.has(pentagonLinkKey(L.id))) link(L.near, L.deep, 1, { link: L });
+  const dist = new Map([[from, 0]]), first = new Map(), done = new Set();
+  for (;;) { let v = null, bd = Infinity; for (const [k, d] of dist) if (!done.has(k) && d < bd) { bd = d; v = k; } if (v === null) return null; done.add(v);
+    if (want.has(v) && v !== from) return first.get(v);
+    for (const n of adj.get(v) || []) { const d = bd + n.w; if (d < (dist.get(n.to) ?? Infinity)) { dist.set(n.to, d); first.set(n.to, v === from ? { to: n.to, ...n.via } : first.get(v)); } } }
+}
+// The hook relic-hunter.ts findTarget asks (installRehome `pent`): { rx, ry, x, y } (a section and its tile), or null: in a chamber,
+// nothing to point at (a relic unread on this floor, or no way on); in the open world, the record's own door.
+function pentStep(save, map, area, q, rx, ry, px, py) {
+  const plan = pentagonPlan(save.seed, q.cx, q.cy, q.V); if (plan.base !== q.base) return null;
+  if (pentTick(save, q, plan)) return null; // complete now: the next look sees it spent
+  let want = unreadIn(save, q, plan);
+  if (area === "overworld") {
+    if (map?.pentagon?.base !== q.base) return null; // outside it: the record's door
+    const gx = (rx - q.cx + 1) * 32 + Math.floor(px), gy = (ry - q.cy + 1) * 32 + Math.floor(py + .3), R = regionAt(gx, gy), place = R.kind === "court" ? `c${R.face}` : R.kind === "central" ? "central" : "land";
+    if (place === "land") return null;
+    const st = pentRoute(save, plan, q, place, want), w = st?.world; if (!w?.out) return null; // a court's door into the rings on the way
+    return { rx: q.cx - 1 + Math.floor(w.out.gx / 32), ry: q.cy - 1 + Math.floor(w.out.gy / 32), x: ((w.out.gx % 32) + 32) % 32, y: ((w.out.gy % 32) + 32) % 32 };
+  }
+  const B = map?.building; if (!B?.pentagon || B.base !== q.base || !Number.isInteger(B.node) || B.node < 0) return null; const node = plan.nodes[B.node]; if (!node) return null;
+  if (want.has(node.id)) { // a relic of this floor unread: she finds it herself; one its chamber had no room to lay is let go
+    const objs = map.objects || [], lost = []; for (const [k, id] of hallRelics(plan)) if (id === node.id && !(pentHistory(save, q.base)?.pentRelics || []).includes(k) && !(q.gone || []).includes(k) && !objs.some((o) => o.kind === "pentRelic" && o.relic === k)) lost.push(k);
+    if (!lost.length) return null; q.gone = [...(q.gone || []), ...lost]; if (pentTick(save, q, plan)) return null; want = unreadIn(save, q, plan); if (want.has(node.id)) return null;
+  }
+  const st = pentRoute(save, plan, q, node.id, want); if (!st) return null;
+  let o = null; const objs = map.objects || [];
+  if (st.world) o = objs.find((p) => p.kind === "exit" && p.id === `building-exit-${st.world.key}`);
+  else if (st.link) o = objs.find((p) => p.kind === "pentShortcut" && p.link === st.link.id);
+  else { const to = chamberOf(q.base, plan.nodes.find((n) => n.id === st.to)?.n ?? -1); o = objs.find((p) => p.kind === "buildingStair" && p.toId === to && !p.counterpartId); }
+  return o && Number.isFinite(o.x) ? { rx, ry, x: o.x, y: o.y } : null;
+}
+installRehome({ pent: pentStep });
+// A record for each Pentagon she has seen (a section of it explored) within `reach` that has a relic unread and no record yet; at
+// most `max` waiting. Its door: the land gate or open side door nearest her now (kept on the record, so a reload leads the same way).
+// Bounded: the Pentagon grid's centres within reach (PENTAGON.every apart), each a hash first.
+// Centres found to hold no Pentagon (or one already complete), this session: never tested again (runtime only, bounded).
+const PENT_NO = new Set(), pentNo = (k) => { if (PENT_NO.size >= 256) PENT_NO.clear(); PENT_NO.add(k); };
+export function layPentLeads(game) {
+  const save = game.save; if (!save?.relicHunt?.spider?.owned || game.area !== "overworld" || typeof game.pentagonHere !== "function") return 0;
+  const E = PENTAGON.every, cx0 = Math.round(game.rx / E) * E, cy0 = Math.round(game.ry / E) * E, k = Math.ceil(PENT.reach / E); let made = 0, asked = 0;
+  const R = save.relicHunt.pent, have = Array.isArray(R?.finds) ? R.finds : [], waitingN = have.filter((q) => q.state === "waiting").length;
+  if (waitingN >= PENT.max) return 0;
+  for (let j = -k; j <= k; j++) for (let i = -k; i <= k; i++) {
+    const cx = cx0 + i * E, cy = cy0 + j * E; if (Math.max(Math.abs(cx - game.rx), Math.abs(cy - game.ry)) > PENT.reach || have.some((q) => q.cx === cx && q.cy === cy)) continue;
+    if ((hashSeed(`${save.seed}:pentagon:v1:${cx}:${cy}`) % 1000) / 1000 >= PENTAGON.chance) continue;
+    let seen = false; for (let dy = -1; dy <= 1 && !seen; dy++) for (let dx = -1; dx <= 1; dx++) if (save.explored?.[`${cx + dx},${cy + dy}`]) { seen = true; break; }
+    const ck = `${save.seed}|${cx},${cy}`; if (!seen || PENT_NO.has(ck)) continue; if (++asked > PENT.hard) return made; // at most `hard` Pentagon tests a load (each a few ms the first time)
+    if (!game.pentagonHere(cx, cy)) { pentNo(ck); continue; }
+    const V = game.pentagonVersion(cx, cy), plan = pentagonPlan(save.seed, cx, cy, V), rec = { t: 0, cx, cy, V, base: plan.base, state: "waiting" };
+    if (!unreadIn(save, rec, plan).size) { pentNo(ck); continue; }
+    let best = null, bd = Infinity; for (const w of plan.world) if (w.place === "land" && !w.toGate && !w.balcony && !w.exterior && w.out) { const rx = cx - 1 + Math.floor(w.out.gx / 32), ry = cy - 1 + Math.floor(w.out.gy / 32), d = Math.max(Math.abs(rx - game.rx), Math.abs(ry - game.ry)); if (d < bd) { bd = d; best = { key: w.key, rx, ry, x: ((w.out.gx % 32) + 32) % 32, y: ((w.out.gy % 32) + 32) % 32 }; } } // the plan's own order breaks a tie
+    if (!best) continue;
+    const P = (save.relicHunt.pent ||= { v: PENT.v, n: 0, finds: [] }); P.finds ||= []; rec.t = Math.max(Number(P.n) || 0, ...P.finds.map((q) => q.t + 1)); P.n = rec.t + 1;
+    Object.assign(rec, { door: best.key, rx: best.rx, ry: best.ry, x: best.x, y: best.y }); P.finds.push(rec); made++;
+    if (waitingN + made >= PENT.max) return made;
+  }
+  return made;
 }

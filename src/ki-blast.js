@@ -54,7 +54,9 @@ export const KI_BLAST_ITEM = Object.freeze({
     tiers: Object.freeze({
       short: Object.freeze({ count: 2, cost: 1, cooldown: 2.5 }), // cooldowns: the more a release strikes, the longer the ki gathers (balance, see the tests)
       medium: Object.freeze({ count: 3, cost: 1, cooldown: 3 }),
-      full: Object.freeze({ cost: 1, cooldown: 4 }),
+      // Tim, 2026-12-21 ("yes"): the full charge spends 2. Held to full with only 1 carried, it releases as `fallback` (the medium
+      // tier, spending that tier's 1) and says so (`say.thin`): never a beam for free, never a wasted hold.
+      full: Object.freeze({ cost: 2, cooldown: 4, fallback: "medium" }),
     }),
     // The woven paths: side-offset amplitude x sin(2 pi frequency x distance + phase), eased in over `ramp` tiles; `range` and
     // `speed` the tap's (WEAPON_ARTS.kiShot range 7, speed 12).
@@ -74,10 +76,11 @@ export const KI_BLAST_ITEM = Object.freeze({
     wait: "The ki is still gathering.",
     locked: "Earn the Iron Fists' Lattice art first: it teaches the Ki Blast.",
     tier: Object.freeze({ short: "Twin Ki Blasts!", medium: "Woven Ki Blasts!", full: "Ki Beam!" }),
+    thin: (need) => `A Ki Beam takes ${need} Ki Blasts:`, // before the fallback tier's own message
   }),
 });
 
-import { ladderPerfect, ladderWindow, perfectMul, perfectMessage, chargeRingSpec, drawChargeRing, CHARGE_RING } from "./charge-ring.js?v=r1357-b84d8f2c505d"; // the shared charge ring and perfect window (a leaf)
+import { ladderPerfect, ladderWindow, perfectMul, perfectMessage, chargeRingSpec, drawChargeRing, CHARGE_RING } from "./charge-ring.js?v=r1360-0760413b76e1"; // the shared charge ring and perfect window (a leaf)
 
 const plain = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const whole = (v) => Math.max(0, Math.min(KI_BLAST_ITEM.cap, Math.floor(Number(v) || 0)));
@@ -165,6 +168,9 @@ export const kiChargeHeld = (game) => { const H = game?.kiCharge?.hold; return H
 export function fireKiTier(game, now, tier, perfect = false) {
   const T = C.tiers[tier]; if (!T) return fireKiBlast(game, now);
   const save = game.save, have = kiBlastsCarried(save);
+  if (have < T.cost && T.fallback && C.tiers[T.fallback] && have >= C.tiers[T.fallback].cost) { // too few for this tier: the tier it falls back to (full → medium)
+    const r = fireKiTier(game, now, T.fallback, false); return r.ok ? { ...r, message: `${KI_BLAST_ITEM.say.thin(T.cost)} ${r.message}`, fellBack: T.fallback } : r;
+  }
   if (have < T.cost) return { ok: false, message: KI_BLAST_ITEM.say.none };
   if (now < (Number(game.kiBlastReadyAt) || 0) || blocked(game, now)) return { ok: false, message: KI_BLAST_ITEM.say.wait };
   const K = kiChargeState(game), power = Math.max(1, Number(game.kiBlastPower(now)) || 0), d = game.artAim(null), dx = Number(d?.x) || 0, dy = Number(d?.y) || 0, c = centre(game);

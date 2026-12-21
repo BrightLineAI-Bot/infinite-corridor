@@ -19,7 +19,7 @@
 // before the actors, telegraphs, projectiles and pickups (weapon-arts.ts drawTransposeGround from renderer.ts render, which Close
 // View's ground texture captures too), never over them. It is dimmed to paint (`decal`): a faint bed, the rings at `decal.layers`,
 // a soft corona (`decal.corona`), the standing band a thin low glow; no additive blending anywhere.
-import { makeCanvas } from "./glimpse-paint.js?v=r1357-b84d8f2c505d";
+import { makeCanvas } from "./glimpse-paint.js?v=r1360-0760413b76e1";
 
 const f = Object.freeze;
 export const TRANSPOSE_SIGIL = f({
