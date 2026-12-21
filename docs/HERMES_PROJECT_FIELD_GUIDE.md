@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — Strong field monsters hit harder; the Ki Beam costs 2
+## Release 1358 — Strong field monsters hit harder; the Ki Beam costs 2
 
 Tim (2026-12-21, "yes to all of your questions"): the strong field monsters (the Land Crab, the Loamwake, the Augerjaw) hit harder, and the Ki Blast's full charge costs two. (A Fractured / Frenzied experience bonus was in the same brief and was dropped by Tim before it shipped.)
 
