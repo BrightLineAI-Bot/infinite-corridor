@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Release 1343: Options → Journeys can save a journey to Google Drive or any folder and load it back on another device. "Save journey to…" (beside Export) opens the share sheet, or downloads on desktop; "Load journey from…" shows the file's journey and asks for an empty slot or a named slot to replace, whose journey is kept as a recovery copy. A slot with a recovery copy shows it and has "Restore previous", which swaps the two journeys, so restoring again undoes it. No sign-in and no network.
+
 - Release 1342: Mirror Shade copies (the look-alike reflections the tall bladed Shades split off) now break in one hit from the Moon Phase, the Greatbow and the Architect's Compass, as they always did from other weapons; before, those three weapons' cuts and arrows passed straight through them, so a copy could stand in front of you soaking your attacks. Breaking a copy gives nothing (no moon gauge, use, mark, research or reward). Melee auto-aim also no longer picks a foe two or more levels above or below you, which a swing can never reach; it picks one you can hit instead.
 
 - Release 1341: the Aperture board's respec moves to the shrine, beside the constellation's: Attune, then "Unlearn the Aperture board" under Spells. It costs marks (200 plus half a mark for each point the board holds, so about 4,350 to get all 8,303 back), not a Wayglass visit. Bought keystones can now be turned off and on at any time for free; an off keystone gives neither its effect nor its trade-off, and keystones already bought start on.
