@@ -1901,6 +1901,50 @@ export function drawGiantTree(ctx, o, s, now) {
 // Release 587: a floating disc of a skyway (skylands.ts SKY_DISCS): its shadow on the ground, the disc `level` lifts above it, a
 // gentle bob. `d` is in foot coordinates (the Wayfarer's x + .5, y + .75).
 export function discLift(level) { return level * LIFT_PER_LEVEL; }
+// SKY_DISC_DEPTH (Tim, 2026-12-22: "you pop through them... once you're in the air at the right level, you should be in front... you
+// should know where your character is going to land, like Super Mario"). A disc sorts at its front edge, so before this the Wayfarer
+// was drawn over a disc only while standing on it: a hop that left a disc sideways was covered by the disc it had just left, and a
+// jump up through one from beneath was hidden until it landed, then popped on top. Layering now follows height: the Wayfarer counts
+// as above a disc once her height (levels: the disc she stands on plus the jump's arc, or a fall's or the drone's height) reaches
+// its top less `enter`, and stays above until it drops more than `leave` under the top (hysteresis: no flicker at the switch). Above
+// a disc and within `side` of it across or `behind` north of it (where her sprite can overlap it), she is drawn just after it, as
+// when standing on it. Beneath its top, the disc is drawn over her as before. Presentation only; nothing here moves her.
+export const SKY_DISC_DEPTH = Object.freeze({ enter: .15, leave: .35, side: .5, behind: 1.6, after: .001 });
+// The hysteresis step: was she above this disc's top last frame, her height now (levels), the disc's level.
+export function discAboveNext(was, height, level, D = SKY_DISC_DEPTH) { return was ? height >= level - D.leave : height >= level - D.enter; }
+// Her height for the discs, in levels over the ground they float above. With `land` (discLandingLevel) above where the jump left:
+// once the arc has reached that top (it always does: a jump reaches one level up), she is drawn no lower than it until the game
+// lands her there, so she comes down onto the disc instead of sinking through it and popping up when the jump ends (before this a
+// jump up from beneath a disc sank back to the ground in the last of its arc, then jumped up onto the disc). Drawing only.
+export function discPlayerHeight(g, now, land = null) {
+  if (Number.isFinite(g?.fall?.z)) return g.fall.z;
+  if (Number.isFinite(g?.droneLift?.z)) return g.droneLift.z;
+  const base = Number(g?.skyLevel) || 0, raw = base + jumpLift(g, now) / LIFT_PER_LEVEL;
+  if (!(land > base) || !(now < (g.jumpUntil || 0)) || g.plunge || g.wallCling || g.mechBoosting || g.hookLift > 0) return raw;
+  const until = g.jumpUntil, start = Number.isFinite(g.jumpStart) && g.jumpStart <= now ? g.jumpStart : until - Math.max(1, g.jumpDur || JUMP.base);
+  return raw >= land || now - start >= JUMP.base / 2 ? Math.max(raw, land) : raw;
+}
+// The surface a jump in the air would come down on, as game.ts lands it: the highest disc under the feet at most one level above
+// the height the jump left (discAir, else the disc stood on), else the ground (0). Where the landing shadow is drawn.
+export function discLandingLevel(map, fx, fy, launch) {
+  const top = (Number(launch) || 0) + 1; let best = 0;
+  for (const d of map?.skyDiscs || []) if (d.level <= top && d.level > best && Math.hypot(fx - d.x, fy - d.y) <= d.r) best = d.level;
+  return best;
+}
+// The Wayfarer's sort key among the discs (draws sort by y; a disc's key is its front edge, `d.y - .75 + d.r`). Updates the per-disc
+// hysteresis bits on `g` (`_discAbove`, reset when the map changes; at most 31 discs, a skyway has five). No allocation.
+export function discPlayerSortY(g, p, height) {
+  const discs = g?.map?.skyDiscs; let y = p.y; if (!discs?.length) return y;
+  if (g._discAboveMap !== g.map) { g._discAboveMap = g.map; g._discAbove = 0; }
+  const D = SKY_DISC_DEPTH, fx = p.x + .5, fy = p.y + .75; let bits = g._discAbove | 0;
+  for (let i = 0; i < discs.length && i < 31; i++) {
+    const d = discs[i], was = (bits >> i & 1) === 1, now = discAboveNext(was, height, d.level, D);
+    bits = now ? bits | 1 << i : bits & ~(1 << i);
+    const key = d.y - .75 + d.r;
+    if (now && key >= y && Math.abs(fx - d.x) <= d.r + D.side && fy >= d.y - d.r - D.behind) y = key + D.after;
+  }
+  g._discAbove = bits; return y;
+}
 export function drawSkyDisc(ctx, d, s, now, flat = false) {
   const bob = Math.sin(now / 900 + d.x + d.y) * .05 * s, cx = d.x * s, gy = d.y * s, cy = flat ? gy : gy - discLift(d.level) * s + bob, rx = d.r * s, ry = d.r * s * (flat ? 1 : .55);
   ctx.fillStyle = "#00000033"; ctx.beginPath(); ctx.ellipse(cx, gy, rx * .9, ry * .8, 0, 0, 7); ctx.fill();
@@ -3840,8 +3884,13 @@ export function render(ctx, g, w, h, now) {
           }
         },
       }); }
-  // Release 587: the skyway's floating discs, each sorted at its front edge; the Wayfarer standing on one is drawn just after it, lifted.
-  const onDisc = g.skyLevel > 0 && g.map?.skyDiscs ? g.map.skyDiscs.find((d) => d.level === g.skyLevel && Math.hypot(p.x + .5 - d.x, p.y + .75 - d.y) <= d.r + .05) : null;
+  // Release 587: the skyway's floating discs, each sorted at its front edge. SKY_DISC_DEPTH: the Wayfarer at or above a disc's top
+  // (standing on it, or in the air at its height) is drawn just after it; beneath its top, the disc is drawn over her. A jump in the
+  // air over the discs draws its shadow on the surface it would land on (discLandingLevel), not at the height it left.
+  const discClock = g.paused && Number.isFinite(g.pauseStarted) ? g.pauseStarted : now, discMap = !worldCapture && g.area === "overworld" && !!g.map?.skyDiscs?.length;
+  const discLand = discMap && jumping && !g.fall && !g.glide && !g.droneLift ? discLandingLevel(g.map, p.x + .5, p.y + .75, Number.isFinite(g.discAir) ? g.discAir : g.skyLevel) : null;
+  const discHeight = discMap ? discPlayerHeight(g, discClock, discLand) : 0, discSortY = discMap ? discPlayerSortY(g, p, discHeight) : p.y;
+  const discShadowLift = discLand != null ? discLift(discLand) : null, discHold = discLand != null && g.skyAir == null ? Math.max(0, discHeight - (Number(g.skyLevel) || 0) - jumpLift(g, discClock) / LIFT_PER_LEVEL) * LIFT_PER_LEVEL : 0; // held at the top she is coming down on
   for (const d of g.map?.skyDiscs || []) if (visibleInCamera({ x: d.x, y: d.y }, l, t, r, b, 3)) {
     if (worldCapture) drawSkyDisc(ctx, d, s, now, true);
     else draws.push({ y: d.y - .75 + d.r, fn: () => drawSkyDisc(ctx, d, s, now) });
@@ -3859,7 +3908,7 @@ export function render(ctx, g, w, h, now) {
     nativeDecorations: () => drawNativePlayerDecorations(ctx,g,s,g.paused&&Number.isFinite(g.pauseStarted)?g.pauseStarted:now),
     jumpBaseMs: JUMP.base,
     jumpLift: jumpLift(g, g.paused&&Number.isFinite(g.pauseStarted)?g.pauseStarted:now),
-    y: onDisc && !worldCapture ? onDisc.y - .75 + onDisc.r + .001 : p.y, x: p.x, lift: nimbusLift(g, now) /* the Nimbus (nimbus.ts): she stands on the cloud */ + (g.droneLift && interior
+    y: discSortY, x: p.x, lift: discHold + nimbusLift(g, now) /* the Nimbus (nimbus.ts): she stands on the cloud */ + (g.droneLift && interior
       ? Math.max(0, g.droneLift.z - supportLevel) * LIFT_PER_LEVEL
       : g.droneLift && g.area === "overworld" ? Math.max(0, g.droneLift.z - (tileUnder(g.map, mw, p.x, p.y)?.elev || 0)) * LIFT_PER_LEVEL * tileLiftScale(tileUnder(g.map, mw, p.x, p.y)) : g.glide && g.area === "overworld" ? Math.max(0, discLift(g.glide.z) * CANOPY_LIFT - groundLift(p.x, p.y)) : fallLift != null ? fallLift - groundLift(p.x, p.y) : /* release 647: the drone's booster lifts the Wayfarer */ hopLift != null ? Math.max(0, hopLift - groundLift(p.x, p.y)) + stepLift : /* a sky hop stays at its platform's height over the gap */ g.skyLevel > 0 && !worldCapture ? discLift(g.skyLevel) : g.raftZ ? discLift(g.raftZ) : stepLift + crabHeldLift(g) + Math.max(crocHeldLift(g), bruiserHeldLift(g) * .9, octoHeldLift(g) * .9) + compassStdLift(g) /* on the Architect's Compass's blocks (architects-compass.ts) */ /* (and lifted or swatted aloft by a Foundry Bailiff) (and in a crocodile's jaws) held up in a Land Crab's claw: her own sprite (land-crab-render.ts) */), // 635: a glide's height alpha: g.raftZ < -.3 ? Math.max(.25, .65 + g.raftZ * .2) : 1, // release 615: riding a raft above or beneath the level
     fn: () => {
@@ -3870,7 +3919,7 @@ export function render(ctx, g, w, h, now) {
         ctx.beginPath();
         ctx.ellipse(
           (p.x + 0.5) * s,
-          (p.y + 0.82) * s,
+          (p.y + 0.82 + (discShadowLift != null ? (playerDraw.lift || 0) - discShadowLift : 0)) * s, // SKY_DISC_DEPTH: on the disc top (or the ground) it would land on
           s * 0.19,
           s * 0.055,
           0,
