@@ -15,13 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1361 (this merge, #PRNUM); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1361 (this merge, #1039); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1361 | Claude | claude/great-tree-standard / #PRNUM | Great-tree falls in the robot | Merged (#PRNUM); preview follows. |
+| 1361 | Claude | claude/great-tree-standard / #1039 | Great-tree falls in the robot | Merged (#1039); preview follows. |
 | 1360 | Claude | claude/relic-more / #1038 | Relic follow-ups: tiered annex prizes, eye-wall hint, far picks, land preference, Pentagon leads | Merged (#1038); preview follows. |
 | 1359 | Claude | claude/sea-weapons / #1037 | Sea weapons: the Greatbow and Compass afloat, the Moon Phase below, shoves stop at icebergs | Merged (#1037); preview follows. |
 | 1358 | Claude | claude/balance-yes / #1036 | Strong field monsters hit harder; the Ki Beam costs 2 | Merged (#1036); preview follows. |
