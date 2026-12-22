@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — the robot's booster holds height; the drone arrests and lifts
+## Release 1368 — the robot's booster holds height; the drone arrests and lifts
 
 Tim (2026-12-22): "The robot's booster should hold your height. You should be able to just go horizontal. The drone is the one that arrests your flight, can take you up in a different direction, and prevents fall damage if you boost it." Measured first. The robot's held booster already held a fall's height: off a 6-level edge, caught at once, it held z 6.00 for 1.07 s (fuel 1.6, 0.5 for the catch, 1 a second held), moved level at 2.4 tiles a second across three tiles, and came down on a 5-level ledge unhurt. Its burn was a literal in the logic. The drone's catch arrested a fall on a fresh press only, and its lift was capped at the catch height (2026-11-13, "the drone-catch trap"): caught at 4.42, held Jump for 1.5 s, it never rose over 4.42.
 
