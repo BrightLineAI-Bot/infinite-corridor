@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1374 (this merge, #1052); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1375 (this merge, #PRNUM); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1375 | Claude | claude/dodge-burst-stack / #PRNUM | Dodge bursts stack | Merged (#PRNUM); preview follows. |
 | 1374 | Claude | claude/drone-settle-fuel / #1052 | The drone settles only when its fuel covers the descent | Merged (#1052); preview follows. |
 | 1373 | Claude | claude/drone-safe-descent / #1051 | The drone's safe descent after a catch | Merged (#1051); preview follows. |
 | 1372 | Claude | claude/cv-sky-discs / #1050 | Skyway discs as 3D platforms in Close View | Merged (#1050); preview follows. |
