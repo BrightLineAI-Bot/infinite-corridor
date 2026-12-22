@@ -883,7 +883,10 @@ function drawThrustDip(ctx, x, y, s, now) {
 // glittering stars"): a chasm crossing's drop is open night sky. The tile holds a few fixed stars (cached with the ground); each
 // frame a bounded handful glitter (CHASM_STARS.twinkle of the tiles in view), and a penumbra of light follows the Wayfarer.
 export const CHASM_STARS = { sky: "#0b0e11", stars: 3, star: ["#ffffff2e", "#fff0c444"], glint: .4, // release 613 (Tim: "the background to be like the fog... dark... faint, faint specks of light... you won't be able to really discern... depth vs blackness"): the fog's own black, faint stars
-  twinkleEvery: 3, penumbra: { inner: 2.2, outer: 6.5, dark: .88 } }; // release 615 (Tim: "the wayfarer is really the only real point of light"): was 2.6 / 7.5 / .78
+  // DUNGEON_SIGHT (Unreleased, Tim 2026-12-22: "make sure the floors are tight... I just keep dying"): the clear disc is her sight
+  // (dungeon-framework.ts DUNGEON_SIGHT.around, a jump's reach and a margin), so every walkway and edge she can step or jump to is
+  // drawn in full light; the dark still closes in past it. Release 615 (Tim: "the wayfarer is really the only real point of light"): 2.2 / 6.5 / .88.
+  twinkleEvery: 3, penumbra: { inner: 4.5, outer: 9, dark: .88 } }; // release 615: was 2.6 / 7.5 / .78
 function drawStarChasm(ctx, t, x, y, s) {
   const px = x * s, py = y * s;
   ctx.fillStyle = CHASM_STARS.sky; ctx.fillRect(px, py, s + 1, s + 1);
@@ -3438,7 +3441,7 @@ export function render(ctx, g, w, h, now) {
       if(g.area==="dungeon"&&dungeonTileVisibility(g.map,x,y)==="unseen"&&!(LETHAL_KINDS.has(g.map.tiles[y*mw+x]?.kind)&&Math.hypot(x-p.x,y-p.y)<2.6)){fogTile(ctx,x,y,s);continue}
       tile(ctx, g.map.tiles[y * mw + x], x, y, s, g.map.tiles, mw,activeBuildingId, scarSurface);
     }
-    if (worldCapture && g.map.movers?.length) drawRafts(ctx, g, s, now);
+    if (g.map.movers?.length) drawRafts(ctx, g, s, now); // DUNGEON_SIGHT: a Starfield too large to cache at the screen's density (most phones at 2x) is drawn here, and its rafts were left out of the standard view
     if (!worldCapture && g.area === "overworld" && g.map?.canopy?.box) drawCanopyBehindTrunk(ctx, g.map.tiles, mw, s, g.map.canopy.box, (q, x, y) => tile(ctx, q, x, y, s, g.map.tiles, mw, activeBuildingId, scarSurface)); } // great-tree review
   drawVoidScarOverlay(ctx,g,s,mw,mh,{l,t,r,b},scarSurface);
   if (g.area === "dungeon" && g.map?.treasureAnnex?.turning) drawTurningGround(ctx, g, s, now, l, t, r, b, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // turning crossings: the ground she has walked, turned (TURNING)
