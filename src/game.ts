@@ -143,7 +143,7 @@ import{domainSectionAt,HUNT_FOUNDRY,huntTraceStage,admittedFoundrySpawn,refreshV
 import{ensureCorridorSystems,storySiteFor,recordSectionVisit,recordCreatureEncounter,recordCreatureDefeat,recordRevelationLead}from'./story.ts';
 import{RESEARCH,noteCodexSeen,noteCodexKill,noteCodexMove}from'./bestiary-lore.ts';/* the Bestiary's research: creatures met, kills and moves seen (save.codex, additive) */
 import{generateVariedDungeon,generateUnifiedDungeon,generateBespokeArena,generateSkyIslands,populateDungeonEncounters,DUNGEON_ACTIVE_CAP}from'./arenas.ts';
-import{applyDungeonDiscovery,discoveryForLevel,dungeonChunkId,revealDungeonAt,DUNGEON_CHARTING,chartableGround,chartProgress,chartRecord,chartOwed}from'./dungeon-framework.ts';
+import{applyDungeonDiscovery,discoveryForLevel,dungeonChunkId,revealDungeonAt,revealDungeonSight,dungeonSightOf,DUNGEON_CHARTING,chartableGround,chartProgress,chartRecord,chartOwed}from'./dungeon-framework.ts';
 import{ensureSceneState,queueScene}from'./scenes.ts';
 import { holdLens } from "./crown-finale-run.ts"; // the Queen's Lens held up (a fourth way through the Lid)
 import { WATCHER_LID, lidCryptWanted, noteLidCrypt, lidKeyFresh, lidKeySpot, lidKeyObject, searchLidRemains, isLidTunnelId, lidTunnelId, generateLidTunnel, readLidBearing, isWatchKeepId, watchKeepShaftId, watchKeepPlan, watchKeepCandidate, noteWatchKeep, dressWatchKeep, dressWatchKeepInterior, readWatchFires, fireKeeperSpeech, lensLid, lidRumours, lidOpen, lidShrineLabel } from "./watcher-lid.ts"; // step 4 (2026-12-15): the Lid threshold
@@ -4227,8 +4227,12 @@ export class Game {
   chartLine() { const st = this.area === "dungeon" && this._chartState?.map === this.map ? this._chartState : this.chartFloor(); return st?.total ? `Charted ${st.pct}%` : null; }
   updateDungeonDiscovery(force=false){
     if(this.area!=="dungeon"||!this.map?.dungeonContract?.discoveryEnabled)return false;
-    const chunk=dungeonChunkId(this.map,this.player.x,this.player.y);if(!force&&chunk===this._dungeonChunkId)return false;
-    this._dungeonChunkId=chunk;const history=dungeonHistory(this.save,this.areaId()),prior=discoveryForLevel(history,this.map),next=revealDungeonAt(this.map,prior,this.player.x,this.player.y,0),changed=next.length!==prior.length||next.some((q,i)=>q!==prior[i]);
+    // DUNGEON_SIGHT (dungeon-framework.ts): in a Starfield and the Threefold Deep the fog clears by sight from her feet and ahead
+    // of her, worked out again when her feet reach another tile or she turns (a number key: nothing built per frame).
+    const sight=dungeonSightOf(this.map),p=this.player,v=p.lastMoveVector,fx=p.x+.5,fy=p.y+.75;
+    const chunk=sight?(Math.floor(fy)*4096+Math.floor(fx))*8+((Math.round(Math.atan2(v?.y||0,v?.x||0)/(Math.PI/4))%8+8)%8):dungeonChunkId(this.map,p.x,p.y);if(!force&&chunk===this._dungeonChunkId)return false;
+    this._dungeonChunkId=chunk;const history=dungeonHistory(this.save,this.areaId()),prior=discoveryForLevel(history,this.map),next=sight?revealDungeonSight(this.map,prior,fx,fy,v,sight):revealDungeonAt(this.map,prior,p.x,p.y,0),changed=next.length!==prior.length||next.some((q,i)=>q!==prior[i]);
+    if(sight&&!changed&&!force)return false; // the same sight: the revealed set the renderer holds stays as it is
     if(changed){history.discovery.levels[this.map.levelStableId||this.map.levelId||"root"]=next;this._chartDirty=true}
     applyDungeonDiscovery(this.map,next,this.map._dungeonRevealMode||"normal");return changed;
   }
@@ -4299,7 +4303,7 @@ export class Game {
     if(area==="dungeon"&&!this.map.beastHotel&&!this.map.pentFinale&&!this.map.pentArena&&!this.map.tallTower&&!this.map.lidTunnel&&!this.map.eyeSewer&&!this.map.watcherArena&&!this.map.seedRealm/* seed realms: no wanderers */){const reader=addDungeonReciter(this.map,loadingId,this.save,mapWidth(this.map,area)),elder=addDungeonElder(this.map,loadingId,this.save,mapWidth(this.map,area));if(elder)this.message="Something tall and silent wanders these halls.";else if(reader)this.message=`${reader.name} wanders these halls, murmuring.`}
     if(area==="dungeon"&&isArrayRun(loadingId)&&ensureFarArray(this.save).activeRun?.id===loadingId){const run=this.save.farArray.activeRun,spawns=this.map.enemySpawns,multi=!!this.map.multiLevel,g=spawns.find(e=>e.dungeonRole==="finalBoss")||spawns.find(e=>e.dungeonRole==="gateWarden")||(multi?null:spawns.find(e=>e.boss)||spawns[spawns.length-1]);if(g){const boss=runBossSpawn(this.save,{x:g.x,y:g.y});if(boss){spawns.splice(spawns.indexOf(g),1);if(!spawns.some(e=>e.id===boss.id))spawns.push({...boss,objectiveId:g.objectiveId||null})}}if(!this.map.objects.some(o=>o.kind==="arrayPylon"))this.map.objects.push(...arrayPylons(this.map,`${loadingId}:${this.map.levelId||""}`,mapWidth(this.map,area)));this.map.name=runName(run,run.gate)}
     if(area==="dungeon"&&history?.relayNode){if(placeRelayNode(this.map,loadingId,this.save))ensureRelayNetwork(this.save).seen=true;}
-    if(area==="dungeon"&&this.map.dungeonContract?.discoveryEnabled){const discovered=discoveryForLevel(history,this.map);applyDungeonDiscovery(this.map,discovered);this._dungeonChunkId=null;}
+    if(area==="dungeon"&&this.map.dungeonContract?.discoveryEnabled){const discovered=discoveryForLevel(history,this.map);applyDungeonDiscovery(this.map,discovered);this._dungeonChunkId=null;if(this._resumeNow!=null&&dungeonSightOf(this.map))this.updateDungeonDiscovery(true);/* DUNGEON_SIGHT: a reload shows what is in sight of where she stands, paused or not */}
     if(area==="dungeon"&&labFogOn(this.map))labFogOf(this.map,history?.labFog); // LAB_FOG: what this chamber has shown you before (the sight itself is worked out on the first frame, labFogTick)
     if(area==='overworld'){
       const site=storySiteFor(this.save,this.rx,this.ry);if(site&&!this.map.objects.some(o=>o.id===site.id)){const open=this.map.tiles[site.y*32+site.x];if(!open?.blocked&&!open?.structure)this.map.objects.push(site)}

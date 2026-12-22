@@ -33,5 +33,5 @@ test('stepping off a sunken raft is death; off a risen raft over a walkway, a fa
   Object.assign(b.g.player, { x: floor.x + 1, y: floor.y - .22 }); b.g.player.hp = b.s.maxHp; const hp0 = b.g.player.hp, d0 = b.s.worldFlags.deaths || 0;
   for (let i = 0; i < 30; i++) { t += 50; b.g.update(.05, left, t); if (b.g.player.hp < hp0) break; }
   assert.ok(b.g.player.hp < hp0 || (b.s.worldFlags.deaths || 0) > d0, 'off a risen raft: it hurts');
-  const r = readFileSync(new URL('../src/renderer.ts', import.meta.url), 'utf8'); assert.match(r, /penumbra: \{ inner: 2\.2, outer: 6\.5, dark: \.88 \}/); assert.match(r, /g\.raftZ \? discLift\(g\.raftZ\)/);
+  const r = readFileSync(new URL('../src/renderer.ts', import.meta.url), 'utf8'); assert.match(r, /penumbra: \{ inner: 4\.5, outer: 9, dark: \.88 \}/) /* DUNGEON_SIGHT (2026-12-22): the dark starts past her sight; was 2.2 / 6.5 */; assert.match(r, /g\.raftZ \? discLift\(g\.raftZ\)/);
 });
