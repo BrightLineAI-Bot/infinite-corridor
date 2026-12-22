@@ -586,6 +586,40 @@ export const ORRERY = {
   text: "A magic tool (Focus). Tap: an orb that sheds drifting pellets. Hold: a cone of sparks, then a great orb through every foe; holding too long overloads it for 6 s. An orb circles you (two with one Echo glyph, three with two): orbs burn what they touch and fire lasers with each press; while you charge, two form a burning beam and three a burning triangle; on release each looses a right-angle laser. With a Shadow Clone: its own orb and a burning tether.",
 };
 
+// ---------------------------------------------------------------- Wandering Stars (the Orrery's Transit Lattice passive)
+// Tim, 2026-12-22: "There should be a passive ability in the Transit Lattice for the Aether Orrery... something around making the
+// orbs that fly around you more persistent... as you use the orbs, they do beat 'em up damage around you. So as you're doing other
+// stuff, it just does more beat 'em up damage around you. Maybe not right on you... a bit of an area around you... some
+// interesting movements." The old name for the planets, the stars that wander.
+// With `field:wandering-stars` set in the Lattice and the Orrery in the tool slot (game.ts orreryStars):
+// - The circling orbs are always out. They gather round her at once (no press needed), never drift off for idleness, and gather
+//   again on a new floor or after Wayglass travel (they still go on death, and come back with the next frame of life). Their
+//   count is the Orrery's (`halo.base` + Echo glyphs, `halo.max` at most).
+// - They weave as they circle: each swings in and out across the band (`ring.mid` ± `ring.weave`) on its own phase, and the
+//   whole orbit tilts and turns slowly (`ring.squash`, `ring.tilt`). Every `dart.every` s one orb in turn darts at the nearest
+//   foe in `dart.range` tiles and swings back to its place over `dart.time` s, striking it at the turn (`dart.share`).
+// - The band strikes: every `strike.tick` s each foe whose body lies in the ring `strike.inner` to `strike.outer` tiles from
+//   her centre (not on top of her) takes `strike.share` of the Orrery's power, at most once every `strike.perFoe[n - 1]` s
+//   (fewer seconds with more orbs), at most `strike.max` foes a tick. A minor pulse (orreryStrike, not a full hit): glyph damage,
+//   no glyph procs. It works whatever she is doing: another weapon, moving, dodging.
+// - Using the Orrery strengthens them: each accepted tap orb or charged release adds `swell.perPress` Swell (at most
+//   `swell.max`); each Swell makes the band and the darts `swell.perStack` stronger. With no press for `swell.quiet` s a Swell
+//   fades every `swell.fade` s.
+// - The band takes the place of the orbs' own touch pulse (`halo.contact`), so nothing strikes twice for one touch.
+// - While a charge is held the orbs spread into the Orrery's own triangle as always (and the weave pauses).
+// - Reduced motion or safe mode: no weave, no tilt (a plain ring at `ring.mid`); the dart still goes out and back in a straight
+//   line, as it carries the hit, and the trail is not drawn. Damage is the same either way.
+// Bounded: at most `halo.max` orbs (no projectiles: the band and the darts strike directly); `e.starCd` is a number on each foe,
+// counted down by the band's own tick. State lives on game.orrery.stars ({ swell, quiet, tick, dartIn, dart }), made once;
+// exact resume keeps Swell and its clock (savedStars / restoreStars, playerRuntime.orreryStars).
+export const ORRERY_STARS = Object.freeze({
+  id: "wandering-stars", field: "field:wandering-stars", name: "Wandering Stars", record: 1,
+  ring: Object.freeze({ mid: 1.6, weave: .5, weaveRate: 1.7, spin: 1.9, squash: .72, squashSway: .14, swayRate: .45, tilt: .5, tiltRate: .3 }),
+  strike: Object.freeze({ inner: .9, outer: 2.4, share: .3, perFoe: Object.freeze([.6, .5, .4]), tick: .1, max: 8 }),
+  dart: Object.freeze({ every: 1.8, range: 3.2, time: .45, share: .75 }),
+  swell: Object.freeze({ perPress: 1, max: 5, perStack: .1, quiet: 3, fade: 1.5 }),
+});
+
 // ---------------------------------------------------------------- pure rules
 // The charge's tempo (`charge.paced`, tool balance pass 2026-12-04): the tool glyphs' cooldown multiple (Swift .75, Heavy 1.25), read
 // once as a charge starts. The hold fills, the cone pulses and the overload comes that many times as long, so a Swift glyph quickens
@@ -651,6 +685,57 @@ function clonePlace(game, now) {
   const c = game.shadowClone, p = game.player; CLONE_AT.x = p.x + (Number(c.ox) || 0) + .5; CLONE_AT.y = p.y + (Number(c.oy) || 0) + .45; return CLONE_AT; // one scratch point, read at once by each caller
 }
 
+// ---------------------------------------------------------------- Wandering Stars (ORRERY_STARS)
+// Whether the passive works now: set in the Lattice (game.ts orreryStars) with the Orrery in the tool slot.
+export const starsOn = (game) => !!game?.save?.equipment?.secondary && game.isOrrery?.() === true && game.orreryStars?.() === true;
+// Its runtime state, made once per game.orrery (never per frame).
+function starsState(S) { return (S.stars ||= { swell: 0, quiet: 0, tick: 0, clock: 0, dartIn: ORRERY_STARS.dart.every, next: 0, dart: { i: -1, foe: null, t: 0, hit: false } }); }
+// The band's and the darts' multiple from Swell.
+export const starsScale = (st) => 1 + ORRERY_STARS.swell.perStack * Math.max(0, Math.min(ORRERY_STARS.swell.max, Number(st?.swell) || 0));
+const toPi = 2 * Math.PI / 3; // the weave's phase step between orbs
+function swellUp(game, S) { if (!starsOn(game)) return; const W = ORRERY_STARS.swell, st = starsState(S); st.swell = Math.min(W.max, st.swell + W.perPress); st.quiet = 0; }
+// The orbs' places while they wander: a weaving, tilting ring, with one orb out on its dart. `pts` reused.
+export function placeStars(game, h, st, still) {
+  const R = ORRERY_STARS.ring, P = game.player, cx = P.x + .5, cy = P.y + .45, t = st.clock, n = h.n, D = st.dart;
+  const k = still ? .8 : R.squash + R.squashSway * Math.sin(R.swayRate * t), rot = still ? 0 : R.tilt * Math.sin(R.tiltRate * t), cr = Math.cos(rot), sr = Math.sin(rot);
+  for (let i = 0; i < n; i++) {
+    const a = h.angle + i * Math.PI * 2 / n, r = still ? R.mid : R.mid + R.weave * Math.sin(R.weaveRate * t + i * toPi * 1.5), lx = Math.cos(a) * r, ly = Math.sin(a) * r * k;
+    let x = cx + lx * cr - ly * sr, y = cy + lx * sr + ly * cr;
+    if (D.i === i && D.foe) { const u = Math.sin(Math.PI * Math.min(1, D.t / ORRERY_STARS.dart.time)), fx = D.foe.x + .5, fy = D.foe.y + .45; x += (fx - x) * u; y += (fy - y) * u; }
+    h.pts[i].x = x; h.pts[i].y = y;
+  }
+}
+// A frame of the passive (tickOrrery calls it while starsOn): keep the orbs out, fade Swell, the dart, the band's strikes.
+function tickStars(game, S, dt, now, charging) {
+  const O = ORRERY, Z = ORRERY_STARS, st = starsState(S), where = game.orreryWhere();
+  if (!S.halo) { const tier = orbTier(game.glyphLoadout("tool").count("echo")); S.halo = { n: tier, angle: 0, idle: O.halo.idle, where, pts: [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }] }; }
+  const h = S.halo; if (h.where !== where) { h.where = where; st.dart.foe = null; st.dart.i = -1; } // a new floor: they gather round her again
+  h.idle = O.halo.idle; st.clock = (st.clock + dt) % 3600;
+  const W = Z.swell; st.quiet = Math.min(W.quiet + W.fade, st.quiet + dt); if (st.swell > 0 && st.quiet >= W.quiet + W.fade) { st.swell = Math.max(0, st.swell - 1); st.quiet -= W.fade; }
+  const D = st.dart, Dz = Z.dart; let power = -1;
+  if (D.foe) { D.t += dt; if (!live(D.foe) || D.i >= h.n) { D.foe = null; D.i = -1; }
+    else { if (!D.hit && D.t >= Dz.time / 2) { D.hit = true; power = game.orreryPower(); game.orreryStrike(D.foe, power * Dz.share * starsScale(st), now); } if (D.t >= Dz.time) { D.foe = null; D.i = -1; } } }
+  else { st.dartIn -= dt; if (st.dartIn <= 0 && !charging) { st.dartIn = Math.max(0, st.dartIn + Dz.every); const c = centre(game); let best = null, bd = Dz.range;
+    for (const e of game.enemies) { if (!live(e)) continue; const d = Math.hypot(e.x + .5 - c.x, e.y + .45 - c.y); if (d <= bd) { bd = d; best = e; } }
+    if (best) { D.foe = best; D.i = st.next % h.n; st.next = (st.next + 1) % 6; D.t = 0; D.hit = false; } else st.dartIn = Math.min(st.dartIn, Dz.every / 4); } }
+  st.tick -= dt; if (st.tick > 0) return; st.tick = Math.max(0, st.tick + Z.strike.tick); // a long frame: the rest dropped, never banked
+  const T = Z.strike, cd = T.perFoe[Math.max(0, Math.min(T.perFoe.length, h.n) - 1)], c = centre(game); let hits = 0, amt = 0;
+  for (const e of game.enemies) {
+    if (!live(e)) continue; if (e.starCd > 0) { e.starCd = Math.max(0, e.starCd - T.tick); if (e.starCd > 0) continue; }
+    if (hits >= T.max) continue; const d = Math.hypot(e.x + .5 - c.x, e.y + .45 - c.y), b = bodyOf(game, e); if (d + b < T.inner || d - b > T.outer) continue;
+    if (!amt) amt = (power >= 0 ? power : game.orreryPower()) * T.share * starsScale(st);
+    game.orreryStrike(e, amt, now); e.starCd = cd; hits++;
+  }
+}
+// Exact resume (playerRuntime.orreryStars): Swell and its quiet clock. The orbs themselves gather again on the first frame.
+export function savedStars(game) { const st = game?.orrery?.stars; if (!st || !(st.swell > 0)) return null; return { v: ORRERY_STARS.record, swell: Math.round(st.swell * 1000) / 1000, quiet: Math.round(st.quiet * 1000) / 1000 }; }
+export function restoreStars(game, raw) {
+  if (game.orrery?.stars) { game.orrery.stars.swell = 0; game.orrery.stars.quiet = 0; }
+  if (!raw || typeof raw !== "object" || raw.v !== ORRERY_STARS.record) return null;
+  const W = ORRERY_STARS.swell, num = (v, hi) => Math.max(0, Math.min(hi, Number.isFinite(Number(v)) ? Number(v) : 0)), st = starsState(state(game));
+  st.swell = Math.floor(num(raw.swell, W.max)); st.quiet = num(raw.quiet, W.quiet + W.fade); return st;
+}
+
 // ---------------------------------------------------------------- the press
 // A press of the tool: the tap orb (on its cooldown), the drone lasers or the halo, the clone's laser, and the start of a
 // charge (unless overloaded or already charging). `action` is the button that is held for the charge (null: a tap only).
@@ -662,7 +747,7 @@ export function orreryPress(game, now, dir, action = null) {
   if (round) {
     game.toolReadyAt = now + O.tap.cooldown * 1000 * game.toolCooldownScale();
     shot(game, "orb", c.x + d.x * .35, c.y + d.y * .35, d, O.tap.speed, toolRange("aether-orrery") / O.tap.speed, power * O.tap.share * roundDamage(round), { grow: O.tap.grow, shedAcc: 0, shedTurn: Math.atan2(d.y, d.x), ...(round === "empowered" ? { empowered: true } : {}) });
-    p.attackUntil = now + 160; stampAttackVisual(p, "orrery-tap", 160, d); fired = true;
+    p.attackUntil = now + 160; stampAttackVisual(p, "orrery-tap", 160, d); fired = true; swellUp(game, S); // Wandering Stars: a tap orb swells the orbs
     const tier = orbTier(game.glyphLoadout("tool").count("echo"));
     if (tier && S.halo && S.halo.where === game.orreryWhere()) { // the circling orbs fire, one laser each
       S.halo.idle = O.halo.idle; S.halo.n = tier; const foes = nearest(game, c.x, c.y, O.drone.range, S.halo.n);
@@ -686,17 +771,20 @@ function cloneLaser(game, now, d, power) {
 
 // ---------------------------------------------------------------- a frame
 export function tickOrrery(game, dt, now, held) {
-  const S = game.orrery, O = ORRERY, armed = !!game.save.equipment?.secondary && game.isOrrery?.();
+  let S = game.orrery; const O = ORRERY, armed = !!game.save.equipment?.secondary && game.isOrrery?.();
   if (S && !armed) { S.halo = null; S.charge = null; }  if (game.projectiles.length) tickShots(game, dt, now);
+  const stars = armed && game.player?.hp > 0 && starsOn(game), still = !!(game.presentation?.reduceMotion || game.presentation?.safeMode), charging = !!(S?.charge && S.charge.held >= O.charge.grace); // Wandering Stars
+  if (stars) { S = state(game); tickStars(game, S, dt, now, charging); }
   if (!S) return;
   const h = S.halo;
   if (h) {
-    h.idle -= dt; h.angle += O.halo.spin * dt * (game.presentation?.reduceMotion || game.presentation?.safeMode ? .5 : 1);
+    h.idle -= dt; h.angle += (stars ? ORRERY_STARS.ring.spin : O.halo.spin) * dt * (still ? .5 : 1);
     if (h.idle <= 0 || h.where !== game.orreryWhere()) S.halo = null;
     else {
-      placeHalo(game, h, S.charge && S.charge.held >= O.charge.grace ? Math.min(1, S.charge.held / O.charge.full) : 0);
+      if (stars && !charging) placeStars(game, h, S.stars, still); else placeHalo(game, h, charging ? Math.min(1, S.charge.held / O.charge.full) : 0);
       S.contact -= dt;
-      if (S.contact <= 0) { S.contact += O.halo.pulse; const power = game.orreryPower() * O.halo.contactShare;
+      if (stars) S.contact = 0; // Wandering Stars: the band (tickStars) is their burn; the touch pulse rests
+      else if (S.contact <= 0) { S.contact += O.halo.pulse; const power = game.orreryPower() * O.halo.contactShare;
         for (const e of game.enemies) { if (!live(e)) continue; const ex = e.x + .5, ey = e.y + .45, R = O.halo.contact + bodyOf(game, e); for (let i = 0; i < h.n; i++) if (Math.hypot(h.pts[i].x - ex, h.pts[i].y - ey) <= R) game.orreryStrike(e, power, now); } }
     }
   }
@@ -730,7 +818,7 @@ function release(game, c, now) {
     for (let i = 0; i < h.n && room(game) > 0 && count(game, "cube") < O.caps.lasers; i++) { const f = ahead.length ? ahead[i % ahead.length] : null, a = (i - (h.n - 1) / 2) * .18, cs = Math.cos(a), sn = Math.sin(a), ld = f ? unit(f.x + .5 - h.pts[i].x, f.y + .45 - h.pts[i].y, d.x, d.y) : { x: d.x * cs - d.y * sn, y: d.x * sn + d.y * cs };
       shot(game, "cube", h.pts[i].x, h.pts[i].y, ld, O.cube.speed, O.cube.life, power * O.cube.share, { knife: true, grow: O.cube.grow, combo: 0, cube: { phase: "out", dist: 0, leg: 0, turns: 0, side: i % 2 ? -1 : 1, targetId: null, volley, fx: ld.x, fy: ld.y, corners: [] } }); }
   }
-  cloneLaser(game, now, d, power);
+  cloneLaser(game, now, d, power); swellUp(game, S); // Wandering Stars: a release swells the orbs
   game.player.attackUntil = now + 220; stampAttackVisual(game.player, "orrery-release", 220, d); game.message = perfect ? perfectMessage("The Orrery") : "The Orrery releases!";
 }
 
@@ -900,7 +988,11 @@ export function drawOrrery(ctx, game, toScreen, s, t, capture = null) {
       ctx.beginPath(); for (let i = 0; i < h.n; i++) { const [x, y] = toScreen(h.pts[i]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.closePath();
       if (h.n >= 3) { ctx.fillStyle = "#7ff3e622"; ctx.fill(); } ctx.strokeStyle = TEAL; ctx.lineWidth = Math.max(2, s * .07); ctx.stroke();
     }
-    for (let i = 0; i < h.n; i++) if(!captureOrb(h.pts[i],.13,VIOLET,"hero"))orb(ctx, toScreen(h.pts[i]), s * .13, VIOLET);
+    const st = S.stars, wander = !!st && starsOn(game), big = wander ? .13 * (1 + .06 * st.swell) : .13; // Wandering Stars: the band, and orbs that swell
+    if (wander) { const T = ORRERY_STARS.strike, [cx, cy] = toScreen(centre(game)); ctx.strokeStyle = VIOLET; ctx.globalAlpha = .07 + .025 * st.swell; ctx.lineWidth = (T.outer - T.inner) * s; ctx.beginPath(); ctx.ellipse(cx, cy, (T.outer + T.inner) / 2 * s, (T.outer + T.inner) / 2 * s * .8, 0, 0, 7); ctx.stroke();
+      const D = st.dart; if (!still && D.foe && D.i >= 0 && D.i < h.n) { const [ox, oy] = toScreen(h.pts[D.i]), u = Math.sin(Math.PI * Math.min(1, D.t / ORRERY_STARS.dart.time)); ctx.globalAlpha = .55 * u; ctx.strokeStyle = TEAL; ctx.lineWidth = Math.max(2, s * .06); ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox + (cx - ox) * .35 * u, oy + (cy - oy) * .35 * u); ctx.stroke(); }
+      ctx.globalAlpha = 1; }
+    for (let i = 0; i < h.n; i++) if(!captureOrb(h.pts[i],big,VIOLET,"hero"))orb(ctx, toScreen(h.pts[i]), s * big, VIOLET);
   }
   const cp = S?.clonePt; if (cp && (cp.x || cp.y)) { if(!captureOrb(cp,.11,"#8f7ad8","here"))orb(ctx, toScreen(cp), s * .11, "#8f7ad8");
     if (S.charge && S.charge.held >= ORRERY.charge.grace) { const at = clonePlace(game, now); if (at) { const [ax, ay] = toScreen(centre(game)), [bx, by] = toScreen(at); ctx.strokeStyle = "#d7c9ff"; ctx.lineWidth = Math.max(2, s * .06); ctx.globalAlpha = still ? .8 : .6 + .3 * Math.sin(t * 20); ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); ctx.globalAlpha = 1; } } }

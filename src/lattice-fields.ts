@@ -10,7 +10,7 @@
 import { latticePassives } from "./transit-lattice.ts";
 import { SPELLS } from "./items.ts"; // Aura Shards' text names the auras; read lazily (a getter)
 import { CRIPPLE_VORTEX } from "./cripple-spells.ts"; // the Cripple Vortex aura's radius (Aura Shards)
-import { SUNBURST, CONTINUOUS_ASSAULT } from "./tool-forms.ts";
+import { SUNBURST, CONTINUOUS_ASSAULT, ORRERY, ORRERY_STARS } from "./tool-forms.ts"; // ORRERY_STARS: Wandering Stars, the Orrery's passive (2026-12-22); read lazily (a getter)
 import { QUANDRIX } from "./quandrix-staff.ts";
 import { WEAPON_ARTS } from "./weapon-arts.ts";
 import { CYCLONE_HOLD } from "./brawler-spells.ts"; // the held Cyclone Heel (2026-11-29); read lazily (the "ki-blast" text getter)
@@ -151,6 +151,9 @@ TOOL_FORMS["fault-line"] = { name: "Fault Line", get text() { const T = RAMPART_
   return `With a Psionic Shield (the ${T.name}, or the ${SKULL_CLAMP.name} alone at half): you deal up to ${Math.round(F.pressure * 100)}% more damage as the shield empties (all of it while it is broken). When it breaks it shatters in a burst round you (${F.shatter.radius} tiles, ${F.shatter.factor}× the shield's size). What it absorbs fills a Shield Charge; full, Ironwood Guard (with the Clamp alone, a Perform with nothing spelled) spends it: with the shield up it detonates (a burst as big as the shield is full, then the break), broken it reforges whole at once.`; } };
 TOOL_FORMS.afterthought = { name: "Afterthought", get text() { const C = SKULL_CLAMP;
   return `With the ${C.name}: every Perform that lands also fires a free psychic move, the one its refrain's last note answers (◆: Recoil Wave, ○: Ring Pulse's pull), with no cooldown and no note; and refrains last ${Math.round((C.afterthought.seconds - 1) * 100)}% longer, a pinned one too. Nothing without the Clamp.`; } };
+// Wandering Stars (Tim, 2026-12-22; tool-forms.ts ORRERY_STARS): the Aether Orrery's passive. A getter, as Tenet's.
+TOOL_FORMS["wandering-stars"] = { name: "Wandering Stars", get text() { const Z = ORRERY_STARS, T = Z.strike, D = Z.dart, W = Z.swell, H = ORRERY.halo;
+  return `With the ${ORRERY.item.name} in your tool slot: its circling orbs never leave you. They gather round you at once and stay, whatever you fight with, on every floor (until you fall), weaving in and out as they circle. Every foe in the ring ${T.inner} to ${T.outer} tiles round you (not right on you) takes ${Math.round(T.share * 100)}% of the Orrery's power, at most once every ${T.perFoe[0]} s (${T.perFoe[T.perFoe.length - 1]} s with ${H.max} orbs). Every ${D.every} s an orb darts at the nearest foe within ${D.range} tiles and swings back, striking it for ${Math.round(D.share * 100)}%. Each tap orb or charged release you fire swells them: ${Math.round(W.perStack * 100)}% stronger a Swell, up to ${W.max}; ${W.quiet} s without one, a Swell fades every ${W.fade} s. Nothing with any other tool. Grows with Focus, as the Orrery does.`; } };
 // Rapid Reload (Tim, 2026-11-19; hit-cast-passives.ts RAPID_RELOAD): every charged release counts, whatever the tool or weapon.
 TOOL_FORMS["rapid-reload"] = { name: "Rapid Reload", text: PASSIVE_TEXT["rapid-reload"], rules: RAPID_RELOAD };
 export const FIELD_KEYS = Object.keys(FIELD_PASSIVES).map((id) => `field:${id}`);
