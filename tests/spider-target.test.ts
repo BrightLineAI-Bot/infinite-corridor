@@ -10,7 +10,8 @@ import assert from "node:assert/strict";
 import { Game } from "../src/game.ts";
 import { freshSave, migrateSave, setCompassChoice } from "../src/types.ts";
 import { serializeSave, deserializeSave } from "../src/save-codec.ts";
-import { RELIC_HUNTER, RELIC_LEADS, findRecord, annexHome, huntLock, laidFind } from "../src/relic-hunter.ts";
+import { RELIC_HUNTER, RELIC_LEADS, findRecord, annexHome, huntLock, laidFind, setFocus } from "../src/relic-hunter.ts";
+import { APERTURE_THRESHOLDS } from "../src/world.ts";
 import { regionRecord, rehomeFind } from "../src/region-leads.ts";
 import { relicRuntime, relicPickList, pickRelicHunt, liveFocus } from "../src/relic-hunter-run.ts";
 import { liveRumours, recordRumour } from "../src/leads.ts";
@@ -44,7 +45,7 @@ function stale(seed = "SPIDER-TARGET-1") {
   return { g, save, q, nimbus: { rx: nrx, ry: nry } };
 }
 
-test("a stale far focus marked lead gives way at once to the relic the live lead and the compass pin name", () => {
+test("a stale far focus marked lead gives way at once to the relic the live relic lead names", () => {
   const { g, save, q } = stale(); let t = run(g, 1200, 1000); const S = relicRuntime(g), fo = save.relicHunt.spider.focus;
   assert.equal(fo?.id, "find:driversWhip:-1", "the focus is the pinned lead's relic, not the Nimbus 90 sections back");
   assert.deepEqual([fo.rx, fo.ry], [q.rx, q.ry]); assert.equal(S.target?.id, fo.id); assert.deepEqual([S.target.rx, S.target.ry], [q.rx, q.ry], "it leads to the record's own section");
@@ -107,12 +108,28 @@ function picked(seed = "SPIDER-PICK-1") {
   const res = pickRelicHunt(g, row.id); assert.ok(res.ok, res.message); const q = findRecord(save, row.field, row.t);
   return { ...a, row, q };
 }
-test("a pick replaces a stale far lead focus and takes the compass from a quest", () => {
-  const { g, save, row, q } = picked(); const fo = save.relicHunt.spider.focus;
+// (2026-12-22 follow-up, Tim: "the compass and the spider can be on two separate things. The compass can be on quests... the spider is
+// for relics") the pick is the spider's; a quest the compass follows keeps the compass.
+test("a pick replaces a stale far lead focus, and leaves a quest's compass where it is", () => {
+  const { g, save, row } = picked(); const fo = save.relicHunt.spider.focus;
   assert.equal(fo.id, row.id); assert.equal(fo.by, "pick");
-  assert.deepEqual([save.guidance.pin?.rx, save.guidance.pin?.ry], [q.rx, q.ry], "the compass points at the pick"); assert.ok(!save.guidance.follow, "the quest gave way");
+  assert.deepEqual(save.guidance.follow, { kind: "quest", id: "calcine", name: "A quest" }, "the quest keeps the compass"); assert.equal(save.guidance.pin, null);
   let t = run(g, 1200, 1000); const S = relicRuntime(g); assert.equal(S.target?.id, row.id, "the spider points at the pick at once");
-  assert.equal(liveFocus(g).id, row.id);
+  assert.equal(liveFocus(g).id, row.id); assert.deepEqual(save.guidance.follow, { kind: "quest", id: "calcine", name: "A quest" }, "and they never fight");
+});
+
+test("with nothing on the compass, a pick sets it", () => {
+  const { g, save } = stale("SPIDER-PICK-FREE"); save.relicHunt.rehome.charges = 3; setCompassChoice(save, {});
+  const row = relicPickList(g, 1e4).rows.find((r) => r.field === "plagueMines" || r.field === "nunchaku" || r.field === "bendersGourd"); assert.ok(pickRelicHunt(g, row.id).ok);
+  const q = findRecord(save, row.field, row.t); assert.deepEqual([save.guidance.pin?.rx, save.guidance.pin?.ry], [q.rx, q.ry], "the compass points at the pick");
+  run(g, 1200, 1000); assert.equal(relicRuntime(g).target?.id, row.id);
+});
+
+test("the spider's lead is not taken from the compass: a pin on another relic's section leaves the spider on its lead", () => {
+  const { g, save } = stale("SPIDER-PIN-APART"); let found = null;
+  for (const r of relicPickList(g, 1e4).rows) if (r.field !== "driversWhip" && !r.site) { found = r; break; }
+  setCompassChoice(save, { pin: { rx: found.rx, ry: found.ry, name: "A place of my own" } }); run(g, 1200, 1000);
+  assert.equal(save.relicHunt.spider.focus.id, "find:driversWhip:-1", "the live relic lead, not the pinned section");
 });
 
 test("a pick survives a refresh, a re-homing, followLeads, a quest's compass, a hunt card and a nearby relic", () => {
@@ -189,4 +206,34 @@ test("an annex's route, step by step in order with the step said, and going on a
     assert.equal(back.save.relicHunt.spider.focus.step, `step ${of} of ${of}`);
   }
   assert.ok(of >= 3, "at least three steps");
+});
+
+// ---------------------------------------------------------------- tier chains (Tim, 2026-12-22: "if you get one tier in a series, you go on automatically to the next")
+function tiered(seed, top) {
+  let save: any = freshSave(); save.seed = seed; save = migrateSave(save) || save; save.seed = seed;
+  save.explored = {}; for (let x = 0; x <= 200; x++) save.explored[`${x},0`] = true; Object.assign(save.relicHunt.spider, { owned: true, out: true }); save.level = 30; regionRecord(save).welcome = "done";
+  save.perception.aperture = APERTURE_THRESHOLDS[top - 1]; save.relicHunt.leads.at = Object.keys(save.explored).length;
+  const g: any = new Game(save, 0); g.paused = false; save.session.paused = false; g.questNotices = []; g.rx = 200; g.ry = 0; g.loadArea("overworld");
+  for (let t = 0; t <= top; t++) assert.equal(findRecord(save, "skyHammer", t)?.state, "waiting", `tier ${t}'s fallen star is chosen`);
+  save.leads.rumours = save.leads.rumours.filter((r) => r.kind !== "relic"); // no relic lead of its own: the spider's focus is the test's
+  return { g, save };
+}
+const starFocus = (save, t) => { const q = findRecord(save, "skyHammer", t); return setFocus(save, { id: `find:skyHammer:${t}`, src: "find", field: "skyHammer", t, rx: q.rx, ry: q.ry, name: "a fallen star", cls: "relic", by: "pick" }); }; // a hunt she chose (it holds at any distance)
+test("taking tier N's find leads straight on to tier N + 1's of the same kind, with its tier said, brought near when far", () => {
+  const { g, save } = tiered("SPIDER-TIERS", 3); starFocus(save, 1); let t = run(g, 1000, 1000); const S = relicRuntime(g);
+  assert.equal(S.target?.id, "find:skyHammer:1"); assert.equal(save.relicHunt.spider.focus.step, "Infinite tier 1", "the step says its tier");
+  assert.match(relicPickList(g, 1e4).rows.find((r) => r.id === "find:skyHammer:3")?.step || "", /^Infinite tier 3/, "and so does the picker's row");
+  findRecord(save, "skyHammer", 1).state = "opened"; const ids = [], said = []; t = run(g, 1500, t, idle, () => { if (S.target) ids.push(S.target.id); if (g.message && !said.includes(g.message)) said.push(g.message); });
+  const fo = save.relicHunt.spider.focus; assert.equal(fo.id, "find:skyHammer:2", "straight on to the next tier"); assert.equal(fo.by, "series"); assert.match(fo.step, /^Infinite tier 2( · step 1)?$/, "its tier (and its annex's door, when it was re-homed into a crossing)");
+  assert.ok(!ids.some((id) => id !== "find:skyHammer:1" && id !== "find:skyHammer:2"), `no detour: ${[...new Set(ids)].join(", ")}`);
+  assert.ok(said.some((m) => /moves on: a fallen star, Infinite tier 2/.test(m)), `the line says it (${said.join(" | ")})`);
+  const q = findRecord(save, "skyHammer", 2); assert.ok(cheb(q.rx, q.ry, 200, 0) <= H.reach, `the next tier's find lies near her (${q.rx},${q.ry})`); assert.deepEqual([fo.rx, fo.ry], [q.rx, q.ry]);
+  const back: any = new Game(deserializeSave(serializeSave(save)), 0); back.paused = false; back.save.session.paused = false; back.rx = 200; back.ry = 0; back.loadArea("overworld"); run(back, 1200, 1000);
+  assert.equal(relicRuntime(back).target?.id, "find:skyHammer:2", "the line goes on after a reload");
+});
+test("a tier not reached yet leaves the focus free, and says so", () => {
+  const { g, save } = tiered("SPIDER-TIER-WAIT", 2); starFocus(save, 2); let t = run(g, 1000, 1000);
+  findRecord(save, "skyHammer", 2).state = "opened"; const said = []; t = run(g, 600, t, idle, () => { if (g.message && !said.includes(g.message)) said.push(g.message); });
+  const fo = save.relicHunt.spider.focus; assert.notEqual(fo?.id, "find:skyHammer:3"); assert.notEqual(fo?.by, "series", "no series holds it");
+  assert.ok(said.some((m) => /Infinite tier 3, past your Aperture/.test(m)), `the game says the next tier waits (${said.join(" | ")})`);
 });

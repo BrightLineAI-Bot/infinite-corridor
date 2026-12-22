@@ -141,17 +141,18 @@ function followLeads(game) {
 }
 // A lead told is the spider's focus (RELIC_HUNTER.focus), unless she locked a hunt: a find's lead names its record (field, tier),
 // a reliquary's its site.
-export function focusLead(game, lead) {
+export function focusLead(game, lead, pick = false) {
   const save = game.save; if (!lead || save?.relicHunt?.spider?.lock) return null;
+  const was = save.relicHunt.spider.focus; if (!pick && (was?.by === "pick" || was?.by === "series")) return null; // (2026-12-22) a lead told later never takes a pick or a series's next step away: it waits its turn
   const L = lead.cause === "reliquary" ? { id: `${RELIC_HUNTER.significant.reliquary}:${lead.site}`, src: "find", field: RELIC_HUNTER.significant.reliquary, site: lead.site, rx: lead.rx ?? 0, ry: lead.ry ?? 0, name: "a reliquary", cls: "relic" }
     : { id: `find:${lead.field}:${Number.isInteger(lead.t) ? lead.t : -1}`, src: "find", field: lead.field, ...(Number.isInteger(lead.t) && lead.t >= 0 ? { t: lead.t } : {}), rx: lead.rx, ry: lead.ry, name: siteName(lead.field) || RELIC_LEADS.name, cls: "relic" };
   const fo = setFocus(save, { ...L, by: "lead" }); const S = relicRuntime(game); S.timer = 0; S.turnSaid = fo ? fo.id : S.turnSaid; return fo; // the lead's own banner tells it
 }
-// (2026-12-22, Tim: "if I go into Relic hunts and say hunt this relic, the spider should just start pointing to that relic") The
-// relic the spider must be on now, lock-shaped with `by`, or null (then it keeps its own focus): her pick in Relic hunts (the live
-// relic lead she chose: nothing but another pick or its finding ends it); else the live lead the compass is pinned on (a relic's,
-// the Nimbus's, a pair's), or the relic waiting in the pinned section; else the live relic lead. Asked at each look (never per
-// frame); reads the leads, allocates a lock only when one is named.
+// (2026-12-22, Tim: "if I go into Relic hunts and say hunt this relic, the spider should just start pointing to that relic"; then
+// "the compass and the spider can be on two separate things... the spider is for relics") The relic the spider must be on now,
+// lock-shaped with `by`, or null (then it keeps its own focus): her pick in Relic hunts (the live relic lead she chose: nothing but
+// another pick or its finding ends it); else the live relic lead. Read from the leads and their records alone, never from the
+// compass, so the two never fight. Asked at each look (never per frame); allocates a lock only when one is named.
 function leadLock(save, r) {
   if (r.kind === "relic" && r.cause === "reliquary") { const s = save?.feats?.reliquary?.sites?.[r.site]; return s?.state === "waiting" && Number.isInteger(r.rx) ? { id: `${RELIC_HUNTER.significant.reliquary}:${r.site}`, src: "find", field: RELIC_HUNTER.significant.reliquary, site: r.site, rx: r.rx, ry: r.ry, name: "a reliquary", cls: "relic" } : null; }
   const field = r.kind === "relic" ? r.field : r.kind === "nimbus" ? "nimbus" : PAIR_RECORDS[r.kind]?.[r.field], t = r.kind === "relic" && Number.isInteger(r.t) ? r.t : -1;
@@ -161,12 +162,6 @@ function leadLock(save, r) {
 export function liveFocus(game) {
   const save = game.save, live = liveRumours(save);
   for (const r of live) if (r.kind === "relic" && r.cause === "pick") { const L = leadLock(save, r); if (L) return { ...L, by: "pick" }; }
-  const pin = save.guidance?.pin;
-  if (pin && Number.isInteger(pin.rx) && Number.isInteger(pin.ry)) {
-    for (const r of live) if (LEAD_KINDS.has(r.kind) && r.rx === pin.rx && r.ry === pin.ry) { const L = leadLock(save, r); if (L) return { ...L, by: "lead" }; }
-    let at = null; eachSite(save, (field, t, site, rx, ry, x, y, name, cls) => { if (rx === pin.rx && ry === pin.ry && field !== RELIC_HUNTER.significant.skins) { at = { id: site ? `${field}:${site}` : `find:${field}:${t}`, src: "find", field, ...(t >= 0 ? { t } : {}), ...(site ? { site } : {}), rx, ry, name, cls, by: "lead" }; return true; } });
-    if (at) return at;
-  }
   for (const r of live) if (r.kind === "relic") { const L = leadLock(save, r); if (L) return { ...L, by: "lead" }; }
   return null;
 }
@@ -296,7 +291,7 @@ export function relicPickList(game, max = 40) {
     const id = site ? `${field}:${site}` : `find:${field}:${t}`;
     // (2026-12-21, follow-up) a relic already laid on ground she has seen, beyond reach: it stays where it lies; the row says so (information only)
     const q = site ? null : findRecord(save, field, t), far = !!q && laidFind(q) && d > reach;
-    const st = site ? null : relicStep(save, field, t), step = st ? stepWords(st.n, st.of) : ""; // (2026-12-22) a relic reached in steps: where its line stands
+    const st = site ? null : relicStep(save, field, t), step = st ? st.text || stepWords(st.n, st.of) : ""; // (2026-12-22) a relic reached in steps: where its line stands
     rows.push({ id, field, t, site, rx, ry, name: field === REGION_CACHE.field ? REGION_CACHE.site : name, cls, d, way: wayWords(rx - here.rx, ry - here.ry), hunting: fo?.id === id, ...(step ? { step } : {}), ...(far ? { far: true, warn: RELIC_WORDS.farRow(d) } : {}) });
   });
   rows.sort((a, b) => a.d - b.d || (a.id < b.id ? -1 : 1));
@@ -316,17 +311,19 @@ export function pickRelicHunt(game, id) {
   const here = game.questSection?.() || { rx: game.rx, ry: game.ry }; let rx = row.rx, ry = row.ry;
   if (row.next) { const q = nextSkinHunt(save, here.rx, here.ry); if (!q) { if (byCharge) RH.charges += 1; else R.gauge = gaugeWas; return { ok: false, message: "No ground round you can hold a Wardrobe cache now." }; } Object.assign(row, { t: q.t, rx: q.rx, ry: q.ry, name: siteWords(q, SKINS.site) }); rx = q.rx; ry = q.ry; }
   let moved = false; if (!row.next && !row.site && row.field !== REGION_CACHE.field) { const m = rehomeFind(save, row.field, row.t, here.rx, here.ry); if (m) { rx = m.q.rx; ry = m.q.ry; moved = m.moved; } }
-  const L = ensureLeads(save), old = liveRumours(save).filter((r) => r.kind === "relic"), oldIds = new Set(old.map((r) => r.id));
+  const L = ensureLeads(save), pinWas = save.guidance?.pin, old = liveRumours(save).filter((r) => r.kind === "relic"), oldIds = new Set(old.map((r) => r.id));
   L.rumours = L.rumours.filter((r) => !oldIds.has(r.id)); // one relic lead at a time: hers replaces the one that stood
   const way = wayWords(rx - here.rx, ry - here.ry), d = Math.max(Math.abs(rx - here.rx), Math.abs(ry - here.ry)), site = row.step ? `${row.name} (${row.step})` : row.name; // (2026-12-22) a relic reached in steps starts at its step
   const lead = row.field === RELIC_HUNTER.significant.reliquary
     ? { id: `relic:reliquary:${row.site}`, kind: "relic", cause: "reliquary", site: row.site, rx, ry, name: RELIC_LEADS.name, text: RELIC_WORDS.picked(site, way, d), detail: RELIC_WORDS.detail(site, way, d) }
     : { id: `relic:pick:${row.field}:${row.t}`, kind: "relic", cause: "pick", field: row.field, ...(row.t >= 0 ? { t: row.t } : {}), rx, ry, name: RELIC_LEADS.name, text: RELIC_WORDS.picked(site, way, d), detail: RELIC_WORDS.detail(site, way, d) };
   const { detail, ...kept } = lead, { rumour } = recordRumour(save, kept, "relic-hunter"); relicLeadTold(save, lead, save.playSeconds);
-  huntRelease(save); focusLead(game, lead); if (save.relicHunt.spider.focus) save.relicHunt.spider.focus.by = "pick";
-  // (2026-12-22, Tim: "it should give up its other quest and point to the relic I actively chose") the pick takes the compass,
-  // whatever held it (a quest it followed, a pin, a section picked); taking a quest or a pin again later is her own choice
-  setCompassChoice(save, { pin: pinFor(save, rumour) });
+  huntRelease(save); focusLead(game, lead, true); if (save.relicHunt.spider.focus) save.relicHunt.spider.focus.by = "pick";
+  // (2026-12-22, Tim: "the compass and the spider can be on two separate things. The compass can be on quests... the spider is for
+  // relics") the pick is the spider's; the compass takes it only when nothing holds the compass, or a relic lead held it (as before
+  // release 1363): a quest the compass follows keeps it
+  const g = save.guidance, pinnedOld = !!pinWas && (pinWas.name === RELIC_LEADS.name || old.some((r) => r.rx === pinWas.rx && r.ry === pinWas.ry));
+  if (!(g?.pin || g?.follow || g?.pick) || (pinnedOld && !g?.follow && !g?.pick)) setCompassChoice(save, { pin: pinFor(save, rumour) });
   game.relicOffer = null; const S = relicRuntime(game); S.timer = 0;
   if (moved) followLeads(game); // a pair's lead to the find just re-homed follows it now
   return { ok: true, message: (game.message = row.far ? `${lead.text} ${RELIC_WORDS.farPick(row.d)}` : lead.text), lead: rumour, ...(row.far ? { far: true } : {}) };
@@ -561,7 +558,7 @@ function wayStep(S, p, map, W) {
   if (S.wayShort > 0) k = Math.max(1, k - S.wayShort); // (2026-12-21) she has not left her tile for a while: a nearer step of the way (a straight pull the mover refuses)
   const j = S.wayPath[k], x = j % S.wayW; S.wx = x; S.wy = (j - x) / S.wayW - ROW;
   if (S.wayShort > 0 && k === 1 && (S.wayD[j] > 0 || S.wayKey.startsWith("t:"))) { if (x !== x0) S.wy = p.y; else S.wx = p.x; S.wayNext = j; } // stuck one step from it: straight along the step's axis (a climb taken square on)
-  if (D[j] === 0 && !S.wayKey.startsWith("t:")) { const ty = (j - x) / S.wayW; S.wx += (x === 0 ? -2 : x === S.wayW - 1 ? 2 : 0); S.wy += (ty === 0 ? -2 : ty === S.wayH - 1 ? 2 : 0); } // a lane: on through it
+  if (D[j] === 0 && !S.wayKey.startsWith("t:") && Math.hypot(S.wx - p.x, S.wy - p.y) <= P.laneNear) { const ty = (j - x) / S.wayW; S.wx += (x === 0 ? -2 : x === S.wayW - 1 ? 2 : 0); S.wy += (ty === 0 ? -2 : ty === S.wayH - 1 ? 2 : 0); } // a lane: on through it, once she is at it (2026-12-22: pushed on from afar, the line she walked was not the one checked, and clipped a canyon's corner beside the lane)
 }
 // Turns angle `a` toward `b` (radians, the short way): eased at `rate` a second, never faster than `max` radians a second.
 function easeAngle(a, b, rate, max, dt) {
@@ -644,6 +641,12 @@ function pushingOnWay(S, p) {
   const v = p?.lastMoveVector, wx = Number.isFinite(S.wx) ? S.wx : S.tx, wy = Number.isFinite(S.wy) ? S.wy : S.ty; if (!v || !Number.isFinite(wx) || !Number.isFinite(wy)) return false;
   const dx = wx - p.x, dy = wy - p.y, m = Math.hypot(dx, dy) * Math.hypot(v.x, v.y); return m > 1e-6 && (dx * v.x + dy * v.y) / m >= .5;
 }
+// (2026-12-22) the next tier's find, far and never laid: re-homed round her (RELIC_LEADS.rehome, as every far find), the focus following.
+function tierHome(game, save, fo) {
+  if (!fo || !RELIC_HUNTER.series.tiers.includes(fo.field) || !Number.isInteger(fo.t) || !rehomeOn(save)) return;
+  if (Math.max(Math.abs(fo.rx - game.rx), Math.abs(fo.ry - game.ry)) <= RELIC_LEADS.rehome.reach) return;
+  const m = rehomeFind(save, fo.field, fo.t, game.rx, game.ry); if (m?.moved) { fo.rx = m.q.rx; fo.ry = m.q.ry; }
+}
 // (2026-12-22, Tim: "first step, next step, third step") a step of a line taken: the compass moves on to the next step with the
 // spider (its partner's lead, else its section), when the compass was on the step just done, on a relic lead, or on nothing.
 function seriesCompass(game, save, done, fo) {
@@ -657,8 +660,10 @@ const fighting = (game) => { const E = game.enemies; if (Array.isArray(E)) for (
 function look(game, save, sp, S, p, fv, now) {
   const key = game.areaStateId(), st = hunterStats(sp.level), W = mapWidth(game.map, game.area);
   { const ti = Math.round(p.y + ROW) * 4096 + Math.round(p.x); if (ti === S.lookTile && S.mode === "lead" && now - (Number(game.resolveMovedAt) || -1e9) < RELIC_HUNTER.every * 1200 && pushingOnWay(S, p)) { S.lookSame = (S.lookSame || 0) + 1; if (S.lookSame >= 2) { S.wayShort = Math.min(P.ahead, S.lookSame - 1); S.wayTile = -1; } if (S.lookSame % P.stuck === 0 && S.wayNext >= 0) { banStep(S, S.wayNext); S.wayKey = ""; } } else { S.lookTile = ti; S.lookSame = 0; if (S.wayShort) { S.wayShort = 0; S.wayTile = -1; } } } // a way she pushes on and does not move along (her own movement input, game.ts resolveMovedAt) is shortened, a step a look; standing still by choice changes nothing
+  S.tier = apertureTier(save.perception?.aperture || 0); // (RELIC_HUNTER.series.tiers) how far a tier find's line may go on now
   const r = senseRelic(S, save, game.map, game.area, key, game.rx, game.ry, p.x, p.y, fv.x, fv.y, W, (S.prefer ||= () => preferPlaces(game)), (S.live ||= () => liveFocus(game)));
-  if (r.series) seriesCompass(game, save, r.taken, sp.focus); // a step of a line done: the compass moves on with it
+  if (r.series) { tierHome(game, save, sp.focus); seriesCompass(game, save, r.taken, sp.focus); } // a step of a line done: a far next tier comes near her; the compass moves on with it when nothing else holds it
+  if (r.tierWait) game.message = RELIC_HUNTER.series.tierWait(siteName(r.tierWait.field) || "these relics", r.tierWait.t);
   for (const e of r.found) { // found by her while it was out: experience, and the hunt ends if it was this one
     const up = hunterGain(save, e.cls); S.glow = 1;
     if (sp.lock && sp.lock.id === e.id) { huntRelease(save); say(game, RELIC_HUNTER.text.found, `${e.name} · the Relic Hunter climbs back to your shoulder`); }
