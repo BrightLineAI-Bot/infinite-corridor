@@ -85,5 +85,5 @@ test('wiring: Close View reads INTERIOR_LIGHT indoors only; the Standard View dr
   assert.match(cv, /GROUND\.torchA !== amb/, 'the cached torch gradient is rebuilt only when the ambient changes');
   assert.match(rd, /const D = INTERIOR_LIGHT\.dread;/);
   assert.match(rd, /\(\.5 \+ share \* \.35\) \* D/);
-  assert.match(rd, /penumbra: \{ inner: 2\.2, outer: 6\.5, dark: \.88 \}/, 'the chasm crossing keeps its starfield dark');
+  assert.match(rd, /penumbra: \{ inner: 4\.5, outer: 9, dark: \.88 \}/, 'the chasm crossing keeps its starfield dark (DUNGEON_SIGHT: the clear disc is her sight, 4.5 / 9)');
 });
