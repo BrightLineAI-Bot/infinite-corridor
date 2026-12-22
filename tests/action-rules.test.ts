@@ -87,14 +87,16 @@ test('3. old saves: a closed glide that was not a tree\'s resumes as a fall at i
 // 4. The drone-catch trap (pre-publish review): a caught lift climbs no higher than the catch, so a catch never costs more than the
 //    fall it caught. Before, holding Jump after catching a three-level fall climbed to base + DRONE_LIFT.max (5) and an empty booster
 //    then dropped the Wayfarer five levels to their death.
-test('4. a drone catch never leaves you worse off: the caught lift\'s ceiling is the catch height', () => {
+// 2026-12-22 (Tim: the drone "arrests your flight, can take you up in a different direction"): the ceiling is the catch plus DRONE_LIFT.catchClimb,
+//    and a drop after it is charged from where the drone let go (tests/booster-drone-hold.test.ts).
+test('4. a drone catch\'s ceiling is the catch height plus DRONE_LIFT.catchClimb, and a drop after it costs from the release', () => {
   for (const fuel of [DRONE.carry, .6]) {
     const g = wayfarer({ drone: true }); cliff(g, 3); const d = drive(g); for (let i = 0; i < 120 && !(g.fall && g.fall.z < 2.6); i++) d.step(1); assert.ok(g.fall, 'falling from three levels');
-    g.save.mech.fuel = fuel; const z = g.fall.z; d.step(0, 0, true, true); assert.ok(g.droneLift, 'caught'); assert.equal(g.droneLift.cap, z, 'the cap is the catch height');
+    g.save.mech.fuel = fuel; const z = g.fall.z; d.step(0, 0, true, true); assert.ok(g.droneLift, 'caught'); assert.equal(g.droneLift.cap, z + DRONE_LIFT.catchClimb, 'the cap is the catch height plus catchClimb');
     let top = 0; for (let k = 0; k < 600 && g.droneLift; k++) { d.step(0, 0, false, true); top = Math.max(top, g.droneLift?.z ?? 0); } // hold Jump the whole way
     for (let k = 0; k < 200 && (g.droneLift || g.fall); k++) d.step(0);
-    assert.ok(top <= z + 1e-9, `never above the catch (${top.toFixed(3)} <= ${z.toFixed(3)})`);
-    assert.ok(M - g.player.hp <= fallDamage(3, M), `no worse than the uncaught three-level fall (lost ${M - g.player.hp})`); assert.equal(deaths(g), 0);
+    assert.ok(top <= z + DRONE_LIFT.catchClimb + 1e-9, `never above the cap (${top.toFixed(3)})`);
+    if (top - 0 < 4) assert.ok(M - g.player.hp <= fallDamage(Math.ceil(top), M), `charged from the release (lost ${M - g.player.hp})`); else assert.ok(deaths(g) <= 1, 'a release four or more levels up is a lethal fall, by the table');
   }
 });
 
