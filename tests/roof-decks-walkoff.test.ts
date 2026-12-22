@@ -108,11 +108,12 @@ test('the deck sweep over seeds ROOF and DECKS: no wedges, and every fall is the
     for (const d0 of all) for (const [dx, dy] of DIRS) {
       const { g } = at({ seed, rx, ry }), d = roofDeckById(g.map, d0.id), c = d.cells[Math.floor(d.cells.length / 2)], p = g.player;
       stand(g, c % W, Math.floor(c / W)); g.setRoofDeck(d); const drive = driver(g, dt); total++;
-      for (let i = 0; i < 8000 / dt && (g.roofDeck || g.fall) && p.hp > 0; i++) drive.step(dx, dy); // fall physics: until the fall off it lands
+      const touched: number[] = []; // FALL_MODES.terrace (review of 1365): terraces the fall touched on the way down (its count restarts there)
+      for (let i = 0; i < 8000 / dt && (g.roofDeck || g.fall) && p.hp > 0; i++) { const f0 = g.fall, from0 = f0?.from; drive.step(dx, dy); if (f0 && g.fall === f0 && f0.from < from0 - 1e-9) touched.push(f0.from); } // fall physics: until the fall off it lands
       if (g.roofDeck) continue; left++; // the way was barred (a higher roof, the map's edge): still up there, nothing to check
-      const drop = d.level - elevationAt(g.map, W, p.x, p.y), want = drop > 1 ? fallDamage(drop, g.save.maxHp) : 0;
+      const drop = d.level - elevationAt(g.map, W, p.x, p.y), legs = [d.level, ...touched, elevationAt(g.map, W, p.x, p.y)]; let want = 0; for (let k = 1; k < legs.length; k++) { const h = legs[k - 1] - legs[k], c = h > 1 ? fallDamage(h, g.save.maxHp) : 0; want = want === Infinity || c === Infinity ? Infinity : want + c; } // each leg by the table (one leg when no terrace is touched: the whole drop, as before)
       if (p.hp <= 0) { if (want !== Infinity) bad.push(`${d.id} ${dx},${dy}: died of a ${drop}-level drop`); continue; }
-      if (p.hp < g.save.maxHp - want || p.hp > g.save.maxHp) bad.push(`${d.id} ${dx},${dy}: hp ${p.hp}, drop ${drop}`); // FALL_MODES.terrace (review of 1365): a terrace touched on the way down splits the drop, so never more than its table
+      if (p.hp !== g.save.maxHp - want) bad.push(`${d.id} ${dx},${dy}: hp ${p.hp}, drop ${drop}, touched ${touched.join(',')}`);
       const x0 = p.x, y0 = p.y; let moved = 0; for (const [ex, ey] of DIRS) { drive.walk(ex, ey, 600); moved = Math.max(moved, Math.hypot(p.x - x0, p.y - y0)); }
       if (moved < .3 || !footprintOpen(g.map, W, x0, y0, true)) { wedged++; bad.push(`${d.id} ${dx},${dy} wedged at ${x0},${y0}`); }
     }

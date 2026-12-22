@@ -6,6 +6,23 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Unreleased — riders keep the old fall rule
+
+Delta review of 1366, one blocker. The terrace touch (1366) needs the body to be within `FALL.stepDown` of a terrace as it leaves it. A two-level step falls for 0.53 s, about 2.3 tiles at mount speed, so a rider left the next terrace more than a level above it and the steps compounded. On seed ALPHA, riding straight with no jump (live r1360 / 1366 / now; a walker costs 9 on each line):
+
+| Line | r1360 | 1366 | now |
+|---|---|---|---|
+| -7,2 from (21,27) west, 4 4 2 1 0 | 9 | dead (stag and Triceratops) | 9, seated |
+| -2,0 from (15,9) south, 4 4 2 1 0 | 9 | dead | 9 |
+| 5,-3 from (3,9) east, 4 4 2 1 1 0 | 9 | 24, thrown | 9 |
+| 9,6 from (21,15) west, 3 1 0 | 9 | 24, thrown | 9 |
+
+The review's own fallback was taken rather than a speed-scaled reach: a reach scaled by speed still leaves a leap (held about 0.9 s mounted) and a slowed or dodging rider different from a walker on the same line, and only the old rule matches a walker step for step.
+
+**CODE:** `game.ts FALL_MODES.mount` is false, so `fallApplies()` leaves a rider out as before 1365: each step is charged where the mount's feet come down (`finishFall` from the frame's ground), with no airtime, and a leap lands as it did. The terrace touch now also sets the frame's `fallStart` to the terrace, so a roof deck that catches the fall in the same frame charges from there, not again from the old height. Test: `tests/mount-terrace-parity.test.ts` (3: the 4 4 2 1 0 and 3 1 0 profiles mounted, riding and leaping, for both beasts, cost no more than walking and keep the rider seated; a 6-level cliff still kills a rider and a 3-level one costs the table; the review's four ALPHA lines). Tests 1 and 3 fail on 1366; test 2 is the guard. Edited: `tests/falls-everywhere-modes.test.ts` (the table expects `mount: false` and a rider outside `fallApplies`; the mounted cliff test expects no airtime and the same 40%), `tests/falls-terrace-boost.test.ts` test 3 (no airtime assertion for the rider), `tests/roof-decks-walkoff.test.ts` test 3 (exact again: each walk-off is charged the table for each leg between the terraces its fall touched, which is the whole drop when it touches none).
+
+**BOUNDARY:** On foot and in the robot nothing changes: FALL, the terrace touch, the booster catch and the disc falls are as in 1366. A rider has no fall airtime and no mid-fall rescue (the drone, Aerial Step and Rift Step are not mounted actions anyway). No save or generator change. Not tested on a device.
+
 ## Release 1366 — falls everywhere: terraces and the booster catch
 
 Pre-publish review of 1365, two blockers. (1) A mount moves about 4.4 tiles a second and a one-level fall lasts 0.38 s (about 1.7 tiles), so a mount walking down one-tile, one-level terraces stayed in one fall over the whole staircase and was charged it on landing. Riding a Briar Stag west from (12,4) on seed ALPHA, section -7,2 (4 levels down): 24/60 lost and thrown, before; 0 and still mounted, after (the Triceratops 24 → 0; on foot 0 both). A mount's leap holds its height about 0.9 s, so a leap from the top of a four-step slope killed. (2) The robot's booster catch (`FALL_MODES.boost`) reset the fall on every Jump press and charged no fuel, and fuel refilled during a fall (`tickMech`'s `grounded` was "not jumping"). A 6-level fall tapped at 3 a second hovered for 7.1 s, and at 5 a second for 29.6 s (the run's limit), landing unhurt; after, 1.35 s and 1.15 s, then death on landing, and fuel 1.6 → 1.08.
