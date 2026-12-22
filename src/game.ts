@@ -164,7 +164,7 @@ import { closeViewOccludedOnEntry, closeViewShowing, closeViewAimYaw, closeViewA
 import { outdoorLevelHeight } from "./close-view-outdoor.ts"; // Close View terrain occlusion (tool-forms.ts RANGED_OCCLUSION): a level's drawn height outdoors
 import { CLOSE_VIEW_ROOM_ROUTING, routingKeepAppearance, roomPaddingFootprint, applyRoomPadding } from "./close-view-room-routing.ts";
 import { COMPOUNDS, compoundHere, placeCompound, isCompoundId, generateCompoundFloor, parseCompoundId, compoundVersionOf } from "./compounds.ts";
-import { LABYRINTHS, LAB_FOG, labyrinthHere, placeLabyrinth, isLabyrinthId, generateLabyrinthChamber, parseLabyrinthId, HOLE_DROPS, safeDropAt, LAB_BURROW, ROOM_MAZES, openRoomGate, roomGateSide, labFogOn, labFogOf, labFogLook, labFogTile, labFogStore, labDoorInSight } from "./labyrinths.ts";
+import { LABYRINTHS, LAB_FOG, labyrinthHere, placeLabyrinth, isLabyrinthId, generateLabyrinthChamber, parseLabyrinthId, HOLE_DROPS, safeDropAt, LAB_BURROW, ROOM_MAZES, openRoomGate, roomGateSide, labFogOn, labFogOf, labFogLook, labFogTile, labFogStore, labDoorInSight, labWalkOn, labWalkOf, labWalkLoad, labWalkMark, labWalkStore, labWalkOpen, labWalkRefusal, labWalkReachedLine } from "./labyrinths.ts";
 import { TURTLE_SHELL, placeTurtleShell, applyTurtleShell, liftTurtleShell, addShell, shellsAt, takeFaded, shellId, shellLabyrinthBase, shellVaultReward, ensureTurtleShells } from "./turtle-shell.ts"; // the Mountain Turtle's shell and its labyrinth
 import { CASTLES, castleCorner, castleAt, castleFits, placeCastleQuarter, isCastleId, generateCastleFloor, quarterSection, castleVersionOf, parseCastleId, castleTopology, castleLayout } from "./castles.ts";
 import { PENTAGON_ARENA, pentagonArenaId, isPentagonArenaId, parsePentagonArenaId, pentagonArenaPick, pentagonArenaRow, pentagonArenaRoster, pentagonArenaVitals, generatePentagonArena, pentagonArenaVersion } from "./pentagon-arena.ts"; // the Pentagon's finale arena, the Stillworks
@@ -246,7 +246,7 @@ import { setWorldLeadProbe } from "./world-leads.ts"; // candidate-only physical
 import { ashenMeridianSection } from "./foundry.ts";
 import { addStrange, touchStrange, BIZARRO, bizarroHere, abyssalFindHere, bizarroSpawns } from "./strange.ts"; // and the bizarro pockets
 import { creditFind } from "./digging.ts"; // seed realms: a cache's find
-import { DIG, isInteriorArea, markWalked, planDig, validateDigPlan, ensureShovel, ensureIronShovel, dig, applyTunnels, overworldDigKey, OVERWORLD_DIG, saveTier, wallGlints, wallTreasure, addDigSpot, digSpot, addStone } from "./digging.ts";
+import { DIG, DIG_GATES, isInteriorArea, markWalked, planDig, validateDigPlan, ensureShovel, ensureIronShovel, dig, applyTunnels, overworldDigKey, OVERWORLD_DIG, saveTier, wallGlints, wallTreasure, addDigSpot, digSpot, addStone } from "./digging.ts";
 import { linkedExit, mouthsIn, placeMouth } from "./linked-dungeons.ts";
 import { TYRANT_HUNT, tyrantVisit, tickTyrantHunt, tyrantRisePoint, countTyrantRise } from "./tyrant-hunt.ts";
 import { TRAVEL_VERSION, applyTrails, addTravelers, addReciter, addDungeonReciter, addElder, addDungeonElder, addWanderer, tickTravelers, wandererArrive, wandererKill } from "./travelers.ts";
@@ -425,6 +425,11 @@ export const TREE_FALL = { on: true, openAbove: 1, clear: 3, robot: true };
 export const FALL_MODES = { robot: true, mount: false /* delta review of 1366: see below */, discs: true, flat: true, boost: true, boosted: "The robot's booster fires and holds you in the air.",
   // Pre-publish review of 1365: `boostFuel` the fuel one catch costs (and needs); one catch an airtime (`fall.boosted`, saved with the fall), so taps cannot hover.
   boostFuel: .5,
+  // `boostBurn` (Tim, 2026-12-22: "the robot's booster should hold your height. You should be able to just go horizontal"): fuel a second the held
+  // booster burns (robot, and the drone where it carries as the robot does). Held, it keeps the fall or jump it is in at its height (the fall is
+  // held while jumpUntil lasts) and the stick moves it level at the ordinary speed; when the fuel is gone the fall goes on from that height, at rest
+  // after a catch, its damage counted from there.
+  boostBurn: 1,
   // `terrace` (pre-publish review of 1365: a mount at 4.4 tiles a second, or a leap, crossed stepped one-level terraces in one fall and was charged the
   // whole staircase): a fall (or a jump holding one) that leaves a terrace lower than where it began, with the body within `FALL.stepDown` of that
   // terrace, has touched it: the drop to it is charged (none for a level), and the fall goes on from that terrace, at rest. Not a great tree's, a plunge's,
@@ -5442,7 +5447,7 @@ export class Game {
   // test's riftAimView without a drawn camera); the point the crosshair's ray meets within `reach` (one reused record, or null);
   // and the held button's drag, a frame's (dx, dy) CSS px, turning and tilting the view.
   aimCameraLive() { return this.riftAimWanted() && closeViewAimLive(this); }
-  aimCameraPoint(reach) { return this.aimCameraLive() ? closeViewAimPoint(this, reach) : null; }
+  aimCameraPoint(reach, levelTiles = 0) { return this.aimCameraLive() ? closeViewAimPoint(this, reach, levelTiles) : null; } // levelTiles: Rift Step's reach along the aim (RIFT_AIM.levelTiles)
   aimLook(dx, dy, now = this.lastUpdateNow || 0) { return closeViewAimLook(this, dx, dy, now); }
   riftReach() { return riftReachOf(this.save); }
   // Rift Step's aim (armed, placed, its reticle, a frame of it, its way ahead): src/spell-skills.ts (spells split, part 3).
@@ -7639,6 +7644,14 @@ export class Game {
     if (L.z <= ground) { if (L.vz < 0 && !thrust) { this.endDroneLift(now, ground); return; } L.z = ground; L.vz = Math.max(0, L.vz); }
     this.jumpUntil = Math.max(this.jumpUntil || 0, now + 140); this.skyAir = this.area === "dungeon" ? L.z : Math.floor(L.z + 1e-6);
   }
+  // DRONE_LIFT.catchClimb (Tim, 2026-12-22: "the drone is the one that arrests your flight, can take you up in a different direction, and prevents
+  // fall damage if you boost it"): a catch stops the fall at once (vertical speed 0, the fall gone, nothing charged for it), and the lift it starts
+  // may climb `catchClimb` levels over the catch (it was capped at the catch height, 2026-11-13). The stick steers it as any lift. What a later drop
+  // costs is counted from where the drone lets go (endDroneLift, or the lift's own fall under gravity to the ground).
+  droneCatchFall(fall, below, now) {
+    const z = fall.z, climb = Math.max(0, Number(DRONE_LIFT.catchClimb) || 0);
+    this.droneLift = { base: Math.max(below, Math.floor(z + 1e-6) - DRONE_LIFT.max + climb), z, vz: 0, cap: z + climb }; this.mechSpent = false; this.fall = null; this.fallLanded = null; this.jumpUntil = now + 140; this.skyAir = Math.floor(z + 1e-6); this.liftDrop = false;
+  }
   endDroneLift(now, ground = null) {
     const L = this.droneLift; this.droneLift = null; if (!L) return;
     const g = ground ?? elevationAt(this.map, mapWidth(this.map, this.area), this.player.x, this.player.y), v = Math.min(0, L.vz), drop = v * v / (2 * DRONE_LIFT.gravity) + Math.max(0, L.z - g);
@@ -8264,18 +8277,26 @@ export class Game {
   // DIG_GATES (digging.ts): the floor walked in the interior you are in (a labyrinth, the Pentagon, a castle, a great
   // building or a compound), for its dig rules. One byte a tile, made when the map changes, so it lasts while you are there;
   // null anywhere else. Marked each frame (markWalked: nine writes, no allocation).
+  // LAB_WALK (labyrinths.ts): in a labyrinth the record is restored from the chamber's history (`labWalk`) when the map is
+  // made, and stored back on it whenever it grows, so a chamber walked once stays walked across reloads, deaths and visits.
   walkedHere() {
-    if (this._walkedMap !== this.map) { this._walkedMap = this.map; this._walked = this.area === "dungeon" && this.map?.tiles && isInteriorArea(this.areaStateId()) ? new Uint8Array(this.map.tiles.length) : null; }
+    if (this._walkedMap !== this.map) { this._walkedMap = this.map; this._walked = this.area === "dungeon" && this.map?.tiles && isInteriorArea(this.areaStateId()) ? new Uint8Array(this.map.tiles.length) : null;
+      this._walkedLab = !!this._walked && labWalkOn(this.map); if (this._walkedLab) labWalkOf(this.map, labWalkLoad(this.map, dungeonHistory(this.save, this.areaId()), this._walked), true); }
     return this._walked;
   }
-  markWalked() { const w = this.walkedHere(); if (w) { const p = this.player; markWalked(w, this.map, Math.floor(p.x + .5), Math.floor(p.y + .75)); } }
+  markWalked() { const w = this.walkedHere(); if (!w) return; const p = this.player, x = Math.floor(p.x + .5), y = Math.floor(p.y + .75);
+    if (!this._walkedLab) { markWalked(w, this.map, x, y); return; }
+    const crossed = labWalkMark(this.map, w, x, y, markWalked, DIG_GATES.walked.radius); if (!labWalkOf(this.map)?.dirty) return;
+    const h = dungeonHistory(this.save, this.areaId()); labWalkStore(this.map, h, w); const fresh = crossed & ~(h.labWalkSaid || 0); if (!fresh) return;
+    h.labWalkSaid = (h.labWalkSaid || 0) | fresh; const line = labWalkReachedLine(this.map, fresh & 1 ? 0 : 31 - Math.clz32(fresh)); // one line a step: the whole maze's first
+    this.message = line; if (fresh & 1 && !this.defeatNotice) this.defeatNotice = { title: "THE MAZE IS WALKED", detail: line, kind: "discovery" }; }
   // Release 225: the shovel. Facing a dungeon wall, Act digs one block (crafting a shovel first from wood and stone if
   // you carry none). Returns null when you are not facing diggable rock, so Act falls through to its other uses.
   digAhead() {
     const overworld = this.area === "overworld" && !aboard(this.save); // release 423: the shovel works in the open world too
     if ((this.area !== "dungeon" && !overworld) || !this.map?.tiles) return null;
     this.markWalked(); // DIG_GATES: where you stand counts as walked
-    const p = this.player, w = mapWidth(this.map, this.area), px = Math.floor(p.x + .5), py = Math.floor(p.y + .75), key = overworld ? overworldDigKey(this.rx, this.ry) : this.areaStateId(), walked = overworld ? null : this.walkedHere(), glints = !overworld && this.labQuelled() ? this.map.wallGlints || [] : null, burrow = glints?.length ? (x, y) => glints.some((g) => g.x === x && g.y === y) : null, o = { overworld, walked, burrow }; // LAB_BURROW: a claimed room's glinting walls
+    const p = this.player, w = mapWidth(this.map, this.area), px = Math.floor(p.x + .5), py = Math.floor(p.y + .75), key = overworld ? overworldDigKey(this.rx, this.ry) : this.areaStateId(), walked = overworld ? null : this.walkedHere(), glints = !overworld && this.labQuelled() ? this.map.wallGlints || [] : null, burrow = glints?.length ? (x, y) => glints.some((g) => g.x === x && g.y === y) : null, lab = !overworld && !!walked && this._walkedLab, map = this.map, explored = lab ? (x, y) => labWalkOpen(map, x, y) : null, o = { overworld, walked, burrow, explored }; // LAB_BURROW: a claimed room's glinting walls; LAB_WALK: a walked maze's
     // Release 411: forgiving aim: the tile ahead of the feet, else of the body's middle (a stone just above or below the
     // feet row was missed, and Act said "Nothing nearby responds").
     let plan = planDig(this.map, px, py, p.facing || "down", key, o);
@@ -8283,6 +8304,7 @@ export class Game {
     if (overworld && plan.ok && saveTier(this.save) < OVERWORLD_DIG.tier) { this.message = "The open world will not yield to a shovel yet. It gives way from Infinite II."; return { ok: false, message: this.message }; } // release 425
     if (!plan.ok && plan.resists) { const hard = planDig(this.map, px, py, p.facing || "down", key, { iron: true, walked }); for (const ty of [py, Math.round(p.y + .4), Math.floor(p.y + .4)]) { const h2 = planDig(this.map, px, ty, p.facing || "down", key, { iron: true, walked }); if (h2.ok) { plan = { ...h2, hard: true }; break; } } if (!plan.ok && hard.ok) plan = { ...hard, hard: true }; } // release 379: the iron shovel; 411: a hard wall costs it 2
     if (plan.ok && !plan.iron && !(this.save.digging?.shovel > 0) && (this.save.digging?.iron > 0) && ((this.save.materials?.wood || 0) < DIG.recipe.wood || (this.save.materials?.stone || 0) < DIG.recipe.stone)) plan = { ...plan, iron: true }; // release 411: no standard shovel to hand, the iron one digs
+    if (!plan.ok && plan.unwalked && lab && plan.beyond) plan = { ...plan, reason: labWalkRefusal(this.map, plan.beyond.x, plan.beyond.y) || plan.reason }; // LAB_WALK: how much of the maze is walked
     if (!plan.ok) { if (!plan.reason) return null; this.message = plan.reason; return { ok: false, message: this.message }; }
     const preflight = validateDigPlan(this.save, this.map, plan, key); if (!preflight.ok) { this.message = preflight.message; return { ok: false, message: this.message }; }
     const c = plan.iron ? ensureIronShovel(this.save) : ensureShovel(this.save); if (!c.ok) { this.message = c.message; return { ok: false, message: this.message }; }
@@ -14077,7 +14099,7 @@ export class Game {
       else if (fall && !coyote && FALL_MODES.boost && fall.boosted !== true && this.mechUp() && !this.mechSpent && this.save.mech.fuel >= FALL_MODES.boostFuel && !(now < this.jumpUntil) && !this.aerialHeld()) { this.save.mech.fuel = Math.max(0, this.save.mech.fuel - FALL_MODES.boostFuel); fall.boosted = true; fall.from = fall.z; fall.vz = 0; fall.t = 0; delete fall.rollT; this.jumpUntil = now + 140; this.message = FALL_MODES.boosted; } // FALL_MODES.boost: in the robot's fall, Jump fires its booster (held, it keeps firing below while there is fuel): the fall is caught where it is and counts afresh from there, as the drone's catch does
       else if (fall && !coyote && !(now < this.jumpUntil) && !this.aerialHeld()) { // AERIAL: on held air Jump is a jump (below)
         const called = !this.droneUp() && !this.droneLift && this.droneCallable() && this.save.mech.fuel > 0 && this.droneRoofCap(fall.z) == null; if (called) { this.save.mech.active = true; this.droneAt = null; } // FALL_RESCUE.callDrone: Jump calls a docked drone up to catch
-        if (this.droneLiftAllowed() && this.droneUp() && !this.droneLift) { const m = this.save.mech; if (!(m.fuel > 0)) this.message = DRONE_LIFT.none; else if (this.droneRoofCap(fall.z) != null) this.message = DRONE_LIFT.roofed; else { this.droneLift = { base: Math.max(below, Math.floor(fall.z + 1e-6) - DRONE_LIFT.max), z: fall.z, vz: 0, cap: fall.z }; this.mechSpent = false; this.fall = null; this.jumpUntil = now + 140; this.skyAir = Math.floor(fall.z + 1e-6); this.liftDrop = false; this.message = called ? FALL_RESCUE.callDrone : FALL.catchDrone; if (called) this.sync(); } }
+        if (this.droneLiftAllowed() && this.droneUp() && !this.droneLift) { const m = this.save.mech; if (!(m.fuel > 0)) this.message = DRONE_LIFT.none; else if (this.droneRoofCap(fall.z) != null) this.message = DRONE_LIFT.roofed; else { this.droneCatchFall(fall, below, now); this.message = called ? FALL_RESCUE.callDrone : FALL.catchDrone; if (called) this.sync(); } }
         else this.message = FALL.nothing;
       }
       else if (now < this.jumpUntil && this.save.glider && this.area === "overworld" && !this.mechUp() && !this.droneUp() && high - below >= GLIDE.minDrop && this.treeLaunch(now)) { this.glide = { z: high, vx: 0, vy: 0, open: true, told: false, tree: true }; this.glideHome = this.treeGlideHome(high); this.skyAir = null; this.fall = null; this.message = GLIDE.open; }
@@ -14112,8 +14134,9 @@ export class Game {
       else if (Number.isFinite(this.jumpStart) && now - this.jumpStart >= Math.min(this.jumpDur || JUMP.base, JUMP.base) * JUMP.liftAt) { this.jumpHold = false; if (this.droneLiftAllowed() && this.droneUp()) this.droneJumpLift(now, true); } }
     { const m = this.save.mech; this.mechBoosting = false; // release 317: in the robot, hold Jump in the air to boost
       if (!input.held?.("jump")) this.mechSpent = false; // release 319: an emptied boost needs Jump let go before it fires again
+      if (!this.droneLift && DRONE_LIFT.holdCatch && input.held?.("jump") === true && !this.mechSpent && this.fall && this.fallApplies() && !this.aerialHeld() && !(now < (this.jumpUntil || 0)) && this.droneLiftAllowed() && this.droneUp() && m?.fuel > 0 && this.droneRoofCap(this.fall.z) == null) { this.droneCatchFall(this.fall, elevationAt(this.map, mapWidth(this.map, this.area), this.player.x, this.player.y), now); this.message = FALL.catchDrone; } // DRONE_LIFT.holdCatch: Jump held into a fall arrests it too, not only a fresh press
       if (this.droneLift) this.droneLiftStep(dt, now, input.held?.("jump") === true); // release 647
-      else if ((this.mechUp() || (this.droneUp() && !this.droneLiftAllowed())) && !this.mechSpent && input.held?.("jump") && now < (this.jumpUntil || 0) + 60 && m.fuel > 0) { /* release 647: on the overworld the drone lifts instead (droneLiftStep) */ /* release 321: the drone carries the same way */ m.fuel = Math.max(0, m.fuel - dt); this.jumpUntil = Math.max(this.jumpUntil || 0, now + 140); this.mechBoosting = true; if (m.fuel <= 0) this.mechSpent = true; }
+      else if ((this.mechUp() || (this.droneUp() && !this.droneLiftAllowed())) && !this.mechSpent && input.held?.("jump") && now < (this.jumpUntil || 0) + 60 && m.fuel > 0) { /* release 647: on the overworld the drone lifts instead (droneLiftStep) */ /* release 321: the drone carries the same way */ m.fuel = Math.max(0, m.fuel - FALL_MODES.boostBurn * dt); /* FALL_MODES.boostBurn: the held booster holds the height it is at (a held fall, or a jump's) while the stick moves it level */ this.jumpUntil = Math.max(this.jumpUntil || 0, now + 140); this.mechBoosting = true; if (m.fuel <= 0) this.mechSpent = true; }
       const ticked = m?.built ? tickMech(this.save, dt, !(now < (this.jumpUntil || 0)) && !(this.fall && this.fallApplies())) : null; /* FALL_MODES.boostFuel: no refuelling in a fall (feet off the ground) */ if (ticked === "spent") this.message = MECH_NOTES.spent; else if (ticked === "replated") this.message = MECH_NOTES.replated; /* release 383 */ if (this.droneUp()) this.tickDrone(dt, now); }
     if (input.consume("potion")) this.drinkPotion(now); // release 339: the chosen potion tier; 341: brewed when needed
     if (input.consume("preset")) { this.cancelPendingMeleeContact('equipment-switch'); this.cancelConsumeVisual('equipment-switch'); this.message = swapPreset(this.save).message; this.refreshDerivedStats(); } /* release 541: preset armor changes the maxima */ // release 261: swap spell presets 1 and 2; 393: with the whole build

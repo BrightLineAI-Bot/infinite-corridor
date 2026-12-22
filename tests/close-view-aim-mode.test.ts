@@ -102,13 +102,14 @@ test('the crosshair decides where the step goes: a look to the side turns it, a 
   assert.ok(Math.hypot(low.x - feet(d).x, low.y - feet(d).y) < Math.hypot(high.x - feet(u).x, high.y - feet(u).y), 'down is nearer than up');
 }));
 
-test('an upward Rift Step goes up into open air (never past the rise) and falls from there by the ordinary rule', () => withGPU(() => {
-  const g = scene(), f = feet(g), hp0 = g.player.hp; arm(g); drag(g, 'spell', { x: 0, y: 0 }, { x: 0, y: -240 });
-  const P = g.riftAim.preview; assert.equal(P.air, RIFT_AIM.rise, 'as high as the rise allows');
-  step(g, held('spell', false)); assert.ok(g.fall, 'in the air'); assert.ok(Math.abs(g.fall.from - RIFT_AIM.rise) < 1e-9, 'from the rise');
+test('an upward Rift Step goes up into open air (as high as the reach along the aim allows) and falls from there by the ordinary rule', () => withGPU(() => {
+  // 2026-12-22 (Tim: "as high as your Rift Step can take you"; tests/rift-aim-up.test.ts): no longer capped at RIFT_AIM.rise
+  const g = scene(), f = feet(g), hp0 = g.player.hp; arm(g); drag(g, 'spell', { x: 0, y: 0 }, { x: 0, y: -130 });
+  const P = g.riftAim.preview, flat = Math.hypot(P.x - f.x, P.y - f.y); assert.ok(P.air > RIFT_AIM.rise && P.air <= (CON as any).riftUpReach(g.riftReach(), flat) + 1e-6, `past the old rise, within the reach along the aim (${P.air})`);
+  const air = P.air; step(g, held('spell', false)); assert.ok(g.fall, 'in the air'); assert.ok(Math.abs(g.fall.from - air) < 1e-6, 'from that height');
   assert.ok(Math.hypot(feet(g).x - f.x, feet(g).y - f.y) > 2, 'out along the look');
-  for (let i = 0; i < 240 && g.fall; i++) step(g);
-  assert.equal(g.fall, null, 'landed'); assert.equal(g.player.hp, hp0 - fallDamage(RIFT_AIM.rise, g.save.maxHp), 'the ordinary fall damage');
+  for (let i = 0; i < 400 && g.fall; i++) step(g);
+  const dmg = fallDamage(air, g.save.maxHp); assert.equal(g.fall, null, 'landed'); if (Number.isFinite(dmg)) assert.equal(g.player.hp, hp0 - dmg, 'the ordinary fall damage'); else assert.match(String(g.message), /Felled/, 'a lethal height is lethal');
   // a ledge two levels up straight ahead: looking at it level steps up onto it (no fall)
   const L = scene((q) => { for (let y = 2; y <= 30; y++) for (let x = 2; x <= 30; x++) open(q, x, y, y >= ROW + 3 ? 2 : 0); }); arm(L); drag(L, 'spell', { x: 0, y: 0 }, { x: 0, y: -60 });
   step(L, held('spell', false)); for (let i = 0; i < 120 && L.fall; i++) step(L);

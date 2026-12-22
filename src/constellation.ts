@@ -373,7 +373,13 @@ export function tickConstellation(game, dt, now) {
 // where the Wayfarer stands (`longStepRise` more with Long Step), on ground or a roof they can stand on, with no wall and no
 // forbidden air (vehicle-gates.ts droneForbiddenAt) on the way (at most `samples` points tested). An invalid point is refused
 // without a cast (the target ring shows red for `mark` seconds). Every Rift Step, aimed or not, falls by the ordinary rule.
-export const RIFT_AIM = { rise: 2, longStepRise: 1, window: 4, samples: 40, mark: .7, hold: .3, armed: "Rift Step: tap where to step, or drag from the button (tap Rift Step to step to the mark).", armedLook: "Rift Step: drag from the button to look, let go to step to the crosshair (or tap Rift Step, or tap where to step)." }; // RIFT_AIM_PLAY (2026-12-02): the mark is the reticle
+// RIFT_AIM.levelTiles / airCap (Tim, 2026-12-22: "aiming into the air should take you as high as your Rift Step can take you"): in
+// Close View's aim mode the step's reach is a distance along the aim line, not a flat one: one level of height costs `levelTiles`
+// tiles of reach (the open world's drawn level, close-view-outdoor.ts OUTDOOR.terrain.level), so straight up rises reach /
+// levelTiles levels and a slant shares the reach between height and distance (riftUpReach). `airCap` levels over where she stands
+// is the most it ever rises; an interior's ceiling (game.interiorLiftCeiling) caps it lower. A ledge or a roof that high is a
+// footing too. The standard view keeps `rise`.
+export const RIFT_AIM = { levelTiles: 1.2, airCap: 10, rise: 2, longStepRise: 1, window: 4, samples: 40, mark: .7, hold: .3, armed: "Rift Step: tap where to step, or drag from the button (tap Rift Step to step to the mark).", armedLook: "Rift Step: drag from the button to look, let go to step to the crosshair (or tap Rift Step, or tap where to step)." }; // RIFT_AIM_PLAY (2026-12-02): the mark is the reticle
 // The charges, rank and glyph mods of a step about to be taken, or null (with the message why).
 function riftReady(game) {
   const s = game.save, st = s.magicSkills, rank = skillRank(s, "rift-step");
@@ -447,12 +453,14 @@ function riftBesideProp(game, world, at, fx, fy, reach, startLevel, rise) {
   return null;
 }
 // The aimed step to a point (the feet's point, as a tap gives it). False, and nothing spent, when the point is not one it can reach.
-export function riftAimCheck(game, target, now = game.lastUpdateNow || 0) {
+// The levels an aimed step may rise at `flat` tiles out with `reach` tiles of reach (RIFT_AIM.levelTiles, airCap). Pure.
+export function riftUpReach(reach, flat) { const A = RIFT_AIM, r = Number(reach) || 0, f = Math.max(0, Number(flat) || 0); return f >= r ? 0 : Math.min(A.airCap, Math.sqrt(r * r - f * f) / A.levelTiles); }
+export function riftAimCheck(game, target, now = game.lastUpdateNow || 0, up = 0) {
   const s = game.save, p = game.player, world = game.glyphWorld(now), R = riftReady(game); if (!R) return { ok: false, why: "charges" };
   const tx = Number(target?.x), ty = Number(target?.y); if (!Number.isFinite(tx) || !Number.isFinite(ty)) return { ok: false, why: "point" };
   const fx = p.x + .5, fy = p.y + .75, dist = Math.hypot(tx - fx, ty - fy);
   if (dist > R.reach + 1e-6) return { ok: false, why: "reach", reach: R.reach };
-  const startLevel = riftFrom(game), rise = RIFT_AIM.rise + (nodeOn(s, "anchor") ? RIFT_AIM.longStepRise : 0), best = { x: tx - .5, y: ty - .75 };
+  const startLevel = riftFrom(game), rise = Math.max(RIFT_AIM.rise + (nodeOn(s, "anchor") ? RIFT_AIM.longStepRise : 0), Number(up) || 0), best = { x: tx - .5, y: ty - .75 }; // `up`: Close View's aim (riftUpReach), a ledge that high
   let footing = riftFooting(game, world, best.x, best.y, startLevel, rise);
   if (!footing && game.blinkInProp?.(best.x, best.y)) { const near = riftBesideProp(game, world, best, fx, fy, R.reach, startLevel, rise); if (near) { best.x = near.x; best.y = near.y; footing = near.footing; } } // 926 bug 5
   if (!footing) return { ok: false, why: "footing" };
@@ -480,7 +488,8 @@ export const RIFT_AIM_PLAY = Object.freeze({ back: .25, dragPx: 90, dragDead: 14
 // The point an aimed step would take toward `target` ({ x, y }, the feet's point), with an optional aimed height `air` (levels):
 // { ok, R, best, startLevel, arrive, point: { x, y } (the feet's point it lands on), air (the arrival height, or null) } or
 // { ok: false, why }. No side effects but riftReady's message when no charge is left.
-export function riftAimResolve(game, target, now = game.lastUpdateNow || 0, air = null) {
+export function riftAimResolve(game, target, now = game.lastUpdateNow || 0, air = null, up = null) {
+  up = up ?? !!game.riftAimWanted?.(); // Close View aims along the aim line (RIFT_AIM.levelTiles); the standard view keeps `rise`
   const s = game.save, p = game.player, R = riftReady(game); if (!R) return { ok: false, why: "charges" };
   let tx = Number(target?.x), ty = Number(target?.y); if (!Number.isFinite(tx) || !Number.isFinite(ty)) return { ok: false, why: "point" };
   const fx = p.x + .5, fy = p.y + .75; let dx = tx - fx, dy = ty - fy, dist = Math.hypot(dx, dy);
@@ -488,9 +497,11 @@ export function riftAimResolve(game, target, now = game.lastUpdateNow || 0, air 
   const B = RIFT_AIM_PLAY.back, n = Math.min(Math.ceil(dist / B), Math.ceil(R.reach / B) + 1);
   let c = null;
   for (let i = 0; i <= n; i++) { const k = n ? 1 - i / n : 1; if (dist * k < B * .5 && i > 0) break; // never the Wayfarer's own spot
-    const q = riftAimCheck(game, { x: fx + dx * k, y: fy + dy * k }, now); if (q.ok) { c = q; break; } if (q.why === "charges") return q; }
+    const q = riftAimCheck(game, { x: fx + dx * k, y: fy + dy * k }, now, up ? riftUpReach(R.reach, dist * k) : 0); if (q.ok) { c = q; break; } if (q.why === "charges") return q; }
   if (!c) return { ok: false, why: "footing" };
-  const startLevel = c.startLevel, rise = RIFT_AIM.rise + (nodeOn(s, "anchor") ? RIFT_AIM.longStepRise : 0), top = startLevel + rise;
+  const startLevel = c.startLevel, rise = RIFT_AIM.rise + (nodeOn(s, "anchor") ? RIFT_AIM.longStepRise : 0);
+  let top = startLevel + (up ? Math.max(rise, riftUpReach(R.reach, Math.hypot(c.best.x + .5 - fx, c.best.y + .75 - fy))) : rise);
+  if (up && game.area === "dungeon" && game.interiorLiftCeiling) { const ceil = Number(game.interiorLiftCeiling(c.best.x, c.best.y)); if (Number.isFinite(ceil)) top = Math.min(top, ceil); } // an interior's ceiling
   let arrive = startLevel, lifted = null;
   if (Number.isFinite(air) && (!game.fallApplies || game.fallApplies())) { const a = Math.min(Number(air), top); if (a > Math.max(startLevel, c.level) + 1e-6) { arrive = a; lifted = a; } }
   if (lifted != null && game.blinkPathClear && !game.blinkPathClear(p.x, p.y, c.best.x, c.best.y, RIFT_AIM.samples, Math.max(arrive, c.level))) { arrive = startLevel; lifted = null; } // the air height's own way (a roof's walls under it)
