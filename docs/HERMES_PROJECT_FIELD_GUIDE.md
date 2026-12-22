@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — The compass and the spider apart; tier finds in a line
+## Release 1371 — The compass and the spider apart; tier finds in a line
 
 Tim (2026-12-22), answering the two questions left by release 1363: "The compass and the spider can be on two separate things. The compass can be on quests and so on. The spider is for relics." And: "There can be relic chains: if you get one tier in a series, you go on automatically to the next." This reverses 1363's rule that a pick takes the compass from a quest.
 
