@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — riders keep the old fall rule
+## Release 1367 — riders keep the old fall rule
 
 Delta review of 1366, one blocker. The terrace touch (1366) needs the body to be within `FALL.stepDown` of a terrace as it leaves it. A two-level step falls for 0.53 s, about 2.3 tiles at mount speed, so a rider left the next terrace more than a level above it and the steps compounded. On seed ALPHA, riding straight with no jump (live r1360 / 1366 / now; a walker costs 9 on each line):
 
