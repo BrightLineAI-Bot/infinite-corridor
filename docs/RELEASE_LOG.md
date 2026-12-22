@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1365 (this merge, #1043); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1366 (this merge, #1044); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1366 | Claude | claude/falls-fixes / #1044 | Falls everywhere: terraces and the booster catch | Merged (#1044); preview follows. |
 | 1365 | Claude | claude/falls-everywhere / #1043 | Jump and fall physics everywhere | Merged (#1043); preview follows. |
 | 1364 | Claude | claude/skyway-depth / #1042 | Skyway discs drawn by height, and the shadow where you land | Merged (#1042); preview follows. |
 | 1363 | Claude | claude/spider-target / #1041 | The spider points at the relic you hunt: picks rule, leads match the compass, steps in order | Merged (#1041); preview follows. |
