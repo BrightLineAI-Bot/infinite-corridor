@@ -15,13 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1370 (this merge, #PRNUM); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1370 (this merge, #1048); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1370 | Claude | claude/labyrinth-tunnel / #PRNUM | A walked maze gives way | Merged (#PRNUM); preview follows. |
+| 1370 | Claude | claude/labyrinth-tunnel / #1048 | A walked maze gives way | Merged (#1048); preview follows. |
 | 1369 | Claude | claude/rift-up / #1047 | Rift Step rises its whole reach | Merged (#1047); preview follows. |
 | 1368 | Claude | claude/booster-drone / #1046 | The robot's booster holds height; the drone arrests and lifts | Merged (#1046); preview follows. |
 | 1367 | Claude | claude/mount-terrace / #1045 | Riders keep the old fall rule | Merged (#1045); preview follows. |
