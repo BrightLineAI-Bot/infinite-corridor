@@ -44,7 +44,7 @@ test('walking off a disc falls: from a low disc a hard landing, from four levels
   const { s, g } = discSection(), discs = g.map.skyDiscs, p = g.player, drive = driver(g); s.maxHp = 100; p.hp = 100;
   Object.assign(p, { x: discs[0].x - .5, y: discs[0].y - .75 }); drive.walk(0, 0, 100); assert.equal(g.skyLevel, 0, 'standing under a disc is standing on the ground');
   g.skyLevel = 2; const d2 = discs[1]; Object.assign(p, { x: d2.x - .5, y: d2.y - .75 }); const away = Math.atan2(d2.y - discs[0].y, d2.x - discs[0].x) + Math.PI / 2;
-  for (let i = 0; i < 30 && g.skyLevel; i++) drive.walk(Math.cos(away), Math.sin(away), 50);
+  for (let i = 0; i < 30 && (g.skyLevel || g.fall); i++) drive.walk(Math.cos(away), Math.sin(away), 50); // FALL_MODES.discs (2026-12-22): off the disc is a fall with airtime: on until it lands
   assert.equal(g.skyLevel, 0); assert.ok(p.hp < 100 && p.hp > 0, `a hard landing (${p.hp})`);
   assert.equal(discAt(g.map, d2.x, d2.y, { level: 2 }), d2);
   if (discs.length >= 4) { p.hp = 100; g.skyLevel = 4; const d4 = discs[3]; Object.assign(p, { x: d4.x - .5, y: d4.y - .75 }); const out = Math.atan2(d4.y - discs[2].y, d4.x - discs[2].x) + Math.PI / 2;
