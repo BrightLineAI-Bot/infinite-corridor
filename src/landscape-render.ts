@@ -1044,35 +1044,42 @@ export function drawHazardBrinks(ctx, map, w, l, t, r, b, s, visible = () => tru
 }
 
 // Traversal cues near the player: stripes on dangerous drops, chevrons on walkable slopes, and the ledge prompt.
+// TRAVERSAL_CUE_FRAME (2026-12-22, Close View "chopping up", r1374): the cues are drawn every frame over up to 13 x 11 tiles (in Close
+// View into its ground each frame). They drew exactly as now but built a list of four edge records per tile, a per-edge colour
+// string, an iterator per neighbour loop and a list and closure per slope: about 60 KB of garbage a frame. Now: these constant
+// tables, the colours once a frame, and squared whole-tile distances. The same calls with the same arguments, in the same order.
+const CUE_EDGES = Object.freeze([Object.freeze([0, 1, "s"]), Object.freeze([0, -1, "n"]), Object.freeze([1, 0, "e"]), Object.freeze([-1, 0, "w"])]), CUE_UPHILL = Object.freeze([0, -1]);
 export function drawTraversalCues(ctx, map, w, player, s, now, hint, visible = () => true) {
   if (!player) return;
   // A pre-blast ledge hint can outlive the ledge. Match the movement rule without clearing game state.
   const hintSafe = hint && safeVoidScarTransition(map?.tiles?.[Math.floor(player.y+.75)*w+Math.floor(player.x+.5)],map?.tiles?.[hint.y*w+hint.x]);
   if (!map?.landscape) { if (hint?.kind === "brink" && now < hint.until && !hintSafe) edgePrompt(ctx, hint, s, 0, .55 + .35 * Math.sin(now / 160)); return; }
   const px = Math.floor(player.x + .5), py = Math.floor(player.y + .75), at = (x, y) => map.tiles[y * w + x], h = Math.floor(map.tiles.length / w), pulse = .55 + .35 * Math.sin(now / 160);
+  let red = null, amber = null; // the two edge colours, made once a frame (the same strings as before)
   for (let y = Math.max(0, py - 5); y <= Math.min(h - 1, py + 5); y++) for (let x = Math.max(0, px - 6); x <= Math.min(w - 1, px + 6); x++) {
     const t = at(x, y);
     if (!t || t.blocked || t.canopy || !visible(x, y)) continue; // release 637: the great tree wears no markers: its edges are plain to see
     const lift = Math.max(0, (t.elev || 0) - (t.slope ? .5 : 0)) * LIFT_PER_LEVEL * tileLiftScale(t) * s, tx = x * s, ty = y * s - lift;
-    for (const [dx, dy, side] of [[0, 1, "s"], [0, -1, "n"], [1, 0, "e"], [-1, 0, "w"]]) {
-      const n = at(x + dx, y + dy), drop = (t.elev || 0) - (n && !n.blocked ? (n.elev || 0) : (t.elev || 0));
-      if (drop < 2 || safeVoidScarTransition(t,n) || Math.hypot(x - px, y - py) > 4.5) continue;
-      ctx.fillStyle = drop >= 4 ? `rgba(230,40,40,${pulse})` : `rgba(255,150,40,${pulse * .85})`;
+    const d2 = (x - px) * (x - px) + (y - py) * (y - py); // TRAVERSAL_CUE_FRAME: whole tiles, so the distance (was Math.hypot) is over r exactly when d2 > r * r
+    for (let e = 0; e < 4; e++) {
+      const E = CUE_EDGES[e], dx = E[0], dy = E[1], side = E[2], n = at(x + dx, y + dy), drop = (t.elev || 0) - (n && !n.blocked ? (n.elev || 0) : (t.elev || 0));
+      if (drop < 2 || safeVoidScarTransition(t,n) || d2 > 20.25) continue;
+      ctx.fillStyle = drop >= 4 ? (red ??= `rgba(230,40,40,${pulse})`) : (amber ??= `rgba(255,150,40,${pulse * .85})`);
       const band = Math.max(2, s * .1);
       for (let k = 0; k < 4; k++) { // hazard stripes along the edge
         if (side === "s") ctx.fillRect(tx + k * s / 4, ty + s - band, s / 8, band); else if (side === "n") ctx.fillRect(tx + k * s / 4, ty, s / 8, band);
         else if (side === "e") ctx.fillRect(tx + s - band, ty + k * s / 4, band, s / 8); else ctx.fillRect(tx, ty + k * s / 4, band, s / 8);
       }
     }
-    if (!t.slope && Math.hypot(x - px, y - py) <= 3.5) for (const [dx, dy] of N4) { // what rises beside you: jumpable (+1) or too high (+2)
-      const n = at(x + dx, y + dy), up = n && !n.blocked && !n.slope ? (n.elev || 0) - (t.elev || 0) : 0;
+    if (!t.slope && d2 <= 12.25) for (let e = 0; e < 4; e++) { // what rises beside you: jumpable (+1) or too high (+2)
+      const dx = N4[e][0], dy = N4[e][1], n = at(x + dx, y + dy), up = n && !n.blocked && !n.slope ? (n.elev || 0) - (t.elev || 0) : 0;
       if (up < 1 || safeVoidScarTransition(t,n)) continue;
       const ex = tx + s / 2 + dx * s * .36, ey = ty + s / 2 + dy * s * .36;
       if (up === 1) { ctx.strokeStyle = "rgba(130,232,255,.85)"; ctx.lineWidth = Math.max(1.5, s * .05); ctx.beginPath(); ctx.moveTo(ex - s * .1 - dy * 0, ey + s * .06); ctx.lineTo(ex, ey - s * .06); ctx.lineTo(ex + s * .1, ey + s * .06); ctx.stroke(); }
       else { ctx.strokeStyle = "rgba(255,95,80,.85)"; ctx.lineWidth = Math.max(1.5, s * .05); ctx.beginPath(); ctx.moveTo(ex - s * .08, ey - s * .08); ctx.lineTo(ex + s * .08, ey + s * .08); ctx.moveTo(ex + s * .08, ey - s * .08); ctx.lineTo(ex - s * .08, ey + s * .08); ctx.stroke(); }
     }
-    if (t.slope && Math.hypot(x - px, y - py) <= 6) { // chevrons point uphill
-      const up = [[1, 0], [-1, 0], [0, 1], [0, -1]].find(([dx, dy]) => { const n = at(x + dx, y + dy); return n && !n.blocked && (n.elev || 0) > (t.elev || 0) - (t.slope ? 0 : 1) && (n.elev || 0) >= (t.elev || 0); }) || [0, -1];
+    if (t.slope && d2 <= 36) { // chevrons point uphill
+      let up = CUE_UPHILL; for (let e = 0; e < 4; e++) { const n = at(x + N4[e][0], y + N4[e][1]); if (n && !n.blocked && (n.elev || 0) > (t.elev || 0) - (t.slope ? 0 : 1) && (n.elev || 0) >= (t.elev || 0)) { up = N4[e]; break; } }
       if(safeVoidScarTransition(t,at(x+up[0],y+up[1])))continue;
       ctx.strokeStyle = "rgba(255,244,214,.65)"; ctx.lineWidth = Math.max(1.5, s * .05); ctx.beginPath();
       const cx = tx + s / 2, cy = ty + s / 2, ux = up[0] * s * .18, uy = up[1] * s * .18, vx = -up[1] * s * .16, vy = up[0] * s * .16;
