@@ -123,8 +123,9 @@ import { itemCap, upgradeLimit, upgradedItem, unlockRefinement, toolKey, moonPha
 import { SMITHY, paySalvage, salvagePaidText, salvageYieldMode, reforgeRoll, SPARE_GEAR_STATE } from "./smithy.ts"; // release 607: one salvage table; 2026-11-18: its yield (SALVAGE_YIELD)
 import { earthResolvePlant, earthResolveHit, tickEarthResolve, golemGuard, ANKYLO_ECHO } from "./echoes.ts"; // Earth Resolve, the Earth Apatosaurus's Echo; Dome Rush's Earth Golem guard
 import { echoEvent, tickEchoes, echoDrop, noteRoomBeastKill, pounceBonus, ECHOES, hasEcho, WALL_CLING, plungeAfterimage, chopSwing, TRICERATOPS_CHOP } from "./echoes.ts";
-import { boardActive, boardBonus, boardSpeed, boardStat, boardMove, onBoardDodge, onBoardKill, tickApertureBoard } from "./aperture-board.ts"; // the Aperture board (2026-12-20)
-import { emberMeleeScale, activeSkill, liveSkill, settleDoubleMajor } from "./constellation.ts"; // activeSkill, liveSkill, settleDoubleMajor: Double Major's two active slots (2026-12-12) // Ember Form's share on melee blows (2026-11-29)
+import { ELECTROSHOCK } from "./beast-passives.ts"; // Electroshock's share of the combined dodge burst (DODGE_BURST)
+import { boardActive, boardBonus, boardBurst, keystoneOn, boardSpeed, boardStat, boardMove, onBoardDodge, onBoardKill, tickApertureBoard } from "./aperture-board.ts"; // the Aperture board (2026-12-20)
+import { emberMeleeScale, activeSkill, liveSkill, settleDoubleMajor, afterimageBurst } from "./constellation.ts"; // activeSkill, liveSkill, settleDoubleMajor: Double Major's two active slots (2026-12-12) // Ember Form's share on melee blows (2026-11-29)
 import { skillMeleeBonus, skillReachBonus, RIFT_AIM_PLAY, riftReachOf, RIFT_AIM, tickRiftCharges, extraReduction, strikeAmplifier, onConstellationDodge, onConstellationMelee, onConstellationKill, onSkillEnded, tickConstellation, SANCTUARY, sanctuaryOn, altOn, tickAerialCharges } from "./constellation.ts";
 import { activeMealBonus, eatMeal, tickMeal, mealName } from "./meals.ts";
 import { RULES as MARGIN_RULES, MARGINALIA, EMBER_WAKE, RED_MARGIN, SECOND_WIND, SHADOW_STEP, HOURGLASS, INK_SHIELD, GILDED, marginBonus, marginRun, beginMarginRun, endMarginRun, runHas, wardenSpawns, wardenOffer, wardenPage, chooseMarginalia, pasteMarginalia, marginaliaOpen, marginCrossing, ensureMarginalia } from "./marginalia.ts";
@@ -143,7 +144,7 @@ import{domainSectionAt,HUNT_FOUNDRY,huntTraceStage,admittedFoundrySpawn,refreshV
 import{ensureCorridorSystems,storySiteFor,recordSectionVisit,recordCreatureEncounter,recordCreatureDefeat,recordRevelationLead}from'./story.ts';
 import{RESEARCH,noteCodexSeen,noteCodexKill,noteCodexMove}from'./bestiary-lore.ts';/* the Bestiary's research: creatures met, kills and moves seen (save.codex, additive) */
 import{generateVariedDungeon,generateUnifiedDungeon,generateBespokeArena,generateSkyIslands,populateDungeonEncounters,DUNGEON_ACTIVE_CAP}from'./arenas.ts';
-import{applyDungeonDiscovery,discoveryForLevel,dungeonChunkId,revealDungeonAt,DUNGEON_CHARTING,chartableGround,chartProgress,chartRecord,chartOwed}from'./dungeon-framework.ts';
+import{applyDungeonDiscovery,discoveryForLevel,dungeonChunkId,revealDungeonAt,revealDungeonSight,dungeonSightOf,DUNGEON_CHARTING,chartableGround,chartProgress,chartRecord,chartOwed}from'./dungeon-framework.ts';
 import{ensureSceneState,queueScene}from'./scenes.ts';
 import { holdLens } from "./crown-finale-run.ts"; // the Queen's Lens held up (a fourth way through the Lid)
 import { WATCHER_LID, lidCryptWanted, noteLidCrypt, lidKeyFresh, lidKeySpot, lidKeyObject, searchLidRemains, isLidTunnelId, lidTunnelId, generateLidTunnel, readLidBearing, isWatchKeepId, watchKeepShaftId, watchKeepPlan, watchKeepCandidate, noteWatchKeep, dressWatchKeep, dressWatchKeepInterior, readWatchFires, fireKeeperSpeech, lensLid, lidRumours, lidOpen, lidShrineLabel } from "./watcher-lid.ts"; // step 4 (2026-12-15): the Lid threshold
@@ -1076,7 +1077,30 @@ export function placeDungeonIndoors(map, seed, rx, ry) {
   if (!spots.length) return null;
   const t = spots[(h >>> 10) % spots.length]; Object.assign(d, { x: t.x, y: t.y, indoors: true }); return d;
 }
-export const DODGE_BURST = { chainRadius: .8 }; // release 481: a Chain armor glyph's second burst, as a share of the first burst's radius
+// The combined dodge burst (Tim, 2026-12-22: "whatever tools and skills and passives give you a dodge burst, or increase it,
+// should all stack... if you really want really powerful dodge bursts... that should be super powerful"). Each dodge gathers
+// every active source once (Game.dodgeBurstPlan) and throws ONE burst where it began:
+// - makers (each fires a burst alone; their base, each with the flat magic bonus as before, adds up; the widest radius leads):
+//   Ember Wake (marginalia.ts EMBER_WAKE, in its dungeon run), Afterimage (constellation.ts afterimageBurst: Quickening with
+//   the Slipstream alt), Thunder Step (aperture-board.ts keystone).
+// - increases, added together and multiplying the sum: `stack` for each maker past the first; Ember Stride's ranks, Lingering
+//   Self and Thunder Step (aperture-board.ts boardBurst); Electroshock (beast-passives.ts ELECTROSHOCK.burst); `echoInc` for
+//   each set dodge Echo in `echoes` whose dodge deals damage. The spell-damage multipliers (Pairing, armour glyphs, meals,
+//   marginalia, Transpose's seal, the board's Bright Lens) multiply as before.
+// - radius: the widest maker's × (1 + armour burstRadius (Volatile, Inferno, Tesseracts) + Thunder Step's wider + `radiusPer`
+//   for each source past the first) × the weapon's reach (`reach`: the primary's range with Pierce and reach bonuses, against
+//   `reach.ref`, the Salvage Blade's; only ever wider), never past `maxRadius`.
+// - riders, each its source's own: Ember Wake's embers burn what the burst hits (`emberBurn`), Thunder Step staggers, Chain in
+//   the armour erupts again around the first foe (`chainRadius` of the radius); Electroshock's trail, the dodge Echoes and
+//   Lingering Self's afterimage (which adds its keystone's `wave` share of this burst) run as before in their own modules.
+// At most one combined burst each `gap` s (a free dodge can be pressed again at once): no per-dodge pile of blasts.
+export const DODGE_BURST = Object.freeze({
+  chainRadius: .8, // release 481: a Chain armor glyph's second burst, as a share of the first burst's radius
+  gap: .3, stack: .25, radiusPer: .1, maxRadius: 4.5,
+  reach: Object.freeze({ ref: 1.7, share: .5 }),
+  emberBurn: Object.freeze({ seconds: 2, share: .15 }),
+  echoInc: .1, echoes: Object.freeze(["thunderhorn", "briarStag", "tremorWorm", "voidWalker", "stalker"]),
+});
 // Tim 2026-11-25 (stuck aim: "I had locked onto [the Stalker] and the shots weren't firing at him"): a shot's aim is resolved
 // lock first. A lock whose foe has just hidden or turned untargetable (the Stalker's lurk, veil, mirage, mist and tide) still
 // aims at the spot it was last seen, and for `memoryMs` after a lock drops (Close View lets go of a hiding foe at once) a shot
@@ -4228,8 +4252,12 @@ export class Game {
   chartLine() { const st = this.area === "dungeon" && this._chartState?.map === this.map ? this._chartState : this.chartFloor(); return st?.total ? `Charted ${st.pct}%` : null; }
   updateDungeonDiscovery(force=false){
     if(this.area!=="dungeon"||!this.map?.dungeonContract?.discoveryEnabled)return false;
-    const chunk=dungeonChunkId(this.map,this.player.x,this.player.y);if(!force&&chunk===this._dungeonChunkId)return false;
-    this._dungeonChunkId=chunk;const history=dungeonHistory(this.save,this.areaId()),prior=discoveryForLevel(history,this.map),next=revealDungeonAt(this.map,prior,this.player.x,this.player.y,0),changed=next.length!==prior.length||next.some((q,i)=>q!==prior[i]);
+    // DUNGEON_SIGHT (dungeon-framework.ts): in a Starfield and the Threefold Deep the fog clears by sight from her feet and ahead
+    // of her, worked out again when her feet reach another tile or she turns (a number key: nothing built per frame).
+    const sight=dungeonSightOf(this.map),p=this.player,v=p.lastMoveVector,fx=p.x+.5,fy=p.y+.75;
+    const chunk=sight?(Math.floor(fy)*4096+Math.floor(fx))*8+((Math.round(Math.atan2(v?.y||0,v?.x||0)/(Math.PI/4))%8+8)%8):dungeonChunkId(this.map,p.x,p.y);if(!force&&chunk===this._dungeonChunkId)return false;
+    this._dungeonChunkId=chunk;const history=dungeonHistory(this.save,this.areaId()),prior=discoveryForLevel(history,this.map),next=sight?revealDungeonSight(this.map,prior,fx,fy,v,sight):revealDungeonAt(this.map,prior,p.x,p.y,0),changed=next.length!==prior.length||next.some((q,i)=>q!==prior[i]);
+    if(sight&&!changed&&!force)return false; // the same sight: the revealed set the renderer holds stays as it is
     if(changed){history.discovery.levels[this.map.levelStableId||this.map.levelId||"root"]=next;this._chartDirty=true}
     applyDungeonDiscovery(this.map,next,this.map._dungeonRevealMode||"normal");return changed;
   }
@@ -4300,7 +4328,7 @@ export class Game {
     if(area==="dungeon"&&!this.map.beastHotel&&!this.map.pentFinale&&!this.map.pentArena&&!this.map.tallTower&&!this.map.lidTunnel&&!this.map.eyeSewer&&!this.map.watcherArena&&!this.map.seedRealm/* seed realms: no wanderers */){const reader=addDungeonReciter(this.map,loadingId,this.save,mapWidth(this.map,area)),elder=addDungeonElder(this.map,loadingId,this.save,mapWidth(this.map,area));if(elder)this.message="Something tall and silent wanders these halls.";else if(reader)this.message=`${reader.name} wanders these halls, murmuring.`}
     if(area==="dungeon"&&isArrayRun(loadingId)&&ensureFarArray(this.save).activeRun?.id===loadingId){const run=this.save.farArray.activeRun,spawns=this.map.enemySpawns,multi=!!this.map.multiLevel,g=spawns.find(e=>e.dungeonRole==="finalBoss")||spawns.find(e=>e.dungeonRole==="gateWarden")||(multi?null:spawns.find(e=>e.boss)||spawns[spawns.length-1]);if(g){const boss=runBossSpawn(this.save,{x:g.x,y:g.y});if(boss){spawns.splice(spawns.indexOf(g),1);if(!spawns.some(e=>e.id===boss.id))spawns.push({...boss,objectiveId:g.objectiveId||null})}}if(!this.map.objects.some(o=>o.kind==="arrayPylon"))this.map.objects.push(...arrayPylons(this.map,`${loadingId}:${this.map.levelId||""}`,mapWidth(this.map,area)));this.map.name=runName(run,run.gate)}
     if(area==="dungeon"&&history?.relayNode){if(placeRelayNode(this.map,loadingId,this.save))ensureRelayNetwork(this.save).seen=true;}
-    if(area==="dungeon"&&this.map.dungeonContract?.discoveryEnabled){const discovered=discoveryForLevel(history,this.map);applyDungeonDiscovery(this.map,discovered);this._dungeonChunkId=null;}
+    if(area==="dungeon"&&this.map.dungeonContract?.discoveryEnabled){const discovered=discoveryForLevel(history,this.map);applyDungeonDiscovery(this.map,discovered);this._dungeonChunkId=null;if(this._resumeNow!=null&&dungeonSightOf(this.map))this.updateDungeonDiscovery(true);/* DUNGEON_SIGHT: a reload shows what is in sight of where she stands, paused or not */}
     if(area==="dungeon"&&labFogOn(this.map))labFogOf(this.map,history?.labFog); // LAB_FOG: what this chamber has shown you before (the sight itself is worked out on the first frame, labFogTick)
     if(area==='overworld'){
       const site=storySiteFor(this.save,this.rx,this.ry);if(site&&!this.map.objects.some(o=>o.id===site.id)){const open=this.map.tiles[site.y*32+site.x];if(!open?.blocked&&!open?.structure)this.map.objects.push(site)}
@@ -5270,12 +5298,59 @@ export class Game {
   // multipliers (Pairing, armor glyphs, meals, marginalia, empowered robot) applied. Volatile in the armor widens them
   // (burstRadius); Chain in the armor makes the first foe a burst hits erupt again (burstChain of the damage,
   // DODGE_BURST.chainRadius of the radius). Returns the damage dealt per foe.
-  dodgeBurst(x, y, radius, base, now = this.lastUpdateNow || 0) {
-    const ag = armorGlyphBonus(this.save), amount = Math.max(1, Math.round((base + (Number(characterStats(this.save).magicBonus) || 0)) * (1 + pairingMods(this.save).spellDamage) * (1 + (ag.spellDamage || 0)))), r = radius * (1 + (ag.burstRadius || 0)), w = this.glyphWorld(now);
-    const first = this.enemies.filter((e) => !e.dead && !e.untargetable && Math.hypot(e.x + .5 - x, e.y + .45 - y) <= r + .2).sort((a, b) => Math.hypot(a.x + .5 - x, a.y + .45 - y) - Math.hypot(b.x + .5 - x, b.y + .45 - y))[0];
-    w.blast(x, y, r, amount);
-    if (first && ag.burstChain > 0) w.blast(first.x + .5, first.y + .45, r * DODGE_BURST.chainRadius, Math.max(1, Math.round(amount * ag.burstChain)));
+  // 2026-12-22: `plan` (dodgeBurstPlan) is the combined burst: its amount and radius are used as they stand, and its riders apply
+  // to each foe it hits. Without one, a single source as before (base + magic bonus, the spell multipliers, armour radius).
+  dodgeBurst(x, y, radius, base, now = this.lastUpdateNow || 0, plan = null) {
+    const ag = armorGlyphBonus(this.save), amount = plan ? plan.amount : Math.max(1, Math.round((base + (Number(characterStats(this.save).magicBonus) || 0)) * (1 + pairingMods(this.save).spellDamage) * (1 + (ag.spellDamage || 0)))), r = plan ? plan.radius : radius * (1 + (ag.burstRadius || 0)), w = this.glyphWorld(now);
+    if (!(amount > 0) || !(r > 0)) return 0;
+    const B = DODGE_BURST, burn = plan?.ember ? Math.max(1, Math.round(amount * B.emberBurn.share)) : 0, stagger = plan ? plan.stagger : 0;
+    (this.glyphVisuals ||= []).push({ kind: "burst", x, y, radius: r, life: plan?.quiet ? .2 : .35, max: plan?.quiet ? .2 : .35 });
+    let first = null, near = Infinity;
+    for (const e of this.enemies) {
+      if (e.dead || e.untargetable) continue;
+      const d = Math.hypot(e.x + .5 - x, e.y + .45 - y); if (d > r + .2) continue;
+      if (d < near) { near = d; first = e; }
+      w.damage(e, amount);
+      if (e.dead) continue;
+      if (burn) e.glyphBurn = { until: Math.max(e.glyphBurn?.until || 0, now + B.emberBurn.seconds * 1000), dps: Math.max(e.glyphBurn?.dps || 0, burn), tick: e.glyphBurn?.tick || 0 }; // Ember Wake's embers
+      if (stagger > 0 && !e.boss) e.hitStun = Math.max(e.hitStun || 0, stagger); // Thunder Step
+    }
+    if (first && ag.burstChain > 0) w.blast(first.x + .5, first.y + .45, r * B.chainRadius, Math.max(1, Math.round(amount * ag.burstChain)));
     return amount;
+  }
+  // Every source of this dodge's combined burst (DODGE_BURST above), gathered once into one reused record (no allocation a dodge):
+  // { makers, sources, amount, radius, increase, ember, stagger, electro, echoes, lingering, quiet }. amount 0: no maker, no burst.
+  dodgeBurstPlan(now = this.lastUpdateNow || 0) {
+    const s = this.save, B = DODGE_BURST, out = (this._dodgeBurstPlan ||= { makers: 0, sources: 0, amount: 0, radius: 0, increase: 0, ember: false, stagger: 0, electro: false, echoes: 0, lingering: false, quiet: false });
+    const stats = characterStats(s), magic = Number(stats.magicBonus) || 0, lvl = Number(s.level) || 1, ag = armorGlyphBonus(s), kb = boardBurst(s, (this._dodgeBurstBoard ||= {}));
+    let makers = 0, base = 0, lead = 0;
+    out.ember = this.area === "dungeon" && runHas(s, this.areaId(), "emberWake");
+    if (out.ember) { makers++; base += EMBER_WAKE.base + EMBER_WAKE.perLevel * lvl + magic; lead = Math.max(lead, EMBER_WAKE.radius); }
+    const ai = afterimageBurst(s);
+    if (ai) { makers++; base += ai.damage + ai.perLevel * lvl + magic; lead = Math.max(lead, ai.radius); }
+    if (kb.base > 0) { makers++; base += kb.base + kb.perLevel * lvl + magic; lead = Math.max(lead, kb.radius); }
+    let inc = Math.max(0, Number(ag.burstDamage) || 0) + kb.damage + B.stack * Math.max(0, makers - 1), sources = makers + (keystoneOn(s, "afterimage") ? 1 : 0) + (boardStat(s, "burstDamage") > 0 ? 1 : 0);
+    out.electro = hasEcho(s, "landCrab"); if (out.electro) { inc += ELECTROSHOCK.burst; sources++; }
+    let echoes = 0; for (const id of B.echoes) if (hasEcho(s, id)) echoes++;
+    inc += B.echoInc * echoes; sources += echoes;
+    out.lingering = keystoneOn(s, "afterimage"); // its rider (the afterimage) runs in aperture-board.ts; its increase is in kb.damage
+    const prof = primaryProfile(s.equipment?.primary), reach = (Number(prof?.range) || B.reach.ref) * (Number(hostLoadout(s, "melee").mods?.range) || 1) * (1 + Math.max(0, Number(stats.attackReach) || 0));
+    const reachScale = 1 + B.reach.share * Math.max(0, reach / B.reach.ref - 1), wide = 1 + Math.max(0, Number(ag.burstRadius) || 0) + kb.wider + B.radiusPer * Math.max(0, sources - 1);
+    out.makers = makers; out.sources = sources; out.increase = inc; out.echoes = echoes; out.stagger = kb.stagger;
+    out.radius = makers ? Math.min(B.maxRadius, lead * wide * reachScale) : 0;
+    const amount = base * (1 + pairingMods(s).spellDamage) * (1 + (ag.spellDamage || 0)) * (1 + inc);
+    out.amount = makers && Number.isFinite(amount) ? Math.max(1, Math.round(amount)) : 0;
+    out.quiet = !!(this.presentation?.reduceMotion || this.presentation?.safeMode);
+    return out;
+  }
+  // A dodge was accepted: the one combined burst where it began (at most one each DODGE_BURST.gap s). Returns the damage per foe.
+  fireDodgeBurst(now = this.lastUpdateNow || 0) {
+    if (now < (this._dodgeBurstReady || 0)) return 0;
+    const plan = this.dodgeBurstPlan(now); if (!plan.amount) return 0;
+    this._dodgeBurstReady = now + DODGE_BURST.gap * 1000;
+    const p = this.player, dealt = this.dodgeBurst(p.x + .5, p.y + .45, 0, 0, now, plan);
+    this._dodgeBurstAt = now; this._dodgeBurstAmount = dealt; // Lingering Self's afterimage reads this dodge's burst (aperture-board.ts onBoardDodge)
+    return dealt;
   }
   elevationHere(x, y) { return elevationAt(this.map, mapWidth(this.map, this.area), x, y); }
   // The Wayfarer's height in levels: the ground under them, or the drone's lift or a glide's height (ELEVATION_REACH).
@@ -14088,7 +14163,7 @@ export class Game {
       if (r.ok) { const logicalNow=now-(this.presentationPausedMs||0),prior=recentHeroPresentation(p,logicalNow,p.x,p.y),canonicalYaw=(yaw)=>Math.atan2(Math.sin(yaw),Math.cos(yaw));p.dodgeVisual = prior ? { facingYaw: canonicalYaw(prior.yaw), gaitPhase: prior.gaitPhase, moving: prior.speed > .01, speed: prior.speed, poseMs: prior.now } : { facingYaw: canonicalYaw(facingYaw), gaitPhase: (Number(p.walkPhase) || 0) * Math.PI, moving: Math.hypot(Number(x) || 0, Number(y) || 0) > .15, speed: Math.hypot(Number(x) || 0, Number(y) || 0) > .15 ? 2.4 : 0, poseMs: Math.max(0,logicalNow) }; }
       if (!r.ok && mired) { if (now >= (p.invulnerableUntil || 0)) { p.hp = Math.max(0, p.hp - Math.max(1, Math.ceil((this.save.maxHp || p.maxHp || 100) * STAG.mire.exhaustedShare))); p.invulnerableUntil = now + 200; } this.message = "The mire drags at you, and you have nothing left to pull free with."; } // release 708 (Tim: "if you dodge while you have zero stamina in the mire, then you take damage")
       else if (!r.ok) this.message = "Not enough stamina to dodge.";
-      else { this.cancelConsumeVisual('dodge'); echoEvent(this, "dodge", now); electroDodge(this); /* Electroshock (beast-passive-run.ts): the dash's discharge trail */ onConstellationDodge(this); onBoardDodge(this, now); /* aperture-board.ts Lingering Self */ if (fieldOn(this.save, "drift-field")) { const q = this.player, cx = q.x + .5, cy = q.y + .45, f = this.ownSpellFx(true).filter((e) => Math.hypot(e.x - cx, e.y - cy) <= FIELD_PASSIVES["drift-field"].reach).sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy))[0]; if (f) this.driftField = { id: f.id, at: q.dodgeUntil || now }; } /* release 515: Drift Field */ if (this.area === "dungeon" && runHas(this.save, this.areaId(), "shadowStep") && !this.shadowCloneActive(now)) { const o = cloneOffset({ x: Number(x) || p.lastMoveVector?.x || 0, y: Number(y) || p.lastMoveVector?.y || 1 }, this.save.lastAim, SHADOW_STEP.behind); this.shadowClone = { ox: o.x, oy: o.y, until: now + SHADOW_STEP.seconds * 1000, marginalia: true }; } /* release 461: Shadow Step */ if (this.area === "dungeon" && runHas(this.save, this.areaId(), "emberWake")) this.dodgeBurst(p.x + .5, p.y + .45, EMBER_WAKE.radius, EMBER_WAKE.base + EMBER_WAKE.perLevel * (Number(this.save.level) || 1), now); /* release 459; 481: dodgeBurst */ if (this.area === "overworld" && aboard(this.save) && submersible(this.save)) { this.subDiveUntil = now + BOAT.sub.dive * 1000; p.invulnerableUntil = Math.max(p.invulnerableUntil || 0, this.subDiveUntil); } } // release 311: aboard a submersible a dodge is a dive
+      else { this.cancelConsumeVisual('dodge'); echoEvent(this, "dodge", now); electroDodge(this); /* Electroshock (beast-passive-run.ts): the dash's discharge trail */ onConstellationDodge(this); this.fireDodgeBurst(now); /* the combined dodge burst (DODGE_BURST): Ember Wake, Afterimage, Thunder Step and everything that grows them */ onBoardDodge(this, now); /* aperture-board.ts Lingering Self */ if (fieldOn(this.save, "drift-field")) { const q = this.player, cx = q.x + .5, cy = q.y + .45, f = this.ownSpellFx(true).filter((e) => Math.hypot(e.x - cx, e.y - cy) <= FIELD_PASSIVES["drift-field"].reach).sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy))[0]; if (f) this.driftField = { id: f.id, at: q.dodgeUntil || now }; } /* release 515: Drift Field */ if (this.area === "dungeon" && runHas(this.save, this.areaId(), "shadowStep") && !this.shadowCloneActive(now)) { const o = cloneOffset({ x: Number(x) || p.lastMoveVector?.x || 0, y: Number(y) || p.lastMoveVector?.y || 1 }, this.save.lastAim, SHADOW_STEP.behind); this.shadowClone = { ox: o.x, oy: o.y, until: now + SHADOW_STEP.seconds * 1000, marginalia: true }; } /* release 461: Shadow Step */ /* release 459 Ember Wake: now a source of fireDodgeBurst above */ if (this.area === "overworld" && aboard(this.save) && submersible(this.save)) { this.subDiveUntil = now + BOAT.sub.dive * 1000; p.invulnerableUntil = Math.max(p.invulnerableUntil || 0, this.subDiveUntil); } } // release 311: aboard a submersible a dodge is a dive
     }
     if (this.plunge || now < (this.plungeRecoverUntil || 0) || this.cycloneHeel || mireUnder(this)) input.consume("jump"); // Mire Walk: no jump from under the ground // the Cyclone Heel too // jump attacks: no jump (nor glider) while plunging or recovering
     if (input.consume("jump")) {

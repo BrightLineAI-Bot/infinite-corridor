@@ -41,6 +41,10 @@ export const APERTURE_BOARD = f({
   nodes: f({
     edge: f({ group: "offense", name: "Keen Edge", stat: "attackDamage", per: .01, unit: "%", what: "melee and physical tool damage", cost: f({ base: 2, step: .5 }) }),
     lens: f({ group: "offense", name: "Bright Lens", stat: "spellDamage", per: .01, unit: "%", what: "spell and magic shot damage", cost: f({ base: 2, step: .5 }) }),
+    // Dodge bursts (Tim, 2026-12-22: "a dodge burst build... should all stack... super powerful"): an "increase" on the combined
+    // burst (game.ts DODGE_BURST), added to every other increase. Nothing on its own: it needs a burst source (Ember Wake,
+    // Afterimage, Thunder Step).
+    wake: f({ group: "offense", name: "Ember Stride", stat: "burstDamage", per: .01, unit: "%", what: "dodge-burst damage (with a burst source)", cost: f({ base: 2, step: .5 }) }),
     tempo: f({ group: "offense", name: "Quick Hand", stat: "attackSpeed", per: .005, cap: .15, unit: "%", what: "faster swings and tool shots", cost: f({ base: 3, step: 1 }) }),
     litany: f({ group: "offense", name: "Short Litany", stat: "spellCooldown", per: .005, cap: .15, unit: "%", what: "shorter spell cooldowns", cost: f({ base: 3, step: 1 }) }),
     root: f({ group: "defense", name: "Deep Root", stat: "hp", per: .01, unit: "%", what: "maximum health", cost: f({ base: 2, step: .5 }) }),
@@ -52,8 +56,15 @@ export const APERTURE_BOARD = f({
   }),
   // Keystones: `tier` is the APERTURE_BANDS index that opens it; `cost` points, once. Each has its condition or price in `trade`.
   keystones: f({
-    afterimage: f({ name: "Lingering Self", tier: 11, cost: 400, delay: .4, radius: 1.5, share: .6, dodgeCost: -.25,
-      text: "A dodge leaves an afterimage where it began. A moment later it strikes everything beside it for 60% of a melee blow (one afterimage at a time).", trade: "Dodges cost 25% more stamina." }),
+    // burst: the combined dodge burst's increase while it is on; wave: the afterimage's strike adds this share of that dodge's
+    // combined burst (game.ts DODGE_BURST) to its melee share, so it stacks with the rest of a burst build.
+    afterimage: f({ name: "Lingering Self", tier: 11, cost: 400, delay: .4, radius: 1.5, share: .6, dodgeCost: -.25, burst: .15, wave: .5,
+      text: "A dodge leaves an afterimage where it began. A moment later it strikes everything beside it for 60% of a melee blow, plus half of that dodge's burst (one afterimage at a time); dodge bursts deal 15% more.", trade: "Dodges cost 25% more stamina." }),
+    // Thunder Step (2026-12-22): a dodge-burst build's keystone. Every dodge throws a burst of its own (base + perLevel × level, a
+    // spell's damage, `radius` tiles) and every combined burst deals `damage` more, spreads `wider` more and staggers `stagger` s.
+    // The price is in boardBonus's own fields: dodges cost more stamina, melee and tool blows deal less.
+    thunder: f({ name: "Thunder Step", tier: 15, cost: 550, base: 18, perLevel: 1.5, radius: 1.8, damage: .75, wider: .25, stagger: .3, dodgeCost: -.4, attackDamage: -.15,
+      text: "Every dodge bursts around you (18 + 1.5 a level, grown by spell damage). Every dodge burst deals 75% more, spreads 25% wider and staggers what it hits.", trade: "Dodges cost 40% more stamina; your melee and tool blows deal 15% less." }),
     tithe: f({ name: "Ember Tithe", tier: 14, cost: 500, per: 1, max: 6, taken: .1,
       text: "While Ember Form burns, a kill made at full health adds 1 s to it, up to 6 s a cast.", trade: "You take 10% more damage while Ember Form burns." }),
     chorus: f({ name: "Lattice Chorus", tier: 17, cost: 600, per: .04, max: 6,
@@ -164,9 +175,19 @@ export function boardBonus(save, out = {}) {
   for (const id of NODE_IDS) { const n = APERTURE_BOARD.nodes[id]; if (FIELDS.includes(n.stat)) out[n.stat] += nodeValue(save, id); }
   const K = APERTURE_BOARD.keystones;
   if (keystoneOn(save, "afterimage")) out.dodgeCost += K.afterimage.dodgeCost;
+  if (keystoneOn(save, "thunder")) { out.dodgeCost += K.thunder.dodgeCost; out.attackDamage += K.thunder.attackDamage; }
   if (keystoneOn(save, "tithe") && activeSkill(save, "ember-form")) out.damageTaken += K.tithe.taken;
   if (keystoneOn(save, "chorus")) { const c = Math.min(K.chorus.max, latticePassives(save).length) * K.chorus.per; out.attackDamage += c; out.spellDamage += c; }
   if (keystoneOn(save, "glass")) { out.attackDamage += K.glass.damage; out.spellDamage += K.glass.damage; out.hp += K.glass.hp; }
+  return out;
+}
+// The board's part of the combined dodge burst (game.ts DODGE_BURST): Ember Stride's and the keystones' increase (`damage`),
+// Thunder Step's own source (`base`, `perLevel`, `radius`: 0 when off), its `wider` and `stagger`. `out` is filled and returned.
+export function boardBurst(save, out = {}) {
+  const K = APERTURE_BOARD.keystones, t = keystoneOn(save, "thunder");
+  out.damage = boardStat(save, "burstDamage") + (keystoneOn(save, "afterimage") ? K.afterimage.burst : 0) + (t ? K.thunder.damage : 0);
+  out.base = t ? K.thunder.base : 0; out.perLevel = t ? K.thunder.perLevel : 0; out.radius = t ? K.thunder.radius : 0;
+  out.wider = t ? K.thunder.wider : 0; out.stagger = t ? K.thunder.stagger : 0;
   return out;
 }
 export const boardActive = (save) => { const b = board(save); if (!b) return false; for (const k in b.ranks) if (b.ranks[k] > 0) return true; for (const k in b.keystones) if (b.keystones[k] === true) return true; return false; };
@@ -186,6 +207,7 @@ export function onBoardDodge(game, now, from) {
   const p = game.player, at = game._boardAfter ||= { x: 0, y: 0, at: 0, live: false };
   if (at.live) return;
   at.x = (from?.x ?? p.x) + .5; at.y = (from?.y ?? p.y) + .45; at.at = now + APERTURE_BOARD.keystones.afterimage.delay * 1000; at.live = true;
+  at.burst = game._dodgeBurstAt === now ? Math.max(0, Number(game._dodgeBurstAmount) || 0) : 0; // this dodge's combined burst (game.ts fireDodgeBurst runs first)
   (game.glyphVisuals ||= []).push({ kind: "burst", x: at.x, y: at.y, radius: .5, life: .3, max: .3 });
 }
 // Ember Tithe and Overflowing Blow, as a foe falls (`e`, with its hp at or under 0: the overkill is what lies past 0).
@@ -213,7 +235,8 @@ export function tickApertureBoard(game, now) {
     at.live = false;
     if (!keystoneOn(game.save, "afterimage")) return;
     const A = APERTURE_BOARD.keystones.afterimage, blow = Number(game.meleeCore?.()) || 0;
-    if (blow > 0 && Number.isFinite(blow)) game.glyphWorld(now).blast(at.x, at.y, A.radius, blow * A.share);
+    const hit = blow * A.share + (Number(at.burst) || 0) * A.wave;
+    if (hit > 0 && Number.isFinite(hit)) game.glyphWorld(now).blast(at.x, at.y, A.radius, hit);
   }
 }
 
