@@ -3892,7 +3892,7 @@ export function render(ctx, g, w, h, now) {
   const discHeight = discMap ? discPlayerHeight(g, discClock, discLand) : 0, discSortY = discMap ? discPlayerSortY(g, p, discHeight) : p.y;
   const discShadowLift = discLand != null ? discLift(discLand) : null, discHold = discLand != null && g.skyAir == null ? Math.max(0, discHeight - (Number(g.skyLevel) || 0) - jumpLift(g, discClock) / LIFT_PER_LEVEL) * LIFT_PER_LEVEL : 0; // held at the top she is coming down on
   for (const d of g.map?.skyDiscs || []) if (visibleInCamera({ x: d.x, y: d.y }, l, t, r, b, 3)) {
-    if (worldCapture) drawSkyDisc(ctx, d, s, now, true);
+    if (worldCapture) { ctx.fillStyle = "#00000033"; ctx.beginPath(); ctx.ellipse(d.x * s, d.y * s, d.r * s * .9, d.r * s * .9, 0, 0, 7); ctx.fill(); } // CLOSE_VIEW_SKY_DISCS: Close View draws the disc itself as a solid (close-view-outdoor.ts outdoorDiscMesh); its ground keeps only the shadow under it
     else draws.push({ y: d.y - .75 + d.r, fn: () => drawSkyDisc(ctx, d, s, now) });
   }
   const captureDrone=closeViewCapturing()&&(closeViewBareFloor()||closeViewWorldCapture())&&!!g.droneUp?.()&&!!g.droneAt; // Close View play-through of 926 (bug 7): the open world's scene (world capture) places the drone model too, not only interiors

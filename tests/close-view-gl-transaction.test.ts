@@ -12,6 +12,7 @@ import { closeViewGLStats, GLB, DECAL_FLOATS, resetCloseViewGL } from '../src/cl
 import { loadCloseViewHero } from '../src/close-view-hero.ts';
 import { projectileVisualPoint } from '../src/actor-presentation.ts';
 import { interiorSurfaceHeight } from '../src/landscape.ts';
+import { outdoorScene } from '../src/close-view-outdoor.ts';
 
 // No server/browser/transport: this exercises the actual render transaction with a storage-aware GL.
 class TransactionGL {
@@ -139,7 +140,10 @@ test('an opted-in old journey renders the upright Wayfarer on a roof and keeps s
   Object.assign(sky.player,{x:disc.x-.5,y:disc.y-.75});
   sky.presentation={effectiveQuality:'low',reduceMotion:true};
   assert.equal(frame(h,sky).showing,true);
-  assert.ok(h.log.some(row=>row[0]==='ground'&&row[1]==='fillStyle'&&row[2]==='#8f8aa0'),'a skyway platform is drawn in the captured surface');
+  // CLOSE_VIEW_SKY_DISCS (2026-12-22): the discs are solids now (close-view-outdoor.ts outdoorDiscMesh), not painted flat into the captured surface; the surface keeps their ground shadow
+  assert.ok(!h.log.some(row=>row[0]==='ground'&&row[1]==='fillStyle'&&row[2]==='#8f8aa0'),'no skyway platform painted flat in the captured surface');
+  assert.ok(h.log.some(row=>row[0]==='ground'&&row[1]==='fillStyle'&&row[2]==='#00000033'),'its shadow stays on the ground');
+  assert.equal(outdoorScene(sky.map,false).mesh.discs,sky.map.skyDiscs.length,'every skyway disc is built as a solid');
 }));
 
 test('critical null resources reject the frame before floor ownership capture',()=>{
