@@ -176,15 +176,27 @@ function follow(seed, N, { swim = true, extras = false } = {}) {
   }
   const g: any = new Game(save, 0); g.paused = false; save.session.paused = false;
   let jump = false; const input: any = { state: { x: 0, y: 0 }, consume: (k) => (k === "jump" && jump ? !(jump = false) : false), held: () => false };
-  const taken = [], out = { taken, deaths: 0, waits: 0 }; let t = 1000, best = Infinity, since = 0, key = "", lx = 0, ly = 0, still = 0, hold = 0, waited = 0;
-  for (let f = 0; f < 40000 && taken.length < N; f++) {
+  const taken = [], out = { taken, deaths: 0, waits: 0 }; let t = 1000, best = Infinity, since = 0, key = "", lx = 0, ly = 0, still = 0, hold = 0, waited = 0, lost = 0;
+  for (let f = 0; f < 60000 && taken.length < N; f++) { // (2026-12-22) 40000 before relics were kept in dungeons: a dungeon's door, threshold, lamps and the walk back out take longer
     t += 50; g.enemies = []; g.player.hp = g.player.maxHp; g.player.invulnerableUntil = t + 1e9; const deaths = save.worldFlags?.deaths || 0;
     g.update(.05, input, t); if ((save.worldFlags?.deaths || 0) > deaths) { out.deaths++; break; }
     const S = g.relicHunt, p = g.player; input.state.x = 0; input.state.y = 0;
-    if (hold > 0) { hold--; continue; } if (!S?.target || S.mode !== "lead") continue;
+    if (hold > 0) { hold--; continue; }
+    if (g.area === "dungeon" && !S?.target) { if (++lost > 60) { g.leaveDungeon(); lost = 0; key = ""; hold = 10; } continue; } lost = 0; // (2026-12-22) nothing to lead to in here (its relic passed on to another crossing): she walks back out
+    if (!S?.target || S.mode !== "lead") continue;
     const tk = `${S.target.id}@${S.target.rx},${S.target.ry}`, d = Math.hypot(S.tx - p.x, S.ty - p.y); if (tk !== key) { key = tk; best = Infinity; since = 0; }
     if (d < best - .5) { best = d; since = 0; } else if (++since > 3000) break;
-    if (d < 1.3) { const o = g.map.objects.find((q) => Math.abs(q.x - S.tx) < .6 && Math.abs(q.y - S.ty) < .6 && (q.actions || []).length && significantKind(q.kind)); const kind = o?.kind, r = o ? g.interact(null, o.id) : null; if (!r?.ok) break; taken.push(kind); hold = 30; continue; }
+    // (2026-12-22, relics in dungeons) at each step of a dungeon's way she does what a player does there: goes in at its door,
+    // wakes the annex at its threshold (by standing there), strikes an eye wall, lights each lamp, takes the relic, and walks out
+    if (d < 1.3) {
+      const at = (q) => Math.abs(q.x - S.tx) < .6 && Math.abs(q.y - S.ty) < .6, door = g.area === "overworld" ? g.map.objects.find((q) => q.kind === "dungeon" && at(q)) : null;
+      if (door) { const r = g.interact((door.actions || [])[0] || "enter", door.id); if (!r?.ok && g.area !== "dungeon") break; hold = 10; key = ""; continue; }
+      if (S.annexStep === "threshold") continue; // it wakes as she stands there
+      if (S.annexStep === "wall") { const p2 = g.player; p2.meleeAim = { x: S.tx - p2.x, y: S.ty - p2.y }; p2.attackUntil = t + 300; hold = 8; continue; }
+      const lamp = g.map.objects.find((q) => q.kind === "annexLamp" && at(q)); if (lamp) { g.interact(null, lamp.id); hold = 6; continue; }
+      const o = g.map.objects.find((q) => at(q) && (q.actions || []).length && significantKind(q.kind)); const kind = o?.kind, r = o ? g.interact(null, o.id) : null; if (!r?.ok) break; taken.push(kind); hold = 30;
+      if (g.area === "dungeon") { g.leaveDungeon(); key = ""; } continue;
+    }
     const vx = S.x - p.x, vy = S.y - p.y, m = Math.hypot(vx, vy); if (m < .5) { if (++waited > 300) { out.waits++; break; } continue; } waited = 0;
     input.state.x = vx / m; input.state.y = vy / m;
     if (Math.hypot(p.x - lx, p.y - ly) < .02) { if (++still >= 6) { jump = true; still = 0; } } else still = 0; lx = p.x; ly = p.y;
@@ -219,7 +231,9 @@ test("the triangulation resolves to a unique relic first, at any distance; a sta
   // stale: she is 60 sections from it, 40+ new sections since; a find waits 2 sections from her: the lead turns to it
   save.skyHammer.finds = [{ t: 0, i: 0, rx: -58, ry: 1, state: "waiting" }]; for (let i = 0; i < RELIC_LEADS.refresh.after + 1; i++) save.explored[`${500 + i},500`] = true;
   g.rx = -60; g.ry = 0; g.loadArea("overworld", false);
-  const live = liveRumours(save).filter((r) => r.kind === "relic"); assert.equal(live.length, 1); assert.equal(live[0].field, "skyHammer"); assert.deepEqual([live[0].rx, live[0].ry], [-58, 1]);
+  // (2026-12-22) the fallen star, never laid on open ground, is moved into the crossing nearest (-58, 1) on that load (relics in dungeons)
+  const star = save.skyHammer.finds[0]; assert.ok(Math.max(Math.abs(star.rx + 58), Math.abs(star.ry - 1)) <= RELIC_LEADS.dungeon.near);
+  const live = liveRumours(save).filter((r) => r.kind === "relic"); assert.equal(live.length, 1); assert.equal(live[0].field, "skyHammer"); assert.deepEqual([live[0].rx, live[0].ry], [star.rx, star.ry]);
   assert.equal(save.relicHunt.spider.focus.id, "find:skyHammer:0");
 });
 

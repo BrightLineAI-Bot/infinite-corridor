@@ -98,7 +98,16 @@ export const RELIC_LEADS = f({
   // a record placed before has no flag and passes on exactly as it did. Nothing is ever refused for it: no ring left, it takes
   // the first candidate as before. `box`: the sections (Chebyshev) round her its walk looks at; `budget`: sections a walk may open (past it: reachable).
   // Tiered finds (2026-12-21, follow-up) may be kept in an annex too (each tier module registers its object maker).
-  rehome: f({ v: 1, land: f({ v: 1, box: 40, budget: 400 }), annexShare: .35, reach: 40, bands: f([f({ min: 6, max: 16 }), f({ min: 16, max: 40 })]), farShare: .3, scan: 1600, stale: 60, after: 15,
+  // DUNGEONS (2026-12-22, Tim: "they should always be in dungeons... not in labyrinths or archaeologies or Pentagons... those places
+  // are too hard to get to"): from rehome `v` 2 every relic placed (re-homed, picked, a tier line's next find, a hunted skin) is kept
+  // in an ordinary crossing (`allow`: the world's plain dungeon entrances), as its treasure annex's prize; never in the kinds in
+  // `never`. A record still waiting that was never laid on open ground moves into the crossing nearest its own place (`near`
+  // sections, ring by ring from its own section), at most `perLoad` records an overworld load. `keep`: the fields with no object a
+  // dungeon can hold (the Nimbus's resting cloud, a lead's cache, a Pentagon's own relics, a reliquary): they stay where they are.
+  dungeon: f({ v: 2, near: 8, perLoad: 4, allow: f(["dungeon-entrance:v1"]),
+    never: f(["labyrinth", "archaeology", "pentagon", "castle", "dream", "deep-v1", "deep-v2", "starfield-deep-annex", "canopy", "mire", "horde"]),
+    keep: f(["nimbus", "regionCache", "pentHall", "reliquary"]) }),
+  rehome: f({ v: 2, land: f({ v: 1, box: 40, budget: 400 }), annexShare: .35, reach: 40, bands: f([f({ min: 6, max: 16 }), f({ min: 16, max: 40 })]), farShare: .3, scan: 1600, stale: 60, after: 15,
     key: "relic-rehome:v1", pairs: f({ injectorCart: f(["trephiningBlade", 12]), trephiningBlade: f(["injectorCart", 12]), clampChair: f(["rampartStaff", 12]), rampartStaff: f(["clampChair", 12]) }) }),
   // THE PICKER (Journal → Quests → Relic hunts): a full gauge while a lead stands is banked as a charge (at most `charges`); one
   // charge, or a full gauge, lets her choose the relic the spider hunts next (it becomes the live lead and its focus).
@@ -225,7 +234,7 @@ export const RELIC_HUNTER = f({
   // (2026-12-21, follow-up) eyeHint: her hunt's annex is behind an eye wall and the way has reached it: one line, once a wall
   // (`kept` walls remembered in spider.walls), at most once every `gap` seconds of play, within `near` tiles of it.
   eyeHint: f({ near: 3, gap: 20, kept: 32, text: "The Relic Hunter taps the stone and goes still: an eye is carved into this wall. Strike it, and the wall will answer." }),
-  focus: f({ reach: 40, nearby: f({ sections: 3, gap: 180, kept: 64 }), path: f({ cells: 4096, ahead: 10, lane: 1, drop: 2, dead: 32, deadSay: 6, rejoin: 4, seaKeep: 256, seaPending: 4, seaWait: 1.5, solid: f(["watcherTomb", "shrine", "checkpoint", "ruinMarker", "chest", "cache"]), stuck: 6, bans: 8, laneNear: 1.5 }), near: 1.5, idText: 120, // (2026-12-21) path.stuck: looks she pushes on one tile before the step it leads onto is left out of the way (at most path.bans a map)
+  focus: f({ reach: 40, nearby: f({ sections: 3, gap: 180, kept: 64 }), path: f({ cells: 4096, ahead: 10, lane: 1, drop: 2, dead: 32, deadSay: 6, rejoin: 4, seaKeep: 256, seaPending: 4, seaWait: 1.5, solid: f(["watcherTomb", "shrine", "checkpoint", "ruinMarker", "chest", "cache"]), stuck: 6, bans: 8, laneNear: 1.5, laneAsk: 6 }), near: 1.5, idText: 120, // (2026-12-21) path.stuck: looks she pushes on one tile before the step it leads onto is left out of the way (at most path.bans a map)
     turn: (name, way, d) => `The Relic Hunter fixes on ${name}: ${way}${d > 0 ? `, about ${d} section${d === 1 ? "" : "s"} off` : ", in this section"}.`,
     nearbyText: (hint, focus) => `Another relic stirs nearby: ${hint}. Your hunt stays on ${focus}.`,
     water: (name) => `The Relic Hunter looks out over open water: the way to ${name} lies across the sea. A skiff or a swim will carry you.`,
@@ -243,7 +252,7 @@ export const RELIC_HUNTER = f({
     tiers: f(["skyHammer", "stormWinder", "asceticHeaddress", "sentinelRig", "zipcaster", "atlasStone", "cloudfront"]),
     tierWords: (t) => `Infinite tier ${t}`,
     tierWait: (site, t) => `The Relic Hunter's lens finds no more of ${site} yet: the next waits at Infinite tier ${t}, past your Aperture now.`,
-    annex: f({ door: 1, wall: 2, threshold: 2, lamp: 3 }), pent: f({ door: 1, floors: 2 }), text: 40,
+    annex: f({ door: 1, wall: 2, threshold: 2, lamp: 3 }), pent: f({ door: 1, floors: 2 }), text: 60,
     words: (s, of) => (of > 0 ? `step ${s} of ${of}` : `step ${s}`),
     on: (name, step) => `The Relic Hunter moves on: ${name}, ${step}.` }),
   bandWords: f({ 2: f(["far", "near"]), 3: f(["far", "near", "close"]), 4: f(["far", "near", "close", "very close"]) }),
@@ -454,7 +463,8 @@ export const RELIC_WORDS = f({
   tier: (site, way, d) => `You have climbed past the tier that laid ${site} for you, and it still waits ${way}, about ${secs(d)} off.`,
   reliquary: (way, d) => d > 0 ? `A reliquary you won still waits unopened, ${way}, about ${secs(d)} off.` : "A reliquary you won still waits unopened where you left it.",
   unique: (site, way, d) => `The Relic Hunter's lens settles: ${site}, ${way}, about ${secs(d)} off. Something that is in the world once waits there.`,
-  within: "within a crossing",
+  within: "in a dungeon", // (2026-12-22, Tim's words: "they should always be in dungeons")
+  now: (way, d) => (d > 0 ? `${way}, about ${secs(d)} off` : "in this section"), // a live lead's way, as it stands now (relic-hunter-run.ts followLeads)
   skin: (site, way, d) => `The Relic Hunter's lens catches a glint of lacquer and dyed cloth: ${site}, ${way}, about ${secs(d)} off.`, // phase 2: a relic kept as a treasure annex's prize
   rehomed: (site, way, d) => `The Relic Hunter's lens wavers and settles somewhere new: ${site}, ${way}, about ${secs(d)} off.`,
   picked: (site, way, d) => d > 0 ? `The Relic Hunter takes up the hunt: ${site}, ${way}, about ${secs(d)} off.` : `The Relic Hunter takes up the hunt: ${site}, in this section.`,
@@ -667,6 +677,9 @@ export const focusOf = (save) => record(save)?.spider?.focus || null;
 // the focus just chosen (or null) }; the two lists are reused.
 const R0 = { found: null, entered: null, taken: null, turned: null, series: false, stepped: false, tierWait: null };
 const SERIES = RELIC_HUNTER.series;
+// (2026-12-22, Tim: "not in labyrinths or archaeologies or Pentagons... too hard to figure out") the spider never takes up a
+// Pentagon's own relics by itself; they stay in the picker for her to choose
+const AUTO_SKIP = Object.freeze([RELIC_LEADS.pent.field]);
 // (2026-12-22) The next step of a line once `L` (a focus whose relic was just taken) is done: its partner's record while it waits
 // (RELIC_HUNTER.series.chain), as a lock-shaped record, or null.
 // A tier find (RELIC_HUNTER.series.tiers) goes on to the next tier's find of its kind: { wait, field, t } when that tier is past
@@ -683,10 +696,10 @@ function seriesNext(save, L, tier = -1) {
 // other is taken; a relic kept in a treasure annex: the door until the annex wakes, then its lamps (no total known outside).
 function annexPart(save, q) {
   const id = annexHome(q); if (!id) return null; const site = save?.treasureAnnexes?.sites?.[id];
-  return { n: site?.stage === "woken" ? SERIES.annex.lamp + (Array.isArray(site.lit) ? site.lit.length : 0) : SERIES.annex.door, of: 0 };
+  const n = site?.stage === "woken" ? SERIES.annex.lamp + (Array.isArray(site.lit) ? site.lit.length : 0) : SERIES.annex.door; return { n, of: 0, text: SERIES.words(n, 0) }; // (the row's name says "in a dungeon")
 }
 export function relicStep(save, field, t = -1) {
-  if (SERIES.tiers.includes(field) && int(t) && t >= 0) { const a = annexPart(save, findRecord(save, field, t)); return { n: 0, of: 0, text: a ? `${SERIES.tierWords(t)} · ${SERIES.words(a.n, a.of)}` : SERIES.tierWords(t) }; } // a tier find: its tier (and its annex's step)
+  if (SERIES.tiers.includes(field) && int(t) && t >= 0) { const a = annexPart(save, findRecord(save, field, t)); return { n: 0, of: 0, text: a ? `${SERIES.tierWords(t)} · ${a.text}` : SERIES.tierWords(t) }; } // a tier find: its tier (and its annex's step)
   if (Object.hasOwn(SERIES.chain, field)) { const o = findRecord(save, SERIES.chain[field], -1); return { n: o?.state === "opened" ? 2 : 1, of: SERIES.of }; }
   return annexPart(save, findRecord(save, field, t));
 }
@@ -697,7 +710,7 @@ const tierFocus = (L) => SERIES.tiers.includes(L?.field) && int(L.t) && L.t >= 0
 // Relic hunts is the authority) it replaces any other focus at once, and a pick also lets go a hunt locked on another relic.
 export function senseRelic(S, save, map, area, areaKey, rx, ry, px, py, fx, fy, W = 32, prefer = null, live = null) {
   const sp = record(save).spider, st = hunterStats(sp.level), found = (S.foundList ||= []), entered = (S.enteredList ||= []); found.length = 0; entered.length = 0;
-  R0.found = found; R0.entered = entered; R0.taken = null; R0.turned = null; R0.series = false; R0.stepped = false; R0.tierWait = null; S.stepN = 0; S.stepOf = 0;
+  R0.found = found; R0.entered = entered; R0.taken = null; R0.turned = null; R0.series = false; R0.stepped = false; R0.tierWait = null; S.stepN = 0; S.stepOf = 0; S.stepIn = false;
   if (S.map !== map || S.area !== areaKey || S.objLen !== (map?.objects?.length ?? -1)) {
     // a changed list: what was held near her and is gone now was found by her
     if (S.map === map && S.area === areaKey) for (let i = 0; i < S.n; i++) { const e = S.pool[i]; if (e.alive && !entryAlive(S, e, map) && Math.hypot(e.x - px, e.y - py) <= RELIC_HUNTER.found) found.push(snap(e)); }
@@ -727,6 +740,7 @@ export function senseRelic(S, save, map, area, areaKey, rx, ry, px, py, fx, fy, 
     // left on another trail (a lead's, saved long ago, that a refreshed or re-homed lead no longer names) is replaced at once
     if (A && !R0.series && A.id !== fo?.id && !(fo?.by === "series" && A.by !== "pick")) { fo = sp.focus = normalLock(A); R0.turned = fo; } // a series goes on to its next step; only a pick overrides it
     else if (A && fo && A.id === fo.id && A.by === "pick" && fo.by !== "pick") fo.by = "pick";
+    if (A && fo && A.id === fo.id && A.name && A.name !== fo.name) fo.name = A.name; // (2026-12-22) moved into a dungeon: "... in a dungeon"
     // (2026-12-21, steady spider) a focus nothing named (chosen as the nearest: `by` "auto", or a focus saved before `by`) that is
     // now beyond RELIC_HUNTER.focus.reach of her is let go, unless a pin or a live lead names its place; a pick's stays.
     // (2026-12-22) so is a lead's whose lead is gone (no pin and no live lead names its place any more)
@@ -734,7 +748,7 @@ export function senseRelic(S, save, map, area, areaKey, rx, ry, px, py, fx, fy, 
       const P = typeof prefer === "function" ? prefer() : prefer;
       if (Array.isArray(P) && P.some((p) => p.rx === fo.rx && p.ry === fo.ry)) { if (fo.by !== "lead" && fo.by !== "series") fo = sp.focus = { ...fo, by: "lead" }; } else { delete sp.focus; fo = null; }
     }
-    if (!fo) { const c = chooseFocus(save, rx, ry, px, py, W, typeof prefer === "function" ? prefer() : prefer, S, areaKey, area === "overworld", null, RELIC_HUNTER.focus.reach); if (c) { fo = sp.focus = normalLock({ ...c, by: "auto" }); R0.turned = fo; } }
+    if (!fo) { const c = chooseFocus(save, rx, ry, px, py, W, typeof prefer === "function" ? prefer() : prefer, S, areaKey, area === "overworld", AUTO_SKIP, RELIC_HUNTER.focus.reach); if (c) { fo = sp.focus = normalLock({ ...c, by: "auto" }); R0.turned = fo; } }
     if (fo) {
       if (fo.src === "find") { const q = siteRecord(save, fo); if (q) target = findTarget(S, save, map, area, fo, q, rx, ry, W, px, py); }
       else if (fo.src === "object" && fo.area === areaKey) target = poolBy(fo.id);
@@ -763,8 +777,8 @@ export function senseRelic(S, save, map, area, areaKey, rx, ry, px, py, fx, fy, 
     if (hit) { S.near = e; S.nearD = Math.hypot(e.x - px, e.y - py); }
   }
   // (2026-12-22) its step in its line: an annex's or a Pentagon's (findTarget), else a chain's; kept on the focus for the compass
-  if (target?.src === "find" && !S.stepN && Object.hasOwn(SERIES.chain, target.field)) { const o = findRecord(save, SERIES.chain[target.field], -1); S.stepN = o?.state === "opened" ? 2 : 1; S.stepOf = SERIES.of; }
-  { const fo = sp.focus, sw = S.stepN ? stepWords(S.stepN, S.stepOf) : "", tw = target?.src === "find" && tierFocus(target) ? SERIES.tierWords(target.t) : "", words = (tw && sw ? `${tw} · ${sw}` : tw || sw).slice(0, SERIES.text); if (fo && target && fo.id === target.id && words !== (fo.step || "")) { R0.stepped = !!(words && fo.step) && !R0.turned; if (words) fo.step = words; else delete fo.step; } }
+  let cw = ""; if (target?.src === "find" && Object.hasOwn(SERIES.chain, target.field)) { const o = findRecord(save, SERIES.chain[target.field], -1); cw = SERIES.words(o?.state === "opened" ? 2 : 1, SERIES.of); } // a chain's step, beside its annex's route (2026-12-22)
+  { const fo = sp.focus, sw = S.stepN ? `${S.stepIn ? `${RELIC_WORDS.within}, ` : ""}${stepWords(S.stepN, S.stepOf)}` : "" /* (2026-12-22) "in a dungeon, step 1" */, tw = target?.src === "find" && tierFocus(target) ? SERIES.tierWords(target.t) : "", words = [tw, cw, sw].filter(Boolean).join(" · ").slice(0, SERIES.text); if (fo && target && fo.id === target.id && words !== (fo.step || "")) { R0.stepped = !!(words && fo.step) && !R0.turned; if (words) fo.step = words; else delete fo.step; } }
   S.target = target; const d = target ? Math.hypot(target.x - px, target.y - py) : 0;
   if (target) { relicSide(fx, fy, target.x - px, target.y - py, st.dirs, S.side); S.band = relicBand(d, range, st.bands); S.strength = Math.max(0, Math.min(1, 1 - d / Math.max(1, range))); S.dist = d; }
   else { S.band = 0; S.strength = 0; S.dist = 0; }
@@ -791,12 +805,12 @@ function findTarget(S, save, map, area, L, q, rx, ry, W, px = 0, py = 0) {
     const e = siteEntry(S, 0, L, q, rx, ry, W); if (st) { e.x = (st.rx - rx) * W + st.x; e.y = (st.ry - ry) * W + st.y; } return e;
   }
   if (area === "overworld") {
-    const e = siteEntry(S, 0, L, q, rx, ry, W); if (!inside) return e; S.stepN = SERIES.annex.door; S.stepOf = 0;
+    const e = siteEntry(S, 0, L, q, rx, ry, W); if (!inside) return e; S.stepN = SERIES.annex.door; S.stepOf = 0; S.stepIn = true;
     const door = siteRx(L, q) === rx && siteRy(L, q) === ry && Array.isArray(map?.objects) ? map.objects.find((o) => o.id === q.home.door) : null;
     e.x = (e.rx - rx) * W + (door ? door.x : W / 2); e.y = (e.ry - ry) * W + (door ? door.y : W / 2); return e;
   }
   const step = inside ? annexStep(save, map, q) : null; if (!step) return null;
-  S.annexStep = step.step; S.stepN = step.n || 0; S.stepOf = step.of || 0; S.annexWall = step.step === "wall" ? `${map.treasureAnnex.id}` : ""; // (2026-12-21) the eye wall's hint (relic-hunter-run.ts eyeHint)
+  S.annexStep = step.step; S.stepN = step.n || 0; S.stepOf = step.of || 0; S.stepIn = true; S.annexWall = step.step === "wall" ? `${map.treasureAnnex.id}` : ""; // (2026-12-21) the eye wall's hint (relic-hunter-run.ts eyeHint)
   const e = siteEntry(S, 0, L, q, rx, ry, W); e.x = step.x; e.y = step.y; e.rx = rx; e.ry = ry; return e;
 }
 const snap = (e) => ({ id: e.id, src: e.src, cls: e.cls, name: e.name, x: e.x, y: e.y, field: e.field, t: e.t });

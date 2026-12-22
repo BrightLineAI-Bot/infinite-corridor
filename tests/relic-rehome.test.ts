@@ -27,10 +27,13 @@ function farGame(seed, { at = 200, owned = true } = {}) {
   const g: any = new Game(save, 0); g.paused = false; save.session.paused = false; g.questNotices = []; g.rx = at; g.ry = 0; g.loadArea("overworld");
   return { g, save, R };
 }
+// (2026-12-22) The open-ground rules of release 1351, as a journey before relics went into dungeons (rehome v 1): still the
+// placement when no crossing in the bands can keep a relic (region-leads.ts rehomeFind's fallback).
+const openGround1 = (save) => { save.relicHunt.rehome.v = 1; };
 const run = (g, ms, t = 1000) => { for (let i = 0; i < ms / 50; i++) { t += 50; g.enemies = []; g.update(.05, idle, t); } return t; };
 
 test("the data: re-homing and the picker are tables; every find's own family is a real family", () => {
-  assert.equal(H.v, 1); assert.ok(H.reach >= 24 && H.reach <= 48); assert.equal(H.bands.length, 2); assert.ok(H.bands[0].min >= 6 && H.bands[0].max <= H.bands[1].min && H.bands[1].max <= H.reach);
+  assert.equal(H.v, 2, "2 from 2026-12-22: relics are kept in dungeons (RELIC_LEADS.dungeon)"); assert.ok(H.reach >= 24 && H.reach <= 48); assert.equal(H.bands.length, 2); assert.ok(H.bands[0].min >= 6 && H.bands[0].max <= H.bands[1].min && H.bands[1].max <= H.reach);
   assert.ok(H.farShare > 0 && H.farShare < .5, "mostly near, some far"); assert.ok(RELIC_LEADS.pick.charges >= 1);
   for (const f of ["driversWhip", "bendersGourd", "skyHammer", "greatbow", "striderRig"]) assert.ok(fieldFamily(f), f);
   assert.equal(fieldFamily("moonbeam"), null, "a find with no family may land in any");
@@ -38,14 +41,14 @@ test("the data: re-homing and the picker are tables; every find's own family is 
 
 test("an old save opts in once: the re-homing record is added, unknown fields kept, idempotent", () => {
   const raw: any = JSON.parse(JSON.stringify(freshSave())); delete raw.relicHunt.rehome; raw.relicHunt.extra = 3;
-  const m: any = migrateSave(raw); assert.deepEqual({ v: m.relicHunt.rehome.v, n: m.relicHunt.rehome.n, charges: m.relicHunt.rehome.charges }, { v: 1, n: 0, charges: 0 }); assert.equal(m.relicHunt.extra, 3);
+  const m: any = migrateSave(raw); assert.deepEqual({ v: m.relicHunt.rehome.v, n: m.relicHunt.rehome.n, charges: m.relicHunt.rehome.charges }, { v: H.v, n: 0, charges: 0 }); assert.equal(m.relicHunt.extra, 3);
   m.relicHunt.rehome.mine = "kept"; m.relicHunt.rehome.charges = 99;
   const again: any = migrateSave(JSON.parse(JSON.stringify(m))); assert.equal(again.relicHunt.rehome.mine, "kept"); assert.equal(again.relicHunt.rehome.charges, RELIC_LEADS.pick.charges, "charges are bounded");
   assert.deepEqual(migrateSave(JSON.parse(JSON.stringify(again))).relicHunt, again.relicHunt);
 });
 
 test("re-homing is deterministic across a reload, keeps the record's state, lands on unseen ground of its family, never moves a laid find", () => {
-  const { save } = farGame("REHOME-DET");
+  const { save } = farGame("REHOME-DET"); openGround1(save);
   openGround(save, "driversWhip"); const before = JSON.parse(JSON.stringify(save));
   const whip = findRecord(save, "driversWhip", -1), from = { rx: whip.rx, ry: whip.ry };
   const m = rehomeFind(save, "driversWhip", -1, 200, 0); assert.ok(m?.moved, "far and never laid: moved");
@@ -55,7 +58,7 @@ test("re-homing is deterministic across a reload, keeps the record's state, land
   assert.ok(!save.explored[`${q.rx},${q.ry}`] && !save.atlas?.[`${q.rx},${q.ry}`], "unexplored, unseen");
   const fam = fieldFamily("driversWhip"); if (!q.home.relaxed) assert.equal(familyOf(save.seed, q.rx, q.ry, LANDSCAPE_VERSION), fam, "its own family");
   // the same save, reloaded before the move, moves it to the same place
-  const copy: any = deserializeSave(serializeSave(before)); const m2 = rehomeFind(copy, "driversWhip", -1, 200, 0); assert.ok(m2?.moved);
+  const copy: any = deserializeSave(serializeSave(before)); openGround1(copy); const m2 = rehomeFind(copy, "driversWhip", -1, 200, 0); assert.ok(m2?.moved);
   assert.deepEqual(findRecord(copy, "driversWhip", -1), q);
   // and the moved record survives a save and reload whole
   assert.deepEqual(findRecord(deserializeSave(serializeSave(save)), "driversWhip", -1), q);
@@ -69,7 +72,7 @@ test("re-homing is deterministic across a reload, keeps the record's state, land
 });
 
 test("a re-homed site its section cannot hold passes on round its new place, never back toward the Refuge", () => {
-  const { save } = farGame("REHOME-PASS");
+  const { save } = farGame("REHOME-PASS"); openGround1(save);
   openGround(save, "driversWhip"); assert.ok(rehomeFind(save, "driversWhip", -1, 200, 0)?.moved); const q = findRecord(save, "driversWhip", -1), first = { rx: q.rx, ry: q.ry, i: q.home.i };
   // the site's section loaded as ground already seen (no tile can be chosen): it passes on
   const map = { width: 32, tiles: Array.from({ length: 32 * 32 }, (_, k) => ({ x: k % 32, y: Math.floor(k / 32), kind: "grass" })), objects: [] };
@@ -84,7 +87,7 @@ test("a re-homed site its section cannot hold passes on round its new place, nev
 });
 
 test("the one-time reward is intact: the re-homed post is laid once on its new ground, gives the whip once, and the old site holds nothing", () => {
-  const { g, save } = farGame("REHOME-ONCE");
+  const { g, save } = farGame("REHOME-ONCE"); openGround1(save);
   const old = { ...findRecord(save, "driversWhip", -1) }; openGround(save, "driversWhip"); assert.ok(rehomeFind(save, "driversWhip", -1, 200, 0)?.moved); const q = findRecord(save, "driversWhip", -1);
   g.rx = q.rx; g.ry = q.ry; g.loadArea("overworld");
   const now = findRecord(save, "driversWhip", -1); g.rx = now.rx; g.ry = now.ry; if (!g.map.objects.some((o) => o.kind === "driversPost")) g.loadArea("overworld"); // passed on once: follow it
