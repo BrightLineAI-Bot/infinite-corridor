@@ -5447,7 +5447,7 @@ export class Game {
   // test's riftAimView without a drawn camera); the point the crosshair's ray meets within `reach` (one reused record, or null);
   // and the held button's drag, a frame's (dx, dy) CSS px, turning and tilting the view.
   aimCameraLive() { return this.riftAimWanted() && closeViewAimLive(this); }
-  aimCameraPoint(reach) { return this.aimCameraLive() ? closeViewAimPoint(this, reach) : null; }
+  aimCameraPoint(reach, levelTiles = 0) { return this.aimCameraLive() ? closeViewAimPoint(this, reach, levelTiles) : null; } // levelTiles: Rift Step's reach along the aim (RIFT_AIM.levelTiles)
   aimLook(dx, dy, now = this.lastUpdateNow || 0) { return closeViewAimLook(this, dx, dy, now); }
   riftReach() { return riftReachOf(this.save); }
   // Rift Step's aim (armed, placed, its reticle, a frame of it, its way ahead): src/spell-skills.ts (spells split, part 3).

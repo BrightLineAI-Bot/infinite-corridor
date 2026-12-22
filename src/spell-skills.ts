@@ -55,7 +55,7 @@ export function riftAimPreview(game, now = game.lastUpdateNow || 0, force = fals
   const P = A.preview || (A.preview = { x: 0, y: 0, ok: false, air: null, cv: false });
   // CLOSE_VIEW_AIM (Tim, 2026-12-22): in Close View the crosshair's ray is the aim, up and down included (a look at the sky or a
   // wall is a point in the air, a look at a roof or a ledge is that roof or ledge)
-  const L = !A.drag ? game.aimCameraPoint?.(game.riftReach()) : null;
+  const L = !A.drag ? game.aimCameraPoint?.(game.riftReach(), RIFT_AIM.levelTiles) : null; // RIFT_AIM.levelTiles: the reach along the aim, up into the sky
   if (L) { const lx = L.x, ly = L.y, la = Number.isFinite(L.air) ? L.air : null, c = riftAimResolve(game, L, now, la); P.cv = true;
     if (c.ok) { P.x = c.point.x; P.y = c.point.y; P.ok = true; P.air = c.air; } else { P.x = lx; P.y = ly; P.ok = false; P.air = null; } return P; }
   const p = game.player, d = A.drag || game.riftAimAhead(), m = Math.hypot(d.x, d.y) || 1, share = A.drag ? Math.min(1, m) : 1, reach = game.riftReach() * share;

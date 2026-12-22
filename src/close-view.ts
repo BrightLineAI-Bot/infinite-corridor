@@ -2420,26 +2420,33 @@ export function closeViewAimYaw() { return CAM.valid ? CAM.yaw : NaN; }
 // reused (no allocation). The crosshair: a ring of `ring` px with four `cross` px ticks past a `gap`, `width` px wide over a
 // `shade` outline, `ok` when the step can go there, `bad` when not.
 // Looking up in aim mode never takes the orbit under the ground (CLOSE_VIEW.camera.orbit.minElevation lets it pass below the floor
-// to look up): the camera tilts up only to `floor` degrees of elevation, and past that the look lifts the crosshair up the screen
-// (at most `top` of its height); looking down lowers it again first. Runtime only, cleared when no aim is open (AIM_STATE).
-export const CLOSE_VIEW_AIM = Object.freeze({ x: .5, y: .5, floor: 2, top: .4, step: .05, steps: 480, ring: 11, cross: 8, gap: 4, width: 2, ok: "#e6d4ff", bad: "#ff5a5a", shade: "rgba(0,0,0,.55)" });
-const AIM_POINT = { x: 0, y: 0, z: 0, air: null, sx: 0, sy: 0 }, AIM_STATE = { on: false, lift: 0 };
-// The crosshair's height on the screen (a share of it, from the top) and the share of a tilt `d` (radians; up is negative) the
-// camera takes, the rest lifting or lowering the crosshair (closeViewPan, while AIM_STATE.on). Small-angle screen shares.
-const aimY = () => CLOSE_VIEW_AIM.y - AIM_STATE.lift;
+// to look up): the camera orbits up only to `floor` degrees of elevation, and past that the look tilts the view itself up from
+// where the camera stands (AIM_STATE.tilt, at most `tiltMax` degrees), so the crosshair stays in the middle of the screen and the
+// sky, straight up over her included, comes under it (Tim, 2026-12-22: "aiming into the air should take you as high as your Rift
+// Step can take you"); looking down untilts it first. Runtime only, cleared when no aim is open (AIM_STATE).
+// closeViewAimPoint(g, reach, levelTiles): with `levelTiles` (constellation.ts RIFT_AIM.levelTiles: the tiles of reach one level
+// of height costs) the reach is measured along the aim, round her chest: a ray leaves it where its flat distance and its height
+// over her chest (in levels, times levelTiles) make `reach`; without it (Shadow Clone) only the flat distance counts. A ray that
+// meets the drawn face or lip of a higher ledge (ground drawn over `face` levels above its own tile's level) aims on, at most `lip`
+// tiles, to the ledge's own tile.
+export const CLOSE_VIEW_AIM = Object.freeze({ x: .5, y: .5, floor: 2, tiltMax: 82, tiltHome: 4, face: .3, lip: 1, step: .05, steps: 480, ring: 11, cross: 8, gap: 4, width: 2, ok: "#e6d4ff", bad: "#ff5a5a", shade: "rgba(0,0,0,.55)" });
+const AIM_POINT = { x: 0, y: 0, z: 0, air: null, sx: 0, sy: 0 }, AIM_STATE = { on: false, tilt: 0 };
+// The crosshair's height on the screen (a share of it, from the top), and the share of a tilt `d` (radians; up is negative) the
+// orbit takes, the rest tilting the view (closeViewPan, while AIM_STATE.on).
+const aimY = () => CLOSE_VIEW_AIM.y;
 function aimTilt(d) {
-  if (!orbitOn() || !(CAM.F > 0) || !(CAM.h > 0) || !Number.isFinite(CAM.orbitBase)) return d;
-  const A = CLOSE_VIEW_AIM, perRad = CAM.F / CAM.h, room = CAM.pitchUser - (A.floor * DEG - CAM.orbitBase); // how far the camera may still tilt up
-  if (d < 0) { const take = Math.max(d, -Math.max(0, room)), rest = d - take; if (rest < 0) AIM_STATE.lift = Math.min(A.top, AIM_STATE.lift - rest * perRad); return take; }
-  if (d > 0 && AIM_STATE.lift > 0) { const back = Math.min(d, AIM_STATE.lift / perRad); AIM_STATE.lift = Math.max(0, AIM_STATE.lift - back * perRad); return d - back; }
+  if (!orbitOn() || !Number.isFinite(CAM.orbitBase)) return d;
+  const A = CLOSE_VIEW_AIM, room = CAM.pitchUser - (A.floor * DEG - CAM.orbitBase); // how far the orbit may still go down
+  if (d < 0) { const take = Math.max(d, -Math.max(0, room)), rest = d - take; if (rest < 0) AIM_STATE.tilt = Math.min(A.tiltMax * DEG, AIM_STATE.tilt - rest); return take; }
+  if (d > 0 && AIM_STATE.tilt > 0) { const back = Math.min(d, AIM_STATE.tilt); AIM_STATE.tilt -= back; return d - back; }
   return d;
 }
-// The frame's aim state (riftAimRing, every frame): open while Rift Step's camera aim or a held Shadow Clone's is; closed, the
-// crosshair goes home.
-function aimOpen(on) { AIM_STATE.on = !!on; if (!on) AIM_STATE.lift = 0; }
-export const closeViewAimLift = () => AIM_STATE.lift;
+// The frame's aim state (riftAimRing, every frame): open while Rift Step's camera aim or a held Shadow Clone's is; closed, the view
+// comes back down at `tiltHome` a second (the orbit keeps its own).
+function aimOpen(on, g = null) { AIM_STATE.on = !!on; if (on || !(AIM_STATE.tilt > 0)) return; const reduce = !!(g?.presentation?.reduceMotion || g?.presentation?.safeMode); AIM_STATE.tilt = reduce || !g ? 0 : AIM_STATE.tilt * Math.exp(-CLOSE_VIEW_AIM.tiltHome * Math.min(.1, Math.max(0, CAM.dt || 0))); if (AIM_STATE.tilt < .002) AIM_STATE.tilt = 0; } // closed: the view comes down over a moment (at once with Reduced Motion), so a step up is seen from below
+export const closeViewAimLift = () => AIM_STATE.tilt;
 export const closeViewAimLive = (g) => closeViewShowing(g) && CAM.valid && CAM.w > 0 && CAM.h > 0;
-export function closeViewAimPoint(g, reach = 0) {
+export function closeViewAimPoint(g, reach = 0, levelTiles = 0) {
   if (!closeViewAimLive(g)) return null;
   const A = CLOSE_VIEW_AIM, map = g.map, p = g.player, sx = CAM.w * A.x, sy = CAM.h * aimY(), b = (sx - CAM.ppx) / CAM.F, a = (CAM.ppy - sy) / CAM.F;
   let dx = CAM.fx * (CAM.cosP + a * CAM.sinP) + CAM.rx * b, dy = CAM.fy * (CAM.cosP + a * CAM.sinP) + CAM.ry * b, dz = -CAM.sinP + a * CAM.cosP; const n = hypot3(dx, dy, dz) || 1; dx /= n; dy /= n; dz /= n;
@@ -2451,8 +2458,11 @@ export function closeViewAimPoint(g, reach = 0) {
     const top = Math.max(surfaceZ(map, X, Y), deckSurfaceZ(map, X, Y));
     if (Z <= top && !above) continue; // a camera under the floor looking up: the ray counts once it is out of the ground
     above = true;
-    if (Z <= top) { AIM_POINT.x = X; AIM_POINT.y = Y; AIM_POINT.z = top; AIM_POINT.air = null; AIM_POINT.sx = sx; AIM_POINT.sy = sy; return AIM_POINT; } // the ground or a roof
-    px = X; py = Y; pz = Z; if (hypot2(X - fx, Y - fy) > R) break; } // out past the reach: as far as it goes
+    if (Z <= top) { let hx = X, hy = Y, hz = top; // the ground or a roof
+      if (deckSurfaceZ(map, X, Y) < top - 1e-6 && tileElevAt(map, X, Y) * unit < top - A.face * unit) { const m = hypot2(dx, dy) || 1; // met the drawn face or lip of a higher ledge (the tile under is lower): on to the ledge's own tile
+        for (let k = 1; k * .1 <= A.lip + 1e-9; k++) { const nx = X + dx / m * k * .1, ny = Y + dy / m * k * .1; if (wallAt(map, nx, ny)) break; if (tileElevAt(map, nx, ny) * unit >= top - A.face * unit) { hx = nx; hy = ny; hz = Math.max(top, surfaceZ(map, nx, ny)); break; } } }
+      AIM_POINT.x = hx; AIM_POINT.y = hy; AIM_POINT.z = hz; AIM_POINT.air = null; AIM_POINT.sx = sx; AIM_POINT.sy = sy; return AIM_POINT; }
+    px = X; py = Y; pz = Z; const up = levelTiles > 0 && unit > 0 ? Math.max(0, Z - chest) / unit * levelTiles : 0; if (hypot2(hypot2(X - fx, Y - fy), up) > R) break; } // out past the reach (along the aim, with levelTiles): as far as it goes
   if (!Number.isFinite(px) || !Number.isFinite(pz) || !(unit > 0)) return null;
   AIM_POINT.x = px; AIM_POINT.y = py; AIM_POINT.z = pz; AIM_POINT.air = (pz - CLOSE_VIEW.camera.orbit.focus) / unit; AIM_POINT.sx = sx; AIM_POINT.sy = sy; return AIM_POINT; // her chest goes where the crosshair points: the feet `focus` under it
 }
@@ -2536,7 +2546,7 @@ function aerialRings(ctx, g, now) {
 // The aimed Rift Step (constellation.ts RIFT_AIM): while armed, its reach round the feet; after the tap, a ring on the point (red
 // when the step was refused) that fades.
 function riftAimRing(ctx, g) {
-  const armed = !!g?.riftAimArmed?.(), m = g?.riftAimMark, clone = g?.cloneAimArmed?.() ? g.cloneAimPoint?.() : null, aiming = g?.shadowClone?.charging?.look ? g.cloneAimPoint?.() : null; aimOpen(aiming || armed && g.riftAim?.preview?.cv); if (!armed && !m && !clone && !aiming) return; const p = g.player, C = RIFT_RING;
+  const armed = !!g?.riftAimArmed?.(), m = g?.riftAimMark, clone = g?.cloneAimArmed?.() ? g.cloneAimPoint?.() : null, aiming = g?.shadowClone?.charging?.look ? g.cloneAimPoint?.() : null; aimOpen(aiming || armed && g.riftAim?.preview?.cv, g); if (!armed && !m && !clone && !aiming) return; const p = g.player, C = RIFT_RING;
   ctx.save(); ctx.lineWidth = C.width;
   if (armed) { const fx = footX(p), fy = footY(p), z = surfaceZ(g.map, fx, fy) + Math.max(0, capturedPlayer?.lift || 0), r = Number(g.riftReach?.()) || 0;
     if (r > 0) { ctx.globalAlpha = .55; ctx.strokeStyle = C.armed; ctx.setLineDash?.([6, 6]); worldRing(ctx, fx, fy, z, r); ctx.setLineDash?.([]); }
@@ -2974,6 +2984,7 @@ export function renderCloseView(ctx, g, w, h, now, baseRender, mix = 1) {
     }
   }
   CAM.fx = fx; CAM.fy = fy; CAM.rx = rx; CAM.ry = ry; CAM.F = F; CAM.ppx = w / 2; CAM.ppy = h * C.center;
+  if (AIM_STATE.tilt > 0 && ORB) terrainPitch = Math.max(-89 * DEG, terrainPitch - AIM_STATE.tilt); // CLOSE_VIEW_AIM: the view tilted up past the orbit's floor
   CAM.cosP = Math.cos(terrainPitch); CAM.sinP = Math.sin(terrainPitch); CAM.hc = terrainCameraZ; CAM.w = w; CAM.h = h; CAM.valid = true; CAM.snapNext = false;
   // the under-floor view (wallCutout's CUT.below, kept: Tim likes it): going under or coming back up cross-fades over
   // crossfade.underFloorSec from the last frame instead of turning dark in one frame (the polish pass)
@@ -5429,8 +5440,9 @@ export const closeViewRoofOpacity = (i) => ROOF_FADE.a[i]; // for tests
 // the jump reaches within `ahead` seconds (never past its end) and comes back down if that changes; the drawn feet follow it and are
 // never snapped up (for a moment a jump that crosses the lip early climbs it, knees tucked, instead of popping). In the air under the
 // fall model (game.ts FALL) the feet are drawn at the fall's height: they leave from the height they were drawn at (a roof is drawn
-// taller than its levels) and meet the fall's own height by the landing.
-export const CLOSE_VIEW_LEAP = Object.freeze({ arcFrom: .42, arcPeak: .72, apexMargin: .15, gravity: 28, snap: .18, rise: 20, ahead: 1, samples: 6, soft: .1, liftEase: 8, reset: 2.5 });
+// taller than its levels) and meet the fall's own height by the landing; a fall that begins more than `airArrive` of a level above
+// the feet drawn (an aimed Rift Step's arrival in the air) is drawn at its own height at once.
+export const CLOSE_VIEW_LEAP = Object.freeze({ arcFrom: .42, arcPeak: .72, apexMargin: .15, gravity: 28, snap: .18, rise: 20, ahead: 1, samples: 6, soft: .1, liftEase: 8, reset: 2.5, airArrive: .5 });
 const tileElevAt = (map, x, y) => { const w = Math.max(1, Number(map?.width) || 32), t = map?.tiles?.[Math.floor(y) * w + Math.floor(x)]; return t ? Number(t.elev) || 0 : 0; }; // a level, by the tile (the feet's point)
 const LEAP = { map: null, fall: null, base: 0, from: 0, fromElev: 0, air: false, settle: false, z: 0, v: 0, bv: 0, t: NaN, x: NaN, y: NaN, vx: 0, vy: 0, fOff: 0, fH: 1, fL: 1.2, fZ: 1 };
 // The arc over the footing: the ordinary jump's lift scaled to `arcPeak` of a level, less what the footing has already climbed this jump,
@@ -5449,7 +5461,7 @@ export function presentLeap(g, now, d) {
     const kind = f === g.fall ? "fall" : f === g.droneLift ? "drone" : "glide", air = Math.max(0, f.z - tileElevAt(g.map, fx, fy));
     // a lift or glide from a towering structure (OUTDOOR.towering) is drawn at its taller level, eased to the ground's as it comes down
     if (LEAP.fall !== kind) { const was = LEAP.fall; LEAP.fall = kind; LEAP.fL = kind !== "fall" && RELIEF.map === g.map ? RELIEF.R?.tower?.level?.[Math.floor(fy) * (g.map.width || 32) + Math.floor(fx)] || L : L; LEAP.fZ = Math.max(.25, f.z);
-      LEAP.fOff = (!was && jumping && kind === "fall" || !Number.isFinite(HERO_FEET.z) ? LEAP.base : HERO_FEET.z) - f.z * LEAP.fL; LEAP.fH = Math.max(.25, air); } // from where the feet were drawn (a roof's drawn top, a caught fall)
+      LEAP.fOff = (!was && jumping && kind === "fall" || !Number.isFinite(HERO_FEET.z) ? LEAP.base : HERO_FEET.z) - f.z * LEAP.fL; if (kind === "fall" && LEAP.fOff < -K.airArrive * L) LEAP.fOff = 0; LEAP.fH = Math.max(.25, air); } // a fall that begins well above where the feet were drawn (a Rift Step into the air, RIFT_AIM.levelTiles) is drawn at its own height from the first frame // from where the feet were drawn (a roof's drawn top, a caught fall)
     if (kind === "fall") LEAP.base = f.z * L + LEAP.fOff * Math.max(0, Math.min(1, air / LEAP.fH)); // met by the landing
     else { LEAP.fOff *= Math.exp(-K.liftEase * dt); LEAP.base = f.z * (L + (LEAP.fL - L) * Math.max(0, Math.min(1, f.z / LEAP.fZ))) + LEAP.fOff; } // the lift and the glide: let go over a moment
     if (jumping && kind === "fall") { arc = leapArc(K, L, lift, 0); LEAP.from = LEAP.base; } // a jump that holds its height over lower ground: its own arc
