@@ -62,3 +62,17 @@ test('exact resume mid-descent', () => {
     assert.equal(!!back.droneLift, !!g.droneLift); if (g.droneLift) assert.ok(Math.abs(back.droneLift.z - g.droneLift.z) < 1e-12); assert.equal(back.player.hp, g.player.hp); }
   assert.ok(fallDamage(1, 100) === 0);
 });
+
+// Delta review of r1373: the safe descent ran out of fuel part way down from an early, high catch, so a catch near the top of a tall drop
+// could no longer be landed by letting go and braking near the ground as r1372 and live allowed. 1374: settle only when the fuel covers the
+// whole descent; otherwise she drops and can brake with thrust.
+test('an early catch high up with too little fuel to settle the whole way can still be braked near the ground and landed free', () => {
+  for (const fuel of [1, 2]) {
+    const g = ledge(13); let t = 5000, from = -1; const d0 = deaths(g), hp0 = g.player.hp; let low = hp0;
+    for (let i = 0; i < HZ * 20; i++) { t += 1000 / HZ; if (from < 0 && g.fall) { from = i; g.save.mech.fuel = fuel; }
+      const L = g.droneLift, near = L && L.z < 2.2, hold = from >= 0 && ((i - from) * 1000 / HZ < 80 || near);
+      g.update(1 / HZ, inp(i < 40 ? 1 : 0, hold), t); g.enemies = []; low = Math.min(low, g.player.hp);
+      if (deaths(g) > d0) break; if (from >= 0 && !g.fall && !g.droneLift && i > from + 10) break; }
+    assert.equal(deaths(g), d0, `fuel ${fuel}: let go then braked near the ground, no death`); assert.ok(hp0 - low <= 9, `fuel ${fuel}: lost ${hp0 - low}`);
+  }
+});

@@ -6,6 +6,12 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Release 1374 — the drone settles only when its fuel covers the descent
+
+**CODE:** `droneLiftStep` (src/game.ts): the `settle` condition gains `m.fuel >= (L.z - ground) / DRONE_LIFT.safeDescent * DRONE_LIFT.descentBurn`. Found by the pre-publish review of r1373: from a catch at 11+ levels with a full tank (lower with less fuel) the capped 1.5 levels/s descent ran out of fuel part way down and she free-fell the rest, where r1372 and live let her drop and brake near the ground. Test: tests/drone-safe-descent.test.ts (a 13-level catch with 1 and 2 fuel, let go and braked near the ground, lands alive; fails without the change).
+
+**BOUNDARY:** Only when the safe descent engages changes; a caught lift is still never charged from above its catch, and low catches still settle as in 1373. No save change.
+
 ## Release 1373 — the drone's safe descent after a catch
 
 The pre-publish review of r1372 found one blocker in 1368's drone catch (Tim: the drone should "prevent fall damage if you boost it"). Held Jump is thrust, so a held catch climbs (`catchClimb`), and letting go, or the fuel running out, counted the drop from the higher point. Measured headless (derived maximum 60): off a 3-level ledge with Jump held 0.4 s and then let go, she coasted to 4.67 and the drop killed, where the uncaught fall costs 24. Off a 2-level ledge with 0.53 fuel, the fuel ran out at 4.0 and the drop killed (uncaught: 9). Held 1.5 s off a 3-level ledge and let go: death. After the fix: 0, 9 and 0, all alive.
