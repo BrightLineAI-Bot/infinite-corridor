@@ -160,7 +160,7 @@ import { CRATER_GATE, robotHeld } from "./crater-gate.ts"; // 2026-11-30 (Tim): 
 import { KEEPS, keepHere, buildKeep, ARCOLOGY, arcologyHere, buildArcology, exitsOpen } from "./keeps.ts";
 import { TALL_TOWERS, towerHere, placeTower, isTowerId, parseTowerId, generateTowerInterior, tierOf as towerTierOf, lookOut, towerCachePay, ensureSeedHunts, seedHuntCandidates, seedHuntKind, seedHuntWeights, seedHuntWhere, seedHuntPick, seedHuntAt, huntHeading, huntText } from "./tall-towers.ts"; // tall towers (the Upwells)
 import { BUILDINGS, INTERIOR_TERRAIN, buildingHere, buildingHereV2, placeBuilding, placeBuildingV2, isBuildingId, generateBuildingFloor, buildingArrival, buildingScale, parseBuildingId, ROOF_EXIT, roofExitSpot, roofLanding, TOWER_SEAL, towerUnsealed, towerSealText } from "./great-buildings.ts";
-import { closeViewOccludedOnEntry, closeViewShowing, closeViewAimYaw, closeViewApplies, overworldCloseViewApplies, closeViewOn, closeViewPlaceAllowed } from "./close-view.ts"; // Close View places (2026-11-11): "The view is occluded." on entering a refused place
+import { closeViewOccludedOnEntry, closeViewShowing, closeViewAimYaw, closeViewAimLive, closeViewAimPoint, closeViewAimLook, closeViewApplies, overworldCloseViewApplies, closeViewOn, closeViewPlaceAllowed } from "./close-view.ts"; // Close View places (2026-11-11): "The view is occluded." on entering a refused place
 import { outdoorLevelHeight } from "./close-view-outdoor.ts"; // Close View terrain occlusion (tool-forms.ts RANGED_OCCLUSION): a level's drawn height outdoors
 import { CLOSE_VIEW_ROOM_ROUTING, routingKeepAppearance, roomPaddingFootprint, applyRoomPadding } from "./close-view-room-routing.ts";
 import { COMPOUNDS, compoundHere, placeCompound, isCompoundId, generateCompoundFloor, parseCompoundId, compoundVersionOf } from "./compounds.ts";
@@ -5417,6 +5417,12 @@ export class Game {
   // Rift Step aimed (constellation.ts RIFT_AIM): only while Close View shows the world (a tap there picks a point in it).
   riftAimWanted() { return this.riftAimView ? !!this.riftAimView() : closeViewShowing(this); } // which view picks the point (main.ts worldtap: Close View's surface pick, else the standard view's tile); both aim since 2026-11-13
   riftAimArmed() { return !!this.riftAim && this.riftAim.left > 0; }
+  // Close View's aim mode (close-view.ts CLOSE_VIEW_AIM; Tim, 2026-12-22): the camera aims while Close View shows the world (not in a
+  // test's riftAimView without a drawn camera); the point the crosshair's ray meets within `reach` (one reused record, or null);
+  // and the held button's drag, a frame's (dx, dy) CSS px, turning and tilting the view.
+  aimCameraLive() { return this.riftAimWanted() && closeViewAimLive(this); }
+  aimCameraPoint(reach) { return this.aimCameraLive() ? closeViewAimPoint(this, reach) : null; }
+  aimLook(dx, dy, now = this.lastUpdateNow || 0) { return closeViewAimLook(this, dx, dy, now); }
   riftReach() { return riftReachOf(this.save); }
   // Rift Step's aim (armed, placed, its reticle, a frame of it, its way ahead): src/spell-skills.ts (spells split, part 3).
   armRiftAim(now = this.lastUpdateNow || 0) { return armRiftAim(this, now); }
@@ -13907,7 +13913,7 @@ export class Game {
     if (fieldOn(this.save, "wellspring") && this.inOwnField()) { const x = dt * FIELD_PASSIVES.wellspring.rate, cds = this.save.magicSkills?.cooldowns || {}; this.spellCooldownRemaining = Math.max(0, this.spellCooldownRemaining - x); for (const id of Object.keys(cds)) cds[id] = Math.max(0, cds[id] - x); if (this.player.attackReadyAt) this.player.attackReadyAt -= x * 1000; if (this.toolReadyAt) this.toolReadyAt -= x * 1000; if (this.golemReadyAt) this.golemReadyAt -= x * 1000; /* release 539: the golem's too */ } // release 515: Wellspring Ground
     const skillState=this.save.magicSkills;if(skillState){if(skillState.riftInfuse>0)skillState.riftInfuse=Math.max(0,skillState.riftInfuse-dt);/* release 297 */for(const id of Object.keys(skillState.cooldowns||{}))skillState.cooldowns[id]=Math.max(0,skillState.cooldowns[id]-dt);tickRiftCharges(this.save);const settled=settleDoubleMajor(this.save);if(settled){this.skillEnded(settled,now,skillState);this.message=`${APERTURE_SKILLS[settled]?.name||settled} ends: without Double Major one skill holds.`}/* Double Major set aside while two hold: the newer ends (constellation.ts) */if(skillState.active2){skillState.active2.remaining=Math.max(0,skillState.active2.remaining-dt);if(skillState.active2.remaining===0){const ended=skillState.active2.id;skillState.active2=null;this.skillEnded(ended,now,skillState)}}/* Double Major: the older skill's own timer */if(skillState.active){skillState.active.remaining=Math.max(0,skillState.active.remaining-dt);if(skillState.active.remaining===0){const ended=skillState.active.id;skillState.active=skillState.active2||null;if(skillState.active2)skillState.active2=null;/* Double Major: the older one, still running, is the one now */this.skillEnded(ended,now,skillState)}}tickAerialCharges(this.save,skillRank(this.save,'aerial-step')?this.skillCooldown('aerial-step'):0)}
     if (this.reticle) this.reticle.life -= dt;
-    if (this.riftAim && (this.riftAim.left -= dt) <= 0) this.riftAim = null; // RIFT_AIM.window: the armed aim lapses (only while the game runs)
+    if (this.riftAim && !(this.riftAim.held && this.riftAim.action) && (this.riftAim.left -= dt) <= 0) this.riftAim = null; // RIFT_AIM.window: the armed aim lapses (only while the game runs); CLOSE_VIEW_AIM (2026-12-22): never while its button is still held (looking round takes as long as it takes)
     if (this.riftAimMark && (this.riftAimMark.life -= dt) <= 0) this.riftAimMark = null;
     if (this.cloneAim && this.cloneAimLeft > 0 && (this.cloneAimLeft -= dt) <= 0) { this.cloneAim = false; this.cloneAimLeft = 0; } // CLONE_AIM.window: the clone's armed tap lapses
     let rawX = Number(input.state.x) || 0,
