@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1362 (this merge, #1040); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1363 (this merge, #PRNUM); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1363 | Claude | claude/spider-target / #PRNUM | The spider points at the relic you hunt: picks rule, leads match the compass, steps in order | Merged (#PRNUM); preview follows. |
 | 1362 | Claude | claude/cv-aim-rift / #1040 | Close View's aim mode for Rift Step and Shadow Clone | Merged (#1040); preview follows. |
 | 1361 | Claude | claude/great-tree-standard / #1039 | Great-tree falls in the robot | Merged (#1039); preview follows. |
 | 1360 | Claude | claude/relic-more / #1038 | Relic follow-ups: tiered annex prizes, eye-wall hint, far picks, land preference, Pentagon leads | Merged (#1038); preview follows. |
