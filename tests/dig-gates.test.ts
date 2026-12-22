@@ -117,7 +117,7 @@ test('in play: a hedge in the maze will not open onto ground you have not walked
   const g = cellar(); assert.ok(g, 'a cellar chamber'); const m = g.map, W = m.width, h = hedge(g); assert.ok(h, 'a maze wall');
   const before = JSON.stringify(m.tiles[h.y * W + h.x]);
   g.player.x = h.a.x; g.player.y = h.a.y; g.player.facing = h.f;
-  const no = g.digAhead(); assert.ok(no && !no.ok); assert.equal(no.message, DIG_GATES.messages.unwalked); assert.equal(JSON.stringify(m.tiles[h.y * W + h.x]), before, 'the wall is untouched');
+  const no = g.digAhead(); assert.ok(no && !no.ok); assert.match(no.message, /^The maze holds: \d+% walked\. Walk more of it \(75%\) to break through\.$/, 'a labyrinth says how much is walked (labyrinths.ts LAB_WALK, 2026-12-22)'); assert.equal(JSON.stringify(m.tiles[h.y * W + h.x]), before, 'the wall is untouched');
   assert.equal(g.save.digging.shovel, 0, 'no shovel was spent (none was even lashed together)');
   // walk round to the far side (the game marks where you stand each frame), and come back
   g.player.x = h.b.x; g.player.y = h.b.y; g.markWalked(); g.player.x = h.a.x; g.player.y = h.a.y; g.player.facing = h.f;
@@ -125,9 +125,9 @@ test('in play: a hedge in the maze will not open onto ground you have not walked
   assert.deepEqual(g.save.digging.dug[g.areaStateId()], [`${h.x},${h.y}`], 'the shortcut is kept like any tunnel');
   // the outer wall says what it is
   g.player.x = 1; g.player.y = 1; g.player.facing = 'up'; const wall = g.digAhead(); assert.ok(wall && !wall.ok); assert.equal(wall.message, DIG_GATES.messages.outerWall);
-  // a new visit is a new walk: the record is the map's, made fresh when the chamber loads
-  const id = g.save.session.activeDungeonId; g.loadArea('dungeon', false); assert.equal(g.save.session.activeDungeonId, id); assert.ok(g.map.tiles[h.y * W + h.x].tunnel, 'the tunnel is re-applied');
-  assert.equal(g.walkedHere().reduce((a, v) => a + v, 0), 0);
+  // a new visit keeps the walk (2026-12-22, labyrinths.ts LAB_WALK): a labyrinth chamber's walked record is kept on its history
+  const id = g.save.session.activeDungeonId, walkedBefore = g.walkedHere().reduce((a, v) => a + v, 0); g.loadArea('dungeon', false); assert.equal(g.save.session.activeDungeonId, id); assert.ok(g.map.tiles[h.y * W + h.x].tunnel, 'the tunnel is re-applied');
+  assert.ok(walkedBefore > 0); assert.equal(g.walkedHere().reduce((a, v) => a + v, 0), walkedBefore);
 });
 
 test('nothing opens what a gate keeps, not even the iron shovel; outside an interior the iron shovel works as before (release 379)', () => {

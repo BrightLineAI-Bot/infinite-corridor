@@ -23,7 +23,7 @@ const fell = (g, e) => { e.hp = 0; e.dead = true; g.defeatEnemy(e); };
 
 test('before its warden falls, a glinting wall toward floor not yet walked will not dig (release 749 holds)', () => {
   const S = find(); assert.ok(S, 'a maze chamber with a glinting wall between two corridors'); const g = load(S.seed, S.id); stand(g, S);
-  const r = g.digAhead(); assert.ok(r && !r.ok); assert.equal(r.message, DIG_GATES.messages.unwalked); assert.ok(g.map.tiles[S.G.y * g.map.width + S.G.x].blocked);
+  const r = g.digAhead(); assert.ok(r && !r.ok); assert.match(r.message, /^The maze holds: \d+% walked\./, 'the walked rule, with how much is walked (labyrinths.ts LAB_WALK, 2026-12-22)'); assert.ok(g.map.tiles[S.G.y * g.map.width + S.G.x].blocked);
   assert.ok(!g.labQuelled(), 'its guards still stand');
 });
 
