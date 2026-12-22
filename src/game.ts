@@ -413,6 +413,16 @@ export const GLIDE = { minDrop: 4, sink: 1.5, speed: 4.6, steer: 3.2, skim: .35,
 // FALL too (game.robotTreeFall), and its tree falls are the ones above: the branch below catches it, Jump opens the glider, a death
 // wakes it on the crown. Elsewhere (cliffs, roofs, skyways, chasms) the robot keeps the instant rule.
 export const TREE_FALL = { on: true, openAbove: 1, clear: 3, robot: true };
+// FALL_MODES (Tim, 2026-12-22: "there should be physics everywhere... the same jump and fall physics in every location"): the robot and
+// a mount fall under FALL everywhere it applies (cliffs, roofs, skyways, sky discs, chasm edges, terraces, every floor with height),
+// not only on a great tree (TREE_FALL.robot) and not by the old instant rule (the whole height charged the frame a step left the
+// edge, release 926). Landing damage is the same table (fallDamage); the robot's plating still takes its share (mechAbsorb), and a
+// Jump in a robot's fall fires its booster (`boost`: it catches the fall where it is, as the drone's does, so the damage counts
+// afresh from there, while there is fuel). `discs`: a skyway's floating discs (release 587, their own layer) are left by a fall from
+// the disc's height that a lower disc or the ground catches, where they were left by an instant drop. `flat`: an open-world section
+// with no landscape (flat ground: its only height is the discs, a drone's lift or the air) carries the fall model too, so a drone
+// stowed in the air there falls as it does elsewhere. `false` restores the old rule for that case.
+export const FALL_MODES = { robot: true, mount: true, discs: true, flat: true, boost: true, boosted: "The robot's booster fires and holds you in the air." };
 // The great tree's crown as its own level (Tim, 2026-11-22: "the top of the tree is not accessible... until you've passed through a series of
 // steps... the top must be kept separate from the bottom"). `levels`: the landscape record a rite's tree on flat ground is given
 // (riteTreeLevels) and `wood` the ground its tiles are drawn as (every other great tree's is the jungle's). The gate and the hold are
@@ -5263,12 +5273,12 @@ export class Game {
   // every floor with height, dungeons, great buildings, castles, compounds, labyrinths, Pentagon chambers and annexes alike (an
   // interior heightfield, or a dungeon laid on landscape terrain); only the flat floors (nothing to fall from) and the underwater
   // scenes (the diver sinks and swims) keep no fall. One model, one rule set: no place-specific exceptions.
-  fallArea() { return (this.area === "overworld" && !!this.map?.landscape) || (this.area === "dungeon" && fallFloor(this.map)); }
-  fallApplies() { return this.fallArea() && !this.mechStill() && !this.mountRide?.() && !aboard(this.save); }
+  fallArea() { return (this.area === "overworld" && !!this.map && (!!this.map.landscape || (FALL_MODES.flat === true && !this.map.underwater))) || (this.area === "dungeon" && fallFloor(this.map)); } // FALL_MODES.flat: a section without a landscape (flat ground, its height only in sky discs or the air) falls too
+  fallApplies() { return this.fallArea() && !this.mechStill() && !(FALL_MODES.mount !== true && this.mountRide?.()) && !aboard(this.save); } // FALL_MODES.mount: a rider falls too
   // TREE_FALL.robot: the robot falls under FALL on a section with a great tree. mechStill: the robot is up and keeps the instant
   // fall rule (and no glider) here. Read only; a few property reads.
   robotTreeFall() { return TREE_FALL.robot === true && this.area === "overworld" && (!!this.map?.canopy || this.fall?.tree === true); } // a tree fall carried over a section seam still falls
-  mechStill() { return !!this.mechUp?.() && !this.robotTreeFall(); }
+  mechStill() { return !!this.mechUp?.() && FALL_MODES.robot !== true && !this.robotTreeFall(); } // FALL_MODES.robot: the robot falls everywhere
   // FALL: begin (or carry on) a fall at height z with vertical speed vz, its damage counted from `from`; `scale` is the drawn scale
   // of the ground it left (a great tree's levels are drawn taller). The jump, sky hop and roof hop it may end are settled by the caller.
   // Coyote time (CLOSE_VIEW_FEEL.jump.coyoteMs, Close View only): closeViewFeel sets `closeViewCoyoteMs` for the one step it steers
@@ -14047,6 +14057,7 @@ export class Game {
       // fall: its damage then counts afresh from where you were caught. The glider catches nothing (Tim, 2026-11-13: great trees only).
       // TREE_FALL: in a fall off a great tree, with the glider found, Jump opens it (as the closed freefall's Jump did), high enough over the ground below.
       else if (fall && !coyote && fall.tree === true && TREE_FALL.on && this.save.glider && this.area === "overworld" && !this.mechStill() && !(now < this.jumpUntil) && !this.aerialHeld() && fall.z - below >= TREE_FALL.openAbove) { this.glide = { z: fall.z, vx: 0, vy: 0, open: true, told: false, tree: true }; if (!this.glideHome) this.glideHome = this.treeGlideHome(fall.from); this.fall = null; this.fallLanded = null; this.message = GLIDE.open; }
+      else if (fall && !coyote && FALL_MODES.boost && this.mechUp() && !this.mechSpent && this.save.mech.fuel > 0 && !(now < this.jumpUntil) && !this.aerialHeld()) { fall.from = fall.z; fall.vz = 0; fall.t = 0; delete fall.rollT; this.jumpUntil = now + 140; this.message = FALL_MODES.boosted; } // FALL_MODES.boost: in the robot's fall, Jump fires its booster (held, it keeps firing below while there is fuel): the fall is caught where it is and counts afresh from there, as the drone's catch does
       else if (fall && !coyote && !(now < this.jumpUntil) && !this.aerialHeld()) { // AERIAL: on held air Jump is a jump (below)
         const called = !this.droneUp() && !this.droneLift && this.droneCallable() && this.save.mech.fuel > 0 && this.droneRoofCap(fall.z) == null; if (called) { this.save.mech.active = true; this.droneAt = null; } // FALL_RESCUE.callDrone: Jump calls a docked drone up to catch
         if (this.droneLiftAllowed() && this.droneUp() && !this.droneLift) { const m = this.save.mech; if (!(m.fuel > 0)) this.message = DRONE_LIFT.none; else if (this.droneRoofCap(fall.z) != null) this.message = DRONE_LIFT.roofed; else { this.droneLift = { base: Math.max(below, Math.floor(fall.z + 1e-6) - DRONE_LIFT.max), z: fall.z, vz: 0, cap: fall.z }; this.mechSpent = false; this.fall = null; this.jumpUntil = now + 140; this.skyAir = Math.floor(fall.z + 1e-6); this.liftDrop = false; this.message = called ? FALL_RESCUE.callDrone : FALL.catchDrone; if (called) this.sync(); } }
@@ -14192,7 +14203,8 @@ export class Game {
     let aerialDrop = 0; // AERIAL: the drop of a fall that came down onto the held air this frame (charged as a landing below)
     if (fallNow) { const hold = this.aerialHold(fallNow), z0 = fallNow.z; stepFall(fallNow, dt); fallNow.t = (Number(fallNow.t) || 0) + dt;
       if (hold != null && fallNow.z <= hold) { if (z0 > hold + 1e-6) aerialDrop = Math.max(0, fallNow.from - hold); fallNow.z = Math.min(z0, hold); fallNow.vz = 0; fallNow.t = 0; if (z0 > hold + 1e-6) { fallNow.from = hold; delete fallNow.rollT; } } } // AERIAL: held level (never lifted)
-    const intoAir = !gliding && !sailing && this.fallApplies() && !(now < (this.jumpUntil || 0)) && (fallNow ? fallZ0 : this.standingDeck() && !roofDeckAt(this.map, nx + .5, ny + .75) ? this.standingDeck().level : elevationAt(this.map, width, p.x, p.y)) - elevationAt(this.map, width, nx, ny) > FALL.minDrop;
+    const jumpAir = now < (this.jumpUntil || 0); // FALL_MODES (2026-12-22): a jump over a drop is in the air as a step off it is, at the jump's own height (a fall it holds, a sky hop's), so the ground below is judged where it comes down, not the frame the jump crosses the edge
+    const intoAir = !gliding && !sailing && this.fallApplies() && (fallNow ? fallZ0 : jumpAir ? Math.max(this.fall && Number.isFinite(this.fall.z) ? this.fall.z : -Infinity, this.skyAir ?? -Infinity, this.standingDeck()?.level ?? -Infinity, elevationAt(this.map, width, p.x, p.y)) : this.standingDeck() && !roofDeckAt(this.map, nx + .5, ny + .75) ? this.standingDeck().level : elevationAt(this.map, width, p.x, p.y)) - elevationAt(this.map, width, nx, ny) > FALL.minDrop;
     let terrainHazard=gliding||intoAir||this.mountLeap(now)||mireUnder(this)?null:/* Mire Walk: under the ground nothing on the surface is stepped into */this.hazardWhereMoved(p,dx,dy,nx,ny,width,now);/* release 748: a mount's leap carries over the chasm; where it lands is checked */const raftNow=this.map?.movers?.length?platformUnder(this.map,nx,ny,ps):null,raftWasZ=raft?platformPos(raft,ps-dt).z:0;this.raftZ=raftNow?platformPos(raftNow,ps).z:0;if(terrainHazard&&raftNow)terrainHazard=null;/* release 613: on a raft over the drop */
     // Release 615: stepping off a raft below the level is a step into nothing; off one above it, a fall by its height.
     if(raft&&!raftNow&&raftWasZ< -.5){terrainHazard=terrainHazard||"abyss";this.message="Below the level there is nothing to step onto.";}
@@ -14277,8 +14289,8 @@ export class Game {
       if (!p.jumping) this.skyHopGap = false;
       // FALL: in the air the fall comes down on the ground under it, or on a roof it is over (or over whose walls it stands) at or under
       // the height it fell from this frame; until then nothing is landed on.
-      if (fallNow) { const decks = this.decksApply(), d = decks ? roofDeckAt(this.map, p.x + .5, p.y + .75) : null, deck = d ? (d.level <= fallZ0 + 1e-6 ? d : null) : decks ? this.deckEdgeHold(p.x, p.y, fallZ0) : null, support = Math.max(landed, deck ? deck.level : -Infinity);
-        if (fallNow.z <= support + 1e-6) { this.setRoofDeck(deck && deck.level >= landed ? deck : null); finishFall(support); } else hurt = 0; }
+      if (fallNow) { const decks = this.decksApply(), d = decks ? roofDeckAt(this.map, p.x + .5, p.y + .75) : null, deck = d ? (d.level <= fallZ0 + 1e-6 ? d : null) : decks ? this.deckEdgeHold(p.x, p.y, fallZ0) : null, disc = FALL_MODES.discs && this.map.skyDiscs && this.area === "overworld" ? discAt(this.map, p.x + .5, p.y + .75, { maxLevel: Math.floor(fallZ0 - landed + 1e-6) }) : null, support = Math.max(landed, deck ? deck.level : -Infinity, disc ? landed + disc.level : -Infinity); // FALL_MODES.discs: a sky disc under the fall at or below its height catches it
+        if (fallNow.z <= support + 1e-6) { this.setRoofDeck(deck && deck.level >= landed ? deck : null); if (disc && landed + disc.level >= support - 1e-6) this.skyLevel = disc.level; finishFall(support); } else hurt = 0; }
       if (fallNow && this.fall === fallNow) this.treeFreefall(fallNow, landed, (p.x - fromX) / dt, (p.y - fromY) / dt); // TREE_FALL: clear of the tree's platforms, the glider's freefall takes over
       const deckLand = fallNow ? null : this.settleRoofDeck(p, now, !!deckStart); // roof decks: on a roof, onto one, or off one
       if (fallNow) { /* settled above */ }
@@ -14306,7 +14318,8 @@ export class Game {
           if (now > (this.ledgeMessageAt || 0)) { this.ledgeMessageAt = now + 5000; this.message = up === 1 ? "Ledge: press JUMP while moving to climb it." : `Too high to climb (${up} levels). Find stairs or a slope.`; }
         }
       }
-      if (this.map.skyDiscs) { // release 587: the floating discs of a skyway, a layer above the ground
+      if (this.map.skyDiscs && FALL_MODES.discs && this.fall && this.fallApplies()) { this.skyLevel = 0; this.discAir = null; this.discHopGap = false; } // FALL_MODES.discs: in a fall the fall's own landing finds the disc
+      else if (this.map.skyDiscs) { // release 587: the floating discs of a skyway, a layer above the ground
         const fx = p.x + .5, fy = p.y + .75, from = this.skyLevel || 0;
         if (p.jumping) { this.discAir = Math.max(this.discAir ?? -1, from); // release 759: a disc hop lands on the first disc past the gap (JUMP.landOnArrival)
           if (JUMP.landOnArrival && !this.droneLift && !this.glide && !this.mechBoosting) { const at = discAt(this.map, fx, fy, { maxLevel: this.discAir + 1 }); if (!(at && at.level >= this.discAir)) this.discHopGap = true; else if (this.discHopGap) { this.jumpUntil = now; p.jumping = false; } }
@@ -14315,7 +14328,8 @@ export class Game {
           const landed = this.discAir != null, launch = landed ? this.discAir : from; this.discAir = null;
           const d = landed ? discAt(this.map, fx, fy, { maxLevel: launch + 1 }) : from > 0 ? (discAt(this.map, fx, fy, { level: from }) || discAt(this.map, fx, fy, { below: from })) : null;
           const to = d ? d.level : 0, fell = launch - to; this.skyLevel = to;
-          if (fell > 0) { const damage = fallDamage(fell, this.save.maxHp); if (damage > 0) { hurt = hurt === Infinity ? hurt : hurt + damage; drop = Math.max(drop, fell); } }
+          if (fell > FALL.minDrop && FALL_MODES.discs && this.fallApplies() && !this.fall && !this.droneLift && !this.glide && p.hp > 0) { this.skyLevel = 0; { const g0 = elevationAt(this.map, width, p.x, p.y); this.beginFall(g0 + launch, landed ? -FALL.jumpExit : 0, g0 + launch, 1); } } // FALL_MODES.discs: off a disc (a step, or a hop that ends over the gap) is a fall from its height; it comes down on a disc below or the ground (the fall's landing above), damage by the table as before
+          else if (fell > 0) { const damage = fallDamage(fell, this.save.maxHp); if (damage > 0) { hurt = hurt === Infinity ? hurt : hurt + damage; drop = Math.max(drop, fell); } }
         }
       }
       const fizzled = this.droneFizzleFx?.at === now ? `${this.message} ` : fallWhy; // the drone fizzle's why stays in front of the fall (FALL: when it lands)

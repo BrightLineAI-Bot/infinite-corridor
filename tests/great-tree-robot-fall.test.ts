@@ -35,10 +35,10 @@ function onCrown(g: any) {
   const d = drive(g); for (let i = 0; i < 4; i++) d.step(0); g.player.hp = g.save.maxHp; return d;
 }
 
-test('the table: the robot falls under FALL on a great tree; elsewhere it keeps the instant rule', () => {
+test('the table: the robot falls under FALL on a great tree, and (FALL_MODES.robot, 2026-12-22) everywhere else too', () => {
   assert.equal(TREE_FALL.robot, true);
   const g = inRobot(); assert.equal(g.robotTreeFall(), true); assert.equal(g.mechStill(), false); assert.equal(g.fallApplies(), true, 'a fall applies in the robot here');
-  const canopy = g.map.canopy; g.map.canopy = null; assert.equal(g.mechStill(), true, 'no great tree: the robot keeps the instant rule'); assert.equal(g.fallApplies(), false);
+  const canopy = g.map.canopy; g.map.canopy = null; assert.equal(g.mechStill(), false, 'no great tree: the robot falls too (FALL_MODES.robot)'); assert.equal(g.fallApplies(), true);
   g.fall = { z: 9, vz: -3, from: 12, scale: 1, t: .2, tree: true }; assert.equal(g.fallApplies(), true, 'a tree fall carried over a seam goes on falling'); g.fall = null; g.map.canopy = canopy;
   g.save.mech.active = false; assert.equal(g.mechStill(), false); assert.equal(g.fallApplies(), true, 'on foot as before');
 });

@@ -83,7 +83,7 @@ function runSkyFall(robot: boolean) {
   if (robot) { assert.equal(g.useConsumable('submersible', now), true); assert.equal(g.mechUp(), true); }
   const before = s.worldFlags.deaths || 0, d4 = discs[3];
   const direction = Math.atan2(d4.y - discs[2].y, d4.x - discs[2].x) + Math.PI / 2;
-  for (let i = 0; i < 30 && g.skyLevel === 4 && (s.worldFlags.deaths || 0) === before; i++) {
+  for (let i = 0; i < 60 && (g.skyLevel === 4 || g.fall) && (s.worldFlags.deaths || 0) === before; i++) { // FALL_MODES.discs (2026-12-22): off the disc is a fall with airtime; step on until it lands
     now += 50; g.update(.05, input(Math.cos(direction), Math.sin(direction)), now);
   }
   return { deaths: (s.worldFlags.deaths || 0) - before, skyLevel: g.skyLevel,
