@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1371 (this merge, #1049); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1372 (this merge, #PRNUM); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1372 | Claude | claude/cv-sky-discs / #PRNUM | Skyway discs as 3D platforms in Close View | Merged (#PRNUM); preview follows. |
 | 1371 | Claude | claude/spider-compass-split / #1049 | The compass and the spider apart; tier finds in a line | Merged (#1049); preview follows. |
 | 1370 | Claude | claude/labyrinth-tunnel / #1048 | A walked maze gives way | Merged (#1048); preview follows. |
 | 1369 | Claude | claude/rift-up / #1047 | Rift Step rises its whole reach | Merged (#1047); preview follows. |
