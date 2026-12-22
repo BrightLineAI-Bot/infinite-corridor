@@ -2367,6 +2367,40 @@ function orbWaistZ(g, state, player, form, now, mode, support) {
   const seat = Number(MOUNT_BEASTS[g.mountRide?.()?.beast]?.seat) || 0, feet = Number.isFinite(HERO_FEET.z) ? HERO_FEET.z : surfaceZ(g.map, footX(player), footY(player));
   return feet + (seat > 0 ? seat + W.seated : W.share * tall);
 }
+// CLOSE_VIEW_SKY_DISCS (close-view-outdoor.ts draws the discs as solids): where the Wayfarer stands and lands among them, in
+// Close View's drawn heights. A disc's top is the ground under its centre plus its level at the level height of the scene (the
+// relief's OUTDOOR.terrain.level, the flat floor's LIFT_PER_LEVEL), as outdoorDiscMesh builds it. No allocation.
+const discUnit = (map) => map === RELIEF.map ? OUTDOOR.terrain.level : LIFT_PER_LEVEL;
+const discTopZ = (map, d) => surfaceZ(map, d.x, d.y) + (Number(d.level) || 0) * discUnit(map);
+// The highest disc under (x, y) no higher than `maxLevel` (exactly `level` when given), or null. As skylands.ts discAt.
+function discUnder(map, x, y, maxLevel, level = -1) { let best = null;
+  for (const d of map?.skyDiscs || []) if (hypot2(x - d.x, y - d.y) <= d.r && (level >= 0 ? d.level === level : d.level <= maxLevel) && (!best || d.level > best.level)) best = d;
+  return best; }
+// The footing the game holds her at among the discs: standing on one, or on a hop that holds its height over the gap (skyLevel is
+// the disc she left until she lands; game.ts). -Infinity in a fall (the fall's own height carries her) and off the discs.
+function discSupportZ(g, fx, fy) {
+  const lvl = Number(g?.skyLevel) || 0; if (g?.area !== "overworld" || !g.map?.skyDiscs?.length || !(lvl > 0) || Number.isFinite(g.fall?.z)) return -Infinity;
+  const on = discUnder(g.map, fx, fy, 0, lvl); return on ? discTopZ(g.map, on) : surfaceZ(g.map, fx, fy) + lvl * discUnit(g.map);
+}
+// Where her shadow falls: the disc top she would come down on (a hop: the highest disc under her at most a level over where it left,
+// as game.ts lands it; a fall: the highest disc at or under the fall's height, as the fall's landing finds it; standing: the disc
+// under her), else NaN (the ground, drawn as before). Tim, 2026-12-22: in the gap, the shadow is on the ground she would fall to.
+export function closeViewDiscShadowZ(g, now) {
+  const map = g?.map; if (g?.area !== "overworld" || !map?.skyDiscs?.length) return NaN; const p = g.player, fx = footX(p), fy = footY(p);
+  let d = null;
+  if (Number.isFinite(g.fall?.z)) d = discUnder(map, fx, fy, Math.floor(g.fall.z - tileElevAt(map, fx, fy) + 1e-6));
+  else if (now < (g.jumpUntil || 0)) d = discUnder(map, fx, fy, (Number.isFinite(g.discAir) ? g.discAir : Number(g.skyLevel) || 0) + 1);
+  else if (Number(g.skyLevel) > 0) d = discUnder(map, fx, fy, 0, Number(g.skyLevel));
+  return d ? discTopZ(map, d) : NaN;
+}
+export const closeViewDiscSupportZ = discSupportZ; // for tests
+// Off the relief (the flat floor of a GPU without the heightfield), presentLeap does not run: standing on a disc, or holding its
+// height on a hop, the feet are lifted to it here (the flat floor draws a fall at LIFT_PER_LEVEL already, as the discs are).
+function discFeetLift(g, d) {
+  if (RELIEF.map === g.map || !d) return; const p = g.player, fx = footX(p), fy = footY(p), z = discSupportZ(g, fx, fy); if (!Number.isFinite(z)) return;
+  const up = z - surfaceZ(g.map, fx, fy); if (up > (Number(d.lift) || 0)) d.lift = up;
+}
+const HERO_SHADOW = { z: NaN }; // this frame's shadow height for the Wayfarer among the discs (closeViewDiscShadowZ), NaN: the ground
 function deckFeetLift(g, d) {
   if (g?.area !== "overworld" || !d) { DECK_Z.map = null; return; } const p = g.player, fx = footX(p), fy = footY(p), own = ownRoofDeck(g), ground = surfaceZ(g.map, fx, fy);
   const hopping = !own && g.deckHop && g.skyAir != null, under = hopping ? roofDeckAt(g.map, fx, fy) : null, deck = own || (under && under.level <= g.skyAir + 1e-6 ? under : null);
@@ -2798,6 +2832,8 @@ export function renderCloseView(ctx, g, w, h, now, baseRender, mix = 1) {
   flatPass(g, captured, gc, s, ts, gox, goy, Tx, Ty);
   if (capturedPlayer && RELIEF.map === g.map) presentLeap(g, now, capturedPlayer); // the taller levels: a jump that reaches the ledge, a drop that falls
   if (capturedPlayer) deckFeetLift(g, capturedPlayer); // roof decks: on (or hopping over) a roof, the feet on its drawn surface
+  if (capturedPlayer) discFeetLift(g, capturedPlayer); // sky discs off the relief (on it, presentLeap stands her on them)
+  HERO_SHADOW.z = capturedPlayer ? closeViewDiscShadowZ(g, g.paused && Number.isFinite(g.pauseStarted) ? g.pauseStarted : now) : NaN; // CLOSE_VIEW_SKY_DISCS: her shadow on the disc she would land on
   if (capturedPlayer) { const cl = compassLift(g); if (cl > 0) capturedPlayer.lift = (Number(capturedPlayer.lift) || 0) + cl * (compassLevelUnit(g) - LIFT_PER_LEVEL); } // the Architect's Compass: on a block or spire, at Close View's level height (the Standard View lifted her by its own)
   HERO_FEET.z = capturedPlayer ? surfaceZ(g.map, footX(p), footY(p)) + closeViewActorLift(capturedPlayer) : NaN; // where the Wayfarer's feet are drawn (tests)
   const dread = Math.max(0, Math.min(1, Number(g.map?.building?.dread) || 0));
@@ -5437,7 +5473,7 @@ const LEAP = { map: null, fall: null, base: 0, from: 0, fromElev: 0, air: false,
 // never under `apexMargin` (the higher of the two, smoothly: a hard max put a kink in the rise).
 function leapArc(K, L, lift, climbed) { const a = K.apexMargin * L, b = K.arcPeak * L - climbed, k = K.soft * L; return Math.min(1, lift / K.arcFrom) * (a + b + Math.sqrt((a - b) * (a - b) + k * k)) / 2; }
 export function presentLeap(g, now, d) {
-  const K = CLOSE_VIEW_LEAP, p = g.player, fx = footX(p), fy = footY(p), ground = surfaceZ(g.map, fx, fy), clock = g.paused && Number.isFinite(g.pauseStarted) ? g.pauseStarted : now, L = OUTDOOR.terrain.level;
+  const K = CLOSE_VIEW_LEAP, p = g.player, fx = footX(p), fy = footY(p), terrain = surfaceZ(g.map, fx, fy), ground = Math.max(terrain, discSupportZ(g, fx, fy)) /* CLOSE_VIEW_SKY_DISCS: on a disc, its top is the footing */, clock = g.paused && Number.isFinite(g.pauseStarted) ? g.pauseStarted : now, L = OUTDOOR.terrain.level;
   const lifted = g.area === "overworld" ? g.droneLift && Number.isFinite(g.droneLift.z) ? g.droneLift : g.glide && Number.isFinite(g.glide.z) ? g.glide : null : null; // the drone's lift and the glider: drawn at Close View's own level height, as a fall is
   const special = !!(g.droneLift && !lifted || g.mechBoosting && !(lifted && lifted === g.droneLift) || g.glide && !lifted || g.swimming || g.save?.boat?.aboard || g.mountRide?.() || g.skyAir != null && !g.fall && (g.deckHop || !(clock < (g.jumpUntil || 0))));
   if (LEAP.map !== g.map || !Number.isFinite(LEAP.x) || hypot2(fx - LEAP.x, fy - LEAP.y) > K.reset || special) { LEAP.base = LEAP.from = LEAP.z = ground; LEAP.air = LEAP.settle = false; LEAP.v = LEAP.bv = 0; LEAP.vx = LEAP.vy = 0; LEAP.t = clock; LEAP.fall = null; }
@@ -5454,24 +5490,25 @@ export function presentLeap(g, now, d) {
     else { LEAP.fOff *= Math.exp(-K.liftEase * dt); LEAP.base = f.z * (L + (LEAP.fL - L) * Math.max(0, Math.min(1, f.z / LEAP.fZ))) + LEAP.fOff; } // the lift and the glide: let go over a moment
     if (jumping && kind === "fall") { arc = leapArc(K, L, lift, 0); LEAP.from = LEAP.base; } // a jump that holds its height over lower ground: its own arc
     LEAP.air = jumping && kind === "fall"; LEAP.v = Math.max(0, -(Number(f.vz) || 0) * L); LEAP.bv = 0;
-    const z = Math.max(ground, LEAP.base + arc); d.lift = 0; d.jumpLift = Math.max(0, z - ground); LEAP.z = z; LEAP.settle = false; return z;
+    const z = Math.max(ground, LEAP.base + arc); d.lift = 0; d.jumpLift = Math.max(0, z - terrain); LEAP.z = z; LEAP.settle = false; return z;
   }
   if (LEAP.fall && LEAP.fall !== "fall" && LEAP.z > ground + 1e-6) { LEAP.base = LEAP.z; LEAP.v = 0; LEAP.settle = true; } // a lift or glide set down above the ground drawn: settles, never cut
   LEAP.fall = null;
   if (jumping && !LEAP.air) { LEAP.from = LEAP.base; LEAP.bv = 0; LEAP.fromElev = Math.max(Number.isFinite(g.jumpFrom) ? g.jumpFrom : tileElevAt(g.map, fx, fy), g.skyAir ?? -Infinity); } // the footing this jump left
   if (!jumping && LEAP.air && LEAP.z > Math.max(ground, LEAP.base) + 1e-6) { LEAP.base = LEAP.z; LEAP.v = 0; LEAP.settle = true; } // a jump ended early (a hop that lands on arrival): what was left of its arc settles under gravity, never cut
   LEAP.air = jumping;
-  if (jumping) { const left = Math.max(0, ((g.jumpUntil || 0) - clock) / 1000), look = Math.min(left, K.ahead); let ahead = -Infinity;
-    for (let i = 1; i <= K.samples; i++) { const k = look * i / K.samples, X = fx + LEAP.vx * k, Y = fy + LEAP.vy * k; if (tileElevAt(g.map, X, Y) <= LEAP.fromElev + 1) ahead = Math.max(ahead, surfaceZ(g.map, X, Y)); } // the highest footing on the way that one jump reaches (a level up; a branch tip is narrow)
+  if (jumping) { const left = Math.max(0, ((g.jumpUntil || 0) - clock) / 1000), look = Math.min(left, K.ahead), discs = g.area === "overworld" && !!g.map?.skyDiscs?.length, reach = (Number.isFinite(g.discAir) ? g.discAir : Number(g.skyLevel) || 0) + 1; let ahead = -Infinity;
+    for (let i = 1; i <= K.samples; i++) { const k = look * i / K.samples, X = fx + LEAP.vx * k, Y = fy + LEAP.vy * k; if (tileElevAt(g.map, X, Y) <= LEAP.fromElev + 1) ahead = Math.max(ahead, surfaceZ(g.map, X, Y));
+      if (discs) { const dd = discUnder(g.map, X, Y, reach); if (dd) ahead = Math.max(ahead, discTopZ(g.map, dd)); } } // a disc the jump can land on (game.ts: at most a level over where it left) // the highest footing on the way that one jump reaches (a level up; a branch tip is narrow)
     const target = Math.max(ground, g.skyAir != null ? LEAP.from : -Infinity, ahead); // a sky hop holds its platform's height over the gap
     if (g.skyAir != null) d.lift = 0; // a sky hop (a great tree's branches, a skyway): drawn here at the drawn height of the platform it left, not the flat view's
     if (dt > 0) spring(LEAP, "base", "bv", target, K.rise, dt); // toward the ledge it is carrying them onto, and back if not
     arc = leapArc(K, L, lift, Math.max(0, LEAP.base - LEAP.from)); }
   else if (ground >= LEAP.base || LEAP.base - ground <= K.snap && !LEAP.settle) { LEAP.base = ground; LEAP.v = 0; LEAP.bv = 0; LEAP.settle = false; } // on foot: stepped up (a ramp, a lift) on it at once; a pebble of noise followed
   else { LEAP.bv = 0; LEAP.v += K.gravity * dt; LEAP.base = Math.max(ground, LEAP.base - LEAP.v * dt); if (LEAP.base <= ground) LEAP.v = 0; } // off a ledge (a step too short to be a fall): a drop
-  const z = jumping ? LEAP.base + arc : Math.max(ground, LEAP.base + arc); d.jumpLift = Math.max(0, z - ground - Math.max(0, Number(d.lift) || 0));
+  const z = jumping ? LEAP.base + arc : Math.max(ground, LEAP.base + arc); d.jumpLift = Math.max(0, z - terrain - Math.max(0, Number(d.lift) || 0)); // over the drawn ground (a disc's footing is part of it)
   LEAP.z = z; if (LEAP.base <= ground) LEAP.settle = false;
-  if (z < ground) { d.lift = z - ground; d.climb = true; } // still rising onto a lip the feet crossed early: drawn under it a moment (the jump's arc pose climbing), never popped up
+  if (z < ground) { d.lift = z - terrain; d.jumpLift = 0; d.climb = true; } // still rising onto a lip the feet crossed early: drawn under it a moment (the jump's arc pose climbing), never popped up
   return z;
 }
 export const closeViewLeap = () => ({ base: LEAP.base, from: LEAP.from, v: LEAP.v }); // for tests
@@ -5614,7 +5651,9 @@ function glScene(ctx, g, w, h, now, Q, n, draws, geo, reduce, lightR, fogNear, f
     if (foe || isPlayer) { const SD = MODEL_STATE.shadowDash, dash = isPlayer && MODEL_STATE.admitted.has(it) && SD.active, SX = dash ? X + SD.x - g.player.x : X, SY = dash ? Y + SD.y - g.player.y : Y, SA = dash ? 1 - .6 * SD.wraith : statusAlpha; // a charging wraith's shadow goes with it
       const afloat = isPlayer && MODEL_STATE.waterRing[3] > 0; // in the water: its ripple below instead of a shadow on a floor
       const body = MODEL_STATE.admitted.has(it), Kc = CLOSE_VIEW.creatures.contact, foot = foe && body ? Math.max(Kc.min, Math.min(Kc.max, creatureFootprint(actorModelKey(foe)) * Kc.share)) : 0; // a body's stance (CLOSE_VIEW.creatures.contact)
-      if (body && !afloat) shadow(SX, SY, sc, SA); const r = Cs.radius * sc; if (!afloat) { if (foot > 0) flatD(SX, SY - .05, foot * sc * 1.15, 0, Kc.alpha * b * SA, 0); else flatD(SX, SY - .05, r * 1.15, 0, Cs.alpha * b * 1.6 * SA, 0); }
+      const onDisc = isPlayer && Number.isFinite(HERO_SHADOW.z); // CLOSE_VIEW_SKY_DISCS: her shadow on the disc top she stands or will land on
+      if (body && !afloat && !onDisc) shadow(SX, SY, sc, SA); const r = Cs.radius * sc; if (onDisc && !afloat) { const z0 = HERO_SHADOW.z + .012, rr = r * 1.15, a0 = Cs.alpha * b * 1.6 * SA; room(6); DV(SX - rr, SY - .05 - rr, z0, -1, -1, 0, a0, 0, 1, true); DV(SX + rr, SY - .05 - rr, z0, 1, -1, 0, a0, 0, 1, true); DV(SX + rr, SY - .05 + rr, z0, 1, 1, 0, a0, 0, 1, true); DV(SX - rr, SY - .05 - rr, z0, -1, -1, 0, a0, 0, 1, true); DV(SX + rr, SY - .05 + rr, z0, 1, 1, 0, a0, 0, 1, true); DV(SX - rr, SY - .05 + rr, z0, -1, 1, 0, a0, 0, 1, true); }
+      else if (!afloat) { if (foot > 0) flatD(SX, SY - .05, foot * sc * 1.15, 0, Kc.alpha * b * SA, 0); else flatD(SX, SY - .05, r * 1.15, 0, Cs.alpha * b * 1.6 * SA, 0); }
       /* honest telegraphs (2026-11-30): a winding-up foe no longer rings the floor at its feet; its glow (below) is the cue and the blow's own shape is on the floor */ } }
   for (let i = 0; i < MODEL_STATE.nDying; i++) { const o = i * 4, X = MODEL_STATE.dying[o], Y = MODEL_STATE.dying[o + 1], scD = MODEL_STATE.dying[o + 2], Kc = CLOSE_VIEW.creatures.contact; // a fallen body's shadow (CLOSE_VIEW.creatures.death)
     flatD(X, Y - .05, Kc.max * scD, 0, Kc.alpha * MODEL_STATE.dying[o + 3], 0); }

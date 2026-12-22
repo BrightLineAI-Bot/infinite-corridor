@@ -942,13 +942,43 @@ export function outdoorBuildings(map, R = null, D = HEIGHTS) { // R: the relief 
   return { data: V.subarray(0, n * OUTDOOR_FLOATS), verts: n, walls, roofs };
 }
 
+// CLOSE_VIEW_SKY_DISCS (Tim, 2026-12-22: "the platforms should be 3D floating platforms in Close View, so they look realistic"):
+// a skyway's floating discs (skylands.ts SKY_DISCS, map.skyDiscs) as solids at their real height. Before, Close View painted them
+// flat on the ground (the ordinary renderer's world capture). Each disc is a lens: a pale top at `level` levels over the ground
+// under its centre (Close View's level height on the relief, the flat floor's LIFT_PER_LEVEL off it), a gold rim band `rim` deep,
+// and an underside of lavender stone tapering `under` down to `underK` of its radius, closed below. The disc's radius is the
+// game's (its footing), so the top is exactly where the feet stand. `sides` facets; static (no bob), built once a section with
+// the other solids, so it costs nothing a frame and needs no reduced-motion case. Colours follow the Standard View's drawSkyDisc.
+export const CLOSE_VIEW_SKY_DISCS = f({ sides: 24, rim: .1, under: .55, underK: .42, keel: .12, top: f([.9, .88, .95]), centre: f([.92, .9, .96]), rimCol: f([.85, .72, .4]), underCol: f([.56, .54, .63]), keelCol: f([.42, .4, .5]), mat: 2, underMat: 1, max: 8 }); // mat: the top and rim (2, smooth like the Standard View's disc); underMat: the stone under it (1)
+// The drawn height of a disc's top: the ground under its centre plus its level at the given level height. Pure.
+export function outdoorDiscTopZ(d, R, unit) { return (R ? outdoorSurfaceZ(R, d.x, d.y) : 0) + (Number(d.level) || 0) * unit; }
+export function outdoorDiscMesh(map, R = null) {
+  const D = CLOSE_VIEW_SKY_DISCS, list = (map?.skyDiscs || []).slice(0, D.max), unit = R ? OUTDOOR.terrain.level : LIFT_PER_LEVEL, N = D.sides;
+  const V = new Float32Array(list.length * N * 7 * 3 * OUTDOOR_FLOATS); let n = 0;
+  for (const d of list) {
+    const r = Number(d.r) || 1, top = outdoorDiscTopZ(d, R, unit), z1 = top - D.rim, z2 = top - D.rim - D.under, z3 = z2 - D.keel, rk = r * D.underK;
+    const ring = (rad, z, i) => { const a = i / N * 6.2832; return [d.x + Math.cos(a) * rad, d.y + Math.sin(a) * rad, z]; };
+    const c = [d.x, d.y, top], bottom = [d.x, d.y, z3];
+    for (let i = 0; i < N; i++) { const j = i + 1;
+      centre(d.x, d.y, top - 1); n = pushTri(V, n, c, ring(r, top, i), ring(r, top, j), i % 2 ? D.top : D.centre, D.mat); // the top, faintly ribbed
+      centre(d.x, d.y, (top + z1) / 2); n = pushQuad(V, n, ring(r, top, i), ring(r, top, j), ring(r, z1, j), ring(r, z1, i), D.rimCol, D.mat); // the gold rim
+      centre(d.x, d.y, z1); n = pushQuad(V, n, ring(r, z1, i), ring(r, z1, j), ring(rk, z2, j), ring(rk, z2, i), D.underCol, D.underMat); // the underside
+      centre(d.x, d.y, z2 + 1); n = pushTri(V, n, ring(rk, z2, i), ring(rk, z2, j), bottom, D.keelCol, D.underMat); } // the keel under it
+  }
+  return { data: V.subarray(0, n * OUTDOOR_FLOATS), verts: n, discs: list.length };
+}
+// the solids with the discs after them (the discs are part of the static mesh: no new draw call)
+function withDiscs(mesh, map, R) { if (!map?.skyDiscs?.length) return mesh; const dm = outdoorDiscMesh(map, R); if (!dm.verts) return mesh;
+  const data = new Float32Array((mesh.verts + dm.verts) * OUTDOOR_FLOATS); data.set(mesh.data, 0); data.set(dm.data, mesh.verts * OUTDOOR_FLOATS);
+  return { ...mesh, data, verts: mesh.verts + dm.verts, discs: dm.discs }; }
+
 // The outdoor scene of a section for the GPU: the sky, the per-tile ground and the static solids, rebuilt only when its
 // signature changes (a dig, a block, a felled tree). Cached per map.
 const SCENES = new WeakMap();
 export function outdoorScene(map, relief = false) { // relief: build the heightfield and stand the solids on it (the GPU can draw it)
   if (!map || typeof map !== "object") return null; const sig = outdoorSignature(map), psig = outdoorPropSignature(map), sky = outdoorSky(map); let sc = SCENES.get(map);
   if (sc && sc.sig === sig && sc.psig === psig && sc.sky === sky && sc.relief === relief) return sc;
-  const same = sc && sc.sig === sig && sc.sky === sky && sc.relief === relief, R = relief ? outdoorRelief(map) : null, terrain = same ? sc.terrain : outdoorTerrainData(map), mesh = same ? sc.mesh : outdoorMesh(map, sky, R), houses = same ? sc.houses : outdoorBuildings(map, R);
+  const same = sc && sc.sig === sig && sc.sky === sky && sc.relief === relief, R = relief ? outdoorRelief(map) : null, terrain = same ? sc.terrain : outdoorTerrainData(map), mesh = same ? sc.mesh : withDiscs(outdoorMesh(map, sky, R), map, R), houses = same ? sc.houses : outdoorBuildings(map, R);
   const props = outdoorProps(map, R ? (x, y) => outdoorSurfaceZ(R, x, y) : null), ground = same ? sc.ground : R ? outdoorTerrainMesh(map, R) : null;
   sc = { sig, psig, sky, relief, R, terrain, mesh, props, houses, ground, solids: joinSolids(mesh, props, houses), key: {} }; SCENES.set(map, sc); return sc; // key: a fresh object each rebuild (the GPU side uploads when it changes)
 }
