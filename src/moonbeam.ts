@@ -305,10 +305,10 @@ function tickBuffer(g, dt, now, input) {
   k.buffer = null; beginHold(g, now, b.direction, b.action, b.elapsed, b.released, b.move); return true;
 }
 // Controls (Tim, 2026-12-11: "sometimes when I'm trying to go one direction... it takes you another direction"). A charge is aimed
-// and steered when it is let go, not when it was pressed: the aim comes from Game's current aim (moonbeamAimNow: the lock, else
-// the last stick direction), since a hold, and above all a buffered one, was pressed a while ago; and the stick is read now, the
-// buffered stick captured at the button's release kept only when the stick is now at rest. Taps keep their pressed direction
-// (a world tap aims exactly where it was tapped).
+// and steered when it is let go, not when it was pressed: the aim comes from Game's current aim (moonbeamAimNow, MOON_AIM: the
+// swing's pick, a lock or a foe in reach, else the last stick direction), since a hold, and above all a buffered one, was
+// pressed a while ago; and the stick is read now, the buffered stick captured at the button's release kept only when the stick
+// is now at rest and no foe is in reach. Taps keep their pressed direction (a world tap aims exactly where it was tapped).
 function freshAim(g, a) {
   const d = g.moonbeamAimNow?.(); if (!d || !Number.isFinite(d.x) || !Number.isFinite(d.y) || Math.hypot(d.x, d.y) < .01) return;
   const u = unit(g.moonbeamAim?.(d) || d); a.dx = u.x; a.dy = u.y;
@@ -326,6 +326,7 @@ function release(g, h, now, input = null) {
   const level = t + EPS >= a.times.full ? 'full' : t + EPS >= a.times.medium ? 'medium' : 'light'; commit(g, a, now, level);
   if (level === 'full' && moonbeamPerfect(g, a, t)) { a.power *= perfectMul(true); a.perfect = true; if (g.message !== undefined) g.message = perfectMessage(M.name); } // a perfect release (charge-ring.ts): the full move strikes harder
   freshAim(g, a); const stick = movementAim(g, input); if (stick) h.move = stick;
+  if (g.moonbeamPick?.()) { h.move = null; h.drag = null; } // MOON_AIM: a foe (or a lock) in reach: the step and the dash go at it, as the Verge Cleaver's charge does; the stick (else the button's drag) only with none
   a.fullRefundEligible = a.form === 'great' && level === 'full' && a.useBefore > 0;
   if (level === 'medium' && h.move) { const d = unit(h.move); a.dx = d.x; a.dy = d.y; }
   if (a.form === 'great') {

@@ -11414,7 +11414,10 @@ export class Game {
   // there since release 1207, while every ordinary weapon swung. It swings aboard now. SEA_WEAPONS (Tim, 2026-12-21): the Greatbow
   // and the Architect's Compass, which share this gate, work aboard too (afloat true); below (a dive, map.underwater) only the
   // Moon Phase swings (below true): its moves there go through canStand and the guarded combat step, the seabed's own footing.
-  moonbeamBlocked(now = this.lastUpdateNow || 0, afloat = true, below = true) { const p = this.player; return this.artBlocked(now, afloat, below) || now < (p.dodgeUntil || 0) || now < (p.stunnedUntil || 0) || now < (p.castUntil || 0) || now < (p.heldUntil || 0) || this.toolUseBlocksPrimary(); }
+  // MOON_AIM (Tim, 2026-12-22: "let it work like the Verge Cleaver"): `air` false for the Moon Phase itself: a fall does not block
+  // it, as a fall never stops a swing (release 1365 made the robot and the power suit fall off every terrace, so its presses were
+  // dropped and its step, dash and spin cut off in the air). The Greatbow and the Compass keep the art's fall block (air true).
+  moonbeamBlocked(now = this.lastUpdateNow || 0, afloat = true, below = true, air = false) { const p = this.player; return this.artBlocked(now, afloat, below, air) || now < (p.dodgeUntil || 0) || now < (p.stunnedUntil || 0) || now < (p.castUntil || 0) || now < (p.heldUntil || 0) || this.toolUseBlocksPrimary(); }
   moonbeamBodyLocked() { return !!this.moonbeam?.hold?.stance || (!!this.moonbeam?.action && ["dash", "spin", "flourish", "step"].includes(this.moonbeam.action.mode)); } // the light step carries her itself (moonbeam.ts tickStep)
   moonbeamWhere() { return `${this.area}:${this.areaStateId()}`; }
   moonbeamRephraseOn() { return this.moonbeamEquipped() && fieldOn(this.save, "rephrase"); }
@@ -11423,12 +11426,24 @@ export class Game {
   moonbeamBodyPad(e) { return Math.max(0, enemyBodyRadius(e) - 0.38); } // moonbeam.ts bodyPad: a large foe is struck at the reach an ordinary swing has (primaryAttackHits)
   moonbeamCooldownScale() { return this.quandrixCooldownScale(); }
   moonbeamChargeScale(span) { return this.chargeQuicken(span); }
-  moonbeamAim(direction) { return this.gourdAim(direction, !this.heldLockReach()); } // AIM_AT_REST: never a lock its blows cannot strike
+  // MOON_AIM: a direction for a Moon Phase action, turned to a lock its blows can reach as a swing is (swingLockAim). Never the
+  // lock past the swing's reach, nor a tapped ground aim (gourdAim's pendingAim): the Verge Cleaver's swing takes neither.
+  moonbeamAim(direction) { const lock = this.swingLockAim(this.swingRange()); if (lock) return lock; const x = Number(direction?.x), y = Number(direction?.y); return Number.isFinite(x) && Number.isFinite(y) && Math.hypot(x, y) > .01 ? projectileDirection(x, y, this.player.facing) : this.moonbeamAimNow(); }
   moonbeamOpen(x, y) { return this.quandrixOpen(x, y); }
   moonbeamMoveAim(input) { const x = Number(input?.state?.x) || 0, y = Number(input?.state?.y) || 0, n = Math.hypot(x, y); return n > .15 ? { x: x / n, y: y / n } : null; }
   moonbeamMove(dx, dy) { const p = this.player, x = p.x + dx, y = p.y + dy, sea = this.area === "overworld" && aboard(this.save), ok = (sea ? footprintSailable(this.map, mapWidth(this.map, this.area), x, y) && !bergAt(this.seaHazards, x, y) /* MOON_AFLOAT: a step or dash afloat keeps the hull on sailable water and out of icebergs, as sail does (1357: a dash into a berg sent the skiff to its dock) */ : this.glyphWorld(this.lastUpdateNow || 0).canStand(x, y)) && (sea ? (p.x = x, p.y = y, true) : this.moveGuardedCombatStep(x, y)); const n = Math.hypot(dx, dy); if (ok && n > 1e-9) p.lastMoveVector = { x: dx / n, y: dy / n }; return ok; } // a step or dash is her last movement: a dodge with the stick at rest follows it, not the walk before it
-  // The Moon Phase's aim now (moonbeam.ts: a press, and a charge as it is let go): heldAimNow (AIM_AT_REST).
-  moonbeamAimNow() { return this.heldAimNow(); }
+  // MOON_AIM (Tim, 2026-12-22: "It's not targeting... just let it work like the Verge Cleaver"): the Moon Phase's aim now (moonbeam.ts:
+  // a press, and a charge as it is let go) is the swing's own (primaryAttack's wrapper, the Verge Cleaver's): a lock it can reach,
+  // else a foe in reach (meleeAimAt: the facing bias, the level filter), else the stick's last direction, on the move and at rest
+  // alike. Before, it went through heldAimNow and gourdAim: a lock up to 16 tiles away (or where a hidden one was last seen) and a
+  // tapped ground aim won over the foe beside her, and a charge let go while the stick moved went along the stick past every foe.
+  // moonbeamPick: the swing's pick alone (null with no foe or lock in reach), which a charge's step and dash follow over the stick.
+  moonbeamPick() { return this.meleeAimAt(this.swingRange(), mapWidth(this.map, this.area)); }
+  moonbeamAimNow() { const d = this.moonbeamPick(); if (d) return d; const s = this._pressLastAim || this.save.lastAim; return projectileDirection(Number(s?.x) || 0, Number(s?.y) || 0, this.player.facing); } // _pressLastAim: inside the swing wrapper, the stick's own aim
+  // The swing's reach (primaryAttack's wrapper): the weapon's PRIMARY_PROFILES range with Reach and the melee glyphs' range.
+  swingRange() { return primaryProfile(this.save.equipment?.primary).range * (1 + characterStats(this.save).attackReach) * this.glyphLoadout("melee").mods.range; }
+  // meleeAimAt's lock alone: a lock the swing can reach (reachLock, bodyReach) within TARGET_LOCK.meleeReach past `range`.
+  swingLockAim(range) { const t = this.reachLock(); return t && this.bodyReach(t) ? this.lockedDirection(range + TARGET_LOCK.meleeReach) : null; }
   // A held-weapon press's aim (the Greatbow, the Moon Phase, the Bender's Gourd, the Quandrix Staff; 2026-12-11): the lock (or where
   // it was last seen), else the stick's last direction, which a lock also steers each frame (lastAim). Never player.meleeAim, a
   // swing's record that these weapons do not own (it could hold another weapon's last swing).
@@ -11457,8 +11472,7 @@ export class Game {
   // reach, the Greatbow's and the Compass's auto target), with the same reach scaling the swing wrapper gives it; never a foe two
   // or more levels away (pickMeleeTarget's level filter). Null with none in range.
   restAutoAim() {
-    const range = primaryProfile(this.save.equipment?.primary).range * (1 + characterStats(this.save).attackReach) * this.glyphLoadout("melee").mods.range;
-    return this.meleeAimAt(range, mapWidth(this.map, this.area), false);
+    return this.meleeAimAt(this.swingRange(), mapWidth(this.map, this.area), false);
   }
   moonbeamDrag(e, dx, dy) { const x = e.x, y = e.y; this.gourdDrag(e, dx, dy); const moved = Math.hypot(e.x - x, e.y - y); if (moved > 0) this.pullBuild(e, moved * this.moonbeamPower() * (MOONBEAM.encumber?.pullShare || 0), this.lastUpdateNow || 0); }
   moonbeamEligible(e) { return !!e && this.enemies.includes(e) && !e.dead && e.hp > 0 && !e.hidden && !e.untargetable && !e.illusion && !e.astralAllyOf && !e.farBelow && !unharmablePerson(e) && this.miteFoeOk(e); }
@@ -11554,7 +11568,7 @@ export class Game {
   storeFoundGourd(item) { return this.storeFoundWhip(item); }
   // The Greatbow (greatbow.ts GREATBOW): the hooks its rules call. Runtime game.greatbow; saved playerRuntime.greatbow.
   greatbowEquipped() { return isGreatbow(this.save.equipment?.primary) && this.save.activeWeaponSlot !== "secondary"; }
-  greatbowBlocked(now = this.lastUpdateNow || 0) { return this.moonbeamBlocked(now, true, false); } // a dodge, a stun, a cast, a hold, a tool in use; SEA_WEAPONS: it looses aboard (it never moves the hull), not below
+  greatbowBlocked(now = this.lastUpdateNow || 0) { return this.moonbeamBlocked(now, true, false, true); } // a dodge, a stun, a cast, a hold, a tool in use; SEA_WEAPONS: it looses aboard (it never moves the hull), not below
   greatbowWhere() { return `${this.area}:${this.areaStateId()}`; }
   greatbowPredatorOn() { return this.greatbowEquipped() && fieldOn(this.save, GREATBOW.passive); } // Predator's Eye works only with the bow
   // A blow's power: the weapon's normal hit (meleeCore: Might + Finesse through weaponBonus), Might Mastery, Ember Form, and as the
@@ -11653,7 +11667,7 @@ export class Game {
   injectorShot(shot) { return injectorShot(this, shot); } // tool-shots.ts: every second Injector shot an ampoule
   // The Architect's Compass (architects-compass.ts ARCHITECTS_COMPASS): the hooks its rules call. Runtime game.compass; never saved.
   compassEquipped() { return isCompassItem(this.save.equipment?.primary) && this.save.activeWeaponSlot !== "secondary"; }
-  compassBlocked(now = this.lastUpdateNow || 0) { return this.moonbeamBlocked(now, true, false); } // SEA_WEAPONS: it raises aboard (no stone stands on water: the eruption strikes, nothing moves the hull), not below
+  compassBlocked(now = this.lastUpdateNow || 0) { return this.moonbeamBlocked(now, true, false, true); } // SEA_WEAPONS: it raises aboard (no stone stands on water: the eruption strikes, nothing moves the hull), not below
   compassWhere() { return `${this.area}:${this.areaStateId()}`; }
   compassEarthMother() { return this.compassEquipped() && fieldOn(this.save, ARCHITECTS_COMPASS.passive); } // Earth Mother works only with the compass
   compassPower(now = this.lastUpdateNow || 0) { return this.greatbowPower(now); } // one ordinary hit of the weapon (its Focus + Finesse blend: primaryMight reads weaponScaling)
@@ -11728,7 +11742,7 @@ export class Game {
   // SEA_WEAPONS: the Greatbow and the Architect's Compass pass `afloat` too. below: a dive (map.underwater) does not block it;
   // only the Moon Phase passes it (its steps and dashes move through canStand there, the seabed's own footing).
   artFrameBlocked(afloat = false, below = false) { const mech = this.mechUp(); return !!(this.droneUp() || this.droneLift || this.mechBoosting || this.mountRide() || (!afloat && aboard(this.save)) || this.glide || (this.swimming && !mech) || (!below && this.map?.underwater) || this.save.activeWeaponSlot === "secondary"); }
-  artBlocked(now = this.lastUpdateNow || 0, afloat = false, below = false) { return !(this.player.hp > 0) || this.cursed("attack", now) || this.penned(now) || this.artFrameBlocked(afloat, below) || (!!this.fall && !this.aerialHeld()) || !!this.fallen || !!this.plunge || now < (this.plungeRecoverUntil || 0); }
+  artBlocked(now = this.lastUpdateNow || 0, afloat = false, below = false, air = true) { return !(this.player.hp > 0) || this.cursed("attack", now) || this.penned(now) || this.artFrameBlocked(afloat, below) || (air && !!this.fall && !this.aerialHeld()) || !!this.fallen || !!this.plunge || now < (this.plungeRecoverUntil || 0); }
   artOpen(x, y) { return this.quandrixOpen(x, y); }
   artAim(direction = null) { return this.quandrixAim(direction || this.player.meleeAim || this.save.lastAim); } // a manual aim, the lock, the stick, else auto aim
   // An Iron Fists step at its contact counts toward Triceratops Chop (echoes.ts): the foe nearest the blow that it reaches, and the
