@@ -218,7 +218,8 @@ export const MOUTH_PINS = Object.freeze(["The Array Mouth", "The Far Array"]);
 export const mouthPin = (pin) => !!pin && MOUTH_PINS.includes(pin.name);
 export function compassGuidance(save, { area = "overworld", pin = null, follow = null, pick = null, cues = [], rescue = null, here = null } = {}) {
   if (pin) { const c = mouthPin(pin) ? save?.relayNetwork?.coordinate : null, live = c && Number.isInteger(c.rx) && Number.isInteger(c.ry);
-    return { area: "overworld", rx: live ? c.rx : pin.rx, ry: live ? c.ry : pin.ry, kind: "guidance", name: pin.name, ...(pin.zone && !live ? { zone: { ...pin.zone } } : {}) }; }
+    const fo = save?.relicHunt?.spider?.focus, step = !live && typeof fo?.step === "string" && fo.step && fo.rx === pin.rx && fo.ry === pin.ry ? ` · ${fo.step}` : ""; // (2026-12-22) a relic reached in steps: the compass says which
+    return { area: "overworld", rx: live ? c.rx : pin.rx, ry: live ? c.ry : pin.ry, kind: "guidance", name: `${pin.name}${step}`, ...(pin.zone && !live ? { zone: { ...pin.zone } } : {}) }; }
   if (follow) return compassFollowTarget(save, follow, { area, cues, rescue, here });
   if (area !== "overworld") return null;
   if (pick) return { area: "overworld", rx: pick.rx, ry: pick.ry, x: pick.x, y: pick.y, kind: "guidance", name: pick.name };
