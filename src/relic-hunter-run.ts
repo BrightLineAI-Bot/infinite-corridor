@@ -27,7 +27,8 @@ import { COSMETICS, ownsSkin } from "./cosmetics.ts"; // Region Leads (2026-12-1
 import { apertureTier, crossingRolled, CROSSING_ROLLS, dungeonId } from "./world.ts";
 import { rng, hashSeed } from "./random.ts";
 import { mapWidth } from "./tool-kit.ts";
-import { RELIC_HUNTER, RELIC_LEADS, installRehome, ensureRelicHunt, relicFindsTick, relicLeadDue, relicLeadTold, relicLeadPlace, relicHunterState, senseRelic, hunterGain, hunterLearn, hunterStats, huntLock, huntRelease, revalidateLock, lockFor, relicSide, bandWord, findRecord, setFocus, wayWords, siteName, rehomeOn, laidFind, annexHome, homePass, crossingUntouched, eachSite, chooseFocus, RELIC_WORDS } from "./relic-hunter.ts";
+import { RELIC_HUNTER, RELIC_LEADS, installRehome, ensureRelicHunt, relicFindsTick, relicLeadDue, relicLeadTold, relicLeadPlace, relicHunterState, senseRelic, hunterGain, hunterLearn, hunterStats, huntLock, huntRelease, revalidateLock, lockFor, relicSide, bandWord, findRecord, setFocus, wayWords, siteName, rehomeOn, laidFind, annexHome, homePass, crossingUntouched, eachSite, chooseFocus, RELIC_WORDS, relicStep, stepWords } from "./relic-hunter.ts";
+import { nimbusRumour } from "./nimbus-find.ts"; // a re-homed Nimbus's lead follows it (rehomeLive, followLeads)
 import { LETHAL_KINDS, DEEP_WATER, sideWalled, wallSidesOf } from "./landscape.ts";
 import { canSwim } from "./water-traversal.ts";
 import { aboard } from "./boats.ts";
@@ -126,11 +127,13 @@ function pairWords(r, at, game) {
   const P = PAIR_WORDS[r.kind]?.[r.field]; if (typeof P?.line !== "function") return null;
   const dx = at.rx - game.rx, dy = at.ry - game.ry; return P.line(wayWords(dx, dy), Math.max(Math.abs(dx), Math.abs(dy)));
 }
+// (2026-12-22) the Nimbus's lead too: a Nimbus re-homed (rehomeLive, a pick) takes its lead, its words and a pin with it.
+const nimbusPlace = (save) => { const q = findRecord(save, "nimbus", -1); return q?.state === "waiting" && Number.isInteger(q.rx) && Number.isInteger(q.ry) ? { rx: q.rx, ry: q.ry } : null; };
 function followLeads(game) {
-  const save = game.save, live = liveRumours(save).filter((r) => r.kind === "relic" || Object.hasOwn(PAIR_RECORDS, r.kind));
+  const save = game.save, live = liveRumours(save).filter((r) => r.kind === "relic" || r.kind === "nimbus" || Object.hasOwn(PAIR_RECORDS, r.kind));
   for (const r of live) {
-    const at = r.kind === "relic" ? relicLeadPlace(save, r) : pairLeadPlace(save, r); if (!at || (at.rx === r.rx && at.ry === r.ry)) continue;
-    const words = r.kind === "relic" ? null : pairWords(r, at, game); // (2026-12-21, follow-up) a pair's lead tells the way and distance to where its partner lies now
+    const at = r.kind === "relic" ? relicLeadPlace(save, r) : r.kind === "nimbus" ? nimbusPlace(save) : pairLeadPlace(save, r); if (!at || (at.rx === r.rx && at.ry === r.ry)) continue;
+    const words = r.kind === "relic" ? null : r.kind === "nimbus" ? nimbusRumour(save, game.rx, game.ry, !!r.spider)?.text || null : pairWords(r, at, game); // (2026-12-21, follow-up) a pair's lead tells the way and distance to where its partner lies now
     const pinned = compassChoiceIs(save.guidance, { pin: { rx: r.rx, ry: r.ry, name: r.name } }), { rumour } = recordRumour(save, { ...r, rx: at.rx, ry: at.ry, ...(words ? { text: words } : {}) }, r.by || "relic-hunter", r.at);
     if (pinned) setCompassChoice(save, { pin: pinFor(save, rumour) });
   }
@@ -144,6 +147,30 @@ export function focusLead(game, lead) {
     : { id: `find:${lead.field}:${Number.isInteger(lead.t) ? lead.t : -1}`, src: "find", field: lead.field, ...(Number.isInteger(lead.t) && lead.t >= 0 ? { t: lead.t } : {}), rx: lead.rx, ry: lead.ry, name: siteName(lead.field) || RELIC_LEADS.name, cls: "relic" };
   const fo = setFocus(save, { ...L, by: "lead" }); const S = relicRuntime(game); S.timer = 0; S.turnSaid = fo ? fo.id : S.turnSaid; return fo; // the lead's own banner tells it
 }
+// (2026-12-22, Tim: "if I go into Relic hunts and say hunt this relic, the spider should just start pointing to that relic") The
+// relic the spider must be on now, lock-shaped with `by`, or null (then it keeps its own focus): her pick in Relic hunts (the live
+// relic lead she chose: nothing but another pick or its finding ends it); else the live lead the compass is pinned on (a relic's,
+// the Nimbus's, a pair's), or the relic waiting in the pinned section; else the live relic lead. Asked at each look (never per
+// frame); reads the leads, allocates a lock only when one is named.
+function leadLock(save, r) {
+  if (r.kind === "relic" && r.cause === "reliquary") { const s = save?.feats?.reliquary?.sites?.[r.site]; return s?.state === "waiting" && Number.isInteger(r.rx) ? { id: `${RELIC_HUNTER.significant.reliquary}:${r.site}`, src: "find", field: RELIC_HUNTER.significant.reliquary, site: r.site, rx: r.rx, ry: r.ry, name: "a reliquary", cls: "relic" } : null; }
+  const field = r.kind === "relic" ? r.field : r.kind === "nimbus" ? "nimbus" : PAIR_RECORDS[r.kind]?.[r.field], t = r.kind === "relic" && Number.isInteger(r.t) ? r.t : -1;
+  const q = typeof field === "string" ? findRecord(save, field, t) : null; if (q?.state !== "waiting" || !Number.isInteger(q.rx) || !Number.isInteger(q.ry)) return null;
+  return { id: `find:${field}:${t}`, src: "find", field, ...(t >= 0 ? { t } : {}), rx: q.rx, ry: q.ry, name: siteName(field) || RELIC_LEADS.name, cls: "relic" };
+}
+export function liveFocus(game) {
+  const save = game.save, live = liveRumours(save);
+  for (const r of live) if (r.kind === "relic" && r.cause === "pick") { const L = leadLock(save, r); if (L) return { ...L, by: "pick" }; }
+  const pin = save.guidance?.pin;
+  if (pin && Number.isInteger(pin.rx) && Number.isInteger(pin.ry)) {
+    for (const r of live) if (LEAD_KINDS.has(r.kind) && r.rx === pin.rx && r.ry === pin.ry) { const L = leadLock(save, r); if (L) return { ...L, by: "lead" }; }
+    let at = null; eachSite(save, (field, t, site, rx, ry, x, y, name, cls) => { if (rx === pin.rx && ry === pin.ry && field !== RELIC_HUNTER.significant.skins) { at = { id: site ? `${field}:${site}` : `find:${field}:${t}`, src: "find", field, ...(t >= 0 ? { t } : {}), ...(site ? { site } : {}), rx, ry, name, cls, by: "lead" }; return true; } });
+    if (at) return at;
+  }
+  for (const r of live) if (r.kind === "relic") { const L = leadLock(save, r); if (L) return { ...L, by: "lead" }; }
+  return null;
+}
+const pickOn = (save) => save?.relicHunt?.spider?.focus?.by === "pick";
 // A live relic lead gone stale (RELIC_LEADS.refresh): `far` sections or more from her, told `after` new sections ago or more,
 // and a relic she can take now `gain` sections nearer: the lead (the same rumour) is turned to that one, with a line; the focus
 // and a compass pinned on it follow. Its old site stays a relic the spider knows.
@@ -230,13 +257,16 @@ function rehomeLive(game) {
   const save = game.save, H = RELIC_LEADS.rehome; if (!rehomeOn(save) || !save.relicHunt?.spider?.owned) return null;
   const n = Object.keys(save.explored || {}).length; if (n - (Number(save.relicHunt.leads?.at) || 0) < H.after) return null;
   for (const r of liveRumours(save)) {
-    if (r.kind !== "relic" || r.cause === "reliquary" || r.cause === "pick" || typeof r.field !== "string" || !Number.isInteger(r.rx)) continue;
+    // (2026-12-22) the Nimbus's own lead too (rumour kind "nimbus"): it was never re-homed, so a Nimbus told 90 sections back held
+    // the spider there (Tim's journey); laid already, it stays where it lies, as every find does
+    const field = r.kind === "nimbus" ? "nimbus" : r.field, t = r.kind === "relic" && Number.isInteger(r.t) ? r.t : -1;
+    if ((r.kind !== "relic" && r.kind !== "nimbus") || r.cause === "reliquary" || r.cause === "pick" || typeof field !== "string" || !Number.isInteger(r.rx)) continue;
     if (Math.max(Math.abs(r.rx - game.rx), Math.abs(r.ry - game.ry)) < H.stale) continue;
-    const q = findRecord(save, r.field, Number.isInteger(r.t) ? r.t : -1); if (!q || laidFind(q)) continue;
-    const m = rehomeFind(save, r.field, Number.isInteger(r.t) ? r.t : -1, game.rx, game.ry); if (!m?.moved) continue;
-    const fo = save.relicHunt.spider.focus; if (fo?.field === r.field && (fo.t ?? -1) === (Number.isInteger(r.t) ? r.t : -1)) setFocus(save, { ...fo, rx: q.rx, ry: q.ry, by: "lead" });
+    const q = findRecord(save, field, t); if (!q || laidFind(q)) continue;
+    const m = rehomeFind(save, field, t, game.rx, game.ry); if (!m?.moved) continue;
+    const fo = save.relicHunt.spider.focus; if (fo?.field === field && (fo.t ?? -1) === t && fo.by !== "pick") setFocus(save, { ...fo, rx: q.rx, ry: q.ry, by: fo.by === "series" ? "series" : "lead" });
     save.relicHunt.leads.at = n; const way = wayWords(q.rx - game.rx, q.ry - game.ry), d = Math.max(Math.abs(q.rx - game.rx), Math.abs(q.ry - game.ry));
-    game.message ||= RELIC_WORDS.rehomed(siteName(r.field) || "the relic", way, d); return q;
+    game.message ||= RELIC_WORDS.rehomed(siteName(field) || "the relic", way, d); return q;
   }
   return null;
 }
@@ -266,7 +296,8 @@ export function relicPickList(game, max = 40) {
     const id = site ? `${field}:${site}` : `find:${field}:${t}`;
     // (2026-12-21, follow-up) a relic already laid on ground she has seen, beyond reach: it stays where it lies; the row says so (information only)
     const q = site ? null : findRecord(save, field, t), far = !!q && laidFind(q) && d > reach;
-    rows.push({ id, field, t, site, rx, ry, name: field === REGION_CACHE.field ? REGION_CACHE.site : name, cls, d, way: wayWords(rx - here.rx, ry - here.ry), hunting: fo?.id === id, ...(far ? { far: true, warn: RELIC_WORDS.farRow(d) } : {}) });
+    const st = site ? null : relicStep(save, field, t), step = st ? stepWords(st.n, st.of) : ""; // (2026-12-22) a relic reached in steps: where its line stands
+    rows.push({ id, field, t, site, rx, ry, name: field === REGION_CACHE.field ? REGION_CACHE.site : name, cls, d, way: wayWords(rx - here.rx, ry - here.ry), hunting: fo?.id === id, ...(step ? { step } : {}), ...(far ? { far: true, warn: RELIC_WORDS.farRow(d) } : {}) });
   });
   rows.sort((a, b) => a.d - b.d || (a.id < b.id ? -1 : 1));
   // a skin to hunt while any is unowned (RELIC_LEADS.skins): the next hunted cache, made when it is chosen
@@ -285,16 +316,17 @@ export function pickRelicHunt(game, id) {
   const here = game.questSection?.() || { rx: game.rx, ry: game.ry }; let rx = row.rx, ry = row.ry;
   if (row.next) { const q = nextSkinHunt(save, here.rx, here.ry); if (!q) { if (byCharge) RH.charges += 1; else R.gauge = gaugeWas; return { ok: false, message: "No ground round you can hold a Wardrobe cache now." }; } Object.assign(row, { t: q.t, rx: q.rx, ry: q.ry, name: siteWords(q, SKINS.site) }); rx = q.rx; ry = q.ry; }
   let moved = false; if (!row.next && !row.site && row.field !== REGION_CACHE.field) { const m = rehomeFind(save, row.field, row.t, here.rx, here.ry); if (m) { rx = m.q.rx; ry = m.q.ry; moved = m.moved; } }
-  const L = ensureLeads(save), pinWas = save.guidance?.pin, old = liveRumours(save).filter((r) => r.kind === "relic"), oldIds = new Set(old.map((r) => r.id));
+  const L = ensureLeads(save), old = liveRumours(save).filter((r) => r.kind === "relic"), oldIds = new Set(old.map((r) => r.id));
   L.rumours = L.rumours.filter((r) => !oldIds.has(r.id)); // one relic lead at a time: hers replaces the one that stood
-  const way = wayWords(rx - here.rx, ry - here.ry), d = Math.max(Math.abs(rx - here.rx), Math.abs(ry - here.ry)), site = row.name;
+  const way = wayWords(rx - here.rx, ry - here.ry), d = Math.max(Math.abs(rx - here.rx), Math.abs(ry - here.ry)), site = row.step ? `${row.name} (${row.step})` : row.name; // (2026-12-22) a relic reached in steps starts at its step
   const lead = row.field === RELIC_HUNTER.significant.reliquary
     ? { id: `relic:reliquary:${row.site}`, kind: "relic", cause: "reliquary", site: row.site, rx, ry, name: RELIC_LEADS.name, text: RELIC_WORDS.picked(site, way, d), detail: RELIC_WORDS.detail(site, way, d) }
     : { id: `relic:pick:${row.field}:${row.t}`, kind: "relic", cause: "pick", field: row.field, ...(row.t >= 0 ? { t: row.t } : {}), rx, ry, name: RELIC_LEADS.name, text: RELIC_WORDS.picked(site, way, d), detail: RELIC_WORDS.detail(site, way, d) };
   const { detail, ...kept } = lead, { rumour } = recordRumour(save, kept, "relic-hunter"); relicLeadTold(save, lead, save.playSeconds);
   huntRelease(save); focusLead(game, lead); if (save.relicHunt.spider.focus) save.relicHunt.spider.focus.by = "pick";
-  const g = save.guidance, pinnedOld = !!pinWas && (pinWas.name === RELIC_LEADS.name || old.some((r) => r.rx === pinWas.rx && r.ry === pinWas.ry));
-  if (!(g?.pin || g?.follow || g?.pick) || (pinnedOld && !g?.follow && !g?.pick)) setCompassChoice(save, { pin: pinFor(save, rumour) }); // a quest the compass follows keeps it
+  // (2026-12-22, Tim: "it should give up its other quest and point to the relic I actively chose") the pick takes the compass,
+  // whatever held it (a quest it followed, a pin, a section picked); taking a quest or a pin again later is her own choice
+  setCompassChoice(save, { pin: pinFor(save, rumour) });
   game.relicOffer = null; const S = relicRuntime(game); S.timer = 0;
   if (moved) followLeads(game); // a pair's lead to the find just re-homed follows it now
   return { ok: true, message: (game.message = row.far ? `${lead.text} ${RELIC_WORDS.farPick(row.d)}` : lead.text), lead: rumour, ...(row.far ? { far: true } : {}) };
@@ -606,12 +638,27 @@ function preferPlaces(game) {
   leads.sort((a, b) => Math.max(Math.abs(a.rx - game.rx), Math.abs(a.ry - game.ry)) - Math.max(Math.abs(b.rx - game.rx), Math.abs(b.ry - game.ry)));
   for (const r of leads) out.push({ rx: r.rx, ry: r.ry }); return out;
 }
+// (2026-12-22) Her movement points along the way it shows (within about 60 degrees): only then is a look on the same tile "stuck
+// on the way". Walking her own way into a wall (toward a lead the compass shows, say) no longer shortens and turns its way round her.
+function pushingOnWay(S, p) {
+  const v = p?.lastMoveVector, wx = Number.isFinite(S.wx) ? S.wx : S.tx, wy = Number.isFinite(S.wy) ? S.wy : S.ty; if (!v || !Number.isFinite(wx) || !Number.isFinite(wy)) return false;
+  const dx = wx - p.x, dy = wy - p.y, m = Math.hypot(dx, dy) * Math.hypot(v.x, v.y); return m > 1e-6 && (dx * v.x + dy * v.y) / m >= .5;
+}
+// (2026-12-22, Tim: "first step, next step, third step") a step of a line taken: the compass moves on to the next step with the
+// spider (its partner's lead, else its section), when the compass was on the step just done, on a relic lead, or on nothing.
+function seriesCompass(game, save, done, fo) {
+  if (!fo || !done) return; const g = save.guidance, pin = g?.pin;
+  if (g?.follow || g?.pick || (pin && !(pin.rx === done.rx && pin.ry === done.ry) && pin.name !== RELIC_LEADS.name)) return;
+  const lead = liveRumours(save).find((r) => Object.hasOwn(PAIR_RECORDS, r.kind) && r.rx === fo.rx && r.ry === fo.ry);
+  setCompassChoice(save, { pin: lead ? pinFor(save, lead) : { rx: fo.rx, ry: fo.ry, name: fo.name } });
+}
 // A fight is on (no quiet line over it): a foe that has her in its sights.
 const fighting = (game) => { const E = game.enemies; if (Array.isArray(E)) for (let i = 0; i < E.length; i++) { const e = E[i]; if (e && e.aggro && !e.dead) return true; } return false; };
 function look(game, save, sp, S, p, fv, now) {
   const key = game.areaStateId(), st = hunterStats(sp.level), W = mapWidth(game.map, game.area);
-  { const ti = Math.round(p.y + ROW) * 4096 + Math.round(p.x); if (ti === S.lookTile && S.mode === "lead" && now - (Number(game.resolveMovedAt) || -1e9) < RELIC_HUNTER.every * 1200) { S.lookSame = (S.lookSame || 0) + 1; if (S.lookSame >= 2) { S.wayShort = Math.min(P.ahead, S.lookSame - 1); S.wayTile = -1; } if (S.lookSame % P.stuck === 0 && S.wayNext >= 0) { banStep(S, S.wayNext); S.wayKey = ""; } } else { S.lookTile = ti; S.lookSame = 0; if (S.wayShort) { S.wayShort = 0; S.wayTile = -1; } } } // a way she pushes on and does not move along (her own movement input, game.ts resolveMovedAt) is shortened, a step a look; standing still by choice changes nothing
-  const r = senseRelic(S, save, game.map, game.area, key, game.rx, game.ry, p.x, p.y, fv.x, fv.y, W, (S.prefer ||= () => preferPlaces(game)));
+  { const ti = Math.round(p.y + ROW) * 4096 + Math.round(p.x); if (ti === S.lookTile && S.mode === "lead" && now - (Number(game.resolveMovedAt) || -1e9) < RELIC_HUNTER.every * 1200 && pushingOnWay(S, p)) { S.lookSame = (S.lookSame || 0) + 1; if (S.lookSame >= 2) { S.wayShort = Math.min(P.ahead, S.lookSame - 1); S.wayTile = -1; } if (S.lookSame % P.stuck === 0 && S.wayNext >= 0) { banStep(S, S.wayNext); S.wayKey = ""; } } else { S.lookTile = ti; S.lookSame = 0; if (S.wayShort) { S.wayShort = 0; S.wayTile = -1; } } } // a way she pushes on and does not move along (her own movement input, game.ts resolveMovedAt) is shortened, a step a look; standing still by choice changes nothing
+  const r = senseRelic(S, save, game.map, game.area, key, game.rx, game.ry, p.x, p.y, fv.x, fv.y, W, (S.prefer ||= () => preferPlaces(game)), (S.live ||= () => liveFocus(game)));
+  if (r.series) seriesCompass(game, save, r.taken, sp.focus); // a step of a line done: the compass moves on with it
   for (const e of r.found) { // found by her while it was out: experience, and the hunt ends if it was this one
     const up = hunterGain(save, e.cls); S.glow = 1;
     if (sp.lock && sp.lock.id === e.id) { huntRelease(save); say(game, RELIC_HUNTER.text.found, `${e.name} · the Relic Hunter climbs back to your shoulder`); }
@@ -629,7 +676,11 @@ function look(game, save, sp, S, p, fv, now) {
   if (game.relicOffer && now - game.relicOffer.at > RELIC_HUNTER.notice.gap * 2000) game.relicOffer = null;
   // a new focus out of range: one line where it turns (never a banner; once a relic); in range, the banner below tells it
   const fo = sp.focus;
-  if (r.turned && fo && S.turnSaid !== fo.id && !r.entered.length) { S.turnSaid = fo.id; game.message ||= RELIC_HUNTER.focus.turn(fo.name, wayWords(fo.rx - game.rx, fo.ry - game.ry), Math.max(Math.abs(fo.rx - game.rx), Math.abs(fo.ry - game.ry))); }
+  if (r.turned && fo && S.turnSaid !== fo.id && !r.entered.length) {
+    S.turnSaid = fo.id; const way = wayWords(fo.rx - game.rx, fo.ry - game.ry), d = Math.max(Math.abs(fo.rx - game.rx), Math.abs(fo.ry - game.ry)), name = fo.step ? `${fo.name} (${fo.step})` : fo.name;
+    if (r.series) game.message = RELIC_HUNTER.series.on(fo.name, fo.step || RELIC_HUNTER.series.words(2, RELIC_HUNTER.series.of));
+    else { const q = fo.field ? findRecord(save, fo.field, Number.isInteger(fo.t) ? fo.t : -1) : null, unlaid = !!q && game.area === "overworld" && !annexHome(q) && !laidFind(q); game.message ||= (unlaid ? RELIC_HUNTER.focus.unlaid : RELIC_HUNTER.focus.turn)(name, way, d); } // (2026-12-22) not laid yet: it leads to the section, and says so
+  } else if (r.stepped && fo?.step) game.message ||= RELIC_HUNTER.series.on(fo.name, fo.step); // (2026-12-22) the next step of its route
   for (const e of r.entered) { // its target came into range: told, once
     if (now - S.noticeAt < RELIC_HUNTER.notice.gap * 1000) { unsee(S, e.id); continue; } // too soon after the last: told at a later look
     S.glow = 1; S.turnSaid = e.id;
@@ -645,7 +696,7 @@ function look(game, save, sp, S, p, fv, now) {
 // it instead; never switched by itself. Once a relic (spider.noted), at most once every `gap` seconds of play (spider.notedAt),
 // never while a fight is on or a card is already up.
 function nearbyLine(game, save, sp, S, now) {
-  const e = S.near, N = RELIC_HUNTER.focus.nearby, focus = sp.lock || sp.focus; if (!e || !S.target || !focus || game.relicOffer || fighting(game)) return;
+  const e = S.near, N = RELIC_HUNTER.focus.nearby, focus = sp.lock || sp.focus; if (!e || !S.target || !focus || game.relicOffer || fighting(game) || focus.by === "pick") return; // (2026-12-22) her pick is never offered away
   const t = Number(save.playSeconds) || 0; if (Number.isFinite(sp.notedAt) && t - sp.notedAt < N.gap) return;
   // an object of this section that a record places is noted (and hunted) as that record's site, so it is told once either way
   let id = e.id, lock = null;
