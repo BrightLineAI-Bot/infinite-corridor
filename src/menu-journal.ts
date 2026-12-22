@@ -240,7 +240,7 @@ function renderRelicPicker(out){
   if(!P.rows.length){questEmpty(out,"Nothing the spider knows of waits now.");return}
   const list=document.createElement("div");list.className="relic-picks";
   for(const r of P.rows){
-    const where=r.next?"a skin you do not own yet: the spider will find one near you":r.warn?`${r.way}, ${r.warn}`:r.d>0?`${r.way}, about ${r.d} section${r.d===1?"":"s"}`:"in this section"; // (2026-12-21) a far relic already laid: it stays where it lies (information only)
+    let where=r.next?"a skin you do not own yet: the spider will find one near you":r.warn?`${r.way}, ${r.warn}`:r.d>0?`${r.way}, about ${r.d} section${r.d===1?"":"s"}`:"in this section";if(r.step)where+=` · ${r.step}`;/* (2026-12-22) a relic reached in steps */ // (2026-12-21) a far relic already laid: it stays where it lies (information only)
     const b=uiButton(r.hunting?"Hunting":"Hunt this",()=>{const res=pickRelicHunt(game,r.id);persist();openJournal("quests:relics");if(res?.message)game.message=res.message});
     b.disabled=!P.ready||r.hunting;
     list.append(settingRow(r.name.charAt(0).toUpperCase()+r.name.slice(1),b,where));
