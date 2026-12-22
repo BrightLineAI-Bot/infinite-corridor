@@ -164,7 +164,7 @@ import { closeViewOccludedOnEntry, closeViewShowing, closeViewAimYaw, closeViewA
 import { outdoorLevelHeight } from "./close-view-outdoor.ts"; // Close View terrain occlusion (tool-forms.ts RANGED_OCCLUSION): a level's drawn height outdoors
 import { CLOSE_VIEW_ROOM_ROUTING, routingKeepAppearance, roomPaddingFootprint, applyRoomPadding } from "./close-view-room-routing.ts";
 import { COMPOUNDS, compoundHere, placeCompound, isCompoundId, generateCompoundFloor, parseCompoundId, compoundVersionOf } from "./compounds.ts";
-import { LABYRINTHS, LAB_FOG, labyrinthHere, placeLabyrinth, isLabyrinthId, generateLabyrinthChamber, parseLabyrinthId, HOLE_DROPS, safeDropAt, LAB_BURROW, ROOM_MAZES, openRoomGate, roomGateSide, labFogOn, labFogOf, labFogLook, labFogTile, labFogStore, labDoorInSight } from "./labyrinths.ts";
+import { LABYRINTHS, LAB_FOG, labyrinthHere, placeLabyrinth, isLabyrinthId, generateLabyrinthChamber, parseLabyrinthId, HOLE_DROPS, safeDropAt, LAB_BURROW, ROOM_MAZES, openRoomGate, roomGateSide, labFogOn, labFogOf, labFogLook, labFogTile, labFogStore, labDoorInSight, labWalkOn, labWalkOf, labWalkLoad, labWalkMark, labWalkStore, labWalkOpen, labWalkRefusal, labWalkReachedLine } from "./labyrinths.ts";
 import { TURTLE_SHELL, placeTurtleShell, applyTurtleShell, liftTurtleShell, addShell, shellsAt, takeFaded, shellId, shellLabyrinthBase, shellVaultReward, ensureTurtleShells } from "./turtle-shell.ts"; // the Mountain Turtle's shell and its labyrinth
 import { CASTLES, castleCorner, castleAt, castleFits, placeCastleQuarter, isCastleId, generateCastleFloor, quarterSection, castleVersionOf, parseCastleId, castleTopology, castleLayout } from "./castles.ts";
 import { PENTAGON_ARENA, pentagonArenaId, isPentagonArenaId, parsePentagonArenaId, pentagonArenaPick, pentagonArenaRow, pentagonArenaRoster, pentagonArenaVitals, generatePentagonArena, pentagonArenaVersion } from "./pentagon-arena.ts"; // the Pentagon's finale arena, the Stillworks
@@ -246,7 +246,7 @@ import { setWorldLeadProbe } from "./world-leads.ts"; // candidate-only physical
 import { ashenMeridianSection } from "./foundry.ts";
 import { addStrange, touchStrange, BIZARRO, bizarroHere, abyssalFindHere, bizarroSpawns } from "./strange.ts"; // and the bizarro pockets
 import { creditFind } from "./digging.ts"; // seed realms: a cache's find
-import { DIG, isInteriorArea, markWalked, planDig, validateDigPlan, ensureShovel, ensureIronShovel, dig, applyTunnels, overworldDigKey, OVERWORLD_DIG, saveTier, wallGlints, wallTreasure, addDigSpot, digSpot, addStone } from "./digging.ts";
+import { DIG, DIG_GATES, isInteriorArea, markWalked, planDig, validateDigPlan, ensureShovel, ensureIronShovel, dig, applyTunnels, overworldDigKey, OVERWORLD_DIG, saveTier, wallGlints, wallTreasure, addDigSpot, digSpot, addStone } from "./digging.ts";
 import { linkedExit, mouthsIn, placeMouth } from "./linked-dungeons.ts";
 import { TYRANT_HUNT, tyrantVisit, tickTyrantHunt, tyrantRisePoint, countTyrantRise } from "./tyrant-hunt.ts";
 import { TRAVEL_VERSION, applyTrails, addTravelers, addReciter, addDungeonReciter, addElder, addDungeonElder, addWanderer, tickTravelers, wandererArrive, wandererKill } from "./travelers.ts";
@@ -8277,18 +8277,26 @@ export class Game {
   // DIG_GATES (digging.ts): the floor walked in the interior you are in (a labyrinth, the Pentagon, a castle, a great
   // building or a compound), for its dig rules. One byte a tile, made when the map changes, so it lasts while you are there;
   // null anywhere else. Marked each frame (markWalked: nine writes, no allocation).
+  // LAB_WALK (labyrinths.ts): in a labyrinth the record is restored from the chamber's history (`labWalk`) when the map is
+  // made, and stored back on it whenever it grows, so a chamber walked once stays walked across reloads, deaths and visits.
   walkedHere() {
-    if (this._walkedMap !== this.map) { this._walkedMap = this.map; this._walked = this.area === "dungeon" && this.map?.tiles && isInteriorArea(this.areaStateId()) ? new Uint8Array(this.map.tiles.length) : null; }
+    if (this._walkedMap !== this.map) { this._walkedMap = this.map; this._walked = this.area === "dungeon" && this.map?.tiles && isInteriorArea(this.areaStateId()) ? new Uint8Array(this.map.tiles.length) : null;
+      this._walkedLab = !!this._walked && labWalkOn(this.map); if (this._walkedLab) labWalkOf(this.map, labWalkLoad(this.map, dungeonHistory(this.save, this.areaId()), this._walked), true); }
     return this._walked;
   }
-  markWalked() { const w = this.walkedHere(); if (w) { const p = this.player; markWalked(w, this.map, Math.floor(p.x + .5), Math.floor(p.y + .75)); } }
+  markWalked() { const w = this.walkedHere(); if (!w) return; const p = this.player, x = Math.floor(p.x + .5), y = Math.floor(p.y + .75);
+    if (!this._walkedLab) { markWalked(w, this.map, x, y); return; }
+    const crossed = labWalkMark(this.map, w, x, y, markWalked, DIG_GATES.walked.radius); if (!labWalkOf(this.map)?.dirty) return;
+    const h = dungeonHistory(this.save, this.areaId()); labWalkStore(this.map, h, w); const fresh = crossed & ~(h.labWalkSaid || 0); if (!fresh) return;
+    h.labWalkSaid = (h.labWalkSaid || 0) | fresh; const line = labWalkReachedLine(this.map, fresh & 1 ? 0 : 31 - Math.clz32(fresh)); // one line a step: the whole maze's first
+    this.message = line; if (fresh & 1 && !this.defeatNotice) this.defeatNotice = { title: "THE MAZE IS WALKED", detail: line, kind: "discovery" }; }
   // Release 225: the shovel. Facing a dungeon wall, Act digs one block (crafting a shovel first from wood and stone if
   // you carry none). Returns null when you are not facing diggable rock, so Act falls through to its other uses.
   digAhead() {
     const overworld = this.area === "overworld" && !aboard(this.save); // release 423: the shovel works in the open world too
     if ((this.area !== "dungeon" && !overworld) || !this.map?.tiles) return null;
     this.markWalked(); // DIG_GATES: where you stand counts as walked
-    const p = this.player, w = mapWidth(this.map, this.area), px = Math.floor(p.x + .5), py = Math.floor(p.y + .75), key = overworld ? overworldDigKey(this.rx, this.ry) : this.areaStateId(), walked = overworld ? null : this.walkedHere(), glints = !overworld && this.labQuelled() ? this.map.wallGlints || [] : null, burrow = glints?.length ? (x, y) => glints.some((g) => g.x === x && g.y === y) : null, o = { overworld, walked, burrow }; // LAB_BURROW: a claimed room's glinting walls
+    const p = this.player, w = mapWidth(this.map, this.area), px = Math.floor(p.x + .5), py = Math.floor(p.y + .75), key = overworld ? overworldDigKey(this.rx, this.ry) : this.areaStateId(), walked = overworld ? null : this.walkedHere(), glints = !overworld && this.labQuelled() ? this.map.wallGlints || [] : null, burrow = glints?.length ? (x, y) => glints.some((g) => g.x === x && g.y === y) : null, lab = !overworld && !!walked && this._walkedLab, map = this.map, explored = lab ? (x, y) => labWalkOpen(map, x, y) : null, o = { overworld, walked, burrow, explored }; // LAB_BURROW: a claimed room's glinting walls; LAB_WALK: a walked maze's
     // Release 411: forgiving aim: the tile ahead of the feet, else of the body's middle (a stone just above or below the
     // feet row was missed, and Act said "Nothing nearby responds").
     let plan = planDig(this.map, px, py, p.facing || "down", key, o);
@@ -8296,6 +8304,7 @@ export class Game {
     if (overworld && plan.ok && saveTier(this.save) < OVERWORLD_DIG.tier) { this.message = "The open world will not yield to a shovel yet. It gives way from Infinite II."; return { ok: false, message: this.message }; } // release 425
     if (!plan.ok && plan.resists) { const hard = planDig(this.map, px, py, p.facing || "down", key, { iron: true, walked }); for (const ty of [py, Math.round(p.y + .4), Math.floor(p.y + .4)]) { const h2 = planDig(this.map, px, ty, p.facing || "down", key, { iron: true, walked }); if (h2.ok) { plan = { ...h2, hard: true }; break; } } if (!plan.ok && hard.ok) plan = { ...hard, hard: true }; } // release 379: the iron shovel; 411: a hard wall costs it 2
     if (plan.ok && !plan.iron && !(this.save.digging?.shovel > 0) && (this.save.digging?.iron > 0) && ((this.save.materials?.wood || 0) < DIG.recipe.wood || (this.save.materials?.stone || 0) < DIG.recipe.stone)) plan = { ...plan, iron: true }; // release 411: no standard shovel to hand, the iron one digs
+    if (!plan.ok && plan.unwalked && lab && plan.beyond) plan = { ...plan, reason: labWalkRefusal(this.map, plan.beyond.x, plan.beyond.y) || plan.reason }; // LAB_WALK: how much of the maze is walked
     if (!plan.ok) { if (!plan.reason) return null; this.message = plan.reason; return { ok: false, message: this.message }; }
     const preflight = validateDigPlan(this.save, this.map, plan, key); if (!preflight.ok) { this.message = preflight.message; return { ok: false, message: this.message }; }
     const c = plan.iron ? ensureIronShovel(this.save) : ensureShovel(this.save); if (!c.ok) { this.message = c.message; return { ok: false, message: this.message }; }
