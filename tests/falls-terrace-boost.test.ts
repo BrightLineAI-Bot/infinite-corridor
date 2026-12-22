@@ -50,7 +50,7 @@ test('mounted, a leap down a four-step slope lands step by step and never kills'
 
 test('mounted, a real cliff still falls and hurts by the table: three levels 40%, six levels death', () => {
   const g = rider('mount'); lay(g, (x) => x <= 4 ? 3 : 0); const r = ride(g, HZ * 3);
-  assert.ok(r.air >= 20, 'a fall with airtime'); assert.equal(r.lost, fallDamage(3, g.save.maxHp)); assert.equal(r.dead, false);
+  assert.equal(r.lost, fallDamage(3, g.save.maxHp)); assert.equal(r.dead, false); // delta review of 1366: riders keep the old rule (no airtime), the same damage
   const k = rider('mount'); lay(k, (x) => x <= 4 ? 6 : 0); assert.equal(ride(k, HZ * 3).dead, true, 'six levels kill');
   const j = rider('mount'); lay(j, (x) => x <= 4 ? 3 : 0); assert.equal(ride(j, HZ * 3, 2).lost, fallDamage(3, j.save.maxHp), 'a leap off it the same');
 });

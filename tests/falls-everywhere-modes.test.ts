@@ -44,9 +44,9 @@ function off(g: any, jump = false) {
 }
 
 test('the table: the robot, a mount and the skyway discs fall under FALL; flat sections carry it; the booster catches', () => {
-  assert.deepEqual({ robot: FALL_MODES.robot, mount: FALL_MODES.mount, discs: FALL_MODES.discs, flat: FALL_MODES.flat, boost: FALL_MODES.boost }, { robot: true, mount: true, discs: true, flat: true, boost: true });
+  assert.deepEqual({ robot: FALL_MODES.robot, mount: FALL_MODES.mount, discs: FALL_MODES.discs, flat: FALL_MODES.flat, boost: FALL_MODES.boost }, { robot: true, mount: false, discs: true, flat: true, boost: true }); // delta review of 1366: riders keep the old rule (tests/mount-terrace-parity.test.ts)
   const r = wayfarer('robot'); assert.equal(r.map.canopy ?? null, null, 'no great tree on this section'); assert.equal(r.mechStill(), false); assert.equal(r.fallApplies(), true, 'the robot falls off a great tree too');
-  const m = wayfarer('mount'); assert.equal(m.fallApplies(), true, 'a rider falls');
+  const m = wayfarer('mount'); assert.equal(m.fallApplies(), false, 'a rider keeps the old rule (FALL_MODES.mount false)');
 });
 
 test('in the robot, a walk or a jump off a cliff is a fall with airtime, hurt by the table on landing (the plating takes its share)', () => {
@@ -75,9 +75,9 @@ test('on foot, a jump out over a chasm below a ledge falls first, as a walk off 
   assert.ok(r.air >= 25, `airtime (${r.air}; was 0)`); assert.equal(r.dead, true, 'the chasm still kills where it lands');
 });
 
-test('mounted, a walk or a leap off a cliff is a fall with airtime and the table\'s damage (was the whole drop the same frame)', () => {
+test('mounted, a walk or a leap off a cliff costs the table\'s damage (the old rule: FALL_MODES.mount false since the delta review of 1366)', () => {
   for (const jump of [false, true]) { const g = wayfarer('mount'); edge(g, 3); const r = off(g, jump);
-    assert.ok(r.air >= 25, `${jump ? 'leap' : 'walk'}: airtime (${r.air}; was 0)`); assert.equal(r.dead, false); assert.equal(r.lost, fallDamage(3, g.save.maxHp)); assert.equal(r.hurtInAir, false); }
+    assert.equal(r.air, 0, `${jump ? 'leap' : 'walk'}: landed where the mount's feet came down`); assert.equal(r.dead, false); assert.equal(r.lost, fallDamage(3, g.save.maxHp)); assert.equal(r.hurtInAir, false); }
 });
 
 test('in the robot\'s fall, Jump fires its booster: the fall is caught where it is and counts afresh from there', () => {

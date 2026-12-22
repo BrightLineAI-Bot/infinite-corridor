@@ -422,7 +422,7 @@ export const TREE_FALL = { on: true, openAbove: 1, clear: 3, robot: true };
 // the disc's height that a lower disc or the ground catches, where they were left by an instant drop. `flat`: an open-world section
 // with no landscape (flat ground: its only height is the discs, a drone's lift or the air) carries the fall model too, so a drone
 // stowed in the air there falls as it does elsewhere. `false` restores the old rule for that case.
-export const FALL_MODES = { robot: true, mount: true, discs: true, flat: true, boost: true, boosted: "The robot's booster fires and holds you in the air.",
+export const FALL_MODES = { robot: true, mount: false /* delta review of 1366: see below */, discs: true, flat: true, boost: true, boosted: "The robot's booster fires and holds you in the air.",
   // Pre-publish review of 1365: `boostFuel` the fuel one catch costs (and needs); one catch an airtime (`fall.boosted`, saved with the fall), so taps cannot hover.
   boostFuel: .5,
   // `terrace` (pre-publish review of 1365: a mount at 4.4 tiles a second, or a leap, crossed stepped one-level terraces in one fall and was charged the
@@ -430,6 +430,10 @@ export const FALL_MODES = { robot: true, mount: true, discs: true, flat: true, b
   // terrace, has touched it: the drop to it is charged (none for a level), and the fall goes on from that terrace, at rest. Not a great tree's, a plunge's,
   // a drone's own touchdown, Aerial Step's held air, or a roof deck's or sky disc's.
   terrace: true };
+// FALL_MODES.mount is false (delta review of 1366, seed ALPHA): a rider moves almost twice a walker's speed, so a fall off one terrace was still more
+// than FALL.stepDown over the next when it left it (a two-level step lasts 0.53 s, 2.3 tiles mounted), and steps of 4 4 2 1 0 compounded into a
+// death where a walker and the old rule cost 9 of 60. A rider keeps the old rule (each step charged where the mount's feet come down), which is never
+// worse than a walker on the same line. The robot and the Wayfarer on foot keep FALL.
 // The great tree's crown as its own level (Tim, 2026-11-22: "the top of the tree is not accessible... until you've passed through a series of
 // steps... the top must be kept separate from the bottom"). `levels`: the landscape record a rite's tree on flat ground is given
 // (riteTreeLevels) and `wood` the ground its tiles are drawn as (every other great tree's is the jungle's). The gate and the hold are
@@ -14304,7 +14308,7 @@ export class Game {
       // the height it fell from this frame; until then nothing is landed on.
       let terraceHurt = 0, terraceDrop = 0; { const f = FALL_MODES.terrace ? this.fall : null; // FALL_MODES.terrace: the terrace just left was touched on the way down
         if (f && f.tree !== true && !this.plunge && !this.liftDrop && !this.aerialHeld() && !this.map.skyDiscs && !deckStart && !this.standingDeck() && Number.isFinite(f.from) && before < f.from - FALL.minDrop && landed < before - FALL.minDrop && f.z - before <= FALL.stepDown + 1e-6 && f.z >= before - 1e-6 && !footprintHazard(this.map, width, fromX, fromY)) {
-          const dmg = fallDamage(f.from - before, this.save.maxHp); if (dmg > 0) { terraceHurt = dmg; terraceDrop = Math.round((f.from - before) * 10) / 10; } f.from = before; f.z = before; f.vz = 0; f.t = 0; delete f.rollT; delete f.boosted; } }
+          const dmg = fallDamage(f.from - before, this.save.maxHp); if (dmg > 0) { terraceHurt = dmg; terraceDrop = Math.round((f.from - before) * 10) / 10; } f.from = before; f.z = before; f.vz = 0; f.t = 0; delete f.rollT; delete f.boosted; fallStart = before; } } // and this frame's own count starts there too (a roof deck catching the fall now charges from the terrace)
       if (fallNow) { const decks = this.decksApply(), d = decks ? roofDeckAt(this.map, p.x + .5, p.y + .75) : null, deck = d ? (d.level <= fallZ0 + 1e-6 ? d : null) : decks ? this.deckEdgeHold(p.x, p.y, fallZ0) : null, disc = FALL_MODES.discs && this.map.skyDiscs && this.area === "overworld" ? discAt(this.map, p.x + .5, p.y + .75, { maxLevel: Math.floor(fallZ0 - landed + 1e-6) }) : null, support = Math.max(landed, deck ? deck.level : -Infinity, disc ? landed + disc.level : -Infinity); // FALL_MODES.discs: a sky disc under the fall at or below its height catches it
         if (fallNow.z <= support + 1e-6) { this.setRoofDeck(deck && deck.level >= landed ? deck : null); if (disc && landed + disc.level >= support - 1e-6) this.skyLevel = disc.level; finishFall(support); } else hurt = 0; }
       if (fallNow && this.fall === fallNow) this.treeFreefall(fallNow, landed, (p.x - fromX) / dt, (p.y - fromY) / dt); // TREE_FALL: clear of the tree's platforms, the glider's freefall takes over
