@@ -2,9 +2,9 @@
 // Double Major (2026-12-12): Ember Form in either active-skill slot. A local copy of items.ts activeSkill: importing items.ts here
 // pulls its whole graph into the Close View cut path (moonbeam-close-cuts measures that path's heap).
 const emberRecord = (save) => { const m = save?.magicSkills; if (!m) return null; const a = m.active; if (a && a.id === "ember-form" && Number(a.remaining) > 0) return a; const b = m.active2; return b && b.id === "ember-form" && Number(b.remaining) > 0 ? b : null; };
-import { TOOL_ACTION_TIMING, TOOL_USE_STARTUP_MS } from './action-motion.js?v=r1360-0760413b76e1';
-import { PRIMARY_SWINGS, swingStep, sampleSwing } from './melee-swing.js?v=r1360-0760413b76e1';
-import { WHIP_MOTION } from './drivers-whip.js?v=r1360-0760413b76e1'; // the whip's Close View clock (its cock, crack and follow-through shares)
+import { TOOL_ACTION_TIMING, TOOL_USE_STARTUP_MS } from './action-motion.js?v=r1374-b6fa70864adc';
+import { PRIMARY_SWINGS, swingStep, sampleSwing } from './melee-swing.js?v=r1374-b6fa70864adc';
+import { WHIP_MOTION } from './drivers-whip.js?v=r1374-b6fa70864adc'; // the whip's Close View clock (its cock, crack and follow-through shares)
 const RIGHT_HAND = Object.freeze({ grip: 'leftSocket', free: 'rightSocket' });
 const LEFT_HAND = Object.freeze({ grip: 'rightSocket', free: 'leftSocket' });
 // Close View held gear, presentation only (Tim, 2026-11-11: every sword in the left hand,

@@ -21,17 +21,17 @@
 // Step 4 (the Crystalline armour, cosmetics.ts COSMETIC_BODY_TYPES): an Armour row for the body skins (Default and each found or
 // locked), worn over any armour; the preview poses it as close-view.ts does (cosmetics.ts bodyLook: the hero's kit and shader look).
 // Step 5 (the Wraith armour): a second entry in the same row; wearing one armour skin replaces the other.
-import { getCloseViewHeroAsset, loadCloseViewHero, closeViewHeroBodyAsset, createHeroPoseState, createHeroFrame, sampleCloseViewHero } from './close-view-hero.js?v=r1360-0760413b76e1';
-import { createHeroGL, prepareHeroGL, uploadHeroFrame, drawHeroGL, disposeHeroGL } from './close-view-hero-gl.js?v=r1360-0760413b76e1';
-import { MODEL_FLOATS, MODEL_MAX_VERTICES, HERO_SLOT_EXTRA_TRIANGLES, writeCloseViewHeroEquipment, writeCloseViewHeroKit, writeCloseViewModel, writeCloseViewClampHead } from './close-view-models.js?v=r1360-0760413b76e1';
-import { CLAMP_HEAD_TRIANGLES } from './skull-clamp-model.js?v=r1360-0760413b76e1'; import { HERO_GAUNT } from './close-view-hero.js?v=r1360-0760413b76e1'; // the Skull Clamp worn (2026-12-19)
-import { closeViewHeldToolKind, writeCloseViewHeldTool } from './close-view-sweep-gear.js?v=r1360-0760413b76e1';
-import { CLOSE_VIEW_HELD_GEAR, closeViewHeldHand, playerFormModelKey } from './close-view-player-presentation.js?v=r1360-0760413b76e1';
-import { COSMETIC_TYPES, COSMETIC_BODY_TYPES, cosmeticType, skinsForType, ownsSkin, wornSkin, wearSkin, cosmeticsFound, heroGearSkin, equippedSkin, equippedType, bodyLook, giftSkin } from './cosmetics.js?v=r1360-0760413b76e1';
-import { importedEmitterAppearance, cleaverCarryFrame } from './action-motion.js?v=r1360-0760413b76e1';
-import { primaryCarryKind, rangedWeapon, itemTier, toolKey, isSkullClamp } from './items.js?v=r1360-0760413b76e1';
-import { wayfarerBody } from './journey-start.js?v=r1360-0760413b76e1';
-import { drawWayfarerSprite } from './renderer.js?v=r1360-0760413b76e1';
+import { getCloseViewHeroAsset, loadCloseViewHero, closeViewHeroBodyAsset, createHeroPoseState, createHeroFrame, sampleCloseViewHero } from './close-view-hero.js?v=r1374-b6fa70864adc';
+import { createHeroGL, prepareHeroGL, uploadHeroFrame, drawHeroGL, disposeHeroGL } from './close-view-hero-gl.js?v=r1374-b6fa70864adc';
+import { MODEL_FLOATS, MODEL_MAX_VERTICES, HERO_SLOT_EXTRA_TRIANGLES, writeCloseViewHeroEquipment, writeCloseViewHeroKit, writeCloseViewModel, writeCloseViewClampHead } from './close-view-models.js?v=r1374-b6fa70864adc';
+import { CLAMP_HEAD_TRIANGLES } from './skull-clamp-model.js?v=r1374-b6fa70864adc'; import { HERO_GAUNT } from './close-view-hero.js?v=r1374-b6fa70864adc'; // the Skull Clamp worn (2026-12-19)
+import { closeViewHeldToolKind, writeCloseViewHeldTool } from './close-view-sweep-gear.js?v=r1374-b6fa70864adc';
+import { CLOSE_VIEW_HELD_GEAR, closeViewHeldHand, playerFormModelKey } from './close-view-player-presentation.js?v=r1374-b6fa70864adc';
+import { COSMETIC_TYPES, COSMETIC_BODY_TYPES, cosmeticType, skinsForType, ownsSkin, wornSkin, wearSkin, cosmeticsFound, heroGearSkin, equippedSkin, equippedType, bodyLook, giftSkin } from './cosmetics.js?v=r1374-b6fa70864adc';
+import { importedEmitterAppearance, cleaverCarryFrame } from './action-motion.js?v=r1374-b6fa70864adc';
+import { primaryCarryKind, rangedWeapon, itemTier, toolKey, isSkullClamp } from './items.js?v=r1374-b6fa70864adc';
+import { wayfarerBody } from './journey-start.js?v=r1374-b6fa70864adc';
+import { drawWayfarerSprite } from './renderer.js?v=r1374-b6fa70864adc';
 
 export const WARDROBE = Object.freeze({
   // the camera: `distance` tiles in front of the Wayfarer, its eye at `eye` tiles, looking at `target` tiles up (a slight
@@ -152,7 +152,7 @@ export function wardrobeBounds(st, out = {}) {
   if (!(z1 > z0)) { const B = WARDROBE.camera.bounds; out.r = B.r; out.z0 = B.z0; out.z1 = B.z1; return out; }
   out.r = r * WARDROBE.camera.pad; out.z0 = Math.min(0, z0); out.z1 = z1; return out; // pad: the Orrery's spheres keep their own heading as she turns
 }
-// The camera's projection for close-view-gl.js?v=r1360-0760413b76e1's `project()` convention (forward, right = (-fy, fx), pitch down positive).
+// The camera's projection for close-view-gl.js?v=r1374-b6fa70864adc's `project()` convention (forward, right = (-fy, fx), pitch down positive).
 // `bounds` (wardrobeBounds): the camera looks at the middle of the extent from the same slight downward angle, and the lens is
 // the longest (at most C.lens) that keeps every point of the extent's cylinder, at any angle of the turn, inside the margin.
 export function wardrobeCamera(w, h, out = {}, bounds = WARDROBE.camera.bounds) {

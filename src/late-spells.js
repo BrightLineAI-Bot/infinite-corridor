@@ -22,7 +22,7 @@
 // spawn where the shadow is when you pick up your finger"): a press sets the shadow `near` you; holding the button carries it
 // outward at `grow` tiles a second (after `tapGrace` seconds, so a tap is the shortest hold) up to `distance`; letting go
 // settles the clone there. `placeRange` stays the farthest a placement may reach.
-import { GLYPHS, echoPlan } from "./glyphs.js?v=r1360-0760413b76e1";
+import { GLYPHS, echoPlan } from "./glyphs.js?v=r1374-b6fa70864adc";
 export const SHADOW_CLONE = { distance: 5, placeRange: 5, share: .5, blockedFor: 1, near: 1, grow: 6, tapGrace: .12 };
 // Echo in the Shadow Clone's own sockets (spell fixes, Tim 2026-12-05: "make the clone's casts/swings honour Echo as the
 // player's do (bounded)"): each of the cast clone's swings and tool shots is followed by an echo of it from where the clone then
@@ -38,7 +38,7 @@ export function cloneEchoes(loadout, host) {
 // is held, a drag from it points where the shadow travels (`dragPx` CSS px is the full distance; under `dragDead` px is no drag);
 // a hold of `hold` seconds or more with no drag arms the tap for `window` seconds (the release-365 tap, unreachable since 417):
 // the next tap on the world sets the clone there, up to placeRange away, in either view, with a reticle on it.
-export const CLONE_AIM = Object.freeze({ dragPx: 90, dragDead: 14, hold: .3, window: 4, armed: "Shadow Clone: tap where to set your shadow (cast again to step into it)." });
+export const CLONE_AIM = Object.freeze({ dragPx: 90, dragDead: 14, hold: .3, window: 4, armed: "Shadow Clone: tap where to set your shadow (cast again to step into it).", look: "Shadow Clone: drag from the button to look; let go to set your shadow at the crosshair." });
 export const GRAVITY_WELL = { pull: 2.4, bossPull: .5, eye: .5, shotTurn: 9 }; // shotTurn (release 367): how hard it bends a hostile shot inside the swirl, per second
 export const STILLPOINT = { slow: .4 };
 

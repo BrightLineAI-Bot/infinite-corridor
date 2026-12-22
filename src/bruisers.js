@@ -12,8 +12,8 @@
 // This module is data, the save record, the spawner and the power: pure, it imports random.ts and croc-burrow.ts (ground classes) only. The moves and runtime are
 // bruiser-moves.ts, the squad brain and the relay bruiser-squad.ts, the game hooks bruiser-hooks.ts, the art bruiser-rig.ts,
 // bruiser-render.ts and close-view-beast-bruiser.ts.
-import { hashSeed } from "./random.js?v=r1360-0760413b76e1";
-import { crocGround } from "./croc-burrow.js?v=r1360-0760413b76e1"; // the world's ground classes (water, lava, the void: none)
+import { hashSeed } from "./random.js?v=r1374-b6fa70864adc";
+import { crocGround } from "./croc-burrow.js?v=r1374-b6fa70864adc"; // the world's ground classes (water, lava, the void: none)
 
 export const SCREEN_KIND = "bruiserScreen", SKULL_KIND = "bruiserSkull", CONE_KIND = "bruiserCone", TURRET_KIND = "bruiserTurret";
 export const BRUISER_KINDS = Object.freeze([SCREEN_KIND, SKULL_KIND, CONE_KIND]);

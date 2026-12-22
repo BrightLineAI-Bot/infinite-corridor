@@ -8,15 +8,15 @@
 // and re-exports AERIAL and RIFT_FLASH. This module never imports game.ts and holds no state: `riftAim`, `riftPress`,
 // `riftAimMark`, `riftFlashAt`, `_riftArm`, `_riftTarget`, `_riftAhead`, `castAction`, `aerialCasts`, `fall` and `glide` stay
 // on the Game. game.ts locals reach it as Game methods: armorBonus (armorGlyphBonus), tesseractHarm.
-import { mireUnder, mirePress } from "./beast-passive-run.js?v=r1360-0760413b76e1"; // Mire Walk (Tim, 2026-12-12)
-import { ACTION_MOTION } from "./action-motion.js?v=r1360-0760413b76e1";
-import { ALT_PASSIVES, makeRoomForSkill, RIFT_AIM, RIFT_AIM_PLAY, aerialChargesNow, aerialStepBlocked, altChosen, riftAimResolve, riftStep, riftStepAimed, riftStepReady, skillDurationScale } from "./constellation.js?v=r1360-0760413b76e1";
-import { APERTURE_SKILLS, skillRank } from "./items.js?v=r1360-0760413b76e1";
-import { CASTABLES, SLOT_ACTIONS, availableCastables, pairingMods, slotLabel, slotTool, slotted, toggleLantern } from "./spell-slots.js?v=r1360-0760413b76e1";
-import { closeViewAimYaw } from "./close-view.js?v=r1360-0760413b76e1";
-import { edgeArm } from "./hit-cast-passives.js?v=r1360-0760413b76e1";
-import { skillGlyphMods } from "./glyphs.js?v=r1360-0760413b76e1";
-import { tileLiftScale } from "./landscape.js?v=r1360-0760413b76e1";
+import { mireUnder, mirePress } from "./beast-passive-run.js?v=r1374-b6fa70864adc"; // Mire Walk (Tim, 2026-12-12)
+import { ACTION_MOTION } from "./action-motion.js?v=r1374-b6fa70864adc";
+import { ALT_PASSIVES, makeRoomForSkill, RIFT_AIM, RIFT_AIM_PLAY, aerialChargesNow, aerialStepBlocked, altChosen, riftAimResolve, riftStep, riftStepAimed, riftStepReady, skillDurationScale } from "./constellation.js?v=r1374-b6fa70864adc";
+import { APERTURE_SKILLS, skillRank } from "./items.js?v=r1374-b6fa70864adc";
+import { CASTABLES, SLOT_ACTIONS, availableCastables, pairingMods, slotLabel, slotTool, slotted, toggleLantern } from "./spell-slots.js?v=r1374-b6fa70864adc";
+import { closeViewAimYaw } from "./close-view.js?v=r1374-b6fa70864adc";
+import { edgeArm } from "./hit-cast-passives.js?v=r1374-b6fa70864adc";
+import { skillGlyphMods } from "./glyphs.js?v=r1374-b6fa70864adc";
+import { tileLiftScale } from "./landscape.js?v=r1374-b6fa70864adc";
 
 export const RIFT_FLASH = .6; // release 519: seconds an instant Rift Step lights its button
 // Aerial Step (moved from game.ts, where the fall code reads it): its two messages.
@@ -32,7 +32,7 @@ export function aerialCast(game) {
 export function armRiftAim(game, now = game.lastUpdateNow || 0) {
   if (game.riftAimArmed()) { const P = game.riftAimPreview(now, true); game.riftAim = null; const ok = P?.ok ? riftStepAimed(game, now, P, P.air) : riftStep(game, now); if (ok) game.riftFlashAt = now; return ok; } // pressed again: the step to the reticle (RIFT_AIM_PLAY), else the plain step along the way you move
   if (!riftStepReady(game)) return false;
-  game.riftAim = { left: RIFT_AIM.window, action: null, held: false, drag: null, preview: null, due: 0 }; game.message = RIFT_AIM.armed; game.riftAimPreview(now, true); return false; // armed, not cast
+  game.riftAim = { left: RIFT_AIM.window, action: null, held: false, drag: null, preview: null, due: 0 }; game.message = game.aimCameraLive?.() ? RIFT_AIM.armedLook : RIFT_AIM.armed; game.riftAimPreview(now, true); return false; // armed, not cast
 }
 // The tap after arming: the point (the feet's point), its drawn height `z` for the ring, and an aimed height `air` (levels: a tap
 // on the sky or a wall face in Close View, closeViewAimPick). True when it took the tap (armed). RIFT_AIM_PLAY: a point past
@@ -52,8 +52,14 @@ export function riftAimPreview(game, now = game.lastUpdateNow || 0, force = fals
   const A = game.riftAim; if (!A) return null;
   if (!force && A.preview && A.due > 0) return A.preview;
   A.due = RIFT_AIM_PLAY.previewEvery;
+  const P = A.preview || (A.preview = { x: 0, y: 0, ok: false, air: null, cv: false });
+  // CLOSE_VIEW_AIM (Tim, 2026-12-22): in Close View the crosshair's ray is the aim, up and down included (a look at the sky or a
+  // wall is a point in the air, a look at a roof or a ledge is that roof or ledge)
+  const L = !A.drag ? game.aimCameraPoint?.(game.riftReach(), RIFT_AIM.levelTiles) : null; // RIFT_AIM.levelTiles: the reach along the aim, up into the sky
+  if (L) { const lx = L.x, ly = L.y, la = Number.isFinite(L.air) ? L.air : null, c = riftAimResolve(game, L, now, la); P.cv = true;
+    if (c.ok) { P.x = c.point.x; P.y = c.point.y; P.ok = true; P.air = c.air; } else { P.x = lx; P.y = ly; P.ok = false; P.air = null; } return P; }
   const p = game.player, d = A.drag || game.riftAimAhead(), m = Math.hypot(d.x, d.y) || 1, share = A.drag ? Math.min(1, m) : 1, reach = game.riftReach() * share;
-  const c = riftAimResolve(game, { x: p.x + .5 + d.x / m * reach, y: p.y + .75 + d.y / m * reach }, now), P = A.preview || (A.preview = { x: 0, y: 0, ok: false, air: null });
+  const c = riftAimResolve(game, { x: p.x + .5 + d.x / m * reach, y: p.y + .75 + d.y / m * reach }, now); P.cv = false;
   if (c.ok) { P.x = c.point.x; P.y = c.point.y; P.ok = true; P.air = c.air; } else { P.x = p.x + .5 + d.x / m * reach; P.y = p.y + .75 + d.y / m * reach; P.ok = false; P.air = null; }
   return P;
 }
@@ -63,7 +69,12 @@ export function riftAimPreview(game, now = game.lastUpdateNow || 0, force = fals
 export function tickRiftAim(game, dt, input, now) {
   const A = game.riftAim; if (!A || !(A.left > 0)) return;
   A.due -= dt;
-  if (A.action && A.held) {
+  if (A.action && A.held && game.aimCameraLive?.()) { // CLOSE_VIEW_AIM: the held button's drag looks round (the crosshair stays put, the view turns under it)
+    if (input?.held?.(A.action) === true) {
+      const g = input.aimDrag?.(A.action);
+      if (g) { if (Number.isFinite(A.lx)) game.aimLook(g.x - A.lx, g.y - A.ly, now); A.lx = g.x; A.ly = g.y; A.looked = Math.hypot(g.x, g.y) >= RIFT_AIM_PLAY.dragDead; } // back on the button: no look (the let-go keeps the aim)
+    } else { A.held = false; if (A.looked) { A.looked = false; const P = game.riftAimPreview(now, true); if (P?.ok) { game.placeRiftAim(P.x, P.y, now, null, P.air); return; } game.riftAimMark = { x: P?.x ?? 0, y: P?.y ?? 0, z: null, ok: false, life: RIFT_AIM.mark, max: RIFT_AIM.mark }; } } // let go after a look: the step along the crosshair (red, and the aim stays, when it cannot go)
+  } else if (A.action && A.held) {
     if (input?.held?.(A.action) === true) {
       const g = input.aimDrag?.(A.action); if (g && A.drag && Math.hypot(g.x, g.y) < RIFT_AIM_PLAY.dragDead) { A.drag = null; A.due = 0; } // dragged back to the button: no drag (the let-go keeps the aim for a tap)
       else if (g && Math.hypot(g.x, g.y) >= RIFT_AIM_PLAY.dragDead) { const w = game.aimDragWorld(g.x, g.y, RIFT_AIM_PLAY.dragPx); if (w) { if (!A.drag) A.drag = { x: 0, y: 0 }; if (Math.abs(A.drag.x - w.x) + Math.abs(A.drag.y - w.y) > .02) A.due = 0; A.drag.x = w.x; A.drag.y = w.y; } }

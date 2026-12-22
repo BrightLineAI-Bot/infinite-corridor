@@ -1,20 +1,20 @@
 // Relic drops on the Game (relic-drops.ts holds the table and the rules). game.ts defeatEnemy calls relicDropOnKill once per
 // rewarded kill, after the kill's other loot; nothing here runs per frame.
-import { RELIC_DROPS, relicDropClass, rollRelicDrop, relicDropDetail } from './relic-drops.js?v=r1360-0760413b76e1';
-import { moonbeamItem } from './moonbeam-find.js?v=r1360-0760413b76e1';
-import { greatbowItem } from './greatbow-find.js?v=r1360-0760413b76e1';
-import { whipItem } from './drivers-whip.js?v=r1360-0760413b76e1';
-import { minesItem } from './plague-mines.js?v=r1360-0760413b76e1';
-import { nunchakuItem } from './tool-nunchaku.js?v=r1360-0760413b76e1';
-import { gourdItem } from './benders-gourd.js?v=r1360-0760413b76e1';
-import { skyHammerItem } from './sky-hammer.js?v=r1360-0760413b76e1';
-import { stormWinderItem } from './storm-winder.js?v=r1360-0760413b76e1';
-import { asceticItem } from './ascetic-headdress.js?v=r1360-0760413b76e1';
-import { sentinelItem } from './sentinel-rig.js?v=r1360-0760413b76e1';
-import { zipItem } from './zipcaster.js?v=r1360-0760413b76e1';
-import { atlasItem } from './atlas-stone.js?v=r1360-0760413b76e1';
-import { cloudItem } from './cloudfront.js?v=r1360-0760413b76e1';
-import { compassItem } from './architects-compass-find.js?v=r1360-0760413b76e1';
+import { RELIC_DROPS, relicDropClass, rollRelicDrop, relicDropDetail } from './relic-drops.js?v=r1374-b6fa70864adc';
+import { moonbeamItem } from './moonbeam-find.js?v=r1374-b6fa70864adc';
+import { greatbowItem } from './greatbow-find.js?v=r1374-b6fa70864adc';
+import { whipItem } from './drivers-whip.js?v=r1374-b6fa70864adc';
+import { minesItem } from './plague-mines.js?v=r1374-b6fa70864adc';
+import { nunchakuItem } from './tool-nunchaku.js?v=r1374-b6fa70864adc';
+import { gourdItem } from './benders-gourd.js?v=r1374-b6fa70864adc';
+import { skyHammerItem } from './sky-hammer.js?v=r1374-b6fa70864adc';
+import { stormWinderItem } from './storm-winder.js?v=r1374-b6fa70864adc';
+import { asceticItem } from './ascetic-headdress.js?v=r1374-b6fa70864adc';
+import { sentinelItem } from './sentinel-rig.js?v=r1374-b6fa70864adc';
+import { zipItem } from './zipcaster.js?v=r1374-b6fa70864adc';
+import { atlasItem } from './atlas-stone.js?v=r1374-b6fa70864adc';
+import { cloudItem } from './cloudfront.js?v=r1374-b6fa70864adc';
+import { compassItem } from './architects-compass-find.js?v=r1374-b6fa70864adc';
 
 // Each droppable piece's maker: the found piece (not a forged copy), keyed by relic-drops.ts RELIC_DROP_FIELDS.
 export const RELIC_DROP_MAKERS = Object.freeze({

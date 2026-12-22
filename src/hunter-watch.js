@@ -5,18 +5,18 @@
 // threads finished, notable places, levels) with the book's mark and writes a moment for each rise, so no game path needs a hook. The
 // tracker (time in this region, the recent road) is the plugin's own state, never saved. Also the Companion page and the Pack's
 // shared-moments row. Never imported by the Proving Ground (tests/hunter-talk.test.ts).
-import { sectionRegion, regionName, REGIONS, REGION_GROUNDS, LANDSCAPE_VERSION } from "./landscape.js?v=r1360-0760413b76e1";
-import { WORLD_BEASTS } from "./world-beasts.js?v=r1360-0760413b76e1";
-import { QUESTS } from "./quests.js?v=r1360-0760413b76e1";
-import { THREADS } from "./threads.js?v=r1360-0760413b76e1";
-import { relicFoundCount } from "./relic-hunter.js?v=r1360-0760413b76e1";
-import { HUNTER_MOMENTS, hunterBook, recordMoment, closeCallStep } from "./hunter-moments.js?v=r1360-0760413b76e1";
-import { buildSpiderMemory } from "./hunter-memory.js?v=r1360-0760413b76e1";
-import { bondOf, moodInfo } from "./hunter-talk.js?v=r1360-0760413b76e1";
-import { LORE_PACK_VERSION } from "./hunter-lore.js?v=r1360-0760413b76e1";
-import { talkLinkRows } from "./hunter-link.js?v=r1360-0760413b76e1"; // phase 2: the key, the model and "Test connection" (no network unless pressed)
-import { openHunterChat } from "./hunter-chat.js?v=r1360-0760413b76e1"; // phase 3: the Talk panel (memory first; the star charts only when pressed)
-import { voiceRows } from "./hunter-voice.js?v=r1360-0760413b76e1"; // the voice: Spider voice, the device voice, pitch, rate and "Hear it" (no key needed)
+import { sectionRegion, regionName, REGIONS, REGION_GROUNDS, LANDSCAPE_VERSION } from "./landscape.js?v=r1374-b6fa70864adc";
+import { WORLD_BEASTS } from "./world-beasts.js?v=r1374-b6fa70864adc";
+import { QUESTS } from "./quests.js?v=r1374-b6fa70864adc";
+import { THREADS } from "./threads.js?v=r1374-b6fa70864adc";
+import { relicFoundCount } from "./relic-hunter.js?v=r1374-b6fa70864adc";
+import { HUNTER_MOMENTS, hunterBook, recordMoment, closeCallStep } from "./hunter-moments.js?v=r1374-b6fa70864adc";
+import { buildSpiderMemory } from "./hunter-memory.js?v=r1374-b6fa70864adc";
+import { bondOf, moodInfo } from "./hunter-talk.js?v=r1374-b6fa70864adc";
+import { LORE_PACK_VERSION } from "./hunter-lore.js?v=r1374-b6fa70864adc";
+import { talkLinkRows } from "./hunter-link.js?v=r1374-b6fa70864adc"; // phase 2: the key, the model and "Test connection" (no network unless pressed)
+import { openHunterChat } from "./hunter-chat.js?v=r1374-b6fa70864adc"; // phase 3: the Talk panel (memory first; the star charts only when pressed)
+import { voiceRows } from "./hunter-voice.js?v=r1374-b6fa70864adc"; // the voice: Spider voice, the device voice, pitch, rate and "Hear it" (no key needed)
 
 const plain = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const whole = (v) => { const n = Number(v); return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0; };

@@ -7,15 +7,15 @@
 //
 // A labyrinth is one closed building on the overworld with one door. Inside it is a maze of chambers, each an area of its own,
 // joined by doors (the same level) and ladders (up to a loft, down to a cellar or a subcellar). The chambers are:
-//   hall    rooms split by inner walls (great-buildings.js?v=r1360-0760413b76e1's floor plan)
+//   hall    rooms split by inner walls (great-buildings.js?v=r1374-b6fa70864adc's floor plan)
 //   court   an open-air hedge maze: outside, but still inside the labyrinth
 //   cellar  a stone maze under the ground (two levels down is a subcellar)
 //   gaps    a gallery of platforms over a drop: jump the one-tile gaps; fall and you land in a cellar somewhere else
 // The chambers form a tree, so there is one way through. The vault is the chamber farthest from the door, the one real end,
 // with the labyrinth's guardian, its treasure and a door that lets you out at the front. Dead ends sometimes hold a cache.
 // Everything is a hash of the seed and the section (`atlas.labVersion`, sections first seen from this release).
-import { hashSeed, rng, byHash } from "./random.js?v=r1360-0760413b76e1";
-import { BUILDINGS, layFloor, layFloorV3, layFloorV4, addInteriorTerrain, farthest, guardianBeside } from "./great-buildings.js?v=r1360-0760413b76e1";
+import { hashSeed, rng, byHash } from "./random.js?v=r1374-b6fa70864adc";
+import { BUILDINGS, layFloor, layFloorV3, layFloorV4, addInteriorTerrain, farthest, guardianBeside } from "./great-buildings.js?v=r1374-b6fa70864adc";
 
 export const LABYRINTHS = {
   version: 4, // 4: styles rolled evenly (styleWeights), room mazes ~r2 (the vault by style, told at the door; keys); sections pinned to 3 keep their region's style and ~r1
@@ -45,7 +45,7 @@ export const LABYRINTHS = {
     hive: { name: "Hive Labyrinth", hall: "Brood Hall", court: "Spore Garden", cellar: "Burrow", subcellar: "Deep Burrow", gaps: "Rift Gallery", vault: "Queen's Chamber" },
     // The Shell-Labyrinth (turtle-shell.ts): the maze inside a slain Mountain Turtle's shell. Never rolled on the overworld. Its
     // rooms are laid out as the Old Keep's (`building`); Tim (2026-11-04): "let's use the clockwork dungeon theme, and the mosaic
-    // dungeon theme": each chamber is dressed in one of the two by its kind (`themes`, underlands.js?v=r1360-0760413b76e1's Brass Engine and Mosaic
+    // dungeon theme": each chamber is dressed in one of the two by its kind (`themes`, underlands.js?v=r1374-b6fa70864adc's Brass Engine and Mosaic
     // Sanctum tiles, see SHELL_THEMES): the halls and galleries are clockwork, the courts, undercrofts and the vault mosaic.
     shell: { name: "The Shell-Labyrinth", hall: "Gear Hall", court: "Mosaic Court", cellar: "Mosaic Undercroft", subcellar: "Deep Undercroft", gaps: "Gallery of Gears", vault: "Heart of the Shell", building: "keep",
       themes: { hall: "clockwork", gaps: "clockwork", court: "mosaic", cellar: "mosaic", vault: "mosaic" } },
@@ -399,7 +399,7 @@ export const ROOM_MAZES = {
   guards: { share: .4, max: 6, roofMax: 3 }, // of a floor's rooms, guarded (one each), at most
   deadCache: .3, lookoutCache: .6, caches: 4, // a dead-end room's cache; a dead-end floor's; at most this many
   props: .3, // share of a room's edge tiles (never in line with a doorway) that hold a prop
-  // Room themes (a floor and a prop; `u`: drawn from underlands.js?v=r1360-0760413b76e1's tiles; `q`: a 2x2 motif) by level: the undercroft, the roof,
+  // Room themes (a floor and a prop; `u`: drawn from underlands.js?v=r1374-b6fa70864adc's tiles; `q`: a 2x2 motif) by level: the undercroft, the roof,
   // and the floors between by style.
   themes: {
     keep: [{ name: "Crypt", floor: "ossuary", prop: "sarcophagus", u: 1 }, { name: "Chapel", floor: "templeMosaic", prop: "templePillar", u: 1, q: 1 }, { name: "Solar", floor: "carpetFloor" },
@@ -773,8 +773,97 @@ export function labFogStore(map, history) {
 export const labFogValid = (v) => typeof v === "string" && v.length <= LAB_FOG.maxChars && FOG_RE.test(v);
 export function ensureLabFog(save) {
   const D = save?.consequences?.dungeons; if (!D || typeof D !== "object") return save;
-  for (const h of Object.values(D)) if (h && typeof h === "object" && "labFog" in h && !labFogValid(h.labFog)) delete h.labFog;
+  for (const h of Object.values(D)) { if (!h || typeof h !== "object") continue;
+    if ("labFog" in h && !labFogValid(h.labFog)) delete h.labFog;
+    if ("labWalk" in h && !labWalkValid(h.labWalk)) delete h.labWalk; // LAB_WALK, below
+    if ("labWalkSaid" in h && !(Number.isInteger(h.labWalkSaid) && h.labWalkSaid > 0 && h.labWalkSaid < 2 ** 31)) delete h.labWalkSaid; }
   return save;
+}
+
+// ------------------------------------------------------------------------------------------------ a walked maze gives way
+// Tim (2026-12-22): "I can't cut through the walls or tunnel through the walls, even though I've explored the whole room... if
+// you've been on every square or the majority of squares, you should be able to start tunnelling through. It should be a
+// threshold: if you haven't explored it, you can't tunnel; once you've explored it, you can." DIG_GATES (digging.ts) lets a
+// tunnel in an interior break through only onto floor walked this visit, and the walked record was the map's alone: a reload,
+// a death or a walk to the next chamber and back blanked it, so a chamber walked end to end refused again. In a labyrinth
+// (its chambers, the Shell-Labyrinth's, and the room mazes' floors) the walked record is now kept on the chamber's history
+// (`labWalk`, the fog's own "<W>x<H>:<bits>" form), and once `share` of a unit's floor is walked the walked rule lifts there:
+// a tunnel may break through onto any of its floor. The unit is the chamber (each chamber of a corridor labyrinth is a room
+// of the maze, a map of its own); on a room maze's floor it is the room the tunnel opens into (or the whole floor, once that
+// is walked), and a corridor or doorway between rooms counts with its whole floor. Only that one rule lifts. Still protected: the outer wall (and the map's edge),
+// doors, ladders and anything standing on a block, sealed gates, rock that opens onto floor not reachable on foot (a room
+// maze's barriers and the ground they cut off, a barred door's far side, whatever a key or a gate keeps), the barrier bands
+// themselves (`barriers`), the dig's reach (DIG.reach), and every rule outside labyrinths (the Pentagon, castles, great
+// buildings and compounds keep DIG_GATES as it was). Counted floor: open tiles not a hole, lava, hazard or dug tunnel, so a
+// chamber's total never changes between visits. The counts are kept per map (a WeakMap, bounded by the map's size) and
+// updated in place as the walked marks are set; no generation changes.
+export const LAB_WALK = {
+  version: 1,
+  share: .75, // of a unit's counted floor walked, and its walls give to a shovel
+  maxChars: 1024, // a stored record longer than this is dropped (normalised on load)
+  barriers: true, // a room maze's barrier bands never open by this rule
+  messages: {
+    refused: "The maze holds: {pct}% walked. Walk more of it ({need}%) to break through.",
+    refusedRoom: "The {room} holds: {pct}% walked. Walk more of it ({need}%) to break through.",
+    reached: "You have walked this maze ({need}%): its walls will give to a shovel now. The outer wall, doors and sealed ways still hold.",
+    reachedRoom: "You have walked the {room} ({need}%): its walls will give to a shovel now.",
+  },
+};
+export const labWalkOn = (map) => labFogOn(map);
+export const labWalkValid = (v) => typeof v === "string" && v.length <= LAB_WALK.maxChars && FOG_RE.test(v);
+const fill = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => String(o[k] ?? ""));
+const counted = (t) => !!t && !t.blocked && !t.hole && !t.environment && !t.tunnel && t.kind !== "lava" && t.kind !== "void" && t.kind !== "sealedGate";
+const walkMemo = new WeakMap();
+// The counts of a labyrinth map: unit 0 is the whole map; on a room maze's floor, unit i + 1 is its room i. `unit` a byte a tile
+// (0 for floor outside every room, 255 not counted), `total` and `done` per unit.
+// `recount`: count again from `walked` (a new walked record for a map already counted).
+export function labWalkOf(map, walked = null, recount = false) {
+  if (recount && map) walkMemo.delete(map);
+  let F = map ? walkMemo.get(map) : null; if (F) return F;
+  if (!labWalkOn(map)) return null;
+  const W = map.width, H = map.height || Math.floor(map.tiles.length / W), rooms = Array.isArray(map.building?.rooms) ? map.building.rooms.slice(0, 254) : [];
+  const unit = new Uint8Array(W * H).fill(255), total = new Int32Array(rooms.length + 1), done = new Int32Array(rooms.length + 1), band = new Uint8Array(W);
+  if (LAB_WALK.barriers) for (const b of map.building?.barriers || []) for (let x = Math.max(0, b.x0); x <= Math.min(W - 1, b.x1); x++) band[x] = 1;
+  for (let k = 0; k < W * H; k++) if (counted(map.tiles[k])) unit[k] = 0;
+  rooms.forEach((q, i) => { for (let y = Math.max(0, q.y0); y <= Math.min(H - 1, q.y1); y++) for (let x = Math.max(0, q.x0); x <= Math.min(W - 1, q.x1); x++) if (unit[y * W + x] !== 255) unit[y * W + x] = i + 1; });
+  for (let k = 0; k < W * H; k++) { const u = unit[k]; if (u === 255) continue; total[0]++; if (u) total[u]++; if (walked?.[k]) { done[0]++; if (u) done[u]++; } }
+  F = { W, H, unit, total, done, band, rooms, dirty: false };
+  walkMemo.set(map, F); return F;
+}
+const reachedUnit = (F, u) => F.total[u] > 0 && F.done[u] >= LAB_WALK.share * F.total[u];
+const scratch = new Uint8Array(49); // the marks round a tile before markWalked writes them (radius ≤ 3; no allocation a step)
+// Marks round tile (x, y) with `mark` (digging.ts markWalked, passed in), and counts each counted tile newly walked. Returns a
+// bit mask of the units that reached `share` by this step (bit u for unit u), 0 when none did; sets F.dirty when any grew.
+export function labWalkMark(map, walked, x, y, mark, radius = 1) {
+  const F = labWalkOf(map, walked); if (!F || !walked) { mark(walked, map, x, y); return 0; }
+  const { W, H, unit, done } = F, r = Math.min(3, radius), cx = Math.round(x), cy = Math.round(y); let i = 0;
+  for (let yy = cy - r; yy <= cy + r; yy++) for (let xx = cx - r; xx <= cx + r; xx++, i++) scratch[i] = xx >= 0 && yy >= 0 && xx < W && yy < H ? walked[yy * W + xx] : 1;
+  mark(walked, map, x, y); let crossed = 0; i = 0;
+  for (let yy = cy - r; yy <= cy + r; yy++) for (let xx = cx - r; xx <= cx + r; xx++, i++) {
+    if (scratch[i] || !(xx >= 0 && yy >= 0 && xx < W && yy < H)) continue; const k = yy * W + xx, u = unit[k]; if (!walked[k]) continue;
+    F.dirty = true; if (u === 255) continue; const was0 = reachedUnit(F, 0); done[0]++; if (!was0 && reachedUnit(F, 0)) crossed |= 1;
+    if (u) { const was = reachedUnit(F, u); done[u]++; if (!was && reachedUnit(F, u) && u < 31) crossed |= 1 << u; } }
+  return crossed;
+}
+// Which unit a floor tile counts in: its room's, or (outside every room) the whole map's.
+const unitAt = (F, k) => (F.unit[k] === 255 || F.unit[k] === 0 ? 0 : F.unit[k]);
+// Has the walked rule lifted for floor tile (x, y)? (digging.ts planDig's `explored`.) Never inside a barrier band.
+export function labWalkOpen(map, x, y) {
+  const F = walkMemo.get(map); if (!F || x < 0 || y < 0 || x >= F.W || y >= F.H || F.band[x]) return false;
+  return reachedUnit(F, 0) || reachedUnit(F, unitAt(F, y * F.W + x)); // the whole floor walked opens every room on it too
+}
+// How much of the unit holding (x, y) is walked: { pct, need, room } (room: its name, on a room maze's floor).
+export function labWalkProgress(map, x, y) {
+  const F = walkMemo.get(map); if (!F) return null; const k = x >= 0 && y >= 0 && x < F.W && y < F.H ? y * F.W + x : -1, u = k < 0 ? 0 : unitAt(F, k);
+  return { pct: F.total[u] ? Math.floor(100 * F.done[u] / F.total[u]) : 0, need: Math.round(LAB_WALK.share * 100), room: u ? String(F.rooms[u - 1]?.name || "room").toLowerCase() : null, unit: u };
+}
+export function labWalkRefusal(map, x, y) { const p = labWalkProgress(map, x, y); if (!p) return null; return fill(p.room ? LAB_WALK.messages.refusedRoom : LAB_WALK.messages.refused, p); }
+export function labWalkReachedLine(map, u) { const F = walkMemo.get(map); if (!F) return null; const room = u ? String(F.rooms[u - 1]?.name || "room").toLowerCase() : null; return fill(room ? LAB_WALK.messages.reachedRoom : LAB_WALK.messages.reached, { room, need: Math.round(LAB_WALK.share * 100) }); }
+// Restore a chamber's walked record into `walked` (a byte a tile), and store it on the history once it has grown.
+export const labWalkLoad = (map, history, walked) => { if (labWalkOn(map) && history?.labWalk) decodeLabFog(history.labWalk, map.width, map.height || Math.floor(map.tiles.length / map.width), walked); return walked; };
+export function labWalkStore(map, history, walked) {
+  const F = walkMemo.get(map); if (!F || !F.dirty || !history || !walked) return false;
+  const s = encodeLabFog(walked, F.W, F.H); if (s.length <= LAB_WALK.maxChars) history.labWalk = s; F.dirty = false; return true;
 }
 
 // ------------------------------------------------------------------------------------------------ sight lines

@@ -6,9 +6,9 @@
 // "infinite tier 3 and beyond... after you've unlocked the second gate with the listener... take the submersible on land";
 // "whenever you have unlocked the... fourth or fifth gate... a drone" (2026-12-21: "six listener kills get you the drone": from the fourth Gate reached). Gates are the Gate's climbs (far-array.ts; release 704:
 // the Gate at tier g climbs after g more Listener kills, so the second Gate opens on the third kill). Pure rules; boats.ts, diving.ts and game.ts ask these.
-import { apertureTier } from "./world.js?v=r1360-0760413b76e1";
-import { listenerKills } from "./stages.js?v=r1360-0760413b76e1";
-import { ROBOT_GATE } from "./crater-gate.js?v=r1360-0760413b76e1"; // the robot's gate, shared with the Canyon craters and Shale's quest (2026-11-30)
+import { apertureTier } from "./world.js?v=r1374-b6fa70864adc";
+import { listenerKills } from "./stages.js?v=r1374-b6fa70864adc";
+import { ROBOT_GATE } from "./crater-gate.js?v=r1374-b6fa70864adc"; // the robot's gate, shared with the Canyon craters and Shale's quest (2026-11-30)
 
 export const VEHICLE_GATES = { diveTier: 12, subTier: 12, underwaterTier: 13, mechTier: ROBOT_GATE.tier, mechGates: ROBOT_GATE.gates, droneGates: 3 }; // Gates opened (far-array.ts: the Gate at tier g climbs after g more Listener kills)
 const TIER_NAMES = { 12: "Infinite II", 13: "Infinite III" };
@@ -224,7 +224,7 @@ export function ensureDroneLiftRuntime(save) {
 // `roofed` / `roofHeadroom` (2026-11-12, with roof decks): inside a shack, hut or district house (world.ts structureOccupancy) the
 // booster will not start ("roofed" says why); a lift carried in through a doorway rises no more than `roofHeadroom` of a level over
 // the floor there, under the walls' reach, so it can neither pass through the roof nor out over the walls (game.ts droneRoofCap).
-export const DRONE_LIFT = { thrust: 30, rise: 4, max: 5, gravity: 14, burn: 1, roofHeadroom: .75, roofed: "A roof is over you: the drone needs open sky to lift you.", engage: "The drone grips your shoulders and its booster roars. Hold Jump to climb, feather it to hold, let go to fall.", empty: "The booster sputters out of lift!", none: "The drone has no lift left: land and let it recharge." };
+export const DRONE_LIFT = { thrust: 30, rise: 4, max: 5, gravity: 14, burn: 1, roofHeadroom: .75, catchClimb: 2 /* game.droneCatchFall: a caught fall may climb this many levels over the catch (Tim, 2026-12-22) */, holdCatch: true /* Jump held into a fall arrests it */, safeDescent: 1.5 /* levels a second: a caught lift let go is lowered at most this fast while fuel lasts (touchdown v²/2g = 0.08 of a level: free) */, descentBurn: .5 /* fuel a second while lowering */, roofed: "A roof is over you: the drone needs open sky to lift you.", engage: "The drone grips your shoulders and its booster roars. Hold Jump to climb, feather it to hold, let go to fall.", empty: "The booster sputters out of lift!", none: "The drone has no lift left: land and let it recharge." };
 // The drone fizzle (Tim, 2026-11-04: "If you try to fly the drone across some area of the Pentagon that would break the whole map, the
 // drone just isn't able to fly there. You can start flying there, but your drone will explode or fizzle out, noticeably, so you
 // know: something is wrong with the Corridor here; the rules are different here. Then you fall and die. The drone works wherever
