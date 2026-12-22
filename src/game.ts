@@ -406,7 +406,13 @@ export const GLIDE = { minDrop: 4, sink: 1.5, speed: 4.6, steer: 3.2, skim: .35,
 // crown (TREE_GLIDE.home). Once such a fall has come down `clear` levels without landing it has passed every platform a missed
 // transition could land on (perches hang two or three levels under the branch above; four levels kill), and with the glider it
 // becomes the closed freefall as before (treeFreefall), at its height and speed. A closed freefall saved before this resumes as it was.
-export const TREE_FALL = { on: true, openAbove: 1, clear: 3 };
+// `robot` (Tim, 2026-12-22, his phone at r1357, in the robot on a great tree in the Standard View: "there's no physics, it's just
+// instant death. Not even a chance to do the glider"): the robot fell by the old instant rule (FALL's open world is on foot), so a
+// step off a branch, or a jump or boost that ended over the gap, landed in the same frame from the branch's height: from a limb
+// 15 levels up, death with no airtime, no glider and no branch below. On a section with a great tree the robot now falls under
+// FALL too (game.robotTreeFall), and its tree falls are the ones above: the branch below catches it, Jump opens the glider, a death
+// wakes it on the crown. Elsewhere (cliffs, roofs, skyways, chasms) the robot keeps the instant rule.
+export const TREE_FALL = { on: true, openAbove: 1, clear: 3, robot: true };
 // The great tree's crown as its own level (Tim, 2026-11-22: "the top of the tree is not accessible... until you've passed through a series of
 // steps... the top must be kept separate from the bottom"). `levels`: the landscape record a rite's tree on flat ground is given
 // (riteTreeLevels) and `wood` the ground its tiles are drawn as (every other great tree's is the jungle's). The gate and the hold are
@@ -5258,7 +5264,11 @@ export class Game {
   // interior heightfield, or a dungeon laid on landscape terrain); only the flat floors (nothing to fall from) and the underwater
   // scenes (the diver sinks and swims) keep no fall. One model, one rule set: no place-specific exceptions.
   fallArea() { return (this.area === "overworld" && !!this.map?.landscape) || (this.area === "dungeon" && fallFloor(this.map)); }
-  fallApplies() { return this.fallArea() && !this.mechUp?.() && !this.mountRide?.() && !aboard(this.save); }
+  fallApplies() { return this.fallArea() && !this.mechStill() && !this.mountRide?.() && !aboard(this.save); }
+  // TREE_FALL.robot: the robot falls under FALL on a section with a great tree. mechStill: the robot is up and keeps the instant
+  // fall rule (and no glider) here. Read only; a few property reads.
+  robotTreeFall() { return TREE_FALL.robot === true && this.area === "overworld" && (!!this.map?.canopy || this.fall?.tree === true); } // a tree fall carried over a section seam still falls
+  mechStill() { return !!this.mechUp?.() && !this.robotTreeFall(); }
   // FALL: begin (or carry on) a fall at height z with vertical speed vz, its damage counted from `from`; `scale` is the drawn scale
   // of the ground it left (a great tree's levels are drawn taller). The jump, sky hop and roof hop it may end are settled by the caller.
   // Coyote time (CLOSE_VIEW_FEEL.jump.coyoteMs, Close View only): closeViewFeel sets `closeViewCoyoteMs` for the one step it steers
@@ -5687,12 +5697,12 @@ export class Game {
     // FALL: a step that arrives in the air over its footing falls from there (a step taken while falling stepped out of it, above).
     // Arriving at the footing, it lands now.
     if (this.fallApplies() && fromLevel - footing.level > FALL.minDrop) {
-      if (this.save.glider && !this.glide && !was && drop >= GLIDE.minDrop && !this.mechUp() && this.treeLaunch(now)) { this.setRoofDeck(null); this.glide = { z: fromLevel, vx: 0, vy: 0, vz: 0, open: false, fallFrom: from, told: false, tree: true }; this.glideHome = this.treeGlideHome(fromLevel); this.message = GLIDE.falling; return 0; }
+      if (this.save.glider && !this.glide && !was && drop >= GLIDE.minDrop && !this.mechStill() && this.treeLaunch(now)) { this.setRoofDeck(null); this.glide = { z: fromLevel, vx: 0, vy: 0, vz: 0, open: false, fallFrom: from, told: false, tree: true }; this.glideHome = this.treeGlideHome(fromLevel); this.message = GLIDE.falling; return 0; }
       this.jumpUntil = Math.min(this.jumpUntil || 0, now); this.beginFall(fromLevel, was ? was.vz : 0, from, was ? was.scale : 1); return 0;
     }
     this.fall = null;
     if (!(drop > 1)) return 0;
-    if (this.save.glider && !this.glide && drop >= GLIDE.minDrop && this.area === "overworld" && !this.mechUp() && this.treeLaunch(now)) { this.setRoofDeck(null); this.glide = { z: fromLevel, vx: 0, vy: 0, open: false, fallFrom: fromLevel, told: false, tree: true }; this.glideHome = this.treeGlideHome(fromLevel); this.message = GLIDE.falling; return 0; }
+    if (this.save.glider && !this.glide && drop >= GLIDE.minDrop && this.area === "overworld" && !this.mechStill() && this.treeLaunch(now)) { this.setRoofDeck(null); this.glide = { z: fromLevel, vx: 0, vy: 0, open: false, fallFrom: fromLevel, told: false, tree: true }; this.glideHome = this.treeGlideHome(fromLevel); this.message = GLIDE.falling; return 0; }
     const hurt = fallDamage(drop, this.save.maxHp);
     if (hurt === Infinity) { p.hp = 0; this._fatalFallPending = true; this.message = `The Wayfarer falls ${Math.round(drop * 10) / 10} levels.`; return hurt; }
     if (hurt > 0) { p.hp = Math.max(1, p.hp - hurt); p.invulnerableUntil = Math.max(p.invulnerableUntil || 0, now + 400); this.message = `A hard landing: ${Math.round(drop * 10) / 10} levels down.`; }
@@ -7373,15 +7383,15 @@ export class Game {
   treeLaunch(now) { const at = Number(this.lastCrownAt); return this.area === "overworld" && at > 0 && now - at < CANOPY_FALL_MS; }
   // TREE_FALL: a fall just begun off a great tree (treeLaunch) is marked `tree` (saved with it). With the glider found and a drop of
   // GLIDE.minDrop or more to the ground beneath, Jump then opens the glider and a death on landing wakes you on the crown
-  // (TREE_GLIDE.home), as the closed freefall did. Not off the drone's own lift, the robot, or Aerial Step's held air.
+  // (TREE_GLIDE.home), as the closed freefall did. Not off the drone's own lift, Aerial Step's held air, or the robot where it keeps the instant rule (mechStill).
   markTreeFall(from, drop, now) {
-    const f = this.fall; if (!TREE_FALL.on || !f || this.area !== "overworld" || !this.treeLaunch(now) || this.liftDrop || this.mechUp()) return;
+    const f = this.fall; if (!TREE_FALL.on || !f || this.area !== "overworld" || !this.treeLaunch(now) || this.liftDrop || this.mechStill()) return;
     f.tree = true; if (this.save.glider && drop >= GLIDE.minDrop && !this.aerialActive()) { this.glideHome = this.treeGlideHome(from); this.message = GLIDE.falling; }
   }  // TREE_FALL.clear: a fall off a great tree that has come down `clear` levels without landing has passed every platform a missed
   // hop or step could land on (a perch hangs two or three levels under the branch above, and four levels kill), so with the glider
   // found it becomes the closed freefall (Jump opens the glider; GLIDE.falling), at its height and speed, keeping the motion it had.
   treeFreefall(f, ground, vx, vy) {
-    if (!TREE_FALL.on || f.tree !== true || !this.save.glider || this.glide || this.area !== "overworld" || this.mechUp() || this.aerialActive() || this.droneLift) return;
+    if (!TREE_FALL.on || f.tree !== true || !this.save.glider || this.glide || this.area !== "overworld" || this.mechStill() || this.aerialActive() || this.droneLift) return;
     if (f.from - f.z < TREE_FALL.clear || f.from - ground < GLIDE.minDrop) return;
     const c = GLIDE.dropSpeed, cap = (v) => Number.isFinite(v) ? Math.max(-c, Math.min(c, v)) : 0;
     this.glide = { z: f.z, vx: cap(vx), vy: cap(vy), vz: Math.max(-GLIDE.drop, Math.min(0, Number(f.vz) || 0)), open: false, fallFrom: f.from, told: false, tree: true }; this.fall = null; this.message = GLIDE.falling;
@@ -14036,7 +14046,7 @@ export class Game {
       // FALL: falling, Jump catches you with the drone's booster (when it is up; its fuel and rules as from a jump). A catch ends the
       // fall: its damage then counts afresh from where you were caught. The glider catches nothing (Tim, 2026-11-13: great trees only).
       // TREE_FALL: in a fall off a great tree, with the glider found, Jump opens it (as the closed freefall's Jump did), high enough over the ground below.
-      else if (fall && !coyote && fall.tree === true && TREE_FALL.on && this.save.glider && this.area === "overworld" && !this.mechUp() && !(now < this.jumpUntil) && !this.aerialHeld() && fall.z - below >= TREE_FALL.openAbove) { this.glide = { z: fall.z, vx: 0, vy: 0, open: true, told: false, tree: true }; if (!this.glideHome) this.glideHome = this.treeGlideHome(fall.from); this.fall = null; this.fallLanded = null; this.message = GLIDE.open; }
+      else if (fall && !coyote && fall.tree === true && TREE_FALL.on && this.save.glider && this.area === "overworld" && !this.mechStill() && !(now < this.jumpUntil) && !this.aerialHeld() && fall.z - below >= TREE_FALL.openAbove) { this.glide = { z: fall.z, vx: 0, vy: 0, open: true, told: false, tree: true }; if (!this.glideHome) this.glideHome = this.treeGlideHome(fall.from); this.fall = null; this.fallLanded = null; this.message = GLIDE.open; }
       else if (fall && !coyote && !(now < this.jumpUntil) && !this.aerialHeld()) { // AERIAL: on held air Jump is a jump (below)
         const called = !this.droneUp() && !this.droneLift && this.droneCallable() && this.save.mech.fuel > 0 && this.droneRoofCap(fall.z) == null; if (called) { this.save.mech.active = true; this.droneAt = null; } // FALL_RESCUE.callDrone: Jump calls a docked drone up to catch
         if (this.droneLiftAllowed() && this.droneUp() && !this.droneLift) { const m = this.save.mech; if (!(m.fuel > 0)) this.message = DRONE_LIFT.none; else if (this.droneRoofCap(fall.z) != null) this.message = DRONE_LIFT.roofed; else { this.droneLift = { base: Math.max(below, Math.floor(fall.z + 1e-6) - DRONE_LIFT.max), z: fall.z, vz: 0, cap: fall.z }; this.mechSpent = false; this.fall = null; this.jumpUntil = now + 140; this.skyAir = Math.floor(fall.z + 1e-6); this.liftDrop = false; this.message = called ? FALL_RESCUE.callDrone : FALL.catchDrone; if (called) this.sync(); } }
