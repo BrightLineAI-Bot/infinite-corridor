@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — jump and fall physics everywhere
+## Release 1365 — jump and fall physics everywhere
 
 Tim (2026-12-22): "There should be physics everywhere, like there should be the same jump and fall physics in every location... the fall physics isn't working." Audited headlessly (each place walked off and jumped off, on foot, in the robot, with the drone up and mounted): on foot and with the drone every landscape edge and every indoor floor with height already fell under FALL. What did not: the robot everywhere but a great tree (release 926's instant rule, lifted only on trees by 1361), a mount everywhere (`fallApplies` was on foot only), a skyway's floating discs (release 587: their own `skyLevel` layer, left by an instant drop on foot too, on sections with no landscape, where `fallArea` was false), and a jump out over a chasm under a ledge (killed the frame the box crossed the rim, because `intoAir` was off while jumping, where a walk off the same rim fell first).
 
