@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — the drone settles only when its fuel covers the descent
+## Release 1374 — the drone settles only when its fuel covers the descent
 
 **CODE:** `droneLiftStep` (src/game.ts): the `settle` condition gains `m.fuel >= (L.z - ground) / DRONE_LIFT.safeDescent * DRONE_LIFT.descentBurn`. Found by the pre-publish review of r1373: from a catch at 11+ levels with a full tank (lower with less fuel) the capped 1.5 levels/s descent ran out of fuel part way down and she free-fell the rest, where r1372 and live let her drop and brake near the ground. Test: tests/drone-safe-descent.test.ts (a 13-level catch with 1 and 2 fuel, let go and braked near the ground, lands alive; fails without the change).
 
