@@ -373,7 +373,7 @@ export function tickConstellation(game, dt, now) {
 // where the Wayfarer stands (`longStepRise` more with Long Step), on ground or a roof they can stand on, with no wall and no
 // forbidden air (vehicle-gates.ts droneForbiddenAt) on the way (at most `samples` points tested). An invalid point is refused
 // without a cast (the target ring shows red for `mark` seconds). Every Rift Step, aimed or not, falls by the ordinary rule.
-export const RIFT_AIM = { rise: 2, longStepRise: 1, window: 4, samples: 40, mark: .7, hold: .3, armed: "Rift Step: tap where to step, or drag from the button (tap Rift Step to step to the mark)." }; // RIFT_AIM_PLAY (2026-12-02): the mark is the reticle
+export const RIFT_AIM = { rise: 2, longStepRise: 1, window: 4, samples: 40, mark: .7, hold: .3, armed: "Rift Step: tap where to step, or drag from the button (tap Rift Step to step to the mark).", armedLook: "Rift Step: drag from the button to look, let go to step to the crosshair (or tap Rift Step, or tap where to step)." }; // RIFT_AIM_PLAY (2026-12-02): the mark is the reticle
 // The charges, rank and glyph mods of a step about to be taken, or null (with the message why).
 function riftReady(game) {
   const s = game.save, st = s.magicSkills, rank = skillRank(s, "rift-step");

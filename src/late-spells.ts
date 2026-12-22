@@ -38,7 +38,7 @@ export function cloneEchoes(loadout, host) {
 // is held, a drag from it points where the shadow travels (`dragPx` CSS px is the full distance; under `dragDead` px is no drag);
 // a hold of `hold` seconds or more with no drag arms the tap for `window` seconds (the release-365 tap, unreachable since 417):
 // the next tap on the world sets the clone there, up to placeRange away, in either view, with a reticle on it.
-export const CLONE_AIM = Object.freeze({ dragPx: 90, dragDead: 14, hold: .3, window: 4, armed: "Shadow Clone: tap where to set your shadow (cast again to step into it)." });
+export const CLONE_AIM = Object.freeze({ dragPx: 90, dragDead: 14, hold: .3, window: 4, armed: "Shadow Clone: tap where to set your shadow (cast again to step into it).", look: "Shadow Clone: drag from the button to look; let go to set your shadow at the crosshair." });
 export const GRAVITY_WELL = { pull: 2.4, bossPull: .5, eye: .5, shotTurn: 9 }; // shotTurn (release 367): how hard it bends a hostile shot inside the swirl, per second
 export const STILLPOINT = { slow: .4 };
 

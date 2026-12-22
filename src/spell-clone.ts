@@ -89,8 +89,18 @@ export function cloneAimArmed(game, now = game.lastUpdateNow || 0) { return !!ga
 export function cloneAimPoint(game) { const c = game.shadowClone; if (!c) return null; const P = game._cloneAimAt || (game._cloneAimAt = { x: 0, y: 0, range: SHADOW_CLONE.placeRange }); P.x = game.player.x + c.ox + .5; P.y = game.player.y + c.oy + .75; P.range = SHADOW_CLONE.placeRange; return P; }
 // CLONE_AIM: while the button that cast the clone is held, a drag from it points where the shadow travels (any direction; its
 // length, of CLONE_AIM.dragPx, is the share of the full distance it goes).
-export function steerCloneCharge(game, input) {
-  const c = game.shadowClone?.charging; if (!c) return; const g = input?.aimDrag?.(c.action); if (!g || Math.hypot(g.x, g.y) < CLONE_AIM.dragDead) return;
+// CLOSE_VIEW_AIM (Tim, 2026-12-22: "the aiming mode for the shadow clone"): in Close View, once the button has been held
+// CLONE_AIM.hold seconds the hold is the aim mode: the crosshair's ray is where the shadow travels (at most SHADOW_CLONE.distance,
+// at least `near`), the drag from the held button looks round, and letting go sets it there. A quick tap still sets it beside you.
+export function steerCloneCharge(game, input, now = game.lastUpdateNow || 0) {
+  const c = game.shadowClone?.charging; if (!c) return;
+  if (game.aimCameraLive?.()) {
+    const g = input?.aimDrag?.(c.action); if (g) { if (Number.isFinite(c.lx)) game.aimLook(g.x - c.lx, g.y - c.ly, now); c.lx = g.x; c.ly = g.y; }
+    if (!c.look && (now - c.start) / 1000 < CLONE_AIM.hold) return;
+    const P = game.aimCameraPoint(SHADOW_CLONE.distance); if (!P) return; const p = game.player, dx = P.x - (p.x + .5), dy = P.y - (p.y + .75), m = Math.hypot(dx, dy);
+    if (!c.look) { c.look = true; c.aimed = true; game.message = CLONE_AIM.look; } if (m > 1e-6) { c.dir.x = dx / m; c.dir.y = dy / m; } c.cap = Math.min(SHADOW_CLONE.distance, m); return; // c.dir: the charge's own record (castShadowClone), turned in place
+  }
+  const g = input?.aimDrag?.(c.action); if (!g || Math.hypot(g.x, g.y) < CLONE_AIM.dragDead) return;
   const w = game.aimDragWorld(g.x, g.y, CLONE_AIM.dragPx); if (!w) return; const m = Math.hypot(w.x, w.y) || 1; c.dir = { x: w.x / m, y: w.y / m }; c.cap = Math.min(1, m) * SHADOW_CLONE.distance; c.aimed = true;
 }
 // Release 387: from the clone's place, the way to the locked target (null with none).
