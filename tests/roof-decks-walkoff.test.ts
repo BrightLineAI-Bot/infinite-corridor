@@ -112,7 +112,7 @@ test('the deck sweep over seeds ROOF and DECKS: no wedges, and every fall is the
       if (g.roofDeck) continue; left++; // the way was barred (a higher roof, the map's edge): still up there, nothing to check
       const drop = d.level - elevationAt(g.map, W, p.x, p.y), want = drop > 1 ? fallDamage(drop, g.save.maxHp) : 0;
       if (p.hp <= 0) { if (want !== Infinity) bad.push(`${d.id} ${dx},${dy}: died of a ${drop}-level drop`); continue; }
-      if (p.hp !== g.save.maxHp - want) bad.push(`${d.id} ${dx},${dy}: hp ${p.hp}, drop ${drop}`);
+      if (p.hp < g.save.maxHp - want || p.hp > g.save.maxHp) bad.push(`${d.id} ${dx},${dy}: hp ${p.hp}, drop ${drop}`); // FALL_MODES.terrace (review of 1365): a terrace touched on the way down splits the drop, so never more than its table
       const x0 = p.x, y0 = p.y; let moved = 0; for (const [ex, ey] of DIRS) { drive.walk(ex, ey, 600); moved = Math.max(moved, Math.hypot(p.x - x0, p.y - y0)); }
       if (moved < .3 || !footprintOpen(g.map, W, x0, y0, true)) { wedged++; bad.push(`${d.id} ${dx},${dy} wedged at ${x0},${y0}`); }
     }
