@@ -7639,7 +7639,9 @@ export class Game {
     const deck = this.area === "overworld" && this.decksApply() ? roofDeckAt(this.map, p.x + .5, p.y + .75) : null; // roof decks: a roof the lift is over (and high enough to be over the walls) is its ground
     const ground = Math.max(elevationAt(this.map, mapWidth(this.map, this.area), p.x, p.y), deck && deck.level <= Math.floor(L.z + 1e-6) + 1 ? deck.level : -Infinity), cap = this.towerDroneCap(), stall = L.z > cap + 1e-9 /* tall towers: a fall caught over the cap gets no lift until it sinks to it */, top = Math.min(L.base + D.max, this.interiorLiftCeiling(), this.droneRoofCap(L.z) ?? Infinity, Number.isFinite(L.cap) ? L.cap : Infinity, stall ? Infinity : cap), thrust = held && !stall && !this.mechSpent && m.fuel > 0;
     if (thrust) { m.fuel = Math.max(0, m.fuel - D.burn * dt); this.mechBoosting = true; if (m.fuel <= 0) { this.mechSpent = true; this.message = D.empty; } }
-    L.vz = Math.min(D.rise, L.vz + ((thrust ? D.thrust : 0) - D.gravity) * dt); L.z += L.vz * dt;
+    const settle = !thrust && Number.isFinite(L.caught) && !this.mechSpent && m.fuel > 0 && D.safeDescent > 0; // DRONE_LIFT.safeDescent: a caught lift let go is lowered, not dropped, while fuel lasts
+    if (settle) { m.fuel = Math.max(0, m.fuel - D.descentBurn * dt); if (m.fuel <= 0) { this.mechSpent = true; this.message = D.empty; } }
+    L.vz = Math.min(D.rise, L.vz + ((thrust ? D.thrust : 0) - D.gravity) * dt); if (settle) L.vz = Math.max(-D.safeDescent, L.vz); L.z += L.vz * dt;
     if (L.z >= top) { L.z = top; if (thrust || interiorTerrain(this.map)) L.vz = Math.min(0, L.vz); } // the top: it hovers there while Jump is held
     if (L.z <= ground) { if (L.vz < 0 && !thrust) { this.endDroneLift(now, ground); return; } L.z = ground; L.vz = Math.max(0, L.vz); }
     this.jumpUntil = Math.max(this.jumpUntil || 0, now + 140); this.skyAir = this.area === "dungeon" ? L.z : Math.floor(L.z + 1e-6);
@@ -7650,11 +7652,14 @@ export class Game {
   // costs is counted from where the drone lets go (endDroneLift, or the lift's own fall under gravity to the ground).
   droneCatchFall(fall, below, now) {
     const z = fall.z, climb = Math.max(0, Number(DRONE_LIFT.catchClimb) || 0);
-    this.droneLift = { base: Math.max(below, Math.floor(z + 1e-6) - DRONE_LIFT.max + climb), z, vz: 0, cap: z + climb }; this.mechSpent = false; this.fall = null; this.fallLanded = null; this.jumpUntil = now + 140; this.skyAir = Math.floor(z + 1e-6); this.liftDrop = false;
+    this.droneLift = { base: Math.max(below, Math.floor(z + 1e-6) - DRONE_LIFT.max + climb), z, vz: 0, cap: z + climb, caught: z /* the catch height (saved with the lift): safeDescent and the charge's ceiling (endDroneLift) */ }; this.mechSpent = false; this.fall = null; this.fallLanded = null; this.jumpUntil = now + 140; this.skyAir = Math.floor(z + 1e-6); this.liftDrop = false;
   }
   endDroneLift(now, ground = null) {
     const L = this.droneLift; this.droneLift = null; if (!L) return;
-    const g = ground ?? elevationAt(this.map, mapWidth(this.map, this.area), this.player.x, this.player.y), v = Math.min(0, L.vz), drop = v * v / (2 * DRONE_LIFT.gravity) + Math.max(0, L.z - g);
+    const g = ground ?? elevationAt(this.map, mapWidth(this.map, this.area), this.player.x, this.player.y), v = Math.min(0, L.vz), drop0 = v * v / (2 * DRONE_LIFT.gravity) + Math.max(0, L.z - g);
+    // DRONE_LIFT.safeDescent (pre-publish review of 1372): a lift that began as a catch is never charged from over the catch height, so a fall the
+    // drone caught never ends worse than it would have without the drone (a climb over the catch whose fuel runs out comes down as from the catch).
+    const drop = Number.isFinite(L.caught) ? Math.min(drop0, Math.max(0, L.caught - g)) : drop0;
     // FALL: a lift that ends in the air (the drone stowed, or fizzled) is a real fall from where it was, at the speed it had; its damage
     // counts from the same height as before (the ground plus the whole levels of v²/2g and the height left), so nothing is cheaper.
     if (this.fallApplies() && L.z - g > FALL.minDrop) { this.jumpUntil = Math.min(this.jumpUntil || 0, now); this.skyAir = null; this.liftDrop = true; this.beginFall(L.z, v, g + Math.floor(drop + 1e-6)); return; }
