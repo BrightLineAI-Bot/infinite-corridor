@@ -232,3 +232,47 @@ function stepBackSweep(hz: number) {
 test('a step down a level on the canopy, and a corner clipped across a lower cell, then turned back after 0 to 10 frames: no fall, harm or death (30 and 60 Hz)', () => {
   for (const hz of [30, 60]) { const r = stepBackSweep(hz); assert.ok(r.steps >= 60, `${r.steps} down-steps at ${hz} Hz`); assert.ok(r.diag >= 4, `${r.diag} corner clips at ${hz} Hz`); assert.deepEqual(r.bad.slice(0, 6), [], `${r.bad.length} bad at ${hz} Hz`); }
 });
+
+// Final review of 1390: (1) the ground under a deck reached her up there (REV-Z 112,14: a cell over mireWater rotted her); (2) a
+// fall begun on the layer lost its `canopy` mark across a save; (3) a castle's quarter laid over a tree left its layer behind
+// (B2 104,2: cells over castleWall); (4) the standard view's HUD named the ground's level up on the canopy.
+import { MIRE } from '../src/water-traversal.ts';
+import { hudLevelOf } from '../src/renderer.ts';
+test('no ground under the layer reaches her: murk, water, lava and hazards, on every such cell of 120 trees', () => {
+  let checked = 0;
+  for (const { seed, x, y } of layered()) { const g0 = loadAt(seed, x, y), X = roofDeckIndex(g0.map);
+    for (const d of X.decks) if (d.canopy) for (const i of d.cells) { const t = g0.map.tiles[i]; if (!(MIRE.rotKinds.includes(t.kind) || /water|lava|mire|bog|pool|tide|abyss|canyon/i.test(String(t.kind)))) continue;
+      const g = loadAt(seed, x, y); g.player.x = i % W; g.player.y = Math.floor(i / W) - .25; g.setRoofDeck(roofDeckIndex(g.map).byId.get(d.id)); const rot0 = Number(g.save.rot || 0), dr = drive(g);
+      dr.go(0, 0, HZ * 3); checked++;
+      assert.equal(g.player.hp, g.save.maxHp, `${seed} ${x},${y} (${i % W},${Math.floor(i / W)}) over ${t.kind}`); assert.equal(Number(g.save.rot || 0), rot0, 'no rot'); assert.equal(!!g.swimming, false); assert.ok(g.standingDeck(), 'still up'); assert.equal(g.onCanopyLayer(), true); }
+  }
+  assert.ok(checked >= 5, `${checked} cells over ground that hurts`);
+  const g = loadAt('REV-Z', 112, 14), i = 2 * W + 17, d = roofDeckIndex(g.map).decks.find((q: any) => q.canopy && q.cells.includes(i)); if (d) { g.player.x = 17; g.player.y = 1.75; g.setRoofDeck(d); drive(g).go(0, 0, HZ * 45); assert.ok(g.player.hp > 0 && (g.save.worldFlags.deaths || 0) === 0, 'standing still over the bog for 45 s'); }
+});
+
+test('no layer cell over a blocked tile, a structure or a building on 120 trees and on B2 104,2 (a castle quarter over the tree)', () => {
+  const all = [...layered(), { seed: 'B2', x: 104, y: 2 }];
+  for (const { seed, x, y } of all) { const m = loadAt(seed, x, y).map; if (m.canopyDecks) assert.ok(m.canopy, `${seed} ${x},${y}: no layer without its tree`);
+    for (const d of m.canopyDecks || []) for (const i of d.cells) { const t = m.tiles[i]; assert.ok(!t.blocked && !t.structure && !t.buildingId && t.kind !== 'canopyTrunk', `${seed} ${x},${y}: (${i % W},${Math.floor(i / W)}) over ${t.kind}`); } }
+});
+
+test('a fall off the deck saved 3 frames in keeps its canopy mark, and turning back after the reload lands on the deck', () => {
+  const { seed, x, y } = trees()[0], g = loadAt(seed, x, y), c = g.map.canopy, X = roofDeckIndex(g.map), lv = new Map<number, any>(); for (const d of X.decks) if (d.canopy) for (const i of d.cells) lv.set(i, d);
+  // a step down a level whose lower cell has open air beyond it: off its far edge, then back
+  let found: any = null; for (const [i, d] of lv) for (const [dx, dy] of N4b) { const j = i + dy * W + dx, e = lv.get(j); if (!e || Math.abs(i % W - j % W) > 1 || e.level !== d.level) continue; const k = j + dy * W + dx, t = g.map.tiles[k]; if (!lv.has(k) && t && !t.canopy && !t.blocked && !(t.elev > 0) && !lv.has(k + dy * W + dx) && Math.abs(j % W - k % W) <= 1) { found = { j, e, dx, dy }; break; } if (found) break; }
+  assert.ok(found, 'an open edge');
+  g.player.x = found.j % W; g.player.y = Math.floor(found.j / W) - .25; g.setRoofDeck(found.e); const d = drive(g); d.go(0, 0, 2);
+  for (let q = 0; q < HZ * 2 && !g.fall; q++) d.go(found.dx, found.dy); assert.ok(g.fall, 'off the edge'); assert.equal(g.fall.canopy, true); d.go(found.dx * .1, found.dy * .1, 3);
+  const snap = JSON.parse(JSON.stringify(g.exportSnapshot(d.now()))); assert.equal(snap.session.playerRuntime.fall.canopy, true, 'saved');
+  const r: any = new Game(migrateSave(snap), 20000); r.enemies = []; assert.equal(r.fall?.canopy, true, 'restored');
+  let t = 20000; for (let q = 0; q < HZ; q++) { r.enemies = []; r.update(1 / HZ, { state: { x: -found.dx, y: -found.dy }, consume: () => false, held: () => false }, t += 1000 / HZ); }
+  for (let q = 0; q < HZ; q++) { r.enemies = []; r.update(1 / HZ, idle, t += 1000 / HZ); }
+  assert.ok(r.player.hp > 0 && (r.save.worldFlags.deaths || 0) === 0, 'alive'); assert.ok(r.standingDeck(), 'back on the deck');
+  void c;
+});
+
+test('the standard view\'s HUD names the level stood at up on the canopy', () => {
+  const { seed, x, y } = trees()[0], g = loadAt(seed, x, y), e = crownEdge(g); g.player.x = e.x; g.player.y = e.y - .25; g.setRoofDeck(e.deck); drive(g).go(0, 0, 2);
+  assert.equal(hudLevelOf(g, W), e.deck.level); assert.ok(hudLevelOf(g, W) > 0);
+  g.setRoofDeck(null); const ground = g.map.tiles.find((t: any) => !t.canopy && !t.blocked && !(t.elev > 0)); g.player.x = ground.x; g.player.y = ground.y - .25; assert.equal(hudLevelOf(g, W), 0);
+});
