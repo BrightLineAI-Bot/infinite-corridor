@@ -628,7 +628,7 @@ export const GREAT_TREE_DRESS = f({
   // toward a free tip; a collar of bark where it meets the trunk. `maxVerts` a section, by tier.
   // the canopy layer (trees.ts TREES_V23): each deck cell a slab of leaf and bark `slab` thick, its top at the deck's level (the
   // footing: outdoorRoofZ), faces where it ends or steps, and leaf masses hanging under its open edges (one in `fringe` edges by tier)
-  layer: f({ slab: .45, fringe: f({ low: 3, balanced: 2, full: 1 }), r: .62, h: 1.2, maxVerts: f({ low: 18000, balanced: 26000, full: 38000 }),
+  layer: f({ slab: .45, fringe: f({ low: 3, balanced: 2, full: 1 }), r: .62, h: 1.2, underFoot: 2.2, minHang: .35, /* underFoot: an upper floor's hanging leaves keep `headroom` over a floor below within this many tiles (shorter, else none under minHang) */ maxVerts: f({ low: 18000, balanced: 26000, full: 38000 }),
     // a limb of the network (trees.ts TREES_V24): its bough `hw` each side of the path and `depth` deep under a bark `lip`, round in
     // `ring` (across, down) by tier; leaf tufts under a share of its open sides, a worn way `worn` wide along its top, moss hanging
     limb: f({ hw: .5, worn: .2, depth: .66, lip: .1, taper: .55, tipNarrow: .3, root: 1.2, pad: .62, seg: f({ low: 1, balanced: 2, full: 3 }),
@@ -642,13 +642,16 @@ export const GREAT_TREE_DRESS = f({
     support: f({ count: f({ low: 3, balanced: 6, full: 9 }), r: .2, gap: 3, drop: 1.2, fall: 1.5 }), // gap: trees.ts TREES_V25.tiers.gap
     // an upper floor's top (shares of moss, bark and litter, the rest leaf), the flat leaves overhanging each open edge (`rag` by tier), the odd nest
     floor: f({ moss: .3, bark: .2, litter: .2, tops: f({ moss: f([.24, .38, .16]), litter: f([.36, .3, .17]) }), rag: f({ low: 1, balanced: 2, full: 3 }), nest: .04 }) }),
+  // a grove (trees.ts TREES_V26), its trees, limbs and one canopy layer drawn within `maxVerts` by tier: a companion tree dressed within `share` of a tree's own, the layer leaving every tree its own, and the deck edges' leaf masses `fringe` fewer in turn
+  grove: f({ maxVerts: f({ low: 30000, balanced: 44000, full: 58000 }), share: .5, fringe: 2 }),
   limbs: f({ seg: f({ low: 2, balanced: 3, full: 4 }), hw: .5, depth: f([.72, .36]), maxVerts: f({ low: 9000, balanced: 13000, full: 17000 }), collar: f({ r: .6, h: .9 }) }),
 });
 const DRESS = { quality: "balanced" }; // the tier the dressing is built at (close-view.ts sets it from the presentation's tier)
 export function outdoorTreeDressQuality(q) { const v = GREAT_TREE_DRESS.tiers[q] ? q : "balanced"; DRESS.quality = v; return v; }
-const dressTrees = (map) => { const c = map?.canopy; if (!c || !(Number(c.top) > 0)) return []; const list = Array.isArray(c.trees) && c.trees.length ? c.trees : [c]; return list.filter((t) => t && Number(t.size) > 0 && Number(t.top) > 0).slice(0, GREAT_TREE_DRESS.maxTrees); };
+const dressTrees = (map) => { const c = map?.canopy; if (!c || !(Number(c.top) > 0)) return []; const list0 = Array.isArray(c.trees) && c.trees.length ? c.trees : [c], list = list0.some((t) => t?.grove) ? [...list0.filter((t) => !t?.grove), ...list0.filter((t) => t?.grove)] : list0; return list.filter((t) => t && Number(t.size) > 0 && Number(t.top) > 0).slice(0, GREAT_TREE_DRESS.maxTrees); }; // a grove's companions (trees.ts TREES_V26) after the climbed tree, so the budget dresses it first
+const isGrove = (map) => Array.isArray(map?.canopy?.trees) && map.canopy.trees.some((t) => t?.grove);
 // The most vertices the section's great trees may take (0: none).
-export function greatTreeDressBound(map) { const n = dressTrees(map).length, Q = DRESS.quality; return n ? n * GREAT_TREE_DRESS.maxVerts[Q] + GREAT_TREE_DRESS.limbs.maxVerts[Q] + (Array.isArray(map.canopyDecks) && map.canopyDecks.length ? GREAT_TREE_DRESS.layer.maxVerts[Q] : 0) : 0; }
+export function greatTreeDressBound(map) { const n = dressTrees(map).length, Q = DRESS.quality, all = n ? n * GREAT_TREE_DRESS.maxVerts[Q] + GREAT_TREE_DRESS.limbs.maxVerts[Q] + (Array.isArray(map.canopyDecks) && map.canopyDecks.length ? GREAT_TREE_DRESS.layer.maxVerts[Q] : 0) : 0; return isGrove(map) ? Math.min(all, GREAT_TREE_DRESS.grove.maxVerts[Q]) : all; } // a grove (TREES_V26) is budgeted as a whole
 // The canopy layer's cells by tile index: their level (NaN: none). Pure; one pass over the decks.
 export function canopyLayerLevels(map, tier = 0) { const w = Math.max(1, Number(map?.width) || 32), n = (map?.tiles || []).length, lv = new Float32Array(n).fill(NaN); // tier: TREES_V25's upper floors (a deck's `tier`; 0 the crown deck and its network)
   for (const d of Array.isArray(map?.canopyDecks) ? map.canopyDecks : []) if ((Number(d?.tier) || 0) === tier) for (const i of d?.cells || []) if (Number.isInteger(i) && i >= 0 && i < n && Number.isFinite(Number(d.level))) lv[i] = Number(d.level); return lv; }
@@ -657,9 +660,9 @@ export const canopyTierCount = (map) => (Array.isArray(map?.canopyDecks) ? map.c
 // The limb cells of a canopy layer's network (trees.ts TREES_V24: map.canopyPaths of kind limb, fork, loop and rejoin, their first
 // cell the one they leave from unless the run goes on after a break (`cont`), a loop's last the one it joins): tile index -> { a, b }, the directions the path leaves the cell by
 // (null at an end). Only cells still in the layer (`layer`: canopyLayerLevels). Pure; one pass over the paths.
-export const CANOPY_LIMB_KINDS = Object.freeze(["limb", "fork", "loop", "rejoin", "stair"]); // stair: TREES_V25's way up to a tier
+export const CANOPY_LIMB_KINDS = Object.freeze(["limb", "fork", "loop", "rejoin", "stair", "bridge"]); // stair: TREES_V25's way up to a tier; bridge: TREES_V26's bough between a grove's crowns (its first and last cells the decks it joins, as a loop's)
 export function canopyLimbCells(map, layer = canopyLayerLevels(map), tier = 0) { const w = Math.max(1, Number(map?.width) || 32), out = new Map();
-  for (const p of Array.isArray(map?.canopyPaths) ? map.canopyPaths : []) { if (!CANOPY_LIMB_KINDS.includes(p?.kind) || !Array.isArray(p.cells) || (Number(p.tier) || 0) !== tier) continue; const C = p.cells, last = p.kind === "loop" ? C.length - 2 : C.length - 1;
+  for (const p of Array.isArray(map?.canopyPaths) ? map.canopyPaths : []) { if (!CANOPY_LIMB_KINDS.includes(p?.kind) || !Array.isArray(p.cells) || (Number(p.tier) || 0) !== tier) continue; const C = p.cells, last = p.kind === "loop" || p.kind === "bridge" ? C.length - 2 : C.length - 1;
     const dir = (i, j) => { if (!Number.isInteger(j)) return null; const dx = j % w - i % w, dy = Math.floor(j / w) - Math.floor(i / w); return Math.abs(dx) + Math.abs(dy) === 1 ? [dx, dy] : null; };
     for (let k = p.cont ? 0 : 1; k <= last; k++) { const i = C[k]; if (!Number.isInteger(i) || !Number.isFinite(layer[i]) || out.has(i)) continue; out.set(i, { a: dir(i, C[k - 1]), b: dir(i, C[k + 1]) }); } }
   return out; }
@@ -681,7 +684,7 @@ export function canopyLimbSurface(map, tier = 0) { // tier: TREES_V25's floors, 
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const i of C) { x0 = Math.min(x0, i % w); y0 = Math.min(y0, Math.floor(i / w)); x1 = Math.max(x1, i % w + 1); y1 = Math.max(y1, Math.floor(i / w) + 1); }
     let whole = true; for (let y = y0; y < y1 && whole; y++) for (let x = x0; x < x1; x++) if (layer[y * w + x] !== L || platformCells.has(y * w + x)) { whole = false; break; }
     if (!whole) continue; platforms.push({ x0, y0, x1, y1, level: L }); for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) platformCells.add(y * w + x); }
-  P.forEach((p, k) => { if (!CANOPY_LIMB_KINDS.includes(p?.kind) || !Array.isArray(p.cells)) return; const C = p.cells, last = p.kind === "loop" ? C.length - 2 : C.length - 1;
+  P.forEach((p, k) => { if (!CANOPY_LIMB_KINDS.includes(p?.kind) || !Array.isArray(p.cells)) return; const C = p.cells, last = p.kind === "loop" || p.kind === "bridge" ? C.length - 2 : C.length - 1;
     for (let q = p.cont ? 0 : 1; q <= last; q++) { const i = C[q]; if (Number.isInteger(i) && Number.isFinite(layer[i]) && !platformCells.has(i) && !limbs.has(i)) limbs.set(i, k); } });
   const adj = (a, b) => Number.isInteger(a) && Number.isInteger(b) && Math.abs(a % w - b % w) + Math.abs(Math.floor(a / w) - Math.floor(b / w)) === 1;
   const nbr = new Map(); for (const i of limbs.keys()) nbr.set(i, new Set());
@@ -743,6 +746,8 @@ function greatTreeDress(V, n0, map, relief, bound) {
   const clear = (x0, y0, x1, y1, z0, z1, skip = null) => { for (let y = Math.floor(y0); y <= Math.floor(y1); y++) for (let x = Math.floor(x0); x <= Math.floor(x1); x++) { const t = tileAt(x, y);
     if (x >= 0 && y >= 0 && x < w && y < h) for (const Lv of layers) if (Number.isFinite(Lv[y * w + x])) { const zl = Lv[y * w + x] * K; if (z1 > zl - D.layer.slab - .05 && z0 < zl + D.headroom) return false; } // the canopy layer's air and slab, every tier
     if (!t?.canopy || t.blocked || t === skip) continue; const zt = walkZ(t, x, y); if (z1 > zt - .25 && z0 < zt + D.headroom) return false; } return true; };
+  // the highest walked top of a lower tier than `tier` within `layer.underFoot` tiles of (px, py), or -Infinity
+  const belowTop = (px, py, tier) => { const U = D.layer.underFoot; let top = -Infinity; for (let y = Math.floor(py - U); y <= Math.floor(py + U); y++) for (let x = Math.floor(px - U); x <= Math.floor(px + U); x++) { if (x < 0 || y < 0 || x >= w || y >= h || Math.hypot(x + .5 - px, y + .5 - py) > U + .71) continue; for (let t = 0; t < tier; t++) { const L = layers[t][y * w + x]; if (Number.isFinite(L)) top = Math.max(top, L * K); } } return top; };
   let n = n0; const P = [0, 0, 0];
   const blob = (cx, cy, cz, r, hh, sides, col, top, mat, seed) => { // a faceted leaf mass: its foot at cz, `hh` tall
     const ring = (k, z, ph) => { const out = []; for (let i = 0; i < sides; i++) { const a = ph + i / sides * 6.2832, j = .82 + .3 * outdoorHash(seed, i, 71 + k); out.push([cx + Math.cos(a) * r * k * j, cy + Math.sin(a) * r * k * j, z]); } return out; };
@@ -760,7 +765,7 @@ function greatTreeDress(V, n0, map, relief, bound) {
   // rounded bark body tapering to its free tips, knuckles where limbs fork and collars where they leave a deck or meet wood
   const layerStart = n;
   for (let tier = 0; tier < layers.length; tier++) { const layer = layers[tier]; // the crown deck's tier, then TREES_V25's upper floors
-  { const Ly = D.layer, start = layerStart, cap = Ly.maxVerts[DRESS.quality] - 200, every = Ly.fringe[DRESS.quality], look = TREES.looks[(Number(map.canopy?.trees?.at?.(-1)?.look ?? map.canopy?.look) || 0) % TREES.looks.length], barkD = hex01(look.bark[1]), barkL = hex01(look.bark[0]), leaf = look.leaf.map(hex01), deckC = [.24, .4, .17].map((v, k) => v * .75 + leaf[0][k] * .25);
+  { const Ly = D.layer, start = layerStart, cap = Math.min(Ly.maxVerts[DRESS.quality], isGrove(map) ? bound - (layerStart - n0) - dressTrees(map).reduce((k, t) => k + D.maxVerts[DRESS.quality] * (t.grove ? D.grove.share : 1), 0) : Infinity) - 200, /* a grove: room kept for every tree's own dressing */ every = Ly.fringe[DRESS.quality] + (isGrove(map) ? D.grove.fringe : 0), look = TREES.looks[(Number(map.canopy?.trees?.at?.(-1)?.look ?? map.canopy?.look) || 0) % TREES.looks.length], barkD = hex01(look.bark[1]), barkL = hex01(look.bark[0]), leaf = look.leaf.map(hex01), deckC = [.24, .4, .17].map((v, k) => v * .75 + leaf[0][k] * .25);
     const LB = Ly.limb, SF = canopyLimbSurface(map, tier), own = SF.limbs, platCells = SF.platformCells, body = LB.body[DRESS.quality], wornC = barkL.map((v) => Math.min(1, v * 1.3 + .06)), limbTop = barkL.map((v, k) => Math.min(1, v * .8 + deckC[k] * .35)), weave = barkL.map((v, k) => Math.min(1, v * .95 + deckC[k] * .2));
     const levelAt = (X, Y) => X >= 0 && Y >= 0 && X < w && Y < h ? layer[Y * w + X] : NaN;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, L0 = layer[i]; if (!Number.isFinite(L0) || own.has(i) || platCells.has(i)) continue; const z = L0 * K, tint = .9 + .2 * outdoorHash(x, y, 77), FL = Ly.floor, pick = outdoorHash(x, y, 141), base = tier > 0 ? (pick < FL.moss ? FL.tops.moss : pick < FL.moss + FL.bark ? barkL.map((v) => v * .9) : pick < FL.moss + FL.bark + FL.litter ? FL.tops.litter : deckC) : deckC, top = base.map((v) => Math.min(1, v * tint));
@@ -772,7 +777,8 @@ function greatTreeDress(V, n0, map, relief, bound) {
         if (Ln === L0 || (Number.isFinite(Ln) && (own.has(j) || platCells.has(j)) && Math.abs(Ln - L0) <= 1)) continue; const lo = Number.isFinite(Ln) && Ln < L0 ? Math.max(zb, Ln * K) : zb; if (Number.isFinite(Ln) && Ln > L0) continue; // the higher side draws the step; the network meets it in its own mesh
         centre(x + .5, y + .5, (z + lo) / 2); n = pushQuad(V, n, [x + ax, y + ay, lo], [x + bx, y + by, lo], [x + bx, y + by, z], [x + ax, y + ay, z], barkL, 5);
         if (!Number.isFinite(Ln) && (tier > 0 || edges++ % every === 0) && n - start < cap) { const px = x + .5 + dx * .55, py = y + .5 + dy * .55, r = Ly.r * (.85 + .3 * outdoorHash(x, y, 79)), hh = Ly.h * (.8 + .4 * outdoorHash(x, y, 81));
-          if (clear(px - .2, py - .2, px + .2, py + .2, zb - .06 - hh, zb - .06)) blob(px, py, zb - .06 - hh, r, hh, 5, leaf[(x + y) % 3], leaf[3], 4, x * 53 + y);
+          { let hz = hh; if (tier > 0) { const lowTop = belowTop(px, py, tier); if (Number.isFinite(lowTop)) hz = Math.min(hh, zb - .06 - lowTop - D.headroom); } // an upper floor's (TREES_V25): shortened to keep `headroom` over any floor below within `underFoot` tiles (Tim's sheet review, round 3: they hung beside her, walling the walk in under the floor)
+            if (hz >= Ly.minHang && clear(px - .2, py - .2, px + .2, py + .2, zb - .06 - hz, zb - .06)) blob(px, py, zb - .06 - hz, r, hz, 5, leaf[(x + y) % 3], leaf[3], 4, x * 53 + y); }
           if (tier > 0) for (let q = 0; q < Ly.floor.rag[DRESS.quality] && n - start < cap; q++) { const u = (q + .5) / Ly.floor.rag[DRESS.quality] - .5, sx = x + .5 + dx * (.5 + .12 * outdoorHash(x, y, 150 + q)) + dy * u, sy = y + .5 + dy * (.5 + .12 * outdoorHash(x, y, 160 + q)) - dx * u; flat(sx, sy, z - .03 - .05 * outdoorHash(x, y, 170 + q), .24 + .1 * outdoorHash(x, y, 180 + q), 6, leaf[(x + y + q) % 3], x * 7 + y * 13 + q); } } } // an upper floor's ragged leaf edge
       if (tier > 0 && outdoorHash(x, y, 190) < Ly.floor.nest && n - start < cap) { const S = D.nest, nx = x + .5, ny = y + .5, nz = z, ring = (r, zz) => { const o = []; for (let a = 0; a < 8; a++) o.push([nx + Math.cos(a * .785) * r, ny + Math.sin(a * .785) * r, zz]); return o; }, A = ring(S.r, nz), B = ring(S.r * 1.12, nz + S.h);
         centre(nx, ny, nz + S.h * .4); for (let a = 0; a < 8; a++) n = pushQuad(V, n, A[a], A[(a + 1) % 8], B[(a + 1) % 8], B[a], S.twig, 5); for (let e = 0; e < 3; e++) bead(nx + (e - 1) * .1, ny + (e === 1 ? .08 : -.04), nz + .1, .065, .09, S.egg, 7); } } // the odd nest on a floor
@@ -810,7 +816,7 @@ function greatTreeDress(V, n0, map, relief, bound) {
       for (const [px, py, pz, r, hh] of run.knots) if (n - start < cap && clear(px - r * .5, py - r * .5, px + r * .5, py + r * .5, pz - hh, pz - .1)) blob(px, py, pz - hh - LB.lip, r, hh, 6, barkD, barkL, 5, Math.round(px * 13 + py * 7));
       // leaf tufts under its open sides, moss hanging under its body
       for (const i of run.cells) { if (n - start >= cap) break; const x = i % w, y = Math.floor(i / w), zc = S(i, x + .5, y + .5);
-        for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) { if (Number.isFinite(levelAt(x + dx, y + dy)) || outdoorHash(x, y, 85 + dx * 3 + dy) >= LB.tufts[DRESS.quality] || n - start >= cap) continue; const px = x + .5 + dx * .5, py = y + .5 + dy * .5, hh = .5 + .3 * outdoorHash(x, y, 87); if (clear(px - .15, py - .15, px + .15, py + .15, zc - LB.lip - hh, zc - LB.lip - .02)) blob(px, py, zc - LB.lip - hh - .02, .34, hh, 5, leaf[(x + y) % 3], leaf[3], 4, x * 61 + y); }
+        for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) { if (Number.isFinite(levelAt(x + dx, y + dy)) || outdoorHash(x, y, 85 + dx * 3 + dy) >= LB.tufts[DRESS.quality] || n - start >= cap) continue; const px = x + .5 + dx * .5, py = y + .5 + dy * .5, hh = .5 + .3 * outdoorHash(x, y, 87); if ((tier === 0 || !(zc - LB.lip - hh < belowTop(px, py, tier) + D.headroom)) && clear(px - .15, py - .15, px + .15, py + .15, zc - LB.lip - hh, zc - LB.lip - .02)) blob(px, py, zc - LB.lip - hh - .02, .34, hh, 5, leaf[(x + y) % 3], leaf[3], 4, x * 61 + y); }
         if (hung++ % LB.hang.every === 0 && outdoorHash(x, y, 89) < Q.hang && n - start < cap) { const hl = LB.hang.len[0] + (LB.hang.len[1] - LB.hang.len[0]) * outdoorHash(x, y, 91), sx = x + .5 + (outdoorHash(x, y, 93) - .5) * .4, sy = y + .5 + (outdoorHash(x, y, 95) - .5) * .4, zb = zc - LB.lip - LB.depth * .8;
           if (clear(sx - .1, sy - .1, sx + .1, sy + .1, zb - hl, zb)) strand(sx, sy, zb, hl, D.hang.w, leaf[2]); } }
       // where the run turns, a pad under the bend so the cell's middle and its inner corner are walked top too
@@ -825,7 +831,7 @@ function greatTreeDress(V, n0, map, relief, bound) {
         n = limbSolid(V, n, x, y, zf, mx, my, zb, SP.r, SP.r * 1.1, barkD); n = limbSolid(V, n, mx, my, zb, px, py, Math.min(zb - SP.fall, tz - 1), SP.r * 1.1, SP.r * 1.4, barkL); made++; } } }
   }
   for (const tr of dressTrees(map)) {
-    const start = n, cap = start + D.maxVerts[DRESS.quality] - 220, room = () => n < cap && n - n0 < bound - 220; // every element is under 220 vertices
+    const start = n, cap = start + D.maxVerts[DRESS.quality] * (tr.grove ? D.grove.share : 1) - 220, room = () => n < cap && n - n0 < bound - 220; // every element is under 220 vertices
     const x0 = Number(tr.x0), y0 = Number(tr.y0), N = Number(tr.size), x1 = x0 + N, y1 = y0 + N, seed = x0 * 131 + y0 * 977 + N, top = relief ? zOf(x0 + N / 2, y0 + N / 2) : Number(tr.top) * K;
     if (!(top > 1)) continue;
     const look = TREES.looks[(Number(tr.look) || 0) % TREES.looks.length], barkL = hex01(look.bark[0]), barkD = hex01(look.bark[1]), leaf = look.leaf.map(hex01), leafHi = leaf[3].map((v) => Math.min(1, v * 1.08));

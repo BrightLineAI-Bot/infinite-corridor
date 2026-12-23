@@ -201,6 +201,34 @@ export const TREES_V25 = {
     // never more than `share` of the crown deck under it (Tim's sheet review: "a huge flat green blanket"), with `openings` holes in it
     pads: { count: [3, 5], radius: [1.5, 2.6], spread: [.25, .8] }, share: .35, openings: [1, 3] },
 };
+// Connected canopies (Tim, 2026-12-23: "we're supposed to have trees with multiple canopies... multiple trees connected"; round 3 of
+// six). Tree generator version 26, on ground first seen at landscape version 42, and on a Rite tree raised or woken from now on. A
+// `share` of the great-tree sections (hashed) grow a grove: besides the climbed tree, `trees` companion trees stand in the same section
+// (a grove lives within one section: its trees, decks and bridges are laid with the section and need nothing from a neighbour), their
+// trunks `trunk` square on open ground a tile clear of any wood, their centres `dist` from the climbed trunk's, their crowns `top`
+// levels from the climbed crown (never level with it: the climbed crown alone is "the crown" to the door, the rest and the warp). No
+// trunk of theirs is climbed; each wears a crown deck of its own (`deck`: a lobed round about the trunk at its crown's level), and the
+// canopies join into one walkable canopy:
+// - a crown a level from the climbed crown's, near enough, meets it in a shared deck (`shared`: a saddle of cells `width` wide along the
+//   line between the two trunks, each at the level of the nearer crown, so the two decks run into one another a level apart at most);
+// - otherwise, and once more where it fits, a bridge: a limb bough routed breadth first over open air from a deck already joined to the
+//   companion's deck, `len` cells, laid a level a cell at most; a `sag` share sag `depth` levels under the straight line in the middle
+//   (a long bough bowed under its own weight), an `arch` share rise over it (a natural arch between crowns), the rest run even; `extra`
+//   more bridges where they fit (crown to crown, or a second way to the climbed tree), so a grove has rings;
+// - each companion grows `limbs` short limbs of its own out from its deck, with a vista at the tip.
+// A companion its decks cannot join is taken up again, trunk and all. Every cell keeps version 24's and 25's rules; `max` cells on the
+// network's tier for a grove. Bounded: `tries` spots and `layouts` reachability checks a section, once per section.
+export const TREES_V26 = {
+  version: 26, since: 42,
+  grove: { share: .4, trees: [1, 3], trunk: [2, 3], dist: [8, 15], margin: 4, ring: 1, apart: 7, minTop: 16, gap: 2,
+    top: [-4, -3, -2, -1, -1, 1, 1, 2], // a companion's crown, levels from the climbed crown (hashed from this list)
+    tries: 40, layouts: 16,
+    deck: { radius: [2.8, 4.4], lobes: 6, min: 10 },
+    shared: { width: 3 },
+    bridge: { len: [2, 16], sag: .45, arch: .2, depth: [1, 3], extra: 2 },
+    limbs: { count: [1, 2], len: [3, 6], every: [2, 3] } },
+  max: 560, // cells of the network's tier for a grove (TREES_V25: 400 for one tree)
+};
 // After every generation step (game.ts loadArea): a cell over a tile something later laid there (a castle's wall, a building) is
 // struck off, with any cell no longer reached from the crown a level at a time; the decks are joined again. The same each load.
 export function mendCanopyLayer(map) {
@@ -339,6 +367,89 @@ export function layCanopyNetwork(map, seed, rx, ry, tree, trees = [tree], opts =
       for (let j = 0; j < n && okAll; j++) for (let k = 0; k < n && okAll; k++) { const X = x + ox + k, Y = y + oy + j, c = idx(X, Y); if (c === i || (level.has(c) && owner.get(c) === id && level.get(c) === lv)) continue; if (X < 0 || X > 31 || level.has(c) || !fits(X, Y, lv) || !touchOk(X, Y, i, new Set([id]))) { okAll = false; break; } put(c, lv, id); add.push(c); }
       if (okAll && add.length) return add; undo(add); }
     return null; };
+  // breadth first over open ground from the cells `src` (they may touch the owners in `from`), never touching the layer otherwise;
+  // `goal(i)` ends it (it may touch the owners in `to`). The path's cells in order, its source cell and the cell it ends beside.
+  const route = (src, from, to, goal, maxLen, any = false) => { // any: the path may pass beside the layer (the levels are checked when it is laid)
+    const prev = new Int16Array(1024).fill(-2), dist = new Int16Array(1024), srcOf = new Int16Array(1024), q = [];
+    const touches = (X, Y, set) => W4.some(([ex, ey]) => { const k = idx(X + ex, Y + ey); return X + ex >= 0 && X + ex <= 31 && Y + ey >= 0 && Y + ey <= 31 && level.has(k) && set.has(owner.get(k)); });
+    const open = (X, Y, j, first) => X >= 0 && X <= 31 && Y >= 0 && Y <= 31 && !level.has(j) && ground(X, Y) && (any || W4.every(([ex, ey]) => { const k = idx(X + ex, Y + ey); return X + ex < 0 || X + ex > 31 || Y + ey < 0 || Y + ey > 31 || !level.has(k) || to.has(owner.get(k)) || (first && from.has(owner.get(k))); }));
+    for (const s of src) { const [x, y] = xy(s); for (const [dx, dy] of W4) { const X = x + dx, Y = y + dy, j = idx(X, Y); if (X < 0 || X > 31 || Y < 0 || Y > 31 || prev[j] !== -2 || !open(X, Y, j, true)) continue; prev[j] = -1; dist[j] = 1; srcOf[j] = s; q.push(j); } }
+    for (let k = 0; k < q.length; k++) { const i = q[k], [x, y] = xy(i), g = goal(i);
+      if (g != null) { const cells = []; for (let c = i; c >= 0; c = prev[c]) cells.unshift(c); return { cells, src: srcOf[cells[0]], end: g }; }
+      if (dist[i] >= maxLen || touches(x, y, to)) continue; // beside the far end but not where it may join: no further
+      for (const [dx, dy] of W4) { const X = x + dx, Y = y + dy, j = idx(X, Y); if (X < 0 || X > 31 || Y < 0 || Y > 31 || prev[j] !== -2 || !open(X, Y, j, false)) continue; prev[j] = i; dist[j] = dist[i] + 1; srcOf[j] = srcOf[i]; q.push(j); } }
+    return null; };
+  // lay a routed path from level a (beside its source) to level b (beside its end, or at it when `land`): evenly, a level a cell at most
+  const layRoute = (r, a, b, id, land) => { const m = r.cells.length, span = land ? m : m + 1; if (Math.abs(b - a) > (land ? m : m + 1)) return null; const laid = [];
+    for (let k = 0; k < m; k++) { const lv = a + Math.round((b - a) * (k + 1) / span), [X, Y] = xy(r.cells[k]); if (!fits(X, Y, lv)) { undo(laid); return null; } put(r.cells[k], lv, id); laid.push(r.cells[k]); }
+    return laid; };
+  // TREES_V26: the grove's other crowns (`comps`: { tx, ty, N, top }, their trunks already laid as wood), each a crown deck of its own,
+  // joined to the canopy by a shared deck or a bridge (and `extra` bridges more), with short limbs of its own. Cells not reached from
+  // the climbed crown in the end are dropped with the rest of the layer's; what was laid is counted when the layer is kept.
+  function layGroveCrowns(comps) {
+    const G = TREES_V26.grove, gh = (k) => hashSeed(`${seed}:canopy-grove:v26:${rx}:${ry}:${k}`), gf = (k) => (gh(k) % 1000) / 1000, ids = comps.map((_, k) => `grove${k}`), joined = new Set(["deck"]);
+    const info = { ids, shared: [], bridges: [], limbs: 0 }, near4 = (i, set) => { const [x, y] = xy(i); for (const [dx, dy] of W4) { const X = x + dx, Y = y + dy, j = idx(X, Y); if (X >= 0 && X <= 31 && Y >= 0 && Y <= 31 && set.has(owner.get(j))) return j; } return null; };
+    const groupOf = (id) => new Set([id, `${id}:shared`]);
+    // the cells reached from the climbed crown's deck a level at a time (is a companion joined yet?)
+    const linkedTo = (id) => { const seen = new Set(), q = []; for (const [i, o] of owner) if (o === "deck") { seen.add(i); q.push(i); }
+      for (let a = 0; a < q.length; a++) { const i = q[a], [x, y] = xy(i); if (owner.get(i) === id) return true; for (const [dx, dy] of W4) { const X = x + dx, Y = y + dy, j = idx(X, Y); if (X >= 0 && X <= 31 && Y >= 0 && Y <= 31 && level.has(j) && !seen.has(j) && Math.abs(level.get(j) - level.get(i)) <= 1) { seen.add(j); q.push(j); } } }
+      return false; };
+    // a routed bridge laid `shape` (even, sag or arch: `depth` levels off the straight line in its middle), a level a cell at most, from
+    // level a beside its source to level b beside its end
+    const layShaped = (r, a, b, id, shape, depth) => { const m = r.cells.length, span = m + 1, base = (k) => a + (b - a) * (k + 1) / span, bow = (k) => Math.sin(Math.PI * (k + 1) / span);
+      const p = []; let prev = a; for (let k = 0; k < m; k++) { const want = shape === "sag" ? base(k) - depth * bow(k) : shape === "arch" ? base(k) + depth * bow(k) : base(k), v = Math.max(prev - 1, Math.min(prev + 1, Math.round(want))); p.push(v); prev = v; }
+      let next = b; for (let k = m - 1; k >= 0; k--) { p[k] = Math.max(next - 1, Math.min(next + 1, p[k])); next = p[k]; }
+      if (Math.abs(p[0] - a) > 1 || p.some((v, k) => k && Math.abs(v - p[k - 1]) > 1)) return null;
+      if (shape !== "even" && p.every((v, k) => Math.abs(v - Math.round(base(k))) < 1)) return null; // too short to bow: an even bough
+      const laid = []; for (let k = 0; k < m; k++) { const [X, Y] = xy(r.cells[k]); if (!fits(X, Y, p[k])) { undo(laid); return null; } put(r.cells[k], p[k], id); laid.push(r.cells[k]); }
+      return laid; };
+    // a bridge's route as a stair of cells along the straight line between its ends (swept, a long diagonal bough rather than an L), where
+    // every cell is open ground beside no other cell of the layer but its two ends' owners; else the route as found
+    const stairs = (cells, from, to) => { const m = cells.length; if (m < 3) return cells; const [ax, ay] = xy(cells[0]), [bx, by] = xy(cells[m - 1]), nx = Math.abs(bx - ax), ny = Math.abs(by - ay); if (nx + ny !== m - 1) return cells;
+      const out = [cells[0]]; let x = ax, y = ay, sx = 0, sy = 0; for (let k = 1; k < m - 1; k++) { if ((sx + 1) * ny <= (sy + 1) * nx && sx < nx || sy >= ny) { x += Math.sign(bx - ax); sx++; } else { y += Math.sign(by - ay); sy++; } out.push(idx(x, y)); } out.push(cells[m - 1]);
+      const okCell = (i, k) => { const [X, Y] = xy(i); return !level.has(i) && ground(X, Y) && W4.every(([dx, dy]) => { const U = X + dx, V2 = Y + dy, j = idx(U, V2); if (U < 0 || U > 31 || V2 < 0 || V2 > 31 || !level.has(j)) return true; const o = owner.get(j); return (k === 0 && from.has(o)) || (k === m - 1 && to.has(o)); }); };
+      return out.every(okCell) ? out : cells; };
+    const bridge = (from, to, key, away = []) => { if (level.size + G.bridge.len[1] > MAX) return false;
+      const src = [...owner].filter(([i, o]) => from.has(o) && away.every((e) => Math.abs(i % 32 - e % 32) + Math.abs(Math.floor(i / 32) - Math.floor(e / 32)) >= G.apart)).map(([i]) => i); if (!src.length) return false;
+      const r0 = route(src, from, to, (i) => near4(i, to), G.bridge.len[1]); if (!r0 || r0.cells.length < G.bridge.len[0]) return false; const r = { ...r0, cells: stairs(r0.cells, from, to) };
+      const a = level.get(r.src), b = level.get(r.end), id = `bridge${info.bridges.length}`, u = gf(`${key}:shape`), shape = u < G.bridge.sag ? "sag" : u < G.bridge.sag + G.bridge.arch ? "arch" : "even", depth = pickV(gh(`${key}:depth`), G.bridge.depth);
+      for (const sh of shape === "even" ? ["even"] : [shape, "even"]) { const laid = layShaped(r, a, b, id, sh, depth); if (!laid) continue; paths.push({ kind: "bridge", id, shape: sh, cells: [r.src, ...laid, r.end] }); info.bridges.push({ id, shape: sh, from: owner.get(r.src), to: owner.get(r.end), src: r.src, end: r.end }); return true; }
+      return false; };
+    comps.forEach((c, k) => { const id = ids[k], ccx = c.tx + c.N / 2, ccy = c.ty + c.N / 2, inTrunk = (x, y) => x >= c.tx && y >= c.ty && x < c.tx + c.N && y < c.ty + c.N;
+      const lobe = Array.from({ length: G.deck.lobes }, (_, q) => G.deck.radius[0] + (G.deck.radius[1] - G.deck.radius[0]) * gf(`${id}:lobe${q}`)), R = (a) => { const u = ((a / (Math.PI * 2)) % 1 + 1) % 1 * G.deck.lobes, q = Math.floor(u), f = u - q, s = f * f * (3 - 2 * f); return lobe[q] + (lobe[(q + 1) % G.deck.lobes] - lobe[q]) * s; };
+      // the climbed crown's deck gives way where the two crowns meet more than a level apart: off this crown's lobes and `gap` cells more
+      // (a level a cell for a bridge to walk), and what that cuts off it is dropped
+      const dl = Math.abs(c.top - top); if (dl >= 2) { const gap = Math.max(G.gap, dl - 1); for (const [i, o] of [...owner]) { if (o !== "deck") continue; const [x, y] = xy(i); if (Math.hypot(x + .5 - ccx, y + .5 - ccy) <= R(Math.atan2(y + .5 - ccy, x + .5 - ccx)) + gap + .5) { level.delete(i); owner.delete(i); } }
+        const kept = reached(); for (const [i, o] of [...owner]) if (o === "deck" && !kept.has(i)) { level.delete(i); owner.delete(i); } }
+      // its crown deck: out from the ring round its trunk a cell at a time, within its lobes, at its crown's level
+      const q = [], seen = new Set(), cells = []; for (let y = c.ty - 1; y <= c.ty + c.N; y++) for (let x = c.tx - 1; x <= c.tx + c.N; x++) if (!inTrunk(x, y) && x >= 0 && y >= 0 && x <= 31 && y <= 31) { seen.add(idx(x, y)); q.push(idx(x, y)); }
+      for (let a = 0; a < q.length && level.size < MAX; a++) { const i = q[a], [x, y] = xy(i); if (Math.hypot(x + .5 - ccx, y + .5 - ccy) > R(Math.atan2(y + .5 - ccy, x + .5 - ccx)) || level.has(i) || !fits(x, y, c.top)) continue;
+        put(i, c.top, id); cells.push(i); for (const [dx, dy] of W4) { const X = x + dx, Y = y + dy, j = idx(X, Y); if (X < 0 || X > 31 || Y < 0 || Y > 31 || seen.has(j)) continue; seen.add(j); q.push(j); } }
+      if (cells.length < G.deck.min) { undo(cells); return; }
+      // a crown a level from the climbed one: a saddle of deck toward it, each cell at the nearer crown's level (a shared deck)
+      if (Math.abs(c.top - top) <= 1) { const sh = [], L = Math.hypot(cx - ccx, cy - ccy), ux = (cx - ccx) / L, uy = (cy - ccy) / L;
+        for (let s = 0; s <= L * 2 && level.size < MAX; s++) for (let w = -(G.shared.width - 1) / 2; w <= (G.shared.width - 1) / 2; w++) { const px = ccx + ux * s / 2 - uy * w, py = ccy + uy * s / 2 + ux * w, x = Math.floor(px), y = Math.floor(py), i = idx(x, y); if (x < 0 || y < 0 || x > 31 || y > 31 || level.has(i)) continue;
+          const lv = Math.hypot(px - ccx, py - ccy) < Math.hypot(px - cx, py - cy) ? c.top : top; if (fits(x, y, lv)) { put(i, lv, `${id}:shared`); sh.push(i); } }
+        if (linkedTo(id)) { const meet = cells.filter((i) => near4(i, new Set(["deck"])) != null); info.shared.push({ id, cells: [...sh, ...meet] }); } else undo(sh); } // the saddle and the cells where the two decks meet
+      if (linkedTo(id)) joined.add(id);
+      else if (bridge(new Set([...joined].flatMap((o) => o === "deck" ? ["deck"] : [...groupOf(o)])), groupOf(id), `b${k}`)) joined.add(id);
+      if (!joined.has(id)) return;
+      // its own limbs, out from its deck away from the climbed crown, each with a vista at the tip
+      const nl = pickV(gh(`${id}:limbs`), G.limbs.count), away = Math.atan2(ccy - cy, ccx - cx);
+      for (let j = 0; j < nl; j++) { const lid = `${id}limb${j}`, a0 = away + (nl > 1 ? (j - (nl - 1) / 2) * 1.3 : 0) + (gf(`${lid}:a`) - .5) * .6; let best = null, bd = -Infinity;
+        for (const [i, o] of owner) { if (o !== id) continue; const [x, y] = xy(i), dx = x + .5 - ccx, dy = y + .5 - ccy, along = dx * Math.cos(a0) + dy * Math.sin(a0) - Math.abs(-dx * Math.sin(a0) + dy * Math.cos(a0)) * 1.5; if (along > bd || (along === bd && i < best)) { bd = along; best = i; } }
+        if (best == null) continue; const cl = grow(best, a0, pickV(gh(`${lid}:len`), G.limbs.len), -1, pickV(gh(`${lid}:every`), G.limbs.every), lid, new Set([id]), 3); if (!cl) continue;
+        const tip = cl[cl.length - 1], [tx, ty] = xy(tip), [px, py] = xy(cl[cl.length - 2] ?? best), vista = landing(tip, V.vista - 1, lid, [tx - px, ty - py]);
+        paths.push({ kind: "limb", id: lid, cells: [best, ...cl] }); if (vista) paths.push({ kind: "vista", id: lid, cells: [tip, ...vista] }); info.limbs++; } });
+    // more bridges where they fit: crown to crown first, then a second way between a companion and the climbed crown, away from the first
+    const pairs = []; for (let k = 0; k + 1 < ids.length; k++) pairs.push([ids[k], ids[k + 1]]); for (const id of ids) pairs.push(["deck", id]);
+    let extra = 0; for (const [A, B] of pairs) { if (extra >= G.bridge.extra || !joined.has(A) || !joined.has(B)) continue; const ends = info.bridges.filter((b) => (b.from === A || groupOf(A).has(b.from)) && groupOf(B).has(b.to) || (b.from === B || groupOf(B).has(b.from)) && (b.to === A || groupOf(A).has(b.to))).flatMap((b) => [b.src, b.end]);
+      if (bridge(A === "deck" ? new Set(["deck"]) : groupOf(A), groupOf(B), `x${A}:${B}`, ends)) extra++; }
+    for (const s of info.shared) paths.push({ kind: "shared", id: `${s.id}:shared`, cells: s.cells });
+    for (const id of ids) { const cells = [...owner].filter(([, o]) => o === id).map(([i]) => i).sort((a, b) => a - b); if (cells.length) paths.push({ kind: "crown", id, cells }); }
+    return info;
+  }
+  const grove = opts?.grove?.length ? layGroveCrowns(opts.grove) : null; // TREES_V26: the grove's other crowns, joined to this one
   // the primary limbs, spread round the deck, each from the deck's farthest cell toward its heading, with a vista at its tip
   const nl = pickV(h("limbs"), V.limbs.count) + (top >= V.limbs.tall ? V.limbs.more : 0) + (opts?.more || 0), base = frac("spin") * Math.PI * 2, limbs = [];
   for (let k = 0; k < nl; k++) {
@@ -359,22 +470,6 @@ export function layCanopyNetwork(map, seed, rx, ry, tree, trees = [tree], opts =
     const rest = landing(node, V.fork.landing, L.id, [-Math.cos(fa), -Math.sin(fa)]); paths.push({ kind: "fork", id, cells: [node, ...cells] }); if (rest) paths.push({ kind: "landing", id, cells: [node, ...rest] });
     const tip = cells[cells.length - 1], vista = landing(tip, V.vista - 1, id, [Math.cos(fa), Math.sin(fa)]); if (vista) paths.push({ kind: "vista", id, cells: [tip, ...vista] });
     L.fork = id; }
-  // breadth first over open ground from the cells `src` (they may touch the owners in `from`), never touching the layer otherwise;
-  // `goal(i)` ends it (it may touch the owners in `to`). The path's cells in order, its source cell and the cell it ends beside.
-  const route = (src, from, to, goal, maxLen, any = false) => { // any: the path may pass beside the layer (the levels are checked when it is laid)
-    const prev = new Int16Array(1024).fill(-2), dist = new Int16Array(1024), srcOf = new Int16Array(1024), q = [];
-    const touches = (X, Y, set) => W4.some(([ex, ey]) => { const k = idx(X + ex, Y + ey); return X + ex >= 0 && X + ex <= 31 && Y + ey >= 0 && Y + ey <= 31 && level.has(k) && set.has(owner.get(k)); });
-    const open = (X, Y, j, first) => X >= 0 && X <= 31 && Y >= 0 && Y <= 31 && !level.has(j) && ground(X, Y) && (any || W4.every(([ex, ey]) => { const k = idx(X + ex, Y + ey); return X + ex < 0 || X + ex > 31 || Y + ey < 0 || Y + ey > 31 || !level.has(k) || to.has(owner.get(k)) || (first && from.has(owner.get(k))); }));
-    for (const s of src) { const [x, y] = xy(s); for (const [dx, dy] of W4) { const X = x + dx, Y = y + dy, j = idx(X, Y); if (X < 0 || X > 31 || Y < 0 || Y > 31 || prev[j] !== -2 || !open(X, Y, j, true)) continue; prev[j] = -1; dist[j] = 1; srcOf[j] = s; q.push(j); } }
-    for (let k = 0; k < q.length; k++) { const i = q[k], [x, y] = xy(i), g = goal(i);
-      if (g != null) { const cells = []; for (let c = i; c >= 0; c = prev[c]) cells.unshift(c); return { cells, src: srcOf[cells[0]], end: g }; }
-      if (dist[i] >= maxLen || touches(x, y, to)) continue; // beside the far end but not where it may join: no further
-      for (const [dx, dy] of W4) { const X = x + dx, Y = y + dy, j = idx(X, Y); if (X < 0 || X > 31 || Y < 0 || Y > 31 || prev[j] !== -2 || !open(X, Y, j, false)) continue; prev[j] = i; dist[j] = dist[i] + 1; srcOf[j] = srcOf[i]; q.push(j); } }
-    return null; };
-  // lay a routed path from level a (beside its source) to level b (beside its end, or at it when `land`): evenly, a level a cell at most
-  const layRoute = (r, a, b, id, land) => { const m = r.cells.length, span = land ? m : m + 1; if (Math.abs(b - a) > (land ? m : m + 1)) return null; const laid = [];
-    for (let k = 0; k < m; k++) { const lv = a + Math.round((b - a) * (k + 1) / span), [X, Y] = xy(r.cells[k]); if (!fits(X, Y, lv)) { undo(laid); return null; } put(r.cells[k], lv, id); laid.push(r.cells[k]); }
-    return laid; };
   const group = (L) => new Set([L.id, ...(L.fork ? [L.fork] : [])]), groupCells = (G) => [...owner].filter(([, o]) => G.has(o)).map(([i]) => i);
   // loops: neighbouring limbs joined far out
   let loops = 0; const deckR = Math.max(0, ...[...owner].filter(([, o]) => o === "deck").map(([i]) => far(i)));
@@ -398,12 +493,14 @@ export function layCanopyNetwork(map, seed, rx, ry, tree, trees = [tree], opts =
     paths.push({ kind: "rejoin", id, cells: [r.src, ...laid], to: T }); used.add(owner.get(r.src)); rejoins++; }
   smoothCanopyLevels(level, cx, cy); // never two levels apart side by side (a net: the network keeps it already)
   const seen = reached();
-  const cells = [...seen].sort((a, b) => a - b).slice(0, MAX); if (cells.length < 12) { delete map.canopyDecks; delete map.canopyPaths; return null; }
+  const sorted = [...seen].sort((a, b) => a - b), cells = grove ? sorted : sorted.slice(0, MAX); if (cells.length < 12) { delete map.canopyDecks; delete map.canopyPaths; return null; } // a grove (TREES_V26) keeps every cell it reaches (its parts are bounded as laid; cutting by tile order would cut its ways)
   const kept = new Set(cells); map.canopyDecks = groupCanopyDecks(cells, level, rx, ry);
   map.canopyPaths = keepCanopyPaths(paths, kept);
   const over = cells.filter((i) => { const t = map.tiles[i]; return t.canopy && t.kind !== "canopyTrunk"; }).length;
   const count = (k) => map.canopyPaths.filter((p) => p.kind === k).length;
-  return { cells: cells.length, decks: map.canopyDecks.length, top, limbs: count("limb"), forks: count("fork"), vistas: count("vista"), loops: count("loop"), rejoins: count("rejoin"), over };
+  const out = { cells: cells.length, decks: map.canopyDecks.length, top, limbs: count("limb"), forks: count("fork"), vistas: count("vista"), loops: count("loop"), rejoins: count("rejoin"), over };
+  if (grove) { const crowns = grove.ids.filter((id) => map.canopyPaths.some((p) => p.kind === "crown" && p.id === id)); out.grove = { crowns: crowns.length, joined: crowns, shared: count("shared"), bridges: count("bridge"), sag: map.canopyPaths.filter((p) => p.kind === "bridge" && p.shape === "sag" && !p.cont).length, arch: map.canopyPaths.filter((p) => p.kind === "bridge" && p.shape === "arch" && !p.cont).length }; }
+  return out;
 }
 // TREES_V25's upper tiers over a layer already laid (map.canopyDecks of tier 0, map.canopyPaths): appends the tiers' decks (`tier` t,
 // ids `canopy-deck-rx-ry-t<t>-n`) and their stairs (canopyPaths of kind "stair", `tier` t). Returns the tiers laid (0 when none fit).
@@ -465,7 +562,7 @@ const pickV = (n, [lo, hi]) => lo + n % (hi - lo + 1);
 // The network's paths kept to the cells in `kept`: a path broken where cells were struck goes on as its runs (`cont`: the run's first
 // cell is the path's own, not the cell it leaves from); a run of a lone cell is dropped (a landing's or vista's cells need no order).
 function keepCanopyPaths(paths, kept) { const out = [];
-  for (const p of paths) { if (p.kind === "vista" || p.kind === "landing") { const cells = p.cells.filter((i) => kept.has(i)); if (cells.length >= 2) out.push({ ...p, cells }); continue; }
+  for (const p of paths) { if (p.kind === "vista" || p.kind === "landing" || p.kind === "crown" || p.kind === "shared") { /* crown, shared: TREES_V26's grove decks (cells in no order) */ const cells = p.cells.filter((i) => kept.has(i)); if (cells.length >= 2) out.push({ ...p, cells }); continue; }
     let run = [], first = true; const flush = () => { if (run.length >= 2) out.push({ ...p, cells: run, ...(first ? {} : { cont: true }) }); };
     for (let k = 0; k < p.cells.length; k++) { const i = p.cells[k]; if (kept.has(i)) { run.push(i); continue; } flush(); run = []; first = false; }
     flush(); }
@@ -687,8 +784,8 @@ function walkPath(from, to, free) {
 
 // Grow this section's great tree(s). `ground` says whether a tile can take wood, `reachable` recomputes what can be walked
 // to from the plaza, `trapped` lists the tiles that can be dropped into but not climbed out of. Returns the tree record for map.canopy, or null (the tiles are left as they were).
-export function growTrees(map, seed, rx, ry, { ground, reachable, trapped, version = 13, region = "jungle", force = false, broad = false, layer = false, net = false, tiered = false }) { // net: the Rite's tree from ASCENDANCY.treeVersion 24 (TREES_V24's limb network); tiered: from 25 (TREES_V25)
-  const T = TREES, h0 = fnvFrom(2166136261, `${seed}:trees:v13:${rx}:${ry}:`), h = (k) => fnvFrom(h0, k) >>> 0, at = (x, y) => map.tiles[idx(x, y)], v14 = version >= TREES_V14.version, v18 = version >= TREES_V18.version, v19 = version >= TREES_V19.version, v20 = version >= TREES_V20.version, v21 = version >= TREES_V21.since, v22 = broad || version >= TREES_V22.since, v23 = layer || net || tiered || version >= TREES_V23.since, v24 = net || tiered || version >= TREES_V24.since, v25 = tiered || version >= TREES_V25.since; // broad: the Rite of Ascendancy's tree from ASCENDANCY.treeVersion 22 (its own ground rules, version 14's search)
+export function growTrees(map, seed, rx, ry, { ground, reachable, trapped, version = 13, region = "jungle", force = false, broad = false, layer = false, net = false, tiered = false, grove = false }) { // grove: the Rite's tree from ASCENDANCY.treeVersion 26 (TREES_V26) // net: the Rite's tree from ASCENDANCY.treeVersion 24 (TREES_V24's limb network); tiered: from 25 (TREES_V25)
+  const T = TREES, h0 = fnvFrom(2166136261, `${seed}:trees:v13:${rx}:${ry}:`), h = (k) => fnvFrom(h0, k) >>> 0, at = (x, y) => map.tiles[idx(x, y)], v14 = version >= TREES_V14.version, v18 = version >= TREES_V18.version, v19 = version >= TREES_V19.version, v20 = version >= TREES_V20.version, v21 = version >= TREES_V21.since, v22 = broad || version >= TREES_V22.since, v23 = layer || net || tiered || grove || version >= TREES_V23.since, v24 = net || tiered || grove || version >= TREES_V24.since, v25 = tiered || grove || version >= TREES_V25.since, v26 = grove || version >= TREES_V26.since; // broad: the Rite of Ascendancy's tree from ASCENDANCY.treeVersion 22 (its own ground rules, version 14's search)
   const S = v20 ? TREES_V20.specs : v19 ? TREES_V19.specs : v18 ? TREES_V18.specs : { spire: T.spire, compact: TREES_V14.compact, lesser: T.lesser, greater: T.greater }, gapOk = v18 ? (x, y) => ground(x, y) && !at(x, y).blocked : null, turns = v18 ? TREES_V18.turns : null; // version 18: longer climbs, open hop gaps (a buttress root is tree ground, but blocked as a gap), readable turns
   if (!force && !v14 && (hashSeed(`${seed}:canopy-grow:v1:${ry * 7919 + rx}`) % 1000) / 1000 >= T.chance) return null;
   if (!force && v14 && (hashSeed(`${seed}:canopy-grow:v2:${region}:${ry * 7919 + rx}`) % 1000) / 1000 >= (TREES_V14.regions[region]?.chance || 0)) return null; // force: the Rite of Ascendancy's tree (ascendancy.ts) always grows where it fits
@@ -856,6 +953,29 @@ export function growTrees(map, seed, rx, ry, { ground, reachable, trapped, versi
     }
     if (v21 && longGapAt(map.tiles, 32, laid)) { undo(); continue; } // version 21: no two platforms face each other across a two-tile gap
     if ((v20 || form === "broad") && !readableTree(map, laid, trees, form === "broad")) { undo(); continue; } // version 20: so drawn (canopyRepaint), every climb tile shows but the one twin-covered tile a tree has
+    // Version 26: a grove (TREES_V26.grove): companion trees round the climbed one, their trunks laid here on open ground a tile clear of
+    // every wood (each kept only when the climb's foot is reached, no ground is walled off, no two-tile gap tempts a hop and, so drawn,
+    // no climb tile more is hidden); their crowns are laid with the canopy layer below, and a trunk whose crown cannot be joined is
+    // taken up again there.
+    const comps = [];
+    if (v26 && form !== "canopy" && (h("grove:on") % 1000) / 1000 < TREES_V26.grove.share) {
+      const G = TREES_V26.grove, door = trees[trees.length - 1], dcx = door.tx + door.N / 2, dcy = door.ty + door.N / 2, want = pick(h("grove:n"), G.trees);
+      const hidden = () => { const last = canopyAboveCrown(map.tiles, 32, { x0: door.tx, y0: door.ty, size: door.N, top: door.top }), xs = [...laid].map((i) => i % 32), ys = [...laid].map((i) => Math.floor(i / 32)), bx = Math.min(...xs) - 1, by = Math.min(...ys) - 1, n = Math.max(Math.max(...xs) - bx, Math.max(...ys) - by) + 2; return canopyRepaint(map.tiles, 32, { x: bx, y: by, n }, last).hiddenAfter.length; };
+      const base = hidden(); let checks = 0;
+      for (let k = 0; k < want && checks < G.layouts; k++) { let done = false;
+        for (let s = 0; s < G.tries && !done && checks < G.layouts; s++) {
+          const key = `grove:${k}:${s}`, N = pick(h(`${key}:n`), G.trunk), a = (h(`${key}:a`) % 1000) / 1000 * Math.PI * 2, d = G.dist[0] + (G.dist[1] - G.dist[0]) * ((h(`${key}:d`) % 1000) / 1000);
+          const gx = Math.round(dcx + Math.cos(a) * d - N / 2), gy = Math.round(dcy + Math.sin(a) * d - N / 2), topC = door.top + G.top[h(`${key}:top`) % G.top.length];
+          if (gx < G.margin || gy < G.margin || gx + N > 32 - G.margin || gy + N > 32 - G.margin || topC < G.minTop) continue;
+          if (comps.some((c) => Math.hypot(c.tx + c.N / 2 - gx - N / 2, c.ty + c.N / 2 - gy - N / 2) < G.apart)) continue;
+          let fit = true; for (let j = -G.ring; j < N + G.ring && fit; j++) for (let i = -G.ring; i < N + G.ring && fit; i++) { const x = gx + i, y = gy + j, inner = i >= 0 && j >= 0 && i < N && j < N; if (inner ? !free(x, y) || at(x, y).blocked : laid.has(idx(x, y))) fit = false; }
+          if (!fit) continue;
+          const look = h(`${key}:look`) % TREES.looks.length, mark = saved.size; checks++;
+          for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) put(gx + i, gy + j, { kind: "canopyTrunk", elev: topC, slope: false, look });
+          if (reachable(map)[idx(...foot)] && !cutsOff(laid) && !longGapAt(map.tiles, 32, laid) && hidden() <= base) { const r = h(`boughs:${gx}:${gy}`), nb = pick(r, T.boughs.count), boughs = [];
+            for (let q = 0; q < nb; q++) { const b = h(`bough:${gx}:${gy}:${q}`); boughs.push({ at: .12 + .8 * ((b % 1000) / 1000), side: (b >>> 10) % 2 ? 1 : -1, len: T.boughs.len[0] + (T.boughs.len[1] - T.boughs.len[0]) * (((b >>> 11) % 100) / 100), lift: ((b >>> 18) % 5) / 10, leaves: 2 + (b >>> 21) % 3 }); }
+            comps.push({ N, op: 0, tx: gx, ty: gy, top: topC, look, boughs, keys: [...saved.keys()].slice(mark) }); done = true; }
+          else for (const i of [...saved.keys()].slice(mark)) { const tile = map.tiles[i]; for (const k2 of Object.keys(tile)) delete tile[k2]; Object.assign(tile, saved.get(i)); saved.delete(i); laid.delete(i); } } } }
     const cleared = new Set(laid), strip = new Set();
     if (v18) { // version 18: the wood's trees also leave the hop gaps and the strip the trunk is drawn up, so nothing stands in front of it
       for (const tr of trees) {
@@ -875,9 +995,14 @@ export function growTrees(map, seed, rx, ry, { ground, reachable, trapped, versi
     map.canopy = { version: form === "broad" ? TREES_V22.version : v21 ? TREES_V21.version : v20 ? TREES_V20.version : v19 ? TREES_V19.version : v18 ? TREES_V18.version : v14 ? TREES_V14.version : TREE_VERSION, ...(v14 ? { region } : {}), form, x0: door.tx, y0: door.ty, size: door.N, height: door.top, top: door.top, branches: access.sides.length * 2, reach: access.sides.map((q) => q.L), dest, pads, walk: walk.length, ...(form === "canopy" ? { crowns: trees.length - 1, hops: hops.length } : {}), trees: trees.map((tr, i) => rec(tr, i < trees.length - 1)), box: { x: bx, y: by, n } };
     if (v23 && form !== "canopy") { // version 23: the canopy layer (TREES_V23); 24: its limb network (TREES_V24); 25: sized to the tree, with upper tiers (TREES_V25)
       const z = v25 ? canopyTreeSize(door) : 0, S = TREES_V25, opts = v25 ? { scale: Math.min(S.scale.maxScale, 1 + S.scale.per * z), len: Math.min(S.len.max, 1 + S.len.per * z), more: z >= S.more ? 1 : 0, max: S.max } : null;
+      if (comps.length) Object.assign(opts, { max: TREES_V26.max, grove: comps.map((c) => ({ tx: c.tx, ty: c.ty, N: c.N, top: c.top })) }); // version 26: the grove's crowns, joined in one canopy
       const deck = v24 ? layCanopyNetwork(map, seed, rx, ry, door, trees, opts) : layCanopyLayer(map, seed, rx, ry, door);
+      if (comps.length) { const kept = comps.filter((c, k) => deck?.grove?.joined.includes(`grove${k}`)); // a trunk whose crown was not joined is taken up again
+        for (const c of comps) if (!kept.includes(c)) for (const i of c.keys) { const tile = map.tiles[i]; for (const k2 of Object.keys(tile)) delete tile[k2]; Object.assign(tile, saved.get(i)); }
+        if (kept.length) map.canopy.trees = [...map.canopy.trees.slice(0, -1), ...kept.map((c) => ({ x0: c.tx, y0: c.ty, size: c.N, top: c.top, look: c.look, boughs: c.boughs, grove: true })), map.canopy.trees[map.canopy.trees.length - 1]];
+        if (deck?.grove) { if (kept.length) deck.grove.trees = kept.length; else delete deck.grove; } }
       if (deck && v25) { const want = S.tiers.from.filter((f) => z >= f).length; deck.tiers = want ? layCanopyTiers(map, seed, rx, ry, door, want, opts.scale) : 0; deck.size = +z.toFixed(2); deck.cells = map.canopyDecks.reduce((n, d) => n + d.cells.length, 0); deck.decks = map.canopyDecks.length; }
-      if (deck) map.canopy = { ...map.canopy, version: v25 ? TREES_V25.version : v24 ? TREES_V24.version : TREES_V23.version, deck }; }
+      if (deck) map.canopy = { ...map.canopy, version: v26 ? TREES_V26.version : v25 ? TREES_V25.version : v24 ? TREES_V24.version : TREES_V23.version, deck }; }
     return map.canopy;
   }
   return null;

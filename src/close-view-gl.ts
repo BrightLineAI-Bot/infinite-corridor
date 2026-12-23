@@ -959,11 +959,11 @@ void main() {
 // dithered window through every solid and terrain face inside it, down to u_occC.z opacity at its core. Its own programs: the
 // ordinary solids and heightfield passes keep no discard (early depth); close-view.ts draws with these only on a frame whose
 // bounded probe finds something in the cone. closeViewOccluderAlpha (close-view.ts) is this function's twin, for tests.
-const OCC_GLSL = `uniform vec4 u_occA; uniform vec4 u_occB; uniform vec4 u_occC; // eye xyz, strength; body xyz, radius there; eye radius, soft share, least opacity, stop
+const OCC_GLSL = `uniform vec4 u_occA; uniform vec4 u_occB; uniform vec4 u_occC; uniform vec4 u_occD; // eye xyz, strength; body xyz, radius there; eye radius, soft share, least opacity, stop; the near window (CANOPY_WINDOW): its radius at the eye, the length it narrows to nothing over
 void occlude(vec3 P) {
   if (u_occA.w <= 0.0) return; vec3 d = u_occB.xyz - u_occA.xyz; float L = length(d); if (L < 1e-3) return; vec3 u = d / L;
   float s = dot(P - u_occA.xyz, u); if (s <= 0.0 || s >= L - u_occC.w) return;
-  float r = max(u_occC.x, u_occB.w * s / L), e = length(P - u_occA.xyz - u * s); if (e >= r) return;
+  float r = max(max(u_occC.x, u_occB.w * s / L), u_occD.x * max(0.0, 1.0 - s / max(u_occD.y, 1e-3))), e = length(P - u_occA.xyz - u * s); if (e >= r) return;
   float a = mix(1.0, mix(u_occC.z, 1.0, smoothstep(r * u_occC.y, r, e)), u_occA.w);
   const float bayerO[16] = float[16](0.0,8.0,2.0,10.0,12.0,4.0,14.0,6.0,3.0,11.0,1.0,9.0,15.0,7.0,13.0,5.0); ivec2 po = ivec2(gl_FragCoord.xy) & 3;
   if (a <= (bayerO[po.y * 4 + po.x] + 0.5) / 16.0) discard;
@@ -1266,7 +1266,7 @@ export const GLF = { devW: 1, devH: 1, w: 1, h: 1, cx: 0, cy: 0, fx: 1, fy: 0, r
   fades: new Float32Array(3 * 16), nFades: 0,
   // the occluder window (CLOSE_VIEW.camera.occlude): its cone (see OCC_GLSL), and whether this frame's probe found solids or
   // terrain inside it (only then are the cutting programs used); edge: the open ground's haze past the section's edge
-  occA: new Float32Array(4), occB: new Float32Array(4), occC: new Float32Array(4), occSolid: 0, occTerrain: 0, edge: 0,
+  occA: new Float32Array(4), occB: new Float32Array(4), occC: new Float32Array(4), occD: new Float32Array(4), occSolid: 0, occTerrain: 0, edge: 0,
   // the orbit's cutout (close-view.ts wallCutout; WALL_CUT_GLSL): zero, nothing is cut
   cut: new Float32Array(4), cutB: new Float32Array(4), cutC: new Float32Array(4), cutNear: 0,
   cutZ: new Float32Array(4), // the eye's height, the body's and the margin: a level floor or ceiling is cut only between them (2026-11-19)
@@ -1326,7 +1326,7 @@ export function drawSceneGL(ground, U, models = null, hero = null, beasts = null
     gl.uniform1i(u.u_terrainTex, outdoor ? 3 : 0); if (outdoor) { gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, S.tex.terrain); gl.activeTexture(gl.TEXTURE0); } };
   // 1a. outdoors: the heightfield (its tops shaded as the open ground, its cliffs and pits), opaque, with depth
   const sightU = (P) => { const u = P.U; if (u.u_sight) gl.uniform1f(u.u_sight, !outdoor && F.sight > 0 ? 1 : 0); if (u.u_mask) gl.uniform1i(u.u_mask, 1); if (u.u_mapSize) gl.uniform2i(u.u_mapSize, S.maskW, S.maskH); }; // the sight field (2026-11-18)
-  const occU = (P) => { gl.uniform4fv(P.U.u_occA, F.occA); gl.uniform4fv(P.U.u_occB, F.occB); gl.uniform4fv(P.U.u_occC, F.occC); };
+  const occU = (P) => { gl.uniform4fv(P.U.u_occA, F.occA); gl.uniform4fv(P.U.u_occB, F.occB); gl.uniform4fv(P.U.u_occC, F.occC); if (P.U.u_occD) gl.uniform4fv(P.U.u_occD, F.occD); };
   if (outdoor && F.relief > 0 && S.terr && S.terrVerts > 0) { const T = F.occTerrain > 0 && S.terrOcc ? S.terrOcc : S.terr; gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.useProgram(T.p); cam(T); light(T); outdoorU(T); if (T !== S.terr) occU(T);
     gl.bindVertexArray(T === S.terr ? S.vao.terr : S.vao.terrOcc); gl.drawArrays(gl.TRIANGLES, 0, S.terrVerts); calls++; }
   // the props (GLF.propA..propB) wait until after the silhouette pass (Tim, 2026-11-19: no creature seen through a crate); not
