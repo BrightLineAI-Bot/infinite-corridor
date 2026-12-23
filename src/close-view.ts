@@ -1748,22 +1748,28 @@ function minBoomReach(g, fx, fy, ax, ay, want) {
   return want;
 }
 // The occluder window's cone this frame (CLOSE_VIEW.camera.occlude): the eye and the Wayfarer's body, set once the camera is final.
-const OCC = { on: false, ex: 0, ey: 0, ez: 0, tx: 0, ty: 0, tz: 0, solid: 0, terrain: 0 };
+const OCC = { on: false, ex: 0, ey: 0, ez: 0, tx: 0, ty: 0, tz: 0, solid: 0, terrain: 0, nr: 0, nl: 1 }; // nr, nl: the near window (CANOPY_WINDOW) this frame
+// The near window up in a great tree's canopy (trees.ts TREES_V25 and on; Tim, 2026-12-23: big leaf masses and dressing stood between the
+// camera and her, under a floor most of all): while she stands on the canopy layer, the occluder window is also `radius` tiles wide at
+// the eye, narrowing to nothing `len` tiles along the line to her, so leaf masses, boughs and slabs round the eye are cut away the way
+// a roof or a wall between is, and the deck round her feet is left whole.
+export const CANOPY_WINDOW = Object.freeze({ radius: 1.7, len: 3.4 });
+const occR = (s, L) => Math.max(CLOSE_VIEW.camera.occlude.eye, CLOSE_VIEW.camera.occlude.radius * s / L, OCC.nr * Math.max(0, 1 - s / Math.max(OCC.nl, 1e-3)));
 // The window's opacity at the point (x, y, z): 1 outside the cone, down to `keep` at its core. The JS twin of close-view-gl.ts
 // occlude() (the GPU dithers by it); for tests and for the creatures' share.
 export function closeViewOccluderAlpha(x, y, z) {
   if (!OCC.on) return 1; const O = CLOSE_VIEW.camera.occlude, dx = OCC.tx - OCC.ex, dy = OCC.ty - OCC.ey, dz = OCC.tz - OCC.ez, L = hypot3(dx, dy, dz); if (L < 1e-3) return 1;
   const s = ((x - OCC.ex) * dx + (y - OCC.ey) * dy + (z - OCC.ez) * dz) / L; if (s <= 0 || s >= L - O.stop) return 1;
-  const r = Math.max(O.eye, O.radius * s / L), k = s / L, e = hypot3(x - OCC.ex - dx * k, y - OCC.ey - dy * k, z - OCC.ez - dz * k); if (e >= r) return 1;
+  const r = occR(s, L), k = s / L, e = hypot3(x - OCC.ex - dx * k, y - OCC.ey - dy * k, z - OCC.ez - dz * k); if (e >= r) return 1;
   const a = Math.max(0, Math.min(1, (e - r * O.soft) / (r - r * O.soft))); return O.keep + (1 - O.keep) * a * a * (3 - 2 * a);
 }
-export const closeViewOccluder = () => ({ on: OCC.on, eye: [OCC.ex, OCC.ey, OCC.ez], body: [OCC.tx, OCC.ty, OCC.tz], solid: OCC.solid, terrain: OCC.terrain }); // for tests
+export const closeViewOccluder = () => ({ on: OCC.on, eye: [OCC.ex, OCC.ey, OCC.ez], body: [OCC.tx, OCC.ty, OCC.tz], solid: OCC.solid, terrain: OCC.terrain, near: OCC.nr }); // for tests
 // Is anything inside the cone this frame? `samples` fixed points along it, three across each (its middle and either side): the
 // solids' tops by tile, and the heightfield. Sets OCC.solid / OCC.terrain (the GPU then draws those with the cutting programs).
 function occluderProbe(map, tops, w, h, relief) {
   OCC.solid = OCC.terrain = 0; if (!OCC.on) return; const O = CLOSE_VIEW.camera.occlude, dx = OCC.tx - OCC.ex, dy = OCC.ty - OCC.ey, dz = OCC.tz - OCC.ez, L = hypot3(dx, dy, dz), hl = hypot2(dx, dy);
   if (L < 1e-3 || hl < 1e-4) return; const ux = -dy / hl, uy = dx / hl, end = Math.max(0, 1 - O.stop / L);
-  for (let i = 0; i < O.samples; i++) { const t = end * (i + .5) / O.samples, x = OCC.ex + dx * t, y = OCC.ey + dy * t, z = OCC.ez + dz * t, r = Math.max(O.eye, O.radius * t);
+  for (let i = 0; i < O.samples; i++) { const t = end * (i + .5) / O.samples, x = OCC.ex + dx * t, y = OCC.ey + dy * t, z = OCC.ez + dz * t, r = occR(t * L, L);
     for (let k = -1; k <= 1; k++) { const X = x + ux * r * k, Y = y + uy * r * k, tx = Math.floor(X), ty = Math.floor(Y);
       if (tops && !OCC.solid && tx >= 0 && ty >= 0 && tx < w && ty < h && tops[ty * w + tx] > z - r) OCC.solid = 1;
       if (relief && !OCC.terrain && surfaceZ(map, X, Y) > z - r) OCC.terrain = 1; } }
@@ -3038,7 +3044,7 @@ export function renderCloseView(ctx, g, w, h, now, baseRender, mix = 1) {
   const belowNow = ORB && CLOSE_VIEW.camera.orbit.cutout.on && CAM.hc < surfaceZ(g.map, CAM.cx, CAM.cy) - .02 && !interiorTerrain(g.map);
   if (belowNow !== XF.below && XF.map === g.map) xfadeBegin(ctx, now, CLOSE_VIEW_POLISH.crossfade.underFloorSec);
   // the occluder window's cone (CLOSE_VIEW.camera.occlude): from the eye to the Wayfarer's body, where their feet are drawn
-  OCC.on = useGL && closeViewOccluderAvailable(); OCC.ex = CAM.cx; OCC.ey = CAM.cy; OCC.ez = terrainCameraZ; OCC.tx = footX(p); OCC.ty = footY(p); OCC.tz = (Number.isFinite(HERO_FEET.z) ? HERO_FEET.z : playerZ) + C.occlude.body; OCC.solid = OCC.terrain = 0;
+  OCC.on = useGL && closeViewOccluderAvailable(); OCC.ex = CAM.cx; OCC.ey = CAM.cy; OCC.ez = terrainCameraZ; OCC.tx = footX(p); OCC.ty = footY(p); OCC.tz = (Number.isFinite(HERO_FEET.z) ? HERO_FEET.z : playerZ) + C.occlude.body; OCC.solid = OCC.terrain = 0; OCC.nr = g.area === "overworld" && g.onCanopyLayer?.() ? CANOPY_WINDOW.radius : 0; OCC.nl = CANOPY_WINDOW.len; // CANOPY_WINDOW: up on the canopy layer
   const cosP = CAM.cosP, sinP = CAM.sinP, hc = CAM.hc, ppx = CAM.ppx, ppy = CAM.ppy;
   // the background: the dark beyond the light, and the vault above
   if (!useGL) { ctx.fillStyle = FOG_CSS; ctx.fillRect(0, 0, w, h); }
@@ -5593,7 +5599,7 @@ function glScene(ctx, g, w, h, now, Q, n, draws, geo, reduce, lightR, fogNear, f
   { const O = CLOSE_VIEW.camera.occlude, mw = Math.max(1, Number(g.map.width) || 32), mh = Math.max(1, Math.floor((g.map.tiles?.length || 0) / mw));
     occluderProbe(g.map, solidsNow ? solidTopsOf(solidsNow, mw, mh) : null, mw, mh, F.relief > 0 && RELIEF.map === g.map);
     F.occA[0] = OCC.ex; F.occA[1] = OCC.ey; F.occA[2] = OCC.ez; F.occA[3] = OCC.on ? 1 : 0; F.occB[0] = OCC.tx; F.occB[1] = OCC.ty; F.occB[2] = OCC.tz; F.occB[3] = O.radius;
-    F.occC[0] = O.eye; F.occC[1] = O.soft; F.occC[2] = O.keep; F.occC[3] = O.stop; F.occSolid = OCC.solid; F.occTerrain = OCC.terrain; F.edge = F.outdoor ? CLOSE_VIEW.camera.edgeFog : 0; }
+    F.occC[0] = O.eye; F.occC[1] = O.soft; F.occC[2] = O.keep; F.occC[3] = O.stop; if (F.occD) { F.occD[0] = OCC.nr; F.occD[1] = OCC.nl; } F.occSolid = OCC.solid; F.occTerrain = OCC.terrain; F.edge = F.outdoor ? CLOSE_VIEW.camera.edgeFog : 0; }
   const vseen = visSeen(seen, VIS.field); F.sight = VIS.field && !F.outdoor ? 1 : 0; // the sight field: tiles out of the Wayfarer's sight are unseen to the mask (dark), and their props, flames, light halos and cards are left out (the lighting keeps the fog of war's rule)
   wallCutout(g, F, w, h, Q); // the orbit's cutout (CLOSE_VIEW.camera.orbit.cutout): walls between the eye and the Wayfarer cut away round her
   UNI.backdrop = BACKDROPS.get(stillworks ? "starVault" : UNI.hall?.backdrop) || NO_BACKDROP;
