@@ -41,7 +41,7 @@ export const BEAST_SLAIN_KEYS = Object.freeze({ landCrab: ":land-crab:", mireCro
 // up to `maxFoes` foes standing in it take `share` of the spell power of a `damage` spell (game.ts spellPower, magic: Focus scales
 // it, as the Cloudfront's bolts). A foe is struck by one patch a pulse at most (`hitGap` s between its blows from any patch).
 // A Soaked foe struck takes the Cloudfront's Soaked multiple (CLOUDFRONT.soaked.damage) and is Shocked and Electrified.
-// burst: with Electroshock set, a dodge's combined burst (game.ts DODGE_BURST) deals this much more (the trail is its rider, unchanged).
+// burst: with Electroshock set, every dodge pop (game.ts DODGE_BURST) deals this much more (the trail is its rider, unchanged).
 export const ELECTROSHOCK = Object.freeze({ perDash: 3, spacing: .7, dashGap: .4, max: 6, life: 3, radius: .6, pulse: .5, damage: 10, share: .16, maxFoes: 4, hitGap: .45, burst: .2 });
 // The patches' look: a crackling blue-white ring and `bolts` forks inside it (reduced motion: the ring alone, steady).
 export const ELECTROSHOCK_VIEW = Object.freeze({ bolts: 3, ring: "#9fd8ff", core: "#eaf7ff", glow: "rgba(120,190,255,", glowRgb: "120,190,255",

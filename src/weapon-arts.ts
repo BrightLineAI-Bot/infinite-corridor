@@ -274,7 +274,7 @@ export function transposeBonus(save) { return save && typeof save === "object" ?
 export const MAGIC_DAMAGE_SOURCES = Object.freeze({
   spell: "spell-damage", // every spell: fields, Fire Burst, Orbit Volley, their Echo copies
   "imbue-weapon": "spell-damage", // Imbue Weapon's magic share on swings, punches and tool blows
-  "dodge-burst": "spell-damage", // the combined dodge burst (game.ts DODGE_BURST): Ember Wake, Afterimage, Thunder Step
+  "dodge-burst": "spell-damage", // the dodge pops (game.ts DODGE_BURST): Ember Wake, Afterimage, Thunder Step
   "spark-coil": "spell-damage", // magic tool shots (game.ts fireSecondary)
   "secondary-lumen-spindle": "spell-damage",
   "secondary-aether-orrery": "spell-damage", // game.ts orreryPower

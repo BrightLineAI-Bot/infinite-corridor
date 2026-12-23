@@ -122,9 +122,9 @@ import { weaponKey, generateItem, explorationGateOpen, primaryCarryKind, ORRERY_
 import { itemCap, upgradeLimit, upgradedItem, unlockRefinement, toolKey, moonPhaseAscentOpen } from "./items.ts"; import { socketCount, socketsShown } from "./glyphs.ts"; // 2026-11-18: gearReadout
 import { SMITHY, paySalvage, salvagePaidText, salvageYieldMode, reforgeRoll, SPARE_GEAR_STATE } from "./smithy.ts"; // release 607: one salvage table; 2026-11-18: its yield (SALVAGE_YIELD)
 import { earthResolvePlant, earthResolveHit, tickEarthResolve, golemGuard, ANKYLO_ECHO } from "./echoes.ts"; // Earth Resolve, the Earth Apatosaurus's Echo; Dome Rush's Earth Golem guard
-import { echoEvent, tickEchoes, echoDrop, noteRoomBeastKill, pounceBonus, ECHOES, hasEcho, WALL_CLING, plungeAfterimage, chopSwing, TRICERATOPS_CHOP } from "./echoes.ts";
-import { ELECTROSHOCK } from "./beast-passives.ts"; // Electroshock's share of the combined dodge burst (DODGE_BURST)
-import { boardActive, boardBonus, boardBurst, keystoneOn, boardSpeed, boardStat, boardMove, onBoardDodge, onBoardKill, tickApertureBoard } from "./aperture-board.ts"; // the Aperture board (2026-12-20)
+import { echoEvent, tickEchoes, echoDrop, noteRoomBeastKill, pounceBonus, ECHOES, hasEcho, UPHEAVAL, VOID_ECHO, echoDamage, WALL_CLING, plungeAfterimage, chopSwing, TRICERATOPS_CHOP } from "./echoes.ts";
+import { ELECTROSHOCK } from "./beast-passives.ts"; // Electroshock's share of the dodge-pop bonus (DODGE_BURST)
+import { boardActive, boardBonus, boardBurst, keystoneOn, APERTURE_BOARD, boardSpeed, boardStat, boardMove, onBoardDodge, onBoardKill, tickApertureBoard } from "./aperture-board.ts"; // the Aperture board (2026-12-20)
 import { emberMeleeScale, activeSkill, liveSkill, settleDoubleMajor, afterimageBurst } from "./constellation.ts"; // activeSkill, liveSkill, settleDoubleMajor: Double Major's two active slots (2026-12-12) // Ember Form's share on melee blows (2026-11-29)
 import { skillMeleeBonus, skillReachBonus, RIFT_AIM_PLAY, riftReachOf, RIFT_AIM, tickRiftCharges, extraReduction, strikeAmplifier, onConstellationDodge, onConstellationMelee, onConstellationKill, onSkillEnded, tickConstellation, SANCTUARY, sanctuaryOn, altOn, tickAerialCharges } from "./constellation.ts";
 import { activeMealBonus, eatMeal, tickMeal, mealName } from "./meals.ts";
@@ -1077,29 +1077,31 @@ export function placeDungeonIndoors(map, seed, rx, ry) {
   if (!spots.length) return null;
   const t = spots[(h >>> 10) % spots.length]; Object.assign(d, { x: t.x, y: t.y, indoors: true }); return d;
 }
-// The combined dodge burst (Tim, 2026-12-22: "whatever tools and skills and passives give you a dodge burst, or increase it,
-// should all stack... if you really want really powerful dodge bursts... that should be super powerful"). Each dodge gathers
-// every active source once (Game.dodgeBurstPlan) and throws ONE burst where it began:
-// - makers (each fires a burst alone; their base, each with the flat magic bonus as before, adds up; the widest radius leads):
-//   Ember Wake (marginalia.ts EMBER_WAKE, in its dungeon run), Afterimage (constellation.ts afterimageBurst: Quickening with
-//   the Slipstream alt), Thunder Step (aperture-board.ts keystone).
-// - increases, added together and multiplying the sum: `stack` for each maker past the first; Ember Stride's ranks, Lingering
-//   Self and Thunder Step (aperture-board.ts boardBurst); Electroshock (beast-passives.ts ELECTROSHOCK.burst); `echoInc` for
-//   each set dodge Echo in `echoes` whose dodge deals damage. The spell-damage multipliers (Pairing, armour glyphs, meals,
-//   marginalia, Transpose's seal, the board's Bright Lens) multiply as before.
-// - radius: the widest maker's × (1 + armour burstRadius (Volatile, Inferno, Tesseracts) + Thunder Step's wider + `radiusPer`
-//   for each source past the first) × the weapon's reach (`reach`: the primary's range with Pierce and reach bonuses, against
-//   `reach.ref`, the Salvage Blade's; only ever wider), never past `maxRadius`.
-// - riders, each its source's own: Ember Wake's embers burn what the burst hits (`emberBurn`), Thunder Step staggers, Chain in
-//   the armour erupts again around the first foe (`chainRadius` of the radius); Electroshock's trail, the dodge Echoes and
-//   Lingering Self's afterimage (which adds its keystone's `wave` share of this burst) run as before in their own modules.
-// At most one combined burst each `gap` s (a free dodge can be pressed again at once): no per-dodge pile of blasts.
+// Dodge pops (Tim, 2026-12-22: "whatever tools and skills and passives give you a dodge burst, or increase it, should all
+// stack... that should be super powerful"; 2026-12-23: "I like the multiple pops, multiple rapid pops, which just add more damage
+// or more rapid damage... one large bubble that eventually explodes is not how I want it built"). Every dodge source keeps its
+// own pops, where and when it always threw them, and every pop shares one stacking bonus (Game.dodgePopScale):
+// - pop sources: Ember Wake (marginalia.ts EMBER_WAKE, in its dungeon run) and Afterimage (constellation.ts afterimageBurst:
+//   Quickening with the Slipstream alt) burst at once where the dodge began; Worm's Upheaval (echoes.ts UPHEAVAL: a puddle
+//   under the nearest unmarked foe, popping `delay` later) and Rift Upheaval (VOID_ECHO, its own cooldown) pop under foes;
+//   Thunder Step (aperture-board.ts keystone) drops `targets` pops under different foes, each `delay` later (`thunderPool`
+//   pending at most, the newest refused).
+// - the shared increase, added together, multiplies every pop: `stack` for each pop source past the first; Ember Stride's
+//   ranks, Lingering Self and Thunder Step (aperture-board.ts boardBurst); Electroshock (ELECTROSHOCK.burst); `echoInc` for
+//   each set dodge Echo in `boosters`. Ember Wake, Afterimage and Thunder Step pops also take the magic bonus and the
+//   spell-damage multipliers, as release 481 made them.
+// - radius, every pop: × the weapon's reach (`reach`: the primary's range with Pierce and reach bonuses, against `reach.ref`,
+//   the Salvage Blade's; only ever wider) × (1 + `radiusPer` for each source past the first, + Thunder Step's wider); the
+//   release 481 pops also take armour burstRadius (Volatile, Inferno, Tesseracts); never past `maxRadius`.
+// - riders, each its source's own: Ember Wake's embers burn (`emberBurn`), Thunder Step staggers, Chain in the armour erupts
+//   again around the first foe a 481 pop hits (`chainRadius`); Electroshock's trail, the dodge Echoes and Lingering Self's
+//   afterimage (its strike × the shared bonus) as before. No global gap: rapid dodges give rapid pops (live had none).
 export const DODGE_BURST = Object.freeze({
   chainRadius: .8, // release 481: a Chain armor glyph's second burst, as a share of the first burst's radius
-  gap: .3, stack: .25, radiusPer: .1, maxRadius: 4.5,
+  stack: .25, radiusPer: .1, maxRadius: 4.5, thunderPool: 12,
   reach: Object.freeze({ ref: 1.7, share: .5 }),
   emberBurn: Object.freeze({ seconds: 2, share: .15 }),
-  echoInc: .1, echoes: Object.freeze(["thunderhorn", "briarStag", "tremorWorm", "voidWalker", "stalker"]),
+  echoInc: .1, boosters: Object.freeze(["thunderhorn", "briarStag", "stalker"]), echoPops: Object.freeze(["tremorWorm", "voidWalker"]),
 });
 // Tim 2026-11-25 (stuck aim: "I had locked onto [the Stalker] and the shots weren't firing at him"): a shot's aim is resolved
 // lock first. A lock whose foe has just hidden or turned untargetable (the Stalker's lurk, veil, mirage, mist and tide) still
@@ -5298,19 +5300,19 @@ export class Game {
   // multipliers (Pairing, armor glyphs, meals, marginalia, empowered robot) applied. Volatile in the armor widens them
   // (burstRadius); Chain in the armor makes the first foe a burst hits erupt again (burstChain of the damage,
   // DODGE_BURST.chainRadius of the radius). Returns the damage dealt per foe.
-  // 2026-12-22: `plan` (dodgeBurstPlan) is the combined burst: its amount and radius are used as they stand, and its riders apply
-  // to each foe it hits. Without one, a single source as before (base + magic bonus, the spell multipliers, armour radius).
-  dodgeBurst(x, y, radius, base, now = this.lastUpdateNow || 0, plan = null) {
-    const ag = armorGlyphBonus(this.save), amount = plan ? plan.amount : Math.max(1, Math.round((base + (Number(characterStats(this.save).magicBonus) || 0)) * (1 + pairingMods(this.save).spellDamage) * (1 + (ag.spellDamage || 0)))), r = plan ? plan.radius : radius * (1 + (ag.burstRadius || 0)), w = this.glyphWorld(now);
+  // 2026-12-23: `pop` ({ amount, radius, ember, stagger }) is one pop with the shared bonus already in: its amount and radius are
+  // used as they stand and its riders apply to each foe it hits. Without one, a single source as before.
+  dodgeBurst(x, y, radius, base, now = this.lastUpdateNow || 0, pop = null) {
+    const ag = armorGlyphBonus(this.save), amount = pop ? pop.amount : Math.max(1, Math.round((base + (Number(characterStats(this.save).magicBonus) || 0)) * (1 + pairingMods(this.save).spellDamage) * (1 + (ag.spellDamage || 0)))), r = pop ? pop.radius : radius * (1 + (ag.burstRadius || 0)), w = this.glyphWorld(now);
     if (!(amount > 0) || !(r > 0)) return 0;
-    const B = DODGE_BURST, burn = plan?.ember ? Math.max(1, Math.round(amount * B.emberBurn.share)) : 0, stagger = plan ? plan.stagger : 0;
-    (this.glyphVisuals ||= []).push({ kind: "burst", x, y, radius: r, life: plan?.quiet ? .2 : .35, max: plan?.quiet ? .2 : .35 });
+    const B = DODGE_BURST, burn = pop?.ember ? Math.max(1, Math.round(amount * B.emberBurn.share)) : 0, stagger = pop ? pop.stagger || 0 : 0, quiet = !!(this.presentation?.reduceMotion || this.presentation?.safeMode);
+    (this.glyphVisuals ||= []).push({ kind: "burst", x, y, radius: r, life: quiet ? .2 : .35, max: quiet ? .2 : .35 });
     let first = null, near = Infinity;
     for (const e of this.enemies) {
       if (e.dead || e.untargetable) continue;
       const d = Math.hypot(e.x + .5 - x, e.y + .45 - y); if (d > r + .2) continue;
       if (d < near) { near = d; first = e; }
-      w.damage(e, amount);
+      w.damage(e, amount); // a kill goes through defeatEnemy: every on-death passive fires as from any blow
       if (e.dead) continue;
       if (burn) e.glyphBurn = { until: Math.max(e.glyphBurn?.until || 0, now + B.emberBurn.seconds * 1000), dps: Math.max(e.glyphBurn?.dps || 0, burn), tick: e.glyphBurn?.tick || 0 }; // Ember Wake's embers
       if (stagger > 0 && !e.boss) e.hitStun = Math.max(e.hitStun || 0, stagger); // Thunder Step
@@ -5318,39 +5320,67 @@ export class Game {
     if (first && ag.burstChain > 0) w.blast(first.x + .5, first.y + .45, r * B.chainRadius, Math.max(1, Math.round(amount * ag.burstChain)));
     return amount;
   }
-  // Every source of this dodge's combined burst (DODGE_BURST above), gathered once into one reused record (no allocation a dodge):
-  // { makers, sources, amount, radius, increase, ember, stagger, electro, echoes, lingering, quiet }. amount 0: no maker, no burst.
-  dodgeBurstPlan(now = this.lastUpdateNow || 0) {
-    const s = this.save, B = DODGE_BURST, out = (this._dodgeBurstPlan ||= { makers: 0, sources: 0, amount: 0, radius: 0, increase: 0, ember: false, stagger: 0, electro: false, echoes: 0, lingering: false, quiet: false });
-    const stats = characterStats(s), magic = Number(stats.magicBonus) || 0, lvl = Number(s.level) || 1, ag = armorGlyphBonus(s), kb = boardBurst(s, (this._dodgeBurstBoard ||= {}));
-    let makers = 0, base = 0, lead = 0;
-    out.ember = this.area === "dungeon" && runHas(s, this.areaId(), "emberWake");
-    if (out.ember) { makers++; base += EMBER_WAKE.base + EMBER_WAKE.perLevel * lvl + magic; lead = Math.max(lead, EMBER_WAKE.radius); }
+  // The shared stacking bonus and every source's pop, gathered into one reused record (no allocation a dodge): { damage (the
+  // multiplier on every pop), radius (the multiplier on every pop's radius), increase, popSources, sources, ember, afterimage,
+  // thunder, worm, rift, electro, boosters, emberPop, afterPop, thunderPop, wormPop, riftPop (one pop's damage, before the foe's
+  // own scaling; 0 when the source is off), emberRadius, afterRadius, thunderRadius, wormRadius, riftRadius, thunderTargets, stagger }.
+  dodgePopScale(now = this.lastUpdateNow || 0) {
+    const s = this.save, B = DODGE_BURST, out = (this._dodgePops ||= { damage: 1, radius: 1, increase: 0, popSources: 0, sources: 0, ember: false, afterimage: false, thunder: false, worm: false, rift: false, electro: false, boosters: 0, emberPop: 0, afterPop: 0, thunderPop: 0, wormPop: 0, riftPop: 0, emberRadius: 0, afterRadius: 0, thunderRadius: 0, wormRadius: 0, riftRadius: 0, thunderTargets: 0, stagger: 0 });
+    const stats = characterStats(s), magic = Number(stats.magicBonus) || 0, lvl = Number(s.level) || 1, ag = armorGlyphBonus(s), kb = boardBurst(s, (this._dodgeBurstBoard ||= {})), K = APERTURE_BOARD.keystones.thunder;
     const ai = afterimageBurst(s);
-    if (ai) { makers++; base += ai.damage + ai.perLevel * lvl + magic; lead = Math.max(lead, ai.radius); }
-    if (kb.base > 0) { makers++; base += kb.base + kb.perLevel * lvl + magic; lead = Math.max(lead, kb.radius); }
-    let inc = Math.max(0, Number(ag.burstDamage) || 0) + kb.damage + B.stack * Math.max(0, makers - 1), sources = makers + (keystoneOn(s, "afterimage") ? 1 : 0) + (boardStat(s, "burstDamage") > 0 ? 1 : 0);
-    out.electro = hasEcho(s, "landCrab"); if (out.electro) { inc += ELECTROSHOCK.burst; sources++; }
-    let echoes = 0; for (const id of B.echoes) if (hasEcho(s, id)) echoes++;
-    inc += B.echoInc * echoes; sources += echoes;
-    out.lingering = keystoneOn(s, "afterimage"); // its rider (the afterimage) runs in aperture-board.ts; its increase is in kb.damage
+    out.ember = this.area === "dungeon" && runHas(s, this.areaId(), "emberWake"); out.afterimage = !!ai; out.thunder = kb.base > 0;
+    out.worm = hasEcho(s, B.echoPops[0]); out.rift = hasEcho(s, B.echoPops[1]); out.electro = hasEcho(s, "landCrab");
+    let boosters = 0; for (const id of B.boosters) if (hasEcho(s, id)) boosters++;
+    const pops = (out.ember ? 1 : 0) + (out.afterimage ? 1 : 0) + (out.thunder ? 1 : 0) + (out.worm ? 1 : 0) + (out.rift ? 1 : 0);
+    const inc = Math.max(0, Number(ag.burstDamage) || 0) + kb.damage + B.stack * Math.max(0, pops - 1) + (out.electro ? ELECTROSHOCK.burst : 0) + B.echoInc * boosters;
+    const sources = pops + boosters + (out.electro ? 1 : 0) + (keystoneOn(s, "afterimage") ? 1 : 0) + (boardStat(s, "burstDamage") > 0 ? 1 : 0);
     const prof = primaryProfile(s.equipment?.primary), reach = (Number(prof?.range) || B.reach.ref) * (Number(hostLoadout(s, "melee").mods?.range) || 1) * (1 + Math.max(0, Number(stats.attackReach) || 0));
-    const reachScale = 1 + B.reach.share * Math.max(0, reach / B.reach.ref - 1), wide = 1 + Math.max(0, Number(ag.burstRadius) || 0) + kb.wider + B.radiusPer * Math.max(0, sources - 1);
-    out.makers = makers; out.sources = sources; out.increase = inc; out.echoes = echoes; out.stagger = kb.stagger;
-    out.radius = makers ? Math.min(B.maxRadius, lead * wide * reachScale) : 0;
-    const amount = base * (1 + pairingMods(s).spellDamage) * (1 + (ag.spellDamage || 0)) * (1 + inc);
-    out.amount = makers && Number.isFinite(amount) ? Math.max(1, Math.round(amount)) : 0;
-    out.quiet = !!(this.presentation?.reduceMotion || this.presentation?.safeMode);
+    const reachScale = 1 + B.reach.share * Math.max(0, reach / B.reach.ref - 1);
+    out.maxRadius = B.maxRadius; out.damage = Number.isFinite(inc) ? 1 + inc : 1; out.increase = out.damage - 1; out.popSources = pops; out.sources = sources; out.boosters = boosters;
+    out.radius = reachScale * (1 + kb.wider + B.radiusPer * Math.max(0, sources - 1));
+    const spell = (1 + pairingMods(s).spellDamage) * (1 + (ag.spellDamage || 0)) * out.damage, armourR = 1 + Math.max(0, Number(ag.burstRadius) || 0);
+    const amt = (v) => Number.isFinite(v) ? Math.max(1, Math.round(v)) : 0, rad = (v) => Math.min(B.maxRadius, v);
+    out.emberPop = out.ember ? amt((EMBER_WAKE.base + EMBER_WAKE.perLevel * lvl + magic) * spell) : 0; out.emberRadius = out.ember ? rad(EMBER_WAKE.radius * armourR * out.radius) : 0;
+    out.afterPop = ai ? amt((ai.damage + ai.perLevel * lvl + magic) * spell) : 0; out.afterRadius = ai ? rad(ai.radius * armourR * out.radius) : 0;
+    out.thunderPop = out.thunder ? amt((kb.base + kb.perLevel * lvl + magic) * spell) : 0; out.thunderRadius = out.thunder ? rad(kb.radius * armourR * out.radius) : 0; out.thunderTargets = out.thunder ? K.targets : 0; out.stagger = kb.stagger;
+    const echo = echoDamage(s) * out.damage;
+    out.wormPop = out.worm ? amt(echo * UPHEAVAL.damage) : 0; out.wormRadius = out.worm ? rad(UPHEAVAL.radius * out.radius) : 0;
+    out.riftPop = out.rift ? amt(echo * VOID_ECHO.damage) : 0; out.riftRadius = out.rift ? rad(VOID_ECHO.radius * out.radius) : 0;
     return out;
   }
-  // A dodge was accepted: the one combined burst where it began (at most one each DODGE_BURST.gap s). Returns the damage per foe.
-  fireDodgeBurst(now = this.lastUpdateNow || 0) {
-    if (now < (this._dodgeBurstReady || 0)) return 0;
-    const plan = this.dodgeBurstPlan(now); if (!plan.amount) return 0;
-    this._dodgeBurstReady = now + DODGE_BURST.gap * 1000;
-    const p = this.player, dealt = this.dodgeBurst(p.x + .5, p.y + .45, 0, 0, now, plan);
-    this._dodgeBurstAt = now; this._dodgeBurstAmount = dealt; // Lingering Self's afterimage reads this dodge's burst (aperture-board.ts onBoardDodge)
-    return dealt;
+  // A dodge was accepted: Ember Wake's and Afterimage's pops where it began, at once, each its own; Thunder Step's laid under foes
+  // (tickDodgePops pops them). The Echoes' pops are laid by echoes.ts (echoEvent "dodge"), scaled by dodgePopScale. Returns the
+  // number of pops thrown or laid.
+  fireDodgePops(now = this.lastUpdateNow || 0) {
+    const P = this.dodgePopScale(now), p = this.player, x = p.x + .5, y = p.y + .45; let n = 0;
+    const pop = (this._dodgePop ||= { amount: 0, radius: 0, ember: false, stagger: 0 });
+    if (P.emberPop) { pop.amount = P.emberPop; pop.radius = P.emberRadius; pop.ember = true; pop.stagger = 0; this.dodgeBurst(x, y, 0, 0, now, pop); n++; }
+    if (P.afterPop) { pop.amount = P.afterPop; pop.radius = P.afterRadius; pop.ember = false; pop.stagger = 0; this.dodgeBurst(x, y, 0, 0, now, pop); n++; }
+    if (P.thunderPop) {
+      const K = APERTURE_BOARD.keystones.thunder, pool = (this._thunderPops ||= Array.from({ length: DODGE_BURST.thunderPool }, () => ({ on: false, x: 0, y: 0, at: 0, foe: null })));
+      for (let k = 0; k < K.targets; k++) {
+        let foe = null, d = K.range, any = null, da = K.range; // the nearest not already marked; the first mark falls back to the nearest (as Worm's Upheaval)
+        for (const e of this.enemies) { if (e.dead || e.untargetable || e.hidden || e.friendly) continue; const m = Math.hypot(e.x + .5 - x, e.y + .45 - y); if (m > K.range) continue; if (m <= da) { da = m; any = e; } let marked = false; for (const q of pool) if (q.on && q.foe === e.id) { marked = true; break; } if (!marked && m <= d) { d = m; foe = e; } }
+        if (!foe && k === 0) foe = any;
+        if (!foe) break;
+        let slot = null; for (const q of pool) if (!q.on) { slot = q; break; }
+        if (!slot) break; // DODGE_BURST.thunderPool pending at most: the newest is refused
+        slot.on = true; slot.x = foe.x + .5; slot.y = foe.y + .45; slot.at = now + K.delay * 1000 + k * K.step * 1000; slot.foe = foe.id; n++;
+        (this.glyphVisuals ||= []).push({ kind: "burst", x: slot.x, y: slot.y, radius: .4, life: .25, max: .25 }); // the mark
+      }
+    }
+    return n;
+  }
+  // Thunder Step's laid pops, each where its foe stood, `delay` after the dodge (at most DODGE_BURST.thunderPool pending).
+  tickDodgePops(now) {
+    const pool = this._thunderPops; if (!pool) return;
+    let P = null; const pop = (this._dodgePop ||= { amount: 0, radius: 0, ember: false, stagger: 0 });
+    for (const q of pool) {
+      if (!q.on || now < q.at) continue;
+      q.on = false; q.foe = null;
+      P ||= this.dodgePopScale(now); if (!P.thunderPop) continue; // the keystone turned off since: no pop
+      pop.amount = P.thunderPop; pop.radius = P.thunderRadius; pop.ember = false; pop.stagger = P.stagger; this.dodgeBurst(q.x, q.y, 0, 0, now, pop);
+    }
   }
   elevationHere(x, y) { return elevationAt(this.map, mapWidth(this.map, this.area), x, y); }
   // The Wayfarer's height in levels: the ground under them, or the drone's lift or a glide's height (ELEVATION_REACH).
@@ -14177,7 +14207,7 @@ export class Game {
       if (r.ok) { const logicalNow=now-(this.presentationPausedMs||0),prior=recentHeroPresentation(p,logicalNow,p.x,p.y),canonicalYaw=(yaw)=>Math.atan2(Math.sin(yaw),Math.cos(yaw));p.dodgeVisual = prior ? { facingYaw: canonicalYaw(prior.yaw), gaitPhase: prior.gaitPhase, moving: prior.speed > .01, speed: prior.speed, poseMs: prior.now } : { facingYaw: canonicalYaw(facingYaw), gaitPhase: (Number(p.walkPhase) || 0) * Math.PI, moving: Math.hypot(Number(x) || 0, Number(y) || 0) > .15, speed: Math.hypot(Number(x) || 0, Number(y) || 0) > .15 ? 2.4 : 0, poseMs: Math.max(0,logicalNow) }; }
       if (!r.ok && mired) { if (now >= (p.invulnerableUntil || 0)) { p.hp = Math.max(0, p.hp - Math.max(1, Math.ceil((this.save.maxHp || p.maxHp || 100) * STAG.mire.exhaustedShare))); p.invulnerableUntil = now + 200; } this.message = "The mire drags at you, and you have nothing left to pull free with."; } // release 708 (Tim: "if you dodge while you have zero stamina in the mire, then you take damage")
       else if (!r.ok) this.message = "Not enough stamina to dodge.";
-      else { this.cancelConsumeVisual('dodge'); echoEvent(this, "dodge", now); electroDodge(this); /* Electroshock (beast-passive-run.ts): the dash's discharge trail */ onConstellationDodge(this); this.fireDodgeBurst(now); /* the combined dodge burst (DODGE_BURST): Ember Wake, Afterimage, Thunder Step and everything that grows them */ onBoardDodge(this, now); /* aperture-board.ts Lingering Self */ if (fieldOn(this.save, "drift-field")) { const q = this.player, cx = q.x + .5, cy = q.y + .45, f = this.ownSpellFx(true).filter((e) => Math.hypot(e.x - cx, e.y - cy) <= FIELD_PASSIVES["drift-field"].reach).sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy))[0]; if (f) this.driftField = { id: f.id, at: q.dodgeUntil || now }; } /* release 515: Drift Field */ if (this.area === "dungeon" && runHas(this.save, this.areaId(), "shadowStep") && !this.shadowCloneActive(now)) { const o = cloneOffset({ x: Number(x) || p.lastMoveVector?.x || 0, y: Number(y) || p.lastMoveVector?.y || 1 }, this.save.lastAim, SHADOW_STEP.behind); this.shadowClone = { ox: o.x, oy: o.y, until: now + SHADOW_STEP.seconds * 1000, marginalia: true }; } /* release 461: Shadow Step */ /* release 459 Ember Wake: now a source of fireDodgeBurst above */ if (this.area === "overworld" && aboard(this.save) && submersible(this.save)) { this.subDiveUntil = now + BOAT.sub.dive * 1000; p.invulnerableUntil = Math.max(p.invulnerableUntil || 0, this.subDiveUntil); } } // release 311: aboard a submersible a dodge is a dive
+      else { this.cancelConsumeVisual('dodge'); echoEvent(this, "dodge", now); electroDodge(this); /* Electroshock (beast-passive-run.ts): the dash's discharge trail */ onConstellationDodge(this); this.fireDodgePops(now); /* the dodge pops (DODGE_BURST): Ember Wake, Afterimage and Thunder Step, each its own, all grown by every source */ onBoardDodge(this, now); /* aperture-board.ts Lingering Self */ if (fieldOn(this.save, "drift-field")) { const q = this.player, cx = q.x + .5, cy = q.y + .45, f = this.ownSpellFx(true).filter((e) => Math.hypot(e.x - cx, e.y - cy) <= FIELD_PASSIVES["drift-field"].reach).sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy))[0]; if (f) this.driftField = { id: f.id, at: q.dodgeUntil || now }; } /* release 515: Drift Field */ if (this.area === "dungeon" && runHas(this.save, this.areaId(), "shadowStep") && !this.shadowCloneActive(now)) { const o = cloneOffset({ x: Number(x) || p.lastMoveVector?.x || 0, y: Number(y) || p.lastMoveVector?.y || 1 }, this.save.lastAim, SHADOW_STEP.behind); this.shadowClone = { ox: o.x, oy: o.y, until: now + SHADOW_STEP.seconds * 1000, marginalia: true }; } /* release 461: Shadow Step */ /* release 459 Ember Wake: now a source of fireDodgeBurst above */ if (this.area === "overworld" && aboard(this.save) && submersible(this.save)) { this.subDiveUntil = now + BOAT.sub.dive * 1000; p.invulnerableUntil = Math.max(p.invulnerableUntil || 0, this.subDiveUntil); } } // release 311: aboard a submersible a dodge is a dive
     }
     if (this.plunge || now < (this.plungeRecoverUntil || 0) || this.cycloneHeel || mireUnder(this)) input.consume("jump"); // Mire Walk: no jump from under the ground // the Cyclone Heel too // jump attacks: no jump (nor glider) while plunging or recovering
     if (input.consume("jump")) {
@@ -14609,6 +14639,7 @@ export class Game {
     sunEchoTick(this, dt, now, { x, y }); // the Nova Lion: now and then, moving, a flamethrower pours at the nearest foe
     tickConstellation(this, dt, now);
     tickApertureBoard(this, now); // aperture-board.ts: Lingering Self's afterimage strikes
+    this.tickDodgePops(now); // Thunder Step's laid pops (DODGE_BURST)
     tickHitCastPassives(this, dt, now); // Glyph Mine sigils, Rapid Reload's refund, Arcane Edge's Wind
     if(this.enemies.some(e=>e.dead&&e.noRewards&&e.summonedBy))this.enemies=this.enemies.filter(e=>!(e.dead&&e.noRewards&&e.summonedBy));
     const activeEnemySet=new Set(this.area==="dungeon"?activeDungeonEnemies(this.enemies,p,this.map):this.enemies.filter(e=>shouldSimulateEnemy(e,p,this.area)));
