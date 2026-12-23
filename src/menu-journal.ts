@@ -10,7 +10,7 @@ import { drawPentagonSigilIcon, drawWaymarkIcon, drawCreatureFigure } from "./re
 import { closeViewLookSet } from "./close-view.ts";
 import { syncCharacterStats } from "./game.ts";
 import { VISCERA_GUIDE, visceraGuide } from "./skylands.ts";
-import { RELIC_LEADS, relicKindsFound, hunterProgress, RELIC_HUNTER } from "./relic-hunter.ts";
+import { RELIC_LEADS, relicKindsFound, hunterProgress, RELIC_HUNTER, guideOf } from "./relic-hunter.ts";
 import { regionWords, regionStatus } from "./region-leads.ts";
 import { relicPickList, pickRelicHunt } from "./relic-hunter-run.ts"; // 2026-12-21: the relic hunt picker
 import { calcineLeads } from "./calcine.ts";
@@ -219,7 +219,7 @@ function renderRelics(out,leads){
     sense.className="quest-next";sense.textContent=sp.lock?`Hunting ${sp.lock.name}.`:`It senses relics within ${q.stats.tiles} tiles${q.stats.sections?` and ${q.stats.sections} section${q.stats.sections===1?"":"s"} round you in the open world`:" here"}.`;
     meter.className="quest-meter";meter.setAttribute("role","img");meter.setAttribute("aria-label",`Triangulation ${gauge}%`);fill.style.width=`${Math.max(0,Math.min(100,gauge))}%`;meter.append(fill);
     ml.className="quest-where";ml.textContent=`Triangulation ${gauge}% · rank ${q.level} of ${RELIC_HUNTER.levels.length}${q.max?" · fully grown":` · ${q.xp}/${q.next} toward level ${q.level+1}`}`;
-    card.append(head,sense,meter,ml,infoFold("How the spider hunts",[`A clockwork spider. It follows one relic at a time (a weapon, a tool, a passive, a skin, a lasting find) and walks you there, section by section, until you take it. Chests, dig spots and glints in the rock it leaves to you.`,`Its side tells ${q.stats.dirs===4?"left, right, ahead or behind":q.stats.dirs===8?"the eight ways":"the way within a few degrees"}.`,"It learns from every find, new section and crossing, never from fights.","New ground, crossings and great foes fill the gauge; when it is full it gives a lead."]));out.append(card);
+    card.append(head,sense,meter,ml,infoFold("How the spider hunts",[`A clockwork spider. It follows one relic at a time (a weapon, a tool, a passive, a skin, a lasting find) and walks you there, section by section, until you take it. Chests, dig spots and glints in the rock it leaves to you.`,guideOf(q.level).can,/* (2026-12-23) what it can tell at its level (RELIC_GUIDE) */`Its side tells ${q.stats.dirs===4?"left, right, ahead or behind":q.stats.dirs===8?"the eight ways":"the way within a few degrees"}.`,"It learns from every find, new section and crossing, never from fights.","New ground, crossings and great foes fill the gauge; when it is full it gives a lead."]));out.append(card);
   }
   questSubhead(out,"The live lead");
   for(const e of leads)out.append(questCard(e,"relics"));
@@ -240,7 +240,7 @@ function renderRelicPicker(out){
   if(!P.rows.length){questEmpty(out,"Nothing the spider knows of waits now.");return}
   const list=document.createElement("div");list.className="relic-picks";
   for(const r of P.rows){
-    let where=r.next?"a skin you do not own yet: the spider will find one near you":r.warn?`${r.way}, ${r.warn}`:r.d>0?`${r.way}, about ${r.d} section${r.d===1?"":"s"}`:"in this section";if(r.step)where+=` · ${r.step}`;/* (2026-12-22) a relic reached in steps */ // (2026-12-21) a far relic already laid: it stays where it lies (information only)
+    let where=r.next?"a skin you do not own yet: the spider will find one near you":r.warn?`${r.way}, ${r.warn}`:r.where||(r.d>0?`${r.way}, about ${r.d} section${r.d===1?"":"s"}`:"in this section");/* (2026-12-23) what the spider can tell at its level */if(r.step)where+=` · ${r.step}`;/* (2026-12-22) a relic reached in steps */ // (2026-12-21) a far relic already laid: it stays where it lies (information only)
     const b=uiButton(r.hunting?"Hunting":"Hunt this",()=>{const res=pickRelicHunt(game,r.id);persist();openJournal("quests:relics");if(res?.message)game.message=res.message});
     b.disabled=!P.ready||r.hunting;
     list.append(settingRow(r.name.charAt(0).toUpperCase()+r.name.slice(1),b,where));

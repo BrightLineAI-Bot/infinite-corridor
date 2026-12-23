@@ -22,7 +22,7 @@ const idle = { state: { x: 0, y: 0 }, consume: () => false, held: () => false };
 function farGame(seed, { at = 200, owned = true } = {}) {
   let save: any = freshSave(); save.seed = seed; save = migrateSave(save) || save; save.seed = seed;
   save.explored = {}; for (let x = 0; x <= at; x++) save.explored[`${x},0`] = true;
-  save.relicHunt.spider.owned = owned; save.level = 30;
+  save.relicHunt.spider.owned = owned; save.level = 30; Object.assign(save.relicHunt.spider, { xp: 900, level: 6 }); // (2026-12-23) fully grown: the exact route (relic-hunter.ts RELIC_GUIDE; the levels below: tests/spider-levels.test.ts)
   const R = regionRecord(save); R.welcome = "done"; R.gauge = 0;
   const g: any = new Game(save, 0); g.paused = false; save.session.paused = false; g.questNotices = []; g.rx = at; g.ry = 0; g.loadArea("overworld");
   return { g, save, R };
