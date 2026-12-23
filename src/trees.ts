@@ -157,6 +157,7 @@ export const TREES_V23 = {
 export function mendCanopyLayer(map) {
   const D = map?.canopyDecks, c = map?.canopy; if (!Array.isArray(D) || !D.length || !c) return false; const top = Number(c.top) || 0, x0 = c.x0, y0 = c.y0, N = c.size;
   const level = new Map(); for (const d of D) for (const i of d.cells || []) { const t = map.tiles[i]; if (t && !t.blocked && t.kind !== "canopyTrunk" && !t.structure && !t.buildingId) level.set(i, d.level); }
+  smoothCanopyLevels(level, x0 + N / 2, y0 + N / 2); // never two levels apart side by side
   const N4 = [[1, 0], [0, 1], [-1, 0], [0, -1]], trunk = (x, y) => x >= x0 && y >= y0 && x < x0 + N && y < y0 + N, seen = new Set(), q = [];
   for (const [i, lv] of level) { const x = i % 32, y = Math.floor(i / 32); if (lv >= top - 1 && N4.some(([dx, dy]) => trunk(x + dx, y + dy))) { seen.add(i); q.push(i); } }
   for (let k = 0; k < q.length; k++) { const i = q[k], x = i % 32, y = Math.floor(i / 32); for (const [dx, dy] of N4) { const j = idx(x + dx, y + dy); if (x + dx >= 0 && x + dx < 32 && level.has(j) && !seen.has(j) && Math.abs(level.get(j) - level.get(i)) <= 1) { seen.add(j); q.push(j); } } }
@@ -164,6 +165,18 @@ export function mendCanopyLayer(map) {
   const rx = Number(String(D[0].id).split("-")[2]) || 0, ry = Number(String(D[0].id).split("-")[3]) || 0;
   if (seen.size < 12) { delete map.canopyDecks; return true; }
   map.canopyDecks = groupCanopyDecks([...seen].sort((a, b) => a - b), level, rx, ry); return true;
+}
+// No two layer cells side by side two levels or more apart (review of 1387: a walkway that wound back beside the deck or a lower
+// walkway left a step the canopy rule refuses, and the refused step was a fall from the deck's height). While such a pair is left,
+// the cell of it farther from the trunk's middle is struck off (a walkway's, never the crown deck's own before its edge); the
+// reachability pass after drops what that cuts away. Pure on `level` (tile index -> level); at most one pass a struck cell.
+export function smoothCanopyLevels(level, cx, cy) {
+  const N4 = [[1, 0], [0, 1], [-1, 0], [0, -1]], far = (i) => Math.hypot(i % 32 + .5 - cx, Math.floor(i / 32) + .5 - cy);
+  for (let guard = 0; guard < 400; guard++) { let worst = null;
+    for (const [i, lv] of level) { const x = i % 32, y = Math.floor(i / 32); for (const [dx, dy] of N4) { if (x + dx < 0 || x + dx > 31) continue; const j = idx(x + dx, y + dy); if (!level.has(j) || Math.abs(level.get(j) - lv) < 2) continue;
+      const out = far(i) > far(j) || (far(i) === far(j) && i > j) ? i : j; if (worst == null || far(out) > far(worst) || (far(out) === far(worst) && out > worst)) worst = out; } }
+    if (worst == null) return level; level.delete(worst); }
+  return level;
 }
 function groupCanopyDecks(cells, level, rx, ry) {
   const N4 = [[1, 0], [0, 1], [-1, 0], [0, -1]], decks = [], owner = new Map(), cellSet = new Set(cells);
@@ -197,6 +210,7 @@ export function layCanopyLayer(map, seed, rx, ry, tree) {
     for (const [px, py, pl] of path) level.set(idx(px, py), pl);
     const [ex, ey, el] = path[path.length - 1]; for (let j = 0; j < L.walks.landing; j++) for (let i = 0; i < L.walks.landing; i++) { const lx = ex + i - (ex > cx ? 0 : L.walks.landing - 1), ly = ey + j - (ey > cy ? 0 : L.walks.landing - 1); if (ok(lx, ly) && !level.has(idx(lx, ly)) && level.size < L.max) level.set(idx(lx, ly), el); }
   }
+  smoothCanopyLevels(level, cx, cy); // never two levels apart side by side (review of 1387)
   // keep what the crown reaches by steps of a level at most (the crown is at `top`; the trunk's edge cells next to it)
   const seen = new Set(), q = [];
   for (const [i, lv] of level) { const x = i % 32, y = Math.floor(i / 32); if (lv >= top - 1 && N4.some(([dx, dy]) => trunk(x + dx, y + dy))) { seen.add(i); q.push(i); } }

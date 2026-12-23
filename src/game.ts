@@ -5639,12 +5639,13 @@ export class Game {
   // One frame's footing after the move (game.update): the deck the Wayfarer stands on now, or null for the ground. On a roof they
   // stay on it (or on a neighbour no higher); off it they fall from its height. A jump holding its height lands on a roof at the
   // end, or at once on a roof one level up (its arrival); a lower jump never does. `wasOn`: they began the frame on a roof.
-  settleRoofDeck(p, now, wasOn, walkFrom = NaN) { // walkFrom: the level stood on before this frame's step (a great tree's canopy layer is walked onto from wood at its height)
+  settleRoofDeck(p, now, wasOn, walkFrom = NaN, fromX = NaN, fromY = NaN) { // walkFrom: the level stood on before this frame's step (a great tree's canopy layer is walked onto from wood at its height)
     if (!this.decksApply() || p.hp <= 0) { if (!p.jumping) this.setRoofDeck(null); return null; }
     const d = roofDeckAt(this.map, p.x + .5, p.y + .75);
     if (d && p.jumping && this.skyAir != null && !this.droneLift && !this.mechBoosting && d.level > this.skyAir + 1e-6 && d.level <= this.skyAir + 1 + 1e-6) { this.jumpUntil = now; p.jumping = false; this.deckHop = true; } // onto a roof one level up: on it
     if (p.jumping) return null;
     const from = wasOn ? this.roofDeck?.level ?? null : this.skyAir, reach = from == null ? null : from + (wasOn ? 0 : 1);
+    if (wasOn && d?.canopy && Number.isFinite(fromX) && d.level > (this.roofDeck?.level ?? Infinity) + CANOPY_LAYER.step + 1e-6) { const was = roofDeckById(this.map, this.roofDeck.id); if (was && roofDeckAt(this.map, fromX + .5, fromY + .75) === was) { p.x = fromX; p.y = fromY; return was; } } // CANOPY_LAYER: a deck too high beside this one is a wall, never a drop
     const canopyWalk = d?.canopy && !this.droneLift && !this.glide && (wasOn ? Math.abs(d.level - (this.roofDeck?.level ?? NaN)) <= CANOPY_LAYER.step + 1e-6 : from == null && Number.isFinite(walkFrom) && Math.abs(d.level - walkFrom) <= CANOPY_LAYER.step + 1e-6); // CANOPY_LAYER: on from wood (or the next deck) within a level, up or down
     const on = canopyWalk ? d : d && reach != null && d.level <= reach + 1e-6 ? d : reach != null ? this.deckEdgeHold(p.x, p.y, reach) : null; // the edge: still over its walls
     this.setRoofDeck(on); return on;
@@ -5666,7 +5667,7 @@ export class Game {
     return !footprintOpen(this.map, w, x, y, true, false, false, true) && footprintOpen(this.map, w, x, y, true, false, false, true, d.level) ? d : null;
   }
   // Is (x, y) over a roof higher than z that the glide is not already over? (a glide never climbs onto a roof above it)
-  deckWallAt(x, y, z, from = null) { const d = roofDeckAt(this.map, x + .5, y + .75); return !!d && d !== from && d.level > z + 1e-6; }
+  deckWallAt(x, y, z, from = null) { const d = roofDeckAt(this.map, x + .5, y + .75); return !!d && !d.canopy && d !== from && d.level > z + 1e-6; } // a great tree's canopy layer floats over open air: a glide passes under it (review of 1387)
   // ---------------------------------------------------------------- Stegosaur's Grip (echoes.ts WALL_CLING; Tim, 2026-11-12)
   // `wallCling` ({ z, nx, ny, anchor, base, wall, lifted, x, y }) is the wall held: (nx, ny) points into it (a cardinal), `wall` is
   // the index of the tile held, `base` the height the jump held when it met the wall, `z` the hold's height (levels), `anchor` the
@@ -13241,7 +13242,7 @@ export class Game {
     if (!rec.risen || (Number(rec.tree) || 0) >= W.version) return { ok: false, message: (this.message = W.done) };
     if (this.rite || this.fall || this.glide || this.enemies.some((e) => !e.dead && (e.aggro || e.riteFoe) && !e.ambient && Math.hypot(e.x - p.x, e.y - p.y) < W.calm)) return { ok: false, message: (this.message = W.busy) };
     rec.tree = W.version; rec.woken = true; this.setRoofDeck(null);
-    const x = p.x, y = p.y; this.loadArea("overworld", false); // the section again, its tree grown at the new version (growRiteTree: rec.tree)
+    const x = p.x, y = p.y; this.snapshotArea(false); this.loadArea("overworld", false); // the section's taken, opened and slain kept (review of 1387: a cache paid twice) // the section again, its tree grown at the new version (growRiteTree: rec.tree)
     const w = mapWidth(this.map, "overworld"); p.x = x; p.y = y;
     if (this.map.tiles[Math.floor(p.y + .6) * w + Math.floor(p.x + .4)]?.canopy || this.overRisingWood(p.x, p.y) || !footprintOpen(this.map, w, p.x, p.y)) { let best = null; for (const t of this.map.tiles) { if (t.canopy || t.blocked || (t.elev || 0) > 0 || !footprintOpen(this.map, w, t.x, t.y)) continue; const d = Math.hypot(t.x - p.x, t.y - p.y); if (!best || d < best.d) best = { x: t.x, y: t.y, d }; } if (best) { p.x = best.x; p.y = best.y; } } // set on open ground
     const now = this.lastUpdateNow || 0; (this.effects ||= []).push({ id: `rite-flash-${now}`, kind: "riteFlash", x: p.x, y: p.y, life: 1.1, maxLife: 1.1, damage: 0, radius: 0, pulse: 99, untilPulse: 99 }); this.cameraShake = Math.max(this.cameraShake || 0, .6);
@@ -14573,7 +14574,7 @@ export class Game {
       if (fallNow) { const decks = this.decksApply(), d = decks ? roofDeckAt(this.map, p.x + .5, p.y + .75) : null, deck = d ? (d.level <= fallZ0 + 1e-6 ? d : null) : decks ? this.deckEdgeHold(p.x, p.y, fallZ0) : null, disc = FALL_MODES.discs && this.map.skyDiscs && this.area === "overworld" ? discAt(this.map, p.x + .5, p.y + .75, { maxLevel: Math.floor(fallZ0 - landed + 1e-6) }) : null, support = Math.max(landed, deck ? deck.level : -Infinity, disc ? landed + disc.level : -Infinity); // FALL_MODES.discs: a sky disc under the fall at or below its height catches it
         if (fallNow.z <= support + 1e-6) { this.setRoofDeck(deck && deck.level >= landed ? deck : null); if (disc && landed + disc.level >= support - 1e-6) this.skyLevel = disc.level; finishFall(support); } else hurt = 0; }
       if (fallNow && this.fall === fallNow) this.treeFreefall(fallNow, landed, (p.x - fromX) / dt, (p.y - fromY) / dt); // TREE_FALL: clear of the tree's platforms, the glider's freefall takes over
-      const deckLand = fallNow ? null : this.settleRoofDeck(p, now, !!deckStart, before); // roof decks: on a roof, onto one, or off one
+      const deckLand = fallNow ? null : this.settleRoofDeck(p, now, !!deckStart, before, fromX, fromY); // roof decks: on a roof, onto one, or off one
       if (fallNow) { /* settled above */ }
       else if (deckLand) finishFall(deckLand.level);
       else if (p.jumping && this.skyAir != null && landed < this.skyAir) hurt = 0; // still in the air over a skyway gap

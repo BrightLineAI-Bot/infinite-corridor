@@ -151,3 +151,55 @@ test('budgets: cells, and the drawing by tier, built once', () => {
   assert.ok(counts.low < counts.full, JSON.stringify(counts)); assert.ok(GREAT_TREE_DRESS.layer.maxVerts.low < GREAT_TREE_DRESS.layer.maxVerts.full);
   assert.ok(m.canopyDecks.flatMap((d: any) => d.cells).length <= TREES_V23.max);
 });
+
+// Pre-publish review of 1387: a walkway that wound back beside the deck or a lower walkway left two layer cells side by side two
+// levels apart; walking into the higher one was refused by the canopy rule and dropped the Wayfarer from the deck's height (GROVE-3
+// 14,14: (7,20) at 27 beside (6,20) at 29). trees.ts smoothCanopyLevels strikes such pairs off; game.ts settleRoofDeck stops her at
+// the edge of a deck too high beside hers, as a wall. And waking a rite's crown reloads the section: what was taken there stays taken.
+const layered = (() => { let list: any[] | null = null; return () => { if (list) return list; list = [];
+  for (const seed of ['GROVE-3', 'CLIMB18', 'SURVEY19', 'REV-X', 'REV-Y', 'REV-Z']) { let n = 0; for (let y = 14; y < 200 && n < 20; y++) for (let x = 14; x < 200 && n < 20; x++) { if (!wonderAt(seed, x, y, 'tree')) continue; const g = loadAt(seed, x, y); if (!g.map.canopyDecks?.length) continue; n++; list.push({ seed, x, y, g }); } }
+  return list; }; })();
+const N4b = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+test('no two layer cells side by side two levels apart, over 120 layered trees (the review\'s repros among them)', () => {
+  const L = layered(); assert.ok(L.length >= 110, `${L.length} layered trees`);
+  for (const [seed, x, y] of [['GROVE-3', 14, 14], ['GROVE-3', 66, 21], ['REV-X', 127, 14], ['REV-Y', 139, 15], ['REV-Z', 111, 15], ['REV-Z', 115, 17]] as const) if (!L.some((q) => q.seed === seed && q.x === x && q.y === y)) { const g = loadAt(seed, x, y); if (g.map.canopyDecks?.length) L.push({ seed, x, y, g }); }
+  for (const { seed, x, y, g } of L) { const lv = new Map<number, number>(); for (const d of g.map.canopyDecks) for (const i of d.cells) lv.set(i, d.level);
+    for (const [i, l] of lv) for (const [dx, dy] of N4b) { const cx = i % W + dx, cy = Math.floor(i / W) + dy; if (cx < 0 || cx >= W) continue; const j = cy * W + cx; if (lv.has(j)) assert.ok(Math.abs(lv.get(j) - l) <= 1, `${seed} ${x},${y}: (${i % W},${Math.floor(i / W)})@${l} beside (${cx},${cy})@${lv.get(j)}`); } }
+  const g = loadAt('GROVE-3', 14, 14), lv = new Map<number, number>(); for (const d of g.map.canopyDecks) for (const i of d.cells) lv.set(i, d.level); assert.ok(!(lv.has(20 * W + 7) && lv.has(20 * W + 6) && Math.abs(lv.get(20 * W + 7) - lv.get(20 * W + 6)) >= 2), 'the reported pair is gone');
+});
+
+test('walking every layer edge into the next cell, in all four directions, never hurts or drops her off the tree (a step down a level settles as any ledge); only open air is a fall', () => {
+  for (const { seed, x, y } of layered().filter((_, k) => k % 10 === 0)) {
+    const g0 = loadAt(seed, x, y), X = roofDeckIndex(g0.map), byCell = new Map<number, any>(); for (const d of X.decks) if (d.canopy) for (const i of d.cells) byCell.set(i, d);
+    let walked = 0;
+    for (const [i, d] of byCell) for (const [dx, dy] of N4b) { const cx = i % W, cy = Math.floor(i / W), j = (cy + dy) * W + cx + dx; if (cx + dx < 0 || cx + dx >= W || !byCell.has(j)) continue; if (walked++ % 3) continue; // a third of the edges
+      const g = loadAt(seed, x, y); g.player.x = cx; g.player.y = cy - .25; g.setRoofDeck(roofDeckIndex(g.map).byId.get(d.id)); const dr = drive(g); dr.go(0, 0, 1); dr.go(dx, dy, 14);
+      for (let k = 0; k < HZ && g.fall; k++) dr.go(0, 0); // a step down a level settles (one level is free, as any ledge)
+      const at = `${seed} ${x},${y}: (${cx},${cy})@${d.level} toward (${cx + dx},${cy + dy})@${byCell.get(j).level}`;
+      assert.ok(!g.fall && !g.glide && g.player.hp === g.save.maxHp, at); assert.ok(g.standingDeck() || g.map.tiles[Math.floor(g.player.y + .75) * W + Math.floor(g.player.x + .5)].canopy, `still up: ${at}`); }
+    assert.ok(walked > 20, `${walked} edges`);
+  }
+});
+
+test('a deck too high beside the one stood on is a wall, never a drop (the movement\'s own safety net)', () => {
+  const { seed, x, y } = layered()[0], g = loadAt(seed, x, y), c = g.map.canopy, e = crownEdge(g); assert.ok(e);
+  // the cell beyond the crown-edge cell raised two levels, as the review's repro had it (a test-only change to the loaded map)
+  const far = (e.y + e.dy) * W + e.x + e.dx, decks = g.map.canopyDecks; let moved = false; for (const d of decks) { const k = d.cells.indexOf(far); if (k >= 0) { d.cells.splice(k, 1); moved = true; } }
+  if (!moved) return; g.map.canopyDecks = [...decks, { id: 'test-high', level: c.top + 2, cells: [far] }];
+  g.player.x = e.x; g.player.y = e.y - .25; g.setRoofDeck(roofDeckIndex(g.map).byId.get(e.deck.id)); const d = drive(g); d.go(0, 0, 2); d.go(e.dx, e.dy, HZ);
+  assert.equal(g.fall, null, 'no fall'); assert.equal(g.player.hp, g.save.maxHp); assert.equal(g.standingDeck()?.id, e.deck.id, 'held on her own deck, at its edge');
+});
+
+test('waking the crown keeps what was taken in the section: a cache and a chest pay once', () => {
+  const s: any = freshSave(); s.seed = 'RITE1'; s.ascendancy = { '-33,-3': { tries: 1, done: true, risen: true, bloom: false } };
+  const g: any = new Game(migrateSave(s), 0); g.rx = -33; g.ry = -3; g.loadArea('overworld', false); g.enemies = [];
+  const ids = ['supply--33--3', 'lunar-cache--33--3'];
+  for (const id of ids) { const o = g.map.objects.find((q: any) => q.id === id); assert.ok(o, id); g.player.x = o.x; g.player.y = o.y; assert.ok(g.interact(undefined, id).ok); assert.equal(o.state, 'used'); }
+  const roots = g.map.objects.find((o: any) => o.kind === 'crownRoots'); g.player.x = roots.x; g.player.y = roots.y; assert.ok(g.interact('wake', roots.id).ok); assert.equal(g.map.canopy.version, 23);
+  for (const id of ids) { const o = g.map.objects.find((q: any) => q.id === id); assert.equal(o?.state, 'used', `${id} stays taken`); const before = JSON.stringify([g.save.currency, g.save.materials, g.save.consumables]); g.player.x = o.x; g.player.y = o.y; g.interact(undefined, id); assert.equal(JSON.stringify([g.save.currency, g.save.materials, g.save.consumables]), before, `${id} pays once`); }
+});
+
+test('a glide passes under the canopy layer (it floats over open air)', () => {
+  const { g } = layered()[0]; const X = roofDeckIndex(g.map), d = X.decks.find((q: any) => q.canopy), i = d.cells[0];
+  assert.equal(g.deckWallAt(i % W - .5, Math.floor(i / W) - .75 + .01, d.level - 5), false);
+});
