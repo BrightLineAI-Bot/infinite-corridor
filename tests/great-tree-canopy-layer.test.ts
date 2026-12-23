@@ -203,3 +203,32 @@ test('a glide passes under the canopy layer (it floats over open air)', () => {
   const { g } = layered()[0]; const X = roofDeckIndex(g.map), d = X.decks.find((q: any) => q.canopy), i = d.cells[0];
   assert.equal(g.deckWallAt(i % W - .5, Math.floor(i / W) - .75 + .01, d.level - 5), false);
 });
+
+// Re-review of 1389: a step down a level onto the next canopy deck opened a fall from the upper level that took about a third of a
+// second to settle; turned back within it, the deck just left (now above her) did not catch her, and she fell through to the ground
+// (53 of 103 down-steps over 18 trees fatal at 30 Hz). game.ts: the step settles at once (finishFall instant for a canopy step of a
+// level), and a fall begun on the layer is caught by a canopy deck no higher than where it began and within a level over it.
+function stepBackSweep(hz: number) {
+  const out = { steps: 0, diag: 0, bad: [] as string[] };
+  for (const seed of ['GROVE-3', 'REV-X', 'REV-Y', 'REV-Z', 'CLIMB18', 'SURVEY19']) { let n = 0;
+    for (let y = 14; y < 140 && n < 3; y++) for (let x = 14; x < 140 && n < 3; x++) { if (!wonderAt(seed, x, y, 'tree')) continue; let g = loadAt(seed, x, y); if (!g.map.canopyDecks?.length) continue; n++;
+      const lv = new Map<number, any>(); for (const d of roofDeckIndex(g.map).decks) if (d.canopy) for (const i of d.cells) lv.set(i, d);
+      let T = 5000; const tick = (sx: number, sy: number) => { g.enemies = []; g.update(1 / hz, { state: { x: sx, y: sy }, consume: () => false, held: () => false }, T += 1000 / hz); };
+      const at = () => Math.floor(g.player.y + .75) * W + Math.floor(g.player.x + .5);
+      const trial = (i: number, d: any, j: number, sx: number, sy: number, k: number, label: string) => {
+        g.fall = null; g.glide = null; g.player.jumping = false; g.jumpUntil = 0; g.skyAir = null; g.player.x = i % W; g.player.y = Math.floor(i / W) - .25; g.setRoofDeck(roofDeckIndex(g.map).byId.get(d.id)); g.player.hp = g.player.maxHp = g.save.maxHp; const d0 = g.save.worldFlags.deaths || 0;
+        let q = 0; for (; q < 2 * hz && at() !== j; q++) tick(sx, sy); if (at() !== j) return false; for (q = 0; q < k; q++) tick(sx, sy);
+        for (q = 0; q < hz && at() !== i; q++) tick(-sx, -sy); for (q = 0; q < hz / 2; q++) tick(0, 0);
+        const dead = g.player.hp <= 0 || (g.save.worldFlags.deaths || 0) > d0 || g.rx !== x || g.ry !== y;
+        if (dead || g.fall || g.glide || g.player.hp < g.save.maxHp) { out.bad.push(`${label} ${seed} ${x},${y} (${i % W},${Math.floor(i / W)})@${d.level} -> (${j % W},${Math.floor(j / W)}) back after ${k} frames at ${hz} Hz: dead=${dead} fall=${!!g.fall} hp=${g.player.hp}`); if (dead) { g = loadAt(seed, x, y); } }
+        return true; };
+      for (const [i, d] of lv) {
+        for (const [dx, dy] of N4b) { const j = i + dy * W + dx, e = lv.get(j); if (!e || Math.abs(i % W - j % W) > 1 || e.level !== d.level - 1) continue; let any = false; for (let k = 0; k <= 10; k += hz > 30 ? 1 : 2) any = trial(i, d, j, dx, dy, k, 'step') || any; if (any) out.steps++; }
+        for (const [dx, dy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const j = i + dy * W + dx, a = lv.get(i + dx), b = lv.get(i + dy * W), e = lv.get(j); if (!e || !a || !b || Math.abs(i % W - j % W) > 1 || ![a.level, b.level].includes(d.level - 1) || [a, b, e].some((q) => Math.abs(q.level - d.level) > 1)) continue;
+          let any = false; for (const k of [0, 3, 6, 10]) any = trial(i, d, j, dx * .7071, dy * .7071, k, 'corner') || any; if (any) out.diag++; } }
+    } }
+  return out;
+}
+test('a step down a level on the canopy, and a corner clipped across a lower cell, then turned back after 0 to 10 frames: no fall, harm or death (30 and 60 Hz)', () => {
+  for (const hz of [30, 60]) { const r = stepBackSweep(hz); assert.ok(r.steps >= 60, `${r.steps} down-steps at ${hz} Hz`); assert.ok(r.diag >= 4, `${r.diag} corner clips at ${hz} Hz`); assert.deepEqual(r.bad.slice(0, 6), [], `${r.bad.length} bad at ${hz} Hz`); }
+});
