@@ -1345,8 +1345,17 @@ body.proving-ground .now-playing { display: none !important; }
 /* Make home at the Wayglass (Tim, 2026-12-05): the lit Listener town Wayglass's "Make <town> my home", a full-width thumb target */
 #wayglassSetHome{display:block;width:100%;min-height:44px;margin:4px 0 8px;padding:8px 12px;border:1px solid #f0c070;border-radius:8px;background:#3a2c14;color:#ffe2a8;font-weight:700;overflow-wrap:anywhere;touch-action:manipulation}
 
-/* Moonbeam: one compact resource readout in the existing combat-status row. */
-#fistStatus.moonbeam{color:#bafaff;border-color:#63cfd7;background:linear-gradient(90deg,#17434a calc(var(--moon-fill,0)*100%),#101a20 0);font-variant-numeric:tabular-nums}
+/* The weapon meter (Tim, 2026-12-23: the Moon Phase's words "are also kind of crowding the HUD. Maybe they should just be positioned
+   below the bar"): the Moon Phase's gauge or Moonbeam uses and its counter window, and the Greatbow's, Architect's Compass's,
+   Trephining Blade's and Rampart Staff's readouts, sit just under the HUD box, right of the expand tab, instead of over the right
+   end of the message line. The box keeps its size; the line keeps its full width. The fill shows the resource. Text scale grows it
+   (rem, never below the old 10.5 px); it never moves, so Reduce motion has nothing to stop. Hidden in the Proving Ground with the HUD. */
+.weapon-meter{position:absolute;z-index:1;top:calc(100% + 4px);left:38px;max-width:calc(100% - 38px);padding:1px 7px;border:1px solid #63cfd7aa;border-radius:6px;background:linear-gradient(90deg,#17434ae6 calc(var(--moon-fill,0)*100%),#101a20d9 0);color:#bafaff;font-size:max(10.5px,.66rem);font-weight:700;line-height:1.35;letter-spacing:.02em;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px #000;box-shadow:0 2px 6px #0008;pointer-events:none}
+.weapon-meter.off{display:none}
+/* Close View: its compass ribbon (.compass-ribbon, top safe+84 px, 18 px tall) runs across that row, so the meter drops below it:
+   102 px under the screen's safe top is 96 px under the HUD box's top (safe+6), less its 1 px border, plus a 4 px gap. The
+   now-playing pill already steps below whichever of these is lowest (main.ts showNowPlaying). */
+.weapon-meter.under-ribbon{top:max(calc(100% + 4px),99px)}
 
 /* 2026-12-11 (Tim, on his phone: reaching across the screen for Act was the problem): Act moves under the left thumb, to the
    far-left place of the left row that slot A had. A moves one place right (where B was), B one more (where C was), and C takes
