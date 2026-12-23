@@ -80,7 +80,7 @@ test("levels 1 to 3: a heading only, snapped to 4, 8, 16 ways, with level words;
     if (lv < 3) assert.match(res.message, /(north|south|east|west)[a-z-]*, (near|a few sections off|far off)/, `level ${lv}: a rough distance (${res.message})`); else assert.match(res.message, /about \d+ sections? off/);
     assert.doesNotMatch(res.message, /step 1/, "no dungeon step told below the door");
     const lead = liveRumours(save).find((r) => r.cause === "pick"), z = rumourZone(save, lead), row = rumourLeads(save).find((r) => r.id === lead.id);
-    if (lv === 1) { assert.equal(z, null, "no mark"); assert.equal(save.guidance?.pin, undefined, "no compass pin"); assert.equal(row.at, undefined, "no place to pin from the Journal"); }
+    if (lv === 1) { assert.equal(z, null, "no mark of its own"); assert.equal(row.at, undefined, "no place to pin from the Journal"); assert.equal(save.guidance.pin.zone.r, G.area, "a hunt she chose: the compass takes the spider's own wide area, never the section"); }
     else { assert.equal(z.r, G.area); assert.equal(save.guidance.pin.zone.r, G.area, "the compass pin carries the level's mark"); }
     const pick = relicPickList(g, 1e4).rows.find((r) => r.field === "driversWhip"); assert.ok(!pick.step, "the picker shows no dungeon step"); assert.match(pick.where, lv < 3 ? /, (near|a few sections off|far off)$/ : /about \d+ sections? off$/);
     const back: any = new Game(deserializeSave(serializeSave(save)), 0); back.paused = false; back.save.session.paused = false; back.questNotices = []; back.rx = far.rx; back.ry = far.ry; back.loadArea("overworld"); run(back, 1200, 1000);

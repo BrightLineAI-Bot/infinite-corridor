@@ -131,11 +131,13 @@ test("the picker: a banked lead lets her choose a relic; it is re-homed, becomes
   assert.equal(save.relicHunt.spider.focus.id, row.id); assert.equal(liveRumours(save).filter((r) => r.kind === "relic")[0].field, row.field);
 });
 
-test("quests keep the compass: a pick made while the compass follows a quest leaves the compass on the quest", () => {
+// (2026-12-23, Tim: the compass should point where the hunt is) was "quests keep the compass" (releases 1351, 1371): Hunt in Relic
+// hunts now takes the compass from a quest; the quest can take it back (tests/spider-target.test.ts).
+test("Hunt takes the compass: a pick made while the compass follows a quest points the compass at the relic", () => {
   const { g, save } = farGame("REHOME-QUEST");
-  save.relicHunt.rehome.charges = 1; save.guidance = { ...(save.guidance || {}), follow: { kind: "quest", id: "errand" } }; const before = JSON.stringify(save.guidance);
-  const row = relicPickList(g).rows[0]; const res = pickRelicHunt(g, row.id); assert.ok(res.ok);
-  assert.equal(JSON.stringify(save.guidance), before, "the quest keeps the compass"); assert.equal(save.relicHunt.spider.focus.id, row.id, "the spider hunts it");
+  save.relicHunt.rehome.charges = 1; save.guidance = { ...(save.guidance || {}), follow: { kind: "quest", id: "errand" } };
+  const row = relicPickList(g).rows[0]; const res = pickRelicHunt(g, row.id); assert.ok(res.ok); const q = findRecord(save, row.field, row.t);
+  assert.ok(!save.guidance.follow, "the quest gives up the compass"); assert.deepEqual([save.guidance.pin.rx, save.guidance.pin.ry], [q.rx, q.ry]); assert.equal(save.relicHunt.spider.focus.id, row.id, "the spider hunts it");
 });
 
 test("the steady spider: far out with nothing named it rides on her shoulder; a lead's relic it leads to, staying out across crossings", () => {

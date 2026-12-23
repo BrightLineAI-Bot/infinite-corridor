@@ -1620,6 +1620,7 @@ body.reduce-motion dialog button { transition: none; }
 .quest-card { margin: .45rem 0; padding: 10px 12px; border: 1px solid #77684b55; border-radius: var(--ctl-r); background-color: #211f1a; box-shadow: inset 3px 0 #a9814577; }
 .quest-card.is-tracked { border-color: var(--ctl-gold); box-shadow: inset 3px 0 #d4b062; background-color: #262116; }
 .quest-card.is-current { box-shadow: inset 3px 0 #d4b062; }
+.relic-picks .is-hunting { box-shadow: inset 3px 0 #d4b062; background-color: #262116; border-radius: var(--ctl-r); } /* (2026-12-23) the row the spider hunts */
 .quest-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .quest-head > strong { min-width: 0; font: 600 1.02rem/1.25 var(--font-title); color: #ead9b6; overflow-wrap: anywhere; }
 .quest-tag { flex: none; padding: .05rem .4rem; border: 1px solid #6a5e48; border-radius: 3px; color: #c9b58c; font: 600 .62rem/1.5 var(--font-ui); text-transform: uppercase; letter-spacing: .08em; white-space: nowrap; }

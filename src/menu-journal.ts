@@ -10,9 +10,9 @@ import { drawPentagonSigilIcon, drawWaymarkIcon, drawCreatureFigure } from "./re
 import { closeViewLookSet } from "./close-view.ts";
 import { syncCharacterStats } from "./game.ts";
 import { VISCERA_GUIDE, visceraGuide } from "./skylands.ts";
-import { RELIC_LEADS, relicKindsFound, hunterProgress, RELIC_HUNTER, guideOf } from "./relic-hunter.ts";
+import { RELIC_LEADS, relicKindsFound, hunterProgress, RELIC_HUNTER, guideOf, RELIC_HUNT } from "./relic-hunter.ts";
 import { regionWords, regionStatus } from "./region-leads.ts";
-import { relicPickList, pickRelicHunt } from "./relic-hunter-run.ts"; // 2026-12-21: the relic hunt picker
+import { relicPickList, pickRelicHunt, relicHuntNow } from "./relic-hunter-run.ts"; // 2026-12-21: the relic hunt picker; 2026-12-23: the hunt in one place
 import { calcineLeads } from "./calcine.ts";
 import { rescueGuidance, HATCHLING } from "./hatchling.ts";
 import { CREATURE_TRAITS } from "./combat.ts";
@@ -65,12 +65,12 @@ import { tabRowHints, menuTabs, rememberMenuTab, markSection, fillSectionHead, S
 let uiButton, ctl, save, game, journal, settings, $, pausePanel, atlas, mapView, rememberGuidance, chooseGuidance,
   objectiveList, questPointed, questPoint, questTrackedOther, persist, pauseForOverlay, live, noteError, playGlimpse,
   playTheatre, handOverJourney, drawMap, showMapDetail, openMap, startScene, fitAtlas, openEchoes,
-  settingRow, openHuntBoard;
+  settingRow, openHuntBoard, openSpiderTalk;
 export function bindMenuJournal(h) {
   ({uiButton, ctl, save, game, journal, settings, $, pausePanel, atlas, mapView, rememberGuidance, chooseGuidance,
   objectiveList, questPointed, questPoint, questTrackedOther, persist, pauseForOverlay, live, noteError, playGlimpse,
   playTheatre, handOverJourney, drawMap, showMapDetail, openMap, startScene, fitAtlas, openEchoes,
-  settingRow, openHuntBoard} = h);
+  settingRow, openHuntBoard, openSpiderTalk} = h);
 }
 
 // Active quests (Journal tab, release 155): every hunt, errand and story lead in progress, with where it is and a
@@ -221,9 +221,7 @@ function renderRelics(out,leads){
     ml.className="quest-where";ml.textContent=`Triangulation ${gauge}% · rank ${q.level} of ${RELIC_HUNTER.levels.length}${q.max?" · fully grown":` · ${q.xp}/${q.next} toward level ${q.level+1}`}`;
     card.append(head,sense,meter,ml,infoFold("How the spider hunts",[`A clockwork spider. It follows one relic at a time (a weapon, a tool, a passive, a skin, a lasting find) and walks you there, section by section, until you take it. Chests, dig spots and glints in the rock it leaves to you.`,guideOf(q.level).can,/* (2026-12-23) what it can tell at its level (RELIC_GUIDE) */`Its side tells ${q.stats.dirs===4?"left, right, ahead or behind":q.stats.dirs===8?"the eight ways":"the way within a few degrees"}.`,"It learns from every find, new section and crossing, never from fights.","New ground, crossings and great foes fill the gauge; when it is full it gives a lead."]));out.append(card);
   }
-  questSubhead(out,"The live lead");
-  for(const e of leads)out.append(questCard(e,"relics"));
-  if(!leads.length)questEmpty(out,"No lead yet: new ground, crossings and great foes fill the gauge, and the spider leads you when it is full.");
+  renderHuntNow(out,leads);
   renderRelicPicker(out);
   questSubhead(out,"Relics found");
   { const p=document.createElement("p"),dots=document.createElement("p");p.className="options-note";p.textContent=`${k.found} of the world's ${k.total} relics found${k.found?"":" yet"}.`;dots.className="quest-dots";dots.textContent=Array.from({length:k.total},(_,i)=>i<k.found?"●":"○").join(" ");dots.setAttribute("aria-label",`${k.found} of ${k.total}`);out.append(p,dots); }
@@ -231,6 +229,20 @@ function renderRelics(out,leads){
 // Choose a hunt (2026-12-21, Tim: "go through the relic spider's interface, look for a relic... it gives me the start of the lead"):
 // the relics still waiting, by their sites' words and the way to them, nearest first. A banked lead (or a full gauge) lets her pick
 // one; it becomes the live lead (its Atlas area) and the spider's focus. Without one, how much triangulation is still needed.
+// (2026-12-23, Tim: "I don't know what my spider is hunting") the hunt in one place: what the spider follows now, its step, its way at
+// the spider's level and why, and the compass's choice in one line; then "Talk to the spider" (the long-running chat). A live lead
+// that is not the hunt is listed as words only (its one action is the Hunt button on its row below).
+function renderHuntNow(out,leads){
+  const H=RELIC_HUNT,n=relicHuntNow(game);if(!n)return;
+  questSubhead(out,H.title);
+  const card=document.createElement("article");card.className=`quest-card relic-now${n.on?" is-current":""}`;
+  const t=document.createElement("strong");t.textContent=n.on?n.name.charAt(0).toUpperCase()+n.name.slice(1):H.none;card.append(t);
+  if(n.on){for(const line of [n.step,n.where,H.whyLine(n.why)].filter(Boolean)){const p=document.createElement("p");p.className="quest-next";p.textContent=line;card.append(p)}}
+  const c=document.createElement("p");c.className="quest-where";c.textContent=n.compass;card.append(c);
+  const talk=uiButton(H.talk,()=>openSpiderTalk?.());card.append(talk,infoFold("Talking to it",[H.talkNote]));
+  out.append(card);
+  for(const text of n.others||[]){const p=document.createElement("p");p.className="options-note";p.textContent=text;out.append(p)} void leads;
+}
 function renderRelicPicker(out){
   const P=relicPickList(game);if(!P)return;
   questSubhead(out,"Choose a hunt");
@@ -238,12 +250,13 @@ function renderRelicPicker(out){
   note.textContent=P.ready?(P.charges?`${P.charges} lead${P.charges===1?"":"s"} banked: choose the relic the spider hunts next.`:"Triangulation is full: choose the relic the spider hunts next."):`Triangulation ${P.gauge}%: at 100% the spider can take up a hunt you choose (a full gauge while a lead stands is banked).`;
   out.append(note);
   if(!P.rows.length){questEmpty(out,"Nothing the spider knows of waits now.");return}
-  const list=document.createElement("div");list.className="relic-picks";
+  const list=document.createElement("div");list.className="relic-picks";const huntNow=relicHuntNow(game);
   for(const r of P.rows){
     let where=r.next?"a skin you do not own yet: the spider will find one near you":r.warn?`${r.way}, ${r.warn}`:r.where||(r.d>0?`${r.way}, about ${r.d} section${r.d===1?"":"s"}`:"in this section");/* (2026-12-23) what the spider can tell at its level */if(r.step)where+=` · ${r.step}`;/* (2026-12-22) a relic reached in steps */ // (2026-12-21) a far relic already laid: it stays where it lies (information only)
-    const b=uiButton(r.hunting?"Hunting":"Hunt this",()=>{const res=pickRelicHunt(game,r.id);persist();openJournal("quests:relics");if(res?.message)game.message=res.message});
-    b.disabled=!P.ready||r.hunting;
-    list.append(settingRow(r.name.charAt(0).toUpperCase()+r.name.slice(1),b,where));
+    // (2026-12-23) one action a row: Hunt (the spider and the compass both); the hunted row reads Hunting, and brings the compass back when a quest took it
+    const back=r.hunting&&!huntNow?.compassOn,b=uiButton(r.hunting?(back?RELIC_HUNT.back:RELIC_HUNT.hunting):RELIC_HUNT.hunt,()=>{const res=pickRelicHunt(game,r.id);persist();openJournal("quests:relics");if(res?.message)game.message=res.message});
+    b.disabled=r.hunting?!back:!P.ready;
+    const rowEl=settingRow(r.name.charAt(0).toUpperCase()+r.name.slice(1),b,where);if(r.hunting)rowEl.classList?.add("is-hunting");list.append(rowEl);
   }
   out.append(list);
 }

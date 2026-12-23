@@ -29,7 +29,7 @@ import { COSMETICS, ownsSkin } from "./cosmetics.ts"; // Region Leads (2026-12-1
 import { apertureTier, crossingRolled, CROSSING_ROLLS, dungeonId } from "./world.ts";
 import { rng, hashSeed } from "./random.ts";
 import { mapWidth } from "./tool-kit.ts";
-import { RELIC_HUNTER, RELIC_LEADS, installRehome, ensureRelicHunt, relicFindsTick, relicLeadDue, relicLeadTold, relicLeadPlace, relicHunterState, senseRelic, hunterGain, hunterLearn, hunterStats, huntLock, huntRelease, revalidateLock, lockFor, relicSide, bandWord, findRecord, setFocus, wayWords, siteName, rehomeOn, laidFind, annexHome, homePass, crossingUntouched, eachSite, chooseFocus, RELIC_WORDS, relicStep, stepWords, RELIC_GUIDE, guideFor, guideWords, guideText, guideDetail, guideWay, GUIDE_WAY_TEXT, leadFocusId } from "./relic-hunter.ts";
+import { RELIC_HUNTER, RELIC_LEADS, installRehome, ensureRelicHunt, relicFindsTick, relicLeadDue, relicLeadTold, relicLeadPlace, relicHunterState, senseRelic, hunterGain, hunterLearn, hunterStats, huntLock, huntRelease, revalidateLock, lockFor, relicSide, bandWord, findRecord, setFocus, wayWords, siteName, rehomeOn, laidFind, annexHome, homePass, crossingUntouched, eachSite, chooseFocus, RELIC_WORDS, relicStep, stepWords, RELIC_GUIDE, guideFor, guideWords, guideText, guideDetail, guideWay, GUIDE_WAY_TEXT, leadFocusId, guideZone, RELIC_HUNT } from "./relic-hunter.ts";
 import { nimbusRumour } from "./nimbus-find.ts"; // a re-homed Nimbus's lead follows it (rehomeLive, followLeads)
 import { LETHAL_KINDS, DEEP_WATER, sideWalled, wallSidesOf } from "./landscape.ts";
 import { canSwim } from "./water-traversal.ts";
@@ -156,14 +156,16 @@ function followLeads(game) {
   }
   relicPinSync(game);
 }
-// (2026-12-23) A compass pinned on the relic lead keeps the Atlas mark of the spider's level (RELIC_GUIDE `map`, leads.ts rumourZone):
-// the mark narrows as it grows; at a level that marks nothing the pin is let go (it would show the relic's own section).
+// (2026-12-23) A compass pinned on the relic lead keeps the Atlas mark of the spider's level (RELIC_GUIDE, relic-hunter.ts guideZone):
+// the mark narrows as it grows, and the compass aims where the spider aims (the mark's middle), never at a seeded zone of its own.
 export function relicPinSync(game) {
   const save = game.save, pin = save?.guidance?.pin; if (!pin || pin.name !== RELIC_LEADS.name) return false;
   const r = liveRumours(save).find((q) => q.kind === "relic" && q.rx === pin.rx && q.ry === pin.ry); if (!r) return false;
-  if (!guideFor(save).map) { setCompassChoice(save, {}); return true; }
-  const next = pinFor(save, r); if (JSON.stringify(next.zone || null) === JSON.stringify(pin.zone || null)) return false; setCompassChoice(save, { pin: next }); return true;
+  const next = huntPin(save, r); if (JSON.stringify(next.zone || null) === JSON.stringify(pin.zone || null)) return false; setCompassChoice(save, { pin: next }); return true;
 }
+// The compass pin on a relic lead she hunts: its section, and the spider's own mark at its level (even level 1's wide one).
+const huntPin = (save, r) => { const zone = guideZone(save, leadFocusId(r), r.rx, r.ry, true); return { rx: r.rx, ry: r.ry, name: RELIC_LEADS.name, ...(zone ? { zone } : {}) }; };
+const compassOnHunt = (save, r) => { const pin = save.guidance?.pin; return !!r && !save.guidance?.follow && !save.guidance?.pick && !!pin && pin.rx === r.rx && pin.ry === r.ry && pin.name === RELIC_LEADS.name; };
 const mapOn = (save) => !!guideFor(save).map; // the level marks the relic lead on the Atlas (a compass pin may follow it)
 // A lead told is the spider's focus (RELIC_HUNTER.focus), unless she locked a hunt: a find's lead names its record (field, tier),
 // a reliquary's its site.
@@ -334,13 +336,16 @@ export function relicPickList(game, max = 40) {
 export function pickRelicHunt(game, id) {
   const save = game?.save, list = relicPickList(game, 1e4); if (!list) return { ok: false, message: "The Relic Hunter is not with you." };
   const row = list.rows.find((q) => q.id === id); if (!row) return { ok: false, message: "That relic is no longer waiting." };
-  if (row.hunting) return { ok: false, message: RELIC_WORDS.pickSame }; // the hunt she is on already: nothing spent (2026-12-21 review)
+  if (row.hunting) { // the hunt she is on already: nothing spent (2026-12-21 review); (2026-12-23) Hunt again brings the compass back to it
+    const r = liveRumours(save).find((q) => q.kind === "relic" && leadFocusId(q) === row.id); if (!r || compassOnHunt(save, r)) return { ok: false, message: RELIC_WORDS.pickSame };
+    setCompassChoice(save, { pin: huntPin(save, r) }); return { ok: true, message: (game.message = RELIC_HUNT.restored), lead: r, restored: true };
+  }
   if (!list.ready) return { ok: false, message: RELIC_WORDS.pickWait(list.gauge) };
   const RH = save.relicHunt.rehome, R = regionRecord(save), byCharge = RH.charges > 0, gaugeWas = R.gauge; if (byCharge) RH.charges -= 1; else R.gauge = 0;
   const here = game.questSection?.() || { rx: game.rx, ry: game.ry }; let rx = row.rx, ry = row.ry;
   if (row.next) { const q = nextSkinHunt(save, here.rx, here.ry); if (!q) { if (byCharge) RH.charges += 1; else R.gauge = gaugeWas; return { ok: false, message: "No ground round you can hold a Wardrobe cache now." }; } Object.assign(row, { t: q.t, rx: q.rx, ry: q.ry, name: siteWords(q, SKINS.site) }); rx = q.rx; ry = q.ry; }
   let moved = false; if (!row.next && !row.site && row.field !== REGION_CACHE.field) { const m = rehomeFind(save, row.field, row.t, here.rx, here.ry); if (m) { rx = m.q.rx; ry = m.q.ry; moved = m.moved; } }
-  const L = ensureLeads(save), pinWas = save.guidance?.pin, old = liveRumours(save).filter((r) => r.kind === "relic"), oldIds = new Set(old.map((r) => r.id));
+  const L = ensureLeads(save), old = liveRumours(save).filter((r) => r.kind === "relic"), oldIds = new Set(old.map((r) => r.id));
   L.rumours = L.rumours.filter((r) => !oldIds.has(r.id)); // one relic lead at a time: hers replaces the one that stood
   const way = wayWords(rx - here.rx, ry - here.ry), d = Math.max(Math.abs(rx - here.rx), Math.abs(ry - here.ry)), site = row.step ? `${row.name} (${row.step})` : row.name; // (2026-12-22) a relic reached in steps starts at its step
   const fid = row.field === RELIC_HUNTER.significant.reliquary ? `${row.field}:${row.site}` : `find:${row.field}:${row.t}`, text = guideText(save, RELIC_WORDS.picked(site, way, d), fid, rx, ry, here.rx, here.ry), said = guideDetail(save, site, fid, rx, ry, here.rx, here.ry); // (2026-12-23) at its level
@@ -349,15 +354,42 @@ export function pickRelicHunt(game, id) {
     : { id: `relic:pick:${row.field}:${row.t}`, kind: "relic", cause: "pick", field: row.field, ...(row.t >= 0 ? { t: row.t } : {}), rx, ry, name: RELIC_LEADS.name, text, detail: said };
   const { detail, ...kept } = lead, { rumour } = recordRumour(save, kept, "relic-hunter"); relicLeadTold(save, lead, save.playSeconds);
   huntRelease(save); focusLead(game, lead, true); if (save.relicHunt.spider.focus) save.relicHunt.spider.focus.by = "pick";
-  // (2026-12-22, Tim: "the compass and the spider can be on two separate things. The compass can be on quests... the spider is for
-  // relics") the pick is the spider's; the compass takes it only when nothing holds the compass, or a relic lead held it (as before
-  // release 1363): a quest the compass follows keeps it
-  const g = save.guidance, pinnedOld = !!pinWas && (pinWas.name === RELIC_LEADS.name || old.some((r) => r.rx === pinWas.rx && r.ry === pinWas.ry));
-  if (!mapOn(save)) { if (pinnedOld && !g?.follow && !g?.pick) setCompassChoice(save, {}); } // (2026-12-23) a level that marks nothing: no pin (an old relic pin is let go)
-  else if (!(g?.pin || g?.follow || g?.pick) || (pinnedOld && !g?.follow && !g?.pick)) setCompassChoice(save, { pin: pinFor(save, rumour) });
+  // (2026-12-23, Tim: "if you go into relic hunts and it says hunt... the compass should point to that") Hunt is one action: the
+  // spider's focus and the compass both, whatever the compass held (a quest may take it back later; Hunt on this row restores it).
+  // Releases 1371 to 1383 left a quest's compass where it was, so the compass and the spider pointed at different things.
+  setCompassChoice(save, { pin: huntPin(save, rumour) });
   game.relicOffer = null; const S = relicRuntime(game); S.timer = 0;
   if (moved) followLeads(game); // a pair's lead to the find just re-homed follows it now
   return { ok: true, message: (game.message = row.far ? `${lead.text} ${RELIC_WORDS.farPick(row.d)}` : lead.text), lead: rumour, ...(row.far ? { far: true } : {}) };
+}
+// (2026-12-23) What the spider follows now, for the "Now hunting" card and the chat: { on, id, name, step, where, why, whyKey,
+// compass, compassOn } (RELIC_HUNT words). `where`: its way at the spider's level from her section (relic-hunter.ts guideWords), or
+// "in this dungeon" inside the crossing that keeps it. Read only; built when the page or the chat asks.
+export function relicHuntNow(game) {
+  const save = game?.save, sp = save?.relicHunt?.spider; if (!sp?.owned) return null;
+  const H = RELIC_HUNT, L = sp.lock || sp.focus, g = save.guidance || {}, live = liveRumours(save).find((r) => r.kind === "relic" && L && leadFocusId(r) === L.id) || null;
+  const compassOn = !!live && compassOnHunt(save, live), others = liveRumours(save).filter((r) => (r.kind === "relic" || r.kind === "nimbus") && r !== live && typeof r.text === "string").map((r) => `${RELIC_HUNT.other}: ${r.text}`); // a lead that is not the hunt: words only
+  const compass = compassOn ? H.compass(H.compassRelic) : g.follow ? H.compass(g.follow.name || H.compassQuest) : g.pin ? H.compass(g.pin.name === RELIC_LEADS.name ? RELIC_LEADS.name.toLowerCase() : g.pin.name || "a place on the Atlas") : g.pick ? H.compass(H.compassPick) : H.compassNone;
+  if (!L) return { on: false, text: H.none, compass, compassOn: false, others };
+  const whyKey = sp.lock ? "lock" : L.by === "pick" ? "pick" : L.by === "series" ? "series" : L.by === "lead" ? "lead" : "auto", here = game.questSection?.() || { rx: game.rx, ry: game.ry };
+  const q = L.src === "find" ? findRecord(save, L.field, Number.isInteger(L.t) ? L.t : -1) : null, home = q ? annexHome(q) : null, key = game.areaStateId?.() || "";
+  const where = L.src !== "find" ? "in this place" : home && game.area === "dungeon" && (key === home || key.startsWith(`${home}:`)) ? H.inDungeon : guideWords(save, L.id, L.rx, L.ry, here.rx, here.ry);
+  return { on: true, id: L.id, name: L.name, step: L.step || "", where, why: H.why[whyKey], whyKey, compass, compassOn, others };
+}
+// (2026-12-23) The chat's own memory for the hunt (hunter-chat.ts, before the rules layer; no key, no network): "what are you
+// hunting?" answers from relicHuntNow; "hunt <a relic>" takes the Relic hunts row whose site words best match (or the nearest, for
+// "the nearest") through the same Hunt as the page (pickRelicHunt: its charges and the compass). { text, intent } or null.
+export function relicTalk(game, text) {
+  const t = String(text ?? "").trim().replace(/\s+/g, " "), A = RELIC_HUNT.ask, W = RELIC_HUNT.said; if (!t || !game?.save?.relicHunt?.spider?.owned) return null;
+  if (A.what.test(t)) { const n = relicHuntNow(game); return { intent: "hunting", text: n?.on ? W.what(`${n.name}${n.step ? ` (${n.step})` : ""}`, n.where, n.why) : W.none }; }
+  const m = A.hunt.exec(t); if (!m) return null;
+  const P = relicPickList(game, 1e4); if (!P) return null; const rows = P.rows.filter((r) => !r.next), want = m[2].toLowerCase(), hunt = /^hunt/i.test(m[1]);
+  let row = null;
+  if (A.nearest.test(want)) row = rows[0] || null;
+  else { let best = 0; const words = (s) => s.toLowerCase().replace(/[^a-z' -]/g, " ").split(/[\s-]+/).map((w) => w.replace(/'s$/, "")).filter((w) => w.length >= W.min);
+    const asked = new Set(words(want)); for (const r of rows) { const k = words(`${r.name} ${r.field}`).filter((w) => asked.has(w)).length; if (k > best) { best = k; row = r; } } }
+  if (!row) return hunt ? { intent: "hunt", text: W.unknown } : null;
+  const res = pickRelicHunt(game, row.id); return { intent: "hunt", text: res.message, ok: !!res.ok, id: row.id };
 }
 
 // ---------------------------------------------------------------- every frame (a look every RELIC_HUNTER.every s)

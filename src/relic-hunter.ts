@@ -568,8 +568,9 @@ export function guideArea(save, id, qrx, qry, G, level = 0, out = { rx: 0, ry: 0
 }
 // The relic lead's Atlas zone at the spider's level (leads.ts rumourZone): null when the level marks nothing, else { rx, ry, r, site }.
 // `id`: the relic's focus id (find:<field>:<t>, or reliquary:<site>).
-export function guideZone(save, id, qrx, qry) {
-  const G = guideFor(save); if (!G.map) return null; const a = guideArea(save, id, qrx, qry, G); return { rx: a.rx, ry: a.ry, r: a.r, site: true };
+// `chosen` (a hunt she chose in Relic hunts, which the compass follows): a level that marks nothing still gives its own wide area.
+export function guideZone(save, id, qrx, qry, chosen = false) {
+  const G = guideFor(save); if (!G.map && !chosen) return null; const a = guideArea(save, id, qrx, qry, G); return { rx: a.rx, ry: a.ry, r: a.r, site: true };
 }
 // The focus id a relic lead names (as relic-hunter-run.ts leadLock makes it).
 export const leadFocusId = (r) => (r?.cause === "reliquary" ? `${RELIC_HUNTER.significant.reliquary}:${r.site}` : `find:${r?.field}:${Number.isInteger(r?.t) ? r.t : -1}`);
@@ -585,6 +586,41 @@ export function guideDetail(save, site, id, qrx, qry, rx, ry) {
   const G = guideFor(save); if (G.lead === "door") return RELIC_WORDS.detail(site, wayWords(qrx - rx, qry - ry), cheb(qrx - rx, qry - ry));
   const now = guideWords(save, id, qrx, qry, rx, ry); return now === RELIC_GUIDE.close || now === "in this section" ? `${site} · ${now}` : `${site} · ${now.replace(", ", " · ")}`;
 }
+// ---------------------------------------------------------------- the hunt in one place (RELIC_HUNT)
+// (Tim, 2026-12-23) "The spider, the hunt and the compass point at different things... I don't know what I'm actively hunting." Journal
+// → Quests → Relic hunts opens on one card: what the spider follows now, its step, its way at the spider's level and why; the
+// compass's choice in one line under it. Each relic row has one button, Hunt: the spider's focus and the compass both (a quest may
+// take the compass back later; Hunt on the hunted row brings it back, free). "Talk to the spider" opens the long-running chat, whose
+// own memory understands "what are you hunting?" and "hunt <a relic>" (relic-hunter-run.ts relicTalk), offline and without a key.
+export const RELIC_HUNT = f({
+  title: "Now hunting",
+  none: "The spider is hunting nothing now. Choose a relic below, or explore: a full gauge gives it a lead.",
+  why: f({ pick: "you chose it", lead: "the nearest lead", series: "the next step of its line", auto: "the spider's own sense", lock: "you chose it" }),
+  whyLine: (why) => `Why: ${why}.`,
+  compass: (what) => `Compass: following ${what}`,
+  compassRelic: "the hunt",
+  compassNone: "Compass: free (nothing chosen)",
+  compassPick: "an objective on the Atlas",
+  compassQuest: "a quest",
+  hunt: "Hunt", hunting: "Hunting", back: "Hunting · compass back",
+  restored: "The compass turns back to the hunt.",
+  talk: "Talk to the spider",
+  talkNote: "It answers from its own memory, offline and free: ask \"what are you hunting?\" or \"hunt the hermit's shrine\". For anything else it can consult the star charts (a key in Options → Brass spider, and a connection).",
+  inDungeon: "in this dungeon",
+  other: "Also told", // a live lead that is not the hunt (its row's Hunt takes it up)
+  // the chat's own memory (hunter-chat.ts: before the rules layer)
+  ask: f({
+    what: /\b(?:what|which)\b[^?]*\b(?:hunt(?:ing)?|follow(?:ing)?|track(?:ing)?|after|chasing|pointing)\b|^(?:where are you (?:taking|leading) me)/i,
+    hunt: /^(?:please\s+)?(?:let'?s\s+)?(hunt(?:\s+for)?|track|seek|chase|go after|lead me to|take me to)\s+(.+?)[.!?]*$/i, // a verb other than "hunt" with no relic matched goes on to the rules layer
+    nearest: /\b(?:nearest|closest|next)\b/i,
+  }),
+  said: f({
+    what: (name, where, why) => `I am hunting ${name}: ${where}. ${why.charAt(0).toUpperCase()}${why.slice(1)}.`,
+    none: "I am hunting nothing just now. Name a relic and I will take it up, or explore and I will find a lead.",
+    unknown: "I know of no relic like that waiting for us. Ask me what I am hunting, or name one from Relic hunts.",
+    min: 4, // a word of a row's name this long or longer counts toward a match
+  }),
+});
 // The stretch of a crossing's floor it marks at "area" (tiles): a seeded middle off the relic's tile (x, y), at most `off` of
 // `room` from it, kept on the map (W × H). Into `out`; the relic's tile always lies within `r` of the middle.
 export function guideRoom(save, id, x, y, W, H, G, out = { x: 0, y: 0, r: 0 }) {

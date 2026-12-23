@@ -110,12 +110,17 @@ function picked(seed = "SPIDER-PICK-1") {
 }
 // (2026-12-22 follow-up, Tim: "the compass and the spider can be on two separate things. The compass can be on quests... the spider is
 // for relics") the pick is the spider's; a quest the compass follows keeps the compass.
-test("a pick replaces a stale far lead focus, and leaves a quest's compass where it is", () => {
-  const { g, save, row } = picked(); const fo = save.relicHunt.spider.focus;
+// (2026-12-23, Tim: "if you go into relic hunts and it says hunt... the compass should point to that") was "leaves a quest's compass
+// where it is" (release 1371): Hunt now takes the compass too, and a quest that takes it back is undone by Hunt on the same row, free.
+test("a pick replaces a stale far lead focus, and takes the compass from a quest; Hunt again brings it back, free", () => {
+  const { g, save, row, q } = picked(); const fo = save.relicHunt.spider.focus;
   assert.equal(fo.id, row.id); assert.equal(fo.by, "pick");
-  assert.deepEqual(save.guidance.follow, { kind: "quest", id: "calcine", name: "A quest" }, "the quest keeps the compass"); assert.equal(save.guidance.pin, null);
+  assert.ok(!save.guidance.follow, "the quest gives up the compass"); assert.deepEqual([save.guidance.pin.rx, save.guidance.pin.ry, save.guidance.pin.name], [q.rx, q.ry, RELIC_LEADS.name], "the compass is on the hunt");
   let t = run(g, 1200, 1000); const S = relicRuntime(g); assert.equal(S.target?.id, row.id, "the spider points at the pick at once");
-  assert.equal(liveFocus(g).id, row.id); assert.deepEqual(save.guidance.follow, { kind: "quest", id: "calcine", name: "A quest" }, "and they never fight");
+  assert.equal(liveFocus(g).id, row.id);
+  setCompassChoice(save, { follow: { kind: "quest", id: "calcine", name: "A quest" } }); t = run(g, 1200, t); assert.equal(liveFocus(g).id, row.id, "a quest takes the compass; the spider stays on its hunt");
+  const charges = save.relicHunt.rehome.charges, res = pickRelicHunt(g, row.id); assert.ok(res.ok && res.restored, res.message); assert.equal(save.relicHunt.rehome.charges, charges, "nothing spent");
+  assert.ok(!save.guidance.follow); assert.deepEqual([save.guidance.pin.rx, save.guidance.pin.ry], [q.rx, q.ry]); assert.equal(pickRelicHunt(g, row.id).ok, false, "already on it");
 });
 
 test("with nothing on the compass, a pick sets it", () => {
