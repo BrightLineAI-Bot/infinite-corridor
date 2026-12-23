@@ -24,10 +24,10 @@
 // hp, attackSpeed, spellCooldown, defense, dodgeCost, damageTaken), characterStats (stamina, movement), awardExperience, the
 // kill's drop rolls and the constellation's dodge/kill/tick hooks. No new actor, AI, projectile or array: the afterimage is one
 // pending record per game, and the overkill carry is one blow at most every `gap` seconds.
-import { APERTURE_BANDS, apertureBand, activeSkill } from "./items.js?v=r1374-b6fa70864adc";
-import { latticePassives } from "./transit-lattice.js?v=r1374-b6fa70864adc";
-import { pointsFree } from "./constellation.js?v=r1374-b6fa70864adc";
-import { unharmablePerson } from "./townsfolk.js?v=r1374-b6fa70864adc";
+import { APERTURE_BANDS, apertureBand, activeSkill } from "./items.js?v=r1382-b9fede20c952";
+import { latticePassives } from "./transit-lattice.js?v=r1382-b9fede20c952";
+import { pointsFree } from "./constellation.js?v=r1382-b9fede20c952";
+import { unharmablePerson } from "./townsfolk.js?v=r1382-b9fede20c952";
 
 const f = Object.freeze;
 export const APERTURE_BOARD = f({
@@ -41,6 +41,10 @@ export const APERTURE_BOARD = f({
   nodes: f({
     edge: f({ group: "offense", name: "Keen Edge", stat: "attackDamage", per: .01, unit: "%", what: "melee and physical tool damage", cost: f({ base: 2, step: .5 }) }),
     lens: f({ group: "offense", name: "Bright Lens", stat: "spellDamage", per: .01, unit: "%", what: "spell and magic shot damage", cost: f({ base: 2, step: .5 }) }),
+    // Dodge pops (Tim, 2026-12-22: "a dodge burst build... should all stack... super powerful"): an "increase" on every dodge
+    // pop (game.ts DODGE_BURST), added to every other increase. Nothing on its own: it needs a pop source (Ember Wake, Afterimage,
+    // Worm's or Rift Upheaval, Thunder Step).
+    wake: f({ group: "offense", name: "Ember Stride", stat: "burstDamage", per: .01, unit: "%", what: "dodge-pop damage (with a pop source)", cost: f({ base: 2, step: .5 }) }),
     tempo: f({ group: "offense", name: "Quick Hand", stat: "attackSpeed", per: .005, cap: .15, unit: "%", what: "faster swings and tool shots", cost: f({ base: 3, step: 1 }) }),
     litany: f({ group: "offense", name: "Short Litany", stat: "spellCooldown", per: .005, cap: .15, unit: "%", what: "shorter spell cooldowns", cost: f({ base: 3, step: 1 }) }),
     root: f({ group: "defense", name: "Deep Root", stat: "hp", per: .01, unit: "%", what: "maximum health", cost: f({ base: 2, step: .5 }) }),
@@ -52,8 +56,16 @@ export const APERTURE_BOARD = f({
   }),
   // Keystones: `tier` is the APERTURE_BANDS index that opens it; `cost` points, once. Each has its condition or price in `trade`.
   keystones: f({
-    afterimage: f({ name: "Lingering Self", tier: 11, cost: 400, delay: .4, radius: 1.5, share: .6, dodgeCost: -.25,
-      text: "A dodge leaves an afterimage where it began. A moment later it strikes everything beside it for 60% of a melee blow (one afterimage at a time).", trade: "Dodges cost 25% more stamina." }),
+    // burst: every dodge pop's increase while it is on (game.ts DODGE_BURST); the afterimage's own strike, a pop of its own, takes
+    // the whole shared bonus (Game.dodgePopScale) too.
+    afterimage: f({ name: "Lingering Self", tier: 11, cost: 400, delay: .4, radius: 1.5, share: .6, dodgeCost: -.25, burst: .15,
+      text: "A dodge leaves an afterimage where it began. A moment later it strikes everything beside it for 60% of a melee blow, grown by every dodge-pop bonus you have (one afterimage at a time); dodge pops deal 15% more.", trade: "Dodges cost 25% more stamina." }),
+    // Thunder Step (2026-12-22; pops 2026-12-23): a dodge-pop build's keystone. Every dodge marks up to `targets` different foes
+    // within `range` tiles (nearest first, one not already marked); each mark pops `delay` s later (`step` s apart) for base +
+    // perLevel × level (a spell's damage), `radius` tiles, staggering `stagger` s. Every dodge pop deals `damage` more and spreads
+    // `wider` more. The price is in boardBonus's own fields: dodges cost more stamina, melee and tool blows deal less.
+    thunder: f({ name: "Thunder Step", tier: 15, cost: 550, base: 18, perLevel: 1.5, radius: 1.4, targets: 2, range: 5, delay: .45, step: .12, damage: .75, wider: .25, stagger: .3, dodgeCost: -.4, attackDamage: -.15,
+      text: "Every dodge marks up to two foes near you; each mark pops a moment later (18 + 1.5 a level, grown by spell damage) and staggers what it hits. Every dodge pop deals 75% more and spreads 25% wider.", trade: "Dodges cost 40% more stamina; your melee and tool blows deal 15% less." }),
     tithe: f({ name: "Ember Tithe", tier: 14, cost: 500, per: 1, max: 6, taken: .1,
       text: "While Ember Form burns, a kill made at full health adds 1 s to it, up to 6 s a cast.", trade: "You take 10% more damage while Ember Form burns." }),
     chorus: f({ name: "Lattice Chorus", tier: 17, cost: 600, per: .04, max: 6,
@@ -64,7 +76,7 @@ export const APERTURE_BOARD = f({
       text: "+30% to all your damage.", trade: "30% less maximum health." }),
   }),
 });
-// Movement and the two speeds never pass these with every source together (benders-gourd.js?v=r1374-b6fa70864adc's Slipstream ceiling is the same .6;
+// Movement and the two speeds never pass these with every source together (benders-gourd.js?v=r1382-b9fede20c952's Slipstream ceiling is the same .6;
 // ascetic-headdress.ts ASCETIC.ground.speedCap .6): the board fills the room under them, and never more.
 export const MOVE_CEILING = .6, SPEED_CEILING = .6;
 export const NODE_IDS = Object.keys(APERTURE_BOARD.nodes), KEYSTONE_IDS = Object.keys(APERTURE_BOARD.keystones);
@@ -164,9 +176,19 @@ export function boardBonus(save, out = {}) {
   for (const id of NODE_IDS) { const n = APERTURE_BOARD.nodes[id]; if (FIELDS.includes(n.stat)) out[n.stat] += nodeValue(save, id); }
   const K = APERTURE_BOARD.keystones;
   if (keystoneOn(save, "afterimage")) out.dodgeCost += K.afterimage.dodgeCost;
+  if (keystoneOn(save, "thunder")) { out.dodgeCost += K.thunder.dodgeCost; out.attackDamage += K.thunder.attackDamage; }
   if (keystoneOn(save, "tithe") && activeSkill(save, "ember-form")) out.damageTaken += K.tithe.taken;
   if (keystoneOn(save, "chorus")) { const c = Math.min(K.chorus.max, latticePassives(save).length) * K.chorus.per; out.attackDamage += c; out.spellDamage += c; }
   if (keystoneOn(save, "glass")) { out.attackDamage += K.glass.damage; out.spellDamage += K.glass.damage; out.hp += K.glass.hp; }
+  return out;
+}
+// The board's part of the dodge pops (game.ts DODGE_BURST): Ember Stride's and the keystones' increase (`damage`),
+// Thunder Step's own source (`base`, `perLevel`, `radius`: 0 when off), its `wider` and `stagger`. `out` is filled and returned.
+export function boardBurst(save, out = {}) {
+  const K = APERTURE_BOARD.keystones, t = keystoneOn(save, "thunder");
+  out.damage = boardStat(save, "burstDamage") + (keystoneOn(save, "afterimage") ? K.afterimage.burst : 0) + (t ? K.thunder.damage : 0);
+  out.base = t ? K.thunder.base : 0; out.perLevel = t ? K.thunder.perLevel : 0; out.radius = t ? K.thunder.radius : 0;
+  out.wider = t ? K.thunder.wider : 0; out.stagger = t ? K.thunder.stagger : 0;
   return out;
 }
 export const boardActive = (save) => { const b = board(save); if (!b) return false; for (const k in b.ranks) if (b.ranks[k] > 0) return true; for (const k in b.keystones) if (b.keystones[k] === true) return true; return false; };
@@ -213,7 +235,8 @@ export function tickApertureBoard(game, now) {
     at.live = false;
     if (!keystoneOn(game.save, "afterimage")) return;
     const A = APERTURE_BOARD.keystones.afterimage, blow = Number(game.meleeCore?.()) || 0;
-    if (blow > 0 && Number.isFinite(blow)) game.glyphWorld(now).blast(at.x, at.y, A.radius, blow * A.share);
+    const hit = blow * A.share * (Number(game.dodgePopScale?.(now)?.damage) || 1); // the shared dodge-pop bonus (game.ts DODGE_BURST)
+    if (hit > 0 && Number.isFinite(hit)) game.glyphWorld(now).blast(at.x, at.y, A.radius, hit);
   }
 }
 

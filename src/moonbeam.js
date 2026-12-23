@@ -2,7 +2,7 @@
 // damage and presentation hooks. All time below is elapsed simulation seconds; pause never advances it.
 // save.moonbeam is the durable resource record (normalised in items/types). Runtime owns finite pools,
 // accepted power/form snapshots, per-phase hit ledgers and the paid-use ledger; secondary attacks never generate resources.
-import { ladderPerfect, perfectMul, perfectMessage } from './charge-ring.js?v=r1374-b6fa70864adc'; // the shared perfect window (a leaf; 2026-12-16)
+import { ladderPerfect, perfectMul, perfectMessage } from './charge-ring.js?v=r1382-b9fede20c952'; // the shared perfect window (a leaf; 2026-12-16)
 export const MOONBEAM = Object.freeze({
   key: 'primary-moonbeam', name: 'Moon Phase', damageType: 'magic', passive: 'rephrase', version: 1,
   gauge: Object.freeze({ max: 100, tap: 5, light: 9, medium: 13, full: 18 }), uses: 10,
@@ -30,6 +30,11 @@ export const MOONBEAM = Object.freeze({
   // primaryAttackHits pads an ordinary swing's reach (combat.ts enemyBodyRadius, restated: this module is a leaf).
   body: Object.freeze({ standard: .38, floor: .28, maxPad: 5 }),
 });
+// The Moon Phase's words on the HUD (Tim, 2026-12-23: "Moon Phase [words] are also kind of crowding the HUD"). Its meter sits under
+// the HUD bar (main.ts #weaponMeter); its one callout, the perfect release, goes to the message line, the game's standard place,
+// at most once every `perfectEveryMs` of play so back-to-back perfect charges do not restart the line. Presentation only: the
+// strike's bonus is never throttled, and the timestamp lives on the runtime record and is never saved.
+export const MOONBEAM_HUD = Object.freeze({ perfectEveryMs: 4000 });
 const M = MOONBEAM, EPS = 1e-8;
 const finite = (v, fallback = 0) => Number.isFinite(v) ? v : fallback;
 const clamp = (v, lo, hi, fallback = lo) => Math.max(lo, Math.min(hi, finite(v, fallback)));
@@ -305,10 +310,10 @@ function tickBuffer(g, dt, now, input) {
   k.buffer = null; beginHold(g, now, b.direction, b.action, b.elapsed, b.released, b.move); return true;
 }
 // Controls (Tim, 2026-12-11: "sometimes when I'm trying to go one direction... it takes you another direction"). A charge is aimed
-// and steered when it is let go, not when it was pressed: the aim comes from Game's current aim (moonbeamAimNow: the lock, else
-// the last stick direction), since a hold, and above all a buffered one, was pressed a while ago; and the stick is read now, the
-// buffered stick captured at the button's release kept only when the stick is now at rest. Taps keep their pressed direction
-// (a world tap aims exactly where it was tapped).
+// and steered when it is let go, not when it was pressed: the aim comes from Game's current aim (moonbeamAimNow, MOON_AIM: the
+// swing's pick, a lock or a foe in reach, else the last stick direction), since a hold, and above all a buffered one, was
+// pressed a while ago; and the stick is read now, the buffered stick captured at the button's release kept only when the stick
+// is now at rest and no foe is in reach. Taps keep their pressed direction (a world tap aims exactly where it was tapped).
 function freshAim(g, a) {
   const d = g.moonbeamAimNow?.(); if (!d || !Number.isFinite(d.x) || !Number.isFinite(d.y) || Math.hypot(d.x, d.y) < .01) return;
   const u = unit(g.moonbeamAim?.(d) || d); a.dx = u.x; a.dy = u.y;
@@ -324,8 +329,9 @@ function release(g, h, now, input = null) {
   const t = h.elapsed - a.times.grace;
   if (t < a.times.light) { tap(g, a, now); return; }
   const level = t + EPS >= a.times.full ? 'full' : t + EPS >= a.times.medium ? 'medium' : 'light'; commit(g, a, now, level);
-  if (level === 'full' && moonbeamPerfect(g, a, t)) { a.power *= perfectMul(true); a.perfect = true; if (g.message !== undefined) g.message = perfectMessage(M.name); } // a perfect release (charge-ring.ts): the full move strikes harder
+  if (level === 'full' && moonbeamPerfect(g, a, t)) { a.power *= perfectMul(true); a.perfect = true; if (g.message !== undefined && !(now - k.perfectSaidAt < MOONBEAM_HUD.perfectEveryMs)) { g.message = perfectMessage(M.name); k.perfectSaidAt = now; } } // MOONBEAM_HUD: the line at most once a while // a perfect release (charge-ring.ts): the full move strikes harder
   freshAim(g, a); const stick = movementAim(g, input); if (stick) h.move = stick;
+  if (g.moonbeamPick?.()) { h.move = null; h.drag = null; } // MOON_AIM: a foe (or a lock) in reach: the step and the dash go at it, as the Verge Cleaver's charge does; the stick (else the button's drag) only with none
   a.fullRefundEligible = a.form === 'great' && level === 'full' && a.useBefore > 0;
   if (level === 'medium' && h.move) { const d = unit(h.move); a.dx = d.x; a.dy = d.y; }
   if (a.form === 'great') {

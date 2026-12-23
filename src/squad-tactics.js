@@ -28,7 +28,7 @@
 // non-enumerable `e.bhv` (as `bhv.tac`) and is re-derived after a load; all choices are ordered by position and stable ids (no
 // Math.random). Per frame: O(active creatures), a bounded rank within each role (TACTICS.rankCap), a lane check per ranged
 // creature every TACTICS.roles.ranged.laneEvery s, and no allocation after the board is made.
-import { behaviourProfile, holdsToken, BEHAVIOUR } from "./enemy-behaviour.js?v=r1374-b6fa70864adc";
+import { behaviourProfile, holdsToken, BEHAVIOUR } from "./enemy-behaviour.js?v=r1382-b9fede20c952";
 
 export const TACTICS_VERSION = 2;
 const DEG = Math.PI / 180;

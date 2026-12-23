@@ -1,4 +1,4 @@
-import { hashSeed } from "./random.js?v=r1374-b6fa70864adc";
+import { hashSeed } from "./random.js?v=r1382-b9fede20c952";
 
 export const DUNGEON_CONTRACT_SCHEMA = "infinite-corridor-dungeon/1.0.0";
 export const DUNGEON_DISCOVERY_SCHEMA = 1;
@@ -133,6 +133,53 @@ export function revealDungeonAt(map, prior, x, y, radius = 0) {
   return [...set].sort();
 }
 
+// ------------------------------------------------------------------------------------------------ sight (Unreleased)
+// Tim (2026-12-22): "I'm in a Starfield dungeon... it's not tight... what we can see, and when the floor becomes visible. I just keep
+// dying. The same thing happens in the Threefold Deep." Discovery revealed only the one chunk holding the Wayfarer's sprite origin
+// (her top-left, not her feet), so a one-tile walkway she stood on could stay under fog while the void beside it showed, and the
+// floor a step ahead was fog until she was on it. In a Starfield and in the Threefold Deep the fog now clears by sight from her
+// feet: every chunk within `around` tiles of them (a jump's `reach` plus a `margin`) and every chunk on the line `ahead` tiles the
+// way she moves, kept to chunks joined to hers through open ground (so a wall still hides the next room). It is the same saved
+// record (chunk ids per level, additive at schema 14), so charted ground stays charted. Other dungeons keep the chunk rule.
+export const DUNGEON_SIGHT = Object.freeze({ version: 1, reach: 2.5, margin: 2, around: 4.5, ahead: 7.5 });
+// The sight rule for a floor, or null where the plain chunk rule holds: a Starfield (game.ts CHASM: walls fallen to stars, a Starfield
+// Deep Annex floor included) and every floor of the Threefold Deep.
+export function dungeonSightOf(map) {
+  if (!map?.dungeonContract?.discoveryEnabled || map._dungeonRevealMode === "full") return null;
+  return map.chasm || map.archetype === "threefold" || map.sizeProfile === "threefold" ? DUNGEON_SIGHT : null;
+}
+const sightChunks = new WeakMap();
+function chunkIndex(map) {
+  let kept = sightChunks.get(map); if (kept) return kept;
+  kept = new Map((map.dungeonContract?.graph?.chunks || []).map((q) => [`${q.cx},${q.cy}`, q])); sightChunks.set(map, kept); return kept;
+}
+// The chunk ids in sight of feet at (fx, fy) moving along `dir` ({x, y}, any length; none: no line ahead), merged into `prior`
+// (sorted, as revealDungeonAt returns). Bounded: a few dozen chunks looked at, whatever the floor's size.
+export function revealDungeonSight(map, prior, fx, fy, dir = null, sight = DUNGEON_SIGHT) {
+  const set = new Set((prior || []).map(String)), C = DUNGEON_CHUNK_SIZE, index = chunkIndex(map), level = levelKey(map);
+  const W = Number(map.width) || 1, H = Number(map.height) || Math.ceil((map.tiles?.length || 0) / W), cols = Math.ceil(W / C), rows = Math.ceil(H / C);
+  const own = index.get(`${Math.floor(fx / C)},${Math.floor(fy / C)}`); if (!own) { set.add(dungeonChunkId(map, fx, fy)); return [...set].sort(); }
+  const want = new Set(), r = sight.around, n = Math.hypot(dir?.x || 0, dir?.y || 0), ux = n > .01 ? dir.x / n : 0, uy = n > .01 ? dir.y / n : 0;
+  for (let cy = Math.max(0, Math.floor((fy - r) / C)); cy <= Math.min(rows - 1, Math.floor((fy + r) / C)); cy++)
+    for (let cx = Math.max(0, Math.floor((fx - r) / C)); cx <= Math.min(cols - 1, Math.floor((fx + r) / C)); cx++) {
+      const nx = Math.max(cx * C, Math.min(fx, cx * C + C)), ny = Math.max(cy * C, Math.min(fy, cy * C + C)); // the chunk's nearest point
+      if (Math.hypot(nx - fx, ny - fy) <= r) want.add(`${cx},${cy}`);
+    }
+  if (n > .01) for (let k = 1; k <= Math.ceil(sight.ahead); k++) { const d = Math.min(k, sight.ahead), x = fx + ux * d, y = fy + uy * d; if (x >= 0 && y >= 0 && x < W && y < H) want.add(`${Math.floor(x / C)},${Math.floor(y / C)}`); }
+  // A Starfield is open sky: nothing between her and what is in sight (its few standing walls hide nothing). Elsewhere only chunks
+  // joined to hers through open ground (the chunk graph's links), walking within what is in sight; then a chunk of solid wall in
+  // sight beside one of those (it holds nothing to find, and shows the room's edge as wall rather than fog).
+  if (map.chasm) { for (const k of want) set.add(`${level}:${k}`); return [...set].sort(); }
+  const seen = new Set([`${own.cx},${own.cy}`]), queue = [own];
+  for (let i = 0; i < queue.length; i++) for (const id of queue[i].neighbours || []) {
+    const m = /:(\d+),(\d+)$/.exec(id), k = m && `${m[1]},${m[2]}`; if (!k || seen.has(k) || !want.has(k)) continue;
+    const q = index.get(k); if (!q) continue; seen.add(k); queue.push(q);
+  }
+  for (const k of want) { if (seen.has(k) || index.has(k)) continue; const [cx, cy] = k.split(",").map(Number); if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => seen.has(`${cx + dx},${cy + dy}`) && index.has(`${cx + dx},${cy + dy}`))) set.add(`${level}:${k}`); }
+  for (const k of seen) set.add(`${level}:${k}`);
+  return [...set].sort();
+}
+
 export function applyDungeonDiscovery(map, ids = [], mode = "normal") {
   const revealed = mode === "full" ? new Set(map.dungeonContract?.graph?.chunks.map((q) => q.id) || []) : new Set(ids.map(String));
   Object.defineProperty(map, "_dungeonRevealed", { configurable: true, enumerable: false, writable: true, value: revealed });
@@ -200,14 +247,17 @@ export function chartableGround(map, open, step, seeds = []) {
       out.reach[n] = 1; q.push(n);
     }
   }
-  out.tiles = q.length; for (const k of q) out.chunks.add(dungeonChunkId(map, k % W, Math.floor(k / W)));
+  out.tiles = q.length; out.chunkTiles = new Map(); for (const k of q) { const id = dungeonChunkId(map, k % W, Math.floor(k / W)); out.chunks.add(id); out.chunkTiles.set(id, (out.chunkTiles.get(id) || 0) + 1); } // the walkable squares in each chunk
   return out;
 }
-// How much of the walkable ground is charted: by `seen` (a byte a tile, the labyrinth fog) when given, else by `revealed` (chunk ids).
+// How much of the walkable ground is charted: by `seen` (a byte a tile, the labyrinth fog) when given, else by `revealed` (chunk ids),
+// counted in walkable squares (each revealed chunk's share of them; Unreleased, before: in chunks).
 // { total, charted, pct (whole percent, 100 only when done), done }; total 0 when there is nothing to chart.
 export function chartProgress(ground, { seen = null, revealed = null } = {}) {
   let total = 0, charted = 0;
   if (seen) { total = ground.tiles; for (let k = 0; k < ground.reach.length; k++) if (ground.reach[k] && seen[k]) charted++; }
+  else if (ground.chunkTiles) { // Tim (2026-12-22): the share of the walkable squares charted, square by square (done when every one is)
+    total = ground.tiles; const r = revealed instanceof Set ? revealed : new Set(revealed || []); for (const [id, n] of ground.chunkTiles) if (r.has(id)) charted += n; }
   else { total = ground.chunks.size; const r = revealed instanceof Set ? revealed : new Set(revealed || []); for (const id of ground.chunks) if (r.has(id)) charted++; }
   const done = total > 0 && charted >= total;
   return { total, charted, done, pct: total ? (done ? 100 : Math.min(99, Math.floor(100 * charted / total))) : 0 };

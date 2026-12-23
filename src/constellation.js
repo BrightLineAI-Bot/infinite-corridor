@@ -8,23 +8,23 @@
 //
 // Awakenings: a primary or tool at its upgrade cap whose sockets light a Resonance can be awakened at Sela's forge
 // for lumen dust. An awakened weapon keeps its Resonance name and gains a new attack shape.
-import { unharmablePerson } from "./townsfolk.js?v=r1374-b6fa70864adc"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { GREATBOW } from "./greatbow.js?v=r1374-b6fa70864adc";
-import { ARCHITECTS_COMPASS } from "./architects-compass.js?v=r1374-b6fa70864adc"; // the Architect's Compass's awakening (2026-12-12) // the Greatbow's awakening (2026-12-09)
-import { BENDERS_GOURD } from "./benders-gourd.js?v=r1374-b6fa70864adc"; // the Bender's Gourd's awakening (2026-12-08)
-import { APERTURE_SKILLS, skillRank, activeSkill, liveSkill, UPGRADE_CAPS, itemTier, normalizeItemUpgrade, APERTURE_BANDS, apertureBand, isQuandrixStaff, weaponKey, rangedWeapon, explorationGateOpen } from "./items.js?v=r1374-b6fa70864adc";
-import { HAMMER_CLAP } from "./brawler-spells.js?v=r1374-b6fa70864adc"; // the awakened Hammerfall's clap (2026-11-14)
-import { resonancesOf, RESONANCES, normalizeSockets, AWAKENED_SOCKETS, skillGlyphMods, skillInfusion, SKILL_INFUSE_AFTER_STEP, armorGlyphBonus } from "./glyphs.js?v=r1374-b6fa70864adc";
-import { pairingMods } from "./spell-slots.js?v=r1374-b6fa70864adc";
-import { latticePassives, toggleLatticeSlot } from "./transit-lattice.js?v=r1374-b6fa70864adc";
-import { fieldForm, FIELD_KEYS, TOOL_FORM_KEYS, DOUBLE_MAJOR, GENERAL_FIELD_KEYS } from "./lattice-fields.js?v=r1374-b6fa70864adc";
-import { ensureApertureBoard, boardSpent } from "./aperture-board.js?v=r1374-b6fa70864adc"; // the Aperture board (2026-12-20): it spends the same points
-import { NIMBUS, nimbusOffered } from "./nimbus.js?v=r1374-b6fa70864adc"; // the Nimbus: a Lattice pick unlocked by its find (2026-12-19)
-import { AWAKENED_ARTS, AWAKENED_IDS } from "./weapon-arts.js?v=r1374-b6fa70864adc"; // awakened arts: each primary's own move (2026-11-13)
-import { TESSERACTS } from "./tesseracts.js?v=r1374-b6fa70864adc";
-import { PASSIVE_TEXT } from "./hit-cast-passives.js?v=r1374-b6fa70864adc"; // the on-cast nodes (Tim, 2026-11-19)
-import { EXPLORATION, exploring } from "./journey-start.js?v=r1374-b6fa70864adc"; // progression Phase 3: Exploration's Aerial Step and Long Quickening
-import { formFound, formWithheld, worldWithheld } from "./world-routes.js?v=r1374-b6fa70864adc"; // progression Phase 6: milestones and reliquaries
+import { unharmablePerson } from "./townsfolk.js?v=r1382-b9fede20c952"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { GREATBOW } from "./greatbow.js?v=r1382-b9fede20c952";
+import { ARCHITECTS_COMPASS } from "./architects-compass.js?v=r1382-b9fede20c952"; // the Architect's Compass's awakening (2026-12-12) // the Greatbow's awakening (2026-12-09)
+import { BENDERS_GOURD } from "./benders-gourd.js?v=r1382-b9fede20c952"; // the Bender's Gourd's awakening (2026-12-08)
+import { APERTURE_SKILLS, skillRank, activeSkill, liveSkill, UPGRADE_CAPS, itemTier, normalizeItemUpgrade, APERTURE_BANDS, apertureBand, isQuandrixStaff, weaponKey, rangedWeapon, explorationGateOpen } from "./items.js?v=r1382-b9fede20c952";
+import { HAMMER_CLAP } from "./brawler-spells.js?v=r1382-b9fede20c952"; // the awakened Hammerfall's clap (2026-11-14)
+import { resonancesOf, RESONANCES, normalizeSockets, AWAKENED_SOCKETS, skillGlyphMods, skillInfusion, SKILL_INFUSE_AFTER_STEP, armorGlyphBonus } from "./glyphs.js?v=r1382-b9fede20c952";
+import { pairingMods } from "./spell-slots.js?v=r1382-b9fede20c952";
+import { latticePassives, toggleLatticeSlot } from "./transit-lattice.js?v=r1382-b9fede20c952";
+import { fieldForm, FIELD_KEYS, TOOL_FORM_KEYS, DOUBLE_MAJOR, GENERAL_FIELD_KEYS } from "./lattice-fields.js?v=r1382-b9fede20c952";
+import { ensureApertureBoard, boardSpent } from "./aperture-board.js?v=r1382-b9fede20c952"; // the Aperture board (2026-12-20): it spends the same points
+import { NIMBUS, nimbusOffered } from "./nimbus.js?v=r1382-b9fede20c952"; // the Nimbus: a Lattice pick unlocked by its find (2026-12-19)
+import { AWAKENED_ARTS, AWAKENED_IDS } from "./weapon-arts.js?v=r1382-b9fede20c952"; // awakened arts: each primary's own move (2026-11-13)
+import { TESSERACTS } from "./tesseracts.js?v=r1382-b9fede20c952";
+import { PASSIVE_TEXT } from "./hit-cast-passives.js?v=r1382-b9fede20c952"; // the on-cast nodes (Tim, 2026-11-19)
+import { EXPLORATION, exploring } from "./journey-start.js?v=r1382-b9fede20c952"; // progression Phase 3: Exploration's Aerial Step and Long Quickening
+import { formFound, formWithheld, worldWithheld } from "./world-routes.js?v=r1382-b9fede20c952"; // progression Phase 6: milestones and reliquaries
 // Release 335: Rift Step recovers faster with the same reductions as every other skill (the pairing and armor Chain).
 const riftCooldown = (save, rank, gm) => (APERTURE_SKILLS["rift-step"].cooldown - rank) * gm.cooldown * (altOn(save, "fold") ? ALT_PASSIVES.fold.cooldown : 1) * (1 - pairingMods(save).cooldown) * (1 - armorGlyphBonus(save).spellCooldown);
 
@@ -331,8 +331,11 @@ export function onConstellationDodge(game) {
   if (nodeOn(s, "light-feet")) p.stamina = Math.min(s.maxStamina, p.stamina + 3);
   if (altOn(s, "light-feet") && p.hp > 0) p.hp = Math.min(s.maxHp, p.hp + ALT_PASSIVES["light-feet"].heal); // release 359: Second Wind
   if (activeIs(s, "quickening") && nodeOn(s, "slipstream")) p.stamina = Math.min(s.maxStamina, p.stamina + 15);
-  if (activeIs(s, "quickening") && altOn(s, "slipstream")) { const A = ALT_PASSIVES.slipstream; game.dodgeBurst(p.x + .5, p.y + .45, A.radius, A.damage + A.perLevel * (s.level || 1)); } // Afterimage (release 481: dodgeBurst, scaled by spell damage)
+  // Afterimage's pop is thrown by game.ts fireDodgePops (DODGE_BURST, afterimageBurst below), with the shared dodge-pop bonus.
 }
+// Afterimage (release 481): while Quickening holds with the Slipstream alt on, every dodge throws this pop (game.ts DODGE_BURST)
+// gains this source: { radius, damage, perLevel } (ALT_PASSIVES.slipstream), or null.
+export const afterimageBurst = (save) => activeIs(save, "quickening") && altOn(save, "slipstream") ? ALT_PASSIVES.slipstream : null;
 export function onConstellationMelee(game, e, now) {
   if (activeIs(game.save, "ember-form") && nodeOn(game.save, "ember-skin")) e.glyphBurn = { until: Math.max(e.glyphBurn?.until || 0, now + 2500), dps: Math.max(e.glyphBurn?.dps || 0, 3 + Math.round((game.save.level || 1) * .5)), tick: e.glyphBurn?.tick || 0 };
 }

@@ -7,19 +7,19 @@
 // Release 263: guardians and world beasts leave their creature's Echo by chance (ECHO_DROPS); ordinary kills do not.
 //
 // Data lives in ECHOES; the Game calls echoEvent() at its trigger points and tickEchoes() every frame.
-import { QUEEN_ECHO, queenEtch } from "./machine-queen.js?v=r1374-b6fa70864adc"; // the Machine Queen's Echo (Tim, 2026-12-04)
-import { COBRA_ECHO } from "./king-cobra.js?v=r1374-b6fa70864adc"; // the King Cobra's Echo (Tim, 2026-12-05)
-import { SUN_ECHO } from "./sun-titan.js?v=r1374-b6fa70864adc"; // the Sun Titan's Echo, the Nova Lion (Tim, 2026-12-06)
-import { MIMIC_ECHO } from "./mimic-eye.js?v=r1374-b6fa70864adc"; // the Mimic Eye's Echo (Tim, 2026-12-06)
-import { unharmablePerson } from "./townsfolk.js?v=r1374-b6fa70864adc"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { rng } from "./random.js?v=r1374-b6fa70864adc";
-import { latticeEchoes, toggleLatticeSlot } from "./transit-lattice.js?v=r1374-b6fa70864adc";
-import { ENCUMBERED } from "./hit-cast-passives.js?v=r1374-b6fa70864adc"; // Maw's Hunger: a pull with no damage of its own (Tim, 2026-11-19)
-import { BEAST_PASSIVES, BEAST_PASSIVE_TEXT, BEAST_SLAIN_KEYS } from "./beast-passives.js?v=r1374-b6fa70864adc"; // the lesser beasts' passives (Tim, 2026-12-12)
-import { CIRCUIT_ECHO_ID, CIRCUIT_ECHO } from "./bruisers.js?v=r1374-b6fa70864adc"; // the Foundry Bailiffs' Echo, Closed Circuit (Tim, 2026-12-12)
-import { LIMBS_ECHO_ID, LIMBS_ECHO } from "./lemurs.js?v=r1374-b6fa70864adc"; // the lemurs' Echo, Borrowed Limbs (2026-12-16)
-import { PAYLOAD_ECHO_ID, PAYLOAD_ECHO } from "./sky-whale.js?v=r1374-b6fa70864adc"; // Thunderbelly's Echo, Payload Bay (Tim, 2026-12-18)
-import { EIGHT_MINDS, EIGHT_MINDS_ECHO } from "./great-octopus.js?v=r1374-b6fa70864adc"; // the Aeromantle's Echo, Eight Minds (Tim, 2026-12-18)
+import { QUEEN_ECHO, queenEtch } from "./machine-queen.js?v=r1382-b9fede20c952"; // the Machine Queen's Echo (Tim, 2026-12-04)
+import { COBRA_ECHO } from "./king-cobra.js?v=r1382-b9fede20c952"; // the King Cobra's Echo (Tim, 2026-12-05)
+import { SUN_ECHO } from "./sun-titan.js?v=r1382-b9fede20c952"; // the Sun Titan's Echo, the Nova Lion (Tim, 2026-12-06)
+import { MIMIC_ECHO } from "./mimic-eye.js?v=r1382-b9fede20c952"; // the Mimic Eye's Echo (Tim, 2026-12-06)
+import { unharmablePerson } from "./townsfolk.js?v=r1382-b9fede20c952"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { rng } from "./random.js?v=r1382-b9fede20c952";
+import { latticeEchoes, toggleLatticeSlot } from "./transit-lattice.js?v=r1382-b9fede20c952";
+import { ENCUMBERED } from "./hit-cast-passives.js?v=r1382-b9fede20c952"; // Maw's Hunger: a pull with no damage of its own (Tim, 2026-11-19)
+import { BEAST_PASSIVES, BEAST_PASSIVE_TEXT, BEAST_SLAIN_KEYS } from "./beast-passives.js?v=r1382-b9fede20c952"; // the lesser beasts' passives (Tim, 2026-12-12)
+import { CIRCUIT_ECHO_ID, CIRCUIT_ECHO } from "./bruisers.js?v=r1382-b9fede20c952"; // the Foundry Bailiffs' Echo, Closed Circuit (Tim, 2026-12-12)
+import { LIMBS_ECHO_ID, LIMBS_ECHO } from "./lemurs.js?v=r1382-b9fede20c952"; // the lemurs' Echo, Borrowed Limbs (2026-12-16)
+import { PAYLOAD_ECHO_ID, PAYLOAD_ECHO } from "./sky-whale.js?v=r1382-b9fede20c952"; // Thunderbelly's Echo, Payload Bay (Tim, 2026-12-18)
+import { EIGHT_MINDS, EIGHT_MINDS_ECHO } from "./great-octopus.js?v=r1382-b9fede20c952"; // the Aeromantle's Echo, Eight Minds (Tim, 2026-12-18)
 
 export const ECHO_VERSION = 1;
 export const NOTCHES = 3;
@@ -325,7 +325,9 @@ export function mistRot(e, world) {
 // into one growing ring; Tim (2026-11-02): "It was working better before... each Dodge made a discrete like puddle underneath
 // the creature, and then it would just like pop... the puddles would pop like sequentially... better than having one just
 // large burst. So let's go back to that."
-export const UPHEAVAL = { damage: 1.3, delay: 600, radius: 1.4, range: 5 };
+// 2026-12-23 (dodge pops, game.ts DODGE_BURST): each puddle's damage and radius take the shared dodge-pop bonus (game.dodgePopScale,
+// read when it is laid), and at most `max` wait at once (a dodge past that lays none: the newest refused).
+export const UPHEAVAL = { damage: 1.3, delay: 600, radius: 1.4, range: 5, max: 24 };
 
 // ---------------------------------------------------------------- on-hit Echoes (Tim, 2026-11-18)
 // The Game calls echoEvent(game, "hit", now, { enemy, damage }) when the Wayfarer's own blow lands on a foe (game.ts landHit): a
@@ -522,7 +524,8 @@ export function echoEvent(game, event, now, data = {}) {
     if (eq.includes("veilSpinner")) (game.echoPatches ||= []).push({ kind: "web", x: me.x, y: me.y, radius: 1.4, until: now + 3000, slow: .5 });
     if (eq.includes("tremorWorm")) { // release 237 (restored: one puddle a dodge, each bursting on its own)
       const U = UPHEAVAL, marked = (e) => (game.echoPatches || []).some((q) => q.upheaval && now < q.until && q.foe === e.id), foes = nearest(game, me.x, me.y, U.range), foe = foes.find((e) => !marked(e)) || foes[0];
-      if (foe) { const c = centre(foe); (game.echoPatches ||= []).push({ kind: "mortar", upheaval: true, foe: foe.id, x: c.x, y: c.y, radius: U.radius, until: now + U.delay, detonate: Math.round(dmg * U.damage) }); }
+      let waiting = 0; for (const q of game.echoPatches || []) if (q.upheaval && now < q.until) waiting++;
+      if (foe && waiting < U.max) { const c = centre(foe), P = game.dodgePopScale?.(now), k = Number(P?.damage) || 1, r = Math.min(Number(P?.maxRadius) || Infinity, U.radius * (Number(P?.radius) || 1)); (game.echoPatches ||= []).push({ kind: "mortar", upheaval: true, foe: foe.id, x: c.x, y: c.y, radius: r, until: now + U.delay, detonate: Math.round(dmg * U.damage * k) }); }
     }
     if (eq.includes("voidWalker") && now >= (p.echoVoidReadyAt || 0)) {
       const foe = nearest(game, me.x, me.y, VOID_ECHO.range)[0];
@@ -530,7 +533,8 @@ export function echoEvent(game, event, now, data = {}) {
         const c = centre(foe); game.echoPatches ||= [];
         // One pending Walker patch even if another caller repeats a dodge event in the same frame.
         game.echoPatches = game.echoPatches.filter((q) => !q.voidEcho);
-        game.echoPatches.push({ kind: "mortar", voidEcho: true, x: c.x, y: c.y, radius: VOID_ECHO.radius, until: now + VOID_ECHO.delay, detonate: Math.round(dmg * VOID_ECHO.damage) });
+        const P = game.dodgePopScale?.(now), k = Number(P?.damage) || 1, r = Math.min(Number(P?.maxRadius) || Infinity, VOID_ECHO.radius * (Number(P?.radius) || 1)); // the shared dodge-pop bonus (game.ts DODGE_BURST)
+        game.echoPatches.push({ kind: "mortar", voidEcho: true, x: c.x, y: c.y, radius: r, until: now + VOID_ECHO.delay, detonate: Math.round(dmg * VOID_ECHO.damage * k) });
         p.echoVoidReadyAt = now + VOID_ECHO.cooldown;
       }
     }

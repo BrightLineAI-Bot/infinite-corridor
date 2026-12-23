@@ -8,7 +8,7 @@
     />
     <meta name="theme-color" content="#10151d" />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="stylesheet" href="./styles.css?v=r1374-b6fa70864adc" />
+    <link rel="stylesheet" href="./styles.css?v=r1382-b9fede20c952" />
     <title>Infinite Corridor</title>
   </head>
   <body>
@@ -44,6 +44,7 @@
           <p id="message">The Verge remembers.</p>
           <span id="fistStatus" class="fist-status off" aria-hidden="true"></span>
         </div>
+        <span id="weaponMeter" class="weapon-meter off" aria-hidden="true"></span>
         <div id="hudDetails" hidden>
           <div id="identity"><strong id="place">Cinder Verge</strong></div>
           <small id="objective"></small>
@@ -185,7 +186,7 @@
       </dialog>
     </main>
     <script type="module">
-      const release = "r1374-b6fa70864adc";
+      const release = "r1382-b9fede20c952";
       const params = new URLSearchParams(location.search);
       const entry = params.get("dev") === "proving-ground"
         ? "./src/proving-ground.js"

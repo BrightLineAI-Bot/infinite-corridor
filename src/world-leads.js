@@ -1,20 +1,20 @@
 // Phase 6's leads (docs/progression-design.md revision 3: 2.5 G3 and 2.7), for leads.ts: the nearest Revenant horde crossing not yet
 // entered (the horde rumour, from Infinite II), and the strong lead pity gives after a long dry spell. Hashes shortlist candidates,
 // and nothing here reads the progression table (leads.ts is imported early: atlas-view.ts).
-import { hashSeed, rng } from "./random.js?v=r1374-b6fa70864adc";
-import { exploring, ensureFeats } from "./journey-start.js?v=r1374-b6fa70864adc";
-import { MILESTONES, RELIQUARY, PITY, HORDE_RUMOUR, WORLD_WITHHELD, earnedWorld, worldWithheld, featCount, milestoneLine, reliquaryRoll } from "./world-routes.js?v=r1374-b6fa70864adc";
-import { dungeonId, dungeonDescriptor, regionSettled, CROSSING_ROLLS } from "./world.js?v=r1374-b6fa70864adc";
-import { HORDE } from "./revenant-horde.js?v=r1374-b6fa70864adc";
-import { ladderRoll } from "./dungeon-ladder.js?v=r1374-b6fa70864adc";
-import { shaftHere, deepIdFor, deepKey } from "./the-deep.js?v=r1374-b6fa70864adc";
-import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1374-b6fa70864adc";
-import { hamletSection, legacyMouthHamlet } from "./settlements.js?v=r1374-b6fa70864adc";
-import { farDomainAt } from "./far-realms.js?v=r1374-b6fa70864adc";
-import { rollMireCrypt } from "./underlands.js?v=r1374-b6fa70864adc";
-import { annexRecord, DEEP_ANNEX } from "./deep-annex.js?v=r1374-b6fa70864adc";
-import { starfieldRolls, starPlaceAt } from "./wonders.js?v=r1374-b6fa70864adc";
-import { CANYON, canyonHere, canyonIdFor } from "./canyon.js?v=r1374-b6fa70864adc"; import { CRATER_GATE } from "./crater-gate.js?v=r1374-b6fa70864adc"; // 2026-11-30: the crater rumour
+import { hashSeed, rng } from "./random.js?v=r1382-b9fede20c952";
+import { exploring, ensureFeats } from "./journey-start.js?v=r1382-b9fede20c952";
+import { MILESTONES, RELIQUARY, PITY, HORDE_RUMOUR, WORLD_WITHHELD, earnedWorld, worldWithheld, featCount, milestoneLine, reliquaryRoll } from "./world-routes.js?v=r1382-b9fede20c952";
+import { dungeonId, dungeonDescriptor, regionSettled, CROSSING_ROLLS } from "./world.js?v=r1382-b9fede20c952";
+import { HORDE } from "./revenant-horde.js?v=r1382-b9fede20c952";
+import { ladderRoll } from "./dungeon-ladder.js?v=r1382-b9fede20c952";
+import { shaftHere, deepIdFor, deepKey } from "./the-deep.js?v=r1382-b9fede20c952";
+import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1382-b9fede20c952";
+import { hamletSection, legacyMouthHamlet } from "./settlements.js?v=r1382-b9fede20c952";
+import { farDomainAt } from "./far-realms.js?v=r1382-b9fede20c952";
+import { rollMireCrypt } from "./underlands.js?v=r1382-b9fede20c952";
+import { annexRecord, DEEP_ANNEX } from "./deep-annex.js?v=r1382-b9fede20c952";
+import { starfieldRolls, starPlaceAt } from "./wonders.js?v=r1382-b9fede20c952";
+import { CANYON, canyonHere, canyonIdFor } from "./canyon.js?v=r1382-b9fede20c952"; import { CRATER_GATE } from "./crater-gate.js?v=r1382-b9fede20c952"; // 2026-11-30: the crater rumour
 
 // game.ts installs the pure physical probe after its module loads. Early/standalone callers cannot promise an unverified site.
 let worldLeadProbe = null;

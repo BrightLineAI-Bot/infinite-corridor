@@ -14,8 +14,8 @@
 // as tendrils; Kindled Blood, ember sparks off the blade and a warm halo; Heartstring, a fine rose thread drawn taut to its foe
 // that snaps; Searing Bleed, ember drops off the foe; ampoules in flight; puddles of wine on the ground. Reduced motion holds every
 // pulse, orbit and spark still; the low tier drops the second layers.
-import { TREPHINING_BLADE as B, bladeBand, bladeBands, bladeShield, inPuddle } from './trephining-blade.js?v=r1374-b6fa70864adc';
-import { chargeRingSpec, ringFromBands, drawChargeRing, windowOf, CHARGE_RING_PASS } from './charge-ring.js?v=r1374-b6fa70864adc';
+import { TREPHINING_BLADE as B, bladeBand, bladeBands, bladeShield, inPuddle } from './trephining-blade.js?v=r1382-b9fede20c952';
+import { chargeRingSpec, ringFromBands, drawChargeRing, windowOf, CHARGE_RING_PASS } from './charge-ring.js?v=r1382-b9fede20c952';
 
 const f = Object.freeze, L = B.look;
 const TAU = Math.PI * 2;

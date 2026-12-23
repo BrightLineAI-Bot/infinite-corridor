@@ -29,11 +29,11 @@
 //   { v: 1, gauge, weights: { family: weight }, n (leads fired), seen (the highest lead told), sites: [site], told: [keys],
 //     kills: { area: count }, entered: [ids], welcome: "pending" | "done", tryAt }
 //   site { t (its lead number), family, rx, ry, i (candidate index), ox, oy, cap, state "waiting" | "opened" | "gone", pick, x?, y?, place? }
-import { hashSeed } from "./random.js?v=r1374-b6fa70864adc";
-import { sectionRegion, biomeFor, regionName, REGIONS, LANDSCAPE_VERSION, FIND_PLACE, reachableFindTile, openSeaGlance } from "./landscape.js?v=r1374-b6fa70864adc";
-import { guideHostable } from "./waymark-guides.js?v=r1374-b6fa70864adc";
-import { townAt } from "./hometowns.js?v=r1374-b6fa70864adc";
-import { registerRelicSource, findRecord, wayWords, hunterLevel, RELIC_LEADS, RELIC_RECORDS, installRehome, rehomeOn, laidFind, eachSite, findObjectFor, annexHome, crossingUntouched, registerFindObject, keptSkinHunt } from "./relic-hunter.js?v=r1374-b6fa70864adc";
+import { hashSeed } from "./random.js?v=r1382-b9fede20c952";
+import { sectionRegion, biomeFor, regionName, REGIONS, LANDSCAPE_VERSION, FIND_PLACE, reachableFindTile, openSeaGlance } from "./landscape.js?v=r1382-b9fede20c952";
+import { guideHostable } from "./waymark-guides.js?v=r1382-b9fede20c952";
+import { townAt } from "./hometowns.js?v=r1382-b9fede20c952";
+import { registerRelicSource, findRecord, wayWords, hunterLevel, RELIC_LEADS, RELIC_RECORDS, installRehome, rehomeOn, laidFind, eachSite, findObjectFor, annexHome, crossingUntouched, registerFindObject, keptSkinHunt } from "./relic-hunter.js?v=r1382-b9fede20c952";
 
 const f = Object.freeze;
 const plain = (v) => !!v && typeof v === "object" && !Array.isArray(v);
@@ -472,13 +472,37 @@ export function homeSite(save, field, t, ox, oy, b, from = 0, relaxed = false, l
 // never generated, changes.
 // (2026-12-21) The land preference is not applied here: an annex's crossing is kept as the world's crossing rolls chose it (its
 // door and annex plan are its own; a swap would trade a crossing that keeps the relic for one that may not).
+// The test a candidate crossing section must pass for find `field` (shared by homeCrossing and dungeonNear): a function of a
+// candidate { rx, ry } that answers { in, door } or null. (2026-12-22) Never a section a hard place stands on (H.hard: a
+// Pentagon's footprint; RELIC_LEADS.dungeon.never).
+function crossingTest(save, field) {
+  const used = new Set(), pair = RELIC_LEADS.rehome.pairs[field], partner = pair ? findRecord(save, pair[0], -1) : null;
+  eachSite(save, (f, tt, site) => { if (site) return; const q = findRecord(save, f, tt); const id = annexHome(q); if (id) used.add(id); });
+  return (c) => { if (Math.hypot(c.rx + .5, c.ry + .5) < REGIONS.heartland || townAt(save, c.rx, c.ry)) return null;
+    if (partner && Number.isInteger(partner.rx) && Math.max(Math.abs(c.rx - partner.rx), Math.abs(c.ry - partner.ry)) < pair[1]) return null;
+    if (typeof H.hard === "function" && H.hard(save, c.rx, c.ry)) return null;
+    const x = H.crossing(save, c.rx, c.ry); return !x || used.has(x.id) || !crossingUntouched(save, x.id) ? null : { in: x.id, door: x.door }; };
+}
+// (2026-12-22) The ordinary crossing nearest (ox, oy) that may keep find `field`: its own section first, then ring by ring out to
+// RELIC_LEADS.dungeon.near, each ring from a seeded start (so the same journey always finds the same one). Candidate i on.
+// { rx, ry, i, in, door } or null.
+// `land` (landFor: her walk from where she stands, null while she owns a boat): a crossing she can walk to first, then any, so a
+// walker is never sent over the sea for a relic that lay on her side of it (the 1360 land preference).
+export function dungeonNear(save, field, t, ox, oy, from = 0, land = null) {
+  if (typeof H.crossing !== "function") return null; const ok = crossingTest(save, field), N = RELIC_LEADS.dungeon.near;
+  for (const walk of land ? [true, false] : [false]) { let i = 0;
+    for (let d = 0; d <= N; d++) {
+      const m = d ? 8 * d : 1, st = d ? hashSeed(`${save?.seed}:${RELIC_LEADS.rehome.key}:dungeon:${field}:${t}:${ox},${oy}:${d}`) % m : 0;
+      for (let k = 0; k < m; k++, i++) { if (i < from) continue; const [x, y] = d ? ringAt(d, (k + st) % m) : [0, 0], c = { rx: ox + x, ry: oy + y }, z = ok(c); if (z && (!walk || landHas(land, c.rx, c.ry))) return { ...c, i, ...z }; }
+    }
+  }
+  return null;
+}
+// Whether placement keeps relics in dungeons (rehome `v` 2 on the save: every journey from 2026-12-22 on load).
+export const dungeonOn = (save) => Number(save?.relicHunt?.rehome?.v) >= RELIC_LEADS.dungeon.v;
 export function homeCrossing(save, field, t, ox, oy, b, from = 0) {
   if (typeof H.crossing !== "function") return null;
-  const total = homeTotal(RELIC_LEADS.rehome.bands[b]), used = new Set(), pair = RELIC_LEADS.rehome.pairs[field], partner = pair ? findRecord(save, pair[0], -1) : null;
-  eachSite(save, (f, tt, site) => { if (site) return; const q = findRecord(save, f, tt); const id = annexHome(q); if (id) used.add(id); });
-  const ok = (c) => { if (Math.hypot(c.rx + .5, c.ry + .5) < REGIONS.heartland || townAt(save, c.rx, c.ry)) return null;
-    if (partner && Number.isInteger(partner.rx) && Math.max(Math.abs(c.rx - partner.rx), Math.abs(c.ry - partner.ry)) < pair[1]) return null;
-    const x = H.crossing(save, c.rx, c.ry); return !x || used.has(x.id) || !crossingUntouched(save, x.id) ? null : { in: x.id, door: x.door }; };
+  const total = homeTotal(RELIC_LEADS.rehome.bands[b]), ok = crossingTest(save, field);
   for (let i = from; i < total; i++) {
     const c = homeCandidate(save?.seed, field, t, ox, oy, b, i); const x = c && ok(c); if (!x) continue;
     return { rx: c.rx, ry: c.ry, i, ...x };
@@ -491,7 +515,7 @@ export function rehomeFind(save, field, t, ox, oy) {
   if (cheb(q.rx - ox, q.ry - oy) <= H.reach) return { q, moved: false };
   const n = whole(RH.n), far = (hashSeed(`${save.seed}:${H.key}:band:${field}:${t}:${n}`) % 1000) < H.farShare * 1000;
   let b = far ? 1 : 0, site = null; const land = landFor(save, ox, oy); // (RELIC_LEADS.rehome.land) a new placement prefers ground she can walk to
-  if (findObjectFor(field) && (hashSeed(`${save.seed}:${H.key}:annex:${field}:${n}`) % 1000) < H.annexShare * 1000) site = homeCrossing(save, field, t, ox, oy, b) || (b === 1 ? homeCrossing(save, field, t, ox, oy, (b = 0)) : null); // phase 2: a treasure annex's prize
+  if (findObjectFor(field) && (dungeonOn(save) || (hashSeed(`${save.seed}:${H.key}:annex:${field}:${n}`) % 1000) < H.annexShare * 1000)) site = homeCrossing(save, field, t, ox, oy, b) || (b === 1 ? homeCrossing(save, field, t, ox, oy, (b = 0)) : null); // phase 2: a treasure annex's prize
   if (!site) site = homeSite(save, field, t, ox, oy, b, 0, false, land);
   if (!site && b === 1) { b = 0; site = homeSite(save, field, t, ox, oy, b, 0, false, land); }
   if (!site) return null;
@@ -505,13 +529,31 @@ export function rehomePass(save, f, field, t = -1) {
   const h = f?.home; if (!plain(h) || !int(h.ox) || !int(h.oy)) return false;
   const land = h.land >= 1 ? landReach(save, h.ox, h.oy) : null; // placed with the land preference: its pass-ons keep it (a record placed before has none)
   if (typeof h.in === "string") { // phase 2: a crossing that cannot keep it (no annex could be planned, or its door is not there) passes it to the next crossing round the same place, else to open ground
-    const next = homeCrossing(save, field, t, h.ox, h.oy, h.b === 1 ? 1 : 0, whole(h.i) + 1);
+    const next = h.near === true ? dungeonNear(save, field, t, h.ox, h.oy, whole(h.i) + 1) : homeCrossing(save, field, t, h.ox, h.oy, h.b === 1 ? 1 : 0, whole(h.i) + 1); // (2026-12-22) moved in near its own place: the next crossing nearest it
     if (next) { f.rx = next.rx; f.ry = next.ry; h.i = next.i; h.in = next.in; h.door = next.door; delete f.x; delete f.y; delete f.place; return true; }
     delete h.in; delete h.door; h.i = -1;
   }
   const b = h.b === 1 ? 1 : 0, site = homeSite(save, field, t, h.ox, h.oy, b, Number.isInteger(h.i) && h.i >= 0 ? h.i + 1 : 0, h.relaxed === true, land);
   if (!site) { delete f.home; return false; }
   f.rx = site.rx; f.ry = site.ry; h.i = site.i; if (site.relaxed) h.relaxed = true; delete f.x; delete f.y; delete f.place; return true;
+}
+// (2026-12-22, relics in dungeons) Records still waiting that were never laid and lie on open ground move into the crossing nearest
+// their own place (dungeonNear), nearest her first, at most RELIC_LEADS.dungeon.perLoad an overworld load; one that no crossing
+// near it can keep is passed over this session (`tried`, runtime, bounded). A laid record, one in a crossing already, and the
+// fields in `keep` never move; the record keeps its state, so its one-time reward is given once. Returns the records moved.
+const TRIED = new Set();
+export function dungeonPass(save, rx, ry) {
+  if (!dungeonOn(save) || save?.relicHunt?.spider?.owned !== true || typeof H.crossing !== "function") return []; /* (2026-12-22 review) only while the relic hunt is on: a journey without the spider finds each relic where the world laid it, as before */ const D = RELIC_LEADS.dungeon, list = [], boat = save?.boat?.owned === true;
+  eachSite(save, (field, t, site, qrx, qry) => { if (site || D.keep.includes(field) || !findObjectFor(field)) return; const q = findRecord(save, field, t); if (!q || laidFind(q) || annexHome(q) || q.state !== "waiting") return;
+    const k = `${save.seed}|${field}:${t}`, d = cheb(qrx - rx, qry - ry); if (d <= D.within && !TRIED.has(k)) list.push({ field, t, q, d, k }); });
+  list.sort((a, b) => a.d - b.d || (a.field < b.field ? -1 : a.field > b.field ? 1 : a.t - b.t)); const out = [];
+  for (const e of list.slice(0, D.perLoad)) {
+    const { q, field, t } = e, c = dungeonNear(save, field, t, q.rx, q.ry, 0, boat ? null : landReach(save, q.rx, q.ry, D.near + 1)); /* (2026-12-22) a crossing on the same ground as its own place first: a relic a walker could reach stays one she can */ if (!c) { if (TRIED.size >= 512) TRIED.clear(); TRIED.add(e.k); continue; }
+    const from = plain(q.home?.from) ? q.home.from : { rx: q.rx, ry: q.ry, i: whole(q.i) };
+    q.home = { v: RELIC_LEADS.rehome.v, ox: q.rx, oy: q.ry, b: 0, i: c.i, near: true, in: c.in, door: c.door, n: whole(save.relicHunt.rehome.n), from }; q.rx = c.rx; q.ry = c.ry; delete q.place;
+    out.push({ field, t, q });
+  }
+  return out;
 }
 installRehome({ move: rehomeFind, pass: rehomePass });
 // The once-a-world find to re-home for a gauge's lead when none waits within reach: one never laid, its family weighted most first
@@ -537,7 +579,7 @@ export function skinWaiting(save, ox, oy) { let best = null, bd = Infinity; for 
 export function nextSkinHunt(save, ox, oy) {
   const R = save?.relicHunt?.skins; if (!plain(R) || !skinsLeft(save) || !rehomeOn(save)) return null; const t = whole(R.n), Hh = RELIC_LEADS.rehome;
   let b = (hashSeed(`${save.seed}:${SK.key}:band:${t}`) % 1000) < Hh.farShare * 1000 ? 1 : 0, site = null; const land = landFor(save, ox, oy);
-  if ((hashSeed(`${save.seed}:${SK.key}:annex:${t}`) % 1000) < Hh.annexShare * 1000) site = homeCrossing(save, SK.field, t, ox, oy, b) || (b === 1 ? homeCrossing(save, SK.field, t, ox, oy, (b = 0)) : null);
+  if (dungeonOn(save) || (hashSeed(`${save.seed}:${SK.key}:annex:${t}`) % 1000) < Hh.annexShare * 1000) site = homeCrossing(save, SK.field, t, ox, oy, b) || (b === 1 ? homeCrossing(save, SK.field, t, ox, oy, (b = 0)) : null);
   if (!site) site = homeSite(save, SK.field, t, ox, oy, b, 0, false, land); if (!site && b === 1) site = homeSite(save, SK.field, t, ox, oy, (b = 0), 0, false, land); if (!site) return null;
   const q = { t, rx: site.rx, ry: site.ry, state: "waiting", rarity: SK.rarity, home: { v: Hh.v, ox, oy, b, i: site.i, ...(site.relaxed ? { relaxed: true } : {}), ...(site.in ? { in: site.in, door: site.door } : {}), ...(land ? { land: Hh.land.v } : {}), n: t, from: { rx: ox, ry: oy, i: 0 } } };
   R.finds.push(q); R.n = t + 1;
