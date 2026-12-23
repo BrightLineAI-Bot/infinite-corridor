@@ -179,7 +179,7 @@ test('older ground regenerates byte for byte: version 19 sections fingerprinted 
 
 test('in the game: new ground grows version 20 trees and pins landscape 20; ground first seen at 19 keeps its version 19 tree', () => {
   const [x, y] = [282, 14], fresh = freshSave(); fresh.seed = SEED; const g = new Game(fresh, 0); g.rx = x; g.ry = y; g.loadArea('overworld');
-  assert.equal(fresh.atlas[`${x},${y}`].landscapeVersion, 42); assert.equal(g.map.canopy.version, 25, 'new ground grows the newest tree version (release 1387: the canopy layer; landscape 40: its limb network; 41: sized, with tiers)'); assert.equal(g.map.canopy.form, 'spire');
+  assert.equal(fresh.atlas[`${x},${y}`].landscapeVersion, 42); assert.equal(g.map.canopy.version, 26, 'new ground grows the newest tree version (release 1387: the canopy layer; landscape 40: its limb network; 41: sized, with tiers; 42: groves)'); assert.equal(g.map.canopy.form, 'spire');
   const old = freshSave(); old.seed = SEED; old.atlas = { [`${x},${y}`]: { ...fresh.atlas[`${x},${y}`], landscapeVersion: 19 } }; const g19 = new Game(old, 0); g19.rx = x; g19.ry = y; g19.loadArea('overworld');
   assert.equal(g19.map.canopy.version, 19); assert.equal(g19.map.canopy.form, 'compact'); assert.deepEqual(g19.map.canopy, section(SEED, x, y, 19).canopy, 'the version 19 tree, as it was');
 });
