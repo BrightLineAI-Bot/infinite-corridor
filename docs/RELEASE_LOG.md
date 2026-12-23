@@ -15,12 +15,14 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1378 (this merge, #1056); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1380 (this merge, #1058); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1380 | Claude | claude/cv-choppy / #1058 | Close View choppiness: traversal cues without garbage, failed-frame detail | Merged (#1058); preview follows. |
+| 1379 | Claude | claude/relics-in-dungeons / #1057 | Relics in dungeons; a live lead's distance kept up to date | Merged (#1057); preview follows. |
 | 1378 | Claude | claude/moon-aim-fix / #1056 | The Moon Phase aims as the Verge Cleaver swings | Merged (#1056); preview follows. |
 | 1377 | Claude | claude/orrery-lattice / #1055 | Wandering Stars, the Aether Orrery's Lattice passive | Merged (#1055); preview follows. |
 | 1376 | Claude | claude/starfield-fog / #1054 | Tight sight in Starfields and the Threefold Deep; the charted share on the HUD | Merged (#1054); preview follows. |

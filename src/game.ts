@@ -232,7 +232,7 @@ import { DEEP_ANNEX, annexRecord, annexFloorId, annexThird, annexScale, annexExi
 import { trackSeason, noteSeasonDiscovery } from "./seasons.ts";
 import { growRiteTree, riteTreeFits, COHERENCE, bridgeLanes, cohereSection, joinToLand, joinsCore, coherenceCore, creatureSpot, creatureRegions, settleSpawns, slideCarry, tickRockslides } from "./landscape.ts";
 import { GREAT_MUSHROOMS } from "./great-mushrooms.ts";
-import { interiorTerrain, interiorSurfaceLevel, interiorSurfaceHeight, LIFT_PER_LEVEL, applyLandscape, applyDream, DREAM_VERSION, sectionRegion, regionName, REGIONS, farSleepSection, biomeFor, openSeaSection, canStep, LANDSCAPE_VERSION, DEEP_WATER, LETHAL_KINDS, elevationAt, fallDamage, tileUnder, nearestReturnable, canReturnTo, safeVoidScarTransition, liftAt, tileLiftScale, mendCanopy, HOT_SPRINGS, springMend, reachableFromPlaza, reachableFrom, crownBarred } from "./landscape.ts";
+import { sideWalled, interiorTerrain, interiorSurfaceLevel, interiorSurfaceHeight, LIFT_PER_LEVEL, applyLandscape, applyDream, DREAM_VERSION, sectionRegion, regionName, REGIONS, farSleepSection, biomeFor, openSeaSection, canStep, LANDSCAPE_VERSION, DEEP_WATER, LETHAL_KINDS, elevationAt, fallDamage, tileUnder, nearestReturnable, canReturnTo, safeVoidScarTransition, liftAt, tileLiftScale, mendCanopy, HOT_SPRINGS, springMend, reachableFromPlaza, reachableFrom, crownBarred } from "./landscape.ts";
 import { markArrival, createSquad, squadFrame, squadRequest, behaviourProfile, behaviourState, behaviourGate, behaviourReact, ringVector, shapeBlow, startFeint, afterBlow, BEHAVIOUR } from "./enemy-behaviour.ts"; // ordinary creature behaviour (Tim, 2026-11-14)
 import { tacticsMove, tacticsWindup, tacticsHurtWindow } from "./squad-tactics.ts"; // squad tactics (Tim, 2026-11-15)
 import { TRICERATOPS_HERDS, triceratopsHerdSpawns, SPINO, spinoTuned, DRAGON, FRENZY, STAG, stagMireAt, BOSS_PACE, bossPaced, staggerGovernor, staggerClass, windupHeld, GATE_REVENANT, gateRevenantVitals, GIANT, TURTLE, tuneGatePredator, updateGatePredator, resetGateAttack, nanoScatters, glyphsReachSwarm, CRYSTAL, reflectShotStep, MONSTER_PACK, PACK_KINDS, ATTACK_MODULES, MONSTER_PACK_VERSION, guardianKindFor, GUARDIAN_POOL, updatePackMonster, tickPackEffects, addPackEffect, resetPackRuntime, packCombatantFields, STEGO, isClubTree, populateOverworldPack, isDungeonRoamer, isDungeonHunter, gloomDarkEnd, isPackKind } from "./monster-pack.ts";
@@ -732,6 +732,22 @@ function towerInterior(save, id) {
 // dry ground there (`groundFrom` tiles off that start); `tree`: a great tree's platforms (t.canopy, above the ground) there;
 // `crossing`: the ordinary crossings whose door stands on that ground. Null when the section offers no such ground at all.
 const HUNT_N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+// (2026-12-22) A fall carried over a lane's seam keeps its height above the ground (transitionSection): `on` turns it off.
+export const SEAM_FALL = Object.freeze({ on: true });
+// (2026-12-22) annexWalkable's step: a climb of `climb` levels and a drop of `drop` (the spider's own walk, RELIC_HUNTER.focus.path).
+export const ANNEX_WALK = Object.freeze({ climb: 1, drop: 2 });
+// (2026-12-22) Whether the threshold of an annex plan can be walked to from where she comes in (its exit) over open, safe tiles (no wall, no
+// deadly ground): one flood over the crossing's tiles, at its first generation only. Pure over the map.
+export function annexWalkable(map, plan) {
+  const T = map?.tiles, w = map?.width || 0, h = w ? Math.floor((T?.length || 0) / w) : 0, e = (map?.objects || []).find((o) => o?.kind === "exit") || map?.entry, th = plan?.threshold; // where she comes in: the crossing's way out if (!T || !w || !e || !th) return false;
+  const ok = (t) => !!t && !t.blocked && !t.chasm && !t.pit && !LETHAL_KINDS.has(t.kind), start = Math.floor(e.y) * w + Math.floor(e.x), goal = th.y * w + th.x;
+  if (!ok(T[start])) return false; const seen = new Uint8Array(w * h), q = [start]; seen[start] = 1;
+  while (q.length) { const i = q.pop(); if (i === goal) return true; const x = i % w, y = (i - x) / w;
+    for (let k = 0; k < 4; k++) { const ddx = k === 0 ? 1 : k === 1 ? -1 : 0, ddy = k === 2 ? 1 : k === 3 ? -1 : 0, nx = x + ddx, ny = y + ddy; if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue; const j = ny * w + nx; if (seen[j] || !ok(T[j])) continue;
+      const rise = (Number(T[j].elev) || 0) - (Number(T[i].elev) || 0); if (rise > ANNEX_WALK.climb || -rise > ANNEX_WALK.drop || sideWalled(T[i], T[j], ddx, ddy)) continue; // a step the spider's way walks (relic-hunter.ts RELIC_HUNTER.focus.path)
+      seen[j] = 1; q.push(j); } }
+  return false;
+}
 const huntFooting = (t) => !!t && !t.blocked && !t.structure && !t.environment && !t.buildingId && !t.chasm && !t.pit && !t.door && !t.perch && !LETHAL_KINDS.has(t.kind) && !isMarineTile(t);
 const huntGround = (t) => huntFooting(t) && !t.slope && !t.canopy && !t.skyPlatform && !(Number(t.elev) > 0) && !/water|shallow|ocean|sea|mire|bog|pool|lava|void|abyss|canyon|river|pit|Gate|ice/i.test(String(t.kind));
 const huntTree = (t) => huntFooting(t) && !!t.canopy && !t.slope && Number(t.elev) > 0;
@@ -908,10 +924,12 @@ export function generatePinnedDungeon(save, id, options = {}) {
   // passes on to its next place. Pinned `annexRelic` { v, field }.
   const held = ordinary && history.treasureAnnex === undefined && history.turningAnnex === undefined ? annexRelicFor(save, id) : null;
   if (held) {
-    const probe = PROBE_SAVES.has(save), plan = map && !options.levelId && annexEligible(id, history) ? planTreasureAnnex(map, save.seed, id) : null;
+    // (2026-12-22, relics in dungeons) a plan whose threshold she cannot walk to from the crossing's entry without crossing deadly
+    // ground (a lava bog's pools, deep water, a chasm) is not taken: the relic passes on to the next crossing (never harder to find)
+    const probe = PROBE_SAVES.has(save), planned = map && !options.levelId && annexEligible(id, history) ? planTreasureAnnex(map, save.seed, id) : null, plan = planned && annexWalkable(map, planned) ? planned : null;
     // A probe (threadFloorProbe: a scratch save in PROBE_SAVES) pins the scratch history as a first entry would, so its map is
     // the same, but never lays the real record on the dais nor passes it on: only a real entry does (2026-12-21 review).
-    if (plan) { history.turningAnnex = 0; history.treasureAnnex = TREASURE_ANNEX.version; history.annexEye = eyeRoll(save.seed, id) ? EYE_WALL.version : 0; history.annexRelic = { v: 1, field: held.field, ...(held.t >= 0 ? { t: held.t } : {}) }; if (!probe) { held.q.x = plan.altar.x; held.q.y = plan.altar.y; } }
+    if (plan) { history.turningAnnex = 0; history.treasureAnnex = TREASURE_ANNEX.version; history.annexEye = eyeRoll(save.seed, id) ? EYE_WALL.version : 0; history.annexRelic = { v: 1, field: held.field, ...(held.t >= 0 ? { t: held.t } : {}) }; history.annexWay = 1; /* (2026-12-22) its threshold is kept walkable (loadArea's cistern pool) */ if (!probe) { held.q.x = plan.altar.x; held.q.y = plan.altar.y; } }
     else if (!probe) homePass(save, held.q, held.field, held.t);
   }
   if (ordinary && history.treasureAnnex === undefined && history.turningAnnex === undefined) { const plan = map && annexEligible(id, history) && turningRoll(save.seed, id) ? planTreasureAnnex(map, save.seed, id, true) : null; history.turningAnnex = plan ? TURNING.version : 0; }
@@ -4358,8 +4376,11 @@ export class Game {
       const reach = (skip) => { const e = this.map.entry || { x: 4, y: 5 }, start = Math.round(e.y) * w + Math.round(e.x), seen = new Set([start]), q = [start], h = Math.floor(this.map.tiles.length / w); while (q.length) { const i = q.pop(), x = i % w, y = (i / w) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, j = ny * w + nx; if (nx < 0 || ny < 0 || nx >= w || ny >= h || seen.has(j) || skip.has(j) || this.map.tiles[j]?.blocked) continue; seen.add(j); q.push(j); } } return seen; };
       const near = (seen, p) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (seen.has((Math.round(p.y) + dy) * w + Math.round(p.x) + dx)) return true; return false; };
       const vital = [...(this.map.enemySpawns || []).filter((q) => q.boss || GUARDIAN_ROLES.includes(q.dungeonRole)), ...(this.map.objects || []).filter((o) => o.kind === "exit")];
+      // (2026-12-22) a relic's annex pinned from now on (`annexWay`): the pool is not laid where it would cut her safe walk to its threshold
+      const annexPlan = this.save.consequences?.dungeons?.[loadingId]?.annexWay >= 1 ? this.map.treasureAnnex : null, wayCut = (() => { if (!annexPlan || !cells.length || !annexWalkable(this.map, annexPlan)) return false;
+        const was = cells.map((i) => this.map.tiles[i]); for (const i of cells) this.map.tiles[i] = { ...this.map.tiles[i], blocked: true }; const cut = !annexWalkable(this.map, annexPlan); cells.forEach((i, k) => { this.map.tiles[i] = was[k]; }); return cut; })();
       const before = cells.length ? reach(new Set()) : null, after = cells.length ? reach(new Set(cells)) : null;
-      if (cells.length && !vital.some((p) => near(before, p) && !near(after, p))) for (const i of cells) this.map.tiles[i] = { ...this.map.tiles[i], kind: "dungeonWater", blocked: true, waterDepth: "shallow" };
+      if (cells.length && !wayCut && !vital.some((p) => near(before, p) && !near(after, p))) for (const i of cells) this.map.tiles[i] = { ...this.map.tiles[i], kind: "dungeonWater", blocked: true, waterDepth: "shallow" };
     }
     const eliteState=ensureEliteState(this.save),eliteDefeated=eliteState.defeated;
     const meridian=ashenMeridianSection(this.save);/* (5,-2), or where a start-1 journey's frame turns it (foundry.ts) */if(area==='overworld'&&this.rx===meridian.rx&&this.ry===meridian.ry&&!eliteDefeated.vesperwing){const direct=this.save.viewport?.contracts?.['viewport-direct-vesperwing'];this.map.enemySpawns.push({kind:'vesperwing',x:23,y:16,boss:true,elite:true,viewportHuntId:direct&&['accepted','target-located'].includes(direct.status)?direct.id:null});}
@@ -4387,6 +4408,7 @@ export class Game {
     if(packAdopted&&this.map.encounterVersion&&this.map.monsterPack!==MONSTER_PACK_VERSION){this.map.enemySpawns=this.map.enemySpawns.filter(e=>!e.encounterSpawn);this.map.encounterVersion=0;this.map.encounterGroups=[]}
     if (area === "dungeon" && !this.map.beastHotel && !this.map.deepDungeon && !this.map.building && !this.map.seedRealm /* seed realms */ && this.map.recipe !== "deep-v1" && !String(this.areaId()).includes("aperture-annex") && hashSeed(`${this.save.seed}:gate-predator:v1:${this.areaId()}`) % 1000 < (history.gatePredatorSpawnThreshold || GATE_REVENANT.legacySpawnPerThousand))
       this.map.enemySpawns.push({ kind: "gateRevenant", x: 18, y: 6, gatePredator: true });
+    if (area === "dungeon" && history?.annexWay >= 1 && this.map.treasureAnnex?.threshold && !this.map.keepWalk) Object.defineProperty(this.map, "keepWalk", { value: [this.map.treasureAnnex.threshold], enumerable: false, configurable: true }); // (2026-12-22) a relic's annex pinned from now on: its threshold is kept clear of the terrain hazards (arenas.ts)
     if(area==="dungeon"&&!this.map.arena&&!this.map.building&&!String(this.areaId()).startsWith("hunt-instance:")&&!String(this.areaId()).startsWith("elite-portal:")&&!String(this.areaId()).includes("aperture-annex"))populateDungeonEncounters(this.map,{deep:!!this.map.deepDungeon||this.map.recipe==="deep-v1",monsterPack:packAdopted});this.trapSeeds=[];if(area==="dungeon"&&!this.map.arena&&!this.map.building&&this.save.consequences?.dungeons?.[this.save.session.activeDungeonId]?.trapsVersion&&!this.map.objects?.some(o=>o.newTrap))addNewTraps(this.map,this.save.seed,this.areaId(),this.save.consequences.dungeons[this.save.session.activeDungeonId].trapsVersion);/* release 523: only crossings first generated from now on */
     if (area === "overworld" && (this.rx !== 0 || this.ry !== 0)) {
       const remembered = this.save.checkpoints?.[`${this.rx},${this.ry}`];
@@ -6525,6 +6547,7 @@ export class Game {
     const fromArea = this.areaStateId(), hunters = this.enemies.filter(e => e.worldBeast && e.aggro && !e.dead && !e.retreating && !e.astralCompanionOf && canPursue(this.save, e.worldBeast, this.rx, this.ry, dx, dy)).map(e => ({ id: e.worldBeast, actorId: e.id, hp: e.hp, maxHp: e.maxHp, damage: e.damage }));
     for(const e of this.enemies)if(!e.gatePredator&&e.aggro&&!e.dead){e.aggro=false;ensureAI(e).mode="return"}
     for(const e of this.enemies)if(e.gatePredator&&e.aggro&&!e.dead)e.dead=true;
+    const seamGround = this.area === "overworld" && this.fall ? this.elevationHere(this.player.x, this.player.y) : NaN; // (SEAM_FALL) the ground she left from
     this.snapshotArea();
     this.rx += dx;
     this.ry += dy;
@@ -6559,6 +6582,10 @@ export class Game {
       for (let k = 1; k <= COHERENCE.nudge && !got; k++) for (const v of [base - k, base + k]) if (!got && v >= .25 && v <= 30.75 && ok(at(v))) got = at(v);
       if (got) Object.assign(p, got); else { this.returnFrom(from, COHERENCE.messages.noCrossing); return false; }
     }
+    // (2026-12-22) A lane is walked across onto the new section's ground: a fall under way over the seam keeps its height above the
+    // ground, not its height in the old section (a walker stepping off a one-level ledge at a lane into a section four levels lower
+    // was felled by a fall from the old ground's height). Never a tree's fall (TREE_FALL: carried as it is), a glide, the robot wading or a skiff.
+    if (SEAM_FALL.on && this.fall && this.fall.tree !== true && !this.glide && !wade && !aboard(this.save) && Number.isFinite(seamGround)) { const ground = this.elevationHere(this.player.x, this.player.y), lift = ground - seamGround; if (Number.isFinite(lift) && lift < 0) { this.fall.z += lift; this.fall.from += lift; } }
     // Open seas (release 152): a skiff crosses wherever the water runs on; a walker cannot step out into open sea.
     if (aboard(this.save)) { if (!this.sailAcross(dx, dy, from)) return false; }
     else if (DEEP_WATER.includes(footprintHazard(this.map, 32, this.player.x, this.player.y)) && !canSwim(this.save) && !this.mechUp() && !this.glide /* release 635: a glider is in the air */) { this.returnFrom(from, SEA_REFUSAL); return false; }
