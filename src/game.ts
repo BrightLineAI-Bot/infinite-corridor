@@ -14457,7 +14457,7 @@ export class Game {
       // Release 585 (the skyway climb): a jump from a sky platform keeps its height over the gap below until it ends, so the
       // next platform (one level up at most) can be reached; a jump that ends over the gap falls from that height.
       const skyFrom = tileUnder(this.map, width, p.x, p.y);
-      if (skyFrom?.kind === "canopyTrunk" || (skyFrom?.canopy && skyFrom.skyPlatform)) this.lastCrownAt = now; // release 637: the glider opens only from the crown; 2026-11-13: or the great tree's canopy (treeLaunch)
+      if (skyFrom?.kind === "canopyTrunk" || (skyFrom?.canopy && skyFrom.skyPlatform) || (this.roofDeck && roofDeckById(this.map, this.roofDeck.id)?.canopy)) this.lastCrownAt = now; // CANOPY_LAYER: the canopy layer is the tree's too (the glider's rules) // release 637: the glider opens only from the crown; 2026-11-13: or the great tree's canopy (treeLaunch)
       if (skyFrom?.kind === "canopyTrunk" && !this.save.glider) { this.save.glider = true; this.message = GLIDE.found; journalOnce(this.save, "glider:found", GLIDE.found, "The Great Trees"); } // release 635
       if (p.jumping && (skyFrom?.skyPlatform || (interiorTerrain(this.map) && skyFrom?.interiorPlatform))) { this.skyAir = Math.max(this.skyAir ?? -1, skyFrom.elev || 0); this.skyAirScale = tileLiftScale(skyFrom); } // skyAirScale: the launching platform's drawn scale, so the hop is drawn at its height over the gap (renderer.ts)
       p.airElev = p.jumping && this.skyAir != null ? this.skyAir : undefined;

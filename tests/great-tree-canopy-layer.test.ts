@@ -72,6 +72,10 @@ test('off the edge: a fall from its height by the fall rules; Jump in it opens t
   const from = g.fall ? g.fall.from : g.glide?.z; assert.ok(from >= c.top - .01, `from the deck's height (${from})`);
   for (let i = 0; i < HZ * 12 && (g.fall || (g.glide && !g.glide.open)) && (g.save.worldFlags.deaths || 0) === d0; i++) d.go(0, 0);
   assert.equal((g.save.worldFlags.deaths || 0) - d0, fallDamage(c.top, 100) >= 100 ? 1 : 0, 'the fall table: from that high it kills');
+  // the same step with the glider found: the fall is the great tree's, and Jump opens it
+  const h = loadAt(seed, x, y); h.save.glider = true; h.player.x = edge.cx; h.player.y = edge.cy - .25; h.setRoofDeck(dk); const e2 = drive(h); e2.go(0, 0, 2);
+  for (let i = 0; i < HZ * 2 && !h.fall && !h.glide; i++) e2.go(edge.dx, edge.dy); assert.equal(h.fall?.tree, true, 'a tree fall'); e2.go(edge.dx, edge.dy, 1, true); for (let i = 0; i < 4 && !h.glide; i++) e2.go(edge.dx, edge.dy, 1, true);
+  assert.equal(h.glide?.open, true, 'the glider opens');
 });
 
 test('exact resume while standing on an overhang', () => {

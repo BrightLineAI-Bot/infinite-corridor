@@ -25,7 +25,7 @@ const sections = {}; function treesOf(seed, n, grove = false) {
   for (let x = 14; x < 420 && out.length < n; x++) for (let y = 14; y < 420 && out.length < n; y += 5) { if (sectionRegion(seed, x, y, LANDSCAPE_VERSION).type !== 'jungle') continue; const m = generateRegion(seed, x, y); applyLandscape(m, seed, x, y, { version: LANDSCAPE_VERSION }); if (m.canopy?.top && (!grove || m.canopy.form === 'grove')) { const g = visit(x, y, seed); if (g.map.canopy?.top && (!grove || g.map.canopy.form === 'grove')) out.push([x, y]); x += 6; } } // a grove (landscape 38: a section may grow a broad tree, or a canopy grove's level crowns, where it grew one)
   return out;
 }
-const visit = (rx, ry, seed = SEED) => { const g = new Game(save(seed), 0); g.rx = rx; g.ry = ry; g.loadArea('overworld', false); g.enemies = []; g.map.enemySpawns = []; g.player.hp = g.save.maxHp; return g; };
+const visit = (rx, ry, seed = SEED) => { const g = new Game(save(seed), 0); g.rx = rx; g.ry = ry; g.loadArea('overworld', false); g.enemies = []; g.map.enemySpawns = []; g.player.hp = g.save.maxHp; delete g.map.canopyDecks; /* landscape 39 (trees.ts TREES_V23): the crown's edge here is open air, not the canopy layer (great-tree-canopy-layer.test.ts) */ return g; };
 const atTree = (k = 0, grove = false) => { const [x, y] = treesOf(SEED, k + 1, grove)[k]; return visit(x, y); };
 const refuge = (g) => { g.save.activeCheckpoint = { rx: 0, ry: 0, x: 16, y: 16, name: 'Ember Refuge' }; };
 const cpKey = (c) => c && [c.rx, c.ry, c.x, c.y].join(',');

@@ -29,7 +29,7 @@ const trees = {}; function treesOf(seed, n) {
   for (let x = 14; x < 400 && out.length < n; x++) for (let y = 14; y < 400 && out.length < n; y += 5) { if (sectionRegion(seed, x, y, LANDSCAPE_VERSION).type !== 'jungle') continue; const m = generateRegion(seed, x, y); applyLandscape(m, seed, x, y, { version: LANDSCAPE_VERSION }); if (m.canopy?.top) { out.push([x, y]); x += 6; } }
   return out;
 }
-const visit = (rx, ry, seed = SEED) => { const g = new Game(save(seed), 0); g.rx = rx; g.ry = ry; g.loadArea('overworld', false); g.enemies = []; g.map.enemySpawns = []; g.player.hp = g.save.maxHp; return g; };
+const visit = (rx, ry, seed = SEED) => { const g = new Game(save(seed), 0); g.rx = rx; g.ry = ry; g.loadArea('overworld', false); g.enemies = []; g.map.enemySpawns = []; g.player.hp = g.save.maxHp; delete g.map.canopyDecks; /* landscape 39 (trees.ts TREES_V23): the crown's edge here is open air, not the canopy layer (great-tree-canopy-layer.test.ts) */ return g; };
 const atTree = (k = 0, seed = SEED) => { const [x, y] = treesOf(seed, k + 1)[k]; return visit(x, y, seed); };
 // Walk off the crown's edge (west, east or south first) into the freefall, then open the glider: the real launch.
 function launch(g, open = true) {
@@ -54,7 +54,7 @@ const refuge = (g) => { g.save.activeCheckpoint = { rx: 0, ry: 0, x: 16, y: 16, 
 function overSea(g) { const b = g.map.canopy.box, mx = b.x + b.n / 2, my = b.y + b.n / 2; for (const q of g.map.tiles) if (!q.canopy) Object.assign(q, { kind: 'ocean', blocked: false, elev: 0, structure: null, landscape: 'sea' });
   const far = g.map.tiles.filter((q) => !q.canopy && q.x > 1 && q.y > 1 && q.x < 30 && q.y < 30).sort((a, c) => Math.hypot(c.x - mx, c.y - my) - Math.hypot(a.x - mx, a.y - my))[0]; g.player.x = far.x; g.player.y = far.y - .5; g.glide.z = 2; g.glide.vx = g.glide.vy = 0; }
 // Carry the glide (as it is) into another section, as a long glide over the seams would.
-function carryTo(g, rx, ry, x, y) { const keep = g.glide, home = g.glideHome; g.rx = rx; g.ry = ry; g.loadArea('overworld', false); g.enemies = []; g.map.enemySpawns = []; g.glide = keep; g.glideHome = home; g.player.x = x; g.player.y = y; }
+function carryTo(g, rx, ry, x, y) { const keep = g.glide, home = g.glideHome; g.rx = rx; g.ry = ry; g.loadArea('overworld', false); g.enemies = []; g.map.enemySpawns = []; delete g.map.canopyDecks; /* landscape 39 (trees.ts TREES_V23): the crown's edge here is open air, not the canopy layer (great-tree-canopy-layer.test.ts) */ g.glide = keep; g.glideHome = home; g.player.x = x; g.player.y = y; }
 
 test('the tables: the window is drawn at the tree\'s own scale, and the crown spot neither opens the door nor moves the rest point', () => {
   assert.ok(Math.abs(TREE_GLIDE.window.drawn - LIFT_PER_LEVEL * CANOPY_LIFT) < 1e-9, 'TREE_GLIDE.window.drawn = LIFT_PER_LEVEL × CANOPY_LIFT');
