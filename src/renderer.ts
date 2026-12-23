@@ -1635,6 +1635,22 @@ function drawCanopyLayerCell(ctx, map, mw, x, y, level, s, from = 0, pass = 0, t
   ctx.fillStyle = R.edge; if (!walks(0, -1)) ctx.fillRect(px, py, s + .5, th); if (!walks(0, 1)) ctx.fillRect(px, py + s - th, s + .5, th); if (!walks(-1, 0)) ctx.fillRect(px, py, th, s + .5); if (!walks(1, 0)) ctx.fillRect(px + s - th, py, th, s + .5);
   if (faint) ctx.restore();
 }
+// TREES_V27's canopy features (trees.ts layCanopyFeatures), drawn on their deck cell: the draw is lifted to the deck's height and sorted
+// just after its row of the layer (`row`), so the next row nearer the camera is drawn over it. Close View takes the same drawing as the
+// object's card, stood at the deck's height (close-view.ts). A used one is drawn spent (an empty nest, an opened cache).
+export const CANOPY_FEATURE_DRAW = Object.freeze({ row: .985, bark: "#5b3d22", barkHi: "#8a6238", gold: "#d8b04a", twig: "#6b4b2a", egg: "#e8e6d2", feather: "#c2604a", water: "#4f8fb8", waterHi: "#a9d4ea", stone: "#8f8a7a", moss: "#4f7a36", vine: "#3f7a2c", leaf: "#5c9a3e", vineLen: 3.2 });
+export const canopyFeatureDraw = (o, groundLift) => ({ y: o.y + CANOPY_FEATURE_DRAW.row, lift: o.deckLevel * LIFT_PER_LEVEL * CANOPY_LIFT - groundLift(o.x, o.y + CANOPY_FEATURE_DRAW.row), inSky: true }); // its draw: sorted after its row of the layer, lifted to the deck (the loop adds the ground's own lift back)
+function drawCanopyFeature(ctx, o, s, now, still) {
+  const D = CANOPY_FEATURE_DRAW, cx = (o.x + .5) * s, cy = (o.y + .55) * s, used = o.state === "used", k = o.canopyFeature;
+  ctx.save(); ctx.fillStyle = "rgba(0,0,0,.22)"; ctx.beginPath(); ctx.ellipse(cx, cy + s * .18, s * .34, s * .11, 0, 0, 7); ctx.fill();
+  if (k === "cache") { ctx.fillStyle = D.bark; ctx.fillRect(cx - s * .26, cy - s * .2, s * .52, s * .34); ctx.fillStyle = used ? D.bark : D.barkHi; ctx.fillRect(cx - s * .28, cy - s * (used ? .34 : .28), s * .56, s * .12); ctx.fillStyle = D.gold; ctx.fillRect(cx - s * .04, cy - s * .2, s * .08, s * .14); }
+  else if (k === "nest") { ctx.strokeStyle = D.twig; ctx.lineWidth = Math.max(1.5, s * .08); ctx.beginPath(); ctx.ellipse(cx, cy, s * .3, s * .14, 0, 0, 7); ctx.stroke(); if (!used) { ctx.fillStyle = D.egg; for (let e = 0; e < 3; e++) { ctx.beginPath(); ctx.ellipse(cx + (e - 1) * s * .11, cy - s * .04, s * .06, s * .08, 0, 0, 7); ctx.fill(); } ctx.strokeStyle = D.feather; ctx.lineWidth = Math.max(1, s * .03); ctx.beginPath(); ctx.moveTo(cx + s * .18, cy - s * .02); ctx.lineTo(cx + s * .34, cy - s * .2); ctx.stroke(); } }
+  else if (k === "pool") { ctx.fillStyle = D.bark; ctx.beginPath(); ctx.ellipse(cx, cy, s * .38, s * .2, 0, 0, 7); ctx.fill(); ctx.fillStyle = D.water; ctx.beginPath(); ctx.ellipse(cx, cy, s * .31, s * .15, 0, 0, 7); ctx.fill(); ctx.strokeStyle = D.waterHi; ctx.lineWidth = Math.max(1, s * .03); const r = still ? .5 : (now / 1400) % 1; ctx.globalAlpha = 1 - r; ctx.beginPath(); ctx.ellipse(cx, cy, s * .28 * r + 1, s * .13 * r + .5, 0, 0, 7); ctx.stroke(); }
+  else if (k === "shrine") { ctx.fillStyle = D.stone; ctx.beginPath(); ctx.moveTo(cx - s * .18, cy + s * .1); ctx.lineTo(cx - s * .13, cy - s * .42); ctx.quadraticCurveTo(cx, cy - s * .56, cx + s * .13, cy - s * .42); ctx.lineTo(cx + s * .18, cy + s * .1); ctx.closePath(); ctx.fill(); ctx.fillStyle = D.moss; ctx.fillRect(cx - s * .18, cy, s * .36, s * .1); ctx.strokeStyle = D.gold; ctx.lineWidth = Math.max(1, s * .035); ctx.beginPath(); ctx.moveTo(cx - s * .08, cy - s * .28); ctx.lineTo(cx - s * .04, cy - s * .36); ctx.lineTo(cx, cy - s * .3); ctx.lineTo(cx + s * .04, cy - s * .36); ctx.lineTo(cx + s * .08, cy - s * .28); ctx.stroke(); }
+  else if (k === "lookout") { ctx.strokeStyle = D.bark; ctx.lineWidth = Math.max(1.5, s * .07); ctx.beginPath(); ctx.moveTo(cx, cy + s * .08); ctx.lineTo(cx, cy - s * .9); ctx.stroke(); ctx.fillStyle = used ? D.stone : D.feather; ctx.beginPath(); ctx.moveTo(cx, cy - s * .9); ctx.lineTo(cx + s * .32, cy - s * .8); ctx.lineTo(cx, cy - s * .68); ctx.closePath(); ctx.fill(); }
+  else if (k === "vine") { ctx.strokeStyle = D.vine; ctx.lineWidth = Math.max(1.5, s * .06); const sw = still ? 0 : Math.sin(now / 900 + o.x) * s * .05; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.quadraticCurveTo(cx + sw * 2, cy + s * D.vineLen * .5, cx + sw, cy + s * D.vineLen); ctx.stroke(); ctx.fillStyle = D.leaf; for (let q = 1; q < 6; q++) { const t = q / 6; ctx.beginPath(); ctx.ellipse(cx + sw * t * 1.5 + (q % 2 ? 1 : -1) * s * .07, cy + s * D.vineLen * t, s * .07, s * .04, q % 2 ? .6 : -.6, 0, 7); ctx.fill(); } }
+  ctx.restore();
+}
 export const TREE_LIMBS = { bough: .07, above: .1, clear: .35 }; // line widths in tiles; `clear`: a bough keeps this far from any platform's drawn face
 export function boughsClear(c, tiles, w, box) {
   if (c._boughsClear && c._boughsTiles === tiles) return c._boughsClear;
@@ -3653,17 +3669,18 @@ export function render(ctx, g, w, h, now) {
       fn:()=>drawDungeonDoorTorch(ctx,point,s,door.mark,now,!!(g.presentation?.reduceMotion||g.presentation?.safeMode))});
   }
   for (const o of g.map.objects)
-    if (!(stillworksCapture && (o.kind === "pentArenaGate" || o.kind === "stillMonolith")) && renderableObject(g,o)&&seenInDungeon(g,o)&&visibleInCamera(o,l,t,r,b,o.vegetationForm==="giant"?GIANT_TREE.height+3:2)&&!(o.kind === "cache" && o.state === "hidden")&&!(o.kind==="displacementTrap"&&o.state!=="used")&&!(o.kind==="deepShortcut"&&o.state==="hidden")&&!(o.kind==="ankyloStatue"&&closeViewCapturing())&&(renderCacheStats.visibleObjects++,true))
+    if (!(stillworksCapture && (o.kind === "pentArenaGate" || o.kind === "stillMonolith")) && renderableObject(g,o)&&seenInDungeon(g,o)&&(o.deckLevel!=null||visibleInCamera(o,l,t,r,b,o.vegetationForm==="giant"?GIANT_TREE.height+3:2))&&!(o.kind === "cache" && o.state === "hidden")&&!(o.kind==="displacementTrap"&&o.state!=="used")&&!(o.kind==="deepShortcut"&&o.state==="hidden")&&!(o.kind==="ankyloStatue"&&closeViewCapturing())&&(renderCacheStats.visibleObjects++,true))
       draws.push({
         object:o,
         ...(closeViewCapturing()&&nativeTraveler(o,now,false)?{nativeAux:{source:o,sample:(clock,quiet)=>nativeTraveler(o,clock,quiet)},nativeHeight:o.elder?3.05:1.8,nativePanelOffset:o.elder?.29:0,nativeEffects:!!o.elder,
           nativeDecorations:()=>drawNativeTravelerDetails(ctx,o,s,g.paused&&Number.isFinite(g.pauseStarted)?g.pauseStarted:now,!!(g.presentation?.reduceMotion||g.presentation?.safeMode)),
           nativeFloor:()=>{ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse((o.x+.5)*s,(o.y+.82)*s,s*(o.elder?.45:.3),s*.12,0,0,7);ctx.fill();}}:{}),
         ...(closeViewCapturing()&&closeViewFolkKind(o,g)?folkCapture(ctx,o,s,g,now):{}), // Close View townsfolk (close-view-folk.ts): what their card still owes beside the body
-        y: o.disc ? o.y + SKY_DISCS.radius + .002 : o.y, x: o.x, lift: o.disc ? discLift(o.elev || 0) : 0, // release 587: a skyway door stands on its disc
+        y: o.disc ? o.y + SKY_DISCS.radius + .002 : o.y, x: o.x, lift: o.disc ? discLift(o.elev || 0) : 0, ...(o.deckLevel != null ? canopyFeatureDraw(o, groundLift) : {}), // release 587: a skyway door stands on its disc; TREES_V27: a canopy feature on its deck, drawn after its row of the layer
         alpha: o.kind === "tree" && g.area === "overworld" && g.map?.canopy?.top && behindGreatTrunk(g.map.canopy, o) ? GIANT_TREE.ghost : undefined, // great-tree review: a wood's tree standing where the trunk is drawn shows faint, behind it (version 18 ground grows none there)
         fn: () => {
-          if (o.kind === "beastHotelBed") drawBeastHotelBed(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode));
+          if (o.canopyFeature) drawCanopyFeature(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // TREES_V27
+          else if (o.kind === "beastHotelBed") drawBeastHotelBed(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode));
           else if (o.kind === "hatchMama") drawHatchMama(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // the hatchling's mother (hatchling-render.ts)
           else if (o.kind === "hatchPen") drawHatchPen(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // the pen he is rescued from
           else if (o.calcine && CROWN_DRAWN.has(o.kind)) drawCrownObject(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // the Crown's things and Dorcas's wheel (crown-finale-render.ts)

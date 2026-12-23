@@ -628,7 +628,7 @@ export const GREAT_TREE_DRESS = f({
   // toward a free tip; a collar of bark where it meets the trunk. `maxVerts` a section, by tier.
   // the canopy layer (trees.ts TREES_V23): each deck cell a slab of leaf and bark `slab` thick, its top at the deck's level (the
   // footing: outdoorRoofZ), faces where it ends or steps, and leaf masses hanging under its open edges (one in `fringe` edges by tier)
-  layer: f({ slab: .45, fringe: f({ low: 3, balanced: 2, full: 1 }), r: .62, h: 1.2, underFoot: 2.2, minHang: .35, /* underFoot: an upper floor's hanging leaves keep `headroom` over a floor below within this many tiles (shorter, else none under minHang) */ maxVerts: f({ low: 18000, balanced: 26000, full: 38000 }),
+  layer: f({ slab: .45, fringe: f({ low: 3, balanced: 2, full: 1 }), r: .62, h: 1.2, underFoot: 2.2, minHang: .35, rim: f({ out: f([.1, .14, .05]), drop: f([.06, .22]) }), /* rim: a deck's edge over open air rolls out `out` and down `drop` (tiles) before it tucks under (TREES_V27's round; every layer) */ /* underFoot: an upper floor's hanging leaves keep `headroom` over a floor below within this many tiles (shorter, else none under minHang) */ maxVerts: f({ low: 18000, balanced: 26000, full: 38000 }),
     // a limb of the network (trees.ts TREES_V24): its bough `hw` each side of the path and `depth` deep under a bark `lip`, round in
     // `ring` (across, down) by tier; leaf tufts under a share of its open sides, a worn way `worn` wide along its top, moss hanging
     limb: f({ hw: .5, worn: .2, depth: .66, lip: .1, taper: .55, tipNarrow: .3, root: 1.2, pad: .62, seg: f({ low: 1, balanced: 2, full: 3 }),
@@ -644,6 +644,9 @@ export const GREAT_TREE_DRESS = f({
     floor: f({ moss: .3, bark: .2, litter: .2, tops: f({ moss: f([.24, .38, .16]), litter: f([.36, .3, .17]) }), rag: f({ low: 1, balanced: 2, full: 3 }), nest: .04 }) }),
   // a grove (trees.ts TREES_V26), its trees, limbs and one canopy layer drawn within `maxVerts` by tier (the layer's walked tops and boughs first, whole; the trees after, the climbed one first): a companion tree dressed within `share` of a tree's own, and the deck edges' leaf masses `fringe` fewer in turn
   grove: f({ maxVerts: f({ low: 30000, balanced: 44000, full: 58000 }), share: .5, fringe: 2 }),
+  // the canopy's features (trees.ts TREES_V27): their colours and sizes
+  feature: f({ bark: f([.33, .22, .13]), barkHi: f([.5, .35, .2]), gold: f([.85, .68, .3]), water: f([.28, .52, .68]), stone: f([.55, .53, .47]), moss: f([.27, .42, .2]), pennant: f([.76, .34, .25]),
+    cache: 1.6, nest: f({ r: .48, h: .26 }), pool: f({ r: .62 }), shrine: f({ h: .85 }), lookout: f({ h: 2.2 }), vine: f({ strands: 3, out: .55, w: .035, leaves: 7, color: f([.22, .42, .17]), leaf: f([.3, .52, .22]) }) }),
   limbs: f({ seg: f({ low: 2, balanced: 3, full: 4 }), hw: .5, depth: f([.72, .36]), maxVerts: f({ low: 9000, balanced: 13000, full: 17000 }), collar: f({ r: .6, h: .9 }) }),
 });
 const DRESS = { quality: "balanced" }; // the tier the dressing is built at (close-view.ts sets it from the presentation's tier)
@@ -775,7 +778,9 @@ function greatTreeDress(V, n0, map, relief, bound) {
       centre(x + .5, y + .5, z + 5); n = pushQuad(V, n, [x, y, zb], [x + 1, y, zb], [x + 1, y + 1, zb], [x, y + 1, zb], barkD, 5); // its underside
       for (const [dx, dy, ax, ay, bx, by] of [[0, -1, 0, 0, 1, 0], [1, 0, 1, 0, 1, 1], [0, 1, 1, 1, 0, 1], [-1, 0, 0, 1, 0, 0]]) { const X = x + dx, Y = y + dy, Ln = levelAt(X, Y), j = Y * w + X;
         if (Ln === L0 || (Number.isFinite(Ln) && (own.has(j) || platCells.has(j)) && Math.abs(Ln - L0) <= 1)) continue; const lo = Number.isFinite(Ln) && Ln < L0 ? Math.max(zb, Ln * K) : zb; if (Number.isFinite(Ln) && Ln > L0) continue; // the higher side draws the step; the network meets it in its own mesh
-        centre(x + .5, y + .5, (z + lo) / 2); n = pushQuad(V, n, [x + ax, y + ay, lo], [x + bx, y + by, lo], [x + bx, y + by, z], [x + ax, y + ay, z], barkL, 5);
+        if (!Number.isFinite(Ln) && Ly.rim) { const Rm = Ly.rim, P = (o, dz) => [[x + ax + dx * o, y + ay + dy * o, dz], [x + bx + dx * o, y + by + dy * o, dz]], A = P(0, z), B = P(Rm.out[0], z - Rm.drop[0]), C2 = P(Rm.out[1], z - Rm.drop[1]), E = P(Rm.out[2], lo); // a rounded rim over open air (Tim's brief, round 4: less slab-like): the top rolls over a lip of moss and bark, then tucks under
+          centre(x + .5, y + .5, z - .6); n = pushQuad(V, n, B[0], B[1], A[1], A[0], deckC, 4); n = pushQuad(V, n, C2[0], C2[1], B[1], B[0], barkL, 5); n = pushQuad(V, n, E[0], E[1], C2[1], C2[0], barkD.map((v) => v * 1.15), 5); }
+        else { centre(x + .5, y + .5, (z + lo) / 2); n = pushQuad(V, n, [x + ax, y + ay, lo], [x + bx, y + by, lo], [x + bx, y + by, z], [x + ax, y + ay, z], barkL, 5); }
         if (!Number.isFinite(Ln) && (tier > 0 || edges++ % every === 0) && n - start < cap) { const px = x + .5 + dx * .55, py = y + .5 + dy * .55, r = Ly.r * (.85 + .3 * outdoorHash(x, y, 79)), hh = Ly.h * (.8 + .4 * outdoorHash(x, y, 81));
           { let hz = hh; if (tier > 0) { const lowTop = belowTop(px, py, tier); if (Number.isFinite(lowTop)) hz = Math.min(hh, zb - .06 - lowTop - D.headroom); } // an upper floor's (TREES_V25): shortened to keep `headroom` over any floor below within `underFoot` tiles (Tim's sheet review, round 3: they hung beside her, walling the walk in under the floor)
             if (hz >= Ly.minHang && clear(px - .2, py - .2, px + .2, py + .2, zb - .06 - hz, zb - .06)) blob(px, py, zb - .06 - hz, r, hz, 5, leaf[(x + y) % 3], leaf[3], 4, x * 53 + y); }
@@ -830,6 +835,20 @@ function greatTreeDress(V, n0, map, relief, bound) {
         const px = Math.min(tx0 + TN, Math.max(tx0, x)), py = Math.min(ty0 + TN, Math.max(ty0, y)), mx = x + (px - x) * .25, my = y + (py - y) * .25; if (!clear(x - .2, y - .2, x + .2, y + .2, zb, zf - .3)) continue;
         n = limbSolid(V, n, x, y, zf, mx, my, zb, SP.r, SP.r * 1.1, barkD); n = limbSolid(V, n, mx, my, zb, px, py, Math.min(zb - SP.fall, tz - 1), SP.r * 1.1, SP.r * 1.4, barkL); made++; } } }
   }
+  // TREES_V27's canopy features (trees.ts layCanopyFeatures), modelled on their deck at its height (Close View draws no card for them):
+  // a chest of bark, a great nest with eggs, a rain pool in a bark rim, a small carved shrine stone, a lookout pole with its pennant, a
+  // vine hung from the vista's rim to the ground. A few hundred vertices; drawn as they were laid (a gathered nest keeps its shape).
+  for (const o of map.objects || []) { if (!o?.canopyFeature || !Number.isFinite(Number(o.deckLevel))) continue; const FD = D.feature, k = o.canopyFeature, x = Number(o.x) + .5, y = Number(o.y) + .5, z = Number(o.deckLevel) * K + .01;
+    if (k === "cache") { const c = FD.cache; box(x - .26 * c, y - .18 * c, z, x + .26 * c, y + .18 * c, z + .3 * c, FD.bark, 5); box(x - .28 * c, y - .2 * c, z + .3 * c, x + .28 * c, y + .2 * c, z + .38 * c, FD.barkHi, 5); box(x - .05 * c, y - .21 * c, z + .14 * c, x + .05 * c, y + .21 * c, z + .3 * c, FD.gold, 7); }
+    else if (k === "nest") { const S = D.nest, ring = (r, zz) => { const out = []; for (let a = 0; a < 10; a++) out.push([x + Math.cos(a * .628) * r, y + Math.sin(a * .628) * r, zz]); return out; }, A = ring(FD.nest.r, z), B = ring(FD.nest.r * 1.15, z + FD.nest.h), I = ring(FD.nest.r * .7, z + FD.nest.h * .6);
+      centre(x, y, z + FD.nest.h * .4); for (let a = 0; a < 10; a++) { const b = (a + 1) % 10; n = pushQuad(V, n, A[a], A[b], B[b], B[a], S.twig, 5); n = pushQuad(V, n, B[a], B[b], I[b], I[a], S.twig.map((v) => v * .8), 5); }
+      for (let e = 0; e < 3; e++) bead(x + (e - 1) * .2, y + (e === 1 ? .12 : -.07), z + .2, .12, .16, S.egg, 7); }
+    else if (k === "pool") { const R = FD.pool.r, pts = [], rim = []; for (let a = 0; a < 12; a++) { const c = Math.cos(a * .5236), sn = Math.sin(a * .5236); pts.push([x + c * R, y + sn * R * .8, z + .05]); rim.push([x + c * (R + .12), y + sn * (R + .12) * .8, z + .12]); }
+      centre(x, y, z - 1); for (let a = 0; a < 12; a++) { const b = (a + 1) % 12; n = pushTri(V, n, pts[a], pts[b], [x, y, z + .05], FD.water, 7); n = pushQuad(V, n, pts[a], pts[b], rim[b], rim[a], FD.bark, 5); } }
+    else if (k === "shrine") { box(x - .22, y - .16, z, x + .22, y + .16, z + FD.shrine.h, FD.stone, 5); box(x - .27, y - .21, z + FD.shrine.h, x + .27, y + .21, z + FD.shrine.h + .08, FD.moss, 4); box(x - .08, y - .165, z + FD.shrine.h * .55, x + .08, y - .16, z + FD.shrine.h * .8, FD.gold, 7); }
+    else if (k === "lookout") { n = limbSolid(V, n, x, y, z, x, y, z + FD.lookout.h, .07, .06, FD.bark); centre(x, y, z + FD.lookout.h); n = pushTri(V, n, [x, y, z + FD.lookout.h], [x + .45, y, z + FD.lookout.h - .12], [x, y, z + FD.lookout.h - .26], FD.pennant, 4); n = pushTri(V, n, [x, y, z + FD.lookout.h - .26], [x + .45, y, z + FD.lookout.h - .12], [x, y, z + FD.lookout.h], FD.pennant, 4); }
+    else if (k === "vine") { const gz = relief && o.to ? zOf(Number(o.to.x) + .5, Number(o.to.y) + .5) : 0, len = Math.max(1, z - gz), tx = o.to ? Number(o.to.x) + .5 - x : 0, ty = o.to ? Number(o.to.y) + .5 - y : 1, tl = Math.hypot(tx, ty) || 1, vx = x + tx / tl * FD.vine.out, vy = y + ty / tl * FD.vine.out; // hung over the rim toward its foot
+      for (let q = 0; q < FD.vine.strands; q++) { const sx = vx + (q - (FD.vine.strands - 1) / 2) * .12, l = len * (1 - q * .04); strand(sx, vy, z, l, FD.vine.w, FD.vine.color); for (let f = 1; f < FD.vine.leaves; f++) flat(sx + (f % 2 ? .08 : -.08), vy, z - l * f / FD.vine.leaves, .11, 5, FD.vine.leaf, q * 13 + f); } } }
   for (const tr of dressTrees(map)) {
     const start = n, cap = start + D.maxVerts[DRESS.quality] * (tr.grove ? D.grove.share : 1) - 220, room = () => n < cap && n - n0 < bound - 220; // every element is under 220 vertices
     const x0 = Number(tr.x0), y0 = Number(tr.y0), N = Number(tr.size), x1 = x0 + N, y1 = y0 + N, seed = x0 * 131 + y0 * 977 + N, top = relief ? zOf(x0 + N / 2, y0 + N / 2) : Number(tr.top) * K;
@@ -1104,6 +1123,7 @@ export function outdoorTerrainMesh(map, R = outdoorRelief(map)) {
 export function outdoorPropObject(o) {
   if (!o || typeof o !== "object" || !OUTDOOR.props.kinds[o.kind] || o.strange || o.carried || o.hidden === true) return false;
   if (o.kind === "cache" && o.state === "hidden") return false;
+  if (o.deckLevel != null) return false; // a canopy feature (trees.ts TREES_V27) stands on its deck as a card
   if (o.kind === "buildingStair" && o.dir === "down") return false; // a stair down is drawn flat in the floor
   return Number.isFinite(Number(o.x)) && Number.isFinite(Number(o.y));
 }

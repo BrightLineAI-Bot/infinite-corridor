@@ -208,7 +208,7 @@ const PINNED = [
   ["PIN2", -9, 14, 1, "70a7564a2981739b"],
   ["PIN2", 19, 24, 1, "78817edc90d5da70"],
   ["PIN1", 14, 5, 0, "d685b93f437343c8"],
-  ["PIN1", 13, 6, 0, "900c063890c8b611"],
+  ["PIN1", 13, 6, 0, "adb974d0e76e4a3e"], // 2026-12-23 great trees round 4 (landscape 43): new ground here grows a canopy cache chest on its crown; tiles unchanged
   ["PIN1", 26, -4, 0, "f0339bdf4ea96742"], // 2026-12-05 world-beast pool: psychicCrystal -> no beast on first load (terrain unchanged)
   ["PIN1", 25, -3, 0, "9b4d94cc2d97d042"], // 2026-12-05 world-beast pool: morphingBlob -> no beast on first load (terrain unchanged)
   ["PIN1", -13, 15, 0, "ee1ccb78ea8d786a"],
@@ -228,7 +228,7 @@ const PINNED = [
   ["PIN1", 30, -7, 0, "2dfd2898bf2b389d"],
   ["PIN1", 29, -6, 0, "5326e92c8259b0e6"],
   ["PIN1", -8, 14, 0, "517090a4ebfb45f8"],
-  ["PIN1", -9, 15, 0, "13371c6da0ae7531"],
+  ["PIN1", -9, 15, 0, "8bebafce9ca46a7a"], // 2026-12-23 great trees round 4 (landscape 43): new ground here grows a grove (one companion trunk, 4 tiles) with a canopy lookout and cache chest
   ["PIN1", 19, 25, 0, "f37e27c258ee0267"],
   ["PIN1", 18, 26, 0, "32f98ce1bd7e687d"]
 ];

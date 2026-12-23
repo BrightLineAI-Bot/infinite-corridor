@@ -230,7 +230,7 @@ useRoof({ roofAt: pentagonRoofAt, roofSpots: pentagonRoofSpots }); // release 75
 import { THE_DEEP, DEEP_FLOOR_GEN, deepFloorGen, ensureTheDeep, deepIdFor, isDeepId, deepShaft, shaftHere, startFloors, floorPlan, floorScale, floorAffixShare, guardianAffixes, lootBonus, floorSpecial, deepSpecialRow, lairScale, DEEP_SPECIALS } from "./the-deep.ts";
 import { DEEP_ANNEX, annexRecord, annexFloorId, annexThird, annexScale, annexExit } from "./deep-annex.ts";
 import { trackSeason, noteSeasonDiscovery } from "./seasons.ts";
-import { mendCanopyLayer } from "./trees.ts";
+import { mendCanopyLayer, TREES_V27 } from "./trees.ts";
 import { growRiteTree, riteTreeFits, COHERENCE, bridgeLanes, cohereSection, joinToLand, joinsCore, coherenceCore, creatureSpot, creatureRegions, settleSpawns, slideCarry, tickRockslides } from "./landscape.ts";
 import { GREAT_MUSHROOMS } from "./great-mushrooms.ts";
 import { sideWalled, interiorTerrain, interiorSurfaceLevel, interiorSurfaceHeight, LIFT_PER_LEVEL, applyLandscape, applyDream, DREAM_VERSION, sectionRegion, regionName, REGIONS, farSleepSection, biomeFor, openSeaSection, canStep, LANDSCAPE_VERSION, DEEP_WATER, LETHAL_KINDS, elevationAt, fallDamage, tileUnder, nearestReturnable, canReturnTo, safeVoidScarTransition, liftAt, tileLiftScale, mendCanopy, HOT_SPRINGS, springMend, reachableFromPlaza, reachableFrom, crownBarred } from "./landscape.ts";
@@ -3579,6 +3579,16 @@ export const JUMP = { base: 520, quickening: 140, arc: .42, sky: 1100, landOnArr
 // The great tree's canopy layer (trees.ts TREES_V23; roof-decks.ts reads its decks): its decks are roof decks to every rule (falls,
 // jumps, the edge, exact resume), but walked onto from wood (the crown, a limb) or the next deck within `step` levels, up or down,
 // without a jump: they are the tree's own ground up there. Never from the ground under them.
+// TREES_V27's canopy features (trees.ts TREES_V27.features holds their places and pay): reached from within `reachLevels` of their deck;
+// a vine is refused with a creature on the hunt within `vineCalm` tiles, and sets her down with `vineGrace` ms of grace; the words.
+export const CANOPY_FEATURES = Object.freeze({ reachLevels: 1, vineCalm: 8, vineGrace: 600, chapter: "The Great Trees",
+  messages: Object.freeze({ nest: "You lift a few eggshells and bright feathers from the great nest, and a twist of something bartered long ago.", nestEmpty: "The nest is empty now: shells and down.",
+    pool: "You drink from the rain pool in the bark. The water is cold and tastes of leaves.", shrine: "You rest at the grove shrine. Your strength returns.",
+    shrineLore: "Moss-grown knots in the wood are carved with the same mark, again and again: a crown, and under it, roots.",
+    lookout: "From the lookout the land opens below you.", lookedOut: "You have charted all this lookout shows.", vine: "You climb down the vine, hand over hand, to the ground.", vineBusy: "Not with something hunting you. Deal with it first." }),
+  journal: Object.freeze({ nest: "Great nests sit high in the canopy, out of reach of anything that cannot climb.", shrine: "Someone once carved small shrines into the crowns of the great trees. The marks are always the same: a crown over roots.",
+    lookout: "From a lookout high in a great tree's canopy, the land round it can be charted.", vine: "Vines hang from the canopy's edges to the ground: a quick way down." }) });
+export const canopyFeatureKey = (rx, ry, o) => `canopy-feature:${rx},${ry}:${o?.canopyFeature}`;
 export const CANOPY_LAYER = Object.freeze({ step: 1 }); // and (review of 1389): a step down a level onto the next canopy deck lands at once; a fall begun on the layer is caught by a canopy deck no higher than where it began and at most `step` over the fall's height (she turned back under the deck she left)
 export const TREE_FOOTING = { dodgeAxes: 4, straightHop: true, gapBelow: 1, stepLands: true, groundLands: true }; // gapBelow: in the air this many levels or more under the launch height counts as over the gap. stepLands (2026-11-11): a jump from a branch up onto the next branch ends there, as a hop does past a gap; the long sky jump (JUMP.sky) carried a held stick on past a turn and off the branch
 // loadArea's notice when the Wayfarer's position had to be moved onto open ground.
@@ -4626,6 +4636,7 @@ export class Game {
       const t = crown.sort((a, b) => (a.y - b.y) || (a.x - b.x))[0]; if (t) this.map.objects.push({ id: `crown-rest-${this.rx}-${this.ry}`, kind: "crownRest", name: "Crown Rest", x: t.x, y: t.y, state: "open", actions: [] });
     }
     if (area === "overworld") mendCanopyLayer(this.map); // TREES_V23: the canopy layer kept off whatever was laid under it after the tree
+    if (area === "overworld") for (const o of this.map.objects) if (o.canopyFeature && ["nest", "lookout", "cache"].includes(o.canopyFeature) && this.save.worldFlags?.[canopyFeatureKey(this.rx, this.ry, o)]) { o.state = "used"; if (o.canopyFeature !== "lookout") o.actions = []; } // TREES_V27: what paid once stays paid
     if (area === "overworld") this.riteTreeLevels(); // GREAT_CROWN.levels: a rite's tree on flat ground keeps its heights (after every generation step)
     if (area === 'dungeon' && this.map.skyland) for (const e of this.enemies) this.scaleSkyFoe(e); // release 571
     if (area === 'dungeon' && this.map.skyland) { const id = this.areaId(), h = dungeonHistory(this.save, id); if (h.resolved && (isDivineRun(id) || this.map.skyIsles || (h.annexNext && isDivineRun(h.annexNext)))) this.raiseVisceraAltar(); } // 2026-11-30: a reload by the way out finds its dais again
@@ -6814,6 +6825,7 @@ export class Game {
     const p = this.player, n = Math.hypot(o.x - p.x, o.y - p.y);
     if (o.atLevel != null && this.area === "dungeon" && Math.abs(this.playerLevel() - o.atLevel) > TALL_TOWERS.reachLevels) return Infinity; // tall towers: a thing on a ledge is reached from that ledge
     if (o.cacheElev && n < 2 && elevationAt(this.map, mapWidth(this.map, this.area), p.x, p.y) < o.cacheElev) return Infinity; // world caches: a ledge's or a climb's find is reached from up there
+    if (o.deckLevel != null) return this.area === "overworld" && Math.abs(this.playerLevel() - o.deckLevel) <= CANOPY_FEATURES.reachLevels && !this.fall && !this.glide ? n : Infinity; // TREES_V27: a canopy feature is reached from within a level of its deck (its tier), never from the ground under it
     if (this.area === "overworld" && this.standingDeck()) return Infinity; // roof decks: nothing on the ground (or inside the house) is reached from its roof
     if (this.area !== "overworld" || !this.map?.greatBuilding) return n;
     const W = mapWidth(this.map, this.area), fx = Math.floor(p.x + .5), fy = Math.floor(p.y + .75), roof = (x, y) => this.map.tiles[y * W + x]?.structure === "buildingRoof", up = roof(fx, fy);
@@ -7201,6 +7213,7 @@ export class Game {
     if (o.kind === "saplingDais") return this.beginRite(o); // the Rite of Ascendancy
     if (o.kind === "visceraBloom") return this.gatherBloom(o);
     if (o.kind === "riteAshes") return this.riseFromAshes(o);
+    if (o.canopyFeature && o.canopyFeature !== "cache") return this.useCanopyFeature(o, action); // TREES_V27: the canopy's features
     if (o.kind === "crownRoots") { if (action !== "wake") { this.interactionRequested = o.id; return { ok: true, message: (this.message = ASCENDANCY.wake.ask) }; } return this.wakeRiteCrown(o); } // ASCENDANCY.wake: Act asks, then the choice wakes it
     if (o.kind === "annexStair") return this.descendAnnex(o); // release 675
     if (o.kind === "buildingStair") return this.takeBuildingStair(o); // great buildings
@@ -7346,6 +7359,7 @@ export class Game {
       r = applyInteraction(o, chosen, this.save, this.areaId(), this.area === "dungeon" ? { dungeonDepth: Math.max(0, (this.map?.multiLevel ? this.map.levels || [] : []).findIndex((q) => q.id === this.map.levelId)) } : {}); // release 287
     this.message = r.message;
     if (!r.ok) return r;
+    if (o.canopyFeature === "cache" && o.state === "used" && this.area === "overworld") this.save.worldFlags[canopyFeatureKey(this.rx, this.ry, o)] = true; // TREES_V27: once, whatever regrows the tree
     if (r.transition === "supply" && o.state === "used" && chosen === "collect" && (o.kind === "supplyCache" || o.kind === "weaponCache")) this.stampCachePickupVisual(o.kind);
     if (r.ok && o.kind === "traveler" && chosen === "speak" && !o.reciter && !o.wanderer && !o.rumourTold && this.area === "overworld") { const heard = wonderRumour(this.save, this.rx, this.ry, o.id || o.name); if (heard) { o.rumourTold = true; this.message = `${r.message} ${heard}`; noteWonderLead(this.save, this.rx, this.ry, o.id || o.name); } } // release 674: a traveller who has heard of a wonder says which way it lies (once); Phase 4: kept as a lead
     if (r.ok && o.kind === "npc" && chosen === "speak") { const first = firstJourneyLine(this.save, o.id), heard = first ? null : (o.id !== "vendor-vela" || r.duplicate) ? this.rumourInstead(o) : null, settled = first || heard || (o.id === "vendor-vela" && !r.duplicate) ? null : settledLine(this.save, o.id) /* menus phase 2: a settled Wayfarer's greeting in place of the first-day words */, said = first || heard || settled; if (first) r.firstJourney = true; if (said) { this.message = `${o.name || "The resident"}: “${said}”`; r.message = this.message; } } // Phase 4 (progression 4.1, G2): a first-journey line, or a rumour in place of an idle line (Vela's first words stand)
@@ -13305,6 +13319,22 @@ export class Game {
     if (!t) return null; const o = { id: `crown-roots-${this.rx}-${this.ry}`, kind: "crownRoots", name: W.name, x: t.x, y: t.y, state: "asleep", actions: ["wake"], actionLabels: { wake: W.label }, lore: W.lore, landmark: true };
     this.map.objects.push(o); return o;
   }
+  // TREES_V27: a canopy feature used (Act). A nest gathered and a lookout looked from pay once (save.worldFlags, so a tree regrown, a
+  // rite woken or a reload never pays again); a pool and a shrine's rest are free as often as you like (the shrine's lore once); a vine
+  // sets her down on the ground at its foot (`to`), with no fall.
+  useCanopyFeature(o, action) {
+    const F = TREES_V27.features, C = CANOPY_FEATURES, key = canopyFeatureKey(this.rx, this.ry, o), flags = this.save.worldFlags ||= {}, p = this.player, done = (m, extra = {}) => { this.message = m; this.sync(); return { ok: true, message: m, ...extra }; };
+    if (o.canopyFeature === "nest") { if (flags[key]) { o.state = "used"; return done(C.messages.nestEmpty); } flags[key] = true; o.state = "used"; o.actions = []; this.save.currency = (Number(this.save.currency) || 0) + F.nest.marks; this.save.consumables ||= {}; this.save.consumables.restorativeDraught = (Number(this.save.consumables.restorativeDraught) || 0) + F.nest.draught;
+      journalOnce(this.save, "canopy:nest", C.journal.nest, C.chapter); return done(`${C.messages.nest} (+${F.nest.marks} marks, +${F.nest.draught} draught)`, { gathered: true }); }
+    const maxHp = Number(p.maxHp) || Number(this.save.maxHp) || 1;
+    if (o.canopyFeature === "pool") { p.hp = Math.min(maxHp, (Number(p.hp) || 0) + Math.round(maxHp * F.pool.heal)); this.save.hp = p.hp; return done(C.messages.pool); }
+    if (o.canopyFeature === "shrine") { p.hp = maxHp; this.save.hp = p.hp; const first = !flags[key]; flags[key] = true; if (first) journalOnce(this.save, `canopy:shrine:${this.rx},${this.ry}`, C.journal.shrine, C.chapter); return done(first ? `${C.messages.shrine} ${C.messages.shrineLore}` : C.messages.shrine); }
+    if (o.canopyFeature === "lookout") { if (flags[key]) { o.state = "used"; return done(C.messages.lookedOut); } flags[key] = true; o.state = "used"; const added = lookOut(this.save, this.rx, this.ry, F.lookout.radius); journalOnce(this.save, "canopy:lookout", C.journal.lookout, C.chapter); return done(`${C.messages.lookout} ${added.length} section${added.length === 1 ? "" : "s"} newly charted.`, { charted: added }); }
+    if (o.canopyFeature === "vine" && o.to) { if (this.rite || this.enemies.some((e) => !e.dead && e.aggro && !e.farBelow && Math.hypot(e.x - p.x, e.y - p.y) < C.vineCalm)) return { ok: false, message: (this.message = C.messages.vineBusy) };
+      this.setRoofDeck(null); this.fall = null; this.glide = null; p.jumping = false; this.skyAir = null; p.x = o.to.x; p.y = o.to.y - .25; p.footLevel = this.map.tiles[o.to.y * mapWidth(this.map, "overworld") + o.to.x]?.elev || 0; p.invulnerableUntil = Math.max(p.invulnerableUntil || 0, (this.lastUpdateNow || 0) + C.vineGrace);
+      journalOnce(this.save, "canopy:vine", C.journal.vine, C.chapter); return done(C.messages.vine, { descended: true }); }
+    return { ok: false, message: (this.message = "Nothing nearby responds.") };
+  }
   wakeRiteCrown(o) {
     const W = ASCENDANCY.wake, rec = riteRecord(this.save, this.rx, this.ry), p = this.player;
     if (!rec.risen || (Number(rec.tree) || 0) >= W.version) return { ok: false, message: (this.message = W.done) };
@@ -14976,7 +15006,7 @@ export class Game {
     if(seaSummons.length)this.enemies.push(...seaSummons);
     this.performanceStats.peakActiveEnemies=Math.max(this.performanceStats.peakActiveEnemies,this.performanceStats.activeEnemies);
     const volcano=this.area==="overworld"&&this.map.volcano;
-    if(volcano&&Math.hypot(p.x-volcano.x,p.y-volcano.y)<12){this.volcanoClock=(this.volcanoClock||0)+dt;if(this.volcanoClock>=volcano.period){this.volcanoClock=0;this.volcanoSeq=(this.volcanoSeq||0)+1;const n=hashSeed(`${this.save.seed}:eruption:${this.rx}:${this.ry}:${this.volcanoSeq}`);for(let i=0;i<4;i++){const a=((n>>(i*5))%360)*Math.PI/180,r=i===0?0:1.2+((n>>(i*3))%30)/10;addPackEffect(this.packEffects||=[],{kind:"lavaBomb",owner:"volcano",x:p.x+Math.cos(a)*r,y:p.y+Math.sin(a)*r,radius:1.05,arming:1.3+i*.2,damage:Math.ceil(this.save.maxHp*.18),jumpable:false,from:{x:volcano.x,y:volcano.y-1}},now)}this.message="The caldera erupts. Watch the burning circles."}}
+    if(volcano&&Math.hypot(p.x-volcano.x,p.y-volcano.y)<12&&!this.onCanopyLayer()){/* up on a great tree's canopy (round 4's sweep, SURVEY19 58,27: a caldera's burning circles landed on her 28 levels up) the eruption's circles are on the ground far below */this.volcanoClock=(this.volcanoClock||0)+dt;if(this.volcanoClock>=volcano.period){this.volcanoClock=0;this.volcanoSeq=(this.volcanoSeq||0)+1;const n=hashSeed(`${this.save.seed}:eruption:${this.rx}:${this.ry}:${this.volcanoSeq}`);for(let i=0;i<4;i++){const a=((n>>(i*5))%360)*Math.PI/180,r=i===0?0:1.2+((n>>(i*3))%30)/10;addPackEffect(this.packEffects||=[],{kind:"lavaBomb",owner:"volcano",x:p.x+Math.cos(a)*r,y:p.y+Math.sin(a)*r,radius:1.05,arming:1.3+i*.2,damage:Math.ceil(this.save.maxHp*.18),jumpable:false,from:{x:volcano.x,y:volcano.y-1}},now)}this.message="The caldera erupts. Watch the burning circles."}}
     this.packEffects=tickPackEffects(this.packEffects||[],packWorld);this.riderDown();/* release 748 */this.performanceStats.activeHazardsAndEffects+=this.packEffects.length;this._packLastPlayer={x:p.x,y:p.y};this.syncAstralRiders();for(const e of this.enemies)if(e.kind==="astralWorm"&&e.dead&&!e.rewarded)this.defeatEnemy(e);reconcileAstralCompanions(this);
     // A Lighthouse Buoy (release 156) keeps a line for the Wayfarer's skiff: whoever wakes or lands there without it
     // finds it tied alongside, so a rest point at sea is never a prison.
