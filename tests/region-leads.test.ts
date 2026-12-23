@@ -26,6 +26,7 @@ const ONCE = ["infectorMite", "driversWhip", "plagueMines", "striderRig", "nunch
 function spent(s) { for (const k of ONCE) if (s[k] && typeof s[k] === "object") s[k].find = { v: 1, i: 0, rx: 900, ry: 900, state: "none" }; if (s.trephiningBlade) s.trephiningBlade.injectorFind = { v: 1, i: 0, rx: 901, ry: 900, state: "none" }; if (s.rampartStaff) s.rampartStaff.clampFind = { v: 1, i: 0, rx: 902, ry: 900, state: "none" }; return s; }
 function bare(seed = SEED) { const s: any = freshSave(); s.seed = seed; return spent(s); } // a new journey: no spider yet (Sela's errand)
 function fresh(seed = SEED) { const s: any = bare(seed); Object.assign(s.relicHunt.spider, { owned: true, out: true, perched: true }); return s; } // the spider woken
+const marked = (s) => (Object.assign(s.relicHunt.spider, { xp: RELIC_HUNTER.levels[1].xp, level: 2 }), s); // (2026-12-23) level 2: the first level whose lead is marked on the Atlas (relic-hunter.ts RELIC_GUIDE)
 function full(save, family) { regionFill(save, "clear", family, 1, TRIANGULATION.full / TRIANGULATION.fill.clear); assert.equal(regionRecord(save).gauge, TRIANGULATION.full); }
 // The game opens at the Refuge: held back there (no lead from the Refuge's own load), then walked to (rx, ry).
 function at(save, rx, ry) { const R = regionRecord(save), hold = [R.gauge, R.welcome]; R.gauge = 0; R.welcome = "done"; const g: any = new Game(save, 0); [R.gauge, R.welcome] = hold; g.questNotices = []; g.rx = rx; g.ry = ry; g.loadArea("overworld"); return g; }
@@ -134,19 +135,19 @@ test("no lead when no site lies within the cap: the gauge stays full and waits a
 });
 
 test("in the game: one lead at a time, the banner, and the compass taken only when nothing else is chosen (else the card)", () => {
-  const s = fresh(); full(s, "desert"); const g: any = at(s, O.rx, O.ry);
+  const s = marked(fresh()); full(s, "desert"); const g: any = at(s, O.rx, O.ry);
   const live = liveRumours(s).filter((r) => r.kind === "relic"); assert.equal(live.length, 1); assert.equal(live[0].cause, "region");
   assert.ok(g.relicHunt.held.some((h) => h.title === REGION_WORDS.banner) || g.questNotices.some((q) => q.title === REGION_WORDS.banner), "THE RELIC HUNTER HAS A LEAD");
-  const zone = rumourZone(s, live[0]); assert.equal(zone.r, 4, "level 1: a zone of 4 sections");
+  const zone = rumourZone(s, live[0]); assert.equal(zone.r, 4, "level 2: a zone of 4 sections");
   assert.deepEqual(s.guidance.pin, { rx: live[0].rx, ry: live[0].ry, name: RELIC_LEADS.name, zone }, "nothing chosen: the compass follows the lead by itself");
   full(s, "water"); assert.equal(tryRegionLead(g), null, "one relic lead at a time");
   // something chosen: the card instead, and the choice stands until the player taps it
-  const c = fresh(); c.guidance = { pick: "40,40", pin: null }; full(c, "desert"); const h: any = at(c, O.rx, O.ry);
+  const c = marked(fresh()); c.guidance = { pick: "40,40", pin: null }; full(c, "desert"); const h: any = at(c, O.rx, O.ry);
   assert.deepEqual(c.guidance, { pick: "40,40", pin: null }, "the player's choice is kept"); assert.equal(h.relicOffer?.lead, true); assert.equal(h.relicOffer.button, REGION_WORDS.hunt);
   assert.equal(h.huntRelic().ok, true); assert.equal(c.guidance.pin.rx, h.save.relicHunt.spider.lock.rx); assert.equal(c.guidance.pick, null, "tapped: the compass follows the lead");
   // a level 5 spider narrows the area
   const z = fresh(); Object.assign(z.relicHunt.spider, { xp: RELIC_HUNTER.levels[4].xp, level: 5 }); full(z, "desert"); at(z, O.rx, O.ry);
-  assert.equal(rumourZone(z, liveRumours(z).find((r) => r.kind === "relic")).r, 2);
+  assert.equal(rumourZone(z, liveRumours(z).find((r) => r.kind === "relic")).r, .5); // (2026-12-23) was 2: at level 5 it leads to the door, and its mark is the section itself (relic-hunter.ts RELIC_GUIDE)
 });
 
 test("the cache opens once: a relic-grade piece, the lead spent and the compass let go", () => {
@@ -211,7 +212,7 @@ test("the first-find wake stays the fallback (the errand then closes quietly); o
 });
 
 test("exact resume: the gauge, the weights, the lead and its site survive a save, a reload and a section reload", () => {
-  const s = fresh(); regionFill(s, "section", "forest", 1); regionFill(s, "entry", "water", 1); full(s, "desert"); const g: any = at(s, O.rx, O.ry);
+  const s = marked(fresh()); regionFill(s, "section", "forest", 1); regionFill(s, "entry", "water", 1); full(s, "desert"); const g: any = at(s, O.rx, O.ry);
   regionFill(s, "section", "fen", 1); const site = regionRecord(s).sites[0], lead = liveRumours(s).find((r) => r.kind === "relic");
   const copy: any = deserializeSave(serializeSave(g.save)); assert.deepEqual(copy.relicHunt.region, JSON.parse(JSON.stringify(s.relicHunt.region)));
   const m: any = migrateSave(JSON.parse(JSON.stringify(copy))); assert.deepEqual(m.relicHunt.region, copy.relicHunt.region, "migration keeps it");

@@ -22,7 +22,7 @@ const cheb = (a, b, x, y) => Math.max(Math.abs(a - x), Math.abs(b - y));
 const run = (g, ms, t) => { for (let i = 0; i < ms / 50; i++) { t += 50; g.enemies = []; g.update(.05, idle, t); } return t; };
 function farGame(seed, at = 200) {
   let save: any = freshSave(); save.seed = seed; save = migrateSave(save) || save; save.seed = seed;
-  save.explored = {}; for (let x = 0; x <= at; x++) save.explored[`${x},0`] = true; Object.assign(save.relicHunt.spider, { owned: true, out: true }); save.level = 30;
+  save.explored = {}; for (let x = 0; x <= at; x++) save.explored[`${x},0`] = true; Object.assign(save.relicHunt.spider, { owned: true, out: true }); save.level = 30; Object.assign(save.relicHunt.spider, { xp: 900, level: 6 }); // (2026-12-23) fully grown: the exact route (relic-hunter.ts RELIC_GUIDE; the levels below: tests/spider-levels.test.ts)
   regionRecord(save).welcome = "done"; save.relicHunt.leads.at = Object.keys(save.explored).length;
   const g: any = new Game(save, 0); g.paused = false; save.session.paused = false; g.questNotices = []; g.rx = at; g.ry = 0; g.loadArea("overworld");
   return { g, save };

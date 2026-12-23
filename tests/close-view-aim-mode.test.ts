@@ -103,14 +103,14 @@ test('in the mode the stick moves her as ever and the target moves with her and 
   const u = scene(); hold(u); look(u, 0, -200); assert.ok(u.riftAim.preview.air > RIFT_AIM.rise, `up into the air (${u.riftAim.preview.air})`); press(u); assert.ok(u.fall, 'up there, falling');
 }));
 
-test('a red target stays in the mode and spends nothing; Attack cancels and spends nothing; Dodge does not cancel', () => withGPU(() => {
+test('a red target stays in the mode and spends nothing; Attack cancels (and swings) and spends nothing; Dodge does not cancel', () => withGPU(() => {
   // nowhere the step can take (the crosshair's ray meets no point it can use)
   const g = scene(), st = g.save.magicSkills, c0 = st.riftCharges ?? 1; hold(g); g.aimCameraPoint = () => ({ x: NaN, y: NaN, air: null }); g.riftAim.due = 0; step(g); assert.equal(g.riftAim.preview.ok, false, 'red');
   press(g); assert.equal(g.riftAim?.latched, true, 'still aiming'); assert.equal(g.message, AIM_LATCH.riftNowhere); assert.equal(g.player.x, 16); assert.equal(st.riftCharges ?? 1, c0); assert.equal(st.cooldowns['rift-step'] || 0, 0, 'nothing spent');
   // Dodge does not cancel
   const d = scene(); hold(d); step(d, held('dodge', true, null, true)); step(d, held('dodge', false)); for (let i = 0; i < 30; i++) step(d); assert.equal(d.riftAim?.latched, true, 'Dodge keeps the mode');
   // Attack cancels, nothing spent (both spells)
-  step(d, held('attack', true, null, true)); step(d, held('attack', false)); assert.equal(d.riftAim ?? null, null, 'Attack closes it'); assert.equal(d.save.magicSkills.cooldowns['rift-step'] || 0, 0); assert.equal(d.message, AIM_LATCH.cancelled);
+  step(d, held('attack', true, null, true)); step(d, held('attack', false)); assert.equal(d.riftAim ?? null, null, 'Attack closes it'); assert.ok(d.player.attackVisual, 'and swings in the same press (Tim, 2026-12-23)'); assert.equal(d.save.magicSkills.cooldowns['rift-step'] || 0, 0); assert.equal(d.message, AIM_LATCH.cancelled);
   const k = scene(); hold(k, 'spell2'); step(k, held('attack', true, null, true)); assert.equal(k.cloneLook ?? null, null); assert.equal(k.shadowClone ?? null, null, 'no shadow cast'); assert.equal(k.save.spellCooldowns?.['shadow-clone'] || 0, 0);
   // the clone's red target: nowhere the crosshair meets
   const r = scene(); hold(r, 'spell2'); r.aimCameraPoint = () => null; r.cloneLook.due = 0; step(r); press(r, 'spell2'); assert.ok(r.cloneLook, 'still aiming'); assert.equal(r.shadowClone ?? null, null); assert.equal(r.message, AIM_LATCH.cloneNowhere);

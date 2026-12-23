@@ -14247,7 +14247,7 @@ export class Game {
     let mountPress = null; const mounted = this.triceratopsControls(); // Tim, 2026-11-18: riding a Triceratops, B/C/D are its attacks through the accepted Dodge path
     if (mounted) { for (const a of ["spell", "spell2", "spell3"]) if (input.consume(a)) mountPress ||= TRICERATOPS_CONTROLS[a]; if (this.triceratopsCharge) mountPress = null; } // a charge under way (held Dodge or a button's) is not cut short
     else {
-    if (this.aimLatched() && (input.consume("attack") || (p.stunnedUntil || 0) > now || (p.heldUntil || 0) > now || p.hp <= 0)) this.cancelAimModes("attack"); // AIM_LATCH: Attack closes the aim mode (the press is its, not a swing); so do a stun or a hold
+    if (this.aimLatched()) { const atk = input.consume("attack"); if (atk || (p.stunnedUntil || 0) > now || (p.heldUntil || 0) > now || p.hp <= 0) this.cancelAimModes("attack"); if (atk) this._aimCancelSwing = true; } // AIM_LATCH: Attack closes the aim mode and (Tim, 2026-12-23: "it cancels and attacks, that's fine") still swings this frame; so do a stun or a hold (no swing)
     if (input.consume("spell")) { this.clearAttackBuffer(); this.pressSlot("a", "spell", input, now); }
     if (input.consume("spell2")) { this.clearAttackBuffer(); this.pressSlot("b", "spell2", input, now); }
     if (input.consume("spell3")) { this.clearAttackBuffer(); this.pressSlot("c", "spell3", input, now); } // release 874: slot C
@@ -14612,7 +14612,8 @@ export class Game {
     if (!fellIntoHazard) { this.tickTriceratopsCharge(now, input.held?.("dodge") === true); this.tickTriceratopsAttacks(now); }
     else this.triceratopsCharge = null;
     this.tickAttackBuffer(now,input,dt);
-    if (!fellIntoHazard&&input.consume("attack")) {
+    const aimSwing = this._aimCancelSwing === true; this._aimCancelSwing = false; // AIM_LATCH: the Attack press that closed the aim mode swings too
+    if (!fellIntoHazard&&(input.consume("attack") || aimSwing)) {
       this.save.aimMode = "attack";
       this.save.toolMode = false;
       const plunged = this.airAttack(now, "attack"); // jump attacks (2026-11-12); "attack": the button a Cyclone Heel press is held on
