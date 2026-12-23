@@ -1065,14 +1065,26 @@ void main() { float r = length(v_loc), a, k = v_meta.x, fogK = clamp((v_depth - 
 export const GL_ERROR_CHECK = Object.freeze({ warm: 8, every: 1 });
 export const closeViewGLStats = { ready: false, failed: false, reason: "", frames: 0, drawCalls: 0, walls: 0, staticVerts: 0, staticBuilds: 0, boards: 0, decals: 0, lights: 0, maskBuilds: 0, uploads: 0, uploadRows: 0, groundRows: 0, errorChecks: 0, lost: false, models: 0, modelTriangles: 0, props: 0, dying: 0 }; // props: 2026-11-11, CLOSE_VIEW_PROPS models this frame
 // Coarse observational history only; never expose driver logs or probe hardware.
-const GPU_DIAGNOSTICS={attempted:false,contextLost:false,lastFailure:'none',frameFailure:'none',lastHeroFailure:'none'};
+const GPU_DIAGNOSTICS={attempted:false,contextLost:false,lastFailure:'none',frameFailure:'none',lastHeroFailure:'none',frameDetail:'none',frameAt:0,lastDetail:'none',lastAfter:-1};
+// CLOSE_VIEW_FRAME_FAILURE_DETAIL (Tim, 2026-12-22, r1374: "chopping up"; his diagnostics showed two failed Close View frames,
+// lastFailure "frame-error", which a headless replay of his journey could not reproduce). What made the last failed GPU frame fail,
+// coarsely: the GL error code's name (gl-invalid-operation, gl-out-of-memory, ...) or an exception's class and the function it was
+// thrown in (exception-typeerror@drawBeastsGL), and how many GPU frames had been drawn before it (lastFailureAfter: 0 is the first
+// frame of a context). Read only on a failed frame; never a driver log, a message or a hardware identifier.
+const GL_ERROR_NAMES = Object.freeze({ INVALID_ENUM: 'gl-invalid-enum', INVALID_VALUE: 'gl-invalid-value', INVALID_OPERATION: 'gl-invalid-operation', OUT_OF_MEMORY: 'gl-out-of-memory', INVALID_FRAMEBUFFER_OPERATION: 'gl-invalid-framebuffer-operation', CONTEXT_LOST_WEBGL: 'gl-context-lost' });
+export function closeViewGLErrorDetail(gl, error) { for (const k in GL_ERROR_NAMES) if (gl?.[k] === error) return GL_ERROR_NAMES[k]; return 'gl-other'; }
+export function closeViewExceptionDetail(err) {
+  const kind = err instanceof TypeError ? 'typeerror' : err instanceof RangeError ? 'rangeerror' : err instanceof ReferenceError ? 'referenceerror' : 'other';
+  const at = /\n\s*at (?:new |async )?([A-Za-z_$][\w$.]{0,47})[ (]/.exec(String(err?.stack || '')); return `exception-${kind}${at ? `@${at[1]}` : ''}`;
+}
 export function closeViewGLDiagnostics(){return {
   state:!GPU_DIAGNOSTICS.attempted?'not-attempted':GPU_DIAGNOSTICS.contextLost?'context-lost':S.gl&&closeViewGLStats.ready?'ready':closeViewGLStats.failed?'unavailable':'not-ready',
   lastFailure:GPU_DIAGNOSTICS.lastFailure,
   heroState:!S.gl||GPU_DIAGNOSTICS.contextLost?'not-prepared':!S.hero?'program-unavailable':S.hero.failed?'upload-failed':S.hero.ready?'ready':'not-prepared',
   lastHeroFailure:GPU_DIAGNOSTICS.lastHeroFailure,
+  lastFailureDetail:GPU_DIAGNOSTICS.lastDetail,lastFailureAfter:GPU_DIAGNOSTICS.lastAfter,
 };}
-export function noteCloseViewGLFrameAbort(){GPU_DIAGNOSTICS.lastFailure=GPU_DIAGNOSTICS.frameFailure==='none'?'frame-aborted':GPU_DIAGNOSTICS.frameFailure;}
+export function noteCloseViewGLFrameAbort(){GPU_DIAGNOSTICS.lastFailure=GPU_DIAGNOSTICS.frameFailure==='none'?'frame-aborted':GPU_DIAGNOSTICS.frameFailure;GPU_DIAGNOSTICS.lastDetail=GPU_DIAGNOSTICS.frameFailure==='none'?'none':GPU_DIAGNOSTICS.frameDetail;GPU_DIAGNOSTICS.lastAfter=GPU_DIAGNOSTICS.frameFailure==='none'?-1:GPU_DIAGNOSTICS.frameAt;}
 globalThis.__closeViewGL = closeViewGLStats; // read by the browser harness and the lab's console (diagnostics only)
 const S = { canvas: null, gl: null, hero: null, fire: null, beast: null, env: null, wall: null, wallZ: null, board: null, decal: null, model: null, prop: null, propCut: null, propOcc: null, terrOcc: null, deck: null, under: null, vbo: { env: null, wall: null, board: null, decal: null, model: null, prop: null }, vao: { env: null, wall: null, wallZ: null, board: null, decal: null, model: null, prop: null, propCut: null, propOcc: null, terrOcc: null, under: null },
   tex: { ground: null, mask: null, grit: null, terrain: null }, outdoorKey: null, outdoorVerts: 0, groundW: 0, groundH: 0, groundHi: 0, groundRect: true, glFrames: 0, gritReady: false, aniso: null, maskMap: null, maskAt: 0, maskW: 0, maskH: 0, maskData: null, lavaTiles: 0, staticKey: null, staticVerts: 0 };
@@ -1097,13 +1109,13 @@ function layout(gl, prog, vbo, stride, attrs) {
 // Ready to draw with the GPU? Creates the context once (from the host's canvas factory); false without WebGL2.
 export function closeViewGLReady(makeCanvas) {
   GPU_DIAGNOSTICS.attempted=true;
-  if (S.gl) { if (S.gl.isContextLost()) { closeViewGLStats.lost = true; closeViewGLStats.ready = false; closeViewGLStats.failed = true; closeViewGLStats.reason = "context lost"; GPU_DIAGNOSTICS.lastFailure='context-lost';GPU_DIAGNOSTICS.contextLost=true; S.gl = null; return false; } return true; }
+  if (S.gl) { if (S.gl.isContextLost()) { closeViewGLStats.lost = true; closeViewGLStats.ready = false; closeViewGLStats.failed = true; closeViewGLStats.reason = "context lost"; GPU_DIAGNOSTICS.lastFailure='context-lost';GPU_DIAGNOSTICS.lastDetail='none';GPU_DIAGNOSTICS.lastAfter=-1;GPU_DIAGNOSTICS.contextLost=true; S.gl = null; return false; } return true; }
   if (closeViewGLStats.failed) return false;
   try {
     if (typeof WebGL2RenderingContext === "undefined") throw new Error("no WebGL2");
     const c = makeCanvas(); const gl = c?.getContext?.("webgl2", { alpha: false, antialias: true, depth: true, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: "default" });
     if (!(gl instanceof WebGL2RenderingContext)) throw new Error("no WebGL2 context");
-    c.addEventListener?.("webglcontextlost", (e) => { e.preventDefault?.(); closeViewGLStats.lost = true; GPU_DIAGNOSTICS.lastFailure='context-lost';if(S.canvas===c)GPU_DIAGNOSTICS.contextLost=true; });
+    c.addEventListener?.("webglcontextlost", (e) => { e.preventDefault?.(); closeViewGLStats.lost = true; GPU_DIAGNOSTICS.lastFailure='context-lost';GPU_DIAGNOSTICS.lastDetail='none';GPU_DIAGNOSTICS.lastAfter=-1;if(S.canvas===c)GPU_DIAGNOSTICS.contextLost=true; });
     c.addEventListener?.("webglcontextrestored", () => { if(S.canvas===c) resetCloseViewGL(); });
     S.env = compile(gl, ENV_VS, ENV_FS); S.wall = compile(gl, WALL_VS, WALL_FS); S.wallZ = compile(gl, WALL_VS, WALL_DEPTH_FS); S.board = compile(gl, BOARD_VS, BOARD_FS); S.decal = compile(gl, DECAL_VS, DECAL_FS);
     S.model = compile(gl, MODEL_VS, MODEL_FS);
@@ -1135,14 +1147,14 @@ export function closeViewGLReady(makeCanvas) {
     S.outdoorKey = null; S.outdoorVerts = 0; S.terrKey = null; S.terrVerts = 0;
     S.aniso = gl.getExtension("EXT_texture_filter_anisotropic");
     S.canvas = c; S.gl = gl; S.staticKey = null; S.groundW = S.groundH = S.groundHi = 0; S.glFrames = 0; closeViewGLStats.ready = true;GPU_DIAGNOSTICS.contextLost=false; return true;
-  } catch (err) { const message=String(err?.message||err);GPU_DIAGNOSTICS.lastFailure=message==='no WebGL2'?'no-webgl2':message==='no WebGL2 context'?'no-context':'initialization-failed';closeViewGLStats.failed = true; closeViewGLStats.reason = message.slice(0, 400); S.gl = null; return false; }
+  } catch (err) { const message=String(err?.message||err);GPU_DIAGNOSTICS.lastFailure=message==='no WebGL2'?'no-webgl2':message==='no WebGL2 context'?'no-context':'initialization-failed';GPU_DIAGNOSTICS.lastDetail='none';GPU_DIAGNOSTICS.lastAfter=-1;closeViewGLStats.failed = true; closeViewGLStats.reason = message.slice(0, 400); S.gl = null; return false; }
 }
 // Critical resources for a frame that will suppress ordinary floor bodies. Optional uniforms may be
 // optimized out; programs, buffers, vertex arrays and textures may not. This check is deliberately
 // free of GPU commands beyond the existing context-loss check; coarse diagnostic
 // recording does not change admission before the ordinary renderer captures the floor.
 export function closeViewGLFrameReady() {
-  GPU_DIAGNOSTICS.frameFailure='none';
+  GPU_DIAGNOSTICS.frameFailure='none'; GPU_DIAGNOSTICS.frameDetail='none'; GPU_DIAGNOSTICS.frameAt=S.glFrames;
   const gl = S.gl;
   if (!gl || gl.isContextLost?.()) {GPU_DIAGNOSTICS.frameFailure=gl?'context-lost':'frame-unavailable';return false;}
   for (const k of ["env", "wall", "wallZ", "board", "decal", "model"]) if (!S[k]?.p) {GPU_DIAGNOSTICS.frameFailure='frame-resources';return false;}
@@ -1396,11 +1408,11 @@ export function drawSceneGL(ground, U, models = null, hero = null, beasts = null
   // check is not sampled. isContextLost (no round trip) is asked every frame.
   const check = S.glFrames++ < GL_ERROR_CHECK.warm || S.glFrames % GL_ERROR_CHECK.every === 0;
   const error=check&&typeof gl.getError === "function"?(closeViewGLStats.errorChecks++,gl.getError()):undefined;
-  const lost=gl.isContextLost?.();if (lost || (Number.isFinite(error) && error !== gl.NO_ERROR)) {GPU_DIAGNOSTICS.frameFailure=lost?'context-lost':'frame-error';return false;}
+  const lost=gl.isContextLost?.();if (lost || (Number.isFinite(error) && error !== gl.NO_ERROR)) {GPU_DIAGNOSTICS.frameFailure=lost?'context-lost':'frame-error';GPU_DIAGNOSTICS.frameDetail=lost?'context-lost':closeViewGLErrorDetail(gl,error);return false;}
   closeViewGLStats.frames++; closeViewGLStats.drawCalls = calls; closeViewGLStats.walls = S.staticVerts / 6; closeViewGLStats.boards = GLB.nBoard / 6; closeViewGLStats.decals = GLB.nDecal / 6; closeViewGLStats.lights = F.nl;
   return true;
   } catch (err) {
-    GPU_DIAGNOSTICS.frameFailure='frame-error';
+    GPU_DIAGNOSTICS.frameFailure='frame-error'; GPU_DIAGNOSTICS.frameDetail=closeViewExceptionDetail(err);
     closeViewGLStats.reason = String(err?.message || err).slice(0, 400);
     return false;
   }
