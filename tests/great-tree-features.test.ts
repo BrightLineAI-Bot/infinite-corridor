@@ -129,3 +129,13 @@ test('the standard view draws a feature at its deck\'s height, after its row of 
   finally { outdoorTreeDressQuality('balanced'); }
   assert.ok(worst.full < 60000, JSON.stringify(worst));
 });
+
+test('a caldera\'s eruption lands its burning circles on the ground, never on her up on the canopy (SURVEY19 58,27; on the ground it still erupts)', () => {
+  const g = loadAt('SURVEY19', 58, 27), v = g.map.volcano; assert.ok(v, 'a caldera in the section'); const d = roofDeckAt(g.map, 13.5, 14.5, 28.5); assert.ok(d?.canopy && Math.hypot(13 - v.x, 14 - v.y) < 12, 'a canopy deck near it');
+  g.player.x = 13; g.player.y = 13.75; g.setRoofDeck(d); g.player.hp = g.player.maxHp; let t = 5000; const frames = Math.ceil(v.period * 3 * HZ);
+  for (let k = 0; k < frames; k++) { g.enemies = []; g.update(1 / HZ, { state: { x: 0, y: 0 }, consume: () => false, held: () => false }, t += 1000 / HZ); }
+  assert.equal(g.player.hp, g.player.maxHp); assert.ok(!(g.packEffects || []).some((e: any) => e.owner === 'volcano'), 'no bombs at her'); assert.equal(g.standingDeck()?.id, d.id);
+  const h = loadAt('SURVEY19', 58, 27), open = h.map.tiles.find((q: any) => !q.canopy && !q.blocked && !(q.elev > 0) && Math.hypot(q.x - v.x, q.y - v.y) < 8 && Math.hypot(q.x - v.x, q.y - v.y) > 3); h.player.x = open.x; h.player.y = open.y - .25; let u = 5000, bombs = 0;
+  for (let k = 0; k < Math.ceil(v.period * HZ) + 2; k++) { h.enemies = []; h.update(1 / HZ, { state: { x: 0, y: 0 }, consume: () => false, held: () => false }, u += 1000 / HZ); bombs = Math.max(bombs, (h.packEffects || []).filter((e: any) => e.owner === 'volcano').length); }
+  assert.ok(bombs > 0, 'on the ground the caldera still erupts at her');
+});
