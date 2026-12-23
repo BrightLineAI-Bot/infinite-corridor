@@ -16,7 +16,7 @@
 // - While it burns, the strange tree burns down; done, it is a heap of ashes. Touch them and a great tree rises from the ground
 //   (landscape.ts growRiteTree; its platforms climb out of the earth over `rise` s, rubble falling), the same each time you come
 //   back, with a Divine Viscera bloom on its crown (`viscera`, once) and its door to the sky (`skyway`): a skyway to another tree.
-// Save: additive at schema 14 (`save.ascendancy`: { ["rx,ry"]: { tries, done, risen, bloom } }).
+// Save: additive at schema 14 (`save.ascendancy`: { ["rx,ry"]: { tries, done, risen, bloom, tree? } }).
 import { hashSeed } from "./random.ts";
 
 export const ASCENDANCY = {
@@ -36,6 +36,11 @@ export const ASCENDANCY = {
   viscera: 3,
   skyway: 1, // Tim: "you get to climb it and go to the skyway. And get divine viscera": every rite's tree keeps its door to the sky
   rise: 3.5, // s the great tree takes to rise from the ashes
+  // The tree a rite raises (Tim, 2026-12-23: the crown of his rite's tree "doesn't look like the top of a canopy... the branches are
+  // very stick-like"): a rite risen from this release on records `tree` (this number) and grows the broad tree (trees.ts TREES_V22:
+  // a 4 × 4 crown deck, limbs two tiles wide, no hop) where one fits, else the spire as before. A tree risen before keeps no `tree`
+  // and regrows exactly as it always has (generator version 14), whatever this number becomes.
+  treeVersion: 22,
   fallback: ["ashling", "glassMite", "ashenHound", "coilStalker", "rootBrute"],
   maxRecords: 128,
   name: "Strange Tree of the Rite",
@@ -103,6 +108,7 @@ export function ensureAscendancy(save) {
   if (raw && typeof raw === "object" && !Array.isArray(raw)) for (const [k, r] of Object.entries(raw).slice(-ASCENDANCY.maxRecords)) {
     if (!/^-?\d+,-?\d+$/.test(k) || !r || typeof r !== "object") continue;
     out[k] = { ...r, tries: Math.max(0, Math.min(ASCENDANCY.tries, Math.floor(Number(r.tries) || 0))), done: r.done === true, risen: r.risen === true, bloom: r.bloom === true };
+    if (r.tree !== undefined) { const v = Math.floor(Number(r.tree)); if (Number.isFinite(v) && v > 0) out[k].tree = v; else delete out[k].tree; } // the tree generator the rite raised its tree with (absent: version 14)
   }
   if (save) save.ascendancy = out;
   return save;

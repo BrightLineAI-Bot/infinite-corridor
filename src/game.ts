@@ -3524,7 +3524,7 @@ export const JUMP = { base: 520, quickening: 140, arc: .42, sky: 1100, landOnArr
 // dodge goes along one of the four axes (a branch is one tile wide: a diagonal dodge drifted off it), and a sky hop flies
 // straight: while the Wayfarer is in the air over the gap only the stick's larger axis moves it, so a thumb's drift cannot carry
 // it off the line between the twin tips. Aim off an edge and you still go off it.
-export const TREE_FOOTING = { dodgeAxes: 4, straightHop: true, gapBelow: 1, stepLands: true }; // gapBelow: in the air this many levels or more under the launch height counts as over the gap. stepLands (2026-11-11): a jump from a branch up onto the next branch ends there, as a hop does past a gap; the long sky jump (JUMP.sky) carried a held stick on past a turn and off the branch
+export const TREE_FOOTING = { dodgeAxes: 4, straightHop: true, gapBelow: 1, stepLands: true, groundLands: true }; // gapBelow: in the air this many levels or more under the launch height counts as over the gap. stepLands (2026-11-11): a jump from a branch up onto the next branch ends there, as a hop does past a gap; the long sky jump (JUMP.sky) carried a held stick on past a turn and off the branch
 // loadArea's notice when the Wayfarer's position had to be moved onto open ground.
 export const SETTLED_MESSAGE = "The changed Corridor settles you onto the nearest stable ground. Your progress and carried items remain intact.";
 // The keel (Tim, 2026-11-11: "potentially impossible to traverse a tree to get to the top... substantially broken"): a branch is one
@@ -13120,6 +13120,7 @@ export class Game {
   // are spent; the great tree, with its bloom, where it is done.
   placeSapling() {
     if (this.map.objects.some((o) => o.kind === "saplingDais")) return null;
+    if (!this.map.riteObjects) this.map.riteObjects = this.map.objects.map((o) => ({ x: o.x, y: o.y, forest: o.forest, jungle: o.jungle, environmental: o.environmental })); // what stood here as the section loaded (growRiteTree): a tree raised mid-visit never sees a creature's drop or a passing traveller
     const w = mapWidth(this.map, "overworld"), rec = this.save.ascendancy?.[riteKey(this.rx, this.ry)], id = `sapling-dais-${this.rx}-${this.ry}`; let at = null;
     for (let r = 3; r <= 10 && !at; r++) for (let k = 0; k < 16 && !at; k++) { const a = k / 16 * Math.PI * 2 + .5, x = Math.round(16 + Math.cos(a) * r), y = Math.round(16 + Math.sin(a) * r), t = this.map.tiles[y * w + x];
       if (t && !t.blocked && !t.structure && !t.environment && !t.buildingId && !t.canopy && !(t.elev > 0) && !t.landscape?.startsWith?.("sea") && footprintOpen(this.map, w, x, y) && !this.map.objects.some((o) => Math.hypot(o.x - x, o.y - y) < 2)) at = { x, y }; }
@@ -13180,7 +13181,7 @@ export class Game {
   }
   // The tree the rite raised (the same each time), its door to the sky kept only by a share of rites, and the bloom on its crown.
   raiseRiteTree(at) {
-    const tree = growRiteTree(this.map, this.save.seed, this.rx, this.ry), rec = riteRecord(this.save, this.rx, this.ry);
+    const rec = riteRecord(this.save, this.rx, this.ry), tree = growRiteTree(this.map, this.save.seed, this.rx, this.ry, [], Number(rec.tree) || 0, rec.tree ? this.map.riteObjects : null); // rec.tree: ASCENDANCY.treeVersion when it rose (none: as it always grew)
     if (tree && !riteSkyway(this.save.seed, this.rx, this.ry)) this.map.objects = this.map.objects.filter((o) => o.id !== `canopy-gate-${this.rx}-${this.ry}`);
     if (tree) this.placeCanopyDoors(starPlaceAt(this.save, this.rx, this.ry)); // its door, by the section's Starfield placement
     if (rec.bloom || this.map.objects.some((o) => o.kind === "visceraBloom")) return tree;
@@ -13193,7 +13194,7 @@ export class Game {
   // ground over ASCENDANCY.rise s (its platforms climbing level by level, rubble falling) before it can be climbed.
   riseFromAshes(o) {
     const rec = riteRecord(this.save, this.rx, this.ry); if (!rec.done || rec.risen) return { ok: false, message: (this.message = ASCENDANCY.messages.ashes) };
-    rec.risen = true; this.map.objects = this.map.objects.filter((q) => q !== o);
+    rec.risen = true; rec.tree = ASCENDANCY.treeVersion; this.map.objects = this.map.objects.filter((q) => q !== o); // ASCENDANCY.treeVersion: a tree risen from now on is the broad tree where one fits
     const tree = this.raiseRiteTree({ x: o.x, y: o.y }), now = this.lastUpdateNow || 0, w = mapWidth(this.map, "overworld"), p = this.player;
     if (tree) { this.riteTreeLevels();
       const tiles = []; this.map.tiles.forEach((t, i) => { if (t.canopy) { tiles.push([i, t.elev || 0]); t.elev = 0; t.rising = true; } }); // GREAT_CROWN: nobody rides the wood up (landscape.ts canStep)
@@ -14475,6 +14476,13 @@ export class Game {
         if (u && !u.skyPlatform && landed <= this.skyAir - TREE_FOOTING.gapBelow) this.skyHopGap = true;
         else if (this.skyHopGap && u?.skyPlatform && landed >= this.skyAir && landed <= this.skyAir + 1) { this.jumpUntil = now; p.jumping = false; }
         else if (TREE_FOOTING.stepLands && this.map?.canopy && u?.canopy && u.skyPlatform && landed > this.skyAir && landed <= this.skyAir + 1) { this.jumpUntil = now; p.jumping = false; } // TREE_FOOTING.stepLands
+      }
+      // TREE_FOOTING.groundLands (Tim, 2026-12-23: "nothing about climbing this tree is stable"): a jump from the ground up onto a great
+      // tree's first limb ends on it, as a jump from a branch onto the next does. The first limb is one tile wide and is entered from
+      // its side, so a long jump (Quickening ranks: about a second on his journey) carried a held stick across it and down the far side.
+      else if (TREE_FOOTING.groundLands && p.jumping && this.skyAir == null && this.area === "overworld" && this.map?.canopy && !this.droneLift && !this.glide && !this.mechBoosting && Number.isFinite(this.jumpFrom)) {
+        const u = tileUnder(this.map, width, p.x, p.y);
+        if (u?.canopy && u.skyPlatform && u.kind !== "canopyTrunk" && landed > this.jumpFrom && landed <= this.jumpFrom + 1) { this.jumpUntil = now; p.jumping = false; }
       }
       // Stegosaur's Grip: a jump pushed into a wall this frame, and stopped by it, takes hold of it where it is.
       if (!this.wallCling && striderRiding(this.save) && !aboard(this.save)) this.tryRigClimb(x, y, dx, dy, fromX, fromY, now); // riding: the rig climbs it (STRIDER_RIG.wallClimb), in place of the cling

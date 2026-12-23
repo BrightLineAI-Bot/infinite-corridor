@@ -108,7 +108,7 @@ const SAMPLE = 'CLIMB18';
 let sample = null;
 function trees18() {
   if (sample) return sample; sample = [];
-  for (let y = 14; y < 120 && sample.length < 10; y += 1) for (let x = 14; x < 120 && sample.length < 10; x += 1) { if (!wonderAt(SAMPLE, x, y, 'tree')) continue; const { g } = loadAt(SAMPLE, x, y); if (g.map.canopy) sample.push({ x, y, g }); }
+  for (let y = 14; y < 120 && sample.length < 10; y += 1) for (let x = 14; x < 120 && sample.length < 10; x += 1) { if (!wonderAt(SAMPLE, x, y, 'tree')) continue; const { g } = loadAt(SAMPLE, x, y, 37); if (g.map.canopy) sample.push({ x, y, g }); } // ground first seen at landscape 37 (version 21's trees; 38's broad trees: great-tree-broad.test.ts)
   return sample;
 }
 const older = () => [[12, 'CANOPY631', 74, 21], [13, 'CANOPY631', 49, 119], [14, 'CANOPY631', 59, 14]].map(([v, seed, x, y]) => ({ v, seed, x, y, g: loadAt(seed, x, y, v).g }));
@@ -122,7 +122,7 @@ const recordingCtx = () => { // records fills, arcs and gradients by colour with
 };
 
 test('landscape 18: the tree tables, and the drawn scale the generator keeps the trunk strip clear by', () => {
-  assert.equal(LANDSCAPE_VERSION, 37); assert.equal(TREES_V18.version, 18);
+  assert.equal(LANDSCAPE_VERSION, 38); assert.equal(TREES_V18.version, 18);
   assert.equal(TREES_V18.drawnLevel, LIFT_PER_LEVEL * CANOPY_LIFT, 'trees.ts keeps the drawn height of a level without importing the renderer');
   assert.ok(TREES_V18.specs.spire.reach[0] > TREES_V14.compact.reach[0] && TREES_V18.specs.spire.reach[0] >= 4, 'taller spires');
   assert.ok(JUMP.sky / 1000 * SPEED - 2 >= .5, `a sky hop clears one gap tile from anywhere on the launching tile with ${(JUMP.sky / 1000 * SPEED - 2).toFixed(2)} tiles to spare`);
@@ -137,7 +137,7 @@ test('the solver: every sampled version-18 tree is climbed from the ground to it
     assert.equal(r.hurt, 0, `${x},${y}: a climb without a fall`); assert.ok(r.maxGap <= 1, `${x},${y}: hops cross one gap tile`);
     if (r.hops) assert.ok(r.minMarginWorst >= .5, `${x},${y}: worst-start margin ${r.minMarginWorst}`);
     assert.equal(g.map.canopy.version, 21); tops.add(g.map.canopy.top);
-    const again = loadAt(SAMPLE, x, y).g.map.canopy; assert.deepEqual(again, g.map.canopy, 'the same tree each load');
+    const again = loadAt(SAMPLE, x, y, 37).g.map.canopy; assert.deepEqual(again, g.map.canopy, 'the same tree each load');
     for (const t of g.map.tiles) if (t.pad) { const s = at(g.map, t.x, t.y + 1); assert.ok(!(s?.canopy && (s.elev || 0) > t.elev), `${x},${y}: a perch never hangs right behind a higher branch`); }
     for (const o of g.map.objects) if (o.kind === 'tree') assert.ok(!behindGreatTrunk(g.map.canopy, o), `${x},${y}: no wood's tree in the trunk's drawn strip`);
   }
