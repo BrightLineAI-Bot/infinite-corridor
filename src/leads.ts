@@ -25,7 +25,7 @@ import { HORDE_RUMOUR, RELIQUARY, worldWithheld } from "./world-routes.ts"; // P
 import { nearestHorde, hordeLeadLive, pityLead, pityLive, nearestCrater, craterLeadLive, cratersEntered } from "./world-leads.ts"; // Phase 6: the strong lead (G3); 2026-11-30: the nearest crater
 import { CRATER_GATE, robotHeld } from "./crater-gate.ts";
 import { QUEST_IDS, questOpen, boughtRumour, paidRumourView, storyWithheld } from "./quests.ts"; // Phase 7: quests count as leads; Phase 8: a bought rumour
-import { relicLeadLive, RELIC_LEADS } from "./relic-hunter.ts"; import { pairLeadLive } from "./injector-find.ts"; import { nimbusLeadLive } from "./nimbus-find.ts"; import { mindLeadLive } from "./skull-clamp-find.ts"; /* 2026-12-19: the Rampart Staff and the Skull Clamp point to each other */ /* 2026-12-19: the Nimbus's cloud-rest */ // 2026-12-18: the Trephining Blade and the Injector point to each other // 2026-12-09: relic leads (the mercy rule for gear finds)
+import { relicLeadLive, RELIC_LEADS, guideZone, guideFor, leadFocusId } from "./relic-hunter.ts"; import { pairLeadLive } from "./injector-find.ts"; import { nimbusLeadLive } from "./nimbus-find.ts"; import { mindLeadLive } from "./skull-clamp-find.ts"; /* 2026-12-19: the Rampart Staff and the Skull Clamp point to each other */ /* 2026-12-19: the Nimbus's cloud-rest */ // 2026-12-18: the Trephining Blade and the Injector point to each other // 2026-12-09: relic leads (the mercy rule for gear finds)
 import { threadFound } from "./threads.ts"; import { TRAIL_IDS, trailBegun } from "./thread-trails.ts"; // 2026-11-21: the Washing at Sallowby (a rumour, then a quest the compass can follow)
 
 export const LEADS = Object.freeze({
@@ -316,8 +316,12 @@ export function rumourDifficulty(r) {
   if (r?.kind === "wonder") { const kind = Object.keys(WONDERS.kinds).find((k) => WONDERS.kinds[k].atlas === r.name); return RUMOUR_ZONE.difficulty[kind] || 1; }
   return 1;
 }
+// (2026-12-23) A relic lead's zone is the Relic Hunter's own mark at its level (relic-hunter.ts RELIC_GUIDE: none at level 1, about
+// 4 sections round, 2, the section's neighbours, then the section), seeded by the relic and the level so it never jumps about.
+const relicMarked = (save, r) => r?.kind === "relic" && save?.relicHunt?.spider?.owned === true;
 export function rumourZone(save, r) {
   if (!r || !Number.isInteger(r.rx) || !Number.isInteger(r.ry)) return null;
+  if (relicMarked(save, r)) return guideZone(save, leadFocusId(r), r.rx, r.ry);
   const set = RUMOURS[r.kind]?.set;
   if (set && ARCANA_REGIONS.sets[set]) {
     const h = ARCANA_REGIONS.sets[set], a = (ARCANA_REGIONS.headings[arcanaToward(set, saveFrame(save))] * Math.PI) / 180, mid = (h.from + h.to) / 2;
@@ -331,7 +335,7 @@ export function rumourZone(save, r) {
 }
 // The Journal's rumour rows: live rumours, newest first, each with its compass point when it has one (and its hint zone).
 export function rumourLeads(save) {
-  return liveRumours(save).slice().reverse().map((r) => { const zone = rumourZone(save, r); return { id: r.id, title: r.name || RUMOURS[r.kind]?.title || "A rumour", detail: r.text, ...(Number.isInteger(r.rx) ? { at: { rx: r.rx, ry: r.ry } } : {}), ...(zone ? { zone } : {}) }; });
+  return liveRumours(save).slice().reverse().map((r) => { const zone = rumourZone(save, r), hidden = relicMarked(save, r) && !guideFor(save).map; /* (2026-12-23) a level that marks nothing: no place to pin */ return { id: r.id, title: r.name || RUMOURS[r.kind]?.title || "A rumour", detail: r.text, ...(Number.isInteger(r.rx) && !hidden ? { at: { rx: r.rx, ry: r.ry } } : {}), ...(zone ? { zone } : {}) }; });
 }
 
 // ---------------------------------------------------------------- the Journal dot (4.3)

@@ -29,7 +29,7 @@ const NIMBUS_FOCUS = (rx, ry) => ({ id: "find:nimbus:-1", src: "find", field: "n
 //  - a live relic lead (a refreshed one) to a Driver's post brought near her, and the compass pinned on that lead.
 function stale(seed = "SPIDER-TARGET-1") {
   let save: any = freshSave(); save.seed = seed; save = migrateSave(save) || save; save.seed = seed;
-  save.explored = {}; for (let x = 0; x <= 200; x++) save.explored[`${x},0`] = true; save.relicHunt.spider.owned = true; save.relicHunt.spider.out = true; save.level = 30;
+  save.explored = {}; for (let x = 0; x <= 200; x++) save.explored[`${x},0`] = true; save.relicHunt.spider.owned = true; save.relicHunt.spider.out = true; save.level = 30; Object.assign(save.relicHunt.spider, { xp: RELIC_HUNTER.levels[5].xp, level: 6 }); // (2026-12-23) fully grown: its exact route (RELIC_GUIDE); the levels below are tests/spider-levels.test.ts
   regionRecord(save).welcome = "done"; save.relicHunt.leads.at = Object.keys(save.explored).length; // nothing re-homed on its own in these tests unless asked
   const g: any = new Game(save, 0); g.paused = false; save.session.paused = false; g.questNotices = []; g.rx = 200; g.ry = 0;
   assert.ok(rehomeFind(save, "driversWhip", -1, 200, 0)?.moved, "the Driver's post comes near her"); const q = findRecord(save, "driversWhip", -1);
@@ -110,12 +110,17 @@ function picked(seed = "SPIDER-PICK-1") {
 }
 // (2026-12-22 follow-up, Tim: "the compass and the spider can be on two separate things. The compass can be on quests... the spider is
 // for relics") the pick is the spider's; a quest the compass follows keeps the compass.
-test("a pick replaces a stale far lead focus, and leaves a quest's compass where it is", () => {
-  const { g, save, row } = picked(); const fo = save.relicHunt.spider.focus;
+// (2026-12-23, Tim: "if you go into relic hunts and it says hunt... the compass should point to that") was "leaves a quest's compass
+// where it is" (release 1371): Hunt now takes the compass too, and a quest that takes it back is undone by Hunt on the same row, free.
+test("a pick replaces a stale far lead focus, and takes the compass from a quest; Hunt again brings it back, free", () => {
+  const { g, save, row, q } = picked(); const fo = save.relicHunt.spider.focus;
   assert.equal(fo.id, row.id); assert.equal(fo.by, "pick");
-  assert.deepEqual(save.guidance.follow, { kind: "quest", id: "calcine", name: "A quest" }, "the quest keeps the compass"); assert.equal(save.guidance.pin, null);
+  assert.ok(!save.guidance.follow, "the quest gives up the compass"); assert.deepEqual([save.guidance.pin.rx, save.guidance.pin.ry, save.guidance.pin.name], [q.rx, q.ry, RELIC_LEADS.name], "the compass is on the hunt");
   let t = run(g, 1200, 1000); const S = relicRuntime(g); assert.equal(S.target?.id, row.id, "the spider points at the pick at once");
-  assert.equal(liveFocus(g).id, row.id); assert.deepEqual(save.guidance.follow, { kind: "quest", id: "calcine", name: "A quest" }, "and they never fight");
+  assert.equal(liveFocus(g).id, row.id);
+  setCompassChoice(save, { follow: { kind: "quest", id: "calcine", name: "A quest" } }); t = run(g, 1200, t); assert.equal(liveFocus(g).id, row.id, "a quest takes the compass; the spider stays on its hunt");
+  const charges = save.relicHunt.rehome.charges, res = pickRelicHunt(g, row.id); assert.ok(res.ok && res.restored, res.message); assert.equal(save.relicHunt.rehome.charges, charges, "nothing spent");
+  assert.ok(!save.guidance.follow); assert.deepEqual([save.guidance.pin.rx, save.guidance.pin.ry], [q.rx, q.ry]); assert.equal(pickRelicHunt(g, row.id).ok, false, "already on it");
 });
 
 test("with nothing on the compass, a pick sets it", () => {
@@ -160,7 +165,7 @@ test("the bearing points at the picked relic's section during a walk, even with 
 test("a pair's line: the first step taken, the spider goes straight on to the second, with its step on the compass, across a reload", () => {
   const { g, save } = stale("SPIDER-SERIES-PAIR"); save.relicHunt.rehome.charges = 3;
   const bladeRow = relicPickList(g, 1e4).rows.find((r) => r.field === "trephiningBlade"); assert.ok(bladeRow, "the blade's row");
-  save.trephiningBlade.injectorFind = { v: 1, i: 0, rx: g.rx + 3, ry: g.ry + 2, state: "waiting" }; // its partner waits, 3 sections off
+  save.trephiningBlade.injectorFind = { v: 1, i: 0, rx: g.rx + 6, ry: g.ry + 2, state: "waiting" }; // its partner waits, 6 sections off (2026-12-23: was 3; past a level-6 spider's range of 4 sections, so it is not told as "in range" instead)
   assert.equal(relicPickList(g, 1e4).rows.find((r) => r.field === "trephiningBlade").step, "step 1 of 2", "the picker shows the step");
   assert.ok(pickRelicHunt(g, bladeRow.id).ok); let t = run(g, 1000, 1000); assert.equal(save.relicHunt.spider.focus.id, "find:trephiningBlade:-1");
   assert.match(liveRumours(save).find((r) => r.cause === "pick").text, /step 1 of 2/, "the lead says the step");
@@ -177,7 +182,7 @@ test("a pair's line: the first step taken, the spider goes straight on to the se
 // A Driver's post re-homed into a crossing (relic-annex.test.ts's set-up): door, then threshold (or eye wall), lamps, the dais.
 function annexed(seed) {
   let save: any = freshSave(); save.seed = seed; save = migrateSave(save) || save; save.seed = seed;
-  save.explored = {}; for (let x = 0; x <= 200; x++) save.explored[`${x},0`] = true; save.relicHunt.spider.owned = true; save.level = 30; regionRecord(save).welcome = "done";
+  save.explored = {}; for (let x = 0; x <= 200; x++) save.explored[`${x},0`] = true; save.relicHunt.spider.owned = true; save.level = 30; regionRecord(save).welcome = "done"; Object.assign(save.relicHunt.spider, { xp: RELIC_HUNTER.levels[5].xp, level: 6 }); // (2026-12-23) fully grown: its exact route (RELIC_GUIDE); the levels below are tests/spider-levels.test.ts
   const g: any = new Game(save, 0); g.paused = false; save.session.paused = false; g.questNotices = []; g.rx = 200; g.ry = 0; g.loadArea("overworld");
   let n = 0; while (!(hashSeed(`${seed}:${H.key}:annex:driversWhip:${n}`) % 1000 < H.annexShare * 1000)) n++;
   save.relicHunt.rehome.n = n; save.relicHunt.rehome.charges = 3; assert.ok(rehomeFind(save, "driversWhip", -1, 200, 0)?.moved); const q = findRecord(save, "driversWhip", -1); assert.ok(annexHome(q));
@@ -211,7 +216,7 @@ test("an annex's route, step by step in order with the step said, and going on a
 // ---------------------------------------------------------------- tier chains (Tim, 2026-12-22: "if you get one tier in a series, you go on automatically to the next")
 function tiered(seed, top) {
   let save: any = freshSave(); save.seed = seed; save = migrateSave(save) || save; save.seed = seed;
-  save.explored = {}; for (let x = 0; x <= 200; x++) save.explored[`${x},0`] = true; Object.assign(save.relicHunt.spider, { owned: true, out: true }); save.level = 30; regionRecord(save).welcome = "done";
+  save.explored = {}; for (let x = 0; x <= 200; x++) save.explored[`${x},0`] = true; Object.assign(save.relicHunt.spider, { owned: true, out: true }); save.level = 30; regionRecord(save).welcome = "done"; Object.assign(save.relicHunt.spider, { xp: RELIC_HUNTER.levels[5].xp, level: 6 }); // (2026-12-23) fully grown: its exact route (RELIC_GUIDE); the levels below are tests/spider-levels.test.ts
   save.perception.aperture = APERTURE_THRESHOLDS[top - 1]; save.relicHunt.leads.at = Object.keys(save.explored).length;
   const g: any = new Game(save, 0); g.paused = false; save.session.paused = false; g.questNotices = []; g.rx = 200; g.ry = 0; g.loadArea("overworld");
   for (let t = 0; t <= top; t++) assert.equal(findRecord(save, "skyHammer", t)?.state, "waiting", `tier ${t}'s fallen star is chosen`);

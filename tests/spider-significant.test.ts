@@ -91,7 +91,7 @@ test("one focus: a nearer relic does not take it; it changes only when taken, go
   g.relicOffer = { lock: { id: `${g.areaStateId()}|other`, src: "object", area: g.areaStateId(), object: "other", name: "other", cls: "relic" }, name: "other" }; g.huntRelic();
   t = run(g, 1000, t); assert.equal(g.relicHunt.target.name, "other"); assert.equal(sp.focus, undefined, "a hunt takes the place of the focus");
   // a lead told becomes the focus (the triangulation resolves to one relic)
-  sp.lock = null; save.skyHammer.finds = [{ t: 0, i: 0, rx: 4, ry: 0, state: "waiting" }];
+  sp.lock = null; save.skyHammer.finds = [{ t: 0, i: 0, rx: 4, ry: 0, state: "waiting" }]; Object.assign(sp, { xp: RELIC_HUNTER.levels[5].xp, level: 6 }); // (2026-12-23) the find's exact place from level 5 (relic-hunter.ts RELIC_GUIDE; at level 3 a heading)
   const lead = { id: "relic:skyHammer:0", kind: "relic", cause: "tier", field: "skyHammer", t: 0, rx: 4, ry: 0, text: "x", detail: "y", name: "A relic lead" };
   assert.equal(focusLead(g, lead)?.id, "find:skyHammer:0"); assert.equal(sp.focus.name, "a fallen star"); t = run(g, 1200, t);
   assert.equal(g.relicHunt.target.id, "find:skyHammer:0", "a far find, four sections off, is led to"); assert.equal(g.relicHunt.target.x, 4 * 32 + 16);
@@ -166,8 +166,8 @@ test("exact resume: the focus is in the save; a reloaded spider follows the same
 // it brings her to, from a fresh journey, relic after relic, on several seeds. Among them a skin (a Wardrobe cache recorded on new
 // ground) and a passive (the Nimbus, a Lattice passive, its site granted). She swims (the Tidemantle), so the open sea is ground;
 // a walker's journey is checked too: it never leads her to a death, and where the way is over open water it waits at her side.
-function follow(seed, N, { swim = true, extras = false } = {}) {
-  const save: any = freshSave(); save.seed = seed; Object.assign(save.relicHunt.spider, { owned: true, perched: true }); if (swim) (save.capabilities ||= {}).swim = true;
+function follow(seed, N, { swim = true, extras = false, gauge = true } = {}) {
+  const save: any = freshSave(); save.seed = seed; Object.assign(save.relicHunt.spider, { owned: true, perched: true, xp: RELIC_HUNTER.levels[5].xp, level: 6 }); /* (2026-12-23) fully grown: the follower needs the exact route (RELIC_GUIDE); the levels below are tests/spider-levels.test.ts */ if (swim) (save.capabilities ||= {}).swim = true;
   if (extras) {
     const scout: any = new Game(JSON.parse(JSON.stringify(save)), 0); scout.rx = 2; scout.ry = -1; scout.loadArea("overworld", false); // a look at new ground, in a copy: where a cache could stand
     const reach = findReach(scout.map), tile = scout.map.tiles.find((q) => reach[q.y * 32 + q.x] && !q.elev && q.x > 6 && q.y > 6 && q.x < 25 && q.y < 25 && !scout.map.objects.some((o) => Math.round(o.x) === q.x && Math.round(o.y) === q.y));
@@ -179,6 +179,7 @@ function follow(seed, N, { swim = true, extras = false } = {}) {
   const taken = [], out = { taken, deaths: 0, waits: 0 }; let t = 1000, best = Infinity, since = 0, key = "", lx = 0, ly = 0, still = 0, hold = 0, waited = 0, lost = 0;
   for (let f = 0; f < 80000 && taken.length < N; f++) { // (2026-12-22) 40000 before relics were kept in dungeons (80000 since a relic's annex must be walkable from its door: the ways are longer, never blocked): a dungeon's door, threshold, lamps and the walk back out take longer
     t += 50; g.enemies = []; g.player.hp = g.player.maxHp; g.player.invulnerableUntil = t + 1e9; const deaths = save.worldFlags?.deaths || 0;
+    if (!gauge) regionRecord(save).tryAt = Object.keys(save.explored || {}).length; // the triangulation gauge tells no lead (see the walker's test)
     g.update(.05, input, t); if ((save.worldFlags?.deaths || 0) > deaths) { out.deaths++; break; }
     const S = g.relicHunt, p = g.player; input.state.x = 0; input.state.y = 0;
     if (hold > 0) { hold--; continue; }
@@ -212,8 +213,12 @@ test("acceptance: a Wayfarer who only follows the spider reaches relic after rel
 });
 
 test("a walker (no swimming): never led to a death; where the way crosses open water it waits at her side", () => {
-  let got = 0, ends = 0; for (const seed of ["FOLLOW-B", "FOLLOW-C", "FOLLOW-E", "FOLLOW-A"]) { const r = follow(seed, 6, { swim: false }); got += r.taken.length; ends += r.waits; assert.equal(r.deaths, 0, `${seed}: no death`); }
+  let got = 0, ends = 0; for (const seed of ["FOLLOW-B", "FOLLOW-C", "FOLLOW-E", "FOLLOW-A"]) { const r = follow(seed, 6, { swim: false, gauge: false }); got += r.taken.length; ends += r.waits; assert.equal(r.deaths, 0, `${seed}: no death`); }
   assert.ok(got >= 16, `a walker reached ${got} of 24`); // (19 of 24 when written: the rest lie across open water or up cliffs a one-section plan does not see round)
+  // (2026-12-23) The follower needs the exact route, so it runs at level 6 (relic-hunter.ts RELIC_GUIDE). At level 6 the gauge fills
+  // 1.7 times as fast and its leads reach 20 sections (region-leads.ts TRIANGULATION.rank, rings), so a walker meets a lead across
+  // the sea after a relic or two and waits there: 11 of 24, the same on main before this change with the spider set to level 6. The
+  // walk was written with a spider growing from level 1; with the gauge's leads held it reaches 19 of 24, as when written.
 });
 
 test("the triangulation resolves to a unique relic first, at any distance; a stale lead far behind turns to the nearest relic", () => {

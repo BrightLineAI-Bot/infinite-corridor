@@ -212,7 +212,10 @@ export async function askStarCharts(opts = {}, store) {
 // ---------------------------------------------------------------- what a question gets first (no network): the local layer
 // Returns { kind: "memory", text } | { kind: "offer", text } (key and network: the star charts may be consulted) | { kind: "nokey" |
 // "offline", text: "My vision is occluded.", hint }.
-export function firstReply(save, question, { hasKey, online }) {
+// `act` (2026-12-23, the hunt: relic-hunter-run.ts relicTalk, handed in by hunter-watch.ts openTalk): what the spider does itself
+// when asked ("what are you hunting?", "hunt the hermit's shrine"), answered first, from memory.
+export function firstReply(save, question, { hasKey, online, act = null }) {
+  const did = typeof act === "function" ? act(question) : null; if (did?.text) return { kind: "memory", text: did.text, intent: did.intent || "hunt" };
   const local = localAnswer(save, question);
   if (local.ok) return { kind: "memory", text: local.text, intent: local.intent };
   if (!hasKey) return { kind: "nokey", text: LOCAL_VOICE.dark, hint: LOCAL_VOICE.hints.nokey, intent: local.intent };
@@ -309,7 +312,7 @@ export function openHunterChat(ctx, store) {
   const ask = (q) => {
     q = String(q || "").trim().slice(0, HUNTER_CHAT.inputMax); if (!q || busy) return; input.value = "";
     voice.cancel(); say({ who: "you", text: q });
-    const rec = readLink(store), r = firstReply(ctx.save, q, { hasKey: !!rec.key, online: online() });
+    const rec = readLink(store), r = firstReply(ctx.save, q, { hasKey: !!rec.key, online: online(), act: ctx.act });
     if (r.kind === "memory") say({ who: "spider", text: r.text, from: "memory" });
     else if (r.kind === "offer") { say({ who: "spider", text: r.text }); const row = el("div", "hunter-chat-offer enter"); row.append(btn("Consult the star charts", () => consult(q, row))); log.append(row); toFoot(true); }
     else say({ who: "spider", text: r.text, hint: r.hint });
