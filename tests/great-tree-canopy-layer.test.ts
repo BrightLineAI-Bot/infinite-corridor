@@ -1,0 +1,149 @@
+// The great tree's canopy layer (Tim, 2026-12-23: "so they feel like actual habitats, things we can walk on and walk around. The top
+// can be bigger than the base... They're essentially separate levels: a platform and ground that we draw up there. We should change the
+// rules to enable this"). From landscape 39 (trees.ts TREES_V23) a great tree carries walkable cells at their own heights over the
+// ground (map.canopyDecks): a crown deck far wider than the trunk and winding walkways. The game stands on them as on a roof deck
+// (roof-decks.ts roofDeckIndex), walked onto from wood at their height (game.ts CANOPY_LAYER). A rite's tree risen before can be woken
+// at its roots, once (ascendancy.ts ASCENDANCY.wake).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { freshSave, migrateSave } from '../src/types.ts';
+import { Game, CANOPY_LAYER, FALL } from '../src/game.ts';
+import { LANDSCAPE_VERSION, fallDamage } from '../src/landscape.ts';
+import { TREES_V23 } from '../src/trees.ts';
+import { wonderAt } from '../src/wonders.ts';
+import { roofDeckIndex, roofDeckAt } from '../src/roof-decks.ts';
+import { ASCENDANCY, saplingHere } from '../src/ascendancy.ts';
+import { outdoorRelief, outdoorRoofZ, outdoorMesh, outdoorSky, outdoorTreeDressQuality, greatTreeDressBound, GREAT_TREE_DRESS, OUTDOOR, OUTDOOR_FLOATS } from '../src/close-view-outdoor.ts';
+
+const W = 32, HZ = 30, K = OUTDOOR.terrain.canopyLevel;
+const loadAt = (seed: string, x: number, y: number, pin = 0) => { const s: any = freshSave(); s.seed = seed; s.maxHp = 400; if (pin) s.atlas = { [`${x},${y}`]: { landscapeVersion: pin } }; const g: any = new Game(s, 0); g.rx = x; g.ry = y; g.loadArea('overworld', false); g.enemies = []; g.map.enemySpawns = []; g.player.hp = g.player.maxHp = g.save.maxHp; return g; };
+const fp = (m: any) => createHash('sha256').update(JSON.stringify([m.canopy, m.canopyDecks || null, m.tiles.filter((t: any) => t.canopy).map((t: any) => [t.x, t.y, t.kind, t.elev, t.slope, t.leaves, t.pad])])).digest('hex').slice(0, 16);
+const idle = { state: { x: 0, y: 0 }, consume: () => false, held: () => false };
+const drive = (g: any, t0 = 5000) => { let t = t0; return { go(sx: number, sy: number, n = 1, jump = false) { for (let i = 0; i < n; i++) { let j = jump && i === 0; g.enemies = []; g.update(1 / HZ, { state: { x: sx, y: sy }, consume: (k: string) => k === 'jump' && j ? (j = false, true) : false, held: () => false }, t += 1000 / HZ); } }, now: () => t }; };
+let sample: any[] | null = null;
+const trees = () => { if (sample) return sample; sample = [];
+  for (const seed of ['CLIMB18', 'SURVEY19', 'GROVE-3']) { let n = 0; for (let y = 14; y < 120 && n < 3; y++) for (let x = 14; x < 120 && n < 3; x++) { if (!wonderAt(seed, x, y, 'tree')) continue; const g = loadAt(seed, x, y); if (!g.map.canopyDecks?.length) continue; n++; sample.push({ seed, x, y }); } }
+  return sample; };
+// a deck cell beside the crown at the crown's level, and the direction from the crown onto it
+function crownEdge(g: any) {
+  const m = g.map, c = m.canopy, X = roofDeckIndex(m);
+  for (const d of X.decks) if (d.canopy && d.level === c.top) for (const i of d.cells) { const x = i % W, y = Math.floor(i / W);
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const t = m.tiles[(y - dy) * W + x - dx]; if (t?.kind === 'canopyTrunk' && t.elev === c.top) return { x, y, dx, dy, deck: d }; } }
+  return null;
+}
+
+test('the tables, and the layer: a crown deck far wider than the trunk, over open ground, every cell reached from the crown a level at a time', () => {
+  assert.equal(LANDSCAPE_VERSION, 39); assert.equal(TREES_V23.since, 39); assert.equal(TREES_V23.version, 23); assert.equal(CANOPY_LAYER.step, 1); assert.equal(ASCENDANCY.treeVersion, 23); assert.equal(ASCENDANCY.wake.version, 23);
+  const S = trees(); assert.ok(S.length >= 6, `${S.length} trees`);
+  for (const { seed, x, y } of S) {
+    const g = loadAt(seed, x, y), m = g.map, c = m.canopy, cells = m.canopyDecks.flatMap((d: any) => d.cells);
+    assert.equal(c.version, 23); assert.ok(cells.length >= 40 && cells.length <= TREES_V23.max, `${seed} ${x},${y}: ${cells.length} cells`);
+    const xs = cells.map((i: number) => i % W), ys = cells.map((i: number) => Math.floor(i / W)); assert.ok(Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) + 1 >= 9, 'at least 9 tiles across');
+    for (const i of cells) { const t = m.tiles[i]; assert.ok(!t.blocked && t.kind !== 'canopyTrunk', 'over open ground or low wood'); assert.ok(!(t.elev > c.top - TREES_V23.deck.headroom), 'the climb keeps its air'); }
+    assert.ok(cells.filter((i: number) => !m.tiles[i].canopy && !(m.tiles[i].elev > 0)).length >= 20, 'most of it overhangs the ground, which is left as it was');
+    const X = roofDeckIndex(m); assert.equal(X.decks.filter((d: any) => d.canopy).length, m.canopyDecks.length, 'the game reads every deck');
+    assert.equal(fp(m), fp(loadAt(seed, x, y).map), 'the same layer each load');
+  }
+});
+
+test('standable at its height in both views: walking off the crown onto an overhang, up and along, with no fall', () => {
+  for (const { seed, x, y } of trees().slice(0, 5)) {
+    const g = loadAt(seed, x, y), c = g.map.canopy, e = crownEdge(g); assert.ok(e, `${seed} ${x},${y}: a deck cell beside the crown`);
+    g.player.x = e.x - e.dx; g.player.y = e.y - e.dy - .25; const d = drive(g); d.go(0, 0, 3);
+    assert.equal(g.map.tiles[Math.floor(g.player.y + .75) * W + Math.floor(g.player.x + .5)].kind, 'canopyTrunk', 'on the crown');
+    for (let i = 0; i < HZ && !g.standingDeck(); i++) d.go(e.dx, e.dy);
+    const on = g.standingDeck(); assert.ok(on, `${seed} ${x},${y}: on the canopy`); assert.equal(on.level, c.top); assert.equal(g.fall, null); assert.equal(g.player.hp, g.save.maxHp);
+    assert.equal(g.playerLevel(), c.top, 'its level is the Wayfarer\'s (reach, falls, the crown\'s separation)');
+    const under = g.map.tiles[Math.floor(g.player.y + .75) * W + Math.floor(g.player.x + .5)]; assert.ok(!under.canopy || under.elev < c.top - 3, 'over the ground, or wood far below');
+    const deck = roofDeckAt(g.map, g.player.x + .5, g.player.y + .75); assert.ok(deck?.canopy);
+    assert.equal(outdoorRoofZ(deck, g.player.x + .5, g.player.y + .75, outdoorRelief(g.map)), c.top * K, 'Close View stands the feet at its level, at the tree\'s scale');
+    d.go(e.dx, e.dy, 6); assert.ok(g.standingDeck() || g.fall || g.map.tiles[Math.floor(g.player.y + .75) * W + Math.floor(g.player.x + .5)].canopy, 'on along it, or off its edge');
+  }
+});
+
+test('off the edge: a fall from its height by the fall rules; Jump in it opens the glider over a great tree', () => {
+  const { seed, x, y } = trees()[0], g = loadAt(seed, x, y), c = g.map.canopy, X = roofDeckIndex(g.map), lv = new Map<number, number>(); for (const dk of X.decks) if (dk.canopy) for (const i of dk.cells) lv.set(i, dk.level);
+  // a cell at the crown's level with open ground (no cell, no wood) on one side
+  let edge: any = null; for (const [i, L] of lv) { if (L !== c.top) continue; const cx = i % W, cy = Math.floor(i / W); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const j = (cy + dy) * W + cx + dx, t = g.map.tiles[j]; if (t && !lv.has(j) && !t.canopy && !t.blocked && !(t.elev > 0) && !lv.has((cy + 2 * dy) * W + cx + 2 * dx)) { edge = { cx, cy, dx, dy }; break; } } if (edge) break; }
+  assert.ok(edge, 'an open edge'); const dk = X.decks.find((q: any) => q.cells.includes(edge.cy * W + edge.cx));
+  g.player.x = edge.cx; g.player.y = edge.cy - .25; g.setRoofDeck(dk); const d = drive(g), d0 = g.save.worldFlags.deaths || 0; d.go(0, 0, 2); assert.ok(g.standingDeck(), 'stood on it');
+  let fell = false; for (let i = 0; i < HZ * 2 && !g.fall && !g.glide; i++) d.go(edge.dx, edge.dy); fell = !!(g.fall || g.glide); assert.ok(fell, 'a fall begins');
+  const from = g.fall ? g.fall.from : g.glide?.z; assert.ok(from >= c.top - .01, `from the deck's height (${from})`);
+  for (let i = 0; i < HZ * 12 && (g.fall || (g.glide && !g.glide.open)) && (g.save.worldFlags.deaths || 0) === d0; i++) d.go(0, 0);
+  assert.equal((g.save.worldFlags.deaths || 0) - d0, fallDamage(c.top, 100) >= 100 ? 1 : 0, 'the fall table: from that high it kills');
+});
+
+test('exact resume while standing on an overhang', () => {
+  const { seed, x, y } = trees()[1], g = loadAt(seed, x, y), e = crownEdge(g); g.player.x = e.x - e.dx; g.player.y = e.y - e.dy - .25; const d = drive(g); d.go(0, 0, 2);
+  for (let i = 0; i < HZ && !g.standingDeck(); i++) d.go(e.dx, e.dy); d.go(e.dx, e.dy, 4); const on = g.standingDeck(); assert.ok(on);
+  const snap = JSON.parse(JSON.stringify(g.exportSnapshot(d.now()))); assert.deepEqual(snap.session.playerRuntime.roofDeck, { id: on.id, level: on.level });
+  const r: any = new Game(migrateSave(snap), 20000); r.enemies = [];
+  assert.deepEqual(r.standingDeck(), g.standingDeck()); assert.deepEqual([r.player.x, r.player.y], [g.player.x, g.player.y]);
+  let t = 20000; for (let i = 0; i < 4; i++) { r.enemies = []; r.update(1 / HZ, idle, t += 1000 / HZ); } assert.ok(r.standingDeck(), 'still up there'); assert.equal(r.fall, null); assert.equal(r.player.hp, g.player.hp);
+});
+
+test('the whole climb from the ground onto the deck, on foot, without Rift Step', () => {
+  // the climb harness of great-tree-broad.test.ts, inline: up the limbs to the crown (no hop on a broad tree), then out onto the deck
+  for (const { seed, x, y } of trees().slice(0, 4)) {
+    const g = loadAt(seed, x, y), c = g.map.canopy, m = g.map, N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    if (c.form !== 'broad') continue; // a broad tree is walked all the way (a spire's hops: great-tree-keel.test.ts)
+    // distances to the crown over the wood, a level a step (and the one jump from the ground onto the first limb)
+    const dist = new Map<any, number>(), q: any[] = []; for (const t of m.tiles) if (t.kind === 'canopyTrunk' && t.elev === c.top) { dist.set(t, 0); q.push(t); }
+    for (let i = 0; i < q.length; i++) { const a = q[i]; for (const [dx, dy] of N4) { const b = m.tiles[(a.y + dy) * W + a.x + dx]; if (!b || dist.has(b) || b.blocked || Math.abs((b.elev || 0) - (a.elev || 0)) > 1 || (!b.canopy && !(a.canopy && a.elev === 1))) continue; dist.set(b, dist.get(a) + 1); q.push(b); } }
+    const tileNow = () => m.tiles[Math.floor(g.player.y + .75) * W + Math.floor(g.player.x + .5)];
+    const ground = m.tiles.filter((t: any) => !t.canopy && dist.has(t)).sort((a: any, b: any) => dist.get(a) - dist.get(b))[0]; assert.ok(ground, 'ground beside the first limb');
+    g.player.x = ground.x; g.player.y = ground.y - .25; const d = drive(g); d.go(0, 0, 2);
+    let guard = 0, jumped = 0;
+    while (guard++ < 200) { const u = tileNow(); if (u.kind === 'canopyTrunk' && u.elev === c.top) break;
+      const next = N4.map(([dx, dy]) => m.tiles[(u.y + dy) * W + u.x + dx]).filter((t: any) => t && dist.has(t) && Math.abs((t.elev || 0) - (u.elev || 0)) <= 1 && dist.get(t) < (dist.get(u) ?? Infinity)).sort((a: any, b: any) => dist.get(a) - dist.get(b))[0];
+      assert.ok(next, `${seed} ${x},${y}: a way on from ${u.x},${u.y}`); const sx = Math.sign(next.x - u.x), sy = Math.sign(next.y - u.y), jump = !u.canopy;
+      if (jump) jumped++; d.go(sx, sy, 1, jump); for (let i = 0; i < 40 && tileNow() === u; i++) d.go(sx, sy);
+      assert.ok(!g.fall && g.player.hp === g.save.maxHp, `${seed} ${x},${y}: no fall on the way (at ${u.x},${u.y}@${u.elev})`); }
+    assert.equal(tileNow().kind, 'canopyTrunk', `${seed} ${x},${y}: on the crown`); assert.ok(jumped <= 1, 'one jump, onto the first limb');
+    const e = crownEdge(g), cx = e.x - e.dx, cy = e.y - e.dy; // across the crown to the tile beside the deck cell (the crown is a square: straight lines), then out
+    for (let i = 0; i < HZ * 4 && (Math.abs(g.player.x - cx) > .1 || Math.abs(g.player.y + .25 - cy) > .1); i++) { const ex = cx - g.player.x, ey = cy - .25 - g.player.y, l = Math.hypot(ex, ey); d.go(ex / Math.max(l, .4) * Math.min(1, l * 2), ey / Math.max(l, .4) * Math.min(1, l * 2)); }
+    for (let i = 0; i < HZ * 2 && !g.standingDeck(); i++) d.go(e.dx, e.dy);
+    assert.ok(roofDeckIndex(g.map).byId.get(g.standingDeck()?.id)?.canopy, `${seed} ${x},${y}: out on the canopy`); assert.equal(g.player.hp, g.save.maxHp);
+  }
+});
+
+// The Rite's tree: a record risen before the layer is woken at its roots, once, never mid-fight, the Wayfarer set on open ground.
+const riteSpot = (() => { let spot: any = null; return () => { for (let x = 4; x < 80 && !spot; x++) for (let y = -30; y < 30 && !spot; y++) if (saplingHere('RITE1', x, y)) { const g = loadAt('RITE1', x, y); if (g.map.objects.some((q: any) => q.kind === 'saplingDais')) spot = [x, y]; } return spot; }; })();
+test('waking a rite\'s crown: offered at the roots of a tree risen before, asked first, once, never mid-fight; older trees untouched until then', () => {
+  const [x, y] = riteSpot(), make = (rec: any) => { const s: any = freshSave(); s.seed = 'RITE1'; s.ascendancy = { [`${x},${y}`]: rec }; const g: any = new Game(migrateSave(s), 0); g.rx = x; g.ry = y; g.loadArea('overworld', false); g.enemies = []; return g; };
+  const old = make({ tries: 1, done: true, risen: true, bloom: false }); assert.equal(fp({ ...old.map, canopyDecks: undefined }).length, 16); assert.equal(old.map.canopy.version, 14); assert.ok(!old.map.canopyDecks, 'no layer until woken');
+  const roots = old.map.objects.find((o: any) => o.kind === 'crownRoots'); assert.ok(roots, 'the roots by the trunk'); assert.deepEqual(roots.actions, ['wake']); assert.equal(roots.actionLabels.wake, ASCENDANCY.wake.label);
+  const before = fp(old.map);
+  // Act first asks; a creature on the hunt nearby refuses it
+  old.player.x = roots.x; old.player.y = roots.y; const ask = old.interact(undefined, roots.id); assert.equal(ask.message, ASCENDANCY.wake.ask); assert.equal(old.interactionRequested, roots.id); assert.equal(fp(old.map), before, 'asking changes nothing');
+  old.enemies = [{ id: 'hunter', kind: 'ashling', x: roots.x + 2, y: roots.y, hp: 10, maxHp: 10, aggro: true }];
+  assert.equal(old.interact('wake', roots.id).ok, false); assert.equal(old.message, ASCENDANCY.wake.busy); assert.equal(old.save.ascendancy[`${x},${y}`].tree, undefined);
+  old.enemies = [];
+  const r = old.interact('wake', roots.id); assert.ok(r.ok, r.message); const rec = old.save.ascendancy[`${x},${y}`];
+  assert.equal(rec.tree, ASCENDANCY.wake.version); assert.equal(rec.woken, true); assert.equal(old.map.canopy.version, 23); assert.ok(old.map.canopyDecks?.length, 'the canopy layer');
+  const w = 32, u = old.map.tiles[Math.floor(old.player.y + .75) * w + Math.floor(old.player.x + .5)]; assert.ok(!u.canopy && !u.blocked && !(u.elev > 0), 'set on open ground'); assert.ok(old.player.hp > 0);
+  assert.ok(!old.map.objects.some((o: any) => o.kind === 'crownRoots'), 'once: the roots are quiet now');
+  const again = make({ ...rec }); assert.equal(fp(again.map), fp(old.map), 'the woken tree on every load'); assert.ok(!again.map.objects.some((o: any) => o.kind === 'crownRoots'));
+  assert.deepEqual(migrateSave(JSON.parse(JSON.stringify(old.save))).ascendancy[`${x},${y}`], rec, 'additive at schema 14');
+});
+
+test('older ground keeps its trees byte for byte (fingerprints from main r1382 and landscape 38)', () => {
+  for (const [seed, x, y, v, form, hash] of [['CLIMB18', 70, 14, 37, 'spire', '3d863ebcf9a3cd04'], ['CLIMB18', 77, 14, 37, 'spire', 'a9bea66a19988b46'], ['SURVEY19', 184, 16, 18, 'spire', 'e274d7ec33e901aa']] as const) {
+    const m = loadAt(seed, x, y, v).map; assert.equal(m.canopy?.form || null, form); assert.ok(!m.canopyDecks, 'no layer'); assert.equal(createHash('sha256').update(JSON.stringify([m.canopy, m.tiles.filter((t: any) => t.canopy).map((t: any) => [t.x, t.y, t.kind, t.elev, t.slope, t.leaves, t.pad, t.walk, t.bridge])])).digest('hex').slice(0, 16), hash); }
+  const v38 = loadAt('SURVEY19', 184, 16, 38).map, v39 = loadAt('SURVEY19', 184, 16).map; assert.equal(v38.canopy.version, 22); assert.ok(!v38.canopyDecks);
+  assert.deepEqual(v39.tiles.filter((t: any) => t.canopy).map((t: any) => [t.x, t.y, t.elev]), v38.tiles.filter((t: any) => t.canopy).map((t: any) => [t.x, t.y, t.elev]), 'the layer adds cells, and never moves the tree');
+});
+
+test('budgets: cells, and the drawing by tier, built once', () => {
+  const { seed, x, y } = trees()[0], m = loadAt(seed, x, y).map, R = outdoorRelief(m), counts: any = {};
+  try { for (const q of ['low', 'balanced', 'full']) { outdoorTreeDressQuality(q); const a = outdoorMesh(m, outdoorSky(m), R); counts[q] = a.dressing;
+      assert.ok(a.dressing <= greatTreeDressBound(m), `${q}: ${a.dressing} ≤ ${greatTreeDressBound(m)}`); for (let i = 0; i < a.verts * OUTDOOR_FLOATS; i++) assert.ok(Number.isFinite(a.data[i]));
+      // the deck's walked top: an upward quad at its level over every cell
+      const lv = new Map<number, number>(); for (const d of m.canopyDecks) for (const i of d.cells) lv.set(i, d.level); let tops = 0;
+      for (let v = 0; v < a.verts; v++) { const o = v * OUTDOOR_FLOATS; if (a.data[o + 5] < .99) continue; const X = a.data[o], Y = a.data[o + 1], Z = a.data[o + 2], i = Math.floor(Y - 1e-4) * W + Math.floor(X - 1e-4); if (lv.has(i) && Math.abs(Z - lv.get(i) * K) < 1e-4) tops++; }
+      assert.ok(tops >= lv.size * 3, `${q}: the deck's tops at its level (${tops})`); } }
+  finally { outdoorTreeDressQuality('balanced'); }
+  assert.ok(counts.low < counts.full, JSON.stringify(counts)); assert.ok(GREAT_TREE_DRESS.layer.maxVerts.low < GREAT_TREE_DRESS.layer.maxVerts.full);
+  assert.ok(m.canopyDecks.flatMap((d: any) => d.cells).length <= TREES_V23.max);
+});

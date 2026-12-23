@@ -230,6 +230,7 @@ useRoof({ roofAt: pentagonRoofAt, roofSpots: pentagonRoofSpots }); // release 75
 import { THE_DEEP, DEEP_FLOOR_GEN, deepFloorGen, ensureTheDeep, deepIdFor, isDeepId, deepShaft, shaftHere, startFloors, floorPlan, floorScale, floorAffixShare, guardianAffixes, lootBonus, floorSpecial, deepSpecialRow, lairScale, DEEP_SPECIALS } from "./the-deep.ts";
 import { DEEP_ANNEX, annexRecord, annexFloorId, annexThird, annexScale, annexExit } from "./deep-annex.ts";
 import { trackSeason, noteSeasonDiscovery } from "./seasons.ts";
+import { mendCanopyLayer } from "./trees.ts";
 import { growRiteTree, riteTreeFits, COHERENCE, bridgeLanes, cohereSection, joinToLand, joinsCore, coherenceCore, creatureSpot, creatureRegions, settleSpawns, slideCarry, tickRockslides } from "./landscape.ts";
 import { GREAT_MUSHROOMS } from "./great-mushrooms.ts";
 import { sideWalled, interiorTerrain, interiorSurfaceLevel, interiorSurfaceHeight, LIFT_PER_LEVEL, applyLandscape, applyDream, DREAM_VERSION, sectionRegion, regionName, REGIONS, farSleepSection, biomeFor, openSeaSection, canStep, LANDSCAPE_VERSION, DEEP_WATER, LETHAL_KINDS, elevationAt, fallDamage, tileUnder, nearestReturnable, canReturnTo, safeVoidScarTransition, liftAt, tileLiftScale, mendCanopy, HOT_SPRINGS, springMend, reachableFromPlaza, reachableFrom, crownBarred } from "./landscape.ts";
@@ -3524,6 +3525,10 @@ export const JUMP = { base: 520, quickening: 140, arc: .42, sky: 1100, landOnArr
 // dodge goes along one of the four axes (a branch is one tile wide: a diagonal dodge drifted off it), and a sky hop flies
 // straight: while the Wayfarer is in the air over the gap only the stick's larger axis moves it, so a thumb's drift cannot carry
 // it off the line between the twin tips. Aim off an edge and you still go off it.
+// The great tree's canopy layer (trees.ts TREES_V23; roof-decks.ts reads its decks): its decks are roof decks to every rule (falls,
+// jumps, the edge, exact resume), but walked onto from wood (the crown, a limb) or the next deck within `step` levels, up or down,
+// without a jump: they are the tree's own ground up there. Never from the ground under them.
+export const CANOPY_LAYER = Object.freeze({ step: 1 });
 export const TREE_FOOTING = { dodgeAxes: 4, straightHop: true, gapBelow: 1, stepLands: true, groundLands: true }; // gapBelow: in the air this many levels or more under the launch height counts as over the gap. stepLands (2026-11-11): a jump from a branch up onto the next branch ends there, as a hop does past a gap; the long sky jump (JUMP.sky) carried a held stick on past a turn and off the branch
 // loadArea's notice when the Wayfarer's position had to be moved onto open ground.
 export const SETTLED_MESSAGE = "The changed Corridor settles you onto the nearest stable ground. Your progress and carried items remain intact.";
@@ -4565,6 +4570,7 @@ export class Game {
       const top = this.map.canopy.top, gate = this.map.objects.find((o) => o.kind === "canopyGate"), c = this.map.canopy, crown = this.map.tiles.filter((t) => t.kind === "canopyTrunk" && t.elev === top && !(gate && t.x === gate.x && t.y === gate.y) && (!(c.size > 0) || (t.x >= c.x0 && t.x < c.x0 + c.size && t.y >= c.y0 && t.y < c.y0 + c.size))); // the door tree's own crown (a canopy grove's other crowns may stand as high)
       const t = crown.sort((a, b) => (a.y - b.y) || (a.x - b.x))[0]; if (t) this.map.objects.push({ id: `crown-rest-${this.rx}-${this.ry}`, kind: "crownRest", name: "Crown Rest", x: t.x, y: t.y, state: "open", actions: [] });
     }
+    if (area === "overworld") mendCanopyLayer(this.map); // TREES_V23: the canopy layer kept off whatever was laid under it after the tree
     if (area === "overworld") this.riteTreeLevels(); // GREAT_CROWN.levels: a rite's tree on flat ground keeps its heights (after every generation step)
     if (area === 'dungeon' && this.map.skyland) for (const e of this.enemies) this.scaleSkyFoe(e); // release 571
     if (area === 'dungeon' && this.map.skyland) { const id = this.areaId(), h = dungeonHistory(this.save, id); if (h.resolved && (isDivineRun(id) || this.map.skyIsles || (h.annexNext && isDivineRun(h.annexNext)))) this.raiseVisceraAltar(); } // 2026-11-30: a reload by the way out finds its dais again
@@ -5602,13 +5608,14 @@ export class Game {
   // One frame's footing after the move (game.update): the deck the Wayfarer stands on now, or null for the ground. On a roof they
   // stay on it (or on a neighbour no higher); off it they fall from its height. A jump holding its height lands on a roof at the
   // end, or at once on a roof one level up (its arrival); a lower jump never does. `wasOn`: they began the frame on a roof.
-  settleRoofDeck(p, now, wasOn) {
+  settleRoofDeck(p, now, wasOn, walkFrom = NaN) { // walkFrom: the level stood on before this frame's step (a great tree's canopy layer is walked onto from wood at its height)
     if (!this.decksApply() || p.hp <= 0) { if (!p.jumping) this.setRoofDeck(null); return null; }
     const d = roofDeckAt(this.map, p.x + .5, p.y + .75);
     if (d && p.jumping && this.skyAir != null && !this.droneLift && !this.mechBoosting && d.level > this.skyAir + 1e-6 && d.level <= this.skyAir + 1 + 1e-6) { this.jumpUntil = now; p.jumping = false; this.deckHop = true; } // onto a roof one level up: on it
     if (p.jumping) return null;
     const from = wasOn ? this.roofDeck?.level ?? null : this.skyAir, reach = from == null ? null : from + (wasOn ? 0 : 1);
-    const on = d && reach != null && d.level <= reach + 1e-6 ? d : reach != null ? this.deckEdgeHold(p.x, p.y, reach) : null; // the edge: still over its walls
+    const canopyWalk = d?.canopy && !this.droneLift && !this.glide && (wasOn ? Math.abs(d.level - (this.roofDeck?.level ?? NaN)) <= CANOPY_LAYER.step + 1e-6 : from == null && Number.isFinite(walkFrom) && Math.abs(d.level - walkFrom) <= CANOPY_LAYER.step + 1e-6); // CANOPY_LAYER: on from wood (or the next deck) within a level, up or down
+    const on = canopyWalk ? d : d && reach != null && d.level <= reach + 1e-6 ? d : reach != null ? this.deckEdgeHold(p.x, p.y, reach) : null; // the edge: still over its walls
     this.setRoofDeck(on); return on;
   }
   // Solid props (926 bug 5): the height of the Wayfarer's feet for PROP_SOLIDS, in a jump its held height (skyAir). Not a number
@@ -7128,6 +7135,7 @@ export class Game {
     if (o.kind === "saplingDais") return this.beginRite(o); // the Rite of Ascendancy
     if (o.kind === "visceraBloom") return this.gatherBloom(o);
     if (o.kind === "riteAshes") return this.riseFromAshes(o);
+    if (o.kind === "crownRoots") { if (action !== "wake") { this.interactionRequested = o.id; return { ok: true, message: (this.message = ASCENDANCY.wake.ask) }; } return this.wakeRiteCrown(o); } // ASCENDANCY.wake: Act asks, then the choice wakes it
     if (o.kind === "annexStair") return this.descendAnnex(o); // release 675
     if (o.kind === "buildingStair") return this.takeBuildingStair(o); // great buildings
     if (o.kind === "pentShortcut") return this.pentagonShortcut(o); // the Pentagon's shortcut links (v6)
@@ -13181,10 +13189,31 @@ export class Game {
     this.message = ASCENDANCY.messages.done; this.sync(); return R;
   }
   // The tree the rite raised (the same each time), its door to the sky kept only by a share of rites, and the bloom on its crown.
+  // ASCENDANCY.wake: the roots by the trunk's foot of a rite's tree risen before its canopy layer (none once woken, or on a new tree).
+  placeCrownRoots(tree) {
+    const rec = this.save.ascendancy?.[riteKey(this.rx, this.ry)], W = ASCENDANCY.wake; if (!tree || !rec?.risen || (Number(rec.tree) || 0) >= W.version || this.map.objects.some((o) => o.kind === "crownRoots")) return null;
+    const w = mapWidth(this.map, "overworld"), c = this.map.canopy, near = (t) => Math.max(c.x0 - t.x, t.x - (c.x0 + c.size - 1), c.y0 - t.y, t.y - (c.y0 + c.size - 1));
+    const t = this.map.tiles.filter((q) => !q.canopy && !q.blocked && !(q.elev > 0) && near(q) >= 1 && near(q) <= 3 && footprintOpen(this.map, w, q.x, q.y) && !this.map.objects.some((o) => Math.hypot(o.x - q.x, o.y - q.y) < 1.2)).sort((a, b) => near(a) - near(b) || a.y - b.y || a.x - b.x)[0];
+    if (!t) return null; const o = { id: `crown-roots-${this.rx}-${this.ry}`, kind: "crownRoots", name: W.name, x: t.x, y: t.y, state: "asleep", actions: ["wake"], actionLabels: { wake: W.label }, lore: W.lore, landmark: true };
+    this.map.objects.push(o); return o;
+  }
+  wakeRiteCrown(o) {
+    const W = ASCENDANCY.wake, rec = riteRecord(this.save, this.rx, this.ry), p = this.player;
+    if (!rec.risen || (Number(rec.tree) || 0) >= W.version) return { ok: false, message: (this.message = W.done) };
+    if (this.rite || this.fall || this.glide || this.enemies.some((e) => !e.dead && (e.aggro || e.riteFoe) && !e.ambient && Math.hypot(e.x - p.x, e.y - p.y) < W.calm)) return { ok: false, message: (this.message = W.busy) };
+    rec.tree = W.version; rec.woken = true; this.setRoofDeck(null);
+    const x = p.x, y = p.y; this.loadArea("overworld", false); // the section again, its tree grown at the new version (growRiteTree: rec.tree)
+    const w = mapWidth(this.map, "overworld"); p.x = x; p.y = y;
+    if (this.map.tiles[Math.floor(p.y + .6) * w + Math.floor(p.x + .4)]?.canopy || this.overRisingWood(p.x, p.y) || !footprintOpen(this.map, w, p.x, p.y)) { let best = null; for (const t of this.map.tiles) { if (t.canopy || t.blocked || (t.elev || 0) > 0 || !footprintOpen(this.map, w, t.x, t.y)) continue; const d = Math.hypot(t.x - p.x, t.y - p.y); if (!best || d < best.d) best = { x: t.x, y: t.y, d }; } if (best) { p.x = best.x; p.y = best.y; } } // set on open ground
+    const now = this.lastUpdateNow || 0; (this.effects ||= []).push({ id: `rite-flash-${now}`, kind: "riteFlash", x: p.x, y: p.y, life: 1.1, maxLife: 1.1, damage: 0, radius: 0, pulse: 99, untilPulse: 99 }); this.cameraShake = Math.max(this.cameraShake || 0, .6);
+    journalOnce(this.save, `rite-woken:${riteKey(this.rx, this.ry)}`, W.woken, "The Rite of Ascendancy");
+    this.message = W.woken; this.sync(); return { ok: true, message: this.message };
+  }
   raiseRiteTree(at) {
     const rec = riteRecord(this.save, this.rx, this.ry), tree = growRiteTree(this.map, this.save.seed, this.rx, this.ry, [], Number(rec.tree) || 0, rec.tree ? this.map.riteObjects : null); // rec.tree: ASCENDANCY.treeVersion when it rose (none: as it always grew)
     if (tree && !riteSkyway(this.save.seed, this.rx, this.ry)) this.map.objects = this.map.objects.filter((o) => o.id !== `canopy-gate-${this.rx}-${this.ry}`);
     if (tree) this.placeCanopyDoors(starPlaceAt(this.save, this.rx, this.ry)); // its door, by the section's Starfield placement
+    if (tree) this.placeCrownRoots(tree); // ASCENDANCY.wake
     if (rec.bloom || this.map.objects.some((o) => o.kind === "visceraBloom")) return tree;
     let spot = at;
     if (tree) { const crown = this.map.tiles.filter((t) => t.kind === "canopyTrunk" && t.elev === tree.top && !this.map.objects.some((o) => Math.round(o.x) === t.x && Math.round(o.y) === t.y)).sort((a, b) => (a.y - b.y) || (a.x - b.x)); if (crown[0]) spot = { x: crown[0].x, y: crown[0].y }; }
@@ -14505,7 +14534,7 @@ export class Game {
       if (fallNow) { const decks = this.decksApply(), d = decks ? roofDeckAt(this.map, p.x + .5, p.y + .75) : null, deck = d ? (d.level <= fallZ0 + 1e-6 ? d : null) : decks ? this.deckEdgeHold(p.x, p.y, fallZ0) : null, disc = FALL_MODES.discs && this.map.skyDiscs && this.area === "overworld" ? discAt(this.map, p.x + .5, p.y + .75, { maxLevel: Math.floor(fallZ0 - landed + 1e-6) }) : null, support = Math.max(landed, deck ? deck.level : -Infinity, disc ? landed + disc.level : -Infinity); // FALL_MODES.discs: a sky disc under the fall at or below its height catches it
         if (fallNow.z <= support + 1e-6) { this.setRoofDeck(deck && deck.level >= landed ? deck : null); if (disc && landed + disc.level >= support - 1e-6) this.skyLevel = disc.level; finishFall(support); } else hurt = 0; }
       if (fallNow && this.fall === fallNow) this.treeFreefall(fallNow, landed, (p.x - fromX) / dt, (p.y - fromY) / dt); // TREE_FALL: clear of the tree's platforms, the glider's freefall takes over
-      const deckLand = fallNow ? null : this.settleRoofDeck(p, now, !!deckStart); // roof decks: on a roof, onto one, or off one
+      const deckLand = fallNow ? null : this.settleRoofDeck(p, now, !!deckStart, before); // roof decks: on a roof, onto one, or off one
       if (fallNow) { /* settled above */ }
       else if (deckLand) finishFall(deckLand.level);
       else if (p.jumping && this.skyAir != null && landed < this.skyAir) hurt = 0; // still in the air over a skyway gap

@@ -133,6 +133,80 @@ export const TREES_V22 = {
   layouts: 30,
   readable: { perTree: 4 }, // walkable tiles a broad tree may leave hidden in the ordinary view (a two-wide limb's twin covers its outer column at one tip)
 };
+// The canopy layer (Tim, 2026-12-23: "so they feel like actual habitats, things we can walk on and walk around. The top can be bigger
+// than the base; it probably should be... they're essentially separate levels: a platform and ground that we draw up there"). Tree
+// generator version 23, on ground first seen at landscape version 39 (`since`), and on a Rite of Ascendancy's tree raised or woken
+// from now on (ascendancy.ts). A tree (every form but the canopy grove) carries, besides its tiles, a layer of walkable platform
+// cells at their own heights over the ground (`map.canopyDecks`: decks of { id, level, cells }, each cell a tile index; the tile and
+// its ground below are untouched, and ground creatures walk on under it). The game stands on them as it stands on a roof deck
+// (roof-decks.ts roofDeckIndex reads them: falls, jumps, exact resume, the edge), walking on from the crown at its own level.
+// - the crown deck (`deck`): an irregular round of cells about the trunk, `radius` tiles from its middle, uneven by `lobes`, at the
+//   crown's level, a share of it (`terrace`, one hashed side) a level lower, with a few `holes`;
+// - walkways (`walks`): `count` paths `len` cells long winding out from the deck's edge, a level down (or up) every `every` cells,
+//   each ending in a little landing (`landing` square);
+// - never over a blocked tile, a structure, the trunk, or a limb within `headroom` levels of the crown (the climb keeps its air);
+//   never within `margin` of the section's edge; every cell reached from the crown by steps of a level at most; at most `max` cells.
+export const TREES_V23 = {
+  version: 23, since: 39,
+  deck: { radius: [4.6, 7.2], lobes: 7, terrace: .45, holes: [1, 3], headroom: 4 },
+  walks: { count: [2, 3], len: [4, 8], every: 3, landing: 2 },
+  margin: 2, max: 260,
+};
+// After every generation step (game.ts loadArea): a cell over a tile something later laid there (a castle's wall, a building) is
+// struck off, with any cell no longer reached from the crown a level at a time; the decks are joined again. The same each load.
+export function mendCanopyLayer(map) {
+  const D = map?.canopyDecks, c = map?.canopy; if (!Array.isArray(D) || !D.length || !c) return false; const top = Number(c.top) || 0, x0 = c.x0, y0 = c.y0, N = c.size;
+  const level = new Map(); for (const d of D) for (const i of d.cells || []) { const t = map.tiles[i]; if (t && !t.blocked && t.kind !== "canopyTrunk" && !t.structure && !t.buildingId) level.set(i, d.level); }
+  const N4 = [[1, 0], [0, 1], [-1, 0], [0, -1]], trunk = (x, y) => x >= x0 && y >= y0 && x < x0 + N && y < y0 + N, seen = new Set(), q = [];
+  for (const [i, lv] of level) { const x = i % 32, y = Math.floor(i / 32); if (lv >= top - 1 && N4.some(([dx, dy]) => trunk(x + dx, y + dy))) { seen.add(i); q.push(i); } }
+  for (let k = 0; k < q.length; k++) { const i = q[k], x = i % 32, y = Math.floor(i / 32); for (const [dx, dy] of N4) { const j = idx(x + dx, y + dy); if (x + dx >= 0 && x + dx < 32 && level.has(j) && !seen.has(j) && Math.abs(level.get(j) - level.get(i)) <= 1) { seen.add(j); q.push(j); } } }
+  const before = D.reduce((n, d) => n + (d.cells?.length || 0), 0); if (seen.size === before) return false;
+  const rx = Number(String(D[0].id).split("-")[2]) || 0, ry = Number(String(D[0].id).split("-")[3]) || 0;
+  if (seen.size < 12) { delete map.canopyDecks; return true; }
+  map.canopyDecks = groupCanopyDecks([...seen].sort((a, b) => a - b), level, rx, ry); return true;
+}
+function groupCanopyDecks(cells, level, rx, ry) {
+  const N4 = [[1, 0], [0, 1], [-1, 0], [0, -1]], decks = [], owner = new Map(), cellSet = new Set(cells);
+  for (const i of cells) { if (owner.has(i)) continue; const lv = level.get(i), d = { id: `canopy-deck-${rx}-${ry}-${decks.length}`, level: lv, cells: [] }, st = [i]; owner.set(i, d);
+    while (st.length) { const c = st.pop(); d.cells.push(c); const x = c % 32, y = Math.floor(c / 32); for (const [dx, dy] of N4) { if (x + dx < 0 || x + dx > 31) continue; const j = idx(x + dx, y + dy); if (cellSet.has(j) && !owner.has(j) && level.get(j) === lv) { owner.set(j, d); st.push(j); } } }
+    d.cells.sort((a, b) => a - b); decks.push(d); }
+  return decks;
+}
+export function layCanopyLayer(map, seed, rx, ry, tree) {
+  const L = TREES_V23, h = (k) => hashSeed(`${seed}:canopy-layer:v23:${rx}:${ry}:${k}`), top = tree.top, N = tree.N ?? tree.size, x0 = tree.tx ?? tree.x0, y0 = tree.ty ?? tree.y0, cx = x0 + N / 2, cy = y0 + N / 2;
+  const at = (x, y) => map.tiles[idx(x, y)], trunk = (x, y) => x >= x0 && y >= y0 && x < x0 + N && y < y0 + N;
+  const ok = (x, y) => { if (x < L.margin || y < L.margin || x > 31 - L.margin || y > 31 - L.margin || trunk(x, y)) return false; const t = at(x, y); return !!t && !t.blocked && t.kind !== "canopyTrunk" && !t.structure && !t.buildingId && !t.environment && !(t.canopy && (t.elev || 0) > top - L.deck.headroom) && !((t.elev || 0) > top - L.deck.headroom); };
+  const lobe = Array.from({ length: L.deck.lobes }, (_, k) => L.deck.radius[0] + (L.deck.radius[1] - L.deck.radius[0]) * ((h(`lobe${k}`) % 1000) / 1000));
+  const R = (a) => { const u = ((a / (Math.PI * 2)) % 1 + 1) % 1 * L.deck.lobes, k = Math.floor(u), f = u - k, s = f * f * (3 - 2 * f); return lobe[k] + (lobe[(k + 1) % L.deck.lobes] - lobe[k]) * s; };
+  const level = new Map(); // tile index -> level
+  const tAng = (h("terrace") % 1000) / 1000 * Math.PI * 2, tWide = .9 + ((h("terraceW") % 1000) / 1000) * .8, terrace = (h("terraceOn") % 1000) / 1000 < L.deck.terrace;
+  for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) { const dx = x + .5 - cx, dy = y + .5 - cy, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx); if (d > R(a) || !ok(x, y)) continue;
+    const off = Math.abs(((a - tAng + Math.PI * 3) % (Math.PI * 2)) - Math.PI); level.set(idx(x, y), terrace && off < tWide / 2 && d > N / 2 + 1.6 ? top - 1 : top); }
+  // holes, then walkways
+  const nh = L.deck.holes[0] + h("holes") % (L.deck.holes[1] - L.deck.holes[0] + 1), keys = [...level.keys()].sort((a, b) => (h(`hole:${a}`) % 997) - (h(`hole:${b}`) % 997));
+  let holes = 0; for (const i of keys) { if (holes >= nh) break; const x = i % 32, y = Math.floor(i / 32), d = Math.hypot(x + .5 - cx, y + .5 - cy); if (d < N / 2 + 1.5 || d > R(Math.atan2(y + .5 - cy, x + .5 - cx)) - 1) continue; level.delete(i); holes++; }
+  const N4 = [[1, 0], [0, 1], [-1, 0], [0, -1]], nw = L.walks.count[0] + h("walks") % (L.walks.count[1] - L.walks.count[0] + 1);
+  for (let k = 0; k < nw && level.size < L.max; k++) {
+    const a0 = (h(`walk${k}`) % 1000) / 1000 * Math.PI * 2 + k * Math.PI * 2 / nw, len = L.walks.len[0] + h(`walkLen${k}`) % (L.walks.len[1] - L.walks.len[0] + 1), sign = h(`walkSign${k}`) % 3 === 0 ? 1 : -1;
+    // from the deck's farthest cell toward a0
+    let best = null, bd = -1; for (const [i] of level) { const x = i % 32, y = Math.floor(i / 32), dx = x + .5 - cx, dy = y + .5 - cy, along = dx * Math.cos(a0) + dy * Math.sin(a0) - Math.abs(-dx * Math.sin(a0) + dy * Math.cos(a0)) * 1.5; if (along > bd) { bd = along; best = i; } }
+    if (best == null) break; let x = best % 32, y = Math.floor(best / 32), lv = level.get(best), dir = Math.round(a0 / (Math.PI / 2)) & 3; const path = [];
+    for (let s2 = 0; s2 < len; s2++) { const turn = h(`turn${k}:${s2}`) % 5; if (s2 > 0 && turn === 0) dir = (dir + 1) & 3; else if (s2 > 0 && turn === 1) dir = (dir + 3) & 3;
+      const [dx, dy] = N4[dir], nx = x + dx, ny = y + dy; if (!ok(nx, ny) || level.has(idx(nx, ny))) break; if (s2 > 0 && s2 % L.walks.every === 0) lv += sign; x = nx; y = ny; path.push([x, y, lv]); }
+    if (path.length < L.walks.len[0]) continue;
+    for (const [px, py, pl] of path) level.set(idx(px, py), pl);
+    const [ex, ey, el] = path[path.length - 1]; for (let j = 0; j < L.walks.landing; j++) for (let i = 0; i < L.walks.landing; i++) { const lx = ex + i - (ex > cx ? 0 : L.walks.landing - 1), ly = ey + j - (ey > cy ? 0 : L.walks.landing - 1); if (ok(lx, ly) && !level.has(idx(lx, ly)) && level.size < L.max) level.set(idx(lx, ly), el); }
+  }
+  // keep what the crown reaches by steps of a level at most (the crown is at `top`; the trunk's edge cells next to it)
+  const seen = new Set(), q = [];
+  for (const [i, lv] of level) { const x = i % 32, y = Math.floor(i / 32); if (lv >= top - 1 && N4.some(([dx, dy]) => trunk(x + dx, y + dy))) { seen.add(i); q.push(i); } }
+  for (let k = 0; k < q.length; k++) { const i = q[k], x = i % 32, y = Math.floor(i / 32); for (const [dx, dy] of N4) { const j = idx(x + dx, y + dy); if (level.has(j) && !seen.has(j) && Math.abs(level.get(j) - level.get(i)) <= 1) { seen.add(j); q.push(j); } } }
+  const cells = [...seen].sort((a, b) => a - b).slice(0, L.max); if (cells.length < 12) { delete map.canopyDecks; return null; }
+  // decks: the cells of one level joined edge to edge
+  const decks = groupCanopyDecks(cells, level, rx, ry);
+  map.canopyDecks = decks;
+  return { cells: cells.length, decks: decks.length, top };
+}
 // Version 21: a pair of a tree's platforms in a straight line across exactly `longGap` open tiles, the far one at a height a sky
 // hop from the near one would land on (the solver's rule: no blocked tile, nothing more than a level above the hop on the way, a
 // canopy tile no lower than a level under it to land on). Returns the first such [from, to] or null. Pure.
@@ -350,8 +424,8 @@ function walkPath(from, to, free) {
 
 // Grow this section's great tree(s). `ground` says whether a tile can take wood, `reachable` recomputes what can be walked
 // to from the plaza, `trapped` lists the tiles that can be dropped into but not climbed out of. Returns the tree record for map.canopy, or null (the tiles are left as they were).
-export function growTrees(map, seed, rx, ry, { ground, reachable, trapped, version = 13, region = "jungle", force = false, broad = false }) {
-  const T = TREES, h0 = fnvFrom(2166136261, `${seed}:trees:v13:${rx}:${ry}:`), h = (k) => fnvFrom(h0, k) >>> 0, at = (x, y) => map.tiles[idx(x, y)], v14 = version >= TREES_V14.version, v18 = version >= TREES_V18.version, v19 = version >= TREES_V19.version, v20 = version >= TREES_V20.version, v21 = version >= TREES_V21.since, v22 = broad || version >= TREES_V22.since; // broad: the Rite of Ascendancy's tree from ASCENDANCY.treeVersion 22 (its own ground rules, version 14's search)
+export function growTrees(map, seed, rx, ry, { ground, reachable, trapped, version = 13, region = "jungle", force = false, broad = false, layer = false }) {
+  const T = TREES, h0 = fnvFrom(2166136261, `${seed}:trees:v13:${rx}:${ry}:`), h = (k) => fnvFrom(h0, k) >>> 0, at = (x, y) => map.tiles[idx(x, y)], v14 = version >= TREES_V14.version, v18 = version >= TREES_V18.version, v19 = version >= TREES_V19.version, v20 = version >= TREES_V20.version, v21 = version >= TREES_V21.since, v22 = broad || version >= TREES_V22.since, v23 = layer || version >= TREES_V23.since; // broad: the Rite of Ascendancy's tree from ASCENDANCY.treeVersion 22 (its own ground rules, version 14's search)
   const S = v20 ? TREES_V20.specs : v19 ? TREES_V19.specs : v18 ? TREES_V18.specs : { spire: T.spire, compact: TREES_V14.compact, lesser: T.lesser, greater: T.greater }, gapOk = v18 ? (x, y) => ground(x, y) && !at(x, y).blocked : null, turns = v18 ? TREES_V18.turns : null; // version 18: longer climbs, open hop gaps (a buttress root is tree ground, but blocked as a gap), readable turns
   if (!force && !v14 && (hashSeed(`${seed}:canopy-grow:v1:${ry * 7919 + rx}`) % 1000) / 1000 >= T.chance) return null;
   if (!force && v14 && (hashSeed(`${seed}:canopy-grow:v2:${region}:${ry * 7919 + rx}`) % 1000) / 1000 >= (TREES_V14.regions[region]?.chance || 0)) return null; // force: the Rite of Ascendancy's tree (ascendancy.ts) always grows where it fits
@@ -536,6 +610,7 @@ export function growTrees(map, seed, rx, ry, { ground, reachable, trapped, versi
     const rec = (tr, low) => ({ x0: tr.tx, y0: tr.ty, size: tr.N, top: tr.top, look: tr.look, boughs: tr.boughs, ...(low ? { low: true } : {}) });
     const access = form === "canopy" ? trees[0] : door; // a canopy grove's door crown has no branches of its own: the record keeps the climb's
     map.canopy = { version: form === "broad" ? TREES_V22.version : v21 ? TREES_V21.version : v20 ? TREES_V20.version : v19 ? TREES_V19.version : v18 ? TREES_V18.version : v14 ? TREES_V14.version : TREE_VERSION, ...(v14 ? { region } : {}), form, x0: door.tx, y0: door.ty, size: door.N, height: door.top, top: door.top, branches: access.sides.length * 2, reach: access.sides.map((q) => q.L), dest, pads, walk: walk.length, ...(form === "canopy" ? { crowns: trees.length - 1, hops: hops.length } : {}), trees: trees.map((tr, i) => rec(tr, i < trees.length - 1)), box: { x: bx, y: by, n } };
+    if (v23 && form !== "canopy") { const deck = layCanopyLayer(map, seed, rx, ry, door); if (deck) map.canopy = { ...map.canopy, version: TREES_V23.version, deck }; } // version 23: the canopy layer (TREES_V23)
     return map.canopy;
   }
   return null;

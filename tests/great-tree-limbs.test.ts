@@ -13,7 +13,7 @@ import { CANOPY_TRAIL, drawLandscapeTile } from '../src/landscape-render.ts';
 const W = 32, F = OUTDOOR_FLOATS;
 const loadAt = (seed: string, x: number, y: number, pin = 0) => { const s: any = freshSave(); s.seed = seed; if (pin) s.atlas = { [`${x},${y}`]: { landscapeVersion: pin } }; const g: any = new Game(s, 0); g.rx = x; g.ry = y; g.loadArea('overworld', false); return g.map; };
 // an old spire (landscape 37), a canopy grove (37) and new ground's broad tree (38)
-const MAPS = () => [['spire v21', loadAt('CLIMB18', 70, 14, 37)], ['canopy grove v21', loadAt('CLIMB18', 73, 14, 37)], ['broad v22', loadAt('SURVEY19', 184, 16)]] as const;
+const MAPS = () => [['spire v21', loadAt('CLIMB18', 70, 14, 37)], ['canopy grove v21', loadAt('CLIMB18', 73, 14, 37)], ['broad v22', loadAt('SURVEY19', 184, 16, 38)], ['broad v23 (canopy layer)', loadAt('SURVEY19', 184, 16)]] as const;
 
 test('every limb tile is in exactly one run, the runs follow the climb a level at a time', () => {
   for (const [name, m] of MAPS()) {
@@ -41,7 +41,7 @@ test('the swept branch\'s walkable top lies on the footing height along every li
       for (let v = 0; v < ter.verts; v++) { const o = v * F, x = ter.data[o], y = ter.data[o + 1], z = ter.data[o + 2]; const cx = Math.min(W - 1e-3, Math.max(0, x)), cy = Math.min(W - 1e-3, Math.max(0, y));
         const t = m.tiles[Math.floor(cy) * W + Math.floor(cx)]; if (!outdoorLimbSwept(t) || Math.abs(x - Math.round(x)) < 1e-6 || Math.abs(y - Math.round(y)) < 1e-6) continue; // inside a limb tile's square
         assert.equal(z, 0, `${name} ${q}: only shade on the ground inside ${t.x},${t.y}`); }
-      assert.ok(mesh.dressing <= GREAT_TREE_DRESS.maxVerts[q] * (m.canopy.trees?.length || 1) + GREAT_TREE_DRESS.limbs.maxVerts[q], `${name} ${q}: ${mesh.dressing} within the budget`);
+      assert.ok(mesh.dressing <= GREAT_TREE_DRESS.maxVerts[q] * (m.canopy.trees?.length || 1) + GREAT_TREE_DRESS.limbs.maxVerts[q] + (m.canopyDecks ? GREAT_TREE_DRESS.layer.maxVerts[q] : 0), `${name} ${q}: ${mesh.dressing} within the budget`);
     } } }
   finally { outdoorTreeDressQuality('balanced'); }
 });

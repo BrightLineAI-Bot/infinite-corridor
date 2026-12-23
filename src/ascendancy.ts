@@ -40,7 +40,15 @@ export const ASCENDANCY = {
   // very stick-like"): a rite risen from this release on records `tree` (this number) and grows the broad tree (trees.ts TREES_V22:
   // a 4 × 4 crown deck, limbs two tiles wide, no hop) where one fits, else the spire as before. A tree risen before keeps no `tree`
   // and regrows exactly as it always has (generator version 14), whatever this number becomes.
-  treeVersion: 22,
+  treeVersion: 23, // 22: the broad tree (2026-12-23); 23: and its canopy layer (trees.ts TREES_V23)
+  // Waking a rite's crown (Tim, 2026-12-23: the bigger build for great trees, his own rite's tree included): a tree risen before
+  // `treeVersion` reached `wake.version` keeps its layout until the Wayfarer chooses, at its roots (a `crownRoots` object by the
+  // trunk's foot), to wake its crown: once a tree, never mid-fight (`calm` tiles clear of a creature after them), and set on open
+  // ground first. The record keeps `tree` (the version it now grows) and `woken`.
+  wake: { version: 23, calm: 14, label: "Wake the tree's crown", name: "Roots of the Rite Tree",
+    lore: "The great tree's roots, thick as walls, still faintly warm. Something in the crown far above is asleep.",
+    ask: "Roots of the Rite Tree: wake its crown?", woken: "The great tree shudders from root to crown. Above, its boughs spread and knit into a canopy you can walk.",
+    busy: "Not while you are fighting. Wake the crown when the ground round the roots is quiet.", done: "Its crown is already awake." },
   fallback: ["ashling", "glassMite", "ashenHound", "coilStalker", "rootBrute"],
   maxRecords: 128,
   name: "Strange Tree of the Rite",

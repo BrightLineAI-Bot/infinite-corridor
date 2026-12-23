@@ -21,7 +21,8 @@ import { outdoorRelief, outdoorSurfaceZ, outdoorMesh, outdoorSky, outdoorScene, 
 const W = 32, idx = (x: number, y: number) => y * W + x, N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], HZ = 30;
 const at = (m: any, x: number, y: number) => (x < 0 || y < 0 || x >= W || y >= W) ? null : m.tiles[idx(x, y)];
 const footing = (t: any) => !!t && !t.blocked && !LETHAL_KINDS.has(t.kind);
-const loadAt = (seed: string, x: number, y: number, pin = 0) => { const s: any = freshSave(); s.seed = seed; if (pin) s.atlas = { [`${x},${y}`]: { landscapeVersion: pin } }; const g: any = new Game(s, 0); g.rx = x; g.ry = y; g.loadArea('overworld', false); g.enemies = []; g.map.enemySpawns = []; return g; };
+const loadAt = (seed: string, x: number, y: number, pin = 38) => // ground first seen at landscape 38 (the broad tree's own version; 39 adds the canopy layer: great-tree-canopy-layer.test.ts)
+   { const s: any = freshSave(); s.seed = seed; if (pin) s.atlas = { [`${x},${y}`]: { landscapeVersion: pin } }; const g: any = new Game(s, 0); g.rx = x; g.ry = y; g.loadArea('overworld', false); g.enemies = []; g.map.enemySpawns = []; return g; };
 const fp = (m: any) => createHash('sha256').update(JSON.stringify([m.canopy, m.tiles.filter((t: any) => t.canopy).map((t: any) => [t.x, t.y, t.kind, t.elev, t.slope, t.leaves, t.pad, t.walk, t.bridge])])).digest('hex').slice(0, 16);
 
 // The moves the game allows out of a tile (a walk, a jump-step, a one-gap sky hop), never one that hurts.
@@ -80,11 +81,11 @@ const broad = () => { if (sample) return sample; sample = [];
   return sample; };
 
 test('the tables: landscape 38 grows the broad tree; the footing and walkway rules', () => {
-  assert.equal(LANDSCAPE_VERSION, 38); assert.equal(TREES_V22.since, 38); assert.equal(TREES_V22.version, 22); assert.ok(TREES_V22.since > TREES_V21.since);
+  assert.ok(LANDSCAPE_VERSION >= 38); assert.equal(TREES_V22.since, 38); assert.equal(TREES_V22.version, 22); assert.ok(TREES_V22.since > TREES_V21.since);
   assert.ok(TREES_V22.broad.trunk >= 4 && TREES_V22.broad.width >= 2, 'a deck of at least 4 × 4, limbs at least two tiles wide');
   assert.ok(TREES_V22.minTop >= 28, 'still tall trees');
   assert.equal(TREE_FOOTING.groundLands, true); assert.equal(TREE_FOOTING.stepLands, true);
-  assert.equal(ASCENDANCY.treeVersion, TREES_V22.version);
+  assert.ok(ASCENDANCY.treeVersion >= TREES_V22.version);
   assert.deepEqual({ ...TREE_WALK }, { reach: 1 });
 });
 
@@ -166,7 +167,7 @@ test('determinism: two fresh loads grow the same broad tree; older ground and a 
 });
 
 // The Rite of Ascendancy's tree: a record risen before (no `tree`) regrows its version 14 tree; a rite risen now raises the broad one.
-const riteSpot = (() => { let spot: any = null; return () => { for (let x = 4; x < 80 && !spot; x++) for (let y = -30; y < 30 && !spot; y++) if (saplingHere('RITE1', x, y)) { const g = loadAt('RITE1', x, y); if (g.map.objects.some((q: any) => q.kind === 'saplingDais')) spot = [x, y]; } return spot; }; })();
+const riteSpot = (() => { let spot: any = null; return () => { for (let x = 4; x < 80 && !spot; x++) for (let y = -30; y < 30 && !spot; y++) if (saplingHere('RITE1', x, y)) { const g = loadAt('RITE1', x, y, 0); if (g.map.objects.some((q: any) => q.kind === 'saplingDais')) spot = [x, y]; } return spot; }; })();
 test('the rite: a tree risen before regrows exactly; a rite risen now raises a broad tree, the same on every load, and its record says so', () => {
   const [x, y] = riteSpot(), risen = (rec: any) => { const s: any = freshSave(); s.seed = 'RITE1'; s.ascendancy = { [`${x},${y}`]: rec }; const g: any = new Game(migrateSave(s), 0); g.rx = x; g.ry = y; g.loadArea('overworld', false); return g; };
   const old = risen({ tries: 1, done: true, risen: true, bloom: false }); assert.equal(old.map.canopy.version, 14); assert.equal(fp(old.map), '81944151e6978db6', 'the tree risen before, as on main (release 1382)');
@@ -175,7 +176,7 @@ test('the rite: a tree risen before regrows exactly; a rite risen now raises a b
   const ash = g.map.objects.find((q: any) => q.kind === 'riteAshes'); g.player.x = ash.x; g.player.y = ash.y; g.lastUpdateNow = 50000;
   g.map.objects.push({ id: 'dropped', kind: 'weaponCache', x: g.map.canopy?.x0 ?? 20, y: 20, state: 'closed' }); // something dropped mid-visit never moves the tree
   assert.ok(g.interact('touch', ash.id).ok); g.tickTreeRise(50000 + ASCENDANCY.rise * 1000 + 1);
-  assert.equal(s.ascendancy[`${x},${y}`].tree, ASCENDANCY.treeVersion); assert.equal(g.map.canopy.version, 22); assert.equal(g.map.canopy.form, 'broad');
+  assert.equal(s.ascendancy[`${x},${y}`].tree, ASCENDANCY.treeVersion); assert.equal(g.map.canopy.version, ASCENDANCY.treeVersion); // 23: the broad tree with its canopy layer assert.equal(g.map.canopy.form, 'broad');
   const first = fp(g.map); g.rx = x + 1; g.loadArea('overworld', false); g.rx = x; g.loadArea('overworld', false); assert.equal(fp(g.map), first, 'the same tree on the next load');
   const again = risen({ ...s.ascendancy[`${x},${y}`] }); assert.equal(fp(again.map), first, 'and from the saved record');
   // the record keeps `tree` through a migration; a junk value is dropped
