@@ -15,13 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1396 (this merge, #PRNUM); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1396 (this merge, #1074); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1396 | Claude | claude/great-trees-r2 / #PRNUM | Great trees, round 2: layered canopies | Merged (#PRNUM); preview follows. |
+| 1396 | Claude | claude/great-trees-r2 / #1074 | Great trees, round 2: layered canopies | Merged (#1074); preview follows. |
 | 1395 | Claude | claude/canopy-foes / #1073 | Wall-phasers far below no longer reach her on the crown or canopy | Merged (#1073); preview follows. |
 | 1394 | Claude | claude/spider-steady / #1072 | The spider's way stops swinging between exits | Merged (#1072); preview follows. |
 | 1393 | Claude | claude/great-trees-r1 / #1071 | Great trees, round 1: the canopy's branch network | Merged (#1071); preview follows. |
