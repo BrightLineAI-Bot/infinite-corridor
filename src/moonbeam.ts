@@ -30,6 +30,11 @@ export const MOONBEAM = Object.freeze({
   // primaryAttackHits pads an ordinary swing's reach (combat.ts enemyBodyRadius, restated: this module is a leaf).
   body: Object.freeze({ standard: .38, floor: .28, maxPad: 5 }),
 });
+// The Moon Phase's words on the HUD (Tim, 2026-12-23: "Moon Phase [words] are also kind of crowding the HUD"). Its meter sits under
+// the HUD bar (main.ts #weaponMeter); its one callout, the perfect release, goes to the message line, the game's standard place,
+// at most once every `perfectEveryMs` of play so back-to-back perfect charges do not restart the line. Presentation only: the
+// strike's bonus is never throttled, and the timestamp lives on the runtime record and is never saved.
+export const MOONBEAM_HUD = Object.freeze({ perfectEveryMs: 4000 });
 const M = MOONBEAM, EPS = 1e-8;
 const finite = (v, fallback = 0) => Number.isFinite(v) ? v : fallback;
 const clamp = (v, lo, hi, fallback = lo) => Math.max(lo, Math.min(hi, finite(v, fallback)));
@@ -324,7 +329,7 @@ function release(g, h, now, input = null) {
   const t = h.elapsed - a.times.grace;
   if (t < a.times.light) { tap(g, a, now); return; }
   const level = t + EPS >= a.times.full ? 'full' : t + EPS >= a.times.medium ? 'medium' : 'light'; commit(g, a, now, level);
-  if (level === 'full' && moonbeamPerfect(g, a, t)) { a.power *= perfectMul(true); a.perfect = true; if (g.message !== undefined) g.message = perfectMessage(M.name); } // a perfect release (charge-ring.ts): the full move strikes harder
+  if (level === 'full' && moonbeamPerfect(g, a, t)) { a.power *= perfectMul(true); a.perfect = true; if (g.message !== undefined && !(now - k.perfectSaidAt < MOONBEAM_HUD.perfectEveryMs)) { g.message = perfectMessage(M.name); k.perfectSaidAt = now; } } // MOONBEAM_HUD: the line at most once a while // a perfect release (charge-ring.ts): the full move strikes harder
   freshAim(g, a); const stick = movementAim(g, input); if (stick) h.move = stick;
   if (g.moonbeamPick?.()) { h.move = null; h.drag = null; } // MOON_AIM: a foe (or a lock) in reach: the step and the dash go at it, as the Verge Cleaver's charge does; the stick (else the button's drag) only with none
   a.fullRefundEligible = a.form === 'great' && level === 'full' && a.useBefore > 0;
