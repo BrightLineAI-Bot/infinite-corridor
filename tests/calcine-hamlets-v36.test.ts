@@ -23,7 +23,7 @@ const inner = (seed) => { const c = homeworldCentre(seed), out = []; for (let y 
 const PINS = {"MH1:-1290,-340:v35":"fa615d5fa6d434f8","MH1:-1290,-340:game35":"3bf06705916749ac","MH1:-1295,-338:v35":"755fe29b18b14c01","MH1:-1295,-338:game35":"1b275eaf95d88cee","MH1:-1300,-340:v35h":"6d432dec33fb81c8","MH1:-1300,-340:game35":"c60fe9a692af0bcc","MH1:-1303,-346:v35h":"4e3479a2e7a17eb9","MH1:-1303,-346:game35":"ff286d5c909f0c9f","MH1:-1303,-350:v35h":"08073810720f9cc5","MH1:-1303,-350:game35":"ef1b0eba2810835a","MH1:-1285,-347:v35h":"4f7a328fa56180a0","MH1:-1285,-347:game35":"30fa17040c7402c7","MH1:-1295,-356:v35h":"4f5c01ee46a3ab5d","MH1:-1295,-356:game35":"3f66caef844fb1e5","CINDER-VERGE-47:1333,-544:v35":"ae39d228f134034a","CINDER-VERGE-47:1333,-544:game35":"c67265c53e8bc657","CINDER-VERGE-47:1328,-542:v35":"199d49192a234d46","CINDER-VERGE-47:1328,-542:game35":"7a52ce5d0385995b","CINDER-VERGE-47:1323,-554:v35h":"ed596df72ae6b747","CINDER-VERGE-47:1323,-554:game35":"4972b0f46d0fc854","CINDER-VERGE-47:1335,-549:v35h":"939fca85d278e748","CINDER-VERGE-47:1335,-549:game35":"4fbe60bad5b45d12","CINDER-VERGE-47:1327,-541:v35h":"45bb4b27a0b5906c","CINDER-VERGE-47:1327,-541:game35":"415b822f5c1821fb","CINDER-VERGE-47:1330,-539:v35h":"03beaf7e7ea872dc","CINDER-VERGE-47:1330,-539:game35":"56274cf23046b02d","CINDER-VERGE-47:1323,-541:v35h":"804e887deb33d76a","CINDER-VERGE-47:1323,-541:game35":"186a147b2549a8a6"};
 
 test('version 36: the Calcine keeps a share of the hamlet roll, in data; the radius is one constant', () => {
-  assert.equal(LANDSCAPE_VERSION, 39); assert.equal(H.version, 36); assert.ok(H.keep > 0 && H.keep < .5); assert.equal(H.label, 'Refugee'); assert.ok(H.lines.length >= 4);
+  assert.equal(LANDSCAPE_VERSION, 40); assert.equal(H.version, 36); assert.ok(H.keep > 0 && H.keep < .5); assert.equal(H.label, 'Refugee'); assert.ok(H.lines.length >= 4);
   assert.equal(typeof MACHINE_HOMEWORLD.place.radius, 'number');
   const seed = 'MH1', c = homeworldCentre(seed), far = { rx: c.rx + 60, ry: c.ry };
   assert.equal(homeworldHamletKept(seed, c.rx + 10, c.ry, 35), true, 'version 35 ground keeps every roll'); assert.equal(homeworldHamletKept(seed, far.rx, far.ry, 36), true, 'outside: every roll');
@@ -51,7 +51,7 @@ test('a refugees\' town: its label and its folk\'s talk; a section whose roll la
   const [lx, ly] = spots.find(([x, y]) => !homeworldHamletKept(seed, x, y, 36)), lapsed = town(seed, lx, ly, 36);
   assert.equal(lapsed.settlement, undefined); assert.equal(lapsed.hamlet, undefined); assert.ok(lapsed.homeworld && lapsed.homeworld.forms + lapsed.homeworld.plants > 0, 'its forms and plants');
   // in the game: no town on that section, the atlas pinned at 36
-  const { g, s } = visit(seed, lx, ly); assert.equal(s.atlas[`${lx},${ly}`].landscapeVersion, 39); assert.ok(!g.map.settlement, 'no town');
+  const { g, s } = visit(seed, lx, ly); assert.equal(s.atlas[`${lx},${ly}`].landscapeVersion, 40); assert.ok(!g.map.settlement, 'no town');
   const old = visit(seed, lx, ly, { [`${lx},${ly}`]: { landscapeVersion: 35, hamletVersion: 2 } }); assert.ok(old.g.map.settlement || !hamletSection(seed, lx, ly), 'version 35 ground keeps its town where one stood');
 });
 

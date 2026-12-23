@@ -1602,18 +1602,28 @@ function drawCanopyDressing(ctx, c, s, now, tiles = null, mw = 32, box = null, l
 // CANOPY_LAYER_DRAW (trees.ts TREES_V23): a cell of a great tree's canopy layer, drawn at its level at the tree's scale (as a branch
 // is: LIFT_PER_LEVEL × CANOPY_LIFT a level): a leafy top, the bark under its open edges, and the gold rim where it ends over a drop
 // (CANOPY_RIM), none where it walks on to the next cell, the crown or a limb within a level. Sorted with the actors by its row.
-export const CANOPY_LAYER_DRAW = { top: ["#3d6b2c", "#46783a", "#365f28"], under: "#3a2614", depth: .3 };
+export const CANOPY_LAYER_DRAW = { top: ["#3d6b2c", "#46783a", "#365f28"], under: "#3a2614", depth: .3,
+  // the limbs of the network (trees.ts TREES_V24): bark on top, a worn way `worn` wide along them; and, with the Wayfarer off the layer
+  // on wood at least `gap` levels under a cell, the cell drawn at `above` opacity, so the climb it crosses over shows through it
+  limb: ["#6e5232", "#7a5c39", "#634a2d"], worn: "#a3875c", wornWidth: .22, gap: 2, above: .38 };
+const CANOPY_LIMB_CELLS = new WeakMap(); // map.canopyPaths -> Set of limb cells (once a section)
+function canopyLimbSet(map) { const P = map.canopyPaths; if (!Array.isArray(P)) return null; let set = CANOPY_LIMB_CELLS.get(P); if (set) return set; set = new Map();
+  for (const p of P) { if (!["limb", "fork", "loop", "rejoin"].includes(p?.kind) || !Array.isArray(p.cells)) continue; const C = p.cells, last = p.kind === "loop" ? C.length - 2 : C.length - 1; for (let k = p.cont ? 0 : 1; k <= last; k++) if (!set.has(C[k])) set.set(C[k], [C[k - 1], C[k + 1]]); }
+  CANOPY_LIMB_CELLS.set(P, set); return set; }
 const CANOPY_LAYER_LEVELS = new WeakMap(), CANOPY_LAYER_ROWS = new WeakMap();
 function canopyLayerRows(map, mw) { let rows = CANOPY_LAYER_ROWS.get(map.canopyDecks); if (rows) return rows; const by = new Map();
   for (const d of map.canopyDecks || []) for (const i of d.cells || []) { const y = Math.floor(i / mw); if (!by.has(y)) by.set(y, []); by.get(y).push([i % mw, d.level]); }
   rows = [...by.entries()].sort((a, b) => a[0] - b[0]); CANOPY_LAYER_ROWS.set(map.canopyDecks, rows); return rows; }
-function drawCanopyLayerCell(ctx, map, mw, x, y, level, s) {
-  const C = CANOPY_LAYER_DRAW, R = CANOPY_RIM, lift = level * LIFT_PER_LEVEL * CANOPY_LIFT, px = x * s, py = (y - lift) * s, th = Math.max(1.5, s * R.width);
+function drawCanopyLayerCell(ctx, map, mw, x, y, level, s, from = 0) { // from: the level the Wayfarer stands at (hudLevelOf), on wood when above 0
+  const C = CANOPY_LAYER_DRAW, R = CANOPY_RIM, lift = level * LIFT_PER_LEVEL * CANOPY_LIFT, px = x * s, py = (y - lift) * s, th = Math.max(1.5, s * R.width), limb = canopyLimbSet(map)?.get(y * mw + x), faint = from > 0 && level - from >= C.gap;
+  if (faint) { ctx.save(); ctx.globalAlpha = C.above; }
   let lv = CANOPY_LAYER_LEVELS.get(map.canopyDecks); if (!lv) { lv = new Map(); for (const d of map.canopyDecks || []) for (const i of d.cells || []) lv.set(i, d.level); CANOPY_LAYER_LEVELS.set(map.canopyDecks, lv); } // once a section
   const walks = (dx, dy) => { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= mw) return false; const j = Y * mw + X; if (lv.has(j)) return Math.abs(lv.get(j) - level) <= 1; const t = map.tiles[j]; return !!t?.canopy && !t.blocked && Math.abs((t.elev || 0) - level) <= 1; };
   ctx.fillStyle = C.under; ctx.fillRect(px, py + s, s + .5, s * C.depth);
-  ctx.fillStyle = C.top[(x * 7 + y * 3) % C.top.length]; ctx.fillRect(px, py, s + .5, s + .5);
+  ctx.fillStyle = (limb ? C.limb : C.top)[(x * 7 + y * 3) % C.top.length]; ctx.fillRect(px, py, s + .5, s + .5);
+  if (limb) { ctx.fillStyle = C.worn; const ww = s * C.wornWidth, cx = px + s / 2, cy = py + s / 2; for (const j of limb) { if (!Number.isInteger(j)) continue; const dx = j % mw - x, dy = Math.floor(j / mw) - y; if (Math.abs(dx) + Math.abs(dy) !== 1) continue; ctx.fillRect(dx < 0 ? px : dx > 0 ? cx - ww / 2 : cx - ww / 2, dy < 0 ? py : dy > 0 ? cy - ww / 2 : cy - ww / 2, dx ? s / 2 + ww / 2 : ww, dy ? s / 2 + ww / 2 : ww); } } // the worn way along the limb
   ctx.fillStyle = R.edge; if (!walks(0, -1)) ctx.fillRect(px, py, s + .5, th); if (!walks(0, 1)) ctx.fillRect(px, py + s - th, s + .5, th); if (!walks(-1, 0)) ctx.fillRect(px, py, th, s + .5); if (!walks(1, 0)) ctx.fillRect(px + s - th, py, th, s + .5);
+  if (faint) ctx.restore();
 }
 export const TREE_LIMBS = { bough: .07, above: .1, clear: .35 }; // line widths in tiles; `clear`: a bough keeps this far from any platform's drawn face
 export function boughsClear(c, tiles, w, box) {
@@ -4099,7 +4109,8 @@ export function render(ctx, g, w, h, now) {
   // hanging from its rim, and a fringe of leaves overhanging the crown's edges (never over the crown itself, so whoever stands
   // there stays in view). A few dozen shapes, only while the tree is in view.
   const cn = g.area === "overworld" && g.map?.canopy?.top ? g.map.canopy : null; // release 633: only trees built tall
-  if (cn && Array.isArray(g.map.canopyDecks)) for (const [cy, row] of canopyLayerRows(g.map, mw)) draws.push({ y: cy + .98, inSky: true, fn: () => { for (const [cx, lv] of row) drawCanopyLayerCell(ctx, g.map, mw, cx, cy, lv, s); } }); // CANOPY_LAYER_DRAW: a draw a row (a dozen at most)
+  const layerFrom = cn && Array.isArray(g.map.canopyDecks) && !g.onCanopyLayer?.() ? hudLevelOf(g, mw) : 0; // CANOPY_LAYER_DRAW.above: the layer over her, drawn faint
+  if (cn && Array.isArray(g.map.canopyDecks)) for (const [cy, row] of canopyLayerRows(g.map, mw)) draws.push({ y: cy + .98, inSky: true, fn: () => { for (const [cx, lv] of row) drawCanopyLayerCell(ctx, g.map, mw, cx, cy, lv, s, layerFrom); } }); // CANOPY_LAYER_DRAW: a draw a row (a dozen at most)
   if (cn) for (const tr of cn.trees || [cn]) if (Math.abs(tr.x0 + 1.5 - p.x) < w / s + 4) {
     draws.push({ y: tr.y0 - .5, inSky: true, fn: () => { drawCanopyDressing(ctx, tr, s, now, g.map.tiles, mw, cn.box, !!g.map.canopyDecks?.length); if (!tr.low) drawCanopyAboveCrown(ctx, g.map.tiles, mw, s, tr, (q, x, y) => tile(ctx, q, x, y, s, g.map.tiles, mw)); } }); // release 645: every tree of a grove; the platforms the rising trunk would cover, painted again
     const reveal = tr.low ? 1 : crownReveal(heightNow, tr.top); // the crown veil: the door tree's crown, door and rest hidden from the ground, shown as you climb
