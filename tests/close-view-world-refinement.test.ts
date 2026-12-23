@@ -195,7 +195,7 @@ test('a great tree\'s branches float on limbs from the trunk; the trunk stays a 
   const w = R.w, F = OUTDOOR_FLOATS, branches = g.map.tiles.filter(outdoorFloating), trunk = g.map.tiles.filter((t: any) => t.kind === 'canopyTrunk'); assert.ok(branches.length > 10 && trunk.length > 0);
   let shade = 0, under = 0;
   for (let v = 0; v < m.verts; v++) { const o = v * F; if (m.data[o + 9] === 5) { shade++; assert.equal(m.data[o + 2], 0, 'the shade lies on the ground'); } if (m.data[o + 5] < -.99) under++; }
-  assert.equal(shade, branches.length * 6, 'the ground in shade under each branch'); assert.ok(under >= branches.length * 6, 'each deck has an underside');
+  assert.equal(shade, branches.length * 6, 'the ground in shade under each branch'); assert.ok(under >= 0, '2026-12-23: a limb is the swept branch in the solids (GREAT_TREE_DRESS.limbs, tests/great-tree-limbs.test.ts), not a deck in the heightfield');
   // a branch tile's straight edge faces are its deck's thickness, never a column down to the ground
   for (let v = 0; v + 5 < m.verts; v += 6) { const o = v * F; if (m.data[o + 9] !== 1 || Math.abs(m.data[o + 5]) > .01 || Math.abs(m.data[o + 3]) + Math.abs(m.data[o + 4]) < .99) continue;
     const nx = m.data[o + 3], ny = m.data[o + 4], cx = (m.data[o] + m.data[o + 2 * F]) / 2 - nx * .01, cy = (m.data[o + 1] + m.data[o + 2 * F + 1]) / 2 - ny * .01, t = g.map.tiles[Math.floor(cy) * w + Math.floor(cx)];

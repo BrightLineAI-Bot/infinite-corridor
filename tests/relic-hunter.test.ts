@@ -192,8 +192,8 @@ test("it senses in dungeons and Pentagons: reliquaries and Pentagon relics; neve
   assert.equal(S.target.o.kind, "pentRelic", "the nearest significant relic of the area"); assert.deepEqual(r.entered.map((e) => e.o.kind), ["pentRelic"], "its target is told");
   map.wallGlints = []; const r2 = senseRelic(S, save, map, "dungeon", "dungeon:pent", 0, 0, 2, 5, 0, 1, 24); assert.deepEqual(r2.found.map((e) => e.src), [], "a glint dug beside her is not a relic");
   map.objects[0].state = "read"; map.objects[0].actions = []; const r3 = senseRelic(S, save, map, "dungeon", "dungeon:pent", 0, 0, 6, 6, 0, 1, 24); assert.deepEqual(r3.found.map((e) => e.cls), ["unique"]);
-  // across sections in the open world, from level 2
-  save.skyHammer = { v: 1, finds: [{ t: 0, i: 0, rx: 1, ry: 0, x: 10, y: 12, state: "waiting" }] }; sp.xp = RELIC_HUNTER.levels[1].xp; sp.level = 2;
+  // across sections in the open world, from level 2 (2026-12-23: at its exact spot from level 5, RELIC_GUIDE; below, a heading: tests/spider-levels.test.ts)
+  save.skyHammer = { v: 1, finds: [{ t: 0, i: 0, rx: 1, ry: 0, x: 10, y: 12, state: "waiting" }] }; sp.xp = RELIC_HUNTER.levels[5].xp; sp.level = 6;
   const O: any = relicHunterState(), ro = senseRelic(O, save, { width: 32, objects: [] }, "overworld", "overworld:0:0", 0, 0, 20, 12, 1, 0, 32);
   assert.equal(O.target?.src, "find"); assert.equal(O.target.x, 42); assert.equal(O.side.side, "ahead"); assert.equal(ro.entered.length, 1);
 });

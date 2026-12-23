@@ -15,12 +15,15 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1384 (this merge, #1062); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1387 (this merge, #1065); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1387 | Claude | claude/great-tree-crown-rework / #1065 | The top of a giant tree: swept branches, crown dressing, the canopy layer | Merged (#1065); preview follows. |
+| 1386 | Claude | claude/spider-gift / #1064 | A one-time gift: the Relic Hunter to level 6 | Merged (#1064); preview follows. |
+| 1385 | Claude | claude/spider-levels / #1063 | The spider's guidance grows with its level; Relic hunts in one place | Merged (#1063); preview follows. |
 | 1384 | Claude | claude/aim-cancel-swing / #1062 | Attack closes the aim mode and swings | Merged (#1062); preview follows. |
 | 1383 | Claude | claude/cv-aim-latch / #1061 | Close View aim mode latches: hold to open, press again to step | Merged (#1061); preview follows. |
 | 1382 | Claude | claude/moon-hud-words / #1060 | The Moon Phase's words under the HUD bar | Merged (#1060); preview follows. |

@@ -95,7 +95,7 @@ test("the Journal: the folded tabs are gone, and their pages render, whole, insi
 
 test("Relic hunts: the spider's sense, level and gauge, the live lead, relics found of all; the Pack row points there", () => {
   const r = fn("renderRelics");
-  for (const want of ["hunterProgress(save)", "regionStatus(save)", "Triangulation ${gauge}%", "RELIC_HUNTER.levels.length", 'questSubhead(out,"The live lead")', "relics found"]) assert.ok(r.includes(want), want);
+  for (const want of ["hunterProgress(save)", "regionStatus(save)", "Triangulation ${gauge}%", "RELIC_HUNTER.levels.length", 'renderHuntNow(out,leads)' /* (2026-12-23) the Now hunting card, was questSubhead(out,"The live lead") */, "relics found"]) assert.ok(r.includes(want), want);
   assert.match(main, /kind:r\.title===RELIC_LEADS\.name\?"relic":"rumour"/, "the relic lead files under Relic hunts");
   assert.match(main, /ctl\(uiButton\("Relic hunts", \(\) => \{ panel\.close\(\); openJournal\("relics"\); \}\), "go"\)/);
   assert.doesNotMatch(main, /rr\.append\(rt, rp, rl\)/, "the gauge row left the Pack");

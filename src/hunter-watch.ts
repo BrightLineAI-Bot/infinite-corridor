@@ -16,6 +16,7 @@ import { bondOf, moodInfo } from "./hunter-talk.ts";
 import { LORE_PACK_VERSION } from "./hunter-lore.ts";
 import { talkLinkRows } from "./hunter-link.ts"; // phase 2: the key, the model and "Test connection" (no network unless pressed)
 import { openHunterChat } from "./hunter-chat.ts"; // phase 3: the Talk panel (memory first; the star charts only when pressed)
+import { relicTalk } from "./relic-hunter-run.ts"; // (2026-12-23) the hunt, asked in the chat
 import { voiceRows } from "./hunter-voice.ts"; // the voice: Spider voice, the device voice, pitch, rate and "Hear it" (no key needed)
 
 const plain = (v) => !!v && typeof v === "object" && !Array.isArray(v);
@@ -160,7 +161,9 @@ export function companionRows(game, kinds) {
 // device has one; none in Safe Mode). With no spider the Pack opens on the press, as before.
 export const PACK_HOLD = Object.freeze({ ms: 450, slop: 10, buzzMs: 12 });
 export const packHoldActive = (save, paused) => save?.relicHunt?.spider?.owned === true && !paused;
-export function openTalk(game, kinds) { return openHunterChat({ save: game.save, memory: () => spiderMemoryNow(game, kinds) }); }
+// (2026-12-23) `act`: the hunt, asked in the chat (relic-hunter-run.ts relicTalk). The conversation is the long-running one (hunter-chat.ts CONVO, the log).
+export const talkContext = (game, kinds) => ({ save: game.save, memory: () => spiderMemoryNow(game, kinds), act: (q) => relicTalk(game, q) });
+export function openTalk(game, kinds) { return openHunterChat(talkContext(game, kinds)); }
 export function talkButton(game, kinds) { const b = el("button", "", "Talk"); b.type = "button"; b.onclick = () => openTalk(game, kinds); return b; }
 // The Pack's shared-moments row (beside the Relic Hunter's): the book, newest first, opened on demand. `talk`: { game, kinds } adds
 // the Talk button.

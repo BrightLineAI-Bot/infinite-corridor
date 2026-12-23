@@ -19,7 +19,7 @@ const run = (g, ms, t) => { for (let i = 0; i < ms / 50; i++) { t += 50; g.enemi
 // A Wayfarer at section 200 whose Driver's post is re-homed into a crossing (the first move the annex share picks), at that crossing's door.
 function annexed(seed) {
   let save: any = freshSave(); save.seed = seed; save = migrateSave(save) || save; save.seed = seed;
-  save.explored = {}; for (let x = 0; x <= 200; x++) save.explored[`${x},0`] = true; save.relicHunt.spider.owned = true; save.level = 30;
+  save.explored = {}; for (let x = 0; x <= 200; x++) save.explored[`${x},0`] = true; save.relicHunt.spider.owned = true; save.level = 30; Object.assign(save.relicHunt.spider, { xp: 900, level: 6 }); // (2026-12-23) fully grown: the exact route (relic-hunter.ts RELIC_GUIDE; the levels below: tests/spider-levels.test.ts)
   regionRecord(save).welcome = "done";
   const g: any = new Game(save, 0); g.paused = false; save.session.paused = false; g.questNotices = []; g.rx = 200; g.ry = 0; g.loadArea("overworld");
   let n = 0; while (!(hashSeed(`${seed}:${H.key}:annex:driversWhip:${n}`) % 1000 < H.annexShare * 1000)) n++;
