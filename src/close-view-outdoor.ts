@@ -621,12 +621,40 @@ export const GREAT_TREE_DRESS = f({
   nest: f({ chance: .75, r: .3, h: .13, twig: f([.42, .31, .18]), egg: f([.78, .84, .76]) }),
   sap: f({ count: 4, color: f([1, .66, .18]) }),
   tips: f({ r: .5, h: .75, drop: .35 }),
+  // the limbs (Tim, 2026-12-23: "why are there all these horizontal slats connecting the branches? Why can't the branches just extend
+  // outward, and be walkways and pathways that wind and twist and go up?"): each run of limb tiles, in order, swept as one branch
+  // along a curve through the tiles' middles: `seg` pieces a tile by tier, its walkable top `hw` each side of the line at the
+  // game's own footing height (outdoorSurfaceZ: the tile's TREE_WALK corners), a rounded bark body `depth` deep under it, thinning
+  // toward a free tip; a collar of bark where it meets the trunk. `maxVerts` a section, by tier.
+  limbs: f({ seg: f({ low: 2, balanced: 3, full: 4 }), hw: .5, depth: f([.72, .36]), maxVerts: f({ low: 9000, balanced: 13000, full: 17000 }), collar: f({ r: .6, h: .9 }) }),
 });
 const DRESS = { quality: "balanced" }; // the tier the dressing is built at (close-view.ts sets it from the presentation's tier)
 export function outdoorTreeDressQuality(q) { const v = GREAT_TREE_DRESS.tiers[q] ? q : "balanced"; DRESS.quality = v; return v; }
 const dressTrees = (map) => { const c = map?.canopy; if (!c || !(Number(c.top) > 0)) return []; const list = Array.isArray(c.trees) && c.trees.length ? c.trees : [c]; return list.filter((t) => t && Number(t.size) > 0 && Number(t.top) > 0).slice(0, GREAT_TREE_DRESS.maxTrees); };
 // The most vertices the section's great trees may take (0: none).
-export function greatTreeDressBound(map) { return dressTrees(map).length * GREAT_TREE_DRESS.maxVerts[DRESS.quality]; }
+export function greatTreeDressBound(map) { const n = dressTrees(map).length; return n ? n * GREAT_TREE_DRESS.maxVerts[DRESS.quality] + GREAT_TREE_DRESS.limbs.maxVerts[DRESS.quality] : 0; }
+// The runs of a section's great-tree limbs, each the tiles in walking order (`tiles`: [x, y] a tile) and whether it ends on wood
+// already in another run (`joinStart`, `joinEnd`: so the sweeps meet). Tiles join edge to edge within a level; a run goes on up the
+// climb (a level up first, then straight on, then level, then down) until it meets nothing new. Every limb tile is in one run.
+// Pure; a few hundred tiles at most.
+export function greatTreeLimbPaths(map) {
+  const w = Math.max(1, Number(map?.width) || 32), tiles = map?.tiles || [], h = Math.max(1, Math.floor(tiles.length / w)), out = [];
+  const lim = (x, y) => x >= 0 && y >= 0 && x < w && y < h && outdoorLimbSwept(tiles[y * w + x]), lv = (x, y) => Number(tiles[y * w + x].elev) || 0;
+  const linked = (ax, ay, bx, by) => lim(bx, by) && Math.abs(lv(ax, ay) - lv(bx, by)) <= 1, N = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  const all = []; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (lim(x, y)) all.push([x, y]);
+  if (!all.length) return out;
+  const deg = (x, y) => N.reduce((k, [dx, dy]) => k + (linked(x, y, x + dx, y + dy) ? 1 : 0), 0), seen = new Uint8Array(w * h);
+  all.sort((a, b) => deg(...a) - deg(...b) || lv(...a) - lv(...b) || a[1] - b[1] || a[0] - b[0]);
+  for (const s0 of all) { if (seen[s0[1] * w + s0[0]]) continue;
+    const run = [s0]; seen[s0[1] * w + s0[0]] = 1; let px = 0, py = 0;
+    for (;;) { const [x, y] = run[run.length - 1], e = lv(x, y); let best = null, bs = -1e9;
+      for (const [dx, dy] of N) { const X = x + dx, Y = y + dy; if (!linked(x, y, X, Y) || seen[Y * w + X]) continue; const d = lv(X, Y) - e, sc = (d === 1 ? 4 : d === 0 ? 1 : 0) + (dx === px && dy === py ? 2 : 0); if (sc > bs) { bs = sc; best = [X, Y, dx, dy]; } }
+      if (!best) break; run.push([best[0], best[1]]); seen[best[1] * w + best[0]] = 1; px = best[2]; py = best[3]; }
+    const joinAt = (x, y, not) => { for (const [dx, dy] of N) { const X = x + dx, Y = y + dy; if (linked(x, y, X, Y) && seen[Y * w + X] && !(not && not[0] === X && not[1] === Y) && !run.some((q) => q[0] === X && q[1] === Y)) return [X, Y]; } return null; };
+    const a = joinAt(...run[0], run[1]), b = joinAt(...run[run.length - 1], run[run.length - 2]);
+    out.push({ tiles: [...(a ? [a] : []), ...run, ...(b ? [b] : [])], joinStart: !!a, joinEnd: !!b }); }
+  return out;
+}
 function greatTreeDress(V, n0, map, relief, bound) {
   const D = GREAT_TREE_DRESS, Q = D.tiers[DRESS.quality], w = Math.max(1, Number(map.width) || 32), tiles = map.tiles || [], h = Math.max(1, Math.floor(tiles.length / w)), K = OUTDOOR.terrain.canopyLevel;
   const zOf = (x, y) => relief ? outdoorSurfaceZ(relief, x, y) : 0, tileAt = (x, y) => (x < 0 || y < 0 || x >= w || y >= h) ? null : tiles[y * w + x];
@@ -643,6 +671,7 @@ function greatTreeDress(V, n0, map, relief, bound) {
   const strand = (x, y, z0, len, wd, col) => { centre(x + 1, y + 1, z0 - len / 2); n = pushQuad(V, n, [x - wd, y, z0], [x + wd, y, z0], [x + wd * .3, y, z0 - len], [x - wd * .3, y, z0 - len], col, 4); n = pushQuad(V, n, [x, y - wd, z0], [x, y + wd, z0], [x, y + wd * .3, z0 - len], [x, y - wd * .3, z0 - len], col, 4); };
   const flat = (x, y, z, r, sides, col, seed) => { const pts = []; for (let i = 0; i < sides; i++) { const a = i / sides * 6.2832 + seed, j = .7 + .5 * outdoorHash(seed, i, 91); pts.push([x + Math.cos(a) * r * j, y + Math.sin(a) * r * j, z]); } centre(x, y, z - 1); for (let i = 0; i < sides; i++) n = pushTri(V, n, pts[i], pts[(i + 1) % sides], [x, y, z], col, 4); };
   const objAt = new Set((map.objects || []).map((o) => `${Math.round(Number(o.x))},${Math.round(Number(o.y))}`));
+  n = greatTreeLimbs(V, n, map, relief, Math.min(D.limbs.maxVerts[DRESS.quality], bound));
   for (const tr of dressTrees(map)) {
     const start = n, cap = start + D.maxVerts[DRESS.quality] - 220, room = () => n < cap && n - n0 < bound - 220; // every element is under 220 vertices
     const x0 = Number(tr.x0), y0 = Number(tr.y0), N = Number(tr.size), x1 = x0 + N, y1 = y0 + N, seed = x0 * 131 + y0 * 977 + N, top = relief ? zOf(x0 + N / 2, y0 + N / 2) : Number(tr.top) * K;
@@ -698,6 +727,46 @@ function greatTreeDress(V, n0, map, relief, bound) {
       if (t.leaves < 2 && outdoorHash(x, y, 900) > Q.tips * .6) continue; const zt = walkZ(t, x, y) - D.tips.drop, T = D.tips, r = T.r * (t.leaves >= 2 ? 1 : .7), hh = T.h * (t.leaves >= 2 ? 1 : .7);
       const px = x + .5 + (outdoorHash(x, y, 910) - .5) * .4, py = y + .5 + (outdoorHash(x, y, 920) - .5) * .4; if (!clear(px - r, py - r, px + r, py + r, zt - hh, zt, t)) continue;
       blob(px, py, zt - hh, r, hh, 5, leaf[(x + y) % 3], leaf[3], 4, x * 31 + y); }
+  }
+  return n;
+}
+// The limbs swept (GREAT_TREE_DRESS.limbs): each run of greatTreeLimbPaths along a curve through its tiles' middles (a Catmull-Rom
+// curve, falling back to the straight line wherever it would leave the two tiles it joins), its walkable top at outdoorSurfaceZ on
+// the line and at either side, a bark body under it, a rounded tip where it ends free and a collar where it meets the trunk.
+const LIMB_RING = [[-1, 0], [1, 0], [1, -.18], [.82, -.55], [.36, -.9], [-.36, -.9], [-.82, -.55], [-1, -.18]]; // across (× hw), down (× depth); the first edge is the walkable top
+// The swept limbs alone, in a buffer of their own (tests; the scene builds them inside outdoorMesh). Pure.
+export function outdoorLimbMesh(map, relief = null) { const cap = GREAT_TREE_DRESS.limbs.maxVerts[DRESS.quality], V = new Float32Array((cap + 400) * OUTDOOR_FLOATS), n = greatTreeLimbs(V, 0, map, relief, cap); return { data: V.subarray(0, n * OUTDOOR_FLOATS), verts: n }; }
+function greatTreeLimbs(V, n, map, relief, cap) {
+  const L = GREAT_TREE_DRESS.limbs, w = Math.max(1, Number(map.width) || 32), tiles = map.tiles || [], K = OUTDOOR.terrain.canopyLevel, seg = L.seg[DRESS.quality], start = n;
+  const tileAt = (x, y) => { const X = Math.floor(x), Y = Math.floor(y); return X >= 0 && Y >= 0 && X < w && Y * w + X < tiles.length ? tiles[Y * w + X] : null; };
+  const foot = (x, y) => relief ? outdoorSurfaceZ(relief, x, y) : (Number(tileAt(x, y)?.elev) || 0) * K;
+  for (const p of greatTreeLimbPaths(map)) {
+    if (n - start + (p.tiles.length * seg + 4) * 48 + 200 > cap) break;
+    const C = p.tiles.map(([x, y]) => [x + .5, y + .5]), m = C.length, own = p.tiles[p.joinStart ? 1 : 0], t0 = tiles[own[1] * w + own[0]];
+    const look = TREES.looks[(Number(t0?.look) || 0) % TREES.looks.length], barkL = hex01(look.bark[0]), barkD = hex01(look.bark[1]), topC = barkL.map((v) => Math.min(1, v * 1.12 + .03));
+    const S = [], at = (i) => C[Math.max(0, Math.min(m - 1, i))];
+    for (let i = 0; i < m - 1; i++) for (let k = 0; k < seg; k++) { const u = k / seg, P0 = at(i - 1), P1 = at(i), P2 = at(i + 1), P3 = at(i + 2);
+      const cr = (a, b, c, d) => .5 * (2 * b + (-a + c) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (-a + 3 * b - 3 * c + d) * u * u * u);
+      let x = cr(P0[0], P1[0], P2[0], P3[0]), y = cr(P0[1], P1[1], P2[1], P3[1]); const tx = Math.floor(x), ty = Math.floor(y);
+      if (!((tx === Math.floor(P1[0]) && ty === Math.floor(P1[1])) || (tx === Math.floor(P2[0]) && ty === Math.floor(P2[1])))) { x = P1[0] + (P2[0] - P1[0]) * u; y = P1[1] + (P2[1] - P1[1]) * u; } // never over another tile
+      S.push([x, y]); }
+    S.push(C[m - 1]);
+    if (m === 1) { const [x, y] = C[0]; S.length = 0; S.push([x, y - .3], [x, y + .3]); } // a single tile (a perch): a short stub across it
+    const rings = [], N = S.length;
+    for (let i = 0; i < N; i++) { const a = S[Math.max(0, i - 1)], b = S[Math.min(N - 1, i + 1)]; let dx = b[0] - a[0], dy = b[1] - a[1]; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
+      const sx = -dy, sy = dx, [x, y] = S[i], zc = foot(x, y), k = i / Math.max(1, N - 1), free = !p.joinEnd && k > .6 ? (k - .6) / .4 : 0, D = L.depth[0] + (L.depth[1] - L.depth[0]) * Math.min(1, free);
+      const side = (sgn) => { const qx = x + sx * L.hw * sgn, qy = y + sy * L.hw * sgn, q = tileAt(qx, qy); return q && outdoorLimbSwept(q) && Math.abs(foot(qx, qy) - zc) < .3 ? foot(qx, qy) : zc; };
+      const zl = side(-1), zr = side(1);
+      rings.push({ x, y, z: zc, pts: LIMB_RING.map(([u, v], j) => j < 2 ? [x + sx * L.hw * u, y + sy * L.hw * u, j === 0 ? zl : zr] : [x + sx * L.hw * u, y + sy * L.hw * u, zc + v * D]) }); }
+    for (let i = 0; i + 1 < rings.length; i++) { const A = rings[i].pts, B = rings[i + 1].pts; centre((rings[i].x + rings[i + 1].x) / 2, (rings[i].y + rings[i + 1].y) / 2, (rings[i].z + rings[i + 1].z) / 2 - .35);
+      for (let j = 0; j < 8; j++) { const q = (j + 1) % 8; n = pushQuad(V, n, A[j], A[q], B[q], B[j], j === 0 ? topC : j >= 3 && j <= 5 ? barkD : barkL, 5); } }
+    // the ends: a free end is closed with a rounded tip; an end against the trunk gets a collar of bark
+    for (const [ri, dir] of [[0, -1], [rings.length - 1, 1]]) { const R0 = rings[ri], joined = dir < 0 ? p.joinStart : p.joinEnd; if (joined) continue;
+      const nb = rings[Math.max(0, Math.min(rings.length - 1, ri - dir))], ex = R0.x - nb.x, ey = R0.y - nb.y, el = Math.hypot(ex, ey) || 1, tx0 = R0.x + ex / el * .12, ty0 = R0.y + ey / el * .12, tq = tileAt(tx0, ty0), tip = [tx0, ty0, tq && outdoorLimbSwept(tq) && Math.abs(foot(tx0, ty0) - R0.z) < .3 ? foot(tx0, ty0) : R0.z];
+      centre(R0.x - ex / el * .2, R0.y - ey / el * .2, R0.z - .3); for (let j = 0; j < 8; j++) n = pushTri(V, n, R0.pts[j], R0.pts[(j + 1) % 8], tip, j === 0 ? topC : barkD, 5);
+      const T = p.tiles[dir < 0 ? 0 : p.tiles.length - 1]; let trunk = null; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const q = tileAt(T[0] + dx + .5, T[1] + dy + .5); if (q?.kind === "canopyTrunk") trunk = [dx, dy]; }
+      if (trunk) { const cx = T[0] + .5 + trunk[0] * .5, cy = T[1] + .5 + trunk[1] * .5, zt = R0.z - .5, Cl = L.collar, sides = 6, rr = (k2, z, ph) => { const o = []; for (let q = 0; q < sides; q++) { const a = ph + q / sides * 6.2832; o.push([cx + Math.cos(a) * Cl.r * k2, cy + Math.sin(a) * Cl.r * k2 * .9, z]); } return o; };
+        const A = rr(.9, zt, 0), B = rr(.6, zt - Cl.h * .6, .3); centre(cx, cy, zt - Cl.h * .4); for (let q = 0; q < sides; q++) { const q2 = (q + 1) % sides; n = pushQuad(V, n, A[q], A[q2], B[q2], B[q], barkD, 5); n = pushTri(V, n, B[q2], B[q], [cx, cy, zt - Cl.h], barkD, 5); } } }
   }
   return n;
 }
@@ -821,6 +890,9 @@ export function outdoorSurfaceZ(R, x, y) {
 // (or the section's edge, down to the ground beyond). Pure.
 // A great tree's branch or leaf pad: it floats, held by a limb from the trunk, with nothing under it. Pure.
 export const outdoorFloating = (t) => !!t && (t.canopy === true && t.kind !== "canopyTrunk" || t.towerStep === true || t.karstSpan === true && t.kind === "lianaSkyBridge" || t.citySpan === true && t.kind === "citySkyBridge") && !t.blocked && (Number(t.elev) || 0) > 0; // a tall tower's steps float too (tall-towers.ts); and a liana bridge between karst towers (landscape.ts KARST_V33)
+// A great tree's limb tile (GREAT_TREE_DRESS.limbs): the heightfield draws only the shade under it; the limb itself is the swept
+// branch in the solids (greatTreeLimbs), its walkable top at the tile's own corner heights (TREE_WALK). Pure.
+export const outdoorLimbSwept = (t) => !!t && t.canopy === true && t.kind !== "canopyTrunk" && !t.blocked && (Number(t.elev) || 0) > 0;
 export function outdoorTerrainMesh(map, R = outdoorRelief(map)) {
   if (!R) return { data: new Float32Array(0), verts: 0 }; const { w, h, top, ramp, corner } = R, tiles = map.tiles || [], W = w + 1, Tr = OUTDOOR.terrain, TT = R.tower?.any ? R.tower.level : null, towerFace = TT ? OUTDOOR.towering.face.minDrop : 0;
   if (w * h > Tr.maxTiles) return { data: new Float32Array(0), verts: 0 };
@@ -834,6 +906,7 @@ export function outdoorTerrainMesh(map, R = outdoorRelief(map)) {
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, t = tiles[i]; if (outdoorOutcrop(t)) continue; // an outcrop's own solid covers it
     const col = hex01(ATLAS_TILE_COLORS[t?.kind] || ATLAS_TILE_COLORS.blocked), pit = top[i] < -OUTDOOR.terrain.pitDepth + 1e-6;
     const a = [x, y, zc(i, x, y)], b = [x + 1, y, zc(i, x + 1, y)], c = [x + 1, y + 1, zc(i, x + 1, y + 1)], d = [x, y + 1, zc(i, x, y + 1)];
+    if (outdoorLimbSwept(t)) { const g = [.32, .3, .24].map((v, k) => v * Tr.shade + (col[k] * .1)); put([x, y, 0], 0, 0, 1, g, 5); put([x + 1, y, 0], 0, 0, 1, g, 5); put([x + 1, y + 1, 0], 0, 0, 1, g, 5); put([x, y, 0], 0, 0, 1, g, 5); put([x + 1, y + 1, 0], 0, 0, 1, g, 5); put([x, y + 1, 0], 0, 0, 1, g, 5); continue; } // a great tree's limb: only its shade here (the swept branch is in the solids: no slab, no strut to the trunk)
     tri(a, b, c, col, pit ? 3 : 0); tri(a, c, d, col, pit ? 3 : 0);
     const fl = float[i] === 1;
     if (fl) floatingParts(x, y, a, b, c, d, col, t);

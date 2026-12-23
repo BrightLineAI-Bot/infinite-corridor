@@ -188,7 +188,7 @@ test('Close View: the crown dressing is bounded by tier, built once a section, e
   const { seed, x, y } = broad()[0], g = loadAt(seed, x, y), m = g.map, R = outdoorRelief(m), sky = outdoorSky(m), counts: any = {};
   try {
     for (const q of ['low', 'balanced', 'full']) { outdoorTreeDressQuality(q); const a = outdoorMesh(m, sky, R), b = outdoorMesh(m, sky, R); counts[q] = a.dressing;
-      assert.equal(a.dressing, b.dressing, 'deterministic'); assert.ok(a.dressing > 0 && a.dressing <= GREAT_TREE_DRESS.maxVerts[q] * (m.canopy.trees?.length || 1), `${q}: ${a.dressing} vertices`);
+      assert.equal(a.dressing, b.dressing, 'deterministic'); assert.ok(a.dressing > 0 && a.dressing <= GREAT_TREE_DRESS.maxVerts[q] * (m.canopy.trees?.length || 1) + GREAT_TREE_DRESS.limbs.maxVerts[q], `${q}: ${a.dressing} vertices`);
       for (let i = 0; i < a.verts * OUTDOOR_FLOATS; i++) assert.ok(Number.isFinite(a.data[i])); }
     assert.ok(counts.low < counts.balanced && counts.balanced <= counts.full, `fewer leaves on low: ${JSON.stringify(counts)}`);
     outdoorTreeDressQuality('balanced'); const s1 = outdoorScene(m, true); assert.equal(outdoorScene(m, true), s1, 'built once: the scene is reused');

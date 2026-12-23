@@ -902,7 +902,7 @@ export function drawLandscapeTile(ctx, t, x, y, s, tiles, w, flat = false) {
     if (!t.mushroom) { ctx.fillStyle = "#0000004d"; ctx.fillRect(px, y * s + s - 2, s + 1, 2); } // contact shadow at the cliff foot (a cap stands on its stalk)
   }
   if (t.slope && t.kind !== "mountainTrail" && t.kind !== "castleStair") { ctx.fillStyle = "#ffffff18"; ctx.fillRect(px, py, s, s * .2); }
-  if (lift > 0 && t.canopy) canopyRim(ctx, t, x, y, px, py, s, tiles, w);
+  if (lift > 0 && t.canopy) { canopyTrail(ctx, t, x, y, px, py, s, tiles, w); canopyRim(ctx, t, x, y, px, py, s, tiles, w); } // CANOPY_TRAIL: the path down a limb's middle
   if (lift > 0 && t.landscape === "ranges" && !t.blocked) rangeBrink(ctx, t, x, y, px, py, s, tiles, w);
   if (t.landscape === "homeworld" && !flat && !behindPass) { // version 35: a plant over its tile; the capital's skyline at a Seam Wall anchor; a form whole at its anchor
     if (t.mhPlant) drawHomeworldPlant(ctx, t, x, y, s); if (t.mhSky) drawHomeworldSkyline(ctx, t, x, y, s, LIFT_PER_LEVEL); if (t.mhForm) drawHomeworldForm(ctx, t, s, LIFT_PER_LEVEL); }
@@ -921,6 +921,18 @@ function canopyRim(ctx, t, x, y, px, py, s, tiles, w) {
   if (n) ctx.fillRect(px, py + th, s + .5, th * .6); if (so) ctx.fillRect(px, py + s - th * 1.6, s + .5, th * .6); if (we) ctx.fillRect(px + th, py, th * .6, s + .5); if (ea) ctx.fillRect(px + s - th * 1.6, py, th * .6, s + .5);
   ctx.fillStyle = R.edge;
   if (n) ctx.fillRect(px, py, s + .5, th); if (so) ctx.fillRect(px, py + s - th, s + .5, th); if (we) ctx.fillRect(px, py, th, s + .5); if (ea) ctx.fillRect(px + s - th, py, th, s + .5);
+}
+// CANOPY_TRAIL (Tim, 2026-12-23: "I'm still not confident that I'll be able to navigate it in standard view"): down the middle of a
+// great tree's limb, a pale worn trail from the tile's centre to each side that walks on to the next wood (a step of a level at most),
+// so the climb reads as one path, turn by turn, through the knots and onto the crown. Painted with the tile into the ground cache.
+export const CANOPY_TRAIL = { color: "#e8d3a2aa", shade: "#3a24124d", width: .16 };
+function canopyTrail(ctx, t, x, y, px, py, s, tiles, w) {
+  if (t.kind === "canopyTrunk" || t.blocked) return; const T = CANOPY_TRAIL, e = t.elev || 0, wd = Math.max(1.5, s * T.width), c = s / 2;
+  const on = (dx, dy) => { const n = (x + dx < 0 || x + dx >= w) ? null : tiles?.[(y + dy) * w + x + dx]; return !!n && n.canopy && !n.blocked && Math.abs((n.elev || 0) - e) <= 1; };
+  for (const [fill, off] of [[T.shade, wd * .35], [T.color, 0]]) { ctx.fillStyle = fill;
+    ctx.fillRect(px + c - wd / 2, py + c - wd / 2 + off, wd, wd);
+    if (on(0, -1)) ctx.fillRect(px + c - wd / 2, py + off, wd, c); if (on(0, 1)) ctx.fillRect(px + c - wd / 2, py + c + off, wd, c + .5);
+    if (on(-1, 0)) ctx.fillRect(px, py + c - wd / 2 + off, c, wd); if (on(1, 0)) ctx.fillRect(px + c, py + c - wd / 2 + off, c + .5, wd); }
 }
 
 // RANGE_BRINK (the Great Ranges, landscape 30): the brink of a sheer face is rimmed where stepping off is a fall that hurts (`drop` levels
