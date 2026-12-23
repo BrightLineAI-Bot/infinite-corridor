@@ -15,13 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1393 (this merge, #PRNUM); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1393 (this merge, #1071); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1393 | Claude | claude/great-trees-r1 / #PRNUM | Great trees, round 1: the canopy's branch network | Merged (#PRNUM); preview follows. |
+| 1393 | Claude | claude/great-trees-r1 / #1071 | Great trees, round 1: the canopy's branch network | Merged (#1071); preview follows. |
 | 1392 | Claude | claude/deep-annex-floors / #1070 | Deep Annex follow-ups: bosses on floor 2 or 3, the spider inside at every level, the Annex Stair arrival | Merged (#1070); preview follows. |
 | 1391 | Claude | claude/canopy-tidy / #1069 | Canopy layer tidy-ups: no ground effects through a deck, snapshot, castle cells, HUD level | Merged (#1069); preview follows. |
 | 1390 | Claude | claude/canopy-stepback / #1068 | The canopy layer's step down settles at once | Merged (#1068); preview follows. |
