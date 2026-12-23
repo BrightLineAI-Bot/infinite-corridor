@@ -117,13 +117,13 @@ export const RELIC_LEADS = f({
   // whose side level, generated on scratch, holds a walkable annex plan: game.ts deepRelicPlan). A deep annex is taken only within
   // `rings` rings (dungeonNear) or `scan` candidates (homeCrossing) past the first plain crossing the search would have taken, and
   // never past the search's own bounds (`near`, the bands): no relic lies outside today's distance limits. Else the plain crossing,
-  // as before. `boss` (a share `share` of deep relics, seeded per crossing): the floor is `floor` and its guardian is a lair beast
+  // as before. `boss` (a share `share` of deep relics, seeded per crossing): on the relic's floor (2 or 3, as any deep relic's) its guardian is a lair beast
   // of the Deep (the-deep.ts DEEP_SPECIALS; `rows` the lairs that need no floor of their own), tuned as the Deep's lairs are, by
   // the region and the Wayfarer; its fall (the floor's own guardian record) opens the starburst. `memo`: probes kept (bounded).
   // `share`: the seeded share of placements that look for one at all (Tim, 2026-12-23: "not all relics and dungeons have to be
   // this way... I like the variability"); the rest take the plain crossing exactly as before.
   deep: f({ v: 3, share: .3, floors: f([2, 3]), rings: 8, scan: 160, memo: 256,
-    boss: f({ share: .25, floor: 3, rows: f(["tremorWorm", "voidWalker", "psychicCrystal", "ashenMoth", "astralWorm", "mountainTurtle", "briarStag", "wildStego", "spinoRex"]) }) }),
+    boss: f({ share: .25, chasmReach: 10, rows: f(["tremorWorm", "voidWalker", "psychicCrystal", "ashenMoth", "astralWorm", "mountainTurtle", "briarStag", "wildStego", "spinoRex"]) }) }),
   rehome: f({ v: 3, land: f({ v: 1, box: 40, budget: 400 }), annexShare: .35, reach: 40, bands: f([f({ min: 6, max: 16 }), f({ min: 16, max: 40 })]), farShare: .3, scan: 1600, stale: 60, after: 15,
     key: "relic-rehome:v1", pairs: f({ injectorCart: f(["trephiningBlade", 12]), trephiningBlade: f(["injectorCart", 12]), clampChair: f(["rampartStaff", 12]), rampartStaff: f(["clampChair", 12]) }) }),
   // THE PICKER (Journal → Quests → Relic hunts): a full gauge while a lead stands is banked as a charge (at most `charges`); one
@@ -332,7 +332,7 @@ registerRelicSource({ field: "clampChair", from: "rampartStaff", one: "clampFind
 // Re-homing's hooks (RELIC_LEADS.rehome): region-leads.ts installs `move` (re-home a find round a place) and `pass` (a re-homed
 // find whose section cannot host it goes to its next candidate round the same place), so the find modules reach them through
 // this light module. `homePass` is what every find's layer calls before its own pass-on toward the Refuge's rings.
-const HOME = { move: null, pass: null, pent: null }; // `pent` (relic-hunter-run.ts pentStep): the way inside and round a Pentagon
+const HOME = { move: null, pass: null, pent: null, footing: null }; // `footing` (game.ts deepFooting): where she can stand nearest a Deep Annex floor's guardian // `pent` (relic-hunter-run.ts pentStep): the way inside and round a Pentagon
 export function installRehome(h) { Object.assign(HOME, h); }
 export const rehomeOn = (save) => Number(save?.relicHunt?.rehome?.v) >= 1;
 export const laidFind = (q) => Number.isFinite(q?.x) && Number.isFinite(q?.y);
@@ -373,7 +373,7 @@ const guardOf = (map) => (map?.enemySpawns || []).find((e) => e?.dungeonRole ===
 // n, floor, sealed? } or null (not one of its floors, or nothing there to walk to).
 function deepStep(save, map, q, d) {
   const id = String(map?.id || ""), N = d.floor, A = SERIES.annex; let f = 0; for (let k = 1; k <= N; k++) if (annexFloorId(d.base, k) === id) f = k; if (!f) return null;
-  const g = guardOf(map), objs = map?.objects || [];
+  const g0 = guardOf(map), objs = map?.objects || [], g = g0 && typeof HOME.footing === "function" ? HOME.footing(map, g0.x, g0.y) || g0 : g0; // (2026-12-23) a tile she can walk to, nearest the guardian
   if (f < N) { const st = objs.find((o) => o?.kind === "annexStair"); if (st) return { x: st.x, y: st.y, step: "stair", n: A.door + f, floor: f }; return g && !floorOpen(save, id) ? { x: g.x, y: g.y, step: "guardian", n: A.door + f, floor: f } : null; }
   if (floorOpen(save, id)) { const r = objs.find((o) => o?.kind === "apertureDoor"); return r ? { x: r.x, y: r.y, step: "rift", n: A.door + N + 1, floor: N } : null; }
   return g ? { x: g.x, y: g.y, step: d.boss ? "seal" : "guardian", n: A.door + N, floor: N, ...(d.boss ? { sealed: true } : {}) } : null;
@@ -584,6 +584,7 @@ export const RELIC_GUIDE = f({
     dungeon: "The Relic Hunter taps the stone: the relic is somewhere in this dungeon.",
     floor: (way) => `The Relic Hunter sets its legs: the relic is on this floor, to the ${way}. It marks the stretch on your map.`,
     floorOther: "The Relic Hunter tugs back the way you came: the relic lies on this dungeon's first floor.",
+    deepFloor: (floor, way) => `The Relic Hunter leans to the ${way}: the relic lies below, off floor ${floor} of this dungeon. That way leads on.`, // (2026-12-23) a Starfield Deep Annex's floors, before the exact route
     room: "The Relic Hunter slows: the relic is close, somewhere in the stretch it marked. Find the way in.",
   }),
 });
@@ -1026,9 +1027,13 @@ function findTarget(S, save, map, area, L, q, rx, ry, W, px = 0, py = 0, G = nul
   if (G && area !== "overworld" && !guideExact(G)) { // (2026-12-23) inside, before the exact route
     if (L.field === RELIC_LEADS.pent.field) { if (G.inside === "none") { S.guideHeld = !!(typeof HOME.pent === "function" && HOME.pent(save, map, area, q, rx, ry, px, py)); return null; } }
     else {
-      if (!inside || !(S.area === inside || S.area.startsWith(`${inside}:`))) return null; // not the crossing that keeps it
+      const dh = deepHome(q), keeps = (id) => !!id && (S.area === id || S.area.startsWith(`${id}:`)); // (2026-12-23) a Deep Annex relic: every floor and side level of its crossing is "this dungeon"
+      if (!(dh ? keeps(dh.base) : keeps(inside))) return null; // not the crossing that keeps it
       S.guideHeld = true; if (G.inside === "none") { S.guideLine = "dungeon"; return null; }
-      const plan = map?.treasureAnnex; if (!plan || plan.id !== inside || !Array.isArray(map.tiles)) { S.guideLine = "floorOther"; return null; } // the annex lies on the crossing's first floor
+      const plan = map?.treasureAnnex; if (!plan || plan.id !== inside || !Array.isArray(map.tiles)) {
+        if (dh) { const st = deepStep(save, map, q, dh); if (!st) { S.guideLine = "dungeon"; return null; } // (2026-12-23) a floor above the relic's side level: the floor it lies below and the way to its stair or starburst (no exact spot)
+          const dx = st.x - px, dy = st.y - py; S.guideLine = "deepFloor"; S.guideFloor = dh.floor; S.guideWay = guideWay(G.dirs, dx, dy); return headPoint(S, siteEntry(S, 0, L, q, rx, ry, W), G.dirs, px, py, dx, dy, rx, ry, true); }
+        S.guideLine = "floorOther"; return null; } // the annex lies on the crossing's first floor
       const R = guideRoom(save, L.id || siteId(L.field, int(L.t) ? L.t : -1, L.site || ""), Number.isFinite(q.x) ? q.x : plan.altar.x, Number.isFinite(q.y) ? q.y : plan.altar.y, W, Math.floor(map.tiles.length / W), G, (S.roomMark ||= { x: 0, y: 0, r: 0, on: false, area: "" }));
       R.on = true; R.area = S.area; const dx = R.x - px, dy = R.y - py;
       if (Math.hypot(dx, dy) <= R.r) { S.guideLine = "room"; return null; }

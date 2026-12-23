@@ -805,7 +805,7 @@ const SIDE = { rel: 0, side: "ahead", ux: 0, uy: -1 };
 function guideLine(game, S, fo) {
   const k = S.guideLine; if (!k || !fo) return; const key = `${k}|${fo.id}|${k === "area" || k === "section" || k === "sectionOpen" ? "" : game.areaStateId()}`; if (S.guideSaid === key) return;
   const W = RELIC_GUIDE.words; S.guideSaid = key; S.glow = 1;
-  game.message = k === "area" ? W.area(Math.round(S.guideR)) : k === "floor" ? W.floor(S.guideWay) : W[k];
+  game.message = k === "area" ? W.area(Math.round(S.guideR)) : k === "floor" ? W.floor(S.guideWay) : k === "deepFloor" ? W.deepFloor(S.guideFloor, S.guideWay) : W[k];
 }
 const unsee = (S, id) => { for (const list of [S.seen, S.seenFinds]) { const i = list.indexOf(id); if (i >= 0) list.splice(i, 1); } };
 
