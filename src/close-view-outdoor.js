@@ -18,10 +18,11 @@
 //
 // Every number is in OUTDOOR. Nothing here runs per frame except outdoorSignature (a pass over the section's tiles and
 // objects, about a thousand reads) and the palette lookup (cached per map).
-import { homeworldSolidVerts, homeworldSolids } from "./machine-homeworld-render.js?v=r1382-b9fede20c952"; // version 35: the Machine Homeworld
-import { ATLAS_TILE_COLORS } from "./atlas-colors.js?v=r1382-b9fede20c952";
-import { LIFT_PER_LEVEL, tileLiftScale } from "./landscape.js?v=r1382-b9fede20c952";
-import { hashSeed } from "./random.js?v=r1382-b9fede20c952";
+import { homeworldSolidVerts, homeworldSolids } from "./machine-homeworld-render.js?v=r1392-d99a947e9d6c"; // version 35: the Machine Homeworld
+import { ATLAS_TILE_COLORS } from "./atlas-colors.js?v=r1392-d99a947e9d6c";
+import { LIFT_PER_LEVEL, tileLiftScale } from "./landscape.js?v=r1392-d99a947e9d6c";
+import { hashSeed } from "./random.js?v=r1392-d99a947e9d6c";
+import { TREES } from "./trees.js?v=r1392-d99a947e9d6c"; // a great tree's bark and leaves (its `look`), for its crown in Close View (GREAT_TREE_DRESS)
 
 const f = Object.freeze;
 export const OUTDOOR = f({
@@ -256,7 +257,7 @@ export const OUTDOOR = f({
     // like normal branches on a real tree"): a deck `deck` thick with an underside, and a limb under it that tapers from
     // `limbRoot` wide at the trunk to `limbTip` at the deck, rising `limbRise` from the trunk to the deck; the ground under
     // them is in the tree's shade (`shade`). The trunk stays a column.
-    deck: .3, limbRoot: .34, limbTip: .14, limbRise: .7, limbReach: 7, shade: .62,
+    deck: .4, limbRoot: .44, limbTip: .2, limbRise: .7, limbReach: 7, shade: .62, // 2026-12-23 (GREAT_TREE_DRESS): a thicker deck and limb, so a branch reads as a bough, not a plank (was .3, .34, .14)
     rail: .55, railR: .04 }), // a railed liana bridge's ropes (landscape.ts KARST_V33): this high over its deck, this thick
   pitKinds: /canyon|abyss|chasm/i,
   // Props (version 2, 2026-11-11: "a full, detailed visual refinement pass on all the assets in Close View"): the world's
@@ -484,7 +485,8 @@ export function outdoorMesh(map, sky, relief = null) { // R: the section's relie
   const HW = map?.homeworld ? homeworldSolidVerts(map, relief, OUTDOOR.terrain.level) : 0; // version 35: the Machine Homeworld's forms and plants
   const keeps = towers.filter((o) => o.watchKeep && o.fire); // the watch-keep's fire on its crown (OUTDOOR.keepFire)
   for (const o of map?.objects || []) if (o?.kind === "greatBuilding" && o.lidFire?.bounds && keeps.length < 3) keeps.push({ bounds: o.lidFire.bounds, lidKeep: true }); // step 5 (watcher-eye.ts): and the Lidwardens' keep's, over its footprint
-  const V = new Float32Array((outcrops * 72 + trees.length * 240 + (TW ? Mn.max * 30 : 0) + towers.length * 30 + keeps.length * 160 + HW) * OUTDOOR_FLOATS); let n = 0;
+  const DR = greatTreeDressBound(map); // a great tree's crown, bark and roots (GREAT_TREE_DRESS)
+  const V = new Float32Array((outcrops * 72 + trees.length * 240 + (TW ? Mn.max * 30 : 0) + towers.length * 30 + keeps.length * 160 + HW + DR) * OUTDOOR_FLOATS); let n = 0;
   const frost = sky?.frost || 0;
   // Rough outcrops (rock, rubble) are faceted mounds: each tile a ring of eight points round its peak, the points shared with
   // a rough neighbour at the heights both compute alike (so a run of rubble is one lumpy ridge, with no seams), the open
@@ -582,9 +584,219 @@ export function outdoorMesh(map, sky, relief = null) { // R: the section's relie
       const hh = K.height * (.45 + .55 * (1 - r / K.rim)) * (.8 + .4 * outdoorHash(b.x, b.y, 61 + i)), wd = .07 + .05 * outdoorHash(b.x, b.y, 71 + i), col = i % 3 === 0 ? K.core : K.flame;
       n = pushTri(V, n, [tx - wd, ty, z1], [tx + wd, ty, z1], [tx, ty, z1 + hh], col, 9); n = pushTri(V, n, [tx, ty - wd, z1], [tx, ty + wd, z1], [tx, ty, z1 + hh], col, 9); } }
   if (HW) n = homeworldSolids(V, n, map, relief, OUTDOOR.terrain.level);
-  return { data: V.subarray(0, n * OUTDOOR_FLOATS), verts: n, outcrops, trees: trees.length, merlons };
+  const d0 = n; if (DR) n = greatTreeDress(V, n, map, relief, DR);
+  return { data: V.subarray(0, n * OUTDOOR_FLOATS), verts: n, outcrops, trees: trees.length, merlons, dressing: n - d0 };
 }
 
+// ---------------------------------------------------------------------------------------------- a great tree's crown
+// The top of a giant tree (Tim, 2026-12-23, in Close View on the crown of the tree the Rite of Ascendancy raised: "the top of the
+// tree just looks like a pillar sticking out of the ground, a long dirt spire. There are no tree motifs, no expansive platform,
+// no jungle canopy"; "I understand the blocky shape is pretty much required"). Drawing only, for every great tree of every
+// version: the walkable tiles, their heights and the steps between them are the generator's, untouched. Per tree:
+// - bark: ridges standing proud of the trunk's four faces from the roots to just under the crown, and a few burls;
+// - roots: buttresses flaring from the trunk's foot over the ground round it (low: nothing walks into them);
+// - the canopy: tiers of leaf masses round the crown, the first a collar just under the deck's edge (so the trunk's top
+//   disappears into leaves instead of ending as a square), each lower tier wider and sparser, leaves hanging from them, fruit;
+//   a mass is left out wherever a walkable tile of the tree lies within its height or `headroom` under it, so nothing stands in
+//   the climb or hangs into its air;
+// - knotted boughs arcing out from the crown's corners over the drop, each ending in leaves; moss and leaf litter on the deck;
+//   a nest on a free corner of the crown; beads of glowing sap on the bark under the crown;
+// - leaves under the tips of the branches (`leaves` tiles), hanging below the deck, never on it.
+// Quality tiers thin it (`tiers`: the lower canopy, the fruit and the hanging leaves go first). Built once a section with the
+// solids (outdoorMesh); bounded by `maxVerts` a tree and `maxTrees` trees; nothing per frame.
+export const GREAT_TREE_DRESS = f({
+  version: 1, maxTrees: 6, maxVerts: f({ low: 4200, balanced: 7600, full: 9800 }),
+  air: true, // the tree's tiles count as a towering top (OUTDOOR.towering: the haze far below, and the cloud deck on the balanced and full tiers)
+  tiers: f({ low: f({ rings: 1, hang: .4, fruit: 0, tips: .5, moss: .5, ridges: .6 }), balanced: f({ rings: 2, hang: .7, fruit: .6, tips: 1, moss: 1, ridges: 1 }), full: f({ rings: 3, hang: 1, fruit: 1, tips: 1, moss: 1, ridges: 1 }) }),
+  // the canopy's rings round the crown: out (tiles past the trunk's edge), drop (the mass's top under the deck), radius, height,
+  // spacing along the ring, and the share of places kept
+  rings: f([f({ out: .5, drop: .04, r: .6, h: 1.3, every: .62, keep: 1 }), f({ out: 1.25, drop: 1.0, r: .72, h: 1.5, every: .95, keep: .8 }), f({ out: 2.05, drop: 2.5, r: .68, h: 1.4, every: 1.15, keep: .6 })]),
+  headroom: 2.0, // tiles kept clear over a walkable tile
+  hang: f({ every: 2, len: f([1.2, 3.4]), w: .07 }), // leaves hanging from a mass: one in `every`, this long, this wide
+  fruit: f({ every: 3, r: .09, colors: f([f([.86, .34, .2]), f([.95, .7, .22]), f([.62, .28, .62])]) }),
+  ridges: f({ every: .45, w: .07, proud: .05, burls: 4, shell: .025 }), // shell: the bark laid over the trunk's faces, this proud of them
+  roots: f({ per: 2, reach: f([.8, 1.4]), h: .7, w: .2 }),
+  boughs: f({ count: f([2, 4]), reach: 1.6, rise: .9, r: .13 }),
+  moss: f({ color: f([.22, .4, .15]), litter: f([.3, .33, .14]), r: f([.18, .4]), lift: .02 }),
+  nest: f({ chance: .75, r: .3, h: .13, twig: f([.42, .31, .18]), egg: f([.78, .84, .76]) }),
+  sap: f({ count: 4, color: f([1, .66, .18]) }),
+  tips: f({ r: .5, h: .75, drop: .35 }),
+  // the limbs (Tim, 2026-12-23: "why are there all these horizontal slats connecting the branches? Why can't the branches just extend
+  // outward, and be walkways and pathways that wind and twist and go up?"): each run of limb tiles, in order, swept as one branch
+  // along a curve through the tiles' middles: `seg` pieces a tile by tier, its walkable top `hw` each side of the line at the
+  // game's own footing height (outdoorSurfaceZ: the tile's TREE_WALK corners), a rounded bark body `depth` deep under it, thinning
+  // toward a free tip; a collar of bark where it meets the trunk. `maxVerts` a section, by tier.
+  // the canopy layer (trees.ts TREES_V23): each deck cell a slab of leaf and bark `slab` thick, its top at the deck's level (the
+  // footing: outdoorRoofZ), faces where it ends or steps, and leaf masses hanging under its open edges (one in `fringe` edges by tier)
+  layer: f({ slab: .45, fringe: f({ low: 3, balanced: 2, full: 1 }), r: .62, h: 1.2, maxVerts: f({ low: 9000, balanced: 14000, full: 19000 }) }),
+  limbs: f({ seg: f({ low: 2, balanced: 3, full: 4 }), hw: .5, depth: f([.72, .36]), maxVerts: f({ low: 9000, balanced: 13000, full: 17000 }), collar: f({ r: .6, h: .9 }) }),
+});
+const DRESS = { quality: "balanced" }; // the tier the dressing is built at (close-view.ts sets it from the presentation's tier)
+export function outdoorTreeDressQuality(q) { const v = GREAT_TREE_DRESS.tiers[q] ? q : "balanced"; DRESS.quality = v; return v; }
+const dressTrees = (map) => { const c = map?.canopy; if (!c || !(Number(c.top) > 0)) return []; const list = Array.isArray(c.trees) && c.trees.length ? c.trees : [c]; return list.filter((t) => t && Number(t.size) > 0 && Number(t.top) > 0).slice(0, GREAT_TREE_DRESS.maxTrees); };
+// The most vertices the section's great trees may take (0: none).
+export function greatTreeDressBound(map) { const n = dressTrees(map).length, Q = DRESS.quality; return n ? n * GREAT_TREE_DRESS.maxVerts[Q] + GREAT_TREE_DRESS.limbs.maxVerts[Q] + (Array.isArray(map.canopyDecks) && map.canopyDecks.length ? GREAT_TREE_DRESS.layer.maxVerts[Q] : 0) : 0; }
+// The canopy layer's cells by tile index: their level (NaN: none). Pure; one pass over the decks.
+export function canopyLayerLevels(map) { const w = Math.max(1, Number(map?.width) || 32), n = (map?.tiles || []).length, lv = new Float32Array(n).fill(NaN);
+  for (const d of Array.isArray(map?.canopyDecks) ? map.canopyDecks : []) for (const i of d?.cells || []) if (Number.isInteger(i) && i >= 0 && i < n && Number.isFinite(Number(d.level))) lv[i] = Number(d.level); return lv; }
+// The runs of a section's great-tree limbs, each the tiles in walking order (`tiles`: [x, y] a tile) and whether it ends on wood
+// already in another run (`joinStart`, `joinEnd`: so the sweeps meet). Tiles join edge to edge within a level; a run goes on up the
+// climb (a level up first, then straight on, then level, then down) until it meets nothing new. Every limb tile is in one run.
+// Pure; a few hundred tiles at most.
+export function greatTreeLimbPaths(map) {
+  const w = Math.max(1, Number(map?.width) || 32), tiles = map?.tiles || [], h = Math.max(1, Math.floor(tiles.length / w)), out = [];
+  const lim = (x, y) => x >= 0 && y >= 0 && x < w && y < h && outdoorLimbSwept(tiles[y * w + x]), lv = (x, y) => Number(tiles[y * w + x].elev) || 0;
+  const linked = (ax, ay, bx, by) => lim(bx, by) && Math.abs(lv(ax, ay) - lv(bx, by)) <= 1, N = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  const all = []; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (lim(x, y)) all.push([x, y]);
+  if (!all.length) return out;
+  const deg = (x, y) => N.reduce((k, [dx, dy]) => k + (linked(x, y, x + dx, y + dy) ? 1 : 0), 0), seen = new Uint8Array(w * h);
+  all.sort((a, b) => deg(...a) - deg(...b) || lv(...a) - lv(...b) || a[1] - b[1] || a[0] - b[0]);
+  for (const s0 of all) { if (seen[s0[1] * w + s0[0]]) continue;
+    const run = [s0]; seen[s0[1] * w + s0[0]] = 1; let px = 0, py = 0;
+    for (;;) { const [x, y] = run[run.length - 1], e = lv(x, y); let best = null, bs = -1e9;
+      for (const [dx, dy] of N) { const X = x + dx, Y = y + dy; if (!linked(x, y, X, Y) || seen[Y * w + X]) continue; const d = lv(X, Y) - e, sc = (d === 1 ? 4 : d === 0 ? 1 : 0) + (dx === px && dy === py ? 2 : 0); if (sc > bs) { bs = sc; best = [X, Y, dx, dy]; } }
+      if (!best) break; run.push([best[0], best[1]]); seen[best[1] * w + best[0]] = 1; px = best[2]; py = best[3]; }
+    const joinAt = (x, y, not) => { for (const [dx, dy] of N) { const X = x + dx, Y = y + dy; if (linked(x, y, X, Y) && seen[Y * w + X] && !(not && not[0] === X && not[1] === Y) && !run.some((q) => q[0] === X && q[1] === Y)) return [X, Y]; } return null; };
+    const a = joinAt(...run[0], run[1]), b = joinAt(...run[run.length - 1], run[run.length - 2]);
+    out.push({ tiles: [...(a ? [a] : []), ...run, ...(b ? [b] : [])], joinStart: !!a, joinEnd: !!b }); }
+  return out;
+}
+function greatTreeDress(V, n0, map, relief, bound) {
+  const D = GREAT_TREE_DRESS, Q = D.tiers[DRESS.quality], w = Math.max(1, Number(map.width) || 32), tiles = map.tiles || [], h = Math.max(1, Math.floor(tiles.length / w)), K = OUTDOOR.terrain.canopyLevel;
+  const zOf = (x, y) => relief ? outdoorSurfaceZ(relief, x, y) : 0, tileAt = (x, y) => (x < 0 || y < 0 || x >= w || y >= h) ? null : tiles[y * w + x];
+  const walkZ = (t, x, y) => relief ? outdoorSurfaceZ(relief, x + .5, y + .5) : (Number(t.elev) || 0) * K;
+  // is the box (x0..x1, y0..y1) from z0 up to z1 clear of every walkable tile of the tree and its headroom? (skip: a tile it may sit on)
+  const layer = canopyLayerLevels(map);
+  const clear = (x0, y0, x1, y1, z0, z1, skip = null) => { for (let y = Math.floor(y0); y <= Math.floor(y1); y++) for (let x = Math.floor(x0); x <= Math.floor(x1); x++) { const t = tileAt(x, y);
+    if (x >= 0 && y >= 0 && x < w && y < h && Number.isFinite(layer[y * w + x])) { const zl = layer[y * w + x] * K; if (z1 > zl - D.layer.slab - .05 && z0 < zl + D.headroom) return false; } // the canopy layer's air and slab
+    if (!t?.canopy || t.blocked || t === skip) continue; const zt = walkZ(t, x, y); if (z1 > zt - .25 && z0 < zt + D.headroom) return false; } return true; };
+  let n = n0; const P = [0, 0, 0];
+  const blob = (cx, cy, cz, r, hh, sides, col, top, mat, seed) => { // a faceted leaf mass: its foot at cz, `hh` tall
+    const ring = (k, z, ph) => { const out = []; for (let i = 0; i < sides; i++) { const a = ph + i / sides * 6.2832, j = .82 + .3 * outdoorHash(seed, i, 71 + k); out.push([cx + Math.cos(a) * r * k * j, cy + Math.sin(a) * r * k * j, z]); } return out; };
+    const A = ring(.62, cz + hh * .12, 0), B = ring(1, cz + hh * .45, .5), C = ring(.66, cz + hh * .82, .9); centre(cx, cy, cz + hh * .45);
+    for (let i = 0; i < sides; i++) { const j = (i + 1) % sides; n = pushTri(V, n, A[j], A[i], [cx, cy, cz], col.map((v) => v * .62), mat); n = pushQuad(V, n, A[i], A[j], B[j], B[i], col, mat); n = pushQuad(V, n, B[i], B[j], C[j], C[i], top, mat); n = pushTri(V, n, C[i], C[j], [cx + (outdoorHash(seed, 3, 5) - .5) * r * .3, cy, cz + hh], top, mat); } };
+  const box = (x0, y0, z0, x1, y1, z1, col, mat) => { centre((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); n = hexa(V, n, [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], col, mat); };
+  const bead = (x, y, z, r, hz, col, mat) => { const pts = [[x + r, y, z], [x, y + r, z], [x - r, y, z], [x, y - r, z]], up = [x, y, z + hz], dn = [x, y, z - hz]; centre(x, y, z); for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; n = pushTri(V, n, pts[i], pts[j], up, col, mat); n = pushTri(V, n, pts[j], pts[i], dn, col, mat); } };
+  const strand = (x, y, z0, len, wd, col) => { centre(x + 1, y + 1, z0 - len / 2); n = pushQuad(V, n, [x - wd, y, z0], [x + wd, y, z0], [x + wd * .3, y, z0 - len], [x - wd * .3, y, z0 - len], col, 4); n = pushQuad(V, n, [x, y - wd, z0], [x, y + wd, z0], [x, y + wd * .3, z0 - len], [x, y - wd * .3, z0 - len], col, 4); };
+  const flat = (x, y, z, r, sides, col, seed) => { const pts = []; for (let i = 0; i < sides; i++) { const a = i / sides * 6.2832 + seed, j = .7 + .5 * outdoorHash(seed, i, 91); pts.push([x + Math.cos(a) * r * j, y + Math.sin(a) * r * j, z]); } centre(x, y, z - 1); for (let i = 0; i < sides; i++) n = pushTri(V, n, pts[i], pts[(i + 1) % sides], [x, y, z], col, 4); };
+  const objAt = new Set((map.objects || []).map((o) => `${Math.round(Number(o.x))},${Math.round(Number(o.y))}`));
+  n = greatTreeLimbs(V, n, map, relief, Math.min(D.limbs.maxVerts[DRESS.quality], bound));
+  // the canopy layer: slabs, their faces, leaves under the open edges
+  { const Ly = D.layer, start = n, cap = Ly.maxVerts[DRESS.quality] - 200, every = Ly.fringe[DRESS.quality], look = TREES.looks[(Number(map.canopy?.trees?.at?.(-1)?.look ?? map.canopy?.look) || 0) % TREES.looks.length], barkD = hex01(look.bark[1]), barkL = hex01(look.bark[0]), leaf = look.leaf.map(hex01), deckC = [.24, .4, .17].map((v, k) => v * .75 + leaf[0][k] * .25);
+    let edges = 0;
+    for (let y = 0; y < h && n - start < cap; y++) for (let x = 0; x < w && n - start < cap; x++) { const i = y * w + x, L0 = layer[i]; if (!Number.isFinite(L0)) continue; const z = L0 * K, zb = z - Ly.slab, tint = .9 + .2 * outdoorHash(x, y, 77), top = deckC.map((v) => Math.min(1, v * tint));
+      centre(x + .5, y + .5, z - 5); n = pushQuad(V, n, [x, y, z], [x + 1, y, z], [x + 1, y + 1, z], [x, y + 1, z], top, 4); // the walked top (normals up)
+      centre(x + .5, y + .5, z + 5); n = pushQuad(V, n, [x, y, zb], [x + 1, y, zb], [x + 1, y + 1, zb], [x, y + 1, zb], barkD, 5); // its underside
+      for (const [dx, dy, ax, ay, bx, by] of [[0, -1, 0, 0, 1, 0], [1, 0, 1, 0, 1, 1], [0, 1, 1, 1, 0, 1], [-1, 0, 0, 1, 0, 0]]) { const X = x + dx, Y = y + dy, Ln = X >= 0 && Y >= 0 && X < w && Y < h ? layer[Y * w + X] : NaN;
+        if (Ln === L0) continue; const lo = Number.isFinite(Ln) && Ln < L0 ? Math.max(zb, Ln * K) : zb; if (Number.isFinite(Ln) && Ln > L0) continue; // the higher side draws the step
+        centre(x + .5, y + .5, (z + lo) / 2); n = pushQuad(V, n, [x + ax, y + ay, lo], [x + bx, y + by, lo], [x + bx, y + by, z], [x + ax, y + ay, z], barkL, 5);
+        if (!Number.isFinite(Ln) && edges++ % every === 0 && n - start < cap) { const px = x + .5 + dx * .55, py = y + .5 + dy * .55, r = Ly.r * (.85 + .3 * outdoorHash(x, y, 79)), hh = Ly.h * (.8 + .4 * outdoorHash(x, y, 81));
+          if (clear(px - .2, py - .2, px + .2, py + .2, zb - .06 - hh, zb - .06)) blob(px, py, zb - .06 - hh, r, hh, 5, leaf[(x + y) % 3], leaf[3], 4, x * 53 + y); } } } }
+  for (const tr of dressTrees(map)) {
+    const start = n, cap = start + D.maxVerts[DRESS.quality] - 220, room = () => n < cap && n - n0 < bound - 220; // every element is under 220 vertices
+    const x0 = Number(tr.x0), y0 = Number(tr.y0), N = Number(tr.size), x1 = x0 + N, y1 = y0 + N, seed = x0 * 131 + y0 * 977 + N, top = relief ? zOf(x0 + N / 2, y0 + N / 2) : Number(tr.top) * K;
+    if (!(top > 1)) continue;
+    const look = TREES.looks[(Number(tr.look) || 0) % TREES.looks.length], barkL = hex01(look.bark[0]), barkD = hex01(look.bark[1]), leaf = look.leaf.map(hex01), leafHi = leaf[3].map((v) => Math.min(1, v * 1.08));
+    // bark: a shell over the trunk's faces (its grain, in place of the ground's strata), ridges up each face, burls
+    { const o = D.ridges.shell, zt = top - .03, bk = barkL.map((v, i) => (v + barkD[i]) / 2); centre(x0 + N / 2, y0 + N / 2, zt / 2);
+      n = pushQuad(V, n, [x0, y0 - o, 0], [x1, y0 - o, 0], [x1, y0 - o, zt], [x0, y0 - o, zt], bk, 5); n = pushQuad(V, n, [x1 + o, y0, 0], [x1 + o, y1, 0], [x1 + o, y1, zt], [x1 + o, y0, zt], bk, 5);
+      n = pushQuad(V, n, [x1, y1 + o, 0], [x0, y1 + o, 0], [x0, y1 + o, zt], [x1, y1 + o, zt], bk, 5); n = pushQuad(V, n, [x0 - o, y1, 0], [x0 - o, y0, 0], [x0 - o, y0, zt], [x0 - o, y1, zt], bk, 5); }
+    // bark ridges, burls
+    const per = (k) => [[x0 + k, y0], [x1, y0 + k], [x1 - k, y1], [x0, y1 - k]]; // a point k along each face, clockwise from the north-west corner
+    for (let side = 0; side < 4 && room(); side++) { const steps = Math.max(2, Math.round(N / D.ridges.every)); for (let i = 0; i < steps && room(); i++) { if (outdoorHash(seed, side, i) > Q.ridges) continue;
+      const k = (i + .5) / steps * N + (outdoorHash(seed, side, i + 40) - .5) * .12, [px, py] = per(k)[side], R = D.ridges, wd = R.w * (.7 + .6 * outdoorHash(seed, side, i + 80)), o = R.proud, zt = top - .05, col = i % 2 ? barkD : barkL;
+      if (side === 0) box(px - wd, py - o, 0, px + wd, py, zt, col, 5); else if (side === 1) box(px, py - wd, 0, px + o, py + wd, zt, col, 5); else if (side === 2) box(px - wd, py, 0, px + wd, py + o, zt, col, 5); else box(px - o, py - wd, 0, px, py + wd, zt, col, 5); } }
+    for (let i = 0; i < D.ridges.burls && room(); i++) { const side = (seed + i) % 4, k = (.2 + .6 * outdoorHash(seed, i, 7)) * N, [px, py] = per(k)[side], z = top * (.15 + .7 * outdoorHash(seed, i, 9)), out = [[0, -1], [1, 0], [0, 1], [-1, 0]][side];
+      blob(px + out[0] * .05, py + out[1] * .05, z - .3, .3, .6, 5, barkD, barkL, 5, seed + i); }
+    // roots: buttresses from the foot, two a face and one a corner (low wedges out over the ground)
+    for (let side = 0; side < 4 && room(); side++) for (let i = 0; i <= D.roots.per && room(); i++) { const RT = D.roots, corner = i === D.roots.per, k = corner ? 0 : (i + .5) / RT.per * N, [px, py] = per(k)[side], out = corner ? [[-1, -1], [1, -1], [1, 1], [-1, 1]][side] : [[0, -1], [1, 0], [0, 1], [-1, 0]][side];
+      const len = RT.reach[0] + (RT.reach[1] - RT.reach[0]) * outdoorHash(seed, side, i + 200), ol = Math.hypot(out[0], out[1]), ux = out[0] / ol, uy = out[1] / ol, vx = -uy, vy = ux, wd = RT.w * (.8 + .4 * outdoorHash(seed, side, i + 210)), hh = RT.h * (.7 + .6 * outdoorHash(seed, side, i + 220));
+      const ex = px + ux * len, ey = py + uy * len, zb = 0; centre(px + ux * len * .4, py + uy * len * .4, hh * .3);
+      const a = [px + vx * wd, py + vy * wd, zb], b = [px - vx * wd, py - vy * wd, zb], c = [ex - vx * wd * .2, ey - vy * wd * .2, zb], d = [ex + vx * wd * .2, ey + vy * wd * .2, zb], t1 = [px + vx * wd * .5, py + vy * wd * .5, hh], t2 = [px - vx * wd * .5, py - vy * wd * .5, hh], tip = [ex, ey, .04];
+      n = pushQuad(V, n, a, t1, tip, d, barkD, 5); n = pushQuad(V, n, t2, b, c, tip, barkD, 5); n = pushQuad(V, n, t1, t2, tip, tip, barkL, 5); n = pushQuad(V, n, a, b, t2, t1, barkL, 5); }
+    // the canopy: rings of leaf masses round the crown, kept clear of the climb
+    for (let ri = 0; ri < Q.rings; ri++) { const G = D.rings[ri], out = G.out, len = 4 * (N + 2 * out), steps = Math.max(4, Math.round(len / G.every));
+      for (let i = 0; i < steps && room(); i++) { const hs = outdoorHash(seed, ri, i + 300); if (hs > G.keep) continue;
+        let u = (i + .5 * hs) / steps * len, px, py; const L = N + 2 * out; // walk the ring round the square, from its north-west corner
+        if (u < L) { px = x0 - out + u; py = y0 - out; } else if ((u -= L) < L) { px = x1 + out; py = y0 - out + u; } else if ((u -= L) < L) { px = x1 + out - u; py = y1 + out; } else { u -= L; px = x0 - out; py = y1 + out - u; }
+        const r = G.r * (.85 + .3 * outdoorHash(seed, ri, i + 310)), hh = G.h * (.8 + .4 * outdoorHash(seed, ri, i + 320)), zt = top - G.drop - .2 * outdoorHash(seed, ri, i + 330), zb = zt - hh;
+        if (!clear(px - r, py - r, px + r, py + r, zb, zt)) continue;
+        const tone = leaf[(i + ri) % 3], hi = ri === 0 ? leafHi : leaf[(i + 1) % 4]; blob(px, py, zb, r, hh, ri === 0 ? 6 : 5, tone, hi, 4, seed + ri * 97 + i);
+        if (outdoorHash(seed, ri, i + 340) < Q.hang && i % D.hang.every === 0 && room()) { const hl = D.hang.len[0] + (D.hang.len[1] - D.hang.len[0]) * outdoorHash(seed, ri, i + 350), sx = px + (outdoorHash(seed, ri, i + 360) - .5) * r, sy = py + (outdoorHash(seed, ri, i + 370) - .5) * r;
+          if (clear(sx - .1, sy - .1, sx + .1, sy + .1, zb - hl, zb)) strand(sx, sy, zb + .1, hl, D.hang.w, leaf[2]); }
+        if (outdoorHash(seed, ri, i + 380) < Q.fruit && i % D.fruit.every === 1 && room()) { const fc = D.fruit.colors[(seed + i) % D.fruit.colors.length]; for (let k = 0; k < 3; k++) bead(px + (k - 1) * .12, py + (outdoorHash(seed, i, k) - .5) * .2, zb + .05 - k * .06, D.fruit.r, D.fruit.r * 1.4, fc, 7); } } }
+    // knotted boughs: from the crown's corners out over the drop, each ending in leaves
+    const nb = D.boughs.count[0] + Math.floor(outdoorHash(seed, 1, 400) * (D.boughs.count[1] - D.boughs.count[0] + 1));
+    for (let i = 0; i < nb && room(); i++) { const c = (seed + i * 3) % 4, cx = c === 1 || c === 2 ? x1 : x0, cy = c >= 2 ? y1 : y0, ox = c === 1 || c === 2 ? 1 : -1, oy = c >= 2 ? 1 : -1, B = D.boughs, ex = cx + ox * B.reach * .72, ey = cy + oy * B.reach * .72, ez = top + B.rise * (.6 + .4 * outdoorHash(seed, i, 410));
+      if (!clear(Math.min(cx, ex) - .3, Math.min(cy, ey) - .3, Math.max(cx, ex) + .3, Math.max(cy, ey) + .3, top - .4, ez + .7)) continue;
+      const mx = (cx + ex) / 2, my = (cy + ey) / 2, mz = top + B.rise * .2; n = limbSolid(V, n, cx - ox * .15, cy - oy * .15, top - .35, mx, my, mz, B.r * 1.3, B.r, barkL); n = limbSolid(V, n, mx, my, mz, ex, ey, ez, B.r, B.r * .7, barkD);
+      blob(ex, ey, ez - .35, .58, 1.05, 6, leaf[1], leafHi, 4, seed + 500 + i); }
+    // on the deck: moss and leaf litter on each crown tile, a nest on a free corner, sap beads under the rim
+    for (let j = 0; j < N && room(); j++) for (let i = 0; i < N && room(); i++) { const hs = outdoorHash(seed, i, j + 600); if (hs > Q.moss) continue; const x = x0 + i, y = y0 + j, M = D.moss, r = M.r[0] + (M.r[1] - M.r[0]) * outdoorHash(seed, i, j + 610);
+      flat(x + .25 + .5 * outdoorHash(seed, i, j + 620), y + .25 + .5 * outdoorHash(seed, i, j + 630), zOf(x + .5, y + .5) + M.lift, r, 6, hs < .5 ? M.color : M.litter, seed + i * 7 + j); }
+    if (outdoorHash(seed, 2, 700) < D.nest.chance && room()) { const corners = [[x0, y0], [x1 - 1, y0], [x1 - 1, y1 - 1], [x0, y1 - 1]], k = Math.floor(outdoorHash(seed, 3, 700) * 4);
+      for (let q = 0; q < 4; q++) { const [tx, ty] = corners[(k + q) % 4]; if (objAt.has(`${tx},${ty}`)) continue; const nx = tx + (tx === x0 ? .32 : .68), ny = ty + (ty === y0 ? .32 : .68), nz = zOf(tx + .5, ty + .5), S = D.nest;
+        const ring = (r, z) => { const o = []; for (let a = 0; a < 8; a++) o.push([nx + Math.cos(a * .785) * r, ny + Math.sin(a * .785) * r, z]); return o; }, A = ring(S.r, nz), B = ring(S.r * 1.12, nz + S.h), C = ring(S.r * .72, nz + S.h * .8);
+        centre(nx, ny, nz + S.h * .4); for (let a = 0; a < 8; a++) { const b = (a + 1) % 8; n = pushQuad(V, n, A[a], A[b], B[b], B[a], S.twig, 5); n = pushQuad(V, n, B[a], B[b], C[b], C[a], S.twig.map((v) => v * .8), 5); }
+        centre(nx, ny, nz - 1); for (let a = 0; a < 8; a++) n = pushTri(V, n, C[a], C[(a + 1) % 8], [nx, ny, nz + .03], S.twig.map((v) => v * .45), 5);
+        for (let e = 0; e < 3; e++) bead(nx + (e - 1) * .1, ny + (e === 1 ? .08 : -.04), nz + .1, .065, .09, S.egg, 7); break; } }
+    for (let i = 0; i < D.sap.count && room(); i++) { const side = (seed + i * 5) % 4, k = (.15 + .7 * outdoorHash(seed, i, 800)) * N, [px, py] = per(k)[side], out = [[0, -1], [1, 0], [0, 1], [-1, 0]][side], z = top - .6 - 2.2 * outdoorHash(seed, i, 810);
+      bead(px + out[0] * .09, py + out[1] * .09, z, .07, .16, D.sap.color, 9); }
+    // leaves under the branches' tips (and the leafy branch tiles), hanging below the deck
+    if (Q.tips > 0) for (let y = Math.max(0, y0 - 9); y < Math.min(h, y1 + 9) && room(); y++) for (let x = Math.max(0, x0 - 9); x < Math.min(w, x1 + 9) && room(); x++) { const t = tileAt(x, y); if (!t?.canopy || t.kind === "canopyTrunk" || !t.leaves || t.blocked) continue;
+      if (t.leaves < 2 && outdoorHash(x, y, 900) > Q.tips * .6) continue; const zt = walkZ(t, x, y) - D.tips.drop, T = D.tips, r = T.r * (t.leaves >= 2 ? 1 : .7), hh = T.h * (t.leaves >= 2 ? 1 : .7);
+      const px = x + .5 + (outdoorHash(x, y, 910) - .5) * .4, py = y + .5 + (outdoorHash(x, y, 920) - .5) * .4; if (!clear(px - r, py - r, px + r, py + r, zt - hh, zt, t)) continue;
+      blob(px, py, zt - hh, r, hh, 5, leaf[(x + y) % 3], leaf[3], 4, x * 31 + y); }
+  }
+  return n;
+}
+// The limbs swept (GREAT_TREE_DRESS.limbs): each run of greatTreeLimbPaths along a curve through its tiles' middles (a Catmull-Rom
+// curve, falling back to the straight line wherever it would leave the two tiles it joins), its walkable top at outdoorSurfaceZ on
+// the line and at either side, a bark body under it, a rounded tip where it ends free and a collar where it meets the trunk.
+const LIMB_RING = [[-1, 0], [1, 0], [1, -.18], [.82, -.55], [.36, -.9], [-.36, -.9], [-.82, -.55], [-1, -.18]]; // across (× hw), down (× depth); the first edge is the walkable top
+// The swept limbs alone, in a buffer of their own (tests; the scene builds them inside outdoorMesh). Pure.
+export function outdoorLimbMesh(map, relief = null) { const cap = GREAT_TREE_DRESS.limbs.maxVerts[DRESS.quality], V = new Float32Array((cap + 400) * OUTDOOR_FLOATS), n = greatTreeLimbs(V, 0, map, relief, cap); return { data: V.subarray(0, n * OUTDOOR_FLOATS), verts: n }; }
+function greatTreeLimbs(V, n, map, relief, cap) {
+  const L = GREAT_TREE_DRESS.limbs, w = Math.max(1, Number(map.width) || 32), tiles = map.tiles || [], K = OUTDOOR.terrain.canopyLevel, seg = L.seg[DRESS.quality], start = n;
+  const tileAt = (x, y) => { const X = Math.floor(x), Y = Math.floor(y); return X >= 0 && Y >= 0 && X < w && Y * w + X < tiles.length ? tiles[Y * w + X] : null; };
+  const foot = (x, y) => relief ? outdoorSurfaceZ(relief, x, y) : (Number(tileAt(x, y)?.elev) || 0) * K;
+  for (const p of greatTreeLimbPaths(map)) {
+    if (n - start + (p.tiles.length * seg + 4) * 48 + 200 > cap) break;
+    const C = p.tiles.map(([x, y]) => [x + .5, y + .5]), m = C.length, own = p.tiles[p.joinStart ? 1 : 0], t0 = tiles[own[1] * w + own[0]];
+    const look = TREES.looks[(Number(t0?.look) || 0) % TREES.looks.length], barkL = hex01(look.bark[0]), barkD = hex01(look.bark[1]), topC = barkL.map((v) => Math.min(1, v * 1.12 + .03));
+    const S = [], at = (i) => C[Math.max(0, Math.min(m - 1, i))];
+    for (let i = 0; i < m - 1; i++) for (let k = 0; k < seg; k++) { const u = k / seg, P0 = at(i - 1), P1 = at(i), P2 = at(i + 1), P3 = at(i + 2);
+      const cr = (a, b, c, d) => .5 * (2 * b + (-a + c) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (-a + 3 * b - 3 * c + d) * u * u * u);
+      let x = cr(P0[0], P1[0], P2[0], P3[0]), y = cr(P0[1], P1[1], P2[1], P3[1]); const tx = Math.floor(x), ty = Math.floor(y);
+      if (!((tx === Math.floor(P1[0]) && ty === Math.floor(P1[1])) || (tx === Math.floor(P2[0]) && ty === Math.floor(P2[1])))) { x = P1[0] + (P2[0] - P1[0]) * u; y = P1[1] + (P2[1] - P1[1]) * u; } // never over another tile
+      S.push([x, y]); }
+    S.push(C[m - 1]);
+    if (m === 1) { const [x, y] = C[0]; S.length = 0; S.push([x, y - .3], [x, y + .3]); } // a single tile (a perch): a short stub across it
+    const rings = [], N = S.length;
+    for (let i = 0; i < N; i++) { const a = S[Math.max(0, i - 1)], b = S[Math.min(N - 1, i + 1)]; let dx = b[0] - a[0], dy = b[1] - a[1]; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
+      const sx = -dy, sy = dx, [x, y] = S[i], zc = foot(x, y), k = i / Math.max(1, N - 1), free = !p.joinEnd && k > .6 ? (k - .6) / .4 : 0, D = L.depth[0] + (L.depth[1] - L.depth[0]) * Math.min(1, free);
+      const side = (sgn) => { const qx = x + sx * L.hw * sgn, qy = y + sy * L.hw * sgn, q = tileAt(qx, qy); return q && outdoorLimbSwept(q) && Math.abs(foot(qx, qy) - zc) < .3 ? foot(qx, qy) : zc; };
+      const zl = side(-1), zr = side(1);
+      rings.push({ x, y, z: zc, pts: LIMB_RING.map(([u, v], j) => j < 2 ? [x + sx * L.hw * u, y + sy * L.hw * u, j === 0 ? zl : zr] : [x + sx * L.hw * u, y + sy * L.hw * u, zc + v * D]) }); }
+    for (let i = 0; i + 1 < rings.length; i++) { const A = rings[i].pts, B = rings[i + 1].pts; centre((rings[i].x + rings[i + 1].x) / 2, (rings[i].y + rings[i + 1].y) / 2, (rings[i].z + rings[i + 1].z) / 2 - .35);
+      for (let j = 0; j < 8; j++) { const q = (j + 1) % 8; n = pushQuad(V, n, A[j], A[q], B[q], B[j], j === 0 ? topC : j >= 3 && j <= 5 ? barkD : barkL, 5); } }
+    // the ends: a free end is closed with a rounded tip; an end against the trunk gets a collar of bark
+    for (const [ri, dir] of [[0, -1], [rings.length - 1, 1]]) { const R0 = rings[ri], joined = dir < 0 ? p.joinStart : p.joinEnd; if (joined) continue;
+      const nb = rings[Math.max(0, Math.min(rings.length - 1, ri - dir))], ex = R0.x - nb.x, ey = R0.y - nb.y, el = Math.hypot(ex, ey) || 1, tx0 = R0.x + ex / el * .12, ty0 = R0.y + ey / el * .12, tq = tileAt(tx0, ty0), tip = [tx0, ty0, tq && outdoorLimbSwept(tq) && Math.abs(foot(tx0, ty0) - R0.z) < .3 ? foot(tx0, ty0) : R0.z];
+      centre(R0.x - ex / el * .2, R0.y - ey / el * .2, R0.z - .3); for (let j = 0; j < 8; j++) n = pushTri(V, n, R0.pts[j], R0.pts[(j + 1) % 8], tip, j === 0 ? topC : barkD, 5);
+      const T = p.tiles[dir < 0 ? 0 : p.tiles.length - 1]; let trunk = null; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const q = tileAt(T[0] + dx + .5, T[1] + dy + .5); if (q?.kind === "canopyTrunk") trunk = [dx, dy]; }
+      if (trunk) { const cx = T[0] + .5 + trunk[0] * .5, cy = T[1] + .5 + trunk[1] * .5, zt = R0.z - .5, Cl = L.collar, sides = 6, rr = (k2, z, ph) => { const o = []; for (let q = 0; q < sides; q++) { const a = ph + q / sides * 6.2832; o.push([cx + Math.cos(a) * Cl.r * k2, cy + Math.sin(a) * Cl.r * k2 * .9, z]); } return o; };
+        const A = rr(.9, zt, 0), B = rr(.6, zt - Cl.h * .6, .3); centre(cx, cy, zt - Cl.h * .4); for (let q = 0; q < sides; q++) { const q2 = (q + 1) % sides; n = pushQuad(V, n, A[q], A[q2], B[q2], B[q], barkD, 5); n = pushTri(V, n, B[q2], B[q], [cx, cy, zt - Cl.h], barkD, 5); } } }
+  }
+  return n;
+}
+// a tapering square limb of bark from (ax, ay, az) to (bx, by, bz), half widths r0 and r1 (the solids' own: outward normals)
+function limbSolid(V, n, ax, ay, az, bx, by, bz, r0, r1, col) {
+  const dx = bx - ax, dy = by - ay, dz = bz - az, L = Math.hypot(dx, dy, dz) || 1, fx = dx / L, fy = dy / L, fz = dz / L; let ux = -fy, uy = fx; const ul = Math.hypot(ux, uy) || 1; ux /= ul; uy /= ul;
+  const vx = -fz * uy, vy = fz * ux, vz = fx * uy - fy * ux, ring = (x, y, z, r) => [[x + (ux + vx) * r, y + (uy + vy) * r, z + vz * r], [x + (-ux + vx) * r, y + (-uy + vy) * r, z + vz * r], [x + (-ux - vx) * r, y + (-uy - vy) * r, z - vz * r], [x + (ux - vx) * r, y + (uy - vy) * r, z - vz * r]];
+  const A = ring(ax, ay, az, r0), B = ring(bx, by, bz, r1); centre((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2);
+  for (let k = 0; k < 4; k++) { const j = (k + 1) % 4; n = pushQuad(V, n, A[k], A[j], B[j], B[k], col, 5); }
+  return pushQuad(V, n, B[0], B[1], B[2], B[3], col, 5); }
 // ---------------------------------------------------------------------------------------------- the heightfield
 // How tall one of this tile's levels is drawn in Close View (OUTDOOR.terrain): a ground level, a great tree's, or a great
 // building roof's own lift (the ordinary view's).
@@ -609,6 +821,8 @@ export function outdoorTowering(map, sig = outdoorSignature(map)) {
     if (o.pentagon) { let roof = 0; /* the roof's parapet, balconies and stair stand outside the rings' cells: the same scale */
       for (let i = 0; i < w * h; i++) { const t = tiles[i]; if (!t?.roofLift || !(t.pentRoof || t.pentParapet || t.pentBalcony || t.pentStair > 0)) continue; level[i] = LIFT_PER_LEVEL * tileLiftScale(t) * X; roof = Math.max(roof, level[i] * (Number(t.elev) || 0)); any++; }
       for (let i = 0; i < w * h; i++) if (level[i] > 0 && (tiles[i].pentBalcony || tiles[i].pentStair > 0)) top[i] = roof; else if (level[i] > 0 && !top[i]) top[i] = roof; } }
+  if (GREAT_TREE_DRESS.air && map.canopy && Number(map.canopy.top) > 0) { const crown = Math.max(Number(map.canopy.top) || 0, ...(map.canopy.trees || []).map((t) => Number(t?.top) || 0)) * OUTDOOR.terrain.canopyLevel; // a great tree's air (GREAT_TREE_DRESS.air): its crown is a towering top
+    for (let i = 0; i < w * h; i++) if (tiles[i]?.canopy && !tiles[i].blocked) { top[i] = Math.max(top[i], crown); any++; } }
   if (climb) { let k = 0, t0 = 0; for (let i = 0; i < w * h; i++) if (level[i] > 0 && !tiles[i].pentagon && !tiles[i].pentRoof) { k = Math.max(k, level[i]); t0 = Math.max(t0, top[i]); }
     if (k > 0) for (let i = 0; i < w * h; i++) if (tiles[i]?.towerClimb) { level[i] = k; top[i] = t0; any++; } } // a climb's ledges share the tower's level
   const out = { sig, level, wall, top, any }; TOWERS.set(map, out); return out;
@@ -652,13 +866,43 @@ export function outdoorRelief(map) {
     for (let j = -1; j <= 0; j++) for (let i = -1; i <= 0; i++) { const x = cx + i, y = cy + j; if (x < 0 || y < 0 || x >= w || y >= h) continue; const q = y * w + x;
       if (ramp[q]) { const t = tiles[q], k = TL[q] > 0 ? TL[q] : outdoorLevelHeight(t), e = Number(t?.elev) || 0; lo = Math.min(lo, (e - 1) * k); hi = Math.max(hi, e * k); } else if (top[q] > -T.pitDepth + 1e-6) { sum += top[q]; n++; } }
     let z = n ? sum / n : (lo + hi) / 2; if (hi > -Infinity) z = Math.max(lo, Math.min(hi, n ? z : (lo + hi) / 2)); corner[cy * (w + 1) + cx] = Number.isFinite(z) ? z : 0; }
-  const R = { sig, w, h, top, ramp, corner, tower }; RELIEFS.set(map, R); return R;
+  const own = treeWalkCorners(tiles, w, h, top, ramp);
+  const R = { sig, w, h, top, ramp, corner, tower, own }; RELIEFS.set(map, R); return R;
+}
+// A great tree's limbs as one walkway (Tim, 2026-12-23: "nothing about climbing this tree is stable... moving around is a little
+// bit wonky"). The shared ramp corners above average every level top round a corner, so a limb beside the trunk or the ground was
+// drawn twisted (a branch tile 4 levels from corner to corner beside the crown), its slopes mostly flat at the lower level, and
+// the step onto a knot or the crown a ledge of 1 to 2 levels (the feet popped up 1.8 in one frame). A great tree's walkway tile
+// (`canopy`, not the trunk) takes corners of its own instead (`own`, four a tile: north-west, north-east, south-east, south-west):
+// each the mean of the level heights (level × canopyLevel, the height the game stands it at) of its group round that corner: the
+// wood tiles there joined to it edge to edge, each step within `TREE_WALK.reach` levels. Every tile of a group finds the same set, so a run of limb is one continuous ramp, a knot
+// turns it without a seam and the last tile meets the crown half a level under it. The trunk and the crown stay flat; the
+// ground never pulls a limb down. Drawing only: the game's levels, steps and falls are unchanged. Pure; once per relief.
+export const TREE_WALK = Object.freeze({ reach: 1 });
+function treeWalkCorners(tiles, w, h, top, ramp) {
+  let any = false; for (let i = 0; i < w * h; i++) if (tiles[i]?.canopy && tiles[i].kind !== "canopyTrunk") { any = true; break; }
+  if (!any) return null;
+  const T = OUTDOOR.terrain, own = new Float32Array(w * h * 4), lv = (t) => (Number(t?.elev) || 0);
+  const wood = (x, y) => { if (x < 0 || y < 0 || x >= w || y >= h) return null; const t = tiles[y * w + x]; return t?.canopy && !t.blocked ? t : null; };
+  // round a corner (cx, cy) the four tiles in a ring: north-west, north-east, south-east, south-west; each joins the next when both
+  // are wood within `reach` levels. A tile's corner is the mean of the level heights of its group (the tiles joined to it).
+  const ring = [[-1, -1], [0, -1], [0, 0], [-1, 0]], Q = [null, null, null, null], G = [0, 0, 0, 0];
+  const cornerOf = (cx, cy, k) => { for (let j = 0; j < 4; j++) Q[j] = wood(cx + ring[j][0], cy + ring[j][1]);
+    for (let j = 0; j < 4; j++) G[j] = j; // groups: joined neighbours round the ring take the lower index, twice round
+    for (let pass = 0; pass < 2; pass++) for (let j = 0; j < 4; j++) { const n = (j + 1) % 4; if (Q[j] && Q[n] && Math.abs(lv(Q[j]) - lv(Q[n])) <= TREE_WALK.reach) { const g = Math.min(G[j], G[n]); for (let q = 0; q < 4; q++) if (G[q] === G[j] || G[q] === G[n]) G[q] = g; } }
+    let sum = 0, n = 0; for (let j = 0; j < 4; j++) if (Q[j] && G[j] === G[k]) { sum += lv(Q[j]); n++; } return sum / n * T.canopyLevel; };
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, t = tiles[i]; if (!t?.canopy || t.blocked || t.kind === "canopyTrunk" || !(lv(t) > 0)) continue;
+    own[i * 4] = cornerOf(x, y, 2); own[i * 4 + 1] = cornerOf(x + 1, y, 3); own[i * 4 + 2] = cornerOf(x + 1, y + 1, 0); own[i * 4 + 3] = cornerOf(x, y + 1, 1); // the tile is the ring's SE, SW, NW, NE member at its NW, NE, SE, SW corner
+    ramp[i] = 2; top[i] = (own[i * 4] + own[i * 4 + 1] + own[i * 4 + 2] + own[i * 4 + 3]) / 4; }
+  return own;
 }
 // The ground's height under (x, y) for what stands there (0 over a pit: what crosses one flies or falls). Pure.
 export function outdoorSurfaceZ(R, x, y) {
   if (!R) return 0; const tx = Math.floor(x), ty = Math.floor(y); if (tx < 0 || ty < 0 || tx >= R.w || ty >= R.h) return 0; const i = ty * R.w + tx;
   if (!R.ramp[i]) return R.top[i] < -1 ? 0 : Math.max(0, R.top[i]) + Math.min(0, R.top[i]);
-  const fx = x - tx, fy = y - ty, W = R.w + 1, c = R.corner, a = c[ty * W + tx], b = c[ty * W + tx + 1], d = c[(ty + 1) * W + tx], e = c[(ty + 1) * W + tx + 1];
+  const fx = x - tx, fy = y - ty;
+  if (R.ramp[i] === 2) { const o = R.own, k = i * 4; return (o[k] * (1 - fx) + o[k + 1] * fx) * (1 - fy) + (o[k + 3] * (1 - fx) + o[k + 2] * fx) * fy; } // a great tree's walkway (TREE_WALK)
+  const W = R.w + 1, c = R.corner, a = c[ty * W + tx], b = c[ty * W + tx + 1], d = c[(ty + 1) * W + tx], e = c[(ty + 1) * W + tx + 1];
   return (a * (1 - fx) + b * fx) * (1 - fy) + (d * (1 - fx) + e * fx) * fy;
 }
 // The heightfield as triangles (OUTDOOR_FLOATS a vertex: position, normal, the tile's colour, kind: 0 a top, 1 a cliff
@@ -666,6 +910,9 @@ export function outdoorSurfaceZ(R, x, y) {
 // (or the section's edge, down to the ground beyond). Pure.
 // A great tree's branch or leaf pad: it floats, held by a limb from the trunk, with nothing under it. Pure.
 export const outdoorFloating = (t) => !!t && (t.canopy === true && t.kind !== "canopyTrunk" || t.towerStep === true || t.karstSpan === true && t.kind === "lianaSkyBridge" || t.citySpan === true && t.kind === "citySkyBridge") && !t.blocked && (Number(t.elev) || 0) > 0; // a tall tower's steps float too (tall-towers.ts); and a liana bridge between karst towers (landscape.ts KARST_V33)
+// A great tree's limb tile (GREAT_TREE_DRESS.limbs): the heightfield draws only the shade under it; the limb itself is the swept
+// branch in the solids (greatTreeLimbs), its walkable top at the tile's own corner heights (TREE_WALK). Pure.
+export const outdoorLimbSwept = (t) => !!t && t.canopy === true && t.kind !== "canopyTrunk" && !t.blocked && (Number(t.elev) || 0) > 0;
 export function outdoorTerrainMesh(map, R = outdoorRelief(map)) {
   if (!R) return { data: new Float32Array(0), verts: 0 }; const { w, h, top, ramp, corner } = R, tiles = map.tiles || [], W = w + 1, Tr = OUTDOOR.terrain, TT = R.tower?.any ? R.tower.level : null, towerFace = TT ? OUTDOOR.towering.face.minDrop : 0;
   if (w * h > Tr.maxTiles) return { data: new Float32Array(0), verts: 0 };
@@ -674,11 +921,12 @@ export function outdoorTerrainMesh(map, R = outdoorRelief(map)) {
   const V = new Float32Array((w * h * 30 + floats * 66) * OUTDOOR_FLOATS); let n = 0;
   const put = (p, nx, ny, nz, c, k) => { const o = n * OUTDOOR_FLOATS; V[o] = p[0]; V[o + 1] = p[1]; V[o + 2] = p[2]; V[o + 3] = nx; V[o + 4] = ny; V[o + 5] = nz; V[o + 6] = c[0]; V[o + 7] = c[1]; V[o + 8] = c[2]; V[o + 9] = k; n++; };
   const tri = (a, b, c, col, k) => { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; if (nz < 0) { nx = -nx; ny = -ny; nz = -nz; } put(a, nx, ny, nz, col, k); put(b, nx, ny, nz, col, k); put(c, nx, ny, nz, col, k); };
-  const zc = (i, x, y) => ramp[i] ? corner[y * W + x] : top[i];
+  const own = R.own, zc = (i, x, y) => ramp[i] === 2 ? own[i * 4 + (y > Math.floor(i / w) ? (x > i % w ? 2 : 3) : (x > i % w ? 1 : 0))] : ramp[i] ? corner[y * W + x] : top[i]; // TREE_WALK: a walkway tile's own corners
   const SIDES = [[0, -1, 0, 0, 1, 0], [1, 0, 1, 0, 1, 1], [0, 1, 1, 1, 0, 1], [-1, 0, 0, 1, 0, 0]]; // neighbour, then the edge's ends (counter-clockwise from above)
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, t = tiles[i]; if (outdoorOutcrop(t)) continue; // an outcrop's own solid covers it
     const col = hex01(ATLAS_TILE_COLORS[t?.kind] || ATLAS_TILE_COLORS.blocked), pit = top[i] < -OUTDOOR.terrain.pitDepth + 1e-6;
     const a = [x, y, zc(i, x, y)], b = [x + 1, y, zc(i, x + 1, y)], c = [x + 1, y + 1, zc(i, x + 1, y + 1)], d = [x, y + 1, zc(i, x, y + 1)];
+    if (outdoorLimbSwept(t)) { const g = [.32, .3, .24].map((v, k) => v * Tr.shade + (col[k] * .1)); put([x, y, 0], 0, 0, 1, g, 5); put([x + 1, y, 0], 0, 0, 1, g, 5); put([x + 1, y + 1, 0], 0, 0, 1, g, 5); put([x, y, 0], 0, 0, 1, g, 5); put([x + 1, y + 1, 0], 0, 0, 1, g, 5); put([x, y + 1, 0], 0, 0, 1, g, 5); continue; } // a great tree's limb: only its shade here (the swept branch is in the solids: no slab, no strut to the trunk)
     tri(a, b, c, col, pit ? 3 : 0); tri(a, c, d, col, pit ? 3 : 0);
     const fl = float[i] === 1;
     if (fl) floatingParts(x, y, a, b, c, d, col, t);
@@ -977,10 +1225,10 @@ function withDiscs(mesh, map, R) { if (!map?.skyDiscs?.length) return mesh; cons
 const SCENES = new WeakMap();
 export function outdoorScene(map, relief = false) { // relief: build the heightfield and stand the solids on it (the GPU can draw it)
   if (!map || typeof map !== "object") return null; const sig = outdoorSignature(map), psig = outdoorPropSignature(map), sky = outdoorSky(map); let sc = SCENES.get(map);
-  if (sc && sc.sig === sig && sc.psig === psig && sc.sky === sky && sc.relief === relief) return sc;
-  const same = sc && sc.sig === sig && sc.sky === sky && sc.relief === relief, R = relief ? outdoorRelief(map) : null, terrain = same ? sc.terrain : outdoorTerrainData(map), mesh = same ? sc.mesh : withDiscs(outdoorMesh(map, sky, R), map, R), houses = same ? sc.houses : outdoorBuildings(map, R);
+  if (sc && sc.sig === sig && sc.psig === psig && sc.sky === sky && sc.relief === relief && sc.tq === DRESS.quality) return sc;
+  const same = sc && sc.sig === sig && sc.sky === sky && sc.relief === relief && sc.tq === DRESS.quality, R = relief ? outdoorRelief(map) : null, terrain = same ? sc.terrain : outdoorTerrainData(map), mesh = same ? sc.mesh : withDiscs(outdoorMesh(map, sky, R), map, R), houses = same ? sc.houses : outdoorBuildings(map, R);
   const props = outdoorProps(map, R ? (x, y) => outdoorSurfaceZ(R, x, y) : null), ground = same ? sc.ground : R ? outdoorTerrainMesh(map, R) : null;
-  sc = { sig, psig, sky, relief, R, terrain, mesh, props, houses, ground, solids: joinSolids(mesh, props, houses), key: {} }; SCENES.set(map, sc); return sc; // key: a fresh object each rebuild (the GPU side uploads when it changes)
+  sc = { sig, psig, sky, relief, tq: DRESS.quality, R, terrain, mesh, props, houses, ground, solids: joinSolids(mesh, props, houses), key: {} }; SCENES.set(map, sc); return sc; // tq: the great trees' dressing tier (GREAT_TREE_DRESS); // key: a fresh object each rebuild (the GPU side uploads when it changes)
 }
 // outcrops, trees, props and houses in one buffer, the roofs last (one draw call, or one a run when a roof is left out).
 // housesAt: where the houses begin in it (a roof's start is counted from there); roofStart: where the roofs begin.
@@ -1006,7 +1254,8 @@ export function outdoorRoofTopAt(r, X, Y) {
   return (Number(r.base) || 0) + D.wall + (r.flat ? D.flat : Math.min(D.ridge, Math.max(0, half - Math.abs((alongX ? y : x) - mid)) * D.pitch));
 }
 export function outdoorRoofZ(deck, X, Y, R = null) {
-  if (!deck) return 0; const D = HEIGHTS, Hw = D.wall, flat = deck.roofProfile === "flat" || deck.roofProfile === "stepped"; // the tall (scaled) heights, as drawn
+  // a great tree's canopy layer (trees.ts TREES_V23): its level at the tree's drawn scale
+  if (!deck) return 0; if (deck.canopy) return deck.level * OUTDOOR.terrain.canopyLevel; const D = HEIGHTS, Hw = D.wall, flat = deck.roofProfile === "flat" || deck.roofProfile === "stepped"; // the tall (scaled) heights, as drawn
   const alongX = deck.x1 - deck.x0 >= deck.y1 - deck.y0, half = (alongX ? deck.y1 - deck.y0 : deck.x1 - deck.x0) / 2, mid = alongX ? (deck.y0 + deck.y1) / 2 : (deck.x0 + deck.x1) / 2;
   const x = Math.min(Math.max(X, deck.x0), deck.x1), y = Math.min(Math.max(Y, deck.y0), deck.y1);
   const roof = flat ? Hw + D.flat : Hw + Math.min(D.ridge, Math.max(0, half - Math.abs((alongX ? y : x) - mid)) * D.pitch);

@@ -9,16 +9,16 @@
 // method of the same name for each. This module never imports game.ts and holds no state: `shadowClone`, `cloneAim`,
 // `cloneAimLeft`, `_cloneAimAt` and `glyphTimers` stay on the Game under the same names. game.ts locals reach it as Game
 // methods: armorBonus (armorGlyphBonus), derivedStats (characterStats), attackHits (primaryAttackHits), alertFoe (alertEnemy).
-import { SHADOW_CLONE, CLONE_AIM, chargeDistance, clampPlacement, cloneEchoes, cloneOffset, clonePosition } from "./late-spells.js?v=r1382-b9fede20c952";
-import { FIELD, FIELD_PASSIVES, AURA_SHARDS, fieldOn } from "./lattice-fields.js?v=r1382-b9fede20c952";
-import { SPELLS } from "./items.js?v=r1382-b9fede20c952";
-import { echoEvent } from "./echoes.js?v=r1382-b9fede20c952";
-import { imbueSpark } from "./brawler-spells.js?v=r1382-b9fede20c952";
-import { mapWidth } from "./tool-kit.js?v=r1382-b9fede20c952";
-import { pairingMods } from "./spell-slots.js?v=r1382-b9fede20c952";
-import { unharmablePerson } from "./townsfolk.js?v=r1382-b9fede20c952";
-import { wayfarerDamage } from "./combat.js?v=r1382-b9fede20c952";
-import { DRIVERS_WHIP, isDriversWhip, castLash, lashFirstHits } from "./drivers-whip.js?v=r1382-b9fede20c952";
+import { SHADOW_CLONE, CLONE_AIM, chargeDistance, clampPlacement, cloneEchoes, cloneOffset, clonePosition } from "./late-spells.js?v=r1392-d99a947e9d6c";
+import { FIELD, FIELD_PASSIVES, AURA_SHARDS, fieldOn } from "./lattice-fields.js?v=r1392-d99a947e9d6c";
+import { SPELLS } from "./items.js?v=r1392-d99a947e9d6c";
+import { echoEvent } from "./echoes.js?v=r1392-d99a947e9d6c";
+import { imbueSpark } from "./brawler-spells.js?v=r1392-d99a947e9d6c";
+import { mapWidth } from "./tool-kit.js?v=r1392-d99a947e9d6c";
+import { pairingMods } from "./spell-slots.js?v=r1392-d99a947e9d6c";
+import { unharmablePerson } from "./townsfolk.js?v=r1392-d99a947e9d6c";
+import { wayfarerDamage } from "./combat.js?v=r1392-d99a947e9d6c";
+import { DRIVERS_WHIP, isDriversWhip, castLash, lashFirstHits } from "./drivers-whip.js?v=r1392-d99a947e9d6c";
 
 export const CLONE_HIT = Object.freeze({ melee: true, clone: true }); // the Shadow Clone's swing (cloneSwing): a melee source (hit-cast-passives.ts isMeleeSource)
 
@@ -56,11 +56,12 @@ export function castShadowClone(game, spell, cds, key, now = game.lastUpdateNow 
   if ((cds[key] || 0) > 0) { game.message = `${spell.name} recovers in ${Math.ceil(cds[key])}s.`; return false; }
   const o = cloneOffset(game.movingNow ? game.player.lastMoveVector : null, game.save.lastAim, SHADOW_CLONE.near); // release 417: right next to you
   game.shadowClone = { ox: o.x, oy: o.y, until: now + spell.lifetime * 1000 }; game.cloneAim = false;
-  if (game.castAction) game.shadowClone.charging = { action: game.castAction, start: now, dir: { x: o.x / SHADOW_CLONE.near, y: o.y / SHADOW_CLONE.near } };
+  const aimed = game._cloneTarget; if (aimed) { game.shadowClone.ox = aimed.ox; game.shadowClone.oy = aimed.oy; } // AIM_LATCH: the aim mode's confirm sets it at the crosshair (no charge)
+  if (game.castAction && !aimed) game.shadowClone.charging = { action: game.castAction, start: now, dir: { x: o.x / SHADOW_CLONE.near, y: o.y / SHADOW_CLONE.near } };
   cds[key] = spell.cooldown * game.glyphLoadout("spell", spell.id).mods.cooldown /* release 467 (Codex audit I002): Heavy and Swift count */ * (1 - pairingMods(game.save).cooldown) * (1 - game.armorBonus().spellCooldown);
   {const origin={x:game.player.x+.5,y:game.player.y+.45},at=clonePosition(game.player,game.shadowClone);game.recordCastVisual(spell.id,{},'create',{origin,target:{x:at.x+.5,y:at.y+.45},aim:{x:at.x+.5-origin.x,y:at.y+.45-origin.y},sourceUntil:game.shadowClone.until});}
   echoEvent(game, "spell", now);
-  game.message = game.shadowClone.charging ? "Hold to send your shadow farther; let go to set it." : "Your shadow stands beside you. Cast again to step into it.";
+  game.message = game.shadowClone.charging ? "Hold to send your shadow farther; let go to set it." : aimed ? "Your shadow stands at the crosshair. Cast again to step into it." : "Your shadow stands beside you. Cast again to step into it.";
   return true;
 }
 // Release 417: while the button that cast it is held, the shadow travels over the floor (behind you while you move, else on
@@ -89,17 +90,11 @@ export function cloneAimArmed(game, now = game.lastUpdateNow || 0) { return !!ga
 export function cloneAimPoint(game) { const c = game.shadowClone; if (!c) return null; const P = game._cloneAimAt || (game._cloneAimAt = { x: 0, y: 0, range: SHADOW_CLONE.placeRange }); P.x = game.player.x + c.ox + .5; P.y = game.player.y + c.oy + .75; P.range = SHADOW_CLONE.placeRange; return P; }
 // CLONE_AIM: while the button that cast the clone is held, a drag from it points where the shadow travels (any direction; its
 // length, of CLONE_AIM.dragPx, is the share of the full distance it goes).
-// CLOSE_VIEW_AIM (Tim, 2026-12-22: "the aiming mode for the shadow clone"): in Close View, once the button has been held
-// CLONE_AIM.hold seconds the hold is the aim mode: the crosshair's ray is where the shadow travels (at most SHADOW_CLONE.distance,
-// at least `near`), the drag from the held button looks round, and letting go sets it there. A quick tap still sets it beside you.
+// In Close View a hold of Shadow Clone opens the aim mode instead (spell-skills.ts AIM_LATCH, 2026-12-23), and the button's drag
+// steers nothing there.
 export function steerCloneCharge(game, input, now = game.lastUpdateNow || 0) {
   const c = game.shadowClone?.charging; if (!c) return;
-  if (game.aimCameraLive?.()) {
-    const g = input?.aimDrag?.(c.action); if (g) { if (Number.isFinite(c.lx)) game.aimLook(g.x - c.lx, g.y - c.ly, now); c.lx = g.x; c.ly = g.y; }
-    if (!c.look && (now - c.start) / 1000 < CLONE_AIM.hold) return;
-    const P = game.aimCameraPoint(SHADOW_CLONE.distance); if (!P) return; const p = game.player, dx = P.x - (p.x + .5), dy = P.y - (p.y + .75), m = Math.hypot(dx, dy);
-    if (!c.look) { c.look = true; c.aimed = true; game.message = CLONE_AIM.look; } if (m > 1e-6) { c.dir.x = dx / m; c.dir.y = dy / m; } c.cap = Math.min(SHADOW_CLONE.distance, m); return; // c.dir: the charge's own record (castShadowClone), turned in place
-  }
+  if (game.aimCameraLive?.()) return; // AIM_LATCH (2026-12-23): in Close View a held Shadow Clone is the aim mode (spell-skills.ts); the button's drag no longer steers
   const g = input?.aimDrag?.(c.action); if (!g || Math.hypot(g.x, g.y) < CLONE_AIM.dragDead) return;
   const w = game.aimDragWorld(g.x, g.y, CLONE_AIM.dragPx); if (!w) return; const m = Math.hypot(w.x, w.y) || 1; c.dir = { x: w.x / m, y: w.y / m }; c.cap = Math.min(1, m) * SHADOW_CLONE.distance; c.aimed = true;
 }

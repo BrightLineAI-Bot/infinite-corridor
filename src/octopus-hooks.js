@@ -11,11 +11,11 @@
 //   octoRivalBlow(e, view, w)                   the blow from its rival kit (the laser tentacle first) that reaches a rival there
 //   octoPairingFor(seed, spawnId, side)         the rare pairing a hunt rolled (great-octopus.ts OCTO_PAIRING)
 // and for the soundtrack director (its theme comes later): octoEngagement(game).
-import { OCTO, OCTO_KIND, OCTO_NAME, OCTO_SPOILS, isOctopus, noteOctoPaid, octoPaid, octoPairingFor, tuneOctopus } from "./great-octopus.js?v=r1382-b9fede20c952";
-import { octoGrabTick, resetOctoRuntime } from "./octopus-moves.js?v=r1382-b9fede20c952";
-import { OCTO_HELD_U } from "./octopus-rig.js?v=r1382-b9fede20c952";
-export { octoRivalView, takeRivalHit, setRivalBusy, octoBusyWithRival, octoRivalBlow, OCTO_RIVAL_KIT, OCTO_RIVAL } from "./octopus-moves.js?v=r1382-b9fede20c952";
-export { octoPairingFor, OCTO_PAIRING } from "./great-octopus.js?v=r1382-b9fede20c952";
+import { OCTO, OCTO_KIND, OCTO_NAME, OCTO_SPOILS, isOctopus, noteOctoPaid, octoPaid, octoPairingFor, tuneOctopus } from "./great-octopus.js?v=r1392-d99a947e9d6c";
+import { octoGrabTick, resetOctoRuntime } from "./octopus-moves.js?v=r1392-d99a947e9d6c";
+import { OCTO_HELD_U } from "./octopus-rig.js?v=r1392-d99a947e9d6c";
+export { octoRivalView, takeRivalHit, setRivalBusy, octoBusyWithRival, octoRivalBlow, OCTO_RIVAL_KIT, OCTO_RIVAL } from "./octopus-moves.js?v=r1392-d99a947e9d6c";
+export { octoPairingFor, OCTO_PAIRING } from "./great-octopus.js?v=r1392-d99a947e9d6c";
 
 const byId = (game, id) => { if (id == null) return null; for (const e of game.enemies || []) if (e.id === id && isOctopus(e)) return e; return null; };
 // The pack world's entries (game.ts packWorld spreads them in): one object per game, its functions made once; the game's own helpers

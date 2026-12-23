@@ -12,21 +12,21 @@
 // CAIRN_LINES.plain) and, taken, the compass follows it to the nearest crossing (nearestCrossing). Classic keeps today's lines and
 // the errand's waymarks; leads and rumours run in both modes, as extras (section 6), and a Classic rumour never points at an
 // ability its own rules already open (awakening, the hatchling).
-import { lidRumourLive } from "./watcher-lid.js?v=r1382-b9fede20c952"; // the Watcher's arc, step 4: the ward rumours
-import { eyeRumourLive } from "./watcher-eye.js?v=r1382-b9fede20c952"; // and step 5: the Eye's
-import { slashRumourLive } from "./watcher-slash.js?v=r1382-b9fede20c952"; // and step 6: the Slash's (the Thread tells the refold)
-import { hashSeed } from "./random.js?v=r1382-b9fede20c952";
-import { crossingRolled } from "./world.js?v=r1382-b9fede20c952";
-import { nearestWonders, WONDERS, compassWords } from "./wonders.js?v=r1382-b9fede20c952";
-import { arcanaHint, arcanaToward, arcanaHas, ARCANA_REGIONS, ARCANA_UNLOCKS } from "./lore.js?v=r1382-b9fede20c952";
-import { ensureLeads, exploring, saveFrame, EXPLORATION, LEAD_RECORD } from "./journey-start.js?v=r1382-b9fede20c952";
-import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1382-b9fede20c952";
-import { HORDE_RUMOUR, RELIQUARY, worldWithheld } from "./world-routes.js?v=r1382-b9fede20c952"; // Phase 6: the horde rumour (2.7)
-import { nearestHorde, hordeLeadLive, pityLead, pityLive, nearestCrater, craterLeadLive, cratersEntered } from "./world-leads.js?v=r1382-b9fede20c952"; // Phase 6: the strong lead (G3); 2026-11-30: the nearest crater
-import { CRATER_GATE, robotHeld } from "./crater-gate.js?v=r1382-b9fede20c952";
-import { QUEST_IDS, questOpen, boughtRumour, paidRumourView, storyWithheld } from "./quests.js?v=r1382-b9fede20c952"; // Phase 7: quests count as leads; Phase 8: a bought rumour
-import { relicLeadLive, RELIC_LEADS } from "./relic-hunter.js?v=r1382-b9fede20c952"; import { pairLeadLive } from "./injector-find.js?v=r1382-b9fede20c952"; import { nimbusLeadLive } from "./nimbus-find.js?v=r1382-b9fede20c952"; import { mindLeadLive } from "./skull-clamp-find.js?v=r1382-b9fede20c952"; /* 2026-12-19: the Rampart Staff and the Skull Clamp point to each other */ /* 2026-12-19: the Nimbus's cloud-rest */ // 2026-12-18: the Trephining Blade and the Injector point to each other // 2026-12-09: relic leads (the mercy rule for gear finds)
-import { threadFound } from "./threads.js?v=r1382-b9fede20c952"; import { TRAIL_IDS, trailBegun } from "./thread-trails.js?v=r1382-b9fede20c952"; // 2026-11-21: the Washing at Sallowby (a rumour, then a quest the compass can follow)
+import { lidRumourLive } from "./watcher-lid.js?v=r1392-d99a947e9d6c"; // the Watcher's arc, step 4: the ward rumours
+import { eyeRumourLive } from "./watcher-eye.js?v=r1392-d99a947e9d6c"; // and step 5: the Eye's
+import { slashRumourLive } from "./watcher-slash.js?v=r1392-d99a947e9d6c"; // and step 6: the Slash's (the Thread tells the refold)
+import { hashSeed } from "./random.js?v=r1392-d99a947e9d6c";
+import { crossingRolled } from "./world.js?v=r1392-d99a947e9d6c";
+import { nearestWonders, WONDERS, compassWords } from "./wonders.js?v=r1392-d99a947e9d6c";
+import { arcanaHint, arcanaToward, arcanaHas, ARCANA_REGIONS, ARCANA_UNLOCKS } from "./lore.js?v=r1392-d99a947e9d6c";
+import { ensureLeads, exploring, saveFrame, EXPLORATION, LEAD_RECORD } from "./journey-start.js?v=r1392-d99a947e9d6c";
+import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1392-d99a947e9d6c";
+import { HORDE_RUMOUR, RELIQUARY, worldWithheld } from "./world-routes.js?v=r1392-d99a947e9d6c"; // Phase 6: the horde rumour (2.7)
+import { nearestHorde, hordeLeadLive, pityLead, pityLive, nearestCrater, craterLeadLive, cratersEntered } from "./world-leads.js?v=r1392-d99a947e9d6c"; // Phase 6: the strong lead (G3); 2026-11-30: the nearest crater
+import { CRATER_GATE, robotHeld } from "./crater-gate.js?v=r1392-d99a947e9d6c";
+import { QUEST_IDS, questOpen, boughtRumour, paidRumourView, storyWithheld } from "./quests.js?v=r1392-d99a947e9d6c"; // Phase 7: quests count as leads; Phase 8: a bought rumour
+import { relicLeadLive, RELIC_LEADS, guideZone, guideFor, leadFocusId } from "./relic-hunter.js?v=r1392-d99a947e9d6c"; import { pairLeadLive } from "./injector-find.js?v=r1392-d99a947e9d6c"; import { nimbusLeadLive } from "./nimbus-find.js?v=r1392-d99a947e9d6c"; import { mindLeadLive } from "./skull-clamp-find.js?v=r1392-d99a947e9d6c"; /* 2026-12-19: the Rampart Staff and the Skull Clamp point to each other */ /* 2026-12-19: the Nimbus's cloud-rest */ // 2026-12-18: the Trephining Blade and the Injector point to each other // 2026-12-09: relic leads (the mercy rule for gear finds)
+import { threadFound } from "./threads.js?v=r1392-d99a947e9d6c"; import { TRAIL_IDS, trailBegun } from "./thread-trails.js?v=r1392-d99a947e9d6c"; // 2026-11-21: the Washing at Sallowby (a rumour, then a quest the compass can follow)
 
 export const LEADS = Object.freeze({
   floor: 2, // G2: at least this many leads the player can act on now
@@ -316,8 +316,12 @@ export function rumourDifficulty(r) {
   if (r?.kind === "wonder") { const kind = Object.keys(WONDERS.kinds).find((k) => WONDERS.kinds[k].atlas === r.name); return RUMOUR_ZONE.difficulty[kind] || 1; }
   return 1;
 }
+// (2026-12-23) A relic lead's zone is the Relic Hunter's own mark at its level (relic-hunter.ts RELIC_GUIDE: none at level 1, about
+// 4 sections round, 2, the section's neighbours, then the section), seeded by the relic and the level so it never jumps about.
+const relicMarked = (save, r) => r?.kind === "relic" && save?.relicHunt?.spider?.owned === true;
 export function rumourZone(save, r) {
   if (!r || !Number.isInteger(r.rx) || !Number.isInteger(r.ry)) return null;
+  if (relicMarked(save, r)) return guideZone(save, leadFocusId(r), r.rx, r.ry);
   const set = RUMOURS[r.kind]?.set;
   if (set && ARCANA_REGIONS.sets[set]) {
     const h = ARCANA_REGIONS.sets[set], a = (ARCANA_REGIONS.headings[arcanaToward(set, saveFrame(save))] * Math.PI) / 180, mid = (h.from + h.to) / 2;
@@ -331,7 +335,7 @@ export function rumourZone(save, r) {
 }
 // The Journal's rumour rows: live rumours, newest first, each with its compass point when it has one (and its hint zone).
 export function rumourLeads(save) {
-  return liveRumours(save).slice().reverse().map((r) => { const zone = rumourZone(save, r); return { id: r.id, title: r.name || RUMOURS[r.kind]?.title || "A rumour", detail: r.text, ...(Number.isInteger(r.rx) ? { at: { rx: r.rx, ry: r.ry } } : {}), ...(zone ? { zone } : {}) }; });
+  return liveRumours(save).slice().reverse().map((r) => { const zone = rumourZone(save, r), hidden = relicMarked(save, r) && !guideFor(save).map; /* (2026-12-23) a level that marks nothing: no place to pin */ return { id: r.id, title: r.name || RUMOURS[r.kind]?.title || "A rumour", detail: r.text, ...(Number.isInteger(r.rx) && !hidden ? { at: { rx: r.rx, ry: r.ry } } : {}), ...(zone ? { zone } : {}) }; });
 }
 
 // ---------------------------------------------------------------- the Journal dot (4.3)

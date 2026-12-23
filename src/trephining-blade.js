@@ -51,10 +51,10 @@
 // Runtime game.blade; saved for exact resume (savedBlade): Owed and its clocks, the Ward, Kindled Blood, the cooldowns, Frenzy,
 // Overflow, the counters and the puddles in their area. Crescents, veins, threads and bleeds end on a reload.
 // A new area ends what is in flight and the puddles; what is hers (Owed, the Ward, Kindled Blood, Overflow) stays. Death ends all.
-import { unharmablePerson } from './townsfolk.js?v=r1382-b9fede20c952';
-import { latticePassives } from './transit-lattice.js?v=r1382-b9fede20c952';
-import { TREPHINING_ITEM, INJECTOR_ITEM, isTrephiningBlade } from './items.js?v=r1382-b9fede20c952';
-import { ladderPerfect, windowOf, perfectMessage } from './charge-ring.js?v=r1382-b9fede20c952';
+import { unharmablePerson } from './townsfolk.js?v=r1392-d99a947e9d6c';
+import { latticePassives } from './transit-lattice.js?v=r1392-d99a947e9d6c';
+import { TREPHINING_ITEM, INJECTOR_ITEM, isTrephiningBlade } from './items.js?v=r1392-d99a947e9d6c';
+import { ladderPerfect, windowOf, perfectMessage } from './charge-ring.js?v=r1392-d99a947e9d6c';
 
 const f = Object.freeze;
 export const TREPHINING_BLADE = f({

@@ -5,18 +5,19 @@
 // threads finished, notable places, levels) with the book's mark and writes a moment for each rise, so no game path needs a hook. The
 // tracker (time in this region, the recent road) is the plugin's own state, never saved. Also the Companion page and the Pack's
 // shared-moments row. Never imported by the Proving Ground (tests/hunter-talk.test.ts).
-import { sectionRegion, regionName, REGIONS, REGION_GROUNDS, LANDSCAPE_VERSION } from "./landscape.js?v=r1382-b9fede20c952";
-import { WORLD_BEASTS } from "./world-beasts.js?v=r1382-b9fede20c952";
-import { QUESTS } from "./quests.js?v=r1382-b9fede20c952";
-import { THREADS } from "./threads.js?v=r1382-b9fede20c952";
-import { relicFoundCount } from "./relic-hunter.js?v=r1382-b9fede20c952";
-import { HUNTER_MOMENTS, hunterBook, recordMoment, closeCallStep } from "./hunter-moments.js?v=r1382-b9fede20c952";
-import { buildSpiderMemory } from "./hunter-memory.js?v=r1382-b9fede20c952";
-import { bondOf, moodInfo } from "./hunter-talk.js?v=r1382-b9fede20c952";
-import { LORE_PACK_VERSION } from "./hunter-lore.js?v=r1382-b9fede20c952";
-import { talkLinkRows } from "./hunter-link.js?v=r1382-b9fede20c952"; // phase 2: the key, the model and "Test connection" (no network unless pressed)
-import { openHunterChat } from "./hunter-chat.js?v=r1382-b9fede20c952"; // phase 3: the Talk panel (memory first; the star charts only when pressed)
-import { voiceRows } from "./hunter-voice.js?v=r1382-b9fede20c952"; // the voice: Spider voice, the device voice, pitch, rate and "Hear it" (no key needed)
+import { sectionRegion, regionName, REGIONS, REGION_GROUNDS, LANDSCAPE_VERSION } from "./landscape.js?v=r1392-d99a947e9d6c";
+import { WORLD_BEASTS } from "./world-beasts.js?v=r1392-d99a947e9d6c";
+import { QUESTS } from "./quests.js?v=r1392-d99a947e9d6c";
+import { THREADS } from "./threads.js?v=r1392-d99a947e9d6c";
+import { relicFoundCount } from "./relic-hunter.js?v=r1392-d99a947e9d6c";
+import { HUNTER_MOMENTS, hunterBook, recordMoment, closeCallStep } from "./hunter-moments.js?v=r1392-d99a947e9d6c";
+import { buildSpiderMemory } from "./hunter-memory.js?v=r1392-d99a947e9d6c";
+import { bondOf, moodInfo } from "./hunter-talk.js?v=r1392-d99a947e9d6c";
+import { LORE_PACK_VERSION } from "./hunter-lore.js?v=r1392-d99a947e9d6c";
+import { talkLinkRows } from "./hunter-link.js?v=r1392-d99a947e9d6c"; // phase 2: the key, the model and "Test connection" (no network unless pressed)
+import { openHunterChat } from "./hunter-chat.js?v=r1392-d99a947e9d6c"; // phase 3: the Talk panel (memory first; the star charts only when pressed)
+import { relicTalk } from "./relic-hunter-run.js?v=r1392-d99a947e9d6c"; // (2026-12-23) the hunt, asked in the chat
+import { voiceRows } from "./hunter-voice.js?v=r1392-d99a947e9d6c"; // the voice: Spider voice, the device voice, pitch, rate and "Hear it" (no key needed)
 
 const plain = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const whole = (v) => { const n = Number(v); return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0; };
@@ -160,7 +161,9 @@ export function companionRows(game, kinds) {
 // device has one; none in Safe Mode). With no spider the Pack opens on the press, as before.
 export const PACK_HOLD = Object.freeze({ ms: 450, slop: 10, buzzMs: 12 });
 export const packHoldActive = (save, paused) => save?.relicHunt?.spider?.owned === true && !paused;
-export function openTalk(game, kinds) { return openHunterChat({ save: game.save, memory: () => spiderMemoryNow(game, kinds) }); }
+// (2026-12-23) `act`: the hunt, asked in the chat (relic-hunter-run.ts relicTalk). The conversation is the long-running one (hunter-chat.ts CONVO, the log).
+export const talkContext = (game, kinds) => ({ save: game.save, memory: () => spiderMemoryNow(game, kinds), act: (q) => relicTalk(game, q) });
+export function openTalk(game, kinds) { return openHunterChat(talkContext(game, kinds)); }
 export function talkButton(game, kinds) { const b = el("button", "", "Talk"); b.type = "button"; b.onclick = () => openTalk(game, kinds); return b; }
 // The Pack's shared-moments row (beside the Relic Hunter's): the book, newest first, opened on demand. `talk`: { game, kinds } adds
 // the Talk button.

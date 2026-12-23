@@ -9,9 +9,9 @@
 // horizon and layers, each sky, each landmark, figure sizes and stage positions. The builders read the tables and a
 // seeded random stream, so the same spec and seed always give the same scene, and another seed a different one
 // (ridges, trees, houses, clouds, stars, where the moon and the landmark stand). Pure data out; no DOM.
-import { seeded } from "./glimpse-paint.js?v=r1382-b9fede20c952";
-import { vnoise, lineAt } from "./pixel-scene.js?v=r1382-b9fede20c952";
-import { wayfarerSprite, strangerSprite, stagSprite, TOMB, SIGIL } from "./pixel-figures.js?v=r1382-b9fede20c952";
+import { seeded } from "./glimpse-paint.js?v=r1392-d99a947e9d6c";
+import { vnoise, lineAt } from "./pixel-scene.js?v=r1392-d99a947e9d6c";
+import { wayfarerSprite, strangerSprite, stagSprite, TOMB, SIGIL } from "./pixel-figures.js?v=r1392-d99a947e9d6c";
 
 // ------------------------------------------------------------------ palettes: one table per time, shared accents, moods
 // Roles: sky0..6 zenith to horizon; lu0..3 sun, moon or flash; cl0..4 clouds dark to lit; fa0..3 far land in haze;

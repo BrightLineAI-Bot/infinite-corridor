@@ -7,9 +7,9 @@
 //
 // Everything balance-related is data in GLYPHS and RESONANCES. The Game calls hostLoadout() when it attacks and
 // glyphHit() after each hit lands; world-side effects go through a small adapter so this file stays testable.
-import { unharmablePerson } from "./townsfolk.js?v=r1382-b9fede20c952"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { hashSeed } from "./random.js?v=r1382-b9fede20c952";
-import { tesseractBonus, TESSERACT_LINES } from "./tesseracts.js?v=r1382-b9fede20c952";
+import { unharmablePerson } from "./townsfolk.js?v=r1392-d99a947e9d6c"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { hashSeed } from "./random.js?v=r1392-d99a947e9d6c";
+import { tesseractBonus, TESSERACT_LINES } from "./tesseracts.js?v=r1392-d99a947e9d6c";
 
 export const GLYPH_VERSION = 1;
 export const HOSTS = ["melee", "tool", "spell"];

@@ -31,7 +31,8 @@
 //            keeps that target even when another comes into range ("ANOTHER RELIC IN RANGE", with "Hunt this one instead").
 // It levels by use: every relic or site found while it is out gives experience (RELIC_HUNTER.xp); its levels (RELIC_HUNTER.levels)
 // widen its range and narrow its pointer (more directions, more distance bands).
-import { hashSeed } from "./random.js?v=r1382-b9fede20c952";
+import { hashSeed } from "./random.js?v=r1392-d99a947e9d6c";
+import { DEEP_ANNEX, annexFloorId } from "./deep-annex.js?v=r1392-d99a947e9d6c"; // (2026-12-23) a relic below the floors of a Starfield Deep Annex
 
 const f = Object.freeze;
 const plain = (v) => !!v && typeof v === "object" && !Array.isArray(v);
@@ -105,10 +106,25 @@ export const RELIC_LEADS = f({
   // sections, ring by ring from its own section): every such record within `within` sections of her at each overworld load (`perLoad`
   // only bounds it). Which records move depends on where she stands alone, so a journey resumed in a section matches one played on. `keep`: the fields with no object a
   // dungeon can hold (the Nimbus's resting cloud, a lead's cache, a Pentagon's own relics, a reliquary): they stay where they are.
-  dungeon: f({ v: 2, near: 8, within: 40, perLoad: 320, allow: f(["dungeon-entrance:v1"]),
-    never: f(["labyrinth", "archaeology", "pentagon", "castle", "dream", "deep-v1", "deep-v2", "starfield-deep-annex", "canopy", "mire", "horde"]),
+  dungeon: f({ v: 2, near: 8, within: 40, perLoad: 320, allow: f(["dungeon-entrance:v1", "starfield-deep-annex"]),
+    never: f(["labyrinth", "archaeology", "pentagon", "castle", "dream", "deep-v1", "deep-v2", "canopy", "mire", "horde"]),
     keep: f(["nimbus", "regionCache", "pentHall", "reliquary"]) }),
-  rehome: f({ v: 2, land: f({ v: 1, box: 40, budget: 400 }), annexShare: .35, reach: 40, bands: f([f({ min: 6, max: 16 }), f({ min: 16, max: 40 })]), farShare: .3, scan: 1600, stale: 60, after: 15,
+  // DEEP ANNEXES (2026-12-23, Tim: "a dungeon with maybe 3 levels. Each level has a little annex... In this annex there's a treasure
+  // cache and a reliquary. I could have missed this reliquary if I hadn't gone through that secondary annex. That's peak."). From
+  // rehome `v` 3 a relic placed into a crossing prefers a Starfield Deep Annex (deep-annex.ts: three floors, each floor's guardian
+  // opening the stair down and the floor's Unseen Crossing, the blue starburst, to its side level `${floor}:aperture-annex`): the
+  // relic is the prize of a treasure annex forced in the side level of a deeper floor (`floors`, tried in a seeded order; the first
+  // whose side level, generated on scratch, holds a walkable annex plan: game.ts deepRelicPlan). A deep annex is taken only within
+  // `rings` rings (dungeonNear) or `scan` candidates (homeCrossing) past the first plain crossing the search would have taken, and
+  // never past the search's own bounds (`near`, the bands): no relic lies outside today's distance limits. Else the plain crossing,
+  // as before. `boss` (a share `share` of deep relics, seeded per crossing): on the relic's floor (2 or 3, as any deep relic's) its guardian is a lair beast
+  // of the Deep (the-deep.ts DEEP_SPECIALS; `rows` the lairs that need no floor of their own), tuned as the Deep's lairs are, by
+  // the region and the Wayfarer; its fall (the floor's own guardian record) opens the starburst. `memo`: probes kept (bounded).
+  // `share`: the seeded share of placements that look for one at all (Tim, 2026-12-23: "not all relics and dungeons have to be
+  // this way... I like the variability"); the rest take the plain crossing exactly as before.
+  deep: f({ v: 3, share: .3, floors: f([2, 3]), rings: 8, scan: 160, memo: 256,
+    boss: f({ share: .25, chasmReach: 10, rows: f(["tremorWorm", "voidWalker", "psychicCrystal", "ashenMoth", "astralWorm", "mountainTurtle", "briarStag", "wildStego", "spinoRex"]) }) }),
+  rehome: f({ v: 3, land: f({ v: 1, box: 40, budget: 400 }), annexShare: .35, reach: 40, bands: f([f({ min: 6, max: 16 }), f({ min: 16, max: 40 })]), farShare: .3, scan: 1600, stale: 60, after: 15,
     key: "relic-rehome:v1", pairs: f({ injectorCart: f(["trephiningBlade", 12]), trephiningBlade: f(["injectorCart", 12]), clampChair: f(["rampartStaff", 12]), rampartStaff: f(["clampChair", 12]) }) }),
   // THE PICKER (Journal → Quests → Relic hunts): a full gauge while a lead stands is banked as a charge (at most `charges`); one
   // charge, or a full gauge, lets her choose the relic the spider hunts next (it becomes the live lead and its focus).
@@ -236,11 +252,11 @@ export const RELIC_HUNTER = f({
   // (`kept` walls remembered in spider.walls), at most once every `gap` seconds of play, within `near` tiles of it.
   eyeHint: f({ near: 3, gap: 20, kept: 32, text: "The Relic Hunter taps the stone and goes still: an eye is carved into this wall. Strike it, and the wall will answer." }),
   focus: f({ reach: 40, nearby: f({ sections: 3, gap: 180, kept: 64 }), path: f({ cells: 4096, ahead: 10, lane: 1, drop: 2, dead: 32, deadSay: 6, rejoin: 4, seaKeep: 256, seaPending: 4, seaWait: 1.5, solid: f(["watcherTomb", "shrine", "checkpoint", "ruinMarker", "chest", "cache"]), stuck: 6, bans: 8, laneNear: 1.5, laneAsk: 6 }), near: 1.5, idText: 120, // (2026-12-21) path.stuck: looks she pushes on one tile before the step it leads onto is left out of the way (at most path.bans a map)
-    turn: (name, way, d) => `The Relic Hunter fixes on ${name}: ${way}${d > 0 ? `, about ${d} section${d === 1 ? "" : "s"} off` : ", in this section"}.`,
+    turn: (name, now) => `The Relic Hunter fixes on ${name}: ${now}.`, // (2026-12-23) `now`: its way at its level (relic-hunter.ts guideWords: "east, about 4 sections off", "in this section")
     nearbyText: (hint, focus) => `Another relic stirs nearby: ${hint}. Your hunt stays on ${focus}.`,
     water: (name) => `The Relic Hunter looks out over open water: the way to ${name} lies across the sea. A skiff or a swim will carry you.`,
     // (2026-12-22, Tim: "I don't know what it's pointing to") its focus is not laid on the ground yet: it leads to the section, and says so
-    unlaid: (name, way, d) => `The Relic Hunter fixes on ${name}: ${way}${d > 0 ? `, about ${d} section${d === 1 ? "" : "s"} off` : ", in this section"}. It will find the spot once you see that ground.` }),
+    unlaid: (name, now) => `The Relic Hunter fixes on ${name}: ${now}. It will find the spot once you see that ground.` }),
   // (2026-12-22, Tim: "first step, next step, third step") a relic reached through steps. `chain`: taking the find on the left leads
   // straight on to the find on the right (its partner's record), the next step of the same line; `of` its steps. `annex`: the steps
   // of a treasure annex's route (relic-hunter.ts annexStep: the crossing's door, the eye wall or threshold, the lamps in order from
@@ -254,6 +270,10 @@ export const RELIC_HUNTER = f({
     tierWords: (t) => `Infinite tier ${t}`,
     tierWait: (site, t) => `The Relic Hunter's lens finds no more of ${site} yet: the next waits at Infinite tier ${t}, past your Aperture now.`,
     annex: f({ door: 1, wall: 2, threshold: 2, lamp: 3 }), pent: f({ door: 1, floors: 2 }), text: 60,
+    // (2026-12-23) a relic in a Starfield Deep Annex's side level (RELIC_LEADS.deep): the door (step 1), each floor above its own
+    // (the guardian, then the stair down: step 1 + floor), the relic's floor's guardian (`seal` when a lair beast keeps it), the
+    // floor's starburst (the Unseen Crossing), then the annex's own steps inside the side level. `names` say a step; `floor` the floor.
+    deep: f({ names: f({ stair: "the stair down", guardian: "its guardian", seal: "sealed by a guardian", rift: "the starburst" }), floor: (n, of) => `floor ${n} of ${of}` }),
     words: (s, of) => (of > 0 ? `step ${s} of ${of}` : `step ${s}`),
     on: (name, step) => `The Relic Hunter moves on: ${name}, ${step}.` }),
   bandWords: f({ 2: f(["far", "near"]), 3: f(["far", "near", "close"]), 4: f(["far", "near", "close", "very close"]) }),
@@ -271,7 +291,7 @@ export const RELIC_HUNTER = f({
     hunting: (name) => `The Relic Hunter is hunting ${name}.`,
     found: "RELIC FOUND",
     lost: "The Relic Hunter loses the trail and climbs back to your shoulder.",
-    level: (n) => `The Relic Hunter reaches level ${n}: it senses farther and points truer.`,
+    level: (n) => `The Relic Hunter reaches level ${n}: ${guideOf(n).up}`, // (2026-12-23) what it can do now (RELIC_GUIDE)
   }),
 });
 const CLASS_OF = (() => { const m = new Map(); for (const cls of ["relic", "unique"]) for (const k of RELIC_HUNTER.significant[cls]) m.set(k, cls); return m; })();
@@ -312,7 +332,7 @@ registerRelicSource({ field: "clampChair", from: "rampartStaff", one: "clampFind
 // Re-homing's hooks (RELIC_LEADS.rehome): region-leads.ts installs `move` (re-home a find round a place) and `pass` (a re-homed
 // find whose section cannot host it goes to its next candidate round the same place), so the find modules reach them through
 // this light module. `homePass` is what every find's layer calls before its own pass-on toward the Refuge's rings.
-const HOME = { move: null, pass: null, pent: null }; // `pent` (relic-hunter-run.ts pentStep): the way inside and round a Pentagon
+const HOME = { move: null, pass: null, pent: null, footing: null }; // `footing` (game.ts deepFooting): where she can stand nearest a Deep Annex floor's guardian // `pent` (relic-hunter-run.ts pentStep): the way inside and round a Pentagon
 export function installRehome(h) { Object.assign(HOME, h); }
 export const rehomeOn = (save) => Number(save?.relicHunt?.rehome?.v) >= 1;
 export const laidFind = (q) => Number.isFinite(q?.x) && Number.isFinite(q?.y);
@@ -336,15 +356,38 @@ export const annexHome = (q) => (plain(q?.home) && typeof q.home.in === "string"
 export function annexRelicFor(save, id) {
   let hit = null; eachFind(save, (R, q, t) => { if (!waiting(q) || annexHome(q) !== id || !FIND_OBJECTS.has(R.field)) return; hit = { field: R.field, t: R.tiered ? t : -1, q }; return true; }); return hit;
 }
+// (2026-12-23, RELIC_LEADS.deep) A record kept below the floors of a Starfield Deep Annex: its `home.deep` { v, base, floor, boss? }
+// (`home.in` is the side level whose annex keeps it, `home.door` the base crossing's door), or null.
+export const deepHome = (q) => (plain(q?.home?.deep) && typeof q.home.deep.base === "string" && int(q.home.deep.floor) ? q.home.deep : null);
+export const deepOn = (save) => Number(save?.relicHunt?.rehome?.v) >= RELIC_LEADS.deep.v;
+// The waiting record kept below Deep Annex floor `floorId` (that floor holds its starburst), or below base crossing `base` when
+// `base` is true: { field, t, q, d } or null. Bounded by the records.
+export function deepRelicFor(save, id, base = false) {
+  let hit = null; eachFind(save, (R, q, t) => { const d = deepHome(q); if (!d || !waiting(q) || (base ? d.base !== id : annexFloorId(d.base, d.floor) !== id)) return; hit = { field: R.field, t: R.tiered ? t : -1, q, d }; return true; }); return hit;
+}
+// Whether a crossing's floor is cleared (its guardian's fall, as the game records it): the starburst and the stair open on it.
+const floorOpen = (save, id) => { const h = save?.consequences?.dungeons?.[id]; return !!(h && (h.resolved || h.guardianDefeated || h.combatClear?.completed || h.relicBoss?.open)); };
+const guardOf = (map) => (map?.enemySpawns || []).find((e) => e?.dungeonRole === "gateWarden") || null;
+// The way down a Deep Annex to the side level that keeps the relic: on a floor above its own, the stair down (the floor's guardian
+// until it falls); on its own floor, its guardian (`seal` when a lair beast keeps the starburst), then the starburst. { x, y, step,
+// n, floor, sealed? } or null (not one of its floors, or nothing there to walk to).
+function deepStep(save, map, q, d) {
+  const id = String(map?.id || ""), N = d.floor, A = SERIES.annex; let f = 0; for (let k = 1; k <= N; k++) if (annexFloorId(d.base, k) === id) f = k; if (!f) return null;
+  const g0 = guardOf(map), objs = map?.objects || [], g = g0 && typeof HOME.footing === "function" ? HOME.footing(map, g0.x, g0.y) || g0 : g0; // (2026-12-23) a tile she can walk to, nearest the guardian
+  if (f < N) { const st = objs.find((o) => o?.kind === "annexStair"); if (st) return { x: st.x, y: st.y, step: "stair", n: A.door + f, floor: f }; return g && !floorOpen(save, id) ? { x: g.x, y: g.y, step: "guardian", n: A.door + f, floor: f } : null; }
+  if (floorOpen(save, id)) { const r = objs.find((o) => o?.kind === "apertureDoor"); return r ? { x: r.x, y: r.y, step: "rift", n: A.door + N + 1, floor: N } : null; }
+  return g ? { x: g.x, y: g.y, step: d.boss ? "seal" : "guardian", n: A.door + N, floor: N, ...(d.boss ? { sealed: true } : {}) } : null;
+}
 // Where the spider walks her inside a relic's annex crossing (map.treasureAnnex, save.treasureAnnexes): the threshold (or the eye
 // wall) while it sleeps, then each lamp not yet lit, in its order, then the relic on the dais. { x, y, step } or null.
 export function annexStep(save, map, q) {
-  const plan = map?.treasureAnnex; if (!plan || plan.id !== annexHome(q)) return null;
+  const plan = map?.treasureAnnex, d = deepHome(q); if (!plan || plan.id !== annexHome(q)) return d ? deepStep(save, map, q, d) : null;
   const site = save?.treasureAnnexes?.sites?.[plan.id], stage = site?.stage || "sealed";
-  const A = RELIC_HUNTER.series.annex, of = A.lamp + (plan.lamps?.length || 0); // (2026-12-22) its place in the route: `n` of `of` (the door outside is step 1)
-  if (stage === "sealed") return plan.entry === "eye" ? { x: plan.door.x, y: plan.door.y, step: "wall", n: A.wall, of } : { x: plan.threshold.x, y: plan.threshold.y, step: "threshold", n: A.threshold, of };
-  if (stage === "woken" && plan.lamps?.length) { const lit = new Set(site.lit || []); let best = null; for (const l of plan.lamps) if (!lit.has(l.id) && (!best || l.order < best.order)) best = l; if (best) return { x: best.x, y: best.y, step: "lamp", n: A.lamp + plan.lamps.filter((l) => l.order < best.order).length, of }; }
-  return { x: Number.isFinite(q.x) ? q.x : plan.altar.x, y: Number.isFinite(q.y) ? q.y : plan.altar.y, step: "altar", n: of, of };
+  const A = RELIC_HUNTER.series.annex, k = d ? d.floor + 1 : 0, of = A.lamp + (plan.lamps?.length || 0) + k; // (2026-12-22) its place in the route: `n` of `of` (the door outside is step 1); (2026-12-23) a Deep Annex's floors and starburst come first (`k`)
+  const fl = d ? { floor: d.floor } : null;
+  if (stage === "sealed") return plan.entry === "eye" ? { x: plan.door.x, y: plan.door.y, step: "wall", n: A.wall + k, of, ...fl } : { x: plan.threshold.x, y: plan.threshold.y, step: "threshold", n: A.threshold + k, of, ...fl };
+  if (stage === "woken" && plan.lamps?.length) { const lit = new Set(site.lit || []); let best = null; for (const l of plan.lamps) if (!lit.has(l.id) && (!best || l.order < best.order)) best = l; if (best) return { x: best.x, y: best.y, step: "lamp", n: A.lamp + k + plan.lamps.filter((l) => l.order < best.order).length, of, ...fl }; }
+  return { x: Number.isFinite(q.x) ? q.x : plan.altar.x, y: Number.isFinite(q.y) ? q.y : plan.altar.y, step: "altar", n: of, of, ...fl };
 }
 
 // ---------------------------------------------------------------- the save: save.relicHunt (additive at schema 14)
@@ -376,6 +419,13 @@ function normalLock(l) {
 }
 const idList = (v, max) => (Array.isArray(v) ? v.filter((q) => typeof q === "string" && q && q.length <= RELIC_HUNTER.focus.idText) : []).slice(-max);
 // `from` (migrateSave's raw save): when it held no record, the fresh one merged in is not the journey's own.
+// One-time spider gifts (Tim, 2026-12-23: "Top it up to level 6"). Each id is applied once per journey, on the first load that
+// sees it: a journey whose spider is already owned then has its experience raised to at least `xp` (and is told once, `say`); a
+// journey without the spider just records the id, so a gift never lands later. Additive at schema 14 (relicHunt.gifts, relicHunt.giftSay).
+export const SPIDER_GIFTS = Object.freeze([
+  Object.freeze({ id: "level6:1386", xp: 900, say: "The Relic Hunter has watched you long enough: it knows the way to a relic's very spot now (level 6)." }),
+]);
+export function takeGiftSay(save) { const R = save?.relicHunt; const t = R?.giftSay; if (t) delete R.giftSay; return t || ""; }
 export function ensureRelicHunt(save, from = undefined) {
   if (!save || typeof save !== "object") return null;
   const had = plain(save.relicHunt) && !(from !== undefined && !plain(from?.relicHunt)), raw = had ? save.relicHunt : {}, here = exploredCount(save);
@@ -389,6 +439,9 @@ export function ensureRelicHunt(save, from = undefined) {
   // 2026-12-21 (additive): `focus` its one relic (a lock's shape; absent until chosen), `noted` the relics its nearby line told
   // (ids), `notedAt` play seconds of the last. Written only once there is something to keep.
   const sp = save.relicHunt.spider;
+  { const R = save.relicHunt, given = Array.isArray(raw.gifts) ? raw.gifts.filter((g) => typeof g === "string" && g.length <= 40) : []; let say = typeof raw.giftSay === "string" ? raw.giftSay : "";
+    for (const G of SPIDER_GIFTS) if (!given.includes(G.id)) { given.push(G.id); if (sp.owned && sp.xp < G.xp) { sp.xp = G.xp; sp.level = hunterLevel(G.xp); say = G.say; } }
+    R.gifts = given; if (say) R.giftSay = say; else delete R.giftSay; }
   if (s.focus !== undefined) { const fo = normalLock(s.focus); if (fo) sp.focus = fo; else delete sp.focus; }
   if (s.noted !== undefined) { const n = idList(s.noted, RELIC_HUNTER.focus.nearby.kept); if (n.length) sp.noted = n; else delete sp.noted; }
   if (s.notedAt !== undefined) { const t = Number(s.notedAt); if (Number.isFinite(t) && t >= 0) sp.notedAt = t; else delete sp.notedAt; }
@@ -478,6 +531,160 @@ export const RELIC_WORDS = f({
   detail: (site, way, d) => d > 0 ? `${site} · ${way} · about ${secs(d)}` : site,
 });
 
+// ---------------------------------------------------------------- guidance by level (RELIC_GUIDE)
+// (Tim, 2026-12-23) "When you first get the relic spider, it should just point you in the direction: the heading, and the range or
+// distance. As you level it up, it gives you a location on the map: a range, larger at first, then smaller. Before full max level,
+// it tells you when you're in the section that has the dungeon, and then you have to find the dungeon yourself... As you level up,
+// it directs you to the dungeon. Before max level, once you're in the dungeon it tells you which floor and the general direction,
+// or marks a larger area on the map in the dungeon where you might find it... When you fully level it up, it takes you directly to
+// the exact spot." One row a level (RELIC_HUNTER.levels: the same six):
+//   lead     how it leads in the open world: "heading" (it stands on a heading toward the middle of its area, `dirs` ways, and
+//            never walks her a way; once she is inside the area it says so and climbs back to her shoulder), "section" (a heading
+//            toward the relic's own section; standing in that section it says so, and leads no further), "door" (it walks her a
+//            way to the relic's section and, there, to the crossing's door or the relic itself: releases 1346 to 1379)
+//   dirs     the ways its heading and its words tell (4: north, east, south, west; 8; 16)
+//   far      how it tells the distance: "band" (RELIC_GUIDE.bands), "sections" (about N sections)
+//   area     the radius, in sections, of the area it knows the relic lies in (its middle a seeded step off the relic: `off`)
+//   map      whether that area is marked on the Atlas (the relic lead's zone, leads.ts rumourZone)
+//   inside   in the crossing that keeps the relic: "none" (it says the relic is in this dungeon, nothing more), "area" (it says
+//            the floor and the general way, and marks `room` tiles round a seeded middle on the dungeon map), "exact" (its
+//            route: the threshold or eye wall, the lamps in order, the dais; relic-hunter.ts annexStep)
+//   up, can  the level-up line (what it can do now) and the Relic hunts card's line
+// The marks are seeded by the journey, the relic and the level (`key`), so they never move while she hunts; the relic is always
+// inside them (a step of at most `off` of the radius). Nothing here is saved.
+export const RELIC_GUIDE = f({
+  v: 1,
+  levels: f([
+    f({ lead: "heading", dirs: 4, far: "band", area: 6, map: false, inside: "none",
+      up: "it points the way and says roughly how far.", can: "It points the way (north, east, south or west) and says roughly how far; it marks nothing on the map." }),
+    f({ lead: "heading", dirs: 8, far: "band", area: 4, map: true, inside: "none",
+      up: "it now marks a wide stretch of the Atlas where the relic lies, and points among eight ways.", can: "It points among eight ways and marks a wide stretch of the Atlas, about 4 sections round, where the relic lies." }),
+    f({ lead: "heading", dirs: 16, far: "sections", area: 2, map: true, inside: "none",
+      up: "it now marks a narrower stretch of the Atlas, says how many sections off, and points truer.", can: "It points within a few degrees, says how many sections off, and marks a narrower stretch of the Atlas, about 2 sections round." }),
+    f({ lead: "section", dirs: 16, far: "sections", area: 1.5, map: true, inside: "none",
+      up: "it now knows the relic's own section, and tells you when you stand in it.", can: "It points to the relic's own section and tells you when you stand in it; the dungeon there is yours to find." }),
+    f({ lead: "door", dirs: 8, far: "sections", area: .5, map: true, inside: "area", room: 6,
+      up: "it now walks you to the dungeon's door, and inside tells you the floor and marks where the relic lies.", can: "It walks you to the dungeon's door; inside, it tells you the floor and the way, and marks the stretch on your map where the relic lies." }),
+    f({ lead: "door", dirs: 8, far: "sections", area: .5, map: true, inside: "exact",
+      up: "it is fully grown: it takes you to the exact spot, door, threshold, lamps and dais.", can: "Fully grown: it walks you to the exact spot, through the dungeon's door, threshold and lamps to the dais." }),
+  ]),
+  off: .7, // the share of a mark's radius its middle may lie off the relic
+  bands: f([f({ max: 2, word: "near" }), f({ max: 12, word: "a few sections off" }), f({ max: Infinity, word: "far off" })]), // sections (Chebyshev) to the area's middle
+  heads: f({
+    4: f(["east", "south", "west", "north"]),
+    8: WAYS,
+    16: f(["east", "east-south-east", "south-east", "south-south-east", "south", "south-south-west", "south-west", "west-south-west", "west", "west-north-west", "north-west", "north-north-west", "north", "north-north-east", "north-east", "east-north-east"]),
+  }),
+  close: "close by", // a heading level at the area's own middle section
+  key: "relic-guide:v1",
+  words: f({
+    area: (r) => `The Relic Hunter turns a slow circle at your feet: the relic lies somewhere round here${r >= 1 ? `, within about ${r} section${r === 1 ? "" : "s"}` : ""}. Search the land.`,
+    section: "The Relic Hunter goes still: the relic is in this section. Find the dungeon.",
+    sectionOpen: "The Relic Hunter goes still: the relic is in this section. Search the ground.",
+    dungeon: "The Relic Hunter taps the stone: the relic is somewhere in this dungeon.",
+    floor: (way) => `The Relic Hunter sets its legs: the relic is on this floor, to the ${way}. It marks the stretch on your map.`,
+    floorOther: "The Relic Hunter tugs back the way you came: the relic lies on this dungeon's first floor.",
+    deepFloor: (floor, way) => `The Relic Hunter leans to the ${way}: the relic lies below, off floor ${floor} of this dungeon. That way leads on.`, // (2026-12-23) a Starfield Deep Annex's floors, before the exact route
+    room: "The Relic Hunter slows: the relic is close, somewhere in the stretch it marked. Find the way in.",
+  }),
+});
+// The guide row of a level (1 to 6), and of the spider in a save.
+export const guideOf = (level) => RELIC_GUIDE.levels[Math.max(0, Math.min(RELIC_GUIDE.levels.length - 1, (Math.floor(Number(level)) || 1) - 1))];
+export const guideFor = (save) => guideOf(save?.relicHunt?.spider?.level);
+export const guideExact = (G) => G.inside === "exact";
+// The heading word of an offset (y grows southward), at `dirs` ways.
+export function guideWay(dirs, dx, dy) {
+  if (dirs === 8) return wayWords(dx, dy); if (!dx && !dy) return "here";
+  const H = RELIC_GUIDE.heads[dirs] || RELIC_GUIDE.heads[8], n = H.length, k = ((Math.round(Math.atan2(dy, dx) / ((2 * Math.PI) / n)) % n) + n) % n; return H[k];
+}
+// The angle of that heading (radians), snapped to `dirs` ways.
+const snapAngle = (dirs, dx, dy) => { const s = (2 * Math.PI) / Math.max(1, dirs); return Math.round(Math.atan2(dy, dx) / s) * s; };
+// The way and distance at a level (`d` sections, Chebyshev): "east, about 4 sections off" (L3 to L6, the words releases before 1384
+// used), "north, a few sections off" (L1, L2), and at the area's own middle "in this section" (L4 on) or "close by".
+export function guideNow(G, dx, dy) {
+  const d = cheb(dx, dy); if (!(d > 0)) return G.lead === "heading" ? RELIC_GUIDE.close : "in this section"; // (an object of this area: no section offset)
+  const way = guideWay(G.dirs, dx, dy); if (G.far !== "band") return RELIC_WORDS.now(way, d);
+  return `${way}, ${RELIC_GUIDE.bands.find((b) => d <= b.max).word}`;
+}
+// The words a lead's text carries for its way (every level's form), for rewriting them as she moves or the spider grows.
+const HEAD_ALL = [...new Set([...RELIC_GUIDE.heads[16], ...WAYS])].sort((a, b) => b.length - a.length).join("|");
+export const GUIDE_WAY_TEXT = new RegExp(`\\b(?:${HEAD_ALL}), (?:about \\d+ sections? off|${RELIC_GUIDE.bands.map((b) => b.word).join("|")})|\\bin this section|\\b${RELIC_GUIDE.close}`);
+// Where it aims for a relic `id` whose record lies in section (qrx, qry), at a level: { rx, ry, r } (sections; the area's middle
+// section and radius). The middle is a seeded step off the relic of at most `off` of the radius (Euclidean, as the Atlas draws a
+// zone: atlas-view.ts zoneSections), so the relic's own section is always inside. Same answer for the same journey, relic and level.
+export function guideArea(save, id, qrx, qry, G, level = 0, out = { rx: 0, ry: 0, r: 0 }) {
+  const r = Math.max(.5, Number(G.area) || 0), m = r * RELIC_GUIDE.off, n = Math.floor(m), lv = level || RELIC_GUIDE.levels.indexOf(G) + 1; out.r = r; out.rx = qrx; out.ry = qry; if (n < 1) return out;
+  let count = 0;
+  for (let y = -n; y <= n; y++) for (let x = -n; x <= n; x++) if (x * x + y * y <= m * m) count++;
+  let k = hashSeed(`${save?.seed}:${RELIC_GUIDE.key}:${id}:${lv}`) % Math.max(1, count);
+  for (let y = -n; y <= n; y++) for (let x = -n; x <= n; x++) if (x * x + y * y <= m * m && k-- === 0) { out.rx = qrx + x; out.ry = qry + y; return out; }
+  return out;
+}
+// The relic lead's Atlas zone at the spider's level (leads.ts rumourZone): null when the level marks nothing, else { rx, ry, r, site }.
+// `id`: the relic's focus id (find:<field>:<t>, or reliquary:<site>).
+// `chosen` (a hunt she chose in Relic hunts, which the compass follows): a level that marks nothing still gives its own wide area.
+export function guideZone(save, id, qrx, qry, chosen = false) {
+  const G = guideFor(save); if (!G.map && !chosen) return null; const a = guideArea(save, id, qrx, qry, G); return { rx: a.rx, ry: a.ry, r: a.r, site: true };
+}
+// The focus id a relic lead names (as relic-hunter-run.ts leadLock makes it).
+export const leadFocusId = (r) => (r?.cause === "reliquary" ? `${RELIC_HUNTER.significant.reliquary}:${r.site}` : `find:${r?.field}:${Number.isInteger(r?.t) ? r.t : -1}`);
+// The way and distance to a relic, as the spider at its level can tell it, from her section (rx, ry): "north, a few sections off".
+export function guideWords(save, id, qrx, qry, rx, ry) {
+  const G = guideFor(save); if (G.lead === "door") return RELIC_WORDS.now(wayWords(qrx - rx, qry - ry), cheb(qrx - rx, qry - ry));
+  const a = G.lead === "section" ? { rx: qrx, ry: qry } : guideArea(save, id, qrx, qry, G); return guideNow(G, a.rx - rx, a.ry - ry);
+}
+// A text with a way in it ("..., east, about 7 sections off.") told as the spider at its level can tell it.
+export const guideText = (save, text, id, qrx, qry, rx, ry) => (typeof text === "string" ? text.replace(GUIDE_WAY_TEXT, guideWords(save, id, qrx, qry, rx, ry)) : text);
+// A lead's short detail ("a driver's post · east · about 7 sections") at the spider's level.
+export function guideDetail(save, site, id, qrx, qry, rx, ry) {
+  const G = guideFor(save); if (G.lead === "door") return RELIC_WORDS.detail(site, wayWords(qrx - rx, qry - ry), cheb(qrx - rx, qry - ry));
+  const now = guideWords(save, id, qrx, qry, rx, ry); return now === RELIC_GUIDE.close || now === "in this section" ? `${site} · ${now}` : `${site} · ${now.replace(", ", " · ")}`;
+}
+// ---------------------------------------------------------------- the hunt in one place (RELIC_HUNT)
+// (Tim, 2026-12-23) "The spider, the hunt and the compass point at different things... I don't know what I'm actively hunting." Journal
+// → Quests → Relic hunts opens on one card: what the spider follows now, its step, its way at the spider's level and why; the
+// compass's choice in one line under it. Each relic row has one button, Hunt: the spider's focus and the compass both (a quest may
+// take the compass back later; Hunt on the hunted row brings it back, free). "Talk to the spider" opens the long-running chat, whose
+// own memory understands "what are you hunting?" and "hunt <a relic>" (relic-hunter-run.ts relicTalk), offline and without a key.
+export const RELIC_HUNT = f({
+  title: "Now hunting",
+  none: "The spider is hunting nothing now. Choose a relic below, or explore: a full gauge gives it a lead.",
+  why: f({ pick: "you chose it", lead: "the nearest lead", series: "the next step of its line", auto: "the spider's own sense", lock: "you chose it" }),
+  whyLine: (why) => `Why: ${why}.`,
+  compass: (what) => `Compass: following ${what}`,
+  compassRelic: "the hunt",
+  compassNone: "Compass: free (nothing chosen)",
+  compassPick: "an objective on the Atlas",
+  compassQuest: "a quest",
+  hunt: "Hunt", hunting: "Hunting", back: "Hunting · compass back",
+  restored: "The compass turns back to the hunt.",
+  talk: "Talk to the spider",
+  talkNote: "It answers from its own memory, offline and free: ask \"what are you hunting?\" or \"hunt the hermit's shrine\". For anything else it can consult the star charts (a key in Options → Brass spider, and a connection).",
+  inDungeon: "in this dungeon",
+  other: "Also told", // a live lead that is not the hunt (its row's Hunt takes it up)
+  // the chat's own memory (hunter-chat.ts: before the rules layer)
+  ask: f({
+    what: /\b(?:what|which)\b[^?]*\b(?:hunt(?:ing)?|follow(?:ing)?|track(?:ing)?|after|chasing|pointing)\b|^(?:where are you (?:taking|leading) me)/i,
+    hunt: /^(?:please\s+)?(?:let'?s\s+)?(hunt(?:\s+for)?|track|seek|chase|go after|lead me to|take me to)\s+(.+?)[.!?]*$/i, // a verb other than "hunt" with no relic matched goes on to the rules layer
+    nearest: /\b(?:nearest|closest|next)\b/i,
+  }),
+  said: f({
+    what: (name, where, why) => `I am hunting ${name}: ${where}. ${why.charAt(0).toUpperCase()}${why.slice(1)}.`,
+    none: "I am hunting nothing just now. Name a relic and I will take it up, or explore and I will find a lead.",
+    unknown: "I know of no relic like that waiting for us. Ask me what I am hunting, or name one from Relic hunts.",
+    min: 4, // a word of a row's name this long or longer counts toward a match
+  }),
+});
+// The stretch of a crossing's floor it marks at "area" (tiles): a seeded middle off the relic's tile (x, y), at most `off` of
+// `room` from it, kept on the map (W × H). Into `out`; the relic's tile always lies within `r` of the middle.
+export function guideRoom(save, id, x, y, W, H, G, out = { x: 0, y: 0, r: 0 }) {
+  const r = Number(G.room) || 0, m = r * RELIC_GUIDE.off, n = Math.floor(m), lv = RELIC_GUIDE.levels.indexOf(G) + 1; out.r = r; out.x = x; out.y = y; let count = 0;
+  for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) if (i * i + j * j <= m * m) count++;
+  let k = hashSeed(`${save?.seed}:${RELIC_GUIDE.key}:room:${id}:${lv}`) % Math.max(1, count);
+  for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) if (i * i + j * j <= m * m && k-- === 0) { out.x = Math.max(0, Math.min(W - 1, x + i)); out.y = Math.max(0, Math.min(H - 1, y + j)); return out; }
+  return out;
+}
+
 // ---------------------------------------------------------------- relic leads
 // The section of a reliquary's area key (game.ts reliquaryArea: "overworld:rx,ry", or a dungeon's id with its section in it), or null.
 export function areaSection(area) {
@@ -514,7 +721,8 @@ export function relicLeadDue(save, rx, ry, tier = 0, live = false, here = "", { 
     eachFind(save, (Rr, q) => { if (Rr.tiered || RELIC_LEADS.unique.skip.includes(Rr.field) || !waiting(q)) return; const d = cheb(q.rx - rx, q.ry - ry); if (d < bd) { bd = d; best = { cause: "unique", R: Rr, q, t: -1, d }; } });
     if (!best || (reach > 0 && best.d > reach)) return null;
     const { R: Rr, q, d } = best, way = wayWords(q.rx - rx, q.ry - ry), site = annexHome(q) ? `${Rr.site} ${RELIC_WORDS.within}` : Rr.site;
-    return { id: `relic:${Rr.field}:w`, kind: "relic", cause: "unique", field: Rr.field, text: RELIC_WORDS.unique(site, way, d), detail: RELIC_WORDS.detail(site, way, d), rx: q.rx, ry: q.ry, name: RELIC_LEADS.name };
+    const fid = `find:${Rr.field}:-1`; // (2026-12-23) its way told as the spider at its level can tell it (RELIC_GUIDE)
+    return { id: `relic:${Rr.field}:w`, kind: "relic", cause: "unique", field: Rr.field, text: guideText(save, RELIC_WORDS.unique(site, way, d), fid, q.rx, q.ry, rx, ry), detail: guideDetail(save, site, fid, q.rx, q.ry, rx, ry), rx: q.rx, ry: q.ry, name: RELIC_LEADS.name };
   }
   // tracker (a): an Infinite tier passed whose own finds still wait (the lowest tier first, then the nearest)
   eachFind(save, (Rr, q, t) => {
@@ -531,10 +739,12 @@ export function relicLeadDue(save, rx, ry, tier = 0, live = false, here = "", { 
   if (!best) return null;
   if (best.cause === "reliquary") {
     const way = best.at ? wayWords(best.at.rx - rx, best.at.ry - ry) : "", d = best.at ? best.d : 0;
-    return { id: `relic:reliquary:${best.site}`, kind: "relic", cause: "reliquary", site: best.site, text: RELIC_WORDS.reliquary(way, d), detail: RELIC_WORDS.detail("a reliquary", way, d), ...(best.at ? { rx: best.at.rx, ry: best.at.ry } : {}), name: RELIC_LEADS.name };
+    const fid = `${RELIC_HUNTER.significant.reliquary}:${best.site}`, gt = (t) => (best.at ? guideText(save, t, fid, best.at.rx, best.at.ry, rx, ry) : t);
+    return { id: `relic:reliquary:${best.site}`, kind: "relic", cause: "reliquary", site: best.site, text: gt(RELIC_WORDS.reliquary(way, d)), detail: best.at && d > 0 ? guideDetail(save, "a reliquary", fid, best.at.rx, best.at.ry, rx, ry) : RELIC_WORDS.detail("a reliquary", way, d), ...(best.at ? { rx: best.at.rx, ry: best.at.ry } : {}), name: RELIC_LEADS.name };
   }
   const { R: Rr, q, t, d } = best, way = wayWords(q.rx - rx, q.ry - ry), site = annexHome(q) ? `${Rr.site} ${RELIC_WORDS.within}` : Rr.site; // (2026-12-21) a tier's find kept in a crossing says so
-  return { id: `relic:${Rr.field}:${Rr.tiered ? t : "w"}`, kind: "relic", cause: best.cause, field: Rr.field, ...(Rr.tiered ? { t } : {}), text: best.cause === "tier" ? RELIC_WORDS.tier(site, way, d) : RELIC_WORDS.drought(site, way, d), detail: RELIC_WORDS.detail(site, way, d), rx: q.rx, ry: q.ry, name: RELIC_LEADS.name };
+  const fid = `find:${Rr.field}:${Rr.tiered ? t : -1}`;
+  return { id: `relic:${Rr.field}:${Rr.tiered ? t : "w"}`, kind: "relic", cause: best.cause, field: Rr.field, ...(Rr.tiered ? { t } : {}), text: guideText(save, best.cause === "tier" ? RELIC_WORDS.tier(site, way, d) : RELIC_WORDS.drought(site, way, d), fid, q.rx, q.ry, rx, ry), detail: guideDetail(save, site, fid, q.rx, q.ry, rx, ry), rx: q.rx, ry: q.ry, name: RELIC_LEADS.name };
 }
 // Notes a lead told (the rate limit, the drought starting again, the history). Returns the history entry.
 export function relicLeadTold(save, lead, seconds = 0) {
@@ -596,7 +806,7 @@ export function relicHunterState() {
     mode: "perch", x: 0, y: 0, hop: 0, phase: 0, glow: 0, face: 1, moving: 0, offer: null, localId: "", near: null, nearD: 0 };
 }
 export const objectHolds = (o) => !!o && Array.isArray(o.actions) && o.actions.some((a) => RELIC_HUNTER.verbs.includes(a)) && !RELIC_HUNTER.done.includes(o.state);
-function put(S, src, id, o, cls, x, y, name) { if (S.n >= RELIC_HUNTER.cap) return null; const e = S.pool[S.n++]; e.id = id; e.src = src; e.o = o; e.cls = cls; e.x = x; e.y = y; e.name = name; e.field = ""; e.t = -1; e.site = ""; e.rx = 0; e.ry = 0; e.alive = true; e.near = false; return e; }
+function put(S, src, id, o, cls, x, y, name) { if (S.n >= RELIC_HUNTER.cap) return null; const e = S.pool[S.n++]; e.id = id; e.src = src; e.o = o; e.cls = cls; e.x = x; e.y = y; e.name = name; e.field = ""; e.t = -1; e.site = ""; e.rx = 0; e.ry = 0; e.alive = true; e.near = false; e.hide = false; return e; }
 // Refills the pool from the loaded area: its significant relics (RELIC_HUNTER.significant), relic class first, then unique. Minor
 // loot (chests, disturbed earth, a wall's dig glints, caches of marks and potions) is never taken in. `areaKey`: the area's state
 // id (object ids are only unique within it). Returns how many.
@@ -659,7 +869,7 @@ export function chooseFocus(save, crx, cry, px = 16, py = 16, W = 32, prefer = n
   }
   let best = null, bk = Infinity;
   eachSite(save, (field, t, site, rx, ry, x, y, name, cls) => { if (skip?.includes(field) || (reach > 0 && cheb(rx - crx, ry - cry) > reach)) return; const k = open ? placeKey(rx, ry, x, y, crx, cry, px, py, W) : cheb(rx - crx, ry - cry); if (k < bk) { bk = k; best = siteLock(field, t, site, rx, ry, name, cls); } });
-  if (open && S) for (let i = 0; i < S.n; i++) { const e = S.pool[i]; if (!e.alive) continue; const k = Math.hypot(e.x - px, e.y - py); if (k < bk) { bk = k; best = lockFor(e, areaKey); } } // a site's own object stands where its record says: the record (found first) is kept
+  if (open && S) for (let i = 0; i < S.n; i++) { const e = S.pool[i]; if (!e.alive || e.hide) continue; const k = Math.hypot(e.x - px, e.y - py); if (k < bk) { bk = k; best = lockFor(e, areaKey); } } // a site's own object stands where its record says: the record (found first) is kept
   return best;
 }
 // Sets the focus (a lead told, a hunt chosen): `L` lock-shaped. Returns the focus kept, or null.
@@ -696,8 +906,19 @@ function seriesNext(save, L, tier = -1) {
 // A relic's place in its line, read from the save alone (the picker's row): { n, of } or null. A partner of a chain: 2 once the
 // other is taken; a relic kept in a treasure annex: the door until the annex wakes, then its lamps (no total known outside).
 function annexPart(save, q) {
-  const id = annexHome(q); if (!id) return null; const site = save?.treasureAnnexes?.sites?.[id];
-  const n = site?.stage === "woken" ? SERIES.annex.lamp + (Array.isArray(site.lit) ? site.lit.length : 0) : SERIES.annex.door; return { n, of: 0, text: SERIES.words(n, 0) }; // (the row's name says "in a dungeon")
+  const id = annexHome(q), G = guideFor(save); if (!id || G.inside === "none") return null; const site = save?.treasureAnnexes?.sites?.[id], d = deepHome(q); // (2026-12-23) the steps the spider can tell at its level: none below the door, the door alone before the exact route
+  if (d) return guideExact(G) ? deepPart(save, q, d, site) : { n: SERIES.annex.door, of: 0, text: SERIES.words(SERIES.annex.door, 0) }; // a Deep Annex relic: its floors and side level at the exact route only
+  const n = site?.stage === "woken" && guideExact(G) ? SERIES.annex.lamp + (Array.isArray(site.lit) ? site.lit.length : 0) : SERIES.annex.door; return { n, of: 0, text: SERIES.words(n, 0) }; // (the row's name says "in a dungeon")
+}
+// (2026-12-23) A Deep Annex relic's step from the save alone: the first floor not yet cleared on the way down (its stair), the
+// relic's floor (its guardian, `sealed` for a lair beast's), its starburst, then the annex's own steps. { n, of: 0, floor, step, text }.
+function deepPart(save, q, d, site) {
+  const A = SERIES.annex, D = SERIES.deep, N = d.floor, k = N + 1, H = save?.consequences?.dungeons || {}, words = (n, f, step) => ({ n, of: 0, floor: f, step, ...(step === "seal" ? { sealed: true } : {}), text: [SERIES.words(n, 0), D.floor(f, DEEP_ANNEX.floors), step === "seal" ? D.names.seal : ""].filter(Boolean).join(" · ") });
+  if (site?.stage === "woken") return words(A.lamp + k + (Array.isArray(site.lit) ? site.lit.length : 0), N, "lamp");
+  if (H[q.home.in] || site) return words(A.threshold + k, N, "threshold");
+  if (!H[d.base]?.generatorVersion && !H[d.base]?.visits) return { n: A.door, of: 0, text: SERIES.words(A.door, 0) };
+  for (let f = 1; f < N; f++) if (!floorOpen(save, annexFloorId(d.base, f))) return words(A.door + f, f, "stair");
+  return floorOpen(save, annexFloorId(d.base, N)) ? words(A.door + N + 1, N, "rift") : words(A.door + N, N, d.boss ? "seal" : "guardian");
 }
 export function relicStep(save, field, t = -1) {
   if (SERIES.tiers.includes(field) && int(t) && t >= 0) { const a = annexPart(save, findRecord(save, field, t)); return { n: 0, of: 0, text: a ? `${SERIES.tierWords(t)} · ${a.text}` : SERIES.tierWords(t) }; } // a tier find: its tier (and its annex's step)
@@ -712,21 +933,23 @@ const tierFocus = (L) => SERIES.tiers.includes(L?.field) && int(L.t) && L.t >= 0
 export function senseRelic(S, save, map, area, areaKey, rx, ry, px, py, fx, fy, W = 32, prefer = null, live = null) {
   const sp = record(save).spider, st = hunterStats(sp.level), found = (S.foundList ||= []), entered = (S.enteredList ||= []); found.length = 0; entered.length = 0;
   R0.found = found; R0.entered = entered; R0.taken = null; R0.turned = null; R0.series = false; R0.stepped = false; R0.tierWait = null; S.stepN = 0; S.stepOf = 0; S.stepIn = false;
+  const G = guideOf(sp.level); S.guide = G; S.headOnly = false; S.guideLine = ""; S.guideHeld = false; S.guideR = 0; S.guideWay = ""; if (S.roomMark) S.roomMark.on = false; // (2026-12-23) its guidance at its level (RELIC_GUIDE)
   if (S.map !== map || S.area !== areaKey || S.objLen !== (map?.objects?.length ?? -1)) {
     // a changed list: what was held near her and is gone now was found by her
     if (S.map === map && S.area === areaKey) for (let i = 0; i < S.n; i++) { const e = S.pool[i]; if (e.alive && !entryAlive(S, e, map) && Math.hypot(e.x - px, e.y - py) <= RELIC_HUNTER.found) found.push(snap(e)); }
     gatherRelicSites(S, map, areaKey);
   } else for (let i = 0; i < S.n; i++) { const e = S.pool[i]; if (!e.alive) continue; if (!entryAlive(S, e, map)) { e.alive = false; if (Math.hypot(e.x - px, e.y - py) <= RELIC_HUNTER.found) found.push(snap(e)); } }
+  guideHide(S, save, sp, G, area, rx, ry); // (2026-12-23) below the exact route, the relic's own object is not pointed at, glanced at or offered
   S.seenArea = areaKey; // (2026-12-21) the told list is kept for the session across areas (its ids carry their area), so re-entering one does not tell its relics again
   const poolBy = (id) => { for (let i = 0; i < S.n; i++) { const e = S.pool[i]; if (e.alive && e.id === id) return e; } return null; };
   // the hunt she locked (a pick of another relic lets it go)
   const A = typeof live === "function" ? live() : live; if (sp.lock && A?.by === "pick" && sp.lock.id !== A.id) sp.lock = null;
-  const lock = sp.lock; let target = null; S.annexStep = ""; S.annexWall = "";
+  const lock = sp.lock; let target = null; S.annexStep = ""; S.annexWall = ""; S.annexFloor = 0; S.annexSealed = false;
   if (lock) {
     if (lock.src === "object") { if (lock.area === areaKey) target = poolBy(lock.id); }
-    else { const q = siteRecord(save, lock); if (q && lock.rx === siteRx(lock, q) && lock.ry === siteRy(lock, q)) target = findTarget(S, save, map, area, lock, q, rx, ry, W, px, py); }
+    else { const q = siteRecord(save, lock); if (q && lock.rx === siteRx(lock, q) && lock.ry === siteRy(lock, q)) target = findTarget(S, save, map, area, lock, q, rx, ry, W, px, py, G); }
   }
-  S.lockHit = !!target;
+  S.lockHit = !!target || S.guideHeld; // (2026-12-23) a level that withholds the way (she stands in its area or section) still holds the hunt
   // its focus: kept while its relic waits (a find that moved on is followed), chosen when it has none
   if (!lock) {
     let fo = sp.focus || null;
@@ -751,15 +974,15 @@ export function senseRelic(S, save, map, area, areaKey, rx, ry, px, py, fx, fy, 
     }
     if (!fo) { const c = chooseFocus(save, rx, ry, px, py, W, typeof prefer === "function" ? prefer() : prefer, S, areaKey, area === "overworld", AUTO_SKIP, RELIC_HUNTER.focus.reach); if (c) { fo = sp.focus = normalLock({ ...c, by: "auto" }); R0.turned = fo; } }
     if (fo) {
-      if (fo.src === "find") { const q = siteRecord(save, fo); if (q) target = findTarget(S, save, map, area, fo, q, rx, ry, W, px, py); }
+      if (fo.src === "find") { const q = siteRecord(save, fo); if (q) target = findTarget(S, save, map, area, fo, q, rx, ry, W, px, py, G); }
       else if (fo.src === "object" && fo.area === areaKey) target = poolBy(fo.id);
     }
   }
   // here: the area's own relic where the focus cannot be followed
-  if (target) S.localId = "";
+  if (target || S.guideHeld) S.localId = "";
   else if (area !== "overworld" && S.n) {
-    let held = S.localId ? poolBy(S.localId) : null;
-    if (!held) { let bd = Infinity; for (let i = 0; i < S.n; i++) { const e = S.pool[i]; if (!e.alive) continue; const d = Math.hypot(e.x - px, e.y - py); if (d < bd) { bd = d; held = e; } } }
+    let held = S.localId ? poolBy(S.localId) : null; if (held?.hide) held = null;
+    if (!held) { let bd = Infinity; for (let i = 0; i < S.n; i++) { const e = S.pool[i]; if (!e.alive || e.hide) continue; const d = Math.hypot(e.x - px, e.y - py); if (d < bd) { bd = d; held = e; } } }
     S.localId = held ? held.id : ""; target = held;
   } else S.localId = "";
   // told once: the target newly in range (the level's tiles in an area, its sections across the open world)
@@ -767,7 +990,7 @@ export function senseRelic(S, save, map, area, areaKey, rx, ry, px, py, fx, fy, 
   if (target) { const d = Math.hypot(target.x - px, target.y - py), list = target.src === "find" ? S.seenFinds : S.seen; if (d <= range && !list.includes(target.id)) { list.push(target.id); if (list.length > RELIC_HUNTER.notice.seen) list.shift(); entered.push(target); } }
   // the nearest other relic she could take, for the quiet nearby line (relic-hunter-run.ts tells it, or not)
   S.near = null; S.nearD = Infinity; const N = RELIC_HUNTER.focus.nearby, noted = Array.isArray(sp.noted) ? sp.noted : null; // (one told before is passed over)
-  for (let i = 0; i < S.n; i++) { const e = S.pool[i]; if (!e.alive || e === target || noted?.includes(e.id)) continue; if (target && Math.abs(e.x - target.x) + Math.abs(e.y - target.y) < 1) continue; const d = Math.hypot(e.x - px, e.y - py); if (d <= st.tiles && d < S.nearD) { S.near = e; S.nearD = d; } }
+  for (let i = 0; i < S.n; i++) { const e = S.pool[i]; if (!e.alive || e.hide || e === target || noted?.includes(e.id)) continue; if (target && Math.abs(e.x - target.x) + Math.abs(e.y - target.y) < 1) continue; const d = Math.hypot(e.x - px, e.y - py); if (d <= st.tiles && d < S.nearD) { S.near = e; S.nearD = d; } }
   if (area === "overworld" && !S.near) {
     const tid = target ? target.id : "", e = S.pool[RELIC_HUNTER.cap + 1]; let bk = Infinity, hit = false;
     eachSite(save, (field, t, site, qrx, qry, x, y, name, cls) => {
@@ -779,7 +1002,7 @@ export function senseRelic(S, save, map, area, areaKey, rx, ry, px, py, fx, fy, 
   }
   // (2026-12-22) its step in its line: an annex's or a Pentagon's (findTarget), else a chain's; kept on the focus for the compass
   let cw = ""; if (target?.src === "find" && Object.hasOwn(SERIES.chain, target.field)) { const o = findRecord(save, SERIES.chain[target.field], -1); cw = SERIES.words(o?.state === "opened" ? 2 : 1, SERIES.of); } // a chain's step, beside its annex's route (2026-12-22)
-  { const fo = sp.focus, sw = S.stepN ? `${S.stepIn ? `${RELIC_WORDS.within}, ` : ""}${stepWords(S.stepN, S.stepOf)}` : "" /* (2026-12-22) "in a dungeon, step 1" */, tw = target?.src === "find" && tierFocus(target) ? SERIES.tierWords(target.t) : "", words = [tw, cw, sw].filter(Boolean).join(" · ").slice(0, SERIES.text); if (fo && target && fo.id === target.id && words !== (fo.step || "")) { R0.stepped = !!(words && fo.step) && !R0.turned; if (words) fo.step = words; else delete fo.step; } }
+  { const fo = sp.focus, sw = S.stepN ? `${S.stepIn ? `${RELIC_WORDS.within}, ` : ""}${stepWords(S.stepN, S.stepOf)}${S.annexFloor ? ` · ${SERIES.deep.floor(S.annexFloor, DEEP_ANNEX.floors)}` : ""}${S.annexSealed ? ` · ${SERIES.deep.names.seal}` : ""}` : "" /* (2026-12-22) "in a dungeon, step 1" */, tw = target?.src === "find" && tierFocus(target) ? SERIES.tierWords(target.t) : "", words = [tw, cw, sw].filter(Boolean).join(" · ").slice(0, SERIES.text); if (fo && target && fo.id === target.id && words !== (fo.step || "")) { R0.stepped = !!(words && fo.step) && !R0.turned; if (words) fo.step = words; else delete fo.step; } }
   S.target = target; const d = target ? Math.hypot(target.x - px, target.y - py) : 0;
   if (target) { relicSide(fx, fy, target.x - px, target.y - py, st.dirs, S.side); S.band = relicBand(d, range, st.bands); S.strength = Math.max(0, Math.min(1, 1 - d / Math.max(1, range))); S.dist = d; }
   else { S.band = 0; S.strength = 0; S.dist = 0; }
@@ -798,8 +1021,25 @@ function siteEntry(S, slot, L, q, rx, ry, W) {
 }
 // A record's target here: in the open world its site (a relic kept in a crossing: that crossing's door, when this section holds it;
 // else the section's middle); inside the crossing that keeps it, the annex's next step (annexStep); anywhere else none.
-function findTarget(S, save, map, area, L, q, rx, ry, W, px = 0, py = 0) {
+function findTarget(S, save, map, area, L, q, rx, ry, W, px = 0, py = 0, G = null) {
   const inside = annexHome(q);
+  if (G && area === "overworld" && G.lead !== "door") return headTarget(S, save, L, q, rx, ry, W, px, py, G, inside); // (2026-12-23) a heading, or the section
+  if (G && area !== "overworld" && !guideExact(G)) { // (2026-12-23) inside, before the exact route
+    if (L.field === RELIC_LEADS.pent.field) { if (G.inside === "none") { S.guideHeld = !!(typeof HOME.pent === "function" && HOME.pent(save, map, area, q, rx, ry, px, py)); return null; } }
+    else {
+      const dh = deepHome(q), keeps = (id) => !!id && (S.area === id || S.area.startsWith(`${id}:`)); // (2026-12-23) a Deep Annex relic: every floor and side level of its crossing is "this dungeon"
+      if (!(dh ? keeps(dh.base) : keeps(inside))) return null; // not the crossing that keeps it
+      S.guideHeld = true; if (G.inside === "none") { S.guideLine = "dungeon"; return null; }
+      const plan = map?.treasureAnnex; if (!plan || plan.id !== inside || !Array.isArray(map.tiles)) {
+        if (dh) { const st = deepStep(save, map, q, dh); if (!st) { S.guideLine = "dungeon"; return null; } // (2026-12-23) a floor above the relic's side level: the floor it lies below and the way to its stair or starburst (no exact spot)
+          const dx = st.x - px, dy = st.y - py; S.guideLine = "deepFloor"; S.guideFloor = dh.floor; S.guideWay = guideWay(G.dirs, dx, dy); return headPoint(S, siteEntry(S, 0, L, q, rx, ry, W), G.dirs, px, py, dx, dy, rx, ry, true); }
+        S.guideLine = "floorOther"; return null; } // the annex lies on the crossing's first floor
+      const R = guideRoom(save, L.id || siteId(L.field, int(L.t) ? L.t : -1, L.site || ""), Number.isFinite(q.x) ? q.x : plan.altar.x, Number.isFinite(q.y) ? q.y : plan.altar.y, W, Math.floor(map.tiles.length / W), G, (S.roomMark ||= { x: 0, y: 0, r: 0, on: false, area: "" }));
+      R.on = true; R.area = S.area; const dx = R.x - px, dy = R.y - py;
+      if (Math.hypot(dx, dy) <= R.r) { S.guideLine = "room"; return null; }
+      S.guideLine = "floor"; S.guideWay = guideWay(G.dirs, dx, dy); return headPoint(S, siteEntry(S, 0, L, q, rx, ry, W), G.dirs, px, py, dx, dy, rx, ry, true);
+    }
+  }
   if (L.field === RELIC_LEADS.pent.field && typeof HOME.pent === "function") { // a Pentagon's relics: its door; in its courts and chambers, the way on (or nothing: she finds a floor's relics herself)
     const st = HOME.pent(save, map, area, q, rx, ry, px, py);
     if (area !== "overworld" && !st) return null; S.stepN = area === "overworld" && map?.pentagon?.base !== q.base ? SERIES.pent.door : SERIES.pent.floors; S.stepOf = 0;
@@ -811,8 +1051,31 @@ function findTarget(S, save, map, area, L, q, rx, ry, W, px = 0, py = 0) {
     e.x = (e.rx - rx) * W + (door ? door.x : W / 2); e.y = (e.ry - ry) * W + (door ? door.y : W / 2); return e;
   }
   const step = inside ? annexStep(save, map, q) : null; if (!step) return null;
-  S.annexStep = step.step; S.stepN = step.n || 0; S.stepOf = step.of || 0; S.stepIn = true; S.annexWall = step.step === "wall" ? `${map.treasureAnnex.id}` : ""; // (2026-12-21) the eye wall's hint (relic-hunter-run.ts eyeHint)
+  S.annexStep = step.step; S.stepN = step.n || 0; S.stepOf = step.of || 0; S.stepIn = true; S.annexFloor = step.floor || 0; S.annexSealed = step.sealed === true; S.annexWall = step.step === "wall" ? `${map.treasureAnnex.id}` : ""; // (2026-12-21) the eye wall's hint (relic-hunter-run.ts eyeHint)
   const e = siteEntry(S, 0, L, q, rx, ry, W); e.x = step.x; e.y = step.y; e.rx = rx; e.ry = ry; return e;
+}
+// (2026-12-23) In the open world below the door (RELIC_GUIDE `lead` heading or section): a heading toward the middle of the area it
+// knows (the relic's own section at "section"), snapped to its `dirs`, never a walked way (S.headOnly). Standing in that area (or
+// section) it withholds the way: S.guideLine says so once, and the hunt holds (S.guideHeld).
+function headTarget(S, save, L, q, rx, ry, W, px, py, G, inside) {
+  const qrx = siteRx(L, q), qry = siteRy(L, q); S.guideHeld = true; let cx = qrx, cy = qry, r = 0;
+  if (G.lead === "heading") { const a = guideArea(save, L.id || siteId(L.field, int(L.t) ? L.t : -1, L.site || ""), qrx, qry, G, 0, (S.areaOut ||= { rx: 0, ry: 0, r: 0 })); cx = a.rx; cy = a.ry; r = a.r; }
+  const dx = (cx + .5 - (rx + px / W)) * W, dy = (cy + .5 - (ry + py / W)) * W;
+  if (G.lead === "section" ? qrx === rx && qry === ry : Math.hypot(dx, dy) <= r * W) { S.guideLine = G.lead === "section" ? (inside ? "section" : "sectionOpen") : "area"; S.guideR = r; return null; }
+  return headPoint(S, siteEntry(S, 0, L, q, rx, ry, W), G.dirs, px, py, dx, dy, rx, ry);
+}
+// The target entry moved onto the heading from her: as far as the true point, along the snapped way.
+function headPoint(S, e, dirs, px, py, dx, dy, rx, ry, inArea = false) {
+  const a = snapAngle(dirs, dx, dy), d = Math.hypot(dx, dy); e.x = px + Math.cos(a) * d; e.y = py + Math.sin(a) * d; if (inArea) { e.rx = rx; e.ry = ry; } S.headOnly = true; return e;
+}
+// Marks the pool's entry for the focus's own object (the relic laid in her section, or on its annex's dais) hidden while the level
+// does not lead to the exact spot: the area's fallback, the nearby line, the glances and a new focus pass over it.
+function guideHide(S, save, sp, G, area, rx, ry) {
+  for (let i = 0; i < S.n; i++) S.pool[i].hide = false;
+  const L = sp.lock || sp.focus; if (!L || L.src !== "find" || guideExact(G) || (area === "overworld" && G.lead === "door")) return;
+  const q = siteRecord(save, L); if (!q || !Number.isFinite(q.x) || !Number.isFinite(q.y)) return; const inside = annexHome(q);
+  if (area === "overworld" ? inside || siteRx(L, q) !== rx || siteRy(L, q) !== ry : !inside || !(S.area === inside || S.area.startsWith(`${inside}:`))) return;
+  for (let i = 0; i < S.n; i++) { const e = S.pool[i]; if (Math.abs(e.x - q.x) < 1 && Math.abs(e.y - q.y) < 1) e.hide = true; }
 }
 const snap = (e) => ({ id: e.id, src: e.src, cls: e.cls, name: e.name, x: e.x, y: e.y, field: e.field, t: e.t });
 // The lock for an entry (what the save keeps).

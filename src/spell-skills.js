@@ -8,15 +8,16 @@
 // and re-exports AERIAL and RIFT_FLASH. This module never imports game.ts and holds no state: `riftAim`, `riftPress`,
 // `riftAimMark`, `riftFlashAt`, `_riftArm`, `_riftTarget`, `_riftAhead`, `castAction`, `aerialCasts`, `fall` and `glide` stay
 // on the Game. game.ts locals reach it as Game methods: armorBonus (armorGlyphBonus), tesseractHarm.
-import { mireUnder, mirePress } from "./beast-passive-run.js?v=r1382-b9fede20c952"; // Mire Walk (Tim, 2026-12-12)
-import { ACTION_MOTION } from "./action-motion.js?v=r1382-b9fede20c952";
-import { ALT_PASSIVES, makeRoomForSkill, RIFT_AIM, RIFT_AIM_PLAY, aerialChargesNow, aerialStepBlocked, altChosen, riftAimResolve, riftStep, riftStepAimed, riftStepReady, skillDurationScale } from "./constellation.js?v=r1382-b9fede20c952";
-import { APERTURE_SKILLS, skillRank } from "./items.js?v=r1382-b9fede20c952";
-import { CASTABLES, SLOT_ACTIONS, availableCastables, pairingMods, slotLabel, slotTool, slotted, toggleLantern } from "./spell-slots.js?v=r1382-b9fede20c952";
-import { closeViewAimYaw } from "./close-view.js?v=r1382-b9fede20c952";
-import { edgeArm } from "./hit-cast-passives.js?v=r1382-b9fede20c952";
-import { skillGlyphMods } from "./glyphs.js?v=r1382-b9fede20c952";
-import { tileLiftScale } from "./landscape.js?v=r1382-b9fede20c952";
+import { mireUnder, mirePress } from "./beast-passive-run.js?v=r1392-d99a947e9d6c"; // Mire Walk (Tim, 2026-12-12)
+import { ACTION_MOTION } from "./action-motion.js?v=r1392-d99a947e9d6c";
+import { ALT_PASSIVES, makeRoomForSkill, RIFT_AIM, RIFT_AIM_PLAY, aerialChargesNow, aerialStepBlocked, altChosen, riftAimResolve, riftStep, riftStepAimed, riftStepReady, skillDurationScale } from "./constellation.js?v=r1392-d99a947e9d6c";
+import { APERTURE_SKILLS, skillRank } from "./items.js?v=r1392-d99a947e9d6c";
+import { CASTABLES, SLOT_ACTIONS, availableCastables, pairingMods, slotLabel, slotTool, slotted, toggleLantern } from "./spell-slots.js?v=r1392-d99a947e9d6c";
+import { closeViewAimYaw } from "./close-view.js?v=r1392-d99a947e9d6c";
+import { SHADOW_CLONE } from "./late-spells.js?v=r1392-d99a947e9d6c";
+import { edgeArm } from "./hit-cast-passives.js?v=r1392-d99a947e9d6c";
+import { skillGlyphMods } from "./glyphs.js?v=r1392-d99a947e9d6c";
+import { tileLiftScale } from "./landscape.js?v=r1392-d99a947e9d6c";
 
 export const RIFT_FLASH = .6; // release 519: seconds an instant Rift Step lights its button
 // Aerial Step (moved from game.ts, where the fall code reads it): its two messages.
@@ -32,7 +33,7 @@ export function aerialCast(game) {
 export function armRiftAim(game, now = game.lastUpdateNow || 0) {
   if (game.riftAimArmed()) { const P = game.riftAimPreview(now, true); game.riftAim = null; const ok = P?.ok ? riftStepAimed(game, now, P, P.air) : riftStep(game, now); if (ok) game.riftFlashAt = now; return ok; } // pressed again: the step to the reticle (RIFT_AIM_PLAY), else the plain step along the way you move
   if (!riftStepReady(game)) return false;
-  game.riftAim = { left: RIFT_AIM.window, action: null, held: false, drag: null, preview: null, due: 0 }; game.message = game.aimCameraLive?.() ? RIFT_AIM.armedLook : RIFT_AIM.armed; game.riftAimPreview(now, true); return false; // armed, not cast
+  const latched = !!game.aimCameraLive?.(); game.riftAim = { left: RIFT_AIM.window, action: null, held: false, drag: null, preview: null, due: 0, latched }; game.message = latched ? AIM_LATCH.rift : RIFT_AIM.armed; game.riftAimPreview(now, true); return false; // armed, not cast (AIM_LATCH: in Close View, the aim mode)
 }
 // The tap after arming: the point (the feet's point), its drawn height `z` for the ring, and an aimed height `air` (levels: a tap
 // on the sky or a wall face in Close View, closeViewAimPick). True when it took the tap (armed). RIFT_AIM_PLAY: a point past
@@ -69,12 +70,8 @@ export function riftAimPreview(game, now = game.lastUpdateNow || 0, force = fals
 export function tickRiftAim(game, dt, input, now) {
   const A = game.riftAim; if (!A || !(A.left > 0)) return;
   A.due -= dt;
-  if (A.action && A.held && game.aimCameraLive?.()) { // CLOSE_VIEW_AIM: the held button's drag looks round (the crosshair stays put, the view turns under it)
-    if (input?.held?.(A.action) === true) {
-      const g = input.aimDrag?.(A.action);
-      if (g) { if (Number.isFinite(A.lx)) game.aimLook(g.x - A.lx, g.y - A.ly, now); A.lx = g.x; A.ly = g.y; A.looked = Math.hypot(g.x, g.y) >= RIFT_AIM_PLAY.dragDead; } // back on the button: no look (the let-go keeps the aim)
-    } else { A.held = false; if (A.looked) { A.looked = false; const P = game.riftAimPreview(now, true); if (P?.ok) { game.placeRiftAim(P.x, P.y, now, null, P.air); return; } game.riftAimMark = { x: P?.x ?? 0, y: P?.y ?? 0, z: null, ok: false, life: RIFT_AIM.mark, max: RIFT_AIM.mark }; } } // let go after a look: the step along the crosshair (red, and the aim stays, when it cannot go)
-  } else if (A.action && A.held) {
+  if (A.latched) { if (!game.aimCameraLive?.()) { game.cancelAimModes("view"); return; } if (A.due <= 0) game.riftAimPreview(now, true); return; } // AIM_LATCH: the crosshair follows the camera and her moves; nothing else here
+  if (A.action && A.held) {
     if (input?.held?.(A.action) === true) {
       const g = input.aimDrag?.(A.action); if (g && A.drag && Math.hypot(g.x, g.y) < RIFT_AIM_PLAY.dragDead) { A.drag = null; A.due = 0; } // dragged back to the button: no drag (the let-go keeps the aim for a tap)
       else if (g && Math.hypot(g.x, g.y) >= RIFT_AIM_PLAY.dragDead) { const w = game.aimDragWorld(g.x, g.y, RIFT_AIM_PLAY.dragPx); if (w) { if (!A.drag) A.drag = { x: 0, y: 0 }; if (Math.abs(A.drag.x - w.x) + Math.abs(A.drag.y - w.y) > .02) A.due = 0; A.drag.x = w.x; A.drag.y = w.y; } }
@@ -98,7 +95,13 @@ export function pressSlot(game, slot, action, input, now = game.lastUpdateNow ||
   const t = slotTool(game.save, slot);
   if (t?.item === "kiBlast" && input?.held?.(action) === true && game.kiChargePress?.(slot, action, now)) return false; // ki-blast.ts: the Ki Blast item held charges (let go: its tier, a tap the blast it always was)
   const c = t ? null : slotted(game.save, slot);
-  if (c?.kind === "skill" && c.id === "rift-step" && input?.held?.(action) === true) { game.riftPress = { slot, action, held: 0 }; return false; }
+  // AIM_LATCH (Tim, 2026-12-23): Rift Step's and Shadow Clone's aim mode in Close View. Its own button pressed again is the step or
+  // the shadow sent to the crosshair; the other aim spell's button closes it first (and then does its own).
+  const rift = c?.kind === "skill" && c.id === "rift-step", clone = c?.kind === "spell" && c.id === "shadow-clone";
+  if (rift && game.riftAim?.latched || clone && game.cloneLook) { if (clone) return confirmCloneLatch(game, slot, now); return game.castSlot(slot, now, moving); }
+  if (rift && game.cloneLook || clone && game.riftAim?.latched) game.cancelAimModes("other");
+  if (clone && input?.held?.(action) === true && game.aimCameraLive?.() && !game.shadowCloneActive?.(now) && !game.cursed?.("spells")) { game.clonePress = { slot, action, held: 0 }; return false; } // held: the aim mode; let go first: the quick cast
+  if (rift && input?.held?.(action) === true) { game.riftPress = { slot, action, held: 0 }; return false; }
   return game.castSlot(slot, now, moving);
 }
 // Rift Step held (RIFT_AIM.hold): arm the aim through the slot's own checks (castSlot: an empty slot, a curse).
@@ -138,5 +141,46 @@ export function activateApertureSkill(game, id = game.save.magicSkills?.selected
     edgeArm(game, CASTABLES[`skill:${id}`]?.attr || null); } // Arcane Edge (Tim, 2026-11-19): a skill used arms it with its own element, and nothing else of the on-cast passives. Rift Step answers true only for a step taken (arming its aim returns false), so it arms once a step
   return result;
 }
-export function activateApertureSkillEffect(game, id=game.save.magicSkills?.selected) {if(game.cursed('spells'))return false;/* release 737: NO SPELLS (Aperture skills too) */if(id==='rift-step'){const now=game.lastUpdateNow||0,target=game._riftTarget;game._riftTarget=null;if(!target&&game._riftArm)return game.armRiftAim(now);/* RIFT_AIM.hold: a held button arms the aim, in either view */if(!target&&game.riftAimArmed()){const P=game.riftAimPreview(now,true);game.riftAim=null;if(P?.ok){const ok=riftStepAimed(game,now,P,P.air);if(ok)game.riftFlashAt=now;return ok}}/* RIFT_AIM_PLAY: a tap while armed steps to the reticle */if(!target)game.riftAim=null;/* a tap steps (and drops an armed aim) */const ok=target?riftStepAimed(game,now,target,target.air):riftStep(game,now);/* RIFT_AIM_PLAY: the player's aim (any direction, into the air) */if(ok)game.riftFlashAt=now;return ok}/* release 519: a brief gold flash on the button */if(id==='aerial-step'&&aerialStepBlocked(game.save)){game.message=`Aerial Step is set to its secondary form, ${ALT_PASSIVES['aerial-step'].name} (Arcanum).`;return false}/* release 359 */if(id==='quickening'&&altChosen(game.save,'quickening')){game.message=`Quickening is set to its secondary form, ${ALT_PASSIVES.quickening.name} (Arcanum).`;return false}/* 2026-11-15: Quickened Stride, mirroring Long Quickening */const skill=APERTURE_SKILLS[id],rank=skillRank(game.save,id),state=game.save.magicSkills;if(!skill||!rank){game.message='That Aperture skill has not been learned.';return false}const aerial=id==='aerial-step',charges=aerial?aerialChargesNow(game.save):0;if(aerial&&(game.aerialCasts||0)>=skill.airCasts){game.message=AERIAL.capped;return false}/* AERIAL: twice at most between touches of the ground */if(aerial?charges<1:(state.cooldowns[id]||0)>0){game.message=`${skill.name} recovers in ${Math.ceil(state.cooldowns[id])}s.`;return false}const gone=makeRoomForSkill(game.save,id);/* Double Major (constellation.ts): the other running skill moves to the older slot; a third gives way */state.active={id,rank,remaining:(skill.duration+Math.max(0,rank-1))*skillDurationScale(game.save,id)*(1+game.armorBonus().spellDuration)*skillGlyphMods(game.save,id).duration};state.active.duration=state.active.remaining;/* release 313: the button's buff bar */if(gone)game.skillEnded(gone,game.lastUpdateNow||0,state);/* Double Major (Tim, 2026-12-12: "it should explode"): the skill that gave way ends as if its time ran out, through the same ending (Cinder Heart's blast and the rest); never without Double Major (gone is null) */const cd=game.skillCooldown(id);if(aerial){state.aerialCharges=charges-1;if(!((state.cooldowns[id]||0)>0))state.cooldowns[id]=cd;/* a charge already coming back keeps its clock */game.aerialCast()}else state.cooldowns[id]=cd;if(aerial)state.lastSafe={x:game.player.x,y:game.player.y,area:game.area,areaId:game.areaId()};game.message=`${skill.name} answers for ${state.active.remaining}s.${gone?` ${APERTURE_SKILLS[gone]?.name||gone} gives way: two skills hold at most.`:''}`;game.sync();return true}
+export function activateApertureSkillEffect(game, id=game.save.magicSkills?.selected) {if(game.cursed('spells'))return false;/* release 737: NO SPELLS (Aperture skills too) */if(id==='rift-step'){const now=game.lastUpdateNow||0,target=game._riftTarget;game._riftTarget=null;if(!target&&game._riftArm)return game.armRiftAim(now);/* RIFT_AIM.hold: a held button arms the aim, in either view */if(!target&&game.riftAim?.latched)return confirmRiftLatch(game,now);/* AIM_LATCH: the aim mode's second press steps to the crosshair, or stays (nothing spent) */if(!target&&game.riftAimArmed()){const P=game.riftAimPreview(now,true);game.riftAim=null;if(P?.ok){const ok=riftStepAimed(game,now,P,P.air);if(ok)game.riftFlashAt=now;return ok}}/* RIFT_AIM_PLAY: a tap while armed steps to the reticle */if(!target)game.riftAim=null;/* a tap steps (and drops an armed aim) */const ok=target?riftStepAimed(game,now,target,target.air):riftStep(game,now);/* RIFT_AIM_PLAY: the player's aim (any direction, into the air) */if(ok)game.riftFlashAt=now;return ok}/* release 519: a brief gold flash on the button */if(id==='aerial-step'&&aerialStepBlocked(game.save)){game.message=`Aerial Step is set to its secondary form, ${ALT_PASSIVES['aerial-step'].name} (Arcanum).`;return false}/* release 359 */if(id==='quickening'&&altChosen(game.save,'quickening')){game.message=`Quickening is set to its secondary form, ${ALT_PASSIVES.quickening.name} (Arcanum).`;return false}/* 2026-11-15: Quickened Stride, mirroring Long Quickening */const skill=APERTURE_SKILLS[id],rank=skillRank(game.save,id),state=game.save.magicSkills;if(!skill||!rank){game.message='That Aperture skill has not been learned.';return false}const aerial=id==='aerial-step',charges=aerial?aerialChargesNow(game.save):0;if(aerial&&(game.aerialCasts||0)>=skill.airCasts){game.message=AERIAL.capped;return false}/* AERIAL: twice at most between touches of the ground */if(aerial?charges<1:(state.cooldowns[id]||0)>0){game.message=`${skill.name} recovers in ${Math.ceil(state.cooldowns[id])}s.`;return false}const gone=makeRoomForSkill(game.save,id);/* Double Major (constellation.ts): the other running skill moves to the older slot; a third gives way */state.active={id,rank,remaining:(skill.duration+Math.max(0,rank-1))*skillDurationScale(game.save,id)*(1+game.armorBonus().spellDuration)*skillGlyphMods(game.save,id).duration};state.active.duration=state.active.remaining;/* release 313: the button's buff bar */if(gone)game.skillEnded(gone,game.lastUpdateNow||0,state);/* Double Major (Tim, 2026-12-12: "it should explode"): the skill that gave way ends as if its time ran out, through the same ending (Cinder Heart's blast and the rest); never without Double Major (gone is null) */const cd=game.skillCooldown(id);if(aerial){state.aerialCharges=charges-1;if(!((state.cooldowns[id]||0)>0))state.cooldowns[id]=cd;/* a charge already coming back keeps its clock */game.aerialCast()}else state.cooldowns[id]=cd;if(aerial)state.lastSafe={x:game.player.x,y:game.player.y,area:game.area,areaId:game.areaId()};game.message=`${skill.name} answers for ${state.active.remaining}s.${gone?` ${APERTURE_SKILLS[gone]?.name||gone} gives way: two skills hold at most.`:''}`;game.sync();return true}
 export function skillCooldown(game, id) {const skill=APERTURE_SKILLS[id];return skill.cooldown*(1-pairingMods(game.save).cooldown)*(1-game.armorBonus().spellCooldown)*skillGlyphMods(game.save,id).cooldown}
+
+// AIM_LATCH (Tim, 2026-12-23: "When you hold the spell or skill button long enough, it opens a mode... The joystick moves the
+// character around like normal. The only thing that changes is that there's a reticle on the screen. The reticle stays on the
+// screen until you hit attack... once you press the spell or skill button again, you do the teleport"). Close View only (the
+// standard view keeps RIFT_AIM / CLONE_AIM): a hold of RIFT_AIM.hold / CLONE_AIM.hold opens the mode and letting go keeps it; the
+// stick and the camera work as ever; the crosshair (close-view.ts CLOSE_VIEW_AIM) is the aim; the button again confirms (costs
+// and cooldowns only then; a red target stays, nothing spent); Attack closes it, as do a stun or hold, death, an area change, the
+// pause menu, the view leaving Close View and the other aim spell's button. Dodge does not. No time limit. Runtime only.
+export const AIM_LATCH = Object.freeze({ rift: "Rift Step: aim with the camera; press Rift Step to step to the crosshair (Attack to cancel).", clone: "Shadow Clone: aim with the camera; press Shadow Clone to send your shadow to the crosshair (Attack to cancel).",
+  riftNowhere: "Rift Step cannot reach there.", cloneNowhere: "Your shadow cannot stand there.", cancelled: "Aim cancelled." });
+export function aimLatched(game) { return !!(game.riftAim?.latched || game.cloneLook); }
+export function cancelAimModes(game, why = "") { const was = aimLatched(game); if (game.riftAim?.latched) game.riftAim = null; game.cloneLook = null; game.clonePress = null; if (was && why === "attack") game.message = AIM_LATCH.cancelled; return was; }
+// The latched step: to the crosshair's point, or nothing (red, the mode stays, nothing spent). Called through the slot's own cast.
+function confirmRiftLatch(game, now) {
+  const A = game.riftAim; if (!riftStepReady(game)) return false; // its message says when it is back; the mode stays
+  const P = game.riftAimPreview(now, true);
+  if (!P?.ok) { game.message = AIM_LATCH.riftNowhere; game.riftAimMark = { x: P?.x ?? 0, y: P?.y ?? 0, z: null, ok: false, life: RIFT_AIM.mark, max: RIFT_AIM.mark }; return false; }
+  game.riftAim = null; const ok = riftStepAimed(game, now, P, P.air);
+  if (!ok) { game.riftAim = A; return false; }
+  game.riftFlashAt = now; const p = game.player; game.riftAimMark = { x: p.x + .5, y: p.y + .75, z: null, ok: true, life: RIFT_AIM.mark, max: RIFT_AIM.mark }; return true;
+}
+// Shadow Clone's aim mode: where the crosshair's ray meets the world within SHADOW_CLONE.distance (flat; a look into the sky is the
+// ground under its point), and whether she could stand there. One record, refreshed at most every RIFT_AIM_PLAY.previewEvery.
+export function cloneLookPreview(game, now = game.lastUpdateNow || 0, force = false) {
+  const L = game.cloneLook; if (!L) return null; const P = L.preview;
+  if (!force && L.due > 0) return P; L.due = RIFT_AIM_PLAY.previewEvery;
+  const at = game.aimCameraPoint?.(SHADOW_CLONE.distance), p = game.player;
+  if (!at) { P.ok = false; return P; }
+  P.x = at.x; P.y = at.y; const ox = at.x - (p.x + .5), oy = at.y - (p.y + .75); P.ox = ox; P.oy = oy;
+  P.ok = Math.hypot(ox, oy) <= SHADOW_CLONE.distance + 1e-6 && !!game.glyphWorld(now).canStand(p.x + ox, p.y + oy);
+  return P;
+}
+export function openCloneLook(game, slot, now = game.lastUpdateNow || 0) { game.cloneLook = { slot, due: 0, preview: { x: 0, y: 0, ox: 0, oy: 0, ok: false } }; game.message = AIM_LATCH.clone; cloneLookPreview(game, now, true); }
+export function tickCloneLook(game, dt, now) { const L = game.cloneLook; if (!L) return; if (!game.aimCameraLive?.()) { cancelAimModes(game, "view"); return; } L.due -= dt; if (L.due <= 0) cloneLookPreview(game, now, true); }
+// The latched clone confirmed: cast through the slot (its cooldown and cost), standing at the crosshair's point; red stays.
+function confirmCloneLatch(game, slot, now) {
+  const P = cloneLookPreview(game, now, true);
+  if (!P?.ok) { game.message = AIM_LATCH.cloneNowhere; return false; }
+  game._cloneTarget = P; let ok = false; try { ok = game.castSlot(slot, now); } finally { game._cloneTarget = null; }
+  if (ok) game.cloneLook = null; return ok; // a cooldown still running: its message, and the mode stays
+}
