@@ -238,6 +238,7 @@ export const RELIC_HUNTER = f({
   //             (`solid`: the kinds of game.ts PROP_SOLIDS, whose tiles it walks round)
   //             (`dead`: the sections remembered as dead ends toward the target, so a cove is walked out of, not paced; `deadSay` of them round one target and it says the way lies over water, once)
   //             (`rejoin`: off the field, it leads her back to the nearest tile of it within this many tiles)
+  //             (`laneHold`, 2026-12-23: toward a diagonal target it keeps to one side's lanes, the nearer at first, until the other side's are this many steps nearer or its own cannot be walked to)
   //             (2026-12-21, no stutter after a crossing: whether a lane's crossing lands on open sea (game.ts seaBeyondLane builds
   //             the next section's terrain, about 40 ms on a phone) is never asked in the look that follows a crossing. An answer
   //             not yet known counts as open for now and is queued (at most `seaPending`); main.ts asks them in idle time, one a
@@ -251,7 +252,7 @@ export const RELIC_HUNTER = f({
   // (2026-12-21, follow-up) eyeHint: her hunt's annex is behind an eye wall and the way has reached it: one line, once a wall
   // (`kept` walls remembered in spider.walls), at most once every `gap` seconds of play, within `near` tiles of it.
   eyeHint: f({ near: 3, gap: 20, kept: 32, text: "The Relic Hunter taps the stone and goes still: an eye is carved into this wall. Strike it, and the wall will answer." }),
-  focus: f({ reach: 40, nearby: f({ sections: 3, gap: 180, kept: 64 }), path: f({ cells: 4096, ahead: 10, lane: 1, drop: 2, dead: 32, deadSay: 6, rejoin: 4, seaKeep: 256, seaPending: 4, seaWait: 1.5, solid: f(["watcherTomb", "shrine", "checkpoint", "ruinMarker", "chest", "cache"]), stuck: 6, bans: 8, laneNear: 1.5, laneAsk: 6 }), near: 1.5, idText: 120, // (2026-12-21) path.stuck: looks she pushes on one tile before the step it leads onto is left out of the way (at most path.bans a map)
+  focus: f({ reach: 40, nearby: f({ sections: 3, gap: 180, kept: 64 }), path: f({ cells: 4096, ahead: 10, lane: 1, drop: 2, dead: 32, deadSay: 6, rejoin: 4, seaKeep: 256, seaPending: 4, seaWait: 1.5, solid: f(["watcherTomb", "shrine", "checkpoint", "ruinMarker", "chest", "cache"]), stuck: 6, bans: 8, laneNear: 1.5, laneAsk: 6, laneHold: 12 }), near: 1.5, idText: 120, // (2026-12-21) path.stuck: looks she pushes on one tile before the step it leads onto is left out of the way (at most path.bans a map)
     turn: (name, now) => `The Relic Hunter fixes on ${name}: ${now}.`, // (2026-12-23) `now`: its way at its level (relic-hunter.ts guideWords: "east, about 4 sections off", "in this section")
     nearbyText: (hint, focus) => `Another relic stirs nearby: ${hint}. Your hunt stays on ${focus}.`,
     water: (name) => `The Relic Hunter looks out over open water: the way to ${name} lies across the sea. A skiff or a swim will carry you.`,

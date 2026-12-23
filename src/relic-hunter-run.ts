@@ -506,8 +506,8 @@ function wayField(S, map, W, game) {
   const key = `${here ? `t:${Math.round(tg.x)},${Math.round(tg.y)}` : `s:${useX ? sx : 0},${useY ? sy : 0}`}${WAY.water ? "~" : ""}`;
   if (S.wayMap === map && S.wayKey === key) return;
   S.wayMap = map; S.wayKey = key; S.wayTile = -1;
-  if (!S.wayD) { S.wayD = new Int32Array(P.cells); S.wayQ = new Int32Array(P.cells); S.wayS = new Uint8Array(P.cells); }
-  const D = S.wayD, Q = S.wayQ, M = S.wayS; D.fill(-1, 0, n); M.fill(0, 0, n); let qh = 0, qt = 0;
+  if (!S.wayAll) { S.wayAll = new Int32Array(P.cells); S.wayQ = new Int32Array(P.cells); S.wayS = new Uint8Array(P.cells); }
+  const D = S.wayAll, Q = S.wayQ, M = S.wayS; D.fill(-1, 0, n); M.fill(0, 0, n); let qh = 0, qt = 0; S.wayD = D;
   if (S.banMap !== map) { S.banMap = map; S.banN = 0; } for (let k = 0; k < (S.banN || 0); k++) if (S.ban[k] < n) M[S.ban[k]] = 1; // steps the mover refused her (banStep)
   const O = map.objects; if (Array.isArray(O)) for (let k = 0; k < O.length; k++) { const o = O[k]; if (!o || !SOLID_KINDS.has(o.kind) || (o.kind === "cache" && o.state === "hidden")) continue; const x = Math.round(Number(o.x)), y = Math.round(Number(o.y)); if (x >= 0 && y >= 0 && x < W && y < H) M[y * W + x] = 1; }
   const seed = (x, y, lane = false) => { if (x < 0 || y < 0 || x >= W || y >= H) return; const i = y * W + x; if (D[i] >= 0 || (lane && (M[i] || !passable(T[i])))) return; D[i] = 0; Q[qt++] = i; }; // (2026-12-22) a lane's tile she cannot stand on (the sea at a lane's end, a wall) is never a goal: a walker was led onto it and drowned
@@ -523,7 +523,29 @@ function wayField(S, map, W, game) {
     }
     if (!qt) { S.wayOk = false; return; }
   }
-  while (qh < qt) { // reverse: j steps onto i
+  // (2026-12-23, Tim: "it's just pointing me to a whole bunch of different directions") toward a diagonal target both sides' lanes
+  // are goals, and one field over both led her to whichever lane was nearer from the tile she stood on: crossing the line between
+  // the two (walking the diagonal the compass shows), the spider swung a quarter turn and back. Each side gets its own field, and
+  // the way keeps to one side (laneCommit) until the other is `laneHold` steps shorter or this one cannot be walked to.
+  const both = !here && useX && useY, lk = both ? `${tg.id}|${game.rx},${game.ry}|${sx},${sy}` : "";
+  if (S.laneFor !== lk) { S.laneFor = lk; S.laneSide = 0; }
+  if (both) {
+    if (!S.wayDX) { S.wayDX = new Int32Array(P.cells); S.wayDY = new Int32Array(P.cells); S.waySeed = new Int32Array(P.cells); }
+    const G = S.waySeed, ng = qt; for (let k = 0; k < ng; k++) G[k] = Q[k]; // the goals of both sides
+    for (let side = 1; side <= 2; side++) {
+      const F = side === 1 ? S.wayDX : S.wayDY; F.fill(-1, 0, n); let ft = 0;
+      for (let k = 0; k < ng; k++) { const i = G[k], x = i % W, y = (i - x) / W; if (side === 1 ? x === (sx > 0 ? W - 1 : 0) : y === (sy > 0 ? H - 1 : 0)) { F[i] = 0; Q[ft++] = i; } } // (a corner tile is a goal of both)
+      flood(F, Q, T, M, W, H, 0, ft);
+    }
+    for (let i = 0; i < n; i++) { const a = S.wayDX[i], b = S.wayDY[i]; D[i] = a < 0 ? b : b < 0 ? a : Math.min(a, b); } // both sides at once: the field the rest reads until a side is kept
+  } else flood(D, Q, T, M, W, H, qh, qt);
+  S.wayOk = true; S.wayW = W; S.wayH = H; S.wayD = both && S.laneSide ? (S.laneSide === 1 ? S.wayDX : S.wayDY) : D;
+  if (!here && !S.pocketTried) pocket(S, map, W, H, game, tg);
+}
+// The distance field's flood (reverse: a step from j onto i counts when she may make it), from the goals already in Q[qh..qt).
+// Returns the queue's end. No allocation.
+function flood(D, Q, T, M, W, H, qh, qt) {
+  while (qh < qt) {
     const i = Q[qh++], x = i % W, y = (i - x) / W, a = T[i], d = D[i] + 1;
     for (let k = 0; k < 4; k++) {
       const dx = k === 0 ? 1 : k === 1 ? -1 : 0, dy = k === 2 ? 1 : k === 3 ? -1 : 0, nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
@@ -531,14 +553,24 @@ function wayField(S, map, W, game) {
       D[j] = d; Q[qt++] = j;
     }
   }
-  S.wayOk = true; S.wayW = W; S.wayH = H;
-  if (!here && !S.pocketTried) pocket(S, map, W, H, game, tg);
+  return qt;
+}
+// (2026-12-23) Toward a diagonal target: the side whose lanes the way leads to from her tile `i` (S.laneSide 1: the east or west
+// lanes, 2: the north or south ones). The nearer is kept at first; it changes only when the other is RELIC_HUNTER.focus.path
+// `laneHold` steps shorter, or this side cannot be walked to from here. Off both fields, both are read (the way back to either).
+function laneCommit(S, i) {
+  if (!S.laneFor || !S.wayDX) return;
+  const X = S.wayDX[i], Y = S.wayDY[i], cur = S.laneSide; let next = cur;
+  if (X < 0 && Y < 0) { S.wayD = S.wayAll; return; }
+  if (!cur) next = X < 0 ? 2 : Y < 0 ? 1 : X <= Y ? 1 : 2;
+  else { const c = cur === 1 ? X : Y, o = cur === 1 ? Y : X; if (o >= 0 && (c < 0 || o + P.laneHold < c)) next = 3 - cur; }
+  S.laneSide = next; S.wayD = next === 1 ? S.wayDX : S.wayDY;
 }
 // She stands where the lanes toward the target cannot be walked to (a pocket of the section cut off by a cliff, a river, a wall):
 // this section is a dead end toward it, and the way is the best side she CAN walk out by (a flood from her tile, made once),
 // so she is never left facing a cliff. None at all: it waits at her side (S.shut).
 function pocket(S, map, W, H, game, tg) {
-  const p = game.player, D = S.wayD, T = map.tiles, M = S.wayS; if (!p) return;
+  const p = game.player, D = S.wayAll, T = map.tiles, M = S.wayS; if (!p) return; // (2026-12-23) either side's field
   const x0 = Math.round(p.x), y0 = Math.round(p.y + ROW); if (x0 < 0 || y0 < 0 || x0 >= W || y0 >= H) return;
   const R = P.rejoin; for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) { const x = x0 + dx, y = y0 + dy; if (x >= 0 && y >= 0 && x < W && y < H && D[y * W + x] >= 0) return; } // on the field, or near it
   if (!S.wayR) S.wayR = new Uint8Array(P.cells);
@@ -593,7 +625,7 @@ function wayStep(S, p, map, W, game = null) {
   const dt = Math.hypot(S.tx - p.x, S.ty - p.y);
   if (!S.wayOk || S.wayMap !== map || dt <= RELIC_HUNTER.focus.near) { S.wx = S.tx; S.wy = S.ty; S.wayTile = -1; S.tight = false; S.noWay = !!S.shut || (S.open && dt > RELIC_HUNTER.focus.near && (S.wayMap !== map || !S.wayOk)); return; } // in the open world it never walks her by the bare bearing (deep water, a drop): it waits for its way
   const x0 = Math.round(p.x), y0 = Math.round(p.y + ROW); if (x0 < 0 || y0 < 0 || x0 >= S.wayW || y0 >= S.wayH) { S.wx = S.tx; S.wy = S.ty; S.tight = false; S.noWay = false; return; }
-  const i0 = y0 * S.wayW + x0; if (i0 === S.wayTile) return; S.wayTile = i0; S.noWay = false;
+  const i0 = y0 * S.wayW + x0; if (i0 === S.wayTile) return; S.wayTile = i0; S.noWay = false; laneCommit(S, i0); // (2026-12-23) one side's lanes, kept
   const D = S.wayD, T = map.tiles;
   if (D[i0] < 0) { // off the field (cut off by a wall, a ledge, shallows): back to the nearest tile of it within `rejoin`, never across deadly ground
     S.tight = true; let bj = -1, bd = Infinity; const R = P.rejoin;
