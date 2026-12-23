@@ -325,7 +325,9 @@ export function mistRot(e, world) {
 // into one growing ring; Tim (2026-11-02): "It was working better before... each Dodge made a discrete like puddle underneath
 // the creature, and then it would just like pop... the puddles would pop like sequentially... better than having one just
 // large burst. So let's go back to that."
-export const UPHEAVAL = { damage: 1.3, delay: 600, radius: 1.4, range: 5 };
+// 2026-12-23 (dodge pops, game.ts DODGE_BURST): each puddle's damage and radius take the shared dodge-pop bonus (game.dodgePopScale,
+// read when it is laid), and at most `max` wait at once (a dodge past that lays none: the newest refused).
+export const UPHEAVAL = { damage: 1.3, delay: 600, radius: 1.4, range: 5, max: 24 };
 
 // ---------------------------------------------------------------- on-hit Echoes (Tim, 2026-11-18)
 // The Game calls echoEvent(game, "hit", now, { enemy, damage }) when the Wayfarer's own blow lands on a foe (game.ts landHit): a
@@ -522,7 +524,8 @@ export function echoEvent(game, event, now, data = {}) {
     if (eq.includes("veilSpinner")) (game.echoPatches ||= []).push({ kind: "web", x: me.x, y: me.y, radius: 1.4, until: now + 3000, slow: .5 });
     if (eq.includes("tremorWorm")) { // release 237 (restored: one puddle a dodge, each bursting on its own)
       const U = UPHEAVAL, marked = (e) => (game.echoPatches || []).some((q) => q.upheaval && now < q.until && q.foe === e.id), foes = nearest(game, me.x, me.y, U.range), foe = foes.find((e) => !marked(e)) || foes[0];
-      if (foe) { const c = centre(foe); (game.echoPatches ||= []).push({ kind: "mortar", upheaval: true, foe: foe.id, x: c.x, y: c.y, radius: U.radius, until: now + U.delay, detonate: Math.round(dmg * U.damage) }); }
+      let waiting = 0; for (const q of game.echoPatches || []) if (q.upheaval && now < q.until) waiting++;
+      if (foe && waiting < U.max) { const c = centre(foe), P = game.dodgePopScale?.(now), k = Number(P?.damage) || 1, r = Math.min(Number(P?.maxRadius) || Infinity, U.radius * (Number(P?.radius) || 1)); (game.echoPatches ||= []).push({ kind: "mortar", upheaval: true, foe: foe.id, x: c.x, y: c.y, radius: r, until: now + U.delay, detonate: Math.round(dmg * U.damage * k) }); }
     }
     if (eq.includes("voidWalker") && now >= (p.echoVoidReadyAt || 0)) {
       const foe = nearest(game, me.x, me.y, VOID_ECHO.range)[0];
@@ -530,7 +533,8 @@ export function echoEvent(game, event, now, data = {}) {
         const c = centre(foe); game.echoPatches ||= [];
         // One pending Walker patch even if another caller repeats a dodge event in the same frame.
         game.echoPatches = game.echoPatches.filter((q) => !q.voidEcho);
-        game.echoPatches.push({ kind: "mortar", voidEcho: true, x: c.x, y: c.y, radius: VOID_ECHO.radius, until: now + VOID_ECHO.delay, detonate: Math.round(dmg * VOID_ECHO.damage) });
+        const P = game.dodgePopScale?.(now), k = Number(P?.damage) || 1, r = Math.min(Number(P?.maxRadius) || Infinity, VOID_ECHO.radius * (Number(P?.radius) || 1)); // the shared dodge-pop bonus (game.ts DODGE_BURST)
+        game.echoPatches.push({ kind: "mortar", voidEcho: true, x: c.x, y: c.y, radius: r, until: now + VOID_ECHO.delay, detonate: Math.round(dmg * VOID_ECHO.damage * k) });
         p.echoVoidReadyAt = now + VOID_ECHO.cooldown;
       }
     }
