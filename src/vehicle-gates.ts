@@ -320,6 +320,25 @@ export function setMechMode(save, mode) {
   m.mode = next; m.healCd ??= 0; m.rocketCd ??= 0; m.active = false; delete m.empowered; delete m.burnIn; m.fuel = Math.min(m.fuel, fuelMax(next));
   return { ok: true, message: next === "drone" ? "The frame will call up the drone." : "The frame will call up the robot." };
 }
+// One button for the whole frame (Tim, 2026-12-23: "I should cycle through: robot, power suit, drone, unequipped… robot, power
+// suit, drone, unequipped"). A slot set to Robot (spell-slots.ts SLOT_TOOLS) goes round `order` ashore (game.ts cycleFrame):
+// each press moves to the next form after the one out now, skipping a form that cannot come out (the suit with no cinder iron
+// to burn, the drone before its Gate, the robot before its own Gate, on a roof or while its plating knits) and saying why; "off"
+// always answers. From "off" the next is the robot. The state is save.mech itself (frameState: active, empowered, mode), so it
+// survives a pause or a reload with nothing new saved. `tags` are what the button shows (main.ts). At sea the button keeps its
+// own round (robot, power armor, folded into the skiff: game.ts toggleSeaPower); a slot set to Drone still calls the drone alone.
+export const FRAME_CYCLE = Object.freeze({
+  order: Object.freeze(["robot", "suit", "drone", "off"]),
+  tags: Object.freeze({ robot: "ROBOT", suit: "SUIT", drone: "DRONE", off: "OFF" }),
+  names: Object.freeze({ robot: "robot", suit: "power suit", drone: "drone", off: "unequipped" }),
+});
+export const frameState = (save) => { const m = save?.mech; if (!m || m.active !== true || m.built !== true) return "off"; return m.mode === "drone" ? "drone" : m.empowered === true ? "suit" : "robot"; };
+// The forms to try, in turn, after `state`: the rest of the round up to and including "off" (from "off": robot, suit, drone).
+export function frameCycleAfter(state) {
+  const O = FRAME_CYCLE.order, i = O.indexOf(state), out = [];
+  for (let k = 1; k <= O.length; k++) { const s = O[(Math.max(0, i) + k) % O.length]; if (s === "off" && state === "off") break; out.push(s); if (s === "off") break; }
+  return out;
+}
 // A blow of `loss` to the Wayfarer in the robot: returns what they keep; the plating takes the rest. Plating that gives out is
 // re-forged from cinder iron when there is some (release 383: `replated`); otherwise the robot folds away (`broke`).
 // Release 599 (Tim, 2026-10-30: the robot re-plated at once from a large stock of iron, so nothing could hurt him): re-forging

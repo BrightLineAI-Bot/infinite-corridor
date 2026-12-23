@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1397 (this merge, #1075); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1398 (this merge, #1076); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1398 | Claude | claude/rig-cycle / #1076 | One button cycles robot, suit and drone; the skiff ties up at a dungeon door; the Strider Rig re-forges | Merged (#1076); preview follows. |
 | 1397 | Claude | claude/great-trees-r3 / #1075 | Great trees, round 3: groves | Merged (#1075); preview follows. |
 | 1396 | Claude | claude/great-trees-r2 / #1074 | Great trees, round 2: layered canopies | Merged (#1074); preview follows. |
 | 1395 | Claude | claude/canopy-foes / #1073 | Wall-phasers far below no longer reach her on the crown or canopy | Merged (#1073); preview follows. |
