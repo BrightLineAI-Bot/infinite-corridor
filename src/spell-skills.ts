@@ -110,7 +110,8 @@ export function aimRiftStep(game, now = game.lastUpdateNow || 0, slot = null) { 
 export function castSlot(game, slot, now = game.lastUpdateNow || 0, moving = false) {
   const t = slotTool(game.save, slot);
   if (t?.tool === "lantern") { const r = toggleLantern(game.save); game.message = r.message; return true; } // the Lantern (spell-slots.ts LANTERN): light or shutter it
-  if (t?.tool === "robot" || t?.tool === "drone") return game.pressFrame(t.tool, now); // slot D (2026-11-15): the frame's forms, in any slot
+  if (t?.tool === "robot") return game.cycleFrame(now); // Tim, 2026-12-23: the Robot slot goes round robot, power suit, drone, unequipped (vehicle-gates.ts FRAME_CYCLE)
+  if (t?.tool === "drone") return game.pressFrame(t.tool, now); // slot D (2026-11-15): the frame's forms, in any slot; Drone still calls the drone alone
   if (t) return t.tool === "build" ? game.pressBuild(moving) : game.useButtonItem(t.item, now);
   const c = slotted(game.save, slot);
   if (!c) { game.message = `Slot ${slotLabel(slot)} is empty — fill it in the Arcanum.`; return false; }

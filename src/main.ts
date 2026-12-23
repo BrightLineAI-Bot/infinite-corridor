@@ -4,6 +4,7 @@ import { createBackgroundMusic } from "./background-music.ts"; // 2026-11-19: Mu
 import { createBattleSfx } from "./battle-sfx.ts"; // the dino duel's sounds of battle (Tim, 2026-11-14)
 import { swingIndicator, drawSwingSweep } from "./melee-swing.ts"; // the weighted swing's sweep, on the Close View floor (2026-11-14)
 import { BLEED } from "./bleed.ts"; // the bleed status line
+import { FRAME_CYCLE, frameState } from "./vehicle-gates.ts"; // Tim, 2026-12-23: the Robot slot's round (robot, power suit, drone, unequipped)
 import { CANYON } from "./canyon.ts"; // 2026-11-30: the Atlas marks craters once the robot is yours (crater-gate.ts)
 import { swapPreset, stashForOtherPreset } from "./build-presets.ts"; // release 393; 541: preset gear
 import { FRACTURED } from "./fractured.ts"; // release 651: Fractured mode
@@ -2348,6 +2349,12 @@ function robotTag(save, item) {
   const m = save.mech; if (item !== "submersible" || !m?.built || (save.boat?.owned && save.boat?.aboard && !save.boat?.mechSub)) return null; // release 621: the robot at sea still shows
   return m.active ? (m.mode === "drone" ? "DRONE" : m.empowered ? "EMP" : "ON") : m.cooldown > 0 ? `${Math.ceil(m.cooldown)}s` : "OFF";
 }
+// The Robot slot's tag (Tim, 2026-12-23: one button goes round the frame): ROBOT, SUIT, DRONE or OFF (vehicle-gates.ts FRAME_CYCLE),
+// or the seconds until the robot can be called while nothing is out. Null before the frame is built, or aboard (as robotTag).
+function frameTag(save) {
+  const m = save.mech; if (!m?.built || (save.boat?.owned && save.boat?.aboard && !save.boat?.mechSub)) return null;
+  const st = frameState(save); return st === "off" && m.cooldown > 0 ? `${Math.ceil(m.cooldown)}s` : FRAME_CYCLE.tags[st];
+}
 function hudSet(el,key,value){if(!el)return;let m=hudLast.get(el);if(!m)hudLast.set(el,m={});if(m[key]===value)return;m[key]=value;
   if(key==="text")el.textContent=value;else if(key==="max"||key==="value")el[key]=value;else if(key.startsWith("--")||key==="transform")key==="transform"?el.style.transform=value:el.style.setProperty(key,value);else if(key.startsWith("class:"))el.classList.toggle(key.slice(6),value);else if(key.startsWith("data-"))el.dataset[key.slice(5)]=value;else el.setAttribute(key,value)}
 function updateHud(now) { closePan.sync(); // Close View's crescent and lock button: shown only while Close View is
@@ -2467,7 +2474,8 @@ function updateHud(now) { closePan.sync(); // Close View's crescent and lock but
       hudSet(button, "class:mount-control", true); hudSet(button, "class:mount-active", states[action].active === true); hudSet(button, "class:lantern-lit", false); setBuffFill(button, 0);
       hudSet(button, "aria-label", `Slot ${n}: Triceratops ${mc.name}, ${states[action].cost} stamina${states[action].available === false ? ", not ready" : ""}`); continue; }
     hudSet(button, "class:mount-control", false); hudSet(button, "class:mount-active", false);
-    const key = c ? c.key : t ? `tool:${t.tool}:${t.item || ""}` : "empty", toolIcon = t && UTILITY_TOOL_ICONS[t.tool];
+    const droneOut = t?.tool === "robot" && frameState(save) === "drone" && !save.boat?.aboard; // the Robot slot shows the drone's icon while the drone is out
+    const key = c ? c.key : t ? `tool:${t.tool}:${t.item || ""}${droneOut ? ":drone" : ""}` : "empty", toolIcon = t && UTILITY_TOOL_ICONS[droneOut ? "drone" : t.tool];
     if (toolIcon) { hudSet(button, "class:cooling", false); hudSet(button, "class:unavailable", false); hudSet(button, "--cooldown", "0%"); } // never set for these, unless the Triceratops borrowed the slot
     if (button.dataset.slotKey !== key) { button.dataset.slotKey = key;
       const sym = Object.assign(document.createElement("span"), { className: toolIcon && util ? "utility-icon" : "slot-sym", textContent: c ? c.symbol : t?.tool === "lantern" ? LANTERN.symbol : t ? "" : "+" });
@@ -2478,7 +2486,7 @@ function updateHud(now) { closePan.sync(); // Close View's crescent and lock but
       if (!toolIcon) { hudSet(button, "class:spent", false); hudSet(button, "data-kind", ""); } }
     let what = c ? c.name : t ? (t.tool !== "item" ? slotToolName(t) : t.item ? ITEM_NAMES[t.item] || t.item : "item (none chosen)") : "empty";
     if (t?.tool === "build") { const k = activeBuildKind(save), mend = !!game.mendTarget?.(); what = mend ? "repair the skiff" : k ? `build a ${BUILD.kinds[k].name.toLowerCase()}` : "Build (nothing to build with)"; hudSet(button, "data-cooldown", mend ? "REPAIR" : k ? k.toUpperCase() : ""); hudSet(button, "data-kind", k || "none"); hudSet(button, "class:spent", !mend && !k); }
-    else if (t?.tool === "robot" || t?.tool === "drone") { const drone = t.tool === "drone", f = save.consumables?.submersible || 0, other = !!save.mech?.active && !save.boat?.aboard && (save.mech.mode === "drone") !== drone, robot = other ? "SWAP" : robotTag(save, "submersible"); /* the other form is out: the press puts it away */ hudSet(button, "class:spent", !f && !robot); hudSet(button, "data-cooldown", robot || `×${f}`); what = `${drone ? "drone" : "robot"}, ${robot || `${f} frame${f === 1 ? "" : "s"}`}`; }
+    else if (t?.tool === "robot" || t?.tool === "drone") { const drone = t.tool === "drone", f = save.consumables?.submersible || 0, other = drone && !!save.mech?.active && !save.boat?.aboard && save.mech.mode !== "drone", robot = other ? "SWAP" : drone ? robotTag(save, "submersible") : frameTag(save) || robotTag(save, "submersible"); /* the other form is out: the press puts it away */ hudSet(button, "class:spent", !f && !robot); hudSet(button, "data-cooldown", robot || `×${f}`); what = `${drone ? "drone" : `robot, power suit, drone: ${FRAME_CYCLE.names[frameState(save)]}`}, ${robot || `${f} frame${f === 1 ? "" : "s"}`}`; }
     if (t?.tool === "item") hudSet(button, "data-cooldown", robotTag(save, t.item) || (t.item ? `×${save.consumables?.[t.item] || 0}` : "ITEM")); // release 507
     if (t?.tool === "lantern") hudSet(button, "data-cooldown", lanternLit(save) ? "ON" : "OFF"); // the Lantern: lit or shuttered
     hudSet(button, "class:lantern-lit", t?.tool === "lantern" && lanternLit(save));

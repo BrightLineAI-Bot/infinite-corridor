@@ -55,11 +55,11 @@ export { DAMAGE_REDUCTION, reductionGuard, THREAT_SIGIL, threatStep, threatMax, 
 import { POTIONS, potionToDrink, potionHeal, potionsReady, craftPotion, notePotion } from "./potions.ts";
 import { CACHE_PICKUP_VISUAL_MS, CHEST_OPEN_VISUAL_MS, SHOVEL_DIG_VISUAL_MS, STONE_PLACE_VISUAL_MS, CONSUME_VISUAL_MS, cancelCachePickupVisual, cancelConsumeVisual, normalizePersistentCachePickupVisual, normalizeConsumeVisual, normalizeHurtVisual, sampleCachePickupVisual, sampleConsumeVisual, sampleHurtVisual } from "./consume-visual.ts";
 import { DUNGEON_LADDER, ladderTier, ladderRoll, crossingLadder, ladderGuardian, entranceKind } from "./dungeon-ladder.ts";
-import { diveGate, subGate, underwaterGate, mechGate, droneGate, MECH, MECH_POWER, MECH_LAVA, MECH_WATER, MECH_VOID, DRONE, DRONE_LIFT, DRONE_FIZZLE, INTERIOR_TRAVERSAL, interiorCeilingHeight, interiorArchAt, droneForbiddenAt, droneZoneOf, GLIDER_FORBIDDEN, gliderForbiddenAt, TREE_GLIDE, treeGlideWindowAt, ensureMech, mechAbsorb, voidTick, tickMech, setEmpowered, mechEmpowered, setMechMode, mechPlateMax, MECH_NOTES, mechCode, mechChangeNote, MECH_NOTE_WORDS } from "./vehicle-gates.ts";
+import { diveGate, subGate, underwaterGate, mechGate, droneGate, MECH, MECH_POWER, MECH_LAVA, MECH_WATER, MECH_VOID, DRONE, DRONE_LIFT, DRONE_FIZZLE, INTERIOR_TRAVERSAL, interiorCeilingHeight, interiorArchAt, droneForbiddenAt, droneZoneOf, GLIDER_FORBIDDEN, gliderForbiddenAt, TREE_GLIDE, treeGlideWindowAt, ensureMech, mechAbsorb, voidTick, tickMech, setEmpowered, mechEmpowered, setMechMode, mechPlateMax, frameState, frameCycleAfter, MECH_NOTES, mechCode, mechChangeNote, MECH_NOTE_WORDS } from "./vehicle-gates.ts";
 import { DIVE, diveSite, diveId, canDive, diveSiteHint, grantLens, buyRig, breathe, generateDiveSite } from "./diving.ts";
 import { seaSpawns, seaCombatantFields, updateSeaCreature, SEA_CREATURES, SEA_HABITATS, leviathanTrophy, LEVIATHAN_TROPHY, isSeaKind } from "./sea-creatures.ts";
 import { WOOD, woodFor, addWood, buildSkiff, SAILABLE_DEEP } from "./boats.ts";
-import { submersible, fitSubmersible, aboard, sailable, BOAT, canBuildSkiff, mendSkiff, buyHullShield, deployHullShield, tickHullShield, buySkiff, repairSkiff, repairCost, board, disembark, skiffMooring, hullAbsorb, hullStrike, sailStep, SAIL_INTO_BUILDING, steer, ensureBoatState, takeSpare } from "./boats.ts";
+import { submersible, fitSubmersible, aboard, sailable, BOAT, canBuildSkiff, mendSkiff, buyHullShield, deployHullShield, tickHullShield, buySkiff, repairSkiff, repairCost, board, disembark, leaveSkiffAtDoor, reboardAtDoor, skiffMooring, hullAbsorb, hullStrike, sailStep, SAIL_INTO_BUILDING, steer, ensureBoatState, takeSpare } from "./boats.ts";
 import { OPEN_SEA_VERSION, seaHazards, tickSeaHazards, bergAt, waveCrest, stormAt, novaFogCapable, novaFog, tickNovaFog } from "./open-sea.ts";
 import { canSwim, swimsThrough, isSwimmableKind, tidemantleTrial, grantTidemantle, swimUpkeep, dungeonWaterToll, TIDEMANTLE, mireSpeed, rotTick, healthCeiling, clearRot, MIRE, ensureRot, rotCap } from "./water-traversal.ts";
 import { createCombatant, dodge, enemyBodyRadius, MELEE_PATTERNS, enemyMeleeGeometry, pointInEnemyMelee, wayfarerDamage, WAYFARER_DAMAGE, setWayfarerBoost } from "./combat.ts";
@@ -217,7 +217,7 @@ import { CLOUDFRONT, isCloudfront, cloudPress, tickCloudfront, clearCloudfront, 
 import { ZIPCASTER, isZipcaster, zipPress, tickZipcaster, clearZipcaster, layZipFinds, zipScent, openZipCache } from "./zipcaster.ts"; // the Zipcaster (2026-11-30): homing rockets and Rocket Rain
 import { NIMBUS_FALL_KINDS, noteNimbusFall, nimbusArrive, openNimbusRest } from "./nimbus-find.ts"; // the Nimbus's cloud-rest and its lead (2026-12-19)
 import { NIMBUS, nimbusSpeed, nimbusAfterFind, nimbusRiding, nimbusDodgeMs, nimbusDodgeScale, nimbusDodgePuff, tickNimbus } from "./nimbus.ts"; // the Nimbus (Tim, 2026-12-18): a Lattice passive, ride a low cloud
-import { STRIDER_RIG, toggleStrider, tickStrider, clearStrider, savedStrider, restoreStrider, dismountStrider, striderDodge, striderDodgeScale, striderRiding, striderNoteOwn, striderAbsorb, layStriderFind, striderScent, openStriderWreck } from "./strider-rig.ts"; // the Strider Rig (2026-11-30): an item you ride
+import { STRIDER_RIG, toggleStrider, tickStrider, clearStrider, savedStrider, restoreStrider, dismountStrider, striderTicks, striderDodge, striderDodgeScale, striderRiding, striderNoteOwn, striderAbsorb, layStriderFind, striderScent, openStriderWreck } from "./strider-rig.ts"; // the Strider Rig (2026-11-30): an item you ride
 import { MITE, releaseMite, tickMites, clearMites, savedMites, restoreMites, layMiteFind, miteScent, openMiteHive } from "./infector-mite.ts"; // the Infector Mite (an item)
 import { DRIVERS_WHIP, CRIPPLE_CLONE, isDriversWhip, whipStep, nextWhipStep, tickCrippleClones, clearCrippleClones, castLash, lashFirstHits, tickWhipLashes, clearWhipLashes, cloneLashAmount, cloneEmberScale, layWhipFind, whipScent, openWhipPost, forgeDriversWhip } from "./drivers-whip.ts"; // the Driver's Whip, Cripple clones and Breach (the Cripple kit, step 3)
 import { PLAGUE_MINES, PLAGUE_SPIKES, isPlagueMines, minesPress, tickPlagueMines, clearPlagueMines, savedPlagueMines, restorePlagueMines, layMinesFind, minesScent, openMinesCairn, forgePlagueMines, minesLabel, PLAGUE_GAS } from "./plague-mines.ts"; // Plague Mines (the Cripple kit, step 4)
@@ -4886,6 +4886,7 @@ export class Game {
     this.mireTimer = 0; this.mirePool = 0;
     if (area !== "dungeon" || this.clockArea !== "dungeon") this.dungeonClock = 0; this.clockArea = area; // release 271: Revenants hunt after GATE_REVENANT.huntAfter s in a dungeon
     { const occluded = closeViewOccludedOnEntry(this); if (occluded) this.message = this.message && !this.message.includes(occluded) ? `${this.message} ${occluded}` : occluded; } // Close View places (2026-11-11): said once as you walk in
+    if (area === "dungeon" && !this.map?.underwater && aboard(this.save)) { leaveSkiffAtDoor(this.save, this.save.session.dungeonReturn); this.swimming = false; if (this.player) { this.player.sailVx = 0; this.player.sailVy = 0; } } // a door entered from the skiff (boats.ts leaveSkiffAtDoor): ashore inside, the skiff tied up at the door (a dive stays aboard)
     relicAreaLoaded(this, area); // relic leads and the Relic Hunter's lock (relic-hunter-run.ts): after every find is laid
     deedArea(this, area); // Hidden Deeds (hidden-deeds-run.ts): a section first walked or sailed
   }
@@ -6340,6 +6341,7 @@ export class Game {
     if(isHuntInstance&&this.save.viewport.instances[leavingId]?.completed)cleanupHuntInstance(this.save,leavingId);
     this.player.x = q.x;
     this.player.y = q.y;
+    if (this.area === "overworld" && ensureBoatState(this.save).doorMoor) { if (footprintSailable(this.map, mapWidth(this.map, this.area), q.x, q.y) && reboardAtDoor(this.save, this.rx, this.ry, q.x, q.y)) { this.map.objects = this.map.objects.filter((o) => o.id !== "skiff-moored"); this.player.sailVx = 0; this.player.sailVy = 0; this.swimming = false; } else delete this.save.boat.doorMoor; } // back aboard the skiff tied at this door (boats.ts reboardAtDoor)
     for (const [k, pursuer] of pursuers.entries()) {
       const e = { ...pursuer, id: `${pursuer.id}-breach-${this.rx}-${this.ry}`, dead: false, x: q.x + 1.2 + k * .8, y: q.y - .4 - k * .6, aggro: true, ai: { ...ensureAI(pursuer), homeX: q.x, homeY: q.y } };
       placeGatePursuer(e, this.player, this.map, mapWidth(this.map, this.area));
@@ -8003,7 +8005,7 @@ export class Game {
     this.projectiles = [];
     this.effects = [];
     clearMites(this); // the Infector Mite: a death ends the mites out
-    clearStrider(this); dismountStrider(this); // the Strider Rig: a death puts her off it and ends its shots
+    clearStrider(this); if (this.save.striderRig) this.save.striderRig.dodges = 0; // the Strider Rig: a death ends its shots and its dodge count; she stays on it, as the robot stays up (2026-12-23)
     clearSentinel(this); clearZipcaster(this); // the Sentinel Rig's pulses, slashes and Broil; the Zipcaster's rockets and rain
     clearCrippleClones(this); // and the Cripple clones
     clearExtinctionWraiths(this, true); // and Extinction's wraiths and Wraith Mode
@@ -12188,6 +12190,40 @@ export class Game {
     }
     return this.useButtonItem("submersible", now);
   }
+  // A slot set to Robot (Tim, 2026-12-23): one button goes round the whole frame, robot → power suit → drone → unequipped
+  // (vehicle-gates.ts FRAME_CYCLE), skipping what cannot come out now and saying why. Every check is made before anything changes,
+  // so a refused press changes nothing. At sea the button keeps its own round (useButtonItem → toggleSeaPower). Returns true
+  // when the frame changed.
+  cycleFrame(now = this.lastUpdateNow || 0) {
+    if (aboard(this.save)) return this.useButtonItem("submersible", now);
+    const s = this.save, m = ensureMech(s), cur = frameState(s), frames = (Number(s.consumables?.submersible) || 0) > 0, iron = Number(s.materials?.cinderIron) || 0;
+    if (cur === "drone" && this.droneLift) { this.message = "The drone is carrying you: land before the frame changes form."; return false; }
+    const robotOut = cur === "robot" || cur === "suit";
+    const fold = robotOut && this.wading() && !canSwim(s) ? "No footing here: wade the robot ashore before folding it away." : null;
+    const why = (want) => {
+      if (want === "robot") { const g = mechGate(s); if (!g.ok) return { locked: g.why }; if (!m.built && !frames) return "Forge a submersible frame first (Pack → Supplies): ashore it becomes your robot."; if (this.standingDeck()) return "Climb down from the roof first: there is no room for the robot up here."; if (m.cooldown > 0) return `The robot's plating is still knitting: ${Math.ceil(m.cooldown)}s.`; return null; }
+      if (want === "suit") return !robotOut ? "The power suit is the robot's: call the robot first." : iron < MECH_POWER.burn ? `The power suit burns cinder iron (${MECH_POWER.burn} every ${MECH_POWER.every}s); you carry none.` : null;
+      if (want === "drone") { const g = droneGate(s); if (!g.ok) return { locked: g.why }; if (!m.built && !frames) return "Forge a submersible frame first (Pack → Supplies): it becomes your drone."; return fold; }
+      return robotOut ? fold : null; // "off"
+    };
+    const skipped = [], locked = []; // a form not yet won (its Gate) is skipped without a word; a form that cannot come out now says why
+    for (const want of frameCycleAfter(cur)) {
+      const no = why(want); if (no?.locked) { locked.push(no.locked); continue; } if (no) { skipped.push(no); continue; }
+      const say = (msg) => (skipped.length ? `${skipped[0]} ${msg}` : msg); // the first form skipped says why, ahead of what came out
+      if (want === "suit") { this.message = say(setEmpowered(s, true).message); this.cancelConsumeVisual("form-change"); this.sync(); return true; }
+      if (want === "off") {
+        if (robotOut) { setEmpowered(s, false); m.active = false; this.cancelConsumeVisual("form-change"); this.message = say("The robot folds away."); }
+        else { m.active = false; if (m.mode === "drone") setMechMode(s, "robot"); this.message = say("The drone docks into its frame."); } // the next press starts the round again at the robot
+        this.sync(); return true;
+      }
+      if (robotOut) this.cancelConsumeVisual("form-change");
+      const r = setMechMode(s, want); if (!r.ok) { skipped.push(r.message); continue; } // folds the robot away (active false, the suit off) and turns the frame
+      const ok = this.toggleMech(); // calls the form up (builds it from a frame the first time); its checks were made above
+      if (ok) { this.message = say(this.message); return true; }
+      skipped.push(this.message);
+    }
+    this.message = skipped[0] || locked[0] || "Nothing happens."; return false;
+  }
   // The Build action, from whichever button holds it (release 269 mend, 267 build mode, 265 walls and blocks).
   pressBuild(moving = false) {
     const p = this.player;
@@ -14781,7 +14817,7 @@ export class Game {
     if(hammerTransition.released&&p.hp>0&&!this.paused){let accepted=false;if(this.fistReleaseIntent){const intent=this.fistReleaseIntent;this.fistReleaseIntent=null;if(now<=intent.expiresAt&&this.fistsEquipped()&&!this.cursed('attack',now)&&!this.penned(now)){this._fistInputUpdate=true;try{accepted=this.fistPunch(intent.step,intent.charge,now,intent.direction,intent.perfect===true,intent.onBeat===true)===true;}finally{this._fistInputUpdate=false;}}}if(!accepted)this.tickAttackBuffer(now,input);}
     for(const e of this.enemies)if(e.kind==="astralWorm"&&e.dead&&!e.rewarded)this.defeatEnemy(e);
     this.tickGlyphs(dt, now);
-    if (this.strider || this.save.striderRig?.riding) tickStrider(this, dt, now); // the Strider Rig (strider-rig.ts): its gatling, rockets and burst-dodge jet
+    if (this.strider || striderTicks(this.save)) tickStrider(this, dt, now); // the Strider Rig (strider-rig.ts): its gatling, rockets and burst-dodge jet
     if (this.mites) tickMites(this, dt, now); // the Infector Mite (infector-mite.ts): the mites hunt, bite and fade
     tickEchoes(this, dt, now, { x, y });
     skyWhaleTick(this, dt, now); // Payload Bay's rockets (sky-whale-echo.ts)
