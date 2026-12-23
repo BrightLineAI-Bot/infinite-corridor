@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — canopy layer tidy-ups (final review of 1390)
+## Release 1391 — canopy layer tidy-ups (final review of 1390)
 
 The final review of r1390 found no blockers; Tim asked for every recommendation fixed before publishing: (1) a canopy cell over `mireWater` (REV-Z 112,14, (17,2) at 25; 29 of 10,098 cells on 5 of 120 trees) counted as standing in the bog: maximum health rotted and standing still killed in about 40 s; (2) `fall.canopy` was not saved, so a reload three frames into a fall off the deck, then turning back, died; (3) B2 104,2 kept 11 canopy cells over `castleWall` (a castle quarter laid over the tree struck `map.canopy`, and `mendCanopyLayer` returned early without its tree); (4) the standard view's HUD said "GROUND" on the layer; (5) the tree's rising trunk and far leaf crown in the standard view covered the deck.
 
