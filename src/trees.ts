@@ -179,11 +179,33 @@ export const TREES_V24 = {
   clear: 3,
   margin: 2, max: 340,
 };
+// Bigger, layered canopies (Tim, 2026-12-23: "the canopies can have longer, larger floors or different features... depending on how
+// large they are"; round 2 of six). Tree generator version 25, on ground first seen at landscape version 41, and on a Rite tree raised
+// or woken from now on. A tree's size (`size`: its crown's height over `base`, and its trunk's girth over `girth`) scales its crown deck
+// (`scale` per point, at most `maxScale`), its limbs' length (`len`) and their number (one more from `more`); the network is version
+// 24's (layCanopyNetwork) on the larger deck, up to `max` cells. Then the biggest trees (`tiers.from`: one upper tier at the first size,
+// two at the second) grow upper floors (`layCanopyTiers`): each a lobed round `gap` levels over the one below, `radius` of the deck's
+// size, its middle moved `offset` of it to one side, so part of it stands over the floor below (two cells on one tile, at levels `gap`
+// apart: the ways over and under one another) and part over open air; never over the trunk (a light well over the crown); kept to
+// `min` cells or more, at most `per` on one tile (`stack`), and reached by a stair: a limb `stair.min` cells or more from the floor
+// below, a level a cell at most, routed breadth first over open air (or `clear` over the floor under it). Every cell keeps version 24's
+// rules (`clear` over or beside wood; beside the layer of any tier within a level or `clear` from it; same tier within a level).
+export const TREES_V25 = {
+  version: 25, since: 41,
+  size: { base: 30, girth: 3, height: 1, perGirth: 6 }, // a tree's size: (top - base) * height + (trunk - girth) * perGirth
+  scale: { per: .012, maxScale: 1.45 }, // the deck's radius: 1 + per × size (never under 1)
+  len: { per: .015, max: 1.5 }, more: 14, // limbs: their length × (1 + per × size), and one more limb at this size
+  max: 400, // cells of the network's tier
+  tiers: { from: [7, 14], gap: 3, offset: .55, min: 14, per: 2, max: [90, 60], stair: { min: 5, tries: 80, len: 22 },
+    // a floor of `pads` rounds (`count`, each `radius` tiles, their middles `spread` of the deck's mean radius from the floor's middle),
+    // never more than `share` of the crown deck under it (Tim's sheet review: "a huge flat green blanket"), with `openings` holes in it
+    pads: { count: [3, 5], radius: [1.5, 2.6], spread: [.25, .8] }, share: .35, openings: [1, 3] },
+};
 // After every generation step (game.ts loadArea): a cell over a tile something later laid there (a castle's wall, a building) is
 // struck off, with any cell no longer reached from the crown a level at a time; the decks are joined again. The same each load.
 export function mendCanopyLayer(map) {
   const D = map?.canopyDecks, c = map?.canopy; if (Array.isArray(D) && !c) { delete map.canopyDecks; delete map.canopyPaths; return true; } // the tree itself struck off since (a castle's quarter laid over it): its layer goes with it (review of 1390)
-  if (!Array.isArray(D) || !D.length || !c) return false; const top = Number(c.top) || 0, x0 = c.x0, y0 = c.y0, N = c.size;
+  if (!Array.isArray(D) || !D.length || !c) return false; if (D.some((d) => d.tier)) return mendCanopyTiers(map); const top = Number(c.top) || 0, x0 = c.x0, y0 = c.y0, N = c.size;
   const level = new Map(); for (const d of D) for (const i of d.cells || []) { const t = map.tiles[i]; if (t && !t.blocked && t.kind !== "canopyTrunk" && !t.structure && !t.buildingId) level.set(i, d.level); }
   smoothCanopyLevels(level, x0 + N / 2, y0 + N / 2); // never two levels apart side by side
   const N4 = [[1, 0], [0, 1], [-1, 0], [0, -1]], trunk = (x, y) => x >= x0 && y >= y0 && x < x0 + N && y < y0 + N, seen = new Set(), q = [];
@@ -194,6 +216,24 @@ export function mendCanopyLayer(map) {
   if (seen.size < 12) { delete map.canopyDecks; delete map.canopyPaths; return true; }
   map.canopyDecks = groupCanopyDecks([...seen].sort((a, b) => a - b), level, rx, ry);
   if (Array.isArray(map.canopyPaths)) map.canopyPaths = keepCanopyPaths(map.canopyPaths, seen); // TREES_V24: the network's drawing keeps to the cells left
+  return true;
+}
+// mendCanopyLayer for a layer with upper tiers (TREES_V25): the same, tier by tier, and reached from the crown a level at a time across
+// tiers (a stair's foot on the tier below). Cells are keyed tier × 1024 + tile.
+function mendCanopyTiers(map) {
+  const D = map.canopyDecks, c = map.canopy, top = Number(c.top) || 0, x0 = c.x0, y0 = c.y0, N = c.size, n = D.reduce((k, d) => Math.max(k, d.tier || 0), 0) + 1;
+  const tiers = Array.from({ length: n }, () => new Map()); for (const d of D) for (const i of d.cells || []) { const t = map.tiles[i]; if (t && !t.blocked && t.kind !== "canopyTrunk" && !t.structure && !t.buildingId) tiers[d.tier || 0].set(i, d.level); }
+  for (const L of tiers) smoothCanopyLevels(L, x0 + N / 2, y0 + N / 2);
+  const N4 = [[1, 0], [0, 1], [-1, 0], [0, -1]], trunk = (x, y) => x >= x0 && y >= y0 && x < x0 + N && y < y0 + N, seen = new Set(), q = [];
+  for (const [i, lv] of tiers[0]) { const x = i % 32, y = Math.floor(i / 32); if (lv >= top - 1 && N4.some(([dx, dy]) => trunk(x + dx, y + dy))) { seen.add(i); q.push(i); } }
+  for (let k = 0; k < q.length; k++) { const key = q[k], t = Math.floor(key / 1024), i = key % 1024, x = i % 32, y = Math.floor(i / 32), lv = tiers[t].get(i);
+    for (const [dx, dy] of N4) { if (x + dx < 0 || x + dx > 31) continue; const j = idx(x + dx, y + dy); for (let u = 0; u < n; u++) { const kj = u * 1024 + j; if (tiers[u].has(j) && !seen.has(kj) && Math.abs(tiers[u].get(j) - lv) <= 1) { seen.add(kj); q.push(kj); } } } }
+  const before = D.reduce((k, d) => k + (d.cells?.length || 0), 0); if (seen.size === before) return false;
+  const rx = Number(String(D[0].id).split("-")[2]) || 0, ry = Number(String(D[0].id).split("-")[3]) || 0, decks = [];
+  for (let t = 0; t < n; t++) { const cells = [...tiers[t].keys()].filter((i) => seen.has(t * 1024 + i)).sort((a, b) => a - b); if (!cells.length) continue; const g = groupCanopyDecks(cells, tiers[t], rx, ry); decks.push(...(t ? g.map((d, k) => ({ ...d, id: `canopy-deck-${rx}-${ry}-t${t}-${k}`, tier: t })) : g)); }
+  if (decks.reduce((k, d) => k + d.cells.length, 0) < 12) { delete map.canopyDecks; delete map.canopyPaths; return true; }
+  map.canopyDecks = decks;
+  if (Array.isArray(map.canopyPaths)) { const out = []; for (let t = 0; t < n; t++) { const kept = new Set([...tiers[t].keys()].filter((i) => seen.has(t * 1024 + i))); out.push(...keepCanopyPaths(map.canopyPaths.filter((p) => (p.tier || 0) === t).map((p) => p.kind === "stair" && !seen.has((t - 1) * 1024 + p.cells[p.cells.length - 1]) ? { ...p, cells: p.cells.slice(0, -1) } : p), new Set([...kept, ...map.canopyPaths.filter((p) => p.kind === "stair" && p.tier === t).map((p) => p.cells[p.cells.length - 1]).filter((i) => seen.has((t - 1) * 1024 + i))]))); } map.canopyPaths = out; } // a stair's foot is the tier below's
   return true;
 }
 // No two layer cells side by side two levels or more apart (review of 1387: a walkway that wound back beside the deck or a lower
@@ -216,11 +256,11 @@ function groupCanopyDecks(cells, level, rx, ry) {
   return decks;
 }
 // The crown deck of TREES_V23 (and, unchanged, of TREES_V24): its cells' levels after the holes, with the helpers the walkways use.
-function canopyCrownDeck(map, seed, rx, ry, tree) {
+function canopyCrownDeck(map, seed, rx, ry, tree, scale = 1) { // scale: TREES_V25's deck for a taller, broader tree (1: version 23's, exactly)
   const L = TREES_V23, h = (k) => hashSeed(`${seed}:canopy-layer:v23:${rx}:${ry}:${k}`), top = tree.top, N = tree.N ?? tree.size, x0 = tree.tx ?? tree.x0, y0 = tree.ty ?? tree.y0, cx = x0 + N / 2, cy = y0 + N / 2;
   const at = (x, y) => map.tiles[idx(x, y)], trunk = (x, y) => x >= x0 && y >= y0 && x < x0 + N && y < y0 + N;
   const ok = (x, y) => { if (x < L.margin || y < L.margin || x > 31 - L.margin || y > 31 - L.margin || trunk(x, y)) return false; const t = at(x, y); return !!t && !t.blocked && t.kind !== "canopyTrunk" && !t.structure && !t.buildingId && !t.environment && !(t.canopy && (t.elev || 0) > top - L.deck.headroom) && !((t.elev || 0) > top - L.deck.headroom); };
-  const lobe = Array.from({ length: L.deck.lobes }, (_, k) => L.deck.radius[0] + (L.deck.radius[1] - L.deck.radius[0]) * ((h(`lobe${k}`) % 1000) / 1000));
+  const lobe = Array.from({ length: L.deck.lobes }, (_, k) => (L.deck.radius[0] + (L.deck.radius[1] - L.deck.radius[0]) * ((h(`lobe${k}`) % 1000) / 1000)) * scale);
   const R = (a) => { const u = ((a / (Math.PI * 2)) % 1 + 1) % 1 * L.deck.lobes, k = Math.floor(u), f = u - k, s = f * f * (3 - 2 * f); return lobe[k] + (lobe[(k + 1) % L.deck.lobes] - lobe[k]) * s; };
   const level = new Map(); // tile index -> level
   const tAng = (h("terrace") % 1000) / 1000 * Math.PI * 2, tWide = .9 + ((h("terraceW") % 1000) / 1000) * .8, terrace = (h("terraceOn") % 1000) / 1000 < L.deck.terrace;
@@ -258,8 +298,8 @@ export function layCanopyLayer(map, seed, rx, ry, tree) {
 }
 // TREES_V24's layer: version 23's crown deck, then the limb network over it. Writes map.canopyDecks (as version 23) and
 // map.canopyPaths (drawing only: each limb, fork, loop and rejoin as its cells in walking order, and each landing and vista).
-export function layCanopyNetwork(map, seed, rx, ry, tree, trees = [tree]) {
-  const V = TREES_V24, { top, N, cx, cy, trunk, level } = canopyCrownDeck(map, seed, rx, ry, tree);
+export function layCanopyNetwork(map, seed, rx, ry, tree, trees = [tree], opts = null) { // opts (TREES_V25): { scale, len } for a taller, broader tree
+  const V = TREES_V24, { top, N, cx, cy, trunk, level } = canopyCrownDeck(map, seed, rx, ry, tree, opts?.scale ?? 1), lenOf = (n) => opts?.len ? Math.round(n * opts.len) : n, MAX = opts?.max ?? V.max;
   const h = (k) => hashSeed(`${seed}:canopy-net:v24:${rx}:${ry}:${k}`), frac = (k) => (h(k) % 1000) / 1000, at = (x, y) => map.tiles[idx(x, y)];
   const W4 = [[1, 0], [0, 1], [-1, 0], [0, -1]], xy = (i) => [i % 32, Math.floor(i / 32)], far = (i) => Math.hypot(i % 32 + .5 - cx, Math.floor(i / 32) + .5 - cy);
   const inside = (x, y) => x >= V.margin && y >= V.margin && x <= 31 - V.margin && y <= 31 - V.margin;
@@ -282,7 +322,7 @@ export function layCanopyNetwork(map, seed, rx, ry, tree, trees = [tree]) {
   // a limb out from cell `from`: bending about its heading, a level `sign` every `every` cells; kept only at `min` cells or more
   const grow = (from, heading, len, sign, every, id, allow, min) => {
     let [x, y] = xy(from), lv = level.get(from), a = heading, prev = from; const cells = [];
-    for (let s = 0; s < len && level.size < V.max; s++) {
+    for (let s = 0; s < len && level.size < MAX; s++) {
       a += (frac(`${id}:wob:${s}`) - .5) * V.limbs.wobble; const nl = s > 0 && s % every === 0 ? lv + sign : lv, near = s < 2 ? allow : new Set();
       const ds = W4.map(([dx, dy]) => [dx, dy, dx * Math.cos(a) + dy * Math.sin(a)]).sort((p, q) => q[2] - p[2] || p[0] - q[0] || p[1] - q[1]); let step = null;
       for (const [dx, dy, dot] of ds) { if (dot < -.1) break; const X = x + dx, Y = y + dy, j = idx(X, Y); if (X < 0 || X > 31 || level.has(j) || !fits(X, Y, nl) || !touchOk(X, Y, prev, near)) continue; step = [X, Y, j]; break; }
@@ -300,13 +340,13 @@ export function layCanopyNetwork(map, seed, rx, ry, tree, trees = [tree]) {
       if (okAll && add.length) return add; undo(add); }
     return null; };
   // the primary limbs, spread round the deck, each from the deck's farthest cell toward its heading, with a vista at its tip
-  const nl = pickV(h("limbs"), V.limbs.count) + (top >= V.limbs.tall ? V.limbs.more : 0), base = frac("spin") * Math.PI * 2, limbs = [];
+  const nl = pickV(h("limbs"), V.limbs.count) + (top >= V.limbs.tall ? V.limbs.more : 0) + (opts?.more || 0), base = frac("spin") * Math.PI * 2, limbs = [];
   for (let k = 0; k < nl; k++) {
     const id = `limb${k}`, sign = frac(`rise${k}`) < V.limbs.rise ? 1 : -1; let cells = null, best = null, a0 = 0;
     for (const turnBy of V.limbs.turns) { // the heading, else a little either side of it (the section's edge, or wood, in the way)
       a0 = base + k * Math.PI * 2 / nl + (frac(`limb${k}`) - .5) * Math.PI / nl + turnBy * Math.PI / nl; best = null; let bd = -Infinity;
       for (const [i, o] of owner) { if (o !== "deck") continue; const [x, y] = xy(i), dx = x + .5 - cx, dy = y + .5 - cy, along = dx * Math.cos(a0) + dy * Math.sin(a0) - Math.abs(-dx * Math.sin(a0) + dy * Math.cos(a0)) * 1.5; if (along > bd || (along === bd && i < best)) { bd = along; best = i; } }
-      if (best == null) break; cells = grow(best, a0, pickV(h(`len${k}`), V.limbs.len), sign, pickV(h(`every${k}`), V.limbs.every), id, new Set(["deck"]), V.limbs.min); if (cells) break; }
+      if (best == null) break; cells = grow(best, a0, lenOf(pickV(h(`len${k}`), V.limbs.len)), sign, pickV(h(`every${k}`), V.limbs.every), id, new Set(["deck"]), V.limbs.min); if (cells) break; }
     if (!cells) continue;
     const tip = cells[cells.length - 1], [tx, ty] = xy(tip), [px, py] = xy(cells[cells.length - 2] ?? best), dir = [tx - px, ty - py];
     const vista = landing(tip, V.vista, id, dir) || landing(tip, V.vista - 1, id, dir);
@@ -358,13 +398,69 @@ export function layCanopyNetwork(map, seed, rx, ry, tree, trees = [tree]) {
     paths.push({ kind: "rejoin", id, cells: [r.src, ...laid], to: T }); used.add(owner.get(r.src)); rejoins++; }
   smoothCanopyLevels(level, cx, cy); // never two levels apart side by side (a net: the network keeps it already)
   const seen = reached();
-  const cells = [...seen].sort((a, b) => a - b).slice(0, V.max); if (cells.length < 12) { delete map.canopyDecks; delete map.canopyPaths; return null; }
+  const cells = [...seen].sort((a, b) => a - b).slice(0, MAX); if (cells.length < 12) { delete map.canopyDecks; delete map.canopyPaths; return null; }
   const kept = new Set(cells); map.canopyDecks = groupCanopyDecks(cells, level, rx, ry);
   map.canopyPaths = keepCanopyPaths(paths, kept);
   const over = cells.filter((i) => { const t = map.tiles[i]; return t.canopy && t.kind !== "canopyTrunk"; }).length;
   const count = (k) => map.canopyPaths.filter((p) => p.kind === k).length;
   return { cells: cells.length, decks: map.canopyDecks.length, top, limbs: count("limb"), forks: count("fork"), vistas: count("vista"), loops: count("loop"), rejoins: count("rejoin"), over };
 }
+// TREES_V25's upper tiers over a layer already laid (map.canopyDecks of tier 0, map.canopyPaths): appends the tiers' decks (`tier` t,
+// ids `canopy-deck-rx-ry-t<t>-n`) and their stairs (canopyPaths of kind "stair", `tier` t). Returns the tiers laid (0 when none fit).
+export function layCanopyTiers(map, seed, rx, ry, tree, count, scale = 1) {
+  const V = TREES_V25, T = V.tiers, C24 = TREES_V24, h = (k) => hashSeed(`${seed}:canopy-tiers:v25:${rx}:${ry}:${k}`), frac = (k) => (h(k) % 1000) / 1000, at = (x, y) => map.tiles[idx(x, y)];
+  const top = tree.top, N = tree.N ?? tree.size, x0 = tree.tx ?? tree.x0, y0 = tree.ty ?? tree.y0, cx = x0 + N / 2, cy = y0 + N / 2, W4 = [[1, 0], [0, 1], [-1, 0], [0, -1]], xy = (i) => [i % 32, Math.floor(i / 32)];
+  const trunk = (x, y) => x >= x0 && y >= y0 && x < x0 + N && y < y0 + N, inside = (x, y) => x >= C24.margin && y >= C24.margin && x <= 31 - C24.margin && y <= 31 - C24.margin;
+  const tiers = [new Map()]; for (const d of map.canopyDecks || []) for (const i of d.cells) tiers[0].set(i, d.level);
+  if (tiers[0].size < 12) return 0; const deckR = (TREES_V23.deck.radius[0] + TREES_V23.deck.radius[1]) / 2 * scale; // the crown deck's mean radius
+  const wood = (t) => !!t && !t.blocked && (!!t.canopy || (t.elev || 0) > 0);
+  const ground = (x, y) => { if (!inside(x, y) || trunk(x, y)) return false; const t = at(x, y); return !!t && !t.blocked && t.kind !== "canopyTrunk" && !t.structure && !t.buildingId && !t.environment; };
+  const others = (i, tier) => { const out = []; for (let k = 0; k < tiers.length; k++) if (k !== tier && tiers[k].has(i)) out.push(tiers[k].get(i)); return out; };
+  const fits = (x, y, lv, tier) => { if (!ground(x, y)) return false; const i = idx(x, y), t = at(x, y);
+    if ((t.canopy || (t.elev || 0) > 0) && (t.elev || 0) > Math.min(lv - C24.clear, top - TREES_V23.deck.headroom)) return false; const o = others(i, tier); // and the climb's air under the crown, as version 24 if (o.length >= T.per || o.some((l) => Math.abs(l - lv) < C24.clear)) return false; // over wood and other tiers: `clear` at least
+    for (const [dx, dy] of W4) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X > 31 || Y > 31) continue; const j = idx(X, Y);
+      for (let k = 0; k < tiers.length; k++) { if (!tiers[k].has(j)) continue; const d = Math.abs(tiers[k].get(j) - lv); if (k === tier ? d > 1 : d >= 2 && d < C24.clear) return false; }
+      const u = at(X, Y); if (wood(u) && !tiers.some((m) => m.has(j) && Math.abs(m.get(j) - lv) <= 1)) { const d = Math.abs((u.elev || 0) - lv); if (d >= 2 && d < C24.clear) return false; } }
+    return true; };
+  const paths = [], decks = []; let laid = 0;
+  for (let t = 1; t <= count; t++) {
+    const L = top + T.gap * t, level = new Map(); tiers.push(level); const a0 = frac(`off${t}`) * Math.PI * 2, ox = cx + Math.cos(a0) * deckR * T.offset, oy = cy + Math.sin(a0) * deckR * T.offset, P = T.pads;
+    const pads = Array.from({ length: P.count[0] + h(`pads${t}`) % (P.count[1] - P.count[0] + 1) }, (_, k) => { const a = frac(`padA${t}:${k}`) * Math.PI * 2, d = deckR * (P.spread[0] + (P.spread[1] - P.spread[0]) * frac(`padD${t}:${k}`)); return [ox + Math.cos(a) * d, oy + Math.sin(a) * d, P.radius[0] + (P.radius[1] - P.radius[0]) * frac(`padR${t}:${k}`)]; });
+    const near = (i) => Math.min(...pads.map(([px, py, pr]) => Math.hypot(i % 32 + .5 - px, Math.floor(i / 32) + .5 - py) / pr)); // under 1: in a pad
+    const cand = []; for (let i = 0; i < 1024; i++) if (near(i) <= 1) cand.push(i);
+    cand.sort((a, b) => near(a) - near(b) || a - b); // from the pads' middles out
+    const crown = [...tiers[0].values()].filter((l) => l >= top - 1).length, cap = Math.floor(crown * T.share); let over = 0;
+    for (const i of cand) { if (level.size >= T.max[t - 1]) break; const [x, y] = xy(i); const onDeck = tiers.slice(0, t).some((m) => m.has(i)); if (onDeck && over >= cap) continue; if (fits(x, y, L, t)) { level.set(i, L); if (onDeck) over++; } }
+    // openings: a few cells inside it struck, so light and sightlines come through
+    const inner = [...level.keys()].filter((i) => { const [x, y] = xy(i); return W4.every(([dx, dy]) => level.has(idx(x + dx, y + dy))); }).sort((a, b) => (h(`open${t}:${a}`) % 997) - (h(`open${t}:${b}`) % 997) || a - b);
+    const no = T.openings[0] + h(`opens${t}`) % (T.openings[1] - T.openings[0] + 1); for (const i of inner.slice(0, no)) level.delete(i);
+    // keep its largest piece
+    const seen = new Set(); let best = []; for (const i of level.keys()) { if (seen.has(i)) continue; const part = [i]; seen.add(i); for (let k = 0; k < part.length; k++) { const [x, y] = xy(part[k]); for (const [dx, dy] of W4) { const j = idx(x + dx, y + dy); if (x + dx >= 0 && x + dx < 32 && level.has(j) && !seen.has(j)) { seen.add(j); part.push(j); } } } if (part.length > best.length) best = part; }
+    for (const i of [...level.keys()]) if (!best.includes(i)) level.delete(i);
+    if (level.size < T.min) { tiers.pop(); break; }
+    // the stair: breadth first from the floor's edge over open ground, `stair.min` cells or more, to a cell of the tier below; laid a level a cell at most
+    const below = tiers[t - 1], prev = new Int16Array(1024).fill(-2), dist = new Int16Array(1024), q = [], goals = [], air = (j) => !tiers.some((m) => m.has(j)); // the stair hangs over open air (no tier under or over it)
+    for (const i of level.keys()) { const [x, y] = xy(i); for (const [dx, dy] of W4) { const X = x + dx, Y = y + dy, j = idx(X, Y); if (X < 0 || X > 31 || Y < 0 || Y > 31 || prev[j] !== -2 || !air(j) || !ground(X, Y)) continue; prev[j] = -1 - i; dist[j] = 1; q.push(j); } }
+    for (let k = 0; k < q.length && goals.length < T.stair.tries; k++) { const i = q[k], [x, y] = xy(i);
+      if (dist[i] >= T.stair.min) { const end = W4.map(([dx, dy]) => idx(x + dx, y + dy)).find((j, n) => x + W4[n][0] >= 0 && x + W4[n][0] < 32 && below.has(j) && !level.has(j)); if (end != null) goals.push([i, end]); }
+      if (dist[i] >= T.stair.len) continue; for (const [dx, dy] of W4) { const X = x + dx, Y = y + dy, j = idx(X, Y); if (X < 0 || X > 31 || Y < 0 || Y > 31 || prev[j] !== -2 || !air(j) || !ground(X, Y)) continue; prev[j] = i; dist[j] = dist[i] + 1; q.push(j); } }
+    goals.sort((a, b) => (h(`stair${t}:${a[0]}`) % 997) - (h(`stair${t}:${b[0]}`) % 997) || a[0] - b[0]);
+    let stair = null;
+    // each goal tried with the stair's levels even along it, held high then down at its foot, or down first then level (`profiles`)
+    const profiles = [(k, m, Lb) => L + Math.round((Lb - L) * (k + 1) / (m + 1)), (k, m, Lb) => Lb + Math.min(L - Lb, Math.max(0, m - k) * Math.sign(L - Lb)) * Math.sign(L - Lb) * Math.sign(L - Lb), (k, m, Lb) => L + Math.max(-Math.abs(L - Lb), -(k + 1)) * Math.sign(L - Lb)];
+    for (const [g, end] of goals) { if (stair) break; const cells = []; let c = g; for (; c >= 0; c = prev[c]) cells.unshift(c); const src = -1 - c, m = cells.length, Lb = below.get(end); if (Math.abs(L - Lb) > m + 1) continue;
+      for (const lvOf of profiles) { const put = []; let ok = true; for (let k = 0; k < m; k++) { const lv = lvOf(k, m, Lb), [x, y] = xy(cells[k]); if (!fits(x, y, lv, t)) { ok = false; break; } level.set(cells[k], lv); put.push(cells[k]); }
+        if (ok && Math.abs(level.get(cells[m - 1]) - Lb) <= 1) { stair = { src, cells, end }; break; } for (const i of put) level.delete(i); } }
+    if (!stair) { tiers.pop(); break; }
+    paths.push({ kind: "stair", id: `stair${t}`, tier: t, cells: [stair.src, ...stair.cells, stair.end] }, { kind: "floor", id: `floor${t}`, tier: t, cells: [...level.keys()].filter((i) => level.get(i) === L).sort((a, b) => a - b) });
+    const D = groupCanopyDecks([...level.keys()].sort((a, b) => a - b), level, rx, ry).map((d, n) => ({ ...d, id: `canopy-deck-${rx}-${ry}-t${t}-${n}`, tier: t })); decks.push(...D); laid = t;
+  }
+  if (!laid) return 0;
+  map.canopyDecks = [...map.canopyDecks, ...decks]; map.canopyPaths = [...(map.canopyPaths || []), ...paths];
+  return laid;
+}
+// TREES_V25: the size of a tree, as the tables read it
+export const canopyTreeSize = (tree) => { const S = TREES_V25.size; return Math.max(0, ((tree.top || 0) - S.base) * S.height + ((tree.N ?? tree.size ?? 0) - S.girth) * S.perGirth); };
 const pickV = (n, [lo, hi]) => lo + n % (hi - lo + 1);
 // The network's paths kept to the cells in `kept`: a path broken where cells were struck goes on as its runs (`cont`: the run's first
 // cell is the path's own, not the cell it leaves from); a run of a lone cell is dropped (a landing's or vista's cells need no order).
@@ -591,8 +687,8 @@ function walkPath(from, to, free) {
 
 // Grow this section's great tree(s). `ground` says whether a tile can take wood, `reachable` recomputes what can be walked
 // to from the plaza, `trapped` lists the tiles that can be dropped into but not climbed out of. Returns the tree record for map.canopy, or null (the tiles are left as they were).
-export function growTrees(map, seed, rx, ry, { ground, reachable, trapped, version = 13, region = "jungle", force = false, broad = false, layer = false, net = false }) { // net: the Rite's tree from ASCENDANCY.treeVersion 24 (TREES_V24's limb network)
-  const T = TREES, h0 = fnvFrom(2166136261, `${seed}:trees:v13:${rx}:${ry}:`), h = (k) => fnvFrom(h0, k) >>> 0, at = (x, y) => map.tiles[idx(x, y)], v14 = version >= TREES_V14.version, v18 = version >= TREES_V18.version, v19 = version >= TREES_V19.version, v20 = version >= TREES_V20.version, v21 = version >= TREES_V21.since, v22 = broad || version >= TREES_V22.since, v23 = layer || net || version >= TREES_V23.since, v24 = net || version >= TREES_V24.since; // broad: the Rite of Ascendancy's tree from ASCENDANCY.treeVersion 22 (its own ground rules, version 14's search)
+export function growTrees(map, seed, rx, ry, { ground, reachable, trapped, version = 13, region = "jungle", force = false, broad = false, layer = false, net = false, tiered = false }) { // net: the Rite's tree from ASCENDANCY.treeVersion 24 (TREES_V24's limb network); tiered: from 25 (TREES_V25)
+  const T = TREES, h0 = fnvFrom(2166136261, `${seed}:trees:v13:${rx}:${ry}:`), h = (k) => fnvFrom(h0, k) >>> 0, at = (x, y) => map.tiles[idx(x, y)], v14 = version >= TREES_V14.version, v18 = version >= TREES_V18.version, v19 = version >= TREES_V19.version, v20 = version >= TREES_V20.version, v21 = version >= TREES_V21.since, v22 = broad || version >= TREES_V22.since, v23 = layer || net || tiered || version >= TREES_V23.since, v24 = net || tiered || version >= TREES_V24.since, v25 = tiered || version >= TREES_V25.since; // broad: the Rite of Ascendancy's tree from ASCENDANCY.treeVersion 22 (its own ground rules, version 14's search)
   const S = v20 ? TREES_V20.specs : v19 ? TREES_V19.specs : v18 ? TREES_V18.specs : { spire: T.spire, compact: TREES_V14.compact, lesser: T.lesser, greater: T.greater }, gapOk = v18 ? (x, y) => ground(x, y) && !at(x, y).blocked : null, turns = v18 ? TREES_V18.turns : null; // version 18: longer climbs, open hop gaps (a buttress root is tree ground, but blocked as a gap), readable turns
   if (!force && !v14 && (hashSeed(`${seed}:canopy-grow:v1:${ry * 7919 + rx}`) % 1000) / 1000 >= T.chance) return null;
   if (!force && v14 && (hashSeed(`${seed}:canopy-grow:v2:${region}:${ry * 7919 + rx}`) % 1000) / 1000 >= (TREES_V14.regions[region]?.chance || 0)) return null; // force: the Rite of Ascendancy's tree (ascendancy.ts) always grows where it fits
@@ -777,7 +873,11 @@ export function growTrees(map, seed, rx, ry, { ground, reachable, trapped, versi
     const rec = (tr, low) => ({ x0: tr.tx, y0: tr.ty, size: tr.N, top: tr.top, look: tr.look, boughs: tr.boughs, ...(low ? { low: true } : {}) });
     const access = form === "canopy" ? trees[0] : door; // a canopy grove's door crown has no branches of its own: the record keeps the climb's
     map.canopy = { version: form === "broad" ? TREES_V22.version : v21 ? TREES_V21.version : v20 ? TREES_V20.version : v19 ? TREES_V19.version : v18 ? TREES_V18.version : v14 ? TREES_V14.version : TREE_VERSION, ...(v14 ? { region } : {}), form, x0: door.tx, y0: door.ty, size: door.N, height: door.top, top: door.top, branches: access.sides.length * 2, reach: access.sides.map((q) => q.L), dest, pads, walk: walk.length, ...(form === "canopy" ? { crowns: trees.length - 1, hops: hops.length } : {}), trees: trees.map((tr, i) => rec(tr, i < trees.length - 1)), box: { x: bx, y: by, n } };
-    if (v23 && form !== "canopy") { const deck = v24 ? layCanopyNetwork(map, seed, rx, ry, door, trees) : layCanopyLayer(map, seed, rx, ry, door); if (deck) map.canopy = { ...map.canopy, version: v24 ? TREES_V24.version : TREES_V23.version, deck }; } // version 23: the canopy layer (TREES_V23); 24: its limb network (TREES_V24)
+    if (v23 && form !== "canopy") { // version 23: the canopy layer (TREES_V23); 24: its limb network (TREES_V24); 25: sized to the tree, with upper tiers (TREES_V25)
+      const z = v25 ? canopyTreeSize(door) : 0, S = TREES_V25, opts = v25 ? { scale: Math.min(S.scale.maxScale, 1 + S.scale.per * z), len: Math.min(S.len.max, 1 + S.len.per * z), more: z >= S.more ? 1 : 0, max: S.max } : null;
+      const deck = v24 ? layCanopyNetwork(map, seed, rx, ry, door, trees, opts) : layCanopyLayer(map, seed, rx, ry, door);
+      if (deck && v25) { const want = S.tiers.from.filter((f) => z >= f).length; deck.tiers = want ? layCanopyTiers(map, seed, rx, ry, door, want, opts.scale) : 0; deck.size = +z.toFixed(2); deck.cells = map.canopyDecks.reduce((n, d) => n + d.cells.length, 0); deck.decks = map.canopyDecks.length; }
+      if (deck) map.canopy = { ...map.canopy, version: v25 ? TREES_V25.version : v24 ? TREES_V24.version : TREES_V23.version, deck }; }
     return map.canopy;
   }
   return null;

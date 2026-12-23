@@ -5177,7 +5177,7 @@ export class Game {
       return ground + this.discAir * LIFT_PER_LEVEL;
     if (this.skyLevel > 0 && discAt(this.map, x + .5, y + .75, { level: this.skyLevel }))
       return ground + this.skyLevel * LIFT_PER_LEVEL;
-    if (!body.jumping && this.standingDeck() && (roofDeckAt(this.map, x + .5, y + .75)?.id === this.roofDeck.id || roofDeckUnderBox(this.map, x, y, Infinity, this.roofDeck.id))) return Math.max(ground, this.roofDeck.level * LIFT_PER_LEVEL); // roof decks: up on the roof, over whoever is inside
+    if (!body.jumping && this.standingDeck() && (roofDeckAt(this.map, x + .5, y + .75, this.roofDeck.level)?.id === this.roofDeck.id || roofDeckUnderBox(this.map, x, y, Infinity, this.roofDeck.id))) return Math.max(ground, this.roofDeck.level * LIFT_PER_LEVEL); // roof decks: up on the roof, over whoever is inside
     if (carrier?.raft) {
       const px = Math.max(0, Math.min(1, Number(phase?.x) || 0)), py = Math.max(0, Math.min(1, Number(phase?.y) || 0)),
         pt = Math.max(0, Math.min(1, Number(phase?.t) || 0)), a = carrier.old, b = carrier.current,
@@ -5666,13 +5666,18 @@ export class Game {
   // CANOPY_LAYER: is the Wayfarer standing on a great tree's canopy layer (and, given a position, is a canopy cell under it)? The ground's
   // murk, water, lava and hazards under the layer never reach her up there (review of 1390: a cell over mireWater rotted her).
   onCanopyLayer(x = null, y = null) { const d = this.area === "overworld" ? this.standingDeck() : null; if (!d || !roofDeckById(this.map, d.id)?.canopy) return false; return x == null || !!roofDeckAt(this.map, x + .5, y + .75)?.canopy; }
+  // The deck a step from the one stood on reaches at (x, y), or null: on a canopy deck, a canopy tier more than a step under hers (TREES_V25:
+  // tiers stand one over another) is no step: off the edge she falls to it, as off any edge.
+  deckStepAt(x, y) { const cur = this.standingDeck(); if (!cur) return roofDeckAt(this.map, x + .5, y + .75); const d = roofDeckAt(this.map, x + .5, y + .75, cur.level + CANOPY_LAYER.step);
+    return d && d.canopy && roofDeckById(this.map, cur.id)?.canopy && d.level < cur.level - CANOPY_LAYER.step - 1e-6 ? null : d; }
   settleRoofDeck(p, now, wasOn, walkFrom = NaN, fromX = NaN, fromY = NaN) { // walkFrom: the level stood on before this frame's step (a great tree's canopy layer is walked onto from wood at its height)
     if (!this.decksApply() || p.hp <= 0) { if (!p.jumping) this.setRoofDeck(null); return null; }
-    const d = roofDeckAt(this.map, p.x + .5, p.y + .75);
+    const ref = wasOn && this.roofDeck ? this.roofDeck.level + CANOPY_LAYER.step : Math.max(this.skyAir != null ? this.skyAir + 1 : -Infinity, Number.isFinite(walkFrom) ? walkFrom + CANOPY_LAYER.step : -Infinity), d = roofDeckAt(this.map, p.x + .5, p.y + .75, Number.isFinite(ref) ? ref : undefined), was0 = wasOn && this.roofDeck ? roofDeckById(this.map, this.roofDeck.id) : null; // a stacked tile (TREES_V25): the tier within her reach, else the lowest (over her: a wall, or air she walks under)
+    if (was0?.canopy && d?.canopy && d.level < was0.level - CANOPY_LAYER.step - 1e-6 && !p.jumping) { this.setRoofDeck(null); return null; } // a lower tier is no step: off this deck's edge she falls to it
     if (d && p.jumping && this.skyAir != null && !this.droneLift && !this.mechBoosting && d.level > this.skyAir + 1e-6 && d.level <= this.skyAir + 1 + 1e-6) { this.jumpUntil = now; p.jumping = false; this.deckHop = true; } // onto a roof one level up: on it
     if (p.jumping) return null;
     const from = wasOn ? this.roofDeck?.level ?? null : this.skyAir, reach = from == null ? null : from + (wasOn ? 0 : 1);
-    if (wasOn && d?.canopy && Number.isFinite(fromX) && d.level > (this.roofDeck?.level ?? Infinity) + CANOPY_LAYER.step + 1e-6) { const was = roofDeckById(this.map, this.roofDeck.id); if (was && roofDeckAt(this.map, fromX + .5, fromY + .75) === was) { p.x = fromX; p.y = fromY; return was; } } // CANOPY_LAYER: a deck too high beside this one is a wall, never a drop
+    if (wasOn && d?.canopy && Number.isFinite(fromX) && d.level > (this.roofDeck?.level ?? Infinity) + CANOPY_LAYER.step + 1e-6) { const was = roofDeckById(this.map, this.roofDeck.id); if (was && roofDeckAt(this.map, fromX + .5, fromY + .75, was.level) === was) { p.x = fromX; p.y = fromY; return was; } } // CANOPY_LAYER: a deck too high beside this one is a wall, never a drop
     const canopyWalk = d?.canopy && !this.droneLift && !this.glide && (wasOn ? Math.abs(d.level - (this.roofDeck?.level ?? NaN)) <= CANOPY_LAYER.step + 1e-6 : from == null && Number.isFinite(walkFrom) && Math.abs(d.level - walkFrom) <= CANOPY_LAYER.step + 1e-6); // CANOPY_LAYER: on from wood (or the next deck) within a level, up or down
     const on = canopyWalk ? d : d && reach != null && d.level <= reach + 1e-6 ? d : reach != null ? this.deckEdgeHold(p.x, p.y, reach) : null; // the edge: still over its walls
     this.setRoofDeck(on); return on;
@@ -5904,7 +5909,7 @@ export class Game {
   // Where a blink (Rift Step) arriving from `fromLevel` stands at (x, y): { level, deck } or null when it cannot stand there. A roof
   // at or under fromLevel + rise is stood on (its walls do not stop it); otherwise the ground, at or under fromLevel + rise.
   blinkFooting(x, y, fromLevel, rise = 0) {
-    const w = mapWidth(this.map, this.area), top = fromLevel + rise + 1e-6, d = this.decksApply() ? roofDeckAt(this.map, x + .5, y + .75) : null;
+    const w = mapWidth(this.map, this.area), top = fromLevel + rise + 1e-6, d = this.decksApply() ? roofDeckAt(this.map, x + .5, y + .75, top) : null; // a stacked tile (TREES_V25): the tier reached
     if (d && d.level <= top) return footprintOpen(this.map, w, x, y, false, false, false, false, d.level) ? { level: d.level, deck: d } : null;
     const edge = this.deckEdgeHold(x, y, top); if (edge) return { level: edge.level, deck: edge }; // pre-publish review of 916: a step whose feet leave a roof but whose box still stands over its walls lands on that roof's edge, never wedged in the wall
     if (!footprintOpen(this.map, w, x, y, false, false, false, false, null) || footprintHazard(this.map, w, x, y)) return null;
@@ -7558,7 +7563,7 @@ export class Game {
     // of rock to the edge, instead of hanging there for ever, which also keeps the tree window's skimFree escape open).
     const over = tileUnder(this.map, width, p.x, p.y), base = over?.blocked && !DEEP_WATER.includes(over.kind) ? (over.elev || 0) : -Infinity;
     const tall = (px, py) => { const t = tileUnder(this.map, width, px, py); return !!t && t.blocked && !DEEP_WATER.includes(t.kind) && (t.elev || 0) >= g.z - .5 && (t.elev || 0) > base; }; // release 672: deep water never walls a glide in
-    const z0 = g.z, decks = this.decksApply(), deckFrom = decks ? roofDeckAt(this.map, p.x + .5, p.y + .75) : null, rises = (px, py) => elevationAt(this.map, width, px, py) > z0 + 1e-6 || decks && this.deckWallAt(px, py, z0, deckFrom); // Tim (2026-11-05): a glide never climbs: ground higher than it is a wall to it (roof decks: so is a roof above it)
+    const z0 = g.z, decks = this.decksApply(), deckFrom = decks ? roofDeckAt(this.map, p.x + .5, p.y + .75, z0) : null, rises = (px, py) => elevationAt(this.map, width, px, py) > z0 + 1e-6 || decks && this.deckWallAt(px, py, z0, deckFrom); // Tim (2026-11-05): a glide never climbs: ground higher than it is a wall to it (roof decks: so is a roof above it)
     let nx = p.x + g.vx * dt, ny = p.y + g.vy * dt;
     // Tim (2026-11-05): "You should die if you're on a glider and you try to go over the Pentagon... You can't glide onto its roof or
     // anything like that": a glide whose footprint reaches any tile of a Pentagon (vehicle-gates.ts GLIDER_FORBIDDEN) ends in death.
@@ -7581,7 +7586,7 @@ export class Game {
       return "crossed"; }
     { const d = Math.hypot(nx - p.x, ny - p.y); if (d > 0 && d < 2) { this._glideRun = (this._glideRun || 0) + d; if (this._glideRun >= 1) { const n = Math.floor(this._glideRun); this._glideRun -= n; this.worldFeat("glideTiles", n); } } } // Phase 6: Drift Field's milestone
     p.x = nx; p.y = ny; p.walkPhase = 0;
-    const deckUnder = decks ? roofDeckAt(this.map, p.x + .5, p.y + .75) : null, onDeck = deckUnder && deckUnder.level <= z0 + 1e-6 ? deckUnder : decks && !deckUnder ? this.deckEdgeHold(p.x, p.y, z0) : null; // roof decks: a glide comes down onto a roof it is over (or onto its edge, over its walls)
+    const deckUnder = decks ? roofDeckAt(this.map, p.x + .5, p.y + .75, z0) : null, onDeck = deckUnder && deckUnder.level <= z0 + 1e-6 ? deckUnder : decks && !deckUnder ? this.deckEdgeHold(p.x, p.y, z0) : null; // roof decks: a glide comes down onto a roof it is over (or onto its edge, over its walls)
     const ground = Math.max(elevationAt(this.map, width, p.x, p.y), onDeck ? onDeck.level : -Infinity), here = tileUnder(this.map, width, p.x, p.y);
     if (g.z > ground + .05) { if (g.pinned && g.z > ground + G.skim + .01) g.pinned = false; return "flying"; }
     // Release 641 (Tim: "if you glide out over open sea... if you don't have the Tidemantle, you're just going to die"): it comes down
@@ -7838,7 +7843,7 @@ export class Game {
   droneLiftStep(dt, now, held) {
     const L = this.droneLift, D = DRONE_LIFT, m = this.save.mech, p = this.player;
     if (!this.droneLiftAllowed() || !this.droneUp() || !m) { this.endDroneLift(now); return; }
-    const deck = this.area === "overworld" && this.decksApply() ? roofDeckAt(this.map, p.x + .5, p.y + .75) : null; // roof decks: a roof the lift is over (and high enough to be over the walls) is its ground
+    const deck = this.area === "overworld" && this.decksApply() ? roofDeckAt(this.map, p.x + .5, p.y + .75, Math.floor(this.droneLift.z + 1e-6) + 1) : null; // roof decks: a roof the lift is over (and high enough to be over the walls) is its ground
     const ground = Math.max(elevationAt(this.map, mapWidth(this.map, this.area), p.x, p.y), deck && deck.level <= Math.floor(L.z + 1e-6) + 1 ? deck.level : -Infinity), cap = this.towerDroneCap(), stall = L.z > cap + 1e-9 /* tall towers: a fall caught over the cap gets no lift until it sinks to it */, top = Math.min(L.base + D.max, this.interiorLiftCeiling(), this.droneRoofCap(L.z) ?? Infinity, Number.isFinite(L.cap) ? L.cap : Infinity, stall ? Infinity : cap), thrust = held && !stall && !this.mechSpent && m.fuel > 0;
     if (thrust) { m.fuel = Math.max(0, m.fuel - D.burn * dt); this.mechBoosting = true; if (m.fuel <= 0) { this.mechSpent = true; this.message = D.empty; } }
     const settle = !thrust && Number.isFinite(L.caught) && !this.mechSpent && m.fuel > 0 && D.safeDescent > 0 && m.fuel + 1e-9 >= Math.max(0, L.z - ground) / D.safeDescent * D.descentBurn; /* 1374: settle only when the fuel covers the whole descent; otherwise she drops and can brake with thrust near the ground, as before 1373 */ // DRONE_LIFT.safeDescent: a caught lift let go is lowered, not dropped, while fuel lasts
@@ -14508,7 +14513,7 @@ export class Game {
     if (fallNow) { const hold = this.aerialHold(fallNow), z0 = fallNow.z; stepFall(fallNow, dt); fallNow.t = (Number(fallNow.t) || 0) + dt;
       if (hold != null && fallNow.z <= hold) { if (z0 > hold + 1e-6) aerialDrop = Math.max(0, fallNow.from - hold); fallNow.z = Math.min(z0, hold); fallNow.vz = 0; fallNow.t = 0; if (z0 > hold + 1e-6) { fallNow.from = hold; delete fallNow.rollT; } } } // AERIAL: held level (never lifted)
     const jumpAir = now < (this.jumpUntil || 0); // FALL_MODES (2026-12-22): a jump over a drop is in the air as a step off it is, at the jump's own height (a fall it holds, a sky hop's), so the ground below is judged where it comes down, not the frame the jump crosses the edge
-    const intoAir = !gliding && !sailing && this.fallApplies() && (fallNow ? fallZ0 : jumpAir ? Math.max(this.fall && Number.isFinite(this.fall.z) ? this.fall.z : -Infinity, this.skyAir ?? -Infinity, this.standingDeck()?.level ?? -Infinity, elevationAt(this.map, width, p.x, p.y)) : this.standingDeck() && !roofDeckAt(this.map, nx + .5, ny + .75) ? this.standingDeck().level : elevationAt(this.map, width, p.x, p.y)) - elevationAt(this.map, width, nx, ny) > FALL.minDrop;
+    const intoAir = !gliding && !sailing && this.fallApplies() && (fallNow ? fallZ0 : jumpAir ? Math.max(this.fall && Number.isFinite(this.fall.z) ? this.fall.z : -Infinity, this.skyAir ?? -Infinity, this.standingDeck()?.level ?? -Infinity, elevationAt(this.map, width, p.x, p.y)) : this.standingDeck() && !this.deckStepAt(nx, ny) ? this.standingDeck().level : elevationAt(this.map, width, p.x, p.y)) - elevationAt(this.map, width, nx, ny) > FALL.minDrop;
     let terrainHazard=gliding||intoAir||this.mountLeap(now)||mireUnder(this)||this.onCanopyLayer(nx,ny)?null:/* CANOPY_LAYER: up on the canopy, over the next canopy cell, the ground's water, lava and hazards are far below *//* Mire Walk: under the ground nothing on the surface is stepped into */this.hazardWhereMoved(p,dx,dy,nx,ny,width,now);/* release 748: a mount's leap carries over the chasm; where it lands is checked */const raftNow=this.map?.movers?.length?platformUnder(this.map,nx,ny,ps):null,raftWasZ=raft?platformPos(raft,ps-dt).z:0;this.raftZ=raftNow?platformPos(raftNow,ps).z:0;if(terrainHazard&&raftNow)terrainHazard=null;/* release 613: on a raft over the drop */
     // Release 615: stepping off a raft below the level is a step into nothing; off one above it, a fall by its height.
     if(raft&&!raftNow&&raftWasZ< -.5){terrainHazard=terrainHazard||"abyss";this.message="Below the level there is nothing to step onto.";}
@@ -14603,7 +14608,7 @@ export class Game {
       let terraceHurt = 0, terraceDrop = 0; { const f = FALL_MODES.terrace ? this.fall : null; // FALL_MODES.terrace: the terrace just left was touched on the way down
         if (f && f.tree !== true && !this.plunge && !this.liftDrop && !this.aerialHeld() && !this.map.skyDiscs && !deckStart && !this.standingDeck() && Number.isFinite(f.from) && before < f.from - FALL.minDrop && landed < before - FALL.minDrop && f.z - before <= FALL.stepDown + 1e-6 && f.z >= before - 1e-6 && !footprintHazard(this.map, width, fromX, fromY)) {
           const dmg = fallDamage(f.from - before, this.save.maxHp); if (dmg > 0) { terraceHurt = dmg; terraceDrop = Math.round((f.from - before) * 10) / 10; } f.from = before; f.z = before; f.vz = 0; f.t = 0; delete f.rollT; delete f.boosted; fallStart = before; } } // and this frame's own count starts there too (a roof deck catching the fall now charges from the terrace)
-      if (fallNow) { const decks = this.decksApply(), d = decks ? roofDeckAt(this.map, p.x + .5, p.y + .75) : null, deck = d ? (d.level <= fallZ0 + 1e-6 || (d.canopy && fallNow.canopy && d.level <= (Number(fallNow.from) || 0) + 1e-6 && d.level <= fallZ0 + CANOPY_LAYER.step + 1e-6) ? d : null) : decks ? this.deckEdgeHold(p.x, p.y, fallZ0) : null, disc = FALL_MODES.discs && this.map.skyDiscs && this.area === "overworld" ? discAt(this.map, p.x + .5, p.y + .75, { maxLevel: Math.floor(fallZ0 - landed + 1e-6) }) : null, support = Math.max(landed, deck ? deck.level : -Infinity, disc ? landed + disc.level : -Infinity); // FALL_MODES.discs: a sky disc under the fall at or below its height catches it
+      if (fallNow) { const decks = this.decksApply(), d = decks ? roofDeckAt(this.map, p.x + .5, p.y + .75, fallZ0 + (fallNow.canopy ? CANOPY_LAYER.step : 0)) : null, /* a stacked tile (TREES_V25): the tier under the fall */ deck = d ? (d.level <= fallZ0 + 1e-6 || (d.canopy && fallNow.canopy && d.level <= (Number(fallNow.from) || 0) + 1e-6 && d.level <= fallZ0 + CANOPY_LAYER.step + 1e-6) ? d : null) : decks ? this.deckEdgeHold(p.x, p.y, fallZ0) : null, disc = FALL_MODES.discs && this.map.skyDiscs && this.area === "overworld" ? discAt(this.map, p.x + .5, p.y + .75, { maxLevel: Math.floor(fallZ0 - landed + 1e-6) }) : null, support = Math.max(landed, deck ? deck.level : -Infinity, disc ? landed + disc.level : -Infinity); // FALL_MODES.discs: a sky disc under the fall at or below its height catches it
         if (fallNow.z <= support + 1e-6) { this.setRoofDeck(deck && deck.level >= landed ? deck : null); if (disc && landed + disc.level >= support - 1e-6) this.skyLevel = disc.level; finishFall(support); } else hurt = 0; }
       if (fallNow && this.fall === fallNow) this.treeFreefall(fallNow, landed, (p.x - fromX) / dt, (p.y - fromY) / dt); // TREE_FALL: clear of the tree's platforms, the glider's freefall takes over
       const deckLand = fallNow ? null : this.settleRoofDeck(p, now, !!deckStart, before, fromX, fromY); // roof decks: on a roof, onto one, or off one
