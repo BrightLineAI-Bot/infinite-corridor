@@ -543,12 +543,12 @@ export function rehomePass(save, f, field, t = -1) {
 // fields in `keep` never move; the record keeps its state, so its one-time reward is given once. Returns the records moved.
 const TRIED = new Set();
 export function dungeonPass(save, rx, ry) {
-  if (!dungeonOn(save) || typeof H.crossing !== "function") return []; const D = RELIC_LEADS.dungeon, list = [], land = landFor(save, rx, ry);
+  if (!dungeonOn(save) || save?.relicHunt?.spider?.owned !== true || typeof H.crossing !== "function") return []; /* (2026-12-22 review) only while the relic hunt is on: a journey without the spider finds each relic where the world laid it, as before */ const D = RELIC_LEADS.dungeon, list = [], boat = save?.boat?.owned === true;
   eachSite(save, (field, t, site, qrx, qry) => { if (site || D.keep.includes(field) || !findObjectFor(field)) return; const q = findRecord(save, field, t); if (!q || laidFind(q) || annexHome(q) || q.state !== "waiting") return;
-    const k = `${save.seed}|${field}:${t}`; if (!TRIED.has(k)) list.push({ field, t, q, d: cheb(qrx - rx, qry - ry), k }); });
+    const k = `${save.seed}|${field}:${t}`, d = cheb(qrx - rx, qry - ry); if (d <= D.within && !TRIED.has(k)) list.push({ field, t, q, d, k }); });
   list.sort((a, b) => a.d - b.d || (a.field < b.field ? -1 : a.field > b.field ? 1 : a.t - b.t)); const out = [];
   for (const e of list.slice(0, D.perLoad)) {
-    const { q, field, t } = e, c = dungeonNear(save, field, t, q.rx, q.ry, 0, land); if (!c) { if (TRIED.size >= 512) TRIED.clear(); TRIED.add(e.k); continue; }
+    const { q, field, t } = e, c = dungeonNear(save, field, t, q.rx, q.ry, 0, boat ? null : landReach(save, q.rx, q.ry, D.near + 1)); /* (2026-12-22) a crossing on the same ground as its own place first: a relic a walker could reach stays one she can */ if (!c) { if (TRIED.size >= 512) TRIED.clear(); TRIED.add(e.k); continue; }
     const from = plain(q.home?.from) ? q.home.from : { rx: q.rx, ry: q.ry, i: whole(q.i) };
     q.home = { v: RELIC_LEADS.rehome.v, ox: q.rx, oy: q.ry, b: 0, i: c.i, near: true, in: c.in, door: c.door, n: whole(save.relicHunt.rehome.n), from }; q.rx = c.rx; q.ry = c.ry; delete q.place;
     out.push({ field, t, q });

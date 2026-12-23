@@ -6,7 +6,7 @@
 // relic-hunter-run.ts hardPlace, followLeads (the lead's words), leadLock (the name); atlas-view.ts compassGuidance.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Game } from "../src/game.ts";
+import { Game, annexWalkable } from "../src/game.ts";
 import { freshSave, migrateSave, setCompassChoice } from "../src/types.ts";
 import { serializeSave, deserializeSave } from "../src/save-codec.ts";
 import { RELIC_LEADS, RELIC_WORDS, findRecord, annexHome, laidFind } from "../src/relic-hunter.ts";
@@ -96,4 +96,13 @@ test("the Nimbus and a lead's cache stay where they are (no object a dungeon can
   dungeonPass(save, 200, 0); assert.deepEqual([save.nimbus.find.rx, save.nimbus.find.ry], [197, 4]); assert.ok(!annexHome(save.nimbus.find));
   assert.ok(D.keep.includes("nimbus") && D.keep.includes("regionCache"));
   assert.ok(dungeonNear(save, "driversWhip", -1, 197, 4), "a crossing near it exists for a relic that can be kept"); assert.ok(g);
+});
+
+test("an annex behind deadly ground is not a relic's home: the walk from the crossing's way out must reach its threshold safely", () => {
+  const mk = (row) => { const w = 12, tiles = Array.from({ length: w * 6 }, (_, i) => ({ x: i % w, y: Math.floor(i / w), kind: "floor", blocked: false }));
+    for (let y = 0; y < 6; y++) tiles[y * w + 6] = { x: 6, y, kind: row, blocked: row === "wall" }; return { width: w, tiles, objects: [{ id: "dungeon-exit", kind: "exit", x: 1, y: 2 }], entry: { x: 1, y: 2 } }; };
+  const plan = { threshold: { x: 10, y: 3 } };
+  assert.equal(annexWalkable(mk("floor"), plan), true, "open ground all the way");
+  for (const k of ["lava", "dungeonWater", "abyss", "wall"]) assert.equal(annexWalkable(mk(k), plan), false, `a band of ${k} between`);
+  const bridge = mk("lava"); bridge.tiles[4 * 12 + 6] = { x: 6, y: 4, kind: "bridge", blocked: false }; assert.equal(annexWalkable(bridge, plan), true, "a bridge over it");
 });

@@ -177,7 +177,7 @@ function follow(seed, N, { swim = true, extras = false } = {}) {
   const g: any = new Game(save, 0); g.paused = false; save.session.paused = false;
   let jump = false; const input: any = { state: { x: 0, y: 0 }, consume: (k) => (k === "jump" && jump ? !(jump = false) : false), held: () => false };
   const taken = [], out = { taken, deaths: 0, waits: 0 }; let t = 1000, best = Infinity, since = 0, key = "", lx = 0, ly = 0, still = 0, hold = 0, waited = 0, lost = 0;
-  for (let f = 0; f < 60000 && taken.length < N; f++) { // (2026-12-22) 40000 before relics were kept in dungeons: a dungeon's door, threshold, lamps and the walk back out take longer
+  for (let f = 0; f < 80000 && taken.length < N; f++) { // (2026-12-22) 40000 before relics were kept in dungeons (80000 since a relic's annex must be walkable from its door: the ways are longer, never blocked): a dungeon's door, threshold, lamps and the walk back out take longer
     t += 50; g.enemies = []; g.player.hp = g.player.maxHp; g.player.invulnerableUntil = t + 1e9; const deaths = save.worldFlags?.deaths || 0;
     g.update(.05, input, t); if ((save.worldFlags?.deaths || 0) > deaths) { out.deaths++; break; }
     const S = g.relicHunt, p = g.player; input.state.x = 0; input.state.y = 0;

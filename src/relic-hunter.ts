@@ -102,9 +102,10 @@ export const RELIC_LEADS = f({
   // are too hard to get to"): from rehome `v` 2 every relic placed (re-homed, picked, a tier line's next find, a hunted skin) is kept
   // in an ordinary crossing (`allow`: the world's plain dungeon entrances), as its treasure annex's prize; never in the kinds in
   // `never`. A record still waiting that was never laid on open ground moves into the crossing nearest its own place (`near`
-  // sections, ring by ring from its own section), at most `perLoad` records an overworld load. `keep`: the fields with no object a
+  // sections, ring by ring from its own section): every such record within `within` sections of her at each overworld load (`perLoad`
+  // only bounds it). Which records move depends on where she stands alone, so a journey resumed in a section matches one played on. `keep`: the fields with no object a
   // dungeon can hold (the Nimbus's resting cloud, a lead's cache, a Pentagon's own relics, a reliquary): they stay where they are.
-  dungeon: f({ v: 2, near: 8, perLoad: 4, allow: f(["dungeon-entrance:v1"]),
+  dungeon: f({ v: 2, near: 8, within: 40, perLoad: 320, allow: f(["dungeon-entrance:v1"]),
     never: f(["labyrinth", "archaeology", "pentagon", "castle", "dream", "deep-v1", "deep-v2", "starfield-deep-annex", "canopy", "mire", "horde"]),
     keep: f(["nimbus", "regionCache", "pentHall", "reliquary"]) }),
   rehome: f({ v: 2, land: f({ v: 1, box: 40, budget: 400 }), annexShare: .35, reach: 40, bands: f([f({ min: 6, max: 16 }), f({ min: 16, max: 40 })]), farShare: .3, scan: 1600, stale: 60, after: 15,

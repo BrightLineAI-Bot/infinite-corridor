@@ -221,7 +221,7 @@ function tiered(seed, top) {
 const starFocus = (save, t) => { const q = findRecord(save, "skyHammer", t); return setFocus(save, { id: `find:skyHammer:${t}`, src: "find", field: "skyHammer", t, rx: q.rx, ry: q.ry, name: "a fallen star", cls: "relic", by: "pick" }); }; // a hunt she chose (it holds at any distance)
 test("taking tier N's find leads straight on to tier N + 1's of the same kind, with its tier said, brought near when far", () => {
   const { g, save } = tiered("SPIDER-TIERS", 3); starFocus(save, 1); let t = run(g, 1000, 1000); const S = relicRuntime(g);
-  assert.equal(S.target?.id, "find:skyHammer:1"); assert.equal(save.relicHunt.spider.focus.step, "Infinite tier 1", "the step says its tier");
+  assert.equal(S.target?.id, "find:skyHammer:1"); assert.match(save.relicHunt.spider.focus.step, /^Infinite tier 1( · in a dungeon, step 1)?$/, "the step says its tier"); // (2026-12-22) and its dungeon, once it is moved into one
   assert.match(relicPickList(g, 1e4).rows.find((r) => r.id === "find:skyHammer:3")?.step || "", /^Infinite tier 3/, "and so does the picker's row");
   findRecord(save, "skyHammer", 1).state = "opened"; const ids = [], said = []; t = run(g, 1500, t, idle, () => { if (S.target) ids.push(S.target.id); if (g.message && !said.includes(g.message)) said.push(g.message); });
   const fo = save.relicHunt.spider.focus; assert.equal(fo.id, "find:skyHammer:2", "straight on to the next tier"); assert.equal(fo.by, "series"); assert.match(fo.step, /^Infinite tier 2( · in a dungeon, step 1)?$/, "its tier (and its annex's door, when it was re-homed into a crossing)");

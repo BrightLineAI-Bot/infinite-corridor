@@ -23,6 +23,7 @@ import { cloudItem } from "./cloudfront.ts";
 import { greatbowItem } from "./greatbow-find.ts";
 import { compassItem } from "./architects-compass-find.ts"; // the Architect's Compass (2026-12-12)
 import { dungeonPass } from "./region-leads.ts"; // (2026-12-22) relics in dungeons
+import { castleQuarterMay } from "./castles.ts";
 import { installRegionHooks, TRIANGULATION, REGION_WORDS, REGION_CACHE, regionRecord, regionFill, regionKill, regionEntered, regionLeadFire, regionMayTry, layRegionSites, openRegionCache, familyAt, notableFoe, familyOrder, rehomeFind, rehomeChoice, laySkinHunts, nextSkinHunt, skinWaiting, skinsLeft } from "./region-leads.ts";
 import { COSMETICS, ownsSkin } from "./cosmetics.ts"; // Region Leads (2026-12-11)
 import { apertureTier, crossingRolled, CROSSING_ROLLS, dungeonId } from "./world.ts";
@@ -40,7 +41,7 @@ import { PAIR_LEADS } from "./injector-find.ts"; import { MIND_LEADS } from "./s
 // (2026-12-22, RELIC_LEADS.dungeon.never) a section a Pentagon's footprint covers never keeps a relic for its crossing (the hash
 // alone, no section built). Labyrinths, castles, archaeology sites, dream halls and deep dungeons are never `allow`ed kinds:
 // crossingAt reads only the plain dungeon entrance's roll, and treasure-annex.ts annexEligible refuses the rest.
-const hardPlace = (save, rx, ry) => { const c = pentagonCentre(rx, ry); return !!c && pentagonAt(save?.seed, c.cx, c.cy, () => true); };
+const hardPlace = (save, rx, ry) => { const c = pentagonCentre(rx, ry); return (!!c && pentagonAt(save?.seed, c.cx, c.cy, () => true)) || !!castleQuarterMay(save?.seed, rx, ry); }; // a Pentagon's footprint, or a castle's quarter (its roll alone: a corner it may take is passed over)
 installRegionHooks({ hard: hardPlace, crossing: crossingAt, skinsLeft: (save) => COSMETICS.some((c) => !ownsSkin(save, c.id)), ANNEX_TREASURE, treasuredItem, nextFromPool, grantWorld, ownedV0, copy: { driversWhip: whipItem, plagueMines: minesItem, nunchaku: nunchakuItem, bendersGourd: gourdItem, skyHammer: skyHammerItem, stormWinder: stormWinderItem, asceticHeaddress: asceticItem, sentinelRig: sentinelItem, zipcaster: zipItem, atlasStone: atlasItem, cloudfront: cloudItem, greatbow: greatbowItem, architectsCompass: compassItem } });
 // Phase 2 (annexes): the ordinary crossing a section holds, from the hashes world.ts addDungeonLandmark lays it by (its roll, its spot,
 // its door's id; no section built): { id, door } or null. A door not there after all (the section's ground had no spot for it) is
@@ -663,7 +664,8 @@ function preferPlaces(game) {
 // on the way". Walking her own way into a wall (toward a lead the compass shows, say) no longer shortens and turns its way round her.
 function pushingOnWay(S, p) {
   const v = p?.lastMoveVector, wx = Number.isFinite(S.wx) ? S.wx : S.tx, wy = Number.isFinite(S.wy) ? S.wy : S.ty; if (!v || !Number.isFinite(wx) || !Number.isFinite(wy)) return false;
-  const dx = wx - p.x, dy = wy - p.y, m = Math.hypot(dx, dy) * Math.hypot(v.x, v.y); return m > 1e-6 && (dx * v.x + dy * v.y) / m >= .5;
+  const dx = wx - p.x, dy = wy - p.y; if (Math.hypot(dx, dy) < 1) return true; // (2026-12-22) a step under her feet she cannot make: any push counts, so the step is banned and the way goes round
+  const m = Math.hypot(dx, dy) * Math.hypot(v.x, v.y); return m > 1e-6 && (dx * v.x + dy * v.y) / m >= .5;
 }
 // (2026-12-22) the next tier's find, far and never laid: re-homed round her (RELIC_LEADS.rehome, as every far find), the focus following.
 function tierHome(game, save, fo) {
