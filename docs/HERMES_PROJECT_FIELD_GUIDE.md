@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — the canopy layer's review fixes (1387)
+## Release 1389 — the canopy layer's review fixes (1387)
 
 The pre-publish review of r1382 → r1388 found, in the great-tree canopy layer of 1387: (1) `layCanopyLayer` could leave two edge-adjacent layer cells two or more levels apart (a climbing walkway wound back beside the deck or a lower walkway; 6 of 120 layered trees, GROVE-3 14,14: (7,20) at 27 beside (6,20) at 29); walking into the higher cell failed `canopyWalk` and the reach test, so `settleRoofDeck` made the step a fall from the deck's height, fatal; (2) `wakeRiteCrown` reloaded the section without snapshotting it, so a supply cache taken earlier in the visit was ready again and paid twice (3 of 3 sections with one); (3) canopy decks were walls to a glide below them (`deckWallAt`). Also `tests/last-spires-v20.test.ts:182` expected tree version 21 where landscape 39 grows 23 (a deep-tier test, so 1387 and 1388 had no preview).
 
