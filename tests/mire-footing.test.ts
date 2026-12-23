@@ -50,17 +50,19 @@ test('the footing: a dry way from the entrance to a dry fighting ring round the 
   assert.ok(worst >= .4, `worst dry share ${worst}`);
 });
 
+// the dungeon carries the landscape version it was made under (a label only); the golden hashes are of release 1337's crypts at landscape 37
+const at37 = (m) => JSON.stringify(m && m.landscape ? { ...m, landscape: { ...m.landscape, version: 37 } } : m);
 test('the generator is unchanged, and a crypt pinned with footing 0 regenerates byte for byte as before', () => {
   // golden hashes of the generator's own crypts and of whole pinned crypts at release 1337 (before the footing)
-  const gen = []; for (let i = 0; i < 6; i++) gen.push(hashSeed(JSON.stringify(generateExpeditionDungeon('MFG', `dungeon:MFG:g1:${i}:2:x`, ['hollow', 'cistern', 'kiln'][i % 3], { theme: 'poisonCrypt', layoutPool: 5, ...(i % 2 ? { sizeProfile: 'compact' } : {}) }))));
+  const gen = []; for (let i = 0; i < 6; i++) gen.push(hashSeed(at37(generateExpeditionDungeon('MFG', `dungeon:MFG:g1:${i}:2:x`, ['hollow', 'cistern', 'kiln'][i % 3], { theme: 'poisonCrypt', layoutPool: 5, ...(i % 2 ? { sizeProfile: 'compact' } : {}) }))));
   assert.deepEqual(gen, [2074500363, 115004968, 1226573180, 1489595958, 2377191309, 1666832145]);
   const want = { MFP1: ['dungeon:MFP1:g1:216:3:x', 1109030774], MFP2: ['dungeon:MFP2:g1:4:3:x', 3989608160], MFP3: ['dungeon:MFP3:g1:1:3:x', 2393774622] };
   for (const [seed, [id, hash]] of Object.entries(want)) {
     assert.ok(rollMireCrypt(seed, id, 5));
     const s = freshSave(seed); s.seed = seed; s.level = 30; const h = dungeonHistory(s, id); h.ladder = { version: 1, tier: 13 }; pinDungeonLayout(s, id);
     const laid = generatePinnedDungeon(s, id); assert.deepEqual(h.mire, { version: 1, merged: 0, found: false, footing: F.version }, 'a new crypt pins the footing');
-    assert.notEqual(hashSeed(JSON.stringify(laid)), hash, 'and has it');
-    h.mire.footing = 0; assert.equal(hashSeed(JSON.stringify(generatePinnedDungeon(s, id))), hash, `${seed}: footing 0 is the crypt as it was`);
+    assert.notEqual(hashSeed(at37(laid)), hash, 'and has it');
+    h.mire.footing = 0; assert.equal(hashSeed(at37(generatePinnedDungeon(s, id))), hash, `${seed}: footing 0 is the crypt as it was`);
   }
 });
 

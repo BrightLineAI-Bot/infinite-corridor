@@ -16,7 +16,7 @@
 // - While it burns, the strange tree burns down; done, it is a heap of ashes. Touch them and a great tree rises from the ground
 //   (landscape.ts growRiteTree; its platforms climb out of the earth over `rise` s, rubble falling), the same each time you come
 //   back, with a Divine Viscera bloom on its crown (`viscera`, once) and its door to the sky (`skyway`): a skyway to another tree.
-// Save: additive at schema 14 (`save.ascendancy`: { ["rx,ry"]: { tries, done, risen, bloom } }).
+// Save: additive at schema 14 (`save.ascendancy`: { ["rx,ry"]: { tries, done, risen, bloom, tree? } }).
 import { hashSeed } from "./random.ts";
 
 export const ASCENDANCY = {
@@ -36,6 +36,19 @@ export const ASCENDANCY = {
   viscera: 3,
   skyway: 1, // Tim: "you get to climb it and go to the skyway. And get divine viscera": every rite's tree keeps its door to the sky
   rise: 3.5, // s the great tree takes to rise from the ashes
+  // The tree a rite raises (Tim, 2026-12-23: the crown of his rite's tree "doesn't look like the top of a canopy... the branches are
+  // very stick-like"): a rite risen from this release on records `tree` (this number) and grows the broad tree (trees.ts TREES_V22:
+  // a 4 × 4 crown deck, limbs two tiles wide, no hop) where one fits, else the spire as before. A tree risen before keeps no `tree`
+  // and regrows exactly as it always has (generator version 14), whatever this number becomes.
+  treeVersion: 23, // 22: the broad tree (2026-12-23); 23: and its canopy layer (trees.ts TREES_V23)
+  // Waking a rite's crown (Tim, 2026-12-23: the bigger build for great trees, his own rite's tree included): a tree risen before
+  // `treeVersion` reached `wake.version` keeps its layout until the Wayfarer chooses, at its roots (a `crownRoots` object by the
+  // trunk's foot), to wake its crown: once a tree, never mid-fight (`calm` tiles clear of a creature after them), and set on open
+  // ground first. The record keeps `tree` (the version it now grows) and `woken`.
+  wake: { version: 23, calm: 14, label: "Wake the tree's crown", name: "Roots of the Rite Tree",
+    lore: "The great tree's roots, thick as walls, still faintly warm. Something in the crown far above is asleep.",
+    ask: "Roots of the Rite Tree: wake its crown?", woken: "The great tree shudders from root to crown. Above, its boughs spread and knit into a canopy you can walk.",
+    busy: "Not while you are fighting. Wake the crown when the ground round the roots is quiet.", done: "Its crown is already awake." },
   fallback: ["ashling", "glassMite", "ashenHound", "coilStalker", "rootBrute"],
   maxRecords: 128,
   name: "Strange Tree of the Rite",
@@ -103,6 +116,7 @@ export function ensureAscendancy(save) {
   if (raw && typeof raw === "object" && !Array.isArray(raw)) for (const [k, r] of Object.entries(raw).slice(-ASCENDANCY.maxRecords)) {
     if (!/^-?\d+,-?\d+$/.test(k) || !r || typeof r !== "object") continue;
     out[k] = { ...r, tries: Math.max(0, Math.min(ASCENDANCY.tries, Math.floor(Number(r.tries) || 0))), done: r.done === true, risen: r.risen === true, bloom: r.bloom === true };
+    if (r.tree !== undefined) { const v = Math.floor(Number(r.tree)); if (Number.isFinite(v) && v > 0) out[k].tree = v; else delete out[k].tree; } // the tree generator the rite raised its tree with (absent: version 14)
   }
   if (save) save.ascendancy = out;
   return save;
