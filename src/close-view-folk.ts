@@ -88,6 +88,15 @@ export const FOLK_LOOKS = Object.freeze({
 // The pools (data): townsfolk, wardens, traders and each traveller's look. A character takes pool[hash(id) % length].
 const P = (id, o) => L(id, o);
 export const FOLK_POOLS = Object.freeze({
+  // the Bowerkin (canopy-life.ts CANOPY_FOLK): slight people of a great tree's canopy in bark-brown and moss, hooded, a rope or a staff
+  canopy: Object.freeze([
+    P('bowerRope', { build: .9, height: .96, hat: 'hood', hair: 'long', mantle: true, held: 'stick', back: 'bedroll', colors: { cloth: 0x5b4a2e, dark: 0x2a2014, trim: 0xc8b07a, leather: 0x4f3a22, boot: 0x2a2014, hat: 0x4f7f34, skin: SKIN.warm, hair: HAIR.brown } }),
+    P('bowerNest', { body: 'robe', build: .88, height: .94, hat: 'hood', hair: 'bun', held: 'basket', colors: { cloth: 0x4e5a30, dark: 0x262c18, trim: 0xd8c89a, leather: 0x5a4030, boot: 0x241c12, hat: 0x5f9140, skin: SKIN.olive, hair: HAIR.black } }),
+    P('bowerBark', { build: .92, height: 1, hat: 'hood', hair: 'short', beard: 'stubble', mantle: true, held: 'staff', colors: { cloth: 0x6a5a34, dark: 0x30281a, trim: 0x8fbf4a, leather: 0x4a3420, boot: 0x2a2014, hat: 0x3f6a2a, skin: SKIN.deep, hair: HAIR.grey } }),
+  ]),
+  canopyTrader: Object.freeze([
+    P('bowerTrader', { body: 'robe', build: .94, height: .98, hat: 'hood', hair: 'long', mantle: true, pouch: true, back: 'pack', colors: { cloth: 0x5b4a2e, dark: 0x2a2014, trim: 0xc8b07a, leather: 0x9a7440, boot: 0x2a2014, hat: 0x4f7f34, skin: SKIN.umber, hair: HAIR.sand } }),
+  ]),
   villager: Object.freeze([
     P('folkFarmer', { build: 1.1, hat: 'wide', beard: 'stubble', held: 'pitchfork', colors: { cloth: 0x7a6a3e, dark: 0x3e3424, trim: 0x5a4a30, leather: 0x6a4a2c, boot: 0x302418, hat: 0xc2a25a, skin: SKIN.warm, hair: HAIR.brown } }),
     P('folkBasket', { body: 'robe', build: 1.04, hair: 'long', hat: 'scarf', held: 'basket', colors: { cloth: 0x6a7a4a, dark: 0x343c26, trim: 0xd8c89a, leather: 0x6a4a2c, boot: 0x2a2420, hat: 0xa8442e, skin: SKIN.olive, hair: HAIR.black } }),
@@ -157,6 +166,7 @@ export function closeViewFolkKind(o, g = null) {
 // The look a person wears (deterministic per id).
 export function folkLook(o) {
   const named = NAMED[o?.id]; if (named) return FOLK_LOOKS[named];
+  if (o?.canopyFolk) return pick(o.kind === 'shelterMerchant' ? FOLK_POOLS.canopyTrader : FOLK_POOLS.canopy, o); // the Bowerkin
   switch (o?.kind) {
     case 'townSmith': return FOLK_LOOKS.smith;
     case 'townKeeper': return FOLK_LOOKS.keeper;

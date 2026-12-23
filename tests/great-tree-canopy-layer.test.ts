@@ -18,10 +18,12 @@ import { ASCENDANCY, saplingHere } from '../src/ascendancy.ts';
 import { outdoorRelief, outdoorRoofZ, outdoorMesh, outdoorSky, outdoorTreeDressQuality, greatTreeDressBound, GREAT_TREE_DRESS, OUTDOOR, OUTDOOR_FLOATS } from '../src/close-view-outdoor.ts';
 
 const W = 32, HZ = 30, K = OUTDOOR.terrain.canopyLevel;
-const loadAt = (seed: string, x: number, y: number, pin = 0) => { const s: any = freshSave(); s.seed = seed; s.maxHp = 400; if (pin) s.atlas = { [`${x},${y}`]: { landscapeVersion: pin } }; const g: any = new Game(s, 0); g.rx = x; g.ry = y; g.loadArea('overworld', false); g.enemies = []; g.map.enemySpawns = []; g.player.hp = g.player.maxHp = g.save.maxHp; return g; };
+// Round 5 (TREES_V28): the sweeps run with the canopy's own creatures present (their blows made harmless, so a blow never stands in for a fall); every other creature is cleared as before.
+const canopyLife = (g: any) => { if (!g.lifeHarmless) { const hurt = g.packHurt.bind(g); g.packHurt = (src: any, ...rest: any[]) => src?.canopyActor ? false : hurt(src, ...rest); g.lifeHarmless = true; } return g.enemies.filter((e: any) => e.canopyActor); };
+const loadAt = (seed: string, x: number, y: number, pin = 0) => { const s: any = freshSave(); s.seed = seed; s.maxHp = 400; if (pin) s.atlas = { [`${x},${y}`]: { landscapeVersion: pin } }; const g: any = new Game(s, 0); g.rx = x; g.ry = y; g.loadArea('overworld', false); g.enemies = canopyLife(g); g.map.enemySpawns = []; g.player.hp = g.player.maxHp = g.save.maxHp; return g; };
 const fp = (m: any) => createHash('sha256').update(JSON.stringify([m.canopy, m.canopyDecks || null, m.tiles.filter((t: any) => t.canopy).map((t: any) => [t.x, t.y, t.kind, t.elev, t.slope, t.leaves, t.pad])])).digest('hex').slice(0, 16);
 const idle = { state: { x: 0, y: 0 }, consume: () => false, held: () => false };
-const drive = (g: any, t0 = 5000) => { let t = t0; return { go(sx: number, sy: number, n = 1, jump = false) { for (let i = 0; i < n; i++) { let j = jump && i === 0; g.enemies = []; g.update(1 / HZ, { state: { x: sx, y: sy }, consume: (k: string) => k === 'jump' && j ? (j = false, true) : false, held: () => false }, t += 1000 / HZ); } }, now: () => t }; };
+const drive = (g: any, t0 = 5000) => { let t = t0; return { go(sx: number, sy: number, n = 1, jump = false) { for (let i = 0; i < n; i++) { let j = jump && i === 0; g.enemies = canopyLife(g); g.update(1 / HZ, { state: { x: sx, y: sy }, consume: (k: string) => k === 'jump' && j ? (j = false, true) : false, held: () => false }, t += 1000 / HZ); } }, now: () => t }; };
 let sample: any[] | null = null;
 const trees = () => { if (sample) return sample; sample = [];
   for (const seed of ['CLIMB18', 'SURVEY19', 'GROVE-3']) { let n = 0; for (let y = 14; y < 120 && n < 3; y++) for (let x = 14; x < 120 && n < 3; x++) { if (!wonderAt(seed, x, y, 'tree')) continue; const g = loadAt(seed, x, y); if (!g.map.canopyDecks?.length) continue; n++; sample.push({ seed, x, y }); } }
@@ -35,11 +37,11 @@ function crownEdge(g: any) {
 }
 
 test('the tables, and the layer: a crown deck far wider than the trunk, over open ground, every cell reached from the crown a level at a time', () => {
-  assert.equal(LANDSCAPE_VERSION, 43); assert.equal(TREES_V23.since, 39); assert.equal(TREES_V23.version, 23); assert.equal(CANOPY_LAYER.step, 1); assert.equal(ASCENDANCY.treeVersion, 27); assert.equal(ASCENDANCY.wake.version, 27);
+  assert.equal(LANDSCAPE_VERSION, 44); assert.equal(TREES_V23.since, 39); assert.equal(TREES_V23.version, 23); assert.equal(CANOPY_LAYER.step, 1); assert.equal(ASCENDANCY.treeVersion, 28); assert.equal(ASCENDANCY.wake.version, 28);
   const S = trees(); assert.ok(S.length >= 6, `${S.length} trees`);
   for (const { seed, x, y } of S) {
     const g = loadAt(seed, x, y), m = g.map, c = m.canopy, cells = m.canopyDecks.flatMap((d: any) => d.cells);
-    assert.equal(c.version, 27); assert.ok(cells.length >= 40 && cells.length <= LAYER_MAX, `${seed} ${x},${y}: ${cells.length} cells`);
+    assert.equal(c.version, 28); assert.ok(cells.length >= 40 && cells.length <= LAYER_MAX, `${seed} ${x},${y}: ${cells.length} cells`);
     const xs = cells.map((i: number) => i % W), ys = cells.map((i: number) => Math.floor(i / W)); assert.ok(Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) + 1 >= 9, 'at least 9 tiles across');
     for (const i of cells) { const t = m.tiles[i]; assert.ok(!t.blocked && t.kind !== 'canopyTrunk', 'over open ground or low wood'); assert.ok(!(t.elev > c.top - TREES_V23.deck.headroom), 'the climb keeps its air'); }
     assert.ok(cells.filter((i: number) => !m.tiles[i].canopy && !(m.tiles[i].elev > 0)).length >= 20, 'most of it overhangs the ground, which is left as it was');
@@ -126,7 +128,7 @@ test('waking a rite\'s crown: offered at the roots of a tree risen before, asked
   assert.equal(old.interact('wake', roots.id).ok, false); assert.equal(old.message, ASCENDANCY.wake.busy); assert.equal(old.save.ascendancy[`${x},${y}`].tree, undefined);
   old.enemies = [];
   const r = old.interact('wake', roots.id); assert.ok(r.ok, r.message); const rec = old.save.ascendancy[`${x},${y}`];
-  assert.equal(rec.tree, ASCENDANCY.wake.version); assert.equal(rec.woken, true); assert.equal(old.map.canopy.version, 27); assert.ok(old.map.canopyDecks?.length, 'the canopy layer');
+  assert.equal(rec.tree, ASCENDANCY.wake.version); assert.equal(rec.woken, true); assert.equal(old.map.canopy.version, 28); assert.ok(old.map.canopyDecks?.length, 'the canopy layer');
   const w = 32, u = old.map.tiles[Math.floor(old.player.y + .75) * w + Math.floor(old.player.x + .5)]; assert.ok(!u.canopy && !u.blocked && !(u.elev > 0), 'set on open ground'); assert.ok(old.player.hp > 0);
   assert.ok(!old.map.objects.some((o: any) => o.kind === 'crownRoots'), 'once: the roots are quiet now');
   const again = make({ ...rec }); assert.equal(fp(again.map), fp(old.map), 'the woken tree on every load'); assert.ok(!again.map.objects.some((o: any) => o.kind === 'crownRoots'));
@@ -197,7 +199,7 @@ test('waking the crown keeps what was taken in the section: a cache and a chest 
   const g: any = new Game(migrateSave(s), 0); g.rx = -33; g.ry = -3; g.loadArea('overworld', false); g.enemies = [];
   const ids = ['supply--33--3', 'lunar-cache--33--3'];
   for (const id of ids) { const o = g.map.objects.find((q: any) => q.id === id); assert.ok(o, id); g.player.x = o.x; g.player.y = o.y; assert.ok(g.interact(undefined, id).ok); assert.equal(o.state, 'used'); }
-  const roots = g.map.objects.find((o: any) => o.kind === 'crownRoots'); g.player.x = roots.x; g.player.y = roots.y; assert.ok(g.interact('wake', roots.id).ok); assert.equal(g.map.canopy.version, 27);
+  const roots = g.map.objects.find((o: any) => o.kind === 'crownRoots'); g.player.x = roots.x; g.player.y = roots.y; assert.ok(g.interact('wake', roots.id).ok); assert.equal(g.map.canopy.version, 28);
   for (const id of ids) { const o = g.map.objects.find((q: any) => q.id === id); assert.equal(o?.state, 'used', `${id} stays taken`); const before = JSON.stringify([g.save.currency, g.save.materials, g.save.consumables]); g.player.x = o.x; g.player.y = o.y; g.interact(undefined, id); assert.equal(JSON.stringify([g.save.currency, g.save.materials, g.save.consumables]), before, `${id} pays once`); }
 });
 

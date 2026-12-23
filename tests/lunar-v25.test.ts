@@ -31,7 +31,7 @@ let found = null;
 const sections = () => found ||= (() => { const out = []; for (const seed of [SEED, 'AUDIT-A']) for (let x = 40; x < 400 && out.length < (seed === SEED ? 30 : 40); x += 3) for (let y = 40; y < 400 && out.length < (seed === SEED ? 30 : 40); y += 5) { const r = sectionRegion(seed, x, y, 25); if (r.type !== 'regolith' || r.hold < .5) continue; const m = make(x, y, 25, {}, seed); if (m.lunar) out.push({ seed, x, y, m, id: r.id }); } return out; })();
 
 test('version 25 turns some far barren regions into lunar wastes, about 3-4% of far sections; every other region, the heartland and the near world keep their version 24 type', () => {
-  assert.equal(LANDSCAPE_VERSION, 43); assert.deepEqual(Object.keys(REGIONS_V25.chance), ['lunar', 'desert', 'wild', 'ashfields', 'glasslands', 'emberlands']); assert.equal(REGIONS_V25.minRing, 40);
+  assert.equal(LANDSCAPE_VERSION, 44); assert.deepEqual(Object.keys(REGIONS_V25.chance), ['lunar', 'desert', 'wild', 'ashfields', 'glasslands', 'emberlands']); assert.equal(REGIONS_V25.minRing, 40);
   assert.ok(REGIONS_V25.minRing > REGIONS.heartland + REGIONS.fadeIn);
   for (const seed of [SEED, 'RIME24', 'AUDIT-A']) {
     const seen = new Set(); let far = 0, lunar = 0, from = 0, turned = 0;

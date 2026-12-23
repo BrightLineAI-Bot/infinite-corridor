@@ -27,7 +27,7 @@ let found = null;
 const sections = () => found ||= (() => { const out = []; for (let x = 14; x < 400 && out.length < 40; x += 3) for (let y = 14; y < 400 && out.length < 40; y += 5) { if (sectionRegion(SEED, x, y, 21).type !== 'terraces' || sectionRegion(SEED, x, y, 21).hold < .5) continue; const m = make(x, y); if (m.terraces) out.push({ x, y, m }); } return out; })();
 
 test('version 21 turns some wild and plains regions into terrace springs; every other region, and the heartland, keeps its version 20 type', () => {
-  assert.equal(LANDSCAPE_VERSION, 43); assert.deepEqual(REGIONS_V21.from, ['wild', 'ashfields', 'glasslands', 'emberlands']);
+  assert.equal(LANDSCAPE_VERSION, 44); assert.deepEqual(REGIONS_V21.from, ['wild', 'ashfields', 'glasslands', 'emberlands']);
   const seen = new Set(); let turned = 0, from = 0;
   for (let x = -150; x < 150; x += 3) for (let y = -150; y < 150; y += 3) {
     const a = sectionRegion(SEED, x, y, 20), b = sectionRegion(SEED, x, y, 21); seen.add(b.type); assert.equal(a.id, b.id); assert.equal(a.hold, b.hold);

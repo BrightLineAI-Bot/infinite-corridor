@@ -29,7 +29,7 @@ let found = null;
 const sections = () => found ||= (() => { const out = []; for (const seed of [SEED, 'AUDIT-A']) for (let x = 40; x < 400 && out.length < (seed === SEED ? 30 : 42); x += 3) for (let y = 40; y < 400 && out.length < (seed === SEED ? 30 : 42); y += 5) { const r = sectionRegion(seed, x, y, 27); if (r.type !== 'magma' || r.hold < .5) continue; const m = make(x, y, 27, {}, seed); if (m.magmaRivers) out.push({ seed, x, y, m }); } return out; })();
 
 test('version 27 turns some far Firelands, Emberlands and Ashfields regions into magma rivers, about 1-4% of far sections; every other region, the heartland and the near world keep their version 26 type', () => {
-  assert.equal(LANDSCAPE_VERSION, 43); assert.deepEqual(Object.keys(REGIONS_V27.chance), ['volcanic', 'emberlands', 'ashfields']); assert.equal(REGIONS_V27.minRing, 52); assert.equal(REGIONS_V27.to, 'magma');
+  assert.equal(LANDSCAPE_VERSION, 44); assert.deepEqual(Object.keys(REGIONS_V27.chance), ['volcanic', 'emberlands', 'ashfields']); assert.equal(REGIONS_V27.minRing, 52); assert.equal(REGIONS_V27.to, 'magma');
   assert.ok(REGIONS_V27.minRing > REGIONS.heartland + REGIONS.fadeIn);
   for (const seed of [SEED, 'LUNA25', 'AUDIT-A']) {
     const seen = new Set(); let far = 0, magma = 0, from = 0, turned = 0;

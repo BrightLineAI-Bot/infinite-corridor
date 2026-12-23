@@ -30,7 +30,7 @@ let found = null;
 const sections = () => found ||= (() => { const out = []; for (let x = 14; x < 400 && out.length < 40; x += 3) for (let y = 14; y < 400 && out.length < 40; y += 5) { const r = sectionRegion(SEED, x, y, 23); if (r.type !== 'reckoning' || r.hold < .5) continue; const m = make(x, y); if (m.reckoning) out.push({ x, y, m, rule: reckoningFigure(SEED, r.id).rule.id }); } return out; })();
 
 test('version 23 turns some far wild and plains regions into reckoning fields; every other region, the heartland and the near world keep their version 22 type', () => {
-  assert.equal(LANDSCAPE_VERSION, 43); assert.deepEqual(REGIONS_V23.from, ['wild', 'ashfields', 'glasslands', 'emberlands']); assert.ok(REGIONS_V23.minRing > REGIONS.heartland + REGIONS.fadeIn);
+  assert.equal(LANDSCAPE_VERSION, 44); assert.deepEqual(REGIONS_V23.from, ['wild', 'ashfields', 'glasslands', 'emberlands']); assert.ok(REGIONS_V23.minRing > REGIONS.heartland + REGIONS.fadeIn);
   const seen = new Set(); let turned = 0, from = 0;
   for (let x = -150; x < 150; x += 3) for (let y = -150; y < 150; y += 3) {
     const a = sectionRegion(SEED, x, y, 22), b = sectionRegion(SEED, x, y, 23); seen.add(b.type); assert.equal(a.id, b.id); assert.equal(a.hold, b.hold);

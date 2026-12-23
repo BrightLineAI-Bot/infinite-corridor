@@ -44,7 +44,7 @@ let found = null;
 const sections = () => found ||= (() => { const out = []; for (const seed of [SEED, 'AUDIT-A', 'LUNA25']) { let n = 0; for (let x = 48; x < 400 && n < 12; x += 3) for (let y = 48; y < 400 && n < 12; y += 5) { const r = sectionRegion(seed, x, y, 33); if (r.type !== 'karst' || r.hold < .5) continue; const m = make(x, y, 33, { coherence: 1 }, seed); if (!m.karst) continue; cohereSection(m); out.push({ seed, x, y, m }); n++; } } return out; })();
 
 test('version 33: the Karst Jungle has a place of its own, uneven and patchy, out of four region types instead of half the far fenland; nothing near the Refuge', () => {
-  assert.equal(LANDSCAPE_VERSION, 43); assert.equal(KARST_V33.version, 33); assert.equal(REGIONS_V33.to, 'karst');
+  assert.equal(LANDSCAPE_VERSION, 44); assert.equal(KARST_V33.version, 33); assert.equal(REGIONS_V33.to, 'karst');
   assert.deepEqual(Object.keys(REGIONS_V33.chance).sort(), ['alien', 'desert', 'lakes', 'swamp']); assert.ok(REGIONS_V33.minRing > REGIONS.heartland + REGIONS.fadeIn);
   const POOL = new Set(Object.keys(REGIONS_V33.chance));
   for (const seed of [SEED, 'AUDIT-A', 'WG-K1']) {

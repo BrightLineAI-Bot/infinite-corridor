@@ -34,7 +34,7 @@ let found = null;
 const sections = () => found ||= (() => { const out = []; for (const seed of [SEED, 'AUDIT-A', 'LUNA25']) { let n = 0; for (let x = 40; x < 400 && n < 16; x += 3) for (let y = 40; y < 400 && n < 16; y += 5) { const r = sectionRegion(seed, x, y, 30); if (r.type !== 'ranges' || r.hold < .5) continue; const m = make(x, y, 30, {}, seed); if (m.ranges) { out.push({ seed, x, y, m }); n++; } } } return out; })();
 
 test('version 30 turns some far mountain regions and Frostlands into great ranges, about 2-4.5% of far sections; every other region, the heartland and the near world keep their version 29 type', () => {
-  assert.equal(LANDSCAPE_VERSION, 43); assert.deepEqual(Object.keys(REGIONS_V30.chance), ['mountains', 'frost']); assert.equal(REGIONS_V30.minRing, 40); assert.equal(REGIONS_V30.to, 'ranges');
+  assert.equal(LANDSCAPE_VERSION, 44); assert.deepEqual(Object.keys(REGIONS_V30.chance), ['mountains', 'frost']); assert.equal(REGIONS_V30.minRing, 40); assert.equal(REGIONS_V30.to, 'ranges');
   assert.ok(REGIONS_V30.minRing > REGIONS.heartland + REGIONS.fadeIn);
   for (const seed of [SEED, 'LUNA25', 'AUDIT-A']) {
     const seen = new Set(); let far = 0, ranges = 0, from = 0, turned = 0;

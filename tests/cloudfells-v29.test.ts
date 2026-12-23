@@ -29,7 +29,7 @@ let found = null;
 const sections = () => found ||= (() => { const out = []; for (const seed of [SEED, 'AUDIT-A']) for (let x = 40; x < 400 && out.length < (seed === SEED ? 30 : 42); x += 3) for (let y = 40; y < 400 && out.length < (seed === SEED ? 30 : 42); y += 5) { const r = sectionRegion(seed, x, y, 29); if (r.type !== 'fells' || r.hold < .5) continue; const m = make(x, y, 29, {}, seed); if (m.cloudfells) out.push({ seed, x, y, m }); } return out; })();
 
 test('version 29 turns some far Fog Moors and mountain regions into cloudfells, about 1-4% of far sections; every other region, the heartland and the near world keep their version 28 type', () => {
-  assert.equal(LANDSCAPE_VERSION, 43); assert.deepEqual(Object.keys(REGIONS_V29.chance), ['fog', 'mountains']); assert.equal(REGIONS_V29.minRing, 36); assert.equal(REGIONS_V29.to, 'fells');
+  assert.equal(LANDSCAPE_VERSION, 44); assert.deepEqual(Object.keys(REGIONS_V29.chance), ['fog', 'mountains']); assert.equal(REGIONS_V29.minRing, 36); assert.equal(REGIONS_V29.to, 'fells');
   assert.ok(REGIONS_V29.minRing > REGIONS.heartland + REGIONS.fadeIn);
   for (const seed of [SEED, 'LUNA25', 'AUDIT-A']) {
     const seen = new Set(); let far = 0, fells = 0, from = 0, turned = 0;

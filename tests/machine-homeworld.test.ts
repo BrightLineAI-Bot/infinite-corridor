@@ -97,7 +97,7 @@ const PINS = {
 };
 
 test('version 35: the Machine Homeworld is one region far out (the Calcine), its tables, names and palette in data', () => {
-  assert.equal(LANDSCAPE_VERSION, 43); assert.equal(MACHINE_HOMEWORLD.version, 35); assert.equal(MACHINE_HOMEWORLD.id, 'homeworld');
+  assert.equal(LANDSCAPE_VERSION, 44); assert.equal(MACHINE_HOMEWORLD.version, 35); assert.equal(MACHINE_HOMEWORLD.id, 'homeworld');
   assert.equal(MACHINE_HOMEWORLD.name, 'the Calcine'); assert.equal(MACHINE_HOMEWORLD.capitalName, 'Sinter'); assert.equal(MACHINE_HOMEWORLD.citadelName, 'the White Mitre');
   assert.equal(REGION_GROUNDS.homeworld.name, 'Calcine'); assert.equal(REGION_GROUNDS.homeworld.atlas, HOMEWORLD_REGION_ATLAS); assert.equal(REGION_BANNER.kinds.homeworld, MACHINE_HOMEWORLD.text.banner);
   assert.equal(landscapeAtlasColor('homeworld'), HOMEWORLD_REGION_ATLAS);

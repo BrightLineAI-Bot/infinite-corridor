@@ -31,7 +31,7 @@ let found = null;
 const sections = () => found ||= (() => { const out = []; for (const seed of [SEED, 'AUDIT-A']) for (let x = 40; x < 400 && out.length < (seed === SEED ? 18 : 32); x += 3) for (let y = 40; y < 400 && out.length < (seed === SEED ? 18 : 32); y += 5) { const r = sectionRegion(seed, x, y, 37); if (r.type !== 'strata' || r.hold < .5) continue; const m = make(x, y, 37, {}, seed); if (m.paintedHills) out.push({ seed, x, y, m }); } return out; })();
 
 test('version 37 turns some far pillar lands, deserts, bare plains and savanna into painted hills, about 1-3% of far sections, gathered into badlands; every other region, the heartland and the near world keep their version 36 type', () => {
-  assert.equal(LANDSCAPE_VERSION, 43); assert.equal(STRATA.version, 37); assert.equal(REGIONS_V37.to, 'strata'); assert.equal(REGIONS_V37.minRing, 40);
+  assert.equal(LANDSCAPE_VERSION, 44); assert.equal(STRATA.version, 37); assert.equal(REGIONS_V37.to, 'strata'); assert.equal(REGIONS_V37.minRing, 40);
   assert.deepEqual(Object.keys(REGIONS_V37.chance), ['pillars', 'desert', 'emberlands', 'glasslands', 'ashfields', 'savanna']); assert.ok(REGIONS_V37.minRing > REGIONS.heartland + REGIONS.fadeIn);
   for (const seed of [SEED, 'LUNA25', 'AUDIT-A']) {
     const seen = new Set(); let far = 0, hills = 0, from = 0, turned = 0;

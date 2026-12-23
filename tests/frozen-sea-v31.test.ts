@@ -32,7 +32,7 @@ let found = null;
 const sections = () => found ||= (() => { const out = []; for (const seed of [SEED, 'AUDIT-A', 'LUNA25']) { let n = 0; for (let x = 48; x < 400 && n < 14; x += 3) for (let y = 48; y < 400 && n < 14; y += 5) { const r = sectionRegion(seed, x, y, 31); if (r.type !== 'floes' || r.hold < .5) continue; const m = make(x, y, 31, {}, seed); if (m.floes) { out.push({ seed, x, y, m }); n++; } } } return out; })();
 
 test('version 31 turns some far Frostlands and lake country into a frozen sea, about 1.5-5% of far sections; every other region, the heartland and the near world keep their version 30 type', () => {
-  assert.equal(LANDSCAPE_VERSION, 43); assert.deepEqual(Object.keys(REGIONS_V31.chance), ['frost', 'lakes']); assert.equal(REGIONS_V31.minRing, 48); assert.equal(REGIONS_V31.to, 'floes');
+  assert.equal(LANDSCAPE_VERSION, 44); assert.deepEqual(Object.keys(REGIONS_V31.chance), ['frost', 'lakes']); assert.equal(REGIONS_V31.minRing, 48); assert.equal(REGIONS_V31.to, 'floes');
   assert.ok(REGIONS_V31.minRing > REGIONS.heartland + REGIONS.fadeIn);
   for (const seed of [SEED, 'LUNA25', 'AUDIT-A']) {
     const seen = new Set(); let far = 0, floes = 0, from = 0, turned = 0;

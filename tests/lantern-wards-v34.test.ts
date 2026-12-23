@@ -52,7 +52,7 @@ const sections = () => found ||= (() => { const out = []; for (const seed of [SE
   return out; })();
 
 test('version 34: the Lantern Wards gather in city country out of eight palette lands, far out; every other section keeps its version 33 type', () => {
-  assert.equal(LANDSCAPE_VERSION, 43); assert.equal(WARDS.version, 34); assert.equal(REGIONS_V34.to, 'wards'); assert.equal(REGION_GROUNDS.wards.name, 'Lantern Wards');
+  assert.equal(LANDSCAPE_VERSION, 44); assert.equal(WARDS.version, 34); assert.equal(REGIONS_V34.to, 'wards'); assert.equal(REGION_GROUNDS.wards.name, 'Lantern Wards');
   assert.deepEqual(Object.keys(REGIONS_V34.chance).sort(), ['amber', 'crystal', 'fungal', 'obsidian', 'petrified', 'pillars', 'reef', 'savanna']);
   assert.ok(REGIONS_V34.minRing > REGIONS.heartland + REGIONS.fadeIn); for (const k of Object.keys(REGIONS_V34.chance)) assert.ok(!(k in REGIONS_V33.chance), `${k} is not a karst land`);
   assert.ok(REGION_NAMES.nouns.wards.length >= 5); assert.equal(REGION_BANNER.kinds.wards, 'Lantern wards');

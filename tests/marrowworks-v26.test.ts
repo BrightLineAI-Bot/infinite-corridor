@@ -28,7 +28,7 @@ let found = null;
 const sections = () => found ||= (() => { const out = []; for (const seed of [SEED, 'AUDIT-A']) for (let x = 36; x < 400 && out.length < (seed === SEED ? 30 : 42); x += 3) for (let y = 36; y < 400 && out.length < (seed === SEED ? 30 : 42); y += 5) { const r = sectionRegion(seed, x, y, 26); if (r.type !== 'marrow' || r.hold < .5) continue; const m = make(x, y, 26, {}, seed); if (m.marrow) out.push({ seed, x, y, m, id: r.id }); } return out; })();
 
 test('version 26 turns some far Carapace Wastes, strange-growth and Obsidian regions into marrowworks, about 2-5% of far sections; every other region, the heartland and the near world keep their version 25 type', () => {
-  assert.equal(LANDSCAPE_VERSION, 43); assert.deepEqual(Object.keys(REGIONS_V26.chance), ['biomech', 'alien', 'obsidian']); assert.equal(REGIONS_V26.minRing, 80); assert.equal(REGIONS_V26.to, 'marrow');
+  assert.equal(LANDSCAPE_VERSION, 44); assert.deepEqual(Object.keys(REGIONS_V26.chance), ['biomech', 'alien', 'obsidian']); assert.equal(REGIONS_V26.minRing, 80); assert.equal(REGIONS_V26.to, 'marrow');
   assert.ok(REGIONS_V26.minRing > REGIONS.heartland + REGIONS.fadeIn);
   for (const seed of [SEED, 'LUNA25', 'AUDIT-A']) {
     const seen = new Set(); let far = 0, marrow = 0, from = 0, turned = 0;

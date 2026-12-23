@@ -29,7 +29,7 @@ let found = null;
 const sections = () => found ||= (() => { const out = []; for (const seed of [SEED, 'AUDIT-A']) for (let x = 40; x < 400 && out.length < (seed === SEED ? 30 : 42); x += 3) for (let y = 40; y < 400 && out.length < (seed === SEED ? 30 : 42); y += 5) { const r = sectionRegion(seed, x, y, 28); if (r.type !== 'oasis' || r.hold < .5) continue; const m = make(x, y, 28, {}, seed); if (m.oasis) out.push({ seed, x, y, m }); } return out; })();
 
 test('version 28 turns some far deserts, Salt Marshes and Savannas into oasis ergs, about 1-4% of far sections; every other region, the heartland and the near world keep their version 27 type', () => {
-  assert.equal(LANDSCAPE_VERSION, 43); assert.deepEqual(Object.keys(REGIONS_V28.chance), ['desert', 'salt', 'savanna']); assert.equal(REGIONS_V28.minRing, 44); assert.equal(REGIONS_V28.to, 'oasis');
+  assert.equal(LANDSCAPE_VERSION, 44); assert.deepEqual(Object.keys(REGIONS_V28.chance), ['desert', 'salt', 'savanna']); assert.equal(REGIONS_V28.minRing, 44); assert.equal(REGIONS_V28.to, 'oasis');
   assert.ok(REGIONS_V28.minRing > REGIONS.heartland + REGIONS.fadeIn);
   for (const seed of [SEED, 'LUNA25', 'AUDIT-A']) {
     const seen = new Set(); let far = 0, oasis = 0, from = 0, turned = 0;

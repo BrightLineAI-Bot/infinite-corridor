@@ -1653,7 +1653,7 @@ const ONE_FX = [null], ONE_FOE = [null]; // a deck's effect, a canopy creature's
 // rope coil at the hip, a trader's woven basket on the back. Flat shapes (a handful of them a section), walking with a small bob.
 export const BOWERKIN_DRAW = Object.freeze({ cloth: ["#5b4a2e", "#6a5a34", "#4e5a30"], leaf: ["#4f7f34", "#5f9140", "#3f6a2a"], skin: ["#c99a72", "#a77850", "#8a5e3c"], cord: "#c8b07a", basket: "#9a7440", dark: "#2a2014" });
 function drawBowerkin(ctx, o, s, now, quiet = false) {
-  const D = BOWERKIN_DRAW, n = o.bowerLook ??= [...String(o.id)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7), // its look: hashed from its id once cloth = D.cloth[n % 3], leaf = D.leaf[(n >> 3) % 3], skin = D.skin[(n >> 5) % 3];
+  const D = BOWERKIN_DRAW, n = o.bowerLook ??= [...String(o.id)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) /* its look: hashed from its id once */, cloth = D.cloth[n % 3], leaf = D.leaf[(n >> 3) % 3], skin = D.skin[(n >> 5) % 3];
   const walk = o.state === "walking" && !quiet, bob = walk ? Math.abs(Math.sin(now / 160)) * s * .04 : quiet ? 0 : Math.sin(now / 900 + n) * s * .01, f = o.facing === "left" ? -1 : 1, side = o.facing === "left" || o.facing === "right", back = o.facing === "up";
   const cx = (o.x + .5) * s, foot = (o.y + .82) * s, top = foot - s * .92 - bob, X = (x) => cx + f * x * s, step = walk ? Math.sin(now / 160) * s * .06 : 0;
   ctx.save(); ctx.fillStyle = "rgba(0,0,0,.28)"; ctx.beginPath(); ctx.ellipse(cx, foot, s * .22, s * .07, 0, 0, Math.PI * 2); ctx.fill();

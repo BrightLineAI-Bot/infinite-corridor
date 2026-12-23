@@ -23,7 +23,7 @@ function hold(g: any, spot: any, frames: number, deck: any = null) {
   return { lost, by: [...by] };
 }
 const lifted = <T>(fn: () => T): T => { const keep = VERTICAL_SEPARATION.groundMoves; VERTICAL_SEPARATION.groundMoves = Object.freeze([]) as any; try { return fn(); } finally { VERTICAL_SEPARATION.groundMoves = keep; } };
-const report = () => { const g = load('CLIMB18', 78, 18), deck = roofDeckById(g.map, DECK) && roofDeckById(g.map, DECK).level === 40 ? roofDeckById(g.map, DECK) : roofDeckAt(g.map, SPOT.x + .5, SPOT.y + .75, 40); return { g, deck }; }; // landscape 41 (TREES_V25) numbers the decks of the same tree anew: the deck over the spot at 40
+const report = () => { const g = load('CLIMB18', 78, 18); g.enemies = g.enemies.filter((e: any) => !e.canopyActor); /* landscape 44 (TREES_V28): the tree's own creatures live on its decks; this report is about the ground's (great-tree-life.test.ts has the canopy's) */ const deck = roofDeckById(g.map, DECK) && roofDeckById(g.map, DECK).level === 40 ? roofDeckById(g.map, DECK) : roofDeckAt(g.map, SPOT.x + .5, SPOT.y + .75, 40); return { g, deck }; }; // landscape 41 (TREES_V25) numbers the decks of the same tree anew: the deck over the spot at 40
 
 test('the table: wall-phasers fly for a ledge, not for a great tree; lifted ones and real fliers still reach', () => {
   assert.deepEqual([...VERTICAL_SEPARATION.groundMoves], ['phase']); assert.ok(ELEVATION_REACH.flyingMoves.includes('phase'), 'a ledge\'s body blows: unchanged');
