@@ -3274,9 +3274,15 @@ export const VERTICAL_SEPARATION = { // not frozen at the top, as ELEVATION_REAC
   levels: 6, // the Wayfarer this many levels or more above a creature's ground: separate spaces
   below: Object.freeze({ weapon: "carbine", shot: "pierce" }), // the one weapon that still targets below, and the shot that strikes there
   messages: Object.freeze({ lock: "Too far below to take aim at from up here." }),
+  // CANOPY_FOES (live report on a great tree's canopy deck, 40 levels up: a Strata Eel bit her from the ground under it): the
+  // MOVEMENT_MODES that count as flying for a ledge's body blows (ELEVATION_REACH.flyingMoves) but swim through stone and walls
+  // rather than climbing the air. Far below is far below for them (unless lifted: `aloft`); a ledge or roof (under `levels`) is as before.
+  groundMoves: Object.freeze(["phase"]),
 };
+// Does a creature climb the air to a height `levels` up (a great tree's crown or canopy)? fliesHigh, less the wall-phasers (groundMoves).
+export function reachesHigh(e) { return fliesHigh(e) && !(e.aloft !== true && VERTICAL_SEPARATION.groundMoves.includes(e.movement)); }
 export function farBelow(map, width, foe, playerLevel) {
-  if (!map?.landscape || !foe || foe.dead || fliesHigh(foe) || !Number.isFinite(playerLevel)) return false;
+  if (!map?.landscape || !foe || foe.dead || reachesHigh(foe) || !Number.isFinite(playerLevel)) return false;
   return playerLevel - (Number(elevationAt(map, width, foe.x, foe.y)) || 0) >= VERTICAL_SEPARATION.levels;
 }
 // Does a shot of the Wayfarer's strike a creature far below? (VERTICAL_SEPARATION.below.shot)
@@ -5930,7 +5936,7 @@ export class Game {
     if (hurt > 0) { p.hp = Math.max(1, p.hp - hurt); p.invulnerableUntil = Math.max(p.invulnerableUntil || 0, now + 400); this.message = `A hard landing: ${Math.round(drop * 10) / 10} levels down.`; }
     return hurt;
   }
-  bodyReach(e) { if (skyWhaleOutOfReach(e)) return false; /* Thunderbelly cruising high: out of a blow's reach (sky-whale-hooks.ts) */ return bodyBlowReaches(this.map, mapWidth(this.map, this.area), e, this.player, null, this.playerLevel()); }
+  bodyReach(e) { if (skyWhaleOutOfReach(e) || e?.farBelow === true) return false; /* CANOPY_FOES: far below (VERTICAL_SEPARATION) is out of a blow's reach both ways */ /* Thunderbelly cruising high: out of a blow's reach (sky-whale-hooks.ts) */ return bodyBlowReaches(this.map, mapWidth(this.map, this.area), e, this.player, null, this.playerLevel()); }
   // Cripple damage (cripple.ts): every source lays stacks through here (its strength from the source's Finesse bonus, miteBonus).
   crippleFoe(e, n = 1, power = 0) { if (!e || e.dead || e.isPlayer || unharmablePerson(e)) return 0; return applyCripple(e, n, power, staggerClass(e), extinctionCapMul(this.save)); } // Extinction held with the whip: the cap doubled (extinction.ts)
   crippleStacksOf(e) { return crippleStacks(e); }
