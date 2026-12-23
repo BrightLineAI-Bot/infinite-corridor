@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — a one-time gift: the Relic Hunter to level 6
+## Release 1386 — a one-time gift: the Relic Hunter to level 6
 
 **CODE:** relic-hunter.ts `SPIDER_GIFTS` (data: id, xp, say). `ensureRelicHunt` applies each gift id once per journey: if the spider is owned and below `xp` it is raised to `xp` (and its level), and `relicHunt.giftSay` is set; the id goes into `relicHunt.gifts` either way, so a journey without the spider never gets it later. `takeGiftSay` hands the line to `relicAreaLoaded` once. Test: tests/spider-gift.test.ts.
 
