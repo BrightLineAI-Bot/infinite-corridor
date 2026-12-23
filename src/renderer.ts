@@ -1639,6 +1639,36 @@ function drawCanopyLayerCell(ctx, map, mw, x, y, level, s, from = 0, pass = 0, t
 // just after its row of the layer (`row`), so the next row nearer the camera is drawn over it. Close View takes the same drawing as the
 // object's card, stood at the deck's height (close-view.ts). A used one is drawn spent (an empty nest, an opened cache).
 export const CANOPY_FEATURE_DRAW = Object.freeze({ row: .985, bark: "#5b3d22", barkHi: "#8a6238", gold: "#d8b04a", twig: "#6b4b2a", egg: "#e8e6d2", feather: "#c2604a", water: "#4f8fb8", waterHi: "#a9d4ea", stone: "#8f8a7a", moss: "#4f7a36", vine: "#3f7a2c", leaf: "#5c9a3e", vineLen: 3.2 });
+// CANOPY_LIFE (canopy-life.ts): a canopy creature's height in tiles over level 0: its deck's, or partway through a leap, a swoop (an
+// arc over the line between the two decks) or a fall (accelerating down to the ground); and its draw, as a feature's (sorted just
+// after its row of the layer, lifted there).
+export const canopyActorLift = (e) => { const U = LIFT_PER_LEVEL * CANOPY_LIFT, H = e.canopyHop, F = e.canopyFall;
+  if (H) { const k = Math.max(0, Math.min(1, H.t / (H.T || 1))); return (H.l0 + (H.l1 - H.l0) * k) * U + Math.sin(k * Math.PI) * (H.arc || 0); }
+  if (F) { const k = Math.max(0, Math.min(1, F.t / CANOPY_FALL_TIME)); return (F.from + (F.to - F.from) * k * k) * U; }
+  return (Number(e.deckLevel) || 0) * U; };
+const CANOPY_FALL_TIME = .7; // canopy-life.ts CANOPY_LIFE.fall.time (presentation only)
+export const canopyActorDraw = (e, groundLift) => { const y = Math.floor(e.y + .75) + CANOPY_FEATURE_DRAW.row - (e.canopyFall ? .5 : 0); return { y, lift: canopyActorLift(e) - groundLift(e.x, y), inSky: true }; };
+const ONE_FX = [null], ONE_FOE = [null]; // a deck's effect, a canopy creature's telegraph: drawn one at a time in its own draw (no array a frame)
+// The Bowerkin (canopy-life.ts CANOPY_FOLK): slight people in bark-brown and moss, a hood of overlapping leaves, a corded sash; a
+// rope coil at the hip, a trader's woven basket on the back. Flat shapes (a handful of them a section), walking with a small bob.
+export const BOWERKIN_DRAW = Object.freeze({ cloth: ["#5b4a2e", "#6a5a34", "#4e5a30"], leaf: ["#4f7f34", "#5f9140", "#3f6a2a"], skin: ["#c99a72", "#a77850", "#8a5e3c"], cord: "#c8b07a", basket: "#9a7440", dark: "#2a2014" });
+function drawBowerkin(ctx, o, s, now, quiet = false) {
+  const D = BOWERKIN_DRAW, n = o.bowerLook ??= [...String(o.id)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7), // its look: hashed from its id once cloth = D.cloth[n % 3], leaf = D.leaf[(n >> 3) % 3], skin = D.skin[(n >> 5) % 3];
+  const walk = o.state === "walking" && !quiet, bob = walk ? Math.abs(Math.sin(now / 160)) * s * .04 : quiet ? 0 : Math.sin(now / 900 + n) * s * .01, f = o.facing === "left" ? -1 : 1, side = o.facing === "left" || o.facing === "right", back = o.facing === "up";
+  const cx = (o.x + .5) * s, foot = (o.y + .82) * s, top = foot - s * .92 - bob, X = (x) => cx + f * x * s, step = walk ? Math.sin(now / 160) * s * .06 : 0;
+  ctx.save(); ctx.fillStyle = "rgba(0,0,0,.28)"; ctx.beginPath(); ctx.ellipse(cx, foot, s * .22, s * .07, 0, 0, Math.PI * 2); ctx.fill();
+  if (o.kind === "shelterMerchant") { ctx.fillStyle = D.basket; ctx.fillRect(X(side ? -.24 : -.14), top + s * .3, s * .28, s * .3); ctx.strokeStyle = D.dark; ctx.lineWidth = Math.max(1, s * .02); for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(X(side ? -.24 : -.14), top + s * (.3 + i * .075)); ctx.lineTo(X(side ? .04 : .14), top + s * (.3 + i * .075)); ctx.stroke(); } }
+  ctx.fillStyle = D.dark; ctx.fillRect(cx - s * .1 + step, foot - s * .3, s * .07, s * .3); ctx.fillRect(cx + s * .03 - step, foot - s * .3, s * .07, s * .3); // legs
+  ctx.fillStyle = cloth; ctx.beginPath(); ctx.moveTo(cx - s * .17, foot - s * .26); ctx.lineTo(cx + s * .17, foot - s * .26); ctx.lineTo(cx + s * .13, top + s * .3); ctx.lineTo(cx - s * .13, top + s * .3); ctx.closePath(); ctx.fill(); // a long tunic
+  ctx.fillStyle = leaf; for (let i = 0; i < 4; i++) { const yy = foot - s * (.28 + i * .02), xx = cx + (i - 1.5) * s * .09; ctx.beginPath(); ctx.ellipse(xx, yy, s * .055, s * .03, 0, 0, Math.PI * 2); ctx.fill(); } // a hem of stitched leaves
+  ctx.strokeStyle = D.cord; ctx.lineWidth = Math.max(1, s * .03); ctx.beginPath(); ctx.moveTo(cx - s * .14, top + s * .38); ctx.lineTo(cx + s * .14, top + s * .5); ctx.stroke(); // the sash
+  if (o.kind !== "shelterMerchant") { ctx.beginPath(); ctx.arc(X(.14), top + s * .58, s * .05, 0, Math.PI * 2); ctx.stroke(); } // a coil of rope at the hip
+  if (!back) { ctx.fillStyle = skin; ctx.beginPath(); ctx.ellipse(X(side ? .03 : 0), top + s * .2, s * .09, s * .1, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = D.dark; if (side) ctx.fillRect(X(.07), top + s * .18, s * .025, s * .025); else { ctx.fillRect(cx - s * .045, top + s * .18, s * .022, s * .022); ctx.fillRect(cx + s * .025, top + s * .18, s * .022, s * .022); } }
+  ctx.fillStyle = leaf; ctx.beginPath(); ctx.moveTo(cx - s * .15, top + s * .3); ctx.quadraticCurveTo(cx - s * .17, top + s * .02, cx, top - s * .1); ctx.quadraticCurveTo(cx + s * .17, top + s * .02, cx + s * .15, top + s * .3); if (!back) { ctx.quadraticCurveTo(cx + s * .1, top + s * .12, cx, top + s * .08); ctx.quadraticCurveTo(cx - s * .1, top + s * .12, cx - s * .15, top + s * .3); } ctx.closePath(); ctx.fill(); // the leaf hood
+  ctx.strokeStyle = D.leaf[(n >> 7) % 3 === 0 ? 1 : 0]; ctx.lineWidth = Math.max(1, s * .015); ctx.beginPath(); ctx.moveTo(cx, top - s * .1); ctx.lineTo(cx, top + s * .06); ctx.stroke(); // its midrib
+  ctx.fillStyle = "#9cc8b5"; ctx.beginPath(); ctx.arc(cx, top - s * .22, s * .045, 0, Math.PI * 2); ctx.fill(); // the speaker's mark, as townsfolk carry
+  ctx.restore();
+}
 export const canopyFeatureDraw = (o, groundLift) => ({ y: o.y + CANOPY_FEATURE_DRAW.row, lift: o.deckLevel * LIFT_PER_LEVEL * CANOPY_LIFT - groundLift(o.x, o.y + CANOPY_FEATURE_DRAW.row), inSky: true }); // its draw: sorted after its row of the layer, lifted to the deck (the loop adds the ground's own lift back)
 function drawCanopyFeature(ctx, o, s, now, still) {
   const D = CANOPY_FEATURE_DRAW, cx = (o.x + .5) * s, cy = (o.y + .55) * s, used = o.state === "used", k = o.canopyFeature;
@@ -3558,9 +3588,9 @@ export function render(ctx, g, w, h, now) {
   if (g.weaponArts?.seal?.on) drawTransposeGround(ctx, g, s, now); // Transpose's seal, painted on the ground under everything that stands or flies (weapon-arts.ts; both views: Close View captures this pass into its floor)
   const draws = [];
   const captureRift = stillworksCapture ? (effect, draw) => draws.push({ x: effect.x, y: effect.y, fn: draw }) : null;
-  drawPackEffects(ctx,g.packEffects,s,now,(f)=>visibleInCamera(f,l,t,r,b,Math.max(3,f.radius||0,f.length||0)),(f)=>groundLift(f.x,f.y),closeViewCapturing()?{...g.presentation,capture:true}:g.presentation,captureRift); // capture: Close View draws what stands above the floor itself (the dino duel's falling rock)
+  drawPackEffects(ctx,g.packEffects,s,now,(f)=>f.deck==null/* CANOPY_LIFE: a canopy creature's darts and dust, drawn on its deck below */&&visibleInCamera(f,l,t,r,b,Math.max(3,f.radius||0,f.length||0)),(f)=>groundLift(f.x,f.y),closeViewCapturing()?{...g.presentation,capture:true}:g.presentation,captureRift); // capture: Close View draws what stands above the floor itself (the dino duel's falling rock)
   drawMorphEffects(ctx,g.enemies,s,now); // release 385: the Morphling's cables, jaw, lunge and rising
-  drawPackTelegraphs(ctx,g.enemies.filter(e=>e.packKind&&!e.gloomVeil&&shownInDungeon(g,e)),s,now,(e)=>visibleInCamera(e,l,t,r,b,10),{ ground: groundLift, body: crystalLift, reduceMotion: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), capture: closeViewCapturing() });
+  drawPackTelegraphs(ctx,g.enemies.filter(e=>e.packKind&&!e.gloomVeil&&!e.canopyActor/* CANOPY_LIFE: drawn on its deck with it */&&shownInDungeon(g,e)),s,now,(e)=>visibleInCamera(e,l,t,r,b,10),{ ground: groundLift, body: crystalLift, reduceMotion: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), capture: closeViewCapturing() });
   for (const e of g.enemies) if (e.kind === "ankylo" && e.ankyloFx && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 16)) drawAnkyloGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), capture: closeViewCapturing() }); // the Ancient Ankylosaurus (ankylo-render.ts): its wave, stones, lava and boulder
   for (const e of g.enemies) if (e.kind === "kingCobra" && e.cobraFx && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 16)) drawCobraGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), capture: closeViewCapturing() }); // the King Cobra (king-cobra-render.ts): venom, husks, fang marks, bursts
   for (const e of g.enemies) if ((e.kind === "sunTitan" || e.kind === "mimicEye") && e.sunFx && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 16)) drawSunGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), capture: closeViewCapturing() }); // the Sun Titan (sun-titan-render.ts): fang marks, crescents, eruptions, flames
@@ -3680,6 +3710,7 @@ export function render(ctx, g, w, h, now) {
         alpha: o.kind === "tree" && g.area === "overworld" && g.map?.canopy?.top && behindGreatTrunk(g.map.canopy, o) ? GIANT_TREE.ghost : undefined, // great-tree review: a wood's tree standing where the trunk is drawn shows faint, behind it (version 18 ground grows none there)
         fn: () => {
           if (o.canopyFeature) drawCanopyFeature(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // TREES_V27
+          else if (o.canopyFolk) drawBowerkin(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // TREES_V28: the Bowerkin on their deck
           else if (o.kind === "beastHotelBed") drawBeastHotelBed(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode));
           else if (o.kind === "hatchMama") drawHatchMama(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // the hatchling's mother (hatchling-render.ts)
           else if (o.kind === "hatchPen") drawHatchPen(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // the pen he is rescued from
@@ -3861,7 +3892,7 @@ export function render(ctx, g, w, h, now) {
       { const cvLevel = closeViewCapturing() ? closeViewCreatureSight(g, e) : -1, seenNow = cvLevel >= 0 ? cvLevel === 2 : creatureInSight(g, e), sightFade = cvLevel >= 0 ? closeViewSightFade(g, e, seenNow) : seenNow ? 1 : 0; // the polish pass (close-view.ts): Close View's sight parity with the room drawn, and its fade in and out
       if (!seenNow && !(sightFade > 0)) { if (!e.hidden && !e.ambient && (cvLevel >= 0 ? cvLevel : creatureSightLevel(g, e)) === 1) draws.push({ x: e.x, y: e.y, sightHidden: true, fn: () => drawSightSilhouette(ctx, e, s) }); } // 2026-11-18 (labyrinths.ts sight lines): out of the Wayfarer's sight, a faint neutral silhouette only (no markers, no colour) when far, nothing at all when near (Tim's review: an ambush; SIGHT_LINES.indoor.hideNear); Close View takes it as a plain card
       else draws.push({
-        y: e.y + (astralMountPresentation(e) ? .001 : 0), x: e.x,
+        y: e.y + (astralMountPresentation(e) ? .001 : 0), x: e.x, ...(e.canopyActor ? canopyActorDraw(e, groundLift) : null), // CANOPY_LIFE: on its deck, sorted with the layer
         enemy: e, sightFade, // < 1: coming into or leaving Close View's sight (the polish pass)
         alpha: phaseShielded(e) ? PHASE_SHIELD.alpha : undefined, // a linked-invulnerable creature the Wayfarer can walk through is ghosted (Close View reads it too)
         nativeWindup: nativeWindupDuration(e),
@@ -3874,6 +3905,7 @@ export function render(ctx, g, w, h, now) {
         nativeLift: Math.max(0, Number(e.hopLift) || 0),
         fn: () => {
           if (e.seaKind) { drawSeaCreature(ctx, e, s, now, SEA_CREATURES[e.seaKind].colors, g); return; }
+          if (e.canopyActor && e.pack?.tele) { ONE_FOE[0] = e; drawPackTelegraphs(ctx, ONE_FOE, s, now, () => true, { ground: () => 0, reduceMotion: !!(g.presentation?.reduceMotion || g.presentation?.safeMode) }); ONE_FOE[0] = null; } // CANOPY_LIFE: its tell on its deck
           if (e.fracRank) { const rare = e.fracRank === "rare", pulse = .55 + .45 * Math.sin(now / 260), R = s * (.42 + (e.bodyRadius || .4) * .6); ctx.save(); ctx.strokeStyle = rare ? `rgba(255,196,70,${.5 + .4 * pulse})` : `rgba(110,170,255,${.45 + .35 * pulse})`; ctx.lineWidth = Math.max(2, s * .07); ctx.beginPath(); ctx.ellipse((e.x + .5) * s, (e.y + .82) * s, R, R * .42, 0, 0, Math.PI * 2); ctx.stroke(); if (rare && e.packName) { ctx.font = `bold ${Math.max(10, s * .3)}px serif`; ctx.textAlign = "center"; ctx.fillStyle = "#ffd77a"; ctx.strokeStyle = "#000a"; ctx.lineWidth = 3; const ty = (e.y - (e.scale || 1) * .55) * s; ctx.strokeText(e.packName, (e.x + .5) * s, ty); ctx.fillText(e.packName, (e.x + .5) * s, ty); } ctx.restore(); } // release 651: Fractured mode's champions (blue) and rares (gold, named)
           if (e.fracWarden) { const cx = (e.x + .5) * s, cy = (e.y + .82) * s, R = s * (.5 + (e.bodyRadius || .5) * .7), tt = now / 1000; ctx.save(); ctx.strokeStyle = `rgba(255,70,120,${.55 + .35 * Math.sin(now / 200)})`; ctx.lineWidth = Math.max(2, s * .07); ctx.beginPath(); for (let i = 0; i <= 14; i++) { const a = i / 14 * Math.PI * 2 + tt * .4, rr = R * (i % 2 ? .82 : 1.08); ctx[i ? "lineTo" : "moveTo"](cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * .42); } ctx.stroke(); ctx.font = `bold ${Math.max(10, s * .3)}px serif`; ctx.textAlign = "center"; ctx.fillStyle = "#ff8fb0"; ctx.strokeStyle = "#000a"; ctx.lineWidth = 3; const ty = (e.y - (e.scale || 1) * .6) * s; ctx.strokeText("Fracture Warden", cx, ty); ctx.fillText("Fracture Warden", cx, ty); ctx.restore(); } // release 666: a jagged crimson ring and its name
           if ((e.affixes?.length || e.warded || e.fracShaman) && !(e.stalker && e.hidden)) { ctx.save(); const cx = (e.x + .5) * s, cy = (e.y + .45) * s, tt = now / 1000; // release 657: affixes, wards, shamans; 691: a lurking Stalker gives nothing away (695: nor a veiled or mirage one); 694: the comment had swallowed the save and cx/cy/tt
@@ -4138,6 +4170,7 @@ export function render(ctx, g, w, h, now) {
   const cn = g.area === "overworld" && g.map?.canopy?.top ? g.map.canopy : null; // release 633: only trees built tall
   const layerFrom = cn && Array.isArray(g.map.canopyDecks) ? hudLevelOf(g, mw) : 0, layerOn = !!(cn && g.onCanopyLayer?.()); // CANOPY_LAYER_DRAW.above: the layer over her, drawn faint
   if (cn && Array.isArray(g.map.canopyDecks)) for (const [cy, row] of canopyLayerRows(g.map, mw)) draws.push({ y: cy + .98, inSky: true, fn: () => { for (const [cx, lv, tr] of row) drawCanopyLayerCell(ctx, g.map, mw, cx, cy, lv, s, layerFrom, 1, tr, layerOn); for (const [cx, lv, tr] of row) drawCanopyLayerCell(ctx, g.map, mw, cx, cy, lv, s, layerFrom, 0, tr, layerOn); } }); // CANOPY_LAYER_DRAW: a draw a row (a dozen at most)
+  if (cn && g.packEffects?.length) for (const f of g.packEffects) if (f.deck != null && visibleInCamera(f, l, t, r, b, 3)) { const fy = Math.floor(f.y + .75) + CANOPY_FEATURE_DRAW.row + .002; draws.push({ x: f.x, y: fy, lift: f.deck * LIFT_PER_LEVEL * CANOPY_LIFT - groundLift(f.x, fy), inSky: true, fn: () => { ONE_FX[0] = f; drawPackEffects(ctx, ONE_FX, s, now, () => true, () => 0, g.presentation); ONE_FX[0] = null; } }); } // CANOPY_LIFE: a canopy creature's darts and dust, on its deck
   if (cn) for (const tr of cn.trees || [cn]) if (Math.abs(tr.x0 + 1.5 - p.x) < w / s + 4) {
     draws.push({ y: tr.y0 - .5, inSky: true, fn: () => { drawCanopyDressing(ctx, tr, s, now, g.map.tiles, mw, cn.box, !!g.map.canopyDecks?.length); if (!tr.low) drawCanopyAboveCrown(ctx, g.map.tiles, mw, s, tr, (q, x, y) => tile(ctx, q, x, y, s, g.map.tiles, mw)); } }); // release 645: every tree of a grove; the platforms the rising trunk would cover, painted again
     const reveal = tr.low || tr.grove ? 1 : crownReveal(heightNow, tr.top); // a grove's companion (trees.ts TREES_V26) has no door to veil // the crown veil: the door tree's crown, door and rest hidden from the ground, shown as you climb
@@ -4242,7 +4275,7 @@ export function render(ctx, g, w, h, now) {
   if (closeViewCapturing()) foeMarksSeenReset();
   for (const e of g.enemies)
     if (!e.dead && foeBarShown(g, e, l, t, r, b)) { // no health bar out of sight (labyrinths.ts sight lines)
-      const barY = foeBarY(e, crystalLift);
+      const barY = foeBarY(e, crystalLift) - (e.canopyActor ? canopyActorLift(e) : 0); // CANOPY_LIFE: over its deck
       ctx.fillStyle = "#211617";
       ctx.fillRect(e.x * s, barY * s, s, 3);
       ctx.fillStyle = "#9b4d50";
