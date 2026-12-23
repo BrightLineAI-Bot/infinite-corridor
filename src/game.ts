@@ -4911,6 +4911,7 @@ export class Game {
   }
   setPaused(v, now = 0) {
     if (v) { this.triceratopsCharge = null; this.mountHold = null; this.attackBufferUntil = 0; this.fistReleaseIntent=null; }
+    if (v && this.aimLatched?.()) this.cancelAimModes("menu"); // AIM_LATCH (2026-12-23): a pause (the menu, a hide) closes the aim mode, nothing spent
     if (v && !this.paused) {
       this.pauseStarted = now;
       surfaceMire(this, now, true); // Mire Walk: a pause surfaces her where she may stand (beast-passive-run.ts)

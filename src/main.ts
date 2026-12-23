@@ -1695,7 +1695,7 @@ const persist = (urgent = false) => { clock = 0; saveWanted = false; return leav
 // makes it at the next calm moment (in a fight, with the fight's own cadence) instead of one long frame a tap.
 const persistSoon = () => { saveWanted = true; }, fightNow = () => fightUnderway(game); // fightNow: made once, asked only when a save is due
 function pause(show = true, urgent = false) {
-  if (show) { overlayPause = false; closeViewLookSet(game, false, true); game.cancelAimModes?.("menu"); } // the pause menu ends Look mode and (AIM_LATCH) the aim mode; other panels keep Look
+  if (show) { overlayPause = false; closeViewLookSet(game, false, true); } // the pause menu ends Look mode; a talk, a shop or another panel over the world keeps it
   if (show) closeCompassMenu(false); // 2026-11-19: the pause menu closes the compass's quick menu (it stays paused under the menu)
   game.setPaused(true, performance.now());
   stopSpiderVoice(); // only if the spider was speaking (hunter-voice.ts)
