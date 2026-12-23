@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — creatures under a canopy deck (wall-phasers are not fliers for a great tree)
+## Release 1395 — creatures under a canopy deck (wall-phasers are not fliers for a great tree)
 
 Live report (r1392, landscape 40): on a canopy deck 40 levels up, a Strata Eel on the ground under the deck took the Wayfarer from 174 health to 104 in about 18 seconds (phaseCharge, bite, leapSlam). Decks already count in `Game.playerLevel`, so `markFarBelow` marked every ground creature far below and they lost interest (VERTICAL_SEPARATION, release of 2026-11-26); the eel was the exception because a wall-phaser (`MOVEMENT_MODES.phase`) is `flying`, and `fliesHigh` exempted it from the separation. The same held on a great tree's crown wood.
 
