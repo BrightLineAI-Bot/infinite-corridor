@@ -228,7 +228,7 @@ const PINNED = [
   ["PIN1", 30, -7, 0, "2dfd2898bf2b389d"],
   ["PIN1", 29, -6, 0, "5326e92c8259b0e6"],
   ["PIN1", -8, 14, 0, "517090a4ebfb45f8"],
-  ["PIN1", -9, 15, 0, "13371c6da0ae7531"],
+  ["PIN1", -9, 15, 0, "8bebafce9ca46a7a"], // 2026-12-23 great trees round 4 (landscape 43): new ground here grows a grove (one companion trunk, 4 tiles) with a canopy lookout and cache chest
   ["PIN1", 19, 25, 0, "f37e27c258ee0267"],
   ["PIN1", 18, 26, 0, "32f98ce1bd7e687d"]
 ];
