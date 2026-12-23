@@ -29,7 +29,7 @@ import { COSMETICS, ownsSkin } from "./cosmetics.ts"; // Region Leads (2026-12-1
 import { apertureTier, crossingRolled, CROSSING_ROLLS, dungeonId } from "./world.ts";
 import { rng, hashSeed } from "./random.ts";
 import { mapWidth } from "./tool-kit.ts";
-import { RELIC_HUNTER, RELIC_LEADS, installRehome, ensureRelicHunt, relicFindsTick, relicLeadDue, relicLeadTold, relicLeadPlace, relicHunterState, senseRelic, hunterGain, hunterLearn, hunterStats, huntLock, huntRelease, revalidateLock, lockFor, relicSide, bandWord, findRecord, setFocus, wayWords, siteName, rehomeOn, laidFind, annexHome, homePass, crossingUntouched, eachSite, chooseFocus, RELIC_WORDS, relicStep, stepWords, RELIC_GUIDE, guideFor, guideWords, guideText, guideDetail, guideWay, GUIDE_WAY_TEXT, leadFocusId, guideZone, RELIC_HUNT } from "./relic-hunter.ts";
+import { RELIC_HUNTER, RELIC_LEADS, installRehome, ensureRelicHunt, takeGiftSay, relicFindsTick, relicLeadDue, relicLeadTold, relicLeadPlace, relicHunterState, senseRelic, hunterGain, hunterLearn, hunterStats, huntLock, huntRelease, revalidateLock, lockFor, relicSide, bandWord, findRecord, setFocus, wayWords, siteName, rehomeOn, laidFind, annexHome, homePass, crossingUntouched, eachSite, chooseFocus, RELIC_WORDS, relicStep, stepWords, RELIC_GUIDE, guideFor, guideWords, guideText, guideDetail, guideWay, GUIDE_WAY_TEXT, leadFocusId, guideZone, RELIC_HUNT } from "./relic-hunter.ts";
 import { nimbusRumour } from "./nimbus-find.ts"; // a re-homed Nimbus's lead follows it (rehomeLive, followLeads)
 import { LETHAL_KINDS, DEEP_WATER, sideWalled, wallSidesOf } from "./landscape.ts";
 import { canSwim } from "./water-traversal.ts";
@@ -82,6 +82,7 @@ const stillOf = (game) => !!(game.presentation?.reduceMotion || game.presentatio
 // start over, and in the open world: finds opened are counted (the drought, the spider's waking), a live lead follows its find
 // if it moved, and a lead due is told (one at a time, RELIC_LEADS.gap apart).
 export function relicAreaLoaded(game, area) {
+  { const say = takeGiftSay(game.save); if (say) game.message = say; } // SPIDER_GIFTS: told once, on the first area after the gift
   const save = game.save; if (!save) return null; const R = rec(game), sp = R.spider, S = relicRuntime(game), key = game.areaStateId();
   if (sp.owned && revalidateLock(save, area, key)) game.message ||= RELIC_HUNTER.text.lost;
   S.map = null; S.timer = 0; game.relicOffer = null; const p = game.player;
