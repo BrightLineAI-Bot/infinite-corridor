@@ -14,7 +14,7 @@ import { TREES_V23, TREES_V24, mendCanopyLayer } from '../src/trees.ts';
 import { wonderAt } from '../src/wonders.ts';
 import { roofDeckIndex } from '../src/roof-decks.ts';
 import { ASCENDANCY, saplingHere } from '../src/ascendancy.ts';
-import { outdoorRelief, outdoorMesh, outdoorSky, outdoorTreeDressQuality, greatTreeDressBound, canopyLimbCells, canopyLayerLevels, GREAT_TREE_DRESS, OUTDOOR, OUTDOOR_FLOATS } from '../src/close-view-outdoor.ts';
+import { outdoorRelief, outdoorMesh, outdoorSky, outdoorRoofZ, outdoorTreeDressQuality, greatTreeDressBound, canopyLimbCells, canopyLayerLevels, OUTDOOR, OUTDOOR_FLOATS } from '../src/close-view-outdoor.ts';
 import { render, CANOPY_LAYER_DRAW } from '../src/renderer.ts';
 
 const W = 32, HZ = 30, K = OUTDOOR.terrain.canopyLevel, N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -149,29 +149,47 @@ test('a layer struck off with its tree takes its network with it', () => {
   const { seed, x, y } = trees()[0], m = loadAt(seed, x, y).map; assert.ok(m.canopyPaths?.length); delete m.canopy; assert.equal(mendCanopyLayer(m), true); assert.ok(!m.canopyDecks && !m.canopyPaths);
 });
 
-test('Close View: every cell\'s walked top at its level on every tier, limbs as bark boughs under them, within the budgets, the same each build', () => {
+// the upward faces of a mesh binned by tile, and the height of the walked top at (X, Y): the face over it, or NaN
+function walkedTops(a: any) { const bins = new Map<number, number[]>();
+  for (let t = 0; t + 2 < a.verts; t += 3) { const o = t * OUTDOOR_FLOATS; if (a.data[o + 5] < .3) continue; let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (let k = 0; k < 3; k++) { const q = (t + k) * OUTDOOR_FLOATS; x0 = Math.min(x0, a.data[q]); x1 = Math.max(x1, a.data[q]); y0 = Math.min(y0, a.data[q + 1]); y1 = Math.max(y1, a.data[q + 1]); }
+    for (let y = Math.floor(y0); y <= Math.floor(y1 - 1e-6); y++) for (let x = Math.floor(x0); x <= Math.floor(x1 - 1e-6); x++) { if (x < 0 || y < 0 || x >= W || y >= W) continue; const k = y * W + x; if (!bins.has(k)) bins.set(k, []); bins.get(k)!.push(t); } }
+  return (X: number, Y: number) => { const out: number[] = []; for (const t of bins.get(Math.floor(Y) * W + Math.floor(X)) || []) { const P = [0, 1, 2].map((k) => { const q = (t + k) * OUTDOOR_FLOATS; return [a.data[q], a.data[q + 1], a.data[q + 2]]; });
+      const d = (P[1][1] - P[2][1]) * (P[0][0] - P[2][0]) + (P[2][0] - P[1][0]) * (P[0][1] - P[2][1]); if (Math.abs(d) < 1e-9) continue; const l0 = ((P[1][1] - P[2][1]) * (X - P[2][0]) + (P[2][0] - P[1][0]) * (Y - P[2][1])) / d, l1 = ((P[2][1] - P[0][1]) * (X - P[2][0]) + (P[0][0] - P[2][0]) * (Y - P[2][1])) / d, l2 = 1 - l0 - l1;
+      if (l0 < -1e-6 || l1 < -1e-6 || l2 < -1e-6) continue; out.push(l0 * P[0][2] + l1 * P[1][2] + l2 * P[2][2]); } return out; }; }
+test('Close View: the walked top over every cell sits on the footing (the limbs\' ramps too) on every tier; limbs swept as bark boughs; within the budgets, the same each build', () => {
   const counts: any = {};
-  try { for (const { seed, x, y, m } of trees().filter((_, k) => k % 8 === 0)) { const R = outdoorRelief(m), lv = levels(m), limbs = canopyLimbCells(m, canopyLayerLevels(m));
+  try { for (const { seed, x, y, m } of trees().filter((_, k) => k % 8 === 0)) { const R = outdoorRelief(m), lv = levels(m), limbs = canopyLimbCells(m, canopyLayerLevels(m)), X = roofDeckIndex(m), byCell = new Map<number, any>(); for (const d of X.decks) if (d.canopy) for (const i of d.cells) byCell.set(i, d);
     assert.ok(limbs.size >= 8, `${seed} ${x},${y}: ${limbs.size} limb cells`);
     for (const q of ['low', 'balanced', 'full']) { outdoorTreeDressQuality(q); const a = outdoorMesh(m, outdoorSky(m), R), b = outdoorMesh(m, outdoorSky(m), R); assert.equal(a.dressing, b.dressing, 'the same each build');
       assert.ok(a.dressing <= greatTreeDressBound(m), `${q}: ${a.dressing} <= ${greatTreeDressBound(m)}`); counts[q] = Math.max(counts[q] || 0, a.dressing);
-      const top = new Set<number>(), under = new Set<number>();
-      for (let v = 0; v < a.verts; v++) { const o = v * OUTDOOR_FLOATS, X = a.data[o], Y = a.data[o + 1], Z = a.data[o + 2], i = Math.floor(Y - 1e-4) * W + Math.floor(X - 1e-4); if (!lv.has(i)) continue;
-        if (a.data[o + 5] > .99 && Math.abs(Z - lv.get(i)! * K) < 1e-4) top.add(i); if (limbs.has(i) && Z < lv.get(i)! * K - GREAT_TREE_DRESS.layer.limb.lip - .1 && a.data[o + 9] === 5) under.add(i); }
-      assert.equal(top.size, lv.size, `${seed} ${x},${y} ${q}: a walked top over every cell`); assert.ok(under.size >= limbs.size * .9, `${seed} ${x},${y} ${q}: a bough under the limbs (${under.size} of ${limbs.size})`); } } }
+      const tops = walkedTops(a); let bad = 0, checked = 0;
+      for (const [i] of lv) { const cx = i % W, cy = Math.floor(i / W); for (const [fx, fy] of [[.5, .5], [.3, .3], [.7, .3], [.3, .7], [.7, .7]]) { const px = cx + fx, py = cy + fy, want = outdoorRoofZ(byCell.get(i), px, py, R); checked++;
+        if (!tops(px, py).some((z) => Math.abs(z - want) < .1)) { bad++; assert.ok(bad < 0, `${seed} ${x},${y} ${q}: no walked top at (${px.toFixed(1)},${py.toFixed(1)}) at ${want.toFixed(2)} (${limbs.has(i) ? 'limb' : 'deck'}): ${tops(px, py).map((z) => z.toFixed(2))}`); } } }
+      const under = new Set<number>(); for (let v = 0; v < a.verts; v++) { const o = v * OUTDOOR_FLOATS, i = Math.floor(a.data[o + 1] - 1e-4) * W + Math.floor(a.data[o] - 1e-4); if (limbs.has(i) && a.data[o + 9] === 5 && a.data[o + 2] < outdoorRoofZ(byCell.get(i), a.data[o], a.data[o + 1], R) - .3) under.add(i); }
+      assert.ok(under.size >= limbs.size * .8, `${seed} ${x},${y} ${q}: a bough under the limbs (${under.size} of ${limbs.size})`); assert.ok(checked >= lv.size * 5); } } }
   finally { outdoorTreeDressQuality('balanced'); }
   assert.ok(counts.low < counts.balanced && counts.balanced < counts.full, JSON.stringify(counts));
 });
 
+test('Close View\'s footing on a limb ramps a one-level step over its cells, continuous, and lands flat on decks, platforms and wood', () => {
+  let steps = 0;
+  for (const { m } of trees().slice(0, 16)) { const R = outdoorRelief(m), lv = levels(m), limbs = canopyLimbCells(m, canopyLayerLevels(m)), X = roofDeckIndex(m), dk = (i: number) => X.decks.find((d: any) => d.canopy && d.cells.includes(i));
+    for (const [i, c] of limbs) for (const d of [c.a, c.b]) { if (!d) continue; const j = (Math.floor(i / W) + d[1]) * W + i % W + d[0]; if (!lv.has(j)) continue;
+      const bx = i % W + .5 + d[0] * .5, by = Math.floor(i / W) + .5 + d[1] * .5, e = 1e-3, za = outdoorRoofZ(dk(i), bx - d[0] * e, by - d[1] * e, R), zb = outdoorRoofZ(dk(j), bx + d[0] * e, by + d[1] * e, R);
+      assert.ok(Math.abs(za - zb) < .02, `the walk meets itself across (${bx},${by}): ${za.toFixed(3)} / ${zb.toFixed(3)}`);
+      if (lv.get(j) !== lv.get(i)) { steps++; assert.ok(za <= Math.max(lv.get(i)!, lv.get(j)!) * K + 1e-6 && za >= Math.min(lv.get(i)!, lv.get(j)!) * K - 1e-6, 'a ramp between the two levels, no box step'); } } }
+  assert.ok(steps >= 20, `${steps} one-level steps ramped`);
+});
+
 // the standard view: limbs drawn as bark; the layer over her drawn faint while she stands on the climb beneath it, never on the layer
 function ctx2d(log: any) { return new Proxy({ canvas: null as any, globalAlpha: 1, measureText: () => ({ width: 10 }), getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }), createRadialGradient: () => ({ addColorStop() {} }), createLinearGradient: () => ({ addColorStop() {} }), createPattern: () => ({}) },
-  { get: (o: any, k: any) => k in o ? o[k] : () => {}, set: (o: any, k: any, v: any) => { o[k] = v; if (k === 'fillStyle') log.fill.push(v); if (k === 'globalAlpha') log.alpha.push(v); return true; } }); }
+  { get: (o: any, k: any) => k in o ? o[k] : () => {}, set: (o: any, k: any, v: any) => { o[k] = v; if (k === 'fillStyle' || k === 'strokeStyle') log.fill.push(v); if (k === 'globalAlpha') log.alpha.push(v); return true; } }); }
 test('the standard view: limbs as bark with a worn way; the layer over her faint while she climbs beneath it', () => {
   const { seed, x, y, m } = trees().find((q: any) => { const lv = levels(q.m); return [...lv.keys()].some((k) => q.m.tiles[k].canopy && q.m.tiles[k].kind !== 'canopyTrunk' && q.m.tiles[k].elev > 2); })!;
   const lv = levels(m), i = [...lv.keys()].find((k) => m.tiles[k].canopy && m.tiles[k].kind !== 'canopyTrunk' && m.tiles[k].elev > 2)!;
   const frame = (setup: (g: any) => void) => { const g = loadAt(seed, x, y), log: any = { fill: [], alpha: [] }, screen = ctx2d(log); screen.canvas = { width: 390, height: 844 }; g.save.overworldCloseView = false; g.save.closeView = false; setup(g); drive(g).go(0, 0, 2); let T = 90000; for (let k = 0; k < 2; k++) { render(screen, g, 390, 844, T); T += 33; } return log; };
   const below = frame((g) => { g.player.x = i % W; g.player.y = Math.floor(i / W) - .25; g.setRoofDeck(null); });
-  assert.ok(below.fill.some((f: string) => CANOPY_LAYER_DRAW.limb.includes(f)), 'limbs drawn as bark'); assert.ok(below.fill.includes(CANOPY_LAYER_DRAW.worn), 'a worn way along them'); assert.ok(below.alpha.includes(CANOPY_LAYER_DRAW.above), 'the layer over her drawn faint');
+  assert.ok(below.fill.some((f: string) => CANOPY_LAYER_DRAW.limb.includes(f)), 'limbs drawn as bands of bark'); assert.ok(below.fill.includes(CANOPY_LAYER_DRAW.worn) && below.fill.includes(CANOPY_LAYER_DRAW.limbEdge), 'with an edge and a worn way along them'); assert.ok(below.alpha.includes(CANOPY_LAYER_DRAW.above), 'the layer over her drawn faint');
   const c = crownCells(m)[0], dk = roofDeckIndex(m).decks.find((q: any) => q.cells.includes(c));
   const on = frame((g) => { g.player.x = c % W; g.player.y = Math.floor(c / W) - .25; g.setRoofDeck(roofDeckIndex(g.map).byId.get(dk.id)); }); assert.ok(!on.alpha.includes(CANOPY_LAYER_DRAW.above), 'never faint while she is up on it');
 });
