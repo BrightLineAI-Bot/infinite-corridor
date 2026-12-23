@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { Game } from "../src/game.ts";
 import { freshSave, migrateSave } from "../src/types.ts";
 import { serializeSave, deserializeSave } from "../src/save-codec.ts";
-import { RELIC_LEADS, RELIC_HUNTER, RELIC_WORDS, findRecord, annexHome, setFocus, ensureRelicHunt } from "../src/relic-hunter.ts";
+import { RELIC_LEADS, RELIC_HUNTER, RELIC_WORDS, findRecord, annexHome, setFocus, ensureRelicHunt, wayWords } from "../src/relic-hunter.ts";
 import { regionRecord, rehomeFind, rehomePass, homeSite, landReach, landHas, regionSiteNext } from "../src/region-leads.ts";
 import { relicRuntime, relicPickList, pickRelicHunt, pentTickAll } from "../src/relic-hunter-run.ts";
 import { annexSite } from "../src/treasure-annex.ts";
@@ -86,7 +86,7 @@ test("the land preference: within the same ring (never farther), records placed 
     assert.equal(cheb(a, { rx: ox, ry: oy }), cheb(c, { rx: ox, ry: oy }), "the same ring: as far as before");
   }
   // a new move records the flag; with a boat it is the old choice exactly
-  const mk = (boat) => { const s: any = journey("ALPHA-1").save; if (boat) s.boat = { ...(s.boat || {}), owned: true }; let n = 0; while (hashSeed(`${s.seed}:${H.key}:annex:bendersGourd:${n}`) % 1000 < H.annexShare * 1000 || hashSeed(`${s.seed}:${H.key}:band:bendersGourd:-1:${n}`) % 1000 < H.farShare * 1000) n++; s.relicHunt.rehome.n = n; return s; };
+  const mk = (boat) => { const s: any = journey("ALPHA-1").save; s.relicHunt.rehome.v = 1; /* (2026-12-22) the open-ground rule, as before relics went into dungeons */ if (boat) s.boat = { ...(s.boat || {}), owned: true }; let n = 0; while (hashSeed(`${s.seed}:${H.key}:annex:bendersGourd:${n}`) % 1000 < H.annexShare * 1000 || hashSeed(`${s.seed}:${H.key}:band:bendersGourd:-1:${n}`) % 1000 < H.farShare * 1000) n++; s.relicHunt.rehome.n = n; return s; };
   const s1 = mk(false), s2 = mk(true), old = homeSite(s2, "bendersGourd", -1, -150, 80, 0); assert.ok(rehomeFind(s1, "bendersGourd", -1, -150, 80)?.moved); assert.ok(rehomeFind(s2, "bendersGourd", -1, -150, 80)?.moved);
   const q1 = findRecord(s1, "bendersGourd", -1), q2 = findRecord(s2, "bendersGourd", -1);
   assert.equal(q1.home.land, 1); assert.equal(q2.home.land, undefined); assert.equal(cheb(q1, { rx: -150, ry: 80 }), cheb(q2, { rx: -150, ry: 80 }));
@@ -103,7 +103,7 @@ test("the land preference: within the same ring (never farther), records placed 
 test("lead distance from section 200 is no worse with the land preference (three seeds, re-homed finds and skins)", () => {
   for (const seed of ["ALPHA-1", "BRAVO-22", "CEDAR-333"]) {
     const dist = (boat) => { const s: any = journey(seed).save; if (boat) s.boat = { ...(s.boat || {}), owned: true };
-      const out = []; for (const field of ["driversWhip", "nunchaku", "bendersGourd", "moonbeam", "greatbow", "plagueMines"]) { const m = rehomeFind(s, field, -1, 200, 0); if (m?.moved) out.push(cheb(m.q, { rx: 200, ry: 0 })); } return out; };
+      s.relicHunt.rehome.v = 1; const out = []; for (const field of ["driversWhip", "nunchaku", "bendersGourd", "moonbeam", "greatbow", "plagueMines"]) { const m = rehomeFind(s, field, -1, 200, 0); if (m?.moved) out.push(cheb(m.q, { rx: 200, ry: 0 })); } return out; };
     const before = dist(true), after = dist(false); assert.deepEqual(after, before, `${seed}: the same distances`);
     assert.ok(Math.max(...after) <= H.reach);
   }
@@ -114,8 +114,10 @@ test("a pair lead that follows its re-homed partner tells the new way and distan
   Object.assign(inj, { rx: 230, ry: 10, state: "waiting" }); delete inj.x; delete inj.y;
   recordRumour(save, { id: PAIR_LEADS.injector.id, kind: PAIR_LEADS.kind, field: "injector", text: PAIR_LEADS.injector.line("west", 180), rx: 20, ry: 0, name: PAIR_LEADS.injector.name }, "trephining-blade");
   g.loadArea("overworld");
-  const r = liveRumours(save).find((q) => q.id === PAIR_LEADS.injector.id); assert.deepEqual([r.rx, r.ry], [230, 10]);
-  assert.equal(r.text, PAIR_LEADS.injector.line("east", 30));
+  // (2026-12-22) the cart, never laid on open ground, is moved into the crossing nearest (230, 10) on that load (relics in dungeons)
+  const now = findRecord(save, "injectorCart", -1); assert.ok(Math.max(Math.abs(now.rx - 230), Math.abs(now.ry - 10)) <= RELIC_LEADS.dungeon.near);
+  const r = liveRumours(save).find((q) => q.id === PAIR_LEADS.injector.id); assert.deepEqual([r.rx, r.ry], [now.rx, now.ry]);
+  assert.equal(r.text, PAIR_LEADS.injector.line(wayWords(now.rx - g.rx, now.ry - g.ry), Math.max(Math.abs(now.rx - g.rx), Math.abs(now.ry - g.ry))));
 });
 
 // A Pentagon near section 200 on CEDAR-333 (centre 200, 32: tests/relic-more.test.ts search), one of its sections explored.

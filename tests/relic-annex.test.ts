@@ -91,7 +91,7 @@ test("the fallback: a crossing that cannot hold an annex passes the relic on rou
 
 test("the spider's route: the crossing's door, the annex's threshold (or eye wall), its lamps in order, then the relic on the dais", () => {
   const { g, save, q, door } = annexed("CEDAR-333"); setFocus(save, { id: "find:driversWhip:-1", src: "find", field: "driversWhip", rx: q.rx, ry: q.ry, name: "a driver's post", cls: "relic", by: "pick" });
-  assert.ok(relicPickList(g).rows.find((r) => r.field === "driversWhip").name.includes("within a crossing"), "the picker says where it lies");
+  assert.ok(relicPickList(g).rows.find((r) => r.field === "driversWhip").name.includes("in a dungeon"), "the picker says where it lies"); // (2026-12-22) "within a crossing" before: Tim's words
   let t = run(g, 1200, 1000); const S = relicRuntime(g); assert.deepEqual([S.target.x, S.target.y], [door.x, door.y], "the door"); assert.equal(S.mode, "lead");
   const plan = enter(g, save, q, door); t = run(g, 1200, t);
   const first = plan.entry === "eye" ? plan.door : plan.threshold; assert.deepEqual([S.target.x, S.target.y], [first.x, first.y], "the threshold (or the eye wall)");

@@ -1,8 +1,8 @@
-// The combined dodge burst (Tim, 2026-12-22: "whatever tools and skills and passives give you a dodge burst, or increase it,
-// should all stack... if you really want really powerful dodge bursts... that should be super powerful"). game.ts DODGE_BURST
-// and Game.dodgeBurstPlan / fireDodgeBurst: every source gathered once a dodge into ONE burst, each source's rider kept, the
-// burst at most once each DODGE_BURST.gap s; the radius grows with the weapon's reach (Tim: "it should just be increased with...
-// the range or radius of your weapon"); the Aperture board's Ember Stride node and Thunder Step keystone build into it.
+// Dodge pops (Tim, 2026-12-22: "whatever tools and skills and passives give you a dodge burst, or increase it, should all
+// stack... that should be super powerful"; 2026-12-23: "I like the multiple pops, multiple rapid pops... one large bubble that
+// eventually explodes is not how I want it built"). game.ts DODGE_BURST, Game.dodgePopScale / fireDodgePops / tickDodgePops,
+// echoes.ts UPHEAVAL / VOID_ECHO: every source keeps its own pops, each grown by one shared stacking bonus; no global gap; the
+// pending pops are capped; the radius grows with the weapon's reach; the Aperture board's Ember Stride and Thunder Step.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -12,6 +12,7 @@ import { createCombatant, wayfarerDamage } from '../src/combat.ts';
 import { APERTURE_BOARD, buyKeystone, buyRanks, boardBonus, boardBurst, toggleKeystone, onBoardDodge, tickApertureBoard, nodeRank } from '../src/aperture-board.ts';
 import { learnRank, learnMod, chooseCap, toggleAlt, afterimageBurst, ALT_PASSIVES } from '../src/constellation.ts';
 import { EMBER_WAKE } from '../src/marginalia.ts';
+import { UPHEAVAL, VOID_ECHO, echoDamage } from '../src/echoes.ts';
 import { ELECTROSHOCK } from '../src/beast-passives.ts';
 import { dodgeCost } from '../src/game.ts';
 
@@ -36,118 +37,141 @@ function arena(cfg: any = {}, foes: number[][] = [[11, 10]]) {
   g.enemies = foes.map(([x, y], i) => Object.assign(createCombatant('rootBrute', x, y), { id: `foe-${i}`, hp: 1e7, maxHp: 1e7, damage: 0, cooldown: 99, speed: 0 }));
   return { s, g };
 }
-const plan = (cfg: any) => ({ ...arena(cfg).g.dodgeBurstPlan(0) });
+const pops = (cfg: any) => ({ ...arena(cfg).g.dodgePopScale(0) });
+// one dodge pressed through the real handler at `now` (stamina refilled)
+function dodgeAt(g: any, now: number, dir = 1) { let used = false; g.player.stamina = 999; g.update(1 / 30, { ...idle, state: { x: dir, y: 0 }, consume: (k: string) => k === 'dodge' && !used ? (used = true) : false }, now); return used; }
+const perDodge = (p: any) => p.emberPop + p.afterPop + p.thunderPop * p.thunderTargets + p.wormPop + p.riftPop;
 const LADDER = [
   {},
   { ember: true },
-  { ember: true, afterimage: true },
-  { ember: true, afterimage: true, echoes: ['landCrab'], keys: ['afterimage'] },
-  { ember: true, afterimage: true, echoes: ['landCrab', 'tremorWorm', 'voidWalker'], keys: ['afterimage', 'thunder'], ranks: { wake: 60 }, armor: ['volatile', 'chain'] },
+  { ember: true, echoes: ['tremorWorm'] },
+  { ember: true, afterimage: true, echoes: ['tremorWorm', 'landCrab'], keys: ['afterimage'] },
+  { ember: true, afterimage: true, echoes: ['tremorWorm', 'voidWalker', 'landCrab', 'stalker'], keys: ['afterimage', 'thunder'], ranks: { wake: 60 }, armor: ['volatile', 'chain'] },
 ];
 
-test('each burst source fires a burst alone, at its own numbers', () => {
-  assert.equal(plan({}).amount, 0, 'no source, no burst');
-  const ember = plan({ ember: true }), after = plan({ afterimage: true }), thunder = plan({ keys: ['thunder'] });
-  for (const [name, p] of [['Ember Wake', ember], ['Afterimage', after], ['Thunder Step', thunder]] as [string, any][]) { assert.equal(p.makers, 1, name); assert.ok(p.amount > 0 && p.radius > 0, name); }
-  assert.ok(Math.abs(ember.radius - EMBER_WAKE.radius) < 1e-9, 'Ember Wake alone: its own radius (the Salvage Blade is the reach reference)');
-  assert.ok(Math.abs(after.radius - ALT_PASSIVES.slipstream.radius) < 1e-9);
-  assert.ok(thunder.increase === APERTURE_BOARD.keystones.thunder.damage && thunder.stagger === APERTURE_BOARD.keystones.thunder.stagger);
+test('each source throws its own pop; one source alone deals exactly what it did live', () => {
+  const none = pops({}); assert.equal(perDodge(none), 0, 'no source, no pop');
+  const ember = pops({ ember: true }), after = pops({ afterimage: true }), thunder = pops({ keys: ['thunder'] }), worm = pops({ echoes: ['tremorWorm'] }), rift = pops({ echoes: ['voidWalker'] });
+  assert.ok(ember.emberPop > 0 && after.afterPop > 0 && thunder.thunderPop > 0 && worm.wormPop > 0 && rift.riftPop > 0);
+  for (const p of [ember, after, worm, rift]) assert.equal(p.popSources, 1);
+  const { g } = arena({ ember: true }); assert.equal(ember.emberPop, g.dodgeBurst(0, 0, EMBER_WAKE.radius, EMBER_WAKE.base + EMBER_WAKE.perLevel * 30, 0), 'Ember Wake alone: the release 481 burst');
+  assert.ok(Math.abs(ember.emberRadius - EMBER_WAKE.radius) < 1e-9, 'its own radius (the Salvage Blade is the reach reference)');
+  assert.equal(worm.wormPop, Math.round(echoDamage(arena().s) * UPHEAVAL.damage), 'Worm\'s Upheaval alone: its live puddle');
+  assert.ok(Math.abs(worm.wormRadius - UPHEAVAL.radius) < 1e-9 && Math.abs(rift.riftRadius - VOID_ECHO.radius) < 1e-9);
   assert.equal(afterimageBurst(freshSave()), null, 'Afterimage needs Quickening and its Slipstream alt');
-  // Ember Wake alone deals exactly what the release 481 single burst dealt
-  const { g } = arena({ ember: true }), single = g.dodgeBurst(0, 0, EMBER_WAKE.radius, EMBER_WAKE.base + EMBER_WAKE.perLevel * 30, 0);
-  assert.equal(g.dodgeBurstPlan(0).amount, single, 'one source: the same burst as before');
 });
 
-test('each booster makes a burst stronger or wider; nothing alone', () => {
-  const base = plan({ ember: true });
+test('two sources on one dodge: two separate pops, never one merged burst', () => {
+  const { g } = arena({ ember: true, afterimage: true }), e = g.enemies[0], hp = e.hp, P = { ...g.dodgePopScale(1000) };
+  g.glyphVisuals = []; assert.ok(dodgeAt(g, 1000));
+  assert.equal(g.glyphVisuals.filter((v: any) => v.kind === 'burst').length, 2, 'Ember Wake\'s pop and Afterimage\'s pop');
+  assert.equal(hp - e.hp, wayfarerDamage(P.emberPop) + wayfarerDamage(P.afterPop), 'struck by each, each with the shared bonus');
+  assert.ok(P.emberPop < perDodge(P), 'no pop carries the other\'s damage');
+});
+
+test('rapid dodges lay rapid pops under different foes, each popping on its own', () => {
+  const { s, g } = arena({ echoes: ['tremorWorm'] }, [[12, 10], [10, 12], [8, 10]]);
+  for (let k = 0; k < 3; k++) assert.ok(dodgeAt(g, 1000 + k * 100, k % 2 ? 1 : -1));
+  const laid = (g.echoPatches || []).filter((q: any) => q.upheaval);
+  assert.equal(laid.length, 3, 'one puddle a dodge'); assert.equal(new Set(laid.map((q: any) => q.foe)).size, 3, 'under three different foes');
+  const want = g.dodgePopScale(1000).wormPop; assert.ok(laid.every((q: any) => q.detonate === want), 'each its own pop, with the shared bonus');
+  for (let t = 1300; t <= 2400; t += 33) { g.player.stamina = 999; g.update(1 / 30, idle, t); }
+  assert.ok(g.enemies.every((e: any) => e.hp < 1e7), 'every foe popped'); assert.equal((g.echoPatches || []).filter((q: any) => q.upheaval).length, 0);
+  assert.ok(s.echoes.equipped.includes('tremorWorm'));
+});
+
+test('every booster grows every pop; nothing alone', () => {
+  const base = pops({ ember: true, echoes: ['tremorWorm'] });
   const boosted: [string, any][] = [
-    ['Electroshock', { echoes: ['landCrab'] }], ['a dodge Echo', { echoes: ['tremorWorm'] }], ['Lingering Self', { keys: ['afterimage'] }],
-    ['Ember Stride', { ranks: { wake: 10 } }], ['Volatile armor', { armor: ['volatile'] }], ['a long weapon', { primary: 'primary-cinder-pike' }],
+    ['Electroshock', { echoes: ['tremorWorm', 'landCrab'] }], ['a dodge Echo', { echoes: ['tremorWorm', 'thunderhorn'] }], ['Lingering Self', { echoes: ['tremorWorm'], keys: ['afterimage'] }],
+    ['Ember Stride', { echoes: ['tremorWorm'], ranks: { wake: 10 } }], ['Thunder Step', { echoes: ['tremorWorm'], keys: ['thunder'] }], ['another pop source', { echoes: ['tremorWorm'], afterimage: true }],
   ];
   for (const [name, extra] of boosted) {
-    const p = plan({ ember: true, ...extra });
-    assert.ok(p.amount > base.amount || p.radius > base.radius, `${name}: ${base.amount}/${base.radius} -> ${p.amount}/${p.radius}`);
-    assert.equal(plan(extra).amount, 0, `${name} alone throws no burst`);
+    const p = pops({ ember: true, ...extra });
+    assert.ok(p.emberPop > base.emberPop && p.wormPop > base.wormPop, `${name}: ${base.emberPop}/${base.wormPop} -> ${p.emberPop}/${p.wormPop}`);
   }
-  assert.ok(Math.abs(plan({ ember: true, echoes: ['landCrab'] }).increase - ELECTROSHOCK.burst) < 1e-9);
-  assert.ok(Math.abs(plan({ ember: true, ranks: { wake: 10 } }).increase - 10 * APERTURE_BOARD.nodes.wake.per) < 1e-9, 'Ember Stride: per a rank');
-  // the weapon's reach only ever widens: Iron Fists are shorter than the Salvage Blade and keep its radius
-  assert.ok(Math.abs(plan({ ember: true, primary: 'primary-iron-fists' }).radius - base.radius) < 1e-9);
+  for (const extra of [{ echoes: ['landCrab'] }, { echoes: ['stalker'] }, { ranks: { wake: 10 } }, { keys: ['afterimage'] }]) assert.equal(perDodge(pops(extra)), 0, 'a booster alone pops nothing');
+  assert.ok(Math.abs(pops({ ember: true, echoes: ['landCrab'] }).increase - ELECTROSHOCK.burst) < 1e-9);
+  assert.ok(Math.abs(pops({ ember: true, ranks: { wake: 10 } }).increase - 10 * APERTURE_BOARD.nodes.wake.per) < 1e-9, 'Ember Stride: per a rank');
+  // the weapon's reach widens every pop, and only ever widens
+  assert.ok(pops({ ember: true, echoes: ['tremorWorm'], primary: 'primary-cinder-pike' }).wormRadius > base.wormRadius);
+  assert.ok(Math.abs(pops({ ember: true, primary: 'primary-iron-fists' }).emberRadius - pops({ ember: true }).emberRadius) < 1e-9);
 });
 
-test('stacking grows monotonically: 0, 1, 2, 4 and every source; the radius never past its cap', () => {
-  const ps = LADDER.map(plan);
-  for (let i = 1; i < ps.length; i++) { assert.ok(ps[i].amount > ps[i - 1].amount, `step ${i}: ${ps[i - 1].amount} -> ${ps[i].amount}`); assert.ok(ps[i].radius >= ps[i - 1].radius - 1e-9, `radius ${i}`); }
-  assert.ok(ps[2].amount > ps[1].amount * 1.5, 'a second source is clearly stronger');
-  assert.ok(ps[4].amount > ps[1].amount * 5, `a full build is much stronger: ${ps[1].amount} -> ${ps[4].amount}`);
-  for (const p of ps) assert.ok(p.radius <= DODGE_BURST.maxRadius + 1e-9 && Number.isFinite(p.amount));
+test('stacking grows monotonically: 0, 1, 2, 4 and every source; every radius under its cap', () => {
+  const ps = LADDER.map(pops);
+  for (let i = 1; i < ps.length; i++) assert.ok(perDodge(ps[i]) > perDodge(ps[i - 1]), `step ${i}: ${perDodge(ps[i - 1])} -> ${perDodge(ps[i])}`);
+  for (let i = 2; i < ps.length; i++) assert.ok(ps[i].emberPop >= ps[i - 1].emberPop, 'each pop only grows');
+  assert.ok(ps[4].emberPop > ps[1].emberPop * 3, `a full build's pops are much stronger: ${ps[1].emberPop} -> ${ps[4].emberPop}`);
+  for (const p of ps) for (const r of [p.emberRadius, p.afterRadius, p.thunderRadius, p.wormRadius, p.riftRadius]) assert.ok(r <= DODGE_BURST.maxRadius + 1e-9);
 });
 
-test('one combined burst a dodge, where it began, for the plan\'s damage', () => {
-  const { g } = arena({ afterimage: true, keys: ['thunder'] }), e = g.enemies[0], hp = e.hp, want = g.dodgeBurstPlan(1000).amount;
-  g.glyphVisuals = []; let pressed = false;
-  g.update(1 / 30, { ...idle, consume: (k: string) => k === 'dodge' && !pressed ? (pressed = true) : false }, 1000);
-  assert.ok(pressed);
-  assert.equal(g.glyphVisuals.filter((v: any) => v.kind === 'burst').length, 1, 'two makers, one burst');
-  assert.equal(hp - e.hp, wayfarerDamage(want), 'struck once, for the combined amount');
+test('no global gap: dodges a frame apart both pop', () => {
+  const { g } = arena({ ember: true }), e = g.enemies[0], hp = e.hp, one = wayfarerDamage(g.dodgePopScale(0).emberPop);
+  assert.equal(g.fireDodgePops(1000), 1); assert.equal(g.fireDodgePops(1001), 1); assert.equal(hp - e.hp, one * 2);
+  assert.equal(DODGE_BURST.gap, undefined, 'no gap in the table');
 });
 
-test('riders: Ember Wake burns, Thunder Step staggers (not a boss), Chain erupts again, Electroshock lays its trail, Lingering Self adds the burst', () => {
-  const ember = arena({ ember: true }); ember.g.fireDodgeBurst(0); assert.ok(ember.g.enemies[0].glyphBurn?.dps > 0, 'embers');
-  const t = arena({ keys: ['thunder'] }, [[11, 10], [10, 11]]); t.g.enemies[1].boss = true; t.g.fireDodgeBurst(0);
-  assert.ok(t.g.enemies[0].hitStun >= APERTURE_BOARD.keystones.thunder.stagger, 'staggered'); assert.ok(!(t.g.enemies[1].hitStun >= APERTURE_BOARD.keystones.thunder.stagger), 'a boss is not');
-  const c = arena({ ember: true, armor: ['chain'] }, [[11, 10], [12.4, 10]]); c.g.fireDodgeBurst(0); assert.ok(c.g.enemies[1].hp < 1e7, 'the chain reaches past the first burst');
-  const e = arena({ ember: true, echoes: ['landCrab'] }); let pressed = false;
-  e.g.update(1 / 30, { ...idle, consume: (k: string) => k === 'dodge' && !pressed ? (pressed = true) : false }, 1000);
-  assert.ok(e.g.beastPass?.patches.some((q: any) => q.on), 'the discharge trail');
-  // Lingering Self: the afterimage's strike adds its wave share of the dodge's burst
-  const strike = (cfg: any) => { const { g } = arena(cfg, [[10.5, 10]]), e0 = g.enemies[0]; g.fireDodgeBurst(1000); onBoardDodge(g, 1000); const hp = e0.hp; g.player.x = 20; tickApertureBoard(g, 1000 + APERTURE_BOARD.keystones.afterimage.delay * 1000); return hp - e0.hp; };
-  assert.ok(strike({ keys: ['afterimage', 'thunder'] }) > strike({ keys: ['afterimage'] }), 'the afterimage carries the burst');
+test('Thunder Step: marks different foes, pops after its delay, staggers (not a boss); its pool is capped', () => {
+  const K = APERTURE_BOARD.keystones.thunder, { g } = arena({ keys: ['thunder'] }, [[12, 10], [10, 12], [8, 10]]); g.enemies[1].boss = true;
+  assert.equal(g.fireDodgePops(1000), K.targets);
+  const marked = g._thunderPops.filter((q: any) => q.on); assert.equal(new Set(marked.map((q: any) => q.foe)).size, K.targets, 'different foes');
+  g.tickDodgePops(1000 + K.delay * 500); assert.ok(g.enemies.every((e: any) => e.hp === 1e7), 'not yet');
+  g.tickDodgePops(1000 + (K.delay + K.step * K.targets) * 1000); const hit = g.enemies.filter((e: any) => e.hp < 1e7);
+  assert.equal(hit.length, K.targets, 'each mark popped'); for (const e of hit) if (!e.boss) assert.ok(e.hitStun >= K.stagger, 'staggered'); else assert.ok(!(e.hitStun >= K.stagger), 'a boss is not');
+  // a crowd and a storm of dodges: never past the pool
+  const many = arena({ keys: ['thunder'] }, Array.from({ length: 30 }, (_, i) => [8 + (i % 6), 8 + Math.floor(i / 6)]));
+  for (let k = 0; k < 40; k++) many.g.fireDodgePops(1000 + k);
+  assert.equal(many.g._thunderPops.length, DODGE_BURST.thunderPool); assert.ok(many.g._thunderPops.filter((q: any) => q.on).length <= DODGE_BURST.thunderPool);
 });
 
-test('at most one burst each DODGE_BURST.gap seconds', () => {
-  const { g } = arena({ ember: true });
-  assert.ok(g.fireDodgeBurst(1000) > 0); assert.equal(g.fireDodgeBurst(1000 + DODGE_BURST.gap * 500), 0, 'too soon');
-  assert.ok(g.fireDodgeBurst(1000 + DODGE_BURST.gap * 1000) > 0, 'again after the gap');
+test('pops that kill fire the on-death passives as any blow', () => {
+  const { s, g } = arena({ ember: true, echoes: ['crimsonTyrant'] }, [[11.5, 10], [13.5, 10]]);
+  g.enemies[0].hp = 1; g.fireDodgePops(1000);
+  assert.ok(g.enemies[0].dead, 'the pop killed it'); assert.ok(g.enemies[1].hp < 1e7, 'Tyrant\'s Heart burst from the kill reached the foe beyond the pop');
+  assert.ok(s.echoes.equipped.includes('crimsonTyrant'));
 });
 
-test('60 s of dodging every frame with every source: bounded, no NaN', () => {
-  const { s, g } = arena(LADDER[4], [[11, 10], [11, 11], [9, 10], [10, 9], [12, 12], [8, 8]]);
-  let bursts = 0, peakFx = 0, peakPatch = 0; const dt = 1 / 30;
+test('Lingering Self: its afterimage strike grows with the shared bonus', () => {
+  const strike = (cfg: any) => { const { g } = arena(cfg, [[10.5, 10]]), e0 = g.enemies[0]; onBoardDodge(g, 1000); const hp = e0.hp; g.player.x = 20; tickApertureBoard(g, 1000 + APERTURE_BOARD.keystones.afterimage.delay * 1000); return hp - e0.hp; };
+  assert.ok(strike({ keys: ['afterimage', 'thunder'] }) > strike({ keys: ['afterimage'] }));
+});
+
+test('60 s of dodging every frame with every source: bounded, no NaN, no growth', () => {
+  const { s, g } = arena(LADDER[4], [[11, 10], [11, 11], [9, 10], [10, 9], [12, 12], [8, 8], [13, 10], [10, 13]]);
+  let peakFx = 0, peakPatch = 0, late = 0; const dt = 1 / 30;
   for (let f = 0; f < 60 * 30; f++) {
-    const now = 1000 + f * dt * 1000; g.player.stamina = 999; g.player.hp = s.maxHp; s.magicSkills.active = { id: 'quickening', rank: 5, remaining: 60 };
-    const was = g._dodgeBurstAt; let used = false;
-    g.update(dt, { state: { x: f % 2 ? 1 : -1, y: 0 }, consume: (k: string) => k === 'dodge' && !used ? (used = true) : false, held: () => false, reset() {} }, now);
-    if (g._dodgeBurstAt !== was) bursts++;
+    const now = 1000 + f * dt * 1000; g.player.hp = s.maxHp; s.magicSkills.active = { id: 'quickening', rank: 5, remaining: 60 };
+    dodgeAt(g, now, f % 2 ? 1 : -1);
     for (const e of g.enemies) { if (e.dead) { e.dead = false; e.hp = 1e7; } assert.ok(Number.isFinite(e.hp), 'no NaN'); }
     g.player.x = 10; g.player.y = 10;
-    peakFx = Math.max(peakFx, (g.glyphVisuals || []).length); peakPatch = Math.max(peakPatch, (g.echoPatches || []).length);
+    const fx = (g.glyphVisuals || []).length, pa = (g.echoPatches || []).length; peakFx = Math.max(peakFx, fx); peakPatch = Math.max(peakPatch, pa); if (f === 30 * 30) late = pa;
   }
-  assert.ok(bursts > 0 && bursts <= Math.ceil(60 / DODGE_BURST.gap) + 1, `bursts ${bursts}`);
-  assert.ok(peakFx < 400, `visuals ${peakFx}`); assert.ok(peakPatch < 400, `patches ${peakPatch}`);
-  assert.ok((g.beastPass?.patches.length || 0) <= ELECTROSHOCK.max);
+  assert.ok(peakFx < 600, `visuals ${peakFx}`); assert.ok(peakPatch < 400, `patches ${peakPatch}`);
+  assert.ok((g.echoPatches || []).length <= late + UPHEAVAL.max, 'no growth over the second half');
+  assert.ok((g.echoPatches || []).filter((q: any) => q.upheaval).length <= UPHEAVAL.max, 'the puddle cap holds');
+  assert.equal(g._thunderPops.length, DODGE_BURST.thunderPool); assert.ok((g.beastPass?.patches.length || 0) <= ELECTROSHOCK.max);
 });
 
-test('the Aperture board: Ember Stride, Thunder Step and its price; off means nothing', () => {
+test('the Aperture board: Ember Stride, Thunder Step and its price; off means nothing; saves round-trip', () => {
   const { s } = arena({ keys: ['thunder'], ranks: { wake: 5 } });
   assert.equal(nodeRank(s, 'wake'), 5);
   const kb = boardBurst(s); assert.ok(Math.abs(kb.damage - (5 * APERTURE_BOARD.nodes.wake.per + APERTURE_BOARD.keystones.thunder.damage)) < 1e-9);
   const bb = boardBonus(s); assert.equal(bb.attackDamage, APERTURE_BOARD.keystones.thunder.attackDamage); assert.equal(bb.dodgeCost, APERTURE_BOARD.keystones.thunder.dodgeCost);
   const plain = arena().s; assert.ok(dodgeCost(s) > dodgeCost(plain), 'dodges cost more');
-  toggleKeystone(s, 'thunder'); const off = boardBurst(s); assert.equal(off.base, 0); assert.equal(boardBonus(s).attackDamage, 0, 'off: no price');
-  assert.ok(APERTURE_BOARD.keystones.thunder.text && APERTURE_BOARD.keystones.thunder.trade);
-  // saves: additive; a round trip keeps the node and the keystone, and the same burst
+  toggleKeystone(s, 'thunder'); assert.equal(boardBurst(s).base, 0); assert.equal(boardBonus(s).attackDamage, 0, 'off: no price');
   const a = arena({ ember: true, keys: ['thunder'], ranks: { wake: 7 } }), m: any = migrateSave(JSON.parse(JSON.stringify(a.s)));
   assert.equal(m.apertureBoard.ranks.wake, 7); assert.equal(m.apertureBoard.keystones.thunder, true);
   const g2: any = new Game(m, 0); g2.area = 'dungeon'; Object.assign(g2.player, { x: 10, y: 10 }); m.session.marginRun = { dungeon: g2.areaId(), perks: ['emberWake'], secondWind: false, offer: null };
-  assert.equal(g2.dodgeBurstPlan(0).amount, a.g.dodgeBurstPlan(0).amount, 'exact resume: the same burst');
+  assert.deepEqual({ ...g2.dodgePopScale(0) }, { ...a.g.dodgePopScale(0) }, 'exact resume: the same pops');
 });
 
-test('wired: one burst call on a dodge, the Arcanum readout, the tables', () => {
-  const game = read('../src/game.ts'), cons = read('../src/constellation.ts');
-  assert.equal((game.match(/this\.fireDodgeBurst\(now\)/g) || []).length, 1, 'one call, in the dodge handler');
-  assert.doesNotMatch(game, /runHas\(this\.save, this\.areaId\(\), "emberWake"\)\) this\.dodgeBurst/, 'Ember Wake no longer throws its own');
-  assert.doesNotMatch(cons, /game\.dodgeBurst\(/, 'nor Afterimage');
-  assert.match(read('../src/menu-arcanum.ts'), /'Dodge burst'/);
-  assert.ok(Object.isFrozen(DODGE_BURST) && DODGE_BURST.gap > 0 && DODGE_BURST.maxRadius > 0);
+test('wired: one pop call on a dodge, the tick, the Arcanum readout, the tables', () => {
+  const game = read('../src/game.ts'), cons = read('../src/constellation.ts'), echoes = read('../src/echoes.ts');
+  assert.equal((game.match(/this\.fireDodgePops\(now\)/g) || []).length, 1, 'one call, in the dodge handler');
+  assert.equal((game.match(/this\.tickDodgePops\(now\)/g) || []).length, 1);
+  assert.doesNotMatch(game, /runHas\(this\.save, this\.areaId\(\), "emberWake"\)\) this\.dodgeBurst/); assert.doesNotMatch(cons, /game\.dodgeBurst\(/);
+  assert.match(echoes, /dodgePopScale\?\.\(now\)/);
+  assert.match(read('../src/menu-arcanum.ts'), /'Dodge pops'/);
+  assert.ok(Object.isFrozen(DODGE_BURST) && DODGE_BURST.thunderPool > 0 && DODGE_BURST.maxRadius > 0 && UPHEAVAL.max > 0);
 });
