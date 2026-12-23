@@ -23,7 +23,7 @@ const FIELDS = ["driversWhip", "plagueMines", "greatbow", "nunchaku", "bendersGo
 const cheb = (a, b, x, y) => Math.max(Math.abs(a - x), Math.abs(b - y));
 function farGame(seed, v = RELIC_LEADS.rehome.v) {
   let save: any = freshSave(); save.seed = seed; save = migrateSave(save) || save; save.seed = seed;
-  save.explored = {}; for (let x = 0; x <= 200; x++) save.explored[`${x},0`] = true; Object.assign(save.relicHunt.spider, { owned: true, out: true }); save.level = 30;
+  save.explored = {}; for (let x = 0; x <= 200; x++) save.explored[`${x},0`] = true; Object.assign(save.relicHunt.spider, { owned: true, out: true, xp: 900, level: 6 }); // the exact route is level 6 (release 1385) save.level = 30;
   regionRecord(save).welcome = "done"; save.relicHunt.leads.at = Object.keys(save.explored).length;
   const g: any = new Game(save, 0); g.paused = false; save.session.paused = false; g.questNotices = []; g.rx = 200; g.ry = 0; g.loadArea("overworld");
   save.relicHunt.rehome.v = v; return { g, save };
