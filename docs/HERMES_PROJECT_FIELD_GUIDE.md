@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — the top of a giant tree: crown dressing, a steady climb, the broad tree
+## Release 1387 — the top of a giant tree: crown dressing, a steady climb, the broad tree
 
 Tim (2026-12-23, Close View, on the crown of his rite's tree at -22,2, r1382): "the top of the tree just looks like a pillar sticking out of the ground... no tree motifs, no expansive platform, no jungle canopy"; "the branches are very stick-like, hard to navigate... nothing about climbing this tree is stable"; "the blocky shape is pretty much required". Measured headlessly on his tree (version 14 spire, 3 × 3 crown at 34 levels, four hops of one gap tile and +1 level, every limb one tile wide): his long jump carried him across the one-tile first limb and down the far side, so a drifting thumb never got on the tree; Close View drew the limbs twisted (a tile 4 levels from corner to corner beside the crown) with the feet popping up to 1.82 tiles in a frame (onto the crown, two levels' height for a one-level step).
 
