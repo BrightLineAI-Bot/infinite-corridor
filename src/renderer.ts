@@ -1567,7 +1567,9 @@ function drawLeafGlider(ctx, p, s, now) {
   ctx.restore();
 }
 export const CANOPY_LOOK = { leaf: ["#2c6326", "#3f8a35", "#1f4a1a", "#4f9a3f"], bark: ["#6b4a2c", "#3e2916"], rise: 30, boughEvery: 3.2, vines: 5 };
-function drawCanopyDressing(ctx, c, s, now, tiles = null, mw = 32, box = null) {
+// The level the HUD names: held air (Aerial Step), the canopy layer stood on (CANOPY_LAYER: not the ground under it), else the ground.
+export function hudLevelOf(g, mw) { return g.aerialHeld?.() ? Math.floor(g.fall.z + 1e-6) : g.onCanopyLayer?.() ? g.standingDeck().level : elevationAt(g.map, mw, g.player.x, g.player.y); }
+function drawCanopyDressing(ctx, c, s, now, tiles = null, mw = 32, box = null, layer = false) { // layer: the tree has a canopy layer (CANOPY_LAYER_DRAW): it is the crown up there, so no trunk rising over it and no leaf crown far above
   const look = c.look != null ? TREES.looks[c.look] : null, C0 = look ? { ...CANOPY_LOOK, bark: look.bark, leaf: look.leaf, rise: c.low ? 0 : CANOPY_LOOK.rise } : CANOPY_LOOK, C = SEASON && SEASONS.canopy[SEASON] ? { ...C0, leaf: SEASONS.canopy[SEASON] } : C0 /* release 679 */, x0 = c.x0 * s, w = c.size * s, cx = x0 + w / 2, topY = c.y0 * s - discLift(c.top) * CANOPY_LIFT * s, sway = Math.sin(now / 1700) * s * .05, end = topY - C.rise * s;
   ctx.save();
   if (c.boughs) drawTreeBoughs(ctx, c, C, s, sway, tiles, mw, box); // release 645: the decorative boughs down the trunk (twigs now, kept off the platforms)
@@ -1575,6 +1577,7 @@ function drawCanopyDressing(ctx, c, s, now, tiles = null, mw = 32, box = null) {
     for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2, r = w * .62; ctx.fillStyle = C.leaf[k % C.leaf.length]; ctx.beginPath(); ctx.arc(cx + Math.cos(a) * r + sway, topY + s * .5 + Math.sin(a) * r * .6 + (Math.sin(a) < 0 ? 0 : s * .4), s * (.55 + (k % 3) * .12), 0, Math.PI * 2); ctx.fill(); }
     ctx.restore(); return;
   }
+  if (layer) { ctx.restore(); return; }
   const g = ctx.createLinearGradient(x0, 0, x0 + w, 0); g.addColorStop(0, C.bark[0]); g.addColorStop(.6, C.bark[1]); g.addColorStop(1, "#1d1209"); ctx.fillStyle = g;
   // The trunk goes on up from the crown's back edge (it stood on the crown's front half and hid it: great-tree review, 2026-11-05).
   ctx.beginPath(); ctx.moveTo(x0, topY); ctx.lineTo(x0 + w * .12, end); ctx.lineTo(x0 + w * .88, end); ctx.lineTo(x0 + w, topY); ctx.closePath(); ctx.fill();
@@ -4098,7 +4101,7 @@ export function render(ctx, g, w, h, now) {
   const cn = g.area === "overworld" && g.map?.canopy?.top ? g.map.canopy : null; // release 633: only trees built tall
   if (cn && Array.isArray(g.map.canopyDecks)) for (const [cy, row] of canopyLayerRows(g.map, mw)) draws.push({ y: cy + .98, inSky: true, fn: () => { for (const [cx, lv] of row) drawCanopyLayerCell(ctx, g.map, mw, cx, cy, lv, s); } }); // CANOPY_LAYER_DRAW: a draw a row (a dozen at most)
   if (cn) for (const tr of cn.trees || [cn]) if (Math.abs(tr.x0 + 1.5 - p.x) < w / s + 4) {
-    draws.push({ y: tr.y0 - .5, inSky: true, fn: () => { drawCanopyDressing(ctx, tr, s, now, g.map.tiles, mw, cn.box); if (!tr.low) drawCanopyAboveCrown(ctx, g.map.tiles, mw, s, tr, (q, x, y) => tile(ctx, q, x, y, s, g.map.tiles, mw)); } }); // release 645: every tree of a grove; the platforms the rising trunk would cover, painted again
+    draws.push({ y: tr.y0 - .5, inSky: true, fn: () => { drawCanopyDressing(ctx, tr, s, now, g.map.tiles, mw, cn.box, !!g.map.canopyDecks?.length); if (!tr.low) drawCanopyAboveCrown(ctx, g.map.tiles, mw, s, tr, (q, x, y) => tile(ctx, q, x, y, s, g.map.tiles, mw)); } }); // release 645: every tree of a grove; the platforms the rising trunk would cover, painted again
     const reveal = tr.low ? 1 : crownReveal(heightNow, tr.top); // the crown veil: the door tree's crown, door and rest hidden from the ground, shown as you climb
     if (reveal < 1) draws.push({ y: tr.y0 + tr.size + .6, inSky: true, fn: () => drawCrownVeil(ctx, tr, s, now, 1 - reveal, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)) });
   }
@@ -4364,7 +4367,7 @@ export function render(ctx, g, w, h, now) {
   ctx.font = "12px monospace";
   const place = g.area === "overworld" ? `SECTION ${g.rx},${g.ry}` : g.map.name.toUpperCase(),
     hasLevels = g.map?.landscape && (g.map._hasLevels ??= g.map.tiles.some((q) => (q.elev || 0) > 0)),
-    label = hasLevels ? `${place} · ${levelName(g.aerialHeld?.() ? Math.floor(g.fall.z + 1e-6) : elevationAt(g.map, mw, g.player.x, g.player.y))}` : place; // Aerial Step: the held level
+    label = hasLevels ? `${place} · ${levelName(hudLevelOf(g, mw))}` : place; // Aerial Step: the held level
   ctx.fillStyle = "#151411ee";
   // Sits just beneath Map and Pack (release 183), aligned with them, never wider than the space before the next control.
   const labelY = h - (g.labelInset ?? 122), labelX = g.labelX ?? 8,

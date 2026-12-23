@@ -155,7 +155,8 @@ export const TREES_V23 = {
 // After every generation step (game.ts loadArea): a cell over a tile something later laid there (a castle's wall, a building) is
 // struck off, with any cell no longer reached from the crown a level at a time; the decks are joined again. The same each load.
 export function mendCanopyLayer(map) {
-  const D = map?.canopyDecks, c = map?.canopy; if (!Array.isArray(D) || !D.length || !c) return false; const top = Number(c.top) || 0, x0 = c.x0, y0 = c.y0, N = c.size;
+  const D = map?.canopyDecks, c = map?.canopy; if (Array.isArray(D) && !c) { delete map.canopyDecks; return true; } // the tree itself struck off since (a castle's quarter laid over it): its layer goes with it (review of 1390)
+  if (!Array.isArray(D) || !D.length || !c) return false; const top = Number(c.top) || 0, x0 = c.x0, y0 = c.y0, N = c.size;
   const level = new Map(); for (const d of D) for (const i of d.cells || []) { const t = map.tiles[i]; if (t && !t.blocked && t.kind !== "canopyTrunk" && !t.structure && !t.buildingId) level.set(i, d.level); }
   smoothCanopyLevels(level, x0 + N / 2, y0 + N / 2); // never two levels apart side by side
   const N4 = [[1, 0], [0, 1], [-1, 0], [0, -1]], trunk = (x, y) => x >= x0 && y >= y0 && x < x0 + N && y < y0 + N, seen = new Set(), q = [];
