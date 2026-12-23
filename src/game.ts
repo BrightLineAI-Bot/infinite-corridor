@@ -313,7 +313,7 @@ import { fireSimpleShot, sunburst, clusterShell, cancelPendingToolUse, releasePe
 import { dungeonDoorId, currentDungeonDoors, currentDungeonDoorIds, dungeonDoorAreaState, setDungeonDoorWaypoint, recordDungeonDoorTraversal, WAYSTONE_WARP, waystoneOutTarget, restedWaystones, DISPLACEMENT_STRAND, CROSSING_SIGIL, safeCheckpoint, travelToCheckpoint, routeOut, returnToCheckpoint, noteWayglass, travelToWaystone, travelOutOfPentagon, unstick, returnHome, sigilBlocked, sigilWayOut, useCrossingSigil, toggleDungeonDoorWaypoint, noteInternalDoorCrossings } from "./atlas.ts"; // the Atlas's travel and waypoints (moved from here, 2026-12-05; imported last, after every module it uses)
 export { dungeonDoorId, currentDungeonDoors, currentDungeonDoorIds, dungeonDoorAreaState, setDungeonDoorWaypoint, recordDungeonDoorTraversal, WAYSTONE_WARP, waystoneOutTarget, restedWaystones, DISPLACEMENT_STRAND, CROSSING_SIGIL };
 import { rumourInstead, hatchMamaTalk, placeHatchRescue, hatchGuardsLeft, hatchGuardDown, freeHatchling, settleQuests, questGiverAt, questPlaceCleared, questDone, questSection, questWhere, questKill, questTokenAct, questSpeakTo, questSpot, questArea } from "./quest-run.ts"; // the quest run (questing split, part 1)
-import { annexRelicFor, homePass, RELIC_LEADS, deepRelicFor } from "./relic-hunter.ts"; import { skinHuntOpened, installRegionHooks } from "./region-leads.ts"; // phase 2: a re-homed relic kept as a treasure annex's prize
+import { annexRelicFor, homePass, RELIC_LEADS, deepRelicFor, installRehome } from "./relic-hunter.ts"; import { skinHuntOpened, installRegionHooks } from "./region-leads.ts"; // phase 2: a re-homed relic kept as a treasure annex's prize
 import { TREASURE_ANNEX, TURNING, EYE_WALL, turningRoll, eyeRoll, annexEligible, annexRoll, annexMisses, planTreasureAnnex, treasureAnnexArrive, treasureAnnexTick, treasureAnnexAct, treasureAnnexStrikes, treasureAnnexEyeAct } from "./treasure-annex.ts"; // treasure annexes (docs/treasure-annex-design.md)
 const remaining = (v, n) => Math.max(0, Number(v || 0) - n);
 // Release 736 (full-game review F5/F6, C12/C13): every wall-clock timer (an absolute time on the update clock, in ms) the
@@ -980,11 +980,27 @@ export function deepRelicPlan(save, id) {
   if (!save?.seed || !save.consequences?.dungeons || !save.session || !annexRecord(save.seed, id, chasmRoll(save.seed, id, starPlaceOfId(save, id)))) return null;
   const D = RELIC_LEADS.deep, key = `${save.seed}|${save.worldGeneration}|${id}|${apertureTier(save.perception?.aperture || 0)}`; if (DEEP_PROBES.has(key)) return DEEP_PROBES.get(key);
   const h = hashSeed(`${save.seed}:deep-relic:v1:${id}`), boss = (h % 1000) / 1000 < D.boss.share ? D.boss.rows[(h >>> 10) % D.boss.rows.length] : null;
-  const floors = boss ? [D.boss.floor] : ((h >>> 20) & 1 ? [...D.floors].reverse() : [...D.floors]); let out = null;
+  const floors = (h >>> 20) & 1 ? [...D.floors].reverse() : [...D.floors]; let out = null; // (2026-12-23, Tim: "floor 2 or floor 3... so that you don't know where it is") a boss's floor too
   for (const f of floors) { const annex = `${annexFloorId(id, f)}:aperture-annex`; if (deepSideProbe(save, annex)) { out = Object.freeze({ floor: f, annex, ...(boss ? { boss } : {}) }); break; } }
   if (DEEP_PROBES.size >= D.memo) DEEP_PROBES.delete(DEEP_PROBES.keys().next().value); DEEP_PROBES.set(key, out); return out;
 }
 installRegionHooks({ deep: deepRelicPlan });
+// (2026-12-23) Where the spider stands her to face a Deep Annex floor's guardian: the tile nearest its spawn that she can walk to
+// from where she comes in over open, safe tiles (annexWalkable's rules: no wall, chasm, pit or deadly ground; ANNEX_WALK's climb and
+// drop), so on a Starfield floor it never leads her onto the void toward a guardian across the rafts. One flood a map, kept on it.
+const FOOTING = new WeakMap();
+export function deepFooting(map, x, y) {
+  const T = map?.tiles, w = map?.width || 0, h = w ? Math.floor((T?.length || 0) / w) : 0; if (!T || !w) return null;
+  let seen = FOOTING.get(map);
+  if (!seen) { const e = (map.objects || []).find((o) => o?.kind === "exit") || map.entry; seen = new Uint8Array(w * h); FOOTING.set(map, seen); if (!e) return null;
+    const ok = (t) => !!t && !t.blocked && !t.chasm && !t.pit && !LETHAL_KINDS.has(t.kind), s0 = Math.floor(e.y) * w + Math.floor(e.x); if (!ok(T[s0])) return null; const q = [s0]; seen[s0] = 1;
+    while (q.length) { const i = q.pop(), cx = i % w, cy = (i - cx) / w; for (let k = 0; k < 4; k++) { const dx = k === 0 ? 1 : k === 1 ? -1 : 0, dy = k === 2 ? 1 : k === 3 ? -1 : 0, nx = cx + dx, ny = cy + dy; if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue; const j = ny * w + nx; if (seen[j] || !ok(T[j])) continue;
+      const rise = (Number(T[j].elev) || 0) - (Number(T[i].elev) || 0); if (rise > ANNEX_WALK.climb || -rise > ANNEX_WALK.drop || sideWalled(T[i], T[j], dx, dy)) continue; seen[j] = 1; q.push(j); } } }
+  const gx = Math.floor(x), gy = Math.floor(y); if (gx >= 0 && gy >= 0 && gx < w && gy < h && seen[gy * w + gx]) return { x, y };
+  let best = -1, bd = Infinity; for (let i = 0; i < seen.length; i++) if (seen[i]) { const cx = i % w, d = (cx - gx) ** 2 + ((i - cx) / w - gy) ** 2; if (d < bd) { bd = d; best = i; } }
+  return best < 0 ? null : { x: best % w, y: (best - (best % w)) / w };
+}
+installRehome({ footing: deepFooting });
 // The Pentagon's shortcut links in a chamber (pentagon.ts pentagonLinkEnds): laid in from version 6; over a Pentagon begun
 // before, laid over its floor as objects only (its tiles stay as they were), once its history records the overlay version
 // (`pentLinks`, set the first time any chamber of it loads from now on). Placed last, after every dressing of the chamber,
@@ -2029,9 +2045,9 @@ export function placeGatePursuer(e, player, map, width) {
   e.x=player.x; e.y=player.y; relocateIfStranded(e,map,width);
 }
 // Release 437: the nearest spot (tile corner, as entities stand) whose footprint is open, searching outward; null if none.
-export function nearestOpenFootprint(map, width, at, limit = 12) {
+export function nearestOpenFootprint(map, width, at, limit = 12, solidChasm = false) { // `solidChasm` (2026-12-23): a chasm tile is no footing either
   const sx = Math.round(at.x), sy = Math.round(at.y), height = Math.floor(map.tiles.length / width);
-  for (let r = 0; r <= limit; r++) { let best = null; for (let y = sy - r; y <= sy + r; y++) for (let x = sx - r; x <= sx + r; x++) { if (Math.max(Math.abs(x - sx), Math.abs(y - sy)) !== r || x < 0 || y < 0 || x >= width || y >= height || !footprintOpen(map, width, x, y, true)) continue; const d = Math.hypot(x - at.x, y - at.y); if (!best || d < best.d) best = { x, y, d }; } if (best) return { x: best.x, y: best.y }; }
+  for (let r = 0; r <= limit; r++) { let best = null; for (let y = sy - r; y <= sy + r; y++) for (let x = sx - r; x <= sx + r; x++) { if (Math.max(Math.abs(x - sx), Math.abs(y - sy)) !== r || x < 0 || y < 0 || x >= width || y >= height || !footprintOpen(map, width, x, y, true) || (solidChasm && map.tiles[y * width + x]?.chasm)) continue; const d = Math.hypot(x - at.x, y - at.y); if (!best || d < best.d) best = { x, y, d }; } if (best) return { x: best.x, y: best.y }; }
   return null;
 }
 export function relocateIfStranded(entity, map, width) {
@@ -4195,6 +4211,7 @@ export class Game {
       this.map.objects.push(
         ...overlay.objects.filter((o) => !annex || o.kind !== "apertureDoor"),
       );
+      this.relicRift(); // (2026-12-23) a Deep Annex relic's starburst asks no Aperture on this path too
     }
     const g = this.save.worldGeneration;
     return this.area === "dungeon"
@@ -4368,6 +4385,7 @@ export class Game {
     if(area==="overworld"&&!this.rx&&!this.ry)this.map.objects=hideDormantBossCue(this.map.objects,this.save); // 2026-11-19: the Refuge's world-boss cue only once something wakes it
     if(area==="overworld")this.tyrantVisit=null; // release 233: entering a section (from anywhere, or after a death) starts a fresh Tyrant visit
     if(area==="dungeon"&&!this.map.beastHotel&&!this.map.pentFinale&&!this.map.pentArena&&!this.map.tallTower&&!this.map.lidTunnel&&!this.map.eyeSewer&&!this.map.watcherArena)addBell(this.map,this.save,this.areaId());/* release 431: the Seven Bells */if(area==="dungeon"&&!this.map.beastHotel&&!this.map.pentFinale&&!this.map.pentArena&&!this.map.tallTower&&!this.map.lidTunnel&&!this.map.eyeSewer)addTornPage(this.map,this.save,this.areaId());/* release 595: the Torn Pages */if(area==="dungeon"&&!this.map.beastHotel&&!this.map.pentFinale&&!this.map.pentArena&&!this.map.tallTower&&!this.map.lidTunnel&&!this.map.eyeSewer){settleCrossingThread(this.map,this.save,this.areaId());addThreadRelic(this.map,this.save,this.areaId());}/* release 627: the threads; story version 7: a begun thread's piece made certain (thread-trails.ts) */if(area==="dungeon"&&!this.map.beastHotel&&!this.map.pentFinale&&!this.map.pentArena&&!this.map.tallTower&&!this.map.lidTunnel&&!this.map.eyeSewer)addMargin(this.map,this.save,this.areaId());/* release 455: margins */if(area==="dungeon")addPentagonInscription(this.map,this.save,this.areaId());/* the Pentagon's marks (PENTAGON_LORE) */if(area==="dungeon"&&!this.map.beastHotel&&!this.map.pentFinale&&!this.map.pentArena&&!this.map.tallTower&&!this.map.lidTunnel&&!this.map.eyeSewer)addSurveyorLink(this.map,this.save,this.areaId());/* release 505: the Surveyor's Chain */if(area==="dungeon"&&!this.map.beastHotel&&!this.map.pentFinale&&!this.map.pentArena&&!this.map.tallTower&&!this.map.lidTunnel&&!this.map.eyeSewer)addSecondFootprints(this.map,this.save,this.areaId());/* the Second Wayfarer's footprints */if(area==="dungeon"){applyTunnels(this.map,this.save,this.areaStateId());this.map.wallGlints=wallGlints(this.map,this.save.seed,this.areaStateId(),this.save);} // release 225: dug tunnels and glinting walls
+    this.cancelAimModes("area"); this.riftAim=null; this.riftAimMark=null; this.riftPress=null; // AIM_LATCH and RIFT_AIM (2026-12-23): every area load closes the aim mode (a crossing's door, a stair, a starburst), as the overworld's did
     if(area==="overworld"){const seen=this.save.atlas?.[`${this.rx},${this.ry}`];this._coherence=coherenceOf(seen);/* world coherence: new ground only (COHERENCE) *//* the landscape, Far Sleep, hamlet (release 371: a town where a Listener fell; 373: around its Mouth, explored or not) trails and lane-bridge (WG-01) passes ran in sectionTerrain */this.seaHazards=this.map.openSea?seaHazards(this.save.seed,this.rx,this.ry,this.map):null;this.novaFog=null;this.seaIce=null;this.skyAir=null;this.crownHold=false;this.player.crownHold=false;/* GREAT_CROWN: the hold is the crown's; the gate's level is kept over a section's edge */this.keelLine=null;this.skyLevel=0;this.discAir=null;this.roofDeck=null;this.deckHop=false;this.riftAim=null;this.riftAimMark=null;this.riftPress=null;this.cloneLook=null;this.clonePress=null;/* roof decks; RIFT_AIM *//* 585; 587 */this.storm=null;this._stormCheck=0;ensureBoatState(this.save);this.placeMooredSkiff();this.placeSpareSkiff();const dive=diveSite(this.map,this.save.seed,this.rx,this.ry);if(dive)this.map.objects.push(dive);{const dom=farDomainAt(this.save,this.rx,this.ry,!!seen);if(dom)buildDomain(this.map,this.save.seed,this.rx,this.ry,dom);}/* release 723: a domain is built whole */}
     if(area==="overworld"&&!this.map.settlement)applyTunnels(this.map,this.save,overworldDigKey(this.rx,this.ry),true); // release 423: tunnels dug in the open world
     if(area==="overworld"){const seen=this.save.atlas?.[`${this.rx},${this.ry}`];const lid=seen?seen.lidSite==="lid"||seen.lidSite==="tended":watcherSiteAt(this.save,this.rx,this.ry)==="lid"||reopenShrineAt(this.save,this.rx,this.ry)/* step 10: a reopened eye's tended shrine (watcher-reopen.ts), forced the same way, without the Dig */,third=seen?seen.secondShrine>=1:secondShrineDue(this.save,this.rx,this.ry);/* step 3b: the Second Wayfarer's third sighting stands at a shrine (second-wayfarer.ts SECOND_WAYFARER.shrine) */if(third)this.map.secondShrine=true;if(!seen||seen.watcherVersion||lid||third)placeWatcherOverworld(this.map,mapWidth(this.map,area),this.save.seed,this.rx,this.ry,lid||third||((!seen||!!seen.guideVersion)&&guideHost(this.save.seed,"shrine",this.rx,this.ry)));this._shrineOpenNew=watchedGround(seen?seen.watcherVersion:watcherGroundVersion(this.save))&&openWatcherShrines(this.map)>0&&!seen;/* step 8 (watcher-after.ts): on ground first seen after an ending the tombs above ground stand open */} /* the Watcher's arc, step 3: the Lidwardens' shrine at the lid site, forced as a guided host's (watcher-gate.ts) */if(area==="overworld"&&(this.save.atlas?.[`${this.rx},${this.ry}`]?.lidSite==="lid"||(!this.save.atlas?.[`${this.rx},${this.ry}`]&&watcherSiteAt(this.save,this.rx,this.ry)==="lid")))this.markLidShrine();/* step 4: Dig under it (watcher-lid.ts) */ // release 289: sections first seen from now on; waymark guides: a guided shrine host always holds its Watcher's Shrine
@@ -13154,7 +13172,7 @@ export class Game {
     const prev = dungeonHistory(this.save, this.areaId()); prev.visitOpen = false; this.snapshotArea();
     this.save.session.activeDungeonId = o.toId; this.save.session.activeDungeonLevelId = null; pinDungeonLayout(this.save, o.toId);
     const h = dungeonHistory(this.save, o.toId); h.visits++; h.visitOpen = true;
-    this.loadArea("dungeon", false); this.settleArrival(); this.projectiles = [];
+    this.loadArea("dungeon", false); this.player.x = this.map.entry?.x ?? 4; this.player.y = this.map.entry?.y ?? 5; this.settleArrival(); this.projectiles = []; // (2026-12-23) she arrives at the floor's way in: before, she kept the floor above's spot, and where the floor below has its void there she fell into it on the first frame
     this.defeatNotice = { title: `${DEEP_ANNEX.messages.enter} · FLOOR ${o.floor}`, detail: o.floor >= DEEP_ANNEX.floors ? "the last floor · another country · its far door lets you out somewhere else" : "fell its guardian to open the stair down", kind: "danger" };
     this.message = `You go down the Annex Stair to floor ${o.floor} of ${DEEP_ANNEX.floors}.`; this.sync(); return { ok: true, message: this.message };
   }
@@ -13370,12 +13388,17 @@ export class Game {
   // carry it through stone (the Briar Stag's leap shadow, the Ashen Moth's dive). Landed, with its body overlapping rock, it could not
   // move again (moveAxis refuses any step from a footing that is not open); it is set on the nearest open ground instead. Only while
   // it is on the ground (not aloft or untargetable mid-move); one footing check a frame, nothing allocated unless it is in rock.
+  // (2026-12-23, RELIC_LEADS.deep.boss) on a Starfield Deep Annex floor (`map.annexFloor`: its stars carved through it) a relic's lair
+  // beast that comes to rest over the stars, on the ground, is set back on the nearest walkway within `chasmReach` (whatever its row),
+  // so the starburst it seals is never kept beyond her reach. One tile read a frame.
   containDeepLair() {
-    const row = deepSpecialRow(this.map.deepLair.id); if (!row?.contain) return;
+    const row = deepSpecialRow(this.map.deepLair.id), star = !!this.map.annexFloor; if (!row?.contain && !star) return;
     const w = mapWidth(this.map, this.area);
     for (const e of this.enemies) {
-      if (!e.deepLair || e.dead || e.aloft || e.untargetable || e.retreating || footprintOpen(this.map, w, e.x, e.y, true)) continue;
-      const to = nearestOpenFootprint(this.map, w, e, DEEP_SPECIALS.containReach); if (to) { e.x = to.x; e.y = to.y; }
+      if (!e.deepLair || e.dead || e.aloft || e.untargetable || e.retreating) continue;
+      const over = star && !!this.map.tiles[Math.floor(e.y) * w + Math.floor(e.x)]?.chasm;
+      if (!over && (!row.contain || footprintOpen(this.map, w, e.x, e.y, true))) continue;
+      const to = nearestOpenFootprint(this.map, w, e, over ? RELIC_LEADS.deep.boss.chasmReach : DEEP_SPECIALS.containReach, star); if (to) { e.x = to.x; e.y = to.y; }
     }
   }
   placeDeepStair(history) {

@@ -9,10 +9,15 @@
 // dungeonNear, homeCrossing; game.ts deepRelicPlan, generatePinnedDungeon (relicBoss), relicRift, defeatEnemy; world.ts perceived.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Game, generatePinnedDungeon, deepRelicPlan } from "../src/game.ts";
+import { Game, generatePinnedDungeon, deepRelicPlan, chasmRoll } from "../src/game.ts";
+import { crossingRolled, CROSSING_ROLLS, dungeonId } from "../src/world.ts";
+import { rng } from "../src/random.ts";
+import { annexRecord } from "../src/deep-annex.ts";
+import { starPlaceOfId } from "../src/wonders.ts";
+import { relicRuntime, relicPickList, pickRelicHunt } from "../src/relic-hunter-run.ts";
 import { freshSave, migrateSave } from "../src/types.ts";
 import { serializeSave, deserializeSave } from "../src/save-codec.ts";
-import { RELIC_LEADS, findRecord, annexStep, relicStep, deepHome } from "../src/relic-hunter.ts";
+import { RELIC_LEADS, RELIC_GUIDE, findRecord, annexStep, relicStep, deepHome } from "../src/relic-hunter.ts";
 import { regionRecord, dungeonPass, dungeonNear } from "../src/region-leads.ts";
 import { annexFloorId, DEEP_ANNEX } from "../src/deep-annex.ts";
 import { perceived } from "../src/world.ts";
@@ -23,7 +28,7 @@ const FIELDS = ["driversWhip", "plagueMines", "greatbow", "nunchaku", "bendersGo
 const cheb = (a, b, x, y) => Math.max(Math.abs(a - x), Math.abs(b - y));
 function farGame(seed, v = RELIC_LEADS.rehome.v) {
   let save: any = freshSave(); save.seed = seed; save = migrateSave(save) || save; save.seed = seed;
-  save.explored = {}; for (let x = 0; x <= 200; x++) save.explored[`${x},0`] = true; Object.assign(save.relicHunt.spider, { owned: true, out: true, xp: 900, level: 6 }); // the exact route is level 6 (release 1385) save.level = 30;
+  save.explored = {}; for (let x = 0; x <= 200; x++) save.explored[`${x},0`] = true; Object.assign(save.relicHunt.spider, { owned: true, out: true, xp: 900, level: 6 }); save.level = 30; // the exact route is level 6 (release 1385)
   regionRecord(save).welcome = "done"; save.relicHunt.leads.at = Object.keys(save.explored).length;
   const g: any = new Game(save, 0); g.paused = false; save.session.paused = false; g.questNotices = []; g.rx = 200; g.ry = 0; g.loadArea("overworld");
   save.relicHunt.rehome.v = v; return { g, save };
@@ -41,7 +46,7 @@ const H = (save, id) => save.consequences.dungeons[id];
 const fell = (g) => { const e = g.enemies.find((e) => e.dungeonRole === "gateWarden" && !e.dead); assert.ok(e, "the floor's guardian stands"); e.hp = 0; e.dead = true; g.defeatEnemy(e); return e; };
 const at = (g, o) => { g.player.x = o.x; g.player.y = o.y; };
 // In at the door, floor by floor down to the relic's floor (felling each guardian), the guardian there, through the starburst.
-function down(g, save, q, { boss = null } = {}) {
+function down(g, save, q, { boss = null, stop = 0 } = {}) {
   g.rx = q.rx; g.ry = q.ry; g.loadArea("overworld"); const door = g.map.objects.find((o) => o.id === q.home.door); assert.ok(door, "the crossing's door is on its section");
   at(g, door); assert.ok(g.interact(door.actions?.[0] || "enter", door.id)?.ok); const d = q.home.deep, steps = [];
   for (let f = 1; f <= d.floor; f++) {
@@ -49,6 +54,7 @@ function down(g, save, q, { boss = null } = {}) {
     const st = annexStep(save, g.map, q); steps.push(st.step); assert.equal(st.floor, f);
     if (f < d.floor) { assert.equal(st.step, "guardian"); assert.ok(!H(save, id).relicBoss, "no lair beast above the relic's floor"); fell(g); const stair = g.map.objects.find((o) => o.kind === "annexStair"); assert.ok(stair); assert.equal(annexStep(save, g.map, q).step, "stair"); at(g, stair); assert.ok(g.interact("descend", stair.id)?.ok); continue; }
     if (boss) boss(g, save, id, st); else { assert.equal(st.step, "guardian"); fell(g); }
+    if (stop === f) return steps;
     const rift = g.map.objects.find((o) => o.kind === "apertureDoor"); assert.ok(rift && perceived(rift, save), "the starburst shows once the guardian has fallen, whatever her Aperture");
     assert.equal(annexStep(save, g.map, q).step, "rift"); at(g, rift); assert.equal(g.interact("enter", rift.id)?.transition, "apertureDoor");
   }
@@ -72,7 +78,7 @@ test("the data: a Starfield Deep Annex may keep a relic; a share of placements l
   assert.ok(RELIC_LEADS.dungeon.allow.includes("starfield-deep-annex") && !RELIC_LEADS.dungeon.never.includes("starfield-deep-annex"));
   for (const k of ["labyrinth", "archaeology", "pentagon", "castle", "dream", "deep-v1", "deep-v2"]) assert.ok(RELIC_LEADS.dungeon.never.includes(k), k);
   assert.ok(Object.isFrozen(D) && D.share > 0 && D.share < 1 && D.boss.share > 0 && D.boss.share < 1, "shares are data");
-  assert.ok(D.floors.every((f) => f >= 2 && f <= DEEP_ANNEX.floors) && D.boss.floor >= 2, "always a deeper floor");
+  assert.ok(D.floors.every((f) => f >= 2 && f <= DEEP_ANNEX.floors) , "always a deeper floor");
   assert.ok(D.rings <= RELIC_LEADS.dungeon.near, "never past today's bound");
   for (const id of D.boss.rows) { const row = DEEP_SPECIALS.rows.find((r) => r.id === id); assert.ok(row && !row.heart, `${id}: a lair beast of the Deep that needs no crypt of its own`); }
   assert.equal(RELIC_LEADS.rehome.v, D.v); const { save } = farGame("DEEP-DATA"); assert.equal(save.relicHunt.rehome.v, D.v);
@@ -89,7 +95,7 @@ test("a relic kept below an untouched Deep Annex: the prize of the side level's 
 
 test("boss-guarded: the floor's guardian is a lair beast of the Deep; the starburst stays sealed until it falls, opens on its record, and stays open after a reload", () => {
   const hit = deepRecord("MEASURE-B", true); assert.ok(hit, "a boss-guarded placement"); const { g, save, f, q } = hit, d = q.home.deep;
-  assert.equal(d.floor, D.boss.floor); assert.ok(D.boss.rows.includes(d.boss));
+  assert.ok(D.floors.includes(d.floor)); assert.ok(D.boss.rows.includes(d.boss));
   let reloaded = null;
   down(g, save, q, { boss: (g2, s2, id, st) => {
     assert.equal(st.step, "seal"); assert.ok(st.sealed); assert.match(relicStep(s2, f, -1).text, /sealed by a guardian/);
@@ -148,4 +154,55 @@ test("a crossing foreseen as a Deep Annex that is not one on its first generatio
   assert.ok(plain && !plain.deep && plain.in !== q.home.deep.base); const was = JSON.stringify(q.home); q.home.deep = { ...q.home.deep, base: plain.in };
   generatePinnedDungeon(save, plain.in); assert.equal(save.consequences.dungeons[plain.in].deepAnnex, false, "a plain crossing");
   assert.notEqual(JSON.stringify(q.home), was, "passed on"); assert.equal(q.state, "waiting"); assert.ok(!Number.isFinite(q.x), "nothing laid");
+});
+
+// (2026-12-23, Tim: "the guardians can be on floor 2 or floor 3... the actual relics can be on floor 2 or floor 3... so that you
+// don't know where it is") the Deep Annexes round section 200 on one seed, by world.ts's and deep-annex.ts's own hashes
+function deepBases(seed, n) {
+  const out = [];
+  for (let rx = 180; rx <= 230 && out.length < n; rx++) for (let ry = -25; ry <= 25 && out.length < n; ry++) {
+    if (!crossingRolled(seed, rx, ry, 1)) continue; const C = CROSSING_ROLLS[0], r = rng(`${seed}:${C.key}:g1:${rx}:${ry}`); if (r() >= C.chance) continue; r();
+    const id = dungeonId(seed, 1, rx, ry, `dungeon-g1-${rx}-${ry}-${Math.floor(r() * 1e6)}`); if (annexRecord(seed, id, chasmRoll(seed, id, starPlaceOfId({ seed, atlas: {} }, id)))) out.push({ id, rx, ry });
+  }
+  return out;
+}
+test("boss-guarded relics land on floor 2 and on floor 3, rolled per crossing", () => {
+  const floors = { 2: 0, 3: 0 }, boss = { 2: 0, 3: 0 }, { save } = farGame("BOSS-FLOORS");
+  for (const b of deepBases("BOSS-FLOORS", 60)) { const p = deepRelicPlan(save, b.id); if (!p) continue; floors[p.floor]++; if (p.boss) boss[p.floor]++; assert.deepEqual(deepRelicPlan(save, b.id), p, "the same answer"); }
+  assert.ok(floors[2] > 0 && floors[3] > 0, `relics on both floors (${JSON.stringify(floors)})`); assert.ok(boss[2] > 0 && boss[3] > 0, `bosses on both floors (${JSON.stringify(boss)})`);
+});
+test("a relic's lair beast on a Starfield floor that comes to rest over the stars is set back on a walkway", () => {
+  const b = deepBases("BOSS2", 1)[0]; let save: any = freshSave(); save.seed = "BOSS2"; save = migrateSave(save) || save; save.seed = "BOSS2"; save.level = 30;
+  const fid = b.id + ":annex2"; save.consequences.dungeons[fid] = { discovered: true, bypassed: false, visits: 1, abandoned: 0, guardianDefeated: false, resolved: false, visitOpen: true, relicBoss: { v: D.v, row: "mountainTurtle" } };
+  Object.assign(save.session, { activeDungeonId: fid, area: "dungeon", dungeonReturn: { rx: b.rx, ry: b.ry, x: 16, y: 16 } }); save.position = { area: "dungeon", rx: b.rx, ry: b.ry, x: 4, y: 4 };
+  const g: any = new Game(save, 0); g.rx = b.rx; g.ry = b.ry; g.area = "dungeon"; g.loadArea("dungeon", false); assert.equal(H(save, fid).deepAnnex.floor, 2); assert.ok(g.map.tiles.some((t) => t.chasm), "a Starfield floor");
+  const e = g.enemies.find((x) => x.deepLair === "mountainTurtle"); assert.ok(e, "the lair beast is the floor's guardian"); const W = g.map.width;
+  const star = g.map.tiles.find((t) => t.chasm && g.map.tiles.some((u) => !u.chasm && !u.blocked && Math.max(Math.abs(u.x - t.x), Math.abs(u.y - t.y)) <= 3)); e.x = star.x + .5; e.y = star.y + .5; Object.assign(e, { aloft: false, untargetable: false });
+  g.containDeepLair(); const under = g.map.tiles[Math.floor(e.y) * W + Math.floor(e.x)]; assert.ok(under && !under.chasm && !under.blocked, "back on a walkway");
+});
+test("below level 6 inside a Deep Annex the spider still speaks: in this dungeon at first, then the floor and the way to its stair or starburst", () => {
+  const hit = deepRecord("MEASURE-C", false); const { g, save, f, q } = hit, sp = save.relicHunt.spider; let t = 1000;
+  save.relicHunt.rehome.charges = 3; const row = relicPickList(g, 1e4).rows.find((r) => r.field === f); assert.ok(row, "in the picker"); assert.ok(pickRelicHunt(g, row.id).ok, "picked");
+  g.rx = q.rx; g.ry = q.ry; g.loadArea("overworld"); const door = g.map.objects.find((o) => o.id === q.home.door); at(g, door); assert.ok(g.interact(door.actions?.[0] || "enter", door.id)?.ok);
+  const look = (level) => { Object.assign(sp, { level }); const S = relicRuntime(g); S.guideSaid = ""; g.message = ""; for (let i = 0; i < 30; i++) { t += 50; g.enemies = []; g.update(.05, idle, t); } return S; };
+  let S = look(1); assert.equal(S.guideLine, "dungeon", "level 1: in this dungeon"); assert.match(RELIC_GUIDE.words.dungeon, /in this dungeon/); assert.equal(S.target, null);
+  S = look(5); assert.equal(S.guideLine, "deepFloor", "level 5: the floor it lies below and a way"); assert.equal(S.guideFloor, q.home.deep.floor); assert.ok(S.target, "it points");
+  assert.match(RELIC_GUIDE.words.deepFloor(S.guideFloor, S.guideWay), new RegExp(`below, off floor ${q.home.deep.floor} of this dungeon`));
+  const st = annexStep(save, g.map, q); assert.equal(st.step, "guardian"); const a = Math.atan2(S.target.y - g.player.y, S.target.x - g.player.x), b = Math.atan2(st.y - g.player.y, st.x - g.player.x);
+  assert.ok(Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) <= Math.PI / 8 + 1e-6, "toward the way on, within its eight ways");
+  S = look(6); assert.equal(S.target.x, st.x); assert.equal(S.target.y, st.y);
+});
+test("the starburst's Aperture is lifted on the areaId() overlay path too; an area load closes a latched aim mode", () => {
+  const hit = deepRecord("MEASURE-C", false); const { g, save, q } = hit, d = q.home.deep;
+  down(g, save, q, { stop: d.floor });
+  g.map.objects = g.map.objects.filter((o) => !/^aperture-/.test(String(o.id))); g.areaId(); const rift = g.map.objects.find((o) => o.kind === "apertureDoor");
+  assert.ok(rift, "laid again by the fallback"); assert.equal(rift.apertureRequired, 0); assert.ok(perceived(rift, save));
+  g.riftAim = { latched: true }; g.cloneLook = { x: 0, y: 0 }; assert.ok(g.aimLatched()); g.loadArea("dungeon", false); assert.ok(!g.aimLatched(), "closed on a dungeon load");
+  g.cloneLook = { x: 0, y: 0 }; g.leaveDungeon(); assert.ok(!g.aimLatched(), "and on the overworld's");
+});
+test("the Annex Stair sets her at the floor's way in, never at the floor above's spot (where the floor below may have its void)", () => {
+  const hit = deepRecord("MEASURE-C", false); const { g, save, q } = hit; g.rx = q.rx; g.ry = q.ry; g.loadArea("overworld"); const door = g.map.objects.find((o) => o.id === q.home.door); at(g, door); g.interact(door.actions?.[0] || "enter", door.id);
+  fell(g); const stair = g.map.objects.find((o) => o.kind === "annexStair"); at(g, stair); g.player.x = 28.5; g.player.y = 4.2; const deaths = save.worldFlags?.deaths || 0;
+  assert.ok(g.descendAnnex(stair).ok); assert.deepEqual([g.player.x, g.player.y].map(Math.round), [Math.round(g.map.entry.x), Math.round(g.map.entry.y)].map((v, i) => v), "at the way in");
+  let t = 9000; for (let i = 0; i < 10; i++) { t += 50; g.update(.05, idle, t); } assert.equal(save.worldFlags?.deaths || 0, deaths, "no fall");
 });
