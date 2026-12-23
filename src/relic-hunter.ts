@@ -376,6 +376,13 @@ function normalLock(l) {
 }
 const idList = (v, max) => (Array.isArray(v) ? v.filter((q) => typeof q === "string" && q && q.length <= RELIC_HUNTER.focus.idText) : []).slice(-max);
 // `from` (migrateSave's raw save): when it held no record, the fresh one merged in is not the journey's own.
+// One-time spider gifts (Tim, 2026-12-23: "Top it up to level 6"). Each id is applied once per journey, on the first load that
+// sees it: a journey whose spider is already owned then has its experience raised to at least `xp` (and is told once, `say`); a
+// journey without the spider just records the id, so a gift never lands later. Additive at schema 14 (relicHunt.gifts, relicHunt.giftSay).
+export const SPIDER_GIFTS = Object.freeze([
+  Object.freeze({ id: "level6:1386", xp: 900, say: "The Relic Hunter has watched you long enough: it knows the way to a relic's very spot now (level 6)." }),
+]);
+export function takeGiftSay(save) { const R = save?.relicHunt; const t = R?.giftSay; if (t) delete R.giftSay; return t || ""; }
 export function ensureRelicHunt(save, from = undefined) {
   if (!save || typeof save !== "object") return null;
   const had = plain(save.relicHunt) && !(from !== undefined && !plain(from?.relicHunt)), raw = had ? save.relicHunt : {}, here = exploredCount(save);
@@ -389,6 +396,9 @@ export function ensureRelicHunt(save, from = undefined) {
   // 2026-12-21 (additive): `focus` its one relic (a lock's shape; absent until chosen), `noted` the relics its nearby line told
   // (ids), `notedAt` play seconds of the last. Written only once there is something to keep.
   const sp = save.relicHunt.spider;
+  { const R = save.relicHunt, given = Array.isArray(raw.gifts) ? raw.gifts.filter((g) => typeof g === "string" && g.length <= 40) : []; let say = typeof raw.giftSay === "string" ? raw.giftSay : "";
+    for (const G of SPIDER_GIFTS) if (!given.includes(G.id)) { given.push(G.id); if (sp.owned && sp.xp < G.xp) { sp.xp = G.xp; sp.level = hunterLevel(G.xp); say = G.say; } }
+    R.gifts = given; if (say) R.giftSay = say; else delete R.giftSay; }
   if (s.focus !== undefined) { const fo = normalLock(s.focus); if (fo) sp.focus = fo; else delete sp.focus; }
   if (s.noted !== undefined) { const n = idList(s.noted, RELIC_HUNTER.focus.nearby.kept); if (n.length) sp.noted = n; else delete sp.noted; }
   if (s.notedAt !== undefined) { const t = Number(s.notedAt); if (Number.isFinite(t) && t >= 0) sp.notedAt = t; else delete sp.notedAt; }
