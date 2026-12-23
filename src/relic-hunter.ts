@@ -32,6 +32,7 @@
 // It levels by use: every relic or site found while it is out gives experience (RELIC_HUNTER.xp); its levels (RELIC_HUNTER.levels)
 // widen its range and narrow its pointer (more directions, more distance bands).
 import { hashSeed } from "./random.ts";
+import { DEEP_ANNEX, annexFloorId } from "./deep-annex.ts"; // (2026-12-23) a relic below the floors of a Starfield Deep Annex
 
 const f = Object.freeze;
 const plain = (v) => !!v && typeof v === "object" && !Array.isArray(v);
@@ -105,10 +106,25 @@ export const RELIC_LEADS = f({
   // sections, ring by ring from its own section): every such record within `within` sections of her at each overworld load (`perLoad`
   // only bounds it). Which records move depends on where she stands alone, so a journey resumed in a section matches one played on. `keep`: the fields with no object a
   // dungeon can hold (the Nimbus's resting cloud, a lead's cache, a Pentagon's own relics, a reliquary): they stay where they are.
-  dungeon: f({ v: 2, near: 8, within: 40, perLoad: 320, allow: f(["dungeon-entrance:v1"]),
-    never: f(["labyrinth", "archaeology", "pentagon", "castle", "dream", "deep-v1", "deep-v2", "starfield-deep-annex", "canopy", "mire", "horde"]),
+  dungeon: f({ v: 2, near: 8, within: 40, perLoad: 320, allow: f(["dungeon-entrance:v1", "starfield-deep-annex"]),
+    never: f(["labyrinth", "archaeology", "pentagon", "castle", "dream", "deep-v1", "deep-v2", "canopy", "mire", "horde"]),
     keep: f(["nimbus", "regionCache", "pentHall", "reliquary"]) }),
-  rehome: f({ v: 2, land: f({ v: 1, box: 40, budget: 400 }), annexShare: .35, reach: 40, bands: f([f({ min: 6, max: 16 }), f({ min: 16, max: 40 })]), farShare: .3, scan: 1600, stale: 60, after: 15,
+  // DEEP ANNEXES (2026-12-23, Tim: "a dungeon with maybe 3 levels. Each level has a little annex... In this annex there's a treasure
+  // cache and a reliquary. I could have missed this reliquary if I hadn't gone through that secondary annex. That's peak."). From
+  // rehome `v` 3 a relic placed into a crossing prefers a Starfield Deep Annex (deep-annex.ts: three floors, each floor's guardian
+  // opening the stair down and the floor's Unseen Crossing, the blue starburst, to its side level `${floor}:aperture-annex`): the
+  // relic is the prize of a treasure annex forced in the side level of a deeper floor (`floors`, tried in a seeded order; the first
+  // whose side level, generated on scratch, holds a walkable annex plan: game.ts deepRelicPlan). A deep annex is taken only within
+  // `rings` rings (dungeonNear) or `scan` candidates (homeCrossing) past the first plain crossing the search would have taken, and
+  // never past the search's own bounds (`near`, the bands): no relic lies outside today's distance limits. Else the plain crossing,
+  // as before. `boss` (a share `share` of deep relics, seeded per crossing): the floor is `floor` and its guardian is a lair beast
+  // of the Deep (the-deep.ts DEEP_SPECIALS; `rows` the lairs that need no floor of their own), tuned as the Deep's lairs are, by
+  // the region and the Wayfarer; its fall (the floor's own guardian record) opens the starburst. `memo`: probes kept (bounded).
+  // `share`: the seeded share of placements that look for one at all (Tim, 2026-12-23: "not all relics and dungeons have to be
+  // this way... I like the variability"); the rest take the plain crossing exactly as before.
+  deep: f({ v: 3, share: .3, floors: f([2, 3]), rings: 8, scan: 160, memo: 256,
+    boss: f({ share: .25, floor: 3, rows: f(["tremorWorm", "voidWalker", "psychicCrystal", "ashenMoth", "astralWorm", "mountainTurtle", "briarStag", "wildStego", "spinoRex"]) }) }),
+  rehome: f({ v: 3, land: f({ v: 1, box: 40, budget: 400 }), annexShare: .35, reach: 40, bands: f([f({ min: 6, max: 16 }), f({ min: 16, max: 40 })]), farShare: .3, scan: 1600, stale: 60, after: 15,
     key: "relic-rehome:v1", pairs: f({ injectorCart: f(["trephiningBlade", 12]), trephiningBlade: f(["injectorCart", 12]), clampChair: f(["rampartStaff", 12]), rampartStaff: f(["clampChair", 12]) }) }),
   // THE PICKER (Journal → Quests → Relic hunts): a full gauge while a lead stands is banked as a charge (at most `charges`); one
   // charge, or a full gauge, lets her choose the relic the spider hunts next (it becomes the live lead and its focus).
@@ -254,6 +270,10 @@ export const RELIC_HUNTER = f({
     tierWords: (t) => `Infinite tier ${t}`,
     tierWait: (site, t) => `The Relic Hunter's lens finds no more of ${site} yet: the next waits at Infinite tier ${t}, past your Aperture now.`,
     annex: f({ door: 1, wall: 2, threshold: 2, lamp: 3 }), pent: f({ door: 1, floors: 2 }), text: 60,
+    // (2026-12-23) a relic in a Starfield Deep Annex's side level (RELIC_LEADS.deep): the door (step 1), each floor above its own
+    // (the guardian, then the stair down: step 1 + floor), the relic's floor's guardian (`seal` when a lair beast keeps it), the
+    // floor's starburst (the Unseen Crossing), then the annex's own steps inside the side level. `names` say a step; `floor` the floor.
+    deep: f({ names: f({ stair: "the stair down", guardian: "its guardian", seal: "sealed by a guardian", rift: "the starburst" }), floor: (n, of) => `floor ${n} of ${of}` }),
     words: (s, of) => (of > 0 ? `step ${s} of ${of}` : `step ${s}`),
     on: (name, step) => `The Relic Hunter moves on: ${name}, ${step}.` }),
   bandWords: f({ 2: f(["far", "near"]), 3: f(["far", "near", "close"]), 4: f(["far", "near", "close", "very close"]) }),
@@ -336,15 +356,38 @@ export const annexHome = (q) => (plain(q?.home) && typeof q.home.in === "string"
 export function annexRelicFor(save, id) {
   let hit = null; eachFind(save, (R, q, t) => { if (!waiting(q) || annexHome(q) !== id || !FIND_OBJECTS.has(R.field)) return; hit = { field: R.field, t: R.tiered ? t : -1, q }; return true; }); return hit;
 }
+// (2026-12-23, RELIC_LEADS.deep) A record kept below the floors of a Starfield Deep Annex: its `home.deep` { v, base, floor, boss? }
+// (`home.in` is the side level whose annex keeps it, `home.door` the base crossing's door), or null.
+export const deepHome = (q) => (plain(q?.home?.deep) && typeof q.home.deep.base === "string" && int(q.home.deep.floor) ? q.home.deep : null);
+export const deepOn = (save) => Number(save?.relicHunt?.rehome?.v) >= RELIC_LEADS.deep.v;
+// The waiting record kept below Deep Annex floor `floorId` (that floor holds its starburst), or below base crossing `base` when
+// `base` is true: { field, t, q, d } or null. Bounded by the records.
+export function deepRelicFor(save, id, base = false) {
+  let hit = null; eachFind(save, (R, q, t) => { const d = deepHome(q); if (!d || !waiting(q) || (base ? d.base !== id : annexFloorId(d.base, d.floor) !== id)) return; hit = { field: R.field, t: R.tiered ? t : -1, q, d }; return true; }); return hit;
+}
+// Whether a crossing's floor is cleared (its guardian's fall, as the game records it): the starburst and the stair open on it.
+const floorOpen = (save, id) => { const h = save?.consequences?.dungeons?.[id]; return !!(h && (h.resolved || h.guardianDefeated || h.combatClear?.completed || h.relicBoss?.open)); };
+const guardOf = (map) => (map?.enemySpawns || []).find((e) => e?.dungeonRole === "gateWarden") || null;
+// The way down a Deep Annex to the side level that keeps the relic: on a floor above its own, the stair down (the floor's guardian
+// until it falls); on its own floor, its guardian (`seal` when a lair beast keeps the starburst), then the starburst. { x, y, step,
+// n, floor, sealed? } or null (not one of its floors, or nothing there to walk to).
+function deepStep(save, map, q, d) {
+  const id = String(map?.id || ""), N = d.floor, A = SERIES.annex; let f = 0; for (let k = 1; k <= N; k++) if (annexFloorId(d.base, k) === id) f = k; if (!f) return null;
+  const g = guardOf(map), objs = map?.objects || [];
+  if (f < N) { const st = objs.find((o) => o?.kind === "annexStair"); if (st) return { x: st.x, y: st.y, step: "stair", n: A.door + f, floor: f }; return g && !floorOpen(save, id) ? { x: g.x, y: g.y, step: "guardian", n: A.door + f, floor: f } : null; }
+  if (floorOpen(save, id)) { const r = objs.find((o) => o?.kind === "apertureDoor"); return r ? { x: r.x, y: r.y, step: "rift", n: A.door + N + 1, floor: N } : null; }
+  return g ? { x: g.x, y: g.y, step: d.boss ? "seal" : "guardian", n: A.door + N, floor: N, ...(d.boss ? { sealed: true } : {}) } : null;
+}
 // Where the spider walks her inside a relic's annex crossing (map.treasureAnnex, save.treasureAnnexes): the threshold (or the eye
 // wall) while it sleeps, then each lamp not yet lit, in its order, then the relic on the dais. { x, y, step } or null.
 export function annexStep(save, map, q) {
-  const plan = map?.treasureAnnex; if (!plan || plan.id !== annexHome(q)) return null;
+  const plan = map?.treasureAnnex, d = deepHome(q); if (!plan || plan.id !== annexHome(q)) return d ? deepStep(save, map, q, d) : null;
   const site = save?.treasureAnnexes?.sites?.[plan.id], stage = site?.stage || "sealed";
-  const A = RELIC_HUNTER.series.annex, of = A.lamp + (plan.lamps?.length || 0); // (2026-12-22) its place in the route: `n` of `of` (the door outside is step 1)
-  if (stage === "sealed") return plan.entry === "eye" ? { x: plan.door.x, y: plan.door.y, step: "wall", n: A.wall, of } : { x: plan.threshold.x, y: plan.threshold.y, step: "threshold", n: A.threshold, of };
-  if (stage === "woken" && plan.lamps?.length) { const lit = new Set(site.lit || []); let best = null; for (const l of plan.lamps) if (!lit.has(l.id) && (!best || l.order < best.order)) best = l; if (best) return { x: best.x, y: best.y, step: "lamp", n: A.lamp + plan.lamps.filter((l) => l.order < best.order).length, of }; }
-  return { x: Number.isFinite(q.x) ? q.x : plan.altar.x, y: Number.isFinite(q.y) ? q.y : plan.altar.y, step: "altar", n: of, of };
+  const A = RELIC_HUNTER.series.annex, k = d ? d.floor + 1 : 0, of = A.lamp + (plan.lamps?.length || 0) + k; // (2026-12-22) its place in the route: `n` of `of` (the door outside is step 1); (2026-12-23) a Deep Annex's floors and starburst come first (`k`)
+  const fl = d ? { floor: d.floor } : null;
+  if (stage === "sealed") return plan.entry === "eye" ? { x: plan.door.x, y: plan.door.y, step: "wall", n: A.wall + k, of, ...fl } : { x: plan.threshold.x, y: plan.threshold.y, step: "threshold", n: A.threshold + k, of, ...fl };
+  if (stage === "woken" && plan.lamps?.length) { const lit = new Set(site.lit || []); let best = null; for (const l of plan.lamps) if (!lit.has(l.id) && (!best || l.order < best.order)) best = l; if (best) return { x: best.x, y: best.y, step: "lamp", n: A.lamp + k + plan.lamps.filter((l) => l.order < best.order).length, of, ...fl }; }
+  return { x: Number.isFinite(q.x) ? q.x : plan.altar.x, y: Number.isFinite(q.y) ? q.y : plan.altar.y, step: "altar", n: of, of, ...fl };
 }
 
 // ---------------------------------------------------------------- the save: save.relicHunt (additive at schema 14)
@@ -696,8 +739,19 @@ function seriesNext(save, L, tier = -1) {
 // A relic's place in its line, read from the save alone (the picker's row): { n, of } or null. A partner of a chain: 2 once the
 // other is taken; a relic kept in a treasure annex: the door until the annex wakes, then its lamps (no total known outside).
 function annexPart(save, q) {
-  const id = annexHome(q); if (!id) return null; const site = save?.treasureAnnexes?.sites?.[id];
+  const id = annexHome(q); if (!id) return null; const site = save?.treasureAnnexes?.sites?.[id], d = deepHome(q);
+  if (d) return deepPart(save, q, d, site);
   const n = site?.stage === "woken" ? SERIES.annex.lamp + (Array.isArray(site.lit) ? site.lit.length : 0) : SERIES.annex.door; return { n, of: 0, text: SERIES.words(n, 0) }; // (the row's name says "in a dungeon")
+}
+// (2026-12-23) A Deep Annex relic's step from the save alone: the first floor not yet cleared on the way down (its stair), the
+// relic's floor (its guardian, `sealed` for a lair beast's), its starburst, then the annex's own steps. { n, of: 0, floor, step, text }.
+function deepPart(save, q, d, site) {
+  const A = SERIES.annex, D = SERIES.deep, N = d.floor, k = N + 1, H = save?.consequences?.dungeons || {}, words = (n, f, step) => ({ n, of: 0, floor: f, step, ...(step === "seal" ? { sealed: true } : {}), text: [SERIES.words(n, 0), D.floor(f, DEEP_ANNEX.floors), step === "seal" ? D.names.seal : ""].filter(Boolean).join(" · ") });
+  if (site?.stage === "woken") return words(A.lamp + k + (Array.isArray(site.lit) ? site.lit.length : 0), N, "lamp");
+  if (H[q.home.in] || site) return words(A.threshold + k, N, "threshold");
+  if (!H[d.base]?.generatorVersion && !H[d.base]?.visits) return { n: A.door, of: 0, text: SERIES.words(A.door, 0) };
+  for (let f = 1; f < N; f++) if (!floorOpen(save, annexFloorId(d.base, f))) return words(A.door + f, f, "stair");
+  return floorOpen(save, annexFloorId(d.base, N)) ? words(A.door + N + 1, N, "rift") : words(A.door + N, N, d.boss ? "seal" : "guardian");
 }
 export function relicStep(save, field, t = -1) {
   if (SERIES.tiers.includes(field) && int(t) && t >= 0) { const a = annexPart(save, findRecord(save, field, t)); return { n: 0, of: 0, text: a ? `${SERIES.tierWords(t)} · ${a.text}` : SERIES.tierWords(t) }; } // a tier find: its tier (and its annex's step)
@@ -721,7 +775,7 @@ export function senseRelic(S, save, map, area, areaKey, rx, ry, px, py, fx, fy, 
   const poolBy = (id) => { for (let i = 0; i < S.n; i++) { const e = S.pool[i]; if (e.alive && e.id === id) return e; } return null; };
   // the hunt she locked (a pick of another relic lets it go)
   const A = typeof live === "function" ? live() : live; if (sp.lock && A?.by === "pick" && sp.lock.id !== A.id) sp.lock = null;
-  const lock = sp.lock; let target = null; S.annexStep = ""; S.annexWall = "";
+  const lock = sp.lock; let target = null; S.annexStep = ""; S.annexWall = ""; S.annexFloor = 0; S.annexSealed = false;
   if (lock) {
     if (lock.src === "object") { if (lock.area === areaKey) target = poolBy(lock.id); }
     else { const q = siteRecord(save, lock); if (q && lock.rx === siteRx(lock, q) && lock.ry === siteRy(lock, q)) target = findTarget(S, save, map, area, lock, q, rx, ry, W, px, py); }
@@ -779,7 +833,7 @@ export function senseRelic(S, save, map, area, areaKey, rx, ry, px, py, fx, fy, 
   }
   // (2026-12-22) its step in its line: an annex's or a Pentagon's (findTarget), else a chain's; kept on the focus for the compass
   let cw = ""; if (target?.src === "find" && Object.hasOwn(SERIES.chain, target.field)) { const o = findRecord(save, SERIES.chain[target.field], -1); cw = SERIES.words(o?.state === "opened" ? 2 : 1, SERIES.of); } // a chain's step, beside its annex's route (2026-12-22)
-  { const fo = sp.focus, sw = S.stepN ? `${S.stepIn ? `${RELIC_WORDS.within}, ` : ""}${stepWords(S.stepN, S.stepOf)}` : "" /* (2026-12-22) "in a dungeon, step 1" */, tw = target?.src === "find" && tierFocus(target) ? SERIES.tierWords(target.t) : "", words = [tw, cw, sw].filter(Boolean).join(" · ").slice(0, SERIES.text); if (fo && target && fo.id === target.id && words !== (fo.step || "")) { R0.stepped = !!(words && fo.step) && !R0.turned; if (words) fo.step = words; else delete fo.step; } }
+  { const fo = sp.focus, sw = S.stepN ? `${S.stepIn ? `${RELIC_WORDS.within}, ` : ""}${stepWords(S.stepN, S.stepOf)}${S.annexFloor ? ` · ${SERIES.deep.floor(S.annexFloor, DEEP_ANNEX.floors)}` : ""}${S.annexSealed ? ` · ${SERIES.deep.names.seal}` : ""}` : "" /* (2026-12-22) "in a dungeon, step 1" */, tw = target?.src === "find" && tierFocus(target) ? SERIES.tierWords(target.t) : "", words = [tw, cw, sw].filter(Boolean).join(" · ").slice(0, SERIES.text); if (fo && target && fo.id === target.id && words !== (fo.step || "")) { R0.stepped = !!(words && fo.step) && !R0.turned; if (words) fo.step = words; else delete fo.step; } }
   S.target = target; const d = target ? Math.hypot(target.x - px, target.y - py) : 0;
   if (target) { relicSide(fx, fy, target.x - px, target.y - py, st.dirs, S.side); S.band = relicBand(d, range, st.bands); S.strength = Math.max(0, Math.min(1, 1 - d / Math.max(1, range))); S.dist = d; }
   else { S.band = 0; S.strength = 0; S.dist = 0; }
@@ -811,7 +865,7 @@ function findTarget(S, save, map, area, L, q, rx, ry, W, px = 0, py = 0) {
     e.x = (e.rx - rx) * W + (door ? door.x : W / 2); e.y = (e.ry - ry) * W + (door ? door.y : W / 2); return e;
   }
   const step = inside ? annexStep(save, map, q) : null; if (!step) return null;
-  S.annexStep = step.step; S.stepN = step.n || 0; S.stepOf = step.of || 0; S.stepIn = true; S.annexWall = step.step === "wall" ? `${map.treasureAnnex.id}` : ""; // (2026-12-21) the eye wall's hint (relic-hunter-run.ts eyeHint)
+  S.annexStep = step.step; S.stepN = step.n || 0; S.stepOf = step.of || 0; S.stepIn = true; S.annexFloor = step.floor || 0; S.annexSealed = step.sealed === true; S.annexWall = step.step === "wall" ? `${map.treasureAnnex.id}` : ""; // (2026-12-21) the eye wall's hint (relic-hunter-run.ts eyeHint)
   const e = siteEntry(S, 0, L, q, rx, ry, W); e.x = step.x; e.y = step.y; e.rx = rx; e.ry = ry; return e;
 }
 const snap = (e) => ({ id: e.id, src: e.src, cls: e.cls, name: e.name, x: e.x, y: e.y, field: e.field, t: e.t });

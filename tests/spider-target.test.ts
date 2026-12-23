@@ -180,7 +180,7 @@ function annexed(seed) {
   save.explored = {}; for (let x = 0; x <= 200; x++) save.explored[`${x},0`] = true; save.relicHunt.spider.owned = true; save.level = 30; regionRecord(save).welcome = "done";
   const g: any = new Game(save, 0); g.paused = false; save.session.paused = false; g.questNotices = []; g.rx = 200; g.ry = 0; g.loadArea("overworld");
   let n = 0; while (!(hashSeed(`${seed}:${H.key}:annex:driversWhip:${n}`) % 1000 < H.annexShare * 1000)) n++;
-  save.relicHunt.rehome.n = n; save.relicHunt.rehome.charges = 3; assert.ok(rehomeFind(save, "driversWhip", -1, 200, 0)?.moved); const q = findRecord(save, "driversWhip", -1); assert.ok(annexHome(q));
+  save.relicHunt.rehome.n = n; save.relicHunt.rehome.charges = 3; save.relicHunt.rehome.v = 2; /* (2026-12-23) a plain crossing's annex: the 1379 rule (rehome v 3 may keep it below a Deep Annex's floors instead: tests/relic-deep-annex.test.ts) */ assert.ok(rehomeFind(save, "driversWhip", -1, 200, 0)?.moved); const q = findRecord(save, "driversWhip", -1); assert.ok(annexHome(q));
   return { g, save, q };
 }
 test("an annex's route, step by step in order with the step said, and going on after a reload inside", () => {

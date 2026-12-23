@@ -33,7 +33,7 @@ import { hashSeed } from "./random.ts";
 import { sectionRegion, biomeFor, regionName, REGIONS, LANDSCAPE_VERSION, FIND_PLACE, reachableFindTile, openSeaGlance } from "./landscape.ts";
 import { guideHostable } from "./waymark-guides.ts";
 import { townAt } from "./hometowns.ts";
-import { registerRelicSource, findRecord, wayWords, hunterLevel, RELIC_LEADS, RELIC_RECORDS, installRehome, rehomeOn, laidFind, eachSite, findObjectFor, annexHome, crossingUntouched, registerFindObject, keptSkinHunt } from "./relic-hunter.ts";
+import { registerRelicSource, findRecord, wayWords, hunterLevel, RELIC_LEADS, RELIC_RECORDS, installRehome, rehomeOn, laidFind, eachSite, findObjectFor, annexHome, deepHome, deepOn, crossingUntouched, registerFindObject, keptSkinHunt } from "./relic-hunter.ts";
 
 const f = Object.freeze;
 const plain = (v) => !!v && typeof v === "object" && !Array.isArray(v);
@@ -97,7 +97,7 @@ export const REGION_CATALOGUE = f({
 });
 // The rewards' helpers (treasure-annex.ts, world-finds.ts, progression.ts and each find's item maker) are handed over once by
 // relic-hunter-run.ts (installRegionHooks), so this module stays light for types.ts to import (no import cycle at load).
-const H = { crossing: null, skinsLeft: () => false, ANNEX_TREASURE: { forms: [] }, treasuredItem: null, nextFromPool: () => null, grantWorld: () => null, ownedV0: () => false, copy: {} };
+const H = { crossing: null, deep: null, skinsLeft: () => false, ANNEX_TREASURE: { forms: [] }, treasuredItem: null, nextFromPool: () => null, grantWorld: () => null, ownedV0: () => false, copy: {} };
 export function installRegionHooks(h) { Object.assign(H, h); }
 const COPY = new Proxy({}, { get: (_, k) => H.copy[k] });
 export const REGION_CACHE = f({
@@ -475,26 +475,38 @@ export function homeSite(save, field, t, ox, oy, b, from = 0, relaxed = false, l
 // The test a candidate crossing section must pass for find `field` (shared by homeCrossing and dungeonNear): a function of a
 // candidate { rx, ry } that answers { in, door } or null. (2026-12-22) Never a section a hard place stands on (H.hard: a
 // Pentagon's footprint; RELIC_LEADS.dungeon.never).
-function crossingTest(save, field) {
+// (2026-12-23, RELIC_LEADS.deep) `deep`: also ask whether the crossing is a Starfield Deep Annex that can keep the relic below its
+// floors (H.deep: game.ts deepRelicPlan); such a candidate answers { in: the side level, door, deep: { v, base, floor, boss? } }.
+function crossingTest(save, field, deep = false) {
   const used = new Set(), pair = RELIC_LEADS.rehome.pairs[field], partner = pair ? findRecord(save, pair[0], -1) : null;
-  eachSite(save, (f, tt, site) => { if (site) return; const q = findRecord(save, f, tt); const id = annexHome(q); if (id) used.add(id); });
+  eachSite(save, (f, tt, site) => { if (site) return; const q = findRecord(save, f, tt); const id = annexHome(q); if (id) used.add(id); const d = deepHome(q); if (d) used.add(d.base); });
   return (c) => { if (Math.hypot(c.rx + .5, c.ry + .5) < REGIONS.heartland || townAt(save, c.rx, c.ry)) return null;
     if (partner && Number.isInteger(partner.rx) && Math.max(Math.abs(c.rx - partner.rx), Math.abs(c.ry - partner.ry)) < pair[1]) return null;
     if (typeof H.hard === "function" && H.hard(save, c.rx, c.ry)) return null;
-    const x = H.crossing(save, c.rx, c.ry); return !x || used.has(x.id) || !crossingUntouched(save, x.id) ? null : { in: x.id, door: x.door }; };
+    const x = H.crossing(save, c.rx, c.ry); if (!x || used.has(x.id) || !crossingUntouched(save, x.id)) return null;
+    const d0 = deep && typeof H.deep === "function" ? H.deep(save, x.id) : null, d = d0 && crossingUntouched(save, d0.annex) ? d0 : null; // its side level never entered either
+    return d ? { in: d.annex, door: x.door, deep: { v: RELIC_LEADS.deep.v, base: x.id, floor: d.floor, ...(d.boss ? { boss: d.boss } : {}) } } : { in: x.id, door: x.door }; };
 }
+// Whether placement prefers a Deep Annex (rehome `v` 3: every journey from 2026-12-23 on load) and the hook is installed.
+// (Tim, 2026-12-23: "not all relics and dungeons have to be this way... I like the variability") only a seeded share of placements
+// (RELIC_LEADS.deep.share, per find and the place it is placed round) looks for a Deep Annex at all; the rest keep 1379's plain crossing.
+const deepWanted = (save, field, t, ox, oy) => deepOn(save) && typeof H.deep === "function" && (hashSeed(`${save?.seed}:relic-deep:v1:${field}:${t}:${ox},${oy}`) % 1000) < RELIC_LEADS.deep.share * 1000;
 // (2026-12-22) The ordinary crossing nearest (ox, oy) that may keep find `field`: its own section first, then ring by ring out to
 // RELIC_LEADS.dungeon.near, each ring from a seeded start (so the same journey always finds the same one). Candidate i on.
 // { rx, ry, i, in, door } or null.
 // `land` (landFor: her walk from where she stands, null while she owns a boat): a crossing she can walk to first, then any, so a
 // walker is never sent over the sea for a relic that lay on her side of it (the 1360 land preference).
+// (2026-12-23, RELIC_LEADS.deep) Past the first crossing found, the search goes on `deep.rings` rings more (never past `near`) for
+// a Deep Annex that can keep it (the same walk rule), and takes that one; else the first crossing, exactly as before.
 export function dungeonNear(save, field, t, ox, oy, from = 0, land = null) {
-  if (typeof H.crossing !== "function") return null; const ok = crossingTest(save, field), N = RELIC_LEADS.dungeon.near;
-  for (const walk of land ? [true, false] : [false]) { let i = 0;
-    for (let d = 0; d <= N; d++) {
+  if (typeof H.crossing !== "function") return null; const deep = deepWanted(save, field, t, ox, oy), ok = crossingTest(save, field, deep), N = RELIC_LEADS.dungeon.near;
+  for (const walk of land ? [true, false] : [false]) { let i = 0, first = null, stop = N;
+    for (let d = 0; d <= stop; d++) {
       const m = d ? 8 * d : 1, st = d ? hashSeed(`${save?.seed}:${RELIC_LEADS.rehome.key}:dungeon:${field}:${t}:${ox},${oy}:${d}`) % m : 0;
-      for (let k = 0; k < m; k++, i++) { if (i < from) continue; const [x, y] = d ? ringAt(d, (k + st) % m) : [0, 0], c = { rx: ox + x, ry: oy + y }, z = ok(c); if (z && (!walk || landHas(land, c.rx, c.ry))) return { ...c, i, ...z }; }
+      for (let k = 0; k < m; k++, i++) { if (i < from) continue; const [x, y] = d ? ringAt(d, (k + st) % m) : [0, 0], c = { rx: ox + x, ry: oy + y }, z = ok(c); if (!z || (walk && !landHas(land, c.rx, c.ry))) continue;
+        if (!deep || z.deep) return { ...c, i, ...z }; if (!first) { first = { ...c, i, ...z }; stop = Math.min(N, d + RELIC_LEADS.deep.rings); } }
     }
+    if (first) return first;
   }
   return null;
 }
@@ -502,12 +514,13 @@ export function dungeonNear(save, field, t, ox, oy, from = 0, land = null) {
 export const dungeonOn = (save) => Number(save?.relicHunt?.rehome?.v) >= RELIC_LEADS.dungeon.v;
 export function homeCrossing(save, field, t, ox, oy, b, from = 0) {
   if (typeof H.crossing !== "function") return null;
-  const total = homeTotal(RELIC_LEADS.rehome.bands[b]), ok = crossingTest(save, field);
-  for (let i = from; i < total; i++) {
+  const deep = deepWanted(save, field, t, ox, oy), total = homeTotal(RELIC_LEADS.rehome.bands[b]), ok = crossingTest(save, field, deep); let first = null, end = total;
+  for (let i = from; i < end; i++) {
     const c = homeCandidate(save?.seed, field, t, ox, oy, b, i); const x = c && ok(c); if (!x) continue;
-    return { rx: c.rx, ry: c.ry, i, ...x };
+    if (!deep || x.deep) return { rx: c.rx, ry: c.ry, i, ...x }; // (2026-12-23) a Deep Annex within `deep.scan` candidates past the first crossing, in the same band
+    if (!first) { first = { rx: c.rx, ry: c.ry, i, ...x }; end = Math.min(total, i + 1 + RELIC_LEADS.deep.scan); }
   }
-  return null;
+  return first;
 }
 export function rehomeFind(save, field, t, ox, oy) {
   const H = RELIC_LEADS.rehome, q = findRecord(save, field, t), RH = save?.relicHunt?.rehome;
@@ -520,7 +533,7 @@ export function rehomeFind(save, field, t, ox, oy) {
   if (!site && b === 1) { b = 0; site = homeSite(save, field, t, ox, oy, b, 0, false, land); }
   if (!site) return null;
   const from = plain(q.home?.from) ? q.home.from : { rx: q.rx, ry: q.ry, i: whole(q.i) };
-  q.home = { v: H.v, ox, oy, b, i: site.i, ...(site.relaxed ? { relaxed: true } : {}), ...(site.in ? { in: site.in, door: site.door } : {}), ...(land ? { land: H.land.v } : {}), n, from }; q.rx = site.rx; q.ry = site.ry; delete q.place;
+  q.home = { v: H.v, ox, oy, b, i: site.i, ...(site.relaxed ? { relaxed: true } : {}), ...(site.in ? { in: site.in, door: site.door, ...(site.deep ? { deep: site.deep } : {}) } : {}), ...(land ? { land: H.land.v } : {}), n, from }; q.rx = site.rx; q.ry = site.ry; delete q.place;
   RH.n = n + 1; return { q, moved: true };
 }
 // A re-homed find whose section could not host it: its next candidate round the same place. False (home dropped) when none is
@@ -530,8 +543,8 @@ export function rehomePass(save, f, field, t = -1) {
   const land = h.land >= 1 ? landReach(save, h.ox, h.oy) : null; // placed with the land preference: its pass-ons keep it (a record placed before has none)
   if (typeof h.in === "string") { // phase 2: a crossing that cannot keep it (no annex could be planned, or its door is not there) passes it to the next crossing round the same place, else to open ground
     const next = h.near === true ? dungeonNear(save, field, t, h.ox, h.oy, whole(h.i) + 1) : homeCrossing(save, field, t, h.ox, h.oy, h.b === 1 ? 1 : 0, whole(h.i) + 1); // (2026-12-22) moved in near its own place: the next crossing nearest it
-    if (next) { f.rx = next.rx; f.ry = next.ry; h.i = next.i; h.in = next.in; h.door = next.door; delete f.x; delete f.y; delete f.place; return true; }
-    delete h.in; delete h.door; h.i = -1;
+    if (next) { f.rx = next.rx; f.ry = next.ry; h.i = next.i; h.in = next.in; h.door = next.door; if (next.deep) h.deep = next.deep; else delete h.deep; delete f.x; delete f.y; delete f.place; return true; }
+    delete h.in; delete h.door; delete h.deep; h.i = -1;
   }
   const b = h.b === 1 ? 1 : 0, site = homeSite(save, field, t, h.ox, h.oy, b, Number.isInteger(h.i) && h.i >= 0 ? h.i + 1 : 0, h.relaxed === true, land);
   if (!site) { delete f.home; return false; }
@@ -550,7 +563,7 @@ export function dungeonPass(save, rx, ry) {
   for (const e of list.slice(0, D.perLoad)) {
     const { q, field, t } = e, c = dungeonNear(save, field, t, q.rx, q.ry, 0, boat ? null : landReach(save, q.rx, q.ry, D.near + 1)); /* (2026-12-22) a crossing on the same ground as its own place first: a relic a walker could reach stays one she can */ if (!c) { if (TRIED.size >= 512) TRIED.clear(); TRIED.add(e.k); continue; }
     const from = plain(q.home?.from) ? q.home.from : { rx: q.rx, ry: q.ry, i: whole(q.i) };
-    q.home = { v: RELIC_LEADS.rehome.v, ox: q.rx, oy: q.ry, b: 0, i: c.i, near: true, in: c.in, door: c.door, n: whole(save.relicHunt.rehome.n), from }; q.rx = c.rx; q.ry = c.ry; delete q.place;
+    q.home = { v: RELIC_LEADS.rehome.v, ox: q.rx, oy: q.ry, b: 0, i: c.i, near: true, in: c.in, door: c.door, ...(c.deep ? { deep: c.deep } : {}), n: whole(save.relicHunt.rehome.n), from }; q.rx = c.rx; q.ry = c.ry; delete q.place;
     out.push({ field, t, q });
   }
   return out;
@@ -581,7 +594,7 @@ export function nextSkinHunt(save, ox, oy) {
   let b = (hashSeed(`${save.seed}:${SK.key}:band:${t}`) % 1000) < Hh.farShare * 1000 ? 1 : 0, site = null; const land = landFor(save, ox, oy);
   if (dungeonOn(save) || (hashSeed(`${save.seed}:${SK.key}:annex:${t}`) % 1000) < Hh.annexShare * 1000) site = homeCrossing(save, SK.field, t, ox, oy, b) || (b === 1 ? homeCrossing(save, SK.field, t, ox, oy, (b = 0)) : null);
   if (!site) site = homeSite(save, SK.field, t, ox, oy, b, 0, false, land); if (!site && b === 1) site = homeSite(save, SK.field, t, ox, oy, (b = 0), 0, false, land); if (!site) return null;
-  const q = { t, rx: site.rx, ry: site.ry, state: "waiting", rarity: SK.rarity, home: { v: Hh.v, ox, oy, b, i: site.i, ...(site.relaxed ? { relaxed: true } : {}), ...(site.in ? { in: site.in, door: site.door } : {}), ...(land ? { land: Hh.land.v } : {}), n: t, from: { rx: ox, ry: oy, i: 0 } } };
+  const q = { t, rx: site.rx, ry: site.ry, state: "waiting", rarity: SK.rarity, home: { v: Hh.v, ox, oy, b, i: site.i, ...(site.relaxed ? { relaxed: true } : {}), ...(site.in ? { in: site.in, door: site.door, ...(site.deep ? { deep: site.deep } : {}) } : {}), ...(land ? { land: Hh.land.v } : {}), n: t, from: { rx: ox, ry: oy, i: 0 } } };
   R.finds.push(q); R.n = t + 1;
   if (R.finds.length > SK.max) { const k = R.finds.findIndex((p) => p.state === "opened" && !keptSkinHunt(p)); if (k >= 0) R.finds.splice(k, 1); } // an annex's opened cache is never dropped (relic-hunter.ts trimSkinHunts)
   return q;

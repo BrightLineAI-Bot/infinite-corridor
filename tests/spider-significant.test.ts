@@ -191,6 +191,11 @@ function follow(seed, N, { swim = true, extras = false } = {}) {
     if (d < 1.3) {
       const at = (q) => Math.abs(q.x - S.tx) < .6 && Math.abs(q.y - S.ty) < .6, door = g.area === "overworld" ? g.map.objects.find((q) => q.kind === "dungeon" && at(q)) : null;
       if (door) { const r = g.interact((door.actions || [])[0] || "enter", door.id); if (!r?.ok && g.area !== "dungeon") break; hold = 10; key = ""; continue; }
+      // (2026-12-23, a relic below a Starfield Deep Annex's floors) the floor's guardian (or the lair beast sealing the starburst):
+      // she clears the floor's creatures every frame, so its fall is recorded as the game records a guardian's (a debug defeat);
+      // then the stair down and the starburst into the side level
+      if (g.area === "dungeon" && (S.annexStep === "guardian" || S.annexStep === "seal")) { const h = save.consequences.dungeons[save.session.activeDungeonId]; Object.assign(h, { guardianDefeated: true, resolved: true }); if (h.combatClear) Object.assign(h.combatClear, { defeated: [...(h.combatClear.required || [])], completed: true }); if (h.relicBoss) h.relicBoss.open = true; g.placeAnnexStair(h); hold = 6; key = ""; continue; }
+      if (g.area === "dungeon" && (S.annexStep === "stair" || S.annexStep === "rift")) { const w = g.map.objects.find((q) => q.kind === (S.annexStep === "stair" ? "annexStair" : "apertureDoor") && at(q)); if (!w || !g.interact(S.annexStep === "stair" ? "descend" : "enter", w.id)?.ok) break; hold = 10; key = ""; continue; }
       if (S.annexStep === "threshold") continue; // it wakes as she stands there
       if (S.annexStep === "wall") { const p2 = g.player; p2.meleeAim = { x: S.tx - p2.x, y: S.ty - p2.y }; p2.attackUntil = t + 300; hold = 8; continue; }
       const lamp = g.map.objects.find((q) => q.kind === "annexLamp" && at(q)); if (lamp) { g.interact(null, lamp.id); hold = 6; continue; }
