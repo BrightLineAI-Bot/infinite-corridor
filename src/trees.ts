@@ -196,7 +196,10 @@ export const TREES_V25 = {
   scale: { per: .012, maxScale: 1.45 }, // the deck's radius: 1 + per × size (never under 1)
   len: { per: .015, max: 1.5 }, more: 14, // limbs: their length × (1 + per × size), and one more limb at this size
   max: 400, // cells of the network's tier
-  tiers: { from: [7, 14], gap: 3, radius: [.62, .46], offset: .55, lobes: 6, min: 14, per: 2, max: [140, 90], stair: { min: 5, tries: 80, len: 22 } },
+  tiers: { from: [7, 14], gap: 3, offset: .55, min: 14, per: 2, max: [90, 60], stair: { min: 5, tries: 80, len: 22 },
+    // a floor of `pads` rounds (`count`, each `radius` tiles, their middles `spread` of the deck's mean radius from the floor's middle),
+    // never more than `share` of the crown deck under it (Tim's sheet review: "a huge flat green blanket"), with `openings` holes in it
+    pads: { count: [3, 5], radius: [1.5, 2.6], spread: [.25, .8] }, share: .35, openings: [1, 3] },
 };
 // After every generation step (game.ts loadArea): a cell over a tile something later laid there (a castle's wall, a building) is
 // struck off, with any cell no longer reached from the crown a level at a time; the decks are joined again. The same each load.
@@ -421,11 +424,16 @@ export function layCanopyTiers(map, seed, rx, ry, tree, count, scale = 1) {
     return true; };
   const paths = [], decks = []; let laid = 0;
   for (let t = 1; t <= count; t++) {
-    const L = top + T.gap * t, level = new Map(); tiers.push(level); const a0 = frac(`off${t}`) * Math.PI * 2, r0 = deckR * T.radius[t - 1], ox = cx + Math.cos(a0) * deckR * T.offset, oy = cy + Math.sin(a0) * deckR * T.offset;
-    const lobe = Array.from({ length: T.lobes }, (_, k) => r0 * (.8 + .4 * frac(`lobe${t}:${k}`))), R = (a) => { const u = ((a / (Math.PI * 2)) % 1 + 1) % 1 * T.lobes, k = Math.floor(u), f = u - k, sm = f * f * (3 - 2 * f); return lobe[k] + (lobe[(k + 1) % T.lobes] - lobe[k]) * sm; };
-    const cand = []; for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) { const dx = x + .5 - ox, dy = y + .5 - oy; if (Math.hypot(dx, dy) <= R(Math.atan2(dy, dx))) cand.push(idx(x, y)); }
-    cand.sort((a, b) => Math.hypot(a % 32 + .5 - ox, Math.floor(a / 32) + .5 - oy) - Math.hypot(b % 32 + .5 - ox, Math.floor(b / 32) + .5 - oy) || a - b); // from its middle out
-    for (const i of cand) { if (level.size >= T.max[t - 1]) break; const [x, y] = xy(i); if (fits(x, y, L, t)) level.set(i, L); }
+    const L = top + T.gap * t, level = new Map(); tiers.push(level); const a0 = frac(`off${t}`) * Math.PI * 2, ox = cx + Math.cos(a0) * deckR * T.offset, oy = cy + Math.sin(a0) * deckR * T.offset, P = T.pads;
+    const pads = Array.from({ length: P.count[0] + h(`pads${t}`) % (P.count[1] - P.count[0] + 1) }, (_, k) => { const a = frac(`padA${t}:${k}`) * Math.PI * 2, d = deckR * (P.spread[0] + (P.spread[1] - P.spread[0]) * frac(`padD${t}:${k}`)); return [ox + Math.cos(a) * d, oy + Math.sin(a) * d, P.radius[0] + (P.radius[1] - P.radius[0]) * frac(`padR${t}:${k}`)]; });
+    const near = (i) => Math.min(...pads.map(([px, py, pr]) => Math.hypot(i % 32 + .5 - px, Math.floor(i / 32) + .5 - py) / pr)); // under 1: in a pad
+    const cand = []; for (let i = 0; i < 1024; i++) if (near(i) <= 1) cand.push(i);
+    cand.sort((a, b) => near(a) - near(b) || a - b); // from the pads' middles out
+    const crown = [...tiers[0].values()].filter((l) => l >= top - 1).length, cap = Math.floor(crown * T.share); let over = 0;
+    for (const i of cand) { if (level.size >= T.max[t - 1]) break; const [x, y] = xy(i); const onDeck = tiers.slice(0, t).some((m) => m.has(i)); if (onDeck && over >= cap) continue; if (fits(x, y, L, t)) { level.set(i, L); if (onDeck) over++; } }
+    // openings: a few cells inside it struck, so light and sightlines come through
+    const inner = [...level.keys()].filter((i) => { const [x, y] = xy(i); return W4.every(([dx, dy]) => level.has(idx(x + dx, y + dy))); }).sort((a, b) => (h(`open${t}:${a}`) % 997) - (h(`open${t}:${b}`) % 997) || a - b);
+    const no = T.openings[0] + h(`opens${t}`) % (T.openings[1] - T.openings[0] + 1); for (const i of inner.slice(0, no)) level.delete(i);
     // keep its largest piece
     const seen = new Set(); let best = []; for (const i of level.keys()) { if (seen.has(i)) continue; const part = [i]; seen.add(i); for (let k = 0; k < part.length; k++) { const [x, y] = xy(part[k]); for (const [dx, dy] of W4) { const j = idx(x + dx, y + dy); if (x + dx >= 0 && x + dx < 32 && level.has(j) && !seen.has(j)) { seen.add(j); part.push(j); } } } if (part.length > best.length) best = part; }
     for (const i of [...level.keys()]) if (!best.includes(i)) level.delete(i);

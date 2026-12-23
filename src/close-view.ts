@@ -72,7 +72,7 @@ import { cloudLight, sampleCloudDance } from "./cloudfront.ts"; // the Cloudfron
 import { atlasCarryLight } from "./atlas-stone.ts"; // the Atlas Stone carried overhead lights the way (round 2)
 import { OUTDOOR, outdoorTreeDressQuality, outdoorScene, outdoorInsideHouse, outdoorTreeObject, outdoorPropObject, propScene, outdoorRelief, outdoorSurfaceZ, outdoorLightning, LIGHTNING, outdoorRoofZ, outdoorRoofTopAt, OUTDOOR_FLOATS, outdoorTowerAir, outdoorMoodId } from "./close-view-outdoor.ts";
 import { CLOSE_VIEW_POLISH, CLOSE_VIEW_FEEL, feelRamp, landDip, smoothDamp, softTilt, recentreStep, fadeToward, smoothstep01, crossfadeAlpha, inertiaRelease, inertiaDecay, inertiaTravel } from "./close-view-polish.ts"; // the polish pass (2026-11-19): smooth pitch, zoom, recentre, fades, cross-fades and hit-stop
-import { roofDeckAt, roofDeckById } from "./roof-decks.ts"; // roof decks: the Wayfarer on a roof, the roof kept, the tap on a roof
+import { roofDeckAt, roofDeckById, roofDecksOfTile } from "./roof-decks.ts"; // roof decks: the Wayfarer on a roof, the roof kept, the tap on a roof
 import { chopSpikePose, chopHornVerts, TRICERATOPS_CHOP } from "./echoes.ts"; // Triceratops Chop's spikes (drawn with the floor's decals)
 const CHOP_CV_POSE = {}, CHOP_CV_VERTS = new Float32Array(48), CHOP_CV_COLORS = Object.freeze({ horn: parseInt(TRICERATOPS_CHOP.draw.horn.slice(1), 16), flash: parseInt(TRICERATOPS_CHOP.draw.flash.slice(1), 16) });
 // The overworld's heightfield (OUTDOOR.terrain): while it is drawn, everything that stands on the ground (the Wayfarer, the
@@ -2689,6 +2689,15 @@ function orbitFrame(g, Cp, outdoor, w, h) {
   ORBIT_FRAME.d = D0 * fitK * scale + CAM.threatPull + lookOut() + mountCameraPull(g); ORBIT_FRAME.h = O.focus + lift * scale;
   return ORBIT_FRAME;
 }
+// Under a great tree's upper canopy tier (trees.ts TREES_V25; Tim's sheet review, 2026-12-23: from under the floor "nothing of the tree"
+// showed: the orbit's eye stood over the floor): the lowest canopy deck over the Wayfarer's feet (more than `over` tiles over them)
+// on the tiles from her to the eye (`samples` points), as a height of the scene (its underside: `slab`), or Infinity. The orbit holds
+// its eye `margin` under it and never under `minAbove` over her feet, so she and the deck round her stay in sight.
+export const CANOPY_CEILING = Object.freeze({ over: 1.4, samples: 4, slab: .45, margin: .35, minAbove: 1.25 });
+export function canopyCeilingUnder(map, x0, y0, x1, y1, feetZ) { const C = CANOPY_CEILING, K = OUTDOOR.terrain.canopyLevel; let best = Infinity;
+  for (let k = 0; k <= C.samples; k++) { const x = x0 + (x1 - x0) * k / C.samples, y = y0 + (y1 - y0) * k / C.samples, w = Number(map.width) || 32, i = Math.floor(y) * w + Math.floor(x); if (x < 0 || x >= w) continue;
+    for (const d of roofDecksOfTile(map, i)) { if (!d.canopy) continue; const z = d.level * K - C.slab; if (z > feetZ + C.over && z < best) best = z; } }
+  return best; }
 function orbitPlace(g, p, Cp, E, mix, camD, camH, anchorZ, playerZ, fx, fy, rx, ry, useGL, F, w, h) {
   const O = CLOSE_VIEW.camera.orbit, lift = camH - O.focus, R = hypot2(camD, lift), base = Math.atan2(lift, Math.max(1e-3, camD));
   CAM.orbitBase = base; CAM.orbitR = R;
@@ -2698,6 +2707,7 @@ function orbitPlace(g, p, Cp, E, mix, camD, camH, anchorZ, playerZ, fx, fy, rx, 
   CAM.cx = ax - fx * hd + rx * sh; CAM.cy = ay - fy * hd + ry * sh;
   let z = anchorZ + O.focus + R * Math.sin(el);
   if (!useGL) z = Math.max(z, surfaceZ(g.map, CAM.cx, CAM.cy) + O.floor2D); // the 2D fallback's floor cannot be drawn from below
+  if (g.area === "overworld" && Array.isArray(g.map?.canopyDecks)) { const c = canopyCeilingUnder(g.map, ax, ay, CAM.cx, CAM.cy, playerZ); if (c < Infinity) z = Math.max(playerZ + CANOPY_CEILING.minAbove, Math.min(z, c - CANOPY_CEILING.margin)); } // under a great tree's upper tier (TREES_V25): the eye stays under it
   // the aim point: the preset's look-ahead and height at its own elevation, easing onto the body's middle toward either pole
   const f = Math.pow(Math.max(0, Math.min(1, ce / Math.max(1e-3, Math.cos(base)))), O.aheadFade);
   const ahead = lerp(E.lookAhead, Cp.lookAhead, mix) * f, lookZ = anchorZ + lerp(O.focus, lerp(E.lookHeight, Cp.lookHeight, mix) + CAM.threat * CLOSE_VIEW.camera.threat.lift * mix, f);

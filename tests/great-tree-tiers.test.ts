@@ -49,8 +49,10 @@ test('64 trees: decks grow with size, the biggest carry upper tiers over and bes
     if (c.deck.size < 3) { small[0] += t0; small[1]++; } else if (c.deck.size >= T.from[0]) { big[0] += t0; big[1]++; }
     const X = roofDeckIndex(m); for (const [i, list] of X.stack) { stacked++; assert.ok(list.length <= T.per, `${at}: ${list.length} on a tile`); for (let k = 1; k < list.length; k++) assert.ok(list[k].level - list[k - 1].level >= TREES_V24.clear, `${at}: (${i % W},${Math.floor(i / W)}) ${list.map((d: any) => d.level)}`); } }
   assert.ok(big[1] >= 6 && small[1] >= 6, `${big[1]} big, ${small[1]} small`); assert.ok(big[0] / big[1] > small[0] / small[1] * 1.15, `a big tree's deck ${big[0] / big[1]}, a small one's ${small[0] / small[1]}`);
-  const tt = tiered(); assert.ok(tt.length >= 6, `${tt.length} tiered`); assert.ok(stacked >= 150, `${stacked} stacked tiles`);
-  for (const { seed, x, y, m } of tt) { const at = `${seed} ${x},${y}`; assert.ok(m.canopyPaths.some((p: any) => p.kind === 'stair' && p.tier), `${at}: a stair`); assert.ok(m.canopyDecks.filter((d: any) => d.tier === 1).reduce((n: number, d: any) => n + d.cells.length, 0) >= T.min, `${at}: a floor`); }
+  const tt = tiered(); assert.ok(tt.length >= 6, `${tt.length} tiered`); assert.ok(stacked >= 80, `${stacked} stacked tiles`);
+  for (const { seed, x, y, m } of tt) { const at = `${seed} ${x},${y}`; assert.ok(m.canopyPaths.some((p: any) => p.kind === 'stair' && p.tier), `${at}: a stair`); assert.ok(m.canopyDecks.filter((d: any) => d.tier === 1).reduce((n: number, d: any) => n + d.cells.length, 0) >= T.min, `${at}: a floor`);
+    const t0 = new Map<number, number>(); for (const d of m.canopyDecks) if (!d.tier) for (const i of d.cells) t0.set(i, d.level); const crown = [...t0.values()].filter((l) => l >= m.canopy.top - 1).length;
+    const over = m.canopyDecks.filter((d: any) => d.tier === 1).flatMap((d: any) => d.cells).filter((i: number) => t0.has(i)).length; assert.ok(over <= Math.floor(crown * T.share), `${at}: the floor covers ${over} of the crown deck's ${crown} cells`); }
 });
 
 test('the rules on every cell of every tier: within a tier a level a step; across tiers a level or `clear` apart; over wood `clear` up; all reached from the crown', () => {
@@ -160,3 +162,29 @@ test('a rite\'s tree at 24 is offered the wake once more, to 25; at 25 no roots'
   assert.ok(!make({ tries: 1, done: true, risen: true, bloom: false, tree: 25 }).map.objects.some((o: any) => o.kind === 'crownRoots'));
   void CANOPY_LAYER;
 });
+
+// Close View under an upper tier (Tim's sheet review, 2026-12-23: from under the floor "nothing of the tree" showed): the orbit's eye
+// stays under the tier over her, never above it, and over her head.
+import { CLOSE_VIEW_HOOKS, closeViewCamera, closeViewShowing, resetCloseViewCamera, setCloseViewCanvasFactory, CANOPY_CEILING } from '../src/close-view.ts';
+import { resetCloseViewGL } from '../src/close-view-gl.ts';
+class StubGL { constructor() { let next = 1; const c = new Map(); return new Proxy(this, { get: (o: any, k: any) => { if (k in o) return o[k]; if (typeof k === 'string' && /^[A-Z][A-Z0-9_]+$/.test(k)) { if (!c.has(k)) c.set(k, next++); return c.get(k); } return () => {}; } }); }
+  isContextLost() { return false; } getError() { return (this as any).NO_ERROR; } getExtension() { return null; } createShader() { return {}; } getShaderParameter() { return true; }
+  createProgram() { return {}; } getProgramParameter(_p: any, k: any) { return k === (this as any).ACTIVE_UNIFORMS || k === (this as any).ACTIVE_ATTRIBUTES ? 0 : true; } createBuffer() { return {}; } createVertexArray() { return {}; } createTexture() { return {}; } }
+function withGPU(run: () => void) {
+  const prev = (globalThis as any).WebGL2RenderingContext, gl: any = new StubGL(); let made = 0; (globalThis as any).WebGL2RenderingContext = StubGL; const c2 = () => ctx2d({ alpha: [] });
+  setCloseViewCanvasFactory(() => { if (++made === 1) return { width: 390, height: 844, getContext: () => c2() }; return { width: 390, height: 844, addEventListener() {}, getContext: (k: string) => k === 'webgl2' ? gl : c2() }; });
+  CLOSE_VIEW_HOOKS.gl = true; resetCloseViewGL(); resetCloseViewCamera();
+  try { run(); } finally { CLOSE_VIEW_HOOKS.gl = null; resetCloseViewGL(); resetCloseViewCamera(); setCloseViewCanvasFactory(null); if (prev === undefined) delete (globalThis as any).WebGL2RenderingContext; else (globalThis as any).WebGL2RenderingContext = prev; }
+}
+test('Close View under an upper tier: the orbit\'s eye stays under the tier over her and over her head; on the tier it is free again', () => withGPU(() => {
+  let checked = 0;
+  for (const s0 of tiered().slice(0, 4)) { const i = stackedOf(s0.m)[0], [lo, hi] = roofDecksOfTile(s0.m, i) as any[];
+    for (const [deck, under] of [[lo, true], [hi, false]] as const) { const g = loadAt(s0.seed, s0.x, s0.y), screen = ctx2d({ alpha: [] }); screen.canvas = { width: 390, height: 844 };
+      g.save.overworldCloseView = true; g.presentation = { effectiveQuality: 'low', reduceMotion: true }; g.player.x = i % W; g.player.y = Math.floor(i / W) - .25; g.setRoofDeck(roofDeckIndex(g.map).byId.get(deck.id)); drive(g).go(0, 0, 2);
+      resetCloseViewCamera(); let t = 90000; for (let k = 0; k < 6; k++) { render(screen, g, 390, 844, t); t += 33; } assert.equal(closeViewShowing(g), true);
+      const cam = closeViewCamera(), feet = deck.level * OUTDOOR.terrain.canopyLevel, ceil = hi.level * OUTDOOR.terrain.canopyLevel - CANOPY_CEILING.slab;
+      if (under) { assert.ok(cam.height <= ceil - CANOPY_CEILING.margin + 1e-6, `${s0.seed} ${s0.x},${s0.y}: the eye ${cam.height.toFixed(2)} under the tier's underside ${ceil.toFixed(2)}`); assert.ok(cam.height >= feet + CANOPY_CEILING.minAbove - 1e-6, 'over her head'); }
+      else assert.ok(cam.height > feet + 1, `on the tier: the eye over her (${cam.height.toFixed(2)})`);
+      checked++; } }
+  assert.ok(checked >= 6, `${checked} frames`);
+}));
