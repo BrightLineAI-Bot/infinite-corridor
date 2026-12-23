@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1382 (this merge, #1060); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1383 (this merge, #1061); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1383 | Claude | claude/cv-aim-latch / #1061 | Close View aim mode latches: hold to open, press again to step | Merged (#1061); preview follows. |
 | 1382 | Claude | claude/moon-hud-words / #1060 | The Moon Phase's words under the HUD bar | Merged (#1060); preview follows. |
 | 1381 | Claude | claude/dodge-pops / #1059 | Dodge pops: every source pops on its own, each pop stronger for every source | Merged (#1059); preview follows. |
 | 1380 | Claude | claude/cv-choppy / #1058 | Close View choppiness: traversal cues without garbage, failed-frame detail | Merged (#1058); preview follows. |

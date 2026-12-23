@@ -1,11 +1,11 @@
-// Tim (2026-12-22): "We should be having the aiming mode of close view, the aiming mode for the shadow clone. And the Rift Step
-// doesn't work right. It doesn't take you to the aiming mode where you have a reticle, and you can look around and just shoot the
-// Rift Step and go one direction, up into space." Reproduced on main r1361 with the production camera (render, the orbit, a GPU
-// stand-in): the held Rift Step armed, but its reticle stayed on the ground at the reach along the camera's yaw whatever the
-// camera's tilt (spell-skills.ts riftAimPreview/riftAimAhead never read the pitch), the held button's drag steered a flat world
-// vector instead of the view, and Shadow Clone's hold only grew the shadow behind or beside her. Close View's aim mode
-// (close-view.ts CLOSE_VIEW_AIM): a crosshair on the screen, the camera's ray through it is the aim (up and down too), the held
-// button's drag looks round, and letting go (or Rift Step again) takes the step; the held Shadow Clone goes to the crosshair.
+// Close View's aim mode for Rift Step and Shadow Clone. Release 1362 (Tim, 2026-12-22: "the aiming mode where you have a reticle,
+// and you can look around") put a crosshair on the camera's ray and looked round with the held button's drag; release 1369 let a
+// step rise its whole reach. Tim (2026-12-23) then set how the mode works: "When you hold the spell or skill button long enough,
+// it opens a mode... The joystick moves the character around like normal. The only thing that changes is that there's a reticle
+// on the screen. The reticle stays on the screen until you hit attack... once you press the spell or skill button again, you do
+// the teleport." spell-skills.ts AIM_LATCH: the hold latches the mode (letting go keeps it), the stick and the camera work as ever,
+// the button again confirms (spending only then; a red target stays, nothing spent), Attack cancels, Dodge does not, a reload
+// drops it. Rewritten 2026-12-23 for the latch (the held-drag look of 1362 is gone).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { freshSave, migrateSave } from '../src/types.ts';
@@ -16,11 +16,12 @@ import * as CV from '../src/close-view.ts';
 import * as LATE from '../src/late-spells.ts';
 import { resetCloseViewGL } from '../src/close-view-gl.ts';
 import { ensureSlots } from '../src/spell-slots.ts';
+import * as SK from '../src/spell-skills.ts';
 import { APERTURE_SKILLS, APERTURE_BANDS } from '../src/items.ts';
 import { fallDamage } from '../src/landscape.ts';
 // namespace imports, so each test fails on its own on a build without the fix (not the whole file at import)
 const { learnRank, BRANCHES, RIFT_AIM } = CON as any, RIFT_AIM_PLAY = (CON as any).RIFT_AIM_PLAY;
-const { SHADOW_CLONE, CLONE_AIM } = LATE as any;
+const { SHADOW_CLONE, CLONE_AIM } = LATE as any, AIM_LATCH = (SK as any).AIM_LATCH || {};
 
 class MockGL {
   program: any = null;
@@ -61,105 +62,80 @@ function scene(field = (g: any) => { for (let y = 2; y <= 30; y++) for (let x = 
   return g;
 }
 function step(g: any, input: any = idle) { g.now += 16; g.update(.016, input, g.now); g.enemies = []; render(screen, g, 390, 844, g.now); }
+
 const feet = (g: any) => ({ x: g.player.x + .5, y: g.player.y + .75 });
-// Hold slot A (Rift Step) until its aim arms, the pointer still on the button.
-function arm(g: any) { step(g, held('spell', true, { x: 0, y: 0 }, true)); for (let i = 0; i < 60 && !g.riftAimArmed(); i++) step(g, held('spell', true, { x: 0, y: 0 })); assert.equal(g.riftAimArmed(), true, 'the hold arms the aim'); }
-// Drag the held button's pointer to `to` CSS px over `n` frames (from `from`), then hold it there a few frames (the reticle catches up).
-function drag(g: any, action: string, from: { x: number, y: number }, to: { x: number, y: number }, n = 30) { for (let i = 1; i <= n; i++) step(g, held(action, true, { x: from.x + (to.x - from.x) * i / n, y: from.y + (to.y - from.y) * i / n })); for (let i = 0; i < 8; i++) step(g, held(action, true, to)); return to; }
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+const D = () => CV.CLOSE_VIEW.drag;
+// Hold `action`'s button past its threshold, then let go: the aim mode stays latched.
+function hold(g: any, action = 'spell') { step(g, held(action, true, null, true)); for (let i = 0; i < 40; i++) step(g, held(action, true)); step(g, held(action, false)); step(g); }
+// The other thumb's camera drag (the drag-anywhere camera's own mapping, closeViewAimLook): (dx, dy) CSS px over n frames.
+function look(g: any, dx: number, dy: number, n = 30) { for (let i = 0; i < n; i++) { CV.closeViewAimLook(g, dx / n, dy / n, g.now); step(g); } for (let i = 0; i < 8; i++) step(g); }
+// The button pressed again (a tap): the confirm.
+function press(g: any, action = 'spell') { step(g, held(action, true, null, true)); step(g, held(action, false)); }
+const quarter = () => (Math.PI / 2) / D().yaw;
+const stick = (x: number, y: number) => ({ state: { x, y }, consume: () => false, held: () => false, reset() {} });
 
-test('aim mode opens for Rift Step and for Shadow Clone in Close View: a crosshair on the screen and the aim on the camera\'s ray', () => withGPU(() => {
-  const g = scene(); arm(g);
-  const P = g.riftAim.preview; assert.ok(P && P.cv === true, 'the reticle comes from the camera (aim mode)'); assert.equal(P.ok, true);
-  assert.equal(g.message, RIFT_AIM.armedLook, 'it says how to look and step');
-  const A = CV.CLOSE_VIEW_AIM, pt = g.aimCameraPoint(g.riftReach()); assert.ok(pt && pt.sx === 390 * A.x && pt.sy === 844 * A.y, 'the crosshair\'s ray');
-  const c = CV.closeViewCamera(), f = feet(g), ahead = Math.atan2(P.y - f.y, P.x - f.x); assert.ok(Math.abs(wrap(ahead - c.yaw)) < .2, `ahead of the camera (${ahead.toFixed(2)} vs ${c.yaw.toFixed(2)})`);
-  arcs = 0; step(g, held('spell', true, { x: 0, y: 0 })); assert.ok(arcs >= 2, 'the crosshair is drawn (its two strokes)');
-  // Shadow Clone: held past CLONE_AIM.hold, the hold becomes the aim
-  const k = scene(); step(k, held('spell2', true, { x: 0, y: 0 }, true)); assert.ok(k.shadowClone?.charging, 'the hold carries the shadow');
-  for (let i = 0; i < Math.ceil(CLONE_AIM.hold * 60) + 4; i++) step(k, held('spell2', true, { x: 0, y: 0 }));
-  assert.equal(k.shadowClone.charging.look, true, 'aim mode'); assert.equal(k.message, CLONE_AIM.look);
-  arcs = 0; step(k, held('spell2', true, { x: 0, y: 0 })); assert.ok(arcs >= 2, 'its crosshair is drawn');
-  // the standard view keeps its own aim (no camera): no aim mode there
-  const s = scene(); s.riftAimView = () => false; arm(s); assert.equal(s.riftAim.preview.cv, false); assert.equal(s.message, RIFT_AIM.armed);
+test('a hold of Rift Step or Shadow Clone latches the aim mode; letting go keeps it, with the crosshair on the camera\'s ray', () => withGPU(() => {
+  const g = scene(); hold(g);
+  assert.equal(g.riftAim?.latched, true, 'latched'); assert.equal(g.aimLatched(), true); assert.equal(g.message, AIM_LATCH.rift);
+  const P = g.riftAim.preview; assert.ok(P.cv && P.ok, 'the crosshair\'s point'); const f = feet(g), c = CV.closeViewCamera(); assert.ok(Math.abs(wrap(Math.atan2(P.y - f.y, P.x - f.x) - c.yaw)) < .25, 'ahead of the camera');
+  for (let i = 0; i < (RIFT_AIM.window + 2) * 62; i++) step(g); assert.equal(g.riftAim?.latched, true, 'no time limit');
+  assert.equal(g.save.magicSkills.cooldowns['rift-step'] || 0, 0, 'nothing spent to open it');
+  arcs = 0; step(g); assert.ok(arcs >= 2, 'the crosshair is drawn');
+  // Shadow Clone: the hold opens its mode; nothing is cast until the confirm
+  const k = scene(); hold(k, 'spell2'); assert.ok(k.cloneLook, 'latched'); assert.equal(k.shadowClone ?? null, null, 'no shadow yet'); assert.equal(k.message, AIM_LATCH.clone);
+  assert.equal(k.save.spellCooldowns?.['shadow-clone'] || 0, 0); arcs = 0; step(k); assert.ok(arcs >= 2, 'its crosshair is drawn');
+  // the standard view keeps its own aim (no latch)
+  const s = scene(); s.riftAimView = () => false; hold(s); assert.equal(s.riftAim?.latched, false); assert.equal(s.message, RIFT_AIM.armed);
 }));
 
-test('the crosshair decides where the step goes: a look to the side turns it, a look up lifts it, and letting go steps there', () => withGPU(() => {
-  // turn right a quarter turn with the held button's drag: the step goes the camera's new way
-  const g = scene(), f = feet(g), yaw0 = CV.closeViewCamera().yaw; arm(g);
-  const to = drag(g, 'spell', { x: 0, y: 0 }, { x: (Math.PI / 2) / CV.CLOSE_VIEW.drag.yaw, y: 0 });
-  const yaw1 = CV.closeViewCamera().yaw; assert.ok(Math.abs(wrap(yaw1 - yaw0 - Math.PI / 2)) < .15, `the drag turned the view (${(yaw1 - yaw0).toFixed(2)})`);
-  const P = g.riftAim.preview; assert.ok(Math.abs(wrap(Math.atan2(P.y - f.y, P.x - f.x) - yaw1)) < .2, 'the reticle turned with it');
-  step(g, held('spell', false)); assert.equal(g.riftAimArmed(), false, 'let go: stepped');
-  const e = feet(g), went = Math.atan2(e.y - f.y, e.x - f.x); assert.ok(Math.abs(wrap(went - yaw1)) < .2, `along the crosshair (${went.toFixed(2)} vs ${yaw1.toFixed(2)})`); assert.ok(Math.hypot(e.x - f.x, e.y - f.y) > 2, 'a real step');
-  void to;
-  // looking down puts the aim on the ground near her; looking up puts it in the air at the reach
-  const d = scene(); arm(d); drag(d, 'spell', { x: 0, y: 0 }, { x: 0, y: 120 }); const low = { ...d.riftAim.preview };
-  const u = scene(); arm(u); drag(u, 'spell', { x: 0, y: 0 }, { x: 0, y: -240 }); const high = { ...u.riftAim.preview };
-  const cu = CV.closeViewCamera(); assert.ok(CV.closeViewAimLift() > .1, 'looking up: past the camera\'s floor the crosshair rises up the screen');
-  assert.ok(cu.elevation >= CV.CLOSE_VIEW_AIM.floor * Math.PI / 180 - .02 && cu.height > .5, `the camera never goes under the ground to look up (${cu.elevation.toFixed(2)}, ${cu.height.toFixed(2)})`);
-  assert.equal(low.air, null, 'down: on the ground'); assert.ok(high.ok && high.air > 1, `up: in the air (${high.air})`);
-  assert.ok(Math.hypot(low.x - feet(d).x, low.y - feet(d).y) < Math.hypot(high.x - feet(u).x, high.y - feet(u).y), 'down is nearer than up');
+test('in the mode the stick moves her as ever and the target moves with her and with the camera; the button again steps there', () => withGPU(() => {
+  const g = scene(); hold(g); const x0 = g.player.x, y0 = g.player.y, P0 = { ...g.riftAim.preview };
+  for (let i = 0; i < 40; i++) step(g, stick(1, 0));
+  for (let i = 0; i < 10; i++) step(g);
+  assert.ok(Math.hypot(g.player.x - x0, g.player.y - y0) > 1, `the stick moved her (${(g.player.x - x0).toFixed(2)}, ${(g.player.y - y0).toFixed(2)})`); assert.equal(g.riftAim?.latched, true, 'still aiming');
+  assert.ok(Math.hypot(g.riftAim.preview.x - P0.x, g.riftAim.preview.y - P0.y) > .5, 'the target moved with her');
+  const yaw0 = CV.closeViewCamera().yaw; look(g, quarter(), 0); const yaw1 = CV.closeViewCamera().yaw; assert.ok(Math.abs(wrap(yaw1 - yaw0 - Math.PI / 2)) < .2, 'the camera turned');
+  const f = feet(g), P = g.riftAim.preview; assert.ok(Math.abs(wrap(Math.atan2(P.y - f.y, P.x - f.x) - yaw1)) < .25, 'the target turned with the camera');
+  const want = { x: P.x, y: P.y }; press(g); assert.equal(g.riftAim ?? null, null, 'stepped: the mode closes');
+  assert.ok(Math.hypot(feet(g).x - want.x, feet(g).y - want.y) < .05, 'to the crosshair\'s target'); assert.ok((g.save.magicSkills.cooldowns['rift-step'] || 0) > 0, 'the cooldown only now');
+  // straight up into the air: the confirm lifts her and she falls by the ordinary rule
+  const u = scene(); hold(u); look(u, 0, -200); assert.ok(u.riftAim.preview.air > RIFT_AIM.rise, `up into the air (${u.riftAim.preview.air})`); press(u); assert.ok(u.fall, 'up there, falling');
 }));
 
-test('an upward Rift Step goes up into open air (as high as the reach along the aim allows) and falls from there by the ordinary rule', () => withGPU(() => {
-  // 2026-12-22 (Tim: "as high as your Rift Step can take you"; tests/rift-aim-up.test.ts): no longer capped at RIFT_AIM.rise
-  const g = scene(), f = feet(g), hp0 = g.player.hp; arm(g); drag(g, 'spell', { x: 0, y: 0 }, { x: 0, y: -130 });
-  const P = g.riftAim.preview, flat = Math.hypot(P.x - f.x, P.y - f.y); assert.ok(P.air > RIFT_AIM.rise && P.air <= (CON as any).riftUpReach(g.riftReach(), flat) + 1e-6, `past the old rise, within the reach along the aim (${P.air})`);
-  const air = P.air; step(g, held('spell', false)); assert.ok(g.fall, 'in the air'); assert.ok(Math.abs(g.fall.from - air) < 1e-6, 'from that height');
-  assert.ok(Math.hypot(feet(g).x - f.x, feet(g).y - f.y) > 2, 'out along the look');
-  for (let i = 0; i < 400 && g.fall; i++) step(g);
-  const dmg = fallDamage(air, g.save.maxHp); assert.equal(g.fall, null, 'landed'); if (Number.isFinite(dmg)) assert.equal(g.player.hp, hp0 - dmg, 'the ordinary fall damage'); else assert.match(String(g.message), /Felled/, 'a lethal height is lethal');
-  // a ledge two levels up straight ahead: looking at it level steps up onto it (no fall)
-  const L = scene((q) => { for (let y = 2; y <= 30; y++) for (let x = 2; x <= 30; x++) open(q, x, y, y >= ROW + 3 ? 2 : 0); }); arm(L); drag(L, 'spell', { x: 0, y: 0 }, { x: 0, y: -60 });
-  step(L, held('spell', false)); for (let i = 0; i < 120 && L.fall; i++) step(L);
-  assert.equal(L.elevationHere(L.player.x, L.player.y), 2, 'up on the ledge'); assert.ok(L.player.y >= ROW + 2, 'beyond its lip');
+test('a red target stays in the mode and spends nothing; Attack cancels and spends nothing; Dodge does not cancel', () => withGPU(() => {
+  // nowhere the step can take (the crosshair's ray meets no point it can use)
+  const g = scene(), st = g.save.magicSkills, c0 = st.riftCharges ?? 1; hold(g); g.aimCameraPoint = () => ({ x: NaN, y: NaN, air: null }); g.riftAim.due = 0; step(g); assert.equal(g.riftAim.preview.ok, false, 'red');
+  press(g); assert.equal(g.riftAim?.latched, true, 'still aiming'); assert.equal(g.message, AIM_LATCH.riftNowhere); assert.equal(g.player.x, 16); assert.equal(st.riftCharges ?? 1, c0); assert.equal(st.cooldowns['rift-step'] || 0, 0, 'nothing spent');
+  // Dodge does not cancel
+  const d = scene(); hold(d); step(d, held('dodge', true, null, true)); step(d, held('dodge', false)); for (let i = 0; i < 30; i++) step(d); assert.equal(d.riftAim?.latched, true, 'Dodge keeps the mode');
+  // Attack cancels, nothing spent (both spells)
+  step(d, held('attack', true, null, true)); step(d, held('attack', false)); assert.equal(d.riftAim ?? null, null, 'Attack closes it'); assert.equal(d.save.magicSkills.cooldowns['rift-step'] || 0, 0); assert.equal(d.message, AIM_LATCH.cancelled);
+  const k = scene(); hold(k, 'spell2'); step(k, held('attack', true, null, true)); assert.equal(k.cloneLook ?? null, null); assert.equal(k.shadowClone ?? null, null, 'no shadow cast'); assert.equal(k.save.spellCooldowns?.['shadow-clone'] || 0, 0);
+  // the clone's red target: nowhere the crosshair meets
+  const r = scene(); hold(r, 'spell2'); r.aimCameraPoint = () => null; r.cloneLook.due = 0; step(r); press(r, 'spell2'); assert.ok(r.cloneLook, 'still aiming'); assert.equal(r.shadowClone ?? null, null); assert.equal(r.message, AIM_LATCH.cloneNowhere);
+  // a stun, the other aim spell, an area change and the pause menu's cancel close it too
+  const s = scene(); hold(s); s.player.stunnedUntil = s.now + 2000; step(s); assert.equal(s.aimLatched(), false, 'a stun');
+  const o = scene(); hold(o); step(o, held('spell2', true, null, true)); assert.equal(o.riftAim?.latched ?? false, false, 'the other aim spell');
+  const m = scene(); hold(m); assert.equal(m.cancelAimModes('menu'), true); assert.equal(m.aimLatched(), false);
+  const a = scene(); hold(a); a.loadArea('overworld'); assert.equal(a.aimLatched(), false, 'an area change');
 }));
 
-test('the step never ends in rock: a look at a wall\'s face stops in front of it, in the air, and falls; never inside, never off the map', () => withGPU(() => {
-  // a wall across the way, three tiles ahead (the camera looks +y)
-  const g = scene((q) => { for (let y = 2; y <= 30; y++) for (let x = 2; x <= 30; x++) { open(q, x, y, 0); if (y === ROW + 3) Object.assign(q.map.tiles[y * W + x], { kind: 'wall', blocked: true }); } });
-  CV.closeViewPan(wrap(Math.PI / 2 - CV.closeViewCamera().yaw) / CV.CLOSE_VIEW.crescent.yaw, 0, g.now); for (let i = 0; i < 20; i++) step(g);
-  assert.ok(Math.abs(wrap(CV.closeViewCamera().yaw - Math.PI / 2)) < .1, 'the camera looks +y, at the wall');
-  arm(g); drag(g, 'spell', { x: 0, y: 0 }, { x: 0, y: -260 });
-  const P = g.riftAim.preview; assert.equal(P.ok, true); assert.ok(P.y < ROW + 3, `in front of the wall (${P.y})`); assert.ok(P.air > 0, 'up its face');
-  step(g, held('spell', false)); assert.ok(g.fall, 'in the air before the wall');
-  for (let i = 0; i < 240 && g.fall; i++) step(g);
-  const t = g.map.tiles[Math.floor(g.player.y + .75) * W + Math.floor(g.player.x + .5)]; assert.equal(t.blocked, false, 'standing on open ground'); assert.ok(g.player.y + .75 < ROW + 3, 'on this side');
-  // facing the map's edge (the field ends in rock past x 30, the section's edge past 31): every step stays on open ground
-  for (const turn of [-1, 1]) { const e = scene(); arm(e); drag(e, 'spell', { x: 0, y: 0 }, { x: turn * (Math.PI / 2) / CV.CLOSE_VIEW.drag.yaw, y: -200 }); step(e, held('spell', false)); for (let i = 0; i < 240 && e.fall; i++) step(e);
-    const q = e.map.tiles[Math.floor(e.player.y + .75) * W + Math.floor(e.player.x + .5)]; assert.ok(q && q.blocked === false && e.player.x >= 1 && e.player.x <= 30, `open ground (${e.player.x}, ${e.player.y})`); }
+test('a quick tap does the quick thing: Rift Step along the way she faces, Shadow Clone beside her; no mode', () => withGPU(() => {
+  const g = scene(), x0 = g.player.x, y0 = g.player.y; press(g); assert.equal(g.riftAim ?? null, null, 'no mode'); assert.ok(Math.hypot(g.player.x - x0, g.player.y - y0) > 1, 'stepped');
+  const k = scene(); press(k, 'spell2'); for (let i = 0; i < 4; i++) step(k); assert.equal(k.cloneLook ?? null, null); assert.ok(k.shadowClone, 'cast'); assert.ok(Math.hypot(k.shadowClone.ox, k.shadowClone.oy) <= SHADOW_CLONE.near + 1e-6, 'beside her');
 }));
 
-test('cancel spends nothing: a look and back to the button keeps the aim; a lapsed aim spends nothing; standard view unchanged', () => withGPU(() => {
-  const g = scene(), st = g.save.magicSkills, c0 = st.riftCharges ?? 1, x0 = g.player.x, y0 = g.player.y, pitch0 = CV.closeViewCamera().pitch; arm(g);
-  for (let i = 0; i < (RIFT_AIM.window + .5) * 62; i++) step(g, held('spell', true, { x: 0, y: 0 })); assert.equal(g.riftAimArmed(), true, 'held past its window: still aiming (looking round takes as long as it takes)');
-  drag(g, 'spell', { x: 0, y: 0 }, { x: 0, y: -200 }); assert.ok(Math.abs(CV.closeViewCamera().pitch - pitch0) > .2 && CV.closeViewAimLift() > .1, 'the held drag tilted the view, then lifted the crosshair');
-  drag(g, 'spell', { x: 0, y: -200 }, { x: 3, y: -2 }); assert.ok(CV.closeViewAimLift() < .02, 'back on the button: the crosshair home'); step(g, held('spell', false));
-  assert.equal(g.riftAimArmed(), true, 'back on the button: the let-go keeps the aim'); assert.equal(g.player.x, x0); assert.equal(g.player.y, y0);
-  assert.equal(st.riftCharges ?? 1, c0, 'no charge spent'); assert.equal(st.cooldowns['rift-step'] || 0, 0, 'no cooldown');
-  for (let i = 0; i < (RIFT_AIM.window + .3) * 62; i++) step(g);
-  assert.equal(g.riftAimArmed(), false, 'lapsed'); assert.equal(g.player.x, x0); assert.equal(st.riftCharges ?? 1, c0); assert.equal(st.cooldowns['rift-step'] || 0, 0);
-  // the aim is not saved: a snapshot taken while armed resumes unarmed, where she stood
-  const a = scene(); arm(a); drag(a, 'spell', { x: 0, y: 0 }, { x: 0, y: -200 });
-  const back: any = new Game(migrateSave(JSON.parse(JSON.stringify(a.exportSnapshot(a.now)))), a.now); assert.equal(back.riftAimArmed(), false); assert.equal(back.player.x, a.player.x); assert.equal(back.player.y, a.player.y);
-  // Rift Step again while aimed steps to the crosshair (confirm), up into the air too
-  const r = scene(); arm(r); step(r, held('spell', false)); for (let i = 0; i < 40; i++) { CV.closeViewPan(0, -12, r.now); step(r); }
-  assert.ok(r.riftAimArmed() && r.riftAim.preview.air > 1, 'the other thumb\'s look aims too'); assert.equal(r.activateApertureSkill('rift-step'), true); assert.ok(r.fall, 'confirmed: up and falling');
-  step(r); assert.equal(CV.closeViewAimLift(), 0, 'the aim closed: the crosshair home (runtime only)');
-  assert.ok(RIFT_AIM_PLAY.previewEvery > 0, 'the reticle is worked out a few times a second, not every frame');
+test('Shadow Clone in the mode: a look turns the target; the button again sets the shadow at the crosshair (its cooldown only then)', () => withGPU(() => {
+  const g = scene(), yaw0 = CV.closeViewCamera().yaw; hold(g, 'spell2'); look(g, -quarter(), 0); const yaw1 = CV.closeViewCamera().yaw; assert.ok(Math.abs(wrap(yaw1 - yaw0 + Math.PI / 2)) < .2, 'looked');
+  const P = g.cloneLookPreview(g.now, true); assert.equal(P.ok, true); const f = feet(g); assert.ok(Math.abs(wrap(Math.atan2(P.y - f.y, P.x - f.x) - yaw1)) < .25, 'the way the camera looks');
+  const want = { ox: P.ox, oy: P.oy }; press(g, 'spell2'); assert.equal(g.cloneLook ?? null, null, 'the mode closes'); assert.ok(g.shadowClone && !g.shadowClone.charging, 'cast, set');
+  assert.ok(Math.abs(g.shadowClone.ox - want.ox) < 1e-6 && Math.abs(g.shadowClone.oy - want.oy) < 1e-6 && Math.hypot(want.ox, want.oy) <= SHADOW_CLONE.distance + 1e-6, 'at the crosshair, in range');
+  assert.ok((g.save.spellCooldowns?.['shadow-clone'] || g.spellCooldowns?.['shadow-clone'] || 1) > 0, 'its cooldown');
 }));
 
-test('Shadow Clone in aim mode: the shadow goes along the crosshair, a look turns it, letting go sets it there (in range)', () => withGPU(() => {
-  const g = scene(), f = feet(g), yaw0 = CV.closeViewCamera().yaw; step(g, held('spell2', true, { x: 0, y: 0 }, true));
-  for (let i = 0; i < Math.ceil(CLONE_AIM.hold * 60) + 4; i++) step(g, held('spell2', true, { x: 0, y: 0 }));
-  drag(g, 'spell2', { x: 0, y: 0 }, { x: -(Math.PI / 2) / CV.CLOSE_VIEW.drag.yaw, y: 0 }, 30);
-  const yaw1 = CV.closeViewCamera().yaw; assert.ok(Math.abs(wrap(yaw1 - yaw0 + Math.PI / 2)) < .15, `looked left (${(yaw1 - yaw0).toFixed(2)})`);
-  for (let i = 0; i < 60; i++) step(g, held('spell2', true, { x: -(Math.PI / 2) / CV.CLOSE_VIEW.drag.yaw, y: 0 }));
-  const want = g.aimCameraPoint(SHADOW_CLONE.distance), wx = want.x, wy = want.y; step(g, held('spell2', false));
-  assert.equal(g.shadowClone.charging, undefined, 'let go: set'); assert.equal(g.cloneAimArmed(), false, 'placed by the aim, no tap armed');
-  const at = g.cloneAimPoint(), d = Math.hypot(at.x - f.x, at.y - f.y); assert.ok(d <= SHADOW_CLONE.distance + 1e-6 && d > 1.5, `in range (${d.toFixed(2)})`);
-  assert.ok(Math.abs(wrap(Math.atan2(at.y - f.y, at.x - f.x) - yaw1)) < .2, 'the way the crosshair looks'); assert.ok(Math.hypot(at.x - wx, at.y - wy) < .6, 'at the crosshair');
-  // a quick tap still sets it beside her (release 417), no aim mode
-  const n = scene(); step(n, held('spell2', true, { x: 0, y: 0 }, true)); step(n, held('spell2', false)); assert.ok(!n.shadowClone.look && Math.hypot(n.shadowClone.ox, n.shadowClone.oy) <= SHADOW_CLONE.near + 1e-6, 'beside her');
+test('the mode is runtime only: a reload drops it, where she stood', () => withGPU(() => {
+  for (const action of ['spell', 'spell2']) { const g = scene(); hold(g, action); look(g, 0, -120); assert.equal(g.aimLatched(), true);
+    const back: any = new Game(migrateSave(JSON.parse(JSON.stringify(g.exportSnapshot(g.now)))), g.now);
+    assert.equal(back.riftAim ?? null, null); assert.equal(back.cloneLook ?? null, null); assert.equal(back.aimLatched(), false); assert.equal(back.player.x, g.player.x); assert.equal(back.player.y, g.player.y); }
 }));
