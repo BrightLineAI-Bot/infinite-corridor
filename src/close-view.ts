@@ -2345,7 +2345,8 @@ function heroHeight(g) {
 export const closeViewHeroHeight = heroHeight; // for tests
 function ownRoofDeck(g) { const d = g?.area === "overworld" ? g.standingDeck?.() : null; return d ? roofDeckById(g.map, d.id) : null; }
 // The drawn height of a roof deck's surface at (x, y), or -Infinity where there is none.
-function deckSurfaceZ(map, x, y) { const d = roofDeckAt(map, x, y); return d ? outdoorRoofZ(d, x, y, map === RELIEF.map ? RELIEF.R : null) : -Infinity; }
+function deckSurfaceZ(map, x, y, z = Infinity) { const d = roofDeckAt(map, x, y, z === Infinity ? Infinity : z / OUTDOOR.terrain.canopyLevel + .5); // z: a height in the scene (a ray's): the tier at or under it where canopy tiers stack (TREES_V25)
+ return d ? outdoorRoofZ(d, x, y, map === RELIEF.map ? RELIEF.R : null) : -Infinity; }
 // On a roof the feet stand on its drawn surface; a hop from a roof keeps them at least at the roof's height until it lands; off a
 // roof (a hop that ends over the ground, or a step off its edge) the footing falls from there as off any ledge (presentLeap's
 // gravity). Writes the frame's captured Wayfarer card's lift and jumpLift (a fresh object each frame), never the game.
@@ -2403,7 +2404,7 @@ function discFeetLift(g, d) {
 const HERO_SHADOW = { z: NaN }; // this frame's shadow height for the Wayfarer among the discs (closeViewDiscShadowZ), NaN: the ground
 function deckFeetLift(g, d) {
   if (g?.area !== "overworld" || !d) { DECK_Z.map = null; return; } const p = g.player, fx = footX(p), fy = footY(p), own = ownRoofDeck(g), ground = surfaceZ(g.map, fx, fy);
-  const hopping = !own && g.deckHop && g.skyAir != null, under = hopping ? roofDeckAt(g.map, fx, fy) : null, deck = own || (under && under.level <= g.skyAir + 1e-6 ? under : null);
+  const hopping = !own && g.deckHop && g.skyAir != null, under = hopping ? roofDeckAt(g.map, fx, fy, g.skyAir) : null, deck = own || (under && under.level <= g.skyAir + 1e-6 ? under : null);
   const R = g.map === RELIEF.map ? RELIEF.R : null, z = deck ? outdoorRoofZ(deck, fx, fy, R) : hopping && DECK_Z.map === g.map ? DECK_Z.z : NaN;
   if (Number.isFinite(z)) { DECK_Z.map = g.map; DECK_Z.z = z; if (z - ground > (Number(d.lift) || 0)) d.lift = z - ground;
     if (own) { if (LEAP.map === g.map) { LEAP.base = ground; LEAP.v = 0; } d.jumpLift = 0; } // standing on the roof: it is the footing (no leap's fall from the bank left under it)
@@ -2416,7 +2417,7 @@ function deckFeetLift(g, d) {
 export function closeViewSurfacePick(g, w, h, x, y) {
   if (!closeViewShowing(g) || !CAM.valid || Math.abs(CAM.w - w) > 1 || Math.abs(CAM.h - h) > 1) return null;
   const map = g.map, b = (x - CAM.ppx) / CAM.F, a = (CAM.ppy - y) / CAM.F, dx = CAM.fx * (CAM.cosP + a * CAM.sinP) + CAM.rx * b, dy = CAM.fy * (CAM.cosP + a * CAM.sinP) + CAM.ry * b, dz = -CAM.sinP + a * CAM.cosP;
-  const top = (X, Y) => Math.max(surfaceZ(map, X, Y), deckSurfaceZ(map, X, Y)), under = (t) => CAM.hc + dz * t <= top(CAM.cx + dx * t, CAM.cy + dy * t);
+  const top = (X, Y, Z = Infinity) => Math.max(surfaceZ(map, X, Y), deckSurfaceZ(map, X, Y, Z)), under = (t) => CAM.hc + dz * t <= top(CAM.cx + dx * t, CAM.cy + dy * t, CAM.hc + dz * t);
   let previous = 0;
   for (let i = 1; i <= 640; i++) { const t = i * .025, X = CAM.cx + dx * t, Y = CAM.cy + dy * t; if (wallAt(map, X, Y)) return null;
     if (under(t)) { let lo = previous, hi = t; for (let k = 0; k < 14; k++) { const mid = (lo + hi) * .5; if (under(mid)) hi = mid; else lo = mid; }
@@ -2489,11 +2490,11 @@ export function closeViewAimPoint(g, reach = 0, levelTiles = 0) {
   let px = NaN, py = NaN, pz = NaN, above = false;
   for (let i = 0; i <= A.steps; i++) { const t = t0 + i * A.step, X = CAM.cx + dx * t, Y = CAM.cy + dy * t, Z = CAM.hc + dz * t;
     if (wallAt(map, X, Y)) break; // a wall's face, or the map's edge: the last point in front of it
-    const top = Math.max(surfaceZ(map, X, Y), deckSurfaceZ(map, X, Y));
+    const top = Math.max(surfaceZ(map, X, Y), deckSurfaceZ(map, X, Y, Z));
     if (Z <= top && !above) continue; // a camera under the floor looking up: the ray counts once it is out of the ground
     above = true;
     if (Z <= top) { let hx = X, hy = Y, hz = top; // the ground or a roof
-      if (deckSurfaceZ(map, X, Y) < top - 1e-6 && tileElevAt(map, X, Y) * unit < top - A.face * unit) { const m = hypot2(dx, dy) || 1; // met the drawn face or lip of a higher ledge (the tile under is lower): on to the ledge's own tile
+      if (deckSurfaceZ(map, X, Y, Z) < top - 1e-6 && tileElevAt(map, X, Y) * unit < top - A.face * unit) { const m = hypot2(dx, dy) || 1; // met the drawn face or lip of a higher ledge (the tile under is lower): on to the ledge's own tile
         for (let k = 1; k * .1 <= A.lip + 1e-9; k++) { const nx = X + dx / m * k * .1, ny = Y + dy / m * k * .1; if (wallAt(map, nx, ny)) break; if (tileElevAt(map, nx, ny) * unit >= top - A.face * unit) { hx = nx; hy = ny; hz = Math.max(top, surfaceZ(map, nx, ny)); break; } } }
       AIM_POINT.x = hx; AIM_POINT.y = hy; AIM_POINT.z = hz; AIM_POINT.air = null; AIM_POINT.sx = sx; AIM_POINT.sy = sy; return AIM_POINT; }
     px = X; py = Y; pz = Z; const up = levelTiles > 0 && unit > 0 ? Math.max(0, Z - chest) / unit * levelTiles : 0; if (hypot2(hypot2(X - fx, Y - fy), up) > R) break; } // out past the reach (along the aim, with levelTiles): as far as it goes
