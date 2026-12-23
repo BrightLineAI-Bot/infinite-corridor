@@ -39,8 +39,8 @@ const tiered = () => trees().filter((q) => q.m.canopyDecks.filter((d: any) => d.
 const stackedOf = (m: any) => { const X = roofDeckIndex(m); return [...X.stack.keys()]; };
 
 test('the tables: landscape 41 grows tree version 25 (sized to the tree, upper tiers on the biggest); a rite raises and wakes it', () => {
-  assert.equal(LANDSCAPE_VERSION, 42); assert.equal(TREES_V25.since, 41); assert.equal(TREES_V25.version, 25); assert.equal(TREES_V24.since, 40);
-  assert.equal(ASCENDANCY.treeVersion, 26); assert.equal(ASCENDANCY.wake.version, 26);
+  assert.equal(LANDSCAPE_VERSION, 43); assert.equal(TREES_V25.since, 41); assert.equal(TREES_V25.version, 25); assert.equal(TREES_V24.since, 40);
+  assert.equal(ASCENDANCY.treeVersion, 27); assert.equal(ASCENDANCY.wake.version, 27);
   assert.ok(T.gap >= TREES_V24.clear && fallDamage(T.gap, 100) < 100 && T.per === 2 && T.from[0] < T.from[1] && TREES_V25.scale.maxScale > 1);
 });
 
@@ -156,11 +156,11 @@ test('older ground keeps its trees byte for byte: landscape 40 (fingerprints fro
 });
 
 const riteSpot = (() => { let spot: any = null; return () => { for (let x = 4; x < 80 && !spot; x++) for (let y = -30; y < 30 && !spot; y++) if (saplingHere('RITE1', x, y)) { const g = loadAt('RITE1', x, y, 0); if (g.map.objects.some((q: any) => q.kind === 'saplingDais')) spot = [x, y]; } return spot; }; })();
-test('a rite\'s tree at 24 is offered the wake once more, to the newest (26: groves); at 26 no roots', () => {
+test('a rite\'s tree at 24 is offered the wake once more, to the newest (27: features up top); at 27 no roots', () => {
   const [x, y] = riteSpot(), make = (rec: any) => { const s: any = freshSave(); s.seed = 'RITE1'; s.ascendancy = { [`${x},${y}`]: rec }; const g: any = new Game(migrateSave(s), 0); g.rx = x; g.ry = y; g.loadArea('overworld', false); g.enemies = []; return g; };
   const old = make({ tries: 1, done: true, risen: true, bloom: false, tree: 24 }); assert.equal(old.map.canopy.version, 24); const roots = old.map.objects.find((o: any) => o.kind === 'crownRoots'); assert.ok(roots);
-  old.player.x = roots.x; old.player.y = roots.y; assert.ok(old.interact('wake', roots.id).ok); assert.equal(old.save.ascendancy[`${x},${y}`].tree, 26); assert.equal(old.map.canopy.version, 26);
-  assert.ok(!make({ tries: 1, done: true, risen: true, bloom: false, tree: 26 }).map.objects.some((o: any) => o.kind === 'crownRoots'));
+  old.player.x = roots.x; old.player.y = roots.y; assert.ok(old.interact('wake', roots.id).ok); assert.equal(old.save.ascendancy[`${x},${y}`].tree, 27); assert.equal(old.map.canopy.version, 27);
+  assert.ok(!make({ tries: 1, done: true, risen: true, bloom: false, tree: 27 }).map.objects.some((o: any) => o.kind === 'crownRoots'));
   void CANOPY_LAYER;
 });
 

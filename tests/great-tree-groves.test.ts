@@ -19,7 +19,8 @@ import { outdoorRelief, outdoorMesh, outdoorSky, outdoorRoofZ, outdoorTreeDressQ
 import { render, hudLevelOf } from '../src/renderer.ts';
 
 const W = 32, HZ = 30, K = OUTDOOR.terrain.canopyLevel, N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], G = TREES_V26.grove;
-const loadAt = (seed: string, x: number, y: number, pin = 0) => { const s: any = freshSave(); s.seed = seed; s.maxHp = 400; if (pin) s.atlas = { [`${x},${y}`]: { landscapeVersion: pin } }; const g: any = new Game(s, 0); g.rx = x; g.ry = y; g.loadArea('overworld', false); g.enemies = []; g.map.enemySpawns = []; g.player.hp = g.player.maxHp = g.save.maxHp; return g; };
+// ground first seen at landscape 42 (the groves' own version; 43 makes them more common and adds features: great-tree-features.test.ts)
+const loadAt = (seed: string, x: number, y: number, pin = 42) => { const s: any = freshSave(); s.seed = seed; s.maxHp = 400; if (pin) s.atlas = { [`${x},${y}`]: { landscapeVersion: pin } }; const g: any = new Game(s, 0); g.rx = x; g.ry = y; g.loadArea('overworld', false); g.enemies = []; g.map.enemySpawns = []; g.player.hp = g.player.maxHp = g.save.maxHp; return g; };
 const fp = (m: any) => createHash('sha256').update(JSON.stringify([m.canopy, m.canopyDecks || null, m.canopyPaths || null, m.tiles.map((t: any) => [t.kind, t.elev, t.slope, t.leaves, t.pad, t.walk, t.bridge, t.canopy, t.blocked]), m.objects.map((o: any) => [o.id, o.kind, o.x, o.y])])).digest('hex').slice(0, 16);
 const drive = (g: any, t0 = 5000) => { let t = t0; return { go(sx: number, sy: number, n = 1, jump = false) { for (let i = 0; i < n; i++) { let j = jump && i === 0; g.enemies = []; g.update(1 / HZ, { state: { x: sx, y: sy }, consume: (k: string) => k === 'jump' && j ? (j = false, true) : false, held: () => false }, t += 1000 / HZ); } }, now: () => t }; };
 const tileNow = (g: any) => Math.floor(g.player.y + .75) * W + Math.floor(g.player.x + .5);
@@ -42,8 +43,8 @@ const crowned = (m: any, t: any) => { let n = 0; for (const d of m.canopyDecks) 
 const paths = (m: any, kind: string) => (m.canopyPaths || []).filter((p: any) => p.kind === kind);
 
 test('the tables: landscape 42 grows tree version 26 (groves); a rite raises and wakes it', () => {
-  assert.equal(LANDSCAPE_VERSION, 42); assert.equal(TREES_V26.since, 42); assert.equal(TREES_V26.version, 26); assert.equal(TREES_V25.since, 41);
-  assert.equal(ASCENDANCY.treeVersion, 26); assert.equal(ASCENDANCY.wake.version, 26);
+  assert.equal(LANDSCAPE_VERSION, 43); assert.equal(TREES_V26.since, 42); assert.equal(TREES_V26.version, 26); assert.equal(TREES_V25.since, 41);
+  assert.equal(ASCENDANCY.treeVersion, 27); assert.equal(ASCENDANCY.wake.version, 27);
   assert.ok(G.share > 0 && G.share < 1 && G.trees[0] >= 1 && G.trees[1] <= 3, 'groves of 2 to 4 trees, a share of the sites');
   assert.ok(!G.top.includes(0), 'never level with the climbed crown'); assert.ok(TREES_V26.max > TREES_V25.max);
 });
@@ -155,12 +156,12 @@ test('older ground keeps its trees byte for byte: landscape 41 and 40 sections t
     const n = loadAt(seed, x, y).map; assert.ok(companions(n).length, `${seed} ${x},${y}: a grove at 42`); assert.equal(fp(loadAt(seed, x, y).map), fp(n), 'two fresh loads match'); }
 });
 
-const riteSpot = (() => { let spot: any = null; return () => { for (let x = 4; x < 80 && !spot; x++) for (let y = -30; y < 30 && !spot; y++) if (saplingHere('RITE1', x, y)) { const g = loadAt('RITE1', x, y); if (g.map.objects.some((q: any) => q.kind === 'saplingDais')) spot = [x, y]; } return spot; }; })();
-test('a rite\'s tree at 25 is offered the wake once more, to 26; at 26 no roots, the same tree every load', () => {
+const riteSpot = (() => { let spot: any = null; return () => { for (let x = 4; x < 80 && !spot; x++) for (let y = -30; y < 30 && !spot; y++) if (saplingHere('RITE1', x, y)) { const g = loadAt('RITE1', x, y, 0); if (g.map.objects.some((q: any) => q.kind === 'saplingDais')) spot = [x, y]; } return spot; }; })();
+test('a rite\'s tree at 25 is offered the wake once more, to the newest (27: features up top); at 27 no roots, the same tree every load', () => {
   const [x, y] = riteSpot(), make = (rec: any) => { const s: any = freshSave(); s.seed = 'RITE1'; s.ascendancy = { [`${x},${y}`]: rec }; const g: any = new Game(migrateSave(s), 0); g.rx = x; g.ry = y; g.loadArea('overworld', false); g.enemies = []; return g; };
   const old = make({ tries: 1, done: true, risen: true, bloom: false, tree: 25 }); assert.equal(old.map.canopy.version, 25); const roots = old.map.objects.find((o: any) => o.kind === 'crownRoots'); assert.ok(roots);
-  old.player.x = roots.x; old.player.y = roots.y; assert.ok(old.interact('wake', roots.id).ok); const rec = old.save.ascendancy[`${x},${y}`]; assert.equal(rec.tree, 26); assert.equal(old.map.canopy.version, 26);
-  const now = make({ tries: 1, done: true, risen: true, bloom: false, tree: 26 }); assert.ok(!now.map.objects.some((o: any) => o.kind === 'crownRoots')); assert.equal(fp(now.map), fp(make({ ...rec }).map));
+  old.player.x = roots.x; old.player.y = roots.y; assert.ok(old.interact('wake', roots.id).ok); const rec = old.save.ascendancy[`${x},${y}`]; assert.equal(rec.tree, 27); assert.equal(old.map.canopy.version, 27);
+  const now = make({ tries: 1, done: true, risen: true, bloom: false, tree: 27 }); assert.ok(!now.map.objects.some((o: any) => o.kind === 'crownRoots')); assert.equal(fp(now.map), fp(make({ ...rec }).map));
 });
 
 // the upward faces of a mesh binned by tile, and the heights of the walked tops over (X, Y)
