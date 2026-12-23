@@ -80,6 +80,7 @@ export function ensureBoatState(save) {
   save.boat.guardHull = save.boat.shield > 0 ? Math.max(0, Math.min(BOAT.shield.bonus, Number(b.guardHull) || 0)) : 0;
   // Release 311: the submersible (additive): `sub` true while the skiff in use is fitted; `subHull` its own bar.
   save.boat.sub = b.owned === true && b.sub === true; save.boat.mechSub = save.boat.aboard && b.mechSub === true; /* release 557 */ if (save.boat.mechSub && place(b.mechSubFrom)) save.boat.mechSubFrom = place(b.mechSubFrom); else delete save.boat.mechSubFrom; /* release 621 */ save.boat.subHull = save.boat.sub ? Math.max(0, Math.min(BOAT.sub.hull, Number(b.subHull) || 0)) : 0;
+  if (Object.hasOwn(save.boat, "doorMoor")) { const d = save.boat.aboard ? null : place(b.doorMoor); if (d) save.boat.doorMoor = d; else delete save.boat.doorMoor; } // a door's mooring (leaveSkiffAtDoor)
   const spare = b.owned === true && place(b.spare); save.boat.spare = spare ? { ...spare, hull: Math.max(0, Math.min(BOAT.maxHull, Number.isFinite(b.spare.hull) ? b.spare.hull : BOAT.maxHull)), ...(b.spare.sub === true ? { sub: true, subHull: Math.max(0, Math.min(BOAT.sub.hull, Number(b.spare.subHull) || 0)) } : {}) } : null;
   return save.boat;
 }
@@ -174,13 +175,35 @@ export function board(save, at) {
   const b = ensureBoatState(save);
   if (!b.owned || !at) return null;
   if (b.hull <= 0) return null;
-  b.aboard = true; b.moored = null;
+  b.aboard = true; b.moored = null; delete b.doorMoor;
   return at;
 }
 // Stepping ashore moors the skiff where it floats. Release 621 (Tim: "it leaves a boat behind... why is there a boat behind?"):
 // the robot's own voyage (mechSub) never moved the skiff, which stays where it was moored (`mechSubFrom`); a voyage begun
 // before 621 has no `mechSubFrom` and moors where it lands, as before. Returns where the skiff now is.
 export function disembark(save, where) { const b = ensureBoatState(save), from = b.mechSub ? b.mechSubFrom : null; b.aboard = false; b.moored = from || where; b.mechSub = false; delete b.mechSubFrom; return b.moored; }
+// A door entered from the skiff (Tim, 2026-12-23: "my robot or my power suit... it's not showing"). A dungeon door, a building or a
+// crossing's door can stand within reach of the water, and Act took the Wayfarer through it still aboard: save.boat.aboard stayed
+// true inside, so the robot and the drone read as not up (game.ts mechUp, droneUp), the frame's button fitted the submersible
+// ("already whole") instead of calling the robot, and every other aboard rule (no jump attack, no mount, no fall) held in a
+// dungeon. game.ts loadArea now ties the skiff up where the Wayfarer left the water (the area's return point) whenever a
+// dungeon that is not a dive (map.underwater: a submersible's dive stays aboard) is entered aboard; `doorMoor` remembers the
+// mooring so that leaving by the same door puts her straight back aboard (reboardAtDoor). The robot's own voyage (mechSub) moors
+// as disembark always does (the skiff stays where it was), and the robot stays up inside. Additive at schema 14: `doorMoor` is
+// { rx, ry, x, y } or absent; board() clears it.
+export function leaveSkiffAtDoor(save, at) {
+  const b = ensureBoatState(save); if (!aboard(save)) return null;
+  const robot = b.mechSub === true, spot = at && Number.isFinite(at.rx) && Number.isFinite(at.ry) && Number.isFinite(at.x) && Number.isFinite(at.y) ? { rx: at.rx, ry: at.ry, x: Math.max(0, Math.min(31, Math.floor(at.x + .5))), y: Math.max(0, Math.min(31, Math.floor(at.y + .7))) } : b.home;
+  const moored = disembark(save, spot); if (!robot && moored) b.doorMoor = { ...moored }; else delete b.doorMoor;
+  return moored;
+}
+// Leaving by that door: back aboard when the skiff is still tied there and she stands within `reach` of it. Returns true when boarded.
+export function reboardAtDoor(save, rx, ry, x, y, reach = 1.5) {
+  const b = ensureBoatState(save), d = b.doorMoor; if (!d) return false;
+  const m = b.moored, here = !b.aboard && !!m && m.rx === d.rx && m.ry === d.ry && m.x === d.x && m.y === d.y && rx === d.rx && ry === d.ry && Math.hypot(x - d.x, y - d.y) <= reach;
+  delete b.doorMoor; if (!here) return false;
+  return !!board(save, { x, y });
+}
 // Where the skiff lies moored to be drawn: at its mooring ashore, or, while the robot is at sea on its own, where it was left.
 export function skiffMooring(save) { const b = save?.boat; if (!b?.owned) return null; return b.aboard ? (b.mechSub && b.mechSubFrom) || null : b.moored || null; }
 

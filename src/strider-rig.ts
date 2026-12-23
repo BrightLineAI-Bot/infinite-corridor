@@ -60,8 +60,16 @@ export const STRIDER_RIG = Object.freeze({
   // Plating (Tim, 2026-11-30: "works like the power armor and robot"): while riding, the rig takes `soak` of every blow to the
   // rider into its plating, which holds `share` x the rider's maximum health (save.striderRig.plate is its fill, 0..1, so it keeps
   // pace with her). At 0 the rig breaks: she is set down and it cannot be ridden until rebuilt from `rebuild` cinder iron (a press
-  // of its slot in the field, or Sela's forge). It does not regrow on its own.
-  plate: Object.freeze({ share: .5, soak: .22, rebuild: 4 }),
+  // of its slot in the field, or Sela's forge).
+  // Like the robot (Tim, 2026-12-23: "it should function similarly to the robot... I should just be able to keep using it. And
+  // it'll just keep running... if it needs repairing or rebuilt, it'll do the auto build thing"; vehicle-gates.ts MECH_POWER
+  // replate/replateDelay, MECH.plateRegen): plating that gives out while she carries `rebuild` cinder iron spends it at once and
+  // she STAYS ON; the rig re-forges over `reforge` s (save.striderRig.reforgeIn), and until then it soaks nothing. Only with too
+  // little iron does it break and set her down, as before. Off the rig its plating regrows from empty to whole over `regrow` s.
+  // A press on a broken rig rebuilds it and climbs on in one. Put off by the ground (deep water, a boat, a beast, a sunken map),
+  // she climbs back on by herself once the ground allows (`resume`); only her own press, or a break, clears that. A death keeps
+  // her on it (as a death keeps the robot up).
+  plate: Object.freeze({ share: .5, soak: .22, rebuild: 4, reforge: 20, regrow: 20 }),
   // Wall climbing (Tim, 2026-11-30; final rules 2026-12-02): riding with Stegosaur's Grip (echoes.ts WALL_CLING) set, a JUMP into a
   // wall the cling could take grabs it, exactly as the Grip's own cling starts (walking or holding into a wall never does). The
   // same surfaces and exclusions: never a Great Castle's or sealed tower's tiles, nor a Pentagon but its outer faces and a
@@ -121,6 +129,11 @@ export const STRIDER_RIG = Object.freeze({
     broke: "The rig's plating gives out: its legs fold and you are set down. Rebuild it from cinder iron (its slot, or Sela's forge).",
     broken: (n) => `The rig is broken. Rebuilding it takes ${n} cinder iron.`,
     rebuilt: (n) => `You rebuild the Strider Rig's plating (${n} cinder iron). Press again to climb on.`,
+    rebuiltOn: (n) => `You rebuild the Strider Rig's plating (${n} cinder iron) and climb on.`,
+    stripped: (n, s) => `The rig's plating breaks, but you stay on: it re-forges from ${n} cinder iron in ${s}s, and until then blows reach you.`,
+    replated: "The rig's plating is re-forged.",
+    back: "You climb back onto the Strider Rig.",
+    stay: "You leave the Strider Rig off. Press again to climb on.",
   }),
 });
 export const STRIDER_FIND = Object.freeze({
@@ -149,6 +162,10 @@ export function ensureStriderRig(save) {
   const raw = plain(save.striderRig) ? save.striderRig : {};
   save.striderRig = { ...raw, v: 1, unlocked: raw.unlocked === true, riding: raw.riding === true, plate: num(raw.plate, 0, 1, 1), broken: raw.broken === true, dodges: Math.floor(num(raw.dodges, 0, STRIDER_RIG.dodge.burstEvery - 1)), find: normalFind(raw.find) };
   if (plain(save.consumables) && STRIDER_RIG.item in save.consumables) save.consumables[STRIDER_RIG.item] = rigsKept(save);
+  const R = save.striderRig; // 2026-12-23 (additive): the re-forge under way and the climb back on (STRIDER_RIG.plate)
+  if (Object.hasOwn(R, "reforgeIn")) { const left = num(R.reforgeIn, 0, STRIDER_RIG.plate.reforge); if (left > 0 && !R.broken) R.reforgeIn = left; else delete R.reforgeIn; }
+  if (Object.hasOwn(R, "resume")) { if (R.resume === true && !R.broken && !R.riding) R.resume = true; else delete R.resume; }
+  if (R.reforgeIn > 0) R.plate = 0;
   if (save.striderRig.broken) save.striderRig.plate = 0;
   if (save.striderRig.riding && (!rigsKept(save) || save.striderRig.broken)) save.striderRig.riding = false;
   return save.striderRig;
@@ -225,9 +242,9 @@ export function striderBlocked(game) {
   if (game.map?.underwater) return "sunk";
   return null;
 }
-function stepOff(game, why = null) {
+function stepOff(game, why = null, resume = false) {
   const R = record(game.save); if (!R) return;
-  R.riding = false; R.dodges = 0;
+  R.riding = false; R.dodges = 0; if (resume) R.resume = true; else delete R.resume; // `resume`: put off by the ground, she climbs back on when it allows
   const K = game.strider; if (K) { K.salvo = 0; K.queue = 0; K.burst = false; K.cool = 0; K.morph = 0; }
   if (game.player) { game.player.stepUp = 0; game.player.burstDodge = false; }
   if (why) game.message = why;
@@ -236,19 +253,30 @@ function stepOff(game, why = null) {
 export function toggleStrider(game) {
   const save = game.save, R = record(save);
   if (R.riding) { stepOff(game); return { ok: true, message: STRIDER_RIG.say.off }; }
+  if (R.resume) { delete R.resume; return { ok: true, message: STRIDER_RIG.say.stay }; } // waiting to climb back on: the press says no more
   if (!(rigsKept(save) > 0)) return { ok: false, message: STRIDER_RIG.say.none };
-  if (R.broken) { const r = rebuildStriderRig(save); return { ok: r.ok, message: r.message }; } // a broken rig: the press rebuilds it (iron permitting)
-  const why = striderBlocked(game); if (why) return { ok: false, message: STRIDER_RIG.say[why] };
+  const why = striderBlocked(game);
+  let said = STRIDER_RIG.say.on;
+  if (R.broken) { const r = rebuildStriderRig(save); if (!r.ok || why) return { ok: r.ok, message: r.message }; said = STRIDER_RIG.say.rebuiltOn(STRIDER_RIG.plate.rebuild); } // a broken rig: the press rebuilds it (iron permitting) and climbs on (2026-12-23)
+  if (why) return { ok: false, message: STRIDER_RIG.say[why] };
+  mount(game);
+  return { ok: true, message: said };
+}
+function mount(game) {
+  const R = record(game.save); delete R.resume;
   R.riding = true; R.dodges = 0; const K = pool(game); K.salvo = 0; K.queue = 0; K.seen = game.player?.attackVisual || null; K.dps = 0; K.own = 0; K.stamp = (K.stamp + 1) % 1e9; K.since = STRIDER_RIG.gatling.cover; K.settle = STRIDER_RIG.view.settle.s;
-  return { ok: true, message: STRIDER_RIG.say.on };
 }
 // Plating: the share of a blow to the rider the rig takes (game.ts, after a frame's damage). { kept, broke }.
 export const striderPlateCapacity = (save) => Math.max(1, (Number(save?.maxHp) || 100) * STRIDER_RIG.plate.share);
 export function striderAbsorb(game, loss) {
-  const R = record(game.save); if (!R?.riding || R.broken || !(loss > 0)) return { kept: loss, broke: false };
+  const R = record(game.save); if (!R?.riding || R.broken || !(loss > 0) || R.reforgeIn > 0) return { kept: loss, broke: false }; // re-forging: bare, blows reach her
   const cap = striderPlateCapacity(game.save), have = num(R.plate, 0, 1, 1) * cap, /* a record never normalised reads as whole, never NaN */ take = Math.min(have, loss * STRIDER_RIG.plate.soak);
   R.plate = Math.max(0, (have - take) / cap);
-  if (R.plate <= 1e-9) { R.plate = 0; R.broken = true; stepOff(game, STRIDER_RIG.say.broke); return { kept: loss - take, broke: true }; }
+  if (R.plate <= 1e-9) {
+    const P = STRIDER_RIG.plate, m = (game.save.materials ||= {}), iron = Math.max(0, Number(m.cinderIron) || 0); R.plate = 0;
+    if (iron >= P.rebuild) { m.cinderIron = iron - P.rebuild; R.reforgeIn = P.reforge; game.message = STRIDER_RIG.say.stripped(P.rebuild, P.reforge); return { kept: loss - take, broke: false, stripped: true }; } // like the robot: she stays on
+    R.broken = true; delete R.reforgeIn; stepOff(game, STRIDER_RIG.say.broke); return { kept: loss - take, broke: true };
+  }
   return { kept: loss - take, broke: false };
 }
 // Rebuilding a broken (or worn) rig's plating to full from STRIDER_RIG.plate.rebuild cinder iron. { ok, message }.
@@ -257,7 +285,7 @@ export function rebuildStriderRig(save) {
   if (!(rigsKept(save) > 0)) return { ok: false, message: STRIDER_RIG.say.none };
   if (!R.broken && R.plate >= 1) return { ok: false, message: "The rig's plating is whole." };
   if (iron < need) return { ok: false, message: STRIDER_RIG.say.broken(need) + ` You have ${iron}.` };
-  m.cinderIron = iron - need; R.plate = 1; R.broken = false; return { ok: true, message: STRIDER_RIG.say.rebuilt(need) };
+  m.cinderIron = iron - need; R.plate = 1; R.broken = false; delete R.reforgeIn; return { ok: true, message: STRIDER_RIG.say.rebuilt(need) };
 }
 export function dismountStrider(game, why = null) { if (striderRiding(game.save)) stepOff(game, why); }
 // A dodge was accepted (game.ts, after combat.ts dodge). Returns true when it is a burst dodge.
@@ -328,12 +356,22 @@ function fireSalvo(game, K) {
 }
 const foeNear = (game, p) => { const near = STRIDER_RIG.rockets.near; for (const e of game.enemies || []) if (foeOk(game, e) && Math.hypot(e.x - p.x, e.y - p.y) <= near) return true; return false; };
 // Every frame (game.ts update, after tickMites). Blows land through game.striderBlow(e, amount, now).
+// Whether the rig needs its tick while she is off it (game.ts update): a re-forge, regrowth or a climb back on waiting.
+export const striderTicks = (save) => { const R = save?.striderRig; return !!R && (R.riding === true || R.resume === true || R.reforgeIn > 0 || (!R.broken && R.plate < 1 && rigsKept(save) > 0)); };
+// The plating's own clocks (STRIDER_RIG.plate): the re-forge, and regrowth off the rig. On the update's dt (pause stops them).
+function tickPlate(game, R, t) {
+  const P = STRIDER_RIG.plate;
+  if (R.reforgeIn > 0) { R.reforgeIn = Math.max(0, R.reforgeIn - t); if (R.reforgeIn <= 0) { delete R.reforgeIn; R.plate = 1; if (R.riding) game.message = STRIDER_RIG.say.replated; } return; }
+  if (!R.riding && !R.broken && R.plate < 1 && rigsKept(game.save) > 0) R.plate = Math.min(1, R.plate + t / P.regrow);
+}
 export function tickStrider(game, dt, now = 0) {
-  const R = game.save?.striderRig, K = game.strider; if (!K && !R?.riding) return;
+  const R = game.save?.striderRig, K = game.strider; if (!K && !striderTicks(game.save)) return;
   const S = pool(game), p = game.player, t = num(dt, 0, .25), G = STRIDER_RIG.gatling, Rk = STRIDER_RIG.rockets, D = STRIDER_RIG.dodge;
+  if (R) tickPlate(game, R, t);
+  if (R?.resume && !R.riding) { if (R.broken || !(rigsKept(game.save) > 0)) delete R.resume; else if (p && p.hp > 0 && !striderBlocked(game)) { mount(game); game.message = STRIDER_RIG.say.back; } } // put off by the ground: back on once it allows
   if (S.map !== game.map) { S.map = game.map; S.stamp = (S.stamp + 1) % 1e9; for (const q of S.shots) q.on = false; for (const q of S.rockets) { q.on = false; q.burst = 0; } for (const q of S.puffs) q.on = false; S.queue = 0; }
   const riding = R?.riding === true;
-  if (riding) { const why = striderBlocked(game); if (why) stepOff(game, why === "deep" ? STRIDER_RIG.say.slipped : STRIDER_RIG.say[why]); }
+  if (riding) { const why = striderBlocked(game); if (why) stepOff(game, why === "deep" ? STRIDER_RIG.say.slipped : STRIDER_RIG.say[why], true); }
   const on = R?.riding === true && p && p.hp > 0;
   if (on) trackRate(game, S, t); else { S.dps = 0; S.own = 0; }
   if (p) p.stepUp = on ? STRIDER_RIG.climb : 0;
