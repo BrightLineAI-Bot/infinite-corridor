@@ -208,8 +208,8 @@ test('plating: the rig takes its share of blows to the rider, wears, breaks and 
   while (!g.save.striderRig.broken) hit(200);
   assert.equal(g.save.striderRig.riding, false, 'set down'); assert.equal(g.save.striderRig.plate, 0); assert.equal(g.message, R.say.broke);
   g.save.materials.cinderIron = P.rebuild - 1; assert.equal(g.useConsumable(R.item, now.t), false, 'too little iron'); assert.equal(g.save.striderRig.riding, false); assert.equal(g.save.striderRig.broken, true);
-  g.save.materials.cinderIron = P.rebuild + 3; assert.ok(g.useConsumable(R.item, now.t), g.message); assert.equal(g.save.materials.cinderIron, 3); assert.deepEqual([g.save.striderRig.broken, g.save.striderRig.plate, g.save.striderRig.riding], [false, 1, false], 'rebuilt, not yet ridden');
-  assert.ok(g.useConsumable(R.item, now.t), 'then mounts'); assert.equal(g.save.striderRig.riding, true);
+  g.save.materials.cinderIron = P.rebuild + 3; assert.ok(g.useConsumable(R.item, now.t), g.message); assert.equal(g.save.materials.cinderIron, 3); assert.deepEqual([g.save.striderRig.broken, g.save.striderRig.plate, g.save.striderRig.riding], [false, 1, true], 'rebuilt and ridden in one press (2026-12-23: like the robot)');
+  assert.equal(g.message, R.say.rebuiltOn(P.rebuild));
   // Sela's forge re-plates a worn rig
   hit(300); const worn = g.save.striderRig.plate; assert.ok(worn < 1); g.save.materials.cinderIron = 10; assert.ok(rebuildStriderRig(g.save).ok); assert.equal(g.save.striderRig.plate, 1); assert.equal(g.save.materials.cinderIron, 10 - P.rebuild);
   assert.match(readFileSync('src/main.ts', 'utf8'), /rebuildStriderRig\(save\)/, 'the forge row');
@@ -271,8 +271,8 @@ test('exact resume: riding, the dodge count, the salvo clock and a burst dodge u
   assert.equal(r.save.striderRig.riding, true); assert.equal(r.save.striderRig.dodges, at[3]); assert.equal(r.player.burstDodge, true, 'still bursting');
   assert.ok(Math.abs(r.strider.salvo - at[2]) < 1e-9, 'the salvo clock'); assert.ok(Math.abs(r.player.x - at[0]) < 1e-9 && Math.abs(r.player.y - at[1]) < 1e-9);
   assert.ok(Math.abs((r.player.dodgeUntil - now.t) - at[4]) < 1.5, 'the dodge time left');
-  // a death puts her off it, and ends its shots
-  r.player.hp = 0; r.resolveDeath(now.t + 20, input); assert.equal(r.save.striderRig.riding, false); assert.equal(r.save.striderRig.dodges, 0); assert.equal(r.player.burstDodge, false); assert.equal(r.strider.shots.filter((q: any) => q.on).length, 0);
+  // a death ends its shots and its dodge count; she stays on it, as the robot stays up (2026-12-23)
+  r.player.hp = 0; r.resolveDeath(now.t + 20, input); assert.equal(r.save.striderRig.riding, true); assert.equal(r.save.striderRig.dodges, 0); assert.equal(r.player.burstDodge, false); assert.equal(r.strider.shots.filter((q: any) => q.on).length, 0);
 });
 
 test('bounded: fixed pools, reused; nothing grows over a long fight; no per-frame allocation in the pools', () => {

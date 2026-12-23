@@ -35,7 +35,9 @@ test('either one or the other: the Drone button puts the robot away and turns th
   togglePreset(r); t += 100; h.update(.05, once('utility'), t); assert.equal(h.droneUp(), false, 'the drone docks'); assert.equal(r.mech.mode, 'robot');
   t += 100; h.update(.05, once('utility'), t); assert.ok(h.mechUp(), 'the robot again'); assert.equal(h.droneUp(), false);
   // with nothing out, one press turns the frame and calls the form up
-  t += 100; h.update(.05, once('utility'), t); assert.equal(h.mechUp(), false, 'stowed (no cinder iron, so no power armor)');
+  // 2026-12-23: the Robot button goes round robot, power suit, drone, unequipped; with no cinder iron the suit is skipped
+  t += 100; h.update(.05, once('utility'), t); assert.equal(h.mechUp(), false); assert.ok(h.droneUp(), `no cinder iron: past the power suit to the drone: ${h.message}`);
+  t += 100; h.update(.05, once('utility'), t); assert.equal(h.droneUp(), false, 'unequipped'); assert.equal(h.mechUp(), false);
   togglePreset(r); t += 100; h.update(.05, once('utility'), t); assert.ok(h.droneUp(), `one press: ${h.message}`);
 });
 
