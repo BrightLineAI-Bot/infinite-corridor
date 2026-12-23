@@ -41,8 +41,8 @@ function layerPath(m: any, from: number[], to: number, skip = new Set<number>())
   return null; }
 
 test('the tables: landscape 40 grows tree version 24 (the limb network); a rite raises and wakes it', () => {
-  assert.equal(LANDSCAPE_VERSION, 41); assert.equal(TREES_V24.since, 40); assert.equal(TREES_V24.version, 24); assert.equal(TREES_V23.since, 39);
-  assert.equal(ASCENDANCY.treeVersion, 25); assert.equal(ASCENDANCY.wake.version, 25);
+  assert.equal(LANDSCAPE_VERSION, 42); assert.equal(TREES_V24.since, 40); assert.equal(TREES_V24.version, 24); assert.equal(TREES_V23.since, 39);
+  assert.equal(ASCENDANCY.treeVersion, 26); assert.equal(ASCENDANCY.wake.version, 26);
   assert.ok(TREES_V24.clear >= 3 && TREES_V24.max >= TREES_V23.max && TREES_V24.limbs.count[0] >= 3 && TREES_V24.vista >= 2 && TREES_V24.loop.max >= 1 && TREES_V24.rejoin.max >= 1);
 });
 
@@ -142,8 +142,8 @@ test('a rite\'s tree: one at 23 keeps its layer until woken again, at its roots,
   const old = make({ tries: 1, done: true, risen: true, bloom: false, tree: 23, woken: true }); assert.equal(old.map.canopy.version, 23); assert.ok(old.map.canopyDecks?.length, 'its version 23 layer'); assert.ok(!old.map.canopyPaths);
   const roots = old.map.objects.find((o: any) => o.kind === 'crownRoots'); assert.ok(roots, 'offered once more at its roots');
   old.player.x = roots.x; old.player.y = roots.y; const r = old.interact('wake', roots.id); assert.ok(r.ok, r.message); const rec = old.save.ascendancy[`${x},${y}`];
-  assert.equal(rec.tree, 25); assert.equal(old.map.canopy.version, 25); assert.ok(old.map.canopyPaths?.length, 'the network'); assert.ok(!old.map.objects.some((o: any) => o.kind === 'crownRoots'));
-  const now = make({ tries: 1, done: true, risen: true, bloom: false, tree: 25 }); assert.equal(now.map.canopy.version, 25); assert.ok(!now.map.objects.some((o: any) => o.kind === 'crownRoots')); assert.equal(fp(now.map), fp(make({ ...rec }).map), 'the same tree');
+  assert.equal(rec.tree, 26); assert.equal(old.map.canopy.version, 26); assert.ok(old.map.canopyPaths?.length, 'the network'); assert.ok(!old.map.objects.some((o: any) => o.kind === 'crownRoots'));
+  const now = make({ tries: 1, done: true, risen: true, bloom: false, tree: 26 }); assert.equal(now.map.canopy.version, 26); assert.ok(!now.map.objects.some((o: any) => o.kind === 'crownRoots')); assert.equal(fp(now.map), fp(make({ ...rec }).map), 'the same tree');
 });
 
 test('a layer struck off with its tree takes its network with it', () => {
