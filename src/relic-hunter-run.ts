@@ -22,6 +22,8 @@ import { atlasItem } from "./atlas-stone.ts";
 import { cloudItem } from "./cloudfront.ts";
 import { greatbowItem } from "./greatbow-find.ts";
 import { compassItem } from "./architects-compass-find.ts"; // the Architect's Compass (2026-12-12)
+import { dungeonPass } from "./region-leads.ts"; // (2026-12-22) relics in dungeons
+import { castleQuarterMay } from "./castles.ts";
 import { installRegionHooks, TRIANGULATION, REGION_WORDS, REGION_CACHE, regionRecord, regionFill, regionKill, regionEntered, regionLeadFire, regionMayTry, layRegionSites, openRegionCache, familyAt, notableFoe, familyOrder, rehomeFind, rehomeChoice, laySkinHunts, nextSkinHunt, skinWaiting, skinsLeft } from "./region-leads.ts";
 import { COSMETICS, ownsSkin } from "./cosmetics.ts"; // Region Leads (2026-12-11)
 import { apertureTier, crossingRolled, CROSSING_ROLLS, dungeonId } from "./world.ts";
@@ -32,11 +34,15 @@ import { nimbusRumour } from "./nimbus-find.ts"; // a re-homed Nimbus's lead fol
 import { LETHAL_KINDS, DEEP_WATER, sideWalled, wallSidesOf } from "./landscape.ts";
 import { canSwim } from "./water-traversal.ts";
 import { aboard } from "./boats.ts";
-import { PENTAGON, pentagonPlan, regionAt, pentagonLinkKey } from "./pentagon.ts"; // a Pentagon's relics (RELIC_LEADS.pent)
+import { PENTAGON, pentagonPlan, regionAt, pentagonLinkKey, pentagonCentre, pentagonAt } from "./pentagon.ts"; // a Pentagon's relics (RELIC_LEADS.pent)
 import { PAIR_LEADS } from "./injector-find.ts"; import { MIND_LEADS } from "./skull-clamp-find.ts"; // the pair leads' own words (followLeads)
 
 // The rewards a lead's cache may hold (region-leads.ts): handed over once, here, where the heavy modules are already loaded.
-installRegionHooks({ crossing: crossingAt, skinsLeft: (save) => COSMETICS.some((c) => !ownsSkin(save, c.id)), ANNEX_TREASURE, treasuredItem, nextFromPool, grantWorld, ownedV0, copy: { driversWhip: whipItem, plagueMines: minesItem, nunchaku: nunchakuItem, bendersGourd: gourdItem, skyHammer: skyHammerItem, stormWinder: stormWinderItem, asceticHeaddress: asceticItem, sentinelRig: sentinelItem, zipcaster: zipItem, atlasStone: atlasItem, cloudfront: cloudItem, greatbow: greatbowItem, architectsCompass: compassItem } });
+// (2026-12-22, RELIC_LEADS.dungeon.never) a section a Pentagon's footprint covers never keeps a relic for its crossing (the hash
+// alone, no section built). Labyrinths, castles, archaeology sites, dream halls and deep dungeons are never `allow`ed kinds:
+// crossingAt reads only the plain dungeon entrance's roll, and treasure-annex.ts annexEligible refuses the rest.
+const hardPlace = (save, rx, ry) => { const c = pentagonCentre(rx, ry); return (!!c && pentagonAt(save?.seed, c.cx, c.cy, () => true)) || !!castleQuarterMay(save?.seed, rx, ry); }; // a Pentagon's footprint, or a castle's quarter (its roll alone: a corner it may take is passed over)
+installRegionHooks({ hard: hardPlace, crossing: crossingAt, skinsLeft: (save) => COSMETICS.some((c) => !ownsSkin(save, c.id)), ANNEX_TREASURE, treasuredItem, nextFromPool, grantWorld, ownedV0, copy: { driversWhip: whipItem, plagueMines: minesItem, nunchaku: nunchakuItem, bendersGourd: gourdItem, skyHammer: skyHammerItem, stormWinder: stormWinderItem, asceticHeaddress: asceticItem, sentinelRig: sentinelItem, zipcaster: zipItem, atlasStone: atlasItem, cloudfront: cloudItem, greatbow: greatbowItem, architectsCompass: compassItem } });
 // Phase 2 (annexes): the ordinary crossing a section holds, from the hashes world.ts addDungeonLandmark lays it by (its roll, its spot,
 // its door's id; no section built): { id, door } or null. A door not there after all (the section's ground had no spot for it) is
 // found when the section loads, and the relic it was to keep passes on (annexDoorCheck).
@@ -93,6 +99,7 @@ export function relicAreaLoaded(game, area) {
   annexDoorCheck(game);
   layRegionSites(game.map, save, game.rx, game.ry, first); laySkinHunts(game.map, save, game.rx, game.ry, first); // and a hunted Wardrobe cache (RELIC_LEADS.skins) // a lead's cache, the section's last object, on ground first seen
   pentTickAll(save); layPentLeads(game); // a Pentagon's relics: a hall now complete is spent; a Pentagon seen within reach with relics unread gets its record
+  dungeonPass(save, game.rx, game.ry); // (2026-12-22) a relic still waiting on open ground, never laid, moves into the crossing nearest its place
   followLeads(game); refreshLead(game); if (rehomeLive(game)) followLeads(game); // a stale lead turns first to a relic already near her; else its find, never laid, comes to her
   const tier = apertureTier(save.perception?.aperture || 0), reach = rehomeOn(save) ? RELIC_LEADS.rehome.reach : 0, ask = () => relicLeadDue(save, game.rx, game.ry, tier, liveRumours(save).some((r) => r.kind === "relic"), game.reliquaryArea?.(area) || "", { drought: false, reach }); // trackers first; the drought is the gauge's now
   let lead = ask();
@@ -116,6 +123,7 @@ function annexDoorCheck(game) {
 // pinned on it; a pin on a lead that is spent is let go (it would point at nothing).
 // A pair's lead (injector-find.ts "bladePair", skull-clamp-find.ts "mindPair") names its partner find by its own words (`field`):
 // the record it points at, so it follows a partner re-homed since (2026-12-21 review).
+const WAY_TEXT = /\b(?:north-east|north-west|south-east|south-west|north|south|east|west), about \d+ sections? off|\bin this section/;
 const PAIR_RECORDS = Object.freeze({ bladePair: Object.freeze({ injector: "injectorCart", blade: "trephiningBlade" }), mindPair: Object.freeze({ clamp: "clampChair", staff: "rampartStaff" }) });
 function pairLeadPlace(save, r) {
   const field = PAIR_RECORDS[r?.kind]?.[r.field], q = field ? findRecord(save, field, -1) : null;
@@ -138,6 +146,14 @@ function followLeads(game) {
     if (pinned) setCompassChoice(save, { pin: pinFor(save, rumour) });
   }
   const pin = save.guidance?.pin; if (pin?.name === RELIC_LEADS.name && !liveRumours(save).some((r) => r.kind === "relic" && r.rx === pin.rx && r.ry === pin.ry)) setCompassChoice(save, {});
+  // (2026-12-22, Tim: "the relic spider is pointing to something like 27 sections out") a lead's words keep the way and distance
+  // from where it was told; they are brought up to date from where she stands now, so the Journal never says "27 sections" at 4
+  for (const r of liveRumours(save)) {
+    if (r.kind !== "relic" || typeof r.text !== "string" || !WAY_TEXT.test(r.text)) continue; const q = r.cause === "reliquary" ? null : findRecord(save, r.field, Number.isInteger(r.t) ? r.t : -1);
+    const at = q ? { rx: q.rx, ry: q.ry } : { rx: r.rx, ry: r.ry }, dx = at.rx - game.rx, dy = at.ry - game.ry, now = RELIC_WORDS.now(wayWords(dx, dy), Math.max(Math.abs(dx), Math.abs(dy)));
+    let text = r.text.replace(WAY_TEXT, now); if (q && annexHome(q) && !text.includes(RELIC_WORDS.within)) text = text.replace(/\.$/, ` (${RELIC_WORDS.within}).`);
+    if (text !== r.text) { const L = save.leads?.rumours?.find((x) => x?.id === r.id); if (L) L.text = text; }
+  }
 }
 // A lead told is the spider's focus (RELIC_HUNTER.focus), unless she locked a hunt: a find's lead names its record (field, tier),
 // a reliquary's its site.
@@ -157,7 +173,7 @@ function leadLock(save, r) {
   if (r.kind === "relic" && r.cause === "reliquary") { const s = save?.feats?.reliquary?.sites?.[r.site]; return s?.state === "waiting" && Number.isInteger(r.rx) ? { id: `${RELIC_HUNTER.significant.reliquary}:${r.site}`, src: "find", field: RELIC_HUNTER.significant.reliquary, site: r.site, rx: r.rx, ry: r.ry, name: "a reliquary", cls: "relic" } : null; }
   const field = r.kind === "relic" ? r.field : r.kind === "nimbus" ? "nimbus" : PAIR_RECORDS[r.kind]?.[r.field], t = r.kind === "relic" && Number.isInteger(r.t) ? r.t : -1;
   const q = typeof field === "string" ? findRecord(save, field, t) : null; if (q?.state !== "waiting" || !Number.isInteger(q.rx) || !Number.isInteger(q.ry)) return null;
-  return { id: `find:${field}:${t}`, src: "find", field, ...(t >= 0 ? { t } : {}), rx: q.rx, ry: q.ry, name: siteName(field) || RELIC_LEADS.name, cls: "relic" };
+  const name = siteName(field) || RELIC_LEADS.name; return { id: `find:${field}:${t}`, src: "find", field, ...(t >= 0 ? { t } : {}), rx: q.rx, ry: q.ry, name: annexHome(q) ? `${name} ${RELIC_WORDS.within}` : name, cls: "relic" }; // (2026-12-22) "a hermit's shrine in a dungeon"
 }
 export function liveFocus(game) {
   const save = game.save, live = liveRumours(save);
@@ -355,7 +371,7 @@ export function tickRelicHunter(game, dt, now) {
   if (hold) { standBy(S, p, dt); return; }
   if (S.laneSoft > 0) S.laneSoft = Math.max(0, S.laneSoft - dt);
   if (S.target) relicSide(fv.x, fv.y, S.tx - p.x, S.ty - p.y, st.dirs, S.side); // every frame: its words keep the target's side as she turns
-  wayStep(S, p, game.map, mapWidth(game.map, game.area)); // where along the way it stands: a walkable step ahead of her (no allocation)
+  wayStep(S, p, game.map, mapWidth(game.map, game.area), game); // where along the way it stands: a walkable step ahead of her (no allocation)
   stationStep(S, p, dt, still);
 }
 
@@ -445,16 +461,16 @@ function wayField(S, map, W, game) {
   const D = S.wayD, Q = S.wayQ, M = S.wayS; D.fill(-1, 0, n); M.fill(0, 0, n); let qh = 0, qt = 0;
   if (S.banMap !== map) { S.banMap = map; S.banN = 0; } for (let k = 0; k < (S.banN || 0); k++) if (S.ban[k] < n) M[S.ban[k]] = 1; // steps the mover refused her (banStep)
   const O = map.objects; if (Array.isArray(O)) for (let k = 0; k < O.length; k++) { const o = O[k]; if (!o || !SOLID_KINDS.has(o.kind) || (o.kind === "cache" && o.state === "hidden")) continue; const x = Math.round(Number(o.x)), y = Math.round(Number(o.y)); if (x >= 0 && y >= 0 && x < W && y < H) M[y * W + x] = 1; }
-  const seed = (x, y) => { if (x < 0 || y < 0 || x >= W || y >= H) return; const i = y * W + x; if (D[i] >= 0) return; D[i] = 0; Q[qt++] = i; };
+  const seed = (x, y, lane = false) => { if (x < 0 || y < 0 || x >= W || y >= H) return; const i = y * W + x; if (D[i] >= 0 || (lane && (M[i] || !passable(T[i])))) return; D[i] = 0; Q[qt++] = i; }; // (2026-12-22) a lane's tile she cannot stand on (the sea at a lane's end, a wall) is never a goal: a walker was led onto it and drowned
   if (here) seed(Math.round(tg.x), Math.round(tg.y));
   else {
     const E = map.exits || null, L = P.lane;
     if (E) for (let k = -L; k <= L; k++) {
-      if (useX) { if (sx > 0) seed(W - 1, E.east + k); else seed(0, E.west + k); }
-      if (useY) { if (sy > 0) seed(E.south + k, H - 1); else seed(E.north + k, 0); }
+      if (useX) { if (sx > 0) seed(W - 1, E.east + k, true); else seed(0, E.west + k, true); }
+      if (useY) { if (sy > 0) seed(E.south + k, H - 1, true); else seed(E.north + k, 0, true); }
     } else { // no lanes kept on this map (a town's ground): game.ts crosses anywhere along the edge
-      if (useX) for (let y = 0; y < H; y++) seed(sx > 0 ? W - 1 : 0, y);
-      if (useY) for (let x = 0; x < W; x++) seed(x, sy > 0 ? H - 1 : 0);
+      if (useX) for (let y = 0; y < H; y++) seed(sx > 0 ? W - 1 : 0, y, true);
+      if (useY) for (let x = 0; x < W; x++) seed(x, sy > 0 ? H - 1 : 0, true);
     }
     if (!qt) { S.wayOk = false; return; }
   }
@@ -523,7 +539,7 @@ function lineClear(S, T, x0, y0, x1, y1) {
 // The way point (S.wx, S.wy): the target itself when she can walk straight to it (or is near it, or there is no field); else the
 // farthest tile of the field's path from her tile, up to `ahead` steps on, that she can walk straight to. Runs when her tile
 // changes; reuses S.wayPath (made once).
-function wayStep(S, p, map, W) {
+function wayStep(S, p, map, W, game = null) {
   const tg = S.target; if (!tg) return;
   const dt = Math.hypot(S.tx - p.x, S.ty - p.y);
   if (!S.wayOk || S.wayMap !== map || dt <= RELIC_HUNTER.focus.near) { S.wx = S.tx; S.wy = S.ty; S.wayTile = -1; S.tight = false; S.noWay = !!S.shut || (S.open && dt > RELIC_HUNTER.focus.near && (S.wayMap !== map || !S.wayOk)); return; } // in the open world it never walks her by the bare bearing (deep water, a drop): it waits for its way
@@ -558,7 +574,16 @@ function wayStep(S, p, map, W) {
   if (S.wayShort > 0) k = Math.max(1, k - S.wayShort); // (2026-12-21) she has not left her tile for a while: a nearer step of the way (a straight pull the mover refuses)
   const j = S.wayPath[k], x = j % S.wayW; S.wx = x; S.wy = (j - x) / S.wayW - ROW;
   if (S.wayShort > 0 && k === 1 && (S.wayD[j] > 0 || S.wayKey.startsWith("t:"))) { if (x !== x0) S.wy = p.y; else S.wx = p.x; S.wayNext = j; } // stuck one step from it: straight along the step's axis (a climb taken square on)
-  if (D[j] === 0 && !S.wayKey.startsWith("t:") && Math.hypot(S.wx - p.x, S.wy - p.y) <= P.laneNear) { const ty = (j - x) / S.wayW; S.wx += (x === 0 ? -2 : x === S.wayW - 1 ? 2 : 0); S.wy += (ty === 0 ? -2 : ty === S.wayH - 1 ? 2 : 0); } // a lane: on through it, once she is at it (2026-12-22: pushed on from afar, the line she walked was not the one checked, and clipped a canyon's corner beside the lane)
+  const toLane = D[j] === 0 && !S.wayKey.startsWith("t:") ? Math.hypot(S.wx - p.x, S.wy - p.y) : Infinity; if (toLane <= P.laneAsk && laneRefused(S, game, x, (j - x) / S.wayW)) return; // (2026-12-22) over the sea: decided again before she reaches the coast
+  if (toLane <= P.laneNear) { const ty = (j - x) / S.wayW; S.wx += (x === 0 ? -2 : x === S.wayW - 1 ? 2 : 0); S.wy += (ty === 0 ? -2 : ty === S.wayH - 1 ? 2 : 0); } // a lane: on through it, once she is at it (2026-12-22: pushed on from afar, the line she walked was not the one checked, and clipped a canyon's corner beside the lane)
+}
+// (2026-12-22) At a lane, before it leads her through: the open sea beyond it, asked now if no answer came yet (the crossing would
+// build that ground at once anyway, game.ts sectionTerrain keeps it). Over the sea: the side is decided again, and it does not
+// lead her on (1348 let an unanswered side count as open, and a walker followed it into deep water).
+function laneRefused(S, game, x, y) {
+  if (!game) return false; const dx = x === 0 ? -1 : x === S.wayW - 1 ? 1 : 0, dy = dx ? 0 : y === 0 ? -1 : y === S.wayH - 1 ? 1 : 0; if (!dx && !dy) return false;
+  const key = laneKey(game, dx, dy); if (!key) return false; const sea = SEA_LANES.has(key) ? SEA_LANES.get(key) : laneSeaAsk(game, dx, dy);
+  if (sea) { S.refKey = ""; S.wayKey = ""; S.wayTile = -1; } return sea;
 }
 // Turns angle `a` toward `b` (radians, the short way): eased at `rate` a second, never faster than `max` radians a second.
 function easeAngle(a, b, rate, max, dt) {
@@ -570,7 +595,7 @@ function easeAngle(a, b, rate, max, dt) {
 function stationStep(S, p, dt, still) {
   const T = RELIC_HUNTER.station, G = T.glance, W = RELIC_HUNTER.walk, wx = Number.isFinite(S.wx) ? S.wx : S.tx, wy = Number.isFinite(S.wy) ? S.wy : S.ty, dx = wx - p.x, dy = wy - p.y, d = Math.hypot(S.tx - p.x, S.ty - p.y);
   if (!Number.isFinite(S.bear)) S.bear = d > 1e-6 ? Math.atan2(dy, dx) : 0; // hopping down: straight onto the bearing
-  else if (S.tight && !(S.laneSoft > 0)) S.bear = Math.atan2(dy, dx); // beside deadly ground: straight onto the way (eased, just after a lane's answer came)
+  else if (S.tight) S.bear = Math.atan2(dy, dx); // beside deadly ground: straight onto the way (2026-12-22: also just after a lane's answer came; eased then, it swung out over the sea at a coast's lane and a walker following it drowned)
   else if (d > T.hold) S.bear = easeAngle(S.bear, Math.atan2(dy, dx), T.turn, T.turnMax, dt);
   const want = S.noWay ? Math.min(T.wait, d * T.share) : Math.min(W.offset, d * T.share); S.rad += (want - S.rad) * (1 - Math.exp(-T.out * dt)); // no walkable way known: close at her side (it never leads her off safe ground)
   const ox = S.x, oy = S.y; S.x = p.x + Math.cos(S.bear) * S.rad; S.y = p.y + Math.sin(S.bear) * S.rad;
@@ -639,7 +664,8 @@ function preferPlaces(game) {
 // on the way". Walking her own way into a wall (toward a lead the compass shows, say) no longer shortens and turns its way round her.
 function pushingOnWay(S, p) {
   const v = p?.lastMoveVector, wx = Number.isFinite(S.wx) ? S.wx : S.tx, wy = Number.isFinite(S.wy) ? S.wy : S.ty; if (!v || !Number.isFinite(wx) || !Number.isFinite(wy)) return false;
-  const dx = wx - p.x, dy = wy - p.y, m = Math.hypot(dx, dy) * Math.hypot(v.x, v.y); return m > 1e-6 && (dx * v.x + dy * v.y) / m >= .5;
+  const dx = wx - p.x, dy = wy - p.y; if (Math.hypot(dx, dy) < 1) return true; // (2026-12-22) a step under her feet she cannot make: any push counts, so the step is banned and the way goes round
+  const m = Math.hypot(dx, dy) * Math.hypot(v.x, v.y); return m > 1e-6 && (dx * v.x + dy * v.y) / m >= .5;
 }
 // (2026-12-22) the next tier's find, far and never laid: re-homed round her (RELIC_LEADS.rehome, as every far find), the focus following.
 function tierHome(game, save, fo) {
