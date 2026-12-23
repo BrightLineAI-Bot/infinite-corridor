@@ -29,7 +29,7 @@ import { COSMETICS, ownsSkin } from "./cosmetics.ts"; // Region Leads (2026-12-1
 import { apertureTier, crossingRolled, CROSSING_ROLLS, dungeonId } from "./world.ts";
 import { rng, hashSeed } from "./random.ts";
 import { mapWidth } from "./tool-kit.ts";
-import { RELIC_HUNTER, RELIC_LEADS, installRehome, ensureRelicHunt, takeGiftSay, relicFindsTick, relicLeadDue, relicLeadTold, relicLeadPlace, relicHunterState, senseRelic, hunterGain, hunterLearn, hunterStats, huntLock, huntRelease, revalidateLock, lockFor, relicSide, bandWord, findRecord, setFocus, wayWords, siteName, rehomeOn, laidFind, annexHome, homePass, crossingUntouched, eachSite, chooseFocus, RELIC_WORDS, relicStep, stepWords, RELIC_GUIDE, guideFor, guideWords, guideText, guideDetail, guideWay, GUIDE_WAY_TEXT, leadFocusId, guideZone, RELIC_HUNT } from "./relic-hunter.ts";
+import { RELIC_HUNTER, RELIC_LEADS, installRehome, ensureRelicHunt, takeGiftSay, relicFindsTick, relicLeadDue, relicLeadTold, relicLeadPlace, relicHunterState, senseRelic, hunterGain, hunterLearn, hunterStats, huntLock, huntRelease, revalidateLock, lockFor, relicSide, bandWord, findRecord, setFocus, wayWords, siteName, rehomeOn, laidFind, annexHome, deepHome, homePass, crossingUntouched, eachSite, chooseFocus, RELIC_WORDS, relicStep, stepWords, RELIC_GUIDE, guideFor, guideWords, guideText, guideDetail, guideWay, GUIDE_WAY_TEXT, leadFocusId, guideZone, RELIC_HUNT } from "./relic-hunter.ts";
 import { nimbusRumour } from "./nimbus-find.ts"; // a re-homed Nimbus's lead follows it (rehomeLive, followLeads)
 import { LETHAL_KINDS, DEEP_WATER, sideWalled, wallSidesOf } from "./landscape.ts";
 import { canSwim } from "./water-traversal.ts";
@@ -91,7 +91,7 @@ export function relicAreaLoaded(game, area) {
   if (S.mode === "lead" && !sp.perched && Number.isFinite(S.bear) && Array.isArray(S.gl)) { stationCarry(S); if (p) { S.x = p.x + Math.cos(S.bear) * S.rad; S.y = p.y + Math.sin(S.bear) * S.rad; } }
   else { S.target = null; S.mode = sp.perched ? "perch" : "lead"; S.hop = 0; stationReset(S); if (p) { S.x = p.x; S.y = p.y; } }
   const fresh = game._relicNew === true, first = game._relicFirstSeen === true; game._relicNew = false; game._relicFirstSeen = false;
-  if (area === "dungeon") { relicEntered(game); pentTickAll(save); return tryRegionLead(game); }
+  if (area === "dungeon") { game.relicRift?.(); /* (2026-12-23) a Deep Annex relic's starburst asks no Aperture (game.ts relicRift; on a resume too) */ relicEntered(game); pentTickAll(save); return tryRegionLead(game); }
   if (area !== "overworld") return null;
   // Region Leads (Tim, 2026-12-11): the spider comes from Sela's first errand (quests.ts "relic-hunter"); the first relic opened
   // still wakes it, as before, on a journey that never ran the errand.
@@ -117,7 +117,8 @@ function annexDoorCheck(game) {
   const save = game.save, objs = game.map?.objects || [];
   eachSite(save, (field, t, site, rx, ry) => {
     if (site || rx !== game.rx || ry !== game.ry) return; const q = findRecord(save, field, t), id = annexHome(q); if (!id || laidFind(q)) return;
-    if (!objs.some((o) => o?.id === q.home.door && o.kind === "dungeon") || !crossingUntouched(save, id)) homePass(save, q, field, t);
+    const d = deepHome(q), kept = d ? crossingUntouched(save, id) && (crossingUntouched(save, d.base) || save.consequences?.dungeons?.[d.base]?.deepAnnex?.floor === 1) : crossingUntouched(save, id); // (2026-12-23) a Deep Annex relic: its side level not entered yet, its crossing untouched or a Deep Annex
+    if (!objs.some((o) => o?.id === q.home.door && o.kind === "dungeon") || !kept) homePass(save, q, field, t);
   });
 }
 // A live lead whose find moved on (a town stood there, or the section could not hold its cache) follows it, and so does a compass

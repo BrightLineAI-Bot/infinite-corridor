@@ -313,7 +313,7 @@ import { fireSimpleShot, sunburst, clusterShell, cancelPendingToolUse, releasePe
 import { dungeonDoorId, currentDungeonDoors, currentDungeonDoorIds, dungeonDoorAreaState, setDungeonDoorWaypoint, recordDungeonDoorTraversal, WAYSTONE_WARP, waystoneOutTarget, restedWaystones, DISPLACEMENT_STRAND, CROSSING_SIGIL, safeCheckpoint, travelToCheckpoint, routeOut, returnToCheckpoint, noteWayglass, travelToWaystone, travelOutOfPentagon, unstick, returnHome, sigilBlocked, sigilWayOut, useCrossingSigil, toggleDungeonDoorWaypoint, noteInternalDoorCrossings } from "./atlas.ts"; // the Atlas's travel and waypoints (moved from here, 2026-12-05; imported last, after every module it uses)
 export { dungeonDoorId, currentDungeonDoors, currentDungeonDoorIds, dungeonDoorAreaState, setDungeonDoorWaypoint, recordDungeonDoorTraversal, WAYSTONE_WARP, waystoneOutTarget, restedWaystones, DISPLACEMENT_STRAND, CROSSING_SIGIL };
 import { rumourInstead, hatchMamaTalk, placeHatchRescue, hatchGuardsLeft, hatchGuardDown, freeHatchling, settleQuests, questGiverAt, questPlaceCleared, questDone, questSection, questWhere, questKill, questTokenAct, questSpeakTo, questSpot, questArea } from "./quest-run.ts"; // the quest run (questing split, part 1)
-import { annexRelicFor, homePass } from "./relic-hunter.ts"; import { skinHuntOpened } from "./region-leads.ts"; // phase 2: a re-homed relic kept as a treasure annex's prize
+import { annexRelicFor, homePass, RELIC_LEADS, deepRelicFor } from "./relic-hunter.ts"; import { skinHuntOpened, installRegionHooks } from "./region-leads.ts"; // phase 2: a re-homed relic kept as a treasure annex's prize
 import { TREASURE_ANNEX, TURNING, EYE_WALL, turningRoll, eyeRoll, annexEligible, annexRoll, annexMisses, planTreasureAnnex, treasureAnnexArrive, treasureAnnexTick, treasureAnnexAct, treasureAnnexStrikes, treasureAnnexEyeAct } from "./treasure-annex.ts"; // treasure annexes (docs/treasure-annex-design.md)
 const remaining = (v, n) => Math.max(0, Number(v || 0) - n);
 // Release 736 (full-game review F5/F6, C12/C13): every wall-clock timer (an absolute time on the update clock, in ms) the
@@ -847,6 +847,9 @@ export function generatePinnedDungeon(save, id, options = {}) {
   if (ordinary && !history.deepAnnex && !history.mire && !history.dream && history.lidCrypt === undefined && lidCryptWanted(save, id)) { history.lidCrypt = WATCHER_LID.crypt.version; history.generationOptions = { ...history.generationOptions, theme: WATCHER_LID.crypt.theme }; noteLidCrypt(save, id); } // the Watcher's arc, step 4 (watcher-lid.ts): the first crossing near the lid site, first generated while the Lid stands, is a bone crypt
   const rungOf = (kind) => history.ladder ? ladderRoll(save.seed, id, kind, history.ladder.tier) : 'full';
   if (fresh && history.deepAnnex === undefined) { history.deepAnnex = ordinary || /:annex[23]$/.test(id) ? annexRecord(save.seed, id, chasmRoll(save.seed, id, starPlaceOfId(save, id))) : false; if (history.deepAnnex) history.dream = 0; if (history.deepAnnex?.floor === 3) history.generationOptions = { ...history.generationOptions, theme: annexThird(save.seed, history.deepAnnex.base) }; } // release 675: a Starfield Deep Annex floor
+  // (2026-12-23, RELIC_LEADS.deep) a relic kept below a crossing foreseen as a Starfield Deep Annex that is not one after all, on its
+  // first generation, passes on to its next place before anything is laid (never a scratch probe's).
+  if (fresh && ordinary && !PROBE_SAVES.has(save) && history.deepAnnex?.floor !== 1) { const r = deepRelicFor(save, id, true); if (r) homePass(save, r.q, r.field, r.t); }
   if (fresh && history.mire === undefined) { const rung = !/:canopy$/.test(id) && !history.deepAnnex && rollMireCrypt(save.seed, id, history.layoutPool) ? rungOf('poisonCrypt') : null; history.mire = rung ? { version: MIRE_CRYPT.version, merged: 0, found: false, ...(rung === 'taste' ? { taste: true } : {}) } : false; } // release 303: the Poison Crypt; 319: a taste is a small one
   if (ordinary && history.ladder && !rungOf('gatePredator')) history.gatePredatorSpawnThreshold = 0; // release 319
   if (fresh && history.threefoldLayout === undefined && id.endsWith(':deep-v2:threefold')) history.threefoldLayout = 2;
@@ -892,6 +895,11 @@ export function generatePinnedDungeon(save, id, options = {}) {
   // back to dry floor, and the layout's walls, ways, objects, spawns and pools are the generator's own, as they were.
   if (map?.mireLair && history.mire && typeof history.mire === "object") { if (history.mire.footing === undefined) history.mire.footing = MIRE_CRYPT.footing.version; mireFooting(map, history.mire.footing); }
   if (history.deepAnnex) { const f = history.deepAnnex.floor; map.annexFloor = { floor: f, of: DEEP_ANNEX.floors }; map.annexName = `${DEEP_ANNEX.name} · Floor ${f}`; } // release 675
+  // (2026-12-23, RELIC_LEADS.deep.boss) the floor whose starburst leads to a boss-guarded relic: on its first generation its guardian
+  // is pinned a lair beast of the Deep (`relicBoss` { v, row }, only then), and it is dressed so on every load; its fall opens the
+  // starburst (the floor's own guardian record, and `relicBoss.open`, set once in defeatEnemy).
+  if (history.deepAnnex?.floor > 1 && fresh && history.relicBoss === undefined && !PROBE_SAVES.has(save)) { const r = deepRelicFor(save, id); if (r?.d.boss && RELIC_LEADS.deep.boss.rows.includes(r.d.boss) && deepSpecialRow(r.d.boss)) history.relicBoss = { v: RELIC_LEADS.deep.v, row: r.d.boss }; }
+  if (history.deepAnnex && history.relicBoss?.row && map) { const row = deepSpecialRow(history.relicBoss.row); if (row && !row.heart) { dressDeepLair(map, row, history); map.name = `${map.annexName || DEEP_ANNEX.name} · ${row.name}`; } }
   if (isPentagonId(id) && map?.building?.pentagon) pentagonLinksIn(save, id, map); // the Pentagon's shortcut links (v6; laid over one begun before)
   if (isPentagonId(id) && map?.building?.pentagon && map.building.vault) pentagonFinaleIn(save, id, map); // the finale: the vault's opened wall, once the Regent has fallen
   if (isPentagonFinaleId(id) && map) pentagonWalkBackIn(save, map); // a walkway reached through the arena leads back to it
@@ -956,6 +964,27 @@ export function threadFloorProbe(save, cid) {
   try { const map = generatePinnedDungeon(scratch, cid); return !!threadPieceSpot(map, scratch, cid); } catch { return false; }
 }
 setTrailFloorProbe(threadFloorProbe);
+// (2026-12-23, RELIC_LEADS.deep) Whether crossing `id` (never entered) is a Starfield Deep Annex that can keep a relic below its
+// floors: { floor, annex (that floor's side level, the Unseen Crossing's), boss? } or null. The Deep Annex roll is world.ts's and
+// deep-annex.ts's own hashes (as markDeepAnnexes reads it); the floor (RELIC_LEADS.deep.floors, in a seeded order; the boss's own
+// `floor`) is the first whose side level, generated now on scratch history exactly as a first entry would (PROBE_SAVES: nothing of
+// the journey is pinned), is an annex-eligible crossing whose annex plan is walkable from its way in (annexWalkable). Memoised by
+// crossing and Aperture tier (the side level's size follows the tier it is first entered at), at most `memo` answers.
+const DEEP_PROBES = new Map();
+function deepSideProbe(save, aid) {
+  const dungeons = { ...save.consequences.dungeons }; delete dungeons[aid];
+  const scratch = { ...save, consequences: { ...save.consequences, dungeons }, ...(save.watcher ? { watcher: structuredClone(save.watcher) } : {}) }; PROBE_SAVES.add(scratch);
+  try { const map = generatePinnedDungeon(scratch, aid), h = dungeons[aid]; if (!map || map.multiLevel || !annexEligible(aid, h)) return false; const p = planTreasureAnnex(map, save.seed, aid); return !!p && annexWalkable(map, p); } catch { return false; }
+}
+export function deepRelicPlan(save, id) {
+  if (!save?.seed || !save.consequences?.dungeons || !save.session || !annexRecord(save.seed, id, chasmRoll(save.seed, id, starPlaceOfId(save, id)))) return null;
+  const D = RELIC_LEADS.deep, key = `${save.seed}|${save.worldGeneration}|${id}|${apertureTier(save.perception?.aperture || 0)}`; if (DEEP_PROBES.has(key)) return DEEP_PROBES.get(key);
+  const h = hashSeed(`${save.seed}:deep-relic:v1:${id}`), boss = (h % 1000) / 1000 < D.boss.share ? D.boss.rows[(h >>> 10) % D.boss.rows.length] : null;
+  const floors = boss ? [D.boss.floor] : ((h >>> 20) & 1 ? [...D.floors].reverse() : [...D.floors]); let out = null;
+  for (const f of floors) { const annex = `${annexFloorId(id, f)}:aperture-annex`; if (deepSideProbe(save, annex)) { out = Object.freeze({ floor: f, annex, ...(boss ? { boss } : {}) }); break; } }
+  if (DEEP_PROBES.size >= D.memo) DEEP_PROBES.delete(DEEP_PROBES.keys().next().value); DEEP_PROBES.set(key, out); return out;
+}
+installRegionHooks({ deep: deepRelicPlan });
 // The Pentagon's shortcut links in a chamber (pentagon.ts pentagonLinkEnds): laid in from version 6; over a Pentagon begun
 // before, laid over its floor as objects only (its tiles stay as they were), once its history records the overlay version
 // (`pentLinks`, set the first time any chamber of it loads from now on). Placed last, after every dressing of the chamber,
@@ -3937,6 +3966,7 @@ export class Game {
       this.map.objects.push(
         ...overlay.objects.filter((o) => !annex || o.kind !== "apertureDoor"),
       );
+      this.relicRift();
       const tier = Math.min(3, apertureTier(this.save.perception.aperture)); // the visual tint only knows three tiers
       for (const e of this.enemies)
         e.visualTier = Math.max(
@@ -3989,6 +4019,7 @@ export class Game {
           ...overlay.objects.filter((o) => (!annex || o.kind !== "apertureDoor") &&
             !this.map.objects.some((existing) => existing.id === o.id)),
         );
+        this.relicRift();
       }
       if (!had && !this.map?.skyland && !this.map?.beastHotel) { // the hospital's saved occupant travels with its patient
         const q = regionalThreat(this.rx, this.ry);
@@ -10848,6 +10879,7 @@ export class Game {
     this.syncAstralClone(e);
     if (this.blade && !e.rewarded && !e.illusion) bladeFoeFell(this, e); // trephining-blade.ts: a foe felled in an Injector puddle feeds Overflow
     if (e.rewarded) return;
+    if (e.deepLair && this.area === "dungeon") { const h = this.save.consequences?.dungeons?.[this.save.session.activeDungeonId]; if (h?.relicBoss && !h.relicBoss.open) h.relicBoss.open = true; } // (2026-12-23, RELIC_LEADS.deep.boss) the relic's lair beast fallen: its starburst opens for good
     if (!e.respawned && !e.risen) { const up = noteCodexKill(this.save, e); if (up) (this.questNotices ||= []).push({ title: `RESEARCH RANK ${up.rank}`, detail: up.name, kind: "discovery" }); } // the Bestiary's research (bestiary-lore.ts): counted once, a rank risen said
     crownSlain(this, e); // a Hookwing lets go as it falls (crown-hooks.ts)
     if (e.beastHotelOpponent) {
@@ -12499,6 +12531,13 @@ export class Game {
       if (o.dest !== dest) { o.dest = dest; o.name = CANOPY_DOOR.names[dest]; n++; } }
     return n;
   }
+  // (2026-12-23, RELIC_LEADS.deep) On the floor whose side level keeps a waiting relic, the starburst (the Unseen Crossing) asks no
+  // Aperture: it shows, as on every floor, once the floor's guardian has fallen (world.ts perceived), so the relic is never behind
+  // an Aperture she has not reached. Returns the door changed, or null.
+  relicRift() {
+    if (this.area !== "dungeon" || !this.map?.annexFloor) return null; const id = this.save.session.activeDungeonId, r = deepRelicFor(this.save, id); if (!r) return null;
+    const door = this.map.objects.find((o) => o.kind === "apertureDoor"); if (!door || r.q.home.in !== `${id}:aperture-annex`) return null; door.apertureRequired = 0; return door;
+  }
   // Release 675 (deep-annex.ts): a crossing never entered that is a Starfield Deep Annex says so on its entrance.
   markDeepAnnexes() {
     let found = false;
@@ -13322,7 +13361,7 @@ export class Game {
   // +hp/+damage is not applied (createEnemyFromSpawn marks it deepScaled).
   tuneDeepLair(c, id) {
     const row = deepSpecialRow(id), v = row && WORLD_BEASTS[row.beast] && pentagonArenaVitals({ beast: row.beast, hp: 1, damage: 1 }, this.save, characterStats(this.save), beastRegionalThreat(regionalThreat(this.rx, this.ry))); if (!v) return c;
-    const k = lairScale(this.map?.deepFloor || 1), merged = row.heart ? Math.max(0, Number(this.mireHere()?.state.merged) || 0) : 0, heart = row.heart ? MIRE_CRYPT.heartHp * (1 + merged * MIRE_CRYPT.mergeHp) : 1, hp = Math.max(1, Math.round(v.hp * k.hp * heart));
+    const k = lairScale(this.map?.deepFloor || this.map?.annexFloor?.floor || 1), merged = row.heart ? Math.max(0, Number(this.mireHere()?.state.merged) || 0) : 0, heart = row.heart ? MIRE_CRYPT.heartHp * (1 + merged * MIRE_CRYPT.mergeHp) : 1, hp = Math.max(1, Math.round(v.hp * k.hp * heart));
     Object.assign(c, { deepLair: id, deepScaled: true, boss: true, beastTuningVersion: BEAST_THREAT.version, hp, maxHp: hp, damage: Math.max(1, Math.round(v.damage * k.damage)), staggerResistance: v.staggerResistance, speedMultiplier: v.speed, attackGap: v.attackGap, attackCooldownScale: 1, telegraphScale: 1, evasive: true, packName: row.name });
     if (c.baseDamage) c.baseDamage = c.damage; delete c.worldBeast; return c;
   }

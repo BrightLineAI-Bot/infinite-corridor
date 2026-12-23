@@ -37,7 +37,7 @@ function plainCrossing(save, q) {
 
 test("the data: the kinds a relic may be kept in, and the kinds it never is", () => {
   assert.ok(Object.isFrozen(D) && Object.isFrozen(D.never) && Object.isFrozen(D.allow));
-  assert.deepEqual([...D.allow], ["dungeon-entrance:v1"]);
+  assert.deepEqual([...D.allow], ["dungeon-entrance:v1", "starfield-deep-annex"]); // (2026-12-23) a Starfield Deep Annex's side level may keep one (RELIC_LEADS.deep)
   for (const k of ["labyrinth", "archaeology", "pentagon", "castle", "dream", "deep-v1", "deep-v2"]) assert.ok(D.never.includes(k), k);
   assert.ok(H.v >= D.v, "the re-homing version carries the rule"); assert.equal(RELIC_WORDS.within, "in a dungeon");
   const { save } = farGame("DUNGEON-DATA"); assert.equal(save.relicHunt.rehome.v, H.v, "every journey takes it on load");

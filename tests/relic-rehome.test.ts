@@ -33,7 +33,7 @@ const openGround1 = (save) => { save.relicHunt.rehome.v = 1; };
 const run = (g, ms, t = 1000) => { for (let i = 0; i < ms / 50; i++) { t += 50; g.enemies = []; g.update(.05, idle, t); } return t; };
 
 test("the data: re-homing and the picker are tables; every find's own family is a real family", () => {
-  assert.equal(H.v, 2, "2 from 2026-12-22: relics are kept in dungeons (RELIC_LEADS.dungeon)"); assert.ok(H.reach >= 24 && H.reach <= 48); assert.equal(H.bands.length, 2); assert.ok(H.bands[0].min >= 6 && H.bands[0].max <= H.bands[1].min && H.bands[1].max <= H.reach);
+  assert.equal(H.v, 3, "2 from 2026-12-22: relics are kept in dungeons (RELIC_LEADS.dungeon); 3 from 2026-12-23: a share below a Starfield Deep Annex's floors (RELIC_LEADS.deep)"); assert.ok(H.reach >= 24 && H.reach <= 48); assert.equal(H.bands.length, 2); assert.ok(H.bands[0].min >= 6 && H.bands[0].max <= H.bands[1].min && H.bands[1].max <= H.reach);
   assert.ok(H.farShare > 0 && H.farShare < .5, "mostly near, some far"); assert.ok(RELIC_LEADS.pick.charges >= 1);
   for (const f of ["driversWhip", "bendersGourd", "skyHammer", "greatbow", "striderRig"]) assert.ok(fieldFamily(f), f);
   assert.equal(fieldFamily("moonbeam"), null, "a find with no family may land in any");
