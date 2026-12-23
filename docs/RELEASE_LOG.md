@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1389 (this merge, #1067); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1390 (this merge, #PRNUM); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1390 | Claude | claude/canopy-stepback / #PRNUM | The canopy layer's step down settles at once | Merged (#PRNUM); preview follows. |
 | 1389 | Claude | claude/last-spires-v23 / #1067 | The canopy layer's review fixes | Merged (#1067); preview follows. |
 | 1388 | Claude | claude/relic-deep-annexes / #1066 | Relics below the floors of a Starfield Deep Annex; boss-guarded side levels | Merged (#1066); preview follows. |
 | 1387 | Claude | claude/great-tree-crown-rework / #1065 | The top of a giant tree: swept branches, crown dressing, the canopy layer | Merged (#1065); preview follows. |

@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — the canopy layer's step down settles at once (re-review of 1389)
+## Release 1390 — the canopy layer's step down settles at once (re-review of 1389)
 
 The re-review of r1389 found, in the canopy layer of 1387 (not live yet): a step down a level onto the next canopy deck opened a fall from the upper level that took about 11 frames to settle; `settleRoofDeck` is skipped while a fall runs, and the fall branch caught only decks at or under the fall's height, so a Wayfarer who turned back in frames 2 to 9 was under the deck she had left and fell through to the ground ("Felled"): 53 of 103 down-steps across 18 trees at 30 Hz (GROVE-3 14,14 (5,19) at 29 to (5,20) at 28; diagonal corner clips at REV-Y 116,26 and CLIMB18 70,14). The glider did not help.
 
