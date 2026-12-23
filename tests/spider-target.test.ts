@@ -166,12 +166,12 @@ test("a pair's line: the first step taken, the spider goes straight on to the se
   assert.match(liveRumours(save).find((r) => r.cause === "pick").text, /step 1 of 2/, "the lead says the step");
   const blade = findRecord(save, "trephiningBlade", -1); blade.state = "opened"; // taken
   const S = relicRuntime(g); const ids = []; t = run(g, 1500, t, idle, () => { if (S.target) ids.push(S.target.id); });
-  const fo = save.relicHunt.spider.focus; assert.equal(fo.id, "find:injectorCart:-1", "the next step of the line"); assert.equal(fo.step, "step 2 of 2");
+  const fo = save.relicHunt.spider.focus; assert.equal(fo.id, "find:injectorCart:-1", "the next step of the line"); assert.match(fo.step, /^step 2 of 2( · in a dungeon, step 1)?$/); // (2026-12-22) and its annex's door, when it was kept in a dungeon
   assert.ok(!ids.some((id) => id !== "find:trephiningBlade:-1" && id !== "find:injectorCart:-1"), `no detour: ${[...new Set(ids)].join(", ")}`);
-  assert.match(g.message || "", /moves on/); assert.deepEqual([save.guidance.pin.rx, save.guidance.pin.ry], [g.rx + 3, g.ry + 2], "the compass moves on with it");
+  assert.match(g.message || "", /moves on/); { const inj = findRecord(save, "injectorCart", -1); assert.deepEqual([save.guidance.pin.rx, save.guidance.pin.ry], [inj.rx, inj.ry], "the compass moves on with it"); } // (2026-12-22) where the cart lies now (moved into a dungeon near its place)
   assert.match(compassGuidance(save, { pin: save.guidance.pin }).name, /step 2 of 2/, "the compass says the step");
   const back: any = new Game(deserializeSave(serializeSave(save)), 0); back.paused = false; back.save.session.paused = false; back.rx = g.rx; back.ry = g.ry; back.loadArea("overworld"); run(back, 1200, 1000);
-  assert.equal(back.save.relicHunt.spider.focus.id, "find:injectorCart:-1", "the line goes on after a reload"); assert.equal(relicRuntime(back).target?.id, "find:injectorCart:-1"); assert.equal(back.save.relicHunt.spider.focus.step, "step 2 of 2");
+  assert.equal(back.save.relicHunt.spider.focus.id, "find:injectorCart:-1", "the line goes on after a reload"); assert.equal(relicRuntime(back).target?.id, "find:injectorCart:-1"); assert.match(back.save.relicHunt.spider.focus.step, /^step 2 of 2( · in a dungeon, step 1)?$/);
 });
 
 // A Driver's post re-homed into a crossing (relic-annex.test.ts's set-up): door, then threshold (or eye wall), lamps, the dais.
@@ -184,26 +184,26 @@ function annexed(seed) {
   return { g, save, q };
 }
 test("an annex's route, step by step in order with the step said, and going on after a reload inside", () => {
-  const { g, save, q } = annexed("CEDAR-333"); const row = relicPickList(g, 1e4).rows.find((r) => r.field === "driversWhip"); assert.equal(row.step, "step 1", "outside: the door, no total yet");
+  const { g, save, q } = annexed("CEDAR-333"); const row = relicPickList(g, 1e4).rows.find((r) => r.field === "driversWhip"); assert.equal(row.step, "step 1", "outside: the door, no total yet (the row's name says in a dungeon)");
   assert.ok(pickRelicHunt(g, row.id).ok); g.rx = q.rx; g.ry = q.ry; g.loadArea("overworld"); let t = run(g, 1200, 1000); const S = relicRuntime(g), sp = save.relicHunt.spider;
-  const door = g.map.objects.find((o) => o.id === q.home.door); assert.deepEqual([S.target.x, S.target.y], [door.x, door.y], "step 1: the door"); assert.equal(sp.focus.step, "step 1");
+  const door = g.map.objects.find((o) => o.id === q.home.door); assert.deepEqual([S.target.x, S.target.y], [door.x, door.y], "step 1: the door"); assert.equal(sp.focus.step, "in a dungeon, step 1");
   Object.assign(g.player, { x: door.x, y: door.y + 1 }); save.session.activeDungeonId = q.home.in; save.session.dungeonReturn = { rx: g.rx, ry: g.ry, x: door.x, y: door.y + 1 };
   g.loadArea("dungeon", false); const plan = g.map.treasureAnnex, of = RELIC_HUNTER.series.annex.lamp + (plan.lamps?.length || 0); t = run(g, 1200, t);
-  const first = plan.entry === "eye" ? plan.door : plan.threshold; assert.deepEqual([S.target.x, S.target.y], [first.x, first.y]); assert.equal(sp.focus.step, `step 2 of ${of}`, "step 2: the threshold (or the eye wall)");
+  const first = plan.entry === "eye" ? plan.door : plan.threshold; assert.deepEqual([S.target.x, S.target.y], [first.x, first.y]); assert.equal(sp.focus.step, `in a dungeon, step 2 of ${of}`, "step 2: the threshold (or the eye wall)");
   const site = annexSite(save, plan.id); site.stage = plan.type === "lamps" ? "woken" : "open"; site.lit = []; g.loadArea("dungeon", false); t = run(g, 1200, t);
   let k = 3; const said = [];
   if (plan.type === "lamps") for (const lamp of [...plan.lamps].sort((a, b) => a.order - b.order)) {
-    assert.deepEqual([S.target.x, S.target.y], [lamp.x, lamp.y], `lamp ${lamp.order}`); assert.equal(sp.focus.step, `step ${k} of ${of}`); said.push(sp.focus.step);
+    assert.deepEqual([S.target.x, S.target.y], [lamp.x, lamp.y], `lamp ${lamp.order}`); assert.equal(sp.focus.step, `in a dungeon, step ${k} of ${of}`); said.push(sp.focus.step);
     if (k === 3) { // a reload in the middle of the route: it goes on from the same step
       const back: any = new Game(deserializeSave(serializeSave(save)), 0); back.paused = false; back.save.session.paused = false; back.loadArea("dungeon", false); run(back, 1200, 1000);
-      assert.equal(back.save.relicHunt.spider.focus.step, `step ${k} of ${of}`, "after a reload"); assert.deepEqual([relicRuntime(back).target.x, relicRuntime(back).target.y], [lamp.x, lamp.y]);
+      assert.equal(back.save.relicHunt.spider.focus.step, `in a dungeon, step ${k} of ${of}`, "after a reload"); assert.deepEqual([relicRuntime(back).target.x, relicRuntime(back).target.y], [lamp.x, lamp.y]);
     }
     const o = g.map.objects.find((p) => p.id === lamp.id); treasureAnnexAct(g, o, "light"); t = run(g, 1200, t); k++;
   }
-  assert.deepEqual([S.target.x, S.target.y], [plan.altar.x, plan.altar.y], "last: the dais"); assert.equal(sp.focus.step, `step ${of} of ${of}`);
+  assert.deepEqual([S.target.x, S.target.y], [plan.altar.x, plan.altar.y], "last: the dais"); assert.equal(sp.focus.step, `in a dungeon, step ${of} of ${of}`);
   if (plan.type !== "lamps") { // no lamps: a reload at the dais keeps the step
     const back: any = new Game(deserializeSave(serializeSave(save)), 0); back.paused = false; back.save.session.paused = false; back.loadArea("dungeon", false); run(back, 1200, 1000);
-    assert.equal(back.save.relicHunt.spider.focus.step, `step ${of} of ${of}`);
+    assert.equal(back.save.relicHunt.spider.focus.step, `in a dungeon, step ${of} of ${of}`);
   }
   assert.ok(of >= 3, "at least three steps");
 });
@@ -221,10 +221,10 @@ function tiered(seed, top) {
 const starFocus = (save, t) => { const q = findRecord(save, "skyHammer", t); return setFocus(save, { id: `find:skyHammer:${t}`, src: "find", field: "skyHammer", t, rx: q.rx, ry: q.ry, name: "a fallen star", cls: "relic", by: "pick" }); }; // a hunt she chose (it holds at any distance)
 test("taking tier N's find leads straight on to tier N + 1's of the same kind, with its tier said, brought near when far", () => {
   const { g, save } = tiered("SPIDER-TIERS", 3); starFocus(save, 1); let t = run(g, 1000, 1000); const S = relicRuntime(g);
-  assert.equal(S.target?.id, "find:skyHammer:1"); assert.equal(save.relicHunt.spider.focus.step, "Infinite tier 1", "the step says its tier");
+  assert.equal(S.target?.id, "find:skyHammer:1"); assert.match(save.relicHunt.spider.focus.step, /^Infinite tier 1( · in a dungeon, step 1)?$/, "the step says its tier"); // (2026-12-22) and its dungeon, once it is moved into one
   assert.match(relicPickList(g, 1e4).rows.find((r) => r.id === "find:skyHammer:3")?.step || "", /^Infinite tier 3/, "and so does the picker's row");
   findRecord(save, "skyHammer", 1).state = "opened"; const ids = [], said = []; t = run(g, 1500, t, idle, () => { if (S.target) ids.push(S.target.id); if (g.message && !said.includes(g.message)) said.push(g.message); });
-  const fo = save.relicHunt.spider.focus; assert.equal(fo.id, "find:skyHammer:2", "straight on to the next tier"); assert.equal(fo.by, "series"); assert.match(fo.step, /^Infinite tier 2( · step 1)?$/, "its tier (and its annex's door, when it was re-homed into a crossing)");
+  const fo = save.relicHunt.spider.focus; assert.equal(fo.id, "find:skyHammer:2", "straight on to the next tier"); assert.equal(fo.by, "series"); assert.match(fo.step, /^Infinite tier 2( · in a dungeon, step 1)?$/, "its tier (and its annex's door, when it was re-homed into a crossing)");
   assert.ok(!ids.some((id) => id !== "find:skyHammer:1" && id !== "find:skyHammer:2"), `no detour: ${[...new Set(ids)].join(", ")}`);
   assert.ok(said.some((m) => /moves on: a fallen star, Infinite tier 2/.test(m)), `the line says it (${said.join(" | ")})`);
   const q = findRecord(save, "skyHammer", 2); assert.ok(cheb(q.rx, q.ry, 200, 0) <= H.reach, `the next tier's find lies near her (${q.rx},${q.ry})`); assert.deepEqual([fo.rx, fo.ry], [q.rx, q.ry]);

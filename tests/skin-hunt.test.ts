@@ -35,7 +35,7 @@ test("the data, and every journey gets the source once (additive, unknown fields
 });
 
 test("the picker has a skin row in site words; picking it leads to a cache near her that opens to a skin she does not own, once", () => {
-  const seed = seedWhere((s) => !inAnnex(s)), { g, save } = farGame(seed);
+  const seed = seedWhere((s) => !inAnnex(s)), { g, save } = farGame(seed); save.relicHunt.rehome.v = 1; // (2026-12-22) a cache on open ground: the rule before relics went into dungeons, still the fallback when no crossing can keep it
   const row = relicPickList(g).rows.find((r) => r.field === K.field); assert.ok(row?.next, "a skin to hunt while any is unowned"); assert.equal(row.name, K.site);
   for (const r of relicPickList(g).rows) for (const c of COSMETICS) assert.ok(!r.name.includes(c.name), "no skin's name is spoiled");
   save.relicHunt.rehome.charges = 1; const res = pickRelicHunt(g, row.id); assert.ok(res.ok, res.message); assert.equal(save.relicHunt.rehome.charges, 0);
