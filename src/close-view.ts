@@ -2580,12 +2580,12 @@ function aerialRings(ctx, g, now) {
 // The aimed Rift Step (constellation.ts RIFT_AIM): while armed, its reach round the feet; after the tap, a ring on the point (red
 // when the step was refused) that fades.
 function riftAimRing(ctx, g) {
-  const armed = !!g?.riftAimArmed?.(), m = g?.riftAimMark, clone = g?.cloneAimArmed?.() ? g.cloneAimPoint?.() : null, aiming = g?.shadowClone?.charging?.look ? g.cloneAimPoint?.() : null; aimOpen(aiming || armed && g.riftAim?.preview?.cv, g); if (!armed && !m && !clone && !aiming) return; const p = g.player, C = RIFT_RING;
+  const armed = !!g?.riftAimArmed?.(), m = g?.riftAimMark, clone = g?.cloneAimArmed?.() ? g.cloneAimPoint?.() : null, aiming = g?.cloneLook ? g.cloneLook.preview : null; aimOpen(aiming || armed && g.riftAim?.preview?.cv, g); if (!armed && !m && !clone && !aiming) return; const p = g.player, C = RIFT_RING;
   ctx.save(); ctx.lineWidth = C.width;
   if (armed) { const fx = footX(p), fy = footY(p), z = surfaceZ(g.map, fx, fy) + Math.max(0, capturedPlayer?.lift || 0), r = Number(g.riftReach?.()) || 0;
     if (r > 0) { ctx.globalAlpha = .55; ctx.strokeStyle = C.armed; ctx.setLineDash?.([6, 6]); worldRing(ctx, fx, fy, z, r); ctx.setLineDash?.([]); }
     const P = g.riftAim?.preview; if (P) { aimReticle(ctx, g, P.x, P.y, Number.isFinite(P.air) ? P.air : null, P.ok); if (P.cv) aimCrosshair(ctx, P.ok); } } // RIFT_AIM_PLAY: the reticle; CLOSE_VIEW_AIM: the screen's crosshair while the camera aims
-  if (aiming) { aimReticle(ctx, g, aiming.x, aiming.y, null, true); aimCrosshair(ctx, true); } // CLOSE_VIEW_AIM: a held Shadow Clone aimed by the camera
+  if (aiming) { aimReticle(ctx, g, aiming.x, aiming.y, null, aiming.ok); aimCrosshair(ctx, aiming.ok); } // CLOSE_VIEW_AIM: a held Shadow Clone aimed by the camera
   if (clone) { const fx = footX(p), fy = footY(p), z = surfaceZ(g.map, fx, fy) + Math.max(0, capturedPlayer?.lift || 0); ctx.globalAlpha = .45; ctx.strokeStyle = C.armed; ctx.setLineDash?.(AIM_DASHES.clone); worldRing(ctx, fx, fy, z, clone.range); ctx.setLineDash?.(AIM_DASHES.none); aimReticle(ctx, g, clone.x, clone.y, null, true); }
   if (m && m.life > 0) { const z = Number.isFinite(m.z) ? m.z : Math.max(surfaceZ(g.map, m.x, m.y), deckSurfaceZ(g.map, m.x, m.y)); ctx.globalAlpha = Math.max(0, Math.min(1, m.life / (m.max || 1))); ctx.strokeStyle = m.ok ? C.ok : C.bad; worldRing(ctx, m.x, m.y, z, C.mark); }
   ctx.restore();

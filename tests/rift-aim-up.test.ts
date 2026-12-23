@@ -68,7 +68,10 @@ function drag(g: any, action: string, from: { x: number, y: number }, to: { x: n
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 // Look up with the held button's drag by `dy` CSS px (negative is up) after arming; the preview, and the aim's flat distance.
-function aimUp(g: any, dy: number) { arm(g); drag(g, 'spell', { x: 0, y: 0 }, { x: 0, y: dy }, 30); const P = g.riftAim.preview, f = feet(g); return { P, flat: Math.hypot(P.x - f.x, P.y - f.y) }; }
+function aimUp(g: any, dy: number) { hold(g); look(g, 0, dy); const P = g.riftAim.preview, f = feet(g); return { P, flat: Math.hypot(P.x - f.x, P.y - f.y) }; } // AIM_LATCH (2026-12-23): the hold latches the mode, the camera looks, the button again steps
+function hold(g: any) { step(g, held('spell', true, null, true)); for (let i = 0; i < 40; i++) step(g, held('spell', true)); step(g, held('spell', false)); step(g); }
+function look(g: any, dx: number, dy: number, n = 30) { for (let i = 0; i < n; i++) { CV.closeViewAimLook(g, dx / n, dy / n, g.now); step(g); } for (let i = 0; i < 8; i++) step(g); }
+function confirm(g: any) { step(g, held('spell', true, null, true)); step(g, held('spell', false)); }
 // The look that puts the aim most nearly straight over her: the smallest flat distance over a sweep of looks (each a fresh scene).
 function straightUp(long = false) { let best: any = null; for (let dy = -150; dy >= -420; dy -= 15) { const g = scene(undefined, long), r = aimUp(g, dy); if (r.P.ok && Number.isFinite(r.P.air) && (!best || r.flat < best.flat)) best = { flat: r.flat, dy }; }
   const g = scene(undefined, long), r = aimUp(g, best.dy); return { ...r, g, dy: best.dy, air: r.P.air }; } // the camera is one for all scenes: the best look is taken again last
@@ -80,7 +83,7 @@ test('straight up: the aim rises the whole reach (reach / levelTiles levels), fa
   assert.ok(Math.abs(u.air - want) < .05, `the reach along the aim (${u.air.toFixed(2)} vs ${want.toFixed(2)})`);
   assert.ok(u.air > R / RIFT_AIM.levelTiles * .97 && u.air > RIFT_AIM.rise + 1, `the whole reach up (${u.air.toFixed(2)} levels, reach ${R})`);
   assert.ok(Math.abs(riftUpReach(R, 0) - R / RIFT_AIM.levelTiles) < 1e-9 && riftUpReach(1000, 0) === RIFT_AIM.airCap && riftUpReach(R, R) === 0);
-  const fz = u.g.fall; step(u.g, held('spell', false)); assert.ok(u.g.fall && !fz, 'let go: up there, falling'); assert.ok(Math.abs(u.g.fall.from - u.air) < .1, `from that height (${u.g.fall.from})`);
+  const fz = u.g.fall; confirm(u.g); assert.ok(u.g.fall && !fz, 'confirmed: up there, falling'); assert.ok(Math.abs(u.g.fall.from - u.air) < .1, `from that height (${u.g.fall.from})`);
 }));
 
 test('a slant shares the reach: its flat distance and its height (in tiles) make the reach', () => withGPU(() => {
@@ -101,28 +104,28 @@ test('a ledge that high is a footing; a cliff face stops the step in front of it
   let landed = false;
   for (const dy of [-120, -150, -180, -210]) { const g = dy === -120 ? L : scene((q) => { for (let y = 2; y <= 30; y++) for (let x = 2; x <= 30; x++) open(q, x, y, y >= ROW + 3 ? 3 : 0); });
     const yaw = CV.closeViewCamera().yaw; if (Math.abs(Math.atan2(Math.sin(yaw - Math.PI / 2), Math.cos(yaw - Math.PI / 2))) > .2) continue;
-    aimUp(g, dy); step(g, held('spell', false)); for (let i = 0; i < 400 && g.fall; i++) step(g);
+    aimUp(g, dy); confirm(g); for (let i = 0; i < 400 && g.fall; i++) step(g);
     const t = g.map.tiles[Math.floor(g.player.y + .75) * W + Math.floor(g.player.x + .5)]; assert.equal(t.blocked, false, 'open ground');
     if (g.elevationHere(g.player.x, g.player.y) === 3) { landed = true; break; } }
   assert.ok(landed, 'up on the three-level ledge (past the old rise of two, within the reach along the aim)');
   // a sheer face of rock (blocked) three tiles ahead: every look up stops in front of it, on this side
   for (const dy of [-150, -250, -350]) { const g = scene((q) => { for (let y = 2; y <= 30; y++) for (let x = 2; x <= 30; x++) { open(q, x, y, 0); if (y >= ROW + 3) Object.assign(q.map.tiles[y * W + x], { kind: 'wall', blocked: true }); } });
-    const r = aimUp(g, dy); assert.ok(r.P.y < ROW + 3, `in front of the face (${r.P.y})`); step(g, held('spell', false)); for (let i = 0; i < 400 && g.fall; i++) step(g);
+    const r = aimUp(g, dy); assert.ok(r.P.y < ROW + 3, `in front of the face (${r.P.y})`); confirm(g); for (let i = 0; i < 400 && g.fall; i++) step(g);
     assert.ok(g.player.y + .75 < ROW + 3 && g.map.tiles[Math.floor(g.player.y + .75) * W + Math.floor(g.player.x + .5)].blocked === false, 'never in the rock'); }
 }));
 
 test('the fall afterwards is the ordinary fall: its airtime from that height and the fall table\'s damage (lethal at four levels)', () => withGPU(() => {
   // a slant about three levels up: the table's damage, after the FALL model's airtime
-  let g: any = null, air = 0; for (const dy of [-120, -130, -140, -150, -160]) { const q = scene(), r = aimUp(q, dy); if (r.P.air > 2.4 && r.P.air < 3.8) { g = q; air = r.P.air; break; } }
-  assert.ok(g, 'a look about three levels up'); const hp0 = g.player.hp; step(g, held('spell', false)); assert.ok(g.fall, 'falling');
+  let g: any = null, air = 0; for (const dy of [-100, -110, -120, -130, -140, -150, -160]) { const q = scene(), r = aimUp(q, dy); if (r.P.air > 2.2 && r.P.air < 3.3) { g = q; air = r.P.air; break; } }
+  assert.ok(g, 'a look about three levels up'); const hp0 = g.player.hp; confirm(g); assert.ok(g.fall, 'falling'); air = g.fall.from; // the confirm's own height (the press reads the crosshair afresh)
   let z = g.fall.z, vz = g.fall.vz, t = 0; while (z > 0) { vz = Math.max(-FALL.terminal, vz - FALL.gravity * .016); z += vz * .016; t += .016; }
   let frames = 0; while (g.fall && frames < 600) { step(g); frames++; }
   assert.equal(g.fall, null, 'landed'); assert.ok(Math.abs(frames * .016 - t) < .1, `the airtime of a ${air.toFixed(2)}-level fall (${(frames * .016).toFixed(2)} s vs ${t.toFixed(2)} s)`);
   assert.equal(g.player.hp, hp0 - fallDamage(air, g.save.maxHp), 'the fall table\'s damage');
   // straight up past four levels: the table says lethal, and it is (unless something catches her in the air)
-  const u = straightUp(); assert.ok(u.air >= 4 && fallDamage(u.air, 100) === Infinity); step(u.g, held('spell', false)); for (let i = 0; i < 600 && u.g.fall; i++) step(u.g);
+  const u = straightUp(); assert.ok(u.air >= 4 && fallDamage(u.air, 100) === Infinity); confirm(u.g); for (let i = 0; i < 600 && u.g.fall; i++) step(u.g);
   assert.ok(u.g.player.hp <= 0 || u.g.save.deaths > 0 || /felled|fall|land/i.test(String(u.g.message)), `a lethal landing (${u.g.player.hp}, ${u.g.message})`);
   // and mid-air it resumes exactly
-  const m = straightUp(); step(m.g, held('spell', false)); for (let i = 0; i < 5; i++) step(m.g);
+  const m = straightUp(); confirm(m.g); for (let i = 0; i < 5; i++) step(m.g);
   const back: any = new Game(migrateSave(JSON.parse(JSON.stringify(m.g.exportSnapshot(m.g.now)))), m.g.now); assert.ok(back.fall && back.fall.z === m.g.fall.z && back.fall.vz === m.g.fall.vz && back.fall.from === m.g.fall.from, 'resumed in the air');
 }));
