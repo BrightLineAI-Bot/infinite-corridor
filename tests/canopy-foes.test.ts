@@ -7,7 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { freshSave } from '../src/types.ts';
 import { Game, VERTICAL_SEPARATION, ELEVATION_REACH, farBelow, reachesHigh, fliesHigh, bodyBlowReaches, pickMeleeTarget } from '../src/game.ts';
-import { roofDeckById } from '../src/roof-decks.ts';
+import { roofDeckById, roofDeckAt } from '../src/roof-decks.ts';
 import { elevationAt } from '../src/landscape.ts';
 import { wonderAt } from '../src/wonders.ts';
 
@@ -23,7 +23,7 @@ function hold(g: any, spot: any, frames: number, deck: any = null) {
   return { lost, by: [...by] };
 }
 const lifted = <T>(fn: () => T): T => { const keep = VERTICAL_SEPARATION.groundMoves; VERTICAL_SEPARATION.groundMoves = Object.freeze([]) as any; try { return fn(); } finally { VERTICAL_SEPARATION.groundMoves = keep; } };
-const report = () => { const g = load('CLIMB18', 78, 18), deck = roofDeckById(g.map, DECK); return { g, deck }; };
+const report = () => { const g = load('CLIMB18', 78, 18), deck = roofDeckById(g.map, DECK) && roofDeckById(g.map, DECK).level === 40 ? roofDeckById(g.map, DECK) : roofDeckAt(g.map, SPOT.x + .5, SPOT.y + .75, 40); return { g, deck }; }; // landscape 41 (TREES_V25) numbers the decks of the same tree anew: the deck over the spot at 40
 
 test('the table: wall-phasers fly for a ledge, not for a great tree; lifted ones and real fliers still reach', () => {
   assert.deepEqual([...VERTICAL_SEPARATION.groundMoves], ['phase']); assert.ok(ELEVATION_REACH.flyingMoves.includes('phase'), 'a ledge\'s body blows: unchanged');
