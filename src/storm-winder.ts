@@ -29,6 +29,7 @@
 //   the hold's cooldown, Mystical Armor's time left and a lasting portal in its area; tap portals, flashes and a hold under way are dropped.
 // Bounds: the portals and the flashes are fixed pools made once per Game and reused; no per-frame allocation.
 import { registerTierFind, ensureTierFinds, layTierFinds, tierFindScent, openTierFind, chooseTierFinds, liftedView, liftedRecord } from "./sky-hammer.ts";
+import { relicStatusDamage, relicStatusDuration, RELIC_STATUS_STRETCH_MAX } from "./relic-armor.ts"; // the Timemaster's Garb: the lasting portal
 
 export const STORM_WINDER = Object.freeze({
   name: "Storm Winder", key: "secondary-storm-winder", property: "storm",
@@ -157,7 +158,7 @@ function openPortal(game, kind, x, y, foe, power, pace = 1) { // `pace`: the too
     else for (const o of K.portals) if (!o.on) { q = o; break; } }
   else { for (const o of K.portals) if (o.on && o.kind === "lasting") { q = o; break; } if (!q) for (const o of K.portals) if (!o.on) { q = o; break; } if (!q) q = oldest(K.portals, (o) => o.on); } // one lasting portal: a new one replaces it
   K.seq = (K.seq + 1) % 1e9;
-  Object.assign(q, { on: true, seq: K.seq, kind, x, y, age: 0, life: kind === "tap" ? T.life * (STORM_WINDER.tapSlowLife ? Math.max(1, Number(pace) || 1) : 1) : STORM_WINDER.portal.life, burst: false, tick: STORM_WINDER.portal.tick * .5, power: Math.max(0, Number(power) || 0), foe: foe || null });
+  Object.assign(q, { on: true, seq: K.seq, kind, x, y, age: 0, life: kind === "tap" ? T.life * (STORM_WINDER.tapSlowLife ? Math.max(1, Number(pace) || 1) : 1) : STORM_WINDER.portal.life * relicStatusDuration(game.save) /* the Timemaster's Garb: a lasting portal is a ground field, stretched once as it opens */, burst: false, tick: STORM_WINDER.portal.tick * .5, power: Math.max(0, Number(power) || 0), foe: foe || null });
   return q;
 }
 function burst(game, x, y, r, amount, now, stun, knock, physical) {
@@ -244,7 +245,7 @@ export function tickStormWinder(game, dt, now, held = false) {
     if (!q.on) continue;
     q.age += t;
     if (q.kind === "tap") { if (!q.burst && q.age >= T.burstAt) { q.burst = true; burst(game, q.x, q.y, T.radius, q.power, now, T.stun, 0, false); } }
-    else { q.tick -= t; if (q.tick <= 0) { q.tick += P.tick; for (const e of game.enemies || []) if (foeOk(game, e) && Math.hypot(fx(e) - q.x, fy(e) - q.y) <= P.radius + pad(e) && typeof game.winderBlow === "function") game.winderBlow(e, q.power, now, 0, q.x, q.y, 0, false, false); } }
+    else { q.tick -= t; if (q.tick <= 0) { q.tick += P.tick; for (const e of game.enemies || []) if (foeOk(game, e) && Math.hypot(fx(e) - q.x, fy(e) - q.y) <= P.radius + pad(e) && typeof game.winderBlow === "function") game.winderBlow(e, q.power * relicStatusDamage(game.save) /* the Garb: a ground field's damage over time */, now, 0, q.x, q.y, 0, false, false); } }
     if (q.age >= q.life) { q.on = false; q.foe = null; }
   }
 }
@@ -261,7 +262,7 @@ export function restoreStormWinder(game, r, now = 0) {
   const K = winderPools(game); clearStormWinder(game, true); K.where = whereOf(game); K.cdUntil = 0;
   if (!plain(r) || r.v !== 1 || !(game.player?.hp > 0)) return false;
   K.cdUntil = now + num(r.cd, 0, STORM_WINDER.hold.cooldown * 1000); K.armor = num(r.armor, 0, STORM_WINDER.armor.life); if (K.armor > 0) setArmor(game, true);
-  const q = r.portal; if (r.where === K.where && plain(q) && Number.isFinite(q.x) && Number.isFinite(q.y)) { const age = num(q.age, 0, STORM_WINDER.portal.life); if (age < STORM_WINDER.portal.life) { const o = openPortal(game, "lasting", q.x, q.y, null, num(q.power, 0, 1e7)); o.age = age; o.tick = num(q.tick, 0, STORM_WINDER.portal.tick); } }
+  const q = r.portal; if (r.where === K.where && plain(q) && Number.isFinite(q.x) && Number.isFinite(q.y)) { const age = num(q.age, 0, STORM_WINDER.portal.life * RELIC_STATUS_STRETCH_MAX); if (age < STORM_WINDER.portal.life * relicStatusDuration(game.save)) { const o = openPortal(game, "lasting", q.x, q.y, null, num(q.power, 0, 1e7)); o.age = age; o.tick = num(q.tick, 0, STORM_WINDER.portal.tick); } }
   return true;
 }
 

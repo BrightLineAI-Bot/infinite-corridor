@@ -41,6 +41,7 @@
 // own area), so a reload resumes mid-zone exactly. Bounds: one runtime record per Game, a fixed pool of eruption flashes, one
 // wave flash; per-foe records live in a WeakMap (never on the foe, never saved). No per-frame allocation.
 import { hashSeed } from "./random.ts";
+import { relicStatusDamage, relicStatusDuration, RELIC_STATUS_STRETCH_MAX } from "./relic-armor.ts"; // the Timemaster's Garb: Tainted Ground lingers longer, its eruptions hit harder
 import { registerTierFind, ensureTierFinds, layTierFinds, tierFindScent, openTierFind, chooseTierFinds } from "./sky-hammer.ts";
 
 export const ASCETIC = Object.freeze({
@@ -134,7 +135,7 @@ export const asceticBuff = (save) => (save && typeof save === "object" ? BUFF.ge
 const freshFlash = () => ({ life: 0, max: 1, x: 0, y: 0, r: 0, seq: 0 });
 export function createAsceticState(where = "") {
   return { where, gauge: 0, rate: 0, rateW: 0, own: 0, calm: ASCETIC.gauge.calm, fighting: false, stamp: 1, map: null, waves: 0,
-    zone: { on: false, where: "", x: 0, y: 0, left: 0, snap: 0, eruptT: 0, seed: 0, n: 0 },
+    zone: { on: false, where: "", x: 0, y: 0, left: 0, max: 0, snap: 0, eruptT: 0, seed: 0, n: 0 },
     wave: freshFlash(), eruptions: Array.from({ length: ASCETIC.pools.eruptions }, freshFlash) };
 }
 const whereOf = (game) => (typeof game.orreryWhere === "function" ? game.orreryWhere() : "");
@@ -162,7 +163,7 @@ export function asceticWave(game, now) {
   for (const e of game.enemies || []) if (foeOk(game, e) && Math.hypot(cx(e) - x, cy(e) - y) <= R + bodyPad(e)) n++;
   const per = waveShare(snap, n);
   if (n > 0 && per > 0) for (const e of game.enemies || []) if (foeOk(game, e) && Math.hypot(cx(e) - x, cy(e) - y) <= R + bodyPad(e)) blast(game, K, e, per, now);
-  const Z = K.zone; Z.on = true; Z.where = whereOf(game); Z.x = x; Z.y = y; Z.left = ASCETIC.ground.secs; Z.snap = snap; Z.eruptT = 0; Z.seed = ++K.waves; Z.n = 0;
+  const Z = K.zone; Z.on = true; Z.where = whereOf(game); Z.x = x; Z.y = y; Z.left = Z.max = ASCETIC.ground.secs * relicStatusDuration(game.save); Z.snap = snap; Z.eruptT = 0; Z.seed = ++K.waves; Z.n = 0; // the Garb's stretch, once, as it is laid
   K.gauge = 0; flash([K.wave], x, y, R, ASCETIC.wave.life, K.waves);
   return true;
 }
@@ -217,7 +218,7 @@ function erupt(game, K, now) {
   let c = null, i = 0; for (const e of game.enemies || []) if (foeOk(game, e) && inGround(Z, e) && i++ === k) { c = e; break; }
   if (!c) return 0; const x = cx(c), y = cy(c); let n = 0;
   for (const e of game.enemies || []) if (foeOk(game, e) && Math.hypot(cx(e) - x, cy(e) - y) <= A.radius + bodyPad(e)) n++;
-  const per = eruptionShare(Z.snap, n); let dealt = 0;
+  const per = eruptionShare(Z.snap, n) * relicStatusDamage(game.save); let dealt = 0; // the Timemaster's Garb: a ground field's damage over time
   if (per > 0) for (const e of game.enemies || []) if (foeOk(game, e) && Math.hypot(cx(e) - x, cy(e) - y) <= A.radius + bodyPad(e)) dealt += blast(game, K, e, per, now);
   flash(K.eruptions, x, y, A.radius, A.life, Z.n);
   return dealt;
@@ -234,21 +235,21 @@ export function savedAscetic(game) {
   const K = game?.ascetic; if (!K) return null; const Z = K.zone;
   if (!(K.gauge > 0) && !(K.rateW > 0) && !Z.on) return null;
   return { v: 1, gauge: K.gauge, rate: K.rate, rateW: K.rateW, calm: K.calm, fighting: K.fighting === true, waves: K.waves,
-    zone: Z.on ? { where: Z.where, x: Z.x, y: Z.y, left: Z.left, snap: Z.snap, eruptT: Z.eruptT, seed: Z.seed, n: Z.n } : null };
+    zone: Z.on ? { where: Z.where, x: Z.x, y: Z.y, left: Z.left, max: Z.max, snap: Z.snap, eruptT: Z.eruptT, seed: Z.seed, n: Z.n } : null };
 }
 export function restoreAscetic(game, r) {
   const K = asceticState(game); clearAscetic(game, true); K.where = whereOf(game);
   if (!r || typeof r !== "object" || r.v !== 1) return K;
   const G = ASCETIC.gauge; K.gauge = num(r.gauge, 0, 1); K.rate = num(r.rate, 0, 1e15); K.rateW = num(r.rateW, 0, 1); K.calm = num(r.calm, 0, G.calm * 2, G.calm); K.fighting = r.fighting === true; K.waves = Math.max(0, Math.floor(num(r.waves, 0, 1e9)));
   const z = r.zone; if (z && typeof z === "object" && z.where === K.where && num(z.left, 0, ASCETIC.ground.secs) > 0 && Number.isFinite(Number(z.x)) && Number.isFinite(Number(z.y))) {
-    const Z = K.zone; Z.on = true; Z.where = z.where; Z.x = Number(z.x); Z.y = Number(z.y); Z.left = num(z.left, 0, ASCETIC.ground.secs); Z.snap = num(z.snap, 0, 1e15); Z.eruptT = num(z.eruptT, 0, ASCETIC.awakened.every); Z.seed = Math.max(0, Math.floor(num(z.seed, 0, 1e9))); Z.n = Math.max(0, Math.floor(num(z.n, 0, 1e9))); K.gauge = 0;
+    const Z = K.zone; Z.on = true; Z.where = z.where; Z.x = Number(z.x); Z.y = Number(z.y); Z.left = num(z.left, 0, ASCETIC.ground.secs * RELIC_STATUS_STRETCH_MAX); Z.max = Math.max(Z.left, num(z.max, ASCETIC.ground.secs, ASCETIC.ground.secs * RELIC_STATUS_STRETCH_MAX)); Z.snap = num(z.snap, 0, 1e15); Z.eruptT = num(z.eruptT, 0, ASCETIC.awakened.every); Z.seed = Math.max(0, Math.floor(num(z.seed, 0, 1e9))); Z.n = Math.max(0, Math.floor(num(z.n, 0, 1e9))); K.gauge = 0;
   }
   return K;
 }
 // The HUD's Attack button: the gauge as a cooldown that runs down as it fills, and its label.
 export function asceticReadiness(game) {
   const K = game?.ascetic, Z = K?.zone, g = asceticGauge(game);
-  if (Z?.on) return { remaining: Math.max(0, Z.left), duration: ASCETIC.ground.secs, label: `GROUND ${Math.ceil(Math.max(0, Z.left))}s`, available: false };
+  if (Z?.on) return { remaining: Math.max(0, Z.left), duration: Z.max || ASCETIC.ground.secs, label: `GROUND ${Math.ceil(Math.max(0, Z.left))}s`, available: false };
   return { remaining: g >= 1 ? 0 : 1 - g, duration: 1, label: g >= 1 ? "WAVE" : `${Math.floor(g * 100)}%`, available: g >= 1 };
 }
 
@@ -293,7 +294,7 @@ export function drawAsceticGround(ctx, game, toScreen, s, t, floor = null) {
   const L = ASCETIC.look, V = ASCETIC_LOOK, still = quiet(game), low = lowTier(game);
   ctx.save(); try {
     if (K?.zone.on) {
-      const Z = K.zone, G = V.ground, sq = G.sq; PT.x = Z.x; PT.y = Z.y; const [x, y] = toScreen(PT), age = ASCETIC.ground.secs - Z.left;
+      const Z = K.zone, G = V.ground, sq = G.sq; PT.x = Z.x; PT.y = Z.y; const [x, y] = toScreen(PT), age = (Z.max || ASCETIC.ground.secs) - Z.left;
       const grow = still ? 1 : groundSpread(age), drain = clamp01(Z.left / G.drain), R = ASCETIC.ground.radius * s * grow * (.9 + .1 * drain), beat = beatAt(t, still), rot = still ? 0 : t * .05, Al = G.alpha;
       ctx.globalAlpha = Al.deep * drain; ctx.fillStyle = L.deep; poolPath(ctx, x, y, R * 1.02, sq, t, still); ctx.fill(); // the dark pool: the floor still shows through
       ctx.globalAlpha = (Al.crimson + .05 * beat) * drain; ctx.fillStyle = L.crimson; poolPath(ctx, x, y, R * .8, sq, t + 2, still, 1.5); ctx.fill();
@@ -314,7 +315,7 @@ export function drawAsceticGround(ctx, game, toScreen, s, t, floor = null) {
     }
     if (worn && p && p.hp > 0) { // the gauge: a ring of beads at her feet that fill crimson, then all turn gold and beat; the ground's time while it is down
       const Gg = V.gauge, sq = floor ? 1 : Gg.sqStd; PT.x = p.x + .5; PT.y = p.y + .45 + (floor ? 0 : Gg.lift); const [x, y] = toScreen(PT), R = s * Gg.radius, n = Gg.segments, g = K ? asceticGauge(game) : 0, Z = K?.zone, full = !Z?.on && g >= 1, beat = beatAt(t * 1.4, still), span = Math.PI * 2 / n;
-      const frac = Z?.on ? Math.max(0, Z.left) / ASCETIC.ground.secs : g;
+      const frac = Z?.on ? Math.max(0, Z.left) / (Z.max || ASCETIC.ground.secs) : g;
       ctx.lineCap = "butt"; ctx.lineWidth = Math.max(2, s * .085);
       for (let i = 0; i < n; i++) { const a0 = -Math.PI / 2 + i * span + Gg.gap / 2, a1 = a0 + span - Gg.gap, fill = clamp01(frac * n - i);
         ctx.globalAlpha = .38; ctx.strokeStyle = L.gaugeOff; ctx.beginPath(); ctx.ellipse(x, y, R, R * sq, 0, a0, a1); ctx.stroke();

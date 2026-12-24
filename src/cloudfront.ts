@@ -69,6 +69,7 @@
 // `waves`, `bursts`, `echoes` (pending echo bolts), a `chains + 1` pick list. Nothing is allocated per frame; everything runs on the update's dt.
 import { registerTierFind, ensureTierFinds, layTierFinds, tierFindScent, openTierFind, chooseTierFinds, liftedRecord, pulseGate, refillPulse, pulseVolatile } from "./sky-hammer.ts";
 import { GLYPHS } from "./glyphs.ts";
+import { relicStatusDuration, RELIC_STATUS_STRETCH_MAX } from "./relic-armor.ts"; // the Timemaster's Garb: Soaked, Shocked and Electrified run longer
 
 // Balance (2026-12-04, against every tool at level 15, item power 17, its stat 10, 60 s): the shares below were cut to .4 of the
 // first build's (bolt 1, chain .6, pop .9, conduct .55, wave .6), which kept up at six clouds dealt 2.4x the best tool on one foe;
@@ -185,16 +186,17 @@ const SHOCK = new WeakMap(), SOAK = new WeakMap(), ELEC = new WeakMap();
 export function takeShock(e, now) { if (!e || typeof e !== "object") return 0; const u = SHOCK.get(e); if (u === undefined) return 0; SHOCK.delete(e); return u > now ? CLOUDFRONT.shock.bonus : 0; }
 export const shocked = (e, now) => { const u = e && typeof e === "object" ? SHOCK.get(e) : undefined; return u !== undefined && u > now; };
 export const soaked = (e, now) => { const u = e && typeof e === "object" ? SOAK.get(e) : undefined; return u !== undefined && u > now; };
-function shock(e, now) { SHOCK.set(e, now + CLOUDFRONT.shock.life * 1000); ELEC.set(e, now + CLOUDFRONT.electrified.life * 1000); }
+// `stretch` (relic-armor.ts relicStatusDuration: the Timemaster's Garb, 1 without it): each laying sets the full time x stretch, never compounding.
+function shock(e, now, stretch = 1) { SHOCK.set(e, now + CLOUDFRONT.shock.life * 1000 * stretch); ELEC.set(e, now + CLOUDFRONT.electrified.life * 1000 * stretch); }
 // Whether foe `e` is electrified now: struck by a cloud's lightning within CLOUDFRONT.electrified.life s (only read, never taken).
 export const electrified = (e, now) => { const u = e && typeof e === "object" ? ELEC.get(e) : undefined; return u !== undefined && u > now; };
-function soak(e, now, s = CLOUDFRONT.rain.soak) { const u = SOAK.get(e) || 0; SOAK.set(e, Math.max(u, now + s * 1000)); }
+function soak(e, now, s = CLOUDFRONT.rain.soak, stretch = 1) { const u = SOAK.get(e) || 0; SOAK.set(e, Math.max(u, now + s * 1000 * stretch)); }
 // Soaked laid by another source (the Bender's Gourd's vortex and tide pools, benders-gourd.ts, 2026-12-08): the same status, the
 // same WeakMap, so a Cloudfront bolt reads it as its own rain's. `secs` of Soaked from `now` (never shortens one already longer).
-export function soakFoe(e, now, secs = CLOUDFRONT.rain.soak) { if (e && typeof e === "object" && Number.isFinite(now) && secs > 0) soak(e, now, secs); }
+export function soakFoe(e, now, secs = CLOUDFRONT.rain.soak, stretch = 1) { if (e && typeof e === "object" && Number.isFinite(now) && secs > 0) soak(e, now, secs, stretch); }
 // Shocked laid by another source (Electroshock, beast-passive-run.ts, Tim 2026-12-12: its discharge on a Soaked foe): the same Shock
 // and Electrified as a cloud's lightning leaves, in the same WeakMaps, so every reader (Shock's next-hit bonus, the gourd's Storm Hands) sees it.
-export function shockFoe(e, now) { if (e && typeof e === "object" && Number.isFinite(now)) shock(e, now); }
+export function shockFoe(e, now, stretch = 1) { if (e && typeof e === "object" && Number.isFinite(now)) shock(e, now, stretch); }
 
 // ---------------------------------------------------------------- the runtime (game.cloudfront)
 const solid = (rec) => { rec.view.solid = true; return rec; }; // the cloud stands solid in Close View (never faded by the torch, never dithered)
@@ -294,7 +296,7 @@ function popExtras(game, K, now) { for (let i = 1; i < K.clouds.length; i++) if 
 function popCloud(game, K, c, now) {
   const P = CLOUDFRONT.pop, power = powerOf(game, now) * P.share;
   c.on = false; c.foe = null; c.mode = "home"; dropEchoes(K, c); // its echo bolts still pending fizzle with it
-  for (const e of game.enemies || []) if (foeOk(game, e) && Math.hypot(fx(e) - c.x, fy(e) - c.y) <= P.radius + bodyR(e) - .38) { blow(game, e, power, now, P.stun, c.x, c.y); shock(e, now); }
+  for (const e of game.enemies || []) if (foeOk(game, e) && Math.hypot(fx(e) - c.x, fy(e) - c.y) <= P.radius + bodyR(e) - .38) { blow(game, e, power, now, P.stun, c.x, c.y); shock(e, now, relicStatusDuration(game.save)); }
   burst(K, "pop", c.x, c.y, P.radius, CLOUD_VIEW.popLife); K.light = 1;
 }
 // The wave's heading: the lock, else the nearest foe within `seek`, else her aim (`dir`, else her last aim).
@@ -347,7 +349,7 @@ function strike(game, K, c, e, now, echo = 0) {
     const q = P[i]; if (!q) continue; const wet = soaked(q, now) && (!echo || E.soaked), share = i === 0 ? B.share : B.chainShare, amt = power * share * (wet ? Sk.damage : 1);
     if (i > 0) { const a = P[i - 1]; boltFx(K, fx(a), fy(a), .5, fx(q), fy(q), .5, true, !!echo); }
     if (wet) burst(K, "spark", fx(q), fy(q), CLOUD_VIEW.spark.r, CLOUD_VIEW.spark.life); // Conductive: the water flashes with the strike
-    blow(game, q, amt, now, B.stun, fx(q), fy(q), echo > 0); shock(q, now);
+    blow(game, q, amt, now, B.stun, fx(q), fy(q), echo > 0); shock(q, now, relicStatusDuration(game.save));
     if (!echo || E.conduct) conduct(game, K, q, now, power, seq);
   }
   if (n && typeof game.cloudVolatile === "function") pulseVolatile(game, game.cloudVolatile(), CLOUDFRONT.pulse.volatile, 1, sx, sy, power * B.share, now);
@@ -380,7 +382,7 @@ function conduct(game, K, q, now, power, seq) {
   for (const d of K.puddles) {
     if (!d.on || d.used === seq || Math.hypot(fx(q) - d.x, fy(q) - d.y) > d.r + bodyR(q) * .5) continue;
     d.used = seq; d.zap = .35;
-    for (const e of game.enemies || []) { if (e === q || !foeOk(game, e) || Math.hypot(fx(e) - d.x, fy(e) - d.y) > d.r + bodyR(e) * .5) continue; let inBolt = false; for (const b of K.picks) if (b === e) { inBolt = true; break; } if (inBolt) continue; blow(game, e, power * R.conduct, now, CLOUDFRONT.shock.stun, d.x, d.y); shock(e, now); boltFx(K, d.x, d.y, .15, fx(e), fy(e), .3, true); }
+    for (const e of game.enemies || []) { if (e === q || !foeOk(game, e) || Math.hypot(fx(e) - d.x, fy(e) - d.y) > d.r + bodyR(e) * .5) continue; let inBolt = false; for (const b of K.picks) if (b === e) { inBolt = true; break; } if (inBolt) continue; blow(game, e, power * R.conduct, now, CLOUDFRONT.shock.stun, d.x, d.y); shock(e, now, relicStatusDuration(game.save)); boltFx(K, d.x, d.y, .15, fx(e), fy(e), .3, true); }
   }
 }
 
@@ -428,7 +430,7 @@ function tickRain(game, K, t, now) {
   K.rainAnim = (K.rainAnim + t) % 1000;
   K.rainT -= t;
   while (K.rainT <= 0) { K.rainT += R.tick;
-    for (const e of game.enemies || []) { if (!foeOk(game, e)) continue; if (Math.hypot(fx(e) - c.x, fy(e) - c.y) <= R.radius + bodyR(e) - .38) { soak(e, now); continue; } for (const d of K.puddles) if (d.on && Math.hypot(fx(e) - d.x, fy(e) - d.y) <= d.r + bodyR(e) * .5) { soak(e, now); break; } } }
+    for (const e of game.enemies || []) { if (!foeOk(game, e)) continue; if (Math.hypot(fx(e) - c.x, fy(e) - c.y) <= R.radius + bodyR(e) - .38) { soak(e, now, CLOUDFRONT.rain.soak, relicStatusDuration(game.save)); continue; } for (const d of K.puddles) if (d.on && Math.hypot(fx(e) - d.x, fy(e) - d.y) <= d.r + bodyR(e) * .5) { soak(e, now, CLOUDFRONT.rain.soak, relicStatusDuration(game.save)); break; } } }
   K.puddleT -= t;
   while (K.puddleT <= 0) { K.puddleT += R.every; K.seq = (K.seq + 1) % 1e9;
     const a = mix(K.seq * 2 + 1) * TAU, r = R.radius * R.scatter * Math.sqrt(mix(K.seq * 2 + 2)), x = c.x + Math.cos(a) * r, y = c.y + Math.sin(a) * r;
@@ -444,7 +446,7 @@ function tickWave(game, K, q, t, now) {
       if (q.n >= q.hits.length) break; if (!foeOk(game, e)) continue; let seen = false; for (let k = 0; k < q.n; k++) if (q.hits[k] === e.id) { seen = true; break; } if (seen) continue;
       const rx = fx(e) - q.x, ry = fy(e) - q.y, along = rx * q.dx + ry * q.dy, side = Math.abs(-rx * q.dy + ry * q.dx), br = bodyR(e);
       if (along > W.depth + br || along < -W.depth - br || side > W.half + br) continue;
-      q.hits[q.n++] = e.id; blow(game, e, q.power, now, W.stun, q.x, q.y); soak(e, now);
+      q.hits[q.n++] = e.id; blow(game, e, q.power, now, W.stun, q.x, q.y); soak(e, now, CLOUDFRONT.rain.soak, relicStatusDuration(game.save));
       if (typeof game.cloudKnock === "function" && foeOk(game, e)) game.cloudKnock(e, q.dx * W.knock, q.dy * W.knock);
     }
     if (q.left <= 1e-6) { endWave(K, q); return; }
@@ -515,7 +517,7 @@ export function restoreCloudfront(game, r, now = Number(game?.lastUpdateNow) || 
     Object.assign(o, { on: true, x: q.x, y: q.y, dx: q.dx / m, dy: q.dy / m, left: num(q.left, 0, CLOUDFRONT.wave.range), power: num(q.power, 0, 1e9), age: num(q.age, 0, 10), seq: i, n: 0 }); o.hits.fill(null);
     for (const id of Array.isArray(q.hits) ? q.hits.slice(0, o.hits.length) : []) if (typeof id === "string") o.hits[o.n++] = id;
   }
-  for (const q of Array.isArray(r.soaked) ? r.soaked.slice(0, 24) : []) { if (!plain(q) || typeof q.id !== "string") continue; for (const e of game.enemies || []) if (String(e.id) === q.id && foeOk(game, e)) { SOAK.set(e, n + num(q.left, 0, CLOUDFRONT.rain.soak) * 1000); break; } }
+  for (const q of Array.isArray(r.soaked) ? r.soaked.slice(0, 24) : []) { if (!plain(q) || typeof q.id !== "string") continue; for (const e of game.enemies || []) if (String(e.id) === q.id && foeOk(game, e)) { SOAK.set(e, n + num(q.left, 0, CLOUDFRONT.rain.soak * RELIC_STATUS_STRETCH_MAX) * 1000) /* a Garb-stretched Soaked keeps its time */; break; } }
   ensureOriginal(game, K);
   return K;
 }
