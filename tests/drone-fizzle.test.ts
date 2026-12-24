@@ -60,7 +60,7 @@ for (const [what, find, re] of [['the Pentagon', pentagonWall, /fizzles out over
   });
 }
 
-test('short drops: a fizzle a level or so up is harmless; two levels hurt 10%, three 25%, four 45%, six kill (the ordinary fall rule)', () => {
+test('short drops: a fizzle a level or so up is harmless; two levels hurt 10%, three 25%, four 45%, five kill (the ordinary fall rule)', () => {
   assert.equal(fallDamage(1, 100), 0); assert.equal(fallDamage(2, 100), 10); assert.equal(fallDamage(3, 100), 25); assert.equal(fallDamage(4, 100), 45); assert.equal(fallDamage(6, 100), Infinity);
   for (const [z, n] of [[.4, 0], [1.05, 1], [2.05, 2], [3.05, 3]]) {
     const { g, at } = pentagonWall(); droneOut(g); place(g, at); const before = deaths(g);
