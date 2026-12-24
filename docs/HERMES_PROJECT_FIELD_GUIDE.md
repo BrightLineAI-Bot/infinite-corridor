@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — great trees, round 5: life up in the canopy (landscape 44, tree version 28)
+## Release 1400 — great trees, round 5: life up in the canopy (landscape 44, tree version 28)
 
 Tim (2026-12-23): "we basically had like trees, tree people, or some creatures up there? That's fine... a flourishing environment... AAA quality". Round 5 of six.
 
