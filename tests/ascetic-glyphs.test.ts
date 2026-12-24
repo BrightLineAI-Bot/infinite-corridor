@@ -59,7 +59,7 @@ function charge(g: any, clock: any, secs: number, gauge = 1) {
 
 test('the tables: the charge (three levels, x1.25 / x1.5 / x1.8), the Headdress glyphs, Brimming; frozen data', () => {
   assert.ok(Object.isFrozen(C) && Object.isFrozen(H) && Object.isFrozen(B) && Object.isFrozen(H.tether) && Object.isFrozen(H.ignite.wave));
-  assert.deepEqual([...C.at], [.4, .9, 1.5]); assert.deepEqual([...C.mul], [1, 1.25, 1.5, 1.8]); assert.deepEqual([...C.radius], [1, 1.25, 1.5, 1.8]);
+  assert.deepEqual([...C.at], [.4, .9, 1.5]); assert.deepEqual([...C.mul], [1, 1.25, 1.5, 1.8]); assert.deepEqual([...C.radius], [1, 1, 1, 1]); // Tim 2026-12-24: a charge raises damage, not reach
   assert.ok(C.pull.length === 4 && C.freeze.length === 4 && C.pull[0] === 0 && C.freeze[0] === 1, 'a tap: no pull, Still\'s plain touch');
   assert.deepEqual([popChargeLevel(0), popChargeLevel(.39), popChargeLevel(.4), popChargeLevel(.9), popChargeLevel(1.49), popChargeLevel(1.5), popChargeLevel(9)], [0, 0, 1, 2, 2, 3, 3]);
   assert.equal(popChargeLevel(.52, .343), 3, 'Gathered Breath x3: level 3 at about half a second');
@@ -87,10 +87,10 @@ test('charged Smite Pop: a tap pops at once (x1); each level of the hold pops ha
   }
   // the gauge still sets the base: half full, a full charge is x1.8 of a half-full pop
   { const { g, clock } = arena(); idle(g, clock, 2); fill(g, .5); const r = charge(g, clock, 1.55, .5); assert.ok(near(r.lost[0], P.base * 1000 * popScale(.5) * C.mul[3], 1e-6)); }
-  // wider: a foe past the Pop's reach but within x1.25 of it pops only to a charge
+  // reach (Tim 2026-12-24: a charge raises damage, not reach): a foe past the Pop's reach stays out of it at every level
   const far = [[P.radius + 1.5, 0]];
   { const { g, clock } = arena({ foes: far }); idle(g, clock, 2); fill(g, .8); const r = charge(g, clock, DT, .8); assert.equal(r.lost[0], 0); assert.equal(g.message, 'Nothing to pop.'); assert.ok(near(asceticGauge(g), .8), 'kept'); }
-  { const { g, clock } = arena({ foes: far }); idle(g, clock, 2); fill(g, .8); const r = charge(g, clock, .45, .8); assert.ok(r.lost[0] > 0, 'level 1 reaches it'); }
+  { const { g, clock } = arena({ foes: far }); idle(g, clock, 2); fill(g, .8); const r = charge(g, clock, .45, .8); assert.equal(r.lost[0], 0, 'a charge never widens the reach'); assert.ok(near(asceticGauge(g), .8), 'kept'); }
   // Wave mode: Attack stays a tap (the Wave on the press, no charge)
   { const { g, clock } = arena({ spikes: false }); idle(g, clock, 2); fill(g, 1); step(g, clock, true, true); assert.ok(groundOn(g)); assert.ok(!asceticCharging(g)); }
 });

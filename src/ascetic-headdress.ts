@@ -93,7 +93,7 @@ export const ASCETIC = Object.freeze({
     // `moveScale` from level 1, the charge ring (charge-ring.ts) fills at her feet, a ring flashes and a pad pulses at each level.
     // A dodge, a stun, a grab, a swap away from Smite mode or the Headdress cancels it (nothing spent). The ring ends at `end` x the
     // last level; a hold past it stays at level 3 until let go. With no hostile foe in reach a release does nothing (the gauge kept).
-    charge: Object.freeze({ at: Object.freeze([.4, .9, 1.5]), mul: Object.freeze([1, 1.25, 1.5, 1.8]), radius: Object.freeze([1, 1.25, 1.5, 1.8]),
+    charge: Object.freeze({ at: Object.freeze([.4, .9, 1.5]), mul: Object.freeze([1, 1.25, 1.5, 1.8]), radius: Object.freeze([1, 1, 1, 1]),
       pull: Object.freeze([0, 0, .5, 1]), freeze: Object.freeze([1, 1.25, 1.5, 2]), span: 1.5, end: 1.15, moveScale: .6, flash: .3 }) }),
   // THE GLYPHS IN THE HEADDRESS (Tim, 2026-12-24: "what happens when you put glyphs on the Ascetic's Headdress, since you're not
   // attacking"): it has no swing, so each glyph set in it means something of its own, in the spirit of its weapon meaning, by mode
@@ -382,7 +382,7 @@ const POPPED = []; // the foes one pop strikes (reused: emptied after each pop)
 export function asceticPop(game, now, level = 0) {
   const K = asceticState(game), p = game.player, P = ASCETIC.pop, C = P.charge, H = ASCETIC.glyphs; if (!smiteMode(game) || !p || !(p.hp > 0)) return false; K.spiked = true;
   const lv = Math.max(0, Math.min(C.mul.length - 1, Math.floor(Number(level) || 0))), gl = headdressGlyphs(game.save, K.gl), seq = K.seq = (K.seq + 1) % 1e9;
-  const x = p.x + .5, y = p.y + .45, R = P.radius * (gl.volatile ? H.volatile.pop : 1) * C.radius[lv]; POPPED.length = 0; let sum = 0; // Volatile and the charge: wider
+  const x = p.x + .5, y = p.y + .45, R = P.radius * (gl.volatile ? H.volatile.pop : 1) * C.radius[lv]; POPPED.length = 0; let sum = 0; // Volatile: wider (the charge scales damage only: C.radius is all 1, Tim 2026-12-24)
   for (const e of game.enemies || []) if (foeOk(game, e) && Math.hypot(cx(e) - x, cy(e) - y) <= R + bodyPad(e)) { POPPED.push(e); markFoe(e, seq); const r = FOE.get(e); if (r) sum += Math.max(0, r.pool); }
   const n = POPPED.length; if (!n) { game.message = "Nothing to pop."; return false; }
   const rate = Math.max(ASCETIC.gauge.minRate, asceticRate(K)), scale = popScale(K.gauge, !!game.save.equipment.primary?.awakened) * C.mul[lv] * H.heavy.damage ** gl.heavy * H.swift.damage ** gl.swift, cap = sum > 0 ? Math.min(1, P.hold * rate / sum) : 0;
