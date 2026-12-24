@@ -39,7 +39,7 @@ const tiered = () => trees().filter((q) => q.m.canopyDecks.filter((d: any) => d.
 const stackedOf = (m: any) => { const X = roofDeckIndex(m); return [...X.stack.keys()]; };
 
 test('the tables: landscape 41 grows tree version 25 (sized to the tree, upper tiers on the biggest); a rite raises and wakes it', () => {
-  assert.equal(LANDSCAPE_VERSION, 45); assert.equal(TREES_V25.since, 41); assert.equal(TREES_V25.version, 25); assert.equal(TREES_V24.since, 40);
+  assert.equal(LANDSCAPE_VERSION, 46); assert.equal(TREES_V25.since, 41); assert.equal(TREES_V25.version, 25); assert.equal(TREES_V24.since, 40);
   assert.equal(ASCENDANCY.treeVersion, 29); assert.equal(ASCENDANCY.wake.version, 29);
   assert.ok(T.gap >= TREES_V24.clear && fallDamage(T.gap, 100) < 100 && T.per === 2 && T.from[0] < T.from[1] && TREES_V25.scale.maxScale > 1);
 });
