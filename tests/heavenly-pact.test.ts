@@ -14,6 +14,7 @@ import { regionalThreat } from '../src/world.ts';
 import { snapshotSave, splitSnapshot, assembleSave, validateJourney } from '../src/persistence.ts';
 import { createCombatant, wayfarerDamage } from '../src/combat.ts';
 import { SPELLS, WEAPON_SCALING } from '../src/items.ts';
+import { RELIC_ARMOR } from '../src/relic-armor.ts';
 import { HEAVENLY_PACT as P, pactCost, pactShare, pactClassOf, pactWeaponSource } from '../src/brawler-spells.ts';
 import { PROGRESSION_ROWS } from '../src/progression.ts';
 import { activeSkill } from '../src/constellation.ts';
@@ -112,7 +113,7 @@ test('the Timemaster\'s Garb lengthens the window and the Tactical Body Armor sh
   const armor = (relicArmor: string) => ({ id: `armor-${relicArmor}`, name: relicArmor, slot: 'armor', power: 30, tier: 'relic', affixes: [], relicArmor });
   const window = (s: any) => { const g = ready(s); cast(g, 1000); return { ms: g.pactUntil - 1000, cd: g.save.magicSkills.cooldowns['spell:heavenly-pact'] }; };
   const base = window(build()), garb = window(build(blade(), armor('timemastersGarb'))), tac = window(build(blade(), armor('tacticalBodyArmor')));
-  assert.equal(base.ms, P.seconds * 1000); assert.ok(Math.abs(garb.ms - P.seconds * 1000 * 1.1) < 1e-6, `${garb.ms}`);
+  assert.equal(base.ms, P.seconds * 1000); assert.ok(Math.abs(garb.ms - P.seconds * 1000 * (1 + RELIC_ARMOR.timemastersGarb.time)) < 1e-6, `${garb.ms}`);
   assert.ok(Math.abs(tac.cd / base.cd - .9) < 1e-9, `${tac.cd} vs ${base.cd}`); assert.equal(base.cd, SPELLS['heavenly-pact'].cooldown);
   // a recast refreshes the window, never stacks
   const g = ready(); cast(g, 1000); cast(g, 3000); assert.equal(g.pactUntil, 3000 + P.seconds * 1000);
