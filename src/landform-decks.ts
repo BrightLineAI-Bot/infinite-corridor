@@ -72,7 +72,7 @@ export const landDeckKind = (d) => !!d && typeof d.kind === "string" && d.kind !
 export const treeDeck = (d) => !!d && !landDeckKind(d);
 // The blocked ground a land deck may stand over: water and lethal ground low under it (a river, a canyon's floor, a pool, lava), never a
 // wall or a standing stone. The Wayfarer on a deck over one is on the deck (game.ts footprintOpen's land-deck footing).
-const UNDER_OK = new Set(["jungleRiver", "cenoteWater", "canalWater", "alpineLake", "river", "canyon", "lava", "abyss", "dungeonWater", "deepWater", "ocean"]);
+const UNDER_OK = new Set(["jungleRiver", "cenoteWater", "canalWater", "alpineLake", "river", "canyon", "lava", "abyss", "dungeonWater", "deepWater", "ocean", "oasisPool"]); // oasisPool: landscape 47, a great canyon's bridge over an erg's pool
 export const deckOverOk = (t) => !!t && (UNDER_OK.has(t.kind) || LETHAL_KINDS.has(t.kind)) && !(Number(t.elev) > 0);
 export const landDecksOf = (map) => (Array.isArray(map?.canopyDecks) ? map.canopyDecks.filter(landDeckKind) : []);
 

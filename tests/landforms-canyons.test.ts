@@ -101,24 +101,26 @@ test('every canyon section stays crossable: no trap, every exit reaches the plaz
     assert.equal(trappedTiles(m, W, W, { x: 16, y: 16 }, true).length, 0, `${label}: no trap`);
     const B = both(m), ex = sectionExits(seed, x, y); for (const [ex_, ey] of [[ex.north, 0], [ex.south, 31], [0, ex.west], [31, ex.east]]) { const t = m.tiles[ey * W + ex_]; if (!t || t.blocked || LETHAL_KINDS.has(t.kind)) continue; assert.ok(B[ey * W + ex_], `${label}: exit ${ex_},${ey} and back`); }
     const B0 = both(o), floor = m.tiles.filter((t: any) => t.kind === 'gorgeFloor' && B0[t.y * W + t.x]); assert.ok(floor.length > 0 && floor.every((t: any) => B[t.y * W + t.x]), `${label}: the floor is walked to and back (${floor.filter((t: any) => !B[t.y * W + t.x]).length} not), where the ground at 46 was`);
-    const G = landDeckBoth(m, { grip: true, walls: true, decks: [] }); for (const t of m.tiles) if (t.kind === 'gorgeRim') assert.ok(G.fwd.ground[t.y * W + t.x] && G.back.ground[t.y * W + t.x], `${label}: rim ${t.x},${t.y} reached and back`);
+    const G = landDeckBoth(m, { grip: true, walls: true }); for (const t of m.tiles) if (t.kind === 'gorgeRim') assert.ok(G.fwd.ground[t.y * W + t.x] && G.back.ground[t.y * W + t.x], `${label}: rim ${t.x},${t.y} reached and back (walking, the Grip or a bridge: a butte)`);
     for (let i = 0; i < 1024; i++) if (o.tiles[i].environment || ['river', 'canyon', 'bridge'].includes(o.tiles[i].kind)) assert.deepEqual(m.tiles[i], o.tiles[i], `${label}: an old band's tile ${i} as it was`); }
 });
 
-test('the canyon\'s decks: great bridges (railed and open) and arches at rim level from rim to rim, wall ledges at the Grip\'s reach; every deck keeps the rules', () => {
-  const sum = { bridge: 0, railed: 0, open: 0, arch: 0, ledge: 0 };
-  for (const [seed, x, y] of CANYON) { const m = gen(seed, x, y), label = `${seed} ${x},${y}`; checkDecks(m, label);
-    for (const d of lands(m)) { if (d.kind === 'ledge') { sum.ledge++; assert.equal(d.level, GREAT_CANYONS.ledge.level, label); continue; }
-      assert.equal(d.level, GREAT_CANYONS.rim, `${label}: ${d.id} at rim level`); if (d.kind === 'arch') sum.arch++; else { sum.bridge++; d.rail ? sum.railed++ : sum.open++; }
-      const a = d.cells[0], b = d.cells[d.cells.length - 1], step = d.axis === 'y' ? W : 1, ends = [m.tiles[a - step], m.tiles[b + step]]; for (const t of ends) assert.ok(t && Math.abs((t.elev || 0) - d.level) <= 1 && !t.blocked, `${label}: ${d.id} lands on the rim at both ends`);
-      assert.ok(d.cells.some((i: number) => m.tiles[i].kind === 'gorgeFloor'), `${label}: ${d.id} over the floor`); } }
-  assert.ok(sum.bridge >= 4 && sum.railed >= 1 && sum.open >= 1 && sum.arch >= 1 && sum.ledge >= 2, JSON.stringify(sum));
+test('the canyon\'s decks: great bridges (railed and open) and arches from rim to rim (or to a butte), rim walkways, wall ledges and plank walkways at the Grip\'s reach; every deck keeps the rules', () => {
+  const sum = { bridge: 0, railed: 0, open: 0, arch: 0, ledge: 0, wallWalk: 0, rimWalk: 0, butte: 0 }, G = GREAT_CANYONS as any;
+  for (const [seed, x, y] of CANYON) { const m = gen(seed, x, y), label = `${seed} ${x},${y}`; checkDecks(m, label); sum.butte += m.greatCanyon?.buttes || 0;
+    for (const d of lands(m)) { const g = String(d.group || '');
+      if (d.kind === 'ledge' || g.startsWith('gorge-wall')) { d.kind === 'ledge' ? sum.ledge++ : sum.wallWalk++; assert.equal(d.level, G.ledge.level, label); continue; }
+      const a = d.cells[0], b = d.cells[d.cells.length - 1], step = d.axis === 'y' ? W : 1, ends = [m.tiles[a - step], m.tiles[b + step]]; for (const t of ends) assert.ok(t && Math.abs((t.elev || 0) - d.level) <= 1 && !t.blocked, `${label}: ${d.id} lands within a level at both ends`);
+      if (g.startsWith('gorge-walk')) { sum.rimWalk++; assert.equal(d.level, G.rim, label); assert.ok(!d.cells.some((i: number) => GORGE_FLOORS.has(m.tiles[i].kind)), `${label}: ${d.id} along the rim, never across the floor`); continue; }
+      assert.ok(d.level >= G.bridge.low && d.level <= G.rim, `${label}: ${d.id} at rim height`); if (d.kind === 'arch') sum.arch++; else { sum.bridge++; d.rail ? sum.railed++ : sum.open++; }
+      assert.ok(d.cells.some((i: number) => GORGE_FLOORS.has(m.tiles[i].kind)), `${label}: ${d.id} over the floor`); } }
+  assert.ok(sum.bridge >= 4 && sum.railed >= 1 && sum.open >= 1 && sum.arch >= 1 && sum.ledge >= 2 && sum.wallWalk >= 2 && sum.rimWalk >= 4 && sum.butte >= 1, JSON.stringify(sum));
 });
 
 test('in the game: a canyon bridge walked from rim to rim; off an open one\'s side is a lethal fall; the Grip climbs from the floor to a wall ledge and on to the rim', () => {
   let crossed = 0, fell = 0, climbed = 0;
   for (const [seed, x, y] of CANYON) { const g0 = loadAt(seed, x, y);
-    for (const d of roofDeckIndex(g0.map).decks.filter((q: any) => q.land && q.kind !== 'ledge')) { const src = g0.map.canopyDecks.find((q: any) => q.id === d.id), cells: number[] = src.cells, step = src.axis === 'y' ? W : 1, A = cells[0] - step, B = cells[cells.length - 1] + step;
+    for (const d of roofDeckIndex(g0.map).decks.filter((q: any) => q.land && q.kind !== 'ledge' && !String(g0.map.canopyDecks.find((c: any) => c.id === q.id)?.group || '').startsWith('gorge-wall'))) { const src = g0.map.canopyDecks.find((q: any) => q.id === d.id), cells: number[] = src.cells, step = src.axis === 'y' ? W : 1, A = cells[0] - step, B = cells[cells.length - 1] + step;
       const g = loadAt(seed, x, y); g.player.x = A % W; g.player.y = Math.floor(A / W) - .25; const dr = drive(g); dr.go(0, 0, 3); const [sx, sy] = src.axis === 'y' ? [0, 1] : [1, 0];
       for (let k = 0; k < 12 * HZ && tileAt(g) !== B; k++) dr.go(sx, sy, 1, k % 15 === 0 && !g.standingDeck()); dr.go(0, 0, HZ);
       assert.equal(tileAt(g), B, `${seed} ${x},${y} ${d.id}: across`); assert.ok(!g.fall && g.player.hp === g.save.maxHp, `${d.id}: no fall or harm`); crossed++;
@@ -185,7 +187,7 @@ test('great canyons in the Pillar Lands and the dune country: each region\'s own
     assert.equal(trappedTiles(m, W, W, { x: 16, y: 16 }, true).length, 0, `${label}: no trap`);
     const B = both(m), ex = sectionExits(seed, x, y); for (const [ex_, ey] of [[ex.north, 0], [ex.south, 31], [0, ex.west], [31, ex.east]]) { const t = m.tiles[ey * W + ex_]; if (!t || t.blocked || LETHAL_KINDS.has(t.kind)) continue; assert.ok(B[ey * W + ex_], `${label}: exit ${ex_},${ey} and back`); }
     const B0 = both(o); assert.ok(floor.every((t: any) => !B0[t.y * W + t.x] || B[t.y * W + t.x]), `${label}: the floor walked to where the ground was`);
-    const Gr = landDeckBoth(m, { grip: true, walls: true, decks: [] }); for (const t of rim) if (B0[t.y * W + t.x]) assert.ok(Gr.fwd.ground[t.y * W + t.x] && Gr.back.ground[t.y * W + t.x], `${label}: rim ${t.x},${t.y} reached and back`); // (ground walled in by a ruin was never reached)
+    const Gr = landDeckBoth(m, { grip: true, walls: true }); for (const t of rim) if (B0[t.y * W + t.x]) assert.ok(Gr.fwd.ground[t.y * W + t.x] && Gr.back.ground[t.y * W + t.x], `${label}: rim ${t.x},${t.y} reached and back`); // (ground walled in by a ruin was never reached)
     checkDecks(m, label); assert.equal(new Set(lands(m).map((d: any) => d.id)).size, lands(m).length, `${label}: deck ids unique`); }
   for (const type of Object.keys(REGION_CANYONS)) assert.ok(seen[type] >= 2, `${type}: canyons in ${seen[type] || 0} sections`);
   // the course: a region either has one (its own bearing) or none; the Painted Hills always

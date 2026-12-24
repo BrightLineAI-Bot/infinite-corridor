@@ -11,7 +11,7 @@
 //
 // Sections already explored keep their original terrain (Game.loadArea pins the version in the atlas); the starting
 // ring, settlements, exit corridors, the central plaza, structures, rivers/canyons, objects and spawns are protected.
-import { LANDFORM_DECKS, landDeck, landDeckRuns, landDeckFits, assignLandTiers, keepReachedDecks, landDeckReach, landDeckBoth, layLandDeckLife } from "./landform-decks.ts"; // landscape 46: land decks (KARST_V46, RANGES_V46)
+import { LANDFORM_DECKS, landDeck, landDeckRuns, landDeckFits, assignLandTiers, keepReachedDecks, landDeckReach, landDeckBoth, layLandDeckLife, deckOverOk } from "./landform-decks.ts"; // landscape 46: land decks (KARST_V46, RANGES_V46)
 import { farCivAt } from "./far-realms.ts";
 import { MACHINE_HOMEWORLD, HOMEWORLD_WALKABLE, HOMEWORLD_BLOCKED, HOMEWORLD_LETHAL, HOMEWORLD_REGION_ATLAS, FORM_KIND, homeworldDistance, homeworldZone, homeworldRecord, wallSides, homeworldHamletKept } from "./machine-homeworld.ts";
 import { hashSeed, byHash } from "./random.ts";
@@ -837,6 +837,7 @@ export function applyLandscape(map, seed, rx, ry, { explored = false, version = 
   if (biome === "mountains" || biome === "desert" || biome === "alien") placeSummit(map, seed, rx, ry, biome, coherence);
   for (const t of ensureReturnable(map, 32, 32, { x: 16, y: 16 }, walls)) { if (t.landscape === "mountains" && !t.volcanic && !t.slope && t.kind !== "skyBridge") t.kind = mountainKind(t.elev || 0); else if (GORGE_RIMS.has(t.kind) && (t.elev || 0) < GREAT_CANYONS.rim - 1) t.kind = t.kind !== "gorgeRim" ? t.gorgeWas || t.kind : t.elev > 0 ? STRATA_BANDS[strataBand(seed, rx * 32 + t.x, ry * 32 + t.y, t.elev)] : "gorgeFloor"; } // GREAT_CANYONS: a rim laid back is the hill's again
   addRamps(map, 32, 32, `${seed}:${rx}:${ry}`);
+  if (version >= GREAT_CANYONS.version) for (const t of map.tiles) if (GORGE_RIMS.has(t.kind) && (t.elev || 0) < GREAT_CANYONS.rim - 1) t.kind = t.kind !== "gorgeRim" ? t.gorgeWas || t.kind : t.elev > 0 ? STRATA_BANDS[strataBand(seed, rx * 32 + t.x, ry * 32 + t.y, t.elev)] : "gorgeFloor"; // a canyon's rim the passes laid back is its ground's again
   if (v2) placeIslandLandmark(map, seed, rx, ry);
   if (version >= 3) placeDock(map, seed, rx, ry, reachableFromPlaza(map, undefined, walls));
   if (biome === "mountains") map.weather = "snow";
@@ -1885,13 +1886,17 @@ export function strataAt(seed, gx, gy) {
 // (world.ts) and rivers are other ground and are untouched. Generation only; nothing per frame.
 export const GREAT_CANYONS = { version: 47, flowTurns: 2, period: 58, sway: { scale: 34, amp: 7 }, half: 3.6, widen: { scale: 22, add: 2.2 },
   rim: 5, rimWidth: 2, repairs: 40,
-  bridge: { max: 2, minRun: 3, maxRun: 13, spacing: 7, archMax: 10, arch: .45, rail: .5 }, ledge: { level: 3, minRun: 2, maxRun: 5, max: 8 },
+  bridge: { max: 3, minRun: 3, maxRun: 16, spacing: 5, archMax: 10, arch: .4, rail: .5, low: 3, skew: 2 }, ledge: { level: 3, minRun: 2, maxRun: 8, max: 12, plank: .5, every: 3 }, // every: one run in `every` is left bare (1: none)
+  rimWalk: { max: 5, maxRun: 12, rail: .5 },
+  butte: { chance: .8, size: 2, reach: 6, max: 1, tries: 6 }, // a caprock stack in the floor, reached by a bridge from one rim // Tim, 2026-12-24 ("I really like bridges and walkways"): plank walkways at rim level along the rim, over a lane's slot or a break in the canyon (ground not the region's), from rim to rim
   dig: { chance: .6 }, delve: { chance: .22 },
   // Tim, 2026-12-24: "spread the great canyons beyond the Painted Hills" into the Pillar Lands and the dry dune country. Each a region's
   // own course (its own bearing, greatCanyonFlow keyed by the landscape) on a hashed share of its regions (`chance`, by the region's
   // site) at least `minRing` sections out; its own floor and caprock: red sandstone in the Pillar Lands, pale dune-cut clay and crust in
   // the Oasis Ergs and the Dune Sea. The Painted Hills keep their own (applyStrata). laid by applyGreatCanyons.
-  regions: { pillars: { chance: .7, minRing: 30, floor: "redrockFloor", rim: "sandstoneRim" }, oasis: { chance: .6, minRing: 44, floor: "duneCutFloor", rim: "duneCutRim" }, desert: { chance: .5, minRing: 30, floor: "duneCutFloor", rim: "duneCutRim" } } };
+  regions: { pillars: { chance: .7, minRing: 30, floor: "redrockFloor", rim: "sandstoneRim", more: { rimWalk: { max: 7, maxRun: 14 }, ledge: { max: 16, every: 1 }, butte: { chance: 1, max: 3 }, bridge: { max: 5, spacing: 4 } } },
+    oasis: { chance: .6, minRing: 44, floor: "duneCutFloor", rim: "duneCutRim", more: { rimWalk: { max: 7, maxRun: 14 }, ledge: { max: 16, every: 1 }, butte: { chance: 1, max: 3 }, bridge: { max: 5, spacing: 4 } } },
+    desert: { chance: .5, minRing: 30, floor: "duneCutFloor", rim: "duneCutRim", more: { rimWalk: { max: 8, maxRun: 16 }, ledge: { max: 18, every: 1, maxRun: 10 }, butte: { chance: 1, max: 4, reach: 8, tries: 10 }, bridge: { max: 6, spacing: 4, minRun: 2 } } } } }; // more: the walkways' own counts there (Tim: "I really like bridges and walkways"; the Dune Sea's breaks bridged)
 export const GORGE_RIMS = new Set(["gorgeRim", "sandstoneRim", "duneCutRim"]), GORGE_FLOORS = new Set(["gorgeFloor", "redrockFloor", "duneCutFloor"]);
 const canyonFlows = new Map();
 export function greatCanyonFlow(seed, id, land = "strata") { const key = `${seed}:${id}:${land}`; let f = canyonFlows.get(key); if (f) return f;
@@ -1975,7 +1980,7 @@ function applyGreatCanyons(map, seed, rx, ry, held, hamlet, walls = false) {
   for (let i = 0; i < 1024; i++) if (lv[i] >= 0 && held[i] && !mask[i]) held[i] = 0; // the passes after (ensureClimbable) keep its heights
   settleGreatCanyon(map, mask, walls, lv, gorge);
   for (let i = 0; i < 1024; i++) { if (lv[i] < 0) continue; const t = T[i], e = t.elev || 0, R = style[i]; if (gorge[i] === 1 && e === 0 && !mask[i]) t.kind = R.floor; else if (gorge[i] === 2 && e >= G.rim - 1 && !t.slope) { t.gorgeWas = t.kind === R.floor ? (t.landscape === "pillars" ? "pillarGround" : t.landscape === "oasis" ? "ergSand" : "sand") : t.kind; t.kind = R.rim; } }
-  layGreatCanyon47(map, seed, rx, ry, mask, walls, gorge);
+  const R0 = style.find(Boolean); layGreatCanyon47(map, seed, rx, ry, mask, walls, gorge, R0?.more || null);
   return cut;
 }
 // GREAT_CANYONS: the levels the canyon asks for, settled. First every step one level (the smooth relief: the plaza reaches everything
@@ -2015,43 +2020,74 @@ function settleGreatCanyon(map, mask, walls, lv, gorge) {
 // GREAT_CANYONS' decks and dig points (version 47), over the settled canyon: great bridges and arches from rim to rim, wall ledges, a
 // patch of disturbed earth and now and then a crater's mouth at a wall's foot. Every deck kept only where reached both ways
 // (keepReachedDecks, with the Grip). Records map.greatCanyon { floor, rim, bridges, arches, ledges, dig, delve }.
-function layGreatCanyon47(map, seed, rx, ry, mask, walls, gorge) {
-  const G = GREAT_CANYONS, T = map.tiles, E = (i) => T[i].elev || 0, h = (k) => hashSeed(`${seed}:gorge:v1:${rx}:${ry}:${k}`), decks = [], used = new Set(), prior = Array.isArray(map.canopyDecks) ? map.canopyDecks.filter((d) => d.kind && d.kind !== "canopy") : [], base = Array.isArray(map.canopyDecks) ? map.canopyDecks.length : 0; // prior: an earlier canyon's decks in the section (the ids follow on)
+function layGreatCanyon47(map, seed, rx, ry, mask, walls, gorge, more = null) {
+  const G0 = GREAT_CANYONS, G = more ? { ...G0, rimWalk: { ...G0.rimWalk, ...more.rimWalk }, ledge: { ...G0.ledge, ...more.ledge }, butte: { ...G0.butte, ...more.butte }, bridge: { ...G0.bridge, ...more.bridge } } : G0, T = map.tiles, E = (i) => T[i].elev || 0, h = (k) => hashSeed(`${seed}:gorge:v1:${rx}:${ry}:${k}`), decks = [], used = new Set(), prior = Array.isArray(map.canopyDecks) ? map.canopyDecks.filter((d) => d.kind && d.kind !== "canopy") : [], base = Array.isArray(map.canopyDecks) ? map.canopyDecks.length : 0; // prior: an earlier canyon's decks in the section (the ids follow on)
   const floor = (i) => gorge[i] === 1 && E(i) === 0 && !T[i].blocked, rimAt = (i) => !!T[i] && !T[i].blocked && !T[i].slope && !LETHAL_KINDS.has(T[i].kind) && Math.abs(E(i) - G.rim) <= 1;
+  const endAt = (i) => !!T[i] && !T[i].blocked && !T[i].slope && !LETHAL_KINDS.has(T[i].kind) && E(i) >= G.bridge.low && E(i) <= G.rim + 1; // a bridge's end: the rim, or a wall laid back no lower than `low`
+  // buttes: a stack of caprock standing in the floor at rim level (`butte.size` square), `butte.reach` floor tiles or fewer straight out
+  // from a rim, so a bridge reaches it from one rim where the other lies past the section's edge; kept only where it cuts no floor off
+  // (both ways, from the plaza) and stands clear of the protected ground. Reached by its bridges only (a wall to everyone else).
+  const B = G.butte, rimKind = T.find((t, i) => gorge[i] === 2 && GORGE_RIMS.has(t.kind))?.kind || "gorgeRim"; let buttes = 0; const butteCells = [], butteWas = new Map();
+  if ((h("butte") % 1000) / 1000 < B.chance) { const start = { x: 16, y: 16 }, both = () => { const go = reachableFrom(map, 32, 32, start, walls), back = canReturnTo(map, 32, 32, start, walls); for (let i = 0; i < 1024; i++) go[i] &= back[i]; return go; };
+    const spots = []; for (let i = 0; i < 1024; i++) { const x = i % 32, y = (i - x) / 32; if (x < 3 || y < 3 || x > 28 - B.size || y > 28 - B.size) continue; let ok = true; const cells = [];
+      for (let dy = -1; dy <= B.size && ok; dy++) for (let dx = -1; dx <= B.size && ok; dx++) { const j = idx(x + dx, y + dy), inner = dx >= 0 && dy >= 0 && dx < B.size && dy < B.size; if (!floor(j) || mask[j] || (map.objects || []).some((o) => Math.round(o.x) === x + dx && Math.round(o.y) === y + dy)) ok = false; else if (inner) cells.push(j); }
+      if (!ok) continue; const near = N4.some(([dx, dy]) => { for (let k = 1; k <= B.reach + 1; k++) { const X = x + dx * k + (dx > 0 ? B.size - 1 : 0), Y = y + dy * k + (dy > 0 ? B.size - 1 : 0); if (!inGrid(X, Y)) return false; const j = idx(X, Y); if (rimAt(j) && gorge[j] === 2) return k > 1; if (!floor(j)) return false; } return false; });
+      if (near) spots.push({ cells, k: h(`butte${i}`) % 9973 }); }
+    spots.sort((a, b) => a.k - b.k); const before = spots.length ? both() : null;
+    for (const sp of spots.slice(0, B.tries)) { if (buttes >= B.max) break; if (!sp.cells.every((j) => floor(j) && N4.every(([dx, dy]) => { const X = j % 32 + dx, Y = (j - j % 32) / 32 + dy; return !inGrid(X, Y) || !butteWas.has(idx(X, Y)); }))) continue; // never on or beside another
+      const was = sp.cells.map((j) => [T[j].kind, T[j].elev]); for (const j of sp.cells) Object.assign(T[j], { elev: G.rim, kind: rimKind, gorgeWall: true, gorgeWas: T[j].kind });
+      const now = both(); let lost = false; for (let i = 0; i < 1024 && !lost; i++) if (before[i] && !now[i] && !sp.cells.includes(i)) lost = true;
+      if (lost) { sp.cells.forEach((j, k) => { T[j].kind = was[k][0]; T[j].elev = was[k][1]; delete T[j].gorgeWall; delete T[j].gorgeWas; }); continue; } for (const j of sp.cells) { gorge[j] = 2; butteWas.set(j, was[sp.cells.indexOf(j)][0]); } butteCells.push(sp.cells); buttes++; } }
   // the crossings: a straight run of floor (and of ground `clear` under the rim) from a rim tile to a rim tile, along x or y
   const runs = [];
-  for (let i = 0; i < 1024; i++) { if (!rimAt(i) || gorge[i] !== 2) continue; const x = i % 32, y = (i - x) / 32;
+  for (let i = 0; i < 1024; i++) { if (!endAt(i) || gorge[i] !== 2) continue; const x = i % 32, y = (i - x) / 32;
     for (const [dx, dy] of [[1, 0], [0, 1]]) { const run = []; let X = x + dx, Y = y + dy;
-      while (X >= 1 && Y >= 1 && X <= 30 && Y <= 30 && run.length <= G.bridge.maxRun && E(idx(X, Y)) <= G.rim - LANDFORM_DECKS.clear && gorge[idx(X, Y)]) { run.push(idx(X, Y)); X += dx; Y += dy; }
-      if (run.length < G.bridge.minRun || run.length > G.bridge.maxRun || !inGrid(X, Y) || !rimAt(idx(X, Y)) || !run.some(floor)) continue;
-      runs.push({ run, axis: dx ? "x" : "y", mid: run[run.length >> 1], k: h(`run${i}${dx}`) % 9973 }); } }
+      while (X >= 1 && Y >= 1 && X <= 30 && Y <= 30 && run.length <= G.bridge.maxRun && E(idx(X, Y)) < G.bridge.low && (gorge[idx(X, Y)] || !T[idx(X, Y)].blocked || deckOverOk(T[idx(X, Y)]))) { run.push(idx(X, Y)); X += dx; Y += dy; } // over the floor, and over a break in it (ground not the region's)
+      if (run.length < G.bridge.minRun || run.length > G.bridge.maxRun || !inGrid(X, Y) || !endAt(idx(X, Y)) || !run.some(floor)) continue;
+      const a = E(i), b = E(idx(X, Y)); if (Math.abs(a - b) > G.bridge.skew) continue; const level = Math.min(G.rim, Math.round((a + b) / 2)); // within a level of both ends
+      if (run.some((q) => E(q) > level - LANDFORM_DECKS.clear)) continue;
+      runs.push({ run, level, axis: dx ? "x" : "y", mid: run[run.length >> 1], k: h(`run${i}${dx}`) % 9973 }); } }
   runs.sort((a, b) => a.run.length - b.run.length || a.k - b.k); // the narrowest crossings first, then by hash
   let bridges = 0, arches = 0;
   for (const r of runs) { if (bridges >= G.bridge.max) break; const mx = r.mid % 32, my = (r.mid - mx) / 32;
     if (decks.some((d) => d.cells.some((i) => Math.hypot(i % 32 - mx, ((i - i % 32) / 32) - my) < G.bridge.spacing)) || r.run.some((i) => used.has(i))) continue;
     const arch = r.run.length <= G.bridge.archMax && (h(`arch${r.mid}`) % 1000) / 1000 < G.bridge.arch, rail = !arch && (h(`rail${r.mid}`) % 1000) / 1000 < G.bridge.rail;
-    const d = landDeck(rx, ry, arch ? "arch" : "catwalk", base + decks.length, G.rim, r.run, { axis: r.axis, ...(rail ? { rail: true } : {}), group: `gorge-bridge${base}-${bridges}` });
+    const d = landDeck(rx, ry, arch ? "arch" : "catwalk", base + decks.length, r.level, r.run, { axis: r.axis, ...(rail ? { rail: true } : {}), group: `gorge-bridge${base}-${bridges}` });
     if (!landDeckFits(map, d, prior.concat(decks))) continue; decks.push(d); for (const i of r.run) used.add(i); bridges++; if (arch) arches++; }
+  // rim walkways: along the rim over ground that falls away under it (a lane's slot, a break where the region's ground ends) and is no
+  // part of the floor, from rim to rim; plank catwalks, railed or open
+  let walks = 0; const walkAt = new Set();
+  for (let i = 0; i < 1024 && walks < G.rimWalk.max; i++) { if (!rimAt(i) || gorge[i] !== 2 || used.has(i)) continue; const x = i % 32, y = (i - x) / 32;
+    for (const [dx, dy] of [[1, 0], [0, 1]]) { if (walks >= G.rimWalk.max) break; const run = []; let X = x + dx, Y = y + dy;
+      while (X >= 1 && Y >= 1 && X <= 30 && Y <= 30 && run.length <= G.rimWalk.maxRun && E(idx(X, Y)) <= G.rim - LANDFORM_DECKS.clear && gorge[idx(X, Y)] !== 1 && !used.has(idx(X, Y))) { run.push(idx(X, Y)); X += dx; Y += dy; }
+      if (!run.length || run.length > G.rimWalk.maxRun || !inGrid(X, Y) || !rimAt(idx(X, Y)) || gorge[idx(X, Y)] !== 2) continue;
+      if (run.some((q) => N4.some(([ex, ey]) => { const qx = q % 32 + ex, qy = (q - q % 32) / 32 + ey; return inGrid(qx, qy) && walkAt.has(idx(qx, qy)); }))) continue; // never side by side with another walkway
+      const rail = (h(`walk-rail${i}${dx}`) % 1000) / 1000 < G.rimWalk.rail, d = landDeck(rx, ry, "catwalk", base + decks.length, G.rim, run, { axis: dx ? "x" : "y", ...(rail ? { rail: true } : {}), group: `gorge-walk${base}-${walks}` });
+      if (!landDeckFits(map, d, prior.concat(decks))) continue; decks.push(d); for (const q of run) { used.add(q); walkAt.add(q); } walks++; } }
   // wall ledges: over the floor at a wall's foot whose top is north, east or west of it, in runs along the wall
   let ledges = 0;
   for (const [dx, dy] of [[0, -1], [1, 0], [-1, 0]]) { const foot = new Uint8Array(1024), along = dx ? [0, 1] : [1, 0];
     for (let i = 0; i < 1024; i++) { if (!floor(i) || used.has(i) || mask[i]) continue; const x = i % 32, y = (i - x) / 32; if (!inGrid(x + dx, y + dy)) continue; const a = idx(x + dx, y + dy); if (gorge[a] === 2 && E(a) >= G.rim - 1 && !T[a].blocked) foot[i] = 1; }
     for (let i = 0; i < 1024 && ledges < G.ledge.max; i++) { if (!foot[i]) continue; const x = i % 32, y = (i - x) / 32, px = x - along[0], py = y - along[1]; if (inGrid(px, py) && foot[idx(px, py)]) continue;
       const run = []; for (let k = 0; k < G.ledge.maxRun; k++) { const X = x + along[0] * k, Y = y + along[1] * k; if (!inGrid(X, Y) || !foot[idx(X, Y)]) break; run.push(idx(X, Y)); }
-      if (run.length < G.ledge.minRun || (h(`ledge${i}`) % 3) === 0) continue; const d = landDeck(rx, ry, "ledge", base + decks.length, G.ledge.level, run); if (!landDeckFits(map, d, prior.concat(decks))) continue; decks.push(d); ledges++; for (const j of run) used.add(j); } }
-  const kept = decks.length ? keepReachedDecks(map, assignLandTiers(decks, prior), { grip: true, walls }).filter((d) => decks.includes(d)) : [];
+      if (run.length < G.ledge.minRun || (G.ledge.every > 1 && (h(`ledge${i}`) % G.ledge.every) === 0)) continue; const plank = (h(`wall-walk${i}`) % 1000) / 1000 < G.ledge.plank, d = landDeck(rx, ry, plank ? "catwalk" : "ledge", base + decks.length, G.ledge.level, run, plank ? { axis: dx ? "y" : "x", group: `gorge-wall${base}-${ledges}` } : {}); if (!landDeckFits(map, d, prior.concat(decks))) continue; /* a plank walkway along the wall (open: off it toward the wall is the Grip's) or a ledge of rock */ decks.push(d); ledges++; for (const j of run) used.add(j); } }
+  let kept = decks.length ? keepReachedDecks(map, assignLandTiers(decks, prior), { grip: true, walls }).filter((d) => decks.includes(d)) : [];
+  if (butteCells.length) { const on = new Set(kept.filter((d) => d.level >= G.rim - 1).flatMap((d) => d.cells)); let back = 0; // a butte no kept bridge reaches goes back to the floor
+    for (const cells of butteCells) { if (cells.some((j) => N4.some(([dx, dy]) => { const X = j % 32 + dx, Y = (j - j % 32) / 32 + dy; return inGrid(X, Y) && on.has(idx(X, Y)); }))) continue;
+      for (const j of cells) { Object.assign(T[j], { elev: 0, kind: butteWas.get(j) }); delete T[j].gorgeWall; delete T[j].gorgeWas; gorge[j] = 1; } buttes--; back++; }
+    if (back) kept = kept.length ? keepReachedDecks(map, assignLandTiers(kept.map((d) => { const q = { ...d }; delete q.tier; return q; }), prior), { grip: true, walls }) : kept; }
   if (kept.length) map.canopyDecks = [...(Array.isArray(map.canopyDecks) ? map.canopyDecks : []), ...kept];
   // the dig points: floor at a wall's foot, open, under no deck, clear of every object
   const under = new Set(kept.flatMap((d) => d.cells)), taken = new Set((map.objects || []).map((o) => idx(Math.round(o.x), Math.round(o.y))));
   const feet = []; for (let i = 0; i < 1024; i++) { if (!floor(i) || under.has(i) || taken.has(i) || mask[i]) continue; const x = i % 32, y = (i - x) / 32; if (x < 3 || y < 3 || x > 28 || y > 28) continue;
     if (N4.some(([dx, dy]) => gorge[idx(x + dx, y + dy)] === 2 && E(idx(x + dx, y + dy)) >= G.rim - 1)) feet.push(i); }
   feet.sort((a, b) => (h(`foot${a}`) % 9973) - (h(`foot${b}`) % 9973));
-  const rec = { floor: 0, rim: 0, bridges: kept.filter((d) => d.group?.startsWith("gorge-bridge") && d.kind === "catwalk").length, arches: kept.filter((d) => d.kind === "arch").length, ledges: kept.filter((d) => d.kind === "ledge").length };
+  const rec = { floor: 0, rim: 0, bridges: kept.filter((d) => d.group?.startsWith("gorge-bridge") && d.kind === "catwalk").length, arches: kept.filter((d) => d.kind === "arch").length, ledges: kept.filter((d) => d.kind === "ledge" || d.group?.startsWith("gorge-wall")).length, walks: kept.filter((d) => d.group?.startsWith("gorge-walk")).length, buttes };
   for (let i = 0; i < 1024; i++) { if (floor(i)) rec.floor++; else if (GORGE_RIMS.has(T[i].kind)) rec.rim++; }
   if (feet.length && (h("dig") % 1000) / 1000 < G.dig.chance && !map.objects.some((o) => o.kind === "digSpot")) { const i = feet[0]; map.objects.push({ id: `dig-spot-${rx}-${ry}`, kind: "digSpot", name: "Disturbed earth", x: i % 32, y: (i - i % 32) / 32, state: "buried", actions: ["dig"], gorge: true }); rec.dig = { x: i % 32, y: (i - i % 32) / 32 }; }
   const far = feet.find((i) => !rec.dig || Math.hypot(i % 32 - rec.dig.x, (i - i % 32) / 32 - rec.dig.y) >= 4);
   if (far != null && (h("delve") % 1000) / 1000 < G.delve.chance) rec.delve = { x: far % 32, y: (far - far % 32) / 32 };
-  if (map.greatCanyon) { for (const k of ["bridges", "arches", "ledges"]) rec[k] += map.greatCanyon[k] || 0; rec.dig ||= map.greatCanyon.dig; rec.delve ||= map.greatCanyon.delve; } // a second canyon in a section (two regions' meet): the decks of both
+  if (map.greatCanyon) { for (const k of ["bridges", "arches", "ledges", "walks"]) rec[k] += map.greatCanyon[k] || 0; rec.dig ||= map.greatCanyon.dig; rec.delve ||= map.greatCanyon.delve; } // a second canyon in a section (two regions' meet): the decks of both
   map.greatCanyon = rec;
 }
 // The Frozen Sea (landscape version 31; the daily world-regions work, Tim 2026-10-29: "beautiful collections of regions... rich and
