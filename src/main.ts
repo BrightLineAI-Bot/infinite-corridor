@@ -216,7 +216,7 @@ function openShop(vendorId = "vendor-vela") {
   for (const o of relicOffers(save, vendorId, shop, RELIC_TRADE_MAKERS)) {
     const row = document.createElement("div"), title = document.createElement("strong"), comparison = document.createElement("div");
     row.className = "item shop-offer"; comparison.className = "item-comparison";
-    title.textContent = `${o.item.name} · relic · ${o.sold ? "sold" : priceText(o.price)}`;
+    title.textContent = `${o.item.name} · relic${o.strong ? " · stronger than yours" : ""} · power ${o.item.power} · ${o.sold ? "sold" : priceText(o.price)}`;
     compareChips(comparison, compareItemStats(o.item, save.equipment[o.item.slot]));
     const buyRelic = uiButton("Buy", () => { const r = buyFromVendor(save, vendorId, relicOfferId(o.id)); game.message = r.message; persist(); openShop(vendorId); });
     if (o.sold || !o.afford) buyRelic.disabled = true;

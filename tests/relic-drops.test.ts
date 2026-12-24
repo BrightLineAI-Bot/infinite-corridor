@@ -69,8 +69,8 @@ test('the Wayfarer\'s own weapon and its rank never enter the roll', () => {
   const a = base('SAME'), b = base('SAME');
   b.equipment.primary = normalizeItemUpgrade({ id: 'primary-moonbeam', name: 'Moon Phase', slot: 'primary', property: 'lunar', tier: 'relic', power: 60, upgradeRank: 31, affixes: [] });
   b.weaponLevel = 12; b.inventory = [normalizeItemUpgrade({ id: 'primary-greatbow', name: 'Greatbow', slot: 'primary', property: 'heft', tier: 'relic', power: 40, upgradeRank: 15, affixes: [] })];
-  // (2026-12-24, relic-trade.ts RELIC_POWER) the piece's base power now starts at her best piece in the slot; which kills drop,
-  // which relic, its tier, ranks and affixes still come from the foe alone
+  // (2026-12-24, relic-trade.ts RELIC_POWER) a strong copy now and then is measured against the piece she has equipped; which kills
+  // drop, which relic, its tier, ranks and affixes still come from the foe alone
   const shape = (xs: any[]) => xs.map((d) => ({ ...d, item: { ...d.item, power: d.item.power - d.item.basePower, basePower: 0 } }));
   assert.deepEqual(shape(drops(a, 'boss', 120, 10, 3000)), shape(drops(b, 'boss', 120, 10, 3000)));
 });
@@ -95,7 +95,7 @@ test('a dropped piece is the found item: same profile, scaling and upgrade path;
     if (it.slot === 'primary') assert.equal(primaryProfile(it), primaryProfile(found)); else assert.equal(rangedWeapon(it), rangedWeapon(found));
     assert.equal(isMoonbeam(it), isMoonbeam(found));
     assert.ok(ITEM_TIERS.indexOf(it.tier) >= ITEM_TIERS.indexOf(found.tier));
-    assert.equal(it.basePower, found.basePower);
+    assert.ok(it.basePower >= s.level && it.basePower <= s.level + 2 || it.power > (s.equipment?.[it.slot]?.power || 0), 'its base at an ordinary weapon drop\'s power, or a strong one (relic-trade.ts RELIC_POWER, 2026-12-24; was the found piece\'s own base)');
     assert.deepEqual(normalizeItemUpgrade(it), it, 'already normal: a reload keeps its ranks');
     if (isMoonbeam(it) || it.upgradeRank < 20) { const up = upgradedItem(it, s); assert.equal(up.upgradeRank, it.upgradeRank + 1); } // +20 is every other piece's limit
   }
@@ -133,7 +133,7 @@ test('deterministic: the same journey and kill roll the same; the drop counter a
 
 test('through defeatEnemy: a found relic drops from bosses, and every other roll of the kill is as before', () => {
   const run = (unlock: string[]) => {
-    const s = base('DEFEAT', unlock), g: any = new Game(s, 0); s.inventory = []; s.keepDuplicateGear = true; g.questNotices = []; s.relicTrade.v = 99; // copies alone: a later relic-trade version rolls no new relics (relic-trade.test.ts covers those kills)
+    const s = base('DEFEAT', unlock), g: any = new Game(s, 0); s.inventory = []; s.keepDuplicateGear = true; g.questNotices = [];
     const proto = g.enemies[0] || { kind: 'rootBrute', x: 1, y: 1 }, counters: number[] = [];
     for (let i = 0; i < 300; i++) {
       const e = Object.assign(structuredClone({ ...proto, id: `defeat-boss-${i}` }), { boss: true, threatRing: 120, hp: 0, dead: true, rewarded: false });

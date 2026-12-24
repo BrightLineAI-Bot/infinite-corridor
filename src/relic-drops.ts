@@ -16,6 +16,7 @@
 // Save: save.relicDrops = { v, dropped } (additive at schema 14; ensureRelicDrops from freshSave and migrateSave). `dropped`
 // numbers the dropped pieces' ids; a later version is kept as it is and drops nothing here.
 import { rng } from './random.ts';
+import { ordinaryRelicItem, strongRelicItem, strongChance } from './relic-trade.ts'; // (2026-12-24) RELIC_POWER: ordinary drop power, now and then a strong one
 import { normalizeSockets } from './glyphs.ts';
 import { AFFIX_POOLS, ITEM_TIERS, LATE_UPGRADE, REFINEMENT, describeAffixes, isMoonbeam, itemCap, normalizeItemUpgrade, rankPower, rollAffixValue } from './items.ts';
 
@@ -37,7 +38,8 @@ export const RELIC_DROPS = f({
   version: 1,
   stream: 'relic-drop:v1',
   // 2026-12-24 (relic trade; Tim: "increase the chance of getting those weapons from elite monsters and bosses"): raised from
-  // elite .02, rift .015, boss .04, world beast .12. New relics (ones not owned yet) drop on their own roll: relic-trade.ts RELIC_FINDS.
+  // elite .02, rift .015, boss .04, world beast .12. Only relics already found in the world ever drop (Tim, 2026-12-24: "you have
+  // to find the relic in the world first, before anything else can drop it").
   chance: f({ ordinary: 0, elite: .03, rift: .025, boss: .08, worldBeast: .2 }),
   deepChance: f({ perFloor: .0005, most: .02 }),
   threat: f({ ringPerPoint: 10, floorPerPoint: 4, most: 30 }),
@@ -119,8 +121,12 @@ export function rollRelicDrop(save, kill, makers) {
   const pool = relicDropPool(save, makers); if (!pool.length) return null;
   const r = rng(`${save.seed}:${RELIC_DROPS.stream}:${kill.key}`); if (!(r() < chance)) return null;
   const field = pool[Math.floor(r() * pool.length)], points = relicThreatPoints(kill.ring, floor), n = rec.dropped + 1;
-  const item = shapeRelicDrop(makers[field](save), cls, points, r, n); rec.dropped = n;
-  return { item, field, cls, points };
+  let item = shapeRelicDrop(makers[field](save), cls, points, r, n); rec.dropped = n;
+  // (2026-12-24, relic-trade.ts RELIC_POWER) its base at the power of any weapon dropped here, ranks kept; now and then stronger than
+  // the piece she has equipped in its slot. Its own stream, so every roll above is as before.
+  const pw = rng(`${save.seed}:${RELIC_DROPS.stream}:power:${kill.key}`); item = ordinaryRelicItem(save, item, pw(), kill.deep);
+  const strong = pw() < strongChance(cls); if (strong) item = strongRelicItem(save, item, pw());
+  return { item, field, cls, points, strong };
 }
 // The banner's line: "Moon Phase +14 · relic · +5 attack, + 12% reach".
 export function relicDropDetail(item, stored = true) {

@@ -1,7 +1,7 @@
 // Relic trade (Tim, 2026-12-24: "traders that you meet up on the top of the trees or in dungeons will sell those relic weapons, like
 // Moon Phase, the Atlas Stone... we should probably increase the chance of getting those weapons from elite monsters and bosses...
 // I really haven't gotten anything new, and I've been playing for a while"). Pure data and rules over the save; game.ts wires the
-// shops (vendorShop, buyFromVendor) and relic-drops-run.ts the kills (relicFindOnKill); main.ts draws the rows.
+// shops (vendorShop, buyFromVendor), relic-drops-run.ts and sky-hammer.ts the power rule; main.ts draws the rows.
 //
 // THE RELICS: every relic weapon and tool the world lays once (or once a tier) with an item of its own (RELIC_TRADE.relics: the
 // fourteen relic drops of relic-drops.ts RELIC_DROP_FIELDS and the four pieces of the paired finds: the Trephining Blade, the
@@ -11,32 +11,26 @@
 //
 // THE STOCK (RELIC_TRADE.stock; Tim, 2026-12-24: "the trader only sells relics you've already found"): a relic broker (a dungeon's
 // merchant, arenas.ts and deep-dungeons.ts, and the Bowerkin trader on a great tree's canopy deck, canopy-life.ts) offers `count`
-// relics the journey has found, under their names, at today's useful power (RELIC_POWER): an upgrade, never a discovery. The
+// relics the journey has found, under their names, at their find's power, now and then a strong one at a premium (RELIC_POWER). The
 // window is the shops' own rotation (game.ts vendorRotation: every four newly charted sections), the order a hash of the seed, the
 // trader and the window; the picks are stored on the trader's shop record (save.shops[id].relics = { v, rotation, ids, sold }), so
 // a reload shows the same stock. Each is sold once a window (`sold`); save.relicTrade.bought counts the purchases.
 //
-// NEW RELICS FROM KILLS (RELIC_FINDS): an elite, rift foe, boss or world beast felled while relics remain unowned may drop one of
-// them (its own seeded stream per kill, never the drop counter): the piece shaped as a relic drop (relic-drops.ts
-// shapeRelicDrop: a better tier, affixes and ranks from the foe's threat), its flag set: found. A pity counter
-// (save.relicTrade.since: eligible kills since the last new relic, from any source) makes the `pity`-th certain.
+// NO NEW RELIC FROM A KILL OR A TRADER (Tim, 2026-12-24: "you have to find the relic in the world first, before anything else can
+// drop it, or you can build it"): a relic never found is never dropped (relic-drops.ts relicDropPool: found ones only), never sold
+// (pickRelicStock: found ones only) and never forged (each forge recipe opens with its find). Finding it in the world is the one way:
+// the Relic Hunter and its leads go for never-found finds first (relic-hunter.ts RELIC_PREFER).
 //
-// Save: save.relicTrade = { v: 1, since, found, owned, bought } (additive at schema 14; ensureRelicTrade from freshSave and
-// migrateSave; unknown fields kept; a later version is kept as it is and neither sells nor drops here).
+// Save: save.relicTrade = { v: 1, bought } (additive at schema 14; ensureRelicTrade from freshSave and migrateSave; unknown fields
+// kept; a later version is kept as it is and sells nothing here).
 import { hashSeed, rng } from './random.ts';
 
 const f = Object.freeze;
 const plain = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const whole = (v, most = 1e9) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.min(most, Math.floor(n)) : 0; };
 
-// All the numbers. The reasoning (measured on Tim's own journey, level 35, Fractured, 54 h: 4.3 elites, 0.13 bosses and 0.11 world
-// beasts a section; 3 of the 18 relics owned, and the relic drops of release 1342 copy only relics already found, so a kill has
-// never once given him a new one):
-// - finds.chance: a boss about one in five ("every few boss kills"), a world beast about one in three, an elite one in 67 and a
-//   rift foe one in 25; `pity` eligible kills without a new relic make the next certain, so an elite-only stretch gives one about
-//   every 47 elite kills on average ("a few dozen") and never more than 80. On Tim's journey that is about one new relic every 7
-//   sections (15 minutes) until the 18 are owned; then nothing drops here.
-// - price: a relic costs about ten forges of a found copy (the Moon Phase forge is 12 cinder iron and 10 lumen dust), rising a
+// All the numbers. The reasoning (measured on Tim's own journey, level 35, Fractured, 54 h):
+// - price: an upgrade copy of a relic found costs about ten forges of a found copy (the Moon Phase forge is 12 cinder iron and 10 lumen dust), rising a
 //   little with the Wayfarer's level. Dungeon brokers take marks (the delvers' currency) and lumen dust; the Bowerkin take no marks
 //   ("we have no use for marks up here") and barter in cinder iron and lumen dust. At level 35: 1,475 marks and 30 lumen dust, or
 //   165 cinder iron and 30 lumen dust.
@@ -89,13 +83,6 @@ export const RELIC_TRADE = f({
   }),
   banner: 'RELIC SOLD',
 });
-export const RELIC_FINDS = f({
-  version: 1,
-  stream: 'relic-find:v1',
-  chance: f({ ordinary: 0, elite: .015, rift: .04, boss: .2, worldBeast: .35 }),
-  pity: 80,
-  banner: 'NEW RELIC',
-});
 export const RELIC_IDS = f(RELIC_TRADE.relics.map((r) => r.id));
 const ENTRY = new Map(RELIC_TRADE.relics.map((r) => [r.id, r]));
 export const relicEntry = (id) => ENTRY.get(id) || null;
@@ -105,26 +92,19 @@ export function ensureRelicTrade(save) {
   if (!save || typeof save !== 'object') return null;
   const raw = plain(save.relicTrade) ? save.relicTrade : {};
   if (Number.isInteger(raw.v) && raw.v > RELIC_TRADE.version) { save.relicTrade = raw; return raw; }
-  save.relicTrade = { ...raw, v: RELIC_TRADE.version, since: whole(raw.since), found: whole(raw.found), owned: whole(raw.owned, RELIC_IDS.length), bought: whole(raw.bought) };
+  save.relicTrade = { ...raw, v: RELIC_TRADE.version, bought: whole(raw.bought) };
   return save.relicTrade;
 }
 const live = (save) => { const t = save?.relicTrade; return plain(t) && t.v === RELIC_TRADE.version ? t : null; };
 
 // ---------------------------------------------------------------- owning
 // Owned = found: the flag its own find sets (a piece merely held, such as the Moon Phase gift, is not: the gift leaves its shrine to
-// find and its forge closed, items.ts MOONBEAM_GIFT, so a trader may still sell it and a kill still find it). `makers`: { [id]:
+// find and its forge closed, items.ts MOONBEAM_GIFT: it is still found at its shrine). `makers`: { [id]:
 // (save) => found item } (relic-drops-run.ts RELIC_TRADE_MAKERS); a relic with no maker is never sold or dropped.
 export const relicFlagSet = (save, id) => { const e = ENTRY.get(id); return !!e && save?.[e.field]?.[e.flag] === true; };
 export const relicOwned = (save, id, makers) => relicFlagSet(save, id) || typeof makers?.[id] !== 'function';
 export const unownedRelics = (save, makers) => RELIC_IDS.filter((id) => !relicOwned(save, id, makers));
 export const ownedRelicCount = (save, makers) => RELIC_IDS.length - unownedRelics(save, makers).length;
-// Marks the relic found, as its own find does: the flag that opens its forge recipe and its relic drops.
-export function markRelicFound(save, id) {
-  const e = ENTRY.get(id); if (!e) return false;
-  if (!plain(save[e.field])) save[e.field] = {};
-  save[e.field][e.flag] = true; return true;
-}
-
 // ---------------------------------------------------------------- the traders and their stock
 export function relicTrader(vendorId) {
   const id = String(vendorId || ''); for (const t of RELIC_TRADE.traders) if (id.startsWith(t.prefix)) return t;
@@ -146,7 +126,7 @@ const have = (save, k) => k === 'marks' ? Math.max(0, Number(save.currency) || 0
 export const canPay = (save, price) => Object.entries(price || {}).every(([k, n]) => have(save, k) >= n);
 function pay(save, price) { save.materials ||= {}; for (const [k, n] of Object.entries(price)) { if (k === 'marks') save.currency = have(save, k) - n; else save.materials[k] = have(save, k) - n; } }
 // The window's picks (Tim, 2026-12-24: "the trader only sells relics you've already found"): `count` found relics in the trader's
-// hashed order, sold under their names as an upgrade at today's useful power (RELIC_POWER). A relic never found is never sold:
+// hashed order, sold under their names (RELIC_POWER: their find's power, now and then a strong one). A relic never found is never sold:
 // finding it stays the work of exploring, the drops and the pity counter. Pure.
 export function pickRelicStock(save, vendorId, rotation, makers) {
   const C = RELIC_TRADE.stock.count, h = hashSeed(`${save?.seed}:${RELIC_TRADE.stream}:${vendorId}:${rotation}`), n = C[0] + (h % (C[1] - C[0] + 1));
@@ -163,12 +143,16 @@ export function relicStock(save, vendorId, shop, rotation, makers) {
   return shop.relics;
 }
 // The piece a trader sells: the found piece at today's useful power.
-const tradedItem = (save, id, makers) => { const base = usefulRelicItem(save, makers[id](save)); return { ...base, id: `${String(base.id).replace(/-t\d+$/, '')}-traded-${(Number(save.relicTrade?.bought) || 0) + 1}` }; };
+// The piece a trader sells (RELIC_POWER): the found piece at its find's power, or now and then (seeded by the trader, the window
+// and the relic) a strong one, above her equipped piece in its slot, at the premium price.
+function tradeRoll(save, vendorId, shop, id) { const r = rng(`${save?.seed}:${RELIC_TRADE.stream}:power:${vendorId}:${shop?.relics?.rotation}:${id}`); return { strong: r() < strongChance('trade'), u: r() }; }
+const tradedItem = (save, vendorId, shop, id, makers) => { const base = makers[id](save), roll = tradeRoll(save, vendorId, shop, id), item = roll.strong ? strongRelicItem(save, base, roll.u) : base; return { ...item, id: `${String(base.id).replace(/-t\d+$/, '')}-traded-${(Number(save.relicTrade?.bought) || 0) + 1}` }; };
+const premium = (price) => Object.fromEntries(Object.entries(price || {}).map(([k, n]) => [k, Math.ceil(Number(n) * RELIC_POWER.strong.premium)]));
+export function relicOfferPrice(save, vendorId, shop, id) { const p = relicPrice(save, vendorId); return tradeRoll(save, vendorId, shop, id).strong ? premium(p) : p; }
 // The rows a shop shows: { id, item, price, sold, afford }.
 export function relicOffers(save, vendorId, shop, makers) {
   const st = shop?.relics; if (!plain(st) || !Array.isArray(st.ids)) return [];
-  const price = relicPrice(save, vendorId);
-  return st.ids.filter((id) => typeof makers?.[id] === 'function' && relicFlagSet(save, id)).map((id) => ({ id, item: tradedItem(save, id, makers), price, sold: !!st.sold?.includes(id), afford: canPay(save, price) }));
+  return st.ids.filter((id) => typeof makers?.[id] === 'function' && relicFlagSet(save, id)).map((id) => { const price = relicOfferPrice(save, vendorId, shop, id); return { id, item: tradedItem(save, vendorId, shop, id, makers), price, strong: tradeRoll(save, vendorId, shop, id).strong, sold: !!st.sold?.includes(id), afford: canPay(save, price) }; });
 }
 export const relicOfferId = (id) => `relic:${id}`;
 // Buying `offer` ("relic:<id>") from the trader: once a window per trader. `store(item)` puts it in the pack (game.ts
@@ -177,39 +161,51 @@ export function buyRelic(save, vendorId, offer, shop, makers, store) {
   const id = String(offer || '').replace(/^relic:/, ''), t = live(save), st = shop?.relics;
   if (!t || !relicTrader(vendorId) || !plain(st) || !st.ids?.includes(id) || !relicFlagSet(save, id) || typeof makers?.[id] !== 'function') return { ok: false, message: 'Out of stock.' };
   if (st.sold?.includes(id)) return { ok: false, message: 'Sold: the trader has no other.' };
-  const price = relicPrice(save, vendorId);
+  const price = relicOfferPrice(save, vendorId, shop, id);
   if (!canPay(save, price)) return { ok: false, message: `Not enough: it costs ${priceText(price)}.` };
-  const item = tradedItem(save, id, makers);
+  const item = tradedItem(save, vendorId, shop, id, makers);
   pay(save, price); (st.sold ||= []).push(id); t.bought += 1;
   const kept = typeof store === 'function' ? store(item) : null;
   if (typeof store !== 'function') (save.inventory ||= []).push(item);
   return { ok: true, item, kept, message: `${item.name} (power ${item.power}) is yours for ${priceText(price)}. It is in your pack.` };
 }
 
-// ---------------------------------------------------------------- useful power
-// RELIC_POWER (Tim, 2026-12-24: "Infinite tier 14 is seriously not that great... my weapons that I've upgraded normally are power
-// level 54... there's no way I'm going to be able to upgrade a tier 14 relic weapon to power 54"). A relic taken from a tiered find,
-// dropped by a kill or bought from a trader comes at a power that is useful now: the higher of the Wayfarer's level (`floor`
-// 'level': every find's own base) and the best piece she holds in that slot (`best`: worn, in the pack, a preset's gear, the
-// sling), plus the relic's own margin over her level (its module's `above`: Sky Crash +3, Moon Phase +2 and so on). Its base power
-// is set there at upgrade rank 0; its tier, affixes and upgrade path are its own. Pieces she already holds are never changed.
-export const RELIC_POWER = f({ version: 1, floor: 'level', best: f(['equipment', 'inventory', 'presetGear', 'sling']), margin: 'above-level' });
-export function bestSlotPower(save, slot) {
-  let best = 0; const stack = RELIC_POWER.best.map((k) => save?.[k]);
-  for (let n = 0; stack.length && n < 8192; n++) {
-    const o = stack.pop(); if (!o || typeof o !== 'object') continue;
-    if (!Array.isArray(o) && o.slot === slot && Number.isFinite(Number(o.power)) && typeof o.name === 'string') best = Math.max(best, Math.floor(Number(o.power)));
-    for (const v of Array.isArray(o) ? o : Object.values(o)) if (v && typeof v === 'object') stack.push(v);
-  }
-  return best;
+// ---------------------------------------------------------------- relic power
+// RELIC_POWER (Tim, 2026-12-24: "they can drop at the usual power of the other weapons... normal drops should just be useful...
+// around that same power level as other weapon drops. But there should be a chance for them to be higher power as well, higher
+// than your current best weapon"; then: "if it's a weapon, it'll look at your weapon; if it's a tool, it'll look at your tool").
+// - ordinary: a relic copy from a kill comes at the power the game gives any weapon a foe drops there (game.ts obtainDrop and items.ts
+//   generateItem: her level, the Deep's loot bonus, and 0 to 2 more), with the drop's own tier, affixes and ranks (relic-drops.ts
+//   shapeRelicDrop); a tier find and a trader's copy at their own find's power (her level and the relic's margin, 2 or 3).
+// - strong: now and then (`chance` by source) it comes in stronger than the piece she has EQUIPPED in its slot (a weapon against
+//   her weapon, a tool against her tool): that power plus `margin` (3 to 6, from the roll), its ranks kept on top of a raised base.
+//   Elites one in ten (Tim's "rare chance": on his journey about one strong copy in every 45 sections he plays, of about 16 copies a 100), Gate and rift foes a little more,
+//   bosses one in five and world beasts three in ten (the harder the fight, the likelier the prize), a tier find about one in seven.
+//   A trader shows one now and then (`trade`), at `premium` times the price.
+export const RELIC_POWER = f({
+  version: 2,
+  ordinary: f({ spread: 3 }), // generateItem's own: level + floor(r × 3)
+  strong: f({ chance: f({ elite: .1, rift: .12, boss: .2, worldBeast: .3, find: .15, trade: .25 }), margin: f([3, 6]), premium: 2.5 }),
+});
+export const equippedPower = (save, slot) => Math.max(0, Math.floor(Number(save?.equipment?.[slot]?.power) || 0));
+// The power an ordinary weapon drop would have here: `u` a roll in [0, 1), `deep` the Deep's loot bonus (game.ts obtainDrop).
+export function ordinaryRelicPower(save, u, deep = 0) {
+  const level = Math.max(1, Math.floor(Number(save?.level) || 1)) + Math.max(0, Math.floor(Number(deep) || 0));
+  return Math.max(1, level + Math.floor(Math.max(0, Math.min(.999999, Number(u) || 0)) * RELIC_POWER.ordinary.spread));
 }
-export function usefulRelicItem(save, item) {
+export const strongChance = (source) => RELIC_POWER.strong.chance[source] || 0;
+// The piece made stronger than her equipped piece in its slot: equipped + margin (`u` picks the margin), its ranks kept on top.
+export function strongRelicItem(save, item, u) {
   if (!item || typeof item !== 'object') return item;
-  const level = Math.max(1, Math.floor(Number(save?.level) || 1)), base = Math.max(1, Math.floor(Number(item.basePower ?? item.power) || 1));
-  const margin = Math.max(0, base - level), target = Math.max(level, bestSlotPower(save, item.slot)) + margin;
-  if (target <= base) return item;
-  const rank = Math.max(0, Math.floor(Number(item.upgradeRank) || 0)), extra = Math.max(0, Math.floor(Number(item.power) || base) - base);
-  return { ...item, basePower: target, power: target + (rank ? extra : 0) };
+  const [lo, hi] = RELIC_POWER.strong.margin, margin = lo + Math.floor(Math.max(0, Math.min(.999999, Number(u) || 0)) * (hi - lo + 1));
+  const power = Math.max(1, Math.floor(Number(item.power) || 1)), base = Math.max(1, Math.floor(Number(item.basePower ?? power) || 1)), ranks = Math.max(0, power - base);
+  const target = Math.max(power, equippedPower(save, item.slot) + margin);
+  return target > power ? { ...item, basePower: Math.max(1, target - ranks), power: target } : item;
+}
+// A piece at the ordinary power of a drop (`u` the roll), its ranks kept.
+export function ordinaryRelicItem(save, item, u, deep = 0) {
+  const ord = ordinaryRelicPower(save, u, deep), power = Math.max(1, Math.floor(Number(item.power) || 1)), base = Math.max(1, Math.floor(Number(item.basePower ?? power) || 1));
+  return { ...item, basePower: ord, power: ord + Math.max(0, power - base) };
 }
 
 // ---------------------------------------------------------------- the relic hunter's fields
@@ -240,18 +236,4 @@ export function buyCanopyGood(save, shop, id, quantity = 1) {
   if (g.kind === 'consumable') { save.consumables ||= {}; save.consumables[id] = (Number(save.consumables[id]) || 0) + qty * g.give; }
   else save.materials[id] = (Number(save.materials[id]) || 0) + qty * g.give;
   return { ok: true, quantity: qty, message: `Bartered ${qty * g.cinderIron} cinder iron for ${qty > 1 ? `${qty} × ` : ''}${g.name}.` };
-}
-
-// ---------------------------------------------------------------- new relics from kills
-export const relicFindChance = (cls) => RELIC_FINDS.chance[cls] || 0;
-// One rewarded kill of class `cls` (relic-drops.ts relicDropClass), `key` unique to the kill. Updates the pity counter; returns
-// null or { id } (the relic to drop, not yet marked: the caller shapes and stores it, then calls markRelicFound).
-export function rollRelicFind(save, kill, makers) {
-  const t = live(save), cls = kill?.cls, chance = relicFindChance(cls); if (!t || !(chance > 0)) return null;
-  const pool = unownedRelics(save, makers); if (!pool.length) return null;
-  const owned = RELIC_IDS.length - pool.length; if (owned > t.owned) { t.owned = owned; t.since = 0; } // a new relic since the last kill (bought, found): the stretch starts again
-  const r = rng(`${save.seed}:${RELIC_FINDS.stream}:${kill.key}`), roll = r(), pick = pool[Math.floor(r() * pool.length)];
-  if (!(roll < chance) && t.since + 1 < RELIC_FINDS.pity) { t.since += 1; return null; }
-  t.since = 0; t.found += 1; t.owned = owned + 1;
-  return { id: pick, pity: !(roll < chance) };
 }

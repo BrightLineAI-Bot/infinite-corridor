@@ -49,8 +49,8 @@
 // Bounds: spears, afterimages, novas and flashes are fixed pools made once per Game and reused; runtime only (a reload, a new
 // area or a death clears them; the slam's wind-up is dropped too, as a whip's lingering lash is). No per-frame allocation.
 import { homePass, registerFindObject, annexHome } from "./relic-hunter.ts"; // re-homing's pass-on (2026-12-21)
-import { hashSeed } from "./random.ts";
-import { usefulRelicItem } from "./relic-trade.ts"; // (2026-12-24) RELIC_POWER: a find at a power useful now
+import { hashSeed, rng } from "./random.ts";
+import { strongRelicItem, strongChance } from "./relic-trade.ts"; // (2026-12-24) RELIC_POWER: now and then a find stronger than her equipped piece
 import { FIND_PLACE, reachableFindTile, settleFindSpot } from "./landscape.ts"; // where a find may stand (reachable ground)
 
 export const SKY_HAMMER = Object.freeze({
@@ -253,7 +253,7 @@ export function openTierFind(save, field, F, o, make, store, said) {
   const rec = save?.[field], t = Number(o?.tier), f = plain(rec) && Array.isArray(rec.finds) ? findAt(rec, t) : null;
   if (o?.kind !== F.kind || !f || f.rx === undefined) return { ok: false, first: false, message: "Nothing here to take." };
   if (f.state === "opened") { Object.assign(o, { state: "opened", actions: [], name: F.opened }); return { ok: true, first: false, message: "Nothing is left here now." }; }
-  const item = usefulRelicItem(save, make(save, t)); // (2026-12-24) RELIC_POWER: at least her best piece in the slot, plus its margin
+  let item = make(save, t); { const r = rng(`${save.seed}:${F.key}:strong:${t}`); if (r() < strongChance("find")) item = strongRelicItem(save, item, r()); } // (2026-12-24) RELIC_POWER: its own power, now and then above her equipped piece in its slot
   if (typeof store === "function" && store(item) === false) return { ok: false, first: false, message: "Your pack is full: make room first." };
   Object.assign(o, { state: "opened", actions: [], name: F.opened }); f.state = "opened"; rec.unlocked = true; // found: it joins the drops (items.ts FOUND_LOOT)
   return { ok: true, first: true, item, message: said(t) };

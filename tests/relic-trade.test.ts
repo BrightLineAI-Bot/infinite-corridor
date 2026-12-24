@@ -1,5 +1,5 @@
-// Relic trade (Tim, 2026-12-24): relic brokers in dungeons and the Bowerkin trader on the canopy sell relics not owned yet; elites,
-// bosses and world beasts drop new relics on their own roll, with a pity counter.
+// Relic trade (Tim, 2026-12-24): relic brokers in dungeons and the Bowerkin trader on the canopy sell relics already found; elites,
+// bosses and world beasts drop copies of found relics more often; a relic never found never drops or sells.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { freshSave, migrateSave } from '../src/types.ts';
@@ -9,8 +9,8 @@ import { populateDungeonMerchant } from '../src/arenas.ts';
 import { generateItem } from '../src/items.ts';
 import { giftMoonPhase } from '../src/moonbeam-find.ts';
 import { RELIC_DROPS, RELIC_DROP_FIELDS, rollRelicDrop } from '../src/relic-drops.ts';
-import { RELIC_DROP_MAKERS, RELIC_TRADE_MAKERS, relicFindOnKill } from '../src/relic-drops-run.ts';
-import { RELIC_TRADE, RELIC_FINDS, RELIC_IDS, ensureRelicTrade, relicOwned, unownedRelics, relicPrice, relicOffers, relicOfferId, rollRelicFind, isCanopyTrader, relicFlagSet } from '../src/relic-trade.ts';
+import { RELIC_DROP_MAKERS, RELIC_TRADE_MAKERS } from '../src/relic-drops-run.ts';
+import { RELIC_TRADE, RELIC_IDS, ensureRelicTrade, relicOwned, unownedRelics, relicPrice, relicOffers, relicOfferId, isCanopyTrader, relicFlagSet } from '../src/relic-trade.ts';
 
 const DUNGEON = 'dungeon-merchant:test-level-1', CANOPY = 'canopy-folk-12--7-0';
 const journey = (seed = 'RELIC-TRADE', found: string[] = []) => {
@@ -106,93 +106,50 @@ test('dungeon traders: the existing brokers stock relics; their generation and r
 });
 
 // Kills as Tim meets them (measured on his journey: 4.3 elites, 0.13 bosses and 0.11 world beasts a section).
-function sectionKills(s: any, sections: number, tag: string, find = true) {
-  let fresh = 0, copies = 0, newCopies = 0, k = 0; const gaps: number[] = []; let since = 0;
-  const kill = (cls: string) => {
-    const key = `area:${tag}:${k}:${k}`; k++; since++;
-    const owned = new Set(RELIC_IDS.filter((id) => relicOwned(s, id, RELIC_TRADE_MAKERS)));
-    const hit = find ? rollRelicFind(s, { cls, key }, RELIC_TRADE_MAKERS) : null;
-    if (hit) { const e = RELIC_TRADE.relics.find((r) => r.id === hit.id)!; s[e.field][e.flag] = true; fresh++; gaps.push(since); since = 0; return; }
-    const d = rollRelicDrop(s, { cls, ring: 100, floor: 0, key }, RELIC_DROP_MAKERS); if (d) { copies++; if (!owned.has(d.field)) newCopies++; }
-  };
+function sectionKills(s: any, sections: number, tag: string) {
+  let copies = 0, k = 0; const fields = new Set<string>();
+  const kill = (cls: string) => { const key = `area:${tag}:${k}:${k}`; k++; const d = rollRelicDrop(s, { cls, ring: 100, floor: 0, key }, RELIC_DROP_MAKERS); if (d) { copies++; fields.add(d.field); } };
   for (let i = 0; i < sections; i++) { for (let e = 0; e < (i % 10 < 3 ? 5 : 4); e++) kill('elite'); if (i % 8 === 0) kill('boss'); if (i % 9 === 0) kill('worldBeast'); }
-  return { fresh, copies, newCopies, gaps };
+  return { copies, fields };
 }
 
-test('measured odds, before and after: before, a kill never gave a relic not yet found; now one about every few bosses or few dozen elites', () => {
-  // before (release 1399's rules: copies of found relics only): no new relic, ever
-  const before = journey('TIM-BEFORE', TIM); before.relicTrade.v = 99; // no new-relic roll
-  const b = sectionKills(before, 300, 'b', false); assert.equal(b.fresh, 0); assert.equal(b.newCopies, 0, 'a copy is always of a relic already found'); assert.ok(b.copies > 0);
-  // after: elites alone
-  const el = journey('TIM-ELITES', TIM); let got = 0, k = 0, gaps: number[] = [], since = 0;
-  for (; k < 6000 && unownedRelics(el, RELIC_TRADE_MAKERS).length > 1; k++) { since++; const h = rollRelicFind(el, { cls: 'elite', key: `e${k}` }, RELIC_TRADE_MAKERS); if (h) { got++; gaps.push(since); since = 0; const e = RELIC_TRADE.relics.find((r) => r.id === h.id)!; el[e.field][e.flag] = true; } }
-  const mean = gaps.reduce((a, q) => a + q, 0) / gaps.length;
-  assert.ok(mean > 30 && mean < 60, `one new relic about every ${mean.toFixed(1)} elite kills (a few dozen)`); assert.ok(Math.max(...gaps) <= RELIC_FINDS.pity);
-  // bosses alone: about one in five
-  const bo = journey('TIM-BOSSES', TIM); let n = 0, hits = 0;
-  for (; n < 4000; n++) { const h = rollRelicFind(bo, { cls: 'boss', key: `b${n}` }, RELIC_TRADE_MAKERS); if (h) hits++; }
-  assert.ok(hits / n > .17 && hits / n < .24, `bosses: ${(hits / n).toFixed(3)} a kill`);
-  // Tim's mix: a new relic every handful of sections until he owns all 18
-  const tim = journey('TIM-AFTER', TIM), a = sectionKills(tim, 60, 'a');
-  assert.ok(a.fresh >= 5 && a.fresh <= 15, `60 sections: ${a.fresh} new relics`);
-  const end = sectionKills(tim, 400, 'z'); assert.equal(unownedRelics(tim, RELIC_TRADE_MAKERS).length, 0, 'all owned in the end'); assert.ok(end.copies > 0, 'copies keep dropping');
-  assert.equal(rollRelicFind(tim, { cls: 'worldBeast', key: 'done' }, RELIC_TRADE_MAKERS), null, 'nothing new left to find');
-  // the copy drops were raised (release 1399: elite .02, rift .015, boss .04, world beast .12)
-  assert.ok(RELIC_DROPS.chance.elite > .02 && RELIC_DROPS.chance.boss > .04 && RELIC_DROPS.chance.worldBeast > .12 && RELIC_DROPS.chance.rift > .015);
-  assert.equal(RELIC_FINDS.chance.ordinary, 0); assert.equal(rollRelicFind(journey('ORD'), { cls: 'ordinary', key: 'x' }, RELIC_TRADE_MAKERS), null);
+test('relic drops: copies of relics already found only, at the raised chances; a relic never found never drops', () => {
+  const s = journey('TIM-DROPS', TIM), r = sectionKills(s, 300, 'a');
+  assert.ok(r.copies > 20, `${r.copies} copies in 300 sections`); assert.deepEqual([...r.fields].sort(), [...TIM].sort(), 'only the relics found');
+  assert.ok(RELIC_DROPS.chance.elite > .02 && RELIC_DROPS.chance.boss > .04 && RELIC_DROPS.chance.worldBeast > .12 && RELIC_DROPS.chance.rift > .015, 'raised from release 1399 (elite .02, rift .015, boss .04, world beast .12)');
+  const none = journey('NOTHING-FOUND', []); assert.equal(sectionKills(none, 300, 'b').copies, 0, 'nothing found: nothing drops');
 });
 
-test('the pity counter: the pity-th eligible kill without a new relic finds one; any new relic starts the stretch again', () => {
-  let most = 0;
-  for (let j = 0; j < 40; j++) { const s = journey(`PITY-${j}`, TIM); let k = 1; while (!rollRelicFind(s, { cls: 'elite', key: `p${k}` }, RELIC_TRADE_MAKERS)) k++; most = Math.max(most, k); }
-  assert.ok(most <= RELIC_FINDS.pity, `never more than the pity (${most})`); assert.ok(most > RELIC_FINDS.pity / 2, 'and the pity is reached now and then');
-  const t = journey('PITY-2', TIM); t.relicTrade.since = RELIC_FINDS.pity - 1; t.relicTrade.owned = 3;
-  const h: any = rollRelicFind(t, { cls: 'elite', key: 'certain' }, RELIC_TRADE_MAKERS); assert.ok(h, 'certain at the pity'); assert.equal(t.relicTrade.since, 0);
-  const u = journey('PITY-3', TIM); u.relicTrade.since = 50; u.relicTrade.owned = 3; u.greatbow.unlocked = true; u.zipcaster.unlocked = true; // a new one found elsewhere
-  rollRelicFind(u, { cls: 'elite', key: 'after-find' }, RELIC_TRADE_MAKERS); assert.ok(u.relicTrade.since <= 1, 'the stretch restarted'); assert.equal(u.relicTrade.owned >= 4, true);
-  const v = journey('PITY-4', TIM); for (let k = 0; k < 30; k++) rollRelicFind(v, { cls: 'ordinary', key: `o${k}` }, RELIC_TRADE_MAKERS); assert.equal(v.relicTrade.since, 0, 'ordinary foes do not count');
+test('no relic never found ever drops from a kill or sells: through defeatEnemy and every trader', () => {
+  const s = journey('NEVER', TIM), g: any = new Game(s, 0); s.inventory = []; s.keepDuplicateGear = true; g.questNotices = [];
+  const proto = g.enemies[0] || { kind: 'rootBrute', x: 1, y: 1 }, before = RELIC_IDS.filter((id) => !relicFlagSet(s, id));
+  for (let i = 0; i < 400; i++) { const e = Object.assign(structuredClone({ ...proto, id: `never-${i}` }), { [i % 3 ? 'eliteId' : 'boss']: true, threatRing: 120, hp: 0, dead: true, rewarded: false }); g.enemies.push(e); g.defeatEnemy(e); g.enemies.pop(); s.level = 35; }
+  assert.deepEqual(RELIC_IDS.filter((id) => !relicFlagSet(s, id)), before, 'no relic became found by a kill');
+  const names = new Set(RELIC_TRADE.relics.filter((r) => !TIM.includes(r.id)).map((r) => r.name)); assert.ok(!s.inventory.some((q: any) => names.has(q.name)), 'no never-found relic in the pack');
+  assert.ok(!g.questNotices.some((n: any) => n.title === 'NEW RELIC'));
+  for (let n = 1; n < 120; n += 4) { explore(s, n); for (const v of [DUNGEON, CANOPY, 'deep-v2-fortress-merchant']) { const ids = vendorShop(s, v).relics.ids; assert.ok(ids.every((id: string) => TIM.includes(id)), `${v}: ${ids}`); } }
+  for (const id of RELIC_IDS.filter((q) => !TIM.includes(q))) assert.equal((buyFromVendor(s, DUNGEON, relicOfferId(id)) as any).ok, false, `${id} is never sold`);
 });
 
-test('save: save.relicTrade is additive at schema 14, normalised, unknown fields kept; a later version neither sells nor drops', () => {
-  const s: any = freshSave(); assert.deepEqual(s.relicTrade, { v: 1, since: 0, found: 0, owned: 0, bought: 0 }); assert.equal(s.version, 14);
-  const old: any = structuredClone(s); delete old.relicTrade; assert.deepEqual(migrateSave(old).relicTrade, { v: 1, since: 0, found: 0, owned: 0, bought: 0 });
-  const odd: any = structuredClone(s); odd.relicTrade = { v: 1, since: -3, found: 2.7, owned: 99, bought: 3.5, mine: 'kept' };
-  assert.deepEqual(migrateSave(odd).relicTrade, { v: 1, since: 0, found: 2, owned: 18, bought: 3, mine: 'kept' });
+test('save: save.relicTrade is additive at schema 14, normalised, unknown fields kept; a later version sells nothing', () => {
+  const s: any = freshSave(); assert.deepEqual(s.relicTrade, { v: 1, bought: 0 }); assert.equal(s.version, 14);
+  const old: any = structuredClone(s); delete old.relicTrade; assert.deepEqual(migrateSave(old).relicTrade, { v: 1, bought: 0 });
+  const odd: any = structuredClone(s); odd.relicTrade = { v: 1, bought: 3.5, mine: 'kept' }; assert.deepEqual(migrateSave(odd).relicTrade, { v: 1, bought: 3, mine: 'kept' });
   const later = { v: 7, x: 1 }, t: any = { relicTrade: later }; ensureRelicTrade(t); assert.equal(t.relicTrade, later);
-  const u = journey('LATER', TIM); u.relicTrade = { v: 7 }; explore(u, 5);
-  assert.equal(rollRelicFind(u, { cls: 'worldBeast', key: 'w' }, RELIC_TRADE_MAKERS), null); assert.equal(vendorShop(u, DUNGEON).relics, undefined);
+  const u = journey('LATER', TIM); u.relicTrade = { v: 7 }; explore(u, 5); assert.equal(vendorShop(u, DUNGEON).relics, undefined);
 });
 
-test('exact resume: a reload mid-journey keeps the stock, the purchases and the pity counter, and rolls on the same', () => {
+test('exact resume: a reload mid-journey keeps the stock, the purchases and the copy drops, and rolls on the same', () => {
   const run = (reload: boolean) => {
     let s = journey('RESUME', TIM); explore(s, 7); const out: any[] = [];
     for (let k = 0; k < 400; k++) {
       if (reload && k % 37 === 0) s = migrateSave(JSON.parse(JSON.stringify(s)));
-      const h = rollRelicFind(s, { cls: k % 11 ? 'elite' : 'boss', key: `r${k}` }, RELIC_TRADE_MAKERS); if (h) { const e = RELIC_TRADE.relics.find((r) => r.id === h.id)!; s[e.field][e.flag] = true; out.push(h.id); }
+      const d = rollRelicDrop(s, { cls: k % 11 ? 'elite' : 'boss', ring: 100, floor: 0, key: `r${k}` }, RELIC_DROP_MAKERS); if (d) out.push(`${d.field}:${d.item.id}:${d.item.power}`);
       if (k === 200) { const st = vendorShop(s, DUNGEON); out.push(JSON.stringify(st.relics)); const id = st.relics.ids[0]; assert.ok(id); out.push((buyFromVendor(s, DUNGEON, relicOfferId(id)) as any).ok); }
     }
-    return { out, trade: s.relicTrade, shop: s.shops?.[DUNGEON], inv: s.inventory.map((q: any) => `${q.id}:${q.power}`), atlas: s.atlasStone };
+    return { out, trade: s.relicTrade, shop: s.shops?.[DUNGEON], inv: s.inventory.map((q: any) => `${q.id}:${q.power}`), drops: s.relicDrops };
   };
   assert.deepEqual(run(true), run(false));
-});
-
-test('through defeatEnemy: a boss finds a new relic (its NEW RELIC banner), marks it found, keeps it; the drop counter as before', () => {
-  const play = (on: boolean) => {
-    const s = journey('DEFEAT-NEW', TIM); if (!on) s.relicTrade.v = 99; const g: any = new Game(s, 0); s.inventory = []; s.keepDuplicateGear = true; g.questNotices = [];
-    const proto = g.enemies[0] || { kind: 'rootBrute', x: 1, y: 1 }, counters: number[] = [];
-    for (let i = 0; i < 40; i++) {
-      const e = Object.assign(structuredClone({ ...proto, id: `defeat-new-${i}` }), { boss: true, threatRing: 120, hp: 0, dead: true, rewarded: false });
-      g.enemies.push(e); g.defeatEnemy(e); g.enemies.pop(); counters.push(s.dropCounter); s.level = 35;
-    }
-    return { s, g, counters };
-  };
-  const on = play(true), off = play(false);
-  assert.deepEqual(on.counters, off.counters, 'the drop counter moves exactly as before');
-  const notes = on.g.questNotices.filter((n: any) => n.title === RELIC_FINDS.banner); assert.ok(notes.length >= 3, `${notes.length} new relics from 40 bosses`);
-  assert.equal(on.s.relicTrade.found, notes.length); assert.equal(off.g.questNotices.filter((n: any) => n.title === RELIC_FINDS.banner).length, 0);
-  assert.ok(unownedRelics(on.s, RELIC_TRADE_MAKERS).length <= 15 - notes.length);
-  assert.ok(on.s.inventory.filter((q: any) => /-find-\d+$/.test(q.id)).length === notes.length, 'each kept in the pack');
-  const plain = relicFindOnKill(on.g, { id: 'plain', kind: 'ashling', threatRing: 150 }, () => ({ stored: true })); assert.equal(plain, null);
 });
 
 // ---------------------------------------------------------------- one waiting copy a tiered relic; the hunts list; the power rule
@@ -200,7 +157,7 @@ import { chooseTierFinds, layTierFinds, openTierFind, TIER_KEEP } from '../src/s
 import { ATLAS_FIND, atlasItem } from '../src/atlas-stone.ts';
 import { relicPickList, relicCatalogue } from '../src/relic-hunter-run.ts';
 import { chooseFocus, relicLeadDue, preferKey, RELIC_PREFER, findRecord } from '../src/relic-hunter.ts';
-import { RELIC_POWER, usefulRelicItem, bestSlotPower } from '../src/relic-trade.ts';
+import { RELIC_POWER, equippedPower, strongRelicItem } from '../src/relic-trade.ts';
 
 const waitingTiers = (s: any, field: string) => s[field].finds.filter((q: any) => q.state === 'waiting').map((q: any) => q.t);
 test('one waiting copy a tiered relic: older copies still waiting are retired when a newer tier is chosen; opened ones kept', () => {
@@ -260,24 +217,31 @@ test('the spider and the leads prefer a relic never found over a copy of one fou
   const lead: any = relicLeadDue(s, 0, 0, 0, false, '', { drought: true }); assert.ok(lead); assert.deepEqual([lead.rx, lead.ry], [6, 0], 'the drought lead names the never-found one, though farther');
 });
 
-test('the power rule on Tim\'s measured gear: a tier-14 find comes at least at his best piece in the slot, plus its margin', () => {
+test('the power rule on Tim\'s measured gear: ordinary drop power, now and then stronger than the piece he has equipped', () => {
   const s = journey('POWER', TIM); s.level = 35;
-  // as his journey holds them (r1400 diagnostics): a Salvage Blade +10 at 52 worn, a Moon Phase +41 at 67 in a preset, a Lumen Spindle at 45
+  // as his journey holds them (r1400 diagnostics): a Salvage Blade +10 at 52 worn, a Lumen Spindle at 45, a Moon Phase +41 at 67 in a preset (not worn)
   s.equipment.primary = { id: 'p1', name: 'Salvage Blade', slot: 'primary', property: 'steady', tier: 'epic', power: 52, basePower: 37, upgradeRank: 10, affixes: [] };
   s.equipment.secondary = { id: 's1', name: 'Lumen Spindle', slot: 'secondary', property: 'focus', tier: 'epic', power: 45, basePower: 35, upgradeRank: 10, affixes: [] };
   s.presetGear = { 1: { primary: { id: 'm1', name: 'Moon Phase', slot: 'primary', property: 'lunar', tier: 'relic', power: 67, basePower: 37, upgradeRank: 41, affixes: [] } } };
-  const before = atlasItem(s, 14); assert.equal(before.power, 35 + (before.power - 35)); assert.ok(before.power < 40, `release 1399: a tier-14 Atlas Stone at ${before.power}`);
-  const after = usefulRelicItem(s, before), margin = before.power - 35;
-  assert.equal(bestSlotPower(s, 'primary'), 67); assert.equal(after.power, 67 + margin); assert.equal(after.basePower, after.power); assert.equal(after.upgradeRank, 0); assert.equal(after.tier, before.tier);
-  const tool = usefulRelicItem(s, RELIC_TRADE_MAKERS.cloudfront(journey('X'))); assert.ok(tool.power >= 35);
-  assert.equal(RELIC_TRADE_MAKERS.cloudfront(s).power, 45 + (RELIC_TRADE_MAKERS.cloudfront(journey('X')).power - 35), 'a tool: the best tool held plus its margin');
-  // a tier find opened, a drop and a trader's piece all come at it
-  s.atlasStone.finds = [{ t: 14, i: 0, rx: 3, ry: 3, state: 'waiting', x: 5, y: 5 }];
-  const got: any = openTierFind(s, 'atlasStone', ATLAS_FIND, { kind: ATLAS_FIND.kind, tier: 14 }, atlasItem, () => true, () => ''); assert.equal(got.item.power, 67 + margin);
-  explore(s, 6); const offer = relicOffers(s, DUNGEON, vendorShop(s, DUNGEON), RELIC_TRADE_MAKERS)[0]; assert.ok(offer.item.power >= (offer.item.slot === 'primary' ? 67 : 45));
-  // a level-only Wayfarer gets the find's own power, as before
-  const fresh = journey('FRESH'); fresh.equipment = {}; assert.deepEqual(usefulRelicItem(fresh, atlasItem(fresh, 14)), atlasItem(fresh, 14));
-  assert.equal(RELIC_POWER.floor, 'level');
+  assert.equal(equippedPower(s, 'primary'), 52); assert.equal(equippedPower(s, 'secondary'), 45);
+  // drops: the base at an ordinary weapon drop's power (level + 0..2), ranks on top; a strong one above what he wears in that slot
+  const byCls: any = {};
+  for (const cls of ['elite', 'boss', 'worldBeast']) { let n = 0, strong = 0, above = 0; const bases: number[] = [];
+    for (let i = 0; i < 40000 && n < 2500; i++) { const d: any = rollRelicDrop(s, { cls, ring: 22, floor: 0, key: `pw:${cls}:${i}` }, RELIC_DROP_MAKERS); if (!d) continue; n++;
+      const worn = equippedPower(s, d.item.slot); if (d.strong) { strong++; assert.ok(d.item.power >= worn + RELIC_POWER.strong.margin[0] && d.item.power <= worn + RELIC_POWER.strong.margin[1] + 40, `${cls} strong: ${d.item.power} over ${worn}`); } else bases.push(d.item.basePower);
+      if (d.item.power > worn) above++; }
+    for (const b of bases) assert.ok(b >= 35 && b <= 37, `an ordinary base at a weapon drop's power: ${b}`);
+    byCls[cls] = strong / n; assert.ok(Math.abs(strong / n - RELIC_POWER.strong.chance[cls]) < .03, `${cls}: ${(strong / n).toFixed(3)} strong`); }
+  assert.ok(byCls.elite < byCls.boss && byCls.boss < byCls.worldBeast);
+  // a tier find: its own power, now and then strong (seeded by the find)
+  let finds = 0, strongFinds = 0; for (let t = 0; t < 40; t++) { s.atlasStone.finds = [{ t, i: 0, rx: 3, ry: 3, state: 'waiting', x: 5, y: 5 }]; const got: any = openTierFind(s, 'atlasStone', ATLAS_FIND, { kind: ATLAS_FIND.kind, tier: t }, atlasItem, () => true, () => ''); finds++; if (got.item.power > 52) strongFinds++; else assert.equal(got.item.power, atlasItem(s, t).power); }
+  assert.ok(strongFinds > 0 && strongFinds < finds / 2, `${strongFinds} of ${finds} tier finds strong`);
+  // a trader: the find's power at the normal price, now and then a strong one at the premium
+  let strongOffers = 0, offers = 0; for (let n = 1; n < 200; n += 4) { explore(s, n); for (const o of relicOffers(s, DUNGEON, vendorShop(s, DUNGEON), RELIC_TRADE_MAKERS)) { offers++; const base = relicPrice(s, DUNGEON)!;
+    if (o.strong) { strongOffers++; assert.ok(o.item.power > equippedPower(s, o.item.slot)); assert.equal(o.price.marks, Math.ceil(base.marks * RELIC_POWER.strong.premium)); } else { assert.deepEqual(o.price, base); assert.equal(o.item.power, RELIC_TRADE_MAKERS[o.id](s).power); } } }
+  assert.ok(strongOffers > 0 && strongOffers < offers / 2, `${strongOffers} of ${offers} offers strong`);
+  // nothing equipped: a strong roll is never below the piece's own power
+  const bare = journey('BARE', TIM); bare.equipment = {}; const it = atlasItem(bare, 3); assert.deepEqual(strongRelicItem(bare, it, .5), it);
 });
 
 test('the relic catalogue: found relics by name, with their line and any upgrade waiting; the undiscovered only counted', () => {
