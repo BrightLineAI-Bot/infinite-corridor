@@ -29,7 +29,7 @@ test('the table: fifteen types, a Crystalline skin for each and the Jitte; ids u
   assert.deepEqual(COSMETIC_TYPES.map((t) => t.id), ['salvage-blade', 'cinder-pike', 'verge-cleaver', 'iron-fists', 'fourfold-daggers', 'quandrix-staff', 'spark-coil', 'needle-caster', 'lumen-spindle', 'rift-bombard', 'hammerfall', 'great-sweep', 'aether-orrery', 'blunderbuss', 'carbine']);
   assert.equal(new Set(COSMETICS.map((c) => c.id)).size, COSMETICS.length);
   for (const t of COSMETIC_TYPES) assert.equal(COSMETICS.filter((c) => c.set === 'crystalline' && c.type === t.id).length, 1, t.id);
-  assert.equal(COSMETICS.length, 33); // 15 Crystalline, the Jitte, 15 Wraithsteel, the Crystalline and Wraith armour (steps 4 and 5)
+  assert.equal(COSMETICS.length, 34); // 15 Crystalline, the Jitte, 15 Wraithsteel, the Crystalline and Wraith armour (steps 4 and 5), the crystal mask (2026-12-24)
   const jitte = COSMETICS.find((c) => c.id === 'jitte:salvage-blade')!; assert.equal(jitte.name, 'the Jitte'); assert.equal(jitte.std.jitte, true); assert.equal(jitte.close.shape, 'jitte');
   for (const c of COSMETICS) { assert.ok(COSMETIC_RARITY[c.rarity], c.id); if (COSMETIC_TYPES.find((t) => t.id === c.type)?.slot === 'secondary') assert.equal(c.std, null, `${c.id}: no Standard View change for tools`); }
   for (const r of Object.values(COSMETIC_RARITY)) for (const k of ['dungeon', 'world']) assert.ok(r[k].chance > 0 && r[k].chance < .05 && r[k].minDepth >= 2, 'rare');
@@ -84,7 +84,7 @@ test('the caches are deterministic by seed and site, rare, placed after generati
   const again: any = flatMap(); assert.deepEqual(addCrossingCache(again, s, id), o, 'the same every load'); assert.equal(addCrossingCache(again, s, id), null, 'once a map');
   assert.equal(s.wayfarer.cosmetics, undefined, 'laying stores nothing');
   const skin = cacheSkin(s, o.site, o.rarity); assert.deepEqual(cacheSkin(journey('ALPHA'), o.site, o.rarity), skin, 'the same skin for the same seed and site');
-  const r = openWardrobeCache(s, o); assert.ok(r.ok && r.first && r.skin.id === skin.id && ownsSkin(s, skin.id)); assert.match(r.message, /1 of 33 found/);
+  const r = openWardrobeCache(s, o); assert.ok(r.ok && r.first && r.skin.id === skin.id && ownsSkin(s, skin.id)); assert.match(r.message, /1 of 34 found/);
   assert.equal(openWardrobeCache(s, { ...o, state: 'closed' }).first, false, 'never twice'); assert.equal(addCrossingCache(flatMap() as any, s, id), null, 'an opened crossing\'s cache is not laid again');
   // every skin, then empty
   const t = journey('ALPHA'), seen = new Set(); for (let i = 0; i < COSMETICS.length; i++) { const k = openWardrobeCache(t, { kind: 'wardrobeCache', site: `x${i}`, rarity: 'rare' }); seen.add(k.skin.id); }
@@ -248,13 +248,13 @@ test('Wraithsteel: in the caches\' pool, found and counted; adding it moves no c
   // every rare skin (31) comes out of rare caches, then the two armour skins (any unowned skin once the rare pool is empty); no duplicates
   const t = journey('WRAITH'), seen = new Set<string>();
   for (let i = 0; i < COSMETICS.length; i++) seen.add(openWardrobeCache(t, { kind: 'wardrobeCache', site: `w${i}`, rarity: 'rare' }).skin.id);
-  assert.equal(seen.size, 33); for (const c of COSMETICS.filter((q) => q.set === 'wraithsteel')) assert.ok(seen.has(c.id), `${c.id} drops`);
-  assert.deepEqual(cosmeticsFound(t), { found: 33, total: 33 });
+  assert.equal(seen.size, 34); for (const c of COSMETICS.filter((q) => q.set === 'wraithsteel')) assert.ok(seen.has(c.id), `${c.id} drops`);
+  assert.deepEqual(cosmeticsFound(t), { found: 34, total: 34 });
   // the pool of an unopened cache holds Wraithsteel, and the choice is deterministic by seed and site
   const s = journey('WRAITH'); let hit = '';
   for (let i = 0; i < 200 && !hit; i++) { const k = cacheSkin(s, `site${i}`, 'rare')!; if (k.set === 'wraithsteel') hit = `site${i}`; }
   assert.ok(hit, 'a cache can give Wraithsteel'); assert.equal(cacheSkin(journey('WRAITH'), hit, 'rare')!.id, cacheSkin(s, hit, 'rare')!.id);
-  const one = openWardrobeCache(s, { kind: 'wardrobeCache', site: hit, rarity: 'rare' }); assert.equal(one.skin.set, 'wraithsteel'); assert.match(one.message, /Wraithsteel .*1 of 33 found/);
+  const one = openWardrobeCache(s, { kind: 'wardrobeCache', site: hit, rarity: 'rare' }); assert.equal(one.skin.set, 'wraithsteel'); assert.match(one.message, /Wraithsteel .*1 of 34 found/);
   // placement reads only the rarities in use (rare was already), so which crossings and sections hold caches is unchanged
   assert.equal(WARDROBE_CACHE.key, 'wardrobe-cache:v1');
   const ids = []; for (let rx = -10; rx <= 10; rx++) for (let ry = -10; ry <= 10; ry++) ids.push(`dungeon:S:g4:${rx}:${ry}:keep`);

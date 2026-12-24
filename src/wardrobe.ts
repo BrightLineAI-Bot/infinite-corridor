@@ -24,7 +24,7 @@
 import { getCloseViewHeroAsset, loadCloseViewHero, closeViewHeroBodyAsset, createHeroPoseState, createHeroFrame, sampleCloseViewHero } from './close-view-hero.ts';
 import { createHeroGL, prepareHeroGL, uploadHeroFrame, drawHeroGL, disposeHeroGL } from './close-view-hero-gl.ts';
 import { MODEL_FLOATS, MODEL_MAX_VERTICES, HERO_SLOT_EXTRA_TRIANGLES, writeCloseViewHeroEquipment, writeCloseViewHeroKit, writeCloseViewModel, writeCloseViewClampHead } from './close-view-models.ts';
-import { CLAMP_HEAD_TRIANGLES } from './skull-clamp-model.ts'; import { HERO_GAUNT } from './close-view-hero.ts'; // the Skull Clamp worn (2026-12-19)
+import { HEAD_OVERLAY_TRIANGLES } from './close-view-player-forms.ts'; import { setHeroHeadInput, robotHeadKey, frameHeadLook } from './suit-looks.ts'; import { HERO_GAUNT } from './close-view-hero.ts'; // the Skull Clamp worn (2026-12-19)
 import { closeViewHeldToolKind, writeCloseViewHeldTool } from './close-view-sweep-gear.ts';
 import { CLOSE_VIEW_HELD_GEAR, closeViewHeldHand, playerFormModelKey } from './close-view-player-presentation.ts';
 import { COSMETIC_TYPES, COSMETIC_BODY_TYPES, cosmeticType, skinsForType, ownsSkin, wornSkin, wearSkin, cosmeticsFound, heroGearSkin, equippedSkin, equippedType, bodyLook, giftSkin } from './cosmetics.ts';
@@ -108,7 +108,7 @@ export function wardrobeHeld(save, fists = false, tool = false) {
   return { held, profile, offhand, single: !!offhand && grip !== 'one', carbine: held === 'emitter' && profile === 'carbine' };
 }
 // The gear stream's size: one actor slot and the hero's extra reservation (close-view.ts reserves the same for the hero).
-export const WARDROBE_GEAR_FLOATS = (MODEL_MAX_VERTICES + HERO_SLOT_EXTRA_TRIANGLES * 3 + CLAMP_HEAD_TRIANGLES * 3 /* the Skull Clamp's head, as close-view.ts reserves it */) * MODEL_FLOATS;
+export const WARDROBE_GEAR_FLOATS = (MODEL_MAX_VERTICES + HERO_SLOT_EXTRA_TRIANGLES * 3 + HEAD_OVERLAY_TRIANGLES * 3 /* the head overlay, as close-view.ts reserves it */) * MODEL_FLOATS;
 // The preview's pose state for one hero asset: preallocated once, reused every frame.
 export function createWardrobePose(asset) {
   return { asset, pose: createHeroPoseState(asset), frame: createHeroFrame(asset), gearVertices: new Float32Array(WARDROBE_GEAR_FLOATS), gearFloats: 0,
@@ -127,13 +127,13 @@ export function poseWardrobe(st, save, { yaw = WARDROBE.frontYaw, nowMs = 0, red
   const h = wardrobeHeld(save, fists || form?.kind === 'playerIronFists', tool), I = st.input, G = st.gear, fr = st.frame;
   st.gearFloats = 0; st.native = '';
   if (form && form.kind !== 'playerIronFists' && form.kind !== 'playerPowerSuit') {
-    const a = st.formActor; a.kind = playerFormModelKey(form, h.held); a.yaw = yaw; a.scale = Number(form.scale) > 0 ? form.scale : 1; a.reduceMotion = reducedMotion; a.effectTime = reducedMotion ? 0 : nowMs;
+    const a = st.formActor; a.kind = robotHeadKey(playerFormModelKey(form, h.held), form.kind === 'playerRobot' ? frameHeadLook(save, 'robot').robotHead : ''); /* the robot's viewport look (suit-looks.ts) */ a.yaw = yaw; a.scale = Number(form.scale) > 0 ? form.scale : 1; a.reduceMotion = reducedMotion; a.effectTime = reducedMotion ? 0 : nowMs;
     a.phase = 0; a.pace = 0; a.pose = 'idle'; a.amount = 0;
     st.gearFloats = writeCloseViewModel(st.gearVertices, 0, a); st.native = a.kind; st.heldKey = `form:${a.kind}`; return st.gearFloats > 0;
   }
   I.nowMs = nowMs; I.reducedMotion = reducedMotion; I.yaw = yaw; I.heldProfile = h.held; I.handProfile = h.held; I.heldTool = h.offhand || null; I.powerSuit = form?.kind === 'playerPowerSuit';
   I.cleaverFrame = h.held === 'verge-cleaver' ? cleaverCarryFrame() : null; I.carbineHold = h.carbine;
-  const B = bodyLook(save); I.bodyKit = B.kit; I.bodyShade = B.shade; const clamp = isSkullClamp(save?.equipment?.secondary); if (clamp && (B.kit === 'ascetic' || B.kit === 'asceticF')) { I.bodyKit = `${B.kit}Bare`; I.bodyShade = HERO_GAUNT.bare; } I.headKit = clamp ? 'clamp' : ''; // the body skin (cosmetics step 4), as close-view.ts sets it; the Skull Clamp on her head (the Ascetic's mask left off under it)
+  const B = bodyLook(save); setHeroHeadInput(I, save, form?.kind === 'playerPowerSuit' ? 'suit' : '', HERO_GAUNT.bare); // the body skin (cosmetics step 4), as close-view.ts sets it; the Skull Clamp on her head (the Ascetic's mask left off under it)
   if (!sampleCloseViewHero(st.asset, st.pose, I, fr) || !fr.ready) return false;
   G.profile = I.powerSuit && h.held === 'fist' ? '' : h.profile; G.skin = heroGearSkin(save, G.profile); G.offhandSkin = h.offhand ? equippedSkin(save, 'secondary') : '';
   G.leftSocket = fr.leftSocket; G.rightSocket = fr.rightSocket; G.tint = I.tint; G.offhand = h.offhand || null; G.single = h.single;

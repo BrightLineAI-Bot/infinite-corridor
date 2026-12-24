@@ -29,8 +29,8 @@ const NODE = (name: string) => male.meta.nodes.findIndex((n: any) => n.name === 
 
 test('the table: one body skin, very rare, in the Crystalline set, worn in the armour slot', () => {
   const c = cosmetic(ARMOUR)!; assert.ok(c); assert.equal(c.type, 'armour'); assert.equal(c.rarity, 'veryRare'); assert.equal(c.set, 'crystalline');
-  assert.deepEqual(COSMETIC_BODY_TYPES.map((t) => [t.id, t.slot]), [['armour', 'body']]);
-  assert.equal(COSMETICS.filter((q) => q.rarity === 'veryRare').length, 2, 'with the Wraith armour (step 5)');
+  assert.deepEqual(COSMETIC_BODY_TYPES.map((t) => [t.id, t.slot]), [['armour', 'body'], ['head', 'body']]); // the head: the crystal mask (suit-looks.ts, 2026-12-24)
+  assert.equal(COSMETICS.filter((q) => q.rarity === 'veryRare').length, 3, 'with the Wraith armour (step 5) and the crystal mask (2026-12-24)');
   assert.ok(HERO_BODY_KITS[c.close.kit], 'its kit is one the hero draws');
 });
 
@@ -170,7 +170,7 @@ test('Standard View draws crystal forearms, hands and shoulder marks for both bo
 test('the Wardrobe: an Armour row with Default, nothing to try on, and the preview wears it at once', () => {
   const s = journey(); s.equipment.primary = { id: 'salvage-blade', name: 'Salvage Blade', slot: 'primary', power: 1 };
   assert.equal(wardrobeSkinRows(s).length, 15, 'the weapon and tool rows as before');
-  assert.deepEqual(wardrobeArmourRows(s).map((r) => [r.type, r.worn, r.skins.map((k) => k.name)]), [['armour', '', ['?', '?']]]);
+  assert.deepEqual(wardrobeArmourRows(s).map((r) => [r.type, r.worn, r.skins.map((k) => k.name)]), [['armour', '', ['?', '?']], ['head', '', ['?']]]); // and the Head row: the crystal mask (2026-12-24)
   grantSkin(s, ARMOUR); assert.deepEqual(wardrobeArmourRows(s)[0].skins.map((k) => [k.name, k.owned]), [['Crystalline armour', true], ['?', false]]);
   assert.equal(wardrobeTryOn(s, 'armour'), s, 'the body has nothing to try on');
   const st = createWardrobePose(male); assert.ok(poseWardrobe(st, s, { nowMs: 500, reducedMotion: true }));

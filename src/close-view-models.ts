@@ -712,6 +712,10 @@ const playerFormModels = Object.fromEntries(Object.entries(CLOSE_VIEW_PLAYER_FOR
   const held=parts.map(p=>{const mesh=Float32Array.from(p.mesh);for(let i=0;i<mesh.length;i+=MESH_FLOATS){mesh[i]+=p.px+hand.x-.161-hand.px;mesh[i+1]+=hand.y+.25;mesh[i+2]+=p.pz+hand.z-.783-hand.pz;}return {...p,mesh,px:hand.px,pz:hand.pz};});
   return [`${kind}:${profile}`,[...body,...held]];
 })));
+// The robot's viewport looks (suit-looks.ts robotHeadKey; close-view-player-forms.ts CLOSE_VIEW_ROBOT_HEADS): the same parts count and
+// triangles as the robot, its body swapped and each held profile's gear kept.
+const ROBOT_BODY=CLOSE_VIEW_PLAYER_FORM_MODELS.playerRobot.length;
+for(const [head,body] of Object.entries(CLOSE_VIEW_ROBOT_HEADS)){playerFormModels[`playerRobot:~${head}`]=body;for(const profile of Object.keys(heldParts))playerFormModels[`playerRobot:${profile}~${head}`]=[...body,...playerFormModels[`playerRobot:${profile}`].slice(ROBOT_BODY)];}
 
 // Small auxiliary bodies share the actor batch and its cap. Their source producers retain all effects.
 const nativeOrb=[part(ellipsoid(8,3),0,0,0,1,1,1,0xb9a6ff,0,0,0,0,true),part(ellipsoid(6,2),.80,0,0,.30,.35,.35,0xf2eeff,0,0,0,0,true)];
@@ -1167,7 +1171,7 @@ export function writeCloseViewHeroEquipment(out,offset,gear,frame) {
 // On the suit, armor (124) + gear (<=96) + helmet and pack (97) fit one slot plus HERO_SLOT_EXTRA_TRIANGLES.
 export const HERO_KIT_MAX_TRIANGLES = 136;
 import { RELIC_KITS } from './relic-armor-kits.ts'; // the relic armour's kits (2026-12-24)
-import { CLOSE_VIEW_ASCETIC_BODY_KIT, CLOSE_VIEW_ASCETIC_BODY_KIT_F } from './close-view-player-forms.ts';
+import { CLOSE_VIEW_ASCETIC_BODY_KIT, CLOSE_VIEW_ASCETIC_BODY_KIT_F, CLOSE_VIEW_SUIT_PACK_KIT, CLOSE_VIEW_HEAD_KITS, HEAD_OVERLAY_TRIANGLES, CLOSE_VIEW_ROBOT_HEADS } from './close-view-player-forms.ts'; // suit-looks.ts (2026-12-24)
 import { CLOSE_VIEW_CLAMP_HEAD, CLAMP_HEAD_TRIANGLES, CLAMP_HEAD_RGB, CLAMP_CHAIR_MODEL, CLAMP_CHAIR_OPEN_MODEL } from './skull-clamp-model.ts'; // the Skull Clamp's head (2026-12-19)
 const kitRgb=list=>{const rgb=new Float32Array(list.length*3);list.forEach((p,i)=>{const g=p.glow||1;rgb[i*3]=(p.color>>16)/255*g;rgb[i*3+1]=((p.color>>8)&255)/255*g;rgb[i*3+2]=(p.color&255)/255*g;});return rgb;};
 const KIT_PACK_MASK=new Map();
@@ -1176,7 +1180,7 @@ const relicRgb=k=>{const rgb=new Float32Array(k.list.length*3);k.colors.forEach(
 const RELIC_SETS=Object.fromEntries(Object.entries(RELIC_KITS).map(([name,k])=>[name,Object.freeze({list:k.list,triangles:k.triangles,rgb:relicRgb(k),suit:false,shade:k.shade})]));
 const bareKit=(list)=>Object.freeze({list,triangles:list.reduce((n,p)=>n+p.vertices.length/3,0),rgb:kitRgb(list),suit:false,shade:kitShade(list)});
 const kitShade=list=>Float32Array.from(list.flatMap(p=>p.vertices.map((v,i)=>p.shade?p.shade[i]:1)));
-const KIT_SETS=Object.freeze({standard:Object.freeze({list:CLOSE_VIEW_WAYFARER_KIT,triangles:CLOSE_VIEW_WAYFARER_KIT_TRIANGLES,rgb:kitRgb(CLOSE_VIEW_WAYFARER_KIT),suit:false}),suit:Object.freeze({list:CLOSE_VIEW_SUIT_KIT,triangles:CLOSE_VIEW_SUIT_KIT_TRIANGLES,rgb:kitRgb(CLOSE_VIEW_SUIT_KIT),suit:true}),
+const KIT_SETS=Object.freeze({standard:Object.freeze({list:CLOSE_VIEW_WAYFARER_KIT,triangles:CLOSE_VIEW_WAYFARER_KIT_TRIANGLES,rgb:kitRgb(CLOSE_VIEW_WAYFARER_KIT),suit:false}),suit:Object.freeze({list:CLOSE_VIEW_SUIT_KIT,triangles:CLOSE_VIEW_SUIT_KIT_TRIANGLES,rgb:kitRgb(CLOSE_VIEW_SUIT_KIT),suit:true}),suitPack:Object.freeze({list:CLOSE_VIEW_SUIT_PACK_KIT,triangles:CLOSE_VIEW_SUIT_PACK_KIT.reduce((n,p)=>n+p.vertices.length/3,0),rgb:kitRgb(CLOSE_VIEW_SUIT_PACK_KIT),suit:true}), /* suitPack: the suit's pack alone, the crystal mask in its helmet's place (suit-looks.ts) */
   crystal:Object.freeze({list:CLOSE_VIEW_CRYSTAL_KIT,triangles:CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES,rgb:kitRgb(CLOSE_VIEW_CRYSTAL_KIT),suit:false}),
   // the wraith coat darkens toward the hem (cosmetics step 5): a shade per vertex by its coat row (vertex [.., column, row]), baked at load
   wraith:Object.freeze({list:CLOSE_VIEW_WRAITH_KIT,triangles:CLOSE_VIEW_WRAITH_KIT_TRIANGLES,rgb:kitRgb(CLOSE_VIEW_WRAITH_KIT),suit:false,
@@ -1202,13 +1206,18 @@ export function writeCloseViewHeroKit(out,offset,gear,frame) {
   return offset;
 }
 
-// The Skull Clamp's head (skull-clamp-model.ts), sampled by close-view-hero.ts into frame.headPositionsNormals: written after the kit
-// in its own reservation (close-view.ts CLAMP_HEAD_TRIANGLES), all of it or none. Its glass and eyes are lit past 1 (CLAMP_HEAD_RGB),
-// so they glow in the dark; `glow` (0..1, the eyes and glass flaring as a move fires) lifts them more. Returns the new offset.
+// The head overlay (suit-looks.ts frameHeadLook: the Skull Clamp's head, skull-clamp-model.ts; the crystal mask, crystal-mask-model.ts;
+// or the suit's helmet on the Headdress's gaunt body), sampled by close-view-hero.ts into frame.headPositionsNormals: written after
+// the kit in its own reservation (close-view.ts HEAD_OVERLAY_TRIANGLES), all of it or none. Parts lit past 1 (the Clamp's glass and
+// eyes, the crystal's eyes) glow in the dark; `glow` (0..1, the Clamp's eyes and glass flaring as a move fires) lifts them more.
+// Returns the new offset. (The old name is kept: every caller writes whichever head is worn.)
+const HEAD_RGB=Object.freeze(Object.fromEntries(Object.entries(CLOSE_VIEW_HEAD_KITS).map(([k,list])=>[k,k==='clamp'?CLAMP_HEAD_RGB:kitRgb(list)])));
+const HEAD_VERTICES=Object.freeze(Object.fromEntries(Object.entries(CLOSE_VIEW_HEAD_KITS).map(([k,list])=>[k,list.reduce((n,p)=>n+p.vertices.length,0)])));
 export function writeCloseViewClampHead(out,offset,gear,frame,glow=0) {
-  const n=CLAMP_HEAD_TRIANGLES*3;if(frame?.headKit!=='clamp'||frame.headVertexCount!==n||!Number.isSafeInteger(offset)||offset<0||offset+n*MODEL_FLOATS>out.length)return offset;
-  const src=frame.headPositionsNormals,alpha=Number.isFinite(gear?.alpha)?Math.max(0,Math.min(1,gear.alpha)):1,hit=Math.max(0,Math.min(1,Number(gear?.hitFlash)||0)),k=1+Math.max(0,Math.min(1,Number(glow)||0))*.7;let v=0;
-  for(let p=0;p<CLOSE_VIEW_CLAMP_HEAD.length;p++){const part=CLOSE_VIEW_CLAMP_HEAD[p],m=part.vertices.length,lift=part.glow>1.25?k:1,r=CLAMP_HEAD_RGB[p*3]*lift*(1-hit*.6)+.96*hit*.6,g=CLAMP_HEAD_RGB[p*3+1]*lift*(1-hit*.6)+.34*hit*.6,b=CLAMP_HEAD_RGB[p*3+2]*lift*(1-hit*.6)+.23*hit*.6;
+  const kind=frame?.headKit,list=typeof kind==='string'&&Object.hasOwn(CLOSE_VIEW_HEAD_KITS,kind)?CLOSE_VIEW_HEAD_KITS[kind]:null,n=list?HEAD_VERTICES[kind]:0;
+  if(!list||frame.headVertexCount!==n||!(n<=HEAD_OVERLAY_TRIANGLES*3)||!Number.isSafeInteger(offset)||offset<0||offset+n*MODEL_FLOATS>out.length)return offset;
+  const RGB=HEAD_RGB[kind],src=frame.headPositionsNormals,alpha=Number.isFinite(gear?.alpha)?Math.max(0,Math.min(1,gear.alpha)):1,hit=Math.max(0,Math.min(1,Number(gear?.hitFlash)||0)),k=kind==='clamp'?1+Math.max(0,Math.min(1,Number(glow)||0))*.7:1;let v=0;
+  for(let p=0;p<list.length;p++){const part=list[p],m=part.vertices.length,lift=(part.glow||1)>1.25?k:1,r=RGB[p*3]*lift*(1-hit*.6)+.96*hit*.6,g=RGB[p*3+1]*lift*(1-hit*.6)+.34*hit*.6,b=RGB[p*3+2]*lift*(1-hit*.6)+.23*hit*.6;
     for(let i=0;i<m;i++,v++){const s=v*6;out[offset++]=src[s];out[offset++]=src[s+1];out[offset++]=src[s+2];out[offset++]=src[s+3];out[offset++]=src[s+4];out[offset++]=src[s+5];out[offset++]=r;out[offset++]=g;out[offset++]=b;out[offset++]=alpha;}}
   return offset;
 }

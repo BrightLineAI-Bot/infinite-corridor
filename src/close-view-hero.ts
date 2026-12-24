@@ -16,7 +16,8 @@ export const CLOSE_VIEW_ASCETIC_BARE_KIT = CLOSE_VIEW_ASCETIC_BODY_KIT, CLOSE_VI
 export const HERO_BODY_KITS = Object.freeze({ crystal: CLOSE_VIEW_CRYSTAL_KIT, wraith: CLOSE_VIEW_WRAITH_KIT, ascetic: CLOSE_VIEW_ASCETIC_KIT, asceticF: CLOSE_VIEW_ASCETIC_KIT_F, asceticBare: CLOSE_VIEW_ASCETIC_BARE_KIT, asceticFBare: CLOSE_VIEW_ASCETIC_BARE_KIT_F, callow: CLOSE_VIEW_CALLOW_KIT, likeness: CLOSE_VIEW_LIKENESS_KIT, mantle: CLOSE_VIEW_MANTLE_KIT, ...RELIC_KIT_LISTS }); // ascetic: the Ascetic's Headdress (his; asceticF hers, with the chest wrap); callow: Callow's suit (its own faceted mask)
 export const HERO_HOODED_KITS = Object.freeze(new Set(['wraith', ...RELIC_HOODED_KITS])); // relic: the Spider Silk Cloak's hood
 import { CLOSE_VIEW_SHADOW_FORMS } from './close-view-shadow-forms.ts';
-import { CLOSE_VIEW_ASCETIC_BODY_KIT, CLOSE_VIEW_ASCETIC_BODY_KIT_F } from './close-view-player-forms.ts';
+import { CLOSE_VIEW_ASCETIC_BODY_KIT, CLOSE_VIEW_ASCETIC_BODY_KIT_F, CLOSE_VIEW_HEAD_KITS, HEAD_OVERLAY_TRIANGLES, CLOSE_VIEW_SUIT_PACK_KIT } from './close-view-player-forms.ts'; // the head overlays and the suit's pack (suit-looks.ts, 2026-12-24)
+import { CLOSE_VIEW_CRYSTAL_MASK_HEAD } from './crystal-mask-model.ts';
 import { CLOSE_VIEW_CLAMP_HEAD, CLAMP_HEAD_TRIANGLES, CLAMP_EYE_PART, CLAMP_GLASS_PART } from './skull-clamp-model.ts'; // the Skull Clamp's head (2026-12-19)
 import { CLOSE_VIEW_HERO_WEAPON_FORM } from './close-view-models.ts'; // the Carbine's stock, for its shouldered hold
 import { sampleSweepPose } from './great-sweep.ts'; // the Great Sweep's 360° swing clock (2026-11-14)
@@ -1206,7 +1207,7 @@ export function createHeroPoseState(asset,proportions=heroBodyProportions(asset.
   clipPose(asset, asset.clips.Roll, .08, s.other); build(asset, s, s.other); const b = asset.meta.reference.bodyNode * 16; s.rollX = s.global[b + 12]; s.rollZ = s.global[b + 14];
   return s;
 }
-export function createHeroFrame(asset) { return { asset, positionsNormals: new Float32Array(asset.vertexCount * 6), vertexCount: asset.vertexCount, indexCount: asset.indexCount, alpha: 1, tint: new Float32Array([1, 1, 1]), hitFlash: 0, leftSocket: new Float32Array(16), rightSocket: new Float32Array(16), packSocket: new Float32Array(16), packReady: false, powerSuit: false, suitPositionsNormals: new Float32Array(CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES * 3 * 6), suitVertexCount: 0, kitPositionsNormals: new Float32Array(KIT_BUFFER_TRIANGLES * 3 * 6), kitVertexCount: 0, kitSet: '', headPositionsNormals: new Float32Array(CLAMP_HEAD_TRIANGLES * 3 * 6), headVertexCount: 0, headKit: '', clampEye: new Float32Array(3), clampGlass: new Float32Array(3), clampEyeReady: false, bodyShade: 0,
+export function createHeroFrame(asset) { return { asset, positionsNormals: new Float32Array(asset.vertexCount * 6), vertexCount: asset.vertexCount, indexCount: asset.indexCount, alpha: 1, tint: new Float32Array([1, 1, 1]), hitFlash: 0, leftSocket: new Float32Array(16), rightSocket: new Float32Array(16), packSocket: new Float32Array(16), packReady: false, powerSuit: false, suitPositionsNormals: new Float32Array(CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES * 3 * 6), suitVertexCount: 0, kitPositionsNormals: new Float32Array(KIT_BUFFER_TRIANGLES * 3 * 6), kitVertexCount: 0, kitSet: '', headPositionsNormals: new Float32Array(HEAD_OVERLAY_TRIANGLES * 3 * 6), headVertexCount: 0, headKit: '', clampEye: new Float32Array(3), clampGlass: new Float32Array(3), clampEyeReady: false, bodyShade: 0,
   // Shadow Boxing afterimages: the same posed body drawn again, offset [dx, dy, dz, alpha] each (close-view-shadow-forms.ts).
   ghosts: new Float32Array(CLOSE_VIEW_SHADOW_FORMS.trail.max * 4), ghostCount: 0, ghostTint: new Float32Array(CLOSE_VIEW_SHADOW_FORMS.trail.tint), ready: false }; }
 
@@ -1355,7 +1356,7 @@ function refineHeroBody(asset) {
 function sculptOverlays(S, depthRatio, headRatio) {
   const map = new Map(), p = new Float64Array(3), hx = 0, hy = 2.127, hz = 0;
   const chest = { ...S, bust: { ...S.bust, depth: S.bust.depth + S.bust.kit, down: S.bust.down + S.bust.kitDown } }; // the plates on the chest (node 24) keep their clearance to the refined, rounder bust
-  for (const part of [...CLOSE_VIEW_WAYFARER_KIT, ...CLOSE_VIEW_SUIT_KIT, ...CLOSE_VIEW_POWER_SUIT_ARMOR, ...CLOSE_VIEW_CRYSTAL_KIT, ...CLOSE_VIEW_WRAITH_KIT, ...CLOSE_VIEW_ASCETIC_KIT, ...CLOSE_VIEW_ASCETIC_KIT_F, ...CLOSE_VIEW_CALLOW_KIT, ...CLOSE_VIEW_LIKENESS_KIT, ...CLOSE_VIEW_MANTLE_KIT, ...CLOSE_VIEW_CLAMP_HEAD, ...RELIC_KIT_PARTS]) {
+  for (const part of [...CLOSE_VIEW_WAYFARER_KIT, ...CLOSE_VIEW_SUIT_KIT, ...CLOSE_VIEW_POWER_SUIT_ARMOR, ...CLOSE_VIEW_CRYSTAL_KIT, ...CLOSE_VIEW_WRAITH_KIT, ...CLOSE_VIEW_ASCETIC_KIT, ...CLOSE_VIEW_ASCETIC_KIT_F, ...CLOSE_VIEW_CALLOW_KIT, ...CLOSE_VIEW_LIKENESS_KIT, ...CLOSE_VIEW_MANTLE_KIT, ...CLOSE_VIEW_CLAMP_HEAD, ...CLOSE_VIEW_CRYSTAL_MASK_HEAD, ...RELIC_KIT_PARTS]) {
     map.set(part, part.vertices.map(v => {
       if (part.node === 3) return [hx + (v[0] - hx) * headRatio, hy + (v[1] - hy) * headRatio, hz + (v[2] - hz) * headRatio];
       sculptHeroPoint(part.node === 24 ? chest : S, v[0], v[1], v[2] * depthRatio, p); return [p[0], p[1], p[2]];
@@ -2445,11 +2446,14 @@ export function sampleCloseViewHero(asset, state, input, out) {
   // (never the standard kit over the suit armor). A bad piece only drops the kit.
   // A body skin (input.bodyKit, HERO_BODY_KITS) draws its own kit in place of the standard one, by the same loop.
   const bodyKit=!out.powerSuit&&typeof input.bodyKit==='string'&&input.bodyKit&&Object.hasOwn(HERO_BODY_KITS,input.bodyKit)?input.bodyKit:'';
-  if(input.wayfarerKit===true&&out.kitPositionsNormals?.length===KIT_BUFFER_TRIANGLES*18){const set=out.powerSuit?CLOSE_VIEW_SUIT_KIT:bodyKit?HERO_BODY_KITS[bodyKit]:CLOSE_VIEW_WAYFARER_KIT,count=sampleSkinnedOverlay(set,asset,state,input,out.kitPositionsNormals,scale,cy,sy,dx,dz,knocked,p);if(count>0){out.kitVertexCount=count;out.kitSet=out.powerSuit?'suit':bodyKit||'standard';}}
-  // The Skull Clamp's head (skull-clamp-model.ts), its own overlay after the kit: never on the suit (its helmet). The eye plates'
-  // centre is kept as where the Clamp's beams start (close-view.ts clampOverlay).
+  if(input.wayfarerKit===true&&out.kitPositionsNormals?.length===KIT_BUFFER_TRIANGLES*18){const suitPack=out.powerSuit&&input.headKit==='crystalMask',set=out.powerSuit?(suitPack?CLOSE_VIEW_SUIT_PACK_KIT:CLOSE_VIEW_SUIT_KIT):bodyKit?HERO_BODY_KITS[bodyKit]:CLOSE_VIEW_WAYFARER_KIT,count=sampleSkinnedOverlay(set,asset,state,input,out.kitPositionsNormals,scale,cy,sy,dx,dz,knocked,p);if(count>0){out.kitVertexCount=count;out.kitSet=out.powerSuit?(suitPack?'suitPack':'suit'):bodyKit||'standard';}}
+  // The head overlay after the kit (suit-looks.ts frameHeadLook decides which): the Skull Clamp's head (skull-clamp-model.ts), never
+  // on the suit (its helmet wins); the crystal mask (crystal-mask-model.ts), on foot or in the suit's helmet's place; or the suit's
+  // helmet itself, on the gaunt body the Headdress makes in the suit. The Clamp's eye plates' centre is kept as where its beams
+  // start (close-view.ts clampOverlay).
   out.headVertexCount=0;out.headKit='';out.clampEyeReady=false;
-  if(input.headKit==='clamp'&&!out.powerSuit&&out.headPositionsNormals?.length===CLAMP_HEAD_TRIANGLES*18){const count=sampleSkinnedOverlay(CLOSE_VIEW_CLAMP_HEAD,asset,state,input,out.headPositionsNormals,scale,cy,sy,dx,dz,knocked,p);
+  if((input.headKit==='crystalMask'||input.headKit==='helmet'&&!out.powerSuit)&&out.headPositionsNormals?.length===HEAD_OVERLAY_TRIANGLES*18){const H=CLOSE_VIEW_HEAD_KITS[input.headKit],count=sampleSkinnedOverlay(H,asset,state,input,out.headPositionsNormals,scale,cy,sy,dx,dz,knocked,p);if(count>0){out.headVertexCount=count;out.headKit=input.headKit;}}
+  else if(input.headKit==='clamp'&&!out.powerSuit&&out.headPositionsNormals?.length===HEAD_OVERLAY_TRIANGLES*18){const count=sampleSkinnedOverlay(CLOSE_VIEW_CLAMP_HEAD,asset,state,input,out.headPositionsNormals,scale,cy,sy,dx,dz,knocked,p);
     if(count===CLAMP_HEAD_TRIANGLES*3){out.headVertexCount=count;out.headKit='clamp';const n=CLOSE_VIEW_CLAMP_HEAD[CLAMP_EYE_PART].vertices.length,o=(count-n)*6,E=out.clampEye,H=out.headPositionsNormals;E[0]=E[1]=E[2]=0;for(let i=0;i<n;i++){E[0]+=H[o+i*6]/n;E[1]+=H[o+i*6+1]/n;E[2]+=H[o+i*6+2]/n;}
     let g0=0;for(let k=0;k<CLAMP_GLASS_PART;k++)g0+=CLOSE_VIEW_CLAMP_HEAD[k].vertices.length;const gn=CLOSE_VIEW_CLAMP_HEAD[CLAMP_GLASS_PART].vertices.length,G=out.clampGlass;G[0]=G[1]=G[2]=0;for(let i=0;i<gn;i++){G[0]+=H[(g0+i)*6]/gn;G[1]+=H[(g0+i)*6+1]/gn;G[2]+=H[(g0+i)*6+2]/gn;}out.clampEyeReady=true;}} // the glass's centre: its glow (close-view.ts clampOverlay)
   out.bodyShade=out.powerSuit?0:Number(input.bodyShade)>0?Number(input.bodyShade)|0:0; // the hero shader's body look (close-view-hero-gl.ts u_body)

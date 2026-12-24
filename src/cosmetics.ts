@@ -43,7 +43,9 @@ export const COSMETIC_TYPES = Object.freeze([
 // The body (cosmetics step 4, Tim 2026-11-28): one more worn slot, `armour`, for skins of the Wayfarer's whole body, worn over
 // whatever armour is equipped (the armour item does not change the look, so it is the body's appearance alone). Not a weapon or
 // tool type: nothing is equipped for it and nothing is tried on; the Wardrobe shows it as its own Armour row.
-export const COSMETIC_BODY_TYPES = Object.freeze([Object.freeze({ id: 'armour', name: 'Armour', slot: 'body', item: null })]);
+// The head (Tim 2026-12-24, suit-looks.ts): one more body slot, `head`, for a look that replaces the Wayfarer's head (the crystal mask),
+// worn with any armour skin and in the robot and the power suit (suit-looks.ts decides where it shows). Its own Wardrobe row.
+export const COSMETIC_BODY_TYPES = Object.freeze([Object.freeze({ id: 'armour', name: 'Armour', slot: 'body', item: null }), Object.freeze({ id: 'head', name: 'Head', slot: 'body', item: null })]);
 const TYPE_BY_ID = Object.freeze(Object.fromEntries([...COSMETIC_TYPES, ...COSMETIC_BODY_TYPES].map((t) => [t.id, t])));
 export const cosmeticType = (id) => (Object.hasOwn(TYPE_BY_ID, id) ? TYPE_BY_ID[id] : null);
 
@@ -113,6 +115,13 @@ export const COSMETICS = Object.freeze([
     close: Object.freeze({ kit: 'crystal', shade: 1 }),
     std: Object.freeze({ armour: Object.freeze({ arm: '#8fc7e6', armLit: '#c9ecfb', hand: '#e6f7ff', shoulder: '#d6f1fc', prism: '#f1ddf6', edge: '#5d8fb0' }) }) }),
   ...WRAITH_ARMOUR,
+  // The crystal mask (Tim 2026-12-24: "your head will just be replaced with a crystal... a mask structure... a skin that we can
+  // unlock... for the wardrobe"): the head's slot, `veryRare` as the armour skins are, so a very rare Wardrobe cache (and a hunted
+  // one, region-leads.ts RELIC_LEADS.skins) may hold it; the Psychic Crystal may also drop it (suit-looks.ts CRYSTAL_MASK_DROP).
+  // `close.head`: the head overlay (crystal-mask-model.ts); `std.head`: the Standard View crystal (suit-looks-view.ts).
+  Object.freeze({ id: 'crystal-mask:head', name: 'Crystal mask', set: 'crystalline', type: 'head', rarity: 'veryRare',
+    close: Object.freeze({ head: 'crystalMask' }),
+    std: Object.freeze({ head: Object.freeze({ pale: '#cdeaf8', deep: '#5f93c4', edge: '#2e4f73', shard: '#e6d9f7', eye: '#f4fbff' }) }) }),
 ]);
 // ---- the story's skins: given by a story's end, never by a cache (not in COSMETICS: the caches' pools, "N of M found" and the
 // cache tables leave them out); owned and worn like any other skin. `from`: what gives it. The Wardrobe lists one only once owned.
@@ -194,7 +203,9 @@ export function ensureCosmetics(save, create = false) {
     if (r.x !== undefined && !(Number.isFinite(r.x) && Number.isFinite(r.y))) { delete out.x; delete out.y; }
     caches[site] = out;
   }
-  save.wayfarer.cosmetics = { ...c, owned, worn, caches };
+  const out = { ...c, owned, worn, caches };
+  if (c.maskRolls !== undefined) { const n = Math.floor(Number(c.maskRolls)); if (Number.isFinite(n) && n > 0) out.maskRolls = Math.min(1e6, n); else delete out.maskRolls; } // suit-looks.ts: Psychic Crystal defeats rolled for the crystal mask
+  save.wayfarer.cosmetics = out;
   return save;
 }
 const record = (save) => { const c = save?.wayfarer?.cosmetics; if (!plain(c) || !Array.isArray(c.owned) || !plain(c.worn) || !plain(c.caches)) ensureCosmetics(save, true); return save.wayfarer.cosmetics; };
@@ -238,7 +249,7 @@ export function cosmeticsFound(save) { let n = 0; for (const s of COSMETICS) if 
 export function grantAllCosmetics(save, set = '') {
   for (const s of COSMETICS) grantSkin(save, s.id);
   for (const s of COSMETIC_GIFTS) grantSkin(save, s.id); // the story's skins too (the lab's Wardrobe shows them)
-  if (set) for (const s of COSMETICS) if (s.set === set) wearSkin(save, s.type, s.id);
+  if (set) for (const s of COSMETICS) if (s.set === set && s.type !== 'head') wearSkin(save, s.type, s.id); // the crystal mask is owned, not worn: a set's look leaves the head alone
   return save;
 }
 
