@@ -51,6 +51,8 @@
 import { hashSeed } from "./random.ts";
 import { relicStatusDamage, relicStatusDuration, RELIC_STATUS_STRETCH_MAX } from "./relic-armor.ts"; // the Timemaster's Garb: Tainted Ground lingers longer, its eruptions hit harder
 import { registerTierFind, ensureTierFinds, layTierFinds, tierFindScent, openTierFind, chooseTierFinds } from "./sky-hammer.ts";
+import { meterFillBonus, METER_GLYPH } from "./glyphs.ts"; // Brimming: the gauge fills faster (2026-12-24)
+import { chargeRingSpec, drawChargeRing, CHARGE_RING } from "./charge-ring.ts"; // the charged Pop's ring (the shared charge ring)
 
 export const ASCETIC = Object.freeze({
   name: "Ascetic's Headdress", key: "primary-ascetic-headdress", property: "ascetic",
@@ -61,7 +63,7 @@ export const ASCETIC = Object.freeze({
   // Tim, 2026-12-02: a higher-power Headdress scales the bonus a little. Its power above its base (the forge's ranks, upgradeRank)
   // lifts `bonus` evenly to `top` at `ranks` (items.ts REFINEMENT.max); never past it. A found Headdress (rank 0) gives `bonus`.
   power: Object.freeze({ top: .08, ranks: 20 }),
-  gauge: Object.freeze({ fillSecs: 30, echoFaster: .1, echoMax: 2, window: 4, fillCap: 3, burst: 2.5, minRate: 1, start: .4, calm: 8, reach: 10 }), // 2026-12-24 (Tim: "it just takes so long to get up there"): a burst counts up to `burst` s more of her rate (an allowance; was fillCap frames' worth alone), so bursty spam fills as steady fighting does
+  gauge: Object.freeze({ fillSecs: 30, echoFaster: .1, echoMax: 2, window: 4, fillCap: 3, burst: 2.5, minRate: 1, start: .4, calm: 8, reach: 10, fastCap: 1.6 }), // `fastCap` (2026-12-24): Echo, Brimming and Swift together never fill it more than this many times as fast (headdressFillSeconds) // 2026-12-24 (Tim: "it just takes so long to get up there"): a burst counts up to `burst` s more of her rate (an allowance; was fillCap frames' worth alone), so bursty spam fills as steady fighting does
   wave: Object.freeze({ secs: 3, radius: 4, poseMs: 560, life: .9 }),
   ground: Object.freeze({ radius: 4, secs: 10, taken: .3, slow: .3, foeCut: .2, speed: .25, speedCap: .6, heal: .01, linger: .25, maxStep: .5 }),
   awakened: Object.freeze({ pull: .5, rest: .3, every: 1.5, secs: .3, radius: 1.2, life: .62 }),
@@ -82,7 +84,49 @@ export const ASCETIC = Object.freeze({
   // full (x `awake` with an awakened Headdress). A plain magic blow (the Headdress's own: no multiples, never feeding the gauge or
   // the rate; Imbue's share rides it). It empties the gauge (its buff starts again from 0) and every popped foe's Smite, and each
   // popped foe's banked spikes erupt at once. With no hostile foe in reach it does nothing and keeps the gauge ("Nothing to pop").
-  pop: Object.freeze({ radius: 12, base: .4, share: .2, hold: 6, min: .3, awake: 1.25, poseMs: 560 }),
+  pop: Object.freeze({ radius: 12, base: .4, share: .2, hold: 6, min: .3, awake: 1.25, poseMs: 560,
+    // CHARGED SMITE POP (Tim, 2026-12-24: "a charged attack... various levels of charge... a fully charged pop... does more"): a
+    // held Attack charges through `at` (s held; x Gathered Breath's quickening for a `span` s charge, game.chargeQuicken) to levels
+    // 1..3; let go, it pops with level n's `mul` (on the damage, after the gauge's popScale) and `radius` (on its reach), its foes
+    // drawn `pull` tiles toward her (Encumbered from the blow, hit-cast-passives.ts pullBuild) and `freeze` x Still's touch. A tap
+    // (let go before `at[0]`) is level 0, the instant Pop. While held: the gauge's fill waits (its buff stays), she walks at
+    // `moveScale` from level 1, the charge ring (charge-ring.ts) fills at her feet, a ring flashes and a pad pulses at each level.
+    // A dodge, a stun, a grab, a swap away from Smite mode or the Headdress cancels it (nothing spent). The ring ends at `end` x the
+    // last level; a hold past it stays at level 3 until let go. With no hostile foe in reach a release does nothing (the gauge kept).
+    charge: Object.freeze({ at: Object.freeze([.4, .9, 1.5]), mul: Object.freeze([1, 1.25, 1.5, 1.8]), radius: Object.freeze([1, 1.25, 1.5, 1.8]),
+      pull: Object.freeze([0, 0, .5, 1]), freeze: Object.freeze([1, 1.25, 1.5, 2]), span: 1.5, end: 1.15, moveScale: .6, flash: .3 }) }),
+  // THE GLYPHS IN THE HEADDRESS (Tim, 2026-12-24: "what happens when you put glyphs on the Ascetic's Headdress, since you're not
+  // attacking"): it has no swing, so each glyph set in it means something of its own, in the spirit of its weapon meaning, by mode
+  // (Wave mode: no Viscera Spikes; Smite mode: Viscera Spikes set). Echo keeps its gauge (`gauge.echoFaster`); Gathered Breath
+  // quickens the charged Pop; Brimming fills the gauge faster (glyphs.ts METER_GLYPH). Ignite, Chain, Volatile, Tether and Still
+  // count once (a second adds nothing, glyphs.ts DUPLICATE_GLYPH_NOTE); Pierce, Leech, Heavy and Swift count each copy.
+  //   IGNITE: the Wave's and the eruptions' blows (Wave mode) or a pop's (Smite mode) set the foe burning `secs` s at `share` of
+  //     the blow a second (the game's burn, glyphs.ts tickGlyphStatus: hers, so it builds Smite).
+  //   CHAIN: the Wave (or a pop) arcs to the nearest foe beyond its reach, within `reach` tiles more, for `wave` (`pop`) of a foe's
+  //     blow; in Smite mode each spike also arcs to the nearest other foe within `reach` of it for `spike` of the spike.
+  //   PIERCE: each copy runs a blow on through one more foe behind (away from her, within `behind` tiles of the one struck): the
+  //     Wave's and eruptions' blows for `wave` (Wave mode), each spike for `spike` (Smite mode).
+  //   LEECH: the Wave (a pop) heals her `wave` (`pop`) of all it dealt, at least `floor` of her maximum health, a copy.
+  //   HEAVY: the Wave (a pop) deals `damage` x a copy; the gauge takes `gauge` x as long. SWIFT: the gauge fills 1 / `gauge` x as
+  //     fast a copy (within `gauge.fastCap`, with Echo and Brimming); the Wave (a pop) deals `damage` x.
+  //   VOLATILE: the Wave's reach (a pop's) x `wave` (`pop`).
+  //   TETHER: the Wave (a pop) draws every foe it strikes `wave` (`pop`) tiles toward her (never nearer than `rest`; anchored foes
+  //     never moved and building nothing), and the blow builds Encumbered (game.pullBuild, x `build`).
+  //   STILL: each blow touches the Great Sweep's freeze meter (great-sweep.ts SWEEP_FREEZE: its tiers and classes, bosses resisting
+  //     as ever; game.sweepFreezeHit): the Wave `wave`, an eruption `eruption`, a pop `pop` (x the charge's `freeze`), a spike `spike`.
+  // Every other Headdress pull builds Encumbered too: the awakened ground's (`groundPull` of the snapshotted rate for each tile it
+  // draws a foe) and a charged pop's (from its blow). The pulls' Encumbered proc never pulls again.
+  glyphs: Object.freeze({
+    ignite: Object.freeze({ wave: Object.freeze({ secs: 2, share: .15 }), pop: Object.freeze({ secs: 3, share: .15 }) }),
+    chain: Object.freeze({ reach: 2.6, wave: .5, pop: .5, spike: .4 }),
+    pierce: Object.freeze({ behind: 1.6, wave: .5, spike: .5 }),
+    leech: Object.freeze({ wave: .05, pop: .05, floor: .01 }),
+    heavy: Object.freeze({ damage: 1.35, gauge: 1.25 }),
+    swift: Object.freeze({ damage: .85, gauge: .75 }),
+    volatile: Object.freeze({ wave: 1.3, pop: 1.25 }),
+    tether: Object.freeze({ wave: 1.5, pop: 1.5, rest: .9, build: 1 }),
+    still: Object.freeze({ wave: .5, eruption: .25, pop: .5, spike: .25 }),
+    groundPull: .15 }),
   // THE GAUGE BONUS (Tim, 2026-12-24: first "if you have your full gauge and you don't do the Visceral Wave, it'll give you more
   // damage"; then "as your Viscera Wave comes to full, it goes from 0 to maybe 5% extra damage... when it's full you can hold it"):
   // while the Headdress is worn every other blow of hers deals `top` x the gauge's fill more (0 empty, `top` full, linear), on top
@@ -166,7 +210,45 @@ export const openHermitShrine = (save, o, store) => openTierFind(save, "asceticH
 
 // ---------------------------------------------------------------- pure rules
 // Seconds of steady fighting to fill the gauge with `echoes` Echo glyphs in the Headdress.
-export const gaugeFillSeconds = (echoes = 0) => { const G = ASCETIC.gauge; return G.fillSecs / (1 + G.echoFaster * Math.min(G.echoMax, Math.max(0, Math.floor(Number(echoes) || 0)))); };
+// 2026-12-24: with `brims` Brimming glyphs set (glyphs.ts METER_GLYPH, any gear host), `swift` and `heavy` Swift and Heavy glyphs in
+// the Headdress: Echo's and Brimming's bonuses add, Swift's multiplies, and together they never make it more than `fastCap` times as
+// fast; Heavy then makes it slower. headdressFillSeconds is the same, by name.
+const whole = (v) => Math.max(0, Math.floor(Number(v) || 0));
+export const gaugeFillSeconds = (echoes = 0, brims = 0, swift = 0, heavy = 0) => { const G = ASCETIC.gauge, H = ASCETIC.glyphs;
+  const fast = Math.min(G.fastCap, (1 + G.echoFaster * Math.min(G.echoMax, whole(echoes)) + meterFillBonus(brims)) / H.swift.gauge ** Math.min(5, whole(swift)));
+  return G.fillSecs / fast * H.heavy.gauge ** Math.min(5, whole(heavy)); };
+export const headdressFillSeconds = gaugeFillSeconds;
+// The glyphs set in the Headdress (its own sockets; an Aperture skill's infusion rides weapon hits, and the Headdress has none):
+// a count of each, written into `out` (one fixed record per runtime), `brim` Brimming in all her gear (glyphs.ts METER_GLYPH).
+const GEAR_SLOTS = Object.freeze(["primary", "secondary", "armor"]); // Brimming's hosts' slots (glyphs.ts METER_GLYPH.hosts)
+const GLYPH_KEYS = ["echo", "ignite", "chain", "pierce", "leech", "heavy", "swift", "volatile", "tether", "still"];
+export const freshHeaddressGlyphs = () => ({ echo: 0, ignite: 0, chain: 0, pierce: 0, leech: 0, heavy: 0, swift: 0, volatile: 0, tether: 0, still: 0, brim: 0 });
+export function headdressGlyphs(save, out = freshHeaddressGlyphs()) {
+  for (const k of GLYPH_KEYS) out[k] = 0; out.brim = 0;
+  const item = save?.equipment?.primary, list = isAscetic(item) && Array.isArray(item.glyphs) ? item.glyphs : null;
+  if (list) for (const g of list) if (g && g !== "brim" && g in out) out[g]++;
+  const eq = save?.equipment; if (eq) for (const slot of GEAR_SLOTS) { const l = eq[slot]?.glyphs; if (Array.isArray(l)) for (const g of l) if (g === METER_GLYPH.id) out.brim++; }
+  return out;
+}
+// The Headdress's line for glyph `id` in a mode (smite: Smite mode), for the Arcanum's tooltips; null for a glyph with none of its own.
+export function headdressGlyphText(id, smite = false) {
+  const H = ASCETIC.glyphs, P = (v) => `${Math.round(v * 100)}%`, sm = !!smite;
+  switch (id) {
+    case "echo": return `The Viscera gauge fills ${P(ASCETIC.gauge.echoFaster)} faster (two at most).`;
+    case "ignite": return sm ? `Popped foes burn for ${H.ignite.pop.secs} s.` : `The Wave and its eruptions set foes burning for ${H.ignite.wave.secs} s.`;
+    case "chain": return sm ? `A pop arcs to one foe beyond its reach for ${P(H.chain.pop)}; each spike arcs to a foe beside it for ${P(H.chain.spike)}.` : `The Wave arcs to one foe beyond its reach for ${P(H.chain.wave)}.`;
+    case "pierce": return sm ? `Each spike skewers on through to the foe behind for ${P(H.pierce.spike)}.` : `The Wave's and eruptions' blows run on through to the foe behind for ${P(H.pierce.wave)}.`;
+    case "leech": return sm ? `A pop heals you ${P(H.leech.pop)} of what it deals.` : `The Wave heals you ${P(H.leech.wave)} of what it deals.`;
+    case "heavy": return sm ? `Pops deal ${P(H.heavy.damage - 1)} more; the gauge fills ${P(H.heavy.gauge - 1)} slower.` : `The Wave deals ${P(H.heavy.damage - 1)} more; the gauge fills ${P(H.heavy.gauge - 1)} slower.`;
+    case "swift": return sm ? `The gauge fills ${P(1 / H.swift.gauge - 1)} faster; pops deal ${P(1 - H.swift.damage)} less.` : `The gauge fills ${P(1 / H.swift.gauge - 1)} faster; the Wave deals ${P(1 - H.swift.damage)} less.`;
+    case "volatile": return sm ? `Pops reach ${P(H.volatile.pop - 1)} farther.` : `The Wave reaches ${P(H.volatile.wave - 1)} farther.`;
+    case "tether": return sm ? `Popped foes are drawn ${H.tether.pop} tiles toward you and build Encumbered.` : `The Wave draws foes ${H.tether.wave} tiles toward you and builds Encumbered.`;
+    case "still": return sm ? "Pops (charged ones more) and spikes build the Great Sweep's freeze." : "The Wave and its eruptions build the Great Sweep's freeze.";
+    case "gathered-breath": return sm ? "A charged Smite Pop charges sooner." : "Nothing in Wave mode (the Wave has no charge).";
+    case METER_GLYPH.id: return `The Viscera gauge fills ${P(METER_GLYPH.per)} faster a copy in any of your gear (up to ${METER_GLYPH.max}), with Echo's, never past ${ASCETIC.gauge.fastCap} times as fast.`;
+    default: return null;
+  }
+}
 // The gauge gained from `lost` health dealt in `dt` s at a damage rate `rate` (a second), filling in `fillT` s.
 // `allow`: the burst allowance (s of her rate) on top of `fillCap` frames' worth (tickAscetic keeps it: it refills a second a second, up to `burst`).
 export function gaugeGain(lost, dt, rate, fillT, allow = ASCETIC.gauge.burst) { const G = ASCETIC.gauge; return rate > G.minRate && lost > 0 && dt > 0 && fillT > 0 ? Math.min(G.fillCap * dt + Math.max(0, allow), lost / rate) / fillT : 0; }
@@ -180,7 +262,7 @@ export const GROUND_BUFF = Object.freeze({ attackSpeed: 1 - 1 / (1 + ASCETIC.gro
 // One record a foe: its last-seen health and place (the rate and the slow), and until when (game ms) it carries the passive and
 // the ground's mark. Made once per foe and reused; a foe gone from the game is collected with its record.
 const FOE = new WeakMap();
-const rec = (e) => { let r = FOE.get(e); if (!r) FOE.set(e, r = { hp: 0, x: 0, y: 0, stamp: 0, worn: -Infinity, tainted: -Infinity, now: 0, save: null, smite: 0, th: 0, banked: 0, bankAmt: 0, bankAt: 0, last: -Infinity, mine: 0, pool: 0, poolAt: -Infinity, cap: 0, rel: 0, relAmt: 0, relN: 0, relAt: 0 }); return r; };
+const rec = (e) => { let r = FOE.get(e); if (!r) FOE.set(e, r = { hp: 0, x: 0, y: 0, stamp: 0, worn: -Infinity, tainted: -Infinity, now: 0, save: null, smite: 0, th: 0, banked: 0, bankAmt: 0, bankAt: 0, last: -Infinity, mine: 0, pool: 0, poolAt: -Infinity, cap: 0, rel: 0, relAmt: 0, relN: 0, relAt: 0, mark: 0 }); return r; };
 // The damage-taken multiple of the Headdress on `e` now (1 when none): the passive, and Tainted Ground's on top. The passive
 // reads the Headdress worn at this moment (2026-12-02: only while it is worn; never the mark's linger after it is taken off).
 // The gauge bonus (ASCETIC.charge) adds `top` x the gauge's fill to the passive (read live: it goes with the gauge as the Wave fires).
@@ -202,7 +284,9 @@ export function createAsceticState(where = "") {
   return { where, gauge: 0, rate: 0, rateW: 0, own: 0, allow: ASCETIC.gauge.burst, calm: ASCETIC.gauge.calm, fighting: false, stamp: 1, map: null, waves: 0,
     zone: { on: false, where: "", x: 0, y: 0, left: 0, max: 0, snap: 0, eruptT: 0, seed: 0, n: 0 },
     wave: freshFlash(), eruptions: Array.from({ length: ASCETIC.pools.eruptions }, freshFlash),
-    spikes: Array.from({ length: ASCETIC.spikes.pool }, freshSpike), spikeN: 0, spikeDealt: 0, spikeCount: 0, pops: 0, popDealt: 0, spiked: false };
+    spikes: Array.from({ length: ASCETIC.spikes.pool }, freshSpike), spikeN: 0, spikeDealt: 0, spikeCount: 0, pops: 0, popDealt: 0, spiked: false,
+    hold: { on: false, t: 0, level: 0, flash: 0, k: 1, action: "attack", dx: 1, dy: 0 }, // the charged Pop (ASCETIC.pop.charge): runtime only
+    gl: freshHeaddressGlyphs(), seq: 0, charged: 0, lastLevel: 0 }; // the glyphs in the Headdress (headdressGlyphs, each tick); `seq` marks the foes one blow struck
 }
 const whereOf = (game) => (typeof game.orreryWhere === "function" ? game.orreryWhere() : "");
 export const asceticState = (game) => { const K = (game.ascetic ||= createAsceticState(whereOf(game))); if (game.save && typeof game.save === "object") STATE.set(game.save, K); return K; };
@@ -221,7 +305,7 @@ const inGround = (Z, e) => Math.hypot(cx(e) - Z.x, cy(e) - Z.y) <= ASCETIC.groun
 function endGround(game, K) { K.zone.on = false; K.zone.left = 0; K.gauge = 0; BUFF.delete(game.save); for (const e of game.enemies || []) { const r = e && FOE.get(e); if (r) r.tainted = -Infinity; } }
 function flash(list, x, y, r, life, seq) { let f = list[0]; for (const q of list) if (q.life < f.life) f = q; f.x = x; f.y = y; f.r = r; f.life = life; f.max = life; f.seq = seq; }
 // The Headdress's own blow (the Wave, an eruption): game.asceticBlast (a plain magic blow). Its damage never feeds the gauge.
-function blast(game, K, e, amount, now) { const a = typeof game.asceticBlast === "function" ? Number(game.asceticBlast(e, amount, now)) || 0 : 0; if (a > 0) K.own += a; if (a > 0 && !K.spiking) asceticImbueHit(game, e, now); return a; } // the Wave's and an eruption's blow carry Imbue's share (never a spike's)
+function blast(game, K, e, amount, now, imbue = true) { const a = typeof game.asceticBlast === "function" ? Number(game.asceticBlast(e, amount, now)) || 0 : 0; if (a > 0) K.own += a; if (a > 0 && imbue && !K.spiking) asceticImbueHit(game, e, now); return a; } // `imbue` false: a glyph's arc or skewer (Imbue rides the blow it came from) // the Wave's and an eruption's blow carry Imbue's share (never a spike's)
 // Imbue Weapon's share on a hit of hers (ASCETIC.imbue): `src` the hit's source (game.ts landHit; null: a generic hit). Returns the
 // health it took (0: none: not worn, Imbue not running, or a blow Imbue already reaches).
 export function asceticImbueHit(game, e, now, src = null) {
@@ -230,13 +314,59 @@ export function asceticImbueHit(game, e, now, src = null) {
   const n = Number(game.imbueBonus(now)) * ASCETIC.imbue.share; return n > 0 && Number.isFinite(n) ? Number(game.asceticImbueBlow(e, n, now)) || 0 : 0;
 }
 
+// ---------------------------------------------------------------- the glyphs' rules in the Headdress (ASCETIC.glyphs)
+const markFoe = (e, seq) => { rec(e).mark = seq; };
+// The nearest foe not struck by this blow (`seq`) behind `e` as seen from (fx, fy), within `reach` tiles of it; null: none.
+function behindFoe(game, e, fx, fy, reach, seq) {
+  const ux = cx(e) - fx, uy = cy(e) - fy; let best = null, bd = reach;
+  for (const q of game.enemies || []) { if (q === e || !foeOk(game, q)) continue; const r = FOE.get(q); if (r && r.mark === seq) continue;
+    const dx = cx(q) - cx(e), dy = cy(q) - cy(e); if (dx * ux + dy * uy <= 0) continue; const d = Math.hypot(dx, dy) - bodyPad(q); if (d <= bd) { bd = d; best = q; } }
+  return best;
+}
+// The nearest foe not struck by this blow within `lo`..`hi` tiles of (x, y) (its body counted); null: none.
+function ringFoe(game, x, y, lo, hi, seq, not = null) {
+  let best = null, bd = Infinity;
+  for (const q of game.enemies || []) { if (q === not || !foeOk(game, q)) continue; const r = FOE.get(q); if (r && r.mark === seq) continue;
+    const d = Math.hypot(cx(q) - x, cy(q) - y), pad = bodyPad(q); if (d > lo + pad && d <= hi + pad && d < bd) { bd = d; best = q; } }
+  return best;
+}
+// The game's own burning (glyphs.ts): `dps` a second for `secs` s, never weaker or shorter than one already burning.
+function burnFoe(e, dps, secs, now) { if (!(dps > 0) || !e || e.dead) return; const b = e.glyphBurn; e.glyphBurn = { until: Math.max(b?.until || 0, now + secs * 1000), dps: Math.max(b?.dps || 0, Math.max(1, Math.round(dps))), tick: b?.tick || 0 }; }
+// A Headdress pull: `tiles` toward (x, y), never nearer than `rest`; an anchored foe is never moved and builds nothing. Its
+// Encumbered (game.pullBuild) from `build` (the blow's damage or a pull's worth). Returns the tiles it moved (-1: anchored).
+export function asceticPull(game, e, x, y, tiles, rest, build, now) {
+  if (!e || e.dead || (typeof game.asceticAnchored === "function" && game.asceticAnchored(e))) return -1;
+  const dx = x - cx(e), dy = y - cy(e), d = Math.hypot(dx, dy); let moved = 0;
+  if (d > rest && tiles > 0) { const m = Math.min(d - rest, tiles), x0 = e.x, y0 = e.y; if (typeof game.moveGrounded === "function") game.moveGrounded(e, dx / d * m, dy / d * m); moved = Math.hypot(e.x - x0, e.y - y0); }
+  if (build > 0 && typeof game.pullBuild === "function") game.pullBuild(e, build, now);
+  return moved;
+}
+const freeze = (game, e, touch) => { if (touch > 0 && e && !e.dead && typeof game.sweepFreezeHit === "function") game.sweepFreezeHit(e, touch); };
+const heal = (game, amount, now) => { if (amount > 0 && typeof game.asceticHeal === "function") game.asceticHeal(amount, now); };
+const arcTo = (game, a, b) => { if (typeof game.asceticArc === "function") game.asceticArc(a, b); };
+const leechOf = (game, dealt, share, copies) => (copies > 0 && dealt > 0 ? Math.max(dealt * share, (Number(game.save?.maxHp) || 0) * ASCETIC.glyphs.leech.floor) * copies : 0);
+// Pierce: the blow runs on through `n` foes behind `e` (away from her), `amount` each. Returns the health they took.
+function skewer(game, K, e, n, fx, fy, amount, now, seq) {
+  let dealt = 0, from = e; for (let i = 0; i < n; i++) { const q = behindFoe(game, from, fx, fy, ASCETIC.glyphs.pierce.behind, seq); if (!q) break; markFoe(q, seq); arcTo(game, from, q); dealt += blast(game, K, q, amount, now, false); from = q; }
+  return dealt;
+}
+
 // The Wave: Attack with the gauge full (game.ts primaryAttack). True when it fires.
 export function asceticWave(game, now) {
   const K = asceticState(game), p = game.player; if (!asceticWorn(game.save) || !p || !(p.hp > 0) || K.zone.on || K.gauge < 1) return false;
-  const snap = asceticRate(K), x = p.x + .5, y = p.y + .45, R = ASCETIC.wave.radius; let n = 0;
-  for (const e of game.enemies || []) if (foeOk(game, e) && Math.hypot(cx(e) - x, cy(e) - y) <= R + bodyPad(e)) n++;
-  const per = waveShare(snap, n);
-  if (n > 0 && per > 0) for (const e of game.enemies || []) if (foeOk(game, e) && Math.hypot(cx(e) - x, cy(e) - y) <= R + bodyPad(e)) blast(game, K, e, per, now);
+  const gl = headdressGlyphs(game.save, K.gl), H = ASCETIC.glyphs, seq = K.seq = (K.seq + 1) % 1e9;
+  const snap = asceticRate(K), x = p.x + .5, y = p.y + .45, R = ASCETIC.wave.radius * (gl.volatile ? H.volatile.wave : 1); let n = 0; // Volatile: wider
+  for (const e of game.enemies || []) if (foeOk(game, e) && Math.hypot(cx(e) - x, cy(e) - y) <= R + bodyPad(e)) { n++; markFoe(e, seq); }
+  const per = waveShare(snap, n) * H.heavy.damage ** gl.heavy * H.swift.damage ** gl.swift; let dealt = 0; // Heavy stronger, Swift weaker
+  if (n > 0 && per > 0) for (const e of game.enemies || []) if (foeOk(game, e) && Math.hypot(cx(e) - x, cy(e) - y) <= R + bodyPad(e)) {
+    const a = blast(game, K, e, per, now); dealt += a; if (!(a > 0)) continue;
+    if (gl.ignite) burnFoe(e, a * H.ignite.wave.share, H.ignite.wave.secs, now);
+    if (gl.still) freeze(game, e, H.still.wave);
+    if (gl.tether) asceticPull(game, e, x, y, H.tether.wave, H.tether.rest, a * H.tether.build, now); // the Wave draws them in (Encumbered from the blow)
+    if (gl.pierce) dealt += skewer(game, K, e, gl.pierce, x, y, per * H.pierce.wave, now, seq);
+  }
+  if (gl.chain && n > 0 && per > 0) { const q = ringFoe(game, x, y, R, R + H.chain.reach, seq); if (q) { markFoe(q, seq); arcTo(game, p, q); dealt += blast(game, K, q, per * H.chain.wave, now, false); } } // Chain: on to one foe beyond its reach
+  if (gl.leech) heal(game, leechOf(game, dealt, H.leech.wave, gl.leech), now);
   const Z = K.zone; Z.on = true; Z.where = whereOf(game); Z.x = x; Z.y = y; Z.left = Z.max = ASCETIC.ground.secs * relicStatusDuration(game.save); Z.snap = snap; Z.eruptT = 0; Z.seed = ++K.waves; Z.n = 0; // the Garb's stretch, once, as it is laid
   K.gauge = 0; flash([K.wave], x, y, R, ASCETIC.wave.life, K.waves);
   return true;
@@ -247,24 +377,63 @@ export const smiteMode = (game) => typeof game?.asceticSpikes === "function" && 
 // The gauge's pop scale: `min` empty to 1 full (x `awake` awakened).
 export const popScale = (gauge, awake = false) => { const P = ASCETIC.pop, g = Math.max(0, Math.min(1, Number(gauge) || 0)); return (P.min + (1 - P.min) * g) * (awake ? P.awake : 1); };
 const POPPED = []; // the foes one pop strikes (reused: emptied after each pop)
-// Smite Pop: Attack in Smite mode (game.ts asceticPress). True when it popped; false (the gauge kept) with no hostile foe in reach.
-export function asceticPop(game, now) {
-  const K = asceticState(game), p = game.player, P = ASCETIC.pop; if (!smiteMode(game) || !p || !(p.hp > 0)) return false; K.spiked = true;
-  const x = p.x + .5, y = p.y + .45; POPPED.length = 0; let sum = 0;
-  for (const e of game.enemies || []) if (foeOk(game, e) && Math.hypot(cx(e) - x, cy(e) - y) <= P.radius + bodyPad(e)) { POPPED.push(e); const r = FOE.get(e); if (r) sum += Math.max(0, r.pool); }
+// Smite Pop: Attack in Smite mode (game.ts asceticPress, or a charge let go: asceticRelease). `level` 0 (a tap) to 3 (ASCETIC.pop.charge).
+// True when it popped; false (the gauge kept) with no hostile foe in reach.
+export function asceticPop(game, now, level = 0) {
+  const K = asceticState(game), p = game.player, P = ASCETIC.pop, C = P.charge, H = ASCETIC.glyphs; if (!smiteMode(game) || !p || !(p.hp > 0)) return false; K.spiked = true;
+  const lv = Math.max(0, Math.min(C.mul.length - 1, Math.floor(Number(level) || 0))), gl = headdressGlyphs(game.save, K.gl), seq = K.seq = (K.seq + 1) % 1e9;
+  const x = p.x + .5, y = p.y + .45, R = P.radius * (gl.volatile ? H.volatile.pop : 1) * C.radius[lv]; POPPED.length = 0; let sum = 0; // Volatile and the charge: wider
+  for (const e of game.enemies || []) if (foeOk(game, e) && Math.hypot(cx(e) - x, cy(e) - y) <= R + bodyPad(e)) { POPPED.push(e); markFoe(e, seq); const r = FOE.get(e); if (r) sum += Math.max(0, r.pool); }
   const n = POPPED.length; if (!n) { game.message = "Nothing to pop."; return false; }
-  const rate = Math.max(ASCETIC.gauge.minRate, asceticRate(K)), scale = popScale(K.gauge, !!game.save.equipment.primary?.awakened), cap = sum > 0 ? Math.min(1, P.hold * rate / sum) : 0;
+  const rate = Math.max(ASCETIC.gauge.minRate, asceticRate(K)), scale = popScale(K.gauge, !!game.save.equipment.primary?.awakened) * C.mul[lv] * H.heavy.damage ** gl.heavy * H.swift.damage ** gl.swift, cap = sum > 0 ? Math.min(1, P.hold * rate / sum) : 0;
+  const tiles = (gl.tether ? H.tether.pop : 0) + C.pull[lv]; // Tether's pull and a charged pop's, as one
   let dealt = 0;
-  for (const e of POPPED) { const r = rec(e), amount = scale * (P.base * rate / n + P.share * Math.max(0, r.pool) * cap);
-    K.popping = true; try { dealt += blast(game, K, e, amount, now); } finally { K.popping = false; } r.pool = 0; // its own blow (and Imbue's share on it) lays no new Smite flash(K.eruptions, cx(e), cy(e), ASCETIC.awakened.radius, ASCETIC.awakened.life, ++K.pops % 1e9);
-    if (r.banked > 0 && !(r.rel > 0)) { r.rel = r.banked; r.relAmt = r.bankAmt / r.banked; r.relN = 0; r.relAt = now; r.banked = 0; r.bankAmt = 0; } }
-  POPPED.length = 0; K.gauge = 0; K.popDealt += dealt;
+  K.popping = true; try { // its own blows (and Imbue's share on them) lay no new Smite
+    for (const e of POPPED) { const r = rec(e), amount = scale * (P.base * rate / n + P.share * Math.max(0, r.pool) * cap);
+      const a = blast(game, K, e, amount, now); dealt += a; r.pool = 0; flash(K.eruptions, cx(e), cy(e), ASCETIC.awakened.radius, ASCETIC.awakened.life, ++K.pops % 1e9);
+      if (r.banked > 0 && !(r.rel > 0)) { r.rel = r.banked; r.relAmt = r.bankAmt / r.banked; r.relN = 0; r.relAt = now; r.banked = 0; r.bankAmt = 0; }
+      if (!(a > 0)) continue;
+      if (gl.ignite) burnFoe(e, a * H.ignite.pop.share, H.ignite.pop.secs, now);
+      if (gl.still) freeze(game, e, H.still.pop * C.freeze[lv]);
+      if (tiles > 0) asceticPull(game, e, x, y, tiles, H.tether.rest, a * H.tether.build, now); // drawn in: Encumbered from the blow
+    }
+    if (gl.chain && dealt > 0) { const q = ringFoe(game, x, y, R, R + H.chain.reach, seq); if (q) { markFoe(q, seq); arcTo(game, p, q); dealt += blast(game, K, q, dealt / n * H.chain.pop, now, false); } } // Chain: on to one foe beyond its reach
+  } finally { K.popping = false; }
+  if (gl.leech) heal(game, leechOf(game, dealt, H.leech.pop, gl.leech), now);
+  POPPED.length = 0; K.gauge = 0; K.popDealt += dealt; if (lv > 0) K.charged++; K.lastLevel = lv;
   return true;
 }
+// The charged Pop (ASCETIC.pop.charge): the level a hold of `t` s has reached with Gathered Breath's quickening `k` (0: a tap).
+export function popChargeLevel(t, k = 1) { const A = ASCETIC.pop.charge.at, q = Math.max(.05, Math.min(1, Number(k) || 1)); let n = 0; for (let i = 0; i < A.length; i++) if (Number(t) + 1e-9 >= A[i] * q) n = i + 1; return n; }
+// A held Attack in Smite mode (game.ts asceticPress, `action` the button held): the charge begins. False when one is under way or
+// the Headdress is not in Smite mode.
+export function asceticChargeBegin(game, now, dir = null, action = "attack") {
+  const K = asceticState(game), Hd = K.hold, p = game.player; if (Hd.on || !asceticWorn(game.save) || !smiteMode(game) || !p || !(p.hp > 0)) return false;
+  const k = typeof game.chargeQuicken === "function" ? Number(game.chargeQuicken(ASCETIC.pop.charge.span)) : 1; // Gathered Breath
+  Hd.on = true; Hd.t = 0; Hd.level = 0; Hd.flash = 0; Hd.action = action || "attack"; Hd.k = Number.isFinite(k) ? Math.max(.05, Math.min(1, k)) : 1;
+  const ok = dir && Number.isFinite(dir.x) && Number.isFinite(dir.y) && Math.hypot(dir.x, dir.y) > 1e-6; Hd.dx = ok ? dir.x : 1; Hd.dy = ok ? dir.y : 0;
+  return true;
+}
+// A charge given up (a dodge, a stun, a grab, a swap, a death): nothing popped, nothing spent.
+export function asceticChargeCancel(game) { const Hd = game?.ascetic?.hold; if (Hd) { Hd.on = false; Hd.t = 0; Hd.level = 0; } }
+export const asceticCharging = (game) => !!game?.ascetic?.hold?.on;
+// Her walk while charging (game.ts update's speed): slowed from level 1.
+export const asceticMoveScale = (game) => { const Hd = game?.ascetic?.hold; return Hd?.on && Hd.level >= 1 ? ASCETIC.pop.charge.moveScale : 1; };
+// Each frame: the hold counts while the button is held; let go, it pops at the level reached (game.asceticRelease poses it).
+function tickHold(game, K, t, now, input, worn) {
+  const Hd = K.hold, C = ASCETIC.pop.charge; if (Hd.flash > 0) Hd.flash = Math.max(0, Hd.flash - t); if (!Hd.on) return;
+  const p = game.player;
+  if (!worn || !smiteMode(game) || !p || !(p.hp > 0) || (typeof game.asceticBlocked === "function" && game.asceticBlocked(now))) { asceticChargeCancel(game); return; }
+  if (input && typeof input.held === "function" && input.held(Hd.action)) { Hd.t = Math.min(60, Hd.t + t); const lv = popChargeLevel(Hd.t, Hd.k); if (lv > Hd.level) { Hd.level = lv; Hd.flash = C.flash; if (typeof game.rumbleCue === "function") game.rumbleCue("hold"); } return; }
+  const lv = Hd.level, dx = Hd.dx, dy = Hd.dy; Hd.on = false; Hd.t = 0; Hd.level = 0;
+  if (typeof game.asceticRelease === "function") game.asceticRelease(now, lv, dx, dy); else asceticPop(game, now, lv);
+}
 // Every frame (game.ts update). `dt` s; `now` the game clock (ms).
-export function tickAscetic(game, dt, now) {
+export function tickAscetic(game, dt, now, input = null) {
   const worn = asceticWorn(game.save); let K = game.ascetic; if (!K && !worn) return;
   K = asceticState(game); const t = num(dt, 0, .25), G = ASCETIC.gauge, Gr = ASCETIC.ground, A = ASCETIC.awakened, Z = K.zone, p = game.player;
+  const gl = headdressGlyphs(game.save, K.gl); // the glyphs in the Headdress (ASCETIC.glyphs), counted once a frame into a fixed record
+  tickHold(game, K, t, now, input, worn); // the charged Pop: counted, cancelled, or let go (it pops before the gauge is read again)
   K.wave.life = Math.max(0, K.wave.life - t); for (const f of K.eruptions) if (f.life > 0) f.life = Math.max(0, f.life - t); for (const f of K.spikes) if (f.life > 0) f.life = Math.max(0, f.life - t);
   if (K.map !== game.map) { K.map = game.map; K.stamp = (K.stamp + 1) % 1e9; }
   const where = whereOf(game); K.where = where;
@@ -291,7 +460,8 @@ export function tickAscetic(game, dt, now) {
         if (m > 1e-6 && m <= Gr.maxStep) { const nx = r.x + dx * (1 - Gr.slow), ny = r.y + dy * (1 - Gr.slow); if (!blocked(game, nx, ny)) { e.x = nx; e.y = ny; } } }
       if (awake && t > 0 && !(typeof game.asceticAnchored === "function" && game.asceticAnchored(e))) { // the pull toward the centre
         const dx = Z.x - cx(e), dy = Z.y - cy(e), d = Math.hypot(dx, dy);
-        if (d > A.rest) { const m = Math.min(d - A.rest, A.pull * t); if (typeof game.moveGrounded === "function") game.moveGrounded(e, dx / d * m, dy / d * m); } }
+        if (d > A.rest) { const m = Math.min(d - A.rest, A.pull * t), x0 = e.x, y0 = e.y; if (typeof game.moveGrounded === "function") game.moveGrounded(e, dx / d * m, dy / d * m);
+          const moved = Math.hypot(e.x - x0, e.y - y0); if (moved > 0 && typeof game.pullBuild === "function") game.pullBuild(e, moved * Z.snap * ASCETIC.glyphs.groundPull, now); } } // its pull builds Encumbered (a pull's worth: the tiles drawn x the snapshotted rate)
     } else if (r.tainted > now && !(Z.on && inGround(Z, e))) r.tainted = -Infinity; // stepped out: the mark goes with it
     r.hp = Math.max(0, Number(e.hp) || 0); r.x = e.x; r.y = e.y; r.stamp = st;
     // Viscera Spikes set aside (Tim, 2026-12-24: "the smites shouldn't disappear"): Smite, banked spikes and a release wait; only the lull's fade below touches them
@@ -300,7 +470,7 @@ export function tickAscetic(game, dt, now) {
   lost = Math.max(0, lost - K.own); K.own = 0;
   // the rate: a bias-corrected average over `window` s, kept while a fight is under way (or damage is dealt)
   if (t > 0 && (fighting || lost > 0)) { K.rate += (lost - K.rate * t) / G.window; K.rateW += (t - K.rateW * t) / G.window; }
-  if (!Z.on) { const rate = asceticRate(K), fillT = gaugeFillSeconds(typeof game.asceticEchoes === "function" ? game.asceticEchoes() : 0), gain = gaugeGain(lost, t, rate, fillT, K.allow);
+  if (!Z.on && !K.hold.on) { const rate = asceticRate(K), fillT = gaugeFillSeconds(typeof game.asceticEchoes === "function" ? game.asceticEchoes() : 0, gl.brim, gl.swift, gl.heavy), gain = gaugeGain(lost, t, rate, fillT, K.allow); // a charge under way: the fill waits
     K.gauge = Math.min(1, K.gauge + gain); K.allow = Math.min(G.burst, Math.max(0, K.allow - Math.max(0, gain * fillT - G.fillCap * t)) + t); } // the burst allowance: spent by what counted past fillCap, back a second a second
   if (!Z.on) { BUFF.delete(game.save); return; }
   // Tainted Ground under way
@@ -319,7 +489,14 @@ function erupt(game, K, now) {
   if (!c) return 0; const x = cx(c), y = cy(c); let n = 0;
   for (const e of game.enemies || []) if (foeOk(game, e) && Math.hypot(cx(e) - x, cy(e) - y) <= A.radius + bodyPad(e)) n++;
   const per = eruptionShare(Z.snap, n) * relicStatusDamage(game.save); let dealt = 0; // the Timemaster's Garb: a ground field's damage over time
-  if (per > 0) for (const e of game.enemies || []) if (foeOk(game, e) && Math.hypot(cx(e) - x, cy(e) - y) <= A.radius + bodyPad(e)) dealt += blast(game, K, e, per, now);
+  const gl = K.gl, H = ASCETIC.glyphs, seq = K.seq = (K.seq + 1) % 1e9, p = game.player, fx = p ? p.x + .5 : Z.x, fy = p ? p.y + .45 : Z.y;
+  if (per > 0) for (const e of game.enemies || []) if (foeOk(game, e) && Math.hypot(cx(e) - x, cy(e) - y) <= A.radius + bodyPad(e)) markFoe(e, seq);
+  if (per > 0) for (const e of game.enemies || []) if (foeOk(game, e) && Math.hypot(cx(e) - x, cy(e) - y) <= A.radius + bodyPad(e)) {
+    const a = blast(game, K, e, per, now); dealt += a; if (!(a > 0)) continue;
+    if (gl.ignite) burnFoe(e, a * H.ignite.wave.share, H.ignite.wave.secs, now); // Ignite, Still and Pierce in Wave mode (ASCETIC.glyphs)
+    if (gl.still) freeze(game, e, H.still.eruption);
+    if (gl.pierce) dealt += skewer(game, K, e, gl.pierce, fx, fy, per * H.pierce.wave, now, seq);
+  }
   flash(K.eruptions, x, y, A.radius, A.life, Z.n);
   return dealt;
 }
@@ -350,9 +527,18 @@ function spikeTick(game, K, e, r, now) {
     if (!c) { r.rel = 0; break; } // nothing left to strike: the rest are lost
     const amount = r.relAmt * (1 + S.chain * r.relN), life = quiet(game) ? S.still : S.life;
     slot.life = slot.max = life; slot.x = x; slot.y = y; slot.tx = cx(c); slot.ty = cy(c); slot.curve = c !== e; slot.seq = ++K.spikeN % 1e9; slot.n = r.relN;
-    K.spiking = true; let a = 0; try { a = blast(game, K, c, amount, now); } finally { K.spiking = false; } if (a > 0) { K.spikeDealt += a; K.spikeCount++; dealt += a; }
+    K.spiking = true; let a = 0; try { a = blast(game, K, c, amount, now); if (a > 0) a += spikeGlyphs(game, K, c, amount, now); } finally { K.spiking = false; } if (a > 0) { K.spikeDealt += a; K.spikeCount++; dealt += a; }
     r.relN++; r.rel--; r.relAt += S.gap * 1000;
   }
+  return dealt;
+}
+// A spike's glyphs in Smite mode (ASCETIC.glyphs): Still's touch, Chain's arc to the nearest other foe and Pierce's skewer through
+// the foe behind (away from her), each a plain blow inside the spike's (K.spiking: no Smite). Returns the health they took.
+function spikeGlyphs(game, K, c, amount, now) {
+  const gl = K.gl, H = ASCETIC.glyphs; if (!(gl.still || gl.chain || gl.pierce)) return 0; let dealt = 0; const seq = K.seq = (K.seq + 1) % 1e9; markFoe(c, seq);
+  if (gl.still) freeze(game, c, H.still.spike);
+  if (gl.chain) { const q = ringFoe(game, cx(c), cy(c), -1, H.chain.reach, seq, c); if (q) { markFoe(q, seq); arcTo(game, c, q); dealt += blast(game, K, q, amount * H.chain.spike, now, false); } }
+  if (gl.pierce) { const p = game.player; dealt += skewer(game, K, c, gl.pierce, p ? p.x + .5 : cx(c) - 1, p ? p.y + .45 : cy(c), amount * H.pierce.spike, now, seq); }
   return dealt;
 }
 // Smite on a foe (its fill of the threshold, 0..1), its banked spikes and a release under way (the drawings and tests); null: none.
@@ -360,7 +546,7 @@ export const smiteOf = (e) => { const r = e && FOE.get(e); return r ? { fill: r.
 // A death, or a new journey state: the ground ends, the flashes go; the gauge and the rate are kept unless `all`.
 export function clearAscetic(game, all = false) {
   const K = game?.ascetic; if (!K) return;
-  if (K.zone.on) endGround(game, K); K.wave.life = 0; for (const f of K.eruptions) f.life = 0; for (const f of K.spikes) f.life = 0;
+  if (K.zone.on) endGround(game, K); K.wave.life = 0; for (const f of K.eruptions) f.life = 0; for (const f of K.spikes) f.life = 0; asceticChargeCancel(game); // a charge ends too
   if (all) { K.gauge = 0; K.rate = 0; K.rateW = 0; K.allow = ASCETIC.gauge.burst; K.calm = ASCETIC.gauge.calm; K.fighting = false; }
 }
 
@@ -384,6 +570,7 @@ export function restoreAscetic(game, r) {
 export function asceticReadiness(game) {
   const K = game?.ascetic, Z = K?.zone, g = asceticGauge(game);
   if (Z?.on) return { remaining: Math.max(0, Z.left), duration: Z.max || ASCETIC.ground.secs, label: `GROUND ${Math.ceil(Math.max(0, Z.left))}s`, available: false };
+  if (K?.hold?.on) return { remaining: 0, duration: 1, label: K.hold.level > 0 ? `x${ASCETIC.pop.charge.mul[K.hold.level]}` : "POP", available: true }; // a charged Pop under way: the level it would pop at (short: the button's small line)
   if (K?.spiked) return { remaining: g >= 1 ? 0 : 1 - g, duration: 1, label: g >= 1 ? "POP" : `${Math.floor(g * 100)}%`, available: true }; // Smite mode: Smite Pop, ready at any fill (the fuller, the harder)
   return { remaining: g >= 1 ? 0 : 1 - g, duration: 1, label: g >= 1 ? "WAVE" : `${Math.floor(g * 100)}%`, available: g >= 1 };
 }
@@ -487,6 +674,7 @@ export function drawAsceticEffects(ctx, game, toScreen, s, t, floor = null) {
           ctx.globalAlpha = (q < 1 ? .95 : .6) * fade; ctx.fillStyle = i % 3 ? L.blood : L.gold; ctx.beginPath(); ctx.ellipse(x + Math.cos(a) * d, y + Math.sin(a) * d * sq - h, Math.max(1.5, s * .07 * (1 - .3 * q)), Math.max(1.5, s * (q < 1 ? .09 : .04)), 0, 0, 7); ctx.fill(); } // droplets flung out in arcs, splatting where they land
       }
     }
+    drawGather(ctx, game, toScreen, s, t, still, low, !!floor); // a charged Pop gathering
     if (K.spiked) for (const e of game.enemies || []) drawSmite(ctx, e, toScreen, s, t, still, !!floor); // each foe's Smite: a ring at its feet, banked spikes as bone beads
     for (const f of K.spikes) if (f.life > 0) drawSpike(ctx, f, toScreen, s, still, low, !!floor); // Viscera Spikes (Close View: only the split ground here; the spikes are solid models)
     for (const f of K.eruptions) { if (!(f.life > 0)) continue; // an eruption: the ground swells and cracks, spikes of viscera thrust up tipped with gold, then sink
@@ -508,6 +696,31 @@ export function drawAsceticEffects(ctx, game, toScreen, s, t, floor = null) {
         ctx.globalAlpha = .9 * fade; ctx.fillStyle = i % 3 ? L.blood : L.gold; ctx.beginPath(); ctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d * sq - h, Math.max(1, s * .04), 0, 7); ctx.fill(); } // spray
     }
   } finally { ctx.restore(); }
+}
+// The charged Pop's ring at her feet (combat-visuals.ts drawChargeRings, over every effect, both views): the shared charge ring
+// (charge-ring.ts) with the tap's part, then levels 1, 2 and 3 in blood, crimson and gold, a tick at each and a ring flashed out as
+// each is reached; no perfect window. One spec record, rewritten in place.
+const POP_RING = chargeRingSpec({ small: ASCETIC.look.blood, medium: ASCETIC.look.vein, full: ASCETIC.look.gold, track: ASCETIC.look.deep });
+export function asceticRingSpec(game) {
+  const Hd = game?.ascetic?.hold; if (!Hd?.on) return null; const C = ASCETIC.pop.charge, A = C.at, k = Hd.k, R = POP_RING;
+  R.tap = A[0] * k; R.small = A[1] * k; R.full = A[2] * k; R.max = A[2] * k * C.end; R.held = Math.min(R.max, Hd.t); R.lo = 0; R.hi = 0; R.flash = C.flash > 0 ? Hd.flash / C.flash : 0; R.fullOff = false;
+  return R;
+}
+export function drawAsceticRing(ctx, game, toScreen, s, t) {
+  const p = game?.player, R = asceticRingSpec(game); if (!R || !p || !(p.hp > 0)) return;
+  PT.x = p.x + .5; PT.y = p.y + .45; const [x, y] = toScreen(PT);
+  ctx.save(); try { drawChargeRing(ctx, x, y, s * CHARGE_RING.look.radius, R, quiet(game), t); } finally { ctx.restore(); }
+}
+// The charge gathering (both views, with the effects): viscera drawn in to her feet, tighter and brighter with each level; still
+// with reduced motion. No allocation.
+function drawGather(ctx, game, toScreen, s, t, still, low, flat) {
+  const Hd = game?.ascetic?.hold, p = game?.player; if (!Hd?.on || !p || !(p.hp > 0)) return;
+  const L = ASCETIC.look, lv = Hd.level, k = Math.min(1, Hd.t / Math.max(.05, ASCETIC.pop.charge.at[2] * Hd.k)), sq = flat ? 1 : .45;
+  PT.x = p.x + .5; PT.y = p.y + .45; const [x, y] = toScreen(PT), R = s * (1.1 - .35 * k);
+  ctx.globalAlpha = .18 + .1 * lv; ctx.fillStyle = lv >= 3 ? L.gold : L.blood; ctx.beginPath(); ctx.ellipse(x, y, R * .7, R * .7 * sq, 0, 0, 7); ctx.fill();
+  if (low) return; const n = 6 + lv * 2;
+  for (let i = 0; i < n; i++) { const ph = still ? .5 : (t * (1.2 + .4 * lv) + i / n) % 1, a = i / n * Math.PI * 2 + (still ? 0 : t * .6), rr = R * (1.25 - ph);
+    ctx.globalAlpha = .85 * Math.sin(ph * Math.PI); ctx.fillStyle = i % 3 ? L.vein : L.goldCore; ctx.beginPath(); ctx.arc(x + Math.cos(a) * rr, y + Math.sin(a) * rr * sq, Math.max(1.2, s * (.04 + .01 * lv)), 0, 7); ctx.fill(); }
 }
 // A foe's Smite (Viscera Spikes): a thin ring at its feet filling crimson toward its threshold, a bone bead for each banked spike,
 // and the ring flashing bone while a release runs. Nothing while it holds none. Both views (Close View: on its floor). No allocation.

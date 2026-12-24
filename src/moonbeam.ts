@@ -44,6 +44,7 @@ const centre = (g) => ({ x: finite(g.player?.x) + .5, y: finite(g.player?.y) + .
 const where = (g) => g.moonbeamWhere?.() ?? g.orreryWhere?.() ?? `${g.area || ''}:${typeof g.areaId === 'function' ? g.areaId() : ''}:${g.map?.levelId || 'root'}`;
 const equipped = (g) => g.save?.equipment?.primary?.id === M.key || g.save?.equipment?.primary?.name === M.name;
 const active = (g) => typeof g.moonbeamEquipped === 'function' ? !!g.moonbeamEquipped() : equipped(g) && g.save?.activeWeaponSlot !== 'secondary';
+const meterFill = (g) => { const k = Number(typeof g?.meterFill === 'function' ? g.meterFill() : 1); return Number.isFinite(k) && k > 0 ? Math.min(2, k) : 1; }; // Brimming: the gauge fills faster (1 without it)
 const durable = (g) => (g.save.moonbeam ||= { v: 1, gauge: 0, uses: 0, daggers: 0 });
 const awake = (g) => !!g.save?.equipment?.primary?.awakened;
 const rep = (g) => !!g.moonbeamRephraseOn?.();
@@ -164,7 +165,7 @@ function hit(g, a, e, share, now, phase, kind = 'direct', max = 1, repeatDamage 
   noteCredit(a, key, amount);
   if (kind === 'direct' && a.form === 'rapier' && amount > 0) {
     const gain = M.gauge[a.move === 'tap' ? 'tap' : a.move === 'light' ? 'light' : a.move === 'medium' ? 'medium' : 'full'];
-    durable(g).gauge = Math.min(M.gauge.max, finite(durable(g).gauge) + gain * amount);
+    durable(g).gauge = Math.min(M.gauge.max, finite(durable(g).gauge) + gain * amount * meterFill(g)); // Brimming (glyphs.ts METER_GLYPH): game.meterFill()
     if (a.move === 'tap' && a.rephrase && !a.tapCredited) {
       a.tapCredited = true; const k = moonbeamState(g); k.tapHits++;
       durable(g).daggers = Math.min(M.rephrase.daggers, k.tapHits);

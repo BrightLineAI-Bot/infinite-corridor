@@ -41,6 +41,19 @@ export const socketsShown = (save, item) => { const n = socketCount(item); let k
 export const SPELL_SOCKETS = 2; // release 531: back to two (Tim); triads come from three-socket items (relic tier or a smith socket)
 export const DUST_PER_GLYPH = 6;
 
+// Brimming (Tim, 2026-12-24: "I think we should have just maybe a new glyph that makes meter or gauge... go quicker... a meter or
+// gauge increase glyph is probably appropriate"; Gathered Breath keeps its meaning, the charge time). Every copy set in the equipped
+// weapon, tool or armor (`hosts`; at most `max` count) makes every gauge or meter that fills from what she does fill `per` faster
+// (added: one 1.15, two 1.3, three 1.45; meterFillScale). The meters it reaches (`meters`, each reading game.meterFill()): the
+// Ascetic's Headdress's Viscera gauge (ascetic-headdress.ts headdressFillSeconds: with the Headdress's Echo glyphs and Swift, never
+// past ASCETIC.gauge.fastCap), the Moon Phase's gauge (moonbeam.ts), the Mage meter (mage-master.ts mageSwing: each landed swing
+// counts `1 x scale` of a hit, the part kept in save.mageMeter.part) and the Rampart Staff's Ballast (rampart-staff.ts gainBallast:
+// what she gains and the second's rate). Not a charge (Gathered Breath's), a foe's status build-up (Encumbered, the freeze, Severed:
+// Tether's and Still's), a stack count or a cooldown. Like Gathered Breath it lights no pair or triad, changes no hit, is rarer
+// (`drop` of the kills that leave neither, on its own v3 stream, never a guardian's) and takes `dust` to inscribe.
+export const METER_GLYPH = Object.freeze({ id: "brimming", name: "Brimming", sigil: "▤", color: "#e27ad8", per: .15, max: 3, dust: 12, drop: .01,
+  hosts: Object.freeze(["melee", "tool", "armor"]), meters: Object.freeze(["the Headdress's Viscera gauge", "the Moon Phase's gauge", "the Mage meter", "the Rampart Staff's Ballast"]) });
+const METER_TEXT = `Gauges and meters fill ${Math.round(METER_GLYPH.per * 100)}% faster a copy in your weapon, tool or armor, up to ${METER_GLYPH.max}: ${METER_GLYPH.meters.join(", ")}. Charge times are Gathered Breath's.`;
 // mods: multipliers applied when the host fires. hit: per-host numbers used by glyphHit.
 export const GLYPHS = {
   ignite: { name: "Ignite", sigil: "🜂", color: "#ff8a3d", text: { melee: "Hits set foes burning for 3 s.", tool: "Shots set foes burning for 2 s.", spell: "Each pulse sets foes burning for 1.5 s." }, hit: { melee: 3, tool: 2, spell: 1.5 } },
@@ -55,6 +68,8 @@ export const GLYPHS = {
   still: { name: "Still", sigil: "▢", color: "#cfd6e0", text: { melee: "Hits freeze foes for 0.5 s.", tool: "Hits freeze foes for 0.6 s.", spell: "Pulses freeze foes for 0.4 s." }, hit: { melee: .5, tool: .6, spell: .4 } },
   // 2026-11-14 (CHARGE_GLYPH below): the same rule in every gear host; nothing in a spell or skill.
   "gathered-breath": { name: "Gathered Breath", sigil: "≋", color: "#9fd9e6", text: { melee: "Every charged attack you have fills 30% sooner once the hold begins, and its perfect-timing window is 25% wider; each copy in your weapon, tool or armor compounds (two: about half the time and a window half again as wide; three: about a third, nearly twice as wide, at most double). The charge ring shows a bead for each.", tool: "Every charged attack you have fills 30% sooner once the hold begins, and its perfect-timing window is 25% wider; each copy in your weapon, tool or armor compounds (two: about half the time and a window half again as wide; three: about a third, nearly twice as wide, at most double). The charge ring shows a bead for each.", spell: "Does nothing in a spell: set it in a weapon, tool or armor.", armor: "Every charged attack you have fills 30% sooner once the hold begins, and its perfect-timing window is 25% wider; each copy in your weapon, tool or armor compounds (two: about half the time and a window half again as wide; three: about a third, nearly twice as wide, at most double). The charge ring shows a bead for each." } },
+  // 2026-12-24 (Tim: "a meter or gauge increase glyph"; METER_GLYPH above): the same rule in every gear host; nothing in a spell or skill.
+  brimming: { name: METER_GLYPH.name, sigil: METER_GLYPH.sigil, color: METER_GLYPH.color, text: { melee: METER_TEXT, tool: METER_TEXT, spell: "Does nothing in a spell: set it in a weapon, tool or armor.", armor: METER_TEXT } },
 };
 export const GLYPH_IDS = Object.keys(GLYPHS);
 // Duplicate glyphs (tool balance pass, 2026-12-04): these rules only ask whether a host holds the glyph (glyphHit's `has`), so a
@@ -89,7 +104,7 @@ export const GLYPH_V1_IDS = Object.freeze(["ignite", "chain", "pierce", "echo", 
 // it sat in the fill (perfectLo / perfectHi below), so its middle comes no sooner or later than before.
 export const CHARGE_GLYPH = Object.freeze({ id: "gathered-breath", per: .7, floor: .15, dust: 12, drop: .01, hosts: Object.freeze(["melee", "tool", "armor"]),
   window: Object.freeze({ per: 1.25, cap: 2 }) });
-const CHARGE_HOST_SLOTS = { melee: "primary", tool: "secondary", armor: "armor" };
+const CHARGE_HOST_SLOTS = { melee: "primary", tool: "secondary", armor: "armor" }; // Brimming's too (METER_GLYPH.hosts)
 // How many Gathered Breath glyphs are set in the equipped gear.
 export function chargeGlyphCount(save) {
   let n = 0; const eq = save?.equipment; if (!eq) return 0;
@@ -111,9 +126,18 @@ export const perfectHi = (lo, hi, k = 1) => { const w = windowK(k); return w ===
 // Whether glyph `id` may be set in `host` ("melee", "tool", "armor", a spell's id or "skill:<id>"). Gathered Breath works only in
 // gear (CHARGE_GLYPH.hosts): a spell or skill socket is not offered it (spell fixes, Tim 2026-12-05: "if it is not meant for
 // spells... stop offering it in spell sockets"); one a save already holds there stays and may be taken out. Pure.
-export const glyphFitsHost = (id, host) => id !== CHARGE_GLYPH.id || CHARGE_GLYPH.hosts.includes(host);
+export const glyphFitsHost = (id, host) => id === CHARGE_GLYPH.id ? CHARGE_GLYPH.hosts.includes(host) : id === METER_GLYPH.id ? METER_GLYPH.hosts.includes(host) : true; // Brimming too (METER_GLYPH.hosts)
 // Glyph dust to inscribe a glyph.
-export const glyphDustCost = (id) => id === CHARGE_GLYPH.id ? CHARGE_GLYPH.dust : DUST_PER_GLYPH;
+export const glyphDustCost = (id) => id === CHARGE_GLYPH.id ? CHARGE_GLYPH.dust : id === METER_GLYPH.id ? METER_GLYPH.dust : DUST_PER_GLYPH;
+// Brimming (METER_GLYPH): the copies set in the equipped weapon, tool and armor (all of them; meterFillScale counts at most `max`).
+export function meterGlyphCount(save) {
+  let n = 0; const eq = save?.equipment; if (!eq) return 0;
+  for (const h of METER_GLYPH.hosts) { const list = eq[CHARGE_HOST_SLOTS[h]]?.glyphs; if (Array.isArray(list)) for (const g of list) if (g === METER_GLYPH.id) n++; }
+  return n;
+}
+// How many times as fast a gauge or meter fills with Brimming set (1 with none): 1 + `per` a copy, at most `max` copies.
+export const meterFillBonus = (n) => METER_GLYPH.per * Math.min(METER_GLYPH.max, Math.max(0, Math.floor(Number(n) || 0)));
+export const meterFillScale = (save) => 1 + meterFillBonus(meterGlyphCount(save));
 // Release 295 (Tim, 2026-10-22: "a glyph setting for the armor... movement or traversal... attack speed... dodges... cost less
 // stamina... stamina increases more rapidly... spell cool down... defense and health... spell... duration"; "we could just use
 // the existing glyphs... they'll just have new attributes when slotted into the armor"). Armor carries sockets by tier like a
@@ -146,6 +170,7 @@ export const SKILL_GLYPHS = {
   tether: { infuse: true, text: "While active, your hits slow foes." },
   still: { infuse: true, text: "While active, your hits freeze foes briefly." },
   "gathered-breath": { text: "Does nothing in a skill: set it in a weapon, tool or armor." },
+  brimming: { text: "Does nothing in a skill: set it in a weapon, tool or armor." },
 };
 export const SKILL_INFUSE_AFTER_STEP = 4;
 for (const [id, k] of Object.entries(SKILL_GLYPHS)) GLYPHS[id].text.skill = k.text;
@@ -438,7 +463,10 @@ export function applyGlyphLayout(save, host) {
 export function glyphDrop(save, source, n, guaranteed = false) {
   const h = hashSeed(`${save.seed}:glyph-drop:v${GLYPH_VERSION}:${source}:${n}`);
   if (!guaranteed && h % 100 >= 12) { // no glyph from the first stream: the v2 stream may leave a Gathered Breath (CHARGE_GLYPH)
-    if (hashSeed(`${save.seed}:glyph-drop:v2:${source}:${n}`) % 10000 >= CHARGE_GLYPH.drop * 10000) return null;
+    if (hashSeed(`${save.seed}:glyph-drop:v2:${source}:${n}`) % 10000 >= CHARGE_GLYPH.drop * 10000) { // neither: the v3 stream may leave a Brimming (METER_GLYPH); every drop the first two streams gave is as it was
+      if (hashSeed(`${save.seed}:glyph-drop:v3:${source}:${n}`) % 10000 >= METER_GLYPH.drop * 10000) return null;
+      save.glyphs[METER_GLYPH.id] = (save.glyphs[METER_GLYPH.id] || 0) + 1; save.glyphCodex.glyphs[METER_GLYPH.id] = true;
+      return METER_GLYPH.id; }
     save.glyphs[CHARGE_GLYPH.id] = (save.glyphs[CHARGE_GLYPH.id] || 0) + 1; save.glyphCodex.glyphs[CHARGE_GLYPH.id] = true;
     return CHARGE_GLYPH.id;
   }
