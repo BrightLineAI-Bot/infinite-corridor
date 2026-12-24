@@ -76,7 +76,7 @@ import {
 } from "./interactions.ts";
 import { SEED_HUNT_PICK } from "./atlas-view.ts"; // the compass pick of a seed hunt (2026-11-19)
 import { ensurePerceptionInPlace, deadFoeRecord, compactArea, wholeArea, isTombstone, tombstoneBlanks, setCompassChoice, killPaid, payKill } from "./types.ts";
-import { FIELD_PASSIVES, fieldOn } from "./lattice-fields.ts";
+import { FIELD_PASSIVES, fieldOn, spikesOn } from "./lattice-fields.ts";
 import { QUANDRIX, quandrixPress, tickQuandrix, savedQuandrixHold, restoreQuandrixHold } from "./quandrix-staff.ts"; // the Quandrix Staff (2026-11-13)
 import { BENDERS_GOURD, gourdState, gourdPress, tickGourd, clearGourd, gourdProc, gourdPerfectOpen, gourdWardOpen, gourdPerfectParry, gourdSlipSpeed, slipMove, slipThrough, savedGourdSlip, restoreGourdSlip, gourdStormShare, gourdStormHit, layGourdFind, gourdScent, openGourdShrine, forgeBendersGourd, isBendersGourd } from "./benders-gourd.ts"; // the Bender's Gourd (2026-12-08)
 import { isMoonbeam, MOONBEAM_GIFT, CINDER_GIFT, giftCinderIron } from "./items.ts";
@@ -1794,6 +1794,7 @@ export function gearReadout(save, slot, item = save?.equipment?.[slot]) {
     const bonus = Math.round(asceticBonus(item) * 1000) / 10; // its power above its base lifts it (ASCETIC.power, 2026-12-02)
     row("bonus", "Other damage", bonus, `+${bonus}% (spells, tools, Echoes, companions)`);
     row("wave", "Viscera Wave", A.wave.secs, `${A.wave.secs} s of your damage, shared within ${A.wave.radius} tiles`);
+    row("held", "Held Wave", Math.round(A.held.bonus * 1000) / 10, `+${Math.round(A.held.bonus * 1000) / 10}% more while the gauge is full and the Wave unfired`); // the held charge (2026-12-24)
     row("gauge", "Gauge", gaugeFillSeconds(echoes), `${r2(gaugeFillSeconds(echoes))} s of steady fighting`, "lower");
     row("ground", "Tainted Ground", A.ground.secs, `${A.ground.secs} s: foes take +${Math.round(A.ground.taken * 100)}%`);
   } else if (slot === "primary") {
@@ -6329,7 +6330,8 @@ export class Game {
   // The Ascetic's Headdress (ascetic-headdress.ts ASCETIC): the hooks its rules call. Runtime game.ascetic; saved playerRuntime.ascetic.
   asceticOn() { return isAscetic(this.save.equipment?.primary); }
   asceticEchoes() { return hostLoadout(this.save, "melee").count("echo"); } // Echo glyphs in the Headdress: each fills the gauge faster (ASCETIC.gauge.echoMax)
-  asceticAnchored(e) { return artAnchored(e); } // the foes the awakened ground never draws in (the weapon arts' rule)
+  asceticAnchored(e) { return artAnchored(e); }
+  asceticSpikes() { return spikesOn(this.save); } // Viscera Spikes (lattice-fields.ts spikesOn): slotted, and the Headdress worn // the foes the awakened ground never draws in (the weapon arts' rule)
   // Attack: the Viscera Wave when the gauge is full, else nothing at all (no swing, no cadence, no art pressed).
   asceticPress(now, dir = null) {
     if (!asceticWave(this, now)) return false;

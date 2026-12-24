@@ -32,6 +32,12 @@
 // game.ts asceticAnchored, the weapon arts' rule), and a Viscera Eruption bursts every `every` s at a random foe inside: `secs` s
 // of the snapshotted rate (with the ground's `taken`), magic, shared among the foes within `radius` of it.
 //
+// THE HELD CHARGE (ASCETIC.held, 2026-12-24): a full gauge not yet fired adds `bonus` to the passive (asceticTakenScale).
+// VISCERA SPIKES (ASCETIC.spikes, 2026-12-24): a Transit Lattice passive of the Headdress (lattice-fields.ts TOOL_FORMS, offered
+// once a Headdress is found): all her damage builds Smite on each foe; each threshold crossed banks a spike, and when her blows on
+// it settle the banked spikes erupt under it one after another (tickAscetic, spikeTick); a fixed pool of `pool` spikes, Close
+// View's solid ones in ascetic-spikes-cv.ts.
+//
 // FINDS (ASCETIC_FIND): rare world finds, one at every Infinite tier the Wayfarer reaches, through sky-hammer.ts's tiered-find
 // helpers (save.asceticHeaddress = { v: 1, unlocked, finds: [...] }); never a milestone, never forged, never given. Once one is
 // taken it joins the drops (items.ts FOUND_LOOT, share .1).
@@ -58,10 +64,33 @@ export const ASCETIC = Object.freeze({
   ground: Object.freeze({ radius: 4, secs: 10, taken: .3, slow: .3, foeCut: .2, speed: .25, speedCap: .6, heal: .01, linger: .25, maxStep: .5 }),
   awakened: Object.freeze({ pull: .5, rest: .3, every: 1.5, secs: .3, radius: 1.2, life: .62 }),
   pools: Object.freeze({ eruptions: 6 }),
+  // THE HELD CHARGE (Tim, 2026-12-24: "if you have your full gauge and you don't do the Visceral Wave, it'll give you more damage,
+  // maybe another 2%"): while the gauge is full and the Wave not yet fired, every other blow of hers deals `bonus` more, on top of
+  // the passive (added to it, read in the same damage-taken multiple, asceticTakenScale). Free with the Headdress; no slot. Gone the
+  // moment the Wave fires (the gauge goes to 0) or the Headdress comes off; never while Tainted Ground is down.
+  held: Object.freeze({ bonus: .02 }),
+  // VISCERA SPIKES (Tim, 2026-12-24; a Transit Lattice passive, `field:viscera-spikes`, drawn in once a Headdress has been found;
+  // it works only while the Headdress is worn). SMITE: every point of health she takes from a foe (swings, tool shots, spells,
+  // the Wave, eruptions, damage over time: what the foe lost, as the gauge's rate reads it; never the spikes' own) adds `smite.share`
+  // Smite to that foe. Its threshold: `smite.every` s of her own damage rate (the gauge's, asceticRate), never under `floor` nor
+  // over `ceil` of the foe's maximum health (a boss is not spammed, a weakling not popped on every touch). Each threshold crossed
+  // banks a spike; a big blow banks several at once (the overflow carries), at most `smite.cap` a foe. RELEASE: once her blows on
+  // it have settled (`settle` s with no health lost; or `wait` s after the first was banked, whatever is still landing; or the
+  // foe falls) the banked spikes erupt under it one after another, `gap` s apart, an afterimage of the blow. DAMAGE (scaled off the
+  // damage that banked it, as Tim and the coordinator settled, 2026-12-24; never a share of the foe's health): each spike deals
+  // `damage` x the threshold it filled, so `damage` of the damage behind it, whatever stat, weapon, tool or buff made that; the
+  // second and later of one release `chain` more each (a burst is rewarded). A plain magic blow: no multiples, no on-hit effects
+  // (its size already carries every multiple of the blows that built it: nothing is counted twice), never feeding the gauge, the
+  // rate or Smite. A foe gone: the rest curve into the nearest foe within `reach` tiles (none: they are lost). At most `pool`
+  // spikes stand at once (a fixed pool); with none free the next waits a `gap`. `life` s each (`still` with Reduced Motion).
+  // Never autonomous: no Smite, no spike.
+  spikes: Object.freeze({ id: "viscera-spikes", key: "field:viscera-spikes", name: "Viscera Spikes",
+    smite: Object.freeze({ share: 1, every: 3, floor: .02, ceil: .25, cap: 5 }), damage: .16, chain: .1,
+    settle: .22, gap: .1, wait: 1.2, reach: 1.8, pool: 10, life: .5, still: .3 }),
   item: Object.freeze({ tier: "epic", above: 2 }), // a found Headdress: its tier and its power `above` the Wayfarer's level
   // Crimson and gold (Tim, 2026-11-30: "a visceral crimson-and-gold palette").
   look: Object.freeze({ crimson: "#a3122e", blood: "#d0243f", deep: "#3d0610", vein: "#ff4d5e", gold: "#e3b341", goldCore: "#fff1b0", goldDark: "#8a5a12",
-    gaugeOff: "#2a0b11", mask: "#d9a53a", maskHi: "#ffe39a", maskDark: "#7a4d10" }),
+    gaugeOff: "#2a0b11", mask: "#d9a53a", maskHi: "#ffe39a", maskDark: "#7a4d10", bone: "#eadfc8", boneDark: "#a8977a", sinew: "#6e0f1f" }),
 });
 
 // The body while it is worn (Tim, 2026-11-30): emaciated and gaunt, in tattered rags (a loincloth; her chest wrap too), the mask
@@ -84,6 +113,9 @@ export const ASCETIC_FIND = Object.freeze({
 });
 
 const num = (v, lo, hi, d = 0) => { const n = Number(v); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d; };
+// Viscera Spikes: whether it is set in a Lattice passive slot and working is lattice-fields.ts's (spikesSlotted, spikesOn,
+// spikesIdle: the Lattice's reads live there); game.ts asceticSpikes() answers it for the hit rule. Offered in the Lattice once a Headdress has been found (save.asceticHeaddress.unlocked), or already set (constellation.ts, menu-arcanum.ts).
+export const spikesOffered = (save) => save?.asceticHeaddress?.unlocked === true || (Array.isArray(save?.lattice?.passives) && save.lattice.passives.includes(ASCETIC.spikes.key));
 export const isAscetic = (item) => !!item && (item.id === ASCETIC.key || item.name === ASCETIC.name || String(item.id || "").startsWith(`${ASCETIC.key}-`));
 export const asceticWorn = (save) => isAscetic(save?.equipment?.primary);
 // The flat bonus of a Headdress `item` (0 for anything else): ASCETIC.bonus at rank 0, rising evenly to ASCETIC.power.top.
@@ -119,10 +151,14 @@ export const GROUND_BUFF = Object.freeze({ attackSpeed: 1 - 1 / (1 + ASCETIC.gro
 // One record a foe: its last-seen health and place (the rate and the slow), and until when (game ms) it carries the passive and
 // the ground's mark. Made once per foe and reused; a foe gone from the game is collected with its record.
 const FOE = new WeakMap();
-const rec = (e) => { let r = FOE.get(e); if (!r) FOE.set(e, r = { hp: 0, x: 0, y: 0, stamp: 0, worn: -Infinity, tainted: -Infinity, now: 0, save: null }); return r; };
+const rec = (e) => { let r = FOE.get(e); if (!r) FOE.set(e, r = { hp: 0, x: 0, y: 0, stamp: 0, worn: -Infinity, tainted: -Infinity, now: 0, save: null, smite: 0, th: 0, banked: 0, bankAmt: 0, bankAt: 0, last: -Infinity, own: 0, rel: 0, relAmt: 0, relN: 0, relAt: 0 }); return r; };
 // The damage-taken multiple of the Headdress on `e` now (1 when none): the passive, and Tainted Ground's on top. The passive
 // reads the Headdress worn at this moment (2026-12-02: only while it is worn; never the mark's linger after it is taken off).
-export const asceticTakenScale = (e, now) => { const r = e && FOE.get(e); if (!r) return 1; const b = r.worn > now ? asceticBonus(r.save?.equipment?.primary) : 0; return (1 + b) * (r.tainted > now ? 1 + ASCETIC.ground.taken : 1); };
+// The held charge (ASCETIC.held) adds to the passive while the gauge she wears is full and the Wave unfired (read live: gone the
+// instant it fires).
+const STATE = new WeakMap(); // save -> game.ascetic (set where the runtime is made and ticked)
+export const heldCharge = (K) => !!K && !K.zone.on && K.gauge >= 1;
+export const asceticTakenScale = (e, now) => { const r = e && FOE.get(e); if (!r) return 1; const b = r.worn > now ? asceticBonus(r.save?.equipment?.primary) : 0, h = b > 0 && heldCharge(STATE.get(r.save)) ? ASCETIC.held.bonus : 0; return (1 + b + h) * (r.tainted > now ? 1 + ASCETIC.ground.taken : 1); };
 export const asceticTakenBonus = (e, now) => asceticTakenScale(e, now) - 1;
 // The multiple a foe's own blows deal now: less while it stood in Tainted Ground at the last frame (its mark outlasts that frame).
 export const asceticDealtScale = (e) => { const r = e && FOE.get(e); return r && r.tainted > r.now ? 1 - ASCETIC.ground.foeCut : 1; };
@@ -133,18 +169,21 @@ export const asceticBuff = (save) => (save && typeof save === "object" ? BUFF.ge
 
 // ---------------------------------------------------------------- the runtime (game.ascetic)
 const freshFlash = () => ({ life: 0, max: 1, x: 0, y: 0, r: 0, seq: 0 });
+const freshSpike = () => ({ life: 0, max: 1, x: 0, y: 0, tx: 0, ty: 0, seq: 0, n: 0, curve: false });
 export function createAsceticState(where = "") {
   return { where, gauge: 0, rate: 0, rateW: 0, own: 0, calm: ASCETIC.gauge.calm, fighting: false, stamp: 1, map: null, waves: 0,
     zone: { on: false, where: "", x: 0, y: 0, left: 0, max: 0, snap: 0, eruptT: 0, seed: 0, n: 0 },
-    wave: freshFlash(), eruptions: Array.from({ length: ASCETIC.pools.eruptions }, freshFlash) };
+    wave: freshFlash(), eruptions: Array.from({ length: ASCETIC.pools.eruptions }, freshFlash),
+    spikes: Array.from({ length: ASCETIC.spikes.pool }, freshSpike), spikeN: 0, spikeDealt: 0, spikeCount: 0 };
 }
 const whereOf = (game) => (typeof game.orreryWhere === "function" ? game.orreryWhere() : "");
-export const asceticState = (game) => (game.ascetic ||= createAsceticState(whereOf(game)));
+export const asceticState = (game) => { const K = (game.ascetic ||= createAsceticState(whereOf(game))); if (game.save && typeof game.save === "object") STATE.set(game.save, K); return K; };
 export const asceticRate = (K) => (K && K.rateW > 1e-9 ? K.rate / K.rateW : 0);
 export const asceticGauge = (game) => Math.max(0, Math.min(1, Number(game?.ascetic?.gauge) || 0));
 export const groundLeft = (game) => (game?.ascetic?.zone?.on ? Math.max(0, game.ascetic.zone.left) : 0);
 export const groundOn = (game) => !!game?.ascetic?.zone?.on;
 export const eruptionsLive = (game) => { let n = 0; for (const f of game?.ascetic?.eruptions || []) if (f.life > 0) n++; return n; };
+export const spikesLive = (game) => { let n = 0; for (const f of game?.ascetic?.spikes || []) if (f.life > 0) n++; return n; };
 
 const foeOk = (game, e) => !!e && !e.dead && !e.untargetable && !e.hidden && !e.friendly && Number(e.hp) > 0 && (typeof game.miteFoeOk !== "function" || game.miteFoeOk(e));
 const bodyPad = (e) => Math.max(0, Math.max(.28, Number(e?.bodyRadius) || .38) - .38);
@@ -172,7 +211,7 @@ export function asceticWave(game, now) {
 export function tickAscetic(game, dt, now) {
   const worn = asceticWorn(game.save); let K = game.ascetic; if (!K && !worn) return;
   K = asceticState(game); const t = num(dt, 0, .25), G = ASCETIC.gauge, Gr = ASCETIC.ground, A = ASCETIC.awakened, Z = K.zone, p = game.player;
-  K.wave.life = Math.max(0, K.wave.life - t); for (const f of K.eruptions) if (f.life > 0) f.life = Math.max(0, f.life - t);
+  K.wave.life = Math.max(0, K.wave.life - t); for (const f of K.eruptions) if (f.life > 0) f.life = Math.max(0, f.life - t); for (const f of K.spikes) if (f.life > 0) f.life = Math.max(0, f.life - t);
   if (K.map !== game.map) { K.map = game.map; K.stamp = (K.stamp + 1) % 1e9; }
   const where = whereOf(game); K.where = where;
   if (Z.on && (!worn || Z.where !== where || !p || !(p.hp > 0))) endGround(game, K); // taken off, another area, or fallen: the ground ends
@@ -183,10 +222,11 @@ export function tickAscetic(game, dt, now) {
   if (fighting) { if (!K.fighting && K.calm >= G.calm && !Z.on) K.gauge = Math.max(K.gauge, G.start); K.calm = 0; } else K.calm = Math.min(G.calm * 2, K.calm + t);
   K.fighting = fighting;
   // every foe: the health it lost (the rate), the passive's mark, and in the ground its mark, slow and (awakened) pull
-  const st = K.stamp, until = now + Gr.linger * 1000, awake = !!game.save.equipment.primary?.awakened; let lost = 0;
+  const st = K.stamp, until = now + Gr.linger * 1000, awake = !!game.save.equipment.primary?.awakened, smiting = typeof game.asceticSpikes === "function" && game.asceticSpikes(); let lost = 0; // smiting: Viscera Spikes slotted (and worn)
   for (const e of game.enemies || []) {
     if (!e || typeof e !== "object") continue; const r = rec(e), hp = Math.max(0, Number(e.hp) || 0), seen = r.stamp === st;
-    if (seen) { const d = r.hp - hp; if (d > 0) lost += d; }
+    if (seen) { const d = r.hp - hp; if (d > 0) lost += d; if (smiting) smiteFoe(K, e, r, Math.max(0, d - r.own), now); }
+    r.own = 0;
     r.worn = until; r.now = now; r.save = game.save;
     if (Z.on && !e.dead && hp > 0 && inGround(Z, e)) {
       r.tainted = until;
@@ -197,7 +237,9 @@ export function tickAscetic(game, dt, now) {
         if (d > A.rest) { const m = Math.min(d - A.rest, A.pull * t); if (typeof game.moveGrounded === "function") game.moveGrounded(e, dx / d * m, dy / d * m); } }
     } else if (r.tainted > now && !(Z.on && inGround(Z, e))) r.tainted = -Infinity; // stepped out: the mark goes with it
     r.hp = Math.max(0, Number(e.hp) || 0); r.x = e.x; r.y = e.y; r.stamp = st;
+    if (!smiting && (r.banked || r.rel || r.smite)) { r.smite = 0; r.banked = 0; r.bankAmt = 0; r.rel = 0; } // set aside: Smite and the banked spikes go
   }
+  if (smiting) for (const e of game.enemies || []) { const r = e && FOE.get(e); if (r && r.rel > 0) spikeTick(game, K, e, r, now); } // the releases, after the loop (a spike may fell a foe)
   lost = Math.max(0, lost - K.own); K.own = 0;
   // the rate: a bias-corrected average over `window` s, kept while a fight is under way (or damage is dealt)
   if (t > 0 && (fighting || lost > 0)) { K.rate += (lost - K.rate * t) / G.window; K.rateW += (t - K.rateW * t) / G.window; }
@@ -223,10 +265,39 @@ function erupt(game, K, now) {
   flash(K.eruptions, x, y, A.radius, A.life, Z.n);
   return dealt;
 }
+// Viscera Spikes (ASCETIC.spikes): the threshold of foe `e` now, from her damage rate `rate`.
+export function smiteThreshold(e, rate) { const M = ASCETIC.spikes.smite, hp = Math.max(1, Number(e?.maxHp) || Number(e?.hp) || 1); return Math.max(hp * M.floor, Math.min(hp * M.ceil, Math.max(ASCETIC.gauge.minRate, Number(rate) || 0) * M.every)); }
+// One foe's Smite this frame (from tickAscetic's loop): `lost` the health it lost since the last frame (less the spikes' own).
+function smiteFoe(K, e, r, lost, now) {
+  const S = ASCETIC.spikes, M = S.smite;
+  if (lost > 0) { r.last = now; r.th = smiteThreshold(e, asceticRate(K)); r.smite += lost * M.share;
+    while (r.smite >= r.th && r.banked < M.cap) { r.smite -= r.th; if (!r.banked) r.bankAt = now; r.banked++; r.bankAmt += r.th * S.damage; }
+    if (r.banked >= M.cap) r.smite = Math.min(r.smite, r.th); }
+  // the release: her blows settled (or it waited long enough, or the foe fell): the banked spikes queue on the foe's own clock
+  if (r.banked > 0 && !(r.rel > 0) && (now - r.last >= S.settle * 1000 || now - r.bankAt >= S.wait * 1000 || e.dead || !(Number(e.hp) > 0))) {
+    r.rel = r.banked; r.relAmt = r.bankAmt / r.banked; r.relN = 0; r.relAt = now; r.banked = 0; r.bankAmt = 0; }
+}
+// A release under way: one spike each `gap` s while a pool slot is free. Returns the health they took this frame.
+function spikeTick(game, K, e, r, now) {
+  const S = ASCETIC.spikes; let dealt = 0;
+  while (r.rel > 0 && now >= r.relAt) {
+    let slot = null; for (const f of K.spikes) if (!(f.life > 0)) { slot = f; break; } if (!slot) { r.relAt = now + S.gap * 1000; break; } // the pool is full: the next waits
+    const x = cx(e), y = cy(e); let c = foeOk(game, e) ? e : null;
+    if (!c) { let best = S.reach; for (const q of game.enemies || []) { if (q === e || !foeOk(game, q)) continue; const d = Math.hypot(cx(q) - x, cy(q) - y) - bodyPad(q); if (d <= best) { best = d; c = q; } } }
+    if (!c) { r.rel = 0; break; } // nothing left to strike: the rest are lost
+    const amount = r.relAmt * (1 + S.chain * r.relN), life = quiet(game) ? S.still : S.life;
+    slot.life = slot.max = life; slot.x = x; slot.y = y; slot.tx = cx(c); slot.ty = cy(c); slot.curve = c !== e; slot.seq = ++K.spikeN % 1e9; slot.n = r.relN;
+    const a = blast(game, K, c, amount, now); if (a > 0) { rec(c).own += a; K.spikeDealt += a; K.spikeCount++; dealt += a; }
+    r.relN++; r.rel--; r.relAt += S.gap * 1000;
+  }
+  return dealt;
+}
+// Smite on a foe (its fill of the threshold, 0..1), its banked spikes and a release under way (the drawings and tests); null: none.
+export const smiteOf = (e) => { const r = e && FOE.get(e); return r ? { fill: r.th > 0 ? Math.min(1, r.smite / r.th) : 0, banked: r.banked, releasing: Math.max(0, r.rel), threshold: r.th, smite: r.smite } : null; };
 // A death, or a new journey state: the ground ends, the flashes go; the gauge and the rate are kept unless `all`.
 export function clearAscetic(game, all = false) {
   const K = game?.ascetic; if (!K) return;
-  if (K.zone.on) endGround(game, K); K.wave.life = 0; for (const f of K.eruptions) f.life = 0;
+  if (K.zone.on) endGround(game, K); K.wave.life = 0; for (const f of K.eruptions) f.life = 0; for (const f of K.spikes) f.life = 0;
   if (all) { K.gauge = 0; K.rate = 0; K.rateW = 0; K.calm = ASCETIC.gauge.calm; K.fighting = false; }
 }
 
@@ -266,6 +337,10 @@ export const ASCETIC_LOOK = Object.freeze({
   gauge: Object.freeze({ segments: 12, radius: .58, gap: .09, sqStd: .5, lift: .37 }),
   wave: Object.freeze({ gather: .14, burst: .55, drops: 18, streaks: 16, life: .9 }),
   eruption: Object.freeze({ swell: .2, thrust: .12, sink: .55, spikes: 7, drops: 9, life: .62 }),
+  // Viscera Spikes (Standard View; Close View's solid spikes: ascetic-spikes-cv.ts): the ground splits (`crack` s), a spike of
+  // crimson flesh tipped with bone thrusts up through the foe (or arcs over into the foe it curves to) by `thrust` of its life,
+  // holds, and sinks from `sink`; `side` smaller spikes round its root; `height` tiles; `drops` thrown at the strike.
+  spike: Object.freeze({ crack: .08, thrust: .16, sink: .6, side: 3, height: 1.1, width: .16, bone: .32, drops: 6 }),
 });
 const PT = { x: 0, y: 0 };
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -348,6 +423,8 @@ export function drawAsceticEffects(ctx, game, toScreen, s, t, floor = null) {
           ctx.globalAlpha = (q < 1 ? .95 : .6) * fade; ctx.fillStyle = i % 3 ? L.blood : L.gold; ctx.beginPath(); ctx.ellipse(x + Math.cos(a) * d, y + Math.sin(a) * d * sq - h, Math.max(1.5, s * .07 * (1 - .3 * q)), Math.max(1.5, s * (q < 1 ? .09 : .04)), 0, 0, 7); ctx.fill(); } // droplets flung out in arcs, splatting where they land
       }
     }
+    if (typeof game.asceticSpikes === "function" && game.asceticSpikes()) for (const e of game.enemies || []) drawSmite(ctx, e, toScreen, s, t, still, !!floor); // each foe's Smite: a ring at its feet, banked spikes as bone beads
+    for (const f of K.spikes) if (f.life > 0) drawSpike(ctx, f, toScreen, s, still, low, !!floor); // Viscera Spikes (Close View: only the split ground here; the spikes are solid models)
     for (const f of K.eruptions) { if (!(f.life > 0)) continue; // an eruption: the ground swells and cracks, spikes of viscera thrust up tipped with gold, then sink
       const E = V.eruption; PT.x = f.x; PT.y = f.y; const [x, y] = toScreen(PT), k = still ? .35 : 1 - f.life / f.max, R = f.r * s;
       const swell = smooth(0, E.swell, k), thrust = easeBack((k - E.swell) / E.thrust) * (1 - smooth(E.sink, 1, k)), fade = 1 - smooth(.75, 1, k);
@@ -367,6 +444,49 @@ export function drawAsceticEffects(ctx, game, toScreen, s, t, floor = null) {
         ctx.globalAlpha = .9 * fade; ctx.fillStyle = i % 3 ? L.blood : L.gold; ctx.beginPath(); ctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d * sq - h, Math.max(1, s * .04), 0, 7); ctx.fill(); } // spray
     }
   } finally { ctx.restore(); }
+}
+// A foe's Smite (Viscera Spikes): a thin ring at its feet filling crimson toward its threshold, a bone bead for each banked spike,
+// and the ring flashing bone while a release runs. Nothing while it holds none. Both views (Close View: on its floor). No allocation.
+function drawSmite(ctx, e, toScreen, s, t, still, flat) {
+  const r = e && !e.dead && FOE.get(e); if (!r || !(r.smite > 0 || r.banked > 0 || r.rel > 0) || !(r.th > 0)) return;
+  const L = ASCETIC.look, fill = clamp01(r.smite / r.th), sq = flat ? 1 : .45, R = s * (.36 + bodyPad(e) * .8);
+  PT.x = cx(e); PT.y = cy(e) + (flat ? 0 : .38); const [x, y] = toScreen(PT);
+  ctx.lineCap = "round"; ctx.lineWidth = Math.max(1.5, s * .05);
+  ctx.globalAlpha = .45; ctx.strokeStyle = L.deep; ctx.beginPath(); ctx.ellipse(x, y, R, R * sq, 0, 0, 7); ctx.stroke();
+  if (fill > 0) { ctx.globalAlpha = .9; ctx.strokeStyle = L.blood; ctx.beginPath(); ctx.ellipse(x, y, R, R * sq, 0, -Math.PI / 2, -Math.PI / 2 + fill * Math.PI * 2); ctx.stroke(); }
+  if (r.rel > 0) { ctx.globalAlpha = .55 + (still ? 0 : .35 * Math.sin(t * 30)); ctx.strokeStyle = L.bone; ctx.lineWidth = Math.max(1, s * .03); ctx.beginPath(); ctx.ellipse(x, y, R * 1.15, R * 1.15 * sq, 0, 0, 7); ctx.stroke(); }
+  const n = r.banked; if (n > 0) { ctx.globalAlpha = 1; ctx.fillStyle = L.bone; ctx.strokeStyle = L.sinew; ctx.lineWidth = Math.max(1, s * .018);
+    for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (i - (n - 1) / 2) * .42; ctx.beginPath(); diamond(ctx, x + Math.cos(a) * R, y + Math.sin(a) * R * sq, Math.max(2, s * .06), 1); ctx.fill(); ctx.stroke(); } }
+}
+// One Viscera Spike (Standard View): the split ground at the impact, then a curved spike of crimson flesh with a bone tip thrust up
+// through its foe (straight up when it struck where it rose; arcing over into the foe it curved to), side spikes round its root.
+// `flat` (Close View's floor pass): only the split ground and its stain. No allocation.
+function drawSpike(ctx, f, toScreen, s, still, low, flat) {
+  const L = ASCETIC.look, P = ASCETIC_LOOK.spike, k = still ? .35 : 1 - f.life / f.max;
+  const off = f.n ? .3 : 0, oa = f.n * 2.1 + 1; // a release's later spikes rise a little apart: an afterimage of the first
+  PT.x = f.x + Math.cos(oa) * off; PT.y = f.y + .3 + Math.sin(oa) * off * .6; const [bx, by] = toScreen(PT); PT.x = f.tx; PT.y = f.ty; const [ex, ey] = toScreen(PT);
+  const open = smooth(0, P.crack, k), rise = still ? 1 : easeBack((k - P.crack * .5) / P.thrust) * (1 - smooth(P.sink, 1, k)), fade = 1 - smooth(.8, 1, k), sq = .45;
+  ctx.globalAlpha = .6 * fade; ctx.fillStyle = L.deep; ctx.beginPath(); ctx.ellipse(bx, by, s * .42 * open, s * .42 * open * sq, 0, 0, 7); ctx.fill(); // the stain
+  ctx.globalAlpha = .7 * open * fade; ctx.strokeStyle = L.vein; ctx.lineWidth = Math.max(1, s * .03); ctx.beginPath();
+  for (let i = 0; i < 4; i++) { const a = f.seq * 1.3 + i * 1.57, r1 = s * .22 * open, r2 = s * .5 * open; ctx.moveTo(bx, by); ctx.lineTo(bx + Math.cos(a) * r1, by + Math.sin(a) * r1 * sq); ctx.lineTo(bx + Math.cos(a + .35) * r2, by + Math.sin(a + .35) * r2 * sq); } ctx.stroke(); // the split, lit from below
+  if (flat || !(rise > 0)) return;
+  const H = s * P.height * rise, w = s * P.width;
+  // the main spike: from the root to its tip, in the foe's body (struck here) or arcing over to the foe it curved into
+  const tx = f.curve ? bx + (ex - bx) * rise : bx + (ex - bx) * .25, ty = f.curve ? (by - s * .3) + (ey - s * .45 - (by - s * .3)) * rise : by - H, mx = f.curve ? (bx + tx) / 2 : bx + (tx - bx) * .4 - w * .6, my = f.curve ? Math.min(by, ty) - H * .9 : (by + ty) / 2;
+  spikeShape(ctx, L, bx, by, mx, my, tx, ty, w, fade);
+  for (let i = 0; i < P.side; i++) { const a = f.seq * .7 + i * 2.1, ox = bx + Math.cos(a) * s * .2, oy = by + Math.sin(a) * s * .2 * sq, h = H * (.38 + .14 * i), lx = Math.cos(a) * s * .18;
+    spikeShape(ctx, L, ox, oy, ox + lx * .4, oy - h * .55, ox + lx, oy - h, w * .55, fade); }
+  if (!low && !still && k > P.crack && k < P.sink) { const q = clamp01((k - P.crack) / .3); ctx.fillStyle = L.blood; // blood thrown at the strike
+    for (let i = 0; i < P.drops; i++) { const a = i * 2.4 + f.seq, d = s * .45 * easeOut(q); ctx.globalAlpha = .9 * (1 - q) * fade; ctx.beginPath(); ctx.arc(tx + Math.cos(a) * d, ty + Math.sin(a) * d * .7 - s * .3 * 4 * q * (1 - q), Math.max(1, s * .035), 0, 7); ctx.fill(); } }
+}
+// A spike's body: a tapering curved blade of flesh (a dark side and a lit side), its last `bone` share a bone point, a sinew line.
+function spikeShape(ctx, L, bx, by, mx, my, tx, ty, w, fade) {
+  const B = ASCETIC_LOOK.spike.bone, jx = tx + (mx - tx) * B * 1.6, jy = ty + (my - ty) * B * 1.6; // where flesh gives way to bone
+  ctx.globalAlpha = fade; ctx.fillStyle = L.sinew; ctx.beginPath(); ctx.moveTo(bx - w, by); ctx.quadraticCurveTo(mx - w * .5, my, tx, ty); ctx.quadraticCurveTo(mx + w * .5, my, bx + w, by); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = L.crimson; ctx.beginPath(); ctx.moveTo(bx - w * .1, by); ctx.quadraticCurveTo(mx, my, tx, ty); ctx.quadraticCurveTo(mx + w * .45, my, bx + w * .9, by); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = L.bone; ctx.beginPath(); ctx.moveTo(jx - w * .32, jy); ctx.lineTo(tx, ty); ctx.lineTo(jx + w * .32, jy); ctx.closePath(); ctx.fill(); // the bone point
+  ctx.strokeStyle = L.boneDark; ctx.lineWidth = Math.max(1, w * .12); ctx.beginPath(); ctx.moveTo(jx - w * .32, jy); ctx.lineTo(jx + w * .32, jy); ctx.stroke();
+  ctx.strokeStyle = L.vein; ctx.lineWidth = Math.max(1, w * .16); ctx.beginPath(); ctx.moveTo(bx + w * .45, by); ctx.quadraticCurveTo(mx + w * .3, my, jx, jy); ctx.stroke(); // a sinew line, lit
 }
 // The find in the world: a little stone shrine with the gold mask on its ledge, incense smoke; opened, the bare stone.
 export function drawHermitShrine(ctx, o, s, now = 0) {
