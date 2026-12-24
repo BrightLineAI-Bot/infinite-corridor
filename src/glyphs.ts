@@ -385,7 +385,7 @@ export function glyphHit(world, loadout, e, dealt, ctx = {}) {
 // `extend` (relic-armor.ts relicStatusDuration: the Timemaster's Garb, exactly 1 without it): a burn or slow newly laid (an end later
 // than any this foe's status was last given) runs that much longer, once; a refresh that changes nothing is never lengthened again.
 const extendStatus = (e, q, key, now, extend) => { if (!q || !(q.until > now) || !(q.until > (e[key] || 0))) return; q.until = now + (q.until - now) * extend; e[key] = q.until; };
-export function tickGlyphStatus(enemies, dt, now, onBurnDeath = () => {}, scale = 1, scaleOf = null, extend = 1) { // scaleOf(e, now): a foe's own damage multiple (hit-cast-passives.ts vulnScale: Tempo) // scale: the Wayfarer's damage scale (WAYFARER_DAMAGE), burns being the Wayfarer's
+export function tickGlyphStatus(enemies, dt, now, onBurnDeath = () => {}, scale = 1, scaleOf = null, extend = 1, onBurn = null) { // onBurn(e, n): health a burn took (the Ascetic's Headdress's Smite: her own damage) // scaleOf(e, now): a foe's own damage multiple (hit-cast-passives.ts vulnScale: Tempo) // scale: the Wayfarer's damage scale (WAYFARER_DAMAGE), burns being the Wayfarer's
   for (const e of enemies) {
     if (e.dead) continue;
     if (extend > 1) { extendStatus(e, e.glyphSlow, "_slowExt", now, extend); extendStatus(e, e.glyphBurn, "_burnExt", now, extend); }
@@ -397,7 +397,7 @@ export function tickGlyphStatus(enemies, dt, now, onBurnDeath = () => {}, scale 
     if (b.until <= now) { delete e.glyphBurn; continue; }
     b.tick = (b.tick || 0) + b.dps * dt * scale * (scaleOf ? scaleOf(e, now) : 1);
     const whole = Math.floor(b.tick);
-    if (whole > 0) { b.tick -= whole; e.hp -= whole; e.hitFlash = Math.max(e.hitFlash || 0, .06); if (e.hp <= 0) { e.dead = true; onBurnDeath(e); } }
+    if (whole > 0) { b.tick -= whole; const before = Math.max(0, e.hp); e.hp -= whole; if (onBurn) onBurn(e, before - Math.max(0, e.hp)); e.hitFlash = Math.max(e.hitFlash || 0, .06); if (e.hp <= 0) { e.dead = true; onBurnDeath(e); } }
   }
 }
 

@@ -212,7 +212,7 @@ import { applyCripple, crippleStacks, tickCripple, clearCripple, crippleStrength
 import { extinctionOn, extinctionCapMul, extinctionTickRate, extinctionHoldTick, extinctionRelease, tickExtinction, savedExtinction, restoreExtinction, clearExtinctionWraiths } from "./extinction.ts"; // Extinction (2026-12-12): the Driver's Whip's passive: the doubled Cripple cap, its charge ladder (the Wraith Lunge, Wraith Mode, Breach and its wraiths) // Cripple damage (the Cripple kit): stacking damage over time on foes
 import { KI_BLAST_ITEM, fireKiBlast, grantKiBlast, kiChargePress, tickKiCharge } from "./ki-blast.ts"; // the Ki Blast item (2026-11-29)
 import { SKY_HAMMER, isSkyHammer, startSlam, tickSkyHammer, clearSkyHammer, noteHammerHit, sensesStacks, sensesBonus, slamCadenceMs, savedSkyHammer, restoreSkyHammer, laySkyHammerFinds, skyHammerScent, openFallenStar, novaProc } from "./sky-hammer.ts"; // the Sky Crash (2026-11-30): a Might + Focus primary
-import { ASCETIC, isAscetic, asceticBonus, asceticWorn, asceticWave, tickAscetic, clearAscetic, savedAscetic, restoreAscetic, asceticBuff, groundOn, asceticReadiness, layAsceticFinds, asceticScent, openHermitShrine, gaugeFillSeconds } from "./ascetic-headdress.ts"; // the Ascetic's Headdress (2026-11-30): a primary with no basic attack
+import { ASCETIC, isAscetic, asceticBonus, asceticWorn, asceticWave, tickAscetic, clearAscetic, savedAscetic, restoreAscetic, asceticBuff, groundOn, asceticReadiness, layAsceticFinds, asceticScent, openHermitShrine, gaugeFillSeconds, asceticOwnHit, asceticImbueHit } from "./ascetic-headdress.ts"; // the Ascetic's Headdress (2026-11-30): a primary with no basic attack
 import { STORM_WINDER, isStormWinder, winderPress, tickStormWinder, clearStormWinder, savedStormWinder, restoreStormWinder, layStormWinderFinds, stormWinderScent, openStormCairn, mysticArmorBonus, mysticArmorLeft, winderLabel } from "./storm-winder.ts"; // the Storm Winder (2026-11-30): a Might + Focus tool
 import { SENTINEL_RIG, BROIL, EDGE, isSentinelRig, rigArmShare, nextRigStep, rigChop, rigChopHits, rigArmsFor, noteRigChop, noteRigHit, fireRigPulse, spawnEdgeSlash, broilBegin, broilCancel, broilOn, tickSentinel, clearSentinel, savedBroil, restoreBroil, sentinelPool, laySentinelFinds, sentinelScent, openSentinelHarness } from "./sentinel-rig.ts"; // the Sentinel Rig (2026-11-30): arms on her back, Technomancer's Broil and Edge
 import { ATLAS, ATLAS_VIEW, isAtlasStone, pressStone, consumeStone, hungerFull, tickAtlas, clearAtlas, savedAtlas, restoreAtlas, layAtlasFinds, atlasScent, openTitanPlinth, rollSeconds, pulseProc } from "./atlas-stone.ts"; // the Atlas Stone (2026-12-03): a rolling stone, its moon, rings and Titan's Hunger
@@ -1796,7 +1796,8 @@ export function gearReadout(save, slot, item = save?.equipment?.[slot]) {
     const bonus = Math.round(asceticBonus(item) * 1000) / 10; // its power above its base lifts it (ASCETIC.power, 2026-12-02)
     row("bonus", "Other damage", bonus, `+${bonus}% (spells, tools, Echoes, companions)`);
     row("wave", "Viscera Wave", A.wave.secs, `${A.wave.secs} s of your damage, shared within ${A.wave.radius} tiles`);
-    row("held", "Held Wave", Math.round(A.held.bonus * 1000) / 10, `+${Math.round(A.held.bonus * 1000) / 10}% more while the gauge is full and the Wave unfired`); // the held charge (2026-12-24)
+    row("imbue", "Imbued (Headdress)", Math.round(A.imbue.share * 100), `+${Math.round(A.imbue.share * 100)}% of Imbue Weapon's magic on all your attacks while it runs`); // Imbue Weapon with the Headdress (2026-12-24)
+    row("charge", "Gauge bonus", Math.round(A.charge.top * 1000) / 10, `up to +${Math.round(A.charge.top * 1000) / 10}%, rising as the gauge fills (held full, it stays)`); // the gauge bonus (2026-12-24)
     row("gauge", "Gauge", gaugeFillSeconds(echoes), `${r2(gaugeFillSeconds(echoes))} s of steady fighting`, "lower");
     row("ground", "Tainted Ground", A.ground.secs, `${A.ground.secs} s: foes take +${Math.round(A.ground.taken * 100)}%`);
   } else if (slot === "primary") {
@@ -6339,6 +6340,16 @@ export class Game {
   asceticOn() { return isAscetic(this.save.equipment?.primary); }
   asceticEchoes() { return hostLoadout(this.save, "melee").count("echo"); } // Echo glyphs in the Headdress: each fills the gauge faster (ASCETIC.gauge.echoMax)
   asceticAnchored(e) { return artAnchored(e); }
+  // Imbue Weapon's share with the Headdress (ascetic-headdress.ts asceticImbueHit): a plain magic blow (no multiples, no on-hit effects,
+  // no landHit), her damage (astralPlayerHit: Smite; the gauge's rate). Returns the health it took.
+  asceticImbueBlow(e, amount, now) {
+    if (!e || e.dead || e.untargetable || unharmablePerson(e) || !(amount > 0)) return 0;
+    const before = Math.max(0, e.hp); e.hp -= wayfarerDamage(amount); const actual = Math.max(0, before - Math.max(0, e.hp));
+    if (actual > 0) imbueSpark(this, e.x + .5, e.y + .45, now);
+    if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
+    this.astralPlayerHit(e, actual); return actual;
+  }
+  asceticOwn(e, amount) { asceticOwnHit(this, e, amount); } // her own damage dealt outside astralPlayerHit (spell-clone.ts): Smite
   asceticSpikes() { return spikesOn(this.save); } // Viscera Spikes (lattice-fields.ts spikesOn): slotted, and the Headdress worn // the foes the awakened ground never draws in (the weapon arts' rule)
   // Attack: the Viscera Wave when the gauge is full, else nothing at all (no swing, no cadence, no art pressed).
   asceticPress(now, dir = null) {
@@ -6622,7 +6633,7 @@ export class Game {
   tickGlyphs(dt, now) {
     const mountedHp = this.enemies.filter(e => e.astralOwner || e.astralMount?.status === "mounted").map(e => [e, Math.max(0,e.hp)]);
     this.tickSweepFreezes(dt, now); // the awakened Great Sweep's freeze meters (their slow is a glyph slow, applied just below)
-    tickGlyphStatus(this.enemies, dt, now, (e) => this.defeatEnemy(e), WAYFARER_DAMAGE.scale * relicStatusDamage(this.save) /* relic-armor.ts: the Timemaster's Garb */, vulnScale, Math.min(2, relicStatusDuration(this.save))); // burns are the Wayfarer's (Tempo's window too)
+    tickGlyphStatus(this.enemies, dt, now, (e) => this.defeatEnemy(e), WAYFARER_DAMAGE.scale * relicStatusDamage(this.save) /* relic-armor.ts: the Timemaster's Garb */, vulnScale, Math.min(2, relicStatusDuration(this.save)), this.ascetic ? this._ascBurn ||= (e, n) => { if (!(e.astralOwner || e.astralMount?.status === "mounted")) asceticOwnHit(this, e, n); } /* her burns: Smite (an astral mount's are counted below) */ : null); // burns are the Wayfarer's (Tempo's window too)
     this.tickCripples(dt, now); // Cripple damage (cripple.ts)
     if (this.crippleVortex) this.tickCrippleVortex(dt, now); // Cripple Vortex (cripple-spells.ts): its stacks and its leech, after the ticks it feeds on
     for (const [e, hp] of mountedHp) this.astralPlayerHit(e, Math.max(0,hp-Math.max(0,e.hp)));
@@ -9150,7 +9161,7 @@ export class Game {
   }
   astralPlayerFell() { return !this._astralDamagePending && this.player.hp<=0; }
   syncAstralClone(e) { if(!e?.astralOwner)return;const owner=this.enemies.find(q=>q.id===e.astralOwner),clone=owner?.astral?.clones?.find(q=>q.id===e.id);if(clone)clone.hp=Math.max(0,Math.min(clone.hp,e.dead?0:Number(e.hp)||0)); }
-  astralPlayerHit(e, actual) { if (actual > 0 && this.earthResolve) earthResolveHit(this, actual, this.lastUpdateNow || 0); /* Earth Resolve: lifesteal and growth from inside */ this.syncAstralClone(e);return recordAstralRiderDamage(e,actual,{playerInflicted:true},this.astralMountHost()); }
+  astralPlayerHit(e, actual) { if (actual > 0 && this.ascetic) asceticOwnHit(this, e, actual); /* ascetic-headdress.ts: Viscera Spikes' Smite reads her own damage here */ if (actual > 0 && this.earthResolve) earthResolveHit(this, actual, this.lastUpdateNow || 0); /* Earth Resolve: lifesteal and growth from inside */ this.syncAstralClone(e);return recordAstralRiderDamage(e,actual,{playerInflicted:true},this.astralMountHost()); }
   syncAstralRiders() {
     if (this.paused) return;
     const host=this.astralMountHost();
@@ -11364,6 +11375,7 @@ export class Game {
     if (this.clamp) clampLandHit(this, e, actual, now, src); // skull-clamp.ts: the Litany's hit refresh and the refrains' on-hit effects
     if (this.blade) bladeLandHit(this, e, now); // trephining-blade.ts: a hit on a foe in an Injector puddle builds Frenzy
     calcineBlow(this); // the Likeness breaks on the Wayfarer's first blow that lands (calcine-run.ts; Sinter, phase 3b)
+    if (this.imbueUntil > now && !this._imbuing) { this._imbuing = true; try { asceticImbueHit(this, e, now, src); } finally { this._imbuing = false; } } // ascetic-headdress.ts ASCETIC.imbue: with the Headdress, Imbue Weapon's share on every hit it does not already reach
     if (src && typeof src === "object") { if (src.rr > 0) this.featRelease(src.rr); if (src.onBeat === true) e._beatAt = now; } // Phase 6: charged releases landed; a blow on the beat (Ki Blast's milestone)
     // Power Aegis: a reflect is the Wayfarer's own hit (Tim, 2026-11-19); whatever its on-hit effects do never parries (`_reflecting`), so nothing ping-pongs
     const rf = !this._reflecting && !!src && typeof src === "object" && src.aegisReflected === true; if (rf) this._reflecting = true;

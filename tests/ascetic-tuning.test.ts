@@ -51,10 +51,10 @@ test('the gauge is kept through a preset switch that swaps the weapon, there and
 
 test('the bonus is there only while the Headdress is worn: gone the moment it is taken off, with no linger', () => {
   const { s, g, clock } = arena(); idle(g, clock, 3); const e = g.enemies[0], head = s.equipment.primary;
-  assert.ok(near(vulnScale(e, clock.t), 1 + ASCETIC.bonus), 'worn: +5%');
+  assert.ok(near(vulnScale(e, clock.t), 1 + ASCETIC.bonus + ASCETIC.charge.top * asceticGauge(g)), 'worn: +5% (and the gauge bonus, 2026-12-24)');
   s.equipment.primary = SALVAGE; assert.equal(vulnScale(e, clock.t), 1, 'taken off: at once, before another frame runs');
   idle(g, clock, 3); assert.equal(vulnScale(e, clock.t), 1, 'and after');
-  ensurePresetGear(s); s.equipment.primary = head; s.presetGear[1].primary = { ...SALVAGE }; frame(g, clock); assert.ok(near(vulnScale(e, clock.t), 1 + ASCETIC.bonus), 'worn again: back');
+  ensurePresetGear(s); s.equipment.primary = head; s.presetGear[1].primary = { ...SALVAGE }; frame(g, clock); assert.ok(near(vulnScale(e, clock.t), 1 + ASCETIC.bonus + ASCETIC.charge.top * asceticGauge(g)), 'worn again: back');
   swapPreset(s); assert.equal(vulnScale(e, clock.t), 1, 'a preset switch that takes it off: gone at once too');
   // a lone tick with it off never marks a foe
   const s2: any = freshSave(), g2: any = { save: s2, enemies: [e], player: { x: 10, y: 10, hp: 10 }, map: g.map, area: 'dungeon' };
@@ -68,7 +68,7 @@ test('power: the forged ranks lift the bonus evenly from +5% to +8% at the refin
   assert.equal(at(-3), .05); assert.equal(at(NaN as any), .05); assert.equal(asceticBonus(SALVAGE), 0); assert.equal(asceticBonus(null), 0);
   for (let r = 1; r <= 20; r++) assert.ok(at(r) > at(r - 1), 'rises with every rank');
   for (const [rank, want] of [[0, .05], [10, .065], [20, .08]] as [number, number][]) {
-    const { s, g, clock } = arena(rank); idle(g, clock, 3); assert.ok(near(vulnScale(g.enemies[0], clock.t), 1 + want), `rank ${rank}: ${vulnScale(g.enemies[0], clock.t)}`);
+    const { s, g, clock } = arena(rank); idle(g, clock, 3); assert.ok(near(vulnScale(g.enemies[0], clock.t), 1 + want + ASCETIC.charge.top * asceticGauge(g)), `rank ${rank}: ${vulnScale(g.enemies[0], clock.t)}`);
     const row = gearReadout(s, 'primary').find((q: any) => q.id === 'bonus'); assert.equal(row.value, Math.round(want * 1000) / 10); assert.ok(row.text.startsWith(`+${Math.round(want * 1000) / 10}%`), row.text);
   }
 });
