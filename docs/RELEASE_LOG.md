@@ -15,13 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1422 (this merge, #PRNUM); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1422 (this merge, #1100); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1422 | Claude | claude/dungeon-floors / #PRNUM | Rare reactive dungeon floors: kindling floors and rune wells | Merged (#PRNUM); preview follows. |
+| 1422 | Claude | claude/dungeon-floors / #1100 | Rare reactive dungeon floors: kindling floors and rune wells | Merged (#1100); preview follows. |
 | 1421 | Claude | claude/elixir-loot / #1099 | Max Potion a pure half; Elixir as rare seeded loot (world beasts, bosses, rift foes, elites, barred alcoves, climb tops), never an annex reward | Merged (#1099); preview follows. |
 | 1420 | Claude | claude/canopy-steady / #1098 | Great-tree footing made consistent: the robot on decks, deck jumps, nothing through a deck | Merged (#1098); preview follows. |
 | 1419 | Claude | claude/moon-unequip / #1097 | When the Moon Phase comes off, Guiding Moonlight's daggers come off with it | Merged (#1097); preview follows. |
