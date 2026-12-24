@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — great trees, round 6: the polish, and safe settlements (landscape 45, tree version 29)
+## Release 1401 — great trees, round 6: the polish, and safe settlements (landscape 45, tree version 29)
 
 Tim (2026-12-23): "let's see how far we can push it and how much we can refine it. I want these trees to be AAA quality"; (2026-12-24): "the tree canopies with the towns can feel safe". Round 6 of six: the gaps earlier rounds left, then the overall look.
 
