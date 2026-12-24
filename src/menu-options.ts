@@ -8,7 +8,7 @@ import { WAYFARER_BODY, progressionMode, modeInfo } from "./journey-start.ts";
 import { createExclusiveOperation, getActiveSlot, saveBlocked, flushSaves, setActiveSlot, commitNewJourneyTransition, renameJourney, listJourneySlots, journeySizeText, duplicateJourney, exportJourney, recoverJourney, deleteJourney, importJourney, readJourneyFile, previousJourney, restorePreviousJourney, sizeText, saveSettings } from "./persistence.ts";
 import { provingGroundOptionRows } from "./proving-ground-handoff.ts";
 import { tabRowHints, menuTabs, rememberMenuTab, markSection } from "./menu-shell.ts";
-import { PAD_ACTIONS, PAD_PRESETS, PAD_STICK_SETTINGS, bindPadButton, clearPadBinding, normalizePadBindings, padButtonName } from "./input.ts";
+import { PAD_ACTIONS, PAD_PRESETS, PAD_STICK_SETTINGS, PAD_RUMBLE, bindPadButton, clearPadBinding, normalizePadBindings, padButtonName } from "./input.ts";
 // main.ts's own names, and the other menus', bound once by main.ts (bindMenus), before any panel can open; all are
 // constants and functions that never change after load.
 let uiButton, ctl, $, optionsBody, save, game, settings, optionsPanel, pausePanel, applyPresentationSettings, setHudExpanded,
@@ -137,7 +137,8 @@ export function padBindingSection(note="",at=""){ // `note` shows under action `
   presets.className="pad-presets";const same=(t)=>PAD_ACTIONS.every(([a])=>table[a]===t[a]);
   const preset=(label,id,text)=>{const b=uiButton(label,()=>{endPadCapture();padSettings({padBindings:PAD_PRESETS[id]},text)});b.setAttribute("aria-pressed",String(same(PAD_PRESETS[id])));return b};
   presets.append(preset("Default","default","Default layout: A Jump, B Dodge, X Act, Y Drink, RB Attack, RT Tool."),preset("Souls","souls","Souls layout: RB Attack, RT Tool, B Dodge, A Act, X Drink, Y Preset swap, L3 Jump, R3 Lock-on."),
-    uiButton("Reset",()=>{endPadCapture();padSettings({padBindings:PAD_PRESETS.default,padInvertY:false,padSwapSticks:false,padLookSpeed:PAD_STICK_SETTINGS.lookSpeed.default,padDeadzone:PAD_STICK_SETTINGS.deadzone.default},"Buttons and sticks reset to the default.")}));
+    preset("Traversal","traversal","Traversal layout: LB and RB slots A and B, LT held to aim (Close View; let go or RT to go), D-pad slots C and D, left Preset swap, down Drink; X Attack, Y Act."),
+    uiButton("Reset",()=>{endPadCapture();padSettings({padBindings:PAD_PRESETS.default,padInvertY:false,padSwapSticks:false,padLookSpeed:PAD_STICK_SETTINGS.lookSpeed.default,padDeadzone:PAD_STICK_SETTINGS.deadzone.default,padRumble:true,padRumbleStrength:PAD_RUMBLE.strength.default},"Buttons and sticks reset to the default.")}));
   list.className="pad-bind-list";
   for(const[action,label]of PAD_ACTIONS){const li=document.createElement("li"),name=document.createElement("span"),key=document.createElement("span"),waiting=padCapture?.action===action;
     li.className=`pad-bind${waiting?" waiting":""}`;li.dataset.padAction=action;name.className="pad-act";name.textContent=label;key.className="pad-key";
@@ -149,7 +150,9 @@ export function padBindingSection(note="",at=""){ // `note` shows under action `
   const sticks=document.createElement("div");sticks.className="settings-grid pad-sticks";
   sticks.append(settingRow("Invert camera Y",toggleSetting("padInvertY"),"The right stick pushed up looks down."),settingRow("Swap sticks",toggleSetting("padSwapSticks"),"The right stick moves, the left turns the camera."),
     settingRow("Camera speed",rangeSetting("padLookSpeed",PAD_STICK_SETTINGS.lookSpeed.min,PAD_STICK_SETTINGS.lookSpeed.max,PAD_STICK_SETTINGS.lookSpeed.step),"How fast the stick turns the Close View camera."),
-    settingRow("Stick deadzone",rangeSetting("padDeadzone",PAD_STICK_SETTINGS.deadzone.min,PAD_STICK_SETTINGS.deadzone.max,PAD_STICK_SETTINGS.deadzone.step),"Raise it if the Wayfarer drifts with the stick let go."));
+    settingRow("Stick deadzone",rangeSetting("padDeadzone",PAD_STICK_SETTINGS.deadzone.min,PAD_STICK_SETTINGS.deadzone.max,PAD_STICK_SETTINGS.deadzone.step),"Raise it if the Wayfarer drifts with the stick let go."),
+    settingRow("Rumble",toggleSetting("padRumble"),"Short pulses on a hard landing, a mantle, a wall hold, the drone's catch, a landing roll and a deadly drop ahead. Only on a controller that can rumble."),
+    settingRow("Rumble strength",rangeSetting("padRumbleStrength",PAD_RUMBLE.strength.min,PAD_RUMBLE.strength.max,PAD_RUMBLE.strength.step)));
   box.append(h,status,presets,list,sticks);return box;
 }
 export function provingGroundRows(grid){for(const row of provingGroundOptionRows(settings)){if(row==="access"){const box=document.createElement("input");box.type="checkbox";box.checked=settings.provingGround!==false;box.onchange=()=>{updateSetting("provingGround",box.checked);renderOptions("System")};grid.append(settingRow("Proving Ground access",box,"Shows Enter Proving Ground here. Turn it off to hide it."))}else{const b=uiButton("Enter Proving Ground",()=>enterProvingGround(b)),row=document.createElement("div"),text=document.createElement("span");b.id="enterProvingGround";row.className="setting-row";text.innerHTML="<strong>Proving Ground</strong><br><small>Try things on a scratch copy of this journey. Nothing done there is saved; Exit to game brings you back here, exactly as you left.</small>";row.append(text,b);grid.append(row)}}}

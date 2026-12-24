@@ -584,7 +584,7 @@ function watchRelicOffer(){const o=game.relicOffer||null;if(o===relicCard.offer)
   clearTimeout(relicCard.fade);relicCard.fade=setTimeout(()=>{if(game.relicOffer===o)game.relicOffer=null;hideRelicCard()},RELIC_HUNTER.notice.gap*2000)}
 function showHint(h){
   if(h.kind==="banner"){questQueue.push({title:h.title,detail:h.text,kind:"discovery"});return}
-  hintCard.t.textContent=h.text;hintCard.how.hidden=!h.howTo;hintCard.how.onclick=()=>{hideHint();openJournal(`howto:${h.howTo}`)};
+  hintCard.t.textContent=input.glyphs(h.text);hintCard.how.hidden=!h.howTo;hintCard.how.onclick=()=>{hideHint();openJournal(`howto:${h.howTo}`)};
   hintCard.c.hidden=false;hintCard.c.classList.toggle("still",!!(settings.reduceMotion||settings.safeMode));requestAnimationFrame(()=>hintCard.c.classList.add("visible"));
   clearTimeout(hintFade);hintFade=setTimeout(hideHint,HINT_BUDGET.showMs);
 }
@@ -2340,6 +2340,7 @@ export function tickerSeconds(distance) {
   return Math.max(10, Math.round((Math.max(0, distance) / 45 + 6) * 10) / 10);
 }
 function updateMessage(text, force = false) {
+  text = input.glyphs(text); // traversal round 4: a hint's keys as the controller's buttons when a controller was used last (input.ts glyphText)
   const el = $("#message"),
     viewport = $("#messageViewport");
   if (text === displayedMessage && !force) return;
@@ -2505,7 +2506,7 @@ function updateHud(now) { closePan.sync(); // Close View's crescent and lock but
       if (util) hudSet(button, "data-utility", c ? "cast" : t ? t.tool : "empty");
       if (!toolIcon) { hudSet(button, "class:spent", false); hudSet(button, "data-kind", ""); } }
     let what = c ? c.name : t ? (t.tool !== "item" ? slotToolName(t) : t.item ? ITEM_NAMES[t.item] || t.item : "item (none chosen)") : "empty";
-    if (c && MOVE_CAMERA.hint.ids.includes(c.id) && !closeViewShowing(game)) what += ` (${MOVE_CAMERA.hint.text})`; // MOVE_CAMERA.hint: the aim mode is Close View's (the standard view keeps its tap and drag aim)
+    if (c && MOVE_CAMERA.hint.ids.includes(c.id) && !closeViewShowing(game)) what += ` (${MOVE_CAMERA.hint.text}${input.lastDevice() === "pad" && settings.padBindings?.aim >= 0 ? input.glyphs(", hold [aim]") : ""})`; // traversal round 4: with a controller, the aim button's glyph // MOVE_CAMERA.hint: the aim mode is Close View's (the standard view keeps its tap and drag aim)
     if (t?.tool === "build") { const k = activeBuildKind(save), mend = !!game.mendTarget?.(); what = mend ? "repair the skiff" : k ? `build a ${BUILD.kinds[k].name.toLowerCase()}` : "Build (nothing to build with)"; hudSet(button, "data-cooldown", mend ? "REPAIR" : k ? k.toUpperCase() : ""); hudSet(button, "data-kind", k || "none"); hudSet(button, "class:spent", !mend && !k); }
     else if (t?.tool === "robot" || t?.tool === "drone") { const drone = t.tool === "drone", f = save.consumables?.submersible || 0, other = drone && !!save.mech?.active && !save.boat?.aboard && save.mech.mode !== "drone", robot = other ? "SWAP" : drone ? robotTag(save, "submersible") : frameTag(save) || robotTag(save, "submersible"); /* the other form is out: the press puts it away */ hudSet(button, "class:spent", !f && !robot); hudSet(button, "data-cooldown", robot || `×${f}`); what = `${drone ? "drone" : `robot, power suit, drone: ${FRAME_CYCLE.names[frameState(save)]}`}, ${robot || `${f} frame${f === 1 ? "" : "s"}`}`; }
     if (t?.tool === "item") hudSet(button, "data-cooldown", robotTag(save, t.item) || (t.item ? `×${save.consumables?.[t.item] || 0}` : "ITEM")); // release 507
@@ -2655,6 +2656,7 @@ function frame(now) {
   if (!viewportBefore || viewportBefore.world) measured("update", () => simClockStep(simClock, game, dt, now, (stepDt, stepNow) => { const steer = !viewportSeq && closeViewSteer(game, input.state, stepNow); if (steer) closeViewFeel(game, input.state, stepNow); /* CLOSE_VIEW_FEEL: the eased stick, the jump buffer and coyote time */ try { game.update(stepDt, viewportSeq ? VIEWPORT_QUIET_INPUT : input, stepNow); } finally { if (steer) closeViewUnsteer(input.state); } })); /* feel pass 1 (sim-clock.ts): the clamped frame dt feeds fixed 60 Hz steps, each at its own time */ // Close View: movement relative to the view
   duelSounds(); // the dino duel's sounds of battle (battle-sfx.ts)
   annexSounds(); // a treasure annex opening (treasure-annex-state.ts ANNEX_CUES)
+  if (game.padRumble) { input.rumble(game.padRumble); game.padRumble = 0; } // traversal round 4: a controller's pulse for the frame's strongest moment (input.ts PAD_RUMBLE; never paused or hidden)
   if (game.gourdBuzz) { game.gourdBuzz = 0; if (!settings.safeMode) navigator.vibrate?.(BENDERS_GOURD.cue.vibrateMs); } // the Bender's Gourd: a light buzz at the medium and full points
   if (game.parryCue) { game.parryCue = false; playNoticeSound("parry"); } // Power Aegis: a perfect parry's ring (hit-cast-passives.ts POWER_AEGIS)
   if (probe.running) { const refused = dodgeAsked ? probeDodge.after(game.player, now, !input.state.dodge) : null, dodged = probeDodge.end(game.player, now); if (refused) probe.event("dodge", refused); if (dodged) probe.event("dodge", dodged); }
@@ -2982,7 +2984,7 @@ bindMenuPack({ uiButton, ctl, fixedWidth, gearIcon, equipCarried, equipSlung, sw
 bindMenuJournal({ uiButton, ctl, save, game, journal, settings, $, pausePanel, atlas, mapView, rememberGuidance, chooseGuidance,
   objectiveList, questPointed, questPoint, questTrackedOther, persist, pauseForOverlay, live, noteError, playGlimpse,
   playTheatre, handOverJourney, drawMap, showMapDetail, openMap, startScene, fitAtlas, openEchoes,
-  settingRow, openHuntBoard, openSpiderTalk }); // (2026-12-23) Relic hunts' "Talk to the spider"
+  settingRow, openHuntBoard, openSpiderTalk, glyphs: (t) => input.glyphs(t) }); // (2026-12-23) Relic hunts' "Talk to the spider"
 bindMenuHunts({ uiButton, ctl, body, panel, save, game, persist, pauseForOverlay, pausePanel, resume, chooseGuidance, openJournal });
 bindMenuOptions({ uiButton, ctl, $, optionsBody, save, game, settings, optionsPanel, pausePanel, applyPresentationSettings,
   setHudExpanded, persist, pauseForOverlay, resume, enterProvingGround, renderSettings, input });

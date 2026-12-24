@@ -116,12 +116,12 @@ test('normalising bad stored tables', () => {
 });
 
 test('presets: Default, Souls; both whole, one button an action', () => {
-  assert.deepEqual(Object.keys(PAD_PRESETS), ['default', 'souls']);
+  assert.deepEqual(Object.keys(PAD_PRESETS), ['default', 'souls', 'traversal']); // traversal round 4 added Traversal (tests/move-pad.test.ts)
   for (const [name, t] of Object.entries(PAD_PRESETS)) { assert.deepEqual(normalizePadBindings(t), { ...t }, `${name} is already normal`); assert.ok(unique(t)); assert.ok(t.pause >= 0); }
   const S = SOULS_PAD_BINDINGS, b = (n: string) => PAD_BUTTON_NAMES.indexOf(n);
   assert.equal(S.attack, b('RB')); assert.equal(S.tool, b('RT')); assert.equal(S.dodge, b('B')); assert.equal(S.interact, b('A')); assert.equal(S.potion, b('X')); assert.equal(S.preset, b('Y'));
   assert.equal(S.utility, b('LB')); assert.equal(S.spell, b('LT')); assert.equal(S.lock, b('R3')); assert.equal(S.jump, b('L3')); assert.equal(S.pause, b('Start')); assert.equal(S.map, b('Back'));
-  for (const a of ids) if (a !== 'journal') assert.ok(S[a] >= 0, `Souls reaches ${a}`);
+  for (const a of ids) if (a !== 'journal' && a !== 'aim') assert.ok(S[a] >= 0, `Souls reaches ${a}`); // aim (traversal round 4) has no button in the unchanged Souls layout
   const { input, tap } = connected({ padBindings: SOULS_PAD_BINDINGS }); tap(0); assert.equal(input.consume('interact'), true, 'Souls: A acts'); tap(10); assert.equal(input.consume('jump'), true, 'Souls: L3 jumps');
 });
 
