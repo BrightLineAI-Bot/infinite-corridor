@@ -46,13 +46,18 @@ const std = (g: any, now = 100100) => { const r = rec(); render(r.ctx, g, 390, 8
 
 test('the data: the head kits share one room, the suit kit splits at the neck, the robot looks cost what the robot does', () => {
   assert.equal(HEAD_OVERLAY_TRIANGLES, Math.max(CLAMP_HEAD_TRIANGLES, CRYSTAL_MASK_TRIANGLES, tris(CLOSE_VIEW_SUIT_HELMET)));
-  assert.ok(CRYSTAL_MASK_TRIANGLES <= CLAMP_HEAD_TRIANGLES, 'the crystal mask costs no more than the Clamp');
+  assert.ok(CRYSTAL_MASK_TRIANGLES <= HEAD_OVERLAY_TRIANGLES && HEAD_OVERLAY_TRIANGLES === 77, 'the crystal mask fits the shared head room (77, the helmet\'s): no larger room for it'); // six passes, 2026-12-24
   assert.ok(CLOSE_VIEW_CRYSTAL_MASK_HEAD.every((p: any) => p.node === 3) && CLOSE_VIEW_SUIT_HELMET.every((p: any) => p.node === 3) && CLOSE_VIEW_SUIT_PACK_KIT.every((p: any) => p.node !== 3));
   assert.equal(CLOSE_VIEW_SUIT_HELMET.length + CLOSE_VIEW_SUIT_PACK_KIT.length, CLOSE_VIEW_SUIT_KIT.length, 'helmet and pack are the suit kit');
   assert.deepEqual(Object.keys(CLOSE_VIEW_HEAD_KITS), ['clamp', 'crystalMask', 'helmet']); assert.deepEqual(Object.values(HEAD_KIT), ['', 'clamp', 'crystalMask', 'helmet']);
   // the crystal encloses the head (x ±.152, y 1.944..2.325, z -.18..2.32): its body spans past it on every side
   const v = CLOSE_VIEW_CRYSTAL_MASK_HEAD.flatMap((p: any) => p.vertices), span = (k: number) => [Math.min(...v.map((q: any) => q[k])), Math.max(...v.map((q: any) => q[k]))];
   assert.ok(span(0)[0] < -.152 && span(0)[1] > .152 && span(1)[0] < 1.944 && span(1)[1] > 2.325 && span(2)[0] < -.18 && span(2)[1] > .232, JSON.stringify([span(0), span(1), span(2)]));
+  // the cast (Tim's brief): no literal eyes or mouth; the crest rises up and back, higher than the crown, and is not mirrored
+  assert.ok(!CLOSE_VIEW_CRYSTAL_MASK_HEAD.some((p: any) => p.role === 'eyes'), 'no eyes: the face is planes');
+  const crest = CLOSE_VIEW_CRYSTAL_MASK_HEAD.filter((p: any) => /shard|glint/.test(p.role)).flatMap((p: any) => p.vertices), top = Math.max(...crest.map((q: any) => q[1]));
+  assert.ok(top > 2.55 && top < 2.75, `the crest a decent way up, not too far (${top})`); const tip = crest.find((q: any) => q[1] === top); assert.ok(tip[2] < -.1, 'swept back');
+  const xs = crest.map((q: any) => q[0]); assert.ok(Math.abs(Math.max(...xs) + Math.min(...xs)) > .03, 'asymmetric');
   assert.deepEqual(Object.keys(CLOSE_VIEW_PLAYER_FORM_MODELS), ['playerIronFists', 'playerRobot', 'playerPowerSuit', 'playerEmberForm'], 'the form keys unchanged');
   for (const head of Object.keys(CLOSE_VIEW_ROBOT_HEADS)) { assert.equal(modelTriangleCount(`playerRobot:~${head}`), modelTriangleCount('playerRobot'));
     for (const p of ['melee', 'emitter', 'hammer']) assert.equal(modelTriangleCount(`playerRobot:${p}~${head}`), modelTriangleCount(`playerRobot:${p}`)); }

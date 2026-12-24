@@ -3,25 +3,29 @@
 // suit's own helmet (renderer.ts drawPowerSuit's dome: at (0, -.875u), u = .9 of a tile, about .1u round). Paths and fills only:
 // no gradients but the helmet's one, no allocation beyond the path calls, nothing that moves (Reduced Motion is unchanged).
 export const SUIT_LOOKS_STD = Object.freeze({
-  crystal: Object.freeze({ grow: 1.14, crown: .16, chin: .1, fine: 22 /* a head under this many px tall: no shards or eye cuts */ }),
+  crystal: Object.freeze({ grow: 1.14, chin: .12, fine: 22 /* a head under this many px tall: no shards or eye cuts */ }),
   helmet: Object.freeze({ grow: 1.16, lift: .05, plate: '#5d636b', plateMid: '#363a41', plateDark: '#1a1c20', edge: '#0a0b0d', visorTop: '#3c5560', visorMid: '#0c1216', visorLow: '#1b2a30', glint: '#9cc6d455', module: '#3b4047' }),
   suitHead: Object.freeze({ y: -.875, rx: .095, ry: .1, grow: 1.12 }), // drawPowerSuit's helmet dome, in u
 });
 const poly = (ctx, pts, fill) => { ctx.beginPath(); for (let i = 0; i < pts.length; i += 2) ctx[i ? 'lineTo' : 'moveTo'](pts[i], pts[i + 1]); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); };
-// The crystal mask's head, centred (cx, cy) px, `hw` by `hh` px half-size: a six-sided crystal, its far half the deep shade (the
-// side away from her facing), three shards at the crown and two cuts of light for eyes (none from behind).
+// The crystal mask's head, centred (cx, cy) px, `hw` by `hh` px half-size, after the Close View model (crystal-mask-model.ts): a cut
+// stone with a squared, angular chin and a clean polished front (a brow line and the bridge of a nose, no eyes), its far half in the
+// deep shade, and over the crown a crest of chisel-cut shards swept up and back (away from her facing; seen from the front, leaning
+// to one side), one thrown out at an angle.
 export function drawCrystalHeadPx(ctx, cx, cy, hw, hh, facing, look) {
-  const C = SUIT_LOOKS_STD.crystal, side = facing === 'left' ? -1 : facing === 'right' ? 1 : 0, top = cy - hh, bot = cy + hh, lw = Math.max(1, hw * .08);
+  const C = SUIT_LOOKS_STD.crystal, side = facing === 'left' ? -1 : facing === 'right' ? 1 : 0, top = cy - hh, bot = cy + hh, lw = Math.max(1, hw * .08), back = facing === 'up';
+  const lean = side ? -side : .45; // the crest sweeps away from the way she looks
   ctx.save();
-  const outline = [cx, top - hh * C.crown, cx + hw * .78, top + hh * .28, cx + hw, cy + hh * .05, cx + hw * .66, bot - hh * .18, cx, bot + hh * C.chin, cx - hw * .66, bot - hh * .18, cx - hw, cy + hh * .05, cx - hw * .78, top + hh * .28];
-  if (2 * hh >= C.fine) { const sh = (bx, h, w, c) => poly(ctx, [bx - w, top + hh * .2, bx + w, top + hh * .2, bx + w * .2, top - h], c); sh(cx - hw * .55, hh * .55, hw * .16, look.deep); sh(cx + hw * .5, hh * .5, hw * .15, look.shard); sh(cx + side * hw * .1, hh * .85, hw * .2, look.shard); }
+  if (2 * hh >= C.fine) { const sh = (bx, h, w, dx, c) => poly(ctx, [bx - w, top + hh * .3, bx + w, top + hh * .3, bx + w * .35 + dx * hw, top - h, bx - w * .25 + dx * hw, top - h + hh * .12], c);
+    sh(cx + lean * hw * .55, hh * .55, hw * .2, lean * .75, look.deep); sh(cx - lean * hw * .15, hh * .85, hw * .24, lean * .45, look.shard); sh(cx + lean * hw * .2, hh * .7, hw * .2, lean * .6, look.pale);
+    sh(cx - lean * hw * .6, hh * .25, hw * .14, -lean * .55, look.shard); } // the crest, then the one thrown out the other way
+  const outline = [cx - hw * .62, top + hh * .1, cx + hw * .62, top + hh * .1, cx + hw, cy - hh * .1, cx + hw * .78, cy + hh * .55, cx + hw * .3, bot + hh * C.chin, cx - hw * .3, bot + hh * C.chin, cx - hw * .78, cy + hh * .55, cx - hw, cy - hh * .1];
   poly(ctx, outline, look.pale);
   const far = side >= 0 ? -1 : 1; // the half turned away
-  poly(ctx, [cx, top - hh * C.crown, cx, bot + hh * C.chin, cx + far * hw * .66, bot - hh * .18, cx + far * hw, cy + hh * .05, cx + far * hw * .78, top + hh * .28], look.deep);
-  poly(ctx, [cx + (side || 1) * hw * .12, top + hh * .1, cx + (side || 1) * hw * .62, top + hh * .36, cx + (side || 1) * hw * .2, cy - hh * .05], look.shard); // a lit facet near the brow
+  poly(ctx, [cx, top + hh * .1, cx + far * hw * .62, top + hh * .1, cx + far * hw, cy - hh * .1, cx + far * hw * .78, cy + hh * .55, cx + far * hw * .3, bot + hh * C.chin, cx, bot + hh * C.chin], back ? look.pale : look.deep);
+  if (!back && 2 * hh >= C.fine * .6) { const nx = cx + side * hw * .3; ctx.fillStyle = look.shard; ctx.fillRect(nx - hw * .06, cy - hh * .2, hw * .12, hh * .55); // the bridge of the nose, lit
+    ctx.fillStyle = look.deep; ctx.fillRect(cx - hw * .7 + side * hw * .2, cy - hh * .26, hw * 1.4, Math.max(1, hh * .08)); } // the brow's shadow line
   ctx.lineWidth = lw; ctx.strokeStyle = look.edge; ctx.beginPath(); for (let i = 0; i < outline.length; i += 2) ctx[i ? 'lineTo' : 'moveTo'](outline[i], outline[i + 1]); ctx.closePath(); ctx.stroke();
-  if (facing !== 'up' && 2 * hh >= C.fine * .6) { ctx.fillStyle = look.eye; const ey = cy - hh * .02, ew = hw * .3, eh = Math.max(1, hh * .1);
-    if (side) ctx.fillRect(cx + side * hw * .25 - ew / 2, ey, ew, eh); else { ctx.fillRect(cx - hw * .5, ey, ew, eh); ctx.fillRect(cx + hw * .2, ey, ew, eh); } }
   ctx.restore();
 }
 // The power suit's helmet (drawPowerSuit's look) over her sprite's head, centred (cx, cy), `hw` by `hh` px: the graphite dome, the
