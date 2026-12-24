@@ -132,3 +132,8 @@ test('saves: the pins and counts are additive at schema 14 and survive migration
   assert.equal(m.version, 14); assert.equal(m.consumables.elixir, 4); assert.deepEqual(m.atlas['5,5'], { elixirCacheVersion: 1, futureField: 7 }); assert.deepEqual(m.futureTop, { keep: true });
   assert.equal(potionKnown(m, 'elixir'), true);
 });
+
+test('the Elixir is never a treasure annex reward (Tim: "not special enough for that"); barred alcoves may hold one', async () => {
+  const fs = await import('node:fs');
+  for (const f of ['treasure-annex.ts', 'treasure-annex-state.ts', 'deep-annex.ts']) assert.doesNotMatch(fs.readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8'), /elixir/i, f);
+});
