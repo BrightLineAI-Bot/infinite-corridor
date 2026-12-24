@@ -3,6 +3,7 @@
 // rather than duplicated, the welcome lead once, exact resume, Sela's errand that wakes the spider (and the first-find wake kept as
 // the fallback), no lead with no site in range, the compass taken only when nothing is chosen, and a digest proving ground already
 // explored is unchanged.
+import { RELIC_ARMOR_IDS } from '../src/relic-armor.ts';
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -22,7 +23,7 @@ const SEED = "REGION-LEADS", O = { rx: 30, ry: 0 }; // a section outside the hea
 const cheb = (a, b) => Math.max(Math.abs(a.rx - b.rx), Math.abs(a.ry - b.ry));
 // 2026-12-21: a full gauge's lead goes first to a once-a-world find still waiting (relic-hunter.ts RELIC_LEADS.unique); these tests
 // watch the region caches, so every such find is set aside here (state "none", neither waiting nor opened), as on a journey that has found them all.
-const ONCE = ["infectorMite", "driversWhip", "plagueMines", "striderRig", "nunchaku", "bendersGourd", "moonbeam", "greatbow", "architectsCompass", "trephiningBlade", "rampartStaff"];
+const ONCE = ["infectorMite", "driversWhip", "plagueMines", "striderRig", "nunchaku", "bendersGourd", "moonbeam", "greatbow", "architectsCompass", "trephiningBlade", "rampartStaff", ...RELIC_ARMOR_IDS, "goldenNeedle"]; // relic armour's pieces and the Golden Needle (2026-12-24)
 function spent(s) { for (const k of ONCE) if (s[k] && typeof s[k] === "object") s[k].find = { v: 1, i: 0, rx: 900, ry: 900, state: "none" }; if (s.trephiningBlade) s.trephiningBlade.injectorFind = { v: 1, i: 0, rx: 901, ry: 900, state: "none" }; if (s.rampartStaff) s.rampartStaff.clampFind = { v: 1, i: 0, rx: 902, ry: 900, state: "none" }; return s; }
 function bare(seed = SEED) { const s: any = freshSave(); s.seed = seed; return spent(s); } // a new journey: no spider yet (Sela's errand)
 function fresh(seed = SEED) { const s: any = bare(seed); Object.assign(s.relicHunt.spider, { owned: true, out: true, perched: true }); return s; } // the spider woken

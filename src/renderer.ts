@@ -1,3 +1,4 @@
+import { drawRelicArmorStand } from "./relic-armor-find.ts"; // relic armour (2026-12-24)
 import { drawMoonbeamHeld, moonbeamStandardForm, drawMoonbeamShrine } from './moonbeam-view.ts';
 import { drawBeastPassives, mireUnder, mireEmerge, mireSinking } from "./beast-passive-run.ts"; import { MIRE_WALK_VIEW } from "./beast-passives.ts"; // the lesser beasts' passives (Tim, 2026-12-12)
 import { drawAnnexTile, drawAnnexLamp, drawAnnexAltar, drawAnnexBloom, annexCoffinDraws, drawTurningGround, turningLanternDraws } from "./treasure-annex-render.ts"; // treasure annexes
@@ -3836,6 +3837,7 @@ export function render(ctx, g, w, h, now) {
           } else if (o.kind === "annexLamp") { drawAnnexLamp(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // treasure annexes
           } else if (o.kind === "annexAltar") { drawAnnexAltar(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode));
           } else if (o.kind === "regionCache") { drawRegionCache(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // Region Leads: a lead's cache (relic-hunter-render.ts)
+          } else if (o.kind === "relicArmorStand") { drawRelicArmorStand(ctx,o,s); // relic armour's sites (relic-armor-find.ts)
           } else if (o.kind === "compassCairn") { drawCompassCairn(ctx,o,s);
           } else if (o.kind === "clampChair") { drawClampChair(ctx,o,s); // the Skull Clamp's trepanner's chair (skull-clamp-find.ts)
           } else if (o.kind === "rampartWall") { drawRampartWall(ctx,o,s); // the Rampart Staff's fallen watch-wall (rampart-staff-find.ts)

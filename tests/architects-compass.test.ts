@@ -202,7 +202,7 @@ test('the find, the forge and relic drops: one cairn a world on new ground, dete
   assert.equal(openCompassCairn(s, o, () => true).first, false, 'once');
   s.materials = { cinderIron: COMPASS_RECIPE.cinderIron, lumenDust: COMPASS_RECIPE.lumenDust }; const f = forgeCompass(s, () => true); assert.equal(f.ok, true); assert.equal(s.materials.cinderIron, 0); assert.ok(isValidItem(f.item));
   // Relic drops: in the droppable list (appended), eligible only once found, made by its own maker.
-  assert.equal(RELIC_DROP_FIELDS[RELIC_DROP_FIELDS.length - 1], 'architectsCompass'); assert.equal(typeof RELIC_DROP_MAKERS.architectsCompass, 'function');
+  assert.equal(RELIC_DROP_FIELDS[RELIC_DROP_FIELDS.indexOf('architectsCompass') + 1], 'spiderSilkCloak'); /* relic armour's pieces appended after it (2026-12-24) */ assert.equal(typeof RELIC_DROP_MAKERS.architectsCompass, 'function');
   const locked: any = freshSave(); assert.ok(!relicDropPool(locked, RELIC_DROP_MAKERS).includes('architectsCompass')); assert.ok(relicDropPool(s, RELIC_DROP_MAKERS).includes('architectsCompass'));
   assert.equal(isArchitectsCompass(RELIC_DROP_MAKERS.architectsCompass(s)), true); assert.ok(isValidItem(compassItem(s, false)));
   // The spider: a peaks find it can lead to, its cairn registered as a relic source.

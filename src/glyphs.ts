@@ -7,6 +7,7 @@
 //
 // Everything balance-related is data in GLYPHS and RESONANCES. The Game calls hostLoadout() when it attacks and
 // glyphHit() after each hit lands; world-side effects go through a small adapter so this file stays testable.
+import { relicToolScale, relicMeleeScale } from "./relic-armor.ts"; // relic armour (2026-12-24)
 import { unharmablePerson } from "./townsfolk.ts"; // Tim (2026-11-20): no non-hostile person can be harmed
 import { hashSeed } from "./random.ts";
 import { tesseractBonus, TESSERACT_LINES } from "./tesseracts.ts";
@@ -283,7 +284,7 @@ export function resonancesOf(glyphs) {
 }
 export function hostLoadout(save, host, spellId = null) {
   // Release 297: a weapon or tool also carries the glyphs infused by an active Aperture skill (skillInfusion).
-  const glyphs = [...socketsFor(save, host, spellId).filter(Boolean), ...(host === "melee" || host === "tool" ? skillInfusion(save) : [])], resonances = resonancesOf(glyphs), mods = { damage: 1, cooldown: 1, range: 1, radius: 1, pierce: 0 };
+  const glyphs = [...socketsFor(save, host, spellId).filter(Boolean), ...(host === "melee" || host === "tool" ? skillInfusion(save) : [])], resonances = resonancesOf(glyphs), mods = { damage: host === "tool" ? relicToolScale(save) /* relic-armor.ts: the Trick Shot Mantle, every tool attack */ : host === "melee" ? relicMeleeScale(save) /* the Soldier's Uniform, every weapon attack */ : 1, cooldown: 1, range: 1, radius: 1, pierce: 0 };
   for (const id of glyphs) { const m = GLYPHS[id].mods?.[host]; if (!m) continue; for (const [k, v] of Object.entries(m)) mods[k] = k === "pierce" ? mods[k] + v : mods[k] * v; }
   return { host, glyphs, has: (id) => glyphs.includes(id), count: (id) => glyphs.filter((q) => q === id).length, resonances, resonant: (id) => resonances.includes(id), mods };
 }
@@ -381,9 +382,13 @@ export function glyphHit(world, loadout, e, dealt, ctx = {}) {
   if (e.dead && loadout.resonant("undertow")) leech((world.maxHp || 0) * .05);
 }
 // Burn and slow, ticked by the Game every frame. Returns enemies killed by burning.
-export function tickGlyphStatus(enemies, dt, now, onBurnDeath = () => {}, scale = 1, scaleOf = null) { // scaleOf(e, now): a foe's own damage multiple (hit-cast-passives.ts vulnScale: Tempo) // scale: the Wayfarer's damage scale (WAYFARER_DAMAGE), burns being the Wayfarer's
+// `extend` (relic-armor.ts relicStatusDuration: the Timemaster's Garb, exactly 1 without it): a burn or slow newly laid (an end later
+// than any this foe's status was last given) runs that much longer, once; a refresh that changes nothing is never lengthened again.
+const extendStatus = (e, q, key, now, extend) => { if (!q || !(q.until > now) || !(q.until > (e[key] || 0))) return; q.until = now + (q.until - now) * extend; e[key] = q.until; };
+export function tickGlyphStatus(enemies, dt, now, onBurnDeath = () => {}, scale = 1, scaleOf = null, extend = 1) { // scaleOf(e, now): a foe's own damage multiple (hit-cast-passives.ts vulnScale: Tempo) // scale: the Wayfarer's damage scale (WAYFARER_DAMAGE), burns being the Wayfarer's
   for (const e of enemies) {
     if (e.dead) continue;
+    if (extend > 1) { extendStatus(e, e.glyphSlow, "_slowExt", now, extend); extendStatus(e, e.glyphBurn, "_burnExt", now, extend); }
     const slowed = (e.glyphSlow?.until || 0) > now;
     if (slowed) { if (e.glyphBaseSpeed === undefined) e.glyphBaseSpeed = e.speedMultiplier || 1; e.speedMultiplier = e.glyphBaseSpeed * e.glyphSlow.factor; } // release 467 (Codex audit I003): a stronger slow takes hold at once
     else if (!slowed && e.glyphBaseSpeed !== undefined) { e.speedMultiplier = e.glyphBaseSpeed; delete e.glyphBaseSpeed; delete e.glyphSlow; }

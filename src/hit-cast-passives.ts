@@ -11,6 +11,7 @@
 // 2026-11-19), never a burn's tick, a proc (glyphWorld) or an Echo's copy; one attack counts once per foe (`gapMs`, as echoes.ts ON_HIT_ECHOES.perFoeGapMs). Extra damage these passives add
 // goes straight to health and is never a hit itself, so nothing chains. Per-foe marks are runtime only (a non-enumerable symbol on
 // the foe, never saved); the Game's own state is one object (`game._hcp`), so a hit allocates nothing.
+import { relicStatusDuration } from "./relic-armor.ts"; // relic armour (2026-12-24)
 import { lemurArmScale } from "./lemur-echo.ts"; // Borrowed Limbs (the lemurs' Echo): a plucked arm deals less
 import { greatbowMarkBonus } from "./greatbow.ts"; // the Greatbow's Hunter's Mark: every ranged blow on a marked foe (2026-12-09)
 import { takeShock } from "./cloudfront.ts"; // the Cloudfront's Shock: a bonus on the next hit taken (2026-12-04)
@@ -458,7 +459,7 @@ export function pullBuild(game, e, amount, now, cls = null) {
   const S = state(game); r.th = th; r.cls = cls; r.pull += amount * E.gain; r.idle = 0; S.encLive = S.encSeen = true;
   if (r.pull < th) return false;
   procFlash(game, e, "encumbered"); // PROC_FLASH: the blue splash, once, as it becomes Encumbered
-  r.pull = 0; r.enc = E.durationMs / 1000; r.tier = Math.min(E.tiers.length - 1, r.tier + 1); r.calm = 0; // the next proc needs more (the tier stops at the last entry)
+  r.pull = 0; r.enc = E.durationMs / 1000 * relicStatusDuration(game.save) /* relic-armor.ts: the Timemaster's Garb */; r.tier = Math.min(E.tiers.length - 1, r.tier + 1); r.calm = 0; // the next proc needs more (the tier stops at the last entry)
   if (!r.told && (cls === "boss" || cls === "revenant")) { r.told = true; game.message = `${e.name || "Your foe"} is Encumbered: for ${E.durationMs / 1000} s it takes ${pct(E.takenMul - 1)} more and deals ${pct(1 - E.dealtMul)} less.`; }
   return true;
 }

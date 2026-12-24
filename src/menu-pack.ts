@@ -1,6 +1,7 @@
 // The Pack (moved out of main.ts, code only): its tabs (PACK_TABS: Gear, Wardrobe, Supplies and the rest), the salvage pick
 // (gearPick, which main.ts clears on Resume and Back through packState) and the Wardrobe's live preview. Equip, the preset swap,
 // the forge and the shop stay in main.ts, shared with the panels that talk, shop and forge.
+import { RELIC_ARMOR, GOLDEN_NEEDLE, needleOwned, relicArmorGuard, relicArmorLines, relicArmorLooks, relicArmorOf, relicArmorShown, setRelicArmorLook } from "./relic-armor.ts"; // relic armour (2026-12-24)
 import { BOAT, forgeSubmersible } from "./boats.ts";
 import { subGate, MECH_POWER, droneGate, setMechMode } from "./vehicle-gates.ts";
 import { mountWardrobe } from "./wardrobe.ts";
@@ -83,6 +84,12 @@ export function openPack(tab) {
     if (mantleHeld(save)) { const row = document.createElement('div'), name = document.createElement('strong'), line = document.createElement('small'); row.className = 'item mantle-row'; // the Watcher's arc, step 10: the Mantle taken up as a form (watcher-mantle.ts)
       const say = () => { line.textContent = mantleOn(save) ? `On you: ${Math.ceil(save.watcher.mantle.left)} s left.` : mantleResting(save) > 0 ? WATCHER_MANTLE.text.resting(mantleResting(save)) : WATCHER_MANTLE.text.row(WATCHER_ARC.mantle); };
       name.textContent = WATCHER_MANTLE.text.name; line.style.display = 'block'; say(); row.append(name, line, uiButton(WATCHER_MANTLE.text.take, () => { const r = game.takeUpMantle(); say(); if (!r.ok) line.textContent = r.message; persist(); })); body.append(row); }
+    if (needleOwned(save)) { const row = document.createElement('div'), name = document.createElement('strong'), line = document.createElement('small'), pick = document.createElement('div'); row.className = 'item needle-row'; pick.className = 'build-choice'; // relic-armor.ts: the Golden Needle's looks
+      name.textContent = `${GOLDEN_NEEDLE.name} · armour look`; line.style.display = 'block'; const shown = relicArmorShown(save); line.textContent = `Showing: ${shown ? RELIC_ARMOR[shown].name : GOLDEN_NEEDLE.classicName}. Your armour's effects are always those of the piece you wear.`;
+      const choose = (look) => { const r = setRelicArmorLook(save, look); game.message = r.message; persist(); openPack('wardrobe'); };
+      const own = uiButton('As worn', () => choose(null)); if (save.goldenNeedle.look === null) own.setAttribute('aria-current', 'true'); pick.append(own);
+      for (const q of relicArmorLooks(save)) { const b = uiButton(q.name, () => choose(q.id)); if (save.goldenNeedle.look === q.id) b.setAttribute('aria-current', 'true'); pick.append(b); }
+      row.append(name, line, pick); body.append(row); }
   }catch(error){closeWardrobe();packSectionFailed("Wardrobe",error)}
   if (packTab === "supplies") try{
   for(const [kind,label] of [['weapon','Weapon sphere'],['armor','Armor sphere']]){const row=document.createElement('div'),key=kind+'Sphere';row.className='item sphere-row';row.textContent=`${label} ×${save.materials[key]||0} · strengthens fitted equipment at the Forge.`;body.append(row)}
@@ -133,7 +140,7 @@ export function openPack(tab) {
     card.dataset.slot = slot;
     const baseEffect =
       slot === "armor"
-        ? `${(Number(item?.power || 0) * 2.5).toFixed(1)}% resistance`
+        ? `${(Number(item?.power || 0) * 2.5 * relicArmorGuard(item)).toFixed(1)}% resistance${relicArmorOf(item) ? ` · ${RELIC_ARMOR[item.relicArmor].flavour}` : ""}` /* relic-armor.ts: a relic piece's share, and its character */
         : slot === "charm"
           ? `${Number(item?.power || 0)}% resistance`
           : slot === "primary" && isAscetic(item)
@@ -321,6 +328,7 @@ export function openPack(tab) {
     if (gearPick) { const on = gearPick.has(item); row.style.outline = on ? "2px solid #f0c070" : "1px dashed #4a4a44"; row.style.opacity = on ? "1" : ".6"; row.style.cursor = "pointer"; row.onclick = (ev) => { if (ev.target.closest("button")) return; if (gearPick.has(item)) gearPick.delete(item); else gearPick.add(item); openPack(); }; } // release 469
     title.textContent = `${itemTier(item).toUpperCase()} · ${item.name} · ${item.slot}`; if (gearFresh?.has(gearSeenKey(item))) newMark(title, true); // menus phase 7: new
     compareChips(comparison,compareItemStats(item,save.equipment[item.slot]),true); // menus phase 2: only what differs from what you wear
+    if (relicArmorOf(item)) { const ln = document.createElement("small"); ln.className = "relic-armor-lines"; ln.textContent = `Relic armour · ${relicArmorLines(item.relicArmor).join(" · ")}`; comparison.append(ln); } // relic-armor.ts: what the piece does
     row.append( // menu phase 3: Salvage (danger) · To sling · Equip (advance), Equip at the thumb's edge
       title,
       comparison,

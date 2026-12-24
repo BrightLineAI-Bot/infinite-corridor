@@ -15,6 +15,8 @@ import { zipItem } from './zipcaster.ts';
 import { atlasItem } from './atlas-stone.ts';
 import { cloudItem } from './cloudfront.ts';
 import { compassItem } from './architects-compass-find.ts';
+import { relicArmorItem } from './relic-armor-find.ts';
+import { RELIC_ARMOR_IDS } from './relic-armor.ts';
 
 // Each droppable piece's maker: the found piece (not a forged copy), keyed by relic-drops.ts RELIC_DROP_FIELDS.
 export const RELIC_DROP_MAKERS = Object.freeze({
@@ -22,6 +24,7 @@ export const RELIC_DROP_MAKERS = Object.freeze({
   plagueMines: (save) => minesItem(save, false), nunchaku: (save) => nunchakuItem(save, false), bendersGourd: (save) => gourdItem(save, false),
   skyHammer: (save) => skyHammerItem(save, 0), stormWinder: (save) => stormWinderItem(save, 0), asceticHeaddress: (save) => asceticItem(save, 0),
   sentinelRig: (save) => sentinelItem(save, 0), zipcaster: (save) => zipItem(save, 0), atlasStone: (save) => atlasItem(save, 0), cloudfront: (save) => cloudItem(save, 0), architectsCompass: (save) => compassItem(save, false),
+  ...Object.fromEntries(RELIC_ARMOR_IDS.map((id) => [id, (save) => relicArmorItem(save, id)])), // relic armour (relic-armor-find.ts): each piece as found
 });
 
 // A rewarded kill: roll, and on a drop store it (`store(item)`: game.ts storeInventoryItem, so a spare is salvaged as any drop's)

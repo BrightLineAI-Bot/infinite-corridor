@@ -8,6 +8,7 @@
 // module never imports game.ts and holds no state: the per-frame parry state stays on the Game under the same names
 // (`_parryHit`, `_parryBack`, `_parryFoe`, `_parryShot`, `_parryBolt`, `_parryCarried`, `_reflectFoe`, `_reflecting`,
 // `aegisUntil`, `aegisPerfectUntil`, `powerAegisUntil`, `imbueUntil`, ...), reset by game.ts update as before.
+import { relicSpellScale, relicSpellDuration } from "./relic-armor.ts"; // relic armour (2026-12-24): spells only
 import { AIM_MARK, projectileDirection } from "./tool-kit.ts";
 import { BRAWLER, imbueAmount, markShadowTrail } from "./brawler-spells.ts";
 import { POWER_AEGIS, powerAegisOn } from "./hit-cast-passives.ts";
@@ -40,7 +41,7 @@ export function shadowBoxStep(game, reach, now = game.lastUpdateNow || 0) {
 // meals, pages, the empowered robot); no melee multiplier touches it.
 export function imbueBonus(game, now = game.lastUpdateNow || 0) {
   if (!(now < (game.imbueUntil || 0))) return 0;
-  const n = imbueAmount(game.save.stats?.Focus, game.derivedStats().magicBonus) * game.glyphLoadout("spell", "imbue-weapon").mods.damage * (1 + game.armorBonus().spellDamage);
+  const n = imbueAmount(game.save.stats?.Focus, game.derivedStats().magicBonus) * game.glyphLoadout("spell", "imbue-weapon").mods.damage * (1 + game.armorBonus().spellDamage) * relicSpellScale(game.save);
   return Number.isFinite(n) && n > 0 ? n : 0;
 }
 // Where a brawler spell goes: the swing's own aim (the lock, else auto aim within `reach`, else the way you face). Returns
@@ -52,7 +53,7 @@ export function brawlerAim(game, reach) {
   return { d, foe };
 }
 export function brawlerEffect(game, spell, x, y, damage, extra = {}) {
-  const fx = { id: `spell-${(game.save.effectCounter = (game.save.effectCounter || 0) + 1)}`, kind: spell.id, brawler: true, x, y, life: spell.lifetime, radius: spell.radius, pulse: spell.pulse, untilPulse: 0, damage: Math.max(1, Math.round(damage)), pulseIndex: 0, hits: {}, glyphHost: "spell", glyphSpell: spell.id, ...extra };
+  const fx = { id: `spell-${(game.save.effectCounter = (game.save.effectCounter || 0) + 1)}`, kind: spell.id, brawler: true, x, y, life: spell.lifetime * relicSpellDuration(game.save) /* relic-armor.ts: the Timemaster's Garb */, radius: spell.radius, pulse: spell.pulse, untilPulse: 0, damage: Math.max(1, Math.round(damage)), pulseIndex: 0, hits: {}, glyphHost: "spell", glyphSpell: spell.id, ...extra };
   game.effects.push(fx); return fx;
 }
 // Power Aegis (hit-cast-passives.ts POWER_AEGIS): every damage path a foe's blow, shot or blast reports here once its damage
