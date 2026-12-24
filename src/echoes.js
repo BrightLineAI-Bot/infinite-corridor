@@ -7,19 +7,20 @@
 // Release 263: guardians and world beasts leave their creature's Echo by chance (ECHO_DROPS); ordinary kills do not.
 //
 // Data lives in ECHOES; the Game calls echoEvent() at its trigger points and tickEchoes() every frame.
-import { QUEEN_ECHO, queenEtch } from "./machine-queen.js?v=r1408-ffe426947a47"; // the Machine Queen's Echo (Tim, 2026-12-04)
-import { COBRA_ECHO } from "./king-cobra.js?v=r1408-ffe426947a47"; // the King Cobra's Echo (Tim, 2026-12-05)
-import { SUN_ECHO } from "./sun-titan.js?v=r1408-ffe426947a47"; // the Sun Titan's Echo, the Nova Lion (Tim, 2026-12-06)
-import { MIMIC_ECHO } from "./mimic-eye.js?v=r1408-ffe426947a47"; // the Mimic Eye's Echo (Tim, 2026-12-06)
-import { unharmablePerson } from "./townsfolk.js?v=r1408-ffe426947a47"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { rng } from "./random.js?v=r1408-ffe426947a47";
-import { latticeEchoes, toggleLatticeSlot } from "./transit-lattice.js?v=r1408-ffe426947a47";
-import { ENCUMBERED } from "./hit-cast-passives.js?v=r1408-ffe426947a47"; // Maw's Hunger: a pull with no damage of its own (Tim, 2026-11-19)
-import { BEAST_PASSIVES, BEAST_PASSIVE_TEXT, BEAST_SLAIN_KEYS } from "./beast-passives.js?v=r1408-ffe426947a47"; // the lesser beasts' passives (Tim, 2026-12-12)
-import { CIRCUIT_ECHO_ID, CIRCUIT_ECHO } from "./bruisers.js?v=r1408-ffe426947a47"; // the Foundry Bailiffs' Echo, Closed Circuit (Tim, 2026-12-12)
-import { LIMBS_ECHO_ID, LIMBS_ECHO } from "./lemurs.js?v=r1408-ffe426947a47"; // the lemurs' Echo, Borrowed Limbs (2026-12-16)
-import { PAYLOAD_ECHO_ID, PAYLOAD_ECHO } from "./sky-whale.js?v=r1408-ffe426947a47"; // Thunderbelly's Echo, Payload Bay (Tim, 2026-12-18)
-import { EIGHT_MINDS, EIGHT_MINDS_ECHO } from "./great-octopus.js?v=r1408-ffe426947a47"; // the Aeromantle's Echo, Eight Minds (Tim, 2026-12-18)
+import { relicStatusDuration } from "./relic-armor.js?v=r1414-dc7515617379"; // the Timemaster's Garb: the Echoes' marks on foes run longer
+import { QUEEN_ECHO, queenEtch } from "./machine-queen.js?v=r1414-dc7515617379"; // the Machine Queen's Echo (Tim, 2026-12-04)
+import { COBRA_ECHO } from "./king-cobra.js?v=r1414-dc7515617379"; // the King Cobra's Echo (Tim, 2026-12-05)
+import { SUN_ECHO } from "./sun-titan.js?v=r1414-dc7515617379"; // the Sun Titan's Echo, the Nova Lion (Tim, 2026-12-06)
+import { MIMIC_ECHO } from "./mimic-eye.js?v=r1414-dc7515617379"; // the Mimic Eye's Echo (Tim, 2026-12-06)
+import { unharmablePerson } from "./townsfolk.js?v=r1414-dc7515617379"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { rng } from "./random.js?v=r1414-dc7515617379";
+import { latticeEchoes, toggleLatticeSlot } from "./transit-lattice.js?v=r1414-dc7515617379";
+import { ENCUMBERED } from "./hit-cast-passives.js?v=r1414-dc7515617379"; // Maw's Hunger: a pull with no damage of its own (Tim, 2026-11-19)
+import { BEAST_PASSIVES, BEAST_PASSIVE_TEXT, BEAST_SLAIN_KEYS } from "./beast-passives.js?v=r1414-dc7515617379"; // the lesser beasts' passives (Tim, 2026-12-12)
+import { CIRCUIT_ECHO_ID, CIRCUIT_ECHO } from "./bruisers.js?v=r1414-dc7515617379"; // the Foundry Bailiffs' Echo, Closed Circuit (Tim, 2026-12-12)
+import { LIMBS_ECHO_ID, LIMBS_ECHO } from "./lemurs.js?v=r1414-dc7515617379"; // the lemurs' Echo, Borrowed Limbs (2026-12-16)
+import { PAYLOAD_ECHO_ID, PAYLOAD_ECHO } from "./sky-whale.js?v=r1414-dc7515617379"; // Thunderbelly's Echo, Payload Bay (Tim, 2026-12-18)
+import { EIGHT_MINDS, EIGHT_MINDS_ECHO } from "./great-octopus.js?v=r1414-dc7515617379"; // the Aeromantle's Echo, Eight Minds (Tim, 2026-12-18)
 
 export const ECHO_VERSION = 1;
 export const NOTCHES = 3;
@@ -511,7 +512,7 @@ export function chopHornVerts(P, rx, ry, yo = 0, out = new Float32Array(48)) {
 }
 
 export function echoEvent(game, event, now, data = {}) {
-  if (event === "hit") { domeRushHit(game, now, data.enemy, data.damage); if (data.damage > 0 && hasEcho(game.save, "machineQueen")) queenEtch(data.enemy, now); return void echoHit(game, now, data.enemy, data.damage); } // the Queen's Etching
+  if (event === "hit") { domeRushHit(game, now, data.enemy, data.damage); if (data.damage > 0 && hasEcho(game.save, "machineQueen")) queenEtch(data.enemy, now, relicStatusDuration(game.save)); return void echoHit(game, now, data.enemy, data.damage); } // the Queen's Etching
   if (event === "spell") game.passiveCast?.(now, data.at); // hit-cast-passives.ts: Arcane Edge, Glyph Mine, Casting Wind, Echoing Cast (with or without Echoes set); `at`: where a placed spell lands (Glyph Mine's sigil goes there)
   const save = game.save, p = game.player, eq = activeEchoes(save), world = game.glyphWorld(now), dmg = echoDamage(save), me = centre(p);
   if (!eq.length) return;
@@ -553,12 +554,12 @@ export function echoEvent(game, event, now, data = {}) {
     if (eq.includes("doomChaser")) { const foe = nearest(game, at.x, at.y, 6, data.enemy)[0]; if (foe) { const c = centre(foe); world.blast(c.x, c.y, 1.4, Math.round(dmg * .8)); world.arc(data.enemy, foe, "#a060ff"); } } // release 710
     if (eq.includes("ashenMoth")) { const foe = nearest(game, at.x, at.y, 5, data.enemy)[0]; if (foe) { foe.glyphBurn = { until: now + 3000, dps: Math.max(2, Math.round(dmg * .35)), tick: 0 }; world.arc(data.enemy, foe, "#ff8a2a"); } } // release 706
     if (eq.includes("lightningGiant")) for (const e of nearest(game, at.x, at.y, 5, data.enemy).slice(0, 3)) { world.arc(data.enemy, e, "#7fd6ff"); world.damage(e, Math.round(dmg * .7)); } // release 257
-    if (eq.includes("amalgam")) (game.echoPatches ||= []).push({ kind: "flesh", x: at.x, y: at.y, radius: 1.3, until: now + 4000, slow: .55 });
+    if (eq.includes("amalgam")) (game.echoPatches ||= []).push({ kind: "flesh", x: at.x, y: at.y, radius: 1.3, until: now + 4000 * relicStatusDuration(save), slow: .55 }); // the Timemaster's Garb: a ground field lingers longer
     if (eq.includes("cinderSeraph")) for (const e of nearest(game, at.x, at.y, 4).slice(0, 3)) { e.glyphBurn = { until: now + 2500, dps: Math.max(2, Math.round(dmg * .3)), tick: 0 }; world.arc(data.enemy, e, "#ff9a4a"); }
   } else if (event === "hurt") {
     if (eq.includes("hangedChoir")) world.blast(me.x, me.y, 2.2, Math.round(dmg * .8));
     if (eq.includes("crystalCrab")) world.blast(me.x, me.y, 1.5, Math.round(dmg * .5));
-    if (eq.includes("morphingBlob")) (game.echoPatches ||= []).push({ kind: "web", x: me.x, y: me.y, radius: 2, until: now + 3000, slow: .6 }); // release 235
+    if (eq.includes("morphingBlob")) (game.echoPatches ||= []).push({ kind: "web", x: me.x, y: me.y, radius: 2, until: now + 3000 * relicStatusDuration(save), slow: .6 }); // release 235
     if (eq.includes("mountainTurtle") && now >= (p.echoWardReadyAt || 0)) { p.invulnerableUntil = Math.max(p.invulnerableUntil || 0, now + 1000); p.echoWardReadyAt = now + 8000; } // release 241
     if (eq.includes("psychicCrystal")) for (const e of nearest(game, me.x, me.y, 3)) { const c = centre(e), m = Math.hypot(c.x - me.x, c.y - me.y) || 1; world.nudge(e, (c.x - me.x) / m * 1.5, (c.y - me.y) / m * 1.5); e.hitStun = Math.max(e.hitStun || 0, .25); } // release 249
     if (eq.includes("listener")) { const foe = nearest(game, me.x, me.y, 3)[0]; if (foe) { world.arc(p, foe, "#c9a6ff"); world.damage(foe, Math.round(dmg * .9)); } }

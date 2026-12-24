@@ -1,79 +1,80 @@
-import { BLADE_CV, BLADE_EFFECT_TRIANGLES, BLADE_EFFECT_SLOTS, bladeEffectPlan, bladeHeroSwing, bladeEffectBudget, writeBladeEffectSlot } from './trephining-blade-cv.js?v=r1408-ffe426947a47'; // the Trephining Blade and the Injector (2026-12-17)
-import { TREPHINING_BLADE } from './trephining-blade.js?v=r1408-ffe426947a47'; // the Injector's cadence (close-view-hero.ts injectorPose's load)
-import { drawPsionicDome } from './rampart-staff-view.js?v=r1408-ffe426947a47'; import { drawClampWorld, clampGlow, CLAMP_VIEW } from './skull-clamp-view.js?v=r1408-ffe426947a47'; import { CLAMP_HEAD_TRIANGLES } from './skull-clamp-model.js?v=r1408-ffe426947a47'; import { clampWorn } from './skull-clamp.js?v=r1408-ffe426947a47'; import { writeCloseViewClampHead } from './close-view-models.js?v=r1408-ffe426947a47'; // the Skull Clamp (2026-12-19) // the Psionic Shield's dome, drawn in the overlay pass
-import { RAMPART_CV, RAMPART_EFFECT_TRIANGLES, RAMPART_EFFECT_SLOTS, rampartEffectPlan, rampartEffectBudget, writeRampartEffectSlot, staffHeroSwing } from './rampart-staff-cv.js?v=r1408-ffe426947a47'; // the Rampart Staff (2026-12-18)
-import { COMPASS_LOOK, COMPASS_EFFECT_TRIANGLES, COMPASS_EFFECT_SLOTS, compassEffectPlan, compassEffectBudget, writeCompassEffectSlot, compassMoveNow, compassPoseAt } from './architects-compass-view.js?v=r1408-ffe426947a47'; // the Architect's Compass (2026-12-12)
-import { compassLift } from './architects-compass.js?v=r1408-ffe426947a47';
-import { hypot2, hypot3 } from './close-view-mesh.js?v=r1408-ffe426947a47'; // Math.hypot without its per-call garbage, bit-identical (phone performance audit, 2026-12-12)
-import { GREATBOW_LOOK, GREATBOW_EFFECT_TRIANGLES, GREATBOW_EFFECT_SLOTS, GREATBOW_NOCK_TRIANGLES, greatbowEffectPlan, greatbowEffectBudget, writeGreatbowEffectSlot, writeGreatbowNock, greatbowDrawState, greatbowHeldProfile } from './greatbow-view.js?v=r1408-ffe426947a47'; // the Greatbow (2026-12-09)
-import { mireUnder } from "./beast-passive-run.js?v=r1408-ffe426947a47"; // Mire Walk (Tim, 2026-12-12)
-import { moonbeamHeldProfile, MOONBEAM_NATIVE_GEAR_TRIANGLES, MOONBEAM_EFFECT_TRIANGLES, MOONBEAM_EFFECT_SLOTS, moonbeamEffectPlan, moonbeamEffectBudget, writeMoonbeamEffectSlot, MOONBEAM_TRAIL_TRIANGLES, MOONBEAM_CLOSE_VIEW_DY, createMoonbeamTrail, moonbeamTrailActive, recordMoonbeamTrail, writeMoonbeamTrail } from './moonbeam-view.js?v=r1408-ffe426947a47';
-import { weaponArtCharge, javelinInFlight, artWrath } from "./weapon-arts.js?v=r1408-ffe426947a47"; // weapon arts (2026-11-13): the Close View charge pose; the pike gone from her hands while the javelin flies
-import { rangedWeapon, PRIMARY_CARRY_MODEL, primaryCarryKind, isBendersGourd, activeSkill } from './items.js?v=r1408-ffe426947a47'; // activeSkill: Double Major's either slot
-import { biomechanicalKeep } from "./close-view-room-routing.js?v=r1408-ffe426947a47";
-import { interiorCeilingHeight, interiorArchAt, INTERIOR_TRAVERSAL } from "./vehicle-gates.js?v=r1408-ffe426947a47";
-import { interiorTerrain, interiorSurfaceHeight, interiorSurfaceLevel, interiorTileLevel, interiorGeometryHeight, interiorTerrainSignature, legacyInteriorBuildLevel, LIFT_PER_LEVEL } from "./landscape.js?v=r1408-ffe426947a47";
-import { buildVisualRevision, hasStoneBuilds } from "./building.js?v=r1408-ffe426947a47";
-import { importedEmitterAppearance, heldToolKind, ACTION_MOTION, ATTACK_VISUAL_PROFILES, TOOL_VISUAL_KINDS, attackVisualDeadline, normalizeAttackVisual, normalizeMeleeActionVisual, recordHeroPresentation, toolUseReleaseAge, primaryVisualStage, primaryCarryStage, cleaverCarryFrame, sampleCleaverChoreography } from "./action-motion.js?v=r1408-ffe426947a47";
-import { swingVisualProgress } from "./melee-swing.js?v=r1408-ffe426947a47"; // the weighted swing's clock (2026-11-14)
-import { creaturePoseFamily, creatureFootprint, MODEL_FLOATS, MODEL_MAX_VERTICES, modelSupported, modelSupportsAttachments, writeCloseViewModel, writeCloseViewHeroEquipment, writeCloseViewHeroKit, HERO_SLOT_EXTRA_TRIANGLES, closeViewToolEmissionPoint, closeViewHeldMuzzlePoint } from "./close-view-models.js?v=r1408-ffe426947a47";
-import { loadCloseViewHero, getCloseViewHeroAsset, closeViewHeroAssetStatus, createHeroPoseState, createHeroFrame, sampleCloseViewHero, aerialHandsFree, closeViewHeroBodyAsset, HERO_GAUNT } from './close-view-hero.js?v=r1408-ffe426947a47';
-import { wayfarerBody } from './journey-start.js?v=r1408-ffe426947a47'; // the Wayfarer's body: which hero asset is drawn
-import { createFireClonePool, beginFireClones, admitFireClone, fireCloneDecals } from './fire-clone-hero.js?v=r1408-ffe426947a47'; // Fire Lord's flame clones on her own model (2026-12-12)
-import { actorPresentation, actorProfile, designedAlpha, actorModelKey, packActionPresentation, nativeCreatureCoverage, projectileVisualHeight, projectileVisualPoint, readProjectileVisualFlight, shotVisualHeight } from "./actor-presentation.js?v=r1408-ffe426947a47";
-import { closeViewHeldToolKind, writeCloseViewHeldTool } from './close-view-sweep-gear.js?v=r1408-ffe426947a47'; import { heroGearSkin, equippedSkin, bodyLook } from './cosmetics.js?v=r1408-ffe426947a47'; // the Great Sweep and the Orrery held in the right hand (2026-11-14)
-import { nimbusPose } from './nimbus.js?v=r1408-ffe426947a47'; // the Nimbus's riding pose (2026-12-19)
-import { GOURD_LOOK, GOURD_CLOSE_KINDS, GOURD_CLOSE_TRIANGLES, GOURD_WATER_TRIANGLES, GOURD_WATER_SLOTS, gourdWaterPlan, gourdWaterBudget, gourdWaterTriangles, writeGourdWaterSlot, gourdBodyAction } from './benders-gourd-view.js?v=r1408-ffe426947a47'; // the Bender's Gourd (2026-12-08): slung on her back (its models and their reserved room)
-import { isSentinelRig, sentinelPose, closeArmKind } from './sentinel-rig.js?v=r1408-ffe426947a47'; // the Sentinel Rig (2026-11-30): its harness and arms on her back
-import { STRIDER_RIG, striderRiding, striderGait, striderSettle, striderBoost, striderMorph, striderClimbLook } from './strider-rig.js?v=r1408-ffe426947a47'; // the Strider Rig (2026-11-30): the rider seated on its saddle, the rig walking under her
-import { shieldOut } from './storm-winder.js?v=r1408-ffe426947a47'; // the Storm Winder's shield leaves the arm while thrown (2026-11-30)
-import { sampleShieldThrow } from './storm-winder.js?v=r1408-ffe426947a47'; import { skyHammerVeinGlow, SKY_HAMMER } from './sky-hammer.js?v=r1408-ffe426947a47'; // the visual passes (2026-12-02): the shield's throw pose, the hammer's veins' heat
-import { closeViewPlayerForm, closeViewWaterState, closeViewWaterLift, closeViewSwimPhases, CLOSE_VIEW_WATER, playerFormModelKey, cleaverHandRoles, closeViewHeldHand, CLOSE_VIEW_HELD_GEAR, carbineRecoil, ordinaryJumpPresentation, ordinaryFallPresentation, ordinaryDefeatPresentation, ordinaryLandingPresentation } from './close-view-player-presentation.js?v=r1408-ffe426947a47';
-import { HURT_VISUAL_MS, sampleCachePickupVisual, sampleConsumeVisual, sampleHurtVisual } from './consume-visual.js?v=r1408-ffe426947a47';
-import { fistCharge, fistHeld, shadowDashGhosts, shadowDashPose } from './brawler-spells.js?v=r1408-ffe426947a47';
-import { CLOSE_VIEW_SHADOW_FORMS, createShadowDash, resetShadowDash, stepShadowDash, shadowStrikePhase, shadowCloneAlpha, followShadowDash } from './close-view-shadow-forms.js?v=r1408-ffe426947a47';
-import { dronePos, phaseShielded } from "./affixes.js?v=r1408-ffe426947a47";
-import { PENTAGON_BACKDROPS } from "./pentagon-halls.js?v=r1408-ffe426947a47";
-import { standardProjectile, standardProjectileColor, triceratopsHornVertices, TRICERATOPS_HORN_TRAIL } from "./combat-visuals.js?v=r1408-ffe426947a47";
+import { BLADE_CV, BLADE_EFFECT_TRIANGLES, BLADE_EFFECT_SLOTS, bladeEffectPlan, bladeHeroSwing, bladeEffectBudget, writeBladeEffectSlot } from './trephining-blade-cv.js?v=r1414-dc7515617379'; // the Trephining Blade and the Injector (2026-12-17)
+import { TREPHINING_BLADE } from './trephining-blade.js?v=r1414-dc7515617379'; // the Injector's cadence (close-view-hero.ts injectorPose's load)
+import { setHeroHeadInput, robotHeadKey, frameHeadLook } from './suit-looks.js?v=r1414-dc7515617379'; import { HEAD_OVERLAY_TRIANGLES } from './close-view-player-forms.js?v=r1414-dc7515617379'; // the frame's looks (2026-12-24)
+import { drawPsionicDome } from './rampart-staff-view.js?v=r1414-dc7515617379'; import { drawClampWorld, clampGlow, CLAMP_VIEW } from './skull-clamp-view.js?v=r1414-dc7515617379'; import { CLAMP_HEAD_TRIANGLES } from './skull-clamp-model.js?v=r1414-dc7515617379'; import { clampWorn } from './skull-clamp.js?v=r1414-dc7515617379'; import { writeCloseViewClampHead } from './close-view-models.js?v=r1414-dc7515617379'; // the Skull Clamp (2026-12-19) // the Psionic Shield's dome, drawn in the overlay pass
+import { RAMPART_CV, RAMPART_EFFECT_TRIANGLES, RAMPART_EFFECT_SLOTS, rampartEffectPlan, rampartEffectBudget, writeRampartEffectSlot, staffHeroSwing } from './rampart-staff-cv.js?v=r1414-dc7515617379'; // the Rampart Staff (2026-12-18)
+import { COMPASS_LOOK, COMPASS_EFFECT_TRIANGLES, COMPASS_EFFECT_SLOTS, compassEffectPlan, compassEffectBudget, writeCompassEffectSlot, compassMoveNow, compassPoseAt } from './architects-compass-view.js?v=r1414-dc7515617379'; // the Architect's Compass (2026-12-12)
+import { compassLift } from './architects-compass.js?v=r1414-dc7515617379';
+import { hypot2, hypot3 } from './close-view-mesh.js?v=r1414-dc7515617379'; // Math.hypot without its per-call garbage, bit-identical (phone performance audit, 2026-12-12)
+import { GREATBOW_LOOK, GREATBOW_EFFECT_TRIANGLES, GREATBOW_EFFECT_SLOTS, GREATBOW_NOCK_TRIANGLES, greatbowEffectPlan, greatbowEffectBudget, writeGreatbowEffectSlot, writeGreatbowNock, greatbowDrawState, greatbowHeldProfile } from './greatbow-view.js?v=r1414-dc7515617379'; // the Greatbow (2026-12-09)
+import { mireUnder } from "./beast-passive-run.js?v=r1414-dc7515617379"; // Mire Walk (Tim, 2026-12-12)
+import { moonbeamHeldProfile, MOONBEAM_NATIVE_GEAR_TRIANGLES, MOONBEAM_EFFECT_TRIANGLES, MOONBEAM_EFFECT_SLOTS, moonbeamEffectPlan, moonbeamEffectBudget, writeMoonbeamEffectSlot, MOONBEAM_TRAIL_TRIANGLES, MOONBEAM_CLOSE_VIEW_DY, createMoonbeamTrail, moonbeamTrailActive, recordMoonbeamTrail, writeMoonbeamTrail } from './moonbeam-view.js?v=r1414-dc7515617379';
+import { weaponArtCharge, javelinInFlight, artWrath } from "./weapon-arts.js?v=r1414-dc7515617379"; // weapon arts (2026-11-13): the Close View charge pose; the pike gone from her hands while the javelin flies
+import { rangedWeapon, PRIMARY_CARRY_MODEL, primaryCarryKind, isBendersGourd, activeSkill } from './items.js?v=r1414-dc7515617379'; // activeSkill: Double Major's either slot
+import { biomechanicalKeep } from "./close-view-room-routing.js?v=r1414-dc7515617379";
+import { interiorCeilingHeight, interiorArchAt, INTERIOR_TRAVERSAL } from "./vehicle-gates.js?v=r1414-dc7515617379";
+import { interiorTerrain, interiorSurfaceHeight, interiorSurfaceLevel, interiorTileLevel, interiorGeometryHeight, interiorTerrainSignature, legacyInteriorBuildLevel, LIFT_PER_LEVEL } from "./landscape.js?v=r1414-dc7515617379";
+import { buildVisualRevision, hasStoneBuilds } from "./building.js?v=r1414-dc7515617379";
+import { importedEmitterAppearance, heldToolKind, ACTION_MOTION, ATTACK_VISUAL_PROFILES, TOOL_VISUAL_KINDS, attackVisualDeadline, normalizeAttackVisual, normalizeMeleeActionVisual, recordHeroPresentation, toolUseReleaseAge, primaryVisualStage, primaryCarryStage, cleaverCarryFrame, sampleCleaverChoreography } from "./action-motion.js?v=r1414-dc7515617379";
+import { swingVisualProgress } from "./melee-swing.js?v=r1414-dc7515617379"; // the weighted swing's clock (2026-11-14)
+import { creaturePoseFamily, creatureFootprint, MODEL_FLOATS, MODEL_MAX_VERTICES, modelSupported, modelSupportsAttachments, writeCloseViewModel, writeCloseViewHeroEquipment, writeCloseViewHeroKit, HERO_SLOT_EXTRA_TRIANGLES, closeViewToolEmissionPoint, closeViewHeldMuzzlePoint } from "./close-view-models.js?v=r1414-dc7515617379";
+import { loadCloseViewHero, getCloseViewHeroAsset, closeViewHeroAssetStatus, createHeroPoseState, createHeroFrame, sampleCloseViewHero, aerialHandsFree, closeViewHeroBodyAsset, HERO_GAUNT } from './close-view-hero.js?v=r1414-dc7515617379';
+import { wayfarerBody } from './journey-start.js?v=r1414-dc7515617379'; // the Wayfarer's body: which hero asset is drawn
+import { createFireClonePool, beginFireClones, admitFireClone, fireCloneDecals } from './fire-clone-hero.js?v=r1414-dc7515617379'; // Fire Lord's flame clones on her own model (2026-12-12)
+import { actorPresentation, actorProfile, designedAlpha, actorModelKey, packActionPresentation, nativeCreatureCoverage, projectileVisualHeight, projectileVisualPoint, readProjectileVisualFlight, shotVisualHeight } from "./actor-presentation.js?v=r1414-dc7515617379";
+import { closeViewHeldToolKind, writeCloseViewHeldTool } from './close-view-sweep-gear.js?v=r1414-dc7515617379'; import { heroGearSkin, equippedSkin, bodyLook } from './cosmetics.js?v=r1414-dc7515617379'; // the Great Sweep and the Orrery held in the right hand (2026-11-14)
+import { nimbusPose } from './nimbus.js?v=r1414-dc7515617379'; // the Nimbus's riding pose (2026-12-19)
+import { GOURD_LOOK, GOURD_CLOSE_KINDS, GOURD_CLOSE_TRIANGLES, GOURD_WATER_TRIANGLES, GOURD_WATER_SLOTS, gourdWaterPlan, gourdWaterBudget, gourdWaterTriangles, writeGourdWaterSlot, gourdBodyAction } from './benders-gourd-view.js?v=r1414-dc7515617379'; // the Bender's Gourd (2026-12-08): slung on her back (its models and their reserved room)
+import { isSentinelRig, sentinelPose, closeArmKind } from './sentinel-rig.js?v=r1414-dc7515617379'; // the Sentinel Rig (2026-11-30): its harness and arms on her back
+import { STRIDER_RIG, striderRiding, striderGait, striderSettle, striderBoost, striderMorph, striderClimbLook } from './strider-rig.js?v=r1414-dc7515617379'; // the Strider Rig (2026-11-30): the rider seated on its saddle, the rig walking under her
+import { shieldOut } from './storm-winder.js?v=r1414-dc7515617379'; // the Storm Winder's shield leaves the arm while thrown (2026-11-30)
+import { sampleShieldThrow } from './storm-winder.js?v=r1414-dc7515617379'; import { skyHammerVeinGlow, SKY_HAMMER } from './sky-hammer.js?v=r1414-dc7515617379'; // the visual passes (2026-12-02): the shield's throw pose, the hammer's veins' heat
+import { closeViewPlayerForm, closeViewWaterState, closeViewWaterLift, closeViewSwimPhases, CLOSE_VIEW_WATER, playerFormModelKey, cleaverHandRoles, closeViewHeldHand, CLOSE_VIEW_HELD_GEAR, carbineRecoil, ordinaryJumpPresentation, ordinaryFallPresentation, ordinaryDefeatPresentation, ordinaryLandingPresentation } from './close-view-player-presentation.js?v=r1414-dc7515617379';
+import { HURT_VISUAL_MS, sampleCachePickupVisual, sampleConsumeVisual, sampleHurtVisual } from './consume-visual.js?v=r1414-dc7515617379';
+import { fistCharge, fistHeld, shadowDashGhosts, shadowDashPose } from './brawler-spells.js?v=r1414-dc7515617379';
+import { CLOSE_VIEW_SHADOW_FORMS, createShadowDash, resetShadowDash, stepShadowDash, shadowStrikePhase, shadowCloneAlpha, followShadowDash } from './close-view-shadow-forms.js?v=r1414-dc7515617379';
+import { dronePos, phaseShielded } from "./affixes.js?v=r1414-dc7515617379";
+import { PENTAGON_BACKDROPS } from "./pentagon-halls.js?v=r1414-dc7515617379";
+import { standardProjectile, standardProjectileColor, triceratopsHornVertices, TRICERATOPS_HORN_TRAIL } from "./combat-visuals.js?v=r1414-dc7515617379";
 const HORN_TRAIL_COLOR = 0xfff7dc, HORN_FLASH_COLOR = 0xfffbe8; // the horn shot's trail and muzzle flash (distinct from its body colour)
-import { TRICERATOPS_COMPOSITE, TRICERATOPS_CLOSE_VIEW, MOUNT_BEASTS, TRICERATOPS_DRILL_POSE, triceratopsHornPose, triceratopsDrillPose, triceratopsWhirlAngle } from "./beast-mounts.js?v=r1408-ffe426947a47";
-import { CARBINE, CONTINUOUS_ASSAULT, CLONE_CARBINE, carbineCharged, carbineFill, shotFade } from "./tool-forms.js?v=r1408-ffe426947a47"; // the Carbine's beam and charge glow; Continuous Assault's sky lasers
-import { ATTACK_MODULES, BOSS_PACE } from "./monster-pack.js?v=r1408-ffe426947a47";
-import { behaviourProfile } from "./enemy-behaviour.js?v=r1408-ffe426947a47"; // a heavy blow's real recovery (creature motion, 2026-11-15)
-import { CREATURE_MOTION, MOTION_STATE_FLOATS, swapStep, swapEase, deathAlpha } from "./creature-motion.js?v=r1408-ffe426947a47"; // the shared creature motion layers (2026-11-15)
-import { hashSeed } from "./random.js?v=r1408-ffe426947a47";
-import { FOE_MARKS, FOE_MARK_ROW, FOE_MARK_SEEN, foeMarksOf, foeLabelled, drawFoeMarks } from "./hit-cast-passives.js?v=r1408-ffe426947a47"; // the overhead marks (foeMarksOverlay)
-import { knockdownPose } from "./lightning-giant-render.js?v=r1408-ffe426947a47";
-import { dungeonPointDiscovered, dungeonTileVisibility } from "./dungeon-framework.js?v=r1408-ffe426947a47";
-import { holeDrops, labFogState, HOLE_DROPS, sightLineTo, sightExempt, creatureInSight, creatureSightLevel, sightField, sightFieldAt, SIGHT_LINES } from "./labyrinths.js?v=r1408-ffe426947a47"; // sight lines (2026-11-18): lock-on and threat framing see what the Wayfarer sees
-import { muralPattern, PENTAGON_MURALS } from "./pentagon-halls.js?v=r1408-ffe426947a47";
-import { SIGIL_CELLS } from "./watcher.js?v=r1408-ffe426947a47";
-import { CLOSE_VIEW_BEASTS, closeViewBeastSpec, closeViewBeastEligible, BEAST_SLOT, DUELIST_SLOT, TRICERATOPS_SLOT, BRUISER_SLOT, LEMUR_SLOT, CLOSE_VIEW_BEAST_SIGHT, closeViewSectionBeast } from "./close-view-beasts.js?v=r1408-ffe426947a47";
-import { createTriceratopsTrack, sampleTriceratops, triceratopsMesh, TRICERATOPS_RIG } from "./close-view-beast-triceratops.js?v=r1408-ffe426947a47";
-import { MOUNT_DRAW } from "./beast-mounts-render.js?v=r1408-ffe426947a47";
-import { HATCH_DRAW, hatchlingPresentation } from "./hatchling-render.js?v=r1408-ffe426947a47"; // the Triceratops hatchling's skinned body
-import { RELIC_SPIDER_TRIANGLES, relicSpiderCloseFrame, writeRelicSpiderModel, relicSpiderDecals } from './relic-spider-view.js?v=r1408-ffe426947a47'; // the Relic Hunter's small model (2026-12-12)
-import { drawQueenCloseFx } from "./close-view-beast-queen.js?v=r1408-ffe426947a47"; // the Machine Queen: her streaks, acid, shards, and her thralls' change, as cards
-import { drawCrabCloseFx } from "./close-view-beast-crab.js?v=r1408-ffe426947a47"; // the Land Crab: its jet, spout, spore clouds and eruptions as cards
-import { drawCrocCloseFx } from "./close-view-beast-croc.js?v=r1408-ffe426947a47"; // the crocodiles: the Augerjaw's thrust and laser, rockets and bursts as cards
-import { drawSunCloseFx } from "./close-view-beast-sun.js?v=r1408-ffe426947a47"; // the Sun Titan: its suns, fangs, crescents, eruptions, flames, its dark and the Nova Lion's flame as cards
-import { novaFlameNow } from "./sun-titan-hooks.js?v=r1408-ffe426947a47";
-import { drawAnkyloCloseFx, createAnkyloStatueTrack, sampleAnkyloStatue, ankyloStatueMesh, ANKYLO_RIG } from "./close-view-beast-ankylo.js?v=r1408-ffe426947a47"; // the Ancient Ankylosaurus: its stones as cards, its statue's stone body, its Echo's tell
-import { drawPachyGolemClose, drawPachyDazeClose } from "./close-view-beast-pachy.js?v=r1408-ffe426947a47"; // Dome Rush's Earth Golem (cards); the Pachycephalosaurus's daze (stars)
-import { pachyDazeLeft } from "./pachy-render.js?v=r1408-ffe426947a47"; // the daze: no knockdown tip
-import { golemScale } from "./echoes.js?v=r1408-ffe426947a47"; // Dome Rush's Earth Golem: the Wayfarer drawn larger
-import { drawApatoCloseFx, admitApatoProps } from "./close-view-beast-apato.js?v=r1408-ffe426947a47"; // the Earth Apatosaurus's standing hazards (cards)
-import { drawMimicCloseFx } from "./close-view-beast-mimic.js?v=r1408-ffe426947a47"; // the Mimic Eye's beams, flying pieces and copied bolts (cards)
-import { stageDuel } from "./close-view-duel.js?v=r1408-ffe426947a47"; // the dino duel: the two bodies spaced and the held one in the other's jaws // release 891: world beasts' skinned bodies (and the Gaunt's)
-import { closeViewGLReady, closeViewGLFrameReady, closeViewGLDiagnostics, noteCloseViewGLFrameAbort, resetCloseViewGL, prepareCloseViewHeroGL, closeViewFireCloneGLReady, prepareCloseViewBeastMesh, closeViewGLCanvas, closeViewGLStats, drawSceneGL, glMask, glGrit, glEnsure, glStaticWalls, glOutdoor, glProps, closeViewPropsAvailable, glRelief, closeViewReliefAvailable, closeViewOutdoorAvailable, closeViewOccluderAvailable, closeViewMask, closeViewHazardCode, GLB, GLF, WALL_FLOATS, BOARD_FLOATS, DECAL_FLOATS } from "./close-view-gl.js?v=r1408-ffe426947a47"; // version 4: the GPU scene
-import { closeViewFolkKind, folkLookCached, folkHeightJitter, createFolkTrack, sampleFolk, createTurtleFolkTrack, sampleTurtleFolk, folkMesh, turtleFolkMesh, FOLK_SLOT, FOLK_MOTION } from "./close-view-folk.js?v=r1408-ffe426947a47"; // 2026-11-13: the townsfolk's skinned bodies
-import { lanternReach, lanternNightReach } from "./spell-slots.js?v=r1408-ffe426947a47"; // the Lantern lengthens the torch
-import { cloudLight, sampleCloudDance } from "./cloudfront.js?v=r1408-ffe426947a47"; // the Cloudfront (2026-12-04): a bolt briefly brightens the scene
-import { atlasCarryLight } from "./atlas-stone.js?v=r1408-ffe426947a47"; // the Atlas Stone carried overhead lights the way (round 2)
-import { OUTDOOR, greatTreeAir, outdoorTreeDressQuality, outdoorScene, outdoorInsideHouse, outdoorTreeObject, outdoorPropObject, propScene, outdoorRelief, outdoorSurfaceZ, outdoorLightning, LIGHTNING, outdoorRoofZ, outdoorRoofTopAt, OUTDOOR_FLOATS, outdoorTowerAir, outdoorMoodId } from "./close-view-outdoor.js?v=r1408-ffe426947a47";
-import { CLOSE_VIEW_POLISH, CLOSE_VIEW_FEEL, feelRamp, landDip, smoothDamp, softTilt, recentreStep, fadeToward, smoothstep01, crossfadeAlpha, inertiaRelease, inertiaDecay, inertiaTravel } from "./close-view-polish.js?v=r1408-ffe426947a47"; // the polish pass (2026-11-19): smooth pitch, zoom, recentre, fades, cross-fades and hit-stop
-import { roofDeckAt, roofDeckById, roofDecksOfTile } from "./roof-decks.js?v=r1408-ffe426947a47"; // roof decks: the Wayfarer on a roof, the roof kept, the tap on a roof
-import { chopSpikePose, chopHornVerts, TRICERATOPS_CHOP } from "./echoes.js?v=r1408-ffe426947a47"; // Triceratops Chop's spikes (drawn with the floor's decals)
+import { TRICERATOPS_COMPOSITE, TRICERATOPS_CLOSE_VIEW, MOUNT_BEASTS, TRICERATOPS_DRILL_POSE, triceratopsHornPose, triceratopsDrillPose, triceratopsWhirlAngle } from "./beast-mounts.js?v=r1414-dc7515617379";
+import { CARBINE, CONTINUOUS_ASSAULT, CLONE_CARBINE, carbineCharged, carbineFill, shotFade } from "./tool-forms.js?v=r1414-dc7515617379"; // the Carbine's beam and charge glow; Continuous Assault's sky lasers
+import { ATTACK_MODULES, BOSS_PACE } from "./monster-pack.js?v=r1414-dc7515617379";
+import { behaviourProfile } from "./enemy-behaviour.js?v=r1414-dc7515617379"; // a heavy blow's real recovery (creature motion, 2026-11-15)
+import { CREATURE_MOTION, MOTION_STATE_FLOATS, swapStep, swapEase, deathAlpha } from "./creature-motion.js?v=r1414-dc7515617379"; // the shared creature motion layers (2026-11-15)
+import { hashSeed } from "./random.js?v=r1414-dc7515617379";
+import { FOE_MARKS, FOE_MARK_ROW, FOE_MARK_SEEN, foeMarksOf, foeLabelled, drawFoeMarks } from "./hit-cast-passives.js?v=r1414-dc7515617379"; // the overhead marks (foeMarksOverlay)
+import { knockdownPose } from "./lightning-giant-render.js?v=r1414-dc7515617379";
+import { dungeonPointDiscovered, dungeonTileVisibility } from "./dungeon-framework.js?v=r1414-dc7515617379";
+import { holeDrops, labFogState, HOLE_DROPS, sightLineTo, sightExempt, creatureInSight, creatureSightLevel, sightField, sightFieldAt, SIGHT_LINES } from "./labyrinths.js?v=r1414-dc7515617379"; // sight lines (2026-11-18): lock-on and threat framing see what the Wayfarer sees
+import { muralPattern, PENTAGON_MURALS } from "./pentagon-halls.js?v=r1414-dc7515617379";
+import { SIGIL_CELLS } from "./watcher.js?v=r1414-dc7515617379";
+import { CLOSE_VIEW_BEASTS, closeViewBeastSpec, closeViewBeastEligible, BEAST_SLOT, DUELIST_SLOT, TRICERATOPS_SLOT, BRUISER_SLOT, LEMUR_SLOT, CLOSE_VIEW_BEAST_SIGHT, closeViewSectionBeast } from "./close-view-beasts.js?v=r1414-dc7515617379";
+import { createTriceratopsTrack, sampleTriceratops, triceratopsMesh, TRICERATOPS_RIG } from "./close-view-beast-triceratops.js?v=r1414-dc7515617379";
+import { MOUNT_DRAW } from "./beast-mounts-render.js?v=r1414-dc7515617379";
+import { HATCH_DRAW, hatchlingPresentation } from "./hatchling-render.js?v=r1414-dc7515617379"; // the Triceratops hatchling's skinned body
+import { RELIC_SPIDER_TRIANGLES, relicSpiderCloseFrame, writeRelicSpiderModel, relicSpiderDecals } from './relic-spider-view.js?v=r1414-dc7515617379'; // the Relic Hunter's small model (2026-12-12)
+import { drawQueenCloseFx } from "./close-view-beast-queen.js?v=r1414-dc7515617379"; // the Machine Queen: her streaks, acid, shards, and her thralls' change, as cards
+import { drawCrabCloseFx } from "./close-view-beast-crab.js?v=r1414-dc7515617379"; // the Land Crab: its jet, spout, spore clouds and eruptions as cards
+import { drawCrocCloseFx } from "./close-view-beast-croc.js?v=r1414-dc7515617379"; // the crocodiles: the Augerjaw's thrust and laser, rockets and bursts as cards
+import { drawSunCloseFx } from "./close-view-beast-sun.js?v=r1414-dc7515617379"; // the Sun Titan: its suns, fangs, crescents, eruptions, flames, its dark and the Nova Lion's flame as cards
+import { novaFlameNow } from "./sun-titan-hooks.js?v=r1414-dc7515617379";
+import { drawAnkyloCloseFx, createAnkyloStatueTrack, sampleAnkyloStatue, ankyloStatueMesh, ANKYLO_RIG } from "./close-view-beast-ankylo.js?v=r1414-dc7515617379"; // the Ancient Ankylosaurus: its stones as cards, its statue's stone body, its Echo's tell
+import { drawPachyGolemClose, drawPachyDazeClose } from "./close-view-beast-pachy.js?v=r1414-dc7515617379"; // Dome Rush's Earth Golem (cards); the Pachycephalosaurus's daze (stars)
+import { pachyDazeLeft } from "./pachy-render.js?v=r1414-dc7515617379"; // the daze: no knockdown tip
+import { golemScale } from "./echoes.js?v=r1414-dc7515617379"; // Dome Rush's Earth Golem: the Wayfarer drawn larger
+import { drawApatoCloseFx, admitApatoProps } from "./close-view-beast-apato.js?v=r1414-dc7515617379"; // the Earth Apatosaurus's standing hazards (cards)
+import { drawMimicCloseFx } from "./close-view-beast-mimic.js?v=r1414-dc7515617379"; // the Mimic Eye's beams, flying pieces and copied bolts (cards)
+import { stageDuel } from "./close-view-duel.js?v=r1414-dc7515617379"; // the dino duel: the two bodies spaced and the held one in the other's jaws // release 891: world beasts' skinned bodies (and the Gaunt's)
+import { closeViewGLReady, closeViewGLFrameReady, closeViewGLDiagnostics, noteCloseViewGLFrameAbort, resetCloseViewGL, prepareCloseViewHeroGL, closeViewFireCloneGLReady, prepareCloseViewBeastMesh, closeViewGLCanvas, closeViewGLStats, drawSceneGL, glMask, glGrit, glEnsure, glStaticWalls, glOutdoor, glProps, closeViewPropsAvailable, glRelief, closeViewReliefAvailable, closeViewOutdoorAvailable, closeViewOccluderAvailable, closeViewMask, closeViewHazardCode, GLB, GLF, WALL_FLOATS, BOARD_FLOATS, DECAL_FLOATS } from "./close-view-gl.js?v=r1414-dc7515617379"; // version 4: the GPU scene
+import { closeViewFolkKind, folkLookCached, folkHeightJitter, createFolkTrack, sampleFolk, createTurtleFolkTrack, sampleTurtleFolk, folkMesh, turtleFolkMesh, FOLK_SLOT, FOLK_MOTION } from "./close-view-folk.js?v=r1414-dc7515617379"; // 2026-11-13: the townsfolk's skinned bodies
+import { lanternReach, lanternNightReach } from "./spell-slots.js?v=r1414-dc7515617379"; // the Lantern lengthens the torch
+import { cloudLight, sampleCloudDance } from "./cloudfront.js?v=r1414-dc7515617379"; // the Cloudfront (2026-12-04): a bolt briefly brightens the scene
+import { atlasCarryLight } from "./atlas-stone.js?v=r1414-dc7515617379"; // the Atlas Stone carried overhead lights the way (round 2)
+import { OUTDOOR, greatTreeAir, outdoorTreeDressQuality, outdoorScene, outdoorInsideHouse, outdoorTreeObject, outdoorPropObject, propScene, outdoorRelief, outdoorSurfaceZ, outdoorLightning, LIGHTNING, outdoorRoofZ, outdoorRoofTopAt, OUTDOOR_FLOATS, outdoorTowerAir, outdoorMoodId } from "./close-view-outdoor.js?v=r1414-dc7515617379";
+import { CLOSE_VIEW_POLISH, CLOSE_VIEW_FEEL, feelRamp, landDip, smoothDamp, softTilt, recentreStep, fadeToward, smoothstep01, crossfadeAlpha, inertiaRelease, inertiaDecay, inertiaTravel } from "./close-view-polish.js?v=r1414-dc7515617379"; // the polish pass (2026-11-19): smooth pitch, zoom, recentre, fades, cross-fades and hit-stop
+import { roofDeckAt, roofDeckById, roofDecksOfTile } from "./roof-decks.js?v=r1414-dc7515617379"; // roof decks: the Wayfarer on a roof, the roof kept, the tap on a roof
+import { chopSpikePose, chopHornVerts, TRICERATOPS_CHOP } from "./echoes.js?v=r1414-dc7515617379"; // Triceratops Chop's spikes (drawn with the floor's decals)
 const CHOP_CV_POSE = {}, CHOP_CV_VERTS = new Float32Array(48), CHOP_CV_COLORS = Object.freeze({ horn: parseInt(TRICERATOPS_CHOP.draw.horn.slice(1), 16), flash: parseInt(TRICERATOPS_CHOP.draw.flash.slice(1), 16) });
 // The overworld's heightfield (OUTDOOR.terrain): while it is drawn, everything that stands on the ground (the Wayfarer, the
 // creatures, their shadows, shots, the camera's floor) stands at its height; elsewhere the interiors' own heights, as before.
@@ -691,7 +692,7 @@ export const CLOSE_VIEW = Object.freeze({
   // opacity follows CLOSE_VIEW.creatures, and `fade` eases only how far a wall hides it). `ghost`: seen through a wall that
   // stands between it and the camera, it is drawn again over the wall at this opacity (eased the same way), never lost.
   // `windup`: a creature winding up an attack glows (`glowRGB`, pulsing every `pulseMs` between `glow` and `glowPeak`; since
-  // 2026-11-30 without the old ring on the floor at its feet, which read as its sight: only a blow's own shape marks the floor); `flash`: a creature just struck flashes light for its hit flash (game.js?v=r1408-ffe426947a47's hitFlash,
+  // 2026-11-30 without the old ring on the floor at its feet, which read as its sight: only a blow's own shape marks the floor); `flash`: a creature just struck flashes light for its hit flash (game.js?v=r1414-dc7515617379's hitFlash,
   // `flashSec` long) at up to this opacity. All tiers: these are what a fight needs to read.
   // Version 4: the GPU scene (close-view-gl.ts; quality.*.gl, glScale (of the screen's own resolution), mip, aniso). Without
   // WebGL2 the 2D view of version 3 draws instead. `maskMs`: how often the hazard mask (one texel a tile) follows what the fog of
@@ -870,7 +871,7 @@ export const CLOSE_VIEW = Object.freeze({
   maxItems: 4096,
 });
 
-// Hooks the hosts fill in: a canvas factory (tests give a recording one), extra ground layers (main.js?v=r1408-ffe426947a47's traps, aperture marks
+// Hooks the hosts fill in: a canvas factory (tests give a recording one), extra ground layers (main.js?v=r1414-dc7515617379's traps, aperture marks
 // and ranged effects; the Proving Ground's ranged effects), drawn onto the ground texture after the renderer, and `art`, a map
 // from creature kind to a phase-2 close-view drawer.
 export const CLOSE_VIEW_HOOKS = { makeCanvas: null, groundLayers: [], art: Object.create(null), navigationDoors: null, gl: null, orbit: null, places: null }; // orbit: false runs the collision rig that the fixed-distance orbit replaced (2026-11-18; its own regression tests) // gl: false keeps the 2D view (the lab's ?cvGL=0)
@@ -1135,7 +1136,7 @@ const CAM = { fitOff: NaN, fitOffV: 0, zoomS: NaN, zoomV: 0, recV: 0, orbitBase:
   area: "", secX: 0, secY: 0, snapNext: false,
   // the calm pass (CLOSE_VIEW.camera.outdoor and .vertical): the open overworld's map (its edges are open ground) and boom;
   // the eased height anchor; the terrain rise and the share of the boom the terrain keeps, with their let-out holds
-  edgeMap: null, outdoorBoom: false, zA: NaN, zAV: 0, tRise: 0, tRiseV: 0, tRiseFor: 0, tKeep: 1, tKeepV: 0, tKeepFor: 0, shown: 2.6,
+  edgeMap: null, outdoorBoom: false, zA: NaN, zAV: 0, zARate: 0, bigMove: false, leadP: 0, lookUpOk: false, tRise: 0, tRiseV: 0, tRiseFor: 0, tKeep: 1, tKeepV: 0, tKeepFor: 0, shown: 2.6,
   // the limits (CLOSE_VIEW.camera.limits): the open world's solids' drawn tops by tile (null: every blocked tile is a wall, as
   // before), the eye's height they are measured against (last frame's), and whether what lies between may be faded this frame
   solidTop: null, solidMap: null, solidW: 0, solidH: 0, eyeZ: -Infinity, seeThrough: false,
@@ -1160,7 +1161,7 @@ function grow() { N *= 2; const re = (A, n) => { const b = new A.constructor(n);
   boardSX = re(boardSX, N); boardSY = re(boardSY, N); boardPW = re(boardPW, N); boardPH = re(boardPH, N); boardX = re(boardX, N); boardY = re(boardY, N); boardK = re(boardK, N); boardB = re(boardB, N); boardScale = re(boardScale, N); boardHalfWidth = re(boardHalfWidth, N); boardTop = re(boardTop, N); boardBelow = re(boardBelow, N); boardWX = re(boardWX, N); boardWY = re(boardWY, N); boardOcc = re(boardOcc, N); boardFade = re(boardFade, N); swapCard = re(swapCard, N); }
 
 // What the last frame cost (tests and the Proving Ground read it).
-// Per-stage milliseconds of the last frame, while `on` (the diagnostic probe's switch, as renderer.js?v=r1408-ffe426947a47's renderTimings).
+// Per-stage milliseconds of the last frame, while `on` (the diagnostic probe's switch, as renderer.js?v=r1414-dc7515617379's renderTimings).
 export const closeViewTimings = { on: false, ground: 0, torch: 0, floor: 0, scene: 0, overlay: 0 };
 export const closeViewStats = { rigProbes: 0, rigSamples: 0, sightCuts: 0, terrainPulls: 0, snapshots: 0, frames: 0, faces: 0, facesCut: 0, boards: 0, bands: 0, wallBuilds: 0, culled: 0, detailed: 0, gl: 0, flat: 0 };
 // Last completed scene, not the most recent GPU attempt. Reuse existing fallback
@@ -1343,7 +1344,7 @@ function ensureCam(g) {
   // An arrival in the open overworld from a map the camera was drawing (CLOSE_VIEW.camera.crossing): read before the reset
   const X = CLOSE_VIEW.camera.crossing, arrival = !!X.snap && CAM.map !== null && CAM.valid && CAM.outdoorBoom, travel = arrival && X.faceTravel ? crossingYaw(g) : NaN;
   CAM.area = g.area; CAM.secX = g.rx; CAM.secY = g.ry; CAM.snapNext = arrival;
-  if (arrival) { CAM.qtT0 = -1; CAM.recentre = NaN; CAM.pitchUser = 0; CAM.basisFollow = false; }
+  if (arrival) { CAM.qtT0 = -1; CAM.recentre = NaN; CAM.pitchUser = 0; LOOK_UP.tilt = 0; CAM.basisFollow = false; }
   CAM.focal = 1; CAM.focalV = 0;
   CAM.zA = NaN; CAM.zAV = CAM.tRise = CAM.tRiseV = CAM.tRiseFor = CAM.tKeepV = CAM.tKeepFor = 0; CAM.tKeep = 1;
   CAM.map = g.map; CAM.drawn = false; CAM.dist = CAM.shown = boomReach(g); CAM.shoulder = 0; CAM.distV = CAM.shoulderV = CAM.craneV = 0; CAM.crane = closeViewPreset(g).height; CAM.turnHeld = 0; CAM.yawV = 0; CAM.headX = CAM.headY = 0; CAM.bodyYaw = CAM.bodyDesiredYaw = FACING_YAW[g.player.facing] ?? NaN; CAM.bodyTransient = false; CAM.bodyRevision = CAM.targetRevision = 0; CAM.targetRecentre = false; CAM.lostFor = 0; CAM.lastX = g.player.x; CAM.lastY = g.player.y; CAM.lastNow = 0; CAM.fpx = CAM.fpy = NaN; CAM.fvx = CAM.fvy = 0; CAM.shoulderRoom = CAM.shoulderClearFor = 0; CAM.pausedAt = NaN;
@@ -1451,7 +1452,7 @@ function turnCamera(g, now) {
   { const A = CLOSE_VIEW.assist, k = 1 - Math.exp(-dt / A.headTau); CAM.headX += (dx / dt - CAM.headX) * k; CAM.headY += (dy / dt - CAM.headY) * k; }
   if (CAM.qtT0 >= 0) { // the quick turnaround: a critically damped swing, then the view is the player's again
     const t = Math.max(0, (now - CAM.qtT0) / 1000), w = 5 / CAM.qtDur, k = t >= CAM.qtDur * 1.4 ? 1 : 1 - (1 + w * t) * Math.exp(-w * t);
-    CAM.yaw = wrap(CAM.qtFrom + wrap(CAM.qtTo - CAM.qtFrom) * k); CAM.yawV = 0; CAM.pitchUser *= Math.exp(-12 * dt); if (k >= 1) { CAM.qtT0 = -1; CAM.yaw = CAM.qtTo; CAM.pitchUser = 0; } return; }
+    CAM.yaw = wrap(CAM.qtFrom + wrap(CAM.qtTo - CAM.qtFrom) * k); CAM.yawV = 0; CAM.pitchUser *= Math.exp(-12 * dt); if (k >= 1) { CAM.qtT0 = -1; CAM.yaw = CAM.qtTo; CAM.pitchUser = 0; LOOK_UP.tilt = 0; } return; }
   const target = lockTick(g, dt);
   if (!CAM.targetRecentre && !Number.isFinite(CAM.recentre)) CAM.basisFollow = false; // the swing is over: latch where it ended
   if (CAM.targetRecentre) {
@@ -1527,6 +1528,7 @@ export function closeViewPan(dx, dy, now = 0) {
   const P = CLOSE_VIEW.crescent, a = (Number(dx) || 0) * P.yaw; CAM.recentre = NaN; CAM.targetRecentre = false; CAM.centeredRear = false; CAM.yawV = 0;
   CAM.yaw = wrap(CAM.yaw + a); CAM.inputYaw = wrap(CAM.inputYaw + a);
   if (AIM_STATE.on) dy = aimTilt((Number(dy) || 0) * P.pitch) / P.pitch; // CLOSE_VIEW_AIM: looking up past the camera's floor lifts the crosshair instead
+  else if (CAM.lookUpOk) { const U = MOVE_CAMERA.lookUp; dy = aimTilt((Number(dy) || 0) * P.pitch, LOOK_UP, U.floor, U.tiltMax) / P.pitch; } // MOVE_CAMERA.lookUp: in the open world the orbit stops over the ground and the view tilts up
   const PR = closeViewPitchRange(); CAM.pitchUser = softTilt(CAM.pitchUser, (Number(dy) || 0) * P.pitch, PR[0], PR[1], CLOSE_VIEW_POLISH.drag.softTiltDeg * DEG); CAM.panAt = now; // the polish pass: the tilt slows into its limits (soft), never a hard stop // 2026-11-18: the orbit's whole sphere (CLOSE_VIEW.camera.orbit)
 }
 // A controller's right stick (input.ts padLook, already shaped; CLOSE_VIEW_FEEL.pad): turns the view `lookYawDeg` and tilts it
@@ -1571,7 +1573,7 @@ export function closeViewRecentre(g, now = 0, { centered = false } = {}) {
   REC.v = 0;
   CAM.basisFollow = true; CAM.basisHold = false; // a held stick walks relative to the view through the whole swing
   CAM.centeredRear = !!centered; CAM.targetRecentre = !!centered; CAM.targetRevision = CAM.bodyRevision; CAM.recentre = centered ? closeViewPlayerFacingYaw(g, now) : (() => { const a = g?.save?.lastAim; return a && (a.x || a.y) ? Math.atan2(a.y, a.x) : FACING_YAW[g?.player?.facing] ?? CAM.yaw; })(); CAM.panAt = now;
-  if (centered) { CAM.qtT0 = -1; CAM.yawV = 0; CAM.pitchUser = 0; }
+  if (centered) { CAM.qtT0 = -1; CAM.yawV = 0; CAM.pitchUser = 0; LOOK_UP.tilt = 0; }
 }
 // The quick turnaround (CLOSE_VIEW.quickTurn). Armed while the stick (as last read by closeViewSteer) is held clearly back,
 // toward the camera. closeViewQuickTurn starts the swing: the view goes round to face the way the Wayfarer is being walked
@@ -1934,9 +1936,9 @@ export function closeViewSteer(g, state, now = NaN) {
   CAM.sx = sx; CAM.sy = sy; CAM.stickYaw = idle ? NaN : Math.atan2(wy, wx); state.x = wx; state.y = wy; CAM.steered = true; return true;
 }
 export function closeViewUnsteer(state) { if (CAM.steered && state) { state.x = CAM.sx; state.y = CAM.sy; } CAM.steered = false; if (FEEL.g) FEEL.g = null; }
-export function closeViewCamera() { return { orbit: orbitOn(), orbitRadius: CAM.orbitR, zoomScale: ORBIT_FRAME.scale, indoorOrbit: ORBIT_FRAME.indoor, elevation: CAM.orbitElev, yaw: CAM.yaw, inputYaw: CAM.inputYaw, distance: CAM.shown, anchorZ: CAM.zA, x: CAM.cx, y: CAM.cy, height: CAM.hc, shoulder: CAM.shoulder, rigOffset: CAM.rigOffset, pitch: Math.atan2(CAM.sinP, CAM.cosP), pitchUser: CAM.pitchUser, lockId: CAM.lockId, centeredRear: CAM.centeredRear, targetRecentre: CAM.targetRecentre, bodyYaw: CAM.bodyYaw, bodyDesiredYaw: CAM.bodyDesiredYaw, bodyTransient: CAM.bodyTransient, valid: CAM.valid, drawn: CAM.drawn }; }
+export function closeViewCamera() { return { leadPitch: CAM.leadP, bigMove: CAM.bigMove, orbit: orbitOn(), orbitRadius: CAM.orbitR, zoomScale: ORBIT_FRAME.scale, indoorOrbit: ORBIT_FRAME.indoor, elevation: CAM.orbitElev, yaw: CAM.yaw, inputYaw: CAM.inputYaw, distance: CAM.shown, anchorZ: CAM.zA, x: CAM.cx, y: CAM.cy, height: CAM.hc, shoulder: CAM.shoulder, rigOffset: CAM.rigOffset, pitch: Math.atan2(CAM.sinP, CAM.cosP), pitchUser: CAM.pitchUser, lockId: CAM.lockId, centeredRear: CAM.centeredRear, targetRecentre: CAM.targetRecentre, bodyYaw: CAM.bodyYaw, bodyDesiredYaw: CAM.bodyDesiredYaw, bodyTransient: CAM.bodyTransient, valid: CAM.valid, drawn: CAM.drawn }; }
 export const closeViewWallAt = (map, x, y) => wallAt(map, x, y); // for tests: is (x, y) inside a wall (or off the floor)?
-export function resetCloseViewCamera() { feelReset(); XF.t0 = -1; XF.map = null; XF.drawnAt = -1e9; XF.below = XF.composite = false; REC.v = 0; CAM.fitOff = CAM.zoomS = NaN; CAM.fitOffV = CAM.zoomV = 0; CAM.threat = CAM.threatV = CAM.threatFor = CAM.threatPull = CAM.duelPull = CAM.duelPullV = 0; CAM.targetMode = false; CAM.basisHold = false; CAM.basisFollow = false; CAM.stickYaw = NaN; CAM.strafeR = NaN; CAM.strafeId = null; CAM.map = null; CAM.bodyYaw = CAM.bodyDesiredYaw = NaN; CAM.bodyTransient = false; CAM.targetRecentre = false; CAM.centeredRear = false; CAM.recentre = NaN; CAM.valid = false; CAM.drawn = false; LOOK.on = false; LOOK.want = LOOK.s = LOOK.sV = 0; LOOK.map = null; lookForget(); aimOpen(false); }
+export function resetCloseViewCamera() { feelReset(); LOOK_UP.tilt = 0; AIM_HOLD.kind = 0; CAM.bigMove = false; CAM.leadP = 0; CAM.zARate = 0; LAND_DRAW.gl = -1; XF.t0 = -1; XF.map = null; XF.drawnAt = -1e9; XF.below = XF.composite = false; REC.v = 0; CAM.fitOff = CAM.zoomS = NaN; CAM.fitOffV = CAM.zoomV = 0; CAM.threat = CAM.threatV = CAM.threatFor = CAM.threatPull = CAM.duelPull = CAM.duelPullV = 0; CAM.targetMode = false; CAM.basisHold = false; CAM.basisFollow = false; CAM.stickYaw = NaN; CAM.strafeR = NaN; CAM.strafeId = null; CAM.map = null; CAM.bodyYaw = CAM.bodyDesiredYaw = NaN; CAM.bodyTransient = false; CAM.targetRecentre = false; CAM.centeredRear = false; CAM.recentre = NaN; CAM.valid = false; CAM.drawn = false; LOOK.on = false; LOOK.want = LOOK.s = LOOK.sV = 0; LOOK.map = null; lookForget(); aimOpen(false); }
 // ------------------------------------------------------------------------------------------------ Look mode (CLOSE_VIEW.camera.look)
 // Runtime only: nothing here is saved, and a reload starts with it off. `s` is the eased zoom, `want` the asked one; the subject
 // (`key`: its game object, null for the Wayfarer) and its aim point (tx, ty, tz, eased) are chosen after each frame's actors are
@@ -2308,7 +2310,7 @@ export function closeViewScreenToWorld(g, w, h, x, y) {
   return { x: CAM.cx + CAM.rx * u + CAM.fx * v, y: CAM.cy + CAM.ry * u + CAM.fy * v };
 }
 const PROJ = { sx: 0, sy: 0, depth: 0 };
-// Version 4, for tests: the GPU floor's own sum (close-view-gl.js?v=r1408-ffe426947a47's ENV_FS), in JS. The world point on the floor (z 0) under a
+// Version 4, for tests: the GPU floor's own sum (close-view-gl.js?v=r1414-dc7515617379's ENV_FS), in JS. The world point on the floor (z 0) under a
 // screen point of the last frame, or null above the horizon; exact, so project(closeViewFloorRay(x, y)) lands on (x, y).
 export function closeViewFloorRay(x, y) {
   if (CAM.valid && (interiorTerrain(CAM.map) || hasStoneBuilds(CAM.map))) return terrainFloorRay(CAM.map, x, y);
@@ -2478,19 +2480,68 @@ export function closeViewAimYaw() { return CAM.valid ? CAM.yaw : NaN; }
 // tiles, to the ledge's own tile.
 export const CLOSE_VIEW_AIM = Object.freeze({ x: .5, y: .5, floor: 2, tiltMax: 82, tiltHome: 4, face: .3, lip: 1, step: .05, steps: 480, ring: 11, cross: 8, gap: 4, width: 2, ok: "#e6d4ff", bad: "#ff5a5a", shade: "rgba(0,0,0,.55)" });
 const AIM_POINT = { x: 0, y: 0, z: 0, air: null, sx: 0, sy: 0 }, AIM_STATE = { on: false, tilt: 0 };
+// MOVE_CAMERA (traversal feel, round 3: Close View's camera and aim; Tim, 2026-12-24). Close View only; one table:
+// aim: the crosshair's point holds steady (closeViewAimPoint). `graze` levels: a ray that clears a ledge's lip by less than this puts
+//   its point between the lip and where it lands beyond, in proportion (so the reticle slides off a lip, never leaps a plateau);
+//   `faceIn`/`faceOut` levels: a ray meeting a ledge's drawn face that high over the tile below takes the ledge (CLOSE_VIEW_AIM.face
+//   was the one threshold), the higher entering it and the lower leaving it again; `reachHold` tiles: a ground point already held
+//   stays ground that far past the reach (and an air point needs ground that far inside it), so the reticle does not flicker
+//   between the ground and the air at the reach.
+// vertical: big vertical moves (a fall, a Rift Step, the drone's lift, a long jump; CLOSE_VIEW.camera.vertical otherwise): the
+//   height's lag may grow to `maxLag` tiles and snaps only past `snap` (so a scripted 4- or 6-level move eases, 7.2 tiles at most),
+//   on `tau`; `holdMs` after a Rift Step counts as one, and a jump of `longJumpMs` or more (game.ts LAND_MARK reads it too); the mode lasts until the lag is back under the ordinary cap. `leadDeg` at
+//   most, `leadPer` degrees for each tile a second the height moves, eased over `leadTau` s: the view leads the move (down a fall,
+//   up a lift). Reduced Motion (or safe mode): the ordinary rule, no lead.
+// lookUp: outside the aim mode in the open world, looking up stops the orbit at `floor` degrees of elevation (the eye stays over
+//   the ground) and tilts the view up past it, at most `tiltMax` degrees (the aim mode's own tilt is CLOSE_VIEW_AIM.tiltMax).
+// mark: the landing and danger mark (game.ts LAND_MARK), a decal of `radius` tiles (close-view-gl.ts DECAL_FS kind 15, a ring
+//   over the 2D fallback): `alpha` neutral, `redAlpha` red; red breathes by `pulse` of its alpha every `pulseMs` (held still with
+//   Reduced Motion or safe mode).
+// hint: in the standard view the slot label (main.ts, the button's aria-label) of Rift Step and Shadow Clone ends with `text`: their
+//   aim mode is Close View's.
+export const MOVE_CAMERA = Object.freeze({ version: 1,
+  aim: Object.freeze({ graze: .5, faceIn: .45, faceOut: .15, reachHold: .35 }),
+  vertical: Object.freeze({ maxLag: 8, snap: 14, tau: .24, holdMs: 400, longJumpMs: 700, leadDeg: 7, leadPer: .8, leadTau: .25 }),
+  lookUp: Object.freeze({ floor: 3, tiltMax: 55 }),
+  mark: Object.freeze({ radius: .42, alpha: .55, redAlpha: .85, pulse: .3, pulseMs: 900, kind: 15, red: "#ff3a2a", calm: "#f2eedc", width: 2 }),
+  hint: Object.freeze({ ids: Object.freeze(["rift-step", "shadow-clone"]), text: "aim in Close View" }) });
+const AIM_HOLD = { kind: 0 }; // MOVE_CAMERA.aim: what the crosshair's point was last (0 none, 1 ground, 2 a ledge, 3 the air); runtime, cleared when no aim is open
+const aimGraze = (c) => { const u = Math.max(0, Math.min(1, c / MOVE_CAMERA.aim.graze)); return u * u * (3 - 2 * u); }; // a lip's clearance (levels) -> the share of the way past it
+// MOVE_CAMERA.vertical: is a big vertical move under way (read only)? A fall, the drone's lift, a Rift Step within `holdMs`, or a jump
+// of `longJumpMs` or more.
+function bigVerticalMove(g, clock) {
+  if (g.fall || g.droneLift) return true;
+  const H = MOVE_CAMERA.vertical.holdMs, r = clock - (Number.isFinite(g.riftFlashAt) ? g.riftFlashAt : -Infinity), c = g.chainLast?.verb === "rift" ? clock - (Number(g.chainLast.at) || -Infinity) : -1; if (r >= 0 && r < H || c >= 0 && c < H) return true; // a step (riftFlashAt; game.ts CHAIN's chainLast for a step out of the air)
+  return clock < (g.jumpUntil || 0) && (g.jumpUntil || 0) - (Number.isFinite(g.jumpStart) ? g.jumpStart : g.jumpUntil) >= MOVE_CAMERA.vertical.longJumpMs;
+}
+const LAND_DRAW = { on: false, x: 0, y: 0, z: 0, red: false, alpha: 0, radius: 0, lip: false, gl: -1 };
+// The mark this frame from game.landMark (one record, reused), or null.
+export function closeViewLandMark(g, now = 0) {
+  const L = g?.landMark, M = MOVE_CAMERA.mark, D = LAND_DRAW; D.on = false; if (!L || !L.on || !g.map) return null;
+  const unit = compassLevelUnit(g), X = L.x, Y = L.y, ground = surfaceZ(g.map, X, Y), Zl = L.level * unit;
+  let Z = ground; if (L.lip && Number.isFinite(HERO_FEET.z) && Math.abs(HERO_FEET.z - Zl) < .6 * unit) Z = HERO_FEET.z; else if (Zl > ground + .3 * unit) { const d = deckSurfaceZ(g.map, X, Y, Zl); Z = Number.isFinite(d) && Math.abs(d - Zl) < .6 * unit ? d : Zl; }
+  const reduce = !!(g.presentation?.reduceMotion || g.presentation?.safeMode), clock = g.paused && Number.isFinite(g.pauseStarted) ? g.pauseStarted : now;
+  D.on = true; D.x = X; D.y = Y; D.z = Z; D.red = !!L.deadly; D.lip = !!L.lip; D.radius = M.radius;
+  D.alpha = D.red ? M.redAlpha * (reduce ? 1 : 1 - M.pulse * (.5 + .5 * Math.sin((Number(clock) || 0) / M.pulseMs * 6.2832))) : M.alpha; return D;
+}
+
 // The crosshair's height on the screen (a share of it, from the top), and the share of a tilt `d` (radians; up is negative) the
 // orbit takes, the rest tilting the view (closeViewPan, while AIM_STATE.on).
 const aimY = () => CLOSE_VIEW_AIM.y;
-function aimTilt(d) {
+function aimTilt(d, S = AIM_STATE, floor = CLOSE_VIEW_AIM.floor, max = CLOSE_VIEW_AIM.tiltMax) { // MOVE_CAMERA.lookUp: the same rule outside the aim mode (LOOK_UP, its own floor and most)
   if (!orbitOn() || !Number.isFinite(CAM.orbitBase)) return d;
-  const A = CLOSE_VIEW_AIM, room = CAM.pitchUser - (A.floor * DEG - CAM.orbitBase); // how far the orbit may still go down
-  if (d < 0) { const take = Math.max(d, -Math.max(0, room)), rest = d - take; if (rest < 0) AIM_STATE.tilt = Math.min(A.tiltMax * DEG, AIM_STATE.tilt - rest); return take; }
-  if (d > 0 && AIM_STATE.tilt > 0) { const back = Math.min(d, AIM_STATE.tilt); AIM_STATE.tilt -= back; return d - back; }
+  const room = CAM.pitchUser - (floor * DEG - CAM.orbitBase); // how far the orbit may still go down
+  if (d < 0) { const take = Math.max(d, -Math.max(0, room)), rest = d - take; if (rest < 0) S.tilt = Math.min(max * DEG, S.tilt - rest); return take; }
+  if (d > 0 && S.tilt > 0) { const back = Math.min(d, S.tilt); S.tilt -= back; return d - back; }
   return d;
 }
+// MOVE_CAMERA.lookUp: the look-up tilt outside the aim mode (runtime only; the aim mode takes it over when it opens, and it comes
+// down at CLOSE_VIEW_AIM.tiltHome where it no longer applies: indoors, Look mode, a lock).
+const LOOK_UP = { tilt: 0 };
+export const closeViewLookUpTilt = () => LOOK_UP.tilt;
 // The frame's aim state (riftAimRing, every frame): open while Rift Step's camera aim or a held Shadow Clone's is; closed, the view
 // comes back down at `tiltHome` a second (the orbit keeps its own).
-function aimOpen(on, g = null) { AIM_STATE.on = !!on; if (on || !(AIM_STATE.tilt > 0)) return; const reduce = !!(g?.presentation?.reduceMotion || g?.presentation?.safeMode); AIM_STATE.tilt = reduce || !g ? 0 : AIM_STATE.tilt * Math.exp(-CLOSE_VIEW_AIM.tiltHome * Math.min(.1, Math.max(0, CAM.dt || 0))); if (AIM_STATE.tilt < .002) AIM_STATE.tilt = 0; } // closed: the view comes down over a moment (at once with Reduced Motion), so a step up is seen from below
+function aimOpen(on, g = null) { if (on && !AIM_STATE.on && LOOK_UP.tilt > 0) { AIM_STATE.tilt = Math.min(CLOSE_VIEW_AIM.tiltMax * DEG, AIM_STATE.tilt + LOOK_UP.tilt); LOOK_UP.tilt = 0; } /* MOVE_CAMERA.lookUp: the aim takes the look-up tilt over */ AIM_STATE.on = !!on; if (!on) AIM_HOLD.kind = 0; if (on || !(AIM_STATE.tilt > 0)) return; const reduce = !!(g?.presentation?.reduceMotion || g?.presentation?.safeMode); AIM_STATE.tilt = reduce || !g ? 0 : AIM_STATE.tilt * Math.exp(-CLOSE_VIEW_AIM.tiltHome * Math.min(.1, Math.max(0, CAM.dt || 0))); if (AIM_STATE.tilt < .002) AIM_STATE.tilt = 0; } // closed: the view comes down over a moment (at once with Reduced Motion), so a step up is seen from below
 export const closeViewAimLift = () => AIM_STATE.tilt;
 export const closeViewAimLive = (g) => closeViewShowing(g) && CAM.valid && CAM.w > 0 && CAM.h > 0;
 export function closeViewAimPoint(g, reach = 0, levelTiles = 0) {
@@ -2499,19 +2550,28 @@ export function closeViewAimPoint(g, reach = 0, levelTiles = 0) {
   let dx = CAM.fx * (CAM.cosP + a * CAM.sinP) + CAM.rx * b, dy = CAM.fy * (CAM.cosP + a * CAM.sinP) + CAM.ry * b, dz = -CAM.sinP + a * CAM.cosP; const n = hypot3(dx, dy, dz) || 1; dx /= n; dy /= n; dz /= n;
   const fx = footX(p), fy = footY(p), unit = compassLevelUnit(g), R = Math.max(.5, Number(reach) || 0), feet = Number.isFinite(HERO_FEET.z) ? HERO_FEET.z : surfaceZ(map, fx, fy), chest = feet + CLOSE_VIEW.camera.orbit.focus;
   const t0 = Math.max(0, (fx - CAM.cx) * dx + (fy - CAM.cy) * dy + (chest - CAM.hc) * dz);
-  let px = NaN, py = NaN, pz = NaN, above = false;
+  const H = MOVE_CAMERA.aim, hold = AIM_HOLD, held = hold.kind, Rk = held === 1 || held === 2 ? R + H.reachHold : R; // MOVE_CAMERA.aim: a held ground point keeps a little past the reach
+  let px = NaN, py = NaN, pz = NaN, above = false, prevTop = NaN, prevLv = NaN, lx = NaN, ly = NaN, lz = NaN, lc = Infinity;
   for (let i = 0; i <= A.steps; i++) { const t = t0 + i * A.step, X = CAM.cx + dx * t, Y = CAM.cy + dy * t, Z = CAM.hc + dz * t;
     if (wallAt(map, X, Y)) break; // a wall's face, or the map's edge: the last point in front of it
-    const top = Math.max(surfaceZ(map, X, Y), deckSurfaceZ(map, X, Y, Z));
-    if (Z <= top && !above) continue; // a camera under the floor looking up: the ray counts once it is out of the ground
+    const top = Math.max(surfaceZ(map, X, Y), deckSurfaceZ(map, X, Y, Z)), lv = tileElevAt(map, X, Y);
+    if (Z <= top && !above) { prevTop = top; prevLv = lv; continue; } // a camera under the floor looking up: the ray counts once it is out of the ground
     above = true;
-    if (Z <= top) { let hx = X, hy = Y, hz = top; // the ground or a roof
-      if (deckSurfaceZ(map, X, Y, Z) < top - 1e-6 && tileElevAt(map, X, Y) * unit < top - A.face * unit) { const m = hypot2(dx, dy) || 1; // met the drawn face or lip of a higher ledge (the tile under is lower): on to the ledge's own tile
-        for (let k = 1; k * .1 <= A.lip + 1e-9; k++) { const nx = X + dx / m * k * .1, ny = Y + dy / m * k * .1; if (wallAt(map, nx, ny)) break; if (tileElevAt(map, nx, ny) * unit >= top - A.face * unit) { hx = nx; hy = ny; hz = Math.max(top, surfaceZ(map, nx, ny)); break; } } }
-      AIM_POINT.x = hx; AIM_POINT.y = hy; AIM_POINT.z = hz; AIM_POINT.air = null; AIM_POINT.sx = sx; AIM_POINT.sy = sy; return AIM_POINT; }
-    px = X; py = Y; pz = Z; const up = levelTiles > 0 && unit > 0 ? Math.max(0, Z - chest) / unit * levelTiles : 0; if (hypot2(hypot2(X - fx, Y - fy), up) > R) break; } // out past the reach (along the aim, with levelTiles): as far as it goes
-  if (!Number.isFinite(px) || !Number.isFinite(pz) || !(unit > 0)) return null;
-  AIM_POINT.x = px; AIM_POINT.y = py; AIM_POINT.z = pz; AIM_POINT.air = (pz - CLOSE_VIEW.camera.orbit.focus) / unit; AIM_POINT.sx = sx; AIM_POINT.sy = sy; return AIM_POINT; // her chest goes where the crosshair points: the feet `focus` under it
+    // MOVE_CAMERA.aim: the ray crosses a ledge's edge (the tile a level or more up, or a deck's edge) just clear of it: the lip it grazed
+    if (Z > top && Z - top < H.graze * unit && Number.isFinite(prevLv) && (lv >= prevLv + .5 || top - prevTop > .5 * unit)) { lx = X; ly = Y; lz = top; lc = Z - top; }
+    prevTop = top; prevLv = lv;
+    if (Z <= top) { let hx = X, hy = Y, hz = top, kind = 1; // the ground or a roof
+      const faceAt = held === 2 ? H.faceOut : H.faceIn; // MOVE_CAMERA.aim: a ledge already held is let go lower down its face than one is taken
+      if (deckSurfaceZ(map, X, Y, Z) < top - 1e-6 && lv * unit < top - faceAt * unit) { const m = hypot2(dx, dy) || 1; // met the drawn face or lip of a higher ledge (the tile under is lower): on to the ledge's own tile
+        for (let k = 1; k * .1 <= A.lip + 1e-9; k++) { const nx = X + dx / m * k * .1, ny = Y + dy / m * k * .1; if (wallAt(map, nx, ny)) break; if (tileElevAt(map, nx, ny) * unit >= top - faceAt * unit) { hx = nx; hy = ny; hz = Math.max(top, surfaceZ(map, nx, ny)); kind = 2; break; } } }
+      const d = hypot2(hx - fx, hy - fy);
+      if (held === 3 && d > R - H.reachHold && Number.isFinite(pz)) break; // an air point held: ground this near the reach keeps it in the air
+      if (lc < Infinity && kind === 1) { const k = aimGraze(lc / unit); hx = lx + (hx - lx) * k; hy = ly + (hy - ly) * k; hz = Math.max(surfaceZ(map, hx, hy), deckSurfaceZ(map, hx, hy, Z)); if (k < .5) kind = 2; } // off a grazed lip: between it and the landing beyond
+      hold.kind = kind; AIM_POINT.x = hx; AIM_POINT.y = hy; AIM_POINT.z = hz; AIM_POINT.air = null; AIM_POINT.sx = sx; AIM_POINT.sy = sy; return AIM_POINT; }
+    px = X; py = Y; pz = Z; const up = levelTiles > 0 && unit > 0 ? Math.max(0, Z - chest) / unit * levelTiles : 0; if (hypot2(hypot2(X - fx, Y - fy), up) > Rk) break; } // out past the reach (along the aim, with levelTiles): as far as it goes
+  if (!Number.isFinite(px) || !Number.isFinite(pz) || !(unit > 0)) { hold.kind = 0; return null; }
+  if (lc < Infinity) { const k = aimGraze(lc / unit), F0 = CLOSE_VIEW.camera.orbit.focus; px = lx + (px - lx) * k; py = ly + (py - ly) * k; pz = lz + F0 + (pz - lz - F0) * k; } // MOVE_CAMERA.aim: off a grazed lip into the air, from the lip
+  hold.kind = 3; AIM_POINT.x = px; AIM_POINT.y = py; AIM_POINT.z = pz; AIM_POINT.air = (pz - CLOSE_VIEW.camera.orbit.focus) / unit; AIM_POINT.sx = sx; AIM_POINT.sy = sy; return AIM_POINT; // her chest goes where the crosshair points: the feet `focus` under it
 }
 // The held button's drag while aiming: (dx, dy) CSS px since the last frame turn and tilt the view as the drag-anywhere camera
 // does (CLOSE_VIEW.drag, the player's sensitivity; dragging up looks up). False with no view to turn.
@@ -2952,9 +3012,16 @@ export function renderCloseView(ctx, g, w, h, now, baseRender, mix = 1) {
     : surfaceZ(g.map, footX(p), footY(p)) + Math.max(0, (capturedPlayer?.lift || 0) + (capturedPlayer?.jumpLift || 0));
   // The calm pass (CLOSE_VIEW.camera.vertical): the camera's height rides an eased anchor after the footing, so a step up,
   // a ledge or a drop is followed, not cut to. The framing below still fits the Wayfarer's true height.
-  { const V = C.vertical, leapClock = g.paused && Number.isFinite(g.pauseStarted) ? g.pauseStarted : now, leaping = RELIEF.map === g.map && !g.fall && DECK_Z.map !== g.map && leapClock < (g.jumpUntil || 0) + V.jumpHold, tau = reduce ? V.reducedTau : leaping ? Math.min(V.tau, V.jumpTau) : V.tau, lag = CAM.zA - playerZ;
-    if (!CAM.valid || followSnapped || !Number.isFinite(lag) || Math.abs(lag) >= V.snap || !(tau > 0)) { CAM.zA = playerZ; CAM.zAV = 0; }
-    else { spring(CAM, "zA", "zAV", playerZ, 2 / tau, dt); const d = CAM.zA - playerZ, cap = DECK_Z.map === g.map ? Math.max(V.maxLag, V.deckLag) : V.maxLag; if (Math.abs(d) > cap) { CAM.zA = playerZ + Math.sign(d) * cap; CAM.zAV = 0; } } } // on or over a roof deck (deckFeetLift): the roof's own lag
+  { const V = C.vertical, B = MOVE_CAMERA.vertical, leapClock = g.paused && Number.isFinite(g.pauseStarted) ? g.pauseStarted : now, leaping = RELIEF.map === g.map && !g.fall && DECK_Z.map !== g.map && leapClock < (g.jumpUntil || 0) + V.jumpHold, lag = CAM.zA - playerZ;
+    // MOVE_CAMERA.vertical: a big vertical move (a fall, a Rift Step, the drone's lift, a long jump) is followed with more room, and
+    // stays one until the lag is back within the ordinary cap (so the cap never cuts in at its end). Never with Reduced Motion.
+    if (!reduce && CAM.valid && bigVerticalMove(g, leapClock)) CAM.bigMove = true; else if (reduce || !CAM.valid || !(Math.abs(lag) > V.maxLag)) CAM.bigMove = false;
+    const big = CAM.bigMove, tau = reduce ? V.reducedTau : big ? B.tau : leaping ? Math.min(V.tau, V.jumpTau) : V.tau, was = CAM.zA;
+    if (!CAM.valid || followSnapped || !Number.isFinite(lag) || Math.abs(lag) >= (big ? B.snap : V.snap) || !(tau > 0)) { CAM.zA = playerZ; CAM.zAV = 0; CAM.zARate = 0; }
+    else { spring(CAM, "zA", "zAV", playerZ, 2 / tau, dt); const d = CAM.zA - playerZ, cap = big ? B.maxLag : DECK_Z.map === g.map ? Math.max(V.maxLag, V.deckLag) : V.maxLag; if (Math.abs(d) > cap) { CAM.zA = playerZ + Math.sign(d) * cap; CAM.zAV = 0; } CAM.zARate = dt > 0 ? (CAM.zA - was) / dt : 0; } // on or over a roof deck (deckFeetLift): the roof's own lag
+    // the lead: the view leans the way the height moves (down a fall, up a lift), eased; none with Reduced Motion
+    const want = big && !reduce ? Math.max(-B.leadDeg, Math.min(B.leadDeg, -CAM.zARate * B.leadPer)) * DEG : 0;
+    CAM.leadP = reduce || !CAM.valid || !Number.isFinite(CAM.leadP) ? want : CAM.leadP + (want - CAM.leadP) * (1 - Math.exp(-Math.max(0, dt) / B.leadTau)); }
   const anchorZ = CAM.zA - feelLand(g, now, reduce); // CLOSE_VIEW_FEEL.camera.land: a landing's weight (eye and aim dip together)
   // Sample the final eye, not the previous frame's position. Arches and the roof
   // remain solid even when a collision or a jump changes the camera in one frame.
@@ -3045,6 +3112,10 @@ export function renderCloseView(ctx, g, w, h, now, baseRender, mix = 1) {
   }
   CAM.fx = fx; CAM.fy = fy; CAM.rx = rx; CAM.ry = ry; CAM.F = F; CAM.ppx = w / 2; CAM.ppy = h * C.center;
   if (AIM_STATE.tilt > 0 && ORB) terrainPitch = Math.max(-89 * DEG, terrainPitch - AIM_STATE.tilt); // CLOSE_VIEW_AIM: the view tilted up past the orbit's floor
+  { const U = LOOK_UP; CAM.lookUpOk = !!ORB && outdoor && g.area === "overworld" && !(LOOK.k > 0) && !CAM.lockId && !AIM_STATE.on; // MOVE_CAMERA.lookUp: where it applies, the look-up tilt; elsewhere it comes down
+    if (!CAM.lookUpOk && U.tilt > 0 && !AIM_STATE.on) { U.tilt = reduce ? 0 : U.tilt * Math.exp(-CLOSE_VIEW_AIM.tiltHome * Math.min(.1, Math.max(0, dt))); if (U.tilt < .002) U.tilt = 0; }
+    if (U.tilt > 0 && ORB) terrainPitch = Math.max(-89 * DEG, terrainPitch - U.tilt); }
+  if (CAM.leadP && !(LOOK.k > 0)) terrainPitch = Math.max(-89 * DEG, Math.min(89 * DEG, terrainPitch + CAM.leadP)); // MOVE_CAMERA.vertical: the lead toward the landing
   CAM.cosP = Math.cos(terrainPitch); CAM.sinP = Math.sin(terrainPitch); CAM.hc = terrainCameraZ; CAM.w = w; CAM.h = h; CAM.valid = true; CAM.snapNext = false;
   // the under-floor view (wallCutout's CUT.below, kept: Tim likes it): going under or coming back up cross-fades over
   // crossfade.underFloorSec from the last frame instead of turning dark in one frame (the polish pass)
@@ -3207,6 +3278,7 @@ export function renderCloseView(ctx, g, w, h, now, baseRender, mix = 1) {
   xfadeOverlay(ctx, w, h, now); // the polish pass: a cross-fade under way (under the floor, a door, a teleport, a mount)
   lockBrackets(ctx, g, now);
   foeMarksOverlay(ctx, g, now); // FOE_MARKS: the Wayfarer's marks over each marked foe's head
+  { const M = LAND_DRAW.gl === now ? null : closeViewLandMark(g, now); if (M && CAM.valid) { ctx.save(); ctx.globalAlpha = M.alpha; ctx.strokeStyle = M.red ? MOVE_CAMERA.mark.red : MOVE_CAMERA.mark.calm; ctx.lineWidth = MOVE_CAMERA.mark.width; worldRing(ctx, M.x, M.y, M.z + .02, M.radius * .82); ctx.restore(); } } // MOVE_CAMERA.mark without the GPU scene: a ring
   riftAimRing(ctx, g); // RIFT_AIM: the armed step's reach and the tapped point
   aerialRings(ctx, g, now); // AERIAL_RINGS: Aerial Step holding
   clampOverlay(ctx, g, now); // the Skull Clamp's moves, beams and Litany motes (skull-clamp-view.ts drawClampWorld)
@@ -4401,7 +4473,7 @@ const closeViewStriding = (g) => striderRiding(g?.save) && !(g.area === 'overwor
 const closeViewStriderGait = (g, track, now, reduce) => striderGait(track?.phase, track?.pace, now - (g.presentationPausedMs || 0), now < (g.player?.dodgeUntil || 0), reduce);
 const MODEL_STATE = {
   map: null, lastMeleeHit: -Infinity, admitted: new Set(), tracks: new Map(),
-  vertices: new Float32Array(((MODEL_LIMIT.full + CLOSE_VIEW_PROPS.cap + CLOSE_VIEW_SHADOW_FORMS.trail.max + CREATURE_MOTION.swap.out) * MODEL_MAX_VERTICES + HERO_SLOT_EXTRA_TRIANGLES * 3 + GOURD_CLOSE_TRIANGLES * 3 + GOURD_WATER_TRIANGLES * 3 + RELIC_SPIDER_TRIANGLES * 3 /* the Relic Hunter (relic-spider-view.ts) */ + MOONBEAM_EFFECT_TRIANGLES * 3 + GREATBOW_EFFECT_TRIANGLES * 3 + GREATBOW_NOCK_TRIANGLES * 3 + CLAMP_HEAD_TRIANGLES * 3 /* the Skull Clamp's head (skull-clamp-model.ts), after the hero's kit */ + RAMPART_EFFECT_TRIANGLES * 3 /* the Rampart Staff's Psionic Shield, Ballast and arts (rampart-staff-cv.ts) */ + BLADE_EFFECT_TRIANGLES * 3 /* the Trephining Blade's slashes, crescents, ward, veins, flames and the Injector's shots (trephining-blade-cv.ts) */ + COMPASS_EFFECT_TRIANGLES * 3 /* the Architect's Compass's blocks, spires, worms and lines (architects-compass-view.ts) */ /* the Greatbow's effects and the arrow on the string (greatbow-view.ts) */ + MOONBEAM_NATIVE_GEAR_TRIANGLES * 3 /* native Moonphase held mesh: separate from the unchanged 214-triangle body */ /* the gourd's water (its own fixed pool of slots) */ /* the Bender's Gourd on her back (the largest back gear; the Sentinel Rig's is smaller and never worn with it) */) * MODEL_FLOATS), glint: new Float32Array(7), glintOn: false, props: 0, // + props (2026-11-11), the native body's Shadow Boxing afterimages and the imported hero's suit reservation
+  vertices: new Float32Array(((MODEL_LIMIT.full + CLOSE_VIEW_PROPS.cap + CLOSE_VIEW_SHADOW_FORMS.trail.max + CREATURE_MOTION.swap.out) * MODEL_MAX_VERTICES + HERO_SLOT_EXTRA_TRIANGLES * 3 + GOURD_CLOSE_TRIANGLES * 3 + GOURD_WATER_TRIANGLES * 3 + RELIC_SPIDER_TRIANGLES * 3 /* the Relic Hunter (relic-spider-view.ts) */ + MOONBEAM_EFFECT_TRIANGLES * 3 + GREATBOW_EFFECT_TRIANGLES * 3 + GREATBOW_NOCK_TRIANGLES * 3 + HEAD_OVERLAY_TRIANGLES * 3 /* the head overlay (the Skull Clamp's head, the crystal mask or the suit's helmet: suit-looks.ts), after the hero's kit */ + RAMPART_EFFECT_TRIANGLES * 3 /* the Rampart Staff's Psionic Shield, Ballast and arts (rampart-staff-cv.ts) */ + BLADE_EFFECT_TRIANGLES * 3 /* the Trephining Blade's slashes, crescents, ward, veins, flames and the Injector's shots (trephining-blade-cv.ts) */ + COMPASS_EFFECT_TRIANGLES * 3 /* the Architect's Compass's blocks, spires, worms and lines (architects-compass-view.ts) */ /* the Greatbow's effects and the arrow on the string (greatbow-view.ts) */ + MOONBEAM_NATIVE_GEAR_TRIANGLES * 3 /* native Moonphase held mesh: separate from the unchanged 214-triangle body */ /* the gourd's water (its own fixed pool of slots) */ /* the Bender's Gourd on her back (the largest back gear; the Sentinel Rig's is smaller and never worn with it) */) * MODEL_FLOATS), glint: new Float32Array(7), glintOn: false, props: 0, // + props (2026-11-11), the native body's Shadow Boxing afterimages and the imported hero's suit reservation
   beasts: { count: 0, items: [], tracks: new Map() }, // release 891: skinned world-beast bodies this frame (close-view-beasts.ts)
   folk: { count: 0, items: [], tracks: new Map(), map: null }, // 2026-11-13: the townsfolk's skinned bodies this frame (close-view-folk.ts), drawn with the beasts
   fire: createFireClonePool(), // Fire Lord's flame clones on the hero model this frame (fire-clone-hero.ts)
@@ -4972,7 +5044,7 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
     const activeKind = who===player&&ordinary&&(held==='moonbeam'||held==='moonphase')?(held==='moonphase'?'playerMoonphase':'playerMoonbeam'):who===player&&held==='cinder-pike'?'playerCinderPike':who===player&&held==='verge-cleaver'?'playerVergeCleaver':visualAttack ? knownProfile ? PLAYER_VISUAL_KIND[visualProfile] : "playerUnarmed" : null;
     // Special native forms retain their existing tool recipe. Only the normal imported
     // stomp (and its normal native fallback) has empty held gear in this pass.
-    const formKind = who === player && form ? (form.kind === 'playerRobot' && closeViewStriding(g) ? 'striderDome' /* the robot rides the rig as a capsule dome */ : playerFormModelKey(form, visualProfile==='hammer'?'hammer':held)) : null;
+    const formKind = who === player && form ? (form.kind === 'playerRobot' && closeViewStriding(g) ? 'striderDome' /* the robot rides the rig as a capsule dome */ : robotHeadKey(playerFormModelKey(form, visualProfile==='hammer'?'hammer':held), form.kind === 'playerRobot' ? frameHeadLook(g.save, 'robot').robotHead : '')) : null;
     // creature motion (creature-motion.ts): the enemy-behaviour.ts flags, the push of the last blow (from the Wayfarer), the
     // sidestep's side, the heavy blow's punish window, the combo step, its rhythm seed and continuity state. Read-only.
     const bhv = layered ? who.bhv : null, pushL = layered ? hypot2(who.x - player.x, who.y - player.y) : 0, cyaw = Math.cos(track.yaw), syaw = Math.sin(track.yaw);
@@ -5039,9 +5111,9 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
         input.seat = closeViewStriding(g) ? 1 : 0; /* the Strider Rig: seated (close-view-hero.ts seatPose) */ input.height = 1.68 * .82; input.speed = carried || afloat?.pose === 'swim' || closeViewStriding(g) /* the rig walks for her */ ? 0 : track.pace * MODEL_TIMING.strideSpeed; input.gaitPhase = track.phase;
         input.swim = null;
         if (afloat?.pose === 'swim') { const sw = state.heroSwim, ph = closeViewSwimPhases(track.phase, input.nowMs, reduce, state.swimPhases); sw.stroke = ph[0]; sw.tread = ph[1]; sw.move = swimMove; sw.weight = 1; input.swim = sw; }
-        input.powerSuit = form?.kind === 'playerPowerSuit';
+        input.powerSuit = form?.kind === 'playerPowerSuit'; // (setHeroHeadInput below clears it for the Headdress's gaunt body in the suit)
         input.wayfarerKit = !form || form.kind === 'playerIronFists' || form.kind === 'playerPowerSuit'; // the standard kit, or the suit's helmet and pack
-        { const B = bodyLook(g.save); input.bodyKit = B.kit; input.bodyShade = B.shade; const worn = clampWorn(g.save); if (worn && (B.kit === 'ascetic' || B.kit === 'asceticF')) { input.bodyKit = `${B.kit}Bare`; input.bodyShade = HERO_GAUNT.bare; } input.headKit = worn ? 'clamp' : ''; const H = g.clamp?.head; input.clampHead = worn && H?.kind ? H.kind : ''; input.clampHeadT = input.clampHead ? H.t / Math.max(.05, H.dur) : 0; } // cosmetics.ts: a body skin (its kit and shader look; the hero drops both on the suit); skull-clamp.ts: the Clamp on her head (the Ascetic's mask left off under it) and the head's moves // cosmetics.ts: a body skin (its kit and shader look; the hero drops both on the suit)
+        { const B = bodyLook(g.save); input.bodyKit = B.kit; input.bodyShade = B.shade; const HL = setHeroHeadInput(input, g.save, form?.kind === 'playerPowerSuit' ? 'suit' : '', HERO_GAUNT.bare); const H = g.clamp?.head; input.clampHead = HL.clamp && H?.kind ? H.kind : ''; input.clampHeadT = input.clampHead ? H.t / Math.max(.05, H.dur) : 0; } // suit-looks.ts (2026-12-24): the body skin (its kit and shader look; in the suit only the Headdress's gaunt body, the suit's helmet its head), the head overlay (the Skull Clamp, never through the suit's helmet; the crystal mask), the Headdress's mask left off under either; skull-clamp.ts: the head's moves
         input.accel = ordinary ? track.lean : 0;
         { const rp = ordinary ? nimbusPose(g, now, reduce) : null; if (rp) { input.speed = 0; input.accel = rp.cv; } } // the Nimbus's riding pose (nimbus.ts): no stride, a lean into her travel and a sway; actions keep their own
         input.turn = ordinary && (pose === 'idle' || pose === 'walk') ? turn : 0;
@@ -5693,6 +5765,7 @@ function glScene(ctx, g, w, h, now, Q, n, draws, geo, reduce, lightR, fogNear, f
       const onDisc = isPlayer && Number.isFinite(HERO_SHADOW.z); // CLOSE_VIEW_SKY_DISCS: her shadow on the disc top she stands or will land on
       if (body && !afloat && !onDisc && !(draw.canopyZ > 0) /* CANOPY_LIFE: a canopy creature's shadow lies on its deck (deckTells, below), not on the ground far under it */) shadow(SX, SY, sc, SA); const r = Cs.radius * sc; if (onDisc && !afloat) { const z0 = HERO_SHADOW.z + .012, rr = r * 1.15, a0 = Cs.alpha * b * 1.6 * SA; room(6); DV(SX - rr, SY - .05 - rr, z0, -1, -1, 0, a0, 0, 1, true); DV(SX + rr, SY - .05 - rr, z0, 1, -1, 0, a0, 0, 1, true); DV(SX + rr, SY - .05 + rr, z0, 1, 1, 0, a0, 0, 1, true); DV(SX - rr, SY - .05 - rr, z0, -1, -1, 0, a0, 0, 1, true); DV(SX + rr, SY - .05 + rr, z0, 1, 1, 0, a0, 0, 1, true); DV(SX - rr, SY - .05 + rr, z0, -1, 1, 0, a0, 0, 1, true); }
       else if (!afloat && !(draw.canopyZ > 0) /* CANOPY_LIFE: not on the ground far under its deck */) { if (foot > 0) flatD(SX, SY - .05, foot * sc * 1.15, 0, Kc.alpha * b * SA, 0); else flatD(SX, SY - .05, r * 1.15, 0, Cs.alpha * b * 1.6 * SA, 0); }
+      if (isPlayer) { const M = closeViewLandMark(g, now); if (M) { const r = M.radius, kd = MOVE_CAMERA.mark.kind, rd = M.red ? 1 : 0; room(6); DV(M.x - r, M.y - r, M.z + .015, -1, -1, kd, M.alpha, rd, 1, true); DV(M.x + r, M.y - r, M.z + .015, 1, -1, kd, M.alpha, rd, 1, true); DV(M.x + r, M.y + r, M.z + .015, 1, 1, kd, M.alpha, rd, 1, true); DV(M.x - r, M.y - r, M.z + .015, -1, -1, kd, M.alpha, rd, 1, true); DV(M.x + r, M.y + r, M.z + .015, 1, 1, kd, M.alpha, rd, 1, true); DV(M.x - r, M.y + r, M.z + .015, -1, 1, kd, M.alpha, rd, 1, true); LAND_DRAW.gl = now; } } // MOVE_CAMERA.mark: where she will land (red: it would kill), or the lip that would
       if (isPlayer && !afloat) { const cue = g.rollCue?.() || 0; if (cue > 0) { if (onDisc) { /* a disc landing: its own shadow is the cue */ } else flatD(SX, SY - .05, r * 1.8, 12, Math.min(1, cue), .14); } } // MOVE_FEEL.roll: a ring at her feet while a Dodge now would roll the landing
       /* honest telegraphs (2026-11-30): a winding-up foe no longer rings the floor at its feet; its glow (below) is the cue and the blow's own shape is on the floor */ } }
   for (let i = 0; i < MODEL_STATE.nDying; i++) { const o = i * 4, X = MODEL_STATE.dying[o], Y = MODEL_STATE.dying[o + 1], scD = MODEL_STATE.dying[o + 2], Kc = CLOSE_VIEW.creatures.contact; // a fallen body's shadow (CLOSE_VIEW.creatures.death)

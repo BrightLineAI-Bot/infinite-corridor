@@ -30,10 +30,10 @@
 //     resumed mid-flight on its own pace and length.
 // The look (nimbus-view.ts): a low pale storm-grey cloud under her feet that drifts, trails wisps when she moves and puffs on a
 // dodge. The pools here are presentation only (never saved), made once and reused; nothing is allocated per frame.
-import { aboard } from "./boats.js?v=r1408-ffe426947a47";
-import { latticePassives, latticeOpen } from "./transit-lattice.js?v=r1408-ffe426947a47";
-import { registerRelicSource } from "./relic-hunter.js?v=r1408-ffe426947a47";
-import { striderRiding } from "./strider-rig.js?v=r1408-ffe426947a47";
+import { aboard } from "./boats.js?v=r1414-dc7515617379";
+import { latticePassives, latticeOpen } from "./transit-lattice.js?v=r1414-dc7515617379";
+import { registerRelicSource } from "./relic-hunter.js?v=r1414-dc7515617379";
+import { striderRiding } from "./strider-rig.js?v=r1414-dc7515617379";
 
 const f = Object.freeze;
 export const NIMBUS_BASE_DODGE = f({ ms: 260, speed: 4.8 }); // combat.ts dodge and game.ts movement, restated for the text and tests
@@ -131,7 +131,7 @@ export function nimbusHandOver(save) {
 // Whether the Lattice may offer the pick now (constellation.ts toggleLatticePassive, menu-arcanum.ts): found, or already set.
 export const nimbusOffered = (save) => nimbusOwned(save) || (Array.isArray(save?.lattice?.passives) && save.lattice.passives.includes(NIMBUS.key));
 // The cloud-rest joins what the Relic Hunter senses and can hunt (relic-hunter.ts): its object in an area, its record across
-// sections. `noLead`: no relic lead points at it (its own lead is nimbus-find.js?v=r1408-ffe426947a47's). Registered here, where types.ts loads it, so
+// sections. `noLead`: no relic lead points at it (its own lead is nimbus-find.js?v=r1414-dc7515617379's). Registered here, where types.ts loads it, so
 // a hunt locked on it survives a reload.
 registerRelicSource({ kind: "nimbusRest", cls: "relic", field: "nimbus", site: "a cloud that keeps still", noLead: true });
 // Its part of the movement bonus, given the rest of it (`base`): `move`, cut so the sum stays at or under `moveCeiling`.

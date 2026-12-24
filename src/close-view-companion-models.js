@@ -1,11 +1,11 @@
 // Data-only native geometry for Close View-visible companions and wandering speakers.
 // Admission, actor routing and lifecycle clocks remain with their existing production producers.
-import { ellipsoid, verticalLoft, curvedTube, membrane, part, block, MESH_FLOATS } from './close-view-mesh.js?v=r1408-ffe426947a47';
-import { DRIVERS_WHIP, WHIP_MOTION } from './drivers-whip.js?v=r1408-ffe426947a47';
-import { NIMBUS_MODELS } from './nimbus-view.js?v=r1408-ffe426947a47'; // the Nimbus (2026-12-18): the cloud she rides
-import { CLOUD_MODELS } from './cloudfront-view.js?v=r1408-ffe426947a47'; // the Cloudfront (2026-12-04): its clouds, bolts, arcs, rain, wave and clap
-import { GOURD_MODELS } from './benders-gourd-view.js?v=r1408-ffe426947a47'; // the Bender's Gourd (2026-12-08): slung on her back, its framed writing
-import { CLOSE_ARM_FRAMES as SENTINEL_ARM_FRAMES } from './sentinel-rig.js?v=r1408-ffe426947a47'; // the Sentinel Rig's authored arm angles // the whip's S (its steps' curl and its reach) and its Close View motion
+import { ellipsoid, verticalLoft, curvedTube, membrane, part, block, MESH_FLOATS } from './close-view-mesh.js?v=r1414-dc7515617379';
+import { DRIVERS_WHIP, WHIP_MOTION } from './drivers-whip.js?v=r1414-dc7515617379';
+import { NIMBUS_MODELS } from './nimbus-view.js?v=r1414-dc7515617379'; // the Nimbus (2026-12-18): the cloud she rides
+import { CLOUD_MODELS } from './cloudfront-view.js?v=r1414-dc7515617379'; // the Cloudfront (2026-12-04): its clouds, bolts, arcs, rain, wave and clap
+import { GOURD_MODELS } from './benders-gourd-view.js?v=r1414-dc7515617379'; // the Bender's Gourd (2026-12-08): slung on her back, its framed writing
+import { CLOSE_ARM_FRAMES as SENTINEL_ARM_FRAMES } from './sentinel-rig.js?v=r1414-dc7515617379'; // the Sentinel Rig's authored arm angles // the whip's S (its steps' curl and its reach) and its Close View motion
 
 const E6=ellipsoid(6,2),E8=ellipsoid(8,3);
 const tube=(points,color,swing,px,pz,sides=4)=>part(curvedTube(points,sides),0,0,0,1,1,1,color,swing,px,pz);

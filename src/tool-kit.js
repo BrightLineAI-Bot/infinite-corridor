@@ -1,9 +1,11 @@
 // Shared leaf helpers for the tool modules (tool-carbine.ts, tool-hammerfall.ts, ...). A tool module never imports game.ts
 // (which imports it), so the small pure pieces of game.ts that tools need live here; game.ts imports them and re-exports the
 // old names unchanged (renderer.ts and the tests import `mapWidth` and the rest from game.ts).
-import { unharmablePerson } from "./townsfolk.js?v=r1408-ffe426947a47"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { unharmablePerson } from "./townsfolk.js?v=r1414-dc7515617379"; // Tim (2026-11-20): no non-hostile person can be harmed
 
 export const AIM_MARK = { ms: 450 }; // release 469: how long the struck foe stays marked
+// AIM_STEADY (game.ts steadyMeleePick; Tim, 2026-12-24): how a swing's auto aim keeps to one foe. Degrees, tiles and ms; runtime only.
+export const AIM_STEADY = Object.freeze({ keepMs: 2500, stickCone: 50, stickPerTile: 12, stickMargin: 20, keepCone: 100, aheadCone: 100, keepSlack: .4, switchMargin: 1.2, rankWeight: .5 });
 export const AUTO_AIM = { meleeExtra: 3, rangedScale: 2.2, facingBias: .75, spellScale: 1.6 }; // release 479: spellScale, how far past a spell's range auto target looks for a foe (the spell still lands within its range, toward it) (game.ts re-exports it)
 export const TOOL_PRESS = Object.freeze({ ms: 360 }); // a simple tool's pace (tool-shots.ts; game.ts gearReadout), re-exported from game.ts
 export const autoAimable = (e) => !e.dead && !e.hidden && !e.untargetable && !e.ambient && !e.astralAllyOf && !unharmablePerson(e);

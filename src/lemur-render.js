@@ -7,10 +7,10 @@
 // aqua (a push, no harm), the limb toss's dotted arc in amber (no harm), berries, leaves, snowballs in flight, the big snowball rolling,
 // splats and puffs; the hidden one's eyes and dangling tail in its tree; Borrowed Limbs orbiting the Wayfarer.
 // Flat fills and strokes only (no gradients); nothing allocated per frame beyond canvas calls (scratch at module scope).
-import { LEMUR, LEMUR_LOOKS, BORROWED_LIMBS, isLemur } from "./lemurs.js?v=r1408-ffe426947a47";
-import { lemurHeading } from "./lemur-moves.js?v=r1408-ffe426947a47";
-import { lemurJoints, lemurPosture, lemurShows, lemurFlyLocal, lemurSpearLocal, lemurStump, LEM_BODY, LEM_JOINTS, LEM_J } from "./lemur-rig.js?v=r1408-ffe426947a47";
-import { limbsOrbit } from "./lemur-echo.js?v=r1408-ffe426947a47";
+import { LEMUR, LEMUR_LOOKS, BORROWED_LIMBS, isLemur } from "./lemurs.js?v=r1414-dc7515617379";
+import { lemurHeading } from "./lemur-moves.js?v=r1414-dc7515617379";
+import { lemurJoints, lemurPosture, lemurShows, lemurFlyLocal, lemurSpearLocal, lemurStump, LEM_BODY, LEM_JOINTS, LEM_J } from "./lemur-rig.js?v=r1414-dc7515617379";
+import { limbsOrbit } from "./lemur-echo.js?v=r1414-dc7515617379";
 
 const TAU = Math.PI * 2;
 export const LEMUR_DANGER = Object.freeze({ fill: "rgba(255,80,190,.18)", fillStrong: "rgba(255,80,190,.32)", edge: "rgba(255,130,210,.72)" });

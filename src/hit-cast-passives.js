@@ -11,19 +11,19 @@
 // 2026-11-19), never a burn's tick, a proc (glyphWorld) or an Echo's copy; one attack counts once per foe (`gapMs`, as echoes.ts ON_HIT_ECHOES.perFoeGapMs). Extra damage these passives add
 // goes straight to health and is never a hit itself, so nothing chains. Per-foe marks are runtime only (a non-enumerable symbol on
 // the foe, never saved); the Game's own state is one object (`game._hcp`), so a hit allocates nothing.
-import { relicStatusDuration } from "./relic-armor.js?v=r1408-ffe426947a47"; // relic armour (2026-12-24)
-import { lemurArmScale } from "./lemur-echo.js?v=r1408-ffe426947a47"; // Borrowed Limbs (the lemurs' Echo): a plucked arm deals less
-import { greatbowMarkBonus } from "./greatbow.js?v=r1408-ffe426947a47"; // the Greatbow's Hunter's Mark: every ranged blow on a marked foe (2026-12-09)
-import { takeShock } from "./cloudfront.js?v=r1408-ffe426947a47"; // the Cloudfront's Shock: a bonus on the next hit taken (2026-12-04)
-import { PLAGUE_GAS, plagued, gasTakenScale, plagueLeft } from "./plague-mines.js?v=r1408-ffe426947a47";
-import { queenEtchScale } from "./machine-queen.js?v=r1408-ffe426947a47"; // the Machine Queen's Echo: the Queen's Etching (Tim, 2026-12-04)
-import { asceticTakenScale, asceticDealtScale } from "./ascetic-headdress.js?v=r1408-ffe426947a47"; // the Ascetic's Headdress: its +5% on every other blow and Tainted Ground's damage-taken and damage-dealt marks (2026-11-30) // the gas's damage-taken mark (Tim's Cripple kit, step 4)
-import { unharmablePerson } from "./townsfolk.js?v=r1408-ffe426947a47"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { latticePassives } from "./transit-lattice.js?v=r1408-ffe426947a47";
-import { liveSkill } from "./items.js?v=r1408-ffe426947a47"; // Double Major (2026-12-12): either active-skill slot
-import { ARCANA_PASSIVES, arcanaHas } from "./lore.js?v=r1408-ffe426947a47"; // Found You (2026-12-09): an Arcana passive the Hiders of Pinfold Lane open
-import { CRIPPLE, crippleStacks } from "./cripple.js?v=r1408-ffe426947a47"; // the overhead marks (FOE_MARKS): Cripple's stack pip
-import { freezeRow } from "./great-sweep.js?v=r1408-ffe426947a47"; // Encumbered's calm-down: the freeze's own `calm` (SWEEP_FREEZE)
+import { relicStatusDamage, relicStatusDuration } from "./relic-armor.js?v=r1414-dc7515617379"; // relic armour (2026-12-24)
+import { lemurArmScale } from "./lemur-echo.js?v=r1414-dc7515617379"; // Borrowed Limbs (the lemurs' Echo): a plucked arm deals less
+import { greatbowMarkBonus } from "./greatbow.js?v=r1414-dc7515617379"; // the Greatbow's Hunter's Mark: every ranged blow on a marked foe (2026-12-09)
+import { takeShock } from "./cloudfront.js?v=r1414-dc7515617379"; // the Cloudfront's Shock: a bonus on the next hit taken (2026-12-04)
+import { PLAGUE_GAS, plagued, gasTakenScale, plagueLeft } from "./plague-mines.js?v=r1414-dc7515617379";
+import { queenEtchScale } from "./machine-queen.js?v=r1414-dc7515617379"; // the Machine Queen's Echo: the Queen's Etching (Tim, 2026-12-04)
+import { asceticTakenScale, asceticDealtScale } from "./ascetic-headdress.js?v=r1414-dc7515617379"; // the Ascetic's Headdress: its +5% on every other blow and Tainted Ground's damage-taken and damage-dealt marks (2026-11-30) // the gas's damage-taken mark (Tim's Cripple kit, step 4)
+import { unharmablePerson } from "./townsfolk.js?v=r1414-dc7515617379"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { latticePassives } from "./transit-lattice.js?v=r1414-dc7515617379";
+import { liveSkill } from "./items.js?v=r1414-dc7515617379"; // Double Major (2026-12-12): either active-skill slot
+import { ARCANA_PASSIVES, arcanaHas } from "./lore.js?v=r1414-dc7515617379"; // Found You (2026-12-09): an Arcana passive the Hiders of Pinfold Lane open
+import { CRIPPLE, crippleStacks } from "./cripple.js?v=r1414-dc7515617379"; // the overhead marks (FOE_MARKS): Cripple's stack pip
+import { freezeRow } from "./great-sweep.js?v=r1414-dc7515617379"; // Encumbered's calm-down: the freeze's own `calm` (SWEEP_FREEZE)
 
 // Tempo: every `hits`th hit on one foe within `windowMs` opens a window of `vulnMs` in which it takes `vuln` more from every source
 // of the Wayfarer's damage (hits, procs and Echoes through glyphWorld, burns, the Echo bursts). One window a foe at a time; hits
@@ -104,7 +104,7 @@ export const SEVERED = { gainShare: 1, echoShare: .5, emberMul: 1.25, sharpen: {
 export const CASTING_WIND = { share: .15, essenceShare: .5 };
 // Echoing Cast: every `every`th spell cast repeats `delayMs` later at `share` power: its pulses and shots again, free and with no
 // cooldown. The repeat is an Echo copy (no on-hit, never counted). A cast with nothing to strike (a buff) repeats nothing.
-import { riptideBonus } from "./benders-gourd.js?v=r1408-ffe426947a47"; // the Bender's Gourd's Riptide (2026-12-08)
+import { riptideBonus } from "./benders-gourd.js?v=r1414-dc7515617379"; // the Bender's Gourd's Riptide (2026-12-08)
 export const ECHOING_CAST = { every: 4, share: .5, delayMs: 400 };
 // Rapid Reload: every `shots`th charged release that hits gives back `share` of maximum stamina. One counter for every charged
 // release (the Carbine's charged beam, the Aether Orrery's great orb, a charged or perfect Iron Fists punch, a weapon art, the
@@ -271,16 +271,16 @@ export function passiveHit(game, e, actual, now, src = null) {
     const aegis = m & B_AEGIS && (Number(game.powerAegisUntil) || 0) > now ? (melee ? POWER_AEGIS.bonus : tool ? POWER_AEGIS.toolBonus : 0) : 0;
     bonus += Math.max(aegis, ripOn ? riptideBonus(game, now, melee, tool) : 0); }
   if (bonus > 0 && !reflected) strike(game, e, actual * bonus); // a Power Aegis reflect deals its own amount only (no double dip)
-  if (m & B_TEMPO && !e.dead) tempoCount(e, now);
+  if (m & B_TEMPO && !e.dead) tempoCount(e, now, relicStatusDuration(game.save)); // the Timemaster's Garb (relic-armor.ts): the window runs longer
   if (m & B_POCKET && melee) pocket(game, S, now);
   if (m & B_RELOAD && src && typeof src === "object" && src.rr > 0) reloadCount(S, src.rr);
 }
-function tempoCount(e, now) {
+function tempoCount(e, now, stretch = 1) {
   const T = TEMPO, r = mark(e);
   if (r.vuln > now || now - r.last < T.gapMs) return;
   r.last = now;
   if (r.n === 0 || now - r.start > T.windowMs) { r.start = now; r.n = 0; }
-  if (++r.n >= T.hits) { r.n = 0; r.start = -Infinity; r.vuln = now + T.vulnMs; }
+  if (++r.n >= T.hits) { r.n = 0; r.start = -Infinity; r.vuln = now + T.vulnMs * stretch; }
 }
 const POCKET_SPELLS = Object.entries(POCKET_TIME.spells);
 function pocket(game, S, now) {
@@ -308,7 +308,7 @@ function edgeHit(game, S, e, now, actual) {
 function edgeTouch(game, e, el, now, actual = 0) {
   const A = ARCANE_EDGE, p = game.player, big = !!(e.boss || e.eliteId || e.worldBeast);
   if (el === "fire") { const b = e.glyphBurn, dps = A.fire.dps + Math.round((game.save.level || 1) * A.fire.perLevel); e.glyphBurn = { until: Math.max(b?.until || 0, now + A.fire.ms), dps: Math.max(b?.dps || 0, dps), tick: b?.tick || 0 }; }
-  else if (el === "dusk") mark(e).weak = now + A.dusk.ms;
+  else if (el === "dusk") mark(e).weak = now + A.dusk.ms * relicStatusDuration(game.save); // the Timemaster's Garb (relic-armor.ts)
   else if (el === "rift" && !e.dead) {
     if (actual > 0) game.pullBuild?.(e, actual, now); // Encumbered: the pull's hit counts, the foe held or not
     const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy), step = Math.min(A.rift.pull, d - A.rift.keep);
@@ -402,7 +402,7 @@ function riftLink(game, now) {
   if (n < 2) return false;
   const power = typeof game.spellPower === "function" ? Number(game.spellPower({ damage: GLYPH_MINE.power })) || GLYPH_MINE.power : GLYPH_MINE.power;
   for (let i = 0; i < n; i++) { V.xs[i] = R.xs[i]; V.ys[i] = R.ys[i]; }
-  V.n = n; V.on = true; V.left = RIFT_MINE.voidMs / 1000; V.tick = 0; V.where = R.where; V.dmg = Math.max(1, Math.round(power * RIFT_MINE.tickShare * (n === 2 ? RIFT_MINE.lineScale : 1))); // one at a time: the old one gives way
+  V.n = n; V.on = true; V.left = RIFT_MINE.voidMs / 1000 * relicStatusDuration(game.save) /* the Timemaster's Garb: once, as it is laid */; V.tick = 0; V.where = R.where; V.dmg = Math.max(1, Math.round(power * RIFT_MINE.tickShare * (n === 2 ? RIFT_MINE.lineScale : 1))); // one at a time: the old one gives way
   return true;
 }
 // Distance from (px, py) to the segment a–b.
@@ -435,7 +435,7 @@ function tickRift(game, S, dt, now) {
     for (let i = 0; i < list.length; i++) {
       const e = list[i]; if (e.dead || e.untargetable || unharmablePerson(e) || !(e.hp > 0)) continue;
       if (!inRiftVoid(V, e.x + .5, e.y + .45, (Number(e.bodyRadius) || .38) - .38)) continue;
-      (world ||= game.glyphWorld?.(now))?.damage(e, V.dmg);
+      (world ||= game.glyphWorld?.(now))?.damage(e, V.dmg * relicStatusDamage(game.save)); // the Timemaster's Garb: a damage over time
     }
   }
   if (V.left <= 0) V.on = false;

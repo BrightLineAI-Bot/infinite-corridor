@@ -8,7 +8,7 @@
 // Runtime only. The per-foe record is a WeakMap (it goes with the foe); the orbit is a fixed slot list on the game (made once a game);
 // a reload drops both, as the other Echo marks. No allocation per hit beyond the visual records the other Echoes push (glyphVisuals).
 // This module imports only lemurs.ts, so hit-cast-passives.ts may read it without a cycle.
-import { BORROWED_LIMBS } from "./lemurs.js?v=r1408-ffe426947a47";
+import { BORROWED_LIMBS } from "./lemurs.js?v=r1414-dc7515617379";
 
 const C = BORROWED_LIMBS;
 const hyp = (x, y) => Math.sqrt(x * x + y * y);
@@ -29,8 +29,10 @@ export function limbsState(game) {
 }
 const live = (e) => !!e && !e.dead && !e.untargetable && !e.hidden && e.hp > 0;
 const ORDER = new Array(C.orbit).fill(null);
-// A melee hit landed on `enemy` for `damage`. `slow(e, factor, ms)`: the game's foe slow. Returns "pluck", "fling" or null.
-export function limbsHit(game, enemy, damage, now, slow = null) {
+// A melee hit landed on `enemy` for `damage`. `slow(e, factor, ms)`: the game's foe slow (a glyph slow: the Timemaster's Garb stretches
+// that itself, glyphs.ts tickGlyphStatus). `stretch` (relic-armor.ts relicStatusDuration, 1 without the Garb): the plucked arm's time
+// x stretch, set again on each pluck (never compounding). Returns "pluck", "fling" or null.
+export function limbsHit(game, enemy, damage, now, slow = null, stretch = 1) {
   if (!enemy || !(damage > 0) || !Number.isFinite(now)) return null;
   NOW = now; const S = limbsState(game); if (S.map !== (game.map || null)) { S.map = game.map || null; for (const q of S.orbit) q.on = false; }
   for (const q of S.orbit) if (q.on && now - q.at > C.orbitMs) q.on = false;
@@ -39,7 +41,7 @@ export function limbsHit(game, enemy, damage, now, slow = null) {
   let r = PLUCK.get(enemy); if (r && now - r.at < C.gapMs) return null;
   if (!r) { r = { at: -Infinity, next: "arm", armUntil: 0, armCut: 0 }; PLUCK.set(enemy, r); }
   const cut = big(enemy) ? C.big : 1, part = r.next; r.at = now; r.next = part === "arm" ? "leg" : "arm"; S.plucks++;
-  if (part === "arm") { r.armUntil = now + C.ms; r.armCut = C.arm * cut; LAST = Math.max(LAST, r.armUntil); }
+  if (part === "arm") { r.armUntil = now + C.ms * stretch; r.armCut = C.arm * cut; LAST = Math.max(LAST, r.armUntil); }
   else slow?.(enemy, 1 - C.leg * cut, C.ms);
   const slot = S.orbit.find((q) => !q.on) || S.orbit.reduce((a, b) => (a.at <= b.at ? a : b));
   slot.on = true; slot.at = now; slot.part = part; slot.look = (S.plucks % 3);

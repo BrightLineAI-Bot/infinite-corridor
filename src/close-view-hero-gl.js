@@ -20,13 +20,14 @@
 //   cloth `wraps` round each wrist (arm x from `x0` to `x1`) and ankle (y from `y0` to `y1`), wound in `turns`; the toes; and
 //   `spine.groove`: the hollow either side of the spine (kept at any distance, so her back reads from the camera behind her);
 //   three pale `scars` ([x, y, z side, angle, length], one on a forearm, one over the ribs, one across a shoulder blade).
-import { relicArmorGlsl } from './relic-armor-looks.js?v=r1408-ffe426947a47'; // the relic armour's body looks (u_body 7..16)
+import { relicArmorGlsl } from './relic-armor-looks.js?v=r1414-dc7515617379'; // the relic armour's body looks (u_body 7..16)
 export const HERO_ASCETIC_SKIN = Object.freeze({
   far: Object.freeze([.006, .018]),
   wrap: Object.freeze({ top: 1.17, base: .955, rise: .12, r0: .1, r1: .3, back: .045, x: .38, folds: 24, slant: 8, edge: .016,
     cloth: Object.freeze([.52, .39, .25]), dark: Object.freeze([.3, .22, .14]) }),
   band: Object.freeze({ y0: 1.625, y1: 1.85, wave: .005, x: .335, folds: 26, slant: 1.2, edge: .018, knot: Object.freeze([.02, 1.69, .05]) }),
   tone: Object.freeze({ dark: Object.freeze([.5, .36, .27]), lit: Object.freeze([.73, .56, .42]), hollow: Object.freeze([.06, .012, 0]) }),
+  hair: Object.freeze({ sat: .05, light: .3 }), // her white hair kept white (Tim, 2026-12-24): a texel of the head's layer this grey (saturation under `sat`) and this light (over `light`) is hair; the mask's pale panels are greener (about .11) and the hood brown (asceticHair)
   head: .94, // the head under the Skull Clamp: the body's tone a touch darker, so the face sits in the same light as the trunk (asceticHeadSkin)
   mottle: .07, ash: Object.freeze({ color: Object.freeze([.53, .5, .46]), legs: .5, feet: .55, arms: .18, patches: .16 }),
   ribs: Object.freeze({ y0: 1.37, step: .062, count: 6, curve: .9, x0: .045, x1: .31, ridge: .1, groove: .15, back: .28, far: .94 }),
@@ -39,6 +40,8 @@ export const HERO_ASCETIC_SKIN = Object.freeze({
   scars: Object.freeze([Object.freeze([.86, 1.89, 1, .7, .07]), Object.freeze([-.17, 1.47, 1, -.35, .09]), Object.freeze([-.16, 1.76, -1, .5, .1])]),
   chest: Object.freeze({ sternum: Object.freeze([.012, 1.5, 1.9]), collar: Object.freeze([1.925, .03, .035, .25, .014]), pec: Object.freeze([1.745, .05, .2, .03]) }),
 });
+// The shader's asceticHair, in JS (the same numbers; tests read it): is a head-layer colour [r, g, b] (0..1, as sampled) her white hair?
+export const asceticHairTexel = (c) => { const hi = Math.max(c[0], c[1], c[2]); return hi > HERO_ASCETIC_SKIN.hair.light && (hi - Math.min(c[0], c[1], c[2])) / Math.max(hi, .02) < HERO_ASCETIC_SKIN.hair.sat; };
 const glf = (n) => { const t = Number(n).toFixed(4); return t.includes('.') ? t : t + '.0'; }, glv = (a) => `vec3(${a.map(glf).join(',')})`;
 function asceticGlsl(S = HERO_ASCETIC_SKIN) {
   const W = S.wrap;
@@ -138,6 +141,7 @@ in vec3 v_pos; in vec3 v_nrm; in vec2 v_uv; in float v_depth; in float v_crystal
 flat in int v_layer; flat in int v_class;
 uniform sampler2DArray u_hero; uniform float u_pass; uniform float u_alpha; uniform float u_powerSuit;
 uniform vec3 u_tint; uniform float u_hit; uniform vec3 u_sil; uniform vec4 u_water;
+uniform vec4 u_skinTone; // her chosen skin tone (cosmetics.ts SKIN_TONES: rgb, and w 1 when one is chosen; 0: Natural): toneSkin
 uniform float u_female; // 1 for her body (close-view-hero.ts closeViewHeroBodyAsset), so a body look can dress her apart
 uniform float u_body; // a body skin's look (cosmetics.ts bodyLook().shade): 0 none, 1 Crystalline armour, 2 Wraith armour, 3 the Ascetic's Headdress, 4 Callow's suit, 5 the Likeness, 6 the Ascetic's body under the Skull Clamp (close-view.ts), 7-16 the relic armour (relic-armor-looks.ts)
 vec3 g_facet; vec3 g_glint; // the crystal's flat facet normal (toward the eye) and its highlight, set in main() while u_body is on
@@ -170,12 +174,16 @@ vec3 wraithHood(vec3 c) {
 // bare, sallow skin whose painted shading is kept only as faint hollows and the turn from the light deepened, so its thin
 // shape reads; the source's mask and hair turn to old gold (the Headdress over them), the lenses dark under the gold mask.
 ${asceticGlsl()}
+// Her skin tone (2026-12-24): the tone's colour carrying the skin's own light and shade (its luminance over the natural lit skin's),
+// with a little of that shade added back, so a very dark tone still shows the ribs and the turn of the body. Off (w 0): unchanged.
+vec3 toneSkinAt(vec3 s,float ref) { if(u_skinTone.w<.5) return s; float k=pow(dot(s,vec3(.2126,.7152,.0722))/ref,1.3); return max(u_skinTone.rgb*k+vec3((k-1.0)*.1),0.0); } // k: the skin's light over ref, the natural lit skin's (so the tone is its lit colour), a little steeper so a pale tone keeps its ribs
+vec3 toneSkin(vec3 s) { return toneSkinAt(s,${glf(.2126*HERO_ASCETIC_SKIN.tone.lit[0]+.7152*HERO_ASCETIC_SKIN.tone.lit[1]+.0722*HERO_ASCETIC_SKIN.tone.lit[2])}); } // the Headdress's skin
 vec3 asceticSkin(vec3 c) {
   float l=dot(c,vec3(.2126,.7152,.0722)), turn=clamp(dot(normalize(v_nrm),normalize(u_eye-v_pos)),0.0,1.0);
   // the painted outfit's shading kept only as a faint mottle (its seams and collar must not read), the form from the turn alone
   // the source's painted outfit (its seams and collar) is not read at all: the skin's marks are painted on its bind positions
   vec3 skin=mix(${glv(HERO_ASCETIC_SKIN.tone.dark)},${glv(HERO_ASCETIC_SKIN.tone.lit)},smoothstep(.0,.8,turn))+${glv(HERO_ASCETIC_SKIN.tone.hollow)}*(1.0-turn)*(1.0-turn); // warm in the hollows, so the thin limbs and ribs read
-  float ash; skin*=asceticChest(v_bind)*asceticMarks(v_bind,ash); // the bones, ribs, sinews and scars; the ash and dust
+  float ash; skin*=asceticChest(v_bind)*asceticMarks(v_bind,ash); skin=toneSkin(skin); // her skin tone, under the ash and the cloth // the bones, ribs, sinews and scars; the ash and dust
   skin=mix(skin,${glv(HERO_ASCETIC_SKIN.ash.color)}*mix(.7,1.0,turn),clamp(ash,0.0,1.0));
   float wf; float wr=asceticWraps(v_bind,wf); skin=mix(skin,asceticCloth(wf,turn)*.92,wr); // the wrist and ankle wraps
   float fold; float w=asceticWrap(v_bind,fold); // the loincloth's wrap (HERO_ASCETIC_SKIN.wrap)
@@ -186,8 +194,9 @@ vec3 asceticSkin(vec3 c) {
 // bind space is its own, so the body's rib, ash and wrap maps must not be read there: they had turned it a pale ash grey).
 vec3 asceticHeadSkin() {
   float turn=clamp(dot(normalize(v_nrm),normalize(u_eye-v_pos)),0.0,1.0);
-  return (mix(${glv(HERO_ASCETIC_SKIN.tone.dark)},${glv(HERO_ASCETIC_SKIN.tone.lit)},smoothstep(.0,.8,turn))+${glv(HERO_ASCETIC_SKIN.tone.hollow)}*(1.0-turn)*(1.0-turn))*${glf(HERO_ASCETIC_SKIN.head)};
+  return toneSkin((mix(${glv(HERO_ASCETIC_SKIN.tone.dark)},${glv(HERO_ASCETIC_SKIN.tone.lit)},smoothstep(.0,.8,turn))+${glv(HERO_ASCETIC_SKIN.tone.hollow)}*(1.0-turn)*(1.0-turn))*${glf(HERO_ASCETIC_SKIN.head)}); // her skin tone too
 }
+bool asceticHair(vec3 c) { float hi=max(c.r,max(c.g,c.b)); return hi>${glf(HERO_ASCETIC_SKIN.hair.light)}&&(hi-min(c.r,min(c.g,c.b)))/max(hi,.02)<${glf(HERO_ASCETIC_SKIN.hair.sat)}; } // her white hair (HERO_ASCETIC_SKIN.hair): kept source-painted under the Headdress
 vec3 asceticGold(vec3 c) {
   if(v_class==4) return vec3(.10,.06,.02);
   float l=dot(c,vec3(.2126,.7152,.0722)), turn=clamp(dot(normalize(v_nrm),normalize(u_eye-v_pos)),0.0,1.0);
@@ -223,10 +232,10 @@ vec3 likenessGlaze(vec3 c) {
 ${relicArmorGlsl()}
 vec3 wayfarerPalette(vec3 c) {
   if(u_body>6.5) return relicBody(c); // the relic armour (relic-armor-looks.ts)
-  if(u_body>5.5) return v_class==4?vec3(.08,.06,.05):(v_layer==1||v_class==0)?asceticHeadSkin():asceticSkin(c); // the Ascetic's body under the Skull Clamp (6): the head and hair in the body's own weathered skin (no gold: the Clamp's iron and thoughtglass are its head); the source's lenses dark sockets, where the Clamp's eyes burn
+  if(u_body>5.5) return v_class==4?vec3(.08,.06,.05):(v_layer==1||v_class==0)?(asceticHair(c)?c:asceticHeadSkin()):asceticSkin(c); // (her white hair kept white, 2026-12-24) the Ascetic's body under the Skull Clamp (6): the head and hair in the body's own weathered skin (no gold: the Clamp's iron and thoughtglass are its head); the source's lenses dark sockets, where the Clamp's eyes burn
   if(u_body>4.5) return likenessGlaze(c); // the Likeness
   if(u_body>3.5) return callowCloth(c); // Callow's suit
-  if(u_body>2.5) return (v_class==4||v_layer==1||v_class==0)?asceticGold(c):asceticSkin(c); // the Ascetic's Headdress
+  if(u_body>2.5) return v_class!=4&&(v_layer==1||v_class==0)&&asceticHair(c)?c:(v_class==4||v_layer==1||v_class==0)?asceticGold(c):asceticSkin(c); // the Ascetic's Headdress (her white hair kept white, 2026-12-24)
   if(u_body>1.5&&(v_class==4||v_layer==1||v_class==0)) return wraithHood(c); // the Wraith's hood: lenses, mask and hair
   // Only the two added aperture lenses: all original mask/hair triangles remain source-painted.
   if (v_class==4) return vec3(.952941,.647059,.360784)*clamp(dot(c,vec3(.2126,.7152,.0722))/.7,0.0,1.0);
@@ -376,7 +385,7 @@ export function uploadHeroFrame(gl,s,frame) {
 // drawn again in the body pass only, offset and fainter, never as wall silhouettes.
 export function drawHeroGL(gl,s,frame,pass,cam,light,silhouette) {
   const p=s.program,u=p.U;gl.useProgram(p.p);gl.bindVertexArray(s.vao);cam(p);light(p);
-  gl.uniform1i(u.u_hero,3);gl.uniform1f(u.u_pass,pass);gl.uniform1f(u.u_alpha,frame.alpha);gl.uniform1f(u.u_powerSuit,frame.powerSuit?1:0);gl.uniform1f(u.u_body,frame.bodyShade>0?frame.bodyShade:0);gl.uniform1f(u.u_female,frame.asset?.body==='female'?1:0);gl.uniform3fv(u.u_tint,frame.tint);gl.uniform1f(u.u_hit,frame.hitFlash);gl.uniform3fv(u.u_sil,silhouette);gl.uniform3f(u.u_offset,0,0,0);
+  gl.uniform1i(u.u_hero,3);gl.uniform1f(u.u_pass,pass);gl.uniform1f(u.u_alpha,frame.alpha);gl.uniform1f(u.u_powerSuit,frame.powerSuit?1:0);gl.uniform1f(u.u_body,frame.bodyShade>0?frame.bodyShade:0);{const T=frame.skinTone;gl.uniform4f(u.u_skinTone,T?T[0]:0,T?T[1]:0,T?T[2]:0,T?T[3]:0);} /* her skin tone (no allocation) */ gl.uniform1f(u.u_female,frame.asset?.body==='female'?1:0);gl.uniform3fv(u.u_tint,frame.tint);gl.uniform1f(u.u_hit,frame.hitFlash);gl.uniform3fv(u.u_sil,silhouette);gl.uniform3f(u.u_offset,0,0,0);
   gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D_ARRAY,s.texture);gl.drawElements(gl.TRIANGLES,frame.indexCount,gl.UNSIGNED_SHORT,0);
   let draws=1;const n=pass>.5?0:Math.min(frame.ghostCount|0,(frame.ghosts?.length|0)>>2);
   if(n>0){gl.uniform3fv(u.u_tint,frame.ghostTint);gl.uniform1f(u.u_hit,0);for(let i=0;i<n;i++){const o=i*4;gl.uniform3f(u.u_offset,frame.ghosts[o],frame.ghosts[o+1],frame.ghosts[o+2]);gl.uniform1f(u.u_alpha,frame.ghosts[o+3]);gl.drawElements(gl.TRIANGLES,frame.indexCount,gl.UNSIGNED_SHORT,0);draws++;}gl.uniform3f(u.u_offset,0,0,0);}

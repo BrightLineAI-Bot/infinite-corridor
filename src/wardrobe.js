@@ -21,17 +21,18 @@
 // Step 4 (the Crystalline armour, cosmetics.ts COSMETIC_BODY_TYPES): an Armour row for the body skins (Default and each found or
 // locked), worn over any armour; the preview poses it as close-view.ts does (cosmetics.ts bodyLook: the hero's kit and shader look).
 // Step 5 (the Wraith armour): a second entry in the same row; wearing one armour skin replaces the other.
-import { getCloseViewHeroAsset, loadCloseViewHero, closeViewHeroBodyAsset, createHeroPoseState, createHeroFrame, sampleCloseViewHero } from './close-view-hero.js?v=r1408-ffe426947a47';
-import { createHeroGL, prepareHeroGL, uploadHeroFrame, drawHeroGL, disposeHeroGL } from './close-view-hero-gl.js?v=r1408-ffe426947a47';
-import { MODEL_FLOATS, MODEL_MAX_VERTICES, HERO_SLOT_EXTRA_TRIANGLES, writeCloseViewHeroEquipment, writeCloseViewHeroKit, writeCloseViewModel, writeCloseViewClampHead } from './close-view-models.js?v=r1408-ffe426947a47';
-import { CLAMP_HEAD_TRIANGLES } from './skull-clamp-model.js?v=r1408-ffe426947a47'; import { HERO_GAUNT } from './close-view-hero.js?v=r1408-ffe426947a47'; // the Skull Clamp worn (2026-12-19)
-import { closeViewHeldToolKind, writeCloseViewHeldTool } from './close-view-sweep-gear.js?v=r1408-ffe426947a47';
-import { CLOSE_VIEW_HELD_GEAR, closeViewHeldHand, playerFormModelKey } from './close-view-player-presentation.js?v=r1408-ffe426947a47';
-import { COSMETIC_TYPES, COSMETIC_BODY_TYPES, cosmeticType, skinsForType, ownsSkin, wornSkin, wearSkin, cosmeticsFound, heroGearSkin, equippedSkin, equippedType, bodyLook, giftSkin } from './cosmetics.js?v=r1408-ffe426947a47';
-import { importedEmitterAppearance, cleaverCarryFrame } from './action-motion.js?v=r1408-ffe426947a47';
-import { primaryCarryKind, rangedWeapon, itemTier, toolKey, isSkullClamp } from './items.js?v=r1408-ffe426947a47';
-import { wayfarerBody } from './journey-start.js?v=r1408-ffe426947a47';
-import { drawWayfarerSprite } from './renderer.js?v=r1408-ffe426947a47';
+import { getCloseViewHeroAsset, loadCloseViewHero, closeViewHeroBodyAsset, createHeroPoseState, createHeroFrame, sampleCloseViewHero } from './close-view-hero.js?v=r1414-dc7515617379';
+import { createHeroGL, prepareHeroGL, uploadHeroFrame, drawHeroGL, disposeHeroGL } from './close-view-hero-gl.js?v=r1414-dc7515617379';
+import { MODEL_FLOATS, MODEL_MAX_VERTICES, HERO_SLOT_EXTRA_TRIANGLES, writeCloseViewHeroEquipment, writeCloseViewHeroKit, writeCloseViewModel, writeCloseViewClampHead } from './close-view-models.js?v=r1414-dc7515617379';
+import { HEAD_OVERLAY_TRIANGLES } from './close-view-player-forms.js?v=r1414-dc7515617379'; import { setHeroHeadInput, robotHeadKey, frameHeadLook } from './suit-looks.js?v=r1414-dc7515617379'; import { HERO_GAUNT } from './close-view-hero.js?v=r1414-dc7515617379'; // the Skull Clamp worn (2026-12-19)
+import { closeViewHeldToolKind, writeCloseViewHeldTool } from './close-view-sweep-gear.js?v=r1414-dc7515617379';
+import { CLOSE_VIEW_HELD_GEAR, closeViewHeldHand, playerFormModelKey } from './close-view-player-presentation.js?v=r1414-dc7515617379';
+import { SKIN_TONES, skinTone, setSkinTone } from './cosmetics.js?v=r1414-dc7515617379';
+import { COSMETIC_TYPES, COSMETIC_BODY_TYPES, cosmeticType, skinsForType, ownsSkin, wornSkin, wearSkin, cosmeticsFound, heroGearSkin, equippedSkin, equippedType, bodyLook, giftSkin } from './cosmetics.js?v=r1414-dc7515617379';
+import { importedEmitterAppearance, cleaverCarryFrame } from './action-motion.js?v=r1414-dc7515617379';
+import { primaryCarryKind, rangedWeapon, itemTier, toolKey, isSkullClamp } from './items.js?v=r1414-dc7515617379';
+import { wayfarerBody } from './journey-start.js?v=r1414-dc7515617379';
+import { drawWayfarerSprite } from './renderer.js?v=r1414-dc7515617379';
 
 export const WARDROBE = Object.freeze({
   // the camera: `distance` tiles in front of the Wayfarer, its eye at `eye` tiles, looking at `target` tiles up (a slight
@@ -108,7 +109,7 @@ export function wardrobeHeld(save, fists = false, tool = false) {
   return { held, profile, offhand, single: !!offhand && grip !== 'one', carbine: held === 'emitter' && profile === 'carbine' };
 }
 // The gear stream's size: one actor slot and the hero's extra reservation (close-view.ts reserves the same for the hero).
-export const WARDROBE_GEAR_FLOATS = (MODEL_MAX_VERTICES + HERO_SLOT_EXTRA_TRIANGLES * 3 + CLAMP_HEAD_TRIANGLES * 3 /* the Skull Clamp's head, as close-view.ts reserves it */) * MODEL_FLOATS;
+export const WARDROBE_GEAR_FLOATS = (MODEL_MAX_VERTICES + HERO_SLOT_EXTRA_TRIANGLES * 3 + HEAD_OVERLAY_TRIANGLES * 3 /* the head overlay, as close-view.ts reserves it */) * MODEL_FLOATS;
 // The preview's pose state for one hero asset: preallocated once, reused every frame.
 export function createWardrobePose(asset) {
   return { asset, pose: createHeroPoseState(asset), frame: createHeroFrame(asset), gearVertices: new Float32Array(WARDROBE_GEAR_FLOATS), gearFloats: 0,
@@ -127,13 +128,13 @@ export function poseWardrobe(st, save, { yaw = WARDROBE.frontYaw, nowMs = 0, red
   const h = wardrobeHeld(save, fists || form?.kind === 'playerIronFists', tool), I = st.input, G = st.gear, fr = st.frame;
   st.gearFloats = 0; st.native = '';
   if (form && form.kind !== 'playerIronFists' && form.kind !== 'playerPowerSuit') {
-    const a = st.formActor; a.kind = playerFormModelKey(form, h.held); a.yaw = yaw; a.scale = Number(form.scale) > 0 ? form.scale : 1; a.reduceMotion = reducedMotion; a.effectTime = reducedMotion ? 0 : nowMs;
+    const a = st.formActor; a.kind = robotHeadKey(playerFormModelKey(form, h.held), form.kind === 'playerRobot' ? frameHeadLook(save, 'robot').robotHead : ''); /* the robot's viewport look (suit-looks.ts) */ a.yaw = yaw; a.scale = Number(form.scale) > 0 ? form.scale : 1; a.reduceMotion = reducedMotion; a.effectTime = reducedMotion ? 0 : nowMs;
     a.phase = 0; a.pace = 0; a.pose = 'idle'; a.amount = 0;
     st.gearFloats = writeCloseViewModel(st.gearVertices, 0, a); st.native = a.kind; st.heldKey = `form:${a.kind}`; return st.gearFloats > 0;
   }
   I.nowMs = nowMs; I.reducedMotion = reducedMotion; I.yaw = yaw; I.heldProfile = h.held; I.handProfile = h.held; I.heldTool = h.offhand || null; I.powerSuit = form?.kind === 'playerPowerSuit';
   I.cleaverFrame = h.held === 'verge-cleaver' ? cleaverCarryFrame() : null; I.carbineHold = h.carbine;
-  const B = bodyLook(save); I.bodyKit = B.kit; I.bodyShade = B.shade; const clamp = isSkullClamp(save?.equipment?.secondary); if (clamp && (B.kit === 'ascetic' || B.kit === 'asceticF')) { I.bodyKit = `${B.kit}Bare`; I.bodyShade = HERO_GAUNT.bare; } I.headKit = clamp ? 'clamp' : ''; // the body skin (cosmetics step 4), as close-view.ts sets it; the Skull Clamp on her head (the Ascetic's mask left off under it)
+  const B = bodyLook(save); setHeroHeadInput(I, save, form?.kind === 'playerPowerSuit' ? 'suit' : '', HERO_GAUNT.bare); // the body skin (cosmetics step 4), as close-view.ts sets it; the Skull Clamp on her head (the Ascetic's mask left off under it)
   if (!sampleCloseViewHero(st.asset, st.pose, I, fr) || !fr.ready) return false;
   G.profile = I.powerSuit && h.held === 'fist' ? '' : h.profile; G.skin = heroGearSkin(save, G.profile); G.offhandSkin = h.offhand ? equippedSkin(save, 'secondary') : '';
   G.leftSocket = fr.leftSocket; G.rightSocket = fr.rightSocket; G.tint = I.tint; G.offhand = h.offhand || null; G.single = h.single;
@@ -152,7 +153,7 @@ export function wardrobeBounds(st, out = {}) {
   if (!(z1 > z0)) { const B = WARDROBE.camera.bounds; out.r = B.r; out.z0 = B.z0; out.z1 = B.z1; return out; }
   out.r = r * WARDROBE.camera.pad; out.z0 = Math.min(0, z0); out.z1 = z1; return out; // pad: the Orrery's spheres keep their own heading as she turns
 }
-// The camera's projection for close-view-gl.js?v=r1408-ffe426947a47's `project()` convention (forward, right = (-fy, fx), pitch down positive).
+// The camera's projection for close-view-gl.js?v=r1414-dc7515617379's `project()` convention (forward, right = (-fy, fx), pitch down positive).
 // `bounds` (wardrobeBounds): the camera looks at the middle of the extent from the same slight downward angle, and the lens is
 // the longest (at most C.lens) that keeps every point of the extent's cylinder, at any angle of the turn, inside the margin.
 export function wardrobeCamera(w, h, out = {}, bounds = WARDROBE.camera.bounds) {
@@ -273,6 +274,8 @@ export function wardrobeArmourRows(save) {
 }
 // Wears a skin from the Skins list ('' for Default). Returns cosmetics.ts wearSkin's { ok, message }.
 export const wardrobeWear = (save, type, id) => wearSkin(save, type, id);
+// The Skin tone row (Tim, 2026-12-24; cosmetics.ts SKIN_TONES): Natural, then every tone, all offered from the start. Pure: the row drawn.
+export function wardrobeToneRow(save) { const on = skinTone(save)?.id || ''; return [{ id: '', name: 'Natural', hex: '', on: on === '' }, ...SKIN_TONES.map((t) => ({ id: t.id, name: t.name, hex: t.hex, on: on === t.id }))]; }
 // The save the preview poses while a type that is not equipped is tried on: the save itself with a stand-in of that type in its
 // slot (cosmetics.ts COSMETIC_TYPES[].item) and that slot in hand. Made once a try-on (no copy per frame); never stored.
 export function wardrobeTryOn(save, type) {
@@ -367,6 +370,11 @@ export function mountWardrobe(host, ctx) {
         out.push(row);
       }
     }
+    { const row = el('div', 'wardrobe-skin-row'), list = el('div', 'wardrobe-skin-list'); row.dataset.type = 'skin-tone'; // her skin tone: Natural and the swatches
+      row.append(el('span', 'wardrobe-skin-type', 'Skin tone (her bare skin; hair, clothes and masks keep theirs)'), list);
+      for (const t of wardrobeToneRow(save)) { const b = btn(t.hex ? '' : t.name, () => { const r = setSkinTone(save, t.id); if (r.ok === false) { ctx.note?.(r.message); return; } ctx.persist?.(); renderSkins(); dirty = true; });
+        b.className = t.hex ? 'wardrobe-skin wardrobe-tone' : 'wardrobe-skin'; if (t.hex) b.style.background = t.hex; b.setAttribute('aria-pressed', String(t.on)); b.setAttribute('aria-label', `Skin tone: ${t.name}`); b.title = t.name; list.append(b); }
+      out.push(row); }
     skins.replaceChildren(...out);
   }
   function renderViews() {

@@ -1,11 +1,11 @@
-import { MODEL_FLOATS, SKY_HAMMER_CRACKS, SKY_HAMMER_COLOURS, SKY_HAMMER_VEIN_UNIFORM } from "./close-view-models.js?v=r1408-ffe426947a47";
-import { OUTDOOR, GREAT_TREE_DRESS } from "./close-view-outdoor.js?v=r1408-ffe426947a47"; // the towering structures' faces, air and cloud deck (OUTDOOR.towering)
-import { buildVisualRevision } from "./building.js?v=r1408-ffe426947a47";
-import { TURNING } from "./treasure-annex-state.js?v=r1408-ffe426947a47"; // turning crossings: the gilt seams in the walls (TURNING.seams)
+import { MODEL_FLOATS, SKY_HAMMER_CRACKS, SKY_HAMMER_COLOURS, SKY_HAMMER_VEIN_UNIFORM } from "./close-view-models.js?v=r1414-dc7515617379";
+import { OUTDOOR, GREAT_TREE_DRESS } from "./close-view-outdoor.js?v=r1414-dc7515617379"; // the towering structures' faces, air and cloud deck (OUTDOOR.towering)
+import { buildVisualRevision } from "./building.js?v=r1414-dc7515617379";
+import { TURNING } from "./treasure-annex-state.js?v=r1414-dc7515617379"; // turning crossings: the gilt seams in the walls (TURNING.seams)
 const gilf = (v) => Number(v).toFixed(4); // (the wall shader is written before glf below)
-import { createHeroGL, prepareHeroGL, uploadHeroFrame, drawHeroGL, disposeHeroGL } from './close-view-hero-gl.js?v=r1408-ffe426947a47';
-import { createFireCloneGL, drawFireClonesGL, disposeFireCloneGL } from './fire-clone-hero.js?v=r1408-ffe426947a47'; // Fire Lord's flame clones on the hero model (2026-12-12)
-import { createBeastGL, prepareBeastMesh, drawBeastsGL, disposeBeastGL } from './close-view-beast-gl.js?v=r1408-ffe426947a47'; // release 891: world beasts' skinned bodies
+import { createHeroGL, prepareHeroGL, uploadHeroFrame, drawHeroGL, disposeHeroGL } from './close-view-hero-gl.js?v=r1414-dc7515617379';
+import { createFireCloneGL, drawFireClonesGL, disposeFireCloneGL } from './fire-clone-hero.js?v=r1414-dc7515617379'; // Fire Lord's flame clones on the hero model (2026-12-12)
+import { createBeastGL, prepareBeastMesh, drawBeastsGL, disposeBeastGL } from './close-view-beast-gl.js?v=r1414-dc7515617379'; // release 891: world beasts' skinned bodies
 // Close View's GPU scene (version 4, release 793; version 5, release 794).
 //
 // Version 4 (Tim, 2026-11-06: "the floor moves and shifts a lot... it's re-rendered every time you walk... it looks like it's
@@ -1001,8 +1001,8 @@ void main() {
 }`;
 // ---------------------------------------------------------------------------------------------- decals, props and glows
 // a_loc: -1..1 across the quad; a_meta: kind, alpha, a parameter, light. Kinds, blended: 0 contact shadow, 1 wind-up ring,
-// 4 cobweb (a corner triangle), 5 chain, 7 spike (a small metal spike, a card), 8 bones; added in light: 2 wind-up glow,
-// 3 flame, 6 dust mote, 9 a flame's halo.
+// 4 cobweb (a corner triangle), 5 chain, 7 spike (a small metal spike, a card), 8 bones, 15 the landing and danger mark; added in
+// light: 2 wind-up glow, 3 flame, 6 dust mote, 9 a flame's halo.
 const DECAL_VS = VS_COMMON + `
 in vec3 a_pos; in vec2 a_loc; in vec4 a_meta; out vec2 v_loc; out vec4 v_meta; out float v_depth; out vec2 v_world; flat out highp uint v_rgb;
 void main() { float d; gl_Position = project(a_pos, d); v_depth = d; v_loc = a_loc; v_meta = a_meta; v_world = a_pos.xy; v_rgb = a_meta.x > 10.5 && a_meta.x < 11.5 ? uint(a_meta.z) : 0u; }`;
@@ -1038,6 +1038,9 @@ void main() { float r = length(v_loc), a, k = v_meta.x, fogK = clamp((v_depth - 
       vec2 q = p - c0; q = vec2(cos(an) * q.x - sin(an) * q.y, sin(an) * q.x + cos(an) * q.y); float bone = 1.0 - smoothstep(0.05, 0.08, length(vec2(max(abs(q.x) - 0.22, 0.0), q.y))); float knob = 1.0 - smoothstep(0.06, 0.09, length(vec2(abs(q.x) - 0.22, abs(q.y) - 0.04))); m = max(m, max(bone, knob)); }
     float skull = 1.0 - smoothstep(0.16, 0.2, length(p - vec2(0.25, -0.2))); m = max(m, skull); float eye = (1.0 - smoothstep(0.03, 0.05, length(p - vec2(0.2, -0.24)))) + (1.0 - smoothstep(0.03, 0.05, length(p - vec2(0.31, -0.24))));
     vec3 c = vec3(0.55, 0.51, 0.42) * lit * (1.0 - 0.8 * clamp(eye, 0.0, 1.0) * skull); a = m * v_meta.y * keep; outColor = vec4(c * a, a); return; }
+  if (k > 14.5 && k < 15.5) { // the landing and danger mark (close-view.ts MOVE_CAMERA.mark): a ring, a faint fill and a dot; v_meta.z 0 neutral, 1 red (the landing would kill)
+    float f = max(fwidth(r), 1e-3), ring = 1.0 - smoothstep(0.11 - f, 0.11 + f, abs(r - 0.82)), fill = (1.0 - smoothstep(0.76 - f, 0.76 + f, r)) * 0.2, dotm = (1.0 - smoothstep(0.17 - f, 0.17 + f, r)) * 0.85;
+    vec3 c = v_meta.z > 0.5 ? vec3(1.0, 0.2, 0.14) : vec3(0.95, 0.93, 0.86); a = v_meta.y * clamp(max(ring, max(fill, dotm)), 0.0, 1.0) * keep; if (a < 0.004) discard; outColor = vec4(c * a, a); return; }
   if (k > 13.5 && k < 14.5) { // a canopy creature's tell on its deck (close-view.ts CLOSE_VIEW_DECK_TELL): v_meta.z its half-angle (a sector of the unit disc; pi a whole circle), below zero a strip (the quad itself); a soft pink fill and a brighter rim, as the standard view's
     float f = max(fwidth(r), 1e-3), inside, edge;
     if (v_meta.z < 0.0) { vec2 q = abs(v_loc); float d = max(q.x, q.y), fd = max(fwidth(d), 1e-3); inside = 1.0 - smoothstep(1.0 - fd, 1.0, d); edge = smoothstep(0.86 - fd, 0.86 + fd, d); }

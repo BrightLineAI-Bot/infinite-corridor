@@ -36,12 +36,13 @@
 // tide's drag live in WeakMaps keyed by the foe (never on the foe, never saved). Nothing allocates per frame. Runtime game.clamp;
 // saved for exact resume at playerRuntime.skullClamp (savedClamp / restoreClamp), clamped on restore. A hold, a beam and the
 // flashes end on a reload or a new area; death ends all.
-import { unharmablePerson } from './townsfolk.js?v=r1408-ffe426947a47';
-import { CLAMP_ITEM, isSkullClamp, isAscetic, ensureRampartStaff } from './items.js?v=r1408-ffe426947a47';
-import { rampartKit, CLAMP_TAKEN, CLAMP_BALLAST, faultAction, chargeFull } from './rampart-staff.js?v=r1408-ffe426947a47';
-import { latticePassives } from './transit-lattice.js?v=r1408-ffe426947a47';
-import { ladderPerfect, windowOf, perfectMessage, PERFECT_BONUS } from './charge-ring.js?v=r1408-ffe426947a47';
-import { soakFoe, shockFoe, soaked } from './cloudfront.js?v=r1408-ffe426947a47';
+import { unharmablePerson } from './townsfolk.js?v=r1414-dc7515617379';
+import { CLAMP_ITEM, isSkullClamp, isAscetic, ensureRampartStaff } from './items.js?v=r1414-dc7515617379';
+import { rampartKit, CLAMP_TAKEN, CLAMP_BALLAST, faultAction, chargeFull } from './rampart-staff.js?v=r1414-dc7515617379';
+import { latticePassives } from './transit-lattice.js?v=r1414-dc7515617379';
+import { ladderPerfect, windowOf, perfectMessage, PERFECT_BONUS } from './charge-ring.js?v=r1414-dc7515617379';
+import { soakFoe, shockFoe, soaked } from './cloudfront.js?v=r1414-dc7515617379';
+import { relicStatusDamage, relicStatusDuration } from './relic-armor.js?v=r1414-dc7515617379'; // the Timemaster's Garb: the ember burn, the tide, Soaked and Shocked
 
 const f = Object.freeze;
 const tier3 = (a, b, c) => f([a, b, c]);
@@ -377,11 +378,11 @@ export function clampLandHit(game, e, actual, now, src = null) {
   refreshFx(game); if (!clampWorn(game.save)) return;
   const ember = FX[REFRAIN_INDEX.ember], storm = FX[REFRAIN_INDEX.storm], tide = FX[REFRAIN_INDEX.tide], wither = FX[REFRAIN_INDEX.withering];
   if (ember >= 0 && !e.dead) { let r = BURN.get(e); if (!r) { r = { until: 0, dps: 0, acc: 0 }; BURN.set(e, r); }
-    const dps = actual * REFRAINS[REFRAIN_INDEX.ember].v[ember]; if (!(r.until > now)) { r.dps = dps; r.acc = 0; burnsLive++; } else r.dps = Math.max(r.dps, dps); r.until = now + C0.burn.seconds * 1000; }
-  if (tide >= 0 && !e.dead) { soakFoe(e, now, C0.tide.soak); let r = TIDE.get(e); if (!r) { r = { until: 0, x: e.x, y: e.y, slow: 0 }; TIDE.set(e, r); } if (!(r.until > now)) { r.x = e.x; r.y = e.y; tidesLive++; } r.until = now + C0.tide.soak * 1000; r.slow = REFRAINS[REFRAIN_INDEX.tide].v[tide]; }
+    const dps = actual * REFRAINS[REFRAIN_INDEX.ember].v[ember]; if (!(r.until > now)) { r.dps = dps; r.acc = 0; burnsLive++; } else r.dps = Math.max(r.dps, dps); r.until = now + C0.burn.seconds * 1000 * relicStatusDuration(game.save); } // the Timemaster's Garb (relic-armor.ts): set again on a refresh, never compounding
+  if (tide >= 0 && !e.dead) { soakFoe(e, now, C0.tide.soak, relicStatusDuration(game.save)); let r = TIDE.get(e); if (!r) { r = { until: 0, x: e.x, y: e.y, slow: 0 }; TIDE.set(e, r); } if (!(r.until > now)) { r.x = e.x; r.y = e.y; tidesLive++; } r.until = now + C0.tide.soak * 1000 * relicStatusDuration(game.save); r.slow = REFRAINS[REFRAIN_INDEX.tide].v[tide]; }
   if (wither >= 0 && !e.dead && typeof game.crippleFoe === 'function') { const at = WITHER.get(e) || 0; if (now - at >= C0.wither.every * 1000) { WITHER.set(e, now); game.crippleFoe(e, REFRAINS[REFRAIN_INDEX.withering].v[wither], 0); C.stats.cripples++; } }
   if (storm >= 0) {
-    shockFoe(e, now);
+    shockFoe(e, now, relicStatusDuration(game.save));
     const T = harmonyOn(C, 'thunderhead') ? HARMONIES[0] : null, every = T ? T.every : 4;
     if (++C.hits >= every) { C.hits = 0; let n = REFRAINS[REFRAIN_INDEX.storm].v[storm] + (T ? T.extra : 0); const x = fx(e), y = fy(e); STRUCK.n = 0;
       while (n-- > 0 && STRUCK.n < STRUCK.list.length) { let best = null, bd = Infinity; for (const o of game.enemies || []) { if (o === e || !hittable(o) || struck(o)) continue; const d = Math.hypot(fx(o) - x, fy(o) - y); if (d <= C0.chain.radius && d < bd) { bd = d; best = o; } }
@@ -393,7 +394,7 @@ function tickFoes(game, C, dt, now) {
   if (!(burnsLive > 0) && !(tidesLive > 0)) return;
   let burns = 0, tides = 0;
   for (const e of game.enemies || []) { if (!e || typeof e !== 'object') continue;
-    const r = BURN.get(e); if (r && r.until > 0) { if (r.until > now && hittable(e)) { burns++; r.acc += r.dps * dt; if (r.acc >= r.dps * C0.burn.tick) { const a = r.acc; r.acc = 0; C.stats.burnTicks++; proc(game, e, a, now); } } else r.until = 0; }
+    const r = BURN.get(e); if (r && r.until > 0) { if (r.until > now && hittable(e)) { burns++; r.acc += r.dps * dt; if (r.acc >= r.dps * C0.burn.tick) { const a = r.acc; r.acc = 0; C.stats.burnTicks++; proc(game, e, a * relicStatusDamage(game.save) /* the Timemaster's Garb */, now); } } else r.until = 0; }
     const q = TIDE.get(e); if (q && q.until > 0) { if (q.until > now && hittable(e)) { tides++; const dx = e.x - q.x, dy = e.y - q.y, m = Math.hypot(dx, dy);
         if (m > 1e-6 && m <= C0.tide.maxStep && typeof game.clampKnock === 'function') game.clampKnock(e, -dx * q.slow, -dy * q.slow); // this frame's step cut (a teleport is never touched)
         q.x = e.x; q.y = e.y; } else q.until = 0; }

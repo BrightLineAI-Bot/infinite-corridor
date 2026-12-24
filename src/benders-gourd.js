@@ -44,14 +44,15 @@
 // game's clocks (GAME_CLOCKS: a pause shifts them). Saved: the ward, vortex, Riptide and Storm Hands clocks and Slipstream's clock
 // (RESUME_GAME_CLOCKS) and its stacks (playerRuntime.gourdSlip); the live water is dropped by a reload (a churning vortex goes
 // without a clap).
-import { homePass, registerFindObject } from "./relic-hunter.js?v=r1408-ffe426947a47"; // re-homing's pass-on (2026-12-21)
-import { unharmablePerson } from "./townsfolk.js?v=r1408-ffe426947a47"; // no non-hostile person can be harmed
-import { perfectLo, perfectHi } from "./glyphs.js?v=r1408-ffe426947a47";
-import { soakFoe, electrified, cloudWorn } from "./cloudfront.js?v=r1408-ffe426947a47"; // Soaked is the Cloudfront's status, reused; Storm Hands reads its Electrified
-import { pulseGate, refillPulse } from "./sky-hammer.js?v=r1408-ffe426947a47"; // vortex ticks pass glyphs and on-hit Echoes only through the pulse gate
-import { hashSeed } from "./random.js?v=r1408-ffe426947a47";
-import { FIND_PLACE, reachableFindTile, settleFindSpot } from "./landscape.js?v=r1408-ffe426947a47"; // where a find may stand (reachable ground)
-import { BENDERS_GOURD_ITEM, isBendersGourd, ensureBendersGourd } from "./items.js?v=r1408-ffe426947a47";
+import { homePass, registerFindObject } from "./relic-hunter.js?v=r1414-dc7515617379"; // re-homing's pass-on (2026-12-21)
+import { unharmablePerson } from "./townsfolk.js?v=r1414-dc7515617379"; // no non-hostile person can be harmed
+import { perfectLo, perfectHi } from "./glyphs.js?v=r1414-dc7515617379";
+import { soakFoe, electrified, cloudWorn } from "./cloudfront.js?v=r1414-dc7515617379"; // Soaked is the Cloudfront's status, reused; Storm Hands reads its Electrified
+import { relicStatusDuration } from "./relic-armor.js?v=r1414-dc7515617379"; // the Timemaster's Garb: Soaked runs longer
+import { pulseGate, refillPulse } from "./sky-hammer.js?v=r1414-dc7515617379"; // vortex ticks pass glyphs and on-hit Echoes only through the pulse gate
+import { hashSeed } from "./random.js?v=r1414-dc7515617379";
+import { FIND_PLACE, reachableFindTile, settleFindSpot } from "./landscape.js?v=r1414-dc7515617379"; // where a find may stand (reachable ground)
+import { BENDERS_GOURD_ITEM, isBendersGourd, ensureBendersGourd } from "./items.js?v=r1414-dc7515617379";
 export { isBendersGourd, ensureBendersGourd };
 
 const enemyBodyRadius = (e) => Math.max(.28, Number(e?.bodyRadius) || .38); // combat.ts enemyBodyRadius, restated (a leaf)
@@ -457,7 +458,7 @@ function tickVortex(game, dt, now, held, drag) {
   }
   V.tick += dt;
   while (V.tick >= Z.tick) { V.tick -= Z.tick; let landed = 0;
-    for (const e of game.enemies || []) { if (!hittable(e) || !within(e, V.x, V.y, R)) continue; const n = blow(game, e, V.power * Z.tickShare, now, 0, V.x, V.y, TICK); if (n > 0) { landed++; soakFoe(e, now, Z.soak); let held2 = false; for (let i = 0; i < V.n; i++) if (V.grab[i] === e.id) held2 = true; if (held2) game.pullBuild?.(e, n, now); } }
+    for (const e of game.enemies || []) { if (!hittable(e) || !within(e, V.x, V.y, R)) continue; const n = blow(game, e, V.power * Z.tickShare, now, 0, V.x, V.y, TICK); if (n > 0) { landed++; soakFoe(e, now, Z.soak, relicStatusDuration(game.save)); let held2 = false; for (let i = 0; i < V.n; i++) if (V.grab[i] === e.id) held2 = true; if (held2) game.pullBuild?.(e, n, now); } }
     if (landed) slipHit(game, now, true); }
   if (V.age >= Z.churnMax) clapVortex(game, now, true);
 }
@@ -505,7 +506,7 @@ export function tickGourd(game, dt, now, input = null) {
   for (const q of K.queue) { if (!q.on) continue; q.left -= dt; if (q.left <= 0) { q.on = false; fireQueued(game, q, now); } }
   for (const r of K.ripples) if (r.on) tickRipple(game, r, dt, now);
   for (const r of K.extras) if (r.on) tickRipple(game, r, dt, now);
-  for (const q of K.pools) { if (!q.on) continue; q.left -= dt; if (q.left <= 0) { q.on = false; continue; } for (const e of game.enemies || []) if (hittable(e) && within(e, q.x, q.y, G.crash.pool.radius)) soakFoe(e, now, G.crash.pool.soak); }
+  for (const q of K.pools) { if (!q.on) continue; q.left -= dt; if (q.left <= 0) { q.on = false; continue; } for (const e of game.enemies || []) if (hittable(e) && within(e, q.x, q.y, G.crash.pool.radius)) soakFoe(e, now, G.crash.pool.soak, relicStatusDuration(game.save)); }
   tickSlip(game, dt, now);
 }
 

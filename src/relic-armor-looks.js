@@ -13,7 +13,7 @@
 // Original designs throughout: Tim's references were for mood only.
 // Pure data and strings: no DOM, no GL, no allocation after load (relicBodyLook returns frozen objects made once).
 
-import { relicArmorShown } from "./relic-armor.js?v=r1408-ffe426947a47";
+import { relicArmorShown } from "./relic-armor.js?v=r1414-dc7515617379";
 export const RELIC_ARMOR_IDS = Object.freeze(['spiderSilkCloak', 'adamantPlate', 'berserkerEmblem', 'apothecaryCoat', 'pressureSuit', 'tacticalBodyArmor', 'spellshaperVestments', 'marathonGambeson', 'trickShotMantle', 'timemastersGarb', 'soldiersUniform']);
 export const RELIC_ARMOR_SHADE_FROM = 7; // u_body 7..17, in RELIC_ARMOR_IDS order (0-6 are the existing body looks)
 const F = (o) => Object.freeze(o), A = (...v) => Object.freeze(v);
@@ -190,7 +190,7 @@ vec3 rlAdamant(vec3 c,float l,float turn,vec3 B,float ax,float hand,float near){
 }
 // 3 Berserker's Emblem (his bare chest; her chain-link top)
 vec3 rlBerserker(vec3 c,float l,float turn,vec3 B,float ax,float hand,float near){
-  vec3 skin=mix(${glv(bz.dark)},${glv(bz.lit)},smoothstep(0.0,.85,turn))+${glv(bz.warm)}*(1.0-turn)*(1.0-turn);
+  vec3 skin=mix(${glv(bz.dark)},${glv(bz.lit)},smoothstep(0.0,.85,turn))+${glv(bz.warm)}*(1.0-turn)*(1.0-turn); skin=toneSkinAt(skin,${glf(.2126*bz.lit[0]+.7152*bz.lit[1]+.0722*bz.lit[2])}); // her chosen skin tone (cosmetics.ts SKIN_TONES; close-view-hero-gl.ts toneSkinAt), its own lit skin the reference; off: unchanged
   float front=smoothstep(-.02,.06,B.z), k=1.0, arm=step(.36,ax)*step(1.6,B.y);
   vec3 col;
   if(B.y>1.25||arm>0.0){ col=skin;
@@ -399,6 +399,19 @@ vec3 relicBody(vec3 c){
 }
 
 // ---------------------------------------------------------------- Standard View
+// Her skin tone (cosmetics.ts SKIN_TONES) on a look that shows bare skin: RELIC_BARE_SKIN names its skin colours (`keys`) and its skin
+// marks (`marks`, by index); relicToneStd gives the look with those in the tone (the tone, a shade at .8, a crease at .88), one frozen
+// look a tone. Natural (no tone) or a look with no bare skin: the look itself.
+export const RELIC_BARE_SKIN = F({ berserkerEmblem: F({ keys: A('torso', 'skinShade'), shade: F({ torso: 1, skinShade: .8 }), marks: A(0), mark: .88 }) });
+const RELIC_TONED = new WeakMap();
+const toneHex = (hex, k) => `#${[1, 3, 5].map((i) => Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * k))).toString(16).padStart(2, '0')).join('')}`;
+export function relicToneStd(R, tone) {
+  const B = R && tone ? RELIC_BARE_SKIN[R.id] : null; if (!B) return R;
+  let m = RELIC_TONED.get(R); if (!m) RELIC_TONED.set(R, m = new Map()); let out = m.get(tone.id); if (out) return out;
+  const o = { ...R }; for (const k of B.keys) if (typeof R[k] === 'string') o[k] = toneHex(tone.hex, B.shade[k]);
+  o.marks = F(R.marks.map((mk, i) => B.marks.includes(i) ? F([toneHex(tone.hex, B.mark), ...mk.slice(1)]) : mk));
+  out = F(o); m.set(tone.id, out); return out;
+}
 // drawRelicArmorStd(rect, R, T, H, facing, layer): over the plain sprite's own rects, in its body units. `R` the look's std
 // (relicBodyLook().std.relic), `T` the torso rect [x, y, w, h] and `H` her hips rect (null for his), `layer` 'body' (the torso and
 // hips in the look's colours and its marks: [colour, fx, fy, fw, fh, side] as fractions of the torso rect, side 0 both, 1 the

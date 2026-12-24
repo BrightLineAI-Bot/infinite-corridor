@@ -6,14 +6,15 @@
 // Bounded for the phone: the runtime (game.beastPass) is allocated once a Game: the patch pool (ELECTROSHOCK.max), the wake pool
 // (MIRE_WALK.wakes) and one reach buffer for the dive's flood (a Uint8Array and an Int32Array, grown only to the largest map seen).
 // Nothing is allocated per frame. Every clock runs on the update's dt, so a pause shifts nothing and nothing needs GAME_CLOCKS.
-import { ELECTROSHOCK, ELECTROSHOCK_VIEW, MIRE_WALK, MIRE_WALK_VIEW, AUGER_LEAP, BEAST_PASSIVES } from "./beast-passives.js?v=r1408-ffe426947a47";
-import { hasEcho, ECHOES } from "./echoes.js?v=r1408-ffe426947a47";
-import { CLOUDFRONT, soaked, shockFoe } from "./cloudfront.js?v=r1408-ffe426947a47";
-import { aerialChargesNow, aerialStepBlocked } from "./constellation.js?v=r1408-ffe426947a47";
-import { slotted, SLOTS } from "./spell-slots.js?v=r1408-ffe426947a47";
-import { canStep } from "./landscape.js?v=r1408-ffe426947a47";
-import { mapWidth } from "./tool-kit.js?v=r1408-ffe426947a47";
-import { unharmablePerson } from "./townsfolk.js?v=r1408-ffe426947a47";
+import { ELECTROSHOCK, ELECTROSHOCK_VIEW, MIRE_WALK, MIRE_WALK_VIEW, AUGER_LEAP, BEAST_PASSIVES } from "./beast-passives.js?v=r1414-dc7515617379";
+import { hasEcho, ECHOES } from "./echoes.js?v=r1414-dc7515617379";
+import { CLOUDFRONT, soaked, shockFoe } from "./cloudfront.js?v=r1414-dc7515617379";
+import { relicStatusDamage, relicStatusDuration, RELIC_STATUS_STRETCH_MAX } from "./relic-armor.js?v=r1414-dc7515617379"; // the Timemaster's Garb: the patches last longer and hit harder; their Shock too
+import { aerialChargesNow, aerialStepBlocked } from "./constellation.js?v=r1414-dc7515617379";
+import { slotted, SLOTS } from "./spell-slots.js?v=r1414-dc7515617379";
+import { canStep } from "./landscape.js?v=r1414-dc7515617379";
+import { mapWidth } from "./tool-kit.js?v=r1414-dc7515617379";
+import { unharmablePerson } from "./townsfolk.js?v=r1414-dc7515617379";
 
 // game.ts fills these at load (footprintOpen, footprintHazard, propBlocked, elevationAt): the Wayfarer's own footing rules.
 export const MIRE_GROUND = { open: null, hazard: null, prop: null, elev: null };
@@ -23,7 +24,7 @@ const SPELL = Object.freeze({ damage: ELECTROSHOCK.damage });
 const LAST_HIT = new WeakMap(); // foe -> the run clock of its last Electroshock blow (nothing kept for a foe that is gone)
 
 // ---------------------------------------------------------------- the runtime
-const freshPatch = () => ({ on: false, x: 0, y: 0, life: 0, pulse: 0, seed: 0 });
+const freshPatch = () => ({ on: false, x: 0, y: 0, life: 0, max: 0, pulse: 0, seed: 0 }); // max: the life it was laid with (the Garb's stretch)
 const freshWake = () => ({ on: false, x: 0, y: 0, a: 0, t: 0 });
 const freshBurst = () => ({ on: false, x: 0, y: 0, t: 0, dive: false, seed: 0 }); // presentation only: Mire Walk's dive puff and surfacing burst
 export function beastRun(game) {
@@ -54,13 +55,14 @@ export function electroDodge(game) {
   if (!passiveOn(game.save, "landCrab")) return false;
   const R = beastRun(game), E = ELECTROSHOCK, p = game.player;
   if (R.clock - R.lastTrail < E.dashGap) return false;
-  R.lastTrail = R.clock; R.trail.on = true; R.trail.n = 0; layPatch(R, centreX(p), centreY(p));
+  R.lastTrail = R.clock; R.trail.on = true; R.trail.n = 0; layPatch(R, centreX(p), centreY(p), relicStatusDuration(game.save));
   return true;
 }
-function layPatch(R, x, y) {
+// `stretch` (relic-armor.ts relicStatusDuration: the Timemaster's Garb, 1 without it): the patch lives its life x stretch, once, as it is laid.
+function layPatch(R, x, y, stretch = 1) {
   const T = R.trail, P = R.patches; let q = P[0];
   for (const c of P) { if (!c.on) { q = c; break; } if (c.life < q.life) q = c; } // a free one, or the oldest
-  q.on = true; q.x = x; q.y = y; q.life = ELECTROSHOCK.life; q.pulse = ELECTROSHOCK.pulse * .5; q.seed = R.seq = (R.seq + 1) % 1e9;
+  q.on = true; q.x = x; q.y = y; q.life = q.max = ELECTROSHOCK.life * stretch; q.pulse = ELECTROSHOCK.pulse * .5; q.seed = R.seq = (R.seq + 1) % 1e9;
   T.n++; T.lx = x; T.ly = y; if (T.n >= ELECTROSHOCK.perDash) T.on = false;
 }
 const foeOk = (game, e) => !!e && !e.dead && !e.untargetable && !e.hidden && !e.friendly && !e.isPlayer && Number(e.hp) > 0 && !unharmablePerson(e) && (typeof game.miteFoeOk !== "function" || game.miteFoeOk(e));
@@ -68,7 +70,7 @@ function tickPatches(game, R, dt, now) {
   const E = ELECTROSHOCK, p = game.player, T = R.trail;
   if (T.on) { // the trail follows the dash: a patch each `spacing` tiles, and one where it ends
     const x = centreX(p), y = centreY(p), d = Math.hypot(x - T.lx, y - T.ly), dashing = now < (p.dodgeUntil || 0);
-    if (d >= E.spacing || (!dashing && d >= E.spacing * .5)) layPatch(R, x, y);
+    if (d >= E.spacing || (!dashing && d >= E.spacing * .5)) layPatch(R, x, y, relicStatusDuration(game.save));
     if (!dashing) T.on = false;
   }
   let world = null;
@@ -82,8 +84,8 @@ function tickPatches(game, R, dt, now) {
       const last = LAST_HIT.get(e); if (last !== undefined && R.clock - last < E.hitGap) continue;
       LAST_HIT.set(e, R.clock); n++;
       const wet = soaked(e, now), amt = Math.max(1, game.spellPower(SPELL, "magic") * E.share * (wet ? CLOUDFRONT.soaked.damage : 1));
-      world ||= game.glyphWorld(now); world.damage(e, amt);
-      if (wet) shockFoe(e, now); // the Cloudfront's Shocked (and Electrified), as a bolt on a Soaked foe leaves it
+      world ||= game.glyphWorld(now); world.damage(e, amt * relicStatusDamage(game.save)); // the Timemaster's Garb: a damage over time
+      if (wet) shockFoe(e, now, relicStatusDuration(game.save)); // the Cloudfront's Shocked (and Electrified), as a bolt on a Soaked foe leaves it
     }
   }
 }
@@ -281,7 +283,7 @@ export function restoreBeastPassives(game, rec) {
   R.airJumped = rec.airJumped === true && (game.jumpUntil || 0) > (game.lastUpdateNow || 0);
   const list = Array.isArray(rec.patches) ? rec.patches : [];
   for (let i = 0; i < list.length && i < R.patches.length; i++) { const s = list[i], q = R.patches[i]; if (!s || typeof s !== "object") continue; const x = Number(s.x), y = Number(s.y); if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
-    q.on = true; q.x = x; q.y = y; q.life = num(s.life, 0, ELECTROSHOCK.life); q.pulse = num(s.pulse, 0, ELECTROSHOCK.pulse); if (!(q.life > 0)) q.on = false; }
+    q.on = true; q.x = x; q.y = y; q.life = num(s.life, 0, ELECTROSHOCK.life * RELIC_STATUS_STRETCH_MAX); q.max = Math.max(ELECTROSHOCK.life, q.life); q.pulse = num(s.pulse, 0, ELECTROSHOCK.pulse); if (!(q.life > 0)) q.on = false; }
   return true;
 }
 
@@ -325,7 +327,7 @@ export function drawBeastPassives(ctx, g, s, now, capture = false) {
   // Electroshock: the patches
   for (const q of R.patches) {
     if (!q.on) continue;
-    const age = E.life - q.life, popK = still ? 1 : Math.min(1, Math.max(0, age / V.pop)), fadeK = smooth(Math.min(1, Math.max(0, q.life / V.fade)));
+    const age = (q.max || E.life) - q.life, popK = still ? 1 : Math.min(1, Math.max(0, age / V.pop)), fadeK = smooth(Math.min(1, Math.max(0, q.life / V.fade)));
     const flash = still ? 0 : Math.max(1 - popK, Math.max(0, 1 - (E.pulse - q.pulse) / V.flash)), scale = (still ? 1 : easeOutBack(popK)) * (.82 + .18 * fadeK);
     const alpha = fadeK * (still ? 1 : Math.min(1, .25 + popK * 1.5)), x = q.x * s, y = q.y * s, r = E.radius * s * scale, ry = r * sq;
     if (!(alpha > .002) || !(r > .5)) continue;

@@ -34,8 +34,8 @@
 //   e.sunGlow (0 dim .. 1 blazing: the orb), e.sunAir (tiles above the ground), e.sunTail (0 .. 1: the lash's sweep), e.sunComet (0 .. 1:
 //   its comet form), e.sunHidden (true while it is in its dark), e.sunVoid / e.sunVoidMax (seconds of void-touched left / at the start),
 //   e.sunMove (0 .. 1: how fast it moves, the gait), e.sunHeading { x, y }, e.sunTwist (a hop's mid-air turn, -1 .. 1), e.sunFx (pools).
-import { hashSeed } from "./random.js?v=r1408-ffe426947a47";
-import { CRIPPLE, applyCripple, tickCripple, crippleStacks, normalizeCripple, clearCripple } from "./cripple.js?v=r1408-ffe426947a47";
+import { hashSeed } from "./random.js?v=r1414-dc7515617379";
+import { CRIPPLE, applyCripple, tickCripple, crippleStacks, normalizeCripple, clearCripple } from "./cripple.js?v=r1414-dc7515617379";
 
 const TAU = Math.PI * 2;
 export const SUN_KIND = "sunTitan";
@@ -536,11 +536,11 @@ export function ensureSunTitanState(save) {
   if (!save || typeof save !== "object") return { v: 1, darks: 0, preyDown: 0, flames: 0 };
   const o = save.sunTitan && typeof save.sunTitan === "object" && !Array.isArray(save.sunTitan) ? save.sunTitan : {};
   const next = { ...o, v: 1, darks: Math.floor(num(o.darks, 0, 1e9)), preyDown: Math.floor(num(o.preyDown, 0, 1e9)), flames: Math.floor(num(o.flames, 0, 1e9)) };
-  const c = o.cripple && typeof o.cripple === "object" && !Array.isArray(o.cripple) ? normalizeCripple({ ...o.cripple }) : null; if (c) next.cripple = c; else delete next.cripple;
+  const c = o.cripple && typeof o.cripple === "object" && !Array.isArray(o.cripple) ? normalizeCripple({ ...o.cripple }, 1, 1) /* the Wayfarer's own: never stretched */ : null; if (c) next.cripple = c; else delete next.cripple;
   save.sunTitan = next; return save.sunTitan;
 }
 export const sunVoidStacks = (save) => crippleStacks(save?.sunTitan);
-// A void-touched blow's stacks: `n` more (to cripple.js?v=r1408-ffe426947a47's cap), each SUN.void.perStack of her maximum health a tick. Returns the stacks.
+// A void-touched blow's stacks: `n` more (to cripple.js?v=r1414-dc7515617379's cap), each SUN.void.perStack of her maximum health a tick. Returns the stacks.
 export function doseSunVoid(save, n, maxHp) { const st = save?.sunTitan && typeof save.sunTitan === "object" ? save.sunTitan : ensureSunTitanState(save); return applyCripple(st, n, Math.max(0, (Number(maxHp) || 0) * SUN.void.perStack), "boss"); }
 // One frame of the void: the whole health it takes now (fractions carried by cripple.ts). It can kill.
 export function tickSunVoid(save, dt) { const st = save?.sunTitan; if (!st?.cripple) return 0; return tickCripple(st, dt, 1); }

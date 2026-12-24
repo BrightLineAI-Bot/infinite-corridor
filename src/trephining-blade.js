@@ -51,10 +51,11 @@
 // Runtime game.blade; saved for exact resume (savedBlade): Owed and its clocks, the Ward, Kindled Blood, the cooldowns, Frenzy,
 // Overflow, the counters and the puddles in their area. Crescents, veins, threads and bleeds end on a reload.
 // A new area ends what is in flight and the puddles; what is hers (Owed, the Ward, Kindled Blood, Overflow) stays. Death ends all.
-import { unharmablePerson } from './townsfolk.js?v=r1408-ffe426947a47';
-import { latticePassives } from './transit-lattice.js?v=r1408-ffe426947a47';
-import { TREPHINING_ITEM, INJECTOR_ITEM, isTrephiningBlade } from './items.js?v=r1408-ffe426947a47';
-import { ladderPerfect, windowOf, perfectMessage } from './charge-ring.js?v=r1408-ffe426947a47';
+import { unharmablePerson } from './townsfolk.js?v=r1414-dc7515617379';
+import { latticePassives } from './transit-lattice.js?v=r1414-dc7515617379';
+import { TREPHINING_ITEM, INJECTOR_ITEM, isTrephiningBlade } from './items.js?v=r1414-dc7515617379';
+import { ladderPerfect, windowOf, perfectMessage } from './charge-ring.js?v=r1414-dc7515617379';
+import { relicStatusDamage, relicStatusDuration, RELIC_STATUS_STRETCH_MAX } from './relic-armor.js?v=r1414-dc7515617379'; // the Timemaster's Garb: Searing Bleed, the Injector's puddles
 
 const f = Object.freeze;
 export const TREPHINING_BLADE = f({
@@ -312,7 +313,7 @@ export function searingBleed(game, e, amount) {
   const K = bladeState(game); if (!e || !(amount > 0)) return null;
   let b = null; for (const q of K.bleeds) if (q.on && q.foe === e) { b = q; break; }
   if (!b) { for (const q of K.bleeds) if (!q.on) { b = q; break; } if (!b) { b = K.bleeds[0]; for (const q of K.bleeds) if (q.left < b.left) b = q; } b.on = true; b.foe = e; b.tick = 0; b.amount = 0; }
-  b.left = B.kindled.bleed.seconds; b.amount = Math.max(b.amount, amount); return b;
+  b.left = B.kindled.bleed.seconds * relicStatusDuration(game.save); b.amount = Math.max(b.amount, amount); return b; // the Timemaster's Garb: the full time x its stretch, never compounding
 }
 export const bleedingFoe = (game, e) => { const K = game?.blade; if (!K || !e) return false; for (const q of K.bleeds) if (q.on && q.foe === e) return true; return false; };
 // Bleed on a foe standing in a puddle deals more (× 1 + bleedTaken). Game may read it for other bleeds.
@@ -400,7 +401,7 @@ export function injectorBurst(game, shot) {
   // The puddle: merged into a live one within `merge` (its life renewed), else a free slot, else the oldest.
   let p = null; for (const q of K.puddles) if (q.on && Math.hypot(q.x - x, q.y - y) <= S.puddle.merge) { p = q; break; }
   if (!p) { p = K.puddles[0]; for (const q of K.puddles) { if (!q.on) { p = q; break; } if (q.left < p.left) p = q; } p.age = 0; p.seed = (++K.seq * 1.618) % 6.283; }
-  p.on = true; p.x = x; p.y = y; p.left = S.puddle.life; p.r = S.puddle.radius; K.stats.puddles++;
+  p.on = true; p.x = x; p.y = y; p.left = S.puddle.life * relicStatusDuration(game.save); p.r = S.puddle.radius; K.stats.puddles++; // the Timemaster's Garb: its life x the stretch, set again on a merge
   // the burst's look (presentation): on a foe it splashes up its body and is larger, on a wall it splashes back off it, at the end
   // of its range it bursts on the ground (S.burst)
   const m = Math.hypot(Number(shot.dx) || 0, Number(shot.dy) || 0) || 1, ux = (Number(shot.dx) || 0) / m, uy = (Number(shot.dy) || 0) / m;
@@ -488,7 +489,7 @@ function tickBleeds(game, K, dt, now) {
   for (const b of K.bleeds) { if (!b.on) continue;
     if (!hittable(b.foe)) { b.on = false; b.foe = null; continue; }
     b.left -= dt; b.tick += dt;
-    let n = 0; while (b.tick >= L.tick && n < 4) { b.tick -= L.tick; n++; K.stats.bleedTicks++; blow(game, b.foe, b.amount * puddleBleedScale(game, b.foe), now, { proc: false, kind: 'bleed' }); if (!hittable(b.foe)) break; }
+    let n = 0; while (b.tick >= L.tick && n < 4) { b.tick -= L.tick; n++; K.stats.bleedTicks++; blow(game, b.foe, b.amount * puddleBleedScale(game, b.foe) * relicStatusDamage(game.save) /* the Timemaster's Garb */, now, { proc: false, kind: 'bleed' }); if (!hittable(b.foe)) break; }
     if (b.tick >= L.tick) b.tick = 0; // a long frame: the rest are dropped, never banked
     if (b.left <= 0 || !hittable(b.foe)) { b.on = false; b.foe = null; }
   }
@@ -526,6 +527,6 @@ export function restoreBlade(game, raw) {
   const o = raw.overflow || {}; K.overflow.ward = num(o.ward, 0, max * S.overflow.cap); K.overflow.hold = num(o.hold, 0, S.overflow.hold);
   K.crescents = Math.floor(num(raw.crescents, 0, B.crescent.split.every - 1)); K.slashes = Math.floor(num(raw.slashes, 0, B.awakened.every - 1));
   if (K.where === whereOf(game)) { let i = 0; for (const q of Array.isArray(raw.puddles) ? raw.puddles : []) { if (i >= K.puddles.length || !q || typeof q !== 'object') break; const x = Number(q.x), y = Number(q.y); if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
-    Object.assign(K.puddles[i++], { on: true, x, y, left: num(q.left, 0, S.puddle.life), age: num(q.age, 0, 1e6), r: num(q.r, .1, S.puddle.radius) }); } }
+    Object.assign(K.puddles[i++], { on: true, x, y, left: num(q.left, 0, S.puddle.life * RELIC_STATUS_STRETCH_MAX), age: num(q.age, 0, 1e6), r: num(q.r, .1, S.puddle.radius) }); } }
   return K;
 }

@@ -1,4 +1,4 @@
-import { CLOSE_VIEW_FEEL } from "./close-view-polish.js?v=r1408-ffe426947a47"; // the game-feel pass: the controller's deadzones and curves (its `pad` row)
+import { CLOSE_VIEW_FEEL } from "./close-view-polish.js?v=r1414-dc7515617379"; // the game-feel pass: the controller's deadzones and curves (its `pad` row)
 export function normalizeVector(x, y) {
   const m = Math.hypot(x, y);
   return m > 1 ? { x: x / m, y: y / m } : { x, y };
@@ -44,6 +44,7 @@ export const PAD_ACTIONS = Object.freeze([
   ["attack", "Attack"], ["dodge", "Dodge"], ["jump", "Jump"], ["interact", "Act"], ["potion", "Drink"], ["tool", "Tool"],
   ["utility", "Slot A"], ["spell", "Slot B"], ["spell2", "Slot C"], ["spell3", "Slot D"], ["preset", "Preset swap"],
   ["lock", "Lock-on (Close View)"], ["oculus", "Oculus"], ["menu", "Pack (hold: talk)"], ["map", "Map"], ["journal", "Quests"], ["pause", "Pause"],
+  ["aim", "Hold to aim (Close View)"], // traversal round 4: held, Rift Step's or Shadow Clone's aim mode; let go to go (spell-skills.ts PAD_AIM). No default button
 ].map((r) => Object.freeze(r)));
 const PAD_ACTION_IDS = Object.freeze(PAD_ACTIONS.map(([a]) => a));
 const presetOf = (byButton) => { const t = {}; for (const a of PAD_ACTION_IDS) t[a] = -1; for (const i in byButton) t[byButton[i]] = Number(i); return Object.freeze(t); };
@@ -53,7 +54,16 @@ export const DEFAULT_PAD_BINDINGS = presetOf(PAD_BUTTONS);
 // the stick, as a sprint-jump), R3 lock-on, D-pad up slot C, left slot D, down the Pack (the item belt), right the Oculus; Start
 // pauses, Back the Map.
 export const SOULS_PAD_BINDINGS = presetOf({ 0: "interact", 1: "dodge", 2: "potion", 3: "preset", 4: "utility", 5: "attack", 6: "spell", 7: "tool", 8: "map", 9: "pause", 10: "jump", 11: "lock", 12: "spell2", 13: "menu", 14: "spell3", 15: "oculus" });
-export const PAD_PRESETS = Object.freeze({ default: DEFAULT_PAD_BINDINGS, souls: SOULS_PAD_BINDINGS });
+// "Traversal" (traversal round 4, Tim, 2026-12-24: one preset is his traversal bar): a button layout chosen in Options and kept until
+// another is chosen (not a mode in play). The bumpers on slots A and B (where Rift Step, Aerial Step and the like sit), LT held to aim
+// (Close View; let go, or RT, to go), RT the Tool, the D-pad on slots C (up) and D (right), the preset swap (left) and Drink (down);
+// A Jump, B Dodge (held: the preset swap too), X Attack, Y Act; Back the Oculus, and held the Map (padMapOnHold: main.ts makes the
+// Oculus's button a hold-or-tap, input.ts holdOrTap, as Pack's hold talks); L3 the Pack, R3 lock-on, Start Pause. Quests has no
+// button, as in the default (the menus' Quests tab, from the Pack or the Map).
+export const TRAVERSAL_PAD_BINDINGS = presetOf({ 0: "jump", 1: "dodge", 2: "attack", 3: "interact", 4: "utility", 5: "spell", 6: "aim", 7: "tool", 8: "oculus", 9: "pause", 10: "menu", 11: "lock", 12: "spell2", 13: "potion", 14: "preset", 15: "spell3" });
+// A layout with no button for the Map but one for the Oculus (Traversal): holding the Oculus's button opens the Map (main.ts).
+export function padMapOnHold(bindings) { const t = normalizePadBindings(bindings); return t.map < 0 && t.oculus >= 0; }
+export const PAD_PRESETS = Object.freeze({ default: DEFAULT_PAD_BINDINGS, souls: SOULS_PAD_BINDINGS, traversal: TRAVERSAL_PAD_BINDINGS });
 const padIndex = (v) => Number.isInteger(v) && v >= -1 && v < PAD_COUNT ? v : null;
 // A stored table, made whole: each known action takes its stored button when that is a whole button number (or -1), else the
 // default's; unknown actions are dropped; a button claimed twice stays with the first action in PAD_ACTIONS order with Pause first
@@ -87,6 +97,50 @@ export function padActionTable(bindings, out = new Array(PAD_COUNT)) {
 // The stick settings (persistence.ts DEFAULT_SETTINGS): invert the camera's Y, swap the sticks, the camera's speed, and the
 // sticks' deadzone (CLOSE_VIEW_FEEL.pad.dead by default; the right stick keeps its own share of it).
 export const PAD_STICK_SETTINGS = Object.freeze({ lookSpeed: Object.freeze({ min: .4, max: 2.5, step: .05, default: 1 }), deadzone: Object.freeze({ min: .05, max: .4, step: .01, default: CLOSE_VIEW_FEEL.pad.dead }) });
+// Rumble (traversal round 4): short pulses through the controller's `vibrationActuator.playEffect("dual-rumble")`, where the browser
+// has it. One row a moment: `ms` long, `weak`/`strong` the two motors (0..1, times the strength setting), `gap` ms before the same
+// moment buzzes again. `order` is the priority when several fall in one frame (one pulse a frame) and each moment's bit in the mask
+// the game raises (game.ts rumbleCue -> game.padRumble, drained by main.ts). `land.minDrop`: a landing from this many levels or more.
+// Never while paused, with the page hidden, with Rumble off (Options -> Controls) or with no controller.
+export const PAD_RUMBLE = Object.freeze({
+  order: Object.freeze(["danger", "roll", "land", "catch", "mantle", "hold"]),
+  danger: Object.freeze({ ms: 140, weak: .2, strong: .7, gap: 1500 }), // the red landing (or lip) mark appearing (game.ts LAND_MARK)
+  roll: Object.freeze({ ms: 70, weak: .6, strong: .25, gap: 200 }), // a landing roll made in its window (FALL.roll)
+  land: Object.freeze({ ms: 90, weak: .35, strong: .55, gap: 150, minDrop: 2 }),
+  catch: Object.freeze({ ms: 110, weak: .3, strong: .6, gap: 300 }), // the drone catching a fall
+  mantle: Object.freeze({ ms: 60, weak: .45, strong: .15, gap: 150 }),
+  hold: Object.freeze({ ms: 50, weak: .5, strong: .1, gap: 150 }), // a wall hold taken
+  strength: Object.freeze({ min: .2, max: 1, step: .1, default: 1 }),
+});
+export const PAD_RUMBLE_BIT = Object.freeze(Object.fromEntries(PAD_RUMBLE.order.map((k, i) => [k, 1 << i])));
+// Keyboard keys -> actions (also the hint machinery's glyphs: "[J]" in a hint is the Attack key; glyphText below).
+export const KEY_ACTIONS = Object.freeze({
+  j: "attack", q: "tool", r: "tool",
+  // 2026-11-15: the slot keys follow the on-screen letters (spell-slots.ts SLOT_LABELS) as F, G and C followed A, B and C
+  // before: F presses slot A (the utility place), G slot B, C slot C, and B (the utility's old key) slot D.
+  f: "utility", g: "spell", " ": "dodge", k: "jump", e: "interact", h: "potion", p: "pause", escape: "pause", m: "map", i: "menu", l: "journal", t: "preset", c: "spell2", b: "spell3",
+  o: "oculus", // 2026-11-15: the Oculus button (it had no key of its own; B reached it while it was on the utility button)
+});
+const KEY_OF = (() => { const o = {}; for (const k in KEY_ACTIONS) if (!(KEY_ACTIONS[k] in o) && k.length === 1 && k !== " ") o[KEY_ACTIONS[k]] = k.toUpperCase(); return Object.freeze(o); })();
+const ACTION_LABEL = Object.freeze(Object.fromEntries(PAD_ACTIONS));
+const GLYPH_WORD = /^(hold|tap|press|double-tap)\s+/i;
+// Button glyphs (traversal round 4): the hints write a key in brackets ("Attack [J]", "tap that slot [F, G, C, B]", "[hold J]"), or
+// an action's id ("[aim]", "[tool]"). With `device` "pad" each such key or id is written as the controller button bound to it
+// ("[RB]", "[LB, RB, D-pad up, D-pad right]"; "—" for none); otherwise the keys stay and an id becomes its key, or its name when
+// it has no key. A bracket holding anything else is left as it is. Pure; returns `text` itself when it holds no bracket.
+export function glyphText(text, device, bindings) {
+  if (typeof text !== "string" || text.indexOf("[") < 0) return text;
+  const pad = device === "pad", t = pad ? normalizePadBindings(bindings) : null;
+  return text.replace(/\[([^\[\]]{1,48})\]/g, (all, body) => {
+    const w = GLYPH_WORD.exec(body), lead = w ? w[0] : "", parts = body.slice(lead.length).split(/\s*,\s*/), out = [];
+    for (const part of parts) {
+      const k = part.toLowerCase(), id = PAD_ACTION_IDS.includes(k) ? k : null, a = id || KEY_ACTIONS[k === "space" ? " " : k];
+      if (!a) return all;
+      out.push(pad ? padButtonName(t[a]) : id ? KEY_OF[a] || ACTION_LABEL[a] || a : part);
+    }
+    return `[${lead}${out.join(", ")}]`;
+  });
+}
 const PAD_KEY = Object.freeze(Array.from({ length: PAD_COUNT }, (_, i) => `pad:${i}`)); // a button's held "key" (never a keyboard key's name); made once, read every frame
 export function createInput(root, host = globalThis, options = {}) {
   const state = {
@@ -109,6 +163,7 @@ export function createInput(root, host = globalThis, options = {}) {
       utility: false, // release 874: the fixed utility button; 2026-11-15: save slot d, shown as slot A
       oculus: false, // 2026-11-15: the Oculus's own button under the compass
       lock: false, // the game-feel pass: a controller's right stick click (Close View's lock-on; main.ts)
+      aim: false, // traversal round 4: a controller's hold-to-aim button (spell-skills.ts PAD_AIM); no key or touch button
     },
     target = { x: 0, y: 0 },
     keys = new Set(),
@@ -117,6 +172,9 @@ export function createInput(root, host = globalThis, options = {}) {
     drags = {}, dragOut = { x: 0, y: 0 }, // RIFT_AIM_PLAY: a held button's pointer (aimDrag)
     canvas = root.querySelector("#game");
   let movementPointer = null;
+  // The input used last (traversal round 4: the hints show the controller's buttons after a controller was used): "touch", "keys"
+  // or "pad". Set by a key going down, a finger on the game or a button, and a controller's button or a stick pushed past its deadzone.
+  let lastDevice = "touch";
   const pointers = new Map();
   // Hold-or-tap buttons (Tim, 2026-12-12: hold Pack to talk to the spider; holdOrTap below). While a hold's `active()` says yes,
   // its button no longer latches on the press: a release under `ms` latches the button's own action (the tap, made on the
@@ -126,28 +184,8 @@ export function createInput(root, host = globalThis, options = {}) {
   const holdEnd = (H) => { H.id = null; H.key = null; H.el?.classList?.remove("holding"); };
   const holdFire = (H) => { H.fired = true; H.el?.classList?.remove("holding"); latch.add(H.hold); try { H.buzz?.(); } catch { /* no buzz */ } };
   const holdFor = (a) => { const H = a && holds[a]; return H && H.active() ? H : null; };
-  const actions = {
-    j: "attack",
-    q: "tool",
-    r: "tool",
-    // 2026-11-15: the slot keys follow the on-screen letters (spell-slots.ts SLOT_LABELS) as F, G and C followed A, B and C
-    // before: F presses slot A (the utility place), G slot B, C slot C, and B (the utility's old key) slot D.
-    f: "utility",
-    g: "spell",
-    " ": "dodge",
-    k: "jump",
-    e: "interact",
-    h: "potion",
-    p: "pause",
-    escape: "pause",
-    m: "map",
-    i: "menu",
-    l: "journal",
-    t: "preset",
-    c: "spell2",
-    b: "spell3",
-    o: "oculus", // 2026-11-15: the Oculus button (it had no key of its own; B reached it while it was on the utility button)
-  };
+  const actions = KEY_ACTIONS;
+
   function clearPointer() {
     movementPointer = null;
     pointers.clear();
@@ -168,6 +206,7 @@ export function createInput(root, host = globalThis, options = {}) {
     // A key typed into a text field (the spider's Talk box, a name) is the field's, never a game action or a step (2026-12-12:
     // typing "i" into the Talk panel opened the Pack over it, and Escape there resumed the game under it).
     if (typing(e.target)) return;
+    lastDevice = "keys";
     const k = e.key.toLowerCase();
     pressKey(k, actions[k], e.repeat);
     if ([" ", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k))
@@ -200,6 +239,7 @@ export function createInput(root, host = globalThis, options = {}) {
     target.y = v.y;
   }
   canvas.onpointerdown = (e) => {
+    lastDevice = "touch";
     pointers.set(e.pointerId, {
       x: e.clientX,
       y: e.clientY,
@@ -254,9 +294,12 @@ export function createInput(root, host = globalThis, options = {}) {
   // count from their press (an edge), held while down; the left stick walks (radial deadzone and curve, padStick), the right stick
   // is kept for the Close View camera (padLook). One record, reused; no allocation a frame.
   const pad = { n: 0, name: "", down: new Uint8Array(PAD_COUNT), skip: false, wait: 0, held: false, move: { x: 0, y: 0 }, look: { x: 0, y: 0 },
-    act: new Array(PAD_COUNT).fill(""), from: PAD_KEY /* never a table: the first read builds it */, capture: null, captureUntil: 0 };
+    act: new Array(PAD_COUNT).fill(""), from: PAD_KEY /* never a table: the first read builds it */, capture: null, captureUntil: 0,
+    paused: false, buzzAt: new Float64Array(PAD_RUMBLE.order.length).fill(-Infinity), effect: { startDelay: 0, duration: 0, weakMagnitude: 0, strongMagnitude: 0 } };
   // The player's buttons (options.padBindings, the settings object main.ts keeps): the button -> action table is rebuilt only when
   // the stored table is replaced (a change in Options), never a frame.
+  const glyph = { text: null, dev: "", table: null, out: "" }; // glyphs()' last answer
+  const quiet = () => {}; // a refused pulse (the promise playEffect returns) is nothing
   const padTable = () => { const t = options.padBindings; if (t !== pad.from) { pad.from = t; padActionTable(t, pad.act); } return pad.act; };
   const padLetGo = () => { for (let i = 0; i < PAD_COUNT; i++) if (pad.down[i]) { pad.down[i] = 0; releaseKey(PAD_KEY[i]); } pad.move.x = pad.move.y = pad.look.x = pad.look.y = 0; };
   const firstPad = () => { const list = host.navigator?.getGamepads?.(); if (!list) return null; for (let i = 0; i < list.length; i++) { const q = list[i]; if (q && q.connected !== false) return q; } return null; };
@@ -277,10 +320,11 @@ export function createInput(root, host = globalThis, options = {}) {
     const swap = options.padSwapSticks === true, m = swap ? 2 : 0, l = swap ? 0 : 2;
     const dz = Number(options.padDeadzone), dead = dz >= PAD_STICK_SETTINGS.deadzone.min && dz <= PAD_STICK_SETTINGS.deadzone.max ? dz : P.dead, lookDead = dead * P.lookDead / P.dead;
     padStick(Number(a[m]), Number(a[m + 1]), dead, P.outer, P.curve, pad.move); padStick(Number(a[l]), Number(a[l + 1]), lookDead, P.outer, P.lookCurve, pad.look);
+    if (pad.move.x || pad.move.y || pad.look.x || pad.look.y) lastDevice = "pad";
     const sp = Number(options.padLookSpeed), speed = sp >= PAD_STICK_SETTINGS.lookSpeed.min && sp <= PAD_STICK_SETTINGS.lookSpeed.max ? sp : 1;
     pad.look.x *= speed; pad.look.y *= options.padInvertY === true ? -speed : speed;
     for (let i = 0; i < PAD_COUNT; i++) { const on = padPressed(b[i]), k = PAD_KEY[i];
-      if (on && !pad.down[i]) { pad.down[i] = 1; if (skip) keys.add(k); else pressKey(k, act[i] || null); }
+      if (on && !pad.down[i]) { pad.down[i] = 1; lastDevice = "pad"; if (skip) keys.add(k); else pressKey(k, act[i] || null); }
       else if (!on && pad.down[i]) { pad.down[i] = 0; releaseKey(k); } }
   }
   host.addEventListener?.("gamepadconnected", (e) => { pad.n++; pad.name = String(e?.gamepad?.id || "Controller"); pad.skip = true; });
@@ -295,6 +339,7 @@ export function createInput(root, host = globalThis, options = {}) {
   let actionTap = null;
   const HOLD_ENDS = ["pointerup", "pointercancel"];
   const press = (b, e) => {
+    lastDevice = "touch";
     const H = holdFor(b.dataset.action);
     if (H) return pressHold(H, b, e);
     e.preventDefault();
@@ -374,6 +419,7 @@ export function createInput(root, host = globalThis, options = {}) {
     state,
     reset,
     update(dt = 1 / 60, paused = false) {
+      pad.paused = !!paused; // rumble() is silent while paused
       pollPad(dt, paused);
       if (movementPointer === null) {
         const v = normalizeVector(
@@ -421,6 +467,28 @@ export function createInput(root, host = globalThis, options = {}) {
     // The controller: whether one is connected and its name (Options -> Controls), and the right stick, shaped (the Close View camera).
     pad() { return { connected: pad.n > 0, name: pad.name }; },
     padLook() { return pad.look; },
+    // The input used last: "pad", "keys" or "touch" (the hints' button glyphs follow it).
+    lastDevice() { return lastDevice === "pad" && pad.n <= 0 ? "touch" : lastDevice; }, // a controller unplugged: not a pad any more
+    // A hint's text with the glyphs of the input used last (glyphText, the player's own buttons). The last answer is kept, so the
+    // message line asks every frame for nothing new.
+    glyphs(text) {
+      const dev = lastDevice === "pad" && pad.n <= 0 ? "touch" : lastDevice, t = options.padBindings;
+      if (text === glyph.text && dev === glyph.dev && t === glyph.table) return glyph.out;
+      glyph.text = text; glyph.dev = dev; glyph.table = t; glyph.out = glyphText(text, dev, t); return glyph.out;
+    },
+    // PAD_RUMBLE: one pulse for the strongest moment in `mask` (game.padRumble's bits) whose own gap has passed. Only with a
+    // controller that has a vibrationActuator (feature-detected), Rumble on (options.padRumble), not paused, the page shown.
+    // Returns the moment played, or "" for none. No allocation (one effect record, reused).
+    rumble(mask, now = performance.now()) {
+      if (!mask || pad.n <= 0 || options.padRumble === false || pad.paused || root.hidden === true || root.visibilityState === "hidden") return "";
+      const gp = firstPad(), v = gp && gp.vibrationActuator; if (!v || typeof v.playEffect !== "function") return "";
+      const R = PAD_RUMBLE, S = R.strength, raw = Number(options.padRumbleStrength), k = raw >= S.min && raw <= S.max ? raw : S.default;
+      for (let i = 0; i < R.order.length; i++) { if (!(mask & (1 << i)) || now - pad.buzzAt[i] < R[R.order[i]].gap) continue;
+        const row = R[R.order[i]], e = pad.effect; pad.buzzAt[i] = now; e.duration = row.ms; e.weakMagnitude = Math.min(1, row.weak * k); e.strongMagnitude = Math.min(1, row.strong * k);
+        try { const r = v.playEffect("dual-rumble", e); if (r && typeof r.catch === "function") r.catch(quiet); } catch { /* the pad refused */ }
+        return R.order[i]; }
+      return "";
+    },
     // Options -> Controller buttons: the next button pressed on the controller goes to `onButton(index)` and does nothing else
     // (onButton(-1) after `ms` with none, or on cancel). Returns the cancel. Read every frame while it waits; a new one ends the old.
     capturePad(onButton, ms = 5000) {

@@ -32,7 +32,7 @@
 //     "stalk" | "lungeWind" | "lunge" | "recover";
 //   e.queenArm ("L" | "R": the arm of the current swipe or slam), e.queenSwing (the swipe or slam count, for alternation),
 //   e.queenAir (tiles off the ground), e.queenHide (0 whole .. 1 gone: the Shatter Step), e.queenHeading { x, y }, e.queenFx (the pools).
-import { hashSeed } from "./random.js?v=r1408-ffe426947a47";
+import { hashSeed } from "./random.js?v=r1414-dc7515617379";
 
 const TAU = Math.PI * 2;
 export const QUEEN_KIND = "machineQueen";
@@ -449,9 +449,10 @@ export function drawCorrosionIcon(ctx, x, y, s, save, now = 0, quiet = false) {
 // `seconds` after the last hit; bosses and world beasts take `bigShare` of it. The marks live on the foe (e.queenEtch: { n, until } in
 // the game clock's ms): nothing is allocated per hit beyond the first on a foe; nothing is saved (a reload clears it, as the hit window).
 export const QUEEN_ECHO = { taken: .04, max: 3, seconds: 3, bigShare: .5 };
-export function queenEtch(e, now) {
+// `stretch` (relic-armor.ts relicStatusDuration: the Timemaster's Garb, 1 without it): the window x stretch, set again each hit (never compounding).
+export function queenEtch(e, now, stretch = 1) {
   if (!e || e.dead || !Number.isFinite(now)) return 0; const E = QUEEN_ECHO, m = e.queenEtch && typeof e.queenEtch === "object" ? e.queenEtch : (e.queenEtch = { n: 0, until: 0 });
-  m.n = m.until > now ? Math.min(E.max, m.n + 1) : 1; m.until = now + E.seconds * 1000; return m.n;
+  m.n = m.until > now ? Math.min(E.max, m.n + 1) : 1; m.until = now + E.seconds * 1000 * stretch; return m.n;
 }
 // Also the Crown's Unfired Queen (crown-finale.ts CROWN.unfired): `e.queenUnfired`, more than 1, multiplies every blow on her. Exactly as
 // before on every other creature (the field is set nowhere else).

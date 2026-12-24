@@ -7,25 +7,25 @@
 // the instance); game.ts keeps a one-line delegating method of the same name for each. This module never imports game.ts and
 // holds no state: the runtime stays on the Game under the same names (`orbit`, `crippleVortex`, `imbueUntil`, `essenceUntil`,
 // `aegisUntil`, `boxingUntil`, `_essencePaying`, `_essencePower`, ...).
-import { relicSpellScale, relicSpellDuration } from "./relic-armor.js?v=r1408-ffe426947a47"; // relic armour (2026-12-24): the Spellshaper's Vestments, spells only
-import { mireWalkDive, mireUnder, mirePress } from "./beast-passive-run.js?v=r1408-ffe426947a47"; // Mire Walk (Tim, 2026-12-12)
-import { ACTION_MOTION, stampCastVisual } from "./action-motion.js?v=r1408-ffe426947a47";
-import { AIM_MARK, AUTO_AIM, echoShotTimers, mapWidth, projectileDirection } from "./tool-kit.js?v=r1408-ffe426947a47";
-import { BRAWLER, BRAWLER_ECHO, ESSENCE_WALK, IMBUE, essenceCastScale, essenceExempt, essenceLockout, essenceSpellCost } from "./brawler-spells.js?v=r1408-ffe426947a47";
-import { CRIPPLE } from "./cripple.js?v=r1408-ffe426947a47";
-import { CRIPPLE_VORTEX, KNEECAPPER, inVortex, kneecapFlight, vortexBlow, vortexEvery, vortexFoeCut, vortexHeal } from "./cripple-spells.js?v=r1408-ffe426947a47";
-import { FIRE_BURST } from "./tool-forms.js?v=r1408-ffe426947a47";
-import { ORBIT, orbitCharge, orbitLaunch, orbitPerfect } from "./orbit-volley.js?v=r1408-ffe426947a47";
-import { POWER_AEGIS, RAPID_RELOAD, chargedRelease, echoingRecast, powerAegisOn, recastBurst, settleCastWind } from "./hit-cast-passives.js?v=r1408-ffe426947a47";
-import { SHADOW_CLONE, cloneOffset } from "./late-spells.js?v=r1408-ffe426947a47";
-import { SPELLS, skillRank, spellOpen } from "./items.js?v=r1408-ffe426947a47";
-import { awakenedSpellCast } from "./awakened-arts.js?v=r1408-ffe426947a47";
-import { echoEvent } from "./echoes.js?v=r1408-ffe426947a47";
-import { echoPlan } from "./glyphs.js?v=r1408-ffe426947a47";
-import { exploring } from "./journey-start.js?v=r1408-ffe426947a47";
-import { enemyBodyRadius, wayfarerDamage } from "./combat.js?v=r1408-ffe426947a47";
-import { pairingMods } from "./spell-slots.js?v=r1408-ffe426947a47";
-import { staggerClass } from "./monster-pack.js?v=r1408-ffe426947a47";
+import { relicSpellScale, relicSpellDuration } from "./relic-armor.js?v=r1414-dc7515617379"; // relic armour (2026-12-24): the Spellshaper's Vestments, spells only
+import { mireWalkDive, mireUnder, mirePress } from "./beast-passive-run.js?v=r1414-dc7515617379"; // Mire Walk (Tim, 2026-12-12)
+import { ACTION_MOTION, stampCastVisual } from "./action-motion.js?v=r1414-dc7515617379";
+import { AIM_MARK, AUTO_AIM, echoShotTimers, mapWidth, projectileDirection } from "./tool-kit.js?v=r1414-dc7515617379";
+import { BRAWLER, BRAWLER_ECHO, ESSENCE_WALK, IMBUE, essenceCastScale, essenceExempt, essenceLockout, essenceSpellCost } from "./brawler-spells.js?v=r1414-dc7515617379";
+import { CRIPPLE } from "./cripple.js?v=r1414-dc7515617379";
+import { CRIPPLE_VORTEX, KNEECAPPER, inVortex, kneecapFlight, vortexBlow, vortexEvery, vortexFoeCut, vortexHeal } from "./cripple-spells.js?v=r1414-dc7515617379";
+import { FIRE_BURST } from "./tool-forms.js?v=r1414-dc7515617379";
+import { ORBIT, orbitCharge, orbitLaunch, orbitPerfect } from "./orbit-volley.js?v=r1414-dc7515617379";
+import { POWER_AEGIS, RAPID_RELOAD, chargedRelease, echoingRecast, powerAegisOn, recastBurst, settleCastWind } from "./hit-cast-passives.js?v=r1414-dc7515617379";
+import { SHADOW_CLONE, cloneOffset } from "./late-spells.js?v=r1414-dc7515617379";
+import { SPELLS, skillRank, spellOpen } from "./items.js?v=r1414-dc7515617379";
+import { awakenedSpellCast } from "./awakened-arts.js?v=r1414-dc7515617379";
+import { echoEvent } from "./echoes.js?v=r1414-dc7515617379";
+import { echoPlan } from "./glyphs.js?v=r1414-dc7515617379";
+import { exploring } from "./journey-start.js?v=r1414-dc7515617379";
+import { enemyBodyRadius, wayfarerDamage } from "./combat.js?v=r1414-dc7515617379";
+import { pairingMods } from "./spell-slots.js?v=r1414-dc7515617379";
+import { staggerClass } from "./monster-pack.js?v=r1414-dc7515617379";
 
 // The cast gesture each spell and Aperture skill plays (action-motion.ts stampCastVisual; game.ts re-exports it).
 export const CAST_GESTURES=Object.freeze({
@@ -97,6 +97,7 @@ export function castSpellEffect(game, spellId = null) {
     life: spell.lifetime * relicSpellDuration(game.save), // relic-armor.ts: the Timemaster's Garb
     radius: spell.radius * glyphs.mods.radius,
     pulse: spell.pulse,
+    dot: spell.lifetime > spell.pulse * 2, // a lingering field (it pulses three times or more; a bolt like Cinder Dart's two is not): the Garb's damage-over-time share (game.ts updateEffects' damage)
     untilPulse: 0,
     damage: Math.max(1, Math.round(game.spellPower(spell) * glyphs.mods.damage * (1 + pairingMods(game.save).spellDamage) * (1 + game.armorBonus().spellDamage) * relicSpellScale(game.save))), // release 335: armor Ignite scales the whole spell
     pulseIndex: 0,

@@ -38,13 +38,14 @@
 // frame. Runtime game.pyromancer; the swathes and the cooldown are saved for exact resume (savedPyromancer, in the area they
 // were laid), clones and a cascade in flight are not (a reload ends them, as a plunge in progress). A pause stops it all (update
 // time). A new area clears it. Reduced motion and safe mode hold the flames still; the low quality tier drops the flame tongues.
-import { unharmablePerson } from "./townsfolk.js?v=r1408-ffe426947a47";
-import { hasEcho } from "./echoes.js?v=r1408-ffe426947a47";
-import { weaponKey } from "./items.js?v=r1408-ffe426947a47";
-import { latticePassives } from "./transit-lattice.js?v=r1408-ffe426947a47";
-import { AWAKENED_ARTS } from "./weapon-arts.js?v=r1408-ffe426947a47";
-import { PLUNGE_AFTERIMAGE_VIEW } from "./brawler-spells.js?v=r1408-ffe426947a47";
-import { flameClonePose, drawFlameClone, drawFlameCloneCard } from "./flame-clone-view.js?v=r1408-ffe426947a47"; // the clones' look (2026-12-12)
+import { unharmablePerson } from "./townsfolk.js?v=r1414-dc7515617379";
+import { hasEcho } from "./echoes.js?v=r1414-dc7515617379";
+import { weaponKey } from "./items.js?v=r1414-dc7515617379";
+import { latticePassives } from "./transit-lattice.js?v=r1414-dc7515617379";
+import { AWAKENED_ARTS } from "./weapon-arts.js?v=r1414-dc7515617379";
+import { PLUNGE_AFTERIMAGE_VIEW } from "./brawler-spells.js?v=r1414-dc7515617379";
+import { relicStatusDamage, relicStatusDuration, RELIC_STATUS_STRETCH_MAX } from "./relic-armor.js?v=r1414-dc7515617379"; // the Timemaster's Garb: the burning swathes
+import { flameClonePose, drawFlameClone, drawFlameCloneCard } from "./flame-clone-view.js?v=r1414-dc7515617379"; // the clones' look (2026-12-12)
 
 const f = Object.freeze;
 export const PYROMANCER = f({
@@ -53,7 +54,7 @@ export const PYROMANCER = f({
   // Leap, which makes every jump-attack slam slam twice. Keyed here so it can be changed in one place.
   slamPassive: f({ kind: "echo", id: "spinoRex", name: "Spinosaur's Echo" }),
   swathe: f({ pool: 12, life: 2.5, along: .8, width: .45, arc: 180, points: 5, tick: .5, share: .15, gutter: .45 }),
-  burn: f({ share: .25, seconds: 3 }), // glyphs.js?v=r1408-ffe426947a47's own Burn rule: a quarter of the blow each second
+  burn: f({ share: .25, seconds: 3 }), // glyphs.js?v=r1414-dc7515617379's own Burn rule: a quarter of the blow each second
   eruption: f({ near: 1.5, radius: 3.5, consumeRadius: 1.25, share: 2.6, perSwathe: .25, maxShare: 3.6, stun: .4, crack: true }),
   // What consumes fire (Tim, 2026-12-12, undecided): "slam", only the Wayfarer's own erupting slam (the fire within
   // `eruption.consumeRadius` of its landing); "every", each clone hit that branches consumes the fire round its foe as well.
@@ -155,7 +156,7 @@ export function pyroSwing(game, now, g, reach, arcDeg) {
   const K = pyroState(game); let s = K.swathes[0];
   for (const q of K.swathes) { if (!q.on) { s = q; break; } if (q.age > s.age) s = q; } // the oldest gives way
   const half = Math.min(S.arc, Math.max(10, Number(arcDeg) || S.arc)) * Math.PI / 360, r = Math.max(.6, (Number(reach) || 1.75) * S.along);
-  s.on = true; s.gut = 0; s.x = g.x; s.y = g.y; s.ang = Math.atan2(Number(g.dy) || 0, Number(g.dx) || 1); s.half = half; s.r = r; s.w = S.width; s.left = S.life; s.age = 0;
+  s.on = true; s.gut = 0; s.x = g.x; s.y = g.y; s.ang = Math.atan2(Number(g.dy) || 0, Number(g.dx) || 1); s.half = half; s.r = r; s.w = S.width; s.left = S.life * relicStatusDuration(game.save) /* the Timemaster's Garb: once, as it is laid */; s.age = 0;
   s.power = Math.max(0, Number(game.artPower?.(now)) || 0); s.lit = 0;
   for (let i = 0; i < S.points; i++) if (typeof game.artOpen !== "function" || game.artOpen(pointX(s, i), pointY(s, i))) s.lit |= 1 << i;
   if (!s.lit) { s.on = false; return null; } // all of it over walls
@@ -250,7 +251,7 @@ export function tickPyromancer(game, dt, now) {
       for (const e of game.enemies) {
         if (!hittable(e)) continue; let power = 0; const ex = fx(e), ey = fy(e), pad = extra(e);
         for (const s of K.swathes) if (s.power > power && inSwathe(s, ex, ey, pad)) power = s.power;
-        if (power > 0) { const dealt = game.artBlow(e, power * S.share, now, 0, ex, ey, 0); ignite(game, e, dealt, now); }
+        if (power > 0) { const dealt = game.artBlow(e, power * S.share * relicStatusDamage(game.save) /* the Garb: a ground field's damage over time */, now, 0, ex, ey, 0); ignite(game, e, dealt, now); }
       }
     }
   } else K.tick = S.tick;
@@ -294,7 +295,7 @@ export function restorePyromancer(game, rec) {
     const q = list[i], s = K.swathes[i]; if (!q || typeof q !== "object") continue;
     const x = Number(q.x), y = Number(q.y); if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
     s.on = true; s.gut = 0; s.x = x; s.y = y; s.ang = num(q.ang, -Math.PI * 2, Math.PI * 2, 0); s.half = num(q.half, 0, Math.PI, Math.PI / 2); s.r = num(q.r, .3, 6, 1.4); s.w = num(q.w, .05, 2, S.width);
-    s.left = num(q.left, 0, S.life); s.power = num(q.power, 0, 1e9); s.lit = (Number(q.lit) | 0) & ((1 << S.points) - 1); s.age = num(q.age, 0, 1e6);
+    s.left = num(q.left, 0, S.life * RELIC_STATUS_STRETCH_MAX); s.power = num(q.power, 0, 1e9); s.lit = (Number(q.lit) | 0) & ((1 << S.points) - 1); s.age = num(q.age, 0, 1e6);
     if (!(s.left > 0) || !s.lit) s.on = false;
   }
   return true;
