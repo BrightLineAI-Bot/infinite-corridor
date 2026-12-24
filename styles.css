@@ -1540,6 +1540,7 @@ details.not-carried[open] > summary { margin-bottom: .4rem; }
 /* Compare chips: only what differs; the rest behind "+N more". */
 .item-comparison .compare-more { padding: .12rem .55rem; border: 1px dashed #655f52; border-radius: 3px; background: transparent; color: #c9bfa8; font-size: .72rem; width: auto; flex: none; }
 .item-comparison .compare-same { color: #aaa28f; }
+.item-comparison .item-power { flex-basis: 100%; padding: 0; border: 0; font-size: .92rem; font-weight: 700; color: #f0e2bf; } /* (2026-12-24) a piece's power first on its card */
 .hunter-chat-meta[hidden] { display: none; }
 details.not-carried > summary::before { content: "▸"; margin-right: .5rem; color: #b58c50; }
 details.not-carried[open] > summary::before { content: "▾"; }
