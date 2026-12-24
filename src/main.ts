@@ -2441,7 +2441,7 @@ function updateHud(now) { closePan.sync(); // Close View's crescent and lock but
 
     const cooling = state.remaining > 0,
       fraction = cooling ? Math.min(1, state.remaining / state.duration) : 0,
-      label = action === "tool" && state.rounds /* tool-forms.ts ROUNDS: the round count stays up through the short shot cooldown */
+      label = action === "jump" && state.pips && !mountJump ? state.pips /* game.ts AIR: the air budget's pips on the Jump button (in place of the airtime's seconds) */ : action === "tool" && state.rounds /* tool-forms.ts ROUNDS: the round count stays up through the short shot cooldown */
       ? state.rounds
       : state.label != null
       ? state.label // ascetic-headdress.ts: the Viscera gauge on Attack (its fill, WAVE, or the ground's seconds)
@@ -2465,7 +2465,8 @@ function updateHud(now) { closePan.sync(); // Close View's crescent and lock but
     hudSet(button,"class:unavailable",state.available === false);
     hudSet(button,"data-cooldown",label);
     if (action === "tool") hudSet(button,"class:empowered",state.empowered === true && !!state.rounds); /* gold count while empowered rounds are held */
-    hudSet(button,"aria-label",action === "jump" && mountJump ? `Jump: Triceratops ${mountJump.jump} ${label}` : `${action} ${label}`);
+    hudSet(button,"class:air",action === "jump" && !!state.pips && !mountJump); // AIR: the pips' own look (styles.css)
+    hudSet(button,"aria-label",action === "jump" && mountJump ? `Jump: Triceratops ${mountJump.jump} ${label}` : action === "jump" && state.pips ? `Jump: ${state.air} of ${state.airMax} air moves left` : `${action} ${label}`);
   }
   // Tim, 2026-11-18: riding a Triceratops, Jump reads as its landing (Stomp; the Silly Goose's Drill), and back to Jump on getting down.
   { const ab = hudEl('[data-action="interact"]'), h = game.mountHoldProgress?.() || 0; if (ab) { hudSet(ab, "class:holding", h > 0); hudSet(ab, "--hold", `${Math.round(h * 100)}%`); } } // hold Act: the call fills the button (MOUNT_RIDE.callHold)

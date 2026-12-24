@@ -55,11 +55,11 @@ test('3. a jump off high plain ground: Jump mid-jump opens no glider; off a grea
   }
 });
 
-test('3. Rift Step out over a 6+ drop with the glider owned is an ordinary (lethal) fall, not a freefall glide', () => {
-  const g = wayfarer({ rift: true, glider: true }); cliff(g, 6); /* MOVE_FEEL (traversal feel, round 1): falls are fatal from 6 levels (was 4) */ g.player.lastMoveVector = { x: 1, y: 0 }; g.lastUpdateNow = 5000;
-  assert.equal(riftStep(g, 5000), true); assert.equal(g.glide, null, 'no glide'); assert.ok(g.fall && g.fall.z === 6, 'a fall from six levels');
+test('3. Rift Step out over a 5+ drop with the glider owned is an ordinary (lethal) fall, not a freefall glide', () => {
+  const g = wayfarer({ rift: true, glider: true }); cliff(g, 5); /* round 2: falls are fatal from 5 levels (round 1 had made it 6) */ g.player.lastMoveVector = { x: 1, y: 0 }; g.lastUpdateNow = 5000;
+  assert.equal(riftStep(g, 5000), true); assert.equal(g.glide, null, 'no glide'); assert.ok(g.fall && g.fall.z === 5, 'a fall from five levels');
   const d = drive(g, 60, 5000), d0 = deaths(g); for (let i = 0; i < 200 && deaths(g) === d0 && g.player.hp > 0; i++) d.step(0); assert.ok(deaths(g) > d0 || g.player.hp <= 0, 'fatal, as the table says');
-  assert.equal(fallDamage(6, M), Infinity);
+  assert.equal(fallDamage(5, M), Infinity);
 });
 
 test('3. Jump while falling with no drone says nothing can catch you, and the fall goes on', () => {

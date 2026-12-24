@@ -211,16 +211,24 @@ export function mirePress(game, id, now = game.lastUpdateNow || 0) {
 const aerialSlotted = (save) => { for (const q of SLOTS) { const c = slotted(save, q); if (c?.kind === "skill" && c.id === "aerial-step") return true; } return false; };
 // Jump pressed in the air (game.ts, before "Already airborne."): with the passive set, Aerial Step slotted (not its secondary form),
 // one charge held and no second jump yet this airtime, she jumps again. True when she did.
+// Owned and ready to answer a Jump in the air: the passive set and Aerial Step slotted in its own form (game.ts AIR reads it too).
+export const augerOwned = (save) => passiveOn(save, "ironCroc") && !!save?.magicSkills && aerialSlotted(save) && !aerialStepBlocked(save);
+// game.ts CHAIN says which verbs it follows (not out of a hold, a glide, the drone's lift, the robot's booster, a fall, held air or a
+// mantle); it spends one of the air budget (game.ts AIR) as well as the charge.
+export const AUGER_SAY = Object.freeze({ leap: "Auger Leap.", noAir: "No air left." /* game.ts AIR.noAir */, noCharge: (s) => `Aerial Step recovers in ${Math.max(1, Math.ceil(Number(s) || 0))}s.` });
 export function augerLeap(game, now) {
   const save = game.save, R = beastRun(game), st = save.magicSkills;
-  if (!passiveOn(save, "ironCroc") || R.airJumped || !st || !aerialSlotted(save) || aerialStepBlocked(save)) return false;
-  if (game.wallCling || game.plunge || game.glide || game.droneLift || game.mechBoosting || game.mountRide?.() || game.mechUp?.() || game.droneUp?.() || game.fall || game.cursed?.("jump", now)) return false;
-  const charges = aerialChargesNow(save); if (charges < 1) { game.message = "Auger Leap: no Aerial Step charge left."; return false; }
+  if (!augerOwned(save) || R.airJumped) return false;
+  if (game.plunge || game.mountRide?.() || game.mechUp?.() || game.droneUp?.() || game.cursed?.("jump", now)) return false;
+  if (game.chainAllows ? !game.chainAllows("auger", now) : (game.wallCling || game.glide || game.droneLift || game.mechBoosting || game.fall)) return false;
+  if (game.airLeft && game.airLeft() < 1) { game.message = AUGER_SAY.noAir; return false; }
+  const charges = aerialChargesNow(save); if (charges < 1) { game.message = AUGER_SAY.noCharge(st.cooldowns?.["aerial-step"]); return false; }
   st.aerialCharges = charges - 1; st.cooldowns ||= {}; if (!((st.cooldowns["aerial-step"] || 0) > 0)) st.cooldowns["aerial-step"] = game.skillCooldown("aerial-step"); // a charge already coming back keeps its clock, as a cast's
   const lift0 = game.jumpLiftNow ? game.jumpLiftNow(now) : 0, dur = game.jumpDur || 520;
+  game.chainInto?.("auger", now); game.airAuger = (game.airAuger || 0) + 1; // CHAIN and AIR (game.ts)
   game.airJump = { start: now, lift0 }; game.jumpStart = now; game.jumpUntil = now + dur; R.airJumped = true;
   sparkBurst(game, now);
-  game.message = "Auger Leap.";
+  game.message = AUGER_SAY.leap;
   return true;
 }
 // A jump from the ground (game.ts): a new airtime, so a second jump is open again.

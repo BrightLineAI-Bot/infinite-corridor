@@ -117,9 +117,9 @@ test('every landscape tile renders, raised tiles draw a cliff face', () => {
   assert.ok(calls.filter((c) => c[0] === 'fillRect').length > 200);
 });
 
-test('falls: one level is safe, two to five hurt more and more, six or more are fatal (MOVE_FEEL\'s softer falls; was fatal from four)', () => {
+test('falls: one level is safe, two to four hurt more and more, five or more are fatal (round 2; round 1 had six, before it four)', () => {
   assert.equal(fallDamage(1, 60), 0); assert.equal(fallDamage(2, 60), 6); assert.equal(fallDamage(3, 60), 15);
-  assert.equal(fallDamage(4, 60), 27); assert.equal(fallDamage(5, 60), 42); assert.equal(fallDamage(6, 60), Infinity);
+  assert.equal(fallDamage(4, 60), 27); assert.equal(fallDamage(5, 60), Infinity); assert.equal(fallDamage(6, 60), Infinity);
   const f = createLabFixture({ lab: 'landscape', scenario: 'mountains', seed: 'LANDLAB' }), g = f.game, m = g.map, at = (x, y) => m.tiles[y * 32 + x];
   g.enemies.forEach((e) => { e.dead = true; });
   const ledge = (drop) => m.tiles.find((t) => !t.blocked && !t.slope && t.kind !== 'skyBridge' && t.x < 29 && (t.elev || 0) >= drop && [1, 2].every((k) => !at(t.x + k, t.y).blocked && !at(t.x + k, t.y).slope && at(t.x + k, t.y).kind !== 'lava' && (t.elev || 0) - (at(t.x + k, t.y).elev || 0) === drop));
@@ -128,9 +128,10 @@ test('falls: one level is safe, two to five hurt more and more, six or more are 
     return { lost: hp0 - low, dead: (g.save.worldFlags.deaths || 0) > deaths0 }; }; // death respawns within the same frame, so count deaths
   const two = ledge(2);
   if (two) { const r = walkOff(two); assert.ok(r.lost > 0 && !r.dead, `two levels hurt (${r.lost})`); }
-  const four = ledge(4) || ledge(5);
-  if (four) { const r = walkOff(four); assert.equal(r.dead, false, 'four or five levels hurt badly, no longer fatal'); assert.ok(r.lost >= fallDamage(4, g.save.maxHp) - 1, `hurt badly (${r.lost})`); }
-  assert.ok(two || four, 'the fixture has a cliff to fall from');
+  const four = ledge(4), five = ledge(5);
+  if (four) { const r = walkOff(four); assert.equal(r.dead, false, 'four levels hurt badly, not fatal'); assert.ok(r.lost >= fallDamage(4, g.save.maxHp) - 1, `hurt badly (${r.lost})`); }
+  if (five) assert.equal(walkOff(five).dead, true, 'five levels are fatal (round 2)');
+  assert.ok(two || four || five, 'the fixture has a cliff to fall from');
 });
 
 test('volcanoes have a fatal lava crater and erupt lava bombs near the player; sky bridges span high passes', () => {

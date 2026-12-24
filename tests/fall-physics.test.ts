@@ -81,12 +81,12 @@ test('terminal speed: a long fall never falls faster than FALL.terminal, and a l
   assert.ok(Math.abs(r.air - fallAirtime(14)) <= 1.5 / 60, `${r.air.toFixed(3)} s in the air for 14 levels (model ${fallAirtime(14).toFixed(3)})`); assert.ok(r.dead, 'fatal');
 });
 
-test('damage parity: every drop costs what the fallDamage table charges (MOVE_FEEL\'s softer table: 1 free, 2 = 10%, 3 = 25%, 4 = 45%, 5 = 70%, 6+ fatal)', () => {
+test('damage parity: every drop costs what the fallDamage table charges (round 2: 1 free, 2 = 10%, 3 = 25%, 4 = 45%, 5+ fatal)', () => {
   const table: string[] = [];
   for (const h of [1, 2, 3, 4, 5, 6, 8]) { const g = wayfarer(); cliff(g, h); const r = walkOff(g), old = fallDamage(h, M);
     table.push(`${h}: ${r.dead ? 'dead' : r.lost} (old ${old === Infinity ? 'dead' : old})`);
     if (old === Infinity) assert.ok(r.dead, `${h} levels: lethal`); else { assert.equal(r.lost, old, `${h} levels`); assert.equal(r.dead, false); } }
-  assert.deepEqual(table, ['1: 0 (old 0)', `2: ${fallDamage(2, M)} (old ${fallDamage(2, M)})`, `3: ${fallDamage(3, M)} (old ${fallDamage(3, M)})`, `4: ${fallDamage(4, M)} (old ${fallDamage(4, M)})`, `5: ${fallDamage(5, M)} (old ${fallDamage(5, M)})`, '6: dead (old dead)', '8: dead (old dead)']);
+  assert.deepEqual(table, ['1: 0 (old 0)', `2: ${fallDamage(2, M)} (old ${fallDamage(2, M)})`, `3: ${fallDamage(3, M)} (old ${fallDamage(3, M)})`, `4: ${fallDamage(4, M)} (old ${fallDamage(4, M)})`, '5: dead (old dead)', '6: dead (old dead)', '8: dead (old dead)']);
   // a fall onto lower ground part way (stepping off 4, coming down on a 2-level shelf) is the drop to where it lands
   const g = wayfarer(); cliff(g, 4); for (let y = ROW - 1; y <= ROW + 1; y++) for (let x = 5; x <= 7; x++) open(g, x, y, 2);
   const r = walkOff(g, 60, 33); assert.ok(r.first >= 0); assert.equal(r.lost, fallDamage(2, M)); assert.equal(r.dead, false);
@@ -243,8 +243,8 @@ test('a plunge off a ledge falls on to the ground below and slams there, with th
   // a fall alone (walked off, no jump) has no jump to plunge from
   const k2 = armed(); cliff(k2, 3); const d2 = presser(k2); for (let j = 0; j < 120 && !k2.fall; j++) d2.step([], 1); d2.step(['attack']); assert.equal(k2.plunge ?? null, null, 'no plunge from a fall');
   // from a lethal height the plunge is still death
-  const k3 = armed(); cliff(k3, 6); /* MOVE_FEEL: fatal from six levels (was five here, four in the table) */ const d3 = presser(k3); plungeOff(k3, d3); d3.step(['attack']); assert.ok(k3.plunge);
-  for (let j = 0; j < 120 && k3.fall; j++) d3.step(); assert.ok(k3.player.hp <= 0 || deaths(k3) > 0 || k3._fatalFall, 'six levels: death');
+  const k3 = armed(); cliff(k3, 5); /* round 2: fatal from five again (round 1 had made this six) */ const d3 = presser(k3); plungeOff(k3, d3); d3.step(['attack']); assert.ok(k3.plunge);
+  for (let j = 0; j < 120 && k3.fall; j++) d3.step(); assert.ok(k3.player.hp <= 0 || deaths(k3) > 0 || k3._fatalFall, 'five levels: death');
 });
 
 test('the Shadow Boxing dive off a ledge holds its launch height (skyAir), falls from it where the dive ends, and bursts on landing', () => {
