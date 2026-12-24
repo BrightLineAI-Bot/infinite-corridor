@@ -48,6 +48,7 @@ import { homePass, registerFindObject } from "./relic-hunter.ts"; // re-homing's
 import { unharmablePerson } from "./townsfolk.ts"; // no non-hostile person can be harmed
 import { perfectLo, perfectHi } from "./glyphs.ts";
 import { soakFoe, electrified, cloudWorn } from "./cloudfront.ts"; // Soaked is the Cloudfront's status, reused; Storm Hands reads its Electrified
+import { relicStatusDuration } from "./relic-armor.ts"; // the Timemaster's Garb: Soaked runs longer
 import { pulseGate, refillPulse } from "./sky-hammer.ts"; // vortex ticks pass glyphs and on-hit Echoes only through the pulse gate
 import { hashSeed } from "./random.ts";
 import { FIND_PLACE, reachableFindTile, settleFindSpot } from "./landscape.ts"; // where a find may stand (reachable ground)
@@ -457,7 +458,7 @@ function tickVortex(game, dt, now, held, drag) {
   }
   V.tick += dt;
   while (V.tick >= Z.tick) { V.tick -= Z.tick; let landed = 0;
-    for (const e of game.enemies || []) { if (!hittable(e) || !within(e, V.x, V.y, R)) continue; const n = blow(game, e, V.power * Z.tickShare, now, 0, V.x, V.y, TICK); if (n > 0) { landed++; soakFoe(e, now, Z.soak); let held2 = false; for (let i = 0; i < V.n; i++) if (V.grab[i] === e.id) held2 = true; if (held2) game.pullBuild?.(e, n, now); } }
+    for (const e of game.enemies || []) { if (!hittable(e) || !within(e, V.x, V.y, R)) continue; const n = blow(game, e, V.power * Z.tickShare, now, 0, V.x, V.y, TICK); if (n > 0) { landed++; soakFoe(e, now, Z.soak, relicStatusDuration(game.save)); let held2 = false; for (let i = 0; i < V.n; i++) if (V.grab[i] === e.id) held2 = true; if (held2) game.pullBuild?.(e, n, now); } }
     if (landed) slipHit(game, now, true); }
   if (V.age >= Z.churnMax) clapVortex(game, now, true);
 }
@@ -505,7 +506,7 @@ export function tickGourd(game, dt, now, input = null) {
   for (const q of K.queue) { if (!q.on) continue; q.left -= dt; if (q.left <= 0) { q.on = false; fireQueued(game, q, now); } }
   for (const r of K.ripples) if (r.on) tickRipple(game, r, dt, now);
   for (const r of K.extras) if (r.on) tickRipple(game, r, dt, now);
-  for (const q of K.pools) { if (!q.on) continue; q.left -= dt; if (q.left <= 0) { q.on = false; continue; } for (const e of game.enemies || []) if (hittable(e) && within(e, q.x, q.y, G.crash.pool.radius)) soakFoe(e, now, G.crash.pool.soak); }
+  for (const q of K.pools) { if (!q.on) continue; q.left -= dt; if (q.left <= 0) { q.on = false; continue; } for (const e of game.enemies || []) if (hittable(e) && within(e, q.x, q.y, G.crash.pool.radius)) soakFoe(e, now, G.crash.pool.soak, relicStatusDuration(game.save)); }
   tickSlip(game, dt, now);
 }
 

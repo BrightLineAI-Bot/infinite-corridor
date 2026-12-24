@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   createInput, PAD_BUTTONS, PAD_ACTIONS, PAD_COUNT, PAD_BUTTON_NAMES, DEFAULT_PAD_BINDINGS, SOULS_PAD_BINDINGS, PAD_PRESETS,
-  normalizePadBindings, bindPadButton, clearPadBinding, padActionTable, padButtonName, PAD_STICK_SETTINGS,
+  normalizePadBindings, bindPadButton, clearPadBinding, padActionTable, padButtonName, PAD_STICK_SETTINGS, padMapOnHold,
 } from '../src/input.ts';
 import { normalizeSettings, DEFAULT_SETTINGS } from '../src/persistence.ts';
 import { freshSave, migrateSave } from '../src/types.ts';
@@ -116,12 +116,15 @@ test('normalising bad stored tables', () => {
 });
 
 test('presets: Default, Souls; both whole, one button an action', () => {
-  assert.deepEqual(Object.keys(PAD_PRESETS), ['default', 'souls']);
+  assert.deepEqual(Object.keys(PAD_PRESETS), ['default', 'souls', 'traversal']); // traversal round 4 added Traversal (tests/move-pad.test.ts)
   for (const [name, t] of Object.entries(PAD_PRESETS)) { assert.deepEqual(normalizePadBindings(t), { ...t }, `${name} is already normal`); assert.ok(unique(t)); assert.ok(t.pause >= 0); }
   const S = SOULS_PAD_BINDINGS, b = (n: string) => PAD_BUTTON_NAMES.indexOf(n);
   assert.equal(S.attack, b('RB')); assert.equal(S.tool, b('RT')); assert.equal(S.dodge, b('B')); assert.equal(S.interact, b('A')); assert.equal(S.potion, b('X')); assert.equal(S.preset, b('Y'));
   assert.equal(S.utility, b('LB')); assert.equal(S.spell, b('LT')); assert.equal(S.lock, b('R3')); assert.equal(S.jump, b('L3')); assert.equal(S.pause, b('Start')); assert.equal(S.map, b('Back'));
-  for (const a of ids) if (a !== 'journal') assert.ok(S[a] >= 0, `Souls reaches ${a}`);
+  for (const a of ids) if (a !== 'journal' && a !== 'aim') assert.ok(S[a] >= 0, `Souls reaches ${a}`); // aim (traversal round 4) has no button in the unchanged Souls layout
+  // Traversal (round 4): every action but Quests (none in the default either) has a button, except the Map, which is the Oculus button's hold (padMapOnHold)
+  const T = PAD_PRESETS.traversal; for (const a of ids) if (a !== 'journal' && a !== 'map') assert.ok(T[a] >= 0, `Traversal reaches ${a}`);
+  assert.equal(T.map, -1); assert.ok(T.oculus >= 0 && padMapOnHold(T), 'Traversal: the Map on the Oculus button\'s hold'); assert.ok(!padMapOnHold(DEFAULT_PAD_BINDINGS) && !padMapOnHold(SOULS_PAD_BINDINGS), 'never in Default or Souls');
   const { input, tap } = connected({ padBindings: SOULS_PAD_BINDINGS }); tap(0); assert.equal(input.consume('interact'), true, 'Souls: A acts'); tap(10); assert.equal(input.consume('jump'), true, 'Souls: L3 jumps');
 });
 

@@ -43,7 +43,9 @@ export const COSMETIC_TYPES = Object.freeze([
 // The body (cosmetics step 4, Tim 2026-11-28): one more worn slot, `armour`, for skins of the Wayfarer's whole body, worn over
 // whatever armour is equipped (the armour item does not change the look, so it is the body's appearance alone). Not a weapon or
 // tool type: nothing is equipped for it and nothing is tried on; the Wardrobe shows it as its own Armour row.
-export const COSMETIC_BODY_TYPES = Object.freeze([Object.freeze({ id: 'armour', name: 'Armour', slot: 'body', item: null })]);
+// The head (Tim 2026-12-24, suit-looks.ts): one more body slot, `head`, for a look that replaces the Wayfarer's head (the crystal mask),
+// worn with any armour skin and in the robot and the power suit (suit-looks.ts decides where it shows). Its own Wardrobe row.
+export const COSMETIC_BODY_TYPES = Object.freeze([Object.freeze({ id: 'armour', name: 'Armour', slot: 'body', item: null }), Object.freeze({ id: 'head', name: 'Head', slot: 'body', item: null })]);
 const TYPE_BY_ID = Object.freeze(Object.fromEntries([...COSMETIC_TYPES, ...COSMETIC_BODY_TYPES].map((t) => [t.id, t])));
 export const cosmeticType = (id) => (Object.hasOwn(TYPE_BY_ID, id) ? TYPE_BY_ID[id] : null);
 
@@ -113,6 +115,13 @@ export const COSMETICS = Object.freeze([
     close: Object.freeze({ kit: 'crystal', shade: 1 }),
     std: Object.freeze({ armour: Object.freeze({ arm: '#8fc7e6', armLit: '#c9ecfb', hand: '#e6f7ff', shoulder: '#d6f1fc', prism: '#f1ddf6', edge: '#5d8fb0' }) }) }),
   ...WRAITH_ARMOUR,
+  // The crystal mask (Tim 2026-12-24: "your head will just be replaced with a crystal... a mask structure... a skin that we can
+  // unlock... for the wardrobe"): the head's slot, `veryRare` as the armour skins are, so a very rare Wardrobe cache (and a hunted
+  // one, region-leads.ts RELIC_LEADS.skins) may hold it; the Psychic Crystal may also drop it (suit-looks.ts CRYSTAL_MASK_DROP).
+  // `close.head`: the head overlay (crystal-mask-model.ts); `std.head`: the Standard View crystal (suit-looks-view.ts).
+  Object.freeze({ id: 'crystal-mask:head', name: 'Crystal mask', set: 'crystalline', type: 'head', rarity: 'veryRare',
+    close: Object.freeze({ head: 'crystalMask' }),
+    std: Object.freeze({ head: Object.freeze({ pale: '#cdeaf8', deep: '#5f93c4', edge: '#2e4f73', shard: '#e6d9f7', eye: '#f4fbff' }) }) }),
 ]);
 // ---- the story's skins: given by a story's end, never by a cache (not in COSMETICS: the caches' pools, "N of M found" and the
 // cache tables leave them out); owned and worn like any other skin. `from`: what gives it. The Wardrobe lists one only once owned.
@@ -194,7 +203,10 @@ export function ensureCosmetics(save, create = false) {
     if (r.x !== undefined && !(Number.isFinite(r.x) && Number.isFinite(r.y))) { delete out.x; delete out.y; }
     caches[site] = out;
   }
-  save.wayfarer.cosmetics = { ...c, owned, worn, caches };
+  const out = { ...c, owned, worn, caches };
+  if (c.skinTone !== undefined && !SKIN_TONE_BY_ID.has(c.skinTone)) delete out.skinTone; // an unknown tone (or Natural's '') is dropped: Natural
+  if (c.maskRolls !== undefined) { const n = Math.floor(Number(c.maskRolls)); if (Number.isFinite(n) && n > 0) out.maskRolls = Math.min(1e6, n); else delete out.maskRolls; } // suit-looks.ts: Psychic Crystal defeats rolled for the crystal mask
+  save.wayfarer.cosmetics = out;
   return save;
 }
 const record = (save) => { const c = save?.wayfarer?.cosmetics; if (!plain(c) || !Array.isArray(c.owned) || !plain(c.worn) || !plain(c.caches)) ensureCosmetics(save, true); return save.wayfarer.cosmetics; };
@@ -233,12 +245,47 @@ export function bodyLook(save) {
   if (!look) { const c = cosmetic(skin); look = Object.freeze({ skin, kit: typeof c.close?.kit === 'string' ? c.close.kit : '', shade: Number(c.close?.shade) || 0, std: c.std?.armour || null }); BODY_LOOKS.set(skin, look); }
   return look;
 }
+// ---------------------------------------------------------------- the skin tone (Tim, 2026-12-24)
+// "A character skin tone selector... from white to ash grey to chocolate to charcoal to jet black... blue, pink and red... a pale
+// green... so that when you're in the Ascetic's Headdress you can have the skin tone you want. Nothing else about the character will
+// change." A choice in the Wardrobe from the start (never found or unlocked). It tints her visible skin only, which is the Headdress's
+// gaunt body and her bare head under a head piece (in her own suit the skin is covered); hair, eyes, cloth, armour and masks keep theirs.
+// `close`: the tone's mid colour for the hero shader (close-view-hero-gl.ts toneSkin keeps the skin's own light and shade over it);
+// `std`: the Standard View skin colour, its lit, shaded, rib and sole colours made from it (skinToneStd). Save:
+// save.wayfarer.cosmetics.skinTone (absent: Natural), additive at schema 14, normalised above.
+export const SKIN_TONES = Object.freeze([
+  ['white', 'White', '#ece6df'], ['pale', 'Pale', '#e3c4a8'], ['ash', 'Ash grey', '#a9a6a1'], ['tan', 'Tan', '#c49268'], ['umber', 'Umber', '#9a6844'],
+  ['chocolate', 'Chocolate', '#7a4b2e'], ['charcoal', 'Charcoal', '#4c4846'], ['jet', 'Jet black', '#262321'],
+  ['blue', 'Pale blue', '#a9c4e0'], ['pink', 'Pale pink', '#e8b4c0'], ['red', 'Deep red', '#9a2f2a'], ['green', 'Pale green', '#b2d4a8'],
+].map(([id, name, hex]) => Object.freeze({ id, name, hex, close: Object.freeze([1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)) })));
+const SKIN_TONE_BY_ID = new Map(SKIN_TONES.map((t) => [t.id, t]));
+export const skinTone = (save) => SKIN_TONE_BY_ID.get(save?.wayfarer?.cosmetics?.skinTone) || null; // null: Natural
+export function setSkinTone(save, id) {
+  if (id && !SKIN_TONE_BY_ID.has(id)) return { ok: false, message: 'That skin tone is not offered.' };
+  if (!id) { if (plain(save?.wayfarer?.cosmetics)) delete save.wayfarer.cosmetics.skinTone; return { ok: true, message: 'Skin tone: Natural.' }; }
+  record(save).skinTone = id; return { ok: true, message: `Skin tone: ${SKIN_TONE_BY_ID.get(id).name}.` };
+}
+// The Close View shader's tone: [r, g, b, on] (one frozen array a tone; NO_TONE for Natural), so the per-frame read allocates nothing.
+export const NO_TONE = Object.freeze([0, 0, 0, 0]);
+const TONE_VEC = new Map(SKIN_TONES.map((t) => [t.id, Object.freeze([...t.close, 1])]));
+export const skinToneVec = (save) => TONE_VEC.get(skinTone(save)?.id) || NO_TONE;
+// The Standard View skin colours a tone makes, over a body look's own (ascetic-headdress.ts ASCETIC_BODY.std.ascetic): its skin, a
+// lit tint toward white, a shade, the ribs' groove and the soles; every other colour of the look kept. One frozen look a tone and look.
+const hex2 = (v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
+const mixHex = (hex, to, k, mul = 1) => { const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) * mul); return `#${c.map((v, i) => hex2(v + ((to?.[i] ?? v) - v) * k)).join('')}`; };
+const STD_TONED = new Map();
+export function skinToneStd(look, tone) {
+  if (!tone || !look) return look; const key = `${tone.id}`; let byLook = STD_TONED.get(look); if (!byLook) STD_TONED.set(look, byLook = new Map());
+  let out = byLook.get(key); if (out) return out;
+  out = Object.freeze({ ...look, skin: tone.hex, skinLit: mixHex(tone.hex, [255, 255, 255], .28), skinDark: mixHex(tone.hex, null, 0, .7), rib: mixHex(tone.hex, null, 0, .6), foot: mixHex(tone.hex, null, 0, .62) });
+  byLook.set(key, out); return out;
+}
 export function cosmeticsFound(save) { let n = 0; for (const s of COSMETICS) if (ownsSkin(save, s.id)) n++; return { found: n, total: COSMETICS.length }; }
 // The Proving Ground's hook (scratch saves only): every skin owned, and `set` (a COSMETIC_SETS id, optional) worn on every type it has.
 export function grantAllCosmetics(save, set = '') {
   for (const s of COSMETICS) grantSkin(save, s.id);
   for (const s of COSMETIC_GIFTS) grantSkin(save, s.id); // the story's skins too (the lab's Wardrobe shows them)
-  if (set) for (const s of COSMETICS) if (s.set === set) wearSkin(save, s.type, s.id);
+  if (set) for (const s of COSMETICS) if (s.set === set && s.type !== 'head') wearSkin(save, s.type, s.id); // the crystal mask is owned, not worn: a set's look leaves the head alone
   return save;
 }
 

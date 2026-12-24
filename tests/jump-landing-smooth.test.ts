@@ -15,7 +15,7 @@ import { render, standardStep, STANDARD_STEP } from '../src/renderer.ts';
 import { createLabFixture } from '../src/proving-ground-labs.ts';
 import { liftAt, LIFT_PER_LEVEL } from '../src/landscape.ts';
 import { OUTDOOR, outdoorRelief, outdoorSurfaceZ } from '../src/close-view-outdoor.ts';
-import { CLOSE_VIEW, CLOSE_VIEW_HOOKS, CLOSE_VIEW_LEAP, closeViewCamera, closeViewHeroFeetZ, closeViewPan, closeViewShowing, resetCloseViewCamera, setCloseViewCanvasFactory } from '../src/close-view.ts';
+import { MOVE_CAMERA, CLOSE_VIEW, CLOSE_VIEW_HOOKS, CLOSE_VIEW_LEAP, closeViewCamera, closeViewHeroFeetZ, closeViewPan, closeViewShowing, resetCloseViewCamera, setCloseViewCanvasFactory } from '../src/close-view.ts';
 import { ordinaryFallPresentation, ordinaryLandingPresentation } from '../src/close-view-player-presentation.ts';
 import { resetCloseViewGL } from '../src/close-view-gl.ts';
 import { DRONE, setMechMode } from '../src/vehicle-gates.ts';
@@ -115,7 +115,7 @@ test('Close View: a long fall shows the falling pose, the feet follow the fall, 
   g.player.x = 6.2; g.player.y = 2.6; g.player.hp = g.save.maxHp; resetCloseViewCamera(); for (let i = 0; i < 90; i++) s.frame(0);
   let posed = 0, fell = 0, most = 0, camMost = 0, prev = closeViewHeroFeetZ(), cam = closeViewCamera().anchorZ, landed = -1;
   for (let i = 0; i < 120; i++) { s.frame(i < 40 ? 1 : 0); const f = closeViewHeroFeetZ(), c = closeViewCamera().anchorZ;
-    if (g.fall) { fell++; if (ordinaryFallPresentation(g, s.now(), f)) posed++; assert.ok(c - f <= V.maxLag + 1e-6, 'the camera keeps the falling Wayfarer framed'); }
+    if (g.fall) { fell++; if (ordinaryFallPresentation(g, s.now(), f)) posed++; assert.ok(c - f <= Math.min(MOVE_CAMERA.vertical.maxLag, 2.5) + 1e-6, 'the camera keeps the falling Wayfarer framed (release 1409: a fall may trail further than `V.maxLag` so it never snaps, but stays close)'); }
     else if (fell && landed < 0) landed = i;
     most = Math.max(most, Math.abs(f - prev)); camMost = Math.max(camMost, Math.abs(c - cam)); prev = f; cam = c; }
   assert.ok(fell > 20, `a fall with airtime (${fell} frames)`); assert.ok(posed >= fell * .6, `the falling pose (${posed} of ${fell})`);

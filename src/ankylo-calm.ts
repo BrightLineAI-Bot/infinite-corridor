@@ -21,6 +21,7 @@
 // for only `bossShare` of the time and never turn on others. Over each confused foe's head turn little stone eyes (the tell).
 import { hashSeed } from "./random.ts";
 import { LETHAL_KINDS } from "./landscape.ts";
+import { relicStatusDuration } from "./relic-armor.ts"; // the Timemaster's Garb: the confusion runs longer
 
 export const ANKYLO_STATUE = {
   version: 1,
@@ -112,7 +113,7 @@ export function ankyloPulse(save, enemies, x, y, E) {
   NEAR.sort((a, b) => (Math.sqrt((a.x - x) ** 2 + (a.y - y) ** 2) - Math.sqrt((b.x - x) ** 2 + (b.y - y) ** 2)) || String(a.id).localeCompare(String(b.id)));
   const k = Math.min(NEAR.length, E.maxFoes);
   for (let i = 0; i < k; i++) { const e = NEAR[i], big = bigFoe(e);
-    e.ankyloDaze = Math.max(Number(e.ankyloDaze) || 0, E.seconds * (big ? E.bossShare : 1));
+    e.ankyloDaze = Math.max(Number(e.ankyloDaze) || 0, E.seconds * (big ? E.bossShare : 1) * relicStatusDuration(save)); // the Timemaster's Garb (relic-armor.ts): its full time x the stretch, never compounding
     e.ankyloInfight = !big && (hashSeed(`${save.seed}:ankylo-eyes:${n}:${e.id}`) % 100) < E.infight;
     e.ankyloStrike = Math.min(Number(e.ankyloStrike) || 0, E.every * .5);
     e.aggro = false; } // its attack under way ends on its next frame (monster-pack.ts: a calmed foe), as a creature far below's does

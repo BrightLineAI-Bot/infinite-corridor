@@ -50,7 +50,7 @@ const joint = (s: any, n: number) => [s.global[n * 16 + 12], s.global[n * 16 + 1
 
 test('the table: the Wraith armour, very rare, in the Wraithsteel set, worn in the armour slot in place of the Crystalline', () => {
   const c = cosmetic(WRAITH)!; assert.ok(c); assert.equal(c.type, 'armour'); assert.equal(c.rarity, 'veryRare'); assert.equal(c.set, 'wraithsteel'); assert.equal(c.name, 'Wraith armour');
-  assert.ok(COSMETIC_SETS.wraithsteel); assert.deepEqual(COSMETICS.filter((q) => q.rarity === 'veryRare').map((q) => q.id), [CRYSTAL, WRAITH], 'the veryRare pool: the two armour skins');
+  assert.ok(COSMETIC_SETS.wraithsteel); assert.deepEqual(COSMETICS.filter((q) => q.rarity === 'veryRare').map((q) => q.id), [CRYSTAL, WRAITH, 'crystal-mask:head'], 'the veryRare pool: the two armour skins and the crystal mask (2026-12-24)');
   assert.equal(c.close.kit, 'wraith'); assert.equal(HERO_BODY_KITS.wraith, CLOSE_VIEW_WRAITH_KIT); assert.ok(HERO_HOODED_KITS.has('wraith') && !HERO_HOODED_KITS.has('crystal'));
   assert.equal(c.close.shade, 2); assert.ok(c.std.armour.robe, 'the Standard View robe');
   const s = journey(); grantSkin(s, CRYSTAL); grantSkin(s, WRAITH); assert.equal(wearSkin(s, 'armour', CRYSTAL).ok, true);
@@ -68,10 +68,10 @@ test('save: additive at schema 14, kept when owned, dropped when not owned, stab
   const fresh = freshSave(); assert.equal(fresh.wayfarer?.cosmetics, undefined, 'absent on a fresh journey');
 });
 
-test('the veryRare caches open to either armour skin, then the other', () => {
-  const s = journey('VR'), first = cacheSkin(s, 'dungeon:VR:g4:9:3:keep', 'veryRare')!; assert.ok([CRYSTAL, WRAITH].includes(first.id));
-  const r = openWardrobeCache(s, { kind: 'wardrobeCache', site: 'dungeon:VR:g4:9:3:keep', rarity: 'veryRare' }); assert.equal(r.skin.id, first.id); assert.match(r.message, /armour, a look for the Wayfarer/);
-  assert.equal(cacheSkin(s, 'next', 'veryRare')!.id, first.id === WRAITH ? CRYSTAL : WRAITH, 'the other one next');
+test('the veryRare caches open to either armour skin (or the crystal mask, 2026-12-24), then another', () => {
+  const VR = [CRYSTAL, WRAITH, 'crystal-mask:head'], s = journey('VR'), first = cacheSkin(s, 'dungeon:VR:g4:9:3:keep', 'veryRare')!; assert.ok(VR.includes(first.id));
+  const r = openWardrobeCache(s, { kind: 'wardrobeCache', site: 'dungeon:VR:g4:9:3:keep', rarity: 'veryRare' }); assert.equal(r.skin.id, first.id); assert.match(r.message, /a look for the Wayfarer/);
+  const next = cacheSkin(s, 'next', 'veryRare')!.id; assert.ok(VR.includes(next) && next !== first.id, 'another one next');
   let wraith = 0; for (let i = 0; i < 40; i++) if (cacheSkin(journey(`S${i}`), 'site', 'veryRare')!.id === WRAITH) wraith++; assert.ok(wraith > 5 && wraith < 35, `both are found (${wraith} of 40)`);
 });
 
@@ -301,7 +301,7 @@ test('Standard View draws the hooded robe for both bodies (no braid), the hands 
 
 test('the Wardrobe: the Armour row lists both armour skins; wearing the Wraith armour shows it at once', () => {
   const s = journey(); s.equipment.primary = { id: 'salvage-blade', name: 'Salvage Blade', slot: 'primary', power: 1 };
-  assert.deepEqual(wardrobeArmourRows(s).map((r) => [r.type, r.worn, r.skins.map((k) => k.name)]), [['armour', '', ['?', '?']]]);
+  assert.deepEqual(wardrobeArmourRows(s).map((r) => [r.type, r.worn, r.skins.map((k) => k.name)]), [['armour', '', ['?', '?']], ['head', '', ['?']]]); // and the Head row (the crystal mask, 2026-12-24)
   grantSkin(s, WRAITH); assert.deepEqual(wardrobeArmourRows(s)[0].skins.map((k) => [k.id, k.name, k.owned]), [[CRYSTAL, '?', false], [WRAITH, 'Wraith armour', true]]);
   const st = createWardrobePose(male); assert.ok(poseWardrobe(st, s, { nowMs: 500, reducedMotion: true })); assert.equal(st.frame.kitSet, 'standard');
   assert.equal(wardrobeWear(s, 'armour', WRAITH).ok, true); assert.equal(wardrobeArmourRows(s)[0].worn, WRAITH);

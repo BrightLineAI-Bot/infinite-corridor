@@ -536,7 +536,7 @@ export function ensureSunTitanState(save) {
   if (!save || typeof save !== "object") return { v: 1, darks: 0, preyDown: 0, flames: 0 };
   const o = save.sunTitan && typeof save.sunTitan === "object" && !Array.isArray(save.sunTitan) ? save.sunTitan : {};
   const next = { ...o, v: 1, darks: Math.floor(num(o.darks, 0, 1e9)), preyDown: Math.floor(num(o.preyDown, 0, 1e9)), flames: Math.floor(num(o.flames, 0, 1e9)) };
-  const c = o.cripple && typeof o.cripple === "object" && !Array.isArray(o.cripple) ? normalizeCripple({ ...o.cripple }) : null; if (c) next.cripple = c; else delete next.cripple;
+  const c = o.cripple && typeof o.cripple === "object" && !Array.isArray(o.cripple) ? normalizeCripple({ ...o.cripple }, 1, 1) /* the Wayfarer's own: never stretched */ : null; if (c) next.cripple = c; else delete next.cripple;
   save.sunTitan = next; return save.sunTitan;
 }
 export const sunVoidStacks = (save) => crippleStacks(save?.sunTitan);

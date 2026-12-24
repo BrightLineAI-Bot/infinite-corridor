@@ -73,7 +73,7 @@ test("the page: the Now hunting card first, one Hunt a row, the hunted row highl
   assert.match(j, /renderHuntNow\(out,leads\);\s*renderRelicPicker\(out\);/, "the card above the rows");
   assert.match(j, /RELIC_HUNT\.hunting/); assert.match(j, /RELIC_HUNT\.hunt\b/); assert.doesNotMatch(j, /"Hunt this"/, "one label: Hunt");
   assert.match(j, /rowEl\.classList\?\.add\("is-hunting"\)/); assert.match(css, /\.relic-picks \.is-hunting/);
-  assert.match(j, /uiButton\(H\.talk,\(\)=>openSpiderTalk\?\.\(\)\)/, "Talk to the spider"); assert.match(m, /settingRow, openHuntBoard, openSpiderTalk \}\)/, "bound to the game's own Talk (hold Pack)");
+  assert.match(j, /uiButton\(H\.talk,\(\)=>openSpiderTalk\?\.\(\)\)/, "Talk to the spider"); assert.match(m, /settingRow, openHuntBoard, openSpiderTalk[,}]/, "bound to the game's own Talk (hold Pack)");
   assert.match(m, /function openSpiderTalk\(\)\{[^}]*openTalk\(game,REGION_BANNER\.kinds\)/, "the long-running chat, as hold Pack opens it");
   assert.equal(RELIC_HUNT.talk, "Talk to the spider"); assert.match(RELIC_HUNT.talkNote, /offline/);
 });
