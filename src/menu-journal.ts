@@ -65,12 +65,12 @@ import { tabRowHints, menuTabs, rememberMenuTab, markSection, fillSectionHead, S
 let uiButton, ctl, save, game, journal, settings, $, pausePanel, atlas, mapView, rememberGuidance, chooseGuidance,
   objectiveList, questPointed, questPoint, questTrackedOther, persist, pauseForOverlay, live, noteError, playGlimpse,
   playTheatre, handOverJourney, drawMap, showMapDetail, openMap, startScene, fitAtlas, openEchoes,
-  settingRow, openHuntBoard, openSpiderTalk;
+  settingRow, openHuntBoard, openSpiderTalk, glyphs = (t) => t;
 export function bindMenuJournal(h) {
   ({uiButton, ctl, save, game, journal, settings, $, pausePanel, atlas, mapView, rememberGuidance, chooseGuidance,
   objectiveList, questPointed, questPoint, questTrackedOther, persist, pauseForOverlay, live, noteError, playGlimpse,
   playTheatre, handOverJourney, drawMap, showMapDetail, openMap, startScene, fitAtlas, openEchoes,
-  settingRow, openHuntBoard, openSpiderTalk} = h);
+  settingRow, openHuntBoard, openSpiderTalk} = h); if (typeof h.glyphs === "function") glyphs = h.glyphs; // traversal round 4: the How-tos' keys as the controller's buttons after a controller (input.ts glyphText)
 }
 
 // Active quests (Journal tab, release 155): every hunt, errand and story lead in progress, with where it is and a
@@ -411,8 +411,8 @@ function renderHowTo(out,id){
   out.append(Object.assign(uiButton("← What the Corridor Taught You",()=>openJournal("taught")),{className:"menu-back"}));
   const page=howToPage(save,id),h=document.createElement("h3");
   if(!page){h.textContent="How to";const p=document.createElement("p");p.className="options-note";p.textContent="Nothing known of this yet.";out.append(h,p);return}
-  h.textContent=`How to: ${page.name}`;out.append(h);const g=document.createElement("p");g.className="options-note";g.textContent=page.group+(page.hint?` · ${page.hint}`:"");out.append(g);
-  for(const[label,text]of page.sections){const sec=document.createElement("article"),sh=document.createElement("h4"),p=document.createElement("p");sec.className="item arcana-card howto-section";sh.textContent=label;p.textContent=text;sec.append(sh,p);out.append(sec)}
+  h.textContent=`How to: ${page.name}`;out.append(h);const g=document.createElement("p");g.className="options-note";g.textContent=glyphs(page.group+(page.hint?` · ${page.hint}`:""));out.append(g);
+  for(const[label,text]of page.sections){const sec=document.createElement("article"),sh=document.createElement("h4"),p=document.createElement("p");sec.className="item arcana-card howto-section";sh.textContent=label;p.textContent=glyphs(text);sec.append(sh,p);out.append(sec)}
   // Phase 5 (4A.4): Try it, for an owned ability the Training Yard can show, while Proving Ground access is on.
   const offer=provingGroundAccess(settings)?yardOffer(save,id):null;
   if(offer){const box=document.createElement("div"),note=document.createElement("p"),status=document.createElement("p");box.className="howto-try";note.className="options-note";note.textContent=`${TRAINING_YARD.practice}. ${TRAINING_YARD.name}: ${yardSetup(offer.id).text}`;status.className="options-note";status.setAttribute("role","status");

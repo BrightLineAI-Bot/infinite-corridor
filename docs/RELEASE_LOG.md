@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1410 (this merge, #1089); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1411 (this merge, #1090); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1411 | Claude | claude/move-pad / #1090 | Traversal feel, round 4: a controller for traversal | Merged (#1090); preview follows. |
 | 1410 | Claude | claude/aim-steady / #1089 | A swing's auto aim keeps to one foe | Merged (#1089); preview follows. |
 | 1409 | Claude | claude/move-camera / #1088 | Traversal feel, round 3: Close View camera and aim, the landing and danger mark, looking up | Merged (#1088); preview follows. |
 | 1408 | Claude | claude/gear-power / #1087 | A piece's power first on its Gear card | Merged (#1087); preview follows. |
