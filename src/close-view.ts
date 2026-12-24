@@ -221,7 +221,7 @@ export const CLOSE_VIEW_DEEP = frozen({
 // pass): `grid` quads a side, `lift` over the deck, a corner more than `step` from the creature's own height takes that height (over
 // open air), only within `reach` tiles of her; the tell's opacity and its pulse (base, swing, period ms; held with reduced motion);
 // the shadow's half length and opacity.
-export const CLOSE_VIEW_DECK_TELL = Object.freeze({ grid: 4, lift: .035, step: 1.2, reach: 16, alpha: .9, pulse: Object.freeze([.8, .2, 110]), shadow: .36, shadowAlpha: .34 });
+export const CLOSE_VIEW_DECK_TELL = Object.freeze({ grid: 4, lift: .035, step: 1.2, reach: 16, alpha: .72, pulse: Object.freeze([.8, .2, 110]), shadow: .36, shadowAlpha: .34 });
 export const CLOSE_VIEW = Object.freeze({
   version: 5, // 5 (2026-11-06, release 794): atmosphere: a theme per building kind (CLOSE_VIEW.themes), procedural stone, placed light, fog and haze, a camera that never looks through a wall; 4 (2026-11-06, release 793): the GPU scene (CLOSE_VIEW.gl; close-view-gl.ts): a floor that holds still, a ceiling, detailed walls, pits with depth, lava, smooth motion; 3 (2026-11-06, release 790): the walls' surface (CLOSE_VIEW.grit) and the bullseye lock; 2 (2026-11-06, Tim: "the walls kind of moved or weren't stable... a more stable view"): the stability pass
   camera: Object.freeze({
@@ -5716,7 +5716,7 @@ function glScene(ctx, g, w, h, now, Q, n, draws, geo, reduce, lightR, fogNear, f
     for (const e of g.enemies || []) { if (e.dead || e.hidden || !(e.canopyActor || e.canopyFall) || hypot2(e.x - px, e.y - py) > DT.reach) continue;
       const X = e.x + .5, Y = e.y + .75, z0 = surfaceZ(g.map, X, Y) + canopyStandZ(g, e), zRef = z0 + .5, tele = e.pack?.tele;
       if (!e.canopyHop && !e.canopyFall) laid(X, Y - .05, 1, 0, DT.shadow * (Number(e.scale) || 1), DT.shadow * (Number(e.scale) || 1) * .8, 0, 0, DT.shadowAlpha, zRef, z0);
-      if (!tele) continue; const aim = tele.aim, al = aim ? Math.hypot(aim.x, aim.y) || 1 : 1, ux = aim ? aim.x / al : 1, uy = aim ? aim.y / al : 0;
+      if (!tele) continue; const aim = tele.aim, al = aim ? hypot2(aim.x, aim.y) || 1 : 1, ux = aim ? aim.x / al : 1, uy = aim ? aim.y / al : 0;
       if (tele.type === 'arc' || tele.type === 'cone') { const R = Number(tele.radius ?? tele.length) || 1, half = Math.min(Math.PI, (Number(tele.arc) || 90) * Math.PI / 360); laid(X, Y, ux, uy, R, R, 14, half, DT.alpha * pulse, zRef, z0); }
       else if (tele.type === 'rect' || tele.type === 'lane') { const L = Number(tele.length) || 1, W = Number(tele.width) || .4; laid(X + ux * L / 2, Y + uy * L / 2, ux, uy, L / 2, W, 14, -1, DT.alpha * pulse, zRef, z0); }
       else if (tele.type === 'circle' && Number.isFinite(tele.x)) { const R = Number(tele.radius) || 1, cx = tele.x + .5, cy = tele.y + .75; laid(cx, cy, 1, 0, R, R, 14, Math.PI, DT.alpha * pulse, zRef, z0); } }

@@ -160,8 +160,8 @@ const riteSpot = (() => { let spot: any = null; return () => { for (let x = 4; x
 test('a rite\'s tree at 25 is offered the wake once more, to the newest (27: features up top); at 27 no roots, the same tree every load', () => {
   const [x, y] = riteSpot(), make = (rec: any) => { const s: any = freshSave(); s.seed = 'RITE1'; s.ascendancy = { [`${x},${y}`]: rec }; const g: any = new Game(migrateSave(s), 0); g.rx = x; g.ry = y; g.loadArea('overworld', false); g.enemies = []; return g; };
   const old = make({ tries: 1, done: true, risen: true, bloom: false, tree: 25 }); assert.equal(old.map.canopy.version, 25); const roots = old.map.objects.find((o: any) => o.kind === 'crownRoots'); assert.ok(roots);
-  old.player.x = roots.x; old.player.y = roots.y; assert.ok(old.interact('wake', roots.id).ok); const rec = old.save.ascendancy[`${x},${y}`]; assert.equal(rec.tree, 28); assert.equal(old.map.canopy.version, 29);
-  const now = make({ tries: 1, done: true, risen: true, bloom: false, tree: 28 }); assert.ok(!now.map.objects.some((o: any) => o.kind === 'crownRoots')); assert.equal(fp(now.map), fp(make({ ...rec }).map));
+  old.player.x = roots.x; old.player.y = roots.y; assert.ok(old.interact('wake', roots.id).ok); const rec = old.save.ascendancy[`${x},${y}`]; assert.equal(rec.tree, 29); assert.equal(old.map.canopy.version, 29);
+  const now = make({ tries: 1, done: true, risen: true, bloom: false, tree: 29 }); assert.ok(!now.map.objects.some((o: any) => o.kind === 'crownRoots')); assert.equal(fp(now.map), fp(make({ ...rec }).map));
 });
 
 // the upward faces of a mesh binned by tile, and the heights of the walked tops over (X, Y)

@@ -53,7 +53,7 @@ test('survive the rite: the strange tree burns to ashes; touch them and a great 
   assert.equal(g.map.tiles.filter((t) => t.canopy).map((t) => `${t.x},${t.y},${t.elev}`).join(), tree, 'the same tree');
   assert.ok(!g.map.objects.some((q) => q.kind === 'visceraBloom' || q.kind === 'riteAshes'), 'the bloom is gathered for good; the ashes are gone');
   const m = migrateSave(JSON.parse(JSON.stringify({ ...s, ascendancy: { ...s.ascendancy, 'bad': {}, '3,4': { tries: 9, done: 'x' } } })));
-  assert.deepEqual(m.ascendancy[`${x},${y}`], { tries: 1, done: true, risen: true, bloom: true, tree: 28 }); // tree: ASCENDANCY.treeVersion (2026-12-23: 22, the broad tree; 23, with its canopy layer) assert.deepEqual(m.ascendancy['3,4'], { tries: 3, done: false, risen: false, bloom: false }); assert.equal(m.ascendancy.bad, undefined);
+  assert.deepEqual(m.ascendancy[`${x},${y}`], { tries: 1, done: true, risen: true, bloom: true, tree: 29 }); // tree: ASCENDANCY.treeVersion (2026-12-23: 22, the broad tree; 23, with its canopy layer) assert.deepEqual(m.ascendancy['3,4'], { tries: 3, done: false, risen: false, bloom: false }); assert.equal(m.ascendancy.bad, undefined);
   assert.deepEqual(freshSave().ascendancy, {});
 });
 

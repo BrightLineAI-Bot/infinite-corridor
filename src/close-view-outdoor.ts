@@ -651,13 +651,13 @@ export const GREAT_TREE_DRESS = f({
   // great trees, round 6 (the polish; visual only, every tree): a deck cell's walked top as a fan round a middle raised `rise` (its
   // corners stay at the footing, so neighbours meet and the walk stays on it), mottled by a colour field over its corners (moss,
   // `patch` lighter or darker); bark ridges (`roots`: a share of cells by tier, `h` proud, `w` wide, `len` long) running out from the
-  // nearest trunk; and leaf sprays (`spray`: one open edge in `every` by tier, `blades` fanned `fan` radians, reaching `out` and up `up`)
+  // nearest trunk; and flat leaves over the rim (`spray`: one open edge in `every` by tier, `leaves` of radius `r` lying `out` past it)
   // breaking a deck's straight edge from above. Leaf masses and hanging leaves are `sway` material (close-view-gl.ts PROP_VS: a gentle
   // sway from uniform time alone; still with reduced motion); `shade`: the dapple and the shade under a deck (close-view-gl.ts); `deep`:
   // the haze far below a great tree's top drawn toward this blue-green (`deepMix` of it).
   polish: f({ pillow: f({ low: 0, balanced: 1, full: 1 }), rise: f([-.012, .04]), patch: f([.86, 1.14]), moss: f([.2, .36, .13]),
-    roots: f({ share: f({ low: 0, balanced: .12, full: .2 }), h: .07, w: .085, len: .42 }),
-    spray: f({ every: f({ low: 0, balanced: 3, full: 2 }), blades: 3, fan: .62, out: f([.34, .52]), up: f([.1, .24]), w: .13 }),
+    roots: f({ share: f({ low: 0, balanced: .08, full: .14 }), h: .045, w: .07, len: .3, tone: .3 }), // tone: the share of the deck's green in a ridge's bark
+    spray: f({ every: f({ low: 0, balanced: 3, full: 2 }), leaves: 2, out: f([.04, .14]), r: f([.2, .3]), green: .75 }), // green: the share of the deck's own green in its leaves (the rest the tree's leaf)
     sway: f({ mat: 10, amp: .045, freq: .55, speed: f([1.25, 1.05]) }), shade: f({ dapple: .2, under: .34, scale: 1.6, drift: .05 }), deep: f([.26, .36, .38]), deepMix: .5 }),
 });
 const DRESS = { quality: "balanced" }; // the tier the dressing is built at (close-view.ts sets it from the presentation's tier)
@@ -795,7 +795,7 @@ function greatTreeDress(V, n0, map, relief, bound) {
       let tx = trunkC[0][0], ty = trunkC[0][1], bd = Infinity; for (const [cx, cy] of trunkC) { const d = Math.hypot(cx - x - .5, cy - y - .5); if (d < bd) { bd = d; tx = cx; ty = cy; } }
       const a = Math.atan2(y + .5 - ty, x + .5 - tx) + (outdoorHash(x, y, 253) - .5) * .9, ux = Math.cos(a), uy = Math.sin(a), vx = -uy * RT.w, vy = ux * RT.w, z = L0 * K, L = RT.len, mx = x + .5 + (outdoorHash(x, y, 255) - .5) * .2, my = y + .5 + (outdoorHash(x, y, 257) - .5) * .2;
       const A = [mx - ux * L, my - uy * L, z + .004], B = [mx + ux * L, my + uy * L, z + .004], ridge = [mx, my, z + RT.h], A1 = [A[0] + vx, A[1] + vy, A[2]], A2 = [A[0] - vx, A[1] - vy, A[2]], B1 = [B[0] + vx * .5, B[1] + vy * .5, B[2]], B2 = [B[0] - vx * .5, B[1] - vy * .5, B[2]];
-      centre(mx, my, z - 1); n = pushTri(V, n, A1, B1, ridge, barkL, 5); n = pushTri(V, n, B2, A2, ridge, barkD, 5); n = pushTri(V, n, A2, A1, ridge, barkL, 5); n = pushTri(V, n, B1, B2, ridge, barkD, 5); } } // round 6: bark ridges out from the nearest trunk
+      const rl = barkL.map((v, c) => v * (1 - RT.tone) + deckC[c] * RT.tone), rd = rl.map((v) => v * .78); centre(mx, my, z - 1); n = pushTri(V, n, A1, B1, ridge, rl, 5); n = pushTri(V, n, B2, A2, ridge, rd, 5); n = pushTri(V, n, A2, A1, ridge, rl, 5); n = pushTri(V, n, B1, B2, ridge, rd, 5); } } // round 6: bark ridges out from the nearest trunk
     let edges = 0;
     for (let y = 0; y < h && n - start < cap; y++) for (let x = 0; x < w && n - start < cap; x++) { const i = y * w + x, L0 = layer[i]; if (!Number.isFinite(L0) || own.has(i) || platCells.has(i)) continue; const z = L0 * K, zb = z - Ly.slab;
       centre(x + .5, y + .5, z + 5); n = pushQuad(V, n, [x, y, zb], [x + 1, y, zb], [x + 1, y + 1, zb], [x, y + 1, zb], barkD, 5); // its underside
@@ -803,11 +803,9 @@ function greatTreeDress(V, n0, map, relief, bound) {
         if (Ln === L0 || (Number.isFinite(Ln) && (own.has(j) || platCells.has(j)) && Math.abs(Ln - L0) <= 1)) continue; const lo = Number.isFinite(Ln) && Ln < L0 ? Math.max(zb, Ln * K) : zb; if (Number.isFinite(Ln) && Ln > L0) continue; // the higher side draws the step; the network meets it in its own mesh
         if (!Number.isFinite(Ln) && Ly.rim) { const Rm = Ly.rim, P = (o, dz) => [[x + ax + dx * o, y + ay + dy * o, dz], [x + bx + dx * o, y + by + dy * o, dz]], A = P(0, z), B = P(Rm.out[0], z - Rm.drop[0]), C2 = P(Rm.out[1], z - Rm.drop[1]), E = P(Rm.out[2], lo); // a rounded rim over open air (Tim's brief, round 4: less slab-like): the top rolls over a lip of moss and bark, then tucks under
           centre(x + .5, y + .5, z - .6); n = pushQuad(V, n, B[0], B[1], A[1], A[0], deckC, 4); n = pushQuad(V, n, C2[0], C2[1], B[1], B[0], barkL, 5); n = pushQuad(V, n, E[0], E[1], C2[1], C2[0], barkD.map((v) => v * 1.15), 5);
-          const SP = PO.spray, ev = SP.every[DRESS.quality]; if (ev > 0 && outdoorHash(x * 4 + dx + 1, y * 4 + dy + 1, 261) < 1 / ev && n - start < cap) { const ex = x + .5 + dx * (.5 + Rm.out[0]), ey = y + .5 + dy * (.5 + Rm.out[0]); // round 6: a spray of leaves over the rim, breaking its straight line from above
-            if (clear(ex + dx * .05 - .3 * Math.abs(dy) - .05, ey + dy * .05 - .3 * Math.abs(dx) - .05, ex + dx * .6 + .3 * Math.abs(dy) + .05, ey + dy * .6 + .3 * Math.abs(dx) + .05, z - .3, z + .1)) for (let q = 0; q < SP.blades; q++) {
-              const a0 = Math.atan2(dy, dx) + (q - (SP.blades - 1) / 2) * SP.fan + (outdoorHash(x, y, 263 + q) - .5) * .3, ux = Math.cos(a0), uy = Math.sin(a0), L = SP.out[0] + (SP.out[1] - SP.out[0]) * outdoorHash(x, y, 265 + q), up = SP.up[0] + (SP.up[1] - SP.up[0]) * outdoorHash(x, y, 267 + q), wd = SP.w;
-              const b0 = [ex - dx * .06, ey - dy * .06, z - Rm.drop[0] * .5], tip = [ex + ux * L, ey + uy * L, z + up - .02], m1 = [ex + ux * L * .45 - uy * wd, ey + uy * L * .45 + ux * wd, z + up * .7], m2 = [ex + ux * L * .45 + uy * wd, ey + uy * L * .45 - ux * wd, z + up * .7];
-              centre(ex + ux * L * .4, ey + uy * L * .4, z - 2); n = pushTri(V, n, b0, m1, tip, leaf[(x + y + q) % 3], 4); n = pushTri(V, n, b0, tip, m2, leaf[(x + y + q + 1) % 3], 4); } } }
+          const SP = PO.spray, ev = SP.every[DRESS.quality]; if (ev > 0 && outdoorHash(x * 4 + dx + 1, y * 4 + dy + 1, 261) < 1 / ev && n - start < cap) for (let q = 0; q < SP.leaves && n - start < cap; q++) { // round 6: flat leaves lying over the rim, breaking its straight line from above
+            const u = (q + .5) / SP.leaves - .5 + (outdoorHash(x, y, 263 + q) - .5) * .3, o = SP.out[0] + (SP.out[1] - SP.out[0]) * outdoorHash(x, y, 265 + q), lx = x + .5 + dx * (.5 + o) + dy * u, ly = y + .5 + dy * (.5 + o) - dx * u, lc = leaf[(x + y + q) % 3].map((v, c) => v * (1 - SP.green) + deckC[c] * SP.green * (.9 + .2 * outdoorHash(x, y, 269 + q)));
+            flat(lx, ly, z - .02 - .03 * outdoorHash(x, y, 267 + q), SP.r[0] + (SP.r[1] - SP.r[0]) * outdoorHash(x, y, 271 + q), 6, lc, x * 11 + y * 17 + q); } }
         else { centre(x + .5, y + .5, (z + lo) / 2); n = pushQuad(V, n, [x + ax, y + ay, lo], [x + bx, y + by, lo], [x + bx, y + by, z], [x + ax, y + ay, z], barkL, 5); }
         if (!Number.isFinite(Ln) && (tier > 0 || edges++ % every === 0) && n - start < cap) { const px = x + .5 + dx * .55, py = y + .5 + dy * .55, r = Ly.r * (.85 + .3 * outdoorHash(x, y, 79)), hh = Ly.h * (.8 + .4 * outdoorHash(x, y, 81));
           { let hz = hh; if (tier > 0) { const lowTop = belowTop(px, py, tier); if (Number.isFinite(lowTop)) hz = Math.min(hh, zb - .06 - lowTop - D.headroom); } // an upper floor's (TREES_V25): shortened to keep `headroom` over any floor below within `underFoot` tiles (Tim's sheet review, round 3: they hung beside her, walling the walk in under the floor)

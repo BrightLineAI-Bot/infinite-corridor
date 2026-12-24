@@ -15,11 +15,11 @@ const jointedAt = (item, swing, px, pz) => { const mesh = item.mesh, dx = item.p
 // Bough Prowler: long in the body and longer in the limb, barred like bark, a ridge of moss down its back; a narrow head with lit
 // green eyes and a dark muzzle (jaw 20), high-kneed forelegs ending in pale hooked claws (±2), springing hind legs (±1) and a long
 // counterweight tail (80) held up off the bough. Palette: monster-pack.ts boughProwler.
-const BP = { hide: 0x6b5536, bar: 0x3a2c1a, dark: 0x21180e, eye: 0xd6e86a, claw: 0xefe3c2, moss: 0x4f6a2e };
+const BP = { hide: 0x8a6c42, bar: 0x4a3620, dark: 0x21180e, eye: 0xd6e86a, claw: 0xefe3c2, moss: 0x6f9a3a }; // the hide a shade lighter than its card's, so the body reads against the bark
 const boughProwler = [
-  part(ringLoft([[-.42, .1, .02], [-.18, .17, .05], [.1, .18, .06], [.3, .13, .1]], 6), 0, 0, .5, 1, 1, 1, BP.hide, 0, 0, .5, 0, true),
-  part(E5, -.06, 0, .66, .3, .07, .035, BP.moss, 0, -.06, .66, 0, true),
-  part(E6, .48, 0, .7, .17, .12, .11, BP.hide, 82, .32, .64, -.12, true),
+  part(ringLoft([[-.44, .12, .02], [-.18, .21, .05], [.1, .22, .06], [.32, .16, .1]], 6), 0, 0, .5, 1, 1, 1, BP.hide, 0, 0, .5, 0, true),
+  part(E5, -.06, 0, .7, .34, .11, .05, BP.moss, 0, -.06, .7, 0, true),
+  part(E6, .5, 0, .72, .19, .14, .13, BP.hide, 82, .32, .64, -.12, true),
   jointedAt(part(taperX, .64, 0, .64, .12, .07, .05, BP.dark, 0, .64, .64, .1), 20, .5, .66),
   flat([[.6, -.06, .76], [.64, -.035, .75], [.62, -.04, .72], [.59, -.07, .73]], BP.eye, 82, .32, .64),
   flat([[.64, .035, .75], [.6, .06, .76], [.59, .07, .73], [.62, .04, .72]], BP.eye, 82, .32, .64),
@@ -28,10 +28,10 @@ const boughProwler = [
   limb([[-.42, 0, .52, .06], [-.72, 0, .62, .045], [-.9, 0, .86, .03], [-.82, 0, 1.0, .012]], BP.bar, 80, -.42, .52, 3),
 ];
 for (const side of [-1, 1]) boughProwler.push(
-  limb([[.24, side * .13, .52, .055], [.36, side * .24, .32, .042], [.42, side * .2, .03, .03]], side < 0 ? BP.hide : BP.bar, side * 2, .24, .52),
+  limb([[.24, side * .15, .52, .075], [.36, side * .25, .32, .056], [.42, side * .21, .03, .04]], side < 0 ? BP.hide : BP.bar, side * 2, .24, .52),
   part(taperX, .5, side * .2, .03, .09, .035, .03, BP.claw, side * 2, .24, .52),
-  limb([[-.3, side * .13, .5, .065], [-.46, side * .24, .34, .05], [-.36, side * .2, .03, .032]], side < 0 ? BP.bar : BP.hide, side, -.3, .5),
-  flat([[-.02, side * .17, .62], [.08, side * .18, .6], [.04, side * .19, .44], [-.06, side * .18, .46]], BP.bar), // a bark bar down the flank
+  limb([[-.3, side * .15, .5, .085], [-.46, side * .26, .34, .064], [-.36, side * .21, .03, .042]], side < 0 ? BP.bar : BP.hide, side, -.3, .5),
+  flat([[-.02, side * .215, .64], [.1, side * .225, .62], [.06, side * .235, .44], [-.06, side * .225, .46]], BP.bar), // a bark bar down the flank
 );
 
 // Nest Glider: a furred body slung between four long fingers of skin: a membrane each side stretched from fore- to hind-finger (22/23

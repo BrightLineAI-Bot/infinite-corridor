@@ -41,7 +41,7 @@ test('the tables, and the layer: a crown deck far wider than the trunk, over ope
   const S = trees(); assert.ok(S.length >= 6, `${S.length} trees`);
   for (const { seed, x, y } of S) {
     const g = loadAt(seed, x, y), m = g.map, c = m.canopy, cells = m.canopyDecks.flatMap((d: any) => d.cells);
-    assert.equal(c.version, 28); assert.ok(cells.length >= 40 && cells.length <= LAYER_MAX, `${seed} ${x},${y}: ${cells.length} cells`);
+    assert.equal(c.version, 29); assert.ok(cells.length >= 40 && cells.length <= LAYER_MAX, `${seed} ${x},${y}: ${cells.length} cells`);
     const xs = cells.map((i: number) => i % W), ys = cells.map((i: number) => Math.floor(i / W)); assert.ok(Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) + 1 >= 9, 'at least 9 tiles across');
     for (const i of cells) { const t = m.tiles[i]; assert.ok(!t.blocked && t.kind !== 'canopyTrunk', 'over open ground or low wood'); assert.ok(!(t.elev > c.top - TREES_V23.deck.headroom), 'the climb keeps its air'); }
     assert.ok(cells.filter((i: number) => !m.tiles[i].canopy && !(m.tiles[i].elev > 0)).length >= 20, 'most of it overhangs the ground, which is left as it was');

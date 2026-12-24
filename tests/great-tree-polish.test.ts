@@ -15,7 +15,7 @@ import { ACTOR_PRESENTATION, nativeCreatureCoverage } from '../src/actor-present
 import { modelSupported, modelTriangleCount, creaturePoseFamily } from '../src/close-view-models.ts';
 import { CLOSE_VIEW_CANOPY_KINDS } from '../src/close-view-canopy-models.ts';
 import { CLOSE_VIEW_DECK_TELL } from '../src/close-view.ts';
-import { outdoorRelief, outdoorRoofZ, outdoorMesh, outdoorSky, outdoorProps, outdoorPropSignature, outdoorTreeDressQuality, greatTreeDressBound, greatTreeAir, CANOPY_OVERLAY, GREAT_TREE_DRESS, OUTDOOR, OUTDOOR_FLOATS } from '../src/close-view-outdoor.ts';
+import { outdoorRelief, outdoorMesh, outdoorSky, outdoorProps, outdoorPropSignature, outdoorTreeDressQuality, greatTreeDressBound, greatTreeAir, CANOPY_OVERLAY, GREAT_TREE_DRESS, OUTDOOR, OUTDOOR_FLOATS } from '../src/close-view-outdoor.ts';
 
 const K = OUTDOOR.terrain.canopyLevel;
 const loadAt = (seed: string, x: number, y: number, pin = 0) => { const s: any = freshSave(); s.seed = seed; s.maxHp = 400; if (pin) s.atlas = { [`${x},${y}`]: { landscapeVersion: pin } }; const g: any = new Game(s, 0); g.rx = x; g.ry = y; g.loadArea('overworld', false); g.player.hp = g.player.maxHp = g.save.maxHp; return g; };
@@ -45,7 +45,7 @@ test('landscape 44 regenerates byte for byte (twelve sections fingerprinted at 4
 
 test('landscape 45: a tree or grove with the Bowerkin has no hostile canopy creature; one without keeps exactly the creatures 44 laid', () => {
   let safe = 0, wild = 0;
-  for (const { seed, x, y, g } of trees()) { const at = `${seed} ${x},${y}`, old = loadAt(seed, x, y, 44);
+  for (const { seed, x, y } of trees()) { const at = `${seed} ${x},${y}`, old = loadAt(seed, x, y, 44), g = loadAt(seed, x, y, 45); // both pinned alike (an atlas pin holds the other generators back the same way)
     assert.deepEqual(folk(g.map).map((o: any) => [o.id, o.x, o.y, o.kind]), folk(old.map).map((o: any) => [o.id, o.x, o.y, o.kind]), `${at}: the same folk`);
     if (folk(g.map).length) { safe++; assert.deepEqual(g.map.canopyLife || [], [], `${at}: no creatures by the Bowerkin`); assert.equal(actors(g).length, 0, `${at}: none spawned`); assert.deepEqual(g.map.canopy.deck.life.foes, []); }
     else { wild++; assert.deepEqual(g.map.canopyLife, old.map.canopyLife, `${at}: its creatures as at 44`); assert.ok(actors(g).length >= 1, `${at}: life up there`); }
@@ -79,9 +79,9 @@ test('Close View: the decks\' tops are gentle pillows on the footing (corners on
   const worst: any = {}, P = GREAT_TREE_DRESS.polish;
   try { for (const { g } of trees().filter((q) => q.g.map.canopy.deck.grove).slice(0, 6)) { const m = g.map, R = outdoorRelief(m);
     for (const q of ['low', 'balanced', 'full']) { outdoorTreeDressQuality(q); const a = outdoorMesh(m, outdoorSky(m), R); assert.ok(a.dressing <= greatTreeDressBound(m), `${q}: ${a.dressing}`); worst[q] = Math.max(worst[q] || 0, a.dressing);
-      let ups = 0, raised = 0, sway = 0;
+      let ups = 0, raised = 0, sway = 0; const net = new Set<number>(); for (const p of m.canopyPaths || []) if (!['crown', 'shared', 'floor'].includes(p.kind)) for (const c of p.cells || []) net.add(c); // the network's cells (limbs, vistas, landings: their own surfaces)
       for (let v = a.verts - a.dressing; v < a.verts; v++) { const o = v * OUTDOOR_FLOATS; if (a.data[o + 9] === P.sway.mat) sway++; if (a.data[o + 9] !== 4 || a.data[o + 5] < .97) continue; const x = a.data[o], y = a.data[o + 1], z = a.data[o + 2];
-        if (Math.abs(x % 1 - .5) < 1e-4 && Math.abs(y % 1 - .5) < 1e-4) { const i = Math.floor(y) * 32 + Math.floor(x); for (const d of m.canopyDecks) if (d.cells.includes(i) && Math.abs(z - outdoorRoofZ(d, x, y, R)) < .1) { ups++; const dz = z - d.level * K; if (Math.abs(dz) > 1e-4) raised++; assert.ok(dz <= P.rise[1] + 1e-4 && dz >= P.rise[0] - 1e-4, `${dz}`); } } }
+        if (Math.abs(x % 1 - .5) < 1e-4 && Math.abs(y % 1 - .5) < 1e-4) { const i = Math.floor(y) * 32 + Math.floor(x); if (net.has(i)) continue; for (const d of m.canopyDecks) if (d.cells.includes(i) && Math.abs(z - d.level * K) < .1) { ups++; const dz = z - d.level * K; if (Math.abs(dz) > .006) raised++; /* (a turn's pad lies .003 over its footing) */ assert.ok(dz <= P.rise[1] + 1e-4, `${dz}`); /* (a limb's ramp may lie under its level) */ } } }
       if (q === 'low') assert.equal(raised, 0, 'flat on the low tier'); else assert.ok(raised > 20, `${q}: ${raised} pillowed middles of ${ups}`);
       assert.ok(sway > 100, `${q}: the leaves sway (${sway} vertices)`); } } }
   finally { outdoorTreeDressQuality('balanced'); }

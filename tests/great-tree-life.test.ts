@@ -19,7 +19,7 @@ import { canopyActorDraw, canopyActorLift, CANOPY_FEATURE_DRAW } from '../src/re
 import { folkLook, FOLK_POOLS } from '../src/close-view-folk.ts';
 
 const W = 32, HZ = 30, still = { state: { x: 0, y: 0 }, consume: () => false, held: () => false };
-const loadAt = (seed: string, x: number, y: number, pin = 44) => { // round 6: pinned to landscape 44 (tree version 28, round 5's own; 45 keeps the Bowerkin's trees free of creatures, great-tree-polish.test.ts) const s: any = freshSave(); s.seed = seed; s.maxHp = 400; if (pin) s.atlas = { [`${x},${y}`]: { landscapeVersion: pin } }; const g: any = new Game(s, 0); g.rx = x; g.ry = y; g.loadArea('overworld', false); g.player.hp = g.player.maxHp = g.save.maxHp; return g; };
+const loadAt = (seed: string, x: number, y: number, pin = 44) => { /* round 6: pinned to landscape 44 (tree version 28, round 5's own; 45 keeps the Bowerkin's trees free of creatures, great-tree-polish.test.ts) */ const s: any = freshSave(); s.seed = seed; s.maxHp = 400; if (pin) s.atlas = { [`${x},${y}`]: { landscapeVersion: pin } }; const g: any = new Game(s, 0); g.rx = x; g.ry = y; g.loadArea('overworld', false); g.player.hp = g.player.maxHp = g.save.maxHp; return g; };
 const actors = (g: any) => g.enemies.filter((e: any) => e.canopyActor || e.canopyFall);
 const fp = (m: any) => createHash('sha256').update(JSON.stringify([m.canopy, m.canopyDecks || null, m.canopyPaths || null, m.canopyLife || null, m.tiles.map((t: any) => [t.kind, t.elev, t.slope, t.leaves, t.pad, t.walk, t.bridge, t.canopy, t.blocked]), m.objects.map((o: any) => [o.id, o.kind, o.x, o.y]), (m.enemySpawns || []).map((e: any) => [e.id, e.kind, e.x, e.y])])).digest('hex').slice(0, 16);
 const foesFp = (g: any) => createHash('sha256').update(JSON.stringify(g.enemies.map((e: any) => [e.id, e.kind, e.x, e.y, e.hp, e.maxHp, e.damage]))).digest('hex').slice(0, 12);
@@ -50,7 +50,7 @@ test('landscape 43 and older regenerate byte for byte: no canopy life, the same 
 test('48 tree sections at 44: every tree has life; the creatures stand on deck cells, apart, off the features and the folk; the same each load', () => {
   let foes = 0, folk = 0, settled = 0; const kinds = new Set();
   for (const { seed, x, y, g } of trees()) { const m = g.map, L = m.canopyLife || [], G = canopyGraph(m), F = m.objects.filter((o: any) => o.canopyFolk), feats = m.objects.filter((o: any) => o.canopyFeature), at = `${seed} ${x},${y}`;
-    assert.equal(m.canopy.version, 29, at); assert.ok(L.length >= 1 && L.length <= CANOPY_LIFE.foes.max, `${at}: ${L.length}`); assert.ok(actors(g).length === L.length, `${at}: each made`);
+    assert.equal(m.canopy.version, 28, at); assert.ok(L.length >= 1 && L.length <= CANOPY_LIFE.foes.max, `${at}: ${L.length}`); assert.ok(actors(g).length === L.length, `${at}: each made`);
     for (const q of L) { kinds.add(q.kind); assert.ok(canopyNodeAt(G, q.x, q.y, q.deckLevel, 0) >= 0, `${at} ${q.id} on a cell at its level`); assert.ok(!feats.some((o: any) => Math.hypot(o.x - q.x, o.y - q.y) < CANOPY_LIFE.foes.featureGap), `${at} off the features`);
       assert.ok(F.every((o: any) => Math.hypot(o.x - q.x, o.y - q.y) >= CANOPY_LIFE.folk.clear), `${at}: clear of the folk`); for (const r of L) if (r !== q) assert.ok(Math.hypot(r.x - q.x, r.y - q.y) >= CANOPY_LIFE.foes.spacing, `${at} apart`); }
     const e = actors(g)[0]; assert.equal(standLevel(m, W, e), e.deckLevel, 'it stands at its deck'); assert.ok(e.deckLevel - elevationAt(m, W, e.x, e.y) >= VERTICAL_SEPARATION.levels, 'far over the ground');
