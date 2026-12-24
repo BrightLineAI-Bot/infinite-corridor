@@ -43,7 +43,7 @@ const crowned = (m: any, t: any) => { let n = 0; for (const d of m.canopyDecks) 
 const paths = (m: any, kind: string) => (m.canopyPaths || []).filter((p: any) => p.kind === kind);
 
 test('the tables: landscape 42 grows tree version 26 (groves); a rite raises and wakes it', () => {
-  assert.equal(LANDSCAPE_VERSION, 45); assert.equal(TREES_V26.since, 42); assert.equal(TREES_V26.version, 26); assert.equal(TREES_V25.since, 41);
+  assert.equal(LANDSCAPE_VERSION, 46); assert.equal(TREES_V26.since, 42); assert.equal(TREES_V26.version, 26); assert.equal(TREES_V25.since, 41);
   assert.equal(ASCENDANCY.treeVersion, 29); assert.equal(ASCENDANCY.wake.version, 29);
   assert.ok(G.share > 0 && G.share < 1 && G.trees[0] >= 1 && G.trees[1] <= 3, 'groves of 2 to 4 trees, a share of the sites');
   assert.ok(!G.top.includes(0), 'never level with the climbed crown'); assert.ok(TREES_V26.max > TREES_V25.max);
