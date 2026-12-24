@@ -597,16 +597,18 @@ export const essenceLockout = (id) => ESSENCE_WALK.lockout.includes(id);
 //     of the weapon in hand, physical or magic, whatever it deals; never a tool's, a spell's, the Shadow Clone's or a reflect)
 //     carries a strike of pactShare × the weapon's normal hit (game.ts artPower) onto that foe. pactShare = `strike.perPoint` ×
 //     the stamina the swing paid, at most `strike.max` hits: each point of stamina becomes the same share of a hit, so a bigger
-//     stamina pool (a bigger cost a swing) hits harder, as it lets Essence Walk's caster cast more. One strike a swing, however many foes or Echo copies the swing has; unspent after `windowMs` (a whiff) or
-//     when the next swing is paid, it is lost. A strike is the Wayfarer's damage (WAYFARER_DAMAGE) × the foe's damage-taken
+//     stamina pool (a bigger cost a swing) hits harder, as it lets Essence Walk's caster cast more. One strike a swing, however
+//     many foes or Echo copies the swing has; unspent after `windowMs` (a whiff) or when the next swing is paid, it is lost. A strike is the Wayfarer's damage (WAYFARER_DAMAGE) × the foe's damage-taken
 //     multiple, with kill credit, and no on-hit effects (nothing chains from it).
-//     Why a strike and not a share on every blow (2026-12-24, measured in tests/heavenly-pact.test.ts): a share multiplies the
-//     weapon's own spread (with +246% the Iron Fists' perfect rhythm reached 2.6× the caster while mashing them fell below no
-//     spell at all, the swing cost throttling quick hands); a strike turns each point of stamina into the same damage whatever
-//     the weapon, so every weapon's sustained gain is set by the stamina it can pay, as the caster's casts are.
+//     Why a strike and not a share on every blow (2026-12-24, measured on Tim's save): a share multiplies the weapon's own
+//     spread (at +246% the Iron Fists' perfect rhythm reached 2.3-2.6× the caster, while mashing them fell below playing without
+//     the pact, the swing cost throttling quick hands); a strike turns each point of stamina into the same share of a hit
+//     whatever the weapon, so every weapon's sustained gain is set by the stamina it can pay, as the caster's casts are.
 //   No attack-speed bonus (that stays the Sky Crash's own). Spells and tools are neither boosted nor weakened.
-//   tuned: a Might build at Tim's level and stat points (Focus moved to Might) with the Iron Fists, mashing, in the same
-//     Quickening dodge loop his caster uses, lands about on par (90-110%) with his Essence Walk Fire Burst spam.
+//   tuned (tests/heavenly-pact.test.ts): a Might build at Tim's level and stat points (Focus moved to Might) with the Iron Fists,
+//     mashing, in the same Quickening dodge loop his caster uses, lands about on par with his Essence Walk Fire Burst spam (60 s
+//     on a world beast out of the robot: 87.9k against 88.8k at his ring 307, 98% at ring 280 and 97% at ring 1000; the Verge
+//     Cleaver 82-86%, the fists' perfect rhythm 117-119%).
 //   flare: each paid swing throws a stamina flare at the weapon hand and its strike another at the foe (a fixed ring of `flares`
 //     slots, `flareLife` s; no per-frame allocation); the weapon hand glows while the window is open. Both views (Close View draws
 //     this layer on its floor).
