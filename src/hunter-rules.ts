@@ -148,6 +148,7 @@ function castPhases(id) {
   if (S.brawler) {
     if (S.imbue) return [{ what: "Imbue Weapon's window", state: { imbueUntil: 1 } }];
     if (S.essence) return [{ what: "Essence Walk's window", state: { essenceUntil: 1 } }];
+    if (S.pact) return [{ what: "Heavenly Pact's window", state: { pactUntil: 1 } }];
     if (id === "aegis") return [{ what: "the Aegis while it holds", state: { aegisUntil: 1 } }];
     return [{ what: `${S.name}'s window`, state: { boxingUntil: 1 } }];
   }

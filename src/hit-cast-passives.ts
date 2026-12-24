@@ -36,7 +36,7 @@ export const SHATTERPOINT = { bonus: .4, stun: .3 };
 // Pocket Time: each melee hit (fists, Hammerfall and the Great Sweep included) while a timed skill holds lengthens it `step` s, at
 // most `cap` s over one activation. The Aperture discipline that is active, and the timed spells named in `spells` (the Game's
 // clock field for each). Aegis is left out on purpose: it turns every blow aside.
-export const POCKET_TIME = { step: .15, cap: 3, gapMs: 60, spells: { "imbue-weapon": "imbueUntil", "shadow-boxing": "boxingUntil", "essence-walk": "essenceUntil" } };
+export const POCKET_TIME = { step: .15, cap: 3, gapMs: 60, spells: { "imbue-weapon": "imbueUntil", "shadow-boxing": "boxingUntil", "essence-walk": "essenceUntil", "heavenly-pact": "pactUntil" } };
 // Arcane Edge: a spell cast empowers the next `hits` melee attacks (each foe an attack strikes) with `bonus` more, and the spell's
 // element (spell-slots.ts CASTABLES attr) adds its touch to each foe struck. The charges wait until spent (they never expire); a
 // new cast sets them to `hits` again with its own element. Skills arm it too (Tim, 2026-11-19): an Aperture skill used (Ember
