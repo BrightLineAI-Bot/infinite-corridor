@@ -301,8 +301,8 @@ import { addSurveyorLink, takeSurveyorLink, SURVEYOR, SURVEYOR_SIXTH, addSurveyo
 import { SECOND_WAYFARER, SECOND_ENDING, SECOND_SUIT, SECOND_SIGHTINGS, addSecondFootprints, readSecondFootprints, addSecondTrace, readSecondTrace, secondDone, secondShrineDue } from "./second-wayfarer.ts"; // the Second Wayfarer (narrative bible, section 4)
 import { READINGS, readingKnown, bookProgress, regionVersionFor, ARCANA_PASSIVES, arcanaHas, arcanaHint, lightRadius, WAYFARER_DREAD, dreadLive, hushedSpeech, dreadGlimpseOffered } from "./lore.ts";
 import { requiredBossId, registerDungeonBosses, recordDungeonBossDefeat, claimDungeonPayoff, installCompletionExit } from "./dungeon-completion.ts";
-import { AIM_MARK, AUTO_AIM, autoAimable, mapWidth, mapHeight, projectileDirection, TOOL_PRESS } from "./tool-kit.ts"; // shared leaf helpers of the tool modules (moved from here; re-exported below)
-export { AIM_MARK, AUTO_AIM, autoAimable, mapWidth, mapHeight, projectileDirection, TOOL_PRESS };
+import { AIM_MARK, AIM_STEADY, AUTO_AIM, autoAimable, mapWidth, mapHeight, projectileDirection, TOOL_PRESS } from "./tool-kit.ts"; // shared leaf helpers of the tool modules (moved from here; re-exported below)
+export { AIM_MARK, AIM_STEADY, AUTO_AIM, autoAimable, mapWidth, mapHeight, projectileDirection, TOOL_PRESS };
 import { CAST_GESTURES, castSpell, recordCastVisual, castSpellEffect, castFireBurst, payCast, spellMul, castCrippleVortex, vortexCut, tickCrippleVortex, castKneecapper, castOrbitVolley, launchOrbit, tickOrbit, castBrawler, spellBuffLeft, spellCooldownFor, essencePrice, essenceLocked, essenceCostFor, followUpPress, essenceCast } from "./spell-cast.ts"; // the spell cast pipeline (spells split, part 1; game.ts keeps a delegating method of each name)
 import { PARRY_STRIKE, PARRY_PACK, shadowBoxStep, imbueBonus, brawlerAim, brawlerEffect, parryBlow, aegisGrab, parryWard, packBoltSpent, shotOwner, reflectTarget, reflectDamage, turnShot, aegisReflect, reflectBlow, perfectParry } from "./spell-aegis.ts"; // Power Aegis and the brawler spells' runtime (spells split, part 2; a delegating method of each name below)
 import { shadowCloneActive, ownSpellFx, spellRunning, inOwnField, spellbladeOn, castShadowClone, tickCloneCharge, placeShadowClone, cloneAimArmed, cloneAimPoint, steerCloneCharge, cloneAimFrom, cloneSwing, cloneLashFoe, cloneCrackBlow, cloneEchoesNow, cloneEchoShot } from "./spell-clone.ts"; // the Shadow Clone and the spell-state queries (spells split, part 3; a delegating method of each name below)
@@ -2889,6 +2889,12 @@ export function daggerCutHits(player, enemies, map, width, profile, direction, c
 // flying), so a swing no longer locks onto a creature on a ledge two levels up while a reachable one stands beside her. Without
 // `level` (spells, which reach any height) it picks as before. One elevation read per foe already in reach; no allocation.
 export function pickMeleeTarget(player, enemies, map, width, reach, core = reach, contact = null, level = null) {
+  const out = meleeCandidates(player, enemies, map, width, reach, core, contact, level);
+  return out[0] ? { e: out[0].e, d: out[0].d } : null;
+}
+// pickMeleeTarget's candidates in its order (each { e, d, distance, alignment, rank, score }; rank: 0 the blow touches it, then
+// within `core`, then only within `reach`), for AIM_STEADY's choice among them (steadyMeleePick).
+export function meleeCandidates(player, enemies, map, width, reach, core = reach, contact = null, level = null) {
   const out = [], body = level != null && Number.isFinite(Number(level));
   for (const e of enemies) {
     if (!autoAimable(e) || e.farBelow || e.skyHigh) continue; // release 419; VERTICAL_SEPARATION: never a creature far below; nor Thunderbelly high in the sky
@@ -2918,14 +2924,48 @@ export function pickMeleeTarget(player, enemies, map, width, reach, core = reach
     }
   }
   const touch = contact == null ? -1 : Number(contact), score = (q) => q.distance - autoAimBody(q.e) - q.alignment * AUTO_AIM.facingBias, inReach = (q) => (touch >= 0 && q.distance - Math.max(0, enemyBodyRadius(q.e) - .38) <= touch ? 0 : 1) + (q.distance - autoAimBody(q.e) <= core ? 0 : 2); // release 419: ahead of you counts; 469: in reach first; weapon fixes: a foe the blow touches before all
+  for (const q of out) { q.rank = inReach(q); q.score = score(q); }
   out.sort(
     (a, b) =>
-      inReach(a) - inReach(b) ||
-      score(a) - score(b) ||
+      a.rank - b.rank ||
+      a.score - b.score ||
       b.alignment - a.alignment ||
       String(a.e.id).localeCompare(String(b.e.id)),
   );
-  return out[0] ? { e: out[0].e, d: out[0].d } : null;
+  return out;
+}
+// AIM_STEADY (Tim, 2026-12-24: "it'll kind of just oscillate back and forth between various targets... I'm trying to aim right at a
+// target, and it switches to another target that's in a completely different direction"): which of meleeCandidates' foes a swing
+// takes, given `stick` (the movement stick's direction this frame, or null at rest), `heading` (the way she faces: the last steady
+// swing's direction, or the stick's last direction once it has moved since) and `cur` (the foe the last swing took, while it is
+// recent). pickMeleeTarget alone ranks a foe the blow touches before every other whichever way it stands, and its facing bias reads
+// the four-way `facing`, so as foes stepped in and out of contact the pick jumped between foes on opposite sides of her.
+// 1. Stick held: the foe nearest the stick's line within `stickCone`° (a tile farther counts `stickPerTile`°); the current foe
+//    keeps it unless another is `stickMargin`° better (a decisive push toward it).
+// 2. Otherwise the current foe is kept while it is within `keepCone`° of the heading and in reach (`core` + `keepSlack`), unless a
+//    foe within `aheadCone`° is better by `switchMargin` (steadyScore: tiles, a rank step `rankWeight`).
+// 3. Else (no current foe, or it fell or left): with a stick or a current foe, the best foe in reach within `aheadCone`° of the
+//    heading, else pickMeleeTarget's own first. With neither, pickMeleeTarget's first, as before. Never a new foe for aim assist.
+const steadyOff = (q, h) => Math.acos(Math.max(-1, Math.min(1, q.d.x * h.x + q.d.y * h.y)) ) * 180 / Math.PI;
+const steadyGap = (q) => q.distance - autoAimBody(q.e);
+const steadyScore = (q, h, S) => q.rank * S.rankWeight + steadyGap(q) - (q.d.x * h.x + q.d.y * h.y) * AUTO_AIM.facingBias;
+export function steadyMeleePick(cands, { stick = null, heading = null, cur = null, core = Infinity } = {}, S = AIM_STEADY) {
+  if (!cands?.length) return null;
+  const current = cur == null ? null : cands.find((q) => q.e === cur || q.e.id === cur) || null;
+  if (stick) {
+    let best = null, bestS = Infinity, curS = Infinity;
+    for (const q of cands) { const off = steadyOff(q, stick); if (off > S.stickCone) continue; const sc = off + S.stickPerTile * Math.max(0, steadyGap(q)); if (sc < bestS) { bestS = sc; best = q; } if (q === current) curS = sc; }
+    if (best) return current && curS <= bestS + S.stickMargin ? current : best;
+  }
+  const h = stick || heading;
+  if (!h) return cands[0];
+  if (current && steadyOff(current, h) <= S.keepCone && steadyGap(current) <= core + S.keepSlack) {
+    let best = null, bestS = Infinity; for (const q of cands) { if (q === current || steadyOff(q, h) > S.aheadCone) continue; const sc = steadyScore(q, h, S); if (sc < bestS) { bestS = sc; best = q; } }
+    return best && bestS + S.switchMargin < steadyScore(current, h, S) ? best : current;
+  }
+  if (!stick && cur == null) return cands[0];
+  for (const q of cands) if (steadyGap(q) <= core && steadyOff(q, h) <= S.aheadCone) return q; // the best in reach ahead, in pickMeleeTarget's order
+  return cands[0];
 }
 export function selectMeleeAim(player, enemies, map, width, reach, core = reach) { return pickMeleeTarget(player, enemies, map, width, reach, core)?.d || null; }
 export function selectRangedAim(player, enemies, map, width, range = Infinity, reachBelow = false) { // reachBelow: the Carbine (VERTICAL_SEPARATION)
@@ -14399,9 +14439,21 @@ export class Game {
   meleeAimAt(range, width, lock = true) {
     const core = range + TARGET_LOCK.meleeSlack, now = this.lastUpdateNow || 0, mark = (e, d) => { if (e) this.aimMark = { id: e.id, until: now + AIM_MARK.ms }; return d; };
     const t = lock ? this.reachLock() : null, locked = t && this.bodyReach(t) && this.lockedDirection(range + TARGET_LOCK.meleeReach); if (locked) return mark(t, locked); // VERTICAL_SEPARATION: a swing never goes for a lock far below
-    const pick = pickMeleeTarget(this.player, this.enemies, this.map, width, range + AUTO_AIM.meleeExtra, core, range, this.playerLevel()); // never a foe the swing cannot reach (ELEVATION_REACH)
+    const cands = meleeCandidates(this.player, this.enemies, this.map, width, range + AUTO_AIM.meleeExtra, core, range, this.playerLevel()); // never a foe the swing cannot reach (ELEVATION_REACH)
+    const pick = steadyMeleePick(cands, this.steadyAimContext(core, now)); // AIM_STEADY: the stick's foe, else the one she is on
+    if (pick) this.noteSteadyAim(pick.e, pick.d, now);
     return pick ? mark(pick.e, pick.d) : null;
   }
+  // AIM_STEADY's inputs (runtime only, never saved): the stick this frame (stickDir, set as input is read), the foe the last swing
+  // took while it is recent (`keepMs`, same place), and the heading: that swing's direction, or the stick's last direction once the
+  // stick has moved since.
+  steadyAimContext(core, now = this.lastUpdateNow || 0) {
+    const m = this.aimSteady, s = this.stickDir, stick = s && s.at === now ? s : null, recent = !!m && m.map === this.map && now - m.at <= AIM_STEADY.keepMs && now >= m.at;
+    const a = this.save.lastAim, last = a && (a.x || a.y) ? projectileDirection(a.x, a.y, this.player.facing) : projectileDirection(0, 0, this.player.facing);
+    const heading = recent && !(this.resolveMovedAt > m.at) ? m.dir : last;
+    return { stick, heading, cur: recent ? m.id : null, core };
+  }
+  noteSteadyAim(e, d, now = this.lastUpdateNow || 0) { const m = (this.aimSteady ||= { id: null, at: -Infinity, dir: { x: 0, y: 1 }, map: null }); m.id = e.id; m.at = now; m.dir.x = d.x; m.dir.y = d.y; m.map = this.map; }
   lockedDirection(within = Infinity) {
     const e = this.lockedTarget(); if (!e || e.untargetable || e.hidden) return null;
     const dx = e.x + .5 - (this.player.x + .5), dy = e.y + .45 - (this.player.y + .45);
@@ -14749,8 +14801,9 @@ export class Game {
     if (p.dazeCount && now - (p.dazeAt || 0) > PACHY.daze.decay * 1000) p.dazeCount = 0; // and the Pachycephalosaurus's daze counter (pachy.ts PACHY.daze)
     if (now < (p.stunnedUntil || 0)) { x = 0; y = 0; this.clearAttackBuffer(); for (const action of ["tool", "spell", "spell2", "spell3", "utility", "build", "dodge", "jump", "potion", "attack", "interact", "aim"]) input.consume(action); }
     if (p.hp <= 0) this.clearAttackBuffer();
-    if (Math.hypot(x, y) > 0.15)
+    if (Math.hypot(x, y) > 0.15) {
       this.save.lastAim = projectileDirection(x, y, p.facing);
+      const sd = (this.stickDir ||= { x: 0, y: 0, at: -Infinity }); sd.x = this.save.lastAim.x; sd.y = this.save.lastAim.y; sd.at = now; } // AIM_STEADY: the stick's direction this frame
     if (this.padAim && this.aimLatched() && input.consume("tool")) { this.clearAttackBuffer(); padAimConfirm(this, now); } // PAD_AIM: the Tool (RT) while the aim button is held is the confirm, never the tool
     if (input.consume("tool")) {
       this._toolInputUpdate=true;
