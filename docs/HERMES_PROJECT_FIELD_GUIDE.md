@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — the great tree's crown relics: the Sky Gate, the Star Door and the Reliquary of Divine Viscera
+## Release 1418 — the great tree's crown relics: the Sky Gate, the Star Door and the Reliquary of Divine Viscera
 
 Tim (2026-12-24): "the great trees have come along great... but the Divine Viscera, and the gate to go to the Skylands, or to enter the great-tree dungeon, are still flat two-dimensional things, not beautiful ornate doors or things that speak of a civilization that has come and gone, or is existing, or ancient... you can't really see them". Before, all three were the standard view's sprite stood up as a card in Close View (a woven arch with cloud or stars; a ring of petals), with no relief and no ornament.
 
