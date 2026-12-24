@@ -10,7 +10,7 @@ import { freshSave, migrateSave } from '../src/types.ts';
 import { Game, walkerTerrainSteps, sectionTerrain } from '../src/game.ts';
 import { generateRegion, sectionExits } from '../src/world.ts';
 import { LANDSCAPE_VERSION, KARST_V47, RANGES_V47, GREAT_CANYONS, greatCanyonAt, greatCanyonFlow, applyLandscape, applyDream, DREAM_VERSION, sectionRegion, reachableFrom, canReturnTo, trappedTiles, fallDamage, FALL_LETHAL,
-  LETHAL_KINDS, karstCell, KARST_V33, isLandscapeKind } from '../src/landscape.ts';
+  LETHAL_KINDS, karstCell, KARST_V33, isLandscapeKind, GORGE_RIMS, GORGE_FLOORS, greatCanyonCourse } from '../src/landscape.ts';
 import { LANDFORM_DECKS, deckOverOk, landDeckKind, landDeckBoth, coverOk } from '../src/landform-decks.ts';
 import { roofDeckById, roofDeckIndex } from '../src/roof-decks.ts';
 import { mendCanopyLayer } from '../src/trees.ts';
@@ -57,7 +57,7 @@ test('the tables and versions: landscape 47 lays the follow-up and the great can
   assert.ok(KARST_V47.forms.lift + KARST_V47.forms.leap + KARST_V47.forms.chain > KARST_V33.tower.forms.lift + KARST_V33.tower.forms.leap + KARST_V33.tower.forms.chain, 'more mobility towers');
   for (const r of [LANDFORM_DECKS.karst.catwalk47.rail, LANDFORM_DECKS.karst.ledgeCatwalk.rail, LANDFORM_DECKS.ranges.arch47.rail, GREAT_CANYONS.bridge.rail]) assert.ok(r > 0 && r < 1, 'a share railed, the rest open');
   assert.ok(GREAT_CANYONS.rim >= FALL_LETHAL, 'a fall from the rim to the floor is lethal'); assert.equal(fallDamage(GREAT_CANYONS.rim, 100), Infinity);
-  for (const k of ['gorgeFloor', 'gorgeRim']) { assert.ok(ATLAS_TILE_COLORS[k], `${k}: an Atlas colour`); assert.ok(isLandscapeKind(k), `${k}: walkable landscape`); assert.ok(!LETHAL_KINDS.has(k)); assert.ok(!/canyon|sea|pit|hole|void|abyss|lava/.test(k)); }
+  for (const k of [...GORGE_FLOORS, ...GORGE_RIMS]) { assert.ok(ATLAS_TILE_COLORS[k], `${k}: an Atlas colour`); assert.ok(isLandscapeKind(k), `${k}: walkable landscape`); assert.ok(!LETHAL_KINDS.has(k)); assert.ok(!/canyon|sea|pit|hole|void|abyss|lava/.test(k)); }
 });
 
 test('older ground is byte for byte: sections at landscape 46 match main at r1416 (karst, ranges, painted hills, trees and others)', () => {
@@ -171,4 +171,25 @@ test('budgets: deck cells and Close View vertices within the caps by tier; gener
     for (const q of ['low', 'balanced', 'full']) { outdoorTreeDressQuality(q); const b = landDeckVertsBound(m); worst[q] = Math.max(worst[q] || 0, b); assert.ok(b <= LANDFORM_DECKS.view.maxVerts[q as 'low']); const mesh = outdoorMesh(m, outdoorSky(m), outdoorRelief(m)); assert.ok(mesh.verts > 0); } }
   outdoorTreeDressQuality('balanced'); assert.ok(worstCells <= LANDFORM_DECKS.cap47.cells);
   console.log(`landscape 47: worst ${worstCells} deck cells a section, generation ${worstMs.toFixed(0)} ms (with the game's passes), Close View deck verts ${JSON.stringify(worst)}`);
+});
+
+// Tim, 2026-12-24: the great canyons spread beyond the Painted Hills, into the Pillar Lands and the dune country (the Oasis Ergs, the Dune Sea)
+const REGION_CANYONS = { pillars: [['AUDIT-A', -63, 83], ['AUDIT-A', -66, 86], ['WG-K1', -26, -99], ['WG-K1', -28, -104]], oasis: [['AUDIT-A', -44, 34], ['AUDIT-A', -45, 45], ['AUDIT-A', -70, 19], ['WG-K1', -58, 0]], desert: [['AUDIT-A', 8, 29], ['AUDIT-A', -59, -59], ['WG-K1', -28, 11]] } as Record<string, [string, number, number][]>;
+test('great canyons in the Pillar Lands and the dune country: each region\'s own course, floor and caprock; ends at its region\'s edge; every section crossable, every deck by the rules', () => {
+  const G = GREAT_CANYONS.regions as any, seen: Record<string, number> = {};
+  for (const [type, list] of Object.entries(REGION_CANYONS)) for (const [seed, x, y] of list) { const m = gen(seed, x, y), o = gen(seed, x, y, 46), label = `${type} ${seed} ${x},${y}`, R = G[type];
+    const floor = m.tiles.filter((t: any) => t.kind === R.floor), rim = m.tiles.filter((t: any) => t.kind === R.rim); if (floor.length + rim.length) seen[type] = (seen[type] || 0) + 1;
+    for (const t of [...floor, ...rim]) { assert.equal(t.landscape, type === 'desert' ? 'desert' : type, `${label}: its own region's ground (${t.x},${t.y})`); if (t.kind === R.floor) assert.equal(t.elev || 0, 0, `${label}: floor at 0`); else assert.ok((t.elev || 0) >= GREAT_CANYONS.rim - 1, `${label}: rim high`); }
+    for (let i = 0; i < 1024; i++) { const a = m.tiles[i], b = o.tiles[i]; if (a.landscape !== b.landscape) continue; if (!GORGE_FLOORS.has(a.kind) && !GORGE_RIMS.has(a.kind) && !a.gorgeWall && (a.elev || 0) === (b.elev || 0)) continue;
+      if (!['pillars', 'oasis', 'desert', 'strata'].includes(a.landscape)) assert.fail(`${label}: tile ${i} of ${a.landscape} changed`); } // no other region's ground changes: the canyon ends at its region's edge
+    assert.equal(trappedTiles(m, W, W, { x: 16, y: 16 }, true).length, 0, `${label}: no trap`);
+    const B = both(m), ex = sectionExits(seed, x, y); for (const [ex_, ey] of [[ex.north, 0], [ex.south, 31], [0, ex.west], [31, ex.east]]) { const t = m.tiles[ey * W + ex_]; if (!t || t.blocked || LETHAL_KINDS.has(t.kind)) continue; assert.ok(B[ey * W + ex_], `${label}: exit ${ex_},${ey} and back`); }
+    const B0 = both(o); assert.ok(floor.every((t: any) => !B0[t.y * W + t.x] || B[t.y * W + t.x]), `${label}: the floor walked to where the ground was`);
+    const Gr = landDeckBoth(m, { grip: true, walls: true, decks: [] }); for (const t of rim) if (B0[t.y * W + t.x]) assert.ok(Gr.fwd.ground[t.y * W + t.x] && Gr.back.ground[t.y * W + t.x], `${label}: rim ${t.x},${t.y} reached and back`); // (ground walled in by a ruin was never reached)
+    checkDecks(m, label); assert.equal(new Set(lands(m).map((d: any) => d.id)).size, lands(m).length, `${label}: deck ids unique`); }
+  for (const type of Object.keys(REGION_CANYONS)) assert.ok(seen[type] >= 2, `${type}: canyons in ${seen[type] || 0} sections`);
+  // the course: a region either has one (its own bearing) or none; the Painted Hills always
+  assert.ok(greatCanyonCourse('STRATA37', 'strata', '1,2')); assert.equal(greatCanyonCourse('STRATA37', 'ranges', '1,2'), null);
+  // older ground: these sections at 46 are main's (no canyon kind at all)
+  for (const [, list] of Object.entries(REGION_CANYONS)) for (const [seed, x, y] of list.slice(0, 1)) { const m = raw(seed, x, y, 46); assert.ok(!m.tiles.some((t: any) => GORGE_FLOORS.has(t.kind) || GORGE_RIMS.has(t.kind) || t.gorgeWall)); }
 });

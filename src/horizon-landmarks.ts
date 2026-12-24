@@ -9,7 +9,7 @@
 //   the Wayfarer's tile changes. The sky shader (close-view-gl.ts outdoorSky) draws them on the detailed tiers only; nothing moves, so
 //   reduced motion changes nothing.
 // Presentation only: no save field, no generation change. Pure but for the cache.
-import { sectionRegion, karstCell, rangesAt, rangeFlow, greatCanyonAt, greatCanyonFlow, GREAT_CANYONS, LANDSCAPE_VERSION, KARST_V33 } from "./landscape.ts";
+import { sectionRegion, karstCell, rangesAt, rangeFlow, greatCanyonAt, greatCanyonCourse, GREAT_CANYONS, LANDSCAPE_VERSION, KARST_V33 } from "./landscape.ts";
 import { wonderAt } from "./wonders.ts";
 
 export const HORIZON = Object.freeze({
@@ -23,7 +23,7 @@ export const HORIZON = Object.freeze({
     tower: Object.freeze({ id: 1, rgb: Object.freeze([.34, .44, .36]), width: 2.3, minTop: 14 }), // a karst tower (KARST_V33's summit levels)
     crest: Object.freeze({ id: 2, rgb: Object.freeze([.46, .5, .62]), width: 7, grid: 4, minLevel: 4 }), // a range's crest (rangesAt)
     crown: Object.freeze({ id: 3, rgb: Object.freeze([.18, .32, .17]), width: 5, levels: 44 }), // a great tree (its crown about this many canopy levels up)
-    rim: Object.freeze({ id: 4, rgb: Object.freeze([.78, .64, .5]), width: 6, grid: 8 }), // a great canyon's rim (GREAT_CANYONS.rim)
+    rim: Object.freeze({ id: 4, rgb: Object.freeze([.78, .64, .5]), width: 6, grid: 8 }), // a great canyon's rim (GREAT_CANYONS.rim; its region's course: greatCanyonCourse)
   }),
 });
 const cache = new Map();
@@ -41,7 +41,7 @@ export function horizonLandmarks(seed, rx, ry, atlas = null) {
     else if (type === "ranges" && v >= 30) { const id = sectionRegion(seed, sx, sy, v).id, f = rangeFlow(seed, id), G = K.crest.grid; let best = null;
       for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) { const gx = sx * 32 + (i + .5) * 32 / G, gy = sy * 32 + (j + .5) * 32 / G, a = rangesAt(seed, f, Math.floor(gx), Math.floor(gy)); if (a.level >= K.crest.minLevel && (!best || a.level > best.level)) best = { x: gx, y: gy, level: a.level }; }
       if (best) all.push({ x: best.x, y: best.y, z: best.level * H.level, w: K.crest.width, kind: K.crest.id, rgb: K.crest.rgb }); }
-    else if (type === "strata" && v >= GREAT_CANYONS.version) { const id = sectionRegion(seed, sx, sy, v).id, f = greatCanyonFlow(seed, id), G = K.rim.grid; let n = 0, mx = 0, my = 0;
+    else if (v >= GREAT_CANYONS.version && (type === "strata" || GREAT_CANYONS.regions[type]) && greatCanyonCourse(seed, type, sectionRegion(seed, sx, sy, v).id)) { const f = greatCanyonCourse(seed, type, sectionRegion(seed, sx, sy, v).id), G = K.rim.grid; let n = 0, mx = 0, my = 0; // the Painted Hills' canyons, and the Pillar Lands' and the dune country's
       for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) { const gx = sx * 32 + (i + .5) * 32 / G, gy = sy * 32 + (j + .5) * 32 / G; if (greatCanyonAt(seed, f, Math.floor(gx), Math.floor(gy)).zone === 2) { n++; mx += gx; my += gy; } }
       if (n) all.push({ x: mx / n, y: my / n, z: GREAT_CANYONS.rim * H.level, w: K.rim.width, kind: K.rim.id, rgb: K.rim.rgb }); }
     if (v >= 14 && wonderAt(seed, sx, sy, "tree")) all.push({ x: sx * 32 + 16, y: sy * 32 + 16, z: K.crown.levels * H.canopyLevel, w: K.crown.width, kind: K.crown.id, rgb: K.crown.rgb }); }
