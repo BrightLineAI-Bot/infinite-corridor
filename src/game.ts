@@ -11816,18 +11816,19 @@ export class Game {
     return out;
   }
   // Whether the stamina covers a swing under Heavenly Pact (always outside its window); a refusal says so, at most every 1.5 s.
-  pactAfford(now = this.lastUpdateNow || 0) {
-    if (!this.pactOn(now)) return true; const cost = pactCost(this.save.maxStamina, this.pactClass());
+  pactAfford(now = this.lastUpdateNow || 0, cls = this.pactClass()) {
+    if (!this.pactOn(now)) return true; const cost = pactCost(this.save.maxStamina, cls);
     if ((Number(this.player.stamina) || 0) >= cost) return true;
     if (now >= (this._pactRefusedAt || 0)) { this._pactRefusedAt = now + 1500; this.message = `Heavenly Pact: ${cost} stamina a swing. Dodge out and breathe.`; }
     return false;
   }
   // Pays one swing under Heavenly Pact (true outside its window): false, and nothing paid, when the stamina does not cover it.
-  // `arm`: arm its strike (primaryAttack arms it before the swing runs, so a swing that strikes at once carries it).
-  pactPay(now = this.lastUpdateNow || 0, arm = true) {
-    if (!this.pactOn(now)) return true; if (!this.pactAfford(now)) return false;
+  // `arm`: arm its strike (primaryAttack arms it before the swing runs, so a swing that strikes at once carries it). `cls`: the
+  // class paid (a fist-kit tool's own, HEAVENLY_PACT.tools; its strike rides its own blow, tool-nunchaku.ts, so it arms nothing).
+  pactPay(now = this.lastUpdateNow || 0, arm = true, cls = this.pactClass()) {
+    if (!this.pactOn(now)) return true; if (!this.pactAfford(now, cls)) return false;
     const p = this.player, a = this.save.lastAim || { x: 1, y: 0 }, m = Math.hypot(a.x, a.y) || 1;
-    p.stamina = Math.max(0, (Number(p.stamina) || 0) - pactCost(this.save.maxStamina, this.pactClass())); this.pactSwings = (this.pactSwings || 0) + 1; // a count for the tests (runtime only)
+    p.stamina = Math.max(0, (Number(p.stamina) || 0) - pactCost(this.save.maxStamina, cls)); this.pactSwings = (this.pactSwings || 0) + 1; // a count for the tests (runtime only)
     if (arm) this.pactArmed = { at: now, amount: this.pactStrikePower(now) }; // runtime only: a strike in hand is not saved (as Essence Walk's cast power)
     pactFlare(this, p.x + .5 + a.x / m * .45, p.y + .45 + a.y / m * .45, now); return true;
   }
@@ -11851,7 +11852,15 @@ export class Game {
   // effects (nothing chains from it). Unspent past HEAVENLY_PACT.windowMs, or when the next swing is paid, it is lost.
   pactStrike(e, now = this.lastUpdateNow || 0) {
     const q = this.pactArmed; this.pactArmed = null; if (!q || !e || e.dead || now - q.at > HEAVENLY_PACT.windowMs || !(q.amount > 0)) return 0;
-    const before = Math.max(0, e.hp); e.hp -= wayfarerDamage(q.amount * vulnScale(e, now)); const actual = Math.max(0, before - Math.max(0, e.hp));
+    return this.pactLand(e, q.amount, now);
+  }
+  // A fist-kit tool's strike (HEAVENLY_PACT.tools; tool-nunchaku.ts): its class's pactShare × the tool's plain blow (`base`: the
+  // Nunchaku's slash off the beat, without Shadow Boxing's share), as a weapon's is of its normal hit.
+  pactToolStrikePower(base, cls) { const v = Math.max(0, Number(base) || 0) * pactShare(this.save.maxStamina, cls); return Number.isFinite(v) ? v : 0; }
+  // A strike of `amount` onto foe `e` (pactStrike, and a fist-kit tool's paid blow): see pactStrike.
+  pactLand(e, amount, now = this.lastUpdateNow || 0) {
+    if (!e || e.dead || !(amount > 0)) return 0;
+    const before = Math.max(0, e.hp); e.hp -= wayfarerDamage(amount * vulnScale(e, now)); const actual = Math.max(0, before - Math.max(0, e.hp));
     e.hitFlash = Math.max(e.hitFlash || 0, .12); this.astralPlayerHit(e, actual); pactFlare(this, e.x + .5, e.y + .45, now);
     if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
     return actual;

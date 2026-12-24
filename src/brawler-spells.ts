@@ -597,7 +597,7 @@ export const essenceLockout = (id) => ESSENCE_WALK.lockout.includes(id);
 //     strikes lightly, more often. Heavy weapons take a little more strike per point than stamina parity alone would give, since
 //     their fewer swings land fewer on-hit effects. The classes are tuned to their averages, not each weapon to one number.
 //   cost: every weapon swing (a press of Attack the weapon takes: a swing, a punch or the start of its charge, a slam, a lash, a
-//     cast hand, a throw, a draw; never a tool, a spell, an Aperture skill or a dodge) pays its class's `cost` of maximum stamina
+//     cast hand, a throw, a draw; never a tool (but `tools`), a spell, an Aperture skill or a dodge) pays its class's `cost` of maximum stamina
 //     (pactCost: rounded, at least `minCost`). With less stamina than that the press is refused outright: no swing at all
 //     until a dodge's rest, Quickening's refills or the slow regeneration covers it. Dodges cost what they always cost.
 //   strike: the stamina a paid swing spends becomes damage. The swing's first blow that lands on a foe (pactWeaponSource: a blow
@@ -611,7 +611,12 @@ export const essenceLockout = (id) => ESSENCE_WALK.lockout.includes(id);
 //     spread (at +246% the Iron Fists' perfect rhythm reached 2.3-2.6× the caster, while mashing them fell below playing without
 //     the pact, the swing cost throttling quick hands); a strike turns each point of stamina into the same share of a hit
 //     whatever the weapon, so every weapon's sustained gain is set by the stamina it can pay, as the caster's casts are.
-//   No attack-speed bonus (that stays the Sky Crash's own). Spells and tools are neither boosted nor weakened.
+//   No attack-speed bonus (that stays the Sky Crash's own). Spells and tools are neither boosted nor weakened, but for:
+//   tools (2026-12-24, Tim: "the nunchaku should count under Heavenly Pact... high-risk high-reward"): the fist kit's tools
+//     (`tools`, by items.ts brawlerTool kind: the Nunchaku), beside any weapon (a sidearm too), pay their own class a press
+//     (refused without it) and their main blow carries the strike: pactShare × the tool's plain blow (tool-nunchaku.ts), on its
+//     own record a press (never the weapon's pactArmed), so weaving the two never spends one with the other. Measured, uncapped
+//     (Tim: "just let it play out"): Tim's build, 60 s, fists mashed 108% of the caster, woven with the Nunchaku 111%, Shadow Boxing 113% (stamina-bound).
 //   tuned (tests/heavenly-pact.test.ts): Tim's level and stat points with his Focus moved to each weapon's own stat, mashing
 //     Attack through the pact in the same Quickening dodge loop as his Essence Walk Fire Burst spam (90k), 60 s on a world beast
 //     out of the robot, ring 280 (ring 1000 within a few points): light 107% on average (Iron Fists 105%, 124% with the perfect
@@ -631,7 +636,12 @@ export const HEAVENLY_PACT = {
     light: { cost: .05, perPoint: 1.5 },  // quick hands: a little stamina a swing, a light strike (a little more a point: the fists stay on top)
     medium: { cost: .08, perPoint: 1.3 },
     heavy: { cost: .13, perPoint: 1.5 },  // slow, big swings: much more a swing, and a little more a point (fewer swings, fewer on-hit effects)
+    nunchaku: { cost: .05, perPoint: 1.5 }, // the Nunchaku woven with the Iron Fists (`tools`): a light swing of its own
   },
+  // The fist kit's tools (tool-nunchaku.ts; Tim, 2026-12-24: "the nunchaku should count under Heavenly Pact... it'll take stamina
+  // to swing the nunchaku, so it's a high-risk high-reward thing"): items.ts brawlerTool kind -> class, beside any weapon (a
+  // sidearm too). Every other tool stays outside.
+  tools: { nunchaku: "nunchaku" },
   fallback: "medium",
   mastery: true, // the strike reads the weapon's own stat on Might Mastery's curve (game.ts pactMastery)
   masterySkips: ["Finesse"], // the stamina stat: a Finesse build's pact strength is its bigger pool, not a mastery too
@@ -649,6 +659,8 @@ export const pactClassOf = (key) => { const P = HEAVENLY_PACT, c = P.weapons[key
 const pactSpec = (cls) => HEAVENLY_PACT.classes[cls] || HEAVENLY_PACT.classes[HEAVENLY_PACT.fallback];
 // The stamina one swing of class `cls` costs under Heavenly Pact, from maximum stamina. Never NaN, never below `minCost`.
 export function pactCost(maxStamina, cls = HEAVENLY_PACT.fallback) { const m = Math.max(0, Number(maxStamina) || 0); return Math.max(HEAVENLY_PACT.minCost, Math.round(m * pactSpec(cls).cost)); }
+// The pact class of fist-kit tool `kind` (HEAVENLY_PACT.tools), or null: a tool outside the pact.
+export const pactToolClass = (kind) => { const c = HEAVENLY_PACT.tools[kind]; return c && HEAVENLY_PACT.classes[c] ? c : null; };
 // A paid swing's strike in the weapon's normal hits: its class's perPoint × the swing's cost, at most `max` (never NaN).
 export function pactShare(maxStamina, cls = HEAVENLY_PACT.fallback) { const v = Number(pactSpec(cls).perPoint) * pactCost(maxStamina, cls); return Number.isFinite(v) ? Math.max(0, Math.min(HEAVENLY_PACT.max, v)) : 0; }
 // Whether a landed hit's source (game.ts landHit `src`) is a blow of the weapon in hand: a swing ("melee"), an art, a punch,
