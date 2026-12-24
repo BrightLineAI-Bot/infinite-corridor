@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Traversal rework, round 5a — land decks: karst bridges, ledges and catwalks, ridge arches (landscape 46; unreleased)
+## Unreleased — Traversal rework, round 5a: land decks: karst bridges, ledges and catwalks, ridge arches (landscape 46; unreleased)
 
 Tim (2026-12-24): new 3D places in the world, built on the canopy-deck machinery; tall features may show on the horizon; great canyons with rims; some advanced traversal may be Close View only; falls lethal from five levels; two wall holds; original designs only. Round 5 was split: 5a (this section) is the generic deck kinds, the Karst Jungle's and the Great Ranges' decks; 5b (great canyons, horizon landmarks) is not built yet.
 
