@@ -873,14 +873,14 @@ export function chooseFocus(save, crx, cry, px = 16, py = 16, W = 32, prefer = n
     if (got) return got;
   }
   let best = null, bk = Infinity;
-  eachSite(save, (field, t, site, rx, ry, x, y, name, cls) => { if (skip?.includes(field) || (reach > 0 && cheb(rx - crx, ry - cry) > reach)) return; const k = (open ? placeKey(rx, ry, x, y, crx, cry, px, py, W) : cheb(rx - crx, ry - cry)); if (k < bk) { bk = k; best = siteLock(field, t, site, rx, ry, name, cls); } });
+  eachSite(save, (field, t, site, rx, ry, x, y, name, cls) => { if (skip?.includes(field) || (reach > 0 && cheb(rx - crx, ry - cry) > reach)) return; const k = preferKey(save, field, open ? 1e6 : 1) + (open ? placeKey(rx, ry, x, y, crx, cry, px, py, W) : cheb(rx - crx, ry - cry)); if (k < bk) { bk = k; best = siteLock(field, t, site, rx, ry, name, cls); } });
   if (open && S) for (let i = 0; i < S.n; i++) { const e = S.pool[i]; if (!e.alive || e.hide) continue; const k = Math.hypot(e.x - px, e.y - py); if (k < bk) { bk = k; best = lockFor(e, areaKey); } } // a site's own object stands where its record says: the record (found first) is kept
   return best;
 }
 // RELIC_PREFER (Tim, 2026-12-24: "I want to get the rest of my weapons... that's actually what I'm interested in"): a relic kind never
 // found outranks a copy of one already found (an upgrade) within `slack` sections a rank; sites that are no relic kind (caches,
-// skins, reliquaries) sit between. The gauge's unique lead, the tracker and the drought read it (and relic-hunter-run.ts relicPickList
-// orders the Hunt list by it); the spider's own sense, when nothing was chosen or told, still takes the nearest relic.
+// skins, reliquaries) sit between. The spider's own choice (chooseFocus), the gauge's unique lead, the tracker and the drought read it
+// (and relic-hunter-run.ts relicPickList orders the Hunt list by it).
 // `slack`: each rank is worth this many sections of distance, so a never-found relic is taken over a found one's copy up to that
 // much farther away (not across the whole world: a far one is the gauge's and the picker's to name).
 export const RELIC_PREFER = f({ version: 1, rank: f({ never: 0, other: 1, found: 2 }), slack: 16 });

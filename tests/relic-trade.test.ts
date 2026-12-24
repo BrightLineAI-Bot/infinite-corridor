@@ -286,3 +286,28 @@ test('the relic catalogue: found relics by name, with their line and any upgrade
   const atlas = C.found.find((r: any) => r.id === 'atlasStone'); assert.ok(atlas.blurb); assert.ok(atlas.wait && atlas.wait.t >= 0, 'its upgrade copy waits');
   assert.ok(!JSON.stringify(C).includes('Sky Crash') && !JSON.stringify(C).includes('Moon Phase'), 'no undiscovered relic named');
 });
+
+// ---------------------------------------------------------------- the spider's station never over deadly ground (FOLLOW-C, 16,-14)
+import { LETHAL_KINDS } from '../src/landscape.ts';
+import { RELIC_HUNTER } from '../src/relic-hunter.ts';
+test('the spider with no way never stands over deadly ground: a walker at the open sea\'s edge (FOLLOW-C, 16,-14) is not led in', () => {
+  // tests/spider-significant.test.ts's walker on seed FOLLOW-C came into 16,-14 at its east lane (shallows, open sea west of it),
+  // hunting a Wardrobe cache at 12,-14 across the water: the spider, with no way, stood at her side over the sea and she drowned
+  const s: any = freshSave(); s.seed = 'FOLLOW-C';
+  Object.assign(s.relicHunt.spider, { owned: true, out: true, perched: false, xp: RELIC_HUNTER.levels[5].xp, level: 6,
+    focus: { id: 'wardrobe:world:12,-14', src: 'find', field: 'wardrobe', site: 'world:12,-14', rx: 12, ry: -14, name: 'a Wardrobe cache', cls: 'unique', by: 'auto' } });
+  ((s.wayfarer ||= {}).cosmetics ||= {}).caches = { 'world:12,-14': { state: 'waiting', rarity: 'rare', x: 18, y: 10 } }; s.explored = { '16,-14': true, '17,-14': true };
+  const g: any = new Game(s, 0); g.paused = false; s.session.paused = false; g.rx = 16; g.ry = -14; g.loadArea('overworld', false); g.player.x = 30.75; g.player.y = 7;
+  assert.equal(g.map.tiles[7 * 32 + 30].kind, 'ocean'); assert.equal(g.map.tiles[7 * 32 + 31].kind, 'shallows');
+  let jump = false; const input: any = { state: { x: 0, y: 0 }, consume: (k: string) => (k === 'jump' && jump ? !(jump = false) : false), held: () => false };
+  let t = 1000, lx = 0, ly = 0, still = 0, over = 0, noWay = 0; const d0 = s.worldFlags?.deaths || 0;
+  for (let i = 0; i < 1500; i++) { // as the acceptance walk's follower does: she walks to the spider, and jumps when held still
+    t += 50; g.enemies = []; g.player.hp = g.player.maxHp; g.player.invulnerableUntil = t + 1e9; g.update(.05, input, t);
+    assert.equal(s.worldFlags?.deaths || 0, d0, 'never led to a death');
+    const S = g.relicHunt, p = g.player; input.state.x = 0; input.state.y = 0; if (!S?.target || S.mode !== 'lead') continue;
+    if (S.noWay && g.rx === 16 && g.ry === -14) { noWay++; const tile = g.map.tiles[Math.round(S.y + .3) * 32 + Math.round(S.x)]; if (!tile || LETHAL_KINDS.has(tile.kind)) over++; }
+    const vx = S.x - p.x, vy = S.y - p.y, m = Math.hypot(vx, vy); if (m < .5) continue; input.state.x = vx / m; input.state.y = vy / m;
+    if (Math.hypot(p.x - lx, p.y - ly) < .02) { if (++still >= 6) { jump = true; still = 0; } } else still = 0; lx = p.x; ly = p.y;
+  }
+  assert.ok(noWay > 0, 'it had no way there at first'); assert.equal(over, 0, `its station stood over deadly ground ${over} times`);
+});

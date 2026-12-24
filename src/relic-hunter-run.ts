@@ -438,11 +438,40 @@ export function tickRelicHunter(game, dt, now) {
     S.bear = NaN; S.rad = 0; S.head = NaN; S.jump = 0; if (!out) { S.glI = -1; S.glSlow = 0; S.excited = false; } // hopping down or up is its own gesture: no cue on top
   }
   if (!out) { S.x = p.x; S.y = p.y; S.moving = 0; return; }
-  if (hold) { standBy(S, p, dt); return; }
+  if (hold) { standBy(S, p, dt); safeStation(S, p, game.map, mapWidth(game.map, game.area), game); return; }
   if (S.laneSoft > 0) S.laneSoft = Math.max(0, S.laneSoft - dt);
   if (S.target) relicSide(fv.x, fv.y, S.tx - p.x, S.ty - p.y, st.dirs, S.side); // every frame: its words keep the target's side as she turns
   wayStep(S, p, game.map, mapWidth(game.map, game.area), game); // where along the way it stands: a walkable step ahead of her (no allocation)
   stationStep(S, p, dt, still);
+  safeStation(S, p, game.map, mapWidth(game.map, game.area), game);
+}
+// (2026-12-24, FOLLOW-C at 16,-14: with no way known the spider stood at her side on the bearing to its target, over the open sea
+// at a section's edge, and a walker who went to it drowned) Its station never stands on ground she cannot stand on (deep water she
+// cannot swim, lava, a canyon, a chasm, a pit, the void: landscape.ts LETHAL_KINDS, as the way field reads them) or off the section's tiles,
+// and never where walking straight to it would take her over such ground or off a ledge into a fall (FOLLOW-A at -7,-17: beside her
+// on a castle court five levels above a bridge, walking to it was a fatal fall): it comes in along its bearing toward her (half, then
+// a quarter of the way), else stands at her feet. No allocation.
+const SAFE_STEPS = Object.freeze([1, .5, .25, 0]);
+const deadlyTile = (t) => !t || t.chasm || t.pit || (LETHAL_KINDS.has(t.kind) && !(WAY.water && WATER.has(t.kind)));
+// Whether the straight walk from her feet (x0, y0) to the station's (x1, y1) stays on the section's tiles (`edge`; else a step past
+// the edge is a lane it leads her out by), never on deadly ground
+// and never down a drop deeper than the way field allows (P.drop: a fall that hurts). A wall on it is no danger. No allocation.
+function stationSafeAt(map, W, x0, y0, x1, y1, edge = false) {
+  const tiles = map?.tiles; if (!tiles?.length) return true;
+  const H = Math.floor(tiles.length / W), n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 4)); let prev = null;
+  for (let k = 0; k <= n; k++) {
+    const u = k / n, tx = Math.floor(x0 + (x1 - x0) * u), ty = Math.floor(y0 + (y1 - y0) * u); if (tx < 0 || ty < 0 || tx >= W || ty >= H) return !edge; // past the edge: a lane it leads her out by (the crossing's own rules judge the far side); with no way, never
+    const t = tiles[ty * W + tx]; if (deadlyTile(t)) return false;
+    if (prev && prev !== t && (Number(prev.elev) || 0) - (Number(t.elev) || 0) > P.drop) return false; prev = t;
+  }
+  return true;
+}
+function safeStation(S, p, map, W, game) {
+  WAY.water = canSwim(game.save) || aboard(game.save); // the way field's own rule for water, as of now
+  const fx = p.x + FEET_X, fy = p.y + FEET_Y;
+  if (!map?.tiles?.length || !Number.isFinite(S.x) || !Number.isFinite(S.y) || stationSafeAt(map, W, fx, fy, S.x + FEET_X, S.y + FEET_Y, !!S.noWay)) return;
+  const ox = S.x - p.x, oy = S.y - p.y;
+  for (const k of SAFE_STEPS) { const x = p.x + ox * k, y = p.y + oy * k; if (k === 0 || stationSafeAt(map, W, fx, fy, x + FEET_X, y + FEET_Y, !!S.noWay)) { S.x = x; S.y = y; S.rad *= k; return; } }
 }
 
 // ---------------------------------------------------------------- the way (RELIC_HUNTER.focus.path)
@@ -618,6 +647,20 @@ function markDead(S, rx, ry, id) {
   if (deadAt(S, rx, ry, id)) return; S.dead[S.deadI * 2] = rx; S.dead[S.deadI * 2 + 1] = ry; S.deadI = (S.deadI + 1) % P.dead; if (S.deadN < P.dead) S.deadN++;
 }
 function deadAt(S, rx, ry, id) { if (!S.dead || S.deadFor !== id) return false; for (let i = 0; i < S.deadN; i++) if (S.dead[i * 2] === rx && S.dead[i * 2 + 1] === ry) return true; return false; }
+// (2026-12-24, FOLLOW-A at -7,-17: off the field on a castle's court five levels above a bridge, the nearest field tile was the
+// bridge below, and walking to it was a fatal fall) Whether she can walk straight from her feet (x0, y0) to tile (x1, y1): each tile
+// passable and each step a climb the field allows (up one, down at most P.drop), never a fall off a ledge: the straight line her
+// feet would walk from where they stand (the samples' footprint, as lineClear), not the tiles' own path. No allocation.
+function rejoinStep(T, W, H, x0, y0, x1, y1) {
+  const ex = x1 + .5, ey = y1 + .5, n = Math.ceil(Math.hypot(ex - x0, ey - y0) * 3); let prev = -1;
+  for (let k = 0; k <= n; k++) {
+    const u = n ? k / n : 0, fx = x0 + (ex - x0) * u, fy = y0 + (ey - y0) * u;
+    const top = Number(T[Math.floor(fy) * W + Math.floor(fx)]?.elev) || 0;
+    for (let c = 0; c < 4; c++) { const x = Math.floor(fx + (c & 1 ? HALF_X : -HALF_X)), y = Math.floor(fy + (c & 2 ? HALF_Y : -HALF_Y)); if (x < 0 || y < 0 || x >= W || y >= H || !passable(T[y * W + x]) || top - (Number(T[y * W + x].elev) || 0) > P.drop) return false; }
+    const i = Math.floor(fy) * W + Math.floor(fx); if (i !== prev) { if (prev >= 0 && !climb(T[prev], T[i])) return false; prev = i; }
+  }
+  return true;
+}
 // Whether a tile has deadly or open ground beside it (8 neighbours).
 function edgy(T, i, W, H) {
   const x = i % W, y = (i - x) / W;
@@ -629,10 +672,11 @@ function edgy(T, i, W, H) {
 function lineClear(S, T, x0, y0, x1, y1) {
   const W = S.wayW, H = S.wayH, D = S.wayD, ex = x1 + .5, ey = y1 + .5, n = Math.ceil(Math.hypot(ex - x0, ey - y0) * 3); let prev = -1;
   for (let k = 0; k <= n; k++) {
-    const u = n ? k / n : 0, fx = x0 + (ex - x0) * u, fy = y0 + (ey - y0) * u;
+    const u = n ? k / n : 0, fx = x0 + (ex - x0) * u, fy = y0 + (ey - y0) * u, mid = T[Math.floor(fy) * W + Math.floor(fx)], top = Number(mid?.elev) || 0;
     for (let c = 0; c < 4; c++) {
       const x = Math.floor(fx + (c & 1 ? HALF_X : -HALF_X)), y = Math.floor(fy + (c & 2 ? HALF_Y : -HALF_Y)); if (x < 0 || y < 0 || x >= W || y >= H) return false;
       const i = y * W + x; if (D[i] < 0 || S.wayS[i] || !passable(T[i]) || wallSidesOf(T[i]).length) return false; // thin walls: the field's own way round
+      if (top - (Number(T[i].elev) || 0) > P.drop) return false; // (2026-12-24, FOLLOW-A at -7,-17) her footprint over a ledge's corner: the samples' middles missed the drop she fell by
     }
     const i = Math.floor(fy) * W + Math.floor(fx); if (i !== prev) { if (prev >= 0 && (!climb(T[prev], T[i]) || (Number(T[i].elev) || 0) > (Number(T[prev].elev) || 0))) return false; prev = i; }
   }
@@ -650,7 +694,7 @@ function wayStep(S, p, map, W, game = null) {
   const D = S.wayD, T = map.tiles;
   if (D[i0] < 0) { // off the field (cut off by a wall, a ledge, shallows): back to the nearest tile of it within `rejoin`, never across deadly ground
     S.tight = true; let bj = -1, bd = Infinity; const R = P.rejoin;
-    for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) { const x = x0 + dx, y = y0 + dy; if (x < 0 || y < 0 || x >= S.wayW || y >= S.wayH) continue; const j = y * S.wayW + x, q = dx * dx + dy * dy; if (D[j] >= 0 && q < bd) { bd = q; bj = j; } }
+    for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) { const x = x0 + dx, y = y0 + dy; if (x < 0 || y < 0 || x >= S.wayW || y >= S.wayH) continue; const j = y * S.wayW + x, q = dx * dx + dy * dy; if (D[j] >= 0 && q < bd && rejoinStep(T, S.wayW, S.wayH, p.x + FEET_X, p.y + FEET_Y, x, y)) { bd = q; bj = j; } }
     if (bj >= 0) { const x = bj % S.wayW; S.wx = x; S.wy = (bj - x) / S.wayW - ROW; } else { S.wx = S.tx; S.wy = S.ty; S.tight = false; S.noWay = true; } // nothing near: it waits at her side, facing the target
     return;
   }
