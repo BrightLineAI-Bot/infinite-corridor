@@ -75,6 +75,10 @@ export const ACTOR_PRESENTATION = Object.freeze({
   lakeGlider: profile(0, .6, .45, 'pack'),
   hookhanger: profile(0, 1.1, .8, 'pack'),
   slagwright: profile(0, 1.6, 1.0, 'pack'),
+  // The canopy creatures (canopy-life.ts): authored bodies (close-view-canopy-models.ts), on their deck (close-view.ts canopyStandZ).
+  boughProwler: profile(0, .8, .55, 'pack'),
+  nestGlider: profile(.3, .65, .55, 'pack'),
+  podSpitter: profile(0, 1.05, .86, 'pack'),
 });
 export function actorProfile(actor) {
   const p = ACTOR_PRESENTATION[actor?.kind];
