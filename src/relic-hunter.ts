@@ -885,7 +885,7 @@ export function chooseFocus(save, crx, cry, px = 16, py = 16, W = 32, prefer = n
 // much farther away (not across the whole world: a far one is the gauge's and the picker's to name).
 // RELIC_UNREACH (2026-12-24, Tim: "it's just pointing me to a whole bunch of different directions"; the acceptance walk FOLLOW-B at
 // 15,16 waited for good below a castle's stair to the Injector's cart): a focus the spider took itself (`by` "auto", "lead" or "series":
-// anything but a hunt she chose; a lead itself stays in the Journal) that it has found no walkable way to for `after` seconds in the open world is passed over for `keep` seconds, and the
+// anything but a hunt she chose, and not a relic her compass is pinned on; a lead itself stays in the Journal) that it has found no walkable way to for `after` seconds in the open world is passed over for `keep` seconds, and the
 // next relic in RELIC_PREFER's order is taken; at most `most` are remembered (the oldest forgotten first), so a re-pick looks past a
 // handful at most. Runtime only (S.unreach: id → the clock it is forgotten at): a reload tries again. A hunt she chose, a lead's
 // The spider keeps pointing the way to a hunt she chose, as before.
@@ -970,7 +970,7 @@ export function senseRelic(S, save, map, area, areaKey, rx, ry, px, py, fx, fy, 
   S.seenArea = areaKey; // (2026-12-21) the told list is kept for the session across areas (its ids carry their area), so re-entering one does not tell its relics again
   const poolBy = (id) => { for (let i = 0; i < S.n; i++) { const e = S.pool[i]; if (e.alive && e.id === id) return e; } return null; };
   // the hunt she locked (a pick of another relic lets it go)
-  const A0 = typeof live === "function" ? live() : live, A = A0 && A0.by !== "pick" && unreachable(S, A0.id) ? null : A0; if (sp.lock && A?.by === "pick" && sp.lock.id !== A.id) sp.lock = null; // RELIC_UNREACH: a lead's relic with no way, passed over a while (a pick never is)
+  const A0 = typeof live === "function" ? live() : live, A = A0 && A0.by !== "pick" && unreachable(S, A0.id) && !(save?.guidance?.pin && save.guidance.pin.rx === A0.rx && save.guidance.pin.ry === A0.ry) ? null : A0; if (sp.lock && A?.by === "pick" && sp.lock.id !== A.id) sp.lock = null; // RELIC_UNREACH: a lead's relic with no way, passed over a while (a pick never is)
   const lock = sp.lock; let target = null; S.annexStep = ""; S.annexWall = ""; S.annexFloor = 0; S.annexSealed = false;
   if (lock) {
     if (lock.src === "object") { if (lock.area === areaKey) target = poolBy(lock.id); }
