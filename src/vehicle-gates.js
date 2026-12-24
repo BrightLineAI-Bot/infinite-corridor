@@ -6,9 +6,9 @@
 // "infinite tier 3 and beyond... after you've unlocked the second gate with the listener... take the submersible on land";
 // "whenever you have unlocked the... fourth or fifth gate... a drone" (2026-12-21: "six listener kills get you the drone": from the fourth Gate reached). Gates are the Gate's climbs (far-array.ts; release 704:
 // the Gate at tier g climbs after g more Listener kills, so the second Gate opens on the third kill). Pure rules; boats.ts, diving.ts and game.ts ask these.
-import { apertureTier } from "./world.js?v=r1392-d99a947e9d6c";
-import { listenerKills } from "./stages.js?v=r1392-d99a947e9d6c";
-import { ROBOT_GATE } from "./crater-gate.js?v=r1392-d99a947e9d6c"; // the robot's gate, shared with the Canyon craters and Shale's quest (2026-11-30)
+import { apertureTier } from "./world.js?v=r1402-cb096a1e6636";
+import { listenerKills } from "./stages.js?v=r1402-cb096a1e6636";
+import { ROBOT_GATE } from "./crater-gate.js?v=r1402-cb096a1e6636"; // the robot's gate, shared with the Canyon craters and Shale's quest (2026-11-30)
 
 export const VEHICLE_GATES = { diveTier: 12, subTier: 12, underwaterTier: 13, mechTier: ROBOT_GATE.tier, mechGates: ROBOT_GATE.gates, droneGates: 3 }; // Gates opened (far-array.ts: the Gate at tier g climbs after g more Listener kills)
 const TIER_NAMES = { 12: "Infinite II", 13: "Infinite III" };
@@ -319,6 +319,25 @@ export function setMechMode(save, mode) {
   if (next === "drone" && !droneGate(save).ok) return { ok: false, message: droneGate(save).why };
   m.mode = next; m.healCd ??= 0; m.rocketCd ??= 0; m.active = false; delete m.empowered; delete m.burnIn; m.fuel = Math.min(m.fuel, fuelMax(next));
   return { ok: true, message: next === "drone" ? "The frame will call up the drone." : "The frame will call up the robot." };
+}
+// One button for the whole frame (Tim, 2026-12-23: "I should cycle through: robot, power suit, drone, unequipped… robot, power
+// suit, drone, unequipped"). A slot set to Robot (spell-slots.ts SLOT_TOOLS) goes round `order` ashore (game.ts cycleFrame):
+// each press moves to the next form after the one out now, skipping a form that cannot come out (the suit with no cinder iron
+// to burn, the drone before its Gate, the robot before its own Gate, on a roof or while its plating knits) and saying why; "off"
+// always answers. From "off" the next is the robot. The state is save.mech itself (frameState: active, empowered, mode), so it
+// survives a pause or a reload with nothing new saved. `tags` are what the button shows (main.ts). At sea the button keeps its
+// own round (robot, power armor, folded into the skiff: game.ts toggleSeaPower); a slot set to Drone still calls the drone alone.
+export const FRAME_CYCLE = Object.freeze({
+  order: Object.freeze(["robot", "suit", "drone", "off"]),
+  tags: Object.freeze({ robot: "ROBOT", suit: "SUIT", drone: "DRONE", off: "OFF" }),
+  names: Object.freeze({ robot: "robot", suit: "power suit", drone: "drone", off: "unequipped" }),
+});
+export const frameState = (save) => { const m = save?.mech; if (!m || m.active !== true || m.built !== true) return "off"; return m.mode === "drone" ? "drone" : m.empowered === true ? "suit" : "robot"; };
+// The forms to try, in turn, after `state`: the rest of the round up to and including "off" (from "off": robot, suit, drone).
+export function frameCycleAfter(state) {
+  const O = FRAME_CYCLE.order, i = O.indexOf(state), out = [];
+  for (let k = 1; k <= O.length; k++) { const s = O[(Math.max(0, i) + k) % O.length]; if (s === "off" && state === "off") break; out.push(s); if (s === "off") break; }
+  return out;
 }
 // A blow of `loss` to the Wayfarer in the robot: returns what they keep; the plating takes the rest. Plating that gives out is
 // re-forged from cinder iron when there is some (release 383: `replated`); otherwise the robot folds away (`broke`).

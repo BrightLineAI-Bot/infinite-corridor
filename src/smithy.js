@@ -8,9 +8,9 @@
 // - Socket: one extra glyph socket on a weapon, tool or armor (item.extraSockets, once per item).
 // - Masterwork: one rank past the tier's upgrade cap (item.masterwork, once per item; items.ts itemCap).
 // The item fields are additive and kept by normalizeItemUpgrade. Pure rules: no DOM.
-import { hashSeed, rng } from "./random.js?v=r1392-d99a947e9d6c";
-import { AFFIX_POOLS, rollAffixValue, itemTier, ITEM_TIERS, normalizeItemUpgrade } from "./items.js?v=r1392-d99a947e9d6c";
-import { normalizeSockets, socketCount, socketsShown, FIFTH_SOCKET, GLYPHS } from "./glyphs.js?v=r1392-d99a947e9d6c";
+import { hashSeed, rng } from "./random.js?v=r1402-cb096a1e6636";
+import { AFFIX_POOLS, rollAffixValue, itemTier, ITEM_TIERS, normalizeItemUpgrade } from "./items.js?v=r1402-cb096a1e6636";
+import { normalizeSockets, socketCount, socketsShown, FIFTH_SOCKET, GLYPHS } from "./glyphs.js?v=r1402-cb096a1e6636";
 
 export const SMITHY = {
   unlock: { salvage: 1, reforge: 1, socket: 2, masterwork: 3 },

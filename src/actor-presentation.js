@@ -1,6 +1,6 @@
 // Presentation-only contracts. No renderer/game imports: projectile producers and meshes share these anchors.
-import { WORLD_BOSS_PACE } from './boss-kit.js?v=r1392-d99a947e9d6c';
-import { FOUNDRY_BASE_BODIES, FOUNDRY_MODEL_METADATA, FOUNDRY_ATTACKS, FOUNDRY_MOVEMENTS, foundryModelKey } from './close-view-foundry-presentation.js?v=r1392-d99a947e9d6c';
+import { WORLD_BOSS_PACE } from './boss-kit.js?v=r1402-cb096a1e6636';
+import { FOUNDRY_BASE_BODIES, FOUNDRY_MODEL_METADATA, FOUNDRY_ATTACKS, FOUNDRY_MOVEMENTS, foundryModelKey } from './close-view-foundry-presentation.js?v=r1402-cb096a1e6636';
 export const DEFAULT_PROJECTILE_VISUAL_HEIGHT = .66;
 export const DRONE_VISUAL_HEIGHT = .66;
 // Player drone: its source sprite carries above the player but its simulation point eases behind.
@@ -75,6 +75,10 @@ export const ACTOR_PRESENTATION = Object.freeze({
   lakeGlider: profile(0, .6, .45, 'pack'),
   hookhanger: profile(0, 1.1, .8, 'pack'),
   slagwright: profile(0, 1.6, 1.0, 'pack'),
+  // The canopy creatures (canopy-life.ts): authored bodies (close-view-canopy-models.ts), on their deck (close-view.ts canopyStandZ).
+  boughProwler: profile(0, .8, .55, 'pack'),
+  nestGlider: profile(.3, .65, .55, 'pack'),
+  podSpitter: profile(0, 1.05, .86, 'pack'),
 });
 export function actorProfile(actor) {
   const p = ACTOR_PRESENTATION[actor?.kind];

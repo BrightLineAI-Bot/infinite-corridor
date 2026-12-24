@@ -8,16 +8,16 @@
 // and re-exports AERIAL and RIFT_FLASH. This module never imports game.ts and holds no state: `riftAim`, `riftPress`,
 // `riftAimMark`, `riftFlashAt`, `_riftArm`, `_riftTarget`, `_riftAhead`, `castAction`, `aerialCasts`, `fall` and `glide` stay
 // on the Game. game.ts locals reach it as Game methods: armorBonus (armorGlyphBonus), tesseractHarm.
-import { mireUnder, mirePress } from "./beast-passive-run.js?v=r1392-d99a947e9d6c"; // Mire Walk (Tim, 2026-12-12)
-import { ACTION_MOTION } from "./action-motion.js?v=r1392-d99a947e9d6c";
-import { ALT_PASSIVES, makeRoomForSkill, RIFT_AIM, RIFT_AIM_PLAY, aerialChargesNow, aerialStepBlocked, altChosen, riftAimResolve, riftStep, riftStepAimed, riftStepReady, skillDurationScale } from "./constellation.js?v=r1392-d99a947e9d6c";
-import { APERTURE_SKILLS, skillRank } from "./items.js?v=r1392-d99a947e9d6c";
-import { CASTABLES, SLOT_ACTIONS, availableCastables, pairingMods, slotLabel, slotTool, slotted, toggleLantern } from "./spell-slots.js?v=r1392-d99a947e9d6c";
-import { closeViewAimYaw } from "./close-view.js?v=r1392-d99a947e9d6c";
-import { SHADOW_CLONE } from "./late-spells.js?v=r1392-d99a947e9d6c";
-import { edgeArm } from "./hit-cast-passives.js?v=r1392-d99a947e9d6c";
-import { skillGlyphMods } from "./glyphs.js?v=r1392-d99a947e9d6c";
-import { tileLiftScale } from "./landscape.js?v=r1392-d99a947e9d6c";
+import { mireUnder, mirePress } from "./beast-passive-run.js?v=r1402-cb096a1e6636"; // Mire Walk (Tim, 2026-12-12)
+import { ACTION_MOTION } from "./action-motion.js?v=r1402-cb096a1e6636";
+import { ALT_PASSIVES, makeRoomForSkill, RIFT_AIM, RIFT_AIM_PLAY, aerialChargesNow, aerialStepBlocked, altChosen, riftAimResolve, riftStep, riftStepAimed, riftStepReady, skillDurationScale } from "./constellation.js?v=r1402-cb096a1e6636";
+import { APERTURE_SKILLS, skillRank } from "./items.js?v=r1402-cb096a1e6636";
+import { CASTABLES, SLOT_ACTIONS, availableCastables, pairingMods, slotLabel, slotTool, slotted, toggleLantern } from "./spell-slots.js?v=r1402-cb096a1e6636";
+import { closeViewAimYaw } from "./close-view.js?v=r1402-cb096a1e6636";
+import { SHADOW_CLONE } from "./late-spells.js?v=r1402-cb096a1e6636";
+import { edgeArm } from "./hit-cast-passives.js?v=r1402-cb096a1e6636";
+import { skillGlyphMods } from "./glyphs.js?v=r1402-cb096a1e6636";
+import { tileLiftScale } from "./landscape.js?v=r1402-cb096a1e6636";
 
 export const RIFT_FLASH = .6; // release 519: seconds an instant Rift Step lights its button
 // Aerial Step (moved from game.ts, where the fall code reads it): its two messages.
@@ -110,7 +110,8 @@ export function aimRiftStep(game, now = game.lastUpdateNow || 0, slot = null) { 
 export function castSlot(game, slot, now = game.lastUpdateNow || 0, moving = false) {
   const t = slotTool(game.save, slot);
   if (t?.tool === "lantern") { const r = toggleLantern(game.save); game.message = r.message; return true; } // the Lantern (spell-slots.ts LANTERN): light or shutter it
-  if (t?.tool === "robot" || t?.tool === "drone") return game.pressFrame(t.tool, now); // slot D (2026-11-15): the frame's forms, in any slot
+  if (t?.tool === "robot") return game.cycleFrame(now); // Tim, 2026-12-23: the Robot slot goes round robot, power suit, drone, unequipped (vehicle-gates.ts FRAME_CYCLE)
+  if (t?.tool === "drone") return game.pressFrame(t.tool, now); // slot D (2026-11-15): the frame's forms, in any slot; Drone still calls the drone alone
   if (t) return t.tool === "build" ? game.pressBuild(moving) : game.useButtonItem(t.item, now);
   const c = slotted(game.save, slot);
   if (!c) { game.message = `Slot ${slotLabel(slot)} is empty — fill it in the Arcanum.`; return false; }

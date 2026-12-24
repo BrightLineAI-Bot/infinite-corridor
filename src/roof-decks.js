@@ -46,7 +46,7 @@ export function roofDeckLevels(o, structure = "") {
 }
 export function roofDeckKind(o) { return o?.kind === "shack" ? "shack" : o?.settlementBuilding ? "hut" : o?.kind === "architecturalBuilding" ? "district" : "house"; }
 const INDEX = new WeakMap();
-const EMPTY = Object.freeze({ tiles: null, width: 0, cells: null, decks: Object.freeze([]), byId: new Map() });
+const EMPTY = Object.freeze({ tiles: null, width: 0, cells: null, stack: new Map(), decks: Object.freeze([]), byId: new Map() });
 // Whether a map can have decks at all.
 export function roofDecksApply(map) { return (!!map?.landscape || heartlandDecks(map)) && map.interiorTerrain?.version !== 1 && !map.building && Array.isArray(map.tiles); }
 // The index of a map's decks, built once per map (and again only if its tile array is replaced). Pure apart from the cache.
@@ -57,7 +57,7 @@ export function roofDeckIndex(map) {
   for (let i = 0; i < width * height; i++) { const t = tiles[i]; if (!t?.buildingId || !ROOF_DECKS.structures.test(String(t.structure || ""))) continue;
     let H = houses.get(t.buildingId); if (!H) { H = { id: t.buildingId, cells: [], structure: t.structure, base: -Infinity }; houses.set(t.buildingId, H); }
     H.cells.push(i); H.base = Math.max(H.base, Number(t.elev) || 0); }
-  const cells = new Int16Array(width * height), decks = [], byId = new Map(), objects = new Map();
+  const cells = new Int16Array(width * height), decks = [], byId = new Map(), objects = new Map(), stack = new Map(); // stack: tile -> its canopy decks, lowest first, where tiers stand one over another
   for (const o of map.objects || []) if (o && houses.has(o.id)) objects.set(o.id, o);
   const heart = !map.landscape && heartlandDecks(map), least = heart ? ROOF_DECKS.heartland.minLevels : ROOF_DECKS.minLevels; // the heartland's low roofs (ROOF_DECKS.heartland)
   for (const H of houses.values()) { const o = objects.get(H.id), set = new Set(H.cells), levels = heart ? ROOF_DECKS.heartland.levels : roofDeckLevels(o, H.structure);
@@ -72,24 +72,31 @@ export function roofDeckIndex(map) {
   // The great tree's canopy layer (trees.ts TREES_V23): each of its decks over its own cells (never a house's), at its level, stood on as
   // a roof is; walked onto from wood at its height (game.ts settleRoofDeck), never from the ground under it.
   for (const c of Array.isArray(map.canopyDecks) ? map.canopyDecks : []) { if (!c || typeof c.id !== "string" || !Number.isFinite(Number(c.level)) || !Array.isArray(c.cells)) continue;
-    const own = c.cells.filter((i) => Number.isInteger(i) && i >= 0 && i < cells.length && !cells[i]); if (!own.length) continue;
+    const own = c.cells.filter((i) => Number.isInteger(i) && i >= 0 && i < cells.length && (!cells[i] || decks[cells[i] - 1].canopy)); if (!own.length) continue; // a canopy cell may stand over another canopy cell (TREES_V25's tiers): both kept, in `stack`
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const i of own) { const x = i % width, y = Math.floor(i / width); x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + 1); y1 = Math.max(y1, y + 1); }
-    const deck = Object.freeze({ id: c.id, n: decks.length, kind: "canopy", canopy: true, base: 0, level: Number(c.level), x0, y0, x1, y1, door: null, roofProfile: "flat", cells: Object.freeze(own) });
-    decks.push(deck); byId.set(c.id, deck); for (const i of own) cells[i] = decks.length; }
-  const index = { tiles, width, cells, decks: Object.freeze(decks), byId, canopy: map.canopyDecks };
+    const deck = Object.freeze({ id: c.id, n: decks.length, kind: "canopy", canopy: true, base: 0, level: Number(c.level), ...(c.tier ? { tier: Number(c.tier) } : {}), x0, y0, x1, y1, door: null, roofProfile: "flat", cells: Object.freeze(own) });
+    decks.push(deck); byId.set(c.id, deck); for (const i of own) { if (!cells[i]) { cells[i] = decks.length; continue; } const S = stack.get(i) || [decks[cells[i] - 1]]; S.push(deck); S.sort((a, b) => a.level - b.level); stack.set(i, S); cells[i] = decks.indexOf(S[0]) + 1; } }
+  const index = { tiles, width, cells, stack, decks: Object.freeze(decks), byId, canopy: map.canopyDecks };
   INDEX.set(map, index); return index;
 }
-// The deck over tile index i (its house tile still there), or null. O(1).
-export function roofDeckOfTile(map, i) {
+// The deck over tile index i (its house tile still there), or null. O(1). Where canopy tiers stand one over another (TREES_V25) the
+// tile has more than one: `z` picks by height, the highest at or under z (none under: the lowest, which is over z); without z the
+// lowest, and z = Infinity the highest. A tile with one deck gives it whatever z is.
+export function roofDeckOfTile(map, i, z = undefined) {
   const X = roofDeckIndex(map); if (!X.cells || i < 0 || i >= X.cells.length) return null;
-  const k = X.cells[i]; if (!k) return null; const d = X.decks[k - 1];
+  const k = X.cells[i]; if (!k) return null; const S = X.stack.get(i);
+  if (S) { if (z === undefined || z !== z) return S[0]; let best = null; for (const q of S) if (q.level <= z + 1e-6) best = q; return best || S[0]; }
+  const d = X.decks[k - 1];
   return d.canopy || map.tiles[i]?.buildingId === d.id ? d : null; // a house tile replaced since (a void scar, a dig) is no longer roof; a canopy deck is over its cells whatever the ground
 }
-// The deck whose roof is over the point (fx, fy) (the Wayfarer's feet: x + .5, y + .75), or null.
-export function roofDeckAt(map, fx, fy) {
+// Every deck over tile index i, lowest first (one, or a tile's stacked canopy tiers). The array is the index's own: do not change it.
+const ONE = [];
+export function roofDecksOfTile(map, i) { const X = roofDeckIndex(map); if (!X.cells || i < 0 || i >= X.cells.length || !X.cells[i]) return ONE; const S = X.stack.get(i); if (S) return S; const d = roofDeckOfTile(map, i); return d ? [d] : ONE; }
+// The deck whose roof is over the point (fx, fy) (the Wayfarer's feet: x + .5, y + .75), or null; `z` as roofDeckOfTile.
+export function roofDeckAt(map, fx, fy, z = undefined) {
   const X = roofDeckIndex(map); if (!X.cells) return null; const tx = Math.floor(fx), ty = Math.floor(fy);
   if (tx < 0 || ty < 0 || tx >= X.width || ty >= Math.floor(X.cells.length / X.width)) return null;
-  return roofDeckOfTile(map, ty * X.width + tx);
+  return roofDeckOfTile(map, ty * X.width + tx, z);
 }
 // The Wayfarer's collision box over a position (x, y), as game.ts footprintOpen reads it: x + .24..x + .76, y + .5..y + .88.
 export const DECK_FOOT_BOX = Object.freeze({ left: .24, right: .76, top: .5, bottom: .88 });
@@ -100,9 +107,9 @@ export function roofDeckUnderBox(map, x, y, maxLevel = Infinity, id = null) {
   const X = roofDeckIndex(map); if (!X.cells || !Number.isFinite(x) || !Number.isFinite(y)) return null; const B = DECK_FOOT_BOX, h = Math.floor(X.cells.length / X.width);
   let best = null;
   for (let ty = Math.floor(y + B.top); ty <= Math.floor(y + B.bottom - 1e-6); ty++) for (let tx = Math.floor(x + B.left); tx <= Math.floor(x + B.right - 1e-6); tx++) {
-    if (tx < 0 || ty < 0 || tx >= X.width || ty >= h) continue; const d = roofDeckOfTile(map, ty * X.width + tx); if (!d) continue;
+    if (tx < 0 || ty < 0 || tx >= X.width || ty >= h) continue; for (const d of roofDecksOfTile(map, ty * X.width + tx)) {
     if (id != null) { if (d.id === id) return d; continue; }
-    if (d.level <= maxLevel + 1e-6 && (!best || d.level > best.level)) best = d; }
+    if (d.level <= maxLevel + 1e-6 && (!best || d.level > best.level)) best = d; } }
   return best;
 }
 export function roofDeckById(map, id) { return id == null ? null : roofDeckIndex(map).byId.get(id) || null; }
@@ -111,13 +118,13 @@ export function roofDeckLevelOfTile(map, i) { const d = roofDeckOfTile(map, i); 
 // Is any deck within `r` tiles of the point, at or under `maxLevel` (and at least `minLevel`)? For a jump's lazy height hold.
 export function roofDeckNear(map, fx, fy, maxLevel, r = 1) {
   const X = roofDeckIndex(map); if (!X.decks.length) return false; const tx = Math.floor(fx), ty = Math.floor(fy), h = Math.floor(X.cells.length / X.width);
-  for (let y = ty - r; y <= ty + r; y++) for (let x = tx - r; x <= tx + r; x++) { if (x < 0 || y < 0 || x >= X.width || y >= h) continue; const d = roofDeckOfTile(map, y * X.width + x); if (d && d.level <= maxLevel) return true; }
+  for (let y = ty - r; y <= ty + r; y++) for (let x = tx - r; x <= tx + r; x++) { if (x < 0 || y < 0 || x >= X.width || y >= h) continue; for (const d of roofDecksOfTile(map, y * X.width + x)) if (d.level <= maxLevel) return true; }
   return false;
 }
 // The saved deck ({ id, level }) checked against the map: the deck itself when it is still there at that level under the feet.
 export function validRoofDeck(map, saved, fx, fy) {
   if (!saved || typeof saved !== "object" || typeof saved.id !== "string" || !Number.isFinite(Number(saved.level))) return null;
-  const d = roofDeckAt(map, fx, fy); return d && d.id === saved.id && d.level === Number(saved.level) ? d : null;
+  const d = roofDeckAt(map, fx, fy, Number(saved.level)); return d && d.id === saved.id && d.level === Number(saved.level) ? d : null; // a stacked tile: the tier saved
 }
 // The saved form (playerRuntime.roofDeck, additive at schema 14): { id, level } or null.
 export function normalizeRoofDeck(q) {

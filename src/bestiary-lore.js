@@ -15,10 +15,10 @@
 // - The save: `save.codex.kills` (kills per kind) and `save.codex.moves` (move ids seen per kind), additive at schema 14, written
 //   only when there is something to keep, normalised and backfilled by story.ts ensureCodexResearch. Nothing here runs per frame:
 //   Game marks creatures seen on a half-second cadence (noteCodexSeen), a kill once (noteCodexKill), a move as it starts.
-import { MONSTER_PACK, ATTACK_MODULES, MOVEMENT_MODES, BRAINS, AEROMANTLE_KIND } from "./monster-pack.js?v=r1392-d99a947e9d6c";
-import { SEA_CREATURES } from "./sea-creatures.js?v=r1392-d99a947e9d6c";
-import { FAR_REALMS } from "./far-realms.js?v=r1392-d99a947e9d6c";
-import { bestiaryFamily, bestiaryKills } from "./atlas-view.js?v=r1392-d99a947e9d6c";
+import { MONSTER_PACK, ATTACK_MODULES, MOVEMENT_MODES, BRAINS, AEROMANTLE_KIND } from "./monster-pack.js?v=r1402-cb096a1e6636";
+import { SEA_CREATURES } from "./sea-creatures.js?v=r1402-cb096a1e6636";
+import { FAR_REALMS } from "./far-realms.js?v=r1402-cb096a1e6636";
+import { bestiaryFamily, bestiaryKills } from "./atlas-view.js?v=r1402-cb096a1e6636";
 
 export const RESEARCH = Object.freeze({
   // kills for ranks 1..4 (rank 0: seen). `great`: the Calamities, the elites, a unique creature, a sea boss.
@@ -175,6 +175,10 @@ export const BESTIARY_LORE = Object.freeze({
   ridgeDemon: L("It walks the ridges of the Pentagons' roofs as if it has always walked them. Perhaps it has.", null, null, true),
   slateRook: L("They rise all at once from the parapet, and they do not settle for long.", null, null, true),
   roofColossus: L("Fitted blocks stacked into a body, with a lamp where a heart would be. Whatever the lamp looks at long enough is not there afterwards.", "It walks the battlements slowly, as if it knew there was no hurry.", "Stones along its walk are cut square, every one, though nobody has seen a mason up there.", true),
+  // ---- the great trees' canopy (canopy-life.ts)
+  boughProwler: L("It crosses the canopy in jumps from bough to bough, and it does not fall.", "The Bowerkin say it has never once touched the ground, and that its mother did not either.", null, false),
+  nestGlider: L("It keeps the great nests and drops from tier to tier of the crown without a beat of its wings.", "The Bowerkin leave its eggs alone. In return, they say, it leaves theirs.", null, false),
+  podSpitter: L("A seed-head rooted where a limb ends in a view. It turns toward whatever climbs out onto the bough.", "Its husks are full of seed that never grows. Nothing it spits takes root, up here or below.", null, false),
   // ---- adventure ground
   hollowMiner: L("It does not know the mine is worked out. It only knows you are in the way.", "It still answers to the shift bell, though nobody rings it.", null, true),
   veinWraith: L("It tore itself out of the rock when the miners came, and has not gone back.", null, null, true),

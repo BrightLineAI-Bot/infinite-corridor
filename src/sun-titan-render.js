@@ -6,8 +6,8 @@
 // darkness over everything (drawSunDark); the Nova Lion's flame from the Wayfarer; the HUD's void icon.
 // Pure drawing: it reads the pose contract (sun-titan.ts) and the pools, keeps no state, and allocates nothing per frame beyond canvas calls
 // (a few gradients). The outline is one seamless silhouette: every part's outline is stroked first, then every part is filled over it.
-import { SUN, SUN_ECHO, sunHeading, sunDarkLevel, sunVoidStacks } from "./sun-titan.js?v=r1392-d99a947e9d6c";
-import { CRIPPLE } from "./cripple.js?v=r1392-d99a947e9d6c";
+import { SUN, SUN_ECHO, sunHeading, sunDarkLevel, sunVoidStacks } from "./sun-titan.js?v=r1402-cb096a1e6636";
+import { CRIPPLE } from "./cripple.js?v=r1402-cb096a1e6636";
 
 const TAU = Math.PI * 2;
 // Tim's colours: mostly golden yellow, red accents; the orb white-gold; void black-violet.

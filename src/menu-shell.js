@@ -4,10 +4,10 @@
 // (placeEventBanner), and what several panels share: the ⓘ fold (infoFold), the spider's name and the material words. The hub's wiring (the tiles, the listeners, showModal), toHub, menuSubView and backPressed stay in main.ts,
 // which owns the pause state they change. The pure data is atlas-view.ts MENU_HUB. The other menu-*.ts modules import this one;
 // it imports none of them.
-import { MENU_HUB, questGroups, questTracked, hubLines, menuNew, markMenuSeen } from "./atlas-view.js?v=r1392-d99a947e9d6c";
-import { getActiveSlot } from "./persistence.js?v=r1392-d99a947e9d6c";
-import { pointsFree } from "./constellation.js?v=r1392-d99a947e9d6c";
-// main.js?v=r1392-d99a947e9d6c's own names, and the other menus', bound once by main.ts (bindMenuShell, just before the hub is wired), before any panel can open. They are
+import { MENU_HUB, questGroups, questTracked, hubLines, menuNew, markMenuSeen } from "./atlas-view.js?v=r1402-cb096a1e6636";
+import { getActiveSlot } from "./persistence.js?v=r1402-cb096a1e6636";
+import { pointsFree } from "./constellation.js?v=r1402-cb096a1e6636";
+// main.js?v=r1402-cb096a1e6636's own names, and the other menus', bound once by main.ts (bindMenuShell, just before the hub is wired), before any panel can open. They are
 // constants and functions; the few values that change after load are read through `live` (main.ts).
 let uiButton, panel, settings, $, save, pausePanel, questTrackedOther, sectionDialogs, menuScroll, toHub, live, noteError,
   openArcanum, questBoard, openWorld, openJournal, openOptions, openPackSection, questNews, persistSoon;

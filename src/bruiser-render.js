@@ -11,10 +11,10 @@
 // (lanes, rings, the Arc Link's lines, the Lodestone's cone), the relay's catch spots (amber), rounds in flight, grenades in the air
 // with their landing ring and fuse, bursts; and the sentry. Reads only the pose contract; nothing allocated per frame beyond canvas
 // calls (scratch at module scope).
-import { BRUISER, BRUISERS, isBruiser, isBruiserTurret } from "./bruisers.js?v=r1392-d99a947e9d6c";
-import { bruHeading } from "./bruiser-moves.js?v=r1392-d99a947e9d6c";
-import { bruiserJoints, bruPosture, BRU_BODY, BRU_JOINTS, SPINDLE_POINTS } from "./bruiser-rig.js?v=r1392-d99a947e9d6c";
-import { boardOf } from "./bruiser-squad.js?v=r1392-d99a947e9d6c";
+import { BRUISER, BRUISERS, isBruiser, isBruiserTurret } from "./bruisers.js?v=r1402-cb096a1e6636";
+import { bruHeading } from "./bruiser-moves.js?v=r1402-cb096a1e6636";
+import { bruiserJoints, bruPosture, BRU_BODY, BRU_JOINTS, SPINDLE_POINTS } from "./bruiser-rig.js?v=r1402-cb096a1e6636";
+import { boardOf } from "./bruiser-squad.js?v=r1402-cb096a1e6636";
 
 const TAU = Math.PI * 2;
 export const BRUISER_ART = Object.freeze({

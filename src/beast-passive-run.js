@@ -6,14 +6,14 @@
 // Bounded for the phone: the runtime (game.beastPass) is allocated once a Game: the patch pool (ELECTROSHOCK.max), the wake pool
 // (MIRE_WALK.wakes) and one reach buffer for the dive's flood (a Uint8Array and an Int32Array, grown only to the largest map seen).
 // Nothing is allocated per frame. Every clock runs on the update's dt, so a pause shifts nothing and nothing needs GAME_CLOCKS.
-import { ELECTROSHOCK, ELECTROSHOCK_VIEW, MIRE_WALK, MIRE_WALK_VIEW, AUGER_LEAP, BEAST_PASSIVES } from "./beast-passives.js?v=r1392-d99a947e9d6c";
-import { hasEcho, ECHOES } from "./echoes.js?v=r1392-d99a947e9d6c";
-import { CLOUDFRONT, soaked, shockFoe } from "./cloudfront.js?v=r1392-d99a947e9d6c";
-import { aerialChargesNow, aerialStepBlocked } from "./constellation.js?v=r1392-d99a947e9d6c";
-import { slotted, SLOTS } from "./spell-slots.js?v=r1392-d99a947e9d6c";
-import { canStep } from "./landscape.js?v=r1392-d99a947e9d6c";
-import { mapWidth } from "./tool-kit.js?v=r1392-d99a947e9d6c";
-import { unharmablePerson } from "./townsfolk.js?v=r1392-d99a947e9d6c";
+import { ELECTROSHOCK, ELECTROSHOCK_VIEW, MIRE_WALK, MIRE_WALK_VIEW, AUGER_LEAP, BEAST_PASSIVES } from "./beast-passives.js?v=r1402-cb096a1e6636";
+import { hasEcho, ECHOES } from "./echoes.js?v=r1402-cb096a1e6636";
+import { CLOUDFRONT, soaked, shockFoe } from "./cloudfront.js?v=r1402-cb096a1e6636";
+import { aerialChargesNow, aerialStepBlocked } from "./constellation.js?v=r1402-cb096a1e6636";
+import { slotted, SLOTS } from "./spell-slots.js?v=r1402-cb096a1e6636";
+import { canStep } from "./landscape.js?v=r1402-cb096a1e6636";
+import { mapWidth } from "./tool-kit.js?v=r1402-cb096a1e6636";
+import { unharmablePerson } from "./townsfolk.js?v=r1402-cb096a1e6636";
 
 // game.ts fills these at load (footprintOpen, footprintHazard, propBlocked, elevationAt): the Wayfarer's own footing rules.
 export const MIRE_GROUND = { open: null, hazard: null, prop: null, elev: null };

@@ -1,79 +1,79 @@
-import { BLADE_CV, BLADE_EFFECT_TRIANGLES, BLADE_EFFECT_SLOTS, bladeEffectPlan, bladeHeroSwing, bladeEffectBudget, writeBladeEffectSlot } from './trephining-blade-cv.js?v=r1392-d99a947e9d6c'; // the Trephining Blade and the Injector (2026-12-17)
-import { TREPHINING_BLADE } from './trephining-blade.js?v=r1392-d99a947e9d6c'; // the Injector's cadence (close-view-hero.ts injectorPose's load)
-import { drawPsionicDome } from './rampart-staff-view.js?v=r1392-d99a947e9d6c'; import { drawClampWorld, clampGlow, CLAMP_VIEW } from './skull-clamp-view.js?v=r1392-d99a947e9d6c'; import { CLAMP_HEAD_TRIANGLES } from './skull-clamp-model.js?v=r1392-d99a947e9d6c'; import { clampWorn } from './skull-clamp.js?v=r1392-d99a947e9d6c'; import { writeCloseViewClampHead } from './close-view-models.js?v=r1392-d99a947e9d6c'; // the Skull Clamp (2026-12-19) // the Psionic Shield's dome, drawn in the overlay pass
-import { RAMPART_CV, RAMPART_EFFECT_TRIANGLES, RAMPART_EFFECT_SLOTS, rampartEffectPlan, rampartEffectBudget, writeRampartEffectSlot, staffHeroSwing } from './rampart-staff-cv.js?v=r1392-d99a947e9d6c'; // the Rampart Staff (2026-12-18)
-import { COMPASS_LOOK, COMPASS_EFFECT_TRIANGLES, COMPASS_EFFECT_SLOTS, compassEffectPlan, compassEffectBudget, writeCompassEffectSlot, compassMoveNow, compassPoseAt } from './architects-compass-view.js?v=r1392-d99a947e9d6c'; // the Architect's Compass (2026-12-12)
-import { compassLift } from './architects-compass.js?v=r1392-d99a947e9d6c';
-import { hypot2, hypot3 } from './close-view-mesh.js?v=r1392-d99a947e9d6c'; // Math.hypot without its per-call garbage, bit-identical (phone performance audit, 2026-12-12)
-import { GREATBOW_LOOK, GREATBOW_EFFECT_TRIANGLES, GREATBOW_EFFECT_SLOTS, GREATBOW_NOCK_TRIANGLES, greatbowEffectPlan, greatbowEffectBudget, writeGreatbowEffectSlot, writeGreatbowNock, greatbowDrawState, greatbowHeldProfile } from './greatbow-view.js?v=r1392-d99a947e9d6c'; // the Greatbow (2026-12-09)
-import { mireUnder, passiveOn } from "./beast-passive-run.js?v=r1392-d99a947e9d6c"; // Mire Walk (Tim, 2026-12-12)
-import { moonbeamHeldProfile, MOONBEAM_NATIVE_GEAR_TRIANGLES, MOONBEAM_EFFECT_TRIANGLES, MOONBEAM_EFFECT_SLOTS, moonbeamEffectPlan, moonbeamEffectBudget, writeMoonbeamEffectSlot, MOONBEAM_TRAIL_TRIANGLES, MOONBEAM_CLOSE_VIEW_DY, createMoonbeamTrail, moonbeamTrailActive, recordMoonbeamTrail, writeMoonbeamTrail } from './moonbeam-view.js?v=r1392-d99a947e9d6c';
-import { weaponArtCharge, javelinInFlight, artWrath } from "./weapon-arts.js?v=r1392-d99a947e9d6c"; // weapon arts (2026-11-13): the Close View charge pose; the pike gone from her hands while the javelin flies
-import { rangedWeapon, PRIMARY_CARRY_MODEL, primaryCarryKind, isBendersGourd, activeSkill } from './items.js?v=r1392-d99a947e9d6c'; // activeSkill: Double Major's either slot
-import { biomechanicalKeep } from "./close-view-room-routing.js?v=r1392-d99a947e9d6c";
-import { interiorCeilingHeight, interiorArchAt, INTERIOR_TRAVERSAL } from "./vehicle-gates.js?v=r1392-d99a947e9d6c";
-import { interiorTerrain, interiorSurfaceHeight, interiorSurfaceLevel, interiorTileLevel, interiorGeometryHeight, interiorTerrainSignature, legacyInteriorBuildLevel, LIFT_PER_LEVEL } from "./landscape.js?v=r1392-d99a947e9d6c";
-import { buildVisualRevision, hasStoneBuilds } from "./building.js?v=r1392-d99a947e9d6c";
-import { importedEmitterAppearance, heldToolKind, ACTION_MOTION, ATTACK_VISUAL_PROFILES, TOOL_VISUAL_KINDS, attackVisualDeadline, normalizeAttackVisual, normalizeMeleeActionVisual, recordHeroPresentation, toolUseReleaseAge, primaryVisualStage, primaryCarryStage, cleaverCarryFrame, sampleCleaverChoreography } from "./action-motion.js?v=r1392-d99a947e9d6c";
-import { swingVisualProgress } from "./melee-swing.js?v=r1392-d99a947e9d6c"; // the weighted swing's clock (2026-11-14)
-import { creaturePoseFamily, creatureFootprint, MODEL_FLOATS, MODEL_MAX_VERTICES, modelSupported, modelSupportsAttachments, writeCloseViewModel, writeCloseViewHeroEquipment, writeCloseViewHeroKit, HERO_SLOT_EXTRA_TRIANGLES, closeViewToolEmissionPoint, closeViewHeldMuzzlePoint } from "./close-view-models.js?v=r1392-d99a947e9d6c";
-import { loadCloseViewHero, getCloseViewHeroAsset, closeViewHeroAssetStatus, createHeroPoseState, createHeroFrame, sampleCloseViewHero, aerialHandsFree, closeViewHeroBodyAsset, HERO_GAUNT } from './close-view-hero.js?v=r1392-d99a947e9d6c';
-import { wayfarerBody } from './journey-start.js?v=r1392-d99a947e9d6c'; // the Wayfarer's body: which hero asset is drawn
-import { createFireClonePool, beginFireClones, admitFireClone, fireCloneDecals } from './fire-clone-hero.js?v=r1392-d99a947e9d6c'; // Fire Lord's flame clones on her own model (2026-12-12)
-import { actorPresentation, actorProfile, designedAlpha, actorModelKey, packActionPresentation, nativeCreatureCoverage, projectileVisualHeight, projectileVisualPoint, readProjectileVisualFlight, shotVisualHeight } from "./actor-presentation.js?v=r1392-d99a947e9d6c";
-import { closeViewHeldToolKind, writeCloseViewHeldTool } from './close-view-sweep-gear.js?v=r1392-d99a947e9d6c'; import { heroGearSkin, equippedSkin, bodyLook } from './cosmetics.js?v=r1392-d99a947e9d6c'; // the Great Sweep and the Orrery held in the right hand (2026-11-14)
-import { nimbusPose } from './nimbus.js?v=r1392-d99a947e9d6c'; // the Nimbus's riding pose (2026-12-19)
-import { GOURD_LOOK, GOURD_CLOSE_KINDS, GOURD_CLOSE_TRIANGLES, GOURD_WATER_TRIANGLES, GOURD_WATER_SLOTS, gourdWaterPlan, gourdWaterBudget, gourdWaterTriangles, writeGourdWaterSlot, gourdBodyAction } from './benders-gourd-view.js?v=r1392-d99a947e9d6c'; // the Bender's Gourd (2026-12-08): slung on her back (its models and their reserved room)
-import { isSentinelRig, sentinelPose, closeArmKind } from './sentinel-rig.js?v=r1392-d99a947e9d6c'; // the Sentinel Rig (2026-11-30): its harness and arms on her back
-import { STRIDER_RIG, striderRiding, striderGait, striderSettle, striderBoost, striderMorph, striderClimbLook } from './strider-rig.js?v=r1392-d99a947e9d6c'; // the Strider Rig (2026-11-30): the rider seated on its saddle, the rig walking under her
-import { shieldOut } from './storm-winder.js?v=r1392-d99a947e9d6c'; // the Storm Winder's shield leaves the arm while thrown (2026-11-30)
-import { sampleShieldThrow } from './storm-winder.js?v=r1392-d99a947e9d6c'; import { skyHammerVeinGlow, SKY_HAMMER } from './sky-hammer.js?v=r1392-d99a947e9d6c'; // the visual passes (2026-12-02): the shield's throw pose, the hammer's veins' heat
-import { closeViewPlayerForm, closeViewWaterState, closeViewWaterLift, closeViewSwimPhases, CLOSE_VIEW_WATER, playerFormModelKey, cleaverHandRoles, closeViewHeldHand, CLOSE_VIEW_HELD_GEAR, carbineRecoil, ordinaryJumpPresentation, ordinaryFallPresentation, ordinaryDefeatPresentation, ordinaryLandingPresentation } from './close-view-player-presentation.js?v=r1392-d99a947e9d6c';
-import { HURT_VISUAL_MS, sampleCachePickupVisual, sampleConsumeVisual, sampleHurtVisual } from './consume-visual.js?v=r1392-d99a947e9d6c';
-import { fistCharge, fistHeld, shadowDashGhosts, shadowDashPose } from './brawler-spells.js?v=r1392-d99a947e9d6c';
-import { CLOSE_VIEW_SHADOW_FORMS, createShadowDash, resetShadowDash, stepShadowDash, shadowStrikePhase, shadowCloneAlpha, followShadowDash } from './close-view-shadow-forms.js?v=r1392-d99a947e9d6c';
-import { dronePos, phaseShielded } from "./affixes.js?v=r1392-d99a947e9d6c";
-import { PENTAGON_BACKDROPS } from "./pentagon-halls.js?v=r1392-d99a947e9d6c";
-import { standardProjectile, standardProjectileColor, triceratopsHornVertices, TRICERATOPS_HORN_TRAIL } from "./combat-visuals.js?v=r1392-d99a947e9d6c";
+import { BLADE_CV, BLADE_EFFECT_TRIANGLES, BLADE_EFFECT_SLOTS, bladeEffectPlan, bladeHeroSwing, bladeEffectBudget, writeBladeEffectSlot } from './trephining-blade-cv.js?v=r1402-cb096a1e6636'; // the Trephining Blade and the Injector (2026-12-17)
+import { TREPHINING_BLADE } from './trephining-blade.js?v=r1402-cb096a1e6636'; // the Injector's cadence (close-view-hero.ts injectorPose's load)
+import { drawPsionicDome } from './rampart-staff-view.js?v=r1402-cb096a1e6636'; import { drawClampWorld, clampGlow, CLAMP_VIEW } from './skull-clamp-view.js?v=r1402-cb096a1e6636'; import { CLAMP_HEAD_TRIANGLES } from './skull-clamp-model.js?v=r1402-cb096a1e6636'; import { clampWorn } from './skull-clamp.js?v=r1402-cb096a1e6636'; import { writeCloseViewClampHead } from './close-view-models.js?v=r1402-cb096a1e6636'; // the Skull Clamp (2026-12-19) // the Psionic Shield's dome, drawn in the overlay pass
+import { RAMPART_CV, RAMPART_EFFECT_TRIANGLES, RAMPART_EFFECT_SLOTS, rampartEffectPlan, rampartEffectBudget, writeRampartEffectSlot, staffHeroSwing } from './rampart-staff-cv.js?v=r1402-cb096a1e6636'; // the Rampart Staff (2026-12-18)
+import { COMPASS_LOOK, COMPASS_EFFECT_TRIANGLES, COMPASS_EFFECT_SLOTS, compassEffectPlan, compassEffectBudget, writeCompassEffectSlot, compassMoveNow, compassPoseAt } from './architects-compass-view.js?v=r1402-cb096a1e6636'; // the Architect's Compass (2026-12-12)
+import { compassLift } from './architects-compass.js?v=r1402-cb096a1e6636';
+import { hypot2, hypot3 } from './close-view-mesh.js?v=r1402-cb096a1e6636'; // Math.hypot without its per-call garbage, bit-identical (phone performance audit, 2026-12-12)
+import { GREATBOW_LOOK, GREATBOW_EFFECT_TRIANGLES, GREATBOW_EFFECT_SLOTS, GREATBOW_NOCK_TRIANGLES, greatbowEffectPlan, greatbowEffectBudget, writeGreatbowEffectSlot, writeGreatbowNock, greatbowDrawState, greatbowHeldProfile } from './greatbow-view.js?v=r1402-cb096a1e6636'; // the Greatbow (2026-12-09)
+import { mireUnder, passiveOn } from "./beast-passive-run.js?v=r1402-cb096a1e6636"; // Mire Walk (Tim, 2026-12-12)
+import { moonbeamHeldProfile, MOONBEAM_NATIVE_GEAR_TRIANGLES, MOONBEAM_EFFECT_TRIANGLES, MOONBEAM_EFFECT_SLOTS, moonbeamEffectPlan, moonbeamEffectBudget, writeMoonbeamEffectSlot, MOONBEAM_TRAIL_TRIANGLES, MOONBEAM_CLOSE_VIEW_DY, createMoonbeamTrail, moonbeamTrailActive, recordMoonbeamTrail, writeMoonbeamTrail } from './moonbeam-view.js?v=r1402-cb096a1e6636';
+import { weaponArtCharge, javelinInFlight, artWrath } from "./weapon-arts.js?v=r1402-cb096a1e6636"; // weapon arts (2026-11-13): the Close View charge pose; the pike gone from her hands while the javelin flies
+import { rangedWeapon, PRIMARY_CARRY_MODEL, primaryCarryKind, isBendersGourd, activeSkill } from './items.js?v=r1402-cb096a1e6636'; // activeSkill: Double Major's either slot
+import { biomechanicalKeep } from "./close-view-room-routing.js?v=r1402-cb096a1e6636";
+import { interiorCeilingHeight, interiorArchAt, INTERIOR_TRAVERSAL } from "./vehicle-gates.js?v=r1402-cb096a1e6636";
+import { interiorTerrain, interiorSurfaceHeight, interiorSurfaceLevel, interiorTileLevel, interiorGeometryHeight, interiorTerrainSignature, legacyInteriorBuildLevel, LIFT_PER_LEVEL } from "./landscape.js?v=r1402-cb096a1e6636";
+import { buildVisualRevision, hasStoneBuilds } from "./building.js?v=r1402-cb096a1e6636";
+import { importedEmitterAppearance, heldToolKind, ACTION_MOTION, ATTACK_VISUAL_PROFILES, TOOL_VISUAL_KINDS, attackVisualDeadline, normalizeAttackVisual, normalizeMeleeActionVisual, recordHeroPresentation, toolUseReleaseAge, primaryVisualStage, primaryCarryStage, cleaverCarryFrame, sampleCleaverChoreography } from "./action-motion.js?v=r1402-cb096a1e6636";
+import { swingVisualProgress } from "./melee-swing.js?v=r1402-cb096a1e6636"; // the weighted swing's clock (2026-11-14)
+import { creaturePoseFamily, creatureFootprint, MODEL_FLOATS, MODEL_MAX_VERTICES, modelSupported, modelSupportsAttachments, writeCloseViewModel, writeCloseViewHeroEquipment, writeCloseViewHeroKit, HERO_SLOT_EXTRA_TRIANGLES, closeViewToolEmissionPoint, closeViewHeldMuzzlePoint } from "./close-view-models.js?v=r1402-cb096a1e6636";
+import { loadCloseViewHero, getCloseViewHeroAsset, closeViewHeroAssetStatus, createHeroPoseState, createHeroFrame, sampleCloseViewHero, aerialHandsFree, closeViewHeroBodyAsset, HERO_GAUNT } from './close-view-hero.js?v=r1402-cb096a1e6636';
+import { wayfarerBody } from './journey-start.js?v=r1402-cb096a1e6636'; // the Wayfarer's body: which hero asset is drawn
+import { createFireClonePool, beginFireClones, admitFireClone, fireCloneDecals } from './fire-clone-hero.js?v=r1402-cb096a1e6636'; // Fire Lord's flame clones on her own model (2026-12-12)
+import { actorPresentation, actorProfile, designedAlpha, actorModelKey, packActionPresentation, nativeCreatureCoverage, projectileVisualHeight, projectileVisualPoint, readProjectileVisualFlight, shotVisualHeight } from "./actor-presentation.js?v=r1402-cb096a1e6636";
+import { closeViewHeldToolKind, writeCloseViewHeldTool } from './close-view-sweep-gear.js?v=r1402-cb096a1e6636'; import { heroGearSkin, equippedSkin, bodyLook } from './cosmetics.js?v=r1402-cb096a1e6636'; // the Great Sweep and the Orrery held in the right hand (2026-11-14)
+import { nimbusPose } from './nimbus.js?v=r1402-cb096a1e6636'; // the Nimbus's riding pose (2026-12-19)
+import { GOURD_LOOK, GOURD_CLOSE_KINDS, GOURD_CLOSE_TRIANGLES, GOURD_WATER_TRIANGLES, GOURD_WATER_SLOTS, gourdWaterPlan, gourdWaterBudget, gourdWaterTriangles, writeGourdWaterSlot, gourdBodyAction } from './benders-gourd-view.js?v=r1402-cb096a1e6636'; // the Bender's Gourd (2026-12-08): slung on her back (its models and their reserved room)
+import { isSentinelRig, sentinelPose, closeArmKind } from './sentinel-rig.js?v=r1402-cb096a1e6636'; // the Sentinel Rig (2026-11-30): its harness and arms on her back
+import { STRIDER_RIG, striderRiding, striderGait, striderSettle, striderBoost, striderMorph, striderClimbLook } from './strider-rig.js?v=r1402-cb096a1e6636'; // the Strider Rig (2026-11-30): the rider seated on its saddle, the rig walking under her
+import { shieldOut } from './storm-winder.js?v=r1402-cb096a1e6636'; // the Storm Winder's shield leaves the arm while thrown (2026-11-30)
+import { sampleShieldThrow } from './storm-winder.js?v=r1402-cb096a1e6636'; import { skyHammerVeinGlow, SKY_HAMMER } from './sky-hammer.js?v=r1402-cb096a1e6636'; // the visual passes (2026-12-02): the shield's throw pose, the hammer's veins' heat
+import { closeViewPlayerForm, closeViewWaterState, closeViewWaterLift, closeViewSwimPhases, CLOSE_VIEW_WATER, playerFormModelKey, cleaverHandRoles, closeViewHeldHand, CLOSE_VIEW_HELD_GEAR, carbineRecoil, ordinaryJumpPresentation, ordinaryFallPresentation, ordinaryDefeatPresentation, ordinaryLandingPresentation } from './close-view-player-presentation.js?v=r1402-cb096a1e6636';
+import { HURT_VISUAL_MS, sampleCachePickupVisual, sampleConsumeVisual, sampleHurtVisual } from './consume-visual.js?v=r1402-cb096a1e6636';
+import { fistCharge, fistHeld, shadowDashGhosts, shadowDashPose } from './brawler-spells.js?v=r1402-cb096a1e6636';
+import { CLOSE_VIEW_SHADOW_FORMS, createShadowDash, resetShadowDash, stepShadowDash, shadowStrikePhase, shadowCloneAlpha, followShadowDash } from './close-view-shadow-forms.js?v=r1402-cb096a1e6636';
+import { dronePos, phaseShielded } from "./affixes.js?v=r1402-cb096a1e6636";
+import { PENTAGON_BACKDROPS } from "./pentagon-halls.js?v=r1402-cb096a1e6636";
+import { standardProjectile, standardProjectileColor, triceratopsHornVertices, TRICERATOPS_HORN_TRAIL } from "./combat-visuals.js?v=r1402-cb096a1e6636";
 const HORN_TRAIL_COLOR = 0xfff7dc, HORN_FLASH_COLOR = 0xfffbe8; // the horn shot's trail and muzzle flash (distinct from its body colour)
-import { TRICERATOPS_COMPOSITE, TRICERATOPS_CLOSE_VIEW, MOUNT_BEASTS, TRICERATOPS_DRILL_POSE, triceratopsHornPose, triceratopsDrillPose, triceratopsWhirlAngle } from "./beast-mounts.js?v=r1392-d99a947e9d6c";
-import { CARBINE, CONTINUOUS_ASSAULT, CLONE_CARBINE, carbineCharged, carbineFill, shotFade } from "./tool-forms.js?v=r1392-d99a947e9d6c"; // the Carbine's beam and charge glow; Continuous Assault's sky lasers
-import { ATTACK_MODULES, BOSS_PACE } from "./monster-pack.js?v=r1392-d99a947e9d6c";
-import { behaviourProfile } from "./enemy-behaviour.js?v=r1392-d99a947e9d6c"; // a heavy blow's real recovery (creature motion, 2026-11-15)
-import { CREATURE_MOTION, MOTION_STATE_FLOATS, swapStep, swapEase, deathAlpha } from "./creature-motion.js?v=r1392-d99a947e9d6c"; // the shared creature motion layers (2026-11-15)
-import { hashSeed } from "./random.js?v=r1392-d99a947e9d6c";
-import { FOE_MARKS, FOE_MARK_ROW, FOE_MARK_SEEN, foeMarksOf, foeLabelled, drawFoeMarks } from "./hit-cast-passives.js?v=r1392-d99a947e9d6c"; // the overhead marks (foeMarksOverlay)
-import { knockdownPose } from "./lightning-giant-render.js?v=r1392-d99a947e9d6c";
-import { dungeonPointDiscovered, dungeonTileVisibility } from "./dungeon-framework.js?v=r1392-d99a947e9d6c";
-import { holeDrops, labFogState, HOLE_DROPS, sightLineTo, sightExempt, creatureInSight, creatureSightLevel, sightField, sightFieldAt, SIGHT_LINES } from "./labyrinths.js?v=r1392-d99a947e9d6c"; // sight lines (2026-11-18): lock-on and threat framing see what the Wayfarer sees
-import { muralPattern, PENTAGON_MURALS } from "./pentagon-halls.js?v=r1392-d99a947e9d6c";
-import { SIGIL_CELLS } from "./watcher.js?v=r1392-d99a947e9d6c";
-import { CLOSE_VIEW_BEASTS, closeViewBeastSpec, closeViewBeastEligible, BEAST_SLOT, DUELIST_SLOT, TRICERATOPS_SLOT, BRUISER_SLOT, LEMUR_SLOT, CLOSE_VIEW_BEAST_SIGHT, closeViewSectionBeast } from "./close-view-beasts.js?v=r1392-d99a947e9d6c";
-import { createTriceratopsTrack, sampleTriceratops, triceratopsMesh, TRICERATOPS_RIG } from "./close-view-beast-triceratops.js?v=r1392-d99a947e9d6c";
-import { MOUNT_DRAW } from "./beast-mounts-render.js?v=r1392-d99a947e9d6c";
-import { HATCH_DRAW, hatchlingPresentation } from "./hatchling-render.js?v=r1392-d99a947e9d6c"; // the Triceratops hatchling's skinned body
-import { RELIC_SPIDER_TRIANGLES, relicSpiderCloseFrame, writeRelicSpiderModel, relicSpiderDecals } from './relic-spider-view.js?v=r1392-d99a947e9d6c'; // the Relic Hunter's small model (2026-12-12)
-import { drawQueenCloseFx } from "./close-view-beast-queen.js?v=r1392-d99a947e9d6c"; // the Machine Queen: her streaks, acid, shards, and her thralls' change, as cards
-import { drawCrabCloseFx } from "./close-view-beast-crab.js?v=r1392-d99a947e9d6c"; // the Land Crab: its jet, spout, spore clouds and eruptions as cards
-import { drawCrocCloseFx } from "./close-view-beast-croc.js?v=r1392-d99a947e9d6c"; // the crocodiles: the Augerjaw's thrust and laser, rockets and bursts as cards
-import { drawSunCloseFx } from "./close-view-beast-sun.js?v=r1392-d99a947e9d6c"; // the Sun Titan: its suns, fangs, crescents, eruptions, flames, its dark and the Nova Lion's flame as cards
-import { novaFlameNow } from "./sun-titan-hooks.js?v=r1392-d99a947e9d6c";
-import { drawAnkyloCloseFx, createAnkyloStatueTrack, sampleAnkyloStatue, ankyloStatueMesh, ANKYLO_RIG } from "./close-view-beast-ankylo.js?v=r1392-d99a947e9d6c"; // the Ancient Ankylosaurus: its stones as cards, its statue's stone body, its Echo's tell
-import { drawPachyGolemClose, drawPachyDazeClose } from "./close-view-beast-pachy.js?v=r1392-d99a947e9d6c"; // Dome Rush's Earth Golem (cards); the Pachycephalosaurus's daze (stars)
-import { pachyDazeLeft } from "./pachy-render.js?v=r1392-d99a947e9d6c"; // the daze: no knockdown tip
-import { golemScale } from "./echoes.js?v=r1392-d99a947e9d6c"; // Dome Rush's Earth Golem: the Wayfarer drawn larger
-import { drawApatoCloseFx, admitApatoProps } from "./close-view-beast-apato.js?v=r1392-d99a947e9d6c"; // the Earth Apatosaurus's standing hazards (cards)
-import { drawMimicCloseFx } from "./close-view-beast-mimic.js?v=r1392-d99a947e9d6c"; // the Mimic Eye's beams, flying pieces and copied bolts (cards)
-import { stageDuel } from "./close-view-duel.js?v=r1392-d99a947e9d6c"; // the dino duel: the two bodies spaced and the held one in the other's jaws // release 891: world beasts' skinned bodies (and the Gaunt's)
-import { closeViewGLReady, closeViewGLFrameReady, closeViewGLDiagnostics, noteCloseViewGLFrameAbort, resetCloseViewGL, prepareCloseViewHeroGL, closeViewFireCloneGLReady, prepareCloseViewBeastMesh, closeViewGLCanvas, closeViewGLStats, drawSceneGL, glMask, glGrit, glEnsure, glStaticWalls, glOutdoor, glProps, closeViewPropsAvailable, glRelief, closeViewReliefAvailable, closeViewOutdoorAvailable, closeViewOccluderAvailable, closeViewMask, closeViewHazardCode, GLB, GLF, WALL_FLOATS, BOARD_FLOATS, DECAL_FLOATS } from "./close-view-gl.js?v=r1392-d99a947e9d6c"; // version 4: the GPU scene
-import { closeViewFolkKind, folkLookCached, folkHeightJitter, createFolkTrack, sampleFolk, createTurtleFolkTrack, sampleTurtleFolk, folkMesh, turtleFolkMesh, FOLK_SLOT, FOLK_MOTION } from "./close-view-folk.js?v=r1392-d99a947e9d6c"; // 2026-11-13: the townsfolk's skinned bodies
-import { lanternReach, lanternNightReach } from "./spell-slots.js?v=r1392-d99a947e9d6c"; // the Lantern lengthens the torch
-import { cloudLight, sampleCloudDance } from "./cloudfront.js?v=r1392-d99a947e9d6c"; // the Cloudfront (2026-12-04): a bolt briefly brightens the scene
-import { atlasCarryLight } from "./atlas-stone.js?v=r1392-d99a947e9d6c"; // the Atlas Stone carried overhead lights the way (round 2)
-import { OUTDOOR, outdoorTreeDressQuality, outdoorScene, outdoorInsideHouse, outdoorTreeObject, outdoorPropObject, propScene, outdoorRelief, outdoorSurfaceZ, outdoorLightning, LIGHTNING, outdoorRoofZ, outdoorRoofTopAt, OUTDOOR_FLOATS, outdoorTowerAir, outdoorMoodId } from "./close-view-outdoor.js?v=r1392-d99a947e9d6c";
-import { CLOSE_VIEW_POLISH, CLOSE_VIEW_FEEL, feelRamp, landDip, smoothDamp, softTilt, recentreStep, fadeToward, smoothstep01, crossfadeAlpha, inertiaRelease, inertiaDecay, inertiaTravel } from "./close-view-polish.js?v=r1392-d99a947e9d6c"; // the polish pass (2026-11-19): smooth pitch, zoom, recentre, fades, cross-fades and hit-stop
-import { roofDeckAt, roofDeckById } from "./roof-decks.js?v=r1392-d99a947e9d6c"; // roof decks: the Wayfarer on a roof, the roof kept, the tap on a roof
-import { chopSpikePose, chopHornVerts, TRICERATOPS_CHOP } from "./echoes.js?v=r1392-d99a947e9d6c"; // Triceratops Chop's spikes (drawn with the floor's decals)
+import { TRICERATOPS_COMPOSITE, TRICERATOPS_CLOSE_VIEW, MOUNT_BEASTS, TRICERATOPS_DRILL_POSE, triceratopsHornPose, triceratopsDrillPose, triceratopsWhirlAngle } from "./beast-mounts.js?v=r1402-cb096a1e6636";
+import { CARBINE, CONTINUOUS_ASSAULT, CLONE_CARBINE, carbineCharged, carbineFill, shotFade } from "./tool-forms.js?v=r1402-cb096a1e6636"; // the Carbine's beam and charge glow; Continuous Assault's sky lasers
+import { ATTACK_MODULES, BOSS_PACE } from "./monster-pack.js?v=r1402-cb096a1e6636";
+import { behaviourProfile } from "./enemy-behaviour.js?v=r1402-cb096a1e6636"; // a heavy blow's real recovery (creature motion, 2026-11-15)
+import { CREATURE_MOTION, MOTION_STATE_FLOATS, swapStep, swapEase, deathAlpha } from "./creature-motion.js?v=r1402-cb096a1e6636"; // the shared creature motion layers (2026-11-15)
+import { hashSeed } from "./random.js?v=r1402-cb096a1e6636";
+import { FOE_MARKS, FOE_MARK_ROW, FOE_MARK_SEEN, foeMarksOf, foeLabelled, drawFoeMarks } from "./hit-cast-passives.js?v=r1402-cb096a1e6636"; // the overhead marks (foeMarksOverlay)
+import { knockdownPose } from "./lightning-giant-render.js?v=r1402-cb096a1e6636";
+import { dungeonPointDiscovered, dungeonTileVisibility } from "./dungeon-framework.js?v=r1402-cb096a1e6636";
+import { holeDrops, labFogState, HOLE_DROPS, sightLineTo, sightExempt, creatureInSight, creatureSightLevel, sightField, sightFieldAt, SIGHT_LINES } from "./labyrinths.js?v=r1402-cb096a1e6636"; // sight lines (2026-11-18): lock-on and threat framing see what the Wayfarer sees
+import { muralPattern, PENTAGON_MURALS } from "./pentagon-halls.js?v=r1402-cb096a1e6636";
+import { SIGIL_CELLS } from "./watcher.js?v=r1402-cb096a1e6636";
+import { CLOSE_VIEW_BEASTS, closeViewBeastSpec, closeViewBeastEligible, BEAST_SLOT, DUELIST_SLOT, TRICERATOPS_SLOT, BRUISER_SLOT, LEMUR_SLOT, CLOSE_VIEW_BEAST_SIGHT, closeViewSectionBeast } from "./close-view-beasts.js?v=r1402-cb096a1e6636";
+import { createTriceratopsTrack, sampleTriceratops, triceratopsMesh, TRICERATOPS_RIG } from "./close-view-beast-triceratops.js?v=r1402-cb096a1e6636";
+import { MOUNT_DRAW } from "./beast-mounts-render.js?v=r1402-cb096a1e6636";
+import { HATCH_DRAW, hatchlingPresentation } from "./hatchling-render.js?v=r1402-cb096a1e6636"; // the Triceratops hatchling's skinned body
+import { RELIC_SPIDER_TRIANGLES, relicSpiderCloseFrame, writeRelicSpiderModel, relicSpiderDecals } from './relic-spider-view.js?v=r1402-cb096a1e6636'; // the Relic Hunter's small model (2026-12-12)
+import { drawQueenCloseFx } from "./close-view-beast-queen.js?v=r1402-cb096a1e6636"; // the Machine Queen: her streaks, acid, shards, and her thralls' change, as cards
+import { drawCrabCloseFx } from "./close-view-beast-crab.js?v=r1402-cb096a1e6636"; // the Land Crab: its jet, spout, spore clouds and eruptions as cards
+import { drawCrocCloseFx } from "./close-view-beast-croc.js?v=r1402-cb096a1e6636"; // the crocodiles: the Augerjaw's thrust and laser, rockets and bursts as cards
+import { drawSunCloseFx } from "./close-view-beast-sun.js?v=r1402-cb096a1e6636"; // the Sun Titan: its suns, fangs, crescents, eruptions, flames, its dark and the Nova Lion's flame as cards
+import { novaFlameNow } from "./sun-titan-hooks.js?v=r1402-cb096a1e6636";
+import { drawAnkyloCloseFx, createAnkyloStatueTrack, sampleAnkyloStatue, ankyloStatueMesh, ANKYLO_RIG } from "./close-view-beast-ankylo.js?v=r1402-cb096a1e6636"; // the Ancient Ankylosaurus: its stones as cards, its statue's stone body, its Echo's tell
+import { drawPachyGolemClose, drawPachyDazeClose } from "./close-view-beast-pachy.js?v=r1402-cb096a1e6636"; // Dome Rush's Earth Golem (cards); the Pachycephalosaurus's daze (stars)
+import { pachyDazeLeft } from "./pachy-render.js?v=r1402-cb096a1e6636"; // the daze: no knockdown tip
+import { golemScale } from "./echoes.js?v=r1402-cb096a1e6636"; // Dome Rush's Earth Golem: the Wayfarer drawn larger
+import { drawApatoCloseFx, admitApatoProps } from "./close-view-beast-apato.js?v=r1402-cb096a1e6636"; // the Earth Apatosaurus's standing hazards (cards)
+import { drawMimicCloseFx } from "./close-view-beast-mimic.js?v=r1402-cb096a1e6636"; // the Mimic Eye's beams, flying pieces and copied bolts (cards)
+import { stageDuel } from "./close-view-duel.js?v=r1402-cb096a1e6636"; // the dino duel: the two bodies spaced and the held one in the other's jaws // release 891: world beasts' skinned bodies (and the Gaunt's)
+import { closeViewGLReady, closeViewGLFrameReady, closeViewGLDiagnostics, noteCloseViewGLFrameAbort, resetCloseViewGL, prepareCloseViewHeroGL, closeViewFireCloneGLReady, prepareCloseViewBeastMesh, closeViewGLCanvas, closeViewGLStats, drawSceneGL, glMask, glGrit, glEnsure, glStaticWalls, glOutdoor, glProps, closeViewPropsAvailable, glRelief, closeViewReliefAvailable, closeViewOutdoorAvailable, closeViewOccluderAvailable, closeViewMask, closeViewHazardCode, GLB, GLF, WALL_FLOATS, BOARD_FLOATS, DECAL_FLOATS } from "./close-view-gl.js?v=r1402-cb096a1e6636"; // version 4: the GPU scene
+import { closeViewFolkKind, folkLookCached, folkHeightJitter, createFolkTrack, sampleFolk, createTurtleFolkTrack, sampleTurtleFolk, folkMesh, turtleFolkMesh, FOLK_SLOT, FOLK_MOTION } from "./close-view-folk.js?v=r1402-cb096a1e6636"; // 2026-11-13: the townsfolk's skinned bodies
+import { lanternReach, lanternNightReach } from "./spell-slots.js?v=r1402-cb096a1e6636"; // the Lantern lengthens the torch
+import { cloudLight, sampleCloudDance } from "./cloudfront.js?v=r1402-cb096a1e6636"; // the Cloudfront (2026-12-04): a bolt briefly brightens the scene
+import { atlasCarryLight } from "./atlas-stone.js?v=r1402-cb096a1e6636"; // the Atlas Stone carried overhead lights the way (round 2)
+import { OUTDOOR, greatTreeAir, outdoorTreeDressQuality, outdoorScene, outdoorInsideHouse, outdoorTreeObject, outdoorPropObject, propScene, outdoorRelief, outdoorSurfaceZ, outdoorLightning, LIGHTNING, outdoorRoofZ, outdoorRoofTopAt, OUTDOOR_FLOATS, outdoorTowerAir, outdoorMoodId } from "./close-view-outdoor.js?v=r1402-cb096a1e6636";
+import { CLOSE_VIEW_POLISH, CLOSE_VIEW_FEEL, feelRamp, landDip, smoothDamp, softTilt, recentreStep, fadeToward, smoothstep01, crossfadeAlpha, inertiaRelease, inertiaDecay, inertiaTravel } from "./close-view-polish.js?v=r1402-cb096a1e6636"; // the polish pass (2026-11-19): smooth pitch, zoom, recentre, fades, cross-fades and hit-stop
+import { roofDeckAt, roofDeckById, roofDecksOfTile } from "./roof-decks.js?v=r1402-cb096a1e6636"; // roof decks: the Wayfarer on a roof, the roof kept, the tap on a roof
+import { chopSpikePose, chopHornVerts, TRICERATOPS_CHOP } from "./echoes.js?v=r1402-cb096a1e6636"; // Triceratops Chop's spikes (drawn with the floor's decals)
 const CHOP_CV_POSE = {}, CHOP_CV_VERTS = new Float32Array(48), CHOP_CV_COLORS = Object.freeze({ horn: parseInt(TRICERATOPS_CHOP.draw.horn.slice(1), 16), flash: parseInt(TRICERATOPS_CHOP.draw.flash.slice(1), 16) });
 // The overworld's heightfield (OUTDOOR.terrain): while it is drawn, everything that stands on the ground (the Wayfarer, the
 // creatures, their shadows, shots, the camera's floor) stands at its height; elsewhere the interiors' own heights, as before.
@@ -217,6 +217,11 @@ export const CLOSE_VIEW_DEEP = frozen({
 });
 
 // Every number is in CLOSE_VIEW. Distances are in tiles; angles in degrees.
+// CANOPY_LIFE (great trees, round 6): a canopy creature's floor tell and contact shadow, laid on its deck in Close View (the decal
+// pass): `grid` quads a side, `lift` over the deck, a corner more than `step` from the creature's own height takes that height (over
+// open air), only within `reach` tiles of her; the tell's opacity and its pulse (base, swing, period ms; held with reduced motion);
+// the shadow's half length and opacity.
+export const CLOSE_VIEW_DECK_TELL = Object.freeze({ grid: 4, lift: .035, step: 1.2, reach: 16, alpha: .72, pulse: Object.freeze([.8, .2, 110]), shadow: .36, shadowAlpha: .34 });
 export const CLOSE_VIEW = Object.freeze({
   version: 5, // 5 (2026-11-06, release 794): atmosphere: a theme per building kind (CLOSE_VIEW.themes), procedural stone, placed light, fog and haze, a camera that never looks through a wall; 4 (2026-11-06, release 793): the GPU scene (CLOSE_VIEW.gl; close-view-gl.ts): a floor that holds still, a ceiling, detailed walls, pits with depth, lava, smooth motion; 3 (2026-11-06, release 790): the walls' surface (CLOSE_VIEW.grit) and the bullseye lock; 2 (2026-11-06, Tim: "the walls kind of moved or weren't stable... a more stable view"): the stability pass
   camera: Object.freeze({
@@ -686,7 +691,7 @@ export const CLOSE_VIEW = Object.freeze({
   // opacity follows CLOSE_VIEW.creatures, and `fade` eases only how far a wall hides it). `ghost`: seen through a wall that
   // stands between it and the camera, it is drawn again over the wall at this opacity (eased the same way), never lost.
   // `windup`: a creature winding up an attack glows (`glowRGB`, pulsing every `pulseMs` between `glow` and `glowPeak`; since
-  // 2026-11-30 without the old ring on the floor at its feet, which read as its sight: only a blow's own shape marks the floor); `flash`: a creature just struck flashes light for its hit flash (game.js?v=r1392-d99a947e9d6c's hitFlash,
+  // 2026-11-30 without the old ring on the floor at its feet, which read as its sight: only a blow's own shape marks the floor); `flash`: a creature just struck flashes light for its hit flash (game.js?v=r1402-cb096a1e6636's hitFlash,
   // `flashSec` long) at up to this opacity. All tiers: these are what a fight needs to read.
   // Version 4: the GPU scene (close-view-gl.ts; quality.*.gl, glScale (of the screen's own resolution), mip, aniso). Without
   // WebGL2 the 2D view of version 3 draws instead. `maskMs`: how often the hazard mask (one texel a tile) follows what the fog of
@@ -865,7 +870,7 @@ export const CLOSE_VIEW = Object.freeze({
   maxItems: 4096,
 });
 
-// Hooks the hosts fill in: a canvas factory (tests give a recording one), extra ground layers (main.js?v=r1392-d99a947e9d6c's traps, aperture marks
+// Hooks the hosts fill in: a canvas factory (tests give a recording one), extra ground layers (main.js?v=r1402-cb096a1e6636's traps, aperture marks
 // and ranged effects; the Proving Ground's ranged effects), drawn onto the ground texture after the renderer, and `art`, a map
 // from creature kind to a phase-2 close-view drawer.
 export const CLOSE_VIEW_HOOKS = { makeCanvas: null, groundLayers: [], art: Object.create(null), navigationDoors: null, gl: null, orbit: null, places: null }; // orbit: false runs the collision rig that the fixed-distance orbit replaced (2026-11-18; its own regression tests) // gl: false keeps the 2D view (the lab's ?cvGL=0)
@@ -1155,7 +1160,7 @@ function grow() { N *= 2; const re = (A, n) => { const b = new A.constructor(n);
   boardSX = re(boardSX, N); boardSY = re(boardSY, N); boardPW = re(boardPW, N); boardPH = re(boardPH, N); boardX = re(boardX, N); boardY = re(boardY, N); boardK = re(boardK, N); boardB = re(boardB, N); boardScale = re(boardScale, N); boardHalfWidth = re(boardHalfWidth, N); boardTop = re(boardTop, N); boardBelow = re(boardBelow, N); boardWX = re(boardWX, N); boardWY = re(boardWY, N); boardOcc = re(boardOcc, N); boardFade = re(boardFade, N); swapCard = re(swapCard, N); }
 
 // What the last frame cost (tests and the Proving Ground read it).
-// Per-stage milliseconds of the last frame, while `on` (the diagnostic probe's switch, as renderer.js?v=r1392-d99a947e9d6c's renderTimings).
+// Per-stage milliseconds of the last frame, while `on` (the diagnostic probe's switch, as renderer.js?v=r1402-cb096a1e6636's renderTimings).
 export const closeViewTimings = { on: false, ground: 0, torch: 0, floor: 0, scene: 0, overlay: 0 };
 export const closeViewStats = { rigProbes: 0, rigSamples: 0, sightCuts: 0, terrainPulls: 0, snapshots: 0, frames: 0, faces: 0, facesCut: 0, boards: 0, bands: 0, wallBuilds: 0, culled: 0, detailed: 0, gl: 0, flat: 0 };
 // Last completed scene, not the most recent GPU attempt. Reuse existing fallback
@@ -1596,7 +1601,7 @@ const lockable = (e) => !!e && !e.dead && !e.hidden && !e.ambient && !e.astralAl
 // Within each group, weigh angle and distance. Explicit rehop searches use their own center/cone without screen ranking.
 function lockOnScreen(g, e) {
   if (!CAM.valid || CAM.map !== g.map) return false;
-  const q = project(e.x + .5, e.y + .75, surfaceZ(g.map, e.x + .5, e.y + .75) + .7 * actorScale(e));
+  const q = project(e.x + .5, e.y + .75, surfaceZ(g.map, e.x + .5, e.y + .75) + canopyFoeZ(g, e) + .7 * actorScale(e));
   return !!q && q.sx >= 0 && q.sx <= CAM.w && q.sy >= 0 && q.sy <= CAM.h;
 }
 export function closeViewLockCandidate(g, { yaw = CAM.yaw, cone = CLOSE_VIEW.lock.cone, range = CLOSE_VIEW.lock.range, ox = null, oy = null, skip = null, screen = true } = {}) {
@@ -1748,22 +1753,28 @@ function minBoomReach(g, fx, fy, ax, ay, want) {
   return want;
 }
 // The occluder window's cone this frame (CLOSE_VIEW.camera.occlude): the eye and the Wayfarer's body, set once the camera is final.
-const OCC = { on: false, ex: 0, ey: 0, ez: 0, tx: 0, ty: 0, tz: 0, solid: 0, terrain: 0 };
+const OCC = { on: false, ex: 0, ey: 0, ez: 0, tx: 0, ty: 0, tz: 0, solid: 0, terrain: 0, nr: 0, nl: 1 }; // nr, nl: the near window (CANOPY_WINDOW) this frame
+// The near window up in a great tree's canopy (trees.ts TREES_V25 and on; Tim, 2026-12-23: big leaf masses and dressing stood between the
+// camera and her, under a floor most of all): while she stands on the canopy layer, the occluder window is also `radius` tiles wide at
+// the eye, narrowing to nothing `len` tiles along the line to her, so leaf masses, boughs and slabs round the eye are cut away the way
+// a roof or a wall between is, and the deck round her feet is left whole.
+export const CANOPY_WINDOW = Object.freeze({ radius: 1.7, len: 3.4 });
+const occR = (s, L) => Math.max(CLOSE_VIEW.camera.occlude.eye, CLOSE_VIEW.camera.occlude.radius * s / L, OCC.nr * Math.max(0, 1 - s / Math.max(OCC.nl, 1e-3)));
 // The window's opacity at the point (x, y, z): 1 outside the cone, down to `keep` at its core. The JS twin of close-view-gl.ts
 // occlude() (the GPU dithers by it); for tests and for the creatures' share.
 export function closeViewOccluderAlpha(x, y, z) {
   if (!OCC.on) return 1; const O = CLOSE_VIEW.camera.occlude, dx = OCC.tx - OCC.ex, dy = OCC.ty - OCC.ey, dz = OCC.tz - OCC.ez, L = hypot3(dx, dy, dz); if (L < 1e-3) return 1;
   const s = ((x - OCC.ex) * dx + (y - OCC.ey) * dy + (z - OCC.ez) * dz) / L; if (s <= 0 || s >= L - O.stop) return 1;
-  const r = Math.max(O.eye, O.radius * s / L), k = s / L, e = hypot3(x - OCC.ex - dx * k, y - OCC.ey - dy * k, z - OCC.ez - dz * k); if (e >= r) return 1;
+  const r = occR(s, L), k = s / L, e = hypot3(x - OCC.ex - dx * k, y - OCC.ey - dy * k, z - OCC.ez - dz * k); if (e >= r) return 1;
   const a = Math.max(0, Math.min(1, (e - r * O.soft) / (r - r * O.soft))); return O.keep + (1 - O.keep) * a * a * (3 - 2 * a);
 }
-export const closeViewOccluder = () => ({ on: OCC.on, eye: [OCC.ex, OCC.ey, OCC.ez], body: [OCC.tx, OCC.ty, OCC.tz], solid: OCC.solid, terrain: OCC.terrain }); // for tests
+export const closeViewOccluder = () => ({ on: OCC.on, eye: [OCC.ex, OCC.ey, OCC.ez], body: [OCC.tx, OCC.ty, OCC.tz], solid: OCC.solid, terrain: OCC.terrain, near: OCC.nr }); // for tests
 // Is anything inside the cone this frame? `samples` fixed points along it, three across each (its middle and either side): the
 // solids' tops by tile, and the heightfield. Sets OCC.solid / OCC.terrain (the GPU then draws those with the cutting programs).
 function occluderProbe(map, tops, w, h, relief) {
   OCC.solid = OCC.terrain = 0; if (!OCC.on) return; const O = CLOSE_VIEW.camera.occlude, dx = OCC.tx - OCC.ex, dy = OCC.ty - OCC.ey, dz = OCC.tz - OCC.ez, L = hypot3(dx, dy, dz), hl = hypot2(dx, dy);
   if (L < 1e-3 || hl < 1e-4) return; const ux = -dy / hl, uy = dx / hl, end = Math.max(0, 1 - O.stop / L);
-  for (let i = 0; i < O.samples; i++) { const t = end * (i + .5) / O.samples, x = OCC.ex + dx * t, y = OCC.ey + dy * t, z = OCC.ez + dz * t, r = Math.max(O.eye, O.radius * t);
+  for (let i = 0; i < O.samples; i++) { const t = end * (i + .5) / O.samples, x = OCC.ex + dx * t, y = OCC.ey + dy * t, z = OCC.ez + dz * t, r = occR(t * L, L);
     for (let k = -1; k <= 1; k++) { const X = x + ux * r * k, Y = y + uy * r * k, tx = Math.floor(X), ty = Math.floor(Y);
       if (tops && !OCC.solid && tx >= 0 && ty >= 0 && tx < w && ty < h && tops[ty * w + tx] > z - r) OCC.solid = 1;
       if (relief && !OCC.terrain && surfaceZ(map, X, Y) > z - r) OCC.terrain = 1; } }
@@ -2295,7 +2306,7 @@ export function closeViewScreenToWorld(g, w, h, x, y) {
   if (!closeViewShowing(g) || !CAM.valid || Math.abs(CAM.w - w) > 1 || Math.abs(CAM.h - h) > 1) return null;
   // a creature: the tap within `pick.pad` px of its drawn body; of several, the one whose body centre is nearest the finger
   const K = CLOSE_VIEW.pick; let best = null, bestD = Infinity;
-  for (const e of g.enemies || []) { if (e.dead || e.hidden || e.ambient || e.astralAllyOf) continue; const q = project(e.x + .5, e.y + .82, surfaceZ(g.map, e.x + .5, e.y + .75)); if (!q || (q.sx - CAM.ppx) * 0 !== 0) continue;
+  for (const e of g.enemies || []) { if (e.dead || e.hidden || e.ambient || e.astralAllyOf) continue; const q = project(e.x + .5, e.y + .82, surfaceZ(g.map, e.x + .5, e.y + .75) + canopyFoeZ(g, e)); if (!q || (q.sx - CAM.ppx) * 0 !== 0) continue;
     const sc = actorScale(e), k = CAM.F / q.depth, hw = K.bodyWidth * .5 * sc * k + K.pad, top = q.sy - K.bodyTop * sc * k - K.pad, bottom = q.sy + K.pad * .6, cy = q.sy - K.bodyTop * .5 * sc * k;
     if (x < q.sx - hw || x > q.sx + hw || y < top || y > bottom) continue;
     const d = hypot2(x - q.sx, y - cy); if (d < bestD) { best = e; bestD = d; } }
@@ -2306,7 +2317,7 @@ export function closeViewScreenToWorld(g, w, h, x, y) {
   return { x: CAM.cx + CAM.rx * u + CAM.fx * v, y: CAM.cy + CAM.ry * u + CAM.fy * v };
 }
 const PROJ = { sx: 0, sy: 0, depth: 0 };
-// Version 4, for tests: the GPU floor's own sum (close-view-gl.js?v=r1392-d99a947e9d6c's ENV_FS), in JS. The world point on the floor (z 0) under a
+// Version 4, for tests: the GPU floor's own sum (close-view-gl.js?v=r1402-cb096a1e6636's ENV_FS), in JS. The world point on the floor (z 0) under a
 // screen point of the last frame, or null above the horizon; exact, so project(closeViewFloorRay(x, y)) lands on (x, y).
 export function closeViewFloorRay(x, y) {
   if (CAM.valid && (interiorTerrain(CAM.map) || hasStoneBuilds(CAM.map))) return terrainFloorRay(CAM.map, x, y);
@@ -2345,7 +2356,18 @@ function heroHeight(g) {
 export const closeViewHeroHeight = heroHeight; // for tests
 function ownRoofDeck(g) { const d = g?.area === "overworld" ? g.standingDeck?.() : null; return d ? roofDeckById(g.map, d.id) : null; }
 // The drawn height of a roof deck's surface at (x, y), or -Infinity where there is none.
-function deckSurfaceZ(map, x, y) { const d = roofDeckAt(map, x, y); return d ? outdoorRoofZ(d, x, y, map === RELIEF.map ? RELIEF.R : null) : -Infinity; }
+// CANOPY_LIFE (canopy-life.ts): how far over the ground under it a canopy creature or one of the Bowerkin stands in this scene: on
+// its deck's drawn surface (a leap, a swoop or a fall: its level partway, and the arc), as the standard view's canopyActorLift.
+function canopyStandZ(g, q) {
+  const map = g.map, fx = q.x + .5, fy = q.y + .75, K = OUTDOOR.terrain.canopyLevel, H = q.canopyHop, F = q.canopyFall, ground = surfaceZ(map, fx, fy);
+  if (H) { const k = Math.max(0, Math.min(1, H.t / (H.T || 1))); return (H.l0 + (H.l1 - H.l0) * k) * K + Math.sin(k * Math.PI) * (H.arc || 0) - ground; }
+  if (F) { const k = Math.max(0, Math.min(1, F.t / .7)); return Math.max(0, (F.from + (F.to - F.from) * k * k) * K - ground); }
+  const L = Number(q.deckLevel) || 0, d = roofDeckAt(map, fx, fy, L + .5);
+  return (d && d.level === L ? outdoorRoofZ(d, fx, fy, map === RELIEF.map ? RELIEF.R : null) : L * K) - ground;
+}
+const canopyFoeZ = (g, e) => e?.canopyActor || e?.canopyFall ? canopyStandZ(g, e) : 0;
+function deckSurfaceZ(map, x, y, z = Infinity) { const d = roofDeckAt(map, x, y, z === Infinity ? Infinity : z / OUTDOOR.terrain.canopyLevel + .5); // z: a height in the scene (a ray's): the tier at or under it where canopy tiers stack (TREES_V25)
+ return d ? outdoorRoofZ(d, x, y, map === RELIEF.map ? RELIEF.R : null) : -Infinity; }
 // On a roof the feet stand on its drawn surface; a hop from a roof keeps them at least at the roof's height until it lands; off a
 // roof (a hop that ends over the ground, or a step off its edge) the footing falls from there as off any ledge (presentLeap's
 // gravity). Writes the frame's captured Wayfarer card's lift and jumpLift (a fresh object each frame), never the game.
@@ -2403,7 +2425,7 @@ function discFeetLift(g, d) {
 const HERO_SHADOW = { z: NaN }; // this frame's shadow height for the Wayfarer among the discs (closeViewDiscShadowZ), NaN: the ground
 function deckFeetLift(g, d) {
   if (g?.area !== "overworld" || !d) { DECK_Z.map = null; return; } const p = g.player, fx = footX(p), fy = footY(p), own = ownRoofDeck(g), ground = surfaceZ(g.map, fx, fy);
-  const hopping = !own && g.deckHop && g.skyAir != null, under = hopping ? roofDeckAt(g.map, fx, fy) : null, deck = own || (under && under.level <= g.skyAir + 1e-6 ? under : null);
+  const hopping = !own && g.deckHop && g.skyAir != null, under = hopping ? roofDeckAt(g.map, fx, fy, g.skyAir) : null, deck = own || (under && under.level <= g.skyAir + 1e-6 ? under : null);
   const R = g.map === RELIEF.map ? RELIEF.R : null, z = deck ? outdoorRoofZ(deck, fx, fy, R) : hopping && DECK_Z.map === g.map ? DECK_Z.z : NaN;
   if (Number.isFinite(z)) { DECK_Z.map = g.map; DECK_Z.z = z; if (z - ground > (Number(d.lift) || 0)) d.lift = z - ground;
     if (own) { if (LEAP.map === g.map) { LEAP.base = ground; LEAP.v = 0; } d.jumpLift = 0; } // standing on the roof: it is the footing (no leap's fall from the bank left under it)
@@ -2416,7 +2438,7 @@ function deckFeetLift(g, d) {
 export function closeViewSurfacePick(g, w, h, x, y) {
   if (!closeViewShowing(g) || !CAM.valid || Math.abs(CAM.w - w) > 1 || Math.abs(CAM.h - h) > 1) return null;
   const map = g.map, b = (x - CAM.ppx) / CAM.F, a = (CAM.ppy - y) / CAM.F, dx = CAM.fx * (CAM.cosP + a * CAM.sinP) + CAM.rx * b, dy = CAM.fy * (CAM.cosP + a * CAM.sinP) + CAM.ry * b, dz = -CAM.sinP + a * CAM.cosP;
-  const top = (X, Y) => Math.max(surfaceZ(map, X, Y), deckSurfaceZ(map, X, Y)), under = (t) => CAM.hc + dz * t <= top(CAM.cx + dx * t, CAM.cy + dy * t);
+  const top = (X, Y, Z = Infinity) => Math.max(surfaceZ(map, X, Y), deckSurfaceZ(map, X, Y, Z)), under = (t) => CAM.hc + dz * t <= top(CAM.cx + dx * t, CAM.cy + dy * t, CAM.hc + dz * t);
   let previous = 0;
   for (let i = 1; i <= 640; i++) { const t = i * .025, X = CAM.cx + dx * t, Y = CAM.cy + dy * t; if (wallAt(map, X, Y)) return null;
     if (under(t)) { let lo = previous, hi = t; for (let k = 0; k < 14; k++) { const mid = (lo + hi) * .5; if (under(mid)) hi = mid; else lo = mid; }
@@ -2489,11 +2511,11 @@ export function closeViewAimPoint(g, reach = 0, levelTiles = 0) {
   let px = NaN, py = NaN, pz = NaN, above = false;
   for (let i = 0; i <= A.steps; i++) { const t = t0 + i * A.step, X = CAM.cx + dx * t, Y = CAM.cy + dy * t, Z = CAM.hc + dz * t;
     if (wallAt(map, X, Y)) break; // a wall's face, or the map's edge: the last point in front of it
-    const top = Math.max(surfaceZ(map, X, Y), deckSurfaceZ(map, X, Y));
+    const top = Math.max(surfaceZ(map, X, Y), deckSurfaceZ(map, X, Y, Z));
     if (Z <= top && !above) continue; // a camera under the floor looking up: the ray counts once it is out of the ground
     above = true;
     if (Z <= top) { let hx = X, hy = Y, hz = top; // the ground or a roof
-      if (deckSurfaceZ(map, X, Y) < top - 1e-6 && tileElevAt(map, X, Y) * unit < top - A.face * unit) { const m = hypot2(dx, dy) || 1; // met the drawn face or lip of a higher ledge (the tile under is lower): on to the ledge's own tile
+      if (deckSurfaceZ(map, X, Y, Z) < top - 1e-6 && tileElevAt(map, X, Y) * unit < top - A.face * unit) { const m = hypot2(dx, dy) || 1; // met the drawn face or lip of a higher ledge (the tile under is lower): on to the ledge's own tile
         for (let k = 1; k * .1 <= A.lip + 1e-9; k++) { const nx = X + dx / m * k * .1, ny = Y + dy / m * k * .1; if (wallAt(map, nx, ny)) break; if (tileElevAt(map, nx, ny) * unit >= top - A.face * unit) { hx = nx; hy = ny; hz = Math.max(top, surfaceZ(map, nx, ny)); break; } } }
       AIM_POINT.x = hx; AIM_POINT.y = hy; AIM_POINT.z = hz; AIM_POINT.air = null; AIM_POINT.sx = sx; AIM_POINT.sy = sy; return AIM_POINT; }
     px = X; py = Y; pz = Z; const up = levelTiles > 0 && unit > 0 ? Math.max(0, Z - chest) / unit * levelTiles : 0; if (hypot2(hypot2(X - fx, Y - fy), up) > R) break; } // out past the reach (along the aim, with levelTiles): as far as it goes
@@ -2688,6 +2710,15 @@ function orbitFrame(g, Cp, outdoor, w, h) {
   ORBIT_FRAME.d = D0 * fitK * scale + CAM.threatPull + lookOut() + mountCameraPull(g); ORBIT_FRAME.h = O.focus + lift * scale;
   return ORBIT_FRAME;
 }
+// Under a great tree's upper canopy tier (trees.ts TREES_V25; Tim's sheet review, 2026-12-23: from under the floor "nothing of the tree"
+// showed: the orbit's eye stood over the floor): the lowest canopy deck over the Wayfarer's feet (more than `over` tiles over them)
+// on the tiles from her to the eye (`samples` points), as a height of the scene (its underside: `slab`), or Infinity. The orbit holds
+// its eye `margin` under it and never under `minAbove` over her feet, so she and the deck round her stay in sight.
+export const CANOPY_CEILING = Object.freeze({ over: 1.4, samples: 4, slab: .45, margin: .35, minAbove: 1.25 });
+export function canopyCeilingUnder(map, x0, y0, x1, y1, feetZ) { const C = CANOPY_CEILING, K = OUTDOOR.terrain.canopyLevel; let best = Infinity;
+  for (let k = 0; k <= C.samples; k++) { const x = x0 + (x1 - x0) * k / C.samples, y = y0 + (y1 - y0) * k / C.samples, w = Number(map.width) || 32, i = Math.floor(y) * w + Math.floor(x); if (x < 0 || x >= w) continue;
+    for (const d of roofDecksOfTile(map, i)) { if (!d.canopy) continue; const z = d.level * K - C.slab; if (z > feetZ + C.over && z < best) best = z; } }
+  return best; }
 function orbitPlace(g, p, Cp, E, mix, camD, camH, anchorZ, playerZ, fx, fy, rx, ry, useGL, F, w, h) {
   const O = CLOSE_VIEW.camera.orbit, lift = camH - O.focus, R = hypot2(camD, lift), base = Math.atan2(lift, Math.max(1e-3, camD));
   CAM.orbitBase = base; CAM.orbitR = R;
@@ -2697,6 +2728,7 @@ function orbitPlace(g, p, Cp, E, mix, camD, camH, anchorZ, playerZ, fx, fy, rx, 
   CAM.cx = ax - fx * hd + rx * sh; CAM.cy = ay - fy * hd + ry * sh;
   let z = anchorZ + O.focus + R * Math.sin(el);
   if (!useGL) z = Math.max(z, surfaceZ(g.map, CAM.cx, CAM.cy) + O.floor2D); // the 2D fallback's floor cannot be drawn from below
+  if (g.area === "overworld" && Array.isArray(g.map?.canopyDecks)) { const c = canopyCeilingUnder(g.map, ax, ay, CAM.cx, CAM.cy, playerZ); if (c < Infinity) z = Math.max(playerZ + CANOPY_CEILING.minAbove, Math.min(z, c - CANOPY_CEILING.margin)); } // under a great tree's upper tier (TREES_V25): the eye stays under it
   // the aim point: the preset's look-ahead and height at its own elevation, easing onto the body's middle toward either pole
   const f = Math.pow(Math.max(0, Math.min(1, ce / Math.max(1e-3, Math.cos(base)))), O.aheadFade);
   const ahead = lerp(E.lookAhead, Cp.lookAhead, mix) * f, lookZ = anchorZ + lerp(O.focus, lerp(E.lookHeight, Cp.lookHeight, mix) + CAM.threat * CLOSE_VIEW.camera.threat.lift * mix, f);
@@ -2842,6 +2874,7 @@ export function renderCloseView(ctx, g, w, h, now, baseRender, mix = 1) {
   flatPass(g, captured, gc, s, ts, gox, goy, Tx, Ty);
   if (capturedPlayer && RELIEF.map === g.map) presentLeap(g, now, capturedPlayer); // the taller levels: a jump that reaches the ledge, a drop that falls
   if (capturedPlayer) deckFeetLift(g, capturedPlayer); // roof decks: on (or hopping over) a roof, the feet on its drawn surface
+  if (captured) for (let i = 0; i < captured.length; i++) { const d = captured[i], e = d.enemy, o = d.object; if (e?.canopyActor || e?.canopyFall) { d.canopyZ = canopyStandZ(g, e); d.lift = 0; d.nativeLift = 0; d.y = e.y; } else if (o?.canopyFolk && o.deckLevel != null) { d.canopyZ = canopyStandZ(g, o); d.lift = 0; d.y = o.y; } } // (d.y: where it stands, not the standard view's sort row) // CANOPY_LIFE: up on its deck in this scene's heights (the standard view's lift is its own)
   if (capturedPlayer) discFeetLift(g, capturedPlayer); // sky discs off the relief (on it, presentLeap stands her on them)
   HERO_SHADOW.z = capturedPlayer ? closeViewDiscShadowZ(g, g.paused && Number.isFinite(g.pauseStarted) ? g.pauseStarted : now) : NaN; // CLOSE_VIEW_SKY_DISCS: her shadow on the disc she would land on
   if (capturedPlayer) { const cl = compassLift(g); if (cl > 0) capturedPlayer.lift = (Number(capturedPlayer.lift) || 0) + cl * (compassLevelUnit(g) - LIFT_PER_LEVEL); } // the Architect's Compass: on a block or spire, at Close View's level height (the Standard View lifted her by its own)
@@ -3027,7 +3060,7 @@ export function renderCloseView(ctx, g, w, h, now, baseRender, mix = 1) {
   const belowNow = ORB && CLOSE_VIEW.camera.orbit.cutout.on && CAM.hc < surfaceZ(g.map, CAM.cx, CAM.cy) - .02 && !interiorTerrain(g.map);
   if (belowNow !== XF.below && XF.map === g.map) xfadeBegin(ctx, now, CLOSE_VIEW_POLISH.crossfade.underFloorSec);
   // the occluder window's cone (CLOSE_VIEW.camera.occlude): from the eye to the Wayfarer's body, where their feet are drawn
-  OCC.on = useGL && closeViewOccluderAvailable(); OCC.ex = CAM.cx; OCC.ey = CAM.cy; OCC.ez = terrainCameraZ; OCC.tx = footX(p); OCC.ty = footY(p); OCC.tz = (Number.isFinite(HERO_FEET.z) ? HERO_FEET.z : playerZ) + C.occlude.body; OCC.solid = OCC.terrain = 0;
+  OCC.on = useGL && closeViewOccluderAvailable(); OCC.ex = CAM.cx; OCC.ey = CAM.cy; OCC.ez = terrainCameraZ; OCC.tx = footX(p); OCC.ty = footY(p); OCC.tz = (Number.isFinite(HERO_FEET.z) ? HERO_FEET.z : playerZ) + C.occlude.body; OCC.solid = OCC.terrain = 0; OCC.nr = g.area === "overworld" && g.onCanopyLayer?.() ? CANOPY_WINDOW.radius : 0; OCC.nl = CANOPY_WINDOW.len; // CANOPY_WINDOW: up on the canopy layer
   const cosP = CAM.cosP, sinP = CAM.sinP, hc = CAM.hc, ppx = CAM.ppx, ppy = CAM.ppy;
   // the background: the dark beyond the light, and the vault above
   if (!useGL) { ctx.fillStyle = FOG_CSS; ctx.fillRect(0, 0, w, h); }
@@ -3100,11 +3133,11 @@ export function renderCloseView(ctx, g, w, h, now, baseRender, mix = 1) {
   const draws = captured || [];
   const meshTrees = useGL && plainWorld && g.area === "overworld" && closeViewOutdoorAvailable(); // standing trees are solids there (close-view-outdoor.ts), not cards
   const meshProps = useGL && (meshTrees || !(outdoor && flatWorld)) && closeViewPropsAvailable(); // and so are chests, caches, shrines, standing stones... (OUTDOOR.props)
-  for (let i = 0; i < draws.length; i++) { const d = draws[i]; if (!Number.isFinite(d?.x) || typeof d.fn !== "function" || (i < FLAT.n && FLAT.mark[i]) || (meshTrees && outdoorTreeObject(d.object)) || (meshProps && !d.enemy && outdoorPropObject(d.object))) continue;
+  for (let i = 0; i < draws.length; i++) { const d = draws[i]; if (!Number.isFinite(d?.x) || typeof d.fn !== "function" || (i < FLAT.n && FLAT.mark[i]) || (meshTrees && outdoorTreeObject(d.object)) || (meshProps && !d.enemy && outdoorPropObject(d.object)) || (d.object?.canopyFeature && d.object?.deckLevel != null && !interiorTerrain(g.map))) continue; // TREES_V27: a canopy feature is the great tree's dressing (close-view-outdoor.ts), not a card
     if (d.enemy) { noteSolidity(d.enemy, 'culled', 0); closeViewCreatureWard(d.enemy, now); }
     else if (VIS.field && d !== capturedPlayer && !d.sightHidden && !sightFieldAt(VIS.field, Math.floor(d.x + .5), Math.floor(d.y + .82))) continue; // out of the Wayfarer's sight indoors (loot, objects, folk): not drawn (a far creature's silhouette is drawn: sightHidden)
     const bxw = d.x + .5, byw = d.y + .82, kept = !!d.enemy && closeViewSectionBeast(d.enemy); /* a beast in your section: never past the view's reach (CLOSE_VIEW_BEAST_SIGHT) */ if ((bxw - CAM.cx) * fx + (byw - CAM.cy) * fy > (d.enemy ? creatureReach : reach) && d !== capturedPlayer && !kept) continue;
-    const q = project(bxw, byw, surfaceZ(g.map, bxw, byw - .07) + (interiorTerrain(g.map) ? closeViewActorLift(d) : 0)); if (!q) continue; matched = null; const k = F / q.depth, sc = d === capturedPlayer ? 1 : scaleFor(g, d);
+    const q = project(bxw, byw, surfaceZ(g.map, bxw, byw - .07) + (interiorTerrain(g.map) ? closeViewActorLift(d) : d.canopyZ || 0)); if (!q) continue; matched = null; const k = F / q.depth, sc = d === capturedPlayer ? 1 : scaleFor(g, d);
     let off = q.sx + (d.mountComposite?.halfWidth || A.halfWidth * sc) * k < 0 || q.sx - (d.mountComposite?.halfWidth || A.halfWidth * sc) * k > w || q.sy - Math.max(d.mountComposite ? d.mountComposite.height + Math.max(0, d.lift || 0) : 0, nativeBoardTop(d.enemy, sc, d.nativeHeight)) * k > h || q.sy + (d.mountComposite?.below || A.below) * k < 0;
     if (off && d === capturedPlayer && !interiorTerrain(g.map) && closeViewActorLift(d) > 0) { // high in the air (Aerial Step's held air, a long fall) the ground under the Wayfarer can be off screen while they are not: judged where they are drawn
       const sx = q.sx, sy = q.sy, dep = q.depth, u = project(bxw, byw, surfaceZ(g.map, bxw, byw - .07) + closeViewActorLift(d));
@@ -3328,7 +3361,7 @@ function foeMarksOverlay(ctx, g, now) {
   const C = FOE_MARKS.close, clock = g.paused && Number.isFinite(g.pauseStarted) ? g.pauseStarted : now, still = !!(g.presentation?.reduceMotion || g.presentation?.safeMode);
   for (let i = 0; i < L.n; i++) {
     const e = L.foes[i]; if (!e || e.dead || e.gloomVeil || !foeMarksOf(e, clock, FOE_MARK_ROW, true)) continue;
-    const q = project(e.x + .5, e.y + .82, surfaceZ(g.map, e.x + .5, e.y + .75)); if (!q) continue;
+    const q = project(e.x + .5, e.y + .82, surfaceZ(g.map, e.x + .5, e.y + .75) + canopyFoeZ(g, e)); if (!q) continue;
     const k = CAM.F / q.depth, sc = actorScale(e), r = Math.min(Math.min(CAM.w, CAM.h) * .22, Math.max(.45, (Number(e.bodyRadius) || .4) + .2, sc * .4) * k);
     const x = q.sx, y = q.sy - Math.min(.55 * sc * k, r * 1.1) - r - Math.max(6, r * .25) - Math.max(4, r * .12) - C.lift - (foeLabelled(e) ? k * C.label : 0), R = Math.max(C.min, Math.min(C.max, k * C.size));
     if (x < -R * 8 || x > CAM.w + R * 8 || y < R * 2 || y > CAM.h + R * 2) continue;
@@ -4702,7 +4735,7 @@ function admitFolk(g, draws, n, Q, now, reduce) {
     if (!prepareCloseViewBeastMesh(mesh)) continue;
     let track = Fk.tracks.get(o); if (!track || track.look !== look) { track = look ? createFolkTrack(look) : createTurtleFolkTrack(); Fk.tracks.set(o, track); }
     const X = boardWX[it], Y = boardWY[it] - .07;
-    FOLK_ENV.x = X; FOLK_ENV.y = Y; FOLK_ENV.z = surfaceZ(g.map, d.nativeSupportX ?? X, d.nativeSupportY ?? Y) + (interiorTerrain(g.map) ? closeViewActorLift(d, true) : 0);
+    FOLK_ENV.x = X; FOLK_ENV.y = Y; FOLK_ENV.z = surfaceZ(g.map, d.nativeSupportX ?? X, d.nativeSupportY ?? Y) + (interiorTerrain(g.map) ? closeViewActorLift(d, true) : d.canopyZ || 0); // CANOPY_LIFE: the Bowerkin on their deck
     FOLK_ENV.scale = look ? look.height * (track.jitter ??= folkHeightJitter(o)) * (o.folkGiant ? FOLK_MOTION.giant : 1) : 1; FOLK_ENV.now = now; FOLK_ENV.reduce = reduce; FOLK_ENV.tier = tier;
     FOLK_ENV.talk = talk && talk.id === o.id ? now - talk.at : NaN; FOLK_ENV.seat = o.mount ? FOLK_MOTION.seat : 0; FOLK_ENV.yaw = NaN;
     const frame = look ? sampleFolk(track, o, FOLK_ENV) : sampleTurtleFolk(track, o, FOLK_ENV); if (!frame) continue;
@@ -4955,7 +4988,7 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
     const stepSide = bhv && (bhv.side > 0 || bhv.dodge > 0) ? (-(Number(bhv.sx) || 0) * syaw + (Number(bhv.sy) || 0) * cyaw < 0 ? -1 : 1) : 1;
     const spent = !layered || who.heavy !== true ? 0 : pack ? (pack.attack && pack.phase === 'recover' ? 1 - (monsterAction?.semantic?.progress ?? 1) : 0) : who.telegraph > 0 ? 0 : Math.min(1, (Number(who.cooldown) || 0) / CREATURE_MOTION.heavy.spent.window);
     const actor = { kind: (pose==='shovelDig'?'playerShovel':formKind) || activeKind || (tool || (who === player && g.save.activeWeaponSlot === "secondary" && !attack && !cast) ? "playerTool" : presentation?.modelKey || kind),
-      x: boardWX[it] - recoil * Math.cos(track.yaw) + dashDX, y: boardWY[it] - recoil * Math.sin(track.yaw) + dashDY, z: surfaceZ(g.map, who.x + .5 + dashDX, who.y + .75 + dashDY) + closeViewActorLift(d, true) + (presentation?.bodyLift || 0) + waterZ, yaw: track.yaw,
+      x: boardWX[it] - recoil * Math.cos(track.yaw) + dashDX, y: boardWY[it] - recoil * Math.sin(track.yaw) + dashDY, z: surfaceZ(g.map, who.x + .5 + dashDX, who.y + .75 + dashDY) + closeViewActorLift(d, true) + (d.canopyZ || 0) + (presentation?.bodyLift || 0) + waterZ, yaw: track.yaw,
       phase: watched ? 0 : track.phase + ((presentation?.bodyLift > 0 || presentation?.action === 'pack' && ['hover', 'fly', 'phase'].includes(who.movement)) && !reduce ? now / 500 : 0), pace: carried ? 0 : track.pace, pose, amount, turn: stunned || watched ? 0 : turn, reduceMotion: reduce,
       scale: (who === player && form ? (formKind === 'striderDome' ? STRIDER_RIG.view.closeScale : form.scale) : presentation?.scale ?? 1) * (who === player ? golemScale(player, now, reduce) : 1) /* Dome Rush's Earth Golem (echoes.ts PACHY_ECHO) */, stagger: presentation?.stagger || 0,
       moonbeamMove: visualRecord?.moonbeamMove, moonbeamContact: visualRecord?.moonbeamContactMs / (visualRecord?.durationMs || 1),
@@ -5571,6 +5604,7 @@ function glScene(ctx, g, w, h, now, Q, n, draws, geo, reduce, lightR, fogNear, f
   F.relief = F.outdoor && openWorld.ground && glRelief(openWorld) ? 1 : 0;
   // towering structures (OUTDOOR.towering): the air far under a towering top and over its foot, and the cloud deck below it
   if (F.relief && openWorld.R) outdoorTowerAir(F, g.map, openWorld.R, F.px, F.py, surfaceZ(g.map, F.px, F.py), openWorld.sky, now, reduce, g.presentation?.effectiveQuality || "balanced"); else { F.tower.fill(0); F.towerR.fill(0); F.deck.fill(0); }
+  greatTreeAir(F, F.outdoor && F.relief ? g.map : null, now, reduce, g.presentation?.effectiveQuality || "balanced"); // great trees, round 6: the leaves' sway, the dapple, the shade under a deck and the deep haze
   F.nRuns = 0; F.nFades = 0; if (F.outdoor && openWorld.houses.roofs.length) roofRuns(F, openWorld, g.map, F.px, F.py, CAM.cx, CAM.cy, now, reduce, ownRoofDeck(g)?.id ?? null, heroHeight(g), CAM.hc);
   // indoors (and wherever the open world's scene is not drawn) the props alone, on the floor's own heights
   let solidsNow = F.outdoor ? openWorld.solids : null;
@@ -5582,7 +5616,7 @@ function glScene(ctx, g, w, h, now, Q, n, draws, geo, reduce, lightR, fogNear, f
   { const O = CLOSE_VIEW.camera.occlude, mw = Math.max(1, Number(g.map.width) || 32), mh = Math.max(1, Math.floor((g.map.tiles?.length || 0) / mw));
     occluderProbe(g.map, solidsNow ? solidTopsOf(solidsNow, mw, mh) : null, mw, mh, F.relief > 0 && RELIEF.map === g.map);
     F.occA[0] = OCC.ex; F.occA[1] = OCC.ey; F.occA[2] = OCC.ez; F.occA[3] = OCC.on ? 1 : 0; F.occB[0] = OCC.tx; F.occB[1] = OCC.ty; F.occB[2] = OCC.tz; F.occB[3] = O.radius;
-    F.occC[0] = O.eye; F.occC[1] = O.soft; F.occC[2] = O.keep; F.occC[3] = O.stop; F.occSolid = OCC.solid; F.occTerrain = OCC.terrain; F.edge = F.outdoor ? CLOSE_VIEW.camera.edgeFog : 0; }
+    F.occC[0] = O.eye; F.occC[1] = O.soft; F.occC[2] = O.keep; F.occC[3] = O.stop; if (F.occD) { F.occD[0] = OCC.nr; F.occD[1] = OCC.nl; } F.occSolid = OCC.solid; F.occTerrain = OCC.terrain; F.edge = F.outdoor ? CLOSE_VIEW.camera.edgeFog : 0; }
   const vseen = visSeen(seen, VIS.field); F.sight = VIS.field && !F.outdoor ? 1 : 0; // the sight field: tiles out of the Wayfarer's sight are unseen to the mask (dark), and their props, flames, light halos and cards are left out (the lighting keeps the fog of war's rule)
   wallCutout(g, F, w, h, Q); // the orbit's cutout (CLOSE_VIEW.camera.orbit.cutout): walls between the eye and the Wayfarer cut away round her
   UNI.backdrop = BACKDROPS.get(stillworks ? "starVault" : UNI.hall?.backdrop) || NO_BACKDROP;
@@ -5653,7 +5687,7 @@ function glScene(ctx, g, w, h, now, Q, n, draws, geo, reduce, lightR, fogNear, f
     if (CUT.on && !VIS.field && !isPlayer && !foe && !draw.sightHidden && boardPW[it]) { const q = project(X, Y, surfaceZ(g.map, X, Y) + .4); if (q && inCut(q.sx, q.sy, q.depth) && !sightLineTo(g, X, Y)) continue; } // the orbit's cutout shows no loot the Wayfarer cannot see (2026-11-18; indoors the sight field has already left it out)
     if (foe && !MODEL_STATE.admitted.has(it)) noteSolidity(foe, boardPW[it] ? 'board' : 'none', b);
     boardBase = surfaceZ(g.map, draw.nativeSupportX??X, draw.nativeSupportY??(Y-.07))
-      + (interiorTerrain(g.map) ? closeViewActorLift(draw, cardBody) : 0);
+      + (interiorTerrain(g.map) ? closeViewActorLift(draw, cardBody) : draw.canopyZ || 0); // CANOPY_LIFE: a canopy creature's or one of the Bowerkin's card on its deck
     const u0 = boardSX[it] / tw, u1 = (boardSX[it] + boardPW[it]) / tw, v0 = boardSY[it] / th2, v1 = (boardSY[it] + boardPH[it]) / th2;
     const hint = !!draw.sightHidden && !isPlayer && !foe; // a far creature out of sight (labyrinths.ts SIGHT_LINES): its faint silhouette is drawn only by the hint pass, over walls (close-view-gl.ts BOARD_FS)
     const residual = cardBody, cb = hint ? 0 : b * boardFade[it]; // cb: the card's own opacity, its share of a cross-fade with the body
@@ -5665,11 +5699,30 @@ function glScene(ctx, g, w, h, now, Q, n, draws, geo, reduce, lightR, fogNear, f
       const afloat = isPlayer && MODEL_STATE.waterRing[3] > 0; // in the water: its ripple below instead of a shadow on a floor
       const body = MODEL_STATE.admitted.has(it), Kc = CLOSE_VIEW.creatures.contact, foot = foe && body ? Math.max(Kc.min, Math.min(Kc.max, creatureFootprint(actorModelKey(foe)) * Kc.share)) : 0; // a body's stance (CLOSE_VIEW.creatures.contact)
       const onDisc = isPlayer && Number.isFinite(HERO_SHADOW.z); // CLOSE_VIEW_SKY_DISCS: her shadow on the disc top she stands or will land on
-      if (body && !afloat && !onDisc) shadow(SX, SY, sc, SA); const r = Cs.radius * sc; if (onDisc && !afloat) { const z0 = HERO_SHADOW.z + .012, rr = r * 1.15, a0 = Cs.alpha * b * 1.6 * SA; room(6); DV(SX - rr, SY - .05 - rr, z0, -1, -1, 0, a0, 0, 1, true); DV(SX + rr, SY - .05 - rr, z0, 1, -1, 0, a0, 0, 1, true); DV(SX + rr, SY - .05 + rr, z0, 1, 1, 0, a0, 0, 1, true); DV(SX - rr, SY - .05 - rr, z0, -1, -1, 0, a0, 0, 1, true); DV(SX + rr, SY - .05 + rr, z0, 1, 1, 0, a0, 0, 1, true); DV(SX - rr, SY - .05 + rr, z0, -1, 1, 0, a0, 0, 1, true); }
-      else if (!afloat) { if (foot > 0) flatD(SX, SY - .05, foot * sc * 1.15, 0, Kc.alpha * b * SA, 0); else flatD(SX, SY - .05, r * 1.15, 0, Cs.alpha * b * 1.6 * SA, 0); }
+      if (body && !afloat && !onDisc && !(draw.canopyZ > 0) /* CANOPY_LIFE: a canopy creature's shadow lies on its deck (deckTells, below), not on the ground far under it */) shadow(SX, SY, sc, SA); const r = Cs.radius * sc; if (onDisc && !afloat) { const z0 = HERO_SHADOW.z + .012, rr = r * 1.15, a0 = Cs.alpha * b * 1.6 * SA; room(6); DV(SX - rr, SY - .05 - rr, z0, -1, -1, 0, a0, 0, 1, true); DV(SX + rr, SY - .05 - rr, z0, 1, -1, 0, a0, 0, 1, true); DV(SX + rr, SY - .05 + rr, z0, 1, 1, 0, a0, 0, 1, true); DV(SX - rr, SY - .05 - rr, z0, -1, -1, 0, a0, 0, 1, true); DV(SX + rr, SY - .05 + rr, z0, 1, 1, 0, a0, 0, 1, true); DV(SX - rr, SY - .05 + rr, z0, -1, 1, 0, a0, 0, 1, true); }
+      else if (!afloat && !(draw.canopyZ > 0) /* CANOPY_LIFE: not on the ground far under its deck */) { if (foot > 0) flatD(SX, SY - .05, foot * sc * 1.15, 0, Kc.alpha * b * SA, 0); else flatD(SX, SY - .05, r * 1.15, 0, Cs.alpha * b * 1.6 * SA, 0); }
       /* honest telegraphs (2026-11-30): a winding-up foe no longer rings the floor at its feet; its glow (below) is the cue and the blow's own shape is on the floor */ } }
   for (let i = 0; i < MODEL_STATE.nDying; i++) { const o = i * 4, X = MODEL_STATE.dying[o], Y = MODEL_STATE.dying[o + 1], scD = MODEL_STATE.dying[o + 2], Kc = CLOSE_VIEW.creatures.contact; // a fallen body's shadow (CLOSE_VIEW.creatures.death)
     flatD(X, Y - .05, Kc.max * scD, 0, Kc.alpha * MODEL_STATE.dying[o + 3], 0); }
+  // CANOPY_LIFE (great trees, round 6: CLOSE_VIEW_DECK_TELL): a canopy creature's tell laid on its deck, as the standard view draws it
+  // there (an arc or cone a sector, a lane or rect a strip, a landing circle), and its soft contact shadow under it: each a grid of
+  // small quads whose corners stand on the deck's drawn surface under them (deckSurfaceZ, the tier at or under the creature), so it
+  // follows a limb's ramp; over open air the creature's own height. Only canopy creatures within `reach`; nothing when none is near.
+  if (F.outdoor && g.map?.canopyDecks?.length) { const DT = CLOSE_VIEW_DECK_TELL, pulse = reduce ? 1 : DT.pulse[0] + DT.pulse[1] * Math.sin(now / DT.pulse[2]);
+    const laid = (ox, oy, ax, ay, len, half, kind, wd, a, zRef, z0) => { const G = DT.grid, bx = -ay, by = ax; room(G * G * 6); // a quad over (ox, oy) along (ax, ay): `len` ahead and behind, `half` either side
+      const P = (i, j) => { const u = i / G * 2 - 1, v = j / G * 2 - 1, X = ox + ax * u * len + bx * v * half, Y = oy + ay * u * len + by * v * half, d = deckSurfaceZ(g.map, X, Y, zRef); return [X, Y, (d > -Infinity && Math.abs(d - z0) < DT.step ? d : z0) + DT.lift, u, v]; };
+      for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) { const A = P(i, j), B = P(i + 1, j), C = P(i + 1, j + 1), D2 = P(i, j + 1);
+        for (const q of [A, B, C, A, C, D2]) DV(q[0], q[1], q[2], q[3], q[4], kind, a, wd, 1, true); } };
+    for (const e of g.enemies || []) { if (e.dead || e.hidden || !(e.canopyActor || e.canopyFall) || hypot2(e.x - px, e.y - py) > DT.reach) continue;
+      const X = e.x + .5, Y = e.y + .75, z0 = surfaceZ(g.map, X, Y) + canopyStandZ(g, e), zRef = z0 + .5, tele = e.pack?.tele;
+      if (!e.canopyHop && !e.canopyFall) laid(X, Y - .05, 1, 0, DT.shadow * (Number(e.scale) || 1), DT.shadow * (Number(e.scale) || 1) * .8, 0, 0, DT.shadowAlpha, zRef, z0);
+      if (!tele) continue; const aim = tele.aim, al = aim ? hypot2(aim.x, aim.y) || 1 : 1, ux = aim ? aim.x / al : 1, uy = aim ? aim.y / al : 0;
+      if (tele.type === 'arc' || tele.type === 'cone') { const R = Number(tele.radius ?? tele.length) || 1, half = Math.min(Math.PI, (Number(tele.arc) || 90) * Math.PI / 360); laid(X, Y, ux, uy, R, R, 14, half, DT.alpha * pulse, zRef, z0); }
+      else if (tele.type === 'rect' || tele.type === 'lane') { const L = Number(tele.length) || 1, W = Number(tele.width) || .4; laid(X + ux * L / 2, Y + uy * L / 2, ux, uy, L / 2, W, 14, -1, DT.alpha * pulse, zRef, z0); }
+      else if (tele.type === 'circle' && Number.isFinite(tele.x)) { const R = Number(tele.radius) || 1, cx = tele.x + .5, cy = tele.y + .75; laid(cx, cy, 1, 0, R, R, 14, Math.PI, DT.alpha * pulse, zRef, z0); } }
+    for (const f of g.packEffects || []) { if (f?.deck == null || Math.abs(Number(f.vx) || 0) + Math.abs(Number(f.vy) || 0) > 0 || hypot2(f.x - px, f.y - py) > DT.reach) continue; // a flat one on a deck (its dust, a dive's crash); a dart stays a card
+      const z0 = Number(f.deck) * OUTDOOR.terrain.canopyLevel, R = Math.max(.3, Number(f.radius) || 1), k = Math.max(0, Math.min(1, (Number(f.life) || 0) / (Number(f.total) || Number(f.life) || 1))), d = deckSurfaceZ(g.map, f.x + .5, f.y + .75, z0 + .5), z = d > -Infinity && Math.abs(d - z0) < DT.step ? d : z0;
+      laid(f.x + .5, f.y + .75, 1, 0, R, R, f.damage > 0 ? 14 : 0, Math.PI, (f.damage > 0 ? DT.alpha : DT.shadowAlpha) * k, z + .5, z); } }
   GLB.nBoard = bv; GLB.nHint = nHint; GLB.nSilCard = nSilCard; // nSilCard: creature cards that take the silhouette pass (close-view-gl.ts defers the props only when something does)
   // CLOSE_VIEW_WATER: where the Wayfarer's figure meets the water, a broken ring of foam at the waterline and (in motion) ripples
   // spreading from it and fading; reduced motion keeps the still ring. Four quads at most, on the water's own height.

@@ -24,11 +24,11 @@
 //                 as the fight goes on (bounded).
 // Its payoff: up top, a charged hit to its snout or head flips it on its back: the soft belly's window (MIRE.burrow.windowMult).
 // Any other hit up top just sends it under again; a hit to its eyes while it swims brings it up stunned.
-import { hashSeed } from "./random.js?v=r1392-d99a947e9d6c";
+import { hashSeed } from "./random.js?v=r1402-cb096a1e6636";
 import {
   MIRE_KIND, registerCroc, crocKit, crocPools, crocHazard, crocBurst, crocFace, crocHeading, crocRadius, crocDmg, crocHit, crocLive, crocLurch, crocSetState, crocPose,
   hyp, laneDist, crocSpawns, crocGrabBegin, crocGrabRun, crocBiteStart, crocBiteRun, crocTailStart, crocTailRun, crocLungeStart, crocLungeRun, crocDisguiseStart, crocDisguiseRun,
-} from "./croc-burrow.js?v=r1392-d99a947e9d6c";
+} from "./croc-burrow.js?v=r1402-cb096a1e6636";
 
 export { MIRE_KIND };
 export const MIRE = {
