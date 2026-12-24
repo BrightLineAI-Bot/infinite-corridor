@@ -30,8 +30,8 @@ const withKind = (k: string) => trees().filter((q) => feats(q.m).some((o: any) =
 const standAt = (g: any, o: any) => { g.player.x = o.x; g.player.y = o.y - .25; g.setRoofDeck(roofDeckAt(g.map, o.x + .5, o.y + .5, o.deckLevel + .5)); drive(g).go(0, 0, 2); };
 
 test('the tables: landscape 43 grows tree version 27 (features up top); a rite raises and wakes it', () => {
-  assert.equal(LANDSCAPE_VERSION, 44); assert.equal(TREES_V27.since, 43); assert.equal(TREES_V27.version, 27); assert.equal(TREES_V26.since, 42);
-  assert.equal(ASCENDANCY.treeVersion, 28); assert.equal(ASCENDANCY.wake.version, 28);
+  assert.equal(LANDSCAPE_VERSION, 45); assert.equal(TREES_V27.since, 43); assert.equal(TREES_V27.version, 27); assert.equal(TREES_V26.since, 42);
+  assert.equal(ASCENDANCY.treeVersion, 29); assert.equal(ASCENDANCY.wake.version, 29);
   assert.ok(F.count.every((c: number, k: number) => !k || c >= F.count[k - 1]) && F.max >= F.count[F.count.length - 1], 'more features on bigger trees');
   assert.ok(TREES_V27.grove.share > TREES_V26.grove.share, 'groves more common');
 });
@@ -44,7 +44,7 @@ test('160 tree sections: about half grow a grove and single trees are still comm
 test('every tree has features, more on bigger trees and groves; one of a kind each, on its deck cell at its level, spaced, never on a limb or beside a trunk', () => {
   const by: any = { small: [0, 0], big: [0, 0], grove: [0, 0] }, kinds: any = {};
   for (const { seed, x, y, m } of trees()) { const at = `${seed} ${x},${y}`, f = feats(m), X = roofDeckIndex(m); assert.ok(f.length >= 1 && f.length <= F.max, `${at}: ${f.length} features`);
-    assert.equal(new Set(f.map((o: any) => o.canopyFeature)).size, f.length, `${at}: one of a kind`); assert.equal(m.canopy.version, 28, at);
+    assert.equal(new Set(f.map((o: any) => o.canopyFeature)).size, f.length, `${at}: one of a kind`); assert.equal(m.canopy.version, 29, at);
     const z = m.canopy.deck.size, bucket = m.canopy.deck.grove ? 'grove' : z >= F.size[2] ? 'big' : z < F.size[1] ? 'small' : null; if (bucket) { by[bucket][0] += f.length; by[bucket][1]++; }
     const limb = new Set<number>(); for (const p of m.canopyPaths || []) if (['limb', 'fork', 'loop', 'rejoin', 'stair', 'bridge'].includes(p.kind)) for (const i of p.cells.slice(1, -1)) limb.add((p.tier || 0) * 1024 + i);
     for (const o of f) { kinds[o.canopyFeature] = (kinds[o.canopyFeature] || 0) + 1; const d = X.decks.find((q: any) => q.canopy && (q.tier || 0) === o.deckTier && q.cells.includes(o.y * W + o.x)); assert.ok(d, `${at}: ${o.id} on a deck cell`); assert.equal(d.level, o.deckLevel, `${at}: ${o.id} at its level`);
@@ -117,7 +117,7 @@ const riteSpot = (() => { let spot: any = null; return () => { for (let x = 4; x
 test('a rite\'s tree at 26 is offered the wake once more, to 27 with its features; at 27 no roots', () => {
   const [x, y] = riteSpot(), make = (rec: any) => { const s: any = freshSave(); s.seed = 'RITE1'; s.ascendancy = { [`${x},${y}`]: rec }; const g: any = new Game(migrateSave(s), 0); g.rx = x; g.ry = y; g.loadArea('overworld', false); g.enemies = []; return g; };
   const old = make({ tries: 1, done: true, risen: true, bloom: false, tree: 26 }); assert.equal(old.map.canopy.version, 26); assert.ok(!feats(old.map).length); const roots = old.map.objects.find((o: any) => o.kind === 'crownRoots'); assert.ok(roots);
-  old.player.x = roots.x; old.player.y = roots.y; assert.ok(old.interact('wake', roots.id).ok); assert.equal(old.save.ascendancy[`${x},${y}`].tree, 28); assert.equal(old.map.canopy.version, 28); assert.ok(feats(old.map).length >= 1, 'its features');
+  old.player.x = roots.x; old.player.y = roots.y; assert.ok(old.interact('wake', roots.id).ok); assert.equal(old.save.ascendancy[`${x},${y}`].tree, 28); assert.equal(old.map.canopy.version, 29); assert.ok(feats(old.map).length >= 1, 'its features');
   assert.ok(!make({ tries: 1, done: true, risen: true, bloom: false, tree: 28 }).map.objects.some((o: any) => o.kind === 'crownRoots'));
 });
 

@@ -70,7 +70,7 @@ import { closeViewFolkKind, folkLookCached, folkHeightJitter, createFolkTrack, s
 import { lanternReach, lanternNightReach } from "./spell-slots.ts"; // the Lantern lengthens the torch
 import { cloudLight, sampleCloudDance } from "./cloudfront.ts"; // the Cloudfront (2026-12-04): a bolt briefly brightens the scene
 import { atlasCarryLight } from "./atlas-stone.ts"; // the Atlas Stone carried overhead lights the way (round 2)
-import { OUTDOOR, outdoorTreeDressQuality, outdoorScene, outdoorInsideHouse, outdoorTreeObject, outdoorPropObject, propScene, outdoorRelief, outdoorSurfaceZ, outdoorLightning, LIGHTNING, outdoorRoofZ, outdoorRoofTopAt, OUTDOOR_FLOATS, outdoorTowerAir, outdoorMoodId } from "./close-view-outdoor.ts";
+import { OUTDOOR, greatTreeAir, outdoorTreeDressQuality, outdoorScene, outdoorInsideHouse, outdoorTreeObject, outdoorPropObject, propScene, outdoorRelief, outdoorSurfaceZ, outdoorLightning, LIGHTNING, outdoorRoofZ, outdoorRoofTopAt, OUTDOOR_FLOATS, outdoorTowerAir, outdoorMoodId } from "./close-view-outdoor.ts";
 import { CLOSE_VIEW_POLISH, CLOSE_VIEW_FEEL, feelRamp, landDip, smoothDamp, softTilt, recentreStep, fadeToward, smoothstep01, crossfadeAlpha, inertiaRelease, inertiaDecay, inertiaTravel } from "./close-view-polish.ts"; // the polish pass (2026-11-19): smooth pitch, zoom, recentre, fades, cross-fades and hit-stop
 import { roofDeckAt, roofDeckById, roofDecksOfTile } from "./roof-decks.ts"; // roof decks: the Wayfarer on a roof, the roof kept, the tap on a roof
 import { chopSpikePose, chopHornVerts, TRICERATOPS_CHOP } from "./echoes.ts"; // Triceratops Chop's spikes (drawn with the floor's decals)
@@ -217,6 +217,11 @@ export const CLOSE_VIEW_DEEP = frozen({
 });
 
 // Every number is in CLOSE_VIEW. Distances are in tiles; angles in degrees.
+// CANOPY_LIFE (great trees, round 6): a canopy creature's floor tell and contact shadow, laid on its deck in Close View (the decal
+// pass): `grid` quads a side, `lift` over the deck, a corner more than `step` from the creature's own height takes that height (over
+// open air), only within `reach` tiles of her; the tell's opacity and its pulse (base, swing, period ms; held with reduced motion);
+// the shadow's half length and opacity.
+export const CLOSE_VIEW_DECK_TELL = Object.freeze({ grid: 4, lift: .035, step: 1.2, reach: 16, alpha: .9, pulse: Object.freeze([.8, .2, 110]), shadow: .36, shadowAlpha: .34 });
 export const CLOSE_VIEW = Object.freeze({
   version: 5, // 5 (2026-11-06, release 794): atmosphere: a theme per building kind (CLOSE_VIEW.themes), procedural stone, placed light, fog and haze, a camera that never looks through a wall; 4 (2026-11-06, release 793): the GPU scene (CLOSE_VIEW.gl; close-view-gl.ts): a floor that holds still, a ceiling, detailed walls, pits with depth, lava, smooth motion; 3 (2026-11-06, release 790): the walls' surface (CLOSE_VIEW.grit) and the bullseye lock; 2 (2026-11-06, Tim: "the walls kind of moved or weren't stable... a more stable view"): the stability pass
   camera: Object.freeze({
@@ -5599,6 +5604,7 @@ function glScene(ctx, g, w, h, now, Q, n, draws, geo, reduce, lightR, fogNear, f
   F.relief = F.outdoor && openWorld.ground && glRelief(openWorld) ? 1 : 0;
   // towering structures (OUTDOOR.towering): the air far under a towering top and over its foot, and the cloud deck below it
   if (F.relief && openWorld.R) outdoorTowerAir(F, g.map, openWorld.R, F.px, F.py, surfaceZ(g.map, F.px, F.py), openWorld.sky, now, reduce, g.presentation?.effectiveQuality || "balanced"); else { F.tower.fill(0); F.towerR.fill(0); F.deck.fill(0); }
+  greatTreeAir(F, F.outdoor && F.relief ? g.map : null, now, reduce, g.presentation?.effectiveQuality || "balanced"); // great trees, round 6: the leaves' sway, the dapple, the shade under a deck and the deep haze
   F.nRuns = 0; F.nFades = 0; if (F.outdoor && openWorld.houses.roofs.length) roofRuns(F, openWorld, g.map, F.px, F.py, CAM.cx, CAM.cy, now, reduce, ownRoofDeck(g)?.id ?? null, heroHeight(g), CAM.hc);
   // indoors (and wherever the open world's scene is not drawn) the props alone, on the floor's own heights
   let solidsNow = F.outdoor ? openWorld.solids : null;
@@ -5693,11 +5699,30 @@ function glScene(ctx, g, w, h, now, Q, n, draws, geo, reduce, lightR, fogNear, f
       const afloat = isPlayer && MODEL_STATE.waterRing[3] > 0; // in the water: its ripple below instead of a shadow on a floor
       const body = MODEL_STATE.admitted.has(it), Kc = CLOSE_VIEW.creatures.contact, foot = foe && body ? Math.max(Kc.min, Math.min(Kc.max, creatureFootprint(actorModelKey(foe)) * Kc.share)) : 0; // a body's stance (CLOSE_VIEW.creatures.contact)
       const onDisc = isPlayer && Number.isFinite(HERO_SHADOW.z); // CLOSE_VIEW_SKY_DISCS: her shadow on the disc top she stands or will land on
-      if (body && !afloat && !onDisc) shadow(SX, SY, sc, SA); const r = Cs.radius * sc; if (onDisc && !afloat) { const z0 = HERO_SHADOW.z + .012, rr = r * 1.15, a0 = Cs.alpha * b * 1.6 * SA; room(6); DV(SX - rr, SY - .05 - rr, z0, -1, -1, 0, a0, 0, 1, true); DV(SX + rr, SY - .05 - rr, z0, 1, -1, 0, a0, 0, 1, true); DV(SX + rr, SY - .05 + rr, z0, 1, 1, 0, a0, 0, 1, true); DV(SX - rr, SY - .05 - rr, z0, -1, -1, 0, a0, 0, 1, true); DV(SX + rr, SY - .05 + rr, z0, 1, 1, 0, a0, 0, 1, true); DV(SX - rr, SY - .05 + rr, z0, -1, 1, 0, a0, 0, 1, true); }
+      if (body && !afloat && !onDisc && !(draw.canopyZ > 0) /* CANOPY_LIFE: a canopy creature's shadow lies on its deck (deckTells, below), not on the ground far under it */) shadow(SX, SY, sc, SA); const r = Cs.radius * sc; if (onDisc && !afloat) { const z0 = HERO_SHADOW.z + .012, rr = r * 1.15, a0 = Cs.alpha * b * 1.6 * SA; room(6); DV(SX - rr, SY - .05 - rr, z0, -1, -1, 0, a0, 0, 1, true); DV(SX + rr, SY - .05 - rr, z0, 1, -1, 0, a0, 0, 1, true); DV(SX + rr, SY - .05 + rr, z0, 1, 1, 0, a0, 0, 1, true); DV(SX - rr, SY - .05 - rr, z0, -1, -1, 0, a0, 0, 1, true); DV(SX + rr, SY - .05 + rr, z0, 1, 1, 0, a0, 0, 1, true); DV(SX - rr, SY - .05 + rr, z0, -1, 1, 0, a0, 0, 1, true); }
       else if (!afloat && !(draw.canopyZ > 0) /* CANOPY_LIFE: not on the ground far under its deck */) { if (foot > 0) flatD(SX, SY - .05, foot * sc * 1.15, 0, Kc.alpha * b * SA, 0); else flatD(SX, SY - .05, r * 1.15, 0, Cs.alpha * b * 1.6 * SA, 0); }
       /* honest telegraphs (2026-11-30): a winding-up foe no longer rings the floor at its feet; its glow (below) is the cue and the blow's own shape is on the floor */ } }
   for (let i = 0; i < MODEL_STATE.nDying; i++) { const o = i * 4, X = MODEL_STATE.dying[o], Y = MODEL_STATE.dying[o + 1], scD = MODEL_STATE.dying[o + 2], Kc = CLOSE_VIEW.creatures.contact; // a fallen body's shadow (CLOSE_VIEW.creatures.death)
     flatD(X, Y - .05, Kc.max * scD, 0, Kc.alpha * MODEL_STATE.dying[o + 3], 0); }
+  // CANOPY_LIFE (great trees, round 6: CLOSE_VIEW_DECK_TELL): a canopy creature's tell laid on its deck, as the standard view draws it
+  // there (an arc or cone a sector, a lane or rect a strip, a landing circle), and its soft contact shadow under it: each a grid of
+  // small quads whose corners stand on the deck's drawn surface under them (deckSurfaceZ, the tier at or under the creature), so it
+  // follows a limb's ramp; over open air the creature's own height. Only canopy creatures within `reach`; nothing when none is near.
+  if (F.outdoor && g.map?.canopyDecks?.length) { const DT = CLOSE_VIEW_DECK_TELL, pulse = reduce ? 1 : DT.pulse[0] + DT.pulse[1] * Math.sin(now / DT.pulse[2]);
+    const laid = (ox, oy, ax, ay, len, half, kind, wd, a, zRef, z0) => { const G = DT.grid, bx = -ay, by = ax; room(G * G * 6); // a quad over (ox, oy) along (ax, ay): `len` ahead and behind, `half` either side
+      const P = (i, j) => { const u = i / G * 2 - 1, v = j / G * 2 - 1, X = ox + ax * u * len + bx * v * half, Y = oy + ay * u * len + by * v * half, d = deckSurfaceZ(g.map, X, Y, zRef); return [X, Y, (d > -Infinity && Math.abs(d - z0) < DT.step ? d : z0) + DT.lift, u, v]; };
+      for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) { const A = P(i, j), B = P(i + 1, j), C = P(i + 1, j + 1), D2 = P(i, j + 1);
+        for (const q of [A, B, C, A, C, D2]) DV(q[0], q[1], q[2], q[3], q[4], kind, a, wd, 1, true); } };
+    for (const e of g.enemies || []) { if (e.dead || e.hidden || !(e.canopyActor || e.canopyFall) || hypot2(e.x - px, e.y - py) > DT.reach) continue;
+      const X = e.x + .5, Y = e.y + .75, z0 = surfaceZ(g.map, X, Y) + canopyStandZ(g, e), zRef = z0 + .5, tele = e.pack?.tele;
+      if (!e.canopyHop && !e.canopyFall) laid(X, Y - .05, 1, 0, DT.shadow * (Number(e.scale) || 1), DT.shadow * (Number(e.scale) || 1) * .8, 0, 0, DT.shadowAlpha, zRef, z0);
+      if (!tele) continue; const aim = tele.aim, al = aim ? Math.hypot(aim.x, aim.y) || 1 : 1, ux = aim ? aim.x / al : 1, uy = aim ? aim.y / al : 0;
+      if (tele.type === 'arc' || tele.type === 'cone') { const R = Number(tele.radius ?? tele.length) || 1, half = Math.min(Math.PI, (Number(tele.arc) || 90) * Math.PI / 360); laid(X, Y, ux, uy, R, R, 14, half, DT.alpha * pulse, zRef, z0); }
+      else if (tele.type === 'rect' || tele.type === 'lane') { const L = Number(tele.length) || 1, W = Number(tele.width) || .4; laid(X + ux * L / 2, Y + uy * L / 2, ux, uy, L / 2, W, 14, -1, DT.alpha * pulse, zRef, z0); }
+      else if (tele.type === 'circle' && Number.isFinite(tele.x)) { const R = Number(tele.radius) || 1, cx = tele.x + .5, cy = tele.y + .75; laid(cx, cy, 1, 0, R, R, 14, Math.PI, DT.alpha * pulse, zRef, z0); } }
+    for (const f of g.packEffects || []) { if (f?.deck == null || Math.abs(Number(f.vx) || 0) + Math.abs(Number(f.vy) || 0) > 0 || hypot2(f.x - px, f.y - py) > DT.reach) continue; // a flat one on a deck (its dust, a dive's crash); a dart stays a card
+      const z0 = Number(f.deck) * OUTDOOR.terrain.canopyLevel, R = Math.max(.3, Number(f.radius) || 1), k = Math.max(0, Math.min(1, (Number(f.life) || 0) / (Number(f.total) || Number(f.life) || 1))), d = deckSurfaceZ(g.map, f.x + .5, f.y + .75, z0 + .5), z = d > -Infinity && Math.abs(d - z0) < DT.step ? d : z0;
+      laid(f.x + .5, f.y + .75, 1, 0, R, R, f.damage > 0 ? 14 : 0, Math.PI, (f.damage > 0 ? DT.alpha : DT.shadowAlpha) * k, z + .5, z); } }
   GLB.nBoard = bv; GLB.nHint = nHint; GLB.nSilCard = nSilCard; // nSilCard: creature cards that take the silhouette pass (close-view-gl.ts defers the props only when something does)
   // CLOSE_VIEW_WATER: where the Wayfarer's figure meets the water, a broken ring of foam at the waterline and (in motion) ripples
   // spreading from it and fading; reduced motion keeps the still ring. Four quads at most, on the water's own height.

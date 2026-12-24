@@ -33,6 +33,7 @@ export const CANOPY_LIFE = Object.freeze({
   move: Object.freeze({ step: 1, foot: .2, // walked: a level at most; the body kept `foot` tiles inside the deck's edge
     leap: Object.freeze({ reach: 3, levels: 2, time: .52, arc: .95 }), swoop: Object.freeze({ reach: 3, levels: 4, time: .8, arc: 1.5 }),
     land: 3, // a lunge or dive lands on a deck within this many levels of the one it left (else it stays put)
+    space: .62, // great trees, round 6: no closer than this to her or another canopy creature on a deck within a level (game.ts canopySpace: no stacking on her spot on a narrow limb)
     patrol: Object.freeze({ radius: 5, pause: Object.freeze([1.2, 3.4]), speed: .32 }) }),
   path: Object.freeze({ perFrame: 3, retry: .35, maxNodes: 1200 }), // routes searched a frame at most (all canopy actors), each actor's retry
   fall: Object.freeze({ time: .7, words: "falls from the bough." }), // knocked off a deck: the drop (landscape.ts fallDamage by its levels)
@@ -140,7 +141,7 @@ export function canopySight(G, ax, ay, al, bx, by, bl) {
 // Pure on the layer as laid (map.canopyDecks, map.canopyPaths, the features in map.objects); hashed from the seed and section.
 // Writes map.canopyLife (the creatures' spawns: { id, kind, x, y, deckLevel, deckTier, guards? }) and appends the folk to
 // map.objects; returns { foes, folk }.
-export function layCanopyLife(map, seed, rx, ry, { size = 0, companions = 0, tiers = 0, grove = false } = {}) {
+export function layCanopyLife(map, seed, rx, ry, { size = 0, companions = 0, tiers = 0, grove = false, safe = false } = {}) { // safe: TREES_V29, no hostile creature on a tree that holds the Bowerkin
   const G = canopyGraph(map); if (!G) return { foes: [], folk: [] };
   const C = CANOPY_LIFE, F = C.foes, P = C.folk, h = (k) => hashSeed(`${seed}:canopy-life:v28:${rx}:${ry}:${k}`), xy = canopyTileXY;
   const sizes = new Array(G.comps).fill(0); for (let a = 0; a < G.n; a++) sizes[G.comp[a]]++; const main = sizes.indexOf(Math.max(...sizes));
@@ -166,6 +167,7 @@ export function layCanopyLife(map, seed, rx, ry, { size = 0, companions = 0, tie
       x, y, state: "calm", actions: trader ? ["speak", "trade"] : ["speak"], deckLevel: G.level[a], deckTier: G.tier[a], folkHome: { x, y } }); });
   // the creatures
   let count = 0; for (let k = 0; k < F.size.length; k++) if (size >= F.size[k]) count = F.count[k]; count = Math.min(F.max, count + F.perCompanion * companions);
+  if (safe && folk.length) count = 0; // TREES_V29 (Tim, 2026-12-24: "the tree canopies with the towns can feel safe"): the Bowerkin's tree is theirs alone
   const nest = feats.find((o) => o.canopyFeature === "nest"), cache = feats.find((o) => o.canopyFeature === "cache"), maxTier = Math.max(...Array.from(G.tier));
   const free = (a) => ok(a) && featAt(a) >= F.featureGap && fromCrown(a) >= F.crownGap && folkNodes.every((b) => dist(a, b) >= P.clear);
   const near = (o) => (a) => Math.hypot(G.tile[a] % W - o.x, Math.floor(G.tile[a] / W) - o.y) <= F.guard;

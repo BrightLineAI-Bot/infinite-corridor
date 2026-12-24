@@ -37,7 +37,7 @@ function crownEdge(g: any) {
 }
 
 test('the tables, and the layer: a crown deck far wider than the trunk, over open ground, every cell reached from the crown a level at a time', () => {
-  assert.equal(LANDSCAPE_VERSION, 44); assert.equal(TREES_V23.since, 39); assert.equal(TREES_V23.version, 23); assert.equal(CANOPY_LAYER.step, 1); assert.equal(ASCENDANCY.treeVersion, 28); assert.equal(ASCENDANCY.wake.version, 28);
+  assert.equal(LANDSCAPE_VERSION, 45); assert.equal(TREES_V23.since, 39); assert.equal(TREES_V23.version, 23); assert.equal(CANOPY_LAYER.step, 1); assert.equal(ASCENDANCY.treeVersion, 29); assert.equal(ASCENDANCY.wake.version, 29);
   const S = trees(); assert.ok(S.length >= 6, `${S.length} trees`);
   for (const { seed, x, y } of S) {
     const g = loadAt(seed, x, y), m = g.map, c = m.canopy, cells = m.canopyDecks.flatMap((d: any) => d.cells);
@@ -128,7 +128,7 @@ test('waking a rite\'s crown: offered at the roots of a tree risen before, asked
   assert.equal(old.interact('wake', roots.id).ok, false); assert.equal(old.message, ASCENDANCY.wake.busy); assert.equal(old.save.ascendancy[`${x},${y}`].tree, undefined);
   old.enemies = [];
   const r = old.interact('wake', roots.id); assert.ok(r.ok, r.message); const rec = old.save.ascendancy[`${x},${y}`];
-  assert.equal(rec.tree, ASCENDANCY.wake.version); assert.equal(rec.woken, true); assert.equal(old.map.canopy.version, 28); assert.ok(old.map.canopyDecks?.length, 'the canopy layer');
+  assert.equal(rec.tree, ASCENDANCY.wake.version); assert.equal(rec.woken, true); assert.equal(old.map.canopy.version, 29); assert.ok(old.map.canopyDecks?.length, 'the canopy layer');
   const w = 32, u = old.map.tiles[Math.floor(old.player.y + .75) * w + Math.floor(old.player.x + .5)]; assert.ok(!u.canopy && !u.blocked && !(u.elev > 0), 'set on open ground'); assert.ok(old.player.hp > 0);
   assert.ok(!old.map.objects.some((o: any) => o.kind === 'crownRoots'), 'once: the roots are quiet now');
   const again = make({ ...rec }); assert.equal(fp(again.map), fp(old.map), 'the woken tree on every load'); assert.ok(!again.map.objects.some((o: any) => o.kind === 'crownRoots'));
@@ -199,7 +199,7 @@ test('waking the crown keeps what was taken in the section: a cache and a chest 
   const g: any = new Game(migrateSave(s), 0); g.rx = -33; g.ry = -3; g.loadArea('overworld', false); g.enemies = [];
   const ids = ['supply--33--3', 'lunar-cache--33--3'];
   for (const id of ids) { const o = g.map.objects.find((q: any) => q.id === id); assert.ok(o, id); g.player.x = o.x; g.player.y = o.y; assert.ok(g.interact(undefined, id).ok); assert.equal(o.state, 'used'); }
-  const roots = g.map.objects.find((o: any) => o.kind === 'crownRoots'); g.player.x = roots.x; g.player.y = roots.y; assert.ok(g.interact('wake', roots.id).ok); assert.equal(g.map.canopy.version, 28);
+  const roots = g.map.objects.find((o: any) => o.kind === 'crownRoots'); g.player.x = roots.x; g.player.y = roots.y; assert.ok(g.interact('wake', roots.id).ok); assert.equal(g.map.canopy.version, 29);
   for (const id of ids) { const o = g.map.objects.find((q: any) => q.id === id); assert.equal(o?.state, 'used', `${id} stays taken`); const before = JSON.stringify([g.save.currency, g.save.materials, g.save.consumables]); g.player.x = o.x; g.player.y = o.y; g.interact(undefined, id); assert.equal(JSON.stringify([g.save.currency, g.save.materials, g.save.consumables]), before, `${id} pays once`); }
 });
 

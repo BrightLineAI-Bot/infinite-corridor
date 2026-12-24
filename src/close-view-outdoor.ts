@@ -648,6 +648,17 @@ export const GREAT_TREE_DRESS = f({
   feature: f({ bark: f([.33, .22, .13]), barkHi: f([.5, .35, .2]), gold: f([.85, .68, .3]), water: f([.28, .52, .68]), stone: f([.55, .53, .47]), moss: f([.27, .42, .2]), pennant: f([.76, .34, .25]),
     cache: 1.6, nest: f({ r: .48, h: .26 }), pool: f({ r: .62 }), shrine: f({ h: .85 }), lookout: f({ h: 2.2 }), vine: f({ strands: 3, out: .55, w: .035, leaves: 7, color: f([.22, .42, .17]), leaf: f([.3, .52, .22]) }) }),
   limbs: f({ seg: f({ low: 2, balanced: 3, full: 4 }), hw: .5, depth: f([.72, .36]), maxVerts: f({ low: 9000, balanced: 13000, full: 17000 }), collar: f({ r: .6, h: .9 }) }),
+  // great trees, round 6 (the polish; visual only, every tree): a deck cell's walked top as a fan round a middle raised `rise` (its
+  // corners stay at the footing, so neighbours meet and the walk stays on it), mottled by a colour field over its corners (moss,
+  // `patch` lighter or darker); bark ridges (`roots`: a share of cells by tier, `h` proud, `w` wide, `len` long) running out from the
+  // nearest trunk; and leaf sprays (`spray`: one open edge in `every` by tier, `blades` fanned `fan` radians, reaching `out` and up `up`)
+  // breaking a deck's straight edge from above. Leaf masses and hanging leaves are `sway` material (close-view-gl.ts PROP_VS: a gentle
+  // sway from uniform time alone; still with reduced motion); `shade`: the dapple and the shade under a deck (close-view-gl.ts); `deep`:
+  // the haze far below a great tree's top drawn toward this blue-green (`deepMix` of it).
+  polish: f({ pillow: f({ low: 0, balanced: 1, full: 1 }), rise: f([-.012, .04]), patch: f([.86, 1.14]), moss: f([.2, .36, .13]),
+    roots: f({ share: f({ low: 0, balanced: .12, full: .2 }), h: .07, w: .085, len: .42 }),
+    spray: f({ every: f({ low: 0, balanced: 3, full: 2 }), blades: 3, fan: .62, out: f([.34, .52]), up: f([.1, .24]), w: .13 }),
+    sway: f({ mat: 10, amp: .045, freq: .55, speed: f([1.25, 1.05]) }), shade: f({ dapple: .2, under: .34, scale: 1.6, drift: .05 }), deep: f([.26, .36, .38]), deepMix: .5 }),
 });
 const DRESS = { quality: "balanced" }; // the tier the dressing is built at (close-view.ts sets it from the presentation's tier)
 export function outdoorTreeDressQuality(q) { const v = GREAT_TREE_DRESS.tiers[q] ? q : "balanced"; DRESS.quality = v; return v; }
@@ -752,13 +763,17 @@ function greatTreeDress(V, n0, map, relief, bound) {
   // the highest walked top of a lower tier than `tier` within `layer.underFoot` tiles of (px, py), or -Infinity
   const belowTop = (px, py, tier) => { const U = D.layer.underFoot; let top = -Infinity; for (let y = Math.floor(py - U); y <= Math.floor(py + U); y++) for (let x = Math.floor(px - U); x <= Math.floor(px + U); x++) { if (x < 0 || y < 0 || x >= w || y >= h || Math.hypot(x + .5 - px, y + .5 - py) > U + .71) continue; for (let t = 0; t < tier; t++) { const L = layers[t][y * w + x]; if (Number.isFinite(L)) top = Math.max(top, L * K); } } return top; };
   let n = n0; const P = [0, 0, 0];
+  const PO = D.polish, LEAF = PO.sway.mat; // round 6: the leaves that sway (close-view-gl.ts PROP_VS)
   const blob = (cx, cy, cz, r, hh, sides, col, top, mat, seed) => { // a faceted leaf mass: its foot at cz, `hh` tall
-    const ring = (k, z, ph) => { const out = []; for (let i = 0; i < sides; i++) { const a = ph + i / sides * 6.2832, j = .82 + .3 * outdoorHash(seed, i, 71 + k); out.push([cx + Math.cos(a) * r * k * j, cy + Math.sin(a) * r * k * j, z]); } return out; };
+    if (mat === 4) mat = LEAF; const sx = mat === LEAF ? .84 + .32 * outdoorHash(seed, 5, 73) : 1, sy = mat === LEAF ? 1.16 - .32 * outdoorHash(seed, 6, 73) : 1, rot = 6.2832 * outdoorHash(seed, 7, 73); // round 6: leaf masses of varied outline (stretched and turned by the hash; the same vertices)
+    const ring = (k, z, ph) => { const out = []; for (let i = 0; i < sides; i++) { const a = ph + i / sides * 6.2832, j = .82 + .3 * outdoorHash(seed, i, 71 + k), u = Math.cos(a) * r * k * j * sx, v = Math.sin(a) * r * k * j * sy; out.push([cx + u * Math.cos(rot) - v * Math.sin(rot), cy + u * Math.sin(rot) + v * Math.cos(rot), z]); } return out; };
     const A = ring(.62, cz + hh * .12, 0), B = ring(1, cz + hh * .45, .5), C = ring(.66, cz + hh * .82, .9); centre(cx, cy, cz + hh * .45);
     for (let i = 0; i < sides; i++) { const j = (i + 1) % sides; n = pushTri(V, n, A[j], A[i], [cx, cy, cz], col.map((v) => v * .62), mat); n = pushQuad(V, n, A[i], A[j], B[j], B[i], col, mat); n = pushQuad(V, n, B[i], B[j], C[j], C[i], top, mat); n = pushTri(V, n, C[i], C[j], [cx + (outdoorHash(seed, 3, 5) - .5) * r * .3, cy, cz + hh], top, mat); } };
   const box = (x0, y0, z0, x1, y1, z1, col, mat) => { centre((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); n = hexa(V, n, [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], col, mat); };
   const bead = (x, y, z, r, hz, col, mat) => { const pts = [[x + r, y, z], [x, y + r, z], [x - r, y, z], [x, y - r, z]], up = [x, y, z + hz], dn = [x, y, z - hz]; centre(x, y, z); for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; n = pushTri(V, n, pts[i], pts[j], up, col, mat); n = pushTri(V, n, pts[j], pts[i], dn, col, mat); } };
-  const strand = (x, y, z0, len, wd, col) => { centre(x + 1, y + 1, z0 - len / 2); n = pushQuad(V, n, [x - wd, y, z0], [x + wd, y, z0], [x + wd * .3, y, z0 - len], [x - wd * .3, y, z0 - len], col, 4); n = pushQuad(V, n, [x, y - wd, z0], [x, y + wd, z0], [x, y + wd * .3, z0 - len], [x, y - wd * .3, z0 - len], col, 4); };
+  const strand = (x, y, z0, len, wd, col) => { centre(x + 1, y + 1, z0 - len / 2); n = pushQuad(V, n, [x - wd, y, z0], [x + wd, y, z0], [x + wd * .3, y, z0 - len], [x - wd * .3, y, z0 - len], col, LEAF); n = pushQuad(V, n, [x, y - wd, z0], [x, y + wd, z0], [x, y + wd * .3, z0 - len], [x, y - wd * .3, z0 - len], col, LEAF); };
+  const triC = (a, b, c, ca, cb, cc, mat) => { const o = n; n = pushTri(V, n, a, b, c, ca, mat); for (const [k, q] of [[1, cb], [2, cc]]) { const b2 = (o + k) * OUTDOOR_FLOATS; V[b2 + 6] = q[0]; V[b2 + 7] = q[1]; V[b2 + 8] = q[2]; } }; // a triangle coloured at each corner (the colour field across a deck)
+  const trunkC = dressTrees(map).map((t) => [Number(t.x0) + Number(t.size) / 2, Number(t.y0) + Number(t.size) / 2]);
   const flat = (x, y, z, r, sides, col, seed) => { const pts = []; for (let i = 0; i < sides; i++) { const a = i / sides * 6.2832 + seed, j = .7 + .5 * outdoorHash(seed, i, 91); pts.push([x + Math.cos(a) * r * j, y + Math.sin(a) * r * j, z]); } centre(x, y, z - 1); for (let i = 0; i < sides; i++) n = pushTri(V, n, pts[i], pts[(i + 1) % sides], [x, y, z], col, 4); };
   const objAt = new Set((map.objects || []).map((o) => `${Math.round(Number(o.x))},${Math.round(Number(o.y))}`));
   n = greatTreeLimbs(V, n, map, relief, Math.min(D.limbs.maxVerts[DRESS.quality], bound));
@@ -772,14 +787,27 @@ function greatTreeDress(V, n0, map, relief, bound) {
     const LB = Ly.limb, SF = canopyLimbSurface(map, tier), own = SF.limbs, platCells = SF.platformCells, body = LB.body[DRESS.quality], wornC = barkL.map((v) => Math.min(1, v * 1.3 + .06)), limbTop = barkL.map((v, k) => Math.min(1, v * .8 + deckC[k] * .35)), weave = barkL.map((v, k) => Math.min(1, v * .95 + deckC[k] * .2));
     const levelAt = (X, Y) => X >= 0 && Y >= 0 && X < w && Y < h ? layer[Y * w + X] : NaN;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, L0 = layer[i]; if (!Number.isFinite(L0) || own.has(i) || platCells.has(i)) continue; const z = L0 * K, tint = .9 + .2 * outdoorHash(x, y, 77), FL = Ly.floor, pick = outdoorHash(x, y, 141), base = tier > 0 ? (pick < FL.moss ? FL.tops.moss : pick < FL.moss + FL.bark ? barkL.map((v) => v * .9) : pick < FL.moss + FL.bark + FL.litter ? FL.tops.litter : deckC) : deckC, top = base.map((v) => Math.min(1, v * tint));
-      centre(x + .5, y + .5, z - 5); n = pushQuad(V, n, [x, y, z], [x + 1, y, z], [x + 1, y + 1, z], [x, y + 1, z], top, 4); } // the deck's walked tops (normals up); an upper floor's: moss, bark, litter and leaf (Ly.floor)
+      centre(x + .5, y + .5, z - 5); if (!PO.pillow[DRESS.quality]) { n = pushQuad(V, n, [x, y, z], [x + 1, y, z], [x + 1, y + 1, z], [x, y + 1, z], top, 4); continue; }
+      const field = (X, Y) => { const k = PO.patch[0] + (PO.patch[1] - PO.patch[0]) * outdoorHash(X, Y, 243 + tier), m = outdoorHash(X, Y, 247 + tier) < .3 ? .45 : 0; return top.map((v, c) => Math.min(1, (v * (1 - m) + PO.moss[c] * m) * k)); }; // a corner's colour, shared with the cells that meet there
+      const C4 = [[x, y, z], [x + 1, y, z], [x + 1, y + 1, z], [x, y + 1, z]], K4 = [field(x, y), field(x + 1, y), field(x + 1, y + 1), field(x, y + 1)], mid = [x + .5, y + .5, z + PO.rise[0] + (PO.rise[1] - PO.rise[0]) * outdoorHash(x, y, 241 + tier)];
+      for (let q = 0; q < 4; q++) triC(C4[q], C4[(q + 1) % 4], mid, K4[q], K4[(q + 1) % 4], top, 4); } // the deck's walked tops (normals up), a gentle pillow a cell; an upper floor's: moss, bark, litter and leaf (Ly.floor)
+    { const RT = PO.roots, share = RT.share[DRESS.quality]; if (share > 0 && trunkC.length) for (let y = 0; y < h && n - start < cap; y++) for (let x = 0; x < w && n - start < cap; x++) { const i = y * w + x, L0 = layer[i]; if (!Number.isFinite(L0) || own.has(i) || platCells.has(i) || outdoorHash(x, y, 251 + tier) >= share || objAt.has(`${x},${y}`)) continue;
+      let tx = trunkC[0][0], ty = trunkC[0][1], bd = Infinity; for (const [cx, cy] of trunkC) { const d = Math.hypot(cx - x - .5, cy - y - .5); if (d < bd) { bd = d; tx = cx; ty = cy; } }
+      const a = Math.atan2(y + .5 - ty, x + .5 - tx) + (outdoorHash(x, y, 253) - .5) * .9, ux = Math.cos(a), uy = Math.sin(a), vx = -uy * RT.w, vy = ux * RT.w, z = L0 * K, L = RT.len, mx = x + .5 + (outdoorHash(x, y, 255) - .5) * .2, my = y + .5 + (outdoorHash(x, y, 257) - .5) * .2;
+      const A = [mx - ux * L, my - uy * L, z + .004], B = [mx + ux * L, my + uy * L, z + .004], ridge = [mx, my, z + RT.h], A1 = [A[0] + vx, A[1] + vy, A[2]], A2 = [A[0] - vx, A[1] - vy, A[2]], B1 = [B[0] + vx * .5, B[1] + vy * .5, B[2]], B2 = [B[0] - vx * .5, B[1] - vy * .5, B[2]];
+      centre(mx, my, z - 1); n = pushTri(V, n, A1, B1, ridge, barkL, 5); n = pushTri(V, n, B2, A2, ridge, barkD, 5); n = pushTri(V, n, A2, A1, ridge, barkL, 5); n = pushTri(V, n, B1, B2, ridge, barkD, 5); } } // round 6: bark ridges out from the nearest trunk
     let edges = 0;
     for (let y = 0; y < h && n - start < cap; y++) for (let x = 0; x < w && n - start < cap; x++) { const i = y * w + x, L0 = layer[i]; if (!Number.isFinite(L0) || own.has(i) || platCells.has(i)) continue; const z = L0 * K, zb = z - Ly.slab;
       centre(x + .5, y + .5, z + 5); n = pushQuad(V, n, [x, y, zb], [x + 1, y, zb], [x + 1, y + 1, zb], [x, y + 1, zb], barkD, 5); // its underside
       for (const [dx, dy, ax, ay, bx, by] of [[0, -1, 0, 0, 1, 0], [1, 0, 1, 0, 1, 1], [0, 1, 1, 1, 0, 1], [-1, 0, 0, 1, 0, 0]]) { const X = x + dx, Y = y + dy, Ln = levelAt(X, Y), j = Y * w + X;
         if (Ln === L0 || (Number.isFinite(Ln) && (own.has(j) || platCells.has(j)) && Math.abs(Ln - L0) <= 1)) continue; const lo = Number.isFinite(Ln) && Ln < L0 ? Math.max(zb, Ln * K) : zb; if (Number.isFinite(Ln) && Ln > L0) continue; // the higher side draws the step; the network meets it in its own mesh
         if (!Number.isFinite(Ln) && Ly.rim) { const Rm = Ly.rim, P = (o, dz) => [[x + ax + dx * o, y + ay + dy * o, dz], [x + bx + dx * o, y + by + dy * o, dz]], A = P(0, z), B = P(Rm.out[0], z - Rm.drop[0]), C2 = P(Rm.out[1], z - Rm.drop[1]), E = P(Rm.out[2], lo); // a rounded rim over open air (Tim's brief, round 4: less slab-like): the top rolls over a lip of moss and bark, then tucks under
-          centre(x + .5, y + .5, z - .6); n = pushQuad(V, n, B[0], B[1], A[1], A[0], deckC, 4); n = pushQuad(V, n, C2[0], C2[1], B[1], B[0], barkL, 5); n = pushQuad(V, n, E[0], E[1], C2[1], C2[0], barkD.map((v) => v * 1.15), 5); }
+          centre(x + .5, y + .5, z - .6); n = pushQuad(V, n, B[0], B[1], A[1], A[0], deckC, 4); n = pushQuad(V, n, C2[0], C2[1], B[1], B[0], barkL, 5); n = pushQuad(V, n, E[0], E[1], C2[1], C2[0], barkD.map((v) => v * 1.15), 5);
+          const SP = PO.spray, ev = SP.every[DRESS.quality]; if (ev > 0 && outdoorHash(x * 4 + dx + 1, y * 4 + dy + 1, 261) < 1 / ev && n - start < cap) { const ex = x + .5 + dx * (.5 + Rm.out[0]), ey = y + .5 + dy * (.5 + Rm.out[0]); // round 6: a spray of leaves over the rim, breaking its straight line from above
+            if (clear(ex + dx * .05 - .3 * Math.abs(dy) - .05, ey + dy * .05 - .3 * Math.abs(dx) - .05, ex + dx * .6 + .3 * Math.abs(dy) + .05, ey + dy * .6 + .3 * Math.abs(dx) + .05, z - .3, z + .1)) for (let q = 0; q < SP.blades; q++) {
+              const a0 = Math.atan2(dy, dx) + (q - (SP.blades - 1) / 2) * SP.fan + (outdoorHash(x, y, 263 + q) - .5) * .3, ux = Math.cos(a0), uy = Math.sin(a0), L = SP.out[0] + (SP.out[1] - SP.out[0]) * outdoorHash(x, y, 265 + q), up = SP.up[0] + (SP.up[1] - SP.up[0]) * outdoorHash(x, y, 267 + q), wd = SP.w;
+              const b0 = [ex - dx * .06, ey - dy * .06, z - Rm.drop[0] * .5], tip = [ex + ux * L, ey + uy * L, z + up - .02], m1 = [ex + ux * L * .45 - uy * wd, ey + uy * L * .45 + ux * wd, z + up * .7], m2 = [ex + ux * L * .45 + uy * wd, ey + uy * L * .45 - ux * wd, z + up * .7];
+              centre(ex + ux * L * .4, ey + uy * L * .4, z - 2); n = pushTri(V, n, b0, m1, tip, leaf[(x + y + q) % 3], 4); n = pushTri(V, n, b0, tip, m2, leaf[(x + y + q + 1) % 3], 4); } } }
         else { centre(x + .5, y + .5, (z + lo) / 2); n = pushQuad(V, n, [x + ax, y + ay, lo], [x + bx, y + by, lo], [x + bx, y + by, z], [x + ax, y + ay, z], barkL, 5); }
         if (!Number.isFinite(Ln) && (tier > 0 || edges++ % every === 0) && n - start < cap) { const px = x + .5 + dx * .55, py = y + .5 + dy * .55, r = Ly.r * (.85 + .3 * outdoorHash(x, y, 79)), hh = Ly.h * (.8 + .4 * outdoorHash(x, y, 81));
           { let hz = hh; if (tier > 0) { const lowTop = belowTop(px, py, tier); if (Number.isFinite(lowTop)) hz = Math.min(hh, zb - .06 - lowTop - D.headroom); } // an upper floor's (TREES_V25): shortened to keep `headroom` over any floor below within `underFoot` tiles (Tim's sheet review, round 3: they hung beside her, walling the walk in under the floor)
@@ -837,12 +865,13 @@ function greatTreeDress(V, n0, map, relief, bound) {
   }
   // TREES_V27's canopy features (trees.ts layCanopyFeatures), modelled on their deck at its height (Close View draws no card for them):
   // a chest of bark, a great nest with eggs, a rain pool in a bark rim, a small carved shrine stone, a lookout pole with its pennant, a
-  // vine hung from the vista's rim to the ground. A few hundred vertices; drawn as they were laid (a gathered nest keeps its shape).
+  // vine hung from the vista's rim to the ground. A few hundred vertices. What a feature loses when spent (a nest's eggs, a cache's
+  // shut lid) is built with the props instead (canopyFeatureOverlay), so spending one rebuilds only the props.
   for (const o of map.objects || []) { if (!o?.canopyFeature || !Number.isFinite(Number(o.deckLevel))) continue; const FD = D.feature, k = o.canopyFeature, x = Number(o.x) + .5, y = Number(o.y) + .5, z = Number(o.deckLevel) * K + .01;
-    if (k === "cache") { const c = FD.cache; box(x - .26 * c, y - .18 * c, z, x + .26 * c, y + .18 * c, z + .3 * c, FD.bark, 5); box(x - .28 * c, y - .2 * c, z + .3 * c, x + .28 * c, y + .2 * c, z + .38 * c, FD.barkHi, 5); box(x - .05 * c, y - .21 * c, z + .14 * c, x + .05 * c, y + .21 * c, z + .3 * c, FD.gold, 7); }
+    if (k === "cache") { const c = FD.cache; box(x - .26 * c, y - .18 * c, z, x + .26 * c, y + .18 * c, z + .3 * c, FD.bark, 5); box(x - .05 * c, y - .21 * c, z + .14 * c, x + .05 * c, y - .17 * c, z + .3 * c, FD.gold, 7); } // its lid is the props' (canopyFeatureOverlay: shut, or thrown back once opened)
     else if (k === "nest") { const S = D.nest, ring = (r, zz) => { const out = []; for (let a = 0; a < 10; a++) out.push([x + Math.cos(a * .628) * r, y + Math.sin(a * .628) * r, zz]); return out; }, A = ring(FD.nest.r, z), B = ring(FD.nest.r * 1.15, z + FD.nest.h), I = ring(FD.nest.r * .7, z + FD.nest.h * .6);
       centre(x, y, z + FD.nest.h * .4); for (let a = 0; a < 10; a++) { const b = (a + 1) % 10; n = pushQuad(V, n, A[a], A[b], B[b], B[a], S.twig, 5); n = pushQuad(V, n, B[a], B[b], I[b], I[a], S.twig.map((v) => v * .8), 5); }
-      for (let e = 0; e < 3; e++) bead(x + (e - 1) * .2, y + (e === 1 ? .12 : -.07), z + .2, .12, .16, S.egg, 7); }
+      centre(x, y, z - 1); for (let a = 0; a < 10; a++) n = pushTri(V, n, I[a], I[(a + 1) % 10], [x, y, z + .05], S.twig.map((v) => v * .45), 5); } // its hollow; the eggs are the props' (canopyFeatureOverlay: gone once gathered)
     else if (k === "pool") { const R = FD.pool.r, pts = [], rim = []; for (let a = 0; a < 12; a++) { const c = Math.cos(a * .5236), sn = Math.sin(a * .5236); pts.push([x + c * R, y + sn * R * .8, z + .05]); rim.push([x + c * (R + .12), y + sn * (R + .12) * .8, z + .12]); }
       centre(x, y, z - 1); for (let a = 0; a < 12; a++) { const b = (a + 1) % 12; n = pushTri(V, n, pts[a], pts[b], [x, y, z + .05], FD.water, 7); n = pushQuad(V, n, pts[a], pts[b], rim[b], rim[a], FD.bark, 5); } }
     else if (k === "shrine") { box(x - .22, y - .16, z, x + .22, y + .16, z + FD.shrine.h, FD.stone, 5); box(x - .27, y - .21, z + FD.shrine.h, x + .27, y + .21, z + FD.shrine.h + .08, FD.moss, 4); box(x - .08, y - .165, z + FD.shrine.h * .55, x + .08, y - .16, z + FD.shrine.h * .8, FD.gold, 7); }
@@ -1006,6 +1035,19 @@ export function outdoorTowerAir(F, map, R, x, y, z, sky, now, reduce = false, qu
   F.deckP[0] = C.cover; F.deckP[1] = C.soft; F.deckP[2] = C.scale; F.deckP[3] = C.edge;
   return k;
 }
+// Great trees, round 6 (GREAT_TREE_DRESS.polish): once a frame on a section with a great tree, the uniforms of its polish: the
+// leaves' sway (F.sway: amplitude, time in seconds, frequency, on; off with reduced motion), the dapple and the shade under a deck
+// (F.canopyFx: dapple strength, the lowest height it reaches (the lowest deck less two levels), the shade, the dapple's drift; the
+// dapple is off on the low tier), and the air far below its top drawn toward the deep blue-green (F.towerC, set by outdoorTowerAir
+// just before). Nothing allocated; zeros off a great tree.
+export function greatTreeAir(F, map, now, reduce = false, quality = "balanced") {
+  F.sway.fill(0); F.canopyFx.fill(0); const c = map?.canopy; if (!c || !(Number(c.top) > 0) || !Array.isArray(map.canopyDecks) || !map.canopyDecks.length) return false;
+  const P = GREAT_TREE_DRESS.polish, K = OUTDOOR.terrain.canopyLevel, t = now / 1000; let lo = Infinity; for (const d of map.canopyDecks) { const L = Number(d?.level); if (L < lo) lo = L; }
+  if (!reduce) { F.sway[0] = P.sway.amp; F.sway[1] = t % 3600; F.sway[2] = P.sway.freq; F.sway[3] = 1; }
+  if (quality !== "low") { F.canopyFx[0] = P.shade.dapple; F.canopyFx[1] = (lo - 2) * K; F.canopyFx[2] = P.shade.under; F.canopyFx[3] = reduce ? 0 : (t * P.shade.drift) % 1000; }
+  if (F.tower[0] > 0) for (let k = 0; k < 3; k++) F.towerC[k] += (P.deep[k] - F.towerC[k]) * P.deepMix;
+  return true;
+}
 // How tall one level of the tile at index i is drawn (a towering structure's, else outdoorLevelHeight). Pure.
 export function outdoorTileLevel(R, map, i) { const k = R?.tower?.level?.[i]; return k > 0 ? k : outdoorLevelHeight(map?.tiles?.[i]); }
 export const outdoorPit = (t) => !!t && (t.chasm === true || OUTDOOR.pitKinds.test(String(t.kind || "")));
@@ -1133,6 +1175,7 @@ export function outdoorPropSignature(map, seen = null) {
   for (let i = 0; i < objs.length; i++) { const o = objs[i]; if (!outdoorPropObject(o) || (seen && !seen(Math.floor(o.x + .5), Math.floor(o.y + .5)))) continue; const st = String(o.state || ""), op = OUTDOOR.props.opened.test(st) ? 1 : OUTDOOR.props.rubble.test(st) ? 2 : 0;
     const more = o.kind === "buildingStair" ? (o.lock && !o.unlocked ? 4 : 0) + (o.barred && !o.opened ? 8 : 0) : st === "sealed" ? 16 : st === "pulled" ? 32 : 0; // a door's lock and bars, an alcove's bars, a lever pulled
     a = (a + Math.imul(Math.round(o.x * 16) + 7, 73856093) + Math.imul(Math.round(o.y * 16) + 3, 19349663) + Math.imul(op + 1 + more + o.kind.length * 4, 83492791)) | 0; }
+  for (let i = 0; i < objs.length; i++) { const o = objs[i]; if (!o?.canopyFeature || !CANOPY_OVERLAY.kinds.includes(o.canopyFeature)) continue; a = (a + Math.imul(Math.round(Number(o.x) * 16) + 11, 2246822519) + Math.imul(Math.round(Number(o.y) * 16) + 5, 3266489917) + (canopyFeatureSpent(o) ? 977 : 131)) | 0; } // great trees, round 6: a canopy feature spent (canopyFeatureOverlay)
   return a >>> 0;
 }
 // an eight-cornered solid (bottom four counter-clockwise from above, then the top four over them): six faces
@@ -1270,15 +1313,34 @@ export function outdoorWallFacing(map, x, y) {
 // The props of a section (or a floor) as solids, in the same vertex layout as outdoorMesh. zAt(x, y): the floor's height
 // there (0 outdoors). Returns { data, verts, props, objects } (objects: the props drawn, for their shadows). Pure.
 export function outdoorProps(map, zAt = null, seen = null) {
-  const P = OUTDOOR.props, list = (map?.objects || []).filter((o) => outdoorPropObject(o) && (!seen || seen(Math.floor(o.x + .5), Math.floor(o.y + .5)))).slice(0, P.max);
-  const V = new Float32Array(list.length * P.maxVerts * OUTDOOR_FLOATS); let n = 0, kept = 0; const objects = [];
+  const P = OUTDOOR.props, list = (map?.objects || []).filter((o) => outdoorPropObject(o) && (!seen || seen(Math.floor(o.x + .5), Math.floor(o.y + .5)))).slice(0, P.max), feats = canopyOverlayObjects(map);
+  const V = new Float32Array((list.length * P.maxVerts + feats.length * CANOPY_OVERLAY.maxVerts) * OUTDOOR_FLOATS); let n = 0, kept = 0; const objects = [];
   for (const o of list) { const K = P.kinds[o.kind], C = K.colors.map(hex01), k = (Math.round(o.x * 4) * 131 + Math.round(o.y * 4) * 7919) | 0, recipe = PROP_RECIPES[K.recipe];
     const wf = K.wall ? outdoorWallFacing(map, Number(o.x) + .5, Number(o.y) + .5) : null;
     let x = Number(o.x) + .5, y = Number(o.y) + .62, rot = Math.PI + (outdoorHash(k, 5, 19) - .5) * .5; // the front faces the bottom of the map, as the ordinary view draws it
     if (wf) { rot = wf.rot; x = Number(o.x) + .5 - Math.sin(rot) * wf.shift; y = Number(o.y) + .5 + Math.cos(rot) * wf.shift; } // against a wall: square to it, at its face
     FRAME.x = x; FRAME.y = y; FRAME.z = zAt ? Number(zAt(x, y)) || 0 : 0; FRAME.c = Math.cos(rot); FRAME.s = Math.sin(rot);
     const n0 = n; n = recipe(V, n, o, C, k); if (n - n0 > P.maxVerts) throw new Error(`prop ${o.kind} over its vertex bound`); kept++; objects.push(o); }
+  for (const o of feats) { const n0 = n; n = canopyFeatureOverlay(V, n, o); if (n - n0 > CANOPY_OVERLAY.maxVerts) throw new Error(`canopy feature ${o.canopyFeature} over its vertex bound`); }
   return { data: V.subarray(0, n * OUTDOOR_FLOATS), verts: n, props: kept, objects };
+}
+// TREES_V27's canopy features in Close View (great trees, round 6): the part of a feature that changes when it is spent, built with
+// the props (so gathering a nest or opening a cache rebuilds only the props, outdoorPropSignature, never the tree): a nest's three
+// eggs, gone once gathered; a cache's lid shut with its clasp, thrown back on its hinge (`open` radians) once opened, the empty
+// hollow dark under it. The rest of each is the great tree's dressing (GREAT_TREE_DRESS.feature), at the same deck height.
+export const CANOPY_OVERLAY = f({ kinds: f(["nest", "cache"]), maxVerts: 96, open: 1.95, hollow: f([.12, .08, .05]) });
+const canopyOverlayObjects = (map) => (map?.objects || []).filter((o) => o?.canopyFeature && CANOPY_OVERLAY.kinds.includes(o.canopyFeature) && Number.isFinite(Number(o.deckLevel)) && Number.isFinite(Number(o.x)) && Number.isFinite(Number(o.y)));
+export const canopyFeatureSpent = (o) => o?.state === "used";
+function canopyFeatureOverlay(V, n, o) {
+  const FD = GREAT_TREE_DRESS.feature, S = GREAT_TREE_DRESS.nest, x = Number(o.x) + .5, y = Number(o.y) + .5, z = Number(o.deckLevel) * OUTDOOR.terrain.canopyLevel + .01, spent = canopyFeatureSpent(o);
+  if (o.canopyFeature === "nest") { if (spent) return n; for (let e = 0; e < 3; e++) { const ex = x + (e - 1) * .2, ey = y + (e === 1 ? .12 : -.07), ez = z + .2, r = .12, hz = .16, pts = [[ex + r, ey, ez], [ex, ey + r, ez], [ex - r, ey, ez], [ex, ey - r, ez]], up = [ex, ey, ez + hz], dn = [ex, ey, ez - hz];
+    centre(ex, ey, ez); for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; n = pushTri(V, n, pts[i], pts[j], up, S.egg, 7); n = pushTri(V, n, pts[j], pts[i], dn, S.egg, 7); } } return n; }
+  const c = FD.cache, th = spent ? CANOPY_OVERLAY.open : 0, yh = y + .2 * c, zh = z + .3 * c, cs = Math.cos(th), sn = Math.sin(th);
+  const L = (u, v, w) => [x + u * .28 * c, yh - v * cs + w * sn, zh + v * sn + w * cs]; // u across, v from the hinge toward the front, w up through the lid
+  n = hexa(V, n, [L(-1, 0, 0), L(1, 0, 0), L(1, .4 * c, 0), L(-1, .4 * c, 0), L(-1, 0, .08 * c), L(1, 0, .08 * c), L(1, .4 * c, .08 * c), L(-1, .4 * c, .08 * c)], FD.barkHi, 5);
+  if (!spent) n = hexa(V, n, [L(-.18, .38 * c, -.12 * c), L(.18, .38 * c, -.12 * c), L(.18, .415 * c, -.12 * c), L(-.18, .415 * c, -.12 * c), L(-.18, .38 * c, .085 * c), L(.18, .38 * c, .085 * c), L(.18, .415 * c, .085 * c), L(-.18, .415 * c, .085 * c)], FD.gold, 7); // the clasp over the front
+  else { const h = .005; centre(x, y, zh - 1); n = pushQuad(V, n, [x - .24 * c, y - .16 * c, zh + h], [x + .24 * c, y - .16 * c, zh + h], [x + .24 * c, y + .16 * c, zh + h], [x - .24 * c, y + .16 * c, zh + h], CANOPY_OVERLAY.hollow, 5); } // the empty hollow
+  return n;
 }
 
 // ---------------------------------------------------------------------------------------------- the buildings

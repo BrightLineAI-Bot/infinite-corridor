@@ -10519,9 +10519,21 @@ export class Game {
   canopyKeep(e, ox, oy, ol) {
     if (!e.canopyActor || e.dead || e.canopyHop || e.canopyFall || e.aloft) return;
     const G = canopyGraph(this.map), n = canopyNodeAt(G, e.x, e.y, ol, CANOPY_LIFE.move.land);
-    if (n >= 0 && canopyFootOk(G, e.x, e.y, G.level[n], 0) >= 0) { e.deckLevel = G.level[n]; e.deckTier = G.tier[n]; return; }
-    if (n >= 0 && Math.abs(G.level[n] - ol) <= CANOPY_LIFE.move.step) { e.deckLevel = G.level[n]; e.deckTier = G.tier[n]; return; }
+    if (n >= 0 && canopyFootOk(G, e.x, e.y, G.level[n], 0) >= 0) { e.deckLevel = G.level[n]; e.deckTier = G.tier[n]; this.canopySpace(e, G, ox, oy); return; }
+    if (n >= 0 && Math.abs(G.level[n] - ol) <= CANOPY_LIFE.move.step) { e.deckLevel = G.level[n]; e.deckTier = G.tier[n]; this.canopySpace(e, G, ox, oy); return; }
     e.x = ox; e.y = oy; e.deckLevel = ol;
+  }
+  // Great trees, round 6: no stacking. A canopy creature closer than CANOPY_LIFE.move.space to her or to another canopy creature on a
+  // deck within a level of its own is set back out to that distance (straight away from it, else to either side, wherever its feet
+  // are on the deck), else back where it was this frame. Bounded: the section's few canopy creatures, once each a frame.
+  canopySpace(e, G, ox, oy) {
+    const S = CANOPY_LIFE.move.space, p = this.player, L = this.playerLevel();
+    const near = (q, lv) => { if (!(Math.abs(lv - e.deckLevel) <= 1)) return false; const dx = e.x - q.x, dy = e.y - q.y, d = Math.hypot(dx, dy); if (d >= S) return false;
+      const k = d > 1e-4 ? 1 / d : 0, ux = k ? dx * k : (e.facingX || 1) * -1, uy = k ? dy * k : 0;
+      for (const [vx, vy] of [[ux, uy], [-uy, ux], [uy, -ux]]) { const x = q.x + vx * S, y = q.y + vy * S, c = canopyFootOk(G, x, y, e.deckLevel); if (c >= 0) { e.x = x; e.y = y; e.deckLevel = G.level[c]; e.deckTier = G.tier[c]; return true; } }
+      if (Math.hypot(ox - q.x, oy - q.y) > d) { e.x = ox; e.y = oy; } return true; };
+    if (!p.dead && near(p, L)) return;
+    for (const q of this.enemies) if (q !== e && q.canopyActor && !q.dead && !q.canopyFall && near(q, q.deckLevel)) return;
   }
   // The Bowerkin idle about their deck (CANOPY_LIFE.folk.wander): a few steps at a time round home, a pause, a look at the Wayfarer
   // when she is near. Map objects; at most a handful a section.
