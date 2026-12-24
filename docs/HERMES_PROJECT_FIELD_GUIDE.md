@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — great trees, steady footing: the robot and riders on the canopy, a second Jump from a deck, deck jumps that read the deck
+## Release 1420 — great trees, steady footing: the robot and riders on the canopy, a second Jump from a deck, deck jumps that read the deck
 
 Tim (2026-12-24, his copy at r1402, a rite's broad tree of version 29 on a coast section, landscape 45, at the Crown Rest in the robot with the power suit on): "When I walk around on the great tree, I just fall through the canopy, or if I jump it does something weird." Replayed headlessly from his state and swept on every deck, limb and trunk cell of his tree in eight directions (walk, jump, running and tap jumps, dodge, turn-back, dodge into a jump, coyote, buffered and double jumps, the robot's booster), on r1402 and main; on foot the existing canopy sweeps were already clean everywhere else.
 
