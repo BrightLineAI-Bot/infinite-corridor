@@ -70,11 +70,13 @@ export function roofDeckIndex(map) {
     const deck = Object.freeze({ id: H.id, n: decks.length, kind: roofDeckKind(o), base: H.base, level, x0, y0, x1, y1, door, roofProfile: o?.roofProfile || "gable", cells: Object.freeze(H.cells.slice()) });
     decks.push(deck); byId.set(H.id, deck); for (const i of H.cells) cells[i] = decks.length; }
   // The great tree's canopy layer (trees.ts TREES_V23): each of its decks over its own cells (never a house's), at its level, stood on as
-  // a roof is; walked onto from wood at its height (game.ts settleRoofDeck), never from the ground under it.
+  // a roof is; walked onto from wood at its height (game.ts settleRoofDeck), never from the ground under it. `canopy`: the layer's shared
+  // rules (every deck of map.canopyDecks); `tree`: the great tree's own (its glider launch, its drawing scale), false for a land deck.
   for (const c of Array.isArray(map.canopyDecks) ? map.canopyDecks : []) { if (!c || typeof c.id !== "string" || !Number.isFinite(Number(c.level)) || !Array.isArray(c.cells)) continue;
     const own = c.cells.filter((i) => Number.isInteger(i) && i >= 0 && i < cells.length && (!cells[i] || decks[cells[i] - 1].canopy)); if (!own.length) continue; // a canopy cell may stand over another canopy cell (TREES_V25's tiers): both kept, in `stack`
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const i of own) { const x = i % width, y = Math.floor(i / width); x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + 1); y1 = Math.max(y1, y + 1); }
-    const deck = Object.freeze({ id: c.id, n: decks.length, kind: "canopy", canopy: true, base: 0, level: Number(c.level), ...(c.tier ? { tier: Number(c.tier) } : {}), x0, y0, x1, y1, door: null, roofProfile: "flat", cells: Object.freeze(own) });
+    const land = typeof c.kind === "string" && c.kind !== "canopy"; // landform-decks.ts (landscape 46): a deck of the layer that is no tree's (`tree` false): the shared deck rules, none of the tree's own
+    const deck = Object.freeze({ id: c.id, n: decks.length, kind: land ? c.kind : "canopy", canopy: true, tree: !land, ...(land ? { land: true, ...(c.rail ? { rail: true } : {}), ...(c.axis ? { axis: c.axis } : {}) } : {}), base: 0, level: Number(c.level), ...(c.tier ? { tier: Number(c.tier) } : {}), x0, y0, x1, y1, door: null, roofProfile: "flat", cells: Object.freeze(own) });
     decks.push(deck); byId.set(c.id, deck); for (const i of own) { if (!cells[i]) { cells[i] = decks.length; continue; } const S = stack.get(i) || [decks[cells[i] - 1]]; S.push(deck); S.sort((a, b) => a.level - b.level); stack.set(i, S); cells[i] = decks.indexOf(S[0]) + 1; } }
   const index = { tiles, width, cells, stack, decks: Object.freeze(decks), byId, canopy: map.canopyDecks };
   INDEX.set(map, index); return index;

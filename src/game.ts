@@ -117,7 +117,7 @@ import { firstJourneyLine, settledLine, noteWonderLead, recordRumour } from "./l
 import { DUNGEON_TRAPS, TRAP_DAMAGE_SHARE, TRAP_REGION, trapShareScale, trapHit, addNewTraps, tickNewTraps } from "./dungeon-traps.ts";
 import { sectionAtlasColor } from "./atlas-colors.ts";
 import { SEED_REALMS, realmSeedKinds, realmOfSeed, seedRealmId, isSeedRealmId, generateSeedRealm, seedRealmFallback, realmDestination, dropSeedRealms, realmCacheFind, realmViscera } from "./seed-realms.ts"; // seed realms
-import { roofDeckAt, roofDeckById, roofDeckIndex, roofDeckLevelOfTile, roofDeckNear, roofDeckUnderBox, validRoofDeck, normalizeRoofDeck, roofDecksApply, markHeartlandDecks } from "./roof-decks.ts"; // roof decks (Tim, 2026-11-12)
+import { roofDeckAt, roofDeckById, roofDeckIndex, roofDecksOfTile, roofDeckLevelOfTile, roofDeckNear, roofDeckUnderBox, validRoofDeck, normalizeRoofDeck, roofDecksApply, markHeartlandDecks } from "./roof-decks.ts"; // roof decks (Tim, 2026-11-12)
 import { ensureSkylands, SEEDS, SEED_FINDS, SEED_TRAVEL, seedCount, grantSeed, consumeSeed, seedFindRoll, seedFindFlag, seedHopTarget, validOpalPassage, ensureSeeds } from "./skylands.ts";
 import { SKYLANDS, SKY_BASE, validSkySummitRoute, skylandAdmission, skyVitals, skyRoleOf, SKY_PLACE, SKY_ANNEX, VISCERA, DAIS, visceraOf, isDivineRun, takePact, visceraEarned, visceraScale, pactWords, skyAnnexStair, skyAnnexFloor, skyAnnexNext, isSkyland, skylandSection, skylandTierOf, skylandScale, skylandWave, beginSkyland, completeSkyland, skylandPlan, skylandModeOf, skylandHops, skylandHop, SKY_MODES, buildSkyway, buildSkyDiscs, discAt, SKY_DAIS, SKY_ISLES, skyIslesOf, skyIsleCount, isleOfRound, takeDeclared, rerunOffer, rerunId, rerunCost, rerunnable, rerunJumps, rerunJumpCost, declaredMode, visceraPayout } from "./skylands.ts";
 import { HITSTOP_ACTORS, hitStopActorMs, beginHitStop, tickHitStop, normalizeHitStop, holdFoe, foeHeld } from "./hitstop-actors.ts"; // per-actor hit-stop (Tim, 2026-11-19)
@@ -276,7 +276,7 @@ import { MORPH_FORM, isMorph, tickMorphListener, tickWorm } from "./listener-mor
 import { swapPreset, stashForOtherPreset } from "./build-presets.ts";
 import { SHADOW_CLONE, CLONE_AIM, cloneOffset, clonePosition, tickSpellFields } from "./late-spells.ts";
 import { mightMastery, MIGHT_MASTERY, FIST_AFTERIMAGE, CYCLONE_HOLD, CYCLONE_HELD_MAX_MS, cycloneBlast } from "./brawler-spells.ts"; // the Might rework (2026-11-29): Might Mastery, afterimage punches, the held Cyclone Heel
-import { BRAWLER, IRON_FISTS, BRAWLER_ECHO, fistCharge, fistPerfect, fistHeld, fistBeatWindow, fistOnBeat, fistCalloutLevel, PERFECT_RHYTHM, gainFistRhythm, tickFistRhythm, rhythmStacks, rhythmAllBonus, rhythmFistBonus, savedFistRhythm, restoreFistRhythm, IMBUE, imbueSpark, ESSENCE_WALK } from "./brawler-spells.ts"; // release 483; 489: Iron Fists; Imbue Weapon; Essence Walk
+import { BRAWLER, IRON_FISTS, BRAWLER_ECHO, fistCharge, fistPerfect, fistHeld, fistBeatWindow, fistOnBeat, fistCalloutLevel, PERFECT_RHYTHM, gainFistRhythm, tickFistRhythm, rhythmStacks, rhythmAllBonus, rhythmFistBonus, savedFistRhythm, restoreFistRhythm, IMBUE, imbueSpark, ESSENCE_WALK, HEAVENLY_PACT, pactCost, pactShare, pactClassOf, pactFlare, pactWeaponSource } from "./brawler-spells.ts"; // release 483; 489: Iron Fists; Imbue Weapon; Essence Walk
 import { PLUNGE, PLUNGE_DIVE, plungeProfile, plungeKind, HAMMER_CLAP, hammerClapCatches, hammerClapPose, hammerClapEnd } from "./brawler-spells.ts"; // jump attacks (2026-11-12); the awakened Hammerfall's clap (2026-11-14)
 import { SHADOW_DASH, shadowDashMs, shadowDashTravel, normalizeShadowDash, markShadowTrail, shadowTrailTick, LAVA_RUSH, normalizeArtRush, CYCLONE_HEEL, normalizeCycloneHeel, cycloneTravel } from "./brawler-spells.ts"; // Shadow Boxing's charge (2026-11-14); shadow trails (presentation only)
 import { severBuild, severBurst, SEVERED } from "./hit-cast-passives.ts"; // the Verge Cleaver's Severed (2026-11-29)
@@ -328,7 +328,7 @@ const remaining = (v, n) => Math.max(0, Number(v || 0) - n);
 // paused; the RESUME lists are also saved as time remaining (playerRuntime.clocks) and restored on reload (exact resume).
 // Message throttles (…MessageAt, …HintAt) are left out on purpose: they only space out messages.
 export const PLAYER_CLOCKS = ["landRollUntil" /* FALL.rollPose, drawn only */, "echoHuskReadyAt" /* the King Cobra's Echo */, "echoMimicReadyAt" /* the Mimic Eye's Echo */, "echoNovaReadyAt" /* the Sun Titan's Echo, the Nova Lion */, "novaFlameUntil" /* its pour */, "cobraFrozenUntil" /* its husk's freeze, drawn only */, "castUntil", "attackReadyAt", "attackUntil", "actionVisualUntil", "primaryVisualUntil", "fistVisualUntil", "meleeUntil", "dodgeReadyAt", "invulnerableUntil", "dodgeUntil", "heldUntil", "stunnedUntil", "stunnedAt", "shockAt", "slowUntil", "confusedUntil", "echoVoidReadyAt", "echoPounceUntil", "echoWardReadyAt", "echoResolveReadyAt", "echoMirrorReadyAt", "echoGolemArmUntil", "echoGolemUntil", "echoGolemReadyAt" /* Dome Rush (echoes.ts PACHY_ECHO) */, "echoAnkyloAt" /* Eye of the Ankylosaurus: its next pulse (echoes.ts ANKYLO_ECHO) */, "dazeAt", "dazedUntil" /* the Pachycephalosaurus's daze (pachy.ts PACHY.daze) */];
-export const GAME_CLOCKS = ["gourdWardUntil", "gourdPerfectUntil", "gourdWardReadyAt", "gourdVortexReadyAt", "gourdRiptideUntil", "gourdSlipUntil", "gourdParryFlashAt", "gourdStormUntil" /* the Bender's Gourd (benders-gourd.ts): its ward, parry window, cooldowns, Riptide, Slipstream, the parry's flash and Storm Hands (GOURD_STORM) */, "jumpUntil", "jumpStart", "jumpBufferAt" /* MOVE_FEEL.jump.bufferMs */, "presetFlashAt" /* MOVE_FEEL.presetHold, drawn only */, "kiBlastReadyAt" /* the Ki Blast item's cooldown (ki-blast.ts) */, "severSharpUntil" /* Lava Slash's sharpened blade (SEVERED) */, "toolReadyAt", "golemReadyAt", "orreryLockUntil" /* the Aether Orrery overload */, "aegisUntil", "aegisLockUntil", "aegisPerfectUntil", "powerAegisUntil", "parryFlashAt", "reflectFlashAt" /* Power Aegis: the perfect window, the empowerment, the flashes (drawn only) */, "boxingUntil", "imbueUntil", "essenceUntil", "fistRecoverUntil", "inkUntil", "subDiveUntil", "unstickReadyAt", "_inkShieldAt", "lastCrownAt", "plungeRecoverUntil" /* jump attacks */, "hookImmuneUntil" /* the grab-free time after a Hookwing lets go (crown-hooks.ts) */];
+export const GAME_CLOCKS = ["gourdWardUntil", "gourdPerfectUntil", "gourdWardReadyAt", "gourdVortexReadyAt", "gourdRiptideUntil", "gourdSlipUntil", "gourdParryFlashAt", "gourdStormUntil" /* the Bender's Gourd (benders-gourd.ts): its ward, parry window, cooldowns, Riptide, Slipstream, the parry's flash and Storm Hands (GOURD_STORM) */, "jumpUntil", "jumpStart", "jumpBufferAt" /* MOVE_FEEL.jump.bufferMs */, "presetFlashAt" /* MOVE_FEEL.presetHold, drawn only */, "kiBlastReadyAt" /* the Ki Blast item's cooldown (ki-blast.ts) */, "severSharpUntil" /* Lava Slash's sharpened blade (SEVERED) */, "toolReadyAt", "golemReadyAt", "orreryLockUntil" /* the Aether Orrery overload */, "aegisUntil", "aegisLockUntil", "aegisPerfectUntil", "powerAegisUntil", "parryFlashAt", "reflectFlashAt" /* Power Aegis: the perfect window, the empowerment, the flashes (drawn only) */, "boxingUntil", "imbueUntil", "essenceUntil", "pactUntil" /* Heavenly Pact (brawler-spells.ts HEAVENLY_PACT) */, "fistRecoverUntil", "inkUntil", "subDiveUntil", "unstickReadyAt", "_inkShieldAt", "lastCrownAt", "plungeRecoverUntil" /* jump attacks */, "hookImmuneUntil" /* the grab-free time after a Hookwing lets go (crown-hooks.ts) */];
 // Timers inside runtime objects: { owner: [fields] } on the Game, and on the player.
 export const GAME_NESTED_CLOCKS = { jumpRel: ["start"], moveCarry: ["at"], chainLast: ["at"] /* CHAIN */, presetHold: ["at"] /* MOVE_FEEL: the let-go's jump, the dodge's carry, Dodge's hold */, lockSeen: ["at"] /* AIM_RESOLVE: a pause keeps a hidden lock's last seen spot */, triceratopsDash: ["until"], triceratopsJump: ["start", "until", "drillUntil", "nextAt"] /* mounted contacts follow the same paused dodge/leap */, orbit: ["start"], fistCharge: ["start"], fistCombo: ["until"], fistBeat: ["at", "opens", "closes"] /* the rhythm window and its ball */, fistFlash: ["at"], fistRhythm: ["at"] /* Perfect Rhythm: the HUD cue of its last stack (its clock is update time) */, fistQueued: ["until"], fistReleaseIntent: ["expiresAt"], shadowClone: ["until"], pendingToolUse:["acceptedAt","releaseAt"], aimMark: ["until"], rite: ["started", "until", "nextAt"], treeRise: ["start", "end", "nextRubble"], fracState: ["nextAt"], stalkFog: ["until"], ledgeHint: ["until"], fallen: ["until"], edgeHold: ["at"] /* perf pack P6 EDGE_HOLD: a wall-clock stamp */, plunge: ["start", "until"] /* jump attacks */ };
 export const PLAYER_NESTED_CLOCKS = { echoCharge: ["until"], echoMist: ["until"] };
@@ -336,7 +336,7 @@ export const PLAYER_NESTED_CLOCKS = { echoCharge: ["until"], echoMist: ["until"]
 export const PLAYER_LIST_CLOCKS = { curses: ["until", "at"] };
 // Saved as ms remaining and restored on reload (the other player timers above are saved by their own playerRuntime fields).
 export const RESUME_PLAYER_CLOCKS = ["echoHuskReadyAt", "echoMimicReadyAt", "cobraFrozenUntil", "echoNovaReadyAt", "novaFlameUntil", "castUntil", "slowUntil", "confusedUntil", "heldUntil", "stunnedUntil", "dazedUntil" /* the daze's stars resume with its stun */, "echoVoidReadyAt", "echoPounceUntil", "echoWardReadyAt", "echoResolveReadyAt", "echoMirrorReadyAt", "echoGolemArmUntil", "echoGolemUntil", "echoGolemReadyAt", "echoAnkyloAt"];
-export const RESUME_GAME_CLOCKS = ["gourdWardReadyAt", "gourdVortexReadyAt", "gourdRiptideUntil", "gourdSlipUntil", "gourdStormUntil" /* the Bender's Gourd: the ward's recharge, the vortex's cooldown, Riptide, Slipstream and Storm Hands (benders-gourd.ts) */, "toolReadyAt", "golemReadyAt", "orreryLockUntil", "aegisUntil", "aegisLockUntil", "aegisPerfectUntil", "powerAegisUntil", "boxingUntil", "imbueUntil", "essenceUntil", "fistRecoverUntil", "inkUntil", "subDiveUntil", "_inkShieldAt", "plungeRecoverUntil"];
+export const RESUME_GAME_CLOCKS = ["gourdWardReadyAt", "gourdVortexReadyAt", "gourdRiptideUntil", "gourdSlipUntil", "gourdStormUntil" /* the Bender's Gourd: the ward's recharge, the vortex's cooldown, Riptide, Slipstream and Storm Hands (benders-gourd.ts) */, "toolReadyAt", "golemReadyAt", "orreryLockUntil", "aegisUntil", "aegisLockUntil", "aegisPerfectUntil", "powerAegisUntil", "boxingUntil", "imbueUntil", "essenceUntil", "pactUntil" /* Heavenly Pact (brawler-spells.ts HEAVENLY_PACT) */, "fistRecoverUntil", "inkUntil", "subDiveUntil", "_inkShieldAt", "plungeRecoverUntil"];
 // Lists of runtime records on the Game whose clocks a pause shifts (the Hammerfall's twin golems, tool-hammerfall.ts).
 export const GAME_LIST_CLOCKS = { golems: ["start", "nextAt", "sinkAt", "punchAt"] };
 export function shiftClocks(game, d) {
@@ -529,6 +529,8 @@ const WORLD_JOURNAL = Object.freeze({ c: "Milestones", R: "Reliquaries", b: "Que
 export const chasmRoll = (seed, id, place = CHASM.place) => starfieldRolls(seed, id, place);
 // A great tree's canopy door: placement 1 sends half of them to a Starfield (trees.ts canopyGateDestination, as generated);
 // from placement 2 a door opens on stars only at the Starfield chance any crossing has (`canopy-door:v2`), else on cloud.
+// A gathered bloom of Divine Viscera (Tim, 2026-12-24): its reliquary stays, empty (state "spent", no action), as its record says (rite rec.bloom).
+const spentBloom = () => ({ state: "spent", actions: [], name: ASCENDANCY.messages.spentName, lore: ASCENDANCY.messages.spent });
 export const CANOPY_DOOR = { names: { starfield: "A door in the great tree, full of stars", cloud: "A door in the great tree, full of cloud" } };
 export const canopyDoorDest = (seed, rx, ry, place = CHASM.place) => place >= 2 ? ((hashSeed(`${seed}:canopy-door:v2:${ry * 7919 + rx}`) % 1000) / 1000 < starfieldChance(place) ? "starfield" : "cloud") : canopyGateDestination(seed, rx, ry);
 function carveChasm(map, seed, id) {
@@ -1765,6 +1767,8 @@ export function bloodMastery(save) { const M = MIGHT_MASTERY, v = Math.max(0, Ma
 // Resolve ranks. Ranks, never the damage reduction they buy, so armour grows her guard (and Fortitude) and not this.
 export function tenetMastery(save) { const M = MIGHT_MASTERY, r = Math.max(0, Math.floor(Number(save?.stats?.Resolve) || 1) - 1), n = 1 + M.k * r ** M.exp; return Number.isFinite(n) && n >= 1 ? n : 1; }
 // Might Mastery as a piece's scaling reads it: whole for a Might piece; for a piece that reads a blend of stats (items.ts SCALING_BLENDS) at its BLEND_MASTERY share, none for any other (brawler-spells.ts mightMastery).
+// Heavenly Pact's mastery ranks (Game.pactMastery): a stat's rank, but 1 for the stats HEAVENLY_PACT.masterySkips names.
+const pactRank = (save, name) => HEAVENLY_PACT.masterySkips.includes(name) ? 1 : statRank(save, name);
 export function scalingMight(save, scaling) {
   if (scaling === "might") return mightMastery(save);
   if (scaling === "vigor+might") return bloodMastery(save); // the Trephining Blade and its Injector: Vigor leads, as Might does a Might weapon
@@ -1935,11 +1939,14 @@ export function tileOpen(map, width, x, y) {
   }
   return true;
 }
+// LANDFORM_DECKS: a land deck over tile i at the Wayfarer's deck height (within a level under `reach`): her footing there (no allocation).
+function landDeckFooting(map, i, reach) { for (const d of roofDecksOfTile(map, i)) if (d.land && d.level <= reach + 1e-6 && d.level >= reach - CANOPY_LAYER.step - 1e-6) return true; return false; }
 export function footprintOpen(map, width, x, y, allowLethalTerrain=false, allowMarineTerrain=false, allowVoid=false, standOnLethal=false, deckReach=null) { /* roof decks: deckReach, the highest roof deck the Wayfarer stands on or can reach from the air; that house's walls do not stop them (roof-decks.ts) */ /* release 609: standOnLethal, where the Wayfarer may already stand (wading lava in the robot, over a drop mid-boost) */ /* release 509: allowVoid, the robot into the Far Sleep's star-voids (MECH_VOID) */
   const left=x+.24,right=x+.76,top=y+.5,bottom=y+.88,height=map.tiles.length/width,overlaps=(a,b,c,d)=>right>a&&left<b&&bottom>c&&top<d;
   for(let ty=Math.floor(top);ty<=Math.floor(bottom-1e-6);ty++)for(let tx=Math.floor(left);tx<=Math.floor(right-1e-6);tx++){
     if(tx<0||ty<0||tx>=width||ty>=height)return false;
     const tile=map.tiles[ty*width+tx],marine=allowMarineTerrain&&isMarineTile(tile),lethal=allowLethalTerrain&&["canyon","river","dungeonWater",...DEEP_WATER].includes(tile?.kind);
+    if(deckReach!=null&&tile&&landDeckFooting(map,ty*width+tx,deckReach))continue; // LANDFORM_DECKS: on a land deck (or a step onto one) the deck is the footing, whatever lies under it
     if(!tile||marine&&!marineTileOpen(tile)||tile.blocked&&!lethal&&!marine&&!(allowVoid&&isDreamVoid(tile)))return false;
     if(!allowLethalTerrain&&!standOnLethal&&!tile.blocked&&!marine&&LETHAL_KINDS.has(tile.kind))return false; // release 609 (Codex play-test, issue 2): open lethal ground (a Starfield drop, lava, deep water) is no footing for anything that does not fall in on purpose
     if(tile.perch&&!allowLethalTerrain)return false; // release 265: a stone block is a perch only the Wayfarer (and fliers) may step onto
@@ -3752,7 +3759,7 @@ export const CANOPY_FEATURES = Object.freeze({ reachLevels: 1, vineCalm: 8, vine
   journal: Object.freeze({ nest: "Great nests sit high in the canopy, out of reach of anything that cannot climb.", shrine: "Someone once carved small shrines into the crowns of the great trees. The marks are always the same: a crown over roots.",
     lookout: "From a lookout high in a great tree's canopy, the land round it can be charted.", vine: "Vines hang from the canopy's edges to the ground: a quick way down." }) });
 export const canopyFeatureKey = (rx, ry, o) => `canopy-feature:${rx},${ry}:${o?.canopyFeature}`;
-export const CANOPY_LAYER = Object.freeze({ step: 1 }); // and (review of 1389): a step down a level onto the next canopy deck lands at once; a fall begun on the layer is caught by a canopy deck no higher than where it began and at most `step` over the fall's height (she turned back under the deck she left)
+export const CANOPY_LAYER = Object.freeze({ step: 1, robot: true, mount: true }); // and (review of 1389): a step down a level onto the next canopy deck lands at once; a fall begun on the layer is caught by a canopy deck no higher than where it began and at most `step` over the fall's height (she turned back under the deck she left)
 export const TREE_FOOTING = { dodgeAxes: 4, straightHop: true, gapBelow: 1, stepLands: true, groundLands: true }; // gapBelow: in the air this many levels or more under the launch height counts as over the gap. stepLands (2026-11-11): a jump from a branch up onto the next branch ends there, as a hop does past a gap; the long sky jump (JUMP.sky) carried a held stick on past a turn and off the branch
 // loadArea's notice when the Wayfarer's position had to be moved onto open ground.
 export const SETTLED_MESSAGE = "The changed Corridor settles you onto the nearest stable ground. Your progress and carried items remain intact.";
@@ -5317,7 +5324,7 @@ export class Game {
       // Exact resume of a jump in the air (found with TREE_GLIDE.home.reached): the height it left from and the sky-hop height it
       // holds; before, a jump off a great crown saved mid-air resumed at the ground's height and its fall (or freefall) was lost.
       ...(this.moveCarry && clock - this.moveCarry.at < Math.max(MOVE_FEEL.carry.decayMs, MOVE_FEEL.carry.chainMs) ? { moveCarry: { x: this.moveCarry.x, y: this.moveCarry.y, ago: Math.max(0, clock - this.moveCarry.at), ...(this.moveCarry.ground === true ? { ground: true } : {}) } } : {}), /* CHAIN: a Rift Step's kept carry */ // MOVE_FEEL.carry: a dodge's eased carry resumes exactly (additive, schema 14)
-      jumpAir: clock < (this.jumpUntil || 0) && !this.droneLift ? { from: Number.isFinite(this.jumpFrom) ? this.jumpFrom : null, skyAir: Number.isFinite(this.skyAir) ? this.skyAir : null, scale: Number(this.skyAirScale) || null, dur: Number(this.jumpDur) || null, liftDrop: this.liftDrop === true, hopGap: this.skyHopGap === true, deckHop: this.deckHop === true, ...(this.keelLine ? { keel: { x: this.keelLine.x, y: this.keelLine.y } } : {}), ...(this.mantle ? { mantle: { x: this.mantle.dx, y: this.mantle.dy } } : {}) } : null,
+      jumpAir: clock < (this.jumpUntil || 0) && !this.droneLift ? { from: Number.isFinite(this.jumpFrom) ? this.jumpFrom : null, skyAir: Number.isFinite(this.skyAir) ? this.skyAir : null, scale: Number(this.skyAirScale) || null, dur: Number(this.jumpDur) || null, liftDrop: this.liftDrop === true, hopGap: this.skyHopGap === true, deckHop: this.deckHop === true, ...(this.canopyLaunch === true ? { canopyLaunch: true } : {}), ...(this.keelLine ? { keel: { x: this.keelLine.x, y: this.keelLine.y } } : {}), ...(this.mantle ? { mantle: { x: this.mantle.dx, y: this.mantle.dy } } : {}) } : null,
       // Stegosaur's Grip: the wall held (kept on resume while it is still there: restoreWallCling) and a wall jump's kick in progress.
       wallCling: this.wallCling ? this.savedWallCling() : null,
       wallKick: this.wallKick && clock < (this.jumpUntil || 0) ? { x: this.wallKick.x, y: this.wallKick.y, firm: Math.max(0, this.wallKick.firm), anchor: this.wallKick.anchor } : null,
@@ -5428,7 +5435,7 @@ export class Game {
     if (!jumping && this.standingDeck() && this.decksApply()) probe.airElev = this.roofDeck.level; // roof decks: walking on a roof, the ground round the house is a drop
     { const air = this.aerialFloor(); if (air != null) probe.airElev = Math.max(probe.airElev ?? -Infinity, air); } // AERIAL: held air steps as ground at its level
     probe.deckReach = p.deckReach ?? null; probe.propLevel = p.propLevel; // solid props (926 bug 5)
-    probe.stepUp = p.stepUp || 0; /* the Strider Rig (landscape.ts canStep) */ probe.footLevel = p.footLevel; probe.crownHold = this.crownHold === true && !jumping; // GREAT_CROWN (landscape.ts canStep)
+    probe.stepUp = p.stepUp || 0; /* the Strider Rig (landscape.ts canStep) */ probe.footLevel = p.footLevel; probe.crownHold = this.crownHold === true && !jumping; probe.crownDecks = this.crownHold === true && this.decksApply(); // GREAT_CROWN (landscape.ts canStep)
     contacts.supportSubject = probe;
     contacts.carrier = carrier;
     contacts.record = true;
@@ -5538,7 +5545,7 @@ export class Game {
   // The jump in the air as saved (resumeRuntime `jumpAir`), after the area loads (loadArea clears the sky-hop height).
   restoreJumpAir(j, now) {
     if (!j || typeof j !== "object" || !(this.jumpUntil > now)) return; const n = (v) => v != null && Number.isFinite(Number(v)) ? Number(v) : null;
-    if (n(j.from) != null) this.jumpFrom = n(j.from); if (n(j.skyAir) != null) this.skyAir = n(j.skyAir); if (n(j.scale) > 0) this.skyAirScale = n(j.scale); if (n(j.dur) > 0) this.jumpDur = n(j.dur); this.liftDrop = j.liftDrop === true; this.skyHopGap = j.hopGap === true; this.deckHop = j.deckHop === true && this.skyAir != null;
+    if (n(j.from) != null) this.jumpFrom = n(j.from); if (n(j.skyAir) != null) this.skyAir = n(j.skyAir); if (n(j.scale) > 0) this.skyAirScale = n(j.scale); if (n(j.dur) > 0) this.jumpDur = n(j.dur); this.liftDrop = j.liftDrop === true; this.skyHopGap = j.hopGap === true; this.deckHop = j.deckHop === true && this.skyAir != null; this.canopyLaunch = j.canopyLaunch === true && this.skyAir != null;
     const k = j.keel; this.keelLine = k && typeof k === "object" && Number.isInteger(k.x) && Number.isInteger(k.y) ? { x: k.x, y: k.y } : null; // TREE_KEEL: the branch the jump left from
     { const m = j.mantle, ok = (v) => v === -1 || v === 0 || v === 1; this.mantle = m && typeof m === "object" && ok(m.x) && ok(m.y) && Math.abs(m.x) + Math.abs(m.y) === 1 ? { dx: m.x, dy: m.y } : null; if (this.mantle) this.lastJumpMantle = true; } // MOVE_FEEL.mantle: a pull-up resumes steered at its face
   }
@@ -5864,7 +5871,21 @@ export class Game {
   // FALL_RESCUE.callDrone: a built drone, set in the frame (Pack: Supplies), docked: one Jump in a fall calls it up (as the frame's
   // button would) so it can catch. Not aboard, never where the drone may not lift, and only through its own gate.
   droneCallable() { const m = this.save.mech; return !!m && m.built === true && m.active !== true && m.mode === "drone" && !aboard(this.save) && this.droneLiftAllowed() && droneGate(this.save).ok; }
-  decksApply() { return this.area === "overworld" && roofDecksApply(this.map) && !this.mountRide?.() && !this.mechUp?.() && !aboard(this.save) && roofDeckIndex(this.map).decks.length > 0; }
+  decksApply() { return this.area === "overworld" && roofDecksApply(this.map) && (!this.mountRide?.() || this.canopyHolds("mount")) && (!this.mechUp?.() || this.canopyHolds("robot")) && !aboard(this.save) && roofDeckIndex(this.map).decks.length > 0; }
+  // CANOPY_LAYER.robot and .mount (Tim, 2026-12-24, in the robot on a great tree: "I just fall through the canopy"): the robot and the power
+  // suit stand on a great tree's canopy layer as she does on foot, and it catches a rider. It is the tree's floor, laid over open air;
+  // without it every step off the trunk onto a deck was a fall to the ground (in the robot), or a death (mounted: a rider's instant fall
+  // rule). A rider caught by a deck is set down on it (mountBlock: no mount up on a deck). A house's roof is still not theirs (roofRefused).
+  canopyHolds(kind) { return CANOPY_LAYER[kind] === true && this.area === "overworld" && Array.isArray(this.map?.canopyDecks) && this.map.canopyDecks.length > 0; }
+  // A jump held high over the ground (off a canopy deck, a roof or a sky platform; the held height is a deck's level, or skyAir off wood)
+  // touches none of the ground's murk, as a fall over it does not (canopy-steady: a jump off a deck over a bog rotted her 29 levels up).
+  highOverGround() { const p = this.player; if (!p.jumping) return false; const lv = Math.max(this.playerLevel(), this.skyAir ?? -Infinity); return Number.isFinite(lv) && lv > this.elevationHere(p.x, p.y) + FALL.minDrop; }
+  // canopy-steady (Tim, 2026-12-24: "if I jump it does something weird"): up on the canopy layer she stands on a floor, not on a branch.
+  // On a canopy deck, or in a jump from one, the branch-era rules read the wood or the ground far below and are off: TREE_FOOTING's axis
+  // dodge and straight hop (a diagonal jump turned square, or turned back and forth by what lies 20 levels under the deck) and TREE_KEEL
+  // (the stick pulled toward the middle of a limb below her). A hop from wood keeps them, over a deck cell too (the climb's keel).
+  onCanopyFloor() { return this.onCanopyLayer() || (this.canopyLaunch === true && this.deckHop === true && this.skyAir != null && !!this.map?.canopy); } // canopyLaunch: set at the press of a jump from a canopy deck
+  roofRefused(kind = "robot") { const d = this.standingDeck(); return !!d && !(this.canopyHolds(kind) && roofDeckById(this.map, d.id)?.canopy); } // roof decks: the robot never unfolds on a roof; on a canopy deck it may
   // Close View terrain occlusion (tool-forms.ts RANGED_OCCLUSION; Tim, 2026-11-14): the test updateProjectiles puts to each of
   // the Wayfarer's shots while Close View applies here (close-view.ts closeViewApplies: the save's switches, the place and the
   // tile stood on, so it is the same on every device and on resume), else null: Standard View shoots over elevation as before.
@@ -6007,6 +6028,9 @@ export class Game {
     if (p.jumping) return null;
     const from = wasOn ? this.roofDeck?.level ?? null : this.skyAir, reach = from == null ? null : from + (wasOn ? 0 : 1);
     if (wasOn && d?.canopy && Number.isFinite(fromX) && d.level > (this.roofDeck?.level ?? Infinity) + CANOPY_LAYER.step + 1e-6) { const was = roofDeckById(this.map, this.roofDeck.id); if (was && roofDeckAt(this.map, fromX + .5, fromY + .75, was.level) === was) { p.x = fromX; p.y = fromY; return was; } } // CANOPY_LAYER: a deck too high beside this one is a wall, never a drop
+    if (Number.isFinite(fromX)) { const ftx = Math.floor(fromX + .5), fty = Math.floor(fromY + .75), ntx = Math.floor(p.x + .5), nty = Math.floor(p.y + .75), was = wasOn && this.roofDeck ? roofDeckById(this.map, this.roofDeck.id) : null; // LANDFORM_DECKS: a railed span or catwalk is left (or taken) only along its axis
+      const across = (q) => !!q?.rail && (q.axis === "y" ? ntx !== ftx : nty !== fty);
+      if ((ntx !== ftx || nty !== fty) && ((was && across(was) && d !== was) || (d && d !== was && across(d) && (wasOn ? Math.abs(d.level - (this.roofDeck?.level ?? NaN)) <= CANOPY_LAYER.step + 1e-6 : Number.isFinite(walkFrom) && Math.abs(d.level - walkFrom) <= CANOPY_LAYER.step + 1e-6)))) { p.x = fromX; p.y = fromY; if (was) return was; this.setRoofDeck(null); return null; } }
     const canopyWalk = d?.canopy && !this.droneLift && !this.glide && (wasOn ? Math.abs(d.level - (this.roofDeck?.level ?? NaN)) <= CANOPY_LAYER.step + 1e-6 : from == null && Number.isFinite(walkFrom) && Math.abs(d.level - walkFrom) <= CANOPY_LAYER.step + 1e-6); // CANOPY_LAYER: on from wood (or the next deck) within a level, up or down
     const on = canopyWalk ? d : d && reach != null && d.level <= reach + 1e-6 ? d : reach != null ? this.deckEdgeHold(p.x, p.y, reach) : null; // the edge: still over its walls
     this.setRoofDeck(on); return on;
@@ -7864,7 +7888,7 @@ export class Game {
     if (!drone && m.active && !m.empowered && (Number(this.save.materials?.cinderIron) || 0) >= MECH_POWER.burn) { this.message = setEmpowered(this.save, true).message; this.cancelConsumeVisual('form-change'); this.sync(); return true; } // release 383: robot → empowered → stowed
     if (m.active && !drone && this.wading() && !canSwim(this.save)) { this.message = "No footing here: wade the robot ashore before folding it away."; return false; } // release 639
     if (m.active) { if (m.empowered) setEmpowered(this.save, false); m.active = false; if(!drone)this.cancelConsumeVisual('form-change'); this.message = drone ? "The drone docks into its frame." : "The robot folds away."; this.sync(); return true; }
-    if (!drone && this.standingDeck()) { this.message = "Climb down from the roof first: there is no room for the robot up here."; return false; } // roof decks: the robot never uses them
+    if (!drone && this.roofRefused()) { this.message = "Climb down from the roof first: there is no room for the robot up here."; return false; } // roof decks: the robot never uses them
     if (!drone && m.cooldown > 0) { this.message = `The robot's plating is still knitting: ${Math.ceil(m.cooldown)}s.`; return false; }
     m.active = true; if(!drone)this.cancelConsumeVisual('form-change'); this.droneAt = null; this.message = drone ? "The drone lifts off beside you. It fires on what comes near; hold Jump in the air and it carries you." : "The robot unfolds around you. Hold Jump in the air to boost."; this.sync(); return true;
   }
@@ -7932,7 +7956,7 @@ export class Game {
     if (!fit) { const q = g.open === false ? this.freefallFooting(p.x, p.y, z0, width) : null; // GREAT_CROWN: a closed freefall is no glide: it comes down on the nearest footing (a section's walled rim under it held it in the air for ever)
       if (!q) { g.z = Math.max(g.z, Math.min(z0, ground + G.skim)); g.pinned = true; if (!g.told) { g.told = true; this.message = G.skimming; } return "flying"; } // held above, never lifted (Tim, 2026-11-05)
       p.x = q.x; p.y = q.y; landAt = q.level; }
-    const fell = g.open === false ? Math.max(0, (g.fallFrom ?? g.z) - landAt) : 0; this.glide = null; this.skyAir = null; this.setRoofDeck(onDeck);
+    const fell = g.open === false ? Math.max(0, (g.fallFrom ?? g.z) - landAt) : 0; this.glide = null; this.skyAir = null; this.setRoofDeck(onDeck); if (now < (this.jumpUntil || 0)) { this.jumpUntil = now; p.jumping = false; this.deckHop = false; this.skyHopGap = false; } // canopy-steady: a glide that lands ends the jump it opened from (its held height was gone, and the rest of the jump hopped her onto the wood under the deck)
     if (fell > 1) { const hurt = fallDamage(Math.round(fell), this.save.maxHp); if (hurt === Infinity) { p.hp = 0; this._fatalFallPending = true; this.message = `The Wayfarer falls ${Math.round(fell)} levels.`; } else if (hurt > 0) { p.hp = Math.max(1, p.hp - hurt); this.message = `A hard landing: ${Math.round(fell)} levels down.`; } }
     else this.message = G.land; return "landed";
   }
@@ -9915,7 +9939,7 @@ export class Game {
     if (this.swimming) return "Get out of the water first.";
     if (this.mechUp() || this.droneUp()) return "Stow the robot or the drone first.";
     if (this.glide) return "Land first.";
-    if (this.standingDeck()) return "Climb down from the roof first: there is no room for a mount up here."; // roof decks: mounts never use them
+    if (this.standingDeck()) return "Climb down from the roof first: there is no room for a mount up here."; // roof decks: no mount is called on one (a great tree's canopy deck holds a rider who comes onto it: CANOPY_LAYER.mount)
     if (footprintInsideStructure(this.map, mapWidth(this.map, this.area), p.x, p.y)) return "There is no room for a mount indoors.";
     return null;
   }
@@ -10718,7 +10742,7 @@ export class Game {
     const out = [];
     for (const q of L) { if (out.length >= CANOPY_LIFE.foes.max) break; if (this.enemies.some((e) => e.id === q.id) || canopyNodeAt(G, q.x, q.y, q.deckLevel, 0) < 0) continue;
       const c = this.createEnemyFromSpawn({ id: q.id, kind: q.kind, x: q.x, y: q.y, traits: [] }, "overworld");
-      Object.assign(c, { canopyActor: true, deckLevel: q.deckLevel, deckTier: q.deckTier || 0, canopyHome: { x: q.x, y: q.y, level: q.deckLevel }, ...(q.guards ? { canopyGuards: q.guards } : {}) }); ensureAI(c); out.push(c); }
+      Object.assign(c, { canopyActor: true, deckLevel: q.deckLevel, deckTier: q.deckTier || 0, canopyHome: { x: q.x, y: q.y, level: q.deckLevel }, ...(q.guards ? { canopyGuards: q.guards } : {}), ...(q.land ? { landDeck: true } : {}) }); ensureAI(c); out.push(c); }
     return out;
   }
   // After a restore: one saved mid-leap (or mid-fall) is set down where it was going; one no longer over a deck at its level goes home.
@@ -10746,7 +10770,7 @@ export class Game {
     W.projectileOpen = W.tileOpen;
     W.los = (a, b) => canopySight(canopyGraph(map), a.x, a.y, level(a), b.x, b.y, level(b));
     W.elevation = (x, y) => { const c = W.cur; if (c && Math.abs(x - c.x) < 1e-6 && Math.abs(y - c.y) < 1e-6) return c.deckLevel; const p = game.player; if (Math.abs(x - p.x) < 1e-6 && Math.abs(y - p.y) < 1e-6) return game.playerLevel(); const G = canopyGraph(map), n = canopyNodeAt(G, x, y, c ? c.deckLevel : 0, Infinity); return n >= 0 ? G.level[n] : elevationAt(map, width, x, y); };
-    W.groundHeight = (x, y) => (W.cur ? W.cur.deckLevel : 0) * LIFT_PER_LEVEL * CANOPY_LIFT;
+    W.groundHeight = (x, y) => (W.cur ? W.cur.deckLevel : 0) * LIFT_PER_LEVEL * (W.cur?.landDeck ? 1 : CANOPY_LIFT); // LANDFORM_DECKS: a land deck is drawn at the ground's scale
     W.addEffect = (f) => { const c = W.cur; if (f && c && (f.owner === c.id || f.owner == null)) f.deck = c.deckLevel; return base.addEffect(f); }; // CANOPY_LIFE: its darts and dust are up on its deck (drawn there, never stopped by the ground below)
     W.climbFree = null; W.walkable = null; W.stegoRoute = () => null;
     this._canopyWorldBase = base; this._canopyWorld = W; return W;
@@ -11370,7 +11394,8 @@ export class Game {
       if (isMeleeSource(src)) bruiserMeleeHit(this, e, actual, now); /* Closed Circuit, the Foundry Bailiffs' Echo: melee hits only (bruiser-echo.ts) */
       lemurLandHit(this, e, actual, now, isMeleeSource(src)); /* the lemurs: the troupe roused, a catch fumbled, a limbless donor's extra; Borrowed Limbs on melee hits (lemur-hooks.ts) */
       skyWhaleLandHit(this, e, actual, now, src); /* Payload Bay, Thunderbelly's Echo: weapon and tool hits launch the loaded rockets and hurry the spells (sky-whale-echo.ts) */ }
-    finally { if (rf) this._reflecting = false; } }
+    finally { if (rf) this._reflecting = false; }
+    if (this.pactArmed && pactWeaponSource(src)) this.pactStrike(e, now); } // Heavenly Pact: the paid swing's strike lands with its first blow
   // hit-cast-passives.ts hooks: a foe's damage multiple now (Tempo), a new charged release's id (Rapid Reload), a spell cast.
   vulnScale(e, now = this.lastUpdateNow || 0) { return vulnScale(e, now); }
   chargedRelease(cost = 0) { return chargedRelease(this, cost); }
@@ -11796,20 +11821,79 @@ export class Game {
     const bufferedToolTap=this.attackBufferToolUse,held=bufferedToolTap&&this.fistsEquipped()&&input?.held?.('attack');
     const bufferedFist=this.fistsEquipped();this.clearAttackBuffer();this.attackAction=bufferedToolTap&&bufferedFist?(held?'attack':null):"attack";this._fistInputUpdate=bufferedFist;this._fistBuffered=true;try{this.primaryAttack(now);}finally{this._fistInputUpdate=false;this._fistBuffered=false;this.attackAction=null;}return true;
   }
+  // Heavenly Pact (brawler-spells.ts HEAVENLY_PACT): while its window is open, a press of Attack the weapon takes costs stamina
+  // (pactCost) and a press the stamina cannot cover is refused. Every weapon's press comes through here (the swing, the Iron
+  // Fists, the Sky Crash, the Atlas Stone, the Moon Phase, the Gourd, the Greatbow, the Compass, the Quandrix Staff, the
+  // Ascetic's Wave...), so the rule is one: the press is paid when it started something (pactPressMark: the weapon's clocks,
+  // records and charges before and after), never when the weapon refused it. Echo copies, a Shadow Boxing arrival (paid when the
+  // charge began) and presses outside the window pass straight through.
   primaryAttack(now = 0, _direction = null, echo = null) {
+    if (echo || this._shadowArrive || !this.pactOn(now)) return this.primaryAttackCore(now, _direction, echo);
+    if (!this.pactAfford(now)) return [];
+    if (this.fistsEquipped()) return this.primaryAttackCore(now, _direction, echo); // the Iron Fists pay as a punch or its charge begins (fistPress), so a press held over by the gate is paid once, when it is thrown
+    this.releasePendingToolUse(now); this.releasePendingMeleeContact(now); // as the swing itself does first, so their changes are not read as the press's
+    const prior = this.pactArmed, armed = { at: now, amount: this.pactStrikePower(now) }; this.pactArmed = armed; // armed first: a plain swing strikes inside the call
+    this._pressTaken = false; const before = this.pactPressMark(), out = this.primaryAttackCore(now, _direction, echo);
+    if (this._pressTaken || this.pactPressMark() !== before) this.pactPay(now, false); // a weapon with its own press says whether it took it (a hold, a draw, a buffered press); the rest show it in their clocks and records
+    else if (this.pactArmed === armed) this.pactArmed = prior; // refused: nothing paid, nothing armed
+    this._pressTaken = false;
+    return out;
+  }
+  // Whether the stamina covers a swing under Heavenly Pact (always outside its window); a refusal says so, at most every 1.5 s.
+  pactAfford(now = this.lastUpdateNow || 0) {
+    if (!this.pactOn(now)) return true; const cost = pactCost(this.save.maxStamina, this.pactClass());
+    if ((Number(this.player.stamina) || 0) >= cost) return true;
+    if (now >= (this._pactRefusedAt || 0)) { this._pactRefusedAt = now + 1500; this.message = `Heavenly Pact: ${cost} stamina a swing. Dodge out and breathe.`; }
+    return false;
+  }
+  // Pays one swing under Heavenly Pact (true outside its window): false, and nothing paid, when the stamina does not cover it.
+  // `arm`: arm its strike (primaryAttack arms it before the swing runs, so a swing that strikes at once carries it).
+  pactPay(now = this.lastUpdateNow || 0, arm = true) {
+    if (!this.pactOn(now)) return true; if (!this.pactAfford(now)) return false;
+    const p = this.player, a = this.save.lastAim || { x: 1, y: 0 }, m = Math.hypot(a.x, a.y) || 1;
+    p.stamina = Math.max(0, (Number(p.stamina) || 0) - pactCost(this.save.maxStamina, this.pactClass())); this.pactSwings = (this.pactSwings || 0) + 1; // a count for the tests (runtime only)
+    if (arm) this.pactArmed = { at: now, amount: this.pactStrikePower(now) }; // runtime only: a strike in hand is not saved (as Essence Walk's cast power)
+    pactFlare(this, p.x + .5 + a.x / m * .45, p.y + .45 + a.y / m * .45, now); return true;
+  }
+  // What a weapon press changes when the weapon takes it: its clocks (attackReadyAt, attackUntil), a new attack record, a pending
+  // contact or swing, a Shadow Boxing charge, the effect counter. A refused press changes none of them.
+  pactPressMark() { const p = this.player, M = (this._pactMark ||= { n: 0, refs: new WeakMap() }), id = (o) => { if (!o || typeof o !== "object") return 0; let v = M.refs.get(o); if (!v) { v = ++M.n; M.refs.set(o, v); } return v; };
+    return `${p.attackReadyAt || 0}|${p.attackUntil || 0}|${id(p.attackVisual)}|${id(this.pendingMeleeContact)}|${id(this.shadowDash)}|${this.save.effectCounter || 0}|${this.projectiles.length}`; }
+  pactOn(now = this.lastUpdateNow || 0) { return now < (this.pactUntil || 0); }
+  // Heavenly Pact's strike (brawler-spells.ts HEAVENLY_PACT, by the weapon's class): what one paid swing turns its stamina into, in the weapon's
+  // normal hit (artPower: the weapon, its glyphs, Might Mastery, Ember Form, Spellblade) x pactShare.
+  pactStrikePower(now = this.lastUpdateNow || 0) { return Math.max(0, Number(this.artPower(now)) || 0) * this.pactMastery() * pactShare(this.save.maxStamina, this.pactClass()); }
+  pactClass() { return pactClassOf(weaponKey(this.save.equipment.primary)); } // HEAVENLY_PACT.weapons: light, medium or heavy
+  // Finesse is left out (HEAVENLY_PACT.masterySkips): it is the stamina stat, so a Finesse build's pact strength is its pool.
+  // The strike reads the weapon's own stat as Might Mastery reads Might (HEAVENLY_PACT.mastery; Tim, 2026-12-24: a Focus weapon
+  // such as the Moon Phase strikes as hard under the pact as a Might weapon at the same points): the Might Mastery curve on the
+  // ranks the weapon's scaling reads (items.ts scalingRanks), over whatever mastery its normal hit already holds. 1 for a Might
+  // weapon, which already has it; never below 1. The weapon's own blows are untouched.
+  pactMastery() { if (!HEAVENLY_PACT.mastery) return 1; const M = MIGHT_MASTERY, r = scalingRanks(weaponScaling(this.save.equipment.primary), pactRank, this.save), own = r == null ? 1 : 1 + M.k * Math.max(0, Math.floor(r) - 1) ** M.exp, have = this.fistsEquipped() ? mightMastery(this.save) : this.primaryMight(), v = own / Math.max(1e-9, have); return Number.isFinite(v) && v > 1 ? v : 1; }
+  // The first blow of the weapon that lands after a paid swing (landHit; pactWeaponSource) carries its strike onto that foe:
+  // the Wayfarer's damage (WAYFARER_DAMAGE) x the foe's damage-taken multiple, kill credit, a flare at the foe; no on-hit
+  // effects (nothing chains from it). Unspent past HEAVENLY_PACT.windowMs, or when the next swing is paid, it is lost.
+  pactStrike(e, now = this.lastUpdateNow || 0) {
+    const q = this.pactArmed; this.pactArmed = null; if (!q || !e || e.dead || now - q.at > HEAVENLY_PACT.windowMs || !(q.amount > 0)) return 0;
+    const before = Math.max(0, e.hp); e.hp -= wayfarerDamage(q.amount * vulnScale(e, now)); const actual = Math.max(0, before - Math.max(0, e.hp));
+    e.hitFlash = Math.max(e.hitFlash || 0, .12); this.astralPlayerHit(e, actual); pactFlare(this, e.x + .5, e.y + .45, now);
+    if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
+    return actual;
+  }
+  primaryAttackCore(now = 0, _direction = null, echo = null) {
     if (!echo) earthResolvePlant(this, now); // Earth Resolve: attacking while standing still plants the root sigil
     const committed=echo?.committed||null,followCut=echo?.daggerCut===1/* the Fourfold Daggers' second cut (tickGlyphs) */,isEcho=!!echo&&!committed&&(!followCut||echo.echoed===true);
     if(!echo){this.releasePendingToolUse(now);this.releasePendingMeleeContact(now);this.reconcileHammerfallStartup();if(this.toolUseBlocksPrimary()||this.pendingMeleeContact?.v===1)return[];}
     if (this.penned(now)) return [];
     if (!echo && this.cursed("attack", now)) return []; // release 737: NO ATTACK (the Iron Fists too)
     if (!committed&&this.fistsEquipped()) { if (!echo) this.fistPress(now, _direction, this.attackAction || null); return []; } // release 493: the Iron Fists punch instead of swinging
-    if (!committed&&this.asceticOn()) { if (!echo) this.asceticPress(now, _direction); return []; }
-    if (!committed&&this.atlasOn()) { if (!echo) this.atlasPress(now, _direction); return []; } // atlas-stone.ts: one stone, sent, recalled or caught and relaunched; its own clock, no swing // ascetic-headdress.ts: no basic attack, no art; Attack fires the Viscera Wave once the gauge is full
-    if (!committed && this.compassEquipped()) { if (!echo) compassPress(this, now, _direction || this.heldAimNow(), this.attackAction || null); return []; } // the Architect's Compass: Raise and its ladder (architects-compass.ts)
-    if (!committed && this.greatbowEquipped()) { if (!echo) greatbowPress(this, now, _direction || this.heldAimNow(), this.attackAction || null); return []; } // the Greatbow: volleys and the tiered draw (greatbow.ts)
-    if (!committed && this.moonbeamEquipped()) { if (!echo) moonbeamPress(this, now, _direction || this.moonbeamAimNow(), this.attackAction || null); return []; } // not player.meleeAim: the Moon Phase never sets it, so it held another weapon's (or a plunge's) last swing and beat the stick (Tim, 2026-12-11)
-    if (!committed&&this.gourdEquipped()) { if (!echo) gourdPress(this, now, _direction || this.pressAimNow(), this.attackAction || null); return []; } // the Bender's Gourd: fists, the ward and the tiered hold (benders-gourd.ts)
-    if (!committed&&this.quandrixEquipped()) { if (!echo) quandrixPress(this, now, _direction || this.pressAimNow(), this.attackAction || null); return []; } // the Quandrix Staff casts hands (quandrix-staff.ts)
+    if (!committed&&this.asceticOn()) { if (!echo) this._pressTaken = !!this.asceticPress(now, _direction); return []; }
+    if (!committed&&this.atlasOn()) { if (!echo) { const did = this.atlasPress(now, _direction); this._pressTaken = did === "launch" || did === "perfect" || did === "relaunch"; } return []; } // atlas-stone.ts: one stone, sent, recalled or caught and relaunched; its own clock, no swing // ascetic-headdress.ts: no basic attack, no art; Attack fires the Viscera Wave once the gauge is full
+    if (!committed && this.compassEquipped()) { if (!echo) this._pressTaken = !!compassPress(this, now, _direction || this.heldAimNow(), this.attackAction || null); return []; } // the Architect's Compass: Raise and its ladder (architects-compass.ts)
+    if (!committed && this.greatbowEquipped()) { if (!echo) this._pressTaken = !!greatbowPress(this, now, _direction || this.heldAimNow(), this.attackAction || null); return []; } // the Greatbow: volleys and the tiered draw (greatbow.ts)
+    if (!committed && this.moonbeamEquipped()) { if (!echo) this._pressTaken = !!moonbeamPress(this, now, _direction || this.moonbeamAimNow(), this.attackAction || null); return []; } // not player.meleeAim: the Moon Phase never sets it, so it held another weapon's (or a plunge's) last swing and beat the stick (Tim, 2026-12-11)
+    if (!committed&&this.gourdEquipped()) { if (!echo) { const owed = this.gourd?.owed || 0; gourdPress(this, now, _direction || this.pressAimNow(), this.attackAction || null); this._pressTaken = !owed && (this.gourd?.owed || 0) > 0; } return []; } // a fist thrown shows in the clocks; one owed (buffered) is taken once // the Bender's Gourd: fists, the ward and the tiered hold (benders-gourd.ts)
+    if (!committed&&this.quandrixEquipped()) { if (!echo) { const took = !!quandrixPress(this, now, _direction || this.pressAimNow(), this.attackAction || null), next = Number(this._pactHandAt) || 0; this._pressTaken = took && now >= next; if (this._pressTaken) this._pactHandAt = now + QUANDRIX.hand.cadenceMs * (Number(this.quandrixCooldownScale?.()) || 1); } return []; } // Heavenly Pact: the staff's presses queue hands it casts on its own cadence, so a taken press is paid at most once a cadence (one hand)
     const swingCall=echo?.swing||null,swingKind=!echo?this.swingWeaponKind():null; // melee-swing.ts: a weighted swing (the Verge Cleaver) runs its own clock
     if(swingKind&&this.pendingMeleeContact?.v===3&&!this.swingChainDue(now))return[];
     const glyphs = this.glyphLoadout("melee");
@@ -12026,7 +12110,7 @@ export class Game {
     if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
     this.astralPlayerHit(e, actual); glyphHit(this.glyphWorld(now), glyphs, e, dealt, { echo: false, origin: { x, y } });
     if (actual > 0) this.tesseractHitHeal("spell", now, e);
-    this.landHit(e, actual, now, (this._staffSrc ||= { melee: false, rr: 0 })); // on-hit Echoes; Rapid Reload: the slam's release (quandrix-staff.ts finish)
+    this.landHit(e, actual, now, (this._staffSrc ||= { melee: false, weapon: true /* a blow of the weapon in hand (brawler-spells.ts pactWeaponSource) */, rr: 0 })); // on-hit Echoes; Rapid Reload: the slam's release (quandrix-staff.ts finish)
     return actual;
   }
   // A hand is cast: the staff thrust toward it (an ordinary primary attack visual; Close View holds the staff, quandrix-staff).
@@ -12681,7 +12765,7 @@ export class Game {
     if (!aboard(this.save) && frameForm(this.save) !== want) {
       const out = m?.active === true;
       if (out && this.droneLift) { this.message = "The drone is carrying you: land before the frame changes form."; return false; }
-      if (out && want === "robot" && this.standingDeck()) { this.message = "Climb down from the roof first: there is no room for the robot up here."; return false; } // roof decks
+      if (out && want === "robot" && this.roofRefused()) { this.message = "Climb down from the roof first: there is no room for the robot up here."; return false; } // roof decks
       if (out && frameForm(this.save) === "robot" && this.wading() && !canSwim(this.save)) { this.message = "No footing here: wade the robot ashore before folding it away."; return false; }
       const r = setMechMode(this.save, want); if (!r.ok) { this.message = r.message; return false; }
       if (out) { this.cancelConsumeVisual('form-change'); this.sync(); this.message = want === "drone" ? "The robot folds away; the frame turns to the drone." : "The drone docks; the frame turns to the robot."; return true; }
@@ -12699,7 +12783,7 @@ export class Game {
     const robotOut = cur === "robot" || cur === "suit";
     const fold = robotOut && this.wading() && !canSwim(s) ? "No footing here: wade the robot ashore before folding it away." : null;
     const why = (want) => {
-      if (want === "robot") { const g = mechGate(s); if (!g.ok) return { locked: g.why }; if (!m.built && !frames) return "Forge a submersible frame first (Pack → Supplies): ashore it becomes your robot."; if (this.standingDeck()) return "Climb down from the roof first: there is no room for the robot up here."; if (m.cooldown > 0) return `The robot's plating is still knitting: ${Math.ceil(m.cooldown)}s.`; return null; }
+      if (want === "robot") { const g = mechGate(s); if (!g.ok) return { locked: g.why }; if (!m.built && !frames) return "Forge a submersible frame first (Pack → Supplies): ashore it becomes your robot."; if (this.roofRefused()) return "Climb down from the roof first: there is no room for the robot up here."; if (m.cooldown > 0) return `The robot's plating is still knitting: ${Math.ceil(m.cooldown)}s.`; return null; }
       if (want === "suit") return !robotOut ? "The power suit is the robot's: call the robot first." : iron < MECH_POWER.burn ? `The power suit burns cinder iron (${MECH_POWER.burn} every ${MECH_POWER.every}s); you carry none.` : null;
       if (want === "drone") { const g = droneGate(s); if (!g.ok) return { locked: g.why }; if (!m.built && !frames) return "Forge a submersible frame first (Pack → Supplies): it becomes your drone."; return fold; }
       return robotOut ? fold : null; // "off"
@@ -13836,10 +13920,10 @@ export class Game {
     if (tree && !riteSkyway(this.save.seed, this.rx, this.ry)) this.map.objects = this.map.objects.filter((o) => o.id !== `canopy-gate-${this.rx}-${this.ry}`);
     if (tree) this.placeCanopyDoors(starPlaceAt(this.save, this.rx, this.ry)); // its door, by the section's Starfield placement
     if (tree) this.placeCrownRoots(tree); // ASCENDANCY.wake
-    if (rec.bloom || this.map.objects.some((o) => o.kind === "visceraBloom")) return tree;
+    if (this.map.objects.some((o) => o.kind === "visceraBloom")) return tree; // rec.bloom (gathered, also before 2026-12-24): its empty reliquary, where the bloom stood
     let spot = at;
     if (tree) { const crown = this.map.tiles.filter((t) => t.kind === "canopyTrunk" && t.elev === tree.top && !this.map.objects.some((o) => Math.round(o.x) === t.x && Math.round(o.y) === t.y)).sort((a, b) => (a.y - b.y) || (a.x - b.x)); if (crown[0]) spot = { x: crown[0].x, y: crown[0].y }; }
-    this.map.objects.push({ id: `viscera-bloom-${this.rx}-${this.ry}`, kind: "visceraBloom", name: "Bloom of Divine Viscera", x: spot.x, y: spot.y, state: "open", actions: ["gather"], lore: ASCENDANCY.messages.bloom });
+    this.map.objects.push({ id: `viscera-bloom-${this.rx}-${this.ry}`, kind: "visceraBloom", name: "Bloom of Divine Viscera", x: spot.x, y: spot.y, state: "open", actions: ["gather"], lore: ASCENDANCY.messages.bloom, ...(rec.bloom ? spentBloom() : {}) });
     return tree;
   }
   // Touch the ashes: the screen flashes, the Wayfarer is set clear of where the tree will stand, and the great tree rises out of the
@@ -13887,7 +13971,7 @@ export class Game {
   }
   gatherBloom(o) {
     const rec = riteRecord(this.save, this.rx, this.ry); if (rec.bloom) return { ok: false, message: (this.message = "The bloom is spent.") };
-    rec.bloom = true; this.map.objects = this.map.objects.filter((q) => q !== o);
+    rec.bloom = true; Object.assign(o, spentBloom()); // Tim, 2026-12-24: its reliquary stays, empty and dark (nothing left to gather)
     ensureSkylands(this.save); this.save.skylands.viscera = (Number(this.save.skylands.viscera) || 0) + ASCENDANCY.viscera;
     this.defeatNotice = { title: "DIVINE VISCERA", detail: `+${ASCENDANCY.viscera} · spend it at the Ascension Dais at a Sky Stair's foot`, kind: "discovery" };
     this.message = ASCENDANCY.messages.gathered(ASCENDANCY.viscera); this.sync(); return { ok: true, message: this.message };
@@ -14314,6 +14398,7 @@ export class Game {
       return false;
     }
     this.fistQueued = null;
+    if (!this.pactPay(now)) return false; // Heavenly Pact: a punch (or its charge) costs stamina, and is not thrown without it
     if (artFistIntercept(this, now, direction, action)) return true; // weapon-arts.ts, the held Cyclone Heel: armed, the step waits for the let-go (a tap) or the hold
     const step = this.fistNextStep(now);
     const shown = this.fistCombo && now <= this.fistCombo.until && this.fistCombo.level > 0 ? this.fistCombo.level : 0; // the HUD meter (FIST_CALLOUT) holds through the charge, even as the chain loops to the cross
@@ -14912,7 +14997,7 @@ export class Game {
       const facingYaw = Math.hypot(lockDx, lockDy) > .01 ? Math.atan2(lockDy, lockDx) : cardinal;
       const mired = stagMireAt(this.packEffects, p.x, p.y), onNimbus = !mountPress && nimbusRiding(this) /* the Nimbus (nimbus.ts): a quicker, longer dodge on the cloud */, r = dodge(p, now, x, y, dodgeCost(this.save) * (mired ? STAG.mire.dodgeCost : 1), nimbusDodgeMs(onNimbus)); if (r.ok) { if (onNimbus || p.nimbusDodge) { p.nimbusDodge = onNimbus; p.dodgeMs = nimbusDodgeMs(onNimbus); } if (onNimbus) nimbusDodgePuff(this, p.dodgeX, p.dodgeY); /* the fields exist only once a Nimbus dodge has been */ this.beginTriceratopsDash(now, mountPress ? mountPress.charge > 0 : input.held?.("dodge") === true, mountPress?.charge || 0); if (!aboard(this.save) && !this.mountRide?.()) markShadowTrail(this, p.x, p.y, now, "dodge"); /* the dodge's after-images (presentation only) */ this.cancelPendingMeleeContact('dodge'); this.resolveToolSwing(now); /* great-sweep.ts: a dodge cancels the spin; the rest of its blow lands at once */ this.cancelFists(now); /* 2026-11-13: a dodge cancels any fist step or charge */ this.cancelCyclone(now); /* and the Cyclone Heel, held or spinning */ p.dodgeMired = mired; if (striderDodge(this, now)) this.message = STRIDER_RIG.say.burst; /* strider-rig.ts: every fifth dodge riding is a burst */ tesseractHarm(this.save, p, armorGlyphBonus(this.save).dodgeHarm); /* a Tesseract's cost: health per dodge */ } // release 708: the Briar Stag's mire
       if (r.ok && mantleOn(this.save)) this.mantleFold(p, now); // the Watcher's arc, step 10: in the Mantle a dodge folds the way a little (watcher-mantle.ts)
-      if (r.ok && TREE_FOOTING.dodgeAxes === 4 && this.area === "overworld" && this.map?.canopy && !this.droneLift && (this.skyAir != null || tileUnder(this.map, mapWidth(this.map, this.area), p.x, p.y)?.canopy)) { // great-tree footing: on a branch a dodge goes along an axis
+      if (r.ok && TREE_FOOTING.dodgeAxes === 4 && this.area === "overworld" && this.map?.canopy && !this.droneLift && (this.skyAir != null || tileUnder(this.map, mapWidth(this.map, this.area), p.x, p.y)?.canopy) && !this.onCanopyFloor()) { // great-tree footing: on a branch a dodge goes along an axis
         const ax = Math.abs(p.dodgeX) >= Math.abs(p.dodgeY); p.dodgeX = ax ? Math.sign(p.dodgeX) || 1 : 0; p.dodgeY = ax ? 0 : Math.sign(p.dodgeY) || 1; p.lastMoveVector = { x: p.dodgeX, y: p.dodgeY };
       }
       if (r.ok) { const f = this.fall && this.fallApplies() && !this.aerialHeld() ? this.fall : null; if (f && f.rollT == null) f.rollT = Number(f.t) || 0; }
@@ -14939,14 +15024,14 @@ export class Game {
       // FALL: falling, Jump catches you with the drone's booster (when it is up; its fuel and rules as from a jump). A catch ends the
       // fall: its damage then counts afresh from where you were caught. The glider catches nothing (Tim, 2026-11-13: great trees only).
       // TREE_FALL: in a fall off a great tree, with the glider found, Jump opens it (as the closed freefall's Jump did), high enough over the ground below.
-      else if (fall && !coyote && fall.tree === true && TREE_FALL.on && this.save.glider && this.area === "overworld" && !this.mechStill() && !(now < this.jumpUntil) && !this.aerialHeld() && fall.z - below >= TREE_FALL.openAbove) { this.glide = { z: fall.z, vx: 0, vy: 0, open: true, told: false, tree: true }; if (!this.glideHome) this.glideHome = this.treeGlideHome(fall.from); this.fall = null; this.fallLanded = null; this.message = GLIDE.open; }
+      else if (fall && !coyote && fall.tree === true && TREE_FALL.on && this.save.glider && this.area === "overworld" && !this.mechStill() && !(now < this.jumpUntil) && !this.aerialHeld() && fall.z - this.landSupport(this.player.x, this.player.y, fall.z) >= TREE_FALL.openAbove) { this.glide = { z: fall.z, vx: 0, vy: 0, open: true, told: false, tree: true }; if (!this.glideHome) this.glideHome = this.treeGlideHome(fall.from); this.fall = null; this.fallLanded = null; this.message = GLIDE.open; }
       else if (fall && !coyote && FALL_MODES.boost && fall.boosted !== true && this.mechUp() && !this.mechSpent && this.save.mech.fuel >= FALL_MODES.boostFuel && !(now < this.jumpUntil) && !this.aerialHeld()) { this.save.mech.fuel = Math.max(0, this.save.mech.fuel - FALL_MODES.boostFuel); fall.boosted = true; fall.from = fall.z; fall.vz = 0; fall.t = 0; delete fall.rollT; this.jumpUntil = now + 140; this.message = FALL_MODES.boosted; } // FALL_MODES.boost: in the robot's fall, Jump fires its booster (held, it keeps firing below while there is fuel): the fall is caught where it is and counts afresh from there, as the drone's catch does
       else if (fall && !coyote && !(now < this.jumpUntil) && !this.aerialHeld()) { // AERIAL: on held air Jump is a jump (below)
         const called = !this.droneUp() && !this.droneLift && this.droneCallable() && this.save.mech.fuel > 0 && this.droneRoofCap(fall.z) == null; if (called) { this.save.mech.active = true; this.droneAt = null; } // FALL_RESCUE.callDrone: Jump calls a docked drone up to catch
         if (this.droneLiftAllowed() && this.droneUp() && !this.droneLift) { const m = this.save.mech; if (!(m.fuel > 0)) this.message = DRONE_LIFT.none; else if (this.droneRoofCap(fall.z) != null) this.message = DRONE_LIFT.roofed; else { this.droneCatchFall(fall, below, now); this.message = called ? FALL_RESCUE.callDrone : FALL.catchDrone; if (called) this.sync(); } }
         else { if (this.jumpBufferable() && chainRule("fall", "jump") === "buffer") this.jumpBufferAt = now; /* CHAIN fall -> jump "buffer": kept for the landing, or for a Rift Step out of the fall */ if (this.fallDoomed() || fallAirtime(fall.z - below, fall.vz) * 1000 > MOVE_FEEL.jump.bufferMs) this.message = FALL.nothing; } // just before a landing nothing needs saying
       }
-      else if (now < this.jumpUntil && this.save.glider && this.area === "overworld" && !this.mechUp() && !this.droneUp() && high - below >= GLIDE.minDrop && this.treeLaunch(now)) { this.glide = { z: high, vx: 0, vy: 0, open: true, told: false, tree: true }; this.glideHome = this.treeGlideHome(high); this.skyAir = null; this.fall = null; this.message = GLIDE.open; }
+      else if (now < this.jumpUntil && this.save.glider && this.area === "overworld" && !this.mechUp() && !this.droneUp() && high - this.landSupport(this.player.x, this.player.y, high) >= GLIDE.minDrop && this.treeLaunch(now)) { /* canopy-steady: measured from the floor under her (a canopy deck at her height is no drop), never the ground far below it */ this.glide = { z: high, vx: 0, vy: 0, open: true, told: false, tree: true }; this.glideHome = this.treeGlideHome(high); this.skyAir = null; this.fall = null; this.message = GLIDE.open; }
       else if (now < this.jumpUntil && this.droneLiftAllowed() && this.droneUp() && !this.droneLift) this.droneJumpLift(now, false); // release 647: the drone's booster
       else if (now < this.jumpUntil && augerLeap(this, now)) { /* Auger Leap (beast-passive-run.ts): a second jump for an Aerial Step charge */ }
       else if (now < this.jumpUntil) { if (this.jumpBufferable() && chainRule(this.chainFrom(now), "jump") !== false) this.jumpBufferAt = now; } /* CHAIN "buffer": a Jump in the air that nothing else answers is kept for MOVE_FEEL.jump.bufferMs and made on the landing, whatever lands her (the ground, a Rift Step, a mantle); kept too long it is dropped, and nothing is said (she is plainly in the air) */
@@ -14955,7 +15040,7 @@ export class Game {
         const deckFrom = this.decksApply() ? this.standingDeck()?.level ?? null : null; // roof decks: a jump from a roof starts at its height
         this.jumpFrom = coyote ? fall.from : this.aerialHeld() ? this.fall.z : deckFrom ?? elevationAt(this.map, width0, p.x, p.y); // AERIAL: from the held air
         if (coyote) { fall.z = fall.from; fall.vz = -FALL.jumpExit; fall.t = 0; delete fall.rollT; } // coyote time: the fall is taken back to the ledge's height, held by the jump and handed its descent when it ends, as a jump off that ledge is
-        const highPlatform = this.area === "overworld" && (this.skyLevel > 0 || tileUnder(this.map, width0, p.x, p.y)?.skyPlatform);
+        const highPlatform = this.area === "overworld" && deckFrom == null && (this.skyLevel > 0 || tileUnder(this.map, width0, p.x, p.y)?.skyPlatform); // canopy-steady: a jump from a deck is a deck's (a roof's) jump, whatever wood lies far below it
         this.jumpDur = (highPlatform ? JUMP.sky : JUMP.base) + skillRank(this.save, "quickening") * JUMP.quickening;
         const mount = this.mountRide();
         if (mount) this.jumpDur *= MOUNT_BEASTS[mount.beast].jump;
@@ -14968,8 +15053,9 @@ export class Game {
         this.beginTriceratopsJump(now);
         this.resolveToolSwing(now); // great-sweep.ts: a jump cancels the swing; the rest of its blow lands at once
         this.jumpHold = true; // JUMP.liftAt: Jump held from the ground hands over to the drone at the jump's peak
+        this.canopyLaunch = deckFrom != null && !!roofDeckById(this.map, this.standingDeck()?.id)?.canopy; // canopy-steady: a jump from a canopy deck (onCanopyFloor)
         if (deckFrom != null) { this.skyAir = deckFrom; this.skyAirScale = 1; this.deckHop = true; this.setRoofDeck(null); } // held over the roof (and over its edge) until it lands
-        { const u = TREE_KEEL.on && this.area === "overworld" && this.map?.canopy ? tileUnder(this.map, width0, p.x, p.y) : null; this.keelLine = u?.canopy && !u.blocked ? { x: u.x, y: u.y } : null; } // TREE_KEEL: a jump from a branch keeps to that branch's line
+        { const u = TREE_KEEL.on && this.area === "overworld" && this.map?.canopy && deckFrom == null ? tileUnder(this.map, width0, p.x, p.y) : null; this.keelLine = u?.canopy && !u.blocked ? { x: u.x, y: u.y } : null; } // TREE_KEEL: a jump from a branch keeps to that branch's line
         this.cancelConsumeVisual('jump');
         this.cancelAttackPresentation(now);
         cancelCastVisual(p);
@@ -15019,11 +15105,11 @@ export class Game {
     if (!dodging && broilOn(this)) { x = 0; y = 0; } // Technomancer's Broil: the arms are in the ground and she stands still while it is held
     if (!dodging && this.cycloneHeel) { const k = this.cycloneHeel.mode === "held" ? CYCLONE_HOLD.moveScale : 0; x *= k; y *= k; } this.cycloneSteer(dt, now); // the Cyclone Heel: held, she walks while spinning (CYCLONE_HOLD.moveScale); a saved one-shot spin travels on its own path
     if (!dodging && this.atlas?.stone?.mode === "carry") { x *= ATLAS.carry.move; y *= ATLAS.carry.move; } // the Atlas Stone carried overhead: a little slower (ATLAS.carry.move)
-    if (TREE_FOOTING.straightHop && this.area === "overworld" && this.map?.canopy && !this.droneLift && this.skyAir != null && now < (this.jumpUntil || 0)) { // release 759: never under the drone's booster (it flies where the stick points) // great-tree footing: a sky hop flies straight over the gap
+    if (TREE_FOOTING.straightHop && this.area === "overworld" && this.map?.canopy && !this.droneLift && this.skyAir != null && now < (this.jumpUntil || 0) && !this.onCanopyFloor()) { // release 759: never under the drone's booster (it flies where the stick points) // great-tree footing: a sky hop flies straight over the gap
       const u = tileUnder(this.map, mapWidth(this.map, this.area), p.x, p.y);
       if (u && !u.canopy && (u.elev || 0) <= this.skyAir - TREE_FOOTING.gapBelow) { if (Math.abs(x) >= Math.abs(y)) y = 0; else x = 0; }
     }
-    if (TREE_KEEL.on && this.area === "overworld" && this.map?.canopy && !this.droneLift && !this.glide && (Math.abs(x) > .15 || Math.abs(y) > .15)) { const k = this.treeKeel(x, y, dodging, dt, now); if (k !== null) { if (Math.abs(x) >= Math.abs(y)) y = k; else x = k; } }
+    if (TREE_KEEL.on && this.area === "overworld" && this.map?.canopy && !this.droneLift && !this.glide && (Math.abs(x) > .15 || Math.abs(y) > .15) && !this.onCanopyFloor()) { const k = this.treeKeel(x, y, dodging, dt, now); if (k !== null) { if (Math.abs(x) >= Math.abs(y)) y = k; else x = k; } }
     // MOVE_FEEL.mantle: the pull-up is steered straight at the face; a jump that has just ended may begin one (tryMantle).
     if (this.mantle) { if (!(now < (this.jumpUntil || 0))) this.mantle = null; else if (!dodging) { x = this.mantle.dx * MOVE_FEEL.mantle.pull; y = this.mantle.dy * MOVE_FEEL.mantle.pull; } }
     else if (this._jumpAirWas && !(now < (this.jumpUntil || 0)) && !dodging && this.chainAllows("mantle", now)) this.tryMantle(x, y, now); // CHAIN dodge -> mantle: refused
@@ -15103,7 +15189,7 @@ export class Game {
     if (fallNow) { const hold = this.aerialHold(fallNow), z0 = fallNow.z; stepFall(fallNow, dt); fallNow.t = (Number(fallNow.t) || 0) + dt;
       if (hold != null && fallNow.z <= hold) { if (z0 > hold + 1e-6) aerialDrop = Math.max(0, fallNow.from - hold); fallNow.z = Math.min(z0, hold); fallNow.vz = 0; fallNow.t = 0; if (z0 > hold + 1e-6) { fallNow.from = hold; delete fallNow.rollT; } } } // AERIAL: held level (never lifted)
     const jumpAir = now < (this.jumpUntil || 0); // FALL_MODES (2026-12-22): a jump over a drop is in the air as a step off it is, at the jump's own height (a fall it holds, a sky hop's), so the ground below is judged where it comes down, not the frame the jump crosses the edge
-    const intoAir = !gliding && !sailing && this.fallApplies() && (fallNow ? fallZ0 : jumpAir ? Math.max(this.fall && Number.isFinite(this.fall.z) ? this.fall.z : -Infinity, this.skyAir ?? -Infinity, this.standingDeck()?.level ?? -Infinity, elevationAt(this.map, width, p.x, p.y)) : this.standingDeck() && !this.deckStepAt(nx, ny) ? this.standingDeck().level : elevationAt(this.map, width, p.x, p.y)) - elevationAt(this.map, width, nx, ny) > FALL.minDrop;
+    const intoAir = !gliding && !sailing && this.fallApplies() && (fallNow ? fallZ0 : jumpAir ? Math.max(this.fall && Number.isFinite(this.fall.z) ? this.fall.z : -Infinity, this.skyAir ?? -Infinity, this.standingDeck()?.level ?? -Infinity, elevationAt(this.map, width, p.x, p.y)) : this.standingDeck() && !this.deckStepAt(nx, ny) ? this.standingDeck().level : Math.max(elevationAt(this.map, width, p.x, p.y), this.skyAir != null && now - (this.jumpUntil || -1e9) <= dt * 1000 + 1e-6 ? this.skyAir : -Infinity)) - elevationAt(this.map, width, nx, ny) > FALL.minDrop; // canopy-steady: the frame a held jump ends (off a deck, a branch or a sky platform) it is still at its held height, so the water, lava or murk far below is the fall's to judge where it lands, not a wade from 29 levels up
     let terrainHazard=gliding||intoAir||this.mountLeap(now)||mireUnder(this)||this.onCanopyLayer(nx,ny)?null:/* CANOPY_LAYER: up on the canopy, over the next canopy cell, the ground's water, lava and hazards are far below *//* Mire Walk: under the ground nothing on the surface is stepped into */this.hazardWhereMoved(p,dx,dy,nx,ny,width,now);/* release 748: a mount's leap carries over the chasm; where it lands is checked */const raftNow=this.map?.movers?.length?platformUnder(this.map,nx,ny,ps):null,raftWasZ=raft?platformPos(raft,ps-dt).z:0;this.raftZ=raftNow?platformPos(raftNow,ps).z:0;if(terrainHazard&&raftNow)terrainHazard=null;/* release 613: on a raft over the drop */
     // Release 615: stepping off a raft below the level is a step into nothing; off one above it, a fall by its height.
     if(raft&&!raftNow&&raftWasZ< -.5){terrainHazard=terrainHazard||"abyss";this.message="Below the level there is nothing to step onto.";}
@@ -15119,12 +15205,12 @@ export class Game {
     if(fellIntoHazard){p.hp=0;this.message=this.map?.toolsMere&&thinWaterAt(this.map,nx,ny)?WATCHER_TOOLS.text.drown:terrainHazard==="lava"?"The caldera swallows the Wayfarer.":terrainHazard==="abyss"?"The Wayfarer falls into the sunless chasm.":DEEP_WATER.includes(terrainHazard)?"The deep water drags the Wayfarer under.":HOMEWORLD_LETHAL.includes(terrainHazard)?SLIP_PITS.text.death:terrainHazard==="canyon"?(tileUnder(this.map,width,nx,ny)?.chasm?(this.fellStars=true,"The Wayfarer steps off the edge and falls away into the stars."):"The ledge gives way beneath the Wayfarer."):"The water closes over the Wayfarer."}
     else if (sailing) this.sail(p, dx, dy, width, now);
     else {
-      p.isPlayer = true; p.jumping = now < (this.jumpUntil || 0); p.voidSuit = this.mechUp() && this.area !== "dungeon"; /* 511: never through dungeon walls */ if (p.jumping || this.glide || this.droneLift) this.crownHold = false; p.crownHold = this.crownHold === true; /* GREAT_CROWN: a jump is the way down */ // release 509: only the robot steps into a star-void
+      p.isPlayer = true; p.jumping = now < (this.jumpUntil || 0); p.voidSuit = this.mechUp() && this.area !== "dungeon"; /* 511: never through dungeon walls */ if (p.jumping || this.glide || this.droneLift) this.crownHold = false; p.crownHold = this.crownHold === true; p.crownDecks = this.crownHold === true && this.decksApply(); /* GREAT_CROWN: a jump is the way down */ // release 509: only the robot steps into a star-void
       const before = elevationAt(this.map, width, p.x, p.y), fromX = p.x, fromY = p.y;
       // Release 585 (the skyway climb): a jump from a sky platform keeps its height over the gap below until it ends, so the
       // next platform (one level up at most) can be reached; a jump that ends over the gap falls from that height.
       const skyFrom = tileUnder(this.map, width, p.x, p.y);
-      if (skyFrom?.kind === "canopyTrunk" || (skyFrom?.canopy && skyFrom.skyPlatform) || (this.roofDeck && roofDeckById(this.map, this.roofDeck.id)?.canopy)) this.lastCrownAt = now; // CANOPY_LAYER: the canopy layer is the tree's too (the glider's rules) // release 637: the glider opens only from the crown; 2026-11-13: or the great tree's canopy (treeLaunch)
+      if (skyFrom?.kind === "canopyTrunk" || (skyFrom?.canopy && skyFrom.skyPlatform) || (this.roofDeck && roofDeckById(this.map, this.roofDeck.id)?.tree)) this.lastCrownAt = now; // CANOPY_LAYER: the canopy layer is the tree's too (the glider's rules) // release 637: the glider opens only from the crown; 2026-11-13: or the great tree's canopy (treeLaunch)
       if (skyFrom?.kind === "canopyTrunk" && !this.save.glider) { this.save.glider = true; this.message = GLIDE.found; journalOnce(this.save, "glider:found", GLIDE.found, "The Great Trees"); } // release 635
       if (p.jumping && (skyFrom?.skyPlatform || (interiorTerrain(this.map) && skyFrom?.interiorPlatform))) { this.skyAir = Math.max(this.skyAir ?? -1, skyFrom.elev || 0); this.skyAirScale = tileLiftScale(skyFrom); } // skyAirScale: the launching platform's drawn scale, so the hop is drawn at its height over the gap (renderer.ts)
       p.airElev = p.jumping && this.skyAir != null ? this.skyAir : undefined;
@@ -15162,6 +15248,7 @@ export class Game {
           movedStep(trace[i], trace[i + 1], trace[i + 2], trace[i + 3]);
         }
       } else moveAxis(p, dx, dy, this.map, width, true, movedStep);
+      if (deckStart) { const rd = roofDeckById(this.map, deckStart.id); if (rd?.rail) { const ftx = Math.floor(fromX + .5), fty = Math.floor(fromY + .75); if (rd.axis === "y" ? Math.floor(p.x + .5) !== ftx : Math.floor(p.y + .75) !== fty) { if (rd.axis === "y") p.x = fromX; else p.y = fromY; } } } // LANDFORM_DECKS: a railed span or catwalk is left only along its axis (its rails hold the side)
       if (this.area === "dungeon" && this.map.canyon) this.drillAhead(x, y, dt, now); // Canyon craters: push into a clod to drill it
       const landed = elevationAt(this.map, width, p.x, p.y);
       if(interiorTerrain(this.map) && this.droneLift) {
@@ -15401,7 +15488,7 @@ export class Game {
     for(const e of this.enemies){if(e.dead||e.domainFamily!=='rootbound'||!activeEnemySet.has(e)||sweepFrozen(e)||e.hitStop>0)continue;const previous=e.rootLastHp??e.hp;if(e.hp<previous)e.rootHealLock=3;e.rootLastHp=e.hp;e.rootHealLock=Math.max(0,(e.rootHealLock||0)-dt);if(e.rootboundRegeneration&&e.rootHealLock<=0&&e.hp<e.maxHp)e.hp=Math.min(e.maxHp,e.hp+dt*(e.domainBoss?2.4:1.1));e.rootAttackCooldown=Math.max(0,(e.rootAttackCooldown||0)-dt);if(e.rootGroundAttack&&e.rootAttackCooldown<=0&&!e.farBelow&&Math.hypot(e.x-p.x,e.y-p.y)<7){addEliteHazard(this.eliteHazards,{id:`root-eruption-${e.id}-${now}`,owner:e.id,kind:'root-eruption',x:p.x,y:p.y,life:2.4,arming:1.05,radius:e.domainManifestation?1.8:1.35,damage:e.domainBoss?10:6,nextHit:0},3);e.rootAttackCooldown=e.domainManifestation?4.5:6.5}}
     // Blight mire (landscape version 2): its murk lowers maximum health until the Wayfarer rests. Release 165: every
     // poisoned ground (MIRE.rotKinds) in any area; at the rot cap, lingering MIRE.poisonDelay seconds poisons.
-    const underKind = (this.fall && this.fallArea() && this.fall.z > this.elevationHere(p.x, p.y) + FALL.minDrop) || this.onCanopyLayer() ? null : tileUnder(this.map, mapWidth(this.map, this.area), p.x, p.y)?.kind; // FALL: in the air, the ground's murk is not touched (CANOPY_LAYER: nor from up on the canopy)
+    const underKind = (this.fall && this.fallArea() && this.fall.z > this.elevationHere(p.x, p.y) + FALL.minDrop) || this.onCanopyLayer() || this.highOverGround() ? null : tileUnder(this.map, mapWidth(this.map, this.area), p.x, p.y)?.kind; // FALL: in the air, the ground's murk is not touched (CANOPY_LAYER: nor from up on the canopy)
     if (!mireUnder(this) && rotTick(this.save, underKind, dt) && now > (this.rotMessageAt || 0)) { this.rotMessageAt = now + 9000; this.message = underKind === "swampWater" || underKind === "mireWater" ? "The bog water rots you: maximum health falls until you rest." : "The blight rots you: maximum health falls until you rest."; }
     if (MIRE.rotKinds.includes(underKind) && ensureRot(this.save) >= rotCap(this.save)) {
       this.poisonSoak = (this.poisonSoak || 0) + dt;

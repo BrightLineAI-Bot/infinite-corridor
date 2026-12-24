@@ -44,7 +44,8 @@ test('the table: the robot falls under FALL on a great tree, and (FALL_MODES.rob
 });
 
 test('in the robot, a jump off the crown out over the ground is a fall with real airtime, not a death the frame the jump ends', () => {
-  const g = inRobot(), d = onCrown(g), top = g.map.canopy.top, d0 = deaths(g);
+  const g = inRobot(); g.map.canopyDecks = []; // canopy-steady: the robot now stands on the canopy layer (CANOPY_LAYER.robot) and lands on the deck west of the crown; this is the jump out over open ground, so the layer is taken off the loaded map
+  const d = onCrown(g), top = g.map.canopy.top, d0 = deaths(g);
   d.step(-1, 0, true); assert.ok(d.now() < g.jumpUntil, 'jumping');
   let airborne = 0, frames = 0, firstZ = NaN, lowZ = Infinity, sawDoom = false;
   for (let i = 0; i < HZ * 8 && deaths(g) === d0; i++) {

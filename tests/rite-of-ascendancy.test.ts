@@ -51,7 +51,7 @@ test('survive the rite: the strange tree burns to ashes; touch them and a great 
   const before = Number(s.skylands?.viscera) || 0; g.player.x = bloom.x; g.player.y = bloom.y; assert.ok(g.interact('gather', bloom.id).ok); assert.equal(s.skylands.viscera, before + ASCENDANCY.viscera);
   g.rx = x + 1; g.loadArea('overworld', false); g.rx = x; g.loadArea('overworld', false);
   assert.equal(g.map.tiles.filter((t) => t.canopy).map((t) => `${t.x},${t.y},${t.elev}`).join(), tree, 'the same tree');
-  assert.ok(!g.map.objects.some((q) => q.kind === 'visceraBloom' || q.kind === 'riteAshes'), 'the bloom is gathered for good; the ashes are gone');
+  assert.ok(!g.map.objects.some((q) => (q.kind === 'visceraBloom' && (q.state !== 'spent' || q.actions.length)) || q.kind === 'riteAshes'), 'the bloom is gathered for good (2026-12-24: its empty reliquary stays, spent, with nothing to gather); the ashes are gone');
   const m = migrateSave(JSON.parse(JSON.stringify({ ...s, ascendancy: { ...s.ascendancy, 'bad': {}, '3,4': { tries: 9, done: 'x' } } })));
   assert.deepEqual(m.ascendancy[`${x},${y}`], { tries: 1, done: true, risen: true, bloom: true, tree: 29 }); // tree: ASCENDANCY.treeVersion (2026-12-23: 22, the broad tree; 23, with its canopy layer) assert.deepEqual(m.ascendancy['3,4'], { tries: 3, done: false, risen: false, bloom: false }); assert.equal(m.ascendancy.bad, undefined);
   assert.deepEqual(freshSave().ascendancy, {});

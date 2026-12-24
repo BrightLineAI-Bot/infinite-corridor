@@ -29,7 +29,7 @@ const trees = () => { if (sample) return sample; sample = [];
   return sample; };
 
 test('the tables: landscape 45 grows tree version 29; a rite raises and wakes it', () => {
-  assert.equal(LANDSCAPE_VERSION, 45); assert.equal(TREES_V29.version, 29); assert.equal(TREES_V29.since, 45); assert.equal(TREES_V28.since, 44);
+  assert.equal(LANDSCAPE_VERSION, 46); assert.equal(TREES_V29.version, 29); assert.equal(TREES_V29.since, 45); assert.equal(TREES_V28.since, 44);
   assert.equal(ASCENDANCY.treeVersion, 29); assert.equal(ASCENDANCY.wake.version, 29);
   assert.equal(loadAt('CLIMB18', 82, 18).map.canopy.version, 29); assert.equal(loadAt('CLIMB18', 82, 18, 44).map.canopy.version, 28);
 });
