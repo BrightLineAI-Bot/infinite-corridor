@@ -42,17 +42,17 @@ function castleWall() { const C = findCastle(); assert.ok(C, 'a Great Castle'); 
 const place = (g, at) => { g.player.x = at.x; g.player.y = at.y; g.player.facing = 'right'; };
 
 for (const [what, find, re] of [['the Pentagon', pentagonWall, /fizzles out over the Pentagon's walls\. The Corridor's rules are different here\./], ['a Great Castle wing', castleWall, /fizzles out over the Great Castle\. The Corridor's rules are different here\./]]) {
-  test(`flying the drone into ${what} fizzles it, says why, and the fall from five levels is a hard landing (MOVE_FEEL's softer falls: 70%, fatal only from six)`, () => {
+  test(`flying the drone into ${what} fizzles it, says why, and the fall from five levels kills (round 2: fatal from five again)`, () => {
     const { g, at } = find(); droneOut(g); place(g, at); g.deathBeat = 1; // the played game's death beat: the frame's message is what the player reads
     let t = lift(g); const before = deaths(g); assert.equal(g.player.hp, full(g));
     t = fly(g, 40, () => ({ hold: true, x: 1, until: () => !!g.droneFizzleFx }), t);
     const fz = g.droneFizzleFx; assert.ok(fz, 'it fizzles at the wall'); assert.equal(fz.zone, what === 'the Pentagon' ? 'pentagon' : 'castle');
     assert.ok(g.fall, 'then a fall, with real airtime (fall physics, game.ts FALL)'); t = fly(g, 40, () => ({ hold: true, x: 1, until: () => !g.fall }), t); assert.equal(g.fall, null, 'and it lands');
     assert.ok(Math.abs(fz.levels - DRONE_LIFT.max) < .01, `the burst shows where the drone was, ${fz.levels.toFixed(2)} levels up`); assert.ok(fz.until - fz.at === DRONE_FIZZLE.burst * 1000);
-    assert.match(g.message, re); assert.match(g.message, /5 levels down/, 'and the fall that follows');
-    assert.equal(g.save.mech.active, false, 'the drone is stowed'); assert.equal(g.droneLift, null, 'the lift is over'); assert.equal(g.player.hp, full(g) - fallDamage(5, full(g)), 'a five-level fall: 70%');
+    assert.match(g.message, re); assert.match(g.message, /falls 5 levels/, 'and the fall that follows');
+    assert.equal(g.save.mech.active, false, 'the drone is stowed'); assert.equal(g.droneLift, null, 'the lift is over'); assert.equal(g.player.hp, 0, 'a five-level fall');
     assert.ok(g.player.x + .76 <= at.tx + 1e-6, 'never over the wall'); assert.ok(g.save.narrative.journal.some((j) => j.recordId === `drone-fizzle:${fz.zone}` && /rules are different here/.test(j.text)), 'the journal keeps it');
-    fly(g, 60, () => ({}), t); assert.equal(deaths(g) - before, 0, 'the Wayfarer lives (it killed when four levels did)');
+    fly(g, 60, () => ({}), t); assert.equal(deaths(g) - before, 1, 'the Wayfarer dies');
     // The burst is drawn (and the frame renders with it).
     const g2 = find().g; droneOut(g2); place(g2, find().at); lift(g2); fly(g2, 40, () => ({ hold: true, x: 1, until: () => !!g2.droneFizzleFx }), 3000);
     const calls = []; const ctx = new Proxy({}, { get: (o, k) => k === 'createRadialGradient' || k === 'createLinearGradient' || k === 'createPattern' ? () => ({ addColorStop() {} }) : k === 'measureText' ? () => ({ width: 10 }) : k === 'canvas' ? { width: 390, height: 844 } : typeof o[k] !== 'undefined' ? o[k] : (...a) => { calls.push(k); }, set: (o, k, v) => { o[k] = v; return true; } });
@@ -106,12 +106,12 @@ test('the castle keep\'s roof exit: the top is open air beside courts, the glide
     assert.equal(droneZoneOf(T(g, L.x, L.y)), null); assert.equal(T(g, L.x, L.y).elev, 5);
     for (const c of cells) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const i = (c.y + dy) * W + c.x + dx; if (set.has(i)) continue; assert.equal(droneZoneOf(g.map.tiles[i]), null, 'beside the top: court'); assert.ok(g.map.tiles[i].courtyard); } }
   // The glider (2026-11-13, Tim: great trees only; was 'a freefall, Jump opens it, and it carries you down alive'): off the keep's top
-  // the glider never opens. The five-level drop is an ordinary fall under FALL (70%, MOVE_FEEL's softer falls; it was lethal); Jump
+  // the glider never opens. The five-level drop is an ordinary fall under FALL, and lethal (round 2: fatal from five); Jump
   // mid-fall, past the coyote time, says nothing can catch you.
   { const g = visit(k.rx, k.ry), L = roofLanding(g.map, 'keep'); g.save.glider = true; g.player.x = L.x; g.player.y = L.y; const dx = L.x > 16 ? -1 : 1, before = deaths(g);
     let t = fly(g, 30, () => ({ x: dx, until: () => !!g.fall || !!g.glide }), 1000); assert.equal(g.glide, null, 'off the top: no freefall glide'); assert.ok(g.fall, 'an ordinary fall');
     t = fly(g, 3, () => ({}), t); /* past MOVE_FEEL.jump.coyoteMs */ t = fly(g, 1, () => ({ jump: true }), t); assert.equal(g.glide, null, 'Jump opens nothing'); assert.equal(g.message, FALL.nothing);
-    t = fly(g, 60, () => ({ until: () => !g.fall }), t); assert.equal(deaths(g) - before, 0, 'five levels down: not lethal now'); assert.equal(g.player.hp, full(g) - fallDamage(5, full(g)), 'a 70% landing'); }
+    t = fly(g, 60, () => ({ until: () => deaths(g) > before }), t); assert.equal(deaths(g) - before, 1, 'five levels down: lethal'); }
   // The drone: lift off the top, over the court beside it, feathered down.
   { const g = visit(k.rx, k.ry), L = roofLanding(g.map, 'keep'), cells = keepTop(g); droneOut(g); g.player.x = L.x; g.player.y = L.y;
     const minX = Math.min(...cells.map((c) => c.x)), inner = L.x > 16; // the court ring is two tiles wide on the land side

@@ -34,7 +34,7 @@ function lay(g: any, at: (x: number) => number, place = true, x0 = 4, x1 = 36) {
   const W = g.map.width; for (let y = ROW - 1; y <= ROW + 1; y++) for (let x = x0; x <= x1; x++) Object.assign(g.map.tiles[y * W + x], { blocked: false, elev: at(x), slope: false, rampDir: undefined, hole: undefined, kind: 'rubbleFloor' });
   if (place) { g.player.x = 8.1; g.player.y = ROW - .75; }
 }
-const ledge = (g: any, high = 6, place = true) => lay(g, (x) => x <= 9 ? high : 0, place); // a raised floor six levels over the hall floor (lethal: MOVE_FEEL's softer falls kill from six, was four; this was five)
+const ledge = (g: any, high = 5, place = true) => lay(g, (x) => x <= 9 ? high : 0, place); // a raised floor five levels over the hall floor (lethal: round 2, falls kill from five)
 const pit = (g: any) => lay(g, (x) => x >= 9 && x <= 12 ? 0 : 3); // a pit three levels deep in a level-3 floor
 function drive(g: any, hz = 60, t0 = 5000) { let t = t0; const dt = 1 / hz; return { step(x = 0, y = 0, jump = false) { t += 1000 / hz; g.lastUpdateNow = t; g.update(dt, inp(x, y, jump), t); g.enemies = []; return t; }, now: () => t }; }
 const deaths = (g: any) => g.save.worldFlags.deaths || 0;
@@ -51,7 +51,7 @@ test('every floor with height carries the fall model; flat floors and underwater
 test('indoors, a lethal ledge is a fall over real time: the body drops, the red cue shows, and death comes only on landing', () => {
   const g = inside(); ledge(g); const d = drive(g); let air = 0, doomed = 0, posed = 0, aliveInAir = true, d0 = deaths(g);
   for (let i = 0; i < 400 && !dead(g, d0); i++) { d.step(i < 60 ? 1 : 0); if (g.fall) { air++; if (g.fallDoomed()) doomed++; if (g.fallPoseDue()) posed++; if (g.player.hp <= 0) aliveInAir = false; } }
-  assert.ok(dead(g, d0), 'six levels kill'); assert.ok(aliveInAir, 'alive all through the air');
+  assert.ok(dead(g, d0), 'five levels kill'); assert.ok(aliveInAir, 'alive all through the air');
   assert.ok(air >= 40, `real airtime (${air} frames at 60 a second)`); assert.ok(doomed >= air - 2, 'the doom cue for the whole fall'); assert.ok(posed > 10, 'the falling pose');
   // a two-level step down is a fall too, and costs the old 15% on landing (non-lethal falls are unchanged)
   const k = inside(); ledge(k, 2); const dk = drive(k); let doom2 = false; for (let i = 0; i < 200 && !(i > 60 && !k.fall); i++) { dk.step(i < 60 ? 1 : 0); doom2 ||= k.fallDoomed(); }
@@ -61,10 +61,10 @@ test('indoors, a lethal ledge is a fall over real time: the body drops, the red 
 test('indoors, Aerial Step walks on air at its cast height over a lethal drop and over a pit, as in the open world', () => {
   const g = inside(); ledge(g); const d = drive(g); assert.equal(cast(g, d.now()), true);
   for (let i = 0; i < 90; i++) d.step(1);
-  assert.ok(g.player.x > 11, `out over the drop (${g.player.x.toFixed(2)})`); assert.ok(g.fall && g.fall.z === 6 && g.fall.vz === 0, 'held at the cast height');
-  assert.equal(g.aerialHeld(), true); assert.equal(g.playerLevel(), 6); assert.equal(g.fallDoomed(), false, 'held: no doom'); assert.equal(g.player.hp, g.player.maxHp);
+  assert.ok(g.player.x > 11, `out over the drop (${g.player.x.toFixed(2)})`); assert.ok(g.fall && g.fall.z === 5 && g.fall.vz === 0, 'held at the cast height');
+  assert.equal(g.aerialHeld(), true); assert.equal(g.playerLevel(), 5); assert.equal(g.fallDoomed(), false, 'held: no doom'); assert.equal(g.player.hp, g.player.maxHp);
   // it ends over the hall floor: the fall goes on from the held height, under FALL, lethal
-  const d0 = deaths(g); for (let i = 0; i < 600 && !dead(g, d0); i++) d.step(0); assert.ok(dead(g, d0), 'six levels from the held height');
+  const d0 = deaths(g); for (let i = 0; i < 600 && !dead(g, d0); i++) d.step(0); assert.ok(dead(g, d0), 'five levels from the held height');
   // the pit: walked across on the held level, out onto the far floor, nothing lost
   const k = inside(); pit(k); const dk = drive(k); assert.equal(cast(k, dk.now()), true);
   for (let i = 0; i < 130; i++) dk.step(1); assert.ok(k.player.x > 13, `across (${k.player.x.toFixed(2)})`);
@@ -102,8 +102,8 @@ test('pause and reload mid-fall indoors resume exactly, and the landing kills on
   // pause: nothing moves
   g.setPaused(true, d.now()); for (let i = 0; i < 30; i++) d.step(1); assert.equal(g.fall.z, z); assert.equal(g.player.x, x); g.setPaused(false, d.now());
   // reload: in the air at the same height, speed and clock, then on frame for frame as the original
-  const r: any = new Game(migrateSave(snap), d.now()); r.enemies = []; ledge(r, 6, false); // the test's hand-laid ledge (the floor itself regenerates as generated)
-  assert.equal(r.area, 'dungeon'); assert.ok(r.fall, 'still in the air'); assert.equal(r.fall.z, z); assert.equal(r.fall.vz, vz); assert.equal(r.fall.t, t); assert.equal(r.fall.from, 6); assert.equal(r.player.x, x);
+  const r: any = new Game(migrateSave(snap), d.now()); r.enemies = []; ledge(r, 5, false); // the test's hand-laid ledge (the floor itself regenerates as generated)
+  assert.equal(r.area, 'dungeon'); assert.ok(r.fall, 'still in the air'); assert.equal(r.fall.z, z); assert.equal(r.fall.vz, vz); assert.equal(r.fall.t, t); assert.equal(r.fall.from, 5); assert.equal(r.player.x, x);
   const dg = drive(g, 60, d.now()), dr = drive(r, 60, d.now()), g0 = deaths(g), r0 = deaths(r); let same = true;
   for (let i = 0; i < 120 && (g.fall || r.fall); i++) { dg.step(0); dr.step(0); if (!!g.fall !== !!r.fall || g.fall && Math.abs(g.fall.z - r.fall.z) > 1e-9) same = false; }
   for (let i = 0; i < 30; i++) { dg.step(0); dr.step(0); }

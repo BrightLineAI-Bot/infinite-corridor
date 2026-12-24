@@ -42,12 +42,12 @@ test('jump by jump to the top: each jump from a platform carries over the gap; t
   const r = g.interact('ascend:0', door.id); assert.ok(r.ok, g.message); assert.equal(g.area, 'dungeon'); assert.ok(g.map.skyland);
 });
 
-test('miss the next platform and you fall: a hard landing, fatal from six levels (MOVE_FEEL\'s softer falls; was four); creatures cannot climb', () => {
+test('miss the next platform and you fall: a hard landing, fatal from five levels (round 2; round 1 had six, before it four); creatures cannot climb', () => {
   const { s, g } = skywaySection(), pads = g.map.skyway.pads, p = g.player; let t = 1000; s.maxHp = 100; p.hp = 100;
   const top = pads.find((q) => q.elev === 4) || pads.at(-1); Object.assign(p, { x: top.x + .2, y: top.y + .3 });
   const out = [[1, 0], [-1, 0], [0, 1], [0, -1]].find(([dx, dy]) => { const t2 = g.map.tiles[(top.y + .3 + dy * 2.2 | 0) * 32 + (top.x + .2 + dx * 2.2 | 0)]; return t2 && !t2.skyPlatform && !t2.blocked; });
   const deaths = s.lastDeath; for (let i = 0; i < 40 && !g.message.startsWith('Felled'); i++) { t += 50; g.update(.05, inp(out[0], out[1], false), t); }
-  if (top.elev >= 6) { assert.match(g.message, /^Felled/, 'six levels or more: fatal'); assert.notEqual(s.lastDeath, deaths); } else { assert.ok(p.hp < 100 && p.hp > 0, 'a hard landing'); assert.equal(s.lastDeath, deaths, 'alive'); }
+  if (top.elev >= 5) { assert.match(g.message, /^Felled/, 'five levels or more: fatal (round 2)'); assert.notEqual(s.lastDeath, deaths); } else { assert.ok(p.hp < 100 && p.hp > 0, 'a hard landing'); assert.equal(s.lastDeath, deaths, 'alive'); }
   const map = { landscape: {}, tiles: Array.from({ length: 1024 }, (_, i) => ({ x: i % 32, y: Math.floor(i / 32), kind: 'ash', elev: i % 32 >= 4 ? 1 : 0 })) };
   assert.equal(canStep({ isPlayer: false }, map, 32, 3.2, 3, 4.2, 3), false, 'a creature cannot step up onto a platform');
   assert.equal(canStep({ isPlayer: true, jumping: true, airElev: 2 }, { ...map, tiles: map.tiles.map((q) => ({ ...q, elev: q.x >= 4 ? 3 : 0 })) }, 32, 3.2, 3, 4.2, 3), true, 'in the air at level 2, a level 3 platform is in reach');

@@ -1,7 +1,7 @@
 // The traversal-feel pass, round 1 (Tim, 2026-12-24: "how to make a game where traversal is an integral part of it"; both views).
 // game.ts MOVE_FEEL: coyote time and a jump buffer in the simulation (both views; Close View's own no longer doubles them), a jump
 // cut short when Jump is let go, a mantle onto one-level ledges (never two), a dodge's carry eased in the air, softer falls
-// (landscape.ts FALL_DAMAGE: 10/25/45/70%, fatal from 6) with a wider landing roll and its cue, and Dodge held to swap the preset.
+// (landscape.ts FALL_DAMAGE: 10/25/45%, fatal from 5 since round 2; round 1 had 70% at five and fatal from 6) with a wider landing roll and its cue, and Dodge held to swap the preset.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -35,10 +35,10 @@ test('MOVE_FEEL is one frozen table; Close View keeps no jump buffer or coyote t
   assert.equal((CLOSE_VIEW_FEEL as any).jump, undefined, 'Close View defers to the simulation');
   const src = readFileSync(new URL('../src/close-view.ts', import.meta.url), 'utf8');
   assert.doesNotMatch(src, /closeViewCoyoteMs|bufAt = clock/, 'no presentation-side buffer or coyote');
-  // the table: 1 free, 10 / 25 / 45 / 70 %, fatal from 6, rising each level; between levels it interpolates
-  assert.deepEqual([1, 2, 3, 4, 5].map((n) => fallDamage(n, 100)), [0, 10, 25, 45, 70]); assert.equal(FALL_LETHAL, 6);
-  assert.equal(fallDamage(6, 100), Infinity); assert.equal(fallDamage(9, 100), Infinity); assert.equal(fallDamage(4.5, 100), 58);
-  let prev = -1; for (let n = 2; n <= 5; n++) { const d = (FALL_DAMAGE as any)[n] - (FALL_DAMAGE as any)[n - 1]; assert.ok(d > prev, 'each level costs more than the last'); prev = d; }
+  // the table (round 2, Tim 2026-12-24: falls kill after a certain point): 1 free, 10 / 25 / 45 %, fatal from 5, rising each level
+  assert.deepEqual([1, 2, 3, 4].map((n) => fallDamage(n, 100)), [0, 10, 25, 45]); assert.equal(FALL_LETHAL, 5);
+  assert.equal(fallDamage(5, 100), Infinity); assert.equal(fallDamage(9, 100), Infinity); assert.equal(fallDamage(3.5, 100), 35); assert.equal(fallDamage(4.5, 100), 45);
+  let prev = -1; for (let n = 2; n < FALL_LETHAL; n++) { const d = (FALL_DAMAGE as any)[n] - (FALL_DAMAGE as any)[n - 1]; assert.ok(d > prev, 'each level costs more than the last'); prev = d; }
   // no stamina for any of it: the dodge's cost and i-frames are untouched (the clocks lists carry the new timers)
   assert.ok(GAME_CLOCKS.includes('jumpBufferAt') && !PLAYER_CLOCKS.includes('jumpBufferAt'));
 });
@@ -149,11 +149,11 @@ function fallRun(levels: number, rollAt = NaN) {
     cueMax = Math.max(cueMax, g.rollCue()); d.step(i < 40 ? 1 : 0, 0, press); if (!g.fall && i > 45) break; }
   return { dead: dead(g), lost: Math.round((g.player.maxHp - g.player.hp) / g.save.maxHp * 100), cueMax, cueAtStart };
 }
-test('softer falls: four and five levels hurt (45%, 70%), six kill; the roll counts a level less in a wider window, with a cue at the feet', () => {
-  assert.equal(fallRun(2).lost, 10); assert.equal(fallRun(3).lost, 25); assert.equal(fallRun(4).lost, 45); assert.equal(fallRun(5).lost, 70);
-  assert.ok(fallRun(6).dead, 'six levels kill'); assert.ok(!fallRun(5).dead);
+test('falls: four levels hurt (45%), five kill (round 2); the roll counts a level less in a wider window, with a cue at the feet', () => {
+  assert.equal(fallRun(2).lost, 10); assert.equal(fallRun(3).lost, 25); assert.equal(fallRun(4).lost, 45);
+  assert.ok(fallRun(5).dead, 'five levels kill (round 2)'); assert.ok(fallRun(6).dead, 'six levels kill'); assert.ok(!fallRun(4).dead);
   // the roll: a dodge .3 s before the landing (outside the old .22 s window) counts the fall a level less
-  assert.equal(fallRun(4, .3).lost, 25, 'rolled: 4 levels as 3'); assert.equal(fallRun(6, .3).lost, 70, 'rolled: 6 levels as 5, survived'); assert.equal(fallRun(4, .45).lost, 45, 'too early: no roll');
+  assert.equal(fallRun(4, .3).lost, 25, 'rolled: 4 levels as 3'); assert.equal(fallRun(5, .3).lost, 45, 'rolled: 5 levels as 4, survived'); assert.ok(fallRun(6, .3).dead, 'rolled: 6 as 5, still fatal'); assert.equal(fallRun(4, .45).lost, 45, 'too early: no roll');
   // the cue: none at the fall's start, shown near the landing when a roll helps; never for a free drop
   const c = fallRun(4); assert.equal(c.cueAtStart, 0); assert.ok(c.cueMax > 0 && c.cueMax <= MOVE_FEEL.roll.cueAlpha + 1e-9, `cue ${c.cueMax}`);
   assert.equal(fallRun(1).cueMax, 0, 'one level: nothing to roll'); assert.equal(fallRun(4, .3).cueMax > 0, true);

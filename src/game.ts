@@ -3716,13 +3716,13 @@ export const TREE_KEEL = { on: true, lean: .6, pull: 5, max: .8 };
 // fall takes them. `gravity` is the drone booster's own (DRONE_LIFT.gravity) and `terminal` the closed glider's freefall
 // (GLIDE.drop), so every fall in the game shares one model. A level is 1.2 tiles in Close View: 14 levels/s² is 16.8 tiles/s², and
 // a one-level drop takes 0.38 s, two 0.53 s, four 0.76 s. Damage is by distance, from where the fall began (`from`) to where it
-// lands, by the table (landscape.ts fallDamage: 1 level free, 2 = 10%, 3 = 25%, 4 = 45%, 5 = 70%, 6+ fatal; MOVE_FEEL's softer falls).
+// lands, by the table (landscape.ts fallDamage: 1 level free, 2 = 10%, 3 = 25%, 4 = 45%, 5+ fatal; round 2: fatal from five, was six).
 // `stepDown`: a drop of at most this onto or off a slope is a walk down the ramp, not a fall. `jumpExit`: a jump that ends over lower
 // ground hands its descent on to the fall at this speed (the drawn arc's own landing speed), so the arc and the fall join without a
 // float. `plunge`: a jump attack (brawler-spells.ts PLUNGE) that ends over a drop is driven down at this speed and slams where the fall
 // lands (its damage still counted from the jump's height). `pose`: a fall from this many levels or more shows the falling pose in Close View.
 export const FALL = { gravity: 14, terminal: 9, minDrop: .5, stepDown: 1, jumpExit: 4, plunge: 9, pose: 1.5, catchDrone: "The drone catches you mid-fall and its booster roars.", nothing: "Nothing to catch you.",
-  roll: MOVE_FEEL.roll.window, rollLevels: 1, rollPose: 260, rolled: "Rolled!" }; // the landing roll (Tim, 2026-11-13): a dodge begun no more than `roll` s of the fall's own time before it lands counts the fall `rollLevels` less (MOVE_FEEL.roll: .22 -> .32 s; 2 levels free, 3 = 10%, 4 = 25%, 5 = 45%, 6 = 70%, 7+ still fatal); the first dodge of a fall is its one try; not a plunge's. `rollPose` ms of the dodge roll drawn on landing // nothing (Tim, 2026-11-13): Jump mid-fall with no drone to catch you; the glider is for great trees only
+  roll: MOVE_FEEL.roll.window, rollLevels: 1, rollPose: 260, rolled: "Rolled!" }; // the landing roll (Tim, 2026-11-13): a dodge begun no more than `roll` s of the fall's own time before it lands counts the fall `rollLevels` less (MOVE_FEEL.roll: .22 -> .32 s; 2 levels free, 3 = 10%, 4 = 25%, 5 = 45%, 6+ still fatal); the first dodge of a fall is its one try; not a plunge's. `rollPose` ms of the dodge roll drawn on landing // nothing (Tim, 2026-11-13): Jump mid-fall with no drone to catch you; the glider is for great trees only
 // FALL_RESCUE (Tim, 2026-11-18: "lethal falls play out over real time... death happens only on landing if nothing saved them").
 // Every fall is the FALL model above, in the open world and on every floor with height (fallFloor), so a lethal one is airtime the
 // Wayfarer can act in: Aerial Step catches it where it is (AERIAL), Rift Step steps out of it onto the ground it reaches and stands
@@ -5668,6 +5668,9 @@ export class Game {
     const left = fallAirtime(f.z - ground, f.vz); if (!(left <= FALL.roll)) return 0;
     return MOVE_FEEL.roll.cueAlpha * Math.max(.35, 1 - left / FALL.roll);
   }
+  // Round 2 (Tim, 2026-12-24: falls kill from five): while the cue shows, true when the landing without the roll would kill (the roll
+  // is then what saves her). The standard view draws the ring red then (renderer.ts). Read only.
+  rollCueDeadly() { const f = this.fall; if (!f || !(this.rollCue() > 0)) return false; return fallDamage((Number(f.from) || 0) - this.elevationHere(this.player.x, this.player.y), 100) === Infinity; }
   // MOVE_FEEL's runtime state (never saved but the mantle's way, playerRuntime.jumpAir.mantle): cleared by a death and a new area.
   clearMoveFeel() { this.coyoteFall = null; this.jumpBufferAt = null; this.jumpRel = null; this.moveCarry = null; this._dodgeLive = false; this._jumpAirWas = false; this.mantle = null; this.lastJumpMantle = false; this.presetHold = null; this.feetDown = false; this.chainLast = null; }
   // CHAIN: the verb she is in now (or has just ended, within CHAIN.windowMs), "fall" for a plain fall, or null. Read only.
