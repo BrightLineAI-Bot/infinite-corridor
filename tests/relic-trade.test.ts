@@ -157,7 +157,7 @@ import { chooseTierFinds, layTierFinds, openTierFind, TIER_KEEP } from '../src/s
 import { ATLAS_FIND, atlasItem } from '../src/atlas-stone.ts';
 import { relicPickList, relicCatalogue } from '../src/relic-hunter-run.ts';
 import { chooseFocus, relicLeadDue, preferKey, RELIC_PREFER, findRecord } from '../src/relic-hunter.ts';
-import { RELIC_POWER, equippedPower, strongRelicItem } from '../src/relic-trade.ts';
+import { RELIC_POWER, equippedPower, equippedBasePower, strongRelicItem } from '../src/relic-trade.ts';
 
 const waitingTiers = (s: any, field: string) => s[field].finds.filter((q: any) => q.state === 'waiting').map((q: any) => q.t);
 test('one waiting copy a tiered relic: older copies still waiting are retired when a newer tier is chosen; opened ones kept', () => {
@@ -224,24 +224,31 @@ test('the power rule on Tim\'s measured gear: ordinary drop power, now and then 
   s.equipment.secondary = { id: 's1', name: 'Lumen Spindle', slot: 'secondary', property: 'focus', tier: 'epic', power: 45, basePower: 35, upgradeRank: 10, affixes: [] };
   s.presetGear = { 1: { primary: { id: 'm1', name: 'Moon Phase', slot: 'primary', property: 'lunar', tier: 'relic', power: 67, basePower: 37, upgradeRank: 41, affixes: [] } } };
   assert.equal(equippedPower(s, 'primary'), 52); assert.equal(equippedPower(s, 'secondary'), 45);
+  assert.equal(equippedBasePower(s, 'primary'), 37); assert.equal(equippedBasePower(s, 'secondary'), 35); // RELIC_POWER v3: strong rolls measure these
   // drops: the base at an ordinary weapon drop's power (level + 0..2), ranks on top; a strong one above what he wears in that slot
   const byCls: any = {};
   for (const cls of ['elite', 'boss', 'worldBeast']) { let n = 0, strong = 0, above = 0; const bases: number[] = [];
     for (let i = 0; i < 40000 && n < 2500; i++) { const d: any = rollRelicDrop(s, { cls, ring: 22, floor: 0, key: `pw:${cls}:${i}` }, RELIC_DROP_MAKERS); if (!d) continue; n++;
-      const worn = equippedPower(s, d.item.slot); if (d.strong) { strong++; assert.ok(d.item.power >= worn + RELIC_POWER.strong.margin[0] && d.item.power <= worn + RELIC_POWER.strong.margin[1] + 40, `${cls} strong: ${d.item.power} over ${worn}`); } else bases.push(d.item.basePower);
+      const worn = equippedPower(s, d.item.slot), wornBase = equippedBasePower(s, d.item.slot); if (d.strong) { strong++; assert.ok(d.item.basePower >= wornBase + RELIC_POWER.strong.margin[0] && d.item.basePower <= wornBase + RELIC_POWER.strong.margin[1], `${cls} strong: base ${d.item.basePower} over the worn base ${wornBase}`); } else bases.push(d.item.basePower);
       if (d.item.power > worn) above++; }
     for (const b of bases) assert.ok(b >= 35 && b <= 37, `an ordinary base at a weapon drop's power: ${b}`);
     byCls[cls] = strong / n; assert.ok(Math.abs(strong / n - RELIC_POWER.strong.chance[cls]) < .03, `${cls}: ${(strong / n).toFixed(3)} strong`); }
   assert.ok(byCls.elite < byCls.boss && byCls.boss < byCls.worldBeast);
   // a tier find: its own power, now and then strong (seeded by the find)
-  let finds = 0, strongFinds = 0; for (let t = 0; t < 40; t++) { s.atlasStone.finds = [{ t, i: 0, rx: 3, ry: 3, state: 'waiting', x: 5, y: 5 }]; const got: any = openTierFind(s, 'atlasStone', ATLAS_FIND, { kind: ATLAS_FIND.kind, tier: t }, atlasItem, () => true, () => ''); finds++; if (got.item.power > 52) strongFinds++; else assert.equal(got.item.power, atlasItem(s, t).power); }
+  let finds = 0, strongFinds = 0; for (let t = 0; t < 40; t++) { s.atlasStone.finds = [{ t, i: 0, rx: 3, ry: 3, state: 'waiting', x: 5, y: 5 }]; const got: any = openTierFind(s, 'atlasStone', ATLAS_FIND, { kind: ATLAS_FIND.kind, tier: t }, atlasItem, () => true, () => ''); finds++; { const own = atlasItem(s, t).power; if (got.item.power > own) { strongFinds++; assert.ok(got.item.basePower > equippedBasePower(s, "primary")); } else assert.equal(got.item.power, own); } }
   assert.ok(strongFinds > 0 && strongFinds < finds / 2, `${strongFinds} of ${finds} tier finds strong`);
   // a trader: the find's power at the normal price, now and then a strong one at the premium
   let strongOffers = 0, offers = 0; for (let n = 1; n < 200; n += 4) { explore(s, n); for (const o of relicOffers(s, DUNGEON, vendorShop(s, DUNGEON), RELIC_TRADE_MAKERS)) { offers++; const base = relicPrice(s, DUNGEON)!;
-    if (o.strong) { strongOffers++; assert.ok(o.item.power > equippedPower(s, o.item.slot)); assert.equal(o.price.marks, Math.ceil(base.marks * RELIC_POWER.strong.premium)); } else { assert.deepEqual(o.price, base); assert.equal(o.item.power, RELIC_TRADE_MAKERS[o.id](s).power); } } }
+    if (o.strong) { strongOffers++; assert.ok(o.item.basePower > equippedBasePower(s, o.item.slot)); assert.equal(o.price.marks, Math.ceil(base.marks * RELIC_POWER.strong.premium)); } else { assert.deepEqual(o.price, base); assert.equal(o.item.power, RELIC_TRADE_MAKERS[o.id](s).power); } } }
   assert.ok(strongOffers > 0 && strongOffers < offers / 2, `${strongOffers} of ${offers} offers strong`);
   // nothing equipped: a strong roll is never below the piece's own power
   const bare = journey('BARE', TIM); bare.equipment = {}; const it = atlasItem(bare, 3); assert.deepEqual(strongRelicItem(bare, it, .5), it);
+  // strong copies never compound (Tim, 2026-12-24): upgrading the worn piece does not raise what the next strong roll is measured against
+  const up = structuredClone(s); const a = strongRelicItem(up, { ...it, slot: 'primary', power: 30, basePower: 30 }, .99);
+  up.equipment.primary = { ...a, power: a.basePower + 40, upgradeRank: 40 }; const b = strongRelicItem(up, { ...it, slot: 'primary', power: 30, basePower: 30 }, .99);
+  assert.equal(b.basePower, a.basePower + RELIC_POWER.strong.margin[1], 'one step of margin over the strong copy\'s own base, not over its upgraded power');
+  for (let i = 0; i < 5; i++) up.equipment.primary = { ...strongRelicItem(up, { ...it, slot: 'primary', power: 30, basePower: 30 }, .99), upgradeRank: 40 };
+  assert.ok(up.equipment.primary.basePower <= 37 + 6 * RELIC_POWER.strong.margin[1], 'five cycles climb by the margin alone, never by the upgrades');
 });
 
 test('the relic catalogue: found relics by name, with their line and any upgrade waiting; the undiscovered only counted', () => {

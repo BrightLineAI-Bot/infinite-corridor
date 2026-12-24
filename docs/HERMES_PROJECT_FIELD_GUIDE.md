@@ -6,6 +6,12 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Unreleased — strong relic copies measured against the equipped piece's base power
+
+**CODE:** relic-trade.ts `RELIC_POWER.version` 3; `equippedBasePower(save, slot)` (the equipped piece's `basePower`, else its power); `strongRelicItem` sets the copy's base to max(its own base, equipped base + margin 3–6) and keeps its own ranks on top. Drops, tier finds and trader offers all go through it. Test: tests/relic-trade.test.ts (the power rule on Tim's gear, and five strong cycles with a +40 upgrade each climbing by the margin alone).
+
+**BOUNDARY:** Pieces already owned are unchanged; no save-shape change. Release 1402's rule measured the equipped piece's upgraded power, so upgrading a strong copy raised every later one (five cycles from about 60 to over 180); now only the margin compounds. A strong copy can come in below his upgraded weapon's power until he upgrades it.
+
 ## Release 1405 — relic armour and the Golden Needle
 
 Tim (2026-12-24): a set of relic armour pieces, each a build choice with its own skin for both bodies (six visual passes each), found in the world with the spider and then in the regular rolls; the Golden Needle to wear any found look; the Ascetic's Headdress look always first.
