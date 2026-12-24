@@ -12,8 +12,8 @@
 //
 // Every child gets the region's scaling (w.regionScale, game.ts scaleToRegion: the one helper), is a summon (no reward: the game's
 // spawnMinion) and remembers its maker (e.crownSpawnOf). Every choice is hashed from stable ids; nothing is allocated per frame.
-import { hashSeed } from "./random.js?v=r1417-39be10ad532e";
-import { startThrall } from "./machine-thralls.js?v=r1417-39be10ad532e";
+import { hashSeed } from "./random.js?v=r1420-eb48fc1129be";
+import { startThrall } from "./machine-thralls.js?v=r1420-eb48fc1129be";
 
 const TAU = Math.PI * 2;
 export const CROWN_SPAWNER = {

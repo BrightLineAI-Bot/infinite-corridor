@@ -17,7 +17,7 @@
 //   (landscape.ts growRiteTree; its platforms climb out of the earth over `rise` s, rubble falling), the same each time you come
 //   back, with a Divine Viscera bloom on its crown (`viscera`, once) and its door to the sky (`skyway`): a skyway to another tree.
 // Save: additive at schema 14 (`save.ascendancy`: { ["rx,ry"]: { tries, done, risen, bloom, tree? } }).
-import { hashSeed } from "./random.js?v=r1417-39be10ad532e";
+import { hashSeed } from "./random.js?v=r1420-eb48fc1129be";
 
 export const ASCENDANCY = {
   version: 1,
@@ -68,6 +68,7 @@ export const ASCENDANCY = {
     rise: "Slaked with the blood of the fallen, the ground heaves: a great tree rises from the ashes. Climb it.",
     bloom: "A bloom of Divine Viscera hangs at the top of the tree.",
     gathered: (n) => `You gather ${n} Divine Viscera from the bloom.`,
+    spentName: "Empty Reliquary", spent: "An empty reliquary of old stone: its heart of Divine Viscera was gathered, and its veins have gone dark.", // 2026-12-24: what a gathered bloom leaves standing
   },
 };
 

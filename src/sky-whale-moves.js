@@ -18,8 +18,8 @@
 // whale's marks fall on it and its blasts strike it through w.hurtCreature; skyWhaleRivalView, takeRivalHit, whaleBusyWithRival), an
 // ally (e.whaleAllyOf: never struck by the whale), the bay's release (startHatch: w.whaleRelease is called at the release beat) and a
 // call answered (startCall).
-import { hashSeed } from "./random.js?v=r1417-39be10ad532e";
-import { SKY_WHALE, SKY_WHALE_ATTACKS, SKY_WHALE_POWER, SKY_WHALE_CAPS, SKY_WHALE_WEIGHTS, SKY_WHALE_MOVES, isSkyWhale } from "./sky-whale.js?v=r1417-39be10ad532e";
+import { hashSeed } from "./random.js?v=r1420-eb48fc1129be";
+import { SKY_WHALE, SKY_WHALE_ATTACKS, SKY_WHALE_POWER, SKY_WHALE_CAPS, SKY_WHALE_WEIGHTS, SKY_WHALE_MOVES, isSkyWhale } from "./sky-whale.js?v=r1420-eb48fc1129be";
 
 const TAU = Math.PI * 2;
 const S = SKY_WHALE, A_ = (id) => SKY_WHALE_ATTACKS[id];
@@ -114,7 +114,7 @@ export function gunPoint(e, side, out) { const h = whaleHeading(e), G = S.gunMou
 const BAY = { x: 0, y: 0, z: 0 }, GUN = { x: 0, y: 0, z: 0 };
 
 // ---------------------------------------------------------------- every frame
-// Its pools, its panels, its flight and its moves. True when its frame is spent (always, but for a retreat: then monster-pack.js?v=r1417-39be10ad532e's
+// Its pools, its panels, its flight and its moves. True when its frame is spent (always, but for a retreat: then monster-pack.js?v=r1420-eb48fc1129be's
 // fleeStep carries it home, high and untouchable).
 export function whaleFrame(e, s, w) {
   const dt = Number(w.dt) || 0; if (!(dt > 0)) return true;

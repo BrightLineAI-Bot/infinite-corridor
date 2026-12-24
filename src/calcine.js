@@ -20,17 +20,17 @@
 //
 // Pure data, placement and the Saggars' layout (imports only random.ts and machine-homeworld.ts); the game's hooks live in
 // calcine-run.ts, the drawings in calcine-render.ts. Balance and text live in the table below.
-import { hashSeed } from "./random.js?v=r1417-39be10ad532e";
-import { MACHINE_HOMEWORLD, homeworldCentre, homeworldDistance, homeworldZone, wallSides } from "./machine-homeworld.js?v=r1417-39be10ad532e";
-import { SLIP_PITS, SLIP_STEPS, SLIP_SLUICE_IDS, SLIP_PITS_LAYOUT } from "./calcine-slip.js?v=r1417-39be10ad532e";
-import { PATTERN_STORE, STORE_STEPS, PATTERN_STORE_LAYOUT } from "./calcine-store.js?v=r1417-39be10ad532e";
-import { SIGNAL_PYLONS, PYLON_STEPS, PYLON_LENS_IDS, SIGNAL_PYLONS_LAYOUT, pylonPlan } from "./calcine-pylons.js?v=r1417-39be10ad532e";
-import { THE_SECONDS, SECONDS_STEPS, SECONDS_ITEM_IDS, SECONDS_LAYOUT } from "./calcine-seconds.js?v=r1417-39be10ad532e";
-import { TOLLHOUSE, TOLL_STEPS, TOLLHOUSE_LAYOUT } from "./calcine-tollhouse.js?v=r1417-39be10ad532e";
-import { SINTER, chooseSinterEntry, sinterDistrict, walkableDistrict, sinterPin, kilnDoor, bridgeSection, kilnWalkable } from "./sinter.js?v=r1417-39be10ad532e";
-import { SINTER_HEART } from "./sinter-heart.js?v=r1417-39be10ad532e";
-import { ensureMitre, mitreTarget, mitreLeadLine } from "./mitre.js?v=r1417-39be10ad532e"; // the White Mitre (phase 4a)
-import { isMitreSection } from "./sinter.js?v=r1417-39be10ad532e";
+import { hashSeed } from "./random.js?v=r1420-eb48fc1129be";
+import { MACHINE_HOMEWORLD, homeworldCentre, homeworldDistance, homeworldZone, wallSides } from "./machine-homeworld.js?v=r1420-eb48fc1129be";
+import { SLIP_PITS, SLIP_STEPS, SLIP_SLUICE_IDS, SLIP_PITS_LAYOUT } from "./calcine-slip.js?v=r1420-eb48fc1129be";
+import { PATTERN_STORE, STORE_STEPS, PATTERN_STORE_LAYOUT } from "./calcine-store.js?v=r1420-eb48fc1129be";
+import { SIGNAL_PYLONS, PYLON_STEPS, PYLON_LENS_IDS, SIGNAL_PYLONS_LAYOUT, pylonPlan } from "./calcine-pylons.js?v=r1420-eb48fc1129be";
+import { THE_SECONDS, SECONDS_STEPS, SECONDS_ITEM_IDS, SECONDS_LAYOUT } from "./calcine-seconds.js?v=r1420-eb48fc1129be";
+import { TOLLHOUSE, TOLL_STEPS, TOLLHOUSE_LAYOUT } from "./calcine-tollhouse.js?v=r1420-eb48fc1129be";
+import { SINTER, chooseSinterEntry, sinterDistrict, walkableDistrict, sinterPin, kilnDoor, bridgeSection, kilnWalkable } from "./sinter.js?v=r1420-eb48fc1129be";
+import { SINTER_HEART } from "./sinter-heart.js?v=r1420-eb48fc1129be";
+import { ensureMitre, mitreTarget, mitreLeadLine } from "./mitre.js?v=r1420-eb48fc1129be"; // the White Mitre (phase 4a)
+import { isMitreSection } from "./sinter.js?v=r1420-eb48fc1129be";
 
 export const CALCINE = {
   v: 1, // save.calcine's own version
@@ -540,7 +540,7 @@ function outerLead(save, q, here) {
     : p.linesman === "up" ? "The Linesman holds the tall pylon's crown. Bring it down, then turn the last lens. Mind the edge."
     : `Climb the pylons a rung at a time and turn each lens on its crown: ${n} of 3 turned. The tall one is kept.`);
 }
-// Every Lead the chain has now (main.js?v=r1417-39be10ad532e's Journal): the Tithe Road while it is open; then one for each open outer quest, or the way back
+// Every Lead the chain has now (main.js?v=r1420-eb48fc1129be's Journal): the Tithe Road while it is open; then one for each open outer quest, or the way back
 // in to the Saggars when none is open.
 export function calcineLeads(save, here = null) {
   const c = save?.calcine; if (!c?.begun) return []; const t = c.quests?.tithe, N = CALCINE.names;

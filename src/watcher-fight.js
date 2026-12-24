@@ -46,14 +46,14 @@
 // Save (additive, schema 14; ensureWatcher): watcher.seen, .felled (the eyes ended, either way), .at, .offer, .offers (offers waiting
 // behind .offer, 2026-12-16), .boons, .woke, .ending
 // ("lid" | "gate", the last), .ascended (true once through the gate), .gates (how many of the endings were the gate). Pure rules: no DOM.
-import { hashSeed } from "./random.js?v=r1417-39be10ad532e";
-import { inlaySigil } from "./watcher.js?v=r1417-39be10ad532e";
-import { MIRROR_FORM } from "./listener-mirror.js?v=r1417-39be10ad532e";
-import { watcherFellings } from "./stages.js?v=r1417-39be10ad532e";
-import { ensureWatcher, watcherBeat, WATCHER_ARC, watcherReopenedCount, watcherEyeTarget, watcherBoonOffer } from "./watcher-arc.js?v=r1417-39be10ad532e";
-import { reopenScale } from "./watcher-reopen.js?v=r1417-39be10ad532e";
-import { toolsPassed } from "./watcher-tools.js?v=r1417-39be10ad532e";
-import { watcherGateAsked } from "./watcher-hidden.js?v=r1417-39be10ad532e";
+import { hashSeed } from "./random.js?v=r1420-eb48fc1129be";
+import { inlaySigil } from "./watcher.js?v=r1420-eb48fc1129be";
+import { MIRROR_FORM } from "./listener-mirror.js?v=r1420-eb48fc1129be";
+import { watcherFellings } from "./stages.js?v=r1420-eb48fc1129be";
+import { ensureWatcher, watcherBeat, WATCHER_ARC, watcherReopenedCount, watcherEyeTarget, watcherBoonOffer } from "./watcher-arc.js?v=r1420-eb48fc1129be";
+import { reopenScale } from "./watcher-reopen.js?v=r1420-eb48fc1129be";
+import { toolsPassed } from "./watcher-tools.js?v=r1420-eb48fc1129be";
+import { watcherGateAsked } from "./watcher-hidden.js?v=r1420-eb48fc1129be";
 
 const f = Object.freeze;
 export const WATCHER_FIGHT = f({

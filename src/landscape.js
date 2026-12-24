@@ -11,17 +11,18 @@
 //
 // Sections already explored keep their original terrain (Game.loadArea pins the version in the atlas); the starting
 // ring, settlements, exit corridors, the central plaza, structures, rivers/canyons, objects and spawns are protected.
-import { LANDFORM_DECKS, landDeck, landDeckRuns, landDeckFits, assignLandTiers, keepReachedDecks, landDeckReach, layLandDeckLife } from "./landform-decks.js?v=r1417-39be10ad532e"; // landscape 46: land decks (KARST_V46, RANGES_V46)
-import { farCivAt } from "./far-realms.js?v=r1417-39be10ad532e";
-import { MACHINE_HOMEWORLD, HOMEWORLD_WALKABLE, HOMEWORLD_BLOCKED, HOMEWORLD_LETHAL, HOMEWORLD_REGION_ATLAS, FORM_KIND, homeworldDistance, homeworldZone, homeworldRecord, wallSides, homeworldHamletKept } from "./machine-homeworld.js?v=r1417-39be10ad532e";
-import { hashSeed, byHash } from "./random.js?v=r1417-39be10ad532e";
-import { placeDock } from "./boats.js?v=r1417-39be10ad532e";
-import { activeFrame, frameFor, toFrame } from "./journey-start.js?v=r1417-39be10ad532e";
-import { growTrees, TREES_V14, TREES_V18, TREES_V22, TREES_V23, TREES_V24, TREES_V25, TREES_V26, TREES_V27, TREES_V28, TREES_V29 } from "./trees.js?v=r1417-39be10ad532e";
-import { growMushrooms, MUSHROOM_KINDS } from "./great-mushrooms.js?v=r1417-39be10ad532e";
-import { DOMAIN_WALKABLE, DOMAIN_BLOCKED } from "./domain-looks.js?v=r1417-39be10ad532e";
-import { trapHit, TRAP_REGION } from "./dungeon-traps.js?v=r1417-39be10ad532e";
-import { castleQuarterMay } from "./castles.js?v=r1417-39be10ad532e";
+import { LANDFORM_DECKS, landDeck, landDeckRuns, landDeckFits, assignLandTiers, keepReachedDecks, landDeckReach, layLandDeckLife } from "./landform-decks.js?v=r1420-eb48fc1129be"; // landscape 46: land decks (KARST_V46, RANGES_V46)
+import { farCivAt } from "./far-realms.js?v=r1420-eb48fc1129be";
+import { MACHINE_HOMEWORLD, HOMEWORLD_WALKABLE, HOMEWORLD_BLOCKED, HOMEWORLD_LETHAL, HOMEWORLD_REGION_ATLAS, FORM_KIND, homeworldDistance, homeworldZone, homeworldRecord, wallSides, homeworldHamletKept } from "./machine-homeworld.js?v=r1420-eb48fc1129be";
+import { hashSeed, byHash } from "./random.js?v=r1420-eb48fc1129be";
+import { roofDecksOfTile } from "./roof-decks.js?v=r1420-eb48fc1129be";
+import { placeDock } from "./boats.js?v=r1420-eb48fc1129be";
+import { activeFrame, frameFor, toFrame } from "./journey-start.js?v=r1420-eb48fc1129be";
+import { growTrees, TREES_V14, TREES_V18, TREES_V22, TREES_V23, TREES_V24, TREES_V25, TREES_V26, TREES_V27, TREES_V28, TREES_V29 } from "./trees.js?v=r1420-eb48fc1129be";
+import { growMushrooms, MUSHROOM_KINDS } from "./great-mushrooms.js?v=r1420-eb48fc1129be";
+import { DOMAIN_WALKABLE, DOMAIN_BLOCKED } from "./domain-looks.js?v=r1420-eb48fc1129be";
+import { trapHit, TRAP_REGION } from "./dungeon-traps.js?v=r1420-eb48fc1129be";
+import { castleQuarterMay } from "./castles.js?v=r1420-eb48fc1129be";
 
 // Version 1: release 94 landscape. Version 2 (Waterbodies, water world W1): seas spanning many sections with islands
 // and a deep-ocean band, inland lakes, swamps and poison swamps. Version 3 (the Skiff, W2): docks with a Shipwright.
@@ -128,7 +129,7 @@ export const STRATA_BANDS = ["strataRed", "strataOchre", "strataCream", "strataR
 const STRATA_WALKABLE = ["washSand", "sageScrub", "alkaliPool", ...STRATA_BANDS];
 export const STRATA_BLOCKED = ["strataSpire"];
 // The Machine Homeworld (version 35): its kinds are machine-homeworld.ts HOMEWORLD_WALKABLE and HOMEWORLD_BLOCKED (applyHomeworld).
-export { HOMEWORLD_WALKABLE, HOMEWORLD_BLOCKED } from "./machine-homeworld.js?v=r1417-39be10ad532e";
+export { HOMEWORLD_WALKABLE, HOMEWORLD_BLOCKED } from "./machine-homeworld.js?v=r1420-eb48fc1129be";
 // Thresholds tuned so roughly a third of sections carry a landscape feature (see tests/landscape.test.ts).
 const T = { ocean: 0.70, beach: 0.675, mountain: 0.68, alien: 0.75, desert: 0.67 };
 const SHALLOWS_FROM = T.ocean - .012; // sea level above which water is shallows (below it, beach)
@@ -2385,7 +2386,7 @@ function applyKarst33(map, seed, rx, ry, held, hamlet, walls = false, version = 
 //   `ledge.every` levels from `ledge.from` to `ledge.below` under the summit, each a run of `minRun` to `maxRun` cells beside tower
 //   steps no more than a level under it (a wall to hold, or the stair to walk on from): the Grip's two holds climb three levels, so
 //   from the floor, a ledge, the next ledge over it, the summit (cling 3, a ledge, cling 3); the Strider Rig's climb takes five;
-// - a few creatures up on the decks (LANDFORM_DECKS.karst.life, canopy-life.js?v=r1417-39be10ad532e's own: the canopy graph moves them).
+// - a few creatures up on the decks (LANDFORM_DECKS.karst.life, canopy-life.js?v=r1420-eb48fc1129be's own: the canopy graph moves them).
 // Every deck is kept only where its cells are reached from the plaza (walking, a level a jump, the Grip) and lead back to it without a
 // fall of FALL_LETHAL levels (landform-decks.ts keepReachedDecks), and a mobility tower's summit stays out of reach of walking and
 // running jumps over the decks. Generation only.
@@ -3924,7 +3925,11 @@ export function crownBarred(entity, a, b) {
   const foot = Number.isFinite(entity.footLevel) ? entity.footLevel : Math.max(a?.elev || 0, entity.airElev ?? -Infinity); // unknown (a probe, a test's solver): the step's own height
   return foot < (b.elev || 0) - CROWN_GATE.below;
 }
-const crownHeld = (entity, a, b) => !!entity?.isPlayer && entity.crownHold === true && !entity.jumping && a?.kind === "canopyTrunk" && !(b?.kind === "canopyTrunk" && (b.elev || 0) === (a.elev || 0)) && (b?.blocked || (b?.elev || 0) < (a.elev || 0) - CROWN_GATE.below || LETHAL_KINDS.has(b?.kind));
+// canopy-steady: a great tree's canopy deck within `below` of the crown is the crown's floor, not its rim (the hold let her walk off the
+// crown only down its last step, so a wake at the Crown Rest stood her in an invisible wall at the edge of the deck all round it).
+// `entity.crownDecks` is set by the game when decks hold her (on foot, or in the robot on a great tree; never mounted).
+const crownDeckBeside = (entity, map, a, b) => { if (entity?.crownDecks !== true || !map || !b) return false; const w = Math.max(1, Number(map.width) || 32), e = a.elev || 0; for (const d of roofDecksOfTile(map, b.y * w + b.x)) if (d.canopy && Math.abs(d.level - e) <= CROWN_GATE.below + 1e-6) return true; return false; };
+const crownHeld = (entity, a, b, map = null) => !!entity?.isPlayer && entity.crownHold === true && !entity.jumping && a?.kind === "canopyTrunk" && !(b?.kind === "canopyTrunk" && (b.elev || 0) === (a.elev || 0)) && (b?.blocked || (b?.elev || 0) < (a.elev || 0) - CROWN_GATE.below || LETHAL_KINDS.has(b?.kind)) && !(!b?.blocked && crownDeckBeside(entity, map, a, b));
 // Elevation rule for one movement step (see header). `entity.isPlayer` and `entity.jumping` are set by the game.
 export function canStep(entity, map, width, fromX, fromY, toX, toY) {
   if (map?.building && !interiorTerrain(map) && !entity?.flying && !entity?.phases) {
@@ -3934,7 +3939,7 @@ export function canStep(entity, map, width, fromX, fromY, toX, toY) {
   if (!map?.landscape || entity?.flying || entity?.phases) return true;
   const a = tileUnder(map, width, fromX, fromY), b = tileUnder(map, width, toX, toY);
   if (!a || !b || a === b) return true;
-  if (entity?.isPlayer && ((b.rising && b.canopy) || crownBarred(entity, a, b) || crownHeld(entity, a, b))) return false; // GREAT_CROWN
+  if (entity?.isPlayer && ((b.rising && b.canopy) || crownBarred(entity, a, b) || crownHeld(entity, a, b, map))) return false; // GREAT_CROWN
   if ((a.karstRail && a.kind === "lianaSkyBridge" && (a.bridgeAxis === "y" ? b.x !== a.x : b.y !== a.y)) || (b.karstRail && b.kind === "lianaSkyBridge" && (b.bridgeAxis === "y" ? a.x !== b.x : a.y !== b.y))) return false; // version 33: a railed liana bridge: nobody steps off (or on) at its sides (only while it is one: a castle laid over it later keeps the flag)
   if ((a.citySpan && a.kind === "citySkyBridge" && (a.bridgeAxis === "y" ? b.x !== a.x : b.y !== a.y)) || (b.citySpan && b.kind === "citySkyBridge" && (b.bridgeAxis === "y" ? a.x !== b.x : a.y !== b.y))) return false; // version 34: a lantern tower's sky-bridge has a balustrade on both sides: nobody steps off (or on) at its sides
   if (interiorTerrain(map)) {

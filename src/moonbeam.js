@@ -2,7 +2,7 @@
 // damage and presentation hooks. All time below is elapsed simulation seconds; pause never advances it.
 // save.moonbeam is the durable resource record (normalised in items/types). Runtime owns finite pools,
 // accepted power/form snapshots, per-phase hit ledgers and the paid-use ledger; secondary attacks never generate resources.
-import { ladderPerfect, perfectMul, perfectMessage } from './charge-ring.js?v=r1417-39be10ad532e'; // the shared perfect window (a leaf; 2026-12-16)
+import { ladderPerfect, perfectMul, perfectMessage } from './charge-ring.js?v=r1420-eb48fc1129be'; // the shared perfect window (a leaf; 2026-12-16)
 export const MOONBEAM = Object.freeze({
   key: 'primary-moonbeam', name: 'Moon Phase', damageType: 'magic', passive: 'rephrase', version: 1,
   gauge: Object.freeze({ max: 100, tap: 5, light: 9, medium: 13, full: 18 }), uses: 10,
@@ -69,6 +69,15 @@ function cleanArea(g, k, abandoned = false) {
   if (abandoned) abandon(g, k.hold);
   k.where = where(g); k.hold = null; k.action = null; k.buffer = null; k.releaseLatch = true; k.paid = [];
   for (const pool of [k.shots, k.queue, k.flashes]) for (const q of pool) q.on = false;
+}
+// Taken off (Pack, another primary, a preset swap, salvage, a load with other gear), Guiding Moonlight ends at once (Tim,
+// 2026-12-24: "I took off the Moon Phase and I still have the Guiding Moonlight"): its daggers, swords and returning copies
+// still in flight are dropped, and committed swings already on their way land without it (no return copy, no hunting auger,
+// no dagger credit). Those swings themselves still land, as before: they borrow no other weapon's glyphs or resources.
+const WOVEN = Object.freeze(['rephrase', 'dagger', 'sword']);
+function unweave(k) {
+  for (const q of k.shots) if (q.on) { if (WOVEN.includes(q.origin)) q.on = false; else { q.returnEcho = false; q.seek = false; if (q.a) q.a.rephrase = false; } }
+  for (const q of k.queue) if (q.on) { if ((q.what === 'copy' || q.what === 'burst') && q.origin === 'rephrase') q.on = false; else if (q.a) q.a.rephrase = false; }
 }
 // Resources deliberately survive cancellation, swapping and area changes. No cancelled attack is released.
 // Death clears through here, so an empowered charge still held at that moment pays its abandon cost (abandon below).
@@ -514,6 +523,7 @@ export function tickMoonbeam(g, dt, now = 0, input = null) {
   const t = clamp(dt, 0, 1);
   if (!input?.held?.('attack')) k.releaseLatch = false;
   if (!active(g) || g.moonbeamBlocked?.(now)) { if (k.hold || k.action || k.buffer) { abandon(g, k.hold); k.hold = null; k.action = null; k.buffer = null; k.releaseLatch = true; } }
+  if (!active(g)) unweave(k);
   const steps = Math.max(1, Math.min(M.pools.substeps, Math.ceil(t / .04))), step = t / steps;
   for (let i = 0; i < steps; i++) {
     k.ready = Math.max(0, k.ready - step); const admitted = tickBuffer(g, step, now, input);
@@ -608,5 +618,6 @@ export function restoreMoonbeamRuntime(g, raw) {
       }
     }
   }
+  if (!active(g)) unweave(k); // loaded with other gear: no Guiding Moonlight effect is restored
   return k;
 }

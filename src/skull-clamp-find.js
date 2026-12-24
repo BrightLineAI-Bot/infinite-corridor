@@ -15,11 +15,11 @@
 //
 // THE PAIR'S LEADS: finding either the staff or the Clamp gives a lead (leads.ts, rumour kind "mindPair") toward the other's site
 // while that one waits, as the Trephining Blade and the Injector do (injector-find.ts).
-import { homePass, registerFindObject } from './relic-hunter.js?v=r1417-39be10ad532e'; // re-homing's pass-on (2026-12-21)
-import { hashSeed } from './random.js?v=r1417-39be10ad532e';
-import { FIND_PLACE, reachableFindTile, settleFindSpot } from './landscape.js?v=r1417-39be10ad532e';
-import { ensureRampartStaff, CLAMP_ITEM, RAMPART_ITEM } from './items.js?v=r1417-39be10ad532e';
-import { RAMPART_FIND, chooseRampartFind } from './rampart-staff-find.js?v=r1417-39be10ad532e';
+import { homePass, registerFindObject } from './relic-hunter.js?v=r1420-eb48fc1129be'; // re-homing's pass-on (2026-12-21)
+import { hashSeed } from './random.js?v=r1420-eb48fc1129be';
+import { FIND_PLACE, reachableFindTile, settleFindSpot } from './landscape.js?v=r1420-eb48fc1129be';
+import { ensureRampartStaff, CLAMP_ITEM, RAMPART_ITEM } from './items.js?v=r1420-eb48fc1129be';
+import { RAMPART_FIND, chooseRampartFind } from './rampart-staff-find.js?v=r1420-eb48fc1129be';
 
 export const CLAMP_FIND = Object.freeze({
   v: 1,

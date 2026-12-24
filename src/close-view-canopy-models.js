@@ -3,7 +3,7 @@
 // body budget. They move through the shared pack joints (close-view-models.ts semanticAngle, the joint numbers of
 // close-view-adventure-models.ts): ±1 hind legs and ±2 forelegs on the ordinary gait, 20 a jaw, 22/23 wings, 31 a stalk, 55-58
 // roots, 80 a tail, 82 a head. Their attacks are the shared pack modules (PACK_ACTION_FAMILIES), so the root layer poses them.
-import { MESH_FLOATS, taper, ellipsoid, ringLoft, curvedTube, membrane, part } from './close-view-mesh.js?v=r1417-39be10ad532e';
+import { MESH_FLOATS, taper, ellipsoid, ringLoft, curvedTube, membrane, part } from './close-view-mesh.js?v=r1420-eb48fc1129be';
 
 const E5 = ellipsoid(5, 1), E6 = ellipsoid(6, 2), E6F = ellipsoid(6, 1);
 const limb = (points, color, swing, px, pz, sides = 4) => part(curvedTube(points, sides), 0, 0, 0, 1, 1, 1, color, swing, px, pz);

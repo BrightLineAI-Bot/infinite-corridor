@@ -18,12 +18,12 @@
 //
 // Every number is in OUTDOOR. Nothing here runs per frame except outdoorSignature (a pass over the section's tiles and
 // objects, about a thousand reads) and the palette lookup (cached per map).
-import { homeworldSolidVerts, homeworldSolids } from "./machine-homeworld-render.js?v=r1417-39be10ad532e"; // version 35: the Machine Homeworld
-import { ATLAS_TILE_COLORS } from "./atlas-colors.js?v=r1417-39be10ad532e";
-import { LIFT_PER_LEVEL, tileLiftScale } from "./landscape.js?v=r1417-39be10ad532e";
-import { hashSeed } from "./random.js?v=r1417-39be10ad532e";
-import { TREES } from "./trees.js?v=r1417-39be10ad532e";
-import { LANDFORM_DECKS } from "./landform-decks.js?v=r1417-39be10ad532e"; // landscape 46: the land decks (landDeckSolids)
+import { homeworldSolidVerts, homeworldSolids } from "./machine-homeworld-render.js?v=r1420-eb48fc1129be"; // version 35: the Machine Homeworld
+import { ATLAS_TILE_COLORS } from "./atlas-colors.js?v=r1420-eb48fc1129be";
+import { LIFT_PER_LEVEL, tileLiftScale } from "./landscape.js?v=r1420-eb48fc1129be";
+import { hashSeed } from "./random.js?v=r1420-eb48fc1129be";
+import { TREES } from "./trees.js?v=r1420-eb48fc1129be";
+import { LANDFORM_DECKS } from "./landform-decks.js?v=r1420-eb48fc1129be"; // landscape 46: the land decks (landDeckSolids)
 const LANDFORM_DECKS_VIEW = { get slab() { return LANDFORM_DECKS.view.slab; }, get rail() { return LANDFORM_DECKS.view.rail; }, get post() { return LANDFORM_DECKS.view.post; }, get maxVerts() { return LANDFORM_DECKS.view.maxVerts; } }; // read at call time // a great tree's bark and leaves (its `look`), for its crown in Close View (GREAT_TREE_DRESS)
 
 const f = Object.freeze;
