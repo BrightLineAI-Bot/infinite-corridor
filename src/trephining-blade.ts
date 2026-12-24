@@ -55,7 +55,7 @@ import { unharmablePerson } from './townsfolk.ts';
 import { latticePassives } from './transit-lattice.ts';
 import { TREPHINING_ITEM, INJECTOR_ITEM, isTrephiningBlade } from './items.ts';
 import { ladderPerfect, windowOf, perfectMessage } from './charge-ring.ts';
-import { relicStatusDamage, relicStatusDuration } from './relic-armor.ts'; // the Timemaster's Garb: Searing Bleed
+import { relicStatusDamage, relicStatusDuration, RELIC_STATUS_STRETCH_MAX } from './relic-armor.ts'; // the Timemaster's Garb: Searing Bleed, the Injector's puddles
 
 const f = Object.freeze;
 export const TREPHINING_BLADE = f({
@@ -401,7 +401,7 @@ export function injectorBurst(game, shot) {
   // The puddle: merged into a live one within `merge` (its life renewed), else a free slot, else the oldest.
   let p = null; for (const q of K.puddles) if (q.on && Math.hypot(q.x - x, q.y - y) <= S.puddle.merge) { p = q; break; }
   if (!p) { p = K.puddles[0]; for (const q of K.puddles) { if (!q.on) { p = q; break; } if (q.left < p.left) p = q; } p.age = 0; p.seed = (++K.seq * 1.618) % 6.283; }
-  p.on = true; p.x = x; p.y = y; p.left = S.puddle.life; p.r = S.puddle.radius; K.stats.puddles++;
+  p.on = true; p.x = x; p.y = y; p.left = S.puddle.life * relicStatusDuration(game.save); p.r = S.puddle.radius; K.stats.puddles++; // the Timemaster's Garb: its life x the stretch, set again on a merge
   // the burst's look (presentation): on a foe it splashes up its body and is larger, on a wall it splashes back off it, at the end
   // of its range it bursts on the ground (S.burst)
   const m = Math.hypot(Number(shot.dx) || 0, Number(shot.dy) || 0) || 1, ux = (Number(shot.dx) || 0) / m, uy = (Number(shot.dy) || 0) / m;
@@ -527,6 +527,6 @@ export function restoreBlade(game, raw) {
   const o = raw.overflow || {}; K.overflow.ward = num(o.ward, 0, max * S.overflow.cap); K.overflow.hold = num(o.hold, 0, S.overflow.hold);
   K.crescents = Math.floor(num(raw.crescents, 0, B.crescent.split.every - 1)); K.slashes = Math.floor(num(raw.slashes, 0, B.awakened.every - 1));
   if (K.where === whereOf(game)) { let i = 0; for (const q of Array.isArray(raw.puddles) ? raw.puddles : []) { if (i >= K.puddles.length || !q || typeof q !== 'object') break; const x = Number(q.x), y = Number(q.y); if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
-    Object.assign(K.puddles[i++], { on: true, x, y, left: num(q.left, 0, S.puddle.life), age: num(q.age, 0, 1e6), r: num(q.r, .1, S.puddle.radius) }); } }
+    Object.assign(K.puddles[i++], { on: true, x, y, left: num(q.left, 0, S.puddle.life * RELIC_STATUS_STRETCH_MAX), age: num(q.age, 0, 1e6), r: num(q.r, .1, S.puddle.radius) }); } }
   return K;
 }

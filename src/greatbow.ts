@@ -381,7 +381,7 @@ function stepArrow(g, k, a, dt, now) {
 }
 function rain(g, k, a) {
   let q = k.rains.find((q) => !q.on) || null; if (!q) { q = k.rains[0]; for (const r of k.rains) if (r.life < q.life) q = r; } // the oldest gives way
-  Object.assign(q, { on: true, x: a.tx, y: a.ty, r: M.medium.radius, life: M.medium.life, tick: 0, power: a.power, share: M.medium.share, origin: a.origin, wait: 0, k: k.seq++ });
+  Object.assign(q, { on: true, x: a.tx, y: a.ty, r: M.medium.radius, life: M.medium.life * relicStatusDuration(g.save) /* the Timemaster's Garb: a ground field, once as it is laid */, tick: 0, power: a.power, share: M.medium.share, origin: a.origin, wait: 0, k: k.seq++ });
 }
 // One rain strike (a field's tick, a trail strike) on every foe within `r`: a foe is struck at most once each rain.gap
 // whatever the overlaps; a marked foe struck bleeds.
@@ -394,10 +394,11 @@ function rainStrike(g, k, x, y, r, power, share, now, origin) {
     if (actual > 0) { k.lastRain.set(e, now); if (marked) bleedFoe(g, e, power * M.bleed.share); }
   }
 }
-function fire(k, x, y, power) {
+// `stretch` (relic-armor.ts relicStatusDuration: the Timemaster's Garb, 1 without it): a patch burns its life x stretch, once (a merge renews it to that).
+function fire(k, x, y, power, stretch = 1) {
   const F = M.fire; for (const q of k.fires) if (q.on && Math.hypot(q.x - x, q.y - y) <= F.merge) { q.life = q.max; q.power = Math.max(q.power, power); return q; } // merged: renewed
   let q = k.fires.find((q) => !q.on) || null; if (!q) { q = k.fires[0]; for (const f of k.fires) if (f.life < q.life) q = f; }
-  q.on = true; q.x = x; q.y = y; q.r = F.radius; q.life = F.life; q.max = F.life; q.tick = 0; q.power = power; q.hits.length = 0; return q;
+  q.on = true; q.x = x; q.y = y; q.r = F.radius; q.life = q.max = F.life * stretch; q.tick = 0; q.power = power; q.hits.length = 0; return q;
 }
 function tickFire(g, k, q, dt, now) {
   const F = M.fire; q.life -= dt; if (q.life <= 0) { q.on = false; return; }
@@ -409,7 +410,7 @@ function tickFire(g, k, q, dt, now) {
     if (i < 0) { if (q.hits.length >= P.hits) continue; i = q.hits.length; q.hits.push(id); q.n[i] = 0; }
     if (q.n[i] >= F.cap) continue;
     const last = k.lastFire.get(e); if (last !== undefined && now - last < F.gap * 1000 - EPS) continue;
-    if (blow(g, q.power, e, F.share, now, 'fire', 'direct', q.x, q.y) > 0) { q.n[i]++; k.lastFire.set(e, now); ignite(g, e, q.power * F.burnShare, now); }
+    if (blow(g, q.power, e, F.share * relicStatusDamage(g.save) /* the Garb: a ground field's damage over time */, now, 'fire', 'direct', q.x, q.y) > 0) { q.n[i]++; k.lastFire.set(e, now); ignite(g, e, q.power * F.burnShare, now); }
   }
 }
 // The game's own burning (e.glyphBurn, glyphs.ts tickGlyphStatus): renewed, never shortened or weakened.
@@ -432,9 +433,9 @@ export function tickGreatbow(g, dt, now = 0, input = null) {
       if (q.kind === 'tap') volley(g, k, tNow, q.x, q.y, q.dx, q.dy, q.power, 'echo', q.share); else lightShot(g, k, q.x, q.y, q.dx, q.dy, q.power, 'echo', q.share); }
     for (const a of k.arrows) if (a.on) stepArrow(g, k, a, step, tNow);
     for (const q of k.pulses) if (q.on) { q.wait -= step; if (q.wait > EPS) continue; q.on = false;
-      rainStrike(g, k, q.x, q.y, M.full.trail.radius, q.power, q.share, tNow, q.origin); if (q.fire) fire(k, q.x, q.y, q.power); flash(k, 'land', q.x, q.y, M.full.trail.radius); }
+      rainStrike(g, k, q.x, q.y, M.full.trail.radius, q.power, q.share, tNow, q.origin); if (q.fire) fire(k, q.x, q.y, q.power, relicStatusDuration(g.save)); flash(k, 'land', q.x, q.y, M.full.trail.radius); }
     for (const r of k.rains) if (r.on) { r.life -= step; r.tick += step;
-      while (r.tick + EPS >= M.medium.tick && r.on) { r.tick -= M.medium.tick; rainStrike(g, k, r.x, r.y, r.r, r.power, r.share, tNow, r.origin);
+      while (r.tick + EPS >= M.medium.tick && r.on) { r.tick -= M.medium.tick; rainStrike(g, k, r.x, r.y, r.r, r.power, r.share * relicStatusDamage(g.save) /* the Garb: a ground field's damage over time */, tNow, r.origin);
         for (let j = 0; j < M.medium.drops; j++) { const n = r.k * 977 + Math.round(r.life * 1000) + j * 131, a = h32(n) * Math.PI * 2, d = Math.sqrt(h32(n + 7)) * r.r; drop(k, r.x + Math.cos(a) * d, r.y + Math.sin(a) * d, M.medium.dropFall, 'rain'); } }
       if (r.life <= 0) r.on = false; }
     for (const q of k.fires) if (q.on) tickFire(g, k, q, step, tNow);
@@ -498,11 +499,11 @@ export function restoreGreatbow(g, raw) {
     a.hits.length = 0; for (const [j, id] of hits.entries()) { a.hits.push(id); a.n[j] = Math.floor(num(r.n?.[j], 0, M.awakened.cap)); a.at[j] = num(r.at?.[j], -1, 30, -1); }
   }
   for (const [i, r] of (Array.isArray(raw.rains) ? raw.rains : []).slice(0, P.rains).entries()) { if (!plain(r) || ![r.x, r.y].every(Number.isFinite)) continue;
-    Object.assign(k.rains[i], { on: true, x: r.x, y: r.y, r: num(r.r, 0, M.medium.radius), life: num(r.life, 0, M.medium.life), tick: num(r.tick, 0, M.medium.tick), power: num(r.power, 0, 1e9), share: num(r.share, 0, 10), origin: ORIGINS.has(r.origin) ? r.origin : 'echo', k: Math.floor(num(r.k, 0, 1e9)) }); }
+    Object.assign(k.rains[i], { on: true, x: r.x, y: r.y, r: num(r.r, 0, M.medium.radius), life: num(r.life, 0, M.medium.life * RELIC_STATUS_STRETCH_MAX), tick: num(r.tick, 0, M.medium.tick), power: num(r.power, 0, 1e9), share: num(r.share, 0, 10), origin: ORIGINS.has(r.origin) ? r.origin : 'echo', k: Math.floor(num(r.k, 0, 1e9)) }); }
   for (const [i, r] of (Array.isArray(raw.pulses) ? raw.pulses : []).slice(0, P.pulses).entries()) { if (!plain(r) || ![r.x, r.y].every(Number.isFinite)) continue;
     Object.assign(k.pulses[i], { on: true, x: r.x, y: r.y, wait: num(r.wait, 0, 5), power: num(r.power, 0, 1e9), share: num(r.share, 0, 10), origin: ORIGINS.has(r.origin) ? r.origin : 'echo', fire: r.fire !== false }); }
   for (const [i, r] of (Array.isArray(raw.fires) ? raw.fires : []).slice(0, P.fires).entries()) { if (!plain(r) || ![r.x, r.y].every(Number.isFinite)) continue; const q = k.fires[i], hits = strs(r.hits, P.hits);
-    Object.assign(q, { on: true, x: r.x, y: r.y, r: num(r.r, 0, M.fire.radius), life: num(r.life, 0, M.fire.life), max: num(r.max, 0, M.fire.life, M.fire.life), tick: num(r.tick, 0, M.fire.tick), power: num(r.power, 0, 1e9) });
+    Object.assign(q, { on: true, x: r.x, y: r.y, r: num(r.r, 0, M.fire.radius), life: num(r.life, 0, M.fire.life * RELIC_STATUS_STRETCH_MAX), max: num(r.max, 0, M.fire.life * RELIC_STATUS_STRETCH_MAX, M.fire.life), tick: num(r.tick, 0, M.fire.tick), power: num(r.power, 0, 1e9) });
     q.hits.length = 0; for (const [j, id] of hits.entries()) { q.hits.push(id); q.n[j] = Math.floor(num(r.n?.[j], 0, M.fire.cap)); } }
   for (const [i, r] of (Array.isArray(raw.marks) ? raw.marks : []).slice(0, P.marks).entries()) { if (!plain(r) || typeof r.id !== 'string' || r.id.length > 160) continue;
     Object.assign(k.marks[i], { on: true, id: r.id, left: num(r.left, 0, M.mark.seconds * RELIC_STATUS_STRETCH_MAX) /* a Garb-stretched mark keeps its time */, cd: num(r.cd, 0, M.predator.cooldown), gen: Math.floor(num(r.gen, 0, M.predator.generations)), foe: null }); }

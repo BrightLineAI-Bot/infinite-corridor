@@ -13,7 +13,7 @@
 // what is in play; a rune's foe gone drops the rune. Reduced motion and safe mode stop the turning and pulsing.
 import { unharmablePerson } from "./townsfolk.ts"; // Tim (2026-11-20): no non-hostile person can be harmed
 import { AWAKENED_ARTS, WEAPON_ARTS, awakenedFor, awakenedUp } from "./weapon-arts.ts";
-import { relicStatusDuration } from "./relic-armor.ts"; // the Timemaster's Garb: a Spell Rune waits longer
+import { relicStatusDamage, relicStatusDuration } from "./relic-armor.ts"; // the Timemaster's Garb: a Spell Rune waits longer; the Fissure's lava crack
 import { spawnCrippleClone } from "./drivers-whip.ts"; // the Driver's Whip's Cripple clones (their own fixed pool, game.crippleClones)
 
 const M = AWAKENED_ARTS.moves, P = AWAKENED_ARTS.pools;
@@ -141,10 +141,10 @@ export function tickAwakenedArts(game, dt, now) {
       if ((F.wait -= dt) > 0) continue;
       strikeLine(game, F.x0, F.y0, F.x1, F.y1, FA.width, F.power * FA.share, now, FA.stun, FA.knock);
       flash(K, "erupt", (F.x0 + F.x1) / 2, (F.y0 + F.y1) / 2, Math.hypot(F.x1 - F.x0, F.y1 - F.y0) / 2 + FA.width);
-      if (F.up) { F.lava = true; F.left = FA.up.life; F.tick = FA.up.tick; } else F.on = false;
+      if (F.up) { F.lava = true; F.left = FA.up.life * relicStatusDuration(game.save) /* the Timemaster's Garb: once, as the crack opens */; F.tick = FA.up.tick; } else F.on = false;
     } else {
       F.left -= dt; F.tick -= dt;
-      while (F.tick <= 0 && F.left > -1e-9) { strikeLine(game, F.x0, F.y0, F.x1, F.y1, FA.width, F.power * FA.up.share, now, 0, 0); F.tick += FA.up.tick; }
+      while (F.tick <= 0 && F.left > -1e-9) { strikeLine(game, F.x0, F.y0, F.x1, F.y1, FA.width, F.power * FA.up.share * relicStatusDamage(game.save) /* the Garb: a ground field's damage over time */, now, 0, 0); F.tick += FA.up.tick; }
       if (F.left <= 0) F.on = false;
     }
   }

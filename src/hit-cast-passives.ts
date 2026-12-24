@@ -11,7 +11,7 @@
 // 2026-11-19), never a burn's tick, a proc (glyphWorld) or an Echo's copy; one attack counts once per foe (`gapMs`, as echoes.ts ON_HIT_ECHOES.perFoeGapMs). Extra damage these passives add
 // goes straight to health and is never a hit itself, so nothing chains. Per-foe marks are runtime only (a non-enumerable symbol on
 // the foe, never saved); the Game's own state is one object (`game._hcp`), so a hit allocates nothing.
-import { relicStatusDuration } from "./relic-armor.ts"; // relic armour (2026-12-24)
+import { relicStatusDamage, relicStatusDuration } from "./relic-armor.ts"; // relic armour (2026-12-24)
 import { lemurArmScale } from "./lemur-echo.ts"; // Borrowed Limbs (the lemurs' Echo): a plucked arm deals less
 import { greatbowMarkBonus } from "./greatbow.ts"; // the Greatbow's Hunter's Mark: every ranged blow on a marked foe (2026-12-09)
 import { takeShock } from "./cloudfront.ts"; // the Cloudfront's Shock: a bonus on the next hit taken (2026-12-04)
@@ -402,7 +402,7 @@ function riftLink(game, now) {
   if (n < 2) return false;
   const power = typeof game.spellPower === "function" ? Number(game.spellPower({ damage: GLYPH_MINE.power })) || GLYPH_MINE.power : GLYPH_MINE.power;
   for (let i = 0; i < n; i++) { V.xs[i] = R.xs[i]; V.ys[i] = R.ys[i]; }
-  V.n = n; V.on = true; V.left = RIFT_MINE.voidMs / 1000; V.tick = 0; V.where = R.where; V.dmg = Math.max(1, Math.round(power * RIFT_MINE.tickShare * (n === 2 ? RIFT_MINE.lineScale : 1))); // one at a time: the old one gives way
+  V.n = n; V.on = true; V.left = RIFT_MINE.voidMs / 1000 * relicStatusDuration(game.save) /* the Timemaster's Garb: once, as it is laid */; V.tick = 0; V.where = R.where; V.dmg = Math.max(1, Math.round(power * RIFT_MINE.tickShare * (n === 2 ? RIFT_MINE.lineScale : 1))); // one at a time: the old one gives way
   return true;
 }
 // Distance from (px, py) to the segment a–b.
@@ -435,7 +435,7 @@ function tickRift(game, S, dt, now) {
     for (let i = 0; i < list.length; i++) {
       const e = list[i]; if (e.dead || e.untargetable || unharmablePerson(e) || !(e.hp > 0)) continue;
       if (!inRiftVoid(V, e.x + .5, e.y + .45, (Number(e.bodyRadius) || .38) - .38)) continue;
-      (world ||= game.glyphWorld?.(now))?.damage(e, V.dmg);
+      (world ||= game.glyphWorld?.(now))?.damage(e, V.dmg * relicStatusDamage(game.save)); // the Timemaster's Garb: a damage over time
     }
   }
   if (V.left <= 0) V.on = false;

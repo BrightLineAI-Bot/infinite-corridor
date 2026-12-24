@@ -63,7 +63,7 @@ test('defence: each piece gives its share of ordinary armour; the Adamant Plate 
   assert.ok(damageTakenScale(cloak) > damageTakenScale(thin), 'more taken than armour of the same thinness');
 });
 
-test('damage: cloak all magic, Vestments spells only, Berserker blows, Pressure Suit a little less, Mantle every tool attack', () => {
+test('damage: cloak all magic, Vestments spells only, Berserker blows, Pressure Suit no change, Mantle every tool attack', () => {
   const at = (id: string | null) => { const s = wear(save(), id), g = arena(s); s.equippedSpell = 'cinder-dart'; return { s, g, pay: g.payloadPower(), mul: g.spellMul(SPELLS['cinder-dart']), bonus: g.armorBonus(), tool: hostLoadout(s, 'tool').mods.damage }; };
   const base = at(null);
   assert.equal(base.tool, 1); assert.equal(relicSpellScale(base.s), 1); assert.equal(relicToolScale(base.s), 1);
@@ -71,7 +71,7 @@ test('damage: cloak all magic, Vestments spells only, Berserker blows, Pressure 
   const vest = at('spellshaperVestments'); assert.ok(near(vest.mul / base.mul, 1 + V)); assert.equal(vest.bonus.spellDamage, base.bonus.spellDamage, 'magic shots untouched'); assert.ok(vest.pay > base.pay);
   const bers = at('berserkerEmblem'); assert.ok(near(bers.bonus.attackDamage - base.bonus.attackDamage, .1)); assert.equal(bers.mul, base.mul);
   assert.ok(characterStats(bers.s).maxHp > characterStats(base.s).maxHp, 'a hardier body');
-  const suit = at('pressureSuit'); assert.ok(near(suit.bonus.attackDamage - base.bonus.attackDamage, -.02)); assert.ok(suit.mul < base.mul);
+  const suit = at('pressureSuit'); assert.equal(suit.bonus.attackDamage, base.bonus.attackDamage, 'no damage drawback (Tim, 2026-12-24)'); assert.equal(suit.mul, base.mul);
   const mantle = at('trickShotMantle'); assert.ok(near(mantle.tool, 1.12)); assert.equal(mantle.mul, base.mul); assert.ok(characterStats(mantle.s).attackReach > characterStats(base.s).attackReach);
   assert.equal(hostLoadout(mantle.s, 'melee').mods.damage, 1, 'weapons untouched');
   // the build choice: spells only, the Vestments; half spells, half magic shots, the cloak

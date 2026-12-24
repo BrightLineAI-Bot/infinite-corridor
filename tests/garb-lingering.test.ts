@@ -16,11 +16,11 @@ import { GREATBOW as M, markFoe, greatbowMarkLeft, greatbowPress, tickGreatbow, 
 import { CLOUDFRONT, soakFoe, shockFoe, soaked, shocked, electrified, restoreCloudfront } from '../src/cloudfront.ts';
 import { QUEEN_ECHO, queenEtch, queenEtchScale } from '../src/machine-queen.ts';
 import { ankyloPulse } from '../src/ankylo-calm.ts';
-import { ANKYLO_ECHO } from '../src/echoes.ts';
+import { ANKYLO_ECHO, echoEvent } from '../src/echoes.ts';
 import { SWEEP_FREEZE, freezeRow } from '../src/great-sweep.ts';
 import { limbsHit, lemurArmScale } from '../src/lemur-echo.ts';
 import { BORROWED_LIMBS } from '../src/lemurs.ts';
-import { TREPHINING_BLADE as B, searingBleed } from '../src/trephining-blade.ts';
+import { TREPHINING_BLADE as B, searingBleed, injectorBurst } from '../src/trephining-blade.ts';
 import { TREPHINING_ITEM, INJECTOR_ITEM, RAMPART_ITEM, CLAMP_ITEM } from '../src/items.ts';
 import { SKULL_CLAMP as C0 } from '../src/skull-clamp.ts';
 import { PLAGUE_GAS, plagueLeft, minesItem, layMine, explodeMine } from '../src/plague-mines.ts';
@@ -44,13 +44,14 @@ function arena(on: boolean, o: any = {}) {
 }
 
 test('the reach: every lingering effect listed once, the damage-over-time ones marked; the stretch bounded; the words', () => {
-  assert.deepEqual(RELIC_STATUS_REACH.filter((r: any) => r.dot).map((r: any) => r.id), ['burn', 'cripple', 'greatbowBleed', 'searingBleed', 'clampBurn']);
+  assert.deepEqual(RELIC_STATUS_REACH.filter((r: any) => r.dot && !r.ground).map((r: any) => r.id), ['burn', 'cripple', 'greatbowBleed', 'searingBleed', 'clampBurn']);
+  assert.deepEqual(RELIC_STATUS_REACH.filter((r: any) => r.ground).map((r: any) => r.id), ['plagueGas', 'riftVoid', 'electroshock', 'taintedGround', 'greatbowFire', 'greatbowRain', 'swathes', 'lavaCrack', 'transposeSeal', 'winderPortal', 'spellFields', 'injectorPuddles', 'echoPatches']);
   assert.equal(new Set(RELIC_STATUS_REACH.map((r: any) => r.id)).size, RELIC_STATUS_REACH.length);
-  assert.equal(G.status.damage, .1); assert.equal(G.status.duration, .15, 'the shares are unchanged');
+  assert.equal(G.status.damage, .08); assert.equal(G.status.duration, .12, 'trimmed (Tim, 2026-12-24)'); assert.equal(G.time, .08);
   const s = dress(freshSave(), true); assert.ok(near(relicStatusDuration(s), X) && near(relicStatusDamage(s), D)); assert.ok(relicStatusDuration(s) <= RELIC_STATUS_STRETCH_MAX);
   assert.equal(relicStatusDuration(dress(freshSave(), false)), 1); assert.equal(relicStatusDamage(dress(freshSave(), false)), 1);
   const lines = relicArmorLines('timemastersGarb');
-  assert.ok(lines.includes('Lingering effects you lay on foes last 15% longer') && lines.includes('Those that deal damage over time hit 10% harder'), lines.join(' | '));
+  assert.ok(lines.includes('Lingering effects you lay on foes and the ground last 12% longer') && lines.includes('Those that deal damage over time hit 8% harder'), lines.join(' | '));
   assert.ok(Object.isFrozen(RELIC_STATUS_REACH) && RELIC_STATUS_REACH.every((r: any) => Object.isFrozen(r)));
 });
 
@@ -237,4 +238,53 @@ test('60 s of every laying each frame with the Garb: no NaN, every time bounded'
   assert.ok(Number.isFinite(e.hp) && Number.isFinite(e.cripple.left) && e.cripple.left <= CRIPPLE.duration * X + 1e-9);
   assert.ok(e.glyphBurn.until <= now + 2000 * X + 1e-6 && Number.isFinite(e.glyphBurn.tick));
   assert.ok(encumberedLeft(e) <= ENCUMBERED.durationMs / 1000 * X + 1e-9 && e.queenEtch.until <= now + QUEEN_ECHO.seconds * 1000 * X + 1e-6);
+});
+
+test('the ground she lays: the Plague Mines\' cloud lives 12% longer and its ticks hit 8% harder; a reload keeps it, bounded', () => {
+  const run = (on: boolean) => {
+    const { g, e } = arena(on); g.save.equipment.secondary = minesItem(g.save); e.x = 11; e.y = 10; e.speedMultiplier = 1e-6;
+    const log: number[] = []; const own = g.mineBlow.bind(g); g.mineBlow = (f: any, amount: number, now: number, full: boolean, ...rest: any[]) => { if (!full) log.push(amount); return own(f, amount, now, full, ...rest); };
+    const m = layMine(g, 1000, { x: 1, y: 0 }, 100, 2); m.arm = 0; explodeMine(g, m, 1000); const cloud = g.plagueMines.gas.find((q: any) => q.on);
+    const life = cloud.left; let now = 1000; for (let i = 0; i < 60; i++) g.update(1 / 60, idle, now += 1000 / 60);
+    return { g, life, tick: log[0] };
+  };
+  const p = run(false), q = run(true);
+  assert.ok(near(p.life, PLAGUE_GAS.life) && near(q.life, PLAGUE_GAS.life * X), `${q.life}`);
+  assert.ok(p.tick > 0 && near(q.tick / p.tick, D), `gas tick ${q.tick} vs ${p.tick}`);
+  const saved = JSON.parse(JSON.stringify(q.g.plagueMines.gas.filter((x: any) => x.on))), left = saved[0].left;
+  assert.ok(left > PLAGUE_GAS.life - 1.1 && left <= PLAGUE_GAS.life * X);
+});
+
+test('the ground she lays: the Greatbow\'s rain lives 12% longer and strikes 8% harder', () => {
+  const bow = (on: boolean) => ({ save: { equipment: { primary: { id: M.key, name: M.name, awakened: null }, armor: on ? garbItem() : plainArmor() }, activeWeaponSlot: 'primary' },
+    player: { x: 0, y: -.45, hp: 100 }, enemies: [] as any[], area: 'test', map: { levelId: 'root' }, time: 1000, hits: [] as any[], visuals: [] as any[],
+    greatbowPower: () => 100, greatbowCooldownScale: () => 1, greatbowChargeScale: () => 1, greatbowAim: (d: any) => d || { x: 1, y: 0 },
+    greatbowOpen() { return true; }, greatbowPredatorOn() { return false; },
+    greatbowBlow(e: any, n: number, now: number, c: any) { const a = Math.min(e.hp, n); e.hp -= a; this.hits.push({ id: e.id, n: a, ...c }); return a; },
+    greatbowVisual(m: string) { this.visuals.push(m); }, areaId: () => 'one' } as any);
+  const step = (g: any, s: number, held = false, dt = 1 / 60) => { for (let t = 0; t < s - 1e-9; t += dt) { g.time += dt * 1000; tickGreatbow(g, dt, g.time, { held: (k: string) => held && k === 'attack' }); } };
+  const run = (on: boolean) => {
+    const g = bow(on); g.enemies.push({ id: 'a', x: 4.5, y: -.45, hp: 1e9 });
+    greatbowPress(g, g.time, { x: 1, y: 0 }, 'attack'); step(g, M.hold.grace + M.hold.medium + .03, true); step(g, 1 / 60); step(g, M.medium.up + .05);
+    const r = g.greatbow.rains.find((x: any) => x.on); const life = r.life; step(g, 1);
+    const ticks = g.hits.filter((h: any) => h.kind === 'rain'); return { life, tick: ticks[0]?.n || 0 };
+  };
+  const p = run(false), q = run(true);
+  assert.ok(q.life > p.life * (1 + G.status.duration * .9) && q.life <= M.medium.life * X, `rain ${q.life} vs ${p.life}`);
+  assert.ok(p.tick > 0 && near(q.tick / p.tick, D), `rain tick ${q.tick} vs ${p.tick}`);
+});
+
+test('the ground she lays: a spell\'s lingering field takes the 8% (not a bolt), and its life only the spells\' own share', () => {
+  const cast = (on: boolean, id: string) => { const { g, s, e } = arena(on); s.equippedSpell = id; e.x = 10; e.y = 10; g.castSpell(id); const fx = g.effects.find((q: any) => q.kind === id && !q.echo), life = fx?.life, dot = fx?.dot; const was = e.hp; let now = 1000; for (let i = 0; i < 90; i++) g.update(1 / 60, idle, now += 1000 / 60); return { fx: { life, dot }, dealt: was - e.hp }; };
+  const p = cast(false, 'ember-ring'), q = cast(true, 'ember-ring');
+  assert.equal(p.fx.dot, true); assert.ok(near(q.fx.life / p.fx.life, 1 + G.time), 'its life: the spells\' share only');
+  assert.ok(p.dealt > 0 && Math.abs(q.dealt / p.dealt - D) < .05, `field ${q.dealt} vs ${p.dealt}`);
+  const dart = cast(false, 'cinder-dart'); assert.equal(dart.fx?.dot, false, 'a bolt is no lingering field');
+});
+
+test('the ground she lays: the Injector\'s puddles and the Echoes\' slowing patches last 12% longer', () => {
+  const pud = (on: boolean) => { const { g } = arena(on); const q = injectorBurst(g, { x: 5, y: 5 }); return q.left; };
+  assert.ok(near(pud(false), B.injector.puddle.life) && near(pud(true), B.injector.puddle.life * X));
+  const web = (on: boolean) => { const { g } = arena(on); g.save.echoes = { ...(g.save.echoes || {}), owned: ['morphingBlob'], equipped: ['morphingBlob'] }; echoEvent(g, 'hurt', 1000); return g.echoPatches?.find((q: any) => q.kind === 'web')?.until; };
+  const a = web(false), b = web(true); assert.ok(near(a, 1000 + 3000) && near(b, 1000 + 3000 * X), `${b} vs ${a}`);
 });

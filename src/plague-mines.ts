@@ -43,7 +43,7 @@ import { homePass, registerFindObject } from "./relic-hunter.ts"; // re-homing's
 import { hashSeed } from "./random.ts";
 import { FIND_PLACE, reachableFindTile, settleFindSpot } from "./landscape.ts"; // where a find may stand (reachable ground)
 import { crippleStrength } from "./cripple.ts";
-import { relicStatusDuration } from "./relic-armor.ts"; // the Timemaster's Garb: the gas mark lingers longer
+import { relicStatusDamage, relicStatusDuration, RELIC_STATUS_STRETCH_MAX } from "./relic-armor.ts"; // the Timemaster's Garb: the gas mark and cloud linger longer, the cloud hits harder
 
 export const PLAGUE_MINES = Object.freeze({
   name: "Plague Mines", key: "secondary-plague-mines", property: "plague",
@@ -250,7 +250,7 @@ export const plagueLeft = (e, now) => { const r = e?.[PLAGUED]; return r && r.un
 const freshMine = () => ({ on: false, seq: 0, x: 0, y: 0, arm: 0, left: 0, power: 0, crip: 0, awake: false, dx: 1, dy: 0, tur: 0, aim: 0, cd: 0, ch: 0, li: 0, foe: null, rt: 0, fl: 0, glowView: null });
 const freshShot = () => ({ on: false, seq: 0, x: 0, y: 0, dx: 1, dy: 0, left: 0, heavy: false, light: false, power: 0, crip: 0, foe: null, view: null });
 const freshPop = () => ({ life: 0, x: 0, y: 0, heavy: false, seq: 0 });
-const freshGas = () => ({ on: false, seq: 0, x: 0, y: 0, left: 0, tick: 0, power: 0, crip: 0 });
+const freshGas = () => ({ on: false, seq: 0, x: 0, y: 0, left: 0, max: 0, tick: 0, power: 0, crip: 0 });
 const freshNova = () => ({ life: 0, x: 0, y: 0, r: 0 });
 const freshSpike = () => ({ on: false, seq: 0, x: 0, y: 0, dx: 1, dy: 0, left: 0, power: 0, crip: 0, hits: new Array(PLAGUE_SPIKES.pierce).fill(null), n: 0 });
 export function createMinePools(where = "") {
@@ -310,7 +310,8 @@ export function explodeMine(game, m, now) {
   burst(game, m.x, m.y, P.nova.radius, m.power * P.nova.share, m.crip, P.nova.stacks, P.nova.stun, now);
   const f = K.novas.reduce((a, q) => (q.life < a.life ? q : a)); f.life = P.look.novaLife; f.x = m.x; f.y = m.y; f.r = P.nova.radius;
   const g = oldest(K.gas, (q) => q.on); K.seq = (K.seq + 1) % 1e9;
-  Object.assign(g, { on: true, seq: K.seq, x: m.x, y: m.y, left: G.life, tick: G.tick * .5, power: m.power, crip: m.crip });
+  const life = G.life * relicStatusDuration(game.save); // the Timemaster's Garb (relic-armor.ts): the cloud lingers its life x the stretch, once, as it is laid
+  Object.assign(g, { on: true, seq: K.seq, x: m.x, y: m.y, left: life, max: life, tick: G.tick * .5, power: m.power, crip: m.crip });
   if (m.awake) { const S = PLAGUE_SPIKES; for (let i = 0; i < S.count; i++) { const a = i * Math.PI * 2 / S.count, c = Math.cos(a), sn = Math.sin(a), q = oldest(K.spikes, (o) => o.on); K.seq = (K.seq + 1) % 1e9;
     q.on = true; q.seq = K.seq; q.x = m.x; q.y = m.y; q.dx = m.dx * c - m.dy * sn; q.dy = m.dx * sn + m.dy * c; q.left = S.range / S.speed; q.power = m.power; q.crip = m.crip; q.n = 0; q.hits.fill(null); } }
   return true;
@@ -377,7 +378,7 @@ export function tickPlagueMines(game, dt, now, held = false) {
       if (!foeOk(game, e) || Math.hypot(e.x + .5 - g.x, e.y + .45 - g.y) > G.radius + pad(e)) continue;
       const r = markOf(e); r.until = Math.max(r.until, now + G.linger * 1000 * relicStatusDuration(game.save)); // the Timemaster's Garb (relic-armor.ts)
       if (!ticking || now - r.at < G.tick * 1000 * .9) continue; r.at = now; // one cloud's tick a tick
-      if (typeof game.mineBlow === "function") game.mineBlow(e, g.power * G.share, now, false, 0);
+      if (typeof game.mineBlow === "function") game.mineBlow(e, g.power * G.share * relicStatusDamage(game.save) /* the Timemaster's Garb: a damage over time */, now, false, 0);
       if (!e.dead && typeof game.crippleFoe === "function") game.crippleFoe(e, G.stacks, g.crip);
     }
     if (!(g.left > 0)) g.on = false;
@@ -495,8 +496,8 @@ export function restorePlagueMines(game, r) {
     Object.assign(K.mines[i++], { on: true, seq: Math.floor(num(q.seq, 0, 1e9)), x: q.x, y: q.y, arm: num(q.arm, 0, PLAGUE_MINES.arm), left, power: num(q.power, 0, 1e6), crip: num(q.crip, 0, 1e4), awake: q.awake === true, dx: num(q.dx, -1, 1, 1), dy: num(q.dy, -1, 1),
       tur: Math.floor(num(q.tur, 0, PLAGUE_MINES.turret.echoes)), aim: num(q.aim, -Math.PI, Math.PI), cd: num(q.cd, 0, PLAGUE_MINES.turret.single.every), ch: num(q.ch, 0, PLAGUE_MINES.turret.heavy.charge), li: Math.floor(num(q.li, 0, PLAGUE_MINES.turret.light.count)), foe: null, rt: 0, fl: 0 }); n++; } // a mine saved before the turrets: none
   i = 0;
-  for (const q of Array.isArray(r.gas) ? r.gas : []) { if (i >= K.gas.length || !fin(q)) continue; const left = num(q.left, 0, PLAGUE_GAS.life); if (!(left > 0)) continue;
-    Object.assign(K.gas[i++], { on: true, seq: Math.floor(num(q.seq, 0, 1e9)), x: q.x, y: q.y, left, tick: num(q.tick, 0, PLAGUE_GAS.tick), power: num(q.power, 0, 1e6), crip: num(q.crip, 0, 1e4) }); n++; }
+  for (const q of Array.isArray(r.gas) ? r.gas : []) { if (i >= K.gas.length || !fin(q)) continue; const left = num(q.left, 0, PLAGUE_GAS.life * RELIC_STATUS_STRETCH_MAX); if (!(left > 0)) continue; // a Garb-stretched cloud keeps its time
+    Object.assign(K.gas[i++], { on: true, seq: Math.floor(num(q.seq, 0, 1e9)), x: q.x, y: q.y, left, max: Math.max(PLAGUE_GAS.life, left), tick: num(q.tick, 0, PLAGUE_GAS.tick), power: num(q.power, 0, 1e6), crip: num(q.crip, 0, 1e4) }); n++; }
   return n;
 }
 
@@ -608,7 +609,7 @@ export function drawPlagueMines(ctx, game, toScreen, s, t, capture = null) {
   const still = !!(game.presentation?.reduceMotion || game.presentation?.safeMode), q0 = game.presentation?.effectiveQuality, low = q0 === "low", L = PLAGUE_MINES.look, G = PLAGUE_GAS;
   const puffs = G.puffs[q0 === "low" ? "low" : q0 === "balanced" ? "balanced" : "full"];
   ctx.save(); try {
-    for (const g of K.gas) { if (!g.on) continue; PT.x = g.x; PT.y = g.y; const [x, y] = toScreen(PT), k = Math.min(1, g.left / .8, (G.life - g.left) / .3 + .3), R = G.radius * s;
+    for (const g of K.gas) { if (!g.on) continue; PT.x = g.x; PT.y = g.y; const [x, y] = toScreen(PT), k = Math.min(1, g.left / .8, ((g.max || G.life) - g.left) / .3 + .3), R = G.radius * s;
       ctx.globalAlpha = .22 * k; ctx.fillStyle = L.gasDeep; ctx.beginPath(); ctx.ellipse(x, y, R, R * .62, 0, 0, 7); ctx.fill();
       for (let i = 0; i < puffs; i++) { const a = i * 2.39996 + g.seq + (still ? 0 : t * (.35 + (i % 3) * .1)), rr = R * (.25 + .55 * ((i * 7 + g.seq) % 10) / 10), pr = R * (.28 + .06 * (i % 3));
         ctx.globalAlpha = (i % 2 ? .2 : .26) * k; ctx.fillStyle = i % 3 === 0 ? L.violet : L.gas; ctx.beginPath(); ctx.ellipse(x + Math.cos(a) * rr, y + Math.sin(a) * rr * .6 - (still ? 0 : Math.sin(t * 1.3 + i) * s * .05), pr, pr * .7, 0, 0, 7); ctx.fill(); }

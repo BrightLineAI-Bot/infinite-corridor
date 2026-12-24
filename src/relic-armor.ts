@@ -23,7 +23,8 @@
 //   heal    the Apothecary's Coat: `share` of maximum health every `every` s while hurt and alive (game.ts update).
 //   status  the Timemaster's Garb (Tim, 2026-12-24: "any damage over time or any lingering effect that's placed on an enemy"):
 //           `damage` on every damage over time she lays (burns, Cripple, the Greatbow's and the Trephining Blade's bleeds, the Skull
-//           Clamp's ember burn), `duration` on every lingering effect she lays on a foe, once per new laying (RELIC_STATUS_REACH).
+//           Clamp's ember burn) and every damaging field she lays on the ground, `duration` on every lingering effect she lays on a foe
+//           and every field that is not a spell's, once per new laying (RELIC_STATUS_REACH).
 //   time    the Timemaster's Garb: her own spells' fields, buffs and clone, and her Aperture skills, last this much longer.
 // Save: save[id] = { v, unlocked, find } for each piece (as save.greatbow; additive at schema 14; ensureRelicArmor from freshSave
 // and migrateSave; unknown fields kept; a later version is kept as it is).
@@ -48,9 +49,9 @@ export const RELIC_ARMOR = f({
   apothecaryCoat: f({ name: "Apothecary's Coat", property: "remedy", guard: .8, bonus: null, heal: f({ share: .012, every: 3 }),
     flavour: "A field medic's white coat, its pockets still full of folded remedies. Your wounds close a little at a time while you wear it.",
     site: "an abandoned field tent", siteName: "Field tent", found: "A torn medic's tent, cots overturned; the coat on its peg still smells of clean herbs." }),
-  // Quicker on your feet and with your hands; every blow and spell a little lighter.
-  pressureSuit: f({ name: "Pressure Suit", property: "pressure", guard: .9, bonus: f({ move: .08, attackSpeed: .08, attackDamage: -.02, spellDamage: -.02 }),
-    flavour: "A close-fitting suit of riveted seams that hums when you move. Everything comes faster, and lands a touch lighter.",
+  // Quicker on your feet and with your hands (Tim, 2026-12-24: no damage drawback).
+  pressureSuit: f({ name: "Pressure Suit", property: "pressure", guard: .9, bonus: f({ move: .08, attackSpeed: .08 }),
+    flavour: "A close-fitting suit of riveted seams that hums when you move. Everything comes faster.",
     site: "a sealed diver's locker", siteName: "Sealed locker", found: "A riveted locker half sunk in the earth; the suit inside hisses as the seal breaks." }),
   // Cooldowns, nothing else.
   tacticalBodyArmor: f({ name: "Tactical Body Armor", property: "tactical", guard: .9, bonus: f({ spellCooldown: .1 }),
@@ -70,7 +71,7 @@ export const RELIC_ARMOR = f({
     site: "an old target range", siteName: "Target range", found: "Straw targets riddled with old shots; the mantle is draped over the last of them." }),
   // Every lingering effect you lay on a foe lasts longer and every damage over time bites harder, and your own spells and skills last a little longer; thin. Two parts, so each small.
   // `time` (your spells' and skills' durations) is its own field so it can move to another piece if Tim decides.
-  timemastersGarb: f({ name: "Timemaster's Garb", property: "hourglass", guard: .6, bonus: null, status: f({ damage: .1, duration: .15 }), time: .1,
+  timemastersGarb: f({ name: "Timemaster's Garb", property: "hourglass", guard: .6, bonus: null, status: f({ damage: .08, duration: .12 }), time: .08,
     flavour: "A long coat stitched with hour-marks that never quite line up. What you set in motion keeps going a little after it should stop.",
     site: "a stopped clocktower", siteName: "Stopped clocktower", found: "A squat clocktower whose hands stand still; the garb hangs folded in the works behind the face." }),
   // Every attack made with the weapon, of any damage type (swings, punches, weapon arts, a magic weapon's blows), and nothing else;
@@ -128,6 +129,21 @@ export const RELIC_STATUS_REACH = f([
   f({ id: "ankyloDaze", name: "the Eyes' confusion", where: "ankylo-calm.ts ankyloPulse" }),
   f({ id: "freeze", name: "the Great Sweep's freeze", where: "great-sweep.ts sweepFreezeTouch" }),
   f({ id: "spellRune", name: "Spell Runes", where: "awakened-arts.ts" }),
+  // the ground she lays (Tim, 2026-12-24): a damaging field takes `damage` on its ticks; a field that is not a spell's lives its life x
+  // `duration`, once as it is laid (a spell's field takes `time` instead: never both)
+  f({ id: "plagueGas", name: "the Plague Mines' gas cloud", dot: true, ground: true, where: "plague-mines.ts explodeMine / tickPlagueMines" }),
+  f({ id: "riftVoid", name: "the Rift Mine void", dot: true, ground: true, where: "hit-cast-passives.ts riftLink / tickRiftVoid" }),
+  f({ id: "electroshock", name: "Electroshock's patches", dot: true, ground: true, where: "beast-passive-run.ts layPatch / tickPatches" }),
+  f({ id: "taintedGround", name: "Tainted Ground (its eruptions)", dot: true, ground: true, where: "ascetic-headdress.ts asceticWave / erupt" }),
+  f({ id: "greatbowFire", name: "the Greatbow's fire patches", dot: true, ground: true, where: "greatbow.ts fire / tickFire" }),
+  f({ id: "greatbowRain", name: "the Greatbow's rain", dot: true, ground: true, where: "greatbow.ts rain / tickGreatbow" }),
+  f({ id: "swathes", name: "the Pyromancer's burning swathes", dot: true, ground: true, where: "pyromancer.ts pyroSwing / tickPyro" }),
+  f({ id: "lavaCrack", name: "the Fissure's lava crack", dot: true, ground: true, where: "awakened-arts.ts" }),
+  f({ id: "transposeSeal", name: "Transpose's seal (its burn)", dot: true, ground: true, where: "weapon-arts.ts placeSeal / sealBurn" }),
+  f({ id: "winderPortal", name: "the Storm Winder's lasting portal", dot: true, ground: true, where: "storm-winder.ts openPortal" }),
+  f({ id: "spellFields", name: "your spells' lingering fields (damage only)", dot: true, ground: true, where: "spell-cast.ts / spell-aegis.ts `dot`, game.ts updateEffects" }),
+  f({ id: "injectorPuddles", name: "the Injector's puddles", ground: true, where: "trephining-blade.ts injectorBurst" }),
+  f({ id: "echoPatches", name: "the Echoes' slowing patches", ground: true, where: "echoes.ts (flesh, web)" }),
 ]);
 export const relicSpellDuration = (save) => { const id = wornRelicArmor(save); return id ? 1 + (RELIC_ARMOR[id].time || 0) : 1; };
 const NO_POISE = f({ stun: 1, push: 1 });
@@ -156,7 +172,7 @@ export function relicArmorLines(id) {
   if (A.melee) out.push(`${pct(A.melee)} weapon attack damage (any damage type)`);
   if (A.bonus) for (const k of Object.keys(A.bonus)) out.push(`${pct(k === "dodgeCost" ? -A.bonus[k] : A.bonus[k])} ${BONUS_WORDS[k] || k}`);
   if (A.poise) out.push(`Steadfast: stuns ${Math.round((1 - A.poise.stun) * 100)}% shorter, knockback ${Math.round((1 - A.poise.push) * 100)}% weaker`);
-  if (A.status) out.push(`Lingering effects you lay on foes last ${Math.round(A.status.duration * 100)}% longer`, `Those that deal damage over time hit ${Math.round(A.status.damage * 100)}% harder`);
+  if (A.status) out.push(`Lingering effects you lay on foes and the ground last ${Math.round(A.status.duration * 100)}% longer`, `Those that deal damage over time hit ${Math.round(A.status.damage * 100)}% harder`);
   if (A.time) out.push(`${pct(A.time)} duration of your spells and skills`);
   if (A.heal) out.push(`Heals ${Math.round(A.heal.share * 1000) / 10}% of maximum health every ${A.heal.every} s while hurt`);
   return out;

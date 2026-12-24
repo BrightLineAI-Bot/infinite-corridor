@@ -97,6 +97,7 @@ export function castSpellEffect(game, spellId = null) {
     life: spell.lifetime * relicSpellDuration(game.save), // relic-armor.ts: the Timemaster's Garb
     radius: spell.radius * glyphs.mods.radius,
     pulse: spell.pulse,
+    dot: spell.lifetime > spell.pulse * 2, // a lingering field (it pulses three times or more; a bolt like Cinder Dart's two is not): the Garb's damage-over-time share (game.ts updateEffects' damage)
     untilPulse: 0,
     damage: Math.max(1, Math.round(game.spellPower(spell) * glyphs.mods.damage * (1 + pairingMods(game.save).spellDamage) * (1 + game.armorBonus().spellDamage) * relicSpellScale(game.save))), // release 335: armor Ignite scales the whole spell
     pulseIndex: 0,
