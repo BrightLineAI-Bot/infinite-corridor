@@ -164,7 +164,7 @@ import { CRATER_GATE, robotHeld } from "./crater-gate.ts"; // 2026-11-30 (Tim): 
 import { KEEPS, keepHere, buildKeep, ARCOLOGY, arcologyHere, buildArcology, exitsOpen } from "./keeps.ts";
 import { TALL_TOWERS, towerHere, placeTower, isTowerId, parseTowerId, generateTowerInterior, tierOf as towerTierOf, lookOut, towerCachePay, ensureSeedHunts, seedHuntCandidates, seedHuntKind, seedHuntWeights, seedHuntWhere, seedHuntPick, seedHuntAt, huntHeading, huntText } from "./tall-towers.ts"; // tall towers (the Upwells)
 import { BUILDINGS, INTERIOR_TERRAIN, buildingHere, buildingHereV2, placeBuilding, placeBuildingV2, isBuildingId, generateBuildingFloor, buildingArrival, buildingScale, parseBuildingId, ROOF_EXIT, roofExitSpot, roofLanding, TOWER_SEAL, towerUnsealed, towerSealText } from "./great-buildings.ts";
-import { closeViewOccludedOnEntry, closeViewShowing, closeViewAimYaw, closeViewAimLive, closeViewAimPoint, closeViewAimLook, closeViewApplies, overworldCloseViewApplies, closeViewOn, closeViewPlaceAllowed } from "./close-view.ts"; // Close View places (2026-11-11): "The view is occluded." on entering a refused place
+import { closeViewOccludedOnEntry, closeViewShowing, closeViewAimYaw, closeViewAimLive, closeViewAimPoint, closeViewAimLook, closeViewApplies, overworldCloseViewApplies, closeViewOn, closeViewPlaceAllowed, MOVE_CAMERA } from "./close-view.ts"; // Close View places (2026-11-11): "The view is occluded." on entering a refused place
 import { outdoorLevelHeight } from "./close-view-outdoor.ts"; // Close View terrain occlusion (tool-forms.ts RANGED_OCCLUSION): a level's drawn height outdoors
 import { CLOSE_VIEW_ROOM_ROUTING, routingKeepAppearance, roomPaddingFootprint, applyRoomPadding } from "./close-view-room-routing.ts";
 import { COMPOUNDS, compoundHere, placeCompound, isCompoundId, generateCompoundFloor, parseCompoundId, compoundVersionOf } from "./compounds.ts";
@@ -3672,6 +3672,15 @@ export const MOVE_FEEL = Object.freeze({
   roll: Object.freeze({ window: .32, cueAlpha: .6 }),
   presetHold: Object.freeze({ ms: 450, flashMs: 600 }),
 });
+// LAND_MARK (traversal feel, round 3: Close View camera and aim; Tim, 2026-12-24: "Close View should get its own red danger mark as
+// well"). Where she will come down, worked out once a step (tickLandMark) for Close View's ground mark (close-view.ts MOVE_CAMERA.mark):
+// in a fall (or a jump whose landing is `minDrop` levels or more under where it began, or that lasts `longJumpMs` or more) the
+// point her feet reach the ground along her travel (the step's own speed, low-passed over `velTau` s, marched `marchSec` s at a
+// time, at most `maxSec` s and `reach` tiles), neutral when safe and `deadly` when the landing without a roll would kill (the fall
+// table's FALL_LETHAL, as fallDoomed and the standard view's red roll ring read it); on foot, the lip of a drop within `lipReach`
+// tiles ahead the way she walks or last walked (probed every `lipStep`) when stepping off it would kill (only then: a safe lip has no
+// mark). Read only for the simulation: nothing is saved, nothing decides an outcome; cleared by death and every area load.
+export const LAND_MARK = Object.freeze({ version: 1, minDrop: 2, longJumpMs: MOVE_CAMERA.vertical.longJumpMs, marchSec: .04, maxSec: 3, reach: 8, velTau: .08, lipReach: .9, lipStep: .05 });
 // CHAIN (traversal feel, round 2: chaining; Tim, 2026-12-24: "sling together moves... do cool tricks... traversal is an integral
 // part of the game"). One table says, for each verb started out of another, whether it may follow and what it does to the
 // horizontal speed she carries (`moveCarry`, MOVE_FEEL.carry). No stamina for any of it: tricks spend only their own cooldowns.
@@ -3801,6 +3810,11 @@ export function fallAirtime(drop, vz0 = 0) {
   const toTerminal = (T - v0) / G, hT = v0 * toTerminal + G * toTerminal * toTerminal / 2;
   if (h <= hT) return (-v0 + Math.sqrt(v0 * v0 + 2 * G * h)) / G;
   return toTerminal + (h - hT) / T;
+}
+// The levels a fall under FALL covers in `tau` seconds from a vertical speed vz0 (levels/s, 0 or less): fallAirtime's inverse. Pure.
+export function fallDrop(tau, vz0 = 0) {
+  const G = FALL.gravity, T = FALL.terminal, v0 = Math.min(T, Math.max(0, -Number(vz0) || 0)), t = Math.max(0, Number(tau) || 0), toTerminal = (T - v0) / G;
+  return t <= toTerminal ? v0 * t + G * t * t / 2 : v0 * toTerminal + G * toTerminal * toTerminal / 2 + T * (t - toTerminal);
 }
 // FALL_EVERYWHERE: does a dungeon floor carry the fall model? Any interior heightfield (tall towers, great buildings, castles,
 // compounds, labyrinths, Pentagon chambers) or a dungeon on landscape terrain, but never an underwater scene. Pure.
@@ -5711,8 +5725,44 @@ export class Game {
   // Round 2 (Tim, 2026-12-24: falls kill from five): while the cue shows, true when the landing without the roll would kill (the roll
   // is then what saves her). The standard view draws the ring red then (renderer.ts). Read only.
   rollCueDeadly() { const f = this.fall; if (!f || !(this.rollCue() > 0)) return false; return fallDamage((Number(f.from) || 0) - this.elevationHere(this.player.x, this.player.y), 100) === Infinity; }
+  // LAND_MARK: the ground under a point (player coordinates) for a body at level z: the terrain, a roof deck at or under z, a sky disc.
+  landSupport(x, y, z) {
+    const w = mapWidth(this.map, this.area), ground = elevationAt(this.map, w, x, y); let s = ground;
+    if (this.decksApply()) { const d = roofDeckAt(this.map, x + .5, y + .75, z + 1e-6); if (d && d.level <= z + 1e-6 && d.level > s) s = d.level; }
+    if (FALL_MODES.discs && this.map.skyDiscs && this.area === "overworld") { const disc = discAt(this.map, x + .5, y + .75, { maxLevel: Math.floor(z - ground + 1e-6) }); if (disc && ground + disc.level > s) s = ground + disc.level; }
+    return s;
+  }
+  // LAND_MARK, once a step (update): this.landMark { on, x, y (the feet's point), level, deadly, lip, drop } (one record, reused).
+  tickLandMark(dt, now) {
+    const L = this.landMark || (this.landMark = { on: false, x: 0, y: 0, level: 0, deadly: false, lip: false, drop: 0, vx: 0, vy: 0, px: NaN, py: NaN }), M = LAND_MARK, p = this.player;
+    if (this.paused || !(dt > 0)) return L;
+    if (Number.isFinite(L.px) && Math.hypot(p.x - L.px, p.y - L.py) < 1) { const k = 1 - Math.exp(-dt / M.velTau); L.vx += ((p.x - L.px) / dt - L.vx) * k; L.vy += ((p.y - L.py) / dt - L.vy) * k; } else { L.vx = L.vy = 0; }
+    L.px = p.x; L.py = p.y; L.on = false; L.deadly = false; L.lip = false; L.drop = 0;
+    if (!(p.hp > 0) || this.fallen || !this.fallArea() || !this.fallApplies() || this.aerialHeld() || this.plunge || this.droneLift || this.glide || this.wallCling || this.mechUp?.()) return L;
+    const f = this.fall, jumping = now < (this.jumpUntil || 0), w = mapWidth(this.map, this.area);
+    if (f || jumping) {
+      const z0 = f ? Number(f.z) || 0 : Number.isFinite(this.jumpFrom) ? this.jumpFrom : this.elevationHere(p.x, p.y), from = f ? Number(f.from) || z0 : Math.max(z0, this.skyAir ?? -Infinity);
+      const hold = f ? 0 : Math.max(0, ((this.jumpUntil || 0) - now) / 1000), vz0 = f ? Number(f.vz) || 0 : -FALL.jumpExit, speed = Math.hypot(L.vx, L.vy), cap = speed > 1e-6 ? Math.min(1, M.reach / (speed * M.maxSec)) : 0;
+      let x = p.x, y = p.y, level = this.landSupport(x, y, z0), t = 0, landed = false;
+      for (let i = 1; t < M.maxSec; i++) { t = i * M.marchSec; const z = t <= hold ? z0 : z0 - fallDrop(t - hold, vz0);
+        const nx = p.x + L.vx * t * cap, ny = p.y + L.vy * t * cap; if (footprintOpen(this.map, w, nx, ny)) { x = nx; y = ny; }
+        const s = this.landSupport(x, y, Math.max(z, -1e9)); if (t >= hold && z <= s + 1e-6) { level = s; landed = true; break; } }
+      if (!landed) level = this.landSupport(x, y, -Infinity);
+      const drop = from - level, long = !f && (this.jumpUntil || 0) - (Number.isFinite(this.jumpStart) ? this.jumpStart : this.jumpUntil || 0) >= M.longJumpMs;
+      if (!(drop >= M.minDrop - 1e-6) && !long) return L;
+      L.on = true; L.x = x + .5; L.y = y + .75; L.level = level; L.drop = drop; L.deadly = (f?.doom === true) || fallDamage(drop, 100) === Infinity; return L;
+    }
+    // on foot: the lip of a drop ahead that would kill
+    const d = p.lastMoveVector, n = d ? Math.hypot(d.x, d.y) : 0; if (!(n > .1)) return L;
+    const deck = this.standingDeck(), here = deck ? deck.level : this.elevationHere(p.x, p.y), ux = d.x / n, uy = d.y / n;
+    for (let k = M.lipStep; k <= M.lipReach + 1e-9; k += M.lipStep) { const qx = p.x + ux * k, qy = p.y + uy * k; if (!footprintOpen(this.map, w, qx, qy)) return L;
+      const s = this.landSupport(qx, qy, here); if (s >= here - FALL.minDrop) continue;
+      const drop = here - s; if (fallDamage(drop, 100) !== Infinity) return L;
+      L.on = true; L.lip = true; L.deadly = true; L.drop = drop; L.level = here; L.x = p.x + ux * Math.max(0, k - M.lipStep) + .5; L.y = p.y + uy * Math.max(0, k - M.lipStep) + .75; return L; }
+    return L;
+  }
   // MOVE_FEEL's runtime state (never saved but the mantle's way, playerRuntime.jumpAir.mantle): cleared by a death and a new area.
-  clearMoveFeel() { this.coyoteFall = null; this.jumpBufferAt = null; this.jumpRel = null; this.moveCarry = null; this._dodgeLive = false; this._jumpAirWas = false; this.mantle = null; this.lastJumpMantle = false; this.presetHold = null; this.feetDown = false; this.chainLast = null; }
+  clearMoveFeel() { this.coyoteFall = null; this.jumpBufferAt = null; this.jumpRel = null; this.moveCarry = null; this._dodgeLive = false; this._jumpAirWas = false; this.mantle = null; this.lastJumpMantle = false; this.presetHold = null; this.feetDown = false; this.chainLast = null; if (this.landMark) { this.landMark.on = false; this.landMark.px = NaN; } }
   // CHAIN: the verb she is in now (or has just ended, within CHAIN.windowMs), "fall" for a plain fall, or null. Read only.
   chainFrom(now = this.lastUpdateNow || 0) {
     const p = this.player, air = now < (this.jumpUntil || 0);
@@ -14665,7 +14715,7 @@ export class Game {
 
   // Perfect Rhythm (brawler-spells.ts PERFECT_RHYTHM): its all-damage share rides every blow of this frame (combat.ts
   // wayfarerDamage) and is put back after it, so nothing outside the frame takes it.
-  update(dt, input, now) { setWayfarerBoost(1 + rhythmAllBonus(rhythmStacks(this))); try { return this.updateFrame(dt, input, now); } finally { setWayfarerBoost(1); this.mechNoteTick(now); } }
+  update(dt, input, now) { setWayfarerBoost(1 + rhythmAllBonus(rhythmStacks(this))); try { const r = this.updateFrame(dt, input, now); this.tickLandMark(dt, now); return r; } finally { setWayfarerBoost(1); this.mechNoteTick(now); } } // LAND_MARK: after the step
   // The suit's changes keep the message line (vehicle-gates.ts MECH_NOTES.hold): a change of save.mech (mechCode) since the last
   // frame, whatever made it (a button, the Pack, a frame's events), holds the note it came with, or mechChangeNote's when it came
   // with none, in front of anything else said for MECH_NOTES.hold seconds (messageLine, read by main.ts; `message` is untouched). Not while the Wayfarer is down: the respawn line says

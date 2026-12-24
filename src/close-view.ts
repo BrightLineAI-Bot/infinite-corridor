@@ -1135,7 +1135,7 @@ const CAM = { fitOff: NaN, fitOffV: 0, zoomS: NaN, zoomV: 0, recV: 0, orbitBase:
   area: "", secX: 0, secY: 0, snapNext: false,
   // the calm pass (CLOSE_VIEW.camera.outdoor and .vertical): the open overworld's map (its edges are open ground) and boom;
   // the eased height anchor; the terrain rise and the share of the boom the terrain keeps, with their let-out holds
-  edgeMap: null, outdoorBoom: false, zA: NaN, zAV: 0, tRise: 0, tRiseV: 0, tRiseFor: 0, tKeep: 1, tKeepV: 0, tKeepFor: 0, shown: 2.6,
+  edgeMap: null, outdoorBoom: false, zA: NaN, zAV: 0, zARate: 0, bigMove: false, leadP: 0, lookUpOk: false, tRise: 0, tRiseV: 0, tRiseFor: 0, tKeep: 1, tKeepV: 0, tKeepFor: 0, shown: 2.6,
   // the limits (CLOSE_VIEW.camera.limits): the open world's solids' drawn tops by tile (null: every blocked tile is a wall, as
   // before), the eye's height they are measured against (last frame's), and whether what lies between may be faded this frame
   solidTop: null, solidMap: null, solidW: 0, solidH: 0, eyeZ: -Infinity, seeThrough: false,
@@ -1343,7 +1343,7 @@ function ensureCam(g) {
   // An arrival in the open overworld from a map the camera was drawing (CLOSE_VIEW.camera.crossing): read before the reset
   const X = CLOSE_VIEW.camera.crossing, arrival = !!X.snap && CAM.map !== null && CAM.valid && CAM.outdoorBoom, travel = arrival && X.faceTravel ? crossingYaw(g) : NaN;
   CAM.area = g.area; CAM.secX = g.rx; CAM.secY = g.ry; CAM.snapNext = arrival;
-  if (arrival) { CAM.qtT0 = -1; CAM.recentre = NaN; CAM.pitchUser = 0; CAM.basisFollow = false; }
+  if (arrival) { CAM.qtT0 = -1; CAM.recentre = NaN; CAM.pitchUser = 0; LOOK_UP.tilt = 0; CAM.basisFollow = false; }
   CAM.focal = 1; CAM.focalV = 0;
   CAM.zA = NaN; CAM.zAV = CAM.tRise = CAM.tRiseV = CAM.tRiseFor = CAM.tKeepV = CAM.tKeepFor = 0; CAM.tKeep = 1;
   CAM.map = g.map; CAM.drawn = false; CAM.dist = CAM.shown = boomReach(g); CAM.shoulder = 0; CAM.distV = CAM.shoulderV = CAM.craneV = 0; CAM.crane = closeViewPreset(g).height; CAM.turnHeld = 0; CAM.yawV = 0; CAM.headX = CAM.headY = 0; CAM.bodyYaw = CAM.bodyDesiredYaw = FACING_YAW[g.player.facing] ?? NaN; CAM.bodyTransient = false; CAM.bodyRevision = CAM.targetRevision = 0; CAM.targetRecentre = false; CAM.lostFor = 0; CAM.lastX = g.player.x; CAM.lastY = g.player.y; CAM.lastNow = 0; CAM.fpx = CAM.fpy = NaN; CAM.fvx = CAM.fvy = 0; CAM.shoulderRoom = CAM.shoulderClearFor = 0; CAM.pausedAt = NaN;
@@ -1451,7 +1451,7 @@ function turnCamera(g, now) {
   { const A = CLOSE_VIEW.assist, k = 1 - Math.exp(-dt / A.headTau); CAM.headX += (dx / dt - CAM.headX) * k; CAM.headY += (dy / dt - CAM.headY) * k; }
   if (CAM.qtT0 >= 0) { // the quick turnaround: a critically damped swing, then the view is the player's again
     const t = Math.max(0, (now - CAM.qtT0) / 1000), w = 5 / CAM.qtDur, k = t >= CAM.qtDur * 1.4 ? 1 : 1 - (1 + w * t) * Math.exp(-w * t);
-    CAM.yaw = wrap(CAM.qtFrom + wrap(CAM.qtTo - CAM.qtFrom) * k); CAM.yawV = 0; CAM.pitchUser *= Math.exp(-12 * dt); if (k >= 1) { CAM.qtT0 = -1; CAM.yaw = CAM.qtTo; CAM.pitchUser = 0; } return; }
+    CAM.yaw = wrap(CAM.qtFrom + wrap(CAM.qtTo - CAM.qtFrom) * k); CAM.yawV = 0; CAM.pitchUser *= Math.exp(-12 * dt); if (k >= 1) { CAM.qtT0 = -1; CAM.yaw = CAM.qtTo; CAM.pitchUser = 0; LOOK_UP.tilt = 0; } return; }
   const target = lockTick(g, dt);
   if (!CAM.targetRecentre && !Number.isFinite(CAM.recentre)) CAM.basisFollow = false; // the swing is over: latch where it ended
   if (CAM.targetRecentre) {
@@ -1527,6 +1527,7 @@ export function closeViewPan(dx, dy, now = 0) {
   const P = CLOSE_VIEW.crescent, a = (Number(dx) || 0) * P.yaw; CAM.recentre = NaN; CAM.targetRecentre = false; CAM.centeredRear = false; CAM.yawV = 0;
   CAM.yaw = wrap(CAM.yaw + a); CAM.inputYaw = wrap(CAM.inputYaw + a);
   if (AIM_STATE.on) dy = aimTilt((Number(dy) || 0) * P.pitch) / P.pitch; // CLOSE_VIEW_AIM: looking up past the camera's floor lifts the crosshair instead
+  else if (CAM.lookUpOk) { const U = MOVE_CAMERA.lookUp; dy = aimTilt((Number(dy) || 0) * P.pitch, LOOK_UP, U.floor, U.tiltMax) / P.pitch; } // MOVE_CAMERA.lookUp: in the open world the orbit stops over the ground and the view tilts up
   const PR = closeViewPitchRange(); CAM.pitchUser = softTilt(CAM.pitchUser, (Number(dy) || 0) * P.pitch, PR[0], PR[1], CLOSE_VIEW_POLISH.drag.softTiltDeg * DEG); CAM.panAt = now; // the polish pass: the tilt slows into its limits (soft), never a hard stop // 2026-11-18: the orbit's whole sphere (CLOSE_VIEW.camera.orbit)
 }
 // A controller's right stick (input.ts padLook, already shaped; CLOSE_VIEW_FEEL.pad): turns the view `lookYawDeg` and tilts it
@@ -1571,7 +1572,7 @@ export function closeViewRecentre(g, now = 0, { centered = false } = {}) {
   REC.v = 0;
   CAM.basisFollow = true; CAM.basisHold = false; // a held stick walks relative to the view through the whole swing
   CAM.centeredRear = !!centered; CAM.targetRecentre = !!centered; CAM.targetRevision = CAM.bodyRevision; CAM.recentre = centered ? closeViewPlayerFacingYaw(g, now) : (() => { const a = g?.save?.lastAim; return a && (a.x || a.y) ? Math.atan2(a.y, a.x) : FACING_YAW[g?.player?.facing] ?? CAM.yaw; })(); CAM.panAt = now;
-  if (centered) { CAM.qtT0 = -1; CAM.yawV = 0; CAM.pitchUser = 0; }
+  if (centered) { CAM.qtT0 = -1; CAM.yawV = 0; CAM.pitchUser = 0; LOOK_UP.tilt = 0; }
 }
 // The quick turnaround (CLOSE_VIEW.quickTurn). Armed while the stick (as last read by closeViewSteer) is held clearly back,
 // toward the camera. closeViewQuickTurn starts the swing: the view goes round to face the way the Wayfarer is being walked
@@ -1934,9 +1935,9 @@ export function closeViewSteer(g, state, now = NaN) {
   CAM.sx = sx; CAM.sy = sy; CAM.stickYaw = idle ? NaN : Math.atan2(wy, wx); state.x = wx; state.y = wy; CAM.steered = true; return true;
 }
 export function closeViewUnsteer(state) { if (CAM.steered && state) { state.x = CAM.sx; state.y = CAM.sy; } CAM.steered = false; if (FEEL.g) FEEL.g = null; }
-export function closeViewCamera() { return { orbit: orbitOn(), orbitRadius: CAM.orbitR, zoomScale: ORBIT_FRAME.scale, indoorOrbit: ORBIT_FRAME.indoor, elevation: CAM.orbitElev, yaw: CAM.yaw, inputYaw: CAM.inputYaw, distance: CAM.shown, anchorZ: CAM.zA, x: CAM.cx, y: CAM.cy, height: CAM.hc, shoulder: CAM.shoulder, rigOffset: CAM.rigOffset, pitch: Math.atan2(CAM.sinP, CAM.cosP), pitchUser: CAM.pitchUser, lockId: CAM.lockId, centeredRear: CAM.centeredRear, targetRecentre: CAM.targetRecentre, bodyYaw: CAM.bodyYaw, bodyDesiredYaw: CAM.bodyDesiredYaw, bodyTransient: CAM.bodyTransient, valid: CAM.valid, drawn: CAM.drawn }; }
+export function closeViewCamera() { return { leadPitch: CAM.leadP, bigMove: CAM.bigMove, orbit: orbitOn(), orbitRadius: CAM.orbitR, zoomScale: ORBIT_FRAME.scale, indoorOrbit: ORBIT_FRAME.indoor, elevation: CAM.orbitElev, yaw: CAM.yaw, inputYaw: CAM.inputYaw, distance: CAM.shown, anchorZ: CAM.zA, x: CAM.cx, y: CAM.cy, height: CAM.hc, shoulder: CAM.shoulder, rigOffset: CAM.rigOffset, pitch: Math.atan2(CAM.sinP, CAM.cosP), pitchUser: CAM.pitchUser, lockId: CAM.lockId, centeredRear: CAM.centeredRear, targetRecentre: CAM.targetRecentre, bodyYaw: CAM.bodyYaw, bodyDesiredYaw: CAM.bodyDesiredYaw, bodyTransient: CAM.bodyTransient, valid: CAM.valid, drawn: CAM.drawn }; }
 export const closeViewWallAt = (map, x, y) => wallAt(map, x, y); // for tests: is (x, y) inside a wall (or off the floor)?
-export function resetCloseViewCamera() { feelReset(); XF.t0 = -1; XF.map = null; XF.drawnAt = -1e9; XF.below = XF.composite = false; REC.v = 0; CAM.fitOff = CAM.zoomS = NaN; CAM.fitOffV = CAM.zoomV = 0; CAM.threat = CAM.threatV = CAM.threatFor = CAM.threatPull = CAM.duelPull = CAM.duelPullV = 0; CAM.targetMode = false; CAM.basisHold = false; CAM.basisFollow = false; CAM.stickYaw = NaN; CAM.strafeR = NaN; CAM.strafeId = null; CAM.map = null; CAM.bodyYaw = CAM.bodyDesiredYaw = NaN; CAM.bodyTransient = false; CAM.targetRecentre = false; CAM.centeredRear = false; CAM.recentre = NaN; CAM.valid = false; CAM.drawn = false; LOOK.on = false; LOOK.want = LOOK.s = LOOK.sV = 0; LOOK.map = null; lookForget(); aimOpen(false); }
+export function resetCloseViewCamera() { feelReset(); LOOK_UP.tilt = 0; AIM_HOLD.kind = 0; CAM.bigMove = false; CAM.leadP = 0; CAM.zARate = 0; LAND_DRAW.gl = -1; XF.t0 = -1; XF.map = null; XF.drawnAt = -1e9; XF.below = XF.composite = false; REC.v = 0; CAM.fitOff = CAM.zoomS = NaN; CAM.fitOffV = CAM.zoomV = 0; CAM.threat = CAM.threatV = CAM.threatFor = CAM.threatPull = CAM.duelPull = CAM.duelPullV = 0; CAM.targetMode = false; CAM.basisHold = false; CAM.basisFollow = false; CAM.stickYaw = NaN; CAM.strafeR = NaN; CAM.strafeId = null; CAM.map = null; CAM.bodyYaw = CAM.bodyDesiredYaw = NaN; CAM.bodyTransient = false; CAM.targetRecentre = false; CAM.centeredRear = false; CAM.recentre = NaN; CAM.valid = false; CAM.drawn = false; LOOK.on = false; LOOK.want = LOOK.s = LOOK.sV = 0; LOOK.map = null; lookForget(); aimOpen(false); }
 // ------------------------------------------------------------------------------------------------ Look mode (CLOSE_VIEW.camera.look)
 // Runtime only: nothing here is saved, and a reload starts with it off. `s` is the eased zoom, `want` the asked one; the subject
 // (`key`: its game object, null for the Wayfarer) and its aim point (tx, ty, tz, eased) are chosen after each frame's actors are
@@ -2478,19 +2479,68 @@ export function closeViewAimYaw() { return CAM.valid ? CAM.yaw : NaN; }
 // tiles, to the ledge's own tile.
 export const CLOSE_VIEW_AIM = Object.freeze({ x: .5, y: .5, floor: 2, tiltMax: 82, tiltHome: 4, face: .3, lip: 1, step: .05, steps: 480, ring: 11, cross: 8, gap: 4, width: 2, ok: "#e6d4ff", bad: "#ff5a5a", shade: "rgba(0,0,0,.55)" });
 const AIM_POINT = { x: 0, y: 0, z: 0, air: null, sx: 0, sy: 0 }, AIM_STATE = { on: false, tilt: 0 };
+// MOVE_CAMERA (traversal feel, round 3: Close View's camera and aim; Tim, 2026-12-24). Close View only; one table:
+// aim: the crosshair's point holds steady (closeViewAimPoint). `graze` levels: a ray that clears a ledge's lip by less than this puts
+//   its point between the lip and where it lands beyond, in proportion (so the reticle slides off a lip, never leaps a plateau);
+//   `faceIn`/`faceOut` levels: a ray meeting a ledge's drawn face that high over the tile below takes the ledge (CLOSE_VIEW_AIM.face
+//   was the one threshold), the higher entering it and the lower leaving it again; `reachHold` tiles: a ground point already held
+//   stays ground that far past the reach (and an air point needs ground that far inside it), so the reticle does not flicker
+//   between the ground and the air at the reach.
+// vertical: big vertical moves (a fall, a Rift Step, the drone's lift, a long jump; CLOSE_VIEW.camera.vertical otherwise): the
+//   height's lag may grow to `maxLag` tiles and snaps only past `snap` (so a scripted 4- or 6-level move eases, 7.2 tiles at most),
+//   on `tau`; `holdMs` after a Rift Step counts as one, and a jump of `longJumpMs` or more (game.ts LAND_MARK reads it too); the mode lasts until the lag is back under the ordinary cap. `leadDeg` at
+//   most, `leadPer` degrees for each tile a second the height moves, eased over `leadTau` s: the view leads the move (down a fall,
+//   up a lift). Reduced Motion (or safe mode): the ordinary rule, no lead.
+// lookUp: outside the aim mode in the open world, looking up stops the orbit at `floor` degrees of elevation (the eye stays over
+//   the ground) and tilts the view up past it, at most `tiltMax` degrees (the aim mode's own tilt is CLOSE_VIEW_AIM.tiltMax).
+// mark: the landing and danger mark (game.ts LAND_MARK), a decal of `radius` tiles (close-view-gl.ts DECAL_FS kind 15, a ring
+//   over the 2D fallback): `alpha` neutral, `redAlpha` red; red breathes by `pulse` of its alpha every `pulseMs` (held still with
+//   Reduced Motion or safe mode).
+// hint: in the standard view the slot label (main.ts, the button's aria-label) of Rift Step and Shadow Clone ends with `text`: their
+//   aim mode is Close View's.
+export const MOVE_CAMERA = Object.freeze({ version: 1,
+  aim: Object.freeze({ graze: .5, faceIn: .45, faceOut: .15, reachHold: .35 }),
+  vertical: Object.freeze({ maxLag: 8, snap: 14, tau: .24, holdMs: 400, longJumpMs: 700, leadDeg: 7, leadPer: .8, leadTau: .25 }),
+  lookUp: Object.freeze({ floor: 3, tiltMax: 55 }),
+  mark: Object.freeze({ radius: .42, alpha: .55, redAlpha: .85, pulse: .3, pulseMs: 900, kind: 15, red: "#ff3a2a", calm: "#f2eedc", width: 2 }),
+  hint: Object.freeze({ ids: Object.freeze(["rift-step", "shadow-clone"]), text: "aim in Close View" }) });
+const AIM_HOLD = { kind: 0 }; // MOVE_CAMERA.aim: what the crosshair's point was last (0 none, 1 ground, 2 a ledge, 3 the air); runtime, cleared when no aim is open
+const aimGraze = (c) => { const u = Math.max(0, Math.min(1, c / MOVE_CAMERA.aim.graze)); return u * u * (3 - 2 * u); }; // a lip's clearance (levels) -> the share of the way past it
+// MOVE_CAMERA.vertical: is a big vertical move under way (read only)? A fall, the drone's lift, a Rift Step within `holdMs`, or a jump
+// of `longJumpMs` or more.
+function bigVerticalMove(g, clock) {
+  if (g.fall || g.droneLift) return true;
+  const H = MOVE_CAMERA.vertical.holdMs, r = clock - (Number.isFinite(g.riftFlashAt) ? g.riftFlashAt : -Infinity), c = g.chainLast?.verb === "rift" ? clock - (Number(g.chainLast.at) || -Infinity) : -1; if (r >= 0 && r < H || c >= 0 && c < H) return true; // a step (riftFlashAt; game.ts CHAIN's chainLast for a step out of the air)
+  return clock < (g.jumpUntil || 0) && (g.jumpUntil || 0) - (Number.isFinite(g.jumpStart) ? g.jumpStart : g.jumpUntil) >= MOVE_CAMERA.vertical.longJumpMs;
+}
+const LAND_DRAW = { on: false, x: 0, y: 0, z: 0, red: false, alpha: 0, radius: 0, lip: false, gl: -1 };
+// The mark this frame from game.landMark (one record, reused), or null.
+export function closeViewLandMark(g, now = 0) {
+  const L = g?.landMark, M = MOVE_CAMERA.mark, D = LAND_DRAW; D.on = false; if (!L || !L.on || !g.map) return null;
+  const unit = compassLevelUnit(g), X = L.x, Y = L.y, ground = surfaceZ(g.map, X, Y), Zl = L.level * unit;
+  let Z = ground; if (L.lip && Number.isFinite(HERO_FEET.z) && Math.abs(HERO_FEET.z - Zl) < .6 * unit) Z = HERO_FEET.z; else if (Zl > ground + .3 * unit) { const d = deckSurfaceZ(g.map, X, Y, Zl); Z = Number.isFinite(d) && Math.abs(d - Zl) < .6 * unit ? d : Zl; }
+  const reduce = !!(g.presentation?.reduceMotion || g.presentation?.safeMode), clock = g.paused && Number.isFinite(g.pauseStarted) ? g.pauseStarted : now;
+  D.on = true; D.x = X; D.y = Y; D.z = Z; D.red = !!L.deadly; D.lip = !!L.lip; D.radius = M.radius;
+  D.alpha = D.red ? M.redAlpha * (reduce ? 1 : 1 - M.pulse * (.5 + .5 * Math.sin((Number(clock) || 0) / M.pulseMs * 6.2832))) : M.alpha; return D;
+}
+
 // The crosshair's height on the screen (a share of it, from the top), and the share of a tilt `d` (radians; up is negative) the
 // orbit takes, the rest tilting the view (closeViewPan, while AIM_STATE.on).
 const aimY = () => CLOSE_VIEW_AIM.y;
-function aimTilt(d) {
+function aimTilt(d, S = AIM_STATE, floor = CLOSE_VIEW_AIM.floor, max = CLOSE_VIEW_AIM.tiltMax) { // MOVE_CAMERA.lookUp: the same rule outside the aim mode (LOOK_UP, its own floor and most)
   if (!orbitOn() || !Number.isFinite(CAM.orbitBase)) return d;
-  const A = CLOSE_VIEW_AIM, room = CAM.pitchUser - (A.floor * DEG - CAM.orbitBase); // how far the orbit may still go down
-  if (d < 0) { const take = Math.max(d, -Math.max(0, room)), rest = d - take; if (rest < 0) AIM_STATE.tilt = Math.min(A.tiltMax * DEG, AIM_STATE.tilt - rest); return take; }
-  if (d > 0 && AIM_STATE.tilt > 0) { const back = Math.min(d, AIM_STATE.tilt); AIM_STATE.tilt -= back; return d - back; }
+  const room = CAM.pitchUser - (floor * DEG - CAM.orbitBase); // how far the orbit may still go down
+  if (d < 0) { const take = Math.max(d, -Math.max(0, room)), rest = d - take; if (rest < 0) S.tilt = Math.min(max * DEG, S.tilt - rest); return take; }
+  if (d > 0 && S.tilt > 0) { const back = Math.min(d, S.tilt); S.tilt -= back; return d - back; }
   return d;
 }
+// MOVE_CAMERA.lookUp: the look-up tilt outside the aim mode (runtime only; the aim mode takes it over when it opens, and it comes
+// down at CLOSE_VIEW_AIM.tiltHome where it no longer applies: indoors, Look mode, a lock).
+const LOOK_UP = { tilt: 0 };
+export const closeViewLookUpTilt = () => LOOK_UP.tilt;
 // The frame's aim state (riftAimRing, every frame): open while Rift Step's camera aim or a held Shadow Clone's is; closed, the view
 // comes back down at `tiltHome` a second (the orbit keeps its own).
-function aimOpen(on, g = null) { AIM_STATE.on = !!on; if (on || !(AIM_STATE.tilt > 0)) return; const reduce = !!(g?.presentation?.reduceMotion || g?.presentation?.safeMode); AIM_STATE.tilt = reduce || !g ? 0 : AIM_STATE.tilt * Math.exp(-CLOSE_VIEW_AIM.tiltHome * Math.min(.1, Math.max(0, CAM.dt || 0))); if (AIM_STATE.tilt < .002) AIM_STATE.tilt = 0; } // closed: the view comes down over a moment (at once with Reduced Motion), so a step up is seen from below
+function aimOpen(on, g = null) { if (on && !AIM_STATE.on && LOOK_UP.tilt > 0) { AIM_STATE.tilt = Math.min(CLOSE_VIEW_AIM.tiltMax * DEG, AIM_STATE.tilt + LOOK_UP.tilt); LOOK_UP.tilt = 0; } /* MOVE_CAMERA.lookUp: the aim takes the look-up tilt over */ AIM_STATE.on = !!on; if (!on) AIM_HOLD.kind = 0; if (on || !(AIM_STATE.tilt > 0)) return; const reduce = !!(g?.presentation?.reduceMotion || g?.presentation?.safeMode); AIM_STATE.tilt = reduce || !g ? 0 : AIM_STATE.tilt * Math.exp(-CLOSE_VIEW_AIM.tiltHome * Math.min(.1, Math.max(0, CAM.dt || 0))); if (AIM_STATE.tilt < .002) AIM_STATE.tilt = 0; } // closed: the view comes down over a moment (at once with Reduced Motion), so a step up is seen from below
 export const closeViewAimLift = () => AIM_STATE.tilt;
 export const closeViewAimLive = (g) => closeViewShowing(g) && CAM.valid && CAM.w > 0 && CAM.h > 0;
 export function closeViewAimPoint(g, reach = 0, levelTiles = 0) {
@@ -2499,19 +2549,28 @@ export function closeViewAimPoint(g, reach = 0, levelTiles = 0) {
   let dx = CAM.fx * (CAM.cosP + a * CAM.sinP) + CAM.rx * b, dy = CAM.fy * (CAM.cosP + a * CAM.sinP) + CAM.ry * b, dz = -CAM.sinP + a * CAM.cosP; const n = hypot3(dx, dy, dz) || 1; dx /= n; dy /= n; dz /= n;
   const fx = footX(p), fy = footY(p), unit = compassLevelUnit(g), R = Math.max(.5, Number(reach) || 0), feet = Number.isFinite(HERO_FEET.z) ? HERO_FEET.z : surfaceZ(map, fx, fy), chest = feet + CLOSE_VIEW.camera.orbit.focus;
   const t0 = Math.max(0, (fx - CAM.cx) * dx + (fy - CAM.cy) * dy + (chest - CAM.hc) * dz);
-  let px = NaN, py = NaN, pz = NaN, above = false;
+  const H = MOVE_CAMERA.aim, hold = AIM_HOLD, held = hold.kind, Rk = held === 1 || held === 2 ? R + H.reachHold : R; // MOVE_CAMERA.aim: a held ground point keeps a little past the reach
+  let px = NaN, py = NaN, pz = NaN, above = false, prevTop = NaN, prevLv = NaN, lx = NaN, ly = NaN, lz = NaN, lc = Infinity;
   for (let i = 0; i <= A.steps; i++) { const t = t0 + i * A.step, X = CAM.cx + dx * t, Y = CAM.cy + dy * t, Z = CAM.hc + dz * t;
     if (wallAt(map, X, Y)) break; // a wall's face, or the map's edge: the last point in front of it
-    const top = Math.max(surfaceZ(map, X, Y), deckSurfaceZ(map, X, Y, Z));
-    if (Z <= top && !above) continue; // a camera under the floor looking up: the ray counts once it is out of the ground
+    const top = Math.max(surfaceZ(map, X, Y), deckSurfaceZ(map, X, Y, Z)), lv = tileElevAt(map, X, Y);
+    if (Z <= top && !above) { prevTop = top; prevLv = lv; continue; } // a camera under the floor looking up: the ray counts once it is out of the ground
     above = true;
-    if (Z <= top) { let hx = X, hy = Y, hz = top; // the ground or a roof
-      if (deckSurfaceZ(map, X, Y, Z) < top - 1e-6 && tileElevAt(map, X, Y) * unit < top - A.face * unit) { const m = hypot2(dx, dy) || 1; // met the drawn face or lip of a higher ledge (the tile under is lower): on to the ledge's own tile
-        for (let k = 1; k * .1 <= A.lip + 1e-9; k++) { const nx = X + dx / m * k * .1, ny = Y + dy / m * k * .1; if (wallAt(map, nx, ny)) break; if (tileElevAt(map, nx, ny) * unit >= top - A.face * unit) { hx = nx; hy = ny; hz = Math.max(top, surfaceZ(map, nx, ny)); break; } } }
-      AIM_POINT.x = hx; AIM_POINT.y = hy; AIM_POINT.z = hz; AIM_POINT.air = null; AIM_POINT.sx = sx; AIM_POINT.sy = sy; return AIM_POINT; }
-    px = X; py = Y; pz = Z; const up = levelTiles > 0 && unit > 0 ? Math.max(0, Z - chest) / unit * levelTiles : 0; if (hypot2(hypot2(X - fx, Y - fy), up) > R) break; } // out past the reach (along the aim, with levelTiles): as far as it goes
-  if (!Number.isFinite(px) || !Number.isFinite(pz) || !(unit > 0)) return null;
-  AIM_POINT.x = px; AIM_POINT.y = py; AIM_POINT.z = pz; AIM_POINT.air = (pz - CLOSE_VIEW.camera.orbit.focus) / unit; AIM_POINT.sx = sx; AIM_POINT.sy = sy; return AIM_POINT; // her chest goes where the crosshair points: the feet `focus` under it
+    // MOVE_CAMERA.aim: the ray crosses a ledge's edge (the tile a level or more up, or a deck's edge) just clear of it: the lip it grazed
+    if (Z > top && Z - top < H.graze * unit && Number.isFinite(prevLv) && (lv >= prevLv + .5 || top - prevTop > .5 * unit)) { lx = X; ly = Y; lz = top; lc = Z - top; }
+    prevTop = top; prevLv = lv;
+    if (Z <= top) { let hx = X, hy = Y, hz = top, kind = 1; // the ground or a roof
+      const faceAt = held === 2 ? H.faceOut : H.faceIn; // MOVE_CAMERA.aim: a ledge already held is let go lower down its face than one is taken
+      if (deckSurfaceZ(map, X, Y, Z) < top - 1e-6 && lv * unit < top - faceAt * unit) { const m = hypot2(dx, dy) || 1; // met the drawn face or lip of a higher ledge (the tile under is lower): on to the ledge's own tile
+        for (let k = 1; k * .1 <= A.lip + 1e-9; k++) { const nx = X + dx / m * k * .1, ny = Y + dy / m * k * .1; if (wallAt(map, nx, ny)) break; if (tileElevAt(map, nx, ny) * unit >= top - faceAt * unit) { hx = nx; hy = ny; hz = Math.max(top, surfaceZ(map, nx, ny)); kind = 2; break; } } }
+      const d = hypot2(hx - fx, hy - fy);
+      if (held === 3 && d > R - H.reachHold && Number.isFinite(pz)) break; // an air point held: ground this near the reach keeps it in the air
+      if (lc < Infinity && kind === 1) { const k = aimGraze(lc / unit); hx = lx + (hx - lx) * k; hy = ly + (hy - ly) * k; hz = Math.max(surfaceZ(map, hx, hy), deckSurfaceZ(map, hx, hy, Z)); if (k < .5) kind = 2; } // off a grazed lip: between it and the landing beyond
+      hold.kind = kind; AIM_POINT.x = hx; AIM_POINT.y = hy; AIM_POINT.z = hz; AIM_POINT.air = null; AIM_POINT.sx = sx; AIM_POINT.sy = sy; return AIM_POINT; }
+    px = X; py = Y; pz = Z; const up = levelTiles > 0 && unit > 0 ? Math.max(0, Z - chest) / unit * levelTiles : 0; if (hypot2(hypot2(X - fx, Y - fy), up) > Rk) break; } // out past the reach (along the aim, with levelTiles): as far as it goes
+  if (!Number.isFinite(px) || !Number.isFinite(pz) || !(unit > 0)) { hold.kind = 0; return null; }
+  if (lc < Infinity) { const k = aimGraze(lc / unit), F0 = CLOSE_VIEW.camera.orbit.focus; px = lx + (px - lx) * k; py = ly + (py - ly) * k; pz = lz + F0 + (pz - lz - F0) * k; } // MOVE_CAMERA.aim: off a grazed lip into the air, from the lip
+  hold.kind = 3; AIM_POINT.x = px; AIM_POINT.y = py; AIM_POINT.z = pz; AIM_POINT.air = (pz - CLOSE_VIEW.camera.orbit.focus) / unit; AIM_POINT.sx = sx; AIM_POINT.sy = sy; return AIM_POINT; // her chest goes where the crosshair points: the feet `focus` under it
 }
 // The held button's drag while aiming: (dx, dy) CSS px since the last frame turn and tilt the view as the drag-anywhere camera
 // does (CLOSE_VIEW.drag, the player's sensitivity; dragging up looks up). False with no view to turn.
@@ -2952,9 +3011,16 @@ export function renderCloseView(ctx, g, w, h, now, baseRender, mix = 1) {
     : surfaceZ(g.map, footX(p), footY(p)) + Math.max(0, (capturedPlayer?.lift || 0) + (capturedPlayer?.jumpLift || 0));
   // The calm pass (CLOSE_VIEW.camera.vertical): the camera's height rides an eased anchor after the footing, so a step up,
   // a ledge or a drop is followed, not cut to. The framing below still fits the Wayfarer's true height.
-  { const V = C.vertical, leapClock = g.paused && Number.isFinite(g.pauseStarted) ? g.pauseStarted : now, leaping = RELIEF.map === g.map && !g.fall && DECK_Z.map !== g.map && leapClock < (g.jumpUntil || 0) + V.jumpHold, tau = reduce ? V.reducedTau : leaping ? Math.min(V.tau, V.jumpTau) : V.tau, lag = CAM.zA - playerZ;
-    if (!CAM.valid || followSnapped || !Number.isFinite(lag) || Math.abs(lag) >= V.snap || !(tau > 0)) { CAM.zA = playerZ; CAM.zAV = 0; }
-    else { spring(CAM, "zA", "zAV", playerZ, 2 / tau, dt); const d = CAM.zA - playerZ, cap = DECK_Z.map === g.map ? Math.max(V.maxLag, V.deckLag) : V.maxLag; if (Math.abs(d) > cap) { CAM.zA = playerZ + Math.sign(d) * cap; CAM.zAV = 0; } } } // on or over a roof deck (deckFeetLift): the roof's own lag
+  { const V = C.vertical, B = MOVE_CAMERA.vertical, leapClock = g.paused && Number.isFinite(g.pauseStarted) ? g.pauseStarted : now, leaping = RELIEF.map === g.map && !g.fall && DECK_Z.map !== g.map && leapClock < (g.jumpUntil || 0) + V.jumpHold, lag = CAM.zA - playerZ;
+    // MOVE_CAMERA.vertical: a big vertical move (a fall, a Rift Step, the drone's lift, a long jump) is followed with more room, and
+    // stays one until the lag is back within the ordinary cap (so the cap never cuts in at its end). Never with Reduced Motion.
+    if (!reduce && CAM.valid && bigVerticalMove(g, leapClock)) CAM.bigMove = true; else if (reduce || !CAM.valid || !(Math.abs(lag) > V.maxLag)) CAM.bigMove = false;
+    const big = CAM.bigMove, tau = reduce ? V.reducedTau : big ? B.tau : leaping ? Math.min(V.tau, V.jumpTau) : V.tau, was = CAM.zA;
+    if (!CAM.valid || followSnapped || !Number.isFinite(lag) || Math.abs(lag) >= (big ? B.snap : V.snap) || !(tau > 0)) { CAM.zA = playerZ; CAM.zAV = 0; CAM.zARate = 0; }
+    else { spring(CAM, "zA", "zAV", playerZ, 2 / tau, dt); const d = CAM.zA - playerZ, cap = big ? B.maxLag : DECK_Z.map === g.map ? Math.max(V.maxLag, V.deckLag) : V.maxLag; if (Math.abs(d) > cap) { CAM.zA = playerZ + Math.sign(d) * cap; CAM.zAV = 0; } CAM.zARate = dt > 0 ? (CAM.zA - was) / dt : 0; } // on or over a roof deck (deckFeetLift): the roof's own lag
+    // the lead: the view leans the way the height moves (down a fall, up a lift), eased; none with Reduced Motion
+    const want = big && !reduce ? Math.max(-B.leadDeg, Math.min(B.leadDeg, -CAM.zARate * B.leadPer)) * DEG : 0;
+    CAM.leadP = reduce || !CAM.valid || !Number.isFinite(CAM.leadP) ? want : CAM.leadP + (want - CAM.leadP) * (1 - Math.exp(-Math.max(0, dt) / B.leadTau)); }
   const anchorZ = CAM.zA - feelLand(g, now, reduce); // CLOSE_VIEW_FEEL.camera.land: a landing's weight (eye and aim dip together)
   // Sample the final eye, not the previous frame's position. Arches and the roof
   // remain solid even when a collision or a jump changes the camera in one frame.
@@ -3045,6 +3111,10 @@ export function renderCloseView(ctx, g, w, h, now, baseRender, mix = 1) {
   }
   CAM.fx = fx; CAM.fy = fy; CAM.rx = rx; CAM.ry = ry; CAM.F = F; CAM.ppx = w / 2; CAM.ppy = h * C.center;
   if (AIM_STATE.tilt > 0 && ORB) terrainPitch = Math.max(-89 * DEG, terrainPitch - AIM_STATE.tilt); // CLOSE_VIEW_AIM: the view tilted up past the orbit's floor
+  { const U = LOOK_UP; CAM.lookUpOk = !!ORB && outdoor && g.area === "overworld" && !(LOOK.k > 0) && !CAM.lockId && !AIM_STATE.on; // MOVE_CAMERA.lookUp: where it applies, the look-up tilt; elsewhere it comes down
+    if (!CAM.lookUpOk && U.tilt > 0 && !AIM_STATE.on) { U.tilt = reduce ? 0 : U.tilt * Math.exp(-CLOSE_VIEW_AIM.tiltHome * Math.min(.1, Math.max(0, dt))); if (U.tilt < .002) U.tilt = 0; }
+    if (U.tilt > 0 && ORB) terrainPitch = Math.max(-89 * DEG, terrainPitch - U.tilt); }
+  if (CAM.leadP && !(LOOK.k > 0)) terrainPitch = Math.max(-89 * DEG, Math.min(89 * DEG, terrainPitch + CAM.leadP)); // MOVE_CAMERA.vertical: the lead toward the landing
   CAM.cosP = Math.cos(terrainPitch); CAM.sinP = Math.sin(terrainPitch); CAM.hc = terrainCameraZ; CAM.w = w; CAM.h = h; CAM.valid = true; CAM.snapNext = false;
   // the under-floor view (wallCutout's CUT.below, kept: Tim likes it): going under or coming back up cross-fades over
   // crossfade.underFloorSec from the last frame instead of turning dark in one frame (the polish pass)
@@ -3207,6 +3277,7 @@ export function renderCloseView(ctx, g, w, h, now, baseRender, mix = 1) {
   xfadeOverlay(ctx, w, h, now); // the polish pass: a cross-fade under way (under the floor, a door, a teleport, a mount)
   lockBrackets(ctx, g, now);
   foeMarksOverlay(ctx, g, now); // FOE_MARKS: the Wayfarer's marks over each marked foe's head
+  { const M = LAND_DRAW.gl === now ? null : closeViewLandMark(g, now); if (M && CAM.valid) { ctx.save(); ctx.globalAlpha = M.alpha; ctx.strokeStyle = M.red ? MOVE_CAMERA.mark.red : MOVE_CAMERA.mark.calm; ctx.lineWidth = MOVE_CAMERA.mark.width; worldRing(ctx, M.x, M.y, M.z + .02, M.radius * .82); ctx.restore(); } } // MOVE_CAMERA.mark without the GPU scene: a ring
   riftAimRing(ctx, g); // RIFT_AIM: the armed step's reach and the tapped point
   aerialRings(ctx, g, now); // AERIAL_RINGS: Aerial Step holding
   clampOverlay(ctx, g, now); // the Skull Clamp's moves, beams and Litany motes (skull-clamp-view.ts drawClampWorld)
@@ -5693,6 +5764,7 @@ function glScene(ctx, g, w, h, now, Q, n, draws, geo, reduce, lightR, fogNear, f
       const onDisc = isPlayer && Number.isFinite(HERO_SHADOW.z); // CLOSE_VIEW_SKY_DISCS: her shadow on the disc top she stands or will land on
       if (body && !afloat && !onDisc && !(draw.canopyZ > 0) /* CANOPY_LIFE: a canopy creature's shadow lies on its deck (deckTells, below), not on the ground far under it */) shadow(SX, SY, sc, SA); const r = Cs.radius * sc; if (onDisc && !afloat) { const z0 = HERO_SHADOW.z + .012, rr = r * 1.15, a0 = Cs.alpha * b * 1.6 * SA; room(6); DV(SX - rr, SY - .05 - rr, z0, -1, -1, 0, a0, 0, 1, true); DV(SX + rr, SY - .05 - rr, z0, 1, -1, 0, a0, 0, 1, true); DV(SX + rr, SY - .05 + rr, z0, 1, 1, 0, a0, 0, 1, true); DV(SX - rr, SY - .05 - rr, z0, -1, -1, 0, a0, 0, 1, true); DV(SX + rr, SY - .05 + rr, z0, 1, 1, 0, a0, 0, 1, true); DV(SX - rr, SY - .05 + rr, z0, -1, 1, 0, a0, 0, 1, true); }
       else if (!afloat && !(draw.canopyZ > 0) /* CANOPY_LIFE: not on the ground far under its deck */) { if (foot > 0) flatD(SX, SY - .05, foot * sc * 1.15, 0, Kc.alpha * b * SA, 0); else flatD(SX, SY - .05, r * 1.15, 0, Cs.alpha * b * 1.6 * SA, 0); }
+      if (isPlayer) { const M = closeViewLandMark(g, now); if (M) { const r = M.radius, kd = MOVE_CAMERA.mark.kind, rd = M.red ? 1 : 0; room(6); DV(M.x - r, M.y - r, M.z + .015, -1, -1, kd, M.alpha, rd, 1, true); DV(M.x + r, M.y - r, M.z + .015, 1, -1, kd, M.alpha, rd, 1, true); DV(M.x + r, M.y + r, M.z + .015, 1, 1, kd, M.alpha, rd, 1, true); DV(M.x - r, M.y - r, M.z + .015, -1, -1, kd, M.alpha, rd, 1, true); DV(M.x + r, M.y + r, M.z + .015, 1, 1, kd, M.alpha, rd, 1, true); DV(M.x - r, M.y + r, M.z + .015, -1, 1, kd, M.alpha, rd, 1, true); LAND_DRAW.gl = now; } } // MOVE_CAMERA.mark: where she will land (red: it would kill), or the lip that would
       if (isPlayer && !afloat) { const cue = g.rollCue?.() || 0; if (cue > 0) { if (onDisc) { /* a disc landing: its own shadow is the cue */ } else flatD(SX, SY - .05, r * 1.8, 12, Math.min(1, cue), .14); } } // MOVE_FEEL.roll: a ring at her feet while a Dodge now would roll the landing
       /* honest telegraphs (2026-11-30): a winding-up foe no longer rings the floor at its feet; its glow (below) is the cue and the blow's own shape is on the floor */ } }
   for (let i = 0; i < MODEL_STATE.nDying; i++) { const o = i * 4, X = MODEL_STATE.dying[o], Y = MODEL_STATE.dying[o + 1], scD = MODEL_STATE.dying[o + 2], Kc = CLOSE_VIEW.creatures.contact; // a fallen body's shadow (CLOSE_VIEW.creatures.death)
