@@ -30,7 +30,7 @@ const withKind = (k: string) => trees().filter((q) => feats(q.m).some((o: any) =
 const standAt = (g: any, o: any) => { g.player.x = o.x; g.player.y = o.y - .25; g.setRoofDeck(roofDeckAt(g.map, o.x + .5, o.y + .5, o.deckLevel + .5)); drive(g).go(0, 0, 2); };
 
 test('the tables: landscape 43 grows tree version 27 (features up top); a rite raises and wakes it', () => {
-  assert.equal(LANDSCAPE_VERSION, 45); assert.equal(TREES_V27.since, 43); assert.equal(TREES_V27.version, 27); assert.equal(TREES_V26.since, 42);
+  assert.equal(LANDSCAPE_VERSION, 46); assert.equal(TREES_V27.since, 43); assert.equal(TREES_V27.version, 27); assert.equal(TREES_V26.since, 42);
   assert.equal(ASCENDANCY.treeVersion, 29); assert.equal(ASCENDANCY.wake.version, 29);
   assert.ok(F.count.every((c: number, k: number) => !k || c >= F.count[k - 1]) && F.max >= F.count[F.count.length - 1], 'more features on bigger trees');
   assert.ok(TREES_V27.grove.share > TREES_V26.grove.share, 'groves more common');

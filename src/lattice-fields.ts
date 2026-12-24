@@ -51,6 +51,7 @@ export const AURA_SHARDS = Object.freeze({
     "cripple-vortex": Object.freeze({ clock: "crippleVortex", record: true, radius: CRIPPLE_VORTEX.radius, why: "an aura of rot round you that goes where you go and pulses as it turns" }),
     "shadow-boxing": Object.freeze({ clock: "boxingUntil", record: false, radius: AURA_BODY, why: "worn on you: your blows follow your foe and heal you, and you take less" }),
     "essence-walk": Object.freeze({ clock: "essenceUntil", record: false, radius: AURA_BODY, why: "worn on you: your recovering spells cast for stamina" }),
+    "heavenly-pact": Object.freeze({ clock: "pactUntil", record: false, radius: AURA_BODY, why: "worn on you: every weapon swing costs stamina and strikes harder" }),
     "imbue-weapon": Object.freeze({ clock: "imbueUntil", record: false, radius: AURA_BODY, why: "magic held in the weapon in your hand: every melee hit carries it" }),
   }),
   notAuras: Object.freeze({

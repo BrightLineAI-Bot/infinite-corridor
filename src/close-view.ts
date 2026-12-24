@@ -2353,14 +2353,14 @@ function ownRoofDeck(g) { const d = g?.area === "overworld" ? g.standingDeck?.()
 // CANOPY_LIFE (canopy-life.ts): how far over the ground under it a canopy creature or one of the Bowerkin stands in this scene: on
 // its deck's drawn surface (a leap, a swoop or a fall: its level partway, and the arc), as the standard view's canopyActorLift.
 function canopyStandZ(g, q) {
-  const map = g.map, fx = q.x + .5, fy = q.y + .75, K = OUTDOOR.terrain.canopyLevel, H = q.canopyHop, F = q.canopyFall, ground = surfaceZ(map, fx, fy);
+  const map = g.map, fx = q.x + .5, fy = q.y + .75, K = q.landDeck ? OUTDOOR.terrain.level : OUTDOOR.terrain.canopyLevel /* LANDFORM_DECKS: a land deck at the ground's scale */, H = q.canopyHop, F = q.canopyFall, ground = surfaceZ(map, fx, fy);
   if (H) { const k = Math.max(0, Math.min(1, H.t / (H.T || 1))); return (H.l0 + (H.l1 - H.l0) * k) * K + Math.sin(k * Math.PI) * (H.arc || 0) - ground; }
   if (F) { const k = Math.max(0, Math.min(1, F.t / .7)); return Math.max(0, (F.from + (F.to - F.from) * k * k) * K - ground); }
   const L = Number(q.deckLevel) || 0, d = roofDeckAt(map, fx, fy, L + .5);
   return (d && d.level === L ? outdoorRoofZ(d, fx, fy, map === RELIEF.map ? RELIEF.R : null) : L * K) - ground;
 }
 const canopyFoeZ = (g, e) => e?.canopyActor || e?.canopyFall ? canopyStandZ(g, e) : 0;
-function deckSurfaceZ(map, x, y, z = Infinity) { const d = roofDeckAt(map, x, y, z === Infinity ? Infinity : z / OUTDOOR.terrain.canopyLevel + .5); // z: a height in the scene (a ray's): the tier at or under it where canopy tiers stack (TREES_V25)
+function deckSurfaceZ(map, x, y, z = Infinity) { const d = roofDeckAt(map, x, y, z === Infinity ? Infinity : z / (map?.canopy ? OUTDOOR.terrain.canopyLevel : OUTDOOR.terrain.level) + .5); /* LANDFORM_DECKS: off a great tree, decks stand at the ground's scale */ // z: a height in the scene (a ray's): the tier at or under it where canopy tiers stack (TREES_V25)
  return d ? outdoorRoofZ(d, x, y, map === RELIEF.map ? RELIEF.R : null) : -Infinity; }
 // On a roof the feet stand on its drawn surface; a hop from a roof keeps them at least at the roof's height until it lands; off a
 // roof (a hop that ends over the ground, or a step off its edge) the footing falls from there as off any ledge (presentLeap's
@@ -2769,7 +2769,7 @@ function orbitFrame(g, Cp, outdoor, w, h) {
 export const CANOPY_CEILING = Object.freeze({ over: 1.4, samples: 4, slab: .45, margin: .35, minAbove: 1.25 });
 export function canopyCeilingUnder(map, x0, y0, x1, y1, feetZ) { const C = CANOPY_CEILING, K = OUTDOOR.terrain.canopyLevel; let best = Infinity;
   for (let k = 0; k <= C.samples; k++) { const x = x0 + (x1 - x0) * k / C.samples, y = y0 + (y1 - y0) * k / C.samples, w = Number(map.width) || 32, i = Math.floor(y) * w + Math.floor(x); if (x < 0 || x >= w) continue;
-    for (const d of roofDecksOfTile(map, i)) { if (!d.canopy) continue; const z = d.level * K - C.slab; if (z > feetZ + C.over && z < best) best = z; } }
+    for (const d of roofDecksOfTile(map, i)) { if (!d.canopy) continue; const z = d.level * (d.land ? OUTDOOR.terrain.level : K) - C.slab; if (z > feetZ + C.over && z < best) best = z; } }
   return best; }
 function orbitPlace(g, p, Cp, E, mix, camD, camH, anchorZ, playerZ, fx, fy, rx, ry, useGL, F, w, h) {
   const O = CLOSE_VIEW.camera.orbit, lift = camH - O.focus, R = hypot2(camD, lift), base = Math.atan2(lift, Math.max(1e-3, camD));
@@ -5790,7 +5790,7 @@ function glScene(ctx, g, w, h, now, Q, n, draws, geo, reduce, lightR, fogNear, f
       else if (tele.type === 'rect' || tele.type === 'lane') { const L = Number(tele.length) || 1, W = Number(tele.width) || .4; laid(X + ux * L / 2, Y + uy * L / 2, ux, uy, L / 2, W, 14, -1, DT.alpha * pulse, zRef, z0); }
       else if (tele.type === 'circle' && Number.isFinite(tele.x)) { const R = Number(tele.radius) || 1, cx = tele.x + .5, cy = tele.y + .75; laid(cx, cy, 1, 0, R, R, 14, Math.PI, DT.alpha * pulse, zRef, z0); } }
     for (const f of g.packEffects || []) { if (f?.deck == null || Math.abs(Number(f.vx) || 0) + Math.abs(Number(f.vy) || 0) > 0 || hypot2(f.x - px, f.y - py) > DT.reach) continue; // a flat one on a deck (its dust, a dive's crash); a dart stays a card
-      const z0 = Number(f.deck) * OUTDOOR.terrain.canopyLevel, R = Math.max(.3, Number(f.radius) || 1), k = Math.max(0, Math.min(1, (Number(f.life) || 0) / (Number(f.total) || Number(f.life) || 1))), d = deckSurfaceZ(g.map, f.x + .5, f.y + .75, z0 + .5), z = d > -Infinity && Math.abs(d - z0) < DT.step ? d : z0;
+      const z0 = Number(f.deck) * (g.map?.canopy ? OUTDOOR.terrain.canopyLevel : OUTDOOR.terrain.level), R = Math.max(.3, Number(f.radius) || 1), k = Math.max(0, Math.min(1, (Number(f.life) || 0) / (Number(f.total) || Number(f.life) || 1))), d = deckSurfaceZ(g.map, f.x + .5, f.y + .75, z0 + .5), z = d > -Infinity && Math.abs(d - z0) < DT.step ? d : z0;
       laid(f.x + .5, f.y + .75, 1, 0, R, R, f.damage > 0 ? 14 : 0, Math.PI, (f.damage > 0 ? DT.alpha : DT.shadowAlpha) * k, z + .5, z); } }
   GLB.nBoard = bv; GLB.nHint = nHint; GLB.nSilCard = nSilCard; // nSilCard: creature cards that take the silhouette pass (close-view-gl.ts defers the props only when something does)
   // CLOSE_VIEW_WATER: where the Wayfarer's figure meets the water, a broken ring of foam at the waterline and (in motion) ripples
