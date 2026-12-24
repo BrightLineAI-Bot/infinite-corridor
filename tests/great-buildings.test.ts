@@ -127,7 +127,7 @@ test('some roofs: high ground on the section, reached by a ladder from the top f
   const g = visit(at.x, at.y), B = g.map.objects.find((o) => o.kind === 'greatBuilding'), R = B.roof, W = 32;
   const roofTiles = B.footprint.map((c) => g.map.tiles[c.y * W + c.x]); assert.ok(roofTiles.every((t) => t.elev === BUILDINGS.roof.elev));
   assert.ok(R.crumbled.length > 0 && R.crumbled.every((c) => g.map.tiles[c.y * W + c.x].blocked), 'crumbled patches');
-  assert.ok(fallDamage(BUILDINGS.roof.elev, 100) >= fallDamage(4, 100), 'off the edge on foot is a hard fall (70% from five levels; MOVE_FEEL\'s softer falls kill from six)');
+  assert.equal(fallDamage(BUILDINGS.roof.elev, 100), Infinity, 'off the edge on foot is a fatal fall (round 2: from five levels)');
   // in by the door, up every ladder, out on the roof
   const door = g.map.objects.find((o) => o.buildingDoor && !o.breachDoor && !o.roofHatch); g.player.x = door.x; g.player.y = door.y; g.interact('enter', door.id);
   for (let i = 0; i < 8; i++) { const up = g.map.objects.find((o) => o.kind === 'buildingStair' && o.dir === 'up'); if (!up) break; g.player.x = up.x; g.player.y = up.y; g.interact('climb', up.id); }

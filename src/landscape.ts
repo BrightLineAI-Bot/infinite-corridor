@@ -3,7 +3,7 @@
 // Biomes come from continuous world-scale noise sampled at global tile coordinates, so mountain ranges, deserts,
 // coastlines and alien wilds span several sections and line up across section borders (like rivers and canyons).
 // Each landscape tile may carry an elevation level (0-5). The player climbs one level per jump and may drop off any
-// ledge: one level is safe, two to five hurt more and more, six or more are fatal (FALL_DAMAGE, the traversal-feel pass;
+// ledge: one level is safe, two to four hurt more and more, five or more are fatal (FALL_DAMAGE, the traversal-feel passes;
 // generators still plan as if four killed, their own pinned `lethalDrop`/`fatal` numbers). Generation guarantees
 // every walkable tile can be reached from the plaza by climbing at most one level at a time, so cliffs exist but nothing
 // is stranded. `slope` tiles (stairs, trails, dune faces, sky bridges' ramps) are walked by anyone; ground creatures
@@ -35,8 +35,11 @@ export const MAX_LEVEL = 5;
 // level costs more than the last (10, 25, 45, 70%), so a drop still reads as a consequence, a landing roll (FALL.roll, one level
 // less) always saves a real share (15 to 25 points), and a hurt landing still never kills (game.ts leaves at least 1 health):
 // only six levels or more do, so the fatal edge moves out by two levels as Tim asked.
-export const FALL_DAMAGE = Object.freeze({ 1: 0, 2: .1, 3: .25, 4: .45, 5: .7 });
-export const FALL_LETHAL = 6;
+// Traversal round 2 (Tim, 2026-12-24: "The high spots can be fatal... there's gotta be some consequences"; then "It can kill at 5
+// levels or 6 levels... falls should kill you after a certain point"): one table everywhere, fatal from five. Two to four levels
+// keep 10, 25 and 45%; a landing roll (one level less) turns a five-level fall into a 45% landing.
+export const FALL_DAMAGE = Object.freeze({ 1: 0, 2: .1, 3: .25, 4: .45 });
+export const FALL_LETHAL = 5;
 export function fallDamage(drop, maxHp) {
   if (drop <= 1) return 0;
   if (drop >= FALL_LETHAL) return Infinity;
