@@ -130,6 +130,7 @@ export function validActions(o,s){
  if(o.kind==='relayNode')return relayNodeActions(o,s,s.consequences.dungeons[o.areaId]);
  if(o.kind==='relayTerminal')return s.consequences.choices.relay?[]:s.narrative.facts['crossing.marshal']?['restore','sever']:['inspect'];
  if(o.kind==='apertureRitual')return apertureRitualState(s).ready?['perform','inspect']:['inspect'];
+ if(o.kind==='visceraBloom'&&o.state==='spent')return[];/* 2026-12-24: a gathered bloom's empty reliquary offers nothing */
  if(o.kind==='arenaEntrance')return['enter'];
  if(o.kind==='skyStair')return skylandActions(s);/* release 571 */if(o.kind==='visceraAltar')return o.stairDais?stairDaisActions(s):o.start?[...altarActions(),'begin']:o.rerun?[...rerunActions(s,o.runId),...altarActions()]:altarActions();/* release 682; 686: Begin at the start; 2026-11-30: the stair's dais chooses the climb, the way out's runs it again (game.ts) */
  if(o.kind==='shipwright')return shipwrightActions(s).filter(a=>a!=='buyRig'||diveGate(s).ok);/* release 315: the rig from Infinite II */
