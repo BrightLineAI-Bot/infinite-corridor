@@ -15,13 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1419 (this merge, #PRNUM); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1419 (this merge, #1097); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1419 | Claude | claude/moon-unequip / #PRNUM | When the Moon Phase comes off, Guiding Moonlight's daggers come off with it | Merged (#PRNUM); preview follows. |
+| 1419 | Claude | claude/moon-unequip / #1097 | When the Moon Phase comes off, Guiding Moonlight's daggers come off with it | Merged (#1097); preview follows. |
 | 1418 | Claude | claude/crown-relics / #1096 | Ornate crown relics on great trees: the Sky Gate, the Star Door, the Viscera reliquary and the Crown Rest | Merged (#1096); preview follows. |
 | 1417 | Claude | claude/marrow-drive / #1095 | Heavenly Pact | Merging. |
 | 1416 | Claude | claude/move-landforms / #1094 | Traversal round 5a: land decks: karst bridges, ledges and catwalks, ridge arches | Merged (#1094); preview follows. |
