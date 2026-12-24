@@ -116,7 +116,7 @@ import { firstJourneyLine, settledLine, noteWonderLead, recordRumour } from "./l
 import { DUNGEON_TRAPS, TRAP_DAMAGE_SHARE, TRAP_REGION, trapShareScale, trapHit, addNewTraps, tickNewTraps } from "./dungeon-traps.ts";
 import { sectionAtlasColor } from "./atlas-colors.ts";
 import { SEED_REALMS, realmSeedKinds, realmOfSeed, seedRealmId, isSeedRealmId, generateSeedRealm, seedRealmFallback, realmDestination, dropSeedRealms, realmCacheFind, realmViscera } from "./seed-realms.ts"; // seed realms
-import { roofDeckAt, roofDeckById, roofDeckIndex, roofDeckLevelOfTile, roofDeckNear, roofDeckUnderBox, validRoofDeck, normalizeRoofDeck, roofDecksApply, markHeartlandDecks } from "./roof-decks.ts"; // roof decks (Tim, 2026-11-12)
+import { roofDeckAt, roofDeckById, roofDeckIndex, roofDecksOfTile, roofDeckLevelOfTile, roofDeckNear, roofDeckUnderBox, validRoofDeck, normalizeRoofDeck, roofDecksApply, markHeartlandDecks } from "./roof-decks.ts"; // roof decks (Tim, 2026-11-12)
 import { ensureSkylands, SEEDS, SEED_FINDS, SEED_TRAVEL, seedCount, grantSeed, consumeSeed, seedFindRoll, seedFindFlag, seedHopTarget, validOpalPassage, ensureSeeds } from "./skylands.ts";
 import { SKYLANDS, SKY_BASE, validSkySummitRoute, skylandAdmission, skyVitals, skyRoleOf, SKY_PLACE, SKY_ANNEX, VISCERA, DAIS, visceraOf, isDivineRun, takePact, visceraEarned, visceraScale, pactWords, skyAnnexStair, skyAnnexFloor, skyAnnexNext, isSkyland, skylandSection, skylandTierOf, skylandScale, skylandWave, beginSkyland, completeSkyland, skylandPlan, skylandModeOf, skylandHops, skylandHop, SKY_MODES, buildSkyway, buildSkyDiscs, discAt, SKY_DAIS, SKY_ISLES, skyIslesOf, skyIsleCount, isleOfRound, takeDeclared, rerunOffer, rerunId, rerunCost, rerunnable, rerunJumps, rerunJumpCost, declaredMode, visceraPayout } from "./skylands.ts";
 import { HITSTOP_ACTORS, hitStopActorMs, beginHitStop, tickHitStop, normalizeHitStop, holdFoe, foeHeld } from "./hitstop-actors.ts"; // per-actor hit-stop (Tim, 2026-11-19)
@@ -275,7 +275,7 @@ import { MORPH_FORM, isMorph, tickMorphListener, tickWorm } from "./listener-mor
 import { swapPreset, stashForOtherPreset } from "./build-presets.ts";
 import { SHADOW_CLONE, CLONE_AIM, cloneOffset, clonePosition, tickSpellFields } from "./late-spells.ts";
 import { mightMastery, MIGHT_MASTERY, FIST_AFTERIMAGE, CYCLONE_HOLD, CYCLONE_HELD_MAX_MS, cycloneBlast } from "./brawler-spells.ts"; // the Might rework (2026-11-29): Might Mastery, afterimage punches, the held Cyclone Heel
-import { BRAWLER, IRON_FISTS, BRAWLER_ECHO, fistCharge, fistPerfect, fistHeld, fistBeatWindow, fistOnBeat, fistCalloutLevel, PERFECT_RHYTHM, gainFistRhythm, tickFistRhythm, rhythmStacks, rhythmAllBonus, rhythmFistBonus, savedFistRhythm, restoreFistRhythm, IMBUE, imbueSpark, ESSENCE_WALK } from "./brawler-spells.ts"; // release 483; 489: Iron Fists; Imbue Weapon; Essence Walk
+import { BRAWLER, IRON_FISTS, BRAWLER_ECHO, fistCharge, fistPerfect, fistHeld, fistBeatWindow, fistOnBeat, fistCalloutLevel, PERFECT_RHYTHM, gainFistRhythm, tickFistRhythm, rhythmStacks, rhythmAllBonus, rhythmFistBonus, savedFistRhythm, restoreFistRhythm, IMBUE, imbueSpark, ESSENCE_WALK, HEAVENLY_PACT, pactCost, pactShare, pactClassOf, pactFlare, pactWeaponSource } from "./brawler-spells.ts"; // release 483; 489: Iron Fists; Imbue Weapon; Essence Walk
 import { PLUNGE, PLUNGE_DIVE, plungeProfile, plungeKind, HAMMER_CLAP, hammerClapCatches, hammerClapPose, hammerClapEnd } from "./brawler-spells.ts"; // jump attacks (2026-11-12); the awakened Hammerfall's clap (2026-11-14)
 import { SHADOW_DASH, shadowDashMs, shadowDashTravel, normalizeShadowDash, markShadowTrail, shadowTrailTick, LAVA_RUSH, normalizeArtRush, CYCLONE_HEEL, normalizeCycloneHeel, cycloneTravel } from "./brawler-spells.ts"; // Shadow Boxing's charge (2026-11-14); shadow trails (presentation only)
 import { severBuild, severBurst, SEVERED } from "./hit-cast-passives.ts"; // the Verge Cleaver's Severed (2026-11-29)
@@ -327,7 +327,7 @@ const remaining = (v, n) => Math.max(0, Number(v || 0) - n);
 // paused; the RESUME lists are also saved as time remaining (playerRuntime.clocks) and restored on reload (exact resume).
 // Message throttles (…MessageAt, …HintAt) are left out on purpose: they only space out messages.
 export const PLAYER_CLOCKS = ["landRollUntil" /* FALL.rollPose, drawn only */, "echoHuskReadyAt" /* the King Cobra's Echo */, "echoMimicReadyAt" /* the Mimic Eye's Echo */, "echoNovaReadyAt" /* the Sun Titan's Echo, the Nova Lion */, "novaFlameUntil" /* its pour */, "cobraFrozenUntil" /* its husk's freeze, drawn only */, "castUntil", "attackReadyAt", "attackUntil", "actionVisualUntil", "primaryVisualUntil", "fistVisualUntil", "meleeUntil", "dodgeReadyAt", "invulnerableUntil", "dodgeUntil", "heldUntil", "stunnedUntil", "stunnedAt", "shockAt", "slowUntil", "confusedUntil", "echoVoidReadyAt", "echoPounceUntil", "echoWardReadyAt", "echoResolveReadyAt", "echoMirrorReadyAt", "echoGolemArmUntil", "echoGolemUntil", "echoGolemReadyAt" /* Dome Rush (echoes.ts PACHY_ECHO) */, "echoAnkyloAt" /* Eye of the Ankylosaurus: its next pulse (echoes.ts ANKYLO_ECHO) */, "dazeAt", "dazedUntil" /* the Pachycephalosaurus's daze (pachy.ts PACHY.daze) */];
-export const GAME_CLOCKS = ["gourdWardUntil", "gourdPerfectUntil", "gourdWardReadyAt", "gourdVortexReadyAt", "gourdRiptideUntil", "gourdSlipUntil", "gourdParryFlashAt", "gourdStormUntil" /* the Bender's Gourd (benders-gourd.ts): its ward, parry window, cooldowns, Riptide, Slipstream, the parry's flash and Storm Hands (GOURD_STORM) */, "jumpUntil", "jumpStart", "jumpBufferAt" /* MOVE_FEEL.jump.bufferMs */, "presetFlashAt" /* MOVE_FEEL.presetHold, drawn only */, "kiBlastReadyAt" /* the Ki Blast item's cooldown (ki-blast.ts) */, "severSharpUntil" /* Lava Slash's sharpened blade (SEVERED) */, "toolReadyAt", "golemReadyAt", "orreryLockUntil" /* the Aether Orrery overload */, "aegisUntil", "aegisLockUntil", "aegisPerfectUntil", "powerAegisUntil", "parryFlashAt", "reflectFlashAt" /* Power Aegis: the perfect window, the empowerment, the flashes (drawn only) */, "boxingUntil", "imbueUntil", "essenceUntil", "fistRecoverUntil", "inkUntil", "subDiveUntil", "unstickReadyAt", "_inkShieldAt", "lastCrownAt", "plungeRecoverUntil" /* jump attacks */, "hookImmuneUntil" /* the grab-free time after a Hookwing lets go (crown-hooks.ts) */];
+export const GAME_CLOCKS = ["gourdWardUntil", "gourdPerfectUntil", "gourdWardReadyAt", "gourdVortexReadyAt", "gourdRiptideUntil", "gourdSlipUntil", "gourdParryFlashAt", "gourdStormUntil" /* the Bender's Gourd (benders-gourd.ts): its ward, parry window, cooldowns, Riptide, Slipstream, the parry's flash and Storm Hands (GOURD_STORM) */, "jumpUntil", "jumpStart", "jumpBufferAt" /* MOVE_FEEL.jump.bufferMs */, "presetFlashAt" /* MOVE_FEEL.presetHold, drawn only */, "kiBlastReadyAt" /* the Ki Blast item's cooldown (ki-blast.ts) */, "severSharpUntil" /* Lava Slash's sharpened blade (SEVERED) */, "toolReadyAt", "golemReadyAt", "orreryLockUntil" /* the Aether Orrery overload */, "aegisUntil", "aegisLockUntil", "aegisPerfectUntil", "powerAegisUntil", "parryFlashAt", "reflectFlashAt" /* Power Aegis: the perfect window, the empowerment, the flashes (drawn only) */, "boxingUntil", "imbueUntil", "essenceUntil", "pactUntil" /* Heavenly Pact (brawler-spells.ts HEAVENLY_PACT) */, "fistRecoverUntil", "inkUntil", "subDiveUntil", "unstickReadyAt", "_inkShieldAt", "lastCrownAt", "plungeRecoverUntil" /* jump attacks */, "hookImmuneUntil" /* the grab-free time after a Hookwing lets go (crown-hooks.ts) */];
 // Timers inside runtime objects: { owner: [fields] } on the Game, and on the player.
 export const GAME_NESTED_CLOCKS = { jumpRel: ["start"], moveCarry: ["at"], chainLast: ["at"] /* CHAIN */, presetHold: ["at"] /* MOVE_FEEL: the let-go's jump, the dodge's carry, Dodge's hold */, lockSeen: ["at"] /* AIM_RESOLVE: a pause keeps a hidden lock's last seen spot */, triceratopsDash: ["until"], triceratopsJump: ["start", "until", "drillUntil", "nextAt"] /* mounted contacts follow the same paused dodge/leap */, orbit: ["start"], fistCharge: ["start"], fistCombo: ["until"], fistBeat: ["at", "opens", "closes"] /* the rhythm window and its ball */, fistFlash: ["at"], fistRhythm: ["at"] /* Perfect Rhythm: the HUD cue of its last stack (its clock is update time) */, fistQueued: ["until"], fistReleaseIntent: ["expiresAt"], shadowClone: ["until"], pendingToolUse:["acceptedAt","releaseAt"], aimMark: ["until"], rite: ["started", "until", "nextAt"], treeRise: ["start", "end", "nextRubble"], fracState: ["nextAt"], stalkFog: ["until"], ledgeHint: ["until"], fallen: ["until"], edgeHold: ["at"] /* perf pack P6 EDGE_HOLD: a wall-clock stamp */, plunge: ["start", "until"] /* jump attacks */ };
 export const PLAYER_NESTED_CLOCKS = { echoCharge: ["until"], echoMist: ["until"] };
@@ -335,7 +335,7 @@ export const PLAYER_NESTED_CLOCKS = { echoCharge: ["until"], echoMist: ["until"]
 export const PLAYER_LIST_CLOCKS = { curses: ["until", "at"] };
 // Saved as ms remaining and restored on reload (the other player timers above are saved by their own playerRuntime fields).
 export const RESUME_PLAYER_CLOCKS = ["echoHuskReadyAt", "echoMimicReadyAt", "cobraFrozenUntil", "echoNovaReadyAt", "novaFlameUntil", "castUntil", "slowUntil", "confusedUntil", "heldUntil", "stunnedUntil", "dazedUntil" /* the daze's stars resume with its stun */, "echoVoidReadyAt", "echoPounceUntil", "echoWardReadyAt", "echoResolveReadyAt", "echoMirrorReadyAt", "echoGolemArmUntil", "echoGolemUntil", "echoGolemReadyAt", "echoAnkyloAt"];
-export const RESUME_GAME_CLOCKS = ["gourdWardReadyAt", "gourdVortexReadyAt", "gourdRiptideUntil", "gourdSlipUntil", "gourdStormUntil" /* the Bender's Gourd: the ward's recharge, the vortex's cooldown, Riptide, Slipstream and Storm Hands (benders-gourd.ts) */, "toolReadyAt", "golemReadyAt", "orreryLockUntil", "aegisUntil", "aegisLockUntil", "aegisPerfectUntil", "powerAegisUntil", "boxingUntil", "imbueUntil", "essenceUntil", "fistRecoverUntil", "inkUntil", "subDiveUntil", "_inkShieldAt", "plungeRecoverUntil"];
+export const RESUME_GAME_CLOCKS = ["gourdWardReadyAt", "gourdVortexReadyAt", "gourdRiptideUntil", "gourdSlipUntil", "gourdStormUntil" /* the Bender's Gourd: the ward's recharge, the vortex's cooldown, Riptide, Slipstream and Storm Hands (benders-gourd.ts) */, "toolReadyAt", "golemReadyAt", "orreryLockUntil", "aegisUntil", "aegisLockUntil", "aegisPerfectUntil", "powerAegisUntil", "boxingUntil", "imbueUntil", "essenceUntil", "pactUntil" /* Heavenly Pact (brawler-spells.ts HEAVENLY_PACT) */, "fistRecoverUntil", "inkUntil", "subDiveUntil", "_inkShieldAt", "plungeRecoverUntil"];
 // Lists of runtime records on the Game whose clocks a pause shifts (the Hammerfall's twin golems, tool-hammerfall.ts).
 export const GAME_LIST_CLOCKS = { golems: ["start", "nextAt", "sinkAt", "punchAt"] };
 export function shiftClocks(game, d) {
@@ -528,6 +528,8 @@ const WORLD_JOURNAL = Object.freeze({ c: "Milestones", R: "Reliquaries", b: "Que
 export const chasmRoll = (seed, id, place = CHASM.place) => starfieldRolls(seed, id, place);
 // A great tree's canopy door: placement 1 sends half of them to a Starfield (trees.ts canopyGateDestination, as generated);
 // from placement 2 a door opens on stars only at the Starfield chance any crossing has (`canopy-door:v2`), else on cloud.
+// A gathered bloom of Divine Viscera (Tim, 2026-12-24): its reliquary stays, empty (state "spent", no action), as its record says (rite rec.bloom).
+const spentBloom = () => ({ state: "spent", actions: [], name: ASCENDANCY.messages.spentName, lore: ASCENDANCY.messages.spent });
 export const CANOPY_DOOR = { names: { starfield: "A door in the great tree, full of stars", cloud: "A door in the great tree, full of cloud" } };
 export const canopyDoorDest = (seed, rx, ry, place = CHASM.place) => place >= 2 ? ((hashSeed(`${seed}:canopy-door:v2:${ry * 7919 + rx}`) % 1000) / 1000 < starfieldChance(place) ? "starfield" : "cloud") : canopyGateDestination(seed, rx, ry);
 function carveChasm(map, seed, id) {
@@ -1762,6 +1764,8 @@ export function bloodMastery(save) { const M = MIGHT_MASTERY, v = Math.max(0, Ma
 // Resolve ranks. Ranks, never the damage reduction they buy, so armour grows her guard (and Fortitude) and not this.
 export function tenetMastery(save) { const M = MIGHT_MASTERY, r = Math.max(0, Math.floor(Number(save?.stats?.Resolve) || 1) - 1), n = 1 + M.k * r ** M.exp; return Number.isFinite(n) && n >= 1 ? n : 1; }
 // Might Mastery as a piece's scaling reads it: whole for a Might piece; for a piece that reads a blend of stats (items.ts SCALING_BLENDS) at its BLEND_MASTERY share, none for any other (brawler-spells.ts mightMastery).
+// Heavenly Pact's mastery ranks (Game.pactMastery): a stat's rank, but 1 for the stats HEAVENLY_PACT.masterySkips names.
+const pactRank = (save, name) => HEAVENLY_PACT.masterySkips.includes(name) ? 1 : statRank(save, name);
 export function scalingMight(save, scaling) {
   if (scaling === "might") return mightMastery(save);
   if (scaling === "vigor+might") return bloodMastery(save); // the Trephining Blade and its Injector: Vigor leads, as Might does a Might weapon
@@ -1932,11 +1936,14 @@ export function tileOpen(map, width, x, y) {
   }
   return true;
 }
+// LANDFORM_DECKS: a land deck over tile i at the Wayfarer's deck height (within a level under `reach`): her footing there (no allocation).
+function landDeckFooting(map, i, reach) { for (const d of roofDecksOfTile(map, i)) if (d.land && d.level <= reach + 1e-6 && d.level >= reach - CANOPY_LAYER.step - 1e-6) return true; return false; }
 export function footprintOpen(map, width, x, y, allowLethalTerrain=false, allowMarineTerrain=false, allowVoid=false, standOnLethal=false, deckReach=null) { /* roof decks: deckReach, the highest roof deck the Wayfarer stands on or can reach from the air; that house's walls do not stop them (roof-decks.ts) */ /* release 609: standOnLethal, where the Wayfarer may already stand (wading lava in the robot, over a drop mid-boost) */ /* release 509: allowVoid, the robot into the Far Sleep's star-voids (MECH_VOID) */
   const left=x+.24,right=x+.76,top=y+.5,bottom=y+.88,height=map.tiles.length/width,overlaps=(a,b,c,d)=>right>a&&left<b&&bottom>c&&top<d;
   for(let ty=Math.floor(top);ty<=Math.floor(bottom-1e-6);ty++)for(let tx=Math.floor(left);tx<=Math.floor(right-1e-6);tx++){
     if(tx<0||ty<0||tx>=width||ty>=height)return false;
     const tile=map.tiles[ty*width+tx],marine=allowMarineTerrain&&isMarineTile(tile),lethal=allowLethalTerrain&&["canyon","river","dungeonWater",...DEEP_WATER].includes(tile?.kind);
+    if(deckReach!=null&&tile&&landDeckFooting(map,ty*width+tx,deckReach))continue; // LANDFORM_DECKS: on a land deck (or a step onto one) the deck is the footing, whatever lies under it
     if(!tile||marine&&!marineTileOpen(tile)||tile.blocked&&!lethal&&!marine&&!(allowVoid&&isDreamVoid(tile)))return false;
     if(!allowLethalTerrain&&!standOnLethal&&!tile.blocked&&!marine&&LETHAL_KINDS.has(tile.kind))return false; // release 609 (Codex play-test, issue 2): open lethal ground (a Starfield drop, lava, deep water) is no footing for anything that does not fall in on purpose
     if(tile.perch&&!allowLethalTerrain)return false; // release 265: a stone block is a perch only the Wayfarer (and fliers) may step onto
@@ -6003,6 +6010,9 @@ export class Game {
     if (p.jumping) return null;
     const from = wasOn ? this.roofDeck?.level ?? null : this.skyAir, reach = from == null ? null : from + (wasOn ? 0 : 1);
     if (wasOn && d?.canopy && Number.isFinite(fromX) && d.level > (this.roofDeck?.level ?? Infinity) + CANOPY_LAYER.step + 1e-6) { const was = roofDeckById(this.map, this.roofDeck.id); if (was && roofDeckAt(this.map, fromX + .5, fromY + .75, was.level) === was) { p.x = fromX; p.y = fromY; return was; } } // CANOPY_LAYER: a deck too high beside this one is a wall, never a drop
+    if (Number.isFinite(fromX)) { const ftx = Math.floor(fromX + .5), fty = Math.floor(fromY + .75), ntx = Math.floor(p.x + .5), nty = Math.floor(p.y + .75), was = wasOn && this.roofDeck ? roofDeckById(this.map, this.roofDeck.id) : null; // LANDFORM_DECKS: a railed span or catwalk is left (or taken) only along its axis
+      const across = (q) => !!q?.rail && (q.axis === "y" ? ntx !== ftx : nty !== fty);
+      if ((ntx !== ftx || nty !== fty) && ((was && across(was) && d !== was) || (d && d !== was && across(d) && (wasOn ? Math.abs(d.level - (this.roofDeck?.level ?? NaN)) <= CANOPY_LAYER.step + 1e-6 : Number.isFinite(walkFrom) && Math.abs(d.level - walkFrom) <= CANOPY_LAYER.step + 1e-6)))) { p.x = fromX; p.y = fromY; if (was) return was; this.setRoofDeck(null); return null; } }
     const canopyWalk = d?.canopy && !this.droneLift && !this.glide && (wasOn ? Math.abs(d.level - (this.roofDeck?.level ?? NaN)) <= CANOPY_LAYER.step + 1e-6 : from == null && Number.isFinite(walkFrom) && Math.abs(d.level - walkFrom) <= CANOPY_LAYER.step + 1e-6); // CANOPY_LAYER: on from wood (or the next deck) within a level, up or down
     const on = canopyWalk ? d : d && reach != null && d.level <= reach + 1e-6 ? d : reach != null ? this.deckEdgeHold(p.x, p.y, reach) : null; // the edge: still over its walls
     this.setRoofDeck(on); return on;
@@ -10712,7 +10722,7 @@ export class Game {
     const out = [];
     for (const q of L) { if (out.length >= CANOPY_LIFE.foes.max) break; if (this.enemies.some((e) => e.id === q.id) || canopyNodeAt(G, q.x, q.y, q.deckLevel, 0) < 0) continue;
       const c = this.createEnemyFromSpawn({ id: q.id, kind: q.kind, x: q.x, y: q.y, traits: [] }, "overworld");
-      Object.assign(c, { canopyActor: true, deckLevel: q.deckLevel, deckTier: q.deckTier || 0, canopyHome: { x: q.x, y: q.y, level: q.deckLevel }, ...(q.guards ? { canopyGuards: q.guards } : {}) }); ensureAI(c); out.push(c); }
+      Object.assign(c, { canopyActor: true, deckLevel: q.deckLevel, deckTier: q.deckTier || 0, canopyHome: { x: q.x, y: q.y, level: q.deckLevel }, ...(q.guards ? { canopyGuards: q.guards } : {}), ...(q.land ? { landDeck: true } : {}) }); ensureAI(c); out.push(c); }
     return out;
   }
   // After a restore: one saved mid-leap (or mid-fall) is set down where it was going; one no longer over a deck at its level goes home.
@@ -10740,7 +10750,7 @@ export class Game {
     W.projectileOpen = W.tileOpen;
     W.los = (a, b) => canopySight(canopyGraph(map), a.x, a.y, level(a), b.x, b.y, level(b));
     W.elevation = (x, y) => { const c = W.cur; if (c && Math.abs(x - c.x) < 1e-6 && Math.abs(y - c.y) < 1e-6) return c.deckLevel; const p = game.player; if (Math.abs(x - p.x) < 1e-6 && Math.abs(y - p.y) < 1e-6) return game.playerLevel(); const G = canopyGraph(map), n = canopyNodeAt(G, x, y, c ? c.deckLevel : 0, Infinity); return n >= 0 ? G.level[n] : elevationAt(map, width, x, y); };
-    W.groundHeight = (x, y) => (W.cur ? W.cur.deckLevel : 0) * LIFT_PER_LEVEL * CANOPY_LIFT;
+    W.groundHeight = (x, y) => (W.cur ? W.cur.deckLevel : 0) * LIFT_PER_LEVEL * (W.cur?.landDeck ? 1 : CANOPY_LIFT); // LANDFORM_DECKS: a land deck is drawn at the ground's scale
     W.addEffect = (f) => { const c = W.cur; if (f && c && (f.owner === c.id || f.owner == null)) f.deck = c.deckLevel; return base.addEffect(f); }; // CANOPY_LIFE: its darts and dust are up on its deck (drawn there, never stopped by the ground below)
     W.climbFree = null; W.walkable = null; W.stegoRoute = () => null;
     this._canopyWorldBase = base; this._canopyWorld = W; return W;
@@ -11364,7 +11374,8 @@ export class Game {
       if (isMeleeSource(src)) bruiserMeleeHit(this, e, actual, now); /* Closed Circuit, the Foundry Bailiffs' Echo: melee hits only (bruiser-echo.ts) */
       lemurLandHit(this, e, actual, now, isMeleeSource(src)); /* the lemurs: the troupe roused, a catch fumbled, a limbless donor's extra; Borrowed Limbs on melee hits (lemur-hooks.ts) */
       skyWhaleLandHit(this, e, actual, now, src); /* Payload Bay, Thunderbelly's Echo: weapon and tool hits launch the loaded rockets and hurry the spells (sky-whale-echo.ts) */ }
-    finally { if (rf) this._reflecting = false; } }
+    finally { if (rf) this._reflecting = false; }
+    if (this.pactArmed && pactWeaponSource(src)) this.pactStrike(e, now); } // Heavenly Pact: the paid swing's strike lands with its first blow
   // hit-cast-passives.ts hooks: a foe's damage multiple now (Tempo), a new charged release's id (Rapid Reload), a spell cast.
   vulnScale(e, now = this.lastUpdateNow || 0) { return vulnScale(e, now); }
   chargedRelease(cost = 0) { return chargedRelease(this, cost); }
@@ -11788,20 +11799,79 @@ export class Game {
     const bufferedToolTap=this.attackBufferToolUse,held=bufferedToolTap&&this.fistsEquipped()&&input?.held?.('attack');
     const bufferedFist=this.fistsEquipped();this.clearAttackBuffer();this.attackAction=bufferedToolTap&&bufferedFist?(held?'attack':null):"attack";this._fistInputUpdate=bufferedFist;this._fistBuffered=true;try{this.primaryAttack(now);}finally{this._fistInputUpdate=false;this._fistBuffered=false;this.attackAction=null;}return true;
   }
+  // Heavenly Pact (brawler-spells.ts HEAVENLY_PACT): while its window is open, a press of Attack the weapon takes costs stamina
+  // (pactCost) and a press the stamina cannot cover is refused. Every weapon's press comes through here (the swing, the Iron
+  // Fists, the Sky Crash, the Atlas Stone, the Moon Phase, the Gourd, the Greatbow, the Compass, the Quandrix Staff, the
+  // Ascetic's Wave...), so the rule is one: the press is paid when it started something (pactPressMark: the weapon's clocks,
+  // records and charges before and after), never when the weapon refused it. Echo copies, a Shadow Boxing arrival (paid when the
+  // charge began) and presses outside the window pass straight through.
   primaryAttack(now = 0, _direction = null, echo = null) {
+    if (echo || this._shadowArrive || !this.pactOn(now)) return this.primaryAttackCore(now, _direction, echo);
+    if (!this.pactAfford(now)) return [];
+    if (this.fistsEquipped()) return this.primaryAttackCore(now, _direction, echo); // the Iron Fists pay as a punch or its charge begins (fistPress), so a press held over by the gate is paid once, when it is thrown
+    this.releasePendingToolUse(now); this.releasePendingMeleeContact(now); // as the swing itself does first, so their changes are not read as the press's
+    const prior = this.pactArmed, armed = { at: now, amount: this.pactStrikePower(now) }; this.pactArmed = armed; // armed first: a plain swing strikes inside the call
+    this._pressTaken = false; const before = this.pactPressMark(), out = this.primaryAttackCore(now, _direction, echo);
+    if (this._pressTaken || this.pactPressMark() !== before) this.pactPay(now, false); // a weapon with its own press says whether it took it (a hold, a draw, a buffered press); the rest show it in their clocks and records
+    else if (this.pactArmed === armed) this.pactArmed = prior; // refused: nothing paid, nothing armed
+    this._pressTaken = false;
+    return out;
+  }
+  // Whether the stamina covers a swing under Heavenly Pact (always outside its window); a refusal says so, at most every 1.5 s.
+  pactAfford(now = this.lastUpdateNow || 0) {
+    if (!this.pactOn(now)) return true; const cost = pactCost(this.save.maxStamina, this.pactClass());
+    if ((Number(this.player.stamina) || 0) >= cost) return true;
+    if (now >= (this._pactRefusedAt || 0)) { this._pactRefusedAt = now + 1500; this.message = `Heavenly Pact: ${cost} stamina a swing. Dodge out and breathe.`; }
+    return false;
+  }
+  // Pays one swing under Heavenly Pact (true outside its window): false, and nothing paid, when the stamina does not cover it.
+  // `arm`: arm its strike (primaryAttack arms it before the swing runs, so a swing that strikes at once carries it).
+  pactPay(now = this.lastUpdateNow || 0, arm = true) {
+    if (!this.pactOn(now)) return true; if (!this.pactAfford(now)) return false;
+    const p = this.player, a = this.save.lastAim || { x: 1, y: 0 }, m = Math.hypot(a.x, a.y) || 1;
+    p.stamina = Math.max(0, (Number(p.stamina) || 0) - pactCost(this.save.maxStamina, this.pactClass())); this.pactSwings = (this.pactSwings || 0) + 1; // a count for the tests (runtime only)
+    if (arm) this.pactArmed = { at: now, amount: this.pactStrikePower(now) }; // runtime only: a strike in hand is not saved (as Essence Walk's cast power)
+    pactFlare(this, p.x + .5 + a.x / m * .45, p.y + .45 + a.y / m * .45, now); return true;
+  }
+  // What a weapon press changes when the weapon takes it: its clocks (attackReadyAt, attackUntil), a new attack record, a pending
+  // contact or swing, a Shadow Boxing charge, the effect counter. A refused press changes none of them.
+  pactPressMark() { const p = this.player, M = (this._pactMark ||= { n: 0, refs: new WeakMap() }), id = (o) => { if (!o || typeof o !== "object") return 0; let v = M.refs.get(o); if (!v) { v = ++M.n; M.refs.set(o, v); } return v; };
+    return `${p.attackReadyAt || 0}|${p.attackUntil || 0}|${id(p.attackVisual)}|${id(this.pendingMeleeContact)}|${id(this.shadowDash)}|${this.save.effectCounter || 0}|${this.projectiles.length}`; }
+  pactOn(now = this.lastUpdateNow || 0) { return now < (this.pactUntil || 0); }
+  // Heavenly Pact's strike (brawler-spells.ts HEAVENLY_PACT, by the weapon's class): what one paid swing turns its stamina into, in the weapon's
+  // normal hit (artPower: the weapon, its glyphs, Might Mastery, Ember Form, Spellblade) x pactShare.
+  pactStrikePower(now = this.lastUpdateNow || 0) { return Math.max(0, Number(this.artPower(now)) || 0) * this.pactMastery() * pactShare(this.save.maxStamina, this.pactClass()); }
+  pactClass() { return pactClassOf(weaponKey(this.save.equipment.primary)); } // HEAVENLY_PACT.weapons: light, medium or heavy
+  // Finesse is left out (HEAVENLY_PACT.masterySkips): it is the stamina stat, so a Finesse build's pact strength is its pool.
+  // The strike reads the weapon's own stat as Might Mastery reads Might (HEAVENLY_PACT.mastery; Tim, 2026-12-24: a Focus weapon
+  // such as the Moon Phase strikes as hard under the pact as a Might weapon at the same points): the Might Mastery curve on the
+  // ranks the weapon's scaling reads (items.ts scalingRanks), over whatever mastery its normal hit already holds. 1 for a Might
+  // weapon, which already has it; never below 1. The weapon's own blows are untouched.
+  pactMastery() { if (!HEAVENLY_PACT.mastery) return 1; const M = MIGHT_MASTERY, r = scalingRanks(weaponScaling(this.save.equipment.primary), pactRank, this.save), own = r == null ? 1 : 1 + M.k * Math.max(0, Math.floor(r) - 1) ** M.exp, have = this.fistsEquipped() ? mightMastery(this.save) : this.primaryMight(), v = own / Math.max(1e-9, have); return Number.isFinite(v) && v > 1 ? v : 1; }
+  // The first blow of the weapon that lands after a paid swing (landHit; pactWeaponSource) carries its strike onto that foe:
+  // the Wayfarer's damage (WAYFARER_DAMAGE) x the foe's damage-taken multiple, kill credit, a flare at the foe; no on-hit
+  // effects (nothing chains from it). Unspent past HEAVENLY_PACT.windowMs, or when the next swing is paid, it is lost.
+  pactStrike(e, now = this.lastUpdateNow || 0) {
+    const q = this.pactArmed; this.pactArmed = null; if (!q || !e || e.dead || now - q.at > HEAVENLY_PACT.windowMs || !(q.amount > 0)) return 0;
+    const before = Math.max(0, e.hp); e.hp -= wayfarerDamage(q.amount * vulnScale(e, now)); const actual = Math.max(0, before - Math.max(0, e.hp));
+    e.hitFlash = Math.max(e.hitFlash || 0, .12); this.astralPlayerHit(e, actual); pactFlare(this, e.x + .5, e.y + .45, now);
+    if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
+    return actual;
+  }
+  primaryAttackCore(now = 0, _direction = null, echo = null) {
     if (!echo) earthResolvePlant(this, now); // Earth Resolve: attacking while standing still plants the root sigil
     const committed=echo?.committed||null,followCut=echo?.daggerCut===1/* the Fourfold Daggers' second cut (tickGlyphs) */,isEcho=!!echo&&!committed&&(!followCut||echo.echoed===true);
     if(!echo){this.releasePendingToolUse(now);this.releasePendingMeleeContact(now);this.reconcileHammerfallStartup();if(this.toolUseBlocksPrimary()||this.pendingMeleeContact?.v===1)return[];}
     if (this.penned(now)) return [];
     if (!echo && this.cursed("attack", now)) return []; // release 737: NO ATTACK (the Iron Fists too)
     if (!committed&&this.fistsEquipped()) { if (!echo) this.fistPress(now, _direction, this.attackAction || null); return []; } // release 493: the Iron Fists punch instead of swinging
-    if (!committed&&this.asceticOn()) { if (!echo) this.asceticPress(now, _direction); return []; }
-    if (!committed&&this.atlasOn()) { if (!echo) this.atlasPress(now, _direction); return []; } // atlas-stone.ts: one stone, sent, recalled or caught and relaunched; its own clock, no swing // ascetic-headdress.ts: no basic attack, no art; Attack fires the Viscera Wave once the gauge is full
-    if (!committed && this.compassEquipped()) { if (!echo) compassPress(this, now, _direction || this.heldAimNow(), this.attackAction || null); return []; } // the Architect's Compass: Raise and its ladder (architects-compass.ts)
-    if (!committed && this.greatbowEquipped()) { if (!echo) greatbowPress(this, now, _direction || this.heldAimNow(), this.attackAction || null); return []; } // the Greatbow: volleys and the tiered draw (greatbow.ts)
-    if (!committed && this.moonbeamEquipped()) { if (!echo) moonbeamPress(this, now, _direction || this.moonbeamAimNow(), this.attackAction || null); return []; } // not player.meleeAim: the Moon Phase never sets it, so it held another weapon's (or a plunge's) last swing and beat the stick (Tim, 2026-12-11)
-    if (!committed&&this.gourdEquipped()) { if (!echo) gourdPress(this, now, _direction || this.pressAimNow(), this.attackAction || null); return []; } // the Bender's Gourd: fists, the ward and the tiered hold (benders-gourd.ts)
-    if (!committed&&this.quandrixEquipped()) { if (!echo) quandrixPress(this, now, _direction || this.pressAimNow(), this.attackAction || null); return []; } // the Quandrix Staff casts hands (quandrix-staff.ts)
+    if (!committed&&this.asceticOn()) { if (!echo) this._pressTaken = !!this.asceticPress(now, _direction); return []; }
+    if (!committed&&this.atlasOn()) { if (!echo) { const did = this.atlasPress(now, _direction); this._pressTaken = did === "launch" || did === "perfect" || did === "relaunch"; } return []; } // atlas-stone.ts: one stone, sent, recalled or caught and relaunched; its own clock, no swing // ascetic-headdress.ts: no basic attack, no art; Attack fires the Viscera Wave once the gauge is full
+    if (!committed && this.compassEquipped()) { if (!echo) this._pressTaken = !!compassPress(this, now, _direction || this.heldAimNow(), this.attackAction || null); return []; } // the Architect's Compass: Raise and its ladder (architects-compass.ts)
+    if (!committed && this.greatbowEquipped()) { if (!echo) this._pressTaken = !!greatbowPress(this, now, _direction || this.heldAimNow(), this.attackAction || null); return []; } // the Greatbow: volleys and the tiered draw (greatbow.ts)
+    if (!committed && this.moonbeamEquipped()) { if (!echo) this._pressTaken = !!moonbeamPress(this, now, _direction || this.moonbeamAimNow(), this.attackAction || null); return []; } // not player.meleeAim: the Moon Phase never sets it, so it held another weapon's (or a plunge's) last swing and beat the stick (Tim, 2026-12-11)
+    if (!committed&&this.gourdEquipped()) { if (!echo) { const owed = this.gourd?.owed || 0; gourdPress(this, now, _direction || this.pressAimNow(), this.attackAction || null); this._pressTaken = !owed && (this.gourd?.owed || 0) > 0; } return []; } // a fist thrown shows in the clocks; one owed (buffered) is taken once // the Bender's Gourd: fists, the ward and the tiered hold (benders-gourd.ts)
+    if (!committed&&this.quandrixEquipped()) { if (!echo) { const took = !!quandrixPress(this, now, _direction || this.pressAimNow(), this.attackAction || null), next = Number(this._pactHandAt) || 0; this._pressTaken = took && now >= next; if (this._pressTaken) this._pactHandAt = now + QUANDRIX.hand.cadenceMs * (Number(this.quandrixCooldownScale?.()) || 1); } return []; } // Heavenly Pact: the staff's presses queue hands it casts on its own cadence, so a taken press is paid at most once a cadence (one hand)
     const swingCall=echo?.swing||null,swingKind=!echo?this.swingWeaponKind():null; // melee-swing.ts: a weighted swing (the Verge Cleaver) runs its own clock
     if(swingKind&&this.pendingMeleeContact?.v===3&&!this.swingChainDue(now))return[];
     const glyphs = this.glyphLoadout("melee");
@@ -12018,7 +12088,7 @@ export class Game {
     if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
     this.astralPlayerHit(e, actual); glyphHit(this.glyphWorld(now), glyphs, e, dealt, { echo: false, origin: { x, y } });
     if (actual > 0) this.tesseractHitHeal("spell", now, e);
-    this.landHit(e, actual, now, (this._staffSrc ||= { melee: false, rr: 0 })); // on-hit Echoes; Rapid Reload: the slam's release (quandrix-staff.ts finish)
+    this.landHit(e, actual, now, (this._staffSrc ||= { melee: false, weapon: true /* a blow of the weapon in hand (brawler-spells.ts pactWeaponSource) */, rr: 0 })); // on-hit Echoes; Rapid Reload: the slam's release (quandrix-staff.ts finish)
     return actual;
   }
   // A hand is cast: the staff thrust toward it (an ordinary primary attack visual; Close View holds the staff, quandrix-staff).
@@ -13828,10 +13898,10 @@ export class Game {
     if (tree && !riteSkyway(this.save.seed, this.rx, this.ry)) this.map.objects = this.map.objects.filter((o) => o.id !== `canopy-gate-${this.rx}-${this.ry}`);
     if (tree) this.placeCanopyDoors(starPlaceAt(this.save, this.rx, this.ry)); // its door, by the section's Starfield placement
     if (tree) this.placeCrownRoots(tree); // ASCENDANCY.wake
-    if (rec.bloom || this.map.objects.some((o) => o.kind === "visceraBloom")) return tree;
+    if (this.map.objects.some((o) => o.kind === "visceraBloom")) return tree; // rec.bloom (gathered, also before 2026-12-24): its empty reliquary, where the bloom stood
     let spot = at;
     if (tree) { const crown = this.map.tiles.filter((t) => t.kind === "canopyTrunk" && t.elev === tree.top && !this.map.objects.some((o) => Math.round(o.x) === t.x && Math.round(o.y) === t.y)).sort((a, b) => (a.y - b.y) || (a.x - b.x)); if (crown[0]) spot = { x: crown[0].x, y: crown[0].y }; }
-    this.map.objects.push({ id: `viscera-bloom-${this.rx}-${this.ry}`, kind: "visceraBloom", name: "Bloom of Divine Viscera", x: spot.x, y: spot.y, state: "open", actions: ["gather"], lore: ASCENDANCY.messages.bloom });
+    this.map.objects.push({ id: `viscera-bloom-${this.rx}-${this.ry}`, kind: "visceraBloom", name: "Bloom of Divine Viscera", x: spot.x, y: spot.y, state: "open", actions: ["gather"], lore: ASCENDANCY.messages.bloom, ...(rec.bloom ? spentBloom() : {}) });
     return tree;
   }
   // Touch the ashes: the screen flashes, the Wayfarer is set clear of where the tree will stand, and the great tree rises out of the
@@ -13879,7 +13949,7 @@ export class Game {
   }
   gatherBloom(o) {
     const rec = riteRecord(this.save, this.rx, this.ry); if (rec.bloom) return { ok: false, message: (this.message = "The bloom is spent.") };
-    rec.bloom = true; this.map.objects = this.map.objects.filter((q) => q !== o);
+    rec.bloom = true; Object.assign(o, spentBloom()); // Tim, 2026-12-24: its reliquary stays, empty and dark (nothing left to gather)
     ensureSkylands(this.save); this.save.skylands.viscera = (Number(this.save.skylands.viscera) || 0) + ASCENDANCY.viscera;
     this.defeatNotice = { title: "DIVINE VISCERA", detail: `+${ASCENDANCY.viscera} · spend it at the Ascension Dais at a Sky Stair's foot`, kind: "discovery" };
     this.message = ASCENDANCY.messages.gathered(ASCENDANCY.viscera); this.sync(); return { ok: true, message: this.message };
@@ -14306,6 +14376,7 @@ export class Game {
       return false;
     }
     this.fistQueued = null;
+    if (!this.pactPay(now)) return false; // Heavenly Pact: a punch (or its charge) costs stamina, and is not thrown without it
     if (artFistIntercept(this, now, direction, action)) return true; // weapon-arts.ts, the held Cyclone Heel: armed, the step waits for the let-go (a tap) or the hold
     const step = this.fistNextStep(now);
     const shown = this.fistCombo && now <= this.fistCombo.until && this.fistCombo.level > 0 ? this.fistCombo.level : 0; // the HUD meter (FIST_CALLOUT) holds through the charge, even as the chain loops to the cross
@@ -15116,7 +15187,7 @@ export class Game {
       // Release 585 (the skyway climb): a jump from a sky platform keeps its height over the gap below until it ends, so the
       // next platform (one level up at most) can be reached; a jump that ends over the gap falls from that height.
       const skyFrom = tileUnder(this.map, width, p.x, p.y);
-      if (skyFrom?.kind === "canopyTrunk" || (skyFrom?.canopy && skyFrom.skyPlatform) || (this.roofDeck && roofDeckById(this.map, this.roofDeck.id)?.canopy)) this.lastCrownAt = now; // CANOPY_LAYER: the canopy layer is the tree's too (the glider's rules) // release 637: the glider opens only from the crown; 2026-11-13: or the great tree's canopy (treeLaunch)
+      if (skyFrom?.kind === "canopyTrunk" || (skyFrom?.canopy && skyFrom.skyPlatform) || (this.roofDeck && roofDeckById(this.map, this.roofDeck.id)?.tree)) this.lastCrownAt = now; // CANOPY_LAYER: the canopy layer is the tree's too (the glider's rules) // release 637: the glider opens only from the crown; 2026-11-13: or the great tree's canopy (treeLaunch)
       if (skyFrom?.kind === "canopyTrunk" && !this.save.glider) { this.save.glider = true; this.message = GLIDE.found; journalOnce(this.save, "glider:found", GLIDE.found, "The Great Trees"); } // release 635
       if (p.jumping && (skyFrom?.skyPlatform || (interiorTerrain(this.map) && skyFrom?.interiorPlatform))) { this.skyAir = Math.max(this.skyAir ?? -1, skyFrom.elev || 0); this.skyAirScale = tileLiftScale(skyFrom); } // skyAirScale: the launching platform's drawn scale, so the hop is drawn at its height over the gap (renderer.ts)
       p.airElev = p.jumping && this.skyAir != null ? this.skyAir : undefined;
@@ -15154,6 +15225,7 @@ export class Game {
           movedStep(trace[i], trace[i + 1], trace[i + 2], trace[i + 3]);
         }
       } else moveAxis(p, dx, dy, this.map, width, true, movedStep);
+      if (deckStart) { const rd = roofDeckById(this.map, deckStart.id); if (rd?.rail) { const ftx = Math.floor(fromX + .5), fty = Math.floor(fromY + .75); if (rd.axis === "y" ? Math.floor(p.x + .5) !== ftx : Math.floor(p.y + .75) !== fty) { if (rd.axis === "y") p.x = fromX; else p.y = fromY; } } } // LANDFORM_DECKS: a railed span or catwalk is left only along its axis (its rails hold the side)
       if (this.area === "dungeon" && this.map.canyon) this.drillAhead(x, y, dt, now); // Canyon craters: push into a clod to drill it
       const landed = elevationAt(this.map, width, p.x, p.y);
       if(interiorTerrain(this.map) && this.droneLift) {

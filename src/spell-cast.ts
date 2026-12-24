@@ -11,7 +11,7 @@ import { relicSpellScale, relicSpellDuration } from "./relic-armor.ts"; // relic
 import { mireWalkDive, mireUnder, mirePress } from "./beast-passive-run.ts"; // Mire Walk (Tim, 2026-12-12)
 import { ACTION_MOTION, stampCastVisual } from "./action-motion.ts";
 import { AIM_MARK, AUTO_AIM, echoShotTimers, mapWidth, projectileDirection } from "./tool-kit.ts";
-import { BRAWLER, BRAWLER_ECHO, ESSENCE_WALK, IMBUE, essenceCastScale, essenceExempt, essenceLockout, essenceSpellCost } from "./brawler-spells.ts";
+import { BRAWLER, BRAWLER_ECHO, ESSENCE_WALK, HEAVENLY_PACT, pactCost, pactShare, IMBUE, essenceCastScale, essenceExempt, essenceLockout, essenceSpellCost } from "./brawler-spells.ts";
 import { CRIPPLE } from "./cripple.ts";
 import { CRIPPLE_VORTEX, KNEECAPPER, inVortex, kneecapFlight, vortexBlow, vortexEvery, vortexFoeCut, vortexHeal } from "./cripple-spells.ts";
 import { FIRE_BURST } from "./tool-forms.ts";
@@ -30,7 +30,7 @@ import { staggerClass } from "./monster-pack.ts";
 // The cast gesture each spell and Aperture skill plays (action-motion.ts stampCastVisual; game.ts re-exports it).
 export const CAST_GESTURES=Object.freeze({
   'cinder-dart':'focus-forward','ember-ring':'outward-ring','grave-sun':'raised-orb','shadow-clone':'dusk-split','gravity-well':'compression','stillpoint':'time-ward',
-  aegis:'crossed-ward','shadow-boxing':'fighting-stance','fire-burst':'fan-release','imbue-weapon':'weapon-imbue','essence-walk':'flow-forward','orbit-volley':'orbit-gather','cripple-vortex':'outward-ring','kneecapper':'focus-forward',
+  aegis:'crossed-ward','shadow-boxing':'fighting-stance','fire-burst':'fan-release','imbue-weapon':'weapon-imbue','essence-walk':'flow-forward','heavenly-pact':'fighting-stance','orbit-volley':'orbit-gather','cripple-vortex':'outward-ring','kneecapper':'focus-forward',
   'ember-form':'form-rise',quickening:'acceleration','veil-guard':'body-ward','force-channel':'power-draw','aerial-step':'traversal-brace','rift-step':'rift-fold',
 });
 
@@ -252,6 +252,7 @@ export function castBrawler(game, spell, cds, key, now = game.lastUpdateNow || 0
   const B = BRAWLER[spell.id], p = game.player, cx = p.x + .5, cy = p.y + .45;
   cds[key] = spell.cooldown * game.glyphLoadout("spell", spell.id).mods.cooldown * (1 - pairingMods(game.save).cooldown) * (1 - game.armorBonus().spellCooldown);
   if (spell.essence) { game.essenceUntil = now + ESSENCE_WALK.seconds * 1000 * relicSpellDuration(game.save); echoEvent(game, "spell", now); game.message = "Essence Walk: your spells need not wait; recovering ones cost stamina."; return true; } // Essence Walk (2026-11-05): a recast refreshes the window, never stacks
+  if (spell.pact) { game.pactUntil = now + HEAVENLY_PACT.seconds * 1000 * relicSpellDuration(game.save); echoEvent(game, "spell", now); game.message = `Heavenly Pact: each swing costs ${pactCost(game.save.maxStamina, game.pactClass())} stamina and strikes ${+pactShare(game.save.maxStamina, game.pactClass()).toFixed(1)}× a hit more.`; return true; } // Heavenly Pact (2026-12-24): a recast refreshes the window, never stacks
   if (spell.id === "imbue-weapon") { game.imbueUntil = now + IMBUE.seconds * 1000 * relicSpellDuration(game.save); echoEvent(game, "spell", now); const n = wayfarerDamage(game.imbueBonus(now)); game.message = n > 0 ? `Imbue Weapon: your melee hits carry ${n} magic damage.` : "Imbue Weapon: with no Focus put in, your weapon carries no magic."; return true; } // Imbue Weapon (2026-11-04)
   if (spell.id === "aegis" && mireWalkDive(game, now)) { echoEvent(game, "spell", now); return true; } // Mire Walk (beast-passive-run.ts): set, the Aegis sends her under the ground instead (its cooldown as above)
   if (spell.id === "aegis") { game.aegisUntil = now + B.ms * relicSpellDuration(game.save); game.aegisPerfectUntil = powerAegisOn(game.save) ? now + Math.min(B.ms, POWER_AEGIS.windowMs) : 0; game.aegisPaid = 0; echoEvent(game, "spell", now); game.message = "Aegis: every blow is turned aside."; return true; } // release 485; Power Aegis opens its perfect window (hit-cast-passives.ts POWER_AEGIS)
@@ -267,6 +268,7 @@ export function spellBuffLeft(game, id, now = game.lastUpdateNow || 0) {
   if (id === "aegis") return left(game.aegisUntil || 0, BRAWLER.aegis.ms * relicSpellDuration(game.save));
   if (id === "imbue-weapon") return left(game.imbueUntil || 0, IMBUE.seconds * 1000 * relicSpellDuration(game.save));
   if (id === "essence-walk") return left(game.essenceUntil || 0, ESSENCE_WALK.seconds * 1000 * relicSpellDuration(game.save));
+  if (id === "heavenly-pact") return left(game.pactUntil || 0, HEAVENLY_PACT.seconds * 1000 * relicSpellDuration(game.save));
   if (id === "cripple-vortex") { const r = game.crippleVortex; return r && r.left > 0 && r.dur > 0 ? Math.min(1, r.left / r.dur) : 0; } // cripple-spells.ts
   if (id === "shadow-clone") return game.shadowCloneActive(now) && !game.shadowClone.marginalia && !game.shadowClone.boxing ? left(game.shadowClone.until, S.lifetime * 1000 * relicSpellDuration(game.save)) : 0;
   if (id === "orbit-volley" && game.orbit) return game.orbit.flight ? 1 : Math.max(0, 1 - (now - game.orbit.start) / 1000 / ORBIT.window); // release 519: the gathering window, then the flight

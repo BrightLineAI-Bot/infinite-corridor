@@ -18,6 +18,7 @@ import { buildVisualRevision, hasStoneBuilds } from "./building.ts";
 import { importedEmitterAppearance, heldToolKind, ACTION_MOTION, ATTACK_VISUAL_PROFILES, TOOL_VISUAL_KINDS, attackVisualDeadline, normalizeAttackVisual, normalizeMeleeActionVisual, recordHeroPresentation, toolUseReleaseAge, primaryVisualStage, primaryCarryStage, cleaverCarryFrame, sampleCleaverChoreography } from "./action-motion.ts";
 import { swingVisualProgress } from "./melee-swing.ts"; // the weighted swing's clock (2026-11-14)
 import { creaturePoseFamily, creatureFootprint, MODEL_FLOATS, MODEL_MAX_VERTICES, modelSupported, modelSupportsAttachments, writeCloseViewModel, writeCloseViewHeroEquipment, writeCloseViewHeroKit, HERO_SLOT_EXTRA_TRIANGLES, closeViewToolEmissionPoint, closeViewHeldMuzzlePoint } from "./close-view-models.ts";
+import { CROWN_RELICS, crownRelicModels, crownRelicPose, crownDoorFacing } from './close-view-crown-relics.ts'; // a great tree's crown relics: its doors and the reliquary of Divine Viscera (props on the crown's surface)
 import { loadCloseViewHero, getCloseViewHeroAsset, closeViewHeroAssetStatus, createHeroPoseState, createHeroFrame, sampleCloseViewHero, aerialHandsFree, closeViewHeroBodyAsset, HERO_GAUNT } from './close-view-hero.ts';
 import { wayfarerBody } from './journey-start.ts'; // the Wayfarer's body: which hero asset is drawn
 import { createFireClonePool, beginFireClones, admitFireClone, fireCloneDecals } from './fire-clone-hero.ts'; // Fire Lord's flame clones on her own model (2026-12-12)
@@ -2352,14 +2353,14 @@ function ownRoofDeck(g) { const d = g?.area === "overworld" ? g.standingDeck?.()
 // CANOPY_LIFE (canopy-life.ts): how far over the ground under it a canopy creature or one of the Bowerkin stands in this scene: on
 // its deck's drawn surface (a leap, a swoop or a fall: its level partway, and the arc), as the standard view's canopyActorLift.
 function canopyStandZ(g, q) {
-  const map = g.map, fx = q.x + .5, fy = q.y + .75, K = OUTDOOR.terrain.canopyLevel, H = q.canopyHop, F = q.canopyFall, ground = surfaceZ(map, fx, fy);
+  const map = g.map, fx = q.x + .5, fy = q.y + .75, K = q.landDeck ? OUTDOOR.terrain.level : OUTDOOR.terrain.canopyLevel /* LANDFORM_DECKS: a land deck at the ground's scale */, H = q.canopyHop, F = q.canopyFall, ground = surfaceZ(map, fx, fy);
   if (H) { const k = Math.max(0, Math.min(1, H.t / (H.T || 1))); return (H.l0 + (H.l1 - H.l0) * k) * K + Math.sin(k * Math.PI) * (H.arc || 0) - ground; }
   if (F) { const k = Math.max(0, Math.min(1, F.t / .7)); return Math.max(0, (F.from + (F.to - F.from) * k * k) * K - ground); }
   const L = Number(q.deckLevel) || 0, d = roofDeckAt(map, fx, fy, L + .5);
   return (d && d.level === L ? outdoorRoofZ(d, fx, fy, map === RELIEF.map ? RELIEF.R : null) : L * K) - ground;
 }
 const canopyFoeZ = (g, e) => e?.canopyActor || e?.canopyFall ? canopyStandZ(g, e) : 0;
-function deckSurfaceZ(map, x, y, z = Infinity) { const d = roofDeckAt(map, x, y, z === Infinity ? Infinity : z / OUTDOOR.terrain.canopyLevel + .5); // z: a height in the scene (a ray's): the tier at or under it where canopy tiers stack (TREES_V25)
+function deckSurfaceZ(map, x, y, z = Infinity) { const d = roofDeckAt(map, x, y, z === Infinity ? Infinity : z / (map?.canopy ? OUTDOOR.terrain.canopyLevel : OUTDOOR.terrain.level) + .5); /* LANDFORM_DECKS: off a great tree, decks stand at the ground's scale */ // z: a height in the scene (a ray's): the tier at or under it where canopy tiers stack (TREES_V25)
  return d ? outdoorRoofZ(d, x, y, map === RELIEF.map ? RELIEF.R : null) : -Infinity; }
 // On a roof the feet stand on its drawn surface; a hop from a roof keeps them at least at the roof's height until it lands; off a
 // roof (a hop that ends over the ground, or a step off its edge) the footing falls from there as off any ledge (presentLeap's
@@ -2768,7 +2769,7 @@ function orbitFrame(g, Cp, outdoor, w, h) {
 export const CANOPY_CEILING = Object.freeze({ over: 1.4, samples: 4, slab: .45, margin: .35, minAbove: 1.25 });
 export function canopyCeilingUnder(map, x0, y0, x1, y1, feetZ) { const C = CANOPY_CEILING, K = OUTDOOR.terrain.canopyLevel; let best = Infinity;
   for (let k = 0; k <= C.samples; k++) { const x = x0 + (x1 - x0) * k / C.samples, y = y0 + (y1 - y0) * k / C.samples, w = Number(map.width) || 32, i = Math.floor(y) * w + Math.floor(x); if (x < 0 || x >= w) continue;
-    for (const d of roofDecksOfTile(map, i)) { if (!d.canopy) continue; const z = d.level * K - C.slab; if (z > feetZ + C.over && z < best) best = z; } }
+    for (const d of roofDecksOfTile(map, i)) { if (!d.canopy) continue; const z = d.level * (d.land ? OUTDOOR.terrain.level : K) - C.slab; if (z > feetZ + C.over && z < best) best = z; } }
   return best; }
 function orbitPlace(g, p, Cp, E, mix, camD, camH, anchorZ, playerZ, fx, fy, rx, ry, useGL, F, w, h) {
   const O = CLOSE_VIEW.camera.orbit, lift = camH - O.focus, R = hypot2(camD, lift), base = Math.atan2(lift, Math.max(1e-3, camD));
@@ -5374,17 +5375,19 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
   }
   // 2026-11-11: the props (CLOSE_VIEW_PROPS), outside the creature cap; the Oculus's dais first, then the nearest objects.
   const PR = CLOSE_VIEW_PROPS; let props = 0; state.glintOn = false;
-  const prop = (kind, X, Y, o, alpha = 1, grow = 1) => {
-    if (props >= PR.cap) return false; const pose = closeViewPropPose(kind, o, now, reduce), Z = interiorSurfaceHeight(g.map, X, Y);
-    const next = writeCloseViewModel(state.vertices, offset, { kind, x: X, y: Y, z: Z + pose.lift, yaw: pose.yaw, phase: 0, pace: 0, amount: 0, pose: 'idle', alpha, reduceMotion: reduce, scale: pose.scale * grow });
+  const prop = (kind, X, Y, o, alpha = 1, grow = 1, crownZ = null) => { // crownZ: a crown relic (close-view-crown-relics.ts) stands on the crown's own surface
+    if (props >= PR.cap) return false; const relic = crownZ !== null, pose = relic ? crownRelicPose(kind, o, now, reduce, crownDoorFacing(g.map, o)) : closeViewPropPose(kind, o, now, reduce), Z = relic ? crownZ : interiorSurfaceHeight(g.map, X, Y);
+    const next = writeCloseViewModel(state.vertices, offset, { kind, x: X, y: Y, z: Z + pose.lift, yaw: pose.yaw, phase: 0, pace: 0, amount: 0, pose: 'idle', alpha, reduceMotion: reduce, scale: pose.scale * grow, ...(relic ? { effectTime: now } : {}) }); // a relic's veils turn on the model clock (axialSpin; still under reduced motion)
     if (next === offset) return false; offset = next; props++;
-    const G = PR.glow[kind]; if (G && !state.glintOn) { const q = state.glint; q[0] = X; q[1] = Y; q[2] = Z + Math.max(pose.lift, PR.light.height); q[3] = G[0]; q[4] = G[1]; q[5] = G[2]; q[6] = alpha; state.glintOn = true; }
+    const G = PR.glow[kind] || (relic ? CROWN_RELICS.glow[kind] : null); if (G && !state.glintOn) { const q = state.glint; q[0] = X; q[1] = Y; q[2] = Z + Math.max(pose.lift, PR.light.height); q[3] = G[0]; q[4] = G[1]; q[5] = G[2]; q[6] = alpha; state.glintOn = true; }
     return true; };
   const oc = g.oculus;
   if (oc && oc.map === g.map && Number.isFinite(oc.x) && Number.isFinite(oc.y)) { const D = PR.dais, age = (now - oc.born) / 1000, left = (oc.until - now) / 1000, alpha = Math.max(0, Math.min(1, left / D.fade)), grow = reduce ? 1 : Math.max(.25, Math.min(1, age / D.open));
     if (alpha > 0) prop('oculusDais', oc.x + .5, oc.y + .5, oc, alpha, grow); }
   for (let oi = n - 1; oi >= 0 && props < PR.cap; oi--) { const it = order[oi]; if (itemKind[it] !== 1 || state.admitted.has(it)) continue;
-    const o = draws[itemRef[it]]?.object, kind = o && (o.state === 'opened' && PR.opened[o.kind] || PR.objects[o.kind]); /* an emptied find may have its own model (CLOSE_VIEW_PROPS.opened: the Injector's cart, 2026-12-18) */ if (!kind || !Number.isFinite(Number(o.x)) || !Number.isFinite(Number(o.y))) continue;
+    const o = draws[itemRef[it]]?.object, AC = g.save?.activeCheckpoint, relic = crownRelicModels(o, !!(AC?.crown && AC.rx === g.rx && AC.ry === g.ry)); // a Crown Rest lit while it is the rest point (as the standard view) // a great tree's crown door or its reliquary: a frame and its veil (or heart), together or not at all
+    if (relic) { if (props + relic.length > PR.cap || !Number.isFinite(Number(o.x)) || !Number.isFinite(Number(o.y))) continue; const X = Number(o.x) + .5, Y = Number(o.y) + .5, Z = surfaceZ(g.map, X, Y); let drawn = false; for (const k of relic) drawn = prop(k, X, Y, o, 1, 1, Number.isFinite(Z) ? Z : 0) || drawn; if (drawn) state.admitted.add(it); continue; }
+    const kind = o && (o.state === 'opened' && PR.opened[o.kind] || PR.objects[o.kind]); /* an emptied find may have its own model (CLOSE_VIEW_PROPS.opened: the Injector's cart, 2026-12-18) */ if (!kind || !Number.isFinite(Number(o.x)) || !Number.isFinite(Number(o.y))) continue;
     if (prop(kind, Number(o.x) + .5, Number(o.y) + .5, o)) state.admitted.add(it); }
   state.props = closeViewGLStats.props = props;
   // creature motion (CREATURE_MOTION.swap): a creature that lost its body this frame (the model cap, a fallback) keeps it a moment,
@@ -5787,7 +5790,7 @@ function glScene(ctx, g, w, h, now, Q, n, draws, geo, reduce, lightR, fogNear, f
       else if (tele.type === 'rect' || tele.type === 'lane') { const L = Number(tele.length) || 1, W = Number(tele.width) || .4; laid(X + ux * L / 2, Y + uy * L / 2, ux, uy, L / 2, W, 14, -1, DT.alpha * pulse, zRef, z0); }
       else if (tele.type === 'circle' && Number.isFinite(tele.x)) { const R = Number(tele.radius) || 1, cx = tele.x + .5, cy = tele.y + .75; laid(cx, cy, 1, 0, R, R, 14, Math.PI, DT.alpha * pulse, zRef, z0); } }
     for (const f of g.packEffects || []) { if (f?.deck == null || Math.abs(Number(f.vx) || 0) + Math.abs(Number(f.vy) || 0) > 0 || hypot2(f.x - px, f.y - py) > DT.reach) continue; // a flat one on a deck (its dust, a dive's crash); a dart stays a card
-      const z0 = Number(f.deck) * OUTDOOR.terrain.canopyLevel, R = Math.max(.3, Number(f.radius) || 1), k = Math.max(0, Math.min(1, (Number(f.life) || 0) / (Number(f.total) || Number(f.life) || 1))), d = deckSurfaceZ(g.map, f.x + .5, f.y + .75, z0 + .5), z = d > -Infinity && Math.abs(d - z0) < DT.step ? d : z0;
+      const z0 = Number(f.deck) * (g.map?.canopy ? OUTDOOR.terrain.canopyLevel : OUTDOOR.terrain.level), R = Math.max(.3, Number(f.radius) || 1), k = Math.max(0, Math.min(1, (Number(f.life) || 0) / (Number(f.total) || Number(f.life) || 1))), d = deckSurfaceZ(g.map, f.x + .5, f.y + .75, z0 + .5), z = d > -Infinity && Math.abs(d - z0) < DT.step ? d : z0;
       laid(f.x + .5, f.y + .75, 1, 0, R, R, f.damage > 0 ? 14 : 0, Math.PI, (f.damage > 0 ? DT.alpha : DT.shadowAlpha) * k, z + .5, z); } }
   GLB.nBoard = bv; GLB.nHint = nHint; GLB.nSilCard = nSilCard; // nSilCard: creature cards that take the silhouette pass (close-view-gl.ts defers the props only when something does)
   // CLOSE_VIEW_WATER: where the Wayfarer's figure meets the water, a broken ring of foam at the waterline and (in motion) ripples
