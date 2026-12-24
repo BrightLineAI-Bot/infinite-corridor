@@ -854,6 +854,26 @@ export const MONSTER_PACK = {
     attacks: ["stoneSlam", "chestLaser"], bossAttacks: ["shockwave"],
     palette: ["#8a8478", "#3a362f", "#ff4a2a", "#ffe2c4"], render: "roofColossus", tags: ["construct", "stone", "roof", "light"],
     lore: "Fitted blocks the size of a cart, stacked into a body that walks very slowly. In its chest, a round lamp. Whatever the lamp looks at long enough is not there afterwards." },
+  // Life up in a great tree's canopy (canopy-life.ts; Tim, 2026-12-23: "trees, tree people, or some creatures up there"). Original
+  // designs. `canopyKin`: they live only on a great tree's canopy decks (from tree version 28), stand and path on its cells and never
+  // step off (game.ts moves them along canopy-life.ts's graph: a prowler leaps limb to limb, a glider swoops tier to tier); they are
+  // out of her world when she is far below or above them (VERTICAL_SEPARATION), as she is out of theirs. Drawn once into cached
+  // pictures (monster-render.ts cachedCanopy).
+  boughProwler: { id: "boughProwler", prototypeOnly: true, canopyKin: true, noEcho: true, name: "Bough Prowler", epithet: "It Runs the High Limbs",
+    stats: [44, 10, 0], form: { scale: .95 }, sizeClass: "medium", movement: "skitter", brain: "flank",
+    attacks: ["clawSweep", "leapSlam", "bite"], bossAttacks: [],
+    palette: ["#6b5536", "#21180e", "#d6e86a", "#efe3c2"], render: "boughProwler", tags: ["beast", "climber", "canopy"],
+    lore: "Long in the body and longer in the limb, barred like bark, with moss growing in the fur of its back. It crosses the canopy in jumps from bough to bough and comes down on whatever stands still." },
+  nestGlider: { id: "nestGlider", prototypeOnly: true, canopyKin: true, noEcho: true, name: "Nest Glider", epithet: "Down From the Upper Crown",
+    stats: [30, 8, 0], form: { scale: .9 }, sizeClass: "small", movement: "hover", brain: "orbit",
+    attacks: ["diveBomb", "bite"], bossAttacks: [],
+    palette: ["#7a6a8a", "#241c2c", "#ffb84a", "#f4ecdf"], render: "nestGlider", tags: ["beast", "flying", "canopy"],
+    lore: "A furred body slung between four long fingers of skin. It keeps the great nests, drops from one tier of the crown to the next without a beat of its wings, and does not like to be looked at." },
+  podSpitter: { id: "podSpitter", prototypeOnly: true, canopyKin: true, noEcho: true, name: "Pod Spitter", epithet: "It Keeps the Vista",
+    stats: [36, 8, 7], form: { scale: 1 }, sizeClass: "medium", movement: "lurch", brain: "artillery",
+    attacks: ["thornDarts", "bite"], bossAttacks: [],
+    palette: ["#4f6a2e", "#18220e", "#f0c040", "#fdf3cf"], render: "podSpitter", tags: ["plant", "canopy"],
+    lore: "A swollen seed-head on a knot of creeping roots, rooted where a limb ends in a view. It turns its husks toward whatever climbs out onto the bough, and it spits." },
   mothChrysalis: { // release 708: the Ashen Moth's chrysalis on a great tree (world-beasts.ts CHRYSALIS); it does nothing but hang
     id: "mothChrysalis", prototypeOnly: true, name: "Ash Chrysalis", epithet: "Something Waiting", unique: true, noEcho: true, // not a creature of the roster: only the great trees hang it
     stats: [120, 0, 0], form: { scale: 1.5 }, sizeClass: "medium", movement: "lurch", brain: "duelist",
@@ -1451,7 +1471,7 @@ export function validateMonster(def) {
 // monster (only modules their movement can perform), so encounters keep surprising.
 export function packVariant(kind, identity) {
   const def = MONSTER_PACK[kind];
-  if (!def || kind === "voidWalker" || def.roofKin || def.adventureKin || def.duelistKin || def.crownKin || def.lemurKin) return { hybridAttack: null, donor: null }; // the roof dwellers (and the adventure creatures, and the Gaunt) keep their own kits
+  if (!def || kind === "voidWalker" || def.roofKin || def.adventureKin || def.duelistKin || def.crownKin || def.lemurKin || def.canopyKin) return { hybridAttack: null, donor: null }; // the roof dwellers (and the adventure creatures, and the Gaunt) keep their own kits
   const n = hashSeed(`pack-variant:v${MONSTER_PACK_VERSION}:${kind}:${identity}`);
   if (n % 100 >= 22) return { hybridAttack: null, donor: null };
   const move = MOVEMENT_MODES[def.movement], own = new Set([...def.attacks, ...(def.bossAttacks || [])]);
@@ -6380,7 +6400,7 @@ export function tickPackEffects(effects, world) {
     else if (f.kind === "briar") { // release 705: the Briar Stag's brambles slow and scratch while they stand
       if (distance(p, f) <= f.radius + .1) { w.slow(STAG.briarSlow, .3); if (!(f.nextBite > f.age)) { f.nextBite = f.age + STAG.briarTick; w.hurt(w.enemies.find((q) => q.id === f.owner) || null, f.damage, { jumpable: true, source: "briar", beam: true }); } }
     } else if (f.kind === "thornDart") { // the Thornspitter's darts (adventure creatures): straight, stopped by walls, one hit each
-      const before = { x: f.x, y: f.y }, open = w.projectileOpen || w.tileOpen; f.x += f.vx * w.dt; f.y += f.vy * w.dt;
+      const before = { x: f.x, y: f.y }, open = f.deck != null ? w.deckShotOpen && ((x, y) => w.deckShotOpen(x, y, f.deck)) : w.projectileOpen || w.tileOpen; f.x += f.vx * w.dt; f.y += f.vy * w.dt; // f.deck: a canopy creature's (canopy-life.ts), up on the layer: stopped by wood rising there, never by the ground below
       if (open && !open(f.x + .5, f.y + .5)) f.life = 0;
       else if (!f.hit && segmentDistance(p, before, f) <= f.radius + .3) { f.hit = true; f.life = 0; w.hurt(w.enemies.find((q) => q.id === f.owner) || null, f.damage, { jumpable: false, source: "thornDarts" }); }
     } else if (f.kind === "censerPot") { // the Censer Warden's pot bursts, and leaves smoke that slows (the Lamplighter's lamp: fire)

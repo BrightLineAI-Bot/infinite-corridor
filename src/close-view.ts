@@ -1596,7 +1596,7 @@ const lockable = (e) => !!e && !e.dead && !e.hidden && !e.ambient && !e.astralAl
 // Within each group, weigh angle and distance. Explicit rehop searches use their own center/cone without screen ranking.
 function lockOnScreen(g, e) {
   if (!CAM.valid || CAM.map !== g.map) return false;
-  const q = project(e.x + .5, e.y + .75, surfaceZ(g.map, e.x + .5, e.y + .75) + .7 * actorScale(e));
+  const q = project(e.x + .5, e.y + .75, surfaceZ(g.map, e.x + .5, e.y + .75) + canopyFoeZ(g, e) + .7 * actorScale(e));
   return !!q && q.sx >= 0 && q.sx <= CAM.w && q.sy >= 0 && q.sy <= CAM.h;
 }
 export function closeViewLockCandidate(g, { yaw = CAM.yaw, cone = CLOSE_VIEW.lock.cone, range = CLOSE_VIEW.lock.range, ox = null, oy = null, skip = null, screen = true } = {}) {
@@ -2301,7 +2301,7 @@ export function closeViewScreenToWorld(g, w, h, x, y) {
   if (!closeViewShowing(g) || !CAM.valid || Math.abs(CAM.w - w) > 1 || Math.abs(CAM.h - h) > 1) return null;
   // a creature: the tap within `pick.pad` px of its drawn body; of several, the one whose body centre is nearest the finger
   const K = CLOSE_VIEW.pick; let best = null, bestD = Infinity;
-  for (const e of g.enemies || []) { if (e.dead || e.hidden || e.ambient || e.astralAllyOf) continue; const q = project(e.x + .5, e.y + .82, surfaceZ(g.map, e.x + .5, e.y + .75)); if (!q || (q.sx - CAM.ppx) * 0 !== 0) continue;
+  for (const e of g.enemies || []) { if (e.dead || e.hidden || e.ambient || e.astralAllyOf) continue; const q = project(e.x + .5, e.y + .82, surfaceZ(g.map, e.x + .5, e.y + .75) + canopyFoeZ(g, e)); if (!q || (q.sx - CAM.ppx) * 0 !== 0) continue;
     const sc = actorScale(e), k = CAM.F / q.depth, hw = K.bodyWidth * .5 * sc * k + K.pad, top = q.sy - K.bodyTop * sc * k - K.pad, bottom = q.sy + K.pad * .6, cy = q.sy - K.bodyTop * .5 * sc * k;
     if (x < q.sx - hw || x > q.sx + hw || y < top || y > bottom) continue;
     const d = hypot2(x - q.sx, y - cy); if (d < bestD) { best = e; bestD = d; } }
@@ -2351,6 +2351,16 @@ function heroHeight(g) {
 export const closeViewHeroHeight = heroHeight; // for tests
 function ownRoofDeck(g) { const d = g?.area === "overworld" ? g.standingDeck?.() : null; return d ? roofDeckById(g.map, d.id) : null; }
 // The drawn height of a roof deck's surface at (x, y), or -Infinity where there is none.
+// CANOPY_LIFE (canopy-life.ts): how far over the ground under it a canopy creature or one of the Bowerkin stands in this scene: on
+// its deck's drawn surface (a leap, a swoop or a fall: its level partway, and the arc), as the standard view's canopyActorLift.
+function canopyStandZ(g, q) {
+  const map = g.map, fx = q.x + .5, fy = q.y + .75, K = OUTDOOR.terrain.canopyLevel, H = q.canopyHop, F = q.canopyFall, ground = surfaceZ(map, fx, fy);
+  if (H) { const k = Math.max(0, Math.min(1, H.t / (H.T || 1))); return (H.l0 + (H.l1 - H.l0) * k) * K + Math.sin(k * Math.PI) * (H.arc || 0) - ground; }
+  if (F) { const k = Math.max(0, Math.min(1, F.t / .7)); return Math.max(0, (F.from + (F.to - F.from) * k * k) * K - ground); }
+  const L = Number(q.deckLevel) || 0, d = roofDeckAt(map, fx, fy, L + .5);
+  return (d && d.level === L ? outdoorRoofZ(d, fx, fy, map === RELIEF.map ? RELIEF.R : null) : L * K) - ground;
+}
+const canopyFoeZ = (g, e) => e?.canopyActor || e?.canopyFall ? canopyStandZ(g, e) : 0;
 function deckSurfaceZ(map, x, y, z = Infinity) { const d = roofDeckAt(map, x, y, z === Infinity ? Infinity : z / OUTDOOR.terrain.canopyLevel + .5); // z: a height in the scene (a ray's): the tier at or under it where canopy tiers stack (TREES_V25)
  return d ? outdoorRoofZ(d, x, y, map === RELIEF.map ? RELIEF.R : null) : -Infinity; }
 // On a roof the feet stand on its drawn surface; a hop from a roof keeps them at least at the roof's height until it lands; off a
@@ -2859,6 +2869,7 @@ export function renderCloseView(ctx, g, w, h, now, baseRender, mix = 1) {
   flatPass(g, captured, gc, s, ts, gox, goy, Tx, Ty);
   if (capturedPlayer && RELIEF.map === g.map) presentLeap(g, now, capturedPlayer); // the taller levels: a jump that reaches the ledge, a drop that falls
   if (capturedPlayer) deckFeetLift(g, capturedPlayer); // roof decks: on (or hopping over) a roof, the feet on its drawn surface
+  if (captured) for (let i = 0; i < captured.length; i++) { const d = captured[i], e = d.enemy, o = d.object; if (e?.canopyActor || e?.canopyFall) { d.canopyZ = canopyStandZ(g, e); d.lift = 0; d.nativeLift = 0; d.y = e.y; } else if (o?.canopyFolk && o.deckLevel != null) { d.canopyZ = canopyStandZ(g, o); d.lift = 0; d.y = o.y; } } // (d.y: where it stands, not the standard view's sort row) // CANOPY_LIFE: up on its deck in this scene's heights (the standard view's lift is its own)
   if (capturedPlayer) discFeetLift(g, capturedPlayer); // sky discs off the relief (on it, presentLeap stands her on them)
   HERO_SHADOW.z = capturedPlayer ? closeViewDiscShadowZ(g, g.paused && Number.isFinite(g.pauseStarted) ? g.pauseStarted : now) : NaN; // CLOSE_VIEW_SKY_DISCS: her shadow on the disc she would land on
   if (capturedPlayer) { const cl = compassLift(g); if (cl > 0) capturedPlayer.lift = (Number(capturedPlayer.lift) || 0) + cl * (compassLevelUnit(g) - LIFT_PER_LEVEL); } // the Architect's Compass: on a block or spire, at Close View's level height (the Standard View lifted her by its own)
@@ -3117,11 +3128,11 @@ export function renderCloseView(ctx, g, w, h, now, baseRender, mix = 1) {
   const draws = captured || [];
   const meshTrees = useGL && plainWorld && g.area === "overworld" && closeViewOutdoorAvailable(); // standing trees are solids there (close-view-outdoor.ts), not cards
   const meshProps = useGL && (meshTrees || !(outdoor && flatWorld)) && closeViewPropsAvailable(); // and so are chests, caches, shrines, standing stones... (OUTDOOR.props)
-  for (let i = 0; i < draws.length; i++) { const d = draws[i]; if (!Number.isFinite(d?.x) || typeof d.fn !== "function" || (i < FLAT.n && FLAT.mark[i]) || (meshTrees && outdoorTreeObject(d.object)) || (meshProps && !d.enemy && outdoorPropObject(d.object)) || (d.object?.deckLevel != null && !interiorTerrain(g.map))) continue; // TREES_V27: a canopy feature is the great tree's dressing (close-view-outdoor.ts), not a card
+  for (let i = 0; i < draws.length; i++) { const d = draws[i]; if (!Number.isFinite(d?.x) || typeof d.fn !== "function" || (i < FLAT.n && FLAT.mark[i]) || (meshTrees && outdoorTreeObject(d.object)) || (meshProps && !d.enemy && outdoorPropObject(d.object)) || (d.object?.canopyFeature && d.object?.deckLevel != null && !interiorTerrain(g.map))) continue; // TREES_V27: a canopy feature is the great tree's dressing (close-view-outdoor.ts), not a card
     if (d.enemy) { noteSolidity(d.enemy, 'culled', 0); closeViewCreatureWard(d.enemy, now); }
     else if (VIS.field && d !== capturedPlayer && !d.sightHidden && !sightFieldAt(VIS.field, Math.floor(d.x + .5), Math.floor(d.y + .82))) continue; // out of the Wayfarer's sight indoors (loot, objects, folk): not drawn (a far creature's silhouette is drawn: sightHidden)
     const bxw = d.x + .5, byw = d.y + .82, kept = !!d.enemy && closeViewSectionBeast(d.enemy); /* a beast in your section: never past the view's reach (CLOSE_VIEW_BEAST_SIGHT) */ if ((bxw - CAM.cx) * fx + (byw - CAM.cy) * fy > (d.enemy ? creatureReach : reach) && d !== capturedPlayer && !kept) continue;
-    const q = project(bxw, byw, surfaceZ(g.map, bxw, byw - .07) + (interiorTerrain(g.map) ? closeViewActorLift(d) : 0)); if (!q) continue; matched = null; const k = F / q.depth, sc = d === capturedPlayer ? 1 : scaleFor(g, d);
+    const q = project(bxw, byw, surfaceZ(g.map, bxw, byw - .07) + (interiorTerrain(g.map) ? closeViewActorLift(d) : d.canopyZ || 0)); if (!q) continue; matched = null; const k = F / q.depth, sc = d === capturedPlayer ? 1 : scaleFor(g, d);
     let off = q.sx + (d.mountComposite?.halfWidth || A.halfWidth * sc) * k < 0 || q.sx - (d.mountComposite?.halfWidth || A.halfWidth * sc) * k > w || q.sy - Math.max(d.mountComposite ? d.mountComposite.height + Math.max(0, d.lift || 0) : 0, nativeBoardTop(d.enemy, sc, d.nativeHeight)) * k > h || q.sy + (d.mountComposite?.below || A.below) * k < 0;
     if (off && d === capturedPlayer && !interiorTerrain(g.map) && closeViewActorLift(d) > 0) { // high in the air (Aerial Step's held air, a long fall) the ground under the Wayfarer can be off screen while they are not: judged where they are drawn
       const sx = q.sx, sy = q.sy, dep = q.depth, u = project(bxw, byw, surfaceZ(g.map, bxw, byw - .07) + closeViewActorLift(d));
@@ -3345,7 +3356,7 @@ function foeMarksOverlay(ctx, g, now) {
   const C = FOE_MARKS.close, clock = g.paused && Number.isFinite(g.pauseStarted) ? g.pauseStarted : now, still = !!(g.presentation?.reduceMotion || g.presentation?.safeMode);
   for (let i = 0; i < L.n; i++) {
     const e = L.foes[i]; if (!e || e.dead || e.gloomVeil || !foeMarksOf(e, clock, FOE_MARK_ROW, true)) continue;
-    const q = project(e.x + .5, e.y + .82, surfaceZ(g.map, e.x + .5, e.y + .75)); if (!q) continue;
+    const q = project(e.x + .5, e.y + .82, surfaceZ(g.map, e.x + .5, e.y + .75) + canopyFoeZ(g, e)); if (!q) continue;
     const k = CAM.F / q.depth, sc = actorScale(e), r = Math.min(Math.min(CAM.w, CAM.h) * .22, Math.max(.45, (Number(e.bodyRadius) || .4) + .2, sc * .4) * k);
     const x = q.sx, y = q.sy - Math.min(.55 * sc * k, r * 1.1) - r - Math.max(6, r * .25) - Math.max(4, r * .12) - C.lift - (foeLabelled(e) ? k * C.label : 0), R = Math.max(C.min, Math.min(C.max, k * C.size));
     if (x < -R * 8 || x > CAM.w + R * 8 || y < R * 2 || y > CAM.h + R * 2) continue;
@@ -4719,7 +4730,7 @@ function admitFolk(g, draws, n, Q, now, reduce) {
     if (!prepareCloseViewBeastMesh(mesh)) continue;
     let track = Fk.tracks.get(o); if (!track || track.look !== look) { track = look ? createFolkTrack(look) : createTurtleFolkTrack(); Fk.tracks.set(o, track); }
     const X = boardWX[it], Y = boardWY[it] - .07;
-    FOLK_ENV.x = X; FOLK_ENV.y = Y; FOLK_ENV.z = surfaceZ(g.map, d.nativeSupportX ?? X, d.nativeSupportY ?? Y) + (interiorTerrain(g.map) ? closeViewActorLift(d, true) : 0);
+    FOLK_ENV.x = X; FOLK_ENV.y = Y; FOLK_ENV.z = surfaceZ(g.map, d.nativeSupportX ?? X, d.nativeSupportY ?? Y) + (interiorTerrain(g.map) ? closeViewActorLift(d, true) : d.canopyZ || 0); // CANOPY_LIFE: the Bowerkin on their deck
     FOLK_ENV.scale = look ? look.height * (track.jitter ??= folkHeightJitter(o)) * (o.folkGiant ? FOLK_MOTION.giant : 1) : 1; FOLK_ENV.now = now; FOLK_ENV.reduce = reduce; FOLK_ENV.tier = tier;
     FOLK_ENV.talk = talk && talk.id === o.id ? now - talk.at : NaN; FOLK_ENV.seat = o.mount ? FOLK_MOTION.seat : 0; FOLK_ENV.yaw = NaN;
     const frame = look ? sampleFolk(track, o, FOLK_ENV) : sampleTurtleFolk(track, o, FOLK_ENV); if (!frame) continue;
@@ -4972,7 +4983,7 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
     const stepSide = bhv && (bhv.side > 0 || bhv.dodge > 0) ? (-(Number(bhv.sx) || 0) * syaw + (Number(bhv.sy) || 0) * cyaw < 0 ? -1 : 1) : 1;
     const spent = !layered || who.heavy !== true ? 0 : pack ? (pack.attack && pack.phase === 'recover' ? 1 - (monsterAction?.semantic?.progress ?? 1) : 0) : who.telegraph > 0 ? 0 : Math.min(1, (Number(who.cooldown) || 0) / CREATURE_MOTION.heavy.spent.window);
     const actor = { kind: (pose==='shovelDig'?'playerShovel':formKind) || activeKind || (tool || (who === player && g.save.activeWeaponSlot === "secondary" && !attack && !cast) ? "playerTool" : presentation?.modelKey || kind),
-      x: boardWX[it] - recoil * Math.cos(track.yaw) + dashDX, y: boardWY[it] - recoil * Math.sin(track.yaw) + dashDY, z: surfaceZ(g.map, who.x + .5 + dashDX, who.y + .75 + dashDY) + closeViewActorLift(d, true) + (presentation?.bodyLift || 0) + waterZ, yaw: track.yaw,
+      x: boardWX[it] - recoil * Math.cos(track.yaw) + dashDX, y: boardWY[it] - recoil * Math.sin(track.yaw) + dashDY, z: surfaceZ(g.map, who.x + .5 + dashDX, who.y + .75 + dashDY) + closeViewActorLift(d, true) + (d.canopyZ || 0) + (presentation?.bodyLift || 0) + waterZ, yaw: track.yaw,
       phase: watched ? 0 : track.phase + ((presentation?.bodyLift > 0 || presentation?.action === 'pack' && ['hover', 'fly', 'phase'].includes(who.movement)) && !reduce ? now / 500 : 0), pace: carried ? 0 : track.pace, pose, amount, turn: stunned || watched ? 0 : turn, reduceMotion: reduce,
       scale: (who === player && form ? (formKind === 'striderDome' ? STRIDER_RIG.view.closeScale : form.scale) : presentation?.scale ?? 1) * (who === player ? golemScale(player, now, reduce) : 1) /* Dome Rush's Earth Golem (echoes.ts PACHY_ECHO) */, stagger: presentation?.stagger || 0,
       moonbeamMove: visualRecord?.moonbeamMove, moonbeamContact: visualRecord?.moonbeamContactMs / (visualRecord?.durationMs || 1),
@@ -5670,7 +5681,7 @@ function glScene(ctx, g, w, h, now, Q, n, draws, geo, reduce, lightR, fogNear, f
     if (CUT.on && !VIS.field && !isPlayer && !foe && !draw.sightHidden && boardPW[it]) { const q = project(X, Y, surfaceZ(g.map, X, Y) + .4); if (q && inCut(q.sx, q.sy, q.depth) && !sightLineTo(g, X, Y)) continue; } // the orbit's cutout shows no loot the Wayfarer cannot see (2026-11-18; indoors the sight field has already left it out)
     if (foe && !MODEL_STATE.admitted.has(it)) noteSolidity(foe, boardPW[it] ? 'board' : 'none', b);
     boardBase = surfaceZ(g.map, draw.nativeSupportX??X, draw.nativeSupportY??(Y-.07))
-      + (interiorTerrain(g.map) ? closeViewActorLift(draw, cardBody) : 0);
+      + (interiorTerrain(g.map) ? closeViewActorLift(draw, cardBody) : draw.canopyZ || 0); // CANOPY_LIFE: a canopy creature's or one of the Bowerkin's card on its deck
     const u0 = boardSX[it] / tw, u1 = (boardSX[it] + boardPW[it]) / tw, v0 = boardSY[it] / th2, v1 = (boardSY[it] + boardPH[it]) / th2;
     const hint = !!draw.sightHidden && !isPlayer && !foe; // a far creature out of sight (labyrinths.ts SIGHT_LINES): its faint silhouette is drawn only by the hint pass, over walls (close-view-gl.ts BOARD_FS)
     const residual = cardBody, cb = hint ? 0 : b * boardFade[it]; // cb: the card's own opacity, its share of a cross-fade with the body
@@ -5683,7 +5694,7 @@ function glScene(ctx, g, w, h, now, Q, n, draws, geo, reduce, lightR, fogNear, f
       const body = MODEL_STATE.admitted.has(it), Kc = CLOSE_VIEW.creatures.contact, foot = foe && body ? Math.max(Kc.min, Math.min(Kc.max, creatureFootprint(actorModelKey(foe)) * Kc.share)) : 0; // a body's stance (CLOSE_VIEW.creatures.contact)
       const onDisc = isPlayer && Number.isFinite(HERO_SHADOW.z); // CLOSE_VIEW_SKY_DISCS: her shadow on the disc top she stands or will land on
       if (body && !afloat && !onDisc) shadow(SX, SY, sc, SA); const r = Cs.radius * sc; if (onDisc && !afloat) { const z0 = HERO_SHADOW.z + .012, rr = r * 1.15, a0 = Cs.alpha * b * 1.6 * SA; room(6); DV(SX - rr, SY - .05 - rr, z0, -1, -1, 0, a0, 0, 1, true); DV(SX + rr, SY - .05 - rr, z0, 1, -1, 0, a0, 0, 1, true); DV(SX + rr, SY - .05 + rr, z0, 1, 1, 0, a0, 0, 1, true); DV(SX - rr, SY - .05 - rr, z0, -1, -1, 0, a0, 0, 1, true); DV(SX + rr, SY - .05 + rr, z0, 1, 1, 0, a0, 0, 1, true); DV(SX - rr, SY - .05 + rr, z0, -1, 1, 0, a0, 0, 1, true); }
-      else if (!afloat) { if (foot > 0) flatD(SX, SY - .05, foot * sc * 1.15, 0, Kc.alpha * b * SA, 0); else flatD(SX, SY - .05, r * 1.15, 0, Cs.alpha * b * 1.6 * SA, 0); }
+      else if (!afloat && !(draw.canopyZ > 0) /* CANOPY_LIFE: not on the ground far under its deck */) { if (foot > 0) flatD(SX, SY - .05, foot * sc * 1.15, 0, Kc.alpha * b * SA, 0); else flatD(SX, SY - .05, r * 1.15, 0, Cs.alpha * b * 1.6 * SA, 0); }
       /* honest telegraphs (2026-11-30): a winding-up foe no longer rings the floor at its feet; its glow (below) is the cue and the blow's own shape is on the floor */ } }
   for (let i = 0; i < MODEL_STATE.nDying; i++) { const o = i * 4, X = MODEL_STATE.dying[o], Y = MODEL_STATE.dying[o + 1], scD = MODEL_STATE.dying[o + 2], Kc = CLOSE_VIEW.creatures.contact; // a fallen body's shadow (CLOSE_VIEW.creatures.death)
     flatD(X, Y - .05, Kc.max * scD, 0, Kc.alpha * MODEL_STATE.dying[o + 3], 0); }

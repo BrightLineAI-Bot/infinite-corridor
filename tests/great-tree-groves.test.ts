@@ -43,8 +43,8 @@ const crowned = (m: any, t: any) => { let n = 0; for (const d of m.canopyDecks) 
 const paths = (m: any, kind: string) => (m.canopyPaths || []).filter((p: any) => p.kind === kind);
 
 test('the tables: landscape 42 grows tree version 26 (groves); a rite raises and wakes it', () => {
-  assert.equal(LANDSCAPE_VERSION, 43); assert.equal(TREES_V26.since, 42); assert.equal(TREES_V26.version, 26); assert.equal(TREES_V25.since, 41);
-  assert.equal(ASCENDANCY.treeVersion, 27); assert.equal(ASCENDANCY.wake.version, 27);
+  assert.equal(LANDSCAPE_VERSION, 44); assert.equal(TREES_V26.since, 42); assert.equal(TREES_V26.version, 26); assert.equal(TREES_V25.since, 41);
+  assert.equal(ASCENDANCY.treeVersion, 28); assert.equal(ASCENDANCY.wake.version, 28);
   assert.ok(G.share > 0 && G.share < 1 && G.trees[0] >= 1 && G.trees[1] <= 3, 'groves of 2 to 4 trees, a share of the sites');
   assert.ok(!G.top.includes(0), 'never level with the climbed crown'); assert.ok(TREES_V26.max > TREES_V25.max);
 });
@@ -160,8 +160,8 @@ const riteSpot = (() => { let spot: any = null; return () => { for (let x = 4; x
 test('a rite\'s tree at 25 is offered the wake once more, to the newest (27: features up top); at 27 no roots, the same tree every load', () => {
   const [x, y] = riteSpot(), make = (rec: any) => { const s: any = freshSave(); s.seed = 'RITE1'; s.ascendancy = { [`${x},${y}`]: rec }; const g: any = new Game(migrateSave(s), 0); g.rx = x; g.ry = y; g.loadArea('overworld', false); g.enemies = []; return g; };
   const old = make({ tries: 1, done: true, risen: true, bloom: false, tree: 25 }); assert.equal(old.map.canopy.version, 25); const roots = old.map.objects.find((o: any) => o.kind === 'crownRoots'); assert.ok(roots);
-  old.player.x = roots.x; old.player.y = roots.y; assert.ok(old.interact('wake', roots.id).ok); const rec = old.save.ascendancy[`${x},${y}`]; assert.equal(rec.tree, 27); assert.equal(old.map.canopy.version, 27);
-  const now = make({ tries: 1, done: true, risen: true, bloom: false, tree: 27 }); assert.ok(!now.map.objects.some((o: any) => o.kind === 'crownRoots')); assert.equal(fp(now.map), fp(make({ ...rec }).map));
+  old.player.x = roots.x; old.player.y = roots.y; assert.ok(old.interact('wake', roots.id).ok); const rec = old.save.ascendancy[`${x},${y}`]; assert.equal(rec.tree, 28); assert.equal(old.map.canopy.version, 28);
+  const now = make({ tries: 1, done: true, risen: true, bloom: false, tree: 28 }); assert.ok(!now.map.objects.some((o: any) => o.kind === 'crownRoots')); assert.equal(fp(now.map), fp(make({ ...rec }).map));
 });
 
 // the upward faces of a mesh binned by tile, and the heights of the walked tops over (X, Y)
