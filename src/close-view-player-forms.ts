@@ -1,6 +1,7 @@
 // Authored Close View geometry for player states whose ordinary renderer changes the whole silhouette.
 // This module is deliberately data-only: callers decide when the real equipment/runtime state selects a key.
 import { bevel, block, curvedTube, ellipsoid, membrane, part, prism, ringLoft, verticalLoft, taper } from './close-view-mesh.ts';
+import { CLOSE_VIEW_CLAMP_HEAD } from './skull-clamp-model.ts'; import { CLOSE_VIEW_CRYSTAL_MASK_HEAD } from './crystal-mask-model.ts'; // the head overlays (suit-looks.ts)
 
 const coat = 0x303934, hem = 0x28312e, leather = 0x302b29, amber = 0xf3a55c;
 const iron = 0x34383d, ironEdge = 0x171a1d, worn = 0x747a80, glass = 0x31505b;
@@ -523,6 +524,15 @@ export const CLOSE_VIEW_WRAITH_KIT = Object.freeze(wraithKit.map(({node,color,gl
 export const CLOSE_VIEW_WRAITH_KIT_TRIANGLES = wraithKit.reduce((n,p)=>n+p.vertices.length/3,0);
 export const CLOSE_VIEW_SUIT_KIT = Object.freeze(suitKit.map(({node,color,glow,vertices})=>Object.freeze({node,color,glow,vertices:Object.freeze(vertices)})));
 export const CLOSE_VIEW_SUIT_KIT_TRIANGLES = suitKit.reduce((n,p)=>n+p.vertices.length/3,0);
+// The suit's kit split at the neck (suit-looks.ts, Tim 2026-12-24): its helmet (the Head-bone parts) and the rest (the life-support
+// pack and its hoses). With the Ascetic's Headdress worn in the suit, the gaunt body takes the suit's place and the helmet is drawn
+// as the head overlay; with the crystal mask worn in it, the pack is the kit and the crystal takes the helmet's place. The same part
+// objects as CLOSE_VIEW_SUIT_KIT (so her head's re-fit, close-view-hero.ts sculptOverlays, already covers them).
+export const CLOSE_VIEW_SUIT_HELMET = Object.freeze(CLOSE_VIEW_SUIT_KIT.filter(p=>p.node===3));
+export const CLOSE_VIEW_SUIT_PACK_KIT = Object.freeze(CLOSE_VIEW_SUIT_KIT.filter(p=>p.node!==3));
+// The head overlays (close-view-hero.ts input.headKit): one is drawn at most, in one room of HEAD_OVERLAY_TRIANGLES (the largest).
+export const CLOSE_VIEW_HEAD_KITS = Object.freeze({ clamp: CLOSE_VIEW_CLAMP_HEAD, crystalMask: CLOSE_VIEW_CRYSTAL_MASK_HEAD, helmet: CLOSE_VIEW_SUIT_HELMET });
+export const HEAD_OVERLAY_TRIANGLES = Math.max(...Object.values(CLOSE_VIEW_HEAD_KITS).map(k=>k.reduce((n,p)=>n+p.vertices.length/3,0)));
 
 // Ember Form grows into a guarded striking form. Curved cinder plates and flame crests change its
 // outline; the hot seams remain readable when reduced motion suppresses secondary sway.
@@ -552,6 +562,18 @@ const skiff = [part(skiffHull, 0, 0, 0, 1, 1, 1, skiffWood), part(skiffTransom, 
   block(-.02, 0, .12, .66, .3, .02, skiffFloor), block(-.18, 0, .27, .05, .4, .025, skiffDark), block(.5, 0, .25, .04, .26, .02, skiffDark)];
 export const CLOSE_VIEW_SKIFF_MODEL = Object.freeze(skiff);
 
+// The robot's viewport with a head look (suit-looks.ts robotHead; Tim 2026-12-24: "you can pretty much see your character while
+// you're in the robot"): her head as it is seen through the glass, in the glass cap's own triangles (its eight and the highlight's
+// two), so the variant costs what the robot does. `crystal`: the crystal mask: the cap pushed out into a faceted crystal, its facets
+// pale and deep in turn, and two cuts of light for eyes in place of the highlight. `ascetic`: the Ascetic's Headdress: the gold
+// ceremonial mask's serene face filling the viewport, in two golds, and its closed eyes (a dark lid each) in place of the highlight.
+// Not form keys (CLOSE_VIEW_PLAYER_FORM_MODELS keeps its four): close-view-models.ts adds them as `playerRobot:~<head>` and each
+// held profile's `playerRobot:<profile>~<head>`.
+export const CLOSE_VIEW_ROBOT_HEAD_LOOK = Object.freeze({ crystal: Object.freeze({ pale: 0xcdeaf8, deep: 0x5f93c4, eye: 0xf4fbff, push: 1.1 }), ascetic: Object.freeze({ gold: 0xd9a53a, goldDark: 0x9a6a1c, lid: 0x5a3a0c, push: 1.0 }) });
+const robotHead=(a,b,eyes)=>{const cap=capFan(8,.3047),A=[],B=[];cap.forEach((t,i)=>{const q=t.map(v=>v[0]===1&&v[1]===0&&v[2]===0?[a.push,0,0]:v);(i%2?B:A).push(q);});
+  return robot.map((p,i)=>i===2?null:i===3?part(eyes,0,0,0,1,1,1,a.eye??a.lid):p).flatMap(p=>p?[p]:[part(A,-.424,0,PC,1,1,1,a.pale??a.gold),part(B,-.424,0,PC,1,1,1,a.deep??a.goldDark)]);};
+const robotEyes=(x,z,h)=>[-1,1].map(side=>{const a=[x,side*.05,PC+z+h],b=[x,side*.13,PC+z+h*.4],c=[x,side*.09,PC+z-h];return side>0?[a,c,b]:[a,b,c];}); // wound to face forward (+X)
+export const CLOSE_VIEW_ROBOT_HEADS = Object.freeze({ crystal: Object.freeze(robotHead(CLOSE_VIEW_ROBOT_HEAD_LOOK.crystal,null,robotEyes(.625,.07,.025))), ascetic: Object.freeze(robotHead(CLOSE_VIEW_ROBOT_HEAD_LOOK.ascetic,null,robotEyes(.585,.06,.022))) });
 export const CLOSE_VIEW_PLAYER_FORM_MODELS = Object.freeze({
   playerIronFists: ironFists,
   playerRobot: robot,

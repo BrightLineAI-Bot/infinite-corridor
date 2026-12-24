@@ -53,7 +53,7 @@ export function brawlerAim(game, reach) {
   return { d, foe };
 }
 export function brawlerEffect(game, spell, x, y, damage, extra = {}) {
-  const fx = { id: `spell-${(game.save.effectCounter = (game.save.effectCounter || 0) + 1)}`, kind: spell.id, brawler: true, x, y, life: spell.lifetime * relicSpellDuration(game.save) /* relic-armor.ts: the Timemaster's Garb */, radius: spell.radius, pulse: spell.pulse, untilPulse: 0, damage: Math.max(1, Math.round(damage)), pulseIndex: 0, hits: {}, glyphHost: "spell", glyphSpell: spell.id, ...extra };
+  const fx = { id: `spell-${(game.save.effectCounter = (game.save.effectCounter || 0) + 1)}`, kind: spell.id, brawler: true, x, y, life: spell.lifetime * relicSpellDuration(game.save) /* relic-armor.ts: the Timemaster's Garb */, radius: spell.radius, pulse: spell.pulse, dot: spell.lifetime > spell.pulse * 2 /* a lingering field (three pulses or more): the Garb's damage-over-time share */, untilPulse: 0, damage: Math.max(1, Math.round(damage)), pulseIndex: 0, hits: {}, glyphHost: "spell", glyphSpell: spell.id, ...extra };
   game.effects.push(fx); return fx;
 }
 // Power Aegis (hit-cast-passives.ts POWER_AEGIS): every damage path a foe's blow, shot or blast reports here once its damage

@@ -44,6 +44,7 @@ import { weaponKey } from "./items.ts";
 import { latticePassives } from "./transit-lattice.ts";
 import { AWAKENED_ARTS } from "./weapon-arts.ts";
 import { PLUNGE_AFTERIMAGE_VIEW } from "./brawler-spells.ts";
+import { relicStatusDamage, relicStatusDuration, RELIC_STATUS_STRETCH_MAX } from "./relic-armor.ts"; // the Timemaster's Garb: the burning swathes
 import { flameClonePose, drawFlameClone, drawFlameCloneCard } from "./flame-clone-view.ts"; // the clones' look (2026-12-12)
 
 const f = Object.freeze;
@@ -155,7 +156,7 @@ export function pyroSwing(game, now, g, reach, arcDeg) {
   const K = pyroState(game); let s = K.swathes[0];
   for (const q of K.swathes) { if (!q.on) { s = q; break; } if (q.age > s.age) s = q; } // the oldest gives way
   const half = Math.min(S.arc, Math.max(10, Number(arcDeg) || S.arc)) * Math.PI / 360, r = Math.max(.6, (Number(reach) || 1.75) * S.along);
-  s.on = true; s.gut = 0; s.x = g.x; s.y = g.y; s.ang = Math.atan2(Number(g.dy) || 0, Number(g.dx) || 1); s.half = half; s.r = r; s.w = S.width; s.left = S.life; s.age = 0;
+  s.on = true; s.gut = 0; s.x = g.x; s.y = g.y; s.ang = Math.atan2(Number(g.dy) || 0, Number(g.dx) || 1); s.half = half; s.r = r; s.w = S.width; s.left = S.life * relicStatusDuration(game.save) /* the Timemaster's Garb: once, as it is laid */; s.age = 0;
   s.power = Math.max(0, Number(game.artPower?.(now)) || 0); s.lit = 0;
   for (let i = 0; i < S.points; i++) if (typeof game.artOpen !== "function" || game.artOpen(pointX(s, i), pointY(s, i))) s.lit |= 1 << i;
   if (!s.lit) { s.on = false; return null; } // all of it over walls
@@ -250,7 +251,7 @@ export function tickPyromancer(game, dt, now) {
       for (const e of game.enemies) {
         if (!hittable(e)) continue; let power = 0; const ex = fx(e), ey = fy(e), pad = extra(e);
         for (const s of K.swathes) if (s.power > power && inSwathe(s, ex, ey, pad)) power = s.power;
-        if (power > 0) { const dealt = game.artBlow(e, power * S.share, now, 0, ex, ey, 0); ignite(game, e, dealt, now); }
+        if (power > 0) { const dealt = game.artBlow(e, power * S.share * relicStatusDamage(game.save) /* the Garb: a ground field's damage over time */, now, 0, ex, ey, 0); ignite(game, e, dealt, now); }
       }
     }
   } else K.tick = S.tick;
@@ -294,7 +295,7 @@ export function restorePyromancer(game, rec) {
     const q = list[i], s = K.swathes[i]; if (!q || typeof q !== "object") continue;
     const x = Number(q.x), y = Number(q.y); if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
     s.on = true; s.gut = 0; s.x = x; s.y = y; s.ang = num(q.ang, -Math.PI * 2, Math.PI * 2, 0); s.half = num(q.half, 0, Math.PI, Math.PI / 2); s.r = num(q.r, .3, 6, 1.4); s.w = num(q.w, .05, 2, S.width);
-    s.left = num(q.left, 0, S.life); s.power = num(q.power, 0, 1e9); s.lit = (Number(q.lit) | 0) & ((1 << S.points) - 1); s.age = num(q.age, 0, 1e6);
+    s.left = num(q.left, 0, S.life * RELIC_STATUS_STRETCH_MAX); s.power = num(q.power, 0, 1e9); s.lit = (Number(q.lit) | 0) & ((1 << S.points) - 1); s.age = num(q.age, 0, 1e6);
     if (!(s.left > 0) || !s.lit) s.on = false;
   }
   return true;

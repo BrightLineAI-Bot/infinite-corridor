@@ -157,11 +157,56 @@ export function skillCooldown(game, id) {const skill=APERTURE_SKILLS[id];return 
 export const AIM_LATCH = Object.freeze({ rift: "Rift Step: aim with the camera; press Rift Step to step to the crosshair (Attack to cancel).", clone: "Shadow Clone: aim with the camera; press Shadow Clone to send your shadow to the crosshair (Attack to cancel).",
   riftNowhere: "Rift Step cannot reach there.", cloneNowhere: "Your shadow cannot stand there.", cancelled: "Aim cancelled." });
 export function aimLatched(game) { return !!(game.riftAim?.latched || game.cloneLook); }
-export function cancelAimModes(game, why = "") { const was = aimLatched(game); if (game.riftAim?.latched) game.riftAim = null; game.cloneLook = null; game.clonePress = null; if (was && why === "attack") game.message = AIM_LATCH.cancelled; return was; }
+export function cancelAimModes(game, why = "") { const was = aimLatched(game); if (game.riftAim?.latched) game.riftAim = null; game.cloneLook = null; game.clonePress = null; game.padAim = null; if (was && why === "attack") game.message = AIM_LATCH.cancelled; return was; }
+// PAD_AIM (traversal round 4, 2026-12-24): a controller's hold-to-aim button (input.ts action "aim"; LT in the Traversal preset). The
+// same aim mode as the slot button's hold (AIM_LATCH), opened on the press instead of after the hold: Close View aims the first slot
+// of the preset, in A, B, C, D order (`order`: the save's slot keys), that holds Rift Step or Shadow Clone. Letting go is the slot's
+// press again (the step to the reticle shown, or the shadow sent to the point shown; red stays open, nothing spent, and the next hold
+// of the button takes it over); the Tool button (RT) while held is the same confirm. Let go within `tapMs` and the aim closes and
+// the slot's own tap is made (the plain step along the way she moves, the quick shadow). Attack cancels and swings, Dodge does not,
+// and every other close (a stun, a hold, death, a load, the pause, leaving Close View) is AIM_LATCH's own. In the standard view the
+// press is the slot's tap. `game.padAim` { slot, kind, at } is runtime only (a reload drops it, as it drops the aim mode).
+export const PAD_AIM = Object.freeze({ tapMs: 180, order: Object.freeze(["d", "a", "b", "c"]),
+  rift: "Rift Step: aim with the camera; let go of [aim] to step to the crosshair, or press [tool] (Attack to cancel).",
+  clone: "Shadow Clone: aim with the camera; let go of [aim] to send your shadow to the crosshair, or press [tool] (Attack to cancel).",
+  none: "[aim] aims Rift Step or Shadow Clone: put one in a slot of this preset." });
+// The slot the aim button aims: { slot, kind: "rift" | "clone" }, or null. Reads the slots only (one small record a press).
+export function padAimSlot(game) {
+  for (const q of PAD_AIM.order) { if (slotTool(game.save, q)) continue; const c = slotted(game.save, q);
+    if (c?.kind === "skill" && c.id === "rift-step") return { slot: q, kind: "rift" }; if (c?.kind === "spell" && c.id === "shadow-clone") return { slot: q, kind: "clone" }; }
+  return null;
+}
+const padAimOpen = (game, kind) => kind === "rift" ? !!game.riftAim?.latched : !!game.cloneLook;
+// The aim button pressed (game.update, once a press).
+export function padAimPress(game, now = game.lastUpdateNow || 0) {
+  const at = padAimSlot(game); if (!at) { game.message = PAD_AIM.none; return false; }
+  if (!game.aimCameraLive?.()) return game.castSlot(at.slot, now); // the standard view: the slot's own tap (the step along the way she moves)
+  if (padAimOpen(game, at.kind)) { game.padAim = { slot: at.slot, kind: at.kind, at: -Infinity }; game.message = PAD_AIM[at.kind]; return false; } // already open (a red confirm, the slot's own hold): this hold takes it over
+  if (aimLatched(game)) cancelAimModes(game, "other");
+  game.riftPress = null; game.clonePress = null;
+  if (at.kind === "rift") { aimRiftStep(game, now, at.slot); if (!game.riftAim?.latched) return false; } // refused (its cooldown, a curse): the slot's own message
+  else { if (game.shadowCloneActive?.(now) || game.cursed?.("spells")) return game.castSlot(at.slot, now); openCloneLook(game, at.slot, now); } // a shadow out: the press steps into it, as the slot's does
+  game.padAim = { slot: at.slot, kind: at.kind, at: now }; game.message = PAD_AIM[at.kind]; return false;
+}
+// The confirm (the button let go, or the Tool pressed while it is held): the slot's own press on the open aim.
+export function padAimConfirm(game, now = game.lastUpdateNow || 0) {
+  const A = game.padAim; if (!A || !padAimOpen(game, A.kind)) { game.padAim = null; return false; }
+  const ok = A.kind === "clone" ? confirmCloneLatch(game, A.slot, now) : game.castSlot(A.slot, now);
+  if (!aimLatched(game)) game.padAim = null; return ok;
+}
+// One frame (game.update): the aim closed some other way, or the slot no longer holds it, ends the hold; the button let go confirms.
+export function tickPadAim(game, input, now = game.lastUpdateNow || 0) {
+  const A = game.padAim; if (!A) return false;
+  const c = slotTool(game.save, A.slot) ? null : slotted(game.save, A.slot), still = A.kind === "rift" ? c?.id === "rift-step" : c?.id === "shadow-clone";
+  if (!padAimOpen(game, A.kind) || !still) { if (!still && aimLatched(game)) cancelAimModes(game, "other"); game.padAim = null; return false; }
+  if (input?.held?.("aim") === true) return false;
+  if (now - A.at < PAD_AIM.tapMs) { cancelAimModes(game, "tap"); return game.castSlot(A.slot, now); } // a tap: the slot's own tap
+  const ok = padAimConfirm(game, now); game.padAim = null; return ok; // red: the aim stays open (nothing spent) for the next hold
+}
 // The latched step: to the crosshair's point, or nothing (red, the mode stays, nothing spent). Called through the slot's own cast.
 function confirmRiftLatch(game, now) {
   const A = game.riftAim; if (!riftStepReady(game)) return false; // its message says when it is back; the mode stays
-  const P = game.riftAimPreview(now, true);
+  const P = A?.preview || game.riftAimPreview(now, true); // MOVE_CAMERA (round 3): the reticle that was shown, not the crosshair read afresh (what you see is what you get)
   if (!P?.ok) { game.message = AIM_LATCH.riftNowhere; game.riftAimMark = { x: P?.x ?? 0, y: P?.y ?? 0, z: null, ok: false, life: RIFT_AIM.mark, max: RIFT_AIM.mark }; return false; }
   game.riftAim = null; const ok = riftStepAimed(game, now, P, P.air);
   if (!ok) { game.riftAim = A; return false; }
@@ -173,8 +218,8 @@ export function cloneLookPreview(game, now = game.lastUpdateNow || 0, force = fa
   const L = game.cloneLook; if (!L) return null; const P = L.preview;
   if (!force && L.due > 0) return P; L.due = RIFT_AIM_PLAY.previewEvery;
   const at = game.aimCameraPoint?.(SHADOW_CLONE.distance), p = game.player;
-  if (!at) { P.ok = false; return P; }
-  P.x = at.x; P.y = at.y; const ox = at.x - (p.x + .5), oy = at.y - (p.y + .75); P.ox = ox; P.oy = oy;
+  if (!at) { P.ok = false; L.shown = false; return P; }
+  P.x = at.x; P.y = at.y; L.shown = true; const ox = at.x - (p.x + .5), oy = at.y - (p.y + .75); P.ox = ox; P.oy = oy;
   P.ok = Math.hypot(ox, oy) <= SHADOW_CLONE.distance + 1e-6 && !!game.glyphWorld(now).canStand(p.x + ox, p.y + oy);
   return P;
 }
@@ -182,7 +227,9 @@ export function openCloneLook(game, slot, now = game.lastUpdateNow || 0) { game.
 export function tickCloneLook(game, dt, now) { const L = game.cloneLook; if (!L) return; if (!game.aimCameraLive?.()) { cancelAimModes(game, "view"); return; } L.due -= dt; if (L.due <= 0) cloneLookPreview(game, now, true); }
 // The latched clone confirmed: cast through the slot (its cooldown and cost), standing at the crosshair's point; red stays.
 function confirmCloneLatch(game, slot, now) {
-  const P = cloneLookPreview(game, now, true);
+  const L = game.cloneLook, p = game.player; let P = L?.preview;
+  if (P && L.shown) { const ox = P.x - (p.x + .5), oy = P.y - (p.y + .75); P.ox = ox; P.oy = oy; P.ok = P.ok && Math.hypot(ox, oy) <= SHADOW_CLONE.distance + 1e-6 && !!game.glyphWorld(now).canStand(p.x + ox, p.y + oy); } // MOVE_CAMERA (round 3): the point that was shown, from where she stands now
+  else P = cloneLookPreview(game, now, true);
   if (!P?.ok) { game.message = AIM_LATCH.cloneNowhere; return false; }
   game._cloneTarget = P; let ok = false; try { ok = game.castSlot(slot, now); } finally { game._cloneTarget = null; }
   if (ok) game.cloneLook = null; return ok; // a cooldown still running: its message, and the mode stays

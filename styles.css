@@ -1340,6 +1340,8 @@ body.proving-ground .now-playing { display: none !important; }
 .wardrobe-angles[hidden], .wardrobe-forms[hidden] { display: none; }
 .wardrobe-angles button, .wardrobe-skin { min-height: 44px; padding: .35rem .6rem; font-size: .76rem; }
 .wardrobe-angles button[aria-pressed="true"], .wardrobe-skin[aria-pressed="true"] { border-color: #e2c04f; color: #f6e3a6; background: #e2c04f1f; box-shadow: inset 0 0 0 1px #e2c04f; }
+.wardrobe-tone { min-width: 44px; min-height: 44px; border-radius: 50%; padding: 0; border: 2px solid #8e7447; } /* the skin tone swatches (cosmetics.ts SKIN_TONES) */
+.wardrobe-tone[aria-pressed="true"] { border-color: #e2c04f; box-shadow: 0 0 0 2px #e2c04f; }
 .wardrobe-skins { display: grid; gap: .3rem; border-top: 1px solid #8e744744; padding-top: .45rem; }
 .wardrobe-skins-head { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
 .wardrobe-skins-head h3 { margin: 0; font-size: .85rem; }

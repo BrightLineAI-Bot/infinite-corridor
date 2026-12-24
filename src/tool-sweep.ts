@@ -23,6 +23,7 @@ import { FIELD_PASSIVES, fieldOn } from "./lattice-fields.ts";
 import { echoPlan } from "./glyphs.ts";
 import { unharmablePerson } from "./townsfolk.ts"; // Tim (2026-11-20): no non-hostile person can be harmed
 import { AIM_MARK, mapWidth, projectileDirection } from "./tool-kit.ts";
+import { relicStatusDuration } from "./relic-armor.ts"; // the Timemaster's Garb
 
 // ---- The Great Sweep's 360° swing (great-sweep.ts GREAT_SWEEP_SWING; Tim 2026-11-14). One record, game.toolSwing, saved with
 // the journey (exact resume); the same clock, hit and drawing in every area and both views. `mirage`: the Mirage of Blades swing,
@@ -70,7 +71,7 @@ export function sweepFreezeClass(game, e){const k=staggerClass(e);return k==='el
 export function sweepFreezeHit(game, e,amount){
   if(!e||e.dead||e.untargetable||e.hidden||unharmablePerson(e)||e.retreating||e.fleeTo||e.passingBeast||e.playing||e.astralMount?.status==='mounted')return false;
   const wet=soaked(e,game.lastUpdateNow||0)?BENDERS_GOURD.soakedFreeze:1; // Soaked foes freeze faster (benders-gourd.ts BENDERS_GOURD.soakedFreeze)
-  const on=sweepFreezeTouch(e,game.sweepFreezeClass(e),amount*wet);
+  const on=sweepFreezeTouch(e,game.sweepFreezeClass(e),amount*wet,relicStatusDuration(game.save)); // the Timemaster's Garb (relic-armor.ts): the freeze holds longer
   if(on){const p=game.player;if(p&&p.heldBy===e.id){p.heldUntil=0;p.heldFirm=false;}game.cancelFrozenAttack(e,game.lastUpdateNow||0);} // frozen, it lets go of a held Wayfarer and drops its attack
   return on;
 }

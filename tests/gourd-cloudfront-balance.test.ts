@@ -33,6 +33,7 @@ export function measure(primary: any, script: Script, { cloud = 1, pack = false,
   const p = g.player, big = 1e12, at: [number, number][] = [];
   if (pack) for (let i = 0; i < 5; i++) { const e = Object.assign(createCombatant('ashling', 17.4 + (i % 2) * .5, 14 + i * .5), { id: `pack${i}`, hp: big, maxHp: big, speedMultiplier: 1e-6, damage: 0, cooldown: 99, meleePatterns: [] }); g.enemies.push(e); at.push([e.x, e.y]); }
   else { const e = g.createEnemyFromSpawn({ id: 'world-beast:spinoRex:0', kind: 'spinoRex', x: 17.2, y: 15, boss: true, worldBeast: 'spinoRex', traits: [] }, 'overworld'); regionalScale(e, regionalThreat(40, 0)); e.hp = e.maxHp = big; e.aggro = true; g.enemies.push(e); at.push([e.x, e.y]); }
+  p.x = 15; p.y = 15; s.lastAim = { x: 1, y: 0 }; p.facing = 'right'; // she stands where she is measured from the first frame (the spawn is a tile and a half off)
   let now = 1000, storm = 0; const frames = Math.round(secs / DT);
   for (let i = 0; i < frames; i++) {
     let { tap, held } = script(i);

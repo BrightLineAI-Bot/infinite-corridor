@@ -26,7 +26,7 @@ const lastTrace = () => ({ kind: 'secondTrace', index: SECOND_WAYFARER.sightings
 test('the skin: a body skin, a story gift outside the caches, cosmetic only', () => {
   const c = cosmetic(CALLOW_SUIT)!; assert.ok(c); assert.equal(c.type, 'armour'); assert.equal(c.name, "Callow's suit"); assert.equal(c.from, 'second');
   assert.ok(giftSkin(CALLOW_SUIT)); assert.ok(COSMETIC_GIFTS.includes(c));
-  assert.ok(!COSMETICS.includes(c), 'not in the caches\' pools'); assert.equal(COSMETICS.length, 33, 'the cache table unchanged');
+  assert.ok(!COSMETICS.includes(c), 'not in the caches\' pools'); assert.equal(COSMETICS.length, 34, 'the cache table unchanged (the crystal mask, 2026-12-24, is a cache skin)');
   const s = journey(); for (let i = 0; i < 200; i++) assert.notEqual(cacheSkin(s, `site${i}`, 'veryRare')?.id, CALLOW_SUIT, 'no cache gives it');
   assert.deepEqual(Object.keys(c).sort(), ['close', 'from', 'id', 'name', 'rarity', 'set', 'std', 'type'], 'a look and nothing else (no stat, no rule)');
 });
@@ -83,7 +83,7 @@ test('worn through wearSkin and the Wardrobe\'s Armour row; listed only once own
   const L = bodyLook(d); assert.equal(L.skin, CALLOW_SUIT); assert.equal(L.kit, 'callow'); assert.equal(L.shade, 4); assert.equal(bodyLook(d), L, 'one frozen look, no allocation per frame');
   grantSkin(d, 'wraithsteel:armour'); wearSkin(d, 'armour', 'wraithsteel:armour'); assert.equal(wornSkin(d, 'armour'), 'wraithsteel:armour', 'one armour skin at a time');
   wearSkin(d, 'armour', ''); assert.equal(wornSkin(d, 'armour'), ''); assert.ok(ownsSkin(d, CALLOW_SUIT), 'never lost');
-  const lab = journey(); grantAllCosmetics(lab); assert.ok(ownsSkin(lab, CALLOW_SUIT), 'the Proving Ground\'s scratch save owns it'); assert.equal(cosmeticsFound(lab).total, 33, '"N of M found" counts the caches\' skins');
+  const lab = journey(); grantAllCosmetics(lab); assert.ok(ownsSkin(lab, CALLOW_SUIT), 'the Proving Ground\'s scratch save owns it'); assert.equal(cosmeticsFound(lab).total, 34, '"N of M found" counts the caches\' skins');
 });
 
 test('JSON round trip: owned and worn survive a save and load', () => {
