@@ -40,13 +40,13 @@ const oldRunning = (g: any, now: number) => now < (g.aegisUntil || 0) || now < (
 
 test('Aura Shards: a field passive with its auras in a data table, and text in the style of the others', () => {
   assert.ok(FIELD_KEYS.includes(KEY)); assert.equal(fieldForm(KEY).name, 'Aura Shards'); assert.equal(FIELD_PASSIVES['aura-shards'].rules, AURA_SHARDS);
-  assert.deepEqual(AURAS, ['cripple-vortex', 'shadow-boxing', 'essence-walk', 'imbue-weapon']);
+  assert.deepEqual(AURAS, ['cripple-vortex', 'shadow-boxing', 'essence-walk', 'heavenly-pact' /* 2026-12-24 */, 'imbue-weapon']);
   for (const id of [...AURAS, ...Object.keys(AURA_SHARDS.notAuras)]) assert.ok(SPELLS[id], id);
   for (const id of Object.keys(AURA_SHARDS.notAuras)) assert.ok(!AURAS.includes(id), `${id} is listed once`);
   assert.equal(AURA_SHARDS.auras['cripple-vortex'].radius, CRIPPLE_VORTEX.radius);
   for (const A of Object.values(AURA_SHARDS.auras) as any[]) { assert.ok(A.radius > 0 && typeof A.clock === 'string' && A.why); assert.ok(!/\d/.test(A.why), 'no numbers restated'); }
   const text = FIELD_PASSIVES['aura-shards'].text;
-  assert.match(text, /^Your auras \(Cripple Vortex, Shadow Boxing, Essence Walk and Imbue Weapon\) count as lingering spells/); assert.ok(text.includes(auraNames()));
+  assert.match(text, /^Your auras \(Cripple Vortex, Shadow Boxing, Essence Walk, Heavenly Pact and Imbue Weapon\) count as lingering spells/); assert.ok(text.includes(auraNames()));
   for (const n of ['Sanctum', 'Wellspring Ground', 'Charged Air', 'Spellblade', 'Drift Field']) assert.ok(text.includes(n), n);
   assert.ok(!/\b(claude|opus|sonnet|haiku|gpt)\b/i.test(text));
 });
@@ -143,10 +143,10 @@ test('lookup_rules: Cripple Vortex × Wellspring says "yes, with Aura Shards"; "
     assert.equal(lookupRules(known, { name: spell, against: passive }).pair.find((p: any) => p.b === passive)?.verdict, want, `${spell} × ${passive}`);
   const facts: any = lookupRules(known, { name: 'Cripple Vortex' }).matches[0].facts; assert.equal(facts.leavesLingeringField, false); assert.ok(facts.withFieldPassives.includes('Wellspring Ground: no'));
   assert.equal(facts.withAuraShards.leavesLingeringField, true); assert.ok(facts.withAuraShards.withFieldPassives.includes('Wellspring Ground: yes')); assert.ok(facts.withAuraShards.withFieldPassives.includes('Drift Field: no'));
-  const wg: any = lookupRules(known, { name: 'Wellspring Ground' }).matches[0].facts; assert.deepEqual(wg.withAuraShards.alsoCount.sort(), ['Cripple Vortex', 'Essence Walk', 'Imbue Weapon', 'Shadow Boxing']);
+  const wg: any = lookupRules(known, { name: 'Wellspring Ground' }).matches[0].facts; assert.deepEqual(wg.withAuraShards.alsoCount.sort(), ['Cripple Vortex', 'Essence Walk', 'Heavenly Pact' /* 2026-12-24 */, 'Imbue Weapon', 'Shadow Boxing']);
   // Aura Shards itself, and its pairs
   assert.equal(findRows('Aura Shards')[0].row.id, KEY); const F: any = rowFacts(ROW_BY_ID[KEY]); assert.deepEqual(F, auraShardsFacts());
-  assert.deepEqual(F.auras.map((a: any) => a.name), ['Cripple Vortex', 'Shadow Boxing', 'Essence Walk', 'Imbue Weapon']); assert.match(F.pulses, /no passive adds pulses/);
+  assert.deepEqual(F.auras.map((a: any) => a.name), ['Cripple Vortex', 'Shadow Boxing', 'Essence Walk', 'Heavenly Pact' /* 2026-12-24 */, 'Imbue Weapon']); assert.match(F.pulses, /no passive adds pulses/);
   const row = (n: string) => findRows(n)[0].row;
   assert.equal(pairVerdict(ROW_BY_ID[KEY], row('Cripple Vortex')).verdict, 'yes'); assert.equal(pairVerdict(row('Kneecapper'), ROW_BY_ID[KEY]).verdict, 'no'); assert.equal(pairVerdict(ROW_BY_ID[KEY], row('Aegis')).verdict, 'no');
   assert.equal(pairVerdict(ROW_BY_ID[KEY], ROW_BY_ID['field:wellspring']).verdict, 'yes'); assert.equal(pairVerdict(ROW_BY_ID[KEY], ROW_BY_ID['field:drift-field']).verdict, 'no');

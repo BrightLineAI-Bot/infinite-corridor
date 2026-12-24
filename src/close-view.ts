@@ -18,6 +18,7 @@ import { buildVisualRevision, hasStoneBuilds } from "./building.ts";
 import { importedEmitterAppearance, heldToolKind, ACTION_MOTION, ATTACK_VISUAL_PROFILES, TOOL_VISUAL_KINDS, attackVisualDeadline, normalizeAttackVisual, normalizeMeleeActionVisual, recordHeroPresentation, toolUseReleaseAge, primaryVisualStage, primaryCarryStage, cleaverCarryFrame, sampleCleaverChoreography } from "./action-motion.ts";
 import { swingVisualProgress } from "./melee-swing.ts"; // the weighted swing's clock (2026-11-14)
 import { creaturePoseFamily, creatureFootprint, MODEL_FLOATS, MODEL_MAX_VERTICES, modelSupported, modelSupportsAttachments, writeCloseViewModel, writeCloseViewHeroEquipment, writeCloseViewHeroKit, HERO_SLOT_EXTRA_TRIANGLES, closeViewToolEmissionPoint, closeViewHeldMuzzlePoint } from "./close-view-models.ts";
+import { CROWN_RELICS, crownRelicModels, crownRelicPose, crownDoorFacing } from './close-view-crown-relics.ts'; // a great tree's crown relics: its doors and the reliquary of Divine Viscera (props on the crown's surface)
 import { loadCloseViewHero, getCloseViewHeroAsset, closeViewHeroAssetStatus, createHeroPoseState, createHeroFrame, sampleCloseViewHero, aerialHandsFree, closeViewHeroBodyAsset, HERO_GAUNT } from './close-view-hero.ts';
 import { wayfarerBody } from './journey-start.ts'; // the Wayfarer's body: which hero asset is drawn
 import { createFireClonePool, beginFireClones, admitFireClone, fireCloneDecals } from './fire-clone-hero.ts'; // Fire Lord's flame clones on her own model (2026-12-12)
@@ -5375,17 +5376,19 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
   }
   // 2026-11-11: the props (CLOSE_VIEW_PROPS), outside the creature cap; the Oculus's dais first, then the nearest objects.
   const PR = CLOSE_VIEW_PROPS; let props = 0; state.glintOn = false;
-  const prop = (kind, X, Y, o, alpha = 1, grow = 1) => {
-    if (props >= PR.cap) return false; const pose = closeViewPropPose(kind, o, now, reduce), Z = interiorSurfaceHeight(g.map, X, Y);
-    const next = writeCloseViewModel(state.vertices, offset, { kind, x: X, y: Y, z: Z + pose.lift, yaw: pose.yaw, phase: 0, pace: 0, amount: 0, pose: 'idle', alpha, reduceMotion: reduce, scale: pose.scale * grow });
+  const prop = (kind, X, Y, o, alpha = 1, grow = 1, crownZ = null) => { // crownZ: a crown relic (close-view-crown-relics.ts) stands on the crown's own surface
+    if (props >= PR.cap) return false; const relic = crownZ !== null, pose = relic ? crownRelicPose(kind, o, now, reduce, crownDoorFacing(g.map, o)) : closeViewPropPose(kind, o, now, reduce), Z = relic ? crownZ : interiorSurfaceHeight(g.map, X, Y);
+    const next = writeCloseViewModel(state.vertices, offset, { kind, x: X, y: Y, z: Z + pose.lift, yaw: pose.yaw, phase: 0, pace: 0, amount: 0, pose: 'idle', alpha, reduceMotion: reduce, scale: pose.scale * grow, ...(relic ? { effectTime: now } : {}) }); // a relic's veils turn on the model clock (axialSpin; still under reduced motion)
     if (next === offset) return false; offset = next; props++;
-    const G = PR.glow[kind]; if (G && !state.glintOn) { const q = state.glint; q[0] = X; q[1] = Y; q[2] = Z + Math.max(pose.lift, PR.light.height); q[3] = G[0]; q[4] = G[1]; q[5] = G[2]; q[6] = alpha; state.glintOn = true; }
+    const G = PR.glow[kind] || (relic ? CROWN_RELICS.glow[kind] : null); if (G && !state.glintOn) { const q = state.glint; q[0] = X; q[1] = Y; q[2] = Z + Math.max(pose.lift, PR.light.height); q[3] = G[0]; q[4] = G[1]; q[5] = G[2]; q[6] = alpha; state.glintOn = true; }
     return true; };
   const oc = g.oculus;
   if (oc && oc.map === g.map && Number.isFinite(oc.x) && Number.isFinite(oc.y)) { const D = PR.dais, age = (now - oc.born) / 1000, left = (oc.until - now) / 1000, alpha = Math.max(0, Math.min(1, left / D.fade)), grow = reduce ? 1 : Math.max(.25, Math.min(1, age / D.open));
     if (alpha > 0) prop('oculusDais', oc.x + .5, oc.y + .5, oc, alpha, grow); }
   for (let oi = n - 1; oi >= 0 && props < PR.cap; oi--) { const it = order[oi]; if (itemKind[it] !== 1 || state.admitted.has(it)) continue;
-    const o = draws[itemRef[it]]?.object, kind = o && (o.state === 'opened' && PR.opened[o.kind] || PR.objects[o.kind]); /* an emptied find may have its own model (CLOSE_VIEW_PROPS.opened: the Injector's cart, 2026-12-18) */ if (!kind || !Number.isFinite(Number(o.x)) || !Number.isFinite(Number(o.y))) continue;
+    const o = draws[itemRef[it]]?.object, AC = g.save?.activeCheckpoint, relic = crownRelicModels(o, !!(AC?.crown && AC.rx === g.rx && AC.ry === g.ry)); // a Crown Rest lit while it is the rest point (as the standard view) // a great tree's crown door or its reliquary: a frame and its veil (or heart), together or not at all
+    if (relic) { if (props + relic.length > PR.cap || !Number.isFinite(Number(o.x)) || !Number.isFinite(Number(o.y))) continue; const X = Number(o.x) + .5, Y = Number(o.y) + .5, Z = surfaceZ(g.map, X, Y); let drawn = false; for (const k of relic) drawn = prop(k, X, Y, o, 1, 1, Number.isFinite(Z) ? Z : 0) || drawn; if (drawn) state.admitted.add(it); continue; }
+    const kind = o && (o.state === 'opened' && PR.opened[o.kind] || PR.objects[o.kind]); /* an emptied find may have its own model (CLOSE_VIEW_PROPS.opened: the Injector's cart, 2026-12-18) */ if (!kind || !Number.isFinite(Number(o.x)) || !Number.isFinite(Number(o.y))) continue;
     if (prop(kind, Number(o.x) + .5, Number(o.y) + .5, o)) state.admitted.add(it); }
   state.props = closeViewGLStats.props = props;
   // creature motion (CREATURE_MOTION.swap): a creature that lost its body this frame (the model cap, a fallback) keeps it a moment,
