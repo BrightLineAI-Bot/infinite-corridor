@@ -536,6 +536,7 @@ export function drawBrawlerAuras(ctx, game, toScreen, s, t, floor = false) {
       ctx.globalAlpha = 1; } }
   if (now < (game.boxingUntil || 0)) { ctx.strokeStyle = "#7a5fc0"; ctx.lineWidth = 2; ctx.globalAlpha = .55 + .2 * Math.sin(t * 8); ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.ellipse(x, y + s * .35, s * .55, s * .2, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; }
   drawEssenceWalk(ctx, game, toScreen, s, t, now, x, y);
+  drawHeavenlyPact(ctx, game, toScreen, s, t, now, x, y);
 }
 // Essence Walk (Tim, 2026-11-05: "a spell similar to Shadow Boxing, called Essence Walk... lets you cast your spells without
 // waiting for the cooldown, but it costs stamina... Spells that have a longer cooldown cost more stamina to cast... spell-
@@ -582,6 +583,106 @@ export function essenceSpellCost(id, cooldownSeconds) { const c = Number(ESSENCE
 // The power multiple of a cast paid in stamina under Essence Walk: 1 + ESSENCE_WALK.staminaCastPower (never below 1, never NaN).
 export function essenceCastScale() { const b = Number(ESSENCE_WALK.staminaCastPower); return Number.isFinite(b) && b > 0 ? 1 + b : 1; }
 export const essenceLockout = (id) => ESSENCE_WALK.lockout.includes(id);
+// Heavenly Pact (Tim, 2026-12-24: "a spell similar to Essence Walk... for melee attacks... turn your stamina into damage... each
+// attack costs stamina... but they're all boosted"; "you trade your magic for physical prowess"; "you should not be able to swing
+// ... until your stamina covers the attack"). Essence Walk's melee mirror: a spell (items.ts `heavenly-pact`, cast through
+// castBrawler like Essence Walk) that opens a window of `seconds` (the Timemaster's Garb's `time` lengthens it, as every spell's;
+// its cooldown is cut like any spell's: glyphs, the Pairing, the Tactical Body Armor and the other reductions; a recast
+// refreshes the window, never stacks). While it is open:
+//   classes (Tim, 2026-12-24: "bigger weapons... do more stamina cost... and do massively more damage... the daggers and the
+//     salvage blade are probably in the smaller class, the spear in the medium class, the cleavers and the hammers and the Atlas
+//     Stone in the heavier class... not every weapon has to be the exact same, but relatively close"): every weapon is in one of
+//     three `classes` (`weapons`, by items.ts weaponKey; a weapon not listed is `fallback`), each with its own `cost` and
+//     `perPoint`. A heavy weapon swings slowly, so it pays much more a swing and strikes far harder; a light one pays little and
+//     strikes lightly, more often. Heavy weapons take a little more strike per point than stamina parity alone would give, since
+//     their fewer swings land fewer on-hit effects. The classes are tuned to their averages, not each weapon to one number.
+//   cost: every weapon swing (a press of Attack the weapon takes: a swing, a punch or the start of its charge, a slam, a lash, a
+//     cast hand, a throw, a draw; never a tool, a spell, an Aperture skill or a dodge) pays its class's `cost` of maximum stamina
+//     (pactCost: rounded, at least `minCost`). With less stamina than that the press is refused outright: no swing at all
+//     until a dodge's rest, Quickening's refills or the slow regeneration covers it. Dodges cost what they always cost.
+//   strike: the stamina a paid swing spends becomes damage. The swing's first blow that lands on a foe (pactWeaponSource: a blow
+//     of the weapon in hand, physical or magic, whatever it deals; never a tool's, a spell's, the Shadow Clone's or a reflect)
+//     carries a strike of pactShare × the weapon's normal hit (game.ts artPower) onto that foe. pactShare = the class's
+//     `perPoint` × the stamina the swing paid, at most `max` hits: each point of stamina becomes the same share of a hit, so a bigger
+//     stamina pool (a bigger cost a swing) hits harder, as it lets Essence Walk's caster cast more. One strike a swing, however
+//     many foes or Echo copies the swing has; unspent after `windowMs` (a whiff) or when the next swing is paid, it is lost.
+//     A strike is the Wayfarer's damage (WAYFARER_DAMAGE) × the foe's damage-taken multiple, with kill credit, and no on-hit effects (nothing chains from it).
+//     Why a strike and not a share on every blow (2026-12-24, measured on Tim's save): a share multiplies the weapon's own
+//     spread (at +246% the Iron Fists' perfect rhythm reached 2.3-2.6× the caster, while mashing them fell below playing without
+//     the pact, the swing cost throttling quick hands); a strike turns each point of stamina into the same share of a hit
+//     whatever the weapon, so every weapon's sustained gain is set by the stamina it can pay, as the caster's casts are.
+//   No attack-speed bonus (that stays the Sky Crash's own). Spells and tools are neither boosted nor weakened.
+//   tuned (tests/heavenly-pact.test.ts): Tim's level and stat points with his Focus moved to each weapon's own stat, mashing
+//     Attack through the pact in the same Quickening dodge loop as his Essence Walk Fire Burst spam (90k), 60 s on a world beast
+//     out of the robot, ring 280 (ring 1000 within a few points): light 107% on average (Iron Fists 105%, 124% with the perfect
+//     rhythm; Fourfold Daggers 112%, Driver's Whip 119%, Salvage Blade 96%, Bender's Gourd 105%), medium 114% (Cinder Pike 99%,
+//     Quandrix 107%, Rampart Staff 118%, Sentinel Rig 118%, Greatbow 99%, Compass 96%; the Trephining Blade 160%, strong on its
+//     own), heavy 111% (Verge Cleaver 106%, Sky Crash 85%, Atlas Stone 127%, Moon Phase on his Focus build 124%). A loose guide
+//     (Tim): weapons keep their differences within a class.
+//   mastery: the strike reads the weapon's own stat on Might Mastery's curve (game.ts pactMastery), so a Focus, Vigor or Resolve
+//     weapon strikes as a Might weapon does at the same points; never Finesse (`masterySkips`), whose pact strength is its pool.
+//   flare: each paid swing throws a stamina flare at the weapon hand and its strike another at the foe (a fixed ring of `flares`
+//     slots, `flareLife` s; no per-frame allocation); the weapon hand glows while the window is open. Both views (Close View draws
+//     this layer on its floor).
+export const HEAVENLY_PACT = {
+  seconds: 8,
+  minCost: 1, max: 120, windowMs: 2500, // a swing costs at least 1; a strike is at most `max` normal hits; unspent after `windowMs`
+  classes: {
+    light: { cost: .05, perPoint: 1.5 },  // quick hands: a little stamina a swing, a light strike (a little more a point: the fists stay on top)
+    medium: { cost: .08, perPoint: 1.3 },
+    heavy: { cost: .13, perPoint: 1.5 },  // slow, big swings: much more a swing, and a little more a point (fewer swings, fewer on-hit effects)
+  },
+  fallback: "medium",
+  mastery: true, // the strike reads the weapon's own stat on Might Mastery's curve (game.ts pactMastery)
+  masterySkips: ["Finesse"], // the stamina stat: a Finesse build's pact strength is its bigger pool, not a mastery too
+  weapons: { // items.ts weaponKey -> class
+    "iron-fists": "light", "fourfold-daggers": "light", "salvage-blade": "light", "benders-gourd": "light", "drivers-whip": "light",
+    "cinder-pike": "medium", "trephining-blade": "medium", "quandrix-staff": "medium", "rampart-staff": "medium", "sentinel-rig": "medium",
+    "greatbow": "medium", "architects-compass": "medium", "ascetic-headdress": "medium",
+    "verge-cleaver": "heavy", "sky-hammer": "heavy", "atlas-stone": "heavy", "moonbeam": "heavy",
+  },
+  flares: 8, flareLife: .35,
+};
+export const PACT_COLORS = { glow: "#ffe3a02e", rim: "#fff2c8", edge: "#3a2a06", flare: "#ffd36a", core: "#fffbe8" };
+// The class of a weapon (its items.ts weaponKey), or the fallback for one not listed.
+export const pactClassOf = (key) => { const P = HEAVENLY_PACT, c = P.weapons[key]; return c && P.classes[c] ? c : P.fallback; };
+const pactSpec = (cls) => HEAVENLY_PACT.classes[cls] || HEAVENLY_PACT.classes[HEAVENLY_PACT.fallback];
+// The stamina one swing of class `cls` costs under Heavenly Pact, from maximum stamina. Never NaN, never below `minCost`.
+export function pactCost(maxStamina, cls = HEAVENLY_PACT.fallback) { const m = Math.max(0, Number(maxStamina) || 0); return Math.max(HEAVENLY_PACT.minCost, Math.round(m * pactSpec(cls).cost)); }
+// A paid swing's strike in the weapon's normal hits: its class's perPoint × the swing's cost, at most `max` (never NaN).
+export function pactShare(maxStamina, cls = HEAVENLY_PACT.fallback) { const v = Number(pactSpec(cls).perPoint) * pactCost(maxStamina, cls); return Number.isFinite(v) ? Math.max(0, Math.min(HEAVENLY_PACT.max, v)) : 0; }
+// Whether a landed hit's source (game.ts landHit `src`) is a blow of the weapon in hand: a swing ("melee"), an art, a punch,
+// a weapon's own blow records (glyphHost "melee", or flagged `weapon`); never a tool's or a spell's (their glyph host), the
+// Shadow Clone's swing or a reflected shot.
+export function pactWeaponSource(src) {
+  if (src === "melee") return true;
+  if (!src || typeof src !== "object" || src.aegisReflected === true || src.clone === true || src.glyphHost === "tool" || src.glyphHost === "spell") return false;
+  return src.melee === true || src.brawler === true || src.weapon === true || src.glyphHost === "melee";
+}
+// A stamina flare where a paid swing left the hand (a fixed ring of HEAVENLY_PACT.flares slots, reused).
+export function pactFlare(game, x, y, now) {
+  const r = (game.pactFlares ||= Array.from({ length: HEAVENLY_PACT.flares }, () => ({ x: 0, y: 0, at: -1e9 }))), i = (game.pactFlareAt = ((game.pactFlareAt || 0) + 1) % r.length);
+  r[i].x = x; r[i].y = y; r[i].at = now;
+}
+// The glow round the Wayfarer's weapon hand and the flares of the paid swings. Reduced motion, safe mode and low quality keep the
+// glow and draw each flare as a still ring (no rays). No allocation once the ring of flares is made.
+function drawHeavenlyPact(ctx, game, toScreen, s, t, now, x, y) {
+  const until = game.pactUntil || 0; if (!(now < until)) return;
+  const C = PACT_COLORS, P = HEAVENLY_PACT, pr = game.presentation || {}, still = !!(pr.reduceMotion || pr.safeMode || pr.effectiveQuality === "low");
+  const k = Math.min(1, (until - now) / 1500), aim = game.save?.lastAim || { x: 1, y: 0 }, am = Math.hypot(aim.x, aim.y) || 1;
+  const hx = x + aim.x / am * s * .32, hy = y + aim.y / am * s * .2 - s * .1; // the weapon hand, toward the aim
+  ctx.globalAlpha = .45 + .4 * k; ctx.fillStyle = C.glow; ctx.beginPath(); ctx.arc(hx, hy, s * .3, 0, 7); ctx.fill();
+  ctx.globalAlpha = (.5 + .4 * k) * (still ? 1 : .75 + .25 * Math.sin(t * 9));
+  ctx.strokeStyle = C.edge; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(hx, hy, s * .2, 0, 7); ctx.stroke();
+  ctx.strokeStyle = C.rim; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(hx, hy, s * .2, 0, 7); ctx.stroke();
+  for (const q of game.pactFlares || []) {
+    const age = (now - q.at) / 1000; if (age < 0 || age >= P.flareLife) continue;
+    const f = 1 - age / P.flareLife, [fx, fy] = toScreen(q); ctx.globalAlpha = f;
+    ctx.strokeStyle = C.flare; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(fx, fy, s * (.15 + .3 * (1 - f)), 0, 7); ctx.stroke();
+    if (!still) { ctx.strokeStyle = C.core; ctx.lineWidth = 1.2; for (let i = 0; i < 5; i++) { const a = i * 1.2566 + t * 4, r0 = s * .1, r1 = s * (.22 + .3 * (1 - f)); ctx.beginPath(); ctx.moveTo(fx + Math.cos(a) * r0, fy + Math.sin(a) * r0); ctx.lineTo(fx + Math.cos(a) * r1, fy + Math.sin(a) * r1); ctx.stroke(); } }
+  }
+  ctx.globalAlpha = 1;
+}
 // The ring under the Wayfarer and the fading after-images behind them. The after-images reuse a fixed ring of slots (no
 // growth, no per-frame allocation once made).
 function drawEssenceWalk(ctx, game, toScreen, s, t, now, x, y) {
