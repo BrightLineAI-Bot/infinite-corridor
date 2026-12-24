@@ -320,6 +320,7 @@ import { dungeonDoorId, currentDungeonDoors, currentDungeonDoorIds, dungeonDoorA
 export { dungeonDoorId, currentDungeonDoors, currentDungeonDoorIds, dungeonDoorAreaState, setDungeonDoorWaypoint, recordDungeonDoorTraversal, WAYSTONE_WARP, waystoneOutTarget, restedWaystones, DISPLACEMENT_STRAND, CROSSING_SIGIL };
 import { rumourInstead, hatchMamaTalk, placeHatchRescue, hatchGuardsLeft, hatchGuardDown, freeHatchling, settleQuests, questGiverAt, questPlaceCleared, questDone, questSection, questWhere, questKill, questTokenAct, questSpeakTo, questSpot, questArea } from "./quest-run.ts"; // the quest run (questing split, part 1)
 import { annexRelicFor, homePass, RELIC_LEADS, deepRelicFor, installRehome } from "./relic-hunter.ts"; import { skinHuntOpened, installRegionHooks } from "./region-leads.ts"; // phase 2: a re-homed relic kept as a treasure annex's prize
+import { DUNGEON_FLOORS, floorRoll, floorEligible, floorTurningRate, dungeonFloorsArrive, dungeonFloorKill, dungeonFloorsTick, openDungeonFloorCoffer } from "./dungeon-floors.ts"; // reactive dungeon floors (2026-12-24): kindling floors and rune wells
 import { TREASURE_ANNEX, TURNING, EYE_WALL, turningRoll, eyeRoll, annexEligible, annexRoll, annexMisses, planTreasureAnnex, treasureAnnexArrive, treasureAnnexTick, treasureAnnexAct, treasureAnnexStrikes, treasureAnnexEyeAct } from "./treasure-annex.ts"; // treasure annexes (docs/treasure-annex-design.md)
 const remaining = (v, n) => Math.max(0, Number(v || 0) - n);
 // Release 736 (full-game review F5/F6, C12/C13): every wall-clock timer (an absolute time on the update clock, in ms) the
@@ -949,8 +950,14 @@ export function generatePinnedDungeon(save, id, options = {}) {
     if (plan) { history.turningAnnex = 0; history.treasureAnnex = TREASURE_ANNEX.version; history.annexEye = eyeRoll(save.seed, id) ? EYE_WALL.version : 0; history.annexRelic = { v: 1, field: held.field, ...(held.t >= 0 ? { t: held.t } : {}) }; history.annexWay = 1; /* (2026-12-22) its threshold is kept walkable (loadArea's cistern pool) */ if (!probe) { held.q.x = plan.altar.x; held.q.y = plan.altar.y; } }
     else if (!probe) homePass(save, held.q, held.field, held.t);
   }
-  if (ordinary && history.treasureAnnex === undefined && history.turningAnnex === undefined) { const plan = map && annexEligible(id, history) && turningRoll(save.seed, id) ? planTreasureAnnex(map, save.seed, id, true) : null; history.turningAnnex = plan ? TURNING.version : 0; }
+  // Reactive floors (dungeon-floors.ts DUNGEON_FLOORS): a crossing first generated from this version on is pinned `floorsVersion`,
+  // and rolls a turning crossing at DUNGEON_FLOORS.turningRate (a history from before keeps TURNING.rate: its roll is already pinned).
+  if (ordinary && history.floorsVersion === undefined && history.turningAnnex === undefined) history.floorsVersion = DUNGEON_FLOORS.version;
+  if (ordinary && history.treasureAnnex === undefined && history.turningAnnex === undefined) { const plan = map && annexEligible(id, history) && turningRoll(save.seed, id, floorTurningRate(history, TURNING.rate)) ? planTreasureAnnex(map, save.seed, id, true) : null; history.turningAnnex = plan ? TURNING.version : 0; }
   if (ordinary && history.treasureAnnex === undefined) { const plan = history.turningAnnex >= 1 ? null : map && annexEligible(id, history) && annexRoll(save.seed, id, annexMisses(save)) ? planTreasureAnnex(map, save.seed, id) : null; history.treasureAnnex = plan ? TREASURE_ANNEX.version : 0; if (plan) history.annexEye = eyeRoll(save.seed, id) ? EYE_WALL.version : 0; }
+  // Then its floor (DUNGEON_FLOORS): a kindling floor, rune wells or neither, pinned `floorFeature` (never on a turning crossing, a
+  // level of a many-levelled crossing or a crossing kept for a relic); laid at load over the crossing as loaded (dungeonFloorsArrive).
+  if (ordinary && history.floorsVersion >= 1 && history.floorFeature === undefined) history.floorFeature = map && !options.levelId && !map.multiLevel && !map.arena && floorEligible(id, history) && !(history.turningAnnex >= 1) && !history.annexRelic ? floorRoll(save.seed, id) : 0;
   // Eye walls (EYE_WALL): an annex rolled just now also draws its entry, pinned as `annexEye` (1: an eye wall; 0: the coffin door).
   // An annex pinned before has no `annexEye` and keeps its coffin door; the plan is the same either way but for its entry.
   if ((history.treasureAnnex >= 1 || history.turningAnnex >= 1) && map && !options.levelId) { const plan = planTreasureAnnex(map, save.seed, id, !(history.treasureAnnex >= 1), history.treasureAnnex >= 1 && history.annexEye >= 1); if (plan) { Object.defineProperty(map, "treasureAnnex", { value: plan, configurable: true, enumerable: false, writable: true }); if (history.annexRelic?.field) Object.defineProperty(map, "annexRelic", { value: history.annexRelic, configurable: true, enumerable: false, writable: true }); } }
@@ -5070,7 +5077,8 @@ export class Game {
     if (area === "overworld") this.secondShoreArrive(); // the Watcher's arc (2026-12-16): her suit ashore, after every find, so nothing laid above moves
     if (area === "overworld") { nimbusArrive(this, this._nimbusFirstSeen === true, this.message === nimbusMessageBefore); this._nimbusFirstSeen = false; } // the Nimbus (nimbus-find.ts, 2026-12-19): the Lattice hand-over, the lead earned by hidden conditions (the spider tells it and hunts it), the rest laid on ground first seen as its section's last object, its scent; never covering a message this load already said
     if (this._statueGoneTold) { this._statueGoneTold = false; this.message = ANKYLO_STATUE.messages.gone; } // the crumbled statue is told once, so no find's scent may cover it
-    if (area === "dungeon") treasureAnnexArrive(this, this._resumeNow ?? this.lastUpdateNow ?? 0); else { this.annexBloom = null; this._annexTile = -1; } // treasure annexes: a woken annex laid again, last of all, so nothing placed above moves onto its ground (on a resume, on the resume's clock, so a bloom or the necropolis gate's opening carries on)
+    if (area === "dungeon") treasureAnnexArrive(this, this._resumeNow ?? this.lastUpdateNow ?? 0); else { this.annexBloom = null; this._annexTile = -1; }
+    if (area === "dungeon") dungeonFloorsArrive(this, { lethal: LETHAL_KINDS, sideWalled, now: this._resumeNow ?? this.lastUpdateNow ?? 0 }); // reactive floors (dungeon-floors.ts): after the annex, so nothing laid above moves onto the hearth or a well // treasure annexes: a woken annex laid again, last of all, so nothing placed above moves onto its ground (on a resume, on the resume's clock, so a bloom or the necropolis gate's opening carries on)
     this.hordeTimer = 0; if (area === "dungeon") this.applyHorde(); // release 269: a horde dungeon holds only its Revenants
     this.mireTimer = 0; this.mirePool = 0;
     if (area !== "dungeon" || this.clockArea !== "dungeon") this.dungeonClock = 0; this.clockArea = area; // release 271: Revenants hunt after GATE_REVENANT.huntAfter s in a dungeon
@@ -7474,6 +7482,7 @@ export class Game {
     if (o.kind === "eyeShutter") { this.message = `${o.lore} ${readEyeShutter(this.save)}`; this.sync(); return { ok: true, message: this.message }; }
     if ((o.lidFolk || o.lidWarden) && (!action || action === "speak")) { this.message = eyeHamletSpeech(this.save, o); this.talkVisual = { id: o.id, at: this.lastUpdateNow || 0 }; return { ok: true, message: this.message, hushed: true }; }
     if (o.fireKeeper && (!action || action === "speak")) { this.message = fireKeeperSpeech(this.save, o); this.talkVisual = { id: o.id, at: this.lastUpdateNow || 0 }; return { ok: true, message: this.message, hushed: true }; } // the fire-keepers speak only in hushed lines
+    if (o?.kind === "chest" && o.floorCache && this.area === "dungeon") { const r = openDungeonFloorCoffer(this, o); this.sync(); return r; } // a kindling floor's hearth coffer (dungeon-floors.ts): pays once
     if (this.area === "dungeon" && this.map?.tallTower) { // tall towers: the lookout, the cache, the rope and the doors out
       if (o.kind === "towerLookout") return this.towerLookout(o);
       if (o.kind === "towerRope") return this.leaveTower("rope");
@@ -11450,6 +11459,7 @@ export class Game {
     if (e.farArrayBoss && this.area === "dungeon" && isArrayRun(this.areaId())) { const listener = e.farArrayBoss === "listener", text = (listener ? listenerFelled(this.save) : guardianFelled(this.save)) + (listener ? latticeNote(this.save) + townNote(this.save) : ""); if (listener && beastCatchUp(this.save, liveBeastReference(this.save, characterStats(this.save)))) journalOnce(this.save, `beast-catch-up:${this.save.farArray.listeners}`, "With the Listener fallen, the great beasts of the Corridor rise to meet your strength.", "World beasts"); /* release 331 */ journalOnce(this.save, `far-array:${this.save.farArray.runs}`, text, "The Far Gate"); if (listener) watcherBeat(this.save, "answered"); /* the Watcher's arc: What Answered */ this.defeatNotice = { title: listener ? "THE LISTENER FALLS" : LISTENER_CYCLE.sealsCall ? "A SEAL BREAKS" : "THE GUARDIAN FALLS", detail: text, kind: "danger" }; this.message = text; }
     if (e.mothChrysalis) this.hatchMoth(e); // release 708
     if (e.worldBeast === TURTLE_SHELL.beast && this.save.worldBeasts?.[e.worldBeast]) this._shellCycle = this.save.worldBeasts[e.worldBeast].cycle; // the kill's cycle, before the fall advances it
+    if (this.area === "dungeon" && this.map?._floor) dungeonFloorKill(this, e, this.lastUpdateNow || 0); // reactive floors (dungeon-floors.ts): a kindling floor lights where it fell, a rune well near it charges
     if (!e.summonedBy && !e.illusion && !e.astralCompanionOf && !e.ambient) relicKill(this, e); // Region Leads: a kill fills the Relic Hunter's gauge (never its experience)
     if (!e.summonedBy && !e.illusion && !e.astralCompanionOf && !e.ambient) deedKill(this, e); // Hidden Deeds: a fight won (hidden-deeds-run.ts)
     if (!e.summonedBy && !e.illusion && !e.astralCompanionOf && !e.ambient) this.featKill(e); // Phase 6: milestone kills (on the beat; in the Magma Rivers)
@@ -15317,7 +15327,8 @@ export class Game {
     if(!fellIntoHazard&&!terrainHazard&&aerial&&!this.fall)this.save.magicSkills.lastSafe={x:p.x,y:p.y,area:this.area,areaId:this.areaId()};
     this.plungeLand(now); // jump attacks: the slam where the jump landed
     if(!fellIntoHazard&&this.area==="dungeon")this.updateDungeonDiscovery();
-    if(!fellIntoHazard&&this.area==="dungeon"&&this.map?.treasureAnnex)treasureAnnexTick(this,now); // treasure annexes: the threshold wakes it (only when the Wayfarer's tile changes)
+    if(!fellIntoHazard&&this.area==="dungeon"&&this.map?.treasureAnnex)treasureAnnexTick(this,now);
+    if(this.area==="dungeon"&&this.map?._floor)dungeonFloorsTick(this,now); // reactive floors: a full rune well releases its pulse // treasure annexes: the threshold wakes it (only when the Wayfarer's tile changes)
     if(!fellIntoHazard&&this.area==="dungeon"&&this.map?.treasureAnnex?.entry==="eye")treasureAnnexStrikes(this,now,dt); // an eye wall (EYE_WALL): a swing, shot or spell striking it opens it (read only: nothing in the fight changes)
     const hpBeforeShelterHazard=p.hp;
     if(!fellIntoHazard&&this.area==='overworld'){
