@@ -121,7 +121,7 @@ test('deterministic: two fresh generations and two fresh game loads match; a ham
   for (const { x, y, m } of sections().slice(0, 8)) assert.equal(fp(make(x, y)), fp(m), `${x},${y}`);
   const { x, y } = sections()[1], load = () => { const s = freshSave(); s.seed = SEED; const g = new Game(s, 0); g.rx = x; g.ry = y; g.loadArea('overworld'); return { g, s }; };
   const one = load(), two = load(); assert.equal(JSON.stringify(one.g.map.tiles), JSON.stringify(two.g.map.tiles)); assert.deepEqual(one.g.map.objects.map((o) => o.id), two.g.map.objects.map((o) => o.id));
-  assert.equal(one.s.atlas[`${x},${y}`].landscapeVersion, 43); assert.ok(one.g.map.tiles.some((t) => t.landscape === 'reckoning'));
+  assert.equal(one.s.atlas[`${x},${y}`].landscapeVersion, 44); assert.ok(one.g.map.tiles.some((t) => t.landscape === 'reckoning'));
   const banner = (one.g.questNotices || []).find((q) => q.kind === 'discovery'); if (banner) assert.equal(banner.detail, 'Reckoning fields');
   const h = make(x, y, 23, { hamlet: true }); assert.ok(h.tiles.some((t) => t.landscape === 'reckoning')); assert.ok(h.tiles.filter((t) => t.landscape === 'reckoning').every((t) => !t.elev && t.kind !== 'ruleMonolith'));
   assert.ok(!h.objects.some((o) => String(o.id).startsWith('reckoning-')));

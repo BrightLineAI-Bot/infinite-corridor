@@ -51,7 +51,7 @@ test('a refugees\' town: its label and its folk\'s talk; a section whose roll la
   const [lx, ly] = spots.find(([x, y]) => !homeworldHamletKept(seed, x, y, 36)), lapsed = town(seed, lx, ly, 36);
   assert.equal(lapsed.settlement, undefined); assert.equal(lapsed.hamlet, undefined); assert.ok(lapsed.homeworld && lapsed.homeworld.forms + lapsed.homeworld.plants > 0, 'its forms and plants');
   // in the game: no town on that section, the atlas pinned at 36
-  const { g, s } = visit(seed, lx, ly); assert.equal(s.atlas[`${lx},${ly}`].landscapeVersion, 43); assert.ok(!g.map.settlement, 'no town');
+  const { g, s } = visit(seed, lx, ly); assert.equal(s.atlas[`${lx},${ly}`].landscapeVersion, 44); assert.ok(!g.map.settlement, 'no town');
   const old = visit(seed, lx, ly, { [`${lx},${ly}`]: { landscapeVersion: 35, hamletVersion: 2 } }); assert.ok(old.g.map.settlement || !hamletSection(seed, lx, ly), 'version 35 ground keeps its town where one stood');
 });
 
