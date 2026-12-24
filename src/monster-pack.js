@@ -1,4 +1,4 @@
-import { HAUNT, GLOOM_FINALE, darkDue, darkDuration } from "./haunts.js?v=r1414-dc7515617379";
+import { HAUNT, GLOOM_FINALE, darkDue, darkDuration } from "./haunts.js?v=r1417-39be10ad532e";
 // Dungeon Monster Pack v1: ten composable creatures built from shared attribute tables.
 //
 // A pack monster is a composition of five reusable parts, each defined once below:
@@ -8,50 +8,50 @@ import { HAUNT, GLOOM_FINALE, darkDue, darkDuration } from "./haunts.js?v=r1414-
 // grafts one borrowed attack onto some individuals, so the same ten monsters keep producing
 // new combinations. Nothing here touches the save, the DOM, or randomness: every choice is a
 // pure function of stable ids, so the simulation stays deterministic.
-import { stageOneBeastReference, reductionGuard, statPointTotal, beastThreatReference, BEAST_THREAT } from "./stages.js?v=r1414-dc7515617379";
-import { hashSeed, byHash } from "./random.js?v=r1414-dc7515617379";
-import { updateAstralActor } from "./astral-worm.js?v=r1414-dc7515617379";
-import { WORLD_BOSS_PACE } from "./boss-kit.js?v=r1414-dc7515617379"; // world-boss pacing (Tim, 2026-11-18)
-import { ADV, levelAt, heightReach, dropBonus, findPerch, findRetreat, kiteLoop, lampLoop } from "./adventure-creatures.js?v=r1414-dc7515617379"; // adventure creatures (Tim, 2026-11-11)
-import { onStegoTailSevered } from "./stego-bait.js?v=r1414-dc7515617379";
-import { DINO_DUEL, duelBlow as dinoDuelBlow, noteRivalHurt, duelOf, duelWinner, duelPair, DUEL_KINDS } from "./dino-duel.js?v=r1414-dc7515617379";
-import { APATO, APATO_ATTACKS, APATO_START, APATO_RUN, installApatoKit, apatoFx, apatoTick, apatoCan, apatoAfflicted, apatoCloneTick, apatoIdle, apatoLetGo, resetApatoRuntime, apatoRivalNear } from "./earth-apato.js?v=r1414-dc7515617379"; // the Earth Apatosaurus (Tim, 2026-11-18) // the dino duel's blows, floors and verdict (Tim, 2026-11-14)
-import { TRIKE_ATTACKS, TRIKE_START, TRIKE_RUN, installTrikeKit, trikeDuelTick, trikeRivalNear, trikeDuels } from "./trike-duel.js?v=r1414-dc7515617379"; // the wild Triceratops in the dino duels (Tim, 2026-11-27)
-import { ANKYLO_ATTACKS, ANKYLO_START, ANKYLO_RUN, installAnkyloKit, ankyloFrame, ankyloTick, ankyloCan, ankyloRivalNear, ankyloHeading, resetAnkyloRuntime, ankyloPoseDefaults } from "./ankylo.js?v=r1414-dc7515617379"; // the Ancient Ankylosaurus (Tim, 2026-12-02)
-import { QUEEN_ATTACKS, QUEEN_START, QUEEN_RUN, installQueenKit, queenFrame, queenTick, queenCan, queenHeading, resetQueenRuntime, queenPoseDefaults } from "./machine-queen.js?v=r1414-dc7515617379"; // the Machine Queen (Tim, 2026-12-04)
-import { COBRA_ATTACKS, COBRA_START, COBRA_RUN, COBRA_MOVES, installCobraKit, cobraFrame, cobraTick, cobraCan, cobraHeading, resetCobraRuntime, cobraPoseDefaults } from "./king-cobra.js?v=r1414-dc7515617379"; // the King Cobra (Tim, 2026-12-05)
-import { CRAB_ATTACKS, CRAB_START, CRAB_RUN, CRAB_MOVES, installCrabKit, crabFrame, crabTick, crabCan, crabHeading, resetCrabRuntime, crabPoseDefaults, crabEndAttack, mushroomGuyTick } from "./land-crab.js?v=r1414-dc7515617379"; // the Land Crab (Tim, 2026-12-10)
-import { isCroc, installCrocKit, crocFrame, crocTick, crocCan, crocHeading, resetCrocRuntime, crocPoseDefaults, crocEndAttack } from "./croc-burrow.js?v=r1414-dc7515617379"; // the crocodiles' shared burrow (Tim, 2026-12-11)
-import { MIRE_ATTACKS, MIRE_START, MIRE_RUN, MIRE_MOVES } from "./mire-croc.js?v=r1414-dc7515617379"; // the Loamwake
-import { IRON_ATTACKS, IRON_START, IRON_RUN, IRON_MOVES } from "./iron-croc.js?v=r1414-dc7515617379"; // the Augerjaw
-import { BRUISER_ATTACKS, BRUISER_MOVES, TURRET_MOVES, isBruiser, isBruiserKin } from "./bruisers.js?v=r1414-dc7515617379"; // the Foundry Bailiffs (Tim, 2026-12-12)
-import { BRUISER_START, BRUISER_RUN, installBruiserKit, bruiserFrame, bruTick, bruCan, bruHeading, resetBruiserRuntime, bruPoseDefaults, bruEndAttack } from "./bruiser-moves.js?v=r1414-dc7515617379"; // their runtime
-import { trioVector } from "./bruiser-squad.js?v=r1414-dc7515617379"; // their squad brain
-import { SKY_WHALE_ATTACKS, SKY_WHALE_MOVES, SKY_WHALE_KIND } from "./sky-whale.js?v=r1414-dc7515617379"; // Thunderbelly, the bombardier whale (Tim, 2026-12-18)
-import { whaleFrame, installWhaleKit, resetWhaleRuntime, whalePoseDefaults } from "./sky-whale-moves.js?v=r1414-dc7515617379"; // its runtime: its own frame, never the shared brain
-import { OCTO_ATTACKS, OCTO_MOVES, OCTO_NAME } from "./great-octopus.js?v=r1414-dc7515617379"; // the Aeromantle, a great octopus (Tim, 2026-12-18)
-export { OCTO_KIND as AEROMANTLE_KIND } from "./great-octopus.js?v=r1414-dc7515617379"; // its kind, for modules that name it by this word (bestiary-lore.ts)
-import { OCTO_START, OCTO_RUN, installOctopusKit, octoFrame, octoTick, octoCan, octoVector, resetOctoRuntime, octoPoseDefaults, octoEndAttack } from "./octopus-moves.js?v=r1414-dc7515617379"; // its runtime
-import { LEMUR_ATTACKS, LEMUR_MOVES, LEMUR_POWER, isLemur } from "./lemurs.js?v=r1414-dc7515617379"; // the lemurs (Tim, 2026-12-16)
-import { LEMUR_START, LEMUR_RUN, installLemurKit, lemurFrame, lemurTick, lemurCan, lemurVector, lemurHeading, lemurEndAttack, resetLemurRuntime, lemurPoseDefaults } from "./lemur-moves.js?v=r1414-dc7515617379"; // their runtime
-import { SUN_ATTACKS, SUN_START, SUN_RUN, SUN_MOVES, installSunKit, sunFrame, sunTick, sunCan, sunHeading, resetSunRuntime, sunPoseDefaults } from "./sun-titan.js?v=r1414-dc7515617379"; // the Sun Titan (Tim, 2026-12-06)
-import { MIMIC_ATTACKS, MIMIC_START, MIMIC_RUN, MIMIC_PICKED, installMimicKit, mimicFrame, mimicTick, mimicCan, mimicHeading, mimicEndAttack, resetMimicRuntime, mimicPoseDefaults } from "./mimic-eye.js?v=r1414-dc7515617379"; // the Mimic Eye (Tim, 2026-12-06)
-import { calmedFoe } from "./ankylo-calm.js?v=r1414-dc7515617379"; // its statue's calm and its Echo's confusion: a foe that will not fight the Wayfarer
-import { PACHY, PACHY_ATTACKS, PACHY_START, PACHY_RUN, installPachyKit, pachyFrame, pachyTick, pachyCan, pachyHeading, resetPachyRuntime, pachyPoseDefaults, pachyTuned, rivalNear as pachyRivalNear } from "./pachy.js?v=r1414-dc7515617379"; // the Pachycephalosaurus (Tim, 2026-11-27)
-import { BLEED, tickCreatureBleed } from "./bleed.js?v=r1414-dc7515617379"; // the Spinosaurus's bleed (its numbers and the Wayfarer's record) // the Wild Stegosaurus: its cut tail becomes the Stego Bait (the bait module owns what happens)
-import { DUELISTS, duelistStats, duelSeparation, findHop, hopArc, duelStepTooClose } from "./duelists.js?v=r1414-dc7515617379"; // the Gaunt, hooded duelists (Tim, 2026-11-12)
-import { behaviourProfile, behaviourState, behaviourGate, behaviourReact, resetBehaviour, ringVector, pressVector, squadRequest, shapeBlow, startFeint, afterBlow } from "./enemy-behaviour.js?v=r1414-dc7515617379"; // ordinary creature behaviour (Tim, 2026-11-14)
-import { tacticsMove, tacticsWindup } from "./squad-tactics.js?v=r1414-dc7515617379"; // squad tactics (Tim, 2026-11-15)
-import { SLIP_PITS } from "./calcine-slip.js?v=r1414-dc7515617379"; // the Levigator's Slip Drag numbers (the Calcine's Quest 2)
-import { PATTERN_STORE } from "./calcine-store.js?v=r1414-dc7515617379"; // the Mould-Keeper's copies (the Calcine's Quest 3)
-import { sinterSees } from "./sinter-watch.js?v=r1414-dc7515617379"; import { SINTER } from "./sinter.js?v=r1414-dc7515617379"; const SINTER_LOOK = SINTER.alarm.check; // Sinter's watch (phase 3a)
-import { THE_SECONDS } from "./calcine-seconds.js?v=r1414-dc7515617379"; // the Finisher's glaze (the Calcine's Quest 5)
-import { TOLLHOUSE } from "./calcine-tollhouse.js?v=r1414-dc7515617379"; // the Tollwarden's portcullises (the Calcine's Quest 6)
-import { SINTER_HEART, heavierPan } from "./sinter-heart.js?v=r1414-dc7515617379"; // the Assayer's scale-pans (Sinter, phase 3b)
-import { BREAKER_ATTACKS, BREAKER_START, BREAKER_RUN, installBreakerKit, breakerFrame, breakerCan, breakerPoseDefaults, resetBreakerRuntime } from "./crown-breaker.js?v=r1414-dc7515617379"; // the Crown's Breakers (machine champions)
-import { HOOKWING_ATTACKS, HOOKWING_START, HOOKWING_RUN, installHookwingKit, hookwingFrame, hookwingCan, hookwingPoseDefaults, resetHookwingRuntime } from "./crown-hookwing.js?v=r1414-dc7515617379"; // the Crown's Hookwings (flying grabbers)
-import { crownSpawnerKind, crownSpawnerFrame, resetSpawnerRuntime } from "./crown-spawner.js?v=r1414-dc7515617379"; // the Crown's wall gates and distributors
-import { GENERAL_ATTACKS, GENERAL_KINDS, installGeneralKit, generalFrame, resetGeneralRuntime } from "./mitre-generals.js?v=r1414-dc7515617379"; // the White Mitre's generals (Machine Homeworld phase 4a)
+import { stageOneBeastReference, reductionGuard, statPointTotal, beastThreatReference, BEAST_THREAT } from "./stages.js?v=r1417-39be10ad532e";
+import { hashSeed, byHash } from "./random.js?v=r1417-39be10ad532e";
+import { updateAstralActor } from "./astral-worm.js?v=r1417-39be10ad532e";
+import { WORLD_BOSS_PACE } from "./boss-kit.js?v=r1417-39be10ad532e"; // world-boss pacing (Tim, 2026-11-18)
+import { ADV, levelAt, heightReach, dropBonus, findPerch, findRetreat, kiteLoop, lampLoop } from "./adventure-creatures.js?v=r1417-39be10ad532e"; // adventure creatures (Tim, 2026-11-11)
+import { onStegoTailSevered } from "./stego-bait.js?v=r1417-39be10ad532e";
+import { DINO_DUEL, duelBlow as dinoDuelBlow, noteRivalHurt, duelOf, duelWinner, duelPair, DUEL_KINDS } from "./dino-duel.js?v=r1417-39be10ad532e";
+import { APATO, APATO_ATTACKS, APATO_START, APATO_RUN, installApatoKit, apatoFx, apatoTick, apatoCan, apatoAfflicted, apatoCloneTick, apatoIdle, apatoLetGo, resetApatoRuntime, apatoRivalNear } from "./earth-apato.js?v=r1417-39be10ad532e"; // the Earth Apatosaurus (Tim, 2026-11-18) // the dino duel's blows, floors and verdict (Tim, 2026-11-14)
+import { TRIKE_ATTACKS, TRIKE_START, TRIKE_RUN, installTrikeKit, trikeDuelTick, trikeRivalNear, trikeDuels } from "./trike-duel.js?v=r1417-39be10ad532e"; // the wild Triceratops in the dino duels (Tim, 2026-11-27)
+import { ANKYLO_ATTACKS, ANKYLO_START, ANKYLO_RUN, installAnkyloKit, ankyloFrame, ankyloTick, ankyloCan, ankyloRivalNear, ankyloHeading, resetAnkyloRuntime, ankyloPoseDefaults } from "./ankylo.js?v=r1417-39be10ad532e"; // the Ancient Ankylosaurus (Tim, 2026-12-02)
+import { QUEEN_ATTACKS, QUEEN_START, QUEEN_RUN, installQueenKit, queenFrame, queenTick, queenCan, queenHeading, resetQueenRuntime, queenPoseDefaults } from "./machine-queen.js?v=r1417-39be10ad532e"; // the Machine Queen (Tim, 2026-12-04)
+import { COBRA_ATTACKS, COBRA_START, COBRA_RUN, COBRA_MOVES, installCobraKit, cobraFrame, cobraTick, cobraCan, cobraHeading, resetCobraRuntime, cobraPoseDefaults } from "./king-cobra.js?v=r1417-39be10ad532e"; // the King Cobra (Tim, 2026-12-05)
+import { CRAB_ATTACKS, CRAB_START, CRAB_RUN, CRAB_MOVES, installCrabKit, crabFrame, crabTick, crabCan, crabHeading, resetCrabRuntime, crabPoseDefaults, crabEndAttack, mushroomGuyTick } from "./land-crab.js?v=r1417-39be10ad532e"; // the Land Crab (Tim, 2026-12-10)
+import { isCroc, installCrocKit, crocFrame, crocTick, crocCan, crocHeading, resetCrocRuntime, crocPoseDefaults, crocEndAttack } from "./croc-burrow.js?v=r1417-39be10ad532e"; // the crocodiles' shared burrow (Tim, 2026-12-11)
+import { MIRE_ATTACKS, MIRE_START, MIRE_RUN, MIRE_MOVES } from "./mire-croc.js?v=r1417-39be10ad532e"; // the Loamwake
+import { IRON_ATTACKS, IRON_START, IRON_RUN, IRON_MOVES } from "./iron-croc.js?v=r1417-39be10ad532e"; // the Augerjaw
+import { BRUISER_ATTACKS, BRUISER_MOVES, TURRET_MOVES, isBruiser, isBruiserKin } from "./bruisers.js?v=r1417-39be10ad532e"; // the Foundry Bailiffs (Tim, 2026-12-12)
+import { BRUISER_START, BRUISER_RUN, installBruiserKit, bruiserFrame, bruTick, bruCan, bruHeading, resetBruiserRuntime, bruPoseDefaults, bruEndAttack } from "./bruiser-moves.js?v=r1417-39be10ad532e"; // their runtime
+import { trioVector } from "./bruiser-squad.js?v=r1417-39be10ad532e"; // their squad brain
+import { SKY_WHALE_ATTACKS, SKY_WHALE_MOVES, SKY_WHALE_KIND } from "./sky-whale.js?v=r1417-39be10ad532e"; // Thunderbelly, the bombardier whale (Tim, 2026-12-18)
+import { whaleFrame, installWhaleKit, resetWhaleRuntime, whalePoseDefaults } from "./sky-whale-moves.js?v=r1417-39be10ad532e"; // its runtime: its own frame, never the shared brain
+import { OCTO_ATTACKS, OCTO_MOVES, OCTO_NAME } from "./great-octopus.js?v=r1417-39be10ad532e"; // the Aeromantle, a great octopus (Tim, 2026-12-18)
+export { OCTO_KIND as AEROMANTLE_KIND } from "./great-octopus.js?v=r1417-39be10ad532e"; // its kind, for modules that name it by this word (bestiary-lore.ts)
+import { OCTO_START, OCTO_RUN, installOctopusKit, octoFrame, octoTick, octoCan, octoVector, resetOctoRuntime, octoPoseDefaults, octoEndAttack } from "./octopus-moves.js?v=r1417-39be10ad532e"; // its runtime
+import { LEMUR_ATTACKS, LEMUR_MOVES, LEMUR_POWER, isLemur } from "./lemurs.js?v=r1417-39be10ad532e"; // the lemurs (Tim, 2026-12-16)
+import { LEMUR_START, LEMUR_RUN, installLemurKit, lemurFrame, lemurTick, lemurCan, lemurVector, lemurHeading, lemurEndAttack, resetLemurRuntime, lemurPoseDefaults } from "./lemur-moves.js?v=r1417-39be10ad532e"; // their runtime
+import { SUN_ATTACKS, SUN_START, SUN_RUN, SUN_MOVES, installSunKit, sunFrame, sunTick, sunCan, sunHeading, resetSunRuntime, sunPoseDefaults } from "./sun-titan.js?v=r1417-39be10ad532e"; // the Sun Titan (Tim, 2026-12-06)
+import { MIMIC_ATTACKS, MIMIC_START, MIMIC_RUN, MIMIC_PICKED, installMimicKit, mimicFrame, mimicTick, mimicCan, mimicHeading, mimicEndAttack, resetMimicRuntime, mimicPoseDefaults } from "./mimic-eye.js?v=r1417-39be10ad532e"; // the Mimic Eye (Tim, 2026-12-06)
+import { calmedFoe } from "./ankylo-calm.js?v=r1417-39be10ad532e"; // its statue's calm and its Echo's confusion: a foe that will not fight the Wayfarer
+import { PACHY, PACHY_ATTACKS, PACHY_START, PACHY_RUN, installPachyKit, pachyFrame, pachyTick, pachyCan, pachyHeading, resetPachyRuntime, pachyPoseDefaults, pachyTuned, rivalNear as pachyRivalNear } from "./pachy.js?v=r1417-39be10ad532e"; // the Pachycephalosaurus (Tim, 2026-11-27)
+import { BLEED, tickCreatureBleed } from "./bleed.js?v=r1417-39be10ad532e"; // the Spinosaurus's bleed (its numbers and the Wayfarer's record) // the Wild Stegosaurus: its cut tail becomes the Stego Bait (the bait module owns what happens)
+import { DUELISTS, duelistStats, duelSeparation, findHop, hopArc, duelStepTooClose } from "./duelists.js?v=r1417-39be10ad532e"; // the Gaunt, hooded duelists (Tim, 2026-11-12)
+import { behaviourProfile, behaviourState, behaviourGate, behaviourReact, resetBehaviour, ringVector, pressVector, squadRequest, shapeBlow, startFeint, afterBlow } from "./enemy-behaviour.js?v=r1417-39be10ad532e"; // ordinary creature behaviour (Tim, 2026-11-14)
+import { tacticsMove, tacticsWindup } from "./squad-tactics.js?v=r1417-39be10ad532e"; // squad tactics (Tim, 2026-11-15)
+import { SLIP_PITS } from "./calcine-slip.js?v=r1417-39be10ad532e"; // the Levigator's Slip Drag numbers (the Calcine's Quest 2)
+import { PATTERN_STORE } from "./calcine-store.js?v=r1417-39be10ad532e"; // the Mould-Keeper's copies (the Calcine's Quest 3)
+import { sinterSees } from "./sinter-watch.js?v=r1417-39be10ad532e"; import { SINTER } from "./sinter.js?v=r1417-39be10ad532e"; const SINTER_LOOK = SINTER.alarm.check; // Sinter's watch (phase 3a)
+import { THE_SECONDS } from "./calcine-seconds.js?v=r1417-39be10ad532e"; // the Finisher's glaze (the Calcine's Quest 5)
+import { TOLLHOUSE } from "./calcine-tollhouse.js?v=r1417-39be10ad532e"; // the Tollwarden's portcullises (the Calcine's Quest 6)
+import { SINTER_HEART, heavierPan } from "./sinter-heart.js?v=r1417-39be10ad532e"; // the Assayer's scale-pans (Sinter, phase 3b)
+import { BREAKER_ATTACKS, BREAKER_START, BREAKER_RUN, installBreakerKit, breakerFrame, breakerCan, breakerPoseDefaults, resetBreakerRuntime } from "./crown-breaker.js?v=r1417-39be10ad532e"; // the Crown's Breakers (machine champions)
+import { HOOKWING_ATTACKS, HOOKWING_START, HOOKWING_RUN, installHookwingKit, hookwingFrame, hookwingCan, hookwingPoseDefaults, resetHookwingRuntime } from "./crown-hookwing.js?v=r1417-39be10ad532e"; // the Crown's Hookwings (flying grabbers)
+import { crownSpawnerKind, crownSpawnerFrame, resetSpawnerRuntime } from "./crown-spawner.js?v=r1417-39be10ad532e"; // the Crown's wall gates and distributors
+import { GENERAL_ATTACKS, GENERAL_KINDS, installGeneralKit, generalFrame, resetGeneralRuntime } from "./mitre-generals.js?v=r1417-39be10ad532e"; // the White Mitre's generals (Machine Homeworld phase 4a)
 
 export const MONSTER_PACK_VERSION = 1;
 // A separate content pin: generic pack selectors still exclude this species.
@@ -856,7 +856,7 @@ export const MONSTER_PACK = {
     lore: "Fitted blocks the size of a cart, stacked into a body that walks very slowly. In its chest, a round lamp. Whatever the lamp looks at long enough is not there afterwards." },
   // Life up in a great tree's canopy (canopy-life.ts; Tim, 2026-12-23: "trees, tree people, or some creatures up there"). Original
   // designs. `canopyKin`: they live only on a great tree's canopy decks (from tree version 28), stand and path on its cells and never
-  // step off (game.ts moves them along canopy-life.js?v=r1414-dc7515617379's graph: a prowler leaps limb to limb, a glider swoops tier to tier); they are
+  // step off (game.ts moves them along canopy-life.js?v=r1417-39be10ad532e's graph: a prowler leaps limb to limb, a glider swoops tier to tier); they are
   // out of her world when she is far below or above them (VERTICAL_SEPARATION), as she is out of theirs. Drawn once into cached
   // pictures (monster-render.ts cachedCanopy).
   boughProwler: { id: "boughProwler", prototypeOnly: true, canopyKin: true, noEcho: true, name: "Bough Prowler", epithet: "It Runs the High Limbs",

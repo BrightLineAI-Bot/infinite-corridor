@@ -25,47 +25,47 @@
 // What each one does is read from the game's own tables (doesText), so the how-to never drifts from the game.
 //
 // The compendium (compendium()) and the Pace line (pace()) read the save as it is; nothing new is saved.
-import { SPELLS, APERTURE_SKILLS, APERTURE_BANDS, apertureBand, skillRank, spellOpen, spellOpenClassic, explorationGateOpen, weaponKey, toolKey, WEAPON_SCALING, TOOL_SCALING, SCALING_LABELS, FOURFOLD_DAGGERS, QUANDRIX_STAFF } from "./items.js?v=r1414-dc7515617379";
-import { ensureProgression, progressionMode, progressionKept, modeInfo, PROGRESSION_MODES, PROGRESSION_RECORD, START_FRAME, saveFrame, EXPLORATION, exploring } from "./journey-start.js?v=r1414-dc7515617379";
-import { freshViewportState } from "./foundry.js?v=r1414-dc7515617379";
-import { ensureSlots, PRESETS } from "./spell-slots.js?v=r1414-dc7515617379";
-import { BRANCHES, ALT_PASSIVES, hasNode, altUnlocked } from "./constellation.js?v=r1414-dc7515617379";
-import { FIELD_PASSIVES, TOOL_FORMS } from "./lattice-fields.js?v=r1414-dc7515617379";
-import { NIMBUS } from "./nimbus.js?v=r1414-dc7515617379"; // the Nimbus (2026-12-19): a Lattice passive found in the world
-import { latticeOpen, TRANSIT_LATTICE } from "./transit-lattice.js?v=r1414-dc7515617379";
-import { AWAKENED_ARTS } from "./weapon-arts.js?v=r1414-dc7515617379";
-import { DRIVERS_WHIP_FIND } from "./drivers-whip.js?v=r1414-dc7515617379"; // the Driver's Whip's find (2026-11-29)
-import { GREATBOW } from "./greatbow.js?v=r1414-dc7515617379"; // the Greatbow (2026-12-09)
-import { GREATBOW_FIND } from "./greatbow-find.js?v=r1414-dc7515617379";
-import { ARCHITECTS_COMPASS } from "./architects-compass.js?v=r1414-dc7515617379"; // the Architect's Compass (2026-12-12)
-import { COMPASS_FIND } from "./architects-compass-find.js?v=r1414-dc7515617379";
-import { TREPHINING_BLADE } from "./trephining-blade.js?v=r1414-dc7515617379";
-import { RAMPART_STAFF, RAMPART_CURVE } from "./rampart-staff.js?v=r1414-dc7515617379"; import { RAMPART_FIND } from "./rampart-staff-find.js?v=r1414-dc7515617379"; import { SKULL_CLAMP } from "./skull-clamp.js?v=r1414-dc7515617379"; import { CLAMP_FIND } from "./skull-clamp-find.js?v=r1414-dc7515617379"; /* the Skull Clamp (2026-12-19) */ // the Rampart Staff (2026-12-18) // the Trephining Blade and the Injector (2026-12-17)
-import { BLADE_FIND } from "./trephining-blade-find.js?v=r1414-dc7515617379"; import { INJECTOR_FIND } from "./injector-find.js?v=r1414-dc7515617379";
-import { BENDERS_GOURD, GOURD_FIND } from "./benders-gourd.js?v=r1414-dc7515617379"; // the Bender's Gourd (2026-12-08)
-import { PLAGUE_MINES, PLAGUE_MINES_FIND, PLAGUE_SPIKES } from "./plague-mines.js?v=r1414-dc7515617379"; // Plague Mines' find (2026-11-29)
-import { SKY_HAMMER } from "./sky-hammer.js?v=r1414-dc7515617379"; // the Sky Crash (2026-11-30)
-import { STORM_WINDER } from "./storm-winder.js?v=r1414-dc7515617379"; // the Storm Winder (2026-11-30)
-import { BROIL, EDGE } from "./sentinel-rig.js?v=r1414-dc7515617379"; // the Sentinel Rig's find, art and awakening (2026-11-30)
-import { ZIPCASTER, ROCKET_RAIN } from "./zipcaster.js?v=r1414-dc7515617379"; // the Zipcaster's find (2026-11-30)
-import { CLOUDFRONT } from "./cloudfront.js?v=r1414-dc7515617379"; // the Cloudfront's find and awakening (2026-12-04)
-import { ATLAS } from "./atlas-stone.js?v=r1414-dc7515617379"; // the Atlas Stone (2026-12-03)
-import { ASCETIC } from "./ascetic-headdress.js?v=r1414-dc7515617379"; // the Ascetic's Headdress (2026-11-30)
-import { HAMMER_CLAP } from "./brawler-spells.js?v=r1414-dc7515617379";
-import { ECHOES, MINION_ECHOES } from "./echoes.js?v=r1414-dc7515617379";
-import { MONSTER_PACK } from "./monster-pack.js?v=r1414-dc7515617379";
-import { GLYPHS, RESONANCES, TRIADS } from "./glyphs.js?v=r1414-dc7515617379";
-import { PAIRINGS } from "./spell-slots.js?v=r1414-dc7515617379";
-import { TESSERACTS, tesseractClass } from "./tesseracts.js?v=r1414-dc7515617379";
-import { MARGINALIA } from "./marginalia.js?v=r1414-dc7515617379";
-import { POTIONS, potionKnown } from "./potions.js?v=r1414-dc7515617379";
-import { INGREDIENTS } from "./meals.js?v=r1414-dc7515617379";
-import { MOUNT_BEASTS } from "./beast-mounts.js?v=r1414-dc7515617379";
-import { ARCANA_UNLOCKS, arcanaHas } from "./lore.js?v=r1414-dc7515617379";
-import { SEEDS } from "./skylands.js?v=r1414-dc7515617379";
-import { tierCap } from "./stages.js?v=r1414-dc7515617379"; // the Listener named where its rewards are (Paths, part 1)
-import { WORLD_ROUTE_OF, MILESTONES, MILESTONE_FOR, RELIQUARY, worldWithheld, earnedWorld, formFound, featCount, milestoneLine, milestonesUnderWay } from "./world-routes.js?v=r1414-dc7515617379"; // Phase 6
-import { STORY_ROUTE_OF, STORY_SEEN, STORY_SINCE, QUESTS, QUEST_FOR, QUEST_IDS, questOpen, questStep, threadReward, carrierOf, storyWithheld, VISCERA_SHOP, boughtRumour } from "./quests.js?v=r1414-dc7515617379"; // Phase 7; Phase 8
+import { SPELLS, APERTURE_SKILLS, APERTURE_BANDS, apertureBand, skillRank, spellOpen, spellOpenClassic, explorationGateOpen, weaponKey, toolKey, WEAPON_SCALING, TOOL_SCALING, SCALING_LABELS, FOURFOLD_DAGGERS, QUANDRIX_STAFF } from "./items.js?v=r1417-39be10ad532e";
+import { ensureProgression, progressionMode, progressionKept, modeInfo, PROGRESSION_MODES, PROGRESSION_RECORD, START_FRAME, saveFrame, EXPLORATION, exploring } from "./journey-start.js?v=r1417-39be10ad532e";
+import { freshViewportState } from "./foundry.js?v=r1417-39be10ad532e";
+import { ensureSlots, PRESETS } from "./spell-slots.js?v=r1417-39be10ad532e";
+import { BRANCHES, ALT_PASSIVES, hasNode, altUnlocked } from "./constellation.js?v=r1417-39be10ad532e";
+import { FIELD_PASSIVES, TOOL_FORMS } from "./lattice-fields.js?v=r1417-39be10ad532e";
+import { NIMBUS } from "./nimbus.js?v=r1417-39be10ad532e"; // the Nimbus (2026-12-19): a Lattice passive found in the world
+import { latticeOpen, TRANSIT_LATTICE } from "./transit-lattice.js?v=r1417-39be10ad532e";
+import { AWAKENED_ARTS } from "./weapon-arts.js?v=r1417-39be10ad532e";
+import { DRIVERS_WHIP_FIND } from "./drivers-whip.js?v=r1417-39be10ad532e"; // the Driver's Whip's find (2026-11-29)
+import { GREATBOW } from "./greatbow.js?v=r1417-39be10ad532e"; // the Greatbow (2026-12-09)
+import { GREATBOW_FIND } from "./greatbow-find.js?v=r1417-39be10ad532e";
+import { ARCHITECTS_COMPASS } from "./architects-compass.js?v=r1417-39be10ad532e"; // the Architect's Compass (2026-12-12)
+import { COMPASS_FIND } from "./architects-compass-find.js?v=r1417-39be10ad532e";
+import { TREPHINING_BLADE } from "./trephining-blade.js?v=r1417-39be10ad532e";
+import { RAMPART_STAFF, RAMPART_CURVE } from "./rampart-staff.js?v=r1417-39be10ad532e"; import { RAMPART_FIND } from "./rampart-staff-find.js?v=r1417-39be10ad532e"; import { SKULL_CLAMP } from "./skull-clamp.js?v=r1417-39be10ad532e"; import { CLAMP_FIND } from "./skull-clamp-find.js?v=r1417-39be10ad532e"; /* the Skull Clamp (2026-12-19) */ // the Rampart Staff (2026-12-18) // the Trephining Blade and the Injector (2026-12-17)
+import { BLADE_FIND } from "./trephining-blade-find.js?v=r1417-39be10ad532e"; import { INJECTOR_FIND } from "./injector-find.js?v=r1417-39be10ad532e";
+import { BENDERS_GOURD, GOURD_FIND } from "./benders-gourd.js?v=r1417-39be10ad532e"; // the Bender's Gourd (2026-12-08)
+import { PLAGUE_MINES, PLAGUE_MINES_FIND, PLAGUE_SPIKES } from "./plague-mines.js?v=r1417-39be10ad532e"; // Plague Mines' find (2026-11-29)
+import { SKY_HAMMER } from "./sky-hammer.js?v=r1417-39be10ad532e"; // the Sky Crash (2026-11-30)
+import { STORM_WINDER } from "./storm-winder.js?v=r1417-39be10ad532e"; // the Storm Winder (2026-11-30)
+import { BROIL, EDGE } from "./sentinel-rig.js?v=r1417-39be10ad532e"; // the Sentinel Rig's find, art and awakening (2026-11-30)
+import { ZIPCASTER, ROCKET_RAIN } from "./zipcaster.js?v=r1417-39be10ad532e"; // the Zipcaster's find (2026-11-30)
+import { CLOUDFRONT } from "./cloudfront.js?v=r1417-39be10ad532e"; // the Cloudfront's find and awakening (2026-12-04)
+import { ATLAS } from "./atlas-stone.js?v=r1417-39be10ad532e"; // the Atlas Stone (2026-12-03)
+import { ASCETIC } from "./ascetic-headdress.js?v=r1417-39be10ad532e"; // the Ascetic's Headdress (2026-11-30)
+import { HAMMER_CLAP } from "./brawler-spells.js?v=r1417-39be10ad532e";
+import { ECHOES, MINION_ECHOES } from "./echoes.js?v=r1417-39be10ad532e";
+import { MONSTER_PACK } from "./monster-pack.js?v=r1417-39be10ad532e";
+import { GLYPHS, RESONANCES, TRIADS } from "./glyphs.js?v=r1417-39be10ad532e";
+import { PAIRINGS } from "./spell-slots.js?v=r1417-39be10ad532e";
+import { TESSERACTS, tesseractClass } from "./tesseracts.js?v=r1417-39be10ad532e";
+import { MARGINALIA } from "./marginalia.js?v=r1417-39be10ad532e";
+import { POTIONS, potionKnown, potionHealText } from "./potions.js?v=r1417-39be10ad532e";
+import { INGREDIENTS } from "./meals.js?v=r1417-39be10ad532e";
+import { MOUNT_BEASTS } from "./beast-mounts.js?v=r1417-39be10ad532e";
+import { ARCANA_UNLOCKS, arcanaHas } from "./lore.js?v=r1417-39be10ad532e";
+import { SEEDS } from "./skylands.js?v=r1417-39be10ad532e";
+import { tierCap } from "./stages.js?v=r1417-39be10ad532e"; // the Listener named where its rewards are (Paths, part 1)
+import { WORLD_ROUTE_OF, MILESTONES, MILESTONE_FOR, RELIQUARY, worldWithheld, earnedWorld, formFound, featCount, milestoneLine, milestonesUnderWay } from "./world-routes.js?v=r1417-39be10ad532e"; // Phase 6
+import { STORY_ROUTE_OF, STORY_SEEN, STORY_SINCE, QUESTS, QUEST_FOR, QUEST_IDS, questOpen, questStep, threadReward, carrierOf, storyWithheld, VISCERA_SHOP, boughtRumour } from "./quests.js?v=r1417-39be10ad532e"; // Phase 7; Phase 8
 
 export const PROGRESSION_TABLE_VERSION = EXPLORATION.table; // 2 from Phase 3: Exploration's gates (journey-start.ts EXPLORATION)
 export const ROUTES = Object.freeze({
@@ -138,6 +138,7 @@ spell("stillpoint", "Stillpoint", ["warden"], T13, W("a", "R4", "D", "Infinite I
 spell("shadow-clone", "Shadow Clone", ["blade", "beastcaller"], T13, W("d", "R4", "X", "The Second Wayfarer: someone dressed as you leaves you, at the last, what they were"), "Shadow Clone: a shadow beside you copies your swings. Cast again to step into it.", `${SLOT} to cast it beside you; hold the slot to send it farther, and cast again to step into it.`, "Opened at Infinite III.");
 spell("gravity-well", "Gravity Well", ["caster"], T13, W("d", "R2", "H", "The Well-Digger's Rope: the stone that never stops sinking, in your hand"), "Gravity Well: a vortex that drags foes to its eye.", CAST, "Opened at Infinite III.");
 spell("essence-walk", "Essence Walk", ["caster"], T13, W("b", "R2", "D", "Tier 13. Eat any meal at Hollis Dray's; while it lasts, clear a Starfield crossing"), "Essence Walk: for 8 s a recovering spell casts anyway, for stamina, and 25% harder.", BUFF, "Opened at Infinite III.");
+spell("heavenly-pact", "Heavenly Pact", ["brawler", "blade"], T13, W("a", "R2", "D", "Infinite III (tier 13), as Essence Walk opens"), "Heavenly Pact: for 8 s each swing costs stamina and strikes harder; heavy weapons pay more, hit far harder.", BUFF, "Opened at Infinite III.", { does: "A pact worn for 8 s: each weapon swing pays 5%, 8% or 13% of your maximum stamina (light, medium, heavy weapons) and strikes for 1.3 to 1.5 more ordinary hits per point paid; with too little stamina you cannot swing." });
 spell("cripple-vortex", "Cripple Vortex", ["warden", "blade"], T13, W("a", "R4", "D", "Infinite III (tier 13), with the Cripple kit"), "Cripple Vortex: an aura of rot round you; crippled foes inside hit softer and feed you.", BUFF, "Opened at Infinite III.", { does: "An aura that follows you for 12 s: foes inside deal up to 5% less damage by their Cripple stacks, catch a stack every 2 s, and their Cripple damage heals you a little." });
 spell("kneecapper", "Kneecapper", ["blade", "gunner"], T13, W("a", "R4", "D", "Infinite III (tier 13), with the Cripple kit"), "Kneecapper: a lobbed ball that bursts and lays six Cripple stacks at once.", CAST, "Opened at Infinite III.", { does: "A ball of crippling energy lobbed in a short arc; it bursts where it lands and lays an intense Cripple on everything near." });
 
@@ -390,8 +391,9 @@ for (const id of ["glassEdge", "ironSpine", "fleetHand", "quickHand", "wideFocus
   add("marginalia", `marginalia:${id}`, MARGINALIA[id]?.name, [], ["F", "From Infinite IV: fell a Margin Warden in a crossing and pick 1 of 3", { tier: 14 }], W("F", null, "X", "Unchanged: Margin Wardens, as today"), MARGIN_HINTS[id] || `${MARGINALIA[id]?.name}: ${MARGINALIA[id]?.text}`, MARGIN, "Picked from a fallen Margin Warden's pages.", ["marginalia", id]);
 const supply = (id, name, v0, hint, controls, obtained, own, does) => add("supplies", id, name, [], v0, W(v0[0], null, "D", "Unchanged"), hint, controls, obtained, own, does ? { does } : {});
 supply("potion:restorativeDraught", POTIONS.restorativeDraught.name, ["S", "Carried from the start; loot and chests"], "Restorative Draught: tap Potion to drink.", "Potion [H] drinks it.", "Carried from the start, and found.", ["potion", "restorativeDraught"]);
-supply("potion:highPotion", POTIONS.highPotion.name, ["W", "Brewed from draughts (Pack → Supplies), and loot"], "High Potion: brewed from draughts; heals twice as much.", "Pack → Supplies: choose it for the Potion button [H].", "Brewed, or found.", ["potion", "highPotion"]);
-supply("potion:maxPotion", POTIONS.maxPotion.name, ["W", "Brewed from draughts (Pack → Supplies), and loot"], "Max Potion: heals you fully.", "Pack → Supplies: choose it for the Potion button [H].", "Brewed, or found.", ["potion", "maxPotion"]);
+supply("potion:highPotion", POTIONS.highPotion.name, ["W", "Brewed from draughts (Pack → Supplies), and loot"], "High Potion: brewed from draughts; heals 120.", "Pack → Supplies: choose it for the Potion button [H].", "Brewed, or found.", ["potion", "highPotion"]);
+supply("potion:maxPotion", POTIONS.maxPotion.name, ["W", "Brewed from draughts (Pack → Supplies), and loot"], "Max Potion: heals half your health.", "Pack → Supplies: choose it for the Potion button [H].", "Brewed, or found.", ["potion", "maxPotion"]);
+supply("potion:elixir", POTIONS.elixir.name, ["W", `Brewed from draughts and lumen dust (Pack → Supplies), from ${POTIONS.elixir.ring} sections out`], "Elixir: heals you fully.", "Pack → Supplies: choose it for the Potion button [H].", "Brewed.", ["potion", "elixir"]); // the ladder's top (potions.ts POTIONS)
 for (const id of ["emberPepper", "ironroot", "honeycomb", "windleaf", "quickgrain", "lumenCap", "bloodmoss"]) supply(`meal:${id}`, INGREDIENTS[id]?.name, ["W", "Bought from the Refuge cook or a Listener-town cook"], `${INGREDIENTS[id]?.name}: ${INGREDIENTS[id]?.text}, while the meal lasts.`, "Speak to a cook [E] and choose two ingredients; the same twice is a hearty helping.", "Bought from a cook.", ["meal", id]);
 supply("supply:stegoBait", "Stego Bait", ["F", "Cut a Wild Stegosaurus's tail and pick it up"], "Stego Bait: set it down and beasts come to it.", "Set it in the preset's item slot (Menu → Arcanum) and tap that slot to place it.", "Cut from a Wild Stegosaurus.", ["consumable", "stegoBait"], "A severed tail set down as bait.");
 supply("supply:empowered-rounds", "Empowered rounds", ["F", "Crossing chests and great-tree crowns"], "Empowered rounds: your next tool shots hit half again as hard.", "Carried in the pack; tool shots [Q] spend them.", "Found in chests and crowns.", ["rounds"], "Tool shots spend them for extra damage.");
@@ -443,7 +445,7 @@ export function doesText(row) {
     case "echoes": return ECHOES[key]?.text || "";
     case "glyphs": return kind === "glyph" ? glyphText(GLYPHS[key]) : kind === "pairing" ? PAIRINGS[key]?.text || "" : kind === "tesseract" ? row.does : RESONANCES[key]?.text || TRIADS[key]?.text || "";
     case "marginalia": return MARGINALIA[key]?.text || "";
-    case "supplies": return kind === "potion" ? `Heals ${POTIONS[arg]?.heal === Infinity ? "all your health" : `${POTIONS[arg]?.heal} health`}.` : kind === "meal" ? `In a meal: ${INGREDIENTS[arg]?.text}.` : row.does || "";
+    case "supplies": return kind === "potion" ? `${potionHealText(arg)}.` : kind === "meal" ? `In a meal: ${INGREDIENTS[arg]?.text}.` : row.does || "";
     default: return row.does || "";
   }
 }

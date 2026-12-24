@@ -80,7 +80,7 @@ export const KI_BLAST_ITEM = Object.freeze({
   }),
 });
 
-import { ladderPerfect, ladderWindow, perfectMul, perfectMessage, chargeRingSpec, drawChargeRing, CHARGE_RING } from "./charge-ring.js?v=r1414-dc7515617379"; // the shared charge ring and perfect window (a leaf)
+import { ladderPerfect, ladderWindow, perfectMul, perfectMessage, chargeRingSpec, drawChargeRing, CHARGE_RING } from "./charge-ring.js?v=r1417-39be10ad532e"; // the shared charge ring and perfect window (a leaf)
 
 const plain = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const whole = (v) => Math.max(0, Math.min(KI_BLAST_ITEM.cap, Math.floor(Number(v) || 0)));

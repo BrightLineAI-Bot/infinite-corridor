@@ -18,11 +18,13 @@
 //
 // Every number is in OUTDOOR. Nothing here runs per frame except outdoorSignature (a pass over the section's tiles and
 // objects, about a thousand reads) and the palette lookup (cached per map).
-import { homeworldSolidVerts, homeworldSolids } from "./machine-homeworld-render.js?v=r1414-dc7515617379"; // version 35: the Machine Homeworld
-import { ATLAS_TILE_COLORS } from "./atlas-colors.js?v=r1414-dc7515617379";
-import { LIFT_PER_LEVEL, tileLiftScale } from "./landscape.js?v=r1414-dc7515617379";
-import { hashSeed } from "./random.js?v=r1414-dc7515617379";
-import { TREES } from "./trees.js?v=r1414-dc7515617379"; // a great tree's bark and leaves (its `look`), for its crown in Close View (GREAT_TREE_DRESS)
+import { homeworldSolidVerts, homeworldSolids } from "./machine-homeworld-render.js?v=r1417-39be10ad532e"; // version 35: the Machine Homeworld
+import { ATLAS_TILE_COLORS } from "./atlas-colors.js?v=r1417-39be10ad532e";
+import { LIFT_PER_LEVEL, tileLiftScale } from "./landscape.js?v=r1417-39be10ad532e";
+import { hashSeed } from "./random.js?v=r1417-39be10ad532e";
+import { TREES } from "./trees.js?v=r1417-39be10ad532e";
+import { LANDFORM_DECKS } from "./landform-decks.js?v=r1417-39be10ad532e"; // landscape 46: the land decks (landDeckSolids)
+const LANDFORM_DECKS_VIEW = { get slab() { return LANDFORM_DECKS.view.slab; }, get rail() { return LANDFORM_DECKS.view.rail; }, get post() { return LANDFORM_DECKS.view.post; }, get maxVerts() { return LANDFORM_DECKS.view.maxVerts; } }; // read at call time // a great tree's bark and leaves (its `look`), for its crown in Close View (GREAT_TREE_DRESS)
 
 const f = Object.freeze;
 export const OUTDOOR = f({
@@ -486,7 +488,8 @@ export function outdoorMesh(map, sky, relief = null) { // R: the section's relie
   const keeps = towers.filter((o) => o.watchKeep && o.fire); // the watch-keep's fire on its crown (OUTDOOR.keepFire)
   for (const o of map?.objects || []) if (o?.kind === "greatBuilding" && o.lidFire?.bounds && keeps.length < 3) keeps.push({ bounds: o.lidFire.bounds, lidKeep: true }); // step 5 (watcher-eye.ts): and the Lidwardens' keep's, over its footprint
   const DR = greatTreeDressBound(map); // a great tree's crown, bark and roots (GREAT_TREE_DRESS)
-  const V = new Float32Array((outcrops * 72 + trees.length * 240 + (TW ? Mn.max * 30 : 0) + towers.length * 30 + keeps.length * 160 + HW + DR) * OUTDOOR_FLOATS); let n = 0;
+  const LD = landDeckVertsBound(map); // LANDFORM_DECKS: the land decks' slabs, planks and rails
+  const V = new Float32Array((outcrops * 72 + trees.length * 240 + (TW ? Mn.max * 30 : 0) + towers.length * 30 + keeps.length * 160 + HW + DR + LD) * OUTDOOR_FLOATS); let n = 0;
   const frost = sky?.frost || 0;
   // Rough outcrops (rock, rubble) are faceted mounds: each tile a ring of eight points round its peak, the points shared with
   // a rough neighbour at the heights both compute alike (so a run of rubble is one lumpy ridge, with no seams), the open
@@ -584,6 +587,7 @@ export function outdoorMesh(map, sky, relief = null) { // R: the section's relie
       const hh = K.height * (.45 + .55 * (1 - r / K.rim)) * (.8 + .4 * outdoorHash(b.x, b.y, 61 + i)), wd = .07 + .05 * outdoorHash(b.x, b.y, 71 + i), col = i % 3 === 0 ? K.core : K.flame;
       n = pushTri(V, n, [tx - wd, ty, z1], [tx + wd, ty, z1], [tx, ty, z1 + hh], col, 9); n = pushTri(V, n, [tx, ty - wd, z1], [tx, ty + wd, z1], [tx, ty, z1 + hh], col, 9); } }
   if (HW) n = homeworldSolids(V, n, map, relief, OUTDOOR.terrain.level);
+  if (LD) n = landDeckSolids(V, n, map, LD);
   const d0 = n; if (DR) n = greatTreeDress(V, n, map, relief, DR);
   return { data: V.subarray(0, n * OUTDOOR_FLOATS), verts: n, outcrops, trees: trees.length, merlons, dressing: n - d0 };
 }
@@ -1471,9 +1475,41 @@ export function outdoorRoofTopAt(r, X, Y) {
   const half = (alongX ? r.y1 - r.y0 : r.x1 - r.x0) / 2, mid = alongX ? (r.y0 + r.y1) / 2 : (r.x0 + r.x1) / 2;
   return (Number(r.base) || 0) + D.wall + (r.flat ? D.flat : Math.min(D.ridge, Math.max(0, half - Math.abs((alongX ? y : x) - mid)) * D.pitch));
 }
+// LANDFORM_DECKS (landform-decks.ts, landscape 46): a land deck's walked top, flat at its level at the ground's scale (a level is
+// OUTDOOR.terrain.level, as the tiles round it are drawn). Pure.
+export function landDeckSurfaceZ(deck, X, Y) { return (Number(deck?.level) || 0) * OUTDOOR.terrain.level; }
+// The land decks' solids, built once a section with the props: a ledge a slab of rock (its underside tucked toward the face it stands
+// against), an arch a slab that thickens toward its two shoulders (its underside the arch's curve over the pass), a span or catwalk a
+// deck of planks with, on a railed one, posts and a rope each side, and under a span a few hanging lianas. At most
+// LANDFORM_DECKS.view.maxVerts by tier (cells past it are left out, never half a cell). Pure.
+const LAND_DECK_COLOR = Object.freeze({ ledge: [.55, .53, .48], arch: [.6, .55, .48], span: [.45, .33, .2], catwalk: [.56, .44, .3], rope: [.78, .66, .42], liana: [.24, .4, .18], post: [.3, .22, .13] });
+const landDeckCellVerts = (d) => (d.kind === "span" || d.kind === "catwalk" ? 36 + (d.rail ? 84 : 0) + (d.kind === "span" ? 12 : 0) : 36);
+export function landDeckVertsBound(map) { const D = Array.isArray(map?.canopyDecks) ? map.canopyDecks : null; if (!D) return 0; let n = 0; for (const d of D) if (typeof d?.kind === "string" && d.kind !== "canopy" && Array.isArray(d.cells)) n += d.cells.length * landDeckCellVerts(d);
+  return Math.min(n, LANDFORM_DECKS_VIEW.maxVerts[DRESS.quality] || LANDFORM_DECKS_VIEW.maxVerts.balanced); }
+function landDeckSolids(V, n, map, cap) {
+  const U = OUTDOOR.terrain.level, Vw = LANDFORM_DECKS_VIEW, w = Math.max(1, Number(map.width) || 32), tiles = map.tiles || [], end = n + cap, at = new Map();
+  for (const d of map.canopyDecks) if (typeof d?.kind === "string" && d.kind !== "canopy") for (const i of d.cells || []) { if (!at.has(i)) at.set(i, []); at.get(i).push(Number(d.level)); }
+  const box = (x0, y0, x1, y1, z0, z1, col, mat, b0 = 0) => { centre((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); const P = (x, y, z) => [x, y, z];
+    n = pushQuad(V, n, P(x0, y0, z1), P(x1, y0, z1), P(x1, y1, z1), P(x0, y1, z1), col, mat); // top
+    n = pushQuad(V, n, P(x0 + b0, y0 + b0, z0), P(x1 - b0, y0 + b0, z0), P(x1 - b0, y1 - b0, z0), P(x0 + b0, y1 - b0, z0), col.map((v) => v * .7), mat); // under
+    n = pushQuad(V, n, P(x0, y0, z1), P(x1, y0, z1), P(x1 - b0, y0 + b0, z0), P(x0 + b0, y0 + b0, z0), col.map((v) => v * .85), mat);
+    n = pushQuad(V, n, P(x0, y1, z1), P(x1, y1, z1), P(x1 - b0, y1 - b0, z0), P(x0 + b0, y1 - b0, z0), col.map((v) => v * .85), mat);
+    n = pushQuad(V, n, P(x0, y0, z1), P(x0, y1, z1), P(x0 + b0, y1 - b0, z0), P(x0 + b0, y0 + b0, z0), col.map((v) => v * .8), mat);
+    n = pushQuad(V, n, P(x1, y0, z1), P(x1, y1, z1), P(x1 - b0, y1 - b0, z0), P(x1 - b0, y0 + b0, z0), col.map((v) => v * .8), mat); };
+  for (const d of map.canopyDecks) { if (typeof d?.kind !== "string" || d.kind === "canopy" || !Array.isArray(d.cells)) continue; const L = Number(d.level), top = L * U, per = landDeckCellVerts(d), nC = d.cells.length;
+    d.cells.forEach((i, k) => { if (n + per > end) return; const x = i % w, y = Math.floor(i / w), g = (Number(tiles[i]?.elev) || 0) * U, j = outdoorHash(x, y, 77) * .08, base = LAND_DECK_COLOR[d.kind] || LAND_DECK_COLOR.ledge, col = base.map((v) => Math.min(1, v * (.92 + j)));
+      if (d.kind === "ledge") { box(x, y, x + 1, y + 1, top - Vw.slab.ledge, top, col, 0, .18); return; }
+      if (d.kind === "arch") { const c = nC > 1 ? Math.abs(k - (nC - 1) / 2) / ((nC - 1) / 2 + .5) : 0, under = Math.max(Vw.slab.arch, (top - g) * .92 * c * c); box(x, y, x + 1, y + 1, top - under, top, col, 0, 0); return; }
+      const ax = d.axis !== "y", t0 = top - Vw.slab[d.kind]; box(ax ? x : x + .1, ax ? y + .1 : y, ax ? x + 1 : x + .9, ax ? y + .9 : y + 1, t0, top, col, 7, 0); // the planks
+      if (d.kind === "span") { const Lc = LAND_DECK_COLOR.liana; for (const f of [.3, .7]) { const lx = ax ? x + f : x + .5, ly = ax ? y + .5 : y + f, len = .5 + outdoorHash(x, y, 81 + f * 10) * .7; centre(lx, ly, t0 - len / 2); n = pushQuad(V, n, [lx - .03, ly, t0], [lx + .03, ly, t0], [lx + .02, ly, t0 - len], [lx - .02, ly, t0 - len], Lc, 4); } }
+      if (d.rail) { const Pc = LAND_DECK_COLOR.post, Rc = LAND_DECK_COLOR.rope, H = Vw.rail, q = Vw.post; for (const side of [.12, .88]) { const sx = ax ? x + .5 : x + side, sy = ax ? y + side : y + .5;
+        box(sx - q, sy - q, sx + q, sy + q, top, top + H, Pc, 5, 0); const a = ax ? [x, y + side, top + H * .85] : [x + side, y, top + H * .85], b = ax ? [x + 1, y + side, top + H * .85] : [x + side, y + 1, top + H * .85];
+        centre((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, top); n = pushQuad(V, n, a, b, [b[0], b[1], b[2] - .04], [a[0], a[1], a[2] - .04], Rc, 7); } } }); }
+  return n;
+}
 export function outdoorRoofZ(deck, X, Y, R = null) {
   // a great tree's canopy layer (trees.ts TREES_V23): its level at the tree's drawn scale
-  if (!deck) return 0; if (deck.canopy) { const L = R?.limbSurfs?.[Number(deck.tier) || 0] ?? (deck.tier ? null : R?.limbSurf), tx = Math.floor(X), ty = Math.floor(Y), i = ty * (R?.w || 32) + tx, c = L?.corners; // a limb of the network: its walked ramp (canopyLimbSurface)
+  if (!deck) return 0; if (deck.land) return landDeckSurfaceZ(deck, X, Y); /* LANDFORM_DECKS: a land deck at the ground's scale */ if (deck.canopy) { const L = R?.limbSurfs?.[Number(deck.tier) || 0] ?? (deck.tier ? null : R?.limbSurf), tx = Math.floor(X), ty = Math.floor(Y), i = ty * (R?.w || 32) + tx, c = L?.corners; // a limb of the network: its walked ramp (canopyLimbSurface)
     if (c && tx >= 0 && ty >= 0 && tx < R.w && ty < R.h && c[i * 4] === c[i * 4]) { const fx = Math.min(1, Math.max(0, X - tx)), fy = Math.min(1, Math.max(0, Y - ty)), k = i * 4; return ((c[k] * (1 - fx) + c[k + 1] * fx) * (1 - fy) + (c[k + 3] * (1 - fx) + c[k + 2] * fx) * fy) * OUTDOOR.terrain.canopyLevel; }
     return deck.level * OUTDOOR.terrain.canopyLevel; } const D = HEIGHTS, Hw = D.wall, flat = deck.roofProfile === "flat" || deck.roofProfile === "stepped"; // the tall (scaled) heights, as drawn
   const alongX = deck.x1 - deck.x0 >= deck.y1 - deck.y0, half = (alongX ? deck.y1 - deck.y0 : deck.x1 - deck.x0) / 2, mid = alongX ? (deck.y0 + deck.y1) / 2 : (deck.x0 + deck.x1) / 2;

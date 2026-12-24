@@ -7,29 +7,29 @@
 // least FIELD.minLife s: Ember Ring, Grave Sun, Gravity Well, Stillpoint, the perfect Orbit Volley's vortex) and you are in
 // it while your centre is inside its radius. "A spell running" is any of your spells still in play: a field or a burst,
 // Aegis, Shadow Boxing, your Shadow Clone, or Orbit Volley's gathering orbs. Pure data and rules; game.ts applies them.
-import { latticePassives } from "./transit-lattice.js?v=r1414-dc7515617379";
-import { SPELLS } from "./items.js?v=r1414-dc7515617379"; // Aura Shards' text names the auras; read lazily (a getter)
-import { CRIPPLE_VORTEX } from "./cripple-spells.js?v=r1414-dc7515617379"; // the Cripple Vortex aura's radius (Aura Shards)
-import { SUNBURST, CONTINUOUS_ASSAULT, ORRERY, ORRERY_STARS } from "./tool-forms.js?v=r1414-dc7515617379"; // ORRERY_STARS: Wandering Stars, the Orrery's passive (2026-12-22); read lazily (a getter)
-import { QUANDRIX } from "./quandrix-staff.js?v=r1414-dc7515617379";
-import { WEAPON_ARTS } from "./weapon-arts.js?v=r1414-dc7515617379";
-import { CYCLONE_HOLD } from "./brawler-spells.js?v=r1414-dc7515617379"; // the held Cyclone Heel (2026-11-29); read lazily (the "ki-blast" text getter)
-import { BREACH } from "./drivers-whip.js?v=r1414-dc7515617379"; // the Driver's Whip's art (2026-11-29)
-import { EXTINCTION } from "./extinction.js?v=r1414-dc7515617379"; // Extinction, the Driver's Whip's passive (2026-12-12); read lazily (a getter)
-import { CRIPPLE } from "./cripple.js?v=r1414-dc7515617379"; // the Cripple stack cap Extinction doubles
-import { SKY_HAMMER } from "./sky-hammer.js?v=r1414-dc7515617379"; // the Sky Crash's art (2026-11-30)
-import { BROIL } from "./sentinel-rig.js?v=r1414-dc7515617379";
-import { ARCHITECTS_COMPASS } from "./architects-compass.js?v=r1414-dc7515617379"; // Earth Mother (2026-12-12): the Compass's passive
-import { GREATBOW } from "./greatbow.js?v=r1414-dc7515617379";
-import { RAMPART_STAFF } from "./rampart-staff.js?v=r1414-dc7515617379"; import { SKULL_CLAMP } from "./skull-clamp.js?v=r1414-dc7515617379"; /* Fault Line and Afterthought (2026-12-19): read lazily (getters) */ // the Rampart Staff's passive (2026-12-18); read lazily (a getter)
-import { TREPHINING_BLADE } from "./trephining-blade.js?v=r1414-dc7515617379"; // the Trephining Blade's two passives (2026-12-17); read lazily (getters) // the Greatbow's passive (2026-12-09)
-import { BENDERS_GOURD } from "./benders-gourd.js?v=r1414-dc7515617379"; // the Bender's Gourd's passive (2026-12-08)
-import { PYROMANCER } from "./pyromancer.js?v=r1414-dc7515617379";
-import { NIGHT_HAWK } from "./night-hawk.js?v=r1414-dc7515617379"; // Night Hawk, the Fourfold Daggers' blackbird passive (2026-12-12); read lazily (a getter)
-import { MAGE_MASTER } from "./mage-master.js?v=r1414-dc7515617379"; // Mage Master, the Salvage Blade's mage passive (2026-12-12); read lazily (a getter) // Pyromancer, the Verge Cleaver's fire passive (2026-12-12); read lazily (a getter)
-import { ATLAS } from "./atlas-stone.js?v=r1414-dc7515617379"; // the Atlas Stone's art (2026-12-03) // the Sentinel Rig's art (2026-11-30)
-import { PASSIVE_TEXT, TEMPO, SHATTERPOINT, RAPID_RELOAD, POWER_AEGIS } from "./hit-cast-passives.js?v=r1414-dc7515617379"; // Tim's on-hit and charge passives (2026-11-19)
-import { NIMBUS, nimbusText } from "./nimbus.js?v=r1414-dc7515617379"; // the Nimbus (Tim, 2026-12-18): ride a low cloud; read lazily (a getter)
+import { latticePassives } from "./transit-lattice.js?v=r1417-39be10ad532e";
+import { SPELLS } from "./items.js?v=r1417-39be10ad532e"; // Aura Shards' text names the auras; read lazily (a getter)
+import { CRIPPLE_VORTEX } from "./cripple-spells.js?v=r1417-39be10ad532e"; // the Cripple Vortex aura's radius (Aura Shards)
+import { SUNBURST, CONTINUOUS_ASSAULT, ORRERY, ORRERY_STARS } from "./tool-forms.js?v=r1417-39be10ad532e"; // ORRERY_STARS: Wandering Stars, the Orrery's passive (2026-12-22); read lazily (a getter)
+import { QUANDRIX } from "./quandrix-staff.js?v=r1417-39be10ad532e";
+import { WEAPON_ARTS } from "./weapon-arts.js?v=r1417-39be10ad532e";
+import { CYCLONE_HOLD } from "./brawler-spells.js?v=r1417-39be10ad532e"; // the held Cyclone Heel (2026-11-29); read lazily (the "ki-blast" text getter)
+import { BREACH } from "./drivers-whip.js?v=r1417-39be10ad532e"; // the Driver's Whip's art (2026-11-29)
+import { EXTINCTION } from "./extinction.js?v=r1417-39be10ad532e"; // Extinction, the Driver's Whip's passive (2026-12-12); read lazily (a getter)
+import { CRIPPLE } from "./cripple.js?v=r1417-39be10ad532e"; // the Cripple stack cap Extinction doubles
+import { SKY_HAMMER } from "./sky-hammer.js?v=r1417-39be10ad532e"; // the Sky Crash's art (2026-11-30)
+import { BROIL } from "./sentinel-rig.js?v=r1417-39be10ad532e";
+import { ARCHITECTS_COMPASS } from "./architects-compass.js?v=r1417-39be10ad532e"; // Earth Mother (2026-12-12): the Compass's passive
+import { GREATBOW } from "./greatbow.js?v=r1417-39be10ad532e";
+import { RAMPART_STAFF } from "./rampart-staff.js?v=r1417-39be10ad532e"; import { SKULL_CLAMP } from "./skull-clamp.js?v=r1417-39be10ad532e"; /* Fault Line and Afterthought (2026-12-19): read lazily (getters) */ // the Rampart Staff's passive (2026-12-18); read lazily (a getter)
+import { TREPHINING_BLADE } from "./trephining-blade.js?v=r1417-39be10ad532e"; // the Trephining Blade's two passives (2026-12-17); read lazily (getters) // the Greatbow's passive (2026-12-09)
+import { BENDERS_GOURD } from "./benders-gourd.js?v=r1417-39be10ad532e"; // the Bender's Gourd's passive (2026-12-08)
+import { PYROMANCER } from "./pyromancer.js?v=r1417-39be10ad532e";
+import { NIGHT_HAWK } from "./night-hawk.js?v=r1417-39be10ad532e"; // Night Hawk, the Fourfold Daggers' blackbird passive (2026-12-12); read lazily (a getter)
+import { MAGE_MASTER } from "./mage-master.js?v=r1417-39be10ad532e"; // Mage Master, the Salvage Blade's mage passive (2026-12-12); read lazily (a getter) // Pyromancer, the Verge Cleaver's fire passive (2026-12-12); read lazily (a getter)
+import { ATLAS } from "./atlas-stone.js?v=r1417-39be10ad532e"; // the Atlas Stone's art (2026-12-03) // the Sentinel Rig's art (2026-11-30)
+import { PASSIVE_TEXT, TEMPO, SHATTERPOINT, RAPID_RELOAD, POWER_AEGIS } from "./hit-cast-passives.js?v=r1417-39be10ad532e"; // Tim's on-hit and charge passives (2026-11-19)
+import { NIMBUS, nimbusText } from "./nimbus.js?v=r1417-39be10ad532e"; // the Nimbus (Tim, 2026-12-18): ride a low cloud; read lazily (a getter)
 
 export const FIELD = { minLife: 1 };
 // Aura Shards (Tim, 2026-12-12: "Aura spells, the ones that live on you and work over time... linger, but they don't count as
@@ -51,6 +51,7 @@ export const AURA_SHARDS = Object.freeze({
     "cripple-vortex": Object.freeze({ clock: "crippleVortex", record: true, radius: CRIPPLE_VORTEX.radius, why: "an aura of rot round you that goes where you go and pulses as it turns" }),
     "shadow-boxing": Object.freeze({ clock: "boxingUntil", record: false, radius: AURA_BODY, why: "worn on you: your blows follow your foe and heal you, and you take less" }),
     "essence-walk": Object.freeze({ clock: "essenceUntil", record: false, radius: AURA_BODY, why: "worn on you: your recovering spells cast for stamina" }),
+    "heavenly-pact": Object.freeze({ clock: "pactUntil", record: false, radius: AURA_BODY, why: "worn on you: every weapon swing costs stamina and strikes harder" }),
     "imbue-weapon": Object.freeze({ clock: "imbueUntil", record: false, radius: AURA_BODY, why: "magic held in the weapon in your hand: every melee hit carries it" }),
   }),
   notAuras: Object.freeze({
@@ -65,7 +66,7 @@ export const LINGERING_NOTE = "(Ember Ring, Grave Sun, Gravity Well, Stillpoint,
 // Double Major (Tim, 2026-12-12: "If you have Double Major as a passive, you can have two skills active at the same time"): a
 // general Lattice passive (key field:double-major). Without it one Aperture skill holds at a time and a new one replaces it; with
 // it `maxActive` hold (the save keeps two slots: magicSkills.active, the newer, and magicSkills.active2, the older, so 2 is the
-// most it supports). The rules are constellation.js?v=r1414-dc7515617379's (makeRoomForSkill, activeSkill, settleDoubleMajor).
+// most it supports). The rules are constellation.js?v=r1417-39be10ad532e's (makeRoomForSkill, activeSkill, settleDoubleMajor).
 export const DOUBLE_MAJOR = Object.freeze({ id: "double-major", field: "field:double-major", name: "Double Major", maxActive: 2,
   text: "Two skills can be active at once. Using a third ends the older of the two, and its ending goes off as if its time had run out; set Double Major aside and the newer one ends." });
 export const FIELD_PASSIVES = {

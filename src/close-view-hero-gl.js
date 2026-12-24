@@ -20,7 +20,7 @@
 //   cloth `wraps` round each wrist (arm x from `x0` to `x1`) and ankle (y from `y0` to `y1`), wound in `turns`; the toes; and
 //   `spine.groove`: the hollow either side of the spine (kept at any distance, so her back reads from the camera behind her);
 //   three pale `scars` ([x, y, z side, angle, length], one on a forearm, one over the ribs, one across a shoulder blade).
-import { relicArmorGlsl } from './relic-armor-looks.js?v=r1414-dc7515617379'; // the relic armour's body looks (u_body 7..16)
+import { relicArmorGlsl } from './relic-armor-looks.js?v=r1417-39be10ad532e'; // the relic armour's body looks (u_body 7..16)
 export const HERO_ASCETIC_SKIN = Object.freeze({
   far: Object.freeze([.006, .018]),
   wrap: Object.freeze({ top: 1.17, base: .955, rise: .12, r0: .1, r1: .3, back: .045, x: .38, folds: 24, slant: 8, edge: .016,

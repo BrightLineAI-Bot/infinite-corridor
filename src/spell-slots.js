@@ -4,8 +4,8 @@
 // always-on bonus while both are in place, discovered the first time the pair is slotted. Spells now keep their own
 // cooldowns (`magicSkills.cooldowns["spell:<id>"]`), so two spells can share the buttons.
 // Data and pure rules; game.ts casts, main.ts draws the buttons and the Arcanum.
-import { SPELLS, APERTURE_SKILLS, skillRank, spellOpen, activeSkill } from "./items.js?v=r1414-dc7515617379"; // activeSkill: Double Major's either slot
-import { aerialChargesNow } from "./constellation.js?v=r1414-dc7515617379";
+import { SPELLS, APERTURE_SKILLS, skillRank, spellOpen, activeSkill } from "./items.js?v=r1417-39be10ad532e"; // activeSkill: Double Major's either slot
+import { aerialChargesNow } from "./constellation.js?v=r1417-39be10ad532e";
 
 export const ATTRIBUTES = {
   // icon (release 157): the element's mark beside every spell and discipline in the Arcanum.
@@ -29,6 +29,7 @@ export const CASTABLES = {
   "spell:fire-burst": { kind: "spell", id: "fire-burst", symbol: "✺", attr: "fire" }, // release 547
   "spell:imbue-weapon": { kind: "spell", id: "imbue-weapon", symbol: "✧", attr: "force" }, // Imbue Weapon (2026-11-04)
   "spell:essence-walk": { kind: "spell", id: "essence-walk", symbol: "∿", attr: "wind" }, // Essence Walk (2026-11-05)
+  "spell:heavenly-pact": { kind: "spell", id: "heavenly-pact", symbol: "⚚", attr: "force" }, // Heavenly Pact (2026-12-24; brawler-spells.ts HEAVENLY_PACT)
   "spell:cripple-vortex": { kind: "spell", id: "cripple-vortex", symbol: "⟲", attr: "dusk" }, // the Cripple kit (2026-11-29; cripple-spells.ts)
   "spell:kneecapper": { kind: "spell", id: "kneecapper", symbol: "☄", attr: "dusk" },
   "skill:ember-form": { kind: "skill", id: "ember-form", symbol: "✶", attr: "fire" },

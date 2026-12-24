@@ -8,8 +8,8 @@
 // gaze along its line (thin while it follows, bright when it locks), the slash across the floor, the quarter about to fold, and the
 // shots it holds frozen. Flat strokes and fills only: no gradients, nothing cached, nothing allocated but the paths; still under
 // reduced motion. No Math.hypot.
-import { DANGER } from "./monster-pack.js?v=r1414-dc7515617379";
-import { WATCHER_FIGHT } from "./watcher-fight.js?v=r1414-dc7515617379";
+import { DANGER } from "./monster-pack.js?v=r1417-39be10ad532e";
+import { WATCHER_FIGHT } from "./watcher-fight.js?v=r1417-39be10ad532e";
 
 const TAU = Math.PI * 2;
 const INK = { lid: "#1c1530", lidEdge: "#8d7bd1", white: "#e9e2ff", iris: "#7a52c9", pupil: "#07040f", stroke: "#f3eaff", tool: "#b9a6e6", glow: "rgba(201,166,255," };

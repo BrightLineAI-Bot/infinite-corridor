@@ -9,8 +9,8 @@
 // is open, the Riposte's star, Groundswell's and Stonewake's expanding amber rings, the Keynote's pale ring. The cracks and the
 // fissures are the ground pass's (rampart-staff-view.ts drawRampartGround; Close View captures it into its floor).
 // Reduced motion holds every turn and pulse still and uses fewer slots.
-import { RAMPART_STAFF as R, riposteOpen } from './rampart-staff.js?v=r1414-dc7515617379';
-import { swingIndicator } from './melee-swing.js?v=r1414-dc7515617379';
+import { RAMPART_STAFF as R, riposteOpen } from './rampart-staff.js?v=r1417-39be10ad532e';
+import { swingIndicator } from './melee-swing.js?v=r1417-39be10ad532e';
 
 const f = Object.freeze;
 const hexRgb = (h) => { const n = parseInt(String(h).slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
