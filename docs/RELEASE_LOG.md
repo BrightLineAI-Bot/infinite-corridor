@@ -15,13 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1415 (this merge, #PR); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1415 (this merge, #1093); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1415 | Claude | claude/brew-supplies / #PR | Supply recipes and the potion ladder (Elixir) | Merging. |
+| 1415 | Claude | claude/brew-supplies / #1093 | Supply recipes and the potion ladder (Elixir) | Merging. |
 | 1414 | Claude | claude/suit-looks / #1092 | The Headdress in the robot and the suit, the crystal mask, white hair, and a skin tone choice | Merged (#1092); preview follows. |
 | 1413 | Claude | claude/garb-all-statuses / #1091 | The Timemaster's Garb reaches every lingering effect; Pressure Suit drawback removed | Merging. |
 | 1411 | Claude | claude/move-pad / #1090 | Traversal feel, round 4: a controller for traversal | Merged (#1090); preview follows. |
