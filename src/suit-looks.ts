@@ -8,8 +8,8 @@
 // THE POWER SUIT (frameState "suit"): without the Headdress it is drawn as it was. With it, the gaunt body takes the suit's place
 // (the Headdress's body and rags, the gold mask left off) and the suit's helmet is her head. The crystal mask, worn, takes the
 // helmet's place (on the gaunt body, or on the suit with its life-support pack). The Skull Clamp never shows through the helmet.
-// ON FOOT: the Skull Clamp (equipment, as the Headdress and the relic armour show what is worn) over the crystal mask, the crystal
-// mask over her own head; either one in the Headdress's gold mask's place (the gaunt body kept).
+// ON FOOT: the crystal mask over everything on her head, the Skull Clamp included (Tim, 2026-12-24: "it's a piece you choose... it
+// just takes priority"); the Clamp over her own head; either one in the Headdress's gold mask's place (the gaunt body kept).
 //
 // THE CRYSTAL MASK ('crystal-mask:head', cosmetics.ts: the Wardrobe's Head row) is found either way, whichever comes first, once:
 // a very rare Wardrobe cache or a hunted one (it is in the caches' pools, cosmetics.ts cacheSkin), or a Psychic Crystal defeat
@@ -39,7 +39,7 @@ export function frameHeadLook(save, frame = '') {
   if (L.frame === 'robot') { L.suit = false; L.head = mask ? HEAD_KIT.crystal : HEAD_KIT.none; /* her head through the glass (Standard View); Close View shows it in the viewport (robotHead) */ L.robotHead = mask ? 'crystal' : asc ? 'ascetic' : ''; L.bare = asc && mask; L.bodyKit = asc ? (mask ? `${B.kit}Bare` : B.kit) : ''; L.std = asc ? B.std : null; return L; }
   L.robotHead = '';
   if (L.frame === 'suit') { L.suit = !asc; L.head = mask ? HEAD_KIT.crystal : asc ? HEAD_KIT.helmet : HEAD_KIT.none; L.bare = asc; L.bodyKit = asc ? `${B.kit}Bare` : B.kit; L.std = asc ? B.std : null; return L; }
-  L.suit = false; L.head = clamp ? HEAD_KIT.clamp : mask ? HEAD_KIT.crystal : HEAD_KIT.none; L.bare = asc && !!L.head; L.bodyKit = L.bare ? `${B.kit}Bare` : B.kit; L.std = B.std; return L;
+  L.suit = false; L.head = mask ? HEAD_KIT.crystal : clamp ? HEAD_KIT.clamp : HEAD_KIT.none; L.bare = asc && !!L.head; L.bodyKit = L.bare ? `${B.kit}Bare` : B.kit; L.std = B.std; return L;
 }
 // The Close View hero's inputs from that look (close-view.ts and wardrobe.ts set the same): `bareShade` close-view-hero.ts
 // HERO_GAUNT.bare (passed in, so this module stays free of the view's).

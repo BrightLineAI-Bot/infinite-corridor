@@ -118,14 +118,15 @@ test('the crystal mask: her head on foot, the helmet\'s place in the suit (with 
   s.equipment.primary = asceticItem(s, 0); const gaunt = hero(male, s, 'suit'); assert.equal(gaunt.f.powerSuit, false); assert.equal(gaunt.f.kitSet, 'asceticBare'); assert.equal(gaunt.f.headKit, 'crystalMask', 'the crystal over the gaunt body');
   const onFoot = hero(male, s, ''); assert.equal(onFoot.f.kitSet, 'asceticBare', 'the gold mask left off under it'); assert.equal(onFoot.f.headKit, 'crystalMask');
   assert.equal(frameHeadLook(s, 'robot').robotHead, 'crystal', 'the crystal over the Headdress in the robot too');
-  // the Skull Clamp worn as well: on foot the Clamp (equipment shows what is worn); in a frame the frame's head (or the crystal in the suit)
-  s.equipment.secondary = clamp(); assert.equal(frameHeadLook(s, '').head, 'clamp'); assert.equal(frameHeadLook(s, 'suit').head, 'crystalMask');
+  // the Skull Clamp worn as well: the crystal mask wins everywhere (Tim, 2026-12-24: the piece you choose takes priority)
+  s.equipment.secondary = clamp(); assert.equal(frameHeadLook(s, '').head, 'crystalMask'); assert.equal(hero(male, s, '').f.headKit, 'crystalMask'); assert.equal(hero(male, s, '').f.clampEyeReady, false, 'no Clamp beams from under it'); assert.equal(frameHeadLook(s, 'suit').head, 'crystalMask');
   // the robot: its viewport a faceted crystal, in the robot's own triangles
   const out = new Float32Array(MODEL_MAX_VERTICES * MODEL_FLOATS), n = writeCloseViewModel(out, 0, { kind: 'playerRobot:~crystal', x: 0, y: 0, z: 0, yaw: 0, phase: 0, pace: 0, pose: 'idle', amount: 0, reduceMotion: true }), C = CLOSE_VIEW_ROBOT_HEAD_LOOK.crystal;
   let pale = 0, tip = -Infinity; for (let i = 0; i < n; i += MODEL_FLOATS) if (Math.abs(out[i + 6] - (C.pale >> 16) / 255) < .02 && Math.abs(out[i + 8] - (C.pale & 255) / 255) < .02) { pale++; tip = Math.max(tip, out[i]); } const old = new Float32Array(MODEL_MAX_VERTICES * MODEL_FLOATS), m = writeCloseViewModel(old, 0, { kind: 'playerRobot', x: 0, y: 0, z: 0, yaw: 0, phase: 0, pace: 0, pose: 'idle', amount: 0, reduceMotion: true }); let front = -Infinity; for (let i = 0; i < m; i += MODEL_FLOATS) front = Math.max(front, old[i]);
   assert.equal(n, m, 'the same triangles'); assert.ok(pale >= 12); assert.ok(tip > front + .03, `pushed out past the old glass (${tip} > ${front})`);
   // Standard View: the crystal over her sprite's head on foot, over the helmet in the suit, through the robot's glass
   const foot2 = rec(); drawWayfarerSprite(foot2.ctx, withMask(journey()), 40, 1, 1, false); assert.ok(foot2.fills.includes(CRYSTAL.pale), 'on foot');
+  { const q = withMask(journey()); q.equipment.secondary = clamp(); const r = rec(); drawWayfarerSprite(r.ctx, q, 40, 1, 1, false); assert.ok(r.fills.includes(CRYSTAL.pale), 'the mask over the Clamp'); assert.ok(!r.fills.includes('#8fe3ff'), 'no Clamp glass under it'); }
   for (const kind of ['robot', 'suit'] as const) { const r = std(inFrame(kind, (q) => { withMask(q); })); assert.ok(r.fills.includes(CRYSTAL.pale), `${kind}: the crystal`); }
   const none = std(inFrame('suit')); assert.ok(!none.fills.includes(CRYSTAL.pale), 'not without it');
   // the Wardrobe: a Head row, its one piece locked until found
