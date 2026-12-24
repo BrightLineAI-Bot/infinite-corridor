@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — Reactive dungeon floors: kindling floors and rune wells
+## Release 1422 — Reactive dungeon floors: kindling floors and rune wells
 
 Tim (2026-12-24, live r1417, in the Aperture side level of the crossing at (-181, -257)): "a really interesting floor that lights up after you kill things on it or something... the first time I've ever seen something like that... super cool, love it. We can include more stuff like this." His save, replayed headlessly: that side level (`...:aperture-annex`, a Glass Kiln) is a turning crossing (Release 1222, `turningAnnex` 1, verdigris style, `depth` 54 of `far` 74; its shrine claimed, Shatterpoint). The floor turns by how deep she has walked (`site.reach`), not by kills; it reads as kill-driven because the foes stand between her and the next stretch. Of his 1,715 crossing histories only 62 were first generated after r1222 (the rest never roll), and this is his only turning one.
 
