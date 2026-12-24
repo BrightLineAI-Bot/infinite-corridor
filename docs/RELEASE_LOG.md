@@ -22,6 +22,7 @@ Main is at r1417 (this merge, #1095); production serves `r1226-91e0982c7e69` (Pu
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
 | 1417 | Claude | claude/marrow-drive / #1095 | Heavenly Pact | Merging. |
+| 1416 | Claude | claude/move-landforms / #1094 | Traversal round 5a: land decks: karst bridges, ledges and catwalks, ridge arches | Merged (#1094); preview follows. |
 | 1415 | Claude | claude/brew-supplies / #1093 | Supply recipes and the potion ladder (Elixir) | Merging. |
 | 1414 | Claude | claude/suit-looks / #1092 | The Headdress in the robot and the suit, the crystal mask, white hair, and a skin tone choice | Merged (#1092); preview follows. |
 | 1413 | Claude | claude/garb-all-statuses / #1091 | The Timemaster's Garb reaches every lingering effect; Pressure Suit drawback removed | Merging. |
