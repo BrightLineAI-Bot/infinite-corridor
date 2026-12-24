@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1406 (this merge, #1084); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1407 (this merge, #PRNUM); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1407 | Claude | claude/release-1407 / #PRNUM | Traversal feel, round 2: chaining, one air budget, falls fatal from five | Merged (#PRNUM); preview follows. |
 | 1406 | Claude | claude/relic-strong-base / #1084 | Strong relic copies are measured against the equipped piece's base power | Merged (#1084); preview follows. |
 | 1405 | Claude | claude/relic-armor / #1083 | Relic armour (eleven pieces with skins) and the Golden Needle | Merging. |
 | 1404 | Claude | claude/spider-edges / #1082 | Relic spider: pass over an area's own unreachable relic; shut a side with no standable lane at once | Merged (#1082); preview follows. |
