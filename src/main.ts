@@ -13,7 +13,7 @@ import { surveyorChainPath, surveyorComplete } from "./surveyor.ts"; // release 
 import { SMITHY, smithOpen, salvageItem, reforgeAffix, addSocket, masterwork, reforgePreview, SALVAGE_YIELD, setSalvageYield, salvageYieldMode, salvageYieldText } from "./smithy.ts";
 import { MEAL, INGREDIENTS, INGREDIENT_IDS, mealName, mealPrice, mealPercent } from "./meals.ts"; // release 447
 import { MARGINALIA, RULES as MARGIN_RULES, marginRun, ensureMarginalia } from "./marginalia.ts"; // release 459 // release 395 // release 315; 321: the drone
-import { potionToDrink } from "./potions.ts"; // release 339; 341
+import { potionToDrink, POTIONS, SUPPLY_RECIPES, suppliesReady } from "./potions.ts"; // release 339; 341; supply recipes
 import { BUILD, activeBuildKind } from "./building.ts";
 import { TRICERATOPS_CONTROLS } from "./beast-mounts.ts"; // release 748: the stable
 import { stageOf, tierCap, apertureCeiling, listenerKills, STAGES } from "./stages.ts";
@@ -268,7 +268,7 @@ import { SPELLS, itemTier, describeAffixes, compareItemStats, compareSplit, upgr
 import { PENTAGON_FINDING } from "./pentagon.ts";
 // Release 291: names and HUD glyphs for items on a preset's Build button.
 // Release 293 (Tim: "convincing symbols... relevant and easy to discern"): solid, filled item icons (spells stay line drawings).
-const ITEM_NAMES = { restorativeDraught: "Restorative Draught", highPotion: "High Potion", maxPotion: "Max Potion", ironbarkTonic: "Ironbark Tonic", lumenPhial: "Lumen Phial", clearrootAmpoule: "Clearroot Ampoule", hullShield: "Hull Shield", submersible: "Submersible Frame", infectorMite: "Infector Mite", kiBlast: "Ki Blast", striderRig: "Strider Rig" }; // a literal, like the others: this table is read at startup (startup-ui-readiness runs it without imports); MITE.name says the same
+const ITEM_NAMES = { restorativeDraught: "Restorative Draught", highPotion: "High Potion", maxPotion: "Max Potion", elixir: "Elixir", ironbarkTonic: "Ironbark Tonic", lumenPhial: "Lumen Phial", clearrootAmpoule: "Clearroot Ampoule", hullShield: "Hull Shield", submersible: "Submersible Frame", infectorMite: "Infector Mite", kiBlast: "Ki Blast", striderRig: "Strider Rig" }; // a literal, like the others: this table is read at startup (startup-ui-readiness runs it without imports); MITE.name says the same
 const ITEM_ICONS = {
   // Strider Rig (2026-11-30, strider-rig.ts): a graphite hip cowl on three spindly legs with brass knees (the rig's own colours).
   striderRig: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12.5L6.2 7.6L2.6 21M12 12.5L17.8 7.6L21.4 21M12 12.5L12.6 21" fill="none" stroke="#3a3f46" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.2" cy="7.6" r="1.3" fill="#c9a24a"/><circle cx="17.8" cy="7.6" r="1.3" fill="#c9a24a"/><ellipse cx="12" cy="11" rx="5.4" ry="3.2" fill="#5d6670" stroke="#aab3bc" stroke-width="1"/><rect x="15.4" y="10.4" width="5" height="1.4" fill="#23272c"/></svg>',
@@ -276,6 +276,8 @@ const ITEM_ICONS = {
   restorativeDraught: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9.6" y="1.6" width="4.8" height="2.4" rx=".7" fill="#8a5a32" stroke="#4a2f17" stroke-width=".6"/><path d="M10.1 4h3.8v4.3a6.6 6.6 0 1 1-3.8 0z" fill="#1d2228" fill-opacity=".55" stroke="#ece2cc" stroke-width="1"/><path d="M5.9 14.6a6.1 6.1 0 0 0 12.2 0z" fill="#d8443e"/><path d="M6.6 13.4h10.8" stroke="#ff8a7a" stroke-width=".6"/><ellipse cx="9.4" cy="11.6" rx=".9" ry="1.7" fill="#fff" opacity=".55"/></svg>',
   highPotion: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9.6" y="1.6" width="4.8" height="2.4" rx=".7" fill="#8a5a32" stroke="#4a2f17" stroke-width=".6"/><path d="M10.1 4h3.8v4.3a6.6 6.6 0 1 1-3.8 0z" fill="#1d2228" fill-opacity=".55" stroke="#ece2cc" stroke-width="1"/><path d="M5.9 14.6a6.1 6.1 0 0 0 12.2 0z" fill="#e8862e"/><path d="M6.6 13.4h10.8" stroke="#ffc07a" stroke-width=".6"/><ellipse cx="9.4" cy="11.6" rx=".9" ry="1.7" fill="#fff" opacity=".55"/><path d="M17.6 3.2l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6z" fill="#ffd9a0"/></svg>',
   maxPotion: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9.6" y="1.6" width="4.8" height="2.4" rx=".7" fill="#8a5a32" stroke="#4a2f17" stroke-width=".6"/><path d="M10.1 4h3.8v4.3a6.6 6.6 0 1 1-3.8 0z" fill="#1d2228" fill-opacity=".55" stroke="#ece2cc" stroke-width="1"/><path d="M5.9 14.6a6.1 6.1 0 0 0 12.2 0z" fill="#f2c33a"/><path d="M6.6 13.4h10.8" stroke="#fff0a8" stroke-width=".6"/><ellipse cx="9.4" cy="11.6" rx=".9" ry="1.7" fill="#fff" opacity=".55"/><path d="M18.4 1.6l.9 1.9 2.1.3-1.5 1.5.4 2.1-1.9-1-1.9 1 .4-2.1-1.5-1.5 2.1-.3z" fill="#fff3b0" stroke="#a07a14" stroke-width=".4"/></svg>',
+  // The Elixir (2026-12-24): the same bottle, its draught a clear lumen blue with a gold star, for the full heal.
+  elixir: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9.6" y="1.6" width="4.8" height="2.4" rx=".7" fill="#8a5a32" stroke="#4a2f17" stroke-width=".6"/><path d="M10.1 4h3.8v4.3a6.6 6.6 0 1 1-3.8 0z" fill="#1d2228" fill-opacity=".55" stroke="#ece2cc" stroke-width="1"/><path d="M5.9 14.6a6.1 6.1 0 0 0 12.2 0z" fill="#5ec8f0"/><path d="M6.6 13.4h10.8" stroke="#c8f2ff" stroke-width=".6"/><ellipse cx="9.4" cy="11.6" rx=".9" ry="1.7" fill="#fff" opacity=".55"/><path d="M18.4 1.6l.9 1.9 2.1.3-1.5 1.5.4 2.1-1.9-1-1.9 1 .4-2.1-1.5-1.5 2.1-.3z" fill="#fff3b0" stroke="#a07a14" stroke-width=".5"/></svg>',
   // Ironbark Tonic: a shield of bark, iron-rimmed (damage taken down).
   ironbarkTonic: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2 20 5v6.2c0 5-3.4 8.6-8 10.6-4.6-2-8-5.6-8-10.6V5z" fill="#6b4426" stroke="#9aa3ab" stroke-width="1.6"/><path d="M8.3 6.5c.8 3-.6 5.4.4 9M12 5.2c-.7 3.6.8 6.8-.2 12M15.7 6.5c-.6 2.6.7 5-.3 8.4" stroke="#3e2614" stroke-width="1.1" fill="none" stroke-linecap="round"/><path d="M6.4 9.4 12 7.8l5.6 1.6" stroke="#c9ced3" stroke-width="1.2" fill="none"/></svg>',
   // Lumen Phial: a slim vial of light, rays around it (spells brighter).
@@ -2448,7 +2450,7 @@ function updateHud(now) { closePan.sync(); // Close View's crescent and lock but
       : cooling
       ? `${state.remaining.toFixed(state.remaining < 1 ? 1 : 0)}s`
       : action === "potion"
-        ? `×${state.count}`
+        ? `${POTIONS[state.tier]?.tag || ""}×${state.count}` // the tier's letter (H, M, E) beside the count: the plain Potion has none
         : state.mount
           ? state.name // Tim, 2026-11-18: a Triceratops attack names itself under its icon
         : action === "dodge"
@@ -2466,7 +2468,7 @@ function updateHud(now) { closePan.sync(); // Close View's crescent and lock but
     hudSet(button,"data-cooldown",label);
     if (action === "tool") hudSet(button,"class:empowered",state.empowered === true && !!state.rounds); /* gold count while empowered rounds are held */
     hudSet(button,"class:air",action === "jump" && !!state.pips && !mountJump); // AIR: the pips' own look (styles.css)
-    hudSet(button,"aria-label",action === "jump" && mountJump ? `Jump: Triceratops ${mountJump.jump} ${label}` : action === "jump" && state.pips ? `Jump: ${state.air} of ${state.airMax} air moves left` : `${action} ${label}`);
+    hudSet(button,"aria-label",action === "jump" && mountJump ? `Jump: Triceratops ${mountJump.jump} ${label}` : action === "jump" && state.pips ? `Jump: ${state.air} of ${state.airMax} air moves left` : action === "potion" ? `Potion: ${POTIONS[state.tier]?.short || "Potion"} ×${state.count}` : `${action} ${label}`);
   }
   // Tim, 2026-11-18: riding a Triceratops, Jump reads as its landing (Stomp; the Silly Goose's Drill), and back to Jump on getting down.
   { const ab = hudEl('[data-action="interact"]'), h = game.mountHoldProgress?.() || 0; if (ab) { hudSet(ab, "class:holding", h > 0); hudSet(ab, "--hold", `${Math.round(h * 100)}%`); } } // hold Act: the call fills the button (MOUNT_RIDE.callHold)
@@ -2507,7 +2509,7 @@ function updateHud(now) { closePan.sync(); // Close View's crescent and lock but
     let what = c ? c.name : t ? (t.tool !== "item" ? slotToolName(t) : t.item ? ITEM_NAMES[t.item] || t.item : "item (none chosen)") : "empty";
     if (t?.tool === "build") { const k = activeBuildKind(save), mend = !!game.mendTarget?.(); what = mend ? "repair the skiff" : k ? `build a ${BUILD.kinds[k].name.toLowerCase()}` : "Build (nothing to build with)"; hudSet(button, "data-cooldown", mend ? "REPAIR" : k ? k.toUpperCase() : ""); hudSet(button, "data-kind", k || "none"); hudSet(button, "class:spent", !mend && !k); }
     else if (t?.tool === "robot" || t?.tool === "drone") { const drone = t.tool === "drone", f = save.consumables?.submersible || 0, other = drone && !!save.mech?.active && !save.boat?.aboard && save.mech.mode !== "drone", robot = other ? "SWAP" : drone ? robotTag(save, "submersible") : frameTag(save) || robotTag(save, "submersible"); /* the other form is out: the press puts it away */ hudSet(button, "class:spent", !f && !robot); hudSet(button, "data-cooldown", robot || `×${f}`); what = `${drone ? "drone" : `robot, power suit, drone: ${FRAME_CYCLE.names[frameState(save)]}`}, ${robot || `${f} frame${f === 1 ? "" : "s"}`}`; }
-    if (t?.tool === "item") hudSet(button, "data-cooldown", robotTag(save, t.item) || (t.item ? `×${save.consumables?.[t.item] || 0}` : "ITEM")); // release 507
+    if (t?.tool === "item") hudSet(button, "data-cooldown", robotTag(save, t.item) || (t.item ? `×${SUPPLY_RECIPES[t.item] ? suppliesReady(save, t.item) : save.consumables?.[t.item] || 0}` : "ITEM")); // release 507
     if (t?.tool === "lantern") hudSet(button, "data-cooldown", lanternLit(save) ? "ON" : "OFF"); // the Lantern: lit or shuttered
     hudSet(button, "class:lantern-lit", t?.tool === "lantern" && lanternLit(save));
     setBuffFill(button, c ? spellOrSkillLeft(c.key) : 0); // release 313; 517: spells too

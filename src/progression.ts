@@ -58,7 +58,7 @@ import { GLYPHS, RESONANCES, TRIADS } from "./glyphs.ts";
 import { PAIRINGS } from "./spell-slots.ts";
 import { TESSERACTS, tesseractClass } from "./tesseracts.ts";
 import { MARGINALIA } from "./marginalia.ts";
-import { POTIONS, potionKnown } from "./potions.ts";
+import { POTIONS, potionKnown, potionHealText } from "./potions.ts";
 import { INGREDIENTS } from "./meals.ts";
 import { MOUNT_BEASTS } from "./beast-mounts.ts";
 import { ARCANA_UNLOCKS, arcanaHas } from "./lore.ts";
@@ -390,8 +390,9 @@ for (const id of ["glassEdge", "ironSpine", "fleetHand", "quickHand", "wideFocus
   add("marginalia", `marginalia:${id}`, MARGINALIA[id]?.name, [], ["F", "From Infinite IV: fell a Margin Warden in a crossing and pick 1 of 3", { tier: 14 }], W("F", null, "X", "Unchanged: Margin Wardens, as today"), MARGIN_HINTS[id] || `${MARGINALIA[id]?.name}: ${MARGINALIA[id]?.text}`, MARGIN, "Picked from a fallen Margin Warden's pages.", ["marginalia", id]);
 const supply = (id, name, v0, hint, controls, obtained, own, does) => add("supplies", id, name, [], v0, W(v0[0], null, "D", "Unchanged"), hint, controls, obtained, own, does ? { does } : {});
 supply("potion:restorativeDraught", POTIONS.restorativeDraught.name, ["S", "Carried from the start; loot and chests"], "Restorative Draught: tap Potion to drink.", "Potion [H] drinks it.", "Carried from the start, and found.", ["potion", "restorativeDraught"]);
-supply("potion:highPotion", POTIONS.highPotion.name, ["W", "Brewed from draughts (Pack → Supplies), and loot"], "High Potion: brewed from draughts; heals twice as much.", "Pack → Supplies: choose it for the Potion button [H].", "Brewed, or found.", ["potion", "highPotion"]);
-supply("potion:maxPotion", POTIONS.maxPotion.name, ["W", "Brewed from draughts (Pack → Supplies), and loot"], "Max Potion: heals you fully.", "Pack → Supplies: choose it for the Potion button [H].", "Brewed, or found.", ["potion", "maxPotion"]);
+supply("potion:highPotion", POTIONS.highPotion.name, ["W", "Brewed from draughts (Pack → Supplies), and loot"], "High Potion: brewed from draughts; heals 120.", "Pack → Supplies: choose it for the Potion button [H].", "Brewed, or found.", ["potion", "highPotion"]);
+supply("potion:maxPotion", POTIONS.maxPotion.name, ["W", "Brewed from draughts (Pack → Supplies), and loot"], "Max Potion: heals half your health.", "Pack → Supplies: choose it for the Potion button [H].", "Brewed, or found.", ["potion", "maxPotion"]);
+supply("potion:elixir", POTIONS.elixir.name, ["W", `Brewed from draughts and lumen dust (Pack → Supplies), from ${POTIONS.elixir.ring} sections out`], "Elixir: heals you fully.", "Pack → Supplies: choose it for the Potion button [H].", "Brewed.", ["potion", "elixir"]); // the ladder's top (potions.ts POTIONS)
 for (const id of ["emberPepper", "ironroot", "honeycomb", "windleaf", "quickgrain", "lumenCap", "bloodmoss"]) supply(`meal:${id}`, INGREDIENTS[id]?.name, ["W", "Bought from the Refuge cook or a Listener-town cook"], `${INGREDIENTS[id]?.name}: ${INGREDIENTS[id]?.text}, while the meal lasts.`, "Speak to a cook [E] and choose two ingredients; the same twice is a hearty helping.", "Bought from a cook.", ["meal", id]);
 supply("supply:stegoBait", "Stego Bait", ["F", "Cut a Wild Stegosaurus's tail and pick it up"], "Stego Bait: set it down and beasts come to it.", "Set it in the preset's item slot (Menu → Arcanum) and tap that slot to place it.", "Cut from a Wild Stegosaurus.", ["consumable", "stegoBait"], "A severed tail set down as bait.");
 supply("supply:empowered-rounds", "Empowered rounds", ["F", "Crossing chests and great-tree crowns"], "Empowered rounds: your next tool shots hit half again as hard.", "Carried in the pack; tool shots [Q] spend them.", "Found in chests and crowns.", ["rounds"], "Tool shots spend them for extra damage.");
@@ -443,7 +444,7 @@ export function doesText(row) {
     case "echoes": return ECHOES[key]?.text || "";
     case "glyphs": return kind === "glyph" ? glyphText(GLYPHS[key]) : kind === "pairing" ? PAIRINGS[key]?.text || "" : kind === "tesseract" ? row.does : RESONANCES[key]?.text || TRIADS[key]?.text || "";
     case "marginalia": return MARGINALIA[key]?.text || "";
-    case "supplies": return kind === "potion" ? `Heals ${POTIONS[arg]?.heal === Infinity ? "all your health" : `${POTIONS[arg]?.heal} health`}.` : kind === "meal" ? `In a meal: ${INGREDIENTS[arg]?.text}.` : row.does || "";
+    case "supplies": return kind === "potion" ? `${potionHealText(arg)}.` : kind === "meal" ? `In a meal: ${INGREDIENTS[arg]?.text}.` : row.does || "";
     default: return row.does || "";
   }
 }

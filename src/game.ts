@@ -52,7 +52,7 @@ import { pressOculusButton, tickOculus } from "./oculus.ts"; // release 874: the
 import { generateGrotto, DIVE_GENERATOR, GROTTO } from "./grottoes.ts";
 import { beastCatchUp, DAMAGE_REDUCTION, reductionGuard, THREAT_SIGIL, threatStep, threatMax, ensureThreatSigil, BEAST_THREAT, beastTorment, beastHealthTier, beastThreatReference, statPointTotal } from "./stages.ts";
 export { DAMAGE_REDUCTION, reductionGuard, THREAT_SIGIL, threatStep, threatMax, ensureThreatSigil } from "./stages.ts"; // defence pack: the curve lives beside the beast references (stages.ts)
-import { POTIONS, potionToDrink, potionHeal, potionsReady, craftPotion, notePotion } from "./potions.ts";
+import { POTIONS, potionToDrink, potionHeal, potionsReady, craftPotion, notePotion, SUPPLY_RECIPES, supplyCraftable, suppliesReady, craftSupply } from "./potions.ts";
 import { CACHE_PICKUP_VISUAL_MS, CHEST_OPEN_VISUAL_MS, SHOVEL_DIG_VISUAL_MS, STONE_PLACE_VISUAL_MS, CONSUME_VISUAL_MS, cancelCachePickupVisual, cancelConsumeVisual, normalizePersistentCachePickupVisual, normalizeConsumeVisual, normalizeHurtVisual, sampleCachePickupVisual, sampleConsumeVisual, sampleHurtVisual } from "./consume-visual.ts";
 import { DUNGEON_LADDER, ladderTier, ladderRoll, crossingLadder, ladderGuardian, entranceKind } from "./dungeon-ladder.ts";
 import { diveGate, subGate, underwaterGate, mechGate, droneGate, MECH, MECH_POWER, MECH_LAVA, MECH_WATER, MECH_VOID, DRONE, DRONE_LIFT, DRONE_FIZZLE, INTERIOR_TRAVERSAL, interiorCeilingHeight, interiorArchAt, droneForbiddenAt, droneZoneOf, GLIDER_FORBIDDEN, gliderForbiddenAt, TREE_GLIDE, treeGlideWindowAt, ensureMech, mechAbsorb, voidTick, tickMech, setEmpowered, mechEmpowered, setMechMode, mechPlateMax, frameState, frameCycleAfter, MECH_NOTES, mechCode, mechChangeNote, MECH_NOTE_WORDS } from "./vehicle-gates.ts";
@@ -3216,6 +3216,7 @@ export function actionReadiness(game, now = 0) {
       remaining: 0,
       duration: 0,
       count: potionsReady(game.save) || game.save.consumables?.restorativeDraught || 0, // release 341: carried plus brewable of the chosen tier (else plain draughts)
+      tier: potionToDrink(game.save), // the tier the next press drinks (its letter beside the count: potions.ts POTIONS tag)
       available:
         (potionsReady(game.save) || game.save.consumables?.restorativeDraught || 0) > 0 &&
         game.player.hp < game.save.maxHp,
@@ -12630,7 +12631,7 @@ export class Game {
     // happening"): building the robot spends the frame, so the count reads 0 while the frame still calls the robot up. Ashore,
     // a built robot (or drone) answers the button whatever the count; toggleMech gives its own reasons when it cannot.
     if (item === STRIDER_RIG.item) return this.useConsumable(item, now); // the Strider Rig (strider-rig.ts): never spent; it gives its own reasons
-    if (!(item === "submersible" && !aboard(this.save) && this.save.mech?.built) && !((this.save.consumables?.[item] || 0) > 0)) { this.message = "None left."; return false; }
+    if (!(item === "submersible" && !aboard(this.save) && this.save.mech?.built) && !((this.save.consumables?.[item] || 0) > 0) && !(SUPPLY_RECIPES[item] && suppliesReady(this.save, item) > 0)) { this.message = "None left."; return false; } // a supply with its recipe open is made on use
     return this.useConsumable(item, now);
   }
   castSpell(spellId = null) { return castSpell(this, spellId); }
@@ -14542,6 +14543,9 @@ export class Game {
     if (type === "submersible" && this.save.boat?.mechSub && this.save.mech?.active) return this.toggleSeaPower(); // release 621
     if (type === "submersible" && this.save.boat?.mechSub) { this.message = "The robot's plating gave out: it carries you as a plain submersible until you reach land."; return false; } // release 623
     if (type === STRIDER_RIG.item) { const r = toggleStrider(this, now); this.message = r.message; this.sync(); return r.ok; } // the Strider Rig (strider-rig.ts): a press climbs on or steps off (not spent)
+    // Supply recipes (potions.ts SUPPLY_RECIPES): none carried, but the materials and the recipe are there, so one is made on the
+    // spot, as the Potion button brews. A Clearroot Ampoule is made only when there is poison to end.
+    if (SUPPLY_RECIPES[type] && !(c[type] > 0) && supplyCraftable(this.save, type) > 0 && (type !== "clearrootAmpoule" || ensureEliteState(this.save).status.poison > 0)) craftSupply(this.save, type);
     if (!(c[type] > 0)) {
       this.message = "That supply is exhausted.";
       return false;
