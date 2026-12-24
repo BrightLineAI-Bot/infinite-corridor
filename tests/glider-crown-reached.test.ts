@@ -8,6 +8,7 @@
 //     (game.ts takeCrownRest, the touchCrownRest path), and it survives a save and reload exactly.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { fallDamage } from '../src/landscape.ts';
 import { freshSave, migrateSave } from '../src/types.ts';
 import { Game, GLIDE } from '../src/game.ts';
 import { generateRegion } from '../src/world.ts';
@@ -102,13 +103,14 @@ test('a grove: a glide off the lesser tree\'s crown never wakes you on the great
 });
 
 function droneOut(g) { g.save.consumables.submersible = 1; g.save.perception.aperture = 3255; g.save.farArray = { listeners: 10, gate: 5 }; setMechMode(g.save, 'drone'); g.useConsumable('submersible', 0); assert.ok(g.droneUp()); g.save.mech.fuel = DRONE.carry; }
-test('the drone: a lift past the crown cannot open the glider and its fall is the ordinary death; set down on the crown, it counts', () => {
+test('the drone: a lift past the crown cannot open the glider and its fall is the ordinary fall (by the table); set down on the crown, it counts', () => {
   { const g = atTree(0), top = g.map.canopy.top, b = g.map.canopy.box; droneOut(g); refuge(g);
     const spot = g.map.tiles.find((t) => !t.canopy && !t.blocked && (t.elev || 0) === 0 && t.x > 2 && t.x < 29 && t.y > 2 && t.y < 29 && (t.x < b.x - 3 || t.x > b.x + b.n + 3)); assert.ok(spot);
     Object.assign(g.player, { x: spot.x, y: spot.y - .25 }); fly(g, 3, () => ({}), 500); g.droneLift = { base: 0, z: top + 3, vz: 0 }; g.jumpUntil = 1e9; let t = fly(g, 4, () => ({ hold: true }), 1000);
     t = fly(g, 1, () => ({ jump: true, hold: true }), t); assert.equal(g.glide, null, 'Jump in a lift does not open the glider'); assert.equal(g.crownFoot, null);
     const n0 = deaths(g); g.endDroneLift(t); t = fly(g, 3, () => ({}), t); assert.equal(g.glide, null, 'stowed high, the lift ends in a fall, not a freefall'); assert.equal(g.glideHome, null);
-    assert.ok(g.fall, 'a fall with real airtime (fall physics, game.ts FALL)'); t = fly(g, 200, () => ({ until: () => deaths(g) > n0 }), t); assert.equal(deaths(g) - n0, 1, 'the fall kills'); assert.deepEqual([g.rx, g.ry, g.player.x, g.player.y], [0, 0, 16, 16], 'the ordinary recovery'); }
+    assert.ok(g.fall, 'a fall with real airtime (fall physics, game.ts FALL)'); const lethal = fallDamage(g.fall.from, g.save.maxHp) === Infinity; t = fly(g, 200, () => ({ until: () => deaths(g) > n0 || !g.fall }), t); /* MOVE_FEEL's softer falls: the drone's ceiling (five levels) is a hard landing now, fatal only from six */
+    if (lethal) { assert.equal(deaths(g) - n0, 1, 'the fall kills'); assert.deepEqual([g.rx, g.ry, g.player.x, g.player.y], [0, 0, 16, 16], 'the ordinary recovery'); } else { assert.equal(deaths(g) - n0, 0, 'a hard landing'); assert.ok(g.player.hp < g.save.maxHp, 'hurt by the table'); } }
   { const g = atTree(1), tree = [g.rx, g.ry], top = g.map.canopy.top, rest = restOf(g); droneOut(g); refuge(g); const e = crownEdge(g); assert.ok(e);
     Object.assign(g.player, { x: e.t.x, y: e.t.y - .25 }); g.droneLift = { base: 0, z: top + .4, vz: 0 }; g.jumpUntil = 1e9; g.crownFoot = null;
     let t = fly(g, 60, () => ({ until: () => !g.droneLift }), 1000); t = fly(g, 3, () => ({}), t); assert.ok(g.player.hp > 0 && onCrown(g), 'set down on the crown'); assert.deepEqual(g.crownFoot, { rx: tree[0], ry: tree[1] });

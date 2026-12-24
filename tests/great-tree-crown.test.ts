@@ -45,7 +45,7 @@ test('the tables: the gate is one level, the rite tree\'s layer is the skyways\'
   assert.equal(CROWN_GATE.below, 1, 'onto the crown only from the last step, one level under it');
   assert.deepEqual({ ...GREAT_CROWN.levels }, { version: 1, biome: null, name: null, riteLevels: true }, 'version 1: no sea creatures or dive sites (they need 2), no biome (no sky, banner or music change)');
   assert.equal(GREAT_CROWN.wood, 'jungle', 'drawn as every other great tree is'); assert.ok(GREAT_CROWN.freefallReach >= 1 && GREAT_CROWN.freefallReach <= 3);
-  assert.equal(fallDamage(1, 100), 0); assert.ok(fallDamage(2, 100) > 0 && fallDamage(3, 100) > fallDamage(2, 100)); assert.equal(fallDamage(4, 100), Infinity, 'the fall table is unchanged');
+  assert.equal(fallDamage(1, 100), 0); assert.ok(fallDamage(2, 100) > 0 && fallDamage(3, 100) > fallDamage(2, 100)); assert.equal(fallDamage(5, 100), 70); assert.equal(fallDamage(6, 100), Infinity, 'the fall table (MOVE_FEEL\'s softer falls: fatal from six)');
 });
 
 test('Tim\'s tree: a rite tree on flat ground keeps its heights; its wood is drawn raised with its rims, in both views', () => {
@@ -142,7 +142,7 @@ test('falls: off a branch or the crown the Wayfarer falls through the levels at 
     if (h < FALL.minDrop + 1 && !began) continue; // a one-level step is walked down
     assert.ok(began && ended, `a fall of ${h} levels began and ended (${frames} frames)`);
     const airtime = (ended - began) / 1000, want = fallAirtime(h, 0); assert.ok(Math.abs(airtime - want) < .2, `${h} levels: ${airtime.toFixed(2)} s in the air, the model says ${want.toFixed(2)} s`);
-    if (lethal) assert.equal(deaths(g) - n0, 1, `${h} levels kill, on landing`); else { assert.equal(deaths(g), n0); assert.equal(hp0 - g.player.hp, fallDamage(h, 100), `${h} levels: the table's damage`); }
+    if (lethal) assert.equal(deaths(g) - n0, 1, `${h} levels kill, on landing`); else { assert.equal(deaths(g), n0); assert.equal(hp0 - g.player.hp, Math.min(hp0 - 1, fallDamage(h, g.save.maxHp)), `${h} levels: the table's damage (a hurt landing leaves at least 1)`); }
   }
   assert.ok(fallAirtime(38, 0) > 3 && fallAirtime(38, 0) < 6, 'the crown\'s fall takes a few seconds, never for ever');
 });

@@ -111,7 +111,7 @@ test('the yard\'s ground: three pylons climbed rung by rung from the ground to t
   for (const P of L.pylons) { const pl = pylonPlan(P); // the climb, in order: level 1 first, a level up at most each rung, the last a level under the crown
     assert.equal(pl.rungs[0].elev, 1); for (let k = 1; k < pl.rungs.length; k++) { const a = pl.rungs[k - 1], b = pl.rungs[k]; assert.equal(Math.abs(a.x - b.x) + Math.abs(a.y - b.y), 1); assert.ok(b.elev - a.elev === 0 || b.elev - a.elev === 1); }
     assert.equal(pl.rungs.at(-1).elev, P.top - 1); assert.equal(Math.abs(pl.rungs.at(-1).x - pl.arrive.x) + Math.abs(pl.rungs.at(-1).y - pl.arrive.y), 1);
-    assert.ok(fallDamage(P.top, 100) === Infinity, 'a crown is a deadly height'); }
+    assert.ok(fallDamage(P.top, 100) >= fallDamage(4, 100), 'a crown is a hard fall (45% or more; MOVE_FEEL\'s softer falls kill only from six levels)'); }
   for (const seed of SEEDS) {
     const s = doneTithe(Object.assign(freshSave(), { seed })); offerSignalPylons(s, 'dorcas', { avoid: (x, y) => !!walkerTerrainSteps(s, x, y).landscape.hamlet }); const { rx, ry } = s.calcine.pylons;
     const m = sectionTerrain(seed, rx, ry, 1, walkerTerrainSteps(s, rx, ry)), Y = m.signalPylons; assert.ok(Y, `${seed} laid`);

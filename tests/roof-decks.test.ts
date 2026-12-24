@@ -147,7 +147,7 @@ test('overworld generation is unchanged: the same section generates the same, wi
 // ------------------------------------------------------------------ Rift Step
 const rifter = (sec, long = false) => at(sec, (s) => { s.perception.aperture = 90; s.materials.lumenDust = 50; for (let i = 0; i < APERTURE_SKILLS[BRANCHES.rift.active].maxRank; i++) learnRank(s, 'rift'); if (long) { learnMod(s, 'rift'); assert.equal(chooseCap(s, 'rift', 'anchor').ok, true); } s.magicSkills.selected = 'rift-step'; });
 
-test('Rift Step falls: off a roof it hurts by the ordinary rule, and from four levels it kills (it never fell before)', () => {
+test('Rift Step falls: off a roof it hurts by the ordinary rule, and from six levels it kills (it never fell before; MOVE_FEEL: fatal from six, was four)', () => {
   const { g } = rifter(SHACK), d = roofDeckById(g.map, SHACK.id), { y } = westApproach(g, d), x1 = eastEdge(g, d, y);
   for (let x = x1 + 1; x <= Math.min(31, x1 + 8); x++) open(g, x, y, d.base);
   stand(g, x1 - 1, y); g.setRoofDeck(d); g.player.lastMoveVector = { x: 1, y: 0 }; g.lastUpdateNow = 1000;
@@ -156,9 +156,9 @@ test('Rift Step falls: off a roof it hurts by the ordinary rule, and from four l
   const k = rifter(SHACK).g, sx = westApproach(k, d).x0 + 1; stand(k, sx, y); k.setRoofDeck(d); k.player.lastMoveVector = { x: 1, y: 0 }; k.lastUpdateNow = 1000;
   assert.ok(sx + .5 + k.riftReach() < x1 + 1, 'the roof is wider than the step'); assert.equal(riftStep(k, 1000), true); assert.ok(k.player.x > sx + 1, 'it stepped');
   assert.equal(k.roofDeck?.id, d.id, 'still on the roof'); assert.equal(k.player.hp, k.save.maxHp);
-  // a cliff four levels high: the blink off it is death
-  const c = rifter(SHACK).g; for (let x = 2; x <= 12; x++) open(c, x, 30, x <= 4 ? 4 : 0); stand(c, 3, 30); c.player.lastMoveVector = { x: 1, y: 0 }; c.lastUpdateNow = 1000;
-  assert.equal(riftStep(c, 1000), true); const d0 = c.save.worldFlags.deaths || 0; { const drv = driver(c); for (let i = 0; i < 40 && c.fall; i++) drv.step(0, 0); } assert.ok(c.player.hp === 0 || (c.save.worldFlags.deaths || 0) > d0, 'four levels down'); assert.equal(c._fatalFall, true);
+  // a cliff six levels high: the blink off it is death
+  const c = rifter(SHACK).g; for (let x = 2; x <= 12; x++) open(c, x, 30, x <= 4 ? 6 : 0); stand(c, 3, 30); c.player.lastMoveVector = { x: 1, y: 0 }; c.lastUpdateNow = 1000;
+  assert.equal(riftStep(c, 1000), true); const d0 = c.save.worldFlags.deaths || 0; { const drv = driver(c); for (let i = 0; i < 40 && c.fall; i++) drv.step(0, 0); } assert.ok(c.player.hp === 0 || (c.save.worldFlags.deaths || 0) > d0, 'six levels down'); assert.equal(c._fatalFall, true);
 });
 
 test('the aimed step: within reach, at most two levels up (three with Long Step), clear of forbidden air; a bad point is refused without a cast', () => {

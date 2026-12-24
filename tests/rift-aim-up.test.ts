@@ -114,7 +114,7 @@ test('a ledge that high is a footing; a cliff face stops the step in front of it
     assert.ok(g.player.y + .75 < ROW + 3 && g.map.tiles[Math.floor(g.player.y + .75) * W + Math.floor(g.player.x + .5)].blocked === false, 'never in the rock'); }
 }));
 
-test('the fall afterwards is the ordinary fall: its airtime from that height and the fall table\'s damage (lethal at four levels)', () => withGPU(() => {
+test('the fall afterwards is the ordinary fall: its airtime from that height and the fall table\'s damage (lethal at six levels since MOVE_FEEL, was four)', () => withGPU(() => {
   // a slant about three levels up: the table's damage, after the FALL model's airtime
   let g: any = null, air = 0; for (const dy of [-100, -110, -120, -130, -140, -150, -160]) { const q = scene(), r = aimUp(q, dy); if (r.P.air > 2.2 && r.P.air < 3.3) { g = q; air = r.P.air; break; } }
   assert.ok(g, 'a look about three levels up'); const hp0 = g.player.hp; confirm(g); assert.ok(g.fall, 'falling'); air = g.fall.from; // the confirm's own height (the press reads the crosshair afresh)
@@ -122,9 +122,9 @@ test('the fall afterwards is the ordinary fall: its airtime from that height and
   let frames = 0; while (g.fall && frames < 600) { step(g); frames++; }
   assert.equal(g.fall, null, 'landed'); assert.ok(Math.abs(frames * .016 - t) < .1, `the airtime of a ${air.toFixed(2)}-level fall (${(frames * .016).toFixed(2)} s vs ${t.toFixed(2)} s)`);
   assert.equal(g.player.hp, hp0 - fallDamage(air, g.save.maxHp), 'the fall table\'s damage');
-  // straight up past four levels: the table says lethal, and it is (unless something catches her in the air)
-  const u = straightUp(); assert.ok(u.air >= 4 && fallDamage(u.air, 100) === Infinity); confirm(u.g); for (let i = 0; i < 600 && u.g.fall; i++) step(u.g);
-  assert.ok(u.g.player.hp <= 0 || u.g.save.deaths > 0 || /felled|fall|land/i.test(String(u.g.message)), `a lethal landing (${u.g.player.hp}, ${u.g.message})`);
+  // straight up past four levels: the table's damage on landing, lethal if it says so (MOVE_FEEL's softer falls: from six levels)
+  const u = straightUp(); assert.ok(u.air >= 4 && fallDamage(u.air, 100) >= fallDamage(4, 100)); const uh0 = u.g.player.hp, lethalUp = fallDamage(u.air, u.g.save.maxHp) === Infinity; confirm(u.g); for (let i = 0; i < 600 && u.g.fall; i++) step(u.g);
+  if (lethalUp) assert.ok(u.g.player.hp <= 0 || u.g.save.deaths > 0 || /felled|fall|land/i.test(String(u.g.message)), `a lethal landing (${u.g.player.hp}, ${u.g.message})`); else assert.ok(u.g.player.hp > 0 && u.g.player.hp < uh0, `a hard landing (${u.g.player.hp})`);
   // and mid-air it resumes exactly
   const m = straightUp(); confirm(m.g); for (let i = 0; i < 5; i++) step(m.g);
   const back: any = new Game(migrateSave(JSON.parse(JSON.stringify(m.g.exportSnapshot(m.g.now)))), m.g.now); assert.ok(back.fall && back.fall.z === m.g.fall.z && back.fall.vz === m.g.fall.vz && back.fall.from === m.g.fall.from, 'resumed in the air');

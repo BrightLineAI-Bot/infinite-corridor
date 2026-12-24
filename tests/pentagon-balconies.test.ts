@@ -149,8 +149,8 @@ test('v7 in the game: the roof is walked all the way round from the outer stair;
       assert.ok(canStep({ isPlayer: true, jumping: true, airElev: DRONE_LIFT.max }, { landscape: true, tiles: [{ elev: 0 }, out] }, 2, 0, 0, 1, 0), 'the drone lifts onto it from the land'); } }
 });
 
-test('the fall numbers: a balcony 1 level down is free, 2 levels costs 15% of max HP; the roof to the land is fatal on foot', () => {
-  assert.deepEqual(FALL_DAMAGE, { 1: 0, 2: .15, 3: .4 }); assert.equal(fallDamage(1, 120), 0); assert.equal(fallDamage(2, 120), 18); assert.equal(fallDamage(R0, 120), Infinity);
+test('the fall numbers: a balcony 1 level down is free, 2 levels costs 10% of max HP; the roof to the land is a hard fall on foot (MOVE_FEEL\'s softer falls; it was fatal)', () => {
+  assert.deepEqual({ ...FALL_DAMAGE }, { 1: 0, 2: .1, 3: .25, 4: .45, 5: .7 }); assert.equal(fallDamage(1, 120), 0); assert.equal(fallDamage(2, 120), 12); assert.equal(fallDamage(R0, 120), 84);
   const { cx, cy } = find(), P = pentagonPlan(SEED, cx, cy, V7), b = P.ledges.balconies[0], g = game(), rx = cx - 1 + Math.floor(b.out.gx / 32), ry = cy - 1 + Math.floor(b.out.gy / 32); visit(g, rx, ry);
   g.save.glider = false; if (g.save.mech) g.save.mech.active = false;
   const door = { x: b.door.gx % 32, y: b.door.gy % 32 }, out = { x: b.out.gx % 32, y: b.out.gy % 32 }; g.player.x = door.x; g.player.y = door.y; g.player.invulnerableUntil = 0; const hp = g.player.hp = g.save.maxHp;

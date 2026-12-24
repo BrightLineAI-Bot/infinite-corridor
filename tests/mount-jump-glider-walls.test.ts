@@ -132,7 +132,7 @@ test('the Pentagon\'s roof: the glider cannot be used over it, off it or onto it
   // Off the edge with the glider: the freefall over the roof's edge is a glide over the Pentagon.
   { const g = visit(R.g.rx, R.g.ry); g.player.x = x - .5; g.player.y = y - .5; const before = deaths(g); g.deathBeat = 1; assert.equal(T(g, x, y).elev, PENTAGON.roof.elev);
     let t = fly(g, 40, () => ({ x: d, until: () => !!g.glide || g.player.hp <= 0 }), 1000); t = fly(g, 2, (i) => ({ jump: i === 0, x: d }), t);
-    fly(g, 80, () => ({}), t); assert.equal(deaths(g) - before, 1, 'dead'); }
+    fly(g, 80, () => ({}), t); assert.equal(g.glide, null, 'no glide'); assert.equal(deaths(g) - before, 0, 'the five-level drop: a hard landing, no longer death (MOVE_FEEL\'s softer falls, fatal from six)'); assert.ok(g.player.hp < g.save.maxHp, 'hurt'); }
   // Jump on the roof and Jump again mid-jump: 2026-11-13 (Tim: great trees only; was 'the glider opens over the roof: death') the roof is
   // no great tree, so the glider does not open at all and the Wayfarer lands on the roof unharmed.
   { const g = visit(R.g.rx, R.g.ry); g.player.x = x - .5 - d * 1.5; g.player.y = y - .5; const before = deaths(g); assert.ok(pentTile(g, g.player.x, g.player.y), 'on the roof');
