@@ -57,6 +57,8 @@ test('the data: the head kits share one room, the suit kit splits at the neck, t
   assert.ok(!CLOSE_VIEW_CRYSTAL_MASK_HEAD.some((p: any) => p.role === 'eyes'), 'no eyes: the face is planes');
   const crest = CLOSE_VIEW_CRYSTAL_MASK_HEAD.filter((p: any) => /shard|glint/.test(p.role)).flatMap((p: any) => p.vertices), top = Math.max(...crest.map((q: any) => q[1]));
   assert.ok(top > 2.55 && top < 2.75, `the crest a decent way up, not too far (${top})`); const tip = crest.find((q: any) => q[1] === top); assert.ok(tip[2] < -.1, 'swept back');
+  const shell = CLOSE_VIEW_CRYSTAL_MASK_HEAD.filter((p: any) => !/shard|glint/.test(p.role)).flatMap((p: any) => p.vertices), deepest = Math.min(...shell.map((q: any) => q[2]));
+  assert.ok(deepest > -.28 && deepest < -.2, `the back close to the skull, still over her hair (${deepest})`); // Tim, 2026-12-24: "brought in... more svelte"
   const xs = crest.map((q: any) => q[0]); assert.ok(Math.abs(Math.max(...xs) + Math.min(...xs)) > .03, 'asymmetric');
   assert.deepEqual(Object.keys(CLOSE_VIEW_PLAYER_FORM_MODELS), ['playerIronFists', 'playerRobot', 'playerPowerSuit', 'playerEmberForm'], 'the form keys unchanged');
   for (const head of Object.keys(CLOSE_VIEW_ROBOT_HEADS)) { assert.equal(modelTriangleCount(`playerRobot:~${head}`), modelTriangleCount('playerRobot'));

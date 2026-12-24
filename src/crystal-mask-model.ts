@@ -23,12 +23,13 @@ export const CRYSTAL_MASK_LOOK = f({
     temple: f([.185, 2.17, .0]), foreSide: f([.104, 2.33, .11]), mouth: f([0, 1.985, .218]), noseBase: f([0, 2.06, .243]), noseTip: f([0, 2.118, .286]),
     brow: f([0, 2.218, .258]), fore: f([0, 2.335, .198]) }),
   // the back, rough: [x, y, z] (x >= 0 mirrored, but each side nudged by `rough` so it is not)
-  back: f({ crown: f([.01, 2.43, -.03]), topBack: f([.12, 2.39, -.15]), backSide: f([.155, 2.09, -.22]), occiput: f([0, 2.19, -.31]), nape: f([0, 1.97, -.17]), earJaw: f([.125, 1.96, -.06]),
-    rough: f([.024, -.03, .028]) }),
-  // the crest's shards, rising up and back: [base x, y, z, tip dx, dy, dz, radius, turn, chisel]; each a three-sided shard cut off
-  // square at its tip (a `chisel`-wide ridge, not a needle), so the crest reads hewn; asymmetric, one thrown out to her left
-  shards: f([f([.0, 2.37, -.08, -.01, .27, -.17, .105, .3, .045]), f([.065, 2.31, -.18, .05, .25, -.2, .1, 1.0, .04]), f([-.075, 2.28, -.19, -.07, .19, -.17, .095, 1.9, .04]),
-    f([.13, 2.27, -.12, .2, .13, -.09, .07, 2.4, .03]), f([.02, 2.39, .03, .0, .16, -.06, .075, .9, .035])]),
+  back: f({ crown: f([.01, 2.43, -.03]), topBack: f([.12, 2.37, -.14]), backSide: f([.152, 2.1, -.19]), occiput: f([0, 2.17, -.255]), nape: f([0, 1.975, -.145]), earJaw: f([.122, 1.96, -.045]),
+    rough: f([.022, -.03, .02]) }),
+  // the crest's shards, rising up and back: [base x, y, z, tip dx, dy, dz, radius, turn]; needle-tipped (Tim chose these over cut
+  // tips, 2026-12-24), asymmetric, one thrown out to her left; their feet sit close on the shallow back
+  shards: f([f([.0, 2.37, -.07, -.01, .27, -.15, .1, .3]), f([.06, 2.32, -.13, .05, .27, -.17, .095, 1.0]), f([-.04, 2.29, -.15, -.08, .2, -.15, .1, 1.9]),
+    f([.02, 2.2, -.2, .02, .11, -.12, .085, .6]), f([.13, 2.28, -.1, .2, .13, -.08, .065, 2.4]), f([-.09, 2.34, -.02, -.05, .15, -.08, .07, 1.4]),
+    f([.06, 2.38, .03, .02, .15, -.05, .06, .9]), f([-.01, 2.25, -.19, -.02, .14, -.12, .1, 2.2])]),
 });
 const L = CRYSTAL_MASK_LOOK;
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -58,10 +59,8 @@ const lists = { polish: [], mid: [], deep: [], shard: [], shardDeep: [], glint: 
     tri(P.deep, Cl, Jb, J); tri(P.deep, Cl, Na, Jb); // under the jaw
   }
   // the crest: three-sided shards, their feet sunk in the crown and the back; the first one's lit face catches the light
-  L.shards.forEach(([x, y, z, dx, dy, dz, r, turn, w], i) => { const base = [0, 1, 2].map((k) => { const a = k * Math.PI * 2 / 3 + turn; return lift([x + Math.sin(a) * r, y - .04, z + Math.cos(a) * r]); }), core = lift([x, y - .08, z]);
-    const ax = Math.cos(turn), az = -Math.sin(turn), t1 = lift([x + dx - ax * w / 2, y + dy, z + dz - az * w / 2]), t2 = lift([x + dx + ax * w / 2, y + dy - w * .4, z + dz + az * w / 2]); // the chisel's ridge, one end a little lower
-    const lit = i === 0 ? P.glint : P.shard;
-    tri(lit, base[0], base[1], t2, core); tri(lit, base[0], t2, t1, core); tri(P.shardDeep, base[1], base[2], t2, core); tri(P.shard, base[2], base[0], t1, core); tri(P.shardDeep, base[2], t1, t2, core); });
+  L.shards.forEach(([x, y, z, dx, dy, dz, r, turn], i) => { const base = [0, 1, 2].map((k) => { const a = k * Math.PI * 2 / 3 + turn; return lift([x + Math.sin(a) * r, y - .04, z + Math.cos(a) * r]); }), tip = lift([x + dx, y + dy, z + dz]), core = lift([x, y - .08, z]);
+    for (let k = 0; k < 3; k++) tri(i === 0 && k === 0 ? P.glint : k === 1 ? P.shardDeep : P.shard, base[k], base[(k + 1) % 3], tip, core); });
 }
 const parts = [];
 for (const k of ['polish', 'mid', 'deep', 'shard', 'shardDeep', 'glint']) if (lists[k].length) parts.push(f({ node: 3, color: L.colors[k], glow: L.glow[k], role: k, vertices: f(lists[k].map((v) => f(v))) }));
