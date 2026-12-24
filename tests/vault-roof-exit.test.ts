@@ -54,7 +54,7 @@ test('new ground: every roof the exits lead to stands on the section, walkable, 
   for (const [g, cells, what] of [[bld, B.footprint, 'building'], [keep, K.cells, 'keep'], [lab, L.footprint, 'labyrinth'], [tow, T.cells, 'tower']]) {
     const roof = cells.map((q) => g.map.tiles[q.y * 32 + q.x]).filter((t) => t.structure === 'buildingRoof' && !t.blocked);
     assert.ok(roof.length >= Math.min(cells.length, 9) * .8, `${what}: walkable roof`); assert.ok(roof.every((t) => t.elev === 5), `${what}: at roof height`);
-    assert.equal(fallDamage(roof[0].elev, 100), Infinity, `${what}: off the edge on foot is a fatal fall`);
+    assert.ok(fallDamage(roof[0].elev, 100) >= fallDamage(4, 100), `${what}: off the edge on foot is a hard fall (70%; MOVE_FEEL's softer falls kill from six, it was fatal)`);
     assert.ok(exitsOpen(g.map).every(Boolean) || exitsOpen(g.map).filter(Boolean).length >= 2, `${what}: the section's ways through`);
     assert.ok(roofLanding(g.map, what), `${what}: somewhere to land`); }
   assert.ok(K.cells.length === 9, 'the keep\'s 3x3 top');
@@ -80,15 +80,15 @@ test('below the vault there is no roof exit; a roof hatch\'s ladder already is o
   assert.equal(roofExitPlan(g.save, 'pentagon:x:0:0:f1', { building: { pentagon: true, vault: true, labyrinth: true } }), null);
 });
 
-test('jumping off the roof: the ordinary fall rules (four levels or more on foot kill)', () => {
+test('jumping off the roof: the ordinary fall rules (MOVE_FEEL: five levels on foot cost 70%; six or more kill)', () => {
   const { g } = intoBuilding(false); const gd = guardian(g); if (gd) fell(g, gd); assert.ok(act(g, g.map.objects.find((o) => o.dir === 'roofExit'), 'climb').ok);
   g.save.glider = false; if (g.save.mech) g.save.mech.active = false;
   const B = g.map.objects.find((o) => o.kind === 'greatBuilding' && !o.compound), b = B.bounds, edge = B.footprint.filter((c) => !g.map.tiles[c.y * 32 + c.x].blocked && c.x === b.x + b.w - 1 && g.map.tiles[c.y * 32 + c.x + 1] && !g.map.tiles[c.y * 32 + c.x + 1].blocked && !(g.map.tiles[c.y * 32 + c.x + 1].elev > 1))[0];
   assert.ok(edge, 'an open edge'); g.player.x = edge.x; g.player.y = edge.y; g.player.invulnerableUntil = 0; const hp = g.player.hp; assert.ok(hp > 0);
   const deaths = g.save.worldFlags.deaths || 0, rx = g.rx, ry = g.ry;
-  let t = 2000; for (let i = 0; i < 40 && (g.save.worldFlags.deaths || 0) === deaths; i++) g.update(.05, idle(1, 0), t += 50);
-  assert.equal(g.save.worldFlags.deaths, deaths + 1, 'the Wayfarer falls five levels and is felled');
-  assert.deepEqual([g.save.lastDeath.rx, g.save.lastDeath.ry], [rx, ry]); assert.ok(g.save.lastDeath.x > edge.x, 'felled at the foot of the wall');
+  let t = 2000; for (let i = 0; i < 40; i++) g.update(.05, idle(i < 10 ? 1 : 0, 0), t += 50);
+  assert.equal(g.save.worldFlags.deaths || 0, deaths, 'the Wayfarer falls five levels and lives');
+  assert.equal(hp - g.player.hp, Math.min(hp - 1, fallDamage(5, g.save.maxHp)), 'the five-level table'); assert.ok(g.player.x > edge.x + .5 && g.playerLevel() <= 1, 'down at the foot of the wall'); assert.deepEqual([g.rx, g.ry], [rx, ry]);
 });
 
 test('reload: an opened roof exit stays open, even if the guardian stood again; a save on the roof resumes on the roof', () => {

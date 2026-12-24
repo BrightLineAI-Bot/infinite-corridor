@@ -206,7 +206,7 @@ test('falls inside an Upwell are real falls: airtime by height, then the damage 
     if (want === Infinity) assert.equal((g.save.worldFlags.deaths || 0) - deaths, 1, `${lv} levels: dead`);
     else assert.equal(g.save.maxHp - g.player.hp, want, `${lv} levels: ${want} damage`); }
   assert.ok(checked >= 2); if (air[2] && air[5]) assert.ok(air[5] > air[2], `longer falls take longer (${JSON.stringify(air)})`);
-  assert.equal(fallDamage(2, 100), 15); assert.equal(fallDamage(4, 100), Infinity);
+  assert.equal(fallDamage(2, 100), 10); assert.equal(fallDamage(6, 100), Infinity); // MOVE_FEEL's softer falls (were 15% and fatal from four)
 });
 
 // 2026-11-18 (FALL_EVERYWHERE, Tim: Aerial Step and falls work "the same everywhere"): was 'only Upwells: every other interior keeps

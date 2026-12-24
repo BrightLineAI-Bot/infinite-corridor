@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { freshSave } from '../src/types.ts';
-import { Game, FALL } from '../src/game.ts';
+import { Game, FALL, MOVE_FEEL } from '../src/game.ts';
 import { render } from '../src/renderer.ts';
 import { createInput, padStick, PAD_BUTTONS } from '../src/input.ts';
 import * as CV from '../src/close-view.ts';
@@ -17,10 +17,10 @@ const len = (x: number, y: number) => Math.sqrt(x * x + y * y);
 
 // ------------------------------------------------------------------------------------------------ the pure curves
 test('the feel numbers are one frozen table, and the camera reads its follow from it', () => {
-  assert.ok(Object.isFrozen(F) && Object.isFrozen(F.camera) && Object.isFrozen(F.move) && Object.isFrozen(F.jump) && Object.isFrozen(F.pad));
+  assert.ok(Object.isFrozen(F) && Object.isFrozen(F.camera) && Object.isFrozen(F.move) && Object.isFrozen(F.pad));
   assert.equal(CV.CLOSE_VIEW.camera.follow, F.camera.follow); assert.equal(CV.CLOSE_VIEW.camera.followMax, F.camera.followMax);
   assert.ok(F.camera.reducedFollow > F.camera.follow, 'Reduced Motion: less lag'); assert.ok(F.camera.lead.reducedScale < 1 && F.camera.lead.max < F.camera.followMax);
-  assert.ok(F.jump.bufferMs > 0 && F.jump.bufferMs <= 150 && F.jump.coyoteMs > 0 && F.jump.coyoteMs <= 150, 'small, in ms');
+  const J = MOVE_FEEL.jump; assert.equal((F as any).jump, undefined, 'the buffer and coyote time are the simulation\'s now (game.ts MOVE_FEEL.jump, both views)'); assert.ok(J.bufferMs > 0 && J.bufferMs <= 150 && J.coyoteMs > 0 && J.coyoteMs <= 150, 'small, in ms');
   assert.ok(F.move.start > .15, 'a push from rest is past the game\'s movement threshold at once');
   const src = readFileSync(new URL('../src/close-view-polish.ts', import.meta.url), 'utf8');
   assert.doesNotMatch(src.slice(src.indexOf('export function feelRamp')), /Math\.hypot|new |\[\]|\{\s*\}/, 'no allocation, no Math.hypot in the frame helpers');
@@ -147,14 +147,14 @@ test('exact resume: a pause mid-run and a JSON reload mid-run carry on exactly a
   assert.deepEqual(C, A.slice(0, 50), 'reloaded: the same positions');
 });
 
-test('the jump buffer: Jump pressed in the last bufferMs of a jump is made on the landing (Close View); the Standard View says "Already airborne."', () => {
+test('the jump buffer: Jump pressed in the last bufferMs of a jump is made on the landing, in Close View and (MOVE_FEEL, both views) the Standard View alike', () => {
   const trial = (feel: boolean) => { const g = room(); let t = 200016; step(g, { x: 0, y: 0, jump: true }, t, feel); const first = g.jumpStart; assert.ok(g.jumpUntil > t, 'jumping');
-    const pressAt = g.jumpUntil - F.jump.bufferMs * .6; let pressed = false, second = NaN, msg = '';
+    const pressAt = g.jumpUntil - MOVE_FEEL.jump.bufferMs * .6; let pressed = false, second = NaN, msg = '';
     for (let i = 0; i < 90; i++) { t += 1000 / 60; const st: any = { x: 0, y: 0, jump: !pressed && t >= pressAt }; if (st.jump) pressed = true; step(g, st, t, feel); if (st.jump === false && pressed && !msg) msg = String(g.message || ''); if (g.jumpStart !== first && !Number.isFinite(second)) second = t; }
     return { first, second, landed: first + (g.jumpDur || 0), msg: String(g.message || '') }; };
   const cv = trial(true), sv = trial(false);
-  assert.ok(Number.isFinite(cv.second), 'a second jump'); assert.ok(cv.second >= pressAtLeast(cv) && cv.second - (cv.first + 520) <= 1000 / 60 + 1, `on the landing (${(cv.second - cv.first).toFixed(0)} ms after the first)`);
-  assert.ok(!Number.isFinite(sv.second), 'the Standard View: no second jump'); assert.match(sv.msg, /Already airborne/);
+  assert.ok(Number.isFinite(cv.second), 'a second jump'); assert.ok(cv.second >= pressAtLeast(cv) && cv.second - (cv.first + 520) <= 2 * 1000 / 60 + 1 /* MOVE_FEEL: the simulation makes it the step after the feet are down (was the landing step in Close View's own buffer) */, `on the landing (${(cv.second - cv.first).toFixed(0)} ms after the first)`);
+  assert.ok(Number.isFinite(sv.second) && Math.abs(sv.second - cv.second) <= 1000 / 60 + 1, 'the Standard View: the same second jump (MOVE_FEEL: the simulation keeps the press, once)'); assert.doesNotMatch(sv.msg, /Already airborne/);
   function pressAtLeast(r: any) { return r.first + 520 - 1; }
 });
 
@@ -174,13 +174,12 @@ function coyoteRun(ms: number, lateMs = 0) {
     if (g.fall && !Number.isFinite(fellAt)) { fellAt = t; hp0 = g.player.hp; } }
   return { g, from, hp0, hp: g.player.hp, level: g.playerLevel(), x: g.player.x };
 }
-test('coyote time: Jump just after walking off a ledge is a jump from it (Close View); later, or in the Standard View, it is the fall\'s Jump', () => {
-  const sv = coyoteRun(0), cv = coyoteRun(F.jump.coyoteMs), late = coyoteRun(F.jump.coyoteMs, F.jump.coyoteMs + 60);
-  assert.ok(!Number.isFinite(sv.from), 'the Standard View: no jump out of the fall'); assert.equal(sv.level, 0, 'it falls to the low ground');
-  assert.equal(cv.from, 2, 'Close View: a jump from the ledge\'s height'); assert.equal(cv.level, 2, `and it reaches the far ledge (x ${cv.x.toFixed(2)})`); assert.equal(cv.hp, cv.hp0, 'unhurt'); assert.ok(sv.hp < sv.hp0, 'the Standard View\'s fall hurts');
+test('coyote time: Jump just after walking off a ledge is a jump from it (MOVE_FEEL: both views, whatever Close View sets); later it is the fall\'s Jump', () => {
+  const sv = coyoteRun(0), cv = coyoteRun(MOVE_FEEL.jump.coyoteMs), late = coyoteRun(MOVE_FEEL.jump.coyoteMs, MOVE_FEEL.jump.coyoteMs + 60);
+  for (const r of [sv, cv]) { assert.equal(r.from, 2, 'a jump from the ledge\'s height'); assert.equal(r.level, 2, `and it reaches the far ledge (x ${r.x.toFixed(2)})`); assert.equal(r.hp, r.hp0, 'unhurt'); }
   assert.ok(!Number.isFinite(late.from), 'past coyoteMs it is the fall\'s Jump again'); assert.equal(late.level, 0);
   const src = readFileSync(new URL('../src/game.ts', import.meta.url), 'utf8');
-  assert.match(src, /coyoteJump\(fall, now\) \{\s*const ms = Number\(this\.closeViewCoyoteMs\) \|\| 0;/, 'gated on the step\'s Close View setting');
+  assert.match(src, /coyoteJump\(fall, now\) \{\s*const ms = MOVE_FEEL\.jump\.coyoteMs;/, 'one number, every view');
   assert.ok(FALL.jumpExit > 0);
 });
 

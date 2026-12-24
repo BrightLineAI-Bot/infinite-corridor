@@ -201,12 +201,12 @@ test('moving raised carrier keeps preflight support through contact and clears i
   assert.ok(diagonal.raftZ > 1.8, 'staged X/Y footprint follows a diagonal carrier corner');
   const cancelled = run('pallidCrawler', undefined, { x: -2 / 3, y: 0 });
   assert.equal(cancelled.raftZ, 0, 'opposed input may cancel carry and leave the moving footprint');
-  assert.equal(cancelled.player.hp, 51, 'cancelled carry keeps the existing raised-raft fall consequence');
+  assert.equal(cancelled.player.hp, 54, 'cancelled carry keeps the existing raised-raft fall consequence (two levels: 10% since MOVE_FEEL\'s softer falls, was 15%)');
   const wall = run('pallidCrawler', undefined, { x: 1, y: 0 }, 4.16, true);
-  assert.equal(wall.raftZ, 0); assert.equal(wall.player.hp, 51, 'a wall-refused carry keeps the existing raised-raft fall consequence');
+  assert.equal(wall.raftZ, 0); assert.equal(wall.player.hp, 54, 'a wall-refused carry keeps the existing raised-raft fall consequence (10%, was 15%)');
   const off = run(null, undefined, { x: 1, y: 0 }, 5.82);
   assert.equal(off.raftZ, 0, 'final accepted endpoint, not preflight origin, decides raft occupancy');
-  assert.equal(off.player.hp, 51, 'stepping off a raised carrier retains its existing two-level fall consequence');
+  assert.equal(off.player.hp, 54, 'stepping off a raised carrier retains its existing two-level fall consequence (10% since MOVE_FEEL\'s softer falls, was 15%)');
   const paused = run(); paused.paused = true; const before = paused.save.playSeconds;
   paused.update(.05, { state: { x: 0, y: 0 }, consume: () => false, held: () => false }, 1100);
   assert.equal(paused.save.playSeconds, before, 'paused time cannot advance carrier support');

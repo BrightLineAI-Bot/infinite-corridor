@@ -55,15 +55,16 @@ test('3. a jump off high plain ground: Jump mid-jump opens no glider; off a grea
   }
 });
 
-test('3. Rift Step out over a 4+ drop with the glider owned is an ordinary (lethal) fall, not a freefall glide', () => {
-  const g = wayfarer({ rift: true, glider: true }); cliff(g, 5); g.player.lastMoveVector = { x: 1, y: 0 }; g.lastUpdateNow = 5000;
-  assert.equal(riftStep(g, 5000), true); assert.equal(g.glide, null, 'no glide'); assert.ok(g.fall && g.fall.z === 5, 'a fall from five levels');
+test('3. Rift Step out over a 6+ drop with the glider owned is an ordinary (lethal) fall, not a freefall glide', () => {
+  const g = wayfarer({ rift: true, glider: true }); cliff(g, 6); /* MOVE_FEEL (traversal feel, round 1): falls are fatal from 6 levels (was 4) */ g.player.lastMoveVector = { x: 1, y: 0 }; g.lastUpdateNow = 5000;
+  assert.equal(riftStep(g, 5000), true); assert.equal(g.glide, null, 'no glide'); assert.ok(g.fall && g.fall.z === 6, 'a fall from six levels');
   const d = drive(g, 60, 5000), d0 = deaths(g); for (let i = 0; i < 200 && deaths(g) === d0 && g.player.hp > 0; i++) d.step(0); assert.ok(deaths(g) > d0 || g.player.hp <= 0, 'fatal, as the table says');
-  assert.equal(fallDamage(5, M), Infinity);
+  assert.equal(fallDamage(6, M), Infinity);
 });
 
 test('3. Jump while falling with no drone says nothing can catch you, and the fall goes on', () => {
   const g = wayfarer({ glider: true }); cliff(g, 3); const d = drive(g); for (let i = 0; i < 90 && !g.fall; i++) d.step(1); assert.ok(g.fall);
+  for (let i = 0; i < 9; i++) d.step(0); // MOVE_FEEL.jump.coyoteMs: past the coyote time (a Jump just after the ledge is a jump from it now)
   d.step(0, 0, true); assert.equal(g.message, FALL.nothing); assert.ok(g.fall, 'still falling'); assert.equal(g.glide, null);
   for (let i = 0; i < 120 && g.fall; i++) d.step(0); assert.equal(M - g.player.hp, fallDamage(3, M), 'the ordinary three-level damage');
 });
@@ -173,7 +174,7 @@ function rollOff(h: number, dodgeAt: number[], land = -1, opts: { snapAt?: numbe
 const landFrame = (h: number) => rollOff(h, []).landed; // deterministic: the same frames with no dodge
 
 test('6. FALL holds the landing roll as data', () => {
-  assert.ok(FALL.roll >= .2 && FALL.roll <= .25); assert.equal(FALL.rollLevels, 1); assert.ok(FALL.rollPose > 0); assert.equal(FALL.rolled, 'Rolled!');
+  assert.ok(FALL.roll >= .3 && FALL.roll <= .34); /* MOVE_FEEL.roll.window: .22 -> .32 s */ assert.equal(FALL.rollLevels, 1); assert.ok(FALL.rollPose > 0); assert.equal(FALL.rolled, 'Rolled!');
 });
 
 test('6. a roll in the window counts the fall one level less: 2 free, 3 = 15%, 4 = 40%, 5+ still fatal', () => {
@@ -198,7 +199,7 @@ test('6. too early does not count, and a fall has one try: spamming Dodge does n
   const L = landFrame(3);
   assert.equal(rollOff(3, [20], L).lost, fallDamage(3, M), 'pressed early: an ordinary dodge in the air');
   assert.equal(rollOff(3, [20, 3], L).lost, fallDamage(3, M), 'early, then in the window: the first dodge was the try');
-  assert.equal(rollOff(3, [18, 16, 14, 12, 10, 8, 6, 4, 2], L).lost, fallDamage(3, M), 'spammed: no roll');
+  assert.equal(rollOff(3, [24, 22, 20, 18, 16, 14, 12, 10, 8, 6, 4, 2], L).lost, fallDamage(3, M), 'spammed: no roll'); // from before the wider window (MOVE_FEEL.roll.window, 19 frames)
 });
 
 test('6. exact resume: a save mid-fall after the roll try reloads with it, and the landing still rolls', () => {
