@@ -320,7 +320,7 @@ import { dungeonDoorId, currentDungeonDoors, currentDungeonDoorIds, dungeonDoorA
 export { dungeonDoorId, currentDungeonDoors, currentDungeonDoorIds, dungeonDoorAreaState, setDungeonDoorWaypoint, recordDungeonDoorTraversal, WAYSTONE_WARP, waystoneOutTarget, restedWaystones, DISPLACEMENT_STRAND, CROSSING_SIGIL };
 import { rumourInstead, hatchMamaTalk, placeHatchRescue, hatchGuardsLeft, hatchGuardDown, freeHatchling, settleQuests, questGiverAt, questPlaceCleared, questDone, questSection, questWhere, questKill, questTokenAct, questSpeakTo, questSpot, questArea } from "./quest-run.ts"; // the quest run (questing split, part 1)
 import { annexRelicFor, homePass, RELIC_LEADS, deepRelicFor, installRehome } from "./relic-hunter.ts"; import { skinHuntOpened, installRegionHooks } from "./region-leads.ts"; // phase 2: a re-homed relic kept as a treasure annex's prize
-import { DUNGEON_FLOORS, floorRoll, floorEligible, floorTurningRate, dungeonFloorsArrive, dungeonFloorKill, dungeonFloorsTick, openDungeonFloorCoffer } from "./dungeon-floors.ts"; // reactive dungeon floors (2026-12-24): kindling floors and rune wells
+import { DUNGEON_FLOORS, floorRoll, floorEligible, dungeonFloorsArrive, dungeonFloorKill, dungeonFloorsTick, openDungeonFloorCoffer } from "./dungeon-floors.ts"; // reactive dungeon floors (2026-12-24): kindling floors and rune wells
 import { TREASURE_ANNEX, TURNING, EYE_WALL, turningRoll, eyeRoll, annexEligible, annexRoll, annexMisses, planTreasureAnnex, treasureAnnexArrive, treasureAnnexTick, treasureAnnexAct, treasureAnnexStrikes, treasureAnnexEyeAct } from "./treasure-annex.ts"; // treasure annexes (docs/treasure-annex-design.md)
 const remaining = (v, n) => Math.max(0, Number(v || 0) - n);
 // Release 736 (full-game review F5/F6, C12/C13): every wall-clock timer (an absolute time on the update clock, in ms) the
@@ -950,10 +950,10 @@ export function generatePinnedDungeon(save, id, options = {}) {
     if (plan) { history.turningAnnex = 0; history.treasureAnnex = TREASURE_ANNEX.version; history.annexEye = eyeRoll(save.seed, id) ? EYE_WALL.version : 0; history.annexRelic = { v: 1, field: held.field, ...(held.t >= 0 ? { t: held.t } : {}) }; history.annexWay = 1; /* (2026-12-22) its threshold is kept walkable (loadArea's cistern pool) */ if (!probe) { held.q.x = plan.altar.x; held.q.y = plan.altar.y; } }
     else if (!probe) homePass(save, held.q, held.field, held.t);
   }
-  // Reactive floors (dungeon-floors.ts DUNGEON_FLOORS): a crossing first generated from this version on is pinned `floorsVersion`,
-  // and rolls a turning crossing at DUNGEON_FLOORS.turningRate (a history from before keeps TURNING.rate: its roll is already pinned).
+  // Reactive floors (dungeon-floors.ts DUNGEON_FLOORS): a crossing first generated from this version on is pinned `floorsVersion`
+  // (it alone rolls a floor below). Turning crossings keep TURNING.rate (Tim, 2026-12-24: "leave them rare").
   if (ordinary && history.floorsVersion === undefined && history.turningAnnex === undefined) history.floorsVersion = DUNGEON_FLOORS.version;
-  if (ordinary && history.treasureAnnex === undefined && history.turningAnnex === undefined) { const plan = map && annexEligible(id, history) && turningRoll(save.seed, id, floorTurningRate(history, TURNING.rate)) ? planTreasureAnnex(map, save.seed, id, true) : null; history.turningAnnex = plan ? TURNING.version : 0; }
+  if (ordinary && history.treasureAnnex === undefined && history.turningAnnex === undefined) { const plan = map && annexEligible(id, history) && turningRoll(save.seed, id) ? planTreasureAnnex(map, save.seed, id, true) : null; history.turningAnnex = plan ? TURNING.version : 0; }
   if (ordinary && history.treasureAnnex === undefined) { const plan = history.turningAnnex >= 1 ? null : map && annexEligible(id, history) && annexRoll(save.seed, id, annexMisses(save)) ? planTreasureAnnex(map, save.seed, id) : null; history.treasureAnnex = plan ? TREASURE_ANNEX.version : 0; if (plan) history.annexEye = eyeRoll(save.seed, id) ? EYE_WALL.version : 0; }
   // Then its floor (DUNGEON_FLOORS): a kindling floor, rune wells or neither, pinned `floorFeature` (never on a turning crossing, a
   // level of a many-levelled crossing or a crossing kept for a relic); laid at load over the crossing as loaded (dungeonFloorsArrive).

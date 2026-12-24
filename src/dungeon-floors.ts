@@ -11,8 +11,8 @@
 //
 // Version-pinned (DUNGEON_FLOORS.version): only crossings first generated from this version on are rolled (`floorsVersion`,
 // `floorFeature` on the history); a history from before has neither and never gains them, and the map as generated is byte for
-// byte the map without them (the plan is kept off the map's data, made at load). Those crossings also roll a turning crossing
-// a little more often (`turningRate`). Saves stay at schema 14, additive: save.dungeonFloors = { v, sites: { [crossingId]: site } }.
+// byte the map without them (the plan is kept off the map's data, made at load). Turning crossings keep their own rarer roll
+// (Tim, 2026-12-24: "leave them rare"). Saves stay at schema 14, additive: save.dungeonFloors = { v, sites: { [crossingId]: site } }.
 // Bounded: one flood a map, one byte and one float a tile, a fixed pulse pool, marks capped at `maxMarks`.
 import { hashSeed, rng } from './random.ts';
 
@@ -21,8 +21,6 @@ export const DUNGEON_FLOORS = Object.freeze({
   // per eligible crossing first generated from this version on, one draw: a kindling floor below `kindle`, rune wells below
   // `kindle + wells`, else neither (and never on a turning crossing, which rolls first)
   rate: Object.freeze({ kindle: 1 / 10, wells: 1 / 10 }),
-  // TURNING's roll on those same crossings (treasure-annex-state.ts TURNING.rate, 1/12, stays the rate of every crossing before)
-  turningRate: 1 / 8,
   walk: Object.freeze({ climb: 1, drop: 2 }), // a step the solver walks (game.ts ANNEX_WALK)
   entryClear: 5, // no hearth or well within this many steps of the way in
   open: 4, // of a hearth's or a well's eight neighbours, at least this many walkable
@@ -83,8 +81,6 @@ export const floorSite = (save, id) => save?.dungeonFloors?.sites?.[id] || null;
 
 // ---------------------------------------------------------------- the roll (generatePinnedDungeon; first generation only)
 export const floorEligible = (id, history) => String(id).startsWith('dungeon:') && !String(id).includes(':deep-v') && !/:canopy$/.test(String(id)) && !history?.deepAnnex && !history?.mire && !history?.dream && !history?.horde;
-// A turning crossing's roll on a crossing pinned `floorsVersion` (the same draw as TURNING's, against the higher rate).
-export const floorTurningRate = (history, legacy) => (history?.floorsVersion >= 1 ? DUNGEON_FLOORS.turningRate : legacy);
 export function floorRoll(seed, id) {
   const u = rng(`${seed}:${DUNGEON_FLOORS.stream}:roll:${id}`)(), R = DUNGEON_FLOORS.rate;
   return u < R.kindle ? 'kindle' : u < R.kindle + R.wells ? 'wells' : 0;

@@ -1,6 +1,6 @@
 // Reactive dungeon floors (Tim, 2026-12-24, of a turning crossing: "a really interesting floor that lights up after you kill things
 // on it... We can include more stuff like this"): kindling floors and rune wells, rare crossings pinned on their first generation and
-// laid over the crossing as loaded; and turning crossings a little more often on crossings first generated from this version on.
+// laid over the crossing as loaded. Turning crossings keep their own rate (Tim, 2026-12-24: "leave them rare").
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { freshSave, migrateSave } from '../src/types.ts';
@@ -41,26 +41,26 @@ function kindledFirst(seed = 'KF', kind = 'kindle', pred = (R, s, id) => true) {
 test('the tables: data, bounded, rarer than an ordinary crossing', () => {
   assert.equal(DUNGEON_FLOORS.version, 1); assert.deepEqual([...FLOOR_KINDS], ['kindle', 'wells']);
   assert.ok(DUNGEON_FLOORS.rate.kindle + DUNGEON_FLOORS.rate.wells <= .25, 'a floor is a rare crossing');
-  assert.ok(DUNGEON_FLOORS.turningRate > TURNING.rate && DUNGEON_FLOORS.turningRate <= 1 / 6, 'a modest rise for turning crossings');
+  assert.equal(DUNGEON_FLOORS.turningRate, undefined, 'turning crossings keep TURNING.rate'); assert.equal(TURNING.rate, 1 / 12);
   assert.ok(KINDLING.need.min >= 1 && KINDLING.need.max <= 12 && KINDLING.maxMarks >= KINDLING.need.max && KINDLING.maxMarks <= 32);
   assert.ok(RUNE_WELLS.count[1] <= 3 && RUNE_WELLS.pulse.pool <= 8 && RUNE_WELLS.pulse.share < 1 && RUNE_WELLS.pulse.bossShare <= .1);
   assert.deepEqual(cofferPay(0).items, KINDLING.pay.items); assert.ok(cofferPay(40).items > cofferPay(0).items && cofferPay(999).items === KINDLING.pay.items + KINDLING.pay.tierItems, 'deeper pays more, bounded');
 });
 
-test('pinned on first generation only: about one in ten each, never with a turning crossing; turning rolls a little more often', () => {
+test('pinned on first generation only: about one in ten each, never with a turning crossing; turning keeps its own rate', () => {
   const n = { kindle: 0, wells: 0, none: 0, turning: 0, all: 0 };
   for (let w = 0; w < 4; w++) { const seed = `FR${w}`, a = save(seed), b = save(seed);
     for (let k = 0; k < 150; k++) { const id = idOf(seed, k), ma: any = generatePinnedDungeon(a, id), mb: any = generatePinnedDungeon(b, id), ha = a.consequences.dungeons[id], hb = b.consequences.dungeons[id];
       n.all++; assert.equal(ha.floorsVersion, 1); assert.equal(ha.floorFeature, hb.floorFeature, 'deterministic'); assert.equal(js(ma), js(mb));
       if (ha.turningAnnex >= 1) { n.turning++; assert.equal(ha.floorFeature, 0, 'never with a turning crossing'); }
       if (ha.floorFeature) n[ha.floorFeature]++; else n.none++;
-      if (turningRoll(seed, id) && annexEligible(id, ha) && !ha.annexRelic) assert.ok(ha.turningAnnex >= 1 || !planTreasureAnnex(ma, seed, id, true), 'a crossing that would have turned at the old rate still turns'); } }
+      if (annexEligible(id, ha) && !ha.annexRelic) assert.equal(ha.turningAnnex >= 1, turningRoll(seed, id) && !!planTreasureAnnex(ma, seed, id, true), 'the turning roll is TURNING.rate, as before'); } }
   console.log(`# floors in ${n.all}: kindle ${n.kindle}, wells ${n.wells}, turning ${n.turning}`);
   for (const k of ['kindle', 'wells']) assert.ok(n[k] / n.all > .05 && n[k] / n.all < .16, `${k}: ${n[k]} in ${n.all}`);
-  assert.ok(n.all / n.turning > 8 && n.all / n.turning < 24, `turning: one per ${(n.all / n.turning).toFixed(1)}`);
+  assert.ok(n.all / n.turning > 16 && n.all / n.turning < 60, `turning: one per ${(n.all / n.turning).toFixed(1)}`);
 });
 
-test('old histories never change: a crossing from before gains no pin, keeps the old turning rate, and every map is byte for byte as generated', () => {
+test('old histories never change: a crossing from before gains no pin, and every map is byte for byte as generated', () => {
   const id = 'dungeon:OLDF:g1:4:-3:dungeon-gate', old = save('OLDF'); old.consequences.dungeons[id] = { generatorVersion: 5, treasureAnnex: 0, turningAnnex: 0 };
   const m1 = js(generatePinnedDungeon(old, id)); const h = old.consequences.dungeons[id]; assert.equal(h.floorsVersion, undefined); assert.equal(h.floorFeature, undefined);
   assert.equal(js(generatePinnedDungeon(old, id)), m1, 'the same every load');
@@ -68,8 +68,6 @@ test('old histories never change: a crossing from before gains no pin, keeps the
   for (let k = 0; k < 40; k++) { const fid = idOf('BYTE', k); for (const kind of FLOOR_KINDS) { const a = save('BYTE'), b = save('BYTE');
     a.consequences.dungeons[fid] = { floorsVersion: 1, floorFeature: kind, turningAnnex: 0, treasureAnnex: 0 }; b.consequences.dungeons[fid] = { floorsVersion: 1, floorFeature: 0, turningAnnex: 0, treasureAnnex: 0 };
     assert.equal(js(generatePinnedDungeon(a, fid)), js(generatePinnedDungeon(b, fid)), `${fid} ${kind}`); } }
-  // a history with no floorsVersion rolls turning at TURNING.rate (the pinned value is what old journeys keep)
-  assert.equal(turningRoll('X', 'y', TURNING.rate), turningRoll('X', 'y'));
   // a crossing loaded before (no floorFeature) lays nothing
   const { R } = enter('OLDF', id); assert.equal(R, undefined);
 });

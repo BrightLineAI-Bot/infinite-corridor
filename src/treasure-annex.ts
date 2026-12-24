@@ -52,7 +52,7 @@ export function annexMisses(save) {
 export const annexChance = (misses) => { const R = TREASURE_ANNEX.rate; return Math.min(R.cap, R.base + R.step * Math.max(0, misses)); };
 export const annexRoll = (seed, id, misses) => rng(`${seed}:${TREASURE_ANNEX.stream}:roll:${id}`)() < annexChance(misses);
 // Turning crossings (TURNING): a flat roll of their own, made before the annex's, on crossings first generated from this version on.
-export const turningRoll = (seed, id, rate = TURNING.rate) => rng(`${seed}:${TURNING.stream}:roll:${id}`)() < rate; // `rate`: dungeon-floors.ts floorTurningRate on crossings pinned `floorsVersion`
+export const turningRoll = (seed, id) => rng(`${seed}:${TURNING.stream}:roll:${id}`)() < TURNING.rate;
 // Eye walls (EYE_WALL): an annex first rolled from this version on draws its entry once, seeded per crossing (true: an eye wall).
 export const eyeRoll = (seed, id) => rng(`${seed}:${EYE_WALL.stream}:entry:${id}`)() < EYE_WALL.share;
 
