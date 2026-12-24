@@ -30,7 +30,7 @@ import { COSMETICS, ownsSkin } from "./cosmetics.ts"; // Region Leads (2026-12-1
 import { apertureTier, crossingRolled, CROSSING_ROLLS, dungeonId } from "./world.ts";
 import { rng, hashSeed } from "./random.ts";
 import { mapWidth } from "./tool-kit.ts";
-import { RELIC_HUNTER, RELIC_LEADS, installRehome, ensureRelicHunt, takeGiftSay, relicFindsTick, relicLeadDue, relicLeadTold, relicLeadPlace, relicHunterState, senseRelic, hunterGain, hunterLearn, hunterStats, huntLock, huntRelease, revalidateLock, lockFor, relicSide, bandWord, findRecord, setFocus, wayWords, siteName, rehomeOn, laidFind, annexHome, deepHome, homePass, crossingUntouched, eachSite, chooseFocus, RELIC_WORDS, relicStep, stepWords, RELIC_GUIDE, guideFor, guideWords, guideText, guideDetail, guideWay, GUIDE_WAY_TEXT, leadFocusId, guideZone, RELIC_HUNT } from "./relic-hunter.ts";
+import { RELIC_HUNTER, RELIC_LEADS, installRehome, ensureRelicHunt, takeGiftSay, relicFindsTick, relicLeadDue, relicLeadTold, relicLeadPlace, relicHunterState, senseRelic, hunterGain, hunterLearn, hunterStats, huntLock, huntRelease, revalidateLock, lockFor, relicSide, bandWord, findRecord, setFocus, wayWords, siteName, rehomeOn, laidFind, annexHome, deepHome, homePass, crossingUntouched, eachSite, chooseFocus, RELIC_UNREACH, markUnreachable, RELIC_WORDS, relicStep, stepWords, RELIC_GUIDE, guideFor, guideWords, guideText, guideDetail, guideWay, GUIDE_WAY_TEXT, leadFocusId, guideZone, RELIC_HUNT } from "./relic-hunter.ts";
 import { nimbusRumour } from "./nimbus-find.ts"; // a re-homed Nimbus's lead follows it (rehomeLive, followLeads)
 import { LETHAL_KINDS, DEEP_WATER, sideWalled, wallSidesOf, fallDamage } from "./landscape.ts";
 import { canSwim } from "./water-traversal.ts";
@@ -455,14 +455,14 @@ const SAFE_STEPS = Object.freeze([1, .5, .25, 0]);
 const deadlyTile = (t) => !t || t.chasm || t.pit || (LETHAL_KINDS.has(t.kind) && !(WAY.water && WATER.has(t.kind)));
 // Whether the straight walk from her feet (x0, y0) to the station's (x1, y1) stays on the section's tiles (`edge`; else a step past
 // the edge is a lane it leads her out by), never on deadly ground
-// and never down a drop deeper than the way field allows (P.drop: a fall that hurts). A wall on it is no danger. No allocation.
+// and never down a lethal drop (landscape.ts fallDamage). A wall on it is no danger. No allocation.
 function stationSafeAt(map, W, x0, y0, x1, y1, edge = false) {
   const tiles = map?.tiles; if (!tiles?.length) return true;
   const H = Math.floor(tiles.length / W), n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 4)); let prev = null;
   for (let k = 0; k <= n; k++) {
     const u = k / n, tx = Math.floor(x0 + (x1 - x0) * u), ty = Math.floor(y0 + (y1 - y0) * u); if (tx < 0 || ty < 0 || tx >= W || ty >= H) return !edge; // past the edge: a lane it leads her out by (the crossing's own rules judge the far side); with no way, never
     const t = tiles[ty * W + tx]; if (deadlyTile(t)) return false;
-    if (prev && prev !== t && (Number(prev.elev) || 0) - (Number(t.elev) || 0) > P.drop) return false; prev = t;
+    if (prev && prev !== t) { const d = (Number(prev.elev) || 0) - (Number(t.elev) || 0); if (-d > 1) return true; /* a rise she cannot step up: a wall she stops at, no danger */ if (fallDamage(d, 1) === Infinity) return false; } prev = t;
   }
   return true;
 }
@@ -470,6 +470,8 @@ function safeStation(S, p, map, W, game) {
   WAY.water = canSwim(game.save) || aboard(game.save); // the way field's own rule for water, as of now
   const fx = p.x + FEET_X, fy = p.y + FEET_Y;
   if (!map?.tiles?.length || !Number.isFinite(S.x) || !Number.isFinite(S.y) || stationSafeAt(map, W, fx, fy, S.x + FEET_X, S.y + FEET_Y, !!S.noWay)) return;
+  const r = Math.hypot(S.x - p.x, S.y - p.y), wx = Number.isFinite(S.wx) ? S.wx - p.x : NaN, wy = Number.isFinite(S.wy) ? S.wy - p.y : NaN, wd = Math.hypot(wx, wy);
+  if (!S.noWay && wd > 1e-6) for (const k of SAFE_STEPS) { if (!k) break; const q = Math.min(r, wd) * k, x = p.x + wx / wd * q, y = p.y + wy / wd * q; if (stationSafeAt(map, W, fx, fy, x + FEET_X, y + FEET_Y, false)) { S.x = x; S.y = y; S.bear = Math.atan2(wy, wx); return; } } // with a way: onto the straight line to its way point (one she can walk straight to), never past it
   const ox = S.x - p.x, oy = S.y - p.y;
   for (const k of SAFE_STEPS) { const x = p.x + ox * k, y = p.y + oy * k; if (k === 0 || stationSafeAt(map, W, fx, fy, x + FEET_X, y + FEET_Y, !!S.noWay)) { S.x = x; S.y = y; S.rad *= k; return; } }
 }
@@ -491,7 +493,10 @@ const climb = (a, b) => { const d = (Number(b.elev) || 0) - (Number(a.elev) || 0
 // Her tile is (round(x), round(y + ROW)), the tile the mover judges her footing and climbs by (the relic-time study's walk bot,
 // within 10% of the real walk); a tile (x, y) is reached standing at (x, y - ROW). FEET: a tile's middle from her place, and
 // HALF the footprint's half size (game.ts footprintOpen: x+.24..x+.76, y+.5..y+.88).
-const ROW = .3, FEET_X = .5, FEET_Y = ROW + .5, HALF_X = .26, HALF_Y = .19;
+// (2026-12-24) ROW .25 (was .3): round(y + .25) is floor(y + .75), the tile the game stands her on (landscape.ts tileUnder,
+// elevationAt); at .3 a Wayfarer a fifth of a tile into a tile's top row was read one row on, so below a cliff the spider took her
+// for on top of it and led her into its face (FOLLOW-E at -5,21; FOLLOW-B's castle stair at 15,16).
+const ROW = .25, FEET_X = .5, FEET_Y = .8, HALF_X = .26, HALF_Y = .19;
 // A tile a solid prop stands on (game.ts PROP_SOLIDS' kinds; a test keeps the two lists alike), the goal's own excepted.
 const SOLID_KINDS = new Set(P.solid);
 // ---------------------------------------------------------------- open sea beyond a lane, off the crossing's frame
@@ -832,7 +837,10 @@ function seriesCompass(game, save, done, fo) {
 const fighting = (game) => { const E = game.enemies; if (Array.isArray(E)) for (let i = 0; i < E.length; i++) { const e = E[i]; if (e && e.aggro && !e.dead) return true; } return false; };
 function look(game, save, sp, S, p, fv, now) {
   const key = game.areaStateId(), st = hunterStats(sp.level), W = mapWidth(game.map, game.area);
-  { const ti = Math.round(p.y + ROW) * 4096 + Math.round(p.x); if (ti === S.lookTile && S.mode === "lead" && now - (Number(game.resolveMovedAt) || -1e9) < RELIC_HUNTER.every * 1200 && pushingOnWay(S, p)) { S.lookSame = (S.lookSame || 0) + 1; if (S.lookSame >= 2) { S.wayShort = Math.min(P.ahead, S.lookSame - 1); S.wayTile = -1; } if (S.lookSame % P.stuck === 0 && S.wayNext >= 0) { banStep(S, S.wayNext); S.wayKey = ""; } } else { S.lookTile = ti; S.lookSame = 0; if (S.wayShort) { S.wayShort = 0; S.wayTile = -1; } } } // a way she pushes on and does not move along (her own movement input, game.ts resolveMovedAt) is shortened, a step a look; standing still by choice changes nothing
+  // RELIC_UNREACH: a relic it took itself (not a hunt she chose) with no walkable way for a while is passed over; the next look chooses again
+  { const fo = sp.focus, dt = RELIC_HUNTER.every; if (fo && fo.by !== "pick" && fo.src === "find" && game.area === "overworld" && S.target?.id === fo.id) { if (S.noWayFor === undefined || S.noWayId !== fo.id) { S.noWayFor = 0; S.noWayId = fo.id; } S.noWayFor = S.noWay ? S.noWayFor + dt : Math.max(0, S.noWayFor - dt * RELIC_UNREACH.ease); } else S.noWayFor = 0; // a way that comes and goes as its lanes are asked does not start it again
+    if (S.noWayFor >= RELIC_UNREACH.after) { markUnreachable(S, fo.id); delete sp.focus; S.noWayFor = 0; S.timer = 0; } }
+  { const ti = Math.round(p.y + ROW) * 4096 + Math.round(p.x); if (ti === S.lookTile && S.mode === "lead" && now - (Number(game.resolveMovedAt) || -1e9) < RELIC_HUNTER.every * 1200 && pushingOnWay(S, p)) { S.lookSame = (S.lookSame || 0) + 1; if (S.lookSame >= 2) { S.wayShort = Math.min(P.ahead, S.lookSame - 1); S.wayTile = -1; } if (S.lookSame % P.stuck === 0 && S.wayNext >= 0) { banStep(S, S.wayNext); S.wayKey = ""; } const fo = sp.focus; if (S.lookSame >= RELIC_UNREACH.stuck && fo && fo.by !== "pick" && fo.src === "find" && game.area === "overworld" && S.target?.id === fo.id) { markUnreachable(S, fo.id); delete sp.focus; S.lookSame = 0; S.wayShort = 0; S.wayTile = -1; S.timer = 0; } } else { S.lookTile = ti; S.lookSame = 0; if (S.wayShort) { S.wayShort = 0; S.wayTile = -1; } } } // a way she pushes on and does not move along (her own movement input, game.ts resolveMovedAt) is shortened, a step a look; standing still by choice changes nothing
   S.tier = apertureTier(save.perception?.aperture || 0); // (RELIC_HUNTER.series.tiers) how far a tier find's line may go on now
   const r = senseRelic(S, save, game.map, game.area, key, game.rx, game.ry, p.x, p.y, fv.x, fv.y, W, (S.prefer ||= () => preferPlaces(game)), (S.live ||= () => liveFocus(game)));
   if (r.series) { tierHome(game, save, sp.focus); seriesCompass(game, save, r.taken, sp.focus); } // a step of a line done: a far next tier comes near her; the compass moves on with it when nothing else holds it

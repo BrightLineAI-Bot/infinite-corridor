@@ -867,13 +867,13 @@ const placeKey = (rx, ry, x, y, crx, cry, px, py, W) => cheb(rx - crx, ry - cry)
 // lock-shaped record (never saved here) or null. Not in the open world, sites are ranked by section alone.
 // `reach` (sections, 0: any): the nearest relic waiting anywhere is taken only within it (RELIC_HUNTER.focus.reach), so a Wayfarer
 // far out is not led back toward the Refuge by a relic nothing named; a place in `prefer` (a pin, a lead) is always taken.
-export function chooseFocus(save, crx, cry, px = 16, py = 16, W = 32, prefer = null, S = null, areaKey = "", open = true, skip = null, reach = 0) {
+export function chooseFocus(save, crx, cry, px = 16, py = 16, W = 32, prefer = null, S = null, areaKey = "", open = true, skip = null, reach = 0, blocked = null) {
   if (Array.isArray(prefer)) for (const p of prefer) {
-    let got = null; eachSite(save, (field, t, site, rx, ry, x, y, name, cls) => { if (rx === p.rx && ry === p.ry) { got = siteLock(field, t, site, rx, ry, name, cls); return true; } });
+    let got = null; eachSite(save, (field, t, site, rx, ry, x, y, name, cls) => { if (rx === p.rx && ry === p.ry && !(blocked && blocked(siteId(field, t, site)))) { got = siteLock(field, t, site, rx, ry, name, cls); return true; } });
     if (got) return got;
   }
   let best = null, bk = Infinity;
-  eachSite(save, (field, t, site, rx, ry, x, y, name, cls) => { if (skip?.includes(field) || (reach > 0 && cheb(rx - crx, ry - cry) > reach)) return; const k = preferKey(save, field, open ? 1e6 : 1) + (open ? placeKey(rx, ry, x, y, crx, cry, px, py, W) : cheb(rx - crx, ry - cry)); if (k < bk) { bk = k; best = siteLock(field, t, site, rx, ry, name, cls); } });
+  eachSite(save, (field, t, site, rx, ry, x, y, name, cls) => { if (skip?.includes(field) || (reach > 0 && cheb(rx - crx, ry - cry) > reach) || (blocked && blocked(siteId(field, t, site)))) return; const k = preferKey(save, field, open ? 1e6 : 1) + (open ? placeKey(rx, ry, x, y, crx, cry, px, py, W) : cheb(rx - crx, ry - cry)); if (k < bk) { bk = k; best = siteLock(field, t, site, rx, ry, name, cls); } });
   if (open && S) for (let i = 0; i < S.n; i++) { const e = S.pool[i]; if (!e.alive || e.hide) continue; const k = Math.hypot(e.x - px, e.y - py); if (k < bk) { bk = k; best = lockFor(e, areaKey); } } // a site's own object stands where its record says: the record (found first) is kept
   return best;
 }
@@ -883,7 +883,21 @@ export function chooseFocus(save, crx, cry, px = 16, py = 16, W = 32, prefer = n
 // (and relic-hunter-run.ts relicPickList orders the Hunt list by it).
 // `slack`: each rank is worth this many sections of distance, so a never-found relic is taken over a found one's copy up to that
 // much farther away (not across the whole world: a far one is the gauge's and the picker's to name).
-export const RELIC_PREFER = f({ version: 1, rank: f({ never: 0, other: 1, found: 2 }), slack: 16 });
+// RELIC_UNREACH (2026-12-24, Tim: "it's just pointing me to a whole bunch of different directions"; the acceptance walk FOLLOW-B at
+// 15,16 waited for good below a castle's stair to the Injector's cart): a focus the spider took itself (`by` "auto", "lead" or "series":
+// anything but a hunt she chose; a lead itself stays in the Journal) that it has found no walkable way to for `after` seconds in the open world is passed over for `keep` seconds, and the
+// next relic in RELIC_PREFER's order is taken; at most `most` are remembered (the oldest forgotten first), so a re-pick looks past a
+// handful at most. Runtime only (S.unreach: id → the clock it is forgotten at): a reload tries again. A hunt she chose, a lead's
+// The spider keeps pointing the way to a hunt she chose, as before.
+export const RELIC_UNREACH = f({ version: 1, after: 1.5, ease: .25, stuck: 12, keep: 900, most: 8 }); // `ease`: a second with a way takes back a quarter second
+export const unreachable = (S, id) => !!S?.unreach && Number(S.unreach[id]) > (Number(S.clock) || 0);
+export function markUnreachable(S, id) {
+  const U = (S.unreach ||= {}), now = Number(S.clock) || 0, ids = Object.keys(U);
+  for (const k of ids) if (!(U[k] > now)) delete U[k];
+  const left = Object.keys(U); if (left.length >= RELIC_UNREACH.most) delete U[left.sort((a, b) => U[a] - U[b])[0]];
+  U[id] = now + RELIC_UNREACH.keep;
+}
+export const RELIC_PREFER = f({ version: 1, rank: f({ never: 0, other: 1, found: 2 }), slack: 4 });
 export function preferKey(save, field, unit = 1) { const got = huntFieldFound(save, field), P = RELIC_PREFER; return (got === null ? P.rank.other : got ? P.rank.found : P.rank.never) * P.slack * unit; }
 // Sets the focus (a lead told, a hunt chosen): `L` lock-shaped. Returns the focus kept, or null.
 export function setFocus(save, L) { const s = record(save)?.spider; if (!s) return null; const fo = normalLock(L); if (fo) s.focus = fo; else delete s.focus; return fo; }
@@ -956,7 +970,7 @@ export function senseRelic(S, save, map, area, areaKey, rx, ry, px, py, fx, fy, 
   S.seenArea = areaKey; // (2026-12-21) the told list is kept for the session across areas (its ids carry their area), so re-entering one does not tell its relics again
   const poolBy = (id) => { for (let i = 0; i < S.n; i++) { const e = S.pool[i]; if (e.alive && e.id === id) return e; } return null; };
   // the hunt she locked (a pick of another relic lets it go)
-  const A = typeof live === "function" ? live() : live; if (sp.lock && A?.by === "pick" && sp.lock.id !== A.id) sp.lock = null;
+  const A0 = typeof live === "function" ? live() : live, A = A0 && A0.by !== "pick" && unreachable(S, A0.id) ? null : A0; if (sp.lock && A?.by === "pick" && sp.lock.id !== A.id) sp.lock = null; // RELIC_UNREACH: a lead's relic with no way, passed over a while (a pick never is)
   const lock = sp.lock; let target = null; S.annexStep = ""; S.annexWall = ""; S.annexFloor = 0; S.annexSealed = false;
   if (lock) {
     if (lock.src === "object") { if (lock.area === areaKey) target = poolBy(lock.id); }
@@ -985,7 +999,7 @@ export function senseRelic(S, save, map, area, areaKey, rx, ry, px, py, fx, fy, 
       const P = typeof prefer === "function" ? prefer() : prefer;
       if (Array.isArray(P) && P.some((p) => p.rx === fo.rx && p.ry === fo.ry)) { if (fo.by !== "lead" && fo.by !== "series") fo = sp.focus = { ...fo, by: "lead" }; } else { delete sp.focus; fo = null; }
     }
-    if (!fo) { const c = chooseFocus(save, rx, ry, px, py, W, typeof prefer === "function" ? prefer() : prefer, S, areaKey, area === "overworld", AUTO_SKIP, RELIC_HUNTER.focus.reach); if (c) { fo = sp.focus = normalLock({ ...c, by: "auto" }); R0.turned = fo; } }
+    if (!fo) { const c = chooseFocus(save, rx, ry, px, py, W, typeof prefer === "function" ? prefer() : prefer, S, areaKey, area === "overworld", AUTO_SKIP, RELIC_HUNTER.focus.reach, (id) => unreachable(S, id)); if (c) { fo = sp.focus = normalLock({ ...c, by: "auto" }); R0.turned = fo; } } // RELIC_UNREACH: one it found no way to is passed over a while
     if (fo) {
       if (fo.src === "find") { const q = siteRecord(save, fo); if (q) target = findTarget(S, save, map, area, fo, q, rx, ry, W, px, py, G); }
       else if (fo.src === "object" && fo.area === areaKey) target = poolBy(fo.id);
