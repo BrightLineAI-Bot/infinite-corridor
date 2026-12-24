@@ -41,7 +41,7 @@ test('journeys that had it fired before it was a skin (r1231) own it on load, no
   for (const s of [journey('NONE'), carried('HALF')]) assert.ok(!ownsSkin(migrateSave(JSON.parse(JSON.stringify(s))), LIKENESS_SKIN));
   const c = cosmetic(LIKENESS_SKIN)!; assert.ok(giftSkin(LIKENESS_SKIN)); assert.ok(COSMETIC_GIFTS.includes(c)); assert.ok(!COSMETICS.includes(c)); assert.equal(c.type, 'armour'); assert.equal(c.from, 'calcine');
   const s = journey(); for (let i = 0; i < 200; i++) assert.notEqual(cacheSkin(s, `site${i}`, 'veryRare')?.id, LIKENESS_SKIN);
-  assert.equal(cosmeticsFound(s).total, 33, 'the caches\' count unchanged');
+  assert.equal(cosmeticsFound(s).total, 34, 'the caches\' count unchanged (34 with the crystal mask, 2026-12-24)');
 });
 
 test('the Wardrobe: listed only once owned, taken off and put back; another armour replaces it; the awareness hook follows what is worn', () => {
