@@ -29,6 +29,7 @@ import { sectionAtlasColor, ATLAS_TILE_COLORS } from "./atlas-colors.ts";
 import { sectionRegion, regionName, REGIONS, biomeFor } from "./landscape.ts"; // release 573; biomeFor: a section a tall tower's lookout charted
 import { skylandLabel, SEEDS, seedCount, declaredMode, rerunLabel, SKY_MODES } from "./skylands.ts";
 import { TALL_TOWERS, activeSeedHunts } from "./tall-towers.ts";
+import { RELIC_TRADE, relicOffers, relicOfferId, priceText, isCanopyTrader } from "./relic-trade.ts"; import { RELIC_TRADE_MAKERS } from "./relic-drops-run.ts"; // relic trade (2026-12-24): the relic rows and the Bowerkin goods
 import { RELIC_HUNTER } from "./relic-hunter.ts"; import { relicLaneWarm } from "./relic-hunter-run.ts"; // the spider's lane answers in idle time
 import { stopSpiderVoice, readVoice, speakText } from "./hunter-voice.ts"; // the spider's voice stops with any pause (Relic Hunter "Talk", voice)
 import { watchHunter, companionRows, openTalk, PACK_HOLD, packHoldActive } from "./hunter-watch.ts"; // the spider's memory and shared moments (Relic Hunter "Talk", phase 1) // the Relic Hunter: its card and its Pack row (2026-12-09)
@@ -175,9 +176,9 @@ function openShop(vendorId = "vendor-vela") {
     },
     h = document.createElement("h2"),
     intro = document.createElement("p");
-  h.textContent = names[vendorId] || "Waystation Supplies";
+  h.textContent = names[vendorId] || (isCanopyTrader(vendorId) ? "Bowerkin Barter" : "Waystation Supplies");
   const shop = vendorShop(save, vendorId);
-  intro.textContent = shop.profile==="dungeon-relics"?`${save.currency} marks. This delver carries equipment recovered below: fewer necessities, but a markedly better chance of rare, epic, or relic-quality finds.${game.message ? ` ${game.message}` : ""}`:`${save.currency} marks. Restorative draughts remain dependable; limited stock and equipment rotate after every four newly charted sections.${game.message ? ` ${game.message}` : ""}`;
+  intro.textContent = shop.profile===RELIC_TRADE.canopy.profile?`${save.materials?.cinderIron||0} cinder iron, ${save.materials?.lumenDust||0} lumen dust. The Bowerkin take no marks: they barter for iron, and keep a relic or two that came up the ropes.${game.message ? ` ${game.message}` : ""}`:shop.profile==="dungeon-relics"?`${save.currency} marks. This delver carries equipment recovered below: fewer necessities, but a markedly better chance of rare, epic, or relic-quality finds.${game.message ? ` ${game.message}` : ""}`:`${save.currency} marks. Restorative draughts remain dependable; limited stock and equipment rotate after every four newly charted sections.${game.message ? ` ${game.message}` : ""}`;
   body.append(h, intro);
   const
     offers = [
@@ -191,7 +192,7 @@ function openShop(vendorId = "vendor-vela") {
       ["lumenPhial", "Lumen Phial", 9, shop.limited.lumenPhial],
       ["crossingSigil", "Crossing Sigil", 30, shop.limited.crossingSigil],
     ];
-  for (const [id, name, price, stock] of shop.profile==="dungeon-relics"?[]:offers) {
+  for (const [id, name, price, stock] of shop.profile==="dungeon-relics"||shop.profile===RELIC_TRADE.canopy.profile?[]:offers) {
     const row = document.createElement("div"),
       title = document.createElement("strong");
     row.className = "item";
@@ -208,6 +209,24 @@ function openShop(vendorId = "vendor-vela") {
     );
     if (id === "restorativeDraught")
       row.append(fixedWidth(ctl(uiButton("Buy up to 5", () => buy(5)), "go")));
+    body.append(row);
+  }
+  // Relic trade (relic-trade.ts): the relics this trader holds that the journey does not own yet, each bought once; the Bowerkin
+  // trader's canopy goods, bartered for cinder iron.
+  for (const o of relicOffers(save, vendorId, shop, RELIC_TRADE_MAKERS)) {
+    const row = document.createElement("div"), title = document.createElement("strong"), comparison = document.createElement("div");
+    row.className = "item shop-offer"; comparison.className = "item-comparison";
+    title.textContent = `${o.item.name} · relic · ${o.sold ? "sold" : priceText(o.price)}`;
+    compareChips(comparison, compareItemStats(o.item, save.equipment[o.item.slot]));
+    const buyRelic = uiButton("Buy", () => { const r = buyFromVendor(save, vendorId, relicOfferId(o.id)); game.message = r.message; persist(); openShop(vendorId); });
+    if (o.sold || !o.afford) buyRelic.disabled = true;
+    row.append(title, comparison, fixedWidth(ctl(buyRelic, "go")));
+    body.append(row);
+  }
+  if (shop.profile === RELIC_TRADE.canopy.profile) for (const g of RELIC_TRADE.canopy.goods) {
+    const row = document.createElement("div"), title = document.createElement("strong"), left = shop.limited?.[g.id] || 0;
+    row.className = "item"; title.textContent = `${g.name} · ${g.cinderIron} cinder iron · ${left} left`;
+    row.append(title, fixedWidth(ctl(uiButton("Barter 1", () => { const r = buyFromVendor(save, vendorId, g.id, 1); game.message = r.message; persist(); openShop(vendorId); }), "go")));
     body.append(row);
   }
   for (const item of shop.equipment) {

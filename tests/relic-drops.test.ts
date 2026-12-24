@@ -130,7 +130,7 @@ test('deterministic: the same journey and kill roll the same; the drop counter a
 
 test('through defeatEnemy: a found relic drops from bosses, and every other roll of the kill is as before', () => {
   const run = (unlock: string[]) => {
-    const s = base('DEFEAT', unlock), g: any = new Game(s, 0); s.inventory = []; s.keepDuplicateGear = true; g.questNotices = [];
+    const s = base('DEFEAT', unlock), g: any = new Game(s, 0); s.inventory = []; s.keepDuplicateGear = true; g.questNotices = []; s.relicTrade.v = 99; // copies alone: a later relic-trade version rolls no new relics (relic-trade.test.ts covers those kills)
     const proto = g.enemies[0] || { kind: 'rootBrute', x: 1, y: 1 }, counters: number[] = [];
     for (let i = 0; i < 300; i++) {
       const e = Object.assign(structuredClone({ ...proto, id: `defeat-boss-${i}` }), { boss: true, threatRing: 120, hp: 0, dead: true, rewarded: false });

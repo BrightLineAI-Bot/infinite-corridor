@@ -36,7 +36,9 @@ const f = Object.freeze;
 export const RELIC_DROPS = f({
   version: 1,
   stream: 'relic-drop:v1',
-  chance: f({ ordinary: 0, elite: .02, rift: .015, boss: .04, worldBeast: .12 }),
+  // 2026-12-24 (relic trade; Tim: "increase the chance of getting those weapons from elite monsters and bosses"): raised from
+  // elite .02, rift .015, boss .04, world beast .12. New relics (ones not owned yet) drop on their own roll: relic-trade.ts RELIC_FINDS.
+  chance: f({ ordinary: 0, elite: .03, rift: .025, boss: .08, worldBeast: .2 }),
   deepChance: f({ perFloor: .0005, most: .02 }),
   threat: f({ ringPerPoint: 10, floorPerPoint: 4, most: 30 }),
   rank: f({
@@ -94,7 +96,7 @@ export function relicDropPool(save, makers) {
 }
 
 // The item: the maker's found piece, with the drop's tier, affixes and ranks. `r` the kill's stream, read in a fixed order.
-function shapeDrop(base, cls, points, r, n) {
+export function shapeRelicDrop(base, cls, points, r, n, tag = 'drop') {
   const R = RELIC_DROPS.rank, T = RELIC_DROPS.tier;
   const relicShare = Math.min(T.most, (T.relic[cls] || 0) + T.perPoint * points), rolled = r() < relicShare ? 'relic' : 'epic';
   const tier = ITEM_TIERS[Math.max(ITEM_TIERS.indexOf(rolled), ITEM_TIERS.indexOf(base.tier))], ti = ITEM_TIERS.indexOf(tier);
@@ -104,7 +106,7 @@ function shapeDrop(base, cls, points, r, n) {
   const pool = AFFIX_POOLS[base.slot] || [], affixes = [];
   for (let i = 0; i < Math.min(pool.length, RELIC_DROPS.affixes[tier] || 0); i++) affixes.push({ id: pool[i], value: rollAffixValue(r, pool[i], ti) });
   const key = String(base.id).replace(/-t\d+$/, ''), basePower = Math.max(1, Math.floor(Number(base.basePower ?? base.power) || 1));
-  const shaped = { ...base, id: `${key}-drop-${n}`, tier, affixes, basePower, upgradeRank: rank, power: basePower + rankPower(base, rank) };
+  const shaped = { ...base, id: `${key}-${tag}-${n}`, tier, affixes, basePower, upgradeRank: rank, power: basePower + rankPower(base, rank) };
   if (!moon && rank > itemCap(shaped) + LATE_UPGRADE.ranks) shaped.refined = true; // as items.ts upgradedItem marks a rank past the normal cap
   return normalizeSockets(normalizeItemUpgrade(shaped));
 }
@@ -117,7 +119,7 @@ export function rollRelicDrop(save, kill, makers) {
   const pool = relicDropPool(save, makers); if (!pool.length) return null;
   const r = rng(`${save.seed}:${RELIC_DROPS.stream}:${kill.key}`); if (!(r() < chance)) return null;
   const field = pool[Math.floor(r() * pool.length)], points = relicThreatPoints(kill.ring, floor), n = rec.dropped + 1;
-  const item = shapeDrop(makers[field](save), cls, points, r, n); rec.dropped = n;
+  const item = shapeRelicDrop(makers[field](save), cls, points, r, n); rec.dropped = n;
   return { item, field, cls, points };
 }
 // The banner's line: "Moon Phase +14 · relic · +5 attack, + 12% reach".
