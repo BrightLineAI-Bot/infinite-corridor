@@ -8,7 +8,7 @@ import { mountWardrobe } from "./wardrobe.ts";
 import { closeViewPlayerForm } from "./close-view-player-presentation.ts";
 import { ensureSling, SLING, fromSling, toSling } from "./sling.ts";
 import { SMITHY, salvageYieldText, salvagePaidText } from "./smithy.ts";
-import { POTIONS, craftPotion, setPotionChoice, potionChoice, potionsReady } from "./potions.ts";
+import { POTIONS, craftPotion, setPotionChoice, potionChoice, potionsReady, potionBrewOpen, potionBrewable, potionCostText, potionHealText, unlockHint, SUPPLY_RECIPES, supplyRecipeOpen, supplyCraftable, supplyCostText, craftSupply } from "./potions.ts";
 import { ensureBuild, activeBuildKind, BUILD, BUILD_KINDS, setBuildKind, setContinuousBuild, PEN_COST, costText } from "./building.ts";
 import { ensureMounts, persistentMount, MOUNT_RIDE, mountName, SADDLE_NAMES, MOUNT_BEASTS, mountLifeText } from "./beast-mounts.ts";
 import { closeViewLookSet } from "./close-view.ts";
@@ -173,8 +173,7 @@ export function openPack(tab) {
       "Restorative Draught",
       "Heals 30 health; never consumed at full health.",
     ],
-    ["highPotion", "High Potion", `Heals ${POTIONS.highPotion.heal} health. Brew one from ${POTIONS.highPotion.cost} Restorative Draughts.`], // release 339
-    ["maxPotion", "Max Potion", `Heals you to full. Brew one from ${POTIONS.maxPotion.cost} Restorative Draughts.`],
+    ...["highPotion", "maxPotion", "elixir"].map((id) => [id, POTIONS[id].name, `${potionHealText(id)}. Brew one from ${potionCostText(id)}.${potionBrewOpen(save, id) ? "" : ` ${unlockHint(POTIONS[id].ring)}`}`]), // release 339; the ladder (potions.ts POTIONS)
     [
       "ironbarkTonic",
       "Ironbark Tonic",
@@ -186,13 +185,14 @@ export function openPack(tab) {
       "Empowers magic projectiles by 40% for 45 seconds.",
     ],
     ["clearrootAmpoule","Clearroot Ampoule","Immediately ends elite poison."],
+  ].map(([type, name, description]) => [type, name, SUPPLY_RECIPES[type] ? `${description} Craft one from ${supplyCostText(type)}${supplyRecipeOpen(save, type) ? "; used with none carried, one is made on the spot." : `. ${unlockHint(SUPPLY_RECIPES[type].ring)}`}` : description]).concat([ // supply recipes (potions.ts SUPPLY_RECIPES)
     [STEGO_BAIT.item, STEGO_BAIT.name, `${STEGO_BAIT.text} Lasts ${STEGO.baitSeconds} s; the bait can be eaten. Bosses and finale beasts pay it no heed.`], // the Stego Bait (stego-bait.ts)
     [MITE.item, MITE.name, `${MITE.text} Up to ${MITE.live} out at once; each lives about ${Math.round(MITE.life / 60)} minutes and can be killed. Its bite and its ${CRIPPLE.name} grow with Finesse; ${CRIPPLE.name} stacks to ${CRIPPLE.stacks.ordinary} (fewer on elites and bosses). Set it on a preset (below) and press a slot set to Item.${miteRecipeOpen(save) ? ` Seal more here: ${MITE_RECIPE.cinderIron} cinder iron and ${MITE_RECIPE.lumenDust} lumen dust each.` : ""}`], // the Infector Mite (infector-mite.ts)
     [STRIDER_RIG.item, STRIDER_RIG.name, `${STRIDER_RIG.text} ${striderRiding(save) ? "You are riding it." : ""} Plating ${save.striderRig?.broken ? "broken: press it to rebuild" : `${Math.round(100 * (Number(save.striderRig?.plate ?? 1)))}%`} (it takes ${Math.round(STRIDER_RIG.plate.soak * 100)}% of the blows to you; rebuilt from ${STRIDER_RIG.plate.rebuild} cinder iron). Not spent: set it on a preset (below) and press a slot set to Item. Deep water puts you off it.${striderRecipeOpen(save) ? ` Sela's forge builds a spare: ${STRIDER_RECIPE.cinderIron} cinder iron.` : ""}`], // the Strider Rig (strider-rig.ts)
     [KI_BLAST_ITEM.item, KI_BLAST_ITEM.name, `${KI_BLAST_ITEM.text} One every ${KI_BLAST_ITEM.cooldown} s. Set it on a preset (below) and press a slot set to Item. Forge more at Sela's forge: ${KI_BLAST_ITEM.cost.lumenDust} lumen dust each.`], // the Ki Blast item (ki-blast.ts)
     ["hullShield","Hull Shield","Deploy aboard your skiff: the hull takes no damage for 3 minutes. The Shipwright sells them."],
     ["submersible","Submersible Frame",`${subGate(save).ok ? "" : subGate(save).why + " "}Fit it aboard your skiff and it becomes a silver submersible robot: ${BOAT.sub.hull} more hull, 5% less damage to you, Dodge dives under, and (from Infinite III, with the Void Walker and a Listener beaten) dive buoys take you down with no rig or lens. Used on land (from Infinite III, with the second Gate open) it becomes a robot you wear: plating, a guard, and Hold Jump to boost. It stays up until you stow it. Press the button again for Empowered mode: it burns 1 cinder iron every 20s for 25% more damage, a stronger guard and twice the boost; a third press stows it. Plating that gives out is re-forged from ${MECH_POWER.replate} cinder iron while you carry that much. From the fourth Gate it can be a drone instead, flying beside you with homing rockets, mending you on command or when you are low, and carrying you while you hold Jump. Another frame mends its plating. Forge one from ${BOAT.sub.cinderIron} cinder iron (you have ${save.materials?.cinderIron || 0}).`],
-  ]) {
+  ])) {
     if (type === STEGO_BAIT.item && !(save.consumables[type] > 0)) continue; // shown once one is carried
     if (type === STRIDER_RIG.item && !rigsKept(save) && !striderRecipeOpen(save)) continue; // shown once found
     if (type === MITE.item && !mitesCarried(save) && !miteRecipeOpen(save)) continue; // shown once one is carried or the recipe is known
@@ -215,18 +215,19 @@ export function openPack(tab) {
     if (type === "submersible") { const forge = uiButton("Forge", () => { const r = forgeSubmersible(save); game.message = r.message; persist(); openPack("supplies"); }); if (!subGate(save).ok) { forge.disabled = true; forge.title = subGate(save).why; } row.append(forge);
       if (droneGate(save).ok) { const drone = save.mech?.mode === "drone", pick = uiButton(drone ? "Ashore: Drone" : "Ashore: Robot", () => { const r = setMechMode(save, drone ? "robot" : "drone"); game.message = r.message; persist(); openPack("supplies"); }); pick.title = "Choose what the frame calls up on land"; row.append(pick); } } // release 311; 315: unlocked by subGate; 321: robot or drone
     if (type === MITE.item && miteRecipeOpen(save)) { const seal = uiButton("Seal", () => { const r = craftInfectorMite(save); game.message = r.message; persist(); openPack("supplies"); }); const m = save.materials || {}; if ((Number(m.cinderIron) || 0) < MITE_RECIPE.cinderIron || (Number(m.lumenDust) || 0) < MITE_RECIPE.lumenDust || mitesCarried(save) >= MITE.cap) { seal.disabled = true; seal.title = `Needs ${MITE_RECIPE.cinderIron} cinder iron and ${MITE_RECIPE.lumenDust} lumen dust`; } row.append(seal); } // the Infector Mite's recipe (MITE_RECIPE)
+    if (SUPPLY_RECIPES[type]) { const make = uiButton("Craft", () => { const r = craftSupply(save, type); game.message = r.message; persist(); openPack("supplies"); }); if (!supplyRecipeOpen(save, type)) { make.disabled = true; make.title = unlockHint(SUPPLY_RECIPES[type].ring); row.classList.add("recipe-locked"); } else if (!(supplyCraftable(save, type) > 0)) { make.disabled = true; make.title = `Needs ${supplyCostText(type)}`; } row.append(make); } // supply recipes (potions.ts SUPPLY_RECIPES)
     if (POTIONS[type]) { // release 339: brew the higher tiers; choose what the Potion button drinks
-      if (POTIONS[type].cost) { const brew = uiButton("Brew", () => { const r = craftPotion(save, type); game.message = r.message; persist(); openPack("supplies"); }); if ((save.consumables.restorativeDraught || 0) < POTIONS[type].cost) { brew.disabled = true; brew.title = `Needs ${POTIONS[type].cost} Restorative Draughts`; } row.append(brew); }
+      if (POTIONS[type].cost) { const brew = uiButton("Brew", () => { const r = craftPotion(save, type); game.message = r.message; persist(); openPack("supplies"); }); if (!potionBrewOpen(save, type)) { brew.disabled = true; brew.title = unlockHint(POTIONS[type].ring); row.classList.add("recipe-locked"); } else if (!(potionBrewable(save, type) > 0)) { brew.disabled = true; brew.title = `Needs ${potionCostText(type)}`; } row.append(brew); }
     }
     if (type === "restorativeDraught") { // release 341: one toggle for the Potion button's tier; higher tiers brew themselves from draughts as needed
       const pick = document.createElement("div"); pick.className = "potion-tiers"; pick.append(el("small", "", "Potion button drinks:"));
-      ["restorativeDraught", "highPotion", "maxPotion"].forEach((id, i) => { const b = uiButton(`${i + 1} · ${POTIONS[id].short}`, () => { const r = setPotionChoice(save, id); game.message = r.message; persist(); openPack("supplies"); }); if (potionChoice(save) === id) b.setAttribute("aria-current", "true"); pick.append(b); });
+      Object.keys(POTIONS).forEach((id, i) => { const b = uiButton(`${i + 1} · ${POTIONS[id].short}`, () => { const r = setPotionChoice(save, id); game.message = r.message; persist(); openPack("supplies"); }); if (POTIONS[id].ring > 0 && !potionBrewOpen(save, id) && !(save.consumables[id] > 0)) { b.disabled = true; b.title = unlockHint(POTIONS[id].ring); } if (potionChoice(save) === id) b.setAttribute("aria-current", "true"); pick.append(b); });
       pick.append(el("small", "", potionChoice(save) === "restorativeDraught" ? "" : `Brewed from draughts as you drink: ${potionsReady(save)} ready.`)); row.append(pick);
     }
     // Release 291: put the item on a preset (used by its slots set to Item; release 874: A, B or C).
     if (BUTTON_ITEMS.includes(type)) for (let i = 0; i < PRESETS; i++) { const pr = save.magicSkills.presets[i], b = uiButton(`Preset ${i + 1}`, () => { const r = assignPresetItem(save, i, type); game.message = r.message; persist(); openPack("supplies"); }); b.classList.add("preset-pick"); if (!SLOTS.some((q) => pr?.[q] === "item")) { /* release 309: any slot set to Item */ b.disabled = true; b.title = `Preset ${i + 1} has no slot set to Item (set slot A, B, C or D to Item in Arcanum → Spell slots).`; } else if (pr?.item === type) b.setAttribute("aria-current", "true"); row.append(b); }
     if (type === "submersible") row.append(el("small", "", " Or set a preset's utility button to Robot or Drone in Arcanum → Spell slots.")); // release 874
-    carriedOr(save.consumables[type], row, type === "restorativeDraught");
+    if (supplyCraftable(save, type) > 0 || potionBrewable(save, type) > 0) body.append(row); /* what can be made now stays in view */ else carriedOr(save.consumables[type], row, type === "restorativeDraught");
   }
   { // Release 291 (Tim: "I don't see crossing sigils in the supplies menu anymore"): they are listed again.
     const row = document.createElement("div"), title = document.createElement("strong"), text = document.createElement("p");
