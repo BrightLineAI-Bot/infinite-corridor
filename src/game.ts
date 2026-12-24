@@ -306,6 +306,8 @@ export { AIM_MARK, AIM_STEADY, AUTO_AIM, autoAimable, mapWidth, mapHeight, proje
 import { CAST_GESTURES, castSpell, recordCastVisual, castSpellEffect, castFireBurst, payCast, spellMul, castCrippleVortex, vortexCut, tickCrippleVortex, castKneecapper, castOrbitVolley, launchOrbit, tickOrbit, castBrawler, spellBuffLeft, spellCooldownFor, essencePrice, essenceLocked, essenceCostFor, followUpPress, essenceCast } from "./spell-cast.ts"; // the spell cast pipeline (spells split, part 1; game.ts keeps a delegating method of each name)
 import { PARRY_STRIKE, PARRY_PACK, shadowBoxStep, imbueBonus, brawlerAim, brawlerEffect, parryBlow, aegisGrab, parryWard, packBoltSpent, shotOwner, reflectTarget, reflectDamage, turnShot, aegisReflect, reflectBlow, perfectParry } from "./spell-aegis.ts"; // Power Aegis and the brawler spells' runtime (spells split, part 2; a delegating method of each name below)
 import { shadowCloneActive, ownSpellFx, spellRunning, inOwnField, spellbladeOn, castShadowClone, tickCloneCharge, placeShadowClone, cloneAimArmed, cloneAimPoint, steerCloneCharge, cloneAimFrom, cloneSwing, cloneLashFoe, cloneCrackBlow, cloneEchoesNow, cloneEchoShot } from "./spell-clone.ts"; // the Shadow Clone and the spell-state queries (spells split, part 3; a delegating method of each name below)
+import { padAimPress, padAimConfirm, tickPadAim } from "./spell-skills.ts"; // traversal round 4: the controller's hold-to-aim
+import { PAD_RUMBLE, PAD_RUMBLE_BIT } from "./input.ts"; // traversal round 4: the moments a controller rumbles at (main.ts plays them)
 import { AERIAL, RIFT_FLASH, AIM_LATCH, aimLatched, cancelAimModes, openCloneLook, tickCloneLook, cloneLookPreview, aerialCast, armRiftAim, placeRiftAim, riftAimPreview, tickRiftAim, riftAimAhead, pressSlot, aimRiftStep, castSlot, castCost, castKey, pressUtility, riftFlashLeft, activateApertureSkill, activateApertureSkillEffect, skillCooldown } from "./spell-skills.ts"; // slot buttons, Aperture skills and Rift Step's aim (spells split, part 3; a delegating method of each name below)
 export { AERIAL, RIFT_FLASH };
 export { CAST_GESTURES };
@@ -5487,7 +5489,7 @@ export class Game {
     this.wallCling = null; this.wallKick = null; this.wallHolds = 0; this.rigClimbT = 0; this.airAuger = 0; // AIR
     this.aerialCasts = 0; this.aerialAloft = false; { const m = this.save.magicSkills, a = m?.active, b = m?.active2; if (a && a.id === "aerial-step") delete a.hold; if (b && b.id === "aerial-step") delete b.hold; /* either slot (Double Major) */ } // AERIAL: a new airtime; the held height belonged to where it was cast
     this.crownHold = false; p.crownHold = false; p.footLevel = null; // GREAT_CROWN
-    this.glide = null; this.glideHome = null; this.crownFoot = null; this.droneLift = null; this.fall = null; this.fallLanded = null; this.swimming = false; this.skyAir = null; this.roofDeck = null; this.deckHop = false; this.riftAim = null; this.riftAimMark = null; this.riftPress = null; this.cloneLook = null; this.clonePress = null; this.jumpHold = false; this.keelLine = null; this.ledgeHint = null; this.poisonSoak = 0;
+    this.glide = null; this.glideHome = null; this.crownFoot = null; this.droneLift = null; this.fall = null; this.fallLanded = null; this.swimming = false; this.skyAir = null; this.roofDeck = null; this.deckHop = false; this.riftAim = null; this.riftAimMark = null; this.riftPress = null; this.cloneLook = null; this.clonePress = null; this.padAim = null; this.jumpHold = false; this.keelLine = null; this.ledgeHint = null; this.poisonSoak = 0;
     this.clearCurses(); // release 737: the haunt curses (FRAIL gives its health back)
     this.orrery = null; // the Aether Orrery's circling orbs and charge (its overload clock stays)
     this.plunge = null; this.plungeSpent = false; this.plungeRecoverUntil = 0; // jump attacks
@@ -5710,7 +5712,7 @@ export class Game {
       if (b.blocked || b.canopy || b.skyPlatform || b.kind === "canopyTrunk" || LETHAL_KINDS.has(b.kind)) return false;
       const sx = p.x + ux * (k + .3), sy = p.y + uy * (k + .3); if (!footprintOpen(map, w, sx, sy) || footprintHazard(map, w, sx, sy)) return false;
       this.mantle = { dx: ux, dy: uy }; this.lastJumpMantle = true; this.jumpFrom = level; this.jumpStart = now; this.jumpDur = M.ms; this.jumpUntil = now + M.ms; this.jumpRel = null; this.jumpBufferAt = null;
-      return true;
+      this.rumbleCue("mantle"); return true;
     }
     return false;
   }
@@ -5806,6 +5808,9 @@ export class Game {
   presetFlashing(now) { return Number.isFinite(this.presetFlashAt) && now >= this.presetFlashAt && now - this.presetFlashAt < MOVE_FEEL.presetHold.flashMs; }
   // MOVE_FEEL.presetHold: Dodge pressed (it dodged already, at once) and still held presetHold.ms later swaps the preset, once a hold.
   // Not while the bar is busy: a cast, an aim (Rift Step, Shadow Clone, an aim mode), a charge, or riding a Triceratops (held Dodge is its charge).
+  // PAD_RUMBLE (traversal round 4): raises a moment's bit; main.ts plays the strongest once a frame on a controller (input.ts rumble)
+  // and clears it. Runtime only; nothing here knows whether a controller is there.
+  rumbleCue(kind) { this.padRumble = (this.padRumble || 0) | (PAD_RUMBLE_BIT[kind] || 0); }
   tickPresetHold(input, now, pressed) {
     const H = MOVE_FEEL.presetHold, held = input.held?.("dodge") === true;
     if (pressed) this.presetHold = held ? { at: now, done: false } : null;
@@ -6087,7 +6092,7 @@ export class Game {
     // By a Pentagon: never a hold higher than its cap (WALL_CLING.pentagon.below), and none taken from above it.
     const cap = this.clingPentagonCap(); if (air > cap + 1e-6) return false; z = Math.min(z, cap);
     if (lifted && this.area === "dungeon") { const ceiling = this.interiorLiftCeiling(); if (air > ceiling + 1e-6) return false; if (z > ceiling + 1e-6) z = air; }
-    this.chainInto("cling", now); this.wallCling = { z, nx, ny, anchor, base: air, wall, lifted, x: p.x, y: p.y }; this._clingMap = this.map; this.wallKick = null; this.wallHolds = (this.wallHolds || 0) + 1;
+    this.chainInto("cling", now); this.wallCling = { z, nx, ny, anchor, base: air, wall, lifted, x: p.x, y: p.y }; this._clingMap = this.map; this.wallKick = null; this.wallHolds = (this.wallHolds || 0) + 1; this.rumbleCue("hold");
     if (lifted) { this.skyAir = z; this.skyAirScale = tileLiftScale(tileUnder(this.map, w, p.x, p.y)) || 1; }
     this.deckHop = false; this.skyHopGap = false; this.keelLine = null;
     this.jumpUntil = Math.max(this.jumpUntil || 0, now + C.hold);
@@ -8184,6 +8189,7 @@ export class Game {
   // may climb `catchClimb` levels over the catch (it was capped at the catch height, 2026-11-13). The stick steers it as any lift. What a later drop
   // costs is counted from where the drone lets go (endDroneLift, or the lift's own fall under gravity to the ground).
   droneCatchFall(fall, below, now) {
+    this.rumbleCue("catch"); // PAD_RUMBLE
     const z = fall.z, climb = Math.max(0, Number(DRONE_LIFT.catchClimb) || 0);
     this.droneLift = { base: Math.max(below, Math.floor(z + 1e-6) - DRONE_LIFT.max + climb), z, vz: 0, cap: z + climb, caught: z /* the catch height (saved with the lift): safeDescent and the charge's ceiling (endDroneLift) */ }; this.mechSpent = false; this.fall = null; this.fallLanded = null; this.jumpUntil = now + 140; this.skyAir = Math.floor(z + 1e-6); this.liftDrop = false;
   }
@@ -14715,7 +14721,7 @@ export class Game {
 
   // Perfect Rhythm (brawler-spells.ts PERFECT_RHYTHM): its all-damage share rides every blow of this frame (combat.ts
   // wayfarerDamage) and is put back after it, so nothing outside the frame takes it.
-  update(dt, input, now) { setWayfarerBoost(1 + rhythmAllBonus(rhythmStacks(this))); try { const r = this.updateFrame(dt, input, now); this.tickLandMark(dt, now); return r; } finally { setWayfarerBoost(1); this.mechNoteTick(now); } } // LAND_MARK: after the step
+  update(dt, input, now) { setWayfarerBoost(1 + rhythmAllBonus(rhythmStacks(this))); try { const r = this.updateFrame(dt, input, now); const red = !!(this.landMark?.on && this.landMark.deadly), L = this.tickLandMark(dt, now); if (!red && L?.on && L.deadly && !this.paused) this.rumbleCue("danger"); return r; } finally { setWayfarerBoost(1); this.mechNoteTick(now); } } // LAND_MARK: after the step; PAD_RUMBLE: the red mark appearing
   // The suit's changes keep the message line (vehicle-gates.ts MECH_NOTES.hold): a change of save.mech (mechCode) since the last
   // frame, whatever made it (a button, the Pack, a frame's events), holds the note it came with, or mechChangeNote's when it came
   // with none, in front of anything else said for MECH_NOTES.hold seconds (messageLine, read by main.ts; `message` is untouched). Not while the Wayfarer is down: the respawn line says
@@ -14788,16 +14794,17 @@ export class Game {
     mimicGrabInput(this, input, now); // the Mimic Eye's Snatch and Pummel: likewise (mimic-eye-hooks.ts)
     if (hookwingInput(this, input, now)) { x = 0; y = 0; } // a Hookwing's hold: no steering or weapon; attack, dodge or jump to break free; the tool still works (crown-hooks.ts)
     if (now < (p.heldUntil || 0) || now < (p.stunnedUntil || 0)) this.jumpBufferAt = null; // a kept Jump never fires while stunned or held (review of r1407)
-    if (now < (p.heldUntil || 0) && p.heldFirm) { x = 0; y = 0; this.clearAttackBuffer(); for (const action of ["tool", "spell", "spell2", "spell3", "utility", "build", "dodge", "jump", "potion", "attack", "interact"]) input.consume(action); } // the Spinosaurus's jaws: held fast, nothing to do but wait
+    if (now < (p.heldUntil || 0) && p.heldFirm) { x = 0; y = 0; this.clearAttackBuffer(); for (const action of ["tool", "spell", "spell2", "spell3", "utility", "build", "dodge", "jump", "potion", "attack", "interact", "aim"]) input.consume(action); } // the Spinosaurus's jaws: held fast, nothing to do but wait
     else if (now < (p.heldUntil || 0)) { x = 0; y = 0; if (input.consume("dodge")) { this.clearAttackBuffer(); p.heldUntil -= CRYSTAL.struggle * 1000; if (now >= p.heldUntil) this.message = "You tear free of its grip."; } } // release 249: held by the Psychic Crystal; dodge to struggle
     // Knocked down by a shock (release 257): no movement or actions until the Wayfarer gets back up.
     if (p.shockCount && now - (p.shockAt || 0) > GIANT.shockDecay * 1000) p.shockCount = 0; // the shock counter fades
     if (p.dazeCount && now - (p.dazeAt || 0) > PACHY.daze.decay * 1000) p.dazeCount = 0; // and the Pachycephalosaurus's daze counter (pachy.ts PACHY.daze)
-    if (now < (p.stunnedUntil || 0)) { x = 0; y = 0; this.clearAttackBuffer(); for (const action of ["tool", "spell", "spell2", "spell3", "utility", "build", "dodge", "jump", "potion", "attack", "interact"]) input.consume(action); }
+    if (now < (p.stunnedUntil || 0)) { x = 0; y = 0; this.clearAttackBuffer(); for (const action of ["tool", "spell", "spell2", "spell3", "utility", "build", "dodge", "jump", "potion", "attack", "interact", "aim"]) input.consume(action); }
     if (p.hp <= 0) this.clearAttackBuffer();
     if (Math.hypot(x, y) > 0.15) {
       this.save.lastAim = projectileDirection(x, y, p.facing);
       const sd = (this.stickDir ||= { x: 0, y: 0, at: -Infinity }); sd.x = this.save.lastAim.x; sd.y = this.save.lastAim.y; sd.at = now; } // AIM_STEADY: the stick's direction this frame
+    if (this.padAim && this.aimLatched() && input.consume("tool")) { this.clearAttackBuffer(); padAimConfirm(this, now); } // PAD_AIM: the Tool (RT) while the aim button is held is the confirm, never the tool
     if (input.consume("tool")) {
       this._toolInputUpdate=true;
       this.clearAttackBuffer();
@@ -14869,6 +14876,7 @@ export class Game {
     if (this.save.relicHunt) tickRelicHunter(this, dt, now); // the Relic Hunter (relic-hunter-run.ts): a look every half second
     if (this.fistCharge) { const held = fistHeld(this.fistCharge, now); if (!input.held?.(this.fistCharge.action) || held > IRON_FISTS.tapGrace + IRON_FISTS.chargeTime + 1) { const c = this.fistCharge,wait=this.startupGuardWait(now),waiting=Number.isFinite(wait)&&wait<=ACTION_MOTION.attackBufferMs;this.fistCharge=null;const perfect=fistPerfect(held,this.chargeWindow()),onBeat=c.onBeat===true;if(waiting)this.fistReleaseIntent={step:c.step||1,charge:fistCharge(held),perfect,onBeat,direction:c.direction,expiresAt:now+ACTION_MOTION.attackBufferMs};else{this._fistInputUpdate=true;try{this.fistPunch(c.step||1,fistCharge(held),now,c.direction,perfect,onBeat);}finally{this._fistInputUpdate=false;}} } } // release 483; 489; 493: the Iron Fists dash punch strikes when its button is let go
     this._cycloneHeld = !!this.cycloneHeel && this.cycloneHeel.mode === "held" && input.held?.(this.cycloneHeel.action || "attack") === true; // the held Cyclone Heel spins while Attack is held
+    const aimPress = input.consume?.("aim") === true; // PAD_AIM: read once a frame (riding, it does nothing)
     let mountPress = null; const mounted = this.triceratopsControls(); // Tim, 2026-11-18: riding a Triceratops, B/C/D are its attacks through the accepted Dodge path
     if (mounted) { for (const a of ["spell", "spell2", "spell3"]) if (input.consume(a)) mountPress ||= TRICERATOPS_CONTROLS[a]; if (this.triceratopsCharge) mountPress = null; } // a charge under way (held Dodge or a button's) is not cut short
     else {
@@ -14876,11 +14884,13 @@ export class Game {
     if (input.consume("spell")) { this.clearAttackBuffer(); this.pressSlot("a", "spell", input, now); }
     if (input.consume("spell2")) { this.clearAttackBuffer(); this.pressSlot("b", "spell2", input, now); }
     if (input.consume("spell3")) { this.clearAttackBuffer(); this.pressSlot("c", "spell3", input, now); } // release 874: slot C
+    if (aimPress) { this.clearAttackBuffer(); padAimPress(this, now); } // PAD_AIM: the controller's hold-to-aim button
     }
     if (this.riftPress) { const q = this.riftPress; if (input.held?.(q.action) === true) { q.held += dt; if (q.held >= RIFT_AIM.hold) { this.riftPress = null; this.aimRiftStep(now, q.slot); if (this.riftAimArmed()) { this.riftAim.action = q.action; this.riftAim.held = true; } } } else { this.riftPress = null; this.castSlot(q.slot, now); } } // RIFT_AIM.hold: let go first, a step; held, the aim (still held: RIFT_AIM_PLAY's drag)
     else if (this.riftAim) this.tickRiftAim(dt, input, now); // RIFT_AIM_PLAY: the reticle, the drag and the drag's let-go
     if (this.clonePress) { const q = this.clonePress; if (input.held?.(q.action) === true) { q.held += dt; if (q.held >= CLONE_AIM.hold) { this.clonePress = null; openCloneLook(this, q.slot, now); } } else { this.clonePress = null; this.castSlot(q.slot, now); } } // AIM_LATCH: a hold of Shadow Clone opens its aim mode; let go first, the quick cast (beside her)
     if (this.cloneLook) tickCloneLook(this, dt, now); // AIM_LATCH: its crosshair point
+    if (this.padAim) tickPadAim(this, input, now); // PAD_AIM: let go, the confirm
     if (this.kiCharge) tickKiCharge(this, dt, now, input); // ki-blast.ts: the Ki Blast item's charge, its woven blasts, the beam and the shockwave
     const dodgePressed = input.consume("dodge") || !!mountPress; if (dodgePressed) this.clearAttackBuffer();
     if (dodgePressed && !this.cursed("dodge", now) && !mireUnder(this)) { // Mire Walk: no dodge from under the ground // release 737: NO DODGE
@@ -15118,7 +15128,7 @@ export class Game {
         // the fall its descent); a slope is walked down. Damage waits for the landing.
         const slope = raw0 <= FALL.stepDown + 1e-6 && (!!tileUnder(this.map, width, p.x, p.y)?.slope || !!tileUnder(this.map, width, fromX, fromY)?.slope);
         if (!instant && this.fallApplies() && bodyZ - height > FALL.minDrop + 1e-9 && !slope && !(this.liftDrop && !held)) { /* not the drone's own touchdown: its speed is charged as the drop it equals (endDroneLift), on the ground */ if (!this.fall) { this.beginFall(bodyZ, this.plunge ? -FALL.plunge : p.jumping || jumpEnded ? -FALL.jumpExit : 0, fallStart, fallScale); if (this.fall && !held && !this.plunge && !p.jumping && !jumpEnded && !this.liftDrop) this.coyoteFall = this.fall; /* MOVE_FEEL.jump.coyoteMs: walked (or pushed) off a ledge; runtime only, never saved */ this.markTreeFall(fallStart, raw0, now); if (this.fall && deckStart && roofDeckById(this.map, deckStart.id)?.canopy) this.fall.canopy = true; } return; } // TREE_FALL: off a great tree, the ordinary fall (it lands on the branch below if she reaches it)
-        if (this.fall) { if (fallNow && raw0 > FALL.minDrop) this.fallLanded = { at: now, drop: raw0, t: Number(this.fall.t) || 0 }; if (this.fall.why) fallWhy = `${this.fall.why} `; rolled = !!fallNow && !this.plunge && Number.isFinite(this.fall.rollT) && (Number(this.fall.t) || 0) - this.fall.rollT <= FALL.roll + 1e-9 && raw0 > 1; this.fall = null; } // FALL.roll: the landing roll (not a plunge's landing)
+        if (this.fall) { if (fallNow && raw0 > FALL.minDrop) this.fallLanded = { at: now, drop: raw0, t: Number(this.fall.t) || 0 }; if (fallNow && raw0 >= PAD_RUMBLE.land.minDrop - 1e-6) this.rumbleCue("land"); /* PAD_RUMBLE: a landing from 2 levels or more */ if (this.fall.why) fallWhy = `${this.fall.why} `; rolled = !!fallNow && !this.plunge && Number.isFinite(this.fall.rollT) && (Number(this.fall.t) || 0) - this.fall.rollT <= FALL.roll + 1e-9 && raw0 > 1; this.fall = null; } // FALL.roll: the landing roll (not a plunge's landing)
         const distance = rolled ? raw0 - FALL.rollLevels : raw0, damage = fallDamage(distance, this.save.maxHp); // release 637: off the great tree a fall is a fall
         if (damage > 0) { hurt += damage; drop = Math.max(drop, Math.round(distance * 10) / 10); }
       };
@@ -15224,7 +15234,7 @@ export class Game {
       const fizzled = this.droneFizzleFx?.at === now ? `${this.message} ` : fallWhy; // the drone fizzle's why stays in front of the fall (FALL: when it lands)
       if (hurt === Infinity) { p.hp = 0; this._fatalFall = true; this.message = `${fizzled}The Wayfarer falls ${drop} levels.`; }
       else if (hurt > 0) { p.hp = Math.max(1, p.hp - hurt); p.invulnerableUntil = Math.max(p.invulnerableUntil || 0, now + 400); this.message = `${fizzled}${rolled ? `${FALL.rolled} ` : ""}A hard landing: ${drop} levels down.`; }
-      if (rolled && hurt !== Infinity) { p.landRollUntil = now + FALL.rollPose; if (!(hurt > 0)) this.message = `${fizzled}${FALL.rolled}`; } // FALL.roll: the dodge roll drawn on touchdown, said once
+      if (rolled && hurt !== Infinity) { this.rumbleCue("roll"); p.landRollUntil = now + FALL.rollPose; if (!(hurt > 0)) this.message = `${fizzled}${FALL.rolled}`; } // FALL.roll: the dodge roll drawn on touchdown, said once
       if(!fellIntoHazard)this.noteInternalDoorCrossings(fromX,fromY,p.x,p.y);
     }
     if(!fellIntoHazard&&!terrainHazard&&aerial&&!this.fall)this.save.magicSkills.lastSafe={x:p.x,y:p.y,area:this.area,areaId:this.areaId()};
