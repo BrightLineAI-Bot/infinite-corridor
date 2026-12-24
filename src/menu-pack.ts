@@ -328,6 +328,8 @@ export function openPack(tab) {
     if (gearPick) { const on = gearPick.has(item); row.style.outline = on ? "2px solid #f0c070" : "1px dashed #4a4a44"; row.style.opacity = on ? "1" : ".6"; row.style.cursor = "pointer"; row.onclick = (ev) => { if (ev.target.closest("button")) return; if (gearPick.has(item)) gearPick.delete(item); else gearPick.add(item); openPack(); }; } // release 469
     title.textContent = `${itemTier(item).toUpperCase()} · ${item.name} · ${item.slot}`; if (gearFresh?.has(gearSeenKey(item))) newMark(title, true); // menus phase 7: new
     compareChips(comparison,compareItemStats(item,save.equipment[item.slot]),true); // menus phase 2: only what differs from what you wear
+    { const pw = document.createElement("small"), P = Math.max(0, Math.floor(Number(item.power) || 0)), B = Math.max(0, Math.floor(Number(item.basePower ?? item.power) || 0)), R = Math.max(0, P - B); // (Tim, 2026-12-24) its power first, always: the number that matters most
+      pw.className = "item-power"; pw.textContent = R > 0 ? `Power ${P} (base ${B} +${R})` : `Power ${P}`; comparison.prepend(pw); }
     if (relicArmorOf(item)) { const ln = document.createElement("small"); ln.className = "relic-armor-lines"; ln.textContent = `Relic armour · ${relicArmorLines(item.relicArmor).join(" · ")}`; comparison.append(ln); } // relic-armor.ts: what the piece does
     row.append( // menu phase 3: Salvage (danger) · To sling · Equip (advance), Equip at the thumb's edge
       title,

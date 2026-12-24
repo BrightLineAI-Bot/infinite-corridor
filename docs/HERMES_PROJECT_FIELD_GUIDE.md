@@ -6,6 +6,12 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Unreleased — a piece's power first on its Gear card
+
+**CODE:** menu-pack.ts `openPack`: each carried weapon, tool, armour or charm card prepends a `small.item-power` line to its `.item-comparison`: "Power N", or "Power N (base B +R)" for an upgraded piece (B = `basePower ?? power`, R = N − B). styles.css `.item-comparison .item-power` puts it on its own line, bold. Test: tests/gear-power-first.test.ts.
+
+**BOUNDARY:** Display only: no item, save or combat change. The comparison chips with what is worn are unchanged and follow the power line.
+
 ## Release 1407 — Traversal feel, round 2: chaining, one air budget, pips on Jump, falls fatal from five
 
 Tim (2026-12-24): "sling together moves… do cool tricks… traversal is an integral part of the game"; chaining costs no stamina, no new HUD; then "The high spots can be fatal… there's gotta be some consequences", simplified to "It can kill at 5 levels or 6 levels… falls should kill you after a certain point."
