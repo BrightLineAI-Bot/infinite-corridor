@@ -934,6 +934,7 @@ body.proving-ground #actions .utility-buttons,body.proving-ground #actions #fiel
    cluster; Spells A and B sit side by side in the quick row; a small square preset button follows Map and Pack. */
 .action-diamond button.potion { left: calc(var(--button) * 2.4); top: calc(var(--button) * 2.52); right: auto; bottom: auto; transform: none; width: calc(var(--button) * 1.16); height: calc(var(--button) * .72); }
 .utility-buttons button.preset { min-width: 0; width: 34px; padding: 0; font-weight: 800; font-size: 14px; }
+.utility-buttons button.preset.flash { animation: rhythmGain .6s ease-out 1; border-color: #f2cf78; } /* MOVE_FEEL.presetHold: the preset just swapped (the button, or Dodge held) */ body.reduce-motion .utility-buttons button.preset.flash { animation: none; }
 /* Release 263 (Tim: "the AB spells should always be positioned next to the compass, permanently, whether the phone is
    closed or open... landscape or portrait"): the spell row lives inside the left controls, on the compass's row, with
    Map, Pack and the preset button beneath; it no longer moves between layouts. */
@@ -1178,6 +1179,8 @@ body.proving-ground .left-controls .oculus-button { top: calc(env(safe-area-inse
 .buttons button.mount-control .slot-sym svg { width: 20px; height: 20px; }
 .buttons button.mount-control.mount-active { box-shadow: 0 0 10px #ffd07a, inset 0 0 0 2px #ffd07a; background-color: #4a3519; }
 .action-diamond button.core.jump.mount-control { color: #f1dca8; }
+/* Traversal round 2 (game.ts AIR): the air budget as small pips on the Jump button itself, ● a move left, ○ one spent; no new element. */
+.buttons button.core.jump.air::after { font-size: 8px; line-height: 8px; letter-spacing: 1px; color: #f3dfad; text-shadow: 0 0 2px #000; }
 /* Hold Act to call the mount or get down (MOUNT_RIDE.callHold, about 0.6 s): a gold sweep fills the Act button as it is held. It
    follows the hold itself, not an animation, so Reduced Motion needs nothing more. */
 .act-slot button.act.holding { background: conic-gradient(#e0b45aa6 var(--hold, 0%), transparent 0), radial-gradient(circle at 45% 35%, #403b318c, #1c1b1873 72%); border-color: #e0b45a; }
@@ -1537,6 +1540,7 @@ details.not-carried[open] > summary { margin-bottom: .4rem; }
 /* Compare chips: only what differs; the rest behind "+N more". */
 .item-comparison .compare-more { padding: .12rem .55rem; border: 1px dashed #655f52; border-radius: 3px; background: transparent; color: #c9bfa8; font-size: .72rem; width: auto; flex: none; }
 .item-comparison .compare-same { color: #aaa28f; }
+.item-comparison .item-power { flex-basis: 100%; padding: 0; border: 0; font-size: .92rem; font-weight: 700; color: #f0e2bf; } /* (2026-12-24) a piece's power first on its card */
 .hunter-chat-meta[hidden] { display: none; }
 details.not-carried > summary::before { content: "▸"; margin-right: .5rem; color: #b58c50; }
 details.not-carried[open] > summary::before { content: "▾"; }

@@ -8,8 +8,8 @@
 // Its cues are the scene's own lights: the lens glows when it senses, a flecked ring ticks out round it, and the deed's beat hops
 // it on the pack with a bloom of light (relicSpiderDecals). Reduced Motion: no gait, no hop, a steady ring. The low tier draws
 // three-sided legs. Everything is written into the caller's buffer from fixed scratch: nothing is allocated per frame.
-import { MESH_FLOATS, ellipsoid, part, hypot2, hypot3 } from './close-view-mesh.js?v=r1402-cb096a1e6636';
-import { RELIC_SPIDER_ART, RELIC_SPIDER_SIZE, relicSpiderPresentation, relicSpiderGlint } from './relic-hunter-render.js?v=r1402-cb096a1e6636';
+import { MESH_FLOATS, ellipsoid, part, hypot2, hypot3 } from './close-view-mesh.js?v=r1408-ffe426947a47';
+import { RELIC_SPIDER_ART, RELIC_SPIDER_SIZE, relicSpiderPresentation, relicSpiderGlint } from './relic-hunter-render.js?v=r1408-ffe426947a47';
 
 const TAU = Math.PI * 2, FLOATS = 10; // close-view-models.ts MODEL_FLOATS: position, normal, colour, alpha
 const hex = (c) => parseInt(c.slice(1), 16);

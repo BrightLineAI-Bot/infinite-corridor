@@ -3,23 +3,24 @@
 // Biomes come from continuous world-scale noise sampled at global tile coordinates, so mountain ranges, deserts,
 // coastlines and alien wilds span several sections and line up across section borders (like rivers and canyons).
 // Each landscape tile may carry an elevation level (0-5). The player climbs one level per jump and may drop off any
-// ledge: one level is safe, two hurt, three hurt badly, four or more are fatal (FALL_DAMAGE). Generation guarantees
+// ledge: one level is safe, two to four hurt more and more, five or more are fatal (FALL_DAMAGE, the traversal-feel passes;
+// generators still plan as if four killed, their own pinned `lethalDrop`/`fatal` numbers). Generation guarantees
 // every walkable tile can be reached from the plaza by climbing at most one level at a time, so cliffs exist but nothing
 // is stranded. `slope` tiles (stairs, trails, dune faces, sky bridges' ramps) are walked by anyone; ground creatures
 // only change level on slopes. Mountains add sky bridges between high plateaus and, sometimes, an erupting volcano.
 //
 // Sections already explored keep their original terrain (Game.loadArea pins the version in the atlas); the starting
 // ring, settlements, exit corridors, the central plaza, structures, rivers/canyons, objects and spawns are protected.
-import { farCivAt } from "./far-realms.js?v=r1402-cb096a1e6636";
-import { MACHINE_HOMEWORLD, HOMEWORLD_WALKABLE, HOMEWORLD_BLOCKED, HOMEWORLD_LETHAL, HOMEWORLD_REGION_ATLAS, FORM_KIND, homeworldDistance, homeworldZone, homeworldRecord, wallSides, homeworldHamletKept } from "./machine-homeworld.js?v=r1402-cb096a1e6636";
-import { hashSeed, byHash } from "./random.js?v=r1402-cb096a1e6636";
-import { placeDock } from "./boats.js?v=r1402-cb096a1e6636";
-import { activeFrame, frameFor, toFrame } from "./journey-start.js?v=r1402-cb096a1e6636";
-import { growTrees, TREES_V14, TREES_V18, TREES_V22, TREES_V23, TREES_V24, TREES_V25, TREES_V26, TREES_V27, TREES_V28, TREES_V29 } from "./trees.js?v=r1402-cb096a1e6636";
-import { growMushrooms, MUSHROOM_KINDS } from "./great-mushrooms.js?v=r1402-cb096a1e6636";
-import { DOMAIN_WALKABLE, DOMAIN_BLOCKED } from "./domain-looks.js?v=r1402-cb096a1e6636";
-import { trapHit, TRAP_REGION } from "./dungeon-traps.js?v=r1402-cb096a1e6636";
-import { castleQuarterMay } from "./castles.js?v=r1402-cb096a1e6636";
+import { farCivAt } from "./far-realms.js?v=r1408-ffe426947a47";
+import { MACHINE_HOMEWORLD, HOMEWORLD_WALKABLE, HOMEWORLD_BLOCKED, HOMEWORLD_LETHAL, HOMEWORLD_REGION_ATLAS, FORM_KIND, homeworldDistance, homeworldZone, homeworldRecord, wallSides, homeworldHamletKept } from "./machine-homeworld.js?v=r1408-ffe426947a47";
+import { hashSeed, byHash } from "./random.js?v=r1408-ffe426947a47";
+import { placeDock } from "./boats.js?v=r1408-ffe426947a47";
+import { activeFrame, frameFor, toFrame } from "./journey-start.js?v=r1408-ffe426947a47";
+import { growTrees, TREES_V14, TREES_V18, TREES_V22, TREES_V23, TREES_V24, TREES_V25, TREES_V26, TREES_V27, TREES_V28, TREES_V29 } from "./trees.js?v=r1408-ffe426947a47";
+import { growMushrooms, MUSHROOM_KINDS } from "./great-mushrooms.js?v=r1408-ffe426947a47";
+import { DOMAIN_WALKABLE, DOMAIN_BLOCKED } from "./domain-looks.js?v=r1408-ffe426947a47";
+import { trapHit, TRAP_REGION } from "./dungeon-traps.js?v=r1408-ffe426947a47";
+import { castleQuarterMay } from "./castles.js?v=r1408-ffe426947a47";
 
 // Version 1: release 94 landscape. Version 2 (Waterbodies, water world W1): seas spanning many sections with islands
 // and a deep-ocean band, inland lakes, swamps and poison swamps. Version 3 (the Skiff, W2): docks with a Shipwright.
@@ -29,15 +30,23 @@ export const LIFT_PER_LEVEL = 0.34; // drawn height of one elevation level, in t
 export const CANOPY_LIFT = 2; // release 637: a great tree's levels are drawn this many times taller (the climb is unchanged)
 export const tileLiftScale = (t) => (t?.canopy ? CANOPY_LIFT : t?.roofLift || 1); // a great building's roof is drawn at the top of its facade (great-buildings.ts)
 export const MAX_LEVEL = 5;
-// Fraction of max health lost when dropping this many levels; null = fatal.
-export const FALL_DAMAGE = { 1: 0, 2: .15, 3: .4 };
+// Fraction of max health lost when dropping this many levels; FALL_LETHAL levels or more is fatal. The traversal-feel pass
+// (Tim, 2026-12-24: "softer falls", traversal an integral part of the game): was { 2: .15, 3: .4 } and fatal from 4. Now each
+// level costs more than the last (10, 25, 45, 70%), so a drop still reads as a consequence, a landing roll (FALL.roll, one level
+// less) always saves a real share (15 to 25 points), and a hurt landing still never kills (game.ts leaves at least 1 health):
+// only six levels or more do, so the fatal edge moves out by two levels as Tim asked.
+// Traversal round 2 (Tim, 2026-12-24: "The high spots can be fatal... there's gotta be some consequences"; then "It can kill at 5
+// levels or 6 levels... falls should kill you after a certain point"): one table everywhere, fatal from five. Two to four levels
+// keep 10, 25 and 45%; a landing roll (one level less) turns a five-level fall into a 45% landing.
+export const FALL_DAMAGE = Object.freeze({ 1: 0, 2: .1, 3: .25, 4: .45 });
+export const FALL_LETHAL = 5;
 export function fallDamage(drop, maxHp) {
   if (drop <= 1) return 0;
-  if (drop >= 4) return Infinity;
+  if (drop >= FALL_LETHAL) return Infinity;
   const lower = Math.floor(drop);
   const fraction = drop - lower;
   const from = FALL_DAMAGE[lower];
-  const to = FALL_DAMAGE[Math.min(3, lower + 1)];
+  const to = FALL_DAMAGE[Math.min(FALL_LETHAL - 1, lower + 1)];
   return Math.ceil(maxHp * (from + (to - from) * fraction));
 }
 export const BIOMES = {
@@ -118,7 +127,7 @@ export const STRATA_BANDS = ["strataRed", "strataOchre", "strataCream", "strataR
 const STRATA_WALKABLE = ["washSand", "sageScrub", "alkaliPool", ...STRATA_BANDS];
 export const STRATA_BLOCKED = ["strataSpire"];
 // The Machine Homeworld (version 35): its kinds are machine-homeworld.ts HOMEWORLD_WALKABLE and HOMEWORLD_BLOCKED (applyHomeworld).
-export { HOMEWORLD_WALKABLE, HOMEWORLD_BLOCKED } from "./machine-homeworld.js?v=r1402-cb096a1e6636";
+export { HOMEWORLD_WALKABLE, HOMEWORLD_BLOCKED } from "./machine-homeworld.js?v=r1408-ffe426947a47";
 // Thresholds tuned so roughly a third of sections carry a landscape feature (see tests/landscape.test.ts).
 const T = { ocean: 0.70, beach: 0.675, mountain: 0.68, alien: 0.75, desert: 0.67 };
 const SHALLOWS_FROM = T.ocean - .012; // sea level above which water is shallows (below it, beach)

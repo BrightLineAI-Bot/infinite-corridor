@@ -11,18 +11,19 @@
 // 2026-11-19), never a burn's tick, a proc (glyphWorld) or an Echo's copy; one attack counts once per foe (`gapMs`, as echoes.ts ON_HIT_ECHOES.perFoeGapMs). Extra damage these passives add
 // goes straight to health and is never a hit itself, so nothing chains. Per-foe marks are runtime only (a non-enumerable symbol on
 // the foe, never saved); the Game's own state is one object (`game._hcp`), so a hit allocates nothing.
-import { lemurArmScale } from "./lemur-echo.js?v=r1402-cb096a1e6636"; // Borrowed Limbs (the lemurs' Echo): a plucked arm deals less
-import { greatbowMarkBonus } from "./greatbow.js?v=r1402-cb096a1e6636"; // the Greatbow's Hunter's Mark: every ranged blow on a marked foe (2026-12-09)
-import { takeShock } from "./cloudfront.js?v=r1402-cb096a1e6636"; // the Cloudfront's Shock: a bonus on the next hit taken (2026-12-04)
-import { PLAGUE_GAS, plagued, gasTakenScale, plagueLeft } from "./plague-mines.js?v=r1402-cb096a1e6636";
-import { queenEtchScale } from "./machine-queen.js?v=r1402-cb096a1e6636"; // the Machine Queen's Echo: the Queen's Etching (Tim, 2026-12-04)
-import { asceticTakenScale, asceticDealtScale } from "./ascetic-headdress.js?v=r1402-cb096a1e6636"; // the Ascetic's Headdress: its +5% on every other blow and Tainted Ground's damage-taken and damage-dealt marks (2026-11-30) // the gas's damage-taken mark (Tim's Cripple kit, step 4)
-import { unharmablePerson } from "./townsfolk.js?v=r1402-cb096a1e6636"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { latticePassives } from "./transit-lattice.js?v=r1402-cb096a1e6636";
-import { liveSkill } from "./items.js?v=r1402-cb096a1e6636"; // Double Major (2026-12-12): either active-skill slot
-import { ARCANA_PASSIVES, arcanaHas } from "./lore.js?v=r1402-cb096a1e6636"; // Found You (2026-12-09): an Arcana passive the Hiders of Pinfold Lane open
-import { CRIPPLE, crippleStacks } from "./cripple.js?v=r1402-cb096a1e6636"; // the overhead marks (FOE_MARKS): Cripple's stack pip
-import { freezeRow } from "./great-sweep.js?v=r1402-cb096a1e6636"; // Encumbered's calm-down: the freeze's own `calm` (SWEEP_FREEZE)
+import { relicStatusDuration } from "./relic-armor.js?v=r1408-ffe426947a47"; // relic armour (2026-12-24)
+import { lemurArmScale } from "./lemur-echo.js?v=r1408-ffe426947a47"; // Borrowed Limbs (the lemurs' Echo): a plucked arm deals less
+import { greatbowMarkBonus } from "./greatbow.js?v=r1408-ffe426947a47"; // the Greatbow's Hunter's Mark: every ranged blow on a marked foe (2026-12-09)
+import { takeShock } from "./cloudfront.js?v=r1408-ffe426947a47"; // the Cloudfront's Shock: a bonus on the next hit taken (2026-12-04)
+import { PLAGUE_GAS, plagued, gasTakenScale, plagueLeft } from "./plague-mines.js?v=r1408-ffe426947a47";
+import { queenEtchScale } from "./machine-queen.js?v=r1408-ffe426947a47"; // the Machine Queen's Echo: the Queen's Etching (Tim, 2026-12-04)
+import { asceticTakenScale, asceticDealtScale } from "./ascetic-headdress.js?v=r1408-ffe426947a47"; // the Ascetic's Headdress: its +5% on every other blow and Tainted Ground's damage-taken and damage-dealt marks (2026-11-30) // the gas's damage-taken mark (Tim's Cripple kit, step 4)
+import { unharmablePerson } from "./townsfolk.js?v=r1408-ffe426947a47"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { latticePassives } from "./transit-lattice.js?v=r1408-ffe426947a47";
+import { liveSkill } from "./items.js?v=r1408-ffe426947a47"; // Double Major (2026-12-12): either active-skill slot
+import { ARCANA_PASSIVES, arcanaHas } from "./lore.js?v=r1408-ffe426947a47"; // Found You (2026-12-09): an Arcana passive the Hiders of Pinfold Lane open
+import { CRIPPLE, crippleStacks } from "./cripple.js?v=r1408-ffe426947a47"; // the overhead marks (FOE_MARKS): Cripple's stack pip
+import { freezeRow } from "./great-sweep.js?v=r1408-ffe426947a47"; // Encumbered's calm-down: the freeze's own `calm` (SWEEP_FREEZE)
 
 // Tempo: every `hits`th hit on one foe within `windowMs` opens a window of `vulnMs` in which it takes `vuln` more from every source
 // of the Wayfarer's damage (hits, procs and Echoes through glyphWorld, burns, the Echo bursts). One window a foe at a time; hits
@@ -103,7 +104,7 @@ export const SEVERED = { gainShare: 1, echoShare: .5, emberMul: 1.25, sharpen: {
 export const CASTING_WIND = { share: .15, essenceShare: .5 };
 // Echoing Cast: every `every`th spell cast repeats `delayMs` later at `share` power: its pulses and shots again, free and with no
 // cooldown. The repeat is an Echo copy (no on-hit, never counted). A cast with nothing to strike (a buff) repeats nothing.
-import { riptideBonus } from "./benders-gourd.js?v=r1402-cb096a1e6636"; // the Bender's Gourd's Riptide (2026-12-08)
+import { riptideBonus } from "./benders-gourd.js?v=r1408-ffe426947a47"; // the Bender's Gourd's Riptide (2026-12-08)
 export const ECHOING_CAST = { every: 4, share: .5, delayMs: 400 };
 // Rapid Reload: every `shots`th charged release that hits gives back `share` of maximum stamina. One counter for every charged
 // release (the Carbine's charged beam, the Aether Orrery's great orb, a charged or perfect Iron Fists punch, a weapon art, the
@@ -458,7 +459,7 @@ export function pullBuild(game, e, amount, now, cls = null) {
   const S = state(game); r.th = th; r.cls = cls; r.pull += amount * E.gain; r.idle = 0; S.encLive = S.encSeen = true;
   if (r.pull < th) return false;
   procFlash(game, e, "encumbered"); // PROC_FLASH: the blue splash, once, as it becomes Encumbered
-  r.pull = 0; r.enc = E.durationMs / 1000; r.tier = Math.min(E.tiers.length - 1, r.tier + 1); r.calm = 0; // the next proc needs more (the tier stops at the last entry)
+  r.pull = 0; r.enc = E.durationMs / 1000 * relicStatusDuration(game.save) /* relic-armor.ts: the Timemaster's Garb */; r.tier = Math.min(E.tiers.length - 1, r.tier + 1); r.calm = 0; // the next proc needs more (the tier stops at the last entry)
   if (!r.told && (cls === "boss" || cls === "revenant")) { r.told = true; game.message = `${e.name || "Your foe"} is Encumbered: for ${E.durationMs / 1000} s it takes ${pct(E.takenMul - 1)} more and deals ${pct(1 - E.dealtMul)} less.`; }
   return true;
 }

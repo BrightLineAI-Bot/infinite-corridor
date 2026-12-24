@@ -102,9 +102,8 @@ export const crossfadeAlpha = (t, sec) => (sec > 0 ? 1 - smoothstep01(t / sec) :
 //   of snapping. A push from rest starts at `start` of the stick (never under the game's .15 movement threshold, so a Dodge or
 //   an aim pressed with it reads the stick). A frame with an action press (attack, dodge, jump, tool, a spell slot) takes the
 //   stick as held at once: every action goes exactly where the stick points.
-// jump (the simulation, Close View only): `bufferMs`: Jump pressed this long or less before an ordinary jump lands is kept and
-//   made on the landing (it was "Already airborne."); `coyoteMs`: Jump this long or less after walking off a ledge is still a
-//   jump from it (game.ts: the fall it began is taken back into the jump, from the ledge's height).
+// (jump: release 1361's Close View-only buffer and coyote time moved into the simulation for both views, the traversal-feel
+//   pass: game.ts MOVE_FEEL.jump. Nothing here keeps a Jump or reads it any more.)
 // pad (input.ts, both views): a browser Gamepad's sticks get a radial deadzone `dead` (and full past `outer`) and a response
 //   curve `curve` (the left stick moves; `look*` for the right stick, which turns the Close View camera `lookYawDeg` /
 //   `lookPitchDeg` degrees a second at full tilt). Triggers count as pressed past `trigger`. While the game is paused only the
@@ -117,7 +116,6 @@ export const CLOSE_VIEW_FEEL = Object.freeze({
     land: Object.freeze({ jump: .05, perLevel: .045, max: .14, peakMs: 70 }),
   }),
   move: Object.freeze({ accelSec: .1, decelSec: .075, reverseBoost: 2, start: .22, gapSec: .1 }),
-  jump: Object.freeze({ bufferMs: 120, coyoteMs: 110 }),
   pad: Object.freeze({ dead: .18, outer: .95, curve: 1.5, lookDead: .16, lookCurve: 1.8, lookYawDeg: 200, lookPitchDeg: 110, trigger: .35, pausedPollMs: 250 }),
 });
 

@@ -18,11 +18,11 @@
 //
 // Every number is in OUTDOOR. Nothing here runs per frame except outdoorSignature (a pass over the section's tiles and
 // objects, about a thousand reads) and the palette lookup (cached per map).
-import { homeworldSolidVerts, homeworldSolids } from "./machine-homeworld-render.js?v=r1402-cb096a1e6636"; // version 35: the Machine Homeworld
-import { ATLAS_TILE_COLORS } from "./atlas-colors.js?v=r1402-cb096a1e6636";
-import { LIFT_PER_LEVEL, tileLiftScale } from "./landscape.js?v=r1402-cb096a1e6636";
-import { hashSeed } from "./random.js?v=r1402-cb096a1e6636";
-import { TREES } from "./trees.js?v=r1402-cb096a1e6636"; // a great tree's bark and leaves (its `look`), for its crown in Close View (GREAT_TREE_DRESS)
+import { homeworldSolidVerts, homeworldSolids } from "./machine-homeworld-render.js?v=r1408-ffe426947a47"; // version 35: the Machine Homeworld
+import { ATLAS_TILE_COLORS } from "./atlas-colors.js?v=r1408-ffe426947a47";
+import { LIFT_PER_LEVEL, tileLiftScale } from "./landscape.js?v=r1408-ffe426947a47";
+import { hashSeed } from "./random.js?v=r1408-ffe426947a47";
+import { TREES } from "./trees.js?v=r1408-ffe426947a47"; // a great tree's bark and leaves (its `look`), for its crown in Close View (GREAT_TREE_DRESS)
 
 const f = Object.freeze;
 export const OUTDOOR = f({

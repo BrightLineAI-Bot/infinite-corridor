@@ -1,4 +1,4 @@
-import { CLOSE_VIEW_FEEL } from "./close-view-polish.js?v=r1402-cb096a1e6636"; // the game-feel pass: the controller's deadzones and curves (its `pad` row)
+import { CLOSE_VIEW_FEEL } from "./close-view-polish.js?v=r1408-ffe426947a47"; // the game-feel pass: the controller's deadzones and curves (its `pad` row)
 export function normalizeVector(x, y) {
   const m = Math.hypot(x, y);
   return m > 1 ? { x: x / m, y: y / m } : { x, y };

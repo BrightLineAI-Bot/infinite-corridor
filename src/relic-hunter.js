@@ -31,9 +31,9 @@
 //            keeps that target even when another comes into range ("ANOTHER RELIC IN RANGE", with "Hunt this one instead").
 // It levels by use: every relic or site found while it is out gives experience (RELIC_HUNTER.xp); its levels (RELIC_HUNTER.levels)
 // widen its range and narrow its pointer (more directions, more distance bands).
-import { hashSeed } from "./random.js?v=r1402-cb096a1e6636";
-import { DEEP_ANNEX, annexFloorId } from "./deep-annex.js?v=r1402-cb096a1e6636";
-import { huntFieldFound } from "./relic-trade.js?v=r1402-cb096a1e6636"; // (2026-12-24) never-found relics first (RELIC_PREFER) // (2026-12-23) a relic below the floors of a Starfield Deep Annex
+import { hashSeed } from "./random.js?v=r1408-ffe426947a47";
+import { DEEP_ANNEX, annexFloorId } from "./deep-annex.js?v=r1408-ffe426947a47";
+import { huntFieldFound } from "./relic-trade.js?v=r1408-ffe426947a47"; // (2026-12-24) never-found relics first (RELIC_PREFER) // (2026-12-23) a relic below the floors of a Starfield Deep Annex
 
 const f = Object.freeze;
 const plain = (v) => !!v && typeof v === "object" && !Array.isArray(v);
@@ -305,7 +305,7 @@ export const significantKind = (kind) => CLASS_OF.has(kind) && !MINOR.has(kind);
 // its object kind (what the spider senses in an area, by class) and, when its find keeps a save record the way the world finds do
 // ({ find } or { finds: [{ t }] } with rx, ry and state), that record (what relic leads and cross-section sensing read). Call
 // it once at module load; registering the same kind or field again changes nothing. At most RELIC_HOOK.max records.
-export const RELIC_HOOK = f({ max: 16 });
+export const RELIC_HOOK = f({ max: 32 }); // 2026-12-24: 16 → 32 for the nine relic armour pieces (relic-armor-find.ts), one record each
 const EXTRA_RECORDS = [];
 // Region Leads (2026-12-11): `get` reads a record kept somewhere other than save[field] (its list under `key`, default "finds"),
 // and `noLead` keeps it out of the tracker and drought leads (its own leads are told by region-leads.ts).
@@ -887,7 +887,9 @@ export function chooseFocus(save, crx, cry, px = 16, py = 16, W = 32, prefer = n
 // 15,16 waited for good below a castle's stair to the Injector's cart): a focus the spider took itself (`by` "auto", "lead" or "series":
 // anything but a hunt she chose, and not a relic her compass is pinned on; a lead itself stays in the Journal) that it has found no walkable way to for `after` seconds in the open world is passed over for `keep` seconds, and the
 // next relic in RELIC_PREFER's order is taken; at most `most` are remembered (the oldest forgotten first), so a re-pick looks past a
-// handful at most. Runtime only (S.unreach: id → the clock it is forgotten at): a reload tries again. A hunt she chose, a lead's
+// handful at most. Runtime only (S.unreach: id → the clock it is forgotten at): a reload tries again. (2026-12-24) Inside a crossing
+// the same holds for the area's own relic it holds where its focus cannot be followed (senseRelic's S.localId, no hunt locked).
+// A hunt she chose, a lead's
 // The spider keeps pointing the way to a hunt she chose, as before.
 export const RELIC_UNREACH = f({ version: 1, after: 1.5, ease: .25, stuck: 12, keep: 900, most: 8 }); // `ease`: a second with a way takes back a quarter second
 export const unreachable = (S, id) => !!S?.unreach && Number(S.unreach[id]) > (Number(S.clock) || 0);
@@ -1008,8 +1010,8 @@ export function senseRelic(S, save, map, area, areaKey, rx, ry, px, py, fx, fy, 
   // here: the area's own relic where the focus cannot be followed
   if (target || S.guideHeld) S.localId = "";
   else if (area !== "overworld" && S.n) {
-    let held = S.localId ? poolBy(S.localId) : null; if (held?.hide) held = null;
-    if (!held) { let bd = Infinity; for (let i = 0; i < S.n; i++) { const e = S.pool[i]; if (!e.alive || e.hide) continue; const d = Math.hypot(e.x - px, e.y - py); if (d < bd) { bd = d; held = e; } } }
+    let held = S.localId ? poolBy(S.localId) : null; if (held?.hide || (held && unreachable(S, held.id))) held = null; // RELIC_UNREACH (2026-12-24): one it found no way to is passed over a while
+    if (!held) { let bd = Infinity; for (let i = 0; i < S.n; i++) { const e = S.pool[i]; if (!e.alive || e.hide || unreachable(S, e.id)) continue; const d = Math.hypot(e.x - px, e.y - py); if (d < bd) { bd = d; held = e; } } }
     S.localId = held ? held.id : ""; target = held;
   } else S.localId = "";
   // told once: the target newly in range (the level's tiles in an area, its sections across the open world)

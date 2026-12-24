@@ -7,24 +7,25 @@
 // the instance); game.ts keeps a one-line delegating method of the same name for each. This module never imports game.ts and
 // holds no state: the runtime stays on the Game under the same names (`orbit`, `crippleVortex`, `imbueUntil`, `essenceUntil`,
 // `aegisUntil`, `boxingUntil`, `_essencePaying`, `_essencePower`, ...).
-import { mireWalkDive, mireUnder, mirePress } from "./beast-passive-run.js?v=r1402-cb096a1e6636"; // Mire Walk (Tim, 2026-12-12)
-import { ACTION_MOTION, stampCastVisual } from "./action-motion.js?v=r1402-cb096a1e6636";
-import { AIM_MARK, AUTO_AIM, echoShotTimers, mapWidth, projectileDirection } from "./tool-kit.js?v=r1402-cb096a1e6636";
-import { BRAWLER, BRAWLER_ECHO, ESSENCE_WALK, IMBUE, essenceCastScale, essenceExempt, essenceLockout, essenceSpellCost } from "./brawler-spells.js?v=r1402-cb096a1e6636";
-import { CRIPPLE } from "./cripple.js?v=r1402-cb096a1e6636";
-import { CRIPPLE_VORTEX, KNEECAPPER, inVortex, kneecapFlight, vortexBlow, vortexEvery, vortexFoeCut, vortexHeal } from "./cripple-spells.js?v=r1402-cb096a1e6636";
-import { FIRE_BURST } from "./tool-forms.js?v=r1402-cb096a1e6636";
-import { ORBIT, orbitCharge, orbitLaunch, orbitPerfect } from "./orbit-volley.js?v=r1402-cb096a1e6636";
-import { POWER_AEGIS, RAPID_RELOAD, chargedRelease, echoingRecast, powerAegisOn, recastBurst, settleCastWind } from "./hit-cast-passives.js?v=r1402-cb096a1e6636";
-import { SHADOW_CLONE, cloneOffset } from "./late-spells.js?v=r1402-cb096a1e6636";
-import { SPELLS, skillRank, spellOpen } from "./items.js?v=r1402-cb096a1e6636";
-import { awakenedSpellCast } from "./awakened-arts.js?v=r1402-cb096a1e6636";
-import { echoEvent } from "./echoes.js?v=r1402-cb096a1e6636";
-import { echoPlan } from "./glyphs.js?v=r1402-cb096a1e6636";
-import { exploring } from "./journey-start.js?v=r1402-cb096a1e6636";
-import { enemyBodyRadius, wayfarerDamage } from "./combat.js?v=r1402-cb096a1e6636";
-import { pairingMods } from "./spell-slots.js?v=r1402-cb096a1e6636";
-import { staggerClass } from "./monster-pack.js?v=r1402-cb096a1e6636";
+import { relicSpellScale, relicSpellDuration } from "./relic-armor.js?v=r1408-ffe426947a47"; // relic armour (2026-12-24): the Spellshaper's Vestments, spells only
+import { mireWalkDive, mireUnder, mirePress } from "./beast-passive-run.js?v=r1408-ffe426947a47"; // Mire Walk (Tim, 2026-12-12)
+import { ACTION_MOTION, stampCastVisual } from "./action-motion.js?v=r1408-ffe426947a47";
+import { AIM_MARK, AUTO_AIM, echoShotTimers, mapWidth, projectileDirection } from "./tool-kit.js?v=r1408-ffe426947a47";
+import { BRAWLER, BRAWLER_ECHO, ESSENCE_WALK, IMBUE, essenceCastScale, essenceExempt, essenceLockout, essenceSpellCost } from "./brawler-spells.js?v=r1408-ffe426947a47";
+import { CRIPPLE } from "./cripple.js?v=r1408-ffe426947a47";
+import { CRIPPLE_VORTEX, KNEECAPPER, inVortex, kneecapFlight, vortexBlow, vortexEvery, vortexFoeCut, vortexHeal } from "./cripple-spells.js?v=r1408-ffe426947a47";
+import { FIRE_BURST } from "./tool-forms.js?v=r1408-ffe426947a47";
+import { ORBIT, orbitCharge, orbitLaunch, orbitPerfect } from "./orbit-volley.js?v=r1408-ffe426947a47";
+import { POWER_AEGIS, RAPID_RELOAD, chargedRelease, echoingRecast, powerAegisOn, recastBurst, settleCastWind } from "./hit-cast-passives.js?v=r1408-ffe426947a47";
+import { SHADOW_CLONE, cloneOffset } from "./late-spells.js?v=r1408-ffe426947a47";
+import { SPELLS, skillRank, spellOpen } from "./items.js?v=r1408-ffe426947a47";
+import { awakenedSpellCast } from "./awakened-arts.js?v=r1408-ffe426947a47";
+import { echoEvent } from "./echoes.js?v=r1408-ffe426947a47";
+import { echoPlan } from "./glyphs.js?v=r1408-ffe426947a47";
+import { exploring } from "./journey-start.js?v=r1408-ffe426947a47";
+import { enemyBodyRadius, wayfarerDamage } from "./combat.js?v=r1408-ffe426947a47";
+import { pairingMods } from "./spell-slots.js?v=r1408-ffe426947a47";
+import { staggerClass } from "./monster-pack.js?v=r1408-ffe426947a47";
 
 // The cast gesture each spell and Aperture skill plays (action-motion.ts stampCastVisual; game.ts re-exports it).
 export const CAST_GESTURES=Object.freeze({
@@ -93,11 +94,11 @@ export function castSpellEffect(game, spellId = null) {
     kind: spell.id,
     x,
     y,
-    life: spell.lifetime,
+    life: spell.lifetime * relicSpellDuration(game.save), // relic-armor.ts: the Timemaster's Garb
     radius: spell.radius * glyphs.mods.radius,
     pulse: spell.pulse,
     untilPulse: 0,
-    damage: Math.max(1, Math.round(game.spellPower(spell) * glyphs.mods.damage * (1 + pairingMods(game.save).spellDamage) * (1 + game.armorBonus().spellDamage))), // release 335: armor Ignite scales the whole spell
+    damage: Math.max(1, Math.round(game.spellPower(spell) * glyphs.mods.damage * (1 + pairingMods(game.save).spellDamage) * (1 + game.armorBonus().spellDamage) * relicSpellScale(game.save))), // release 335: armor Ignite scales the whole spell
     pulseIndex: 0,
     hits: {},
     glyphHost: "spell",
@@ -105,7 +106,7 @@ export function castSpellEffect(game, spellId = null) {
   };
   game.effects.push(cast);
   const plan = echoPlan(glyphs);
-  if (plan) game.effects.push({ ...cast, id: cast.id + "-echo", hits: {}, delay: spell.lifetime, damage: Math.max(1, Math.round(cast.damage * plan.share)), echo: true });
+  if (plan) game.effects.push({ ...cast, id: cast.id + "-echo", hits: {}, delay: cast.life, damage: Math.max(1, Math.round(cast.damage * plan.share)), echo: true });
   const cooldown = spell.cooldown * glyphs.mods.cooldown * (1 - pairingMods(game.save).cooldown) * (1 - game.armorBonus().spellCooldown);
   cds[key] = cooldown; if (!spellId) game.spellCooldownRemaining = cooldown;
   echoEvent(game, "spell", game.lastUpdateNow || 0, { at: cast }); // Glyph Mine (Tim, 2026-12-12): its sigil where the spell lands (cast.x, cast.y)
@@ -131,7 +132,7 @@ export function castFireBurst(game, spell, cds, key, now = game.lastUpdateNow ||
   const p = game.player, cx = p.x + .5, cy = p.y + .45, t = game.reachLock(), foe = t && !t.untargetable && !t.hidden ? t : game.meleeTargetWithin(spell.maxRange * AUTO_AIM.spellScale)?.e || null;
   const d = foe ? projectileDirection(foe.x + .5 - cx, foe.y + .45 - cy, p.facing) : projectileDirection(game.save.lastAim?.x || 0, game.save.lastAim?.y || 0, p.facing), glyphs = game.glyphLoadout("spell", spell.id), F = FIRE_BURST;
   if (foe) game.aimMark = { id: foe.id, until: now + AIM_MARK.ms };
-  const damage = Math.max(1, Math.round(game.spellPower(spell) * glyphs.mods.damage * (1 + pairingMods(game.save).spellDamage) * (1 + game.armorBonus().spellDamage)));
+  const damage = Math.max(1, Math.round(game.spellPower(spell) * glyphs.mods.damage * (1 + pairingMods(game.save).spellDamage) * (1 + game.armorBonus().spellDamage) * relicSpellScale(game.save)));
   let centerShell=null;
   for (let i = 0; i < F.count; i++) { const a = (F.count > 1 ? i / (F.count - 1) - .5 : 0) * F.spread, c = Math.cos(a), sn = Math.sin(a);
     game.projectiles.push({ id: `fire-burst-${(game.save.effectCounter = (game.save.effectCounter || 0) + 1)}`, x: cx + d.x * .3, y: cy + d.y * .3, dx: d.x * c - d.y * sn, dy: d.x * sn + d.y * c, speed: F.speed, life: F.reach * glyphs.mods.range / F.speed, damage, damageType: "magic", path: "grenade", age: 0, hits: {}, blastRadius: spell.radius * glyphs.mods.radius, glyphHost: "spell", glyphSpell: spell.id, fireBomb: true }); }
@@ -150,7 +151,7 @@ export function payCast(game, spell) {
   if (!((p.stamina || 0) >= need)) { game.message = `${spell.name} needs ${cost} stamina (you have ${Math.floor(p.stamina || 0)}).`; return false; }
   p.stamina = Math.max(0, (p.stamina || 0) - cost); return true;
 }
-export function spellMul(game, spell) { return game.glyphLoadout("spell", spell.id).mods.damage * (1 + pairingMods(game.save).spellDamage) * (1 + game.armorBonus().spellDamage); }
+export function spellMul(game, spell) { return game.glyphLoadout("spell", spell.id).mods.damage * (1 + pairingMods(game.save).spellDamage) * (1 + game.armorBonus().spellDamage) * relicSpellScale(game.save); }
 // Cripple Vortex: the aura (game.crippleVortex, saved as playerRuntime.crippleVortex). A recast while it runs renews it.
 export function castCrippleVortex(game, spell, cds, key, now = game.lastUpdateNow || 0) {
   if ((cds[key] || 0) > 0) { game.message = `${spell.name} recovers in ${Math.ceil(cds[key])}s.`; return false; }
@@ -221,7 +222,7 @@ export function castOrbitVolley(game, spell, cds, key, now = game.lastUpdateNow 
 export function launchOrbit(game, timedOut = false, now = game.lastUpdateNow || 0) {
   const o = game.orbit, spell = SPELLS["orbit-volley"]; if (!o || o.flight) return false;
   const held = (now - o.start) / 1000, L = orbitLaunch(held, timedOut), glyphs = game.glyphLoadout("spell", spell.id), p = game.player, cx = p.x + .5, cy = p.y + .45, cds = game.save.magicSkills.cooldowns;
-  const power = game.spellPower(spell) * (o.essence ? essenceCastScale() : 1) /* Essence Walk: orbs gathered for stamina launch stronger */ * glyphs.mods.damage * (1 + pairingMods(game.save).spellDamage) * (1 + game.armorBonus().spellDamage);
+  const power = game.spellPower(spell) * (o.essence ? essenceCastScale() : 1) /* Essence Walk: orbs gathered for stamina launch stronger */ * glyphs.mods.damage * (1 + pairingMods(game.save).spellDamage) * (1 + game.armorBonus().spellDamage) * relicSpellScale(game.save);
   const t = game.reachLock(), foe = t && !t.untargetable && !t.hidden ? t : game.meleeTargetWithin(ORBIT.reach)?.e, d = foe ? projectileDirection(foe.x - p.x, foe.y - p.y, p.facing) : projectileDirection(game.save.lastAim?.x || 0, game.save.lastAim?.y || 0, p.facing);
   const at = foe ? { x: foe.x + .5, y: foe.y + .45 } : { x: cx + d.x * ORBIT.reach, y: cy + d.y * ORBIT.reach };
   if (foe) game.aimMark = { id: foe.id, until: now + AIM_MARK.ms };
@@ -249,11 +250,11 @@ export function castBrawler(game, spell, cds, key, now = game.lastUpdateNow || 0
   if ((cds[key] || 0) > 0) { game.message = `${spell.name} recovers in ${Math.ceil(cds[key])}s.`; return false; }
   const B = BRAWLER[spell.id], p = game.player, cx = p.x + .5, cy = p.y + .45;
   cds[key] = spell.cooldown * game.glyphLoadout("spell", spell.id).mods.cooldown * (1 - pairingMods(game.save).cooldown) * (1 - game.armorBonus().spellCooldown);
-  if (spell.essence) { game.essenceUntil = now + ESSENCE_WALK.seconds * 1000; echoEvent(game, "spell", now); game.message = "Essence Walk: your spells need not wait; recovering ones cost stamina."; return true; } // Essence Walk (2026-11-05): a recast refreshes the window, never stacks
-  if (spell.id === "imbue-weapon") { game.imbueUntil = now + IMBUE.seconds * 1000; echoEvent(game, "spell", now); const n = wayfarerDamage(game.imbueBonus(now)); game.message = n > 0 ? `Imbue Weapon: your melee hits carry ${n} magic damage.` : "Imbue Weapon: with no Focus put in, your weapon carries no magic."; return true; } // Imbue Weapon (2026-11-04)
+  if (spell.essence) { game.essenceUntil = now + ESSENCE_WALK.seconds * 1000 * relicSpellDuration(game.save); echoEvent(game, "spell", now); game.message = "Essence Walk: your spells need not wait; recovering ones cost stamina."; return true; } // Essence Walk (2026-11-05): a recast refreshes the window, never stacks
+  if (spell.id === "imbue-weapon") { game.imbueUntil = now + IMBUE.seconds * 1000 * relicSpellDuration(game.save); echoEvent(game, "spell", now); const n = wayfarerDamage(game.imbueBonus(now)); game.message = n > 0 ? `Imbue Weapon: your melee hits carry ${n} magic damage.` : "Imbue Weapon: with no Focus put in, your weapon carries no magic."; return true; } // Imbue Weapon (2026-11-04)
   if (spell.id === "aegis" && mireWalkDive(game, now)) { echoEvent(game, "spell", now); return true; } // Mire Walk (beast-passive-run.ts): set, the Aegis sends her under the ground instead (its cooldown as above)
-  if (spell.id === "aegis") { game.aegisUntil = now + B.ms; game.aegisPerfectUntil = powerAegisOn(game.save) ? now + Math.min(B.ms, POWER_AEGIS.windowMs) : 0; game.aegisPaid = 0; echoEvent(game, "spell", now); game.message = "Aegis: every blow is turned aside."; return true; } // release 485; Power Aegis opens its perfect window (hit-cast-passives.ts POWER_AEGIS)
-  if (spell.id === "shadow-boxing") { game.boxingUntil = now + B.seconds * 1000; echoEvent(game, "spell", now); game.message = "Shadow Boxing: your swings follow your foe."; if (echoPlan(game.glyphLoadout("spell", spell.id)) && !game.shadowCloneActive(now)) { const o = cloneOffset(null, game.save.lastAim, SHADOW_CLONE.near); game.shadowClone = { ox: o.x, oy: o.y, until: now + BRAWLER_ECHO.echoClone * 1000, boxing: true }; game.message += " An echo of you boxes beside you."; } return true; } // release 485; 503: Echo spawns a short melee clone
+  if (spell.id === "aegis") { game.aegisUntil = now + B.ms * relicSpellDuration(game.save); game.aegisPerfectUntil = powerAegisOn(game.save) ? now + Math.min(B.ms, POWER_AEGIS.windowMs) : 0; game.aegisPaid = 0; echoEvent(game, "spell", now); game.message = "Aegis: every blow is turned aside."; return true; } // release 485; Power Aegis opens its perfect window (hit-cast-passives.ts POWER_AEGIS)
+  if (spell.id === "shadow-boxing") { game.boxingUntil = now + B.seconds * 1000 * relicSpellDuration(game.save); echoEvent(game, "spell", now); game.message = "Shadow Boxing: your swings follow your foe."; if (echoPlan(game.glyphLoadout("spell", spell.id)) && !game.shadowCloneActive(now)) { const o = cloneOffset(null, game.save.lastAim, SHADOW_CLONE.near); game.shadowClone = { ox: o.x, oy: o.y, until: now + BRAWLER_ECHO.echoClone * 1000, boxing: true }; game.message += " An echo of you boxes beside you."; } return true; } // release 485; 503: Echo spawns a short melee clone
   return false;
 }
 // Release 517 (Tim: "shadow Boxing... The spell button doesn't show the duration... similar to every other spell"): how
@@ -261,15 +262,15 @@ export function castBrawler(game, spell, cds, key, now = game.lastUpdateNow || 0
 export function spellBuffLeft(game, id, now = game.lastUpdateNow || 0) {
   const S = SPELLS[id]; if (!S) return 0;
   const left = (until, ms) => until > now && ms > 0 ? Math.min(1, (until - now) / ms) : 0;
-  if (id === "shadow-boxing") return left(game.boxingUntil || 0, BRAWLER["shadow-boxing"].seconds * 1000);
-  if (id === "aegis") return left(game.aegisUntil || 0, BRAWLER.aegis.ms);
-  if (id === "imbue-weapon") return left(game.imbueUntil || 0, IMBUE.seconds * 1000);
-  if (id === "essence-walk") return left(game.essenceUntil || 0, ESSENCE_WALK.seconds * 1000);
+  if (id === "shadow-boxing") return left(game.boxingUntil || 0, BRAWLER["shadow-boxing"].seconds * 1000 * relicSpellDuration(game.save));
+  if (id === "aegis") return left(game.aegisUntil || 0, BRAWLER.aegis.ms * relicSpellDuration(game.save));
+  if (id === "imbue-weapon") return left(game.imbueUntil || 0, IMBUE.seconds * 1000 * relicSpellDuration(game.save));
+  if (id === "essence-walk") return left(game.essenceUntil || 0, ESSENCE_WALK.seconds * 1000 * relicSpellDuration(game.save));
   if (id === "cripple-vortex") { const r = game.crippleVortex; return r && r.left > 0 && r.dur > 0 ? Math.min(1, r.left / r.dur) : 0; } // cripple-spells.ts
-  if (id === "shadow-clone") return game.shadowCloneActive(now) && !game.shadowClone.marginalia && !game.shadowClone.boxing ? left(game.shadowClone.until, S.lifetime * 1000) : 0;
+  if (id === "shadow-clone") return game.shadowCloneActive(now) && !game.shadowClone.marginalia && !game.shadowClone.boxing ? left(game.shadowClone.until, S.lifetime * 1000 * relicSpellDuration(game.save)) : 0;
   if (id === "orbit-volley" && game.orbit) return game.orbit.flight ? 1 : Math.max(0, 1 - (now - game.orbit.start) / 1000 / ORBIT.window); // release 519: the gathering window, then the flight
   const fx = game.ownSpellFx().filter((e) => e.glyphSpell === id && !e.echo && !String(e.id).endsWith("-vortex")); // release 519: every spell, quick ones too
-  return fx.length && S.lifetime > 0 ? Math.min(1, Math.max(...fx.map((e) => e.life)) / S.lifetime) : 0;
+  return fx.length && S.lifetime > 0 ? Math.min(1, Math.max(...fx.map((e) => e.life)) / (S.lifetime * relicSpellDuration(game.save))) : 0;
 }
 // A spell's cooldown in seconds as it would start now: its glyphs, the Pairing and the armor/meal/page reductions (each capped).
 export function spellCooldownFor(game, spell) { const n = (Number(spell?.cooldown) || 0) * game.glyphLoadout("spell", spell.id).mods.cooldown * (1 - pairingMods(game.save).cooldown) * (1 - game.armorBonus().spellCooldown); return Number.isFinite(n) ? Math.max(0, n) : 0; }

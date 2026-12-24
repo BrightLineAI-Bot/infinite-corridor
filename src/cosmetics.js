@@ -16,9 +16,10 @@
 // (the Watcher's pattern: recorded in the save the first time, so ground seen before is never changed). Each cache opens to one
 // skin of its rarity the Wayfarer does not own yet, chosen by the seed and the cache's site; skins of types the Wayfarer does not
 // use still drop. Pure rules: no DOM, no GL.
-import { hashSeed } from './random.js?v=r1402-cb096a1e6636';
-import { weaponKey, toolKey, primaryCarryKind } from './items.js?v=r1402-cb096a1e6636';
-import { asceticWorn, ASCETIC_BODY } from './ascetic-headdress.js?v=r1402-cb096a1e6636'; // the Ascetic's Headdress: the body it makes while worn (2026-11-30)
+import { hashSeed } from './random.js?v=r1408-ffe426947a47';
+import { weaponKey, toolKey, primaryCarryKind } from './items.js?v=r1408-ffe426947a47';
+import { asceticWorn, ASCETIC_BODY } from './ascetic-headdress.js?v=r1408-ffe426947a47'; // the Ascetic's Headdress: the body it makes while worn (2026-11-30)
+import { relicBodyLook } from './relic-armor-looks.js?v=r1408-ffe426947a47'; // the relic armour's looks (2026-12-24)
 
 // The fifteen weapon and tool types (items.ts weaponKey / toolKey), in the Wardrobe's order. `item`: a stand-in the game's own
 // lookups recognise (the Wardrobe's try-on uses it to show a skin on a type that is not equipped).
@@ -73,7 +74,7 @@ const CRYSTAL_STD = Object.freeze({
 });
 const crystalStd = (type) => cosmeticType(type)?.slot !== 'primary' ? null : type === 'cinder-pike' ? Object.freeze({ pike: CRYSTAL_STD.pike }) : type === 'quandrix-staff' ? Object.freeze({ staff: CRYSTAL_STD.staff }) : Object.freeze({ bar: CRYSTAL_STD.bar });
 // Wraithsteel (step 3): colour only in Standard View: a near-black bar; the pike and the staff blackened, the pike's point lit
-// with the seams' cold ghost-green (close-view-skins.js?v=r1402-cb096a1e6636's Wraithsteel light, 0xaab7aa).
+// with the seams' cold ghost-green (close-view-skins.js?v=r1408-ffe426947a47's Wraithsteel light, 0xaab7aa).
 const WRAITH_STD = Object.freeze({
   bar: '#4a5462', // dark blue-grey iron, still clear of the body's dark coat
   pike: Object.freeze({ outline: '#07080a', shaft: '#2c3038', wrap: '#15181c', collar: '#4a5361', iron: '#3b434f', ember: '#aab7aa', glow: '#b9d6c4' }),
@@ -136,7 +137,7 @@ export const CALLOW_SUIT_LOOK = Object.freeze({
 // armour skin. Callow's kit's cut and faceted plate (no new triangles: close-view-player-forms.ts CLOSE_VIEW_LIKENESS_KIT recolours it)
 // in white porcelain, a thin red seam down the plate's ridge as the city's joins have; `close.shade` 5 (close-view-hero-gl.ts
 // likenessGlaze): the cloth glazed white over its own shading, a red seam in the joins, the hood white, the lenses dark.
-// `std.armour.suit`: the Standard View sprite (renderer.js?v=r1402-cb096a1e6636's suit drawing) in the same porcelain.
+// `std.armour.suit`: the Standard View sprite (renderer.js?v=r1408-ffe426947a47's suit drawing) in the same porcelain.
 export const LIKENESS_SKIN = 'likeness:armour';
 export const LIKENESS_LOOK = Object.freeze({
   body: '#ece8e1', side: '#c9c2b8', band: '#f8f6f2', bandShade: '#d9d2c7', hood: '#e2ddd5', mask: '#fbfaf7', mark: '#9a1c28', eye: '#2a272c', boot: '#b9b1a6',
@@ -223,6 +224,10 @@ const ASCETIC_LOOKS = Object.freeze({ male: Object.freeze({ skin: ASCETIC_BODY.s
 export function bodyLook(save) {
   if (Number(save?.watcher?.mantle?.left) > 0 && save.watcher.mantle.ready === true) return MANTLE_LOOK(); // the Watcher's Mantle taken up (watcher-mantle.ts): its body, whatever else is worn
   if (asceticWorn(save)) return save?.wayfarer?.body === 'female' ? ASCETIC_LOOKS.female : ASCETIC_LOOKS.male;
+  // The relic armour worn (relic-armor-looks.ts; save.equipment.armor.relicArmor): after the two bodies above (Tim 2026-12-24: the
+  // Ascetic's Headdress always takes precedence; the armour's stats still apply), before any Wardrobe armour skin (it is equipment,
+  // as the Headdress is, so it shows what is worn; the Wardrobe skin comes back when it is taken off). One frozen look per id and body.
+  const relic = relicBodyLook(save); if (relic) return relic;
   const skin = wornSkin(save, 'armour'); if (!skin) return BODY_PLAIN;
   let look = BODY_LOOKS.get(skin);
   if (!look) { const c = cosmetic(skin); look = Object.freeze({ skin, kit: typeof c.close?.kit === 'string' ? c.close.kit : '', shade: Number(c.close?.shade) || 0, std: c.std?.armour || null }); BODY_LOOKS.set(skin, look); }

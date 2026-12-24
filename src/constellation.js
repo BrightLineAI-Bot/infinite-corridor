@@ -8,23 +8,23 @@
 //
 // Awakenings: a primary or tool at its upgrade cap whose sockets light a Resonance can be awakened at Sela's forge
 // for lumen dust. An awakened weapon keeps its Resonance name and gains a new attack shape.
-import { unharmablePerson } from "./townsfolk.js?v=r1402-cb096a1e6636"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { GREATBOW } from "./greatbow.js?v=r1402-cb096a1e6636";
-import { ARCHITECTS_COMPASS } from "./architects-compass.js?v=r1402-cb096a1e6636"; // the Architect's Compass's awakening (2026-12-12) // the Greatbow's awakening (2026-12-09)
-import { BENDERS_GOURD } from "./benders-gourd.js?v=r1402-cb096a1e6636"; // the Bender's Gourd's awakening (2026-12-08)
-import { APERTURE_SKILLS, skillRank, activeSkill, liveSkill, UPGRADE_CAPS, itemTier, normalizeItemUpgrade, APERTURE_BANDS, apertureBand, isQuandrixStaff, weaponKey, rangedWeapon, explorationGateOpen } from "./items.js?v=r1402-cb096a1e6636";
-import { HAMMER_CLAP } from "./brawler-spells.js?v=r1402-cb096a1e6636"; // the awakened Hammerfall's clap (2026-11-14)
-import { resonancesOf, RESONANCES, normalizeSockets, AWAKENED_SOCKETS, skillGlyphMods, skillInfusion, SKILL_INFUSE_AFTER_STEP, armorGlyphBonus } from "./glyphs.js?v=r1402-cb096a1e6636";
-import { pairingMods } from "./spell-slots.js?v=r1402-cb096a1e6636";
-import { latticePassives, toggleLatticeSlot } from "./transit-lattice.js?v=r1402-cb096a1e6636";
-import { fieldForm, FIELD_KEYS, TOOL_FORM_KEYS, DOUBLE_MAJOR, GENERAL_FIELD_KEYS } from "./lattice-fields.js?v=r1402-cb096a1e6636";
-import { ensureApertureBoard, boardSpent } from "./aperture-board.js?v=r1402-cb096a1e6636"; // the Aperture board (2026-12-20): it spends the same points
-import { NIMBUS, nimbusOffered } from "./nimbus.js?v=r1402-cb096a1e6636"; // the Nimbus: a Lattice pick unlocked by its find (2026-12-19)
-import { AWAKENED_ARTS, AWAKENED_IDS } from "./weapon-arts.js?v=r1402-cb096a1e6636"; // awakened arts: each primary's own move (2026-11-13)
-import { TESSERACTS } from "./tesseracts.js?v=r1402-cb096a1e6636";
-import { PASSIVE_TEXT } from "./hit-cast-passives.js?v=r1402-cb096a1e6636"; // the on-cast nodes (Tim, 2026-11-19)
-import { EXPLORATION, exploring } from "./journey-start.js?v=r1402-cb096a1e6636"; // progression Phase 3: Exploration's Aerial Step and Long Quickening
-import { formFound, formWithheld, worldWithheld } from "./world-routes.js?v=r1402-cb096a1e6636"; // progression Phase 6: milestones and reliquaries
+import { unharmablePerson } from "./townsfolk.js?v=r1408-ffe426947a47"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { GREATBOW } from "./greatbow.js?v=r1408-ffe426947a47";
+import { ARCHITECTS_COMPASS } from "./architects-compass.js?v=r1408-ffe426947a47"; // the Architect's Compass's awakening (2026-12-12) // the Greatbow's awakening (2026-12-09)
+import { BENDERS_GOURD } from "./benders-gourd.js?v=r1408-ffe426947a47"; // the Bender's Gourd's awakening (2026-12-08)
+import { APERTURE_SKILLS, skillRank, activeSkill, liveSkill, UPGRADE_CAPS, itemTier, normalizeItemUpgrade, APERTURE_BANDS, apertureBand, isQuandrixStaff, weaponKey, rangedWeapon, explorationGateOpen } from "./items.js?v=r1408-ffe426947a47";
+import { HAMMER_CLAP } from "./brawler-spells.js?v=r1408-ffe426947a47"; // the awakened Hammerfall's clap (2026-11-14)
+import { resonancesOf, RESONANCES, normalizeSockets, AWAKENED_SOCKETS, skillGlyphMods, skillInfusion, SKILL_INFUSE_AFTER_STEP, armorGlyphBonus } from "./glyphs.js?v=r1408-ffe426947a47";
+import { pairingMods } from "./spell-slots.js?v=r1408-ffe426947a47";
+import { latticePassives, toggleLatticeSlot } from "./transit-lattice.js?v=r1408-ffe426947a47";
+import { fieldForm, FIELD_KEYS, TOOL_FORM_KEYS, DOUBLE_MAJOR, GENERAL_FIELD_KEYS } from "./lattice-fields.js?v=r1408-ffe426947a47";
+import { ensureApertureBoard, boardSpent } from "./aperture-board.js?v=r1408-ffe426947a47"; // the Aperture board (2026-12-20): it spends the same points
+import { NIMBUS, nimbusOffered } from "./nimbus.js?v=r1408-ffe426947a47"; // the Nimbus: a Lattice pick unlocked by its find (2026-12-19)
+import { AWAKENED_ARTS, AWAKENED_IDS } from "./weapon-arts.js?v=r1408-ffe426947a47"; // awakened arts: each primary's own move (2026-11-13)
+import { TESSERACTS } from "./tesseracts.js?v=r1408-ffe426947a47";
+import { PASSIVE_TEXT } from "./hit-cast-passives.js?v=r1408-ffe426947a47"; // the on-cast nodes (Tim, 2026-11-19)
+import { EXPLORATION, exploring } from "./journey-start.js?v=r1408-ffe426947a47"; // progression Phase 3: Exploration's Aerial Step and Long Quickening
+import { formFound, formWithheld, worldWithheld } from "./world-routes.js?v=r1408-ffe426947a47"; // progression Phase 6: milestones and reliquaries
 // Release 335: Rift Step recovers faster with the same reductions as every other skill (the pairing and armor Chain).
 const riftCooldown = (save, rank, gm) => (APERTURE_SKILLS["rift-step"].cooldown - rank) * gm.cooldown * (altOn(save, "fold") ? ALT_PASSIVES.fold.cooldown : 1) * (1 - pairingMods(save).cooldown) * (1 - armorGlyphBonus(save).spellCooldown);
 
@@ -412,6 +412,7 @@ function riftCommit(game, now, R, from, best, fromLevel) {
   if (altOn(s, "anchor")) { const A = ALT_PASSIVES.anchor; world.blast(from.x + .5, from.y + .45, A.radius, A.damage + A.perLevel * (s.level || 1)); } // release 359: Rift Echo
   if (nodeOn(s, "rift-wake")) { const hit = new Set(); for (let t = 0; t <= len; t += .4) for (const e of game.enemies) if (!e.dead && !e.untargetable && !unharmablePerson(e) && !hit.has(e.id) && Math.hypot(e.x - (from.x + dx * t), e.y - (from.y + dy * t)) < .8) { hit.add(e.id); world.damage(e, 6 + Math.round(1.5 * (s.level || 1))); } }
   (game.glyphVisuals ||= []).push({ kind: "arc", x: from.x + .5, y: from.y + .45, tx: best.x + .5, ty: best.y + .45, color: "#b48cff", life: .3, max: .3 });
+  game.chainInto?.("rift", now); // game.ts CHAIN: out of the air the step keeps her carried speed (eased out after it, on the ground it lands on too); a glide carries on
   p.x = best.x; p.y = best.y; p.invulnerableUntil = Math.max(p.invulnerableUntil || 0, now + (altOn(s, "rift-wake") ? ALT_PASSIVES["rift-wake"].guardMs : 150));
   st.riftCharges -= 1; st.cooldowns["rift-step"] = Math.max(st.cooldowns["rift-step"] || 0, riftCooldown(s, R.rank, R.gm));
   game.riftStepMine?.(from, best, st.riftCharges, now); // Glyph Mine × Rift Step (hit-cast-passives.ts RIFT_MINE): a mine where it began and where it lands

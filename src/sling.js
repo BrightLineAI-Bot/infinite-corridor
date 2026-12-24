@@ -6,7 +6,7 @@
 // they are not shown among the pack's pieces (so Select all and salvage never reach them), and nothing sells or salvages
 // them. Move a piece in from the pack, back out when the pack has room, or equip it straight from the sling (what it
 // replaces takes its place in the sling, so the pack is not touched).
-import { normalizeItemUpgrade } from "./items.js?v=r1402-cb096a1e6636";
+import { normalizeItemUpgrade } from "./items.js?v=r1408-ffe426947a47";
 
 export const SLING = { size: 10 };
 const GEAR = ["primary", "secondary", "armor", "charm"];

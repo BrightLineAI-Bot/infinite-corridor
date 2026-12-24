@@ -3,40 +3,40 @@
 // the update loop, huntRelic for the "Let's hunt for it" card. Runtime lives on the Game (game.relicHunt: relic-hunter.ts
 // relicHunterState, never saved; game.relicOffer: the card's offer); what must survive a reload is in save.relicHunt (the lock,
 // perched, level and experience, the drought and the lead history).
-import { recordRumour, liveRumours, rumourZone } from "./leads.js?v=r1402-cb096a1e6636";
-import { ensureLeads } from "./journey-start.js?v=r1402-cb096a1e6636";
-import { setCompassChoice, compassChoiceIs } from "./types.js?v=r1402-cb096a1e6636";
-import { ANNEX_TREASURE, treasuredItem, annexEligible } from "./treasure-annex.js?v=r1402-cb096a1e6636";
-import { nextFromPool, grantWorld } from "./world-finds.js?v=r1402-cb096a1e6636";
-import { ownedV0 } from "./progression.js?v=r1402-cb096a1e6636";
-import { whipItem } from "./drivers-whip.js?v=r1402-cb096a1e6636";
-import { minesItem } from "./plague-mines.js?v=r1402-cb096a1e6636";
-import { nunchakuItem } from "./tool-nunchaku.js?v=r1402-cb096a1e6636";
-import { gourdItem } from "./benders-gourd.js?v=r1402-cb096a1e6636";
-import { skyHammerItem } from "./sky-hammer.js?v=r1402-cb096a1e6636";
-import { stormWinderItem } from "./storm-winder.js?v=r1402-cb096a1e6636";
-import { asceticItem } from "./ascetic-headdress.js?v=r1402-cb096a1e6636";
-import { sentinelItem } from "./sentinel-rig.js?v=r1402-cb096a1e6636";
-import { zipItem } from "./zipcaster.js?v=r1402-cb096a1e6636";
-import { atlasItem } from "./atlas-stone.js?v=r1402-cb096a1e6636";
-import { cloudItem } from "./cloudfront.js?v=r1402-cb096a1e6636";
-import { greatbowItem } from "./greatbow-find.js?v=r1402-cb096a1e6636";
-import { compassItem } from "./architects-compass-find.js?v=r1402-cb096a1e6636"; // the Architect's Compass (2026-12-12)
-import { huntFieldFound, huntFieldRelic, RELIC_TRADE, relicFlagSet } from "./relic-trade.js?v=r1402-cb096a1e6636"; // (2026-12-24) the picker: never-found first, found ones by name
-import { dungeonPass } from "./region-leads.js?v=r1402-cb096a1e6636"; // (2026-12-22) relics in dungeons
-import { castleQuarterMay } from "./castles.js?v=r1402-cb096a1e6636";
-import { installRegionHooks, TRIANGULATION, REGION_WORDS, REGION_CACHE, regionRecord, regionFill, regionKill, regionEntered, regionLeadFire, regionMayTry, layRegionSites, openRegionCache, familyAt, notableFoe, familyOrder, rehomeFind, rehomeChoice, laySkinHunts, nextSkinHunt, skinWaiting, skinsLeft } from "./region-leads.js?v=r1402-cb096a1e6636";
-import { COSMETICS, ownsSkin } from "./cosmetics.js?v=r1402-cb096a1e6636"; // Region Leads (2026-12-11)
-import { apertureTier, crossingRolled, CROSSING_ROLLS, dungeonId } from "./world.js?v=r1402-cb096a1e6636";
-import { rng, hashSeed } from "./random.js?v=r1402-cb096a1e6636";
-import { mapWidth } from "./tool-kit.js?v=r1402-cb096a1e6636";
-import { RELIC_HUNTER, RELIC_LEADS, installRehome, ensureRelicHunt, takeGiftSay, relicFindsTick, relicLeadDue, relicLeadTold, relicLeadPlace, relicHunterState, senseRelic, hunterGain, hunterLearn, hunterStats, huntLock, huntRelease, revalidateLock, lockFor, relicSide, bandWord, findRecord, setFocus, wayWords, siteName, rehomeOn, laidFind, annexHome, deepHome, homePass, crossingUntouched, eachSite, chooseFocus, RELIC_UNREACH, markUnreachable, RELIC_WORDS, relicStep, stepWords, RELIC_GUIDE, guideFor, guideWords, guideText, guideDetail, guideWay, GUIDE_WAY_TEXT, leadFocusId, guideZone, RELIC_HUNT } from "./relic-hunter.js?v=r1402-cb096a1e6636";
-import { nimbusRumour } from "./nimbus-find.js?v=r1402-cb096a1e6636"; // a re-homed Nimbus's lead follows it (rehomeLive, followLeads)
-import { LETHAL_KINDS, DEEP_WATER, sideWalled, wallSidesOf, fallDamage } from "./landscape.js?v=r1402-cb096a1e6636";
-import { canSwim } from "./water-traversal.js?v=r1402-cb096a1e6636";
-import { aboard } from "./boats.js?v=r1402-cb096a1e6636";
-import { PENTAGON, pentagonPlan, regionAt, pentagonLinkKey, pentagonCentre, pentagonAt } from "./pentagon.js?v=r1402-cb096a1e6636"; // a Pentagon's relics (RELIC_LEADS.pent)
-import { PAIR_LEADS } from "./injector-find.js?v=r1402-cb096a1e6636"; import { MIND_LEADS } from "./skull-clamp-find.js?v=r1402-cb096a1e6636"; // the pair leads' own words (followLeads)
+import { recordRumour, liveRumours, rumourZone } from "./leads.js?v=r1408-ffe426947a47";
+import { ensureLeads } from "./journey-start.js?v=r1408-ffe426947a47";
+import { setCompassChoice, compassChoiceIs } from "./types.js?v=r1408-ffe426947a47";
+import { ANNEX_TREASURE, treasuredItem, annexEligible } from "./treasure-annex.js?v=r1408-ffe426947a47";
+import { nextFromPool, grantWorld } from "./world-finds.js?v=r1408-ffe426947a47";
+import { ownedV0 } from "./progression.js?v=r1408-ffe426947a47";
+import { whipItem } from "./drivers-whip.js?v=r1408-ffe426947a47";
+import { minesItem } from "./plague-mines.js?v=r1408-ffe426947a47";
+import { nunchakuItem } from "./tool-nunchaku.js?v=r1408-ffe426947a47";
+import { gourdItem } from "./benders-gourd.js?v=r1408-ffe426947a47";
+import { skyHammerItem } from "./sky-hammer.js?v=r1408-ffe426947a47";
+import { stormWinderItem } from "./storm-winder.js?v=r1408-ffe426947a47";
+import { asceticItem } from "./ascetic-headdress.js?v=r1408-ffe426947a47";
+import { sentinelItem } from "./sentinel-rig.js?v=r1408-ffe426947a47";
+import { zipItem } from "./zipcaster.js?v=r1408-ffe426947a47";
+import { atlasItem } from "./atlas-stone.js?v=r1408-ffe426947a47";
+import { cloudItem } from "./cloudfront.js?v=r1408-ffe426947a47";
+import { greatbowItem } from "./greatbow-find.js?v=r1408-ffe426947a47";
+import { compassItem } from "./architects-compass-find.js?v=r1408-ffe426947a47"; // the Architect's Compass (2026-12-12)
+import { huntFieldFound, huntFieldRelic, RELIC_TRADE, relicFlagSet } from "./relic-trade.js?v=r1408-ffe426947a47"; // (2026-12-24) the picker: never-found first, found ones by name
+import { dungeonPass } from "./region-leads.js?v=r1408-ffe426947a47"; // (2026-12-22) relics in dungeons
+import { castleQuarterMay } from "./castles.js?v=r1408-ffe426947a47";
+import { installRegionHooks, TRIANGULATION, REGION_WORDS, REGION_CACHE, regionRecord, regionFill, regionKill, regionEntered, regionLeadFire, regionMayTry, layRegionSites, openRegionCache, familyAt, notableFoe, familyOrder, rehomeFind, rehomeChoice, laySkinHunts, nextSkinHunt, skinWaiting, skinsLeft } from "./region-leads.js?v=r1408-ffe426947a47";
+import { COSMETICS, ownsSkin } from "./cosmetics.js?v=r1408-ffe426947a47"; // Region Leads (2026-12-11)
+import { apertureTier, crossingRolled, CROSSING_ROLLS, dungeonId } from "./world.js?v=r1408-ffe426947a47";
+import { rng, hashSeed } from "./random.js?v=r1408-ffe426947a47";
+import { mapWidth } from "./tool-kit.js?v=r1408-ffe426947a47";
+import { RELIC_HUNTER, RELIC_LEADS, installRehome, ensureRelicHunt, takeGiftSay, relicFindsTick, relicLeadDue, relicLeadTold, relicLeadPlace, relicHunterState, senseRelic, hunterGain, hunterLearn, hunterStats, huntLock, huntRelease, revalidateLock, lockFor, relicSide, bandWord, findRecord, setFocus, wayWords, siteName, rehomeOn, laidFind, annexHome, deepHome, homePass, crossingUntouched, eachSite, chooseFocus, RELIC_UNREACH, markUnreachable, RELIC_WORDS, relicStep, stepWords, RELIC_GUIDE, guideFor, guideWords, guideText, guideDetail, guideWay, GUIDE_WAY_TEXT, leadFocusId, guideZone, RELIC_HUNT } from "./relic-hunter.js?v=r1408-ffe426947a47";
+import { nimbusRumour } from "./nimbus-find.js?v=r1408-ffe426947a47"; // a re-homed Nimbus's lead follows it (rehomeLive, followLeads)
+import { LETHAL_KINDS, DEEP_WATER, sideWalled, wallSidesOf, fallDamage } from "./landscape.js?v=r1408-ffe426947a47";
+import { canSwim } from "./water-traversal.js?v=r1408-ffe426947a47";
+import { aboard } from "./boats.js?v=r1408-ffe426947a47";
+import { PENTAGON, pentagonPlan, regionAt, pentagonLinkKey, pentagonCentre, pentagonAt } from "./pentagon.js?v=r1408-ffe426947a47"; // a Pentagon's relics (RELIC_LEADS.pent)
+import { PAIR_LEADS } from "./injector-find.js?v=r1408-ffe426947a47"; import { MIND_LEADS } from "./skull-clamp-find.js?v=r1408-ffe426947a47"; // the pair leads' own words (followLeads)
 
 // The rewards a lead's cache may hold (region-leads.ts): handed over once, here, where the heavy modules are already loaded.
 // (2026-12-22, RELIC_LEADS.dungeon.never) a section a Pentagon's footprint covers never keeps a relic for its crossing (the hash
@@ -547,7 +547,7 @@ function wayField(S, map, W, game) {
     const rk = `${tg.id}|${tg.rx},${tg.ry}|${game.rx},${game.ry}`;
     if (S.refKey !== rk) {
       S.refKey = rk; const vx = tg.rx - game.rx, vy = tg.ry - game.ry, ax = Math.abs(vx), ay = Math.abs(vy);
-      const shut = (dx, dy) => { if (deadAt(S, game.rx + dx, game.ry + dy, tg.id)) return true; try { return !!(laneSea(game, S, dx, dy) || game.capitalSealed?.(game.rx + dx, game.ry + dy)); } catch { return false; } };
+      const shut = (dx, dy) => { if (deadAt(S, game.rx + dx, game.ry + dy, tg.id) || !laneStand(map, W, H, dx, dy)) return true; try { return !!(laneSea(game, S, dx, dy) || game.capitalSealed?.(game.rx + dx, game.ry + dy)); } catch { return false; } };
       const wx = dsx !== 0 && ax * 2 >= ay && !shut(dsx, 0), wy = dsy !== 0 && ay * 2 >= ax && !shut(0, dsy);
       S.sideX = wx ? dsx : 0; S.sideY = wy ? dsy : 0;
       if (!wx && !wy) {
@@ -596,6 +596,16 @@ function wayField(S, map, W, game) {
   } else flood(D, Q, T, M, W, H, qh, qt);
   S.wayOk = true; S.wayW = W; S.wayH = H; S.wayD = both && S.laneSide ? (S.laneSide === 1 ? S.wayDX : S.wayDY) : D;
   if (!here && !S.pocketTried) pocket(S, map, W, H, game, tg);
+}
+// (2026-12-24, STEADY-4 on an islet in the deep ocean) Whether any lane tile of the side (dx, dy) is ground she can stand on (the
+// tiles wayField's `seed` takes as goals). A side with none is shut at once: before, it was a goal with no tiles, the field was
+// left unbuilt (wayOk false under a side's key, wayW unset) and kept until the lane's sea answer came, and a side shut by a wall
+// rather than the sea (no answer ever shuts it) held the way there for good. No allocation.
+function laneStand(map, W, H, dx, dy) {
+  const T = map.tiles, E = map.exits || null, ok = (x, y) => x >= 0 && y >= 0 && x < W && y < H && passable(T[y * W + x]);
+  if (E) { for (let k = -P.lane; k <= P.lane; k++) if (dx ? ok(dx > 0 ? W - 1 : 0, (dx > 0 ? E.east : E.west) + k) : ok((dy > 0 ? E.south : E.north) + k, dy > 0 ? H - 1 : 0)) return true; return false; }
+  for (let k = 0; k < (dx ? H : W); k++) if (dx ? ok(dx > 0 ? W - 1 : 0, k) : ok(k, dy > 0 ? H - 1 : 0)) return true; // no lanes kept: anywhere along the edge
+  return false;
 }
 // The distance field's flood (reverse: a step from j onto i counts when she may make it), from the goals already in Q[qh..qt).
 // Returns the queue's end. No allocation.
@@ -837,12 +847,24 @@ function seriesCompass(game, save, done, fo) {
 const fighting = (game) => { const E = game.enemies; if (Array.isArray(E)) for (let i = 0; i < E.length; i++) { const e = E[i]; if (e && e.aggro && !e.dead) return true; } return false; };
 // Whether her compass is pinned on the focus's section (a place she chose to follow): RELIC_UNREACH never passes such a relic over.
 const pinnedOn = (save, fo) => { const q = save?.guidance?.pin; return !!q && q.rx === fo.rx && q.ry === fo.ry; };
+// RELIC_UNREACH's candidates: the id of the target it may pass over, or "". Its focus in the open world, when it took that itself
+// (not her pick, not a relic her compass is pinned on); and (2026-12-24, FOLLOW-A in a Starfield cistern at 11,22: the entry's
+// floor island ringed by the drop, its only ways a raft and the cistern's pool, the way field's ground neither) inside a crossing,
+// the area's own relic it holds where its focus cannot be followed (relic-hunter.ts senseRelic's S.localId; no hunt locked): it
+// stood at her side facing a Wardrobe cache across the drop for good. Read at a look only.
+function ownTarget(game, save, sp, S) {
+  const fo = sp.focus, tid = S.target?.id;
+  if (fo && fo.by !== "pick" && fo.src === "find" && !pinnedOn(save, fo) && game.area === "overworld" && tid === fo.id) return fo.id;
+  return !sp.lock && game.area !== "overworld" && S.localId && tid === S.localId ? S.localId : "";
+}
+// Passes `id` over (RELIC_UNREACH.keep seconds): a focus is let go, an area's own relic is no longer held; the next look chooses again.
+function passOver(sp, S, id) { markUnreachable(S, id); if (sp.focus?.id === id) delete sp.focus; if (S.localId === id) S.localId = ""; S.timer = 0; }
 function look(game, save, sp, S, p, fv, now) {
   const key = game.areaStateId(), st = hunterStats(sp.level), W = mapWidth(game.map, game.area);
   // RELIC_UNREACH: a relic it took itself (not a hunt she chose) with no walkable way for a while is passed over; the next look chooses again
-  { const fo = sp.focus, dt = RELIC_HUNTER.every; if (fo && fo.by !== "pick" && fo.src === "find" && !pinnedOn(save, fo) && game.area === "overworld" && S.target?.id === fo.id) { if (S.noWayFor === undefined || S.noWayId !== fo.id) { S.noWayFor = 0; S.noWayId = fo.id; } S.noWayFor = S.noWay ? S.noWayFor + dt : Math.max(0, S.noWayFor - dt * RELIC_UNREACH.ease); } else S.noWayFor = 0; // a way that comes and goes as its lanes are asked does not start it again
-    if (S.noWayFor >= RELIC_UNREACH.after) { markUnreachable(S, fo.id); delete sp.focus; S.noWayFor = 0; S.timer = 0; } }
-  { const ti = Math.round(p.y + ROW) * 4096 + Math.round(p.x); if (ti === S.lookTile && S.mode === "lead" && now - (Number(game.resolveMovedAt) || -1e9) < RELIC_HUNTER.every * 1200 && pushingOnWay(S, p)) { S.lookSame = (S.lookSame || 0) + 1; if (S.lookSame >= 2) { S.wayShort = Math.min(P.ahead, S.lookSame - 1); S.wayTile = -1; } if (S.lookSame % P.stuck === 0 && S.wayNext >= 0) { banStep(S, S.wayNext); S.wayKey = ""; } const fo = sp.focus; if (S.lookSame >= RELIC_UNREACH.stuck && fo && fo.by !== "pick" && fo.src === "find" && !pinnedOn(save, fo) && game.area === "overworld" && S.target?.id === fo.id) { markUnreachable(S, fo.id); delete sp.focus; S.lookSame = 0; S.wayShort = 0; S.wayTile = -1; S.timer = 0; } } else { S.lookTile = ti; S.lookSame = 0; if (S.wayShort) { S.wayShort = 0; S.wayTile = -1; } } } // a way she pushes on and does not move along (her own movement input, game.ts resolveMovedAt) is shortened, a step a look; standing still by choice changes nothing
+  { const id = ownTarget(game, save, sp, S), dt = RELIC_HUNTER.every; if (id) { if (S.noWayFor === undefined || S.noWayId !== id) { S.noWayFor = 0; S.noWayId = id; } S.noWayFor = S.noWay ? S.noWayFor + dt : Math.max(0, S.noWayFor - dt * RELIC_UNREACH.ease); } else S.noWayFor = 0; // a way that comes and goes as its lanes are asked does not start it again
+    if (id && S.noWayFor >= RELIC_UNREACH.after) { passOver(sp, S, id); S.noWayFor = 0; } }
+  { const ti = Math.round(p.y + ROW) * 4096 + Math.round(p.x); if (ti === S.lookTile && S.mode === "lead" && now - (Number(game.resolveMovedAt) || -1e9) < RELIC_HUNTER.every * 1200 && pushingOnWay(S, p)) { S.lookSame = (S.lookSame || 0) + 1; if (S.lookSame >= 2) { S.wayShort = Math.min(P.ahead, S.lookSame - 1); S.wayTile = -1; } if (S.lookSame % P.stuck === 0 && S.wayNext >= 0) { banStep(S, S.wayNext); S.wayKey = ""; } const id = S.lookSame >= RELIC_UNREACH.stuck ? ownTarget(game, save, sp, S) : ""; if (id) { passOver(sp, S, id); S.lookSame = 0; S.wayShort = 0; S.wayTile = -1; } } else { S.lookTile = ti; S.lookSame = 0; if (S.wayShort) { S.wayShort = 0; S.wayTile = -1; } } } // a way she pushes on and does not move along (her own movement input, game.ts resolveMovedAt) is shortened, a step a look; standing still by choice changes nothing
   S.tier = apertureTier(save.perception?.aperture || 0); // (RELIC_HUNTER.series.tiers) how far a tier find's line may go on now
   const r = senseRelic(S, save, game.map, game.area, key, game.rx, game.ry, p.x, p.y, fv.x, fv.y, W, (S.prefer ||= () => preferPlaces(game)), (S.live ||= () => liveFocus(game)));
   if (r.series) { tierHome(game, save, sp.focus); seriesCompass(game, save, r.taken, sp.focus); } // a step of a line done: a far next tier comes near her; the compass moves on with it when nothing else holds it

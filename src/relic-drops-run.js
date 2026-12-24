@@ -1,24 +1,26 @@
 // Relic drops on the Game (relic-drops.ts holds the table and the rules). game.ts defeatEnemy calls relicDropOnKill once per
 // rewarded kill, after the kill's other loot; nothing here runs per frame.
-import { RELIC_DROPS, relicDropClass, rollRelicDrop, relicDropDetail } from './relic-drops.js?v=r1402-cb096a1e6636';
-import { lootBonus, deepShaft } from './the-deep.js?v=r1402-cb096a1e6636'; // (2026-12-24) RELIC_POWER: a drop's ordinary power, as obtainDrop's
-import { bladeItem, injectorItem } from './trephining-blade-find.js?v=r1402-cb096a1e6636';
-import { rampartItem } from './rampart-staff-find.js?v=r1402-cb096a1e6636';
-import { clampItem } from './skull-clamp-find.js?v=r1402-cb096a1e6636';
-import { moonbeamItem } from './moonbeam-find.js?v=r1402-cb096a1e6636';
-import { greatbowItem } from './greatbow-find.js?v=r1402-cb096a1e6636';
-import { whipItem } from './drivers-whip.js?v=r1402-cb096a1e6636';
-import { minesItem } from './plague-mines.js?v=r1402-cb096a1e6636';
-import { nunchakuItem } from './tool-nunchaku.js?v=r1402-cb096a1e6636';
-import { gourdItem } from './benders-gourd.js?v=r1402-cb096a1e6636';
-import { skyHammerItem } from './sky-hammer.js?v=r1402-cb096a1e6636';
-import { stormWinderItem } from './storm-winder.js?v=r1402-cb096a1e6636';
-import { asceticItem } from './ascetic-headdress.js?v=r1402-cb096a1e6636';
-import { sentinelItem } from './sentinel-rig.js?v=r1402-cb096a1e6636';
-import { zipItem } from './zipcaster.js?v=r1402-cb096a1e6636';
-import { atlasItem } from './atlas-stone.js?v=r1402-cb096a1e6636';
-import { cloudItem } from './cloudfront.js?v=r1402-cb096a1e6636';
-import { compassItem } from './architects-compass-find.js?v=r1402-cb096a1e6636';
+import { RELIC_DROPS, relicDropClass, rollRelicDrop, relicDropDetail } from './relic-drops.js?v=r1408-ffe426947a47';
+import { lootBonus, deepShaft } from './the-deep.js?v=r1408-ffe426947a47'; // (2026-12-24) RELIC_POWER: a drop's ordinary power, as obtainDrop's
+import { bladeItem, injectorItem } from './trephining-blade-find.js?v=r1408-ffe426947a47';
+import { rampartItem } from './rampart-staff-find.js?v=r1408-ffe426947a47';
+import { clampItem } from './skull-clamp-find.js?v=r1408-ffe426947a47';
+import { moonbeamItem } from './moonbeam-find.js?v=r1408-ffe426947a47';
+import { greatbowItem } from './greatbow-find.js?v=r1408-ffe426947a47';
+import { whipItem } from './drivers-whip.js?v=r1408-ffe426947a47';
+import { minesItem } from './plague-mines.js?v=r1408-ffe426947a47';
+import { nunchakuItem } from './tool-nunchaku.js?v=r1408-ffe426947a47';
+import { gourdItem } from './benders-gourd.js?v=r1408-ffe426947a47';
+import { skyHammerItem } from './sky-hammer.js?v=r1408-ffe426947a47';
+import { stormWinderItem } from './storm-winder.js?v=r1408-ffe426947a47';
+import { asceticItem } from './ascetic-headdress.js?v=r1408-ffe426947a47';
+import { sentinelItem } from './sentinel-rig.js?v=r1408-ffe426947a47';
+import { zipItem } from './zipcaster.js?v=r1408-ffe426947a47';
+import { atlasItem } from './atlas-stone.js?v=r1408-ffe426947a47';
+import { cloudItem } from './cloudfront.js?v=r1408-ffe426947a47';
+import { compassItem } from './architects-compass-find.js?v=r1408-ffe426947a47';
+import { relicArmorItem } from './relic-armor-find.js?v=r1408-ffe426947a47';
+import { RELIC_ARMOR_IDS } from './relic-armor.js?v=r1408-ffe426947a47';
 
 // Each droppable piece's maker: the found piece (not a forged copy), keyed by relic-drops.ts RELIC_DROP_FIELDS.
 const RAW_DROP_MAKERS = Object.freeze({
@@ -26,6 +28,7 @@ const RAW_DROP_MAKERS = Object.freeze({
   plagueMines: (save) => minesItem(save, false), nunchaku: (save) => nunchakuItem(save, false), bendersGourd: (save) => gourdItem(save, false),
   skyHammer: (save) => skyHammerItem(save, 0), stormWinder: (save) => stormWinderItem(save, 0), asceticHeaddress: (save) => asceticItem(save, 0),
   sentinelRig: (save) => sentinelItem(save, 0), zipcaster: (save) => zipItem(save, 0), atlasStone: (save) => atlasItem(save, 0), cloudfront: (save) => cloudItem(save, 0), architectsCompass: (save) => compassItem(save, false),
+  ...Object.fromEntries(RELIC_ARMOR_IDS.map((id) => [id, (save) => relicArmorItem(save, id)])), // relic armour (relic-armor-find.ts): each piece as found
 });
 
 export const RELIC_DROP_MAKERS = RAW_DROP_MAKERS;

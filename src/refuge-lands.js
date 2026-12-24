@@ -7,8 +7,8 @@
 // whole again, first on the farm and in the quarry, then in every section within `ringFor(epoch)` sections of the
 // Refuge (the ring widens by one each time, up to `maxRadius`). A section regrows when it is next loaded; trees felled
 // across a gap as a log crossing stay down. Data and rules; game.ts calls in.
-import { hashSeed } from "./random.js?v=r1402-cb096a1e6636";
-import { LETHAL_KINDS } from "./landscape.js?v=r1402-cb096a1e6636";
+import { hashSeed } from "./random.js?v=r1408-ffe426947a47";
+import { LETHAL_KINDS } from "./landscape.js?v=r1408-ffe426947a47";
 
 export const REGROW = { every: 20, maxRadius: 5 };
 export const REFUGE_LANDS = {

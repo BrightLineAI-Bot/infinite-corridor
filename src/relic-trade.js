@@ -23,7 +23,8 @@
 //
 // Save: save.relicTrade = { v: 1, bought } (additive at schema 14; ensureRelicTrade from freshSave and migrateSave; unknown fields
 // kept; a later version is kept as it is and sells nothing here).
-import { hashSeed, rng } from './random.js?v=r1402-cb096a1e6636';
+import { hashSeed, rng } from './random.js?v=r1408-ffe426947a47';
+import { RELIC_ARMOR, RELIC_ARMOR_IDS, relicArmorLines } from './relic-armor.js?v=r1408-ffe426947a47'; // relic armour (2026-12-24)
 
 const f = Object.freeze;
 const plain = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -58,6 +59,9 @@ export const RELIC_TRADE = f({
     f({ id: 'injector', field: 'trephiningBlade', flag: 'injectorUnlocked', name: 'Injector', blurb: "the Trephining Blade's companion: a repeating hand crossbow", hunt: 'injectorCart' }),
     f({ id: 'rampartStaff', field: 'rampartStaff', flag: 'unlocked', name: 'Rampart Staff', blurb: 'a Bo staff that turns Defense (Resolve) into offense', hunt: 'rampartStaff' }),
     f({ id: 'skullClamp', field: 'rampartStaff', flag: 'clampUnlocked', name: 'Skull Clamp', blurb: "the Rampart Staff's companion, worn on the head: a mentalist's thoughtglass", hunt: 'clampChair' }),
+    // relic armour (relic-armor.ts, 2026-12-24): each piece under its own record, found first in the world as every relic is. The
+    // Golden Needle is no item: never sold or dropped (a relic kind of HUNT_KINDS below).
+    ...RELIC_ARMOR_IDS.map((id) => f({ id, field: id, flag: 'unlocked', name: RELIC_ARMOR[id].name, blurb: relicArmorLines(id).slice(1).join('; ').toLowerCase(), hunt: id })),
   ]),
   // The traders who sell relics, by their shop id (game.ts vendorShop): `pay` their price table.
   traders: f([
@@ -178,29 +182,32 @@ export function buyRelic(save, vendorId, offer, shop, makers, store) {
 //   generateItem: her level, the Deep's loot bonus, and 0 to 2 more), with the drop's own tier, affixes and ranks (relic-drops.ts
 //   shapeRelicDrop); a tier find and a trader's copy at their own find's power (her level and the relic's margin, 2 or 3).
 // - strong: now and then (`chance` by source) it comes in stronger than the piece she has EQUIPPED in its slot (a weapon against
-//   her weapon, a tool against her tool): that power plus `margin` (3 to 6, from the roll), its ranks kept on top of a raised base.
+//   her weapon, a tool against her tool): that piece's BASE power (before its upgrades; Tim 2026-12-24, so strong copies never
+//   compound: upgrading a strong copy does not raise the next one) plus `margin` (3 to 6, from the roll), its own ranks kept on top.
 //   Elites one in ten (Tim's "rare chance": on his journey about one strong copy in every 45 sections he plays, of about 16 copies a 100), Gate and rift foes a little more,
 //   bosses one in five and world beasts three in ten (the harder the fight, the likelier the prize), a tier find about one in seven.
 //   A trader shows one now and then (`trade`), at `premium` times the price.
 export const RELIC_POWER = f({
-  version: 2,
+  version: 3, // 3: the strong roll measures the equipped piece's base power, not its upgraded power
   ordinary: f({ spread: 3 }), // generateItem's own: level + floor(r × 3)
   strong: f({ chance: f({ elite: .1, rift: .12, boss: .2, worldBeast: .3, find: .15, trade: .25 }), margin: f([3, 6]), premium: 2.5 }),
 });
 export const equippedPower = (save, slot) => Math.max(0, Math.floor(Number(save?.equipment?.[slot]?.power) || 0));
+// The equipped piece's power before its upgrades (basePower, else power): what a strong roll is measured against (RELIC_POWER v3).
+export const equippedBasePower = (save, slot) => { const e = save?.equipment?.[slot]; return Math.max(0, Math.floor(Number(e?.basePower ?? e?.power) || 0)); };
 // The power an ordinary weapon drop would have here: `u` a roll in [0, 1), `deep` the Deep's loot bonus (game.ts obtainDrop).
 export function ordinaryRelicPower(save, u, deep = 0) {
   const level = Math.max(1, Math.floor(Number(save?.level) || 1)) + Math.max(0, Math.floor(Number(deep) || 0));
   return Math.max(1, level + Math.floor(Math.max(0, Math.min(.999999, Number(u) || 0)) * RELIC_POWER.ordinary.spread));
 }
 export const strongChance = (source) => RELIC_POWER.strong.chance[source] || 0;
-// The piece made stronger than her equipped piece in its slot: equipped + margin (`u` picks the margin), its ranks kept on top.
+// The piece made stronger than her equipped piece in its slot: the equipped piece's base power + margin (`u` picks the margin), its ranks kept on top.
 export function strongRelicItem(save, item, u) {
   if (!item || typeof item !== 'object') return item;
   const [lo, hi] = RELIC_POWER.strong.margin, margin = lo + Math.floor(Math.max(0, Math.min(.999999, Number(u) || 0)) * (hi - lo + 1));
   const power = Math.max(1, Math.floor(Number(item.power) || 1)), base = Math.max(1, Math.floor(Number(item.basePower ?? power) || 1)), ranks = Math.max(0, power - base);
-  const target = Math.max(power, equippedPower(save, item.slot) + margin);
-  return target > power ? { ...item, basePower: Math.max(1, target - ranks), power: target } : item;
+  const targetBase = Math.max(base, equippedBasePower(save, item.slot) + margin);
+  return targetBase > base ? { ...item, basePower: targetBase, power: targetBase + ranks } : item;
 }
 // A piece at the ordinary power of a drop (`u` the roll), its ranks kept.
 export function ordinaryRelicItem(save, item, u, deep = 0) {
@@ -213,7 +220,7 @@ export function ordinaryRelicItem(save, item, u, deep = 0) {
 // journey has found that kind (true / false), or null for a field that is no relic weapon or tool (a cache, a skin, a reliquary,
 // the Nimbus). The Infector Mite and the Strider Rig are relic finds with no item: their own `unlocked`.
 const BY_HUNT = new Map(RELIC_TRADE.relics.map((r) => [r.hunt, r]));
-export const HUNT_KINDS = f(['infectorMite', 'striderRig']);
+export const HUNT_KINDS = f(['infectorMite', 'striderRig', 'goldenNeedle']); // the Golden Needle (relic-armor.ts): found, it opens the Wardrobe's looks
 export function huntFieldFound(save, field) {
   const e = BY_HUNT.get(field); if (e) return relicFlagSet(save, e.id);
   if (HUNT_KINDS.includes(field)) return save?.[field]?.unlocked === true;

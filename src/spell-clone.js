@@ -9,16 +9,17 @@
 // method of the same name for each. This module never imports game.ts and holds no state: `shadowClone`, `cloneAim`,
 // `cloneAimLeft`, `_cloneAimAt` and `glyphTimers` stay on the Game under the same names. game.ts locals reach it as Game
 // methods: armorBonus (armorGlyphBonus), derivedStats (characterStats), attackHits (primaryAttackHits), alertFoe (alertEnemy).
-import { SHADOW_CLONE, CLONE_AIM, chargeDistance, clampPlacement, cloneEchoes, cloneOffset, clonePosition } from "./late-spells.js?v=r1402-cb096a1e6636";
-import { FIELD, FIELD_PASSIVES, AURA_SHARDS, fieldOn } from "./lattice-fields.js?v=r1402-cb096a1e6636";
-import { SPELLS } from "./items.js?v=r1402-cb096a1e6636";
-import { echoEvent } from "./echoes.js?v=r1402-cb096a1e6636";
-import { imbueSpark } from "./brawler-spells.js?v=r1402-cb096a1e6636";
-import { mapWidth } from "./tool-kit.js?v=r1402-cb096a1e6636";
-import { pairingMods } from "./spell-slots.js?v=r1402-cb096a1e6636";
-import { unharmablePerson } from "./townsfolk.js?v=r1402-cb096a1e6636";
-import { wayfarerDamage } from "./combat.js?v=r1402-cb096a1e6636";
-import { DRIVERS_WHIP, isDriversWhip, castLash, lashFirstHits } from "./drivers-whip.js?v=r1402-cb096a1e6636";
+import { relicSpellDuration } from "./relic-armor.js?v=r1408-ffe426947a47"; // relic armour (2026-12-24)
+import { SHADOW_CLONE, CLONE_AIM, chargeDistance, clampPlacement, cloneEchoes, cloneOffset, clonePosition } from "./late-spells.js?v=r1408-ffe426947a47";
+import { FIELD, FIELD_PASSIVES, AURA_SHARDS, fieldOn } from "./lattice-fields.js?v=r1408-ffe426947a47";
+import { SPELLS } from "./items.js?v=r1408-ffe426947a47";
+import { echoEvent } from "./echoes.js?v=r1408-ffe426947a47";
+import { imbueSpark } from "./brawler-spells.js?v=r1408-ffe426947a47";
+import { mapWidth } from "./tool-kit.js?v=r1408-ffe426947a47";
+import { pairingMods } from "./spell-slots.js?v=r1408-ffe426947a47";
+import { unharmablePerson } from "./townsfolk.js?v=r1408-ffe426947a47";
+import { wayfarerDamage } from "./combat.js?v=r1408-ffe426947a47";
+import { DRIVERS_WHIP, isDriversWhip, castLash, lashFirstHits } from "./drivers-whip.js?v=r1408-ffe426947a47";
 
 export const CLONE_HIT = Object.freeze({ melee: true, clone: true }); // the Shadow Clone's swing (cloneSwing): a melee source (hit-cast-passives.ts isMeleeSource)
 
@@ -55,7 +56,7 @@ export function castShadowClone(game, spell, cds, key, now = game.lastUpdateNow 
   }
   if ((cds[key] || 0) > 0) { game.message = `${spell.name} recovers in ${Math.ceil(cds[key])}s.`; return false; }
   const o = cloneOffset(game.movingNow ? game.player.lastMoveVector : null, game.save.lastAim, SHADOW_CLONE.near); // release 417: right next to you
-  game.shadowClone = { ox: o.x, oy: o.y, until: now + spell.lifetime * 1000 }; game.cloneAim = false;
+  game.shadowClone = { ox: o.x, oy: o.y, until: now + spell.lifetime * 1000 * relicSpellDuration(game.save) /* relic-armor.ts: the Timemaster's Garb */ }; game.cloneAim = false;
   const aimed = game._cloneTarget; if (aimed) { game.shadowClone.ox = aimed.ox; game.shadowClone.oy = aimed.oy; } // AIM_LATCH: the aim mode's confirm sets it at the crosshair (no charge)
   if (game.castAction && !aimed) game.shadowClone.charging = { action: game.castAction, start: now, dir: { x: o.x / SHADOW_CLONE.near, y: o.y / SHADOW_CLONE.near } };
   cds[key] = spell.cooldown * game.glyphLoadout("spell", spell.id).mods.cooldown /* release 467 (Codex audit I002): Heavy and Swift count */ * (1 - pairingMods(game.save).cooldown) * (1 - game.armorBonus().spellCooldown);

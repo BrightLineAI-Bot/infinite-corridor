@@ -20,6 +20,7 @@
 //   cloth `wraps` round each wrist (arm x from `x0` to `x1`) and ankle (y from `y0` to `y1`), wound in `turns`; the toes; and
 //   `spine.groove`: the hollow either side of the spine (kept at any distance, so her back reads from the camera behind her);
 //   three pale `scars` ([x, y, z side, angle, length], one on a forearm, one over the ribs, one across a shoulder blade).
+import { relicArmorGlsl } from './relic-armor-looks.js?v=r1408-ffe426947a47'; // the relic armour's body looks (u_body 7..16)
 export const HERO_ASCETIC_SKIN = Object.freeze({
   far: Object.freeze([.006, .018]),
   wrap: Object.freeze({ top: 1.17, base: .955, rise: .12, r0: .1, r1: .3, back: .045, x: .38, folds: 24, slant: 8, edge: .016,
@@ -138,8 +139,9 @@ flat in int v_layer; flat in int v_class;
 uniform sampler2DArray u_hero; uniform float u_pass; uniform float u_alpha; uniform float u_powerSuit;
 uniform vec3 u_tint; uniform float u_hit; uniform vec3 u_sil; uniform vec4 u_water;
 uniform float u_female; // 1 for her body (close-view-hero.ts closeViewHeroBodyAsset), so a body look can dress her apart
-uniform float u_body; // a body skin's look (cosmetics.ts bodyLook().shade): 0 none, 1 Crystalline armour, 2 Wraith armour, 3 the Ascetic's Headdress, 4 Callow's suit, 5 the Likeness, 6 the Ascetic's body under the Skull Clamp (close-view.ts)
+uniform float u_body; // a body skin's look (cosmetics.ts bodyLook().shade): 0 none, 1 Crystalline armour, 2 Wraith armour, 3 the Ascetic's Headdress, 4 Callow's suit, 5 the Likeness, 6 the Ascetic's body under the Skull Clamp (close-view.ts), 7-16 the relic armour (relic-armor-looks.ts)
 vec3 g_facet; vec3 g_glint; // the crystal's flat facet normal (toward the eye) and its highlight, set in main() while u_body is on
+vec3 g_emit; // a body look's own light (the relic armour's glowing trims), added after the scene's light; zero otherwise
 // Crystalline armour (cosmetics step 4): from the elbow down and the knee down (v_crystal, the forearm, hand, shin and foot skin
 // weights, so the crystal merges in smoothly where the skin blends) pale prismatic crystal over the source's painted shading, each flat
 // facet leaning to a pale tint and catching the light; elsewhere only a faint cool crystalline sheen and glint.
@@ -218,7 +220,9 @@ vec3 likenessGlaze(vec3 c) {
   float seam=smoothstep(.95-aa,.95,f)*(1.0-smoothstep(.975,.975+aa,f))*(1.0-smoothstep(.05,.12,fwidth(t)));
   return mix(glaze,vec3(.55,.06,.08),seam*.8);
 }
+${relicArmorGlsl()}
 vec3 wayfarerPalette(vec3 c) {
+  if(u_body>6.5) return relicBody(c); // the relic armour (relic-armor-looks.ts)
   if(u_body>5.5) return v_class==4?vec3(.08,.06,.05):(v_layer==1||v_class==0)?asceticHeadSkin():asceticSkin(c); // the Ascetic's body under the Skull Clamp (6): the head and hair in the body's own weathered skin (no gold: the Clamp's iron and thoughtglass are its head); the source's lenses dark sockets, where the Clamp's eyes burn
   if(u_body>4.5) return likenessGlaze(c); // the Likeness
   if(u_body>3.5) return callowCloth(c); // Callow's suit
@@ -257,13 +261,14 @@ void main() {
   ivec2 pixel=ivec2(gl_FragCoord.xy)&ivec2(3);
   if(u_alpha <= (bayer[pixel.y*4+pixel.x]+.5)/16.0) discard;
   if(u_pass>.5) { outColor=vec4(u_sil*.1,.1); return; }
-  g_facet=vec3(0.0); g_glint=vec3(0.0);
+  g_facet=vec3(0.0); g_glint=vec3(0.0); g_emit=vec3(0.0);
   if(u_body>.5&&u_body<1.5) { vec3 F=normalize(cross(dFdx(v_pos),dFdy(v_pos))); if(dot(F,u_eye-v_pos)<0.0) F=-F; g_facet=F; vec3 dd; lightsAt(v_pos,F,22.0,dd,g_glint); }
   vec3 c=wayfarerPalette(texture(u_hero,vec3(v_uv,float(v_layer))).rgb)*u_tint;
   c=mix(c,vec3(.96,.34,.23),clamp(u_hit,0.0,1.0)*.6);
   vec3 dif,spe; lightsAt(v_pos,normalize(v_nrm),0.0,dif,spe);
   // Source is unlit with painted shading. Broad scene exposure, no second specular highlight.
   c*=max(vec3(.55),mix(vec3(1.0),dif,.35));
+  c+=g_emit*u_tint*(1.0-clamp(u_hit,0.0,1.0)*.6);
   outColor=vec4(finish(atmos(c,v_pos,v_depth,dif)),1.0);
 }
 `;
