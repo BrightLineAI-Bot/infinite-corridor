@@ -261,7 +261,7 @@ import {
   gearReadout,
   forgePreview,
 } from "./game.ts";
-import { createInput } from "./input.ts";
+import { createInput, padMapOnHold } from "./input.ts";
 import { render as baseRender, renderScaleForViewport } from "./renderer.ts";
 import { freshSave, setCompassChoice, setCompassDoor, compassChoiceIs } from "./types.ts";
 import { SPELLS, itemTier, describeAffixes, compareItemStats, compareSplit, upgradeCost, lateUpgradeOpen, LATE_UPGRADE, REFINEMENT, refinementOpen, refinementHint, visceraHeld, SMELT, smeltSphere, apertureBand } from "./items.ts";
@@ -1062,6 +1062,10 @@ const compassHold=wireHold(navCompass,navCompassSlot,{can:()=>!game.paused,fire:
 // (input.ts holdOrTap): a tap opens the Pack on its release, a hold of PACK_HOLD.ms latches "talk" (the frame opens the spider's Talk
 // panel, paused under it). The button's fill bar runs over the same ms (styles.css .pack-hold). No spider: the Pack opens on the press.
 input.holdOrTap("menu",{hold:"talk",ms:PACK_HOLD.ms,slop:PACK_HOLD.slop,active:()=>packHoldActive(save,game.paused),buzz:()=>{if(!settings.safeMode&&typeof navigator!=="undefined"&&typeof navigator.vibrate==="function")navigator.vibrate(PACK_HOLD.buzzMs)}});
+// Traversal round 4 (Tim, 2026-12-24: "We need to have the Oculus"): in a controller layout with no Map button (Traversal: the Oculus
+// on Back), the Oculus's controller button is a hold-or-tap: a tap is the Oculus, a hold of PACK_HOLD.ms opens the Map. Only after
+// a controller press (key O and the touch button, which wires its own hold for Look mode, are unchanged), and never while paused.
+input.holdOrTap("oculus",{hold:"map",ms:PACK_HOLD.ms,active:()=>input.lastDevice()==="pad"&&!game.paused&&padMapOnHold(settings.padBindings)});
 packButton?.classList.add("pack-hold");packButton?.style.setProperty("--pack-hold-ms",`${PACK_HOLD.ms}ms`);
 function openSpiderTalk(){
   if(!packHoldActive(save,false))return;

@@ -90,7 +90,7 @@ const look = (g: any, dx: number, dy: number) => CV.closeViewAimLook(g, dx, dy, 
 test('the Traversal preset: bumpers on slots A and B, LT aims, RT the Tool, the D-pad on C, D, the preset swap and Drink; Default and Souls unchanged', () => {
   assert.ok(I.TRAVERSAL_PAD_BINDINGS && I.PAD_PRESETS.traversal === I.TRAVERSAL_PAD_BINDINGS, 'a preset of its own');
   const T = I.TRAVERSAL_PAD_BINDINGS;
-  const want: Record<string, string> = { utility: 'LB', spell: 'RB', aim: 'LT', tool: 'RT', spell2: 'D-pad up', spell3: 'D-pad right', preset: 'D-pad left', potion: 'D-pad down', jump: 'A', dodge: 'B', attack: 'X', interact: 'Y', menu: 'L3', lock: 'R3', pause: 'Start', map: 'Back' };
+  const want: Record<string, string> = { utility: 'LB', spell: 'RB', aim: 'LT', tool: 'RT', spell2: 'D-pad up', spell3: 'D-pad right', preset: 'D-pad left', potion: 'D-pad down', jump: 'A', dodge: 'B', attack: 'X', interact: 'Y', menu: 'L3', lock: 'R3', pause: 'Start', oculus: 'Back' };
   for (const [a, b] of Object.entries(want)) assert.equal(T[a], B(b), `${a} on ${b}`);
   assert.deepEqual(I.normalizePadBindings(T), { ...T }, 'already whole'); const used = Object.values(T).filter((v: any) => v >= 0); assert.equal(new Set(used).size, used.length, 'one action a button');
   // the existing layouts keep every button (the r1317 default and the Souls layout), and neither binds the new aim button
@@ -102,9 +102,16 @@ test('the Traversal preset: bumpers on slots A and B, LT aims, RT the Tool, the 
   const { input, gp } = controller({ padBindings: T });
   for (const [a, b] of Object.entries(want)) { if (a === 'pause') continue; gp.buttons[B(b)].pressed = true; input.update(1 / 60); gp.buttons[B(b)].pressed = false; input.update(1 / 60); assert.equal(input.consume(a), true, `${b} -> ${a}`); }
   gp.buttons[LT()].value = .8; input.update(1 / 60); assert.equal(input.held('aim'), true, 'LT pulled past the trigger point is held'); gp.buttons[LT()].value = 0; input.update(1 / 60); assert.equal(input.held('aim'), false);
+  // the Map: no button of its own, the Oculus button held (main.ts makes it a hold-or-tap after a controller press, as Pack's hold talks)
+  assert.equal(T.map, -1); assert.equal(I.padMapOnHold(T), true); assert.equal(I.padMapOnHold(I.DEFAULT_PAD_BINDINGS), false); assert.equal(I.padMapOnHold(I.SOULS_PAD_BINDINGS), false);
+  input.holdOrTap('oculus', { hold: 'map', ms: 40, active: () => input.lastDevice() === 'pad' && I.padMapOnHold(T) });
+  gp.buttons[B('Back')].pressed = true; input.update(1 / 60); gp.buttons[B('Back')].pressed = false; input.update(1 / 60); assert.equal(input.consume('oculus'), true, 'Back tapped: the Oculus'); assert.equal(input.consume('map'), false);
+  gp.buttons[B('Back')].pressed = true; input.update(1 / 60); const t0 = performance.now(); while (performance.now() - t0 < 60) { /* held */ } input.update(1 / 60);
+  assert.equal(input.consume('map'), true, 'Back held: the Map'); gp.buttons[B('Back')].pressed = false; input.update(1 / 60); assert.equal(input.consume('oculus'), false, 'and not the Oculus too');
+  const main = mainSource(); assert.match(main, /input\.holdOrTap\("oculus",\{hold:"map",ms:PACK_HOLD\.ms,active:\(\)=>input\.lastDevice\(\)==="pad"&&!game\.paused&&padMapOnHold\(settings\.padBindings\)\}\);/, 'main.ts wires it');
   // the preset swap keeps its hold on Dodge (MOVE_FEEL.presetHold): held B is still "dodge" held
   gp.buttons[B('B')].pressed = true; input.update(1 / 60); assert.equal(input.held('dodge'), true); gp.buttons[B('B')].pressed = false; input.update(1 / 60);
-  const menu = readFileSync(new URL('../src/menu-options.ts', import.meta.url), 'utf8'); assert.ok(menu.includes('preset("Traversal","traversal"'), 'Options offers it');
+  const menu = readFileSync(new URL('../src/menu-options.ts', import.meta.url), 'utf8'); assert.ok(menu.includes('preset("Traversal","traversal"'), 'Options offers it'); assert.ok(menu.includes('Traversal is a button layout, not a mode you enter in play'), 'and says it is a layout you keep');
   assert.ok(MOVE_FEEL.presetHold.ms > 0);
 });
 

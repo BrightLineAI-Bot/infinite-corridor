@@ -54,11 +54,15 @@ export const DEFAULT_PAD_BINDINGS = presetOf(PAD_BUTTONS);
 // the stick, as a sprint-jump), R3 lock-on, D-pad up slot C, left slot D, down the Pack (the item belt), right the Oculus; Start
 // pauses, Back the Map.
 export const SOULS_PAD_BINDINGS = presetOf({ 0: "interact", 1: "dodge", 2: "potion", 3: "preset", 4: "utility", 5: "attack", 6: "spell", 7: "tool", 8: "map", 9: "pause", 10: "jump", 11: "lock", 12: "spell2", 13: "menu", 14: "spell3", 15: "oculus" });
-// "Traversal" (traversal round 4, Tim, 2026-12-24: one preset is his traversal bar): the bumpers on slots A and B (where Rift Step,
-// Aerial Step and the like sit), LT held to aim (Close View; let go, or RT, to go), RT the Tool, the D-pad on slots C (up) and D
-// (right), the preset swap (left) and Drink (down); A Jump, B Dodge (held: the preset swap too), X Attack, Y Act; L3 the Pack, R3
-// lock-on, Start Pause, Back the Map. The Oculus and Quests have no button here (bind one if wanted).
-export const TRAVERSAL_PAD_BINDINGS = presetOf({ 0: "jump", 1: "dodge", 2: "attack", 3: "interact", 4: "utility", 5: "spell", 6: "aim", 7: "tool", 8: "map", 9: "pause", 10: "menu", 11: "lock", 12: "spell2", 13: "potion", 14: "preset", 15: "spell3" });
+// "Traversal" (traversal round 4, Tim, 2026-12-24: one preset is his traversal bar): a button layout chosen in Options and kept until
+// another is chosen (not a mode in play). The bumpers on slots A and B (where Rift Step, Aerial Step and the like sit), LT held to aim
+// (Close View; let go, or RT, to go), RT the Tool, the D-pad on slots C (up) and D (right), the preset swap (left) and Drink (down);
+// A Jump, B Dodge (held: the preset swap too), X Attack, Y Act; Back the Oculus, and held the Map (padMapOnHold: main.ts makes the
+// Oculus's button a hold-or-tap, input.ts holdOrTap, as Pack's hold talks); L3 the Pack, R3 lock-on, Start Pause. Quests has no
+// button, as in the default (the menus' Quests tab, from the Pack or the Map).
+export const TRAVERSAL_PAD_BINDINGS = presetOf({ 0: "jump", 1: "dodge", 2: "attack", 3: "interact", 4: "utility", 5: "spell", 6: "aim", 7: "tool", 8: "oculus", 9: "pause", 10: "menu", 11: "lock", 12: "spell2", 13: "potion", 14: "preset", 15: "spell3" });
+// A layout with no button for the Map but one for the Oculus (Traversal): holding the Oculus's button opens the Map (main.ts).
+export function padMapOnHold(bindings) { const t = normalizePadBindings(bindings); return t.map < 0 && t.oculus >= 0; }
 export const PAD_PRESETS = Object.freeze({ default: DEFAULT_PAD_BINDINGS, souls: SOULS_PAD_BINDINGS, traversal: TRAVERSAL_PAD_BINDINGS });
 const padIndex = (v) => Number.isInteger(v) && v >= -1 && v < PAD_COUNT ? v : null;
 // A stored table, made whole: each known action takes its stored button when that is a whole button number (or -1), else the
