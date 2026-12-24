@@ -231,12 +231,13 @@ import { THE_DEEP, DEEP_FLOOR_GEN, deepFloorGen, ensureTheDeep, deepIdFor, isDee
 import { DEEP_ANNEX, annexRecord, annexFloorId, annexThird, annexScale, annexExit } from "./deep-annex.ts";
 import { trackSeason, noteSeasonDiscovery } from "./seasons.ts";
 import { mendCanopyLayer, TREES_V27 } from "./trees.ts";
+import { CANOPY_LIFE, CANOPY_EDGE, canopyGraph, canopyNodeAt, canopyFootOk, canopyNodeX, canopyNodeY, canopyRoute, canopyNodeNear, canopySight } from "./canopy-life.ts"; // life up in the canopy (TREES_V28)
 import { growRiteTree, riteTreeFits, COHERENCE, bridgeLanes, cohereSection, joinToLand, joinsCore, coherenceCore, creatureSpot, creatureRegions, settleSpawns, slideCarry, tickRockslides } from "./landscape.ts";
 import { GREAT_MUSHROOMS } from "./great-mushrooms.ts";
-import { sideWalled, interiorTerrain, interiorSurfaceLevel, interiorSurfaceHeight, LIFT_PER_LEVEL, applyLandscape, applyDream, DREAM_VERSION, sectionRegion, regionName, REGIONS, farSleepSection, biomeFor, openSeaSection, canStep, LANDSCAPE_VERSION, DEEP_WATER, LETHAL_KINDS, elevationAt, fallDamage, tileUnder, nearestReturnable, canReturnTo, safeVoidScarTransition, liftAt, tileLiftScale, mendCanopy, HOT_SPRINGS, springMend, reachableFromPlaza, reachableFrom, crownBarred } from "./landscape.ts";
+import { sideWalled, interiorTerrain, interiorSurfaceLevel, interiorSurfaceHeight, LIFT_PER_LEVEL, applyLandscape, applyDream, DREAM_VERSION, sectionRegion, regionName, REGIONS, farSleepSection, biomeFor, openSeaSection, canStep, LANDSCAPE_VERSION, DEEP_WATER, LETHAL_KINDS, elevationAt, fallDamage, tileUnder, nearestReturnable, canReturnTo, safeVoidScarTransition, liftAt, tileLiftScale, CANOPY_LIFT, mendCanopy, HOT_SPRINGS, springMend, reachableFromPlaza, reachableFrom, crownBarred } from "./landscape.ts";
 import { markArrival, createSquad, squadFrame, squadRequest, behaviourProfile, behaviourState, behaviourGate, behaviourReact, ringVector, shapeBlow, startFeint, afterBlow, BEHAVIOUR } from "./enemy-behaviour.ts"; // ordinary creature behaviour (Tim, 2026-11-14)
 import { tacticsMove, tacticsWindup, tacticsHurtWindow } from "./squad-tactics.ts"; // squad tactics (Tim, 2026-11-15)
-import { TRICERATOPS_HERDS, triceratopsHerdSpawns, SPINO, spinoTuned, DRAGON, FRENZY, STAG, stagMireAt, BOSS_PACE, bossPaced, staggerGovernor, staggerClass, windupHeld, GATE_REVENANT, gateRevenantVitals, GIANT, TURTLE, tuneGatePredator, updateGatePredator, resetGateAttack, nanoScatters, glyphsReachSwarm, CRYSTAL, reflectShotStep, MONSTER_PACK, PACK_KINDS, ATTACK_MODULES, MONSTER_PACK_VERSION, guardianKindFor, GUARDIAN_POOL, updatePackMonster, tickPackEffects, addPackEffect, resetPackRuntime, packCombatantFields, STEGO, isClubTree, populateOverworldPack, isDungeonRoamer, isDungeonHunter, gloomDarkEnd, isPackKind } from "./monster-pack.ts";
+import { cancelPackAttack, TRICERATOPS_HERDS, triceratopsHerdSpawns, SPINO, spinoTuned, DRAGON, FRENZY, STAG, stagMireAt, BOSS_PACE, bossPaced, staggerGovernor, staggerClass, windupHeld, GATE_REVENANT, gateRevenantVitals, GIANT, TURTLE, tuneGatePredator, updateGatePredator, resetGateAttack, nanoScatters, glyphsReachSwarm, CRYSTAL, reflectShotStep, MONSTER_PACK, PACK_KINDS, ATTACK_MODULES, MONSTER_PACK_VERSION, guardianKindFor, GUARDIAN_POOL, updatePackMonster, tickPackEffects, addPackEffect, resetPackRuntime, packCombatantFields, STEGO, isClubTree, populateOverworldPack, isDungeonRoamer, isDungeonHunter, gloomDarkEnd, isPackKind } from "./monster-pack.ts";
 import { HAMLET_VERSION, applyHamlet, hamletSection, legacyMouthHamlet, oldTownAt, fixedPlaceSection } from "./settlements.ts";
 import { useJourneyFrame, saveStart, saveFrame, exploring } from "./journey-start.ts";
 import { adoptExploration, ROW_BY_ID, progressionState } from "./progression.ts"; // progression Phase 3: an Exploration journey from before its table keeps what it had
@@ -3254,7 +3255,7 @@ export function isBodyBlow(source) { if (typeof source !== "string") return fals
 // Does a body blow carry between `a` and `b`? Levels default to the ground under each (sections without a landscape: always).
 export function bodyBlowReaches(map, width, a, b, aLevel = null, bLevel = null) {
   if (!map?.landscape || !a || !b) return true;
-  const la = aLevel ?? elevationAt(map, width, a.x, a.y), lb = bLevel ?? elevationAt(map, width, b.x, b.y);
+  const la = aLevel ?? standLevel(map, width, a), lb = bLevel ?? standLevel(map, width, b);
   return Math.abs(la - lb) < ELEVATION_REACH.levels || fliesHigh(a) || fliesHigh(b);
 }
 // VERTICAL_SEPARATION (Tim, 2026-11-26, on a great tree's crown: "creatures on the ground floor can still attack him and even jump up
@@ -3281,7 +3282,14 @@ export const VERTICAL_SEPARATION = { // not frozen at the top, as ELEVATION_REAC
 };
 // Does a creature climb the air to a height `levels` up (a great tree's crown or canopy)? fliesHigh, less the wall-phasers (groundMoves).
 export function reachesHigh(e) { return fliesHigh(e) && !(e.aloft !== true && VERTICAL_SEPARATION.groundMoves.includes(e.movement)); }
+// The level a creature stands at: a canopy actor's deck (canopy-life.ts; it stands on the canopy layer, never on the ground under
+// it), else the ground under it.
+export function standLevel(map, width, e) { return e?.canopyActor && Number.isFinite(e.deckLevel) ? e.deckLevel : elevationAt(map, width, e.x, e.y); }
+// CANOPY_LIFE: a canopy actor and the Wayfarer `levels` or more apart either way are in separate spaces, whatever it is (a glider
+// swoops tier to tier within its tree, never down to her on the ground): both ways out of reach, as a ground creature far below is.
+export function canopyApart(foe, playerLevel) { return !!foe?.canopyActor && Number.isFinite(foe.deckLevel) && Number.isFinite(playerLevel) && Math.abs(playerLevel - foe.deckLevel) >= VERTICAL_SEPARATION.levels; }
 export function farBelow(map, width, foe, playerLevel) {
+  if (foe?.canopyActor && !foe.dead && map?.landscape) return canopyApart(foe, playerLevel);
   if (!map?.landscape || !foe || foe.dead || reachesHigh(foe) || !Number.isFinite(playerLevel)) return false;
   return playerLevel - (Number(elevationAt(map, width, foe.x, foe.y)) || 0) >= VERTICAL_SEPARATION.levels;
 }
@@ -4636,6 +4644,7 @@ export class Game {
       const t = crown.sort((a, b) => (a.y - b.y) || (a.x - b.x))[0]; if (t) this.map.objects.push({ id: `crown-rest-${this.rx}-${this.ry}`, kind: "crownRest", name: "Crown Rest", x: t.x, y: t.y, state: "open", actions: [] });
     }
     if (area === "overworld") mendCanopyLayer(this.map); // TREES_V23: the canopy layer kept off whatever was laid under it after the tree
+    if (area === "overworld") this.enemies.push(...this.canopyActors()); // TREES_V28: the canopy's own creatures, each on its deck (canopy-life.ts; scaled to the region with the rest, below)
     if (area === "overworld") for (const o of this.map.objects) if (o.canopyFeature && ["nest", "lookout", "cache"].includes(o.canopyFeature) && this.save.worldFlags?.[canopyFeatureKey(this.rx, this.ry, o)]) { o.state = "used"; if (o.canopyFeature !== "lookout") o.actions = []; } // TREES_V27: what paid once stays paid
     if (area === "overworld") this.riteTreeLevels(); // GREAT_CROWN.levels: a rite's tree on flat ground keeps its heights (after every generation step)
     if (area === 'dungeon' && this.map.skyland) for (const e of this.enemies) this.scaleSkyFoe(e); // release 571
@@ -4715,6 +4724,7 @@ export class Game {
       for(const saved of s.enemies||[])if(saved.respawned&&!saved.dead&&!this.enemies.some(e=>e.id===saved.id)&&this.enemies.filter(e=>e.respawned).length<RESPAWN.liveCap){const restored={...saved,ai:{...saved.ai}};ensureAI(restored);resetPackRuntime(restored);this.enemies.push(restored)} // building respawns: those left standing are there again
       if (!this.map.beastHotel && fracturedMode(this.save) && fractureSealed(this.save, this.fractureAreaKey(area))) for (const saved of s.enemies || []) if (fracturedSurvivor(saved) && this.enemies.length < RESUME_KEEP.cap && !this.enemies.some((e) => e.id === saved.id)) { const restored = { ...saved, ai: { ...saved.ai } }; ensureAI(restored); resetPackRuntime(restored); this.enemies.push(restored); } // exact resume (QA soak, 2026-12-11): a sealed area lays no packs, so the Fractured packs left standing when its Warden fell come back from the save as they were, not lost on reload
       queenRestore(this, s.enemies); // the Machine Queen's reinforcement thralls come back as they were (bounded)
+      this.settleCanopyActors(); // CANOPY_LIFE: a canopy creature saved mid-leap lands where it was going; one whose deck is gone goes home
       bruiserRestore(this, s.enemies, (r) => ensureAI(r)); // the Foundry Bailiffs' sentry, made at run time, comes back as it was while its trio stands (bruiser-hooks.ts)
       if(this.map?.watcherArena)for(const saved of s.enemies||[])if(saved.watcherReflection&&!saved.dead&&!isTombstone(saved)&&this.enemies.filter(q=>q.watcherReflection&&!q.dead).length<WATCHER_FIGHT.caps.reflections&&!this.enemies.some(e=>e.id===saved.id)){const restored={...saved,ai:{...saved.ai},...(saved.spread?{spread:{...saved.spread}}:{})};ensureAI(restored);resetPackRuntime(restored);this.enemies.push(restored)} // the Watcher's arc, step 7: its reflections, made at run time, come back as they were (bounded)
       if(this.map?.watcherArena&&this.enemies.some(e=>e.watcherBoss&&!e.dead&&e.watcherFight?.breath)&&!this.map.objects.some(o=>o.kind==="watcherTouch"))this.map.objects.push(watcherTouchObject()); // the Watcher's arc, step 9: on its last breath, the Touch is laid again at the pupil
@@ -8751,6 +8761,7 @@ export class Game {
     if (source?.illusion || !(amount > 0)) return false;
     if (now <= (p.invulnerableUntil || 0) && !options.piercing) { if (this.blade && now < (p.dodgeUntil || 0)) bladeCounter(this); return false; } // trephining-blade.ts: a dodge through a blow is a counter // release 709: the Sunfall pierces a dodge
     if (options.jumpable && now < (this.jumpUntil || 0)) return false;
+    if (source?.canopyActor && source.farBelow) return false; // CANOPY_LIFE: a canopy creature far over or under her reaches her by nothing (a dart, a dive, a blow)
     if (source && isBodyBlow(options.source) && !this.bodyReach(source)) return false; // Tim (2026-11-04): a body blow does not carry five levels up or down (ELEVATION_REACH)
     if (source && enclosureShields(this, { x: source.x + .5, y: source.y + .6 })) return false; // release 696: the enclosure's walls turn it
     { const b = source && buildBetween(this, source); if (b) { const melee = (ATTACK_MODULES[source.pack?.attack]?.tags || []).includes("melee"); strikeBuild(this, b, melee && !!(source.worldBeast || source.questingBeast)); return false; } } // release 265: a build takes the blow
@@ -9063,6 +9074,7 @@ export class Game {
       open: (x, y) => footprintOpen(map, width, x, y),
       bossPace: true, // release 421: bosses wind up longer and pause longer between attacks (monster-pack BOSS_PACE)
       tileOpen: (x, y) => tileOpen(map, width, x, y),
+      deckShotOpen: (x, y, level) => { const G = canopyGraph(map), tx = Math.floor(x), ty = Math.floor(y); return !G || tx < 0 || ty < 0 || tx > 31 || ty > 31 || G.wood[ty * 32 + tx] <= level + 1; }, // CANOPY_LIFE: a dart up on the canopy (monster-pack.ts thornDart, `deck`)
       shotBlocked: (x, y) => !tileOpen(map, width, x, y) || !!map.tiles[Math.floor(y) * width + Math.floor(x)]?.build, // release 421: walls and the Wayfarer's builds stop seekers
       projectileOpen: (x, y) => projectileTileOpen(map, width, x, y),
       marineOpen: (x, y) => [x, y].every(Number.isFinite) && x >= 0 && y >= 0 && x <= width - 1 && y <= height - 1 && footprintOpen(map, width, x, y, false, game.area === "overworld"),
@@ -10384,6 +10396,150 @@ export class Game {
     const c = curseBlocking(this.player.curses, action, now); if (!c) return false;
     const n = this._curseNag; if (!n || n.id !== c.id || now - n.at >= HAUNT.curse.nag * 1000 || now < n.at) { this._curseNag = { id: c.id, at: now }; this.message = curseDef(c.id).text; }
     this.curseFlash = { id: c.id, at: now }; return true;
+  }
+  // ---- Life up in the canopy (canopy-life.ts; trees.ts TREES_V28) ------------------------------------------------------------
+  // The canopy's creatures, made from map.canopyLife on a load (at most CANOPY_LIFE.foes.max a section), each standing on its deck:
+  // `deckLevel` and `deckTier` are where it stands (standLevel, farBelow and the blows read them), `canopyHome` where it lives.
+  canopyActors() {
+    const L = this.map?.canopyLife, G = this.area === "overworld" && Array.isArray(L) && L.length ? canopyGraph(this.map) : null; if (!G) return [];
+    const out = [];
+    for (const q of L) { if (out.length >= CANOPY_LIFE.foes.max) break; if (this.enemies.some((e) => e.id === q.id) || canopyNodeAt(G, q.x, q.y, q.deckLevel, 0) < 0) continue;
+      const c = this.createEnemyFromSpawn({ id: q.id, kind: q.kind, x: q.x, y: q.y, traits: [] }, "overworld");
+      Object.assign(c, { canopyActor: true, deckLevel: q.deckLevel, deckTier: q.deckTier || 0, canopyHome: { x: q.x, y: q.y, level: q.deckLevel }, ...(q.guards ? { canopyGuards: q.guards } : {}) }); ensureAI(c); out.push(c); }
+    return out;
+  }
+  // After a restore: one saved mid-leap (or mid-fall) is set down where it was going; one no longer over a deck at its level goes home.
+  settleCanopyActors() {
+    const G = canopyGraph(this.map); if (!G) return;
+    for (const e of this.enemies) { if (!e.canopyActor || e.dead) continue;
+      if (e.canopyHop) { const H = e.canopyHop; e.x = H.x1; e.y = H.y1; e.deckLevel = H.l1; e.deckTier = H.tier ?? e.deckTier; delete e.canopyHop; e.hopLift = 0; }
+      if (e.canopyFall) { delete e.canopyFall; e.untargetable = false; } // a fall saved part-way: it caught a bough (the deck check below sends it home if not)
+      e.aloft = false; const n = canopyNodeAt(G, e.x, e.y, e.deckLevel, 0);
+      if (n < 0 && e.canopyHome) { e.x = e.canopyHome.x; e.y = e.canopyHome.y; e.deckLevel = e.canopyHome.level; const h = canopyNodeAt(G, e.x, e.y, e.deckLevel, 0); if (h >= 0) e.deckTier = G.tier[h]; }
+      if (e.canopyPatrol && !(e.canopyPatrol.goal < G.n)) e.canopyPatrol = null; }
+  }
+  // The world a canopy creature's brain sees (monster-pack.ts): the pack world with its ground replaced by the canopy layer. Made
+  // once a frame (over that frame's pack world); `cur` is the creature being run.
+  canopyWorld(base) {
+    if (this._canopyWorldBase === base && this._canopyWorld) return this._canopyWorld;
+    const game = this, map = this.map, width = mapWidth(map, this.area), C = CANOPY_LIFE, W = Object.create(base);
+    const level = (q) => q === game.player || q === base.player ? game.playerLevel() : q?.canopyActor ? q.deckLevel : elevationAt(map, width, q.x, q.y);
+    W.cur = null;
+    W.move = (e, dx, dy) => game.canopyMove(e, dx, dy);
+    W.detour = (e, speed) => game.canopyDetour(e, speed);
+    W.open = (x, y) => canopyNodeAt(canopyGraph(map), x, y, W.cur ? W.cur.deckLevel : game.playerLevel(), C.move.land) >= 0; // a lunge's or a dive's landing: a deck within reach of the one it left
+    W.marineOpen = W.open;
+    W.tileOpen = (x, y) => canopyNodeAt(canopyGraph(map), x - .5, y - .75, W.cur ? W.cur.deckLevel : game.playerLevel(), C.move.land) >= 0;
+    W.projectileOpen = W.tileOpen;
+    W.los = (a, b) => canopySight(canopyGraph(map), a.x, a.y, level(a), b.x, b.y, level(b));
+    W.elevation = (x, y) => { const c = W.cur; if (c && Math.abs(x - c.x) < 1e-6 && Math.abs(y - c.y) < 1e-6) return c.deckLevel; const p = game.player; if (Math.abs(x - p.x) < 1e-6 && Math.abs(y - p.y) < 1e-6) return game.playerLevel(); const G = canopyGraph(map), n = canopyNodeAt(G, x, y, c ? c.deckLevel : 0, Infinity); return n >= 0 ? G.level[n] : elevationAt(map, width, x, y); };
+    W.groundHeight = (x, y) => (W.cur ? W.cur.deckLevel : 0) * LIFT_PER_LEVEL * CANOPY_LIFT;
+    W.addEffect = (f) => { const c = W.cur; if (f && c && (f.owner === c.id || f.owner == null)) f.deck = c.deckLevel; return base.addEffect(f); }; // CANOPY_LIFE: its darts and dust are up on its deck (drawn there, never stopped by the ground below)
+    W.climbFree = null; W.walkable = null; W.stegoRoute = () => null;
+    this._canopyWorldBase = base; this._canopyWorld = W; return W;
+  }
+  // A canopy creature's step: only onto a deck within a level of the one it stands on, its body kept inside the layer's edge (as
+  // moveAxis does, each axis alone when the whole step is refused). Resting (not on the hunt) it walks its patrol instead.
+  canopyMove(e, dx, dy) {
+    if (e.canopyHop || e.canopyFall || !(Number.isFinite(dx) && Number.isFinite(dy))) return false;
+    const G = canopyGraph(this.map); if (!G) return false;
+    if (!e.aggro) { const v = this.canopyPatrolStep(e, G); if (!v) return false; const m = Math.hypot(dx, dy) || CANOPY_LIFE.move.patrol.speed * (this._canopyDt || 0); dx = v.x * m; dy = v.y * m; }
+    const go = (x, y) => { const n = canopyFootOk(G, x, y, e.deckLevel); if (n < 0) return false; e.x = x; e.y = y; e.deckLevel = G.level[n]; e.deckTier = G.tier[n]; if (Math.abs(dx) > 1e-6) e.facingX = dx < 0 ? -1 : 1; return true; };
+    return go(e.x + dx, e.y + dy) || (Math.abs(dx) > 1e-6 && go(e.x + dx, e.y)) || (Math.abs(dy) > 1e-6 && go(e.x, e.y + dy));
+  }
+  // The way round on the canopy (a breadth-first route over its graph, CANOPY_LIFE.path): toward the Wayfarer on the hunt. A walked
+  // step is taken at once; a leap (the prowler's) or a swoop (the glider's) starts a hop.
+  canopyDetour(e, speed) {
+    const G = canopyGraph(this.map), C = CANOPY_LIFE, now = this.lastUpdateNow || 0; if (!G || !e.aggro || e.canopyHop || e.canopyFall) return;
+    const p = this.player, goal = this.canopyNodeNearPlayer(G); if (goal < 0) return;
+    const here = canopyNodeAt(G, e.x, e.y, e.deckLevel, C.move.step); if (here < 0 || here === goal) return;
+    const R = e.canopyRoute; if (!(R && R.goal === goal && R.from === here && R.at > now - C.path.retry * 1000)) {
+      if ((this._canopyRoutes || 0) >= C.path.perFrame) return; this._canopyRoutes = (this._canopyRoutes || 0) + 1; this.performanceStats.pathfindingWork++;
+      const out = this._canopyOut ||= { node: -1, via: 0 }; if (!canopyRoute(G, here, goal, C.masks[e.kind] ?? CANOPY_EDGE.walk, out)) { e.canopyRoute = { goal, from: here, at: now, node: -1, via: 0 }; return; }
+      e.canopyRoute = { goal, from: here, at: now, node: out.node, via: out.via }; }
+    const step = e.canopyRoute; if (step.node < 0) return;
+    if (step.via !== CANOPY_EDGE.walk) { this.canopyHopStart(e, G, step.node, step.via); return; }
+    const tx = canopyNodeX(G, step.node), ty = canopyNodeY(G, step.node), m = Math.hypot(tx - e.x, ty - e.y) || 1, k = Math.min(m, speed);
+    this.canopyMove(e, (tx - e.x) / m * k, (ty - e.y) / m * k); void p;
+  }
+  // The node where the Wayfarer stands on the canopy (her tile, else a tile beside it: the crown's wood she climbs out onto), or -1.
+  canopyNodeNearPlayer(G) {
+    const p = this.player, L = this.playerLevel(); if (!this.standingDeck() && !this.onCanopyLayer()) { const n0 = canopyNodeAt(G, p.x, p.y, L, 1); if (n0 >= 0) return n0; }
+    let n = canopyNodeAt(G, p.x, p.y, L, 1); if (n >= 0) return n;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { n = canopyNodeAt(G, p.x + dx, p.y + dy, L, 1); if (n >= 0) return n; }
+    return -1;
+  }
+  // Resting: its patrol round its home (CANOPY_LIFE.move.patrol), a stop at a time, over the edges its kind may use. The unit
+  // vector to walk this frame, or null (waiting, hopping, or nowhere to go).
+  canopyPatrolStep(e, G) {
+    const C = CANOPY_LIFE, P = C.move.patrol, dt = this._canopyDt || 0, now = this.lastUpdateNow || 0, S = e.canopyPatrol ||= { goal: -1, wait: 0, seq: 0 };
+    if (S.wait > 0) { S.wait = Math.max(0, S.wait - dt); return null; }
+    const here = canopyNodeAt(G, e.x, e.y, e.deckLevel, C.move.step); if (here < 0) return null;
+    if (!(S.goal >= 0 && S.goal < G.n) || S.goal === here || (S.at || 0) < now - 12000) {
+      const H = e.canopyHome || { x: e.x, y: e.y, level: e.deckLevel }, home = canopyNodeAt(G, H.x, H.y, H.level, C.move.step);
+      const near = canopyNodeNear(G, home >= 0 ? home : here, P.radius, `${e.id}:canopy-patrol:${S.seq}`); S.seq = (S.seq + 1) % 1e6;
+      S.goal = near; S.at = now; S.wait = P.pause[0] + (hashSeed(`${e.id}:${S.seq}:wait`) % 1000) / 1000 * (P.pause[1] - P.pause[0]); S.next = -1; return null;
+    }
+    if (!(S.next >= 0 && S.next < G.n) || S.from !== here) { if ((this._canopyRoutes || 0) >= C.path.perFrame) return null; this._canopyRoutes = (this._canopyRoutes || 0) + 1; this.performanceStats.pathfindingWork++;
+      const out = this._canopyOut ||= { node: -1, via: 0 }; if (!canopyRoute(G, here, S.goal, C.masks[e.kind] ?? CANOPY_EDGE.walk, out)) { S.goal = -1; return null; } S.next = out.node; S.via = out.via; S.from = here; }
+    if (S.via !== CANOPY_EDGE.walk) { const n = S.next; S.next = -1; this.canopyHopStart(e, G, n, S.via); return null; }
+    const tx = canopyNodeX(G, S.next), ty = canopyNodeY(G, S.next), m = Math.hypot(tx - e.x, ty - e.y); if (m < .05) { S.next = -1; return null; }
+    return { x: (tx - e.x) / m, y: (ty - e.y) / m };
+  }
+  // A leap (limb to limb over a gap) or a swoop (tier to tier): an arc of CANOPY_LIFE.move.leap / .swoop's time onto node n.
+  canopyHopStart(e, G, n, via) {
+    const H = via === CANOPY_EDGE.swoop ? CANOPY_LIFE.move.swoop : CANOPY_LIFE.move.leap;
+    e.canopyHop = { x0: e.x, y0: e.y, l0: e.deckLevel, x1: canopyNodeX(G, n), y1: canopyNodeY(G, n), l1: G.level[n], tier: G.tier[n], t: 0, T: H.time, arc: H.arc, swoop: via === CANOPY_EDGE.swoop };
+    if (e.canopyHop.x1 !== e.x) e.facingX = e.canopyHop.x1 < e.x ? -1 : 1;
+  }
+  // Once a frame, before the creatures move: hops and falls run on; one moved off its deck by anything but its own steps (a blow's
+  // knockback, a pull) has been knocked off, and falls (landscape.ts fallDamage by the drop: from a great tree's canopy, its death).
+  canopyTick(dt) {
+    this._canopyDt = dt; this._canopyRoutes = 0; this._canopyWorld = null; this._canopyWorldBase = null;
+    const G = this.area === "overworld" ? canopyGraph(this.map) : null; if (!G) return;
+    for (const e of this.enemies) { if (!e.canopyActor || e.dead) continue;
+      const F = e.canopyFall; if (F) { F.t += dt; if (F.t >= CANOPY_LIFE.fall.time) this.canopyLand(e); continue; }
+      const H = e.canopyHop; if (H) { H.t += dt; const k = Math.min(1, H.t / H.T); e.x = H.x0 + (H.x1 - H.x0) * k; e.y = H.y0 + (H.y1 - H.y0) * k; e.hopLift = Math.sin(k * Math.PI) * H.arc;
+        if (k > .5) { e.deckLevel = H.l1; e.deckTier = H.tier; } if (k >= 1) { delete e.canopyHop; e.hopLift = 0; } continue; }
+      if (e.aloft) continue; // a lunge or a dive in the air (monster-pack.ts): it lands on a deck (canopyWorld.open)
+      if (canopyNodeAt(G, e.x, e.y, e.deckLevel, CANOPY_LIFE.move.step) < 0) this.canopyKnockOff(e); }
+  }
+  canopyKnockOff(e) {
+    const ground = elevationAt(this.map, mapWidth(this.map, this.area), e.x, e.y); if (e.pack?.attack) cancelPackAttack(e);
+    e.canopyFall = { from: e.deckLevel, to: ground, t: 0 }; e.aggro = false; e.untargetable = true; e.telegraph = 0; delete e.canopyRoute;
+  }
+  canopyLand(e) {
+    const F = e.canopyFall, drop = Math.max(0, (F.from || 0) - (F.to || 0)), hurt = fallDamage(drop, Number(e.maxHp) || 1), name = MONSTER_PACK[e.kind]?.name || "creature";
+    delete e.canopyFall; e.untargetable = false; e.canopyActor = false; delete e.deckLevel; delete e.deckTier; delete e.canopyPatrol; e.hopLift = 0; e.farBelow = false;
+    if (!Number.isFinite(hurt) || hurt >= e.hp) { e.hp = 0; e.dead = true; this.message = `The ${name} ${CANOPY_LIFE.fall.words}`; this.defeatEnemy(e); return; }
+    e.hp -= hurt;
+  }
+  // After its brain ran (monster-pack.ts updatePackMonster): wherever it got to is a deck within reach of the one it stood on, or it
+  // is put back (a lunge or a dive in the air is checked when it lands).
+  canopyKeep(e, ox, oy, ol) {
+    if (!e.canopyActor || e.dead || e.canopyHop || e.canopyFall || e.aloft) return;
+    const G = canopyGraph(this.map), n = canopyNodeAt(G, e.x, e.y, ol, CANOPY_LIFE.move.land);
+    if (n >= 0 && canopyFootOk(G, e.x, e.y, G.level[n], 0) >= 0) { e.deckLevel = G.level[n]; e.deckTier = G.tier[n]; return; }
+    if (n >= 0 && Math.abs(G.level[n] - ol) <= CANOPY_LIFE.move.step) { e.deckLevel = G.level[n]; e.deckTier = G.tier[n]; return; }
+    e.x = ox; e.y = oy; e.deckLevel = ol;
+  }
+  // The Bowerkin idle about their deck (CANOPY_LIFE.folk.wander): a few steps at a time round home, a pause, a look at the Wayfarer
+  // when she is near. Map objects; at most a handful a section.
+  tickCanopyFolk(dt) {
+    if (this.area !== "overworld" || !(dt > 0)) return; const objs = this.map?.objects; if (!objs) return; let G = null;
+    const Wd = CANOPY_LIFE.folk.wander, p = this.player, now = this.lastUpdateNow || 0;
+    for (const o of objs) { if (!o.canopyFolk) continue; G ||= canopyGraph(this.map); if (!G) return;
+      const near = Math.hypot(o.x - p.x, o.y - p.y) < Wd.watch && Math.abs(this.playerLevel() - o.deckLevel) <= 2;
+      if (near) { o.facing = Math.abs(p.x - o.x) > Math.abs(p.y - o.y) ? (p.x > o.x ? "right" : "left") : (p.y > o.y ? "down" : "up"); o.state = "calm"; continue; }
+      const S = o.folkWalk ||= { goal: -1, wait: (hashSeed(o.id) % 1000) / 1000 * Wd.pause[1], seq: 0 };
+      if (S.wait > 0) { S.wait -= dt; o.state = "calm"; continue; }
+      const here = canopyNodeAt(G, o.x, o.y - .25, o.deckLevel, 1); if (here < 0) { const h = o.folkHome || o; o.x = h.x; o.y = h.y; S.goal = -1; continue; }
+      if (!(S.goal >= 0 && S.goal < G.n) || S.goal === here) { const H = o.folkHome || o, home = canopyNodeAt(G, H.x, H.y - .25, o.deckLevel, 1), g = canopyNodeNear(G, home >= 0 ? home : here, Wd.radius, `${o.id}:folk:${S.seq}`); S.seq = (S.seq + 1) % 1e6;
+        S.goal = g; S.wait = Wd.pause[0] + (hashSeed(`${o.id}:${S.seq}`) % 1000) / 1000 * (Wd.pause[1] - Wd.pause[0]); S.next = -1; o.state = "calm"; continue; }
+      if (!(S.next >= 0) || S.from !== here) { const out = this._canopyOut ||= { node: -1, via: 0 }; if (!canopyRoute(G, here, S.goal, CANOPY_EDGE.walk, out)) { S.goal = -1; continue; } S.next = out.node; S.from = here; }
+      const tx = canopyNodeX(G, S.next), ty = canopyNodeY(G, S.next) + .25, m = Math.hypot(tx - o.x, ty - o.y), step = Wd.speed * dt;
+      o.state = "walking"; o.facing = Math.abs(tx - o.x) > Math.abs(ty - o.y) ? (tx > o.x ? "right" : "left") : (ty > o.y ? "down" : "up");
+      if (m <= step) { o.x = tx; o.y = ty; o.deckLevel = G.level[S.next]; o.deckTier = G.tier[S.next]; S.next = -1; } else { o.x += (tx - o.x) / m * step; o.y += (ty - o.y) / m * step; } void now; }
   }
   // The Pentagon roofs' dwellers (roof-dwellers.ts): made for this section of the Pentagon from its id, regionally scaled (the one
   // helper) and tuned to the Wayfarer, and kept asleep outside the enemy list.
@@ -14933,9 +15089,11 @@ export class Game {
       ownerDead:(e)=>!this.enemies.some(q=>q.id===e.summonedBy&&!q.dead),
       ink:(seconds)=>{this.inkUntil=now+seconds*1000;if(now>(this.inkMessageAt||0)){this.inkMessageAt=now+8000;this.message="Ink clouds the water — the Stormkraken hides in the dark."}}};
     tickTravelers(this.map,p,dt);
+    this.tickCanopyFolk(dt); // CANOPY_LIFE: the Bowerkin idle about their deck
     const seaSummons=[];
     const seaLure=lure?{...seaWorld,player:lure.target,hurt:(n,e)=>{this.biteStegoBait(e,n)},pull:()=>{}}:null;
     this.riderUp(); // release 748: creatures aim at, strike and blast the rider where drawn
+    this.canopyTick(dt); // CANOPY_LIFE: the canopy's creatures' hops and falls, and any knocked off a deck (canopy-life.ts)
     for (const e of this.enemies) if (unharmablePerson(e)) keepPersonWhole(e); // Tim (2026-11-20): the backstop; whatever of the Wayfarer's reached a person this tick (an Echo, a glyph burn, a Rift void, a companion) is undone before anyone can act on it
     const skirmishHooks={settled:(side,survivors)=>{const war=this.map.skirmish;if(!war)return;this.save.worldFlags[war.id]=side;const winner=war[side],loser=war[side==="a"?"b":"a"];this.message=`The fighting ends: the ${winner.label} hold the field against the ${loser.label}.`;journalOnce(this.save,war.id,`At ${this.rx},${this.ry}, ${war.a.label} and ${war.b.label} fought; the ${winner.label} held the field.`,"Skirmishes")}};
     for (const e of this.enemies) {
@@ -14969,7 +15127,7 @@ export class Game {
       if(e.blobRemnant){e.remnantLeft-=dt;e.fleeFade=Math.max(0,Math.min(1,e.remnantLeft/BLOB_SPLIT.fade));if(e.remnantLeft<=0)e.remnantGone=true;continue} // release 259: the Blob's left-behind mass fades
       if(e.packKind&&e.astralMount?.status==="boarding"){this.performanceStats.activeEnemies++;if(!fellIntoHazard&&!e.dead)tickAstralBoarding(e,dt,this.astralMountHost());continue}
       if(e.thrall&&!e.dead&&!fellIntoHazard&&queenFoeFrame(e,packWorld)){this.performanceStats.activeEnemies++;continue} // a machine thrall changing, or in its class move (machine-thralls.ts)
-      if(e.packKind){refreshMarineBeast(e,this.map,width,this.area);this.performanceStats.activeEnemies++;const zone=this.astralRiderHeld(e)||e.retreating||e.fleeTo||e.passingBeast?null:packWorld.sanctuary/* release 609 (Codex play-test, issue 4): any harmless retreating or passing beast walks through a sanctuary, not only the Walker */;if(zone){enforceSanctuary(e,zone);if(Math.hypot(p.x-zone.x,p.y-zone.y)<zone.radius)continue}const roam=isDungeonRoamer(e,this.area)&&!e.retreating,ox=e.x,oy=e.y;if(!fellIntoHazard&&!e.dead)updatePackMonster(e,lure?.has(e)?lureWorld:packWorld);if(roam&&!this.roamerInBounds(e)){e.x=ox;e.y=oy}if(zone)enforceSanctuary(e,zone);continue}
+      if(e.packKind){refreshMarineBeast(e,this.map,width,this.area);this.performanceStats.activeEnemies++;const zone=this.astralRiderHeld(e)||e.retreating||e.fleeTo||e.passingBeast||e.canopyActor/* CANOPY_LIFE: up in the tree, over a hamlet's ground, never pushed off its deck */?null:packWorld.sanctuary/* release 609 (Codex play-test, issue 4): any harmless retreating or passing beast walks through a sanctuary, not only the Walker */;if(zone){enforceSanctuary(e,zone);if(Math.hypot(p.x-zone.x,p.y-zone.y)<zone.radius)continue}const roam=isDungeonRoamer(e,this.area)&&!e.retreating,ox=e.x,oy=e.y;if(e.canopyActor){if(e.canopyHop||e.canopyFall)continue;/* CANOPY_LIFE: in a leap, a swoop or a fall (canopyTick) */const W=this.canopyWorld(packWorld),ol=e.deckLevel;W.cur=e;if(!fellIntoHazard&&!e.dead)updatePackMonster(e,W);W.cur=null;this.canopyKeep(e,ox,oy,ol);continue}if(!fellIntoHazard&&!e.dead)updatePackMonster(e,lure?.has(e)?lureWorld:packWorld);if(roam&&!this.roamerInBounds(e)){e.x=ox;e.y=oy}if(zone)enforceSanctuary(e,zone);continue}
       if(e.seaKind){this.performanceStats.activeEnemies++;if(!fellIntoHazard&&!e.dead)updateSeaCreature(e,lure?.has(e)?seaLure:seaWorld,dt);continue}
       if(e.encounterGroup&&!this.activatedEncounterGroups.has(e.encounterGroup)){this.activatedEncounterGroups.add(e.encounterGroup);this.performanceStats.encounterActivations++}
       let simulationDt=dt;

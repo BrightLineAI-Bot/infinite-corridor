@@ -15,6 +15,7 @@
 // - leaves on its branches (the tips always), and decorative boughs drawn off its trunk, which nothing walks on.
 // Bounded: at most two trees, a few thousand tile checks, once per section; nothing spawns up there.
 import { hashSeed, byHash } from "./random.ts";
+import { layCanopyLife, mendCanopyLife } from "./canopy-life.ts"; // TREES_V28: life up in the canopy
 
 export const TREE_VERSION = 13;
 // Release 672 (landscape version 14; Tim, 2026-11-01: "I haven't seen any tall trees"): a survey found the version 13 search
@@ -249,9 +250,14 @@ export const TREES_V27 = {
     weights: [["cache", 3], ["nest", 3], ["pool", 2], ["shrine", 2], ["lookout", 2], ["vine", 3]],
     nest: { marks: 25, draught: 1 }, pool: { heal: .35 }, lookout: { radius: 2 }, vine: { reach: 6 } },
 };
+// Version 28 (landscape 44; Tim, 2026-12-23: "we basically had like trees, tree people, or some creatures up there? That's fine... a
+// flourishing environment"): after the features, life up there (canopy-life.ts layCanopyLife: CANOPY_LIFE's creatures by the
+// tree's size, on the spots they suit, and on a bigger crown or a grove a small settlement of the Bowerkin). The layer, its cells,
+// paths and features are exactly version 27's; only map.canopyLife and the folk's objects are added.
+export const TREES_V28 = { version: 28, since: 44 };
 // After every generation step (game.ts loadArea): a cell over a tile something later laid there (a castle's wall, a building) is
 // struck off, with any cell no longer reached from the crown a level at a time; the decks are joined again. The same each load.
-export function mendCanopyLayer(map) { const r = mendCanopyLayerCells(map); mendCanopyFeatures(map); return r; } // TREES_V27: the features go with their cells
+export function mendCanopyLayer(map) { const r = mendCanopyLayerCells(map); mendCanopyFeatures(map); mendCanopyLife(map); return r; } // TREES_V27: the features go with their cells (TREES_V28: and the folk and creatures)
 function mendCanopyLayerCells(map) {
   const D = map?.canopyDecks, c = map?.canopy; if (Array.isArray(D) && !c) { delete map.canopyDecks; delete map.canopyPaths; return true; } // the tree itself struck off since (a castle's quarter laid over it): its layer goes with it (review of 1390)
   if (!Array.isArray(D) || !D.length || !c) return false; if (D.some((d) => d.tier)) return mendCanopyTiers(map); const top = Number(c.top) || 0, x0 = c.x0, y0 = c.y0, N = c.size;
@@ -609,8 +615,8 @@ export function layCanopyFeatures(map, seed, rx, ry, tree, reach, companions = 0
   return laid;
 }
 // After a mend (mendCanopyLayer): a feature whose cell is no longer on the layer at its level goes with it.
-export function mendCanopyFeatures(map) { if (!Array.isArray(map?.objects) || !map.objects.some((o) => o.canopyFeature)) return false; const at = new Set(); for (const d of map.canopyDecks || []) for (const i of d.cells) at.add(`${d.tier || 0}:${i}:${d.level}`);
-  const before = map.objects.length; map.objects = map.objects.filter((o) => !o.canopyFeature || at.has(`${o.deckTier || 0}:${o.y * 32 + o.x}:${o.deckLevel}`)); return map.objects.length !== before; }
+export function mendCanopyFeatures(map) { if (!Array.isArray(map?.objects) || !map.objects.some((o) => o.canopyFeature || o.canopyFolk)) return false; const at = new Set(); for (const d of map.canopyDecks || []) for (const i of d.cells) at.add(`${d.tier || 0}:${i}:${d.level}`);
+  const before = map.objects.length; map.objects = map.objects.filter((o) => !(o.canopyFeature || o.canopyFolk) || at.has(`${o.deckTier || 0}:${(o.folkHome || o).y * 32 + (o.folkHome || o).x}:${o.deckLevel}`)); return map.objects.length !== before; } // TREES_V28: the Bowerkin too (their home cell)
 // TREES_V25: the size of a tree, as the tables read it
 export const canopyTreeSize = (tree) => { const S = TREES_V25.size; return Math.max(0, ((tree.top || 0) - S.base) * S.height + ((tree.N ?? tree.size ?? 0) - S.girth) * S.perGirth); };
 const pickV = (n, [lo, hi]) => lo + n % (hi - lo + 1);
@@ -839,8 +845,8 @@ function walkPath(from, to, free) {
 
 // Grow this section's great tree(s). `ground` says whether a tile can take wood, `reachable` recomputes what can be walked
 // to from the plaza, `trapped` lists the tiles that can be dropped into but not climbed out of. Returns the tree record for map.canopy, or null (the tiles are left as they were).
-export function growTrees(map, seed, rx, ry, { ground, reachable, trapped, version = 13, region = "jungle", force = false, broad = false, layer = false, net = false, tiered = false, grove = false, features = false }) { // grove: the Rite's tree from ASCENDANCY.treeVersion 26 (TREES_V26) // net: the Rite's tree from ASCENDANCY.treeVersion 24 (TREES_V24's limb network); tiered: from 25 (TREES_V25)
-  const T = TREES, h0 = fnvFrom(2166136261, `${seed}:trees:v13:${rx}:${ry}:`), h = (k) => fnvFrom(h0, k) >>> 0, at = (x, y) => map.tiles[idx(x, y)], v14 = version >= TREES_V14.version, v18 = version >= TREES_V18.version, v19 = version >= TREES_V19.version, v20 = version >= TREES_V20.version, v21 = version >= TREES_V21.since, v22 = broad || version >= TREES_V22.since, v23 = layer || net || tiered || grove || features || version >= TREES_V23.since, v24 = net || tiered || grove || features || version >= TREES_V24.since, v25 = tiered || grove || features || version >= TREES_V25.since, v26 = grove || features || version >= TREES_V26.since, v27 = features || version >= TREES_V27.since; // broad: the Rite of Ascendancy's tree from ASCENDANCY.treeVersion 22 (its own ground rules, version 14's search)
+export function growTrees(map, seed, rx, ry, { ground, reachable, trapped, version = 13, region = "jungle", force = false, broad = false, layer = false, net = false, tiered = false, grove = false, features = false, life = false }) { // grove: the Rite's tree from ASCENDANCY.treeVersion 26 (TREES_V26) // net: the Rite's tree from ASCENDANCY.treeVersion 24 (TREES_V24's limb network); tiered: from 25 (TREES_V25)
+  const T = TREES, h0 = fnvFrom(2166136261, `${seed}:trees:v13:${rx}:${ry}:`), h = (k) => fnvFrom(h0, k) >>> 0, at = (x, y) => map.tiles[idx(x, y)], v14 = version >= TREES_V14.version, v18 = version >= TREES_V18.version, v19 = version >= TREES_V19.version, v20 = version >= TREES_V20.version, v21 = version >= TREES_V21.since, v22 = broad || version >= TREES_V22.since, v23 = layer || net || tiered || grove || features || version >= TREES_V23.since, v24 = net || tiered || grove || features || version >= TREES_V24.since, v25 = tiered || grove || features || version >= TREES_V25.since, v26 = grove || features || version >= TREES_V26.since, v27 = features || life || version >= TREES_V27.since, v28 = life || version >= TREES_V28.since; // broad: the Rite of Ascendancy's tree from ASCENDANCY.treeVersion 22 (its own ground rules, version 14's search)
   const S = v20 ? TREES_V20.specs : v19 ? TREES_V19.specs : v18 ? TREES_V18.specs : { spire: T.spire, compact: TREES_V14.compact, lesser: T.lesser, greater: T.greater }, gapOk = v18 ? (x, y) => ground(x, y) && !at(x, y).blocked : null, turns = v18 ? TREES_V18.turns : null; // version 18: longer climbs, open hop gaps (a buttress root is tree ground, but blocked as a gap), readable turns
   if (!force && !v14 && (hashSeed(`${seed}:canopy-grow:v1:${ry * 7919 + rx}`) % 1000) / 1000 >= T.chance) return null;
   if (!force && v14 && (hashSeed(`${seed}:canopy-grow:v2:${region}:${ry * 7919 + rx}`) % 1000) / 1000 >= (TREES_V14.regions[region]?.chance || 0)) return null; // force: the Rite of Ascendancy's tree (ascendancy.ts) always grows where it fits
@@ -1059,7 +1065,8 @@ export function growTrees(map, seed, rx, ry, { ground, reachable, trapped, versi
         if (deck?.grove) { if (kept.length) deck.grove.trees = kept.length; else delete deck.grove; } }
       if (deck && v25) { const want = S.tiers.from.filter((f) => z >= f).length; deck.tiers = want ? layCanopyTiers(map, seed, rx, ry, door, want, opts.scale) : 0; deck.size = +z.toFixed(2); deck.cells = map.canopyDecks.reduce((n, d) => n + d.cells.length, 0); deck.decks = map.canopyDecks.length; }
       if (deck && v27) { const laid = layCanopyFeatures(map, seed, rx, ry, door, reachable(map), deck.grove?.trees || 0); deck.features = laid.map((o) => o.canopyFeature); } // version 27: features up top (TREES_V27)
-      if (deck) map.canopy = { ...map.canopy, version: v27 ? TREES_V27.version : v26 ? TREES_V26.version : v25 ? TREES_V25.version : v24 ? TREES_V24.version : TREES_V23.version, deck }; }
+      if (deck && v28) { const lived = layCanopyLife(map, seed, rx, ry, { size: canopyTreeSize(door), companions: deck.grove?.trees || 0, tiers: deck.tiers || 0, grove: !!deck.grove }); deck.life = { foes: lived.foes.map((q) => q.kind), folk: lived.folk.length }; } // version 28: life up there (canopy-life.ts)
+      if (deck) map.canopy = { ...map.canopy, version: v28 ? TREES_V28.version : v27 ? TREES_V27.version : v26 ? TREES_V26.version : v25 ? TREES_V25.version : v24 ? TREES_V24.version : TREES_V23.version, deck }; }
     return map.canopy;
   }
   return null;

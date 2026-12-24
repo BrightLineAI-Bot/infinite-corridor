@@ -536,6 +536,116 @@ function drawSpinoEffect(ctx, f, s, now, presentation = {}) {
   else { ctx.fillStyle = "#c4561a"; ctx.beginPath(); ctx.arc(x, y - s * .2, Math.max(2, r * .8), 0, TAU); ctx.fill(); }
   ctx.restore();
 }
+// ---- Life up in the canopy (canopy-life.ts; monster-pack.ts canopyKin) --------------------------------------------------------
+// The Bough Prowler, the Nest Glider and the Pod Spitter. Each is painted once per kind, pose (idle, winding up, striking), facing,
+// drawn size and frame (a prowler's leap or a glider's swoop: `air`; a glider's spread skin while aloft) into a small canvas, and
+// stamped every frame with a gentle bob (cachedCanopy, as cachedHaunt does; bounded by `max`). Without a DOM canvas (tests) each is
+// painted directly. Original designs.
+export const CANOPY_SPRITE = { prowler: { w: 2.6, h: 1.8, foot: 1.45 }, glider: { w: 2.8, h: 2, foot: 1.5 }, spitter: { w: 2, h: 2.1, foot: 1.8 }, max: 48, bob: [1.6, .018] };
+const canopySprites = new Map();
+export const canopySpriteCount = () => canopySprites.size;
+function cachedCanopy(ctx, q, draw, box) {
+  const e = q.e, air = e.canopyHop || e.aloft ? 1 : 0, pose = q.state === "windup" ? "windup" : q.state === "attack" ? "attack" : "idle", r = { ...q, air, pose };
+  const canMake = typeof document !== "undefined" && typeof document.createElement === "function";
+  if (!canMake) return draw(ctx, r);
+  const u = Math.max(4, Math.round(q.u)), key = `${e.kind}:${pose}:${q.flip}:${u}:${air}`;
+  let sprite = canopySprites.get(key);
+  if (!sprite) {
+    sprite = document.createElement("canvas"); sprite.width = Math.ceil(u * box.w); sprite.height = Math.ceil(u * box.h);
+    const g = sprite.getContext("2d"); if (!g) return draw(ctx, r);
+    draw(g, { ...r, u, k: sprite.width / 2, b: u * box.foot, t: 0 });
+    canopySprites.set(key, sprite); if (canopySprites.size > CANOPY_SPRITE.max) canopySprites.delete(canopySprites.keys().next().value);
+  }
+  const scale = q.u / u, bob = air ? 0 : Math.sin(q.t * CANOPY_SPRITE.bob[0]) * q.u * CANOPY_SPRITE.bob[1];
+  ctx.drawImage(sprite, q.k - sprite.width * scale / 2, q.b - u * box.foot * scale + bob, sprite.width * scale, sprite.height * scale);
+}
+// The Bough Prowler: a long, low tree-runner barred like bark, a mane of moss down its back, long forelimbs with hooked claws, a tail
+// that curls up behind. Winding up it coils low with its tail high; striking it stretches out, claws first; in a leap it flies flat.
+function drawBoughProwler(ctx, q) {
+  const { k, b, u, flip: f, pose, air } = q, [bark, deep, eye, pale] = q.p, wind = pose === "windup", act = pose === "attack";
+  const X = (x) => k + f * x * u, Y = (y) => b - y * u, low = wind ? -.08 : 0, reach = act ? .22 : 0, rise = air ? .1 : 0;
+  ctx.save(); if (!air) shadowAt(ctx, k, b, u * .55, u * .11, .42);
+  // the tail, behind: up and curled over at its tip
+  ctx.strokeStyle = deep; ctx.lineWidth = u * .085; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(X(-.42), Y(.42 + low + rise));
+  ctx.bezierCurveTo(X(-.78), Y(.5 + rise), X(-.86), Y(wind ? 1.12 : .92), X(-.62), Y(wind ? 1.12 : .96)); ctx.stroke();
+  ctx.strokeStyle = bark; ctx.lineWidth = u * .05; ctx.beginPath(); ctx.moveTo(X(-.62), Y(wind ? 1.12 : .96)); ctx.quadraticCurveTo(X(-.5), Y(wind ? 1.05 : .9), X(-.56), Y(wind ? .98 : .84)); ctx.stroke();
+  // far legs, darker
+  const legs = air ? [[.32, .3, .62, .3], [-.3, .3, -.62, .24]] : [[.3, .34, .36 + reach, .02], [-.28, .32, -.34, .02]];
+  ctx.strokeStyle = deep; ctx.lineWidth = u * .07; for (const [x0, y0, x1, y1] of legs) { ctx.beginPath(); ctx.moveTo(X(x0 - .06), Y(y0 + low + rise)); ctx.quadraticCurveTo(X((x0 + x1) / 2 - .1), Y((y0 + y1) / 2 + .1 + rise), X(x1 - .06), Y(y1 + rise)); ctx.stroke(); }
+  // the body: long and low, a bark gradient, the bars across it
+  const by = .44 + low + rise, body = ctx.createLinearGradient(0, Y(by + .24), 0, Y(by - .22)); body.addColorStop(0, mixHex(bark, "#ffffff", .1)); body.addColorStop(1, deep);
+  ctx.fillStyle = body; ctx.beginPath(); ctx.ellipse(X(.02 + reach * .3), Y(by), u * (.5 + reach * .3), u * .2, f * (act ? -.08 : 0), 0, TAU); ctx.fill();
+  ctx.strokeStyle = deep; ctx.lineWidth = Math.max(1, u * .03); for (const bx of [-.3, -.14, .02, .18]) { ctx.beginPath(); ctx.moveTo(X(bx + reach * .3), Y(by + .18)); ctx.quadraticCurveTo(X(bx + .04 + reach * .3), Y(by), X(bx + reach * .3), Y(by - .14)); ctx.stroke(); }
+  // the moss mane along its back
+  ctx.fillStyle = "#5f8a3a"; for (let i = 0; i < 6; i++) { const mx = -.34 + i * .12 + reach * .3; ctx.beginPath(); ctx.ellipse(X(mx), Y(by + .19 - Math.abs(i - 2.5) * .01), u * .07, u * .045, 0, 0, TAU); ctx.fill(); }
+  ctx.fillStyle = "#8fbf4a"; for (let i = 0; i < 4; i++) { const mx = -.26 + i * .14 + reach * .3; ctx.beginPath(); ctx.ellipse(X(mx), Y(by + .22), u * .035, u * .022, 0, 0, TAU); ctx.fill(); }
+  // near legs and the hooked claws
+  ctx.strokeStyle = bark; ctx.lineWidth = u * .075; const fore = air ? [.66, .34] : act ? [.82, .3] : wind ? [.42, .02] : [.44, .02], hind = air ? [-.66, .26] : [-.36, .02];
+  ctx.beginPath(); ctx.moveTo(X(.34 + reach * .3), Y(by - .02)); ctx.quadraticCurveTo(X(.5 + reach * .3), Y(by - .02), X(fore[0]), Y(fore[1] + rise)); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(X(-.3), Y(by - .04)); ctx.quadraticCurveTo(X(-.4), Y(by - .1), X(hind[0]), Y(hind[1] + rise)); ctx.stroke();
+  ctx.fillStyle = pale; for (const [cx, cy] of [fore, hind]) for (let i = -1; i <= 1; i++) { poly(ctx, [[X(cx - .02), Y(cy + rise + .02)], [X(cx + .08 + i * .02), Y(cy + rise - .04 + i * .02)], [X(cx + .03), Y(cy + rise + .03)]]); ctx.fill(); }
+  // the head: narrow, low-slung, ears back, two pale-green eyes
+  const hx = .58 + reach, hy = by + .1;
+  ctx.fillStyle = body; ctx.beginPath(); ctx.ellipse(X(hx), Y(hy), u * .16, u * .12, -f * .15, 0, TAU); ctx.fill();
+  poly(ctx, [[X(hx + .08), Y(hy + .06)], [X(hx + .3), Y(hy - .03)], [X(hx + .28), Y(hy - .09)], [X(hx + .06), Y(hy - .08)]]); ctx.fill(); // muzzle
+  ctx.fillStyle = deep; for (const ex of [-.06, .02]) { poly(ctx, [[X(hx + ex - .02), Y(hy + .1)], [X(hx + ex - .14), Y(hy + .26)], [X(hx + ex + .04), Y(hy + .12)]]); ctx.fill(); } // ears swept back
+  if (act || wind) { ctx.fillStyle = pale; for (const tx of [.2, .25]) { poly(ctx, [[X(hx + tx), Y(hy - .08)], [X(hx + tx + .025), Y(hy - .08)], [X(hx + tx + .012), Y(hy - .14)]]); ctx.fill(); } }
+  glow(ctx, X(hx + .1), Y(hy + .03), u * .09, eye, .45); ctx.fillStyle = eye; for (const ex of [.08, .14]) { ctx.beginPath(); ctx.arc(X(hx + ex), Y(hy + .03), u * .022, 0, TAU); ctx.fill(); }
+  ctx.restore();
+}
+// The Nest Glider: a small furred body slung in a square of skin stretched on four long fingers. Perched, the skin hangs folded at
+// its sides; aloft (a dive or a swoop) it spreads wide and the light shows through it. Big amber eyes; a short flat tail.
+function drawNestGlider(ctx, q) {
+  const { k, b, u, flip: f, pose, air } = q, [fur, deep, eye, pale] = q.p, wind = pose === "windup", act = pose === "attack", up = air ? .55 : wind ? .08 : 0;
+  const X = (x) => k + f * x * u, Y = (y) => b - (y + up) * u;
+  ctx.save(); shadowAt(ctx, k, b, u * (air ? .5 : .3), u * .08, air ? .25 : .4);
+  const spread = air ? 1 : wind ? .55 : .22, by = .42;
+  // the skin: a membrane on four fingers, lit through when spread
+  const tips = [[.18 + .62 * spread, by + .1 + .32 * spread], [.12 + .5 * spread, by - .18 - .12 * spread], [-.16 - .58 * spread, by + .08 + .3 * spread], [-.12 - .46 * spread, by - .2 - .1 * spread]];
+  const skin = ctx.createRadialGradient(X(0), Y(by), u * .05, X(0), Y(by), u * (.3 + .6 * spread)); skin.addColorStop(0, mixHex(fur, "#ffd8a0", .25)); skin.addColorStop(1, `${deep}cc`);
+  ctx.fillStyle = skin; ctx.beginPath(); ctx.moveTo(X(tips[0][0]), Y(tips[0][1]));
+  ctx.quadraticCurveTo(X(.28 * spread + .1), Y(by - .02), X(tips[1][0]), Y(tips[1][1])); ctx.quadraticCurveTo(X(0), Y(by - .32 - .1 * spread), X(tips[3][0]), Y(tips[3][1]));
+  ctx.quadraticCurveTo(X(-.3 * spread - .1), Y(by - .02), X(tips[2][0]), Y(tips[2][1])); ctx.quadraticCurveTo(X(0), Y(by + .34 + .16 * spread), X(tips[0][0]), Y(tips[0][1])); ctx.fill();
+  ctx.strokeStyle = deep; ctx.lineWidth = Math.max(1, u * .028); for (const [tx, ty] of tips) { ctx.beginPath(); ctx.moveTo(X(0), Y(by)); ctx.quadraticCurveTo(X(tx * .55), Y((by + ty) / 2 + .05), X(tx), Y(ty)); ctx.stroke(); }
+  // the body and head
+  const body = ctx.createLinearGradient(0, Y(by + .2), 0, Y(by - .2)); body.addColorStop(0, mixHex(fur, "#ffffff", .15)); body.addColorStop(1, deep);
+  ctx.fillStyle = body; ctx.beginPath(); ctx.ellipse(X(0), Y(by), u * .17, u * .2, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = deep; poly(ctx, [[X(-.12), Y(by - .12)], [X(-.32), Y(by - .2)], [X(-.3), Y(by - .26)], [X(-.1), Y(by - .18)]]); ctx.fill(); // the flat tail
+  const hx = .14 + (act ? .1 : 0), hy = by + .2 - (act ? .06 : 0);
+  ctx.fillStyle = body; ctx.beginPath(); ctx.ellipse(X(hx), Y(hy), u * .13, u * .11, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = fur; for (const ex of [-.05, .07]) { poly(ctx, [[X(hx + ex - .04), Y(hy + .06)], [X(hx + ex), Y(hy + .17)], [X(hx + ex + .03), Y(hy + .06)]]); ctx.fill(); } // ears
+  ctx.fillStyle = "#120c08"; for (const ex of [.03, .12]) { ctx.beginPath(); ctx.arc(X(hx + ex), Y(hy), u * .045, 0, TAU); ctx.fill(); }
+  ctx.fillStyle = eye; for (const ex of [.03, .12]) { ctx.beginPath(); ctx.arc(X(hx + ex), Y(hy), u * .032, 0, TAU); ctx.fill(); }
+  ctx.fillStyle = pale; for (const ex of [.04, .13]) { ctx.beginPath(); ctx.arc(X(hx + ex + .01), Y(hy + .012), u * .01, 0, TAU); ctx.fill(); }
+  if (act) { ctx.fillStyle = pale; poly(ctx, [[X(hx + .1), Y(hy - .08)], [X(hx + .16), Y(hy - .08)], [X(hx + .13), Y(hy - .14)]]); ctx.fill(); }
+  // feet: hooked toes hanging under it (gripping the deck when perched)
+  ctx.strokeStyle = deep; ctx.lineWidth = u * .04; for (const fx of [-.06, .08]) { ctx.beginPath(); ctx.moveTo(X(fx), Y(by - .16)); ctx.lineTo(X(fx + .02), Y(air ? by - .3 : -up + .02)); ctx.stroke(); }
+  ctx.restore();
+}
+// The Pod Spitter: a swollen seed-head on a knot of creeping roots. Its husk plates are sealed at rest; winding up they part and
+// the seeds inside glow; spitting, the head jerks forward with its mouth-husk open.
+function drawPodSpitter(ctx, q) {
+  const { k, b, u, flip: f, pose } = q, [husk, deep, seed, pale] = q.p, wind = pose === "windup", act = pose === "attack";
+  const X = (x) => k + f * x * u, Y = (y) => b - y * u;
+  ctx.save(); shadowAt(ctx, k, b, u * .42, u * .1, .45);
+  // the roots, gripping the bark
+  ctx.strokeStyle = deep; ctx.lineCap = "round"; for (const [x1, y1, w] of [[-.42, .02, .07], [.4, .0, .07], [-.2, -.02, .05], [.22, -.03, .05], [0, -.04, .06]]) { ctx.lineWidth = u * w; ctx.beginPath(); ctx.moveTo(X(0), Y(.3)); ctx.quadraticCurveTo(X(x1 * .6), Y(.16), X(x1), Y(y1)); ctx.stroke(); }
+  // the stalk, leaning toward what it aims at
+  const lean = act ? .14 : wind ? -.06 : .04, hx = lean, hy = 1.02 + (wind ? -.04 : 0);
+  ctx.strokeStyle = mixHex(husk, "#000000", .25); ctx.lineWidth = u * .11; ctx.beginPath(); ctx.moveTo(X(0), Y(.28)); ctx.quadraticCurveTo(X(-.06), Y(.62), X(hx), Y(hy - .2)); ctx.stroke();
+  ctx.fillStyle = "#4f7a36"; for (const [lx, ly, a] of [[-.2, .5, -.6], [.18, .62, .5]]) { ctx.beginPath(); ctx.ellipse(X(lx), Y(ly), u * .16, u * .05, f * a, 0, TAU); ctx.fill(); } // two leaves
+  // the seed-head: husk plates round a dark heart
+  const R = .3, head = ctx.createRadialGradient(X(hx - .08), Y(hy + .08), u * .04, X(hx), Y(hy), u * R * 1.2); head.addColorStop(0, mixHex(husk, "#ffffff", .25)); head.addColorStop(1, deep);
+  const open = act ? .22 : wind ? .12 : 0;
+  if (open) { glow(ctx, X(hx + .05), Y(hy), u * (.24 + open), seed, wind ? .55 : .75); ctx.fillStyle = seed; for (let i = 0; i < 5; i++) { const a = i * TAU / 5 + .3; ctx.beginPath(); ctx.arc(X(hx + Math.cos(a) * .1), Y(hy + Math.sin(a) * .1), u * .035, 0, TAU); ctx.fill(); } }
+  for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + (i % 2 ? .2 : 0), ox = Math.cos(a) * open, oy = Math.sin(a) * open;
+    ctx.fillStyle = head; ctx.beginPath(); ctx.ellipse(X(hx + Math.cos(a) * R * .45 + ox), Y(hy + Math.sin(a) * R * .45 + oy), u * R * .52, u * R * .3, -f * a, 0, TAU); ctx.fill();
+    ctx.strokeStyle = mixHex(seed, husk, .55); ctx.lineWidth = Math.max(1, u * .015); ctx.stroke(); }
+  // the mouth-husk, toward what it aims at
+  ctx.fillStyle = deep; poly(ctx, [[X(hx + R * .7), Y(hy + .05 + open * .5)], [X(hx + R * 1.15 + open), Y(hy)], [X(hx + R * .7), Y(hy - .05 - open * .5)]]); ctx.fill();
+  if (act) { ctx.fillStyle = pale; ctx.globalAlpha = .7; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(X(hx + R * 1.3 + i * .09), Y(hy + (i - 1) * .05), u * (.035 - i * .008), 0, TAU); ctx.fill(); } ctx.globalAlpha = 1; }
+  ctx.restore();
+}
 const BODY = {
   ...SEED_REALM_BODIES, // seed realms (seed-realm-render.ts)
   ...ADVENTURE_BODIES, // adventure creatures (adventure-creature-render.ts): drawn once, then stamped
@@ -567,6 +677,9 @@ const BODY = {
   doomChaser(ctx, q) { drawDoomChaser(ctx, q, q.t * 1000); }, // release 710
   gloomwisp(ctx, q) { attackLimbs(q.e, q.state, q); cachedHaunt(ctx, q, drawGloomwisp, HAUNT_SPRITE.wisp); }, // release 731 (733: drawn once, then stamped)
   gloomgorge(ctx, q) { attackLimbs(q.e, q.state, q); cachedHaunt(ctx, q, drawGloomgorge, HAUNT_SPRITE.gorge); },
+  boughProwler(ctx, q) { cachedCanopy(ctx, q, drawBoughProwler, CANOPY_SPRITE.prowler); }, // life up in the canopy (canopy-life.ts): drawn once, then stamped
+  nestGlider(ctx, q) { cachedCanopy(ctx, q, drawNestGlider, CANOPY_SPRITE.glider); },
+  podSpitter(ctx, q) { cachedCanopy(ctx, q, drawPodSpitter, CANOPY_SPRITE.spitter); },
   roofGargoyle(ctx, q) { cachedRoof(ctx, q, drawRoofGargoyle, ROOF_SPRITE.gargoyle); }, // the Pentagon roofs (roof-dwellers.ts): drawn once, then stamped
   ridgeDemon(ctx, q) { cachedRoof(ctx, q, drawRidgeDemon, ROOF_SPRITE.demon); },
   slateRook(ctx, q) { cachedRoof(ctx, q, drawSlateRook, ROOF_SPRITE.rook); },

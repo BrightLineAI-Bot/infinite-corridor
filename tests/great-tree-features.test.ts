@@ -14,11 +14,13 @@ import { roofDeckIndex, roofDeckAt } from '../src/roof-decks.ts';
 import { ASCENDANCY, saplingHere } from '../src/ascendancy.ts';
 import { outdoorRelief, outdoorMesh, outdoorSky, outdoorTreeDressQuality, greatTreeDressBound, outdoorPropObject, OUTDOOR, OUTDOOR_FLOATS } from '../src/close-view-outdoor.ts';
 import { canopyFeatureDraw, CANOPY_FEATURE_DRAW } from '../src/renderer.ts';
+// Round 5 (TREES_V28): the sweeps run with the canopy's own creatures present (their blows made harmless, so a blow never stands in for a fall); every other creature is cleared as before.
+const canopyLife = (g: any) => { if (!g.lifeHarmless) { const hurt = g.packHurt.bind(g); g.packHurt = (src: any, ...rest: any[]) => src?.canopyActor ? false : hurt(src, ...rest); g.lifeHarmless = true; } return g.enemies.filter((e: any) => e.canopyActor); };
 
 const W = 32, HZ = 30, K = OUTDOOR.terrain.canopyLevel, N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], F = TREES_V27.features;
-const loadAt = (seed: string, x: number, y: number, pin = 0, save: any = null) => { const s: any = save || freshSave(); s.seed = seed; s.maxHp = 400; if (pin) s.atlas = { [`${x},${y}`]: { landscapeVersion: pin } }; const g: any = new Game(s, 0); g.rx = x; g.ry = y; g.loadArea('overworld', false); g.enemies = []; g.map.enemySpawns = []; g.player.hp = g.player.maxHp = g.save.maxHp; return g; };
+const loadAt = (seed: string, x: number, y: number, pin = 0, save: any = null) => { const s: any = save || freshSave(); s.seed = seed; s.maxHp = 400; if (pin) s.atlas = { [`${x},${y}`]: { landscapeVersion: pin } }; const g: any = new Game(s, 0); g.rx = x; g.ry = y; g.loadArea('overworld', false); g.enemies = canopyLife(g); g.map.enemySpawns = []; g.player.hp = g.player.maxHp = g.save.maxHp; return g; };
 const fp = (m: any) => createHash('sha256').update(JSON.stringify([m.canopy, m.canopyDecks || null, m.canopyPaths || null, m.tiles.map((t: any) => [t.kind, t.elev, t.slope, t.leaves, t.pad, t.walk, t.bridge, t.canopy, t.blocked]), m.objects.map((o: any) => [o.id, o.kind, o.x, o.y])])).digest('hex').slice(0, 16);
-const drive = (g: any, t0 = 5000) => { let t = t0; return { go(sx: number, sy: number, n = 1) { for (let i = 0; i < n; i++) { g.enemies = []; g.update(1 / HZ, { state: { x: sx, y: sy }, consume: () => false, held: () => false }, t += 1000 / HZ); } }, now: () => t }; };
+const drive = (g: any, t0 = 5000) => { let t = t0; return { go(sx: number, sy: number, n = 1) { for (let i = 0; i < n; i++) { g.enemies = canopyLife(g); g.update(1 / HZ, { state: { x: sx, y: sy }, consume: () => false, held: () => false }, t += 1000 / HZ); } }, now: () => t }; };
 const feats = (m: any) => m.objects.filter((o: any) => o.canopyFeature);
 let sample: any[] | null = null;
 const trees = () => { if (sample) return sample; sample = [];
@@ -28,8 +30,8 @@ const withKind = (k: string) => trees().filter((q) => feats(q.m).some((o: any) =
 const standAt = (g: any, o: any) => { g.player.x = o.x; g.player.y = o.y - .25; g.setRoofDeck(roofDeckAt(g.map, o.x + .5, o.y + .5, o.deckLevel + .5)); drive(g).go(0, 0, 2); };
 
 test('the tables: landscape 43 grows tree version 27 (features up top); a rite raises and wakes it', () => {
-  assert.equal(LANDSCAPE_VERSION, 43); assert.equal(TREES_V27.since, 43); assert.equal(TREES_V27.version, 27); assert.equal(TREES_V26.since, 42);
-  assert.equal(ASCENDANCY.treeVersion, 27); assert.equal(ASCENDANCY.wake.version, 27);
+  assert.equal(LANDSCAPE_VERSION, 44); assert.equal(TREES_V27.since, 43); assert.equal(TREES_V27.version, 27); assert.equal(TREES_V26.since, 42);
+  assert.equal(ASCENDANCY.treeVersion, 28); assert.equal(ASCENDANCY.wake.version, 28);
   assert.ok(F.count.every((c: number, k: number) => !k || c >= F.count[k - 1]) && F.max >= F.count[F.count.length - 1], 'more features on bigger trees');
   assert.ok(TREES_V27.grove.share > TREES_V26.grove.share, 'groves more common');
 });
@@ -42,7 +44,7 @@ test('160 tree sections: about half grow a grove and single trees are still comm
 test('every tree has features, more on bigger trees and groves; one of a kind each, on its deck cell at its level, spaced, never on a limb or beside a trunk', () => {
   const by: any = { small: [0, 0], big: [0, 0], grove: [0, 0] }, kinds: any = {};
   for (const { seed, x, y, m } of trees()) { const at = `${seed} ${x},${y}`, f = feats(m), X = roofDeckIndex(m); assert.ok(f.length >= 1 && f.length <= F.max, `${at}: ${f.length} features`);
-    assert.equal(new Set(f.map((o: any) => o.canopyFeature)).size, f.length, `${at}: one of a kind`); assert.equal(m.canopy.version, 27, at);
+    assert.equal(new Set(f.map((o: any) => o.canopyFeature)).size, f.length, `${at}: one of a kind`); assert.equal(m.canopy.version, 28, at);
     const z = m.canopy.deck.size, bucket = m.canopy.deck.grove ? 'grove' : z >= F.size[2] ? 'big' : z < F.size[1] ? 'small' : null; if (bucket) { by[bucket][0] += f.length; by[bucket][1]++; }
     const limb = new Set<number>(); for (const p of m.canopyPaths || []) if (['limb', 'fork', 'loop', 'rejoin', 'stair', 'bridge'].includes(p.kind)) for (const i of p.cells.slice(1, -1)) limb.add((p.tier || 0) * 1024 + i);
     for (const o of f) { kinds[o.canopyFeature] = (kinds[o.canopyFeature] || 0) + 1; const d = X.decks.find((q: any) => q.canopy && (q.tier || 0) === o.deckTier && q.cells.includes(o.y * W + o.x)); assert.ok(d, `${at}: ${o.id} on a deck cell`); assert.equal(d.level, o.deckLevel, `${at}: ${o.id} at its level`);
@@ -83,7 +85,7 @@ test('a canopy cache opens once (the game\'s own chest), and stays opened after 
 
 test('down a vine: on open ground at its foot, no fall, no harm, then exact resume there; refused with a creature on the hunt', () => {
   let n = 0;
-  for (const { seed, x, y } of withKind('vine').slice(0, 6)) { const g = loadAt(seed, x, y), o = feats(g.map).find((q: any) => q.canopyFeature === 'vine'); standAt(g, o); const hp = g.player.hp;
+  for (const { seed, x, y } of withKind('vine').slice(0, 6)) { const g = loadAt(seed, x, y), o = feats(g.map).find((q: any) => q.canopyFeature === 'vine'); standAt(g, o); g.enemies = []; /* round 5: nothing on the hunt (the refusal is tested below) */ const hp = g.player.hp;
     const r = g.interact(undefined, o.id); assert.ok(r.ok && r.descended, `${seed} ${x},${y}`); const d = drive(g); d.go(0, 0, HZ * 2);
     assert.equal(g.standingDeck(), null); assert.ok(!g.fall && !g.glide, 'no fall'); assert.equal(g.player.hp, hp, 'no harm'); assert.ok(Math.hypot(g.player.x - o.to.x, g.player.y + .25 - o.to.y) < .6, 'at its foot'); assert.ok(g.playerLevel() < 1, 'on the ground');
     const back: any = new Game(migrateSave(JSON.parse(JSON.stringify(g.exportSnapshot(d.now())))), 20000); back.enemies = []; drive(back, 20000).go(0, 0, 4); assert.ok(Math.hypot(back.player.x - g.player.x, back.player.y - g.player.y) < .1 && !back.fall, 'resumed where she stood'); n++; }
@@ -115,8 +117,8 @@ const riteSpot = (() => { let spot: any = null; return () => { for (let x = 4; x
 test('a rite\'s tree at 26 is offered the wake once more, to 27 with its features; at 27 no roots', () => {
   const [x, y] = riteSpot(), make = (rec: any) => { const s: any = freshSave(); s.seed = 'RITE1'; s.ascendancy = { [`${x},${y}`]: rec }; const g: any = new Game(migrateSave(s), 0); g.rx = x; g.ry = y; g.loadArea('overworld', false); g.enemies = []; return g; };
   const old = make({ tries: 1, done: true, risen: true, bloom: false, tree: 26 }); assert.equal(old.map.canopy.version, 26); assert.ok(!feats(old.map).length); const roots = old.map.objects.find((o: any) => o.kind === 'crownRoots'); assert.ok(roots);
-  old.player.x = roots.x; old.player.y = roots.y; assert.ok(old.interact('wake', roots.id).ok); assert.equal(old.save.ascendancy[`${x},${y}`].tree, 27); assert.equal(old.map.canopy.version, 27); assert.ok(feats(old.map).length >= 1, 'its features');
-  assert.ok(!make({ tries: 1, done: true, risen: true, bloom: false, tree: 27 }).map.objects.some((o: any) => o.kind === 'crownRoots'));
+  old.player.x = roots.x; old.player.y = roots.y; assert.ok(old.interact('wake', roots.id).ok); assert.equal(old.save.ascendancy[`${x},${y}`].tree, 28); assert.equal(old.map.canopy.version, 28); assert.ok(feats(old.map).length >= 1, 'its features');
+  assert.ok(!make({ tries: 1, done: true, risen: true, bloom: false, tree: 28 }).map.objects.some((o: any) => o.kind === 'crownRoots'));
 });
 
 test('the standard view draws a feature at its deck\'s height, after its row of the layer; Close View models it on the deck, within the budget (worst full under 60k)', () => {
