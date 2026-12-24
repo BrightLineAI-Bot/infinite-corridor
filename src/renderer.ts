@@ -22,7 +22,7 @@ import { aerialCastLead, AERIAL_CAST_POSE } from "./close-view-hero.ts"; // Aeri
 import { swingIndicator, drawSwingSweep, PRIMARY_SWINGS } from "./melee-swing.ts"; // the weighted Cleaver swing (2026-11-14)
 const SWING_DRAW = {};
 import { drawQuandrixStaff } from "./quandrix-staff.ts";
-import { stdWeaponLook, STD_PLAIN, bodyLook, cosmetic, skinTone, skinToneStd } from "./cosmetics.ts"; import { frameHeadLook, CRYSTAL_MASK_SKIN } from "./suit-looks.ts"; import { drawHeadLookStd, drawCrystalOverSuitStd } from "./suit-looks-view.ts"; /* the frame's looks (2026-12-24) */ import { drawRelicArmorStd } from "./relic-armor-looks.ts"; /* the relic armour in Standard View (2026-12-24) */ import { drawCinderPikeStd, drawWardrobeCache, quandrixStaffColors } from "./cosmetics-render.ts"; import { javelinInFlight, weaponArtCharge } from "./weapon-arts.ts"; // the cosmetics plan, step 2
+import { stdWeaponLook, STD_PLAIN, bodyLook, cosmetic, skinTone, skinToneStd } from "./cosmetics.ts"; import { frameHeadLook, CRYSTAL_MASK_SKIN } from "./suit-looks.ts"; import { drawHeadLookStd, drawCrystalOverSuitStd } from "./suit-looks-view.ts"; /* the frame's looks (2026-12-24) */ import { drawRelicArmorStd, relicToneStd } from "./relic-armor-looks.ts"; /* the relic armour in Standard View (2026-12-24) */ import { drawCinderPikeStd, drawWardrobeCache, quandrixStaffColors } from "./cosmetics-render.ts"; import { javelinInFlight, weaponArtCharge } from "./weapon-arts.ts"; // the cosmetics plan, step 2
 import { FLAME_BODY } from "./flame-clone-view.ts"; // Pyromancer's fire clones (2026-12-12)
 import { drawWhipPost, drawDriversWhipStd, isDriversWhip, lashOut } from "./drivers-whip.ts";
 import { drawNimbusStd, drawNimbusGround, drawNimbusRest } from "./nimbus-view.ts"; import { nimbusLift, nimbusPose } from "./nimbus.ts"; let STD_RIDE = false; // the Nimbus (2026-12-18): the cloud she rides
@@ -2274,7 +2274,7 @@ function actor(
     const armourLegs = () => { const A = STD_CRYSTAL_ARMOUR, C = STD_ARMOUR, f = (STD_BODY === "female" ? A.female : A.male).feet; // over the feet rects, the same size
       for (const x of [f[0], f[1]]) { rect(C.arm, x, f[2], f[3], f[4]); rect(C.armLit, x < 0 ? x : x + f[3] - A.lit, f[2], A.lit, f[4] - A.sole); rect(C.hand, x, f[2] + f[4] - A.sole, f[3], A.sole); }
     };
-    const RL = STD_ARMOUR?.relic || null; // the relic armour (relic-armor-looks.ts drawRelicArmorStd): the plain body's rects in its colours, its own marks
+    const RL = relicToneStd(STD_ARMOUR?.relic || null, STD_TONE); /* her skin tone on a look's bare skin (the Berserker's Emblem) */ // the relic armour (relic-armor-looks.ts drawRelicArmorStd): the plain body's rects in its colours, its own marks
     const SU = STD_ARMOUR?.suit || null; // Callow's suit (cosmetics.ts COSMETIC_GIFTS): the plain body's rects in red and bone, its own marks and faceplate
     const callowBody = (T, H) => { const [x, y, w, h] = T; // the torso rect: a bone yoke, a bone chevron under it, the sides shaded; the belt band on the hips (or low on his body rect)
       rect(SU.side, x, y, w * .1, h); rect(SU.side, x + w * .9, y, w * .1, h); rect(SU.band, x, y, w, h * .13);

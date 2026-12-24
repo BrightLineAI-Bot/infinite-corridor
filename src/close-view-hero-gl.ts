@@ -176,7 +176,8 @@ vec3 wraithHood(vec3 c) {
 ${asceticGlsl()}
 // Her skin tone (2026-12-24): the tone's colour carrying the skin's own light and shade (its luminance over the natural lit skin's),
 // with a little of that shade added back, so a very dark tone still shows the ribs and the turn of the body. Off (w 0): unchanged.
-vec3 toneSkin(vec3 s) { if(u_skinTone.w<.5) return s; float k=pow(dot(s,vec3(.2126,.7152,.0722))/${glf(.2126*HERO_ASCETIC_SKIN.tone.lit[0]+.7152*HERO_ASCETIC_SKIN.tone.lit[1]+.0722*HERO_ASCETIC_SKIN.tone.lit[2])},1.3); return max(u_skinTone.rgb*k+vec3((k-1.0)*.1),0.0); } // k: the skin's light over the natural lit skin's (so the tone is its lit colour), a little steeper so a pale tone keeps its ribs
+vec3 toneSkinAt(vec3 s,float ref) { if(u_skinTone.w<.5) return s; float k=pow(dot(s,vec3(.2126,.7152,.0722))/ref,1.3); return max(u_skinTone.rgb*k+vec3((k-1.0)*.1),0.0); } // k: the skin's light over ref, the natural lit skin's (so the tone is its lit colour), a little steeper so a pale tone keeps its ribs
+vec3 toneSkin(vec3 s) { return toneSkinAt(s,${glf(.2126*HERO_ASCETIC_SKIN.tone.lit[0]+.7152*HERO_ASCETIC_SKIN.tone.lit[1]+.0722*HERO_ASCETIC_SKIN.tone.lit[2])}); } // the Headdress's skin
 vec3 asceticSkin(vec3 c) {
   float l=dot(c,vec3(.2126,.7152,.0722)), turn=clamp(dot(normalize(v_nrm),normalize(u_eye-v_pos)),0.0,1.0);
   // the painted outfit's shading kept only as a faint mottle (its seams and collar must not read), the form from the turn alone

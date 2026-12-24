@@ -93,3 +93,31 @@ test('the Wardrobe preview takes it; saves keep it (additive at schema 14) and a
   const { game: g } = createLabFixture({ lab: 'close-view', scenario: 'terrain-ramps', now: 100000 }); ascetic(g.save); setSkinTone(g.save, 'charcoal'); g.exportSnapshot(100100);
   const h: any = new Game(migrateSave(JSON.parse(JSON.stringify(g.save))), 100200); assert.equal(skinTone(h.save)?.id, 'charcoal'); assert.deepEqual(Array.from(hero(female, h.save).f.skinTone).slice(3), [1]);
 });
+
+test('relic armour that shows bare skin (the Berserker\'s Emblem) takes the tone in both views; Natural is the look itself; the Headdress still wins', async () => {
+  const { relicToneStd, RELIC_BARE_SKIN, RELIC_ARMOR_LOOKS, relicBodyLook } = await import('../src/relic-armor-looks.ts');
+  const { bodyLook } = await import('../src/cosmetics.ts');
+  const wearing = (body: string) => { const s: any = journey('RELIC'); setWayfarerBody(s, body); s.equipment.armor = { ...s.equipment.armor, relicArmor: 'berserkerEmblem' }; return s; };
+  const S = RELIC_ARMOR_LOOKS.berserkerEmblem.std, blue = SKIN_TONES.find((t) => t.id === 'blue')!;
+  assert.deepEqual(Object.keys(RELIC_BARE_SKIN), ['berserkerEmblem'], 'the one look with bare skin');
+  // Standard View: his bare torso in the tone, the chain, medallion, gem, trousers and boots as they were
+  for (const body of ['male', 'female']) {
+    const R = relicBodyLook(wearing(body)).std.relic; assert.equal(relicToneStd(R, null), R, 'Natural: the look itself');
+    const T = relicToneStd(R, blue); assert.equal(relicToneStd(R, blue), T, 'one look a tone'); assert.equal(T.torso, blue.hex);
+    for (const k of ['hips', 'chain', 'medal', 'medalDark', 'gem', 'boot']) assert.equal(T[k], R[k], `${body}: ${k} kept`);
+    assert.deepEqual(T.marks.slice(1), R.marks.slice(1), 'the sash mark kept');
+    const plain = rec(), toned = rec(), a = wearing(body), b = wearing(body); setSkinTone(b, 'blue'); drawWayfarerSprite(plain.ctx, a, 40, 1, 1, false); drawWayfarerSprite(toned.ctx, b, 40, 1, 1, false);
+    assert.ok(plain.fills.includes(S.torso) && !toned.fills.includes(S.torso), `${body}: the natural skin gone`); assert.ok(toned.fills.includes(blue.hex), `${body}: the tone`);
+    for (const c of [S.chain, S.medal, S.gem, S.hips]) assert.ok(toned.fills.includes(c), `${body}: ${c} kept`);
+    const nat = rec(), again = rec(), c = wearing(body); setSkinTone(c, ''); drawWayfarerSprite(nat.ctx, c, 40, 1, 1, false); drawWayfarerSprite(again.ctx, wearing(body), 40, 1, 1, false); assert.deepEqual(nat.fills, again.fills, 'Natural draws exactly as before');
+  }
+  // Close View: the Berserker's skin through the same tone (its own lit skin the reference); Natural: the tone off, the body unchanged
+  const bz = HERO_FRAGMENT_BODY.slice(HERO_FRAGMENT_BODY.indexOf('vec3 rlBerserker('), HERO_FRAGMENT_BODY.indexOf('vec3 rlApothecary('));
+  assert.match(bz, /vec3 skin=mix\([^;]*;\s*skin=toneSkinAt\(skin,/, 'the skin toned before the chest, armlet, bracers, wraps and her top are laid on it');
+  assert.ok(HERO_FRAGMENT_BODY.indexOf('vec3 toneSkinAt(') < HERO_FRAGMENT_BODY.indexOf('vec3 rlBerserker('), 'declared before the relic looks');
+  for (const asset of [male, female]) { const n = wearing(asset === female ? 'female' : 'male'), t = wearing(asset === female ? 'female' : 'male'); setSkinTone(t, 'jet');
+    const a = hero(asset, n), b = hero(asset, t); assert.deepEqual(Array.from(a.f.skinTone), [0, 0, 0, 0]); assert.equal(b.f.skinTone[3], 1);
+    assert.deepEqual(a.f.positionsNormals, b.f.positionsNormals); assert.equal(a.f.kitSet, b.f.kitSet); assert.equal(a.f.bodyShade, b.f.bodyShade); assert.ok(a.f.bodyShade > 6.5, 'the relic look\'s own shade'); }
+  // Tim's order: the Headdress over the relic armour, the tone on whichever shows
+  const both = wearing('male'); ascetic(both); setSkinTone(both, 'blue'); assert.equal(bodyLook(both).kit, 'ascetic'); const r = rec(); drawWayfarerSprite(r.ctx, both, 40, 1, 1, false); assert.ok(r.fills.includes(blue.hex) && !r.fills.includes(S.chain), 'the Headdress\'s body, toned');
+});
