@@ -31,7 +31,7 @@ const trees = () => { if (sample) return sample; sample = [];
 const busy = () => trees().find((q) => actors(q.g).length >= 3 && actors(q.g).some((e: any) => e.kind === 'boughProwler'))!;
 
 test('the tables: landscape 44 grows tree version 28 (life up there); a rite raises and wakes it; three canopy kinds of the pack', () => {
-  assert.equal(LANDSCAPE_VERSION, 46); assert.equal(TREES_V28.since, 44); assert.equal(TREES_V28.version, 28); assert.equal(TREES_V27.since, 43);
+  assert.equal(LANDSCAPE_VERSION, 47); assert.equal(TREES_V28.since, 44); assert.equal(TREES_V28.version, 28); assert.equal(TREES_V27.since, 43);
   assert.equal(ASCENDANCY.treeVersion, 29); assert.equal(ASCENDANCY.wake.version, 29);
   assert.ok(CANOPY_LIFE.foes.max <= 6, 'a small cap a section'); assert.ok(CANOPY_LIFE.path.perFrame <= 4 && CANOPY_LIFE.path.maxNodes <= 1500, 'bounded routes');
   for (const k of Object.values(CANOPY_LIFE.kinds)) { const d = MONSTER_PACK[k]; assert.ok(d?.canopyKin && d.prototypeOnly, k); assert.ok(BESTIARY_LORE[k], `${k} has lore`); assert.equal(packVariant(k, 'x').hybridAttack, null, 'its own kit'); assert.ok(CANOPY_LIFE.masks[k] & CANOPY_EDGE.walk); }
