@@ -15,13 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1402 (this merge, #PRNUM); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1402 (this merge, #1080); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1402 | Claude | claude/relic-trade / #PRNUM | Relics, round two: one copy per relic, found-only trade, steadier spider | Merged (#PRNUM); preview follows. |
+| 1402 | Claude | claude/relic-trade / #1080 | Relics, round two: one copy per relic, found-only trade, steadier spider | Merged (#1080); preview follows. |
 | 1401 | Claude | claude/great-trees-r6 / #1079 | Great trees, round 6: polish and safe settlements | Merged (#1079); preview follows. |
 | 1400 | Claude | claude/great-trees-r5 / #1078 | Great trees, round 5: life in the canopy | Merged (#1078); preview follows. |
 | 1399 | Claude | claude/great-trees-r4 / #1077 | Great trees, round 4: features up top; groves on half the sites | Merged (#1077); preview follows. |
