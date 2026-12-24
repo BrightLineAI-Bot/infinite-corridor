@@ -3,7 +3,7 @@ import{deepV2Id,isDeepV2Id,deepV2Descriptor,generateDeepV2Dungeon}from'./deep-du
 export{generateVariedDungeon,generateBespokeArena}from'./arenas.ts';
 import{arenaEligible}from'./arenas.ts';
 import{annotateDungeon}from'./dungeon-framework.ts';
-import{reachableFrom,canReturnTo,LETHAL_KINDS,elevationAt}from'./landscape.ts';import{grantSeed,SEEDS}from'./skylands.ts';import{ensureTheDeep}from'./the-deep.ts';import{isClod}from'./canyon.ts';/* world caches */
+import{reachableFrom,canReturnTo,LETHAL_KINDS,elevationAt}from'./landscape.ts';import{grantSeed,SEEDS}from'./skylands.ts';import{ensureTheDeep}from'./the-deep.ts';import{isClod}from'./canyon.ts';import{rollElixirCache,notePotion}from'./potions.ts';/* world caches */
 import{APERTURE_BANDS}from'./items.ts';import{capitalSealed}from'./machine-homeworld.ts';import{hashSeed,rng,pick}from'./random.ts';import{storySiteFor}from'./story.ts';import{oldTownAt}from'./settlements.ts';import{activeSeed}from'./journey-start.ts';export const SECTION_SIZE=32,PASSAGE_WIDTH=3;const terrain=['ash','glass','ember'];
 function passage(seed,axis,a,b){const r=rng(`${seed}:edge:${axis}:${a}:${b}`);return 5+Math.floor(r()*22)}export function sectionExits(seed,rx,ry){return{north:passage(seed,'h',rx,ry),south:passage(seed,'h',rx,ry+1),west:passage(seed,'v',rx,ry),east:passage(seed,'v',rx+1,ry)}}
 function carve(tiles,x,y,kind='ash'){if(kind==='refuge'&&x===12&&y===17)return;if(x>=0&&x<32&&y>=0&&y<32)tiles[y*32+x]={...tiles[y*32+x],x,y,kind,blocked:false}}
@@ -319,7 +319,7 @@ export const WORLD_CACHES={
   fine:[['restorativeDraught',2,18],['highPotion',1,12],['ironbarkTonic',2,10],['lumenPhial',2,10],['clearrootAmpoule',1,8],['marks',80,12],['crossingSigil',1,8],['returnEmber',1,8],['seed:opal',1,2],['seed:fossilized',1,2],['seed:pumice',1,2],['seed:crimson',1,2]],
   rare:[['maxPotion',1,10],['highPotion',2,12],['crossingSigil',1,14],['returnEmber',2,10],['clearrootAmpoule',2,8],['marks',200,12],['seed:fossilized',1,5],['seed:opal',1,5],['seed:pumice',1,4],['seed:crimson',1,4]],
  },
- items:{restorativeDraught:'Restorative Draught',highPotion:'High Potion',maxPotion:'Max Potion',ironbarkTonic:'Ironbark Tonic',lumenPhial:'Lumen Phial',clearrootAmpoule:'Clearroot Ampoule',crossingSigil:'Crossing Sigil',returnEmber:'Return Ember',marks:'marks'},
+ items:{restorativeDraught:'Restorative Draught',highPotion:'High Potion',maxPotion:'Max Potion',ironbarkTonic:'Ironbark Tonic',lumenPhial:'Lumen Phial',clearrootAmpoule:'Clearroot Ampoule',crossingSigil:'Crossing Sigil',returnEmber:'Return Ember',marks:'marks',elixir:'Elixir'}, // elixir: never in a tier; a barred alcove's own roll (potions.ts ELIXIR_DROPS) on ground pinned elixirCacheVersion
  // Dungeons never given caches: arenas and runs made afresh (Skylands, hunts, the Far Array, the Deep's floors, annexes), and
  // the Pentagons, whose chambers are laid out around their own levers, relics and shortcut links.
  skipIds:/^(arena:|hunt-|elite-portal:|displacement:|skyland:|far-array:|the-deep:|pentagon|proving)|aperture-annex/,
@@ -338,7 +338,7 @@ export function cachePlan(seed,scope,key){
 // What the cache `i` at `key` holds, from its spot's tier: { item, count }. Pure.
 export function cacheLoot(seed,key,i,spot){const [item,count]=cacheWeighted(WORLD_CACHES.loot[WORLD_CACHES.spots[spot]?.loot||'common'],cacheHash(seed,key,`loot:${i}:${spot}`));return{item,count}}
 export const cacheItemName=(item)=>item.startsWith('seed:')?SEEDS[item.slice(5)]?.name||'seed':WORLD_CACHES.items[item]||item;
-export const cacheLootText=({item,count})=>item==='marks'?`${count} marks`:`${count>1?`${count} × `:'a '}${cacheItemName(item)}`;
+export const cacheLootText=({item,count})=>item==='marks'?`${count} marks`:`${count>1?`${count} × `:item==='elixir'?'an ':'a '}${cacheItemName(item)}`;
 export const cacheDungeonAllowed=(id,map)=>!!map?.tiles?.length&&!map.arena&&!map.underwater&&!map.pentFinale&&!map.pentArena&&!map.skyland&&!map.deepFloor&&!WORLD_CACHES.skipIds.test(String(id||''));
 // Give a cache's loot. Returns false (and gives nothing) for an item it does not know.
 export function grantCacheLoot(save,{item,count}){
@@ -347,7 +347,7 @@ export function grantCacheLoot(save,{item,count}){
  if(item==='returnEmber'){ensureTheDeep(save);save.theDeep.embers+=n;return true}
  if(item==='marks'){save.currency=(Number(save.currency)||0)+n;return true}
  if(!WORLD_CACHES.items[item])return false;
- save.consumables||={};save.consumables[item]=(Number(save.consumables[item])||0)+n;return true;
+ save.consumables||={};save.consumables[item]=(Number(save.consumables[item])||0)+n;if(item==='elixir')notePotion(save,item);return true;
 }
 const CACHE_N4=[[1,0],[-1,0],[0,1],[0,-1]];
 const cacheGround=(t)=>!!t&&!t.blocked&&!t.structure&&!t.environment&&!t.buildingId&&!t.chasm&&!t.pit&&!t.door&&!t.perch&&!LETHAL_KINDS.has(t.kind)&&!/water|shallow|ocean|sea|mire|bog|pool|lava|void|abyss|canyon|river|pit|Gate|ice/i.test(String(t.kind));
@@ -358,7 +358,9 @@ const cacheWall=(t)=>!!t&&t.blocked&&!isClod(t)&&!t.door&&!t.environment&&!/wate
 // the next load, so a cache never moves when the things around it change (a cue, a quest mark, a seed taken). Deterministic:
 // the same seed, key, ground and pins give the same objects. Bounded: a few breadth-first sweeps of the map, once per load.
 export const validCachePin=(q)=>!!q&&Number.isInteger(q.i)&&q.i>=0&&!!WORLD_CACHES.spots[q.spot]&&Number.isInteger(q.x)&&Number.isInteger(q.y)&&(q.spot!=='lever'||Number.isInteger(q.lx)&&Number.isInteger(q.ly));
-export function placeWorldCaches(map,save,scope,key,pins=null){
+// `elixir`: { ring } on ground pinned `elixirCacheVersion` (potions.ts ELIXIR_DROPS): a barred alcove may hold an Elixir in place of
+// what it rolled, on its own roll; null (ground seen before) lays exactly what it always did.
+export function placeWorldCaches(map,save,scope,key,pins=null,elixir=null){
  const plan=cachePlan(save.seed,scope,key);if(!plan.length||!map?.tiles?.length)return[];
  const W=Math.max(1,Number(map.width)||(scope==='dungeon'?24:32)),H=Math.floor(map.tiles.length/W),T=map.tiles,at=(x,y)=>x<0||y<0||x>=W||y>=H?null:T[y*W+x];
  // The ground a cache may stand on: walkable there and back. Dungeon: the entry's own level, joined to the entry on that level.
@@ -411,7 +413,7 @@ export function placeWorldCaches(map,save,scope,key,pins=null){
   else{t=spotFor[spot]?.(i);if(!t&&spot!=='corpse'){spot='corpse';t=spotFor.corpse(i)}}
   if(!t)continue;
   newPins.push({i,spot,x:t.x,y:t.y,...(t.lever?{lx:t.lever.x,ly:t.lever.y}:{})});
-  const S=WORLD_CACHES.spots[spot],loot=cacheLoot(save.seed,key,i,spot),taken=!!flags[cacheFlag(key,i)],pulled=!!flags[cacheLeverFlag(key,i)];
+  const S=WORLD_CACHES.spots[spot],loot=elixir&&rollElixirCache(save.seed,key,i,spot,elixir.ring)?{item:'elixir',count:1}:cacheLoot(save.seed,key,i,spot),taken=!!flags[cacheFlag(key,i)],pulled=!!flags[cacheLeverFlag(key,i)];
   const o={id:`world-cache:${key}:${i}`,kind:'worldCache',spot,name:S.name,x:t.x,y:t.y,cacheKey:key,cacheIndex:i,item:loot.item,count:loot.count,
    state:taken?'used':spot==='lever'&&!pulled?'sealed':'waiting',actions:['take'],actionLabels:{take:S.take},...(scope==='overworld'&&(spot==='ledge'||spot==='climbTop')?{cacheElev:el(t)}:{})};
   (map.objects||=[]).push(o);made.push(o);

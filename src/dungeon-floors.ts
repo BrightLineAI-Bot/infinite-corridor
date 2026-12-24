@@ -20,7 +20,7 @@ export const DUNGEON_FLOORS = Object.freeze({
   version: 1, stream: 'dungeon-floors:v1',
   // per eligible crossing first generated from this version on, one draw: a kindling floor below `kindle`, rune wells below
   // `kindle + wells`, else neither (and never on a turning crossing, which rolls first)
-  rate: Object.freeze({ kindle: 1 / 10, wells: 1 / 10 }),
+  rate: Object.freeze({ kindle: 1 / 20, wells: 1 / 20 }), // Tim, 2026-12-24: "don't make them overly common... 1 in 20 was good"
   walk: Object.freeze({ climb: 1, drop: 2 }), // a step the solver walks (game.ts ANNEX_WALK)
   entryClear: 5, // no hearth or well within this many steps of the way in
   open: 4, // of a hearth's or a well's eight neighbours, at least this many walkable

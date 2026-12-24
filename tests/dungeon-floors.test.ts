@@ -40,14 +40,14 @@ function kindledFirst(seed = 'KF', kind = 'kindle', pred = (R, s, id) => true) {
 
 test('the tables: data, bounded, rarer than an ordinary crossing', () => {
   assert.equal(DUNGEON_FLOORS.version, 1); assert.deepEqual([...FLOOR_KINDS], ['kindle', 'wells']);
-  assert.ok(DUNGEON_FLOORS.rate.kindle + DUNGEON_FLOORS.rate.wells <= .25, 'a floor is a rare crossing');
+  assert.equal(DUNGEON_FLOORS.rate.kindle, 1 / 20); assert.equal(DUNGEON_FLOORS.rate.wells, 1 / 20); // "1 in 20 was good"
   assert.equal(DUNGEON_FLOORS.turningRate, undefined, 'turning crossings keep TURNING.rate'); assert.equal(TURNING.rate, 1 / 12);
   assert.ok(KINDLING.need.min >= 1 && KINDLING.need.max <= 12 && KINDLING.maxMarks >= KINDLING.need.max && KINDLING.maxMarks <= 32);
   assert.ok(RUNE_WELLS.count[1] <= 3 && RUNE_WELLS.pulse.pool <= 8 && RUNE_WELLS.pulse.share < 1 && RUNE_WELLS.pulse.bossShare <= .1);
   assert.deepEqual(cofferPay(0).items, KINDLING.pay.items); assert.ok(cofferPay(40).items > cofferPay(0).items && cofferPay(999).items === KINDLING.pay.items + KINDLING.pay.tierItems, 'deeper pays more, bounded');
 });
 
-test('pinned on first generation only: about one in ten each, never with a turning crossing; turning keeps its own rate', () => {
+test('pinned on first generation only: about one in twenty each, never with a turning crossing; turning keeps its own rate', () => {
   const n = { kindle: 0, wells: 0, none: 0, turning: 0, all: 0 };
   for (let w = 0; w < 4; w++) { const seed = `FR${w}`, a = save(seed), b = save(seed);
     for (let k = 0; k < 150; k++) { const id = idOf(seed, k), ma: any = generatePinnedDungeon(a, id), mb: any = generatePinnedDungeon(b, id), ha = a.consequences.dungeons[id], hb = b.consequences.dungeons[id];
@@ -56,7 +56,7 @@ test('pinned on first generation only: about one in ten each, never with a turni
       if (ha.floorFeature) n[ha.floorFeature]++; else n.none++;
       if (annexEligible(id, ha) && !ha.annexRelic) assert.equal(ha.turningAnnex >= 1, turningRoll(seed, id) && !!planTreasureAnnex(ma, seed, id, true), 'the turning roll is TURNING.rate, as before'); } }
   console.log(`# floors in ${n.all}: kindle ${n.kindle}, wells ${n.wells}, turning ${n.turning}`);
-  for (const k of ['kindle', 'wells']) assert.ok(n[k] / n.all > .05 && n[k] / n.all < .16, `${k}: ${n[k]} in ${n.all}`);
+  for (const k of ['kindle', 'wells']) assert.ok(n[k] / n.all > .025 && n[k] / n.all < .085, `${k}: ${n[k]} in ${n.all}`);
   assert.ok(n.all / n.turning > 16 && n.all / n.turning < 60, `turning: one per ${(n.all / n.turning).toFixed(1)}`);
 });
 
