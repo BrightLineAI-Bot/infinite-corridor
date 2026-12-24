@@ -128,7 +128,7 @@ import { earthResolvePlant, earthResolveHit, tickEarthResolve, golemGuard, ANKYL
 import { echoEvent, tickEchoes, echoDrop, noteRoomBeastKill, pounceBonus, ECHOES, hasEcho, UPHEAVAL, VOID_ECHO, echoDamage, WALL_CLING, plungeAfterimage, chopSwing, TRICERATOPS_CHOP } from "./echoes.ts";
 import { ELECTROSHOCK } from "./beast-passives.ts"; // Electroshock's share of the dodge-pop bonus (DODGE_BURST)
 import { boardActive, boardBonus, boardBurst, keystoneOn, APERTURE_BOARD, boardSpeed, boardStat, boardMove, onBoardDodge, onBoardKill, tickApertureBoard, MOVE_CEILING } from "./aperture-board.ts"; // the Aperture board (2026-12-20)
-import { emberMeleeScale, activeSkill, liveSkill, settleDoubleMajor, afterimageBurst } from "./constellation.ts"; // activeSkill, liveSkill, settleDoubleMajor: Double Major's two active slots (2026-12-12) // Ember Form's share on melee blows (2026-11-29)
+import { emberMeleeScale, activeSkill, liveSkill, settleDoubleMajor, afterimageBurst, aerialStepBlocked } from "./constellation.ts"; // activeSkill, liveSkill, settleDoubleMajor: Double Major's two active slots (2026-12-12) // Ember Form's share on melee blows (2026-11-29)
 import { skillMeleeBonus, skillReachBonus, RIFT_AIM_PLAY, riftReachOf, RIFT_AIM, tickRiftCharges, extraReduction, strikeAmplifier, onConstellationDodge, onConstellationMelee, onConstellationKill, onSkillEnded, tickConstellation, SANCTUARY, sanctuaryOn, altOn, tickAerialCharges } from "./constellation.ts";
 import { activeMealBonus, eatMeal, tickMeal, mealName } from "./meals.ts";
 import { RULES as MARGIN_RULES, MARGINALIA, EMBER_WAKE, RED_MARGIN, SECOND_WIND, SHADOW_STEP, HOURGLASS, INK_SHIELD, GILDED, marginBonus, marginRun, beginMarginRun, endMarginRun, runHas, wardenSpawns, wardenOffer, wardenPage, chooseMarginalia, pasteMarginalia, marginaliaOpen, marginCrossing, ensureMarginalia } from "./marginalia.ts";
@@ -195,7 +195,7 @@ import { crabWorld, crabGrabInput, crabSlain } from "./land-crab-hooks.ts"; // t
 import { tuneCroc, crocSlainBefore } from "./croc-burrow.ts"; // the crocodiles' shared burrow (Tim, 2026-12-11)
 import { MIRE_CROCS, mireCrocSpawns } from "./mire-croc.ts"; // the Loamwake
 import { IRON_CROCS, ironCrocSpawns } from "./iron-croc.ts"; // the Augerjaw
-import { MIRE_GROUND, grantBeastPassive, electroDodge, mireWalkDive, mireUnder, mireSurfaceSpot, surfaceMire, augerLeap, groundJump, tickBeastPassives, beastPassivesLeave, savedBeastPassives, restoreBeastPassives } from "./beast-passive-run.ts"; // the lesser beasts' passives: Electroshock, Mire Walk, Auger Leap (Tim, 2026-12-12)
+import { MIRE_GROUND, grantBeastPassive, electroDodge, mireWalkDive, mireUnder, mireSurfaceSpot, surfaceMire, augerLeap, augerOwned, groundJump, tickBeastPassives, beastPassivesLeave, savedBeastPassives, restoreBeastPassives } from "./beast-passive-run.ts"; // the lesser beasts' passives: Electroshock, Mire Walk, Auger Leap (Tim, 2026-12-12)
 import { crocWorld, crocMayStep, crocGrabInput, crocLandHit, crocSlain } from "./croc-hooks.ts"; // the crocodiles: thin hooks only
 import { BRUISER_SPAWN, bruiserSpawns, bruiserSlainBefore, tuneBruiser } from "./bruisers.ts"; // the Foundry Bailiffs (Tim, 2026-12-12)
 import { bruiserWorld, bruiserGrabInput, bruiserMeleeHit, bruiserSlain, bruiserRestore } from "./bruiser-hooks.ts"; // their hooks: thin, one line each
@@ -327,7 +327,7 @@ const remaining = (v, n) => Math.max(0, Number(v || 0) - n);
 export const PLAYER_CLOCKS = ["landRollUntil" /* FALL.rollPose, drawn only */, "echoHuskReadyAt" /* the King Cobra's Echo */, "echoMimicReadyAt" /* the Mimic Eye's Echo */, "echoNovaReadyAt" /* the Sun Titan's Echo, the Nova Lion */, "novaFlameUntil" /* its pour */, "cobraFrozenUntil" /* its husk's freeze, drawn only */, "castUntil", "attackReadyAt", "attackUntil", "actionVisualUntil", "primaryVisualUntil", "fistVisualUntil", "meleeUntil", "dodgeReadyAt", "invulnerableUntil", "dodgeUntil", "heldUntil", "stunnedUntil", "stunnedAt", "shockAt", "slowUntil", "confusedUntil", "echoVoidReadyAt", "echoPounceUntil", "echoWardReadyAt", "echoResolveReadyAt", "echoMirrorReadyAt", "echoGolemArmUntil", "echoGolemUntil", "echoGolemReadyAt" /* Dome Rush (echoes.ts PACHY_ECHO) */, "echoAnkyloAt" /* Eye of the Ankylosaurus: its next pulse (echoes.ts ANKYLO_ECHO) */, "dazeAt", "dazedUntil" /* the Pachycephalosaurus's daze (pachy.ts PACHY.daze) */];
 export const GAME_CLOCKS = ["gourdWardUntil", "gourdPerfectUntil", "gourdWardReadyAt", "gourdVortexReadyAt", "gourdRiptideUntil", "gourdSlipUntil", "gourdParryFlashAt", "gourdStormUntil" /* the Bender's Gourd (benders-gourd.ts): its ward, parry window, cooldowns, Riptide, Slipstream, the parry's flash and Storm Hands (GOURD_STORM) */, "jumpUntil", "jumpStart", "jumpBufferAt" /* MOVE_FEEL.jump.bufferMs */, "presetFlashAt" /* MOVE_FEEL.presetHold, drawn only */, "kiBlastReadyAt" /* the Ki Blast item's cooldown (ki-blast.ts) */, "severSharpUntil" /* Lava Slash's sharpened blade (SEVERED) */, "toolReadyAt", "golemReadyAt", "orreryLockUntil" /* the Aether Orrery overload */, "aegisUntil", "aegisLockUntil", "aegisPerfectUntil", "powerAegisUntil", "parryFlashAt", "reflectFlashAt" /* Power Aegis: the perfect window, the empowerment, the flashes (drawn only) */, "boxingUntil", "imbueUntil", "essenceUntil", "fistRecoverUntil", "inkUntil", "subDiveUntil", "unstickReadyAt", "_inkShieldAt", "lastCrownAt", "plungeRecoverUntil" /* jump attacks */, "hookImmuneUntil" /* the grab-free time after a Hookwing lets go (crown-hooks.ts) */];
 // Timers inside runtime objects: { owner: [fields] } on the Game, and on the player.
-export const GAME_NESTED_CLOCKS = { jumpRel: ["start"], moveCarry: ["at"], presetHold: ["at"] /* MOVE_FEEL: the let-go's jump, the dodge's carry, Dodge's hold */, lockSeen: ["at"] /* AIM_RESOLVE: a pause keeps a hidden lock's last seen spot */, triceratopsDash: ["until"], triceratopsJump: ["start", "until", "drillUntil", "nextAt"] /* mounted contacts follow the same paused dodge/leap */, orbit: ["start"], fistCharge: ["start"], fistCombo: ["until"], fistBeat: ["at", "opens", "closes"] /* the rhythm window and its ball */, fistFlash: ["at"], fistRhythm: ["at"] /* Perfect Rhythm: the HUD cue of its last stack (its clock is update time) */, fistQueued: ["until"], fistReleaseIntent: ["expiresAt"], shadowClone: ["until"], pendingToolUse:["acceptedAt","releaseAt"], aimMark: ["until"], rite: ["started", "until", "nextAt"], treeRise: ["start", "end", "nextRubble"], fracState: ["nextAt"], stalkFog: ["until"], ledgeHint: ["until"], fallen: ["until"], edgeHold: ["at"] /* perf pack P6 EDGE_HOLD: a wall-clock stamp */, plunge: ["start", "until"] /* jump attacks */ };
+export const GAME_NESTED_CLOCKS = { jumpRel: ["start"], moveCarry: ["at"], chainLast: ["at"] /* CHAIN */, presetHold: ["at"] /* MOVE_FEEL: the let-go's jump, the dodge's carry, Dodge's hold */, lockSeen: ["at"] /* AIM_RESOLVE: a pause keeps a hidden lock's last seen spot */, triceratopsDash: ["until"], triceratopsJump: ["start", "until", "drillUntil", "nextAt"] /* mounted contacts follow the same paused dodge/leap */, orbit: ["start"], fistCharge: ["start"], fistCombo: ["until"], fistBeat: ["at", "opens", "closes"] /* the rhythm window and its ball */, fistFlash: ["at"], fistRhythm: ["at"] /* Perfect Rhythm: the HUD cue of its last stack (its clock is update time) */, fistQueued: ["until"], fistReleaseIntent: ["expiresAt"], shadowClone: ["until"], pendingToolUse:["acceptedAt","releaseAt"], aimMark: ["until"], rite: ["started", "until", "nextAt"], treeRise: ["start", "end", "nextRubble"], fracState: ["nextAt"], stalkFog: ["until"], ledgeHint: ["until"], fallen: ["until"], edgeHold: ["at"] /* perf pack P6 EDGE_HOLD: a wall-clock stamp */, plunge: ["start", "until"] /* jump attacks */ };
 export const PLAYER_NESTED_CLOCKS = { echoCharge: ["until"], echoMist: ["until"] };
 // Timers inside lists of runtime objects on the player: { list: [fields] } (release 737: the haunt curses).
 export const PLAYER_LIST_CLOCKS = { curses: ["until", "at"] };
@@ -3178,6 +3178,14 @@ export function buyFromVendor(save, vendorId, id, quantity = 1) {
   shop.purchased[id] = true;
   return { ok: true, quantity: 1, message: `Purchased ${item.name}.${kept.salvaged ? ` Your pack was full: ${kept.salvaged.name} was salvaged for ${salvagePaidText(save, kept)}.` : ""}` };
 }
+// AIR on the Jump button (Tim, 2026-12-24: no new HUD): { air, airMax, pips } while she has a move that spends it, else {}. `pips` is
+// the button's own small label (main.ts writes it as the Jump button's data-cooldown, in place of the airtime's seconds): a filled
+// dot a move left, a hollow one a move spent. The same in both views and with a controller (the HUD is one DOM over either view).
+let AIR_PIPS = null; // made once, on first use
+export function jumpAir(game) {
+  const max = game?.airMax ? game.airMax() : 0; if (!(max > 0)) return {};
+  const left = Math.min(max, game.airLeft()); return { air: left, airMax: max, pips: (AIR_PIPS ||= Array.from({ length: AIR.max + 1 }, (_, m) => Array.from({ length: m + 1 }, (_, l) => AIR.pip.repeat(l) + AIR.spent.repeat(m - l))))[max][left] };
+}
 export function actionReadiness(game, now = 0) {
   const attack = Math.max(0, (game.player.attackReadyAt || 0) - now),
     jump = Math.max(0, (game.jumpUntil || 0) - now),
@@ -3198,7 +3206,7 @@ export function actionReadiness(game, now = 0) {
       available: game.player.stamina >= dodgeCost(game.save),
       cost: Math.round(dodgeCost(game.save)),
     },
-    jump: { remaining: jump / 1000, duration: 0.52 },
+    jump: { remaining: jump / 1000, duration: 0.52, ...jumpAir(game) }, // AIR: the pips on the Jump button (main.ts)
     spell: staminaReadiness(game, essenceReadiness(game, "a", slotReadiness(game.save, "a", spell))),
     spell2: staminaReadiness(game, essenceReadiness(game, "b", slotReadiness(game.save, "b", spell))),
     spell3: staminaReadiness(game, essenceReadiness(game, "c", slotReadiness(game.save, "c", spell))), // release 874: slot C
@@ -3624,6 +3632,53 @@ export const MOVE_FEEL = Object.freeze({
   roll: Object.freeze({ window: .32, cueAlpha: .6 }),
   presetHold: Object.freeze({ ms: 450, flashMs: 600 }),
 });
+// CHAIN (traversal feel, round 2: chaining; Tim, 2026-12-24: "sling together moves... do cool tricks... traversal is an integral
+// part of the game"). One table says, for each verb started out of another, whether it may follow and what it does to the
+// horizontal speed she carries (`moveCarry`, MOVE_FEEL.carry). No stamina for any of it: tricks spend only their own cooldowns.
+// The verbs: dodge, jump, kick (a wall jump), glide, rift (Rift Step), aerial (an Aerial Step cast), auger (Auger Leap), drone (the
+// drone's catch or lift), boost (the robot's booster), cling (a wall hold), mantle. `fall` is the row for a plain fall (no verb
+// running); `ground` the row for none at all (standing, walking). A verb just ended still counts as the one chained from for its
+// `windowMs` (a dodge: the carry's own chain window; a Rift Step's landing: the jump buffer).
+// Each cell: "keep" (the carried speed is taken whole into the new verb, then eases out over MOVE_FEEL.carry.decayMs, as round 1's
+// dodge-jump did), "decay" (it eases on from where it was), "reset" (dropped: the new verb sets its own speed), "buffer" (Jump in
+// the air: kept for MOVE_FEEL.jump.bufferMs and made on the landing, whatever lands her: the ground, a Rift Step, a mantle), or
+// false (refused: the Jump or the push goes to whatever else answers it, or nothing). A row's `default` covers the verbs it does not
+// name. `pace.kick` "keep": a wall kick steered (after its firm push) keeps its pace while the stick does not pull back against it.
+// Read by Game.chainFrom / chainRule / chainInto; tests/move-chain.test.ts walks every cell.
+export const CHAIN_VERBS = Object.freeze(["dodge", "jump", "kick", "glide", "rift", "aerial", "auger", "drone", "boost", "cling", "mantle"]);
+const chainRow = (o) => Object.freeze(o);
+export const CHAIN = Object.freeze({
+  version: 1,
+  verbs: CHAIN_VERBS,
+  windowMs: Object.freeze({ dodge: MOVE_FEEL.carry.chainMs, rift: MOVE_FEEL.jump.bufferMs }),
+  pace: Object.freeze({ kick: "keep" }),
+  pairs: Object.freeze({
+    ground: chainRow({ default: "decay", kick: false, cling: false, auger: false, mantle: "reset" /* the frame a jump ends on its own level (tryMantle) */ }),
+    fall: chainRow({ default: "decay", jump: "buffer", dodge: "reset", glide: "reset", drone: "reset", rift: "keep", auger: false, kick: false, cling: false, mantle: false }),
+    dodge: chainRow({ default: "keep", dodge: "reset", glide: "reset", drone: "reset", kick: false, cling: false, mantle: false }),
+    jump: chainRow({ default: "decay", jump: "buffer", dodge: "reset", glide: "reset", drone: "reset", rift: "keep", kick: false, cling: "reset", mantle: "reset" }),
+    kick: chainRow({ default: "decay", jump: "buffer", dodge: "reset", glide: "reset", drone: "reset", rift: "keep", kick: false, cling: "reset" }),
+    auger: chainRow({ default: "decay", jump: "buffer", auger: false, dodge: "reset", glide: "reset", drone: "reset", rift: "keep", kick: false, cling: "reset" }),
+    glide: chainRow({ default: false, glide: "keep", rift: "keep", dodge: "reset", aerial: "reset" }),
+    rift: chainRow({ default: "keep", dodge: "reset", glide: "reset", drone: "reset", kick: false, cling: false, mantle: false }),
+    aerial: chainRow({ default: "decay", jump: "decay", dodge: "reset", rift: "keep", glide: false, drone: false, boost: false, auger: false, kick: false, cling: false, mantle: false }),
+    drone: chainRow({ default: false, drone: "keep", dodge: "reset", rift: "keep", aerial: "reset" }),
+    boost: chainRow({ default: false, boost: "keep", dodge: "reset", rift: "keep", aerial: "reset" }),
+    cling: chainRow({ default: false, kick: "reset", dodge: "reset", rift: "reset", aerial: "reset" }),
+    mantle: chainRow({ default: false, dodge: "reset", jump: "buffer", rift: "reset" }),
+  }),
+});
+// The cell for `to` started out of `from` (a verb, "fall", or null for none). Pure.
+export function chainRule(from, to) { const row = CHAIN.pairs[from ?? "ground"] || CHAIN.pairs.ground; return Object.prototype.hasOwnProperty.call(row, to) ? row[to] : row.default; }
+// AIR (round 2): one air budget for the moves made off the ground: a wall hold, an Aerial Step cast and an Auger Leap each spend one;
+// real ground or a roof deck gives it back (held air, a hold, a kick or a glide never do). `max` at most, and never more than the
+// moves she has could spend between them (`airCap`: each move's own ceiling, kept: Tim's two wall holds, Aerial Step's two casts, one
+// Auger Leap a jump), so a Grip alone shows two pips and the Grip with Aerial Step three. The drone's catch, the robot's booster and
+// Rift Step keep their own fuel, charges and cooldowns. Shown as pips on the Jump button (main.ts, `jumpAir`); `noAir` is the one
+// line a refusal says.
+export const AIR = Object.freeze({ max: 3, augerCap: 1, pip: "\u25CF", spent: "\u25CB", noAir: "No air left." });
+// Each move's own ceiling (read when asked: WALL_CLING.maxHolds, APERTURE_SKILLS["aerial-step"].airCasts, AIR.augerCap).
+export const airCap = (move) => move === "cling" ? WALL_CLING.maxHolds : move === "aerial" ? APERTURE_SKILLS["aerial-step"].airCasts : move === "auger" ? AIR.augerCap : 0;
 const MANTLE_PROBE = { isPlayer: true, jumping: false, stepUp: 0 }; // reused (no allocation a frame)
 // Footing on a great tree's branches (Tim, 2026-11-05: "too hard to find your footing on the platforms"). On a canopy platform a
 // dodge goes along one of the four axes (a branch is one tile wide: a diagonal dodge drifted off it), and a sky hop flies
@@ -3842,7 +3897,9 @@ export class Game {
     { const q = s.playerRuntime.crownFoot; this.crownFoot = q && s.area === "overworld" && [q.rx, q.ry].every(Number.isInteger) ? { rx: q.rx, ry: q.ry } : null; } // TREE_GLIDE.home.reached
     this.restoreCrown(s.playerRuntime, now); // GREAT_CROWN: the gate's level and the hold; a save standing on a crown's rim is set on safe crown ground
     this.restoreJumpAir(s.playerRuntime.jumpAir, now); // a jump resumes at the height it left from
-    { const c = s.playerRuntime.moveCarry, n = (v) => Number.isFinite(Number(v)) ? Number(v) : NaN, x = n(c?.x), y = n(c?.y), ago = n(c?.ago); this.moveCarry = c && typeof c === "object" && Math.abs(x) <= 1 && Math.abs(y) <= 1 && ago >= 0 && ago < Math.max(MOVE_FEEL.carry.decayMs, MOVE_FEEL.carry.chainMs) ? { x, y, at: now - ago } : null; this._dodgeLive = now < (this.player.dodgeUntil || 0); } // MOVE_FEEL.carry: exact resume (a dodge under way gives its carry when it ends)
+    { const c = s.playerRuntime.moveCarry, n = (v) => Number.isFinite(Number(v)) ? Number(v) : NaN, x = n(c?.x), y = n(c?.y), ago = n(c?.ago); this.moveCarry = c && typeof c === "object" && Math.abs(x) <= 1 && Math.abs(y) <= 1 && ago >= 0 && ago < Math.max(MOVE_FEEL.carry.decayMs, MOVE_FEEL.carry.chainMs) ? { x, y, at: now - ago, ...(c.ground === true ? { ground: true } : {}) } : null; this._dodgeLive = now < (this.player.dodgeUntil || 0); }
+    { const n = Math.floor(Number(s.playerRuntime.airAuger)); this.airAuger = Number.isFinite(n) && n > 0 ? Math.min(AIR.max, n) : 0; } // AIR
+    { const L = s.playerRuntime.chainLast, ago = Number(L?.ago); this.chainLast = L && typeof L === "object" && CHAIN.windowMs[L.verb] != null && ago >= 0 && ago <= CHAIN.windowMs[L.verb] ? { verb: L.verb, at: now - ago } : null; } // CHAIN // MOVE_FEEL.carry: exact resume (a dodge under way gives its carry when it ends)
     // Stegosaur's Grip: still on the wall, or down on the ground beneath it.
     { const t = Number(s.playerRuntime.rigClimbT); this.rigClimbT = Number.isFinite(t) ? Math.max(0, Math.min(STRIDER_RIG.wallClimb.seconds, t)) : 0; } // the Strider Rig's climb clock
     this.restoreWallCling(s.playerRuntime.wallCling, s.playerRuntime.wallKick, now, s.playerRuntime.wallHolds);
@@ -5198,7 +5255,7 @@ export class Game {
       chopSwings: Math.max(0, Math.min(TRICERATOPS_CHOP.every - 1, Math.floor(Number(p.chopSwings) || 0))), // Triceratops Chop: melee attacks counted toward the next spikes (additive, schema 14)
       // Exact resume of a jump in the air (found with TREE_GLIDE.home.reached): the height it left from and the sky-hop height it
       // holds; before, a jump off a great crown saved mid-air resumed at the ground's height and its fall (or freefall) was lost.
-      ...(this.moveCarry && clock - this.moveCarry.at < Math.max(MOVE_FEEL.carry.decayMs, MOVE_FEEL.carry.chainMs) ? { moveCarry: { x: this.moveCarry.x, y: this.moveCarry.y, ago: Math.max(0, clock - this.moveCarry.at) } } : {}), // MOVE_FEEL.carry: a dodge's eased carry resumes exactly (additive, schema 14)
+      ...(this.moveCarry && clock - this.moveCarry.at < Math.max(MOVE_FEEL.carry.decayMs, MOVE_FEEL.carry.chainMs) ? { moveCarry: { x: this.moveCarry.x, y: this.moveCarry.y, ago: Math.max(0, clock - this.moveCarry.at), ...(this.moveCarry.ground === true ? { ground: true } : {}) } } : {}), /* CHAIN: a Rift Step's kept carry */ // MOVE_FEEL.carry: a dodge's eased carry resumes exactly (additive, schema 14)
       jumpAir: clock < (this.jumpUntil || 0) && !this.droneLift ? { from: Number.isFinite(this.jumpFrom) ? this.jumpFrom : null, skyAir: Number.isFinite(this.skyAir) ? this.skyAir : null, scale: Number(this.skyAirScale) || null, dur: Number(this.jumpDur) || null, liftDrop: this.liftDrop === true, hopGap: this.skyHopGap === true, deckHop: this.deckHop === true, ...(this.keelLine ? { keel: { x: this.keelLine.x, y: this.keelLine.y } } : {}), ...(this.mantle ? { mantle: { x: this.mantle.dx, y: this.mantle.dy } } : {}) } : null,
       // Stegosaur's Grip: the wall held (kept on resume while it is still there: restoreWallCling) and a wall jump's kick in progress.
       wallCling: this.wallCling ? this.savedWallCling() : null,
@@ -5208,6 +5265,8 @@ export class Game {
       ...(this.rigClimbT > 0 ? { rigClimbT: Math.min(STRIDER_RIG.wallClimb.seconds, Number(this.rigClimbT)) } : {}), // the Strider Rig's climb clock (additive, schema 14)
       // AERIAL: Aerial Step's casts in this airtime, and whether the Wayfarer has been off the ground since (additive, schema 14).
       ...(this.aerialCasts > 0 ? { aerialAir: { casts: Math.floor(this.aerialCasts), aloft: this.aerialAloft === true } } : {}),
+      ...(this.airAuger > 0 ? { airAuger: Math.min(AIR.max, Math.floor(this.airAuger)) } : {}), // AIR: the Auger Leaps of this airtime (the holds and casts are above; additive, schema 14)
+      ...(this.chainLast && clock - this.chainLast.at >= 0 && clock - this.chainLast.at <= (CHAIN.windowMs[this.chainLast.verb] ?? 0) ? { chainLast: { verb: this.chainLast.verb, ago: clock - this.chainLast.at } } : {}), // CHAIN: a verb just ended (a dodge, a Rift Step's landing) still chains (additive, schema 14)
       ...(normalizeHitStop(this.hitStop) ? { hitStop: normalizeHitStop(this.hitStop) } : {}), // hitstop-actors.ts: the Wayfarer's stop as ms left (additive, schema 14)
       curses: cursesOut(p.curses, clock), // release 737: the haunt curses, with what each has left (and the health FRAIL holds back)
     };
@@ -5371,7 +5430,7 @@ export class Game {
     this.novaFlame = null; // the Nova Lion's pour (sun-titan-hooks.ts)
     p.sailVx = p.sailVy = 0;
     // Stegosaur's Grip: the wall held, a kick in the air and the holds taken since the feet last touched ground.
-    this.wallCling = null; this.wallKick = null; this.wallHolds = 0; this.rigClimbT = 0;
+    this.wallCling = null; this.wallKick = null; this.wallHolds = 0; this.rigClimbT = 0; this.airAuger = 0; // AIR
     this.aerialCasts = 0; this.aerialAloft = false; { const m = this.save.magicSkills, a = m?.active, b = m?.active2; if (a && a.id === "aerial-step") delete a.hold; if (b && b.id === "aerial-step") delete b.hold; /* either slot (Double Major) */ } // AERIAL: a new airtime; the held height belonged to where it was cast
     this.crownHold = false; p.crownHold = false; p.footLevel = null; // GREAT_CROWN
     this.glide = null; this.glideHome = null; this.crownFoot = null; this.droneLift = null; this.fall = null; this.fallLanded = null; this.swimming = false; this.skyAir = null; this.roofDeck = null; this.deckHop = false; this.riftAim = null; this.riftAimMark = null; this.riftPress = null; this.cloneLook = null; this.clonePress = null; this.jumpHold = false; this.keelLine = null; this.ledgeHint = null; this.poisonSoak = 0;
@@ -5610,7 +5669,45 @@ export class Game {
     return MOVE_FEEL.roll.cueAlpha * Math.max(.35, 1 - left / FALL.roll);
   }
   // MOVE_FEEL's runtime state (never saved but the mantle's way, playerRuntime.jumpAir.mantle): cleared by a death and a new area.
-  clearMoveFeel() { this.coyoteFall = null; this.jumpBufferAt = null; this.jumpRel = null; this.moveCarry = null; this._dodgeLive = false; this._jumpAirWas = false; this.mantle = null; this.lastJumpMantle = false; this.presetHold = null; this.feetDown = false; }
+  clearMoveFeel() { this.coyoteFall = null; this.jumpBufferAt = null; this.jumpRel = null; this.moveCarry = null; this._dodgeLive = false; this._jumpAirWas = false; this.mantle = null; this.lastJumpMantle = false; this.presetHold = null; this.feetDown = false; this.chainLast = null; }
+  // CHAIN: the verb she is in now (or has just ended, within CHAIN.windowMs), "fall" for a plain fall, or null. Read only.
+  chainFrom(now = this.lastUpdateNow || 0) {
+    const p = this.player, air = now < (this.jumpUntil || 0);
+    if (this.wallCling && !this.wallCling.climb) return "cling";
+    if (this.mantle && air) return "mantle";
+    if (now < (p.dodgeUntil || 0)) return "dodge";
+    if (this.glide) return "glide";
+    if (this.droneLift) return "drone";
+    if (this.mechBoosting || this.fall?.boosted === true) return "boost";
+    if (this.wallKick && air) return "kick";
+    if (this.airJump && air) return "auger";
+    if (this.aerialHeld()) return "aerial";
+    if (air) return "jump";
+    if (this.fall && this.fallApplies()) return "fall";
+    const L = this.chainLast; if (L && now - L.at >= 0 && now - L.at <= (CHAIN.windowMs[L.verb] ?? 0)) return L.verb;
+    return null;
+  }
+  chainAllows(to, now = this.lastUpdateNow || 0) { return chainRule(this.chainFrom(now), to) !== false; }
+  // CHAIN: `to` begins now. Applies its cell to the carried speed and returns the cell. "keep" takes the carry whole into the new
+  // verb (its clock starts again; a wall kick under way hands on its pace); "reset" drops it; "decay" and "buffer" leave it easing.
+  chainInto(to, now = this.lastUpdateNow || 0) {
+    const r = chainRule(this.chainFrom(now), to);
+    if (r === "reset") this.moveCarry = null;
+    else if (r === "keep") { const c = this.moveCarry, K = MOVE_FEEL.carry, k = this.wallKick;
+      if (c && now - c.at >= 0 && now - c.at < Math.max(K.decayMs, K.chainMs)) { c.at = now; if (to === "rift") c.ground = true; }
+      else if (k && now < (this.jumpUntil || 0)) { const e = (WALL_CLING.kick.push - 1) / K.extra; this.moveCarry = { x: k.x * e, y: k.y * e, at: now, ...(to === "rift" ? { ground: true } : {}) }; } }
+    if (to === "rift") this.chainLast = { verb: "rift", at: now };
+    return r;
+  }
+  // AIR: the moves she has that spend it, its most, what is spent and what is left (all read only, no allocation).
+  airMoves(move) { const s = this.save;
+    if (move === "cling") return hasEcho(s, "wildStego") && !striderRiding(s);
+    if (move === "aerial") return skillRank(s, "aerial-step") > 0 && !aerialStepBlocked(s);
+    if (move === "auger") return augerOwned(s);
+    return false; }
+  airMax() { let n = 0; if (this.airMoves("cling")) n += airCap("cling"); if (this.airMoves("aerial")) n += airCap("aerial"); if (this.airMoves("auger")) n += airCap("auger"); return Math.min(AIR.max, n); }
+  airSpent() { return Math.max(0, Math.floor(Number(this.wallHolds) || 0)) + Math.max(0, Math.floor(Number(this.aerialCasts) || 0)) + Math.max(0, Math.floor(Number(this.airAuger) || 0)); }
+  airLeft() { return Math.max(0, this.airMax() - this.airSpent()); }
   // The Preset button's swap (release 261/541: build-presets.ts swapPreset), shared by its press and MOVE_FEEL.presetHold.
   switchPreset(now = this.lastUpdateNow || 0) { this.cancelPendingMeleeContact('equipment-switch'); this.cancelConsumeVisual('equipment-switch'); this.message = swapPreset(this.save).message; this.refreshDerivedStats(); this.presetFlashAt = now; } /* release 541: preset armor changes the maxima */
   presetFlashing(now) { return Number.isFinite(this.presetFlashAt) && now >= this.presetFlashAt && now - this.presetFlashAt < MOVE_FEEL.presetHold.flashMs; }
@@ -5884,6 +5981,7 @@ export class Game {
   tryWallCling(x, y, dx, dy, fromX, fromY, now) {
     const C = WALL_CLING, p = this.player, m = Math.hypot(x, y), alongX = Math.abs(x) >= Math.abs(y), main = alongX ? x : y;
     if (m < C.push || Math.abs(main) < C.push || Math.abs(main) < C.aim * m || !((this.wallHolds || 0) < C.maxHolds) || !this.wallClingReady(now)) return false;
+    if (!this.chainAllows("cling", now) || !(this.airLeft() > 0)) return false; // CHAIN (not out of a dodge, a glide, the drone, the booster, a mantle) and AIR: the pips on Jump say none is left, so nothing is said
     const want = alongX ? dx : dy, got = alongX ? p.x - fromX : p.y - fromY;
     if (!(Math.abs(want) > 1e-9) || Math.abs(got) > Math.abs(want) * .3) return false;
     const nx = alongX ? Math.sign(main) : 0, ny = alongX ? 0 : Math.sign(main), w = mapWidth(this.map, this.area);
@@ -5896,7 +5994,7 @@ export class Game {
     // By a Pentagon: never a hold higher than its cap (WALL_CLING.pentagon.below), and none taken from above it.
     const cap = this.clingPentagonCap(); if (air > cap + 1e-6) return false; z = Math.min(z, cap);
     if (lifted && this.area === "dungeon") { const ceiling = this.interiorLiftCeiling(); if (air > ceiling + 1e-6) return false; if (z > ceiling + 1e-6) z = air; }
-    this.wallCling = { z, nx, ny, anchor, base: air, wall, lifted, x: p.x, y: p.y }; this._clingMap = this.map; this.wallKick = null; this.wallHolds = (this.wallHolds || 0) + 1;
+    this.chainInto("cling", now); this.wallCling = { z, nx, ny, anchor, base: air, wall, lifted, x: p.x, y: p.y }; this._clingMap = this.map; this.wallKick = null; this.wallHolds = (this.wallHolds || 0) + 1;
     if (lifted) { this.skyAir = z; this.skyAirScale = tileLiftScale(tileUnder(this.map, w, p.x, p.y)) || 1; }
     this.deckHop = false; this.skyHopGap = false; this.keelLine = null;
     this.jumpUntil = Math.max(this.jumpUntil || 0, now + C.hold);
@@ -5923,6 +6021,7 @@ export class Game {
       if (now < (p.dodgeUntil || 0)) return out;
       k.firm -= dt * 1000;
       if (k.firm > 0 || Math.hypot(x, y) <= C.dead) { out.x = k.x * C.kick.push; out.y = k.y * C.kick.push; }
+      else if (CHAIN.pace.kick === "keep" && x * k.x + y * k.y >= 0) { out.x = x + k.x * (C.kick.push - 1); out.y = y + k.y * (C.kick.push - 1); } // CHAIN.pace.kick: steered, the kick keeps its pace (the stick's way added to it); pulled back toward the wall, the stick alone (back to the wall for the next hold)
     }
     return out;
   }
@@ -14687,6 +14786,7 @@ export class Game {
         const ax = Math.abs(p.dodgeX) >= Math.abs(p.dodgeY); p.dodgeX = ax ? Math.sign(p.dodgeX) || 1 : 0; p.dodgeY = ax ? 0 : Math.sign(p.dodgeY) || 1; p.lastMoveVector = { x: p.dodgeX, y: p.dodgeY };
       }
       if (r.ok) { const f = this.fall && this.fallApplies() && !this.aerialHeld() ? this.fall : null; if (f && f.rollT == null) f.rollT = Number(f.t) || 0; }
+      if (r.ok) this.chainInto("dodge", now); // CHAIN: always allowed (no cooldown, no gap); the dodge sets its own speed
       if (r.ok) (this.dodgeShoved ||= []).length = 0; // DODGE_SHOVE: a new dodge may shove minor foes afresh (runtime only) // FALL.roll: the fall's first dodge is its landing-roll try, timed on the fall's own clock (saved with it)
       if (r.ok) { const logicalNow=now-(this.presentationPausedMs||0),prior=recentHeroPresentation(p,logicalNow,p.x,p.y),canonicalYaw=(yaw)=>Math.atan2(Math.sin(yaw),Math.cos(yaw));p.dodgeVisual = prior ? { facingYaw: canonicalYaw(prior.yaw), gaitPhase: prior.gaitPhase, moving: prior.speed > .01, speed: prior.speed, poseMs: prior.now } : { facingYaw: canonicalYaw(facingYaw), gaitPhase: (Number(p.walkPhase) || 0) * Math.PI, moving: Math.hypot(Number(x) || 0, Number(y) || 0) > .15, speed: Math.hypot(Number(x) || 0, Number(y) || 0) > .15 ? 2.4 : 0, poseMs: Math.max(0,logicalNow) }; }
       if (!r.ok && mired) { if (now >= (p.invulnerableUntil || 0)) { p.hp = Math.max(0, p.hp - Math.max(1, Math.ceil((this.save.maxHp || p.maxHp || 100) * STAG.mire.exhaustedShare))); p.invulnerableUntil = now + 200; } this.message = "The mire drags at you, and you have nothing left to pull free with."; } // release 708 (Tim: "if you dodge while you have zero stamina in the mire, then you take damage")
@@ -14714,13 +14814,12 @@ export class Game {
       else if (fall && !coyote && !(now < this.jumpUntil) && !this.aerialHeld()) { // AERIAL: on held air Jump is a jump (below)
         const called = !this.droneUp() && !this.droneLift && this.droneCallable() && this.save.mech.fuel > 0 && this.droneRoofCap(fall.z) == null; if (called) { this.save.mech.active = true; this.droneAt = null; } // FALL_RESCUE.callDrone: Jump calls a docked drone up to catch
         if (this.droneLiftAllowed() && this.droneUp() && !this.droneLift) { const m = this.save.mech; if (!(m.fuel > 0)) this.message = DRONE_LIFT.none; else if (this.droneRoofCap(fall.z) != null) this.message = DRONE_LIFT.roofed; else { this.droneCatchFall(fall, below, now); this.message = called ? FALL_RESCUE.callDrone : FALL.catchDrone; if (called) this.sync(); } }
-        else if (this.jumpBufferable() && !this.fallDoomed() && fallAirtime(fall.z - below, fall.vz) * 1000 <= MOVE_FEEL.jump.bufferMs) this.jumpBufferAt = now; // MOVE_FEEL.jump.bufferMs: just before a landing, kept for it
-        else this.message = FALL.nothing;
+        else { if (this.jumpBufferable() && chainRule("fall", "jump") === "buffer") this.jumpBufferAt = now; /* CHAIN fall -> jump "buffer": kept for the landing, or for a Rift Step out of the fall */ if (this.fallDoomed() || fallAirtime(fall.z - below, fall.vz) * 1000 > MOVE_FEEL.jump.bufferMs) this.message = FALL.nothing; } // just before a landing nothing needs saying
       }
       else if (now < this.jumpUntil && this.save.glider && this.area === "overworld" && !this.mechUp() && !this.droneUp() && high - below >= GLIDE.minDrop && this.treeLaunch(now)) { this.glide = { z: high, vx: 0, vy: 0, open: true, told: false, tree: true }; this.glideHome = this.treeGlideHome(high); this.skyAir = null; this.fall = null; this.message = GLIDE.open; }
       else if (now < this.jumpUntil && this.droneLiftAllowed() && this.droneUp() && !this.droneLift) this.droneJumpLift(now, false); // release 647: the drone's booster
       else if (now < this.jumpUntil && augerLeap(this, now)) { /* Auger Leap (beast-passive-run.ts): a second jump for an Aerial Step charge */ }
-      else if (now < this.jumpUntil) { if (this.jumpBufferable() && this.jumpUntil - now <= MOVE_FEEL.jump.bufferMs) this.jumpBufferAt = now; /* MOVE_FEEL.jump.bufferMs: made on the landing */ else if (!this.droneLift && this.message !== "Auger Leap: no Aerial Step charge left.") this.message = "Already airborne."; }
+      else if (now < this.jumpUntil) { if (this.jumpBufferable() && chainRule(this.chainFrom(now), "jump") !== false) this.jumpBufferAt = now; } /* CHAIN "buffer": a Jump in the air that nothing else answers is kept for MOVE_FEEL.jump.bufferMs and made on the landing, whatever lands her (the ground, a Rift Step, a mantle); kept too long it is dropped, and nothing is said (she is plainly in the air) */
       else if (this.cursed("jump", now)) { /* release 737: NO JUMP (the glider and the booster still answer in the air) */ }
       else {
         const deckFrom = this.decksApply() ? this.standingDeck()?.level ?? null : null; // roof decks: a jump from a roof starts at its height
@@ -14734,7 +14833,7 @@ export class Game {
         this.jumpUntil = now + this.jumpDur;
         this.jumpBufferAt = null; this.mantle = null; this.lastJumpMantle = false; // MOVE_FEEL
         this.jumpRel = !highPlatform && !mount && deckFrom == null && !this.mechUp() && !this.map?.canopy && !(this.skyLevel > 0) ? { start: now, seen: input.held?.("jump") === true } : null; // MOVE_FEEL.height: an ordinary jump from the ground, cut short when Jump is let go
-        { const c = this.moveCarry; if (c && now - c.at <= MOVE_FEEL.carry.chainMs) c.at = now; } // MOVE_FEEL.carry: a jump straight out of a dodge keeps its carry
+        this.chainInto("jump", now); // CHAIN dodge -> jump "keep" (MOVE_FEEL.carry.chainMs after it: CHAIN.windowMs.dodge): a jump straight out of a dodge keeps its carry; out of a Rift Step's landing too
         groundJump(this); // Auger Leap: a new airtime, its second jump open again
         this.beginTriceratopsJump(now);
         this.resolveToolSwing(now); // great-sweep.ts: a jump cancels the swing; the rest of its blow lands at once
@@ -14797,12 +14896,12 @@ export class Game {
     if (TREE_KEEL.on && this.area === "overworld" && this.map?.canopy && !this.droneLift && !this.glide && (Math.abs(x) > .15 || Math.abs(y) > .15)) { const k = this.treeKeel(x, y, dodging, dt, now); if (k !== null) { if (Math.abs(x) >= Math.abs(y)) y = k; else x = k; } }
     // MOVE_FEEL.mantle: the pull-up is steered straight at the face; a jump that has just ended may begin one (tryMantle).
     if (this.mantle) { if (!(now < (this.jumpUntil || 0))) this.mantle = null; else if (!dodging) { x = this.mantle.dx * MOVE_FEEL.mantle.pull; y = this.mantle.dy * MOVE_FEEL.mantle.pull; } }
-    else if (this._jumpAirWas && !(now < (this.jumpUntil || 0)) && !dodging) this.tryMantle(x, y, now);
+    else if (this._jumpAirWas && !(now < (this.jumpUntil || 0)) && !dodging && this.chainAllows("mantle", now)) this.tryMantle(x, y, now); // CHAIN dodge -> mantle: refused
     this._jumpAirWas = now < (this.jumpUntil || 0);
     // MOVE_FEEL.carry: a dodge that ends in the air eases back to the walk; a jump out of a dodge keeps it (ground jump, above).
-    { const K = MOVE_FEEL.carry; if (dodging) this._dodgeLive = true; else if (this._dodgeLive) { this._dodgeLive = false; this.moveCarry = { x: Number(p.dodgeX) || 0, y: Number(p.dodgeY) || 0, at: Math.min(now, Number(p.dodgeUntil) || now) }; }
+    { const K = MOVE_FEEL.carry; if (dodging) this._dodgeLive = true; else if (this._dodgeLive) { this._dodgeLive = false; const at = Math.min(now, Number(p.dodgeUntil) || now); this.moveCarry = { x: Number(p.dodgeX) || 0, y: Number(p.dodgeY) || 0, at }; this.chainLast = { verb: "dodge", at }; }
       const c = this.moveCarry; if (c) { const t = now - c.at; if (!(t < Math.max(K.decayMs, K.chainMs)) || t < -1000) this.moveCarry = null;
-        else if (!dodging && t >= 0 && t < K.decayMs && (now < (this.jumpUntil || 0) || (this.fall && this.fallApplies())) && !this.glide && !this.droneLift && !this.wallCling && !this.plunge && !this.mantle && !this.mountRide() && !aboard(this.save)) { const k = (1 - t / K.decayMs) * K.extra; x += c.x * k; y += c.y * k; } } }
+        else if (!dodging && t >= 0 && t < K.decayMs && (now < (this.jumpUntil || 0) || (this.fall && this.fallApplies()) || c.ground === true /* CHAIN: a Rift Step's kept carry eases out on the ground it lands on */) && !this.glide && !this.droneLift && !this.wallCling && !this.plunge && !this.mantle && !this.mountRide() && !aboard(this.save)) { const k = (1 - t / K.decayMs) * K.extra; x += c.x * k; y += c.y * k; } } }
     const swimming = this.swimsHere(footprintHazard(this.map, mapWidth(this.map, this.area), p.x, p.y)), underfoot = this.map.landscape ? tileUnder(this.map, mapWidth(this.map, this.area), p.x, p.y)?.kind : null;
     const sailing = this.area === "overworld" && aboard(this.save);
     let speed = (this.moonbeamBodyLocked() ? 0 : 1) * greatbowMoveScale(this) /* the Greatbow drawn: a slowed aim walk */ * (dodging ? 4.8 * striderDodgeScale(p) /* the Strider Rig's burst dodge */ * nimbusDodgeScale(p, now) /* the Nimbus's quicker dodge (nimbus.ts) */ : 2.4 * (striderRiding(this.save) && !aboard(this.save) ? STRIDER_RIG.speed : 1)) * (1 + slipMove(nimbusSpeed(this, characterStats(this.save).moveSpeed) /* the Nimbus: only while she rides the cloud (never mounted) */, gourdSlipSpeed(this, now))) /* the Bender's Gourd's Slipstream: added, never multiplied, under its ceiling */ * (!dodging && now < (p.slowUntil || 0) ? (p.slowFactor || .5) : 1) * (this.map.underwater ? DIVE.speed : 1) * (sailing ? BOAT.speed : swimming ? (this.mechUp() ? MECH_WATER.speed : TIDEMANTLE.speed) : dodging ? (p.dodgeMired ? STAG.mire.dodgeSpeed : 1) : mireSpeed(underfoot)) * (!dodging && !sailing && !swimming && this.mountRide() ? MOUNT_BEASTS[this.mountRide().beast].speed : 1), // release 748: riding (dodges unchanged)
@@ -14988,7 +15087,7 @@ export class Game {
       if (!p.jumping) { this.skyAir = null; this.liftDrop = false; this.deckHop = false; } p.airElev = undefined;
       this.feetDown = !p.jumping && !this.fall && !this.glide && !this.droneLift && !this.wallCling; // MOVE_FEEL.jump.bufferMs: a kept Jump is made once the feet are down
       // Stegosaur's Grip: the feet on ground give the holds back (WALL_CLING.maxHolds).
-      if (!p.jumping && !this.fall && !this.glide && !this.droneLift && !this.wallCling) { this.wallHolds = 0; this.rigClimbT = 0; } // and the rig's climb clock (STRIDER_RIG.wallClimb.seconds)
+      if (!p.jumping && !this.fall && !this.glide && !this.droneLift && !this.wallCling) { this.wallHolds = 0; this.rigClimbT = 0; this.airAuger = 0; } // and the rig's climb clock (STRIDER_RIG.wallClimb.seconds); AIR: real ground or a deck gives the Auger Leap's share back with the holds
       // AERIAL: the casts of one airtime come back when the feet touch ground (held air is not ground): on landing, or once it has ended.
       if (p.jumping || this.fall || this.glide || this.droneLift || this.wallCling) { if (this.aerialCasts) this.aerialAloft = true; }
       else if (this.aerialAloft || !this.aerialActive()) { this.aerialCasts = 0; this.aerialAloft = false; }

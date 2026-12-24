@@ -51,9 +51,9 @@ function bufferRun(early: number, feel?: (g: any, st: any, t: number) => void) {
   for (let i = 0; i < 40 && !Number.isFinite(second); i++) { d.step(); if (g.jumpStart !== first && d.t - g.jumpStart < DT + 1) second = g.jumpStart; }
   return { second, until, msg, g };
 }
-test('jump buffer (both views): Jump pressed within bufferMs before landing jumps on the landing; earlier still says "Already airborne."', () => {
+test('jump buffer (both views): Jump pressed within bufferMs before landing jumps on the landing; earlier is dropped quietly', () => {
   for (const early of [16, 60, 110]) { const r = bufferRun(early); assert.ok(Number.isFinite(r.second), `${early} ms early: a second jump`); assert.ok(r.second >= r.until && r.second - r.until <= 2 * DT + 1, `on the landing (${(r.second - r.until).toFixed(0)} ms after)`); assert.doesNotMatch(String(r.msg), /Already airborne/); }
-  const late = bufferRun(MOVE_FEEL.jump.bufferMs + 40); assert.ok(!Number.isFinite(late.second), 'too early: dropped'); assert.match(String(late.msg), /Already airborne/);
+  const late = bufferRun(MOVE_FEEL.jump.bufferMs + 40); assert.ok(!Number.isFinite(late.second), 'too early: dropped'); assert.doesNotMatch(String(late.msg), /Already airborne/, 'round 2 (CHAIN "buffer"): kept quietly, then dropped; nothing said');
 });
 
 function coyoteRun(lateMs: number) {
