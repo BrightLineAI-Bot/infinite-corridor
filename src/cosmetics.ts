@@ -19,6 +19,7 @@
 import { hashSeed } from './random.ts';
 import { weaponKey, toolKey, primaryCarryKind } from './items.ts';
 import { asceticWorn, ASCETIC_BODY } from './ascetic-headdress.ts'; // the Ascetic's Headdress: the body it makes while worn (2026-11-30)
+import { relicBodyLook } from './relic-armor-looks.ts'; // the relic armour's looks (2026-12-24)
 
 // The fifteen weapon and tool types (items.ts weaponKey / toolKey), in the Wardrobe's order. `item`: a stand-in the game's own
 // lookups recognise (the Wardrobe's try-on uses it to show a skin on a type that is not equipped).
@@ -223,6 +224,10 @@ const ASCETIC_LOOKS = Object.freeze({ male: Object.freeze({ skin: ASCETIC_BODY.s
 export function bodyLook(save) {
   if (Number(save?.watcher?.mantle?.left) > 0 && save.watcher.mantle.ready === true) return MANTLE_LOOK(); // the Watcher's Mantle taken up (watcher-mantle.ts): its body, whatever else is worn
   if (asceticWorn(save)) return save?.wayfarer?.body === 'female' ? ASCETIC_LOOKS.female : ASCETIC_LOOKS.male;
+  // The relic armour worn (relic-armor-looks.ts; save.equipment.armor.relicArmor): after the two bodies above (Tim 2026-12-24: the
+  // Ascetic's Headdress always takes precedence; the armour's stats still apply), before any Wardrobe armour skin (it is equipment,
+  // as the Headdress is, so it shows what is worn; the Wardrobe skin comes back when it is taken off). One frozen look per id and body.
+  const relic = relicBodyLook(save); if (relic) return relic;
   const skin = wornSkin(save, 'armour'); if (!skin) return BODY_PLAIN;
   let look = BODY_LOOKS.get(skin);
   if (!look) { const c = cosmetic(skin); look = Object.freeze({ skin, kit: typeof c.close?.kit === 'string' ? c.close.kit : '', shade: Number(c.close?.shade) || 0, std: c.std?.armour || null }); BODY_LOOKS.set(skin, look); }
