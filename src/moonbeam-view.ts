@@ -390,6 +390,7 @@ const ease=x=>1-(1-clamp(x))*(1-clamp(x));
 // for the blade trail (writeMoonbeamTrail) inside the same tier budget.
 const PLAN={n:0,tri:0,max:32,budget:0};
 function put(kind,x,y,z){const P=PLAN;if(P.n>=P.max||!Number.isFinite(x+y+z))return null;const t=moonbeamEffectTriangles(kind);if(!t||P.tri+t>P.budget)return null;P.tri+=t;const S=MOONBEAM_EFFECT_SLOTS[P.n++];S.kind=kind;S.x=x;S.y=y;S.z=z;S.flat=0;S.yaw=0;S.roll=0;S.scale=1;S.sx=1;S.alpha=1;S.t=0;S.age=1;return S;}
+export const moonbeamDaggersShown=game=>typeof game?.moonbeamRephraseOn==='function'?!!game.moonbeamRephraseOn():true; // the real Game always answers; a bare stub keeps the old drawing
 export function moonbeamEffectPlan(game,reduce=false,tier='balanced',reserve=0){const K=game?.moonbeam;if(!K)return 0;PLAN.n=0;PLAN.tri=0;PLAN.max=reduce?12:32;PLAN.budget=moonbeamEffectBudget(tier)-Math.max(0,Number(reserve)||0);const pl=game.player,px=Number(pl?.x)+.5,py=Number(pl?.y)+.45,live=Number.isFinite(px+py),now=Number(game.lastUpdateNow)||0;
  // The dash and the light step: a tapering wake from where it began to where he is, and (Moonbeam's dash) the wave that follows close behind him.
  const a=K.action;if((a?.mode==='dash'||a?.mode==='step')&&live&&Number.isFinite(a.startX+a.startY)){const great=a.form==='great',W=FX.wake,len=Math.hypot(px-a.startX,py-a.startY),yaw=Math.atan2(py-a.startY,px-a.startX),S=len>.05?put('wake',(px+a.startX)/2,(py+a.startY)/2,.04):null;
@@ -413,8 +414,9 @@ export function moonbeamEffectPlan(game,reduce=false,tier='balanced',reserve=0){
   else if(q.kind==='auger'){const S=put('auger',q.x,q.y,.75);if(!S)continue;S.yaw=yaw;S.scale=FX.auger.scale;S.roll=reduce?0:age*FX.auger.spin;S.age=age;S.alpha=ret?.5:.85;}
   else if(q.kind==='dagger'){const S=put('dagger',q.x,q.y,.9);if(!S)continue;S.yaw=yaw;S.alpha=ret?.5:.9;S.age=age;}
   else if(q.kind==='sword'){const w=Math.max(0,Number(q.wait)||0),S=put('sword',q.x,q.y,Math.min(FX.sword.top,.05+FX.sword.drop*w*w));if(!S)continue;S.yaw=yaw;S.alpha=.9;S.t=0;}}
- // Banked daggers circle overhead (still in reduced motion).
- const bank=Math.max(0,Math.min(3,Number(game.save?.moonbeam?.daggers)||0));if(live)for(let i=0;i<bank;i++){const D=FX.dagger,ang=i*Math.PI*2/3+(reduce?0:now/1000*D.turn),S=put('dagger',px+Math.cos(ang)*D.orbit,py+Math.sin(ang)*D.orbit,D.z);if(!S)break;S.yaw=ang;S.scale=.8;S.sx=.8;S.alpha=.7;}
+ // Banked daggers circle overhead (still in reduced motion), only while Guiding Moonlight is on: the Moon Phase equipped and
+ // the passive set. The count is kept in the save (a resource, as the gauge is) but nothing is drawn once either comes off.
+ const bank=moonbeamDaggersShown(game)?Math.max(0,Math.min(3,Number(game.save?.moonbeam?.daggers)||0)):0;if(live)for(let i=0;i<bank;i++){const D=FX.dagger,ang=i*Math.PI*2/3+(reduce?0:now/1000*D.turn),S=put('dagger',px+Math.cos(ang)*D.orbit,py+Math.sin(ang)*D.orbit,D.z);if(!S)break;S.yaw=ang;S.scale=.8;S.sx=.8;S.alpha=.7;}
  // The transformation: a ring spreading over the ground and a crescent moon rising overhead (a flat halo, so it reads from
  // every camera; a dome here hid the Wayfarer).
  const v=pl?.attackVisual;if(live&&v?.weaponKind==='moonbeam'&&v.moonbeamMove==='transform'&&now<(Number(pl.attackUntil)||0)){const p=clamp(1-((Number(pl.attackUntil)||0)-now)/(Number(v.durationMs)||700)),B=put('ring',px,py,.05);if(B){B.scale=.3+FX.transform.ring*ease(p);B.yaw=p*2;B.alpha=.9*(1-p);}const S=put('crescent',px,py,1.1+FX.transform.rise*ease(p));if(S){S.yaw=Math.atan2(v.aim?.y||0,v.aim?.x||1);S.age=p*.7;S.scale=.7;S.sx=.7;S.alpha=.9*(1-p*p);}}
