@@ -52,7 +52,8 @@ import { pressOculusButton, tickOculus } from "./oculus.ts"; // release 874: the
 import { generateGrotto, DIVE_GENERATOR, GROTTO } from "./grottoes.ts";
 import { beastCatchUp, DAMAGE_REDUCTION, reductionGuard, THREAT_SIGIL, threatStep, threatMax, ensureThreatSigil, BEAST_THREAT, beastTorment, beastHealthTier, beastThreatReference, statPointTotal } from "./stages.ts";
 export { DAMAGE_REDUCTION, reductionGuard, THREAT_SIGIL, threatStep, threatMax, ensureThreatSigil } from "./stages.ts"; // defence pack: the curve lives beside the beast references (stages.ts)
-import { POTIONS, potionToDrink, potionHeal, potionsReady, craftPotion, notePotion, SUPPLY_RECIPES, supplyCraftable, suppliesReady, craftSupply } from "./potions.ts";
+import { POTIONS, potionToDrink, potionHeal, potionsReady, craftPotion, notePotion, SUPPLY_RECIPES, supplyCraftable, suppliesReady, craftSupply, ELIXIR_DROPS, rollElixirKill, grantElixir } from "./potions.ts";
+import { relicDropClass } from "./relic-drops.ts"; // the Elixir as loot (potions.ts ELIXIR_DROPS) grades a kill as the relic drops do
 import { CACHE_PICKUP_VISUAL_MS, CHEST_OPEN_VISUAL_MS, SHOVEL_DIG_VISUAL_MS, STONE_PLACE_VISUAL_MS, CONSUME_VISUAL_MS, cancelCachePickupVisual, cancelConsumeVisual, normalizePersistentCachePickupVisual, normalizeConsumeVisual, normalizeHurtVisual, sampleCachePickupVisual, sampleConsumeVisual, sampleHurtVisual } from "./consume-visual.ts";
 import { DUNGEON_LADDER, ladderTier, ladderRoll, crossingLadder, ladderGuardian, entranceKind } from "./dungeon-ladder.ts";
 import { diveGate, subGate, underwaterGate, mechGate, droneGate, MECH, MECH_POWER, MECH_LAVA, MECH_WATER, MECH_VOID, DRONE, DRONE_LIFT, DRONE_FIZZLE, INTERIOR_TRAVERSAL, interiorCeilingHeight, interiorArchAt, droneForbiddenAt, droneZoneOf, GLIDER_FORBIDDEN, gliderForbiddenAt, TREE_GLIDE, treeGlideWindowAt, ensureMech, mechAbsorb, voidTick, tickMech, setEmpowered, mechEmpowered, setMechMode, mechPlateMax, frameState, frameCycleAfter, MECH_NOTES, mechCode, mechChangeNote, MECH_NOTE_WORDS } from "./vehicle-gates.ts";
@@ -564,6 +565,8 @@ export function pinDungeonLayout(save, id) {
   if (history.watcherVersion === undefined) history.watcherVersion = visited() ? 0 : WATCHER.version;
   // World caches (world.ts WORLD_CACHES): a corpse, a throne or a barred alcove only in crossings first entered from now on.
   if (history.cacheVersion === undefined) history.cacheVersion = visited() ? 0 : WORLD_CACHES.version;
+  // The Elixir in a barred alcove (potions.ts ELIXIR_DROPS): only crossings never entered before; others are left unwritten.
+  if (history.elixirCacheVersion === undefined && !visited()) history.elixirCacheVersion = ELIXIR_DROPS.version;
   // The Gaunt (duelists.ts): their bands are laid only on floors of dungeons first entered from DUELISTS.version.
   if (history.duelistVersion === undefined) history.duelistVersion = visited() ? 0 : DUELISTS.version;
   // Relay Network: decided once, before the first visit; crossings entered before this release never gain a relay.
@@ -4739,6 +4742,7 @@ export class Game {
         ...(prior ? (prior.bizarroVersion ? { bizarroVersion: prior.bizarroVersion } : {}) : { bizarroVersion: BIZARRO.version }), // the bizarro pockets and the Abyssal Seeds lying in the open: new ground only
         ...(prior ? {} : { quietBossVersion: DORMANT_BOSS.version }), // 2026-11-19: no red mark toward the sleeping world boss (world.ts DORMANT_BOSS): new ground only
         ...(prior ? {} : { cacheVersion: WORLD_CACHES.version }), // world caches (world.ts WORLD_CACHES): new ground only
+        ...(prior ? {} : { elixirCacheVersion: ELIXIR_DROPS.version }), // the Elixir in a barred alcove (potions.ts ELIXIR_DROPS): new ground only
         ...(prior ? (prior.deepVersion ? { deepVersion: prior.deepVersion } : {}) : { deepVersion: THE_DEEP.version }),
         ...(prior ? (prior.keepVersion ? { keepVersion: prior.keepVersion } : {}) : {}), // great keeps: sections first seen from 683 until the great buildings
         ...(prior ? (prior.arcVersion ? { arcVersion: prior.arcVersion } : {}) : {}), // and the ruined arcologies (685)
@@ -8612,13 +8616,15 @@ export class Game {
     const M = this.map; if (!M?.tiles?.length || M.objects.some((o) => o.kind === "worldCache")) return [];
     if (this.area === "overworld") {
       const key = `${this.rx},${this.ry}`; if (this.save.atlas?.[key]?.cacheVersion !== WORLD_CACHES.version || M.settlement || M.hamlet || M.farDomain || M.huntersRaft) return [];
-      const seen = this.save.atlas[key], made = placeWorldCaches(M, this.save, "overworld", key, seen.caches);
+      const seen = this.save.atlas[key], made = placeWorldCaches(M, this.save, "overworld", key, seen.caches, seen.elixirCacheVersion === ELIXIR_DROPS.version ? { ring: Math.floor(Math.hypot(this.rx, this.ry)) } : null);
       if (made.pins?.length && JSON.stringify(made.pins) !== JSON.stringify(seen.caches)) seen.caches = made.pins; // where they lie, kept: they never move
       return made;
     }
     if (this.area !== "dungeon") return [];
     const id = this.areaId(), h = this.save.consequences?.dungeons?.[id]; if (h?.cacheVersion !== WORLD_CACHES.version || !cacheDungeonAllowed(id, M)) return [];
-    const at = this.areaStateId(), kept = h.caches && typeof h.caches === "object" && !Array.isArray(h.caches) ? h.caches : null, made = placeWorldCaches(M, this.save, "dungeon", at, kept?.[at]);
+    if (h.elixirCacheVersion === ELIXIR_DROPS.version && !Number.isFinite(h.elixirRing)) h.elixirRing = Math.floor(Math.hypot(this.rx, this.ry)); // the ring its Elixir chance is read at, kept with the crossing
+    const elixir = h.elixirCacheVersion === ELIXIR_DROPS.version ? { ring: h.elixirRing } : null; // potions.ts ELIXIR_DROPS: crossings first entered from now on
+    const at = this.areaStateId(), kept = h.caches && typeof h.caches === "object" && !Array.isArray(h.caches) ? h.caches : null, made = placeWorldCaches(M, this.save, "dungeon", at, kept?.[at], elixir);
     if (made.pins?.length && JSON.stringify(made.pins) !== JSON.stringify(kept?.[at])) (h.caches = kept || {})[at] = made.pins;
     return made;
   }
@@ -11583,6 +11589,8 @@ export class Game {
     { const step = threatStep(this.save); if (step && !e.summonedBy && !e.noRewards && hashSeed(`${this.save.seed}:${THREAT_SIGIL.stream}:${this.areaId()}:${e.id}:${this.save.dropCounter}`) % 1000 < THREAT_SIGIL.loot * step * 1000) this.obtainDrop(e.kind, ordinaryMonsterGearDrop(e), ranks); } // the Threat Sigil: +10% gear drops a step, on its own seeded roll
     { const luck = boardStat(this.save, "loot"); if (luck > 0 && !e.summonedBy && !e.noRewards && hashSeed(`${this.save.seed}:aperture-board:loot:v1:${this.areaId()}:${e.id}:${this.save.dropCounter}`) % 1000 < luck * 1000) this.obtainDrop(e.kind, ordinaryMonsterGearDrop(e), ranks); } // aperture-board.ts Lucky Find: its own seeded roll (none rolled without a rank)
     relicDropOnKill(this, e, (item) => storeInventoryItem(this.save, item, false)); // relic drops (relic-drops.ts RELIC_DROPS): its own seeded stream; the drop counter and every older roll unchanged
+    { const cls = relicDropClass(e), ring = Number.isFinite(Number(e.threatRing)) ? Number(e.threatRing) : Math.floor(Math.hypot(Number(this.rx) || 0, Number(this.ry) || 0));
+      if (cls && rollElixirKill(this.save.seed, `${this.areaId()}:${e.id}:${this.save.dropCounter}`, cls, ring)) { grantElixir(this.save); (this.questNotices ||= []).push({ title: ELIXIR_DROPS.banner, detail: `An Elixir falls from ${e.packName || e.name || "the fallen"}: it heals you fully. It is in your Pack.`, kind: "discovery" }); } } // the Elixir as rare loot (potions.ts ELIXIR_DROPS): its own seeded roll; the drop counter and every older roll unchanged
     if (!e.summonedBy && !e.noRewards) { const g = glyphDrop(this.save, `${this.areaId()}:${e.id}`, this.save.dropCounter, e.boss || isCrossingGuardian(e)); if (g) this.glyphNotice = `${GLYPHS[g].name} glyph recovered.`; }
     echoEvent(this, "kill", this.lastUpdateNow || 0, { enemy: e });
     onConstellationKill(this);

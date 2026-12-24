@@ -14,12 +14,12 @@ const at = (s: any, ring: number) => { s.explored = { '0,0': true, [`${ring},0`]
 const fresh = (ring = 0) => at(freshSave() as any, ring);
 const game = (s: any) => { const g: any = new Game(s, 0); g.rx = 2; g.ry = 2; g.loadArea('overworld'); g.enemies = []; return g; };
 
-test('the ladder: Potion 30 and High Potion 120 flat, Max Potion half (never under the High Potion), Elixir full', () => {
+test('the ladder: Potion 30 and High Potion 120 flat, Max Potion a pure half, Elixir full', () => {
   assert.deepEqual(POTION_IDS, ['restorativeDraught', 'highPotion', 'maxPotion', 'elixir']);
   assert.equal(potionHeal('restorativeDraught', 2000), 30);
   assert.equal(potionHeal('highPotion', 2000), 120);
   assert.equal(potionHeal('maxPotion', 2000), 1000);
-  assert.equal(potionHeal('maxPotion', 160), 120, 'small health: at least the High Potion');
+  assert.equal(potionHeal('maxPotion', 160), 80, 'a pure half (Tim, 2026-12-24): under 240 health it heals less than a High Potion, on purpose');
   assert.equal(potionHeal('elixir', 2000), 2000);
   assert.equal(potionHeal('elixir', 60), 60);
   for (const id of POTION_IDS) for (const hp of [0, 60, 914, 2000, 1e6]) assert.ok(Number.isFinite(potionHeal(id, hp)));
