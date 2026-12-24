@@ -31,7 +31,7 @@ let found = null;
 const sections = () => found ||= (() => { const out = []; for (const seed of [SEED, 'AUDIT-A']) for (let x = 40; x < 400 && out.length < (seed === SEED ? 18 : 32); x += 3) for (let y = 40; y < 400 && out.length < (seed === SEED ? 18 : 32); y += 5) { const r = sectionRegion(seed, x, y, 37); if (r.type !== 'strata' || r.hold < .5) continue; const m = make(x, y, 37, {}, seed); if (m.paintedHills) out.push({ seed, x, y, m }); } return out; })();
 
 test('version 37 turns some far pillar lands, deserts, bare plains and savanna into painted hills, about 1-3% of far sections, gathered into badlands; every other region, the heartland and the near world keep their version 36 type', () => {
-  assert.equal(LANDSCAPE_VERSION, 45); assert.equal(STRATA.version, 37); assert.equal(REGIONS_V37.to, 'strata'); assert.equal(REGIONS_V37.minRing, 40);
+  assert.equal(LANDSCAPE_VERSION, 46); assert.equal(STRATA.version, 37); assert.equal(REGIONS_V37.to, 'strata'); assert.equal(REGIONS_V37.minRing, 40);
   assert.deepEqual(Object.keys(REGIONS_V37.chance), ['pillars', 'desert', 'emberlands', 'glasslands', 'ashfields', 'savanna']); assert.ok(REGIONS_V37.minRing > REGIONS.heartland + REGIONS.fadeIn);
   for (const seed of [SEED, 'LUNA25', 'AUDIT-A']) {
     const seen = new Set(); let far = 0, hills = 0, from = 0, turned = 0;
@@ -169,7 +169,7 @@ test('deterministic: two fresh generations and two fresh game loads match; a ham
   for (const { seed, x, y, m } of sections().slice(0, 8)) assert.equal(fp(make(x, y, 37, {}, seed)), fp(m), `${x},${y}`);
   const { x, y } = sections()[1], load = () => { const s = freshSave(); s.seed = SEED; const g = new Game(s, 0); g.rx = x; g.ry = y; g.loadArea('overworld'); return { g, s }; };
   const one = load(), two = load(); assert.equal(JSON.stringify(one.g.map.tiles), JSON.stringify(two.g.map.tiles)); assert.deepEqual(one.g.map.objects.map((o) => o.id), two.g.map.objects.map((o) => o.id));
-  assert.equal(one.s.atlas[`${x},${y}`].landscapeVersion, 45); assert.ok(one.g.map.tiles.some((t) => t.landscape === 'strata'));
+  assert.equal(one.s.atlas[`${x},${y}`].landscapeVersion, 46); assert.ok(one.g.map.tiles.some((t) => t.landscape === 'strata'));
   assert.equal(one.s.schemaVersion ?? 14, 14);
   const h = make(x, y, 37, { hamlet: true }); assert.ok(h.tiles.some((t) => t.landscape === 'strata')); assert.ok(h.tiles.filter((t) => t.landscape === 'strata').every((t) => !t.elev && !t.blocked && t.kind !== 'alkaliPool'));
   assert.ok(!h.objects.some((o) => String(o.id).startsWith('strata-')));
@@ -183,7 +183,7 @@ test('older ground regenerates byte for byte: sections fingerprinted on main (de
 test('in the game: ground first seen at version 36 keeps its version 36 ground; new ground pins 37', () => {
   const { x, y } = sections()[0], s = freshSave(); s.seed = SEED; s.atlas = { [`${x},${y}`]: { landscapeVersion: 36 } }; const g = new Game(s, 0); g.rx = x; g.ry = y; g.loadArea('overworld');
   assert.equal(s.atlas[`${x},${y}`].landscapeVersion, 36); assert.ok(!g.map.tiles.some((t) => t.landscape === 'strata'), 'no painted hills on version 36 ground');
-  const t = freshSave(); t.seed = SEED; const h = new Game(t, 0); h.rx = x; h.ry = y; h.loadArea('overworld'); assert.equal(t.atlas[`${x},${y}`].landscapeVersion, 45); assert.ok(h.map.tiles.some((q) => q.landscape === 'strata'));
+  const t = freshSave(); t.seed = SEED; const h = new Game(t, 0); h.rx = x; h.ry = y; h.loadArea('overworld'); assert.equal(t.atlas[`${x},${y}`].landscapeVersion, 46); assert.ok(h.map.tiles.some((q) => q.landscape === 'strata'));
 });
 
 test('Close View: a hot clear sky over a rust far line of hills; the wash reads as sand, the pools as water; spires stand up as rock', () => {

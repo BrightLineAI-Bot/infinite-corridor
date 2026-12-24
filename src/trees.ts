@@ -14,6 +14,7 @@
 //   levels under the branch above, so a fall off the higher branch lands on one (it hurts) and the climb goes on from there;
 // - leaves on its branches (the tips always), and decorative boughs drawn off its trunk, which nothing walks on.
 // Bounded: at most two trees, a few thousand tile checks, once per section; nothing spawns up there.
+import { landDeckKind, mendLandDecks } from "./landform-decks.ts"; // landscape 46: land decks share the layer (their own mend)
 import { hashSeed, byHash } from "./random.ts";
 import { layCanopyLife, mendCanopyLife } from "./canopy-life.ts"; // TREES_V28: life up in the canopy
 
@@ -261,7 +262,17 @@ export const TREES_V28 = { version: 28, since: 44 };
 export const TREES_V29 = { version: 29, since: 45 };
 // After every generation step (game.ts loadArea): a cell over a tile something later laid there (a castle's wall, a building) is
 // struck off, with any cell no longer reached from the crown a level at a time; the decks are joined again. The same each load.
-export function mendCanopyLayer(map) { const r = mendCanopyLayerCells(map); mendCanopyFeatures(map); mendCanopyLife(map); return r; } // TREES_V27: the features go with their cells (TREES_V28: and the folk and creatures)
+export function mendCanopyLayer(map) { const r = mendSplitLayer(map); mendCanopyFeatures(map); mendCanopyLife(map); return r; } // TREES_V27: the features go with their cells (TREES_V28: and the folk and creatures)
+// Land decks (landform-decks.ts, landscape 46: decks with a `kind` of their own on the same layer) are mended by their own rule
+// (mendLandDecks) and the tree's decks by the tree's (from its crown); a layer with no land deck takes the tree's path alone, as before.
+function mendSplitLayer(map) {
+  const D = map?.canopyDecks; if (!Array.isArray(D) || !D.some(landDeckKind)) return mendCanopyLayerCells(map);
+  const land = D.filter(landDeckKind), tree = D.filter((d) => !landDeckKind(d)), kept = mendLandDecks(map, land);
+  if (tree.length) map.canopyDecks = tree; else delete map.canopyDecks;
+  const r = tree.length ? mendCanopyLayerCells(map) : false, all = [...(map.canopyDecks || []), ...kept];
+  if (all.length) map.canopyDecks = all; else delete map.canopyDecks;
+  return r || kept.length !== land.length;
+}
 function mendCanopyLayerCells(map) {
   const D = map?.canopyDecks, c = map?.canopy; if (Array.isArray(D) && !c) { delete map.canopyDecks; delete map.canopyPaths; return true; } // the tree itself struck off since (a castle's quarter laid over it): its layer goes with it (review of 1390)
   if (!Array.isArray(D) || !D.length || !c) return false; if (D.some((d) => d.tier)) return mendCanopyTiers(map); const top = Number(c.top) || 0, x0 = c.x0, y0 = c.y0, N = c.size;
