@@ -5,6 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import zlib from 'node:zlib';
 import { freshSave, migrateSave } from '../src/types.ts';
 import { asceticItem } from '../src/ascetic-headdress.ts';
 import { CLAMP_ITEM } from '../src/items.ts';
@@ -171,4 +172,38 @@ test('saves: additive at schema 14, normalised, and an exact resume keeps the fr
   const saved = migrateSave(JSON.parse(JSON.stringify(g.save))), h: any = new Game(saved, 100300);
   assert.equal(frameState(h.save), 'suit'); assert.equal(closeViewPlayerForm(h)?.kind, 'playerPowerSuit'); assert.equal(JSON.stringify(frameHeadLook(h.save, 'suit')), before); assert.equal(h.save.wayfarer.cosmetics.maskRolls, 3);
   assert.equal(h.save.wayfarer.cosmetics.worn.head, CRYSTAL_MASK_SKIN);
+});
+
+// A plain PNG reader (8-bit RGB, not interlaced: the hero's head texture), for the hair test below.
+function readPng(buf: Buffer) { let o = 8, w = 0, h = 0; const idat: Buffer[] = [];
+  while (o < buf.length) { const n = buf.readUInt32BE(o), t = buf.toString('latin1', o + 4, o + 8), d = buf.subarray(o + 8, o + 8 + n); if (t === 'IHDR') { w = d.readUInt32BE(0); h = d.readUInt32BE(4); assert.equal(d[8], 8); assert.equal(d[9], 2); assert.equal(d[12], 0); } else if (t === 'IDAT') idat.push(d); o += 12 + n; }
+  const raw = zlib.inflateSync(Buffer.concat(idat)), bpp = 3, stride = w * bpp, px = new Uint8Array(w * h * bpp);
+  for (let y = 0; y < h; y++) { const f = raw[y * (stride + 1)], row = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1));
+    for (let x = 0; x < stride; x++) { const a = x >= bpp ? px[y * stride + x - bpp] : 0, b = y ? px[(y - 1) * stride + x] : 0, c = x >= bpp && y ? px[(y - 1) * stride + x - bpp] : 0; let v = row[x];
+      if (f === 1) v += a; else if (f === 2) v += b; else if (f === 3) v += (a + b) >> 1; else if (f === 4) { const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c); v += pa <= pb && pa <= pc ? a : pb <= pc ? b : c; }
+      px[y * stride + x] = v & 255; } }
+  return { w, h, at: (u: number, v: number) => { const i = (Math.floor(v * h) * w + Math.floor(u * w)) * 3; return [px[i] / 255, px[i + 1] / 255, px[i + 2] / 255]; } }; }
+
+test('her hair stays white with the Headdress: Close View keeps the head layer\'s white texels, Standard View draws white hair and her braid', async () => {
+  const { HERO_FRAGMENT_BODY, asceticHairTexel, HERO_ASCETIC_SKIN } = await import('../src/close-view-hero-gl.ts');
+  const { HERO_BRAID } = await import('../src/close-view-hero.ts');
+  // the shader: under the Headdress (u_body 3) and its bare head (6: the Clamp, the crystal mask, the suit's helmet) her hair is the source's own
+  assert.match(HERO_FRAGMENT_BODY, /bool asceticHair\(vec3 c\)/);
+  assert.match(HERO_FRAGMENT_BODY, /\(v_layer==1\|\|v_class==0\)\?\(asceticHair\(c\)\?c:asceticHeadSkin\(\)\)/, 'u_body 6: hair kept, the rest of the head skin');
+  assert.match(HERO_FRAGMENT_BODY, /if\(u_body>2\.5\) return v_class!=4&&\(v_layer==1\|\|v_class==0\)&&asceticHair\(c\)\?c:/, 'u_body 3: hair kept, the rest gold');
+  // the rule on the real head texture: her braid's texels are hair; the mask's pale panels and the leather hood are not
+  const T = readPng(fs.readFileSync(new URL('../assets/wayfarer/cleric-head.png', import.meta.url)));
+  for (const [u, v] of HERO_BRAID.hair) assert.ok(asceticHairTexel(T.at(u, v)), `braid texel ${u},${v}: ${T.at(u, v)}`);
+  let hair = 0, n = 0; for (let y = 60; y < 160; y += 4) for (let x = 280; x < 340; x += 4) { n++; if (asceticHairTexel(T.at(x / 1024, y / 1024))) hair++; } assert.ok(hair / n > .9, `a lock of hair: ${hair}/${n}`);
+  for (const [x0, y0, x1, y1, what] of [[120, 250, 200, 360, 'mask panel'], [680, 400, 760, 540, 'mask panel'], [400, 440, 600, 560, 'hood leather']] as const) { let k = 0, m = 0; for (let y = y0; y < y1; y += 4) for (let x = x0; x < x1; x += 4) { m++; if (asceticHairTexel(T.at(x / 1024, y / 1024))) k++; } assert.ok(k / m < .05, `${what}: ${k}/${m}`); }
+  assert.ok(HERO_ASCETIC_SKIN.hair.sat > 0 && HERO_ASCETIC_SKIN.hair.sat < .11, 'grey hair, never the greener mask');
+  // Standard View: the white hair round the gold mask (and from behind), on the bare head under the Clamp, and her braid
+  const HAIR = '#d8d4c8', BRAID = '#e6e3da';
+  for (const body of ['male', 'female']) for (const facing of ['down', 'up', 'left']) {
+    const s = journey(); setWayfarerBody(s, body); s.equipment.primary = asceticItem(s, 0); const r = rec(); drawWayfarerSprite(r.ctx, s, 40, 1, 1, false, facing);
+    assert.ok(r.fills.includes(HAIR), `${body} ${facing}: white hair`); assert.equal(r.fills.includes(BRAID), body === 'female', `${body} ${facing}: her braid`);
+    s.equipment.secondary = clamp(); const b = rec(); drawWayfarerSprite(b.ctx, s, 40, 1, 1, false, facing); assert.ok(b.fills.includes(HAIR), `${body} ${facing}: white hair under the Clamp`); }
+  // in the robot's glass and on the gaunt body in the suit (under the helmet her braid still hangs)
+  const robot = std(inFrame('robot', (q) => { setWayfarerBody(q, 'female'); q.equipment.primary = asceticItem(q, 0); })); assert.ok(robot.fills.includes(HAIR) && robot.fills.includes(BRAID), 'in the robot');
+  const suit = std(inFrame('suit', (q) => { setWayfarerBody(q, 'female'); q.equipment.primary = asceticItem(q, 0); })); assert.ok(suit.fills.includes(BRAID), 'in the suit');
 });

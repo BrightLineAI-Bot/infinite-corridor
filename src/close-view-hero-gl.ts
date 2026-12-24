@@ -27,6 +27,7 @@ export const HERO_ASCETIC_SKIN = Object.freeze({
     cloth: Object.freeze([.52, .39, .25]), dark: Object.freeze([.3, .22, .14]) }),
   band: Object.freeze({ y0: 1.625, y1: 1.85, wave: .005, x: .335, folds: 26, slant: 1.2, edge: .018, knot: Object.freeze([.02, 1.69, .05]) }),
   tone: Object.freeze({ dark: Object.freeze([.5, .36, .27]), lit: Object.freeze([.73, .56, .42]), hollow: Object.freeze([.06, .012, 0]) }),
+  hair: Object.freeze({ sat: .05, light: .3 }), // her white hair kept white (Tim, 2026-12-24): a texel of the head's layer this grey (saturation under `sat`) and this light (over `light`) is hair; the mask's pale panels are greener (about .11) and the hood brown (asceticHair)
   head: .94, // the head under the Skull Clamp: the body's tone a touch darker, so the face sits in the same light as the trunk (asceticHeadSkin)
   mottle: .07, ash: Object.freeze({ color: Object.freeze([.53, .5, .46]), legs: .5, feet: .55, arms: .18, patches: .16 }),
   ribs: Object.freeze({ y0: 1.37, step: .062, count: 6, curve: .9, x0: .045, x1: .31, ridge: .1, groove: .15, back: .28, far: .94 }),
@@ -39,6 +40,8 @@ export const HERO_ASCETIC_SKIN = Object.freeze({
   scars: Object.freeze([Object.freeze([.86, 1.89, 1, .7, .07]), Object.freeze([-.17, 1.47, 1, -.35, .09]), Object.freeze([-.16, 1.76, -1, .5, .1])]),
   chest: Object.freeze({ sternum: Object.freeze([.012, 1.5, 1.9]), collar: Object.freeze([1.925, .03, .035, .25, .014]), pec: Object.freeze([1.745, .05, .2, .03]) }),
 });
+// The shader's asceticHair, in JS (the same numbers; tests read it): is a head-layer colour [r, g, b] (0..1, as sampled) her white hair?
+export const asceticHairTexel = (c) => { const hi = Math.max(c[0], c[1], c[2]); return hi > HERO_ASCETIC_SKIN.hair.light && (hi - Math.min(c[0], c[1], c[2])) / Math.max(hi, .02) < HERO_ASCETIC_SKIN.hair.sat; };
 const glf = (n) => { const t = Number(n).toFixed(4); return t.includes('.') ? t : t + '.0'; }, glv = (a) => `vec3(${a.map(glf).join(',')})`;
 function asceticGlsl(S = HERO_ASCETIC_SKIN) {
   const W = S.wrap;
@@ -188,6 +191,7 @@ vec3 asceticHeadSkin() {
   float turn=clamp(dot(normalize(v_nrm),normalize(u_eye-v_pos)),0.0,1.0);
   return (mix(${glv(HERO_ASCETIC_SKIN.tone.dark)},${glv(HERO_ASCETIC_SKIN.tone.lit)},smoothstep(.0,.8,turn))+${glv(HERO_ASCETIC_SKIN.tone.hollow)}*(1.0-turn)*(1.0-turn))*${glf(HERO_ASCETIC_SKIN.head)};
 }
+bool asceticHair(vec3 c) { float hi=max(c.r,max(c.g,c.b)); return hi>${glf(HERO_ASCETIC_SKIN.hair.light)}&&(hi-min(c.r,min(c.g,c.b)))/max(hi,.02)<${glf(HERO_ASCETIC_SKIN.hair.sat)}; } // her white hair (HERO_ASCETIC_SKIN.hair): kept source-painted under the Headdress
 vec3 asceticGold(vec3 c) {
   if(v_class==4) return vec3(.10,.06,.02);
   float l=dot(c,vec3(.2126,.7152,.0722)), turn=clamp(dot(normalize(v_nrm),normalize(u_eye-v_pos)),0.0,1.0);
@@ -223,10 +227,10 @@ vec3 likenessGlaze(vec3 c) {
 ${relicArmorGlsl()}
 vec3 wayfarerPalette(vec3 c) {
   if(u_body>6.5) return relicBody(c); // the relic armour (relic-armor-looks.ts)
-  if(u_body>5.5) return v_class==4?vec3(.08,.06,.05):(v_layer==1||v_class==0)?asceticHeadSkin():asceticSkin(c); // the Ascetic's body under the Skull Clamp (6): the head and hair in the body's own weathered skin (no gold: the Clamp's iron and thoughtglass are its head); the source's lenses dark sockets, where the Clamp's eyes burn
+  if(u_body>5.5) return v_class==4?vec3(.08,.06,.05):(v_layer==1||v_class==0)?(asceticHair(c)?c:asceticHeadSkin()):asceticSkin(c); // (her white hair kept white, 2026-12-24) the Ascetic's body under the Skull Clamp (6): the head and hair in the body's own weathered skin (no gold: the Clamp's iron and thoughtglass are its head); the source's lenses dark sockets, where the Clamp's eyes burn
   if(u_body>4.5) return likenessGlaze(c); // the Likeness
   if(u_body>3.5) return callowCloth(c); // Callow's suit
-  if(u_body>2.5) return (v_class==4||v_layer==1||v_class==0)?asceticGold(c):asceticSkin(c); // the Ascetic's Headdress
+  if(u_body>2.5) return v_class!=4&&(v_layer==1||v_class==0)&&asceticHair(c)?c:(v_class==4||v_layer==1||v_class==0)?asceticGold(c):asceticSkin(c); // the Ascetic's Headdress (her white hair kept white, 2026-12-24)
   if(u_body>1.5&&(v_class==4||v_layer==1||v_class==0)) return wraithHood(c); // the Wraith's hood: lenses, mask and hair
   // Only the two added aperture lenses: all original mask/hair triangles remain source-painted.
   if (v_class==4) return vec3(.952941,.647059,.360784)*clamp(dot(c,vec3(.2126,.7152,.0722))/.7,0.0,1.0);
