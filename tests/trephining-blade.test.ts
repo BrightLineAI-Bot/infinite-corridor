@@ -321,7 +321,7 @@ test('Close View: held gear inside its budget; effects from a fixed slot pool un
   const out = new Float32Array(CV.BLADE_EFFECT_TRIANGLES * 3 * 10 + 30), seen = new Set();
   for (let f = 0; f < 240; f++) {
     if (f % 40 === 5) { K.cd.undertow = 0; g.bladeRelease(clock.now, 1); }
-    if (f % 30 === 15) g.fireSecondary(clock.now, { x: 1, y: 0 });
+    if (f % 30 === 15) g.fireSecondary(clock.now, { x: f % 60 === 15 ? -1 : 1, y: 0 }); // every other shot away from the foes: a shot at a foe a step off ends the frame it leaves, never drawn
     if (f === 100) Object.assign(K.crescentPool[0], { on: true, x: g.player.x - 2, y: g.player.y - 2.5, dx: -1, dy: 0, left: 2.5, age: 0, n: 0, split: true }); // a crescent in flight (the tool keeps cutting the chain short here)
     step(g, clock, 1, { tap: f % 3 === 0 });
     for (const tier of ['full', 'balanced', 'low']) for (const reduce of [false, true]) {
