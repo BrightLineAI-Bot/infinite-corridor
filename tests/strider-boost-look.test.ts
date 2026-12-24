@@ -160,7 +160,7 @@ test('Standard View: the robot and the power suit sit on the rig (Tim, 2026-12-0
   const suitGame = { mechUp: () => true, save: { mech: { empowered: true }, striderRig: { riding: true } }, player: {}, presentation: {} };
   const raise = striderStdRaise(suitGame, 0), feet = foot - s0 * raise; assert.ok(feet >= saddle, `the suit's base ${feet.toFixed(1)} at or below the saddle ${saddle.toFixed(1)}`);
   assert.ok(Math.abs((feet - s0 * V.seated.suit) - (foot - s0 * V.lift * V.std)) < s0 * .12, 'its waist on the saddle');
-  const r = readFileSync('src/renderer.ts', 'utf8'); assert.match(r, /if \(suited\) \{ if \(rigOn\) \{ ctx\.save\(\); ctx\.beginPath\(\); ctx\.rect\([^;]*striderStdSaddleY\(/, 'the suit is drawn down to the saddle, no lower');
+  const r = readFileSync('src/renderer.ts', 'utf8'); assert.match(r, /if \(suited(?: && !gauntSuit)?\) \{ if \(rigOn\) \{ ctx\.save\(\); ctx\.beginPath\(\); ctx\.rect\([^;]*striderStdSaddleY\(/, 'the suit is drawn down to the saddle, no lower');
   // the robot's capsule: its base sat into the hub (its lowest edge at or below the saddle line), never up on the legs
   const rec = recorder(); drawStriderDomeStd(rec.ctx, 100, foot, s0, 'right', 0, true, { phase: 0, pace: 0, bob: 0 }, null);
   const low = Math.max(...rec.pts.map((p) => p.y)), hub = foot - s0 * V.lift * V.std; assert.ok(low >= saddle && low >= hub, `the dome's base ${low.toFixed(1)} at or below the saddle ${saddle.toFixed(1)}, down into the hub (${hub.toFixed(1)})`);
