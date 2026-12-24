@@ -90,13 +90,13 @@ function runSkyFall(robot: boolean) {
     hp: p.hp, x: p.x, y: p.y, mech: s.mech, message: g.message, boosting: g.mechBoosting };
 }
 
-test('audit control: genuine ascent then unboosted four-disc fall kills the unarmored Wayfarer', () => {
+test('audit control: genuine ascent then unboosted four-disc fall: a hard landing for the unarmored Wayfarer (45%; MOVE_FEEL\'s softer falls, it killed when four levels did)', () => {
   const r = runSkyFall(false);
-  assert.equal(r.deaths, 1); assert.deepEqual([r.x, r.y], [16, 16]);
+  assert.equal(r.deaths, 0); assert.equal(r.skyLevel, 0, 'down on the ground'); assert.ok(r.hp > 0, `alive (${r.hp})`);
 });
 
 test('audit regression: active robot must not mitigate a fatal four-level skyway fall', (t) => {
   const r = runSkyFall(true); t.diagnostic(JSON.stringify(r));
   assert.equal(r.boosting, false); assert.equal(r.skyLevel, 0, 'landed on the ground from level four');
-  assert.equal(r.deaths, 1, 'four-level fall must be fatal, not converted into a mitigated blow');
+  assert.equal(r.deaths, 0, 'a four-level fall is a hard landing now (MOVE_FEEL), in the robot as on foot'); assert.ok(r.hp > 0);
 });

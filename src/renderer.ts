@@ -4032,6 +4032,7 @@ export function render(ctx, g, w, h, now) {
         ctx.fill();
       }
       if (fallLift != null && !g.glide) { const up = playerDraw.lift || 0; if (up > .04) { const k = Math.max(.35, 1 - up / 6); ctx.fillStyle = "#05050466"; ctx.beginPath(); ctx.ellipse((p.x + .5) * s, (p.y + .82 + up) * s, s * .22 * k, s * .07 * k, 0, 0, 7); ctx.fill(); } } // FALL: the shadow on the ground below, smaller the higher the fall (the height cue)
+      { const cue = g.rollCue?.() || 0; if (cue > 0) { const up = playerDraw.lift || 0; ctx.save(); ctx.globalAlpha = Math.min(1, cue); ctx.strokeStyle = "#fff4c8"; ctx.lineWidth = Math.max(1.5, s * .045); ctx.beginPath(); ctx.ellipse((p.x + .5) * s, (p.y + .82 + up) * s, s * .34, s * .12, 0, 0, 7); ctx.stroke(); ctx.restore(); } } // MOVE_FEEL.roll: a ring where she lands while a Dodge now would roll the landing
       if (g.area === "overworld" && g.save.boat?.aboard) {
         // A jump lifts the skiff with the Wayfarer (release 158: leap a rogue wave's crest).
         const shieldLeft = Number(g.save.boat.shield) || 0; // release 269: under the hull guard, the skiff is a longboat (flickering back in its last 10 s)

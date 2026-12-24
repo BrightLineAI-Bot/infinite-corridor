@@ -54,7 +54,7 @@ test('scar-only steep joins are safe for actual player motion and Walker routes 
 });
 
 test('scar safety never bypasses surviving walls or hazards and leaves ordinary lethal drops unchanged',()=>{
- const high={kind:'floor',blocked:false,elev:5},low={kind:'floor',blocked:false,elev:0},scar={...low,kind:'voidScar',voidScar:true};assert.equal(safeVoidScarTransition(high,scar),true);assert.equal(safeVoidScarTransition(high,low),false);assert.equal(fallDamage(5,100),Infinity);
+ const high={kind:'floor',blocked:false,elev:5},low={kind:'floor',blocked:false,elev:0},scar={...low,kind:'voidScar',voidScar:true};assert.equal(safeVoidScarTransition(high,scar),true);assert.equal(safeVoidScarTransition(high,low),false);assert.equal(fallDamage(5,100),70);/* MOVE_FEEL's softer falls (fatal from six) */
  for(const bad of [{kind:'wall',blocked:true},{kind:'lava',blocked:false},{kind:'abyss',blocked:false},{kind:'floor',blocked:false,pit:true}])assert.equal(safeVoidScarTransition(scar,bad),false);
  const map=grid(),e={id:'walker',x:4,y:5};map.tiles[5*map.width+4]={...map.tiles[5*map.width+4],...scar};Object.assign(map.tiles[5*map.width+5],{kind:'wall',blocked:true});moveWalkerGround(e,1,0,map,map.width);assert.ok(e.x<5);
 });
@@ -86,8 +86,8 @@ test('diagonal player substeps through a scar corner do not invent an ordinary l
  assert.equal(game.save.worldFlags.deaths||0,0);assert.equal(game.player.hp,100);assert.equal(game.area,'dungeon');assert.ok(game.player.x>4.5&&game.player.y>5.25);
 });
 
-test('diagonal departure from a scar does not protect a later ordinary five-level cliff',()=>{
- const map=grid();for(const x of [4,5])map.tiles[6*map.width+x].elev=5;const game=gameOf(map);
+test('diagonal departure from a scar does not protect a later ordinary six-level cliff',()=>{
+ const map=grid();for(const x of [4,5])map.tiles[6*map.width+x].elev=6;/* MOVE_FEEL: six levels kill (this was five) */const game=gameOf(map);
  consumeVoidTerrain(game.save,map,key,{x:.5,y:.5},7);
  assert.equal(map.tiles[6*map.width+4].voidScar,true);assert.equal(map.tiles[6*map.width+5].voidScar,undefined);assert.equal(map.tiles[7*map.width+5].voidScar,undefined);
  Object.assign(game.player,{x:4.49,y:6.24});game.update(.05,{state:{x:1,y:1},consume:()=>false},1000);

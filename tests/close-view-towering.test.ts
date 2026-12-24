@@ -48,7 +48,7 @@ test('the Pentagon stands many times the Wayfarer\'s height and higher than any 
   assert.ok(Math.abs(R.top[roof] - faceH * T.scale.pentagon) < 1e-4, `the roof drawn at the facade times the scale (${R.top[roof]})`);
   assert.ok(R.top[roof] > 8 * HERO_HEIGHT, 'many times the Wayfarer');
   const fatal = [1, 2, 3, 4, 5, 6].find((n) => fallDamage(n, 100) >= 100) ?? 4;
-  assert.ok(R.top[roof] > 2 * fatal * OUTDOOR.terrain.level, 'twice a fatal drop on open ground');
+  assert.ok(R.top[roof] > fatal * OUTDOOR.terrain.level && R.top[roof] > 2 * 4 * OUTDOOR.terrain.level, 'over a fatal drop on open ground (six levels since MOVE_FEEL\'s softer falls), and twice the four the generators still plan by');
   // the inner ring, the curtain and the Heart: walls from the ground at their facade times the scale
   const rec = g.map.objects.find((o: any) => o.kind === 'greatBuilding' && o.pentagon);
   for (const b of rec.blocks) for (const c of b.cells) { const i = c.y * W + c.x, q = g.map.tiles[i]; if (q.blocked && !q.elev) assert.ok(Math.abs(tw.wall[i] - b.faceH * T.scale.pentagon) < 1e-4, `${b.part} wall`); }

@@ -15,12 +15,14 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1402 (this merge, #1080); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1404 (this merge, #1082); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1404 | Claude | claude/spider-edges / #1082 | Relic spider: pass over an area's own unreachable relic; shut a side with no standable lane at once | Merged (#1082); preview follows. |
+| 1403 | Claude | claude/move-feel / #1081 | Traversal feel, round 1: forgiving jumps, mantle, carry, softer falls, hold Dodge for presets | Merged (#1081); preview follows. |
 | 1402 | Claude | claude/relic-trade / #1080 | Relics, round two: one copy per relic, found-only trade, steadier spider | Merged (#1080); preview follows. |
 | 1401 | Claude | claude/great-trees-r6 / #1079 | Great trees, round 6: polish and safe settlements | Merged (#1079); preview follows. |
 | 1400 | Claude | claude/great-trees-r5 / #1078 | Great trees, round 5: life in the canopy | Merged (#1078); preview follows. |

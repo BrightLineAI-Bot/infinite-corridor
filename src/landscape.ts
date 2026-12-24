@@ -3,7 +3,8 @@
 // Biomes come from continuous world-scale noise sampled at global tile coordinates, so mountain ranges, deserts,
 // coastlines and alien wilds span several sections and line up across section borders (like rivers and canyons).
 // Each landscape tile may carry an elevation level (0-5). The player climbs one level per jump and may drop off any
-// ledge: one level is safe, two hurt, three hurt badly, four or more are fatal (FALL_DAMAGE). Generation guarantees
+// ledge: one level is safe, two to five hurt more and more, six or more are fatal (FALL_DAMAGE, the traversal-feel pass;
+// generators still plan as if four killed, their own pinned `lethalDrop`/`fatal` numbers). Generation guarantees
 // every walkable tile can be reached from the plaza by climbing at most one level at a time, so cliffs exist but nothing
 // is stranded. `slope` tiles (stairs, trails, dune faces, sky bridges' ramps) are walked by anyone; ground creatures
 // only change level on slopes. Mountains add sky bridges between high plateaus and, sometimes, an erupting volcano.
@@ -29,15 +30,20 @@ export const LIFT_PER_LEVEL = 0.34; // drawn height of one elevation level, in t
 export const CANOPY_LIFT = 2; // release 637: a great tree's levels are drawn this many times taller (the climb is unchanged)
 export const tileLiftScale = (t) => (t?.canopy ? CANOPY_LIFT : t?.roofLift || 1); // a great building's roof is drawn at the top of its facade (great-buildings.ts)
 export const MAX_LEVEL = 5;
-// Fraction of max health lost when dropping this many levels; null = fatal.
-export const FALL_DAMAGE = { 1: 0, 2: .15, 3: .4 };
+// Fraction of max health lost when dropping this many levels; FALL_LETHAL levels or more is fatal. The traversal-feel pass
+// (Tim, 2026-12-24: "softer falls", traversal an integral part of the game): was { 2: .15, 3: .4 } and fatal from 4. Now each
+// level costs more than the last (10, 25, 45, 70%), so a drop still reads as a consequence, a landing roll (FALL.roll, one level
+// less) always saves a real share (15 to 25 points), and a hurt landing still never kills (game.ts leaves at least 1 health):
+// only six levels or more do, so the fatal edge moves out by two levels as Tim asked.
+export const FALL_DAMAGE = Object.freeze({ 1: 0, 2: .1, 3: .25, 4: .45, 5: .7 });
+export const FALL_LETHAL = 6;
 export function fallDamage(drop, maxHp) {
   if (drop <= 1) return 0;
-  if (drop >= 4) return Infinity;
+  if (drop >= FALL_LETHAL) return Infinity;
   const lower = Math.floor(drop);
   const fraction = drop - lower;
   const from = FALL_DAMAGE[lower];
-  const to = FALL_DAMAGE[Math.min(3, lower + 1)];
+  const to = FALL_DAMAGE[Math.min(FALL_LETHAL - 1, lower + 1)];
   return Math.ceil(maxHp * (from + (to - from) * fraction));
 }
 export const BIOMES = {

@@ -117,9 +117,9 @@ test('every landscape tile renders, raised tiles draw a cliff face', () => {
   assert.ok(calls.filter((c) => c[0] === 'fillRect').length > 200);
 });
 
-test('falls: one level is safe, two hurt, three hurt badly, four or more are fatal', () => {
-  assert.equal(fallDamage(1, 60), 0); assert.equal(fallDamage(2, 60), 9); assert.equal(fallDamage(3, 60), 24);
-  assert.equal(fallDamage(4, 60), Infinity); assert.equal(fallDamage(5, 60), Infinity);
+test('falls: one level is safe, two to five hurt more and more, six or more are fatal (MOVE_FEEL\'s softer falls; was fatal from four)', () => {
+  assert.equal(fallDamage(1, 60), 0); assert.equal(fallDamage(2, 60), 6); assert.equal(fallDamage(3, 60), 15);
+  assert.equal(fallDamage(4, 60), 27); assert.equal(fallDamage(5, 60), 42); assert.equal(fallDamage(6, 60), Infinity);
   const f = createLabFixture({ lab: 'landscape', scenario: 'mountains', seed: 'LANDLAB' }), g = f.game, m = g.map, at = (x, y) => m.tiles[y * 32 + x];
   g.enemies.forEach((e) => { e.dead = true; });
   const ledge = (drop) => m.tiles.find((t) => !t.blocked && !t.slope && t.kind !== 'skyBridge' && t.x < 29 && (t.elev || 0) >= drop && [1, 2].every((k) => !at(t.x + k, t.y).blocked && !at(t.x + k, t.y).slope && at(t.x + k, t.y).kind !== 'lava' && (t.elev || 0) - (at(t.x + k, t.y).elev || 0) === drop));
@@ -129,7 +129,7 @@ test('falls: one level is safe, two hurt, three hurt badly, four or more are fat
   const two = ledge(2);
   if (two) { const r = walkOff(two); assert.ok(r.lost > 0 && !r.dead, `two levels hurt (${r.lost})`); }
   const four = ledge(4) || ledge(5);
-  if (four) assert.equal(walkOff(four).dead, true, 'four levels are fatal');
+  if (four) { const r = walkOff(four); assert.equal(r.dead, false, 'four or five levels hurt badly, no longer fatal'); assert.ok(r.lost >= fallDamage(4, g.save.maxHp) - 1, `hurt badly (${r.lost})`); }
   assert.ok(two || four, 'the fixture has a cliff to fall from');
 });
 

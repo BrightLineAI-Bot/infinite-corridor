@@ -41,13 +41,13 @@ function levelGame(tiles, w, h, at) {
   return { s, g };
 }
 
-test('falls and pits are real: walking into a chasm or off a four-level cliff kills; two levels only hurt', () => {
+test('falls and pits are real: walking into a chasm or off a six-level cliff kills (FALL_LETHAL, release 1403); two levels only hurt', () => {
   let { s, g } = levelGame(flat(10, 6, (x) => (x >= 6 ? { kind: 'abyss' } : {})), 10, 6, { x: 3, y: 2 });
   for (let i = 0; i < 120 && !s.worldFlags.deaths; i++) g.update(1 / 30, { state: { x: 1, y: 0 }, consume: () => false }, i * 33);
   assert.equal(s.worldFlags.deaths, 1, 'walked into the chasm');
-  ({ s, g } = levelGame(flat(10, 6, (x) => ({ elev: x >= 6 ? 0 : 4 })), 10, 6, { x: 3, y: 2 }));
+  ({ s, g } = levelGame(flat(10, 6, (x) => ({ elev: x >= 6 ? 0 : 6 })), 10, 6, { x: 3, y: 2 }));
   for (let i = 0; i < 120 && !s.worldFlags.deaths; i++) g.update(1 / 30, { state: { x: 1, y: 0 }, consume: () => false }, i * 33);
-  assert.equal(s.worldFlags.deaths, 1, 'a four-level fall is fatal');
+  assert.equal(s.worldFlags.deaths, 1, 'a six-level fall is fatal');
   ({ s, g } = levelGame(flat(10, 6, (x) => ({ elev: x >= 6 ? 0 : 2 })), 10, 6, { x: 3, y: 2 }));
   const hp = g.player.hp;
   for (let i = 0; i < 120; i++) g.update(1 / 30, { state: { x: 1, y: 0 }, consume: () => false }, i * 33);

@@ -24,11 +24,11 @@ test('Jump, then Jump again in the air: the booster lifts the Wayfarer to five l
   assert.equal(g.player.hp, 100);
 });
 
-test('let go at the top and it drops you: a five-level fall kills', () => {
+test('let go at the top and it drops you: a five-level fall, 70% (MOVE_FEEL\'s softer falls; it killed when four levels did)', () => {
   const { s, g } = flying(); const before = deaths(s);
   fly(g, 1, () => ({ jump: true })); fly(g, 30, (i) => ({ jump: i === 0, hold: true }), 1100); assert.equal(g.droneLift.z, DRONE_LIFT.max);
   fly(g, 40, () => ({ hold: false }), 2700);
-  assert.equal(deaths(s) - before, 1, 'dead');
+  assert.equal(deaths(s) - before, 0, 'alive'); assert.ok(g.player.hp > 0 && g.player.hp < 100, `a hard landing (${g.player.hp} of 100)`);
 });
 
 test('feathered, it brings you down safely; run dry high up, it drops you', () => {
@@ -38,7 +38,7 @@ test('feathered, it brings you down safely; run dry high up, it drops you', () =
     assert.equal(g.droneLift, null, 'landed'); assert.equal(deaths(s), before); assert.equal(g.player.hp, 100, 'unhurt'); }
   { const { s, g } = flying(); const before = deaths(s); s.mech.fuel = 1.4; // enough to climb, not to hover
     fly(g, 1, () => ({ jump: true })); fly(g, 80, (i) => ({ jump: i === 0, hold: true }), 1100);
-    assert.equal(deaths(s) - before, 1, 'the booster sputtered out at the top'); }
+    assert.equal(deaths(s) - before, 0, 'the booster sputtered out at the top: a hard fall, not a death now'); assert.ok(g.player.hp < s.maxHp, 'it hurt'); }
 });
 
 test('a short hop with the booster hurts no more than its drop; the lift resumes after a save; in a dungeon the drone carries as before', () => {

@@ -256,6 +256,7 @@ test('the relic catalogue: found relics by name, with their line and any upgrade
 // ---------------------------------------------------------------- the spider's station never over deadly ground (FOLLOW-C, 16,-14)
 import { LETHAL_KINDS } from '../src/landscape.ts';
 import { RELIC_HUNTER } from '../src/relic-hunter.ts';
+import { laneSeaAsk } from '../src/relic-hunter-run.ts';
 test('the spider with no way never stands over deadly ground: a walker at the open sea\'s edge (FOLLOW-C, 16,-14) is not led in', () => {
   // tests/spider-significant.test.ts's walker on seed FOLLOW-C came into 16,-14 at its east lane (shallows, open sea west of it),
   // hunting a Wardrobe cache at 12,-14 across the water: the spider, with no way, stood at her side over the sea and she drowned
@@ -264,6 +265,9 @@ test('the spider with no way never stands over deadly ground: a walker at the op
     focus: { id: 'wardrobe:world:12,-14', src: 'find', field: 'wardrobe', site: 'world:12,-14', rx: 12, ry: -14, name: 'a Wardrobe cache', cls: 'unique', by: 'auto' } });
   ((s.wayfarer ||= {}).cosmetics ||= {}).caches = { 'world:12,-14': { state: 'waiting', rarity: 'rare', x: 18, y: 10 } }; s.explored = { '16,-14': true, '17,-14': true };
   const g: any = new Game(s, 0); g.paused = false; s.session.paused = false; g.rx = 16; g.ry = -14; g.loadArea('overworld', false); g.player.x = 30.75; g.player.y = 7;
+  // (2026-12-24) every side answered as the open sea beyond: since tests/spider-edges.test.ts a side whose lane tiles are the sea is
+  // shut at once, and the way leads her round by the south (no state without a way is left to check here); shut in, it waits at her side
+  g.seaBeyondLane = () => true; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) laneSeaAsk(g, dx, dy);
   assert.equal(g.map.tiles[7 * 32 + 30].kind, 'ocean'); assert.equal(g.map.tiles[7 * 32 + 31].kind, 'shallows');
   let jump = false; const input: any = { state: { x: 0, y: 0 }, consume: (k: string) => (k === 'jump' && jump ? !(jump = false) : false), held: () => false };
   let t = 1000, lx = 0, ly = 0, still = 0, over = 0, noWay = 0; const d0 = s.worldFlags?.deaths || 0;

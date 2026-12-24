@@ -6,7 +6,7 @@ import { COMPASS_LOOK, COMPASS_EFFECT_TRIANGLES, COMPASS_EFFECT_SLOTS, compassEf
 import { compassLift } from './architects-compass.ts';
 import { hypot2, hypot3 } from './close-view-mesh.ts'; // Math.hypot without its per-call garbage, bit-identical (phone performance audit, 2026-12-12)
 import { GREATBOW_LOOK, GREATBOW_EFFECT_TRIANGLES, GREATBOW_EFFECT_SLOTS, GREATBOW_NOCK_TRIANGLES, greatbowEffectPlan, greatbowEffectBudget, writeGreatbowEffectSlot, writeGreatbowNock, greatbowDrawState, greatbowHeldProfile } from './greatbow-view.ts'; // the Greatbow (2026-12-09)
-import { mireUnder, passiveOn } from "./beast-passive-run.ts"; // Mire Walk (Tim, 2026-12-12)
+import { mireUnder } from "./beast-passive-run.ts"; // Mire Walk (Tim, 2026-12-12)
 import { moonbeamHeldProfile, MOONBEAM_NATIVE_GEAR_TRIANGLES, MOONBEAM_EFFECT_TRIANGLES, MOONBEAM_EFFECT_SLOTS, moonbeamEffectPlan, moonbeamEffectBudget, writeMoonbeamEffectSlot, MOONBEAM_TRAIL_TRIANGLES, MOONBEAM_CLOSE_VIEW_DY, createMoonbeamTrail, moonbeamTrailActive, recordMoonbeamTrail, writeMoonbeamTrail } from './moonbeam-view.ts';
 import { weaponArtCharge, javelinInFlight, artWrath } from "./weapon-arts.ts"; // weapon arts (2026-11-13): the Close View charge pose; the pike gone from her hands while the javelin flies
 import { rangedWeapon, PRIMARY_CARRY_MODEL, primaryCarryKind, isBendersGourd, activeSkill } from './items.ts'; // activeSkill: Double Major's either slot
@@ -1864,29 +1864,20 @@ function feelLand(g, now, reduce) {
   if (fl && Number.isFinite(fl.at) && fl.at !== FEEL.fallSeen) { FEEL.fallSeen = fl.at; FEEL.landAt = Math.min(clock, fl.at); FEEL.landAmp = Math.min(Ld.max, Math.max(Ld.jump, (Number(fl.drop) || 0) * Ld.perLevel)); }
   return (FEEL.dip = reduce ? 0 : landDip(clock - FEEL.landAt, FEEL.landAmp));
 }
-// Could a Jump pressed now, in the last of an ordinary jump, wait for the landing (CLOSE_VIEW_FEEL.jump.bufferMs)? Not when Jump in
-// the air does something of its own: the glider (a great tree's canopy), the drone's booster, the suit's boost, Auger Leap's
-// second jump, a wall's hold, a plunge.
-function jumpBufferable(g) {
-  return !g.glide && !g.fall && !g.wallCling && !g.droneLift && !g.plunge && !g.mechUp?.() && !g.droneUp?.() && !(g.save?.glider && g.map?.canopy) && !passiveOn(g.save, "ironCroc");
-}
 // The feel pass on the simulation's input, Close View only: main.ts and the Proving Ground call it after closeViewSteer has turned the
 // stick (it does nothing unless that step was steered), once a fixed step at that step's time, and closeViewUnsteer puts the stick
-// back after Game.update as before. It (1) keeps a Jump pressed in the last `bufferMs` of an ordinary jump and makes it on the
-// landing; (2) lets Game.update take a Jump `coyoteMs` into a fall begun by walking off a ledge (game.closeViewCoyoteMs, set for
-// this step only); (3) eases the steered stick (feelRamp), except on a step with an action press, which takes the stick as held.
+// back after Game.update as before. It eases the steered stick (feelRamp), except on a step with an action press, which takes the
+// stick as held. (The jump buffer and coyote time it kept for Close View since release 1361 are the simulation's now, in both
+// views: game.ts MOVE_FEEL.jump, so they are not doubled here.)
 // A gap between steps longer than `gapSec` (a pause) counts as one step, so a paused journey resumes exactly as it would have gone on;
 // a new floor or a reload starts from the stick as held. Returns true when it ran. No allocation.
 export function closeViewFeel(g, state, now) {
   if (!CAM.steered || !state || !g?.player || g.paused) return false;
-  const M = CLOSE_VIEW_FEEL.move, J = CLOSE_VIEW_FEEL.jump, clock = Number(now); if (!Number.isFinite(clock)) return false;
+  const M = CLOSE_VIEW_FEEL.move, clock = Number(now); if (!Number.isFinite(clock)) return false;
   let dt = FEEL.map === g.map && Number.isFinite(FEEL.at) ? (clock - FEEL.at) / 1000 : NaN;
-  if (!(dt >= 0)) { FEEL.vx = Number(state.x) || 0; FEEL.vy = Number(state.y) || 0; FEEL.bufAt = -1e9; dt = 0; }
-  else if (dt > M.gapSec) { if (FEEL.bufAt > -1e8) FEEL.bufAt += clock - FEEL.at - 1000 / 60; dt = 1 / 60; }
-  FEEL.at = clock; FEEL.map = g.map; FEEL.g = g; g.closeViewCoyoteMs = J.coyoteMs;
-  const air = clock < (Number(g.jumpUntil) || 0);
-  if (state.jump) { if (air && g.jumpUntil - clock <= J.bufferMs && jumpBufferable(g)) { state.jump = false; FEEL.bufAt = clock; } else FEEL.bufAt = -1e9; }
-  else if (FEEL.bufAt > -1e8) { if (clock - FEEL.bufAt > J.bufferMs) FEEL.bufAt = -1e9; else if (!air && !g.fall && !g.glide && !g.wallCling) { state.jump = true; FEEL.bufAt = -1e9; } }
+  if (!(dt >= 0)) { FEEL.vx = Number(state.x) || 0; FEEL.vy = Number(state.y) || 0; dt = 0; }
+  else if (dt > M.gapSec) dt = 1 / 60;
+  FEEL.at = clock; FEEL.map = g.map; FEEL.g = g;
   const act = state.attack || state.dodge || state.jump || state.tool || state.spell || state.spell2 || state.spell3 || state.utility;
   if (act || dt === 0) { FEEL.vx = Number(state.x) || 0; FEEL.vy = Number(state.y) || 0; } else feelRamp(FEEL, Number(state.x) || 0, Number(state.y) || 0, dt, M);
   state.x = FEEL.vx; state.y = FEEL.vy; return true;
@@ -1942,7 +1933,7 @@ export function closeViewSteer(g, state, now = NaN) {
   if (pull) { wx += fx * pull * mag; wy += fy * pull * mag; const k = mag / hypot2(wx, wy); wx *= k; wy *= k; } // same speed, bent toward (or away from) the foe
   CAM.sx = sx; CAM.sy = sy; CAM.stickYaw = idle ? NaN : Math.atan2(wy, wx); state.x = wx; state.y = wy; CAM.steered = true; return true;
 }
-export function closeViewUnsteer(state) { if (CAM.steered && state) { state.x = CAM.sx; state.y = CAM.sy; } CAM.steered = false; if (FEEL.g) { FEEL.g.closeViewCoyoteMs = 0; FEEL.g = null; } }
+export function closeViewUnsteer(state) { if (CAM.steered && state) { state.x = CAM.sx; state.y = CAM.sy; } CAM.steered = false; if (FEEL.g) FEEL.g = null; }
 export function closeViewCamera() { return { orbit: orbitOn(), orbitRadius: CAM.orbitR, zoomScale: ORBIT_FRAME.scale, indoorOrbit: ORBIT_FRAME.indoor, elevation: CAM.orbitElev, yaw: CAM.yaw, inputYaw: CAM.inputYaw, distance: CAM.shown, anchorZ: CAM.zA, x: CAM.cx, y: CAM.cy, height: CAM.hc, shoulder: CAM.shoulder, rigOffset: CAM.rigOffset, pitch: Math.atan2(CAM.sinP, CAM.cosP), pitchUser: CAM.pitchUser, lockId: CAM.lockId, centeredRear: CAM.centeredRear, targetRecentre: CAM.targetRecentre, bodyYaw: CAM.bodyYaw, bodyDesiredYaw: CAM.bodyDesiredYaw, bodyTransient: CAM.bodyTransient, valid: CAM.valid, drawn: CAM.drawn }; }
 export const closeViewWallAt = (map, x, y) => wallAt(map, x, y); // for tests: is (x, y) inside a wall (or off the floor)?
 export function resetCloseViewCamera() { feelReset(); XF.t0 = -1; XF.map = null; XF.drawnAt = -1e9; XF.below = XF.composite = false; REC.v = 0; CAM.fitOff = CAM.zoomS = NaN; CAM.fitOffV = CAM.zoomV = 0; CAM.threat = CAM.threatV = CAM.threatFor = CAM.threatPull = CAM.duelPull = CAM.duelPullV = 0; CAM.targetMode = false; CAM.basisHold = false; CAM.basisFollow = false; CAM.stickYaw = NaN; CAM.strafeR = NaN; CAM.strafeId = null; CAM.map = null; CAM.bodyYaw = CAM.bodyDesiredYaw = NaN; CAM.bodyTransient = false; CAM.targetRecentre = false; CAM.centeredRear = false; CAM.recentre = NaN; CAM.valid = false; CAM.drawn = false; LOOK.on = false; LOOK.want = LOOK.s = LOOK.sV = 0; LOOK.map = null; lookForget(); aimOpen(false); }
@@ -5094,6 +5085,7 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
         else if (cast) { action.kind = 'cast'; action.profile=castRecord?.profile||'cast'; action.durationMs = castRecord?.durationMs||MODEL_TIMING.castMs; }
         // Stegosaur's Grip (game.ts wallCling): holding a wall, the Wayfarer faces it in the still cling pose (close-view-hero.ts).
         else if (jump && g.wallCling?.climb) { /* the Strider Rig climbs the wall (STRIDER_RIG.wallClimb): she stays seated on it */ }
+        else if (jump && g.mantle) { action.kind = 'jump'; action.profile = 'cling'; action.phase = .5; action.durationMs = g.jumpDur || 180; action.yaw = Math.atan2(g.mantle.dy, g.mantle.dx); } // MOVE_FEEL.mantle: the pull-up reuses the cling's reaching arms, facing the ledge
         else if (jump && g.wallCling) { action.kind = 'jump'; action.profile = 'cling'; action.phase = .5; action.durationMs = g.jumpDur || 420; action.yaw = Math.atan2(g.wallCling.ny, g.wallCling.nx); }
         else if (jump) { action.kind = 'jump'; action.durationMs = g.jumpDur || 420; action.jumpAir = ordinaryJumpPresentation(g, now, d.jumpLift, d.jumpBaseMs) ?? fallAir; }
         else if(drink?.active){action.kind='drink';action.profile=drink.itemKind;action.phase=drink.phase;action.durationMs=drink.durationMs;}
@@ -5701,6 +5693,7 @@ function glScene(ctx, g, w, h, now, Q, n, draws, geo, reduce, lightR, fogNear, f
       const onDisc = isPlayer && Number.isFinite(HERO_SHADOW.z); // CLOSE_VIEW_SKY_DISCS: her shadow on the disc top she stands or will land on
       if (body && !afloat && !onDisc && !(draw.canopyZ > 0) /* CANOPY_LIFE: a canopy creature's shadow lies on its deck (deckTells, below), not on the ground far under it */) shadow(SX, SY, sc, SA); const r = Cs.radius * sc; if (onDisc && !afloat) { const z0 = HERO_SHADOW.z + .012, rr = r * 1.15, a0 = Cs.alpha * b * 1.6 * SA; room(6); DV(SX - rr, SY - .05 - rr, z0, -1, -1, 0, a0, 0, 1, true); DV(SX + rr, SY - .05 - rr, z0, 1, -1, 0, a0, 0, 1, true); DV(SX + rr, SY - .05 + rr, z0, 1, 1, 0, a0, 0, 1, true); DV(SX - rr, SY - .05 - rr, z0, -1, -1, 0, a0, 0, 1, true); DV(SX + rr, SY - .05 + rr, z0, 1, 1, 0, a0, 0, 1, true); DV(SX - rr, SY - .05 + rr, z0, -1, 1, 0, a0, 0, 1, true); }
       else if (!afloat && !(draw.canopyZ > 0) /* CANOPY_LIFE: not on the ground far under its deck */) { if (foot > 0) flatD(SX, SY - .05, foot * sc * 1.15, 0, Kc.alpha * b * SA, 0); else flatD(SX, SY - .05, r * 1.15, 0, Cs.alpha * b * 1.6 * SA, 0); }
+      if (isPlayer && !afloat) { const cue = g.rollCue?.() || 0; if (cue > 0) { if (onDisc) { /* a disc landing: its own shadow is the cue */ } else flatD(SX, SY - .05, r * 1.8, 12, Math.min(1, cue), .14); } } // MOVE_FEEL.roll: a ring at her feet while a Dodge now would roll the landing
       /* honest telegraphs (2026-11-30): a winding-up foe no longer rings the floor at its feet; its glow (below) is the cue and the blow's own shape is on the floor */ } }
   for (let i = 0; i < MODEL_STATE.nDying; i++) { const o = i * 4, X = MODEL_STATE.dying[o], Y = MODEL_STATE.dying[o + 1], scD = MODEL_STATE.dying[o + 2], Kc = CLOSE_VIEW.creatures.contact; // a fallen body's shadow (CLOSE_VIEW.creatures.death)
     flatD(X, Y - .05, Kc.max * scD, 0, Kc.alpha * MODEL_STATE.dying[o + 3], 0); }
