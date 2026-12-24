@@ -29,13 +29,13 @@ function slash(g: any, clock: any, dir: any = { x: 1, y: 0 }) { const e = g.enem
 test('the table: the Nunchaku is the fist kit\'s one tool, in a class of its own; every other tool is outside', () => {
   assert.deepEqual(JSON.parse(JSON.stringify(P.tools)), { nunchaku: 'nunchaku' });
   assert.equal(pactToolClass('nunchaku'), 'nunchaku'); for (const k of ['hammerfall', 'great-sweep', 'skull-clamp', 'orrery', undefined, 'nonsense']) assert.equal(pactToolClass(k as any), null, String(k));
-  assert.equal(pactCost(310, 'nunchaku'), 16); assert.ok(Math.abs(pactShare(310, 'nunchaku') - 24) < 1e-9); assert.equal(pactShare(1e9, 'nunchaku'), P.max, 'bounded by max');
+  assert.equal(pactCost(310, 'nunchaku'), 16); assert.ok(Math.abs(pactShare(310, 'nunchaku') - 24) < 1e-9); assert.ok(Math.abs(pactShare(310, 'nunchaku', true) - 56) < 1e-9, 'woven with the fists: fistsPerPoint'); assert.equal(pactShare(310, 'light', true), pactShare(310, 'light'), 'a class without fistsPerPoint reads perPoint'); assert.equal(pactShare(1e9, 'nunchaku'), P.max, 'bounded by max');
   assert.equal(pactWeaponSource({ glyphHost: 'tool', brawler: true }), false, 'the slash itself never spends the weapon\'s strike');
 });
 
 test('with the fists: a press pays its class and carries the strike only inside the window; outside it is free', () => {
   const plain = (() => { const { g, clock } = arena(); full(g); const r = slash(g, clock); assert.equal(g.player.stamina, g.save.maxStamina, 'no window: free'); assert.equal(g.pactSwings || 0, 0); return r.lost; })();
-  const { g, clock } = arena(); pact(g, clock.t); full(g); const st = g.player.stamina, want = wayfarerDamage(g.pactToolStrikePower(g.toolPower() * S.share, 'nunchaku'));
+  const { g, clock } = arena(); pact(g, clock.t); full(g); const st = g.player.stamina, want = wayfarerDamage(g.pactToolStrikePower(g.toolPower() * S.share, 'nunchaku', true)); assert.equal(P.classes.nunchaku.fistsPerPoint, 3.5);
   g.toolReadyAt = 0; g.fistRecoverUntil = 0; const e = g.enemies[0], hp0 = e.hp; assert.equal(press(g, clock.t), true); assert.ok(Math.abs(st - g.player.stamina - ncost(g)) < 1e-6, 'one press, one cost');
   run(g, clock, 200); const r = { lost: hp0 - e.hp }; assert.equal(g.pactSwings, 1);
   assert.ok(Math.abs(r.lost - plain - want) <= 2, `plain ${plain}, under the pact ${r.lost} (strike ${want})`);
@@ -72,7 +72,8 @@ test('as a sidearm (a Verge Cleaver in hand): Shadow Boxing carries the press, t
   g.toolReadyAt = 0; assert.equal(press(g, clock.t, null), true); assert.ok(g.player.x > x0 + 1, `carried from ${x0} to ${g.player.x}`); assert.ok(Math.abs(st - g.player.stamina - ncost(g)) < 1e-6, 'paid the nunchaku\'s class, not the cleaver\'s');
   const fx = g.effects.filter((f: any) => f.kind === 'nunchaku').pop(); assert.equal(fx.damage, Math.round(g.toolPower() * S.share * (1 + BRAWLER['shadow-boxing'].damage)), 'Shadow Boxing\'s share'); assert.equal(fx.healShare, BRAWLER['shadow-boxing'].heal);
   run(g, clock, 200); assert.equal(g.pactSwings, 1);
-  const strike = wayfarerDamage(g.pactToolStrikePower(g.toolPower() * S.share, 'nunchaku')); assert.ok(hp - g.enemies[0].hp >= strike, `${hp - g.enemies[0].hp} vs strike ${strike}`);
+  const strike = wayfarerDamage(g.pactToolStrikePower(g.toolPower() * S.share, 'nunchaku')), woven = wayfarerDamage(g.pactToolStrikePower(g.toolPower() * S.share, 'nunchaku', true));
+  assert.ok(hp - g.enemies[0].hp >= strike && hp - g.enemies[0].hp < woven, `${hp - g.enemies[0].hp}: the sidearm's strike (${strike}), never the fists' woven one (${woven})`);
   // its own beat: a press as it comes back is on the beat (x beatShare)
   const B = g.fistBeat; assert.ok(B && B.opens >= g.toolReadyAt - 1, 'the beat opens as the nunchaku comes back');
   while (clock.t < B.opens + 5) frame(g, clock); full(g); assert.equal(press(g, clock.t), true); assert.match(g.message, /Perfect timing/);
@@ -83,6 +84,35 @@ test('as a sidearm (a Verge Cleaver in hand): Shadow Boxing carries the press, t
   g.primaryAttack(clock.t, { x: 1, y: 0 }); assert.equal(g.pactSwings, n + 1); assert.equal(g.pactClass(), 'heavy'); assert.ok(Math.abs(s0 - g.player.stamina - pactCost(g.save.maxStamina, 'heavy')) < 1e-6);
   // a dodge or cast clears the sidearm's beat
   g.cancelFists(clock.t); assert.equal(g.fistBeat, null);
+});
+
+// The animation cancel (Tim, 2026-12-24, in and outside the pact): a Nunchaku press that interrupts the weapon's pending blow lands
+// it at once instead of dropping it (it used to be cancelled and lost); the weapon still waits out its own gate.
+function cancelRun(mode: 'alone' | 'cancel' | 'nun', withPact = false) {
+  const { g, clock } = arena({ primary: cleaver(), foeAt: 1.2 }); run(g, clock, 100); const e = g.enemies[0], hp = e.hp; if (withPact) { pact(g, clock.t); full(g); }
+  if (mode !== 'nun') { g.lastUpdateNow = clock.t; g.primaryAttack(clock.t, { x: 1, y: 0 }); assert.equal(g.pendingMeleeContact?.v, 3, 'a weighted swing pending'); }
+  frame(g, clock); const r: any = { g, clock, e, hp };
+  if (mode !== 'alone') { g.toolReadyAt = 0; g.lastUpdateNow = clock.t; g._toolInputUpdate = true; r.ok = g.brawlerTool('nunchaku', clock.t, { x: 1, y: 0 }); g._toolInputUpdate = false; r.now = hp - e.hp; r.ready = (g.player.attackReadyAt || 0) - clock.t; r.pending = g.pendingMeleeContact; }
+  run(g, clock, 1500); r.total = hp - e.hp; return r;
+}
+test('the animation cancel: the weapon\'s pending blow lands once, at once; no double hit; the weapon keeps its gate, the Nunchaku its own', () => {
+  assert.deepEqual({ ...NUNCHAKU.cancelResolvesBlow }, { pact: true, outside: true });
+  const alone = cancelRun('alone'), nun = cancelRun('nun'), c = cancelRun('cancel');
+  assert.ok(alone.total > 0 && nun.total > 0); assert.equal(c.ok, true); assert.equal(c.pending, null, 'the swing record is spent');
+  assert.ok(c.now >= alone.total, `the cleaver's blow landed at the press: ${c.now} of ${alone.total}`);
+  assert.equal(c.total, alone.total + nun.total, 'the blow once and the slash once: nothing lands twice');
+  assert.ok(c.ready > 0, `the cleaver waits out its own gate (${c.ready} ms)`);
+  // the gate: refused before, taken after; the Nunchaku on its own, quicker clock meanwhile
+  { const { g: h, clock: k } = arena({ primary: cleaver(), foeAt: 1.2 }); run(h, k, 100); h.lastUpdateNow = k.t; h.primaryAttack(k.t, { x: 1, y: 0 }); frame(h, k);
+    h.toolReadyAt = 0; h._toolInputUpdate = true; h.lastUpdateNow = k.t; assert.equal(h.brawlerTool('nunchaku', k.t, { x: 1, y: 0 }), true); h._toolInputUpdate = false; const readyAt = h.player.attackReadyAt; assert.ok(readyAt > k.t);
+    h.lastUpdateNow = k.t + 1; const before = h.pendingMeleeContact; h.primaryAttack(k.t + 1, { x: 1, y: 0 }); assert.equal(h.pendingMeleeContact, before, 'no new swing inside the gate');
+    assert.ok(h.toolReadyAt - k.t <= NUNCHAKU.slash.cooldown * 1000 * h.toolCooldownScale() + 1e-6, 'the Nunchaku keeps its own clock');
+    h.lastUpdateNow = readyAt; h.primaryAttack(readyAt, { x: 1, y: 0 }); assert.equal(h.pendingMeleeContact?.v, 3, 'past the gate the next swing starts'); }
+});
+test('the animation cancel under the pact: the paid swing\'s strike lands with its blow; outside it there is no strike', () => {
+  const plain = cancelRun('cancel'), paid = cancelRun('cancel', true), alone = cancelRun('alone'); assert.equal(plain.g.pactSwings || 0, 0, 'outside the pact nothing is paid');
+  assert.ok(paid.now > plain.now + 1, `the paid cleaver's strike landed at the cancel: ${paid.now} vs ${plain.now}`); assert.ok(paid.g.pactSwings >= 2, 'the swing and the press both paid');
+  assert.equal(paid.g.pactArmed, null, 'the strike was spent'); assert.ok(paid.total > alone.total);
 });
 
 test('bounds: 60 s of presses under the pact, every weapon: finite, one strike a press, the pools fixed', () => {
@@ -136,9 +166,10 @@ const loop = (window: string, attack: (i: number) => string[], lo: number, hi: n
 };
 const low = (g: any) => Math.max(pactCost(g.save.maxStamina, g.pactClass()), pactCost(g.save.maxStamina, 'nunchaku'));
 
-test('Tim\'s build: fists woven with the Nunchaku under the pact (and Shadow Boxing) beat the fists alone; finite, sane', () => {
-  // Measured 60 s, rings 280 and 1000 alike (the report's table): caster 86.7k; fists mashed 108%; woven with the Nunchaku 111%
-  // (free before it counted); with Shadow Boxing 113%. Stamina is the bound, so the weave adds the slashes' own damage. No cap (Tim: "just let it play out"); the band only catches a runaway or a break.
+test('Tim\'s build: fists woven with the Nunchaku under the pact (and Shadow Boxing) beat the fists alone and the Trephining Blade; finite, sane', () => {
+  // Measured 60 s, rings 280 and 1000 alike (the report's table): caster 86.7k; fists mashed 108%; woven with the Nunchaku 176%
+  // (fistsPerPoint 3.5; 111% at the sidearm's 1.5, 100% while it was free); with Shadow Boxing 177%. Above the Trephining Blade
+  // (~155%), as Tim wants: more commitment than one weapon and one spell. No cap (Tim: "just let it play out"); the band only catches a runaway or a break.
   const ring: [number, number] = [0, 280], secs = 60, c = dps(timBuild(), loop('spell:essence-walk', () => ['spell3'], .1, .9, () => 0), secs, ring, 2.6);
   const fists = dps(timBuild(true), loop('spell:heavenly-pact', (i) => i % 2 === 0 ? ['attack'] : [], 0, .4, low), secs, ring, 2.2);
   const weave = (i: number) => i % 2 === 0 ? [i % 4 === 2 ? 'tool' : 'attack'] : [];
@@ -147,5 +178,5 @@ test('Tim\'s build: fists woven with the Nunchaku under the pact (and Shadow Box
   const say = `caster ${(c / 1000).toFixed(1)}k; fists ${(fists / c).toFixed(2)}, + nunchaku ${(woven / c).toFixed(2)}, + Shadow Boxing ${(boxed / c).toFixed(2)}`;
   for (const v of [fists, woven, boxed]) assert.ok(Number.isFinite(v) && v > 0, say);
   assert.ok(woven > fists, `the nunchaku adds: ${say}`); assert.ok(boxed >= woven * .98, `Shadow Boxing keeps it: ${say}`);
-  assert.ok(woven / c >= .9 && boxed / c <= 4, `a sanity band, no cap: ${say}`);
+  assert.ok(woven / c >= 1.6 && boxed / c <= 4, `above the Blade, a sanity band, no cap: ${say}`);
 });

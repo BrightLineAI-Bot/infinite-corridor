@@ -43,7 +43,7 @@ function swing(g: any, t: number, ms = 400) { const e = g.enemies[0], before = e
 
 test('one data table; the texts say its numbers; found as Essence Walk is, at Infinite III (tier 13)', () => {
   assert.deepEqual({ seconds: P.seconds, minCost: P.minCost, max: P.max, windowMs: P.windowMs, fallback: P.fallback, classes: JSON.parse(JSON.stringify(P.classes)) },
-    { seconds: 8, minCost: 1, max: 120, windowMs: 2500, fallback: 'medium', classes: { light: { cost: .05, perPoint: 1.5 }, medium: { cost: .08, perPoint: 1.3 }, heavy: { cost: .13, perPoint: 1.5 }, nunchaku: { cost: .05, perPoint: 1.5 } } });
+    { seconds: 8, minCost: 1, max: 120, windowMs: 2500, fallback: 'medium', classes: { light: { cost: .05, perPoint: 1.5 }, medium: { cost: .08, perPoint: 1.3 }, heavy: { cost: .13, perPoint: 1.5 }, nunchaku: { cost: .05, perPoint: 1.5, fistsPerPoint: 3.5 } } });
   assert.equal(pactCost(310), 25, 'medium by default'); assert.equal(pactCost(310, 'light'), 16); assert.equal(pactCost(310, 'heavy'), 40); assert.equal(pactCost(0), 1); assert.equal(pactCost(NaN, 'heavy'), 1);
   assert.ok(Math.abs(pactShare(310) - 32.5) < 1e-9); assert.ok(Math.abs(pactShare(310, 'light') - 24) < 1e-9); assert.ok(Math.abs(pactShare(310, 'heavy') - 60) < 1e-9);
   assert.equal(pactShare(1e6, 'heavy'), P.max); assert.equal(pactShare(undefined), 1.3); assert.equal(pactShare(310, 'nonsense'), pactShare(310), 'an unknown class reads the fallback');

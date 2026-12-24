@@ -11856,7 +11856,24 @@ export class Game {
   }
   // A fist-kit tool's strike (HEAVENLY_PACT.tools; tool-nunchaku.ts): its class's pactShare × the tool's plain blow (`base`: the
   // Nunchaku's slash off the beat, without Shadow Boxing's share), as a weapon's is of its normal hit.
-  pactToolStrikePower(base, cls) { const v = Math.max(0, Number(base) || 0) * pactShare(this.save.maxStamina, cls); return Number.isFinite(v) ? v : 0; }
+  pactToolStrikePower(base, cls, woven = false) { const v = Math.max(0, Number(base) || 0) * pactShare(this.save.maxStamina, cls, woven); return Number.isFinite(v) ? v : 0; }
+  // The Nunchaku's animation cancel (tool-nunchaku.ts NUNCHAKU.cancelResolvesBlow; Tim, 2026-12-24): a press that interrupts the
+  // weapon's pending blow lands that blow at once, as it would have landed (its own aim and target rules, its Pact strike, its
+  // Echo copies), then the slash plays. One resolution a blow: the record is spent, so nothing lands later. Only the rest of the
+  // swing's animation is skipped: a weighted swing's next press still waits for the time its chain (or recovery) would have
+  // opened (attackReadyAt), and a delayed contact's weapon keeps the cooldown it already set. Returns whether a blow resolved.
+  resolvePendingBlow(now = this.lastUpdateNow || 0) {
+    const q = this.pendingMeleeContact; if (!q) return false;
+    if (q.v === 1) { q.releaseAt = Math.min(Number(q.releaseAt) || now, now); return !!this.releasePendingMeleeContact(now).released; }
+    if (q.v !== 3) return false;
+    const spec = PRIMARY_SWINGS[q.weapon], st = swingStep(spec, q.step); if (!st) { this.cancelPendingMeleeContact('tool'); return false; }
+    const T = swingTimes(st, q.tempo, this._swingT || (this._swingT = {}), spec.lungeFrom), was = Number(q.elapsedMs) || 0, gate = Math.max(0, (T.chain ?? T.recovery) - was), p = this.player;
+    q.queued = false; q.stopLeft = 0; // a buffered next step gives way to the press; a held hit-stop is skipped with the animation
+    for (let i = 0; i < 4 && this.pendingMeleeContact === q && q.elapsedMs < T.activeEnd; i++) { q.lastNow = now - Math.min(1000, T.activeEnd - q.elapsedMs); this.tickMeleeSwing(now); } // the rest of the active window, swept at once (bounded)
+    if (this.pendingMeleeContact === q) { if (T.chain != null) this.noteSwingChain(q); this.pendingMeleeContact = null; const v = p?.attackVisual; if (v?.meleeAction?.v === 3) v.presentationCancelled = true; if (p) p.meleeStrike = null; } // spent, as a cancel ends it (cancelPendingMeleeContact's swing branch), but the Fourfold Daggers' landed cuts still to come are theirs (not dropped)
+    if (p) p.attackReadyAt = Math.max(Number(p.attackReadyAt) || 0, now + gate); // never faster than the swing's own gate
+    return true;
+  }
   // A strike of `amount` onto foe `e` (pactStrike, and a fist-kit tool's paid blow): see pactStrike.
   pactLand(e, amount, now = this.lastUpdateNow || 0) {
     if (!e || e.dead || !(amount > 0)) return 0;

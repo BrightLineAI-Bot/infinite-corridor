@@ -615,8 +615,12 @@ export const essenceLockout = (id) => ESSENCE_WALK.lockout.includes(id);
 //   tools (2026-12-24, Tim: "the nunchaku should count under Heavenly Pact... high-risk high-reward"): the fist kit's tools
 //     (`tools`, by items.ts brawlerTool kind: the Nunchaku), beside any weapon (a sidearm too), pay their own class a press
 //     (refused without it) and their main blow carries the strike: pactShare × the tool's plain blow (tool-nunchaku.ts), on its
-//     own record a press (never the weapon's pactArmed), so weaving the two never spends one with the other. Measured, uncapped
-//     (Tim: "just let it play out"): Tim's build, 60 s, fists mashed 108% of the caster, woven with the Nunchaku 111%, Shadow Boxing 113% (stamina-bound).
+//     own record a press (never the weapon's pactArmed), so weaving the two never spends one with the other. Woven with the Iron
+//     Fists the class reads `fistsPerPoint` (Tim, 2026-12-24: the whole fist kit should clearly outrun the Trephining Blade, one
+//     weapon and one spell); beside any other weapon `perPoint`. Measured, uncapped (Tim: "just let it play out"): Tim's build,
+//     60 s, ring 280 (1000 the same), fists mashed 108% of the caster; woven with the Nunchaku 176% (111% at perPoint), with
+//     Shadow Boxing 177%; the Trephining Blade ~155%. The Nunchaku's press is also an animation cancel (tool-nunchaku.ts
+//     NUNCHAKU.cancelResolvesBlow): a paid swing it interrupts lands at once, its strike with it.
 //   tuned (tests/heavenly-pact.test.ts): Tim's level and stat points with his Focus moved to each weapon's own stat, mashing
 //     Attack through the pact in the same Quickening dodge loop as his Essence Walk Fire Burst spam (90k), 60 s on a world beast
 //     out of the robot, ring 280 (ring 1000 within a few points): light 107% on average (Iron Fists 105%, 124% with the perfect
@@ -636,7 +640,7 @@ export const HEAVENLY_PACT = {
     light: { cost: .05, perPoint: 1.5 },  // quick hands: a little stamina a swing, a light strike (a little more a point: the fists stay on top)
     medium: { cost: .08, perPoint: 1.3 },
     heavy: { cost: .13, perPoint: 1.5 },  // slow, big swings: much more a swing, and a little more a point (fewer swings, fewer on-hit effects)
-    nunchaku: { cost: .05, perPoint: 1.5 }, // the Nunchaku woven with the Iron Fists (`tools`): a light swing of its own
+    nunchaku: { cost: .05, perPoint: 1.5, fistsPerPoint: 3.5 }, // the Nunchaku (`tools`): a light swing of its own; woven with the Iron Fists, `fistsPerPoint` (Tim, 2026-12-24: the fist kit outruns one weapon and a spell)
   },
   // The fist kit's tools (tool-nunchaku.ts; Tim, 2026-12-24: "the nunchaku should count under Heavenly Pact... it'll take stamina
   // to swing the nunchaku, so it's a high-risk high-reward thing"): items.ts brawlerTool kind -> class, beside any weapon (a
@@ -662,7 +666,8 @@ export function pactCost(maxStamina, cls = HEAVENLY_PACT.fallback) { const m = M
 // The pact class of fist-kit tool `kind` (HEAVENLY_PACT.tools), or null: a tool outside the pact.
 export const pactToolClass = (kind) => { const c = HEAVENLY_PACT.tools[kind]; return c && HEAVENLY_PACT.classes[c] ? c : null; };
 // A paid swing's strike in the weapon's normal hits: its class's perPoint × the swing's cost, at most `max` (never NaN).
-export function pactShare(maxStamina, cls = HEAVENLY_PACT.fallback) { const v = Number(pactSpec(cls).perPoint) * pactCost(maxStamina, cls); return Number.isFinite(v) ? Math.max(0, Math.min(HEAVENLY_PACT.max, v)) : 0; }
+// `woven`: a fist-kit tool woven with the Iron Fists reads its class's `fistsPerPoint` (when it has one).
+export function pactShare(maxStamina, cls = HEAVENLY_PACT.fallback, woven = false) { const c = pactSpec(cls), w = Number(c.fistsPerPoint), v = (woven && Number.isFinite(w) ? w : Number(c.perPoint)) * pactCost(maxStamina, cls); return Number.isFinite(v) ? Math.max(0, Math.min(HEAVENLY_PACT.max, v)) : 0; }
 // Whether a landed hit's source (game.ts landHit `src`) is a blow of the weapon in hand: a swing ("melee"), an art, a punch,
 // a weapon's own blow records (glyphHost "melee", or flagged `weapon`); never a tool's or a spell's (their glyph host), the
 // Shadow Clone's swing or a reflected shot.

@@ -77,6 +77,10 @@ export const NUNCHAKU = Object.freeze({
   echo: Object.freeze({ frost: .5 }),
   torrent: Object.freeze({ grace: .12, fill: .8, perfect: Object.freeze([.8, 1.04]), perfectMul: 1.5, spread: .21, base: .6, perTier: .2, overHold: 1 }),
   pools: Object.freeze({ strikes: 6, slashes: 4, bursts: 3 }),
+  // The animation cancel (Tim, 2026-12-24: "the nunchaku will function like an animation cancel for those weapons"): a press that
+  // interrupts the weapon's pending blow lands it at once (game.ts resolvePendingBlow) instead of dropping it. `pact`: while
+  // Heavenly Pact is open; `outside`: otherwise (no stamina, no strike there). The Nunchaku keeps its own cooldown; the weapon its own.
+  cancelResolvesBlow: Object.freeze({ pact: true, outside: true }), // Tim, 2026-12-24: both ("it works outside of Heavenly Pact")
   messages: Object.freeze({ press: "Nunchaku.", beat: "Nunchaku. Perfect timing!", torrent: "Chromatic Torrent!", perfect: "Chromatic Torrent! Perfect Timing!" }),
 });
 // The weapons a nunchaku press links with (by items.ts weaponKey). v1: the Iron Fists only (Tim: "fists only"); the Atlas Stone
@@ -161,6 +165,7 @@ export function nunchakuPress(game, now = game.lastUpdateNow || 0, direction = n
   // refused without it (before Shadow Boxing's carry: a refused press goes nowhere); its main slash carries the strike (resolveStrike).
   const pactCls = game.pactOn?.(now) ? pactToolClass("nunchaku") : null;
   if (pactCls && !game.pactAfford(now, pactCls)) return false;
+  if (game.pendingMeleeContact && (game.pactOn?.(now) ? NUNCHAKU.cancelResolvesBlow.pact : NUNCHAKU.cancelResolvesBlow.outside)) game.resolvePendingBlow?.(now); // the animation cancel: the weapon's blow lands now, then the slash
   const boxing = now < (game.boxingUntil || 0) ? BRAWLER["shadow-boxing"] : null, blade = game.spellbladeOn(now), SB = FIELD_PASSIVES.spellblade;
   const skillReach = Number(game.derivedStats?.().skillReach) || 0, far = (S.far + (blade ? SB.reach : 0)) * (1 + skillReach);
   let d = direction && Math.hypot(direction.x, direction.y) > .01 && !game.reachLock() ? projectileDirection(direction.x, direction.y, p.facing) : null;
@@ -182,7 +187,7 @@ export function nunchakuPress(game, now = game.lastUpdateNow || 0, direction = n
   const base = Math.max(1, Math.round(game.toolPower() * S.share * (onBeat ? IRON_FISTS.beatShare : 1) * (1 + (boxing?.damage || 0)) * (blade ? 1 + SB.damage : 1)));
   const imbue = game.imbueBonus(now), heal = boxing?.heal || 0, contact = game.closeViewActionEligible() ? S.contactMs / 1000 : 0;
   N.side = N.side > 0 ? -1 : 1; N.contactMs = contact * 1000;
-  const pact = pactCls && game.pactPay(now, false, pactCls) ? game.pactToolStrikePower(game.toolPower() * S.share * (blade ? 1 + SB.damage : 1), pactCls) : 0;
+  const pact = pactCls && game.pactPay(now, false, pactCls) ? game.pactToolStrikePower(game.toolPower() * S.share * (blade ? 1 + SB.damage : 1), pactCls, fists) : 0; // woven with the fists: `fistsPerPoint`
   queueStrike(game, N, now, contact, d, N.side, base, base, imbue, heal, false, 1, true, onBeat, el, tier, far, fists, pact);
   const plan = echoPlan(game.glyphLoadout("tool")); // the backswing: the tool's Echo copies, mirrored
   if (plan) for (const c of plan.copies) queueStrike(game, N, now, contact + c.delay / 1000, d, -N.side, Math.max(1, Math.round(base * c.share)), base, imbue * c.share, heal, true, c.share, false, false, el, tier, far, fists);
