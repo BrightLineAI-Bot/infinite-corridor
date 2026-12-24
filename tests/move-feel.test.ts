@@ -199,3 +199,13 @@ test('Dodge held swaps the preset: a tap dodges and does not swap; a hold dodges
     for (let i = 0; i < 40 && n < 0; i++) { if (i === pauseAt) { h.setPaused(true, e.t); e.t += 2000; h.setPaused(false, e.t); } e.step(0, 0, i === 0 ? ['dodge'] : [], ['dodge']); if ((h.save.magicSkills.preset || 0) !== q0) n = i; } return n; };
   const plain = at(-1); assert.ok(plain > 0 && Math.abs(plain * DT - MOVE_FEEL.presetHold.ms) <= DT + 1, `swapped after about ${MOVE_FEEL.presetHold.ms} ms (frame ${plain})`); assert.equal(at(12), plain, 'paused mid-hold: the same');
 });
+
+test('a kept Jump never fires while she is stunned or held (review of release 1407)', () => {
+  for (const hold of ['stun', 'firm', 'crystal']) {
+    const g = wayfarer(); strip(g, () => 0, 6); const d = drive(g); d.step(0, 0, ['jump']); const first = g.jumpStart, until = g.jumpUntil;
+    while (d.t + DT < until - 50) d.step(); d.step(0, 0, ['jump']); assert.notEqual(g.jumpBufferAt, null, `${hold}: the press is kept`);
+    const p = g.player, t = d.t; if (hold === 'stun') p.stunnedUntil = t + 2000; else { p.heldUntil = t + 2000; p.heldFirm = hold === 'firm'; }
+    let again = false; for (let i = 0; i < 30; i++) { d.step(); if (g.jumpStart !== first) again = true; }
+    assert.equal(again, false, `${hold}: no jump while held or stunned`); assert.equal(g.jumpBufferAt, null);
+  }
+});
