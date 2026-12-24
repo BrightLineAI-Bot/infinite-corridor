@@ -144,8 +144,8 @@ test('finds: one at every Infinite tier on its own versioned key; laid only on n
   const s: any = freshSave(); s.seed = 'CLOUD-FINDS'; s.explored = { '0,0': true }; assert.equal(CLOUD_FIND.key, 'cloudfront-find:v1'); assert.equal(CLOUD_FIND.kind, 'stormBell');
   const rec = chooseCloudFinds(s, 39); assert.equal(rec.finds.length, 40); assert.ok(rec.finds.every((f: any) => f.state === 'waiting' && Math.abs(f.rx) + Math.abs(f.ry) >= CLOUD_FIND.ring.min));
   const again: any = freshSave(); again.seed = 'CLOUD-FINDS'; again.explored = { '0,0': true }; assert.deepEqual(chooseCloudFinds(again, 39).finds, rec.finds, 'from the seed');
-  const f = rec.finds[2], map: any = { width: 32, tiles: TILES(), objects: [], entry: { x: 16, y: 16 } };
-  assert.equal(layCloudFinds(map, s, 2, f.rx, f.ry, false), 0, 'ground seen before: never laid'); assert.equal(layCloudFinds(map, s, 2, f.rx, f.ry, true), 1); const o = map.objects[0];
+  const f = rec.finds[39], map: any /* (2026-12-24) the newest tier: older copies still waiting are retired on a load (sky-hammer.ts TIER_KEEP); was rec.finds[2] */ = { width: 32, tiles: TILES(), objects: [], entry: { x: 16, y: 16 } };
+  assert.equal(layCloudFinds(map, s, 39, f.rx, f.ry, false), 0, 'ground seen before: never laid'); assert.equal(layCloudFinds(map, s, 39, f.rx, f.ry, true), 1); const o = map.objects[0];
   assert.equal(o.kind, 'stormBell'); assert.ok(cloudScent(s, f.rx + 1, f.ry)); assert.equal(cloudScent(s, f.rx + 9, f.ry), null);
   let stored: any = null; const r = openStormBell(s, o, (item: any) => { stored = item; return true; }); assert.ok(r.ok && r.first, r.message); assert.ok(isCloudfront(stored)); assert.equal(s.cloudfront.unlocked, true);
   assert.equal(openStormBell(s, o, () => true).first, false, 'once');

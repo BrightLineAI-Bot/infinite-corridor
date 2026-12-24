@@ -12,7 +12,7 @@ import { syncCharacterStats } from "./game.ts";
 import { VISCERA_GUIDE, visceraGuide } from "./skylands.ts";
 import { RELIC_LEADS, relicKindsFound, hunterProgress, RELIC_HUNTER, guideOf, RELIC_HUNT } from "./relic-hunter.ts";
 import { regionWords, regionStatus } from "./region-leads.ts";
-import { relicPickList, pickRelicHunt, relicHuntNow } from "./relic-hunter-run.ts"; // 2026-12-21: the relic hunt picker; 2026-12-23: the hunt in one place
+import { relicPickList, pickRelicHunt, relicHuntNow, relicCatalogue } from "./relic-hunter-run.ts"; // 2026-12-21: the relic hunt picker; 2026-12-23: the hunt in one place
 import { calcineLeads } from "./calcine.ts";
 import { rescueGuidance, HATCHLING } from "./hatchling.ts";
 import { CREATURE_TRAITS } from "./combat.ts";
@@ -225,6 +225,12 @@ function renderRelics(out,leads){
   renderRelicPicker(out);
   questSubhead(out,"Relics found");
   { const p=document.createElement("p"),dots=document.createElement("p");p.className="options-note";p.textContent=`${k.found} of the world's ${k.total} relics found${k.found?"":" yet"}.`;dots.className="quest-dots";dots.textContent=Array.from({length:k.total},(_,i)=>i<k.found?"●":"○").join(" ");dots.setAttribute("aria-label",`${k.found} of ${k.total}`);out.append(p,dots); }
+  // (2026-12-24) the relic catalogue: the relic weapons and tools found, by name, with their line and any upgrade copy waiting; the
+  // undiscovered only counted, never named (relic-hunter-run.ts relicCatalogue)
+  { const C=relicCatalogue(game);if(C){questSubhead(out,"Relic catalogue");const list=document.createElement("div");list.className="relic-picks";
+    for(const r of C.found){const w=r.wait?`Upgrade waiting: ${r.wait.name}, Infinite tier ${r.wait.t}${r.wait.where?`, ${r.wait.where}`:""}.`:"No upgrade copy waits now.";const row=document.createElement("article"),t=document.createElement("strong"),d=document.createElement("p"),u=document.createElement("p");row.className="quest-card";t.textContent=`${r.name} · found`;d.className="quest-next";d.textContent=r.blurb.charAt(0).toUpperCase()+r.blurb.slice(1)+".";u.className="quest-where";u.textContent=r.wait&&r.wait.t<0?`Upgrade waiting: ${r.wait.name}${r.wait.where?`, ${r.wait.where}`:""}.`:w;row.append(t,d,u);list.append(row)}
+    if(!C.found.length)questEmpty(list,"No relic weapon or tool found yet.");out.append(list);
+    const n=document.createElement("p");n.className="options-note";n.textContent=C.undiscovered?`${C.undiscovered} relic weapon${C.undiscovered===1?"":"s"} and tool${C.undiscovered===1?"":"s"} not yet discovered.`:"Every relic weapon and tool discovered.";out.append(n);} }
 }
 // Choose a hunt (2026-12-21, Tim: "go through the relic spider's interface, look for a relic... it gives me the start of the lead"):
 // the relics still waiting, by their sites' words and the way to them, nearest first. A banked lead (or a full gauge) lets her pick
@@ -256,7 +262,7 @@ function renderRelicPicker(out){
     // (2026-12-23) one action a row: Hunt (the spider and the compass both); the hunted row reads Hunting, and brings the compass back when a quest took it
     const back=r.hunting&&!huntNow?.compassOn,b=uiButton(r.hunting?(back?RELIC_HUNT.back:RELIC_HUNT.hunting):RELIC_HUNT.hunt,()=>{const res=pickRelicHunt(game,r.id);persist();openJournal("quests:relics");if(res?.message)game.message=res.message});
     b.disabled=r.hunting?!back:!P.ready;
-    const rowEl=settingRow(r.name.charAt(0).toUpperCase()+r.name.slice(1),b,where);if(r.hunting)rowEl.classList?.add("is-hunting");list.append(rowEl);
+    const rowEl=settingRow(`${r.name.charAt(0).toUpperCase()+r.name.slice(1)}${r.isNew?" · NEW":""}`,b,where);/* (2026-12-24) a relic never found: its site only, marked new, listed first */if(r.hunting)rowEl.classList?.add("is-hunting");list.append(rowEl);
   }
   out.append(list);
 }

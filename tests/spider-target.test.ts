@@ -219,22 +219,21 @@ function tiered(seed, top) {
   save.explored = {}; for (let x = 0; x <= 200; x++) save.explored[`${x},0`] = true; Object.assign(save.relicHunt.spider, { owned: true, out: true }); save.level = 30; regionRecord(save).welcome = "done"; Object.assign(save.relicHunt.spider, { xp: RELIC_HUNTER.levels[5].xp, level: 6 }); // (2026-12-23) fully grown: its exact route (RELIC_GUIDE); the levels below are tests/spider-levels.test.ts
   save.perception.aperture = APERTURE_THRESHOLDS[top - 1]; save.relicHunt.leads.at = Object.keys(save.explored).length;
   const g: any = new Game(save, 0); g.paused = false; save.session.paused = false; g.questNotices = []; g.rx = 200; g.ry = 0; g.loadArea("overworld");
-  for (let t = 0; t <= top; t++) assert.equal(findRecord(save, "skyHammer", t)?.state, "waiting", `tier ${t}'s fallen star is chosen`);
+  for (let t = 0; t < top; t++) assert.equal(findRecord(save, "skyHammer", t)?.state, "retired", `tier ${t}'s fallen star is retired`); // (2026-12-24) one waiting copy a relic (sky-hammer.ts TIER_KEEP)
+  assert.equal(findRecord(save, "skyHammer", top)?.state, "waiting", `tier ${top}'s fallen star is chosen`);
   save.leads.rumours = save.leads.rumours.filter((r) => r.kind !== "relic"); // no relic lead of its own: the spider's focus is the test's
   return { g, save };
 }
 const starFocus = (save, t) => { const q = findRecord(save, "skyHammer", t); return setFocus(save, { id: `find:skyHammer:${t}`, src: "find", field: "skyHammer", t, rx: q.rx, ry: q.ry, name: "a fallen star", cls: "relic", by: "pick" }); }; // a hunt she chose (it holds at any distance)
-test("taking tier N's find leads straight on to tier N + 1's of the same kind, with its tier said, brought near when far", () => {
-  const { g, save } = tiered("SPIDER-TIERS", 3); starFocus(save, 1); let t = run(g, 1000, 1000); const S = relicRuntime(g);
-  assert.equal(S.target?.id, "find:skyHammer:1"); assert.match(save.relicHunt.spider.focus.step, /^Infinite tier 1( · in a dungeon, step 1)?$/, "the step says its tier"); // (2026-12-22) and its dungeon, once it is moved into one
-  assert.match(relicPickList(g, 1e4).rows.find((r) => r.id === "find:skyHammer:3")?.step || "", /^Infinite tier 3/, "and so does the picker's row");
-  findRecord(save, "skyHammer", 1).state = "opened"; const ids = [], said = []; t = run(g, 1500, t, idle, () => { if (S.target) ids.push(S.target.id); if (g.message && !said.includes(g.message)) said.push(g.message); });
-  const fo = save.relicHunt.spider.focus; assert.equal(fo.id, "find:skyHammer:2", "straight on to the next tier"); assert.equal(fo.by, "series"); assert.match(fo.step, /^Infinite tier 2( · in a dungeon, step 1)?$/, "its tier (and its annex's door, when it was re-homed into a crossing)");
-  assert.ok(!ids.some((id) => id !== "find:skyHammer:1" && id !== "find:skyHammer:2"), `no detour: ${[...new Set(ids)].join(", ")}`);
-  assert.ok(said.some((m) => /moves on: a fallen star, Infinite tier 2/.test(m)), `the line says it (${said.join(" | ")})`);
-  const q = findRecord(save, "skyHammer", 2); assert.ok(cheb(q.rx, q.ry, 200, 0) <= H.reach, `the next tier's find lies near her (${q.rx},${q.ry})`); assert.deepEqual([fo.rx, fo.ry], [q.rx, q.ry]);
+// (2026-12-24, Tim: "we don't need 3 repeats of the same weapon") a tier series keeps one waiting copy, the newest tier (sky-hammer.ts
+// TIER_KEEP): there is no older tier left to take while a newer one waits, so the series is the newest copy and, once taken, the next
+// tier when it is reached (below). Was: "taking tier N's find leads straight on to tier N + 1's".
+test("one copy a series: the spider hunts the newest tier's find, its tier said, kept after a reload", () => {
+  const { g, save } = tiered("SPIDER-TIERS", 3); starFocus(save, 3); run(g, 1000, 1000); const S = relicRuntime(g);
+  assert.equal(S.target?.id, "find:skyHammer:3"); assert.match(save.relicHunt.spider.focus.step, /^Infinite tier 3( · in a dungeon, step 1)?$/, "the step says its tier");
+  const rows = relicPickList(g, 1e4).rows.filter((r) => r.field === "skyHammer"); assert.equal(rows.length, 1, "one row"); assert.match(rows[0].step || "", /^Infinite tier 3/, "and so does the picker's row");
   const back: any = new Game(deserializeSave(serializeSave(save)), 0); back.paused = false; back.save.session.paused = false; back.rx = 200; back.ry = 0; back.loadArea("overworld"); run(back, 1200, 1000);
-  assert.equal(relicRuntime(back).target?.id, "find:skyHammer:2", "the line goes on after a reload");
+  assert.equal(relicRuntime(back).target?.id, "find:skyHammer:3", "kept after a reload");
 });
 test("a tier not reached yet leaves the focus free, and says so", () => {
   const { g, save } = tiered("SPIDER-TIER-WAIT", 2); starFocus(save, 2); let t = run(g, 1000, 1000);

@@ -244,8 +244,8 @@ test('finds: one at every Infinite tier on their own versioned key; taken, it jo
   const s: any = freshSave(); s.seed = 'ATLAS-FINDS'; s.explored = { '0,0': true }; assert.equal(ATLAS_FIND.key, 'atlas-stone-find:v1');
   const rec = chooseAtlasFinds(s, 39); assert.equal(rec.finds.length, 40); assert.ok(rec.finds.every((f: any) => f.state === 'waiting' && Math.abs(f.rx) + Math.abs(f.ry) >= ATLAS_FIND.ring.min));
   const again: any = freshSave(); again.seed = 'ATLAS-FINDS'; again.explored = { '0,0': true }; assert.deepEqual(chooseAtlasFinds(again, 39).finds, rec.finds, 'from the seed');
-  const f = rec.finds[3], map: any = { width: 32, tiles: TILES(), objects: [], entry: { x: 16, y: 16 } };
-  assert.equal(layAtlasFinds(map, s, 3, f.rx, f.ry, false), 0, 'ground seen before: never laid'); assert.equal(layAtlasFinds(map, s, 3, f.rx, f.ry, true), 1); const o = map.objects[0];
+  const f = rec.finds[39], map: any /* (2026-12-24) the newest tier: older copies still waiting are retired on a load (sky-hammer.ts TIER_KEEP); was rec.finds[3] */ = { width: 32, tiles: TILES(), objects: [], entry: { x: 16, y: 16 } };
+  assert.equal(layAtlasFinds(map, s, 39, f.rx, f.ry, false), 0, 'ground seen before: never laid'); assert.equal(layAtlasFinds(map, s, 39, f.rx, f.ry, true), 1); const o = map.objects[0];
   assert.equal(o.kind, 'titanPlinth'); assert.ok(atlasScent(s, f.rx + 1, f.ry));
   let stored: any = null; const r = openTitanPlinth(s, o, (item: any) => { stored = item; return true; }); assert.ok(r.ok && r.first); assert.ok(isAtlasStone(stored)); assert.equal(s.atlasStone.unlocked, true);
   assert.equal(openTitanPlinth(s, o, () => true).first, false, 'once');

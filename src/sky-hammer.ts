@@ -50,6 +50,7 @@
 // area or a death clears them; the slam's wind-up is dropped too, as a whip's lingering lash is). No per-frame allocation.
 import { homePass, registerFindObject, annexHome } from "./relic-hunter.ts"; // re-homing's pass-on (2026-12-21)
 import { hashSeed } from "./random.ts";
+import { usefulRelicItem } from "./relic-trade.ts"; // (2026-12-24) RELIC_POWER: a find at a power useful now
 import { FIND_PLACE, reachableFindTile, settleFindSpot } from "./landscape.ts"; // where a find may stand (reachable ground)
 
 export const SKY_HAMMER = Object.freeze({
@@ -144,7 +145,7 @@ export const isSkyHammer = (item) => !!item && (item.id === SKY_HAMMER.key || it
 
 // ---------------------------------------------------------------- tiered finds (shared with storm-winder.ts)
 function normalTierFind(f, F) {
-  if (!plain(f) || !Number.isInteger(f.t) || f.t < 0 || f.t >= F.tiers || !["waiting", "opened", "none"].includes(f.state)) return null;
+  if (!plain(f) || !Number.isInteger(f.t) || f.t < 0 || f.t >= F.tiers || !["waiting", "opened", "none", TIER_KEEP.retired].includes(f.state)) return null;
   if (f.state !== "none" && !(Number.isInteger(f.rx) && Number.isInteger(f.ry))) return null;
   const out = { ...f, i: Math.max(0, Math.floor(Number(f.i) || 0)) };
   if (!(Number.isFinite(out.x) && Number.isFinite(out.y))) { delete out.x; delete out.y; }
@@ -178,11 +179,31 @@ function chooseTierFind(save, rec, F, t, from = 0, prior = null) {
   if (prior) { prior.state = "none"; delete prior.x; delete prior.y; delete prior.place; delete prior.from; return prior; }
   const f = { t, i: from, state: "none" }; rec.finds.push(f); rec.finds.sort((a, b) => a.t - b.t); return f;
 }
-// Every tier up to `tier` (the Aperture tier now) has its find chosen. Returns the record.
-export function chooseTierFinds(save, field, F, tier) {
+// One waiting copy a relic (Tim, 2026-12-24: "we don't need 3 repeats of the same weapon... if we get a new relic tier... just
+// replace the old tier with the newer tier... I didn't realize I was hunting the same relic over and over again"). TIER_KEEP: of a
+// relic's tier finds only the highest tier still counts; every find still waiting below the highest tier chosen or taken (a
+// `waiting` or `opened` record) is retired (`state: "retired"`, `by`: the tier that replaced it): it no longer shows, leads, is
+// sensed or is laid. One laid in the section being loaded (`keep`: she may be standing beside it) waits for the next load
+// elsewhere; an object of one already in a loaded area can still be taken (openTierFind). Opened finds stay opened; the kept
+// copy's choice and placement are unchanged. Runs on every load where the finds are chosen and laid (layTierFinds → chooseTierFinds with `keep`), so it is in the save
+// and a reload resumes it exactly.
+export const TIER_KEEP = Object.freeze({ version: 1, retired: "retired" });
+export function retireTierFinds(rec, keep = null) {
+  let top = -1, n = 0; for (const f of rec.finds) if ((f.state === "waiting" || f.state === "opened") && f.t > top) top = f.t;
+  for (const f of rec.finds) {
+    if (f.state !== "waiting" || f.t >= top) continue;
+    if (keep && f.rx === keep.rx && f.ry === keep.ry && Number.isFinite(f.x)) continue;
+    f.state = TIER_KEEP.retired; f.by = top; n++;
+  }
+  return n;
+}
+// Every tier up to `tier` (the Aperture tier now) has its find chosen; given `keep` (the section being loaded, or null), the older
+// copies still waiting are retired (TIER_KEEP). Returns the record.
+export function chooseTierFinds(save, field, F, tier, keep = undefined) {
   const rec = plain(save?.[field]) && save[field].v === 1 && Array.isArray(save[field].finds) ? save[field] : ensureTierFinds(save, field, F); if (!rec) return null;
   const top = Math.min(F.tiers - 1, Math.max(0, Math.floor(Number(tier) || 0)));
   for (let t = 0; t <= top; t++) if (!findAt(rec, t)) chooseTierFind(save, rec, F, t);
+  if (keep !== undefined) retireTierFinds(rec, keep); // the game's loads (layTierFinds) retire; a bare choice (a probe, a lead's look) only chooses
   return rec;
 }
 const HAZARD = /water|lava|pit|chasm|canyon|void|Gate|wall|Wall|sea|Sea|shoal|marsh|ice/;
@@ -200,10 +221,10 @@ export const tierFindObject = (F, f) => ({ id: `${F.kind}:${f.t}:${f.rx},${f.ry}
 // were laid.
 export function layTierFinds(map, save, field, F, tier, rx, ry, firstSeen) {
   if (!map?.tiles?.length) return 0;
-  const rec = chooseTierFinds(save, field, F, tier); if (!rec) return 0;
+  const rec = chooseTierFinds(save, field, F, tier, { rx, ry }); if (!rec) return 0;
   let n = 0;
   for (const f of rec.finds) {
-    if (f.state === "none" || f.rx !== rx || f.ry !== ry || annexHome(f)) continue; // (2026-12-21) one kept in a crossing is laid there (treasure-annex.ts), never in the open
+    if (f.state === "none" || f.state === TIER_KEEP.retired || f.rx !== rx || f.ry !== ry || annexHome(f)) continue; // (2026-12-21) one kept in a crossing is laid there (treasure-annex.ts), never in the open
     if (!Number.isFinite(f.x)) {
       if (f.state !== "waiting") continue;
       const at = firstSeen && !map.settlement ? openSpot(map, save.seed, rx, ry, F, f.t) : null;
@@ -232,7 +253,7 @@ export function openTierFind(save, field, F, o, make, store, said) {
   const rec = save?.[field], t = Number(o?.tier), f = plain(rec) && Array.isArray(rec.finds) ? findAt(rec, t) : null;
   if (o?.kind !== F.kind || !f || f.rx === undefined) return { ok: false, first: false, message: "Nothing here to take." };
   if (f.state === "opened") { Object.assign(o, { state: "opened", actions: [], name: F.opened }); return { ok: true, first: false, message: "Nothing is left here now." }; }
-  const item = make(save, t);
+  const item = usefulRelicItem(save, make(save, t)); // (2026-12-24) RELIC_POWER: at least her best piece in the slot, plus its margin
   if (typeof store === "function" && store(item) === false) return { ok: false, first: false, message: "Your pack is full: make room first." };
   Object.assign(o, { state: "opened", actions: [], name: F.opened }); f.state = "opened"; rec.unlocked = true; // found: it joins the drops (items.ts FOUND_LOOT)
   return { ok: true, first: true, item, message: said(t) };

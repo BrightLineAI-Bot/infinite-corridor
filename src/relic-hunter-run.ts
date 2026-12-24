@@ -22,6 +22,7 @@ import { atlasItem } from "./atlas-stone.ts";
 import { cloudItem } from "./cloudfront.ts";
 import { greatbowItem } from "./greatbow-find.ts";
 import { compassItem } from "./architects-compass-find.ts"; // the Architect's Compass (2026-12-12)
+import { huntFieldFound, huntFieldRelic, RELIC_TRADE, relicFlagSet } from "./relic-trade.ts"; // (2026-12-24) the picker: never-found first, found ones by name
 import { dungeonPass } from "./region-leads.ts"; // (2026-12-22) relics in dungeons
 import { castleQuarterMay } from "./castles.ts";
 import { installRegionHooks, TRIANGULATION, REGION_WORDS, REGION_CACHE, regionRecord, regionFill, regionKill, regionEntered, regionLeadFire, regionMayTry, layRegionSites, openRegionCache, familyAt, notableFoe, familyOrder, rehomeFind, rehomeChoice, laySkinHunts, nextSkinHunt, skinWaiting, skinsLeft } from "./region-leads.ts";
@@ -319,18 +320,38 @@ export function relicPickList(game, max = 40) {
   const tier = apertureTier(save.perception?.aperture || 0), reach = RELIC_LEADS.rehome.reach, here = game.questSection?.() || { rx: game.rx, ry: game.ry }, rows = [], fo = sp.lock || sp.focus;
   eachSite(save, (field, t, site, rx, ry, x, y, name, cls) => {
     if (field === RELIC_HUNTER.significant.skins) return; // a skin's cache is the spider's to sense, not a hunt to choose
-    const d = Math.max(Math.abs(rx - here.rx), Math.abs(ry - here.ry)); if (t >= 0 && field !== REGION_CACHE.field && field !== SKINS.field && field !== PENT.field && t !== tier && d > reach) return;
+    const d = Math.max(Math.abs(rx - here.rx), Math.abs(ry - here.ry)); // (2026-12-24) a tiered relic keeps one waiting copy (sky-hammer.ts TIER_KEEP): that copy is listed at any tier and distance
     const id = site ? `${field}:${site}` : `find:${field}:${t}`;
     // (2026-12-21, follow-up) a relic already laid on ground she has seen, beyond reach: it stays where it lies; the row says so (information only)
     const q = site ? null : findRecord(save, field, t), far = !!q && laidFind(q) && d > reach;
     const st = site ? null : relicStep(save, field, t), step = st ? st.text || stepWords(st.n, st.of) : ""; // (2026-12-22) a relic reached in steps: where its line stands
     const where = guideWords(save, id, rx, ry, here.rx, here.ry); // (2026-12-23) what the spider can tell at its level: "north, far off"
-    rows.push({ id, field, t, site, rx, ry, name: field === REGION_CACHE.field ? REGION_CACHE.site : name, cls, d, way: where === RELIC_GUIDE.close || where === "in this section" ? "" : where.split(", ")[0], where, hunting: fo?.id === id, ...(step ? { step } : {}), ...(far ? { far: true, warn: RELIC_WORDS.farRow(d) } : {}) });
+    // (2026-12-24, Tim: "once you have unlocked or found it, then they can start taking off the smoke and mirrors") a relic kind she
+    // has found is named ("Atlas Stone — a titan's plinth, Infinite tier 18"); one never found keeps its site's words alone, marked new
+    const got = huntFieldFound(save, field), rel = got ? huntFieldRelic(field) : null, isNew = got === false;
+    const named = field === REGION_CACHE.field ? REGION_CACHE.site : rel ? `${rel.name} — ${name}` : name, label = t >= 0 && field !== REGION_CACHE.field && field !== SKINS.field && field !== PENT.field ? `${named}, Infinite tier ${t}` : named;
+    rows.push({ id, field, t, site, rx, ry, name: label, cls, d, group: got === false ? 0 : got === null ? 1 : 2, ...(isNew ? { isNew: true } : {}), way: where === RELIC_GUIDE.close || where === "in this section" ? "" : where.split(", ")[0], where, hunting: fo?.id === id, ...(step ? { step } : {}), ...(far ? { far: true, warn: RELIC_WORDS.farRow(d) } : {}) });
   });
-  rows.sort((a, b) => a.d - b.d || (a.id < b.id ? -1 : 1));
+  // (2026-12-24, Tim: "group, the highest tier first") relics never found first, then the other finds (caches, reliquaries), then
+  // upgrades of relics found; the highest tier first within each, then the nearest
+  rows.sort((a, b) => a.group - b.group || b.t - a.t || a.d - b.d || (a.id < b.id ? -1 : 1));
   // a skin to hunt while any is unowned (RELIC_LEADS.skins): the next hunted cache, made when it is chosen
   if (!rows.some((r) => r.field === SKINS.field) && skinsLeft(save)) rows.push({ id: SKIN_NEXT, field: SKINS.field, t: -1, site: "", rx: here.rx, ry: here.ry, name: SKINS.site, cls: "unique", d: -1, way: "", hunting: false, next: true });
   return { ready: charges > 0 || (R?.gauge || 0) >= TRIANGULATION.full, charges, gauge, rows: rows.slice(0, max) };
+}
+// THE RELIC CATALOGUE (Journal → Quests → Relic hunts; Tim, 2026-12-24: "it shouldn't tell you what it is or what you're looking for
+// before you found it"): the relic weapons and tools she has found, each by name with its one line (relic-trade.ts RELIC_TRADE.relics),
+// and whether an upgrade copy waits (its site's words, its Infinite tier and its way as the spider can tell it), or none does; then how many remain undiscovered,
+// never named. Read only.
+export function relicCatalogue(game) {
+  const save = game?.save; if (!save) return null;
+  const here = game.questSection?.() || { rx: game.rx, ry: game.ry }, found = [];
+  for (const r of RELIC_TRADE.relics) {
+    if (!relicFlagSet(save, r.id)) continue;
+    let wait = null; eachSite(save, (field, t, site, rx, ry, x, y, name) => { if (field !== r.hunt || site) return; if (!wait || t > wait.t) wait = { t, name, rx, ry, where: guideWords(save, `find:${field}:${t}`, rx, ry, here.rx, here.ry) }; });
+    found.push({ id: r.id, name: r.name, blurb: r.blurb, wait });
+  }
+  return { found, undiscovered: RELIC_TRADE.relics.length - found.length, total: RELIC_TRADE.relics.length };
 }
 // Chooses the relic `id` (a row of relicPickList) as the hunt: spends a banked charge (else a full gauge), re-homes it round her when
 // it is far and was never laid (RELIC_LEADS.rehome), makes it the live relic lead (its Atlas area, the compass when nothing else

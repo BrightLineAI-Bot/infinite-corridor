@@ -1,7 +1,7 @@
 // Relic drops on the Game (relic-drops.ts holds the table and the rules). game.ts defeatEnemy calls relicDropOnKill once per
 // rewarded kill, after the kill's other loot; nothing here runs per frame.
 import { RELIC_DROPS, relicDropClass, rollRelicDrop, relicDropDetail, relicThreatPoints, shapeRelicDrop } from './relic-drops.ts';
-import { RELIC_FINDS, rollRelicFind, markRelicFound } from './relic-trade.ts'; // relic trade (2026-12-24): new relics from kills
+import { RELIC_FINDS, rollRelicFind, markRelicFound, usefulRelicItem } from './relic-trade.ts'; // relic trade (2026-12-24): new relics from kills
 import { rng } from './random.ts';
 import { bladeItem, injectorItem } from './trephining-blade-find.ts';
 import { rampartItem } from './rampart-staff-find.ts';
@@ -22,16 +22,20 @@ import { cloudItem } from './cloudfront.ts';
 import { compassItem } from './architects-compass-find.ts';
 
 // Each droppable piece's maker: the found piece (not a forged copy), keyed by relic-drops.ts RELIC_DROP_FIELDS.
-export const RELIC_DROP_MAKERS = Object.freeze({
+const RAW_DROP_MAKERS = Object.freeze({
   moonbeam: (save) => moonbeamItem(save, false), greatbow: (save) => greatbowItem(save, false), driversWhip: (save) => whipItem(save, false),
   plagueMines: (save) => minesItem(save, false), nunchaku: (save) => nunchakuItem(save, false), bendersGourd: (save) => gourdItem(save, false),
   skyHammer: (save) => skyHammerItem(save, 0), stormWinder: (save) => stormWinderItem(save, 0), asceticHeaddress: (save) => asceticItem(save, 0),
   sentinelRig: (save) => sentinelItem(save, 0), zipcaster: (save) => zipItem(save, 0), atlasStone: (save) => atlasItem(save, 0), cloudfront: (save) => cloudItem(save, 0), architectsCompass: (save) => compassItem(save, false),
 });
 
+// (2026-12-24, RELIC_POWER) every maker's piece at today's useful power: the best piece held in its slot (or her level) plus its own margin.
+const useful = (makers) => Object.freeze(Object.fromEntries(Object.entries(makers).map(([k, make]) => [k, (save) => usefulRelicItem(save, make(save))])));
+export const RELIC_DROP_MAKERS = useful(RAW_DROP_MAKERS);
+
 // Every relic a trader sells or a kill finds (relic-trade.ts RELIC_TRADE.relics): the drops' makers and the paired finds' four.
-export const RELIC_TRADE_MAKERS = Object.freeze({
-  ...RELIC_DROP_MAKERS,
+export const RELIC_TRADE_MAKERS = useful({
+  ...RAW_DROP_MAKERS,
   trephiningBlade: (save) => bladeItem(save, false), injector: (save) => injectorItem(save, false),
   rampartStaff: (save) => rampartItem(save, false), skullClamp: (save) => clampItem(save, false),
 });
@@ -51,6 +55,7 @@ export function relicFindOnKill(game, e, store) {
   (game.questNotices ||= []).push({ title: RELIC_FINDS.banner, detail, kind: 'discovery relic' });
   return { item, id: hit.id, cls, points, pity: hit.pity, stored, detail };
 }
+
 
 // A rewarded kill: roll, and on a drop store it (`store(item)`: game.ts storeInventoryItem, so a spare is salvaged as any drop's)
 // and say so with a banner. Returns the drop or null.

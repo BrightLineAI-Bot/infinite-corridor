@@ -9,22 +9,19 @@
 // pair's own `injectorUnlocked` / `clampUnlocked`: the same flag its shrine, post or cairn sets, which opens its forge recipe and
 // its relic drops). A piece only held (the Moon Phase gift) is not found.
 //
-// THE STOCK (RELIC_TRADE.stock): a relic broker (a dungeon's merchant, arenas.ts and deep-dungeons.ts, and the Bowerkin trader on a
-// great tree's canopy deck, canopy-life.ts) offers `count` relics the journey does not own, chosen when its window opens: the
-// window is the shops' own rotation (game.ts vendorRotation: every four newly charted sections), the order a hash of the seed,
-// the trader and the window. The picks are stored on the trader's shop record (save.shops[id].relics = { v, rotation, ids }),
-// so a reload shows the same stock and the same window. A relic owned since (bought here, found, dropped) shows as sold.
-// Buying one (buyRelic): the price (RELIC_TRADE.price, by the trader's `pay`), the found piece in the pack (its own module's
-// maker, as its shrine gives it), the flag set as its find sets it, and save.relicTrade.bought records it: a relic is bought
-// once per journey. Its world find stays where it is and still gives its own piece (a duplicate, which the spare-gear rule
-// salvages when the bought piece covers it).
+// THE STOCK (RELIC_TRADE.stock; Tim, 2026-12-24: "the trader only sells relics you've already found"): a relic broker (a dungeon's
+// merchant, arenas.ts and deep-dungeons.ts, and the Bowerkin trader on a great tree's canopy deck, canopy-life.ts) offers `count`
+// relics the journey has found, under their names, at today's useful power (RELIC_POWER): an upgrade, never a discovery. The
+// window is the shops' own rotation (game.ts vendorRotation: every four newly charted sections), the order a hash of the seed, the
+// trader and the window; the picks are stored on the trader's shop record (save.shops[id].relics = { v, rotation, ids, sold }), so
+// a reload shows the same stock. Each is sold once a window (`sold`); save.relicTrade.bought counts the purchases.
 //
 // NEW RELICS FROM KILLS (RELIC_FINDS): an elite, rift foe, boss or world beast felled while relics remain unowned may drop one of
 // them (its own seeded stream per kill, never the drop counter): the piece shaped as a relic drop (relic-drops.ts
 // shapeRelicDrop: a better tier, affixes and ranks from the foe's threat), its flag set: found. A pity counter
 // (save.relicTrade.since: eligible kills since the last new relic, from any source) makes the `pity`-th certain.
 //
-// Save: save.relicTrade = { v: 1, since, found, owned, bought: [ids] } (additive at schema 14; ensureRelicTrade from freshSave and
+// Save: save.relicTrade = { v: 1, since, found, owned, bought } (additive at schema 14; ensureRelicTrade from freshSave and
 // migrateSave; unknown fields kept; a later version is kept as it is and neither sells nor drops here).
 import { hashSeed, rng } from './random.ts';
 
@@ -49,24 +46,24 @@ export const RELIC_TRADE = f({
   version: 1,
   stream: 'relic-trade:v1',
   relics: f([
-    f({ id: 'moonbeam', field: 'moonbeam', flag: 'unlocked' }),
-    f({ id: 'greatbow', field: 'greatbow', flag: 'unlocked' }),
-    f({ id: 'driversWhip', field: 'driversWhip', flag: 'unlocked' }),
-    f({ id: 'plagueMines', field: 'plagueMines', flag: 'unlocked' }),
-    f({ id: 'nunchaku', field: 'nunchaku', flag: 'unlocked' }),
-    f({ id: 'bendersGourd', field: 'bendersGourd', flag: 'unlocked' }),
-    f({ id: 'skyHammer', field: 'skyHammer', flag: 'unlocked' }),
-    f({ id: 'stormWinder', field: 'stormWinder', flag: 'unlocked' }),
-    f({ id: 'asceticHeaddress', field: 'asceticHeaddress', flag: 'unlocked' }),
-    f({ id: 'sentinelRig', field: 'sentinelRig', flag: 'unlocked' }),
-    f({ id: 'zipcaster', field: 'zipcaster', flag: 'unlocked' }),
-    f({ id: 'atlasStone', field: 'atlasStone', flag: 'unlocked' }),
-    f({ id: 'cloudfront', field: 'cloudfront', flag: 'unlocked' }),
-    f({ id: 'architectsCompass', field: 'architectsCompass', flag: 'unlocked' }),
-    f({ id: 'trephiningBlade', field: 'trephiningBlade', flag: 'unlocked' }),
-    f({ id: 'injector', field: 'trephiningBlade', flag: 'injectorUnlocked' }),
-    f({ id: 'rampartStaff', field: 'rampartStaff', flag: 'unlocked' }),
-    f({ id: 'skullClamp', field: 'rampartStaff', flag: 'clampUnlocked' }),
+    f({ id: 'moonbeam', field: 'moonbeam', flag: 'unlocked', name: 'Moon Phase', blurb: 'a moonlit primary, and the one relic that ascends past +20', hunt: 'moonbeam' }),
+    f({ id: 'greatbow', field: 'greatbow', flag: 'unlocked', name: 'Greatbow', blurb: 'a heavy bow as tall as you, drawn and loosed for Might and Finesse', hunt: 'greatbow' }),
+    f({ id: 'driversWhip', field: 'driversWhip', flag: 'unlocked', name: "Driver's Whip", blurb: 'a whip that cripples foes and sends Cripple clones after them', hunt: 'driversWhip' }),
+    f({ id: 'plagueMines', field: 'plagueMines', flag: 'unlocked', name: 'Plague Mines', blurb: 'a Finesse tool that sows mines that cripple what steps on them', hunt: 'plagueMines' }),
+    f({ id: 'nunchaku', field: 'nunchaku', flag: 'unlocked', name: 'Nunchaku', blurb: 'a melee tool that links with the Iron Fists', hunt: 'nunchaku' }),
+    f({ id: 'bendersGourd', field: 'bendersGourd', flag: 'unlocked', name: "Bender's Gourd", blurb: 'a Focus primary: you bend its water into fists', hunt: 'bendersGourd' }),
+    f({ id: 'skyHammer', field: 'skyHammer', flag: 'unlocked', name: 'Sky Crash', blurb: 'a lump of fallen star on a haft: slams for Might and Focus', hunt: 'skyHammer' }),
+    f({ id: 'stormWinder', field: 'stormWinder', flag: 'unlocked', name: 'Storm Winder', blurb: 'a storm wound into a round shield, thrown for Might and Focus', hunt: 'stormWinder' }),
+    f({ id: 'asceticHeaddress', field: 'asceticHeaddress', flag: 'unlocked', name: "Ascetic's Headdress", blurb: 'no basic attack: a Viscera gauge that fills and breaks as a Wave', hunt: 'asceticHeaddress' }),
+    f({ id: 'sentinelRig', field: 'sentinelRig', flag: 'unlocked', name: 'Sentinel Rig', blurb: 'a harness of mechanical arms and a head cannon that fight beside you', hunt: 'sentinelRig' }),
+    f({ id: 'zipcaster', field: 'zipcaster', flag: 'unlocked', name: 'Zipcaster', blurb: 'a tool of homing rockets that spread over different foes', hunt: 'zipcaster' }),
+    f({ id: 'atlasStone', field: 'atlasStone', flag: 'unlocked', name: 'Atlas Stone', blurb: 'a great round stone that rolls behind you, bowled out for Might', hunt: 'atlasStone' }),
+    f({ id: 'cloudfront', field: 'cloudfront', flag: 'unlocked', name: 'Cloudfront', blurb: 'a storm cloud above you that darts over foes and drops chaining lightning', hunt: 'cloudfront' }),
+    f({ id: 'architectsCompass', field: 'architectsCompass', flag: 'unlocked', name: "Architect's Compass", blurb: 'a drafting compass held like a karambit, for Focus and Finesse', hunt: 'architectsCompass' }),
+    f({ id: 'trephiningBlade', field: 'trephiningBlade', flag: 'unlocked', name: 'Trephining Blade', blurb: 'a blade that spends your own blood for its strikes', hunt: 'trephiningBlade' }),
+    f({ id: 'injector', field: 'trephiningBlade', flag: 'injectorUnlocked', name: 'Injector', blurb: "the Trephining Blade's companion: a repeating hand crossbow", hunt: 'injectorCart' }),
+    f({ id: 'rampartStaff', field: 'rampartStaff', flag: 'unlocked', name: 'Rampart Staff', blurb: 'a Bo staff that turns Defense (Resolve) into offense', hunt: 'rampartStaff' }),
+    f({ id: 'skullClamp', field: 'rampartStaff', flag: 'clampUnlocked', name: 'Skull Clamp', blurb: "the Rampart Staff's companion, worn on the head: a mentalist's thoughtglass", hunt: 'clampChair' }),
   ]),
   // The traders who sell relics, by their shop id (game.ts vendorShop): `pay` their price table.
   traders: f([
@@ -108,8 +105,7 @@ export function ensureRelicTrade(save) {
   if (!save || typeof save !== 'object') return null;
   const raw = plain(save.relicTrade) ? save.relicTrade : {};
   if (Number.isInteger(raw.v) && raw.v > RELIC_TRADE.version) { save.relicTrade = raw; return raw; }
-  const bought = []; for (const id of Array.isArray(raw.bought) ? raw.bought : []) if (ENTRY.has(id) && !bought.includes(id)) bought.push(id);
-  save.relicTrade = { ...raw, v: RELIC_TRADE.version, since: whole(raw.since), found: whole(raw.found), owned: whole(raw.owned, RELIC_IDS.length), bought };
+  save.relicTrade = { ...raw, v: RELIC_TRADE.version, since: whole(raw.since), found: whole(raw.found), owned: whole(raw.owned, RELIC_IDS.length), bought: whole(raw.bought) };
   return save.relicTrade;
 }
 const live = (save) => { const t = save?.relicTrade; return plain(t) && t.v === RELIC_TRADE.version ? t : null; };
@@ -149,44 +145,85 @@ export function priceText(price) {
 const have = (save, k) => k === 'marks' ? Math.max(0, Number(save.currency) || 0) : Math.max(0, Number(save.materials?.[k]) || 0);
 export const canPay = (save, price) => Object.entries(price || {}).every(([k, n]) => have(save, k) >= n);
 function pay(save, price) { save.materials ||= {}; for (const [k, n] of Object.entries(price)) { if (k === 'marks') save.currency = have(save, k) - n; else save.materials[k] = have(save, k) - n; } }
-// The window's picks: `count` unowned relics in the trader's hashed order. Pure.
+// The window's picks (Tim, 2026-12-24: "the trader only sells relics you've already found"): `count` found relics in the trader's
+// hashed order, sold under their names as an upgrade at today's useful power (RELIC_POWER). A relic never found is never sold:
+// finding it stays the work of exploring, the drops and the pity counter. Pure.
 export function pickRelicStock(save, vendorId, rotation, makers) {
   const C = RELIC_TRADE.stock.count, h = hashSeed(`${save?.seed}:${RELIC_TRADE.stream}:${vendorId}:${rotation}`), n = C[0] + (h % (C[1] - C[0] + 1));
-  const order = unownedRelics(save, makers).sort((a, b) => hashSeed(`${h}:${a}`) - hashSeed(`${h}:${b}`) || (a < b ? -1 : 1));
+  const order = RELIC_IDS.filter((id) => relicFlagSet(save, id) && typeof makers?.[id] === 'function').sort((a, b) => hashSeed(`${h}:${a}`) - hashSeed(`${h}:${b}`) || (a < b ? -1 : 1));
   return order.slice(0, n);
 }
-// The trader's relic stock on its shop record (created or renewed for the window; kept as it is within one).
+// The trader's relic stock on its shop record (created or renewed for the window; kept as it is within one): { v, rotation, ids,
+// sold: [ids bought this window] }.
 export function relicStock(save, vendorId, shop, rotation, makers) {
   if (!relicTrader(vendorId) || !live(save) || !plain(shop)) return null;
   const prior = shop.relics;
-  if (plain(prior) && prior.v === RELIC_TRADE.version && prior.rotation === rotation && Array.isArray(prior.ids)) return prior;
-  shop.relics = { v: RELIC_TRADE.version, rotation, ids: pickRelicStock(save, vendorId, rotation, makers) };
+  if (plain(prior) && prior.v === RELIC_TRADE.version && prior.rotation === rotation && Array.isArray(prior.ids)) { if (!Array.isArray(prior.sold)) prior.sold = []; return prior; }
+  shop.relics = { v: RELIC_TRADE.version, rotation, ids: pickRelicStock(save, vendorId, rotation, makers), sold: [] };
   return shop.relics;
 }
+// The piece a trader sells: the found piece at today's useful power.
+const tradedItem = (save, id, makers) => { const base = usefulRelicItem(save, makers[id](save)); return { ...base, id: `${String(base.id).replace(/-t\d+$/, '')}-traded-${(Number(save.relicTrade?.bought) || 0) + 1}` }; };
 // The rows a shop shows: { id, item, price, sold, afford }.
 export function relicOffers(save, vendorId, shop, makers) {
   const st = shop?.relics; if (!plain(st) || !Array.isArray(st.ids)) return [];
-  const price = relicPrice(save, vendorId), t = live(save);
-  return st.ids.filter((id) => typeof makers?.[id] === 'function').map((id) => {
-    const sold = !!t?.bought.includes(id) || relicOwned(save, id, makers);
-    return { id, item: makers[id](save), price, sold, afford: canPay(save, price) };
-  });
+  const price = relicPrice(save, vendorId);
+  return st.ids.filter((id) => typeof makers?.[id] === 'function' && relicFlagSet(save, id)).map((id) => ({ id, item: tradedItem(save, id, makers), price, sold: !!st.sold?.includes(id), afford: canPay(save, price) }));
 }
 export const relicOfferId = (id) => `relic:${id}`;
-// Buying `offer` ("relic:<id>") from the trader. `store(item)` puts it in the pack (game.ts storeInventoryItem). Returns
-// { ok, message, item? }.
+// Buying `offer` ("relic:<id>") from the trader: once a window per trader. `store(item)` puts it in the pack (game.ts
+// storeInventoryItem). Returns { ok, message, item? }.
 export function buyRelic(save, vendorId, offer, shop, makers, store) {
   const id = String(offer || '').replace(/^relic:/, ''), t = live(save), st = shop?.relics;
-  if (!t || !relicTrader(vendorId) || !plain(st) || !st.ids?.includes(id) || typeof makers?.[id] !== 'function') return { ok: false, message: 'Out of stock.' };
-  if (t.bought.includes(id) || relicOwned(save, id, makers)) return { ok: false, message: 'Sold: you already have that relic.' };
+  if (!t || !relicTrader(vendorId) || !plain(st) || !st.ids?.includes(id) || !relicFlagSet(save, id) || typeof makers?.[id] !== 'function') return { ok: false, message: 'Out of stock.' };
+  if (st.sold?.includes(id)) return { ok: false, message: 'Sold: the trader has no other.' };
   const price = relicPrice(save, vendorId);
   if (!canPay(save, price)) return { ok: false, message: `Not enough: it costs ${priceText(price)}.` };
-  const base = makers[id](save), item = { ...base, id: `${String(base.id).replace(/-t\d+$/, '')}-traded` };
-  pay(save, price); markRelicFound(save, id); t.bought.push(id);
+  const item = tradedItem(save, id, makers);
+  pay(save, price); (st.sold ||= []).push(id); t.bought += 1;
   const kept = typeof store === 'function' ? store(item) : null;
-  if (!kept && typeof store !== 'function') (save.inventory ||= []).push(item);
-  return { ok: true, item, kept, message: `${item.name} is yours (${priceText(price)}). It is in your pack, and you can forge or find more of it now.` };
+  if (typeof store !== 'function') (save.inventory ||= []).push(item);
+  return { ok: true, item, kept, message: `${item.name} (power ${item.power}) is yours for ${priceText(price)}. It is in your pack.` };
 }
+
+// ---------------------------------------------------------------- useful power
+// RELIC_POWER (Tim, 2026-12-24: "Infinite tier 14 is seriously not that great... my weapons that I've upgraded normally are power
+// level 54... there's no way I'm going to be able to upgrade a tier 14 relic weapon to power 54"). A relic taken from a tiered find,
+// dropped by a kill or bought from a trader comes at a power that is useful now: the higher of the Wayfarer's level (`floor`
+// 'level': every find's own base) and the best piece she holds in that slot (`best`: worn, in the pack, a preset's gear, the
+// sling), plus the relic's own margin over her level (its module's `above`: Sky Crash +3, Moon Phase +2 and so on). Its base power
+// is set there at upgrade rank 0; its tier, affixes and upgrade path are its own. Pieces she already holds are never changed.
+export const RELIC_POWER = f({ version: 1, floor: 'level', best: f(['equipment', 'inventory', 'presetGear', 'sling']), margin: 'above-level' });
+export function bestSlotPower(save, slot) {
+  let best = 0; const stack = RELIC_POWER.best.map((k) => save?.[k]);
+  for (let n = 0; stack.length && n < 8192; n++) {
+    const o = stack.pop(); if (!o || typeof o !== 'object') continue;
+    if (!Array.isArray(o) && o.slot === slot && Number.isFinite(Number(o.power)) && typeof o.name === 'string') best = Math.max(best, Math.floor(Number(o.power)));
+    for (const v of Array.isArray(o) ? o : Object.values(o)) if (v && typeof v === 'object') stack.push(v);
+  }
+  return best;
+}
+export function usefulRelicItem(save, item) {
+  if (!item || typeof item !== 'object') return item;
+  const level = Math.max(1, Math.floor(Number(save?.level) || 1)), base = Math.max(1, Math.floor(Number(item.basePower ?? item.power) || 1));
+  const margin = Math.max(0, base - level), target = Math.max(level, bestSlotPower(save, item.slot)) + margin;
+  if (target <= base) return item;
+  const rank = Math.max(0, Math.floor(Number(item.upgradeRank) || 0)), extra = Math.max(0, Math.floor(Number(item.power) || base) - base);
+  return { ...item, basePower: target, power: target + (rank ? extra : 0) };
+}
+
+// ---------------------------------------------------------------- the relic hunter's fields
+// The Relic Hunter's record fields (relic-hunter.ts RELIC_RECORDS and its registered sources) that are relic kinds: whether the
+// journey has found that kind (true / false), or null for a field that is no relic weapon or tool (a cache, a skin, a reliquary,
+// the Nimbus). The Infector Mite and the Strider Rig are relic finds with no item: their own `unlocked`.
+const BY_HUNT = new Map(RELIC_TRADE.relics.map((r) => [r.hunt, r]));
+export const HUNT_KINDS = f(['infectorMite', 'striderRig']);
+export function huntFieldFound(save, field) {
+  const e = BY_HUNT.get(field); if (e) return relicFlagSet(save, e.id);
+  if (HUNT_KINDS.includes(field)) return save?.[field]?.unlocked === true;
+  return null;
+}
+export const huntFieldRelic = (field) => BY_HUNT.get(field) || null;
 
 // ---------------------------------------------------------------- the Bowerkin trader's canopy goods
 export function canopyGoods(save, vendorId, rotation) {

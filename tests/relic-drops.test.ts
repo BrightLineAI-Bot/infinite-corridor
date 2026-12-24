@@ -69,7 +69,10 @@ test('the Wayfarer\'s own weapon and its rank never enter the roll', () => {
   const a = base('SAME'), b = base('SAME');
   b.equipment.primary = normalizeItemUpgrade({ id: 'primary-moonbeam', name: 'Moon Phase', slot: 'primary', property: 'lunar', tier: 'relic', power: 60, upgradeRank: 31, affixes: [] });
   b.weaponLevel = 12; b.inventory = [normalizeItemUpgrade({ id: 'primary-greatbow', name: 'Greatbow', slot: 'primary', property: 'heft', tier: 'relic', power: 40, upgradeRank: 15, affixes: [] })];
-  assert.deepEqual(drops(a, 'boss', 120, 10, 3000), drops(b, 'boss', 120, 10, 3000));
+  // (2026-12-24, relic-trade.ts RELIC_POWER) the piece's base power now starts at her best piece in the slot; which kills drop,
+  // which relic, its tier, ranks and affixes still come from the foe alone
+  const shape = (xs: any[]) => xs.map((d) => ({ ...d, item: { ...d.item, power: d.item.power - d.item.basePower, basePower: 0 } }));
+  assert.deepEqual(shape(drops(a, 'boss', 120, 10, 3000)), shape(drops(b, 'boss', 120, 10, 3000)));
 });
 
 test('starting-class weapons and tools never drop', () => {
