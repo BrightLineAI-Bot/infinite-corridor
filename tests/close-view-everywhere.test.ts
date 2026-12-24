@@ -68,9 +68,9 @@ test('one switch: either save field turns Close View on everywhere allowed; Tim\
 });
 
 test('the dungeons of the world are exactly crossings, the Deep, labyrinths and dive sites; everything else allows Close View', () => {
-  const P = CV.CLOSE_VIEW_PLACES; assert.equal(P.version, 2); assert.ok(Object.isFrozen(P.allowed));
+  const P = CV.CLOSE_VIEW_PLACES; assert.equal(P.version, 3); assert.ok(Object.isFrozen(P.allowed));
   assert.deepEqual(Object.keys(P.allowed).filter((k) => !P.allowed[k]).sort(), ['crossing', 'cube', 'deep', 'underwater']);
-  assert.deepEqual(Object.keys(P.allowed).filter((k) => P.allowed[k]).sort(), ['arcology', 'hive', 'keep', 'lab', 'overworld', 'pentagon', 'seedRealm', 'sky', 'stillworks']);
+  assert.deepEqual(Object.keys(P.allowed).filter((k) => P.allowed[k]).sort(), ['arcology', 'grove', 'hive', 'keep', 'lab', 'overworld', 'pentagon', 'seedRealm', 'sky', 'stillworks']);
   assert.equal(CV.CLOSE_VIEW_HOOKS.places, null, 'no override in play');
   // a real labyrinth floor (the Cube lab's) and a real floor of the Deep: Standard View with Close View on
   const cube: any = createLabFixture({ lab: 'close-view', scenario: 'cube-doors', now: 1000 }).game; tim(cube.save);
