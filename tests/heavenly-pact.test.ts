@@ -13,8 +13,8 @@ import { Game, characterStats, regionalScale } from '../src/game.ts';
 import { regionalThreat } from '../src/world.ts';
 import { snapshotSave, splitSnapshot, assembleSave, validateJourney } from '../src/persistence.ts';
 import { createCombatant, wayfarerDamage } from '../src/combat.ts';
-import { SPELLS } from '../src/items.ts';
-import { HEAVENLY_PACT as P, pactCost, pactShare, pactWeaponSource } from '../src/brawler-spells.ts';
+import { SPELLS, WEAPON_SCALING } from '../src/items.ts';
+import { HEAVENLY_PACT as P, pactCost, pactShare, pactClassOf, pactWeaponSource } from '../src/brawler-spells.ts';
 import { PROGRESSION_ROWS } from '../src/progression.ts';
 import { activeSkill } from '../src/constellation.ts';
 import { CASTABLES } from '../src/spell-slots.ts';
@@ -41,19 +41,25 @@ const cast = (g: any, t: number) => { g.lastUpdateNow = t; g.save.magicSkills.co
 function swing(g: any, t: number, ms = 400) { const e = g.enemies[0], before = e.hp; g.lastUpdateNow = t; g.primaryAttack(t, { x: 1, y: 0 }); for (let k = 0; k < ms / 20; k++) { t += 20; g.update(.02, idle, t); e.x = 11.1; e.y = 10; } return before - e.hp; }
 
 test('one data table; the texts say its numbers; found as Essence Walk is, at Infinite III (tier 13)', () => {
-  assert.deepEqual({ seconds: P.seconds, cost: P.cost, minCost: P.minCost, strike: { ...P.strike } }, { seconds: 8, cost: .08, minCost: 1, strike: { perPoint: 1.3, max: 60, windowMs: 2500 } });
-  assert.equal(pactCost(310), 25); assert.equal(pactCost(0), 1); assert.equal(pactCost(NaN), 1);
-  assert.ok(Math.abs(pactShare(310) - 32.5) < 1e-9); assert.ok(Math.abs(pactShare(100) - 10.4) < 1e-9); assert.equal(pactShare(1e6), P.strike.max); assert.equal(pactShare(undefined), 1.3);
+  assert.deepEqual({ seconds: P.seconds, minCost: P.minCost, max: P.max, windowMs: P.windowMs, fallback: P.fallback, classes: JSON.parse(JSON.stringify(P.classes)) },
+    { seconds: 8, minCost: 1, max: 120, windowMs: 2500, fallback: 'medium', classes: { light: { cost: .05, perPoint: 1.5 }, medium: { cost: .08, perPoint: 1.3 }, heavy: { cost: .13, perPoint: 1.5 } } });
+  assert.equal(pactCost(310), 25, 'medium by default'); assert.equal(pactCost(310, 'light'), 16); assert.equal(pactCost(310, 'heavy'), 40); assert.equal(pactCost(0), 1); assert.equal(pactCost(NaN, 'heavy'), 1);
+  assert.ok(Math.abs(pactShare(310) - 32.5) < 1e-9); assert.ok(Math.abs(pactShare(310, 'light') - 24) < 1e-9); assert.ok(Math.abs(pactShare(310, 'heavy') - 60) < 1e-9);
+  assert.equal(pactShare(1e6, 'heavy'), P.max); assert.equal(pactShare(undefined), 1.3); assert.equal(pactShare(310, 'nonsense'), pactShare(310), 'an unknown class reads the fallback');
+  // heavier swings pay more and strike harder per swing, and every weapon has a class
+  assert.ok(pactCost(310, 'light') < pactCost(310) && pactCost(310) < pactCost(310, 'heavy') && pactShare(310, 'light') < pactShare(310) && pactShare(310) < pactShare(310, 'heavy'));
+  for (const [k, c] of [['iron-fists', 'light'], ['fourfold-daggers', 'light'], ['salvage-blade', 'light'], ['cinder-pike', 'medium'], ['quandrix-staff', 'medium'], ['verge-cleaver', 'heavy'], ['sky-hammer', 'heavy'], ['atlas-stone', 'heavy'], ['moonbeam', 'heavy'], ['no-such-weapon', 'medium']]) assert.equal(pactClassOf(k), c, k);
+  for (const k of Object.keys(WEAPON_SCALING)) assert.ok(P.weapons[k], `${k} has a class`);
   const S: any = SPELLS['heavenly-pact']; assert.ok(S && S.brawler && S.pact && S.unlockTier === SPELLS['essence-walk'].unlockTier);
   assert.equal(S.lifetime, P.seconds); assert.equal(S.cooldown, SPELLS['essence-walk'].cooldown);
-  assert.match(S.text, /8 s/); assert.match(S.text, /8% of your maximum stamina/); assert.match(S.text, /1\.3 ordinary hits/); assert.match(S.text, /cannot swing/);
+  assert.match(S.text, /8 s/); assert.match(S.text, /5% of your maximum with a light weapon, 8% with most, 13% with a heavy one/); assert.match(S.text, /1\.3 to 1\.5 ordinary hits/); assert.match(S.text, /cannot swing/);
   const row: any = PROGRESSION_ROWS.find((r: any) => r.id === 'spell:heavenly-pact'), ew: any = PROGRESSION_ROWS.find((r: any) => r.id === 'spell:essence-walk');
-  assert.ok(row); assert.deepEqual(row.v0.gate, ew.v0.gate); assert.match(JSON.stringify(row), /1\.3/);
+  assert.ok(row); assert.deepEqual(row.v0.gate, ew.v0.gate); assert.match(JSON.stringify(row), /1\.3 to 1\.5/);
   assert.equal(CASTABLES['spell:heavenly-pact'].kind, 'spell'); assert.equal(POCKET_TIME.spells['heavenly-pact'], 'pactUntil');
 });
 
 test('outside the window a swing is free; inside it each swing the weapon takes pays once, and a press it refuses pays nothing', () => {
-  const g = ready(), p = g.player, cost = pactCost(g.save.maxStamina);
+  const g = ready(), p = g.player, cost = pactCost(g.save.maxStamina, g.pactClass());
   swing(g, 1000); assert.equal(p.stamina, g.save.maxStamina, 'no window: free'); assert.equal(g.pactSwings || 0, 0);
   cast(g, 2000); const full = p.stamina; g.lastUpdateNow = 2001;
   g.primaryAttack(2001, { x: 1, y: 0 }); assert.equal(g.pactSwings, 1); assert.ok(Math.abs(full - p.stamina - cost) < 1e-9, 'one swing, one cost');
@@ -66,7 +72,7 @@ test('outside the window a swing is free; inside it each swing the weapon takes 
 });
 
 test('without the stamina for a swing there is no swing at all; with it again the swing comes back', () => {
-  const g = ready(), p = g.player, cost = pactCost(g.save.maxStamina), e = g.enemies[0];
+  const g = ready(), p = g.player, cost = pactCost(g.save.maxStamina, g.pactClass()), e = g.enemies[0];
   cast(g, 1000); p.stamina = cost - 1; const ready0 = p.attackReadyAt || 0, hp = e.hp;
   assert.deepEqual(g.primaryAttack(1100, { x: 1, y: 0 }), []); assert.equal(p.attackReadyAt || 0, ready0, 'the weapon never took the press'); assert.match(g.message, /Heavenly Pact/);
   for (let t = 1100; t < 1500; t += 20) { g.update(.02, idle, t); p.stamina = Math.min(p.stamina, cost - 1); }
@@ -77,7 +83,7 @@ test('without the stamina for a swing there is no swing at all; with it again th
 test('the strike: the swing\'s first blow carries perPoint × the cost in normal hits, once; tools, spells, the Clone and reflects never carry it', () => {
   const plain = swing(ready(), 1000);
   const g = ready(); cast(g, 900); g.player.stamina = g.save.maxStamina;
-  const want = wayfarerDamage(g.artPower(1000) * pactShare(g.save.maxStamina)), got = swing(g, 1000);
+  assert.equal(g.pactClass(), 'light', 'the Salvage Blade is light'); const want = wayfarerDamage(g.artPower(1000) * g.pactMastery() * pactShare(g.save.maxStamina, 'light')), got = swing(g, 1000);
   assert.ok(Math.abs(got - plain - want) <= 2, `swing ${plain}, with the strike ${got} (strike ${want})`); assert.equal(g.pactArmed, null, 'spent');
   // the source rule: a blow of the weapon in hand, never a tool's, a spell's, the Clone's or a reflect
   for (const src of ['melee', { melee: true, rr: 0 }, { brawler: true, glyphHost: 'melee' }, { glyphHost: 'melee', moonbeam: true }, { weapon: true, melee: false }, { ranged: true, greatbow: true, glyphHost: 'melee' }]) assert.equal(pactWeaponSource(src), true, JSON.stringify(src));
@@ -85,13 +91,13 @@ test('the strike: the swing\'s first blow carries perPoint × the cost in normal
   // an armed strike is not spent by a tool's or a spell's hit; it lapses unspent after windowMs
   const h = ready(); cast(h, 900); h.enemies[0].x = 25; /* out of reach: the strike stays in hand */ h.lastUpdateNow = 1000; h.primaryAttack(1000, { x: 1, y: 0 }); const armed = h.pactArmed; assert.ok(armed && armed.amount > 0);
   const e = h.enemies[0]; h.pactArmed = armed; h.landHit(e, 5, 1001, { glyphHost: 'tool', brawler: true }); h.landHit(e, 5, 1001, { glyphHost: 'spell' }); assert.equal(h.pactArmed, armed);
-  const hp = e.hp; assert.equal(h.pactStrike(e, 1000 + P.strike.windowMs + 1), 0); assert.equal(e.hp, hp, 'a lapsed strike deals nothing');
+  const hp = e.hp; assert.equal(h.pactStrike(e, 1000 + P.windowMs + 1), 0); assert.equal(e.hp, hp, 'a lapsed strike deals nothing');
 });
 
 test('a bigger stamina pool hits harder: the strike grows with maximum stamina, and costs more of it', () => {
-  const strike = (Finesse: number) => { const g = ready(build(blade(), null, Finesse)); cast(g, 900); g.enemies[0].x = 25; g.lastUpdateNow = 1000; g.primaryAttack(1000, { x: 1, y: 0 }); return { amount: g.pactArmed.amount / g.artPower(1000), max: g.save.maxStamina }; };
+  const strike = (Finesse: number) => { const g = ready(build(blade(), null, Finesse)); cast(g, 900); g.enemies[0].x = 25; g.lastUpdateNow = 1000; g.primaryAttack(1000, { x: 1, y: 0 }); return { amount: g.pactArmed.amount / g.artPower(1000) / g.pactMastery(), max: g.save.maxStamina }; };
   const lo = strike(5), hi = strike(80); assert.ok(hi.max > lo.max * 1.5);
-  assert.ok(Math.abs(lo.amount - pactShare(lo.max)) < 1e-9 && Math.abs(hi.amount - pactShare(hi.max)) < 1e-9);
+  assert.ok(Math.abs(lo.amount - pactShare(lo.max, 'light')) < 1e-9 && Math.abs(hi.amount - pactShare(hi.max, 'light')) < 1e-9);
   assert.ok(hi.amount > lo.amount * 1.5, `${lo.amount.toFixed(1)} -> ${hi.amount.toFixed(1)} hits`);
 });
 
@@ -131,10 +137,16 @@ test('60 s of swings under the pact: finite, the flares a fixed ring, the window
 
 // ---------------------------------------------------------------- parity with Tim's caster (the measured loop)
 const FIX = JSON.parse(readFileSync(new URL('./fixtures/heavenly-pact-build.json', import.meta.url), 'utf8'));
-function timBuild(melee: boolean) {
+// `weapon`: a weapon key to swing through the pact, its Focus points moved to `stat` (null: the caster as he is; 'moonbeam' keeps
+// his own Moon Phase and his Focus).
+function timBuild(weapon: string | null = null, stat = 'Might') {
   const s: any = freshSave(); Object.assign(s, structuredClone(FIX)); s.perception.aperture = FIX.aperture; delete s.aperture; s.seed = 'HEAVENLY-PACT-PARITY';
   const m: any = migrateSave(s);
-  if (melee) { m.stats = { ...m.stats, Might: m.stats.Might + m.stats.Focus - 1, Focus: 1 }; m.equipment.primary = { ...m.equipment.primary, id: 'primary-iron-fists', name: 'Iron Fists', property: 'impact' }; m.magicSkills.slots.b = 'spell:heavenly-pact'; m.spellGlyphs['heavenly-pact'] = [...m.spellGlyphs['essence-walk']]; }
+  if (weapon) {
+    if (stat !== 'Focus') m.stats = { ...m.stats, [stat]: m.stats[stat] + m.stats.Focus - 1, Focus: 1 };
+    if (weapon !== 'moonbeam') m.equipment.primary = { ...m.equipment.primary, id: `primary-${weapon}`, name: weapon };
+    m.magicSkills.slots.b = 'spell:heavenly-pact'; m.spellGlyphs['heavenly-pact'] = [...m.spellGlyphs['essence-walk']];
+  }
   return m;
 }
 function beast(s: any, ring: [number, number], dist: number) {
@@ -169,14 +181,20 @@ const loop = (window: string, attack: (i: number) => string[], lo: number, hi: n
   const a = attack(i); return { press: [...press, ...a], held: a, move };
 };
 const caster = () => loop('spell:essence-walk', () => ['spell3'], .1, .9, () => 0);
-const fists = () => loop('spell:heavenly-pact', (i) => i % 2 === 0 ? ['attack'] : [], 0, .4, (g) => pactCost(g.save.maxStamina));
+const melee = () => loop('spell:heavenly-pact', (i) => i % 2 === 0 ? ['attack'] : [], 0, .4, (g) => pactCost(g.save.maxStamina, g.pactClass()));
 const plainFists = () => (_g: any, _n: number, i: number) => ({ press: i % 2 === 0 ? ['attack'] : [], held: i % 2 === 0 ? ['attack'] : [] });
 
-test('parity: the Iron Fists mashed through Heavenly Pact land about on par with Tim\'s Essence Walk Fire Burst spam (and far above without it)', () => {
-  const ring: [number, number] = [-177, -251], secs = 30; // Tim's place (ring 307); measured 60 s: caster 95.4k, fists + pact 93k (97%), plain fists 32.4k
-  const c = dps(timBuild(false), caster(), secs, ring, 2.6), f = dps(timBuild(true), fists(), secs, ring, 2.2), plain = dps(timBuild(true), plainFists(), secs, ring, 2.2);
-  const r = f / c; assert.ok(r >= .85 && r <= 1.15, `fists + pact ${(f / 1000).toFixed(1)}k vs caster ${(c / 1000).toFixed(1)}k (${(r * 100).toFixed(0)}%)`);
-  assert.ok(plain < c * .5, `without the pact the fists deal ${(plain / 1000).toFixed(1)}k`);
+test('parity by class: mashing through the pact, each class lands near Tim\'s Essence Walk Fire Burst spam; the fists on top, the Moon Phase strong', () => {
+  // 60 s at rings 280 and 1000, out of the robot (the report's table): fists 105%, Fourfold Daggers 112%, Verge Cleaver 106%, Sky
+  // Crash 85%, Moon Phase (his Focus build) 124%; class averages light 107%, medium 114%, heavy ~110%. A loose guide (Tim): sanity
+  // bands, not one number.
+  const ring: [number, number] = [0, 280], secs = 30, c = dps(timBuild(), caster(), secs, ring, 2.6);
+  const ratio = (w: string, stat: string) => dps(timBuild(w, stat), melee(), secs, ring, 2.2) / c;
+  const fists = ratio('iron-fists', 'Might'), daggers = ratio('fourfold-daggers', 'Finesse'), cleaver = ratio('verge-cleaver', 'Might'), moon = ratio('moonbeam', 'Focus');
+  const say = `fists ${fists.toFixed(2)}, daggers ${daggers.toFixed(2)}, cleaver ${cleaver.toFixed(2)}, Moon Phase ${moon.toFixed(2)} of the caster's ${(c / 1000).toFixed(1)}k`;
+  for (const r of [fists, daggers, cleaver, moon]) assert.ok(r >= .75 && r <= 1.6, say);
+  assert.ok(fists >= .9, `the fists keep up: ${say}`); assert.ok(moon >= .95, `the Moon Phase is strong: ${say}`);
+  const plain = dps(timBuild('iron-fists', 'Might'), plainFists(), secs, ring, 2.2); assert.ok(plain < c * .5, `without the pact the fists deal ${(plain / 1000).toFixed(1)}k`);
 });
 
 test('Heavenly Pact changes nothing for a caster: a Fire Burst cast inside its window deals what it always did', () => {

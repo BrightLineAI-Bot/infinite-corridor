@@ -275,7 +275,7 @@ import { MORPH_FORM, isMorph, tickMorphListener, tickWorm } from "./listener-mor
 import { swapPreset, stashForOtherPreset } from "./build-presets.ts";
 import { SHADOW_CLONE, CLONE_AIM, cloneOffset, clonePosition, tickSpellFields } from "./late-spells.ts";
 import { mightMastery, MIGHT_MASTERY, FIST_AFTERIMAGE, CYCLONE_HOLD, CYCLONE_HELD_MAX_MS, cycloneBlast } from "./brawler-spells.ts"; // the Might rework (2026-11-29): Might Mastery, afterimage punches, the held Cyclone Heel
-import { BRAWLER, IRON_FISTS, BRAWLER_ECHO, fistCharge, fistPerfect, fistHeld, fistBeatWindow, fistOnBeat, fistCalloutLevel, PERFECT_RHYTHM, gainFistRhythm, tickFistRhythm, rhythmStacks, rhythmAllBonus, rhythmFistBonus, savedFistRhythm, restoreFistRhythm, IMBUE, imbueSpark, ESSENCE_WALK, HEAVENLY_PACT, pactCost, pactShare, pactFlare, pactWeaponSource } from "./brawler-spells.ts"; // release 483; 489: Iron Fists; Imbue Weapon; Essence Walk
+import { BRAWLER, IRON_FISTS, BRAWLER_ECHO, fistCharge, fistPerfect, fistHeld, fistBeatWindow, fistOnBeat, fistCalloutLevel, PERFECT_RHYTHM, gainFistRhythm, tickFistRhythm, rhythmStacks, rhythmAllBonus, rhythmFistBonus, savedFistRhythm, restoreFistRhythm, IMBUE, imbueSpark, ESSENCE_WALK, HEAVENLY_PACT, pactCost, pactShare, pactClassOf, pactFlare, pactWeaponSource } from "./brawler-spells.ts"; // release 483; 489: Iron Fists; Imbue Weapon; Essence Walk
 import { PLUNGE, PLUNGE_DIVE, plungeProfile, plungeKind, HAMMER_CLAP, hammerClapCatches, hammerClapPose, hammerClapEnd } from "./brawler-spells.ts"; // jump attacks (2026-11-12); the awakened Hammerfall's clap (2026-11-14)
 import { SHADOW_DASH, shadowDashMs, shadowDashTravel, normalizeShadowDash, markShadowTrail, shadowTrailTick, LAVA_RUSH, normalizeArtRush, CYCLONE_HEEL, normalizeCycloneHeel, cycloneTravel } from "./brawler-spells.ts"; // Shadow Boxing's charge (2026-11-14); shadow trails (presentation only)
 import { severBuild, severBurst, SEVERED } from "./hit-cast-passives.ts"; // the Verge Cleaver's Severed (2026-11-29)
@@ -1760,6 +1760,8 @@ export function bloodMastery(save) { const M = MIGHT_MASTERY, v = Math.max(0, Ma
 // Resolve ranks. Ranks, never the damage reduction they buy, so armour grows her guard (and Fortitude) and not this.
 export function tenetMastery(save) { const M = MIGHT_MASTERY, r = Math.max(0, Math.floor(Number(save?.stats?.Resolve) || 1) - 1), n = 1 + M.k * r ** M.exp; return Number.isFinite(n) && n >= 1 ? n : 1; }
 // Might Mastery as a piece's scaling reads it: whole for a Might piece; for a piece that reads a blend of stats (items.ts SCALING_BLENDS) at its BLEND_MASTERY share, none for any other (brawler-spells.ts mightMastery).
+// Heavenly Pact's mastery ranks (Game.pactMastery): a stat's rank, but 1 for the stats HEAVENLY_PACT.masterySkips names.
+const pactRank = (save, name) => HEAVENLY_PACT.masterySkips.includes(name) ? 1 : statRank(save, name);
 export function scalingMight(save, scaling) {
   if (scaling === "might") return mightMastery(save);
   if (scaling === "vigor+might") return bloodMastery(save); // the Trephining Blade and its Injector: Vigor leads, as Might does a Might weapon
@@ -11711,7 +11713,7 @@ export class Game {
   }
   // Whether the stamina covers a swing under Heavenly Pact (always outside its window); a refusal says so, at most every 1.5 s.
   pactAfford(now = this.lastUpdateNow || 0) {
-    if (!this.pactOn(now)) return true; const cost = pactCost(this.save.maxStamina);
+    if (!this.pactOn(now)) return true; const cost = pactCost(this.save.maxStamina, this.pactClass());
     if ((Number(this.player.stamina) || 0) >= cost) return true;
     if (now >= (this._pactRefusedAt || 0)) { this._pactRefusedAt = now + 1500; this.message = `Heavenly Pact: ${cost} stamina a swing. Dodge out and breathe.`; }
     return false;
@@ -11721,7 +11723,7 @@ export class Game {
   pactPay(now = this.lastUpdateNow || 0, arm = true) {
     if (!this.pactOn(now)) return true; if (!this.pactAfford(now)) return false;
     const p = this.player, a = this.save.lastAim || { x: 1, y: 0 }, m = Math.hypot(a.x, a.y) || 1;
-    p.stamina = Math.max(0, (Number(p.stamina) || 0) - pactCost(this.save.maxStamina)); this.pactSwings = (this.pactSwings || 0) + 1; // a count for the tests (runtime only)
+    p.stamina = Math.max(0, (Number(p.stamina) || 0) - pactCost(this.save.maxStamina, this.pactClass())); this.pactSwings = (this.pactSwings || 0) + 1; // a count for the tests (runtime only)
     if (arm) this.pactArmed = { at: now, amount: this.pactStrikePower(now) }; // runtime only: a strike in hand is not saved (as Essence Walk's cast power)
     pactFlare(this, p.x + .5 + a.x / m * .45, p.y + .45 + a.y / m * .45, now); return true;
   }
@@ -11730,14 +11732,21 @@ export class Game {
   pactPressMark() { const p = this.player, M = (this._pactMark ||= { n: 0, refs: new WeakMap() }), id = (o) => { if (!o || typeof o !== "object") return 0; let v = M.refs.get(o); if (!v) { v = ++M.n; M.refs.set(o, v); } return v; };
     return `${p.attackReadyAt || 0}|${p.attackUntil || 0}|${id(p.attackVisual)}|${id(this.pendingMeleeContact)}|${id(this.shadowDash)}|${this.save.effectCounter || 0}|${this.projectiles.length}`; }
   pactOn(now = this.lastUpdateNow || 0) { return now < (this.pactUntil || 0); }
-  // Heavenly Pact's strike (brawler-spells.ts HEAVENLY_PACT.strike): what one paid swing turns its stamina into, in the weapon's
+  // Heavenly Pact's strike (brawler-spells.ts HEAVENLY_PACT, by the weapon's class): what one paid swing turns its stamina into, in the weapon's
   // normal hit (artPower: the weapon, its glyphs, Might Mastery, Ember Form, Spellblade) x pactShare.
-  pactStrikePower(now = this.lastUpdateNow || 0) { return Math.max(0, Number(this.artPower(now)) || 0) * pactShare(this.save.maxStamina); }
+  pactStrikePower(now = this.lastUpdateNow || 0) { return Math.max(0, Number(this.artPower(now)) || 0) * this.pactMastery() * pactShare(this.save.maxStamina, this.pactClass()); }
+  pactClass() { return pactClassOf(weaponKey(this.save.equipment.primary)); } // HEAVENLY_PACT.weapons: light, medium or heavy
+  // Finesse is left out (HEAVENLY_PACT.masterySkips): it is the stamina stat, so a Finesse build's pact strength is its pool.
+  // The strike reads the weapon's own stat as Might Mastery reads Might (HEAVENLY_PACT.mastery; Tim, 2026-12-24: a Focus weapon
+  // such as the Moon Phase strikes as hard under the pact as a Might weapon at the same points): the Might Mastery curve on the
+  // ranks the weapon's scaling reads (items.ts scalingRanks), over whatever mastery its normal hit already holds. 1 for a Might
+  // weapon, which already has it; never below 1. The weapon's own blows are untouched.
+  pactMastery() { if (!HEAVENLY_PACT.mastery) return 1; const M = MIGHT_MASTERY, r = scalingRanks(weaponScaling(this.save.equipment.primary), pactRank, this.save), own = r == null ? 1 : 1 + M.k * Math.max(0, Math.floor(r) - 1) ** M.exp, have = this.fistsEquipped() ? mightMastery(this.save) : this.primaryMight(), v = own / Math.max(1e-9, have); return Number.isFinite(v) && v > 1 ? v : 1; }
   // The first blow of the weapon that lands after a paid swing (landHit; pactWeaponSource) carries its strike onto that foe:
   // the Wayfarer's damage (WAYFARER_DAMAGE) x the foe's damage-taken multiple, kill credit, a flare at the foe; no on-hit
-  // effects (nothing chains from it). Unspent past HEAVENLY_PACT.strike.windowMs, or when the next swing is paid, it is lost.
+  // effects (nothing chains from it). Unspent past HEAVENLY_PACT.windowMs, or when the next swing is paid, it is lost.
   pactStrike(e, now = this.lastUpdateNow || 0) {
-    const q = this.pactArmed; this.pactArmed = null; if (!q || !e || e.dead || now - q.at > HEAVENLY_PACT.strike.windowMs || !(q.amount > 0)) return 0;
+    const q = this.pactArmed; this.pactArmed = null; if (!q || !e || e.dead || now - q.at > HEAVENLY_PACT.windowMs || !(q.amount > 0)) return 0;
     const before = Math.max(0, e.hp); e.hp -= wayfarerDamage(q.amount * vulnScale(e, now)); const actual = Math.max(0, before - Math.max(0, e.hp));
     e.hitFlash = Math.max(e.hitFlash || 0, .12); this.astralPlayerHit(e, actual); pactFlare(this, e.x + .5, e.y + .45, now);
     if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
@@ -11756,7 +11765,7 @@ export class Game {
     if (!committed && this.greatbowEquipped()) { if (!echo) this._pressTaken = !!greatbowPress(this, now, _direction || this.heldAimNow(), this.attackAction || null); return []; } // the Greatbow: volleys and the tiered draw (greatbow.ts)
     if (!committed && this.moonbeamEquipped()) { if (!echo) this._pressTaken = !!moonbeamPress(this, now, _direction || this.moonbeamAimNow(), this.attackAction || null); return []; } // not player.meleeAim: the Moon Phase never sets it, so it held another weapon's (or a plunge's) last swing and beat the stick (Tim, 2026-12-11)
     if (!committed&&this.gourdEquipped()) { if (!echo) { const owed = this.gourd?.owed || 0; gourdPress(this, now, _direction || this.pressAimNow(), this.attackAction || null); this._pressTaken = !owed && (this.gourd?.owed || 0) > 0; } return []; } // a fist thrown shows in the clocks; one owed (buffered) is taken once // the Bender's Gourd: fists, the ward and the tiered hold (benders-gourd.ts)
-    if (!committed&&this.quandrixEquipped()) { if (!echo) this._pressTaken = !!quandrixPress(this, now, _direction || this.pressAimNow(), this.attackAction || null); return []; } // the Quandrix Staff casts hands (quandrix-staff.ts)
+    if (!committed&&this.quandrixEquipped()) { if (!echo) { const took = !!quandrixPress(this, now, _direction || this.pressAimNow(), this.attackAction || null), next = Number(this._pactHandAt) || 0; this._pressTaken = took && now >= next; if (this._pressTaken) this._pactHandAt = now + QUANDRIX.hand.cadenceMs * (Number(this.quandrixCooldownScale?.()) || 1); } return []; } // Heavenly Pact: the staff's presses queue hands it casts on its own cadence, so a taken press is paid at most once a cadence (one hand)
     const swingCall=echo?.swing||null,swingKind=!echo?this.swingWeaponKind():null; // melee-swing.ts: a weighted swing (the Verge Cleaver) runs its own clock
     if(swingKind&&this.pendingMeleeContact?.v===3&&!this.swingChainDue(now))return[];
     const glyphs = this.glyphLoadout("melee");
