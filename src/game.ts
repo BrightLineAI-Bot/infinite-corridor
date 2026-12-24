@@ -76,7 +76,7 @@ import {
 } from "./interactions.ts";
 import { SEED_HUNT_PICK } from "./atlas-view.ts"; // the compass pick of a seed hunt (2026-11-19)
 import { ensurePerceptionInPlace, deadFoeRecord, compactArea, wholeArea, isTombstone, tombstoneBlanks, setCompassChoice, killPaid, payKill } from "./types.ts";
-import { FIELD_PASSIVES, fieldOn, spikesOn } from "./lattice-fields.ts";
+import { FIELD_PASSIVES, fieldOn, spikesOn, spikesSlotted } from "./lattice-fields.ts";
 import { QUANDRIX, quandrixPress, tickQuandrix, savedQuandrixHold, restoreQuandrixHold } from "./quandrix-staff.ts"; // the Quandrix Staff (2026-11-13)
 import { BENDERS_GOURD, gourdState, gourdPress, tickGourd, clearGourd, gourdProc, gourdPerfectOpen, gourdWardOpen, gourdPerfectParry, gourdSlipSpeed, slipMove, slipThrough, savedGourdSlip, restoreGourdSlip, gourdStormShare, gourdStormHit, layGourdFind, gourdScent, openGourdShrine, forgeBendersGourd, isBendersGourd } from "./benders-gourd.ts"; // the Bender's Gourd (2026-12-08)
 import { isMoonbeam, MOONBEAM_GIFT, CINDER_GIFT, giftCinderIron } from "./items.ts";
@@ -212,7 +212,7 @@ import { applyCripple, crippleStacks, tickCripple, clearCripple, crippleStrength
 import { extinctionOn, extinctionCapMul, extinctionTickRate, extinctionHoldTick, extinctionRelease, tickExtinction, savedExtinction, restoreExtinction, clearExtinctionWraiths } from "./extinction.ts"; // Extinction (2026-12-12): the Driver's Whip's passive: the doubled Cripple cap, its charge ladder (the Wraith Lunge, Wraith Mode, Breach and its wraiths) // Cripple damage (the Cripple kit): stacking damage over time on foes
 import { KI_BLAST_ITEM, fireKiBlast, grantKiBlast, kiChargePress, tickKiCharge } from "./ki-blast.ts"; // the Ki Blast item (2026-11-29)
 import { SKY_HAMMER, isSkyHammer, startSlam, tickSkyHammer, clearSkyHammer, noteHammerHit, sensesStacks, sensesBonus, slamCadenceMs, savedSkyHammer, restoreSkyHammer, laySkyHammerFinds, skyHammerScent, openFallenStar, novaProc } from "./sky-hammer.ts"; // the Sky Crash (2026-11-30): a Might + Focus primary
-import { ASCETIC, isAscetic, asceticBonus, asceticWorn, asceticWave, tickAscetic, clearAscetic, savedAscetic, restoreAscetic, asceticBuff, groundOn, asceticReadiness, layAsceticFinds, asceticScent, openHermitShrine, gaugeFillSeconds, asceticOwnHit, asceticImbueHit } from "./ascetic-headdress.ts"; // the Ascetic's Headdress (2026-11-30): a primary with no basic attack
+import { ASCETIC, isAscetic, asceticBonus, asceticWorn, asceticWave, tickAscetic, clearAscetic, savedAscetic, restoreAscetic, asceticBuff, groundOn, asceticReadiness, layAsceticFinds, asceticScent, openHermitShrine, gaugeFillSeconds, asceticOwnHit, asceticImbueHit, asceticPop, smiteMode } from "./ascetic-headdress.ts"; // the Ascetic's Headdress (2026-11-30): a primary with no basic attack
 import { STORM_WINDER, isStormWinder, winderPress, tickStormWinder, clearStormWinder, savedStormWinder, restoreStormWinder, layStormWinderFinds, stormWinderScent, openStormCairn, mysticArmorBonus, mysticArmorLeft, winderLabel } from "./storm-winder.ts"; // the Storm Winder (2026-11-30): a Might + Focus tool
 import { SENTINEL_RIG, BROIL, EDGE, isSentinelRig, rigArmShare, nextRigStep, rigChop, rigChopHits, rigArmsFor, noteRigChop, noteRigHit, fireRigPulse, spawnEdgeSlash, broilBegin, broilCancel, broilOn, tickSentinel, clearSentinel, savedBroil, restoreBroil, sentinelPool, laySentinelFinds, sentinelScent, openSentinelHarness } from "./sentinel-rig.ts"; // the Sentinel Rig (2026-11-30): arms on her back, Technomancer's Broil and Edge
 import { ATLAS, ATLAS_VIEW, isAtlasStone, pressStone, consumeStone, hungerFull, tickAtlas, clearAtlas, savedAtlas, restoreAtlas, layAtlasFinds, atlasScent, openTitanPlinth, rollSeconds, pulseProc } from "./atlas-stone.ts"; // the Atlas Stone (2026-12-03): a rolling stone, its moon, rings and Titan's Hunger
@@ -1797,11 +1797,15 @@ export function gearReadout(save, slot, item = save?.equipment?.[slot]) {
     const A = ASCETIC, echoes = (item.glyphs || []).filter((q) => q === "echo").length;
     const bonus = Math.round(asceticBonus(item) * 1000) / 10; // its power above its base lifts it (ASCETIC.power, 2026-12-02)
     row("bonus", "Other damage", bonus, `+${bonus}% (spells, tools, Echoes, companions)`);
-    row("wave", "Viscera Wave", A.wave.secs, `${A.wave.secs} s of your damage, shared within ${A.wave.radius} tiles`);
+    const smite = spikesSlotted(s), top = Math.round((smite ? A.charge.spiked : A.charge.top) * 1000) / 10, P = A.pop; // Smite mode: Viscera Spikes set in the Lattice (2026-12-24)
+    row("mode", "Attack", smite ? 1 : 0, smite ? "Smite Pop (Viscera Spikes set): every foe near takes its Smite at once; empties the gauge" : "Viscera Wave (set Viscera Spikes for Smite Pop)");
+    if (smite) { row("pop", "Smite Pop", P.radius, `every foe within ${P.radius} tiles: ${P.base} s of your damage shared, +${Math.round(P.share * 100)}% of its Smite; x${P.min} empty to x1 full`);
+      row("smite", "Smite", A.smite.hold, `your damage lays it on each foe (up to ${A.smite.hold} s of it); it fades after ${A.smite.lull} s untouched`); }
+    else row("wave", "Viscera Wave", A.wave.secs, `${A.wave.secs} s of your damage, shared within ${A.wave.radius} tiles`);
     row("imbue", "Imbued (Headdress)", Math.round(A.imbue.share * 100), `+${Math.round(A.imbue.share * 100)}% of Imbue Weapon's magic on all your attacks while it runs`); // Imbue Weapon with the Headdress (2026-12-24)
-    row("charge", "Gauge bonus", Math.round(A.charge.top * 1000) / 10, `up to +${Math.round(A.charge.top * 1000) / 10}%, rising as the gauge fills (held full, it stays)`); // the gauge bonus (2026-12-24)
+    row("charge", "Gauge bonus", top, `up to +${top}%, rising as the gauge fills (held full, it stays)`); // the gauge bonus (2026-12-24)
     row("gauge", "Gauge", gaugeFillSeconds(echoes), `${r2(gaugeFillSeconds(echoes))} s of steady fighting`, "lower");
-    row("ground", "Tainted Ground", A.ground.secs, `${A.ground.secs} s: foes take +${Math.round(A.ground.taken * 100)}%`);
+    if (!smite) row("ground", "Tainted Ground", A.ground.secs, `${A.ground.secs} s: foes take +${Math.round(A.ground.taken * 100)}%`);
   } else if (slot === "primary") {
     const p = primaryProfile(item), fists = !!p.fist, kind = item.id === "primary-verge-cleaver" || item.name === "Verge Cleaver" ? "verge-cleaver" : isFourfoldDaggers(item) ? "fourfold-daggers" : item.id === "primary-cinder-pike" || item.name === "Cinder Pike" ? "cinder-pike" : null, swing = kind ? swingSpec(kind) : null;
     const bonus = scaledBonus(s, weaponScaling(item), "melee", d), base = fists ? IRON_FISTS.base + Math.max(1, Number(item.power) || 1) * IRON_FISTS.perPower : p.damage, hit = wayfarerDamage(base + bonus);
@@ -6353,13 +6357,14 @@ export class Game {
   }
   asceticOwn(e, amount) { asceticOwnHit(this, e, amount); } // her own damage dealt outside astralPlayerHit (spell-clone.ts): Smite
   asceticSpikes() { return spikesOn(this.save); } // Viscera Spikes (lattice-fields.ts spikesOn): slotted, and the Headdress worn // the foes the awakened ground never draws in (the weapon arts' rule)
-  // Attack: the Viscera Wave when the gauge is full, else nothing at all (no swing, no cadence, no art pressed).
+  // Attack: the Viscera Wave when the gauge is full, else nothing at all (no swing, no cadence, no art pressed). In Smite mode
+  // (Viscera Spikes set, 2026-12-24) Smite Pop instead: any fill, every hostile foe near; with none near nothing, the gauge kept.
   asceticPress(now, dir = null) {
-    if (!asceticWave(this, now)) return false;
-    const p = this.player, d = this.artAim(dir), ms = ASCETIC.wave.poseMs; this.cancelConsumeVisual("attack");
+    const pop = smiteMode(this); if (pop ? !asceticPop(this, now) : !asceticWave(this, now)) return false;
+    const p = this.player, d = this.artAim(dir), ms = pop ? ASCETIC.pop.poseMs : ASCETIC.wave.poseMs; this.cancelConsumeVisual("attack"); if (pop) this.rumbleCue("catch"); // a controller's pulse (input.ts PAD_RUMBLE)
     p.attackUntil = now + ms; p.meleeUntil = 0; p.meleeStrike = null; p.attackReadyAt = now + ms;
     const v = stampAttackVisual(p, "hammer", ms, d); if (v) { v.asceticWave = true; v.poseMs = Math.max(0, now - (this.presentationPausedMs || 0)); p.actionVisualUntil = now + ms; } // both hands brought down to the ground (Close View's Hammerfall pose, empty-handed)
-    this.message = "Viscera Wave!"; return true;
+    this.message = pop ? "Smite Pop!" : "Viscera Wave!"; return true;
   }
   // The Wave's and an eruption's blow: magic, a plain blow (no glyphs, no on-hit effects, no damage-taken multiples: its size is
   // already the Wayfarer's own damage rate). Returns the health it took.

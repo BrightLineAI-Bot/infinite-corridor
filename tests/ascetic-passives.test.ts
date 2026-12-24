@@ -7,7 +7,7 @@
 // Never on their own. Numbers: ascetic-headdress.ts ASCETIC.charge, .gauge, .spikes.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ASCETIC, ASCETIC_LOOK, asceticItem, asceticGauge, asceticRate, asceticTakenScale, groundOn, gaugeBonus, gaugeGain, restoreAscetic, spikesLive, spikesOffered, smiteOf, smiteThreshold, drawAsceticEffects, asceticImbueHit } from '../src/ascetic-headdress.ts';
+import { ASCETIC, ASCETIC_LOOK, asceticItem, asceticGauge, asceticRate, asceticTakenScale, groundOn, gaugeBonus, gaugeGain, restoreAscetic, savedAscetic, spikesLive, spikesOffered, smiteOf, smiteThreshold, drawAsceticEffects, asceticImbueHit, popScale, asceticReadiness } from '../src/ascetic-headdress.ts';
 import { SPIKE_CV, SPIKE_EFFECT_SLOTS, SPIKE_EFFECT_MODELS, spikeEffectPlan, spikeEffectTriangles, spikeEffectBudget, writeSpikeEffectSlot, SPIKE_EFFECT_TRIANGLES } from '../src/ascetic-spikes-cv.ts';
 import { vulnScale } from '../src/hit-cast-passives.ts';
 import { freshSave } from '../src/types.ts';
@@ -73,7 +73,7 @@ test('the gauge bonus: up to +5% rising with the gauge (none empty, half at half
 
 test('unlock and slotting: a Tools pick offered once a Headdress has been found; refused before; its card and its progression row', () => {
   assert.ok(TOOL_FORM_KEYS.includes(KEY)); assert.ok(latticePassiveGroups().find((q: any) => q.id === 'tools').keys.includes(KEY));
-  const f = fieldForm(KEY); assert.equal(f.name, 'Viscera Spikes'); assert.match(f.text, /builds Smite/); assert.match(f.text, /16% of the damage that filled it/); assert.match(f.text, /Nothing without the Headdress/);
+  const f = fieldForm(KEY); assert.equal(f.name, 'Viscera Spikes'); assert.match(f.text, /replaces the Viscera Wave with Smite Pop/); assert.match(f.text, /16% of the damage that filled it/); assert.match(f.text, /Nothing without the Headdress/);
   const s: any = freshSave(); s.perception.aperture = 3255; s.farArray = { listeners: 1 }; ensureLattice(s);
   assert.equal(spikesOffered(s), false); const r = toggleLatticePassive(s, KEY); assert.equal(r.ok, false); assert.match(r.message, /Find the Ascetic's Headdress first/);
   s.asceticHeaddress = { v: 1, unlocked: true, finds: [] }; assert.ok(spikesOffered(s)); assert.ok(toggleLatticePassive(s, KEY).ok); assert.ok(spikesSlotted(s));
@@ -90,23 +90,24 @@ test('no Smite and no spikes without the passive, or with it set and the Headdre
     assert.equal(spikesIdle(s), spikes && !worn ? `Inactive: wear the ${ASCETIC.name}` : '');
   }
   const w = arena(); assert.ok(spikesOn(w.s)); assert.equal(spikesIdle(w.s), '', 'worn and set: nothing to say');
-  // set aside mid-fight: Smite and the banked spikes go
-  const { s, g, clock } = arena(); idle(g, clock, 2); fill(g, 0); const e = g.enemies[0]; hit(g, clock, e, 5e3); assert.ok(smiteOf(e).banked > 0 || smiteOf(e).smite > 0);
-  s.lattice.passives = []; frame(g, clock); assert.equal(smiteOf(e).smite, 0); assert.equal(smiteOf(e).banked, 0); idle(g, clock, 40); assert.equal(count(g), 0);
+  // set aside mid-fight (Tim: "the smites shouldn't disappear"): Smite and the banked spikes wait; nothing releases, nothing builds; set again, they work at once
+  const { s, g, clock } = arena(); idle(g, clock, 2); fill(g, 0); g.ascetic.rate = 1000; g.ascetic.rateW = 1; const e = g.enemies[0]; hit(g, clock, e, smiteThreshold(e, 1000) * 2.2);
+  const q0 = smiteOf(e); assert.equal(q0.banked, 2); assert.ok(q0.pool > 0);
+  s.lattice.passives = []; idle(g, clock, 40); const q1 = smiteOf(e); assert.equal(q1.banked, 2, 'banked spikes kept'); assert.ok(near(q1.pool, q0.pool, 1e-9), 'Smite kept'); assert.equal(count(g), 0, 'and none released');
+  hit(g, clock, e, 5000); assert.ok(near(smiteOf(e).pool, q0.pool, 1e-9), 'set aside: her blows lay none');
+  s.lattice.passives = [KEY]; idle(g, clock, 30); assert.equal(count(g), 2, 'set again: they erupt');
 });
 
-test('Smite builds from every kind of her hits (tool shots, spells, the Wave, her burns); never from another creature, a hazard or the spikes themselves', () => {
+test('Smite builds from every kind of her hits (tool shots, spells, her burns); never from another creature, a hazard or the spikes themselves', () => {
   const kinds: [string, (g: any, c: any) => void][] = [
     ['tool shots (Spark Coil)', (g, c) => { for (let i = 0; i < 3; i++) { g.toolReadyAt = 0; g.player.attackReadyAt = 0; g.fireSecondary(c.t, { x: 1, y: 0 }); idle(g, c, 12); } }],
     ['a spell (Cinder Dart)', (g, c) => { g.save.magicSkills.cooldowns = {}; g.spellCooldownRemaining = 0; g.save.equippedSpell = 'cinder-dart'; assert.ok(g.castSpell('cinder-dart')); idle(g, c, 40); }],
-    ['the Viscera Wave', (g, c) => { g.ascetic.gauge = 1; g.primaryAttack(c.t, { x: 1, y: 0 }); assert.ok(groundOn(g)); idle(g, c, 2); }],
     ['her burn (a glyph burn ticking)', (g, c) => { const e = g.enemies[0]; e.glyphBurn = { until: c.t + 1000, dps: 300, tick: 0 }; idle(g, c, 40); }],
   ];
   for (const [name, act] of kinds) {
     const { g, clock } = arena(); idle(g, clock, 2); restoreAscetic(g, { v: 1, gauge: 0, rate: 1e6, rateW: 1, calm: 0, fighting: true, waves: 0, zone: null }); // a huge rate: the threshold at the foe's 25%, nothing banks
     const e = g.enemies[0], before = e.hp; act(g, clock); const lost = before - e.hp; frame(g, clock); const q = smiteOf(e); // the tick reads what was lost up to the frame before
     assert.ok(lost > 0, `${name}: deals damage`);
-    if (name === 'the Viscera Wave') { assert.ok(q && q.banked === M.cap, `${name}: 3 s of a huge rate, a colossal blow: ${q?.banked} banked`); continue; } // the Wave is that rate: it fills the cap at once
     assert.ok(q && q.banked === 0 && near(q.smite, lost * M.share, 1e-6), `${name}: Smite ${q?.smite} for ${lost} lost`);
   }
   // not hers: health lost to a hazard or another creature (no blow of hers reports it) builds nothing
@@ -157,14 +158,14 @@ test('a fallen foe\'s banked spikes curve into the nearest foe within reach; non
   assert.equal(count(lone), 0, 'none within reach: lost'); assert.equal(b.hp, bh);
 });
 
-test('a spike is a plain blow: no landHit, no multiples (the +5% and the held +2% are not taken again)', () => {
+test('a spike is a plain blow: no landHit, no multiples (the +5% and the gauge bonus are not taken again)', () => {
   const { g, clock } = arena(); idle(g, clock, 2); fill(g, 1); g.ascetic.rate = 1000; g.ascetic.rateW = 1; const e = g.enemies[0];
   let lands = 0; const own = g.landHit.bind(g); g.landHit = (...a: any[]) => { lands++; return own(...a); };
   const th = smiteThreshold(e, 1000); hit(g, clock, e, th * 1.01); let hp = e.hp; for (let i = 0; i < 30 && !count(g); i++) { hp = e.hp; frame(g, clock); }
   assert.ok(near(hp - e.hp, th * S.damage, 1e-6), `${hp - e.hp} vs ${th * S.damage}`); assert.equal(lands, 0);
 });
 
-test('60 s of every spell and tool shot with cooldowns wiped each frame, the Wave as it fills: no NaN, bounded pools', () => {
+test('60 s of every spell and tool shot with cooldowns wiped each frame, Smite Pop as it fills: no NaN, bounded pools', () => {
   const { s, g, clock } = arena({ foes: [[1.5, 0], [2, 1], [-1, 2], [3, -1], [0, -3]] }); idle(g, clock, 2);
   const spells = ['cinder-dart', 'fire-burst', 'ember-ring', 'grave-sun', 'gravity-well', 'stillpoint'];
   for (let i = 0; i < 60 / DT; i++) {
@@ -206,6 +207,61 @@ test('Imbue Weapon with the Headdress: half its magic on every hit it does not a
   s.equipment.primary = asceticItem(s, 0); const row = gearReadout(s, 'primary').find((r: any) => r.id === 'imbue'); assert.equal(row.value, 50); assert.match(row.text, /^\+50% of Imbue Weapon's magic on all your attacks/);
 });
 
+test('two modes: without Viscera Spikes the Wave, the ground and the gauge to +5%; with it Smite Pop and the gauge to +15%; the gear card says which', () => {
+  const W = arena({ spikes: false }); idle(W.g, W.clock, 2); fill(W.g, 1); assert.ok(near(vulnScale(W.g.enemies[0], W.clock.t), 1 + ASCETIC.bonus + ASCETIC.charge.top), 'Wave mode: +5% full');
+  W.g.primaryAttack(W.clock.t, { x: 1, y: 0 }); assert.ok(groundOn(W.g), 'Wave mode: Attack fires the Wave'); assert.equal(W.g.message, 'Viscera Wave!');
+  hit(W.g, W.clock, W.g.enemies[0], 5e4); assert.ok(!(smiteOf(W.g.enemies[0])?.pool > 0), 'Wave mode: no Smite');
+  const by = (s: any) => Object.fromEntries(gearReadout(s, 'primary').map((r: any) => [r.id, r]));
+  let c = by(W.s); assert.match(c.mode.text, /^Viscera Wave/); assert.ok(c.wave && c.ground && !c.pop); assert.equal(c.charge.value, 5);
+  const S2 = arena(); idle(S2.g, S2.clock, 2); fill(S2.g, 1); assert.equal(S2.g.ascetic.spiked, true); assert.ok(near(vulnScale(S2.g.enemies[0], S2.clock.t), 1 + ASCETIC.bonus + ASCETIC.charge.spiked), `Smite mode: +15% full (${vulnScale(S2.g.enemies[0], S2.clock.t)})`);
+  fill(S2.g, .4); assert.ok(near(gaugeBonus(S2.g.ascetic), .4 * ASCETIC.charge.spiked, 1e-9), 'rising with the fill');
+  assert.equal(asceticReadiness(S2.g).available, true); c = by(S2.s); assert.match(c.mode.text, /^Smite Pop/); assert.ok(c.pop && c.smite && !c.wave && !c.ground); assert.equal(c.charge.value, 15);
+  S2.g.primaryAttack(S2.clock.t, { x: 1, y: 0 }); assert.ok(!groundOn(S2.g), 'Smite mode: no Wave, no ground'); assert.equal(S2.g.message, 'Smite Pop!');
+});
+
+test('Smite lingers while she keeps at it and after; only a long lull fades it; it builds with the Headdress in Smite mode', () => {
+  const { g, clock } = arena(); idle(g, clock, 2); fill(g, 0); g.ascetic.rate = 1000; g.ascetic.rateW = 1; const e = g.enemies[0];
+  hit(g, clock, e, 1500); const p0 = smiteOf(e).pool; assert.ok(near(p0, 1500 * ASCETIC.smite.share, 1e-9), `laid: ${p0}`);
+  idle(g, clock, Math.round((ASCETIC.smite.lull - .5) / DT)); assert.ok(near(smiteOf(e).pool, p0, 1e-9), 'untouched for less than the lull: all of it');
+  idle(g, clock, Math.round(1.5 / DT)); const p1 = smiteOf(e).pool; assert.ok(p1 < p0 && p1 > p0 * .6, `then it fades slowly: ${p1}`);
+  g.ascetic.rate = 1000; g.ascetic.rateW = 1; hit(g, clock, e, 500); const p2 = smiteOf(e).pool; assert.ok(near(p2, p1 + 500, 1e-6), 'struck again: it carries on from there'); idle(g, clock, Math.round(5 / DT)); assert.ok(near(smiteOf(e).pool, p2, 1e-9), 'and the lull starts again');
+  idle(g, clock, Math.round(40 / DT)); assert.ok(smiteOf(e).pool < p0 * .01, 'in the end it is gone');
+  g.ascetic.rate = 1000; g.ascetic.rateW = 1; hit(g, clock, e, 1e9); assert.ok(near(smiteOf(e).pool, ASCETIC.smite.hold * 1000, 1e-9) && near(smiteOf(e).poolFill, 1, 1e-9), `never more than its hold (${smiteOf(e).pool})`);
+});
+
+test('Smite Pop: a baseline on every foe near (a fresh one too), plus its Smite, scaled by the fill; it spends the gauge; with no foe near nothing, the gauge kept', () => {
+  const P = ASCETIC.pop;
+  const pop = (gauge: number, smite = 0, foes = [[1.4, 0]] as number[][]) => { const { g, clock } = arena({ foes }); idle(g, clock, 2); fill(g, gauge); g.ascetic.rate = 1000; g.ascetic.rateW = 1;
+    if (smite) hit(g, clock, g.enemies[0], smite); fill(g, gauge); const hp = g.enemies.map((q: any) => q.hp), pool = smiteOf(g.enemies[0])?.pool || 0;
+    assert.ok(g.asceticPress(clock.t, { x: 1, y: 0 })); return { g, clock, lost: g.enemies.map((q: any, i: number) => hp[i] - q.hp), pool }; };
+  const fresh = pop(1); assert.ok(near(fresh.lost[0], P.base * 1000, 1e-6), `a fresh foe, full gauge: the baseline (${fresh.lost[0]})`); assert.equal(fresh.g.ascetic.gauge, 0, 'spent');
+  const empty = pop(0); assert.ok(near(empty.lost[0], P.base * 1000 * P.min, 1e-6), `empty: x${P.min}`);
+  const half = pop(.5); assert.ok(near(half.lost[0], P.base * 1000 * popScale(.5), 1e-6)); assert.ok(half.lost[0] > empty.lost[0] && half.lost[0] < fresh.lost[0], 'scaling with the fill');
+  const smited = pop(1, 2000); assert.ok(smited.pool > 0 && near(smited.lost[0], P.base * 1000 + P.share * smited.pool, 1e-6), `its Smite on top: ${smited.lost[0]}`); assert.equal(smiteOf(smited.g.enemies[0]).pool, 0, 'Smite spent');
+  const pack = pop(1, 0, [[1.4, 0], [2, 1], [-1, 2], [3, -1], [0, -3]]); const total = pack.lost.reduce((a: number, b: number) => a + b, 0); assert.ok(near(total, P.base * 1000, 1e-6) && pack.lost.every((v: number) => v > 0), 'a pack shares the baseline');
+  const far = arena({ foes: [[P.radius + 3, 0]] }); idle(far.g, far.clock, 2); fill(far.g, .8); assert.equal(far.g.asceticPress(far.clock.t, { x: 1, y: 0 }), false); assert.equal(far.g.message, 'Nothing to pop.'); assert.ok(near(far.g.ascetic.gauge, .8, 1e-9), 'no foe near: kept');
+});
+
+test('a pop releases every popped foe\'s banked spikes at once', () => {
+  const { g, clock } = arena(); idle(g, clock, 2); fill(g, 0); g.ascetic.rate = 1000; g.ascetic.rateW = 1; const e = g.enemies[0], th = smiteThreshold(e, 1000);
+  mine(g, e, th * 3.1); frame(g, clock); assert.equal(smiteOf(e).banked, 3); assert.equal(count(g), 0);
+  g.asceticPress(clock.t, { x: 1, y: 0 }); assert.equal(smiteOf(e).banked, 0); assert.equal(smiteOf(e).releasing, 3);
+  idle(g, clock, 20); assert.equal(count(g), 3, 'all three, 0.1 s apart');
+});
+
+test('the gauge and Smite are kept through a swap to the Salvage Blade and back, and through a reload; the buff is off while away', () => {
+  const { s, g, clock } = arena(); idle(g, clock, 2); fill(g, .7); g.ascetic.rate = 1000; g.ascetic.rateW = 1; const e = g.enemies[0]; hit(g, clock, e, 1500); const pool = smiteOf(e).pool, gauge = asceticGauge(g);
+  const head = s.equipment.primary; s.equipment.primary = { ...SALVAGE }; frame(g, clock); assert.equal(vulnScale(e, clock.t), 1, 'away: no buff');
+  for (let i = 0; i < 3; i++) { g.player.attackReadyAt = 0; g.primaryAttack(clock.t, { x: 1, y: 0 }); idle(g, clock, 20); } // the Salvage Blade's swings
+  hit(g, clock, e, 3000); idle(g, clock, 40);
+  assert.ok(near(asceticGauge(g), gauge, 1e-9), `the gauge kept: ${asceticGauge(g)}`); assert.ok(near(smiteOf(e).pool, pool, 1e-9), 'Smite kept (inside its lull), and none laid away');
+  const saved = savedAscetic(g); assert.ok(saved && near(saved.gauge, gauge, 1e-9), 'saved while the Headdress is off');
+  const g2: any = new Game(s, 0); restoreAscetic(g2, saved); assert.ok(near(asceticGauge(g2), gauge, 1e-9), 'a reload while away: restored');
+  s.equipment.primary = head; frame(g, clock); assert.ok(near(vulnScale(e, clock.t), 1 + ASCETIC.bonus + ASCETIC.charge.spiked * asceticGauge(g), 1e-6) && asceticGauge(g) >= gauge - 1e-9, `back: the buff at once (${vulnScale(e, clock.t)}, gauge ${asceticGauge(g)})`);
+  const hp = e.hp, rate = asceticRate(g.ascetic), now = smiteOf(e).pool, gg = asceticGauge(g); assert.ok(near(now, pool, 1e-9), 'the Smite laid before is there'); g.asceticPress(clock.t, { x: 1, y: 0 }); const want = popScale(gg) * (ASCETIC.pop.base * rate + ASCETIC.pop.share * pool * Math.min(1, ASCETIC.pop.hold * rate / pool));
+  assert.ok(near(hp - e.hp, want, 1e-6), `the pop detonates it (${hp - e.hp} vs ${want}; rate ${rate}, pool ${pool}, gauge ${gg})`);
+});
+
 // Sustained DPS: the Headdress with a tool (the Spark Coil, pressed as it is ready) and a spell (Cinder Dart, cast as it is ready),
 // the Wave fired as it fills; one standing foe for 40 s, and a pack of five for 30 s. Viscera Spikes against Tempo in the same slot.
 // (Tim's own build, the power suit, the Aether Orrery, Fire Burst and three buffs, is measured by a scratch harness: the report.)
@@ -219,11 +275,11 @@ function dps(passives: string[], pack: boolean) {
   }
   return g.enemies.reduce((n: number, e: any) => n + (1e9 - e.hp), 0) / secs;
 }
-test('the measured gain: Viscera Spikes add 12-25% sustained DPS to the Headdress build, alone and on a pack, and stay a choice against Tempo', (t) => {
+test('the measured gain: Viscera Spikes (Smite mode, popping at full) add 5-25% sustained DPS over Wave mode, alone and on a pack, and stay a choice against Tempo', (t) => {
   for (const pack of [false, true]) {
     const none = dps([], pack), spikes = dps([KEY], pack), tempo = dps(['field:tempo'], pack), gain = spikes / none - 1, tg = tempo / none - 1;
     t.diagnostic(`${pack ? 'pack' : 'one foe'}: none ${Math.round(none)}, Viscera Spikes ${Math.round(spikes)} (+${(gain * 100).toFixed(1)}%), Tempo ${Math.round(tempo)} (+${(tg * 100).toFixed(1)}%)`);
-    assert.ok(gain >= .12 && gain <= .25, `${pack ? 'pack' : 'one foe'}: +${(gain * 100).toFixed(1)}% (${Math.round(none)} -> ${Math.round(spikes)})`);
+    assert.ok(gain >= .05 && gain <= .25, `${pack ? 'pack' : 'one foe'}: +${(gain * 100).toFixed(1)}% (${Math.round(none)} -> ${Math.round(spikes)})`);
     assert.ok(Math.abs(gain - tg) <= .15, `${pack ? 'pack' : 'one foe'}: Spikes +${(gain * 100).toFixed(1)}% vs Tempo +${(tg * 100).toFixed(1)}%: neither a trap nor a strict upgrade`);
   }
 });
