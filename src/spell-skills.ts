@@ -161,7 +161,7 @@ export function cancelAimModes(game, why = "") { const was = aimLatched(game); i
 // The latched step: to the crosshair's point, or nothing (red, the mode stays, nothing spent). Called through the slot's own cast.
 function confirmRiftLatch(game, now) {
   const A = game.riftAim; if (!riftStepReady(game)) return false; // its message says when it is back; the mode stays
-  const P = game.riftAimPreview(now, true);
+  const P = A?.preview || game.riftAimPreview(now, true); // MOVE_CAMERA (round 3): the reticle that was shown, not the crosshair read afresh (what you see is what you get)
   if (!P?.ok) { game.message = AIM_LATCH.riftNowhere; game.riftAimMark = { x: P?.x ?? 0, y: P?.y ?? 0, z: null, ok: false, life: RIFT_AIM.mark, max: RIFT_AIM.mark }; return false; }
   game.riftAim = null; const ok = riftStepAimed(game, now, P, P.air);
   if (!ok) { game.riftAim = A; return false; }
@@ -173,8 +173,8 @@ export function cloneLookPreview(game, now = game.lastUpdateNow || 0, force = fa
   const L = game.cloneLook; if (!L) return null; const P = L.preview;
   if (!force && L.due > 0) return P; L.due = RIFT_AIM_PLAY.previewEvery;
   const at = game.aimCameraPoint?.(SHADOW_CLONE.distance), p = game.player;
-  if (!at) { P.ok = false; return P; }
-  P.x = at.x; P.y = at.y; const ox = at.x - (p.x + .5), oy = at.y - (p.y + .75); P.ox = ox; P.oy = oy;
+  if (!at) { P.ok = false; L.shown = false; return P; }
+  P.x = at.x; P.y = at.y; L.shown = true; const ox = at.x - (p.x + .5), oy = at.y - (p.y + .75); P.ox = ox; P.oy = oy;
   P.ok = Math.hypot(ox, oy) <= SHADOW_CLONE.distance + 1e-6 && !!game.glyphWorld(now).canStand(p.x + ox, p.y + oy);
   return P;
 }
@@ -182,7 +182,9 @@ export function openCloneLook(game, slot, now = game.lastUpdateNow || 0) { game.
 export function tickCloneLook(game, dt, now) { const L = game.cloneLook; if (!L) return; if (!game.aimCameraLive?.()) { cancelAimModes(game, "view"); return; } L.due -= dt; if (L.due <= 0) cloneLookPreview(game, now, true); }
 // The latched clone confirmed: cast through the slot (its cooldown and cost), standing at the crosshair's point; red stays.
 function confirmCloneLatch(game, slot, now) {
-  const P = cloneLookPreview(game, now, true);
+  const L = game.cloneLook, p = game.player; let P = L?.preview;
+  if (P && L.shown) { const ox = P.x - (p.x + .5), oy = P.y - (p.y + .75); P.ox = ox; P.oy = oy; P.ok = P.ok && Math.hypot(ox, oy) <= SHADOW_CLONE.distance + 1e-6 && !!game.glyphWorld(now).canStand(p.x + ox, p.y + oy); } // MOVE_CAMERA (round 3): the point that was shown, from where she stands now
+  else P = cloneLookPreview(game, now, true);
   if (!P?.ok) { game.message = AIM_LATCH.cloneNowhere; return false; }
   game._cloneTarget = P; let ok = false; try { ok = game.castSlot(slot, now); } finally { game._cloneTarget = null; }
   if (ok) game.cloneLook = null; return ok; // a cooldown still running: its message, and the mode stays
