@@ -179,14 +179,15 @@ function meter(e) {
   return q;
 }
 export const sweepFrozen = (e) => Number(e?.sweepFreeze?.left) > 0;
-// One touch. Returns true when it freezes the foe now. A frozen or guarded foe gains nothing.
-export function sweepFreezeTouch(e, cls, amount = FZ.touch.blade) {
+// One touch. Returns true when it freezes the foe now. A frozen or guarded foe gains nothing. `stretch` (relic-armor.ts
+// relicStatusDuration: the Timemaster's Garb, 1 without it): the freeze holds its time x stretch (each freeze is new: nothing compounds).
+export function sweepFreezeTouch(e, cls, amount = FZ.touch.blade, stretch = 1) {
   if (!e || e.dead) return false;
   const q = meter(e), R = freezeRow(cls); if (q.left > 0 || q.guard > 0) return false;
   q.build += Math.max(0, Number(amount) || 0); q.idle = 0;
   const need = pick(R.need, q.tier);
   if (q.build + 1e-9 < need) { q.fill = Math.min(1, q.build / need); return false; }
-  q.left = q.hold = pick(R.hold, q.tier); q.build = 0; q.fill = 0; q.tier = Math.min(topTier(R), q.tier + 1); q.calm = 0;
+  q.left = q.hold = pick(R.hold, q.tier) * Math.max(1, Number(stretch) || 1); q.build = 0; q.fill = 0; q.tier = Math.min(topTier(R), q.tier + 1); q.calm = 0;
   return true;
 }
 // One frame (dt seconds). Returns the speed factor while the meter fills (1 when there is no slow); drops the record once it
