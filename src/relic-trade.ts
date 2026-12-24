@@ -24,6 +24,7 @@
 // Save: save.relicTrade = { v: 1, bought } (additive at schema 14; ensureRelicTrade from freshSave and migrateSave; unknown fields
 // kept; a later version is kept as it is and sells nothing here).
 import { hashSeed, rng } from './random.ts';
+import { RELIC_ARMOR, RELIC_ARMOR_IDS, relicArmorLines } from './relic-armor.ts'; // relic armour (2026-12-24)
 
 const f = Object.freeze;
 const plain = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -58,6 +59,9 @@ export const RELIC_TRADE = f({
     f({ id: 'injector', field: 'trephiningBlade', flag: 'injectorUnlocked', name: 'Injector', blurb: "the Trephining Blade's companion: a repeating hand crossbow", hunt: 'injectorCart' }),
     f({ id: 'rampartStaff', field: 'rampartStaff', flag: 'unlocked', name: 'Rampart Staff', blurb: 'a Bo staff that turns Defense (Resolve) into offense', hunt: 'rampartStaff' }),
     f({ id: 'skullClamp', field: 'rampartStaff', flag: 'clampUnlocked', name: 'Skull Clamp', blurb: "the Rampart Staff's companion, worn on the head: a mentalist's thoughtglass", hunt: 'clampChair' }),
+    // relic armour (relic-armor.ts, 2026-12-24): each piece under its own record, found first in the world as every relic is. The
+    // Golden Needle is no item: never sold or dropped (a relic kind of HUNT_KINDS below).
+    ...RELIC_ARMOR_IDS.map((id) => f({ id, field: id, flag: 'unlocked', name: RELIC_ARMOR[id].name, blurb: relicArmorLines(id).slice(1).join('; ').toLowerCase(), hunt: id })),
   ]),
   // The traders who sell relics, by their shop id (game.ts vendorShop): `pay` their price table.
   traders: f([
@@ -213,7 +217,7 @@ export function ordinaryRelicItem(save, item, u, deep = 0) {
 // journey has found that kind (true / false), or null for a field that is no relic weapon or tool (a cache, a skin, a reliquary,
 // the Nimbus). The Infector Mite and the Strider Rig are relic finds with no item: their own `unlocked`.
 const BY_HUNT = new Map(RELIC_TRADE.relics.map((r) => [r.hunt, r]));
-export const HUNT_KINDS = f(['infectorMite', 'striderRig']);
+export const HUNT_KINDS = f(['infectorMite', 'striderRig', 'goldenNeedle']); // the Golden Needle (relic-armor.ts): found, it opens the Wardrobe's looks
 export function huntFieldFound(save, field) {
   const e = BY_HUNT.get(field); if (e) return relicFlagSet(save, e.id);
   if (HUNT_KINDS.includes(field)) return save?.[field]?.unlocked === true;

@@ -4,7 +4,8 @@ import { GREATBOW_LOOK, GREATBOW_NOCK_RECIPE } from './greatbow-view.ts';
 import { compassPoseAt } from './architects-compass-view.ts'; // the Architect's Compass's key poses (2026-12-12) // the Greatbow's draw (2026-12-09)
 // Imported Wayfarer presentation only. No simulation, storage, or import-time I/O.
 import { CLOSE_VIEW_PACK_PERCH, CLOSE_VIEW_POWER_SUIT_ARMOR, CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES, CLOSE_VIEW_WAYFARER_KIT, CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_ARMOR, CLOSE_VIEW_ASCETIC_KIT, CLOSE_VIEW_ASCETIC_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_F, CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES, CLOSE_VIEW_CALLOW_KIT, CLOSE_VIEW_CALLOW_KIT_TRIANGLES, CLOSE_VIEW_LIKENESS_KIT, CLOSE_VIEW_MANTLE_KIT, CLOSE_VIEW_MANTLE_KIT_TRIANGLES } from './close-view-player-forms.ts';
-const KIT_BUFFER_TRIANGLES = Math.max(CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES, CLOSE_VIEW_CALLOW_KIT_TRIANGLES, CLOSE_VIEW_MANTLE_KIT_TRIANGLES);
+import { RELIC_KITS, RELIC_KIT_LISTS, RELIC_HOODED_KITS, RELIC_COAT_KITS, RELIC_KIT_PARTS } from './relic-armor-kits.ts'; // the relic armour's kits (2026-12-24)
+const KIT_BUFFER_TRIANGLES = Math.max(...Object.values(RELIC_KITS).map((k) => k.triangles), CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES, CLOSE_VIEW_CALLOW_KIT_TRIANGLES, CLOSE_VIEW_MANTLE_KIT_TRIANGLES);
 // Body skins (cosmetics.ts bodyLook, cosmetics step 4): the kit a skin draws in place of the standard one (input.bodyKit names it).
 // Never on the suit, which keeps its own helmet and pack; the shader's body look (input.bodyShade, frame.bodyShade) is off there too.
 // `hood`: the kits whose hood covers the head, so her braid is tucked away under it (not drawn: its triangles are the last of
@@ -12,8 +13,8 @@ const KIT_BUFFER_TRIANGLES = Math.max(CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_V
 // asceticBare / asceticFBare: the Ascetic's body and rags without the mask, band and rays (every Head piece), for the Skull Clamp worn
 // with the Headdress (Tim, 2026-12-19: "rather than showing the ascetic's headdress... it'll have the skull clamp on its head").
 export const CLOSE_VIEW_ASCETIC_BARE_KIT = CLOSE_VIEW_ASCETIC_BODY_KIT, CLOSE_VIEW_ASCETIC_BARE_KIT_F = CLOSE_VIEW_ASCETIC_BODY_KIT_F; // close-view-player-forms.ts: the kits without the mask group
-export const HERO_BODY_KITS = Object.freeze({ crystal: CLOSE_VIEW_CRYSTAL_KIT, wraith: CLOSE_VIEW_WRAITH_KIT, ascetic: CLOSE_VIEW_ASCETIC_KIT, asceticF: CLOSE_VIEW_ASCETIC_KIT_F, asceticBare: CLOSE_VIEW_ASCETIC_BARE_KIT, asceticFBare: CLOSE_VIEW_ASCETIC_BARE_KIT_F, callow: CLOSE_VIEW_CALLOW_KIT, likeness: CLOSE_VIEW_LIKENESS_KIT, mantle: CLOSE_VIEW_MANTLE_KIT }); // ascetic: the Ascetic's Headdress (his; asceticF hers, with the chest wrap); callow: Callow's suit (its own faceted mask)
-export const HERO_HOODED_KITS = Object.freeze(new Set(['wraith']));
+export const HERO_BODY_KITS = Object.freeze({ crystal: CLOSE_VIEW_CRYSTAL_KIT, wraith: CLOSE_VIEW_WRAITH_KIT, ascetic: CLOSE_VIEW_ASCETIC_KIT, asceticF: CLOSE_VIEW_ASCETIC_KIT_F, asceticBare: CLOSE_VIEW_ASCETIC_BARE_KIT, asceticFBare: CLOSE_VIEW_ASCETIC_BARE_KIT_F, callow: CLOSE_VIEW_CALLOW_KIT, likeness: CLOSE_VIEW_LIKENESS_KIT, mantle: CLOSE_VIEW_MANTLE_KIT, ...RELIC_KIT_LISTS }); // ascetic: the Ascetic's Headdress (his; asceticF hers, with the chest wrap); callow: Callow's suit (its own faceted mask)
+export const HERO_HOODED_KITS = Object.freeze(new Set(['wraith', ...RELIC_HOODED_KITS])); // relic: the Spider Silk Cloak's hood
 import { CLOSE_VIEW_SHADOW_FORMS } from './close-view-shadow-forms.ts';
 import { CLOSE_VIEW_ASCETIC_BODY_KIT, CLOSE_VIEW_ASCETIC_BODY_KIT_F } from './close-view-player-forms.ts';
 import { CLOSE_VIEW_CLAMP_HEAD, CLAMP_HEAD_TRIANGLES, CLAMP_EYE_PART, CLAMP_GLASS_PART } from './skull-clamp-model.ts'; // the Skull Clamp's head (2026-12-19)
@@ -1354,7 +1355,7 @@ function refineHeroBody(asset) {
 function sculptOverlays(S, depthRatio, headRatio) {
   const map = new Map(), p = new Float64Array(3), hx = 0, hy = 2.127, hz = 0;
   const chest = { ...S, bust: { ...S.bust, depth: S.bust.depth + S.bust.kit, down: S.bust.down + S.bust.kitDown } }; // the plates on the chest (node 24) keep their clearance to the refined, rounder bust
-  for (const part of [...CLOSE_VIEW_WAYFARER_KIT, ...CLOSE_VIEW_SUIT_KIT, ...CLOSE_VIEW_POWER_SUIT_ARMOR, ...CLOSE_VIEW_CRYSTAL_KIT, ...CLOSE_VIEW_WRAITH_KIT, ...CLOSE_VIEW_ASCETIC_KIT, ...CLOSE_VIEW_ASCETIC_KIT_F, ...CLOSE_VIEW_CALLOW_KIT, ...CLOSE_VIEW_LIKENESS_KIT, ...CLOSE_VIEW_MANTLE_KIT, ...CLOSE_VIEW_CLAMP_HEAD]) {
+  for (const part of [...CLOSE_VIEW_WAYFARER_KIT, ...CLOSE_VIEW_SUIT_KIT, ...CLOSE_VIEW_POWER_SUIT_ARMOR, ...CLOSE_VIEW_CRYSTAL_KIT, ...CLOSE_VIEW_WRAITH_KIT, ...CLOSE_VIEW_ASCETIC_KIT, ...CLOSE_VIEW_ASCETIC_KIT_F, ...CLOSE_VIEW_CALLOW_KIT, ...CLOSE_VIEW_LIKENESS_KIT, ...CLOSE_VIEW_MANTLE_KIT, ...CLOSE_VIEW_CLAMP_HEAD, ...RELIC_KIT_PARTS]) {
     map.set(part, part.vertices.map(v => {
       if (part.node === 3) return [hx + (v[0] - hx) * headRatio, hy + (v[1] - hy) * headRatio, hz + (v[2] - hz) * headRatio];
       sculptHeroPoint(part.node === 24 ? chest : S, v[0], v[1], v[2] * depthRatio, p); return [p[0], p[1], p[2]];
@@ -1997,7 +1998,7 @@ function smoothCoatNormals(dst){
   for(let i=0;i<G.length;i++){const g=G[i]*3,o=i*6,x=S[g],y=S[g+1],z=G[i]<COAT_LEVEL_BELOW?Math.min(0,S[g+2]):G[i]>=COAT_CLOAK_FROM?Math.min(S[g+2],COAT_CLOAK_TILT*Math.sqrt(x*x+y*y)):S[g+2],l=Math.sqrt(x*x+y*y+z*z);if(l>1e-8){dst[o+3]=x/l;dst[o+4]=y/l;dst[o+5]=z/l;}}
 }
 function sampleSkinnedOverlay(parts,asset,state,input,dst,scale,cy,sy,dx,dz,knocked,p) {
-  const skin=asset.skins[0],matrices=state.skinMatrices[0],normals=state.skinNormals[0],coat=parts===CLOSE_VIEW_WRAITH_KIT?wraithCoatFit(asset,state):null;
+  const skin=asset.skins[0],matrices=state.skinMatrices[0],normals=state.skinNormals[0],coat=parts===CLOSE_VIEW_WRAITH_KIT||RELIC_COAT_KITS.has(parts)?wraithCoatFit(asset,state):null; // the Spellshaper's robe is the Wraith coat's own parts, leading its kit
   let o=0;
   for(let pi=0;pi<parts.length;pi++) {const part=parts[pi]; // indexed (phone performance audit, 2026-12-12: an array iterator a part and a vertex was the frame's largest garbage)
     // A two-bone part (the Wraith armour's coat and hood, close-view-player-forms.ts CLOSE_VIEW_WRAITH_KIT): each source vertex

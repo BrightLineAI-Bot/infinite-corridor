@@ -23,7 +23,7 @@ const explore = (s: any, n: number) => { s.explored = {}; for (let i = 0; i < n;
 const TIM = ['greatbow', 'asceticHeaddress', 'sentinelRig'];
 
 test('the relic set: every relic weapon and tool with a found piece, each with a maker', () => {
-  assert.equal(RELIC_IDS.length, 18);
+  assert.equal(RELIC_IDS.length, 29); // 18 + the eleven relic armour pieces (2026-12-24)
   for (const f of RELIC_DROP_FIELDS) assert.ok(RELIC_IDS.includes(f), `${f} is sold and found`);
   for (const id of ['trephiningBlade', 'injector', 'rampartStaff', 'skullClamp']) assert.ok(RELIC_IDS.includes(id));
   const s = journey(); for (const r of RELIC_TRADE.relics) { const it = RELIC_TRADE_MAKERS[r.id](s); assert.ok(it?.slot, r.id); assert.equal(it.name, r.name, `${r.id}'s catalogue name`); assert.ok(r.blurb.length > 10); }
@@ -248,7 +248,7 @@ test('the relic catalogue: found relics by name, with their line and any upgrade
   const s = journey('CATALOGUE', ['atlasStone', 'greatbow']); s.perception = { ...(s.perception || {}), aperture: 3000 };
   const g: any = new Game(s, 0); g.loadArea('overworld', false);
   const C: any = relicCatalogue(g); assert.deepEqual(C.found.map((r: any) => r.name).sort(), ['Atlas Stone', 'Greatbow']);
-  assert.equal(C.undiscovered, 16); assert.equal(C.total, 18);
+  assert.equal(C.undiscovered, 27); assert.equal(C.total, 29); // 16 and 18 + the eleven relic armour pieces (2026-12-24)
   const atlas = C.found.find((r: any) => r.id === 'atlasStone'); assert.ok(atlas.blurb); assert.ok(atlas.wait && atlas.wait.t >= 0, 'its upgrade copy waits');
   assert.ok(!JSON.stringify(C).includes('Sky Crash') && !JSON.stringify(C).includes('Moon Phase'), 'no undiscovered relic named');
 });

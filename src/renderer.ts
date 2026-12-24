@@ -1,3 +1,4 @@
+import { drawRelicArmorStand } from "./relic-armor-find.ts"; // relic armour (2026-12-24)
 import { drawMoonbeamHeld, moonbeamStandardForm, drawMoonbeamShrine } from './moonbeam-view.ts';
 import { drawBeastPassives, mireUnder, mireEmerge, mireSinking } from "./beast-passive-run.ts"; import { MIRE_WALK_VIEW } from "./beast-passives.ts"; // the lesser beasts' passives (Tim, 2026-12-12)
 import { drawAnnexTile, drawAnnexLamp, drawAnnexAltar, drawAnnexBloom, annexCoffinDraws, drawTurningGround, turningLanternDraws } from "./treasure-annex-render.ts"; // treasure annexes
@@ -21,7 +22,7 @@ import { aerialCastLead, AERIAL_CAST_POSE } from "./close-view-hero.ts"; // Aeri
 import { swingIndicator, drawSwingSweep, PRIMARY_SWINGS } from "./melee-swing.ts"; // the weighted Cleaver swing (2026-11-14)
 const SWING_DRAW = {};
 import { drawQuandrixStaff } from "./quandrix-staff.ts";
-import { stdWeaponLook, STD_PLAIN, bodyLook } from "./cosmetics.ts"; import { drawCinderPikeStd, drawWardrobeCache, quandrixStaffColors } from "./cosmetics-render.ts"; import { javelinInFlight, weaponArtCharge } from "./weapon-arts.ts"; // the cosmetics plan, step 2
+import { stdWeaponLook, STD_PLAIN, bodyLook } from "./cosmetics.ts"; import { drawRelicArmorStd } from "./relic-armor-looks.ts"; /* the relic armour in Standard View (2026-12-24) */ import { drawCinderPikeStd, drawWardrobeCache, quandrixStaffColors } from "./cosmetics-render.ts"; import { javelinInFlight, weaponArtCharge } from "./weapon-arts.ts"; // the cosmetics plan, step 2
 import { FLAME_BODY } from "./flame-clone-view.ts"; // Pyromancer's fire clones (2026-12-12)
 import { drawWhipPost, drawDriversWhipStd, isDriversWhip, lashOut } from "./drivers-whip.ts";
 import { drawNimbusStd, drawNimbusGround, drawNimbusRest } from "./nimbus-view.ts"; import { nimbusLift, nimbusPose } from "./nimbus.ts"; let STD_RIDE = false; // the Nimbus (2026-12-18): the cloud she rides
@@ -212,6 +213,7 @@ export const STD_CRYSTAL_ARMOUR = Object.freeze({ male: Object.freeze({ x: .22, 
 // drawn over it as ever. Body units per body: `torso` (and her `hips`) and `head` are the plain sprite's own rects, `face` and
 // `eyes` [left x, right x, y, size] its visor and eyes, `feet` [left x, right x, y, w, h]; the hem `flare` widens the skirt that
 // much each side (the only change to the outline, with the hood's small `peak` above the head), from `skirt` to `hem` (y).
+const STD_RELIC_HIS = Object.freeze({ torso: Object.freeze([-0.22, -0.57, 0.44, 0.5]), head: Object.freeze([-0.18, -0.76, 0.36, 0.28]), feet: Object.freeze([-0.2, 0.07, -0.08, 0.13, 0.12]) }); // his plain sprite's rects (the relic armour draws over them)
 export const STD_WRAITH = Object.freeze({
   male: Object.freeze({ torso: Object.freeze([-0.22, -0.57, 0.44, 0.5]), hips: null, head: Object.freeze([-0.18, -0.76, 0.36, 0.28]), face: Object.freeze([-0.12, -0.70, 0.24, 0.16]), eyes: Object.freeze([-0.07, 0.035, -0.655, 0.035]), feet: Object.freeze([-0.2, 0.07, -0.08, 0.13, 0.12]) }),
   female: Object.freeze({ torso: Object.freeze([-0.185, -0.57, 0.37, 0.5]), hips: Object.freeze([-0.215, -0.25, 0.43, 0.18]), head: Object.freeze([-0.165, -0.755, 0.33, 0.27]), face: Object.freeze([-0.11, -0.69, 0.22, 0.15]), eyes: Object.freeze([-0.065, 0.03, -0.65, 0.035]), feet: Object.freeze([-0.18, 0.055, -0.08, 0.125, 0.12]) }),
@@ -2271,6 +2273,7 @@ function actor(
     const armourLegs = () => { const A = STD_CRYSTAL_ARMOUR, C = STD_ARMOUR, f = (STD_BODY === "female" ? A.female : A.male).feet; // over the feet rects, the same size
       for (const x of [f[0], f[1]]) { rect(C.arm, x, f[2], f[3], f[4]); rect(C.armLit, x < 0 ? x : x + f[3] - A.lit, f[2], A.lit, f[4] - A.sole); rect(C.hand, x, f[2] + f[4] - A.sole, f[3], A.sole); }
     };
+    const RL = STD_ARMOUR?.relic || null; // the relic armour (relic-armor-looks.ts drawRelicArmorStd): the plain body's rects in its colours, its own marks
     const SU = STD_ARMOUR?.suit || null; // Callow's suit (cosmetics.ts COSMETIC_GIFTS): the plain body's rects in red and bone, its own marks and faceplate
     const callowBody = (T, H) => { const [x, y, w, h] = T; // the torso rect: a bone yoke, a bone chevron under it, the sides shaded; the belt band on the hips (or low on his body rect)
       rect(SU.side, x, y, w * .1, h); rect(SU.side, x + w * .9, y, w * .1, h); rect(SU.band, x, y, w, h * .13);
@@ -2284,12 +2287,17 @@ function actor(
     if (STD_ARMOUR?.ascetic) drawAsceticStd(ctx, rect, (a, b) => [k + a * s * sc, base + b * s * sc - bob], STD_ARMOUR.ascetic, STD_BODY === "female", facing, s * sc < STD_ASCETIC.fine, bob, STD_CLAMP > 0); // the Ascetic's Headdress: the gaunt body and the gold mask (ascetic-headdress.ts ASCETIC_BODY)
     else if (STD_ARMOUR?.robe) drawWraithStd(rect, STD_ARMOUR.robe, STD_BODY === "female" ? STD_WRAITH.female : STD_WRAITH.male, facing); // the Wraith armour: the robe in place of the plain body (her braid under the hood)
     else if (STD_BODY === "female") { const F = STD_FEMALE, B = F.braid, side = stdBraidSide(facing), bx = side * B.x - B.width / 2;
-      rect(SU ? SU.body : p[1], ...F.torso); rect(SU ? SU.body : p[1], ...F.hips); if (SU) callowBody(F.torso, F.hips); else if (STD_ARMOUR) armourMarks(); // under her braid
+      if (RL) drawRelicArmorStd(rect, RL, F.torso, F.hips, facing, "body"); else { rect(SU ? SU.body : p[1], ...F.torso); rect(SU ? SU.body : p[1], ...F.hips); if (SU) callowBody(F.torso, F.hips); else if (STD_ARMOUR) armourMarks(); } // under her braid
       if (facing !== "up") { const L = B.lock, lx = side > 0 ? L.x : -L.x - L.width; rect(B.shade, lx, L.top, L.width, L.height * .45); rect(B.hair, lx, L.top + L.height * .45, L.width, L.height * .55); } // from behind her head, over the shoulder
-      if (SU) callowHead(F.head, F.visor); else { rect(p[0], ...F.head); rect("#171817", ...F.visor); rect(p[2], F.eyes[0], F.eyes[2], F.eyes[3], F.eyes[3]); rect(p[2], F.eyes[1], F.eyes[2], F.eyes[3], F.eyes[3]); }
-      rect(SU ? SU.boot : "#24231f", F.feet[0], F.feet[2], F.feet[3], F.feet[4]); rect(SU ? SU.boot : "#24231f", F.feet[1], F.feet[2], F.feet[3], F.feet[4]); if (!SU && STD_ARMOUR) armourLegs();
+      if (SU) callowHead(F.head, F.visor); else { rect(p[0], ...F.head); rect("#171817", ...F.visor); rect(p[2], F.eyes[0], F.eyes[2], F.eyes[3], F.eyes[3]); rect(p[2], F.eyes[1], F.eyes[2], F.eyes[3], F.eyes[3]); if (RL) drawRelicArmorStd(rect, RL, F.torso, F.hips, facing, "head", null, F.head); }
+      rect(SU ? SU.boot : "#24231f", F.feet[0], F.feet[2], F.feet[3], F.feet[4]); rect(SU ? SU.boot : "#24231f", F.feet[1], F.feet[2], F.feet[3], F.feet[4]); if (RL) drawRelicArmorStd(rect, RL, F.torso, F.hips, facing, "feet", F.feet); else if (!SU && STD_ARMOUR) armourLegs();
       if (facing === "up") { for (const [x, y, w, h] of B.back) rect(B.hair, side > 0 ? x : -x - w, y, w, h); } // from behind: from the nape out over the shoulder
       if (facing !== "up") { rect(B.hair, bx, B.top - B.plait * .5, B.width, B.plait * .5); B.plaits.forEach((y, i) => rect(i & 1 ? B.shade : B.hair, bx + (i & 1 ? B.width * .15 : 0), B.top + y, B.width * (i & 1 ? .7 : 1), B.plait)); rect(B.tie, bx + B.width * .1, B.top + B.tieAt, B.width * .8, B.tieH); rect(B.hair, bx + B.width * .2, B.top + B.tieAt + B.tieH, B.width * .6, B.tuft); }
+    } else if (RL) { // the relic armour, his: the plain body's rects (as below) in its colours
+    drawRelicArmorStd(rect, RL, STD_RELIC_HIS.torso, null, facing, "body");
+    rect(p[0], ...STD_RELIC_HIS.head); rect("#171817", -0.12, -0.69, 0.24, 0.14); rect(p[2], -0.07, -0.66, 0.04, 0.04); rect(p[2], 0.04, -0.66, 0.04, 0.04);
+    drawRelicArmorStd(rect, RL, STD_RELIC_HIS.torso, null, facing, "head", null, STD_RELIC_HIS.head);
+    drawRelicArmorStd(rect, RL, STD_RELIC_HIS.torso, null, facing, "feet", STD_RELIC_HIS.feet);
     } else if (SU) { // Callow's suit, his: the same rects as the plain body below
     rect(SU.body, -0.22, -0.57, 0.44, 0.5); callowBody([-0.22, -0.57, 0.44, 0.5], null);
     callowHead([-0.18, -0.76, 0.36, 0.28], [-0.12, -0.69, 0.24, 0.14]);
@@ -3836,6 +3844,7 @@ export function render(ctx, g, w, h, now) {
           } else if (o.kind === "annexLamp") { drawAnnexLamp(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // treasure annexes
           } else if (o.kind === "annexAltar") { drawAnnexAltar(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode));
           } else if (o.kind === "regionCache") { drawRegionCache(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // Region Leads: a lead's cache (relic-hunter-render.ts)
+          } else if (o.kind === "relicArmorStand") { drawRelicArmorStand(ctx,o,s); // relic armour's sites (relic-armor-find.ts)
           } else if (o.kind === "compassCairn") { drawCompassCairn(ctx,o,s);
           } else if (o.kind === "clampChair") { drawClampChair(ctx,o,s); // the Skull Clamp's trepanner's chair (skull-clamp-find.ts)
           } else if (o.kind === "rampartWall") { drawRampartWall(ctx,o,s); // the Rampart Staff's fallen watch-wall (rampart-staff-find.ts)

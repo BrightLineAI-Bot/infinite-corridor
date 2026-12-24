@@ -16,6 +16,7 @@
 // Save: save.relicDrops = { v, dropped } (additive at schema 14; ensureRelicDrops from freshSave and migrateSave). `dropped`
 // numbers the dropped pieces' ids; a later version is kept as it is and drops nothing here.
 import { rng } from './random.ts';
+import { RELIC_ARMOR_IDS } from './relic-armor.ts';
 import { ordinaryRelicItem, strongRelicItem, strongChance } from './relic-trade.ts'; // (2026-12-24) RELIC_POWER: ordinary drop power, now and then a strong one
 import { normalizeSockets } from './glyphs.ts';
 import { AFFIX_POOLS, ITEM_TIERS, LATE_UPGRADE, REFINEMENT, describeAffixes, isMoonbeam, itemCap, normalizeItemUpgrade, rankPower, rollAffixValue } from './items.ts';
@@ -57,7 +58,7 @@ export const RELIC_DROPS = f({
 // The relic-class pieces that can drop: the save field of each one's find record (relic-hunter.ts RELIC_RECORDS and the
 // Greatbow's registered shrine). relic-drops-run.ts holds each one's maker. Not here: the Infector Mite (a supply) and the
 // Strider Rig (a ridden machine), which are relic-class finds but no weapon or tool.
-export const RELIC_DROP_FIELDS = f(['moonbeam', 'greatbow', 'driversWhip', 'plagueMines', 'nunchaku', 'bendersGourd', 'skyHammer', 'stormWinder', 'asceticHeaddress', 'sentinelRig', 'zipcaster', 'atlasStone', 'cloudfront', 'architectsCompass']); // the Architect's Compass (2026-12-12) appended: a journey without it unlocked rolls exactly as before
+export const RELIC_DROP_FIELDS = f(['moonbeam', 'greatbow', 'driversWhip', 'plagueMines', 'nunchaku', 'bendersGourd', 'skyHammer', 'stormWinder', 'asceticHeaddress', 'sentinelRig', 'zipcaster', 'atlasStone', 'cloudfront', 'architectsCompass', ...RELIC_ARMOR_IDS]); // relic armour (2026-12-24) appended, each piece under its own record (save[id]); a journey with none found rolls exactly as before // the Architect's Compass (2026-12-12) appended: a journey without it unlocked rolls exactly as before
 export const RELIC_DROP_CLASSES = f(['ordinary', 'elite', 'rift', 'boss', 'worldBeast']);
 
 const plain = (v) => !!v && typeof v === 'object' && !Array.isArray(v);

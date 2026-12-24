@@ -305,7 +305,7 @@ export const significantKind = (kind) => CLASS_OF.has(kind) && !MINOR.has(kind);
 // its object kind (what the spider senses in an area, by class) and, when its find keeps a save record the way the world finds do
 // ({ find } or { finds: [{ t }] } with rx, ry and state), that record (what relic leads and cross-section sensing read). Call
 // it once at module load; registering the same kind or field again changes nothing. At most RELIC_HOOK.max records.
-export const RELIC_HOOK = f({ max: 16 });
+export const RELIC_HOOK = f({ max: 32 }); // 2026-12-24: 16 → 32 for the nine relic armour pieces (relic-armor-find.ts), one record each
 const EXTRA_RECORDS = [];
 // Region Leads (2026-12-11): `get` reads a record kept somewhere other than save[field] (its list under `key`, default "finds"),
 // and `noLead` keeps it out of the tracker and drought leads (its own leads are told by region-leads.ts).

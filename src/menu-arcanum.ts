@@ -1,6 +1,7 @@
 // The Arcanum (release 109; moved out of main.ts, code only): one shell (arcanumShell) for the Wayfarer, Spells and skills,
 // Glyphs, Echoes, the Lattice, Paths and the How-tos (menus phase 6). Game rules live in constellation.ts, glyphs.ts, echoes.ts
 // and their kin; the preset swap, stat allocation (game.allocate) and the compass pick from Paths (pathsCompass) stay outside.
+import { relicArmorLines, relicArmorOf } from "./relic-armor.ts"; // relic armour (2026-12-24)
 import { droneGate } from "./vehicle-gates.ts";
 import { characterStats, syncCharacterStats, toughness, threatStep, threatMax, THREAT_SIGIL, DAMAGE_REDUCTION } from "./game.ts";
 import { ESSENCE_WALK, essenceExempt, IMBUE, imbueAmount } from "./brawler-spells.ts";
@@ -308,6 +309,7 @@ function openGlyphs(){if(!redrawing('glyphs')||!glyphsFresh){glyphsFresh=new Set
  const altar=el('div','arc-altar');
  for(const[host,label,item,sockets]of hosts){const isSpell=host.startsWith('spell:');if(isSpell)save.equippedSpell=host.slice(6);const isSkill=host.startsWith('skill:'),d=isSkill?{glyphs:(sockets||[]).filter(Boolean).map(id=>({id,name:GLYPHS[id].name,text:GLYPHS[id].text.skill})),resonances:[],notes:duplicateGlyphNotes(sockets,'skill')}:sockets?.length?describeHost(save,isSpell?'spell':host):{glyphs:[],resonances:[]};save.equippedSpell=readied;const lit=d.resonances.length>0,card=el('section','arc-host'+(lit?' resonant':''));
   card.append(el('small','arc-host-label',label),el('strong','',item?.name||'Nothing equipped'));
+  if(host==='armor'&&relicArmorOf(item))card.append(el('small','arc-relic-armor',relicArmorLines(item.relicArmor).join(' · '))); // relic-armor.ts: the worn relic piece's effects
   const ring=el('div','arc-socket-row');
   if(!sockets?.length)ring.append(el('span','arc-empty',item?'No sockets.':'Equip one to set glyphs.'));
   else{const gear=LAYOUT_HOSTS.includes(host),fifth=el('div','arc-socket-row arc-fifth-row');/* 2026-11-30 (Tim): the fifth socket (glyphs.ts FIFTH_SOCKET) is not drawn until it opens, then on its own row below the four; a glyph a save already holds there is drawn there, to be taken out */

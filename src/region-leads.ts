@@ -29,6 +29,7 @@
 //   { v: 1, gauge, weights: { family: weight }, n (leads fired), seen (the highest lead told), sites: [site], told: [keys],
 //     kills: { area: count }, entered: [ids], welcome: "pending" | "done", tryAt }
 //   site { t (its lead number), family, rx, ry, i (candidate index), ox, oy, cap, state "waiting" | "opened" | "gone", pick, x?, y?, place? }
+import { RELIC_ARMOR_IDS } from "./relic-armor.ts"; // relic armour (2026-12-24)
 import { hashSeed } from "./random.ts";
 import { sectionRegion, biomeFor, regionName, REGIONS, LANDSCAPE_VERSION, FIND_PLACE, reachableFindTile, openSeaGlance } from "./landscape.ts";
 import { guideHostable } from "./waymark-guides.ts";
@@ -295,6 +296,7 @@ function anyFindAt(save, rx, ry) {
   for (const R of RELIC_RECORDS) { const rec = save?.[R.field]; if (!plain(rec)) continue; const list = Array.isArray(rec.finds) ? rec.finds : [rec.find]; for (const q of list) if (waitingRec(q) && q.rx === rx && q.ry === ry) return true; }
   if (waitingRec(save?.greatbow?.find) && save.greatbow.find.rx === rx && save.greatbow.find.ry === ry) return true;
   if (waitingRec(save?.architectsCompass?.find) && save.architectsCompass.find.rx === rx && save.architectsCompass.find.ry === ry) return true;
+  for (const k of [...RELIC_ARMOR_IDS, "goldenNeedle"]) { const q = save?.[k]?.find; if (waitingRec(q) && q.rx === rx && q.ry === ry) return true; } // relic armour's sites (relic-armor-find.ts)
   return (regionRecord(save)?.sites || []).some((q) => q.state === "waiting" && q.rx === rx && q.ry === ry);
 }
 // The first candidate from index `from` for each family wanted (one pass over the rings), stopping early once `families[0]` (the
