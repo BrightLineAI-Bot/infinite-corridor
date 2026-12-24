@@ -12,7 +12,8 @@
 // drawGlyphStatus). Later sources (the Driver's Whip, its Cripple clones, Breach the Multiverse, the Plague Mines' gas) call
 // game.crippleFoe(e, n, power) and read crippleStacks(e); they never touch the record.
 //   crippleStrength(bonus)          damage per stack per tick from the source's Finesse bonus (game.ts scaledBonus "stamina")
-//   applyCripple(e, n, power, cls, mul)  adds n stacks (to the cap of cls, x mul), refreshes the duration, keeps the stronger strength
+//   applyCripple(e, n, power, cls, mul, stretch)  adds n stacks (to the cap of cls, x mul), refreshes the duration (x stretch: the
+//                                   Timemaster's Garb, 1 to `maxStretch`; a refresh sets it again, never compounds), keeps the stronger strength
 //   crippleStacks(e)                stacks the foe carries now (0 when none)
 //   tickCripple(e, dt, scale, rate, mul)  runs the clock (ticks `rate` x as often); returns the whole damage due this frame (the caller lands it)
 // `mul` (Extinction, extinction.ts, 2026-12-12: the Driver's Whip's passive doubles the cap): the cap's multiple, 1 to `maxCapMul`;
@@ -35,6 +36,7 @@ export const CRIPPLE = Object.freeze({
   maxPower: 1e4, // a bound on a saved strength
   maxCapMul: 2, // the largest cap multiple a source may ask for (Extinction's), so a saved record is clamped to it
   maxRate: 4, // the fastest tick rate a source may ask for (Wraith Mode's is 2)
+  maxStretch: 2, // the largest duration stretch a laying may ask for (the Timemaster's Garb's, relic-armor.ts RELIC_STATUS_STRETCH_MAX), so a saved record keeps it
   // The look: its own colours, numbers and status icon (renderer.ts drawGlyphStatus, drawDamageNumbers).
   colors: Object.freeze({ glow: "#a6ec5c", deep: "#4b1d73", mid: "#7b3bb0", number: "#b9f56e", stroke: "#2c0c45" }),
 });
@@ -51,9 +53,10 @@ export const crippleCanTake = (e) => !!e && !e.dead && !(Number(e.hp) <= 0) && (
 
 // A saved or odd record made sound (null when it holds nothing). Kept fields: v, n, left, t, power, cls, owed. `mul` the cap's
 // multiple now (a saved record carrying Extinction's doubled stacks keeps them while it is held: game.ts passes it).
-export function normalizeCripple(r, mul = 1) {
+// `stretch` the longest duration stretch it keeps (a foe's: `maxStretch`, so a Garb-stretched one survives a reload; 1: none).
+export function normalizeCripple(r, mul = 1, stretch = CRIPPLE.maxStretch) {
   if (!r || typeof r !== "object") return null;
-  const cls = crippleTier(r.cls), n = Math.floor(num(r.n, 0, crippleCap(cls, mul))), left = num(r.left, 0, CRIPPLE.duration);
+  const cls = crippleTier(r.cls), n = Math.floor(num(r.n, 0, crippleCap(cls, mul))), left = num(r.left, 0, CRIPPLE.duration * num(stretch, 1, CRIPPLE.maxStretch, 1));
   if (!(n > 0) || !(left > 0)) return null;
   r.v = CRIPPLE.v; r.cls = cls; r.n = n; r.left = left; r.t = num(r.t, 0, CRIPPLE.tick, CRIPPLE.tick); r.power = num(r.power, 0, CRIPPLE.maxPower); r.owed = num(r.owed, 0, 1);
   return r;
@@ -62,13 +65,13 @@ export function crippleStacks(e) { const r = e?.cripple; return r && r.left > 0 
 export function clearCripple(e) { if (e && e.cripple) { delete e.cripple; e._crippleDealt = 0; } }
 
 // Adds `n` stacks of strength `power` to `e` (of staggerClass `cls`). Returns the stacks it carries after (0: it cannot take any).
-export function applyCripple(e, n = 1, power = 0, cls = null, mul = 1) {
+export function applyCripple(e, n = 1, power = 0, cls = null, mul = 1, stretch = 1) {
   if (!crippleCanTake(e)) return 0;
   const add = Math.floor(num(n, 0, 99)); if (!(add > 0)) return crippleStacks(e);
   const tier = crippleTier(cls), cap = crippleCap(tier, mul), p = num(power, 0, CRIPPLE.maxPower);
   let r = e.cripple && typeof e.cripple === "object" ? normalizeCripple(e.cripple, mul) : null;
   if (!r) r = e.cripple = { v: CRIPPLE.v, n: 0, left: 0, t: CRIPPLE.tick, power: 0, cls: tier, owed: 0 }; // the first stack waits a full tick
-  r.cls = tier; r.n = Math.min(cap, r.n + add); r.left = CRIPPLE.duration; r.power = Math.max(r.power, p);
+  r.cls = tier; r.n = Math.min(cap, r.n + add); r.left = CRIPPLE.duration * num(stretch, 1, CRIPPLE.maxStretch, 1); r.power = Math.max(r.power, p);
   return r.n;
 }
 // Runs `e`'s Cripple by dt seconds. `scale`: the caller's multiple on each tick (the Wayfarer's damage scale, a foe's own

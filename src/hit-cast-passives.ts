@@ -271,16 +271,16 @@ export function passiveHit(game, e, actual, now, src = null) {
     const aegis = m & B_AEGIS && (Number(game.powerAegisUntil) || 0) > now ? (melee ? POWER_AEGIS.bonus : tool ? POWER_AEGIS.toolBonus : 0) : 0;
     bonus += Math.max(aegis, ripOn ? riptideBonus(game, now, melee, tool) : 0); }
   if (bonus > 0 && !reflected) strike(game, e, actual * bonus); // a Power Aegis reflect deals its own amount only (no double dip)
-  if (m & B_TEMPO && !e.dead) tempoCount(e, now);
+  if (m & B_TEMPO && !e.dead) tempoCount(e, now, relicStatusDuration(game.save)); // the Timemaster's Garb (relic-armor.ts): the window runs longer
   if (m & B_POCKET && melee) pocket(game, S, now);
   if (m & B_RELOAD && src && typeof src === "object" && src.rr > 0) reloadCount(S, src.rr);
 }
-function tempoCount(e, now) {
+function tempoCount(e, now, stretch = 1) {
   const T = TEMPO, r = mark(e);
   if (r.vuln > now || now - r.last < T.gapMs) return;
   r.last = now;
   if (r.n === 0 || now - r.start > T.windowMs) { r.start = now; r.n = 0; }
-  if (++r.n >= T.hits) { r.n = 0; r.start = -Infinity; r.vuln = now + T.vulnMs; }
+  if (++r.n >= T.hits) { r.n = 0; r.start = -Infinity; r.vuln = now + T.vulnMs * stretch; }
 }
 const POCKET_SPELLS = Object.entries(POCKET_TIME.spells);
 function pocket(game, S, now) {
@@ -308,7 +308,7 @@ function edgeHit(game, S, e, now, actual) {
 function edgeTouch(game, e, el, now, actual = 0) {
   const A = ARCANE_EDGE, p = game.player, big = !!(e.boss || e.eliteId || e.worldBeast);
   if (el === "fire") { const b = e.glyphBurn, dps = A.fire.dps + Math.round((game.save.level || 1) * A.fire.perLevel); e.glyphBurn = { until: Math.max(b?.until || 0, now + A.fire.ms), dps: Math.max(b?.dps || 0, dps), tick: b?.tick || 0 }; }
-  else if (el === "dusk") mark(e).weak = now + A.dusk.ms;
+  else if (el === "dusk") mark(e).weak = now + A.dusk.ms * relicStatusDuration(game.save); // the Timemaster's Garb (relic-armor.ts)
   else if (el === "rift" && !e.dead) {
     if (actual > 0) game.pullBuild?.(e, actual, now); // Encumbered: the pull's hit counts, the foe held or not
     const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy), step = Math.min(A.rift.pull, d - A.rift.keep);

@@ -34,6 +34,7 @@
 // (playerRuntime.greatbow): the hold, the arrows in flight, the rain, the trail strikes, the fire, the marks and the bleeds,
 // resumed exactly in their area. Durable: save.greatbow (items.ts ensureGreatbow: the find and forge record only).
 import { GREATBOW_ITEM } from './items.ts';
+import { relicStatusDamage, relicStatusDuration, RELIC_STATUS_STRETCH_MAX } from './relic-armor.ts'; // the Timemaster's Garb: the mark and the bleed
 import { ladderPerfect, perfectMul, perfectMessage } from './charge-ring.ts'; // the shared perfect window (2026-12-16)
 
 export const GREATBOW = Object.freeze({
@@ -125,13 +126,13 @@ export function markFoe(g, e, seconds = M.mark.seconds, gen = 0) {
   if (!eligible(g, e)) return false; const k = greatbowState(g), id = String(e.id);
   let m = markRecord(k, e);
   if (!m) { m = k.marks.find((q) => !q.on) || null; if (!m) { m = k.marks[0]; for (const q of k.marks) if (q.left < m.left) m = q; } Object.assign(m, { on: true, id, left: 0, cd: 0, gen }); }
-  m.left = Math.max(m.left, clamp(seconds, 0, 60)); m.gen = Math.min(m.gen, gen); m.foe = e; return true;
+  m.left = Math.max(m.left, clamp(seconds * relicStatusDuration(g.save) /* the Timemaster's Garb: the full time x its stretch, never compounding */, 0, 60)); m.gen = Math.min(m.gen, gen); m.foe = e; return true;
 }
 function bleedFoe(g, e, amount) {
   if (!eligible(g, e) || !(amount > 0)) return; const k = greatbowState(g), id = String(e.id);
   let b = k.bleeds.find((q) => q.on && q.id === id) || null;
   if (!b) { b = k.bleeds.find((q) => !q.on) || null; if (!b) { b = k.bleeds[0]; for (const q of k.bleeds) if (q.left < b.left) b = q; } Object.assign(b, { on: true, id, left: 0, tick: 0, amount: 0 }); }
-  b.left = M.bleed.seconds; b.amount = Math.max(b.amount, amount); b.foe = e; // refreshed, never stacked
+  b.left = M.bleed.seconds * relicStatusDuration(g.save); b.amount = Math.max(b.amount, amount); b.foe = e; // refreshed, never stacked
 }
 export const greatbowBleeding = (g, e) => { const k = g?.greatbow; if (!k || !e) return false; const id = String(e.id); return k.bleeds.some((q) => q.on && q.id === id && q.left > 0); };
 // Predator's Eye: `e` was damaged; a marked foe within reach whose mark may spread now marks it.
@@ -441,7 +442,7 @@ export function tickGreatbow(g, dt, now = 0, input = null) {
       const e = m.foe && String(m.foe.id) === m.id ? m.foe : (m.foe = foeById(g, m.id)); if (!e || e.dead || !(e.hp > 0)) { m.on = false; m.foe = null; } }
     for (const b of k.bleeds) if (b.on) { b.left -= step; b.tick += step;
       const e = b.foe && String(b.foe.id) === b.id ? b.foe : (b.foe = foeById(g, b.id)); if (!e || e.dead || !(e.hp > 0)) { b.on = false; b.foe = null; continue; }
-      while (b.tick + EPS >= M.bleed.tick && b.on) { b.tick -= M.bleed.tick; blow(g, 1, e, b.amount, tNow, 'bleed', 'direct'); if (e.dead) b.on = false; }
+      while (b.tick + EPS >= M.bleed.tick && b.on) { b.tick -= M.bleed.tick; blow(g, 1, e, b.amount * relicStatusDamage(g.save) /* the Timemaster's Garb */, tNow, 'bleed', 'direct'); if (e.dead) b.on = false; }
       if (b.left <= 0) { b.on = false; b.foe = null; } }
     for (const q of k.drops) if (q.on) { q.t += step / q.fall; if (q.t >= 1) q.on = false; }
     for (const q of k.flashes) if (q.on) { q.life -= step; if (q.life <= 0) q.on = false; }
@@ -504,9 +505,9 @@ export function restoreGreatbow(g, raw) {
     Object.assign(q, { on: true, x: r.x, y: r.y, r: num(r.r, 0, M.fire.radius), life: num(r.life, 0, M.fire.life), max: num(r.max, 0, M.fire.life, M.fire.life), tick: num(r.tick, 0, M.fire.tick), power: num(r.power, 0, 1e9) });
     q.hits.length = 0; for (const [j, id] of hits.entries()) { q.hits.push(id); q.n[j] = Math.floor(num(r.n?.[j], 0, M.fire.cap)); } }
   for (const [i, r] of (Array.isArray(raw.marks) ? raw.marks : []).slice(0, P.marks).entries()) { if (!plain(r) || typeof r.id !== 'string' || r.id.length > 160) continue;
-    Object.assign(k.marks[i], { on: true, id: r.id, left: num(r.left, 0, M.mark.seconds), cd: num(r.cd, 0, M.predator.cooldown), gen: Math.floor(num(r.gen, 0, M.predator.generations)), foe: null }); }
+    Object.assign(k.marks[i], { on: true, id: r.id, left: num(r.left, 0, M.mark.seconds * RELIC_STATUS_STRETCH_MAX) /* a Garb-stretched mark keeps its time */, cd: num(r.cd, 0, M.predator.cooldown), gen: Math.floor(num(r.gen, 0, M.predator.generations)), foe: null }); }
   for (const [i, r] of (Array.isArray(raw.bleeds) ? raw.bleeds : []).slice(0, P.bleeds).entries()) { if (!plain(r) || typeof r.id !== 'string' || r.id.length > 160) continue;
-    Object.assign(k.bleeds[i], { on: true, id: r.id, left: num(r.left, 0, M.bleed.seconds), tick: num(r.tick, 0, M.bleed.tick), amount: num(r.amount, 0, 1e9), foe: null }); }
+    Object.assign(k.bleeds[i], { on: true, id: r.id, left: num(r.left, 0, M.bleed.seconds * RELIC_STATUS_STRETCH_MAX), tick: num(r.tick, 0, M.bleed.tick), amount: num(r.amount, 0, 1e9), foe: null }); }
   for (const [i, r] of (Array.isArray(raw.queue) ? raw.queue : []).slice(0, P.queue).entries()) { if (!plain(r) || ![r.x, r.y, r.dx, r.dy].every(Number.isFinite)) continue;
     Object.assign(k.queue[i], { on: true, wait: num(r.wait, 0, 5), kind: r.kind === 'light' ? 'light' : 'tap', x: r.x, y: r.y, dx: unitX(r.dx, r.dy), dy: unitY(r.dx, r.dy), power: num(r.power, 0, 1e9), share: num(r.share, 0, 10) }); }
   return k;

@@ -7,6 +7,7 @@
 // Release 263: guardians and world beasts leave their creature's Echo by chance (ECHO_DROPS); ordinary kills do not.
 //
 // Data lives in ECHOES; the Game calls echoEvent() at its trigger points and tickEchoes() every frame.
+import { relicStatusDuration } from "./relic-armor.ts"; // the Timemaster's Garb: the Echoes' marks on foes run longer
 import { QUEEN_ECHO, queenEtch } from "./machine-queen.ts"; // the Machine Queen's Echo (Tim, 2026-12-04)
 import { COBRA_ECHO } from "./king-cobra.ts"; // the King Cobra's Echo (Tim, 2026-12-05)
 import { SUN_ECHO } from "./sun-titan.ts"; // the Sun Titan's Echo, the Nova Lion (Tim, 2026-12-06)
@@ -511,7 +512,7 @@ export function chopHornVerts(P, rx, ry, yo = 0, out = new Float32Array(48)) {
 }
 
 export function echoEvent(game, event, now, data = {}) {
-  if (event === "hit") { domeRushHit(game, now, data.enemy, data.damage); if (data.damage > 0 && hasEcho(game.save, "machineQueen")) queenEtch(data.enemy, now); return void echoHit(game, now, data.enemy, data.damage); } // the Queen's Etching
+  if (event === "hit") { domeRushHit(game, now, data.enemy, data.damage); if (data.damage > 0 && hasEcho(game.save, "machineQueen")) queenEtch(data.enemy, now, relicStatusDuration(game.save)); return void echoHit(game, now, data.enemy, data.damage); } // the Queen's Etching
   if (event === "spell") game.passiveCast?.(now, data.at); // hit-cast-passives.ts: Arcane Edge, Glyph Mine, Casting Wind, Echoing Cast (with or without Echoes set); `at`: where a placed spell lands (Glyph Mine's sigil goes there)
   const save = game.save, p = game.player, eq = activeEchoes(save), world = game.glyphWorld(now), dmg = echoDamage(save), me = centre(p);
   if (!eq.length) return;

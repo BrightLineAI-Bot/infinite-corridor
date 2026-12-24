@@ -9,6 +9,7 @@
 import { ELECTROSHOCK, ELECTROSHOCK_VIEW, MIRE_WALK, MIRE_WALK_VIEW, AUGER_LEAP, BEAST_PASSIVES } from "./beast-passives.ts";
 import { hasEcho, ECHOES } from "./echoes.ts";
 import { CLOUDFRONT, soaked, shockFoe } from "./cloudfront.ts";
+import { relicStatusDuration } from "./relic-armor.ts"; // the Timemaster's Garb
 import { aerialChargesNow, aerialStepBlocked } from "./constellation.ts";
 import { slotted, SLOTS } from "./spell-slots.ts";
 import { canStep } from "./landscape.ts";
@@ -83,7 +84,7 @@ function tickPatches(game, R, dt, now) {
       LAST_HIT.set(e, R.clock); n++;
       const wet = soaked(e, now), amt = Math.max(1, game.spellPower(SPELL, "magic") * E.share * (wet ? CLOUDFRONT.soaked.damage : 1));
       world ||= game.glyphWorld(now); world.damage(e, amt);
-      if (wet) shockFoe(e, now); // the Cloudfront's Shocked (and Electrified), as a bolt on a Soaked foe leaves it
+      if (wet) shockFoe(e, now, relicStatusDuration(game.save)); // the Cloudfront's Shocked (and Electrified), as a bolt on a Soaked foe leaves it
     }
   }
 }

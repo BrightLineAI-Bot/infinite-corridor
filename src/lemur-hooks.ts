@@ -5,6 +5,7 @@
 import { LEMUR, LEMUR_SPAWN, LIMBS_ECHO_ID, LIMBS_ECHO, isLemur, noteLemurSlain, troupeFallen, troupePaid, noteTroupePaid, troupeOf, standingTree } from "./lemurs.ts";
 import { troupeHurt, lemurFumble, lemurReformHit, lemurVolleyHit } from "./lemur-moves.ts";
 import { limbsHit, limbsClock } from "./lemur-echo.ts";
+import { relicStatusDuration } from "./relic-armor.ts"; // the Timemaster's Garb: the plucked arm stays off longer
 import { hasEcho } from "./echoes.ts";
 import { tileUnder, elevationAt, DEEP_WATER } from "./landscape.ts";
 import { crocGround } from "./croc-burrow.ts";
@@ -73,7 +74,7 @@ export function lemurLandHit(game, e, actual, now, melee) {
     lemurVolleyHit(e); // struck while throwing a Tail Volley: it ends, the unthrown tails hop home
     troupeHurt(e, game); lemurFumble(e, { enemies: game.enemies, say: (t) => { if (t) game.message = t; } });
   }
-  if (melee && hasEcho(game.save, LIMBS_ECHO_ID)) limbsHit(game, e, actual, now, (q, f, ms) => game.compassSlow?.(q, f, ms, now));
+  if (melee && hasEcho(game.save, LIMBS_ECHO_ID)) limbsHit(game, e, actual, now, (q, f, ms) => game.compassSlow?.(q, f, ms, now), relicStatusDuration(game.save));
   return extra;
 }
 // A lemur falls (game.ts defeatEnemy): it is noted, so its ground never lays it again. When it was the last of its troupe, the troupe

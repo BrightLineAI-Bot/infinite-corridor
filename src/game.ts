@@ -6072,7 +6072,7 @@ export class Game {
   }
   bodyReach(e) { if (skyWhaleOutOfReach(e) || e?.farBelow === true) return false; /* CANOPY_FOES: far below (VERTICAL_SEPARATION) is out of a blow's reach both ways */ /* Thunderbelly cruising high: out of a blow's reach (sky-whale-hooks.ts) */ return bodyBlowReaches(this.map, mapWidth(this.map, this.area), e, this.player, null, this.playerLevel()); }
   // Cripple damage (cripple.ts): every source lays stacks through here (its strength from the source's Finesse bonus, miteBonus).
-  crippleFoe(e, n = 1, power = 0) { if (!e || e.dead || e.isPlayer || unharmablePerson(e)) return 0; return applyCripple(e, n, power, staggerClass(e), extinctionCapMul(this.save)); } // Extinction held with the whip: the cap doubled (extinction.ts)
+  crippleFoe(e, n = 1, power = 0) { if (!e || e.dead || e.isPlayer || unharmablePerson(e)) return 0; return applyCripple(e, n, power, staggerClass(e), extinctionCapMul(this.save), relicStatusDuration(this.save) /* relic-armor.ts: the Timemaster's Garb */); } // Extinction held with the whip: the cap doubled (extinction.ts)
   crippleStacksOf(e) { return crippleStacks(e); }
   // The Driver's Whip (drivers-whip.ts): its stacks' strength (DRIVERS_WHIP.cripple of a Finesse source's), a clone's lash, and the
   // found or forged whip put in the pack (kept: never salvaged as a spare on the way in).

@@ -55,6 +55,7 @@ import { unharmablePerson } from './townsfolk.ts';
 import { latticePassives } from './transit-lattice.ts';
 import { TREPHINING_ITEM, INJECTOR_ITEM, isTrephiningBlade } from './items.ts';
 import { ladderPerfect, windowOf, perfectMessage } from './charge-ring.ts';
+import { relicStatusDamage, relicStatusDuration } from './relic-armor.ts'; // the Timemaster's Garb: Searing Bleed
 
 const f = Object.freeze;
 export const TREPHINING_BLADE = f({
@@ -312,7 +313,7 @@ export function searingBleed(game, e, amount) {
   const K = bladeState(game); if (!e || !(amount > 0)) return null;
   let b = null; for (const q of K.bleeds) if (q.on && q.foe === e) { b = q; break; }
   if (!b) { for (const q of K.bleeds) if (!q.on) { b = q; break; } if (!b) { b = K.bleeds[0]; for (const q of K.bleeds) if (q.left < b.left) b = q; } b.on = true; b.foe = e; b.tick = 0; b.amount = 0; }
-  b.left = B.kindled.bleed.seconds; b.amount = Math.max(b.amount, amount); return b;
+  b.left = B.kindled.bleed.seconds * relicStatusDuration(game.save); b.amount = Math.max(b.amount, amount); return b; // the Timemaster's Garb: the full time x its stretch, never compounding
 }
 export const bleedingFoe = (game, e) => { const K = game?.blade; if (!K || !e) return false; for (const q of K.bleeds) if (q.on && q.foe === e) return true; return false; };
 // Bleed on a foe standing in a puddle deals more (× 1 + bleedTaken). Game may read it for other bleeds.
@@ -488,7 +489,7 @@ function tickBleeds(game, K, dt, now) {
   for (const b of K.bleeds) { if (!b.on) continue;
     if (!hittable(b.foe)) { b.on = false; b.foe = null; continue; }
     b.left -= dt; b.tick += dt;
-    let n = 0; while (b.tick >= L.tick && n < 4) { b.tick -= L.tick; n++; K.stats.bleedTicks++; blow(game, b.foe, b.amount * puddleBleedScale(game, b.foe), now, { proc: false, kind: 'bleed' }); if (!hittable(b.foe)) break; }
+    let n = 0; while (b.tick >= L.tick && n < 4) { b.tick -= L.tick; n++; K.stats.bleedTicks++; blow(game, b.foe, b.amount * puddleBleedScale(game, b.foe) * relicStatusDamage(game.save) /* the Timemaster's Garb */, now, { proc: false, kind: 'bleed' }); if (!hittable(b.foe)) break; }
     if (b.tick >= L.tick) b.tick = 0; // a long frame: the rest are dropped, never banked
     if (b.left <= 0 || !hittable(b.foe)) { b.on = false; b.foe = null; }
   }

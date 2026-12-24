@@ -43,6 +43,7 @@ import { homePass, registerFindObject } from "./relic-hunter.ts"; // re-homing's
 import { hashSeed } from "./random.ts";
 import { FIND_PLACE, reachableFindTile, settleFindSpot } from "./landscape.ts"; // where a find may stand (reachable ground)
 import { crippleStrength } from "./cripple.ts";
+import { relicStatusDuration } from "./relic-armor.ts"; // the Timemaster's Garb: the gas mark lingers longer
 
 export const PLAGUE_MINES = Object.freeze({
   name: "Plague Mines", key: "secondary-plague-mines", property: "plague",
@@ -374,7 +375,7 @@ export function tickPlagueMines(game, dt, now, held = false) {
     g.left -= t; g.tick -= t; const ticking = g.tick <= 0; if (ticking) g.tick += G.tick * Math.max(1, Math.ceil(-g.tick / G.tick + 1e-9)); // one tick however long the frame
     for (const e of game.enemies || []) {
       if (!foeOk(game, e) || Math.hypot(e.x + .5 - g.x, e.y + .45 - g.y) > G.radius + pad(e)) continue;
-      const r = markOf(e); r.until = Math.max(r.until, now + G.linger * 1000);
+      const r = markOf(e); r.until = Math.max(r.until, now + G.linger * 1000 * relicStatusDuration(game.save)); // the Timemaster's Garb (relic-armor.ts)
       if (!ticking || now - r.at < G.tick * 1000 * .9) continue; r.at = now; // one cloud's tick a tick
       if (typeof game.mineBlow === "function") game.mineBlow(e, g.power * G.share, now, false, 0);
       if (!e.dead && typeof game.crippleFoe === "function") game.crippleFoe(e, G.stacks, g.crip);

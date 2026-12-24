@@ -21,7 +21,9 @@
 //   melee   every weapon attack, physical or magic (glyphs.ts hostLoadout "melee": the multiple a weapon glyph's damage takes).
 //   poise   the Adamant Plate's Steadfast: a stun or knockdown lasts `stun` as long, a knockback or pull carries `push` as far.
 //   heal    the Apothecary's Coat: `share` of maximum health every `every` s while hurt and alive (game.ts update).
-//   status  the Timemaster's Garb: `damage` on the statuses she lays (burns, Cripple), `duration` on a newly laid burn, slow or Encumbered.
+//   status  the Timemaster's Garb (Tim, 2026-12-24: "any damage over time or any lingering effect that's placed on an enemy"):
+//           `damage` on every damage over time she lays (burns, Cripple, the Greatbow's and the Trephining Blade's bleeds, the Skull
+//           Clamp's ember burn), `duration` on every lingering effect she lays on a foe, once per new laying (RELIC_STATUS_REACH).
 //   time    the Timemaster's Garb: her own spells' fields, buffs and clone, and her Aperture skills, last this much longer.
 // Save: save[id] = { v, unlocked, find } for each piece (as save.greatbow; additive at schema 14; ensureRelicArmor from freshSave
 // and migrateSave; unknown fields kept; a later version is kept as it is).
@@ -47,7 +49,7 @@ export const RELIC_ARMOR = f({
     flavour: "A field medic's white coat, its pockets still full of folded remedies. Your wounds close a little at a time while you wear it.",
     site: "an abandoned field tent", siteName: "Field tent", found: "A torn medic's tent, cots overturned; the coat on its peg still smells of clean herbs." }),
   // Quicker on your feet and with your hands; every blow and spell a little lighter.
-  pressureSuit: f({ name: "Pressure Suit", property: "pressure", guard: .9, bonus: f({ move: .08, attackSpeed: .08, attackDamage: -.05, spellDamage: -.05 }),
+  pressureSuit: f({ name: "Pressure Suit", property: "pressure", guard: .9, bonus: f({ move: .08, attackSpeed: .08, attackDamage: -.02, spellDamage: -.02 }),
     flavour: "A close-fitting suit of riveted seams that hums when you move. Everything comes faster, and lands a touch lighter.",
     site: "a sealed diver's locker", siteName: "Sealed locker", found: "A riveted locker half sunk in the earth; the suit inside hisses as the seal breaks." }),
   // Cooldowns, nothing else.
@@ -66,7 +68,7 @@ export const RELIC_ARMOR = f({
   trickShotMantle: f({ name: "Trick Shot Mantle", property: "trick", guard: .75, bonus: f({ reach: .05 }), tool: .12,
     flavour: "A short mantle with a dozen loops for spare shot. It steadies the hand that holds the tool.",
     site: "an old target range", siteName: "Target range", found: "Straw targets riddled with old shots; the mantle is draped over the last of them." }),
-  // Statuses you lay last longer and bite harder, and your own spells and skills last a little longer; thin. Two parts, so each small.
+  // Every lingering effect you lay on a foe lasts longer and every damage over time bites harder, and your own spells and skills last a little longer; thin. Two parts, so each small.
   // `time` (your spells' and skills' durations) is its own field so it can move to another piece if Tim decides.
   timemastersGarb: f({ name: "Timemaster's Garb", property: "hourglass", guard: .6, bonus: null, status: f({ damage: .1, duration: .15 }), time: .1,
     flavour: "A long coat stitched with hour-marks that never quite line up. What you set in motion keeps going a little after it should stop.",
@@ -96,11 +98,37 @@ export const relicArmorBonus = (save) => { const id = wornRelicArmor(save); retu
 export const relicSpellScale = (save) => { const id = wornRelicArmor(save); return id ? 1 + (RELIC_ARMOR[id].spell || 0) : 1; };
 export const relicMeleeScale = (save) => { const id = wornRelicArmor(save); return id ? 1 + (RELIC_ARMOR[id].melee || 0) : 1; };
 export const relicToolScale = (save) => { const id = wornRelicArmor(save); return id ? 1 + (RELIC_ARMOR[id].tool || 0) : 1; };
-// The Timemaster's Garb: the Wayfarer's statuses on foes (burns and slows: glyphs.ts tickGlyphStatus; Cripple's stacks: game.ts
-// tickCripples; Encumbered: hit-cast-passives.ts), their damage and how long a newly laid one runs; and her own spells' and skills'
-// durations (spell-cast.ts, spell-aegis.ts, spell-clone.ts, spell-skills.ts). Exactly 1 without it.
+// The Timemaster's Garb: every lingering effect the Wayfarer lays on a foe (RELIC_STATUS_REACH lists them and where each is laid),
+// how hard those that deal damage over time hit and how long a newly laid one runs; and her own spells' and skills' durations
+// (spell-cast.ts, spell-aegis.ts, spell-clone.ts, spell-skills.ts). Exactly 1 without it.
+// A duration is stretched where the effect is laid (its full time x the stretch, so a refresh sets it again and never compounds), or
+// for burns and slows, which many sources write straight onto the foe, once per new end (glyphs.ts tickGlyphStatus). A saved
+// effect's normaliser allows its full time x RELIC_STATUS_STRETCH_MAX, so a reload keeps the stretch (never more than that bound).
+export const RELIC_STATUS_STRETCH_MAX = 2;
 export const relicStatusDamage = (save) => { const id = wornRelicArmor(save); return id && RELIC_ARMOR[id].status ? 1 + RELIC_ARMOR[id].status.damage : 1; };
-export const relicStatusDuration = (save) => { const id = wornRelicArmor(save); return id && RELIC_ARMOR[id].status ? 1 + RELIC_ARMOR[id].status.duration : 1; };
+export const relicStatusDuration = (save) => { const id = wornRelicArmor(save); return id && RELIC_ARMOR[id].status ? Math.min(RELIC_STATUS_STRETCH_MAX, 1 + RELIC_ARMOR[id].status.duration) : 1; };
+// What the Garb's `status` reaches (words and the tests' inventory; `dot` true: it deals damage over time and takes `damage` too).
+export const RELIC_STATUS_REACH = f([
+  f({ id: "burn", name: "burns", dot: true, where: "glyphs.ts tickGlyphStatus (every source's e.glyphBurn)" }),
+  f({ id: "cripple", name: "Cripple", dot: true, where: "cripple.ts applyCripple / game.ts tickCripples" }),
+  f({ id: "greatbowBleed", name: "the Greatbow's bleed", dot: true, where: "greatbow.ts bleedFoe" }),
+  f({ id: "searingBleed", name: "Searing Bleed", dot: true, where: "trephining-blade.ts searingBleed" }),
+  f({ id: "clampBurn", name: "the Skull Clamp's ember burn", dot: true, where: "skull-clamp.ts (BURN)" }),
+  f({ id: "slow", name: "slows", where: "glyphs.ts tickGlyphStatus (every source's e.glyphSlow)" }),
+  f({ id: "encumbered", name: "Encumbered", where: "hit-cast-passives.ts pullBuild" }),
+  f({ id: "tempo", name: "Tempo's mark", where: "hit-cast-passives.ts tempoCount" }),
+  f({ id: "dusk", name: "Arcane Edge's dusk weakness", where: "hit-cast-passives.ts edgeTouch" }),
+  f({ id: "plague", name: "the Plague Mines' gas mark", where: "plague-mines.ts" }),
+  f({ id: "soaked", name: "Soaked", where: "cloudfront.ts soak / soakFoe" }),
+  f({ id: "shocked", name: "Shocked and Electrified", where: "cloudfront.ts shock / shockFoe" }),
+  f({ id: "huntersMark", name: "the Greatbow's Hunter's Mark", where: "greatbow.ts markFoe" }),
+  f({ id: "clampTide", name: "the Skull Clamp's tide", where: "skull-clamp.ts (TIDE)" }),
+  f({ id: "queenEtch", name: "the Queen's Etching", where: "machine-queen.ts queenEtch" }),
+  f({ id: "limbs", name: "Borrowed Limbs' plucked arm", where: "lemur-echo.ts" }),
+  f({ id: "ankyloDaze", name: "the Eyes' confusion", where: "ankylo-calm.ts ankyloPulse" }),
+  f({ id: "freeze", name: "the Great Sweep's freeze", where: "great-sweep.ts sweepFreezeTouch" }),
+  f({ id: "spellRune", name: "Spell Runes", where: "awakened-arts.ts" }),
+]);
 export const relicSpellDuration = (save) => { const id = wornRelicArmor(save); return id ? 1 + (RELIC_ARMOR[id].time || 0) : 1; };
 const NO_POISE = f({ stun: 1, push: 1 });
 export const relicArmorPoise = (save) => { const id = wornRelicArmor(save); return (id && RELIC_ARMOR[id].poise) || NO_POISE; };
@@ -128,7 +156,7 @@ export function relicArmorLines(id) {
   if (A.melee) out.push(`${pct(A.melee)} weapon attack damage (any damage type)`);
   if (A.bonus) for (const k of Object.keys(A.bonus)) out.push(`${pct(k === "dodgeCost" ? -A.bonus[k] : A.bonus[k])} ${BONUS_WORDS[k] || k}`);
   if (A.poise) out.push(`Steadfast: stuns ${Math.round((1 - A.poise.stun) * 100)}% shorter, knockback ${Math.round((1 - A.poise.push) * 100)}% weaker`);
-  if (A.status) out.push(`${pct(A.status.damage)} damage from statuses you lay (burns, Cripple)`, `${pct(A.status.duration)} duration of statuses you lay (burns, slows, Encumbered)`);
+  if (A.status) out.push(`Lingering effects you lay on foes last ${Math.round(A.status.duration * 100)}% longer`, `Those that deal damage over time hit ${Math.round(A.status.damage * 100)}% harder`);
   if (A.time) out.push(`${pct(A.time)} duration of your spells and skills`);
   if (A.heal) out.push(`Heals ${Math.round(A.heal.share * 1000) / 10}% of maximum health every ${A.heal.every} s while hurt`);
   return out;
