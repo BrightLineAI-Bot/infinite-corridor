@@ -74,7 +74,7 @@ test("significant finds still are: told once in range with the card, led to, and
   ((save.wayfarer ||= {}).cosmetics ||= {}, save.wayfarer.cosmetics.caches ||= {})["world:2,2"] = { state: "waiting", rarity: "rare", x: 10, y: 11 };
   const seen = []; eachSite(save, (field, t2, site, rx, ry) => { seen.push(`${field}${site ? `:${site}` : ""}@${rx},${ry}`); });
   for (const s of ["trephiningBlade@30,0", "injectorCart@3,0", "rampartStaff@0,20", "clampChair@0,-25", "wardrobe:world:2,2@2,2"]) assert.ok(seen.includes(s), s);
-  assert.equal(chooseFocus(save, 0, 0).id, "wardrobe:world:2,2", "the nearest: a skin's cache two sections off");
+  assert.equal(chooseFocus(save, 0, 0).id, "find:injectorCart:-1", "a relic never found (the Injector's cart, three sections off) before a skin's cache two off (relic-hunter.ts RELIC_PREFER, 2026-12-24; was the nearest, the cache)");
 });
 
 test("one focus: a nearer relic does not take it; it changes only when taken, gone, a hunt is chosen, or a lead is told", () => {

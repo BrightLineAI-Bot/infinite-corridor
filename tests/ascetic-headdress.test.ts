@@ -169,9 +169,9 @@ test('finds: one at every Infinite tier from the shared tiered-find helpers; tak
   assert.ok(rec.finds.every((f: any) => f.state === 'waiting' && Math.abs(f.rx) + Math.abs(f.ry) >= ASCETIC_FIND.ring.min), 'every tier, on the ring');
   assert.equal(new Set(rec.finds.map((f: any) => `${f.rx},${f.ry}`)).size, 40, 'each tier its own section');
   const again: any = freshSave(); again.seed = 'ASCETIC-FINDS'; again.explored = { '0,0': true }; assert.deepEqual(chooseAsceticFinds(again, 39).finds, rec.finds, 'from the seed');
-  const f = rec.finds[3], map: any = { width: 32, tiles: TILES(), objects: [], entry: { x: 16, y: 16 } };
-  assert.equal(layAsceticFinds(map, s, 3, f.rx, f.ry, false), 0, 'ground seen before: never laid'); assert.equal(layAsceticFinds(map, s, 3, f.rx, f.ry, true), 1); const o = map.objects[0];
-  assert.equal(o.kind, 'hermitShrine'); assert.equal(o.tier, 3); assert.ok(asceticScent(s, f.rx + 1, f.ry), 'its scent a section off');
+  const f = rec.finds[39], map: any /* (2026-12-24) the newest tier: older copies still waiting are retired on a load (sky-hammer.ts TIER_KEEP); was rec.finds[3] */ = { width: 32, tiles: TILES(), objects: [], entry: { x: 16, y: 16 } };
+  assert.equal(layAsceticFinds(map, s, 39, f.rx, f.ry, false), 0, 'ground seen before: never laid'); assert.equal(layAsceticFinds(map, s, 39, f.rx, f.ry, true), 1); const o = map.objects[0];
+  assert.equal(o.kind, 'hermitShrine'); assert.equal(o.tier, 39); assert.ok(asceticScent(s, f.rx + 1, f.ry), 'its scent a section off');
   let stored: any = null; const r = openHermitShrine(s, o, (item: any) => { stored = item; return true; }); assert.ok(r.ok && r.first); assert.ok(isAscetic(stored)); assert.equal(s.asceticHeaddress.unlocked, true);
   assert.equal(openHermitShrine(s, o, () => true).first, false, 'once');
   // loot: never before the find (and every drop byte-identical without it); a tenth of the table's primaries after

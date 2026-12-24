@@ -228,3 +228,16 @@ test('the Golden Needle: a once-a-world find with no item; it lets the look be c
   assert.equal(setRelicArmorLook(s, null).ok, true); assert.equal(relicArmorShown(s), 'soldiersUniform', 'as worn');
   const kept = migrateSave(structuredClone({ ...s, goldenNeedle: { ...s.goldenNeedle, look: 'timemastersGarb' } })); assert.equal(relicArmorShown(kept), 'timemastersGarb', 'the choice survives a reload');
 });
+
+test('relic trade (r1402 rules): found pieces only, never the Needle; never-found pieces come first for the spider, by site only', async () => {
+  const { RELIC_IDS, relicFlagSet, pickRelicStock, huntFieldFound } = await import('../src/relic-trade.ts');
+  const { RELIC_TRADE_MAKERS } = await import('../src/relic-drops-run.ts');
+  for (const id of IDS) assert.ok(RELIC_IDS.includes(id), `${id} is a relic of the catalogue`); assert.ok(!RELIC_IDS.includes(GOLDEN_NEEDLE.id), 'the Needle is never sold');
+  const s = save('ARMOR-TRADE'); for (const id of IDS) { assert.equal(relicFlagSet(s, id), false); assert.equal(huntFieldFound(s, id), false, `${id}: never found, preferred`); }
+  assert.equal(huntFieldFound(s, GOLDEN_NEEDLE.id), false, 'the Needle too, as a relic kind');
+  for (let r = 0; r < 40; r++) assert.ok(!pickRelicStock(s, 'dungeon-merchant:x', r, RELIC_TRADE_MAKERS).some((id: string) => IDS.includes(id)), 'nothing never found');
+  const q = chooseRelicArmorFind(s, 'adamantPlate'), [o] = layRelicArmorFinds(flatMap(), s, q.rx, q.ry, true); openRelicArmorStand(s, o, () => true);
+  assert.equal(relicFlagSet(s, 'adamantPlate'), true); assert.equal(huntFieldFound(s, 'adamantPlate'), true);
+  let seen = false; for (let r = 0; r < 200 && !seen; r++) seen = pickRelicStock(s, 'dungeon-merchant:x', r, RELIC_TRADE_MAKERS).includes('adamantPlate'); assert.ok(seen, 'found: a trader may sell it');
+  assert.equal(RELIC_TRADE_MAKERS.adamantPlate(s).relicArmor, 'adamantPlate');
+});

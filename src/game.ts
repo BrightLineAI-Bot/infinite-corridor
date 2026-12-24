@@ -96,7 +96,8 @@ import { ARCHITECTS_COMPASS, compassState, compassPress, tickCompass, clearCompa
 import { layCompassFind, compassScent, openCompassCairn, forgeCompass } from "./architects-compass-find.ts";
 import { relicArmorBonus, relicArmorGuard, relicArmorLines, relicArmorOf, relicArmorPoise, relicArmorHealTick, relicSpellScale, relicStatusDamage, relicStatusDuration } from "./relic-armor.ts"; // relic armour (2026-12-24)
 import { layRelicArmorFinds, relicArmorScent, openRelicArmorStand } from "./relic-armor-find.ts";
-import { relicDropOnKill } from "./relic-drops-run.ts"; // relic drops (Unreleased): strong foes drop found relics
+import { relicDropOnKill, RELIC_TRADE_MAKERS } from "./relic-drops-run.ts"; // relic drops (Unreleased): strong foes drop found relics
+import { RELIC_TRADE, relicTrader, isCanopyTrader, relicStock, buyRelic, canopyGoods, buyCanopyGood } from "./relic-trade.ts"; // relic trade (2026-12-24): relic brokers and the Bowerkin trader
 import { relicAreaLoaded, tickRelicHunter, huntRelic, relicKill, relicCleared, openRegionCacheHere } from "./relic-hunter-run.ts"; // relic leads and the Relic Hunter (2026-12-09)
 import { deedArea, deedEvent, deedKill } from "./hidden-deeds-run.ts"; // Hidden Deeds (2026-12-12): ordinary play opens the quests
 import { MOONBEAM, moonbeamState, moonbeamPress, tickMoonbeam, clearMoonbeam, moonbeamCounterOpen, moonbeamCounter, moonbeamOvercharging, savedMoonbeamRuntime, restoreMoonbeamRuntime } from "./moonbeam.ts";
@@ -3054,7 +3055,10 @@ function refreshShop(save, vendorId, shop, count) {
   if (shop.rotation === undefined) shop.rotation = rotation;
   return shop.rotation === rotation ? shop : rotatingShop(save, vendorId, count);
 }
-function dungeonShop(save,vendorId){const rotation=vendorRotation(save),prior=save.shops?.[vendorId];if(prior?.rotation===rotation&&prior.profile==="dungeon-relics")return prior;return{version:1,profile:"dungeon-relics",rotation,limited:{},purchased:{},equipment:Array.from({length:4},(_,i)=>generateItem(`${save.seed}:${vendorId}:relic-stock:v1:${rotation}:${i}`,Math.max(8,save.level+6+i%2),VENDOR_LOOT))}}
+function dungeonShop(save,vendorId){const rotation=vendorRotation(save),prior=save.shops?.[vendorId];if(prior?.rotation===rotation&&prior.profile==="dungeon-relics"){relicStock(save,vendorId,prior,rotation,RELIC_TRADE_MAKERS);return prior}const shop={version:1,profile:"dungeon-relics",rotation,limited:{},purchased:{},equipment:Array.from({length:4},(_,i)=>generateItem(`${save.seed}:${vendorId}:relic-stock:v1:${rotation}:${i}`,Math.max(8,save.level+6+i%2),VENDOR_LOOT))};relicStock(save,vendorId,shop,rotation,RELIC_TRADE_MAKERS);return shop} // relic trade (2026-12-24): and relics not owned yet (relic-trade.ts RELIC_TRADE.stock), on shop.relics
+// The Bowerkin trader on a great tree's canopy deck (canopy-life.ts; relic-trade.ts RELIC_TRADE.canopy): canopy goods bartered for
+// cinder iron, one rolled piece and relics not owned yet, renewed with the shops' rotation.
+function canopyShop(save,vendorId){const rotation=vendorRotation(save),prior=save.shops?.[vendorId],C=RELIC_TRADE.canopy;if(prior?.rotation===rotation&&prior.profile===C.profile){relicStock(save,vendorId,prior,rotation,RELIC_TRADE_MAKERS);return prior}const shop={version:1,profile:C.profile,rotation,limited:canopyGoods(save,vendorId,rotation),purchased:{},equipment:Array.from({length:C.equipment},(_,i)=>generateItem(`${save.seed}:${vendorId}:canopy-stock:v1:${rotation}:${i}`,Math.max(2,save.level+1),VENDOR_LOOT))};relicStock(save,vendorId,shop,rotation,RELIC_TRADE_MAKERS);return shop}
 export function velaShop(save) {
   save.shop = refreshShop(save, "vendor-vela", save.shop, 3);
   if (save.shop.limited.crossingSigil === undefined)
@@ -3118,6 +3122,7 @@ export function vendorShop(save, vendorId = "vendor-vela") {
   save.shops ||= {};
   if (vendorId.startsWith("travelers:")) vendorId = "traveler-peddler"; // every wandering peddler shares one rotating stock
   if(vendorId.startsWith("dungeon-merchant:")||vendorId==="deep-v2-fortress-merchant")return save.shops[vendorId]=dungeonShop(save,vendorId);
+  if (isCanopyTrader(vendorId)) return save.shops[vendorId] = canopyShop(save, vendorId); // relic trade: the Bowerkin trader
   save.shops[vendorId] = refreshShop(save, vendorId, save.shops[vendorId], 2);
   return save.shops[vendorId];
 }
@@ -3126,6 +3131,8 @@ export function buyFromVendor(save, vendorId, id, quantity = 1) {
   if (vendorId === "vendor-vela" && id !== "crossingSigil")
     return buyFromVela(save, id, quantity);
   // Tim (2026-11-20): townsfolk cannot be harmed, so no trader is ever dead, hostile or in a fallen town; every shop stays open.
+  if (String(id).startsWith("relic:") && relicTrader(vendorId)) return buyRelic(save, vendorId, id, vendorShop(save, vendorId), RELIC_TRADE_MAKERS, (item) => storeInventoryItem(save, item, true)); // relic trade (relic-trade.ts): once per journey
+  if (isCanopyTrader(vendorId) && RELIC_TRADE.canopy.goods.some((g) => g.id === id)) return buyCanopyGood(save, vendorShop(save, vendorId), id, quantity); // the Bowerkin barter cinder iron
   const shop = vendorShop(save, vendorId),
     defs = {
       restorativeDraught: 3,
