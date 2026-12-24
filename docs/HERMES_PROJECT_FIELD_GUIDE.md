@@ -6,6 +6,14 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Unreleased — the Moon Phase clears when taken off
+
+Tim (2026-12-24): "I took off the Moon Phase and I still have the Guiding Moonlight... little moon blades around me." The blades are Guiding Moonlight's banked daggers (the Transit Lattice passive `field:rephrase`, which works only with the Moon Phase; it belongs to the passive and the weapon together, not to a skill or glyph).
+
+**CODE:** `src/moonbeam-view.ts` `moonbeamDaggersShown(game)` gates the banked daggers in `moonbeamEffectPlan` (both views draw from it) on `game.moonbeamRephraseOn()` (Moon Phase in the active primary slot and the passive set); a stub without that method keeps the old drawing. `src/moonbeam.ts` `unweave(k)`, run from `tickMoonbeam` every frame the Moon Phase is not active and at the end of `restoreMoonbeamRuntime`: shots whose origin is `rephrase`, `dagger` or `sword` and queued `copy`/`burst` entries of origin `rephrase` are dropped; every other live shot or queued contact loses `returnEcho`, `seek` and `a.rephrase`, so it lands with no return copy, no hunting reach and no dagger credit. Any removal path (Pack equip, `swapPreset` incl. hold-Dodge, salvage, an empty slot, a load with other gear) goes through it, because it reads the equipment, not the path.
+
+**BOUNDARY:** Schema 14 unchanged. `save.moonbeam.daggers`, gauge and uses are kept on removal (resources survive swapping, as before) and the circling daggers show again on re-equip with the passive set. Committed swings and crescents already on their way still land after a swap (unchanged; they borrow nothing from the new weapon). Being blocked (mounted, aboard) is not removal and keeps Guiding Moonlight. Generators untouched. `tests/moon-unequip.test.ts`.
+
 ## Release 1415 — supply recipes and the potion ladder
 
 Tim (2026-12-24): craft Lumen Phials, Clearroot Ampoules and Ironbark Tonics from materials, expensive (~10 materials) and unlocked later; potions Potion → High Potion (120) → Max Potion (50%) → Elixir (full, with lumen dust), the low tiers kept weak on purpose.
