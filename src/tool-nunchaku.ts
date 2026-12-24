@@ -79,7 +79,11 @@ export const NUNCHAKU = Object.freeze({
   pools: Object.freeze({ strikes: 6, slashes: 4, bursts: 3 }),
   // The animation cancel (Tim, 2026-12-24: "the nunchaku will function like an animation cancel for those weapons"): a press that
   // interrupts the weapon's pending blow lands it at once (game.ts resolvePendingBlow) instead of dropping it. `pact`: while
-  // Heavenly Pact is open; `outside`: otherwise (no stamina, no strike there). The Nunchaku keeps its own cooldown; the weapon its own.
+  // Heavenly Pact is open; `outside`: otherwise (no stamina, no strike there). Light-weaving (Tim, 2026-12-24: "cancel and then
+  // attack again and then cancel then attack again... nunchaku has its own cooldown"): the cancelled swing's recovery and chain
+  // wait are skipped, so the weapon swings again at once; swing, Nunchaku, swing is paced by the Nunchaku's own cooldown. Only a
+  // weapon with a pending blow (the weighted swings, Close View contacts, the Moon Phase's plain light tap: moonbeam.ts
+  // moonbeamCancelTap) is touched; the Moon Phase's other moves and the Atlas Stone are not.
   cancelResolvesBlow: Object.freeze({ pact: true, outside: true }), // Tim, 2026-12-24: both ("it works outside of Heavenly Pact")
   messages: Object.freeze({ press: "Nunchaku.", beat: "Nunchaku. Perfect timing!", torrent: "Chromatic Torrent!", perfect: "Chromatic Torrent! Perfect Timing!" }),
 });
@@ -165,7 +169,7 @@ export function nunchakuPress(game, now = game.lastUpdateNow || 0, direction = n
   // refused without it (before Shadow Boxing's carry: a refused press goes nowhere); its main slash carries the strike (resolveStrike).
   const pactCls = game.pactOn?.(now) ? pactToolClass("nunchaku") : null;
   if (pactCls && !game.pactAfford(now, pactCls)) return false;
-  if (game.pendingMeleeContact && (game.pactOn?.(now) ? NUNCHAKU.cancelResolvesBlow.pact : NUNCHAKU.cancelResolvesBlow.outside)) game.resolvePendingBlow?.(now); // the animation cancel: the weapon's blow lands now, then the slash
+  if ((game.pendingMeleeContact || game.moonbeam) && (game.pactOn?.(now) ? NUNCHAKU.cancelResolvesBlow.pact : NUNCHAKU.cancelResolvesBlow.outside)) game.resolvePendingBlow?.(now); // the animation cancel: the weapon's blow lands now, then the slash
   const boxing = now < (game.boxingUntil || 0) ? BRAWLER["shadow-boxing"] : null, blade = game.spellbladeOn(now), SB = FIELD_PASSIVES.spellblade;
   const skillReach = Number(game.derivedStats?.().skillReach) || 0, far = (S.far + (blade ? SB.reach : 0)) * (1 + skillReach);
   let d = direction && Math.hypot(direction.x, direction.y) > .01 && !game.reachLock() ? projectileDirection(direction.x, direction.y, p.facing) : null;

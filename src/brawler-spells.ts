@@ -620,7 +620,8 @@ export const essenceLockout = (id) => ESSENCE_WALK.lockout.includes(id);
 //     weapon and one spell); beside any other weapon `perPoint`. Measured, uncapped (Tim: "just let it play out"): Tim's build,
 //     60 s, ring 280 (1000 the same), fists mashed 108% of the caster; woven with the Nunchaku 176% (111% at perPoint), with
 //     Shadow Boxing 177%; the Trephining Blade ~155%. The Nunchaku's press is also an animation cancel (tool-nunchaku.ts
-//     NUNCHAKU.cancelResolvesBlow): a paid swing it interrupts lands at once, its strike with it.
+//     NUNCHAKU.cancelResolvesBlow): a paid swing it interrupts lands at once, its strike with it, and the weapon is ready again at
+//     once (light-weaving, paced by the Nunchaku's cooldown and the stamina).
 //   tuned (tests/heavenly-pact.test.ts): Tim's level and stat points with his Focus moved to each weapon's own stat, mashing
 //     Attack through the pact in the same Quickening dodge loop as his Essence Walk Fire Burst spam (90k), 60 s on a world beast
 //     out of the robot, ring 280 (ring 1000 within a few points): light 107% on average (Iron Fists 105%, 124% with the perfect

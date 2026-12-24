@@ -16,6 +16,8 @@ import { NUNCHAKU, nunchakuState, nunchakuItem } from '../src/tool-nunchaku.ts';
 import { activeSkill } from '../src/constellation.ts';
 import { wayfarerDamage } from '../src/combat.ts';
 import { arena, frame, run } from './nunchaku-helpers.ts';
+import { moonbeamItem } from '../src/moonbeam-find.ts';
+import { moonbeamCancelTap } from '../src/moonbeam.ts';
 
 const S = NUNCHAKU.slash;
 const cleaver = () => ({ id: 'primary-verge-cleaver', name: 'Verge Cleaver', slot: 'primary', power: 10, property: 'impact', tier: 'rare', affixes: [] });
@@ -87,7 +89,7 @@ test('as a sidearm (a Verge Cleaver in hand): Shadow Boxing carries the press, t
 });
 
 // The animation cancel (Tim, 2026-12-24, in and outside the pact): a Nunchaku press that interrupts the weapon's pending blow lands
-// it at once instead of dropping it (it used to be cancelled and lost); the weapon still waits out its own gate.
+// it at once instead of dropping it (it used to be cancelled and lost), and the weapon is ready again at once (light-weaving).
 function cancelRun(mode: 'alone' | 'cancel' | 'nun', withPact = false) {
   const { g, clock } = arena({ primary: cleaver(), foeAt: 1.2 }); run(g, clock, 100); const e = g.enemies[0], hp = e.hp; if (withPact) { pact(g, clock.t); full(g); }
   if (mode !== 'nun') { g.lastUpdateNow = clock.t; g.primaryAttack(clock.t, { x: 1, y: 0 }); assert.equal(g.pendingMeleeContact?.v, 3, 'a weighted swing pending'); }
@@ -95,24 +97,50 @@ function cancelRun(mode: 'alone' | 'cancel' | 'nun', withPact = false) {
   if (mode !== 'alone') { g.toolReadyAt = 0; g.lastUpdateNow = clock.t; g._toolInputUpdate = true; r.ok = g.brawlerTool('nunchaku', clock.t, { x: 1, y: 0 }); g._toolInputUpdate = false; r.now = hp - e.hp; r.ready = (g.player.attackReadyAt || 0) - clock.t; r.pending = g.pendingMeleeContact; }
   run(g, clock, 1500); r.total = hp - e.hp; return r;
 }
-test('the animation cancel: the weapon\'s pending blow lands once, at once; no double hit; the weapon keeps its gate, the Nunchaku its own', () => {
+test('the animation cancel: the weapon\'s pending blow lands once, at once; no double hit; light-weaving: the weapon swings again at once, paced by the Nunchaku\'s cooldown', () => {
   assert.deepEqual({ ...NUNCHAKU.cancelResolvesBlow }, { pact: true, outside: true });
   const alone = cancelRun('alone'), nun = cancelRun('nun'), c = cancelRun('cancel');
   assert.ok(alone.total > 0 && nun.total > 0); assert.equal(c.ok, true); assert.equal(c.pending, null, 'the swing record is spent');
   assert.ok(c.now >= alone.total, `the cleaver's blow landed at the press: ${c.now} of ${alone.total}`);
   assert.equal(c.total, alone.total + nun.total, 'the blow once and the slash once: nothing lands twice');
-  assert.ok(c.ready > 0, `the cleaver waits out its own gate (${c.ready} ms)`);
-  // the gate: refused before, taken after; the Nunchaku on its own, quicker clock meanwhile
-  { const { g: h, clock: k } = arena({ primary: cleaver(), foeAt: 1.2 }); run(h, k, 100); h.lastUpdateNow = k.t; h.primaryAttack(k.t, { x: 1, y: 0 }); frame(h, k);
-    h.toolReadyAt = 0; h._toolInputUpdate = true; h.lastUpdateNow = k.t; assert.equal(h.brawlerTool('nunchaku', k.t, { x: 1, y: 0 }), true); h._toolInputUpdate = false; const readyAt = h.player.attackReadyAt; assert.ok(readyAt > k.t);
-    h.lastUpdateNow = k.t + 1; const before = h.pendingMeleeContact; h.primaryAttack(k.t + 1, { x: 1, y: 0 }); assert.equal(h.pendingMeleeContact, before, 'no new swing inside the gate');
-    assert.ok(h.toolReadyAt - k.t <= NUNCHAKU.slash.cooldown * 1000 * h.toolCooldownScale() + 1e-6, 'the Nunchaku keeps its own clock');
-    h.lastUpdateNow = readyAt; h.primaryAttack(readyAt, { x: 1, y: 0 }); assert.equal(h.pendingMeleeContact?.v, 3, 'past the gate the next swing starts'); }
+  assert.ok(!(c.ready > 0), `light-weaving: the cleaver is ready at once (${c.ready} ms)`);
+  // light-weaving (Tim, 2026-12-24): after the cancel the weapon swings again at once; without one its gate holds; the weave is
+  // paced by the Nunchaku's own cooldown
+  { const { g: h, clock: k } = arena({ primary: cleaver(), foeAt: 1.2 }); run(h, k, 100); h.lastUpdateNow = k.t; h.primaryAttack(k.t, { x: 1, y: 0 }); const first = h.pendingMeleeContact; frame(h, k);
+    h.lastUpdateNow = k.t; h.primaryAttack(k.t, { x: 1, y: 0 }); assert.equal(h.pendingMeleeContact, first, 'without a cancel the swing holds its own gate');
+    h.toolReadyAt = 0; h._toolInputUpdate = true; h.lastUpdateNow = k.t; assert.equal(h.brawlerTool('nunchaku', k.t, { x: 1, y: 0 }), true); h._toolInputUpdate = false;
+    assert.ok(!((h.player.attackReadyAt || 0) > k.t), 'ready at once'); assert.equal(h.pendingMeleeContact, null);
+    h.lastUpdateNow = k.t + 1; h.primaryAttack(k.t + 1, { x: 1, y: 0 }); const second = h.pendingMeleeContact; assert.equal(second?.v, 3, 'the next swing starts straight after the cancel'); assert.notEqual(second, first);
+    const nunReady = h.toolReadyAt; assert.ok(nunReady - k.t <= NUNCHAKU.slash.cooldown * 1000 * h.toolCooldownScale() + 1e-6 && nunReady > k.t + 1, 'the Nunchaku keeps its own clock');
+    h._toolInputUpdate = true; h.lastUpdateNow = k.t + 2; assert.equal(h.brawlerTool('nunchaku', k.t + 2, { x: 1, y: 0 }), false); h._toolInputUpdate = false; assert.equal(h.pendingMeleeContact, second, 'inside the Nunchaku\'s cooldown there is no second cancel: the weave is paced by it'); }
 });
 test('the animation cancel under the pact: the paid swing\'s strike lands with its blow; outside it there is no strike', () => {
   const plain = cancelRun('cancel'), paid = cancelRun('cancel', true), alone = cancelRun('alone'); assert.equal(plain.g.pactSwings || 0, 0, 'outside the pact nothing is paid');
   assert.ok(paid.now > plain.now + 1, `the paid cleaver's strike landed at the cancel: ${paid.now} vs ${plain.now}`); assert.ok(paid.g.pactSwings >= 2, 'the swing and the press both paid');
   assert.equal(paid.g.pactArmed, null, 'the strike was spent'); assert.ok(paid.total > alone.total);
+});
+
+// The Moon Phase's plain light swing (Tim, 2026-12-24: "you still literally swing the blade"): a rapier tap still on its way lands
+// at the Nunchaku press and its cadence is skipped; holds, the step, the empowered tap and Guiding Moonlight are never touched.
+function moonRun(mode: 'alone' | 'cancel' | 'nun') {
+  const { g, s, clock } = arena({ foeAt: 1.2 }); s.equipment.primary = { ...moonbeamItem(s), power: 10 }; s.moonbeam = { ...(s.moonbeam || {}), uses: 0 };
+  run(g, clock, 100); const e = g.enemies[0], hp = e.hp, r: any = { g, clock, e, hp };
+  if (mode !== 'nun') { frame(g, clock, 'attack'); frame(g, clock); r.queued = g.moonbeam.queue.filter((q: any) => q.on && q.what === 'tap').length; r.readyBefore = g.moonbeam.ready; }
+  if (mode !== 'alone') { g.toolReadyAt = 0; g.lastUpdateNow = clock.t; g._toolInputUpdate = true; r.ok = g.brawlerTool('nunchaku', clock.t, { x: 1, y: 0 }); g._toolInputUpdate = false; r.now = hp - e.hp; r.ready = g.moonbeam?.ready; r.at = (g.player.attackReadyAt || 0) - clock.t; }
+  run(g, clock, 1500); r.total = hp - e.hp; return r;
+}
+test('the Moon Phase: a light tap lands once, at once, at the cancel; the next tap is ready straight after; its other moves are untouched', () => {
+  const alone = moonRun('alone'), nun = moonRun('nun'), c = moonRun('cancel');
+  assert.equal(c.queued, 1, 'a rapier tap on its way'); assert.ok(c.readyBefore > 0);
+  assert.equal(c.ok, true); assert.equal(c.now, alone.total, 'the tap landed at the press'); assert.equal(c.total, alone.total + nun.total, 'once: no double hit');
+  assert.equal(c.ready, 0, 'its cadence skipped'); assert.ok(!(c.at > 0), 'ready at once');
+  { const { g, clock } = c; frame(g, clock, 'attack'); frame(g, clock); assert.equal(g.moonbeam.queue.filter((q: any) => q.on && q.what === 'tap').length, 1, 'the next tap goes straight after'); }
+  // a hold (a charge, the step, the counter's stance) and the empowered form are never cancelled
+  { const { g, s, clock } = arena({ foeAt: 1.2 }); s.equipment.primary = { ...moonbeamItem(s), power: 10 }; run(g, clock, 100);
+    frame(g, clock, 'attack', 'attack'); for (let i = 0; i < 6; i++) frame(g, clock, null, 'attack'); assert.ok(g.moonbeam.hold, 'a hold');
+    const hold = g.moonbeam.hold; assert.equal(moonbeamCancelTap(g, clock.t), false); assert.equal(g.moonbeam.hold, hold);
+    g.moonbeam.hold = null; g.moonbeam.lightTap = false; g.moonbeam.ready = .5; assert.equal(moonbeamCancelTap(g, clock.t), false, 'after a move that is not the light tap, its recovery stands'); assert.equal(g.moonbeam.ready, .5);
+    const q = g.moonbeam.queue[0]; Object.assign(q, { on: true, what: 'tap', wait: .05, a: { ...(q.a || {}), form: 'great' } }); g.moonbeam.lightTap = true; assert.equal(moonbeamCancelTap(g, clock.t), false); assert.equal(q.on, true, 'the empowered tap is not a light swing: it lands on its own'); assert.equal(g.moonbeam.ready, .5); }
 });
 
 test('bounds: 60 s of presses under the pact, every weapon: finite, one strike a press, the pools fixed', () => {

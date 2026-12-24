@@ -100,7 +100,7 @@ import { relicDropOnKill, RELIC_TRADE_MAKERS } from "./relic-drops-run.ts"; // r
 import { RELIC_TRADE, relicTrader, isCanopyTrader, relicStock, buyRelic, canopyGoods, buyCanopyGood } from "./relic-trade.ts"; // relic trade (2026-12-24): relic brokers and the Bowerkin trader
 import { relicAreaLoaded, tickRelicHunter, huntRelic, relicKill, relicCleared, openRegionCacheHere } from "./relic-hunter-run.ts"; // relic leads and the Relic Hunter (2026-12-09)
 import { deedArea, deedEvent, deedKill } from "./hidden-deeds-run.ts"; // Hidden Deeds (2026-12-12): ordinary play opens the quests
-import { MOONBEAM, moonbeamState, moonbeamPress, tickMoonbeam, clearMoonbeam, moonbeamCounterOpen, moonbeamCounter, moonbeamOvercharging, savedMoonbeamRuntime, restoreMoonbeamRuntime } from "./moonbeam.ts";
+import { MOONBEAM, moonbeamState, moonbeamPress, moonbeamCancelTap, tickMoonbeam, clearMoonbeam, moonbeamCounterOpen, moonbeamCounter, moonbeamOvercharging, savedMoonbeamRuntime, restoreMoonbeamRuntime } from "./moonbeam.ts";
 import { artFor, noteArtHurt, noteArtPress, artFistIntercept, artMeleeHit, artAnchored, tickWeaponArts, transposeBonus, transposeMagic, weaponArtArmed, AWAKENED_ARTS, awakenedFor, WEAPON_ARTS, awakenedUp, landLavaSlash, refundArtCharge, fireKiShot, kiBurstAt, kiStrike, kiHittable } from "./weapon-arts.ts"; // weapon arts (2026-11-13)
 import { awakenedSwing, awakenedArtRelease, runeStruck, tickAwakenedArts } from "./awakened-arts.ts";
 import { pyroSwing, pyroSlam, tickPyromancer, savedPyromancer, restorePyromancer } from "./pyromancer.ts";
@@ -11859,20 +11859,22 @@ export class Game {
   pactToolStrikePower(base, cls, woven = false) { const v = Math.max(0, Number(base) || 0) * pactShare(this.save.maxStamina, cls, woven); return Number.isFinite(v) ? v : 0; }
   // The Nunchaku's animation cancel (tool-nunchaku.ts NUNCHAKU.cancelResolvesBlow; Tim, 2026-12-24): a press that interrupts the
   // weapon's pending blow lands that blow at once, as it would have landed (its own aim and target rules, its Pact strike, its
-  // Echo copies), then the slash plays. One resolution a blow: the record is spent, so nothing lands later. Only the rest of the
-  // swing's animation is skipped: a weighted swing's next press still waits for the time its chain (or recovery) would have
-  // opened (attackReadyAt), and a delayed contact's weapon keeps the cooldown it already set. Returns whether a blow resolved.
+  // Echo copies), then the slash plays. One resolution a blow: the record is spent, so nothing lands later. Light-weaving (Tim,
+  // 2026-12-24: "an animation cancel that lets you swing your weapon faster... cancel and then attack again"): the rest of the
+  // swing, its recovery and its chain wait are skipped, so the weapon is ready at once (attackReadyAt now; the Iron Fists keep
+  // their gate, which the Nunchaku shares). The weave is paced by the Nunchaku's own cooldown (and the pact's stamina). Returns
+  // whether a blow resolved.
   resolvePendingBlow(now = this.lastUpdateNow || 0) {
-    const q = this.pendingMeleeContact; if (!q) return false;
-    if (q.v === 1) { q.releaseAt = Math.min(Number(q.releaseAt) || now, now); return !!this.releasePendingMeleeContact(now).released; }
+    const q = this.pendingMeleeContact; if (!q) return this.moonbeamEquipped() ? moonbeamCancelTap(this, now) : false; // the Moon Phase's light tap (moonbeam.ts)
+    const p = this.player, ready = () => { if (p && !this.fistsEquipped()) p.attackReadyAt = Math.min(Number(p.attackReadyAt) || 0, now); }; // light-weaving: ready at once
+    if (q.v === 1) { q.releaseAt = Math.min(Number(q.releaseAt) || now, now); const done = !!this.releasePendingMeleeContact(now).released; if (done) ready(); return done; }
     if (q.v !== 3) return false;
     const spec = PRIMARY_SWINGS[q.weapon], st = swingStep(spec, q.step); if (!st) { this.cancelPendingMeleeContact('tool'); return false; }
-    const T = swingTimes(st, q.tempo, this._swingT || (this._swingT = {}), spec.lungeFrom), was = Number(q.elapsedMs) || 0, gate = Math.max(0, (T.chain ?? T.recovery) - was), p = this.player;
+    const T = swingTimes(st, q.tempo, this._swingT || (this._swingT = {}), spec.lungeFrom);
     q.queued = false; q.stopLeft = 0; // a buffered next step gives way to the press; a held hit-stop is skipped with the animation
     for (let i = 0; i < 4 && this.pendingMeleeContact === q && q.elapsedMs < T.activeEnd; i++) { q.lastNow = now - Math.min(1000, T.activeEnd - q.elapsedMs); this.tickMeleeSwing(now); } // the rest of the active window, swept at once (bounded)
     if (this.pendingMeleeContact === q) { if (T.chain != null) this.noteSwingChain(q); this.pendingMeleeContact = null; const v = p?.attackVisual; if (v?.meleeAction?.v === 3) v.presentationCancelled = true; if (p) p.meleeStrike = null; } // spent, as a cancel ends it (cancelPendingMeleeContact's swing branch), but the Fourfold Daggers' landed cuts still to come are theirs (not dropped)
-    if (p) p.attackReadyAt = Math.max(Number(p.attackReadyAt) || 0, now + gate); // never faster than the swing's own gate
-    return true;
+    ready(); return true;
   }
   // A strike of `amount` onto foe `e` (pactStrike, and a fist-kit tool's paid blow): see pactStrike.
   pactLand(e, amount, now = this.lastUpdateNow || 0) {
