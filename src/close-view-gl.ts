@@ -1,5 +1,5 @@
 import { MODEL_FLOATS, SKY_HAMMER_CRACKS, SKY_HAMMER_COLOURS, SKY_HAMMER_VEIN_UNIFORM } from "./close-view-models.ts";
-import { OUTDOOR } from "./close-view-outdoor.ts"; // the towering structures' faces, air and cloud deck (OUTDOOR.towering)
+import { OUTDOOR, GREAT_TREE_DRESS } from "./close-view-outdoor.ts"; // the towering structures' faces, air and cloud deck (OUTDOOR.towering)
 import { buildVisualRevision } from "./building.ts";
 import { TURNING } from "./treasure-annex-state.ts"; // turning crossings: the gilt seams in the walls (TURNING.seams)
 const gilf = (v) => Number(v).toFixed(4); // (the wall shader is written before glf below)
@@ -891,7 +891,7 @@ in vec3 a_pos; in vec3 a_nrm; in vec3 a_col; in float a_mat;
 out vec3 v_pos; out vec3 v_nrm; out vec3 v_col; out float v_kind; out float v_depth;
 void main() { float d; gl_Position = project(a_pos, d); v_pos = a_pos; v_nrm = a_nrm; v_col = a_col; v_kind = a_mat; v_depth = d; }`;
 const TERRAIN_FS = ENV_FS.slice(0, ENV_FS.lastIndexOf("void main() {")) + `
-in vec3 v_pos; in vec3 v_nrm; in vec3 v_col; in float v_kind; in float v_depth;
+in vec3 v_pos; in vec3 v_nrm; in vec3 v_col; in float v_kind; in float v_depth; uniform vec4 u_canopyFx;
 void main() {
   vec3 dir = v_pos - vec3(u_cam, u_hc);
   if (v_kind < 0.5) { outColor = vec4(finish(outdoorGround(v_pos.xy, dir, v_depth, overlayAt(v_pos.xy), v_pos.z)), 1.0); return; }
@@ -902,7 +902,7 @@ void main() {
     vec3 c6 = v_col * (0.5 + 0.26 * hash12(id6)) * (0.8 + 0.22 * streak) * (0.72 + 0.28 * foot); c6 = mix(c6, c6 * 0.45, mortar6); c6 = mix(c6, v_col * 0.4, band * 0.85);
     vec3 Nb6 = u_finish.z > 0.5 ? bump(N6, v_pos, h6 * 0.04 - band * 0.03) : N6; vec3 dif6, spe6; lightsAt(v_pos, Nb6, 0.0, dif6, spe6);
     outColor = vec4(finish(atmos(c6 * dif6, v_pos, v_depth, dif6)), 1.0); return; }
-  if (v_kind > 4.5) { vec3 dif0, spe0; lightsAt(v_pos, vec3(0.0, 0.0, 1.0), 0.0, dif0, spe0); outColor = vec4(finish(atmos(v_col * (0.85 + 0.3 * vnoise(v_pos.xy * 2.0)) * dif0, v_pos, v_depth, dif0)), 1.0); return; } // the ground in a great tree's shade
+  if (v_kind > 4.5) { vec3 dif0, spe0; lightsAt(v_pos, vec3(0.0, 0.0, 1.0), 0.0, dif0, spe0); float fl0 = u_canopyFx.x > 0.0 ? smoothstep(0.55, 0.85, vnoise(v_pos.xy * ${glf(GREAT_TREE_DRESS.polish.shade.scale)} * 0.7 + vec2(u_canopyFx.w, u_canopyFx.w * 0.6))) * u_canopyFx.x * 2.2 : 0.0; outColor = vec4(finish(atmos(v_col * (0.85 + 0.3 * vnoise(v_pos.xy * 2.0) + fl0) * dif0, v_pos, v_depth, dif0)), 1.0); return; } // the ground in a great tree's shade (round 6: flecks of sun through the crown)
   vec3 N = normalize(v_nrm); vec2 q = vec2(dot(v_pos.xy, vec2(-N.y, N.x)), v_pos.z);
   float n = fbm(q * vec2(1.7, 2.6)), strata = aline(fract(v_pos.z * 2.3 + n * 0.55) - 0.5, 0.07);
   vec3 c = v_col * (0.5 + 0.38 * n) * (1.0 - 0.22 * strata) + vec3(0.02, 0.018, 0.015);
@@ -918,13 +918,20 @@ void main() {
 // the environment so the ground is never shaded under them. a_mat: 0 rock, 1 masonry, 2 ice and crystal, 3 glass and
 // obsidian, 4 foliage, 5 bark and wood, 6 vitrified rubble; the props (version 2): 7 painted or oiled wood and cloth,
 // 8 metal fittings, 9 a lit ring or band (its own light, a little of the scene's).
+// Great trees, round 6 (close-view-outdoor.ts GREAT_TREE_DRESS.polish.sway): a_mat 10 is foliage that sways, shaded as 4: a
+// gentle drift of each vertex by a smooth field of its place and the time (u_sway: amplitude, time in seconds, spatial frequency,
+// on). Uniform time alone: nothing is rebuilt; u_sway.w is 0 with reduced motion, indoors and off a great tree.
 const PROP_VS = VS_COMMON + `
-in vec3 a_pos; in vec3 a_nrm; in vec3 a_col; in float a_mat;
+in vec3 a_pos; in vec3 a_nrm; in vec3 a_col; in float a_mat; uniform vec4 u_sway;
 out vec3 v_pos; out vec3 v_nrm; out vec3 v_col; out float v_mat; out float v_depth;
-void main() { float d; gl_Position = project(a_pos, d); v_pos = a_pos; v_nrm = a_nrm; v_col = a_col; v_mat = a_mat; v_depth = d; }`;
+void main() { vec3 P = a_pos; float m = a_mat;
+  if (m > 9.5) { m = 4.0; if (u_sway.w > 0.5) { vec2 q = a_pos.xy * u_sway.z; float t = u_sway.y;
+    P.xy += u_sway.x * vec2(sin(t * ${glf(GREAT_TREE_DRESS.polish.sway.speed[0])} + q.x + q.y * 0.6 + a_pos.z * 0.35), sin(t * ${glf(GREAT_TREE_DRESS.polish.sway.speed[1])} + q.y * 1.2 - q.x * 0.45 + a_pos.z * 0.3 + 1.7)); P.z += u_sway.x * 0.3 * sin(t * 1.6 + q.x * 0.8 - q.y); } }
+  float d; gl_Position = project(P, d); v_pos = P; v_nrm = a_nrm; v_col = a_col; v_mat = m; v_depth = d; }`;
 const PROP_FS = FS_COMMON + `
 in vec3 v_pos; in vec3 v_nrm; in vec3 v_col; in float v_mat; in float v_depth;
 uniform highp usampler2D u_mask; uniform ivec2 u_mapSize; uniform float u_sight; // the sight field (2026-11-18): indoors, a prop on a tile out of sight is left out
+uniform vec4 u_canopyFx; // great trees, round 6: dapple strength, the lowest height it reaches, the shade under a deck, the dapple's drift (0 with reduced motion); x 0: none
 void main() {
   /*CUT*/
   if (u_sight > 0.5) { ivec2 T = ivec2(floor(v_pos.xy)); if (T.x >= 0 && T.y >= 0 && T.x < u_mapSize.x && T.y < u_mapSize.y && (texelFetch(u_mask, T, 0).r & 2u) == 2u) discard; }
@@ -943,9 +950,13 @@ void main() {
   } else if (m < 3.5) { float n = vnoise(q * 5.0); c *= 0.8 + 0.3 * n; h = n; shin = 64.0;
   } else if (m < 4.5) { vec3 k = cells(v_pos.xy * 4.2 + vec2(v_pos.z * 3.1, -v_pos.z * 2.3)); float leaf = smoothstep(0.0, 0.5, k.x); c *= (0.62 + 0.5 * k.z) * (0.75 + 0.35 * leaf); h = leaf * 0.8 + k.z * 0.2;
   } else { float g = vnoise(vec2(q.x * 16.0, q.y * 1.6)); c *= 0.7 + 0.45 * g; h = g; }
-  if (u_finish.z > 0.5) N = bump(N, v_pos, h * 0.035);
+  vec3 N0 = N; if (u_finish.z > 0.5) N = bump(N, v_pos, h * 0.035);
   vec3 dif, spe; lightsAt(v_pos, N, shin, dif, spe);
   vec3 col = c * dif * (0.55 + 0.45 * smoothstep(0.0, 0.7, v_pos.z)) + spe * (shin > 0.0 ? 0.35 : 0.0); // darker at the foot
+  if (u_canopyFx.x > 0.0 && v_pos.z > u_canopyFx.y) { // great trees, round 6 (GREAT_TREE_DRESS.polish.shade): flecks of sun on what faces up, a soft green shade under a deck
+    float fl = smoothstep(0.52, 0.82, vnoise(v_pos.xy * ${glf(GREAT_TREE_DRESS.polish.shade.scale)} + vec2(u_canopyFx.w, u_canopyFx.w * 0.6)));
+    col *= 1.0 + u_canopyFx.x * (fl * 1.6 - 0.45) * smoothstep(0.35, 0.85, N0.z);
+    col = mix(col, col * vec3(0.5, 0.6, 0.48), u_canopyFx.z * smoothstep(0.2, 0.8, -N0.z)); }
   outColor = vec4(finish(atmos(col, v_pos, v_depth, dif)), 1.0);
 }`;
 // A house roof part way through its fade (OUTDOOR.buildings.fade): the same shading, screen-door dithered by u_cut (its
@@ -1027,6 +1038,12 @@ void main() { float r = length(v_loc), a, k = v_meta.x, fogK = clamp((v_depth - 
       vec2 q = p - c0; q = vec2(cos(an) * q.x - sin(an) * q.y, sin(an) * q.x + cos(an) * q.y); float bone = 1.0 - smoothstep(0.05, 0.08, length(vec2(max(abs(q.x) - 0.22, 0.0), q.y))); float knob = 1.0 - smoothstep(0.06, 0.09, length(vec2(abs(q.x) - 0.22, abs(q.y) - 0.04))); m = max(m, max(bone, knob)); }
     float skull = 1.0 - smoothstep(0.16, 0.2, length(p - vec2(0.25, -0.2))); m = max(m, skull); float eye = (1.0 - smoothstep(0.03, 0.05, length(p - vec2(0.2, -0.24)))) + (1.0 - smoothstep(0.03, 0.05, length(p - vec2(0.31, -0.24))));
     vec3 c = vec3(0.55, 0.51, 0.42) * lit * (1.0 - 0.8 * clamp(eye, 0.0, 1.0) * skull); a = m * v_meta.y * keep; outColor = vec4(c * a, a); return; }
+  if (k > 13.5 && k < 14.5) { // a canopy creature's tell on its deck (close-view.ts CLOSE_VIEW_DECK_TELL): v_meta.z its half-angle (a sector of the unit disc; pi a whole circle), below zero a strip (the quad itself); a soft pink fill and a brighter rim, as the standard view's
+    float f = max(fwidth(r), 1e-3), inside, edge;
+    if (v_meta.z < 0.0) { vec2 q = abs(v_loc); float d = max(q.x, q.y), fd = max(fwidth(d), 1e-3); inside = 1.0 - smoothstep(1.0 - fd, 1.0, d); edge = smoothstep(0.86 - fd, 0.86 + fd, d); }
+    else { float ang = abs(atan(v_loc.y, v_loc.x)), fa = max(fwidth(ang), 1e-3), side = v_meta.z > 3.1 ? 0.0 : smoothstep(v_meta.z - 0.09 / max(r, 0.15) - fa, v_meta.z - 0.09 / max(r, 0.15) + fa, ang);
+      inside = (1.0 - smoothstep(1.0 - f, 1.0, r)) * (v_meta.z > 3.1 ? 1.0 : 1.0 - smoothstep(v_meta.z - fa, v_meta.z + fa, ang)); edge = max(smoothstep(0.88 - f, 0.88 + f, r), side); }
+    a = v_meta.y * inside * (0.24 + 0.6 * edge) * keep; if (a < 0.004) discard; outColor = vec4(vec3(1.0, 0.36, 0.78) * a, a); return; }
   if (k > 12.5) { // a flame wing (Fire Lord's clones, fire-clone-hero.ts): v_meta.z its side (+1 right, -1 left), v_meta.w 1 flickering (0 held still)
     float sd = v_meta.z < 0.0 ? -1.0 : 1.0; vec2 p = vec2(v_loc.x * sd, v_loc.y); float u = clamp((p.x + 1.0) * 0.5, 0.0, 1.0), t = u_time * 0.001 * v_meta.w;
     float top = -0.3 + 1.25 * pow(u, 0.6), th = mix(1.15, 0.14, u) * (0.82 + 0.18 * abs(sin(u * 9.42 - t * 5.0))), bot = top - th; // the leading edge sweeping up and out; the trailing edge in flame feathers
@@ -1279,7 +1296,8 @@ export const GLF = { devW: 1, devH: 1, w: 1, h: 1, cx: 0, cy: 0, fx: 1, fy: 0, r
   silRuns: new Int32Array(2 * 16), nSil: -1, silFoes: 0, // silFoes: how many of those are creatures (the props wait only for a creature's silhouette)
   // towering structures (close-view-outdoor.ts outdoorTowerAir): the air below and above the eye and its colour; the cloud deck
   // (height, radius, alpha, drift), its noise (cover, softness, scale, edge) and its lit and shaded colours. Zero: none.
-  tower: new Float32Array(4), towerR: new Float32Array(4), towerC: new Float32Array(3), deck: new Float32Array(4), deckP: new Float32Array(4), deckC: new Float32Array(3), deckS: new Float32Array(3) };
+  tower: new Float32Array(4), towerR: new Float32Array(4), towerC: new Float32Array(3), deck: new Float32Array(4), deckP: new Float32Array(4), deckC: new Float32Array(3), deckS: new Float32Array(3),
+  sway: new Float32Array(4), canopyFx: new Float32Array(4) }; // great trees, round 6 (close-view-outdoor.ts greatTreeAir): the leaves' sway, the dapple and the shade under a deck
 export function drawSceneGL(ground, U, models = null, hero = null, beasts = null, fire = null) {
   const gl = S.gl; if (!closeViewGLFrameReady()) return false; const F = GLF; let calls = 0;
   try {
@@ -1306,7 +1324,8 @@ export function drawSceneGL(ground, U, models = null, hero = null, beasts = null
   const light = (P) => { const u = P.U; gl.uniform2f(u.u_player, F.px, F.py); gl.uniform3f(u.u_eye, F.cx, F.cy, F.hc); gl.uniform1f(u.u_time, F.time); gl.uniform2f(u.u_dev, F.devW, F.devH);
     gl.uniform3fv(u.u_amb, F.amb); gl.uniform3fv(u.u_torch, F.torch); gl.uniform4fv(u.u_torchP, F.torchP); gl.uniform4fv(u.u_lp, F.lp); gl.uniform4fv(u.u_lc, F.lc); gl.uniform1i(u.u_nl, F.nl);
     gl.uniform4fv(u.u_fogP, F.fogP); gl.uniform3fv(u.u_fog, F.fog); gl.uniform3fv(u.u_haze, F.haze); gl.uniform4fv(u.u_grade, F.grade); gl.uniform4fv(u.u_finish, F.finish);
-    if (u.u_water) gl.uniform4fv(u.u_water, F.water); gl.uniform4fv(u.u_sun, F.sun); gl.uniform3fv(u.u_sunC, F.sunC); gl.uniform4fv(u.u_tower, F.tower); gl.uniform4fv(u.u_towerR, F.towerR); gl.uniform3fv(u.u_towerC, F.towerC); };
+    if (u.u_water) gl.uniform4fv(u.u_water, F.water); gl.uniform4fv(u.u_sun, F.sun); gl.uniform3fv(u.u_sunC, F.sunC); gl.uniform4fv(u.u_tower, F.tower); gl.uniform4fv(u.u_towerR, F.towerR); gl.uniform3fv(u.u_towerC, F.towerC);
+    if (u.u_sway) gl.uniform4fv(u.u_sway, F.sway); if (u.u_canopyFx) gl.uniform4fv(u.u_canopyFx, F.canopyFx); }; // great trees, round 6
   const cutU = (P) => { if (P.U.u_cut) gl.uniform4fv(P.U.u_cut, F.cut); if (P.U.u_cutB) gl.uniform4fv(P.U.u_cutB, F.cutB); if (P.U.u_cutC) gl.uniform4fv(P.U.u_cutC, F.cutC); if (P.U.u_cutNear) gl.uniform1f(P.U.u_cutNear, F.cutNear); if (P.U.u_cutZ) gl.uniform4fv(P.U.u_cutZ, F.cutZ); }; // the orbit's cutout
   gl.clearColor(F.fog[0], F.fog[1], F.fog[2], 1); gl.clearDepth(1); gl.disable(gl.SCISSOR_TEST); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   // 1. walls, trim, arches and props: the static buffer, opaque, with depth (first, so the environment is never shaded where a wall stands)

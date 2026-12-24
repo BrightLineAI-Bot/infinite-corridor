@@ -228,7 +228,7 @@ const PINNED = [
   ["PIN1", 30, -7, 0, "2dfd2898bf2b389d"],
   ["PIN1", 29, -6, 0, "5326e92c8259b0e6"],
   ["PIN1", -8, 14, 0, "517090a4ebfb45f8"],
-  ["PIN1", -9, 15, 0, "5a14994784c307ac"], // 2026-12-23 great trees round 5 (landscape 44): new ground here also has the Bowerkin on its grove (folk objects); tiles unchanged (round 4: 8bebafce9ca46a7a) // 2026-12-23 great trees round 4 (landscape 43): new ground here grows a grove (one companion trunk, 4 tiles) with a canopy lookout and cache chest
+  ["PIN1", -9, 15, 0, "236ea8ed6ed35b78"], // 2026-12-24 great trees round 6 (landscape 45): the Bowerkin crown here is a safe settlement, so its hostile canopy creatures are gone; tiles unchanged
   ["PIN1", 19, 25, 0, "f37e27c258ee0267"],
   ["PIN1", 18, 26, 0, "32f98ce1bd7e687d"]
 ];
