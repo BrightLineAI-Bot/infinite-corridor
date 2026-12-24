@@ -32,7 +32,7 @@ import { rng, hashSeed } from "./random.ts";
 import { mapWidth } from "./tool-kit.ts";
 import { RELIC_HUNTER, RELIC_LEADS, installRehome, ensureRelicHunt, takeGiftSay, relicFindsTick, relicLeadDue, relicLeadTold, relicLeadPlace, relicHunterState, senseRelic, hunterGain, hunterLearn, hunterStats, huntLock, huntRelease, revalidateLock, lockFor, relicSide, bandWord, findRecord, setFocus, wayWords, siteName, rehomeOn, laidFind, annexHome, deepHome, homePass, crossingUntouched, eachSite, chooseFocus, RELIC_WORDS, relicStep, stepWords, RELIC_GUIDE, guideFor, guideWords, guideText, guideDetail, guideWay, GUIDE_WAY_TEXT, leadFocusId, guideZone, RELIC_HUNT } from "./relic-hunter.ts";
 import { nimbusRumour } from "./nimbus-find.ts"; // a re-homed Nimbus's lead follows it (rehomeLive, followLeads)
-import { LETHAL_KINDS, DEEP_WATER, sideWalled, wallSidesOf } from "./landscape.ts";
+import { LETHAL_KINDS, DEEP_WATER, sideWalled, wallSidesOf, fallDamage } from "./landscape.ts";
 import { canSwim } from "./water-traversal.ts";
 import { aboard } from "./boats.ts";
 import { PENTAGON, pentagonPlan, regionAt, pentagonLinkKey, pentagonCentre, pentagonAt } from "./pentagon.ts"; // a Pentagon's relics (RELIC_LEADS.pent)
@@ -649,14 +649,15 @@ function markDead(S, rx, ry, id) {
 function deadAt(S, rx, ry, id) { if (!S.dead || S.deadFor !== id) return false; for (let i = 0; i < S.deadN; i++) if (S.dead[i * 2] === rx && S.dead[i * 2 + 1] === ry) return true; return false; }
 // (2026-12-24, FOLLOW-A at -7,-17: off the field on a castle's court five levels above a bridge, the nearest field tile was the
 // bridge below, and walking to it was a fatal fall) Whether she can walk straight from her feet (x0, y0) to tile (x1, y1): each tile
-// passable and each step a climb the field allows (up one, down at most P.drop), never a fall off a ledge: the straight line her
+// off deadly ground and each step one the mover takes (up one, down at most P.drop: never a fall that hurts; a wall she slides along is
+// no danger): the straight line her
 // feet would walk from where they stand (the samples' footprint, as lineClear), not the tiles' own path. No allocation.
 function rejoinStep(T, W, H, x0, y0, x1, y1) {
-  const ex = x1 + .5, ey = y1 + .5, n = Math.ceil(Math.hypot(ex - x0, ey - y0) * 3); let prev = -1;
+  const ex = x1 + .5, ey = y1 + .5, n = Math.ceil(Math.hypot(ex - x0, ey - y0) * 3); let prev = -1, own = -1;
   for (let k = 0; k <= n; k++) {
     const u = n ? k / n : 0, fx = x0 + (ex - x0) * u, fy = y0 + (ey - y0) * u;
-    const top = Number(T[Math.floor(fy) * W + Math.floor(fx)]?.elev) || 0;
-    for (let c = 0; c < 4; c++) { const x = Math.floor(fx + (c & 1 ? HALF_X : -HALF_X)), y = Math.floor(fy + (c & 2 ? HALF_Y : -HALF_Y)); if (x < 0 || y < 0 || x >= W || y >= H || !passable(T[y * W + x]) || top - (Number(T[y * W + x].elev) || 0) > P.drop) return false; }
+    const ci = Math.floor(fy) * W + Math.floor(fx), top = Number(T[ci]?.elev) || 0; if (k === 0) own = ci;
+    for (let c = 0; c < 4; c++) { const x = Math.floor(fx + (c & 1 ? HALF_X : -HALF_X)), y = Math.floor(fy + (c & 2 ? HALF_Y : -HALF_Y)); if (x < 0 || y < 0 || x >= W || y >= H) return false; const t = T[y * W + x]; if (!t || t.chasm || t.pit || (LETHAL_KINDS.has(t.kind) && !(WAY.water && WATER.has(t.kind))) || (own !== ci && fallDamage(top - (Number(t.elev) || 0), 1) === Infinity)) return false; } // a wall it slides along is no danger
     const i = Math.floor(fy) * W + Math.floor(fx); if (i !== prev) { if (prev >= 0 && !climb(T[prev], T[i])) return false; prev = i; }
   }
   return true;
@@ -670,13 +671,13 @@ function edgy(T, i, W, H) {
 // (x0, y0) her feet, (x1, y1) a tile; the samples' footprint (HALF either side) must stand on such tiles too, and each step
 // between them is level or down (a climb is taken step by step along the field, never on a straight pull).
 function lineClear(S, T, x0, y0, x1, y1) {
-  const W = S.wayW, H = S.wayH, D = S.wayD, ex = x1 + .5, ey = y1 + .5, n = Math.ceil(Math.hypot(ex - x0, ey - y0) * 3); let prev = -1;
+  const W = S.wayW, H = S.wayH, D = S.wayD, ex = x1 + .5, ey = y1 + .5, n = Math.ceil(Math.hypot(ex - x0, ey - y0) * 3); let prev = -1, own = -1;
   for (let k = 0; k <= n; k++) {
-    const u = n ? k / n : 0, fx = x0 + (ex - x0) * u, fy = y0 + (ey - y0) * u, mid = T[Math.floor(fy) * W + Math.floor(fx)], top = Number(mid?.elev) || 0;
+    const u = n ? k / n : 0, fx = x0 + (ex - x0) * u, fy = y0 + (ey - y0) * u, ci = Math.floor(fy) * W + Math.floor(fx), top = Number(T[ci]?.elev) || 0; if (k === 0) own = ci;
     for (let c = 0; c < 4; c++) {
       const x = Math.floor(fx + (c & 1 ? HALF_X : -HALF_X)), y = Math.floor(fy + (c & 2 ? HALF_Y : -HALF_Y)); if (x < 0 || y < 0 || x >= W || y >= H) return false;
       const i = y * W + x; if (D[i] < 0 || S.wayS[i] || !passable(T[i]) || wallSidesOf(T[i]).length) return false; // thin walls: the field's own way round
-      if (top - (Number(T[i].elev) || 0) > P.drop) return false; // (2026-12-24, FOLLOW-A at -7,-17) her footprint over a ledge's corner: the samples' middles missed the drop she fell by
+      if (own !== ci && fallDamage(top - (Number(T[i].elev) || 0), 1) === Infinity) return false; // (2026-12-24, FOLLOW-A at -7,-17) her footprint over a lethal ledge's corner (landscape.ts fallDamage) once she has left her own tile: the samples' middles missed the drop she fell by
     }
     const i = Math.floor(fy) * W + Math.floor(fx); if (i !== prev) { if (prev >= 0 && (!climb(T[prev], T[i]) || (Number(T[i].elev) || 0) > (Number(T[prev].elev) || 0))) return false; prev = i; }
   }

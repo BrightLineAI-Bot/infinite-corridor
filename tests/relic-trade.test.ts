@@ -247,13 +247,15 @@ test('Relic hunts: one row a relic; never-found relics first (site words only, m
   const sky = P.rows.filter((r: any) => r.field === 'skyHammer'); assert.equal(sky.length, 1); assert.ok(sky[0].isNew); assert.ok(!/Sky Crash/.test(sky[0].name)); assert.match(sky[0].name, /Infinite tier \d+$/);
 });
 
-test('the leads prefer a relic never found over a copy of one found; the spider\'s own sense keeps the nearest', () => {
+test('the spider and the leads prefer a relic never found over a copy of one found, within the slack', () => {
   const s = journey('PREFER', ['atlasStone']); s.explored = {};
   s.atlasStone.finds = [{ t: 0, i: 0, rx: 1, ry: 0, state: 'waiting' }]; s.skyHammer.finds = [{ t: 0, i: 0, rx: 6, ry: 0, state: 'waiting' }];
   for (const f of ['moonbeam', 'greatbow', 'driversWhip', 'plagueMines', 'nunchaku', 'bendersGourd', 'architectsCompass', 'infectorMite', 'striderRig', 'trephiningBlade', 'rampartStaff']) if (s[f]?.find) s[f].find = null;
   for (const f of ['stormWinder', 'asceticHeaddress', 'sentinelRig', 'zipcaster', 'cloudfront']) s[f].finds = [];
   assert.ok(preferKey(s, 'skyHammer') < preferKey(s, 'atlasStone')); assert.equal(preferKey(s, 'atlasStone'), RELIC_PREFER.rank.found * RELIC_PREFER.slack);
-  const fo: any = chooseFocus(s, 0, 0, 16, 16, 32, null, null, '', true, null, 0); assert.equal(fo.field, 'atlasStone', 'the spider\'s own sense still takes the nearest');
+  const fo: any = chooseFocus(s, 0, 0, 16, 16, 32, null, null, '', true, null, 0); assert.equal(fo.field, 'skyHammer', 'the spider\'s own pick: the never-found one, though farther');
+  s.skyHammer.unlocked = true; const fo2: any = chooseFocus(s, 0, 0, 16, 16, 32, null, null, '', true, null, 0); assert.equal(fo2.field, 'atlasStone', 'both found: the nearest'); s.skyHammer.unlocked = false;
+  s.skyHammer.finds[0].rx = 40; const fo3: any = chooseFocus(s, 0, 0, 16, 16, 32, null, null, '', true, null, 0); assert.equal(fo3.field, 'atlasStone', `beyond the slack (${RELIC_PREFER.slack * 2} sections a rank): the nearest`); s.skyHammer.finds[0].rx = 6;
   s.relicHunt.drought.mark = -1e4; s.relicHunt.leads.at = -1e4; for (let i = 0; i < 200; i++) s.explored[`${i},50`] = true;
   const lead: any = relicLeadDue(s, 0, 0, 0, false, '', { drought: true }); assert.ok(lead); assert.deepEqual([lead.rx, lead.ry], [6, 0], 'the drought lead names the never-found one, though farther');
 });
@@ -310,4 +312,16 @@ test('the spider with no way never stands over deadly ground: a walker at the op
     if (Math.hypot(p.x - lx, p.y - ly) < .02) { if (++still >= 6) { jump = true; still = 0; } } else still = 0; lx = p.x; ly = p.y;
   }
   assert.ok(noWay > 0, 'it had no way there at first'); assert.equal(over, 0, `its station stood over deadly ground ${over} times`);
+});
+
+import { wonderAt } from '../src/wonders.ts';
+test('the Bowerkin trader canopy-life lays on a real great tree trades through the relic stock', () => {
+  let trader: any = null, g: any = null;
+  for (const seed of ['CLIMB18', 'GROVE-3', 'SURVEY19']) { for (let y = 14; y < 220 && !trader; y++) for (let x = 14; x < 220 && !trader; x++) { if (!wonderAt(seed, x, y, 'tree')) continue;
+    const s: any = freshSave(); s.seed = seed; g = new Game(s, 0); g.rx = x; g.ry = y; g.loadArea('overworld', false); trader = g.map.objects.find((o: any) => o.canopyFolk && o.kind === 'shelterMerchant') || null; } if (trader) break; }
+  assert.ok(trader, 'a Bowerkin trader on some great tree'); assert.ok(isCanopyTrader(trader.id), trader.id);
+  const s = g.save; for (const id of TIM) { const e = RELIC_TRADE.relics.find((r) => r.id === id)!; s[e.field][e.flag] = true; } s.level = 35; s.materials.cinderIron = 500; s.materials.lumenDust = 100;
+  assert.equal(applyInteraction(trader, 'trade', s).transition, 'trade');
+  const shop = vendorShop(s, trader.id); assert.equal(shop.profile, RELIC_TRADE.canopy.profile); assert.ok(shop.relics.ids.length >= 2 && shop.relics.ids.every((id: string) => TIM.includes(id)));
+  const villager = g.map.objects.find((o: any) => o.canopyFolk && o.kind === 'villager'); if (villager) assert.equal(applyInteraction(villager, 'trade', s)?.transition, undefined, 'villagers do not trade');
 });
