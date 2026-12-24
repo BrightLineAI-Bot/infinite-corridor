@@ -141,6 +141,7 @@ in vec3 v_pos; in vec3 v_nrm; in vec2 v_uv; in float v_depth; in float v_crystal
 flat in int v_layer; flat in int v_class;
 uniform sampler2DArray u_hero; uniform float u_pass; uniform float u_alpha; uniform float u_powerSuit;
 uniform vec3 u_tint; uniform float u_hit; uniform vec3 u_sil; uniform vec4 u_water;
+uniform vec4 u_skinTone; // her chosen skin tone (cosmetics.ts SKIN_TONES: rgb, and w 1 when one is chosen; 0: Natural): toneSkin
 uniform float u_female; // 1 for her body (close-view-hero.ts closeViewHeroBodyAsset), so a body look can dress her apart
 uniform float u_body; // a body skin's look (cosmetics.ts bodyLook().shade): 0 none, 1 Crystalline armour, 2 Wraith armour, 3 the Ascetic's Headdress, 4 Callow's suit, 5 the Likeness, 6 the Ascetic's body under the Skull Clamp (close-view.ts), 7-16 the relic armour (relic-armor-looks.ts)
 vec3 g_facet; vec3 g_glint; // the crystal's flat facet normal (toward the eye) and its highlight, set in main() while u_body is on
@@ -173,12 +174,15 @@ vec3 wraithHood(vec3 c) {
 // bare, sallow skin whose painted shading is kept only as faint hollows and the turn from the light deepened, so its thin
 // shape reads; the source's mask and hair turn to old gold (the Headdress over them), the lenses dark under the gold mask.
 ${asceticGlsl()}
+// Her skin tone (2026-12-24): the tone's colour carrying the skin's own light and shade (its luminance over the natural lit skin's),
+// with a little of that shade added back, so a very dark tone still shows the ribs and the turn of the body. Off (w 0): unchanged.
+vec3 toneSkin(vec3 s) { if(u_skinTone.w<.5) return s; float k=pow(dot(s,vec3(.2126,.7152,.0722))/${glf(.2126*HERO_ASCETIC_SKIN.tone.lit[0]+.7152*HERO_ASCETIC_SKIN.tone.lit[1]+.0722*HERO_ASCETIC_SKIN.tone.lit[2])},1.3); return max(u_skinTone.rgb*k+vec3((k-1.0)*.1),0.0); } // k: the skin's light over the natural lit skin's (so the tone is its lit colour), a little steeper so a pale tone keeps its ribs
 vec3 asceticSkin(vec3 c) {
   float l=dot(c,vec3(.2126,.7152,.0722)), turn=clamp(dot(normalize(v_nrm),normalize(u_eye-v_pos)),0.0,1.0);
   // the painted outfit's shading kept only as a faint mottle (its seams and collar must not read), the form from the turn alone
   // the source's painted outfit (its seams and collar) is not read at all: the skin's marks are painted on its bind positions
   vec3 skin=mix(${glv(HERO_ASCETIC_SKIN.tone.dark)},${glv(HERO_ASCETIC_SKIN.tone.lit)},smoothstep(.0,.8,turn))+${glv(HERO_ASCETIC_SKIN.tone.hollow)}*(1.0-turn)*(1.0-turn); // warm in the hollows, so the thin limbs and ribs read
-  float ash; skin*=asceticChest(v_bind)*asceticMarks(v_bind,ash); // the bones, ribs, sinews and scars; the ash and dust
+  float ash; skin*=asceticChest(v_bind)*asceticMarks(v_bind,ash); skin=toneSkin(skin); // her skin tone, under the ash and the cloth // the bones, ribs, sinews and scars; the ash and dust
   skin=mix(skin,${glv(HERO_ASCETIC_SKIN.ash.color)}*mix(.7,1.0,turn),clamp(ash,0.0,1.0));
   float wf; float wr=asceticWraps(v_bind,wf); skin=mix(skin,asceticCloth(wf,turn)*.92,wr); // the wrist and ankle wraps
   float fold; float w=asceticWrap(v_bind,fold); // the loincloth's wrap (HERO_ASCETIC_SKIN.wrap)
@@ -189,7 +193,7 @@ vec3 asceticSkin(vec3 c) {
 // bind space is its own, so the body's rib, ash and wrap maps must not be read there: they had turned it a pale ash grey).
 vec3 asceticHeadSkin() {
   float turn=clamp(dot(normalize(v_nrm),normalize(u_eye-v_pos)),0.0,1.0);
-  return (mix(${glv(HERO_ASCETIC_SKIN.tone.dark)},${glv(HERO_ASCETIC_SKIN.tone.lit)},smoothstep(.0,.8,turn))+${glv(HERO_ASCETIC_SKIN.tone.hollow)}*(1.0-turn)*(1.0-turn))*${glf(HERO_ASCETIC_SKIN.head)};
+  return toneSkin((mix(${glv(HERO_ASCETIC_SKIN.tone.dark)},${glv(HERO_ASCETIC_SKIN.tone.lit)},smoothstep(.0,.8,turn))+${glv(HERO_ASCETIC_SKIN.tone.hollow)}*(1.0-turn)*(1.0-turn))*${glf(HERO_ASCETIC_SKIN.head)}); // her skin tone too
 }
 bool asceticHair(vec3 c) { float hi=max(c.r,max(c.g,c.b)); return hi>${glf(HERO_ASCETIC_SKIN.hair.light)}&&(hi-min(c.r,min(c.g,c.b)))/max(hi,.02)<${glf(HERO_ASCETIC_SKIN.hair.sat)}; } // her white hair (HERO_ASCETIC_SKIN.hair): kept source-painted under the Headdress
 vec3 asceticGold(vec3 c) {
@@ -380,7 +384,7 @@ export function uploadHeroFrame(gl,s,frame) {
 // drawn again in the body pass only, offset and fainter, never as wall silhouettes.
 export function drawHeroGL(gl,s,frame,pass,cam,light,silhouette) {
   const p=s.program,u=p.U;gl.useProgram(p.p);gl.bindVertexArray(s.vao);cam(p);light(p);
-  gl.uniform1i(u.u_hero,3);gl.uniform1f(u.u_pass,pass);gl.uniform1f(u.u_alpha,frame.alpha);gl.uniform1f(u.u_powerSuit,frame.powerSuit?1:0);gl.uniform1f(u.u_body,frame.bodyShade>0?frame.bodyShade:0);gl.uniform1f(u.u_female,frame.asset?.body==='female'?1:0);gl.uniform3fv(u.u_tint,frame.tint);gl.uniform1f(u.u_hit,frame.hitFlash);gl.uniform3fv(u.u_sil,silhouette);gl.uniform3f(u.u_offset,0,0,0);
+  gl.uniform1i(u.u_hero,3);gl.uniform1f(u.u_pass,pass);gl.uniform1f(u.u_alpha,frame.alpha);gl.uniform1f(u.u_powerSuit,frame.powerSuit?1:0);gl.uniform1f(u.u_body,frame.bodyShade>0?frame.bodyShade:0);{const T=frame.skinTone;gl.uniform4f(u.u_skinTone,T?T[0]:0,T?T[1]:0,T?T[2]:0,T?T[3]:0);} /* her skin tone (no allocation) */ gl.uniform1f(u.u_female,frame.asset?.body==='female'?1:0);gl.uniform3fv(u.u_tint,frame.tint);gl.uniform1f(u.u_hit,frame.hitFlash);gl.uniform3fv(u.u_sil,silhouette);gl.uniform3f(u.u_offset,0,0,0);
   gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D_ARRAY,s.texture);gl.drawElements(gl.TRIANGLES,frame.indexCount,gl.UNSIGNED_SHORT,0);
   let draws=1;const n=pass>.5?0:Math.min(frame.ghostCount|0,(frame.ghosts?.length|0)>>2);
   if(n>0){gl.uniform3fv(u.u_tint,frame.ghostTint);gl.uniform1f(u.u_hit,0);for(let i=0;i<n;i++){const o=i*4;gl.uniform3f(u.u_offset,frame.ghosts[o],frame.ghosts[o+1],frame.ghosts[o+2]);gl.uniform1f(u.u_alpha,frame.ghosts[o+3]);gl.drawElements(gl.TRIANGLES,frame.indexCount,gl.UNSIGNED_SHORT,0);draws++;}gl.uniform3f(u.u_offset,0,0,0);}

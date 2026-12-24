@@ -16,7 +16,7 @@
 // (CRYSTAL_MASK_DROP: any defeat, any number of times, `chance` each, and sure by the `pity`th). Once owned neither gives it again.
 // Save: the defeats rolled, save.wayfarer.cosmetics.maskRolls (additive at schema 14, normalised by cosmetics.ts ensureCosmetics).
 import { hashSeed } from './random.ts';
-import { bodyLook, wornSkin, ownsSkin, grantSkin, ensureCosmetics } from './cosmetics.ts';
+import { bodyLook, wornSkin, ownsSkin, grantSkin, ensureCosmetics, skinToneVec } from './cosmetics.ts';
 import { isSkullClamp } from './items.ts';
 
 export const CRYSTAL_MASK_SKIN = 'crystal-mask:head';
@@ -45,6 +45,7 @@ export function frameHeadLook(save, frame = '') {
 // HERO_GAUNT.bare (passed in, so this module stays free of the view's).
 export function setHeroHeadInput(input, save, frame, bareShade) {
   const L = frameHeadLook(save, frame);
+  input.skinTone = skinToneVec(save); // her chosen skin tone (cosmetics.ts SKIN_TONES), one frozen array a tone
   input.powerSuit = L.frame === 'suit' && L.suit; input.bodyKit = L.bodyKit; input.bodyShade = L.bare ? bareShade : L.bodyShade; input.headKit = L.head;
   return L;
 }

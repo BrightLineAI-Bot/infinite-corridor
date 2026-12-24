@@ -27,6 +27,7 @@ import { MODEL_FLOATS, MODEL_MAX_VERTICES, HERO_SLOT_EXTRA_TRIANGLES, writeClose
 import { HEAD_OVERLAY_TRIANGLES } from './close-view-player-forms.ts'; import { setHeroHeadInput, robotHeadKey, frameHeadLook } from './suit-looks.ts'; import { HERO_GAUNT } from './close-view-hero.ts'; // the Skull Clamp worn (2026-12-19)
 import { closeViewHeldToolKind, writeCloseViewHeldTool } from './close-view-sweep-gear.ts';
 import { CLOSE_VIEW_HELD_GEAR, closeViewHeldHand, playerFormModelKey } from './close-view-player-presentation.ts';
+import { SKIN_TONES, skinTone, setSkinTone } from './cosmetics.ts';
 import { COSMETIC_TYPES, COSMETIC_BODY_TYPES, cosmeticType, skinsForType, ownsSkin, wornSkin, wearSkin, cosmeticsFound, heroGearSkin, equippedSkin, equippedType, bodyLook, giftSkin } from './cosmetics.ts';
 import { importedEmitterAppearance, cleaverCarryFrame } from './action-motion.ts';
 import { primaryCarryKind, rangedWeapon, itemTier, toolKey, isSkullClamp } from './items.ts';
@@ -273,6 +274,8 @@ export function wardrobeArmourRows(save) {
 }
 // Wears a skin from the Skins list ('' for Default). Returns cosmetics.ts wearSkin's { ok, message }.
 export const wardrobeWear = (save, type, id) => wearSkin(save, type, id);
+// The Skin tone row (Tim, 2026-12-24; cosmetics.ts SKIN_TONES): Natural, then every tone, all offered from the start. Pure: the row drawn.
+export function wardrobeToneRow(save) { const on = skinTone(save)?.id || ''; return [{ id: '', name: 'Natural', hex: '', on: on === '' }, ...SKIN_TONES.map((t) => ({ id: t.id, name: t.name, hex: t.hex, on: on === t.id }))]; }
 // The save the preview poses while a type that is not equipped is tried on: the save itself with a stand-in of that type in its
 // slot (cosmetics.ts COSMETIC_TYPES[].item) and that slot in hand. Made once a try-on (no copy per frame); never stored.
 export function wardrobeTryOn(save, type) {
@@ -367,6 +370,11 @@ export function mountWardrobe(host, ctx) {
         out.push(row);
       }
     }
+    { const row = el('div', 'wardrobe-skin-row'), list = el('div', 'wardrobe-skin-list'); row.dataset.type = 'skin-tone'; // her skin tone: Natural and the swatches
+      row.append(el('span', 'wardrobe-skin-type', 'Skin tone (her bare skin; hair, clothes and masks keep theirs)'), list);
+      for (const t of wardrobeToneRow(save)) { const b = btn(t.hex ? '' : t.name, () => { const r = setSkinTone(save, t.id); if (r.ok === false) { ctx.note?.(r.message); return; } ctx.persist?.(); renderSkins(); dirty = true; });
+        b.className = t.hex ? 'wardrobe-skin wardrobe-tone' : 'wardrobe-skin'; if (t.hex) b.style.background = t.hex; b.setAttribute('aria-pressed', String(t.on)); b.setAttribute('aria-label', `Skin tone: ${t.name}`); b.title = t.name; list.append(b); }
+      out.push(row); }
     skins.replaceChildren(...out);
   }
   function renderViews() {
