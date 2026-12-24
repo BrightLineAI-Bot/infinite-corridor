@@ -10,7 +10,7 @@ const f = Object.freeze;
 export const CROWN_RELIC_DRAW = f({
   sky: f({ stone: "#a89d86", hi: "#cfc4aa", dark: "#6e6555", lip: "#4f483d", bronze: "#b08a3e", bark: "#4e3320", moss: "#5f7f3a",
     rim: "#86bfe8", mid: "#c4e5fb", core: "#ffffff", rune: "#9fe4ff", seal: "#6d675c", sealRune: "#8a96a2", glow: "160,215,255" }),
-  star: f({ stone: "#5e5866", hi: "#7d7588", dark: "#3c3742", void: "#06070d", star: "#fff0c4", blue: "#bfd8ff", rune: "#c58cff", bark: "#3f2a18", seal: "#4a4552", glow: "190,150,255" }),
+  star: f({ stone: "#5e5866", hi: "#7d7588", dark: "#3c3742", void: "#0b0e11" /* the Starfield door's dark since release 631 */, star: "#fff0c4", blue: "#bfd8ff", rune: "#c58cff", bark: "#3f2a18", seal: "#4a4552", glow: "190,150,255" }),
   reliquary: f({ stone: "#bdb6c9", hi: "#ece6f6", dark: "#7d768a", gilt: "#c8a046", giltHi: "#f0d27a", bowl: "#2a0d16", bone: "#ece4d0", heart: "#9e1f33", heartHi: "#d84a5e", vessel: "#6e1424", vein: "#ff8aa0", glow: "255,110,120" }),
   turnMs: 9000, beatMs: 1600,
 });
@@ -55,7 +55,7 @@ function drawStarDoor(ctx, o, s, now, still) {
   ctx.fillStyle = "#00000055"; ctx.beginPath(); ctx.ellipse(cx, base, s * .58, s * .14, 0, 0, TAU); ctx.fill();
   if (open) glow(ctx, cx, base - s * .62, s * .9, D.glow, .28);
   // the opening: the dark, full of stars, a few turning about its middle; sealed, a slab
-  ctx.fillStyle = open ? D.void : D.seal; ctx.fillRect(cx - a, top, a * 2, base - top - s * .04);
+  ctx.fillStyle = open ? D.void : D.seal; ctx.beginPath(); ctx.rect(cx - a, top, a * 2, base - top - s * .04); ctx.fill();
   if (open) { ctx.save(); ctx.beginPath(); ctx.rect(cx - a, top, a * 2, base - top); ctx.clip();
     for (let i = 0; i < 9; i++) { const u = ((i * 37) % 9) / 9, v = ((i * 53) % 9) / 9, tw = still ? 1 : .6 + .4 * Math.sin(now / 500 + i * 2.1); ctx.globalAlpha = tw; ctx.fillStyle = i % 3 ? D.star : D.blue; ctx.fillRect(cx - a + u * a * 2, top + v * (base - top - s * .1), Math.max(1, s * .035), Math.max(1, s * .035)); }
     ctx.globalAlpha = 1; for (let i = 0; i < 5; i++) { const ang = t + i / 5 * TAU, r = s * (.06 + .03 * i); diamond(ctx, cx + Math.cos(ang) * r, base - s * .58 + Math.sin(ang) * r * 1.4, s * .025, s * .045, D.blue); } ctx.restore(); }
