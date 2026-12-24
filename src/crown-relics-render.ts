@@ -12,6 +12,8 @@ export const CROWN_RELIC_DRAW = f({
     rim: "#86bfe8", mid: "#c4e5fb", core: "#ffffff", rune: "#9fe4ff", seal: "#6d675c", sealRune: "#8a96a2", glow: "160,215,255" }),
   star: f({ stone: "#5e5866", hi: "#7d7588", dark: "#3c3742", void: "#0b0e11" /* the Starfield door's dark since release 631 */, star: "#fff0c4", blue: "#bfd8ff", rune: "#c58cff", bark: "#3f2a18", seal: "#4a4552", glow: "190,150,255" }),
   reliquary: f({ stone: "#bdb6c9", hi: "#ece6f6", dark: "#7d768a", gilt: "#c8a046", giltHi: "#f0d27a", bowl: "#2a0d16", bone: "#ece4d0", heart: "#9e1f33", heartHi: "#d84a5e", vessel: "#6e1424", vein: "#ff8aa0", glow: "255,110,120" }),
+  spent: f({ stone: "#a9a3b2", hi: "#c4bfcc", dark: "#6f6a78", gilt: "#7a6638", giltHi: "#9a8450", bowl: "#0b0608", bone: "#bdb3a0", vein: "#4a1a24" }),
+  rest: f({ stone: "#8a8272", hi: "#a39a88", dark: "#5e574b", moss: "#3f5f2c", rune: "#6f7a66", glow: "#9dffae", glowRgb: "157,255,174" }),
   turnMs: 9000, beatMs: 1600,
 });
 const TAU = Math.PI * 2;
@@ -74,10 +76,10 @@ function drawStarDoor(ctx, o, s, now, still) {
 }
 // The bloom of Divine Viscera on a risen rite tree's crown, as its reliquary (renderer.ts, the visceraBloom object).
 export function drawVisceraReliquary(ctx, o, s, now, still = false) {
-  const D = CROWN_RELIC_DRAW.reliquary, cx = (o.x + .5) * s, base = (o.y + .82) * s, bt = still ? 0 : (now % CROWN_RELIC_DRAW.beatMs) / CROWN_RELIC_DRAW.beatMs, beat = 1 + .06 * (Math.exp(-Math.pow((bt - .1) / .06, 2)) + .6 * Math.exp(-Math.pow((bt - .3) / .06, 2)));
+  const spent = o?.state === "spent", D = spent ? CROWN_RELIC_DRAW.spent : CROWN_RELIC_DRAW.reliquary, cx = (o.x + .5) * s, base = (o.y + .82) * s, bt = still ? 0 : (now % CROWN_RELIC_DRAW.beatMs) / CROWN_RELIC_DRAW.beatMs, beat = 1 + .06 * (Math.exp(-Math.pow((bt - .1) / .06, 2)) + .6 * Math.exp(-Math.pow((bt - .3) / .06, 2)));
   ctx.save(); ctx.lineCap = "round";
   ctx.fillStyle = "#00000050"; ctx.beginPath(); ctx.ellipse(cx, base, s * .46, s * .14, 0, 0, TAU); ctx.fill();
-  glow(ctx, cx, base - s * 1.0, s * .75, D.glow, .32 + .1 * (beat - 1) / .06);
+  if (!spent) glow(ctx, cx, base - s * 1.0, s * .75, D.glow, .32 + .1 * (beat - 1) / .06); // a gathered one (spent): no glow, no heart, a rib snapped, the veins dark
   // the stepped plinth (two octagonal steps), the waisted stem with its lit veins, the gilt bowl
   ctx.fillStyle = D.dark; ctx.fillRect(cx - s * .42, base - s * .14, s * .84, s * .1); ctx.fillStyle = D.stone; ctx.beginPath(); ctx.ellipse(cx, base - s * .14, s * .42, s * .12, 0, 0, TAU); ctx.fill();
   ctx.fillStyle = D.dark; ctx.fillRect(cx - s * .32, base - s * .26, s * .64, s * .1); ctx.fillStyle = D.hi; ctx.beginPath(); ctx.ellipse(cx, base - s * .26, s * .32, s * .09, 0, 0, TAU); ctx.fill();
@@ -89,11 +91,31 @@ export function drawVisceraReliquary(ctx, o, s, now, still = false) {
   // the back ribs, the heart, then the front ribs (bone curling up and in round it)
   const rib = (k, back) => { ctx.strokeStyle = back ? "#b9b09c" : D.bone; ctx.lineWidth = Math.max(1.5, s * (back ? .035 : .045)); ctx.beginPath(); ctx.moveTo(cx + k * s * .26, base - s * .82); ctx.quadraticCurveTo(cx + k * s * .38, base - s * 1.2, cx + k * s * .08, base - s * 1.45); ctx.stroke(); };
   rib(-.55, true); rib(.55, true);
+  if (spent) { rib(-1, false); ctx.strokeStyle = D.bone; ctx.lineWidth = Math.max(1.5, s * .045); ctx.beginPath(); ctx.moveTo(cx + s * .26, base - s * .82); ctx.quadraticCurveTo(cx + s * .34, base - s * .98, cx + s * .3, base - s * 1.08); ctx.stroke(); ctx.restore(); return; }
   const hy = base - s * 1.08, r = s * .17 * beat;
   ctx.fillStyle = D.vessel; ctx.fillRect(cx - s * .05, hy - r * 1.35, s * .045, r * .6); ctx.fillRect(cx + s * .03, hy - r * 1.25, s * .04, r * .5);
   ctx.fillStyle = D.heart; ctx.beginPath(); ctx.ellipse(cx, hy, r, r * 1.08, 0, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.ellipse(cx - r * .45, hy - r * .55, r * .55, r * .5, 0, 0, TAU); ctx.fill();
   ctx.fillStyle = D.heartHi; ctx.beginPath(); ctx.ellipse(cx - r * .4, hy - r * .35, r * .32, r * .26, -.5, 0, TAU); ctx.fill();
   ctx.strokeStyle = D.vein; ctx.lineWidth = Math.max(1, s * .022); ctx.beginPath(); ctx.moveTo(cx + r * .2, hy - r * .8); ctx.quadraticCurveTo(cx + r * .7, hy, cx + r * .1, hy + r * .9); ctx.moveTo(cx - r * .3, hy + r * .1); ctx.quadraticCurveTo(cx, hy + r * .5, cx - r * .1, hy + r * .95); ctx.stroke();
   rib(-1, false); rib(1, false);
+  ctx.restore();
+}
+// A great tree's Crown Rest (renderer.ts, the crownRest object; not a keep's): a sunken ring of carved stone round a mossy floor, six
+// worn standing stones on it; `lit` (the active rest point): its runes glow and a mote hangs over each stone. A rite tree's reliquary
+// stands in its middle (drawn after it). `still`: the motes and glow hold.
+export function drawCrownRest(ctx, o, s, now, lit = false, still = false) {
+  const D = CROWN_RELIC_DRAW.rest, cx = (o.x + .5) * s, cy = (o.y + .74) * s, rx = s * .5, ry = s * .22, pulse = still ? .8 : .6 + .4 * Math.sin(now / 520);
+  const stone = (k, front) => { const a = k / 6 * TAU + TAU / 12, sy = Math.sin(a); if ((sy > 0) !== front) return; const x = cx + Math.cos(a) * rx * .9, y = cy + sy * ry * .9, h = s * (.26 + .06 * (k % 3)), w = s * .09;
+    ctx.fillStyle = k % 2 ? D.stone : D.hi; ctx.beginPath(); ctx.moveTo(x - w / 2, y); ctx.lineTo(x - w * .4, y - h); ctx.lineTo(x + w * .3, y - h - s * .03); ctx.lineTo(x + w / 2, y); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = D.dark; ctx.fillRect(x + w * .25, y - h, w * .2, h); diamond(ctx, x, y - h * .55, s * .02, s * .04, lit ? D.glow : D.rune);
+    if (lit) { ctx.globalAlpha = pulse; diamond(ctx, x, y - h - s * .14, s * .03, s * .03, D.glow); ctx.globalAlpha = 1; } };
+  ctx.save();
+  if (lit) glow(ctx, cx, cy, s * .7, D.glowRgb, .25 * pulse);
+  for (let k = 0; k < 6; k++) stone(k, false); // the stones behind the ring
+  ctx.fillStyle = D.dark; ctx.beginPath(); ctx.ellipse(cx, cy + s * .05, rx, ry, 0, 0, TAU); ctx.fill(); // its side
+  ctx.fillStyle = D.hi; ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, TAU); ctx.fill(); // its top
+  ctx.fillStyle = D.moss; ctx.beginPath(); ctx.ellipse(cx, cy + s * .01, rx * .78, ry * .74, 0, 0, TAU); ctx.fill(); // the sunken floor
+  for (let k = 0; k < 12; k++) { const a = (k + .5) / 12 * TAU; diamond(ctx, cx + Math.cos(a) * rx * .89, cy + Math.sin(a) * ry * .89, s * .018, s * .012, lit ? D.glow : D.rune); } // runes round the ring
+  for (let k = 0; k < 6; k++) stone(k, true); // the stones in front
   ctx.restore();
 }

@@ -528,6 +528,8 @@ const WORLD_JOURNAL = Object.freeze({ c: "Milestones", R: "Reliquaries", b: "Que
 export const chasmRoll = (seed, id, place = CHASM.place) => starfieldRolls(seed, id, place);
 // A great tree's canopy door: placement 1 sends half of them to a Starfield (trees.ts canopyGateDestination, as generated);
 // from placement 2 a door opens on stars only at the Starfield chance any crossing has (`canopy-door:v2`), else on cloud.
+// A gathered bloom of Divine Viscera (Tim, 2026-12-24): its reliquary stays, empty (state "spent", no action), as its record says (rite rec.bloom).
+const spentBloom = () => ({ state: "spent", actions: [], name: ASCENDANCY.messages.spentName, lore: ASCENDANCY.messages.spent });
 export const CANOPY_DOOR = { names: { starfield: "A door in the great tree, full of stars", cloud: "A door in the great tree, full of cloud" } };
 export const canopyDoorDest = (seed, rx, ry, place = CHASM.place) => place >= 2 ? ((hashSeed(`${seed}:canopy-door:v2:${ry * 7919 + rx}`) % 1000) / 1000 < starfieldChance(place) ? "starfield" : "cloud") : canopyGateDestination(seed, rx, ry);
 function carveChasm(map, seed, id) {
@@ -13828,10 +13830,10 @@ export class Game {
     if (tree && !riteSkyway(this.save.seed, this.rx, this.ry)) this.map.objects = this.map.objects.filter((o) => o.id !== `canopy-gate-${this.rx}-${this.ry}`);
     if (tree) this.placeCanopyDoors(starPlaceAt(this.save, this.rx, this.ry)); // its door, by the section's Starfield placement
     if (tree) this.placeCrownRoots(tree); // ASCENDANCY.wake
-    if (rec.bloom || this.map.objects.some((o) => o.kind === "visceraBloom")) return tree;
+    if (this.map.objects.some((o) => o.kind === "visceraBloom")) return tree; // rec.bloom (gathered, also before 2026-12-24): its empty reliquary, where the bloom stood
     let spot = at;
     if (tree) { const crown = this.map.tiles.filter((t) => t.kind === "canopyTrunk" && t.elev === tree.top && !this.map.objects.some((o) => Math.round(o.x) === t.x && Math.round(o.y) === t.y)).sort((a, b) => (a.y - b.y) || (a.x - b.x)); if (crown[0]) spot = { x: crown[0].x, y: crown[0].y }; }
-    this.map.objects.push({ id: `viscera-bloom-${this.rx}-${this.ry}`, kind: "visceraBloom", name: "Bloom of Divine Viscera", x: spot.x, y: spot.y, state: "open", actions: ["gather"], lore: ASCENDANCY.messages.bloom });
+    this.map.objects.push({ id: `viscera-bloom-${this.rx}-${this.ry}`, kind: "visceraBloom", name: "Bloom of Divine Viscera", x: spot.x, y: spot.y, state: "open", actions: ["gather"], lore: ASCENDANCY.messages.bloom, ...(rec.bloom ? spentBloom() : {}) });
     return tree;
   }
   // Touch the ashes: the screen flashes, the Wayfarer is set clear of where the tree will stand, and the great tree rises out of the
@@ -13879,7 +13881,7 @@ export class Game {
   }
   gatherBloom(o) {
     const rec = riteRecord(this.save, this.rx, this.ry); if (rec.bloom) return { ok: false, message: (this.message = "The bloom is spent.") };
-    rec.bloom = true; this.map.objects = this.map.objects.filter((q) => q !== o);
+    rec.bloom = true; Object.assign(o, spentBloom()); // Tim, 2026-12-24: its reliquary stays, empty and dark (nothing left to gather)
     ensureSkylands(this.save); this.save.skylands.viscera = (Number(this.save.skylands.viscera) || 0) + ASCENDANCY.viscera;
     this.defeatNotice = { title: "DIVINE VISCERA", detail: `+${ASCENDANCY.viscera} · spend it at the Ascension Dais at a Sky Stair's foot`, kind: "discovery" };
     this.message = ASCENDANCY.messages.gathered(ASCENDANCY.viscera); this.sync(); return { ok: true, message: this.message };

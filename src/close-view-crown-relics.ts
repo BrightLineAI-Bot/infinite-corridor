@@ -23,16 +23,18 @@ export const CROWN_RELICS = f({
   budget: 250, // triangles a model at most (the model cap is 256)
   // object kind (and dest) -> its models: [frame, open, sealed]; the reliquary's second model is the heart
   gate: f({ cloud: f(['crownSkyGate', 'crownSkyVeil', 'crownSkySeal']), starfield: f(['crownStarDoor', 'crownStarVeil', 'crownStarSeal']) }),
-  bloom: f(['visceraReliquary', 'visceraHeart']),
-  face: Math.PI / 2, // the doors' fronts face +y, toward the bottom of the map, as the standard view draws them
+  bloom: f(['visceraReliquary', 'visceraHeart']), spentBloom: f(['visceraReliquarySpent']), rest: f(['crownRest']), restLit: f(['crownRestLit']),
+  face: Math.PI / 2, // a door's front faces the middle of its crown (crownDoorFacing); +y, the bottom of the map, when that cannot be told
+  facing: f({ snap: Math.PI / 4, least: .3 }), // turned in eighths of a turn; a door within `least` tiles of the middle keeps `face`
   heart: f({ lift: 1.12, beatSec: 1.6, beat: .05, turnSec: 24, float: .025, floatSec: 4.2 }),
-  glow: f({ crownSkyVeil: f([.42, .56, .72]), crownStarVeil: f([.5, .36, .72]), visceraHeart: f([.75, .26, .3]), crownSkySeal: f([.3, .34, .4]), crownStarSeal: f([.3, .24, .4]) }),
+  glow: f({ crownRestLit: f([.4, .75, .45]), crownSkyVeil: f([.42, .56, .72]), crownStarVeil: f([.5, .36, .72]), visceraHeart: f([.75, .26, .3]), crownSkySeal: f([.3, .34, .4]), crownStarSeal: f([.3, .24, .4]) }),
   colours: f({
     stone: 0x948a76, pillar: 0x857b68, stoneHi: 0xb0a58e, stoneDark: 0x5e564a, lip: 0x5a5246, bark: 0x4e3320, barkDark: 0x33210f, moss: 0x5f7f3a, bronze: 0xa8843e,
     sky: 0x86bfe8, skyMid: 0xc4e5fb, skyCore: 0xffffff, skyRune: 0x9fe4ff, skyWisp: 0xf4fbff, seal: 0x6d675c, sealRune: 0x7d8a96,
     deepStone: 0x5e5866, deepStoneHi: 0x7a7383, deepEdge: 0x3c3742, deepDark: 0x06070d, star: 0xfff0c4, starBlue: 0xbfd8ff, starRune: 0xc58cff,
     altar: 0xbdb6c9, altarHi: 0xe4def0, altarDark: 0x7d768a, gilt: 0xc8a046, bowl: 0x2a0d16, bone: 0xe8e0cc,
-    heart: 0x9e1f33, heartHi: 0xc23a4a, vessel: 0x6e1424, vein: 0xff6b8a,
+    heart: 0x9e1f33, heartHi: 0xc23a4a, vessel: 0x6e1424, vein: 0xff6b8a, tarnish: 0x6e5a34, hollow: 0x0b0608, boneOld: 0xb8ae98, veinDead: 0x4a1a24,
+    restStone: 0x8a8272, restHi: 0xa39a88, restMoss: 0x3f5f2c, restRune: 0x6f7a66, restGlow: 0x9dffae,
   }),
 });
 const C = CROWN_RELICS.colours, TAU = Math.PI * 2;
@@ -128,18 +130,41 @@ function starVeil(open) {
 }
 
 // ------------------------------------------------------------------------------------------------ the Reliquary of Divine Viscera
-function reliquary() {
+function reliquary(spent = false) { // spent (its heart gathered): the gilt tarnished, the hollow black, one rib snapped, the veins dark
   const P = [
     part(prism(8), 0, 0, .07, .46, .46, .07, C.altarDark), part(prism(8), 0, 0, .19, .37, .37, .05, C.altar), // the stepped plinth
-    part(verticalLoft([[0, .15, .24], [0, .08, .44], [0, .1, .6], [0, .17, .72]], 6), 0, 0, 0, 1, 1, 1, C.altarHi, 0, 0, 0, 0, true), // the waisted stem
-    part(verticalLoft([[0, .17, .72], [0, .29, .8], [0, .33, .88]], 8), 0, 0, 0, 1, 1, 1, C.gilt, 0, 0, 0, 0, true), // the gilt bowl
-    part(Array.from({ length: 8 }, (_, i) => { const a0 = (i + .5) / 8 * TAU, a1 = (i + 1.5) / 8 * TAU; return [[0, 0, .8], [Math.cos(a0) * .32, Math.sin(a0) * .32, .875], [Math.cos(a1) * .32, Math.sin(a1) * .32, .875]]; }), 0, 0, 0, 1, 1, 1, C.bowl), // its dark hollow
+    part(verticalLoft([[0, .15, .24], [0, .08, .44], [0, .1, .6], [0, .17, .72]], 6), 0, 0, 0, 1, 1, 1, spent ? C.altar : C.altarHi, 0, 0, 0, 0, true), // the waisted stem
+    part(verticalLoft([[0, .17, .72], [0, .29, .8], [0, .33, .88]], 8), 0, 0, 0, 1, 1, 1, spent ? C.tarnish : C.gilt, 0, 0, 0, 0, true), // the gilt bowl
+    part(Array.from({ length: 8 }, (_, i) => { const a0 = (i + .5) / 8 * TAU, a1 = (i + 1.5) / 8 * TAU; return [[0, 0, .8], [Math.cos(a0) * .32, Math.sin(a0) * .32, .875], [Math.cos(a1) * .32, Math.sin(a1) * .32, .875]]; }), 0, 0, 0, 1, 1, 1, spent ? C.hollow : C.bowl), // its dark hollow
   ];
-  for (let k = 0; k < 4; k++) { const a = k / 4 * TAU + TAU / 8, c = Math.cos(a), s = Math.sin(a), t = -s * .12, u = c * .12; // four bone ribs curling up and in round the heart
-    P.push(tube([[c * .3, s * .3, .86, .035], [c * .36 + t, s * .36 + u, 1.12, .03], [c * .25 + t * 1.6, s * .25 + u * 1.6, 1.4, .022], [c * .07 + t * 1.4, s * .07 + u * 1.4, 1.5, .01]], C.bone, 3)); }
+  for (let k = 0; k < 4; k++) { const a = k / 4 * TAU + TAU / 8, c = Math.cos(a), s = Math.sin(a), t = -s * .12, u = c * .12, pts = [[c * .3, s * .3, .86, .035], [c * .36 + t, s * .36 + u, 1.12, .03], [c * .25 + t * 1.6, s * .25 + u * 1.6, 1.4, .022], [c * .07 + t * 1.4, s * .07 + u * 1.4, 1.5, .01]]; // four bone ribs curling up and in round the heart
+    P.push(tube(spent && k === 1 ? pts.slice(0, 2) : pts, spent ? C.boneOld : C.bone, 3)); }
   const veins = []; for (let k = 0; k < 3; k++) { const a = k / 3 * TAU + .4, c = Math.cos(a), s = Math.sin(a);
     veins.push(...curvedTube([[c * .17, s * .17, .74, .016], [c * .1 + s * .03, s * .1 - c * .03, .5, .014], [c * .16 - s * .04, s * .16 + c * .04, .25, .01]], 3)); }
-  P.push(lit(part(veins, 0, 0, 0, 1, 1, 1, C.vein))); // veins of light down the stem
+  const V = part(veins, 0, 0, 0, 1, 1, 1, spent ? C.veinDead : C.vein); P.push(spent ? V : lit(V)); // veins of light down the stem; dark once spent
+  return P;
+}
+// ------------------------------------------------------------------------------------------------ the Crown Rest
+// The great tree's Crown Rest (game.ts touchCrownRest; not a keep's or an arcology's Rest): a sunken ring of carved stone, its floor
+// moss, six worn standing stones round it each with a leaf-rune on its face, runes cut round the ring's top. Lit (the active rest
+// point): the runes glow green and a mote of light hangs over each stone. It shares its tile with a risen rite tree's bloom, so its
+// middle is left open at the floor: the reliquary stands in the ring, inside the stones.
+const REST = f({ outer: .62, inner: .5, high: .1, stone: .56, stones: 6 });
+function crownRest(lit) {
+  const R = REST, n = 12, ring = (r, z) => Array.from({ length: n }, (_, i) => { const a = (i + .5) / n * TAU; return [Math.cos(a) * r, Math.sin(a) * r, z]; });
+  const o0 = ring(R.outer, 0), o1 = ring(R.outer * .94, R.high), i0 = ring(R.inner, .01), i1 = ring(R.inner * 1.03, R.high), wall = [], top = [], floor = [];
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n; wall.push([o0[i], o0[j], o1[j]], [o0[i], o1[j], o1[i]], [i0[j], i0[i], i1[i]], [i0[j], i1[i], i1[j]]); top.push([o1[i], o1[j], i1[j]], [o1[i], i1[j], i1[i]]); floor.push([[0, 0, .012], [i0[i][0], i0[i][1], .012], [i0[j][0], i0[j][1], .012]]); }
+  const P = [part(wall, 0, 0, 0, 1, 1, 1, C.restStone), part(top, 0, 0, 0, 1, 1, 1, C.restHi), part(floor, 0, 0, 0, 1, 1, 1, C.restMoss)];
+  const runes = [], motes = [];
+  for (let k = 0; k < R.stones; k++) { const a = k / R.stones * TAU + TAU / 12, c = Math.cos(a), s = Math.sin(a), h = .3 + .08 * ((k * 7) % 3) / 2;
+    P.push(part(prism(4, .6), c * R.stone, s * R.stone, R.high + h / 2, .07, .07, h / 2, k % 2 ? C.restStone : C.restHi, 0, c * R.stone, R.high + h / 2, (k % 3 - 1) * .08)); // a worn standing stone, leaning a little
+    const fx = c * (R.stone + .052), fy = s * (R.stone + .052), zz = R.high + h * .55; // a leaf-rune on its outer face
+    runes.push([[fx, fy, zz + .06], [fx - s * .025, fy + c * .025, zz], [fx, fy, zz - .05]], [[fx, fy, zz + .06], [fx, fy, zz - .05], [fx + s * .025, fy - c * .025, zz]]);
+    if (lit) motes.push(...ellipsoid(4, 1).map((t) => t.map(([x, y, z]) => [c * R.stone + x * .035, s * R.stone + y * .035, R.high + h + .16 + z * .035]))); }
+  for (let k = 0; k < 12; k++) { const a = (k + .5) / 12 * TAU, c = Math.cos(a), s = Math.sin(a), r = (R.outer * .94 + R.inner * 1.03) / 2, z = R.high + .004; // runes round the ring's top
+    runes.push([[c * (r - .035), s * (r - .035), z], [c * r - s * .018, s * r + c * .018, z], [c * (r + .035), s * (r + .035), z]], [[c * (r - .035), s * (r - .035), z], [c * (r + .035), s * (r + .035), z], [c * r + s * .018, s * r - c * .018, z]]); }
+  const RU = part(runes, 0, 0, 0, 1, 1, 1, lit ? C.restGlow : C.restRune); P.push(lit ? { ...RU, lit: true } : RU);
+  if (lit) P.push({ ...part(motes, 0, 0, 0, 1, 1, 1, C.restGlow), lit: true });
   return P;
 }
 function visceraHeart() { // centred on its own middle, so it beats and turns about it (crownRelicPose lifts it over the bowl)
@@ -158,23 +183,36 @@ function visceraHeart() { // centred on its own middle, so it beats and turns ab
 export const CLOSE_VIEW_CROWN_RELIC_MODELS = f({
   crownSkyGate: skyGate(), crownSkyVeil: skyVeil(true), crownSkySeal: skyVeil(false),
   crownStarDoor: starDoor(), crownStarVeil: starVeil(true), crownStarSeal: starVeil(false),
-  visceraReliquary: reliquary(), visceraHeart: visceraHeart(),
+  visceraReliquary: reliquary(), visceraHeart: visceraHeart(), visceraReliquarySpent: reliquary(true), crownRest: crownRest(false), crownRestLit: crownRest(true),
 });
 export const CROWN_RELIC_KINDS = f(Object.keys(CLOSE_VIEW_CROWN_RELIC_MODELS));
 export const crownRelicTriangles = (kind) => (CLOSE_VIEW_CROWN_RELIC_MODELS[kind] || []).reduce((n, p) => n + p.mesh.length / MESH_FLOATS / 3, 0);
 // The models an object on the crown stands as (frame first), or null: a crown door by where it leads (its veil while it is open, sealed
-// otherwise), the bloom as its reliquary and heart. Pure.
-export function crownRelicModels(o) {
+// otherwise), the bloom as its reliquary and heart (a gathered one, `spent`, its empty reliquary), a great tree's Crown Rest as its ring
+// of stones (`lit`: it is the active rest point). Pure.
+export function crownRelicModels(o, lit = false) {
   if (!o || typeof o !== 'object') return null;
   if (o.kind === 'canopyGate') { const G = CROWN_RELICS.gate[o.dest === 'starfield' ? 'starfield' : 'cloud']; return [G[0], o.state === 'open' ? G[1] : G[2]]; }
-  if (o.kind === 'visceraBloom') return CROWN_RELICS.bloom;
+  if (o.kind === 'visceraBloom') return o.state === 'spent' ? CROWN_RELICS.spentBloom : CROWN_RELICS.bloom;
+  if (o.kind === 'crownRest' && !o.keepRest) return lit ? CROWN_RELICS.restLit : CROWN_RELICS.rest;
   return null;
 }
-// A crown relic model's pose this frame: { lift, yaw, scale } (as close-view.ts closeViewPropPose). The doors face `face`; the heart
+// A crown relic model's pose this frame: { lift, yaw, scale } (as close-view.ts closeViewPropPose). The doors face `face` (crownDoorFacing); the heart
 // floats `heart.lift` over its plinth, turns once in `turnSec`, beats (a soft double beat) and drifts a little; still when `reduce`.
-export function crownRelicPose(kind, o, now, reduce = false) {
-  if (kind !== 'visceraHeart') return { lift: 0, yaw: kind === 'visceraReliquary' ? 0 : CROWN_RELICS.face, scale: 1 };
+export function crownRelicPose(kind, o, now, reduce = false, face = CROWN_RELICS.face) {
+  if (kind !== 'visceraHeart') return { lift: 0, yaw: CROWN_RELICS.gate.cloud.includes(kind) || CROWN_RELICS.gate.starfield.includes(kind) ? face : 0, scale: 1 };
   const H = CROWN_RELICS.heart; if (reduce) return { lift: H.lift, yaw: 0, scale: 1 };
   const t = (Number(now) || 0) / 1000, b = (t / H.beatSec) % 1, beat = Math.exp(-Math.pow((b - .1) / .06, 2)) + .6 * Math.exp(-Math.pow((b - .3) / .06, 2));
   return { lift: H.lift + H.float * Math.sin(t / H.floatSec * TAU), yaw: t / H.turnSec * TAU, scale: 1 + H.beat * beat };
+}
+// Tim, 2026-12-24 ("face the centre"): the way a crown door's front faces, as a yaw (the model's +x turned to it): toward the middle of
+// the crown it stands on (the mean of the crown's tiles, canopyTrunk at map.canopy.top), in eighths of a turn; `face` when the map has
+// no crown or the door stands within `facing.least` of its middle. Pure and deterministic per tree; worked out once a map and door.
+const FACING = new WeakMap();
+export function crownDoorFacing(map, o) {
+  const F = CROWN_RELICS.facing, top = map?.canopy?.top; if (!o || !Array.isArray(map?.tiles) || !Number.isFinite(top)) return CROWN_RELICS.face;
+  let byDoor = FACING.get(map); if (!byDoor) FACING.set(map, (byDoor = new Map())); const key = `${o.x},${o.y}`; if (byDoor.has(key)) return byDoor.get(key);
+  let sx = 0, sy = 0, n = 0; for (const t of map.tiles) if (t && t.kind === 'canopyTrunk' && t.elev === top) { sx += t.x + .5; sy += t.y + .5; n++; }
+  let yaw = CROWN_RELICS.face; if (n) { const dx = sx / n - (Number(o.x) + .5), dy = sy / n - (Number(o.y) + .5); if (Math.hypot(dx, dy) >= F.least) yaw = Math.round(Math.atan2(dy, dx) / F.snap) * F.snap; }
+  byDoor.set(key, yaw); return yaw;
 }

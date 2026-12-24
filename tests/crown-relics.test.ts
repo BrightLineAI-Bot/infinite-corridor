@@ -9,10 +9,12 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { freshSave } from '../src/types.ts';
 import { Game } from '../src/game.ts';
-import { ASCENDANCY, riteKey } from '../src/ascendancy.ts';
+import { ASCENDANCY, riteKey, riteRecord } from '../src/ascendancy.ts';
+import { validActions } from '../src/interactions.ts';
+import { migrateSave } from '../src/types.ts';
 import { render } from '../src/renderer.ts';
-import { CLOSE_VIEW_CROWN_RELIC_MODELS, CROWN_RELICS, CROWN_RELIC_KINDS, crownRelicModels, crownRelicPose, crownRelicTriangles } from '../src/close-view-crown-relics.ts';
-import { CROWN_RELIC_DRAW, drawCrownDoor, drawVisceraReliquary } from '../src/crown-relics-render.ts';
+import { CLOSE_VIEW_CROWN_RELIC_MODELS, CROWN_RELICS, CROWN_RELIC_KINDS, crownRelicModels, crownRelicPose, crownRelicTriangles, crownDoorFacing } from '../src/close-view-crown-relics.ts';
+import { CROWN_RELIC_DRAW, drawCrownDoor, drawVisceraReliquary, drawCrownRest } from '../src/crown-relics-render.ts';
 import { modelSupported, modelTriangleCount, writeCloseViewModel, MODEL_MAX_VERTICES, MODEL_FLOATS, LIT_ALPHA } from '../src/close-view-models.ts';
 import { CLOSE_VIEW_HOOKS, closeViewHeroFeetZ, closeViewShowing, resetCloseViewCamera, setCloseViewCanvasFactory } from '../src/close-view.ts';
 import { closeViewGLStats, resetCloseViewGL } from '../src/close-view-gl.ts';
@@ -66,8 +68,9 @@ test('the models: each relic is an authored solid of the model stream, within it
   assert.ok(budgets.visceraReliquary >= 200 && budgets.visceraHeart >= 150, 'the reliquary and its heart');
   // the glowing parts are lit from within; a seal is dead stone
   const litParts = (k: string) => (CLOSE_VIEW_CROWN_RELIC_MODELS as any)[k].filter((p: any) => p.lit === true).length;
-  for (const k of ['crownSkyVeil', 'crownStarVeil', 'visceraHeart', 'visceraReliquary']) assert.ok(litParts(k) > 0, `${k} glows`);
-  for (const k of ['crownSkySeal', 'crownStarSeal', 'crownSkyGate', 'crownStarDoor']) assert.equal(litParts(k), 0, `${k} does not glow`);
+  for (const k of ['crownSkyVeil', 'crownStarVeil', 'visceraHeart', 'visceraReliquary', 'crownRestLit']) assert.ok(litParts(k) > 0, `${k} glows`);
+  for (const k of ['crownSkySeal', 'crownStarSeal', 'crownSkyGate', 'crownStarDoor', 'visceraReliquarySpent', 'crownRest']) assert.equal(litParts(k), 0, `${k} does not glow`);
+  assert.ok(budgets.crownRest >= 150 && budgets.crownRestLit > budgets.crownRest && budgets.visceraReliquarySpent >= 200, 'the Crown Rest and the empty reliquary are real structures');
   assert.ok(Object.isFrozen(CLOSE_VIEW_CROWN_RELIC_MODELS) && Object.isFrozen(CROWN_RELICS));
   // written twice, the same model: nothing rebuilt or allocated into it per frame
   const out = new Float32Array(MODEL_MAX_VERTICES * MODEL_FLOATS), before = (CLOSE_VIEW_CROWN_RELIC_MODELS as any).crownSkyGate[0].mesh;
@@ -83,7 +86,10 @@ test('which model: a crown door by where it leads, its veil while open and a sea
   assert.deepEqual(crownRelicModels({ kind: 'canopyGate', dest: 'cloud', state: 'sealed' }), [G.cloud[0], G.cloud[2]]);
   assert.deepEqual(crownRelicModels({ kind: 'canopyGate', dest: 'starfield', state: 'closed' }), [G.starfield[0], G.starfield[2]]);
   assert.deepEqual(crownRelicModels({ kind: 'visceraBloom', state: 'open' }), CROWN_RELICS.bloom);
-  for (const o of [null, {}, { kind: 'crownRest' }, { kind: 'visceraAltar' }, { kind: 'chest' }]) assert.equal(crownRelicModels(o), null);
+  assert.deepEqual(crownRelicModels({ kind: 'visceraBloom', state: 'spent' }), ['visceraReliquarySpent'], 'a gathered bloom: its empty reliquary alone');
+  assert.deepEqual(crownRelicModels({ kind: 'crownRest', name: 'Crown Rest' }), ['crownRest']); assert.deepEqual(crownRelicModels({ kind: 'crownRest', name: 'Crown Rest' }, true), ['crownRestLit'], 'lit while it is the rest point');
+  for (const o of [null, {}, { kind: 'crownRest', keepRest: true }, { kind: 'visceraAltar' }, { kind: 'chest' }]) assert.equal(crownRelicModels(o), null);
+  assert.ok(CROWN_RELICS.bloom.length + CROWN_RELICS.rest.length + 2 <= 6, 'a rite crown (rest, reliquary and heart, a door) fits the six prop slots');
   // the doors face the bottom of the map; the heart floats over its bowl, beating and turning, still under reduced motion
   for (const k of ['crownSkyGate', 'crownStarVeil']) assert.deepEqual(crownRelicPose(k, {}, 1234), { lift: 0, yaw: CROWN_RELICS.face, scale: 1 });
   const a = crownRelicPose('visceraHeart', {}, 1000), b = crownRelicPose('visceraHeart', {}, 1700);
@@ -93,6 +99,36 @@ test('which model: a crown door by where it leads, its veil while open and a sea
   const out = new Float32Array(MODEL_MAX_VERTICES * MODEL_FLOATS), w = (k: string, t: number, reduce: boolean) => { const n = writeCloseViewModel(out, 0, { kind: k, x: 0, y: 0, z: 0, yaw: 0, phase: 0, pace: 0, amount: 0, pose: 'idle', alpha: 1, reduceMotion: reduce, scale: 1, effectTime: t }); return out.slice(0, n).join(); };
   for (const k of ['crownSkyVeil', 'crownStarVeil']) { assert.ok((CLOSE_VIEW_CROWN_RELIC_MODELS as any)[k].some((p: any) => p.axialSpin), `${k} has turning parts`); assert.notEqual(w(k, 1000, false), w(k, 4000, false), `${k} turns`); assert.equal(w(k, 1000, true), w(k, 4000, true), `${k} still under reduced motion`); }
   for (const k of ['crownSkyGate', 'crownStarDoor', 'visceraReliquary', 'crownSkySeal']) assert.equal(w(k, 1000, false), w(k, 4000, false), `${k} never moves`);
+});
+
+test('the crown doors face the middle of their crowns (Tim: "face the centre"), the same way every time', () => {
+  let turned = 0;
+  for (const [x, y] of [[78, 18], [80, 23], [80, 15], [79, 13], [80, 14], [78, 13], [80, 20], [80, 22]]) { const s: any = freshSave(); s.seed = 'CLIMB18'; s.atlas = { [`${x},${y}`]: { ...PIN } }; const g: any = new Game(s, 0); g.rx = x; g.ry = y; g.loadArea('overworld', false);
+    const m = g.map, door = m.objects.find((o: any) => o.kind === 'canopyGate'); if (!door) continue; const crown = m.tiles.filter((t: any) => t.kind === 'canopyTrunk' && t.elev === m.canopy.top);
+    const cx = crown.reduce((q: number, t: any) => q + t.x + .5, 0) / crown.length - door.x - .5, cy = crown.reduce((q: number, t: any) => q + t.y + .5, 0) / crown.length - door.y - .5, yaw = crownDoorFacing(m, door);
+    if (Math.hypot(cx, cy) < CROWN_RELICS.facing.least) assert.equal(yaw, CROWN_RELICS.face, `${x},${y}: at the middle it keeps facing south`);
+    else { assert.ok(Math.cos(yaw - Math.atan2(cy, cx)) > Math.cos(CROWN_RELICS.facing.snap / 2) - 1e-9, `${x},${y}: toward the middle`); turned++; }
+    assert.equal(crownRelicPose('crownSkyGate', door, 1000, false, yaw).yaw, yaw);
+    const s2: any = freshSave(); s2.seed = 'CLIMB18'; s2.atlas = { [`${x},${y}`]: { ...PIN } }; const again: any = new Game(s2, 0); again.rx = x; again.ry = y; again.loadArea('overworld', false);
+    assert.equal(crownDoorFacing(again.map, again.map.objects.find((o: any) => o.kind === 'canopyGate')), yaw, `${x},${y}: the same on a fresh load`); }
+  assert.ok(turned >= 4, `most doors turn to their crowns (${turned})`);
+  assert.equal(crownDoorFacing(null, { x: 1, y: 1 }), CROWN_RELICS.face); assert.equal(crownDoorFacing({ tiles: [], canopy: { top: 9 } }, { x: 1, y: 1 }), CROWN_RELICS.face, 'no crown: south');
+});
+
+test('a gathered bloom leaves its reliquary standing, empty: nothing to gather again, kept through a reload and a save; old journeys show it too', () => {
+  const g = site('rite', SITES.rite.stand), bloom = () => g.map.objects.filter((o: any) => o.kind === 'visceraBloom'), before = Number(g.save.skylands?.viscera) || 0;
+  assert.equal(bloom().length, 1); const o = bloom()[0]; assert.equal(o.state, 'open'); g.player.x = o.x; g.player.y = o.y - .25;
+  const r = g.interact(undefined, o.id); assert.equal(r.ok, true); assert.equal(g.save.skylands.viscera, before + ASCENDANCY.viscera, 'gathered once');
+  assert.equal(bloom().length, 1, 'its reliquary stays'); assert.equal(o.state, 'spent'); assert.deepEqual(o.actions, []); assert.deepEqual(validActions(o, g.save), [], 'nothing to do there');
+  assert.deepEqual(crownRelicModels(o), ['visceraReliquarySpent']);
+  const again = g.interact('gather', o.id); assert.notEqual(again?.ok, true); assert.equal(g.save.skylands.viscera, before + ASCENDANCY.viscera, 'never paid twice');
+  g.snapshotArea(false); g.loadArea('overworld', false); assert.equal(bloom().length, 1, 'one reliquary after a reload'); assert.equal(bloom()[0].state, 'spent'); assert.deepEqual(validActions(bloom()[0], g.save), []);
+  const saved: any = migrateSave(JSON.parse(JSON.stringify(g.save))); assert.equal(riteRecord(saved, SITES.rite.x, SITES.rite.y).bloom, true, 'the record is the one it always was (schema unchanged)');
+  // an old journey that gathered its bloom before (no object kept): the empty reliquary stands where the bloom was
+  const fresh = site('rite').map.objects.find((q: any) => q.kind === 'visceraBloom'), S = SITES.rite, s: any = freshSave(); s.seed = 'CLIMB18'; s.maxHp = 400; s.atlas = { [`${S.x},${S.y}`]: { ...S.pin } };
+  s.ascendancy = { [riteKey(S.x, S.y)]: { tries: 1, done: true, risen: true, bloom: true, tree: ASCENDANCY.treeVersion } }; const old: any = new Game(s, 0); old.rx = S.x; old.ry = S.y; old.loadArea('overworld', false);
+  const left = old.map.objects.filter((q: any) => q.kind === 'visceraBloom'); assert.equal(left.length, 1); assert.deepEqual([left[0].x, left[0].y, left[0].state, left[0].actions.length], [fresh.x, fresh.y, 'spent', 0]);
+  const v0 = Number(old.save.skylands?.viscera) || 0; old.interact('gather', left[0].id); assert.equal(Number(old.save.skylands?.viscera) || 0, v0, 'an old journey is never paid again');
 });
 
 test('generation is untouched: the crowns, their doors and the bloom regenerate exactly, and nothing here writes the map', () => {
@@ -110,17 +146,22 @@ test('generation is untouched: the crowns, their doors and the bloom regenerate 
 });
 
 test('Close View: each relic stands as its model on the crown, up close and from across it, not as a card', () => withGPU((gl) => {
-  const C = CROWN_RELICS.colours, mark: Record<string, number> = { crownSkyVeil: C.sky, crownStarVeil: C.starRune, visceraHeart: C.heart, visceraReliquary: C.altarDark, crownSkyGate: C.pillar };
+  const C = CROWN_RELICS.colours, mark: Record<string, number> = { crownSkyVeil: C.sky, crownStarVeil: C.starRune, visceraHeart: C.heart, visceraReliquary: C.altarDark, crownSkyGate: C.pillar, crownRest: C.restMoss, crownRestLit: C.restMoss };
   const centre: Record<string, number> = { crownSkyVeil: 1.72, visceraHeart: CROWN_RELICS.heart.lift - .02 };
   for (const key of Object.keys(SITES)) for (const where of ['stand', 'far']) {
     const S = (SITES as any)[key], g = site(key, S[where]); frames(g);
     assert.equal(closeViewShowing(g), true, `${key} ${where}: Close View draws the crown`);
+    assert.ok(g.map.objects.some((o: any) => o.kind === 'crownRest' && crownRelicModels(o)), `${key}: its Crown Rest stands as a relic too`);
     const rel = relicsOf(g.map), want = rel.reduce((n: number, o: any) => n + crownRelicModels(o)!.length, 0);
     assert.ok(closeViewGLStats.props >= want, `${key} ${where}: ${closeViewGLStats.props} props for ${want} relic models`);
     const feet = closeViewHeroFeetZ();
     for (const o of rel) for (const k of crownRelicModels(o)!) { const c = mark[k]; if (c === undefined) continue; const at = colourAt(gl, c);
       assert.ok(at.n > 0, `${key} ${where}: ${k} is in the scene`);
       if (centre[k] !== undefined) assert.ok(Math.abs(at.z - feet - centre[k]) < .2, `${key} ${where}: ${k} stands on the crown (${(at.z - feet).toFixed(2)} over her feet)`); }
+    if (key === 'sky') { const d = gl.uploads.at(-1), [r, gg, b] = rgb(C.pillar), P: number[][] = []; // the pillars stand across the way the door faces
+      for (let i = 0; i < d.length; i += MODEL_FLOATS) if (Math.abs(d[i + 6] - r) < 1e-4 && Math.abs(d[i + 7] - gg) < 1e-4 && Math.abs(d[i + 8] - b) < 1e-4) P.push([d[i], d[i + 1]]);
+      const mx = P.reduce((q, p) => q + p[0], 0) / P.length, my = P.reduce((q, p) => q + p[1], 0) / P.length; let xx = 0, xy = 0, yy = 0; for (const [x, y] of P) { xx += (x - mx) ** 2; xy += (x - mx) * (y - my); yy += (y - my) ** 2; }
+      const axis = .5 * Math.atan2(2 * xy, xx - yy), yaw = crownDoorFacing(g.map, rel.find((o: any) => o.kind === 'canopyGate')); assert.ok(Math.abs(Math.cos(axis - yaw)) < .05, `${key} ${where}: the door faces the crown's middle`); }
     if (where !== 'stand') continue;
     // not a card: taking the relics away leaves the billboards as they were and removes their props
     const boards = closeViewGLStats.boards, props = closeViewGLStats.props; g.map.objects = g.map.objects.filter((o: any) => !crownRelicModels(o)); frames(g, 4);
@@ -154,6 +195,9 @@ test('standard view: a richer sprite for each, drawn at the crown\'s height; sti
   assert.ok(fills(sky).has(D.sky.bronze) && fills(star).has(D.star.void) && !fills(sky).has(D.star.void) && fills(rel).has(D.reliquary.heart) && fills(rel).has(D.reliquary.gilt) && rel.filter((q: any) => q.op === 'rect' && q.fill === D.reliquary.hi).length === 1);
   assert.ok(sky.length >= 20 && star.length >= 20 && rel.length >= 15, 'ornate: many shapes each');
   assert.ok(fills(sealed).has(D.sky.seal) && !fills(sky).has(D.sky.seal), 'a sealed gate shows dead stone');
+  const spentRel = paint((c) => drawVisceraReliquary(c, { x: 2, y: 2, state: 'spent' }, 32, 1000)), rest = paint((c) => drawCrownRest(c, { x: 2, y: 2 }, 32, 1000)), restLit = paint((c) => drawCrownRest(c, { x: 2, y: 2 }, 32, 1000, true));
+  assert.ok(!fills(spentRel).has(D.reliquary.heart) && fills(spentRel).has(D.spent.bowl), 'an empty reliquary: no heart, a black hollow');
+  assert.ok(rest.length >= 20 && fills(rest).has(D.rest.moss) && !fills(rest).has(D.rest.glow) && fills(restLit).has(D.rest.glow), 'the Crown Rest: a ring of stones, its runes lit while it holds you');
   for (const calls of [sky, star, rel]) for (const q of calls) if (q.op === 'rect' || q.op === 'ellipse') assert.ok(q.x > 64 - 32 && q.x < 96 + 32 && q.y > 64 - 32 * 1.4 && q.y < 96 + 8, 'drawn round its tile, rising over it');
   const at = (t: number, s: boolean) => JSON.stringify([paint((c) => drawCrownDoor(c, { x: 2, y: 2, dest: 'cloud', state: 'open' }, 32, t, s)), paint((c) => drawCrownDoor(c, { x: 2, y: 2, dest: 'starfield', state: 'open' }, 32, t, s)), paint((c) => drawVisceraReliquary(c, { x: 2, y: 2 }, 32, t, s))]);
   assert.notEqual(at(1000, false), at(2300, false), 'it moves'); assert.equal(at(1000, true), at(2300, true), 'still under reduced motion');
