@@ -159,7 +159,7 @@ import { buildEnemyProjectilePattern, advanceEnemyProjectileBehaviors, enemyPatt
 import { varyDungeonLayout } from "./dungeon-variation.ts";
 import { generateExpeditionDungeon, DUNGEON_GENERATOR_V5, THEME_POOL_VERSION, MIRE_CRYPT, rollMireCrypt, mireFooting, DREAM_HALL, dreamHallRoll } from "./underlands.ts";
 import { relayNodeDecision, placeRelayNode, ensureRelayNetwork } from "./relay-network.ts";
-import { ASCENDANCY, RITE_LOCKDOWN, riteExit, saplingHere, riteRecord, triesLeft, riteSkyway, riteKey, waveGap, riteRamp, RITE_PACE, riteGearRate, riteRate, riteTarget, riteTempo, ritePaceGap, ritePaceFoe, riteStruggling, riteLost, riteSeen } from "./ascendancy.ts";
+import { ASCENDANCY, RITE_LOCKDOWN, riteExit, saplingHere, riteRecord, triesLeft, riteSkyway, riteKey, waveGap, riteRamp, RITE_PACE, riteGearRate, riteRate, riteTarget, riteTempo, ritePaceGap, ritePaceFoe, riteStruggling, riteLost, riteSeen, riteDuration } from "./ascendancy.ts";
 import { CANYON, canyonIdFor, isCanyonId, canyonHere, isClod, ensureCanyonHistory, generateCanyon, drillClod, settleClods, clodSecret } from "./canyon.ts";
 import { CRATER_GATE, robotHeld } from "./crater-gate.ts"; // 2026-11-30 (Tim): a crater opens only once the robot is yours
 import { KEEPS, keepHere, buildKeep, ARCOLOGY, arcologyHere, buildArcology, exitsOpen } from "./keeps.ts";
@@ -13905,16 +13905,16 @@ export class Game {
     if (rec?.done) { const a = { id: `rite-ashes-${this.rx}-${this.ry}`, kind: "riteAshes", name: "Ashes of the Rite", ...at, state: "warm", actions: ["touch"], landmark: true, lore: ASCENDANCY.messages.ashes }; this.map.objects.push(a); return a; }
     if (!rec && !riteTreeFits(this.map, this.save.seed, this.rx, this.ry)) return null; // only where its tree would have room
     const o = triesLeft(rec) <= 0 ? { id, kind: "ruinMarker", name: "Dead Strange Tree", lore: ASCENDANCY.messages.withered, ...at, state: "quiet", actions: ["inspect"] }
-      : { id, kind: "saplingDais", name: ASCENDANCY.name, ...at, scale: 1.5, state: this.rite?.key === riteKey(this.rx, this.ry) ? "burning" : "open", actions: ["begin"], landmark: true, lore: ASCENDANCY.messages.dais };
-    this.map.objects.push(o); if (o.kind === "saplingDais" && !this.message) this.message = ASCENDANCY.messages.dais; return o;
+      : { id, kind: "saplingDais", name: ASCENDANCY.name, ...at, scale: 1.5, state: this.rite?.key === riteKey(this.rx, this.ry) ? "burning" : "open", actions: ["begin"], landmark: true, lore: this.rite?.key === riteKey(this.rx, this.ry) && !(this.rite.v >= RITE_PACE.version) ? ASCENDANCY.messages.dais : RITE_PACE.messages.dais }; // RITE_PACE: four minutes (an old rite still burning: five)
+    this.map.objects.push(o); if (o.kind === "saplingDais" && !this.message) this.message = o.lore; return o;
   }
   beginRite(o) {
     const key = riteKey(this.rx, this.ry), rec = riteRecord(this.save, this.rx, this.ry);
     if (this.rite) return { ok: false, message: (this.message = "The rite is already burning.") };
     if (rec.done || triesLeft(rec) <= 0) return { ok: false, message: (this.message = ASCENDANCY.messages.withered) };
     const now = this.lastUpdateNow || 0; rec.tries++; o.state = "burning";
-    this.rite = { key, at: { x: o.x, y: o.y }, started: now, until: now + ASCENDANCY.duration * 1000, nextAt: now + RITE_PACE.grace * 1000, n: 0, ...this.ritePaceFresh() }; // RITE_PACE: a rite begun now runs paced (v)
-    this.defeatNotice = { title: "THE RITE OF ASCENDANCY", detail: `survive ${Math.round(ASCENDANCY.duration / 60)} minutes · attempt ${rec.tries} of ${ASCENDANCY.tries}`, kind: "danger" };
+    this.rite = { key, at: { x: o.x, y: o.y }, started: now, until: now + RITE_PACE.duration * 1000, nextAt: now + RITE_PACE.grace * 1000, n: 0, ...this.ritePaceFresh() }; // RITE_PACE: a rite begun now runs paced (v)
+    this.defeatNotice = { title: "THE RITE OF ASCENDANCY", detail: `survive ${Math.round(RITE_PACE.duration / 60)} minutes · attempt ${rec.tries} of ${ASCENDANCY.tries}`, kind: "danger" };
     this.message = ASCENDANCY.messages.begin; this.sync(); return { ok: true, message: this.message };
   }
   // One frame of the rite: waves come in from just off the screen, closer together as it goes on; at the end, the tree.
@@ -13964,7 +13964,7 @@ export class Game {
   ritePacedTick(dt, now) {
     const R = this.rite, A = ASCENDANCY, P = RITE_PACE; if (this.area !== "overworld" || riteKey(this.rx, this.ry) !== R.key) return this.riteFailed();
     if (now >= R.until) return this.riteDone();
-    const f = (now - R.started) / (A.duration * 1000), dais = this.map.objects.find((o) => o.kind === "saplingDais"); if (dais) dais.burn = Math.min(1, f);
+    const f = (now - R.started) / (riteDuration(R) * 1000), dais = this.map.objects.find((o) => o.kind === "saplingDais"); if (dais) dais.burn = Math.min(1, f); // RITE_PACE.duration: every phase is a share of it
     const p = this.player, max = Number(this.save.maxHp) || 60, t = Math.max(0, Math.min(.25, Number(dt) || 0));
     R.stamp = (R.stamp | 0) + 1; const { lost, alive, hit } = riteLost(this.enemies, R.stamp);
     if (t > 0 && (alive > 0 || lost > 0)) { R.rate += (lost - R.rate * t) / P.rate.window; R.rateW += (t - R.rateW * t) / P.rate.window; R.fought += t; } // her rate: what its creatures lose, averaged over `window` s of fighting

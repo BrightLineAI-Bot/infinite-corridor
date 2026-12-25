@@ -85,7 +85,7 @@ test('a rite begun now runs paced: a fast player gets sooner, bigger waves; a sl
 
 test('no long lulls: after a wave is cut down the next is a second away, and it comes from just off the screen', () => {
   const { g, o } = at(); g.lastUpdateNow = T0; g.interact('begin', o.id);
-  const p = g.player, F = play(g, { dps: 1e6, secs: ASCENDANCY.duration - 1 });
+  const p = g.player, F = play(g, { dps: 1e6, secs: RITE_PACE.duration - 1 });
   const worst = Math.max(0, ...F.noFoe); assert.ok(worst <= RITE_PACE.refill.after + DT * 2, `the longest stretch with nothing alive ${worst.toFixed(1)} s`);
   assert.ok(RITE_PACE.refill.after + RITE_PACE.distance[1] / 4 <= 4, 'refill plus a walk-in stays within about 4 s');
   for (const w of F.waves) for (const id of w.ids) { const [x, y] = id.split(':').pop().split(',').map(Number); assert.ok(Math.hypot(x - p.x, y - p.y) <= RITE_PACE.distance[1] + (id.includes('shaman') ? SHAMAN.distance[1] : FRACTURED.near * 1.5) + 1, `${id} spawned near`); } // a shaman stands apart (affixes.ts SHAMAN)
@@ -123,4 +123,19 @@ test('determinism and resume: the same play gives the same rite; saved and reloa
   const o = at(); o.g.lastUpdateNow = T0; o.g.interact('begin', o.o.id); const old = roundTrip(o.g, T0 + 500); delete old.session.playerRuntime.rite.v;
   const q = new Game(structuredClone(old), 5e6); assert.ok(q.rite && q.rite.v === undefined && q.rite.tempo === undefined, 'no paced state');
   const t = q.rite.nextAt; q.riteTick(.05, t); assert.ok(q.enemies.some((e) => e.riteFoe), 'its wave'); assert.equal(q.rite.nextAt, t + waveGap((t - q.rite.started) / 1000) * 1000, 'on the old gap');
+});
+
+test('a paced rite burns four minutes (RITE_PACE.duration), its phases scaled to it; one begun before keeps five', () => {
+  assert.equal(RITE_PACE.duration, 240); assert.equal(ASCENDANCY.duration, 300);
+  const { s, g, o } = at(); g.lastUpdateNow = T0; assert.match(o.lore, /four minutes/); assert.ok(g.interact('begin', o.id).ok);
+  assert.equal(g.rite.until - g.rite.started, RITE_PACE.duration * 1000); assert.match(g.defeatNotice.detail, /survive 4 minutes/);
+  g.riteTick(.05, T0 + RITE_PACE.duration * 500); assert.ok(o.burn > .45 && o.burn < .55, `half burnt at two minutes (${o.burn})`);
+  const late = ritePaceFoe(1, 500); g.rite.nextAt = 0; for (const e of g.enemies) if (e.riteFoe) { e.dead = true; e.hp = 0; }
+  g.riteTick(.05, T0 + RITE_PACE.duration * 1000 - 50); assert.ok(g.rite && o.burn > .99, 'the last moments are the end of the ramp'); assert.ok(late.share === RITE_PACE.share[1]);
+  g.riteTick(.05, T0 + RITE_PACE.duration * 1000 + 1); assert.equal(g.rite, null); assert.equal(s.ascendancy[`${spot[0]},${spot[1]}`].done, true, 'done at four minutes');
+  // an old rite (no v) resumed: five minutes, and the old words on its tree
+  const q = at(); q.g.lastUpdateNow = T0; q.g.interact('begin', q.o.id); const old = roundTrip(q.g, T0 + 500); delete old.session.playerRuntime.rite.v; old.session.playerRuntime.rite.left = 299500;
+  const h = new Game(structuredClone(old), 5e6); assert.equal(h.rite.until - h.rite.started, ASCENDANCY.duration * 1000);
+  assert.match(h.map.objects.find((k) => k.kind === 'saplingDais').lore, /five minutes/);
+  h.riteTick(.05, 5e6 + 250000 - 500); assert.ok(h.rite, 'still burning past four minutes');
 });

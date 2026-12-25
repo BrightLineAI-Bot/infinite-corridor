@@ -4,7 +4,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { freshSave, migrateSave } from '../src/types.ts';
 import { Game } from '../src/game.ts';
-import { ASCENDANCY, saplingHere, riteSkyway, riteRamp } from '../src/ascendancy.ts';
+import { ASCENDANCY, RITE_PACE, saplingHere, riteSkyway, riteRamp } from '../src/ascendancy.ts';
+const DURATION = RITE_PACE.duration; // a rite begun now is paced (2026-12-25: four minutes)
 
 const SEED = 'RITE1';
 let spot = null;
@@ -16,7 +17,7 @@ test('touching the sapling begins the rite: fire bars every edge and waves come,
   const { g, o } = at(), [x, y] = findDais(); assert.ok(begin(g, o).ok); assert.ok(g.rite); assert.equal(o.state, 'burning');
   g.transitionSection(1, 0); assert.deepEqual([g.rx, g.ry], [x, y], 'the fire bars the way'); assert.match(g.message, /fire/);
   let t = 1000 + ASCENDANCY.grace * 1000 + 10; g.riteTick(.05, t); const first = g.enemies.filter((e) => e.riteFoe && !e.dead).length; assert.ok(first >= 2, `a wave came (${first})`);
-  for (let i = 0; i < 40; i++) { t += 15000; for (const e of g.enemies) if (e.riteFoe) { e.dead = true; e.hp = 0; } g.riteTick(.05, Math.min(t, 1000 + ASCENDANCY.duration * 1000 - 1)); assert.ok(g.enemies.filter((e) => e.riteFoe && !e.dead).length <= ASCENDANCY.waves.cap); }
+  for (let i = 0; i < 40; i++) { t += 15000; for (const e of g.enemies) if (e.riteFoe) { e.dead = true; e.hp = 0; } g.riteTick(.05, Math.min(t, 1000 + DURATION * 1000 - 1)); assert.ok(g.enemies.filter((e) => e.riteFoe && !e.dead).length <= ASCENDANCY.waves.cap); }
   assert.ok(g.rite.n > 10, `${g.rite.n} waves`);
 });
 
@@ -34,8 +35,8 @@ test('die and the rite breaks: the fire goes down, its creatures go, and the sap
 
 test('survive the rite: the strange tree burns to ashes; touch them and a great tree rises out of the ground, the same each time, with Divine Viscera on its crown (once) and its door to the sky', () => {
   const { s, g, o } = at(), [x, y] = findDais(); assert.ok(begin(g, o).ok);
-  g.riteTick(.05, 1000 + ASCENDANCY.duration * 500); assert.ok(o.burn > .4 && o.burn < .6, 'the tree burns down as the rite goes on');
-  g.riteTick(.05, 1000 + ASCENDANCY.duration * 1000 + 1);
+  g.riteTick(.05, 1000 + DURATION * 500); assert.ok(o.burn > .4 && o.burn < .6, 'the tree burns down as the rite goes on');
+  g.riteTick(.05, 1000 + DURATION * 1000 + 1);
   assert.equal(g.rite, null); assert.equal(s.ascendancy[`${x},${y}`].done, true); assert.ok(!g.map.canopy, 'no tree yet');
   const ash = g.map.objects.find((q) => q.kind === 'riteAshes'); assert.ok(ash && !g.map.objects.some((q) => q.kind === 'saplingDais'), 'a heap of ashes');
   g.rx = x + 1; g.loadArea('overworld', false); g.rx = x; g.loadArea('overworld', false); const ash2 = g.map.objects.find((q) => q.kind === 'riteAshes'); assert.ok(ash2, 'the ashes wait for you');
@@ -58,7 +59,7 @@ test('survive the rite: the strange tree burns to ashes; touch them and a great 
 });
 
 test('the rite ramps: the country\'s own creatures at first, then hitting harder and harder (toward a world beast\'s blow), with health a few of your own blows', () => {
-  const { s, g, o } = at(); assert.ok(begin(g, o).ok); const D = ASCENDANCY.duration * 1000;
+  const { s, g, o } = at(); assert.ok(begin(g, o).ok); const D = DURATION * 1000;
   g.riteTick(.05, 1000 + ASCENDANCY.grace * 1000 + 10); const early = g.enemies.filter((e) => e.riteFoe);
   for (const e of g.enemies) if (e.riteFoe) { e.dead = true; e.hp = 0; }
   g.rite.nextAt = 0; g.riteTick(.05, 1000 + D * .97); const late = g.enemies.filter((e) => e.riteFoe && !e.dead);
@@ -76,8 +77,8 @@ function strictCtx() {
 }
 test('every stage of the rite draws: the strange tree, burning, the fire round the edges, the ashes, the tree rising with its rubble and flash', () => {
   const { g, o } = at(); const draw = (now) => { const ctx = strictCtx(); assert.doesNotThrow(() => render(ctx, g, 360, 640, now)); assert.equal(ctx.depth, 0); };
-  draw(1000); begin(g, o); g.riteTick(.05, 1000 + ASCENDANCY.duration * 600); draw(2000);
-  g.riteTick(.05, 1000 + ASCENDANCY.duration * 1000 + 1); draw(3000);
+  draw(1000); begin(g, o); g.riteTick(.05, 1000 + DURATION * 600); draw(2000);
+  g.riteTick(.05, 1000 + DURATION * 1000 + 1); draw(3000);
   const ash = g.map.objects.find((q) => q.kind === 'riteAshes'); g.player.x = ash.x; g.player.y = ash.y; g.lastUpdateNow = 9000; g.interact('touch', ash.id);
   for (const t of [9100, 9000 + ASCENDANCY.rise * 400, 9000 + ASCENDANCY.rise * 900]) { g.tickTreeRise(t); draw(t); }
 });

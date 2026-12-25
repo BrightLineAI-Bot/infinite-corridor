@@ -12,10 +12,10 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 Tim, 2026-12-25: "The Rite of Ascendancy goes too slow. It should look at my level and my weapon damage, my stat point allocation, and it should increase the number of enemies being spawned, or the rate they spawn, based on how quickly I'm killing them. These Rites of Ascendancy are too easy, or they have too many long stretches without any kind of action."
 
 **CODE:** `src/ascendancy.ts` `RITE_PACE` (version 2), with these parts:
-- `grace` 1.5 s and `calm` .04.
+- `duration` 240 s (Tim, 2026-12-25: four minutes; an old Rite keeps `ASCENDANCY.duration` 300), `grace` 1.5 s and `calm` .04; `riteDuration(R)` picks by `v`, and every phase share is of it. `messages.dais` says four minutes (an old Rite still burning keeps the five-minute words).
 - `rate`: swing 1.2, tool .8, spell {damage 12, rate .5}, points .5, min 12, floor .6, ceil 12, window 6 s, trust 8 s.
-- `hp`: secs .8 → 3, with rankHits champion 2 and rare 3.5.
-- `share` .05 → .2, `nativeUp` 1.5.
+- `hp`: secs .9 → 3.3 ("the fight should get stronger": +10%), with rankHits champion 2 and rare 3.5.
+- `share` .055 → .22 (+10%), `nativeUp` 1.5.
 - `alive` 8 → 20, `cap` 30, `every` 12 → 6 s.
 - `refill`: below .35, after 1 s.
 - `pack` 3–5 (+`sizeUp` 2), `distance` 7–10 tiles, `perWave` 18, `packsMax` 6.

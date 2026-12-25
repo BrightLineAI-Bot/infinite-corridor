@@ -138,6 +138,7 @@ export function riteRamp(f) {
 // stat point allocation, and it should increase the number of enemies being spawned, or the rate they spawn, based on how
 // quickly I'm killing them... too easy, or they have too many long stretches without any kind of action"). A rite begun from
 // this version on (`this.rite.v`) runs paced; one already burning in a journey saved before keeps the old waves (no `v`).
+// - `duration`: a paced rite burns this long (every share below is of it).
 // - `rate`: her damage per second as the rite reads it. Before she has fought (and as a floor after), from her build: a blow
 //   of her weapon at her level (world-beasts.ts liveBeastReference perHit) x `swing`, her tool's blow (game.ts toolPower) x
 //   `tool`, a `spell.damage` spell at her Focus (game.ts spellPower) x `spell.rate`, and her stat points as the beasts read
@@ -160,18 +161,23 @@ export function riteRamp(f) {
 // - `share`: their blow, a share of her health past her guard (start -> end), as ASCENDANCY.ramp's; `nativeUp` likewise.
 export const RITE_PACE = {
   version: 2,
+  duration: 240, // s (Tim, 2026-12-25: four minutes, now that it is dense; a rite begun before keeps ASCENDANCY.duration)
   grace: 1.5, // s before the first wave (was ASCENDANCY.grace 4)
   calm: .04,
   rate: { swing: 1.2, tool: .8, spell: { damage: 12, rate: .5 }, points: .5, min: 12, floor: .6, ceil: 12, window: 6, trust: 8 },
-  hp: { secs: [.8, 3], rankHits: { champion: 2, rare: 3.5 } },
-  share: [.05, .2], nativeUp: 1.5,
+  hp: { secs: [.9, 3.3], // 2026-12-25 ("the fight should get stronger"): +10% on .8 → 3
+    rankHits: { champion: 2, rare: 3.5 } },
+  share: [.055, .22], nativeUp: 1.5, // +10% on .05 → .2
   alive: [8, 20], cap: 30,
   every: [12, 6],
   refill: { below: .35, after: 1 },
   pack: [3, 5], sizeUp: 2, distance: [7, 10], perWave: 18, packsMax: 6,
   tempo: { clear: 9, min: .75, max: 2, blend: .5 },
   ease: { low: .35, hurt: .45, window: 6, size: .7, scale: .85 },
+  messages: { dais: "A strange tree, wrong at the edges, motes of violet light rising from it. Touch it to begin the Rite of Ascendancy: survive four minutes here, and something will rise." },
 };
+// How long a rite burns: a paced one (`v`) RITE_PACE.duration, one begun before ASCENDANCY.duration (s).
+export const riteDuration = (R) => (R && Number(R.v) >= RITE_PACE.version ? RITE_PACE.duration : ASCENDANCY.duration);
 const lerp = (a, b, k) => a + (b - a) * Math.max(0, Math.min(1, k));
 // The build's damage rate (RITE_PACE.rate): `perHit` her weapon's blow, `tool` her tool's, `spell` a reference spell's at her Focus,
 // `pointsHit` the average build's blow at her stat points (all optional numbers).
