@@ -2886,7 +2886,7 @@ test("journey creation and rename use in-panel forms without native prompt or st
 test("global settings normalize safe mobile quality without touching saves",()=>{
   const settings=normalizeSettings({quality:"nonsense",controlSensitivity:99,safeMode:true});
   assert.equal(settings.quality,"auto");assert.equal(settings.controlSensitivity,1.8);
-  assert.equal(effectiveQuality(settings,{width:1441,height:900,deviceMemory:8,hardwareConcurrency:8}),"low");
+  assert.equal(effectiveQuality(settings,{width:1400,height:900,deviceMemory:8,hardwareConcurrency:8}),"low");
   assert.equal(effectiveQuality(normalizeSettings({quality:"auto"}),{width:390,height:844,deviceMemory:4,hardwareConcurrency:4}),"low");
 });
 

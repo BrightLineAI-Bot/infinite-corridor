@@ -66,7 +66,7 @@ test('the version gate: crossings that do not roll, and crossings generated befo
     const m: any = generatePinnedDungeon(s, id), h: any = { ...s.consequences.dungeons[id] }; assert.equal(m.groveAscent, undefined, key);
     assert.equal(sha([m.name, m.width, m.tiles, m.objects, m.enemySpawns, m.entry]), mapFp, `${key}: the map as before`);
     if (!old) assert.equal(h.groveAscent, 0, 'a fresh crossing that did not roll is pinned 0'); else assert.equal(h.groveAscent, undefined, 'a crossing generated before is never rolled');
-    delete h.groveAscent; delete h.crossingVariety; delete h.hordeRate; /* release 1439's horde-rate pin (revenant-horde.ts HORDE_RARITY) */ assert.equal(sha(h), histFp, `${key}: its history as before (but the new pin)`); }
+    delete h.groveAscent; delete h.crossingVariety; delete h.hordeRate; delete h.dinoWilds; /* the Bonewild's pin (dino-wilds.ts) */ /* release 1439's horde-rate pin (revenant-horde.ts HORDE_RARITY) */ assert.equal(sha(h), histFp, `${key}: its history as before (but the new pin)`); }
   // a fresh crossing that rolls: pinned, a grove, and the same grove every load
   const id = gid('RATE-A', -38, -29), s: any = freshSave(); s.seed = 'RATE-A'; const a: any = generatePinnedDungeon(s, id), h: any = s.consequences.dungeons[id];
   assert.equal(h.groveAscent, GROVE_ASCENT.version); assert.equal(h.groveDir, groveAscentRoll('RATE-A', id)); assert.ok(a.groveAscent && a.canopy && a.canopyDecks.length);
@@ -147,7 +147,7 @@ test('a descent cannot be skipped: no glider (said once a press), Rift Step out 
 });
 
 test('Close View: CLOSE_VIEW_PLACES version 3 allows it in a Grove Ascent alone; every other crossing still refuses it', () => {
-  const P = CV.CLOSE_VIEW_PLACES; assert.equal(P.version, 3); assert.equal(P.allowed.grove, true); assert.equal(P.allowed.crossing, false);
+  const P = CV.CLOSE_VIEW_PLACES; assert.ok(P.version >= 3); assert.equal(P.allowed.grove, true); /* version 4 (dino-wilds.ts) allows the Bonewild too: tests/dino-wilds.test.ts */ assert.equal(P.allowed.crossing, false);
   const g = loadGrove('CV-1', 'ascent', { cv: true }); assert.equal(CV.closeViewPlace(g), 'grove'); assert.equal(CV.closeViewPlaceAllowed(g), true); assert.equal(CV.closeViewApplies(g), true, 'it applies on the grove floor');
   assert.equal(CV.closeViewOccludedOnEntry(g), null, 'no "occluded" at its door');
   const s: any = freshSave(); s.seed = 'CV-1'; s.closeView = s.overworldCloseView = true; const id = gid('CV-1', 3, 4); assert.equal(groveAscentRoll('CV-1', id), null);

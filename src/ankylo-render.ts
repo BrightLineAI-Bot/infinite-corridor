@@ -24,6 +24,8 @@ export const ANKYLO_ART = Object.freeze({
   stone: "#9c978d", stoneLight: "#c2bdb2", stoneDark: "#6c685f", stoneDeep: "#4f4c46", lichen: "#8d9a62",
   rock: "#8a7f6e", rockLight: "#b3a891", rockDark: "#5a5246", lava: "#ff6a1a", lavaHot: "#ffc24a", lavaCrust: "#5a2a14", ember: "#ff9a3a",
   eyesStone: "#e9e5da", eyesPupil: "#2a2418",
+  // its bone form (the Bonewild, dino-wilds.ts): old ivory bone, dark between the bones, an ember in each socket
+  bone: "#e6dcc4", boneLight: "#f6efdc", boneDark: "#a99b7c", boneDeep: "#3a3226", boneGlow: "#ff8a3a",
   // shape, in body units (u: a tile times the actor's scale)
   hip: .27, shellY: .42, shellW: .66, shellH: .34, legH: .27, headScale: 1.42, stride: .18, settle: 6, ease: 10, rows: 4, knobs: 7,
 });
@@ -70,6 +72,10 @@ export const ANKYLO_BROW = Object.freeze({
 });
 // The statue's colours: every part of the body in grey stone (its brows a paler stone; its eye a closed line).
 const STONE_C = (() => { const A = ANKYLO_ART; return Object.freeze({ ...A, hide: A.stone, hideLight: A.stoneLight, hideDark: A.stoneDark, belly: A.stoneLight, plate: A.stoneDark, plateLight: A.stone, knob: A.stoneLight, knobDark: A.stoneDark, spike: A.stoneLight, spikeDark: A.stoneDark, club: A.stoneDark, clubLight: A.stone, brow: A.stoneLight, browShade: A.stone, eye: A.stoneDeep, mouth: A.stoneDeep, claw: A.stone }); })();
+// The bone form's colours (the Bonewild: dino-wilds.ts `dinoBones`): the same body in old ivory bone, its shell a cage of bony plates.
+const BONE_C = (() => { const A = ANKYLO_ART; return Object.freeze({ ...A, hide: A.bone, hideLight: A.boneLight, hideDark: A.boneDark, belly: A.boneLight, plate: A.boneDark, plateLight: A.bone, knob: A.boneLight, knobDark: A.boneDark, spike: A.boneLight, spikeDark: A.boneDark, club: A.boneDark, clubLight: A.bone, brow: A.boneLight, browShade: A.bone, eye: A.boneDeep, mouth: A.boneDeep, claw: A.bone, outline: A.boneDeep }); })();
+const BONE_RIBS = Object.freeze({ deep: ANKYLO_ART.boneDeep, light: ANKYLO_ART.boneLight });
+const STONE_RIBS = Object.freeze({ deep: ANKYLO_ART.stoneDeep, light: ANKYLO_ART.stoneLight });
 const KEYS = ["pitch", "head", "crouch", "tail", "curl", "rear", "tuck", "daze", "mouth"];
 const MEMO = new WeakMap();
 function memo(e) { let m = MEMO.get(e); if (!m) { m = { at: NaN, x: NaN, y: NaN, phase: 0, moving: 0, pitch: 0, head: 0, crouch: 0, tail: 0, curl: 0, rear: 0, tuck: 0, daze: 0, mouth: 0, pose: "", since: 0 }; MEMO.set(e, m); } return m; }
@@ -91,7 +97,7 @@ function tailLine(V, t, moving) {
     TAIL[i * 3] = x0 + cx; TAIL[i * 3 + 1] = y0 + up + cy + sw * k * (1 + moving); TAIL[i * 3 + 2] = .15 * (1 - k * .74); }
   return TAIL;
 }
-export function drawAnkyloBody(ctx, e, k, b, u, flip, now = 0, { stone = false, reduce = false, alpha = 1 } = {}) {
+export function drawAnkyloBody(ctx, e, k, b, u, flip, now = 0, { stone = false, bones = false, reduce = false, alpha = 1 } = {}) {
   const A = ANKYLO_ART, t = reduce ? 0 : now / 1000, M = memo(e), x = Number(e.x) || 0, y = Number(e.y) || 0;
   const dt = Number.isFinite(M.at) ? Math.min(.1, Math.max(0, (now - M.at) / 1000)) : 0, moved = Number.isFinite(M.x) ? Math.sqrt((x - M.x) ** 2 + (y - M.y) ** 2) : 0;
   M.at = now; M.x = x; M.y = y;
@@ -109,7 +115,7 @@ export function drawAnkyloBody(ctx, e, k, b, u, flip, now = 0, { stone = false, 
   // the whirlwind: the body turns about its upright axis (seen from the side, it narrows and flips as it goes round)
   const turn = Math.cos(spin), sx = flip * (Math.abs(turn) < .18 ? (turn < 0 ? -.18 : .18) : turn);
   ctx.scale(sx * u, u);
-  const C = stone ? STONE_C : A;
+  const C = stone ? STONE_C : bones ? BONE_C : A;
   const crouch = M.crouch * .1 + (mv ? Math.abs(Math.sin(ph)) * .012 : 0), pitch = M.pitch + daze, cp = Math.cos(pitch), sp = Math.sin(pitch), rear = M.rear * .12;
   // body frame: x forward, y up (screen y negated); the hips at x -.3, shoulders at x .36
   const R = (fx, fy) => [fx * cp - fy * sp, -(fx * sp + fy * cp + rear * Math.max(0, fx) - crouch)];
@@ -120,7 +126,8 @@ export function drawAnkyloBody(ctx, e, k, b, u, flip, now = 0, { stone = false, 
   shell(ctx, C, R, breathe, stone, t);
   legs(ctx, C, R, M, ph, mv, 1, stone);
   head(ctx, C, R, M, t, stone);
-  if (stone) { ribs(ctx, A, R); lichen(ctx, A, R); }
+  if (stone) { ribs(ctx, A, R, STONE_RIBS); lichen(ctx, A, R); }
+  if (bones) { ribs(ctx, A, R, BONE_RIBS); sockets(ctx, A, R, M, t); } // the bone form: the ribs bare under the shell's cage, an ember in its socket
   ctx.restore();
   return true;
 }
@@ -234,15 +241,21 @@ function head(ctx, C, R, M, t, stone) {
   ctx.lineCap = "butt"; ctx.lineJoin = "miter";
 }
 // The statue's bones: the hide has crumbled from the flank in places, and the ribs show through, curving down under the shell; cracks.
-function ribs(ctx, A, R) {
+function ribs(ctx, A, R, P = STONE_RIBS) {
   const cy = A.shellY - A.shellH * .35;
-  ctx.strokeStyle = A.stoneDeep; ctx.lineWidth = .05; ctx.globalAlpha *= .55; ctx.beginPath(); { const p = R(-.45, cy + .1); ctx.moveTo(p[0], p[1]); const q = R(.42, cy + .08); ctx.lineTo(q[0], q[1]); } ctx.stroke(); ctx.globalAlpha /= .55;
+  ctx.strokeStyle = P.deep; ctx.lineWidth = .05; ctx.globalAlpha *= .55; ctx.beginPath(); { const p = R(-.45, cy + .1); ctx.moveTo(p[0], p[1]); const q = R(.42, cy + .08); ctx.lineTo(q[0], q[1]); } ctx.stroke(); ctx.globalAlpha /= .55;
   ctx.lineCap = "round";
   for (let i = 0; i < 6; i++) { const x = -.4 + i * .15, a = R(x, cy + .2), m = R(x + .05, cy + .06), b = R(x + .02, cy - .04);
-    ctx.strokeStyle = A.stoneDeep; ctx.lineWidth = .042; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.quadraticCurveTo(m[0], m[1], b[0], b[1]); ctx.stroke();
-    ctx.strokeStyle = A.stoneLight; ctx.lineWidth = .026; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.quadraticCurveTo(m[0], m[1], b[0], b[1]); ctx.stroke(); }
-  ctx.strokeStyle = A.stoneDeep; ctx.lineWidth = .01; for (const [x0, y0, x1, y1] of [[-.2, .5, -.12, .38], [.25, .55, .3, .44], [-.55, .4, -.6, .3]]) { const a = R(x0, y0), b = R(x1, y1); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
+    ctx.strokeStyle = P.deep; ctx.lineWidth = .042; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.quadraticCurveTo(m[0], m[1], b[0], b[1]); ctx.stroke();
+    ctx.strokeStyle = P.light; ctx.lineWidth = .026; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.quadraticCurveTo(m[0], m[1], b[0], b[1]); ctx.stroke(); }
+  ctx.strokeStyle = P.deep; ctx.lineWidth = .01; for (const [x0, y0, x1, y1] of [[-.2, .5, -.12, .38], [.25, .55, .3, .44], [-.55, .4, -.6, .3]]) { const a = R(x0, y0), b = R(x1, y1); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
   ctx.lineCap = "butt";
+}
+// The bone form's eye: a dark socket under the brow ridge with an ember in it (a soft pulse; still under Reduced Motion: t is 0).
+function sockets(ctx, A, R, M, t) {
+  const hu = M.head, base = R(A.shellW - .07, A.shellY - .15), a = -.12 + hu * .5, ca = Math.cos(a) * A.headScale, sa = Math.sin(a) * A.headScale, p = [base[0] + (.12 * ca - .03 * sa), base[1] - (.12 * sa + .03 * ca)];
+  ctx.fillStyle = A.boneDeep; ctx.beginPath(); ctx.ellipse(p[0], p[1], .03, .022, a, 0, TAU); ctx.fill();
+  const k = .75 + .25 * Math.sin(t * 3); ctx.fillStyle = A.boneGlow; ctx.globalAlpha *= k; ctx.beginPath(); ctx.arc(p[0] + .004, p[1], .012, 0, TAU); ctx.fill(); ctx.globalAlpha /= k;
 }
 function lichen(ctx, A, R) { ctx.fillStyle = A.lichen; ctx.globalAlpha *= .6; for (const [x, y, r] of [[-.3, .62, .07], [.15, .7, .05], [.42, .45, .045], [-.62, .4, .04]]) { const p = R(x, y); ctx.beginPath(); ctx.ellipse(p[0], p[1], r, r * .6, .3, 0, TAU); ctx.fill(); } ctx.globalAlpha /= .6; }
 
@@ -254,7 +267,7 @@ export function drawAnkylo(ctx, e, s, now, ox = 0, oy = 0, presentation = null) 
   ctx.save();
   if (stun > 0 && !reduce) { const sway = Math.sin(now / 1000 * 7) * .07 * stun; ctx.translate(k, b); ctx.rotate(sway); ctx.translate(-k, -b); }
   const fade = e.fleeFade != null ? Math.max(0, Math.min(1, e.fleeFade)) : 1;
-  drawAnkyloBody(ctx, e, k, b + (1 - fade) * u * .4, u, flip, now, { reduce, alpha: fade });
+  drawAnkyloBody(ctx, e, k, b + (1 - fade) * u * .4, u, flip, now, { reduce, alpha: fade, bones: !!e.dinoBones }); // the Bonewild's bone form (dino-wilds.ts)
   if (e.hitFlash > 0) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = Math.min(.45, e.hitFlash * 2); ctx.fillStyle = "#fff4dc"; ctx.beginPath(); ctx.ellipse(k, b - u * .45, u * .7, u * .35, 0, 0, TAU); ctx.fill(); }
   ctx.restore();
   return true;

@@ -22,6 +22,7 @@ Main is at r1441 (this merge, #1118); production serves `r1226-91e0982c7e69` (Pu
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
 | 1441 | Claude | claude/pad-target / #1118 | Standard View controller: R3 targets the strongest foe and cycles by power; a right-stick cursor with R3 to tap under it | Merged (#1118); preview follows. |
+| 1440 | Claude | claude/dino-dungeon / #1119 | The Bonewild: a rare dinosaur-world crossing | Merged (#1119); preview follows. |
 | 1439 | Claude | claude/revenant-rarity / #1117 | Gate Revenant hordes about three times as common | Merged (#1117); preview follows. |
 | 1438 | Claude | claude/pad-menus / #1116 | Controller menu navigation: D-pad/stick focus ring, A chooses, B backs out, LB/RB tabs, Atlas pan/zoom | Merged (#1116); preview follows. |
 | 1437 | Claude | claude/dungeon-bailiffs / #1115 | The Foundry Bailiffs and the Augerjaw in crossings | Merged (#1115); preview follows. |
