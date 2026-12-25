@@ -18,7 +18,8 @@ import { BUILD, activeBuildKind } from "./building.ts";
 import { TRICERATOPS_CONTROLS } from "./beast-mounts.ts"; // release 748: the stable
 import { stageOf, tierCap, apertureCeiling, listenerKills, STAGES } from "./stages.ts";
 import { drawRangedEffects as drawCombatEffects, VIEWPORT_CLOSED, VIEWPORT_QUIET_INPUT, viewportClosedTick, viewportClosedStage, viewportNoiseFrames, drawViewportClosed } from "./combat-visuals.ts";
-import { screenToWorld, standardAimTap, drawWaymarkIcon, rendererDiagnostics } from "./renderer.ts";
+import { screenToWorld, drawWaymarkIcon, rendererDiagnostics } from "./renderer.ts";
+import { standardAimTap } from "./renderer.ts"; // the aimed Rift Step and Shadow Clone tap, read on the surfaces as drawn (AIM_SURFACE)
 import { shownInDungeon } from "./renderer.ts"; // the controller's standard-view target cycle skips foes a labyrinth's fog hides (input.ts PAD_STANDARD)
 import { closeViewAimPick } from "./close-view.ts"; // roof decks: the aimed Rift Step's tap (RIFT_AIM_PLAY: the sky and wall faces too)
 import { PLACE_LABEL_BOX, CLOSE_VIEW, CLOSE_VIEW_HOOKS, CLOSE_VIEW_PROPS, closeViewOn, closeViewSwitchStats, closeViewRenderDiagnostics, closeViewDrawsProps, closeViewPlaceAllowed, closeViewSteer, closeViewUnsteer, closeViewFeel, closeViewPadLook, closeViewShowing, closeViewCompassRotation, closeViewBodyFacingYaw, compassFacingStep, closeViewScreenToWorld, mountCloseViewControls, closeViewLookActive, closeViewLookLabel, closeViewLookToggle, closeViewLookSet, closeViewLookActions, closeViewLookGuard, closeViewLookZoomBy, closeViewHomeZoomTake, createLookHold, closeViewPrewarmDue, prewarmCloseView, prewarmCloseViewGL, MOVE_CAMERA } from "./close-view.ts"; // Close View (2026-11-06): interiors from behind the Wayfarer
