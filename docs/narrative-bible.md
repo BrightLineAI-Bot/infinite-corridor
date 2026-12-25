@@ -173,10 +173,6 @@ and only when Tim asks.
 
 ---
 
-### The Gate Revenants keep herds (Tim, 2026-12-25)
-
-"The Gate Revenants are like dino wranglers. They herd the dinosaurs, or wrangle them. The dinosaurs are their food source, or something important to their economy or civilization." In the Bonewild (dino-wilds.ts), the crossings that are open countries of dinosaurs, Revenants walk with the herds and turn them. Keep it at what is seen: they are not hunting anyone there until disturbed, the herds go where they are turned, and what the herds are for is never stated (food, labour, or something of theirs we have no word for). It sits with the Bestiary's line that the Revenant "is closing what you opened": it keeps things, as well as closing them. A Revenant's culture or civilization is suggested, never shown.
-
 ## 2. Regions ("Readings") and their books
 
 The overworld is divided into regions, called Readings in the code. Each is dominated by one remembered book:
@@ -1114,3 +1110,7 @@ Wayfarer writes in it: "Fired today: none." At the Saggars a wheel stands under 
 Crown, Dorcas sits beside him with her shoulder against his: "He doesn't know me. That's all right. I know him." Nobody is fetched
 home. In Sinter the masks are off the wall and the thralls walk out of the gates each a different way, and somebody has hung a glazed
 cup on the new Wayglass in the Glaze Market. Nothing is explained: what the Lens was for, and where she gathered, are left unsaid.
+
+## 11. The Gate Revenants keep herds (Tim, 2026-12-25)
+
+"The Gate Revenants are like dino wranglers. They herd the dinosaurs, or wrangle them. The dinosaurs are their food source, or something important to their economy or civilization." In the Bonewild (dino-wilds.ts), the crossings that are open countries of dinosaurs, Revenants walk with the herds and turn them. This is met in the game (the Bonewild's arrival line, a Journal note); it is not section 1 material. Keep it at what is seen: they are not hunting anyone there until disturbed, the herds go where they are turned, and what the herds are for is never stated (food, labour, or something of theirs we have no word for). It sits with the Bestiary's line that the Revenant "is closing what you opened": it keeps things, as well as closing them. A Revenant's culture or civilization is suggested, never shown.
