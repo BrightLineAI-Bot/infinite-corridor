@@ -11,10 +11,11 @@
 //
 // Sections already explored keep their original terrain (Game.loadArea pins the version in the atlas); the starting
 // ring, settlements, exit corridors, the central plaza, structures, rivers/canyons, objects and spawns are protected.
-import { LANDFORM_DECKS, landDeck, landDeckRuns, landDeckFits, assignLandTiers, keepReachedDecks, landDeckReach, layLandDeckLife } from "./landform-decks.ts"; // landscape 46: land decks (KARST_V46, RANGES_V46)
+import { LANDFORM_DECKS, landDeck, landDeckRuns, landDeckFits, assignLandTiers, keepReachedDecks, landDeckReach, landDeckBoth, layLandDeckLife, deckOverOk } from "./landform-decks.ts"; // landscape 46: land decks (KARST_V46, RANGES_V46)
 import { farCivAt } from "./far-realms.ts";
 import { MACHINE_HOMEWORLD, HOMEWORLD_WALKABLE, HOMEWORLD_BLOCKED, HOMEWORLD_LETHAL, HOMEWORLD_REGION_ATLAS, FORM_KIND, homeworldDistance, homeworldZone, homeworldRecord, wallSides, homeworldHamletKept } from "./machine-homeworld.ts";
 import { hashSeed, byHash } from "./random.ts";
+import { roofDecksOfTile } from "./roof-decks.ts";
 import { placeDock } from "./boats.ts";
 import { activeFrame, frameFor, toFrame } from "./journey-start.ts";
 import { growTrees, TREES_V14, TREES_V18, TREES_V22, TREES_V23, TREES_V24, TREES_V25, TREES_V26, TREES_V27, TREES_V28, TREES_V29 } from "./trees.ts";
@@ -26,7 +27,7 @@ import { castleQuarterMay } from "./castles.ts";
 // Version 1: release 94 landscape. Version 2 (Waterbodies, water world W1): seas spanning many sections with islands
 // and a deep-ocean band, inland lakes, swamps and poison swamps. Version 3 (the Skiff, W2): docks with a Shipwright.
 // Each section keeps the version it was first seen with.
-export const LANDSCAPE_VERSION = 46; // 46: land decks (landform-decks.ts LANDFORM_DECKS; KARST_V46, RANGES_V46): in the Karst Jungle its liana sky-bridges are strung as decks over a floor still walked under them, ledges of rock on the towers' faces every three levels for the Grip (cling, a ledge, cling again), railed catwalks between the mobility towers, and a few creatures up on them; in the Great Ranges a natural arch of rock over each pass at crest level (the ridge walked end to end, the pass under it) and ledges on the sheer three-level faces. 45: a great tree or grove that holds a settlement of the Bowerkin has no hostile canopy creatures (trees.ts TREES_V29; Tim, 2026-12-24: "the tree canopies with the towns can feel safe"); nothing else changes. 44: life up in a great tree's canopy (trees.ts TREES_V28, canopy-life.ts: creatures that stand and path on its decks, limbs, bridges and tiers, and on a bigger crown or a grove a small settlement of the Bowerkin); nothing else changes. 43: features up top on a great tree's canopy, by its size (trees.ts TREES_V27: a cache, a nest, a rain pool, a grove shrine, a lookout, a vine down). 42: groves of great trees whose crowns join in one canopy (trees.ts TREES_V26: companion trees with crown decks of their own, shared decks and bridges). 41: great trees sized to their height and girth, the biggest with upper canopy tiers over and beside the crown deck (trees.ts TREES_V25). 40: the great tree's limb network (trees.ts TREES_V24: forked limbs walked down and up from the crown deck, rest landings and vistas, loops between limbs, and limbs down to the climb that it passes under). // 39: the great tree's canopy layer (trees.ts TREES_V23: a crown deck wider than the trunk and winding walkways, platform cells at their own heights over the ground, stood on as roof decks are). 38: the broad great tree (trees.ts TREES_V22: a 5-tile crown deck, limbs two tiles wide joined at their tips by a walked bough, no hop; tried before the older forms, which follow unchanged where it does not fit). 37: the Painted Hills (REGIONS_V37, STRATA, applyStrata: rounded badland hills of banded clay, each level a stratum of its own colour (oxide red, ochre, bone cream, rose, mauve) dipping slowly across the country so the bands drift from hill to hill, every step one level, the cliff faces striped with the strata beneath; pale washes between them with sage scrub and turquoise alkali pools; banded hoodoo spires on the high crowns; now and then a prospector's cache on the highest crown). 36: the Calcine's towns are rarer (machine-homeworld.ts MACHINE_HOMEWORLD.hamlets, homeworldHamletKept: refugees' hamlets, about a third as common as elsewhere); nothing else changes. 35: the Machine Homeworld (machine-homeworld.ts MACHINE_HOMEWORLD, applyHomeworld: the Machine Queen's own round country far out at a seeded bearing, the Calcine: porcelain plates seamed with red sinew veins, silver plating, sensor moss, smooth avenues along the lanes; on a lattice of eight-tile plots, domes, bishop-cleft domes, spires and stepped halls with long lit windows, many on stepped daises; biomechanical flora; the capital's footprint reserved round its centre behind the Seam Wall); 34: the Lantern Wards (REGIONS_V34, WARDS, applyWards: a still-lit city far out on a grid of eight-tile blocks: cobbled streets round every block, canals every third block along one axis crossed by stone bridges, lantern towers of four or five tiles a side climbed by a switchback of one-level steps to verdigris roofs 10 to 22 levels up, railed sky-bridges strung between them at height, squares with fountains, gardens with trees, lamps; and in a wards section the great buildings stand more often, as apartments: BUILDINGS.wards); 33: the Karst Jungle's tall towers (KARST_V33, applyKarst33: towers of four or five tiles a side climbed by a switchback of one-level steps up to a tiered summit some 13 to 25 levels up, liana bridges strung between them at height, some with rails and some without, lethal falls off the tops; REGIONS_V33: karst country of its own, uneven and patchy, from the fenland, the strange growth, the deserts and the lake country, instead of half the far fenland); 32: the Karst Jungle (REGIONS_V32, applyKarst: a rainforest over limestone: stepped karst towers draped in moss rising out of the jungle floor, some crowned with a bare pinnacle, brown rivers winding along each region's bearing crossed on liana bridges, turquoise cenotes ringed with pale rock, fern brakes that slow the step, orchid banks, strangler figs and jungle trees, now and then a cache in a tower's crown); 31: the Frozen Sea (REGIONS_V31, applyFloes: a sea frozen into plates of pack ice, open leads of black water between them crossed where they have refrozen thin, pressure ridges where the plates have crushed together, icebergs frozen in that step up to a snow crown, fields of penitente ice blades, now and then a cache in an iceberg's crown); 30: the Great Ranges (REGIONS_V30, applyRanges: long ranges of high ridges along each region's bearing, a gentle flank stepping up through foothills to crags and snow-capped summits, and a sheer face on the other side; passes cut through at intervals, scree that slows, alpine lakes and meadows in the valleys between, now and then a climbers' cache on a summit reached by a switchback trail); 29: the Cloudfells (REGIONS_V29, applyFells: rolling granite uplands standing out of a sea of low cloud: heather fells stepping up one level at a time to crag-paved tops with granite tors, and in the hollows under the cloud moss, peat hags that slow the step and wadeable tarns, now and then a shepherd's cache by a summit); 28: the Oasis Ergs (REGIONS_V28, applyOasis: long pale seif dunes along each region's bearing, a gentle windward flank and a steep slip face up to a crest, and in the corridors between them reed-fringed wadis strung with turquoise oasis pools, date palms, patches of sinking sand that slow the step, now and then a caravan's cache on a crest); 27: the Magma Rivers (REGIONS_V27, applyMagma: channels of lava running along each region's bearing between raised scoria levees, crusted over here and there into bridges, cinder cones with a lava crater and a climbable rim, fumaroles ringed with sulphur, now and then a cache on a rim); 26: the Marrowworks (REGIONS_V26, applyMarrow: a buried biomechanical engine: vertebral causeways with chevron ribs stepping down either side, gutters with lethal sumps spanned by sinew bridges, ichor pools, conduits, vents, rib-tip tusks, now and then a ribcage with a cache); 25: the Lunar Wastes (REGIONS_V25, applyLunar: regolith highlands and basalt maria, craters of three sizes with raised rims, sunken floors and central peaks, ejecta rays, boulders, rilles with natural bridges, now and then a monolith); 24: the Rimeglaciers (REGIONS_V24, applyGlacier: stepped ice sheets with icefalls, crevasse fields and snow bridges, seracs, moraine, melt pools); 23: the Reckoning Fields (REGIONS_V23, applyReckoning: self-similar figures computed from each region's site, raised plates, monoliths); 22: the canopy grove (trees.ts TREES_V21: several great trees joined at crown height by branch bridges, one climbed; walk hops only over open ground, no two-tile gaps); 772: Terrace Springs (REGIONS_V21, applyTerraces: stepped sinter terraces, spring pools, hot springs); 768: the last spires back (trees.ts TREES_V20: every side may be three tiles again; a tree is laid only where every climb tile is drawn, with canopyRepaint); 764: tall spires again (trees.ts TREES_V19: groves tried first and harder, tall spires, then the earlier spire reach, every readable turn); 758: great-tree platforming review (trees.ts TREES_V18: taller climbs, open hop gaps, perches and the forest's trees kept out of the trunk's drawn strip); 721: the great mushrooms beyond a thousand sections (great-mushrooms.ts); 717: the Storm Halls' pillar lands; 716: the far civilisations (far-realms.ts FAR_CIVS) take their own land (each from its `landSince`); // 672: great trees found where they fit, and in forests and amberwood too (trees.ts TREES_V14); 645: the tree package (trees.ts: spires and groves, perches, leaves); 631: giant canopy trees in the jungle (633: rebuilt tall, before 631 was published); 629: petrified woods, savanna, reef flats, amberwood, obsidian fields; 625: jungles, carapace wastes, salt marshes, crystal fields, sporewoods; 617: fog moors; release 569: world regions (REGIONS); 573: forest and frost regions, region names; 579: moonlands; 583: volcanic regions; 591: pillar lands; earlier versions are kept for the sections pinned to them
+export const LANDSCAPE_VERSION = 47; // 47: round 5a's follow-up and round 5b (KARST_V47: more mobility towers and catwalks between any two towers, railed or open; RANGES_V47: arches on more passes, railed or open; GREAT_CANYONS: great canyons with raised rims, bridges, arches, wall ledges and dig points; landform-decks.ts). 46: land decks (landform-decks.ts LANDFORM_DECKS; KARST_V46, RANGES_V46): in the Karst Jungle its liana sky-bridges are strung as decks over a floor still walked under them, ledges of rock on the towers' faces every three levels for the Grip (cling, a ledge, cling again), railed catwalks between the mobility towers, and a few creatures up on them; in the Great Ranges a natural arch of rock over each pass at crest level (the ridge walked end to end, the pass under it) and ledges on the sheer three-level faces. 45: a great tree or grove that holds a settlement of the Bowerkin has no hostile canopy creatures (trees.ts TREES_V29; Tim, 2026-12-24: "the tree canopies with the towns can feel safe"); nothing else changes. 44: life up in a great tree's canopy (trees.ts TREES_V28, canopy-life.ts: creatures that stand and path on its decks, limbs, bridges and tiers, and on a bigger crown or a grove a small settlement of the Bowerkin); nothing else changes. 43: features up top on a great tree's canopy, by its size (trees.ts TREES_V27: a cache, a nest, a rain pool, a grove shrine, a lookout, a vine down). 42: groves of great trees whose crowns join in one canopy (trees.ts TREES_V26: companion trees with crown decks of their own, shared decks and bridges). 41: great trees sized to their height and girth, the biggest with upper canopy tiers over and beside the crown deck (trees.ts TREES_V25). 40: the great tree's limb network (trees.ts TREES_V24: forked limbs walked down and up from the crown deck, rest landings and vistas, loops between limbs, and limbs down to the climb that it passes under). // 39: the great tree's canopy layer (trees.ts TREES_V23: a crown deck wider than the trunk and winding walkways, platform cells at their own heights over the ground, stood on as roof decks are). 38: the broad great tree (trees.ts TREES_V22: a 5-tile crown deck, limbs two tiles wide joined at their tips by a walked bough, no hop; tried before the older forms, which follow unchanged where it does not fit). 37: the Painted Hills (REGIONS_V37, STRATA, applyStrata: rounded badland hills of banded clay, each level a stratum of its own colour (oxide red, ochre, bone cream, rose, mauve) dipping slowly across the country so the bands drift from hill to hill, every step one level, the cliff faces striped with the strata beneath; pale washes between them with sage scrub and turquoise alkali pools; banded hoodoo spires on the high crowns; now and then a prospector's cache on the highest crown). 36: the Calcine's towns are rarer (machine-homeworld.ts MACHINE_HOMEWORLD.hamlets, homeworldHamletKept: refugees' hamlets, about a third as common as elsewhere); nothing else changes. 35: the Machine Homeworld (machine-homeworld.ts MACHINE_HOMEWORLD, applyHomeworld: the Machine Queen's own round country far out at a seeded bearing, the Calcine: porcelain plates seamed with red sinew veins, silver plating, sensor moss, smooth avenues along the lanes; on a lattice of eight-tile plots, domes, bishop-cleft domes, spires and stepped halls with long lit windows, many on stepped daises; biomechanical flora; the capital's footprint reserved round its centre behind the Seam Wall); 34: the Lantern Wards (REGIONS_V34, WARDS, applyWards: a still-lit city far out on a grid of eight-tile blocks: cobbled streets round every block, canals every third block along one axis crossed by stone bridges, lantern towers of four or five tiles a side climbed by a switchback of one-level steps to verdigris roofs 10 to 22 levels up, railed sky-bridges strung between them at height, squares with fountains, gardens with trees, lamps; and in a wards section the great buildings stand more often, as apartments: BUILDINGS.wards); 33: the Karst Jungle's tall towers (KARST_V33, applyKarst33: towers of four or five tiles a side climbed by a switchback of one-level steps up to a tiered summit some 13 to 25 levels up, liana bridges strung between them at height, some with rails and some without, lethal falls off the tops; REGIONS_V33: karst country of its own, uneven and patchy, from the fenland, the strange growth, the deserts and the lake country, instead of half the far fenland); 32: the Karst Jungle (REGIONS_V32, applyKarst: a rainforest over limestone: stepped karst towers draped in moss rising out of the jungle floor, some crowned with a bare pinnacle, brown rivers winding along each region's bearing crossed on liana bridges, turquoise cenotes ringed with pale rock, fern brakes that slow the step, orchid banks, strangler figs and jungle trees, now and then a cache in a tower's crown); 31: the Frozen Sea (REGIONS_V31, applyFloes: a sea frozen into plates of pack ice, open leads of black water between them crossed where they have refrozen thin, pressure ridges where the plates have crushed together, icebergs frozen in that step up to a snow crown, fields of penitente ice blades, now and then a cache in an iceberg's crown); 30: the Great Ranges (REGIONS_V30, applyRanges: long ranges of high ridges along each region's bearing, a gentle flank stepping up through foothills to crags and snow-capped summits, and a sheer face on the other side; passes cut through at intervals, scree that slows, alpine lakes and meadows in the valleys between, now and then a climbers' cache on a summit reached by a switchback trail); 29: the Cloudfells (REGIONS_V29, applyFells: rolling granite uplands standing out of a sea of low cloud: heather fells stepping up one level at a time to crag-paved tops with granite tors, and in the hollows under the cloud moss, peat hags that slow the step and wadeable tarns, now and then a shepherd's cache by a summit); 28: the Oasis Ergs (REGIONS_V28, applyOasis: long pale seif dunes along each region's bearing, a gentle windward flank and a steep slip face up to a crest, and in the corridors between them reed-fringed wadis strung with turquoise oasis pools, date palms, patches of sinking sand that slow the step, now and then a caravan's cache on a crest); 27: the Magma Rivers (REGIONS_V27, applyMagma: channels of lava running along each region's bearing between raised scoria levees, crusted over here and there into bridges, cinder cones with a lava crater and a climbable rim, fumaroles ringed with sulphur, now and then a cache on a rim); 26: the Marrowworks (REGIONS_V26, applyMarrow: a buried biomechanical engine: vertebral causeways with chevron ribs stepping down either side, gutters with lethal sumps spanned by sinew bridges, ichor pools, conduits, vents, rib-tip tusks, now and then a ribcage with a cache); 25: the Lunar Wastes (REGIONS_V25, applyLunar: regolith highlands and basalt maria, craters of three sizes with raised rims, sunken floors and central peaks, ejecta rays, boulders, rilles with natural bridges, now and then a monolith); 24: the Rimeglaciers (REGIONS_V24, applyGlacier: stepped ice sheets with icefalls, crevasse fields and snow bridges, seracs, moraine, melt pools); 23: the Reckoning Fields (REGIONS_V23, applyReckoning: self-similar figures computed from each region's site, raised plates, monoliths); 22: the canopy grove (trees.ts TREES_V21: several great trees joined at crown height by branch bridges, one climbed; walk hops only over open ground, no two-tile gaps); 772: Terrace Springs (REGIONS_V21, applyTerraces: stepped sinter terraces, spring pools, hot springs); 768: the last spires back (trees.ts TREES_V20: every side may be three tiles again; a tree is laid only where every climb tile is drawn, with canopyRepaint); 764: tall spires again (trees.ts TREES_V19: groves tried first and harder, tall spires, then the earlier spire reach, every readable turn); 758: great-tree platforming review (trees.ts TREES_V18: taller climbs, open hop gaps, perches and the forest's trees kept out of the trunk's drawn strip); 721: the great mushrooms beyond a thousand sections (great-mushrooms.ts); 717: the Storm Halls' pillar lands; 716: the far civilisations (far-realms.ts FAR_CIVS) take their own land (each from its `landSince`); // 672: great trees found where they fit, and in forests and amberwood too (trees.ts TREES_V14); 645: the tree package (trees.ts: spires and groves, perches, leaves); 631: giant canopy trees in the jungle (633: rebuilt tall, before 631 was published); 629: petrified woods, savanna, reef flats, amberwood, obsidian fields; 625: jungles, carapace wastes, salt marshes, crystal fields, sporewoods; 617: fog moors; release 569: world regions (REGIONS); 573: forest and frost regions, region names; 579: moonlands; 583: volcanic regions; 591: pillar lands; earlier versions are kept for the sections pinned to them
 export const LIFT_PER_LEVEL = 0.34; // drawn height of one elevation level, in tiles
 export const CANOPY_LIFT = 2; // release 637: a great tree's levels are drawn this many times taller (the climb is unchanged)
 export const tileLiftScale = (t) => (t?.canopy ? CANOPY_LIFT : t?.roofLift || 1); // a great building's roof is drawn at the top of its facade (great-buildings.ts)
@@ -125,7 +126,7 @@ export const WARDS_BLOCKED = ["canalWater", "cityFountain", "cityLamp"];
 // The Painted Hills (version 37): the walkable kinds (applyStrata); `strataSpire` (a banded hoodoo) is blocked, and nothing here kills. No kind
 // here may contain "sea", "pit", "hole", "void", "abyss", "lava", "magma", "cinder" or "ember", and only `alkaliPool` may read as water to the Close View.
 export const STRATA_BANDS = ["strataRed", "strataOchre", "strataCream", "strataRose", "strataMauve"]; // the strata, bottom to top, repeating
-const STRATA_WALKABLE = ["washSand", "sageScrub", "alkaliPool", ...STRATA_BANDS];
+const STRATA_WALKABLE = ["washSand", "sageScrub", "alkaliPool", ...STRATA_BANDS, "gorgeFloor", "gorgeRim", "redrockFloor", "sandstoneRim", "duneCutFloor", "duneCutRim"]; // version 47: the great canyons' floor and caprock rim (GREAT_CANYONS)
 export const STRATA_BLOCKED = ["strataSpire"];
 // The Machine Homeworld (version 35): its kinds are machine-homeworld.ts HOMEWORLD_WALKABLE and HOMEWORLD_BLOCKED (applyHomeworld).
 export { HOMEWORLD_WALKABLE, HOMEWORLD_BLOCKED } from "./machine-homeworld.ts";
@@ -816,7 +817,8 @@ export function applyLandscape(map, seed, rx, ry, { explored = false, version = 
   if (version >= 31 && !full) touched += applyFloes(map, seed, rx, ry, mask, hamlet, walls); // the Frozen Sea
   if (version >= 32 && !full) touched += version >= 33 ? applyKarst33(map, seed, rx, ry, mask, hamlet, walls, version) : applyKarst(map, seed, rx, ry, mask, hamlet, walls); // the Karst Jungle (33: its tall towers)
   if (version >= 34 && !full) touched += applyWards(map, seed, rx, ry, mask, hamlet, walls); // the Lantern Wards
-  if (version >= 37 && !full) touched += applyStrata(map, seed, rx, ry, mask, hamlet, walls); // the Painted Hills
+  if (version >= 37 && !full) touched += applyStrata(map, seed, rx, ry, mask, hamlet, walls, version); // the Painted Hills (47: the great canyons)
+  if (version >= GREAT_CANYONS.version && !full) touched += applyGreatCanyons(map, seed, rx, ry, mask, hamlet, walls); // the great canyons of the Pillar Lands and the dune country
   if (biome === "castle") touched += buildCastle(map, seed, rx, ry, protectedMask(map, { spawns: false, ruins: false, decor: false }));
   if (!touched) return map;
   if (biome === "mountains" && hashSeed(`${seed}:land:volcano:${rx}:${ry}`) % 3 === 0) buildVolcano(map, seed, rx, ry, mask);
@@ -833,8 +835,9 @@ export function applyLandscape(map, seed, rx, ry, { explored = false, version = 
     if (openSea >= 2) addSeaFeatures(map, seed, rx, ry, buoy, openSea);
   } else connectStranded(map, walls);
   if (biome === "mountains" || biome === "desert" || biome === "alien") placeSummit(map, seed, rx, ry, biome, coherence);
-  for (const t of ensureReturnable(map, 32, 32, { x: 16, y: 16 }, walls)) if (t.landscape === "mountains" && !t.volcanic && !t.slope && t.kind !== "skyBridge") t.kind = mountainKind(t.elev || 0);
+  for (const t of ensureReturnable(map, 32, 32, { x: 16, y: 16 }, walls)) { if (t.landscape === "mountains" && !t.volcanic && !t.slope && t.kind !== "skyBridge") t.kind = mountainKind(t.elev || 0); else if (GORGE_RIMS.has(t.kind) && (t.elev || 0) < GREAT_CANYONS.rim - 1) t.kind = t.kind !== "gorgeRim" ? t.gorgeWas || t.kind : t.elev > 0 ? STRATA_BANDS[strataBand(seed, rx * 32 + t.x, ry * 32 + t.y, t.elev)] : "gorgeFloor"; } // GREAT_CANYONS: a rim laid back is the hill's again
   addRamps(map, 32, 32, `${seed}:${rx}:${ry}`);
+  if (version >= GREAT_CANYONS.version) for (const t of map.tiles) if (GORGE_RIMS.has(t.kind) && (t.elev || 0) < GREAT_CANYONS.rim - 1) t.kind = t.kind !== "gorgeRim" ? t.gorgeWas || t.kind : t.elev > 0 ? STRATA_BANDS[strataBand(seed, rx * 32 + t.x, ry * 32 + t.y, t.elev)] : "gorgeFloor"; // a canyon's rim the passes laid back is its ground's again
   if (v2) placeIslandLandmark(map, seed, rx, ry);
   if (version >= 3) placeDock(map, seed, rx, ry, reachableFromPlaza(map, undefined, walls));
   if (biome === "mountains") map.weather = "snow";
@@ -1860,25 +1863,78 @@ export function strataAt(seed, gx, gy) {
   const kind = valueNoise(`${seed}:strata:pool`, px / S.pool.scale, py / S.pool.scale) > S.pool.above ? "alkaliPool" : valueNoise(`${seed}:strata:scrub`, px / S.scrub.scale, py / S.scrub.scale) > S.scrub.above ? "sageScrub" : "washSand";
   return { level: 0, kind };
 }
-function applyStrata(map, seed, rx, ry, held, hamlet, walls = false) {
+// The great canyons (landscape version 47; traversal rework, round 5b; Tim, 2026-12-24: "great canyons with rims... multiple huge
+// canyon sections that span multiple tiles on the Atlas", with great bridges, rims, wall ledges and places you can dig into). On ground
+// first seen at 47 the Painted Hills are cut by great canyons: one closed-form course a region (`greatCanyonAt`, world coordinates, so
+// neighbouring sections agree on it): every `period` tiles across the region's bearing (`flow`), swaying along it (`sway`), a canyon
+// `half` tiles from its middle line to each wall (wider and narrower along it, `widen`). Its floor is level 0, a dry wash
+// (`gorgeFloor`) walked from wall to wall; its walls stand sheer `rim` levels to a raised rim of pale caprock (`gorgeRim`), `rimWidth`
+// tiles wide, and from the rim's outer edge a levee falls a level a tile to the hills. A fall from the rim to the floor is FALL_LETHAL:
+// the floor is a dangerous lower level you walk (why not lethal: the lanes run on across it and keep every section crossable, a wall's
+// foot is where the Grip starts and the dig points lie, and a fall from a bridge is already a death; a lethal floor would make the
+// whole canyon a wall). Then, as the Karst Jungle's decks (landform-decks.ts LANDFORM_DECKS.canyon, the shared deck rules):
+// - great bridges at rim level from rim to rim across the floor, straight along x or y: rope-and-plank (`catwalk`, railed or open by a
+//   seeded share) and natural arches of rock (`arch`, on the shorter crossings);
+// - `ledge` decks on the walls' faces whose top is north, east or west of the foot, `ledge.level` over the floor: the Grip's two holds
+//   from the floor to the ledge, two more to the rim;
+// - dig points at a wall's foot: a patch of disturbed earth (digging.ts, the shovel; `dig.chance`), and now and then a crater's mouth
+//   (canyon.ts, the robot's auger; `delve.chance`, placed by game.ts placeCrater at map.greatCanyon.delve).
+// The walls are kept only where they cut no ground off (the ranges' repair: a run of wall laid back to a stair of single levels where
+// the plaza would lose ground), so every section stays crossable both ways and the floor is always reached by walking. The plaza, the
+// lanes, the border and every placed object keep level ground (a lane crosses the floor in a slot through the rim); a section the Far
+// Sleep dreams (applyDream paves it) has no canyon, as no karst tower. Old canyon bands
+// (world.ts) and rivers are other ground and are untouched. Generation only; nothing per frame.
+export const GREAT_CANYONS = { version: 47, flowTurns: 2, period: 58, sway: { scale: 34, amp: 7 }, half: 3.6, widen: { scale: 22, add: 2.2 },
+  rim: 5, rimWidth: 2, repairs: 40,
+  bridge: { max: 3, minRun: 3, maxRun: 16, spacing: 5, archMax: 10, arch: .4, rail: .5, low: 3, skew: 2 }, ledge: { level: 3, minRun: 2, maxRun: 8, max: 12, plank: .5, every: 3 }, // every: one run in `every` is left bare (1: none)
+  rimWalk: { max: 5, maxRun: 12, rail: .5 },
+  butte: { chance: .8, size: 2, reach: 6, max: 1, tries: 6 }, // a caprock stack in the floor, reached by a bridge from one rim // Tim, 2026-12-24 ("I really like bridges and walkways"): plank walkways at rim level along the rim, over a lane's slot or a break in the canyon (ground not the region's), from rim to rim
+  dig: { chance: .6 }, delve: { chance: .22 },
+  // Tim, 2026-12-24: "spread the great canyons beyond the Painted Hills" into the Pillar Lands and the dry dune country. Each a region's
+  // own course (its own bearing, greatCanyonFlow keyed by the landscape) on a hashed share of its regions (`chance`, by the region's
+  // site) at least `minRing` sections out; its own floor and caprock: red sandstone in the Pillar Lands, pale dune-cut clay and crust in
+  // the Oasis Ergs and the Dune Sea. The Painted Hills keep their own (applyStrata). laid by applyGreatCanyons.
+  regions: { pillars: { chance: .7, minRing: 30, floor: "redrockFloor", rim: "sandstoneRim", more: { rimWalk: { max: 7, maxRun: 14 }, ledge: { max: 16, every: 1 }, butte: { chance: 1, max: 3 }, bridge: { max: 5, spacing: 4 } } },
+    oasis: { chance: .6, minRing: 44, floor: "duneCutFloor", rim: "duneCutRim", more: { rimWalk: { max: 7, maxRun: 14 }, ledge: { max: 16, every: 1 }, butte: { chance: 1, max: 3 }, bridge: { max: 5, spacing: 4 } } },
+    desert: { chance: .5, minRing: 30, floor: "duneCutFloor", rim: "duneCutRim", more: { rimWalk: { max: 8, maxRun: 16 }, ledge: { max: 18, every: 1, maxRun: 10 }, butte: { chance: 1, max: 4, reach: 8, tries: 10 }, bridge: { max: 6, spacing: 4, minRun: 2 } } } } }; // more: the walkways' own counts there (Tim: "I really like bridges and walkways"; the Dune Sea's breaks bridged)
+export const GORGE_RIMS = new Set(["gorgeRim", "sandstoneRim", "duneCutRim"]), GORGE_FLOORS = new Set(["gorgeFloor", "redrockFloor", "duneCutFloor"]);
+const canyonFlows = new Map();
+export function greatCanyonFlow(seed, id, land = "strata") { const key = `${seed}:${id}:${land}`; let f = canyonFlows.get(key); if (f) return f;
+  const a = (hashSeed(land === "strata" ? `${seed}:gorge:v1:${id}:flow` : `${seed}:gorge:v1:${land}:${id}:flow`) % GREAT_CANYONS.flowTurns) / GREAT_CANYONS.flowTurns * Math.PI; f = { ux: Math.cos(a), uy: Math.sin(a) };
+  if (canyonFlows.size >= 1024) canyonFlows.clear(); canyonFlows.set(key, f); return f; }
+// The canyon at a world tile (its middle) for a region's bearing `f`: `zone` 0 none, 1 the floor, 2 the rim, 3 the levee; `level` the
+// ground the canyon asks for there (the levee's: the rim less a level a tile out), `off` how far across from the wall. Pure; three noise reads.
+export function greatCanyonAt(seed, f, gx, gy) {
+  const G = GREAT_CANYONS, px = gx + .5, py = gy + .5, u = px * f.ux + py * f.uy, v = -px * f.uy + py * f.ux;
+  const w = v - (valueNoise(`${seed}:gorge:sway`, u / G.sway.scale, .5) - .5) * 2 * G.sway.amp, k = Math.round(w / G.period), a = Math.abs(w - k * G.period);
+  const half = G.half + valueNoise(`${seed}:gorge:wide`, u / G.widen.scale, k * 3.7) * G.widen.add, off = a - half;
+  if (off < 0) return { zone: 1, level: 0, off };
+  if (off < G.rimWidth) return { zone: 2, level: G.rim, off };
+  const levee = G.rim - Math.ceil(off - G.rimWidth + 1e-9); return levee > 0 ? { zone: 3, level: levee, off } : { zone: 0, level: 0, off };
+}
+function applyStrata(map, seed, rx, ry, held, hamlet, walls = false, version = 37) {
   // the protected ground, less the trees and rocks: the hills run on where they stood
   const mask = protectedMask(map, { decor: false }); for (let i = 0; i < 1024; i++) if (held[i] && !mask[i] && map.tiles[i].landscape) mask[i] = 1;
-  const S = STRATA, lv = new Int8Array(1024).fill(-1), mine = []; let touched = 0; // lv: each tile's level (-1: not ours)
+  const S = STRATA, lv = new Int8Array(1024).fill(-1), mine = [], gorge = version >= GREAT_CANYONS.version && !dreamsHere(seed, rx, ry, DREAM_VERSION, GREAT_CANYONS.version) ? new Uint8Array(1024) : null; let touched = 0, cut = 0, rid = null, flow = null; // lv: each tile's level (-1: not ours); gorge: the great canyon's zone a tile (version 47)
   for (const t of map.tiles) {
     if (t.structure || t.buildingId || t.blocked || t.landscape || !BARE_GROUND.has(t.kind)) continue;
-    const gx = rx * 32 + t.x, gy = ry * 32 + t.y; if (regionTile(seed, gx, gy, 37).type !== REGIONS_V37.to) continue;
+    const gx = rx * 32 + t.x, gy = ry * 32 + t.y, r = regionTile(seed, gx, gy, 37); if (r.type !== REGIONS_V37.to) continue;
     const i = idx(t.x, t.y), a = strataAt(seed, gx, gy), hold = hamlet || mask[i];
     Object.assign(t, { kind: hold && a.kind === "alkaliPool" ? "washSand" : a.kind, landscape: "strata", elev: 0, detail: terraceDetail(gx, gy) }); touched++;
     lv[i] = hold ? 0 : a.level;
+    if (gorge && !hamlet) { if (r.id !== rid) { rid = r.id; flow = greatCanyonFlow(seed, r.id); } const c = greatCanyonAt(seed, flow, gx, gy); // GREAT_CANYONS: the canyon's floor, rim and levee over the hills
+      if (c.zone) { gorge[i] = c.zone; cut++; if (c.zone === 1) { lv[i] = 0; if (!hold) t.kind = "gorgeFloor"; } else if (!hold) lv[i] = Math.max(lv[i], c.level); } }
     if (!mask[i]) mine.push(t);
   }
   if (!touched) return 0;
   map.paintedHills = true; for (const t of map.tiles) { const i = idx(t.x, t.y); if (held[i] && !mask[i] && t.landscape === "strata") held[i] = 0; } // so the passes after (ensureClimbable) keep its heights too
-  for (let pass = 0, changed = true; changed && pass < 8; pass++) { changed = false; // every step is one level (as applyFells)
+  if (gorge && cut) settleGreatCanyon(map, mask, walls, lv, gorge); // GREAT_CANYONS: sheer walls where they cut nothing off, every other step one level
+  else for (let pass = 0, changed = true; changed && pass < 8; pass++) { changed = false; // every step is one level (as applyFells)
     for (let k = 0; k < 2048; k++) { const i = k < 1024 ? k : 2047 - k; if (lv[i] <= 0) continue; const x = i % 32, y = (i - x) / 32; let lo = 99;
       for (const [dx, dy] of N4) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx > 31 || ny > 31) continue; const j = idx(nx, ny), n = map.tiles[j], e = lv[j] >= 0 ? lv[j] : !n.blocked && !LETHAL_KINDS.has(n.kind) ? n.elev || 0 : 99; if (e < lo) lo = e; }
       if (lv[i] > lo + 1) { lv[i] = lo + 1; changed = true; } } }
-  for (let i = 0; i < 1024; i++) if (lv[i] > 0) { const t = map.tiles[i]; t.elev = lv[i]; t.kind = STRATA_BANDS[strataBand(seed, rx * 32 + t.x, ry * 32 + t.y, lv[i])]; } // the band follows the level the sweeps left
+  for (let i = 0; i < 1024; i++) if (lv[i] > 0) { const t = map.tiles[i]; t.elev = lv[i]; t.kind = gorge?.[i] === 2 && lv[i] >= GREAT_CANYONS.rim - 1 ? "gorgeRim" : STRATA_BANDS[strataBand(seed, rx * 32 + t.x, ry * 32 + t.y, lv[i])]; } // the band follows the level the sweeps left (GREAT_CANYONS: the rim's caprock)
+  else if (lv[i] === 0 && gorge?.[i] === 1 && map.tiles[i].kind !== "gorgeFloor" && !mask[i] && !hamlet) map.tiles[i].kind = "gorgeFloor";
   const count = (k) => map.tiles.filter((t) => t.kind === k && t.landscape === "strata").length, pools = count("alkaliPool"); if (pools) map.alkaliPools = pools;
   if (hamlet || !mine.length) return touched;
   const h = (k) => hashSeed(`${seed}:strata:v1:${rx}:${ry}:${k}`), order = (key) => (p, q) => (h(`${key}${p.x},${p.y}`) % 9973) - (h(`${key}${q.x},${q.y}`) % 9973);
@@ -1888,7 +1944,7 @@ function applyStrata(map, seed, rx, ry, held, hamlet, walls = false) {
   const built = (t) => N4.some(([dx, dy]) => map.tiles[idx(t.x + dx, t.y + dy)].structure || map.tiles[idx(t.x + dx, t.y + dy)].buildingId);
   const clear = (t) => !busy.has(idx(t.x, t.y)) && !deco.has(idx(t.x, t.y)) && t.x > 0 && t.y > 0 && t.x < 31 && t.y < 31 && !built(t) && N4.every(([dx, dy]) => !mask[idx(t.x + dx, t.y + dy)]);
   const before = both(); let spires = 0; // a spire stands only where it cuts no ground off (both ways, by the real movement rules)
-  const tops = mine.filter((t) => !t.blocked && (t.elev || 0) >= S.spire.minLevel && clear(t) && valueNoise(`${seed}:strata:spire`, (rx * 32 + t.x) / S.spire.scale, (ry * 32 + t.y) / S.spire.scale) > S.spire.above);
+  const tops = mine.filter((t) => !t.blocked && (t.elev || 0) >= S.spire.minLevel && clear(t) && !gorge?.[idx(t.x, t.y)] && valueNoise(`${seed}:strata:spire`, (rx * 32 + t.x) / S.spire.scale, (ry * 32 + t.y) / S.spire.scale) > S.spire.above);
   for (const t of tops.sort(order("s")).slice(0, S.spire.tries)) { if (spires >= S.spire.max) break;
     const was = t.kind; Object.assign(t, { kind: "strataSpire", blocked: true }); const now = both(); let cut = false;
     for (let i = 0; i < 1024 && !cut; i++) if (before[i] && !now[i] && map.tiles[i].kind !== "strataSpire") cut = true;
@@ -1899,7 +1955,140 @@ function applyStrata(map, seed, rx, ry, held, hamlet, walls = false) {
     const crowns = mine.filter((t) => ok(t) && STRATA_BANDS.includes(t.kind) && (t.elev || 0) >= S.cache.minLevel), top = Math.max(0, ...crowns.map((t) => t.elev || 0)), best = crowns.filter((t) => (t.elev || 0) === top);
     if (best.length) { const at = best[h("cache-at") % best.length]; map.objects.push({ id: `strata-cache-${rx}-${ry}`, kind: "chest", name: S.cache.name, x: at.x, y: at.y, state: "closed", actions: ["open"], rewardSource: "chest" }); }
   }
+  if (gorge && cut) layGreatCanyon47(map, seed, rx, ry, mask, walls, gorge);
   return touched;
+}
+// GREAT_CANYONS.regions (version 47): the great canyons of the Pillar Lands, the Oasis Ergs and the Dune Sea, laid over ground those
+// regions' own passes laid (applyPillarGround, applyOasis, the desert field): only the canyon's own tiles (floor, rim, levee) change, each
+// to the canyon's level (the levee and rim over the ground's own where it is higher), its floor and caprock in the region's own kinds; a
+// standing hoodoo, a pool or anything blocked stays as it is and is no part of it. A region's canyon is its own: its own bearing, and it
+// ends at the region's edge (a tile not the region's is never raised, and no wall stands sheer over one). The same settling, decks and dig
+// points as the Painted Hills' (settleGreatCanyon, layGreatCanyon47). Not where the Far Sleep dreams, nor in a hamlet. Generation only.
+const canyonRegionOf = (seed, id, R) => { const [cx, cy] = String(id).split(",").map(Number), q = regionSite(seed, cx, cy); return Math.hypot(q.x, q.y) >= R.minRing && (hashSeed(`${seed}:gorge:region:v1:${id}`) % 1000) / 1000 < R.chance; };
+// The bearing of region `id`'s canyon course (a region of type `type`), or null where that region has none. Pure.
+export function greatCanyonCourse(seed, type, id) { if (type === REGIONS_V37.to) return greatCanyonFlow(seed, id); const R = GREAT_CANYONS.regions[type]; return R && canyonRegionOf(seed, id, R) ? greatCanyonFlow(seed, id, type) : null; }
+function applyGreatCanyons(map, seed, rx, ry, held, hamlet, walls = false) {
+  if (hamlet || dreamsHere(seed, rx, ry, DREAM_VERSION, GREAT_CANYONS.version)) return 0;
+  const G = GREAT_CANYONS, T = map.tiles, mask = protectedMask(map, { decor: false }), lv = new Int8Array(1024).fill(-1), gorge = new Uint8Array(1024), style = new Array(1024); let cut = 0, rid = null, flow = null, ok = false;
+  for (let i = 0; i < 1024; i++) if (held[i] && !mask[i] && T[i].landscape) mask[i] = 1;
+  for (const t of T) { const R = G.regions[t.landscape]; if (!R || t.blocked || t.structure || t.buildingId || LETHAL_KINDS.has(t.kind)) continue;
+    const gx = rx * 32 + t.x, gy = ry * 32 + t.y, r = regionTile(seed, gx, gy, G.version); if (t.landscape !== "desert" && r.type !== t.landscape) continue; if (t.landscape === "desert" && r.type !== "desert") continue;
+    const key = `${t.landscape}|${r.id}`; if (key !== rid) { rid = key; ok = canyonRegionOf(seed, r.id, R); flow = ok ? greatCanyonFlow(seed, r.id, t.landscape) : null; } if (!ok) continue;
+    const c = greatCanyonAt(seed, flow, gx, gy); if (!c.zone) continue; const i = idx(t.x, t.y), e = t.elev || 0;
+    gorge[i] = c.zone; style[i] = R; cut++; lv[i] = mask[i] ? e : c.zone === 1 ? 0 : Math.max(e, c.level); if (c.zone === 1 && !mask[i] && !t.slope) t.kind = R.floor; }
+  if (!cut) return 0;
+  for (let i = 0; i < 1024; i++) if (lv[i] >= 0 && held[i] && !mask[i]) held[i] = 0; // the passes after (ensureClimbable) keep its heights
+  settleGreatCanyon(map, mask, walls, lv, gorge);
+  for (let i = 0; i < 1024; i++) { if (lv[i] < 0) continue; const t = T[i], e = t.elev || 0, R = style[i]; if (gorge[i] === 1 && e === 0 && !mask[i]) t.kind = R.floor; else if (gorge[i] === 2 && e >= G.rim - 1 && !t.slope) { t.gorgeWas = t.kind === R.floor ? (t.landscape === "pillars" ? "pillarGround" : t.landscape === "oasis" ? "ergSand" : "sand") : t.kind; t.kind = R.rim; } }
+  const R0 = style.find(Boolean); layGreatCanyon47(map, seed, rx, ry, mask, walls, gorge, R0?.more || null);
+  return cut;
+}
+// GREAT_CANYONS: the levels the canyon asks for, settled. First every step one level (the smooth relief: the plaza reaches everything
+// it reached); then the rim's tiles may stand `rim` levels over the floor beside them (a wall), never over the border, an object's or
+// a creature's ground, or ground not the canyon's; where a wall would cut ground off from the plaza, the shortest run of it from
+// reached to lost ground goes back to the smooth relief (a stair down), as the Great Ranges' faces (applyRanges). Mutates lv and tiles.
+function settleGreatCanyon(map, mask, walls, lv, gorge) {
+  const G = GREAT_CANYONS, T = map.tiles, lanes = protectedMask({ exits: map.exits, objects: [], tiles: [] }, { spawns: false, border: false });
+  const settle = (rise) => { const out = Int8Array.from(lv);
+    for (let pass = 0, changed = true; changed && pass < 14; pass++) { changed = false;
+      for (let k = 0; k < 2048; k++) { const i = k < 1024 ? k : 2047 - k; if (out[i] <= 0) continue; const x = i % 32, y = (i - x) / 32; let lo = 99;
+        for (const [dx, dy] of N4) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx > 31 || ny > 31) continue; const j = idx(nx, ny), n = T[j], e = out[j] >= 0 ? out[j] : !n.blocked && !LETHAL_KINDS.has(n.kind) ? n.elev || 0 : 99; if (e < lo) lo = e; }
+        if (out[i] > lo + rise(i)) { out[i] = lo + rise(i); changed = true; } } }
+    return out; };
+  const sheer = (i) => { if (gorge[i] !== 2 || mask[i]) return 1; const x = i % 32, y = (i - x) / 32;
+    for (const [dx, dy] of N4) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx > 31 || ny > 31) return 1; const j = idx(nx, ny); if (lv[j] < 0 || (mask[j] && !lanes[j])) return 1; }
+    return G.rim; };
+  const smooth = settle(() => 1), setLv = (L) => { for (let i = 0; i < 1024; i++) if (lv[i] >= 0) T[i].elev = L[i]; };
+  const start = { x: 16, y: 16 }, both = () => { const go = reachableFrom(map, 32, 32, start, walls), back = canReturnTo(map, 32, 32, start, walls); for (let i = 0; i < 1024; i++) go[i] &= back[i]; return go; };
+  const D = new Uint8Array(1024), lostFrom = (before) => { const now = both(); for (let i = 0; i < 1024; i++) if (before[i] && !now[i] && !D[i]) return now; return null; }; // the ground the plaza reached (a wall's own tiles are judged after)
+  setLv(smooth); const before = both(), cliffs = settle(sheer); let raised = 0;
+  for (let i = 0; i < 1024; i++) if (lv[i] >= 0 && cliffs[i] > smooth[i]) { D[i] = 1; raised++; T[i].elev = cliffs[i]; }
+  for (let n = 0; n < G.repairs && raised; n++) { const now = lostFrom(before); if (!now) break;
+    const lost = (j) => before[j] && !now[j], from = new Int16Array(1024).fill(-1), q = []; let target = -1;
+    for (let i = 0; i < 1024; i++) if (D[i]) { const x = i % 32, y = (i - x) / 32; if (N4.some(([dx, dy]) => x + dx >= 0 && x + dx < 32 && y + dy >= 0 && y + dy < 32 && now[idx(x + dx, y + dy)] && !D[idx(x + dx, y + dy)])) { from[i] = i; q.push(i); } }
+    for (let k = 0; k < q.length && target < 0; k++) { const i = q[k], x = i % 32, y = (i - x) / 32;
+      if (lost(i) || N4.some(([dx, dy]) => x + dx >= 0 && x + dx < 32 && y + dy >= 0 && y + dy < 32 && lost(idx(x + dx, y + dy)) && !D[idx(x + dx, y + dy)])) { target = i; break; }
+      for (const [dx, dy] of N4) { const nx = x + dx, ny = y + dy, j = idx(nx, ny); if (nx < 0 || ny < 0 || nx > 31 || ny > 31 || !D[j] || from[j] >= 0) continue; from[j] = i; q.push(j); } }
+    if (target < 0) break;
+    for (let i = target; ; i = from[i]) { T[i].elev = smooth[i]; D[i] = 0; raised--; if (from[i] === i) break; } }
+  if (lostFrom(before)) { setLv(smooth); for (let i = 0; i < 1024; i++) lv[i] = lv[i] >= 0 ? smooth[i] : lv[i]; return; } // not enough: the smooth relief throughout
+  for (let round = 0; round < 6; round++) { const B = landDeckBoth(map, { grip: true, walls, decks: [] }), go = reachableFrom(map, 32, 32, start, walls), back = canReturnTo(map, 32, 32, start, walls); let low = 0; const E = map.exits || {};
+    for (const [ex, ey] of [[E.north, 0], [E.south, 31], [0, E.west], [31, E.east]]) { if (!Number.isInteger(ex) || !Number.isInteger(ey) || !walkable(T[idx(ex, ey)])) continue; const f = reachableFrom(map, 32, 32, { x: ex, y: ey }, walls); for (let i = 0; i < 1024; i++) go[i] |= f[i]; } // from the exits too (as cohereSection floods) // a piece of rim nobody reaches (walking, or the Grip's two holds from the levee), or walked onto with no way back (cohereSection would carve it), goes back too
+    for (let i = 0; i < 1024; i++) if (D[i] && (!(B.fwd.ground[i] && B.back.ground[i]) || (go[i] && !back[i]))) { T[i].elev = smooth[i]; D[i] = 0; low++; } if (!low) break; }
+  for (let i = 0; i < 1024; i++) { if (lv[i] >= 0) lv[i] = T[i].elev || 0; if (D[i]) T[i].gorgeWall = true; } // a wall kept: ensureClimbable leaves it standing (some are reached only by the Grip)
+}
+// GREAT_CANYONS' decks and dig points (version 47), over the settled canyon: great bridges and arches from rim to rim, wall ledges, a
+// patch of disturbed earth and now and then a crater's mouth at a wall's foot. Every deck kept only where reached both ways
+// (keepReachedDecks, with the Grip). Records map.greatCanyon { floor, rim, bridges, arches, ledges, dig, delve }.
+function layGreatCanyon47(map, seed, rx, ry, mask, walls, gorge, more = null) {
+  const G0 = GREAT_CANYONS, G = more ? { ...G0, rimWalk: { ...G0.rimWalk, ...more.rimWalk }, ledge: { ...G0.ledge, ...more.ledge }, butte: { ...G0.butte, ...more.butte }, bridge: { ...G0.bridge, ...more.bridge } } : G0, T = map.tiles, E = (i) => T[i].elev || 0, h = (k) => hashSeed(`${seed}:gorge:v1:${rx}:${ry}:${k}`), decks = [], used = new Set(), prior = Array.isArray(map.canopyDecks) ? map.canopyDecks.filter((d) => d.kind && d.kind !== "canopy") : [], base = Array.isArray(map.canopyDecks) ? map.canopyDecks.length : 0; // prior: an earlier canyon's decks in the section (the ids follow on)
+  const floor = (i) => gorge[i] === 1 && E(i) === 0 && !T[i].blocked, rimAt = (i) => !!T[i] && !T[i].blocked && !T[i].slope && !LETHAL_KINDS.has(T[i].kind) && Math.abs(E(i) - G.rim) <= 1;
+  const endAt = (i) => !!T[i] && !T[i].blocked && !T[i].slope && !LETHAL_KINDS.has(T[i].kind) && E(i) >= G.bridge.low && E(i) <= G.rim + 1; // a bridge's end: the rim, or a wall laid back no lower than `low`
+  // buttes: a stack of caprock standing in the floor at rim level (`butte.size` square), `butte.reach` floor tiles or fewer straight out
+  // from a rim, so a bridge reaches it from one rim where the other lies past the section's edge; kept only where it cuts no floor off
+  // (both ways, from the plaza) and stands clear of the protected ground. Reached by its bridges only (a wall to everyone else).
+  const B = G.butte, rimKind = T.find((t, i) => gorge[i] === 2 && GORGE_RIMS.has(t.kind))?.kind || "gorgeRim"; let buttes = 0; const butteCells = [], butteWas = new Map();
+  if ((h("butte") % 1000) / 1000 < B.chance) { const start = { x: 16, y: 16 }, both = () => { const go = reachableFrom(map, 32, 32, start, walls), back = canReturnTo(map, 32, 32, start, walls); for (let i = 0; i < 1024; i++) go[i] &= back[i]; return go; };
+    const spots = []; for (let i = 0; i < 1024; i++) { const x = i % 32, y = (i - x) / 32; if (x < 3 || y < 3 || x > 28 - B.size || y > 28 - B.size) continue; let ok = true; const cells = [];
+      for (let dy = -1; dy <= B.size && ok; dy++) for (let dx = -1; dx <= B.size && ok; dx++) { const j = idx(x + dx, y + dy), inner = dx >= 0 && dy >= 0 && dx < B.size && dy < B.size; if (!floor(j) || mask[j] || (map.objects || []).some((o) => Math.round(o.x) === x + dx && Math.round(o.y) === y + dy)) ok = false; else if (inner) cells.push(j); }
+      if (!ok) continue; const near = N4.some(([dx, dy]) => { for (let k = 1; k <= B.reach + 1; k++) { const X = x + dx * k + (dx > 0 ? B.size - 1 : 0), Y = y + dy * k + (dy > 0 ? B.size - 1 : 0); if (!inGrid(X, Y)) return false; const j = idx(X, Y); if (rimAt(j) && gorge[j] === 2) return k > 1; if (!floor(j)) return false; } return false; });
+      if (near) spots.push({ cells, k: h(`butte${i}`) % 9973 }); }
+    spots.sort((a, b) => a.k - b.k); const before = spots.length ? both() : null;
+    for (const sp of spots.slice(0, B.tries)) { if (buttes >= B.max) break; if (!sp.cells.every((j) => floor(j) && N4.every(([dx, dy]) => { const X = j % 32 + dx, Y = (j - j % 32) / 32 + dy; return !inGrid(X, Y) || !butteWas.has(idx(X, Y)); }))) continue; // never on or beside another
+      const was = sp.cells.map((j) => [T[j].kind, T[j].elev]); for (const j of sp.cells) Object.assign(T[j], { elev: G.rim, kind: rimKind, gorgeWall: true, gorgeWas: T[j].kind });
+      const now = both(); let lost = false; for (let i = 0; i < 1024 && !lost; i++) if (before[i] && !now[i] && !sp.cells.includes(i)) lost = true;
+      if (lost) { sp.cells.forEach((j, k) => { T[j].kind = was[k][0]; T[j].elev = was[k][1]; delete T[j].gorgeWall; delete T[j].gorgeWas; }); continue; } for (const j of sp.cells) { gorge[j] = 2; butteWas.set(j, was[sp.cells.indexOf(j)][0]); } butteCells.push(sp.cells); buttes++; } }
+  // the crossings: a straight run of floor (and of ground `clear` under the rim) from a rim tile to a rim tile, along x or y
+  const runs = [];
+  for (let i = 0; i < 1024; i++) { if (!endAt(i) || gorge[i] !== 2) continue; const x = i % 32, y = (i - x) / 32;
+    for (const [dx, dy] of [[1, 0], [0, 1]]) { const run = []; let X = x + dx, Y = y + dy;
+      while (X >= 1 && Y >= 1 && X <= 30 && Y <= 30 && run.length <= G.bridge.maxRun && E(idx(X, Y)) < G.bridge.low && (gorge[idx(X, Y)] || !T[idx(X, Y)].blocked || deckOverOk(T[idx(X, Y)]))) { run.push(idx(X, Y)); X += dx; Y += dy; } // over the floor, and over a break in it (ground not the region's)
+      if (run.length < G.bridge.minRun || run.length > G.bridge.maxRun || !inGrid(X, Y) || !endAt(idx(X, Y)) || !run.some(floor)) continue;
+      const a = E(i), b = E(idx(X, Y)); if (Math.abs(a - b) > G.bridge.skew) continue; const level = Math.min(G.rim, Math.round((a + b) / 2)); // within a level of both ends
+      if (run.some((q) => E(q) > level - LANDFORM_DECKS.clear)) continue;
+      runs.push({ run, level, axis: dx ? "x" : "y", mid: run[run.length >> 1], k: h(`run${i}${dx}`) % 9973 }); } }
+  runs.sort((a, b) => a.run.length - b.run.length || a.k - b.k); // the narrowest crossings first, then by hash
+  let bridges = 0, arches = 0;
+  for (const r of runs) { if (bridges >= G.bridge.max) break; const mx = r.mid % 32, my = (r.mid - mx) / 32;
+    if (decks.some((d) => d.cells.some((i) => Math.hypot(i % 32 - mx, ((i - i % 32) / 32) - my) < G.bridge.spacing)) || r.run.some((i) => used.has(i))) continue;
+    const arch = r.run.length <= G.bridge.archMax && (h(`arch${r.mid}`) % 1000) / 1000 < G.bridge.arch, rail = !arch && (h(`rail${r.mid}`) % 1000) / 1000 < G.bridge.rail;
+    const d = landDeck(rx, ry, arch ? "arch" : "catwalk", base + decks.length, r.level, r.run, { axis: r.axis, ...(rail ? { rail: true } : {}), group: `gorge-bridge${base}-${bridges}` });
+    if (!landDeckFits(map, d, prior.concat(decks))) continue; decks.push(d); for (const i of r.run) used.add(i); bridges++; if (arch) arches++; }
+  // rim walkways: along the rim over ground that falls away under it (a lane's slot, a break where the region's ground ends) and is no
+  // part of the floor, from rim to rim; plank catwalks, railed or open
+  let walks = 0; const walkAt = new Set();
+  for (let i = 0; i < 1024 && walks < G.rimWalk.max; i++) { if (!rimAt(i) || gorge[i] !== 2 || used.has(i)) continue; const x = i % 32, y = (i - x) / 32;
+    for (const [dx, dy] of [[1, 0], [0, 1]]) { if (walks >= G.rimWalk.max) break; const run = []; let X = x + dx, Y = y + dy;
+      while (X >= 1 && Y >= 1 && X <= 30 && Y <= 30 && run.length <= G.rimWalk.maxRun && E(idx(X, Y)) <= G.rim - LANDFORM_DECKS.clear && gorge[idx(X, Y)] !== 1 && !used.has(idx(X, Y))) { run.push(idx(X, Y)); X += dx; Y += dy; }
+      if (!run.length || run.length > G.rimWalk.maxRun || !inGrid(X, Y) || !rimAt(idx(X, Y)) || gorge[idx(X, Y)] !== 2) continue;
+      if (run.some((q) => N4.some(([ex, ey]) => { const qx = q % 32 + ex, qy = (q - q % 32) / 32 + ey; return inGrid(qx, qy) && walkAt.has(idx(qx, qy)); }))) continue; // never side by side with another walkway
+      const rail = (h(`walk-rail${i}${dx}`) % 1000) / 1000 < G.rimWalk.rail, d = landDeck(rx, ry, "catwalk", base + decks.length, G.rim, run, { axis: dx ? "x" : "y", ...(rail ? { rail: true } : {}), group: `gorge-walk${base}-${walks}` });
+      if (!landDeckFits(map, d, prior.concat(decks))) continue; decks.push(d); for (const q of run) { used.add(q); walkAt.add(q); } walks++; } }
+  // wall ledges: over the floor at a wall's foot whose top is north, east or west of it, in runs along the wall
+  let ledges = 0;
+  for (const [dx, dy] of [[0, -1], [1, 0], [-1, 0]]) { const foot = new Uint8Array(1024), along = dx ? [0, 1] : [1, 0];
+    for (let i = 0; i < 1024; i++) { if (!floor(i) || used.has(i) || mask[i]) continue; const x = i % 32, y = (i - x) / 32; if (!inGrid(x + dx, y + dy)) continue; const a = idx(x + dx, y + dy); if (gorge[a] === 2 && E(a) >= G.rim - 1 && !T[a].blocked) foot[i] = 1; }
+    for (let i = 0; i < 1024 && ledges < G.ledge.max; i++) { if (!foot[i]) continue; const x = i % 32, y = (i - x) / 32, px = x - along[0], py = y - along[1]; if (inGrid(px, py) && foot[idx(px, py)]) continue;
+      const run = []; for (let k = 0; k < G.ledge.maxRun; k++) { const X = x + along[0] * k, Y = y + along[1] * k; if (!inGrid(X, Y) || !foot[idx(X, Y)]) break; run.push(idx(X, Y)); }
+      if (run.length < G.ledge.minRun || (G.ledge.every > 1 && (h(`ledge${i}`) % G.ledge.every) === 0)) continue; const plank = (h(`wall-walk${i}`) % 1000) / 1000 < G.ledge.plank, d = landDeck(rx, ry, plank ? "catwalk" : "ledge", base + decks.length, G.ledge.level, run, plank ? { axis: dx ? "y" : "x", group: `gorge-wall${base}-${ledges}` } : {}); if (!landDeckFits(map, d, prior.concat(decks))) continue; /* a plank walkway along the wall (open: off it toward the wall is the Grip's) or a ledge of rock */ decks.push(d); ledges++; for (const j of run) used.add(j); } }
+  let kept = decks.length ? keepReachedDecks(map, assignLandTiers(decks, prior), { grip: true, walls }).filter((d) => decks.includes(d)) : [];
+  if (butteCells.length) { const on = new Set(kept.filter((d) => d.level >= G.rim - 1).flatMap((d) => d.cells)); let back = 0; // a butte no kept bridge reaches goes back to the floor
+    for (const cells of butteCells) { if (cells.some((j) => N4.some(([dx, dy]) => { const X = j % 32 + dx, Y = (j - j % 32) / 32 + dy; return inGrid(X, Y) && on.has(idx(X, Y)); }))) continue;
+      for (const j of cells) { Object.assign(T[j], { elev: 0, kind: butteWas.get(j) }); delete T[j].gorgeWall; delete T[j].gorgeWas; gorge[j] = 1; } buttes--; back++; }
+    if (back) kept = kept.length ? keepReachedDecks(map, assignLandTiers(kept.map((d) => { const q = { ...d }; delete q.tier; return q; }), prior), { grip: true, walls }) : kept; }
+  if (kept.length) map.canopyDecks = [...(Array.isArray(map.canopyDecks) ? map.canopyDecks : []), ...kept];
+  // the dig points: floor at a wall's foot, open, under no deck, clear of every object
+  const under = new Set(kept.flatMap((d) => d.cells)), taken = new Set((map.objects || []).map((o) => idx(Math.round(o.x), Math.round(o.y))));
+  const feet = []; for (let i = 0; i < 1024; i++) { if (!floor(i) || under.has(i) || taken.has(i) || mask[i]) continue; const x = i % 32, y = (i - x) / 32; if (x < 3 || y < 3 || x > 28 || y > 28) continue;
+    if (N4.some(([dx, dy]) => gorge[idx(x + dx, y + dy)] === 2 && E(idx(x + dx, y + dy)) >= G.rim - 1)) feet.push(i); }
+  feet.sort((a, b) => (h(`foot${a}`) % 9973) - (h(`foot${b}`) % 9973));
+  const rec = { floor: 0, rim: 0, bridges: kept.filter((d) => d.group?.startsWith("gorge-bridge") && d.kind === "catwalk").length, arches: kept.filter((d) => d.kind === "arch").length, ledges: kept.filter((d) => d.kind === "ledge" || d.group?.startsWith("gorge-wall")).length, walks: kept.filter((d) => d.group?.startsWith("gorge-walk")).length, buttes };
+  for (let i = 0; i < 1024; i++) { if (floor(i)) rec.floor++; else if (GORGE_RIMS.has(T[i].kind)) rec.rim++; }
+  if (feet.length && (h("dig") % 1000) / 1000 < G.dig.chance && !map.objects.some((o) => o.kind === "digSpot")) { const i = feet[0]; map.objects.push({ id: `dig-spot-${rx}-${ry}`, kind: "digSpot", name: "Disturbed earth", x: i % 32, y: (i - i % 32) / 32, state: "buried", actions: ["dig"], gorge: true }); rec.dig = { x: i % 32, y: (i - i % 32) / 32 }; }
+  const far = feet.find((i) => !rec.dig || Math.hypot(i % 32 - rec.dig.x, (i - i % 32) / 32 - rec.dig.y) >= 4);
+  if (far != null && (h("delve") % 1000) / 1000 < G.delve.chance) rec.delve = { x: far % 32, y: (far - far % 32) / 32 };
+  if (map.greatCanyon) { for (const k of ["bridges", "arches", "ledges", "walks"]) rec[k] += map.greatCanyon[k] || 0; rec.dig ||= map.greatCanyon.dig; rec.delve ||= map.greatCanyon.delve; } // a second canyon in a section (two regions' meet): the decks of both
+  map.greatCanyon = rec;
 }
 // The Frozen Sea (landscape version 31; the daily world-regions work, Tim 2026-10-29: "beautiful collections of regions... rich and
 // vibrant, as I explore it, of course without decreasing performance"; his list: "a great ice world"). Bare ground in a frozen sea is laid
@@ -2200,12 +2389,12 @@ export const KARST_V33 = {
 const karstCells = new Map();
 // A lattice cell of the karst field (version 33): a tower (its world corner x, y, size w by d, its climb `path` of [dx, dy] from the
 // corner, the level of each step, the summit's level `top`), a cenote (its middle x, y and radius r), or nothing. Pure.
-export function karstCell(seed, cx, cy) {
-  const key = `${seed}:${cx}:${cy}`; let c = karstCells.get(key); if (c) return c;
+export function karstCell(seed, cx, cy, version = 33) {
+  const v47 = version >= KARST_V47.version, key = v47 ? `${seed}:${cx}:${cy}:47` : `${seed}:${cx}:${cy}`; let c = karstCells.get(key); if (c) return c; // KARST_V47: the forms' own shares (more mobility towers)
   const T = KARST_V33.tower, C = KARST_V33.cenote, h = (k) => (hashSeed(`${seed}:karst:v33:${cx}:${cy}:${k}`) % 10007) / 10007, role = h("role");
   if (role < T.chance) {
     let pick = h("size") * T.sizes.reduce((n, s) => n + s[2], 0), w = 4, d = 4; for (const [a, b, wt] of T.sizes) { if ((pick -= wt) < 0) { w = a; d = b; break; } }
-    let f = h("form") * Object.values(T.forms).reduce((n, v) => n + v, 0), form = "rows"; for (const [k, v] of Object.entries(T.forms)) { if ((f -= v) < 0) { form = k; break; } }
+    const FORMS = v47 ? KARST_V47.forms : T.forms; let f = h("form") * Object.values(FORMS).reduce((n, v) => n + v, 0), form = "rows"; for (const [k, v] of Object.entries(FORMS)) { if ((f -= v) < 0) { form = k; break; } }
     const flip = h("flip") < .5, path = [], jumps = []; // jumps: the steps (by index) that rise more than a level, or cross a gap
     const zig = (rows, W, D, x0 = 0) => { if (rows) for (let r = 0; r < D; r++) { const y = D - 1 - r, east = (r % 2 === 0) !== flip; for (let k = 0; k < W; k++) path.push([x0 + (east ? k : W - 1 - k), y]); } // from the south row northward
       else for (let q = 0; q < W; q++) { const x = x0 + (flip ? W - 1 - q : q), north = q % 2 === 0; for (let k = 0; k < D; k++) path.push([x, north ? D - 1 - k : k]); } }; // column by column from one side
@@ -2262,7 +2451,7 @@ function applyKarst33(map, seed, rx, ry, held, hamlet, walls = false, version = 
   const mask = protectedMask(map, { decor: false }); for (let i = 0; i < 1024; i++) if (held[i] && !mask[i] && map.tiles[i].landscape) mask[i] = 1;
   const K = KARST_V33, T = map.tiles, ours = new Uint8Array(1024), fam = new Uint8Array(1024), want = new Uint8Array(1024), mine = []; let touched = 0, fid = null, flow = null; // want: 1 water, 2 a pinnacle, 3 a fig
   const CS = K.tower.cell, C0x = Math.floor(rx * 32 / CS) - 1, C0y = Math.floor(ry * 32 / CS) - 1, CN = 32 / CS + 2, cells = new Array(CN * CN);
-  const cell = (cx, cy) => { const i = cx - C0x, j = cy - C0y; if (i < 0 || j < 0 || i >= CN || j >= CN) return karstCell(seed, cx, cy); return cells[j * CN + i] ||= karstCell(seed, cx, cy); };
+  const cell = (cx, cy) => { const i = cx - C0x, j = cy - C0y; if (i < 0 || j < 0 || i >= CN || j >= CN) return karstCell(seed, cx, cy, version); return cells[j * CN + i] ||= karstCell(seed, cx, cy, version); };
   for (const t of T) {
     if (t.structure || t.buildingId || t.blocked || t.landscape || !BARE_GROUND.has(t.kind)) continue;
     const gx = rx * 32 + t.x, gy = ry * 32 + t.y, r = regionTile(seed, gx, gy, 33); if (r.type !== REGIONS_V33.to) continue;
@@ -2344,7 +2533,7 @@ function applyKarst33(map, seed, rx, ry, held, hamlet, walls = false, version = 
     if (!seen || laid.some((tw) => !seen[tw.tiles[0]])) { s.run.forEach((q, k) => { const t = T[q]; t.kind = firm[k][0]; want[q] = firm[k][1]; t.elev = 0; delete t.karstSpan; delete t.bridgeAxis; delete t.karstRail; }); continue; }
     paired.add(s.pair); bridges++; if (rail) rails++; }
   // the pinnacles and the figs on the floor: each only with all eight neighbours open, level and clear of the towers, then checked as a whole (one by one if that fails)
-  if (v46) layKarstDecks46(map, laid, towerOf, decks, deckTiles, deckTower, h, rx, ry);
+  if (v46) layKarstDecks46(map, laid, towerOf, decks, deckTiles, deckTower, h, rx, ry, version);
   const near = (t) => N8.some(([dx, dy]) => { const n = T[idx(t.x + dx, t.y + dy)]; return n.karstTower || n.karstSpan || deckTiles.has(idx(n.x, n.y)); }) || feet.has(idx(t.x, t.y)) || deckTiles.has(idx(t.x, t.y)); // KARST_V46: nothing stands under a deck
   const open8 = (t) => t.x > 0 && t.y > 0 && t.x < 31 && t.y < 31 && !near(t) && N8.every(([dx, dy]) => { const n = T[idx(t.x + dx, t.y + dy)]; return !n.blocked && !LETHAL_KINDS.has(n.kind) && !(n.elev || 0) && !n.slope && !n.structure && !n.buildingId && want[idx(n.x, n.y)] < 2; });
   const stand = (w, kind, max) => { const list = mine.filter((t) => want[idx(t.x, t.y)] === w && !busy.has(idx(t.x, t.y)) && !t.blocked && !(t.elev || 0) && KARST_FLOOR.has(t.kind) && open8(t)).sort(order(kind)).slice(0, max); if (!list.length) return;
@@ -2370,7 +2559,7 @@ function applyKarst33(map, seed, rx, ry, held, hamlet, walls = false, version = 
   grove.sort((a, b) => a[1] - b[1] || a[0].y - b[0].y || a[0].x - b[0].x);
   for (const [t, v] of grove.slice(0, TR.max)) { const form = TR.forms[Math.floor(v * 9973) % TR.forms.length]; map.objects.push({ id: `karstwood-${rx}-${ry}-${t.x}-${t.y}`, kind: "tree", x: t.x, y: t.y, state: "standing", actions: ["cut", "ignite"], environmental: true, forest: true, jungle: true, vegetationForm: form, scale: form === "canopy" ? 1.35 : form === "shrub" ? .8 : 1.15 }); }
   if (laid.length) { map.karstTowers = laid.length; const forms = {}; for (const tw of laid) forms[tw.c.form] = (forms[tw.c.form] || 0) + 1; map.karstForms = forms; } if (bridges) { map.karstBridges = bridges; if (rails) map.karstRails = rails; }
-  if (v46 && decks.length) finishKarstDecks46(map, seed, rx, ry, laid, decks, deckTower, walls);
+  if (v46 && decks.length) finishKarstDecks46(map, seed, rx, ry, laid, decks, deckTower, walls, version);
   return touched;
 }
 // The Karst Jungle's land decks (landscape version 46; traversal rework, round 5, Tim 2026-12-24: "new 3D places in the world"; falls
@@ -2390,8 +2579,15 @@ function applyKarst33(map, seed, rx, ry, held, hamlet, walls = false, version = 
 // fall of FALL_LETHAL levels (landform-decks.ts keepReachedDecks), and a mobility tower's summit stays out of reach of walking and
 // running jumps over the decks. Generation only.
 export const KARST_V46 = { version: 46 };
-function layKarstDecks46(map, laid, towerOf, decks, deckTiles, deckTower, h, rx, ry) {
-  const KD = LANDFORM_DECKS.karst, T = map.tiles, CW = KD.catwalk, LD = KD.ledge;
+// Landscape 47 (round 5a's follow-up; Tim, 2026-12-24: "more stuff, so there can be catwalks between them. Some catwalks can be railed
+// and some cannot have rails"): on ground first seen at 47 the karst's lattice cells raise mobility towers more often (`forms`, the
+// shares karstCell rolls with; the same cells, roles and cenotes), and catwalks join any two towers whose facing steps are in reach
+// (LANDFORM_DECKS.karst.catwalk47: not only a mobility tower's, never a pair a span already joins), a seeded share of them railed.
+// Everything else is version 46's.
+export const KARST_V47 = { version: 47, forms: { rows: .17, cols: .17, spiral: .24, lift: .16, leap: .14, chain: .12 } };
+function layKarstDecks46(map, laid, towerOf, decks, deckTiles, deckTower, h, rx, ry, version = 46) {
+  const KD = LANDFORM_DECKS.karst, T = map.tiles, v47 = version >= KARST_V47.version, CW = v47 ? { ...KD.catwalk, ...KD.catwalk47 } : KD.catwalk, LD = KD.ledge;
+  const spanned = new Set(); if (v47) for (const [d, tw] of deckTower) if (d.kind === "span") spanned.add(`${Math.min(...tw)}:${Math.max(...tw)}`); // KARST_V47: a pair a span already joins
   const add = (d, towers) => { if (!landDeckFits(map, d, decks)) return false; decks.push(d); deckTower.set(d, towers); for (const q of d.cells) deckTiles.add(q); return true; };
   // catwalks between mobility towers
   let walks = 0; const paired = new Set();
@@ -2399,12 +2595,13 @@ function layKarstDecks46(map, laid, towerOf, decks, deckTiles, deckTower, h, rx,
     for (const i of tw.tiles) { const ax = i % 32, ay = (i - ax) / 32, La = T[i].elev || 0; if (La < CW.minLevel || walks >= CW.max) continue;
       for (const [dx, dy] of [[1, 0], [0, 1]]) { const run = []; let x = ax + dx, y = ay + dy;
         while (inGrid(x, y) && run.length <= CW.gap[1] && towerOf[idx(x, y)] < 0) { run.push(idx(x, y)); x += dx; y += dy; }
-        if (!inGrid(x, y) || run.length < CW.gap[0] || run.length > CW.gap[1]) continue; const j = idx(x, y), b = towerOf[j]; if (b < 0 || b === a || !(tw.c.mob || laid[b].c.mob) || paired.has(`${Math.min(a, b)}:${Math.max(a, b)}`)) continue;
+        if (!inGrid(x, y) || run.length < CW.gap[0] || run.length > CW.gap[1]) continue; const j = idx(x, y), b = towerOf[j], pair = `${Math.min(a, b)}:${Math.max(a, b)}`; if (b < 0 || b === a || !(v47 || tw.c.mob || laid[b].c.mob) || paired.has(pair) || spanned.has(pair)) continue;
         const Lb = T[j].elev || 0; if (Math.abs(La - Lb) > run.length + 1 || Lb < CW.minLevel || run.some((q) => deckTiles.has(q) || T[q].karstTower)) continue;
-        const parts = landDeckRuns(rx, ry, "catwalk", decks.length, run, run.map((_, k) => La + Math.round((Lb - La) * (k + 1) / (run.length + 1))), { axis: dx ? "x" : "y", rail: true, group: `catwalk${walks}` }); // a level a step at most along it, as a span
+        const rail = !v47 || (h(`catwalk-rail${ax},${ay}${dx ? "x" : "y"}`) % 1000) / 1000 < CW.rail; // KARST_V47: a seeded share railed, the rest open
+        const parts = landDeckRuns(rx, ry, "catwalk", decks.length, run, run.map((_, k) => La + Math.round((Lb - La) * (k + 1) / (run.length + 1))), { axis: dx ? "x" : "y", ...(rail ? { rail: true } : {}), group: `catwalk${walks}` }); // a level a step at most along it, as a span
         if (parts.every((d) => landDeckFits(map, d, decks.concat(parts.filter((q) => q !== d))))) { for (const d of parts) add(d, [a, b]); paired.add(`${Math.min(a, b)}:${Math.max(a, b)}`); walks++; } } } }
   // ledges on the towers' faces, every few levels, in a hashed order of towers
-  let cells = 0; const order = laid.map((tw, n) => [n, h(`ledges${tw.x0},${tw.y0}`) % 9973]).sort((p, q) => p[1] - q[1] || p[0] - q[0]);
+  let cells = 0; const faceOf = new Map(), order = laid.map((tw, n) => [n, h(`ledges${tw.x0},${tw.y0}`) % 9973]).sort((p, q) => p[1] - q[1] || p[0] - q[0]); // faceOf: an east or west face's ledge, its tower (KARST_V47's ledge catwalks)
   for (const [n] of order) { const tw = laid[n], x0 = tw.x0, y0 = tw.y0, w = tw.c.w, d = tw.c.d, top = tw.c.top; let own = 0;
     const faces = [{ cells: Array.from({ length: d }, (_, k) => [x0 - 1, y0 + k, x0, y0 + k]) }, { cells: Array.from({ length: d }, (_, k) => [x0 + w, y0 + k, x0 + w - 1, y0 + k]) }, { cells: Array.from({ length: w }, (_, k) => [x0 + k, y0 + d, x0 + k, y0 + d - 1]) }];
     for (let L = LD.from; L <= top - LD.below && cells < LD.max && own < LD.perTower; L += LD.every) for (const f of faces) {
@@ -2413,15 +2610,31 @@ function layKarstDecks46(map, laid, towerOf, decks, deckTiles, deckTower, h, rx,
         return (T[idx(tx, ty)].elev || 0) >= L - 1; }); // the tower's step beside it: a wall to hold, or the stair within a level (never a drop into the tower)
       for (let a = 0; a < ok.length;) { if (!ok[a]) { a++; continue; } let b = a; while (b < ok.length && ok[b] && b - a < LD.maxRun) b++;
         let a0 = a, b0 = b; if (L > LD.from && b0 - a0 > LD.minRun) { if ((L / LD.every) % 2) b0--; else a0++; } // staggered: a ledge over another leaves a cell of it open at one end (the step down to it, a fall of `every` levels)
-        if (b0 - a0 >= LD.minRun && cells + (b0 - a0) <= LD.max && own + (b0 - a0) <= LD.perTower) { const run = f.cells.slice(a0, b0).map(([x, y]) => idx(x, y)); if (add(landDeck(rx, ry, "ledge", decks.length, L, run), [n])) { cells += run.length; own += run.length; } }
+        if (b0 - a0 >= LD.minRun && cells + (b0 - a0) <= LD.max && own + (b0 - a0) <= LD.perTower) { const run = f.cells.slice(a0, b0).map(([x, y]) => idx(x, y)), d = landDeck(rx, ry, "ledge", decks.length, L, run); if (add(d, [n])) { cells += run.length; own += run.length; faceOf.set(d, { n, face: f === faces[0] ? "w" : f === faces[1] ? "e" : "s" }); } }
         a = b; } } }
+  if (!v47) return;
+  // KARST_V47: catwalks out from a tower's ledges (west, east or south face) straight across to the tower beside it: to a ledge of that
+  // tower at its level, or to a step of it within a level; at the row (or column) of the ledge a hash picks, railed or open
+  const LC = KD.ledgeCatwalk, ledgeAt = new Map(), perPair = new Map(), pairLevels = new Map(), walkCells = new Set(decks.filter((d) => d.kind === "catwalk").flatMap((d) => d.cells)); let joins = 0; // a pair of towers joined `perPair` times at most (a span or a step's catwalk at another height besides)
+  for (const [d, f] of faceOf) for (const i of d.cells) { if (!ledgeAt.has(i)) ledgeAt.set(i, []); ledgeAt.get(i).push({ d, n: f.n }); } // a tile's ledges, one a level
+  const outs = [...faceOf.entries()].sort((p, q) => (h(`ledge-walk${p[0].id}`) % 9973) - (h(`ledge-walk${q[0].id}`) % 9973));
+  for (const [A, fa] of outs) { if (joins >= LC.max) break; const [dx, dy] = fa.face === "e" ? [1, 0] : fa.face === "w" ? [-1, 0] : [0, 1];
+    const from = A.cells.slice().sort((p, q) => (h(`ledge-walk-at${p}`) % 9973) - (h(`ledge-walk-at${q}`) % 9973));
+    for (const i0 of from) { const x0 = i0 % 32, y0 = (i0 - x0) / 32, run = []; let x = x0 + dx, y = y0 + dy, end = null;
+      while (inGrid(x, y) && run.length <= LC.gap[1]) { const j = idx(x, y), Ls = ledgeAt.get(j); if (Ls) { const L = Ls.find((q) => q.d.level === A.level); end = L && L.n !== fa.n ? L.n : -1; break; } if (towerOf[j] >= 0) { end = towerOf[j] !== fa.n && Math.abs((T[j].elev || 0) - A.level) <= 1 ? towerOf[j] : -1; break; } if (deckTiles.has(j)) break; run.push(j); x += dx; y += dy; }
+      if (end == null || end < 0 || run.length < LC.gap[0] || run.length > LC.gap[1]) continue; const pair = `${Math.min(fa.n, end)}:${Math.max(fa.n, end)}`; if ((perPair.get(pair) || 0) >= LC.perPair || pairLevels.get(pair)?.some((L) => Math.abs(L - A.level) < LANDFORM_DECKS.stack)) continue;
+      if (run.some((q) => N4.some(([ex, ey]) => { const X = q % 32 + ex, Y = (q - q % 32) / 32 + ey; return inGrid(X, Y) && walkCells.has(idx(X, Y)); }))) continue; // never side by side with another catwalk
+      const rail = (h(`ledge-walk-rail${i0}`) % 1000) / 1000 < LC.rail, d = landDeck(rx, ry, "catwalk", decks.length, A.level, run, { axis: dx ? "x" : "y", ...(rail ? { rail: true } : {}), group: `ledgewalk${joins}` });
+      if (add(d, [fa.n, end])) { perPair.set(pair, (perPair.get(pair) || 0) + 1); pairLevels.set(pair, [...(pairLevels.get(pair) || []), A.level]); for (const q of run) walkCells.add(q); joins++; break; } } }
 }
-function finishKarstDecks46(map, seed, rx, ry, laid, decks, deckTower, walls) {
-  const cap = LANDFORM_DECKS.cap; let kept = assignLandTiers(decks.slice());
+function finishKarstDecks46(map, seed, rx, ry, laid, decks, deckTower, walls, version = 46) {
+  const v47 = version >= KARST_V47.version, cap = v47 ? LANDFORM_DECKS.cap47 : LANDFORM_DECKS.cap; let kept = assignLandTiers(decks.slice());
   kept = keepReachedDecks(map, kept, { grip: true, walls });
   // a mobility tower's summit stays out of reach of walking and running jumps (over the decks too): a deck that opens one goes with that tower's
   for (let round = 0; round < 8 && kept.length; round++) { const R = landDeckReach(map, { decks: kept, leap: true, walls }), open = laid.map((tw) => tw.c.mob && !!R.ground[tw.tiles[tw.tiles.length - 1]]);
-    if (!open.some(Boolean)) break; const next = kept.filter((d) => !(deckTower.get(d) || []).some((n) => open[n])); if (next.length === kept.length) { kept = kept.filter((d) => d.kind === "span"); continue; } kept = keepReachedDecks(map, next, { grip: true, walls }); }
+    if (!open.some(Boolean)) break; const walksTo = v47 ? kept.filter((d) => d.kind === "catwalk" && (deckTower.get(d) || []).some((n) => open[n])) : []; // KARST_V47: the catwalks to it go first
+    if (walksTo.length) { const gone = new Set(walksTo.map((d) => d.group)); kept = keepReachedDecks(map, kept.filter((d) => !(d.kind === "catwalk" && gone.has(d.group))), { grip: true, walls }); continue; }
+    const next = kept.filter((d) => !(deckTower.get(d) || []).some((n) => open[n])); if (next.length === kept.length) { kept = kept.filter((d) => d.kind === "span"); continue; } kept = keepReachedDecks(map, next, { grip: true, walls }); }
   let n = 0; kept = kept.filter((d) => { if (n + d.cells.length > cap.cells) return false; n += d.cells.length; return true; }).slice(0, cap.decks);
   kept = keepReachedDecks(map, assignLandTiers(kept.map((d) => { const q = { ...d }; delete q.tier; return q; })), { grip: true, walls });
   if (!kept.length) return;
@@ -2904,7 +3117,7 @@ function applyRanges(map, seed, rx, ry, held, hamlet, walls = false, version = 3
   }
   placeChutes(map, seed, rx, ry, mine, mask, walls, h, order);
   placeRockslides(map, seed, rx, ry, mine, mask, h, order);
-  if (version >= RANGES_V46.version) layRangeDecks46(map, seed, rx, ry, lv, walls);
+  if (version >= RANGES_V46.version) layRangeDecks46(map, seed, rx, ry, lv, walls, version);
   return tally();
 }
 // The Great Ranges' land decks (landscape version 46; traversal rework, round 5, Tim 2026-12-24). Ground first seen at version 46 in a
@@ -2918,9 +3131,12 @@ function applyRanges(map, seed, rx, ry, held, hamlet, walls = false, version = 3
 //   the face: one hold of the Grip (or the Strider Rig's climb) up onto it, then a step onto the top; and a way along the face.
 // Kept only where reached from the plaza and leading back to it without a fatal fall (keepReachedDecks). Generation only.
 export const RANGES_V46 = { version: 46 };
+// Landscape 47 (round 5a's follow-up): an arch is tried at more levels and on the crest line's neighbours too (LANDFORM_DECKS.ranges.arch47),
+// so more passes inside a section carry one; a straight arch is railed on a seeded share. Everything else is version 46's.
+export const RANGES_V47 = { version: 47 };
 export function rangeRidgePoint(seed, f, u, k) { const D = RANGES.ridge, v = k * D.period + (valueNoise(`${seed}:ranges:sway`, u / D.sway.scale, .5) - .5) * 2 * D.sway.amp; return [u * f.ux - v * f.uy, u * f.uy + v * f.ux]; } // the world point on ridge k at u along it (rangesAt's frame)
-function layRangeDecks46(map, seed, rx, ry, lv, walls) {
-  const KR = LANDFORM_DECKS.ranges, R = RANGES, T = map.tiles, decks = [], used = new Set(), E = (i) => T[i].elev || 0, firm = (t) => !!t && !t.blocked && !LETHAL_KINDS.has(t.kind) && !t.structure && !t.buildingId;
+function layRangeDecks46(map, seed, rx, ry, lv, walls, version = 46) {
+  const h = (k) => hashSeed(`${seed}:ranges:v47:${rx}:${ry}:${k}`), v47 = version >= RANGES_V47.version, KR0 = LANDFORM_DECKS.ranges, KR = v47 ? { ...KR0, arch: { ...KR0.arch, ...KR0.arch47 } } : KR0, R = RANGES, T = map.tiles, decks = [], used = new Set(), E = (i) => T[i].elev || 0, firm = (t) => !!t && !t.blocked && !LETHAL_KINDS.has(t.kind) && !t.structure && !t.buildingId;
   // the passes: tiles of the range on a crest line within a pass, joined in pieces
   const notch = new Uint8Array(1024); let any = false;
   for (let i = 0; i < 1024; i++) { if (lv[i] < 0 || T[i].landscape !== "ranges") continue; const x = i % 32, y = (i - x) / 32, gx = rx * 32 + x, gy = ry * 32 + y, r = regionTile(seed, gx, gy, 30); if (r.type !== REGIONS_V30.to) continue;
@@ -2933,13 +3149,16 @@ function layRangeDecks46(map, seed, rx, ry, lv, walls) {
       // the crest line through the pass as a walk of edge-joined tiles
       const path = []; const push = (X, Y) => { if (!inGrid(X, Y)) return; const j = idx(X, Y), last = path[path.length - 1]; if (last === j) return;
         if (last != null) { const lx = last % 32, ly = (last - lx) / 32; if (Math.abs(lx - X) + Math.abs(ly - Y) > 1) { const m1 = idx(X, ly), m2 = idx(lx, Y); path.push(E(m1) >= E(m2) ? m1 : m2); } } path.push(j); };
-      for (let s = -KR.arch.reach * 4; s <= KR.arch.reach * 4; s++) { const [px, py] = rangeRidgePoint(seed, f, u0 + s / 4, kr); push(Math.floor(px) - rx * 32, Math.floor(py) - ry * 32); }
-      if (!path.length) continue; const c = path.indexOf(low) >= 0 ? path.indexOf(low) : path.reduce((b, i, k) => (E(i) < E(path[b]) ? k : b), 0);
+      for (const off of v47 ? KR.arch.shift : [0]) { path.length = 0; // RANGES_V47: the crest line, then the lines beside it
+      for (let s = -KR.arch.reach * 4; s <= KR.arch.reach * 4; s++) { const [px, py] = rangeRidgePoint(seed, f, u0 + s / 4, kr); push(Math.floor(px - off * f.uy) - rx * 32, Math.floor(py + off * f.ux) - ry * 32); }
+      if (!path.length) continue; const c = path.indexOf(low) >= 0 ? path.indexOf(low) : path.reduce((b, i, k) => (E(i) < E(path[b]) ? k : b), 0); let laidHere = false;
       for (const A of KR.arch.levels) { let l = c, r2 = c; if (!(E(path[c]) <= A - LANDFORM_DECKS.clear)) continue;
         while (l - 1 >= 0 && E(path[l - 1]) <= A - LANDFORM_DECKS.clear) l--; while (r2 + 1 < path.length && E(path[r2 + 1]) <= A - LANDFORM_DECKS.clear) r2++;
         const La = path[l - 1], Lb = path[r2 + 1]; if (La == null || Lb == null || !firm(T[La]) || !firm(T[Lb]) || Math.abs(E(La) - A) > 1 || Math.abs(E(Lb) - A) > 1 || T[La].slope || T[Lb].slope) continue;
-        const run = path.slice(l, r2 + 1); if (run.length < KR.arch.minRun || new Set(run).size !== run.length || run.some((i) => used.has(i))) continue;
-        const d = landDeck(rx, ry, "arch", decks.length, A, run); if (!landDeckFits(map, d, decks)) continue; decks.push(d); for (const i of run) used.add(i); break; } } }
+        const run = path.slice(l, r2 + 1); if (run.length < KR.arch.minRun || (KR.arch.maxRun && run.length > KR.arch.maxRun) || new Set(run).size !== run.length || run.some((i) => used.has(i))) continue;
+        const straight = run.every((i) => i % 32 === run[0] % 32) ? "y" : run.every((i) => (i - i % 32) === (run[0] - run[0] % 32)) ? "x" : null, rail = v47 && straight && (h(`arch-rail${run[0]}`) % 1000) / 1000 < KR.arch.rail; // RANGES_V47: a straight arch railed on a seeded share
+        const d = landDeck(rx, ry, "arch", decks.length, A, run, v47 && straight ? { axis: straight, ...(rail ? { rail: true } : {}) } : {}); if (!landDeckFits(map, d, decks)) continue; decks.push(d); for (const i of run) used.add(i); laidHere = true; break; }
+      if (laidHere) break; } } }
   // ledges on the sheer faces
   let ledges = 0;
   for (const [dx, dy] of [[0, -1], [1, 0], [-1, 0]]) { // the face's top lies north of, east of or west of its foot (a top south of its foot hides the ledge in the ordinary view)
@@ -3696,7 +3915,7 @@ function ensureClimbable(map, mask) {
     let changed = false;
     for (let i = 0; i < 1024; i++) {
       const t = map.tiles[i];
-      if (seen[i] || t.blocked || !(t.elev > 0) || t.landscape === "castle" || t.karstTower || t.cityTower) continue; // version 33: a karst mobility tower's crown stands out of a walker's reach on purpose (34: a lantern tower keeps its steps)
+      if (seen[i] || t.blocked || !(t.elev > 0) || t.landscape === "castle" || t.karstTower || t.cityTower || t.gorgeWall) continue; // version 33: a karst mobility tower's crown stands out of a walker's reach on purpose (34: a lantern tower keeps its steps; 47: a great canyon's wall, reached by the Grip)
       let best = -1;
       for (const [dx, dy] of N4) { const j = idx(t.x + dx, t.y + dy), n = map.tiles[j]; if (n && seen[j] && !n.blocked) best = Math.max(best, (n.elev || 0) + 1); }
       if (best >= 0 && best < t.elev) { t.elev = best; changed = true; }
@@ -3924,7 +4143,11 @@ export function crownBarred(entity, a, b) {
   const foot = Number.isFinite(entity.footLevel) ? entity.footLevel : Math.max(a?.elev || 0, entity.airElev ?? -Infinity); // unknown (a probe, a test's solver): the step's own height
   return foot < (b.elev || 0) - CROWN_GATE.below;
 }
-const crownHeld = (entity, a, b) => !!entity?.isPlayer && entity.crownHold === true && !entity.jumping && a?.kind === "canopyTrunk" && !(b?.kind === "canopyTrunk" && (b.elev || 0) === (a.elev || 0)) && (b?.blocked || (b?.elev || 0) < (a.elev || 0) - CROWN_GATE.below || LETHAL_KINDS.has(b?.kind));
+// canopy-steady: a great tree's canopy deck within `below` of the crown is the crown's floor, not its rim (the hold let her walk off the
+// crown only down its last step, so a wake at the Crown Rest stood her in an invisible wall at the edge of the deck all round it).
+// `entity.crownDecks` is set by the game when decks hold her (on foot, or in the robot on a great tree; never mounted).
+const crownDeckBeside = (entity, map, a, b) => { if (entity?.crownDecks !== true || !map || !b) return false; const w = Math.max(1, Number(map.width) || 32), e = a.elev || 0; for (const d of roofDecksOfTile(map, b.y * w + b.x)) if (d.canopy && Math.abs(d.level - e) <= CROWN_GATE.below + 1e-6) return true; return false; };
+const crownHeld = (entity, a, b, map = null) => !!entity?.isPlayer && entity.crownHold === true && !entity.jumping && a?.kind === "canopyTrunk" && !(b?.kind === "canopyTrunk" && (b.elev || 0) === (a.elev || 0)) && (b?.blocked || (b?.elev || 0) < (a.elev || 0) - CROWN_GATE.below || LETHAL_KINDS.has(b?.kind)) && !(!b?.blocked && crownDeckBeside(entity, map, a, b));
 // Elevation rule for one movement step (see header). `entity.isPlayer` and `entity.jumping` are set by the game.
 export function canStep(entity, map, width, fromX, fromY, toX, toY) {
   if (map?.building && !interiorTerrain(map) && !entity?.flying && !entity?.phases) {
@@ -3934,7 +4157,7 @@ export function canStep(entity, map, width, fromX, fromY, toX, toY) {
   if (!map?.landscape || entity?.flying || entity?.phases) return true;
   const a = tileUnder(map, width, fromX, fromY), b = tileUnder(map, width, toX, toY);
   if (!a || !b || a === b) return true;
-  if (entity?.isPlayer && ((b.rising && b.canopy) || crownBarred(entity, a, b) || crownHeld(entity, a, b))) return false; // GREAT_CROWN
+  if (entity?.isPlayer && ((b.rising && b.canopy) || crownBarred(entity, a, b) || crownHeld(entity, a, b, map))) return false; // GREAT_CROWN
   if ((a.karstRail && a.kind === "lianaSkyBridge" && (a.bridgeAxis === "y" ? b.x !== a.x : b.y !== a.y)) || (b.karstRail && b.kind === "lianaSkyBridge" && (b.bridgeAxis === "y" ? a.x !== b.x : a.y !== b.y))) return false; // version 33: a railed liana bridge: nobody steps off (or on) at its sides (only while it is one: a castle laid over it later keeps the flag)
   if ((a.citySpan && a.kind === "citySkyBridge" && (a.bridgeAxis === "y" ? b.x !== a.x : b.y !== a.y)) || (b.citySpan && b.kind === "citySkyBridge" && (b.bridgeAxis === "y" ? a.x !== b.x : a.y !== b.y))) return false; // version 34: a lantern tower's sky-bridge has a balustrade on both sides: nobody steps off (or on) at its sides
   if (interiorTerrain(map)) {

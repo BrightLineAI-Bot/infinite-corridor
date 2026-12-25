@@ -104,10 +104,10 @@ test('the fist chain: a nunchaku press keeps it alive without moving its step, a
   const until = g.fistCombo.until; frame(g, clock, 'tool'); assert.ok(g.fistCombo.until > until);
 });
 
-test('without the fists: a plain slash tool (no links, no beat, no crescents, no Torrent)', () => {
+test('without the fists: a sidearm slash tool (no links, no crescents, no Torrent; its own beat, SIDEARM)', () => {
   const { g, clock } = arena({ withFists: false });
   for (let i = 0; i < 30; i++) { frame(g, clock, 'tool', 'tool'); run(g, clock, 450); }
-  assert.ok(lost(g) > 0); assert.equal(g.nunchaku.links, 0); assert.equal(g.fistBeat ?? null, null);
+  assert.ok(lost(g) > 0); assert.equal(g.nunchaku.links, 0); assert.ok(g.fistBeat && g.fistBeat.opens >= g.fistBeat.at, 'a sidearm keeps a beat of its own (2026-12-24; was none)');
   assert.equal(g.nunchaku.crescents.some((c: any) => c.on || c.seq > 0), false); assert.equal(g.nunchaku.hold.on, false);
   assert.equal(linkTier(99), NUNCHAKU.link.tiers.length);
   for (const e of [{}, { bodyRadius: .1 }, { bodyRadius: .9 }, null]) assert.equal(enemyBodyRadius(e), combatBodyRadius(e), 'the body radius as combat.ts');

@@ -49,7 +49,7 @@ function checkDecks(m: any, label: string) {
 }
 
 test('the tables and versions: landscape 46 lays the land decks; the kinds are the land\'s, not the tree\'s', () => {
-  assert.equal(LANDSCAPE_VERSION, 46); assert.equal(LANDFORM_DECKS.since, 46); assert.equal(KARST_V46.version, 46); assert.equal(RANGES_V46.version, 46);
+  assert.equal(LANDSCAPE_VERSION, 47); assert.equal(LANDFORM_DECKS.since, 46); // 47: round 5a's follow-up and 5b (tests/landforms-canyons.test.ts) assert.equal(KARST_V46.version, 46); assert.equal(RANGES_V46.version, 46);
   assert.deepEqual([...LANDFORM_DECKS.kinds], ['span', 'catwalk', 'ledge', 'arch']); assert.equal(LANDFORM_DECKS.grip, 3); assert.equal(LANDFORM_DECKS.rig, 5); assert.equal(FALL_LETHAL, 5);
   const m = gen('AUDIT-A', 45, 19), X = roofDeckIndex(m), L = X.decks.filter((d: any) => d.land);
   assert.ok(L.length > 4, `${L.length} land decks read`); for (const d of L) { assert.equal(d.canopy, true, 'the shared deck rules'); assert.equal(d.tree, false, 'none of the tree\'s'); assert.ok(LANDFORM_DECKS.kinds.includes(d.kind)); }
@@ -62,7 +62,7 @@ test('older ground is byte for byte (fingerprints from main at r1414, landscape 
 
 test('the Karst Jungle at 46: spans strung as decks over a floor still walked, ledges, catwalks and life; every deck keeps the rules', () => {
   const sum = { spans: 0, catwalks: 0, ledges: 0, life: 0, cells: 0 };
-  for (const [seed, x, y] of KARST) { const m = gen(seed, x, y), o = gen(seed, x, y, 45), label = `${seed} ${x},${y}`; assert.ok(m.karst, label);
+  for (const [seed, x, y] of KARST) { const m = gen(seed, x, y, 46), o = gen(seed, x, y, 45), label = `${seed} ${x},${y}`; assert.ok(m.karst, label); // landscape 46's own (47 rolls the karst's forms anew: KARST_V47)
     assert.ok(!m.tiles.some((t: any) => t.kind === 'lianaSkyBridge' && t.karstSpan), `${label}: no bridge tiles at 46`);
     for (const d of lands(m)) for (const i of d.cells) { assert.ok(!m.tiles[i].karstTower, `${label}: never over a tower`); if (d.kind === 'span') assert.ok(!m.tiles[i].blocked && (m.tiles[i].elev || 0) === 0, `${label}: the floor under a span is walked`); }
     for (let i = 0; i < 1024; i++) { const a = m.tiles[i], b = o.tiles[i]; if (b.karstSpan) continue; assert.equal(a.elev || 0, b.elev || 0, `${label}: the towers and floor are 33's`); assert.equal(!!a.karstTower, !!b.karstTower); }
@@ -102,7 +102,7 @@ test('walking every land-deck edge into the next cell, both ways, never hurts or
   let walked = 0;
   for (const [seed, x, y] of [KARST[0], KARST[4], KARST[7], RANGES[2], RANGES[4]]) { const g0 = loadAt(seed, x, y), X = roofDeckIndex(g0.map), by = new Map<number, any[]>(); for (const d of X.decks) if (d.land) for (const i of d.cells) { if (!by.has(i)) by.set(i, []); by.get(i)!.push(d); }
     for (const [i, ds] of by) for (const d of ds) for (const [dx, dy] of N4) { const j = i + dy * W + dx; if (Math.abs(i % W - j % W) > 1 || !by.has(j)) continue; const e = by.get(j)!.filter((q) => q.level <= d.level + 1).pop(); if (!e || Math.abs(e.level - d.level) > 1) continue;
-      if (d.rail && (d.axis === 'y' ? dx : dy)) continue; if (walked++ % 2) continue;
+      if (d.rail && (d.axis === 'y' ? dx : dy)) continue; if (e.rail && (e.axis === 'y' ? dx : dy)) continue; /* landscape 47: a railed catwalk may run beside a ledge, entered only along its axis */ if (walked++ % 2) continue;
       const g = loadAt(seed, x, y); g.player.x = i % W; g.player.y = Math.floor(i / W) - .25; g.setRoofDeck(roofDeckById(g.map, d.id)); const dr = drive(g); dr.go(0, 0, 1); for (let k = 0; k < HZ && tileAt(g) !== j; k++) dr.go(dx, dy); dr.go(0, 0, 4);
       const at = `${seed} ${x},${y} (${i % W},${Math.floor(i / W)})@${d.level} -> @${e.level}`; assert.equal(tileAt(g), j, `reached: ${at}`); assert.ok(!g.fall && g.player.hp === g.save.maxHp, at); assert.equal(g.standingDeck()?.level, e.level, `on the next deck: ${at}`);
       dr.go(-dx, -dy, 2); dr.go(0, 0, 3); assert.ok(!g.fall && g.player.hp === g.save.maxHp && g.standingDeck(), `turned back: ${at}`); } }
@@ -113,6 +113,7 @@ test('a railed span or catwalk is left only along its axis; an unrailed one\'s s
   let railed = 0, open = 0;
   for (const [seed, x, y] of [KARST[1], KARST[2], KARST[5], KARST[7], KARST[8], KARST[9]]) { const g0 = loadAt(seed, x, y);
     for (const d of roofDeckIndex(g0.map).decks.filter((q: any) => q.land && (q.kind === 'span' || q.kind === 'catwalk'))) { const i = d.cells[Math.floor(d.cells.length / 2)], [sx, sy] = d.axis === 'y' ? [1, 0] : [0, 1];
+      if (!d.rail && roofDeckIndex(g0.map).decks.some((q: any) => q !== d && [1, 2].some((k) => q.cells.includes(i + k * (sy * W + sx))))) continue; // landscape 47: an open catwalk beside another deck steps or falls onto it
       const g = loadAt(seed, x, y); g.player.x = i % W; g.player.y = Math.floor(i / W) - .25; g.setRoofDeck(roofDeckById(g.map, d.id)); const dr = drive(g); dr.go(0, 0, 1); dr.go(sx, sy, HZ); for (let k = 0; k < 3 * HZ && g.fall; k++) dr.go(0, 0);
       if (d.rail) { railed++; assert.ok(g.standingDeck()?.id && !g.fall && g.player.hp === g.save.maxHp, `${seed} ${x},${y}: ${d.id} the rail holds`); }
       else { open++; const drop = d.level - (g0.map.tiles[(Math.floor(i / W) + sy) * W + i % W + sx]?.elev || 0); if (drop >= FALL_LETHAL) assert.ok(g.player.hp <= 0 || (g.save.worldFlags.deaths || 0) > 0 || g.rx !== x || g.ry !== y, `${d.id}: a fall of ${drop} kills`); else assert.ok(g.player.hp < g.save.maxHp || drop < 2, `${d.id}: a fall of ${drop} hurts`); } } }
