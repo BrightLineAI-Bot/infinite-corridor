@@ -81,11 +81,14 @@ export const DINO_WILDS = f({
   // The herders (Tim, 2026-12-25: "the Gate Revenants are like dino wranglers. They herd the dinosaurs... The dinosaurs are their food
   // source, or something important to their economy or civilization"): the Gate Revenant comes to a Bonewild far more often than to any
   // other crossing (`perThousand`, pinned as the history's gatePredatorSpawnThreshold and read on the Revenant's own roll, against 24 in
-  // a crossing first generated today), and stands with a pack as its herder; a second comes `second` per thousand of those (at most
-  // `max`: each one hunts from anywhere once roused). A herder keeps by its herd until the Wayfarer comes within `sight` tiles or wounds
-  // it (monster-pack.ts updateGatePredator), never stalks or hunts on the dungeon's clock, and dinosaurs here never fight it (nor it
-  // them). If it falls, its herd breaks loose (game.ts defeatEnemy: the pack is roused).
-  herders: { perThousand: 600, second: 350, max: 2, gap: [1.6, 2.8], sight: 6.5 },
+  // a crossing first generated today), and stands with a pack as its herder; more come by `more` (each per thousand of those before
+  // it), never more than `max` (the horde's own HORDE.active: each hunts from anywhere once roused) nor one a pack. Then (Tim: "The
+  // Revenants can be pretty aggressive. They can direct the dinosaurs to use group tactics and swarm tactics... They're here to fight
+  // me and keep me away from their dinosaurs"): a herder rouses at `sight` tiles (or wounded, or on the dungeon's hunting clock), never
+  // stalking, and sends its herd at her; while it lives its pack fights as a squad (`dinoHerded`: enemy-behaviour.ts family `herd`,
+  // squad-tactics.ts role flank: the pincer, tokens, taking turns, closing in), bone and flesh alike; dinosaurs never fight it (nor it
+  // them). If it falls its pack loses that (game.ts defeatEnemy: `dinoHerded` cleared) and breaks loose, each fighting on alone.
+  herders: { perThousand: 750, more: [600, 400], max: 3, gap: [1.6, 2.8], sight: 11 },
   // the creatures besides dinosaurs (one group at most a crossing), by biome weight
   extras: { none: { plain: 5, jungle: 4, cave: 6, lava: 6 }, lemurs: { plain: 3, jungle: 4, cave: 1, lava: 0 }, croc: { plain: 2, jungle: 3, cave: 1, lava: 0 }, bailiffs: { plain: 1, jungle: 1, cave: 1, lava: 1 },
     lemurN: [3, 4], crocKind: "mireCroc" },
@@ -245,7 +248,7 @@ function lethalPatch(seed, id, x, y) { return frac(`${seed}:${id}:wilds-lethal:$
 // centre (hashed order), on open ground the entry reaches. Pure on (map, seed, id, threshold).
 export function wildsHerders(map, seed, id, threshold) {
   const H = DINO_WILDS.herders, W = Number(map?.width) || DINO_WILDS.size; if (!map?.dinoWilds || !map.entry) return [];
-  let n = hashSeed(`${seed}:gate-predator:v1:${id}`) % 1000 < (Number(threshold) || 0) ? 1 : 0; if (n && hashSeed(`${seed}:wilds-herder:v1:${id}`) % 1000 < H.second) n++; n = Math.min(n, H.max); if (!n) return [];
+  let n = hashSeed(`${seed}:gate-predator:v1:${id}`) % 1000 < (Number(threshold) || 0) ? 1 : 0; for (let k = 0; n === k + 1 && k < H.more.length; k++) if (hashSeed(`${seed}:wilds-herder:v1:${k}:${id}`) % 1000 < H.more[k]) n++; n = Math.min(n, H.max); if (!n) return [];
   const areas = map.dinoWilds.areas.map((a, k) => ({ ...a, k })).filter((a) => a.role === "pack").sort((a, b) => hashSeed(`${seed}:${id}:herd-area:${a.k}`) - hashSeed(`${seed}:${id}:herd-area:${b.k}`));
   const seen = wildsReach(map, [map.entry.y * W + map.entry.x]), busy = [...(map.enemySpawns || []), ...(map.objects || [])], out = [];
   for (const a of areas) { if (out.length >= n) break;

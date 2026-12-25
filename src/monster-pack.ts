@@ -6204,8 +6204,8 @@ export function updateGatePredator(e, w) {
     if (e.gateEvade) { const v = e.gateEvade; w.move(e, v.x * G.dodge.speed * dt, v.y * G.dodge.speed * dt, { phase: inDungeon }); v.t -= dt; if (v.t <= 0) { e.gateEvade = null; e.untargetable = false; } continue; }
     const distance = Math.hypot(w.player.x - e.x, w.player.y - e.y);
     if (!e.aggro) {
-      const herder = e.dinoHerder != null, hunting = inDungeon && !herder && (w.dungeonClock || 0) >= G.huntAfter, wounded = e.hp < e.maxHp; // a Bonewild herder (dino-wilds.ts) keeps by its herd: no stalking, no hunt on the dungeon's clock
-      if (hunting || wounded || distance < (herder ? Number(e.dinoHerderSight) || G.stalkAggro : inDungeon ? G.stalkAggro : 6)) e.aggro = true;
+      const herder = e.dinoHerder != null, hunting = inDungeon && (w.dungeonClock || 0) >= G.huntAfter, wounded = e.hp < e.maxHp; // a Bonewild herder (dino-wilds.ts) keeps by its herd, never stalking, until it sees her far off (aggressive: `dinoHerderSight`) or the dungeon's clock sends it hunting
+      if (hunting || wounded || distance < (herder ? Number(e.dinoHerderSight) || G.stalkAggro : inDungeon ? G.stalkAggro : 6)) { e.aggro = true; if (herder) for (const q of w.enemies || []) if (q !== e && !q.dead && q.dinoArea === e.dinoHerder) q.aggro = true; } // it sends its herd at her (once, as it rouses)
       else { if (inDungeon && !herder) gateStalk(e, w, dt, distance); continue; }
     }
     if (gateDodge(e, w, distance, dt)) continue;

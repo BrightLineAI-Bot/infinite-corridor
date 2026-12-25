@@ -16,6 +16,9 @@ import { DINO_WILDS, dinoWildsRoll, generateDinoWilds, dinoWildsRoute, wildsReac
 import { GATE_REVENANT } from '../src/monster-pack.ts';
 import { DUELIST_KINDS } from '../src/duelists.ts';
 import { hashSeed } from '../src/random.ts';
+import { behaviourProfile } from '../src/enemy-behaviour.ts';
+import { tacticRole } from '../src/squad-tactics.ts';
+import { HORDE } from '../src/revenant-horde.ts';
 import { groveAscentRoll } from '../src/grove-ascent.ts';
 import * as CV from '../src/close-view.ts';
 import { PACHY } from '../src/pachy.ts';
@@ -182,28 +185,42 @@ test('bone forms: the Ankylosaurus and the Triceratops in bones in both views, e
   assert.ok(used.has(TRI_BONE_ART.ribGap) && used.has(TRI_BONE_ART.frillSpot) && used.has(TRI_BONE_ART.eye), 'the Triceratops in bone'); assert.ok(used.has('#e6dcc4'), 'the Ankylosaurus in bone');
 });
 
-test('the herders: Gate Revenants come to a Bonewild far more often than to a crossing, stand with a pack, keep by it, and dinosaurs never fight them', () => {
+test('the herders: Gate Revenants come to most Bonewilds, often several, stand with packs, rouse early, keep the dinosaurs as a squad, and are never fought by them', () => {
   // the rate, measured on the Revenant's own roll over 4,000 ids: a crossing first generated today (24 per thousand, before the ladder)
-  // against a Bonewild (DINO_WILDS.herders)
-  let normal = 0, wilds = 0, two = 0; const N = 4000;
+  // against a Bonewild (DINO_WILDS.herders), counted on a plan with four pack areas
+  let normal = 0, any = 0, bodies = 0, several = 0; const N = 4000;
   for (let i = 0; i < N; i++) { const id = gid(`HR${i % 8}`, 6 + (i % 90), (i >> 3) % 50), seed = `HR${i % 8}`;
     if (hashSeed(`${seed}:gate-predator:v1:${id}`) % 1000 < GATE_REVENANT.spawnPerThousand) normal++;
-    const m: any = { dinoWilds: { areas: [{ x: 5, y: 5, role: 'entry' }, { x: 20, y: 20, role: 'pack' }, { x: 30, y: 10, role: 'pack' }] }, entry: { x: 5, y: 5 }, width: 40, tiles: Array.from({ length: 1600 }, (_, j) => ({ x: j % 40, y: Math.floor(j / 40), kind: 'savannaGrass', blocked: false })), enemySpawns: [], objects: [] };
-    const h = wildsHerders(m, seed, id, D.herders.perThousand); if (h.length) wilds++; if (h.length === 2) two++; assert.ok(h.length <= D.herders.max); }
-  assert.ok(wilds / N > .55 && wilds / N < .65, `Bonewild ${wilds}/${N}`); assert.ok(normal / N > .015 && normal / N < .035, `crossing ${normal}/${N}`); assert.ok(wilds / normal > 15, `${(wilds / normal).toFixed(1)}x a crossing`); assert.ok(two > 0);
-  // in play: each herder beside its pack, not roused, and through 30 s of a roused fight nothing of the herd touches it
-  let checked = 0;
-  for (let k = 0; k < 24 && checked < 4; k++) { const b = BIOMES[k % 4], g = loadWilds(`HD${k}`, b), herders = g.enemies.filter((e: any) => e.dinoHerder != null); if (!herders.length) continue; checked++;
+    const m: any = { dinoWilds: { areas: [{ x: 5, y: 5, role: 'entry' }, { x: 20, y: 20, role: 'pack' }, { x: 30, y: 10, role: 'pack' }, { x: 10, y: 30, role: 'pack' }, { x: 30, y: 30, role: 'pack' }] }, entry: { x: 5, y: 5 }, width: 40, tiles: Array.from({ length: 1600 }, (_, j) => ({ x: j % 40, y: Math.floor(j / 40), kind: 'savannaGrass', blocked: false })), enemySpawns: [], objects: [] };
+    const h = wildsHerders(m, seed, id, D.herders.perThousand); if (h.length) any++; if (h.length > 1) several++; bodies += h.length;
+    assert.ok(h.length <= D.herders.max && D.herders.max <= HORDE.active, 'never more than the horde holds at once'); assert.equal(new Set(h.map((q: any) => q.dinoHerder)).size, h.length, 'one a pack'); }
+  assert.ok(any / N > .7 && any / N < .8, `Bonewild ${any}/${N}`); assert.ok(several / N > .4, `several ${several}/${N}`); assert.ok(normal / N > .015 && normal / N < .035, `crossing ${normal}/${N}`);
+  assert.ok(bodies / N / (normal / N) > 40, `${(bodies / N).toFixed(2)} Revenants a Bonewild against ${(normal / N).toFixed(3)} a crossing`);
+  // in play
+  let checked = 0, multi = 0; const pad = { state: { x: 0, y: 0 }, consume: () => false, held: () => false };
+  for (let k = 0; k < 30 && checked < 4; k++) { const b = BIOMES[k % 4], g = loadWilds(`HD${k}`, b), herders = g.enemies.filter((e: any) => e.dinoHerder != null); if (!herders.length) continue; checked++; if (herders.length > 1) multi++;
     assert.ok(herders.every((e: any) => e.gatePredator && e.kind === 'gateRevenant'));
-    for (const h of herders) { const a = g.map.dinoWilds.areas[h.dinoHerder]; assert.equal(a.role, 'pack'); assert.ok(Math.hypot(h.x - a.x, h.y - a.y) <= D.herders.gap[1] + .8, 'beside its pack'); assert.ok(g.enemies.some((e: any) => e.dinoArea === h.dinoHerder), 'its herd'); }
-    const h = herders[0], x0 = h.x, y0 = h.y, hp0 = herders.map((e: any) => e.hp); let t = 5000; const pad = { state: { x: 0, y: 0 }, consume: () => false, held: () => false };
-    g.player.x = g.map.entry.x; g.player.y = g.map.entry.y; for (let n = 0; n < 30 * 5; n++) { g.player.hp = g.player.maxHp; g.update(1 / 30, pad, t += 1000 / 30); }
-    assert.ok(!h.aggro && Math.hypot(h.x - x0, h.y - y0) < .5, 'a herder keeps by its herd while the Wayfarer is away (no stalking)');
-    g.player.x = h.x; g.player.y = h.y + 5; for (const e of g.enemies) if (e.dinoWild) e.aggro = true;
-    for (let n = 0; n < 30 * 30; n++) { g.player.hp = g.player.maxHp; g.update(1 / 30, pad, t += 1000 / 30); }
-    herders.forEach((e: any, i: number) => assert.equal(e.hp, hp0[i], 'no dinosaur hurts a herder'));
-    // its fall looses the herd
+    for (const h of herders) { const a = g.map.dinoWilds.areas[h.dinoHerder]; assert.equal(a.role, 'pack'); assert.ok(Math.hypot(h.x - a.x, h.y - a.y) <= D.herders.gap[1] + .8, 'beside its pack');
+      const herd = g.enemies.filter((e: any) => e.dinoArea === h.dinoHerder); assert.ok(herd.length, 'its herd');
+      for (const e of herd) { assert.equal(e.dinoHerded, true); if (e.kind !== 'triceratops' || e.triceratopsDisposition === 'bad') { assert.equal(behaviourProfile(e)?.family, 'herd', `${e.kind}: a squad while its herder lives`); assert.equal(tacticRole(e), 'flank', 'the pincer'); } } }
+    assert.ok(activeDungeonEnemies(g.enemies.map((e: any) => Object.assign(e, { aggro: true })), g.player, g.map).length <= D.activeCap, 'at most six awake, herders and all'); for (const e of g.enemies) e.aggro = false;
+    const h = herders[0], x0 = h.x, y0 = h.y, hp0 = herders.map((e: any) => e.hp), W = g.map.width; let t = 5000;
+    // away from every herder: it keeps by its herd and never stalks
+    let far: any = null; for (const tt of g.map.tiles) if (!tt.blocked && !['lava', 'dungeonWater'].includes(tt.kind) && herders.every((q: any) => Math.hypot(q.x - tt.x, q.y - tt.y) > D.herders.sight + 3) && (!far || tt.y * W + tt.x < far.y * W + far.x)) far = tt;
+    if (far) { g.player.x = far.x; g.player.y = far.y; for (let n = 0; n < 30 * 4; n++) { g.player.hp = g.player.maxHp; g.update(1 / 30, pad, t += 1000 / 30); } assert.ok(!h.aggro && Math.hypot(h.x - x0, h.y - y0) < .5, 'a herder keeps by its herd while she is far'); }
+    // aggressive: it rouses at `sight` tiles, far beyond a Revenant's own, and sends its herd at her
+    g.player.x = h.x; g.player.y = h.y; let moved = false; for (const [dx, dy] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) for (let r = Math.floor(D.herders.sight) - 1; r > GATE_REVENANT.stalkAggro + 1 && !moved; r--) { const x = Math.round(h.x + dx * r), y = Math.round(h.y + dy * r), tt = g.map.tiles[y * W + x]; if (tt && !tt.blocked && !['lava', 'dungeonWater'].includes(tt.kind)) { g.player.x = x; g.player.y = y; moved = true; } }
+    for (let n = 0; n < 20; n++) { g.player.hp = g.player.maxHp; g.update(1 / 30, pad, t += 1000 / 30); }
+    if (moved) { assert.ok(h.aggro, `a herder rouses at ${Math.hypot(h.x - g.player.x, h.y - g.player.y).toFixed(1)} tiles`); for (const e of g.enemies.filter((q: any) => q.dinoArea === h.dinoHerder && q.triceratopsDisposition !== 'good')) assert.ok(e.aggro, 'and sends its herd'); }
+    for (let n = 0; n < 30 * 25; n++) { g.player.hp = g.player.maxHp; g.update(1 / 30, pad, t += 1000 / 30); }
+    herders.forEach((e: any, i: number) => assert.ok(e.dead || e.hp === hp0[i], 'no dinosaur hurts a herder'));
+    // exact resume mid-fight: the herders, their herd's squad and the wounds come back
+    const live = herders.find((q: any) => !q.dead); if (live) { live.hp = Math.round(live.maxHp * .7); const snap = JSON.parse(JSON.stringify(g.exportSnapshot())), r: any = new Game(migrateSave(snap), t + 50), q = r.enemies.find((o: any) => o.id === live.id);
+      assert.ok(q && q.dinoHerder === live.dinoHerder && q.hp === live.hp && q.aggro === live.aggro, 'the herder resumes'); assert.equal(r.enemies.filter((o: any) => o.dinoHerder != null).length, herders.length, 'no herder laid twice');
+      for (const o of r.enemies.filter((o: any) => o.dinoArea === live.dinoHerder && !o.dead)) assert.equal(o.dinoHerded, true, 'its herd still a squad'); }
+    // its fall: the herd loses its squad and breaks loose, and stays so after a reload
     const g2 = loadWilds(`HD${k}`, b), h2 = g2.enemies.find((e: any) => e.dinoHerder != null); for (const e of g2.enemies) e.aggro = false; h2.hp = 0; g2.defeatEnemy(h2);
-    for (const e of g2.enemies.filter((q: any) => q.dinoArea === h2.dinoHerder && q.triceratopsDisposition !== 'good')) assert.equal(e.aggro, true, 'the herd breaks loose'); }
-  assert.ok(checked >= 3, `${checked} Bonewilds with herders played`);
+    for (const e of g2.enemies.filter((q: any) => q.dinoArea === h2.dinoHerder)) { assert.equal(e.dinoHerded, false); assert.equal(behaviourProfile(e), null, 'coordination off'); if (e.triceratopsDisposition !== 'good') assert.equal(e.aggro, true, 'the herd breaks loose'); }
+    const r2: any = new Game(migrateSave(JSON.parse(JSON.stringify(g2.exportSnapshot()))), 9000); for (const e of r2.enemies.filter((q: any) => q.dinoArea === h2.dinoHerder && !q.dead)) assert.equal(e.dinoHerded, false, 'still loose after a reload'); }
+  assert.ok(checked >= 3 && multi >= 1, `${checked} Bonewilds with herders played, ${multi} with several`);
 });
