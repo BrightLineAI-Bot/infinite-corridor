@@ -1939,3 +1939,10 @@ dialog .ab-buy > button { flex: 1 1 5.5rem; margin: 0; padding-inline: .5rem; te
 dialog .ab-buy > button:disabled, dialog .ab-keys button:disabled { opacity: .45; }
 .ab-keys { margin-top: 6px; }
 .arc-card > small.ab-trade { color: #c9a487; }
+/* Menus on a controller (Tim, 2026-12-25; input.ts PAD_MENU): the focus ring the D-pad and the left stick move. Only once a
+   controller has been used in a menu (html.pad-nav; a touch takes it away). A bright double ring, gold over a dark halo, so it
+   reads on the dark sheets, the light parchment pages, high contrast and every tile colour alike. Scrolled into view clear of a
+   section's sticky header and tab row. It never animates (it jumps; the page's scroll is instant under Reduce motion or Safe mode). */
+html.pad-nav .pad-focus { outline: 3px solid #ffd76a !important; outline-offset: 2px !important; box-shadow: 0 0 0 6px #000c, 0 0 14px 4px #ffd76a66 !important; }
+html.pad-nav dialog .pad-focus, html.pad-nav .compass-menu .pad-focus { scroll-margin-top: calc(var(--section-head-h, 52px) + 64px); scroll-margin-bottom: 18px; }
+html.pad-nav :is(.section-head, .section-tabs, .codex-tabs, .options-tabs) .pad-focus { scroll-margin: 0 24px; outline-offset: -3px !important; }
