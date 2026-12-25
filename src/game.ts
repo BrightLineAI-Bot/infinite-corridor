@@ -130,7 +130,7 @@ import { echoEvent, tickEchoes, echoDrop, noteRoomBeastKill, pounceBonus, ECHOES
 import { ELECTROSHOCK } from "./beast-passives.ts"; // Electroshock's share of the dodge-pop bonus (DODGE_BURST)
 import { boardActive, boardBonus, boardBurst, keystoneOn, APERTURE_BOARD, boardSpeed, boardStat, boardMove, onBoardDodge, onBoardKill, tickApertureBoard, MOVE_CEILING } from "./aperture-board.ts"; // the Aperture board (2026-12-20)
 import { emberMeleeScale, activeSkill, liveSkill, settleDoubleMajor, afterimageBurst, aerialStepBlocked } from "./constellation.ts"; // activeSkill, liveSkill, settleDoubleMajor: Double Major's two active slots (2026-12-12) // Ember Form's share on melee blows (2026-11-29)
-import { skillMeleeBonus, skillReachBonus, RIFT_AIM_PLAY, riftReachOf, RIFT_AIM, tickRiftCharges, extraReduction, strikeAmplifier, onConstellationDodge, onConstellationMelee, onConstellationKill, onSkillEnded, tickConstellation, SANCTUARY, sanctuaryOn, altOn, tickAerialCharges } from "./constellation.ts";
+import { skillMeleeBonus, skillReachBonus, RIFT_AIM_PLAY, riftReachOf, RIFT_AIM, RIFT_AIM_SURFACE, tickRiftCharges, extraReduction, strikeAmplifier, onConstellationDodge, onConstellationMelee, onConstellationKill, onSkillEnded, tickConstellation, SANCTUARY, sanctuaryOn, altOn, tickAerialCharges } from "./constellation.ts";
 import { activeMealBonus, eatMeal, tickMeal, mealName } from "./meals.ts";
 import { RULES as MARGIN_RULES, MARGINALIA, EMBER_WAKE, RED_MARGIN, SECOND_WIND, SHADOW_STEP, HOURGLASS, INK_SHIELD, GILDED, marginBonus, marginRun, beginMarginRun, endMarginRun, runHas, wardenSpawns, wardenOffer, wardenPage, chooseMarginalia, pasteMarginalia, marginaliaOpen, marginCrossing, ensureMarginalia } from "./marginalia.ts";
 import { meterFillScale /* Brimming (METER_GLYPH): game.meterFill() */, chargeScale, chargeGlyphCount, chargeWindowScale, giftResonances, giftTriads, hostLoadout, glyphHit, glyphDamage, echoPlan, tickGlyphStatus, discoverResonances, glyphDrop, salvageDust, GLYPHS, RESONANCES, resonanceInfo, armorGlyphBonus as armorGlyphBase, normalizeSockets } from "./glyphs.ts";
@@ -1873,6 +1873,9 @@ export function gearReadout(save, slot, item = save?.equipment?.[slot]) {
     row("gauge", "Gauge", gaugeFillSeconds(echoes, hg.brim, hg.swift, hg.heavy), `${r2(gaugeFillSeconds(echoes, hg.brim, hg.swift, hg.heavy))} s of steady fighting`, "lower");
     if (smite) row("charged", "Charged Pop", A.pop.charge.mul[A.pop.charge.mul.length - 1], `hold Attack: x${A.pop.charge.mul.slice(1).join(" / x")} at ${A.pop.charge.at.join(" / ")} s (Gathered Breath sooner)`); // the charged Pop (2026-12-24)
     if (!smite) row("ground", "Tainted Ground", A.ground.secs, `${A.ground.secs} s: foes take +${Math.round(A.ground.taken * 100)}%`);
+    if (smite && item.awakened) { const U = A.awakened.aura, Pu = A.awakened.puddle; // awakened in Smite mode (2026-12-25): the Viscera Aura and Tainted Puddles
+      row("aura", "Viscera Aura", U.radius, `grows with the gauge to ${U.radius} tiles: foes inside share a burn of up to ${Math.round(U.burn * 100)}% of your damage a second; banks up to ${U.store} s of it as heat for your next Pop`);
+      row("puddles", "Tainted Puddles", Pu.secs, `each spike leaves one for ${Pu.secs} s: foes in it take +${Math.round(A.ground.taken * 100)}% and are slowed`); }
   } else if (slot === "primary") {
     const p = primaryProfile(item), fists = !!p.fist, kind = item.id === "primary-verge-cleaver" || item.name === "Verge Cleaver" ? "verge-cleaver" : isFourfoldDaggers(item) ? "fourfold-daggers" : item.id === "primary-cinder-pike" || item.name === "Cinder Pike" ? "cinder-pike" : null, swing = kind ? swingSpec(kind) : null;
     const bonus = scaledBonus(s, weaponScaling(item), "melee", d), base = fists ? IRON_FISTS.base + Math.max(1, Number(item.power) || 1) * IRON_FISTS.perPower : p.damage, hit = wayfarerDamage(base + bonus);
@@ -6093,7 +6096,7 @@ export class Game {
   riftReach() { return riftReachOf(this.save); }
   // Rift Step's aim (armed, placed, its reticle, a frame of it, its way ahead): src/spell-skills.ts (spells split, part 3).
   armRiftAim(now = this.lastUpdateNow || 0) { return armRiftAim(this, now); }
-  placeRiftAim(x, y, now = this.lastUpdateNow || 0, z = null, air = null) { return placeRiftAim(this, x, y, now, z, air); }
+  placeRiftAim(x, y, now = this.lastUpdateNow || 0, z = null, air = null, level = null) { return placeRiftAim(this, x, y, now, z, air, level); }
   riftAimPreview(now = this.lastUpdateNow || 0, force = false) { return riftAimPreview(this, now, force); }
   tickRiftAim(dt, input, now) { return tickRiftAim(this, dt, input, now); }
   riftAimAhead() { return riftAimAhead(this); }
@@ -6108,7 +6111,7 @@ export class Game {
   // { x, y } (the feet's point), with Close View's `z` (drawn) and `air` (levels) when it has them. True when the tap was taken.
   riftAimTap(at, now = this.lastUpdateNow || 0) {
     if (!at || !this.riftAimArmed()) return false;
-    return this.placeRiftAim(at.x, at.y, now, Number.isFinite(at.z) ? at.z : null, Number.isFinite(at.air) ? at.air : null);
+    return this.placeRiftAim(at.x, at.y, now, Number.isFinite(at.z) ? at.z : null, Number.isFinite(at.air) ? at.air : null, Number.isFinite(at.level) ? at.level : null); // AIM_SURFACE: the surface under the tap
   }
   // One frame's footing after the move (game.update): the deck the Wayfarer stands on now, or null for the ground. On a roof they
   // stay on it (or on a neighbour no higher); off it they fall from its height. A jump holding its height lands on a roof at the
@@ -6371,6 +6374,43 @@ export class Game {
     const ground = this.elevationHere(x, y); if (propBlocked(this.map, w, x, y, ground)) return null; // solid props (926 bug 5): never inside the Watcher's tomb
     if (this.map?.canopy && crownBarred(this.player, tileUnder(this.map, w, this.player.x, this.player.y), tileUnder(this.map, w, x, y))) return null; // GREAT_CROWN: no step onto the crown but from its last step
     return ground <= top ? { level: ground, deck: null } : null;
+  }
+  // AIM_SURFACE (constellation.ts RIFT_AIM_SURFACE; Tim, 2026-12-25): the standard view draws each surface lifted by its height (a
+  // great tree's wood and canopy decks at CANOPY_LIFT), so a point on the screen is not the tile under it. `surfaceDrawLift`: the drawn
+  // lift (tiles) of the surface at the feet point (fx, fy) a footing of `level` stands on (`deckId`: its deck), as the renderer draws
+  // her standing there (renderer.ts canopyDeckLift, groundLift; a house roof is drawn at its ground). `standardFeetLift`: hers now.
+  surfaceDrawLift(fx, fy, deckId = null) {
+    const d = deckId != null ? roofDeckById(this.map, deckId) : null; if (d?.canopy && this.treeArea()) return (Number(d.level) || 0) * LIFT_PER_LEVEL * this.canopyDeckScale(d);
+    return this.map?.landscape || this.map?.building ? liftAt(this.map, mapWidth(this.map, this.area), fx - .5, fy - .75) : 0;
+  }
+  deckAtLevel(fx, fy, level) { const d = this.decksApply() ? roofDeckAt(this.map, fx, fy, level + .5) : null; return d && Math.abs(d.level - level) <= RIFT_AIM_SURFACE.tol ? d : null; } // the deck tier at `level` over the feet point, or null
+  standardFeetLift() { const p = this.player, d = this.standingDeck(); if (this.fall && Number.isFinite(this.fall.z) && this.treeArea()) return Math.max(this.surfaceDrawLift(p.x + .5, p.y + .75), this.fall.z * LIFT_PER_LEVEL * (this.fall.scale || 1)); return this.surfaceDrawLift(p.x + .5, p.y + .75, d?.id ?? null); }
+  // The surface drawn under the standard view's point (fx, drawnY): drawnY is a feet point's drawn row (its y less its drawn lift, the
+  // frame's own coordinates: renderer.ts standardAimTap). Of the tiles in fx's column whose drawn top (the ground or wood, and each
+  // deck tier of the tile) covers the point, the highest (the one drawn in front), looking through decks drawn faint over her
+  // (RIFT_AIM_SURFACE.seeThrough) to a top under them, else that faint deck; on no top at all, the ledge whose drawn face it is. Writes and
+  // returns one reused record { x, y (the feet point on it), level, deck (its id or null), lift }. Off a tree's map (treeArea), the
+  // point itself (nothing there is drawn lifted). At most RIFT_AIM_SURFACE.pickRows rows, no allocation.
+  standardAimPick(fx, drawnY, out = this._aimPick || (this._aimPick = { x: 0, y: 0, level: null, deck: null, lift: 0 })) {
+    out.x = fx; out.y = drawnY; out.level = null; out.deck = null; out.lift = 0;
+    if (!this.treeArea() || !Number.isFinite(fx) || !Number.isFinite(drawnY)) return out;
+    const map = this.map, w = mapWidth(this.map, this.area), h = Math.floor((map.tiles?.length || 0) / w), tx = Math.floor(fx); if (tx < 0 || tx >= w) return out;
+    let top = Number(map.canopy?.top) || 0; for (const d of roofDeckIndex(map).decks) if (d.level > top) top = d.level;
+    const rows = Math.min(RIFT_AIM_SURFACE.pickRows, Math.ceil(top * LIFT_PER_LEVEL * CANOPY_LIFT) + 2), t0 = Math.floor(drawnY);
+    let best = -Infinity, face = -Infinity, fy = NaN, fLevel = null, fDeck = null, fl = 0, thin = -Infinity, ty0 = NaN, tLevel = null, tDeck = null;
+    const ST = RIFT_AIM_SURFACE.seeThrough, see = Number(this.playerLevel(true)) + (this.onCanopyLayer() ? ST.on : ST.off); // decks drawn faint over her
+    for (let ty = Math.max(0, t0); ty <= Math.min(h - 1, t0 + rows); ty++) { const i = ty * w + tx, t = map.tiles[i]; if (!t) continue;
+      const g = this.surfaceDrawLift(tx + .5, ty + .5), gl = Number(this.elevationHere(tx, ty - .25)) || 0;
+      if (drawnY >= ty - g && drawnY < ty + 1 - g && g > best) { best = g; out.y = drawnY + g; out.level = t.blocked ? null : gl; out.deck = null; out.lift = g; } // a wall names no surface
+      else if (g > face && drawnY >= ty + 1 - g && drawnY < ty + 1 && ty + 1 < h && drawnY < ty + 1 - this.surfaceDrawLift(tx + .5, ty + 1.5) && !t.blocked) { face = g; fy = ty + .9; fLevel = gl; fDeck = null; fl = g; } // a ledge's drawn face: that ledge
+      for (const d of roofDecksOfTile(map, i)) { const L = this.surfaceDrawLift(tx + .5, ty + .5, d.id);
+        if (!(drawnY >= ty - L && drawnY < ty + 1 - L)) continue;
+        if (d.canopy && d.level >= see - 1e-6) { if (L > thin) { thin = L; ty0 = drawnY + L; tLevel = d.level; tDeck = d.id; } continue; } // drawn faint: looked through
+        if (L > best || (L === best && d.level > (out.level ?? -Infinity))) { best = L; out.y = drawnY + L; out.level = d.level; out.deck = d.id; out.lift = L; } } // a house's roof is drawn at its ground: the roof, over the floor under it
+    }
+    if (best === -Infinity && thin > -Infinity) { best = thin; out.y = ty0; out.level = tLevel; out.deck = tDeck; out.lift = thin; } // a faint deck's top, before any drawn face
+    if (best === -Infinity && face > -Infinity) { out.y = fy; out.level = fLevel; out.deck = fDeck; out.lift = fl; }
+    return out;
   }
   // Solid props (926 bug 5): does the collision box at (x, y) stand in a solid prop's footprint at all (any height)? A blink passes through one, never ends in it.
   blinkInProp(x, y) { return propBlocked(this.map, mapWidth(this.map, this.area), x, y); }
@@ -14703,7 +14743,7 @@ export class Game {
   essenceCast(spell, cds, key, spellId, remaining, now = this.lastUpdateNow || 0) { return essenceCast(this, spell, cds, key, spellId, remaining, now); }
   castShadowClone(spell, cds, key, now = this.lastUpdateNow || 0) { return castShadowClone(this, spell, cds, key, now); }
   tickCloneCharge(held, now = this.lastUpdateNow || 0) { return tickCloneCharge(this, held, now); }
-  placeShadowClone(x, y, now = this.lastUpdateNow || 0) { return placeShadowClone(this, x, y, now); }
+  placeShadowClone(x, y, now = this.lastUpdateNow || 0, level = null) { return placeShadowClone(this, x, y, now, level); }
   cloneAimArmed(now = this.lastUpdateNow || 0) { return cloneAimArmed(this, now); }
   cloneAimPoint() { return cloneAimPoint(this); }
   steerCloneCharge(input) { return steerCloneCharge(this, input); }

@@ -459,15 +459,32 @@ function riftBesideProp(game, world, at, fx, fy, reach, startLevel, rise) {
   return null;
 }
 // The aimed step to a point (the feet's point, as a tap gives it). False, and nothing spent, when the point is not one it can reach.
+// AIM_SURFACE (Tim, 2026-12-25, climbing a great tree on his phone: "the reticle just needs to be where it is, and when I hit Rift Step
+// it should take me to where the reticle is... if there's an available platform, it should place me on that platform"). An aim
+// names a surface: Close View's crosshair meets a deck, a bough, a roof or the ground (close-view.ts AIM_POINT.level), and the
+// standard view's reticle or tap is picked on the surface drawn under it (game.ts standardAimPick, each deck at its drawn height).
+// The step stands on that surface (`tol` levels either way: a slope, a step's ease), or the point is refused; a point walked back
+// from a refused one, or met at the reach (RIFT_AIM_PLAY), never ends in a drop of more than `walkDrop` levels under both where she
+// stands and the surface aimed at (no fall to the ground under a deck she pointed at, nor off a deck's edge she did not point past). `pickRows`: the most tile rows the standard view's pick reads.
+// `seeThrough`: a canopy deck that many levels or more over her (`off` the canopy layer, `on` it) is drawn faint so the climb under it
+// shows (renderer.ts CANOPY_LAYER_DRAW.gap and .overhead, the same numbers): the pick looks through it to the wood or deck drawn
+// under it, and takes it only when nothing else is drawn there.
+export const RIFT_AIM_SURFACE = Object.freeze({ tol: .6, walkDrop: 1, pickRows: 64, seeThrough: Object.freeze({ off: 2, on: 3 }) });
+// The footing of the surface at `want` levels at (x, y), or null when that surface is not there (or cannot be stood on).
+function namedFooting(game, world, x, y, want) { const T = RIFT_AIM_SURFACE.tol, f = riftFooting(game, world, x, y, want, T); return f && f.level >= want - T - 1e-6 ? f : null; }
 // The levels an aimed step may rise at `flat` tiles out with `reach` tiles of reach (RIFT_AIM.levelTiles, airCap). Pure.
 export function riftUpReach(reach, flat) { const A = RIFT_AIM, r = Number(reach) || 0, f = Math.max(0, Number(flat) || 0); return f >= r ? 0 : Math.min(A.airCap, Math.sqrt(r * r - f * f) / A.levelTiles); }
-export function riftAimCheck(game, target, now = game.lastUpdateNow || 0, up = 0) {
+export function riftAimCheck(game, target, now = game.lastUpdateNow || 0, up = 0, want = null) {
   const s = game.save, p = game.player, world = game.glyphWorld(now), R = riftReady(game); if (!R) return { ok: false, why: "charges" };
   const tx = Number(target?.x), ty = Number(target?.y); if (!Number.isFinite(tx) || !Number.isFinite(ty)) return { ok: false, why: "point" };
   const fx = p.x + .5, fy = p.y + .75, dist = Math.hypot(tx - fx, ty - fy);
   if (dist > R.reach + 1e-6) return { ok: false, why: "reach", reach: R.reach };
   const startLevel = riftFrom(game), rise = Math.max(RIFT_AIM.rise + (nodeOn(s, "anchor") ? RIFT_AIM.longStepRise : 0), Number(up) || 0), best = { x: tx - .5, y: ty - .75 }; // `up`: Close View's aim (riftUpReach), a ledge that high
-  let footing = riftFooting(game, world, best.x, best.y, startLevel, rise);
+  // AIM_SURFACE: `want` is the level of the surface the aim names (a deck, a bough, a roof or the ground under the reticle): the step
+  // stands on that surface or on nothing (it never drops through to the ground under a deck it cannot reach), and only within rise.
+  const named = want != null && Number.isFinite(Number(want)), T = RIFT_AIM_SURFACE.tol;
+  if (named && Number(want) > startLevel + rise + T) return { ok: false, why: "high" };
+  let footing = named ? namedFooting(game, world, best.x, best.y, Number(want)) : riftFooting(game, world, best.x, best.y, startLevel, rise);
   if (!footing && game.blinkInProp?.(best.x, best.y)) { const near = riftBesideProp(game, world, best, fx, fy, R.reach, startLevel, rise); if (near) { best.x = near.x; best.y = near.y; footing = near.footing; } } // 926 bug 5
   if (!footing) return { ok: false, why: "footing" };
   if (game.blinkPathClear && !game.blinkPathClear(p.x, p.y, best.x, best.y, RIFT_AIM.samples, Math.max(startLevel, footing.level))) return { ok: false, why: "path" };
@@ -499,11 +516,12 @@ export function riftAimResolve(game, target, now = game.lastUpdateNow || 0, air 
   const s = game.save, p = game.player, R = riftReady(game); if (!R) return { ok: false, why: "charges" };
   let tx = Number(target?.x), ty = Number(target?.y); if (!Number.isFinite(tx) || !Number.isFinite(ty)) return { ok: false, why: "point" };
   const fx = p.x + .5, fy = p.y + .75; let dx = tx - fx, dy = ty - fy, dist = Math.hypot(dx, dy);
-  if (dist > R.reach) { const k = R.reach / dist; dx *= k; dy *= k; dist = R.reach; tx = fx + dx; ty = fy + dy; } // any direction: the reach along the line
+  const clamped = dist > R.reach + 1e-6; if (clamped) { const k = R.reach / dist; dx *= k; dy *= k; dist = R.reach; tx = fx + dx; ty = fy + dy; } // any direction: the reach along the line
   const B = RIFT_AIM_PLAY.back, n = Math.min(Math.ceil(dist / B), Math.ceil(R.reach / B) + 1);
-  let c = null;
+  const want = target?.level != null && Number.isFinite(Number(target.level)) ? Number(target.level) : null, from0 = riftFrom(game), floor = Math.min(from0, want ?? from0) - RIFT_AIM_SURFACE.walkDrop; // AIM_SURFACE: a walked-back (or reach-met) point never ends in a drop she did not aim at
+  let c = null, walked = false;
   for (let i = 0; i <= n; i++) { const k = n ? 1 - i / n : 1; if (dist * k < B * .5 && i > 0) break; // never the Wayfarer's own spot
-    const q = riftAimCheck(game, { x: fx + dx * k, y: fy + dy * k }, now, up ? riftUpReach(R.reach, dist * k) : 0); if (q.ok) { c = q; break; } if (q.why === "charges") return q; }
+    const q = riftAimCheck(game, { x: fx + dx * k, y: fy + dy * k }, now, up ? riftUpReach(R.reach, dist * k) : 0, i === 0 && !clamped ? want : null); if (q.ok && (i === 0 && !clamped || q.level >= floor - 1e-6)) { c = q; walked = i > 0; break; } if (q.why === "charges") return q; }
   if (!c) return { ok: false, why: "footing" };
   const startLevel = c.startLevel, rise = RIFT_AIM.rise + (nodeOn(s, "anchor") ? RIFT_AIM.longStepRise : 0);
   let top = startLevel + (up ? Math.max(rise, riftUpReach(R.reach, Math.hypot(c.best.x + .5 - fx, c.best.y + .75 - fy))) : rise);
@@ -511,7 +529,7 @@ export function riftAimResolve(game, target, now = game.lastUpdateNow || 0, air 
   let arrive = startLevel, lifted = null;
   if (Number.isFinite(air) && (!game.fallApplies || game.fallApplies())) { const a = Math.min(Number(air), top); if (a > Math.max(startLevel, c.level) + 1e-6) { arrive = a; lifted = a; } }
   if (lifted != null && game.blinkPathClear && !game.blinkPathClear(p.x, p.y, c.best.x, c.best.y, RIFT_AIM.samples, Math.max(arrive, c.level))) { arrive = startLevel; lifted = null; } // the air height's own way (a roof's walls under it)
-  return { ok: true, R: c.R, best: c.best, startLevel, arrive, level: c.level, air: lifted, point: { x: c.best.x + .5, y: c.best.y + .75 } };
+  return { ok: true, R: c.R, best: c.best, startLevel, arrive, level: c.level, deck: c.best.footing?.deck?.id ?? null, air: lifted, point: { x: c.best.x + .5, y: c.best.y + .75 }, missed: (walked || clamped) && (want != null || !game.riftAimWanted?.()) }; // missed (AIM_SURFACE): the surface aimed at is not where the step goes
 }
 // The aimed step a player takes (placeRiftAim, the button let go after a drag): riftAimResolve, then the step. Refused with the
 // message why (nothing spent).
@@ -586,8 +604,11 @@ const BOW_AWAKE = Object.freeze({ name: "Spiral Volley", get text() { return `th
 const BLADE_AWAKE = Object.freeze({ name: "Heartstring", text: "every third blood slash threads its foe; a moment later the thread snaps for a share of a hit and wins back Owed blood at double the rate" });
 // The Rampart Staff's awakening is its own (rampart-staff.ts RAMPART_STAFF.keynote): the Keynote.
 const RAMPART_AWAKE = Object.freeze({ name: "Keynote", text: "every third slam rings out from you, striking every foe close round you with a short stagger" });
+// The Ascetic's Headdress's awakening is its own (ascetic-headdress.ts ASCETIC.awakened): by mode (Tim, 2026-12-25).
+const HEADDRESS_AWAKE = Object.freeze({ name: "Viscera Rite", get text() { const A = ASCETIC.awakened, U = A.aura, P = A.puddle;
+  return `Tainted Ground draws foes in and a Viscera Eruption bursts in it every ${A.every} s; with Viscera Spikes set, a burning Viscera Aura grows round you with the gauge (up to ${U.radius} tiles), burning the foes inside and banking heat that your next Smite Pop releases, each spike leaves a Tainted Puddle for ${P.secs} s (foes in it take +${Math.round(ASCETIC.ground.taken * 100)}% and are slowed), and Smite Pop hits ${Math.round((ASCETIC.pop.awake - 1) * 100)}% harder`; } });
 function awakenedMove(item) {
-  const key = weaponKey(item); if (key === "moonbeam") return { name: "Moonbeam", text: "fill the moon with landed Moon Phase rapier attacks, then fully charge to transform for ten attack uses; a completed full spin/dash refunds two uses; the jagged moonblade casts piercing crescents" }; if (key === "benders-gourd") return GOURD_AWAKE; if (key === "rampart-staff") return RAMPART_AWAKE; if (key === "greatbow") return BOW_AWAKE; if (key === "architects-compass") return COMPASS_AWAKE; if (key === "trephining-blade") return BLADE_AWAKE; for (const id of AWAKENED_IDS) if (AWAKENED_ARTS.moves[id].weapon === key) return AWAKENED_ARTS.moves[id];
+  const key = weaponKey(item); if (key === "ascetic-headdress") return HEADDRESS_AWAKE; if (key === "moonbeam") return { name: "Moonbeam", text: "fill the moon with landed Moon Phase rapier attacks, then fully charge to transform for ten attack uses; a completed full spin/dash refunds two uses; the jagged moonblade casts piercing crescents" }; if (key === "benders-gourd") return GOURD_AWAKE; if (key === "rampart-staff") return RAMPART_AWAKE; if (key === "greatbow") return BOW_AWAKE; if (key === "architects-compass") return COMPASS_AWAKE; if (key === "trephining-blade") return BLADE_AWAKE; for (const id of AWAKENED_IDS) if (AWAKENED_ARTS.moves[id].weapon === key) return AWAKENED_ARTS.moves[id];
   return { name: "Crescent", text: "every third swing releases a piercing crescent" };
 }
 export const awakenedText = (item) => item?.awakened ? `Awakened · ${RESONANCES[item.awakened.resonance]?.name || "Resonance"} · ${item.slot === "primary" ? isQuandrixStaff(item) ? "hold Attack to slam the last hand down (with Mage's Hand it becomes a suction cup that yanks foes in hard, then keeps drawing them), while every other hand flies to your target and claps; a perfect release bursts strongest" : `${awakenedMove(item).name}: ${awakenedMove(item).text}` : awakenedToolText(item)}` : "";
