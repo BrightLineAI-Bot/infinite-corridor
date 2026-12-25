@@ -7,6 +7,27 @@
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
 
+## Unreleased — the Rite of Ascendancy, paced to her
+
+Tim, 2026-12-25: "The Rite of Ascendancy goes too slow. It should look at my level and my weapon damage, my stat point allocation, and it should increase the number of enemies being spawned, or the rate they spawn, based on how quickly I'm killing them. These Rites of Ascendancy are too easy, or they have too many long stretches without any kind of action."
+
+**CODE:** `src/ascendancy.ts` `RITE_PACE` (version 2), with these parts:
+- `grace` 1.5 s and `calm` .04.
+- `rate`: swing 1.2, tool .8, spell {damage 12, rate .5}, points .5, min 12, floor .6, ceil 12, window 6 s, trust 8 s.
+- `hp`: secs .8 → 3, with rankHits champion 2 and rare 3.5.
+- `share` .05 → .2, `nativeUp` 1.5.
+- `alive` 8 → 20, `cap` 30, `every` 12 → 6 s.
+- `refill`: below .35, after 1 s.
+- `pack` 3–5 (+`sizeUp` 2), `distance` 7–10 tiles, `perWave` 18, `packsMax` 6.
+- `tempo`: clear 9 s, min .75, max 2, blend .5.
+- `ease`: low .35, hurt .45 over 6 s, size .7, scale .85.
+
+Its pure helpers are `riteGearRate`, `riteRate`, `riteTarget`, `riteTempo`, `ritePaceGap`, `ritePaceFoe` and `riteStruggling`. `riteLost` and `riteSeen` keep each creature's last-seen health in a module WeakMap, so nothing is written onto foes.
+
+In `src/game.ts`, `beginRite` adds `ritePaceFresh()` (`v`, `rate`/`rateW`/`fought`/`hits`, `tempo`, `waveAt`/`waveN`, `hurt`/`lastHp`, `refill`, `eased`, `stamp`), and `riteTick` hands a rite with `v` to `ritePacedTick`. Each frame `ritePacedTick` updates her damage rate: what the rite's creatures lose, averaged over fighting time and divided by how many she strikes at once. It also tracks the health she has lost lately. When the living fall to `refill.below` of `riteTarget`, it moves the tempo and brings the next wave forward to `refill.after`. Otherwise a timed wave every `ritePaceGap` tops the crowd up to the target, and a wave still standing past par slows the tempo. Each creature's health is `ritePaceFoe` of `riteRateNow`: her build (`riteGear` reads world-beasts.ts `liveBeastReference` perHit, `toolPower(false)`, `spellPower` and stages.ts `beastThreatReference(statPointTotal).hit`) until she has fought, then her measured rate. That is multiplied by rank and by stages.ts `beastHealthTier` of the ring. Its blow is a `share` of her health past her guard. While she is struggling, the tempo cannot rise. `GAME_NESTED_CLOCKS.rite` gains `waveAt`. `resumeRuntime`/`ritePaceResume` save and restore the paced fields; `waveAt` is saved as `since`.
+
+**BOUNDARY:** This is a runtime encounter change with no generation change: sapling placement, the tree and its rewards are untouched. A Rite saved burning before this change has no `v`, so it resumes under the old `ASCENDANCY.waves` code, which is left exactly as it was. Saves are additive at schema 14: `session.playerRuntime.rite` gains optional numeric fields and two flags, all sanitised on load. The work is bounded: at most `cap` 30 rite creatures alive and `perWave` 18 a wave. The per-frame cost is one pass over the enemies with no allocation; there is one small WeakMap record per creature. Tests: `tests/rite-pace.test.ts` covers the table, fast and slow players, the lull bound, caps and easing, and determinism, reload and the old Rite. The measurement harness lives outside the repo; it plays mid, late and the owner's builds with a bot.
+
 ## Release 1427 — holding Dodge no longer swaps the preset
 
 Tim, 2026-12-25: "Take off the hold-Dodge preset swap. It doesn't work well; I keep swapping presets and not doing what I need to do."
