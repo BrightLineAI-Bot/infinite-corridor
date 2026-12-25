@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — Traversal rework, round 5a's follow-up and round 5b: more catwalks, railed or open; the land decks' look; great canyons; horizon landmarks (landscape 47)
+## Release 1423 — Traversal rework, round 5a's follow-up and round 5b: more catwalks, railed or open; the land decks' look; great canyons; horizon landmarks (landscape 47)
 
 Tim (2026-12-24): "more stuff, so there can be catwalks between them. Some catwalks can be railed and some cannot have rails... it doesn't have to be always rails or always without rails" (arches too); polish 5a's look (arches blocky in Close View, flat fills in the standard view); "great canyons with rims... multiple huge canyon sections that span multiple tiles on the Atlas", with great bridges, rims, wall ledges and places to dig into; tall features in nearby sections on the horizon, within the phone budget. Karst and ranges minimum rings unchanged; falls lethal from five levels; two wall holds.
 
