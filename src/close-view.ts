@@ -1138,7 +1138,7 @@ function thresholdFirm(g, e) {
   if (!indoorCloseViewMap(g)) return true; const m = g.map, x = g.player.x, y = g.player.y, o = openAirAt(m, x, y);
   return openAirAt(m, x - e, y - e) === o && openAirAt(m, x + e, y - e) === o && openAirAt(m, x - e, y + e) === o && openAirAt(m, x + e, y + e) === o;
 }
-const openWorldScene = g => g.area !== "dungeon" || !!(g.map.skyCloud || g.map.canopy || g.map.underwater || g.map.stillworks)
+const openWorldScene = g => g.area !== "dungeon" || !!(g.map.skyCloud || g.map.canopy || g.map.dinoWilds /* the Bonewild: open country (CLOSE_VIEW_PLACES version 4) */ || g.map.underwater || g.map.stillworks)
   || heldOpenAir(g);
 // The scene across an interior's roof or court edge (2026-11-27). With one switch Close View holds across the edge, and what
 // changes there is the scene it draws: the interior's ceiling and light, or the open air. It changes with the camera's own

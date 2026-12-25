@@ -33,7 +33,7 @@ export const DINO_WILDS = f({
   // the biomes: their ground, their walls (the ridges between areas and the border), their scattered blocks, their wadeable pools,
   // their lethal ground (lava, deep water: never on the route), the sky both views draw, and the regions that lean to them
   biomes: {
-    plain: { name: "Bonewild Plain", weight: 1, ground: { kind: "savannaGrass", landscape: "savanna" }, alt: { kind: "grass", share: .18 }, bones: { kind: "ossuary", share: .05 },
+    plain: { name: "Bonewild Plain", weight: 1, ground: { kind: "savannaGrass", landscape: "savanna" }, alt: { kind: "alpineGrass", share: .18 }, bones: { kind: "ossuary", share: .05 },
       wall: { kind: "crag" }, block: { kind: "acacia", landscape: "savanna", share: .06 }, pool: { kind: "wateringHole", landscape: "savanna", share: .05 }, lethal: null,
       sky: { biome: "savanna", mood: "day" }, lean: ["savanna", "wild", "desert", "terraces", "glasslands", "heartland", "lakes"],
       text: "Grass to the knee, and bones in it: a whole plain of them, and some of them walking." },
@@ -184,7 +184,7 @@ export function generateDinoWilds(seed, id, biome = "plain", version = DINO_WILD
   for (const [x, y] of C.map((c) => [c.x, c.y])) carve(x, y, P.clear - .6); // each area's own clearing
   // ground no one can reach is filled in (nothing is ever laid where the entry cannot walk)
   { const seen = wildsReach({ tiles, width: W }, [idx(C[0].x, C[0].y)]); for (let i = 0; i < W * W; i++) { const t = tiles[i]; if (!seen[i] && !t.blocked && !LETHAL.has(t.kind)) Object.assign(t, wallTile(B, i % W, (i - i % W) / W)); } }
-  for (const t of tiles) delete t.pass;
+  for (const t of tiles) { delete t.pass; if (!t.landscape) t.landscape = "wilds"; } // every tile is the world's own ground (both views paint it as a section's: landscape-render.ts PAINT)
   // objects left on a filled tile go (a tree's own blocked tile is never filled: it was blocked already)
   const map = { id, seed, name: B.name, recipe: "dino-wilds", identity: "an open country of old bones", danger: "beasts", width: W, height: W, tiles, objects, enemySpawns: [], exits: {},
     entry: { x: C[0].x, y: C[0].y }, landscape: { version: 46, biome: B.sky.biome, name: B.name }, skyMood: B.sky.mood, activeEnemyCap: D.activeCap,
