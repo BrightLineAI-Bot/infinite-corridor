@@ -41,7 +41,7 @@ function layerPath(m: any, from: number[], to: number, skip = new Set<number>())
   return null; }
 
 test('the tables: landscape 40 grows tree version 24 (the limb network); a rite raises and wakes it', () => {
-  assert.equal(LANDSCAPE_VERSION, 46); assert.equal(TREES_V24.since, 40); assert.equal(TREES_V24.version, 24); assert.equal(TREES_V23.since, 39);
+  assert.equal(LANDSCAPE_VERSION, 47); assert.equal(TREES_V24.since, 40); assert.equal(TREES_V24.version, 24); assert.equal(TREES_V23.since, 39);
   assert.equal(ASCENDANCY.treeVersion, 29); assert.equal(ASCENDANCY.wake.version, 29);
   assert.ok(TREES_V24.clear >= 3 && TREES_V24.max >= TREES_V23.max && TREES_V24.limbs.count[0] >= 3 && TREES_V24.vista >= 2 && TREES_V24.loop.max >= 1 && TREES_V24.rejoin.max >= 1);
 });
