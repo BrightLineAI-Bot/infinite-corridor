@@ -6,6 +6,14 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Release 1434 — the grove's edge, axis by axis
+
+Found in the re-review of release 1433: the edge wall stopped only the axis `out` named (x before y), so a stick held diagonally into the east or west side kept y moving and the glide slid off the map past the north or south edge (still in the crossing, pinned low, set back inside on reload).
+
+**CODE:** `src/game.ts glideStep`: outside the overworld, x is stopped when `nx` is past a side and y when `ny` is, each on its own. `tests/grove-glide-wall.test.ts` adds four diagonal sticks and asserts the glide stays on the map (it fails on 1433's line).
+
+**BOUNDARY:** Overworld glides and seams unchanged; no generation or save change.
+
 ## Release 1433 — the grove's edge is a wall to the glider
 
 Found in the pre-publish review of release 1432 (before the Grove Ascent was published): an open glide in an ascending grove, steered at the map's edge, passed over the root wall (elevation 0, so it does not hold a glide that is above it) and `glideStep` took the section seam, loading the overworld section next door with the grove still the active dungeon. Five of twelve seed and direction runs left the grove.

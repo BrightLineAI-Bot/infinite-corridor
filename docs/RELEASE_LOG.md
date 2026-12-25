@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1433 (this merge, #1111); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1434 (this merge, #1112); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1434 | Claude | claude/grove-glide-diag / #1112 | Grove Ascent: a diagonal glide stops at the edge too | Merged (#1112); preview follows. |
 | 1433 | Claude | claude/grove-glide-wall / #1111 | Grove Ascent: the grove's edge is a wall to the glider | Merged (#1111); preview follows. |
 | 1432 | Claude | claude/crossing-variety / #1110 | Crossing variety: independent monster rosters, masonry palettes and five floor plans | Merged (#1110); preview follows. |
 | 1431 | Claude | claude/rite-pace / #1109 | Rite of Ascendancy paced to the player: denser, adaptive, tougher, four minutes | Merged (#1109); preview follows. |

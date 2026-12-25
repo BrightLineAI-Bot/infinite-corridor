@@ -19,9 +19,9 @@ function highEdge(m: any) { const S = groveSurfaces(m), at = new Map<number, num
   for (const n of S.nodes) { if (n.level < 12 || n.deck) continue; const x = n.i % W, y = Math.floor(n.i / W);
     for (const [dx, dy] of N4) { const L = at.get((y + dy) * W + x + dx); if (L && Math.max(...L) === 0 && x + dx * 2 > 0 && x + dx * 2 < W - 1 && y + dy * 2 > 0 && y + dy * 2 < W - 1 && Math.max(...(at.get((y + 2 * dy) * W + x + 2 * dx) || [99])) === 0) return { x, y, dx, dy }; } }
   return null; }
-test('an open glide in a Grove Ascent, steered at each edge, never leaves the crossing', () => {
+test('an open glide in a Grove Ascent, steered at each edge and each corner, never leaves the crossing or the map', () => {
   let opened = 0;
-  for (const seed of ['FALL-1', 'G2', 'G3']) for (const [sx, sy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+  for (const seed of ['FALL-1', 'G2', 'G3']) for (const [sx, sy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, .25], [.3, 1], [1, 1], [-1, -1]]) {
     const { g, id } = loadGrove(seed), e = highEdge(g.map); assert.ok(e, `${seed}: a high bough over the floor`);
     g.player.x = e.x; g.player.y = e.y - .25; let t = 5000, open = false;
     const go = (x: number, y: number, jump: boolean) => { let j = jump; g.enemies = []; g.update(1 / HZ, { state: { x, y }, consume: (k: string) => k === 'jump' && j ? (j = false, true) : false, held: () => false }, t += 1000 / HZ); };
@@ -35,5 +35,5 @@ test('an open glide in a Grove Ascent, steered at each edge, never leaves the cr
     }
     if (open) opened++;
   }
-  assert.ok(opened >= 6, `the sweep opens the glider in most runs (${opened}/12)`);
+  assert.ok(opened >= 12, `the sweep opens the glider in most runs (${opened}/24)`);
 });
