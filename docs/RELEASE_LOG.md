@@ -15,13 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1439 (this merge, #PRNUM); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1439 (this merge, #1117); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1439 | Claude | claude/revenant-rarity / #PRNUM | Gate Revenant hordes about three times as common | Merged (#PRNUM); preview follows. |
+| 1439 | Claude | claude/revenant-rarity / #1117 | Gate Revenant hordes about three times as common | Merged (#1117); preview follows. |
 | 1438 | Claude | claude/pad-menus / #1116 | Controller menu navigation: D-pad/stick focus ring, A chooses, B backs out, LB/RB tabs, Atlas pan/zoom | Merged (#1116); preview follows. |
 | 1437 | Claude | claude/dungeon-bailiffs / #1115 | The Foundry Bailiffs and the Augerjaw in crossings | Merged (#1115); preview follows. |
 | 1436 | Claude | claude/grove-ashwood / #1114 | Ashwood: the Grove Ascent's new default look, with the Braid or Hub route | Merged (#1114); preview follows. |
