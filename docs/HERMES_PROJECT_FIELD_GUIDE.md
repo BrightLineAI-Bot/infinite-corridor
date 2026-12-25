@@ -6,6 +6,14 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Release 1433 — the grove's edge is a wall to the glider
+
+Found in the pre-publish review of release 1432 (before the Grove Ascent was published): an open glide in an ascending grove, steered at the map's edge, passed over the root wall (elevation 0, so it does not hold a glide that is above it) and `glideStep` took the section seam, loading the overworld section next door with the grove still the active dungeon. Five of twelve seed and direction runs left the grove.
+
+**CODE:** `src/game.ts glideStep`: where the area is not the overworld (a Grove Ascent is the only dungeon `glideArea` opens a glide in), an `out` at the map's edge stops the glide's motion on that axis, the way a seam it was already turned back from does, and no section transition runs. `tests/grove-glide-wall.test.ts` steers an open glide at each edge of three groves and checks it never leaves the crossing (it fails without the fix).
+
+**BOUNDARY:** Overworld glides and their seams are unchanged; nothing is generated differently and no save field is added. Descending groves still refuse the glider.
+
 ## Release 1432 — crossing variety: rosters on their own stream, masonry palettes, five plans
 
 Tim (2026-12-24) approved the top three fixes of the crossing variety report: the monster roster off the tile recipe, three masonry palettes per unthemed recipe, and varied plans.
