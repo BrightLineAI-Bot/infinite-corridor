@@ -378,6 +378,9 @@ export function crocCan(e, s, w, id) {
   if (spec.grabs.includes(id)) return !(w.player?.hp <= 0) && !(w.held?.(e)) && !(Number(w.player?.heldUntil) > (Number(w.now) || 0) && w.player?.heldBy != null);
   return spec.can ? spec.can(e, s, w, id) : true;
 }
+// In a crossing's rooms (a dungeon creature, crossing-variety.ts CROSSING_VARIETY.kin) it dives only where the ground ahead of it may be
+// burrowed too, else it would come straight up again against a wall or a chasm (the rule that brings it up, below).
+const crocAheadOk = (e, w, B) => { if (!w.crocBurrow) return true; const h = crocHeading(e), ahead = crocRadius(e) + B.probe; return w.crocBurrow(e, e.x + h.x * ahead, e.y + h.y * ahead); };
 export function crocTick(e, s, w, p) {
   const spec = SPECS[e.kind]; if (!spec) return false; const st = e.crocState || "up", B = spec.table.burrow, F = crocPools(e);
   if (st === "rise" || st === "dive" || st === "stun" || st === "flip" || st === "right") return true; // (its frame's clocks bring it back)
@@ -386,7 +389,7 @@ export function crocTick(e, s, w, p) {
   if (!e.aggro) return false;
   if (st === "under") { const h = crocHeading(e), ahead = crocRadius(e) + B.probe;
     if (e.crocT >= B.maxUnder || !crocCanBurrowHere(e, w) || (w.crocBurrow && !w.crocBurrow(e, e.x + h.x * ahead, e.y + h.y * ahead))) { crocSetState(e, "rise"); crocBurst(e, e.x, e.y, .9, 1, .4); F.diveAsk = false; return true; } }
-  else if (st === "up" && e.crocT >= B.minUp && crocCanBurrowHere(e, w) && (F.diveAsk && F.clock - F.hitAt >= B.hitDive || e.crocT >= B.maxUp)) { F.diveAsk = false; crocSetState(e, "dive"); crocBurst(e, e.x, e.y, .9, 1, .4); return true; }
+  else if (st === "up" && e.crocT >= B.minUp && crocCanBurrowHere(e, w) && (F.diveAsk && F.clock - F.hitAt >= B.hitDive || e.crocT >= B.maxUp) && (!e.dungeonKin || crocAheadOk(e, w, B))) { F.diveAsk = false; crocSetState(e, "dive"); crocBurst(e, e.x, e.y, .9, 1, .4); return true; }
   return false;
 }
 // A move broken off (monster-pack.ts endAttack; a strike): its pose and its air end with it; a disguise drops; a hold is let go on its
@@ -402,6 +405,16 @@ export function tuneCroc(c, rev, wardenShare = .5) {
   const k = Number(wardenShare) > 0 ? Number(wardenShare) : .5, hp = Math.max(1, Math.round((Number(rev?.maxHp) || 1) * k * P.hpShare)), damage = Math.max(1, Math.round((Number(rev?.damage) || 1) * k * P.damageShare));
   const speed = (Number(c.speedMultiplier) || 1) * P.speed;
   Object.assign(c, { croc: true, boss: false, hp, maxHp: hp, damage, baseDamage: damage, staggerResistance: P.staggerResistance, attackGap: P.attackGap, attackCooldownScale: 1, telegraphScale: 1, speedMultiplier: speed, crocBaseSpeed: speed, packName: P.name, aggro: false });
+  return c;
+}
+// In a crossing (crossing-variety.ts CROSSING_VARIETY.kin, version 2): the Augerjaw as a dungeon creature: `v` the table's base
+// { hp, damage }, which the crossing's own scaling then takes (game.ts createEnemyFromSpawn, regionalScale's ordinary threat; never
+// a Margin Warden's power). Its moves, poise and burrow are its own; its base speed is taken by the burrow once the crossing's pace
+// is applied (crocFrame: `crocBaseSpeed`, once).
+export function tuneCrossingCroc(c, v) {
+  const P = SPECS[c.kind]?.table?.profile; if (!P) return c;
+  const hp = Math.max(1, Math.round(Number(v?.hp) || 1)), damage = Math.max(1, Math.round(Number(v?.damage) || 1));
+  Object.assign(c, { croc: true, dungeonKin: true, boss: false, hp, maxHp: hp, damage, staggerResistance: P.staggerResistance, attackGap: P.attackGap, speedMultiplier: (Number(c.speedMultiplier) || 1) * P.speed, packName: P.name, aggro: false });
   return c;
 }
 

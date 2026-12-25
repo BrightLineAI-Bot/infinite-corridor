@@ -162,6 +162,17 @@ export function tuneBruiser(c, ref) {
     speedMultiplier: speed, bruBaseSpeed: speed, packName: R.name, aggro: false });
   return c;
 }
+// In a crossing (crossing-variety.ts CROSSING_VARIETY.kin, version 2; Tim, 2026-12-25: "they can just be dungeon creatures"): `v` the
+// table's base { hp, damage }, which the crossing's own scaling then takes as it takes every creature there (game.ts
+// createEnemyFromSpawn, regionalScale: `dungeonKin` makes them ordinary, never the Stalker's ramp). Their squad, moves, poise and pace
+// are the trio's own; the base speed is left for the runtime to take once the crossing's pace is applied (bruiser-moves.ts).
+export function tuneCrossingBruiser(c, v) {
+  const P = BRUISER_POWER, R = BRUISERS[c.kind]; if (!R) return c;
+  const hp = Math.max(1, Math.round(Number(v?.hp) || 1)), damage = Math.max(1, Math.round(Number(v?.damage) || 1));
+  Object.assign(c, { bruiser: true, dungeonKin: true, boss: false, hp, maxHp: hp, damage, staggerResistance: P.staggerResistance, attackGap: P.attackGap,
+    speedMultiplier: (Number(c.speedMultiplier) || 1) * R.speed, packName: R.name, aggro: false });
+  return c;
+}
 export function tuneTurret(c, owner) {
   const T = BRUISER_POWER.turret, hp = Math.max(1, Math.round((Number(owner?.maxHp) || 1) * T.hpShare)), damage = Math.max(1, Math.round((Number(owner?.damage) || 1) * T.damageShare));
   Object.assign(c, { bruiserTurret: true, boss: false, hp, maxHp: hp, damage, baseDamage: damage, speedMultiplier: 0, bruBaseSpeed: 0, staggerResistance: 1, attackGap: .2, packName: "Bailiff Sentry", noRewards: true,
