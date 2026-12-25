@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — the Listener at the Stalker's strength
+## Release 1429 — the Listener at the Stalker's strength
 
 Tim (2026-12-25): "The Listener should just be stronger. He's kind of a joke. He should be about the same strength as the Stalker, so his damage can be increased and his health can be increased. He needs to be more of a threat." Measured headless (the Listener's Hall through the dais, a Stalker spawned at the Mouth on plain ground, the Wayfarer standing and swinging with health refilled each frame): the Listener's health was 60 + 8 per Gate + 1 per relay of the Wayfarer's own weapon blows, so it had 1/15 of the Stalker's health for an average build at 110 and 460 points and about 1/50 for a gate-5 Focus build at 485 points, and its blow (a share of the Wayfarer's own health) was about half the Stalker's.
 
