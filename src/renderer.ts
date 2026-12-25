@@ -1,3 +1,4 @@
+import { groveTreeLook, groveLookOf, drawGroveLookStd } from "./grove-ascent.ts"; // the Grove Ascent's look passes
 import { drawRelicArmorStand } from "./relic-armor-find.ts"; // relic armour (2026-12-24)
 import { drawMoonbeamHeld, moonbeamStandardForm, drawMoonbeamShrine } from './moonbeam-view.ts';
 import { drawBeastPassives, mireUnder, mireEmerge, mireSinking } from "./beast-passive-run.ts"; import { MIRE_WALK_VIEW } from "./beast-passives.ts"; // the lesser beasts' passives (Tim, 2026-12-12)
@@ -87,7 +88,7 @@ import { isMarineTile } from "./world-beasts.ts";
 import { jumpLift, JUMP, STARFIELD_PLATFORMS, platformPos, PRIMARY_ECHO_VISUAL, FALL_RESCUE, projectileTileOpen, mapWidth, legacyBrain } from "./game.ts"; // 613: Starfield rafts
 import { lowHealthEdgeState, lowHealthEdgeFrames, drawLowHealthEdge } from "./combat-visuals.ts"; // the low-health edge: the death static, red, at the edges
 import { SEASONS, treeSeason } from "./seasons.ts";
-import { setTreeSeason, bizarroWash, CANOPY_RIM } from "./landscape-render.ts";
+import { setTreeSeason, setTreeLook, bizarroWash, CANOPY_RIM } from "./landscape-render.ts";
 import { drawLandscapeTile, setLandscapeClock, drawTraversalCues, drawHazardBrinks, levelName, setLandscapeStaticPass, landscapeTileAnimated, animateLandscapeTiles, landscapeTileLift, landscapeTileReach, watcherSigil, drawCanopyBehindTrunk, drawCanopyAboveCrown, drawKarstBehind } from "./landscape-render.ts";
 import { elevationAt, LETHAL_KINDS } from "./landscape.ts";
 import { interiorTerrain, interiorSurfaceLevel, liftAt, tileUnder, LIFT_PER_LEVEL, CANOPY_LIFT, tileLiftScale } from "./landscape.ts";
@@ -1589,11 +1590,11 @@ export const canopyHopDrawn = (g) => treeViewOf(g) && g.deckHop === true && g.ca
 // The drawn scale of a canopy hop's height: a land deck's (landform-decks.ts) is the ground's; a great tree's is CANOPY_LIFT.
 export function canopyHopScale(map, x, y, level) { const d = roofDeckAt(map, x + .5, y + .75, level); return d?.canopy ? (d.land ? 1 : CANOPY_LIFT) : map?.canopy ? CANOPY_LIFT : 1; }
 function drawCanopyDressing(ctx, c, s, now, tiles = null, mw = 32, box = null, layer = false) { // layer: the tree has a canopy layer (CANOPY_LAYER_DRAW): it is the crown up there, so no trunk rising over it and no leaf crown far above
-  const look = c.look != null ? TREES.looks[c.look] : null, C0 = look ? { ...CANOPY_LOOK, bark: look.bark, leaf: look.leaf, rise: c.low ? 0 : CANOPY_LOOK.rise } : CANOPY_LOOK, C = SEASON && SEASONS.canopy[SEASON] ? { ...C0, leaf: SEASONS.canopy[SEASON] } : C0 /* release 679 */, x0 = c.x0 * s, w = c.size * s, cx = x0 + w / 2, topY = c.y0 * s - discLift(c.top) * CANOPY_LIFT * s, sway = Math.sin(now / 1700) * s * .05, end = topY - C.rise * s;
+  const look = STD_GROVE.look || (c.look != null ? TREES.looks[c.look] : null), C0 = look ? { ...CANOPY_LOOK, bark: look.bark, leaf: look.leaf, rise: c.low ? 0 : CANOPY_LOOK.rise } : CANOPY_LOOK, C = SEASON && SEASONS.canopy[SEASON] ? { ...C0, leaf: SEASONS.canopy[SEASON] } : C0 /* release 679 */, x0 = c.x0 * s, w = c.size * s, cx = x0 + w / 2, topY = c.y0 * s - discLift(c.top) * CANOPY_LIFT * s, sway = Math.sin(now / 1700) * s * .05, end = topY - C.rise * s;
   ctx.save();
   if (c.boughs) drawTreeBoughs(ctx, c, C, s, sway, tiles, mw, box); // release 645: the decorative boughs down the trunk (twigs now, kept off the platforms)
   if (c.low) { // release 645: a grove's lesser tree: its crown is a level of the canopy, ringed with leaves, with vines below
-    for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2, r = w * .62; ctx.fillStyle = C.leaf[k % C.leaf.length]; ctx.beginPath(); ctx.arc(cx + Math.cos(a) * r + sway, topY + s * .5 + Math.sin(a) * r * .6 + (Math.sin(a) < 0 ? 0 : s * .4), s * (.55 + (k % 3) * .12), 0, Math.PI * 2); ctx.fill(); }
+    for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2, r = w * .62; ctx.fillStyle = groveLeaf(look, C.leaf, k); ctx.beginPath(); ctx.arc(cx + Math.cos(a) * r + sway, topY + s * .5 + Math.sin(a) * r * .6 + (Math.sin(a) < 0 ? 0 : s * .4), s * (.55 + (k % 3) * .12), 0, Math.PI * 2); ctx.fill(); }
     ctx.restore(); return;
   }
   if (layer) { ctx.restore(); return; }
@@ -1606,7 +1607,7 @@ function drawCanopyDressing(ctx, c, s, now, tiles = null, mw = 32, box = null, l
     ctx.strokeStyle = C.bark[1]; ctx.lineWidth = Math.max(1.5, s * TREE_LIMBS.above); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(bx, y); ctx.quadraticCurveTo(bx + side * reach * .5, y - s * .2, bx + side * reach + sway, ey); ctx.stroke();
     for (let k = 0; k < 4; k++) { ctx.fillStyle = C.leaf[(i + k) % C.leaf.length]; ctx.beginPath(); ctx.arc(bx + side * reach + sway + (k - 1.5) * s * .55, ey - s * (.2 + (k % 2) * .4), s * (.75 - k * .08), 0, Math.PI * 2); ctx.fill(); }
   }
-  for (let k = 0; k < 7; k++) { ctx.fillStyle = C.leaf[k % C.leaf.length]; ctx.beginPath(); ctx.arc(cx + (k - 3) * s * .9 + sway, end + s * (k % 2 ? .3 : -.4), s * 1.5, 0, Math.PI * 2); ctx.fill(); } // the crown, far above
+  for (let k = 0; k < 7; k++) { ctx.fillStyle = groveLeaf(look, C.leaf, k + 2); ctx.beginPath(); ctx.arc(cx + (k - 3) * s * .9 + sway, end + s * (k % 2 ? .3 : -.4), s * 1.5, 0, Math.PI * 2); ctx.fill(); } // the crown, far above
   ctx.strokeStyle = "#3f8a35"; ctx.lineWidth = Math.max(1, s * .05); // vines down the trunk to the landing
   for (let i = 0; i < C.vines; i++) { const vx = x0 + (i + .5) / C.vines * w, len = s * (2 + (i * 29 % 10) / 3); ctx.beginPath(); ctx.moveTo(vx, topY); ctx.quadraticCurveTo(vx + sway * 4, topY + len * .5, vx + sway, topY + len); ctx.stroke(); }
   ctx.restore();
@@ -1635,7 +1636,7 @@ function canopyLayerRows(map, mw) { let rows = CANOPY_LAYER_ROWS.get(map.canopyD
   for (const d of map.canopyDecks || []) if (!landDeckKind(d)) for (const i of d.cells || []) { const y = Math.floor(i / mw); if (!by.has(y)) by.set(y, []); by.get(y).push([i % mw, d.level, Number(d.tier) || 0]); }
   for (const r of by.values()) r.sort((a, b) => a[1] - b[1] || a[0] - b[0]); rows = [...by.entries()].sort((a, b) => a[0] - b[0]); CANOPY_LAYER_ROWS.set(map.canopyDecks, rows); return rows; } // a row's lower tier first
 function drawCanopyLayerCell(ctx, map, mw, x, y, level, s, from = 0, pass = 0, tier = 0, on = false) { // tier: the cell's (TREES_V25); on: she stands on the layer (a cell `overhead` levels over her drawn faint) // pass 1: a limb's shadow and edge only (a row's are all laid before its bark, so no seam crosses a band) // from: the level the Wayfarer stands at (hudLevelOf), on wood when above 0
-  const C = CANOPY_LAYER_DRAW, R = CANOPY_RIM, lift = level * LIFT_PER_LEVEL * CANOPY_LIFT, px = x * s, py = (y - lift) * s, th = Math.max(1.5, s * R.width), limb = canopyLimbSet(map)?.get(tier * 4096 + y * mw + x), faint = from > 0 && level - from >= (on ? C.overhead : C.gap);
+  const C = STD_GROVE.layer || CANOPY_LAYER_DRAW, GW = STD_GROVE.wood, R = CANOPY_RIM, lift = level * LIFT_PER_LEVEL * CANOPY_LIFT, px = x * s, py = (y - lift) * s, th = Math.max(1.5, s * R.width), limb = canopyLimbSet(map)?.get(tier * 4096 + y * mw + x), faint = from > 0 && level - from >= (on ? C.overhead : C.gap);
   if (faint) { ctx.save(); ctx.globalAlpha = C.above; }
   let lv = CANOPY_LAYER_LEVELS.get(map.canopyDecks); if (!lv) { lv = new Map(); for (const d of map.canopyDecks || []) if (!landDeckKind(d)) for (const i of d.cells || []) { if (!lv.has(i)) lv.set(i, []); lv.get(i).push(d.level); } CANOPY_LAYER_LEVELS.set(map.canopyDecks, lv); } // once a section: a tile's levels, every tier
   const near = (j) => { const L = lv.get(j); if (L) for (const q of L) if (Math.abs(q - level) <= 1) return q; return NaN; }; // a cell of any tier within a level
@@ -1651,7 +1652,8 @@ function drawCanopyLayerCell(ctx, map, mw, x, y, level, s, from = 0, pass = 0, t
     ctx.restore(); if (faint) ctx.restore(); return; }
   ctx.fillStyle = C.under; ctx.fillRect(px, py + s, s + .5, s * C.depth);
   ctx.fillStyle = C.top[(x * 7 + y * 3) % C.top.length]; ctx.fillRect(px, py, s + .5, s + .5);
-  ctx.fillStyle = R.edge; if (!walks(0, -1)) ctx.fillRect(px, py, s + .5, th); if (!walks(0, 1)) ctx.fillRect(px, py + s - th, s + .5, th); if (!walks(-1, 0)) ctx.fillRect(px, py, th, s + .5); if (!walks(1, 0)) ctx.fillRect(px + s - th, py, th, s + .5);
+  if (GW?.fleckEvery && (x * 13 + y * 7 + level) % GW.fleckEvery === 0) { ctx.fillStyle = GW.wood.red; ctx.fillRect(px + s * .3, py + s * .4, Math.max(2, s * .12), Math.max(2, s * .09)); } // the Ashwood: a red fleck now and then
+  ctx.fillStyle = GW?.rim || R.edge; if (!walks(0, -1)) ctx.fillRect(px, py, s + .5, th); if (!walks(0, 1)) ctx.fillRect(px, py + s - th, s + .5, th); if (!walks(-1, 0)) ctx.fillRect(px, py, th, s + .5); if (!walks(1, 0)) ctx.fillRect(px + s - th, py, th, s + .5);
   if (faint) ctx.restore();
 }
 // LANDFORM_DECKS (landform-decks.ts, landscape 46): the land decks, a draw a row sorted with the actors as the canopy layer's are, each
@@ -1820,18 +1822,18 @@ export function canopyFloorReveal(canopy, height) {
   return Math.max(0, Math.min(1, (height - (full - CANOPY_FLOOR.ramp)) / CANOPY_FLOOR.ramp));
 }
 function drawCanopyFloor(ctx, c, s, alpha) {
-  const F = CANOPY_FLOOR, b = c.box, base = Number(c.trees?.[0]?.top) || c.top, look = c.trees?.[0]?.look != null ? TREES.looks[c.trees[0].look] : null, leaf = (SEASON && SEASONS.canopy[SEASON]) || (look ? look.leaf : CANOPY_LOOK.leaf), lift = discLift(Math.max(0, base - F.under)) * CANOPY_LIFT * s;
+  const F = CANOPY_FLOOR, b = c.box, base = Number(c.trees?.[0]?.top) || c.top, look = STD_GROVE.look || (c.trees?.[0]?.look != null ? TREES.looks[c.trees[0].look] : null), leaf = (SEASON && SEASONS.canopy[SEASON]) || (look ? look.leaf : CANOPY_LOOK.leaf), lift = discLift(Math.max(0, base - F.under)) * CANOPY_LIFT * s;
   ctx.save(); ctx.globalAlpha = alpha * F.alpha;
   for (let k = 0; k < F.leaves; k++) { const u = ((k * 7) % F.leaves + .5) / F.leaves, v = ((k * 5) % F.leaves + .5) / F.leaves; ctx.fillStyle = leaf[k % leaf.length]; ctx.beginPath(); ctx.arc((b.x + u * b.n) * s, (b.y + v * b.n) * s - lift, s * F.leaf * (1 + (k % 3) * .25), 0, Math.PI * 2); ctx.fill(); }
   ctx.restore();
 }
 export function crownReveal(height, top) { const from = Math.max(SKY.from, top * CROWN_VEIL.from), full = Math.max(from + 1, top - CROWN_VEIL.below); return Math.max(0, Math.min(1, (height - from) / (full - from))); }
 function drawCrownVeil(ctx, c, s, now, alpha, still) {
-  const look = c.look != null ? TREES.looks[c.look] : null, leaf = (SEASON && SEASONS.canopy[SEASON]) || (look ? look.leaf : CANOPY_LOOK.leaf), V = CROWN_VEIL;
+  const look = STD_GROVE.look || (c.look != null ? TREES.looks[c.look] : null), leaf = (SEASON && SEASONS.canopy[SEASON]) || (look ? look.leaf : CANOPY_LOOK.leaf), V = CROWN_VEIL;
   const x0 = (c.x0 - V.pad) * s, x1 = (c.x0 + c.size + V.pad) * s, topY = c.y0 * s - discLift(c.top) * CANOPY_LIFT * s, y0 = topY - V.rise * s, y1 = topY + (c.size + .4) * s, sway = still ? 0 : Math.sin(now / 1900) * s * .04;
   ctx.save(); ctx.globalAlpha = alpha;
   ctx.fillStyle = leaf[1] || leaf[0]; ctx.beginPath(); ctx.ellipse((x0 + x1) / 2 + sway, (y0 + y1) / 2, (x1 - x0) * .5, (y1 - y0) * .45, 0, 0, Math.PI * 2); ctx.fill();
-  for (let k = 0; k < V.leaves; k++) { const u = (k * 7 % V.leaves) / V.leaves, v = (k * 5 % V.leaves) / V.leaves; ctx.fillStyle = leaf[k % leaf.length]; ctx.beginPath(); ctx.arc(x0 + u * (x1 - x0) + sway, y0 + v * (y1 - y0), s * (V.leaf + (k % 3) * V.grow), 0, Math.PI * 2); ctx.fill(); }
+  for (let k = 0; k < V.leaves; k++) { const u = (k * 7 % V.leaves) / V.leaves, v = (k * 5 % V.leaves) / V.leaves; ctx.fillStyle = groveLeaf(look, leaf, k); ctx.beginPath(); ctx.arc(x0 + u * (x1 - x0) + sway, y0 + v * (y1 - y0), s * (V.leaf + (k % 3) * V.grow), 0, Math.PI * 2); ctx.fill(); }
   ctx.restore();
 }
 // Release 631: the door in the giant tree's crown: an arch of woven branches and vine, filled with stars (to a Starfield
@@ -3581,7 +3583,12 @@ function addWarnLane(ctx, g, x, y, dx, dy, max, half, s, k, sides) {
   const map = g.map; if (!map?.tiles) return false; const length = shotLaneDrawn(g, x, y, shotRay(map, mapWidth(map, g.area), x, y, dx, dy, max)); if (!(length > 0)) return false;
   laneBand(ctx, x * s, y * s, dx, dy, length * s, half * s, k, sides); return true;
 }
+const STD_GROVE = { look: null, wood: null, layer: null }; // wood: the look's Standard View wood and canopy (GROVE_PASSES.look stdWood, the Ashwood's), layer: CANOPY_LAYER_DRAW with its colours // a Grove Ascent's look pass this frame (grove-ascent.ts GROVE_PASSES.look): its bark and leaves for the great trees
+// a leaf mass's colour: the list's in turn, but one in `accentEvery` the look's red accent (the Ashwood's; no other look has one)
+const GROVE_LAYER = new Map(); function groveLayerDraw(W) { if (!W?.layer) return null; let d = GROVE_LAYER.get(W); if (!d) GROVE_LAYER.set(W, d = Object.freeze({ ...CANOPY_LAYER_DRAW, ...W.layer })); return d; } // made once a look
+function groveLeaf(look, leaf, k) { return look?.accent && k % look.accentEvery === look.accentEvery - 1 ? look.accent : leaf[k % leaf.length]; }
 export function render(ctx, g, w, h, now) {
+  STD_GROVE.look = g?.map?.groveAscent ? groveTreeLook(g.map) : null; STD_GROVE.wood = g?.map?.groveAscent ? groveLookOf(g.map)?.stdWood || null : null; STD_GROVE.layer = groveLayerDraw(STD_GROVE.wood); setTreeLook(STD_GROVE.look, STD_GROVE.wood); // (landscape-render.ts: the Ashwood's tint over its trees' tiles)
   const timedView = renderTimings.on && !closeViewCapturing(), tv = timedView ? performance.now() : 0; // a capture is a render inside the frame's own
   if (timedView) { renderTimings.ground = renderTimings.world = renderTimings.overlay = renderTimings.view = renderTimings.groundImage = 0; }
   if (!closeViewCapturing()) sightFrame(); // labyrinths.ts sight lines: one bounded budget of fresh line walks a frame (both views)
@@ -4363,7 +4370,8 @@ export function render(ctx, g, w, h, now) {
   for (const o of g.map.objects) if (o.sigil && !o.unsealed && visibleInCamera(o, l, t, r, b) && seenInDungeon(g, o)) drawSigilMark(ctx, o, s, now); // the Pentagon's sigil doors, still sealed
   for (const o of g.map.objects) if (o.pentagonDoor && o.barred && !o.opened && visibleInCamera(o, l, t, r, b)) drawBars(ctx, o, s); // v6: an exterior shortcut door, bolted from within
   if (g.area === "dungeon" && (g.map.murals || g.map.sigils)) drawHallMarks(ctx, g.map, s, l, t, r, b); // release 795: murals carved in a grand hall's walls, the Watcher's sigil over doors, on banners and columns
-  if (g.area === "dungeon" && !closeViewCapturing()) drawCloseViewLightsStd(ctx, g, s, now, l, t, r, b); // the sconces and candles Close View places in an interior, in this view too (close-view.ts)
+  if (g.area === "dungeon" && !closeViewCapturing()) drawCloseViewLightsStd(ctx, g, s, now, l, t, r, b);
+  if (g.area === "dungeon" && g.map?.groveAscent?.look && !closeViewCapturing()) drawGroveLookStd(ctx, g, s, now, l, t, r, b, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // a Grove Ascent's look pass: its gloom, lights and motes // the sconces and candles Close View places in an interior, in this view too (close-view.ts)
   if (g.shortcutBurst) drawShortcutBurst(ctx, g, s, now); // a shortcut just opened
   // Release 573: behind a giant tree the Wayfarer shows through, faint.
   if (!worldCapture && g.area === "overworld" && (g.map.objects.some((o) => o.vegetationForm === "giant" && o.state === "standing" && giantTreeHides(o, p)) || (cn && (cn.trees || [cn]).some((tr) => p.y < tr.y0 && Math.abs(p.x + .5 - (tr.x0 + tr.size / 2)) < tr.size / 2 + 1.2)))) { // 633: or behind the great tree's trunk
