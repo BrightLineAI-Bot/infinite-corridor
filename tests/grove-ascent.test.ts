@@ -62,10 +62,11 @@ test('the version gate: crossings that do not roll, and crossings generated befo
     [gid('RATE-A', -38, -29) + '#old']: ['43f03c0dcd9e99d7', '3f3b5de463b65181'], [gid('RATE-A', 35, -27) + '#old']: ['5f2dd845a94b2285', '4cc5a56a43ca4e51'] };
   for (const [key, [mapFp, histFp]] of Object.entries(before) as any) { const old = key.endsWith('#old'), id = key.replace('#old', ''), seed = id.split(':')[1], s: any = freshSave(); s.seed = seed;
     if (old) { const h: any = dungeonHistory(s, id); h.generatorVersion = 5; h.layoutPool = 5; h.themePool = 2; assert.ok(groveAscentRoll(seed, id), `${id} would roll as a fresh crossing`); }
+    else dungeonHistory(s, id).crossingVariety = 0; // crossing variety (crossing-variety.ts) pinned off: this is the grove gate alone (tests/crossing-variety.test.ts checks variety's own gate against main)
     const m: any = generatePinnedDungeon(s, id), h: any = { ...s.consequences.dungeons[id] }; assert.equal(m.groveAscent, undefined, key);
     assert.equal(sha([m.name, m.width, m.tiles, m.objects, m.enemySpawns, m.entry]), mapFp, `${key}: the map as before`);
     if (!old) assert.equal(h.groveAscent, 0, 'a fresh crossing that did not roll is pinned 0'); else assert.equal(h.groveAscent, undefined, 'a crossing generated before is never rolled');
-    delete h.groveAscent; assert.equal(sha(h), histFp, `${key}: its history as before (but the new pin)`); }
+    delete h.groveAscent; delete h.crossingVariety; assert.equal(sha(h), histFp, `${key}: its history as before (but the new pin)`); }
   // a fresh crossing that rolls: pinned, a grove, and the same grove every load
   const id = gid('RATE-A', -38, -29), s: any = freshSave(); s.seed = 'RATE-A'; const a: any = generatePinnedDungeon(s, id), h: any = s.consequences.dungeons[id];
   assert.equal(h.groveAscent, GROVE_ASCENT.version); assert.equal(h.groveDir, groveAscentRoll('RATE-A', id)); assert.ok(a.groveAscent && a.canopy && a.canopyDecks.length);

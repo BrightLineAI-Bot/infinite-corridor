@@ -81,7 +81,7 @@ test('a crossing\'s encounters come from its roster, and two same-recipe crossin
   let sameRecipe = 0, overlap = 0; const per: any = {};
   for (let i = 0; i < 160; i++) {
     const seed = `CVE${i % 5}`, id = crossingId(seed, i), s = saveAt(seed, 13), m: any = generatePinnedDungeon(s, id); populateDungeonEncounters(m, { monsterPack: true });
-    if (!s.consequences.dungeons[id].crossingVariety) { assert.ok(s.consequences.dungeons[id].deepAnnex || s.consequences.dungeons[id].mire, id); continue; } // a Deep Annex or a Poison Crypt keeps today's
+    if (!s.consequences.dungeons[id].crossingVariety) { const hh = s.consequences.dungeons[id]; assert.ok(hh.deepAnnex || hh.mire || hh.groveAscent >= 1, id); continue; } // a Deep Annex, a Poison Crypt or a grove keeps its own
     const k = kinds(m), allowed = new Set(rosterEcology(m.encounterRoster, true)!.map(([q]) => q));
     for (const q of k) assert.ok(allowed.has(q), `${id}: ${q} is of the ${m.encounterRoster} roster`);
     (per[dungeonRecipe(id)] ||= []).push(k);
@@ -133,7 +133,7 @@ test('every plan is completable: ~1,000 crossings and their annexes over seeds a
     const seed = `CVS${i % 13}`, tier = [1, 3, 6, 9, 13, 17, 21, 25][i % 8], s = saveAt(seed, tier), base = crossingId(seed, i);
     for (const id of i % 4 === 0 ? [base, `${base}:aperture-annex`] : [base]) {
       const m: any = generatePinnedDungeon(s, id); populateDungeonEncounters(m, { monsterPack: true });
-      if (!s.consequences.dungeons[id].crossingVariety) { const hh = s.consequences.dungeons[id]; assert.ok(hh.deepAnnex || hh.mire || /:annex[23]/.test(id), `${id}: only the rare places keep today's`); assert.ok(!m.crossingPlan); continue; }
+      if (!s.consequences.dungeons[id].crossingVariety) { const hh = s.consequences.dungeons[id]; assert.ok(hh.deepAnnex || hh.mire || hh.groveAscent >= 1 || /:annex[23]/.test(id), `${id}: only the rare places (and the groves, solved in tests/grove-ascent.test.ts) keep today's`); assert.ok(!m.crossingPlan); continue; }
       const plan = m.crossingPlan; assert.ok(V.plans[plan] > 0, id); plans[plan] = (plans[plan] || 0) + 1;
       const at = reach(m), guard = m.enemySpawns.find((e: any) => e.dungeonRole === 'gateWarden'), chest = m.objects.find((o: any) => o.id === 'dungeon-chest'), exit = m.objects.find((o: any) => o.kind === 'exit');
       assert.ok(exit && at(exit), `${id} (${plan}): the way out`); assert.ok(guard && at(guard), `${id} (${plan}): the guardian`); assert.ok(chest && at(chest), `${id} (${plan}): the chest`);
