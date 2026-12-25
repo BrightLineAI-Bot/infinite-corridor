@@ -19,6 +19,7 @@ import { TRICERATOPS_CONTROLS } from "./beast-mounts.ts"; // release 748: the st
 import { stageOf, tierCap, apertureCeiling, listenerKills, STAGES } from "./stages.ts";
 import { drawRangedEffects as drawCombatEffects, VIEWPORT_CLOSED, VIEWPORT_QUIET_INPUT, viewportClosedTick, viewportClosedStage, viewportNoiseFrames, drawViewportClosed } from "./combat-visuals.ts";
 import { screenToWorld, drawWaymarkIcon, rendererDiagnostics } from "./renderer.ts";
+import { shownInDungeon } from "./renderer.ts"; // the controller's standard-view target cycle skips foes a labyrinth's fog hides (input.ts PAD_STANDARD)
 import { closeViewAimPick } from "./close-view.ts"; // roof decks: the aimed Rift Step's tap (RIFT_AIM_PLAY: the sky and wall faces too)
 import { PLACE_LABEL_BOX, CLOSE_VIEW, CLOSE_VIEW_HOOKS, CLOSE_VIEW_PROPS, closeViewOn, closeViewSwitchStats, closeViewRenderDiagnostics, closeViewDrawsProps, closeViewPlaceAllowed, closeViewSteer, closeViewUnsteer, closeViewFeel, closeViewPadLook, closeViewShowing, closeViewCompassRotation, closeViewBodyFacingYaw, compassFacingStep, closeViewScreenToWorld, mountCloseViewControls, closeViewLookActive, closeViewLookLabel, closeViewLookToggle, closeViewLookSet, closeViewLookActions, closeViewLookGuard, closeViewLookZoomBy, closeViewHomeZoomTake, createLookHold, closeViewPrewarmDue, prewarmCloseView, prewarmCloseViewGL, MOVE_CAMERA } from "./close-view.ts"; // Close View (2026-11-06): interiors from behind the Wayfarer
 import { renderTimings } from "./renderer.ts";
@@ -260,8 +261,9 @@ import {
   enemyBlowByReach,
   gearReadout,
   forgePreview,
+  TARGET_LOCK,
 } from "./game.ts";
-import { createInput, padMapOnHold, padMenuDismiss } from "./input.ts";
+import { createInput, padMapOnHold, padMenuDismiss, PAD_STANDARD, padStandardTarget, padCursorStep } from "./input.ts";
 import { render as baseRender, renderScaleForViewport } from "./renderer.ts";
 import { freshSave, setCompassChoice, setCompassDoor, compassChoiceIs } from "./types.ts";
 import { SPELLS, itemTier, describeAffixes, compareItemStats, compareSplit, upgradeCost, lateUpgradeOpen, LATE_UPGRADE, REFINEMENT, refinementOpen, refinementHint, visceraHeld, SMELT, smeltSphere, apertureBand } from "./items.ts";
@@ -1874,7 +1876,7 @@ async function renderSettings(category){const grid=document.createElement("div")
   }
   if(category==="Camera"){/* 2026-11-27 (Tim): one Close View switch, everywhere but the dungeons of the world (close-view.ts CLOSE_VIEW_PLACES version 2); it sets both save fields */const cv=document.createElement("input");cv.type="checkbox";cv.checked=closeViewOn(save);cv.onchange=()=>{save.closeView=save.overworldCloseView=cv.checked;persist();game.message=cv.checked?(closeViewPlaceAllowed(game)?"Close View on.":"Close View on. Dungeons keep the Standard View; it returns when you leave."):"Close View off."};grid.append(settingRow("Close View (this journey)",cv,"Off by default. A camera behind the Wayfarer everywhere: the overworld, towns, buildings, keeps, castles and compounds, rooms included. Dungeons you find in the world (crossings, the Deep, labyrinths, dive sites) use the Standard View, but for a Grove Ascent, the one crossing Close View can climb; it returns as you leave. The left stick walks the way the view looks; drag the open screen to turn it; the bullseye locks on."));
     const ps=document.createElement("select");for(const[id,q]of Object.entries(CLOSE_VIEW.presets)){const o=document.createElement("option");o.value=id;o.textContent=q.label;ps.append(o)}ps.value=save.closeViewPreset||CLOSE_VIEW.defaultPreset;ps.onchange=()=>{save.closeViewPreset=ps.value;persist()};grid.append(settingRow("Close View camera",ps,"Over the shoulder (default): behind and above, looking down the way ahead. Standard: low and a little to the side. Close: tight and low. Wide: further back, a wider view."));/* release 793: the camera control, its sensitivity */const cc=document.createElement("select");for(const[id,label]of[["drag","Drag anywhere (default)"],["crescent","Pan crescent"]]){const o=document.createElement("option");o.value=id;o.textContent=label;cc.append(o)}cc.value=save.closeViewCamera==="crescent"?"crescent":"drag";cc.onchange=()=>{save.closeViewCamera=cc.value;persist()};grid.append(settingRow("Camera control",cc,"Drag anywhere: drag the open screen outside the left joystick to turn the view. Start inside the joystick to move. Each finger keeps its role until you lift it, and buttons keep their own touches. Quick turnaround: hold the stick back toward the camera and swipe down on the right, and the view swings round behind you. Pan crescent: slide along the arc round the action buttons instead."));const sv=document.createElement("input");sv.type="range";sv.min=String(CLOSE_VIEW.drag.sensitivity[0]);sv.max=String(CLOSE_VIEW.drag.sensitivity[1]);sv.step="0.1";sv.value=String(save.closeViewSensitivity||1);sv.oninput=()=>{save.closeViewSensitivity=Number(sv.value);persist()};grid.append(settingRow("Camera sensitivity",sv,"How far the view turns for a drag (or a slide along the crescent). 1 is the default."));const af=document.createElement("input");af.type="checkbox";af.checked=save.closeViewAutoFollow!==false;af.onchange=()=>{save.closeViewAutoFollow=af.checked;persist()};grid.append(settingRow("Close View auto-follow",af,"On: a moment after you last turn the view (a drag, or the crescent), it slowly follows your walk. Off: it turns only when you slide along the crescent (double tap it to put the view behind you; the bullseye at the right edge locks on)."))} // 2026-11-06
-  if(category==="Controls"){const pd=input.pad(),pc=document.createElement("span");pc.className="setting-value";pc.textContent=pd.connected?`Connected: ${pd.name.slice(0,60)}`:"None connected";grid.append(settingRow("Controller",pc,"Press any button on a connected controller for the browser to show it. Left stick moves, right stick turns the Close View camera; every button is yours to set below. In the menus: D-pad or left stick moves, A chooses, B goes back (again and again: back to play), LB and RB change tabs; on the Atlas the right stick pans and the triggers zoom."),padBindingSection())} // 2026-12-18: Controller buttons (menu-options.ts), remappable
+  if(category==="Controls"){const pd=input.pad(),pc=document.createElement("span");pc.className="setting-value";pc.textContent=pd.connected?`Connected: ${pd.name.slice(0,60)}`:"None connected";grid.append(settingRow("Controller",pc,"Press any button on a connected controller for the browser to show it. Left stick moves, right stick turns the Close View camera (in the standard view it moves a cursor: R3 taps what is under it; with no cursor showing R3 targets the strongest foe in reach, again for the next); every button is yours to set below. In the menus: D-pad or left stick moves, A chooses, B goes back (again and again: back to play), LB and RB change tabs; on the Atlas the right stick pans and the triggers zoom."),padBindingSection())} // 2026-12-18: Controller buttons (menu-options.ts), remappable
   if(category==="Controls")grid.append(settingRow("Drag sensitivity",rangeSetting("controlSensitivity",.7,1.8,.05),"Higher values reach full speed with a shorter finger drag."),settingRow("Movement deadzone",rangeSetting("controlDeadzone",0,.3,.01)),settingRow("Movement smoothing",rangeSetting("controlSmoothing",10,60,1),"Higher values respond more immediately."));
   if(category==="Accessibility")grid.append(settingRow("Damage numbers (what you deal, in gold; what you take, in red)",toggleSetting("damageNumbers")),settingRow("Status markers (icons over foes you have marked: Tempo, gas, Encumbered, Dusk, Cripple)",toggleSetting("foeMarks")),settingRow("Child-safe Glimpses (no horror or violence scenes; creatures stay)",toggleSetting("familySafe")),settingRow("Reduce motion",toggleSetting("reduceMotion")),settingRow("Screen shake (a heavy blow or a roar shakes the view; always off with Reduce motion or Safe mode)",toggleSetting("screenShake")),settingRow("High contrast",toggleSetting("highContrast")),settingRow("Interface scale",rangeSetting("uiScale",.85,1.3,.05)),settingRow("Text scale",rangeSetting("textScale",.9,1.35,.05)));
   // Progression Phase 4 (4A.2): Options → Hints, per device. Turning hints back on never replays one already seen.
@@ -2646,7 +2648,7 @@ function frame(now) {
   recordPerf("frame", now - last);
   last = now;
   measured("input",()=>input.update(dt, !!game.paused)); // a controller is read only while one is connected, and paused only its Start
-  { const lk = input.padLook(); if (lk.x || lk.y) closeViewPadLook(game, lk.x, lk.y, dt, now); if (input.consume("lock") && closeViewShowing(game)) closePan.lock?.click(); } // the right stick turns the Close View camera; its click is the lock-on
+  { const lk = input.padLook(), lockPress = input.consume("lock"); if (closeViewShowing(game)) { padCursorHide(); if (lk.x || lk.y) closeViewPadLook(game, lk.x, lk.y, dt, now); if (lockPress) closePan.lock?.click(); } else padStandardFrame(lockPress, dt, now); } // the right stick turns the Close View camera; its click is the lock-on. The standard view: the stick moves a cursor and the click taps under it, or cycles the strongest foes (PAD_STANDARD)
   closeViewLookActions(game, input.state); // Look mode ends on Attack, Dodge, a spell (Rift Step too) or the Tool; Action and Jump keep it
   // Release 199: while a Glimpse plays nothing else runs: no keys, no update, whatever has tried to resume the game.
   if (glimpseRun || theatreRun) { game.setPaused(true, now); return; } // and while the Scene Theatre plays (2026-12-08)
@@ -2952,6 +2954,31 @@ function backPressed(){
   if(step==="hub"){toHub();return}
   if(step==="game"){menuSound("close");resume();return}
   pause(true);
+}
+// The standard view on a controller (input.ts PAD_STANDARD; Tim, 2026-12-25): the right stick moves a cursor (#padCursor) and R3 (the
+// "lock" action) taps what is under it while it shows, or, with no cursor, locks the strongest foe in reach and on screen and then
+// the next one down at each press (padTargetNext over staggerClass, the game's own boss/elite measure). The lock is the tap's own
+// (game.lockTarget), so swings, shots, spells and the HUD treat it as a tapped target. Not while paused, in a menu (the D-pad ring
+// has those), in Close View (its own lock-on), during a Glimpse, the Scene Theatre or Viewport Closed; a touch hides the cursor.
+const padCur={on:false,x:0,y:0,held:0,at:0},padCyc={ids:[],i:0,at:-Infinity},padCursorEl=$("#padCursor");
+let padCursorFoeAt=-Infinity;
+function padCursorDraw(){if(!padCursorEl)return;padCursorEl.hidden=!padCur.on;if(padCur.on)padCursorEl.style.transform=`translate(${Math.round(padCur.x)}px,${Math.round(padCur.y)}px)`;else padCursorEl.classList.remove("on-foe")}
+function padCursorHide(){if(!padCur.on)return;padCur.on=false;padCursorDraw()}
+addEventListener("pointerdown",(e)=>{if(e.pointerId!==PAD_STANDARD.cursor.pointerId)padCursorHide()},true); // a touch hides it (padTap's own press does not)
+function padTargetCycle(now){
+  const w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight,a=screenToWorld(game,w,h,0,0),b=screenToWorld(game,w,h,w,h);
+  if(!padStandardTarget(game,padCyc,{l:a.x,t:a.y,r:b.x,b:b.y},{classOf:staggerClass,shown:shownInDungeon,range:TARGET_LOCK.range},now))game.message="No foe in reach to target.";
+}
+function padStandardFrame(lockPress,dt,now){
+  if(game.paused||viewportSeq||glimpseRun||theatreRun||padMenuRoot()){padCursorHide();return}
+  const pt=input.padPoint(),w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight;
+  if((pt.x||pt.y||padCur.on)&&padCursorStep(padCur,pt.x,pt.y,dt,w,h,now)){
+    padCursorDraw();
+    if(padCur.on&&now-padCursorFoeAt>=PAD_STANDARD.cursor.foeCheckMs){padCursorFoeAt=now;const q=screenToWorld(game,w,h,padCur.x,padCur.y);padCursorEl?.classList.toggle("on-foe",!!game.enemyAt(q.x,q.y))} // red over a creature (what R3 would lock)
+  }
+  if(!lockPress)return;
+  if(padCur.on){const r=canvas.getBoundingClientRect();padCur.at=now;input.padTap(r.left+padCur.x,r.top+padCur.y);return}
+  padTargetCycle(now);
 }
 // Menus on a controller (Tim, 2026-12-25; input.ts PAD_MENU): which menu is open, topmost first (read once a frame while a controller
 // is connected: a few flags, no lookup), B's way back from it (backPressed, so mashing B climbs all the way out to play), and the
