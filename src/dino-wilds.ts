@@ -71,11 +71,12 @@ export const DINO_WILDS = f({
   roamer: { chance: .45, kinds: ["spinoRex", "ankylo", "pachy", "wildStego"], bones: .6 },
   // the kinds that have a skeleton form here, and what it is; every other kind is laid in flesh
   bones: { spinoRex: "fossil", pachy: "fossil", ankylo: "bones", triceratops: "bones" },
-  // strength: a share of the roaming beast's vitals (world-beasts.ts beastProfileVitals, tuned to the Wayfarer); deeper crossings are
-  // harder (`depth`: + perRing per ring of the door's section, at most `cap`), and the bone forms trade a little health for pace
-  roles: { pack: { hp: .025, damage: .15 }, roamer: { hp: .25, damage: .55 }, guardian: { hp: 1, damage: 1 } },
-  depth: { perRing: .004, cap: .6 },
-  boneForm: { hp: .9, speed: 1.08 },
+  // strength (Tim, 2026-12-25: "they're in packs so they don't have to be super strong... I don't like tuning to health. Tune it to stats,
+  // just how many stat points you have... If we're going to tune it, just 30 percent"): a share of the full dinosaur, which is the
+  // roaming beast's own vitals (world-beasts.ts beastProfileVitals: Beast Torment's average build at her stat-point total, stages.ts
+  // statPointTotal and beastThreatReference; never her health, guard, weapon or level), and the beasts' own regional ramp from ring 100
+  // (game.ts regionalScale). A pack dinosaur is 30% of it, health and blow; the roamer its old .75 / .85; the guardian the whole.
+  roles: { pack: { hp: .3, damage: .3 }, roamer: { hp: .75, damage: .85 }, guardian: { hp: 1, damage: 1 } },
   // the Triceratops has no roaming beast: its own profile (the shape of a world beast's row)
   trikeProfile: { hitsToKill: 40, hpPerLevel: 18, damageShare: .16, speed: 1, attackGap: .3, staggerResistance: .8 },
   // The herders (Tim, 2026-12-25: "the Gate Revenants are like dino wranglers. They herd the dinosaurs... The dinosaurs are their food
@@ -263,10 +264,7 @@ export function wildsHerders(map, seed, id, threshold) {
 }
 
 // ---------------------------------------------------------------- the creatures' strength
-// The share of the roaming beast's vitals a creature laid here takes: its role's, deeper rings harder, a bone form a little lighter.
-export function dinoWildShare(role, ring, bones) {
-  const D = DINO_WILDS, R = D.roles[role] || D.roles.pack, k = 1 + Math.min(D.depth.cap, Math.max(0, Number(ring) || 0) * D.depth.perRing), b = bones ? D.boneForm.hp : 1;
-  return { hp: R.hp * k * b, damage: R.damage * k, speed: bones ? D.boneForm.speed : 1 };
-}
+// The share of the roaming beast's vitals (stat-point based: beastProfileVitals) a creature laid here takes: its role's (DINO_WILDS.roles).
+export function dinoWildShare(role) { const R = DINO_WILDS.roles[role] || DINO_WILDS.roles.pack; return { hp: R.hp, damage: R.damage, speed: 1 }; }
 // The display name of a creature laid here.
 export function dinoWildName(kind, bones, role) { const N = DINO_WILDS.names[kind]; const base = N ? N[bones ? 1 : 0] : kind; return role === "guardian" ? DINO_WILDS.text.guardian : role === "roamer" ? `Great ${base}` : base; }

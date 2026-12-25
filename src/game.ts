@@ -142,7 +142,7 @@ import { WATCHER, WATCHER_REFOLD, watcherFoldFlag, watcherFoldCount, refoldSuffi
 import { WATCHER_AFTER, watcherGroundVersion, dreadGroundVersion, watchedGround, openWatcherShrines, watcherShrineSeen, watchedGlimpseOffered } from "./watcher-after.ts"; // the Watcher's arc, step 8: ground first seen after an ending
 import { WAYMARK_GUIDES, guideHost, guideLairBeast, guideHostable } from "./waymark-guides.ts";
 import { refugeLands, plantRefugeLands, regrowSection, noteDiscovery, talkLine } from "./refuge-lands.ts";
-import { HORDE, rollHorde, ensureHorde, hordeKill, hordeSpawnPoints } from "./revenant-horde.ts";
+import { HORDE, HORDE_RARITY, rollHorde, ensureHorde, hordeKill, hordeSpawnPoints } from "./revenant-horde.ts";
 import{ELITE_KINDS,eliteVariant,ensureEliteState,eliteStateInPlace,recordPortalPrey,completeElite,gravityPull,addEliteHazard,tickEliteHazards,tickEliteStatus,cleansePoison,applyPoison,applyStrongPoison}from'./elites.ts';
 import{domainSectionAt,HUNT_FOUNDRY,huntTraceStage,admittedFoundrySpawn,refreshViewportBoard,generatedHuntSpawn,foundryCandidate,foundryEncounter,validateFoundryCandidate,activeViewportHunt,completeViewportHunt,recordViewportArrival,domainEncounterPlan,completeDomainBoss,manifestationMechanics,ensureHuntInstance,beginHuntInstance,abandonHuntInstance,completeHuntInstance,cleanupHuntInstance,recordPeoplePlace,resolveHuntDestination}from'./foundry.ts';
 import{ensureCorridorSystems,storySiteFor,recordSectionVisit,recordCreatureEncounter,recordCreatureDefeat,recordRevelationLead}from'./story.ts';
@@ -162,7 +162,7 @@ import { generateExpeditionDungeon, DUNGEON_GENERATOR_V5, THEME_POOL_VERSION, MI
 import { relayNodeDecision, placeRelayNode, ensureRelayNetwork } from "./relay-network.ts";
 import { ASCENDANCY, RITE_LOCKDOWN, riteExit, saplingHere, riteRecord, triesLeft, riteSkyway, riteKey, waveGap, riteRamp, RITE_PACE, riteGearRate, riteRate, riteTarget, riteTempo, ritePaceGap, ritePaceFoe, riteStruggling, riteLost, riteSeen, riteDuration } from "./ascendancy.ts";
 import { GROVE_ASCENT, GROVE_DEFAULT, groveAscentRoll, generateGroveAscent, groveDescent, groveDefaultRoute, grovePassesFor } from "./grove-ascent.ts"; // the Grove Ascent (a crossing that is a grove of great trees)
-import { DINO_WILDS, dinoWildsRoll, generateDinoWilds, dinoWildShare, dinoWildName, wildsRing as wildsRingOf, wildsHerders } from "./dino-wilds.ts"; // the Bonewild (a crossing that is an open country of dinosaurs)
+import { DINO_WILDS, dinoWildsRoll, generateDinoWilds, dinoWildShare, dinoWildName, wildsHerders } from "./dino-wilds.ts"; // the Bonewild (a crossing that is an open country of dinosaurs)
 import { CANYON, canyonIdFor, isCanyonId, canyonHere, isClod, ensureCanyonHistory, generateCanyon, drillClod, settleClods, clodSecret } from "./canyon.ts";
 import { CRATER_GATE, robotHeld } from "./crater-gate.ts"; // 2026-11-30 (Tim): a crater opens only once the robot is yours
 import { KEEPS, keepHere, buildKeep, ARCOLOGY, arcologyHere, buildArcology, exitsOpen } from "./keeps.ts";
@@ -855,6 +855,7 @@ export function generatePinnedDungeon(save, id, options = {}) {
   if (fresh && history.layoutPool === undefined) history.layoutPool = 5; // release 301: plain short crossings and warp daises (4: release 148's organic patterns; 3: release 147's)
   if (fresh && history.themePool === undefined) history.themePool = THEME_POOL_VERSION;
   if (fresh && history.trapsVersion === undefined) history.trapsVersion = DUNGEON_TRAPS.version; // release 523: the sigil, lava and dart traps
+  if (fresh && history.hordeRate === undefined && id.startsWith('dungeon:')) history.hordeRate = HORDE_RARITY.version; // the Revenant horde's rarity (revenant-horde.ts HORDE_RARITY): crossings first generated from now on roll at its current rate
   if (fresh && history.warpVersion === undefined) history.warpVersion = 2; // release 377: every large crossing has its daises // release 299: the new dungeon environments
   // Release 319 (dungeon-ladder.ts): a crossing first generated from now on records the Aperture tier it was found at, and
   // that tier decides its size, daises, environments, Poison Crypt, guardian, horde and Gate Revenant for good.
@@ -1122,7 +1123,7 @@ export function tuneDinoWild(c, q, save, stats) {
   const D = DINO_WILDS, role = D.roles[q.dinoWild] ? q.dinoWild : "pack", bones = !!q.dinoBones && !!D.bones[c.kind];
   if (c.kind === "ankylo") { tuneWorldBeast(c, save, "ankylo", stats); delete c.worldBeast; }
   else if (c.kind === "triceratops") { const B = D.trikeProfile, v = beastProfileVitals(B, save, stats); Object.assign(c, { hp: v.hp, maxHp: v.hp, damage: v.damage, staggerResistance: B.staggerResistance, speedMultiplier: B.speed, attackGap: B.attackGap, evasive: true }); }
-  const k = dinoWildShare(role, wildsRingOf(q.id), bones), hp = Math.max(1, Math.round((Number(c.maxHp) || 1) * k.hp));
+  const k = dinoWildShare(role), hp = Math.max(1, Math.round((Number(c.maxHp) || 1) * k.hp));
   Object.assign(c, { dinoWild: role, dinoBones: bones, boss: role === "guardian", beastTuningVersion: BEAST_THREAT.version, hp, maxHp: hp, damage: Math.max(1, Math.round((Number(c.damage) || 1) * k.damage)), speedMultiplier: (Number(c.speedMultiplier) || 1) * k.speed,
     attackCooldownScale: 1, telegraphScale: 1, packName: dinoWildName(c.kind, bones, role), ...(q.dinoHunt ? { dinoHunt: q.dinoHunt } : {}), ...(q.dinoArea != null ? { dinoArea: q.dinoArea } : {}), ...(q.dinoHerded ? { dinoHerded: true } : {}) });
   if (c.baseDamage) c.baseDamage = c.damage;

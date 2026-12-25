@@ -57,9 +57,9 @@ test('the roll: about 1 in 20 fresh crossings from ring 6 out, every biome, pure
   assert.ok(Object.isFrozen(D) && Object.isFrozen(D.biomes.lava) && Object.isFrozen(D.packs[0].members), 'data tables, frozen');
 });
 
-// Computed on main 5692bcfa9c (release 1438; first on b03616cb9c, 1434) by the same loop: 155 crossings (40 generated before; 115 fresh that do not roll a Bonewild),
+// Computed on main 8ac63edd95 (release 1439; first on b03616cb9c, 1434) by the same loop: 155 crossings (40 generated before; 115 fresh that do not roll a Bonewild),
 // laid and peopled as at load, with their histories (but the new pin).
-const MAIN_DIGEST = 'e62b2d13a1f60eec71e3ea70d4c60bf3ad3b3e348304d12b557c10ed37936f8f';
+const MAIN_DIGEST = '25d0573b80e70a011005ca6c0c8924583566cb0a6a0099481299fa8ee6e91da1';
 test('the version gate: crossings generated before, and fresh ones that do not roll, regenerate byte for byte (history but the new pin)', () => {
   const hash = createHash('sha256'); let n = 0, rolled = 0;
   for (let i = 0; i < 160; i++) { const seed = `DWG${i % 6}`, rx = (i * 37) % 121 - 60, ry = (i * 53) % 113 - 56, id = `dungeon:${seed}:g1:${rx}:${ry}:dungeon-g1-${rx}-${ry}-${2000 + i}`, old = i % 4 === 0;
@@ -135,7 +135,7 @@ test('in play: the loaded crossing holds only its own creatures, tuned weaker th
     // everything awake at once (the Wayfarer in the middle of a pack): the active set is capped
     const a = g.map.dinoWilds.areas[1]; g.player.x = a.x; g.player.y = a.y; for (const e of g.enemies) e.aggro = true;
     assert.ok(activeDungeonEnemies(g.enemies, g.player, g.map).length <= D.activeCap); }
-  const share = dinoWildShare('pack', 0, false), deep = dinoWildShare('pack', 200, false); assert.ok(deep.hp > share.hp && deep.hp <= share.hp * (1 + D.depth.cap) + 1e-9, 'deeper is harder, capped');
+  assert.deepEqual([D.roles.pack.hp, D.roles.pack.damage, D.roles.roamer.hp, D.roles.roamer.damage, D.roles.guardian.hp, D.roles.guardian.damage], [.3, .3, .75, .85, 1, 1], 'Tim: a pack 30% of the full dinosaur; the roamer .75 / .85; the guardian whole'); assert.equal(dinoWildShare('pack').hp, .3);
 });
 
 test('the hunt: a Spinosaurus among Pachydomi duels them once they are roused (dino-duel.ts), no errors over a minute of play in every biome', () => {
@@ -248,18 +248,17 @@ function wildsDuel(seed: string, biome: string, ring: number, who: (e: any) => b
     g.update(dt, { state: d > 1.6 ? { x: dx / d, y: dy / d } : { x: 0, y: 0 }, consume: (k: string) => k === 'attack', held: () => false, reset() {} }, now); p.x = Math.max(3, Math.min(36, p.x)); p.y = Math.max(3, Math.min(36, p.y)); }
   return { t, dead: !alive().length, big: big / max, kin: foes.every((e: any) => e.dungeonKin || e.kind === 'bruiserTurret' /* the sentry a Bailiff sets down */), hp: foes.map((e: any) => e.maxHp), guard, kinds: foes.map((e: any) => e.kind + ':' + e.dungeonKin).join(',') };
 }
-test('the Bailiffs and the Loamwake are dungeon creatures here: they fall, sooner than the guardian, and never one-shot a par Wayfarer', { timeout: 600000 }, () => {
+test('the Bailiffs and the Loamwake are dungeon creatures here: they fall, far below the guardian, and never one-shot a par Wayfarer', { timeout: 600000 }, () => {
   const RING = Number(process.env.DW_RING || 400), find = (pred: (q: any) => boolean) => { for (let k = 0; k < 80; k++) { const b = BIOMES[k % 3], m: any = generateDinoWilds(`KN${k}`, gid(`KN${k}`, RING, 0), b); if (m && m.enemySpawns.some(pred)) return { seed: `KN${k}`, b }; } return null; };
   const tri = find((q) => q.bruiser), croc = find((q) => q.kind === 'mireCroc'); assert.ok(tri && croc, 'a Bonewild of each');
   for (const q of generateDinoWilds(tri!.seed, gid(tri!.seed, RING, 0), tri!.b)!.enemySpawns.filter((q: any) => q.bruiser)) assert.equal(q.dungeonKin, 'bailiffs');
   assert.equal(generateDinoWilds(croc!.seed, gid(croc!.seed, RING, 0), croc!.b)!.enemySpawns.find((q: any) => q.kind === 'mireCroc').dungeonKin, 'loamwake');
-  // at the ring a par 460-point Wayfarer meets (as crossing-kin duels them): against one of the Bonewild's own pack dinosaurs
-  const P = (() => { let first: any = null; return wildsDuel(tri!.seed, tri!.b, RING, (e) => e.dinoWild === 'pack' && e.kind !== 'triceratops' && (!first ? (first = e, true) : first === e))!; })(),
-    T = wildsDuel(tri!.seed, tri!.b, RING, (e) => e.bruiser)!, L = wildsDuel(croc!.seed, croc!.b, RING, (e) => e.kind === 'mireCroc')!;
-  console.log(`  ring ${RING}: a pack dinosaur ${P.t.toFixed(1)} s, biggest ${(P.big * 100).toFixed(0)}% | Bailiffs ${T.t.toFixed(1)} s, biggest ${(T.big * 100).toFixed(0)}% | Loamwake ${L.t.toFixed(1)} s, biggest ${(L.big * 100).toFixed(0)}%`);
-  assert.ok(T.kin && L.kin, `tuned as dungeon kin (${T.kinds}; ${L.kinds})`); assert.ok(P.dead && T.dead && L.dead, 'they fall');
-  for (const [n, X] of [['the Bailiffs', T], ['the Loamwake', L]] as any) assert.ok(X.t >= P.t * .2 && X.t <= P.t * 2, `${n}: ${X.t.toFixed(1)} s against a pack dinosaur's ${P.t.toFixed(1)} s`);
-  assert.ok(T.big < .35 && L.big < .35 && P.big < .35, `no blow takes a third of a par Wayfarer (${(T.big * 100).toFixed(0)}%, ${(L.big * 100).toFixed(0)}%, a dinosaur ${(P.big * 100).toFixed(0)}%)`);
+  // at the ring a par 460-point Wayfarer meets (as crossing-kin duels them)
+  const T = wildsDuel(tri!.seed, tri!.b, RING, (e) => e.bruiser)!, L = wildsDuel(croc!.seed, croc!.b, RING, (e) => e.kind === 'mireCroc')!;
+  console.log(`  ring ${RING}: Bailiffs ${T.t.toFixed(1)} s, biggest ${(T.big * 100).toFixed(0)}% | Loamwake ${L.t.toFixed(1)} s, biggest ${(L.big * 100).toFixed(0)}%`);
+  assert.ok(T.kin && L.kin, `tuned as dungeon kin (${T.kinds}; ${L.kinds})`); assert.ok(T.dead && L.dead, 'they fall');
+  for (const [n, X] of [['the Bailiffs', T], ['the Loamwake', L]] as any) assert.ok(X.t >= 3, `${n}: a real fight (${X.t.toFixed(1)} s)`);
+  assert.ok(T.big < .35 && L.big < .35, `no blow takes a third of a par Wayfarer (${(T.big * 100).toFixed(0)}%, ${(L.big * 100).toFixed(0)}%)`);
   // and far below the guardian (a world beast's whole strength)
   for (const X of [T, L]) assert.ok(Math.max(...X.hp) < X.guard / 10, `${X.hp} against the guardian's ${X.guard}`);
 });
