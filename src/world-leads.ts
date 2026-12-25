@@ -5,7 +5,7 @@ import { hashSeed, rng } from "./random.ts";
 import { exploring, ensureFeats } from "./journey-start.ts";
 import { MILESTONES, RELIQUARY, PITY, HORDE_RUMOUR, WORLD_WITHHELD, earnedWorld, worldWithheld, featCount, milestoneLine, reliquaryRoll } from "./world-routes.ts";
 import { dungeonId, dungeonDescriptor, regionSettled, CROSSING_ROLLS } from "./world.ts";
-import { HORDE } from "./revenant-horde.ts";
+import { HORDE, hordePerThousand } from "./revenant-horde.ts";
 import { ladderRoll } from "./dungeon-ladder.ts";
 import { shaftHere, deepIdFor, deepKey } from "./the-deep.ts";
 import { APERTURE_BANDS, apertureBand } from "./items.ts";
@@ -54,7 +54,7 @@ function hordeAt(save, x, y, tier, knownEntrance = false) {
   const h = save?.consequences?.dungeons?.[id], fresh = h?.generatorVersion === undefined && !save?.session?.areas?.[id];
   if ((Number(h?.visits) || 0) > 0 || h?.mire || (h?.horde !== undefined && !h.horde)) return null;
   const rung = h?.ladder ? ladderRoll(seed, id, "horde", h.ladder.tier) : fresh ? ladderRoll(seed, id, "horde", tier) : undefined;
-  if (!h?.horde && (hashSeed(`${seed}:revenant-horde:v${HORDE.version}:${id}`) % 1000 >= HORDE.perThousand || rung === null)) return null;
+  if (!h?.horde && (hashSeed(`${seed}:revenant-horde:v${HORDE.version}:${id}`) % 1000 >= hordePerThousand(h, fresh) || rung === null)) return null; // its pinned rarity, or today's for a crossing never generated (HORDE_RARITY)
   if (fresh && h?.mire === undefined) {
     const starfield = starfieldRolls(seed, id, starPlaceAt(save, x, y));
     const annex = h?.deepAnnex === undefined ? annexRecord(seed, id, starfield) : h.deepAnnex;

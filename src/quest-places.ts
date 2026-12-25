@@ -21,7 +21,7 @@ import { canyonHere, canyonIdFor } from "./canyon.ts";
 import { skylandSection, SKY_PLACE, grantSeed } from "./skylands.ts";
 import { pentagonAt, PENTAGON } from "./pentagon.ts";
 import { hamletSection } from "./settlements.ts";
-import { HORDE } from "./revenant-horde.ts";
+import { HORDE, hordePerThousand } from "./revenant-horde.ts";
 import { GATE_REVENANT } from "./monster-pack.ts";
 import { ladderRoll } from "./dungeon-ladder.ts";
 import { farCivCentre, farCivAt, farDomainCentre } from "./far-realms.ts";
@@ -102,7 +102,7 @@ export function revenantAt(save, x, y) {
   const id = crossingAt(save, x, y); if (!id || !solid(save, x, y) || openSeaQuick(save?.seed, x, y)) return null;
   if (farSleepSection(x, y) && dreamHallRoll(save?.seed, id)) return null; // a Sleeper's Hall (game.ts): no Revenant is promised there
   const seed = save?.seed, tier = Math.max(0, APERTURE_BANDS.indexOf(apertureBand(save?.perception?.aperture || 0)));
-  const horde = hashSeed(`${seed}:revenant-horde:v${HORDE.version}:${id}`) % 1000 < HORDE.perThousand && ladderRoll(seed, id, "horde", tier) !== null;
+  const hh = save?.consequences?.dungeons?.[id], horde = hashSeed(`${seed}:revenant-horde:v${HORDE.version}:${id}`) % 1000 < hordePerThousand(hh, hh?.generatorVersion === undefined && !save?.session?.areas?.[id]) && ladderRoll(seed, id, "horde", tier) !== null; // its pinned rarity, or today's on new ground (HORDE_RARITY)
   const stalker = hashSeed(`${seed}:gate-predator:v1:${id}`) % 1000 < GATE_REVENANT.spawnPerThousand && ladderRoll(seed, id, "gatePredator", tier) !== null;
   return horde || stalker ? { rx: x, ry: y, dungeon: id } : null;
 }
