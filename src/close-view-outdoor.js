@@ -18,13 +18,13 @@
 //
 // Every number is in OUTDOOR. Nothing here runs per frame except outdoorSignature (a pass over the section's tiles and
 // objects, about a thousand reads) and the palette lookup (cached per map).
-import { homeworldSolidVerts, homeworldSolids } from "./machine-homeworld-render.js?v=r1437-d429719c3c48"; // version 35: the Machine Homeworld
-import { ATLAS_TILE_COLORS } from "./atlas-colors.js?v=r1437-d429719c3c48";
-import { LIFT_PER_LEVEL, tileLiftScale } from "./landscape.js?v=r1437-d429719c3c48";
-import { hashSeed } from "./random.js?v=r1437-d429719c3c48";
-import { TREES } from "./trees.js?v=r1437-d429719c3c48";
-import { GROVE_PASSES, groveLookOf, groveLookSky, groveTreeLook, isGroveLamp } from "./grove-ascent.js?v=r1437-d429719c3c48"; // the Grove Ascent's look passes (GROVE_PASSES.look): its sky, bark and leaves, canopy density, air and glow
-import { LANDFORM_DECKS } from "./landform-decks.js?v=r1437-d429719c3c48"; // landscape 46: the land decks (landDeckSolids)
+import { homeworldSolidVerts, homeworldSolids } from "./machine-homeworld-render.js?v=r1441-7a8e23b33a63"; // version 35: the Machine Homeworld
+import { ATLAS_TILE_COLORS } from "./atlas-colors.js?v=r1441-7a8e23b33a63";
+import { LIFT_PER_LEVEL, tileLiftScale } from "./landscape.js?v=r1441-7a8e23b33a63";
+import { hashSeed } from "./random.js?v=r1441-7a8e23b33a63";
+import { TREES } from "./trees.js?v=r1441-7a8e23b33a63";
+import { GROVE_PASSES, groveLookOf, groveLookSky, groveTreeLook, isGroveLamp } from "./grove-ascent.js?v=r1441-7a8e23b33a63"; // the Grove Ascent's look passes (GROVE_PASSES.look): its sky, bark and leaves, canopy density, air and glow
+import { LANDFORM_DECKS } from "./landform-decks.js?v=r1441-7a8e23b33a63"; // landscape 46: the land decks (landDeckSolids)
 const LANDFORM_DECKS_VIEW = { get slab() { return LANDFORM_DECKS.view.slab; }, get rail() { return LANDFORM_DECKS.view.rail; }, get post() { return LANDFORM_DECKS.view.post; }, get maxVerts() { return LANDFORM_DECKS.view.maxVerts; } }; // read at call time // a great tree's bark and leaves (its `look`), for its crown in Close View (GREAT_TREE_DRESS)
 
 const f = Object.freeze;

@@ -10,11 +10,11 @@
 // the shared pose table (TRI_POSES) so the two views agree. Nothing here reads attack timing or changes the game.
 //
 // Body units u are the standard view's (a tile times the actor's scale); the root carries S = scale x closeViewScale.
-import { TRI_ART, TRI_POSES, TRI_KEYS, TRI_FORMS, TRI_FORM_ADULT, triceratopsPoseName, triceratopsTailBounces, triceratopsHornOverlay } from "./triceratops-render.js?v=r1437-d429719c3c48";
+import { TRI_ART, TRI_BONE_ART, triBones, TRI_POSES, TRI_KEYS, TRI_FORMS, TRI_FORM_ADULT, triceratopsPoseName, triceratopsTailBounces, triceratopsHornOverlay } from "./triceratops-render.js?v=r1441-7a8e23b33a63";
 import {
   defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, boneLocalToWorld, writeSkin, poseAnimalLeg,
   createGait, stepGait, meshBuilder, clamp01, smooth, kick, wobble, TIER_DETAIL,
-} from "./close-view-beast-rig.js?v=r1437-d429719c3c48";
+} from "./close-view-beast-rig.js?v=r1441-7a8e23b33a63";
 
 const hex = (s) => parseInt(s.slice(1), 16);
 export const TRICERATOPS_RIG = Object.freeze({
@@ -137,8 +137,8 @@ export const TRICERATOPS_SEAT = (() => { const [u, , rz] = sectionAt(SEAT_F); re
 
 // ------------------------------------------------------------------------------------------------ the body
 const lerpHex = (a, b, t) => { t = Math.max(0, Math.min(1, t)); const ch = (sh) => Math.round(((a >> sh) & 255) + ((((b >> sh) & 255) - ((a >> sh) & 255)) * t)); return (ch(16) << 16) | (ch(8) << 8) | ch(0); };
-const palette = () => ({
-  body: hex(A.body), light: hex(A.bodyLight), dark: hex(A.bodyDark), shade: hex(A.shade), belly: hex(A.belly), mark: hex(A.mark), stripe: hex(A.stripe),
+const palette = (bone = false, A = bone ? TRI_BONE_ART : TRI_ART) => ({ // bone: the Bonewild's bone form (dino-wilds.ts), TRI_BONE_ART
+  ribGap: hex(TRI_BONE_ART.ribGap), body: hex(A.body), light: hex(A.bodyLight), dark: hex(A.bodyDark), shade: hex(A.shade), belly: hex(A.belly), mark: hex(A.mark), stripe: hex(A.stripe),
   frill: hex(A.frill), frillInner: hex(A.frillInner), frillSpot: hex(A.frillSpot), frillEdge: hex(A.frillEdge), knob: hex(A.knob),
   horn: hex(A.horn), hornBase: hex(A.hornBase), beak: hex(A.beak), beakLight: hex(A.beakLight), eye: hex(A.eye), pupil: hex(A.pupil), toe: hex(A.toe), pad: hex(A.pad), tongue: hex(A.tongue),
   leather: 0x6b3f22, leatherDark: 0x3a2112, brass: 0xc9a05a, iron: 0x4a4f57,
@@ -151,10 +151,10 @@ function markAt(f) { // soft-edged (a band fades in over its first and last .06)
   let m = 0; for (const [a, b] of [MARKS.haunch, MARKS.shoulder]) m = Math.max(m, smooth((f - a + .03) / .06) * smooth((b - f + .03) / .06));
   return m;
 }
-function buildTriceratopsMesh(tier, saddle, form = null) {
+function buildTriceratopsMesh(tier, saddle, form = null, bone = false) {
   const FM = TRI_FORMS[form] || TRI_FORM_ADULT, FB0 = G0.formBody[form] || null, sc = (v, c, k) => k === 1 ? v : c + (v - c) * k; // the hatchling forms (triceratops-render.ts TRI_FORMS)
   const CH = saddle === 'normal' ? A.chippedHorn : null, CH_S = CH?.side === 'right' ? 1 : -1; // the ridden normal mount's chipped brow horn (TRI_ART.chippedHorn; the animal's left is -y)
-  const C = palette(), d = TIER_DETAIL[tier], full = tier === 'full', low = tier === 'low', B = meshBuilder(TRICERATOPS_SKELETON, d);
+  const C = palette(bone), d = TIER_DETAIL[tier], full = tier === 'full', low = tier === 'low', B = meshBuilder(TRICERATOPS_SKELETON, d);
   // The hide: one loft from the tail tip to the neck, the back lighter, a pale belly, warm bands across the back and darker-yellow
   // markings over the haunches and shoulders (on the flanks, where the leg masses meet the body).
   // (2026-11-21 smoothing: every term is a smooth function of where the point lies, f along the trunk and st round it, so the colour
@@ -166,6 +166,7 @@ function buildTriceratopsMesh(tier, saddle, form = null) {
     if (odd && f > -.9 && f < .3) c = lerpHex(c, C.stripe, .45 * smooth((st - .45) / .25)); // warm bands across the back, fading down the sides
     const mk = markAt(f) * smooth((st + .5) / .2) * smooth((.72 - st) / .2); // the markings over the flanks, fading toward the back and the belly
     if (mk > 0) c = lerpHex(c, C.mark, .8 * mk);
+    if (bone && odd && f > -.42 && f < .3 && st > -.55 && st < .75) c = lerpHex(c, C.ribGap, .85); // the bone form: the dark between the ribs
     return c;
   };
   const tone = (i, k, st) => toneAt(BODY[i][0], st, i % 2 === 1);
@@ -296,6 +297,10 @@ function buildTriceratopsMesh(tier, saddle, form = null) {
     if (silly && !low) B.color(0xfbfbf4).lathe({ at: [-.13, 0, .1], F: [-.35, 0, .94], rings: [[0, .006], [.04, .03], [.16, .02], [.22, 0]], seg: 5, rs: .25 });
     void clothDark; void seatZ;
   }
+  // ---- the bone form (the Bonewild): pale ribs bare along both flanks, over the dark between them
+  if (bone) for (let i = 0, n = low ? 3 : 6; i < n; i++) { const f = -.32 + .52 * i / (n - 1), [u, rx, rz] = hideAt(f), bn = f < -.12 ? 'pelvis' : f < .14 ? 'spine' : 'chest';
+    for (const sd of [-1, 1]) { const pts = []; for (let k = 0; k < 4; k++) { const th = Math.PI * (.38 - k * .24); pts.push([f + .012 * k, sd * Math.cos(th) * rx * 1.03, u + Math.sin(th) * rz * 1.03]); }
+      B.color(C.light).loft({ seg: 4, minSeg: 4, sections: pts.map((q) => ({ at: q, rx: .02, rz: .02, bones: [bn, bn, 0] })) }); } }
   // ---- the drill's whirlwind (the optional section: the frame asks for it while drilling)
   if (saddle === 'silly' && !low) {
     B.mark().bone('whirl');
@@ -343,10 +348,10 @@ function brokenHorn(B, C, CH, P, R, low, seg) {
   for (let k = 0; k < n; k++) { const k2 = (k + 1) % n; B.tri(ring[k], ring[k2], jag[k2]); B.tri(ring[k], jag[k2], jag[k]); B.tri(jag[k], jag[k2], core); }
 }
 const MESHES = new Map();
-function meshFor(tier, saddle, form = null) { const k = `${form || saddle || 'wild'}:${tier}`; let m = MESHES.get(k); if (!m) { m = buildTriceratopsMesh(tier, saddle, form); MESHES.set(k, m); } return m; }
+function meshFor(tier, saddle, form = null, bone = false) { const k = `${form || saddle || (bone ? 'bone' : 'wild')}:${tier}`; let m = MESHES.get(k); if (!m) { m = buildTriceratopsMesh(tier, saddle, form, bone); MESHES.set(k, m); } return m; }
 // The body this actor shows: the wild hide, or (the ridden mount) the hide with its saddle, the Silly Goose's own tack; the hatchling's
 // baby or young form (hatchling.ts) its own proportions, unsaddled.
-export function triceratopsMesh(tier = 'full', e = null) { return TRI_FORMS[e?.triForm] ? meshFor(tier, null, e.triForm) : meshFor(tier, e?.mountView ? (e.triceratopsDisposition === 'silly' ? 'silly' : 'normal') : null); }
+export function triceratopsMesh(tier = 'full', e = null) { return TRI_FORMS[e?.triForm] ? meshFor(tier, null, e.triForm) : meshFor(tier, e?.mountView ? (e.triceratopsDisposition === 'silly' ? 'silly' : 'normal') : null, null, triBones(e)); } // a wild one in bones (the Bonewild)
 
 // ------------------------------------------------------------------------------------------------ the track
 export function createTriceratopsTrack() {

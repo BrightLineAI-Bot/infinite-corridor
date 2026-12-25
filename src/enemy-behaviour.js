@@ -16,9 +16,9 @@
 // and test world behaves exactly as before. Nothing here is saved: the runtime record `e.bhv` is not enumerable (a resumed
 // creature re-derives it; saves stay schema 14 and unchanged apart from the art's small numeric flags), all choices are hashed from stable ids (no Math.random), and the work
 // per frame is O(active creatures) plus a bounded kin check (BEHAVIOUR.spacing.scan).
-import { hashSeed } from "./random.js?v=r1437-d429719c3c48";
-import { cowerRoll, WAYFARER_DREAD } from "./lore.js?v=r1437-d429719c3c48"; // the Wayfarer's dread (Tim, 2026-11-15): a few lesser creatures cower
-import { createTactics, tacticsFrame, tacticsAllow, tacticsRing } from "./squad-tactics.js?v=r1437-d429719c3c48"; // squad tactics (Tim, 2026-11-15): roles, places, the surround, punish windows
+import { hashSeed } from "./random.js?v=r1441-7a8e23b33a63";
+import { cowerRoll, WAYFARER_DREAD } from "./lore.js?v=r1441-7a8e23b33a63"; // the Wayfarer's dread (Tim, 2026-11-15): a few lesser creatures cower
+import { createTactics, tacticsFrame, tacticsAllow, tacticsRing } from "./squad-tactics.js?v=r1441-7a8e23b33a63"; // squad tactics (Tim, 2026-11-15): roles, places, the surround, punish windows
 
 export const BEHAVIOUR_VERSION = 1;
 
@@ -65,6 +65,11 @@ export const BEHAVIOUR = {
       poise: .25, flinchAt: 0, flinchTime: .24, stagger: .45, immune: 1.8, regen: [1.4, .45], retreat: { hp: .3, time: 2, far: 7, brave: 2 }, backstep: 1, press: 2.2 },
     adventure: { pool: "melee", band: [2.5, 3.5], spacing: false, sep: .9, rest: [.6, 1.2], heavy: { chance: 25, windup: 1.4, damage: 1.25, recover: 1.35 }, combo: null, feint: 0, feintAt: .55, guard: null, dodge: null,
       poise: .35, flinchAt: .1, flinchTime: .24, stagger: .5, immune: 2, regen: [1.5, .4], retreat: null, backstep: 0, press: 2.6 },
+    // herd (the Bonewild, dino-wilds.ts): a pack of dinosaurs while its Gate Revenant herder lives (`dinoHerded`): the squad board's
+    // tokens, rings and pressure (squad-tactics.ts: a flanking pincer, taking turns, closing in), and none of the ordinary creatures'
+    // blow shaping (no heavy, combo, feint, guard, dodge, backstep or retreat): each dinosaur keeps its own moves. Wide rings for big bodies.
+    herd: { pool: "melee", band: [3.2, 4.6], spacing: true, sep: 1.8, rest: [.45, 1], heavy: null, combo: null, feint: 0, feintAt: .5, guard: null, dodge: null,
+      poise: .3, flinchAt: 0, flinchTime: .24, stagger: .5, immune: 2, regen: [1.4, .45], retreat: null, backstep: 0, press: 2.4 },
     duelist: { pool: "melee", tokensOnly: true, band: [1.6, 2.6], spacing: false, sep: 1, rest: [.3, .6], press: 3 },
   },
   // kind -> family, or [family, overrides]. Left out on purpose: the Grave Lantern (its natural leap is the Proving Ground's pinned
@@ -106,8 +111,10 @@ function profileOfKind(kind) {
 }
 // The creature's behaviour profile, or null when it is not an ordinary creature (bosses, elites, beasts, guardians, summoned
 // illusions, ambient and passive life, skirmishers, sea creatures, the Stalker, the Foundry's domains and anything unlisted).
+let HERD = null; // the herd family's profile, made once
 export function behaviourProfile(e) {
   if (!e || e.dead || e.kind === "npc") return null;
+  if (e.dinoHerded && e.dinoWild && e.dinoWild !== "guardian" && !(e.kind === "triceratops" && e.triceratopsDisposition !== "bad")) return HERD ||= Object.freeze({ family: "herd", ...BEHAVIOUR.families.herd }); // a herded Bonewild pack (dino-wilds.ts): before the beasts' exclusion below
   if (e.boss || e.eliteId || e.elite || e.worldBeast || e.questingBeast || e.gatePredator || e.marginWarden || e.fracWarden || e.packGuardian || e.stegoRoom || e.apatoRoom || e.apatoCloneOf || e.kind === "earthApato" || e.kind === "apatoClone" /* the Earth Apatosaurus and its tree clones (its minions): no squad role */ || e.spinoRoom || e.spinoInterloper || e.farArrayBoss || e.pentBoss || e.pentFinaleBeast || e.buildingGuardian) return null;
   if (e.illusion || e.astralCompanionOf || e.astralAllyOf || e.passiveBehavior || e.ambient || e.skirmishId || e.seaKind || e.stalker || e.stalkerKin || e.stalkerDecoy || e.mirrorClone || e.morphWorm || e.blobletOf || e.wormOf || e.gloomOrbOf || e.roofDweller || e.domainFamily || e.foundryAttack || e.passingBeast || e.retreating || e.fleeTo || e.objectiveId) return null;
   if (e.dungeonRole && GUARDIAN_ROLES.has(e.dungeonRole)) return null;

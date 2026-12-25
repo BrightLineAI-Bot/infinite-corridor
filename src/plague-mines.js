@@ -39,11 +39,11 @@
 // Bounds: fixed pools made once per Game and reused (`max` mines, `cap` clouds, `max` nova flashes, `cap` spikes, each spike's
 // hit list `pierce` long, turret.cap shots, turret.pops flashes); a foe's gas mark is one small hidden record, reused. Nothing is allocated per frame; every clock runs on
 // the update's dt (pause and background stop it exactly). Low quality draws fewer puffs; reduced motion keeps them still.
-import { homePass, registerFindObject } from "./relic-hunter.js?v=r1437-d429719c3c48"; // re-homing's pass-on (2026-12-21)
-import { hashSeed } from "./random.js?v=r1437-d429719c3c48";
-import { FIND_PLACE, reachableFindTile, settleFindSpot } from "./landscape.js?v=r1437-d429719c3c48"; // where a find may stand (reachable ground)
-import { crippleStrength } from "./cripple.js?v=r1437-d429719c3c48";
-import { relicStatusDamage, relicStatusDuration, RELIC_STATUS_STRETCH_MAX } from "./relic-armor.js?v=r1437-d429719c3c48"; // the Timemaster's Garb: the gas mark and cloud linger longer, the cloud hits harder
+import { homePass, registerFindObject } from "./relic-hunter.js?v=r1441-7a8e23b33a63"; // re-homing's pass-on (2026-12-21)
+import { hashSeed } from "./random.js?v=r1441-7a8e23b33a63";
+import { FIND_PLACE, reachableFindTile, settleFindSpot } from "./landscape.js?v=r1441-7a8e23b33a63"; // where a find may stand (reachable ground)
+import { crippleStrength } from "./cripple.js?v=r1441-7a8e23b33a63";
+import { relicStatusDamage, relicStatusDuration, RELIC_STATUS_STRETCH_MAX } from "./relic-armor.js?v=r1441-7a8e23b33a63"; // the Timemaster's Garb: the gas mark and cloud linger longer, the cloud hits harder
 
 export const PLAGUE_MINES = Object.freeze({
   name: "Plague Mines", key: "secondary-plague-mines", property: "plague",

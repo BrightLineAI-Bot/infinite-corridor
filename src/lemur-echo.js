@@ -8,7 +8,7 @@
 // Runtime only. The per-foe record is a WeakMap (it goes with the foe); the orbit is a fixed slot list on the game (made once a game);
 // a reload drops both, as the other Echo marks. No allocation per hit beyond the visual records the other Echoes push (glyphVisuals).
 // This module imports only lemurs.ts, so hit-cast-passives.ts may read it without a cycle.
-import { BORROWED_LIMBS } from "./lemurs.js?v=r1437-d429719c3c48";
+import { BORROWED_LIMBS } from "./lemurs.js?v=r1441-7a8e23b33a63";
 
 const C = BORROWED_LIMBS;
 const hyp = (x, y) => Math.sqrt(x * x + y * y);

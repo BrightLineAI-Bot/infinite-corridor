@@ -13,24 +13,24 @@
 // least that far from the Ember Refuge. A place found empty when the Wayfarer gets there (questArrive: no wreck, no crater, no
 // stair, no Revenant) is marked `miss`, and the next is resolved after it, so no step is ever stranded. And the events the
 // steps move on (questEvent: a kill, a salvage, a word with the giver, a token collected, a place cleared, a beast come home).
-import { rng, hashSeed } from "./random.js?v=r1437-d429719c3c48";
-import { dungeonId, regionSettled, CROSSING_ROLLS } from "./world.js?v=r1437-d429719c3c48";
-import { starfieldRolls, starPlaceAt } from "./wonders.js?v=r1437-d429719c3c48";
-import { openSeaQuick, farSleepSection, SEA_FEATURES } from "./landscape.js?v=r1437-d429719c3c48";
-import { canyonHere, canyonIdFor } from "./canyon.js?v=r1437-d429719c3c48";
-import { skylandSection, SKY_PLACE, grantSeed } from "./skylands.js?v=r1437-d429719c3c48";
-import { pentagonAt, PENTAGON } from "./pentagon.js?v=r1437-d429719c3c48";
-import { hamletSection } from "./settlements.js?v=r1437-d429719c3c48";
-import { HORDE } from "./revenant-horde.js?v=r1437-d429719c3c48";
-import { GATE_REVENANT } from "./monster-pack.js?v=r1437-d429719c3c48";
-import { ladderRoll } from "./dungeon-ladder.js?v=r1437-d429719c3c48";
-import { farCivCentre, farCivAt, farDomainCentre } from "./far-realms.js?v=r1437-d429719c3c48";
-import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1437-d429719c3c48";
-import { rollMireCrypt, dreamHallRoll } from "./underlands.js?v=r1437-d429719c3c48";
-import { annexRecord } from "./deep-annex.js?v=r1437-d429719c3c48";
-import { ensureQuests, QUEST_RECORD } from "./journey-start.js?v=r1437-d429719c3c48";
-import { QUESTS, QUEST_RUN_IDS, questState, questOpen, questStep, stepDone, stepPlace, stepCount, mealFrom, questFollowId } from "./quests.js?v=r1437-d429719c3c48";
-import { DEED_WORDS, deedCarryWords } from "./hidden-deeds.js?v=r1437-d429719c3c48"; // Hidden Deeds: a giver knows when a deed opened their quest first (and, deed leads, what the spider carried)
+import { rng, hashSeed } from "./random.js?v=r1441-7a8e23b33a63";
+import { dungeonId, regionSettled, CROSSING_ROLLS } from "./world.js?v=r1441-7a8e23b33a63";
+import { starfieldRolls, starPlaceAt } from "./wonders.js?v=r1441-7a8e23b33a63";
+import { openSeaQuick, farSleepSection, SEA_FEATURES } from "./landscape.js?v=r1441-7a8e23b33a63";
+import { canyonHere, canyonIdFor } from "./canyon.js?v=r1441-7a8e23b33a63";
+import { skylandSection, SKY_PLACE, grantSeed } from "./skylands.js?v=r1441-7a8e23b33a63";
+import { pentagonAt, PENTAGON } from "./pentagon.js?v=r1441-7a8e23b33a63";
+import { hamletSection } from "./settlements.js?v=r1441-7a8e23b33a63";
+import { HORDE, hordePerThousand } from "./revenant-horde.js?v=r1441-7a8e23b33a63";
+import { GATE_REVENANT } from "./monster-pack.js?v=r1441-7a8e23b33a63";
+import { ladderRoll } from "./dungeon-ladder.js?v=r1441-7a8e23b33a63";
+import { farCivCentre, farCivAt, farDomainCentre } from "./far-realms.js?v=r1441-7a8e23b33a63";
+import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1441-7a8e23b33a63";
+import { rollMireCrypt, dreamHallRoll } from "./underlands.js?v=r1441-7a8e23b33a63";
+import { annexRecord } from "./deep-annex.js?v=r1441-7a8e23b33a63";
+import { ensureQuests, QUEST_RECORD } from "./journey-start.js?v=r1441-7a8e23b33a63";
+import { QUESTS, QUEST_RUN_IDS, questState, questOpen, questStep, stepDone, stepPlace, stepCount, mealFrom, questFollowId } from "./quests.js?v=r1441-7a8e23b33a63";
+import { DEED_WORDS, deedCarryWords } from "./hidden-deeds.js?v=r1441-7a8e23b33a63"; // Hidden Deeds: a giver knows when a deed opened their quest first (and, deed leads, what the spider carried)
 
 export const QUEST_PLACES = Object.freeze({
   radius: 24, // sections searched round a quest's `from` (Chebyshev rings), a few thousand hashes at most, once
@@ -102,7 +102,7 @@ export function revenantAt(save, x, y) {
   const id = crossingAt(save, x, y); if (!id || !solid(save, x, y) || openSeaQuick(save?.seed, x, y)) return null;
   if (farSleepSection(x, y) && dreamHallRoll(save?.seed, id)) return null; // a Sleeper's Hall (game.ts): no Revenant is promised there
   const seed = save?.seed, tier = Math.max(0, APERTURE_BANDS.indexOf(apertureBand(save?.perception?.aperture || 0)));
-  const horde = hashSeed(`${seed}:revenant-horde:v${HORDE.version}:${id}`) % 1000 < HORDE.perThousand && ladderRoll(seed, id, "horde", tier) !== null;
+  const hh = save?.consequences?.dungeons?.[id], horde = hashSeed(`${seed}:revenant-horde:v${HORDE.version}:${id}`) % 1000 < hordePerThousand(hh, hh?.generatorVersion === undefined && !save?.session?.areas?.[id]) && ladderRoll(seed, id, "horde", tier) !== null; // its pinned rarity, or today's on new ground (HORDE_RARITY)
   const stalker = hashSeed(`${seed}:gate-predator:v1:${id}`) % 1000 < GATE_REVENANT.spawnPerThousand && ladderRoll(seed, id, "gatePredator", tier) !== null;
   return horde || stalker ? { rx: x, ry: y, dungeon: id } : null;
 }
@@ -416,4 +416,4 @@ export function questLeads(save) {
   }
   return out;
 }
-export { openQuestCount } from "./quests.js?v=r1437-d429719c3c48";
+export { openQuestCount } from "./quests.js?v=r1441-7a8e23b33a63";

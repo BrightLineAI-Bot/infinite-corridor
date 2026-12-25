@@ -9,17 +9,17 @@
 // method of the same name for each. This module never imports game.ts and holds no state: `shadowClone`, `cloneAim`,
 // `cloneAimLeft`, `_cloneAimAt` and `glyphTimers` stay on the Game under the same names. game.ts locals reach it as Game
 // methods: armorBonus (armorGlyphBonus), derivedStats (characterStats), attackHits (primaryAttackHits), alertFoe (alertEnemy).
-import { relicSpellDuration } from "./relic-armor.js?v=r1437-d429719c3c48"; // relic armour (2026-12-24)
-import { SHADOW_CLONE, CLONE_AIM, chargeDistance, clampPlacement, cloneEchoes, cloneOffset, clonePosition } from "./late-spells.js?v=r1437-d429719c3c48";
-import { FIELD, FIELD_PASSIVES, AURA_SHARDS, fieldOn } from "./lattice-fields.js?v=r1437-d429719c3c48";
-import { SPELLS } from "./items.js?v=r1437-d429719c3c48";
-import { echoEvent } from "./echoes.js?v=r1437-d429719c3c48";
-import { imbueSpark } from "./brawler-spells.js?v=r1437-d429719c3c48";
-import { mapWidth } from "./tool-kit.js?v=r1437-d429719c3c48";
-import { pairingMods } from "./spell-slots.js?v=r1437-d429719c3c48";
-import { unharmablePerson } from "./townsfolk.js?v=r1437-d429719c3c48";
-import { wayfarerDamage } from "./combat.js?v=r1437-d429719c3c48";
-import { DRIVERS_WHIP, isDriversWhip, castLash, lashFirstHits } from "./drivers-whip.js?v=r1437-d429719c3c48";
+import { relicSpellDuration } from "./relic-armor.js?v=r1441-7a8e23b33a63"; // relic armour (2026-12-24)
+import { SHADOW_CLONE, CLONE_AIM, chargeDistance, clampPlacement, cloneEchoes, cloneOffset, clonePosition } from "./late-spells.js?v=r1441-7a8e23b33a63";
+import { FIELD, FIELD_PASSIVES, AURA_SHARDS, fieldOn } from "./lattice-fields.js?v=r1441-7a8e23b33a63";
+import { SPELLS } from "./items.js?v=r1441-7a8e23b33a63";
+import { echoEvent } from "./echoes.js?v=r1441-7a8e23b33a63";
+import { imbueSpark } from "./brawler-spells.js?v=r1441-7a8e23b33a63";
+import { mapWidth } from "./tool-kit.js?v=r1441-7a8e23b33a63";
+import { pairingMods } from "./spell-slots.js?v=r1441-7a8e23b33a63";
+import { unharmablePerson } from "./townsfolk.js?v=r1441-7a8e23b33a63";
+import { wayfarerDamage } from "./combat.js?v=r1441-7a8e23b33a63";
+import { DRIVERS_WHIP, isDriversWhip, castLash, lashFirstHits } from "./drivers-whip.js?v=r1441-7a8e23b33a63";
 
 export const CLONE_HIT = Object.freeze({ melee: true, clone: true }); // the Shadow Clone's swing (cloneSwing): a melee source (hit-cast-passives.ts isMeleeSource)
 

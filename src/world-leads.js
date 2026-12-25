@@ -1,20 +1,20 @@
 // Phase 6's leads (docs/progression-design.md revision 3: 2.5 G3 and 2.7), for leads.ts: the nearest Revenant horde crossing not yet
 // entered (the horde rumour, from Infinite II), and the strong lead pity gives after a long dry spell. Hashes shortlist candidates,
 // and nothing here reads the progression table (leads.ts is imported early: atlas-view.ts).
-import { hashSeed, rng } from "./random.js?v=r1437-d429719c3c48";
-import { exploring, ensureFeats } from "./journey-start.js?v=r1437-d429719c3c48";
-import { MILESTONES, RELIQUARY, PITY, HORDE_RUMOUR, WORLD_WITHHELD, earnedWorld, worldWithheld, featCount, milestoneLine, reliquaryRoll } from "./world-routes.js?v=r1437-d429719c3c48";
-import { dungeonId, dungeonDescriptor, regionSettled, CROSSING_ROLLS } from "./world.js?v=r1437-d429719c3c48";
-import { HORDE } from "./revenant-horde.js?v=r1437-d429719c3c48";
-import { ladderRoll } from "./dungeon-ladder.js?v=r1437-d429719c3c48";
-import { shaftHere, deepIdFor, deepKey } from "./the-deep.js?v=r1437-d429719c3c48";
-import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1437-d429719c3c48";
-import { hamletSection, legacyMouthHamlet } from "./settlements.js?v=r1437-d429719c3c48";
-import { farDomainAt } from "./far-realms.js?v=r1437-d429719c3c48";
-import { rollMireCrypt } from "./underlands.js?v=r1437-d429719c3c48";
-import { annexRecord, DEEP_ANNEX } from "./deep-annex.js?v=r1437-d429719c3c48";
-import { starfieldRolls, starPlaceAt } from "./wonders.js?v=r1437-d429719c3c48";
-import { CANYON, canyonHere, canyonIdFor } from "./canyon.js?v=r1437-d429719c3c48"; import { CRATER_GATE } from "./crater-gate.js?v=r1437-d429719c3c48"; // 2026-11-30: the crater rumour
+import { hashSeed, rng } from "./random.js?v=r1441-7a8e23b33a63";
+import { exploring, ensureFeats } from "./journey-start.js?v=r1441-7a8e23b33a63";
+import { MILESTONES, RELIQUARY, PITY, HORDE_RUMOUR, WORLD_WITHHELD, earnedWorld, worldWithheld, featCount, milestoneLine, reliquaryRoll } from "./world-routes.js?v=r1441-7a8e23b33a63";
+import { dungeonId, dungeonDescriptor, regionSettled, CROSSING_ROLLS } from "./world.js?v=r1441-7a8e23b33a63";
+import { HORDE, hordePerThousand } from "./revenant-horde.js?v=r1441-7a8e23b33a63";
+import { ladderRoll } from "./dungeon-ladder.js?v=r1441-7a8e23b33a63";
+import { shaftHere, deepIdFor, deepKey } from "./the-deep.js?v=r1441-7a8e23b33a63";
+import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1441-7a8e23b33a63";
+import { hamletSection, legacyMouthHamlet } from "./settlements.js?v=r1441-7a8e23b33a63";
+import { farDomainAt } from "./far-realms.js?v=r1441-7a8e23b33a63";
+import { rollMireCrypt } from "./underlands.js?v=r1441-7a8e23b33a63";
+import { annexRecord, DEEP_ANNEX } from "./deep-annex.js?v=r1441-7a8e23b33a63";
+import { starfieldRolls, starPlaceAt } from "./wonders.js?v=r1441-7a8e23b33a63";
+import { CANYON, canyonHere, canyonIdFor } from "./canyon.js?v=r1441-7a8e23b33a63"; import { CRATER_GATE } from "./crater-gate.js?v=r1441-7a8e23b33a63"; // 2026-11-30: the crater rumour
 
 // game.ts installs the pure physical probe after its module loads. Early/standalone callers cannot promise an unverified site.
 let worldLeadProbe = null;
@@ -54,7 +54,7 @@ function hordeAt(save, x, y, tier, knownEntrance = false) {
   const h = save?.consequences?.dungeons?.[id], fresh = h?.generatorVersion === undefined && !save?.session?.areas?.[id];
   if ((Number(h?.visits) || 0) > 0 || h?.mire || (h?.horde !== undefined && !h.horde)) return null;
   const rung = h?.ladder ? ladderRoll(seed, id, "horde", h.ladder.tier) : fresh ? ladderRoll(seed, id, "horde", tier) : undefined;
-  if (!h?.horde && (hashSeed(`${seed}:revenant-horde:v${HORDE.version}:${id}`) % 1000 >= HORDE.perThousand || rung === null)) return null;
+  if (!h?.horde && (hashSeed(`${seed}:revenant-horde:v${HORDE.version}:${id}`) % 1000 >= hordePerThousand(h, fresh) || rung === null)) return null; // its pinned rarity, or today's for a crossing never generated (HORDE_RARITY)
   if (fresh && h?.mire === undefined) {
     const starfield = starfieldRolls(seed, id, starPlaceAt(save, x, y));
     const annex = h?.deepAnnex === undefined ? annexRecord(seed, id, starfield) : h.deepAnnex;

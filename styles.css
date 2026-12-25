@@ -1939,3 +1939,19 @@ dialog .ab-buy > button { flex: 1 1 5.5rem; margin: 0; padding-inline: .5rem; te
 dialog .ab-buy > button:disabled, dialog .ab-keys button:disabled { opacity: .45; }
 .ab-keys { margin-top: 6px; }
 .arc-card > small.ab-trade { color: #c9a487; }
+/* Menus on a controller (Tim, 2026-12-25; input.ts PAD_MENU): the focus ring the D-pad and the left stick move. Only once a
+   controller has been used in a menu (html.pad-nav; a touch takes it away). A bright double ring, gold over a dark halo, so it
+   reads on the dark sheets, the light parchment pages, high contrast and every tile colour alike. Scrolled into view clear of a
+   section's sticky header and tab row. It never animates (it jumps; the page's scroll is instant under Reduce motion or Safe mode). */
+html.pad-nav .pad-focus { outline: 3px solid #ffd76a !important; outline-offset: 2px !important; box-shadow: 0 0 0 6px #000c, 0 0 14px 4px #ffd76a66 !important; }
+html.pad-nav dialog .pad-focus, html.pad-nav .compass-menu .pad-focus { scroll-margin-top: calc(var(--section-head-h, 52px) + 64px); scroll-margin-bottom: 18px; }
+html.pad-nav :is(.section-head, .section-tabs, .codex-tabs, .options-tabs) .pad-focus { scroll-margin: 0 24px; outline-offset: -3px !important; }
+/* The standard view's controller cursor (input.ts PAD_STANDARD.cursor; main.ts padStandardFrame): a white ring with a dark halo and a
+   gold centre, readable on bright grass and dark dungeon floors alike; red over a creature (R3 would lock it). Never animated (moved
+   by a transform only), never in the way of a touch (pointer-events none), over the HUD and under the banners and dialogs. */
+.pad-cursor { position: fixed; left: 0; top: 0; width: 30px; height: 30px; margin: -15px 0 0 -15px; z-index: 6; pointer-events: none; box-sizing: border-box; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 2px #000d, inset 0 0 0 2px #000a, 0 0 10px 2px #0009; will-change: transform; }
+.pad-cursor::after { content: ""; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #ffd76a; box-shadow: 0 0 0 2px #000c; }
+.pad-cursor.on-foe { border-color: #ff5a5a; }
+.pad-cursor.on-foe::after { background: #ff5a5a; }
+.pad-cursor[hidden] { display: none; }
+body.high-contrast .pad-cursor { border-width: 4px; box-shadow: 0 0 0 3px #000, inset 0 0 0 2px #000, 0 0 10px 2px #000b; }

@@ -9,12 +9,12 @@
 // standard view's own pose table (ANKYLO_POSES), crossfading between acts with the shared blendActs (ACT_BLEND.shared); nothing here
 // reads attack timing or changes the game. No per-frame closures or allocation: scratch buffers at module scope, table reads hoisted.
 // Its rocks in the air, falling stones, shards and the confusion tell of its Echo stand up as cards (drawAnkyloCloseFx).
-import { ANKYLO_ART, ANKYLO_POSES, ankyloPoseName } from "./ankylo-render.js?v=r1437-d429719c3c48";
-import { ANKYLO } from "./ankylo.js?v=r1437-d429719c3c48";
+import { ANKYLO_ART, ANKYLO_POSES, ankyloPoseName } from "./ankylo-render.js?v=r1441-7a8e23b33a63";
+import { ANKYLO } from "./ankylo.js?v=r1441-7a8e23b33a63";
 import {
   blendActs, ACT_BLEND, defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, boneLocalToWorld, writeSkin, poseAnimalLeg,
   createGait, stepGait, meshBuilder, clamp01, smooth, kick, wobble, TIER_DETAIL,
-} from "./close-view-beast-rig.js?v=r1437-d429719c3c48";
+} from "./close-view-beast-rig.js?v=r1441-7a8e23b33a63";
 
 const hex = (s) => parseInt(s.slice(1), 16);
 export const ANKYLO_RIG = Object.freeze({
@@ -98,15 +98,18 @@ const palette = () => PALETTE ||= Object.fromEntries(Object.entries(A).filter(([
 const lerpHex = (a, b, t) => { t = Math.max(0, Math.min(1, t)); const ch = (sh) => Math.round(((a >> sh) & 255) + ((((b >> sh) & 255) - ((a >> sh) & 255)) * t)); return (ch(16) << 16) | (ch(8) << 8) | ch(0); };
 const at = (bone, p) => { const i = BI[bone] * 3, w = ANKYLO_SKELETON.bindWorld; return [p[0] - w[i], p[1] - w[i + 1], p[2] - w[i + 2]]; };
 // The colours a form paints: flesh (earth-brown over a sand belly) or stone (grey, its top paler, lichen on the shell).
-function formColors(stone) {
+// `bone` (the Bonewild, dino-wilds.ts `dinoBones`): the same body in old ivory bone, its ribs bare, an ember in the socket.
+function formColors(stone, bone = false) {
   const C = palette();
+  if (bone) return { hide: C.bone, hideLight: C.boneLight, hideDark: C.boneDark, belly: C.boneLight, plate: C.boneDark, plateLight: C.bone, knob: C.boneLight, spike: C.boneLight, spikeDark: C.boneDark, club: C.boneDark, clubLight: C.bone,
+    brow: C.boneLight, browShade: C.bone, eye: C.boneGlow, mouth: C.boneDeep, claw: C.bone, rib: C.boneDeep, lichen: C.boneDark };
   return stone ? { hide: C.stone, hideLight: C.stoneLight, hideDark: C.stoneDark, belly: C.stoneLight, plate: C.stoneDark, plateLight: C.stone, knob: C.stoneLight, spike: C.stoneLight, spikeDark: C.stoneDark, club: C.stoneDark, clubLight: C.stone,
     brow: C.stoneLight, browShade: C.stone, eye: C.stoneDeep, mouth: C.stoneDeep, claw: C.stone, rib: C.stoneLight, lichen: C.lichen }
     : { hide: C.hide, hideLight: C.hideLight, hideDark: C.hideDark, belly: C.belly, plate: C.plate, plateLight: C.plateLight, knob: C.knob, spike: C.spike, spikeDark: C.spikeDark, club: C.club, clubLight: C.clubLight,
       brow: C.brow, browShade: C.browShade, eye: C.eye, mouth: C.mouth, claw: C.claw, rib: C.knob, lichen: C.lichen };
 }
 function buildMesh(tier, form) {
-  const stone = form === 'stone', C = formColors(stone), P = palette(), B = meshBuilder(ANKYLO_SKELETON, TIER_DETAIL[tier]), low = tier === 'low', full = tier === 'full';
+  const stone = form === 'stone', boneForm = form === 'bone', C = formColors(stone, boneForm), P = palette(), B = meshBuilder(ANKYLO_SKELETON, TIER_DETAIL[tier]), low = tier === 'low', full = tier === 'full';
   // the hide: darker along the top (under the plates), a sand belly blended up the flanks; in stone, grey with lichen patches on top
   const tone = (i, k, st) => { const f = HIDE[i][0]; let c = lerpHex(C.hide, C.hideDark, Math.max(0, st) * .35);
     const mot = Math.sin(f * 23 + k * 1.9) * Math.sin(f * 11 - k * 2.7); // old, weathered hide: soft mottling, continuous along the body
@@ -114,6 +117,7 @@ function buildMesh(tier, form) {
     if (st > .8) c = lerpHex(c, C.hideLight, .25); // sun-bleached along the spine
     c = lerpHex(c, C.belly, smooth(clamp01((-.05 - st) / .6)));
     if (stone && st > .4 && ((i * 5 + k * 3) % 7 === 0)) c = lerpHex(c, C.lichen, .55);
+    if (boneForm && ((i * 3 + k * 5) % 4 === 0)) c = lerpHex(c, C.mouth, .55); // the gaps between the bones
     if (f > .85 && st < 0) c = lerpHex(c, C.mouth, .2);
     return c; };
   B.color(C.hide).loft({ seg: G0.seg.hide[tier], sections: HIDE.map(([f, u, rx, rz, a, b, w]) => ({ at: [f, 0, u], rx, rz, bones: [a, b ?? a, w || 0] })), tone });
@@ -123,7 +127,7 @@ function buildMesh(tier, form) {
     for (let j = 0; j < PL.around; j++) { const th = Math.PI * (.5 + (j - (PL.around - 1) / 2) * (.78 / Math.max(1, (PL.around - 1) / 2)) * .5), side = Math.cos(th), up = Math.sin(th);
       const px = f + (j % 2 ? .02 : -.02), py = side * rx * .98, pz = u + up * rz * .98, size = (.055 + .025 * up) * (1 - Math.abs(f + .05) * .35), n = [0, side, up];
       B.bone(bone).color(lerpHex(C.plateLight, C.knob, j % 2 ? .15 : .4)).ellipsoid({ at: at(bone, [px, py, pz]), radius: [size * 1.15, size, size * .5], F: [1, 0, 0], U: n, rings: low ? 2 : 3, seg: low ? 5 : 6 });
-      if (!low) B.color(C.knob).lathe({ at: at(bone, [px + n[0] * size * .3, py + n[1] * size * .3, pz + n[2] * size * .3]), F: n, rings: [[0, size * .42], [size * .5, size * .12]], seg: 5, caps: false }); } }
+      if (!low && !boneForm) B.color(C.knob).lathe({ at: at(bone, [px + n[0] * size * .3, py + n[1] * size * .3, pz + n[2] * size * .3]), F: n, rings: [[0, size * .42], [size * .5, size * .12]], seg: 5, caps: false }); } }
   // the flank spikes: pale horns along the lower rim of the shell, pointing out and a little down and back; bigger over the shoulders
   const NS = low ? 4 : full ? 7 : 5;
   for (let i = 0; i < NS; i++) { const f = -.5 + .88 * i / (NS - 1), [u, rx, rz, bone] = sectionAt(f), len = .1 + .05 * Math.sin(Math.PI * i / (NS - 1)) + (i === NS - 1 ? .04 : 0);
@@ -173,7 +177,7 @@ function buildMesh(tier, form) {
     B.color(C.hideDark).loft({ seg: low ? 6 : 8, sections: [[-.04, .0, .13, .04], [.06, -.004, .11, .034], [.14, -.006, .075, .024], [.2, -.004, .03, .012], [.215, -.003, .004, .003]].map(([f, u, rx, rz]) => ({ at: [J[j] + f, 0, J[j + 2] + u], rx, rz, bones: ['jaw', 'jaw', 0] })),
       tone: (i, k, st) => st > .3 ? C.mouth : lerpHex(C.hideDark, C.belly, .35) }); }
   // stone: the ribs show through the cracked hide along the flanks
-  if (stone) for (let i = 0; i < (low ? 2 : 6); i++) { const f = -.3 + i * (low ? .36 : .12), [u, rx, rz, bone] = sectionAt(f);
+  if (stone || boneForm) for (let i = 0, n = low ? (boneForm ? 1 : 2) : boneForm && full ? 5 : 6; i < n; i++) { const f = -.3 + i * (low ? .36 : .12), /* the bone form within BEAST_SLOT.triangles: smooth plates (no knob caps), one rib a side on low */ [u, rx, rz, bone] = sectionAt(f);
     for (const s of [-1, 1]) { const pts = []; for (let k = 0; k < 4; k++) { const th = Math.PI * (.35 - k * .22); pts.push([f + .01 * k, s * Math.cos(th) * rx * 1.01, u + Math.sin(th) * rz * 1.01]); }
       B.color(C.rib).loft({ seg: 4, minSeg: 4, sections: pts.map((p) => ({ at: p, rx: .016, rz: .016, bones: [bone, bone, 0] })) }); } }
   // Legs: short pillars of hide from inside the body to broad round feet with blunt claws.
@@ -196,7 +200,7 @@ function buildMesh(tier, form) {
 }
 const MESHES = new Map();
 function meshFor(tier, form) { const k = `${form}:${tier}`; let m = MESHES.get(k); if (!m) { m = buildMesh(tier, form); MESHES.set(k, m); } return m; }
-export function ankyloMesh(tier = 'full') { return meshFor(tier, 'flesh'); }
+export function ankyloMesh(tier = 'full', foe = null) { return meshFor(tier, foe?.dinoBones ? 'bone' : 'flesh'); } // the Bonewild's bone form (dino-wilds.ts)
 export function ankyloStatueMesh(tier = 'full') { return meshFor(tier, 'stone'); }
 
 // ------------------------------------------------------------------------------------------------ the track

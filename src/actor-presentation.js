@@ -1,6 +1,6 @@
 // Presentation-only contracts. No renderer/game imports: projectile producers and meshes share these anchors.
-import { WORLD_BOSS_PACE } from './boss-kit.js?v=r1437-d429719c3c48';
-import { FOUNDRY_BASE_BODIES, FOUNDRY_MODEL_METADATA, FOUNDRY_ATTACKS, FOUNDRY_MOVEMENTS, foundryModelKey } from './close-view-foundry-presentation.js?v=r1437-d429719c3c48';
+import { WORLD_BOSS_PACE } from './boss-kit.js?v=r1441-7a8e23b33a63';
+import { FOUNDRY_BASE_BODIES, FOUNDRY_MODEL_METADATA, FOUNDRY_ATTACKS, FOUNDRY_MOVEMENTS, foundryModelKey } from './close-view-foundry-presentation.js?v=r1441-7a8e23b33a63';
 export const DEFAULT_PROJECTILE_VISUAL_HEIGHT = .66;
 export const DRONE_VISUAL_HEIGHT = .66;
 // Player drone: its source sprite carries above the player but its simulation point eases behind.

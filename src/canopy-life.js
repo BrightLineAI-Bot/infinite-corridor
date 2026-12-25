@@ -16,7 +16,7 @@
 // - The game (game.ts) makes the foes ordinary pack creatures (monster-pack.ts canopyKin), scaled to the region as every creature
 //   is, standing on their deck (`deckLevel`, `deckTier`); it moves them only along this graph (canopyStep, the hops), so they never
 //   step off a deck; knocked off one, they fall. The folk are map objects (villagers and a trader) that idle about their deck.
-import { hashSeed } from "./random.js?v=r1437-d429719c3c48";
+import { hashSeed } from "./random.js?v=r1441-7a8e23b33a63";
 
 export const CANOPY_LIFE = Object.freeze({
   version: 1,

@@ -8,8 +8,8 @@
 // calls guardians in; from gate 3 it hides behind them until they fall. Felling it raises the Gate a tier (harder
 // guardians that borrow moves) and offers a choice of three boons; the first time, it also asks how the story ends,
 // though the climb goes on either way. State: save.farArray (additive). The lore stays open on purpose.
-import { hashSeed, rng } from "./random.js?v=r1437-d429719c3c48";
-import { openSeaSection, castleSection, openSeaGlance } from "./landscape.js?v=r1437-d429719c3c48";
+import { hashSeed, rng } from "./random.js?v=r1441-7a8e23b33a63";
+import { openSeaSection, castleSection, openSeaGlance } from "./landscape.js?v=r1441-7a8e23b33a63";
 
 export const FAR = {
   piecesBase: 2, // gate 1 needs 3 pieces, gate 2 needs 4, ...

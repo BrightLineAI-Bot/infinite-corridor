@@ -1,11 +1,11 @@
-import { MODEL_FLOATS, SKY_HAMMER_CRACKS, SKY_HAMMER_COLOURS, SKY_HAMMER_VEIN_UNIFORM } from "./close-view-models.js?v=r1437-d429719c3c48";
-import { OUTDOOR, GREAT_TREE_DRESS } from "./close-view-outdoor.js?v=r1437-d429719c3c48"; // the towering structures' faces, air and cloud deck (OUTDOOR.towering)
-import { buildVisualRevision } from "./building.js?v=r1437-d429719c3c48";
-import { TURNING } from "./treasure-annex-state.js?v=r1437-d429719c3c48"; // turning crossings: the gilt seams in the walls (TURNING.seams)
+import { MODEL_FLOATS, SKY_HAMMER_CRACKS, SKY_HAMMER_COLOURS, SKY_HAMMER_VEIN_UNIFORM } from "./close-view-models.js?v=r1441-7a8e23b33a63";
+import { OUTDOOR, GREAT_TREE_DRESS } from "./close-view-outdoor.js?v=r1441-7a8e23b33a63"; // the towering structures' faces, air and cloud deck (OUTDOOR.towering)
+import { buildVisualRevision } from "./building.js?v=r1441-7a8e23b33a63";
+import { TURNING } from "./treasure-annex-state.js?v=r1441-7a8e23b33a63"; // turning crossings: the gilt seams in the walls (TURNING.seams)
 const gilf = (v) => Number(v).toFixed(4); // (the wall shader is written before glf below)
-import { createHeroGL, prepareHeroGL, uploadHeroFrame, drawHeroGL, disposeHeroGL } from './close-view-hero-gl.js?v=r1437-d429719c3c48';
-import { createFireCloneGL, drawFireClonesGL, disposeFireCloneGL } from './fire-clone-hero.js?v=r1437-d429719c3c48'; // Fire Lord's flame clones on the hero model (2026-12-12)
-import { createBeastGL, prepareBeastMesh, drawBeastsGL, disposeBeastGL } from './close-view-beast-gl.js?v=r1437-d429719c3c48'; // release 891: world beasts' skinned bodies
+import { createHeroGL, prepareHeroGL, uploadHeroFrame, drawHeroGL, disposeHeroGL } from './close-view-hero-gl.js?v=r1441-7a8e23b33a63';
+import { createFireCloneGL, drawFireClonesGL, disposeFireCloneGL } from './fire-clone-hero.js?v=r1441-7a8e23b33a63'; // Fire Lord's flame clones on the hero model (2026-12-12)
+import { createBeastGL, prepareBeastMesh, drawBeastsGL, disposeBeastGL } from './close-view-beast-gl.js?v=r1441-7a8e23b33a63'; // release 891: world beasts' skinned bodies
 // Close View's GPU scene (version 4, release 793; version 5, release 794).
 //
 // Version 4 (Tim, 2026-11-06: "the floor moves and shifts a lot... it's re-rendered every time you walk... it looks like it's

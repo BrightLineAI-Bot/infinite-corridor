@@ -48,10 +48,10 @@
 //   fields kept. `unlocked`: a find has been taken, so the hammer drops as loot from then on (items.ts FOUND_LOOT).
 // Bounds: spears, afterimages, novas and flashes are fixed pools made once per Game and reused; runtime only (a reload, a new
 // area or a death clears them; the slam's wind-up is dropped too, as a whip's lingering lash is). No per-frame allocation.
-import { homePass, registerFindObject, annexHome } from "./relic-hunter.js?v=r1437-d429719c3c48"; // re-homing's pass-on (2026-12-21)
-import { hashSeed, rng } from "./random.js?v=r1437-d429719c3c48";
-import { strongRelicItem, strongChance } from "./relic-trade.js?v=r1437-d429719c3c48"; // (2026-12-24) RELIC_POWER: now and then a find stronger than her equipped piece
-import { FIND_PLACE, reachableFindTile, settleFindSpot } from "./landscape.js?v=r1437-d429719c3c48"; // where a find may stand (reachable ground)
+import { homePass, registerFindObject, annexHome } from "./relic-hunter.js?v=r1441-7a8e23b33a63"; // re-homing's pass-on (2026-12-21)
+import { hashSeed, rng } from "./random.js?v=r1441-7a8e23b33a63";
+import { strongRelicItem, strongChance } from "./relic-trade.js?v=r1441-7a8e23b33a63"; // (2026-12-24) RELIC_POWER: now and then a find stronger than her equipped piece
+import { FIND_PLACE, reachableFindTile, settleFindSpot } from "./landscape.js?v=r1441-7a8e23b33a63"; // where a find may stand (reachable ground)
 
 export const SKY_HAMMER = Object.freeze({
   name: "Sky Crash", key: "primary-sky-hammer", property: "star",

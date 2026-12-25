@@ -28,7 +28,7 @@
 // non-enumerable `e.bhv` (as `bhv.tac`) and is re-derived after a load; all choices are ordered by position and stable ids (no
 // Math.random). Per frame: O(active creatures), a bounded rank within each role (TACTICS.rankCap), a lane check per ranged
 // creature every TACTICS.roles.ranged.laneEvery s, and no allocation after the board is made.
-import { behaviourProfile, holdsToken, BEHAVIOUR } from "./enemy-behaviour.js?v=r1437-d429719c3c48";
+import { behaviourProfile, holdsToken, BEHAVIOUR } from "./enemy-behaviour.js?v=r1441-7a8e23b33a63";
 
 export const TACTICS_VERSION = 2;
 const DEG = Math.PI / 180;
@@ -55,7 +55,7 @@ export const TACTICS = {
     ranged: { band: [3.8, 5.8], margin: .4, steer: 1, place: 25, offset: 17, step: 34, lane: .55, laneEvery: .2, strafe: .8 },
   },
   // family -> role (null: its own brain only; the Gaunt keeps its own moves, adventure creatures their own haunts)
-  families: { brood: "swarm", beast: "flank", humanoid: "front", brute: "front", caster: "ranged", adventure: null, duelist: null },
+  families: { brood: "swarm", beast: "flank", humanoid: "front", brute: "front", caster: "ranged", adventure: null, duelist: null, herd: "flank" /* a herded Bonewild pack: the pincer and surround */ },
   // kind -> role, over its family's
   kinds: { veilSpinner: "ranged", weepingSaint: null, gloomwisp: "swarm", coilStalker: "flank", hollowMiner: "front" },
   // The surround: tokens per pool, `base` + one per `per` engaged, at most `max`; never below the release-975 caps

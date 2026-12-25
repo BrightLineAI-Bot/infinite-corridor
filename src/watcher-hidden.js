@@ -17,11 +17,11 @@
 //
 // Save: save.lore.second.suit (true, or absent; second-wayfarer.ts ensureSecondWayfarer), and the Journal lines (recordId
 // `watcher-odd:<id>`). Pure rules: no DOM.
-import { pagesFound } from "./torn-pages.js?v=r1437-d429719c3c48";
-import { hashSeed } from "./random.js?v=r1437-d429719c3c48";
-import { READINGS, READING_ORDER, heardLine } from "./lore.js?v=r1437-d429719c3c48";
-import { RECITATIONS } from "./recitations.js?v=r1437-d429719c3c48";
-import { SECOND_WAYFARER, secondDone, traceSpot } from "./second-wayfarer.js?v=r1437-d429719c3c48";
+import { pagesFound } from "./torn-pages.js?v=r1441-7a8e23b33a63";
+import { hashSeed } from "./random.js?v=r1441-7a8e23b33a63";
+import { READINGS, READING_ORDER, heardLine } from "./lore.js?v=r1441-7a8e23b33a63";
+import { RECITATIONS } from "./recitations.js?v=r1441-7a8e23b33a63";
+import { SECOND_WAYFARER, secondDone, traceSpot } from "./second-wayfarer.js?v=r1441-7a8e23b33a63";
 
 const f = Object.freeze;
 export const WATCHER_HIDDEN = f({

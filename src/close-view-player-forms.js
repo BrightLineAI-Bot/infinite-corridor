@@ -1,7 +1,7 @@
 // Authored Close View geometry for player states whose ordinary renderer changes the whole silhouette.
 // This module is deliberately data-only: callers decide when the real equipment/runtime state selects a key.
-import { bevel, block, curvedTube, ellipsoid, membrane, part, prism, ringLoft, verticalLoft, taper } from './close-view-mesh.js?v=r1437-d429719c3c48';
-import { CLOSE_VIEW_CLAMP_HEAD } from './skull-clamp-model.js?v=r1437-d429719c3c48'; import { CLOSE_VIEW_CRYSTAL_MASK_HEAD } from './crystal-mask-model.js?v=r1437-d429719c3c48'; // the head overlays (suit-looks.ts)
+import { bevel, block, curvedTube, ellipsoid, membrane, part, prism, ringLoft, verticalLoft, taper } from './close-view-mesh.js?v=r1441-7a8e23b33a63';
+import { CLOSE_VIEW_CLAMP_HEAD } from './skull-clamp-model.js?v=r1441-7a8e23b33a63'; import { CLOSE_VIEW_CRYSTAL_MASK_HEAD } from './crystal-mask-model.js?v=r1441-7a8e23b33a63'; // the head overlays (suit-looks.ts)
 
 const coat = 0x303934, hem = 0x28312e, leather = 0x302b29, amber = 0xf3a55c;
 const iron = 0x34383d, ironEdge = 0x171a1d, worn = 0x747a80, glass = 0x31505b;
@@ -581,7 +581,7 @@ export const CLOSE_VIEW_PLAYER_FORM_MODELS = Object.freeze({
   playerEmberForm: emberForm,
 });
 
-export { CLOSE_VIEW_PLAYER_FORM_PROFILES } from './close-view-player-presentation.js?v=r1437-d429719c3c48';
+export { CLOSE_VIEW_PLAYER_FORM_PROFILES } from './close-view-player-presentation.js?v=r1441-7a8e23b33a63';
 // The Ascetic's Headdress kits (his, and hers with her band's tail). The mask's parts lead (`group` 'mask'); the cloth's flaps and
 // tail are two-bone (`blend`) parts; `shade` is a part's shade per vertex (its `fade` down the cloth, after the winding is set).
 const asceticFreeze=(list)=>Object.freeze(list.map(({node,color,glow,vertices,group,blend,fade})=>{const shade=fade?Object.freeze(vertices.map(v=>{const [y0,y1,a,b,crease=0]=fade,t=Math.max(0,Math.min(1,(y0-v[1])/(y0-y1)));return (a+(b-a)*t)*(1-crease*t*(1-Math.min(1,Math.abs(v[0])/.1)));})):null; // `crease`: the cloth sags darker down its middle

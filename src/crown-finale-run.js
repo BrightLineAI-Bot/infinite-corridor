@@ -8,20 +8,20 @@
 // under the floor's own state id): her health, the gates' and distributors' cycles and the children alive, up to their caps; in the save:
 // the phase and the gates and distributors broken (they never come back). A reload drops a move, a hold or anything in the air half-done
 // (resetPackRuntime, as everywhere). Every choice is hashed from stable ids: nothing here uses Math.random.
-import { createCombatant } from "./combat.js?v=r1437-d429719c3c48";
-import { resetPackRuntime } from "./monster-pack.js?v=r1437-d429719c3c48";
-import { journalOnce } from "./interactions.js?v=r1437-d429719c3c48";
-import { setCompassChoice } from "./types.js?v=r1437-d429719c3c48";
-import { QUEEN_KIND } from "./machine-queen.js?v=r1437-d429719c3c48";
-import { breakerEnrage } from "./crown-breaker.js?v=r1437-d429719c3c48";
-import { crownLetGo } from "./crown-hooks.js?v=r1437-d429719c3c48";
-import { CROWN_SPAWNER } from "./crown-spawner.js?v=r1437-d429719c3c48";
-import { CALCINE } from "./calcine.js?v=r1437-d429719c3c48";
-import { SINTER, childSection } from "./sinter.js?v=r1437-d429719c3c48";
-import { addHaven } from "./hometowns.js?v=r1437-d429719c3c48";
-import { CROWN, CROWN_IDS, CROWN_KINDS, CROWN_GATE_IDS, CROWN_DIST_IDS, ensureCrown, crownPhaseFor, crownHookPoint, crownFace, sinterFreed, lensHeld, lensReading } from "./crown-finale.js?v=r1437-d429719c3c48";
+import { createCombatant } from "./combat.js?v=r1441-7a8e23b33a63";
+import { resetPackRuntime } from "./monster-pack.js?v=r1441-7a8e23b33a63";
+import { journalOnce } from "./interactions.js?v=r1441-7a8e23b33a63";
+import { setCompassChoice } from "./types.js?v=r1441-7a8e23b33a63";
+import { QUEEN_KIND } from "./machine-queen.js?v=r1441-7a8e23b33a63";
+import { breakerEnrage } from "./crown-breaker.js?v=r1441-7a8e23b33a63";
+import { crownLetGo } from "./crown-hooks.js?v=r1441-7a8e23b33a63";
+import { CROWN_SPAWNER } from "./crown-spawner.js?v=r1441-7a8e23b33a63";
+import { CALCINE } from "./calcine.js?v=r1441-7a8e23b33a63";
+import { SINTER, childSection } from "./sinter.js?v=r1441-7a8e23b33a63";
+import { addHaven } from "./hometowns.js?v=r1441-7a8e23b33a63";
+import { CROWN, CROWN_IDS, CROWN_KINDS, CROWN_GATE_IDS, CROWN_DIST_IDS, ensureCrown, crownPhaseFor, crownHookPoint, crownFace, sinterFreed, lensHeld, lensReading } from "./crown-finale.js?v=r1441-7a8e23b33a63";
 
-let K = null; // calcine-run.js?v=r1437-d429719c3c48's helpers: { ensureAI } (handed on by mitre-run.ts installMitreKit)
+let K = null; // calcine-run.js?v=r1441-7a8e23b33a63's helpers: { ensureAI } (handed on by mitre-run.ts installMitreKit)
 export function installCrownKit(kit) { K = kit; }
 const T = CROWN.text, N = CROWN.names, P = CROWN.points;
 const notice = (game, title, detail, kind = "quest") => (game.questNotices ||= []).push({ title, detail, kind });

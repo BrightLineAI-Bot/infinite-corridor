@@ -1,4 +1,4 @@
-import { CLOSE_VIEW_FEEL } from "./close-view-polish.js?v=r1437-d429719c3c48"; // the game-feel pass: the controller's deadzones and curves (its `pad` row)
+import { CLOSE_VIEW_FEEL } from "./close-view-polish.js?v=r1441-7a8e23b33a63"; // the game-feel pass: the controller's deadzones and curves (its `pad` row)
 export function normalizeVector(x, y) {
   const m = Math.hypot(x, y);
   return m > 1 ? { x: x / m, y: y / m } : { x, y };
@@ -43,7 +43,7 @@ export const PAD_BUTTON_NAMES = Object.freeze(["A", "B", "X", "Y", "LB", "RB", "
 export const PAD_ACTIONS = Object.freeze([
   ["attack", "Attack"], ["dodge", "Dodge"], ["jump", "Jump"], ["interact", "Act"], ["potion", "Drink"], ["tool", "Tool"],
   ["utility", "Slot A"], ["spell", "Slot B"], ["spell2", "Slot C"], ["spell3", "Slot D"], ["preset", "Preset swap"],
-  ["lock", "Lock-on (Close View)"], ["oculus", "Oculus"], ["menu", "Pack (hold: talk)"], ["map", "Map"], ["journal", "Quests"], ["pause", "Pause"],
+  ["lock", "Lock-on / target"], ["oculus", "Oculus"], ["menu", "Pack (hold: talk)"], ["map", "Map"], ["journal", "Quests"], ["pause", "Pause"],
   ["aim", "Hold to aim (Close View)"], // traversal round 4: held, Rift Step's or Shadow Clone's aim mode; let go to go (spell-skills.ts PAD_AIM). No default button
 ].map((r) => Object.freeze(r)));
 const PAD_ACTION_IDS = Object.freeze(PAD_ACTIONS.map(([a]) => a));
@@ -113,6 +113,150 @@ export const PAD_RUMBLE = Object.freeze({
   strength: Object.freeze({ min: .2, max: 1, step: .1, default: 1 }),
 });
 export const PAD_RUMBLE_BIT = Object.freeze(Object.fromEntries(PAD_RUMBLE.order.map((k, i) => [k, 1 << i])));
+// Menus on a controller (Tim, 2026-12-25: "move through the menus and select things with A and then go back with B... if I just hit
+// B a bunch of times I should just be able to exit the menu"). While a menu is open (main.ts tells createInput which: setMenuHooks)
+// the controller drives it and nothing else: the D-pad or the movement stick moves a focus ring between the menu's controls (the
+// nearest one that way: padMenuPick), A chooses it as a tap would, B goes back one level (main.ts backPressed: a sub-page, a section,
+// the hub, then the game), LB/RB step the menu's tab row and Start still resumes. These are the standard mapping's buttons, fixed
+// in menus whatever the play buttons are (the player's table is for play). The ring shows only once the controller has been used;
+// a touch hides it. `stickDead`: the tilt that counts as a direction (the larger axis wins). Held, a direction repeats after
+// `delayMs`, then every `rateMs`. `graceMs`: once the menus have closed, a fresh A or B this soon is swallowed, so mashing B out of
+// the menus never dodges (or A never jumps). `orthoWeight`: in padMenuPick, how much more a sideways gap counts than the distance
+// ahead. `look`: the second stick (the Atlas pans with it), `zoomOut`/`zoomIn` the triggers (the Atlas zooms). `controls`: what
+// the ring stops on; `tabRows`: tab rows, the first found in this order; `skipStart`: where a menu's first ring never lands (the
+// section header's ‹ Menu and the X), unless nothing else is there.
+export const PAD_MENU = Object.freeze({
+  buttons: Object.freeze({ accept: 0, back: 1, prevTab: 4, nextTab: 5, zoomOut: 6, zoomIn: 7, up: 12, down: 13, left: 14, right: 15 }),
+  stickDead: .5, delayMs: 380, rateMs: 110, graceMs: 400, orthoWeight: 2.5, retryMs: 200,
+  controls: "button, a[href], input, select, textarea, summary, [tabindex]:not([tabindex=\"-1\"])",
+  tabRows: Object.freeze([".section-tabs", ".options-tabs", ".codex-tabs", "[role=\"tablist\"]"]),
+  skipStart: ".section-head, .compass-menu-head, .close",
+  focusClass: "pad-focus", navClass: "pad-nav",
+});
+// Directions: 1 up, 2 down, 3 left, 4 right (0 none).
+export const PAD_DIR = Object.freeze({ none: 0, up: 1, down: 2, left: 3, right: 4 });
+// The control to move to from `from` toward `dir`, among `rects` ({left, top, right, bottom}, CSS px; null entries skipped): the
+// index of the best, or -1 when nothing lies that way. A candidate must begin past the middle of `from` in that direction; the best
+// has the smallest gap ahead plus `weight` times its sideways gap (0 while the two overlap across), and then the nearest centre
+// across. Grids, lists and tab rows alike. Pure; no allocation.
+export function padMenuPick(from, rects, dir, weight = PAD_MENU.orthoWeight) {
+  if (!from || !rects || !(dir >= 1 && dir <= 4)) return -1;
+  const fx = (from.left + from.right) / 2, fy = (from.top + from.bottom) / 2, vert = dir <= 2;
+  let best = -1, bestScore = Infinity;
+  for (let i = 0; i < rects.length; i++) {
+    const r = rects[i]; if (!r || r === from) continue;
+    let ahead;
+    if (dir === 1) { if (!(r.bottom < from.bottom - (from.bottom - from.top) / 2)) continue; ahead = from.top - r.bottom; }
+    else if (dir === 2) { if (!(r.top > from.top + (from.bottom - from.top) / 2)) continue; ahead = r.top - from.bottom; }
+    else if (dir === 3) { if (!(r.right < from.right - (from.right - from.left) / 2)) continue; ahead = from.left - r.right; }
+    else { if (!(r.left > from.left + (from.right - from.left) / 2)) continue; ahead = r.left - from.right; }
+    const side = vert ? Math.max(0, r.left - from.right, from.left - r.right) : Math.max(0, r.top - from.bottom, from.top - r.bottom);
+    const across = vert ? Math.abs((r.left + r.right) / 2 - fx) : Math.abs((r.top + r.bottom) / 2 - fy);
+    const score = Math.max(0, ahead) + weight * side + across * .01;
+    if (score < bestScore) { bestScore = score; best = i; }
+  }
+  return best;
+}
+// A menu's way back when main.ts gives none (a dialog it does not know): the dialog's own close request (cancel), then close
+// unless a listener kept it open; anything that is not a dialog is tapped (a full-screen scene: a tap moves it on).
+export function padMenuDismiss(root) {
+  if (!root) return;
+  if (typeof root.close === "function" && root.open) {
+    let kept = false; try { const E = globalThis.Event, ev = E ? new E("cancel", { cancelable: true }) : null; if (ev) { root.dispatchEvent?.(ev); kept = ev.defaultPrevented; } } catch { /* no events */ }
+    if (!kept && root.open) root.close();
+  } else root.click?.();
+}
+// The standard (top-down) view on a controller (Tim, 2026-12-25: "it's kind of a little bit hard to tap on a monster... the auto target
+// will target the largest threat... it'll just cycle through monsters based on power"; "use the right analog stick in standard view
+// as like a pointer... if you're moving the cursor and you press R3, it'll select what you have your cursor over"). Close View keeps
+// its own lock-on (main.ts clicks its lock button); the standard view had nothing on the right stick or its click. Both work through
+// the "lock" action (R3 by default, remappable in Options) and the right stick (padSwapSticks honoured, padLookSpeed scales it).
+// `target`: R3 with no cursor showing locks the strongest foe in reach and on screen, each further press the next one down the
+//   ranking, wrapping. Ranking (padThreatTier, then the rest): world-class foes first (any of `worldFlags`, or staggerClass
+//   "revenant", the Gate Revenant), then boss-class (staggerClass "boss": bosses, world-beast rooms, guardians, the dungeon roles),
+//   then elites (staggerClass "elite"), then the rest; within a tier the greater max health, then the greater blow (`damage`), then
+//   the nearer, then the id. The ranking is kept while the presses continue and rebuilt when the cycle restarts: `restartMs` after
+//   the last press, when the lock has gone (the foe fell, was left behind, or another was tapped) or when nothing in it is left.
+//   At most `maxList` foes. `range` is the lock's own (game.ts TARGET_LOCK.range, passed in); `screenPad` tiles past the screen's
+//   edge still count as on screen.
+// `cursor`: the right stick moves a pointer (`speed` CSS px a second at full tilt, rising by `accel` of that over `rampSec` held),
+//   clamped `edge` px inside the screen; it shows on the first push (at the Wayfarer: the screen's centre) and hides `hideMs` after
+//   the stick was last moved, on a touch, a pause, a menu or Close View. While it shows, R3 taps what is under it (padTap: the game
+//   world as a tap there, a HUD control as a tap on it); `controls` are what count as the thing tapped (else the element itself).
+//   `pointerId`: the id the made-up pointer events carry; `foeCheckMs`: how often (moving) main.ts asks whether a foe is under it.
+export const PAD_STANDARD = Object.freeze({
+  target: Object.freeze({ restartMs: 4000, maxList: 24, screenPad: .5, worldFlags: Object.freeze(["worldBeast", "questingBeast", "worldBoss", "gatePredator"]), tiers: Object.freeze({ world: 3, revenant: 3, boss: 2, elite: 1 }) }),
+  cursor: Object.freeze({ speed: 520, accel: 1.1, rampSec: .6, hideMs: 2600, edge: 6, pointerId: 7311, foeCheckMs: 100,
+    controls: "button, [data-action], a[href], input, select, textarea, summary, label, [role=\"button\"], [tabindex]:not([tabindex=\"-1\"])" }),
+});
+// A foe's tier for the ranking: 3 world-class, 2 boss-class, 1 elite, 0 the rest. `classOf` is monster-pack.ts staggerClass (main.ts
+// passes it, so the ranking reads the game's own measure); without one, the boss and elite flags alone.
+export function padThreatTier(e, classOf = null) {
+  if (!e) return 0; const T = PAD_STANDARD.target;
+  for (let i = 0; i < T.worldFlags.length; i++) if (e[T.worldFlags[i]]) return T.tiers.world;
+  const k = typeof classOf === "function" ? classOf(e) : e.boss ? "boss" : e.elite || e.eliteId ? "elite" : null;
+  return T.tiers[k] || 0;
+}
+const rankOrder = (a, b) => b.t - a.t || b.hp - a.hp || b.dmg - a.dmg || a.d - b.d || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+// The foes `ok(e)` lets in, strongest first (the order above), as ids written into `out` (reused), at most maxList. Made on a press,
+// never a frame.
+export function padTargetRanking(enemies, ok, classOf, px, py, out = []) {
+  out.length = 0; const rows = [];
+  for (const e of enemies || []) { if (!e || e.id == null || !ok(e)) continue; rows.push({ id: String(e.id), t: padThreatTier(e, classOf), hp: Number(e.maxHp) || Number(e.hp) || 0, dmg: Number(e.damage) || 0, d: Math.hypot((Number(e.x) || 0) - px, (Number(e.y) || 0) - py) }); }
+  rows.sort(rankOrder);
+  for (let i = 0; i < rows.length && i < PAD_STANDARD.target.maxList; i++) out.push(rows[i].id);
+  return out;
+}
+// One R3 press of the cycle: the id to lock (or null for none in reach). `cyc` is the caller's record ({ ids: [], i: 0, at }),
+// `current` the id locked now (or null), `now` ms. A press within restartMs of the last, with the lock still on the foe the cycle
+// last chose, moves to the next foe of the kept ranking that `ok` still lets in (wrapping; a fallen or far one is passed over);
+// otherwise the ranking is made again and the strongest is chosen (the next one when the strongest is the lock already).
+export function padTargetNext(cyc, enemies, ok, classOf, px, py, current, now) {
+  const T = PAD_STANDARD.target, live = cyc.ids.length > 0 && current != null && now - cyc.at <= T.restartMs && cyc.ids[cyc.i] === String(current);
+  cyc.at = now;
+  if (live) {
+    for (let s = 1; s <= cyc.ids.length; s++) { const j = (cyc.i + s) % cyc.ids.length, id = cyc.ids[j]; for (const e of enemies || []) if (e && String(e.id) === id && ok(e)) { cyc.i = j; return id; } }
+  }
+  padTargetRanking(enemies, ok, classOf, px, py, cyc.ids);
+  if (!cyc.ids.length) { cyc.i = 0; return null; }
+  cyc.i = current != null && cyc.ids[0] === String(current) && cyc.ids.length > 1 ? 1 : 0;
+  return cyc.ids[cyc.i];
+}
+// A foe R3's cycle may take (the tap's own rules, game.ts enemyAt and lockTarget, plus Close View's lockable): alive, shown, not
+// ambient, an ally, untargetable or veiled, not a merged spent body, not far below unless the Carbine reaches it, within `range` of
+// the Wayfarer, on the screen (`view`: the world's {l, t, r, b} in tiles; PAD_STANDARD.target.screenPad past it) and shown there
+// (`shown(g, e)`: renderer.ts shownInDungeon, a labyrinth's fog).
+export function padTargetable(g, e, view, range, shown = null) {
+  const p = g?.player, pad = PAD_STANDARD.target.screenPad; if (!e || !p) return false;
+  if (e.dead || e.hidden || e.ambient || e.astralAllyOf || e.untargetable || e.gloomVeil || (e.noRewards && e.merged) || (e.farBelow && !g.reachesBelow?.())) return false;
+  if (!(Math.hypot(e.x - p.x, e.y - p.y) <= range)) return false;
+  if (view && !(e.x + .5 >= view.l - pad && e.x + .5 <= view.r + pad && e.y + .5 >= view.t - pad && e.y + .5 <= view.b + pad)) return false;
+  return typeof shown === "function" ? !!shown(g, e) : true;
+}
+// R3 in the standard view with no cursor (main.ts): the cycle's next foe (padTargetNext over padTargetable), locked as a tap locks
+// one (g.lockTarget), so swings, shots, spells and the HUD treat it as a tapped target. `o`: { classOf (staggerClass), shown, range }.
+// Returns the foe locked, or null (none in reach: the lock is left as it was).
+export function padStandardTarget(g, cyc, view, o, now) {
+  const p = g?.player; if (!p) return null; const range = Number(o?.range) || 16;
+  const id = padTargetNext(cyc, g.enemies, (e) => padTargetable(g, e, view, range, o?.shown), o?.classOf, p.x, p.y, g.lockedTarget?.()?.id ?? null, now);
+  return id == null ? null : g.lockTarget(id) || null;
+}
+// The cursor's step (PAD_STANDARD.cursor): `c` is the caller's record ({ on, x, y, held, at }, CSS px), (sx, sy) the shaped right
+// stick, the screen `w` x `h`, (hx, hy) where it shows first (the Wayfarer). Returns true when the cursor moved, showed or hid (the
+// page needs drawing). Pure; no allocation.
+export function padCursorStep(c, sx, sy, dt, w, h, now, hx = w / 2, hy = h / 2) {
+  const C = PAD_STANDARD.cursor; sx = Number(sx) || 0; sy = Number(sy) || 0;
+  if (!(w > 0 && h > 0)) return false;
+  if (sx || sy) {
+    if (!c.on) { c.on = true; c.x = hx; c.y = hy; c.held = 0; }
+    const t = Math.min(.05, Math.max(0, dt)); c.held = Math.min(C.rampSec, (Number(c.held) || 0) + t);
+    const k = C.speed * (1 + C.accel * c.held / C.rampSec) * t, lo = C.edge;
+    c.x = Math.min(w - lo, Math.max(lo, c.x + sx * k)); c.y = Math.min(h - lo, Math.max(lo, c.y + sy * k)); c.at = now; return true;
+  }
+  c.held = 0;
+  if (c.on && now - c.at > C.hideMs) { c.on = false; return true; }
+  return false;
+}
 // Keyboard keys -> actions (also the hint machinery's glyphs: "[J]" in a hint is the Attack key; glyphText below).
 export const KEY_ACTIONS = Object.freeze({
   j: "attack", q: "tool", r: "tool",
@@ -198,7 +342,7 @@ export function createInput(root, host = globalThis, options = {}) {
     for (const k in drags) drags[k].on = false;
     for (const k in holds) { holds[k].seq++; holdEnd(holds[k]); } // a press under way makes nothing (its later release is ignored)
     clearPointer();
-    pad.skip = true; pad.move.x = pad.move.y = pad.look.x = pad.look.y = 0; // a button still down after this presses nothing until let go
+    pad.skip = true; pad.move.x = pad.move.y = pad.look.x = pad.look.y = pad.point.x = pad.point.y = 0; // a button still down after this presses nothing until let go
     state.x = state.y = 0;
     for (const k in state) if (k !== "x" && k !== "y") state[k] = false;
   }
@@ -293,7 +437,7 @@ export function createInput(root, host = globalThis, options = {}) {
   // pad once a frame while the game runs, and only its Start button every CLOSE_VIEW_FEEL.pad.pausedPollMs while paused. Buttons
   // count from their press (an edge), held while down; the left stick walks (radial deadzone and curve, padStick), the right stick
   // is kept for the Close View camera (padLook). One record, reused; no allocation a frame.
-  const pad = { n: 0, name: "", down: new Uint8Array(PAD_COUNT), skip: false, wait: 0, held: false, move: { x: 0, y: 0 }, look: { x: 0, y: 0 },
+  const pad = { n: 0, name: "", down: new Uint8Array(PAD_COUNT), skip: false, wait: 0, held: false, move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, point: { x: 0, y: 0 } /* the right stick without the camera's Y invert (PAD_STANDARD.cursor) */,
     act: new Array(PAD_COUNT).fill(""), from: PAD_KEY /* never a table: the first read builds it */, capture: null, captureUntil: 0,
     paused: false, buzzAt: new Float64Array(PAD_RUMBLE.order.length).fill(-Infinity), effect: { startDelay: 0, duration: 0, weakMagnitude: 0, strongMagnitude: 0 } };
   // The player's buttons (options.padBindings, the settings object main.ts keeps): the button -> action table is rebuilt only when
@@ -301,18 +445,158 @@ export function createInput(root, host = globalThis, options = {}) {
   const glyph = { text: null, dev: "", table: null, out: "" }; // glyphs()' last answer
   const quiet = () => {}; // a refused pulse (the promise playEffect returns) is nothing
   const padTable = () => { const t = options.padBindings; if (t !== pad.from) { pad.from = t; padActionTable(t, pad.act); } return pad.act; };
-  const padLetGo = () => { for (let i = 0; i < PAD_COUNT; i++) if (pad.down[i]) { pad.down[i] = 0; releaseKey(PAD_KEY[i]); } pad.move.x = pad.move.y = pad.look.x = pad.look.y = 0; };
+  const padLetGo = () => { for (let i = 0; i < PAD_COUNT; i++) if (pad.down[i]) { pad.down[i] = 0; releaseKey(PAD_KEY[i]); } pad.move.x = pad.move.y = pad.look.x = pad.look.y = pad.point.x = pad.point.y = 0; };
   const firstPad = () => { const list = host.navigator?.getGamepads?.(); if (!list) return null; for (let i = 0; i < list.length; i++) { const q = list[i]; if (q && q.connected !== false) return q; } return null; };
   const padPressed = (b) => !!b && (b.pressed === true || Number(b.value) > CLOSE_VIEW_FEEL.pad.trigger);
   const endCapture = (button) => { const f = pad.capture; pad.capture = null; pad.skip = true; if (f) try { f(button); } catch { /* the menu went away */ } };
+  // ---------------------------------------------------------------- menus on a controller (PAD_MENU)
+  // main.ts says which menu is open (hooks.root(): the open dialog or overlay, or null), how to go back from it (hooks.back) and
+  // what the Atlas does with the second stick and the triggers (hooks.aux). While root() names one, pollPad reads the controller
+  // every frame for the menu alone (pollMenu): no step, no look, no action but Start's. One record; the controls are listed only
+  // when the ring moves or the page under it is rebuilt, never a frame.
+  const hooks = { root: null, back: null, aux: null };
+  const nav = { root: null, el: null, on: false, dir: 0, wait: 0, aux: 0, auxWait: 0, grace: 0, retry: 0, edges: 0, mem: new WeakMap() };
+  const M = PAD_MENU, MB = PAD_MENU.buttons, NAV_BUTTONS = [MB.accept, MB.back, MB.prevTab, MB.nextTab, MB.zoomOut, MB.zoomIn, MB.up, MB.down, MB.left, MB.right];
+  const navStill = () => !!(options.reduceMotion || options.safeMode || host.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
+  const navClass = (on) => { try { root.documentElement?.classList?.toggle(M.navClass, on); } catch { /* no page */ } };
+  const usable = (el) => { if (!el || el.disabled || el.hidden) return false; const r = el.getBoundingClientRect?.(); return !!r && r.width > 0 && r.height > 0; };
+  const navControls = (r) => { const out = []; for (const el of r?.querySelectorAll?.(M.controls) || []) if (usable(el)) out.push(el); return out; };
+  const inside = (r, el) => !!el && el.isConnected !== false && (r === el || !!r?.contains?.(el));
+  const textBox = typing; // a box that takes typed text: the ring stops on it, and A focuses it (the phone's keyboard)
+  const kind = (el) => el?.tagName === "SELECT" ? "select" : el?.tagName === "INPUT" && String(el.type).toLowerCase() === "range" ? "range" : textBox(el) ? "text" : "tap";
+  const hookFail = (error) => { try { host.reportError?.(error); } catch { /* nowhere to say */ } };
+  const hookCall = (f, r, k, x, y) => { try { f(r, k, x, y); } catch (error) { hookFail(error); } };
+  const menuNow = () => { if (!hooks.root) return null; try { return hooks.root() || null; } catch (error) { hookFail(error); return null; } };
+  function navUnmark() { nav.el?.classList?.remove(M.focusClass); nav.el = null; }
+  function navShow(el, list) {
+    if (!el) return;
+    if (nav.el !== el) { nav.el?.classList?.remove(M.focusClass); nav.el = el; }
+    nav.on = true; navClass(true); el.classList?.add(M.focusClass);
+    if (!textBox(el)) try { el.focus?.({ preventScroll: true }); } catch { /* not focusable */ } // a text box is focused only on A (the phone's keyboard)
+    try { el.scrollIntoView?.({ block: "nearest", inline: "nearest", behavior: navStill() ? "auto" : "smooth" }); } catch { /* no layout */ }
+    const at = list ? list.indexOf(el) : -1;
+    nav.mem.set(nav.root, { el, id: el.id || "", text: String(el.textContent || "").trim().slice(0, 80), tag: el.tagName, idx: at >= 0 ? at : nav.mem.get(nav.root)?.idx || 0 });
+  }
+  // Where the ring goes in `r`: the control it was on there last (or the same control rebuilt: its id, else its words, else its
+  // place in the list), else the control the menu itself focused as it opened, else the first not in a header, else the first.
+  function navStart(r, list) {
+    if (!list.length) return null;
+    const m = nav.mem.get(r);
+    if (m) {
+      if (list.includes(m.el)) return m.el;
+      if (m.id) for (const el of list) if (el.id === m.id) return el;
+      if (m.text) for (const el of list) if (el.tagName === m.tag && String(el.textContent || "").trim().slice(0, 80) === m.text) return el;
+      return list[Math.min(m.idx, list.length - 1)];
+    }
+    const now = root.activeElement;
+    if (now && list.includes(now) && !now.closest?.(M.skipStart)) return now;
+    for (const el of list) if (!el.closest?.(M.skipStart)) return el;
+    return list[0];
+  }
+  function navPlace() { const list = navControls(nav.root), el = navStart(nav.root, list); if (el) navShow(el, list); return !!el; }
+  function navEnter(r) {
+    navUnmark(); nav.root = r; nav.dir = -1; nav.aux = -1; nav.retry = 0; // a direction already held when the menu opens waits to be let go
+    for (let i = 0; i < PAD_COUNT; i++) if (pad.down[i]) releaseKey(PAD_KEY[i]); // a play button held: let go of its action, still down (no press until released)
+    pad.move.x = pad.move.y = pad.look.x = pad.look.y = pad.point.x = pad.point.y = 0;
+    if (lastDevice === "pad") nav.on = true; else { nav.on = false; navClass(false); }
+  }
+  function navLeave() { navUnmark(); nav.root = null; nav.grace = M.graceMs; }
+  function navHide() { nav.on = false; navUnmark(); navClass(false); }
+  function navMove(dir) {
+    const r = nav.root;
+    if (!nav.on || !inside(r, nav.el)) { navPlace(); return; } // the first press shows the ring where it is
+    const el = nav.el, k = kind(el), step = dir === 4 ? 1 : dir === 3 ? -1 : 0;
+    if (step && k === "range") { // a slider: left and right set it, as a drag would
+      const lo = Number(el.min) || 0, hi = el.max === "" || el.max == null ? 100 : Number(el.max), by = Number(el.step) > 0 ? Number(el.step) : 1;
+      const dec = Math.min(6, (String(by).split(".")[1] || "").length), v = Number(Math.min(hi, Math.max(lo, Math.round(((Number(el.value) || 0) + step * by) / by) * by)).toFixed(dec)); // in the step's own decimals (.05 + .8 is .85, not .8500000000000001)
+      if (String(v) !== String(el.value)) { el.value = String(v); navFire(el, "input"); navFire(el, "change"); }
+      return;
+    }
+    if (step && k === "select") { navCycle(el, step, false); return; }
+    const list = navControls(r), rects = list.map((c) => c.getBoundingClientRect()), from = el.getBoundingClientRect?.();
+    const i = padMenuPick(from, rects, dir); if (i >= 0) navShow(list[i], list);
+  }
+  function navFire(el, type) { try { const E = globalThis.Event; if (E) el.dispatchEvent?.(new E(type, { bubbles: true })); } catch { /* no events */ } }
+  function navCycle(el, step, wrap) {
+    const n = el.options?.length || 0; if (!n) return; let i = el.selectedIndex;
+    for (let t = 0; t < n; t++) { i += step; if (wrap) i = (i + n) % n; if (i < 0 || i >= n) return; if (!el.options[i]?.disabled) break; }
+    if (i === el.selectedIndex) return; el.selectedIndex = i; navFire(el, "input"); navFire(el, "change");
+  }
+  function navAccept() {
+    const r = nav.root;
+    if (!nav.on || !inside(r, nav.el)) { if (!navPlace()) r?.click?.(); return; } // no controls at all (a full-screen scene): A taps it
+    const el = nav.el, k = kind(el);
+    if (k === "text") { try { el.focus?.(); } catch { /* not focusable */ } return; }
+    if (k === "select") { navCycle(el, 1, true); return; }
+    if (k === "range") return;
+    el.click?.();
+  }
+  function navBack() { const r = nav.root; if (hooks.back) hookCall(hooks.back, r); else padMenuDismiss(r); }
+  function navTab(step) {
+    const r = nav.root; let tabs = null;
+    for (const q of M.tabRows) { for (const row of r?.querySelectorAll?.(q) || []) { const t = []; for (const b of row.querySelectorAll?.("button") || []) if (usable(b)) t.push(b); if (t.length > 1) { tabs = t; break; } } if (tabs) break; }
+    if (!tabs) return;
+    let cur = tabs.findIndex((b) => { const c = b.getAttribute?.("aria-current"); return (c && c !== "false") || b.getAttribute?.("aria-selected") === "true"; });
+    if (cur < 0) cur = 0;
+    const next = tabs[(cur + step + tabs.length) % tabs.length]; next.click?.();
+    if (!nav.on || nav.root !== r) return; // the ring follows to the new tab (rebuilt or not)
+    const list = navControls(r), want = String(next.textContent || "").trim();
+    const again = list.find((b) => b === next) || list.find((b) => { const c = b.getAttribute?.("aria-current"); return ((c && c !== "false") || b.getAttribute?.("aria-selected") === "true") && String(b.textContent || "").trim() === want; });
+    if (again) navShow(again, list); else nav.el = null;
+  }
+  const navDirOf = (b, x, y) => padPressed(b[MB.up]) ? 1 : padPressed(b[MB.down]) ? 2 : padPressed(b[MB.left]) ? 3 : padPressed(b[MB.right]) ? 4 : stickDir(x, y);
+  const stickDir = (x, y) => { x = Number(x) || 0; y = Number(y) || 0; const d = M.stickDead; return Math.abs(x) >= Math.abs(y) ? (x > d ? 4 : x < -d ? 3 : 0) : (y > d ? 2 : y < -d ? 1 : 0); };
+  // A held direction: once at once, again after delayMs, then every rateMs (one step a frame at most). Returns whether to step.
+  function navRepeat(dir, which, ms) {
+    const prev = which ? nav.aux : nav.dir;
+    if (prev === -1) { if (!dir) { if (which) nav.aux = 0; else nav.dir = 0; } return false; } // held since the menu opened: wait for the let-go
+    if (dir !== prev) { if (which) { nav.aux = dir; nav.auxWait = M.delayMs; } else { nav.dir = dir; nav.wait = M.delayMs; } return dir !== 0; }
+    if (!dir) return false;
+    if (which) { nav.auxWait -= ms; if (nav.auxWait > 0) return false; nav.auxWait = Math.max(1, nav.auxWait + M.rateMs); return true; }
+    nav.wait -= ms; if (nav.wait > 0) return false; nav.wait = Math.max(1, nav.wait + M.rateMs); return true;
+  }
+  function pollMenu(dt, r, act) {
+    const gp = firstPad(); if (!gp) return;
+    pad.held = true; // the paused poll's own let-go is not wanted: buttons stay down until let go
+    if (nav.root !== r) navEnter(r);
+    const b = gp.buttons || [], a = gp.axes || [], skip = pad.skip, ms = Math.max(0, dt) * 1000; pad.skip = false;
+    let edges = 0, pause = false;
+    for (let i = 0; i < PAD_COUNT; i++) { const on = padPressed(b[i]);
+      if (on && !pad.down[i]) { pad.down[i] = 1; if (!skip) { edges |= 1 << i; lastDevice = "pad"; if (act[i] === "pause" && !NAV_BUTTONS.includes(i)) pause = true; } }
+      else if (!on && pad.down[i]) pad.down[i] = 0; }
+    const swap = options.padSwapSticks === true, m = swap ? 2 : 0, l = swap ? 0 : 2;
+    const dir = navDirOf(b, a[m], a[m + 1]), aux = stickDir(a[l], a[l + 1]);
+    if (dir || aux) lastDevice = "pad";
+    if (pause) latch.add("pause"); // Start resumes, as it always has
+    if (edges & (1 << MB.back)) { navBack(); return; } // back first: whatever else was pressed this frame, the menu it was meant for is going
+    if (edges & (1 << MB.accept)) navAccept();
+    else if (edges & (1 << MB.prevTab)) navTab(-1);
+    else if (edges & (1 << MB.nextTab)) navTab(1);
+    if (nav.root !== r) return; // A or a tab opened somewhere else: the next frame finds it
+    if (navRepeat(dir, 0, ms)) navMove(dir);
+    if (hooks.aux) {
+      if (navRepeat(aux, 1, ms)) hookCall(hooks.aux, r, "pan", aux === 4 ? 1 : aux === 3 ? -1 : 0, aux === 2 ? 1 : aux === 1 ? -1 : 0);
+      if (edges & (1 << MB.zoomIn)) hookCall(hooks.aux, r, "zoom", 1, 0);
+      if (edges & (1 << MB.zoomOut)) hookCall(hooks.aux, r, "zoom", -1, 0);
+    }
+    // the page under the ring was rebuilt (a choice, a tab): the ring finds its control again; a menu that opened empty is looked at again shortly
+    if (nav.on && nav.el && !inside(r, nav.el)) { nav.el = null; nav.retry = 0; }
+    if (nav.on && !nav.el && (nav.retry -= ms) <= 0) { nav.retry = M.retryMs; navPlace(); }
+  }
+  // A touch anywhere hides the ring (the next controller press shows it again where it was).
+  host.addEventListener?.("pointerdown", () => { if (padTapping) return; lastDevice = "touch"; if (nav.on) navHide(); }, true); // padTap's own made-up press is the controller's
   function pollPad(dt, paused) {
     if (pad.capture && performance.now() > pad.captureUntil) endCapture(-1);
-    if (pad.n <= 0) return;
+    if (pad.n <= 0) { if (nav.root) { navUnmark(); nav.root = null; } return; }
     const P = CLOSE_VIEW_FEEL.pad, act = padTable();
     // Binding a button (Options): every button, every frame, until one goes down; it does nothing else (no action, no pause).
     if (pad.capture) { const gp = firstPad(); if (!gp) return; const b = gp.buttons || [], skip = pad.skip; pad.skip = false;
       for (let i = 0; i < PAD_COUNT; i++) { const on = padPressed(b[i]); if (on && !pad.down[i] && !skip) { pad.down[i] = 1; endCapture(i); return; } if (!on && pad.down[i]) releaseKey(PAD_KEY[i]); pad.down[i] = on ? 1 : 0; }
       return; }
+    const menu = menuNow();
+    if (menu) { pollMenu(dt, menu, act); return; }
+    if (nav.root) navLeave();
+    if (nav.grace > 0) nav.grace -= Math.max(0, dt) * 1000;
     if (paused) { if (!pad.held) { padLetGo(); pad.held = true; } if ((pad.wait -= Math.max(0, dt) * 1000) > 0) return; pad.wait = P.pausedPollMs; } else { pad.wait = 0; pad.held = false; }
     const gp = firstPad(); if (!gp) { padLetGo(); return; }
     const b = gp.buttons || [], a = gp.axes || [], skip = pad.skip; pad.skip = false;
@@ -322,9 +606,9 @@ export function createInput(root, host = globalThis, options = {}) {
     padStick(Number(a[m]), Number(a[m + 1]), dead, P.outer, P.curve, pad.move); padStick(Number(a[l]), Number(a[l + 1]), lookDead, P.outer, P.lookCurve, pad.look);
     if (pad.move.x || pad.move.y || pad.look.x || pad.look.y) lastDevice = "pad";
     const sp = Number(options.padLookSpeed), speed = sp >= PAD_STICK_SETTINGS.lookSpeed.min && sp <= PAD_STICK_SETTINGS.lookSpeed.max ? sp : 1;
-    pad.look.x *= speed; pad.look.y *= options.padInvertY === true ? -speed : speed;
+    pad.look.x *= speed; pad.look.y *= speed; pad.point.x = pad.look.x; pad.point.y = pad.look.y; if (options.padInvertY === true) pad.look.y = -pad.look.y; // the cursor never inverts (a pointer goes where the stick points)
     for (let i = 0; i < PAD_COUNT; i++) { const on = padPressed(b[i]), k = PAD_KEY[i];
-      if (on && !pad.down[i]) { pad.down[i] = 1; lastDevice = "pad"; if (skip) keys.add(k); else pressKey(k, act[i] || null); }
+      if (on && !pad.down[i]) { pad.down[i] = 1; lastDevice = "pad"; if (nav.grace > 0 && (i === MB.accept || i === MB.back)) continue; if (skip) keys.add(k); else pressKey(k, act[i] || null); } // PAD_MENU.graceMs: just out of the menus, A and B press nothing
       else if (!on && pad.down[i]) { pad.down[i] = 0; releaseKey(k); } }
   }
   host.addEventListener?.("gamepadconnected", (e) => { pad.n++; pad.name = String(e?.gamepad?.id || "Controller"); pad.skip = true; });
@@ -339,7 +623,7 @@ export function createInput(root, host = globalThis, options = {}) {
   let actionTap = null;
   const HOLD_ENDS = ["pointerup", "pointercancel"];
   const press = (b, e) => {
-    lastDevice = "touch";
+    if (!padTapping) lastDevice = "touch";
     const H = holdFor(b.dataset.action);
     if (H) return pressHold(H, b, e);
     e.preventDefault();
@@ -407,6 +691,30 @@ export function createInput(root, host = globalThis, options = {}) {
     }
     if (best) press(best, e);
   }));
+  // PAD_STANDARD.cursor: a tap made by the controller's cursor at (x, y) (CSS px, the viewport's): what lies there gets what a finger
+  // would give it. The game's canvas (or nothing over it): its "worldtap", as a tap on the game. Anything else (a HUD control): the
+  // control under it (PAD_STANDARD.cursor.controls, else the element) gets pointerdown, pointerup and a click, as a finger's tap
+  // does. While it runs the made-up press leaves the input used last on the controller. Returns "world", "control" or "".
+  const padEvent = (type, x, y) => {
+    const C = PAD_STANDARD.cursor, init = { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, pointerId: C.pointerId, pointerType: "mouse", isPrimary: true, button: 0, buttons: type === "pointerdown" ? 1 : 0 };
+    const PE = host.PointerEvent || globalThis.PointerEvent; if (PE) try { return new PE(type, init); } catch { /* an older browser */ }
+    const E = host.Event || globalThis.Event; if (!E) return null; const ev = new E(type, init);
+    for (const k of ["clientX", "clientY", "pointerId", "pointerType", "isPrimary", "button"]) try { Object.defineProperty(ev, k, { value: init[k] }); } catch { /* read-only */ }
+    return ev;
+  };
+  let padTapping = false;
+  function padTap(x, y) {
+    x = Number(x); y = Number(y); if (!Number.isFinite(x) || !Number.isFinite(y)) return "";
+    const el = root.elementFromPoint?.(x, y) || null;
+    if (!el || el === canvas || (canvas?.contains?.(el) ?? false)) { try { const CE = host.CustomEvent || globalThis.CustomEvent; canvas?.dispatchEvent?.(new CE("worldtap", { detail: { clientX: x, clientY: y, pointerType: "pad" } })); } catch (error) { try { host.reportError?.(error); } catch { /* nowhere */ } } return "world"; }
+    const t = el.closest?.(PAD_STANDARD.cursor.controls) || el;
+    if (t.disabled) return "";
+    padTapping = true;
+    try { for (const type of ["pointerdown", "pointerup"]) { const ev = padEvent(type, x, y); if (ev) t.dispatchEvent?.(ev); } t.click?.(); }
+    catch (error) { try { host.reportError?.(error); } catch { /* nowhere */ } }
+    finally { padTapping = false; }
+    return "control";
+  }
   root.addEventListener?.("click", (e) => {
     const tap = actionTap;
     actionTap = null;
@@ -466,7 +774,16 @@ export function createInput(root, host = globalThis, options = {}) {
     },
     // The controller: whether one is connected and its name (Options -> Controls), and the right stick, shaped (the Close View camera).
     pad() { return { connected: pad.n > 0, name: pad.name }; },
+    // Menus on a controller (PAD_MENU): main.js?v=r1441-7a8e23b33a63's three answers. root() the menu open now (a dialog or an overlay; null in play),
+    // back(root) one level back from it, aux(root, "pan", dx, dy | "zoom", +1/-1, 0) the second stick and the triggers. Read a frame.
+    setMenuHooks(h = {}) { hooks.root = typeof h.root === "function" ? h.root : null; hooks.back = typeof h.back === "function" ? h.back : null; hooks.aux = typeof h.aux === "function" ? h.aux : null; },
+    // The control the focus ring is on (null with none showing), and the menu it is in.
+    menuFocus() { return nav.on ? nav.el : null; },
+    menuRoot() { return nav.root; },
     padLook() { return pad.look; },
+    // The right stick for the standard view's cursor (PAD_STANDARD.cursor): shaped and sped as padLook, never Y-inverted. One record.
+    padPoint() { return pad.point; },
+    padTap,
     // The input used last: "pad", "keys" or "touch" (the hints' button glyphs follow it).
     lastDevice() { return lastDevice === "pad" && pad.n <= 0 ? "touch" : lastDevice; }, // a controller unplugged: not a pad any more
     // A hint's text with the glyphs of the input used last (glyphText, the player's own buttons). The last answer is kept, so the
