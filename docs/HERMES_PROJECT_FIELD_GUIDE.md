@@ -7,7 +7,7 @@
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
 
-## Unreleased — the Grove Ascent's route proved after the canopy mend
+## Release 1430 — the Grove Ascent's route proved after the canopy mend
 
 Found while building the grove passes (before 1428 was published): about 8% of groves lost their walkable route once loaded.
 
