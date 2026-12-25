@@ -127,7 +127,7 @@ test('determinism and resume: the same play gives the same rite; saved and reloa
 
 test('a paced rite burns four minutes (RITE_PACE.duration), its phases scaled to it; one begun before keeps five', () => {
   assert.equal(RITE_PACE.duration, 240); assert.equal(ASCENDANCY.duration, 300);
-  const { s, g, o } = at(); g.lastUpdateNow = T0; assert.match(o.lore, /four minutes/); assert.ok(g.interact('begin', o.id).ok);
+  const { s, g, o } = at(); g.lastUpdateNow = T0; g.message = ''; g.map.objects = g.map.objects.filter((k) => k !== o); g.placeSapling(); assert.match(g.message, /four minutes/, 'a new rite: four minutes'); g.map.objects = g.map.objects.filter((k) => k.kind !== 'saplingDais'); g.map.objects.push(o); assert.equal(o.lore, ASCENDANCY.messages.dais, 'the dais object is as generated (explored ground byte for byte)'); assert.ok(g.interact('begin', o.id).ok);
   assert.equal(g.rite.until - g.rite.started, RITE_PACE.duration * 1000); assert.match(g.defeatNotice.detail, /survive 4 minutes/);
   g.riteTick(.05, T0 + RITE_PACE.duration * 500); assert.ok(o.burn > .45 && o.burn < .55, `half burnt at two minutes (${o.burn})`);
   const late = ritePaceFoe(1, 500); g.rite.nextAt = 0; for (const e of g.enemies) if (e.riteFoe) { e.dead = true; e.hp = 0; }
@@ -136,6 +136,6 @@ test('a paced rite burns four minutes (RITE_PACE.duration), its phases scaled to
   // an old rite (no v) resumed: five minutes, and the old words on its tree
   const q = at(); q.g.lastUpdateNow = T0; q.g.interact('begin', q.o.id); const old = roundTrip(q.g, T0 + 500); delete old.session.playerRuntime.rite.v; old.session.playerRuntime.rite.left = 299500;
   const h = new Game(structuredClone(old), 5e6); assert.equal(h.rite.until - h.rite.started, ASCENDANCY.duration * 1000);
-  assert.match(h.map.objects.find((k) => k.kind === 'saplingDais').lore, /five minutes/);
+  h.message = ''; h.map.objects = h.map.objects.filter((k) => k.kind !== 'saplingDais'); h.placeSapling(); assert.match(h.message, /five minutes/, 'an old rite still burning: the five-minute words');
   h.riteTick(.05, 5e6 + 250000 - 500); assert.ok(h.rite, 'still burning past four minutes');
 });

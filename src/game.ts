@@ -13937,8 +13937,8 @@ export class Game {
     if (rec?.done) { const a = { id: `rite-ashes-${this.rx}-${this.ry}`, kind: "riteAshes", name: "Ashes of the Rite", ...at, state: "warm", actions: ["touch"], landmark: true, lore: ASCENDANCY.messages.ashes }; this.map.objects.push(a); return a; }
     if (!rec && !riteTreeFits(this.map, this.save.seed, this.rx, this.ry)) return null; // only where its tree would have room
     const o = triesLeft(rec) <= 0 ? { id, kind: "ruinMarker", name: "Dead Strange Tree", lore: ASCENDANCY.messages.withered, ...at, state: "quiet", actions: ["inspect"] }
-      : { id, kind: "saplingDais", name: ASCENDANCY.name, ...at, scale: 1.5, state: this.rite?.key === riteKey(this.rx, this.ry) ? "burning" : "open", actions: ["begin"], landmark: true, lore: this.rite?.key === riteKey(this.rx, this.ry) && !(this.rite.v >= RITE_PACE.version) ? ASCENDANCY.messages.dais : RITE_PACE.messages.dais }; // RITE_PACE: four minutes (an old rite still burning: five)
-    this.map.objects.push(o); if (o.kind === "saplingDais" && !this.message) this.message = o.lore; return o;
+      : { id, kind: "saplingDais", name: ASCENDANCY.name, ...at, scale: 1.5, state: this.rite?.key === riteKey(this.rx, this.ry) ? "burning" : "open", actions: ["begin"], landmark: true, lore: ASCENDANCY.messages.dais }; // the section's generated object, byte for byte as explored ground had it (RITE_PACE's four minutes are said in the message below)
+    this.map.objects.push(o); if (o.kind === "saplingDais" && !this.message) this.message = this.rite?.key === riteKey(this.rx, this.ry) && !(this.rite.v >= RITE_PACE.version) ? ASCENDANCY.messages.dais : RITE_PACE.messages.dais; // RITE_PACE: a new rite burns four minutes (an old one still burning: five); runtime only, never on the map return o;
   }
   beginRite(o) {
     const key = riteKey(this.rx, this.ry), rec = riteRecord(this.save, this.rx, this.ry);

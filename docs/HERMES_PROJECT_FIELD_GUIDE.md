@@ -19,7 +19,7 @@ Tim (2026-12-24): "I have a crossing dungeon type... like a great tree, a conden
 Tim, 2026-12-25: "The Rite of Ascendancy goes too slow. It should look at my level and my weapon damage, my stat point allocation, and it should increase the number of enemies being spawned, or the rate they spawn, based on how quickly I'm killing them. These Rites of Ascendancy are too easy, or they have too many long stretches without any kind of action."
 
 **CODE:** `src/ascendancy.ts` `RITE_PACE` (version 2), with these parts:
-- `duration` 240 s (Tim, 2026-12-25: four minutes; an old Rite keeps `ASCENDANCY.duration` 300), `grace` 1.5 s and `calm` .04; `riteDuration(R)` picks by `v`, and every phase share is of it. `messages.dais` says four minutes (an old Rite still burning keeps the five-minute words).
+- `duration` 240 s (Tim, 2026-12-25: four minutes; an old Rite keeps `ASCENDANCY.duration` 300), `grace` 1.5 s and `calm` .04; `riteDuration(R)` picks by `v`, and every phase share is of it. `messages.dais` says four minutes in the arrival message (an old Rite still burning keeps the five-minute words); the dais object's own `lore` stays `ASCENDANCY.messages.dais`, because it is part of the generated section and explored ground must regenerate byte for byte (tests/tall-towers.test.ts digests it).
 - `rate`: swing 1.2, tool .8, spell {damage 12, rate .5}, points .5, min 12, floor .6, ceil 12, window 6 s, trust 8 s.
 - `hp`: secs .9 → 3.3 ("the fight should get stronger": +10%), with rankHits champion 2 and rare 3.5.
 - `share` .055 → .22 (+10%), `nativeUp` 1.5.
