@@ -18,7 +18,7 @@ import { BUILD, activeBuildKind } from "./building.ts";
 import { TRICERATOPS_CONTROLS } from "./beast-mounts.ts"; // release 748: the stable
 import { stageOf, tierCap, apertureCeiling, listenerKills, STAGES } from "./stages.ts";
 import { drawRangedEffects as drawCombatEffects, VIEWPORT_CLOSED, VIEWPORT_QUIET_INPUT, viewportClosedTick, viewportClosedStage, viewportNoiseFrames, drawViewportClosed } from "./combat-visuals.ts";
-import { screenToWorld, drawWaymarkIcon, rendererDiagnostics } from "./renderer.ts";
+import { screenToWorld, standardAimTap, drawWaymarkIcon, rendererDiagnostics } from "./renderer.ts";
 import { closeViewAimPick } from "./close-view.ts"; // roof decks: the aimed Rift Step's tap (RIFT_AIM_PLAY: the sky and wall faces too)
 import { PLACE_LABEL_BOX, CLOSE_VIEW, CLOSE_VIEW_HOOKS, CLOSE_VIEW_PROPS, closeViewOn, closeViewSwitchStats, closeViewRenderDiagnostics, closeViewDrawsProps, closeViewPlaceAllowed, closeViewSteer, closeViewUnsteer, closeViewFeel, closeViewPadLook, closeViewShowing, closeViewCompassRotation, closeViewBodyFacingYaw, compassFacingStep, closeViewScreenToWorld, mountCloseViewControls, closeViewLookActive, closeViewLookLabel, closeViewLookToggle, closeViewLookSet, closeViewLookActions, closeViewLookGuard, closeViewLookZoomBy, closeViewHomeZoomTake, createLookHold, closeViewPrewarmDue, prewarmCloseView, prewarmCloseViewGL, MOVE_CAMERA } from "./close-view.ts"; // Close View (2026-11-06): interiors from behind the Wayfarer
 import { renderTimings } from "./renderer.ts";
@@ -384,9 +384,9 @@ setTimeout(() => {
         e.detail.clientX - r.left,
         e.detail.clientY - r.top,
       );
-    if (game.riftAimArmed?.()) { const at = closeViewAimPick(game, r.width, r.height, e.detail.clientX - r.left, e.detail.clientY - r.top, game.riftReach?.()); game.riftAimTap(at || q); persistSoon(); return; } // RIFT_AIM: the tap after arming Rift Step picks its point (the ground or a roof under the finger; RIFT_AIM_PLAY: the sky or a wall face is a point in the air, and a point past the reach is met at the reach)
+    if (game.riftAimArmed?.()) { const at = closeViewAimPick(game, r.width, r.height, e.detail.clientX - r.left, e.detail.clientY - r.top, game.riftReach?.()) || standardAimTap(game, q); game.riftAimTap(at || q); persistSoon(); return; } // AIM_SURFACE: the standard view takes the deck, bough or ground drawn under the tap // RIFT_AIM: the tap after arming Rift Step picks its point (the ground or a roof under the finger; RIFT_AIM_PLAY: the sky or a wall face is a point in the air, and a point past the reach is met at the reach)
     const hit = save.aimMode !== "build" && save.aimMode !== "act" && game.enemyAt(q.x, q.y); // release 309: tap a creature to lock on
-    if (!hit && game.placeShadowClone?.(q.x, q.y)) { persistSoon(); return; } // release 365: the tap after a Shadow Clone sets it; 387: a tap on a creature locks it instead
+    if (!hit && game.cloneAimArmed?.()) { const c = standardAimTap(game, q); if (game.placeShadowClone?.(c.x, c.y, undefined, c.level)) { persistSoon(); return; } } else if (!hit && game.placeShadowClone?.(q.x, q.y)) { persistSoon(); return; } // AIM_SURFACE: on the surface drawn under the tap // release 365: the tap after a Shadow Clone sets it; 387: a tap on a creature locks it instead
     if (hit) { game.lockTarget(hit.id); return; }
     game.aimAt(q.x, q.y);
     const direction = {

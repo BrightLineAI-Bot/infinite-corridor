@@ -507,9 +507,11 @@ const RIFT_DASH = [RIFT_RING_STD.dash, RIFT_RING_STD.dash], NO_DASH = [];
 function drawRiftAimStd(ctx, g, s, groundLift) {
   const p = g.player, C = RIFT_RING_STD, m = g.riftAimMark; ctx.save(); ctx.lineWidth = C.width;
   if (g.riftAimArmed?.()) { const r = Number(g.riftReach?.()) || 0, fx = p.x + .5, fy = p.y + .75; if (r > 0) { ctx.globalAlpha = .55; ctx.strokeStyle = C.armed; ctx.setLineDash?.(RIFT_DASH); ctx.beginPath(); ctx.ellipse(fx * s, (fy - groundLift(p.x, p.y)) * s, r * s, r * s, 0, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash?.(NO_DASH); } }
-  if (g.riftAimArmed?.() && g.riftAim?.preview) { const P = g.riftAim.preview; drawAimReticleStd(ctx, P.x, P.y - groundLift(P.x - .5, P.y - .75), s, P.ok, Number.isFinite(P.air) ? P.air - (Number(g.elevationHere?.(P.x - .5, P.y - .75)) || 0) : 0); } // RIFT_AIM_PLAY: the reticle
-  { const c = g.cloneAimArmed?.() ? g.cloneAimPoint?.() : null; if (c) { const fx = p.x + .5, fy = p.y + .45; ctx.globalAlpha = .45; ctx.strokeStyle = C.armed; ctx.setLineDash?.(RIFT_DASH); ctx.beginPath(); ctx.ellipse(fx * s, (fy - groundLift(p.x, p.y)) * s, c.range * s, c.range * s, 0, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash?.(NO_DASH); drawAimReticleStd(ctx, c.x, c.y - groundLift(c.x - .5, c.y - .75), s, true, 0); } } // Shadow Clone's aim
-  if (m && m.life > 0) { ctx.globalAlpha = Math.max(0, Math.min(1, m.life / (m.max || 1))); ctx.strokeStyle = m.ok ? C.ok : C.bad; ctx.beginPath(); ctx.ellipse(m.x * s, (m.y - groundLift(m.x - .5, m.y - .75)) * s, C.mark * s, C.mark * .6 * s, 0, 0, Math.PI * 2); ctx.stroke(); }
+  if (g.riftAimArmed?.() && g.riftAim?.preview) { const P = g.riftAim.preview, L = Number.isFinite(P.lift) ? P.lift : groundLift(P.x - .5, P.y - .75), base = Number.isFinite(P.level) ? P.level : Number(g.elevationHere?.(P.x - .5, P.y - .75)) || 0; // AIM_SURFACE: on the surface it lands on, at that surface's drawn height (a deck at canopyDeckLift)
+    drawAimReticleStd(ctx, P.x, P.y - L, s, P.ok, Number.isFinite(P.air) ? (P.air - base) * (L > groundLift(P.x - .5, P.y - .75) + .01 ? CANOPY_LIFT : 1) : 0);
+    if (P.missed) drawAimMissStd(ctx, P.ax, P.ay - (Number(P.alift) || 0), s); } // RIFT_AIM_PLAY: the reticle; AIM_SURFACE: the surface aimed at, when the step cannot go there
+  { const c = g.cloneAimArmed?.() ? g.cloneAimPoint?.() : null; if (c) { const fx = p.x + .5, fy = p.y + .45; ctx.globalAlpha = .45; ctx.strokeStyle = C.armed; ctx.setLineDash?.(RIFT_DASH); ctx.beginPath(); ctx.ellipse(fx * s, (fy - groundLift(p.x, p.y)) * s, c.range * s, c.range * s, 0, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash?.(NO_DASH); drawAimReticleStd(ctx, c.x, c.y - (Number.isFinite(c.lift) ? c.lift : groundLift(c.x - .5, c.y - .75)), s, c.ok !== false, 0); } } // Shadow Clone's aim (AIM_SURFACE: at the surface it stands on)
+  if (m && m.life > 0) { ctx.globalAlpha = Math.max(0, Math.min(1, m.life / (m.max || 1))); ctx.strokeStyle = m.ok ? C.ok : C.bad; ctx.beginPath(); ctx.ellipse(m.x * s, (m.y - (Number.isFinite(m.lift) ? m.lift : groundLift(m.x - .5, m.y - .75))) * s, C.mark * s, C.mark * .6 * s, 0, 0, Math.PI * 2); ctx.stroke(); }
   ctx.restore();
 }
 // RIFT_AIM_PLAY's reticle in the standard view (close-view.ts aimReticle's twin): two rings and a cross on the point; an air point
@@ -522,6 +524,16 @@ function drawAimReticleStd(ctx, x, y, s, ok, up) {
   ctx.beginPath(); ctx.moveTo((x - R.cross) * s, cy * s); ctx.lineTo((x + R.cross) * s, cy * s); ctx.moveTo(x * s, (cy - R.cross * .6) * s); ctx.lineTo(x * s, (cy + R.cross * .6) * s); ctx.stroke();
   if (h > .02) { ctx.globalAlpha = .6; ctx.setLineDash?.(AIM_DROP_DASH); ctx.beginPath(); ctx.moveTo(x * s, cy * s); ctx.lineTo(x * s, y * s); ctx.stroke(); ctx.setLineDash?.(NO_DASH); }
 }
+// AIM_SURFACE (constellation.ts RIFT_AIM_SURFACE): a cross on the point aimed at when the step cannot go there (the reticle shows where
+// it goes instead). No allocation.
+export const AIM_MISS_STD = Object.freeze({ size: .22, color: "#ff5a5a", width: 2.4 });
+function drawAimMissStd(ctx, x, y, s) { const M = AIM_MISS_STD; ctx.globalAlpha = .9; ctx.strokeStyle = M.color; ctx.lineWidth = M.width; ctx.beginPath(); ctx.moveTo((x - M.size) * s, (y - M.size * .6) * s); ctx.lineTo((x + M.size) * s, (y + M.size * .6) * s); ctx.moveTo((x + M.size) * s, (y - M.size * .6) * s); ctx.lineTo((x - M.size) * s, (y + M.size * .6) * s); ctx.stroke(); }
+// The standard view's last frame: the camera's lift (tiles: the height the world is drawn from, viewLift) and the frame drawn. A tap's
+// screenToWorld point less this lift is a point's drawn row (standardAimTap). Written once a frame, never allocated.
+export const STANDARD_VIEW_LIFT = { lift: 0, frame: -1 };
+// AIM_SURFACE: a standard-view world tap (screenToWorld's point) as the surface drawn under it (game.ts standardAimPick): the feet point
+// on that deck, bough, roof or ground, with its level. Close View, or a map drawn flat, takes the point as it is.
+export function standardAimTap(g, q) { if (!q || typeof g?.standardAimPick !== "function" || g.riftAimWanted?.()) return q; return g.standardAimPick(q.x, q.y - (Number(STANDARD_VIEW_LIFT.lift) || 0)); }
 export function screenToWorld(g, w, h, x, y) {
   const c = cameraTransform(g, w, h);
   return { x: (x - c.x) / c.tileSize, y: (y - c.y) / c.tileSize };
@@ -3645,6 +3657,7 @@ export function render(ctx, g, w, h, now) {
   const canopyOn = treeViewOf(g) && !worldCapture ? roofDeckById(g.map, g.standingDeck?.()?.id) : null, canopyUp = canopyOn?.canopy ? Math.max(0, canopyOn.level * LIFT_PER_LEVEL * (canopyOn.land ? 1 : CANOPY_LIFT) - groundLift(p.x, p.y)) : 0; // CANOPY_LAYER_DRAW: on the canopy layer the Wayfarer stands at its height
   const stepLift = standardStepEase(g, hopLift ?? groundLift(p.x, p.y) + canopyUp /* TREE_SHADOW: the deck's height, so a flat deck over uneven ground never bobs and a hop's landing on the next deck is eased */, jumping, now, worldCapture || closeViewCapturing() || fallLift != null || !!g.glide || !!g.droneLift || !treeViewOf(g) || !!g.save?.boat?.aboard, lift / s); // a step up or down a level (or a hop's landing on the next branch) is eased, never cut (standardStepEase)
   const viewLift = worldCapture ? 0 : g.glide && treeViewOf(g) ? discLift(g.glide.z) * CANOPY_LIFT : fallLift ?? (hopLift ?? groundLift(p.x, p.y)) + stepLift + canopyUp; // 637: a glide is drawn at the great tree's scale // release 635: the camera follows a glide's height
+  STANDARD_VIEW_LIFT.lift = viewLift; STANDARD_VIEW_LIFT.frame = now; // AIM_SURFACE: a tap's drawn row (standardAimTap)
   const spinoShakeAt = shakeOffset(g.spinoShake, now, shakeQuiet(g.presentation)); // the screen shake (spino-rex.ts): none with Screen shake off, reduced motion or safe mode
   ctx.translate(Math.round(w / 2 - p.x * s + spinoShakeAt.x), Math.round(h / 2 - (p.y - viewLift) * s + spinoShakeAt.y));
   cloudSky = !!g.map?.skyCloud; // release 589

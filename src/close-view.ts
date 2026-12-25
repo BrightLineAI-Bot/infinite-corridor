@@ -2507,7 +2507,7 @@ export function closeViewAimYaw() { return CAM.valid ? CAM.yaw : NaN; }
 // meets the drawn face or lip of a higher ledge (ground drawn over `face` levels above its own tile's level) aims on, at most `lip`
 // tiles, to the ledge's own tile.
 export const CLOSE_VIEW_AIM = Object.freeze({ x: .5, y: .5, floor: 2, tiltMax: 82, tiltHome: 4, face: .3, lip: 1, step: .05, steps: 480, ring: 11, cross: 8, gap: 4, width: 2, ok: "#e6d4ff", bad: "#ff5a5a", shade: "rgba(0,0,0,.55)" });
-const AIM_POINT = { x: 0, y: 0, z: 0, air: null, sx: 0, sy: 0 }, AIM_STATE = { on: false, tilt: 0 };
+const AIM_POINT = { x: 0, y: 0, z: 0, air: null, level: null, sx: 0, sy: 0 }, AIM_STATE = { on: false, tilt: 0 };
 // MOVE_CAMERA (traversal feel, round 3: Close View's camera and aim; Tim, 2026-12-24). Close View only; one table:
 // aim: the crosshair's point holds steady (closeViewAimPoint). `graze` levels: a ray that clears a ledge's lip by less than this puts
 //   its point between the lip and where it lands beyond, in proportion (so the reticle slides off a lip, never leaps a plateau);
@@ -2572,6 +2572,14 @@ export const closeViewLookUpTilt = () => LOOK_UP.tilt;
 function aimOpen(on, g = null) { if (on && !AIM_STATE.on && LOOK_UP.tilt > 0) { AIM_STATE.tilt = Math.min(CLOSE_VIEW_AIM.tiltMax * DEG, AIM_STATE.tilt + LOOK_UP.tilt); LOOK_UP.tilt = 0; } /* MOVE_CAMERA.lookUp: the aim takes the look-up tilt over */ AIM_STATE.on = !!on; if (!on) AIM_HOLD.kind = 0; if (on || !(AIM_STATE.tilt > 0)) return; const reduce = !!(g?.presentation?.reduceMotion || g?.presentation?.safeMode); AIM_STATE.tilt = reduce || !g ? 0 : AIM_STATE.tilt * Math.exp(-CLOSE_VIEW_AIM.tiltHome * Math.min(.1, Math.max(0, CAM.dt || 0))); if (AIM_STATE.tilt < .002) AIM_STATE.tilt = 0; } // closed: the view comes down over a moment (at once with Reduced Motion), so a step up is seen from below
 export const closeViewAimLift = () => AIM_STATE.tilt;
 export const closeViewAimLive = (g) => closeViewShowing(g) && CAM.valid && CAM.w > 0 && CAM.h > 0;
+// AIM_SURFACE (constellation.ts RIFT_AIM_SURFACE): the level of the surface the ray met at (x, y) drawn at height z: a deck whose drawn
+// top is there (its tier), else the ground's or the wood's level. The game stands the step (or the shadow) on that surface or nowhere.
+function aimSurfaceLevel(map, x, y, z) { const unit = map?.canopy ? OUTDOOR.terrain.canopyLevel : OUTDOOR.terrain.level, d = roofDeckAt(map, x, y, z / unit + .5);
+  if (d && Math.abs(deckSurfaceZ(map, x, y, z + .01) - z) < .05) return d.level; return tileElevAt(map, x, y); }
+// AIM_SURFACE: the drawn height of the surface at `level` at (x, y) (a deck of that level, else the ground), for the reticle.
+function levelSurfaceZ(map, x, y, level) { const unit = map?.canopy ? OUTDOOR.terrain.canopyLevel : OUTDOOR.terrain.level, g = surfaceZ(map, x, y), d = roofDeckAt(map, x, y, level + .75);
+  const dz = d && Math.abs(d.level - level) <= .5 ? deckSurfaceZ(map, x, y, (level + .25) * unit) : NaN; return Number.isFinite(dz) ? dz : g; }
+export const CLOSE_VIEW_AIM_SURFACE = Object.freeze({ level: aimSurfaceLevel, z: levelSurfaceZ }); // for tests
 export function closeViewAimPoint(g, reach = 0, levelTiles = 0) {
   if (!closeViewAimLive(g)) return null;
   const A = CLOSE_VIEW_AIM, map = g.map, p = g.player, sx = CAM.w * A.x, sy = CAM.h * aimY(), b = (sx - CAM.ppx) / CAM.F, a = (CAM.ppy - sy) / CAM.F;
@@ -2595,11 +2603,11 @@ export function closeViewAimPoint(g, reach = 0, levelTiles = 0) {
       const d = hypot2(hx - fx, hy - fy);
       if (held === 3 && d > R - H.reachHold && Number.isFinite(pz)) break; // an air point held: ground this near the reach keeps it in the air
       if (lc < Infinity && kind === 1) { const k = aimGraze(lc / unit); hx = lx + (hx - lx) * k; hy = ly + (hy - ly) * k; hz = Math.max(surfaceZ(map, hx, hy), deckSurfaceZ(map, hx, hy, Z)); if (k < .5) kind = 2; } // off a grazed lip: between it and the landing beyond
-      hold.kind = kind; AIM_POINT.x = hx; AIM_POINT.y = hy; AIM_POINT.z = hz; AIM_POINT.air = null; AIM_POINT.sx = sx; AIM_POINT.sy = sy; return AIM_POINT; }
+      hold.kind = kind; AIM_POINT.x = hx; AIM_POINT.y = hy; AIM_POINT.z = hz; AIM_POINT.air = null; AIM_POINT.level = aimSurfaceLevel(map, hx, hy, hz); AIM_POINT.sx = sx; AIM_POINT.sy = sy; return AIM_POINT; }
     px = X; py = Y; pz = Z; const up = levelTiles > 0 && unit > 0 ? Math.max(0, Z - chest) / unit * levelTiles : 0; if (hypot2(hypot2(X - fx, Y - fy), up) > Rk) break; } // out past the reach (along the aim, with levelTiles): as far as it goes
   if (!Number.isFinite(px) || !Number.isFinite(pz) || !(unit > 0)) { hold.kind = 0; return null; }
   if (lc < Infinity) { const k = aimGraze(lc / unit), F0 = CLOSE_VIEW.camera.orbit.focus; px = lx + (px - lx) * k; py = ly + (py - ly) * k; pz = lz + F0 + (pz - lz - F0) * k; } // MOVE_CAMERA.aim: off a grazed lip into the air, from the lip
-  hold.kind = 3; AIM_POINT.x = px; AIM_POINT.y = py; AIM_POINT.z = pz; AIM_POINT.air = (pz - CLOSE_VIEW.camera.orbit.focus) / unit; AIM_POINT.sx = sx; AIM_POINT.sy = sy; return AIM_POINT; // her chest goes where the crosshair points: the feet `focus` under it
+  hold.kind = 3; AIM_POINT.level = null; AIM_POINT.x = px; AIM_POINT.y = py; AIM_POINT.z = pz; AIM_POINT.air = (pz - CLOSE_VIEW.camera.orbit.focus) / unit; AIM_POINT.sx = sx; AIM_POINT.sy = sy; return AIM_POINT; // her chest goes where the crosshair points: the feet `focus` under it
 }
 // The held button's drag while aiming: (dx, dy) CSS px since the last frame turn and tilt the view as the drag-anywhere camera
 // does (CLOSE_VIEW.drag, the player's sensitivity; dragging up looks up). False with no view to turn.
@@ -2685,8 +2693,8 @@ function riftAimRing(ctx, g) {
   ctx.save(); ctx.lineWidth = C.width;
   if (armed) { const fx = footX(p), fy = footY(p), z = surfaceZ(g.map, fx, fy) + Math.max(0, capturedPlayer?.lift || 0), r = Number(g.riftReach?.()) || 0;
     if (r > 0) { ctx.globalAlpha = .55; ctx.strokeStyle = C.armed; ctx.setLineDash?.([6, 6]); worldRing(ctx, fx, fy, z, r); ctx.setLineDash?.([]); }
-    const P = g.riftAim?.preview; if (P) { aimReticle(ctx, g, P.x, P.y, Number.isFinite(P.air) ? P.air : null, P.ok); if (P.cv) aimCrosshair(ctx, P.ok); } } // RIFT_AIM_PLAY: the reticle; CLOSE_VIEW_AIM: the screen's crosshair while the camera aims
-  if (aiming) { aimReticle(ctx, g, aiming.x, aiming.y, null, aiming.ok); aimCrosshair(ctx, aiming.ok); } // CLOSE_VIEW_AIM: a held Shadow Clone aimed by the camera
+    const P = g.riftAim?.preview; if (P) { aimReticle(ctx, g, P.x, P.y, Number.isFinite(P.air) ? P.air : null, P.ok, P.ok ? P.level : null); if (P.cv) aimCrosshair(ctx, P.ok && !P.missed); } } // AIM_SURFACE: the crosshair is red on a surface the step cannot reach (the reticle shows where it goes instead) // RIFT_AIM_PLAY: the reticle; CLOSE_VIEW_AIM: the screen's crosshair while the camera aims
+  if (aiming) { aimReticle(ctx, g, aiming.x, aiming.y, null, aiming.ok, aiming.level); aimCrosshair(ctx, aiming.ok); } // CLOSE_VIEW_AIM: a held Shadow Clone aimed by the camera
   if (clone) { const fx = footX(p), fy = footY(p), z = surfaceZ(g.map, fx, fy) + Math.max(0, capturedPlayer?.lift || 0); ctx.globalAlpha = .45; ctx.strokeStyle = C.armed; ctx.setLineDash?.(AIM_DASHES.clone); worldRing(ctx, fx, fy, z, clone.range); ctx.setLineDash?.(AIM_DASHES.none); aimReticle(ctx, g, clone.x, clone.y, null, true); }
   if (m && m.life > 0) { const z = Number.isFinite(m.z) ? m.z : Math.max(surfaceZ(g.map, m.x, m.y), deckSurfaceZ(g.map, m.x, m.y)); ctx.globalAlpha = Math.max(0, Math.min(1, m.life / (m.max || 1))); ctx.strokeStyle = m.ok ? C.ok : C.bad; worldRing(ctx, m.x, m.y, z, C.mark); }
   ctx.restore();
@@ -2695,8 +2703,8 @@ function riftAimRing(ctx, g) {
 // the step can go there, red when it cannot. `air`: the point's height in levels, or null on the ground. No allocation.
 const AIM_DASHES = { clone: [4, 7], drop: [3, 4], none: [] };
 export const AIM_RETICLE = Object.freeze({ outer: .42, inner: .16, cross: .6, ok: "#e6d4ff", bad: "#ff5a5a", width: 2.4 });
-function aimReticle(ctx, g, X, Y, air, ok) {
-  const R = AIM_RETICLE, ground = Math.max(surfaceZ(g.map, X, Y), deckSurfaceZ(g.map, X, Y)), unit = g.map === RELIEF.map ? (g.map?.canopy ? OUTDOOR.terrain.canopyLevel : OUTDOOR.terrain.level) : LIFT_PER_LEVEL, Z = Number.isFinite(air) ? Math.max(ground, air * unit) : ground;
+function aimReticle(ctx, g, X, Y, air, ok, level = null) {
+  const R = AIM_RETICLE, ground = Number.isFinite(level) ? levelSurfaceZ(g.map, X, Y, level) : Math.max(surfaceZ(g.map, X, Y), deckSurfaceZ(g.map, X, Y)), /* AIM_SURFACE: on the surface it lands on */ unit = g.map === RELIEF.map ? (g.map?.canopy ? OUTDOOR.terrain.canopyLevel : OUTDOOR.terrain.level) : LIFT_PER_LEVEL, Z = Number.isFinite(air) ? Math.max(ground, air * unit) : ground;
   ctx.globalAlpha = .95; ctx.strokeStyle = ok ? R.ok : R.bad; ctx.lineWidth = R.width; worldRing(ctx, X, Y, Z + .02, R.outer); worldRing(ctx, X, Y, Z + .02, R.inner);
   ctx.beginPath(); let q = project(X - R.cross, Y, Z + .02); if (q) { ctx.moveTo(q.sx, q.sy); q = project(X + R.cross, Y, Z + .02); if (q) ctx.lineTo(q.sx, q.sy); } q = project(X, Y - R.cross, Z + .02); if (q) { ctx.moveTo(q.sx, q.sy); q = project(X, Y + R.cross, Z + .02); if (q) ctx.lineTo(q.sx, q.sy); } ctx.stroke();
   if (Z > ground + .05) { ctx.globalAlpha = .6; ctx.setLineDash?.(AIM_DASHES.drop); ctx.beginPath(); q = project(X, Y, Z); if (q) { ctx.moveTo(q.sx, q.sy); q = project(X, Y, ground); if (q) ctx.lineTo(q.sx, q.sy); } ctx.stroke(); ctx.setLineDash?.(AIM_DASHES.none); worldRing(ctx, X, Y, ground + .02, R.inner); }
