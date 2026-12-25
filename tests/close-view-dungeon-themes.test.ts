@@ -158,7 +158,7 @@ test('Close View is allowed by place kind; ordinary dungeons refuse it, saying t
   assert.equal(place('dungeon', { id: 'proving:combat:ashling:0' }), 'lab');
   for (const id of ['dungeon:S:1:2:hollow', 'the-deep-v1:x', 'hunt-instance:x', 'elite-portal:x', 'x:annex2']) assert.equal(place('dungeon', { id, theme: 'fungal' }), 'crossing', id);
   // version 2 (Tim, 2026-11-27): the Deep and labyrinths are dungeons of the world too, always Standard View
-  assert.equal(P.version, 3); // version 3 (Tim, 2026-12-24): a Grove Ascent (`grove`) allows it too (tests/grove-ascent.test.ts)
+  assert.equal(P.version, 4); // version 3 (Tim, 2026-12-24): a Grove Ascent (`grove`) allows it too (tests/grove-ascent.test.ts); version 4 (2026-12-25): the Bonewild (`wilds`, tests/dino-wilds.test.ts)
   for (const [k, v] of Object.entries(P.allowed)) assert.equal(v, !['crossing', 'underwater', 'deep', 'cube'].includes(k), k);
   assert.equal(P.occluded, 'The view is occluded.');
   // in a crossing: the switch stays on but does not apply; the Oculus refuses with the HUD message and changes nothing

@@ -13,7 +13,7 @@ import { labyrinthPlan, labFogOn } from '../src/labyrinths.ts';
 const idle = { state: { x: 0, y: 0 }, consume: () => false, held: () => false };
 function enter(seed = 'CHART1', tag = 'chart-test', s = null) {
   s ||= freshSave(); s.seed = seed; const g = new Game(s, 0); g.rx = 5; g.ry = 5; g.loadArea('overworld', false);
-  const id = `dungeon:${seed}:g${s.worldGeneration}:5:5:${tag}`; s.session.activeDungeonId = id; s.session.dungeonReturn = { rx: 5, ry: 5, x: 16, y: 16 };
+  const id = `dungeon:${seed}:g${s.worldGeneration}:5:5:${tag}`; s.session.activeDungeonId = id; if (!s.consequences.dungeons[id]) s.consequences.dungeons[id] = { dinoWilds: 0 }; /* the Bonewild's roll held (dino-wilds.ts): like a Grove Ascent it is open country, seen whole, with no floor to chart */ s.session.dungeonReturn = { rx: 5, ry: 5, x: 16, y: 16 };
   g.loadArea('dungeon', false); g.player.x = g.map.entry.x; g.player.y = g.map.entry.y; return { s, g, id };
 }
 const tick = (g, t = 1000) => g.update(.016, idle, t);

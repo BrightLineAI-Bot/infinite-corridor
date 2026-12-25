@@ -6,7 +6,7 @@ import { freshSave } from '../src/types.ts';
 import { Game, DUNGEON_BOOST } from '../src/game.ts';
 import { dungeonHistory } from '../src/interactions.ts';
 
-const enter = (seed, at = [7, 2]) => { const s = freshSave(); s.seed = seed; s.level = 20; const id = `dungeon:${seed}:g1:${at[0]}:${at[1]}:room`; s.session.activeDungeonId = id; s.session.dungeonReturn = { rx: at[0], ry: at[1], x: 16, y: 16 }; const g = new Game(s, 0); g.loadArea('dungeon', false); return { s, g, id }; };
+const enter = (seed, at = [7, 2]) => { const s = freshSave(); s.seed = seed; s.level = 20; const id = `dungeon:${seed}:g1:${at[0]}:${at[1]}:room`; s.session.activeDungeonId = id; s.consequences.dungeons[id] = { dinoWilds: 0 }; /* the Bonewild's roll held (dino-wilds.ts): an ordinary crossing, whose extra foes this counts */ s.session.dungeonReturn = { rx: at[0], ry: at[1], x: 16, y: 16 }; const g = new Game(s, 0); g.loadArea('dungeon', false); return { s, g, id }; };
 
 test('dungeon foes have 20% more health and hit 20% harder; overworld foes do not', () => {
   assert.deepEqual([DUNGEON_BOOST.hp, DUNGEON_BOOST.damage, DUNGEON_BOOST.count], [1.2, 1.2, .2]);

@@ -51,6 +51,7 @@ test('pinned on first generation only: about one in twenty each, never with a tu
   const n = { kindle: 0, wells: 0, none: 0, turning: 0, all: 0 };
   for (let w = 0; w < 4; w++) { const seed = `FR${w}`, a = save(seed), b = save(seed);
     for (let k = 0; k < 150; k++) { const id = idOf(seed, k), ma: any = generatePinnedDungeon(a, id), mb: any = generatePinnedDungeon(b, id), ha = a.consequences.dungeons[id], hb = b.consequences.dungeons[id];
+      if (ha.dinoWilds >= 1) continue; // a Bonewild (dino-wilds.ts) is open country, laid before any floor feature: not a crossing these count
       n.all++; assert.equal(ha.floorsVersion, 1); assert.equal(ha.floorFeature, hb.floorFeature, 'deterministic'); assert.equal(js(ma), js(mb));
       if (ha.turningAnnex >= 1) { n.turning++; assert.equal(ha.floorFeature, 0, 'never with a turning crossing'); }
       if (ha.floorFeature) n[ha.floorFeature]++; else n.none++;
