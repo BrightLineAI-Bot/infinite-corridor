@@ -101,7 +101,7 @@ function commit(g, a, now, move) {
   if (!a.committed) { a.committed = true; if (a.form === 'great') a.useBefore = Math.floor(clamp(durable(g).uses, 0, M.uses)); }
   if (move !== 'tap' && !a.rr) a.rr = g.chargedRelease?.() || 0;
   const cd = a.form === 'great' ? M.great.cadence : M.tap.cadence;
-  k.ready = cd * clamp(g.moonbeamCooldownScale?.(), .1, 5, 1);
+  k.ready = cd * clamp(g.moonbeamCooldownScale?.(), .1, 5, 1); k.lightTap = move === 'tap' && a.form === 'rapier'; // runtime only (moonbeamCancelTap)
   if (g.player) g.player.attackReadyAt = now + k.ready * 1000;
 }
 function sight(g, x, y, tx, ty) {
@@ -516,6 +516,24 @@ function tickShot(g, q, dt, now) {
   }
   if (q.on && q.left <= EPS) finishShot(g, q, now, false);
 }
+function tapLands(g, q, now) {
+  if (q.shape === 'sweep') sweepHit(g, q.a, now, 'tap', q.share, q.length, q.arc); else lineHit(g, q.a, now, 'tap', q.share, q.length, q.width);
+  extras(g, q.a, now, 'tap', q.share, q.length, q.width, q.shape, q.arc); if (q.a.form === 'great') shot(g, q.a, 'wave', M.great.waveShare, now);
+}
+// The Nunchaku's animation cancel (tool-nunchaku.ts NUNCHAKU.cancelResolvesBlow; Tim, 2026-12-24: "the moon phase should get the
+// animation cancel, because you still literally swing the blade"): the plain light swing only (a rapier tap; never the empowered
+// tap and its wave, a hold, the step, the dash, the counter or Guiding Moonlight's shots). A tap still on its way lands now, as it
+// would have (its own hit, Echo copies and tap credit), and is spent; its cadence is skipped, so the next tap is ready at once.
+// Nothing else holding the body (an action, a hold, another queued move) is touched. Returns whether it cancelled anything.
+export function moonbeamCancelTap(g, now = 0) {
+  const k = g.moonbeam; if (!k || k.opaque || !active(g) || k.hold || k.action || !k.lightTap) return false;
+  let landed = false;
+  for (const q of k.queue) if (q.on && q.what === 'tap' && q.a?.form === 'rapier') { q.on = false; tapLands(g, q, now); landed = true; } // spent first: it never lands twice
+  if (k.queue.some(q => q.on && BODY_QUEUE.has(q.what))) return landed;
+  if (!landed && !(k.ready > EPS)) return false;
+  k.ready = 0; k.lightTap = false; if (g.player) g.player.attackReadyAt = Math.min(finite(g.player.attackReadyAt), now);
+  return true;
+}
 export function tickMoonbeam(g, dt, now = 0, input = null) {
   const k = g.moonbeam; if (!k) return; if (k.where !== where(g)) cleanArea(g, k, true);
   if (!(g.player?.hp > 0)) { cleanArea(g, k, true); return; }
@@ -529,8 +547,7 @@ export function tickMoonbeam(g, dt, now = 0, input = null) {
     k.ready = Math.max(0, k.ready - step); const admitted = tickBuffer(g, step, now, input);
     tickHold(g, admitted ? 0 : step, now, input); tickAction(g, step, now, input);
     for (const q of k.queue) if (q.on) { q.wait -= step; if (q.wait > EPS) continue;
-      if (q.what === 'tap') { if (q.shape === 'sweep') sweepHit(g, q.a, now, 'tap', q.share, q.length, q.arc); else lineHit(g, q.a, now, 'tap', q.share, q.length, q.width);
-        extras(g, q.a, now, 'tap', q.share, q.length, q.width, q.shape, q.arc); if (q.a.form === 'great') shot(g, q.a, 'wave', M.great.waveShare, now); }
+      if (q.what === 'tap') tapLands(g, q, now);
       else if (q.what === 'counter') counterContact(g, q.a, now);
       else if (q.what === 'evade') { if (active(g) && !g.moonbeamBlocked?.(now)) { const d = movementAim(g, input) || { x: q.dx, y: q.dy };
         if (move(g, d.x, d.y, M.light.step) > EPS) g.player.invulnerableUntil = Math.max(finite(g.player.invulnerableUntil), now + M.light.invulnerability * 1000); } }
