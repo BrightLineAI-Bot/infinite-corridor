@@ -6,6 +6,14 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+
+## Unreleased — holding Dodge no longer swaps the preset
+
+Tim, 2026-12-25: "Take off the hold-Dodge preset swap. It doesn't work well; I keep swapping presets and not doing what I need to do."
+
+**CODE:** `game.ts` `MOVE_FEEL.presetHold` gains `on: false`; `tickPresetHold` clears `presetHold` and returns at once while it is off. The Preset button (`switchPreset`) is unchanged. `tests/move-feel.test.ts` now checks that a long Dodge hold dodges once and never swaps.
+
+**BOUNDARY:** No save change; a saved `presetHold` clock is cleared on the first frame. The hold code stays in place behind the flag in case a different button combination is wanted later.
 ## Release 1425 — the Ascetic's Headdress: the gauge bonus, a faster gauge, Imbue Weapon's share, and Viscera Spikes' Smite mode (Smite Pop)
 
 Tim (2026-12-24): first "if you have your full gauge and you don't do the Visceral Wave, it'll give you more damage, maybe another 2%", then a ramp ("as your Viscera Wave comes to full, it goes from 0 to maybe 5% extra damage... when it's full you can hold it"), and "it just takes so long to get up there... it's not really worth it". A passive for the Headdress, viscera spikes, never attacking on their own; refined the same day: slotted, not free; "it should just do smite damage... after an enemy has taken enough smite damage those spikes appear... if the smite counter is overfilled... three spikes go off, bang bang bang, in rapid succession, almost like an afterimage"; Smite counts only his own damage (his weapon, tools, spells, items, the Wave, his damage over time, his summons), never hazards or other creatures; spikes scale off the damage that banked them, never a share of the foe's health. And Imbue Weapon with the Headdress: "it'll take its damage and add it as extra magic damage to all of your attacks... maybe half".
