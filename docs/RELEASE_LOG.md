@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1425 (this merge, #1103); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1426 (this merge, #PRNUM); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1426 | Claude | claude/echo-notches / #PRNUM | Two more Echo notches at the fifth Gate | Merged (#PRNUM); preview follows. |
 | 1425 | Claude | claude/ascetic-passives / #1103 | Ascetic's Headdress: Viscera Spikes and Smite Pop, glyph meanings, Brimming, a faster gauge, forge scaling | Merged (#1103); preview follows. |
 | 1424 | Claude | claude/pact-nunchaku / #1101 | The Nunchaku under Heavenly Pact (3.5 woven with the fists) and as a light-weaving animation cancel for swing weapons and the Moon Phase light swing | Merged (#1101); preview follows. |
 | 1423 | Claude | claude/move-canyons / #1102 | Traversal round 5b: more catwalks and arches, great canyons with bridges and walkways, horizon landmarks | Merged (#1102); preview follows. |
