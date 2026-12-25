@@ -148,8 +148,9 @@ test('the horde rumour is told floor or not, once, and looks 48 sections out; th
   assert.equal(needsRumour(s), false, 'the lead floor is met, as it was all the 60-hour run');
   const r = rumourTurn(s, 'warden-oren', 0, 0); assert.equal(r?.rumour?.kind, 'horde', 'told anyway'); assert.equal(r.rumour.rx, 8); assert.equal(r.rumour.ry, -4);
   assert.equal(rumourTurn(s, 'vendor-vela', 0, 0), null, 'once: no second rumour above the floor'); assert.equal(liveRumours(s).filter((q) => q.kind === 'horde').length, 1);
-  // farther out on the same world: none within the old 24, one within 48
-  assert.equal(nearestHorde(s, 0, 30, 24), null); const far = nearestHorde(s, 0, 30); assert.ok(far && far.d > 24 && far.d <= HORDE_RUMOUR.radius, JSON.stringify(far));
+  // farther out on the same world: one within 48 (HORDE_RARITY version 2 made new-ground hordes three times as common, so one now lies
+  // within the old 24 here too; the radius is kept)
+  const far = nearestHorde(s, 0, 30); assert.ok(far && far.d <= HORDE_RUMOUR.radius, JSON.stringify(far));
   const sh = nearestShaft(s, 0, 0); assert.ok(sh && sh.d <= PITY.radius);
 });
 
