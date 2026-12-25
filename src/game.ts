@@ -286,7 +286,7 @@ import { WATCHER_FIGHT, isWatcherArenaId, generateWatcherArena, watcherEyeAt, wa
 import { WATCHER_HIDDEN, watcherOddLines, secondSuitOffered, foldSecondSuit, laySecondShoreSuit } from "./watcher-hidden.ts"; // the Watcher's arc, step 9: the hidden conditions and their odd lines
 import { WATCHER_MANTLE, grantMantle, takeUpMantle, tickMantle, mantleOn, mantleFoldTo, spendMantleFold } from "./watcher-mantle.ts"; // the Watcher's arc, step 10: the Watcher's Mantle
 import { WATCHER_REOPEN, watcherReopenDue, settleReopen, reopenKeepSite, noteReopenKeep, reopenShrineAt, reopenShrineSeen } from "./watcher-reopen.ts"; // the Watcher's arc, step 10: the eye reopening farther out
-import { arrayPylons, runName, FAR, LISTENER_FORMS, ensureFarArray, arrayMouthAt, beginArrayRun, isArrayRun, runBossSpawn, summonSpawn, scaleForGate, summonThresholds, listenerHides, guardianFelled, listenerFelled, beginListenerArena, piecesNeeded, killsToClimb, piecesToUnlock, boonTotals, tuneArrayBoss, silentMouthAt, relaysUntilReturn, LISTENER_CYCLE } from "./far-array.ts";
+import { arrayPylons, runName, FAR, LISTENER_FORMS, ensureFarArray, arrayMouthAt, beginArrayRun, isArrayRun, runBossSpawn, summonSpawn, scaleForGate, summonThresholds, listenerHides, guardianFelled, listenerFelled, beginListenerArena, piecesNeeded, killsToClimb, piecesToUnlock, boonTotals, tuneArrayBoss, silentMouthAt, relaysUntilReturn, LISTENER_CYCLE, LISTENER_THREAT, setListenerReference } from "./far-array.ts";
 import { addSkirmish, skirmishFields, updateSkirmisher } from "./skirmishes.ts";
 import { unharmablePerson, keepPersonWhole } from "./townsfolk.ts"; // Tim (2026-11-20): no non-hostile person can be harmed
 import { addIlse, meetIlse } from "./ilse.ts";
@@ -1643,6 +1643,9 @@ export function stalkerBaseHp(save, stats = {}) { return stalkerVitals(gateReven
 // (bruisers.ts tuneBruiser: each a share of it; their ramp and Torment then the Stalker's, game.ts regionalScale).
 export function stalkerBaseVitals(save, stats = {}) { const beast = beastProfileVitals({ hitsToKill: 0, hpPerLevel: 0, damageShare: STALKER.vitals.damageShare }, save, stats); return stalkerVitals(gateRevenantVitals(save, stats, true).hp * BEAST_THREAT.endurance, beast.damage); }
 setBeastHealth("stalker", stalkerBaseHp);
+// The Listener at the Stalker's strength (far-array.ts LISTENER_THREAT): the Stalker's base vitals with its ring tiers at the Mouth the run was entered from.
+export function listenerReference(save, stats = {}, at = null) { const v = stalkerBaseVitals(save, stats), ring = at ? regionalThreat(Number(at.rx) || 0, Number(at.ry) || 0).ring : 0; return { hp: v.hp * beastHealthTier(ring), damage: v.damage * beastTorment(ring) }; }
+setListenerReference(listenerReference);
 // Thunderbelly (sky-whale.ts SKY_WHALE_POWER): about the three Foundry Bailiffs together, so shares of the Stalker's base vitals as theirs are
 // (its world-beast row names these rules; the regional ramp and Beast Torment then apply as for every world beast).
 setBeastHealth(SKY_WHALE_ID, (save, stats) => stalkerBaseVitals(save, stats).hp * SKY_WHALE_POWER.hpShare);
@@ -4905,6 +4908,7 @@ export class Game {
         if (torment && (restored.beastTuningVersion !== BEAST_THREAT.version || e.mireHeart && restored.heartVitals !== MIRE_HEART_VITALS) || gateKin && !merged.gatePredator && restored.gateTuningVersion !== BEAST_THREAT.gateVersion || fieldStale) this.retuneRestored(merged, e); // Beast Torment: saved under the old tuning (stages.ts BEAST_THREAT)
         if (restored.gateTuningVersion == null) delete merged.gateTuningVersion;
         if (merged.gatePredator) { tuneGatePredator(merged, this.save, characterStats(this.save)); resetGateAttack(merged, true); }
+        if (merged.farArrayBoss === "listener" && !isTombstone(restored) && e.listenerTuning === LISTENER_THREAT.version && restored.listenerTuning !== LISTENER_THREAT.version) { const share = restored.maxHp > 0 ? Math.max(0, Math.min(1, (Number(restored.hp) || 0) / restored.maxHp)) : 1; Object.assign(merged, { maxHp: e.maxHp, hp: merged.dead ? 0 : Math.max(1, Math.round(e.maxHp * share)), damage: e.damage, listenerTuning: e.listenerTuning }); } // LISTENER_THREAT: a Listener saved mid-fight under the older tuning takes the Stalker-strength vitals, keeping its wounds as a share
         return merged;
       });
       for(const saved of s.enemies||[])if(saved.respawned&&!saved.dead&&!this.enemies.some(e=>e.id===saved.id)&&this.enemies.filter(e=>e.respawned).length<RESPAWN.liveCap){const restored={...saved,ai:{...saved.ai}};ensureAI(restored);resetPackRuntime(restored);this.enemies.push(restored)} // building respawns: those left standing are there again
