@@ -15,13 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1429 (this merge, #PRNUM); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1429 (this merge, #1107); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1429 | Claude | claude/listener-threat / #PRNUM | The Listener and his guardians at the Stalker's strength | Merged (#PRNUM); preview follows. |
+| 1429 | Claude | claude/listener-threat / #1107 | The Listener and his guardians at the Stalker's strength | Merged (#1107); preview follows. |
 | 1428 | Claude | claude/grove-ascent / #1106 | Grove Ascent: a rare great-tree grove crossing, playable in Close View | Merged (#1106); preview follows. |
 | 1427 | Claude | claude/no-hold-swap / #1105 | Holding Dodge no longer swaps the preset | Merged (#1105); preview follows. |
 | 1426 | Claude | claude/echo-notches / #1104 | Two more Echo notches at the fifth Gate | Merged (#1104); preview follows. |
