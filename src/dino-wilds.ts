@@ -78,6 +78,14 @@ export const DINO_WILDS = f({
   boneForm: { hp: .9, speed: 1.08 },
   // the Triceratops has no roaming beast: its own profile (the shape of a world beast's row)
   trikeProfile: { hitsToKill: 40, hpPerLevel: 18, damageShare: .16, speed: 1, attackGap: .3, staggerResistance: .8 },
+  // The herders (Tim, 2026-12-25: "the Gate Revenants are like dino wranglers. They herd the dinosaurs... The dinosaurs are their food
+  // source, or something important to their economy or civilization"): the Gate Revenant comes to a Bonewild far more often than to any
+  // other crossing (`perThousand`, pinned as the history's gatePredatorSpawnThreshold and read on the Revenant's own roll, against 24 in
+  // a crossing first generated today), and stands with a pack as its herder; a second comes `second` per thousand of those (at most
+  // `max`: each one hunts from anywhere once roused). A herder keeps by its herd until the Wayfarer comes within `sight` tiles or wounds
+  // it (monster-pack.ts updateGatePredator), never stalks or hunts on the dungeon's clock, and dinosaurs here never fight it (nor it
+  // them). If it falls, its herd breaks loose (game.ts defeatEnemy: the pack is roused).
+  herders: { perThousand: 600, second: 350, max: 2, gap: [1.6, 2.8], sight: 6.5 },
   // the creatures besides dinosaurs (one group at most a crossing), by biome weight
   extras: { none: { plain: 5, jungle: 4, cave: 6, lava: 6 }, lemurs: { plain: 3, jungle: 4, cave: 1, lava: 0 }, croc: { plain: 2, jungle: 3, cave: 1, lava: 0 }, bailiffs: { plain: 1, jungle: 1, cave: 1, lava: 1 },
     lemurN: [3, 4], crocKind: "mireCroc" },
@@ -88,7 +96,9 @@ export const DINO_WILDS = f({
   closeView: { beasts: { full: 3, balanced: 3, low: 2 } },
   names: { spinoRex: ["Spinosaurus", "Bone Spinosaurus"], pachy: ["Pachydomus", "Bone Pachydomus"], ankylo: ["Ankylosaurus", "Bone Ankylosaurus"], triceratops: ["Triceratops", "Bone Triceratops"],
     wildStego: ["Stegosaurus", "Stegosaurus"], earthApato: ["Apatosaurus", "Apatosaurus"] },
-  text: { name: "The Bonewild", guardian: "Bonewild Tyrant", exit: "Back to the world", cache: "Tyrant's cache", lore: "An open country under the corridor, older than anything that walks it. Most of what walks it is bones." },
+  text: { herders: "Tall shapes walk among the herds, turning them: Gate Revenants, keeping their beasts.", herdLoose: "Its herder fallen, the herd breaks loose!",
+    herderLore: "In the Bonewild the Gate Revenants keep herds. They walk among the dinosaurs and turn them, and the beasts go where they are turned. What the herds are for, no one has seen.",
+    name: "The Bonewild", guardian: "Bonewild Tyrant", exit: "Back to the world", cache: "Tyrant's cache", lore: "An open country under the corridor, older than anything that walks it. Most of what walks it is bones." },
 });
 
 const W = DINO_WILDS.size, N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], idx = (x, y) => y * W + x;
@@ -211,7 +221,7 @@ export function generateDinoWilds(seed, id, biome = "plain", version = DINO_WILD
     const herd = `${id}:wilds-herd:${k}`;
     for (const M of row.members) { const count = M.n[0] + hashSeed(`${key}:pack:${k}:${M.kind}`) % (M.n[1] - M.n[0] + 1);
       for (let j = 0; j < count; j++) { const at = spot(C[k].x, C[k].y, `pack:${k}:${m}`, D.spread.pack, D.spread.apart); if (!at) continue;
-        add(dino(M.kind, at, "pack", `${k}:${m}`, { dinoPack: row.id, ...(row.hunt ? { dinoHunt: k } : {}), ...(bone(M.kind, M.bones, `${k}:${m}`) ? { dinoBones: true } : {}),
+        add(dino(M.kind, at, "pack", `${k}:${m}`, { dinoPack: row.id, dinoArea: k, ...(row.hunt ? { dinoHunt: k } : {}), ...(bone(M.kind, M.bones, `${k}:${m}`) ? { dinoBones: true } : {}),
           ...(M.kind === "triceratops" ? { triceratopsDisposition: M.disposition || "bad", triceratopsHerd: herd } : {}) })); m++; } } }
   // the roamer: now and then a second dinosaur of nearly the guardian's strength, in one of the pack areas
   if (frac(`${key}:roamer`) < D.roamer.chance && last > 1) { const k = 1 + hashSeed(`${key}:roamer-area`) % (last - 1), kind = D.roamer.kinds[hashSeed(`${key}:roamer-kind`) % D.roamer.kinds.length], at = spot(C[k].x, C[k].y, "roamer", [2.5, 4.5], D.spread.apart);
@@ -228,6 +238,22 @@ export function generateDinoWilds(seed, id, biome = "plain", version = DINO_WILD
   return map;
 }
 function lethalPatch(seed, id, x, y) { return frac(`${seed}:${id}:wilds-lethal:${x >> 2}:${y >> 2}`) < .5; }
+
+// ---------------------------------------------------------------- the herders
+// The Gate Revenants a Bonewild holds as herders, laid at load (game.ts loadArea) on the Revenant's own roll (`gate-predator:v1`, the
+// same stream as every crossing's) against the history's pinned `threshold`, a second on its own stream: each beside a pack area's
+// centre (hashed order), on open ground the entry reaches. Pure on (map, seed, id, threshold).
+export function wildsHerders(map, seed, id, threshold) {
+  const H = DINO_WILDS.herders, W = Number(map?.width) || DINO_WILDS.size; if (!map?.dinoWilds || !map.entry) return [];
+  let n = hashSeed(`${seed}:gate-predator:v1:${id}`) % 1000 < (Number(threshold) || 0) ? 1 : 0; if (n && hashSeed(`${seed}:wilds-herder:v1:${id}`) % 1000 < H.second) n++; n = Math.min(n, H.max); if (!n) return [];
+  const areas = map.dinoWilds.areas.map((a, k) => ({ ...a, k })).filter((a) => a.role === "pack").sort((a, b) => hashSeed(`${seed}:${id}:herd-area:${a.k}`) - hashSeed(`${seed}:${id}:herd-area:${b.k}`));
+  const seen = wildsReach(map, [map.entry.y * W + map.entry.x]), busy = [...(map.enemySpawns || []), ...(map.objects || [])], out = [];
+  for (const a of areas) { if (out.length >= n) break;
+    for (let t = 0; t < 40; t++) { const ang = frac(`${seed}:${id}:herder:${a.k}:a:${t}`) * Math.PI * 2, r = H.gap[0] + (H.gap[1] - H.gap[0]) * frac(`${seed}:${id}:herder:${a.k}:r:${t}`), x = Math.round(a.x + Math.cos(ang) * r), y = Math.round(a.y + Math.sin(ang) * r);
+      if (x < 2 || y < 2 || x > W - 3 || y > W - 3 || !seen[y * W + x] || busy.some((q) => Math.hypot(q.x - x, q.y - y) < 1.2)) continue;
+      const q = { id: `${id}:wilds-herder:${a.k}`, kind: "gateRevenant", x, y, gatePredator: true, dinoHerder: a.k }; out.push(q); busy.push(q); break; } }
+  return out;
+}
 
 // ---------------------------------------------------------------- the creatures' strength
 // The share of the roaming beast's vitals a creature laid here takes: its role's, deeper rings harder, a bone form a little lighter.

@@ -451,7 +451,7 @@ const rivalOk = (q, e) => !!q && q !== e && !q.dead && q.hp > 0 && ANKYLO.duel.k
 // Any other living creature it can see, ordinary or a beast (never a person, an ambient creature, a passing or retreating beast, a summon
 // or companion of the Wayfarer's, nor one hidden or untouchable).
 const preyOk = (q, e) => !!q && q !== e && !q.dead && q.hp > 0 && !ANKYLO.duel.kinds.includes(q.kind) && q.kind !== ANKYLO_KIND && q.kind !== "npc" && !q.ambient && !q.passiveBehavior && !q.passingBeast && !q.retreating && !q.fleeTo
-  && !q.untargetable && !q.hidden && !q.illusion && !q.astralCompanionOf && !q.astralAllyOf && !q.playerAlly && !q.mount && !q.mountView && !q.pachyDisguised && !(q.kind === "triceratops" && q.triceratopsDisposition !== "bad");
+  && !q.untargetable && !q.hidden && !q.illusion && !q.astralCompanionOf && !q.astralAllyOf && !q.playerAlly && !q.mount && !q.mountView && !q.pachyDisguised && !(q.kind === "triceratops" && q.triceratopsDisposition !== "bad") && q.dinoHerder == null; // never a Bonewild herder (dino-wilds.ts: it keeps the herd)
 const bigFoe = (q) => !!(q.boss || q.worldBeast || q.questingBeast || q.stalker || q.gatePredator || q.eliteId || q.elite);
 export function ankyloRivalNear(e, w) { let best = null, bd = ANKYLO.duel.sight, n = 0; for (const q of w.enemies || []) { if (++n > ANKYLO.hunt.scan) break; if (!rivalOk(q, e)) continue; const dd = hyp(q.x - e.x, q.y - e.y); if (dd < bd) { bd = dd; best = q; } } return best; }
 function preyNear(e, w, d) { let best = null, bd = Math.min(ANKYLO.hunt.range + K.bodyRadius(e), d), n = 0; for (const q of w.enemies || []) { if (++n > ANKYLO.hunt.scan) break; if (!preyOk(q, e)) continue; const dd = hyp(q.x - e.x, q.y - e.y); if (dd < bd) { bd = dd; best = q; } } return best; }

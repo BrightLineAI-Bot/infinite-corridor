@@ -173,6 +173,10 @@ and only when Tim asks.
 
 ---
 
+### The Gate Revenants keep herds (Tim, 2026-12-25)
+
+"The Gate Revenants are like dino wranglers. They herd the dinosaurs, or wrangle them. The dinosaurs are their food source, or something important to their economy or civilization." In the Bonewild (dino-wilds.ts), the crossings that are open countries of dinosaurs, Revenants walk with the herds and turn them. Keep it at what is seen: they are not hunting anyone there until disturbed, the herds go where they are turned, and what the herds are for is never stated (food, labour, or something of theirs we have no word for). It sits with the Bestiary's line that the Revenant "is closing what you opened": it keeps things, as well as closing them. A Revenant's culture or civilization is suggested, never shown.
+
 ## 2. Regions ("Readings") and their books
 
 The overworld is divided into regions, called Readings in the code. Each is dominated by one remembered book:
