@@ -98,7 +98,7 @@ const LATTICE = "Set it in a Transit Lattice passive slot (Menu → Arcanum → 
 const ART = (w) => `Set it in a Transit Lattice passive slot, equip the ${w}, Attack [J] three times to arm it, then hold Attack and let go in the ring's gold window.`;
 const FORM = (t) => `Set it in a Transit Lattice passive slot and equip the ${t}; it changes the tool's shot [Q].`;
 const AWAKE = (w) => `Awakened ${w}: Attack [J] as usual; the move comes on its own.`;
-const ECHO = "Menu → Arcanum → Echoes: set it in a notch (three notches; Lattice Echo slots add more). It works by itself when its moment comes.";
+const ECHO = "Menu → Arcanum → Echoes: set it in a notch (three notches, five once you reach the fifth Gate; Lattice Echo slots add more). It works by itself when its moment comes.";
 const GEAR = (slot) => slot === "primary" ? "Equip it as your weapon (Pack → Gear). Attack [J]; hold to charge." : slot === "tool" ? "Equip it as your tool (Pack → Gear). Tool [Q]; hold to charge." : "Equip it in Pack → Gear. Always on while worn.";
 const GLYPH = "Menu → Arcanum → Glyphs: inscribe it in a socket of a weapon, tool, spell, skill or armour.";
 const MARGIN = "Fell a Margin Warden in a crossing and pick one of three; it is in the Scrapbook for good, and one pasted page runs a crossing.";

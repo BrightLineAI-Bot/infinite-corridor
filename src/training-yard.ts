@@ -10,7 +10,7 @@
 // Later (4A.4 option (ii), not built yet): a sparring post in Ember Refuge and each Listener town.
 import { ROW_BY_ID, ROW_ALIASES, progressionState } from "./progression.ts";
 import { CASTABLES, ensureSlots, setSlot, SLOTS, slotLabel } from "./spell-slots.ts";
-import { ECHOES, NOTCHES, ensureEchoState, notchesUsed, toggleEcho, activeEchoes } from "./echoes.ts";
+import { ECHOES, notchesFor, ensureEchoState, notchesUsed, toggleEcho, activeEchoes } from "./echoes.ts";
 import { weaponKey, toolKey } from "./items.ts";
 import { equipInventoryItem } from "./game.ts";
 
@@ -82,7 +82,7 @@ export function lendYardAbility(save, id) {
   if (kind === "echo") {
     ensureEchoState(save);
     if (activeEchoes(save).includes(a)) return `${row.name} is set.`;
-    while (save.echoes.equipped.length && notchesUsed(save.echoes.equipped) + (ECHOES[a]?.cost || 0) > NOTCHES) save.echoes.equipped.pop();
+    while (save.echoes.equipped.length && notchesUsed(save.echoes.equipped) + (ECHOES[a]?.cost || 0) > notchesFor(save)) save.echoes.equipped.pop();
     const set = toggleEcho(save, a); if (!set.ok) throw new Error(set.message);
     return `${row.name} is set in your notches.`;
   }
