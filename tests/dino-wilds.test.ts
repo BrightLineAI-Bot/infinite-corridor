@@ -7,7 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { freshSave, migrateSave } from '../src/types.ts';
-import { Game, generatePinnedDungeon, activeDungeonEnemies } from '../src/game.ts';
+import { Game, generatePinnedDungeon, activeDungeonEnemies, characterStats } from '../src/game.ts';
 import { dungeonHistory } from '../src/interactions.ts';
 import { populateDungeonEncounters } from '../src/arenas.ts';
 import { APERTURE_THRESHOLDS } from '../src/world.ts';
@@ -223,4 +223,43 @@ test('the herders: Gate Revenants come to most Bonewilds, often several, stand w
     for (const e of g2.enemies.filter((q: any) => q.dinoArea === h2.dinoHerder)) { assert.equal(e.dinoHerded, false); assert.equal(behaviourProfile(e), null, 'coordination off'); if (e.triceratopsDisposition !== 'good') assert.equal(e.aggro, true, 'the herd breaks loose'); }
     const r2: any = new Game(migrateSave(JSON.parse(JSON.stringify(g2.exportSnapshot()))), 9000); for (const e of r2.enemies.filter((q: any) => q.dinoArea === h2.dinoHerder && !q.dead)) assert.equal(e.dinoHerded, false, 'still loose after a reload'); }
   assert.ok(checked >= 3 && multi >= 1, `${checked} Bonewilds with herders played, ${multi} with several`);
+});
+
+// The Bailiffs and the Loamwake here are dungeon creatures (crossing variety version 2's `dungeonKin` path), never overworld strength
+// (the 1437 measurements: overworld-tuned, they stood past 400 s in a crossing and hit for 69-280% of her health). A duel with the
+// country's ridges opened, par gear (as tests/crossing-kin.test.ts), the Wayfarer swinging at the nearest and never dying.
+const PAR: any = { 460: [60, 69, 69, 39652] };
+function parSave(points: number, seed: string) { const [level, power, arm, aperture] = PAR[points], s: any = freshSave(); s.seed = seed; s.level = level; s.perception.aperture = aperture;
+  const Dp = Math.round(points * .5), V = Math.round(points * .25), Rr = points - Dp - V; s.stats = { Might: 1, Finesse: 1, Focus: 1 + Dp, Vigor: 1 + V, Resolve: 1 + Rr };
+  s.equipment.primary = { id: 'salvage-blade', name: 'Salvage Blade', slot: 'primary', property: 'steady', power, basePower: power, upgradeRank: 0, affixes: [] }; s.equipment.armor = { ...s.equipment.armor, power: arm }; s.maxHp = s.hp = characterStats(s).maxHp; return s; }
+function wildsDuel(seed: string, biome: string, ring: number, who: (e: any) => boolean) {
+  const s: any = parSave(460, seed), id = gid(seed, ring, 0), h: any = dungeonHistory(s, id); h.dinoWilds = D.version; h.dinoBiome = biome; h.generatorVersion = 5;
+  const g: any = new Game(s, 0); g.rx = ring; g.ry = 0; g.loadArea('overworld', false); s.session.dungeonReturn = { rx: ring, ry: 0, x: 16, y: 16 }; s.session.activeDungeonId = id; g.loadArea('dungeon');
+  const p = g.player, foes = g.enemies.filter(who), guard = g.enemies.find((e: any) => e.dinoWild === 'guardian')?.maxHp || 0; if (!foes.length) return null;
+  for (const t of g.map.tiles) { t.blocked = false; if (t.kind === 'lava' || t.kind === 'dungeonWater') t.kind = 'ashSlope'; }
+  g.map.objects = g.map.objects.filter((o: any) => o.kind === 'exit'); g.projectiles = []; g.paused = false; s.session.paused = false;
+  const cx = 20, cy = 20; p.x = cx - 5; p.y = cy; foes.forEach((e: any, i: number) => { e.x = cx + (i - 1) * 2.4; e.y = cy + (i % 2) * 2; e.aggro = true; }); g.enemies = foes;
+  let now = 1000, t = 0, big = 0; const max = s.maxHp, dt = 1 / 30, ph = g.packHurt.bind(g);
+  g.packHurt = (src: any, a: any, o: any, n: any) => { const b = p.hp, r = ph(src, a, o, n), lost = Math.max(0, b - p.hp); if (lost > 0 && o?.source !== 'bruSwat') big = Math.max(big, lost); return r; };
+  const alive = () => g.enemies.filter((e: any) => !e.dead && e.hp > 0 && e.kind !== 'bruiserTurret');
+  for (; t < 240 && alive().length; t += dt) { now += 1000 * dt; p.hp = 1e9; p.stunnedUntil = 0;
+    const tgt = alive().sort((a: any, c: any) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(c.x - p.x, c.y - p.y))[0], dx = tgt.x - p.x, dy = tgt.y - p.y, d = Math.hypot(dx, dy) || 1;
+    p.facing = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'); s.lastAim = { x: dx / d, y: dy / d };
+    g.update(dt, { state: d > 1.6 ? { x: dx / d, y: dy / d } : { x: 0, y: 0 }, consume: (k: string) => k === 'attack', held: () => false, reset() {} }, now); p.x = Math.max(3, Math.min(36, p.x)); p.y = Math.max(3, Math.min(36, p.y)); }
+  return { t, dead: !alive().length, big: big / max, kin: foes.every((e: any) => e.dungeonKin || e.kind === 'bruiserTurret' /* the sentry a Bailiff sets down */), hp: foes.map((e: any) => e.maxHp), guard, kinds: foes.map((e: any) => e.kind + ':' + e.dungeonKin).join(',') };
+}
+test('the Bailiffs and the Loamwake are dungeon creatures here: they fall, sooner than the guardian, and never one-shot a par Wayfarer', { timeout: 600000 }, () => {
+  const RING = Number(process.env.DW_RING || 400), find = (pred: (q: any) => boolean) => { for (let k = 0; k < 80; k++) { const b = BIOMES[k % 3], m: any = generateDinoWilds(`KN${k}`, gid(`KN${k}`, RING, 0), b); if (m && m.enemySpawns.some(pred)) return { seed: `KN${k}`, b }; } return null; };
+  const tri = find((q) => q.bruiser), croc = find((q) => q.kind === 'mireCroc'); assert.ok(tri && croc, 'a Bonewild of each');
+  for (const q of generateDinoWilds(tri!.seed, gid(tri!.seed, RING, 0), tri!.b)!.enemySpawns.filter((q: any) => q.bruiser)) assert.equal(q.dungeonKin, 'bailiffs');
+  assert.equal(generateDinoWilds(croc!.seed, gid(croc!.seed, RING, 0), croc!.b)!.enemySpawns.find((q: any) => q.kind === 'mireCroc').dungeonKin, 'loamwake');
+  // at the ring a par 460-point Wayfarer meets (as crossing-kin duels them): against one of the Bonewild's own pack dinosaurs
+  const P = (() => { let first: any = null; return wildsDuel(tri!.seed, tri!.b, RING, (e) => e.dinoWild === 'pack' && e.kind !== 'triceratops' && (!first ? (first = e, true) : first === e))!; })(),
+    T = wildsDuel(tri!.seed, tri!.b, RING, (e) => e.bruiser)!, L = wildsDuel(croc!.seed, croc!.b, RING, (e) => e.kind === 'mireCroc')!;
+  console.log(`  ring ${RING}: a pack dinosaur ${P.t.toFixed(1)} s, biggest ${(P.big * 100).toFixed(0)}% | Bailiffs ${T.t.toFixed(1)} s, biggest ${(T.big * 100).toFixed(0)}% | Loamwake ${L.t.toFixed(1)} s, biggest ${(L.big * 100).toFixed(0)}%`);
+  assert.ok(T.kin && L.kin, `tuned as dungeon kin (${T.kinds}; ${L.kinds})`); assert.ok(P.dead && T.dead && L.dead, 'they fall');
+  for (const [n, X] of [['the Bailiffs', T], ['the Loamwake', L]] as any) assert.ok(X.t >= P.t * .2 && X.t <= P.t * 2, `${n}: ${X.t.toFixed(1)} s against a pack dinosaur's ${P.t.toFixed(1)} s`);
+  assert.ok(T.big < .35 && L.big < .35 && P.big < .35, `no blow takes a third of a par Wayfarer (${(T.big * 100).toFixed(0)}%, ${(L.big * 100).toFixed(0)}%, a dinosaur ${(P.big * 100).toFixed(0)}%)`);
+  // and far below the guardian (a world beast's whole strength)
+  for (const X of [T, L]) assert.ok(Math.max(...X.hp) < X.guard / 10, `${X.hp} against the guardian's ${X.guard}`);
 });

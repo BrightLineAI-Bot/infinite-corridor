@@ -73,7 +73,7 @@ export const DINO_WILDS = f({
   bones: { spinoRex: "fossil", pachy: "fossil", ankylo: "bones", triceratops: "bones" },
   // strength: a share of the roaming beast's vitals (world-beasts.ts beastProfileVitals, tuned to the Wayfarer); deeper crossings are
   // harder (`depth`: + perRing per ring of the door's section, at most `cap`), and the bone forms trade a little health for pace
-  roles: { pack: { hp: .2, damage: .5 }, roamer: { hp: .75, damage: .85 }, guardian: { hp: 1, damage: 1 } },
+  roles: { pack: { hp: .025, damage: .15 }, roamer: { hp: .25, damage: .55 }, guardian: { hp: 1, damage: 1 } },
   depth: { perRing: .004, cap: .6 },
   boneForm: { hp: .9, speed: 1.08 },
   // the Triceratops has no roaming beast: its own profile (the shape of a world beast's row)
@@ -91,7 +91,11 @@ export const DINO_WILDS = f({
   herders: { perThousand: 750, more: [600, 400], max: 3, gap: [1.6, 2.8], sight: 11 },
   // the creatures besides dinosaurs (one group at most a crossing), by biome weight
   extras: { none: { plain: 5, jungle: 4, cave: 6, lava: 6 }, lemurs: { plain: 3, jungle: 4, cave: 1, lava: 0 }, croc: { plain: 2, jungle: 3, cave: 1, lava: 0 }, bailiffs: { plain: 1, jungle: 1, cave: 1, lava: 1 },
-    lemurN: [3, 4], crocKind: "mireCroc" },
+    lemurN: [3, 4], crocKind: "mireCroc",
+    // the Bailiffs and the Loamwake here are dungeon creatures (`dungeonKin`, as crossing variety version 2 lays the Bailiffs and the
+    // Augerjaw: game.ts createEnemyFromSpawn, croc-burrow.ts tuneCrossingCroc and its look-ahead before a dive), never overworld
+    // strength: the Bailiffs take crossing variety's own `bailiffs` vitals; the Loamwake these, the Augerjaw's a little lighter
+    kin: { bailiffs: "bailiffs", loamwake: { vitals: { hp: 380, damage: 16 } } } },
   // phones: at most this many creatures awake at once here (game.ts activeDungeonEnemies), and at most `maxSpawns` laid
   activeCap: 6, maxSpawns: 16,
   spread: { pack: [1.6, 3.4], apart: 2.4 },
@@ -234,8 +238,8 @@ export function generateDinoWilds(seed, id, biome = "plain", version = DINO_WILD
   if (extra !== "none" && last > 1) { const k = 1 + hashSeed(`${key}:extra-area`) % (last - 1), c = C[k], tag = `${id}:wilds-${extra}`;
     if (extra === "lemurs") { const n = X.lemurN[0] + hashSeed(`${key}:lemur-n`) % (X.lemurN[1] - X.lemurN[0] + 1), got = []; for (let i = 0; i < n; i++) { const at = spot(c.x, c.y, `lemur:${i}`, [3.5, 6], 1.2); if (at) got.push(at); }
       if (got.length >= 3) got.forEach((at, i) => { const h = hashSeed(`${key}:lemur:${i}`); add({ id: `${tag}:${i}`, kind: "lemur", x: at.x, y: at.y, lemurTroupe: tag, lemurN: got.length, lemurIndex: i, lemurLook: h % 3, lemurSize: Math.round((.92 + .16 * ((h >>> 4) % 100) / 99) * 100) / 100, lemurRings: 6 + (h >>> 11) % 3, lemurSnow: false, lemurMountain: false, lemurPerch: null, lemurHome: { x: c.x, y: c.y } }); }); }
-    else if (extra === "croc") { const at = spot(c.x, c.y, "croc", [3.5, 6], D.spread.apart); if (at) add({ id: `${tag}:0`, kind: X.crocKind, x: at.x, y: at.y, croc: true, boss: false }); }
-    else if (extra === "bailiffs") { const kinds = ["bruiserScreen", "bruiserSkull", "bruiserCone"], got = kinds.map((_, i) => spot(c.x, c.y, `bailiff:${i}`, [3, 5.5], 1.8)); if (got.every(Boolean)) kinds.forEach((kind, i) => add({ id: `${tag}:${i}`, kind, x: got[i].x, y: got[i].y, bruiser: true, bruTrio: tag, boss: false })); } }
+    else if (extra === "croc") { const at = spot(c.x, c.y, "croc", [3.5, 6], D.spread.apart); if (at) add({ id: `${tag}:0`, kind: X.crocKind, x: at.x, y: at.y, croc: true, boss: false, dungeonKin: "loamwake" }); }
+    else if (extra === "bailiffs") { const kinds = ["bruiserScreen", "bruiserSkull", "bruiserCone"], got = kinds.map((_, i) => spot(c.x, c.y, `bailiff:${i}`, [3, 5.5], 1.8)); if (got.every(Boolean)) kinds.forEach((kind, i) => add({ id: `${tag}:${i}`, kind, x: got[i].x, y: got[i].y, bruiser: true, bruTrio: tag, boss: false, dungeonKin: X.kin.bailiffs })); } }
   map.dinoWilds.extra = extra;
   if (!dinoWildsRoute(map)) return null; // never laid without a proved way (the caller lays an ordinary crossing instead)
   return map;
