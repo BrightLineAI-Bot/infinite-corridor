@@ -133,3 +133,91 @@ export function riteRamp(f) {
   const R = ASCENDANCY.ramp; if (f < R.calm) return null; const k = Math.min(1, (f - R.calm) / (1 - R.calm));
   return { k, share: R.share[0] + (R.share[1] - R.share[0]) * k, hits: R.hits[0] + (R.hits[1] - R.hits[0]) * k };
 }
+
+// The Rite's pace (Tim, 2026-12-25: "The Rite of Ascendancy goes too slow. It should look at my level and my weapon damage, my
+// stat point allocation, and it should increase the number of enemies being spawned, or the rate they spawn, based on how
+// quickly I'm killing them... too easy, or they have too many long stretches without any kind of action"). A rite begun from
+// this version on (`this.rite.v`) runs paced; one already burning in a journey saved before keeps the old waves (no `v`).
+// - `duration`: a paced rite burns this long (every share below is of it).
+// - `rate`: her damage per second as the rite reads it. Before she has fought (and as a floor after), from her build: a blow
+//   of her weapon at her level (world-beasts.ts liveBeastReference perHit) x `swing`, her tool's blow (game.ts toolPower) x
+//   `tool`, a `spell.damage` spell at her Focus (game.ts spellPower) x `spell.rate`, and her stat points as the beasts read
+//   them (stages.ts beastThreatReference hit at statPointTotal) x `points`; the largest, never under `min`. While she fights,
+//   what the rite's creatures actually lose a second (averaged over `window` s of fighting) is trusted over `trust` s, never
+//   under `floor` of the build's rate nor past `ceil` times it. It is her rate on one creature: what they all lose, over how
+//   many she strikes at once (averaged likewise), so a sweeping build is not met with creatures as tough as the whole pack.
+// - `hp`: each creature's health is `secs` (start -> end of the rite) of that rate, x `rankHits` for a champion or a rare, x the
+//   ring's health tier (stages.ts beastHealthTier: farther from the Refuge, tougher); never weaker than it came. `calm`: the
+//   first share of the rite keeps the country's own creatures as they are.
+// - `alive`: how many of the rite's creatures it keeps on her (start -> end), x her `tempo`, never past `cap`. When the living
+//   fall to `refill.below` of that (or none are left) the next wave comes `refill.after` s later; otherwise one comes every
+//   `every` s (start -> end) while fewer than the target live. A wave tops the living up to the target, in packs of
+//   `pack` (+`sizeUp` by the end), each `distance` tiles off (just past the screen's edge).
+// - `tempo`: how fast she clears a wave (`clear` s is par): par -> 1, faster -> up to `max`, slower -> down to `min`, moved
+//   `blend` of the way each wave (and a wave still standing past par at a timed wave slows it). A fast clear brings the next wave
+//   sooner (the refill) and bigger (the target).
+// - `ease`: struggling (health under `low`, or `hurt` of her health lost in the last `window` s) the rite backs off a little:
+//   its next waves `size` of the target and their creatures `scale` of their health and blow, and its tempo cannot rise.
+// - `share`: their blow, a share of her health past her guard (start -> end), as ASCENDANCY.ramp's; `nativeUp` likewise.
+export const RITE_PACE = {
+  version: 2,
+  duration: 240, // s (Tim, 2026-12-25: four minutes, now that it is dense; a rite begun before keeps ASCENDANCY.duration)
+  grace: 1.5, // s before the first wave (was ASCENDANCY.grace 4)
+  calm: .04,
+  rate: { swing: 1.2, tool: .8, spell: { damage: 12, rate: .5 }, points: .5, min: 12, floor: .6, ceil: 12, window: 6, trust: 8 },
+  hp: { secs: [.9, 3.3], // 2026-12-25 ("the fight should get stronger"): +10% on .8 → 3
+    rankHits: { champion: 2, rare: 3.5 } },
+  share: [.055, .22], nativeUp: 1.5, // +10% on .05 → .2
+  alive: [8, 20], cap: 30,
+  every: [12, 6],
+  refill: { below: .35, after: 1 },
+  pack: [3, 5], sizeUp: 2, distance: [7, 10], perWave: 18, packsMax: 6,
+  tempo: { clear: 9, min: .75, max: 2, blend: .5 },
+  ease: { low: .35, hurt: .45, window: 6, size: .7, scale: .85 },
+  messages: { dais: "A strange tree, wrong at the edges, motes of violet light rising from it. Touch it to begin the Rite of Ascendancy: survive four minutes here, and something will rise." },
+};
+// How long a rite burns: a paced one (`v`) RITE_PACE.duration, one begun before ASCENDANCY.duration (s).
+export const riteDuration = (R) => (R && Number(R.v) >= RITE_PACE.version ? RITE_PACE.duration : ASCENDANCY.duration);
+const lerp = (a, b, k) => a + (b - a) * Math.max(0, Math.min(1, k));
+// The build's damage rate (RITE_PACE.rate): `perHit` her weapon's blow, `tool` her tool's, `spell` a reference spell's at her Focus,
+// `pointsHit` the average build's blow at her stat points (all optional numbers).
+export function riteGearRate({ perHit = 0, tool = 0, spell = 0, pointsHit = 0 } = {}) {
+  const T = RITE_PACE.rate, n = (v) => Math.max(0, Number(v) || 0);
+  return Math.max(T.min, n(perHit) * T.swing, n(tool) * T.tool, n(spell) * T.spell.rate, n(pointsHit) * T.points);
+}
+// The rate the rite reads: the build's until she has fought `trust` s, then what she actually deals, held between floor and ceil.
+export function riteRate(gear, measured, fought) {
+  const T = RITE_PACE.rate, g = Math.max(T.min, Number(gear) || 0), m = Math.max(0, Number(measured) || 0), w = Math.max(0, Math.min(1, (Number(fought) || 0) / T.trust));
+  return Math.max(g * T.floor, Math.min(g * T.ceil, g * (1 - w) + m * w));
+}
+// How many of the rite's creatures it keeps on her `f` (0–1) into the rite, at `tempo`, eased or not.
+export function riteTarget(f, tempo = 1, eased = false) {
+  const P = RITE_PACE; return Math.max(2, Math.min(P.cap, Math.round(lerp(P.alive[0], P.alive[1], f) * Math.max(P.tempo.min, Math.min(P.tempo.max, Number(tempo) || 1)) * (eased ? P.ease.size : 1))));
+}
+// The tempo after a wave cleared in `clearT` s (RITE_PACE.tempo).
+export function riteTempo(prev, clearT) {
+  const T = RITE_PACE.tempo, c = Math.max(.25, Number(clearT) || T.clear), want = Math.max(T.min, Math.min(T.max, T.clear / c)), p = Number(prev) || 1;
+  return Math.max(T.min, Math.min(T.max, p + (want - p) * T.blend));
+}
+// Seconds between timed waves `f` into the rite.
+export const ritePaceGap = (f) => lerp(RITE_PACE.every[0], RITE_PACE.every[1], f);
+// A paced creature `f` into the rite: null while calm, else its health (from `rate`, its rank and the ring's `tier`) and its blow's share.
+export function ritePaceFoe(f, rate, rank = null, tier = 1, eased = false) {
+  const P = RITE_PACE; if (f < P.calm) return null; const k = Math.min(1, (f - P.calm) / (1 - P.calm)), e = eased ? P.ease.scale : 1;
+  return { k, hp: Math.max(1, Math.round(rate * lerp(P.hp.secs[0], P.hp.secs[1], k) * (P.hp.rankHits[rank] || 1) * Math.max(1, Number(tier) || 1) * e)), share: lerp(P.share[0], P.share[1], k) * e };
+}
+// Is she struggling: health under `low` of her max, or `hurt` of it lost lately (RITE_PACE.ease)?
+export const riteStruggling = (hp, maxHp, hurt) => { const m = Math.max(1, Number(maxHp) || 1); return (Number(hp) || 0) < m * RITE_PACE.ease.low || (Number(hurt) || 0) > m * RITE_PACE.ease.hurt; };
+// Each creature's last-seen health for the rite's damage rate (a WeakMap: nothing is written onto foes, so nothing reaches saves).
+const RITE_SEEN = new WeakMap();
+// A creature the rite has just sent, seen at once (so a blow that fells it before the next frame still counts).
+export const riteSeen = (e, stamp) => { if (e && typeof e === "object") RITE_SEEN.set(e, { hp: Math.max(0, Number(e.hp) || 0), stamp }); };
+// What the rite's creatures lost since the last frame (`stamp` changes each frame; one small record a creature, made once).
+export function riteLost(enemies, stamp) {
+  let lost = 0, alive = 0, hit = 0;
+  for (const e of enemies || []) { if (!e || !e.riteFoe) continue; const hp = e.dead ? 0 : Math.max(0, Number(e.hp) || 0); if (!e.dead && hp > 0) alive++;
+    const r = RITE_SEEN.get(e); if (!r) { RITE_SEEN.set(e, { hp, stamp }); continue; }
+    if (r.stamp === stamp - 1 && r.hp > hp) { lost += r.hp - hp; hit++; } // seen last frame: what it lost since (else a fresh baseline)
+    r.hp = hp; r.stamp = stamp; }
+  return { lost, alive, hit };
+}

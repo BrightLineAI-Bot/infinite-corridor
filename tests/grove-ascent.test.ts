@@ -214,3 +214,19 @@ test('the grove\'s looks: its way out is a root hollow, its lanterns its own til
   assert.ok(m.tiles.some((t: any) => t.kind === 'groveLantern' && t.blocked)); assert.ok(!m.tiles.some((t: any) => t.kind === 'cityLamp'));
   assert.ok(m.tiles.filter((t: any) => t.x === 0 || t.y === 0 || t.x === W - 1 || t.y === W - 1).every((t: any) => t.kind === GROVE_ASCENT.floor.wall && t.blocked));
 });
+
+test('the way is proved on the layer as the game keeps it: 120 groves loaded through loadArea (its canopy mend) all keep their way, lantern rest, warden and cache on foot', () => {
+  // (found 2026-12-25: the floor's dress stood glowcaps, knots and lanterns under deck cells, loadArea's mend took those cells off, and
+  // about one grove in twelve lost its way; UB-3 and UB-8 among them. The dress now keeps off every deck's footprint, and the generator
+  // proves the way after the same mend.)
+  const seeds = ['UB-3', 'UB-8', ...Array.from({ length: 58 }, (_, k) => `MEND-${k}`)]; let n = 0;
+  for (const seed of seeds) for (const dir of ['ascent', 'descent']) { const g = loadGrove(seed, dir), m = g.map; assert.ok(m.groveAscent, `${seed} ${dir}: a grove`); n++;
+    assert.ok(groveAscentRoute(m), `${seed} ${dir}: start to goal on foot after loadArea`);
+    for (const d of m.canopyDecks) for (const i of d.cells) assert.ok(!m.tiles[i].blocked, `${seed}: nothing blocked under the deck cell ${i}`);
+    const G = m.groveAscent, S = groveSurfaces(m), seen = groveReach(m, [S.at(G.start.x, G.start.y, G.start.level)], S), reached = (x: number, y: number, level: number) => { const q = S.at(x, y, level); return q != null && !!seen[q]; };
+    const rest = m.objects.find((o: any) => o.kind === 'groveRest'), warden = m.enemySpawns.find((e: any) => e.groveWarden), cache = m.objects.find((o: any) => o.groveCache);
+    assert.ok(rest && reached(rest.x, rest.y, rest.atLevel), `${seed} ${dir}: the lantern rest`);
+    assert.ok(reached(warden.x, warden.y, Number(m.tiles[warden.y * W + warden.x].elev) || 0), `${seed} ${dir}: the warden`);
+    assert.ok(cache && reached(cache.x, cache.y, Number(m.tiles[cache.y * W + cache.x].elev) || 0), `${seed} ${dir}: the cache`); }
+  assert.ok(n >= 100, `${n} groves loaded`);
+});
