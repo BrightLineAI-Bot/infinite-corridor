@@ -938,6 +938,13 @@ function drawRafts(ctx, g, s, now) { // release 615: risen rafts lift, sunken on
     ctx.restore(); }
 }
 let cloudSky = false; // set each frame from g.map.skyCloud (tile painters are handed the tile array, not the map)
+// FLAT_INTERIOR_TILES (Tim, 2026-12-25, the Shell-Labyrinth: "the floor isn't lining up with the walls"): the standard view paints
+// a versioned interior heightfield flat (STANDARD_VIEW_FLOOR), but a floor dressed in a landscape's tiles (the Shell-Labyrinth's
+// clockwork and mosaic, labyrinths.ts LABYRINTHS.dress) went through drawLandscapeTile, which lifted its raised half by its levels
+// (a cliff face under it, a level trim and notches on it) while the walls beside it, at level 0, stayed down: the floor rode up
+// over the wall row above and left a dark band over the wall below. Such a tile is now drawn flat with no level marks, as every
+// other interior's floor is. Set each frame in render(); presentation only (no tile changes).
+let flatInteriorTiles = false;
 export const CLOUD_PAINT = { sky: ["#6f9cc9", "#77a3cf"], puff: "#ffffff22", floor: ["#dfe6ef", "#d6dfeb"], shade: "#b4c3d666", rim: "#8ea4bf", gleam: "#ffffff44" };
 function drawCloudTile(ctx, t, x, y, s, tiles, w) {
   const C = CLOUD_PAINT, d = Number.isFinite(t.detail) ? t.detail : h(x, y), px = x * s, py = y * s, below = tiles?.[(y + 1) * w + x];
@@ -958,7 +965,7 @@ function tileBase(ctx, t, x, y, s, map, w, activeBuildingId=null, scarSurface=nu
   if (t?.kind === "voidScar") { drawVoidScarTile(ctx,t,x,y,s,map,w,activeBuildingId,scarSurface); return; }
   if (drawStillworksTile(ctx, t, x, y, s)) return; // the Stillworks (pentagon-arena-render.ts): cached sprites per band and edge
   if (TOWER_TILES.has(t?.kind)) { towerTile(ctx, t, x, y, s, map, w); return; } // tall towers: the shaft (tall-towers.ts)
-  if (t?.landscape && drawLandscapeTile(ctx, t, x, y, s, map, w, closeViewWorldCapture())) return;
+  if (t?.landscape && drawLandscapeTile(ctx, t, x, y, s, map, w, flatInteriorTiles ? "interior" : closeViewWorldCapture())) return; // FLAT_INTERIOR_TILES
   if (cloudSky && drawCloudTile(ctx, t, x, y, s, map, w)) return; // release 589
   if (t?.realm && drawRealmTile(ctx, t, x, y, s, map, w)) return; // seed realms (seed-realm-render.ts)
   if (t?.chasm) { drawStarChasm(ctx, t, x, y, s); if (t.kind === "starShard") drawStarShard(ctx, t, x, y, s); return; } // release 593; the Pentagon's finale: a stone adrift
@@ -3575,6 +3582,7 @@ export function render(ctx, g, w, h, now) {
   // raised half is drawn on that flat floor too; a hop or the drone is drawn by its height over the floor under it, as Close
   // View's flat capture does. Close View draws the heights themselves.
   const flatFloor = flatCapture || STANDARD_VIEW_FLOOR.flatInterior && interiorTerrain(g.map);
+  flatInteriorTiles = !worldCapture && STANDARD_VIEW_FLOOR.flatInterior && !!interiorTerrain(g.map); // FLAT_INTERIOR_TILES: this frame's tiles drawn flat
   const groundLift = (x, y) => (flatFloor ? 0 : g.map?.landscape || g.map?.building ? liftAt(g.map, mw, x, y) : 0);
   const crystalLift = e => flatFloor ? 0 : crystalFlightLift(g.map, mw, e.x, e.y);
   const marineAt = e => g.area === "overworld" && isMarineTile(tileUnder(g.map, mw, e.x, e.y));
@@ -4463,6 +4471,7 @@ export function render(ctx, g, w, h, now) {
     const label = warden ? "FRACTURE WARDEN" : m.kills >= m.need ? "THE FRACTURE TEARS" : `FRACTURE ${m.kills}/${m.need}`; ctx.strokeText(label, w / 2, by + 19); ctx.fillText(label, w / 2, by + 19); ctx.restore(); } }
   const lanternLit = lanternShines(g.save, g.area), lanternX = w / 2 + .5 * s, lanternY = h / 2 + .55 * s; // LANTERN: where its light lifts the screen's dark
   if (g.area === "dungeon" && g.map?.chasm && lanternLit) drawLanternDark(ctx, w, h, s, lanternLit, lanternX, lanternY, drawChasmPenumbra, s); // LANTERN: the penumbra below, drawn through the Lantern's layer
+  else if (g.area === "dungeon" && labFogOf(g.map)) drawLabSight(ctx, g, w, h, s, lanternLit, lanternX, lanternY); // LAB_SIGHT_DARK: a labyrinth chamber's dark round her (the Lantern lifts it)
   else if (g.area === "dungeon" && g.map?.chasm) { const P = CHASM_STARS.penumbra, cx = w / 2, cy = h / 2, gr = ctx.createRadialGradient(cx, cy, s * P.inner, cx, cy, s * P.outer); gr.addColorStop(0, "rgba(4,3,14,0)"); gr.addColorStop(1, `rgba(4,3,14,${P.dark})`); ctx.fillStyle = gr; ctx.fillRect(0, 0, w, h); } // release 593: the penumbra
   if (budget.weather && SEASON && !g.map.weather && SEASONS.weather[SEASON]) { // release 679: the season's weather in the woods (light: a few motes)
     const kind = SEASONS.weather[SEASON], count = budget.quality === "full" ? 18 : 9;
@@ -4568,10 +4577,10 @@ export function drawRoomDim(ctx, g, s, quality) {
 // balanced and full tiers, crisp on low. Nothing moves in it, so reduced motion and safe mode need nothing else. Without an
 // offscreen canvas (tests, old browsers) the runs on screen are filled straight onto the view, at most one per run of a row.
 const labFogImage = { canvas: null, map: null, stamp: 0, w: 0, h: 0 };
-const LAB_FOG_FILL = [`rgba(${LAB_FOG.rgb},${LAB_FOG.dark})`, `rgba(${LAB_FOG.rgb},${LAB_FOG.dim})`];
+const LAB_FOG_FILL = [`rgba(${LAB_FOG.rgb},${LAB_FOG.dark})`, `rgba(${LAB_FOG.rgb},${LAB_FOG.dim})`], LAB_FOG_STATES = LAB_FOG.dim > 0 ? 2 : 1; // LAB_SIGHT_DARK: dim 0, only ground never seen is painted
 function paintLabFog(c, F, x0, x1, y0, y1, k) {
   let runs = 0;
-  for (let state = 0; state < 2; state++) { c.fillStyle = LAB_FOG_FILL[state];
+  for (let state = 0; state < LAB_FOG_STATES; state++) { c.fillStyle = LAB_FOG_FILL[state];
     for (let y = y0; y < y1; y++) for (let x = x0; x < x1;) { if (labFogAt(F, x, y) !== state) { x++; continue; } let e = x + 1; while (e < x1 && labFogAt(F, e, y) === state) e++; c.fillRect(x * k, y * k, (e - x) * k, k); runs++; x = e; } }
   return runs;
 }
@@ -4587,6 +4596,23 @@ export function drawLabFog(ctx, g, s, view, quality) {
   } else renderCacheStats.labFogRuns = paintLabFog(ctx, F, Math.max(0, view.l), Math.min(F.W, view.r), Math.max(0, view.t), Math.min(F.H, view.b), s);
   renderCacheStats.labFogDraws = (renderCacheStats.labFogDraws || 0) + 1;
   return true;
+}
+// LAB_SIGHT_DARK (labyrinths.ts LAB_FOG.penumbra): a labyrinth chamber's dark round the Wayfarer, the Starfield's model (its
+// penumbra, DUNGEON_SIGHT): clear to `inner` tiles round her and `dark` by `outer`, in the fog's slate so it meets the ground never
+// seen without a seam; a longer light (map.lightRadius, set by game.ts labFogTick) widens it. One radial gradient over the screen,
+// made again only when the screen, the tile size or the light changes (kept per context: the Lantern draws it through its layer).
+// Nothing moves in it, so reduced motion and safe mode need nothing else; every quality tier draws it.
+const labSight = { ctx: null, gradient: null, gx: NaN, gy: NaN, g0: NaN, g1: NaN, s: 0, x: 0, y: 0, k: 1 };
+const LAB_SIGHT_CLEAR = `rgba(${LAB_FOG.rgb},0)`, LAB_SIGHT_DARK = `rgba(${LAB_FOG.rgb},${LAB_FOG.penumbra.dark})`;
+function drawLabSightDark(ctx, w, h, A) {
+  const P = LAB_FOG.penumbra, r0 = A.s * P.inner * A.k, r1 = A.s * P.outer * A.k, S = labSight;
+  if (S.ctx !== ctx || S.gx !== A.x || S.gy !== A.y || S.g0 !== r0 || S.g1 !== r1 || !S.gradient) { const gr = ctx.createRadialGradient(A.x, A.y, r0, A.x, A.y, r1); gr.addColorStop(0, LAB_SIGHT_CLEAR); gr.addColorStop(1, LAB_SIGHT_DARK); S.ctx = ctx; S.gx = A.x; S.gy = A.y; S.g0 = r0; S.g1 = r1; S.gradient = gr; renderCacheStats.labSightBuilds = (renderCacheStats.labSightBuilds || 0) + 1; }
+  ctx.fillStyle = S.gradient; ctx.fillRect(0, 0, w, h); renderCacheStats.labSightDraws = (renderCacheStats.labSightDraws || 0) + 1;
+}
+export function drawLabSight(ctx, g, w, h, s, lit, x, y) {
+  if (!labFogOf(g.map)) return false; const R = Number(g.map.lightRadius);
+  labSight.s = s; labSight.x = x; labSight.y = y; labSight.k = R > 0 ? R / LAB_FOG.radius : 1;
+  drawLanternDark(ctx, w, h, s, lit, x, y, drawLabSightDark, labSight); return true;
 }
 // ROOM_VIEW (labyrinths.ts roomViewBelow): on a room maze's upper floor or roof, the void over a barrier shows the floor below it,
 // dim. One image a tile a pixel, painted only for void tiles in sight (LAB_FOG), rebuilt only when the sight changes (the fog's

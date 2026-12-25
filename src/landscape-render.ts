@@ -907,7 +907,7 @@ export function drawLandscapeTile(ctx, t, x, y, s, tiles, w, flat = false) {
   if (t.landscape === "thornglass") thornGlow(ctx, t, x, y, s, tiles, w); // release 723
   else if (t.landscape === "arena") arenaGlow(ctx, t, x, y, s, tiles, w); // release 724
   if (t.canopy && (t.look != null || treeSeasonNow)) drawTreeWear(ctx, t, px, py, s); // release 645: the tree package's bark tints and leaves
-  if (!t.canopy && !t.mushroom) drawLevelMarks(ctx, t, x, y, px, py, s, tiles, w); // release 637: the great tree's wood is not notched with level marks
+  if (!t.canopy && !t.mushroom && flat !== "interior") drawLevelMarks(ctx, t, x, y, px, py, s, tiles, w); // release 637: the great tree's wood is not notched with level marks; FLAT_INTERIOR_TILES (renderer.ts): an interior heightfield drawn flat shows no levels
   if (lift > 0) { // rim light on edges that drop away, shade on lower sides
     const at = (dx, dy) => tiles?.[(y + dy) * w + x + dx], lower = (n) => !n || (n.elev || 0) < (t.elev || 0);
     if (lower(at(0, -1))) { ctx.fillStyle = t.landscape === "reckoning" ? RULEWORK.edge : "#ffffff55"; ctx.fillRect(px, py, s + 1, Math.max(1.5, s * .05)); } // the Reckoning Fields: a hairline of light on each raised edge

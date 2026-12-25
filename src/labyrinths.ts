@@ -673,12 +673,20 @@ export const roomGateSide = (o, px) => (px > o.x ? "far" : "near");
 // ladders, keys, caches) on any tile seen. The sight is worked out again only when the Wayfarer steps onto another tile (about
 // π·radius² short lines, no allocation). What was seen is kept per chamber on its own history (`labFog`, "<W>x<H>:<bits>", six
 // tiles a character, base64url): a 27×19 chamber is 92 characters. Play only: no tile, object or creature of a chamber changes.
+// LAB_SIGHT_DARK (Tim, 2026-12-25, the Shell-Labyrinth: "the fog of war is strange: it's not like it is in the Pentagon... things
+// get darker when you're not close enough, but not in the way it's getting darker now"): the dark is now the current dungeons'
+// sight model (dungeon-framework.ts DUNGEON_SIGHT and the Starfield's penumbra, renderer.ts): a soft dark round the Wayfarer,
+// clear to `penumbra.inner` tiles and `penumbra.dark` by `penumbra.outer` (scaled by a longer light, lore.ts lightRadius, and
+// lifted by the Lantern as the Starfield's is). What was seen is remembered and drawn as itself under that dark (`dim` 0: no
+// tile-by-tile dimming out of sight, which read as blocks and hard steps at every wall); ground never seen stays dark, its
+// edge blurred across a tile on the balanced and full tiers. The sight itself (what is revealed, which creatures show) is as before.
 export const LAB_FOG = {
   version: 1,
   radius: 7, // sight, in tiles
   rgb: "11,14,17", // the dark (renderer.ts fogTile's slate)
   dark: 1, // over a tile never seen
-  dim: .55, // over a tile seen before, out of sight now
+  dim: 0, // over a tile seen before, out of sight now (LAB_SIGHT_DARK: was .55; the penumbra darkens by distance instead)
+  penumbra: { inner: 4.5, outer: 9, dark: .88 }, // LAB_SIGHT_DARK: the dark round her, in tiles: the Starfield's (renderer.ts CHASM_STARS.penumbra, past DUNGEON_SIGHT.around), in `rgb`
   soft: { low: false, balanced: true, full: true }, // the fog's edge blurred across a tile on these quality tiers (crisp on low)
   maxChars: 512, // a stored record longer than this is dropped (normalised on load)
   map: { unseen: "#05080b", remembered: .55 }, // the dungeon map: unseen tiles' colour; a seen tile out of sight drawn at this brightness
