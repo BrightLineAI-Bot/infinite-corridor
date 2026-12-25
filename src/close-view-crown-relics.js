@@ -1,7 +1,7 @@
 // The great tree's crown relics in Close View (Tim, 2026-12-24: "the Divine Viscera, and the gate to go to the Skylands, or to
 // enter the great-tree dungeon, are still flat two-dimensional things, not beautiful ornate doors or things that speak of a
 // civilization that has come and gone"). Authored solids, original designs, baked once from the shared primitives (close-view-mesh.ts)
-// and placed by close-view.js?v=r1427-746c411570b7's props (CLOSE_VIEW_PROPS) on the crown's own surface, in place of the cards they were:
+// and placed by close-view.js?v=r1434-b03616cb9c80's props (CLOSE_VIEW_PROPS) on the crown's own surface, in place of the cards they were:
 // - the Sky Gate (a crown door to a cloud hold, `canopyGate` with dest "cloud"): a ring of pale old stone borne up on two pillars on a
 //   stepped plinth, bark grown up the pillars and over the ring, a keystone; between them a veil of light with cloud wisps turning
 //   slowly in it and runes lit round the ring.
@@ -16,7 +16,7 @@
 // heart's beat, turn and float from crownRelicPose), none under reduced motion. Every model is within the 256-triangle model budget
 // (close-view-models.ts MODEL_MAX_VERTICES); CROWN_RELICS.budget is this file's own, lower cap. Presentation only: nothing here reads
 // or writes the game, its generation or the save.
-import { MESH_FLOATS, prism, bevel, ellipsoid, verticalLoft, curvedTube, membrane, part, block } from './close-view-mesh.js?v=r1427-746c411570b7';
+import { MESH_FLOATS, prism, bevel, ellipsoid, verticalLoft, curvedTube, membrane, part, block } from './close-view-mesh.js?v=r1434-b03616cb9c80';
 
 const f = Object.freeze;
 export const CROWN_RELICS = f({
@@ -195,6 +195,7 @@ export function crownRelicModels(o, lit = false) {
   if (o.kind === 'canopyGate') { const G = CROWN_RELICS.gate[o.dest === 'starfield' ? 'starfield' : 'cloud']; return [G[0], o.state === 'open' ? G[1] : G[2]]; }
   if (o.kind === 'visceraBloom') return o.state === 'spent' ? CROWN_RELICS.spentBloom : CROWN_RELICS.bloom;
   if (o.kind === 'crownRest' && !o.keepRest) return lit ? CROWN_RELICS.restLit : CROWN_RELICS.rest;
+  if (o.kind === 'groveRest') return o.state === 'lit' ? CROWN_RELICS.restLit : CROWN_RELICS.rest; // a Grove Ascent's lantern rest (grove-ascent.ts): the ring, lit once reached
   return null;
 }
 // A crown relic model's pose this frame: { lift, yaw, scale } (as close-view.ts closeViewPropPose). The doors face `face` (crownDoorFacing); the heart

@@ -36,7 +36,7 @@
 //
 // Bounds: fixed pools per Game (game.zipcaster: `rocket.pool` rockets, ROCKET_RAIN drops, `flashes` bursts, a `salvo.max` pick
 // list); nothing allocated per frame apart from Close View's capture closures; everything on the update's dt.
-import { registerTierFind, ensureTierFinds, layTierFinds, tierFindScent, openTierFind, chooseTierFinds } from "./sky-hammer.js?v=r1427-746c411570b7"; // the tiered finds (one at every Infinite tier), shared with the Sky Crash and the Storm Winder
+import { registerTierFind, ensureTierFinds, layTierFinds, tierFindScent, openTierFind, chooseTierFinds } from "./sky-hammer.js?v=r1434-b03616cb9c80"; // the tiered finds (one at every Infinite tier), shared with the Sky Crash and the Storm Winder
 
 export const ZIPCASTER = Object.freeze({
   name: "Zipcaster", key: "secondary-zipcaster", property: "rockets",

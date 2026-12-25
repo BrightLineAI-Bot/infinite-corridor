@@ -3,11 +3,12 @@
 // technology: chasm canyons, lava bogs, underground rivers, frozen grottoes with falling snow, bone crypts and fungal
 // hollows. It returns the same map contract as generator 4 (entry/exit, chest, trap, guardian spawn), so encounters,
 // discovery, completion and the monster pack work unchanged. Histories pinned to generators 2-4 never see it.
-import { rng, hashSeed } from "./random.js?v=r1427-746c411570b7";
-import { annotateDungeon, DUNGEON_SIZE_PROFILES } from "./dungeon-framework.js?v=r1427-746c411570b7";
-import { DUNGEON_LAYOUT_VERSION } from "./dungeon-variation.js?v=r1427-746c411570b7";
-import { carvePattern, stitchPattern, PATTERN_CATALOG, ORGANIC_CATALOG } from "./pattern-dungeons.js?v=r1427-746c411570b7";
-import { LANDSCAPE_VERSION, ensureReturnable, trappedTiles, addRamps, valueNoise } from "./landscape.js?v=r1427-746c411570b7";
+import { rng, hashSeed } from "./random.js?v=r1434-b03616cb9c80";
+import { annotateDungeon, DUNGEON_SIZE_PROFILES } from "./dungeon-framework.js?v=r1434-b03616cb9c80";
+import { DUNGEON_LAYOUT_VERSION } from "./dungeon-variation.js?v=r1434-b03616cb9c80";
+import { carvePattern, stitchPattern, PATTERN_CATALOG, ORGANIC_CATALOG } from "./pattern-dungeons.js?v=r1434-b03616cb9c80";
+import { LANDSCAPE_VERSION, ensureReturnable, trappedTiles, addRamps, valueNoise } from "./landscape.js?v=r1434-b03616cb9c80";
+import { crossingPlan, planPoints, crossingMasonry, CROSSING_VARIETY } from "./crossing-variety.js?v=r1434-b03616cb9c80";
 
 export const DUNGEON_GENERATOR_V5 = 5;
 export const LAYOUTS = ["spine", "hub", "ring", "cavern", "crypt", "descent"];
@@ -205,11 +206,16 @@ export function generateExpeditionDungeon(seed, id, recipe = "hollow", options =
   const w = plain ? PLAIN.width + (variant % 3) - 1 : w0, h = plain ? PLAIN.height + (variant % 3) - 1 : h0;
   const pool = options.layoutPool >= 3 ? LAYOUTS_V3 : options.layoutPool >= 2 ? LAYOUTS_V2 : LAYOUTS, grammar = plain || options.layout === "rooms" ? "rooms" : options.layout && pool.includes(options.layout) ? options.layout : pool[hashSeed(`${seed}:${id}:layout-v5`) % pool.length];
   const corner = hashSeed(`${seed}:${id}:orientation`) % 4, corners = [[4, h - 5], [w - 5, h - 5], [w - 5, 4], [4, 4]];
-  const start = { x: corners[corner][0], y: corners[corner][1] }, goal = { x: corners[(corner + 2) % 4][0], y: corners[(corner + 2) % 4][1] };
-  const g = makeGrid(w, h), { rooms, dist } = layout(grammar, g, w, h, rand, start, goal, options.pattern, options.layoutPool >= 4 ? ORGANIC_CATALOG : PATTERN_CATALOG);
+  // Crossing variety (crossing-variety.ts, options.variety from the history's `crossingVariety` pin): the plan places the entry, the
+  // guardian and (wings, side vault) the chest's own room. Without the pin, today's corner to opposite corner.
+  const plan = options.variety >= 1 ? crossingPlan(seed, id) : null, pts = plan ? planPoints(plan, w, h, corner, hashSeed(`${seed}:${CROSSING_VARIETY.stream}:side:${id}`) & 1) : null;
+  const start = pts ? pts.start : { x: corners[corner][0], y: corners[corner][1] }, goal = pts ? pts.goal : { x: corners[(corner + 2) % 4][0], y: corners[(corner + 2) % 4][1] };
+  const g = makeGrid(w, h), laid = layout(grammar, g, w, h, rand, start, goal, options.pattern, options.layoutPool >= 4 ? ORGANIC_CATALOG : PATTERN_CATALOG), { rooms } = laid;
+  let { dist } = laid;
+  if (pts?.chestRoom) dist = chestRoom(g, w, h, start, pts.chestRoom, plan === "wings" ? CROSSING_VARIETY.wing.radius : CROSSING_VARIETY.vault.radius, dist, rooms, rand);
   const wallKind = `${recipe}Wall`, floorKind = `${recipe}Floor`, tiles = [];
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) tiles.push(g[y * w + x] ? { x, y, kind: floorKind, blocked: false, detail: (x * 7 + y * 3 + variant) % 4 } : { x, y, kind: wallKind, blocked: true, detail: (x + y + variant) % 4 });
-  const guardianRoom = goal, chestCell = [...g.keys()].filter((i) => g[i] && dist[i] >= 0 && Math.hypot(i % w - goal.x, Math.floor(i / w) - goal.y) >= 2 && Math.hypot(i % w - goal.x, Math.floor(i / w) - goal.y) <= 4).sort((a, b) => Math.abs(Math.hypot(a % w - goal.x, Math.floor(a / w) - goal.y) - 2.2) - Math.abs(Math.hypot(b % w - goal.x, Math.floor(b / w) - goal.y) - 2.2))[0], chest = chestCell !== undefined ? { x: chestCell % w, y: Math.floor(chestCell / w) } : { x: goal.x, y: goal.y + 1 }, far = rooms.filter((r) => r !== start && r !== goal).sort((a, b) => dist[b.y * w + b.x] - dist[a.y * w + a.x]);
+  const guardianRoom = goal, chestCell = [...g.keys()].filter((i) => g[i] && dist[i] >= 0 && Math.hypot(i % w - goal.x, Math.floor(i / w) - goal.y) >= 2 && Math.hypot(i % w - goal.x, Math.floor(i / w) - goal.y) <= 4).sort((a, b) => Math.abs(Math.hypot(a % w - goal.x, Math.floor(a / w) - goal.y) - 2.2) - Math.abs(Math.hypot(b % w - goal.x, Math.floor(b / w) - goal.y) - 2.2))[0], chest = pts?.chestRoom ? { x: pts.chestRoom.x, y: pts.chestRoom.y } : chestCell !== undefined ? { x: chestCell % w, y: Math.floor(chestCell / w) } : { x: goal.x, y: goal.y + 1 }, far = rooms.filter((r) => r !== start && r !== goal && r !== pts?.chestRoom).sort((a, b) => dist[b.y * w + b.x] - dist[a.y * w + a.x]);
   const maxDist = Math.max(...dist), mid = [...g.keys()].find((i) => g[i] && dist[i] === Math.floor(maxDist / 2)), hazardAt = far[Math.floor(far.length / 2)] || (mid !== undefined ? { x: mid % w, y: Math.floor(mid / w) } : { x: start.x + 1, y: start.y });
   const objects = [{ id: "dungeon-exit", kind: "exit", x: start.x, y: start.y, state: "open", actions: ["exit"] }, { id: "dungeon-chest", kind: "chest", x: chest.x, y: chest.y, state: "closed", actions: ["open"], rewardSource: `${recipe}-cache` }];
   if (recipe === "kiln") objects.push({ id: "kiln-vent", kind: "trap", trapType: "fire", x: hazardAt.x, y: hazardAt.y, dirX: 1, dirY: 0, phase: "armed", timer: 0, hits: {}, clue: "scorch" });
@@ -236,8 +242,25 @@ export function generateExpeditionDungeon(seed, id, recipe = "hollow", options =
   if (ladder && !ladder.newThemes && theme && !options.theme && !THEME_POOLS[1].ids.includes(theme)) theme = THEME_POOLS[1].ids[(themeRoll >>> 8) % THEME_POOLS[1].ids.length]; // release 319: the newer environments come later
   if (theme) applyUnderTheme(map, theme, rand);
   if (grammar === "rooms") { map.plain = true; map.diagnostic.plain = true; }
+  if (plan) { map.crossingPlan = plan; map.diagnostic.plan = plan; }
+  // Masonry (crossing-variety.ts): an unthemed crossing of the version takes one of its recipe's three palettes; the tiles of the
+  // recipe carry the palette's index (0, today's, is left off), read by the renderer's tables built once (renderer.ts MASONRY_PAL).
+  if (options.variety >= 1 && !theme && CROSSING_VARIETY.masonry[recipe]) {
+    const m = crossingMasonry(seed, id); map.masonry = { recipe, palette: m }; map.diagnostic.visualIdentity = `${recipe}-masonry-${m}`;
+    if (m) for (const t of map.tiles) if (t.kind === floorKind || t.kind === wallKind) t.masonry = m;
+  }
   if (quiet) map.diagnostic.quiet = true; // release 319: the large quiet crossing of the first tiers
   return annotateDungeon(map, { generatorVersion: DUNGEON_GENERATOR_V5, sizeProfile: grammar === "rooms" ? "small" : sizeProfile });
+}
+
+// Crossing variety's wings and side vault: the chest's own room, carved at `at` and joined by a one-tile corridor to the nearest
+// floor the entry already reaches (so nothing else is cut). Returns the new distances from the entry.
+function chestRoom(g, w, h, start, at, r, dist, rooms, rand) {
+  room(g, w, h, at.x, at.y, r, "rect", rand); rooms.push(at);
+  let near = -1, best = Infinity;
+  for (let i = 0; i < w * h; i++) if (dist[i] >= 0) { const d = Math.hypot(i % w - at.x, Math.floor(i / w) - at.y); if (d < best) { best = d; near = i; } }
+  if (near >= 0) corridor(g, w, h, at, { x: near % w, y: Math.floor(near / w) }, 1, (at.x + at.y) & 1);
+  return bfs(g, w, h, start);
 }
 
 // Two Watcher's daises far apart on the floor the entry reaches: one about a third of the way in, one deep. Each must be

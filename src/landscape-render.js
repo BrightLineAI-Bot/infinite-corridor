@@ -1,12 +1,12 @@
 // Landscape Pack drawing: high-detail procedural textures for overland geography, cached per (kind, variant, tile
 // size) in offscreen canvases, plus per-frame animation (surf, glow) and pseudo-3D elevation: a raised tile's top is
 // drawn shifted up by its level and a shaded cliff face fills the drop below it.
-import { SEASONS } from "./seasons.js?v=r1427-746c411570b7";
-import { LIFT_PER_LEVEL, safeVoidScarTransition, PALETTE_REGIONS, tileLiftScale, RANGES, rockAlong, rockslideFallTime } from "./landscape.js?v=r1427-746c411570b7";
-import { TREES, canopyBehindTrunk, canopyAboveCrown, canopyRepaint } from "./trees.js?v=r1427-746c411570b7";
-import { DOMAIN_LOOKS, domainKinds, DOMAIN_MELTS } from "./domain-looks.js?v=r1427-746c411570b7";
-import { BIZARRO } from "./strange.js?v=r1427-746c411570b7"; // the bizarro pockets
-import { HOMEWORLD_PAINT, HOMEWORLD_FACE, homeworldFace, homeworldReach, drawHomeworldForm, drawHomeworldSkyline, drawHomeworldPlant } from "./machine-homeworld-render.js?v=r1427-746c411570b7"; // version 35: the Machine Homeworld
+import { SEASONS } from "./seasons.js?v=r1434-b03616cb9c80";
+import { LIFT_PER_LEVEL, safeVoidScarTransition, PALETTE_REGIONS, tileLiftScale, RANGES, rockAlong, rockslideFallTime } from "./landscape.js?v=r1434-b03616cb9c80";
+import { TREES, canopyBehindTrunk, canopyAboveCrown, canopyRepaint } from "./trees.js?v=r1434-b03616cb9c80";
+import { DOMAIN_LOOKS, domainKinds, DOMAIN_MELTS } from "./domain-looks.js?v=r1434-b03616cb9c80";
+import { BIZARRO } from "./strange.js?v=r1434-b03616cb9c80"; // the bizarro pockets
+import { HOMEWORLD_PAINT, HOMEWORLD_FACE, homeworldFace, homeworldReach, drawHomeworldForm, drawHomeworldSkyline, drawHomeworldPlant } from "./machine-homeworld-render.js?v=r1434-b03616cb9c80"; // version 35: the Machine Homeworld
 
 const TAU = Math.PI * 2;
 const cache = new Map();
@@ -581,6 +581,9 @@ PAINT.citySkyBridge = (c, s, r) => { c.fillStyle = "#6a3a3a"; c.fillRect(0, 0, s
 PAINT.cityFountain = (c, s, r) => { PAINT.cityFlags(c, s, r); c.fillStyle = "#e8d8c0"; c.beginPath(); c.arc(s * .5, s * .52, s * .46, 0, TAU); c.fill(); const g = c.createRadialGradient ? c.createRadialGradient(s * .45, s * .45, s * .04, s * .5, s * .52, s * .4) : null;
   if (g) { g.addColorStop(0, "#c8fbff"); g.addColorStop(1, "#1f8fa0"); c.fillStyle = g; } else c.fillStyle = "#3ab0c0"; c.beginPath(); c.arc(s * .5, s * .52, s * .38, 0, TAU); c.fill();
   c.fillStyle = "#f2e6d2"; c.beginPath(); c.arc(s * .5, s * .5, s * .1, 0, TAU); c.fill(); c.strokeStyle = "#ffffffaa"; c.lineWidth = Math.max(1, s * .025); for (let k = 0; k < 4; k++) { const a = k / 4 * TAU + .4; c.beginPath(); c.moveTo(s * .5, s * .46); c.quadraticCurveTo(s * (.5 + Math.cos(a) * .2), s * .2, s * (.5 + Math.cos(a) * .3), s * (.5 + Math.sin(a) * .2)); c.stroke(); } };
+// a Grove Ascent's old lantern on its post, standing in the moss (grove-ascent.ts): its post's foot and a warm pool of light on the moss
+PAINT.groveLantern = (c, s, r) => { PAINT.fungusFloor(c, s, r); const g = c.createRadialGradient ? c.createRadialGradient(s * .5, s * .35, 0, s * .5, s * .35, s * .55) : null; if (g) { g.addColorStop(0, "#ffc86acc"); g.addColorStop(1, "#ffc86a00"); c.fillStyle = g; c.fillRect(0, 0, s, s); }
+  c.fillStyle = "#4a3422"; c.fillRect(s * .46, s * .3, s * .08, s * .6); c.fillStyle = "#2a1d14"; c.fillRect(s * .36, s * .22, s * .28, s * .1); c.fillStyle = "#ffd88a"; c.fillRect(s * .41, s * .32, s * .18, s * .16); c.fillStyle = "#6a4a2a"; c.fillRect(s * .38, s * .46, s * .24, s * .05); };
 PAINT.cityLamp = (c, s, r) => { PAINT.cityFlags(c, s, r); const g = c.createRadialGradient ? c.createRadialGradient(s * .5, s * .3, 0, s * .5, s * .3, s * .5) : null; if (g) { g.addColorStop(0, "#ffe08acc"); g.addColorStop(1, "#ffe08a00"); c.fillStyle = g; c.fillRect(0, 0, s, s); }
   c.fillStyle = "#00000044"; c.beginPath(); c.ellipse(s * .56, s * .86, s * .16, s * .06, 0, 0, TAU); c.fill(); c.fillStyle = "#2a1e26"; c.fillRect(s * .46, s * .3, s * .08, s * .56); c.fillRect(s * .38, s * .82, s * .24, s * .06);
   c.fillStyle = "#3a2a30"; c.fillRect(s * .36, s * .14, s * .28, s * .2); c.fillStyle = LW.glow; c.fillRect(s * .4, s * .17, s * .2, s * .14); c.fillStyle = "#fff6d8"; c.fillRect(s * .46, s * .2, s * .08, s * .08); };
