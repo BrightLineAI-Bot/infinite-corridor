@@ -261,7 +261,7 @@ import {
   gearReadout,
   forgePreview,
 } from "./game.ts";
-import { createInput, padMapOnHold } from "./input.ts";
+import { createInput, padMapOnHold, padMenuDismiss } from "./input.ts";
 import { render as baseRender, renderScaleForViewport } from "./renderer.ts";
 import { freshSave, setCompassChoice, setCompassDoor, compassChoiceIs } from "./types.ts";
 import { SPELLS, itemTier, describeAffixes, compareItemStats, compareSplit, upgradeCost, lateUpgradeOpen, LATE_UPGRADE, REFINEMENT, refinementOpen, refinementHint, visceraHeld, SMELT, smeltSphere, apertureBand } from "./items.ts";
@@ -1069,10 +1069,11 @@ input.holdOrTap("menu",{hold:"talk",ms:PACK_HOLD.ms,slop:PACK_HOLD.slop,active:(
 // a controller press (key O and the touch button, which wires its own hold for Look mode, are unchanged), and never while paused.
 input.holdOrTap("oculus",{hold:"map",ms:PACK_HOLD.ms,active:()=>input.lastDevice()==="pad"&&!game.paused&&padMapOnHold(settings.padBindings)});
 packButton?.classList.add("pack-hold");packButton?.style.setProperty("--pack-hold-ms",`${PACK_HOLD.ms}ms`);
+let talkDialog=null;
 function openSpiderTalk(){
   if(!packHoldActive(save,false))return;
   const was=game.paused;if(!was)pauseForOverlay();
-  const dlg=openTalk(game,REGION_BANNER.kinds);
+  const dlg=openTalk(game,REGION_BANNER.kinds);talkDialog=dlg||null; // a controller's menus know it (padMenuRoot)
   // a talk opened from play resumes play when it closes, unless something else has taken over the pause meanwhile
   if(!was)dlg?.addEventListener("close",()=>{if(overlayPause&&game.paused&&!document.hidden&&!pausePanel.open&&![atlas,panel,journal,optionsPanel].some((d)=>d.open))resume()},{once:true});
 }
@@ -1873,7 +1874,7 @@ async function renderSettings(category){const grid=document.createElement("div")
   }
   if(category==="Camera"){/* 2026-11-27 (Tim): one Close View switch, everywhere but the dungeons of the world (close-view.ts CLOSE_VIEW_PLACES version 2); it sets both save fields */const cv=document.createElement("input");cv.type="checkbox";cv.checked=closeViewOn(save);cv.onchange=()=>{save.closeView=save.overworldCloseView=cv.checked;persist();game.message=cv.checked?(closeViewPlaceAllowed(game)?"Close View on.":"Close View on. Dungeons keep the Standard View; it returns when you leave."):"Close View off."};grid.append(settingRow("Close View (this journey)",cv,"Off by default. A camera behind the Wayfarer everywhere: the overworld, towns, buildings, keeps, castles and compounds, rooms included. Dungeons you find in the world (crossings, the Deep, labyrinths, dive sites) use the Standard View, but for a Grove Ascent, the one crossing Close View can climb; it returns as you leave. The left stick walks the way the view looks; drag the open screen to turn it; the bullseye locks on."));
     const ps=document.createElement("select");for(const[id,q]of Object.entries(CLOSE_VIEW.presets)){const o=document.createElement("option");o.value=id;o.textContent=q.label;ps.append(o)}ps.value=save.closeViewPreset||CLOSE_VIEW.defaultPreset;ps.onchange=()=>{save.closeViewPreset=ps.value;persist()};grid.append(settingRow("Close View camera",ps,"Over the shoulder (default): behind and above, looking down the way ahead. Standard: low and a little to the side. Close: tight and low. Wide: further back, a wider view."));/* release 793: the camera control, its sensitivity */const cc=document.createElement("select");for(const[id,label]of[["drag","Drag anywhere (default)"],["crescent","Pan crescent"]]){const o=document.createElement("option");o.value=id;o.textContent=label;cc.append(o)}cc.value=save.closeViewCamera==="crescent"?"crescent":"drag";cc.onchange=()=>{save.closeViewCamera=cc.value;persist()};grid.append(settingRow("Camera control",cc,"Drag anywhere: drag the open screen outside the left joystick to turn the view. Start inside the joystick to move. Each finger keeps its role until you lift it, and buttons keep their own touches. Quick turnaround: hold the stick back toward the camera and swipe down on the right, and the view swings round behind you. Pan crescent: slide along the arc round the action buttons instead."));const sv=document.createElement("input");sv.type="range";sv.min=String(CLOSE_VIEW.drag.sensitivity[0]);sv.max=String(CLOSE_VIEW.drag.sensitivity[1]);sv.step="0.1";sv.value=String(save.closeViewSensitivity||1);sv.oninput=()=>{save.closeViewSensitivity=Number(sv.value);persist()};grid.append(settingRow("Camera sensitivity",sv,"How far the view turns for a drag (or a slide along the crescent). 1 is the default."));const af=document.createElement("input");af.type="checkbox";af.checked=save.closeViewAutoFollow!==false;af.onchange=()=>{save.closeViewAutoFollow=af.checked;persist()};grid.append(settingRow("Close View auto-follow",af,"On: a moment after you last turn the view (a drag, or the crescent), it slowly follows your walk. Off: it turns only when you slide along the crescent (double tap it to put the view behind you; the bullseye at the right edge locks on)."))} // 2026-11-06
-  if(category==="Controls"){const pd=input.pad(),pc=document.createElement("span");pc.className="setting-value";pc.textContent=pd.connected?`Connected: ${pd.name.slice(0,60)}`:"None connected";grid.append(settingRow("Controller",pc,"Press any button on a connected controller for the browser to show it. Left stick moves, right stick turns the Close View camera; every button is yours to set below."),padBindingSection())} // 2026-12-18: Controller buttons (menu-options.ts), remappable
+  if(category==="Controls"){const pd=input.pad(),pc=document.createElement("span");pc.className="setting-value";pc.textContent=pd.connected?`Connected: ${pd.name.slice(0,60)}`:"None connected";grid.append(settingRow("Controller",pc,"Press any button on a connected controller for the browser to show it. Left stick moves, right stick turns the Close View camera; every button is yours to set below. In the menus: D-pad or left stick moves, A chooses, B goes back (again and again: back to play), LB and RB change tabs; on the Atlas the right stick pans and the triggers zoom."),padBindingSection())} // 2026-12-18: Controller buttons (menu-options.ts), remappable
   if(category==="Controls")grid.append(settingRow("Drag sensitivity",rangeSetting("controlSensitivity",.7,1.8,.05),"Higher values reach full speed with a shorter finger drag."),settingRow("Movement deadzone",rangeSetting("controlDeadzone",0,.3,.01)),settingRow("Movement smoothing",rangeSetting("controlSmoothing",10,60,1),"Higher values respond more immediately."));
   if(category==="Accessibility")grid.append(settingRow("Damage numbers (what you deal, in gold; what you take, in red)",toggleSetting("damageNumbers")),settingRow("Status markers (icons over foes you have marked: Tempo, gas, Encumbered, Dusk, Cripple)",toggleSetting("foeMarks")),settingRow("Child-safe Glimpses (no horror or violence scenes; creatures stay)",toggleSetting("familySafe")),settingRow("Reduce motion",toggleSetting("reduceMotion")),settingRow("Screen shake (a heavy blow or a roar shakes the view; always off with Reduce motion or Safe mode)",toggleSetting("screenShake")),settingRow("High contrast",toggleSetting("highContrast")),settingRow("Interface scale",rangeSetting("uiScale",.85,1.3,.05)),settingRow("Text scale",rangeSetting("textScale",.9,1.35,.05)));
   // Progression Phase 4 (4A.2): Options → Hints, per device. Turning hints back on never replays one already seen.
@@ -2952,6 +2953,34 @@ function backPressed(){
   if(step==="game"){menuSound("close");resume();return}
   pause(true);
 }
+// Menus on a controller (Tim, 2026-12-25; input.ts PAD_MENU): which menu is open, topmost first (read once a frame while a controller
+// is connected: a few flags, no lookup), B's way back from it (backPressed, so mashing B climbs all the way out to play), and the
+// Atlas's second stick (pans, as the Pan arrows) and triggers (zoom, as + and −). A full-screen Glimpse, Scene Theatre or story
+// scene is a menu too: A or B is its tap.
+const padGlimpse=$("#glimpse"),padStory=$("#storyScene"),padViewer=$("#creatureViewer");
+function padMenuRoot(){
+  if(glimpseRun)return padGlimpse;
+  if(theatreRun)return document.getElementById("sceneTheatre");
+  if(compassMenuOpen)return compassMenu;
+  if(sceneRuntime.active&&!padStory.hidden)return padStory;
+  if(padViewer?.open)return padViewer;
+  if(!talkDialog?.open&&game.paused)talkDialog=document.querySelector("dialog.hunter-chat[open]"); // the spider's Talk panel, however it opened (the Pack's Talk button too): only while paused
+  if(talkDialog?.open)return talkDialog;
+  if(optionsPanel.open)return optionsPanel;if(journal.open)return journal;if(atlas.open)return atlas;if(panel.open)return panel;
+  if(pausePanel.open)return pausePanel;
+  return null;
+}
+function padMenuBack(root){
+  if(root===padGlimpse||root===padStory||root?.id==="sceneTheatre"){root.click();return}
+  if(root===talkDialog){padMenuDismiss(root);return}
+  backPressed();
+}
+function padMenuAux(root,kind,x,y){
+  if(root!==atlas)return;
+  if(kind==="zoom"){$(x>0?"#mapPlus":"#mapMinus")?.click();return}
+  if(kind==="pan")$(x>0?"#mapE":x<0?"#mapW":y>0?"#mapS":"#mapN")?.click();
+}
+input.setMenuHooks({root:padMenuRoot,back:padMenuBack,aux:padMenuAux});
 for(const d of [panel,atlas,journal,optionsPanel,pausePanel,$("#creatureViewer")])d?.addEventListener("cancel",(event)=>{event.preventDefault();backPressed()}); // release 291: the pause menu too (back on it resumes; before, the dialog closed and play stayed frozen)
 const backGuard=()=>{try{history.pushState({icBack:true},"")}catch{}};
 if(!history.state?.icBack)backGuard();
