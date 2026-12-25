@@ -8,11 +8,11 @@
 // the gear in hand). Nothing here opens storage or names a production key. Only what the Wayfarer already owns is offered or
 // lent (Tim, 2026-11-20: it must not become a free preview of quest rewards): an id that is not owned is refused.
 // Later (4A.4 option (ii), not built yet): a sparring post in Ember Refuge and each Listener town.
-import { ROW_BY_ID, ROW_ALIASES, progressionState } from "./progression.js?v=r1420-eb48fc1129be";
-import { CASTABLES, ensureSlots, setSlot, SLOTS, slotLabel } from "./spell-slots.js?v=r1420-eb48fc1129be";
-import { ECHOES, NOTCHES, ensureEchoState, notchesUsed, toggleEcho, activeEchoes } from "./echoes.js?v=r1420-eb48fc1129be";
-import { weaponKey, toolKey } from "./items.js?v=r1420-eb48fc1129be";
-import { equipInventoryItem } from "./game.js?v=r1420-eb48fc1129be";
+import { ROW_BY_ID, ROW_ALIASES, progressionState } from "./progression.js?v=r1427-746c411570b7";
+import { CASTABLES, ensureSlots, setSlot, SLOTS, slotLabel } from "./spell-slots.js?v=r1427-746c411570b7";
+import { ECHOES, notchesFor, ensureEchoState, notchesUsed, toggleEcho, activeEchoes } from "./echoes.js?v=r1427-746c411570b7";
+import { weaponKey, toolKey } from "./items.js?v=r1427-746c411570b7";
+import { equipInventoryItem } from "./game.js?v=r1427-746c411570b7";
 
 // What the yard holds for each kind of ability. Data, so the setups can be tuned without touching the logic.
 //   dummies  practice dummies: still, harmless and durable (game.ts passiveBehavior "practice"), `hp` each
@@ -82,7 +82,7 @@ export function lendYardAbility(save, id) {
   if (kind === "echo") {
     ensureEchoState(save);
     if (activeEchoes(save).includes(a)) return `${row.name} is set.`;
-    while (save.echoes.equipped.length && notchesUsed(save.echoes.equipped) + (ECHOES[a]?.cost || 0) > NOTCHES) save.echoes.equipped.pop();
+    while (save.echoes.equipped.length && notchesUsed(save.echoes.equipped) + (ECHOES[a]?.cost || 0) > notchesFor(save)) save.echoes.equipped.pop();
     const set = toggleEcho(save, a); if (!set.ok) throw new Error(set.message);
     return `${row.name} is set in your notches.`;
   }

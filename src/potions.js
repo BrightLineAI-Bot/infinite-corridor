@@ -1,3 +1,4 @@
+import { hashSeed } from "./random.js?v=r1427-746c411570b7";
 // Potion tiers (release 339; Tim, 2026-10-23: "there's a potion, a high potion, and a Max potion... high potion... twice the
 // amount... the Max potion will heal... your health to full. A high potion cost 3 potions, and the Max potion cost 5 potions";
 // "you can just set the Max potion as your potion"). The Restorative Draught is the plain Potion. High and Max Potions are
@@ -7,8 +8,9 @@
 // for 50% of your health... high potion should be increased to... 120... [the top tier] will heal you to full, and it will cost
 // some lumen dust as well"; "the low potions... should be low because... when you're first getting started I want it to matter").
 //   heal   flat health restored (the low tiers stay flat and weak on purpose)
-//   share  of the Wayfarer's max health restored, on top of `heal`; `atLeast` the least a share potion restores, so a Max Potion
-//          never heals less than the cheaper High Potion while max health is small (under 240)
+//   share  of the Wayfarer's max health restored, on top of `heal`. The Max Potion is a pure half (Tim, 2026-12-24: "pure 50 is
+//          fine... at some point the Max potion is gonna be less effective than the high potion... a stupid quirk, I'm fine with
+//          that"): under 240 max health it heals less than the High Potion's 120, on purpose. (Its `atLeast: 120` floor is gone.)
 //   cost   Restorative Draughts one brews from (0: the draught itself); `dust` lumen dust it also takes
 //   ring   the farthest straight-line distance from the Ember Refuge (sections, quests.ts farthest) before it can be brewed
 //          (0: from the start). Found or carried ones are drunk whatever the ring.
@@ -17,10 +19,41 @@
 export const POTIONS = {
   restorativeDraught: { name: "Restorative Draught", short: "Potion", heal: 30, share: 0, cost: 0, dust: 0, ring: 0, tag: "" },
   highPotion: { name: "High Potion", short: "High Potion", heal: 120, share: 0, cost: 3, dust: 0, ring: 0, tag: "H" },
-  maxPotion: { name: "Max Potion", short: "Max Potion", heal: 0, share: .5, atLeast: 120, cost: 5, dust: 0, ring: 0, tag: "M" },
+  maxPotion: { name: "Max Potion", short: "Max Potion", heal: 0, share: .5, cost: 5, dust: 0, ring: 0, tag: "M" },
   elixir: { name: "Elixir", short: "Elixir", heal: 0, share: 1, cost: 8, dust: 3, ring: 300, tag: "E" },
 };
 export const POTION_IDS = Object.keys(POTIONS);
+// The Elixir as rare loot (Tim, 2026-12-24: "elixir can drop as rare loot"). Two sources, each its own seeded roll, so no older
+// roll moves: a strong foe felled (its own stream keyed by the seed, the area, the foe and the drop counter at the kill, read
+// once; the drop counter is left alone) and a barred alcove or the find at the top of a climb (world.ts WORLD_CACHES `lever`,
+// `climbTop`) laid on ground first seen from this version on (the Atlas section's or the crossing's `elixirCacheVersion` pin;
+// ground seen before keeps the item it rolled).
+// Chances: `kill[class]` (relic-drops.ts relicDropClass: ordinary foes never) and `cache[spot]`, each at full strength from
+// `ringFull` sections out (the Elixir's brewing ring) and scaled down nearer the Refuge by ring / ringFull, but never under
+// `least` of it. One dropped before 300 sections is carried and drunk like any other; only brewing waits for the ring.
+//   At 300+: about one boss in 33, one world beast in 8, one elite in 170, one Gate or rift foe in 100; one barred
+//   alcove in 12; one find at the top of a climb in 33.
+export const ELIXIR_DROPS = {
+  version: 1,
+  stream: "elixir-drop:v1",
+  ringFull: 300,
+  least: .25,
+  kill: { ordinary: 0, elite: .006, rift: .01, boss: .03, worldBeast: .12 },
+  cache: { lever: .08, climbTop: .03 },
+  banner: "ELIXIR",
+};
+export const elixirRingShare = (ring) => { const D = ELIXIR_DROPS, r = Math.max(0, Number(ring) || 0); return Math.max(D.least, Math.min(1, r / D.ringFull)); };
+export const elixirKillChance = (cls, ring) => (ELIXIR_DROPS.kill[cls] || 0) * elixirRingShare(ring);
+export const elixirCacheChance = (spot, ring) => (ELIXIR_DROPS.cache[spot] || 0) * elixirRingShare(ring);
+const elixirRoll = (seed, what) => (hashSeed(`${seed}:${ELIXIR_DROPS.stream}:${what}`) % 100000) / 100000;
+// A rewarded kill of class `cls` at `ring`; `key` is unique to the kill (area, foe, drop counter). Pure.
+export const rollElixirKill = (seed, key, cls, ring) => { const p = elixirKillChance(cls, ring); return p > 0 && elixirRoll(seed, `kill:${key}`) < p; };
+// Whether cache `i` (spot `spot`) at `key` holds an Elixir in place of what it rolled. Pure.
+export const rollElixirCache = (seed, key, i, spot, ring) => { const p = elixirCacheChance(spot, ring); return p > 0 && elixirRoll(seed, `cache:${key}:${i}:${spot}`) < p; };
+// Gives `n` Elixirs and makes the tier known (the compendium's potion row).
+export function grantElixir(save, n = 1) {
+  const c = (save.consumables ||= {}); c.elixir = held(c, "elixir") + Math.max(1, Math.floor(Number(n) || 1)); notePotion(save, "elixir"); return c.elixir;
+}
 // Supply recipes (2026-12-24; Tim: "we need to be able to craft... lumen phials and clearroot ampoules and ironbark tonics...
 // we have enough materials"; "we can unlock crafting them later, cause they're pretty powerful... but we should be able to craft
 // them at some point"). Made in Pack → Supplies from save.materials, and made on the spot when one is used with none carried.
@@ -127,7 +160,7 @@ export function potionKnown(save, id) {
 export function potionHeal(id, maxHp) {
   const P = POTIONS[id]; if (!P) return 0; const max = Math.max(0, Number(maxHp) || 0);
   if (!(P.share > 0)) return P.heal || 0;
-  return P.share >= 1 ? max : Math.max(P.atLeast || 0, Math.round((P.heal || 0) + P.share * max));
+  return P.share >= 1 ? max : Math.round((P.heal || 0) + P.share * max);
 }
-// "Heals 120 health", "Heals half your health (at least 120)", "Heals all your health".
-export const potionHealText = (id) => { const P = POTIONS[id]; if (!P) return ""; if (!(P.share > 0)) return `Heals ${P.heal} health`; if (P.share >= 1) return "Heals all your health"; return `Heals ${P.share === .5 ? "half" : `${Math.round(P.share * 100)}%`} of your health${P.atLeast ? ` (at least ${P.atLeast})` : ""}`; };
+// "Heals 120 health", "Heals half of your health", "Heals all your health".
+export const potionHealText = (id) => { const P = POTIONS[id]; if (!P) return ""; if (!(P.share > 0)) return `Heals ${P.heal} health`; if (P.share >= 1) return "Heals all your health"; return `Heals ${P.share === .5 ? "half" : `${Math.round(P.share * 100)}%`} of your health`; };

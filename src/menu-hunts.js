@@ -2,8 +2,8 @@
 // page, once the Wayfarer has gone beyond the thousandth crossing. One plain line of what it is; the hunt posted now (where, how it
 // stands, the optional condition, the compass and calling it off); the creatures that can be called, each with "Post a hunt" or the
 // reason it cannot be yet; and the hunts done. Built only as it opens; nothing here runs per frame.
-import { HUNTS, activeHunt, huntBoardOpen, huntCandidates, huntDetail, huntName, huntPin } from "./hunts.js?v=r1420-eb48fc1129be";
-// main.js?v=r1420-eb48fc1129be's own names, and the other menus', bound once by main.ts (bindMenus), before any panel can open; all are
+import { HUNTS, activeHunt, huntBoardOpen, huntCandidates, huntDetail, huntName, huntPin } from "./hunts.js?v=r1427-746c411570b7";
+// main.js?v=r1427-746c411570b7's own names, and the other menus', bound once by main.ts (bindMenus), before any panel can open; all are
 // constants and functions that never change after load.
 let uiButton, ctl, body, panel, save, game, persist, pauseForOverlay, pausePanel, resume, chooseGuidance, openJournal;
 export function bindMenuHunts(h) {

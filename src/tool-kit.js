@@ -1,7 +1,7 @@
 // Shared leaf helpers for the tool modules (tool-carbine.ts, tool-hammerfall.ts, ...). A tool module never imports game.ts
 // (which imports it), so the small pure pieces of game.ts that tools need live here; game.ts imports them and re-exports the
 // old names unchanged (renderer.ts and the tests import `mapWidth` and the rest from game.ts).
-import { unharmablePerson } from "./townsfolk.js?v=r1420-eb48fc1129be"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { unharmablePerson } from "./townsfolk.js?v=r1427-746c411570b7"; // Tim (2026-11-20): no non-hostile person can be harmed
 
 export const AIM_MARK = { ms: 450 }; // release 469: how long the struck foe stays marked
 // AIM_STEADY (game.ts steadyMeleePick; Tim, 2026-12-24): how a swing's auto aim keeps to one foe. Degrees, tiles and ms; runtime only.

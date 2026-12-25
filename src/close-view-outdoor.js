@@ -18,12 +18,12 @@
 //
 // Every number is in OUTDOOR. Nothing here runs per frame except outdoorSignature (a pass over the section's tiles and
 // objects, about a thousand reads) and the palette lookup (cached per map).
-import { homeworldSolidVerts, homeworldSolids } from "./machine-homeworld-render.js?v=r1420-eb48fc1129be"; // version 35: the Machine Homeworld
-import { ATLAS_TILE_COLORS } from "./atlas-colors.js?v=r1420-eb48fc1129be";
-import { LIFT_PER_LEVEL, tileLiftScale } from "./landscape.js?v=r1420-eb48fc1129be";
-import { hashSeed } from "./random.js?v=r1420-eb48fc1129be";
-import { TREES } from "./trees.js?v=r1420-eb48fc1129be";
-import { LANDFORM_DECKS } from "./landform-decks.js?v=r1420-eb48fc1129be"; // landscape 46: the land decks (landDeckSolids)
+import { homeworldSolidVerts, homeworldSolids } from "./machine-homeworld-render.js?v=r1427-746c411570b7"; // version 35: the Machine Homeworld
+import { ATLAS_TILE_COLORS } from "./atlas-colors.js?v=r1427-746c411570b7";
+import { LIFT_PER_LEVEL, tileLiftScale } from "./landscape.js?v=r1427-746c411570b7";
+import { hashSeed } from "./random.js?v=r1427-746c411570b7";
+import { TREES } from "./trees.js?v=r1427-746c411570b7";
+import { LANDFORM_DECKS } from "./landform-decks.js?v=r1427-746c411570b7"; // landscape 46: the land decks (landDeckSolids)
 const LANDFORM_DECKS_VIEW = { get slab() { return LANDFORM_DECKS.view.slab; }, get rail() { return LANDFORM_DECKS.view.rail; }, get post() { return LANDFORM_DECKS.view.post; }, get maxVerts() { return LANDFORM_DECKS.view.maxVerts; } }; // read at call time // a great tree's bark and leaves (its `look`), for its crown in Close View (GREAT_TREE_DRESS)
 
 const f = Object.freeze;
@@ -1483,7 +1483,9 @@ export function landDeckSurfaceZ(deck, X, Y) { return (Number(deck?.level) || 0)
 // deck of planks with, on a railed one, posts and a rope each side, and under a span a few hanging lianas. At most
 // LANDFORM_DECKS.view.maxVerts by tier (cells past it are left out, never half a cell). Pure.
 const LAND_DECK_COLOR = Object.freeze({ ledge: [.55, .53, .48], arch: [.6, .55, .48], span: [.45, .33, .2], catwalk: [.56, .44, .3], rope: [.78, .66, .42], liana: [.24, .4, .18], post: [.3, .22, .13] });
-const landDeckCellVerts = (d) => (d.kind === "span" || d.kind === "catwalk" ? 36 + (d.rail ? 84 : 0) + (d.kind === "span" ? 12 : 0) : 36);
+// landscape 47's polish (LANDFORM_DECKS.look.view): a ledge's slab and a moss cap; an arch in `archSeg` pieces a cell along its run, its
+// underside a round intrados from shoulder to shoulder; planks laid on a frame, each its own tone; a railed deck's rope in two sagging strands.
+const landDeckCellVerts = (d) => (d.kind === "span" || d.kind === "catwalk" ? 36 + 24 + (d.rail ? 72 + 48 : 0) + (d.kind === "span" ? 12 : 0) : d.kind === "arch" ? 24 * LANDFORM_DECKS.look.view.archSeg + 12 + 6 : 36 + 6);
 export function landDeckVertsBound(map) { const D = Array.isArray(map?.canopyDecks) ? map.canopyDecks : null; if (!D) return 0; let n = 0; for (const d of D) if (typeof d?.kind === "string" && d.kind !== "canopy" && Array.isArray(d.cells)) n += d.cells.length * landDeckCellVerts(d);
   return Math.min(n, LANDFORM_DECKS_VIEW.maxVerts[DRESS.quality] || LANDFORM_DECKS_VIEW.maxVerts.balanced); }
 function landDeckSolids(V, n, map, cap) {
@@ -1496,15 +1498,35 @@ function landDeckSolids(V, n, map, cap) {
     n = pushQuad(V, n, P(x0, y1, z1), P(x1, y1, z1), P(x1 - b0, y1 - b0, z0), P(x0 + b0, y1 - b0, z0), col.map((v) => v * .85), mat);
     n = pushQuad(V, n, P(x0, y0, z1), P(x0, y1, z1), P(x0 + b0, y1 - b0, z0), P(x0 + b0, y0 + b0, z0), col.map((v) => v * .8), mat);
     n = pushQuad(V, n, P(x1, y0, z1), P(x1, y1, z1), P(x1 - b0, y1 - b0, z0), P(x1 - b0, y0 + b0, z0), col.map((v) => v * .8), mat); };
+  const Lv = LANDFORM_DECKS.look.view, moss = Lv.moss, P = (x, y, z) => [x, y, z];
   for (const d of map.canopyDecks) { if (typeof d?.kind !== "string" || d.kind === "canopy" || !Array.isArray(d.cells)) continue; const L = Number(d.level), top = L * U, per = landDeckCellVerts(d), nC = d.cells.length;
     d.cells.forEach((i, k) => { if (n + per > end) return; const x = i % w, y = Math.floor(i / w), g = (Number(tiles[i]?.elev) || 0) * U, j = outdoorHash(x, y, 77) * .08, base = LAND_DECK_COLOR[d.kind] || LAND_DECK_COLOR.ledge, col = base.map((v) => Math.min(1, v * (.92 + j)));
-      if (d.kind === "ledge") { box(x, y, x + 1, y + 1, top - Vw.slab.ledge, top, col, 0, .18); return; }
-      if (d.kind === "arch") { const c = nC > 1 ? Math.abs(k - (nC - 1) / 2) / ((nC - 1) / 2 + .5) : 0, under = Math.max(Vw.slab.arch, (top - g) * .92 * c * c); box(x, y, x + 1, y + 1, top - under, top, col, 0, 0); return; }
-      const ax = d.axis !== "y", t0 = top - Vw.slab[d.kind]; box(ax ? x : x + .1, ax ? y + .1 : y, ax ? x + 1 : x + .9, ax ? y + .9 : y + 1, t0, top, col, 7, 0); // the planks
+      if (d.kind === "ledge") { box(x, y, x + 1, y + 1, top - Vw.slab.ledge, top, col, 0, .18); // the slab, tapering under; a moss cap over part of it
+        if (outdoorHash(x, y, 91) < LANDFORM_DECKS.look.moss.ledge) { const a0 = .1 + outdoorHash(x, y, 92) * .3, a1 = a0 + .3 + outdoorHash(x, y, 93) * .3; centre(x + .5, y + .5, top - .2); n = pushQuad(V, n, P(x + a0, y + .12, top + .012), P(x + a1, y + .1, top + .012), P(x + a1 - .05, y + .86, top + .012), P(x + a0 + .04, y + .9, top + .012), moss, 4); }
+        else { centre(x + .5, y + .5, top - .2); n = pushQuad(V, n, P(x + .2, y + .2, top + .006), P(x + .8, y + .25, top + .006), P(x + .75, y + .8, top + .006), P(x + .25, y + .75, top + .006), col.map((v) => Math.min(1, v * 1.08)), 0); } return; }
+      if (d.kind === "arch") { // in pieces along the run, the underside a round intrados: thin at the crown, down to the ground at the shoulders
+        const prev = d.cells[k - 1], next = d.cells[k + 1], dir = next != null ? next - i : prev != null ? i - prev : 1, alongX = Math.abs(dir) === 1, sgn = Math.sign(dir) || 1, S = Lv.archSeg, H = Math.max(0, top - g);
+        const under = (t) => { const c = nC > 1 ? Math.min(1, Math.abs(k + t - nC / 2) / (nC / 2)) : 1; return Math.max(Vw.slab.arch, H * .96 * (1 - Math.sqrt(Math.max(0, 1 - c * c)))); };
+        for (let q = 0; q < S; q++) { const t0 = q / S, t1 = (q + 1) / S, u0 = sgn > 0 ? t0 : 1 - t0, u1 = sgn > 0 ? t1 : 1 - t1, z0 = top - under(t0), z1 = top - under(t1);
+          const A = alongX ? [x + u0, y] : [x, y + u0], B = alongX ? [x + u1, y] : [x, y + u1], o = alongX ? [0, 1] : [1, 0], cz = (z0 + z1) / 2 * .5 + top * .5, tone = col.map((v, c) => Math.min(1, v * (.96 + outdoorHash(x * 3 + q, y, 95) * .1) + (c === 1 ? .01 : 0)));
+          centre((A[0] + B[0]) / 2 + o[0] / 2, (A[1] + B[1]) / 2 + o[1] / 2, cz);
+          n = pushQuad(V, n, P(A[0], A[1], top), P(B[0], B[1], top), P(B[0] + o[0], B[1] + o[1], top), P(A[0] + o[0], A[1] + o[1], top), tone, 0); // its walked top
+          n = pushQuad(V, n, P(A[0], A[1], z0), P(B[0], B[1], z1), P(B[0] + o[0], B[1] + o[1], z1), P(A[0] + o[0], A[1] + o[1], z0), tone.map((v) => v * .62), 0); // the intrados
+          n = pushQuad(V, n, P(A[0], A[1], top), P(B[0], B[1], top), P(B[0], B[1], z1), P(A[0], A[1], z0), tone.map((v) => v * .84), 0); // its two faces
+          n = pushQuad(V, n, P(A[0] + o[0], A[1] + o[1], top), P(B[0] + o[0], B[1] + o[1], top), P(B[0] + o[0], B[1] + o[1], z1), P(A[0] + o[0], A[1] + o[1], z0), tone.map((v) => v * .8), 0); }
+        if (k === 0 || k === nC - 1) { const z = top - under(k === 0 ? 0 : 1); centre(x + .5, y + .5, (z + top) / 2); const e = k === 0 ? 0 : 1; // an end cap at the shoulder
+          if (alongX) n = pushQuad(V, n, P(x + (sgn > 0 ? e : 1 - e), y, top), P(x + (sgn > 0 ? e : 1 - e), y + 1, top), P(x + (sgn > 0 ? e : 1 - e), y + 1, z), P(x + (sgn > 0 ? e : 1 - e), y, z), col.map((v) => v * .78), 0);
+          else n = pushQuad(V, n, P(x, y + (sgn > 0 ? e : 1 - e), top), P(x + 1, y + (sgn > 0 ? e : 1 - e), top), P(x + 1, y + (sgn > 0 ? e : 1 - e), z), P(x, y + (sgn > 0 ? e : 1 - e), z), col.map((v) => v * .78), 0); }
+        if (outdoorHash(x, y, 96) < LANDFORM_DECKS.look.moss.arch) { centre(x + .5, y + .5, top - .3); n = pushQuad(V, n, P(x + .15, y + .2, top + .012), P(x + .7, y + .15, top + .012), P(x + .8, y + .7, top + .012), P(x + .2, y + .85, top + .012), moss, 4); }
+        return; }
+      const ax = d.axis !== "y", t0 = top - Vw.slab[d.kind]; box(ax ? x : x + .1, ax ? y + .1 : y, ax ? x + 1 : x + .9, ax ? y + .9 : y + 1, t0, top - .03, LAND_DECK_COLOR.post.map((v) => v * 1.25), 7, 0); // the frame (stringers)
+      for (let q = 0; q < 4; q++) { const a0 = q / 4 + .02, a1 = (q + 1) / 4 - .02, tone = Lv.plank.map((v) => Math.min(1, v * (.86 + outdoorHash(x * 4 + q, y, 97) * .28))), zt = top + (outdoorHash(x, y * 4 + q, 98) - .5) * .02; centre(x + .5, y + .5, t0); // a plank, its own tone
+        n = ax ? pushQuad(V, n, P(x + a0, y + .06, zt), P(x + a1, y + .06, zt), P(x + a1, y + .94, zt), P(x + a0, y + .94, zt), tone, 7) : pushQuad(V, n, P(x + .06, y + a0, zt), P(x + .94, y + a0, zt), P(x + .94, y + a1, zt), P(x + .06, y + a1, zt), tone, 7); }
       if (d.kind === "span") { const Lc = LAND_DECK_COLOR.liana; for (const f of [.3, .7]) { const lx = ax ? x + f : x + .5, ly = ax ? y + .5 : y + f, len = .5 + outdoorHash(x, y, 81 + f * 10) * .7; centre(lx, ly, t0 - len / 2); n = pushQuad(V, n, [lx - .03, ly, t0], [lx + .03, ly, t0], [lx + .02, ly, t0 - len], [lx - .02, ly, t0 - len], Lc, 4); } }
-      if (d.rail) { const Pc = LAND_DECK_COLOR.post, Rc = LAND_DECK_COLOR.rope, H = Vw.rail, q = Vw.post; for (const side of [.12, .88]) { const sx = ax ? x + .5 : x + side, sy = ax ? y + side : y + .5;
-        box(sx - q, sy - q, sx + q, sy + q, top, top + H, Pc, 5, 0); const a = ax ? [x, y + side, top + H * .85] : [x + side, y, top + H * .85], b = ax ? [x + 1, y + side, top + H * .85] : [x + side, y + 1, top + H * .85];
-        centre((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, top); n = pushQuad(V, n, a, b, [b[0], b[1], b[2] - .04], [a[0], a[1], a[2] - .04], Rc, 7); } } }); }
+      if (d.rail) { const Pc = LAND_DECK_COLOR.post, Rc = LAND_DECK_COLOR.rope, H = Vw.rail, q = Vw.post, sag = Lv.sag; for (const side of [.12, .88]) { const sx = ax ? x + .5 : x + side, sy = ax ? y + side : y + .5;
+        box(sx - q, sy - q, sx + q, sy + q, top, top + H, Pc, 5, 0);
+        for (const h of [.85, .48]) { const zA = top + H * h, at = (f) => (ax ? [x + f, y + side, zA - Math.sin(f * Math.PI) * sag] : [x + side, y + f, zA - Math.sin(f * Math.PI) * sag]); // a strand, sagging between the posts
+          for (const [f0, f1] of [[0, .5], [.5, 1]]) { const a = at(f0), b = at(f1); centre((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, top); n = pushQuad(V, n, a, b, [b[0], b[1], b[2] - .035], [a[0], a[1], a[2] - .035], Rc, 7); } } } } }); }
   return n;
 }
 export function outdoorRoofZ(deck, X, Y, R = null) {

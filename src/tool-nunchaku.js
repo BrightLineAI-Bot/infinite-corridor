@@ -20,6 +20,16 @@
 // runs (tickNunchaku), so charged fists woven with the nunchaku link as tapped ones do. A death, a new area or unequipping either clears them; a dodge or cast clears the beat
 // and any Torrent charge, never the links. Perfect Rhythm: the nunchaku never adds stacks; a landed on-beat press holds them.
 //
+// SIDEARM (Tim, 2026-12-24: "a big weapon in one hand and... in your off hand you just have a nunchaku"): beside any other weapon
+// the nunchaku keeps the fist kit that is its own: Shadow Boxing's carry, damage and heal (above), Heavenly Pact (below), and a
+// beat of its own: each press writes `fistBeat` from its own cooldown (fistBeatWindow(now, toolReadyAt)), so a press as it
+// comes back is on the beat (x IRON_FISTS.beatShare, the gauntlet ball and its flash). No links, chain, crescents or Torrent:
+// those are the weave with the fists (LINK_HOSTS). The weapon in hand keeps its own behaviour.
+// HEAVENLY PACT (brawler-spells.ts HEAVENLY_PACT.tools; Tim, 2026-12-24: "the nunchaku should count under Heavenly Pact... a
+// high-risk high-reward thing"): while the window is open each press, with any weapon, pays its own class's stamina (refused
+// without it, before any carry or gate is taken) and its main slash carries a strike of pactShare x the plain slash (toolPower x
+// `slash.share`, Spellblade's share; off the beat, without Shadow Boxing's) onto the first foe it reaches (game.ts pactLand);
+// a whiff loses it; Echo copies, crescents, bursts and the Torrent carry none. Runtime only (the strike pool), never saved.
 // CHROMATIC SLASH (NUNCHAKU.tiers, at `link.tiers` links): from tier 1 each press also looses a crescent of the next element
 // (flame -> frost -> void): Arc Wave's shape, `crescent.speed` tiles/s, through up to `crescent.pierce` foes, from a pool of
 // `crescent.pool`. Flame burns (glyphBurn) at `burnShare` of the slash a second; frost touches the freeze meter
@@ -32,18 +42,18 @@
 // tier) x the slash; let go in the perfect window x `perfectMul`. It spends the links, ends the fist chain, is a charged release
 // (Rapid Reload) and adds no Perfect Rhythm stacks.
 // FIND (NUNCHAKU_FIND) and forge (NUNCHAKU.recipe): the Driver's Whip's pattern, on its own versioned key.
-import { homePass, registerFindObject } from "./relic-hunter.js?v=r1420-eb48fc1129be"; // re-homing's pass-on (2026-12-21)
-import { IRON_FISTS, BRAWLER, BRAWLER_ECHO, FIST_CALLOUT, fistBeatWindow, fistOnBeat } from "./brawler-spells.js?v=r1420-eb48fc1129be";
-import { echoPlan, perfectLo, perfectHi } from "./glyphs.js?v=r1420-eb48fc1129be";
-import { ARC_WAVE_SHAPE, arcWaveTouches } from "./tool-forms.js?v=r1420-eb48fc1129be";
-import { FIELD_PASSIVES } from "./lattice-fields.js?v=r1420-eb48fc1129be";
-import { artAnchored } from "./weapon-arts.js?v=r1420-eb48fc1129be";
-import { unharmablePerson } from "./townsfolk.js?v=r1420-eb48fc1129be";
-import { projectileDirection, nextEffectId } from "./tool-kit.js?v=r1420-eb48fc1129be";
-import { stampAttackVisual } from "./action-motion.js?v=r1420-eb48fc1129be";
-import { hashSeed } from "./random.js?v=r1420-eb48fc1129be";
-import { FIND_PLACE, reachableFindTile, settleFindSpot } from "./landscape.js?v=r1420-eb48fc1129be"; // where a find may stand (reachable ground)
-import { NUNCHAKU_ITEM, isNunchaku, ensureNunchaku, primaryProfile, weaponKey } from "./items.js?v=r1420-eb48fc1129be";
+import { homePass, registerFindObject } from "./relic-hunter.js?v=r1427-746c411570b7"; // re-homing's pass-on (2026-12-21)
+import { IRON_FISTS, BRAWLER, BRAWLER_ECHO, FIST_CALLOUT, fistBeatWindow, fistOnBeat, pactToolClass } from "./brawler-spells.js?v=r1427-746c411570b7";
+import { echoPlan, perfectLo, perfectHi } from "./glyphs.js?v=r1427-746c411570b7";
+import { ARC_WAVE_SHAPE, arcWaveTouches } from "./tool-forms.js?v=r1427-746c411570b7";
+import { FIELD_PASSIVES } from "./lattice-fields.js?v=r1427-746c411570b7";
+import { artAnchored } from "./weapon-arts.js?v=r1427-746c411570b7";
+import { unharmablePerson } from "./townsfolk.js?v=r1427-746c411570b7";
+import { projectileDirection, nextEffectId } from "./tool-kit.js?v=r1427-746c411570b7";
+import { stampAttackVisual } from "./action-motion.js?v=r1427-746c411570b7";
+import { hashSeed } from "./random.js?v=r1427-746c411570b7";
+import { FIND_PLACE, reachableFindTile, settleFindSpot } from "./landscape.js?v=r1427-746c411570b7"; // where a find may stand (reachable ground)
+import { NUNCHAKU_ITEM, isNunchaku, ensureNunchaku, primaryProfile, weaponKey } from "./items.js?v=r1427-746c411570b7";
 export { isNunchaku, ensureNunchaku }; // ensureNunchaku (save.nunchaku) lives in items.ts so types.ts imports no combat module
 // combat.ts enemyBodyRadius, restated: importing combat.ts here would close an import cycle through combat-visuals.ts and
 // monster-pack.ts (combat.ts reads PACK_FORMS as it loads). tests/nunchaku.test.ts pins the two equal.
@@ -67,6 +77,14 @@ export const NUNCHAKU = Object.freeze({
   echo: Object.freeze({ frost: .5 }),
   torrent: Object.freeze({ grace: .12, fill: .8, perfect: Object.freeze([.8, 1.04]), perfectMul: 1.5, spread: .21, base: .6, perTier: .2, overHold: 1 }),
   pools: Object.freeze({ strikes: 6, slashes: 4, bursts: 3 }),
+  // The animation cancel (Tim, 2026-12-24: "the nunchaku will function like an animation cancel for those weapons"): a press that
+  // interrupts the weapon's pending blow lands it at once (game.ts resolvePendingBlow) instead of dropping it. `pact`: while
+  // Heavenly Pact is open; `outside`: otherwise (no stamina, no strike there). Light-weaving (Tim, 2026-12-24: "cancel and then
+  // attack again and then cancel then attack again... nunchaku has its own cooldown"): the cancelled swing's recovery and chain
+  // wait are skipped, so the weapon swings again at once; swing, Nunchaku, swing is paced by the Nunchaku's own cooldown. Only a
+  // weapon with a pending blow (the weighted swings, Close View contacts, the Moon Phase's plain light tap: moonbeam.ts
+  // moonbeamCancelTap) is touched; the Moon Phase's other moves and the Atlas Stone are not.
+  cancelResolvesBlow: Object.freeze({ pact: true, outside: true }), // Tim, 2026-12-24: both ("it works outside of Heavenly Pact")
   messages: Object.freeze({ press: "Nunchaku.", beat: "Nunchaku. Perfect timing!", torrent: "Chromatic Torrent!", perfect: "Chromatic Torrent! Perfect Timing!" }),
 });
 // The weapons a nunchaku press links with (by items.ts weaponKey). v1: the Iron Fists only (Tim: "fists only"); the Atlas Stone
@@ -86,7 +104,7 @@ export const nunchakuTier = (game) => nunchakuLinked(game) ? linkTier(nunchakuLi
 export const nextElement = (game) => NUNCHAKU.elements[(Number(game?.nunchaku?.el) || 0) % 3];
 
 // ---------------------------------------------------------------- runtime state (made once per Game; nothing per frame)
-const freshStrike = () => ({ on: false, wait: 0, dx: 1, dy: 0, side: 1, damage: 0, base: 0, imbue: 0, heal: 0, echo: false, share: 1, main: false, onBeat: false, el: -1, tier: 0, far: 0, fists: false });
+const freshStrike = () => ({ on: false, wait: 0, dx: 1, dy: 0, side: 1, damage: 0, base: 0, imbue: 0, heal: 0, echo: false, share: 1, main: false, onBeat: false, el: -1, tier: 0, far: 0, fists: false, pact: 0 });
 const freshCrescent = () => ({ on: false, seq: 0, x: 0, y: 0, dx: 1, dy: 0, waveHalf: NUNCHAKU.crescent.half, left: 0, el: 0, side: 1 /* drawing only: the swoosh's head */, tier: 1, damage: 0, base: 0, frost: 1, n: 0, ids: ["", "", "", "", "", ""], rr: 0, echo: false, age: 0 });
 const freshSlash = () => ({ on: false, life: 0, x: 0, y: 0, dx: 1, dy: 0, side: 1, el: -1, far: 0, echo: false });
 const freshBurst = () => ({ on: false, life: 0, x: 0, y: 0, el: -1 });
@@ -110,8 +128,9 @@ export function clearNunchaku(game) {
 function dropLinks(N) { N.links = 0; N.idle = 0; N.last = ""; N.since = 99; N.hold.on = false; }
 // A dodge or a cast (game.ts cancelFists): the beat and any Torrent charge go; the links stay.
 export function nunchakuCancel(game) {
-  if (!nunchakuLinked(game)) return false;
-  game.fistBeat = null; const N = game.nunchaku; if (N) { N.hold.on = false; N.queued.on = false; } return true;
+  if (!nunchakuOn(game)) return false;
+  game.fistBeat = null; if (!nunchakuLinked(game)) return true; // a sidearm's beat goes too (SIDEARM)
+  const N = game.nunchaku; if (N) { N.hold.on = false; N.queued.on = false; } return true;
 }
 
 // ---------------------------------------------------------------- links
@@ -137,7 +156,7 @@ export function nunchakuPress(game, now = game.lastUpdateNow || 0, direction = n
   const N = nunchakuState(game); if (N.where !== whereOf(game)) { clearNunchaku(game); N.where = whereOf(game); }
   const fists = linkHostOn(game), S = NUNCHAKU.slash;
   if (fists && (game.fistCharge || game.cycloneHeel)) return false; // the fists' charge or Cyclone Heel holds the shared gate
-  const buffered = N.buffered === true, onBeat = fists && !buffered && fistOnBeat(game.fistBeat, now);
+  const buffered = N.buffered === true, onBeat = !buffered && fistOnBeat(game.fistBeat, now); // as a sidearm the beat is its own (SIDEARM), linked the fists'
   const gate = Math.max(game.toolReadyAt || 0, fists ? game.fistRecoverUntil || 0 : 0);
   if (now < gate) { // the gate: a press in its last `buffer` s is thrown as it opens (and one held from up to holdWait s, if still held)
     const left = gate - now, dir = !!direction && Math.hypot(direction.x, direction.y) > .01, Q = N.queued;
@@ -146,6 +165,11 @@ export function nunchakuPress(game, now = game.lastUpdateNow || 0, direction = n
     return false;
   }
   N.queued.on = false;
+  // Heavenly Pact (brawler-spells.ts HEAVENLY_PACT.tools), whatever the weapon in hand: a press costs its class's stamina and is
+  // refused without it (before Shadow Boxing's carry: a refused press goes nowhere); its main slash carries the strike (resolveStrike).
+  const pactCls = game.pactOn?.(now) ? pactToolClass("nunchaku") : null;
+  if (pactCls && !game.pactAfford(now, pactCls)) return false;
+  if ((game.pendingMeleeContact || game.moonbeam) && (game.pactOn?.(now) ? NUNCHAKU.cancelResolvesBlow.pact : NUNCHAKU.cancelResolvesBlow.outside)) game.resolvePendingBlow?.(now); // the animation cancel: the weapon's blow lands now, then the slash
   const boxing = now < (game.boxingUntil || 0) ? BRAWLER["shadow-boxing"] : null, blade = game.spellbladeOn(now), SB = FIELD_PASSIVES.spellblade;
   const skillReach = Number(game.derivedStats?.().skillReach) || 0, far = (S.far + (blade ? SB.reach : 0)) * (1 + skillReach);
   let d = direction && Math.hypot(direction.x, direction.y) > .01 && !game.reachLock() ? projectileDirection(direction.x, direction.y, p.facing) : null;
@@ -159,12 +183,16 @@ export function nunchakuPress(game, now = game.lastUpdateNow || 0, direction = n
     if (c && now <= c.until) { c.until = now + IRON_FISTS.window * 1000; c.level = onBeat ? FIST_CALLOUT.timing : 0; }
     else if (onBeat) game.fistCombo = { step: 0, until: now + IRON_FISTS.window * 1000, landed: [], lead: "right", level: FIST_CALLOUT.timing };
     if (onBeat) game.fistFlash = { at: now, rhythm: false };
+  } else { // SIDEARM: beside any other weapon the nunchaku keeps a beat of its own, on its own cooldown (no chain, no links)
+    game.fistBeat = { at: now, ...fistBeatWindow(now, game.toolReadyAt), step: 1, ax: d.x, ay: d.y };
+    if (onBeat) game.fistFlash = { at: now, rhythm: false };
   }
   const tier = fists ? linkTier(N.links) : 0, el = tier > 0 ? N.el % 3 : -1; if (tier > 0) N.el = (N.el + 1) % 3;
   const base = Math.max(1, Math.round(game.toolPower() * S.share * (onBeat ? IRON_FISTS.beatShare : 1) * (1 + (boxing?.damage || 0)) * (blade ? 1 + SB.damage : 1)));
   const imbue = game.imbueBonus(now), heal = boxing?.heal || 0, contact = game.closeViewActionEligible() ? S.contactMs / 1000 : 0;
   N.side = N.side > 0 ? -1 : 1; N.contactMs = contact * 1000;
-  queueStrike(game, N, now, contact, d, N.side, base, base, imbue, heal, false, 1, true, onBeat, el, tier, far, fists);
+  const pact = pactCls && game.pactPay(now, false, pactCls) ? game.pactToolStrikePower(game.toolPower() * S.share * (blade ? 1 + SB.damage : 1), pactCls, fists) : 0; // woven with the fists: `fistsPerPoint`
+  queueStrike(game, N, now, contact, d, N.side, base, base, imbue, heal, false, 1, true, onBeat, el, tier, far, fists, pact);
   const plan = echoPlan(game.glyphLoadout("tool")); // the backswing: the tool's Echo copies, mirrored
   if (plan) for (const c of plan.copies) queueStrike(game, N, now, contact + c.delay / 1000, d, -N.side, Math.max(1, Math.round(base * c.share)), base, imbue * c.share, heal, true, c.share, false, false, el, tier, far, fists);
   game.cloneSwing({ ...BRAWLER_ECHO.cloneArc, damage: primaryProfile(game.save.equipment.primary).damage }, d, now, 1, true); // the Shadow Clone swings along
@@ -179,10 +207,10 @@ function pressVisual(game, now, d) {
   game.cancelConsumeVisual?.("tool");
   const v = stampAttackVisual(p, "emitter", NUNCHAKU_VIEW.swing.ms, d); if (v) v.toolAppearance = { v: 1, kind: "nunchaku" };
 }
-function queueStrike(game, N, now, wait, d, side, damage, base, imbue, heal, echo, share, main, onBeat, el, tier, far, fists) {
+function queueStrike(game, N, now, wait, d, side, damage, base, imbue, heal, echo, share, main, onBeat, el, tier, far, fists, pact = 0) {
   let k = null; for (const q of N.strikes) if (!q.on) { k = q; break; }
   if (!k) { if (echo) return null; let first = N.strikes[0]; for (const q of N.strikes) if (q.wait < first.wait) first = q; resolveStrike(game, N, first, now); k = first; } // full: the nearest lands now (a main press always gets its slot)
-  Object.assign(k, { on: true, wait, dx: d.x, dy: d.y, side, damage, base, imbue, heal, echo, share, main, onBeat, el, tier, far, fists });
+  Object.assign(k, { on: true, wait, dx: d.x, dy: d.y, side, damage, base, imbue, heal, echo, share, main, onBeat, el, tier, far, fists, pact });
   if (!(wait > 0)) resolveStrike(game, N, k, now);
   return k;
 }
@@ -210,6 +238,7 @@ function resolveStrike(game, N, k, now) {
   drawSlash(N, cx, cy, k, reach);
   if (k.main && hits.length) {
     const first = hits[0];
+    if (k.pact > 0 && !k.echo) game.pactLand?.(first, k.pact, now); // Heavenly Pact: the paid press's strike, on the first foe the slash reaches (a whiff loses it)
     if (k.fists && nunchakuLinked(game)) { noteLink(N, "tool", k.onBeat); if (k.onBeat && game.fistRhythm) game.fistRhythm.idle = 0; } // Perfect Rhythm held, never raised
     if (game.save.equipment.secondary?.awakened) { N.hits++; if (N.hits % NUNCHAKU.prismatic.every === 0) prismaticBurst(game, N, first, k, now); }
   }

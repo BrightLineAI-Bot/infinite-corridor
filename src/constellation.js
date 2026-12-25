@@ -8,23 +8,24 @@
 //
 // Awakenings: a primary or tool at its upgrade cap whose sockets light a Resonance can be awakened at Sela's forge
 // for lumen dust. An awakened weapon keeps its Resonance name and gains a new attack shape.
-import { unharmablePerson } from "./townsfolk.js?v=r1420-eb48fc1129be"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { GREATBOW } from "./greatbow.js?v=r1420-eb48fc1129be";
-import { ARCHITECTS_COMPASS } from "./architects-compass.js?v=r1420-eb48fc1129be"; // the Architect's Compass's awakening (2026-12-12) // the Greatbow's awakening (2026-12-09)
-import { BENDERS_GOURD } from "./benders-gourd.js?v=r1420-eb48fc1129be"; // the Bender's Gourd's awakening (2026-12-08)
-import { APERTURE_SKILLS, skillRank, activeSkill, liveSkill, UPGRADE_CAPS, itemTier, normalizeItemUpgrade, APERTURE_BANDS, apertureBand, isQuandrixStaff, weaponKey, rangedWeapon, explorationGateOpen } from "./items.js?v=r1420-eb48fc1129be";
-import { HAMMER_CLAP } from "./brawler-spells.js?v=r1420-eb48fc1129be"; // the awakened Hammerfall's clap (2026-11-14)
-import { resonancesOf, RESONANCES, normalizeSockets, AWAKENED_SOCKETS, skillGlyphMods, skillInfusion, SKILL_INFUSE_AFTER_STEP, armorGlyphBonus } from "./glyphs.js?v=r1420-eb48fc1129be";
-import { pairingMods } from "./spell-slots.js?v=r1420-eb48fc1129be";
-import { latticePassives, toggleLatticeSlot } from "./transit-lattice.js?v=r1420-eb48fc1129be";
-import { fieldForm, FIELD_KEYS, TOOL_FORM_KEYS, DOUBLE_MAJOR, GENERAL_FIELD_KEYS } from "./lattice-fields.js?v=r1420-eb48fc1129be";
-import { ensureApertureBoard, boardSpent } from "./aperture-board.js?v=r1420-eb48fc1129be"; // the Aperture board (2026-12-20): it spends the same points
-import { NIMBUS, nimbusOffered } from "./nimbus.js?v=r1420-eb48fc1129be"; // the Nimbus: a Lattice pick unlocked by its find (2026-12-19)
-import { AWAKENED_ARTS, AWAKENED_IDS } from "./weapon-arts.js?v=r1420-eb48fc1129be"; // awakened arts: each primary's own move (2026-11-13)
-import { TESSERACTS } from "./tesseracts.js?v=r1420-eb48fc1129be";
-import { PASSIVE_TEXT } from "./hit-cast-passives.js?v=r1420-eb48fc1129be"; // the on-cast nodes (Tim, 2026-11-19)
-import { EXPLORATION, exploring } from "./journey-start.js?v=r1420-eb48fc1129be"; // progression Phase 3: Exploration's Aerial Step and Long Quickening
-import { formFound, formWithheld, worldWithheld } from "./world-routes.js?v=r1420-eb48fc1129be"; // progression Phase 6: milestones and reliquaries
+import { unharmablePerson } from "./townsfolk.js?v=r1427-746c411570b7"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { GREATBOW } from "./greatbow.js?v=r1427-746c411570b7";
+import { ARCHITECTS_COMPASS } from "./architects-compass.js?v=r1427-746c411570b7"; // the Architect's Compass's awakening (2026-12-12) // the Greatbow's awakening (2026-12-09)
+import { BENDERS_GOURD } from "./benders-gourd.js?v=r1427-746c411570b7"; // the Bender's Gourd's awakening (2026-12-08)
+import { APERTURE_SKILLS, skillRank, activeSkill, liveSkill, UPGRADE_CAPS, itemTier, normalizeItemUpgrade, APERTURE_BANDS, apertureBand, isQuandrixStaff, weaponKey, rangedWeapon, explorationGateOpen } from "./items.js?v=r1427-746c411570b7";
+import { HAMMER_CLAP } from "./brawler-spells.js?v=r1427-746c411570b7"; // the awakened Hammerfall's clap (2026-11-14)
+import { resonancesOf, RESONANCES, normalizeSockets, AWAKENED_SOCKETS, skillGlyphMods, skillInfusion, SKILL_INFUSE_AFTER_STEP, armorGlyphBonus } from "./glyphs.js?v=r1427-746c411570b7";
+import { pairingMods } from "./spell-slots.js?v=r1427-746c411570b7";
+import { latticePassives, toggleLatticeSlot } from "./transit-lattice.js?v=r1427-746c411570b7";
+import { fieldForm, FIELD_KEYS, TOOL_FORM_KEYS, DOUBLE_MAJOR, GENERAL_FIELD_KEYS } from "./lattice-fields.js?v=r1427-746c411570b7";
+import { ensureApertureBoard, boardSpent } from "./aperture-board.js?v=r1427-746c411570b7"; // the Aperture board (2026-12-20): it spends the same points
+import { NIMBUS, nimbusOffered } from "./nimbus.js?v=r1427-746c411570b7";
+import { ASCETIC, spikesOffered } from "./ascetic-headdress.js?v=r1427-746c411570b7"; // Viscera Spikes: a Lattice pick once a Headdress is found (2026-12-24) // the Nimbus: a Lattice pick unlocked by its find (2026-12-19)
+import { AWAKENED_ARTS, AWAKENED_IDS } from "./weapon-arts.js?v=r1427-746c411570b7"; // awakened arts: each primary's own move (2026-11-13)
+import { TESSERACTS } from "./tesseracts.js?v=r1427-746c411570b7";
+import { PASSIVE_TEXT } from "./hit-cast-passives.js?v=r1427-746c411570b7"; // the on-cast nodes (Tim, 2026-11-19)
+import { EXPLORATION, exploring } from "./journey-start.js?v=r1427-746c411570b7"; // progression Phase 3: Exploration's Aerial Step and Long Quickening
+import { formFound, formWithheld, worldWithheld } from "./world-routes.js?v=r1427-746c411570b7"; // progression Phase 6: milestones and reliquaries
 // Release 335: Rift Step recovers faster with the same reductions as every other skill (the pairing and armor Chain).
 const riftCooldown = (save, rank, gm) => (APERTURE_SKILLS["rift-step"].cooldown - rank) * gm.cooldown * (altOn(save, "fold") ? ALT_PASSIVES.fold.cooldown : 1) * (1 - pairingMods(save).cooldown) * (1 - armorGlyphBonus(save).spellCooldown);
 
@@ -158,7 +159,8 @@ export function latticePassiveGroups() {
 export function toggleLatticePassive(save, key) {
   const f = passiveForm(key); if (!f) return { ok: false, message: "That is not a passive." };
   if (worldWithheld(save, key) && !(save.lattice?.passives || []).includes(key)) return { ok: false, message: WORLD_WAIT }; // Phase 6: not found yet (one set before stays clearable)
-  if (key === NIMBUS.key && !nimbusOffered(save)) return { ok: false, message: WORLD_WAIT }; // the Nimbus (nimbus.ts, 2026-12-19): offered only once found in the world
+  if (key === NIMBUS.key && !nimbusOffered(save)) return { ok: false, message: WORLD_WAIT };
+  if (key === ASCETIC.spikes.key && !spikesOffered(save)) return { ok: false, message: `Find the ${ASCETIC.name} first: Viscera Spikes is its passive.` }; // the Nimbus (nimbus.ts, 2026-12-19): offered only once found in the world
   if (f.field) return toggleLatticeSlot(save, "passive", key, f.name); // release 515: nothing to learn first
   if (f.id === "aerial-step" && aerialDiscipline(save) && !(save.lattice?.passives || []).includes(key)) return { ok: false, message: `In Exploration ${EXPLORATION.aerialStep.cap.name} is the Motion capstone itself, and Aerial Step a discipline: neither has a form to draw into the Lattice.` };
   return toggleLatticeSlot(save, "passive", key, f.name, () => !hasNode(save, f.id) ? `Learn ${passiveForm(f.id).name} first: the Lattice draws in a form of a passive you know.` : f.alt === altChosen(save, f.id) ? `${f.name} already works: it is the form you have chosen.` : "");

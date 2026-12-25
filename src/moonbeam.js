@@ -2,7 +2,7 @@
 // damage and presentation hooks. All time below is elapsed simulation seconds; pause never advances it.
 // save.moonbeam is the durable resource record (normalised in items/types). Runtime owns finite pools,
 // accepted power/form snapshots, per-phase hit ledgers and the paid-use ledger; secondary attacks never generate resources.
-import { ladderPerfect, perfectMul, perfectMessage } from './charge-ring.js?v=r1420-eb48fc1129be'; // the shared perfect window (a leaf; 2026-12-16)
+import { ladderPerfect, perfectMul, perfectMessage } from './charge-ring.js?v=r1427-746c411570b7'; // the shared perfect window (a leaf; 2026-12-16)
 export const MOONBEAM = Object.freeze({
   key: 'primary-moonbeam', name: 'Moon Phase', damageType: 'magic', passive: 'rephrase', version: 1,
   gauge: Object.freeze({ max: 100, tap: 5, light: 9, medium: 13, full: 18 }), uses: 10,
@@ -44,6 +44,7 @@ const centre = (g) => ({ x: finite(g.player?.x) + .5, y: finite(g.player?.y) + .
 const where = (g) => g.moonbeamWhere?.() ?? g.orreryWhere?.() ?? `${g.area || ''}:${typeof g.areaId === 'function' ? g.areaId() : ''}:${g.map?.levelId || 'root'}`;
 const equipped = (g) => g.save?.equipment?.primary?.id === M.key || g.save?.equipment?.primary?.name === M.name;
 const active = (g) => typeof g.moonbeamEquipped === 'function' ? !!g.moonbeamEquipped() : equipped(g) && g.save?.activeWeaponSlot !== 'secondary';
+const meterFill = (g) => { const k = Number(typeof g?.meterFill === 'function' ? g.meterFill() : 1); return Number.isFinite(k) && k > 0 ? Math.min(2, k) : 1; }; // Brimming: the gauge fills faster (1 without it)
 const durable = (g) => (g.save.moonbeam ||= { v: 1, gauge: 0, uses: 0, daggers: 0 });
 const awake = (g) => !!g.save?.equipment?.primary?.awakened;
 const rep = (g) => !!g.moonbeamRephraseOn?.();
@@ -101,7 +102,7 @@ function commit(g, a, now, move) {
   if (!a.committed) { a.committed = true; if (a.form === 'great') a.useBefore = Math.floor(clamp(durable(g).uses, 0, M.uses)); }
   if (move !== 'tap' && !a.rr) a.rr = g.chargedRelease?.() || 0;
   const cd = a.form === 'great' ? M.great.cadence : M.tap.cadence;
-  k.ready = cd * clamp(g.moonbeamCooldownScale?.(), .1, 5, 1);
+  k.ready = cd * clamp(g.moonbeamCooldownScale?.(), .1, 5, 1); k.lightTap = move === 'tap' && a.form === 'rapier'; // runtime only (moonbeamCancelTap)
   if (g.player) g.player.attackReadyAt = now + k.ready * 1000;
 }
 function sight(g, x, y, tx, ty) {
@@ -164,7 +165,7 @@ function hit(g, a, e, share, now, phase, kind = 'direct', max = 1, repeatDamage 
   noteCredit(a, key, amount);
   if (kind === 'direct' && a.form === 'rapier' && amount > 0) {
     const gain = M.gauge[a.move === 'tap' ? 'tap' : a.move === 'light' ? 'light' : a.move === 'medium' ? 'medium' : 'full'];
-    durable(g).gauge = Math.min(M.gauge.max, finite(durable(g).gauge) + gain * amount);
+    durable(g).gauge = Math.min(M.gauge.max, finite(durable(g).gauge) + gain * amount * meterFill(g)); // Brimming (glyphs.ts METER_GLYPH): game.meterFill()
     if (a.move === 'tap' && a.rephrase && !a.tapCredited) {
       a.tapCredited = true; const k = moonbeamState(g); k.tapHits++;
       durable(g).daggers = Math.min(M.rephrase.daggers, k.tapHits);
@@ -516,6 +517,24 @@ function tickShot(g, q, dt, now) {
   }
   if (q.on && q.left <= EPS) finishShot(g, q, now, false);
 }
+function tapLands(g, q, now) {
+  if (q.shape === 'sweep') sweepHit(g, q.a, now, 'tap', q.share, q.length, q.arc); else lineHit(g, q.a, now, 'tap', q.share, q.length, q.width);
+  extras(g, q.a, now, 'tap', q.share, q.length, q.width, q.shape, q.arc); if (q.a.form === 'great') shot(g, q.a, 'wave', M.great.waveShare, now);
+}
+// The Nunchaku's animation cancel (tool-nunchaku.ts NUNCHAKU.cancelResolvesBlow; Tim, 2026-12-24: "the moon phase should get the
+// animation cancel, because you still literally swing the blade"): the plain light swing only (a rapier tap; never the empowered
+// tap and its wave, a hold, the step, the dash, the counter or Guiding Moonlight's shots). A tap still on its way lands now, as it
+// would have (its own hit, Echo copies and tap credit), and is spent; its cadence is skipped, so the next tap is ready at once.
+// Nothing else holding the body (an action, a hold, another queued move) is touched. Returns whether it cancelled anything.
+export function moonbeamCancelTap(g, now = 0) {
+  const k = g.moonbeam; if (!k || k.opaque || !active(g) || k.hold || k.action || !k.lightTap) return false;
+  let landed = false;
+  for (const q of k.queue) if (q.on && q.what === 'tap' && q.a?.form === 'rapier') { q.on = false; tapLands(g, q, now); landed = true; } // spent first: it never lands twice
+  if (k.queue.some(q => q.on && BODY_QUEUE.has(q.what))) return landed;
+  if (!landed && !(k.ready > EPS)) return false;
+  k.ready = 0; k.lightTap = false; if (g.player) g.player.attackReadyAt = Math.min(finite(g.player.attackReadyAt), now);
+  return true;
+}
 export function tickMoonbeam(g, dt, now = 0, input = null) {
   const k = g.moonbeam; if (!k) return; if (k.where !== where(g)) cleanArea(g, k, true);
   if (!(g.player?.hp > 0)) { cleanArea(g, k, true); return; }
@@ -529,8 +548,7 @@ export function tickMoonbeam(g, dt, now = 0, input = null) {
     k.ready = Math.max(0, k.ready - step); const admitted = tickBuffer(g, step, now, input);
     tickHold(g, admitted ? 0 : step, now, input); tickAction(g, step, now, input);
     for (const q of k.queue) if (q.on) { q.wait -= step; if (q.wait > EPS) continue;
-      if (q.what === 'tap') { if (q.shape === 'sweep') sweepHit(g, q.a, now, 'tap', q.share, q.length, q.arc); else lineHit(g, q.a, now, 'tap', q.share, q.length, q.width);
-        extras(g, q.a, now, 'tap', q.share, q.length, q.width, q.shape, q.arc); if (q.a.form === 'great') shot(g, q.a, 'wave', M.great.waveShare, now); }
+      if (q.what === 'tap') tapLands(g, q, now);
       else if (q.what === 'counter') counterContact(g, q.a, now);
       else if (q.what === 'evade') { if (active(g) && !g.moonbeamBlocked?.(now)) { const d = movementAim(g, input) || { x: q.dx, y: q.dy };
         if (move(g, d.x, d.y, M.light.step) > EPS) g.player.invulnerableUntil = Math.max(finite(g.player.invulnerableUntil), now + M.light.invulnerability * 1000); } }

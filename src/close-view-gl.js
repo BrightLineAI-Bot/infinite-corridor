@@ -1,11 +1,11 @@
-import { MODEL_FLOATS, SKY_HAMMER_CRACKS, SKY_HAMMER_COLOURS, SKY_HAMMER_VEIN_UNIFORM } from "./close-view-models.js?v=r1420-eb48fc1129be";
-import { OUTDOOR, GREAT_TREE_DRESS } from "./close-view-outdoor.js?v=r1420-eb48fc1129be"; // the towering structures' faces, air and cloud deck (OUTDOOR.towering)
-import { buildVisualRevision } from "./building.js?v=r1420-eb48fc1129be";
-import { TURNING } from "./treasure-annex-state.js?v=r1420-eb48fc1129be"; // turning crossings: the gilt seams in the walls (TURNING.seams)
+import { MODEL_FLOATS, SKY_HAMMER_CRACKS, SKY_HAMMER_COLOURS, SKY_HAMMER_VEIN_UNIFORM } from "./close-view-models.js?v=r1427-746c411570b7";
+import { OUTDOOR, GREAT_TREE_DRESS } from "./close-view-outdoor.js?v=r1427-746c411570b7"; // the towering structures' faces, air and cloud deck (OUTDOOR.towering)
+import { buildVisualRevision } from "./building.js?v=r1427-746c411570b7";
+import { TURNING } from "./treasure-annex-state.js?v=r1427-746c411570b7"; // turning crossings: the gilt seams in the walls (TURNING.seams)
 const gilf = (v) => Number(v).toFixed(4); // (the wall shader is written before glf below)
-import { createHeroGL, prepareHeroGL, uploadHeroFrame, drawHeroGL, disposeHeroGL } from './close-view-hero-gl.js?v=r1420-eb48fc1129be';
-import { createFireCloneGL, drawFireClonesGL, disposeFireCloneGL } from './fire-clone-hero.js?v=r1420-eb48fc1129be'; // Fire Lord's flame clones on the hero model (2026-12-12)
-import { createBeastGL, prepareBeastMesh, drawBeastsGL, disposeBeastGL } from './close-view-beast-gl.js?v=r1420-eb48fc1129be'; // release 891: world beasts' skinned bodies
+import { createHeroGL, prepareHeroGL, uploadHeroFrame, drawHeroGL, disposeHeroGL } from './close-view-hero-gl.js?v=r1427-746c411570b7';
+import { createFireCloneGL, drawFireClonesGL, disposeFireCloneGL } from './fire-clone-hero.js?v=r1427-746c411570b7'; // Fire Lord's flame clones on the hero model (2026-12-12)
+import { createBeastGL, prepareBeastMesh, drawBeastsGL, disposeBeastGL } from './close-view-beast-gl.js?v=r1427-746c411570b7'; // release 891: world beasts' skinned bodies
 // Close View's GPU scene (version 4, release 793; version 5, release 794).
 //
 // Version 4 (Tim, 2026-11-06: "the floor moves and shifts a lot... it's re-rendered every time you walk... it looks like it's
@@ -144,7 +144,7 @@ uniform vec4 u_floorP; uniform vec3 u_floorRGB; uniform vec3 u_floorJ; uniform v
 // ripple strength; outR: a level's foot width, its darkness, the lip's width, its light; outD: detail strength, its near and
 // far fade, the sun's glint on water. terrainTex: one texel a tile (colour; flags: water, outcrop, level, surface class).
 uniform float u_edge; // tiles past the section's edge over which the open ground melts into the far haze (CLOSE_VIEW.camera.edgeFog; 0 indoors)
-uniform vec4 u_outdoor; uniform vec4 u_skyZ; uniform vec4 u_skyH; uniform vec4 u_ridge; uniform vec4 u_outW; uniform vec4 u_outR; uniform vec4 u_outD; uniform sampler2D u_terrainTex;
+uniform vec4 u_outdoor; uniform vec4 u_skyZ; uniform vec4 u_skyH; uniform vec4 u_ridge; uniform vec4 u_lm[6]; uniform vec4 u_lmC[6]; uniform vec4 u_outW; uniform vec4 u_outR; uniform vec4 u_outD; uniform sampler2D u_terrainTex;
 // outX (the world pass, close-view-outdoor.ts OUTDOOR.ground and OUTDOOR.water): how much of the ordinary art's tile-scale
 // detail a land texel keeps (the rest is its own smoothed colour), the shore's wet band (tiles), foam strength, and 1 when
 // the water must keep the ordinary art (rafts drawn on it); outY: deep water's darkening, shallow water's lift, the
@@ -329,6 +329,16 @@ vec3 outdoorSky(vec3 ray, bool full) {
     float rh = u_skyH.w * (0.35 + 0.65 * fbm(a * (1.6 + 3.5 * u_ridge.w) + 3.7));
     vec3 rc = mix(u_ridge.rgb, u_skyH.rgb, 0.18 + 0.4 * (1.0 - clamp(d.z / max(rh, 1e-3), 0.0, 1.0)));
     c = mix(c, rc, 1.0 - smoothstep(rh - fw, rh + fw, d.z)); }
+  // horizon landmarks (horizon-landmarks.ts HORIZON): the tall things of the sections round her, nearer than the far ridge, hazed by distance
+  { float az = atan(d.y, d.x), fw = 1.5 / u_F;
+    for (int i = 0; i < 6; i++) { vec4 L = u_lm[i]; if (L.z <= 0.0) continue; float da = mod(az - L.x + 3.14159265, 6.2831853) - 3.14159265, t = da / max(L.y, 1e-4); if (abs(t) > 1.3 || d.z > L.z + fw) continue;
+      float top = 0.0, bot = -1.0, at = abs(t), fi = float(i);
+      if (L.w < 1.5) top = L.z * (1.0 - 0.2 * pow(at, 4.0)) * (1.0 - smoothstep(0.78, 0.86, at)) * (0.95 + 0.05 * vnoise(vec2(t * 9.0, fi))); // a karst tower: sheer sides, a rounded summit
+      else if (L.w < 2.5) top = L.z * max(0.0, 1.0 - at) * (0.84 + 0.16 * vnoise(vec2(t * 14.0, fi * 3.1))); // a range's crest
+      else if (L.w < 3.5) { float r = sqrt(max(0.0, 1.0 - t * t)); top = at < 1.0 ? L.z * (0.6 + 0.4 * r) * (0.94 + 0.06 * vnoise(vec2(t * 11.0, fi))) : 0.0; bot = at < 0.09 ? -1.0 : L.z * (0.6 - 0.28 * r); } // a great tree: a crown on its trunk
+      else top = L.z * (1.0 - smoothstep(0.92, 1.0, at)) * (0.9 + 0.1 * vnoise(vec2(t * 18.0, fi))); // a great canyon's rim: a long flat top
+      float m = (1.0 - smoothstep(top - fw, top + fw, d.z)) * (bot < 0.0 ? 1.0 : smoothstep(bot - fw, bot + fw, d.z));
+      c = mix(c, u_lmC[i].rgb, m * u_lmC[i].w); } }
   return c;
 }
 uint outdoorFlags(ivec2 T) { return uint(texelFetch(u_terrainTex, clamp(T, ivec2(0), u_mapSize - 1), 0).a * 255.0 + 0.5); }
@@ -1279,7 +1289,7 @@ export const GLF = { devW: 1, devH: 1, w: 1, h: 1, cx: 0, cy: 0, fx: 1, fy: 0, r
   // outdoors (close-view-outdoor.ts); sunC stays black and outdoor 0 indoors
   sea: new Float32Array(4), // the open sea's swell and reach (close-view-outdoor.ts OUTDOOR.sea; zero: none)
   water: new Float32Array(4), // the waterline the figures near the Wayfarer are cut at (x, y, height, reach squared; 0: none): close-view-player-presentation.ts CLOSE_VIEW_WATER
-  outdoor: 0, sun: new Float32Array([0, 0, 1, 0]), sunC: new Float32Array(3), outdoorP: new Float32Array(4), skyZ: new Float32Array(4), skyH: new Float32Array(4), ridge: new Float32Array(4), outW: new Float32Array(4), outR: new Float32Array(4), outD: new Float32Array(4), outX: new Float32Array(4), outY: new Float32Array(4), mood: new Float32Array(4), moodC: new Float32Array(4), props: 0,
+  outdoor: 0, sun: new Float32Array([0, 0, 1, 0]), sunC: new Float32Array(3), outdoorP: new Float32Array(4), skyZ: new Float32Array(4), skyH: new Float32Array(4), ridge: new Float32Array(4), lm: new Float32Array(24), lmC: new Float32Array(24), outW: new Float32Array(4), outR: new Float32Array(4), outD: new Float32Array(4), outX: new Float32Array(4), outY: new Float32Array(4), mood: new Float32Array(4), moodC: new Float32Array(4), props: 0,
   // the solids drawn in runs (start, count) when a house's roof is left out; nRuns 0: the whole buffer in one call
   runs: new Int32Array(2 * 16), nRuns: 0, relief: 0,
   // roofs part way through their fade (OUTDOOR.buildings.fade): start, count, opacity; each drawn screen-door dithered
@@ -1344,7 +1354,7 @@ export function drawSceneGL(ground, U, models = null, hero = null, beasts = null
   // 1b. outdoors: the outcrops and trees, one static buffer, opaque, with depth
   const outdoor = F.outdoor > 0 && !!S.prop && S.outdoorKey !== null;
   const outdoorU = (P) => { const u = P.U; gl.uniform1i(u.u_ground, 0); gl.uniform1i(u.u_mask, 1); gl.uniform4f(u.u_gmap, F.gmapK, F.gmapX, F.gmapY, F.atlasY); gl.uniform2f(u.u_tex, ground.width, ground.height); gl.uniform2i(u.u_mapSize, S.maskW, S.maskH);
-    gl.uniform4f(u.u_outdoor, outdoor ? 1 : 0, F.outdoorP[1], F.outdoorP[2], F.outdoorP[3]); gl.uniform4fv(u.u_skyZ, F.skyZ); gl.uniform4fv(u.u_skyH, F.skyH); gl.uniform4fv(u.u_ridge, F.ridge); gl.uniform4fv(u.u_outW, F.outW); gl.uniform4fv(u.u_outR, F.outR); gl.uniform4fv(u.u_outD, F.outD); gl.uniform4fv(u.u_outX, F.outX); gl.uniform4fv(u.u_outY, F.outY); if (u.u_sea) gl.uniform4fv(u.u_sea, F.sea); gl.uniform4fv(u.u_mood, F.mood); gl.uniform4fv(u.u_moodC, F.moodC); gl.uniform1f(u.u_edge, outdoor ? F.edge : 0);
+    gl.uniform4f(u.u_outdoor, outdoor ? 1 : 0, F.outdoorP[1], F.outdoorP[2], F.outdoorP[3]); gl.uniform4fv(u.u_skyZ, F.skyZ); gl.uniform4fv(u.u_skyH, F.skyH); gl.uniform4fv(u.u_ridge, F.ridge); if (u.u_lm) { gl.uniform4fv(u.u_lm, F.lm); gl.uniform4fv(u.u_lmC, F.lmC); } gl.uniform4fv(u.u_outW, F.outW); gl.uniform4fv(u.u_outR, F.outR); gl.uniform4fv(u.u_outD, F.outD); gl.uniform4fv(u.u_outX, F.outX); gl.uniform4fv(u.u_outY, F.outY); if (u.u_sea) gl.uniform4fv(u.u_sea, F.sea); gl.uniform4fv(u.u_mood, F.mood); gl.uniform4fv(u.u_moodC, F.moodC); gl.uniform1f(u.u_edge, outdoor ? F.edge : 0);
     gl.uniform1i(u.u_terrainTex, outdoor ? 3 : 0); if (outdoor) { gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, S.tex.terrain); gl.activeTexture(gl.TEXTURE0); } };
   // 1a. outdoors: the heightfield (its tops shaded as the open ground, its cliffs and pits), opaque, with depth
   const sightU = (P) => { const u = P.U; if (u.u_sight) gl.uniform1f(u.u_sight, !outdoor && F.sight > 0 ? 1 : 0); if (u.u_mask) gl.uniform1i(u.u_mask, 1); if (u.u_mapSize) gl.uniform2i(u.u_mapSize, S.maskW, S.maskH); }; // the sight field (2026-11-18)

@@ -15,10 +15,10 @@
 // - The save: `save.codex.kills` (kills per kind) and `save.codex.moves` (move ids seen per kind), additive at schema 14, written
 //   only when there is something to keep, normalised and backfilled by story.ts ensureCodexResearch. Nothing here runs per frame:
 //   Game marks creatures seen on a half-second cadence (noteCodexSeen), a kill once (noteCodexKill), a move as it starts.
-import { MONSTER_PACK, ATTACK_MODULES, MOVEMENT_MODES, BRAINS, AEROMANTLE_KIND } from "./monster-pack.js?v=r1420-eb48fc1129be";
-import { SEA_CREATURES } from "./sea-creatures.js?v=r1420-eb48fc1129be";
-import { FAR_REALMS } from "./far-realms.js?v=r1420-eb48fc1129be";
-import { bestiaryFamily, bestiaryKills } from "./atlas-view.js?v=r1420-eb48fc1129be";
+import { MONSTER_PACK, ATTACK_MODULES, MOVEMENT_MODES, BRAINS, AEROMANTLE_KIND } from "./monster-pack.js?v=r1427-746c411570b7";
+import { SEA_CREATURES } from "./sea-creatures.js?v=r1427-746c411570b7";
+import { FAR_REALMS } from "./far-realms.js?v=r1427-746c411570b7";
+import { bestiaryFamily, bestiaryKills } from "./atlas-view.js?v=r1427-746c411570b7";
 
 export const RESEARCH = Object.freeze({
   // kills for ranks 1..4 (rank 0: seen). `great`: the Calamities, the elites, a unique creature, a sea boss.

@@ -7,25 +7,26 @@
 // the instance); game.ts keeps a one-line delegating method of the same name for each. This module never imports game.ts and
 // holds no state: the runtime stays on the Game under the same names (`orbit`, `crippleVortex`, `imbueUntil`, `essenceUntil`,
 // `aegisUntil`, `boxingUntil`, `_essencePaying`, `_essencePower`, ...).
-import { relicSpellScale, relicSpellDuration } from "./relic-armor.js?v=r1420-eb48fc1129be"; // relic armour (2026-12-24): the Spellshaper's Vestments, spells only
-import { mireWalkDive, mireUnder, mirePress } from "./beast-passive-run.js?v=r1420-eb48fc1129be"; // Mire Walk (Tim, 2026-12-12)
-import { ACTION_MOTION, stampCastVisual } from "./action-motion.js?v=r1420-eb48fc1129be";
-import { AIM_MARK, AUTO_AIM, echoShotTimers, mapWidth, projectileDirection } from "./tool-kit.js?v=r1420-eb48fc1129be";
-import { BRAWLER, BRAWLER_ECHO, ESSENCE_WALK, HEAVENLY_PACT, pactCost, pactShare, IMBUE, essenceCastScale, essenceExempt, essenceLockout, essenceSpellCost } from "./brawler-spells.js?v=r1420-eb48fc1129be";
-import { CRIPPLE } from "./cripple.js?v=r1420-eb48fc1129be";
-import { CRIPPLE_VORTEX, KNEECAPPER, inVortex, kneecapFlight, vortexBlow, vortexEvery, vortexFoeCut, vortexHeal } from "./cripple-spells.js?v=r1420-eb48fc1129be";
-import { FIRE_BURST } from "./tool-forms.js?v=r1420-eb48fc1129be";
-import { ORBIT, orbitCharge, orbitLaunch, orbitPerfect } from "./orbit-volley.js?v=r1420-eb48fc1129be";
-import { POWER_AEGIS, RAPID_RELOAD, chargedRelease, echoingRecast, powerAegisOn, recastBurst, settleCastWind } from "./hit-cast-passives.js?v=r1420-eb48fc1129be";
-import { SHADOW_CLONE, cloneOffset } from "./late-spells.js?v=r1420-eb48fc1129be";
-import { SPELLS, skillRank, spellOpen } from "./items.js?v=r1420-eb48fc1129be";
-import { awakenedSpellCast } from "./awakened-arts.js?v=r1420-eb48fc1129be";
-import { echoEvent } from "./echoes.js?v=r1420-eb48fc1129be";
-import { echoPlan } from "./glyphs.js?v=r1420-eb48fc1129be";
-import { exploring } from "./journey-start.js?v=r1420-eb48fc1129be";
-import { enemyBodyRadius, wayfarerDamage } from "./combat.js?v=r1420-eb48fc1129be";
-import { pairingMods } from "./spell-slots.js?v=r1420-eb48fc1129be";
-import { staggerClass } from "./monster-pack.js?v=r1420-eb48fc1129be";
+import { relicSpellScale, relicSpellDuration } from "./relic-armor.js?v=r1427-746c411570b7"; // relic armour (2026-12-24): the Spellshaper's Vestments, spells only
+import { mireWalkDive, mireUnder, mirePress } from "./beast-passive-run.js?v=r1427-746c411570b7"; // Mire Walk (Tim, 2026-12-12)
+import { ACTION_MOTION, stampCastVisual } from "./action-motion.js?v=r1427-746c411570b7";
+import { AIM_MARK, AUTO_AIM, echoShotTimers, mapWidth, projectileDirection } from "./tool-kit.js?v=r1427-746c411570b7";
+import { BRAWLER, BRAWLER_ECHO, ESSENCE_WALK, HEAVENLY_PACT, pactCost, pactShare, IMBUE, essenceCastScale, essenceExempt, essenceLockout, essenceSpellCost } from "./brawler-spells.js?v=r1427-746c411570b7";
+import { ASCETIC, isAscetic } from "./ascetic-headdress.js?v=r1427-746c411570b7"; // Imbue Weapon with the Headdress: its message (2026-12-24)
+import { CRIPPLE } from "./cripple.js?v=r1427-746c411570b7";
+import { CRIPPLE_VORTEX, KNEECAPPER, inVortex, kneecapFlight, vortexBlow, vortexEvery, vortexFoeCut, vortexHeal } from "./cripple-spells.js?v=r1427-746c411570b7";
+import { FIRE_BURST } from "./tool-forms.js?v=r1427-746c411570b7";
+import { ORBIT, orbitCharge, orbitLaunch, orbitPerfect } from "./orbit-volley.js?v=r1427-746c411570b7";
+import { POWER_AEGIS, RAPID_RELOAD, chargedRelease, echoingRecast, powerAegisOn, recastBurst, settleCastWind } from "./hit-cast-passives.js?v=r1427-746c411570b7";
+import { SHADOW_CLONE, cloneOffset } from "./late-spells.js?v=r1427-746c411570b7";
+import { SPELLS, skillRank, spellOpen } from "./items.js?v=r1427-746c411570b7";
+import { awakenedSpellCast } from "./awakened-arts.js?v=r1427-746c411570b7";
+import { echoEvent } from "./echoes.js?v=r1427-746c411570b7";
+import { echoPlan } from "./glyphs.js?v=r1427-746c411570b7";
+import { exploring } from "./journey-start.js?v=r1427-746c411570b7";
+import { enemyBodyRadius, wayfarerDamage } from "./combat.js?v=r1427-746c411570b7";
+import { pairingMods } from "./spell-slots.js?v=r1427-746c411570b7";
+import { staggerClass } from "./monster-pack.js?v=r1427-746c411570b7";
 
 // The cast gesture each spell and Aperture skill plays (action-motion.ts stampCastVisual; game.ts re-exports it).
 export const CAST_GESTURES=Object.freeze({
@@ -253,7 +254,7 @@ export function castBrawler(game, spell, cds, key, now = game.lastUpdateNow || 0
   cds[key] = spell.cooldown * game.glyphLoadout("spell", spell.id).mods.cooldown * (1 - pairingMods(game.save).cooldown) * (1 - game.armorBonus().spellCooldown);
   if (spell.essence) { game.essenceUntil = now + ESSENCE_WALK.seconds * 1000 * relicSpellDuration(game.save); echoEvent(game, "spell", now); game.message = "Essence Walk: your spells need not wait; recovering ones cost stamina."; return true; } // Essence Walk (2026-11-05): a recast refreshes the window, never stacks
   if (spell.pact) { game.pactUntil = now + HEAVENLY_PACT.seconds * 1000 * relicSpellDuration(game.save); echoEvent(game, "spell", now); game.message = `Heavenly Pact: each swing costs ${pactCost(game.save.maxStamina, game.pactClass())} stamina and strikes ${+pactShare(game.save.maxStamina, game.pactClass()).toFixed(1)}× a hit more.`; return true; } // Heavenly Pact (2026-12-24): a recast refreshes the window, never stacks
-  if (spell.id === "imbue-weapon") { game.imbueUntil = now + IMBUE.seconds * 1000 * relicSpellDuration(game.save); echoEvent(game, "spell", now); const n = wayfarerDamage(game.imbueBonus(now)); game.message = n > 0 ? `Imbue Weapon: your melee hits carry ${n} magic damage.` : "Imbue Weapon: with no Focus put in, your weapon carries no magic."; return true; } // Imbue Weapon (2026-11-04)
+  if (spell.id === "imbue-weapon") { game.imbueUntil = now + IMBUE.seconds * 1000 * relicSpellDuration(game.save); echoEvent(game, "spell", now); const n = wayfarerDamage(game.imbueBonus(now)); game.message = n > 0 ? `Imbue Weapon: your melee hits carry ${n} magic damage.` : "Imbue Weapon: with no Focus put in, your weapon carries no magic."; { const h = wayfarerDamage(game.imbueBonus(now) * ASCETIC.imbue.share); if (h > 0 && isAscetic(game.save.equipment?.primary)) game.message = `Imbued (Headdress): all your attacks carry ${h} magic damage.`; } return true; } // Imbue Weapon (2026-11-04)
   if (spell.id === "aegis" && mireWalkDive(game, now)) { echoEvent(game, "spell", now); return true; } // Mire Walk (beast-passive-run.ts): set, the Aegis sends her under the ground instead (its cooldown as above)
   if (spell.id === "aegis") { game.aegisUntil = now + B.ms * relicSpellDuration(game.save); game.aegisPerfectUntil = powerAegisOn(game.save) ? now + Math.min(B.ms, POWER_AEGIS.windowMs) : 0; game.aegisPaid = 0; echoEvent(game, "spell", now); game.message = "Aegis: every blow is turned aside."; return true; } // release 485; Power Aegis opens its perfect window (hit-cast-passives.ts POWER_AEGIS)
   if (spell.id === "shadow-boxing") { game.boxingUntil = now + B.seconds * 1000 * relicSpellDuration(game.save); echoEvent(game, "spell", now); game.message = "Shadow Boxing: your swings follow your foe."; if (echoPlan(game.glyphLoadout("spell", spell.id)) && !game.shadowCloneActive(now)) { const o = cloneOffset(null, game.save.lastAim, SHADOW_CLONE.near); game.shadowClone = { ox: o.x, oy: o.y, until: now + BRAWLER_ECHO.echoClone * 1000, boxing: true }; game.message += " An echo of you boxes beside you."; } return true; } // release 485; 503: Echo spawns a short melee clone

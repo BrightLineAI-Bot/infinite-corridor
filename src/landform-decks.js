@@ -26,8 +26,8 @@
 //   WALL_CLING: `grip` levels over the footing, the Strider Rig's climb), and from every cell a way back to the plaza without a
 //   fall of FALL_LETHAL levels (landDeckReach both ways); a deck that fails goes whole.
 // Generation only; nothing here runs per frame. Budgets: at most `cap.cells` cells and `cap.decks` decks a section.
-import { hashSeed } from "./random.js?v=r1420-eb48fc1129be";
-import { LETHAL_KINDS, sideWalled as wallBetween, FALL_LETHAL } from "./landscape.js?v=r1420-eb48fc1129be"; // (read at call time only: landscape.ts imports this module)
+import { hashSeed } from "./random.js?v=r1427-746c411570b7";
+import { LETHAL_KINDS, sideWalled as wallBetween, FALL_LETHAL } from "./landscape.js?v=r1427-746c411570b7"; // (read at call time only: landscape.ts imports this module)
 
 export const LANDFORM_DECKS = Object.freeze({
   version: 1, since: 46, // landscape version 46 (landscape.ts LANDSCAPE_VERSION)
@@ -37,19 +37,32 @@ export const LANDFORM_DECKS = Object.freeze({
   grip: 3, // levels the Grip's chain of two holds climbs over the footing it began from (WALL_CLING.maxRise)
   rig: 5, // the Strider Rig's climb with the Grip (STRIDER_RIG.wallClimb.maxRise)
   cap: Object.freeze({ cells: 360, decks: 40 }),
+  cap47: Object.freeze({ cells: 360, decks: 56 }), // landscape 47: room for the catwalks (the cells' cap unchanged)
   karst: Object.freeze({
     span: Object.freeze({ rail: .5 }), // KARST_V33.bridge's spans, laid as decks (the same choice of towers, gaps and rails)
     ledge: Object.freeze({ every: 3, from: 3, below: 2, minRun: 2, maxRun: 6, perTower: 14, max: 120 }), // levels every `every` from `from`, the highest `below` under the summit; runs of 2 to 6 cells
     catwalk: Object.freeze({ gap: Object.freeze([2, 7]), minLevel: 6, max: 2, rail: 1 }), // from a mobility tower's step to the facing step of the tower beside it (a level a step along it at most), railed
+    ledgeCatwalk: Object.freeze({ gap: Object.freeze([2, 9]), max: 6, perPair: 2, rail: .5 }), // landscape 47 (KARST_V47): from a ledge on a tower's east face across to a ledge at its level on the west face of the tower beside it
+    catwalk47: Object.freeze({ max: 4, minLevel: 5, rail: .55 }), // landscape 47 (KARST_V47): between any two towers a span does not join, `max` a section, `rail` of them railed (the rest open: a fall off the side)
     life: Object.freeze({ count: Object.freeze([0, 1, 2, 3]), from: Object.freeze([0, 12, 30, 60]), spacing: 4, kinds: Object.freeze(["nestGlider", "boughProwler", "podSpitter"]), minLevel: 5 }), // by the section's deck cells
   }),
   ranges: Object.freeze({
     arch: Object.freeze({ levels: Object.freeze([5, 4, 3]), reach: 9, max: 4, minRun: 2 }), // tried highest first; `reach` tiles along the ridge either side of the pass
+    arch47: Object.freeze({ levels: Object.freeze([6, 5, 4, 3, 2]), reach: 12, maxRun: 12, max: 5, shift: Object.freeze([0, -1, 1, -2, 2]), rail: .4 }), // landscape 47 (RANGES_V47): more levels, a longer reach, the crest line and the lines beside it; a straight arch railed on `rail` of them
     ledge: Object.freeze({ drop: 3, below: 1, minRun: 2, maxRun: 6, max: 6 }), // over the foot of a `drop`-level face, `below` under its top
   }),
   // the standard view's drawing (renderer.ts drawLandDeckRow)
   std: Object.freeze({ depth: .22, rim: .06, ledge: Object.freeze(["#8d8a7c", "#9b978a", "#837f72"]), arch: Object.freeze(["#9a8f7e", "#a89c89", "#8e8473"]), span: Object.freeze(["#7c5a34", "#8a6640", "#6f5030"]),
     catwalk: Object.freeze(["#94744c", "#a0805a", "#87683f"]), under: "#2e2a24", edge: "#d9c99a", rope: "#c8a86a", liana: "#3f6a2c", post: "#4a3620", shadow: "rgba(10,12,8,.28)" }),
+  // landscape 47's polish (renderer.ts paintLandDeckTop, drawLandDeckRow; close-view-outdoor.ts landDeckSolids): every land deck's look,
+  // in both views (drawing only: nothing here changes a deck). `cache`: the standard view's top textures kept at most (kind, variant, size).
+  look: Object.freeze({ on: true, cache: 48,
+    stone: Object.freeze({ hi: "#c9c2ae", lo: "#6d675a", speck: "#5a554a", fleck: "#e4dcc6", crack: "rgba(40,36,30,.55)", lichen: Object.freeze(["#c9a24a", "#d8d3b0", "#9fb07a"]), face: "#6a6252", band: "rgba(30,26,20,.35)", lip: "rgba(236,228,200,.85)" }),
+    moss: Object.freeze({ ledge: .5, arch: .35, dark: "#3e5e2a", lit: "#6f9a44" }),
+    liana: Object.freeze({ gap: "#2a2416", dark: "#3c2c18", mid: "#6a5330", wrap: "#5f8a3a", leaf: Object.freeze(["#4f8a34", "#3d7028", "#6aa246"]) }),
+    plank: Object.freeze({ stringer: "#4a341c", edge: "#5a3f22", worn: "#b39468", grain: "rgba(50,32,16,.35)", peg: "#2e2012", cap: "#7a5a34", mossy: .18, tones: Object.freeze(["#8f6d44", "#9c7a4e", "#82623b", "#a6845a"]) }),
+    rope: Object.freeze({ shade: "rgba(30,20,10,.45)" }),
+    view: Object.freeze({ archSeg: 3, moss: Object.freeze([.3, .44, .22]), plank: Object.freeze([.55, .43, .29]), sag: .1 }) }),
   // Close View's slabs (close-view-outdoor.ts landDeckSolids): thickness, the rail's height, vertices a section at most by tier
   view: Object.freeze({ slab: Object.freeze({ ledge: .5, arch: .7, span: .16, catwalk: .14 }), rail: .55, post: .05, sag: .12, maxVerts: Object.freeze({ low: 9000, balanced: 14000, full: 20000 }) }),
 });
@@ -59,7 +72,7 @@ export const landDeckKind = (d) => !!d && typeof d.kind === "string" && d.kind !
 export const treeDeck = (d) => !!d && !landDeckKind(d);
 // The blocked ground a land deck may stand over: water and lethal ground low under it (a river, a canyon's floor, a pool, lava), never a
 // wall or a standing stone. The Wayfarer on a deck over one is on the deck (game.ts footprintOpen's land-deck footing).
-const UNDER_OK = new Set(["jungleRiver", "cenoteWater", "canalWater", "alpineLake", "river", "canyon", "lava", "abyss", "dungeonWater", "deepWater", "ocean"]);
+const UNDER_OK = new Set(["jungleRiver", "cenoteWater", "canalWater", "alpineLake", "river", "canyon", "lava", "abyss", "dungeonWater", "deepWater", "ocean", "oasisPool"]); // oasisPool: landscape 47, a great canyon's bridge over an erg's pool
 export const deckOverOk = (t) => !!t && (UNDER_OK.has(t.kind) || LETHAL_KINDS.has(t.kind)) && !(Number(t.elev) > 0);
 export const landDecksOf = (map) => (Array.isArray(map?.canopyDecks) ? map.canopyDecks.filter(landDeckKind) : []);
 
@@ -166,7 +179,7 @@ export function mendLandDecks(map, decks) { const T = map.tiles;
   const bad = new Set(decks.filter((d) => !firm.includes(d) && d.group).map((d) => d.group)), kept = firm.filter((d) => !(d.group && bad.has(d.group))); // a span's parts go together
   return kept.length ? keepReachedDecks(map, kept, { grip: true, walls: true }) : kept; }
 
-// ---------------------------------------------------------------- creatures up on the land decks (canopy-life.js?v=r1420-eb48fc1129be's own)
+// ---------------------------------------------------------------- creatures up on the land decks (canopy-life.js?v=r1427-746c411570b7's own)
 // By the section's deck cells (`life.from` thresholds, `life.count`), each a canopy creature (map.canopyLife: game.ts canopyActors makes
 // them, canopyGraph moves them) on a deck cell `minLevel` up or more, `spacing` apart, its four neighbours on the layer (a body fits),
 // in a hashed order. `land: true`: drawn at the ground's scale. Pure.

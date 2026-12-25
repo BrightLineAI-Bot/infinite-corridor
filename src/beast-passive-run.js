@@ -6,15 +6,15 @@
 // Bounded for the phone: the runtime (game.beastPass) is allocated once a Game: the patch pool (ELECTROSHOCK.max), the wake pool
 // (MIRE_WALK.wakes) and one reach buffer for the dive's flood (a Uint8Array and an Int32Array, grown only to the largest map seen).
 // Nothing is allocated per frame. Every clock runs on the update's dt, so a pause shifts nothing and nothing needs GAME_CLOCKS.
-import { ELECTROSHOCK, ELECTROSHOCK_VIEW, MIRE_WALK, MIRE_WALK_VIEW, AUGER_LEAP, BEAST_PASSIVES } from "./beast-passives.js?v=r1420-eb48fc1129be";
-import { hasEcho, ECHOES } from "./echoes.js?v=r1420-eb48fc1129be";
-import { CLOUDFRONT, soaked, shockFoe } from "./cloudfront.js?v=r1420-eb48fc1129be";
-import { relicStatusDamage, relicStatusDuration, RELIC_STATUS_STRETCH_MAX } from "./relic-armor.js?v=r1420-eb48fc1129be"; // the Timemaster's Garb: the patches last longer and hit harder; their Shock too
-import { aerialChargesNow, aerialStepBlocked } from "./constellation.js?v=r1420-eb48fc1129be";
-import { slotted, SLOTS } from "./spell-slots.js?v=r1420-eb48fc1129be";
-import { canStep } from "./landscape.js?v=r1420-eb48fc1129be";
-import { mapWidth } from "./tool-kit.js?v=r1420-eb48fc1129be";
-import { unharmablePerson } from "./townsfolk.js?v=r1420-eb48fc1129be";
+import { ELECTROSHOCK, ELECTROSHOCK_VIEW, MIRE_WALK, MIRE_WALK_VIEW, AUGER_LEAP, BEAST_PASSIVES } from "./beast-passives.js?v=r1427-746c411570b7";
+import { hasEcho, ECHOES } from "./echoes.js?v=r1427-746c411570b7";
+import { CLOUDFRONT, soaked, shockFoe } from "./cloudfront.js?v=r1427-746c411570b7";
+import { relicStatusDamage, relicStatusDuration, RELIC_STATUS_STRETCH_MAX } from "./relic-armor.js?v=r1427-746c411570b7"; // the Timemaster's Garb: the patches last longer and hit harder; their Shock too
+import { aerialChargesNow, aerialStepBlocked } from "./constellation.js?v=r1427-746c411570b7";
+import { slotted, SLOTS } from "./spell-slots.js?v=r1427-746c411570b7";
+import { canStep } from "./landscape.js?v=r1427-746c411570b7";
+import { mapWidth } from "./tool-kit.js?v=r1427-746c411570b7";
+import { unharmablePerson } from "./townsfolk.js?v=r1427-746c411570b7";
 
 // game.ts fills these at load (footprintOpen, footprintHazard, propBlocked, elevationAt): the Wayfarer's own footing rules.
 export const MIRE_GROUND = { open: null, hazard: null, prop: null, elev: null };

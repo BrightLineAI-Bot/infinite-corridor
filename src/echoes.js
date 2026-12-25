@@ -1,29 +1,53 @@
 // Creature Echoes v1 (release 99): itemization phase 2.
 //
-// Defeating a pack creature can leave an Echo of its signature attack. Echoes sit in notches (NOTCHES total; each
+// Defeating a pack creature can leave an Echo of its signature attack. Echoes sit in notches (notchesFor(save): NOTCHES, plus NOTCH_UNLOCKS; each
 // costs 1-3, Hollow Knight charm style) and trigger from things the Wayfarer already does (dodging, landing a jump,
 // killing, landing a hit (ON_HIT_ECHOES, 2026-11-18), being hurt, casting, firing, facing a foe, standing still), so they add
 // moves without new buttons.
 // Release 263: guardians and world beasts leave their creature's Echo by chance (ECHO_DROPS); ordinary kills do not.
 //
 // Data lives in ECHOES; the Game calls echoEvent() at its trigger points and tickEchoes() every frame.
-import { relicStatusDuration } from "./relic-armor.js?v=r1420-eb48fc1129be"; // the Timemaster's Garb: the Echoes' marks on foes run longer
-import { QUEEN_ECHO, queenEtch } from "./machine-queen.js?v=r1420-eb48fc1129be"; // the Machine Queen's Echo (Tim, 2026-12-04)
-import { COBRA_ECHO } from "./king-cobra.js?v=r1420-eb48fc1129be"; // the King Cobra's Echo (Tim, 2026-12-05)
-import { SUN_ECHO } from "./sun-titan.js?v=r1420-eb48fc1129be"; // the Sun Titan's Echo, the Nova Lion (Tim, 2026-12-06)
-import { MIMIC_ECHO } from "./mimic-eye.js?v=r1420-eb48fc1129be"; // the Mimic Eye's Echo (Tim, 2026-12-06)
-import { unharmablePerson } from "./townsfolk.js?v=r1420-eb48fc1129be"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { rng } from "./random.js?v=r1420-eb48fc1129be";
-import { latticeEchoes, toggleLatticeSlot } from "./transit-lattice.js?v=r1420-eb48fc1129be";
-import { ENCUMBERED } from "./hit-cast-passives.js?v=r1420-eb48fc1129be"; // Maw's Hunger: a pull with no damage of its own (Tim, 2026-11-19)
-import { BEAST_PASSIVES, BEAST_PASSIVE_TEXT, BEAST_SLAIN_KEYS } from "./beast-passives.js?v=r1420-eb48fc1129be"; // the lesser beasts' passives (Tim, 2026-12-12)
-import { CIRCUIT_ECHO_ID, CIRCUIT_ECHO } from "./bruisers.js?v=r1420-eb48fc1129be"; // the Foundry Bailiffs' Echo, Closed Circuit (Tim, 2026-12-12)
-import { LIMBS_ECHO_ID, LIMBS_ECHO } from "./lemurs.js?v=r1420-eb48fc1129be"; // the lemurs' Echo, Borrowed Limbs (2026-12-16)
-import { PAYLOAD_ECHO_ID, PAYLOAD_ECHO } from "./sky-whale.js?v=r1420-eb48fc1129be"; // Thunderbelly's Echo, Payload Bay (Tim, 2026-12-18)
-import { EIGHT_MINDS, EIGHT_MINDS_ECHO } from "./great-octopus.js?v=r1420-eb48fc1129be"; // the Aeromantle's Echo, Eight Minds (Tim, 2026-12-18)
+import { relicStatusDuration } from "./relic-armor.js?v=r1427-746c411570b7"; // the Timemaster's Garb: the Echoes' marks on foes run longer
+import { QUEEN_ECHO, queenEtch } from "./machine-queen.js?v=r1427-746c411570b7"; // the Machine Queen's Echo (Tim, 2026-12-04)
+import { COBRA_ECHO } from "./king-cobra.js?v=r1427-746c411570b7"; // the King Cobra's Echo (Tim, 2026-12-05)
+import { SUN_ECHO } from "./sun-titan.js?v=r1427-746c411570b7"; // the Sun Titan's Echo, the Nova Lion (Tim, 2026-12-06)
+import { MIMIC_ECHO } from "./mimic-eye.js?v=r1427-746c411570b7"; // the Mimic Eye's Echo (Tim, 2026-12-06)
+import { unharmablePerson } from "./townsfolk.js?v=r1427-746c411570b7"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { rng } from "./random.js?v=r1427-746c411570b7";
+import { latticeEchoes, toggleLatticeSlot } from "./transit-lattice.js?v=r1427-746c411570b7";
+import { ENCUMBERED } from "./hit-cast-passives.js?v=r1427-746c411570b7"; // Maw's Hunger: a pull with no damage of its own (Tim, 2026-11-19)
+import { BEAST_PASSIVES, BEAST_PASSIVE_TEXT, BEAST_SLAIN_KEYS } from "./beast-passives.js?v=r1427-746c411570b7"; // the lesser beasts' passives (Tim, 2026-12-12)
+import { CIRCUIT_ECHO_ID, CIRCUIT_ECHO } from "./bruisers.js?v=r1427-746c411570b7"; // the Foundry Bailiffs' Echo, Closed Circuit (Tim, 2026-12-12)
+import { LIMBS_ECHO_ID, LIMBS_ECHO } from "./lemurs.js?v=r1427-746c411570b7"; // the lemurs' Echo, Borrowed Limbs (2026-12-16)
+import { PAYLOAD_ECHO_ID, PAYLOAD_ECHO } from "./sky-whale.js?v=r1427-746c411570b7"; // Thunderbelly's Echo, Payload Bay (Tim, 2026-12-18)
+import { EIGHT_MINDS, EIGHT_MINDS_ECHO } from "./great-octopus.js?v=r1427-746c411570b7"; // the Aeromantle's Echo, Eight Minds (Tim, 2026-12-18)
 
 export const ECHO_VERSION = 1;
-export const NOTCHES = 3;
+export const NOTCHES = 3; // the notches every Wayfarer starts with; notchesFor(save) adds NOTCH_UNLOCKS on top
+// Two more Echo notches (Tim, 2026-12-24: "by the time you've reached gate five, or cleared gate four, you should have two more
+// Echo slots... just Echo passives you can have on your character", not the Transit Lattice's). `gate` is the Far Array's Gate tier
+// reached (save.farArray.gate: it starts at 1 and climbs a tier each time one is unlocked, far-array.ts lockGatePiece), so 5 is
+// "the fifth Gate reached, the fourth unlocked". The Gate never falls, so a journey already there has them on its next load.
+// `notches` is how many it adds; `title`/`detail` the one-time banner (notchNotice). Lattice Echo slots still add on top.
+export const NOTCH_UNLOCKS = Object.freeze([
+  Object.freeze({ gate: 5, notches: 2, title: "TWO MORE ECHO NOTCHES", detail: "The fifth Gate answers: two more Echo notches open in you. Set more Echoes in Menu \u2192 Arcanum \u2192 Echoes." }),
+]);
+const gateReached = (save) => Math.max(1, Math.floor(Number(save?.farArray?.gate) || 1));
+// The Wayfarer's own notches now: the base three and every unlock whose Gate is reached. Never below NOTCHES.
+export function notchesFor(save) { const g = gateReached(save); let n = NOTCHES; for (const u of NOTCH_UNLOCKS) if (g >= u.gate) n += u.notches; return n; }
+// The next unlock still ahead, or null: { gate, notches, opened, need } (Gates opened so far and needed, as vehicle-gates.ts counts them).
+const ORDINAL = ["", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
+export function nextNotchUnlock(save) { const g = gateReached(save), u = NOTCH_UNLOCKS.find((q) => g < q.gate); return u ? { gate: u.gate, notches: u.notches, opened: g - 1, need: u.gate - 1, name: `the ${ORDINAL[u.gate] || `${u.gate}th`} Gate` } : null; }
+// The banner for notches opened since the last one shown (save.echoes.notchesShown, additive; absent means the base three), once:
+// it records the count it announces. A journey loaded already past the Gate sees it once too. Returns { title, detail, kind } or null.
+export function notchNotice(save) {
+  const st = save?.echoes; if (!st || typeof st !== "object") return null;
+  const n = notchesFor(save), seen = typeof st.notchesShown === "number" && Number.isFinite(st.notchesShown) ? st.notchesShown : NOTCHES;
+  if (n <= seen) return null;
+  st.notchesShown = n;
+  const u = [...NOTCH_UNLOCKS].reverse().find((q) => gateReached(save) >= q.gate);
+  return { title: u.title, detail: `${u.detail} (${n} notches in all.)`, kind: "discovery" };
+}
 export const ECHO_DROP_CHANCE = 4; // percent, ordinary pack kills, first copy only (until release 263)
 // Release 263 (Tim, 2026-10-21: "there should be a pretty low chance to drop them... from different guardians", then "Okay
 // three percent"): Echoes come only from guardians and world beasts, as a chance (percent) at the Echo of that creature
@@ -262,8 +286,10 @@ export function ensureEchoState(save) {
   const e = save.echoes && typeof save.echoes === "object" ? save.echoes : {};
   const owned = Object.fromEntries(Object.entries(e.owned || {}).filter(([id, v]) => ECHOES[id] && v));
   let equipped = (Array.isArray(e.equipped) ? e.equipped : []).filter((id, i, a) => owned[id] && a.indexOf(id) === i);
-  while (notchesUsed(equipped) > NOTCHES) equipped = equipped.slice(0, -1);
+  const cap = notchesFor(save); // the Gate's notches count: an old journey's set Echoes are measured against all it has
+  while (notchesUsed(equipped) > cap) equipped = equipped.slice(0, -1);
   save.echoes = { ...e, version: ECHO_VERSION, owned, equipped }; // release 736 (review S7): fields a newer release added are kept
+  if (e.notchesShown !== undefined) { const v = typeof e.notchesShown === "number" ? Math.floor(e.notchesShown) : NaN; if (Number.isFinite(v) && v >= NOTCHES) save.echoes.notchesShown = v; else delete save.echoes.notchesShown; }
   return save;
 }
 export const notchesUsed = (equipped) => equipped.reduce((n, id) => n + (ECHOES[id]?.cost || 0), 0);
@@ -277,7 +303,8 @@ export function toggleEcho(save, id) {
   const st = save.echoes;
   if (!st.owned[id]) return { ok: false, message: "You have not taken that Echo yet." };
   if (st.equipped.includes(id)) { st.equipped = st.equipped.filter((q) => q !== id); return { ok: true, message: `${ECHOES[id].name} set aside.` }; }
-  if (notchesUsed(st.equipped) + ECHOES[id].cost > NOTCHES) return { ok: false, message: `Not enough notches: ${ECHOES[id].name} needs ${ECHOES[id].cost}, ${NOTCHES - notchesUsed(st.equipped)} free.` };
+  const cap = notchesFor(save);
+  if (notchesUsed(st.equipped) + ECHOES[id].cost > cap) return { ok: false, message: `Not enough notches: ${ECHOES[id].name} needs ${ECHOES[id].cost}, ${Math.max(0, cap - notchesUsed(st.equipped))} free.` };
   st.equipped.push(id);
   return { ok: true, message: `${ECHOES[id].name} resonates in you.` };
 }

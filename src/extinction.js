@@ -33,10 +33,10 @@
 // end on a reload). Everything runs on the update's dt (a pause or a background stops it). A new area or a death ends the wraiths.
 // Presentation: reduced motion and safe mode hold every sway and flutter still and draw no afterimages or smoke; the low quality
 // tier draws no smoke and a single streak in place of afterimages.
-import { latticePassives } from "./transit-lattice.js?v=r1420-eb48fc1129be";
-import { isDriversWhip, BREACH, breachRelease } from "./drivers-whip.js?v=r1420-eb48fc1129be";
-import { unharmablePerson } from "./townsfolk.js?v=r1420-eb48fc1129be";
-import { ladderPerfect, windowOf, perfectMul, perfectMessage, chargeRingSpec, ringFromBands, drawChargeRing, CHARGE_RING_PASS } from "./charge-ring.js?v=r1420-eb48fc1129be"; // the shared charge ring and perfect window (2026-12-16)
+import { latticePassives } from "./transit-lattice.js?v=r1427-746c411570b7";
+import { isDriversWhip, BREACH, breachRelease } from "./drivers-whip.js?v=r1427-746c411570b7";
+import { unharmablePerson } from "./townsfolk.js?v=r1427-746c411570b7";
+import { ladderPerfect, windowOf, perfectMul, perfectMessage, chargeRingSpec, ringFromBands, drawChargeRing, CHARGE_RING_PASS } from "./charge-ring.js?v=r1427-746c411570b7"; // the shared charge ring and perfect window (2026-12-16)
 
 const f = Object.freeze;
 export const EXTINCTION = f({

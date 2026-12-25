@@ -44,15 +44,15 @@
 // game's clocks (GAME_CLOCKS: a pause shifts them). Saved: the ward, vortex, Riptide and Storm Hands clocks and Slipstream's clock
 // (RESUME_GAME_CLOCKS) and its stacks (playerRuntime.gourdSlip); the live water is dropped by a reload (a churning vortex goes
 // without a clap).
-import { homePass, registerFindObject } from "./relic-hunter.js?v=r1420-eb48fc1129be"; // re-homing's pass-on (2026-12-21)
-import { unharmablePerson } from "./townsfolk.js?v=r1420-eb48fc1129be"; // no non-hostile person can be harmed
-import { perfectLo, perfectHi } from "./glyphs.js?v=r1420-eb48fc1129be";
-import { soakFoe, electrified, cloudWorn } from "./cloudfront.js?v=r1420-eb48fc1129be"; // Soaked is the Cloudfront's status, reused; Storm Hands reads its Electrified
-import { relicStatusDuration } from "./relic-armor.js?v=r1420-eb48fc1129be"; // the Timemaster's Garb: Soaked runs longer
-import { pulseGate, refillPulse } from "./sky-hammer.js?v=r1420-eb48fc1129be"; // vortex ticks pass glyphs and on-hit Echoes only through the pulse gate
-import { hashSeed } from "./random.js?v=r1420-eb48fc1129be";
-import { FIND_PLACE, reachableFindTile, settleFindSpot } from "./landscape.js?v=r1420-eb48fc1129be"; // where a find may stand (reachable ground)
-import { BENDERS_GOURD_ITEM, isBendersGourd, ensureBendersGourd } from "./items.js?v=r1420-eb48fc1129be";
+import { homePass, registerFindObject } from "./relic-hunter.js?v=r1427-746c411570b7"; // re-homing's pass-on (2026-12-21)
+import { unharmablePerson } from "./townsfolk.js?v=r1427-746c411570b7"; // no non-hostile person can be harmed
+import { perfectLo, perfectHi } from "./glyphs.js?v=r1427-746c411570b7";
+import { soakFoe, electrified, cloudWorn } from "./cloudfront.js?v=r1427-746c411570b7"; // Soaked is the Cloudfront's status, reused; Storm Hands reads its Electrified
+import { relicStatusDuration } from "./relic-armor.js?v=r1427-746c411570b7"; // the Timemaster's Garb: Soaked runs longer
+import { pulseGate, refillPulse } from "./sky-hammer.js?v=r1427-746c411570b7"; // vortex ticks pass glyphs and on-hit Echoes only through the pulse gate
+import { hashSeed } from "./random.js?v=r1427-746c411570b7";
+import { FIND_PLACE, reachableFindTile, settleFindSpot } from "./landscape.js?v=r1427-746c411570b7"; // where a find may stand (reachable ground)
+import { BENDERS_GOURD_ITEM, isBendersGourd, ensureBendersGourd } from "./items.js?v=r1427-746c411570b7";
 export { isBendersGourd, ensureBendersGourd };
 
 const enemyBodyRadius = (e) => Math.max(.28, Number(e?.bodyRadius) || .38); // combat.ts enemyBodyRadius, restated (a leaf)

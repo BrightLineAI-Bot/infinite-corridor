@@ -44,10 +44,10 @@
 //
 // Phase 2 (the Skull Clamp, skull-clamp.ts): its notes, refrains and Codas are its own; here it grants the shield (shieldStrength)
 // and its Ironmind refrain folds into the damage taken and Ballast's gain (CLAMP_TAKEN, CLAMP_BALLAST). Nothing here reads the Tool.
-import { unharmablePerson } from './townsfolk.js?v=r1420-eb48fc1129be';
-import { latticePassives } from './transit-lattice.js?v=r1420-eb48fc1129be';
-import { RAMPART_ITEM, isRampartStaff, isSkullClamp } from './items.js?v=r1420-eb48fc1129be';
-import { ladderPerfect, windowOf, perfectMessage, PERFECT_BONUS } from './charge-ring.js?v=r1420-eb48fc1129be';
+import { unharmablePerson } from './townsfolk.js?v=r1427-746c411570b7';
+import { latticePassives } from './transit-lattice.js?v=r1427-746c411570b7';
+import { RAMPART_ITEM, isRampartStaff, isSkullClamp } from './items.js?v=r1427-746c411570b7';
+import { ladderPerfect, windowOf, perfectMessage, PERFECT_BONUS } from './charge-ring.js?v=r1427-746c411570b7';
 
 const f = Object.freeze;
 const FISSURE_MAX = 3; // stonewake.fissure.max and its pool (Tim, 2026-12-19)
@@ -244,11 +244,13 @@ export function rampartAbsorb(game, loss, now = 0) {
   K.stats.prevented += prevented; gainBallast(game, (prevented + took) / maxHp(game) * R.ballast.perHp * (K.braced ? R.ballast.guardMul : 1));
   return left;
 }
+const meterFill = (game) => { const k = Number(typeof game?.meterFill === 'function' ? game.meterFill() : 1); return Number.isFinite(k) && k > 0 ? Math.min(2, k) : 1; };
 function gainBallast(game, n) {
   const K = game.rampart; if (!(n > 0)) return 0;
   n *= CLAMP_BALLAST.get(game.save) ?? 1; // Ironmind (the Skull Clamp)
-  const g = Math.min(n, K.bucket, Math.max(0, ballastMax(game.save) - K.ballast)); if (!(g > 0)) return 0;
-  K.bucket -= g; K.ballast += g; K.hold = R.ballast.hold; K.stats.ballast += g; return g;
+  const brim = meterFill(game); n *= brim; // Brimming (glyphs.ts METER_GLYPH): Ballast fills faster, its second's rate with it
+  const g = Math.min(n, K.bucket * brim, Math.max(0, ballastMax(game.save) - K.ballast)); if (!(g > 0)) return 0;
+  K.bucket = Math.max(0, K.bucket - g / brim); K.ballast += g; K.hold = R.ballast.hold; K.stats.ballast += g; return g;
 }
 // Where a blow met the shield (presentation: the ripple): toward the nearest foe, else straight ahead. One pass, only when struck.
 function blowAngle(game) {

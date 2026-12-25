@@ -9,17 +9,17 @@
 // method of the same name for each. This module never imports game.ts and holds no state: `shadowClone`, `cloneAim`,
 // `cloneAimLeft`, `_cloneAimAt` and `glyphTimers` stay on the Game under the same names. game.ts locals reach it as Game
 // methods: armorBonus (armorGlyphBonus), derivedStats (characterStats), attackHits (primaryAttackHits), alertFoe (alertEnemy).
-import { relicSpellDuration } from "./relic-armor.js?v=r1420-eb48fc1129be"; // relic armour (2026-12-24)
-import { SHADOW_CLONE, CLONE_AIM, chargeDistance, clampPlacement, cloneEchoes, cloneOffset, clonePosition } from "./late-spells.js?v=r1420-eb48fc1129be";
-import { FIELD, FIELD_PASSIVES, AURA_SHARDS, fieldOn } from "./lattice-fields.js?v=r1420-eb48fc1129be";
-import { SPELLS } from "./items.js?v=r1420-eb48fc1129be";
-import { echoEvent } from "./echoes.js?v=r1420-eb48fc1129be";
-import { imbueSpark } from "./brawler-spells.js?v=r1420-eb48fc1129be";
-import { mapWidth } from "./tool-kit.js?v=r1420-eb48fc1129be";
-import { pairingMods } from "./spell-slots.js?v=r1420-eb48fc1129be";
-import { unharmablePerson } from "./townsfolk.js?v=r1420-eb48fc1129be";
-import { wayfarerDamage } from "./combat.js?v=r1420-eb48fc1129be";
-import { DRIVERS_WHIP, isDriversWhip, castLash, lashFirstHits } from "./drivers-whip.js?v=r1420-eb48fc1129be";
+import { relicSpellDuration } from "./relic-armor.js?v=r1427-746c411570b7"; // relic armour (2026-12-24)
+import { SHADOW_CLONE, CLONE_AIM, chargeDistance, clampPlacement, cloneEchoes, cloneOffset, clonePosition } from "./late-spells.js?v=r1427-746c411570b7";
+import { FIELD, FIELD_PASSIVES, AURA_SHARDS, fieldOn } from "./lattice-fields.js?v=r1427-746c411570b7";
+import { SPELLS } from "./items.js?v=r1427-746c411570b7";
+import { echoEvent } from "./echoes.js?v=r1427-746c411570b7";
+import { imbueSpark } from "./brawler-spells.js?v=r1427-746c411570b7";
+import { mapWidth } from "./tool-kit.js?v=r1427-746c411570b7";
+import { pairingMods } from "./spell-slots.js?v=r1427-746c411570b7";
+import { unharmablePerson } from "./townsfolk.js?v=r1427-746c411570b7";
+import { wayfarerDamage } from "./combat.js?v=r1427-746c411570b7";
+import { DRIVERS_WHIP, isDriversWhip, castLash, lashFirstHits } from "./drivers-whip.js?v=r1427-746c411570b7";
 
 export const CLONE_HIT = Object.freeze({ melee: true, clone: true }); // the Shadow Clone's swing (cloneSwing): a melee source (hit-cast-passives.ts isMeleeSource)
 
@@ -137,7 +137,7 @@ export function cloneLashFoe(game, e, H, now = game.lastUpdateNow || 0) {
   if (!e || unharmablePerson(e) || e.dead) return; game.alertFoe(e); const before = Math.max(0, e.hp), imbue = H.imbue;
   e.hp -= wayfarerDamage(H.base + imbue); if (imbue > 0) imbueSpark(game, e.x + .5, e.y + .45, now); e.hitFlash = .18;
   if (e.hp <= 0 && !e.dead) { e.dead = true; game.defeatEnemy(e); }
-  const dealt = Math.max(0, before - Math.max(0, e.hp)); game.landHit(e, dealt, now, CLONE_HIT); if (dealt > 0) game.tesseractHitHeal("melee", now, e);
+  const dealt = Math.max(0, before - Math.max(0, e.hp)); game.asceticOwn?.(e, dealt); /* her clone's blow: the Headdress's Smite */ game.landHit(e, dealt, now, CLONE_HIT); if (dealt > 0) game.tesseractHitHeal("melee", now, e);
 }
 // The crack at the tip of the clone's lash (drivers-whip.ts whipCrack): `amount` (DRIVERS_WHIP.crack.share of the clone's blow) on
 // foe `e`, with the crack's light stun (`bossStun` of it on a boss or elite); an Echo copy's crack no stun. A second blow of the
@@ -147,7 +147,7 @@ export function cloneCrackBlow(game, e, amount, now, x, y, echo = false) {
   const C = DRIVERS_WHIP.crack; game.alertFoe(e); const before = Math.max(0, e.hp); e.hp -= wayfarerDamage(Math.max(1, Math.round(amount)));
   e.hitFlash = Math.max(e.hitFlash || 0, .18); if (!echo && C.stun > 0) e.hitStun = Math.max(e.hitStun || 0, e.boss || e.eliteId ? C.stun * C.bossStun : C.stun);
   if (e.hp <= 0 && !e.dead) { e.dead = true; game.defeatEnemy(e); }
-  return Math.max(0, before - Math.max(0, e.hp));
+  const dealt = Math.max(0, before - Math.max(0, e.hp)); game.asceticOwn?.(e, dealt); return dealt; // her clone's blow: the Headdress's Smite
 }
 // Echo in the Shadow Clone's own sockets: [{ delay, share }] for a blow of `host` ("melee" a swing, "tool" a shot), or null (no
 // Echo there, or no cast clone out: a Shadow Boxing echo and a Marginalia shadow take none).

@@ -1,5 +1,5 @@
-import { rng } from "./random.js?v=r1420-eb48fc1129be";
-import { annotateDungeon } from "./dungeon-framework.js?v=r1420-eb48fc1129be";
+import { rng } from "./random.js?v=r1427-746c411570b7";
+import { annotateDungeon } from "./dungeon-framework.js?v=r1427-746c411570b7";
 
 export const DUNGEON_LAYOUT_VERSION = 1;
 const DIRECTIONS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
