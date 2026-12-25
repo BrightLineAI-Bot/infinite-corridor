@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — the grove's edge, axis by axis
+## Release 1434 — the grove's edge, axis by axis
 
 Found in the re-review of release 1433: the edge wall stopped only the axis `out` named (x before y), so a stick held diagonally into the east or west side kept y moving and the glide slid off the map past the north or south edge (still in the crossing, pinned low, set back inside on reload).
 
