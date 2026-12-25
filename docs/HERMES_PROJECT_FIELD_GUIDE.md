@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — the grove's edge is a wall to the glider
+## Release 1433 — the grove's edge is a wall to the glider
 
 Found in the pre-publish review of release 1432 (before the Grove Ascent was published): an open glide in an ascending grove, steered at the map's edge, passed over the root wall (elevation 0, so it does not hold a glide that is above it) and `glideStep` took the section seam, loading the overworld section next door with the grove still the active dungeon. Five of twelve seed and direction runs left the grove.
 
