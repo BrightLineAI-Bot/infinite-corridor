@@ -61,13 +61,13 @@ test('the bonus is there only while the Headdress is worn: gone the moment it is
   tickAscetic(g2, DT, clock.t); assert.equal(vulnScale(e, clock.t), 1);
 });
 
-test('power: the forged ranks lift the bonus evenly from +5% to +8% at the refinement cap, never past it; card and readout follow', () => {
-  const P = ASCETIC.power; assert.ok(Object.isFrozen(P)); assert.deepEqual([ASCETIC.bonus, P.top, P.ranks], [.05, .08, 20]); assert.equal(P.ranks, REFINEMENT.max, 'the top at the refinement cap');
+test('power: the forged ranks lift the bonus +5% at rank 0, +8% at 10, +15% at the refinement cap (Tim 2026-12-25), never past it; card and readout follow', () => {
+  const P = ASCETIC.power; assert.ok(Object.isFrozen(P)); assert.deepEqual([ASCETIC.bonus, P.top, P.ranks], [.05, .15, 20]); assert.equal(P.ranks, REFINEMENT.max, 'the top at the refinement cap');
   const at = (rank: number) => asceticBonus({ ...asceticItem(freshSave(), 0), upgradeRank: rank });
-  assert.equal(at(0), .05); assert.ok(near(at(5), .0575)); assert.ok(near(at(10), .065)); assert.ok(near(at(20), .08)); assert.ok(near(at(40), .08), 'capped');
+  assert.equal(at(0), .05); assert.ok(near(at(5), .065)); assert.ok(near(at(10), .08)); assert.ok(near(at(15), .115)); assert.ok(near(at(20), .15)); assert.ok(near(at(40), .15), 'capped');
   assert.equal(at(-3), .05); assert.equal(at(NaN as any), .05); assert.equal(asceticBonus(SALVAGE), 0); assert.equal(asceticBonus(null), 0);
   for (let r = 1; r <= 20; r++) assert.ok(at(r) > at(r - 1), 'rises with every rank');
-  for (const [rank, want] of [[0, .05], [10, .065], [20, .08]] as [number, number][]) {
+  for (const [rank, want] of [[0, .05], [10, .08], [20, .15]] as [number, number][]) {
     const { s, g, clock } = arena(rank); idle(g, clock, 3); assert.ok(near(vulnScale(g.enemies[0], clock.t), 1 + want + ASCETIC.charge.top * asceticGauge(g)), `rank ${rank}: ${vulnScale(g.enemies[0], clock.t)}`);
     const row = gearReadout(s, 'primary').find((q: any) => q.id === 'bonus'); assert.equal(row.value, Math.round(want * 1000) / 10); assert.ok(row.text.startsWith(`+${Math.round(want * 1000) / 10}%`), row.text);
   }

@@ -60,9 +60,10 @@ export const ASCETIC = Object.freeze({
   // items.ts PRIMARY_PROFILES["primary-ascetic-headdress"]: no basic attack (`none`); `damage` is what a Shadow Clone's arc reads.
   profile: Object.freeze({ shape: "none", range: 1.5, arc: 90, damage: 7, none: true }),
   bonus: .05, // flat: every other blow of the Wayfarer's while worn; no stat scaling
-  // Tim, 2026-12-02: a higher-power Headdress scales the bonus a little. Its power above its base (the forge's ranks, upgradeRank)
-  // lifts `bonus` evenly to `top` at `ranks` (items.ts REFINEMENT.max); never past it. A found Headdress (rank 0) gives `bonus`.
-  power: Object.freeze({ top: .08, ranks: 20 }),
+  // Tim, 2026-12-02: a higher-power Headdress scales the bonus. Its forge ranks (upgradeRank) lift `bonus` along `knots`
+  // ([rank, bonus], straight between them), never past the last at `ranks` (items.ts REFINEMENT.max). Tim, 2026-12-25: 5% at
+  // rank 0, 8% at rank 10, 15% at rank 20. A found Headdress (rank 0) gives `bonus`.
+  power: Object.freeze({ top: .15, ranks: 20, knots: Object.freeze([Object.freeze([0, .05]), Object.freeze([10, .08]), Object.freeze([20, .15])]) }),
   gauge: Object.freeze({ fillSecs: 30, echoFaster: .1, echoMax: 2, window: 4, fillCap: 3, burst: 2.5, minRate: 1, start: .4, calm: 8, reach: 10, fastCap: 1.6 }), // `fastCap` (2026-12-24): Echo, Brimming and Swift together never fill it more than this many times as fast (headdressFillSeconds) // 2026-12-24 (Tim: "it just takes so long to get up there"): a burst counts up to `burst` s more of her rate (an allowance; was fillCap frames' worth alone), so bursty spam fills as steady fighting does
   wave: Object.freeze({ secs: 3, radius: 4, poseMs: 560, life: .9 }),
   ground: Object.freeze({ radius: 4, secs: 10, taken: .3, slow: .3, foeCut: .2, speed: .25, speedCap: .6, heal: .01, linger: .25, maxStep: .5 }),
@@ -193,7 +194,8 @@ export const asceticWorn = (save) => isAscetic(save?.equipment?.primary);
 // The flat bonus of a Headdress `item` (0 for anything else): ASCETIC.bonus at rank 0, rising evenly to ASCETIC.power.top.
 export function asceticBonus(item) {
   if (!isAscetic(item)) return 0; const P = ASCETIC.power, rank = Math.min(P.ranks, Math.max(0, Math.floor(Number(item.upgradeRank) || 0)));
-  return ASCETIC.bonus + (P.top - ASCETIC.bonus) * rank / P.ranks;
+  const K = P.knots; for (let i = 1; i < K.length; i++) if (rank <= K[i][0]) { const [r0, b0] = K[i - 1], [r1, b1] = K[i]; return b0 + (b1 - b0) * (rank - r0) / (r1 - r0); }
+  return K[K.length - 1][1];
 }
 
 // ---------------------------------------------------------------- the save and the item
