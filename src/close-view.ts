@@ -1,5 +1,6 @@
 import { BLADE_CV, BLADE_EFFECT_TRIANGLES, BLADE_EFFECT_SLOTS, bladeEffectPlan, bladeHeroSwing, bladeEffectBudget, writeBladeEffectSlot } from './trephining-blade-cv.ts'; // the Trephining Blade and the Injector (2026-12-17)
 import { TREPHINING_BLADE } from './trephining-blade.ts'; // the Injector's cadence (close-view-hero.ts injectorPose's load)
+import { DINO_WILDS } from './dino-wilds.ts'; // the Bonewild's skinned-body allowance (CLOSE_VIEW_PLACES version 4)
 import { setHeroHeadInput, robotHeadKey, frameHeadLook } from './suit-looks.ts'; import { HEAD_OVERLAY_TRIANGLES } from './close-view-player-forms.ts'; // the frame's looks (2026-12-24)
 import { drawPsionicDome } from './rampart-staff-view.ts'; import { drawClampWorld, clampGlow, CLAMP_VIEW } from './skull-clamp-view.ts'; import { CLAMP_HEAD_TRIANGLES } from './skull-clamp-model.ts'; import { clampWorn } from './skull-clamp.ts'; import { writeCloseViewClampHead } from './close-view-models.ts'; // the Skull Clamp (2026-12-19) // the Psionic Shield's dome, drawn in the overlay pass
 import { SPIKE_CV, SPIKE_EFFECT_TRIANGLES, SPIKE_EFFECT_SLOTS, spikeEffectPlan, spikeEffectBudget, writeSpikeEffectSlot } from './ascetic-spikes-cv.ts'; // Viscera Spikes (2026-12-24)
@@ -1031,8 +1032,10 @@ export function roomLightAt(map, x, y) {
 }
 // Outdoors at night (close-view-outdoor.ts: the section's sky mood is night): the dark a lit Lantern glows in.
 // Where the open world's scene is drawn (its heightfield, great trees and canopy, the outdoor camera): the open world, and a Grove
-// Ascent (grove-ascent.ts), the crossing that is a grove of great trees (CLOSE_VIEW_PLACES version 3).
-const treeWorld = (g) => g?.area === "overworld" || (g?.area === "dungeon" && !!g.map?.groveAscent);
+// Ascent (grove-ascent.ts), the crossing that is a grove of great trees (CLOSE_VIEW_PLACES version 3), and the Bonewild (dino-wilds.ts),
+// the crossing that is an open country of the world's own ground (version 4: it has no great tree, so only the scene's ground, sky,
+// trees and creatures apply).
+const treeWorld = (g) => g?.area === "overworld" || (g?.area === "dungeon" && !!(g.map?.groveAscent || g.map?.dinoWilds));
 export const outdoorNight = (g) => !!g && g.area === "overworld" && !!g.map && outdoorMoodId(g.map) === "night";
 const STILLWORKS_AIR = Object.freeze({ near: 9, far: 22, ambient: [.32, .39, .50], fog: [.038, .051, .077], haze: [.14, .19, .27], hazeBand: [.08, .42] });
 const WORLD_AIR = Object.freeze({ ambient: [.82, .86, .89], fog: [.19, .24, .28], haze: [.30, .36, .41], hazeBand: [.04, .25] });
@@ -1090,13 +1093,16 @@ const indoorCloseViewTile = g => indoorCloseViewMap(g) && !openAirAt(g.map, g.pl
 // (closeViewOccludedOnEntry), and both save switches are left exactly as they were, so Close View comes back on leaving.
 // Version 3 (Tim, 2026-12-24: "this crossing dungeon... the only dungeon you can play in Close View so far"): a Grove Ascent
 // (grove-ascent.ts: a crossing that is a grove of great trees, `grove`) allows it; every other crossing still refuses.
-export const CLOSE_VIEW_PLACES = Object.freeze({ version: 3, occluded: "The view is occluded.",
-  allowed: Object.freeze({ overworld: true, keep: true, pentagon: true, cube: false, hive: true, arcology: true, stillworks: true, seedRealm: true, deep: false, sky: true, lab: true, underwater: false, crossing: false, grove: true }) });
+// Version 4 (Tim, 2026-12-25: "You can use Close View in this one, because the dinosaurs are pretty cool"): the Bonewild (dino-wilds.ts:
+// a crossing that is an open country of dinosaurs, `wilds`) allows it too; every other crossing still refuses.
+export const CLOSE_VIEW_PLACES = Object.freeze({ version: 4, occluded: "The view is occluded.",
+  allowed: Object.freeze({ overworld: true, keep: true, pentagon: true, cube: false, hive: true, arcology: true, stillworks: true, seedRealm: true, deep: false, sky: true, lab: true, underwater: false, crossing: false, grove: true, wilds: true }) });
 // What kind of place the Game stands in, for the table above. Pure.
 export function closeViewPlace(g) {
   if (!g || g.area !== "dungeon") return "overworld";
   const m = g.map && typeof g.map === "object" ? g.map : {}, b = m.building && typeof m.building === "object" ? m.building : null;
-  if (m.groveAscent) return "grove"; // CLOSE_VIEW_PLACES version 3: the one crossing that allows it
+  if (m.groveAscent) return "grove"; // CLOSE_VIEW_PLACES version 3: a crossing that allows it
+  if (m.dinoWilds) return "wilds"; // version 4: the Bonewild allows it too
   if (m.stillworks) return "stillworks";
   if (m.seedRealm) return "seedRealm";
   if (Number(m.deepFloor) > 0) return "deep"; // the-deep.ts: a floor of a Deep Shaft or the Listener's Descent
@@ -1133,7 +1139,7 @@ function thresholdFirm(g, e) {
   if (!indoorCloseViewMap(g)) return true; const m = g.map, x = g.player.x, y = g.player.y, o = openAirAt(m, x, y);
   return openAirAt(m, x - e, y - e) === o && openAirAt(m, x + e, y - e) === o && openAirAt(m, x - e, y + e) === o && openAirAt(m, x + e, y + e) === o;
 }
-const openWorldScene = g => g.area !== "dungeon" || !!(g.map.skyCloud || g.map.canopy || g.map.underwater || g.map.stillworks)
+const openWorldScene = g => g.area !== "dungeon" || !!(g.map.skyCloud || g.map.canopy || g.map.dinoWilds /* the Bonewild: open country (CLOSE_VIEW_PLACES version 4) */ || g.map.underwater || g.map.stillworks)
   || heldOpenAir(g);
 // The scene across an interior's roof or court edge (2026-11-27). With one switch Close View holds across the edge, and what
 // changes there is the scene it draws: the interior's ceiling and light, or the open air. It changes with the camera's own
@@ -4705,7 +4711,7 @@ const DINO_ROCK_DRAW = Object.freeze({ from: 4.5, still: 1.6, size: .6, alpha: .
 // Close View worm pass 2: small minions (the Tremor Worm's field tentacles: `minion` in the roster) count against their own allowance
 // (BEAST_SLOT.minion.maxMinions), so they never crowd a beast out of its slot; the frame's total stays bounded by both.
 function admitBeasts(g, draws, n, Q, now, reduce) {
-  const B = MODEL_STATE.beasts, tier = Q.glScale === 1 ? 'full' : Q.relief ? 'balanced' : 'low', maxB = BEAST_SLOT.maxBeasts, maxM = BEAST_SLOT.minion.tierMinions?.[tier] ?? BEAST_SLOT.minion.maxMinions;
+  const B = MODEL_STATE.beasts, tier = Q.glScale === 1 ? 'full' : Q.relief ? 'balanced' : 'low', maxB = g.area === 'dungeon' && g.map?.dinoWilds ? DINO_WILDS.closeView.beasts[tier] ?? BEAST_SLOT.maxBeasts : BEAST_SLOT.maxBeasts, /* the Bonewild: a few more skinned dinosaurs (dino-wilds.ts DINO_WILDS.closeView) */ maxM = BEAST_SLOT.minion.tierMinions?.[tier] ?? BEAST_SLOT.minion.maxMinions;
   // (Tim 2026-11-12: on the lowest setting the field tentacles keep their billboards: tierMinions.low is 0)
   B.count = 0; if (B.map !== g.map) { B.map = g.map; B.tracks.clear(); }
   BEAST_TARGET.x = g.player.x; BEAST_TARGET.y = g.player.y;

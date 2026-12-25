@@ -69,6 +69,15 @@ export const TRI_ART = Object.freeze({
   chippedHorn: Object.freeze({ side: "left", at: .5, jag: Object.freeze([[.18, .34], [.36, -.08], [.55, .26], [.74, -.12], [.88, .12]].map(Object.freeze)), face: "#efe3c2", faceDark: "#a8925e" }),
   whirlSpin: 34, whirl: Object.freeze({ bands: 3, steps: 30, turns: 2.2, front: .78, back: -.55, radius: .46, tip: .04, width: .035 }), // the drill's whirlwind (back: tiles past the tail tip)
 });
+// Its bone form (the Bonewild, dino-wilds.ts `dinoBones`; a wild one only, never the ridden mount or the hatchling's forms): the same
+// body in old ivory bone, dark between the ribs, the frill a bony shield, an ember for an eye. Close View reads it too
+// (close-view-beast-triceratops.ts `bone`).
+export const TRI_BONE_ART = Object.freeze({ ...TRI_ART,
+  body: "#e4d9bf", bodyLight: "#f5eedb", bodyDark: "#b8aa88", mark: "#9c8e6c", shade: "#7c7056", outline: "#2e271c", belly: "#f2ead4", stripe: "#5a4f3c",
+  frill: "#d8ccaf", frillInner: "#b3a584", frillSpot: "#4a3f2e", frillEdge: "#f5eedb", knob: "#fbf6e8",
+  horn: "#f7f0dc", hornBase: "#c9bc9a", hornTip: "#fffaf0", beak: "#5c5040", beakLight: "#8a7c60", eye: "#ff9a3a", pupil: "#2a1408",
+  toe: "#f5eedb", pad: "#5c5040", ribGap: "#2e271c" });
+export const triBones = (e) => !!e?.dinoBones && !e.mountView && !e.triForm;
 // The standard view's legs (Tim, 2026-11-20: "The feet detach from the legs when he moves and walks, and the legs look like pillars
 // instead of real Triceratops legs"): jointed legs, each drawn as one shape from the joint to the foot, driven by one pose per leg.
 // cycle: body units travelled per gait cycle (x the square root of the form's leg: a baby's short quick steps); duty: the share of
@@ -241,7 +250,7 @@ export const TRI_LEG_PROBE = { on: false, count: 0, data: new Float64Array(80) }
 const smooth = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 
 export function drawTriceratopsBody(ctx, q, now = 0) {
-  const A = TRI_ART, { k, u, flip, e } = q, FM = triForm(e), reduce = !!e.reduceMotion, t = reduce ? 0 : now / 1000, M = memo(e, now);
+  const { k, u, flip, e } = q, A = triBones(e) ? TRI_BONE_ART : TRI_ART, FM = triForm(e), reduce = !!e.reduceMotion, t = reduce ? 0 : now / 1000, M = memo(e, now);
   const air = Math.max(0, Number(e.mountAir) || 0), dead = !!e.dead || e.hp <= 0 && e.maxHp > 0;
   // movement: a gait phase from the distance travelled (the leap's lift taken back out of the ridden mount's drawn y)
   const x = Number(e.x) || 0, y = (Number(e.y) || 0) + air, dt = M.at == null ? 0 : Math.min(.1, Math.max(0, (now - M.at) / 1000)), moved = M.x == null ? 0 : Math.hypot(x - M.x, y - M.y);
@@ -385,6 +394,10 @@ export function drawTriceratopsBody(ctx, q, now = 0) {
   for (let i = 3; i < N - 3; i += 2) { const d = DT[i], w = .016 + d * .1, tx = -NY[i], ty = NX[i];
     ctx.beginPath(); mv(PX[i] + NX[i] * d * 1.1 - tx * w, PY[i] + NY[i] * d * 1.1 - ty * w); ln(PX[i] + NX[i] * d * 1.1 + tx * w, PY[i] + NY[i] * d * 1.1 + ty * w); ln(PX[i] + NX[i] * d * .35 + tx * w * .2, PY[i] + NY[i] * d * .35 + ty * w * .2); ctx.closePath(); ctx.fill(); }
   ctx.globalAlpha = 1;
+  // the bone form: the dark between the ribs, from the spine down to the belly, hips to shoulders
+  if (A === TRI_BONE_ART) { ctx.strokeStyle = A.ribGap; ctx.lineCap = "round"; ctx.globalAlpha = .8; ctx.lineWidth = .03;
+    for (let i = ih + 1; i < is; i++) { ctx.beginPath(); mv(PX[i] + NX[i] * DT[i] * .7, PY[i] + NY[i] * DT[i] * .7); qc(PX[i] + NX[i] * .02 + .02, PY[i], PX[i] - NX[i] * VT[i] * .75, PY[i] - NY[i] * VT[i] * .75); ctx.stroke(); }
+    ctx.globalAlpha = 1; ctx.lineCap = "butt"; }
   // round scale spots on the flank, and the light along the back
   ctx.fillStyle = "rgba(255,240,160,.35)"; for (const [sN, f, r] of [[.5, .25, .035], [.56, .55, .028], [.62, .2, .03], [.48, .6, .024], [.68, .45, .025]]) { const i = Math.round(sN * N); ctx.beginPath(); ctx.arc(PX[i] + NX[i] * DT[i] * f, -(PY[i] + NY[i] * DT[i] * f), r, 0, TAU); ctx.fill(); }
   ctx.strokeStyle = "rgba(255,248,200,.45)"; ctx.lineWidth = .028; ctx.beginPath(); for (let i = 3; i < N - 1; i++) { const xx = PX[i] + NX[i] * DT[i] * .72, yy = PY[i] + NY[i] * DT[i] * .72; i === 3 ? mv(xx, yy) : ln(xx, yy); } ctx.stroke();

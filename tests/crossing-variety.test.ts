@@ -6,7 +6,9 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { freshSave } from '../src/types.ts';
-import { generatePinnedDungeon } from '../src/game.ts';
+import { generatePinnedDungeon as pinnedDungeon } from '../src/game.ts';
+// The Bonewild (dino-wilds.ts, added after) pinned off on a fresh history, so these crossings test variety alone (tests/dino-wilds.test.ts checks its own gate)
+const generatePinnedDungeon = (s: any, id: string, o?: any) => { const d = (s.consequences.dungeons ||= {}); if (!d[id]) d[id] = { dinoWilds: 0 }; else if (d[id].generatorVersion === undefined && d[id].dinoWilds === undefined) d[id].dinoWilds = 0; return pinnedDungeon(s, id, o); };
 import { APERTURE_THRESHOLDS, dungeonRecipe } from '../src/world.ts';
 import { populateDungeonEncounters } from '../src/arenas.ts';
 import { LETHAL_KINDS } from '../src/landscape.ts';

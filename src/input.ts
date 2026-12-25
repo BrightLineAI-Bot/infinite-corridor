@@ -43,7 +43,7 @@ export const PAD_BUTTON_NAMES = Object.freeze(["A", "B", "X", "Y", "LB", "RB", "
 export const PAD_ACTIONS = Object.freeze([
   ["attack", "Attack"], ["dodge", "Dodge"], ["jump", "Jump"], ["interact", "Act"], ["potion", "Drink"], ["tool", "Tool"],
   ["utility", "Slot A"], ["spell", "Slot B"], ["spell2", "Slot C"], ["spell3", "Slot D"], ["preset", "Preset swap"],
-  ["lock", "Lock-on (Close View)"], ["oculus", "Oculus"], ["menu", "Pack (hold: talk)"], ["map", "Map"], ["journal", "Quests"], ["pause", "Pause"],
+  ["lock", "Lock-on / target"], ["oculus", "Oculus"], ["menu", "Pack (hold: talk)"], ["map", "Map"], ["journal", "Quests"], ["pause", "Pause"],
   ["aim", "Hold to aim (Close View)"], // traversal round 4: held, Rift Step's or Shadow Clone's aim mode; let go to go (spell-skills.ts PAD_AIM). No default button
 ].map((r) => Object.freeze(r)));
 const PAD_ACTION_IDS = Object.freeze(PAD_ACTIONS.map(([a]) => a));
@@ -166,6 +166,97 @@ export function padMenuDismiss(root) {
     if (!kept && root.open) root.close();
   } else root.click?.();
 }
+// The standard (top-down) view on a controller (Tim, 2026-12-25: "it's kind of a little bit hard to tap on a monster... the auto target
+// will target the largest threat... it'll just cycle through monsters based on power"; "use the right analog stick in standard view
+// as like a pointer... if you're moving the cursor and you press R3, it'll select what you have your cursor over"). Close View keeps
+// its own lock-on (main.ts clicks its lock button); the standard view had nothing on the right stick or its click. Both work through
+// the "lock" action (R3 by default, remappable in Options) and the right stick (padSwapSticks honoured, padLookSpeed scales it).
+// `target`: R3 with no cursor showing locks the strongest foe in reach and on screen, each further press the next one down the
+//   ranking, wrapping. Ranking (padThreatTier, then the rest): world-class foes first (any of `worldFlags`, or staggerClass
+//   "revenant", the Gate Revenant), then boss-class (staggerClass "boss": bosses, world-beast rooms, guardians, the dungeon roles),
+//   then elites (staggerClass "elite"), then the rest; within a tier the greater max health, then the greater blow (`damage`), then
+//   the nearer, then the id. The ranking is kept while the presses continue and rebuilt when the cycle restarts: `restartMs` after
+//   the last press, when the lock has gone (the foe fell, was left behind, or another was tapped) or when nothing in it is left.
+//   At most `maxList` foes. `range` is the lock's own (game.ts TARGET_LOCK.range, passed in); `screenPad` tiles past the screen's
+//   edge still count as on screen.
+// `cursor`: the right stick moves a pointer (`speed` CSS px a second at full tilt, rising by `accel` of that over `rampSec` held),
+//   clamped `edge` px inside the screen; it shows on the first push (at the Wayfarer: the screen's centre) and hides `hideMs` after
+//   the stick was last moved, on a touch, a pause, a menu or Close View. While it shows, R3 taps what is under it (padTap: the game
+//   world as a tap there, a HUD control as a tap on it); `controls` are what count as the thing tapped (else the element itself).
+//   `pointerId`: the id the made-up pointer events carry; `foeCheckMs`: how often (moving) main.ts asks whether a foe is under it.
+export const PAD_STANDARD = Object.freeze({
+  target: Object.freeze({ restartMs: 4000, maxList: 24, screenPad: .5, worldFlags: Object.freeze(["worldBeast", "questingBeast", "worldBoss", "gatePredator"]), tiers: Object.freeze({ world: 3, revenant: 3, boss: 2, elite: 1 }) }),
+  cursor: Object.freeze({ speed: 520, accel: 1.1, rampSec: .6, hideMs: 2600, edge: 6, pointerId: 7311, foeCheckMs: 100,
+    controls: "button, [data-action], a[href], input, select, textarea, summary, label, [role=\"button\"], [tabindex]:not([tabindex=\"-1\"])" }),
+});
+// A foe's tier for the ranking: 3 world-class, 2 boss-class, 1 elite, 0 the rest. `classOf` is monster-pack.ts staggerClass (main.ts
+// passes it, so the ranking reads the game's own measure); without one, the boss and elite flags alone.
+export function padThreatTier(e, classOf = null) {
+  if (!e) return 0; const T = PAD_STANDARD.target;
+  for (let i = 0; i < T.worldFlags.length; i++) if (e[T.worldFlags[i]]) return T.tiers.world;
+  const k = typeof classOf === "function" ? classOf(e) : e.boss ? "boss" : e.elite || e.eliteId ? "elite" : null;
+  return T.tiers[k] || 0;
+}
+const rankOrder = (a, b) => b.t - a.t || b.hp - a.hp || b.dmg - a.dmg || a.d - b.d || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+// The foes `ok(e)` lets in, strongest first (the order above), as ids written into `out` (reused), at most maxList. Made on a press,
+// never a frame.
+export function padTargetRanking(enemies, ok, classOf, px, py, out = []) {
+  out.length = 0; const rows = [];
+  for (const e of enemies || []) { if (!e || e.id == null || !ok(e)) continue; rows.push({ id: String(e.id), t: padThreatTier(e, classOf), hp: Number(e.maxHp) || Number(e.hp) || 0, dmg: Number(e.damage) || 0, d: Math.hypot((Number(e.x) || 0) - px, (Number(e.y) || 0) - py) }); }
+  rows.sort(rankOrder);
+  for (let i = 0; i < rows.length && i < PAD_STANDARD.target.maxList; i++) out.push(rows[i].id);
+  return out;
+}
+// One R3 press of the cycle: the id to lock (or null for none in reach). `cyc` is the caller's record ({ ids: [], i: 0, at }),
+// `current` the id locked now (or null), `now` ms. A press within restartMs of the last, with the lock still on the foe the cycle
+// last chose, moves to the next foe of the kept ranking that `ok` still lets in (wrapping; a fallen or far one is passed over);
+// otherwise the ranking is made again and the strongest is chosen (the next one when the strongest is the lock already).
+export function padTargetNext(cyc, enemies, ok, classOf, px, py, current, now) {
+  const T = PAD_STANDARD.target, live = cyc.ids.length > 0 && current != null && now - cyc.at <= T.restartMs && cyc.ids[cyc.i] === String(current);
+  cyc.at = now;
+  if (live) {
+    for (let s = 1; s <= cyc.ids.length; s++) { const j = (cyc.i + s) % cyc.ids.length, id = cyc.ids[j]; for (const e of enemies || []) if (e && String(e.id) === id && ok(e)) { cyc.i = j; return id; } }
+  }
+  padTargetRanking(enemies, ok, classOf, px, py, cyc.ids);
+  if (!cyc.ids.length) { cyc.i = 0; return null; }
+  cyc.i = current != null && cyc.ids[0] === String(current) && cyc.ids.length > 1 ? 1 : 0;
+  return cyc.ids[cyc.i];
+}
+// A foe R3's cycle may take (the tap's own rules, game.ts enemyAt and lockTarget, plus Close View's lockable): alive, shown, not
+// ambient, an ally, untargetable or veiled, not a merged spent body, not far below unless the Carbine reaches it, within `range` of
+// the Wayfarer, on the screen (`view`: the world's {l, t, r, b} in tiles; PAD_STANDARD.target.screenPad past it) and shown there
+// (`shown(g, e)`: renderer.ts shownInDungeon, a labyrinth's fog).
+export function padTargetable(g, e, view, range, shown = null) {
+  const p = g?.player, pad = PAD_STANDARD.target.screenPad; if (!e || !p) return false;
+  if (e.dead || e.hidden || e.ambient || e.astralAllyOf || e.untargetable || e.gloomVeil || (e.noRewards && e.merged) || (e.farBelow && !g.reachesBelow?.())) return false;
+  if (!(Math.hypot(e.x - p.x, e.y - p.y) <= range)) return false;
+  if (view && !(e.x + .5 >= view.l - pad && e.x + .5 <= view.r + pad && e.y + .5 >= view.t - pad && e.y + .5 <= view.b + pad)) return false;
+  return typeof shown === "function" ? !!shown(g, e) : true;
+}
+// R3 in the standard view with no cursor (main.ts): the cycle's next foe (padTargetNext over padTargetable), locked as a tap locks
+// one (g.lockTarget), so swings, shots, spells and the HUD treat it as a tapped target. `o`: { classOf (staggerClass), shown, range }.
+// Returns the foe locked, or null (none in reach: the lock is left as it was).
+export function padStandardTarget(g, cyc, view, o, now) {
+  const p = g?.player; if (!p) return null; const range = Number(o?.range) || 16;
+  const id = padTargetNext(cyc, g.enemies, (e) => padTargetable(g, e, view, range, o?.shown), o?.classOf, p.x, p.y, g.lockedTarget?.()?.id ?? null, now);
+  return id == null ? null : g.lockTarget(id) || null;
+}
+// The cursor's step (PAD_STANDARD.cursor): `c` is the caller's record ({ on, x, y, held, at }, CSS px), (sx, sy) the shaped right
+// stick, the screen `w` x `h`, (hx, hy) where it shows first (the Wayfarer). Returns true when the cursor moved, showed or hid (the
+// page needs drawing). Pure; no allocation.
+export function padCursorStep(c, sx, sy, dt, w, h, now, hx = w / 2, hy = h / 2) {
+  const C = PAD_STANDARD.cursor; sx = Number(sx) || 0; sy = Number(sy) || 0;
+  if (!(w > 0 && h > 0)) return false;
+  if (sx || sy) {
+    if (!c.on) { c.on = true; c.x = hx; c.y = hy; c.held = 0; }
+    const t = Math.min(.05, Math.max(0, dt)); c.held = Math.min(C.rampSec, (Number(c.held) || 0) + t);
+    const k = C.speed * (1 + C.accel * c.held / C.rampSec) * t, lo = C.edge;
+    c.x = Math.min(w - lo, Math.max(lo, c.x + sx * k)); c.y = Math.min(h - lo, Math.max(lo, c.y + sy * k)); c.at = now; return true;
+  }
+  c.held = 0;
+  if (c.on && now - c.at > C.hideMs) { c.on = false; return true; }
+  return false;
+}
 // Keyboard keys -> actions (also the hint machinery's glyphs: "[J]" in a hint is the Attack key; glyphText below).
 export const KEY_ACTIONS = Object.freeze({
   j: "attack", q: "tool", r: "tool",
@@ -251,7 +342,7 @@ export function createInput(root, host = globalThis, options = {}) {
     for (const k in drags) drags[k].on = false;
     for (const k in holds) { holds[k].seq++; holdEnd(holds[k]); } // a press under way makes nothing (its later release is ignored)
     clearPointer();
-    pad.skip = true; pad.move.x = pad.move.y = pad.look.x = pad.look.y = 0; // a button still down after this presses nothing until let go
+    pad.skip = true; pad.move.x = pad.move.y = pad.look.x = pad.look.y = pad.point.x = pad.point.y = 0; // a button still down after this presses nothing until let go
     state.x = state.y = 0;
     for (const k in state) if (k !== "x" && k !== "y") state[k] = false;
   }
@@ -346,7 +437,7 @@ export function createInput(root, host = globalThis, options = {}) {
   // pad once a frame while the game runs, and only its Start button every CLOSE_VIEW_FEEL.pad.pausedPollMs while paused. Buttons
   // count from their press (an edge), held while down; the left stick walks (radial deadzone and curve, padStick), the right stick
   // is kept for the Close View camera (padLook). One record, reused; no allocation a frame.
-  const pad = { n: 0, name: "", down: new Uint8Array(PAD_COUNT), skip: false, wait: 0, held: false, move: { x: 0, y: 0 }, look: { x: 0, y: 0 },
+  const pad = { n: 0, name: "", down: new Uint8Array(PAD_COUNT), skip: false, wait: 0, held: false, move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, point: { x: 0, y: 0 } /* the right stick without the camera's Y invert (PAD_STANDARD.cursor) */,
     act: new Array(PAD_COUNT).fill(""), from: PAD_KEY /* never a table: the first read builds it */, capture: null, captureUntil: 0,
     paused: false, buzzAt: new Float64Array(PAD_RUMBLE.order.length).fill(-Infinity), effect: { startDelay: 0, duration: 0, weakMagnitude: 0, strongMagnitude: 0 } };
   // The player's buttons (options.padBindings, the settings object main.ts keeps): the button -> action table is rebuilt only when
@@ -354,7 +445,7 @@ export function createInput(root, host = globalThis, options = {}) {
   const glyph = { text: null, dev: "", table: null, out: "" }; // glyphs()' last answer
   const quiet = () => {}; // a refused pulse (the promise playEffect returns) is nothing
   const padTable = () => { const t = options.padBindings; if (t !== pad.from) { pad.from = t; padActionTable(t, pad.act); } return pad.act; };
-  const padLetGo = () => { for (let i = 0; i < PAD_COUNT; i++) if (pad.down[i]) { pad.down[i] = 0; releaseKey(PAD_KEY[i]); } pad.move.x = pad.move.y = pad.look.x = pad.look.y = 0; };
+  const padLetGo = () => { for (let i = 0; i < PAD_COUNT; i++) if (pad.down[i]) { pad.down[i] = 0; releaseKey(PAD_KEY[i]); } pad.move.x = pad.move.y = pad.look.x = pad.look.y = pad.point.x = pad.point.y = 0; };
   const firstPad = () => { const list = host.navigator?.getGamepads?.(); if (!list) return null; for (let i = 0; i < list.length; i++) { const q = list[i]; if (q && q.connected !== false) return q; } return null; };
   const padPressed = (b) => !!b && (b.pressed === true || Number(b.value) > CLOSE_VIEW_FEEL.pad.trigger);
   const endCapture = (button) => { const f = pad.capture; pad.capture = null; pad.skip = true; if (f) try { f(button); } catch { /* the menu went away */ } };
@@ -406,7 +497,7 @@ export function createInput(root, host = globalThis, options = {}) {
   function navEnter(r) {
     navUnmark(); nav.root = r; nav.dir = -1; nav.aux = -1; nav.retry = 0; // a direction already held when the menu opens waits to be let go
     for (let i = 0; i < PAD_COUNT; i++) if (pad.down[i]) releaseKey(PAD_KEY[i]); // a play button held: let go of its action, still down (no press until released)
-    pad.move.x = pad.move.y = pad.look.x = pad.look.y = 0;
+    pad.move.x = pad.move.y = pad.look.x = pad.look.y = pad.point.x = pad.point.y = 0;
     if (lastDevice === "pad") nav.on = true; else { nav.on = false; navClass(false); }
   }
   function navLeave() { navUnmark(); nav.root = null; nav.grace = M.graceMs; }
@@ -493,7 +584,7 @@ export function createInput(root, host = globalThis, options = {}) {
     if (nav.on && !nav.el && (nav.retry -= ms) <= 0) { nav.retry = M.retryMs; navPlace(); }
   }
   // A touch anywhere hides the ring (the next controller press shows it again where it was).
-  host.addEventListener?.("pointerdown", () => { lastDevice = "touch"; if (nav.on) navHide(); }, true);
+  host.addEventListener?.("pointerdown", () => { if (padTapping) return; lastDevice = "touch"; if (nav.on) navHide(); }, true); // padTap's own made-up press is the controller's
   function pollPad(dt, paused) {
     if (pad.capture && performance.now() > pad.captureUntil) endCapture(-1);
     if (pad.n <= 0) { if (nav.root) { navUnmark(); nav.root = null; } return; }
@@ -515,7 +606,7 @@ export function createInput(root, host = globalThis, options = {}) {
     padStick(Number(a[m]), Number(a[m + 1]), dead, P.outer, P.curve, pad.move); padStick(Number(a[l]), Number(a[l + 1]), lookDead, P.outer, P.lookCurve, pad.look);
     if (pad.move.x || pad.move.y || pad.look.x || pad.look.y) lastDevice = "pad";
     const sp = Number(options.padLookSpeed), speed = sp >= PAD_STICK_SETTINGS.lookSpeed.min && sp <= PAD_STICK_SETTINGS.lookSpeed.max ? sp : 1;
-    pad.look.x *= speed; pad.look.y *= options.padInvertY === true ? -speed : speed;
+    pad.look.x *= speed; pad.look.y *= speed; pad.point.x = pad.look.x; pad.point.y = pad.look.y; if (options.padInvertY === true) pad.look.y = -pad.look.y; // the cursor never inverts (a pointer goes where the stick points)
     for (let i = 0; i < PAD_COUNT; i++) { const on = padPressed(b[i]), k = PAD_KEY[i];
       if (on && !pad.down[i]) { pad.down[i] = 1; lastDevice = "pad"; if (nav.grace > 0 && (i === MB.accept || i === MB.back)) continue; if (skip) keys.add(k); else pressKey(k, act[i] || null); } // PAD_MENU.graceMs: just out of the menus, A and B press nothing
       else if (!on && pad.down[i]) { pad.down[i] = 0; releaseKey(k); } }
@@ -532,7 +623,7 @@ export function createInput(root, host = globalThis, options = {}) {
   let actionTap = null;
   const HOLD_ENDS = ["pointerup", "pointercancel"];
   const press = (b, e) => {
-    lastDevice = "touch";
+    if (!padTapping) lastDevice = "touch";
     const H = holdFor(b.dataset.action);
     if (H) return pressHold(H, b, e);
     e.preventDefault();
@@ -600,6 +691,30 @@ export function createInput(root, host = globalThis, options = {}) {
     }
     if (best) press(best, e);
   }));
+  // PAD_STANDARD.cursor: a tap made by the controller's cursor at (x, y) (CSS px, the viewport's): what lies there gets what a finger
+  // would give it. The game's canvas (or nothing over it): its "worldtap", as a tap on the game. Anything else (a HUD control): the
+  // control under it (PAD_STANDARD.cursor.controls, else the element) gets pointerdown, pointerup and a click, as a finger's tap
+  // does. While it runs the made-up press leaves the input used last on the controller. Returns "world", "control" or "".
+  const padEvent = (type, x, y) => {
+    const C = PAD_STANDARD.cursor, init = { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, pointerId: C.pointerId, pointerType: "mouse", isPrimary: true, button: 0, buttons: type === "pointerdown" ? 1 : 0 };
+    const PE = host.PointerEvent || globalThis.PointerEvent; if (PE) try { return new PE(type, init); } catch { /* an older browser */ }
+    const E = host.Event || globalThis.Event; if (!E) return null; const ev = new E(type, init);
+    for (const k of ["clientX", "clientY", "pointerId", "pointerType", "isPrimary", "button"]) try { Object.defineProperty(ev, k, { value: init[k] }); } catch { /* read-only */ }
+    return ev;
+  };
+  let padTapping = false;
+  function padTap(x, y) {
+    x = Number(x); y = Number(y); if (!Number.isFinite(x) || !Number.isFinite(y)) return "";
+    const el = root.elementFromPoint?.(x, y) || null;
+    if (!el || el === canvas || (canvas?.contains?.(el) ?? false)) { try { const CE = host.CustomEvent || globalThis.CustomEvent; canvas?.dispatchEvent?.(new CE("worldtap", { detail: { clientX: x, clientY: y, pointerType: "pad" } })); } catch (error) { try { host.reportError?.(error); } catch { /* nowhere */ } } return "world"; }
+    const t = el.closest?.(PAD_STANDARD.cursor.controls) || el;
+    if (t.disabled) return "";
+    padTapping = true;
+    try { for (const type of ["pointerdown", "pointerup"]) { const ev = padEvent(type, x, y); if (ev) t.dispatchEvent?.(ev); } t.click?.(); }
+    catch (error) { try { host.reportError?.(error); } catch { /* nowhere */ } }
+    finally { padTapping = false; }
+    return "control";
+  }
   root.addEventListener?.("click", (e) => {
     const tap = actionTap;
     actionTap = null;
@@ -666,6 +781,9 @@ export function createInput(root, host = globalThis, options = {}) {
     menuFocus() { return nav.on ? nav.el : null; },
     menuRoot() { return nav.root; },
     padLook() { return pad.look; },
+    // The right stick for the standard view's cursor (PAD_STANDARD.cursor): shaped and sped as padLook, never Y-inverted. One record.
+    padPoint() { return pad.point; },
+    padTap,
     // The input used last: "pad", "keys" or "touch" (the hints' button glyphs follow it).
     lastDevice() { return lastDevice === "pad" && pad.n <= 0 ? "touch" : lastDevice; }, // a controller unplugged: not a pad any more
     // A hint's text with the glyphs of the input used last (glyphText, the player's own buttons). The last answer is kept, so the
