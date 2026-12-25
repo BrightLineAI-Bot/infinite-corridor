@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — the Gate Revenant horde three times as common in new crossings
+## Release 1439 — the Gate Revenant horde three times as common in new crossings
 
 Tim (2026-12-25): "those Gate Revenant dungeons are a little too rare. I've only gotten one in all the time I've been playing." These are the horde crossings (release 269, revenant-horde.ts: a crossing that holds only Gate Revenants, 28-44 of them, 12-18 as a taste, three at a time; clearing it locks a piece of the Far Gate). Measured before (rollHorde through the dungeon ladder over 200,000 fresh crossing ids): none below tier 2; 1.36 per thousand (1 in 735) from tier 2 to 8, where the ladder lets a horde through only as a taste, a quarter of the time; 2.5 per thousand at tier 9 rising to 3.5 at tier 11; 5.2 per thousand (1 in 194) from tier 13. So a player below Infinite tier 9 meets about one horde in 700 crossings.
 
