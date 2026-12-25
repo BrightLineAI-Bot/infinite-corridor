@@ -2,6 +2,7 @@ import { BLADE_CV, BLADE_EFFECT_TRIANGLES, BLADE_EFFECT_SLOTS, bladeEffectPlan, 
 import { TREPHINING_BLADE } from './trephining-blade.ts'; // the Injector's cadence (close-view-hero.ts injectorPose's load)
 import { setHeroHeadInput, robotHeadKey, frameHeadLook } from './suit-looks.ts'; import { HEAD_OVERLAY_TRIANGLES } from './close-view-player-forms.ts'; // the frame's looks (2026-12-24)
 import { drawPsionicDome } from './rampart-staff-view.ts'; import { drawClampWorld, clampGlow, CLAMP_VIEW } from './skull-clamp-view.ts'; import { CLAMP_HEAD_TRIANGLES } from './skull-clamp-model.ts'; import { clampWorn } from './skull-clamp.ts'; import { writeCloseViewClampHead } from './close-view-models.ts'; // the Skull Clamp (2026-12-19) // the Psionic Shield's dome, drawn in the overlay pass
+import { SPIKE_CV, SPIKE_EFFECT_TRIANGLES, SPIKE_EFFECT_SLOTS, spikeEffectPlan, spikeEffectBudget, writeSpikeEffectSlot } from './ascetic-spikes-cv.ts'; // Viscera Spikes (2026-12-24)
 import { RAMPART_CV, RAMPART_EFFECT_TRIANGLES, RAMPART_EFFECT_SLOTS, rampartEffectPlan, rampartEffectBudget, writeRampartEffectSlot, staffHeroSwing } from './rampart-staff-cv.ts'; // the Rampart Staff (2026-12-18)
 import { COMPASS_LOOK, COMPASS_EFFECT_TRIANGLES, COMPASS_EFFECT_SLOTS, compassEffectPlan, compassEffectBudget, writeCompassEffectSlot, compassMoveNow, compassPoseAt } from './architects-compass-view.ts'; // the Architect's Compass (2026-12-12)
 import { compassLift } from './architects-compass.ts';
@@ -29,6 +30,7 @@ import { GOURD_LOOK, GOURD_CLOSE_KINDS, GOURD_CLOSE_TRIANGLES, GOURD_WATER_TRIAN
 import { isSentinelRig, sentinelPose, closeArmKind } from './sentinel-rig.ts'; // the Sentinel Rig (2026-11-30): its harness and arms on her back
 import { STRIDER_RIG, striderRiding, striderGait, striderSettle, striderBoost, striderMorph, striderClimbLook } from './strider-rig.ts'; // the Strider Rig (2026-11-30): the rider seated on its saddle, the rig walking under her
 import { shieldOut } from './storm-winder.ts'; // the Storm Winder's shield leaves the arm while thrown (2026-11-30)
+import { HORIZON, horizonLandmarks, horizonUniforms } from './horizon-landmarks.ts'; // round 5b: horizon landmarks (horizonFrame)
 import { sampleShieldThrow } from './storm-winder.ts'; import { skyHammerVeinGlow, SKY_HAMMER } from './sky-hammer.ts'; // the visual passes (2026-12-02): the shield's throw pose, the hammer's veins' heat
 import { closeViewPlayerForm, closeViewWaterState, closeViewWaterLift, closeViewSwimPhases, CLOSE_VIEW_WATER, playerFormModelKey, cleaverHandRoles, closeViewHeldHand, CLOSE_VIEW_HELD_GEAR, carbineRecoil, ordinaryJumpPresentation, ordinaryFallPresentation, ordinaryDefeatPresentation, ordinaryLandingPresentation } from './close-view-player-presentation.ts';
 import { HURT_VISUAL_MS, sampleCachePickupVisual, sampleConsumeVisual, sampleHurtVisual } from './consume-visual.ts';
@@ -1027,6 +1029,9 @@ export function roomLightAt(map, x, y) {
   return (S[y0 * F.W + x0] * (1 - fx) + S[y0 * F.W + x1] * fx) * (1 - fy) + (S[y1 * F.W + x0] * (1 - fx) + S[y1 * F.W + x1] * fx) * fy;
 }
 // Outdoors at night (close-view-outdoor.ts: the section's sky mood is night): the dark a lit Lantern glows in.
+// Where the open world's scene is drawn (its heightfield, great trees and canopy, the outdoor camera): the open world, and a Grove
+// Ascent (grove-ascent.ts), the crossing that is a grove of great trees (CLOSE_VIEW_PLACES version 3).
+const treeWorld = (g) => g?.area === "overworld" || (g?.area === "dungeon" && !!g.map?.groveAscent);
 export const outdoorNight = (g) => !!g && g.area === "overworld" && !!g.map && outdoorMoodId(g.map) === "night";
 const STILLWORKS_AIR = Object.freeze({ near: 9, far: 22, ambient: [.32, .39, .50], fog: [.038, .051, .077], haze: [.14, .19, .27], hazeBand: [.08, .42] });
 const WORLD_AIR = Object.freeze({ ambient: [.82, .86, .89], fog: [.19, .24, .28], haze: [.30, .36, .41], hazeBand: [.04, .25] });
@@ -1082,12 +1087,15 @@ const indoorCloseViewTile = g => indoorCloseViewMap(g) && !openAirAt(g.map, g.pl
 // and ordinary dungeons and crossings (their annexes, the Threefold Deep, the Starfield Deep Annex, hunts and portals), are
 // refused: there the Oculus answers with `occluded`, the same words show once as you walk in with Close View on
 // (closeViewOccludedOnEntry), and both save switches are left exactly as they were, so Close View comes back on leaving.
-export const CLOSE_VIEW_PLACES = Object.freeze({ version: 2, occluded: "The view is occluded.",
-  allowed: Object.freeze({ overworld: true, keep: true, pentagon: true, cube: false, hive: true, arcology: true, stillworks: true, seedRealm: true, deep: false, sky: true, lab: true, underwater: false, crossing: false }) });
+// Version 3 (Tim, 2026-12-24: "this crossing dungeon... the only dungeon you can play in Close View so far"): a Grove Ascent
+// (grove-ascent.ts: a crossing that is a grove of great trees, `grove`) allows it; every other crossing still refuses.
+export const CLOSE_VIEW_PLACES = Object.freeze({ version: 3, occluded: "The view is occluded.",
+  allowed: Object.freeze({ overworld: true, keep: true, pentagon: true, cube: false, hive: true, arcology: true, stillworks: true, seedRealm: true, deep: false, sky: true, lab: true, underwater: false, crossing: false, grove: true }) });
 // What kind of place the Game stands in, for the table above. Pure.
 export function closeViewPlace(g) {
   if (!g || g.area !== "dungeon") return "overworld";
   const m = g.map && typeof g.map === "object" ? g.map : {}, b = m.building && typeof m.building === "object" ? m.building : null;
+  if (m.groveAscent) return "grove"; // CLOSE_VIEW_PLACES version 3: the one crossing that allows it
   if (m.stillworks) return "stillworks";
   if (m.seedRealm) return "seedRealm";
   if (Number(m.deepFloor) > 0) return "deep"; // the-deep.ts: a floor of a Deep Shaft or the Listener's Descent
@@ -1417,7 +1425,7 @@ function camWall(map, x, y) {
 }
 // Is the camera in the open overworld (a section, no building)? Sets the boom and the open edges for this frame.
 function cameraScene(g) {
-  const open = g.area === "overworld" && !g.map?.building && overworldCloseViewApplies(g);
+  const open = treeWorld(g) && !g.map?.building && overworldCloseViewApplies(g);
   CAM.outdoorBoom = open; CAM.edgeMap = open && CLOSE_VIEW.camera.outdoor.edgeOpen ? g.map : null;
   if (CAM.solidMap !== g.map || !open) { CAM.solidTop = null; CAM.solidMap = null; CAM.seeThrough = false; }
 }
@@ -2128,7 +2136,7 @@ function lookRay(g, sx, sy) {
   const L = CLOSE_VIEW.camera.look, map = g.map; RAY.hit = 0; RAY.tile = null;
   const b = (sx - CAM.ppx) / CAM.F, a = (CAM.ppy - sy) / CAM.F, dx = CAM.fx * (CAM.cosP + a * CAM.sinP) + CAM.rx * b, dy = CAM.fy * (CAM.cosP + a * CAM.sinP) + CAM.ry * b, dz = -CAM.sinP + a * CAM.cosP;
   const len = hypot3(dx, dy, dz) || 1, step = L.rayStep / len, n = Math.ceil(L.rayFar / L.rayStep), w = Math.max(1, Number(map.width) || 32), h = Math.max(1, Math.floor(map.tiles.length / w));
-  const tops = CAM.solidMap === map ? CAM.solidTop : null, scene = tops && g.area === "overworld" ? outdoorScene(map, RELIEF.map === map) : null, roofs = scene?.houses?.roofs || null;
+  const tops = CAM.solidMap === map ? CAM.solidTop : null, scene = tops && treeWorld(g) ? outdoorScene(map, RELIEF.map === map) : null, roofs = scene?.houses?.roofs || null;
   let lx = CAM.cx, ly = CAM.cy, roof = null, roofId = null, leading = wallAt(map, CAM.cx, CAM.cy); // leading: still inside the wall the eye stands in (unseen from within)
   for (let i = 1; i <= n; i++) { const t = i * step, X = CAM.cx + dx * t, Y = CAM.cy + dy * t, Z = CAM.hc + dz * t, tx = Math.floor(X), ty = Math.floor(Y);
     const inside = tx >= 0 && ty >= 0 && tx < w && ty < h, tile = inside ? map.tiles[ty * w + tx] : null;
@@ -2366,7 +2374,7 @@ function heroHeight(g) {
   return z;
 }
 export const closeViewHeroHeight = heroHeight; // for tests
-function ownRoofDeck(g) { const d = g?.area === "overworld" ? g.standingDeck?.() : null; return d ? roofDeckById(g.map, d.id) : null; }
+function ownRoofDeck(g) { const d = g && treeWorld(g) ? g.standingDeck?.() : null; return d ? roofDeckById(g.map, d.id) : null; }
 // The drawn height of a roof deck's surface at (x, y), or -Infinity where there is none.
 // CANOPY_LIFE (canopy-life.ts): how far over the ground under it a canopy creature or one of the Bowerkin stands in this scene: on
 // its deck's drawn surface (a leap, a swoop or a fall: its level partway, and the arc), as the standard view's canopyActorLift.
@@ -2798,7 +2806,7 @@ function orbitPlace(g, p, Cp, E, mix, camD, camH, anchorZ, playerZ, fx, fy, rx, 
   CAM.cx = ax - fx * hd + rx * sh; CAM.cy = ay - fy * hd + ry * sh;
   let z = anchorZ + O.focus + R * Math.sin(el);
   if (!useGL) z = Math.max(z, surfaceZ(g.map, CAM.cx, CAM.cy) + O.floor2D); // the 2D fallback's floor cannot be drawn from below
-  if (g.area === "overworld" && Array.isArray(g.map?.canopyDecks)) { const c = canopyCeilingUnder(g.map, ax, ay, CAM.cx, CAM.cy, playerZ); if (c < Infinity) z = Math.max(playerZ + CANOPY_CEILING.minAbove, Math.min(z, c - CANOPY_CEILING.margin)); } // under a great tree's upper tier (TREES_V25): the eye stays under it
+  if (treeWorld(g) && Array.isArray(g.map?.canopyDecks)) { const c = canopyCeilingUnder(g.map, ax, ay, CAM.cx, CAM.cy, playerZ); if (c < Infinity) z = Math.max(playerZ + CANOPY_CEILING.minAbove, Math.min(z, c - CANOPY_CEILING.margin)); } // under a great tree's upper tier (TREES_V25): the eye stays under it
   // the aim point: the preset's look-ahead and height at its own elevation, easing onto the body's middle toward either pole
   const f = Math.pow(Math.max(0, Math.min(1, ce / Math.max(1e-3, Math.cos(base)))), O.aheadFade);
   const ahead = lerp(E.lookAhead, Cp.lookAhead, mix) * f, lookZ = anchorZ + lerp(O.focus, lerp(E.lookHeight, Cp.lookHeight, mix) + CAM.threat * CLOSE_VIEW.camera.threat.lift * mix, f);
@@ -2899,12 +2907,12 @@ export function renderCloseView(ctx, g, w, h, now, baseRender, mix = 1) {
   if (useGL && !closeViewGLFrameReady()) return abortCloseViewGLFrame();
   if (extended && !useGL) return false;
   // the heightfield outdoors: the open world's own scene, with the GPU able to draw it (else the flat ground, as before)
-  const relief = useGL && outdoor && flatWorld && g.area === "overworld" && !g.map.building && closeViewReliefAvailable() && closeViewOutdoorAvailable();
+  const relief = useGL && outdoor && flatWorld && treeWorld(g) && !g.map.building && closeViewReliefAvailable() && closeViewOutdoorAvailable();
   RELIEF.map = relief ? g.map : null; RELIEF.R = relief ? outdoorRelief(g.map) : null;
   // The limits (CLOSE_VIEW.camera.limits): the open world's solids' tops (its scene is cached; glScene draws the same one), the
   // eye's height they are measured against (the eased footing plus the preset's height: no feedback from this frame's boom),
   // and whether what stands between may be faded instead of pulling the boom in (the occluder window's programs exist).
-  if (CAM.edgeMap === g.map && useGL && plainWorld && g.area === "overworld") { const sc = outdoorScene(g.map, relief), mw = Math.max(1, Number(g.map.width) || 32), mh = Math.max(1, Math.floor(g.map.tiles.length / mw)), tops = sc ? solidTopsOf(sc.solids, mw, mh) : null;
+  if (CAM.edgeMap === g.map && useGL && plainWorld && treeWorld(g)) { const sc = outdoorScene(g.map, relief), mw = Math.max(1, Number(g.map.width) || 32), mh = Math.max(1, Math.floor(g.map.tiles.length / mw)), tops = sc ? solidTopsOf(sc.solids, mw, mh) : null;
     CAM.solidTop = tops; CAM.solidMap = tops ? g.map : null; CAM.solidW = mw; CAM.solidH = mh; }
   CAM.eyeZ = Number.isFinite(CAM.zA) && !CAM.snapNext ? CAM.zA + camH : -Infinity;
   CAM.seeThrough = !!CAM.solidTop && CAM.solidMap === g.map && closeViewOccluderAvailable();
@@ -3131,7 +3139,7 @@ export function renderCloseView(ctx, g, w, h, now, baseRender, mix = 1) {
   }
   CAM.fx = fx; CAM.fy = fy; CAM.rx = rx; CAM.ry = ry; CAM.F = F; CAM.ppx = w / 2; CAM.ppy = h * C.center;
   if (AIM_STATE.tilt > 0 && ORB) terrainPitch = Math.max(-89 * DEG, terrainPitch - AIM_STATE.tilt); // CLOSE_VIEW_AIM: the view tilted up past the orbit's floor
-  { const U = LOOK_UP; CAM.lookUpOk = !!ORB && outdoor && g.area === "overworld" && !(LOOK.k > 0) && !CAM.lockId && !AIM_STATE.on; // MOVE_CAMERA.lookUp: where it applies, the look-up tilt; elsewhere it comes down
+  { const U = LOOK_UP; CAM.lookUpOk = !!ORB && outdoor && treeWorld(g) && !(LOOK.k > 0) && !CAM.lockId && !AIM_STATE.on; // MOVE_CAMERA.lookUp: where it applies, the look-up tilt; elsewhere it comes down
     if (!CAM.lookUpOk && U.tilt > 0 && !AIM_STATE.on) { U.tilt = reduce ? 0 : U.tilt * Math.exp(-CLOSE_VIEW_AIM.tiltHome * Math.min(.1, Math.max(0, dt))); if (U.tilt < .002) U.tilt = 0; }
     if (U.tilt > 0 && ORB) terrainPitch = Math.max(-89 * DEG, terrainPitch - U.tilt); }
   if (CAM.leadP && !(LOOK.k > 0)) terrainPitch = Math.max(-89 * DEG, Math.min(89 * DEG, terrainPitch + CAM.leadP)); // MOVE_CAMERA.vertical: the lead toward the landing
@@ -3174,7 +3182,7 @@ export function renderCloseView(ctx, g, w, h, now, baseRender, mix = 1) {
   // Walls are kept to the same reach as the floor: as far ahead of the camera as the floor is drawn (the fog's far edge). They
   // used to be kept within a radius of the Wayfarer instead, so a wall ahead and to the side could be dropped while the floor
   // beyond it (another room) was still drawn: one of the ways the view saw through walls.
-  const geo = plainWorld ? OPEN_WORLD_GEOMETRY : wallGeometry(g.map), faces = geo.faces, H0 = Wl.height, ox = footX(p), oy = footY(p), reach = fogFar + 1, creatureReach = CLOSE_VIEW.creatures.outdoorReach && plainWorld && useGL && g.area === "overworld" ? Math.max(reach, (OUTDOOR.view[g.presentation?.effectiveQuality] || OUTDOOR.view.balanced).far + 1) : reach, cutPad2 = Wl.cutPad * Wl.cutPad;
+  const geo = plainWorld ? OPEN_WORLD_GEOMETRY : wallGeometry(g.map), faces = geo.faces, H0 = Wl.height, ox = footX(p), oy = footY(p), reach = fogFar + 1, creatureReach = CLOSE_VIEW.creatures.outdoorReach && plainWorld && useGL && treeWorld(g) ? Math.max(reach, (OUTDOOR.view[g.presentation?.effectiveQuality] || OUTDOOR.view.balanced).far + 1) : reach, cutPad2 = Wl.cutPad * Wl.cutPad;
   let n = 0; closeViewStats.faces = 0; closeViewStats.facesCut = 0; closeViewStats.boards = 0; closeViewStats.culled = 0;
   const disc = !!g.map?.dungeonContract?.discoveryEnabled, minCx = Math.max(0, Math.floor((CAM.cx - reach) / geo.C)), maxCx = Math.min(geo.cw - 1, Math.floor((CAM.cx + reach) / geo.C)), minCy = Math.max(0, Math.floor((CAM.cy - reach) / geo.C)), maxCy = Math.min(geo.ch - 1, Math.floor((CAM.cy + reach) / geo.C));
   // the Wayfarer's place on screen, for the cut-away
@@ -3212,7 +3220,7 @@ export function renderCloseView(ctx, g, w, h, now, baseRender, mix = 1) {
       itemKind[n] = 0; itemRef[n] = fi; itemDepth[n] = depthMid; order[n] = n; n++; closeViewStats.faces++;
     } }
   const draws = captured || [];
-  const meshTrees = useGL && plainWorld && g.area === "overworld" && closeViewOutdoorAvailable(); // standing trees are solids there (close-view-outdoor.ts), not cards
+  const meshTrees = useGL && plainWorld && treeWorld(g) && closeViewOutdoorAvailable(); // standing trees are solids there (close-view-outdoor.ts), not cards
   const meshProps = useGL && (meshTrees || !(outdoor && flatWorld)) && closeViewPropsAvailable(); // and so are chests, caches, shrines, standing stones... (OUTDOOR.props)
   for (let i = 0; i < draws.length; i++) { const d = draws[i]; if (!Number.isFinite(d?.x) || typeof d.fn !== "function" || (i < FLAT.n && FLAT.mark[i]) || (meshTrees && outdoorTreeObject(d.object)) || (meshProps && !d.enemy && outdoorPropObject(d.object)) || (d.object?.canopyFeature && d.object?.deckLevel != null && !interiorTerrain(g.map))) continue; // TREES_V27: a canopy feature is the great tree's dressing (close-view-outdoor.ts), not a card
     if (d.enemy) { noteSolidity(d.enemy, 'culled', 0); closeViewCreatureWard(d.enemy, now); }
@@ -4492,7 +4500,7 @@ const closeViewStriding = (g) => striderRiding(g?.save) && !(g.area === 'overwor
 const closeViewStriderGait = (g, track, now, reduce) => striderGait(track?.phase, track?.pace, now - (g.presentationPausedMs || 0), now < (g.player?.dodgeUntil || 0), reduce);
 const MODEL_STATE = {
   map: null, lastMeleeHit: -Infinity, admitted: new Set(), tracks: new Map(),
-  vertices: new Float32Array(((MODEL_LIMIT.full + CLOSE_VIEW_PROPS.cap + CLOSE_VIEW_SHADOW_FORMS.trail.max + CREATURE_MOTION.swap.out) * MODEL_MAX_VERTICES + HERO_SLOT_EXTRA_TRIANGLES * 3 + GOURD_CLOSE_TRIANGLES * 3 + GOURD_WATER_TRIANGLES * 3 + RELIC_SPIDER_TRIANGLES * 3 /* the Relic Hunter (relic-spider-view.ts) */ + MOONBEAM_EFFECT_TRIANGLES * 3 + GREATBOW_EFFECT_TRIANGLES * 3 + GREATBOW_NOCK_TRIANGLES * 3 + HEAD_OVERLAY_TRIANGLES * 3 /* the head overlay (the Skull Clamp's head, the crystal mask or the suit's helmet: suit-looks.ts), after the hero's kit */ + RAMPART_EFFECT_TRIANGLES * 3 /* the Rampart Staff's Psionic Shield, Ballast and arts (rampart-staff-cv.ts) */ + BLADE_EFFECT_TRIANGLES * 3 /* the Trephining Blade's slashes, crescents, ward, veins, flames and the Injector's shots (trephining-blade-cv.ts) */ + COMPASS_EFFECT_TRIANGLES * 3 /* the Architect's Compass's blocks, spires, worms and lines (architects-compass-view.ts) */ /* the Greatbow's effects and the arrow on the string (greatbow-view.ts) */ + MOONBEAM_NATIVE_GEAR_TRIANGLES * 3 /* native Moonphase held mesh: separate from the unchanged 214-triangle body */ /* the gourd's water (its own fixed pool of slots) */ /* the Bender's Gourd on her back (the largest back gear; the Sentinel Rig's is smaller and never worn with it) */) * MODEL_FLOATS), glint: new Float32Array(7), glintOn: false, props: 0, // + props (2026-11-11), the native body's Shadow Boxing afterimages and the imported hero's suit reservation
+  vertices: new Float32Array(((MODEL_LIMIT.full + CLOSE_VIEW_PROPS.cap + CLOSE_VIEW_SHADOW_FORMS.trail.max + CREATURE_MOTION.swap.out) * MODEL_MAX_VERTICES + HERO_SLOT_EXTRA_TRIANGLES * 3 + GOURD_CLOSE_TRIANGLES * 3 + GOURD_WATER_TRIANGLES * 3 + RELIC_SPIDER_TRIANGLES * 3 /* the Relic Hunter (relic-spider-view.ts) */ + MOONBEAM_EFFECT_TRIANGLES * 3 + GREATBOW_EFFECT_TRIANGLES * 3 + GREATBOW_NOCK_TRIANGLES * 3 + HEAD_OVERLAY_TRIANGLES * 3 /* the head overlay (the Skull Clamp's head, the crystal mask or the suit's helmet: suit-looks.ts), after the hero's kit */ + RAMPART_EFFECT_TRIANGLES * 3 /* the Rampart Staff's Psionic Shield, Ballast and arts (rampart-staff-cv.ts) */ + SPIKE_EFFECT_TRIANGLES * 3 /* Viscera Spikes (ascetic-spikes-cv.ts) */ + BLADE_EFFECT_TRIANGLES * 3 /* the Trephining Blade's slashes, crescents, ward, veins, flames and the Injector's shots (trephining-blade-cv.ts) */ + COMPASS_EFFECT_TRIANGLES * 3 /* the Architect's Compass's blocks, spires, worms and lines (architects-compass-view.ts) */ /* the Greatbow's effects and the arrow on the string (greatbow-view.ts) */ + MOONBEAM_NATIVE_GEAR_TRIANGLES * 3 /* native Moonphase held mesh: separate from the unchanged 214-triangle body */ /* the gourd's water (its own fixed pool of slots) */ /* the Bender's Gourd on her back (the largest back gear; the Sentinel Rig's is smaller and never worn with it) */) * MODEL_FLOATS), glint: new Float32Array(7), glintOn: false, props: 0, // + props (2026-11-11), the native body's Shadow Boxing afterimages and the imported hero's suit reservation
   beasts: { count: 0, items: [], tracks: new Map() }, // release 891: skinned world-beast bodies this frame (close-view-beasts.ts)
   folk: { count: 0, items: [], tracks: new Map(), map: null }, // 2026-11-13: the townsfolk's skinned bodies this frame (close-view-folk.ts), drawn with the beasts
   fire: createFireClonePool(), // Fire Lord's flame clones on the hero model this frame (fire-clone-hero.ts)
@@ -5332,6 +5340,9 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
   // from a fixed pool of slots, into their own reserved room up to this tier's budget.
   if (g.rampart) { const tier = Q.glScale === 1 ? 'full' : Q.relief ? 'balanced' : 'low', n = rampartEffectPlan(g, reduce, tier, now), end = Math.min(state.vertices.length, offset + rampartEffectBudget(tier) * 3 * MODEL_FLOATS);
     for (let i = 0; i < n; i++) { const S = RAMPART_EFFECT_SLOTS[i]; S.y += RAMPART_CV.closeViewDy; S.z += surfaceZ(g.map, S.x, S.y); offset = writeRampartEffectSlot(state.vertices, offset, end, S); } }
+  // Viscera Spikes (ascetic-spikes-cv.ts): solid spikes of flesh and bone from a fixed pool of slots, into their own reserved room up to this tier's budget.
+  if (g.ascetic?.spikes) { const tier = Q.glScale === 1 ? 'full' : Q.relief ? 'balanced' : 'low', n = spikeEffectPlan(g, reduce, tier), end = Math.min(state.vertices.length, offset + spikeEffectBudget(tier) * 3 * MODEL_FLOATS);
+    for (let i = 0; i < n; i++) { const S = SPIKE_EFFECT_SLOTS[i]; S.y += SPIKE_CV.closeViewDy; S.z += surfaceZ(g.map, S.x, S.y); offset = writeSpikeEffectSlot(state.vertices, offset, end, S); } }
   if (g.blade || g.pendingMeleeContact?.weapon === 'trephining-blade') { const tier = Q.glScale === 1 ? 'full' : Q.relief ? 'balanced' : 'low', n = bladeEffectPlan(g, reduce, tier, now), end = Math.min(state.vertices.length, offset + bladeEffectBudget(tier) * 3 * MODEL_FLOATS);
     for (let i = 0; i < n; i++) { const S = BLADE_EFFECT_SLOTS[i]; S.y += BLADE_CV.closeViewDy; S.z += surfaceZ(g.map, S.x, S.y); offset = writeBladeEffectSlot(state.vertices, offset, end, S); } }
   if (g.greatbow || state.bowNock?.draw > .5) { const tier = Q.glScale === 1 ? 'full' : Q.relief ? 'balanced' : 'low', n = greatbowEffectPlan(g, reduce, tier), end = Math.min(state.vertices.length, offset + (greatbowEffectBudget(tier) + GREATBOW_NOCK_TRIANGLES) * 3 * MODEL_FLOATS);
@@ -5604,7 +5615,7 @@ const LEAP = { map: null, fall: null, base: 0, from: 0, fromElev: 0, air: false,
 function leapArc(K, L, lift, climbed) { const a = K.apexMargin * L, b = K.arcPeak * L - climbed, k = K.soft * L; return Math.min(1, lift / K.arcFrom) * (a + b + Math.sqrt((a - b) * (a - b) + k * k)) / 2; }
 export function presentLeap(g, now, d) {
   const K = CLOSE_VIEW_LEAP, p = g.player, fx = footX(p), fy = footY(p), terrain = surfaceZ(g.map, fx, fy), ground = Math.max(terrain, discSupportZ(g, fx, fy)) /* CLOSE_VIEW_SKY_DISCS: on a disc, its top is the footing */, clock = g.paused && Number.isFinite(g.pauseStarted) ? g.pauseStarted : now, L = OUTDOOR.terrain.level;
-  const lifted = g.area === "overworld" ? g.droneLift && Number.isFinite(g.droneLift.z) ? g.droneLift : g.glide && Number.isFinite(g.glide.z) ? g.glide : null : null; // the drone's lift and the glider: drawn at Close View's own level height, as a fall is
+  const lifted = treeWorld(g) ? g.droneLift && Number.isFinite(g.droneLift.z) ? g.droneLift : g.glide && Number.isFinite(g.glide.z) ? g.glide : null : null; // the drone's lift and the glider: drawn at Close View's own level height, as a fall is
   const special = !!(g.droneLift && !lifted || g.mechBoosting && !(lifted && lifted === g.droneLift) || g.glide && !lifted || g.swimming || g.save?.boat?.aboard || g.mountRide?.() || g.skyAir != null && !g.fall && (g.deckHop || !(clock < (g.jumpUntil || 0))));
   if (LEAP.map !== g.map || !Number.isFinite(LEAP.x) || hypot2(fx - LEAP.x, fy - LEAP.y) > K.reset || special) { LEAP.base = LEAP.from = LEAP.z = ground; LEAP.air = LEAP.settle = false; LEAP.v = LEAP.bv = 0; LEAP.vx = LEAP.vy = 0; LEAP.t = clock; LEAP.fall = null; }
   const dt = Math.max(0, Math.min(.1, (clock - LEAP.t) / 1000));
@@ -5667,8 +5678,8 @@ function glScene(ctx, g, w, h, now, Q, n, draws, geo, reduce, lightR, fogNear, f
   UNI.worldCapture = flatWorld;
   // the open world (close-view-outdoor.ts): its sky, sun and air, the ground's far field and its solids
   F.outdoor = 0; F.sunC.fill(0); F.sun[3] = 0; F.sea.fill(0);
-  if (g.area === "overworld") outdoorTreeDressQuality(g.presentation?.effectiveQuality || "balanced"); // the great trees' crowns (GREAT_TREE_DRESS), by tier: rebuilt only when the tier changes
-  const openWorld = outdoor && flatWorld && geo === OPEN_WORLD_GEOMETRY && g.area === "overworld" ? outdoorScene(g.map, RELIEF.map === g.map) : null;
+  if (treeWorld(g)) outdoorTreeDressQuality(g.presentation?.effectiveQuality || "balanced"); // the great trees' crowns (GREAT_TREE_DRESS), by tier: rebuilt only when the tier changes
+  const openWorld = outdoor && flatWorld && geo === OPEN_WORLD_GEOMETRY && treeWorld(g) ? outdoorScene(g.map, RELIEF.map === g.map) : null;
   if (openWorld && glOutdoor(openWorld)) { const sk = openWorld.sky, view = OUTDOOR.view[g.presentation?.effectiveQuality] || OUTDOOR.view.balanced, half = GROUND.W / (2 * s), W2 = OUTDOOR.water, R2 = OUTDOOR.relief, D2 = OUTDOOR.detail;
     F.outdoor = 1; F.fogNear = view.near; F.fogFar = view.far; F.reach = F.fogFar + 2; F.fogP[0] = F.fogNear; F.fogP[1] = F.fogFar;
     F.fog.set(sk.horizon); F.haze.set(sk.haze); F.amb.set(sk.ambient); F.sun[0] = sk.sun[0]; F.sun[1] = sk.sun[1]; F.sun[2] = sk.sun[2]; F.sun[3] = sk.planet || 0; F.sunC.set(sk.sunC); F.torchP[1] *= sk.torch ?? OUTDOOR.torch;
@@ -5676,6 +5687,7 @@ function glScene(ctx, g, w, h, now, Q, n, draws, geo, reduce, lightR, fogNear, f
     F.outdoorP[1] = half - OUTDOOR.blend.inner; F.outdoorP[2] = half - OUTDOOR.blend.outer; F.outdoorP[3] = Q.detail ? 1 : 0;
     F.skyZ[0] = sk.zenith[0]; F.skyZ[1] = sk.zenith[1]; F.skyZ[2] = sk.zenith[2]; F.skyZ[3] = sk.clouds; F.skyH[0] = sk.horizon[0]; F.skyH[1] = sk.horizon[1]; F.skyH[2] = sk.horizon[2]; F.skyH[3] = sk.ridgeH;
     F.ridge[0] = sk.ridge[0]; F.ridge[1] = sk.ridge[1]; F.ridge[2] = sk.ridge[2]; F.ridge[3] = sk.rough;
+    horizonFrame(g, F, sk); // HORIZON: the tall things of the sections round her on the horizon (detailed tiers; only when her tile changes)
     F.outW[0] = W2.base; F.outW[1] = W2.glance; F.outW[2] = W2.ripple; F.outW[3] = W2.rippleAmp; F.outR[0] = R2.foot; F.outR[1] = R2.dark; F.outR[2] = R2.lip; F.outR[3] = R2.light;
     F.outD[0] = D2.amp; F.outD[1] = D2.near; F.outD[2] = D2.far; F.outD[3] = W2.glint;
     F.outX[0] = OUTDOOR.ground.art; F.outX[1] = W2.shore; F.outX[2] = Q.relief ? W2.foam : W2.foam * .6; F.outX[3] = g.map.movers?.length ? 1 : 0; // rafts are drawn on the water by the ordinary art: keep it there
@@ -6225,4 +6237,15 @@ export function mountCloseViewControls(getGame, host = globalThis, opts = {}) {
     // the button's state: lit red while target mode is on (auto-targeting), the old warm tint for a lock made by a tap alone
     const on = !!g.lockedTarget?.(), auto = CAM.targetMode; if (on !== locked || auto !== autoShown) { locked = on; autoShown = auto; lock.setAttribute("aria-pressed", String(on || auto)); lock.setAttribute("data-target-mode", auto ? "on" : "off");
       lock.style.color = auto ? CLOSE_VIEW.targetButton.on : on ? CLOSE_VIEW.targetButton.locked : CLOSE_VIEW.targetButton.off; lock.style.filter = auto ? CLOSE_VIEW.targetButton.glow : "none"; } } };
+}
+
+// Horizon landmarks (horizon-landmarks.ts HORIZON): built once a section, their bearings written again only when her tile, the
+// section or the tier changes (two preallocated arrays in the frame; nothing allocated a frame). The low tier draws none.
+const HORIZON_AT = { key: "", n: 0 };
+function horizonFrame(g, F, sk) {
+  const tier = g.presentation?.effectiveQuality || "balanced", p = g.player, tx = Math.floor(p.x + .5), ty = Math.floor(p.y + .75), lvl = Number(g.map?.tiles?.[ty * 32 + tx]?.elev) || 0, deck = g.standingDeck?.()?.level;
+  const key = `${g.save?.seed}|${g.rx}|${g.ry}|${tx}|${ty}|${tier}|${deck ?? lvl}`; if (key === HORIZON_AT.key) return; HORIZON_AT.key = key;
+  if (tier === "low" || !Number.isFinite(g.rx)) { F.lm.fill(0); F.lmC.fill(0); HORIZON_AT.n = 0; return; }
+  const list = horizonLandmarks(g.save?.seed, g.rx, g.ry, g.save?.atlas || null), foot = (deck != null && Number.isFinite(deck) ? deck : lvl) * HORIZON.level;
+  HORIZON_AT.n = horizonUniforms(list, g.rx * 32 + p.x + .5, g.ry * 32 + p.y + .5, foot, sk.horizon, F.lm, F.lmC);
 }

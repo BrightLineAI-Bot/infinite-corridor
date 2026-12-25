@@ -97,7 +97,7 @@ test('found like the others: a guardian always leaves one of the first ten; a ki
   let breath = 0, kills = 0;
   for (const seed of ['CINDER-VERGE-47', 'BREATH-A', 'BREATH-B']) for (let n = 0; n < 3000; n++) {
     const s = freshSave(); s.seed = seed; const want = old(seed, 'dungeon:foe', n, false), got = glyphDrop(s, 'dungeon:foe', n); kills++;
-    if (want) assert.equal(got, want, `${seed} ${n}: the first stream's glyph is unchanged`); else { assert.ok(got === null || got === ID); if (got === ID) { breath++; assert.equal(s.glyphs[ID], 1); assert.equal(s.glyphCodex.glyphs[ID], true); } }
+    if (want) assert.equal(got, want, `${seed} ${n}: the first stream's glyph is unchanged`); else { assert.ok(got === null || got === ID || got === 'brimming' /* 2026-12-24: Brimming's own v3 stream, where neither gave one */); if (got === ID) { breath++; assert.equal(s.glyphs[ID], 1); assert.equal(s.glyphCodex.glyphs[ID], true); } }
     if (n < 200) { const g2 = freshSave(); g2.seed = seed; assert.equal(glyphDrop(g2, 'boss', n, true), old(seed, 'boss', n, true), 'a guardian: as before'); }
   }
   const rate = breath / kills; assert.ok(rate > .005 && rate < .015, `about ${(B.drop * 88).toFixed(2)}% of kills (${(rate * 100).toFixed(2)}%)`);

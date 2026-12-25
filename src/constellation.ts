@@ -19,7 +19,8 @@ import { pairingMods } from "./spell-slots.ts";
 import { latticePassives, toggleLatticeSlot } from "./transit-lattice.ts";
 import { fieldForm, FIELD_KEYS, TOOL_FORM_KEYS, DOUBLE_MAJOR, GENERAL_FIELD_KEYS } from "./lattice-fields.ts";
 import { ensureApertureBoard, boardSpent } from "./aperture-board.ts"; // the Aperture board (2026-12-20): it spends the same points
-import { NIMBUS, nimbusOffered } from "./nimbus.ts"; // the Nimbus: a Lattice pick unlocked by its find (2026-12-19)
+import { NIMBUS, nimbusOffered } from "./nimbus.ts";
+import { ASCETIC, spikesOffered } from "./ascetic-headdress.ts"; // Viscera Spikes: a Lattice pick once a Headdress is found (2026-12-24) // the Nimbus: a Lattice pick unlocked by its find (2026-12-19)
 import { AWAKENED_ARTS, AWAKENED_IDS } from "./weapon-arts.ts"; // awakened arts: each primary's own move (2026-11-13)
 import { TESSERACTS } from "./tesseracts.ts";
 import { PASSIVE_TEXT } from "./hit-cast-passives.ts"; // the on-cast nodes (Tim, 2026-11-19)
@@ -158,7 +159,8 @@ export function latticePassiveGroups() {
 export function toggleLatticePassive(save, key) {
   const f = passiveForm(key); if (!f) return { ok: false, message: "That is not a passive." };
   if (worldWithheld(save, key) && !(save.lattice?.passives || []).includes(key)) return { ok: false, message: WORLD_WAIT }; // Phase 6: not found yet (one set before stays clearable)
-  if (key === NIMBUS.key && !nimbusOffered(save)) return { ok: false, message: WORLD_WAIT }; // the Nimbus (nimbus.ts, 2026-12-19): offered only once found in the world
+  if (key === NIMBUS.key && !nimbusOffered(save)) return { ok: false, message: WORLD_WAIT };
+  if (key === ASCETIC.spikes.key && !spikesOffered(save)) return { ok: false, message: `Find the ${ASCETIC.name} first: Viscera Spikes is its passive.` }; // the Nimbus (nimbus.ts, 2026-12-19): offered only once found in the world
   if (f.field) return toggleLatticeSlot(save, "passive", key, f.name); // release 515: nothing to learn first
   if (f.id === "aerial-step" && aerialDiscipline(save) && !(save.lattice?.passives || []).includes(key)) return { ok: false, message: `In Exploration ${EXPLORATION.aerialStep.cap.name} is the Motion capstone itself, and Aerial Step a discipline: neither has a form to draw into the Lattice.` };
   return toggleLatticeSlot(save, "passive", key, f.name, () => !hasNode(save, f.id) ? `Learn ${passiveForm(f.id).name} first: the Lattice draws in a form of a passive you know.` : f.alt === altChosen(save, f.id) ? `${f.name} already works: it is the form you have chosen.` : "");

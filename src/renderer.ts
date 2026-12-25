@@ -1,6 +1,7 @@
 import { drawRelicArmorStand } from "./relic-armor-find.ts"; // relic armour (2026-12-24)
 import { drawMoonbeamHeld, moonbeamStandardForm, drawMoonbeamShrine } from './moonbeam-view.ts';
 import { drawBeastPassives, mireUnder, mireEmerge, mireSinking } from "./beast-passive-run.ts"; import { MIRE_WALK_VIEW } from "./beast-passives.ts"; // the lesser beasts' passives (Tim, 2026-12-12)
+import { drawDungeonFloor } from "./dungeon-floors-render.ts"; // reactive dungeon floors: kindling veins, rune wells
 import { drawAnnexTile, drawAnnexLamp, drawAnnexAltar, drawAnnexBloom, annexCoffinDraws, drawTurningGround, turningLanternDraws } from "./treasure-annex-render.ts"; // treasure annexes
 import { isMoonbeam, isGreatbow, activeSkill } from './items.ts'; // activeSkill: Double Major's either slot
 import { drawGreatbowHeld, drawGreatbowShrine } from './greatbow-view.ts';
@@ -1654,25 +1655,76 @@ function drawCanopyLayerCell(ctx, map, mw, x, y, level, s, from = 0, pass = 0, t
 // Built once a section (the rows, keyed by map.canopyDecks); a dozen fills a cell.
 const LAND_DECK_ROWS = new WeakMap();
 function landDeckRows(map, mw) { const D = map?.canopyDecks; if (!Array.isArray(D)) return null; let rows = LAND_DECK_ROWS.get(D); if (rows !== undefined) return rows; const by = new Map(), at = new Map();
-  for (const d of D) if (landDeckKind(d)) for (const i of d.cells || []) { const y = Math.floor(i / mw); if (!by.has(y)) by.set(y, []); by.get(y).push([i % mw, d.level, d]); if (!at.has(i)) at.set(i, []); at.get(i).push(d.level); }
+  for (const d of D) if (landDeckKind(d)) (d.cells || []).forEach((i, k) => { const y = Math.floor(i / mw); if (!by.has(y)) by.set(y, []); by.get(y).push([i % mw, d.level, d, k]); if (!at.has(i)) at.set(i, []); at.get(i).push(d.level); });
   for (const r of by.values()) r.sort((a, b) => a[1] - b[1] || a[0] - b[0]); rows = by.size ? { rows: [...by.entries()].sort((a, b) => a[0] - b[0]), at } : null; LAND_DECK_ROWS.set(D, rows); return rows; }
+// Landscape 47's look (round 5a's polish; Tim, 2026-12-24: arches read blocky, the decks are flat fills): each cell's top is a small
+// texture drawn once a kind, a variant and a tile size (LAND_DECK_TOPS, at most `cache` of them) and laid with one drawImage a frame:
+// weathered stone with cracks, lichen and moss for a ledge or an arch; lashed liana bundles with leaves for a span; worn planks with
+// grain, gaps and pegs on two stringers for a catwalk. Live over it: soft pale lips where a stone cell ends over a drop, its face
+// banded and mossy under it (an arch's face cut away in a round intrados between its shoulders), the rope or lianas sagging under a
+// span or catwalk, and on a railed one turned posts and a two-strand rope rail with its shadow. An open catwalk has no posts.
+const LAND_DECK_TOPS = new Map();
+function landDeckTop(kind, v, ax, s) { const L = LANDFORM_DECKS.look, k = `${kind}|${v}|${ax ? 1 : 0}|${s}`; let c = LAND_DECK_TOPS.get(k); if (c !== undefined) return c;
+  if (LAND_DECK_TOPS.size >= L.cache) LAND_DECK_TOPS.clear(); c = makeGroundCanvas(); if (c) { c.width = c.height = s; const g = c.getContext("2d"); if (g) paintLandDeckTop(g, kind, v, ax, s); else c = null; } LAND_DECK_TOPS.set(k, c); return c; }
+function paintLandDeckTop(g, kind, v, ax, s) {
+  const L = LANDFORM_DECKS.look, C = LANDFORM_DECKS.std, pal = C[kind] || C.ledge, base = pal[v % pal.length]; let q = (v * 977 + kind.length * 131) >>> 0; const r = () => ((q = (Math.imul(q, 1103515245) + 12345) >>> 0) / 4294967296);
+  if (!ax) { g.translate(s, 0); g.rotate(Math.PI / 2); } // the plank kinds are painted along x, and turned for a deck along y
+  if (kind === "ledge" || kind === "arch") { const St = L.stone; const gr = g.createLinearGradient(0, 0, s * .3, s); gr.addColorStop(0, St.hi); gr.addColorStop(.35, base); gr.addColorStop(1, St.lo); g.fillStyle = gr; g.fillRect(0, 0, s, s);
+    for (let k = 0; k < 14; k++) { g.fillStyle = k % 3 ? St.speck : St.fleck; g.globalAlpha = .25 + r() * .3; g.beginPath(); g.ellipse(r() * s, r() * s, s * (.03 + r() * .06), s * (.02 + r() * .04), r() * 3, 0, Math.PI * 2); g.fill(); } g.globalAlpha = 1;
+    g.strokeStyle = St.crack; g.lineWidth = Math.max(1, s * .025); for (let k = 0; k < 2; k++) { let x = r() * s, y = r() * s; g.beginPath(); g.moveTo(x, y); for (let n = 0; n < 4; n++) { x += (r() - .5) * s * .35; y += (r() - .3) * s * .3; g.lineTo(x, y); } g.stroke(); }
+    if (kind === "arch") for (let k = 0; k < 4; k++) { g.fillStyle = St.lichen[k % St.lichen.length]; g.globalAlpha = .55; g.beginPath(); g.arc(r() * s, r() * s, s * (.04 + r() * .05), 0, Math.PI * 2); g.fill(); } g.globalAlpha = 1;
+    const mossy = kind === "ledge" ? L.moss.ledge : L.moss.arch; for (let k = 0; k < 6; k++) if (r() < mossy) { const x = r() * s, y = r() * s * .9, w = s * (.08 + r() * .12); g.fillStyle = L.moss.dark; g.beginPath(); g.ellipse(x, y + w * .25, w, w * .55, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = L.moss.lit; g.beginPath(); g.ellipse(x - w * .2, y, w * .6, w * .35, 0, 0, Math.PI * 2); g.fill(); }
+    return; }
+  if (kind === "span") { const V = L.liana; g.fillStyle = V.gap; g.fillRect(0, s * .1, s, s * .8); // lashed bundles of liana across the run, with leaves
+    for (let k = 0; k < 4; k++) { const x0 = s * (k / 4 + .02), w = s * .21; const gr = g.createLinearGradient(x0, 0, x0 + w, 0); gr.addColorStop(0, V.dark); gr.addColorStop(.5, k % 2 ? V.mid : base); gr.addColorStop(1, V.dark); g.fillStyle = gr; g.fillRect(x0, s * .1 + r() * s * .03, w, s * .78);
+      g.strokeStyle = V.wrap; g.lineWidth = Math.max(1, s * .03); for (let n = 0; n < 3; n++) { const y = s * (.2 + n * .28 + r() * .05); g.beginPath(); g.moveTo(x0, y); g.lineTo(x0 + w, y + s * .05); g.stroke(); } }
+    for (let k = 0; k < 5; k++) { g.fillStyle = V.leaf[k % V.leaf.length]; g.beginPath(); const x = r() * s, y = r() > .5 ? s * (.06 + r() * .08) : s * (.8 + r() * .1); g.ellipse(x, y, s * .07, s * .035, r() * 3, 0, Math.PI * 2); g.fill(); }
+    return; }
+  // a catwalk: two stringers along the run, planks across them of their own tones, grain, worn middles and pegs
+  const P = L.plank; g.fillStyle = P.stringer; g.fillRect(0, s * .1, s, s * .09); g.fillRect(0, s * .81, s, s * .09);
+  for (let k = 0; k < 4; k++) { const x0 = s * (k / 4) + s * .015, w = s * .22, tone = P.tones[(v + k + Math.floor(r() * 3)) % P.tones.length], skew = (r() - .5) * s * .03;
+    const gr = g.createLinearGradient(0, s * .08, 0, s * .92); gr.addColorStop(0, P.edge); gr.addColorStop(.15, tone); gr.addColorStop(.5, P.worn); gr.addColorStop(.85, tone); gr.addColorStop(1, P.edge); g.fillStyle = gr;
+    g.beginPath(); g.moveTo(x0 + skew, s * .08); g.lineTo(x0 + w + skew, s * .09); g.lineTo(x0 + w - skew, s * .92); g.lineTo(x0 - skew, s * .91); g.closePath(); g.fill();
+    g.strokeStyle = P.grain; g.lineWidth = Math.max(.6, s * .012); for (let n = 0; n < 3; n++) { const gx = x0 + w * (.2 + n * .3) + (r() - .5) * s * .02; g.beginPath(); g.moveTo(gx, s * .1); g.quadraticCurveTo(gx + (r() - .5) * s * .05, s * .5, gx, s * .9); g.stroke(); }
+    g.fillStyle = P.peg; for (const py of [.145, .855]) { g.beginPath(); g.arc(x0 + w / 2, s * py, Math.max(1, s * .022), 0, Math.PI * 2); g.fill(); }
+    if (r() < P.mossy) { g.fillStyle = L.moss.dark; g.globalAlpha = .6; g.beginPath(); g.ellipse(x0 + w * .5, s * (.2 + r() * .6), w * .35, s * .06, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1; } }
+}
 function drawLandDeckRow(ctx, map, mw, y, row, at, s, from, on) {
-  const C = LANDFORM_DECKS.std, U = LIFT_PER_LEVEL;
-  for (const [x, level, d] of row) { const lift = level * U, px = x * s, py = (y - lift) * s, faint = on && level - from >= CANOPY_LAYER_DRAW.overhead, plank = d.kind === "span" || d.kind === "catwalk";
+  const C = LANDFORM_DECKS.std, Lk = LANDFORM_DECKS.look, U = LIFT_PER_LEVEL;
+  for (const [x, level, d, k] of row) { const lift = level * U, px = x * s, py = (y - lift) * s, faint = on && level - from >= CANOPY_LAYER_DRAW.overhead, plank = d.kind === "span" || d.kind === "catwalk", look = Lk.on;
     const near = (dx, dy) => { const L = at.get((y + dy) * mw + x + dx); if (L) for (const q of L) if (Math.abs(q - level) <= 1) return true; const t = map.tiles[(y + dy) * mw + x + dx]; return !!t && !t.blocked && Math.abs((Number(t.elev) || 0) - level) <= 1; };
     if (faint) { ctx.save(); ctx.globalAlpha = CANOPY_LAYER_DRAW.above; }
-    const ground = (Number(map.tiles[y * mw + x]?.elev) || 0) * U; ctx.fillStyle = C.shadow; ctx.beginPath(); ctx.ellipse(px + s / 2, (y - ground) * s + s * .62, s * .44, s * .15, 0, 0, Math.PI * 2); ctx.fill(); // its shadow on the ground under it
-    const pal = C[d.kind] || C.ledge, top = pal[(x * 7 + y * 3) % pal.length];
-    if (plank) { const ax = d.axis !== "y"; ctx.fillStyle = C.under; ctx.fillRect(px, py + s * .82, s + .5, s * .16);
-      ctx.strokeStyle = d.kind === "span" ? C.liana : C.rope; ctx.lineWidth = Math.max(1, s * .03); for (let k = 0; k < 2; k++) { const vx = px + s * (.25 + .5 * k), len = s * (.28 + ((x + y + k) % 3) * .12); ctx.beginPath(); ctx.moveTo(vx, py + s * .98); ctx.quadraticCurveTo(vx + s * .05, py + s + len * .5, vx - s * .02, py + s + len); ctx.stroke(); }
-      ctx.fillStyle = top; if (ax) ctx.fillRect(px, py + s * .12, s + .5, s * .7); else ctx.fillRect(px + s * .12, py, s * .76, s + .5);
-      ctx.strokeStyle = C.post; ctx.lineWidth = Math.max(1, s * .025); for (let k = 1; k < 4; k++) { ctx.beginPath(); if (ax) { ctx.moveTo(px + s * k / 4, py + s * .12); ctx.lineTo(px + s * k / 4, py + s * .82); } else { ctx.moveTo(px + s * .12, py + s * k / 4); ctx.lineTo(px + s * .88, py + s * k / 4); } ctx.stroke(); }
+    const ground = (Number(map.tiles[y * mw + x]?.elev) || 0) * U, gy = (y - ground) * s + s * .62; ctx.fillStyle = C.shadow; ctx.beginPath(); ctx.ellipse(px + s / 2, gy, s * .44, s * .15, 0, 0, Math.PI * 2); ctx.fill(); // its shadow on the ground under it
+    if (look) { ctx.beginPath(); ctx.ellipse(px + s / 2, gy, s * .3, s * .09, 0, 0, Math.PI * 2); ctx.fill(); } // landscape 47: a soft core to it
+    const pal = C[d.kind] || C.ledge, v = (x * 7 + y * 3) % pal.length, top = pal[v];
+    if (plank) { const ax = d.axis !== "y";
+      if (look) { const P = Lk.plank, ug = ctx.createLinearGradient(0, py + s * .8, 0, py + s); ug.addColorStop(0, d.kind === "span" ? Lk.liana.dark : P.stringer); ug.addColorStop(1, C.under); ctx.fillStyle = ug; ctx.fillRect(px, py + s * .8, s + .5, s * .18); } // the stringer's or bundle's side under it
+      else { ctx.fillStyle = C.under; ctx.fillRect(px, py + s * .82, s + .5, s * .16); }
+      ctx.strokeStyle = d.kind === "span" ? C.liana : C.rope; ctx.lineWidth = Math.max(1, s * .03); for (let n = 0; n < 2; n++) { const vx = px + s * (.25 + .5 * n), len = s * (.28 + ((x + y + n) % 3) * .12); ctx.beginPath(); ctx.moveTo(vx, py + s * .98); ctx.quadraticCurveTo(vx + s * .05, py + s + len * .5, vx - s * .02, py + s + len); ctx.stroke(); if (look && d.kind === "span") { ctx.fillStyle = Lk.liana.leaf[n]; ctx.beginPath(); ctx.ellipse(vx - s * .02, py + s + len, s * .05, s * .025, .6, 0, Math.PI * 2); ctx.fill(); } }
+      const img = look && landDeckTop(d.kind, v, ax, Math.max(4, Math.round(s)));
+      if (img) ctx.drawImage(img, px, py, s + .5, s + .5);
+      else { ctx.fillStyle = top; if (ax) ctx.fillRect(px, py + s * .12, s + .5, s * .7); else ctx.fillRect(px + s * .12, py, s * .76, s + .5);
+        ctx.strokeStyle = C.post; ctx.lineWidth = Math.max(1, s * .025); for (let n = 1; n < 4; n++) { ctx.beginPath(); if (ax) { ctx.moveTo(px + s * n / 4, py + s * .12); ctx.lineTo(px + s * n / 4, py + s * .82); } else { ctx.moveTo(px + s * .12, py + s * n / 4); ctx.lineTo(px + s * .88, py + s * n / 4); } ctx.stroke(); } }
       if (d.rail) { const H = s * .3, post = Math.max(1.5, s * .07); ctx.fillStyle = C.post; ctx.strokeStyle = C.rope; ctx.lineWidth = Math.max(1.5, s * .05);
         const sides = ax ? [[px, py + s * .14, px + s, py + s * .14], [px, py + s * .8, px + s, py + s * .8]] : [[px + s * .14, py, px + s * .14, py + s], [px + s * .86, py, px + s * .86, py + s]];
-        for (const [ax0, ay0, bx, by] of sides) { for (const f of [.2, .8]) ctx.fillRect(ax0 + (bx - ax0) * f - post / 2, ay0 + (by - ay0) * f - H, post, H); ctx.beginPath(); ctx.moveTo(ax0, ay0 - H * .8); ctx.quadraticCurveTo((ax0 + bx) / 2, (ay0 + by) / 2 - H * .55, bx, by - H * .8); ctx.stroke(); } } }
-    else { const depth = s * (d.kind === "arch" ? C.depth * 2.4 : C.depth * 1.4); ctx.fillStyle = C.under; ctx.fillRect(px, py + s, s + .5, depth); // the rock's face under it
-      ctx.fillStyle = top; ctx.fillRect(px, py, s + .5, s + .5); const th = Math.max(1.5, s * C.rim); ctx.fillStyle = C.edge;
-      if (!near(0, -1)) ctx.fillRect(px, py, s + .5, th); if (!near(0, 1)) ctx.fillRect(px, py + s - th, s + .5, th); if (!near(-1, 0)) ctx.fillRect(px, py, th, s + .5); if (!near(1, 0)) ctx.fillRect(px + s - th, py, th, s + .5); }
+        for (const [ax0, ay0, bx, by] of sides) { for (const f of [.2, .8]) { const qx = ax0 + (bx - ax0) * f - post / 2, qy = ay0 + (by - ay0) * f - H; ctx.fillStyle = C.post; ctx.fillRect(qx, qy, post, H); if (look) { ctx.fillStyle = Lk.plank.cap; ctx.fillRect(qx - post * .15, qy - post * .3, post * 1.3, post * .45); } }
+          if (look) { ctx.strokeStyle = Lk.rope.shade; ctx.lineWidth = Math.max(1.5, s * .05); for (const h of [.8, .45]) { ctx.beginPath(); ctx.moveTo(ax0, ay0 - H * h + s * .02); ctx.quadraticCurveTo((ax0 + bx) / 2, (ay0 + by) / 2 - H * (h - .3) + s * .02, bx, by - H * h + s * .02); ctx.stroke(); }
+            ctx.strokeStyle = C.rope; ctx.lineWidth = Math.max(1, s * .035); for (const h of [.8, .45]) { ctx.beginPath(); ctx.moveTo(ax0, ay0 - H * h); ctx.quadraticCurveTo((ax0 + bx) / 2, (ay0 + by) / 2 - H * (h - .3), bx, by - H * h); ctx.stroke(); } }
+          else { ctx.beginPath(); ctx.moveTo(ax0, ay0 - H * .8); ctx.quadraticCurveTo((ax0 + bx) / 2, (ay0 + by) / 2 - H * .55, bx, by - H * .8); ctx.stroke(); } } } }
+    else { const St = Lk.stone, open = !near(0, 1);
+      if (look) { // the face under it: banded stone with moss at its lip; an arch's cut away in a round intrados between its shoulders
+        const n = d.cells.length, Hpx = (lift - ground) * s, deep = (t) => { if (d.kind !== "arch") return C.depth * 1.6 * s; const c = n > 1 ? Math.min(1, Math.abs(k + t - n / 2) / (n / 2)) : 1; return Math.max(C.depth * 1.2 * s, Hpx * (1 - Math.sqrt(Math.max(0, 1 - c * c))) * .95); };
+        if (open) { const d0 = deep(0), d1 = deep(1), fg = ctx.createLinearGradient(0, py + s, 0, py + s + Math.max(d0, d1)); fg.addColorStop(0, St.face); fg.addColorStop(1, C.under); ctx.fillStyle = fg;
+          ctx.beginPath(); ctx.moveTo(px, py + s - 1); ctx.lineTo(px + s + .5, py + s - 1); ctx.lineTo(px + s + .5, py + s + d1); if (d.kind === "arch") ctx.quadraticCurveTo(px + s / 2, py + s + 2 * deep(.5) - (d0 + d1) / 2, px, py + s + d0); else { ctx.lineTo(px + s * .7, py + s + d1 * 1.08); ctx.lineTo(px + s * .3, py + s + d0 * .94); ctx.lineTo(px, py + s + d0); } ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = St.band; ctx.lineWidth = Math.max(1, s * .02); for (let b = 1; b < 3; b++) { const by = py + s + Math.min(d0, d1) * b / 3; ctx.beginPath(); ctx.moveTo(px, by); ctx.lineTo(px + s, by + s * .02); ctx.stroke(); }
+          ctx.fillStyle = Lk.moss.dark; for (let m = 0; m < 2; m++) { const mx = px + s * (.2 + .5 * m + ((x * 5 + y) % 3) * .05), mh = s * (.08 + ((x + m) % 3) * .05); ctx.beginPath(); ctx.ellipse(mx, py + s + mh * .4, s * .06, mh, 0, 0, Math.PI * 2); ctx.fill(); } } }
+      else { const depth = s * (d.kind === "arch" ? C.depth * 2.4 : C.depth * 1.4); ctx.fillStyle = C.under; ctx.fillRect(px, py + s, s + .5, depth); } // the rock's face under it
+      const img = look && landDeckTop(d.kind, v, true, Math.max(4, Math.round(s)));
+      if (img) ctx.drawImage(img, px, py, s + .5, s + .5); else { ctx.fillStyle = top; ctx.fillRect(px, py, s + .5, s + .5); }
+      const th = Math.max(1.5, s * C.rim);
+      if (look) { ctx.strokeStyle = St.lip; ctx.lineWidth = th; ctx.lineCap = "round"; const e = [[0, -1, px + th, py + th / 2, px + s - th, py + th / 2], [0, 1, px + th, py + s - th / 2, px + s - th, py + s - th / 2], [-1, 0, px + th / 2, py + th, px + th / 2, py + s - th], [1, 0, px + s - th / 2, py + th, px + s - th / 2, py + s - th]];
+        for (const [dx, dy, x0, y0, x1, y1] of e) if (!near(dx, dy)) { ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo((x0 + x1) / 2 + dy * th * .6, (y0 + y1) / 2 - dx * th * .6, x1, y1); ctx.stroke(); } ctx.lineCap = "butt"; }
+      else { ctx.fillStyle = C.edge; if (!near(0, -1)) ctx.fillRect(px, py, s + .5, th); if (!near(0, 1)) ctx.fillRect(px, py + s - th, s + .5, th); if (!near(-1, 0)) ctx.fillRect(px, py, th, s + .5); if (!near(1, 0)) ctx.fillRect(px + s - th, py, th, s + .5); } }
     if (faint) ctx.restore(); }
 }
 // TREES_V27's canopy features (trees.ts layCanopyFeatures), drawn on their deck cell: the draw is lifted to the deck's height and sorted
@@ -2535,6 +2587,11 @@ function actor(
     } else if (kind === "shrine") {
       rect("#806f91", -0.06, -0.62, 0.12, 0.5);rect("#4d665f", -0.3, -0.2, 0.6, 0.17);
       ctx.strokeStyle="#8ed1c1";ctx.lineWidth=Math.max(2,s*.055);ctx.beginPath();ctx.arc(k,base-s*.55,s*.25,0,Math.PI*1.45);ctx.stroke();ctx.beginPath();ctx.arc(k,base-s*.55,s*.13,Math.PI*.3,Math.PI*1.8);ctx.stroke();
+    } else if (kind === "groveExit") { // a Grove Ascent's way out: a dark hollow under an arch of roots, a faint green glow in it
+      const g0 = ctx.createRadialGradient ? ctx.createRadialGradient(k, base - s * .3, 0, k, base - s * .3, s * .45) : null; if (g0) { g0.addColorStop(0, "rgba(140,255,190,.55)"); g0.addColorStop(1, "rgba(140,255,190,0)"); ctx.fillStyle = g0; ctx.fillRect(k - s * .5, base - s * .8, s, s * .8); }
+      ctx.fillStyle = "#101a12"; ctx.beginPath(); ctx.ellipse(k, base - s * .26, s * .22, s * .3, 0, Math.PI, 0); ctx.lineTo(k + s * .22, base); ctx.lineTo(k - s * .22, base); ctx.fill();
+      ctx.strokeStyle = "#5a3e26"; ctx.lineCap = "round"; ctx.lineWidth = Math.max(2, s * .09); ctx.beginPath(); ctx.moveTo(k - s * .34, base); ctx.quadraticCurveTo(k - s * .36, base - s * .66, k, base - s * .68); ctx.quadraticCurveTo(k + s * .36, base - s * .66, k + s * .34, base); ctx.stroke();
+      ctx.lineWidth = Math.max(1, s * .04); ctx.strokeStyle = "#7a5634"; ctx.beginPath(); ctx.moveTo(k - s * .3, base - s * .1); ctx.quadraticCurveTo(k - s * .44, base - s * .2, k - s * .46, base); ctx.moveTo(k + s * .3, base - s * .1); ctx.quadraticCurveTo(k + s * .44, base - s * .2, k + s * .46, base); ctx.stroke();
     } else if (kind === "door" || kind === "dungeon" || kind === "exit") {
       rect(p[0], -0.34, -0.82, 0.68, 0.82);
       rect("#171614", -0.23, -0.66, 0.46, 0.66);
@@ -2589,6 +2646,9 @@ function shelterSigil(ctx,cx,cy,r,glyph){
   ctx.stroke();
 }
 // The house whose roof is cut away to show its inside (the one the Wayfarer is in), or null; never while they stand on a roof deck.
+// Where the great tree is drawn as on a section (its decks, hops, falls and glide at the tree's scale): the open world, and a Grove
+// Ascent's grove (grove-ascent.ts), a crossing that is a grove of great trees.
+const treeViewOf = (g) => g.area === "overworld" || (g.area === "dungeon" && !!g.map?.groveAscent);
 export function roofCutawayFor(g, mw = 32) { return g.area === "overworld" && g.standingDeck?.() ? null : structureOccupancy(g.map.tiles, mw, g.player.x, g.player.y); }
 // Roof decks (roof-decks.ts): while the Wayfarer stands on a roof, no house is "inside": every roof stays drawn (set each frame).
 let onRoofDeck = false;
@@ -3346,7 +3406,7 @@ function drawGroundCache(ctx, g, s, mw, mh, activeBuildingId, view, scarSurface)
     gc.setTransform(scale, 0, 0, scale, 0, top * scale); gc.imageSmoothingEnabled = false;
     setLandscapeStaticPass(true);
     try { for (let y = 0; y < mh; y++) for (let x = 0; x < mw; x++) { if (!seen(x, y)) fogTile(gc, x, y, s); else tile(gc, T[y * mw + x], x, y, s, T, mw, activeBuildingId, scarSurface); }
-      if (!dungeon && g.map?.canopy?.box) drawCanopyBehindTrunk(gc, T, mw, s, g.map.canopy.box, (q, x, y) => tile(gc, q, x, y, s, T, mw, activeBuildingId, scarSurface)); } // great-tree review: platforms behind the trunk, drawn over its face
+      if ((!dungeon || g.map.groveAscent) && g.map?.canopy?.box) drawCanopyBehindTrunk(gc, T, mw, s, g.map.canopy.box, (q, x, y) => tile(gc, q, x, y, s, T, mw, activeBuildingId, scarSurface)); } // great-tree review: platforms behind the trunk, drawn over its face
     finally { setLandscapeStaticPass(false); }
     if (g.map.farInk && !dungeon) inkWash(gc, mw, mh, s, top); // release 719: the Ink Wastes
     if (g.map.bizarro && !dungeon) bizarroWash(gc, mw, mh, s); // the bizarro pockets (strange.ts BIZARRO): everything a colour off
@@ -3509,7 +3569,7 @@ export function render(ctx, g, w, h, now) {
     mw = Math.max(1,Number(g.map?.width)||(g.area === "dungeon" ? 24 : 32)),
     mh = Math.max(1,Number(g.map?.height)||Math.floor(g.map.tiles.length/mw)),
     l = Math.max(0, Math.floor(p.x - w / s / 2) - 2),
-    up = worldCapture ? 0 : g.glide && g.area === "overworld" ? Math.ceil(discLift(g.glide.z) * CANOPY_LIFT) : g.map?.canopy?.top ? Math.ceil(liftAt(g.map, mw, p.x, p.y)) : 0, // high in a great tree the world camera looks down on rows far to the south
+    up = worldCapture ? 0 : g.glide && treeViewOf(g) ? Math.ceil(discLift(g.glide.z) * CANOPY_LIFT) : g.map?.canopy?.top ? Math.ceil(liftAt(g.map, mw, p.x, p.y)) : 0, // high in a great tree the world camera looks down on rows far to the south
     t = Math.max(0, Math.floor(p.y - up - h / s / 2) - 2),
     r = Math.min(mw, l + Math.ceil(w / s) + 5),
     b = Math.min(mh, t + Math.ceil(h / s) + 5 + (!worldCapture && g.map?.canopy?.top ? Math.ceil(g.map.canopy.top * LIFT_PER_LEVEL * CANOPY_LIFT) : 0) + up),
@@ -3520,7 +3580,7 @@ export function render(ctx, g, w, h, now) {
   if (g.area === "dungeon" && labFogOf(g.map)) { const at = labFogTile(p); labFogLook(g.map, at.x, at.y); } // LAB_FOG: the sight is current before anything asks it (the game normally worked it out this frame)
   renderCacheStats.visibleTiles=(r-l)*(b-t);
   renderCacheStats.visibleObjects=0;
-  onRoofDeck=g.area==="overworld"&&!!g.standingDeck?.(); // roof decks: on a roof the house is not entered (no cutaway)
+  onRoofDeck=treeViewOf(g)&&!!g.standingDeck?.(); // roof decks: on a roof the house is not entered (no cutaway)
   let activeBuildingId=structureOccupancy(g.map.tiles,mw,p.x,p.y);if(onRoofDeck)activeBuildingId=null; // as roofCutawayFor: on a roof deck nothing is cut away
   const activeShelter=objectLists.shelters.find(o=>o.id===activeBuildingId&&renderableObject(g,o));
   setLandscapeClock(now);
@@ -3538,14 +3598,14 @@ export function render(ctx, g, w, h, now) {
   const supportLevel = interior ? interiorSurfaceLevel(g.map, p.x + .5, p.y + .75) : 0;
   const hopLift = interior && g.skyAir != null && jumping
     ? Math.max(flatFloor ? 0 : supportLevel, g.skyAir - (flatFloor ? supportLevel : 0)) * LIFT_PER_LEVEL
-    : g.area === "overworld" && g.skyAir != null && jumping && !g.deckHop /* roof decks: a hop on or onto a roof is drawn as an ordinary jump */
+    : treeViewOf(g) && g.skyAir != null && jumping && !g.deckHop /* roof decks: a hop on or onto a roof is drawn as an ordinary jump */
       ? Math.max(groundLift(p.x, p.y), g.skyAir * LIFT_PER_LEVEL * (g.skyAirScale || 1) - (worldCapture ? liftAt(g.map, mw, p.x, p.y) : 0))
       : null;
-  const fallLift = g.fall && Number.isFinite(g.fall.z) ? g.area === "overworld" ? Math.max(groundLift(p.x, p.y), g.fall.z * LIFT_PER_LEVEL * (g.fall.scale || 1))
+  const fallLift = g.fall && Number.isFinite(g.fall.z) ? treeViewOf(g) ? Math.max(groundLift(p.x, p.y), g.fall.z * LIFT_PER_LEVEL * (g.fall.scale || 1))
     : g.area === "dungeon" ? flatFloor ? Math.max(0, g.fall.z - (interior ? supportLevel : g.elevationHere?.(p.x, p.y) || 0)) * LIFT_PER_LEVEL : Math.max(groundLift(p.x, p.y), g.fall.z * LIFT_PER_LEVEL) : null : null; // FALL (game.ts): a fall is drawn at its height, and the camera follows it (FALL_EVERYWHERE: indoors too, over the floor drawn flat)
-  const stepLift = standardStepEase(g, hopLift ?? groundLift(p.x, p.y), jumping, now, worldCapture || closeViewCapturing() || fallLift != null || !!g.glide || !!g.droneLift || g.area !== "overworld" || !!g.save?.boat?.aboard, lift / s); // a step up or down a level (or a hop's landing on the next branch) is eased, never cut (standardStepEase)
-  const canopyOn = g.area === "overworld" && !worldCapture ? roofDeckById(g.map, g.standingDeck?.()?.id) : null, canopyUp = canopyOn?.canopy ? Math.max(0, canopyOn.level * LIFT_PER_LEVEL * (canopyOn.land ? 1 : CANOPY_LIFT) - groundLift(p.x, p.y)) : 0; // CANOPY_LAYER_DRAW: on the canopy layer the Wayfarer stands at its height
-  const viewLift = worldCapture ? 0 : g.glide && g.area === "overworld" ? discLift(g.glide.z) * CANOPY_LIFT : fallLift ?? (hopLift ?? groundLift(p.x, p.y)) + stepLift + canopyUp; // 637: a glide is drawn at the great tree's scale // release 635: the camera follows a glide's height
+  const stepLift = standardStepEase(g, hopLift ?? groundLift(p.x, p.y), jumping, now, worldCapture || closeViewCapturing() || fallLift != null || !!g.glide || !!g.droneLift || !treeViewOf(g) || !!g.save?.boat?.aboard, lift / s); // a step up or down a level (or a hop's landing on the next branch) is eased, never cut (standardStepEase)
+  const canopyOn = treeViewOf(g) && !worldCapture ? roofDeckById(g.map, g.standingDeck?.()?.id) : null, canopyUp = canopyOn?.canopy ? Math.max(0, canopyOn.level * LIFT_PER_LEVEL * (canopyOn.land ? 1 : CANOPY_LIFT) - groundLift(p.x, p.y)) : 0; // CANOPY_LAYER_DRAW: on the canopy layer the Wayfarer stands at its height
+  const viewLift = worldCapture ? 0 : g.glide && treeViewOf(g) ? discLift(g.glide.z) * CANOPY_LIFT : fallLift ?? (hopLift ?? groundLift(p.x, p.y)) + stepLift + canopyUp; // 637: a glide is drawn at the great tree's scale // release 635: the camera follows a glide's height
   const spinoShakeAt = shakeOffset(g.spinoShake, now, shakeQuiet(g.presentation)); // the screen shake (spino-rex.ts): none with Screen shake off, reduced motion or safe mode
   ctx.translate(Math.round(w / 2 - p.x * s + spinoShakeAt.x), Math.round(h / 2 - (p.y - viewLift) * s + spinoShakeAt.y));
   cloudSky = !!g.map?.skyCloud; // release 589
@@ -3572,9 +3632,10 @@ export function render(ctx, g, w, h, now) {
       tile(ctx, g.map.tiles[y * mw + x], x, y, s, g.map.tiles, mw,activeBuildingId, scarSurface);
     }
     if (g.map.movers?.length) drawRafts(ctx, g, s, now); // DUNGEON_SIGHT: a Starfield too large to cache at the screen's density (most phones at 2x) is drawn here, and its rafts were left out of the standard view
-    if (!worldCapture && g.area === "overworld" && g.map?.canopy?.box) drawCanopyBehindTrunk(ctx, g.map.tiles, mw, s, g.map.canopy.box, (q, x, y) => tile(ctx, q, x, y, s, g.map.tiles, mw, activeBuildingId, scarSurface)); } // great-tree review
+    if (!worldCapture && treeViewOf(g) && g.map?.canopy?.box) drawCanopyBehindTrunk(ctx, g.map.tiles, mw, s, g.map.canopy.box, (q, x, y) => tile(ctx, q, x, y, s, g.map.tiles, mw, activeBuildingId, scarSurface)); } // great-tree review
   drawVoidScarOverlay(ctx,g,s,mw,mh,{l,t,r,b},scarSurface);
   if (g.area === "dungeon" && g.map?.treasureAnnex?.turning) drawTurningGround(ctx, g, s, now, l, t, r, b, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // turning crossings: the ground she has walked, turned (TURNING)
+  if (g.area === "dungeon" && g.map?._floor) drawDungeonFloor(ctx, g, s, now, l, t, r, b, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // reactive floors (dungeon-floors.ts): the kindling veins and hearth, the rune wells and their pulses
   if (g.area === "dungeon" && g.annexBloom) drawAnnexBloom(ctx, g, s, now); // treasure annexes: the waking's bloom (a fixed pool)
   if (!worldCapture && g.area === "overworld" && g.map?.karstTowers) drawKarstBehind(ctx, g.map.tiles, mw, s, p.x, p.y, (q, x, y) => tile(ctx, q, x, y, s, g.map.tiles, mw, activeBuildingId, scarSurface)); // landscape 33: the back of a karst spiral, seen through while she climbs it
   if (g.area === "dungeon" && g.map?.seedRealm) drawRealmCosmos(ctx, g, s, { l, t, r, b }, now, p.x + .5, p.y + .5 - viewLift, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // seed realms: the galaxy through the glass
@@ -3859,6 +3920,7 @@ export function render(ctx, g, w, h, now) {
           } else if (o.kind === "ilse") { drawIlse(ctx, o, s, now);
           } else if (o.kind === "crackedBell") { drawCrackedBell(ctx, o, s, now);
           } else if (o.kind === "saplingDais" || o.kind === "riteAshes") { drawRiteTree(ctx, o, s, now); // the Rite of Ascendancy
+          } else if (o.kind === "groveRest") { drawCrownRest(ctx, o, s, now, o.state === "lit", !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // a Grove Ascent's lantern rest: the Crown Rest's ring, lit once she has reached it
           } else if (o.kind === "crownRest" && !o.keepRest) { drawCrownRest(ctx, o, s, now, !!(g.save?.activeCheckpoint?.crown && g.save.activeCheckpoint.rx === g.rx && g.save.activeCheckpoint.ry === g.ry), !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // a great tree's Crown Rest as its ring of stones (crown-relics-render.ts, 2026-12-24)
           } else if (o.kind === "crownRest") { const cx = (o.x + .5) * s, cy = (o.y + .6) * s, lit = g.save?.activeCheckpoint?.crown && g.save.activeCheckpoint.rx === g.rx && g.save.activeCheckpoint.ry === g.ry, pulse = .55 + .45 * Math.sin(now / 420); ctx.save(); ctx.strokeStyle = lit ? `rgba(160,255,170,${.5 + .4 * pulse})` : "rgba(200,230,190,.45)"; ctx.lineWidth = Math.max(2, s * .06); ctx.beginPath(); ctx.ellipse(cx, cy, s * .42, s * .2, 0, 0, 7); ctx.stroke(); for (let k = 0; k < 6; k++) { const a = k / 6 * 6.283 + now / 2000; ctx.fillStyle = lit ? "#9dffae" : "#cfe8c4"; ctx.beginPath(); ctx.ellipse(cx + Math.cos(a) * s * .42, cy + Math.sin(a) * s * .2, s * .07, s * .035, a, 0, 7); ctx.fill(); } ctx.restore(); // release 669: the Crown Rest
           } else if (o.kind === "canopyGate") { drawCanopyGate(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // release 631; the crown relics (2026-12-24)
@@ -3926,7 +3988,7 @@ export function render(ctx, g, w, h, now) {
             ctx.font = "10px monospace";
             ctx.fillText("RELAY", o.x * s, (o.y - 0.3) * s);
           } else if (o.kind === "tree" && o.vegetationForm === "giant" && o.state === "standing" && !o.strange) { drawGiantTree(ctx, o, s, now); // release 573
-          } else {const kind=o.kind==="tree"&&o.vegetationForm==="shrub"?"treeShrub":o.kind==="tree"&&o.vegetationForm==="spindle"?"treeSpindle":o.kind;if(o.strange&&!o.strangeUsed)drawStrange(ctx,o,s,kind,now);else if(SEASON&&o.kind==="tree"&&o.state==="standing")drawSeasonTree(ctx,o,s,kind);else actor(ctx,o.x,o.y,s,kind,"down",0,o.state||"idle",false,o.scale||1);}
+          } else {const kind=o.groveExit?"groveExit":o.kind==="tree"&&o.vegetationForm==="shrub"?"treeShrub":o.kind==="tree"&&o.vegetationForm==="spindle"?"treeSpindle":o.kind;if(o.strange&&!o.strangeUsed)drawStrange(ctx,o,s,kind,now);else if(SEASON&&o.kind==="tree"&&o.state==="standing")drawSeasonTree(ctx,o,s,kind);else actor(ctx,o.x,o.y,s,kind,"down",0,o.state||"idle",false,o.scale||1);}
         },
       });
   { const hd = hatchlingDraw(ctx, g, s, now); if (hd && visibleInCamera(hd, l, t, r, b, 2)) draws.push(hd); } // the Triceratops hatchling, out (hatchling-render.ts)
@@ -4050,9 +4112,9 @@ export function render(ctx, g, w, h, now) {
     jumpLift: jumpLift(g, g.paused&&Number.isFinite(g.pauseStarted)?g.pauseStarted:now),
     y: discSortY, x: p.x, lift: discHold + nimbusLift(g, now) /* the Nimbus (nimbus.ts): she stands on the cloud */ + (g.droneLift && interior
       ? Math.max(0, g.droneLift.z - supportLevel) * LIFT_PER_LEVEL
-      : g.droneLift && g.area === "overworld" ? Math.max(0, g.droneLift.z - (tileUnder(g.map, mw, p.x, p.y)?.elev || 0)) * LIFT_PER_LEVEL * tileLiftScale(tileUnder(g.map, mw, p.x, p.y)) : g.glide && g.area === "overworld" ? Math.max(0, discLift(g.glide.z) * CANOPY_LIFT - groundLift(p.x, p.y)) : fallLift != null ? fallLift - groundLift(p.x, p.y) : /* release 647: the drone's booster lifts the Wayfarer */ hopLift != null ? Math.max(0, hopLift - groundLift(p.x, p.y)) + stepLift : /* a sky hop stays at its platform's height over the gap */ g.skyLevel > 0 && !worldCapture ? discLift(g.skyLevel) : g.raftZ ? discLift(g.raftZ) : canopyUp + stepLift + crabHeldLift(g) + Math.max(crocHeldLift(g), bruiserHeldLift(g) * .9, octoHeldLift(g) * .9) + compassStdLift(g) /* on the Architect's Compass's blocks (architects-compass.ts) */ /* (and lifted or swatted aloft by a Foundry Bailiff) (and in a crocodile's jaws) held up in a Land Crab's claw: her own sprite (land-crab-render.ts) */), // 635: a glide's height alpha: g.raftZ < -.3 ? Math.max(.25, .65 + g.raftZ * .2) : 1, // release 615: riding a raft above or beneath the level
+      : g.droneLift && g.area === "overworld" ? Math.max(0, g.droneLift.z - (tileUnder(g.map, mw, p.x, p.y)?.elev || 0)) * LIFT_PER_LEVEL * tileLiftScale(tileUnder(g.map, mw, p.x, p.y)) : g.glide && treeViewOf(g) ? Math.max(0, discLift(g.glide.z) * CANOPY_LIFT - groundLift(p.x, p.y)) : fallLift != null ? fallLift - groundLift(p.x, p.y) : /* release 647: the drone's booster lifts the Wayfarer */ hopLift != null ? Math.max(0, hopLift - groundLift(p.x, p.y)) + stepLift : /* a sky hop stays at its platform's height over the gap */ g.skyLevel > 0 && !worldCapture ? discLift(g.skyLevel) : g.raftZ ? discLift(g.raftZ) : canopyUp + stepLift + crabHeldLift(g) + Math.max(crocHeldLift(g), bruiserHeldLift(g) * .9, octoHeldLift(g) * .9) + compassStdLift(g) /* on the Architect's Compass's blocks (architects-compass.ts) */ /* (and lifted or swatted aloft by a Foundry Bailiff) (and in a crocodile's jaws) held up in a Land Crab's claw: her own sprite (land-crab-render.ts) */), // 635: a glide's height alpha: g.raftZ < -.3 ? Math.max(.25, .65 + g.raftZ * .2) : 1, // release 615: riding a raft above or beneath the level
     fn: () => {
-      if (g.glide && g.area === "overworld" && g.glide.open !== false) drawLeafGlider(ctx, p, s, now); // release 635; 641: only while open
+      if (g.glide && treeViewOf(g) && g.glide.open !== false) drawLeafGlider(ctx, p, s, now); // release 635; 641: only while open
       if (g.nimbus && !closeViewCapturing()) drawNimbusStd(ctx, g, s, now, (p.y + .82) * s, lift); // the Nimbus: the cloud under her feet (Close View lifts a model: nimbus-view.ts drawNimbus)
       if (jumping) {
         ctx.fillStyle = "#05050477";
@@ -4216,7 +4278,7 @@ export function render(ctx, g, w, h, now) {
   // Release 631: the giant tree's dressing, sorted with the actors at the crown's foot: a broad trunk under the crown, vines
   // hanging from its rim, and a fringe of leaves overhanging the crown's edges (never over the crown itself, so whoever stands
   // there stays in view). A few dozen shapes, only while the tree is in view.
-  const cn = g.area === "overworld" && g.map?.canopy?.top ? g.map.canopy : null; // release 633: only trees built tall
+  const cn = treeViewOf(g) && g.map?.canopy?.top ? g.map.canopy : null; // release 633: only trees built tall
   const layerFrom = cn && Array.isArray(g.map.canopyDecks) ? hudLevelOf(g, mw) : 0, layerOn = !!(cn && g.onCanopyLayer?.()); // CANOPY_LAYER_DRAW.above: the layer over her, drawn faint
   if (cn && Array.isArray(g.map.canopyDecks)) for (const [cy, row] of canopyLayerRows(g.map, mw)) draws.push({ y: cy + .98, inSky: true, fn: () => { for (const [cx, lv, tr] of row) drawCanopyLayerCell(ctx, g.map, mw, cx, cy, lv, s, layerFrom, 1, tr, layerOn); for (const [cx, lv, tr] of row) drawCanopyLayerCell(ctx, g.map, mw, cx, cy, lv, s, layerFrom, 0, tr, layerOn); } }); // CANOPY_LAYER_DRAW: a draw a row (a dozen at most)
   { const LR = g.area === "overworld" ? landDeckRows(g.map, mw) : null; if (LR) { const from = hudLevelOf(g, mw), on = !!g.onCanopyLayer?.(); for (const [cy, row] of LR.rows) draws.push({ y: cy + .98, inSky: true, fn: () => drawLandDeckRow(ctx, g.map, mw, cy, row, LR.at, s, from, on) }); } } // LANDFORM_DECKS: the land decks, a draw a row

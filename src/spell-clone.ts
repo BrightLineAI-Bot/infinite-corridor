@@ -137,7 +137,7 @@ export function cloneLashFoe(game, e, H, now = game.lastUpdateNow || 0) {
   if (!e || unharmablePerson(e) || e.dead) return; game.alertFoe(e); const before = Math.max(0, e.hp), imbue = H.imbue;
   e.hp -= wayfarerDamage(H.base + imbue); if (imbue > 0) imbueSpark(game, e.x + .5, e.y + .45, now); e.hitFlash = .18;
   if (e.hp <= 0 && !e.dead) { e.dead = true; game.defeatEnemy(e); }
-  const dealt = Math.max(0, before - Math.max(0, e.hp)); game.landHit(e, dealt, now, CLONE_HIT); if (dealt > 0) game.tesseractHitHeal("melee", now, e);
+  const dealt = Math.max(0, before - Math.max(0, e.hp)); game.asceticOwn?.(e, dealt); /* her clone's blow: the Headdress's Smite */ game.landHit(e, dealt, now, CLONE_HIT); if (dealt > 0) game.tesseractHitHeal("melee", now, e);
 }
 // The crack at the tip of the clone's lash (drivers-whip.ts whipCrack): `amount` (DRIVERS_WHIP.crack.share of the clone's blow) on
 // foe `e`, with the crack's light stun (`bossStun` of it on a boss or elite); an Echo copy's crack no stun. A second blow of the
@@ -147,7 +147,7 @@ export function cloneCrackBlow(game, e, amount, now, x, y, echo = false) {
   const C = DRIVERS_WHIP.crack; game.alertFoe(e); const before = Math.max(0, e.hp); e.hp -= wayfarerDamage(Math.max(1, Math.round(amount)));
   e.hitFlash = Math.max(e.hitFlash || 0, .18); if (!echo && C.stun > 0) e.hitStun = Math.max(e.hitStun || 0, e.boss || e.eliteId ? C.stun * C.bossStun : C.stun);
   if (e.hp <= 0 && !e.dead) { e.dead = true; game.defeatEnemy(e); }
-  return Math.max(0, before - Math.max(0, e.hp));
+  const dealt = Math.max(0, before - Math.max(0, e.hp)); game.asceticOwn?.(e, dealt); return dealt; // her clone's blow: the Headdress's Smite
 }
 // Echo in the Shadow Clone's own sockets: [{ delay, share }] for a blow of `host` ("melee" a swing, "tool" a shot), or null (no
 // Echo there, or no cast clone out: a Shadow Boxing echo and a Marginalia shadow take none).

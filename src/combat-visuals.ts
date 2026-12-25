@@ -31,7 +31,7 @@ import { drawPlagueMines } from "./plague-mines.ts"; // Plague Mines: the mines 
 import { drawSkyHammerEffects } from "./sky-hammer.ts";
 import { drawCloudfront } from "./cloudfront-view.ts"; // the Cloudfront (2026-12-04): clouds, bolts, rain, puddles, the wave (Close View: lifted as models)
 import { drawAtlasEffects } from "./atlas-stone.ts"; // the Atlas Stone (2026-12-03): shards, flying rings, meteors, flashes, the hunger (Close View: the stone lifted as models)
-import { drawAsceticEffects } from "./ascetic-headdress.ts"; // the Ascetic's Headdress (2026-11-30): Tainted Ground, the Wave, eruptions and the gauge // the Sky Crash (2026-11-30): spears, afterimages, novas, craters, Heightened Senses
+import { drawAsceticEffects, drawAsceticRing } from "./ascetic-headdress.ts"; // the Ascetic's Headdress (2026-11-30): Tainted Ground, the Wave, eruptions and the gauge // the Sky Crash (2026-11-30): spears, afterimages, novas, craters, Heightened Senses
 import { drawStormWinder } from "./storm-winder.ts"; // the Storm Winder (2026-11-30): portals, the teleport's streak, Mystical Armor
 import { drawWeaponArts, drawArtRing } from "./weapon-arts.ts"; // weapon arts (2026-11-13)
 import { drawKiCharge, drawKiRing } from "./ki-blast.ts"; // the Ki Blast item's charge tiers and ring (2026-12-21)
@@ -271,7 +271,7 @@ export function drawChargeRings(ctx, game, width, height) {
   RV.w = width; RV.h = height; RV.s = Math.round(Math.max(28, Math.min(44, width / 12))); RV.px = p.x; RV.py = p.y;
   const s = RV.s, t = performance.now() / 1000;
   drawArtRing(ctx, game, ringToScreen, s, t); drawMageRing(ctx, game, ringToScreen, s, t); drawHawkRing(ctx, game, ringToScreen, s, t); drawExtinctionRing(ctx, game, ringToScreen, s, t);
-  drawCompassRing(ctx, game, ringToScreen, s); drawOrreryRing(ctx, game, ringToScreen, s, t); drawMoonRing(ctx, game, ringToScreen, s, t); drawBowRing(ctx, game, ringToScreen, s, t); drawBladeRing(ctx, game, ringToScreen, s, t); drawRampartRing(ctx, game, ringToScreen, s, t); drawClampRing(ctx, game, ringToScreen, s, t); drawKiRing(ctx, game, ringToScreen, s, t);
+  drawCompassRing(ctx, game, ringToScreen, s); drawOrreryRing(ctx, game, ringToScreen, s, t); drawMoonRing(ctx, game, ringToScreen, s, t); drawBowRing(ctx, game, ringToScreen, s, t); drawBladeRing(ctx, game, ringToScreen, s, t); drawRampartRing(ctx, game, ringToScreen, s, t); drawClampRing(ctx, game, ringToScreen, s, t); drawKiRing(ctx, game, ringToScreen, s, t); drawAsceticRing(ctx, game, ringToScreen, s, t); /* the charged Smite Pop (ascetic-headdress.ts) */
 }
 
 // The Rite of Ascendancy (ascendancy.ts): a band of flame along the section's four edges while the rite burns. Only the flames on

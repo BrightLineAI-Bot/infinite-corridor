@@ -117,6 +117,7 @@ export const mageTransposeHeld = (save) => held(save).tr;
 
 // ---------------------------------------------------------------- the meter (save.mageMeter)
 const whole = (v, hi) => Math.max(0, Math.min(hi, Math.floor(Number(v) || 0)));
+const part = (v) => { const n = Number(v); return Number.isFinite(n) ? Math.max(0, Math.min(.999999, n)) : 0; }; // Brimming's part of a hit (save.mageMeter.part, 0..1)
 // Additive at schema 14: { pips, hits } and, only while a perfect gathering's sublime is banked (2026-12-17), sublime: true
 // (kept only with a pip to summon it; otherwise dropped). Unknown fields are kept.
 export function ensureMageMeter(s) {
@@ -124,6 +125,7 @@ export function ensureMageMeter(s) {
   const m = s.mageMeter && typeof s.mageMeter === "object" && !Array.isArray(s.mageMeter) ? s.mageMeter : {};
   const pips = whole(m.pips, M.meter.pips), out = { ...m, pips, hits: pips >= M.meter.pips ? 0 : whole(m.hits, M.meter.hitsPerPip - 1) };
   if ("sublime" in out) { if (m.sublime === true && pips > 0) out.sublime = true; else delete out.sublime; }
+  if ("part" in out) { const q = pips >= M.meter.pips ? 0 : part(m.part); if (q > 0) out.part = q; else delete out.part; } // Brimming's part of a hit (2026-12-24), only while some is carried
   s.mageMeter = out;
   return s;
 }
@@ -136,8 +138,9 @@ export function mageSwing(game, hits) {
   const save = game?.save; if (!save || !mageOn(save)) return -1;
   let landed = false; if (hits) for (const e of hits) if (e && !unharmablePerson(e)) { landed = true; break; }
   const m = meter(save); if (!landed || m.pips >= M.meter.pips) return m.pips;
-  m.hits = whole(m.hits, M.meter.hitsPerPip) + 1;
-  if (m.hits >= M.meter.hitsPerPip) { m.hits = 0; m.pips = Math.min(M.meter.pips, whole(m.pips, M.meter.pips) + 1); if (game.mageMaster) game.mageMaster.pipFlash = 1; }
+  const fill = typeof game.meterFill === "function" ? Number(game.meterFill()) : 1, step = Number.isFinite(fill) && fill > 1 ? Math.min(2, fill) : 1; // Brimming (glyphs.ts METER_GLYPH): a swing counts `step` hits
+  if (step > 1) { const due = part(m.part) + step, n = Math.floor(due + 1e-9); m.part = Math.max(0, due - n); m.hits = whole(m.hits, M.meter.hitsPerPip) + n; } else m.hits = whole(m.hits, M.meter.hitsPerPip) + 1;
+  if (m.hits >= M.meter.hitsPerPip) { m.hits -= M.meter.hitsPerPip; m.pips = Math.min(M.meter.pips, whole(m.pips, M.meter.pips) + 1); if (m.pips >= M.meter.pips) { m.hits = 0; if ("part" in m) delete m.part; } if (game.mageMaster) game.mageMaster.pipFlash = 1; } // a hit counted past the pip (Brimming) carries to the next
   return m.pips;
 }
 
