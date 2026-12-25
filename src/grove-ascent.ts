@@ -17,7 +17,7 @@
 // no jump, no glide, no tool); a map whose goal it cannot reach is laid again from the next attempt.
 // Bounded: at most `attempts` tree layouts once per crossing generation; nothing per frame.
 import { hashSeed } from "./random.ts";
-import { growTrees } from "./trees.ts";
+import { growTrees, mendCanopyLayer } from "./trees.ts";
 import { reachableFromPlaza, trappedTiles, sectionRegion } from "./landscape.ts";
 import { roofDeckIndex } from "./roof-decks.ts";
 
@@ -139,6 +139,7 @@ function farCrown(map, foot) {
 function dressGlade(map, seed, id, keep) {
   const G = GROVE_ASCENT, F = G.floor, D = G.dress, busy = new Set(keep);
   for (const o of map.objects) busy.add(idx(Math.round(o.x), Math.round(o.y)));
+  for (const d of map.canopyDecks || []) for (const i of d.cells || []) busy.add(i); // never a blocked tile under a deck: loadArea's mend (trees.ts mendCanopyLayer) takes a deck cell off one
   const near = (i, set, d) => { const x = i % W, y = Math.floor(i / W); for (const j of set) if (Math.abs(j % W - x) <= d && Math.abs(Math.floor(j / W) - y) <= d) return true; return false; };
   // glowing caps and root knots on free floor that walls nothing off (checked against the middle's reach)
   const c = Math.floor(W / 2), before = reachableFromPlaza(map, { x: c, y: c });
@@ -152,10 +153,18 @@ function dressGlade(map, seed, id, keep) {
     if (cut) { for (const k2 of Object.keys(t)) delete t[k2]; Object.assign(t, was); continue; } lit.push(i); busy.add(i); }
 }
 export function generateGroveAscent(seed, id, dir = "ascent", version = GROVE_ASCENT.version) {
-  const G = GROVE_ASCENT; let pick = null;
-  for (let k = 0; k < G.attempts; k++) { const a = layAttempt(seed, id, k); if (!a) continue; const foot = climbFoot(a.map); if (!foot) continue; a.foot = foot;
+  const G = GROVE_ASCENT; let pick = null, k = 0;
+  for (; k < G.attempts; k++) { const a = layAttempt(seed, id, k); if (!a) continue; const foot = climbFoot(a.map); if (!foot) continue; a.foot = foot;
     if (!pick || a.companions > pick.companions) pick = a; if (a.companions >= G.minCompanions) break; }
   if (!pick) return null;
+  // a layout whose way is not proved on the layer as the game keeps it is passed over for the next attempt (bounded by `attempts`)
+  const laid = layGrove(seed, id, dir, version, pick); if (laid) return laid;
+  for (k++; k < G.attempts; k++) { const a = layAttempt(seed, id, k); if (!a) continue; const foot = climbFoot(a.map); if (!foot) continue; a.foot = foot; const m = layGrove(seed, id, dir, version, a); if (m) return m; }
+  return null;
+}
+function layGrove(seed, id, dir, version, pick) {
+  const G = GROVE_ASCENT;
+  mendCanopyLayer(pick.map); // the layer exactly as loadArea mends it (game.ts), so the way proved is the way played
   const { map, foot } = pick, cr = farCrown(map, foot); if (!cr) return null;
   dressGlade(map, seed, id, [idx(foot.x, foot.y), idx(cr.mid.x, cr.mid.y), idx(cr.stand.x, cr.stand.y), idx(W / 2, W / 2)]); // before anything of either way is laid: a descent is the same grove
   map.objects = map.objects.filter((o) => o.kind !== "canopyGate" && !o.canopyFolk && o.kind !== "villager" && o.canopyFeature !== "lookout" && !(dir === "descent" && o.canopyFeature === "vine")); // no door out of the crown, no Bowerkin, no vine down in a descent
@@ -175,6 +184,7 @@ export function generateGroveAscent(seed, id, dir = "ascent", version = GROVE_AS
     if (up && Math.hypot(x - start.x, y - start.y) < F.clearOfStart) continue; if (placed.some((q) => Math.hypot(q.x - x, q.y - y) < F.gap) || Math.hypot(x - wardenAt.x, y - wardenAt.y) < F.gap) continue;
     placed.push({ id: `grove-foe-${placed.length}`, kind: F.kinds[hashSeed(`${seed}:${id}:grove-foe-kind:${k}`) % F.kinds.length], x, y }); }
   map.enemySpawns.push(...placed);
+  mendCanopyLayer(map); // again, as loadArea will (nothing blocked lies under a deck, so it is the same layer)
   if (!groveAscentRoute(map)) return null; // never laid without a proved way (the caller lays an ordinary crossing instead)
   // the lantern rest, on a tile of wood along the route (never a deck cell: it stands at the wood's own height), never the start or goal
   { const path = groveRoutePath(map), R = G.rest, from = Math.floor(path.length * (up ? R.ascent : R.descent)), wood = (q) => !q.deck && map.tiles[idx(q.x, q.y)]?.canopy && !(q.x === start.x && q.y === start.y) && !(q.x === goal.x && q.y === goal.y) && !map.objects.some((o) => Math.round(o.x) === q.x && Math.round(o.y) === q.y);
