@@ -24,6 +24,10 @@
 // settles the clone there. `placeRange` stays the farthest a placement may reach.
 import { GLYPHS, echoPlan } from "./glyphs.ts";
 export const SHADOW_CLONE = { distance: 5, placeRange: 5, share: .5, blockedFor: 1, near: 1, grow: 6, tapGrace: .12 };
+// AIM_SURFACE (Tim, 2026-12-25): the shadow stands on the surface it is set on (a canopy deck, a bough, a roof, the ground), and
+// stepping into it lands her there. It reaches `rise` levels over where she stands at most (Rift Step's own rise in the standard
+// view, constellation.ts RIFT_AIM.rise), so it never lifts her up a great tree by itself; a surface higher is shown red and refused.
+export const CLONE_SURFACE = Object.freeze({ rise: 2, high: "Your shadow stands too high to step into." });
 // Echo in the Shadow Clone's own sockets (spell fixes, Tim 2026-12-05: "make the clone's casts/swings honour Echo as the
 // player's do (bounded)"): each of the cast clone's swings and tool shots is followed by an echo of it from where the clone then
 // stands, as her own are by an Echo in her weapon or tool: after that host's Echo delay (glyphs.ts GLYPHS.echo.echo: a swing's
