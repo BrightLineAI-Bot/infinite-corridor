@@ -157,6 +157,7 @@ import { WATCHER_SLASH, slashSealed, slashSite, slashFoldWay, slashArrival, slas
 import { watcherBeat, uncutKey, watcherMural, watcherKeyStatus, watcherPieces, watcherBoonAdd } from "./watcher-arc.ts"; import { watcherGateSpeech, chooseWatcherSites, beginWatcher, watcherSiteAt, watcherLidSeen, WATCHER_GATE, castleQuarters } from "./watcher-gate.ts"; // step 3 (2026-12-15): the gate, the target and the Lidwarden sites // the Watcher's arc, step 1 (2026-12-13): its beats' scenes and Journal lines; step 2 (2026-12-14): the Uncut Key
 import { buildEnemyProjectilePattern, advanceEnemyProjectileBehaviors, enemyPatternWindup, tuneDungeonThreat, ENEMY_SHOT } from "./enemy-patterns.ts";
 import { varyDungeonLayout } from "./dungeon-variation.ts";
+import { CROSSING_VARIETY, crossingRoster } from "./crossing-variety.ts"; // crossing variety (2026-12-24): rosters, masonry and plans for new crossings
 import { generateExpeditionDungeon, DUNGEON_GENERATOR_V5, THEME_POOL_VERSION, MIRE_CRYPT, rollMireCrypt, mireFooting, DREAM_HALL, dreamHallRoll } from "./underlands.ts";
 import { relayNodeDecision, placeRelayNode, ensureRelayNetwork } from "./relay-network.ts";
 import { ASCENDANCY, RITE_LOCKDOWN, riteExit, saplingHere, riteRecord, triesLeft, riteSkyway, riteKey, waveGap, riteRamp } from "./ascendancy.ts";
@@ -826,6 +827,8 @@ export function seedHuntCrossingSpot(map, seed, id) {
   if (!list.length) return null; const i = band.length ? list[seedHuntPick(seed, id, "crossing", list.length)] : list[0];
   return { x: i % W, y: (i - i % W) / W, steps: dist[i] };
 }
+// The region type of the section a crossing's door stands in (landscape.ts sectionRegion), or null before regions (landscape 5).
+function crossingRegion(save, id) { const at = String(id).match(/:g\d+:(-?\d+):(-?\d+):/); if (!at) return null; const rx = Number(at[1]), ry = Number(at[2]), lv = save.atlas?.[`${rx},${ry}`]?.landscapeVersion ?? LANDSCAPE_VERSION; if (!(lv >= 5)) return null; try { return sectionRegion(save.seed, rx, ry, lv)?.type || null; } catch { return null; } }
 export function generatePinnedDungeon(save, id, options = {}) {
   if (isBeastHotelId(id)) {
     const history = dungeonHistory(save, id); history.beastHotelVersion ??= TRICERATOPS_RIDE.hotelVersion; history.relayNode = false; history.gatePredatorSpawnThreshold = 0;
@@ -868,6 +871,10 @@ export function generatePinnedDungeon(save, id, options = {}) {
   // Release 351 (docs/narrative-bible.md section 7, step 4): a crossing first found in the Far Sleep is a Sleeper's Hall.
   if (ordinary && history.dream === undefined) { const at = id.match(/:g\d+:(-?\d+):(-?\d+):/); if (at && farSleepSection(Number(at[1]), Number(at[2])) && !/:canopy$/.test(id) && !history.deepAnnex) history.dream = dreamHallRoll(save.seed, id) ? DREAM_HALL.version : 0; } // release 435: a share of them, not every one (0 pins "ordinary")
   if ((ordinary || history.deepAnnex) && history.chasm === undefined) history.chasm = /:canopy$/.test(id) || (history.deepAnnex && history.deepAnnex.floor < 3) || (!history.deepAnnex && !history.mire && !history.dream && chasmRoll(save.seed, id, starPlaceOfId(save, id))) ? CHASM.version : 0; // release 593; 631: the canopy's crossing is always a Starfield
+  // Crossing variety (crossing-variety.ts): an ordinary crossing first generated from this version on pins it (its plan and masonry; its roster
+  // below). Never a Deep Annex floor or its annex, nor a Poison Crypt (those rare places keep their own maps), nor a history held to an
+  // older layout pool.
+  if (ordinary && history.crossingVariety === undefined) history.crossingVariety = history.layoutPool >= 5 && !history.deepAnnex && !history.mire && !/:annex[23](:|$)/.test(id) ? CROSSING_VARIETY.version : 0;
   let map;
   // Dive generator pinned per history: 1 = the release-107 Sunken Reach, 2 = themed grottoes (release 108).
   if (isArenaRun(id)) map = generateListenerArena(save.seed, id); // release 375: the Listening Hall
@@ -893,10 +900,12 @@ export function generatePinnedDungeon(save, id, options = {}) {
   }
   else if (isCanyonId(id)) { const c = ensureCanyonHistory(history); if (fresh && history.canyonGenerator === undefined) history.canyonGenerator = CANYON.generator; map = generateCanyon(save.seed, id, c.drilled, c.strained, history.canyonGenerator || 1); } // Canyon craters; release 735: generator 2 for craters first entered from now on
   else if (isDeepId(id)) { const floor = deepShaft(save, id).floor, plan = floorPlan(save.seed, id, floor), lair = floorSpecial(save.seed, id, floor, deepFloorGen(history)); map = generateExpeditionDungeon(save.seed, plan.genId, plan.recipe, { layoutPool: 5, themePool: THEME_POOL_VERSION, theme: lair?.theme || plan.theme || 'none', sizeProfile: 'standard', ...(deepFloorGen(history) >= 2 ? { warpAny: true } : {}) }); map.deepGen = deepFloorGen(history); map.deepFloor = floor; map.name = `The Deep · Floor ${floor}`; dressDeepFloor(map, floor); if (lair) dressDeepLair(map, lair, history); } // release 677: a floor of the Deep; DEEP_FLOOR_GEN 3: a lair (the-deep.ts DEEP_SPECIALS)
-  else if (!id.includes(':deep-v') && history.generatorVersion === DUNGEON_GENERATOR_V5) map = generateExpeditionDungeon(save.seed,id,history.dungeonRecipe || dungeonDescriptor(id).recipe,{...history.generationOptions,...options,layoutPool:history.layoutPool||1,themePool:history.themePool||1,...(history.mire?{theme:'poisonCrypt'}:history.dream?{theme:'dream'}:{}),...(history.mire?.taste?{sizeProfile:'compact'}:{}),...(history.ladder?{ladder:crossingLadder(save.seed,id,history.ladder.tier)}:{}),...(history.warpVersion>=2?{warpAlways:true}:{})});
+  else if (!id.includes(':deep-v') && history.generatorVersion === DUNGEON_GENERATOR_V5) map = generateExpeditionDungeon(save.seed,id,history.dungeonRecipe || dungeonDescriptor(id).recipe,{...history.generationOptions,...options,layoutPool:history.layoutPool||1,themePool:history.themePool||1,...(history.mire?{theme:'poisonCrypt'}:history.dream?{theme:'dream'}:{}),...(history.mire?.taste?{sizeProfile:'compact'}:{}),...(history.ladder?{ladder:crossingLadder(save.seed,id,history.ladder.tier)}:{}),...(history.warpVersion>=2?{warpAlways:true}:{}),...(history.crossingVariety>=1?{variety:history.crossingVariety}:{})});
   else if (!id.includes(':deep-v') && history.generatorVersion === 4) map = generateUnifiedDungeon(save.seed,id,history.dungeonRecipe || dungeonDescriptor(id).recipe,{...history.generationOptions,...options});
   else if (!id.includes(':deep-v') && history.generatorVersion === 3) map = generateVariedDungeon(save.seed,id,dungeonDescriptor(id).recipe);
   else map = generateDungeon(save.seed,id,{...options,threefoldLayout:history.threefoldLayout||1,...(history.deepPlacement>=2?{deepPlacement:history.deepPlacement}:{})});
+  // Crossing variety: the roster is drawn once, on its first generation, from its tier, environment and region, and pinned (`roster`).
+  if (history.crossingVariety >= 1 && map && !map.multiLevel) { if (history.roster === undefined) history.roster = crossingRoster(save.seed, id, { tier: history.ladder?.tier ?? ladderTier(save), theme: map.theme || (history.chasm ? "starfield" : null), region: crossingRegion(save, id) }); map.encounterRoster = history.roster; }
   if (history.layoutVersion === 1 && !map.arena && !id.startsWith('displacement:') && !id.startsWith('elite-portal:') && !id.includes('aperture-annex')) varyDungeonLayout(map,save.seed,id);
   if (history.watcherVersion && !id.startsWith('displacement:') && !id.startsWith('dive:') && !map.multiLevel) placeWatcherDungeon(map, map.width || Math.round(Math.sqrt(map.tiles.length)), save.seed, id); // release 289
   if (history.chasm && !map.arena) carveChasm(map, save.seed, `${id}:${options.levelId || "root"}`); // release 593
