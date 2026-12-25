@@ -8,9 +8,9 @@
 // floor; and it may break through only into floor you could already walk to, so no sealed or guarded part is ever
 // opened early. Hunts, portals, dives and crossings are temporary places and are never dug.
 // Pure rules: no DOM.
-import { hashSeed } from "./random.js?v=r1434-b03616cb9c80";
-import { LETHAL_KINDS, interiorTerrain, interiorTileLevel, canStep } from "./landscape.js?v=r1434-b03616cb9c80";
-import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1434-b03616cb9c80";
+import { hashSeed } from "./random.js?v=r1437-d429719c3c48";
+import { LETHAL_KINDS, interiorTerrain, interiorTileLevel, canStep } from "./landscape.js?v=r1437-d429719c3c48";
+import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1437-d429719c3c48";
 
 // Balance (data, not literals in the logic).
 export const DIG = {

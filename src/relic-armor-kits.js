@@ -1,6 +1,6 @@
 // The relic armour's Close View kits (relic-armor-looks.ts): what each look adds off the body, drawn in place of the standard kit by
-// close-view-hero.js?v=r1434-b03616cb9c80's overlay loop (HERO_BODY_KITS), at no more triangles than the standard kit (RELIC_KIT_MAX_TRIANGLES: the
-// kit buffer and close-view-models.js?v=r1434-b03616cb9c80's kit reservation are unchanged). Bind space as the standard kit is authored (the male fit;
+// close-view-hero.js?v=r1437-d429719c3c48's overlay loop (HERO_BODY_KITS), at no more triangles than the standard kit (RELIC_KIT_MAX_TRIANGLES: the
+// kit buffer and close-view-models.js?v=r1437-d429719c3c48's kit reservation are unchanged). Bind space as the standard kit is authored (the male fit;
 // her body re-fits every part once, close-view-hero.ts sculptOverlays). One bone a piece, or two a vertex for cloth that swings
 // with the legs or the arms (`blend`: [x, y, z, boneA, boneB, weightB], the Wraith coat's rule), so nothing needs a clock or
 // state: the pose's own, and every frame resumes exactly. Colours are per part (kit colour x glow; close-view-models.ts
@@ -8,8 +8,8 @@
 // Reused, to save building them again: the standard kit's pack (its own pieces, so the Bender's Gourd still lifts it off), the
 // Wraith armour's hood (the Spider Silk Cloak's) and its coat and back drape (the Spellshaper's robe: close-view-hero.ts fits
 // it to each body as it does the Wraith's), recoloured here.
-import { CLOSE_VIEW_WAYFARER_KIT, CLOSE_VIEW_WRAITH_KIT, CLOSE_VIEW_WRAITH_ARMOR } from './close-view-player-forms.js?v=r1434-b03616cb9c80';
-import { RELIC_ARMOR_LOOKS } from './relic-armor-looks.js?v=r1434-b03616cb9c80';
+import { CLOSE_VIEW_WAYFARER_KIT, CLOSE_VIEW_WRAITH_KIT, CLOSE_VIEW_WRAITH_ARMOR } from './close-view-player-forms.js?v=r1437-d429719c3c48';
+import { RELIC_ARMOR_LOOKS } from './relic-armor-looks.js?v=r1437-d429719c3c48';
 
 export const RELIC_KIT_MAX_TRIANGLES = 132; // the standard kit's (close-view-player-forms.ts CLOSE_VIEW_WAYFARER_KIT_TRIANGLES; a test keeps them equal)
 // The rig's nodes: 3 Head, 24 Torso, 27 Abdomen, 28 Hips, 12/22 UpperArm L/R, 13/23 Shoulder L/R, 30/32 UpperLeg L/R, 29/31 LowerLeg L/R
@@ -226,7 +226,7 @@ kits.relicBerserkerEmblem = berserker('male'); kits.relicBerserkerEmblemF = bers
   kits.relicTacticalBodyArmor = list; }
 // 7 the Spellshaper's Vestments: the Wraith armour's coat and back drape as a robe (its two front-edge strips the trim), a high
 // collar and small shoulder mantles
-export const RELIC_COAT_PARTS = Object.freeze(CLOSE_VIEW_WRAITH_KIT.filter((p) => p.vertices[0].length >= 8)); // the coat's strips, then the drape over the back: the order close-view-hero.js?v=r1434-b03616cb9c80's coat fit and normals expect
+export const RELIC_COAT_PARTS = Object.freeze(CLOSE_VIEW_WRAITH_KIT.filter((p) => p.vertices[0].length >= 8)); // the coat's strips, then the drape over the back: the order close-view-hero.js?v=r1437-d429719c3c48's coat fit and normals expect
 { const K = RELIC_KIT.spellshaperVestments, C = K.colors, n = RELIC_COAT_PARTS.length, list = RELIC_COAT_PARTS.map((p, i) => { const edge = i === 0 || i === n - 2, stole = i === 5 || i === 6; return { ref: p, color: edge ? C.edge : stole ? C.stole : i === n - 1 ? C.drape : C.robe, glow: edge ? K.edgeGlow : stole ? 1.15 : 1 }; }); // the two strips either side of the back centre: the stole falling down the back
   list.push(band(N.torso, C.collar, K.collar));
   for (const s of [1, -1]) list.push(...shell(N.upperArm[side(s)], s, K.mantle.rows.map(([y, cx, cz, rx, rz]) => [y, cx * s, cz, rx, rz]), K.mantle.angles, K.mantle.stand, K.mantle.thick, null, C.mantle, C.mantleRim, { rimGlow: K.rimGlow }));
@@ -282,7 +282,7 @@ function freeze(list) {
     for (let i = 0; i < src.vertices.length; i++) shade.push(p.shade ? p.shade[i] : p.ref && src.vertices[i].length >= 8 ? CLOSE_VIEW_WRAITH_ARMOR.coat.shade[src.vertices[i][7]] : 1); }
   return Object.freeze({ list: Object.freeze(parts), colors: Object.freeze(colors), glows: Object.freeze(glows), shade: Float32Array.from(shade), triangles: parts.reduce((n, q) => n + q.vertices.length / 3, 0) });
 }
-// RELIC_KITS[name]: { list (the parts the overlay loop samples), colors, glows, shade, triangles }; named as relic-armor-looks.js?v=r1434-b03616cb9c80's `kit`
+// RELIC_KITS[name]: { list (the parts the overlay loop samples), colors, glows, shade, triangles }; named as relic-armor-looks.js?v=r1437-d429719c3c48's `kit`
 export const RELIC_KITS = Object.freeze(Object.fromEntries(Object.entries(kits).map(([k, v]) => [k, freeze(v)])));
 export const RELIC_KIT_LISTS = Object.freeze(Object.fromEntries(Object.entries(RELIC_KITS).map(([k, v]) => [k, v.list]))); // close-view-hero.ts HERO_BODY_KITS
 export const RELIC_HOODED_KITS = Object.freeze(['relicSpiderSilkCloak']); // her braid tucked under the hood (close-view-hero.ts HERO_HOODED_KITS)

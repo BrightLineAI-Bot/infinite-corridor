@@ -1,12 +1,12 @@
 // Landscape Pack drawing: high-detail procedural textures for overland geography, cached per (kind, variant, tile
 // size) in offscreen canvases, plus per-frame animation (surf, glow) and pseudo-3D elevation: a raised tile's top is
 // drawn shifted up by its level and a shaded cliff face fills the drop below it.
-import { SEASONS } from "./seasons.js?v=r1434-b03616cb9c80";
-import { LIFT_PER_LEVEL, safeVoidScarTransition, PALETTE_REGIONS, tileLiftScale, RANGES, rockAlong, rockslideFallTime } from "./landscape.js?v=r1434-b03616cb9c80";
-import { TREES, canopyBehindTrunk, canopyAboveCrown, canopyRepaint } from "./trees.js?v=r1434-b03616cb9c80";
-import { DOMAIN_LOOKS, domainKinds, DOMAIN_MELTS } from "./domain-looks.js?v=r1434-b03616cb9c80";
-import { BIZARRO } from "./strange.js?v=r1434-b03616cb9c80"; // the bizarro pockets
-import { HOMEWORLD_PAINT, HOMEWORLD_FACE, homeworldFace, homeworldReach, drawHomeworldForm, drawHomeworldSkyline, drawHomeworldPlant } from "./machine-homeworld-render.js?v=r1434-b03616cb9c80"; // version 35: the Machine Homeworld
+import { SEASONS } from "./seasons.js?v=r1437-d429719c3c48";
+import { LIFT_PER_LEVEL, safeVoidScarTransition, PALETTE_REGIONS, tileLiftScale, RANGES, rockAlong, rockslideFallTime } from "./landscape.js?v=r1437-d429719c3c48";
+import { TREES, canopyBehindTrunk, canopyAboveCrown, canopyRepaint } from "./trees.js?v=r1437-d429719c3c48";
+import { DOMAIN_LOOKS, domainKinds, DOMAIN_MELTS } from "./domain-looks.js?v=r1437-d429719c3c48";
+import { BIZARRO } from "./strange.js?v=r1437-d429719c3c48"; // the bizarro pockets
+import { HOMEWORLD_PAINT, HOMEWORLD_FACE, homeworldFace, homeworldReach, drawHomeworldForm, drawHomeworldSkyline, drawHomeworldPlant } from "./machine-homeworld-render.js?v=r1437-d429719c3c48"; // version 35: the Machine Homeworld
 
 const TAU = Math.PI * 2;
 const cache = new Map();
@@ -582,8 +582,35 @@ PAINT.cityFountain = (c, s, r) => { PAINT.cityFlags(c, s, r); c.fillStyle = "#e8
   if (g) { g.addColorStop(0, "#c8fbff"); g.addColorStop(1, "#1f8fa0"); c.fillStyle = g; } else c.fillStyle = "#3ab0c0"; c.beginPath(); c.arc(s * .5, s * .52, s * .38, 0, TAU); c.fill();
   c.fillStyle = "#f2e6d2"; c.beginPath(); c.arc(s * .5, s * .5, s * .1, 0, TAU); c.fill(); c.strokeStyle = "#ffffffaa"; c.lineWidth = Math.max(1, s * .025); for (let k = 0; k < 4; k++) { const a = k / 4 * TAU + .4; c.beginPath(); c.moveTo(s * .5, s * .46); c.quadraticCurveTo(s * (.5 + Math.cos(a) * .2), s * .2, s * (.5 + Math.cos(a) * .3), s * (.5 + Math.sin(a) * .2)); c.stroke(); } };
 // a Grove Ascent's old lantern on its post, standing in the moss (grove-ascent.ts): its post's foot and a warm pool of light on the moss
-PAINT.groveLantern = (c, s, r) => { PAINT.fungusFloor(c, s, r); const g = c.createRadialGradient ? c.createRadialGradient(s * .5, s * .35, 0, s * .5, s * .35, s * .55) : null; if (g) { g.addColorStop(0, "#ffc86acc"); g.addColorStop(1, "#ffc86a00"); c.fillStyle = g; c.fillRect(0, 0, s, s); }
-  c.fillStyle = "#4a3422"; c.fillRect(s * .46, s * .3, s * .08, s * .6); c.fillStyle = "#2a1d14"; c.fillRect(s * .36, s * .22, s * .28, s * .1); c.fillStyle = "#ffd88a"; c.fillRect(s * .41, s * .32, s * .18, s * .16); c.fillStyle = "#6a4a2a"; c.fillRect(s * .38, s * .46, s * .24, s * .05); };
+PAINT.groveLantern = (c, s, r) => { PAINT.fungusFloor(c, s, r); groveLanternPost(c, s); };
+function groveLanternPost(c, s) { const g = c.createRadialGradient ? c.createRadialGradient(s * .5, s * .35, 0, s * .5, s * .35, s * .55) : null; if (g) { g.addColorStop(0, "#ffc86acc"); g.addColorStop(1, "#ffc86a00"); c.fillStyle = g; c.fillRect(0, 0, s, s); }
+  c.fillStyle = "#4a3422"; c.fillRect(s * .46, s * .3, s * .08, s * .6); c.fillStyle = "#2a1d14"; c.fillRect(s * .36, s * .22, s * .28, s * .1); c.fillStyle = "#ffd88a"; c.fillRect(s * .41, s * .32, s * .18, s * .16); c.fillStyle = "#6a4a2a"; c.fillRect(s * .38, s * .46, s * .24, s * .05); }
+// The Ashwood (grove-ascent.ts GROVE_PASSES.look 7, the default grove from pin 2): pale ash ground with green moss and a fleck of red,
+// petrified roots ash-white over it, a cage of petrified roots for its wall, and the old lantern stood on the ash. Not black, not dusty.
+const ASHWOOD = Object.freeze({ ground: ["#aeb0a3", "#919387"], moss: ["#6e8d48aa", "#86a85899"], speck: "#e6e0d088", red: "#b8382cbb", root: ["#d9d1c0", "#8a8478"], rootGround: ["#b6ae9e", "#9a9384"], crown: ["#5d7f3a", "#7aa04a", "#9c978c"] });
+PAINT.ashMoss = (c, s, r) => { const A = ASHWOOD; c.fillStyle = grad(c, 0, 0, s, s, [[0, A.ground[0]], [1, A.ground[1]]]); c.fillRect(0, 0, s, s);
+  for (let i = 0; i < 7; i++) { c.fillStyle = r() < .55 ? A.moss[i % 2] : A.speck; c.beginPath(); c.arc(r() * s, r() * s, 1 + r() * 1.8, 0, TAU); c.fill(); } if (r() < .3) { c.fillStyle = A.red; c.fillRect(r() * s * .9, r() * s * .9, 2, 2); } };
+PAINT.ashRoot = (c, s, r) => { const A = ASHWOOD; c.fillStyle = grad(c, 0, 0, s, s, [[0, A.rootGround[0]], [1, A.rootGround[1]]]); c.fillRect(0, 0, s, s);
+  for (let i = 0; i < 5; i++) { c.fillStyle = A.moss[i % 2]; c.beginPath(); c.arc(r() * s, r() * s, 1 + r() * 1.6, 0, TAU); c.fill(); } c.lineCap = "round";
+  for (let i = 0; i < 2; i++) { const y = r() * s, y1 = y + (r() - .5) * s * .5, y2 = y + (r() - .5) * s * .5, y3 = y + (r() - .5) * s * .3; c.strokeStyle = A.root[1]; c.lineWidth = Math.max(1.5, s * .07); c.beginPath(); c.moveTo(0, y + 1); c.bezierCurveTo(s * .3, y1 + 1, s * .7, y2 + 1, s, y3 + 1); c.stroke();
+    c.strokeStyle = A.root[0]; c.lineWidth = Math.max(1, s * .045); c.beginPath(); c.moveTo(0, y); c.bezierCurveTo(s * .3, y1, s * .7, y2, s, y3); c.stroke(); } c.lineCap = "butt"; };
+PAINT.petrifiedCage = (c, s, r) => { const A = ASHWOOD; PAINT.ashMoss(c, s, r); c.fillStyle = "#3a36302e"; c.beginPath(); c.ellipse(s * .55, s * .82, s * .44, s * .14, 0, 0, TAU); c.fill();
+  c.strokeStyle = A.root[1]; c.lineWidth = Math.max(2, s * .08); for (const [a, b] of [[.22, .44], [.78, .56], [.4, .5], [.62, .48]]) { c.beginPath(); c.moveTo(s * a, s * .9); c.quadraticCurveTo(s * (a + b) / 2, s * .62, s * b, s * .34); c.stroke(); }
+  c.strokeStyle = A.root[0]; c.lineWidth = Math.max(1, s * .035); for (const [a, b] of [[.28, .58], [.72, .42], [.46, .52]]) { c.beginPath(); c.moveTo(s * a, s * .86); c.lineTo(s * b, s * .4); c.stroke(); }
+  for (let k = 0; k < 6; k++) { c.fillStyle = A.crown[k % 3]; c.beginPath(); c.arc(s * (.28 + r() * .44), s * (.12 + r() * .24), s * (.13 + r() * .07), 0, TAU); c.fill(); } c.fillStyle = A.red; c.beginPath(); c.arc(s * (.35 + r() * .3), s * (.16 + r() * .14), s * .045, 0, TAU); c.fill(); };
+PAINT.ashLantern = (c, s, r) => { PAINT.ashMoss(c, s, r); groveLanternPost(c, s); };
+// The Ashwood's tree tiles in the Standard View (setTreeLook's `paint`: canopyBranch -> ashBranch, ...), in the colours of its
+// stdWood.wood (grove-ascent.ts): pale grey and cream planks of petrified wood, a muted grey-green crown with grey patches, a red fleck.
+// Painted only while an Ashwood grove is drawn (treeWoodNow set); cached per kind as every tile's paint is.
+const ashWood = () => treeWoodNow?.wood;
+PAINT.ashBranch = (c, s, r) => { const A = ashWood(); if (!A) return PAINT.canopyBranch(c, s, r); c.fillStyle = grad(c, 0, 0, s, s, [[0, A.plank[0]], [1, A.plank[1]]]); c.fillRect(0, 0, s, s); c.strokeStyle = A.grain; c.lineWidth = 1;
+  for (let k = 0; k < 5; k++) { const y = s * (.15 + k * .17) + (r() - .5) * 2; c.beginPath(); c.moveTo(0, y); c.bezierCurveTo(s * .3, y + (r() - .5) * 3, s * .7, y + (r() - .5) * 3, s, y); c.stroke(); }
+  c.fillStyle = "#00000014"; c.fillRect(0, s * .82, s, s * .18); if (r() < .4) { c.fillStyle = A.moss; c.beginPath(); c.ellipse(s * (.2 + r() * .6), s * (.2 + r() * .5), s * .12, s * .06, r() * 3, 0, TAU); c.fill(); } if (r() < .15) { c.fillStyle = A.red; c.fillRect(s * (.2 + r() * .6), s * (.2 + r() * .6), 2, 2); } };
+PAINT.ashCrown = (c, s, r) => { const A = ashWood(); if (!A) return PAINT.canopyCrown(c, s, r); c.fillStyle = grad(c, 0, 0, s, s, [[0, A.crown[0]], [1, A.crown[1]]]); c.fillRect(0, 0, s, s);
+  for (let i = 0; i < 14; i++) { c.fillStyle = A.crownSpeck[Math.floor(r() * A.crownSpeck.length)] + "dd"; c.beginPath(); c.ellipse(r() * s, r() * s, 2 + r() * 3, 1.5 + r() * 2, r() * 3, 0, TAU); c.fill(); } if (r() < .25) { c.fillStyle = A.red; c.beginPath(); c.arc(r() * s, r() * s, 1.5, 0, TAU); c.fill(); } };
+PAINT.ashTrunk = (c, s, r) => { PAINT.ashCrown(c, s, r); c.fillStyle = "#00000014"; c.fillRect(0, 0, s, s); };
+PAINT.ashLeaf = (c, s, r) => { const A = ashWood(); if (!A) return PAINT.canopyLeaf(c, s, r); c.fillStyle = A.leaf; c.fillRect(0, 0, s, s);
+  for (let i = 0; i < 10; i++) { c.fillStyle = A.leafSpeck[Math.floor(r() * A.leafSpeck.length)] + "bb"; c.beginPath(); c.ellipse(r() * s, r() * s, 2 + r() * 2, 1 + r(), r() * 3, 0, TAU); c.fill(); } };
 PAINT.cityLamp = (c, s, r) => { PAINT.cityFlags(c, s, r); const g = c.createRadialGradient ? c.createRadialGradient(s * .5, s * .3, 0, s * .5, s * .3, s * .5) : null; if (g) { g.addColorStop(0, "#ffe08acc"); g.addColorStop(1, "#ffe08a00"); c.fillStyle = g; c.fillRect(0, 0, s, s); }
   c.fillStyle = "#00000044"; c.beginPath(); c.ellipse(s * .56, s * .86, s * .16, s * .06, 0, 0, TAU); c.fill(); c.fillStyle = "#2a1e26"; c.fillRect(s * .46, s * .3, s * .08, s * .56); c.fillRect(s * .38, s * .82, s * .24, s * .06);
   c.fillStyle = "#3a2a30"; c.fillRect(s * .36, s * .14, s * .28, s * .2); c.fillStyle = LW.glow; c.fillRect(s * .4, s * .17, s * .2, s * .14); c.fillStyle = "#fff6d8"; c.fillRect(s * .46, s * .2, s * .08, s * .08); };
@@ -880,10 +907,10 @@ export function drawLandscapeTile(ctx, t, x, y, s, tiles, w, flat = false) {
       const under = [[0, 1], [1, 0], [-1, 0], [0, -1]].map(([dx, dy]) => tiles?.[(y + dy) * w + x + dx]).find((n) => n && !n.canopy && !n.blocked && PAINT[n.kind] && !LETHAL_UNDER.has(n.kind)), tex = under && topTexture(under.kind, variant, s);
       if (tex) { ctx.drawImage(tex, px, y * s, s + .5, s + .5); ctx.fillStyle = "#00000055"; ctx.fillRect(px, y * s, s + .5, s + .5); }
       ctx.fillStyle = "#00000030"; ctx.beginPath(); ctx.ellipse(px + s / 2, y * s + s * .6, s * .42, s * .16, 0, 0, TAU); ctx.fill(); } // (drawn again over the trunk: no second shadow on its foot)
-    const leaf = t.kind === "canopyLeaf", under = leaf ? s * .14 : s * .26; ctx.fillStyle = leaf ? "#2c5a24" : "#4a3220"; ctx.fillRect(px, py + s, s + 1, under);
+    const leaf = t.kind === "canopyLeaf", under = leaf ? s * .14 : s * .26; ctx.fillStyle = leaf ? "#2c5a24" : treeLookNow?.under || "#4a3220"; ctx.fillRect(px, py + s, s + 1, under);
     if (leaf) { ctx.fillStyle = "#3f8a35aa"; for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.arc(px + s * (.2 + k * .3), py + s + under, s * .1, 0, TAU); ctx.fill(); } }
   } else if (lift > 0) { // cliff face down to the tile's ground line, lit from the upper left
-    const face = (t.kind === "canopyTrunk" ? FACE.trunk : t.volcanic ? FACE.volcanic : FACE[t.landscape]) || FACE.mountains, south = tiles?.[(y + 1) * w + x];
+    const face = (t.kind === "canopyTrunk" ? treeLookNow?.face || FACE.trunk : t.volcanic ? FACE.volcanic : FACE[t.landscape]) || FACE.mountains, south = tiles?.[(y + 1) * w + x];
     ctx.fillStyle = grad(ctx, 0, py + s, 0, y * s + s, [[0, face[0]], [1, face[1]]]);
     ctx.fillRect(px, py + s, s + 1, lift + 1);
     ctx.fillStyle = "#00000033"; for (let k = 1; k < Math.ceil(level); k++) ctx.fillRect(px, py + s + k * LIFT_PER_LEVEL * s - 1, s + 1, 1.5);
@@ -902,14 +929,14 @@ export function drawLandscapeTile(ctx, t, x, y, s, tiles, w, flat = false) {
     if (t.landscape === "terraces") { ctx.fillStyle = "#fffdf6cc"; const d = t.detail || 0; for (let k = 0; k < 3; k++) { const dx = s * ((d * (k + 3) % 89) / 89 * .86 + .04), len = Math.min(lift, s * (.12 + ((d >> k) % 5) * .05)); ctx.fillRect(px + dx, py + s, Math.max(1.5, s * .06), len); } } // Terrace Springs: white flowstone dripping from each lip
     if (south && (south.elev || 0) < (t.elev || 0)) { ctx.fillStyle = "#00000022"; ctx.fillRect(px, y * s + s, s + 1, s * .18); } // cast shadow
   }
-  const slot = slotOf(t), paint = slot || t.kind, tex = topTexture(paint, variant, s); // the Rimeglaciers: a crevasse is an icy slot, not the violet void (the Lunar Wastes: a rille a grey one)
+  const slot = slotOf(t), paint = slot || treeWoodNow?.paint[t.kind] || t.kind, tex = topTexture(paint, variant, s); // the Rimeglaciers: a crevasse is an icy slot, not the violet void (the Lunar Wastes: a rille a grey one)
   if (tex) ctx.drawImage(tex, px, py, s + .5, s + .5);
   else { ctx.save(); ctx.translate(px, py); PAINT[paint](ctx, s, rand(variant + 1)); ctx.restore(); } // no offscreen canvas (tests, old browsers)
   if (t.slide) chuteMarks(ctx, t, px, py, s); // the Great Ranges: a scree chute's downhill chevrons
   if (!staticPass && !slot) animate(ctx, t, px, py, s);
   if (t.landscape === "thornglass") thornGlow(ctx, t, x, y, s, tiles, w); // release 723
   else if (t.landscape === "arena") arenaGlow(ctx, t, x, y, s, tiles, w); // release 724
-  if (t.canopy && (t.look != null || treeSeasonNow)) drawTreeWear(ctx, t, px, py, s); // release 645: the tree package's bark tints and leaves
+  if (t.canopy && (t.look != null || treeSeasonNow || treeLookNow)) drawTreeWear(ctx, t, px, py, s); // release 645: the tree package's bark tints and leaves
   if (!t.canopy && !t.mushroom) drawLevelMarks(ctx, t, x, y, px, py, s, tiles, w); // release 637: the great tree's wood is not notched with level marks
   if (lift > 0) { // rim light on edges that drop away, shade on lower sides
     const at = (dx, dy) => tiles?.[(y + dy) * w + x + dx], lower = (n) => !n || (n.elev || 0) < (t.elev || 0);
@@ -931,12 +958,12 @@ export function drawLandscapeTile(ctx, t, x, y, s, tiles, w, flat = false) {
 // like rails along the climb. Painted with the tile into the ground cache: nothing per frame.
 export const CANOPY_RIM = { drop: 2, edge: "#f3d98ccc", inset: "#2a180c99", width: .075 };
 function canopyRim(ctx, t, x, y, px, py, s, tiles, w) {
-  const R = CANOPY_RIM, e = t.elev || 0, th = Math.max(1.5, s * R.width), at = (dx, dy) => (x + dx < 0 || x + dx >= w) ? null : tiles?.[(y + dy) * w + x + dx];
+  const R = CANOPY_RIM, WD = treeWoodNow, e = t.elev || 0, th = Math.max(1.5, s * R.width), at = (dx, dy) => (x + dx < 0 || x + dx >= w) ? null : tiles?.[(y + dy) * w + x + dx];
   const ends = (n) => !n || (!n.blocked && (e - (n.elev || 0) >= R.drop || LETHAL_UNDER.has(n.kind))); // a wall beside it cannot be stepped into
   const n = ends(at(0, -1)), so = ends(at(0, 1)), we = ends(at(-1, 0)), ea = ends(at(1, 0)); if (!n && !so && !we && !ea) return;
-  ctx.fillStyle = R.inset; // a dark line just inside the gold, so the rim reads on pale leaves and dark bark alike
+  ctx.fillStyle = WD?.rimInset || R.inset; // a dark line just inside the gold, so the rim reads on pale leaves and dark bark alike
   if (n) ctx.fillRect(px, py + th, s + .5, th * .6); if (so) ctx.fillRect(px, py + s - th * 1.6, s + .5, th * .6); if (we) ctx.fillRect(px + th, py, th * .6, s + .5); if (ea) ctx.fillRect(px + s - th * 1.6, py, th * .6, s + .5);
-  ctx.fillStyle = R.edge;
+  ctx.fillStyle = WD?.rim || R.edge;
   if (n) ctx.fillRect(px, py, s + .5, th); if (so) ctx.fillRect(px, py + s - th, s + .5, th); if (we) ctx.fillRect(px, py, th, s + .5); if (ea) ctx.fillRect(px + s - th, py, th, s + .5);
 }
 // CANOPY_TRAIL (Tim, 2026-12-23: "I'm still not confident that I'll be able to navigate it in standard view"): down the middle of a
@@ -946,7 +973,7 @@ export const CANOPY_TRAIL = { color: "#e8d3a2aa", shade: "#3a24124d", width: .16
 function canopyTrail(ctx, t, x, y, px, py, s, tiles, w) {
   if (t.kind === "canopyTrunk" || t.blocked) return; const T = CANOPY_TRAIL, e = t.elev || 0, wd = Math.max(1.5, s * T.width), c = s / 2;
   const on = (dx, dy) => { const n = (x + dx < 0 || x + dx >= w) ? null : tiles?.[(y + dy) * w + x + dx]; return !!n && n.canopy && !n.blocked && Math.abs((n.elev || 0) - e) <= 1; };
-  for (const [fill, off] of [[T.shade, wd * .35], [T.color, 0]]) { ctx.fillStyle = fill;
+  for (const [fill, off] of treeWoodNow ? [[treeWoodNow.trailShade, wd * .35], [treeWoodNow.trail, 0]] : [[T.shade, wd * .35], [T.color, 0]]) { ctx.fillStyle = fill;
     ctx.fillRect(px + c - wd / 2, py + c - wd / 2 + off, wd, wd);
     if (on(0, -1)) ctx.fillRect(px + c - wd / 2, py + off, wd, c); if (on(0, 1)) ctx.fillRect(px + c - wd / 2, py + c + off, wd, c + .5);
     if (on(-1, 0)) ctx.fillRect(px, py + c - wd / 2 + off, c, wd); if (on(1, 0)) ctx.fillRect(px + c, py + c - wd / 2 + off, c + .5, wd); }
@@ -1015,8 +1042,12 @@ let treeSeasonNow = null;
 // of the section turns a little wrong. One full-size fill when the cache is built; nothing per frame.
 export function bizarroWash(gc, mw, mh, s) { gc.save(); gc.globalCompositeOperation = "difference"; gc.fillStyle = `rgb(${BIZARRO.wash.join(",")})`; gc.fillRect(0, 0, mw * s, mh * s); gc.restore(); }
 export function setTreeSeason(season) { treeSeasonNow = season || null; }
+// A Grove Ascent look pass's bark, leaves and tint over its trees' tiles in place of each tree's own (renderer.ts sets it each frame,
+// null elsewhere; only a look with a `tint` is used: grove-ascent.ts GROVE_PASSES.look 7, the Ashwood).
+let treeLookNow = null, treeWoodNow = null;
+export function setTreeLook(look, wood = null) { treeLookNow = look?.tint ? look : null; treeWoodNow = treeLookNow && wood?.paint ? wood : null; } // wood: GROVE_PASSES.look stdWood (the Ashwood's paints, trail and rim)
 function drawTreeWear(ctx, t, px, py, s) {
-  const L = TREES.looks[t.look] || TREES.looks[0], n = t.leaves || 0, d = (t.x * 7 + t.y * 13) % 17, leaf = (treeSeasonNow && SEASONS.canopy[treeSeasonNow]) || L.leaf;
+  const L = treeLookNow || TREES.looks[t.look] || TREES.looks[0], n = t.leaves || 0, d = (t.x * 7 + t.y * 13) % 17, leaf = (treeSeasonNow && SEASONS.canopy[treeSeasonNow]) || L.leaf;
   if (L.tint && t.kind !== "canopyLeaf") { ctx.fillStyle = L.tint; ctx.fillRect(px, py, s + .5, s + .5); }
   if (treeSeasonNow && SEASONS.wash[treeSeasonNow] && (t.kind === "canopyLeaf" || t.kind === "canopyCrown")) { ctx.fillStyle = SEASONS.wash[treeSeasonNow]; ctx.fillRect(px, py, s + .5, s + .5); } // the leaf platforms take the season
   if (!n) return;

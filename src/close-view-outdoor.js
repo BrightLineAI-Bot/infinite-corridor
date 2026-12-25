@@ -18,12 +18,13 @@
 //
 // Every number is in OUTDOOR. Nothing here runs per frame except outdoorSignature (a pass over the section's tiles and
 // objects, about a thousand reads) and the palette lookup (cached per map).
-import { homeworldSolidVerts, homeworldSolids } from "./machine-homeworld-render.js?v=r1434-b03616cb9c80"; // version 35: the Machine Homeworld
-import { ATLAS_TILE_COLORS } from "./atlas-colors.js?v=r1434-b03616cb9c80";
-import { LIFT_PER_LEVEL, tileLiftScale } from "./landscape.js?v=r1434-b03616cb9c80";
-import { hashSeed } from "./random.js?v=r1434-b03616cb9c80";
-import { TREES } from "./trees.js?v=r1434-b03616cb9c80";
-import { LANDFORM_DECKS } from "./landform-decks.js?v=r1434-b03616cb9c80"; // landscape 46: the land decks (landDeckSolids)
+import { homeworldSolidVerts, homeworldSolids } from "./machine-homeworld-render.js?v=r1437-d429719c3c48"; // version 35: the Machine Homeworld
+import { ATLAS_TILE_COLORS } from "./atlas-colors.js?v=r1437-d429719c3c48";
+import { LIFT_PER_LEVEL, tileLiftScale } from "./landscape.js?v=r1437-d429719c3c48";
+import { hashSeed } from "./random.js?v=r1437-d429719c3c48";
+import { TREES } from "./trees.js?v=r1437-d429719c3c48";
+import { GROVE_PASSES, groveLookOf, groveLookSky, groveTreeLook, isGroveLamp } from "./grove-ascent.js?v=r1437-d429719c3c48"; // the Grove Ascent's look passes (GROVE_PASSES.look): its sky, bark and leaves, canopy density, air and glow
+import { LANDFORM_DECKS } from "./landform-decks.js?v=r1437-d429719c3c48"; // landscape 46: the land decks (landDeckSolids)
 const LANDFORM_DECKS_VIEW = { get slab() { return LANDFORM_DECKS.view.slab; }, get rail() { return LANDFORM_DECKS.view.rail; }, get post() { return LANDFORM_DECKS.view.post; }, get maxVerts() { return LANDFORM_DECKS.view.maxVerts; } }; // read at call time // a great tree's bark and leaves (its `look`), for its crown in Close View (GREAT_TREE_DRESS)
 
 const f = Object.freeze;
@@ -203,9 +204,9 @@ export const OUTDOOR = f({
     f({ test: /^castle|Wall$|wall$/, h: 1.9, jitter: .1, mat: 1, inset: 0 }),
     f({ test: /^crag$/, h: 1.3, jitter: .7, perLevel: .18, mat: 0, inset: .04, taper: .12 }),
     f({ test: /^karstSpire$/, h: 2.4, jitter: .7, perLevel: .1, mat: 0, inset: .16, taper: .72 }), // the Karst Jungle: a bare fluted limestone pinnacle on a crown
-    f({ test: /^stranglerFig$/, h: 1.9, jitter: .4, mat: 5, inset: .26, taper: .25 }), // and a strangler fig's cage of roots
+    f({ test: /^(stranglerFig|petrifiedCage)$/, h: 1.9, jitter: .4, mat: 5, inset: .26, taper: .25 }), // and a strangler fig's cage of roots
     f({ test: /^cityLamp$/, h: 1.7, jitter: .1, mat: 1, inset: .38, taper: .2 }), // the Lantern Wards: a lantern on its post
-    f({ test: /^groveLantern$/, h: 1.3, jitter: .1, mat: 5, inset: .4, taper: .25 }), // a Grove Ascent's old lantern on its wooden post
+    f({ test: /^(groveLantern|ashLantern)$/, h: 1.3, jitter: .1, mat: 5, inset: .4, taper: .25 }), // a Grove Ascent's old lantern on its wooden post
     f({ test: /^cityFountain$/, h: .45, jitter: .05, mat: 1, inset: .04, taper: .05 }), // and a fountain's basin
     f({ test: /^strataSpire$/, h: 1.9, jitter: .6, perLevel: .1, mat: 0, inset: .18, taper: .45 }), // the Painted Hills: a banded hoodoo under its cap rock
     f({ test: /Spire$|Cluster$|Stack$/, h: 2.1, jitter: .8, mat: 2, inset: .14, taper: .7 }),
@@ -368,6 +369,8 @@ export const OUTDOOR = f({
 });
 
 const rgb01 = (c) => [c[0] / 255, c[1] / 255, c[2] / 255];
+// a tile's colour in the scene: its atlas colour, or a Grove Ascent look pass's own for its kind (GROVE_PASSES.look `tiles`: the Ashwood's ash wood)
+const tileHex = (map, kind) => (map?.groveAscent && groveLookOf(map)?.tiles?.[kind]) || ATLAS_TILE_COLORS[kind] || ATLAS_TILE_COLORS.blocked;
 const hex01 = (h) => { const n = parseInt(String(h || "#4a4a46").slice(1, 7), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
 const DEG = Math.PI / 180;
 // a small integer hash, the same for the same inputs (generation never reads it: presentation only)
@@ -407,6 +410,7 @@ export function moodFor(seed, rx, ry, weather) {
 // The sky's numbers for the GPU, made once per sky, weather and mood (0-1 colours, the sun's direction).
 const SKY_GL = new Map(), SKY_MAP = new WeakMap();
 export function outdoorSky(map) {
+  const grove = groveLookSky(map); if (grove) return grove; // a Grove Ascent laid with a look pass keeps that pass's sky
   const known = map && typeof map === "object" ? SKY_MAP.get(map) : null; if (known && known.weather === map.weather) return known.sky;
   const sky = outdoorSkyMix(outdoorSkyId(map), outdoorMoodId(map), map?.weather); if (map && typeof map === "object") SKY_MAP.set(map, { weather: map.weather, sky }); return sky;
 }
@@ -443,7 +447,7 @@ export function outdoorLightning(now, strength) {
 export function outdoorTerrainData(map, out = null) {
   const w = Math.max(1, Number(map?.width) || 32), tiles = map?.tiles || [], h = Math.max(1, Number(map?.height) || Math.floor(tiles.length / w));
   const data = out && out.length >= w * h * 4 ? out : new Uint8Array(w * h * 4);
-  for (let i = 0; i < w * h; i++) { const t = tiles[i], o = i * 4; const c = hex01(ATLAS_TILE_COLORS[t?.kind] || ATLAS_TILE_COLORS.blocked);
+  for (let i = 0; i < w * h; i++) { const t = tiles[i], o = i * 4; const c = hex01(tileHex(map, t?.kind));
     data[o] = Math.round(c[0] * 255); data[o + 1] = Math.round(c[1] * 255); data[o + 2] = Math.round(c[2] * 255);
     const lv = Math.max(0, Math.min(OUTDOOR.relief.levels, Math.round(Number(t?.elev) || 0)));
     data[o + 3] = (isWater(t) ? 1 : 0) | (outdoorOutcrop(t) ? 2 : 0) | (lv << 2) | (outdoorSurface(t?.kind) << 5); }
@@ -490,7 +494,8 @@ export function outdoorMesh(map, sky, relief = null) { // R: the section's relie
   for (const o of map?.objects || []) if (o?.kind === "greatBuilding" && o.lidFire?.bounds && keeps.length < 3) keeps.push({ bounds: o.lidFire.bounds, lidKeep: true }); // step 5 (watcher-eye.ts): and the Lidwardens' keep's, over its footprint
   const DR = greatTreeDressBound(map); // a great tree's crown, bark and roots (GREAT_TREE_DRESS)
   const LD = landDeckVertsBound(map); // LANDFORM_DECKS: the land decks' slabs, planks and rails
-  const V = new Float32Array((outcrops * 72 + trees.length * 240 + (TW ? Mn.max * 30 : 0) + towers.length * 30 + keeps.length * 160 + HW + DR + LD) * OUTDOOR_FLOATS); let n = 0;
+  const GLOW = groveLookOf(map) ? GROVE_PASSES.glowDecor : null; // a Grove Ascent's look pass: a lit head on each lantern post and glowcap (at most GLOW.max, 30 vertices each)
+  const V = new Float32Array(((GLOW ? GLOW.max * 30 : 0) + outcrops * 72 + trees.length * 240 + (TW ? Mn.max * 30 : 0) + towers.length * 30 + keeps.length * 160 + HW + DR + LD) * OUTDOOR_FLOATS); let n = 0;
   const frost = sky?.frost || 0;
   // Rough outcrops (rock, rubble) are faceted mounds: each tile a ring of eight points round its peak, the points shared with
   // a rough neighbour at the heights both compute alike (so a run of rubble is one lumpy ridge, with no seams), the open
@@ -501,7 +506,7 @@ export function outdoorMesh(map, sky, relief = null) { // R: the section's relie
     return (sum / Math.max(1, k)) * (open ? M.rim : M.inner) * (1 - M.jitter + 2 * M.jitter * outdoorHash(cx, cy, 21)); };
   const edgeZ = (ax, ay, bx, by, H) => R(bx, by) ? (H + Hh(bx, by)) * .5 * (1 - M.jitter + 2 * M.jitter * outdoorHash(ax + bx, ay + by, 23)) : H * M.rim * (1 - M.jitter + 2 * M.jitter * outdoorHash(ax + bx, ay + by, 29));
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const H = heights[y * w + x]; if (!(H > 0)) continue; const t = tiles[y * w + x], r = outcropRule(String(t.kind || ""));
-    const base = hex01(ATLAS_TILE_COLORS[t.kind] || ATLAS_TILE_COLORS.blocked), shade = .9 + .2 * outdoorHash(x, y, 3), col = base.map((v) => Math.min(1, v * shade * (r.mat === 1 ? 1.25 : 1.15) + .03));
+    const base = hex01(tileHex(map, t.kind)), shade = .9 + .2 * outdoorHash(x, y, 3), col = base.map((v) => Math.min(1, v * shade * (r.mat === 1 ? 1.25 : 1.15) + .03));
     const top = frost > 0 && r.mat === 0 ? col.map((v) => v + (.92 - v) * frost) : col;
     if (rough[y * w + x]) { centre(x + .5, y + .5, H * .35);
       const ring = [[x, y, cornerZ(x, y)], [x + .5, y, edgeZ(x, y, x, y - 1, H)], [x + 1, y, cornerZ(x + 1, y)], [x + 1, y + .5, edgeZ(x, y, x + 1, y, H)],
@@ -521,6 +526,12 @@ export function outdoorMesh(map, sky, relief = null) { // R: the section's relie
     z0 = sideFrom(x - 1, y); if (z0 < H) n = pushQuad(V, n, [x0, y0, z0], [x0, y1, z0], [tx0, ty1, H], [tx0, ty0, H], col, r.mat); // west
     z0 = sideFrom(x + 1, y); if (z0 < H) n = pushQuad(V, n, [x1, y1, z0], [x1, y0, z0], [tx1, ty0, H], [tx1, ty1, H], col, r.mat); // east
     n = pushQuad(V, n, [tx0, ty0, H], [tx0, ty1, H], [tx1, ty1, H], [tx1, ty0, H], top, r.mat); }
+  if (GLOW) { const LG = groveLookOf(map).glow; let lit = 0; // mat 9: lit from within (close-view-gl.ts PROP_FS), steady with reduced motion (u_time 0)
+    const head = (x0, y0, x1, y1, z0, z1, col) => { centre((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); const A = [x0, y0, z0], B = [x1, y0, z0], C = [x1, y1, z0], Dd = [x0, y1, z0], A1 = [x0, y0, z1], B1 = [x1, y0, z1], C1 = [x1, y1, z1], D1 = [x0, y1, z1];
+      n = pushQuad(V, n, A, B, B1, A1, col, 9); n = pushQuad(V, n, B, C, C1, B1, col, 9); n = pushQuad(V, n, C, Dd, D1, C1, col, 9); n = pushQuad(V, n, Dd, A, A1, D1, col, 9); n = pushQuad(V, n, A1, B1, C1, D1, col, 9); };
+    for (let i = 0; i < w * h && lit < GLOW.max; i++) { const t = tiles[i], H = heights[i]; if (!(H > 0) || !t) continue; const x = i % w, y = Math.floor(i / w);
+      if (isGroveLamp(t.kind)) { const q = GLOW.lantern.w; head(x + .5 - q, y + .5 - q, x + .5 + q, y + .5 + q, H, H + GLOW.lantern.tall, LG.lantern); lit++; }
+      else if (t.kind === "glowcap") { const q = GLOW.cap.r; head(x + .5 - q, y + .5 - q, x + .5 + q, y + .5 + q, H, H + .08, LG.cap); lit++; } } }
   // battlements (OUTDOOR.towering.merlon): along a towering top's open edges (a wall's top, or its roof's edge over a drop), a
   // merlon every `w + gap` along the world's own axis so a run reads unbroken across tiles; none toward the structure's own
   // lower ledges. Five faces each (never a bottom); at most `max`.
@@ -530,7 +541,7 @@ export function outdoorMesh(map, sky, relief = null) { // R: the section's relie
     const P = Mn.w + Mn.gap;
     for (let pass = 0; pass < 2; pass++) for (let y = 0; y < h && merlons < Mn.max; y++) for (let x = 0; x < w && merlons < Mn.max; x++) { const i = y * w + x, t = tiles[i], wallTop = TW.wall[i] > 0 && heights[i] > 0, roof = TW.level[i] > 0 && !t?.blocked && !relief.ramp[i];
       if (pass === 0 ? !roof : !wallTop) continue; /* the roofs' edges first (where the Wayfarer stands), then the walls' tops */ const z = wallTop ? heights[i] : relief.top[i]; if (!(z > OUTDOOR.towering.face.minDrop)) continue;
-      const col = hex01(ATLAS_TILE_COLORS[t.kind] || ATLAS_TILE_COLORS.blocked).map((v) => Math.min(1, v * 1.2 + .03));
+      const col = hex01(tileHex(map, t.kind)).map((v) => Math.min(1, v * 1.2 + .03));
       for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) { const X = x + dx, Y = y + dy, q = topOf(X, Y);
         if (q >= z - 1 || (!wallTop && ours(X, Y) && q > 0)) continue; // not an open edge, or onto its own ledge (a balcony, the stair, a climb)
         const along = dx === 0, a0 = along ? x : y; // the edge runs along x (north and south edges) or along y
@@ -788,7 +799,7 @@ function greatTreeDress(V, n0, map, relief, bound) {
   // rounded bark body tapering to its free tips, knuckles where limbs fork and collars where they leave a deck or meet wood
   const layerStart = n;
   for (let tier = 0; tier < layers.length; tier++) { const layer = layers[tier]; // the crown deck's tier, then TREES_V25's upper floors
-  { const Ly = D.layer, start = layerStart, cap = Ly.maxVerts[DRESS.quality] - 200, every = Ly.fringe[DRESS.quality] + (isGrove(map) ? D.grove.fringe : 0), look = TREES.looks[(Number(map.canopy?.trees?.at?.(-1)?.look ?? map.canopy?.look) || 0) % TREES.looks.length], barkD = hex01(look.bark[1]), barkL = hex01(look.bark[0]), leaf = look.leaf.map(hex01), deckC = [.24, .4, .17].map((v, k) => v * .75 + leaf[0][k] * .25);
+  { const Ly = D.layer, start = layerStart, cap = Ly.maxVerts[DRESS.quality] - 200, every = Math.max(1, Ly.fringe[DRESS.quality] + (isGrove(map) ? D.grove.fringe + (groveLookOf(map)?.canopy.fringe || 0) : 0)), look = groveTreeLook(map) || TREES.looks[(Number(map.canopy?.trees?.at?.(-1)?.look ?? map.canopy?.look) || 0) % TREES.looks.length], barkD = hex01(look.bark[1]), barkL = hex01(look.bark[0]), leaf = look.leaf.map(hex01), deckC = [.24, .4, .17].map((v, k) => v * .75 + leaf[0][k] * .25);
     const LB = Ly.limb, SF = canopyLimbSurface(map, tier), own = SF.limbs, platCells = SF.platformCells, body = LB.body[DRESS.quality], wornC = barkL.map((v) => Math.min(1, v * 1.3 + .06)), limbTop = barkL.map((v, k) => Math.min(1, v * .8 + deckC[k] * .35)), weave = barkL.map((v, k) => Math.min(1, v * .95 + deckC[k] * .2));
     const levelAt = (X, Y) => X >= 0 && Y >= 0 && X < w && Y < h ? layer[Y * w + X] : NaN;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, L0 = layer[i]; if (!Number.isFinite(L0) || own.has(i) || platCells.has(i)) continue; const z = L0 * K, tint = .9 + .2 * outdoorHash(x, y, 77), FL = Ly.floor, pick = outdoorHash(x, y, 141), base = tier > 0 ? (pick < FL.moss ? FL.tops.moss : pick < FL.moss + FL.bark ? barkL.map((v) => v * .9) : pick < FL.moss + FL.bark + FL.litter ? FL.tops.litter : deckC) : deckC, top = base.map((v) => Math.min(1, v * tint));
@@ -882,10 +893,10 @@ function greatTreeDress(V, n0, map, relief, bound) {
     else if (k === "vine") { const gz = relief && o.to ? zOf(Number(o.to.x) + .5, Number(o.to.y) + .5) : 0, len = Math.max(1, z - gz), tx = o.to ? Number(o.to.x) + .5 - x : 0, ty = o.to ? Number(o.to.y) + .5 - y : 1, tl = Math.hypot(tx, ty) || 1, vx = x + tx / tl * FD.vine.out, vy = y + ty / tl * FD.vine.out; // hung over the rim toward its foot
       for (let q = 0; q < FD.vine.strands; q++) { const sx = vx + (q - (FD.vine.strands - 1) / 2) * .12, l = len * (1 - q * .04); strand(sx, vy, z, l, FD.vine.w, FD.vine.color); for (let f = 1; f < FD.vine.leaves; f++) flat(sx + (f % 2 ? .08 : -.08), vy, z - l * f / FD.vine.leaves, .11, 5, FD.vine.leaf, q * 13 + f); } } }
   for (const tr of dressTrees(map)) {
-    const start = n, cap = start + D.maxVerts[DRESS.quality] * (tr.grove ? D.grove.share : 1) - 220, room = () => n < cap && n - n0 < bound - 220; // every element is under 220 vertices
+    const start = n, cap = start + D.maxVerts[DRESS.quality] * (tr.grove ? (groveLookOf(map)?.canopy.share ?? D.grove.share) : 1) - 220, room = () => n < cap && n - n0 < bound - 220; // every element is under 220 vertices
     const x0 = Number(tr.x0), y0 = Number(tr.y0), N = Number(tr.size), x1 = x0 + N, y1 = y0 + N, seed = x0 * 131 + y0 * 977 + N, top = relief ? zOf(x0 + N / 2, y0 + N / 2) : Number(tr.top) * K;
     if (!(top > 1)) continue;
-    const look = TREES.looks[(Number(tr.look) || 0) % TREES.looks.length], barkL = hex01(look.bark[0]), barkD = hex01(look.bark[1]), leaf = look.leaf.map(hex01), leafHi = leaf[3].map((v) => Math.min(1, v * 1.08));
+    const look = groveTreeLook(map) || TREES.looks[(Number(tr.look) || 0) % TREES.looks.length], barkL = hex01(look.bark[0]), barkD = hex01(look.bark[1]), leaf = look.leaf.map(hex01), leafHi = leaf[3].map((v) => Math.min(1, v * 1.08)), accent = look.accent ? hex01(look.accent) : null; // accent: a look pass's red (the Ashwood's), a crown clump in `accentEvery` and the berries
     // bark: a shell over the trunk's faces (its grain, in place of the ground's strata), ridges up each face, burls
     { const o = D.ridges.shell, zt = top - .03, bk = barkL.map((v, i) => (v + barkD[i]) / 2); centre(x0 + N / 2, y0 + N / 2, zt / 2);
       n = pushQuad(V, n, [x0, y0 - o, 0], [x1, y0 - o, 0], [x1, y0 - o, zt], [x0, y0 - o, zt], bk, 5); n = pushQuad(V, n, [x1 + o, y0, 0], [x1 + o, y1, 0], [x1 + o, y1, zt], [x1 + o, y0, zt], bk, 5);
@@ -910,10 +921,10 @@ function greatTreeDress(V, n0, map, relief, bound) {
         if (u < L) { px = x0 - out + u; py = y0 - out; } else if ((u -= L) < L) { px = x1 + out; py = y0 - out + u; } else if ((u -= L) < L) { px = x1 + out - u; py = y1 + out; } else { u -= L; px = x0 - out; py = y1 + out - u; }
         const r = G.r * (.85 + .3 * outdoorHash(seed, ri, i + 310)), hh = G.h * (.8 + .4 * outdoorHash(seed, ri, i + 320)), zt = top - G.drop - .2 * outdoorHash(seed, ri, i + 330), zb = zt - hh;
         if (!clear(px - r, py - r, px + r, py + r, zb, zt)) continue;
-        const tone = leaf[(i + ri) % 3], hi = ri === 0 ? leafHi : leaf[(i + 1) % 4]; blob(px, py, zb, r, hh, ri === 0 ? 6 : 5, tone, hi, 4, seed + ri * 97 + i);
+        const tone = accent && (i + ri * 5) % look.accentEvery === look.accentEvery - 1 ? accent : leaf[(i + ri) % 3], hi = ri === 0 ? leafHi : leaf[(i + 1) % 4]; blob(px, py, zb, r, hh, ri === 0 ? 6 : 5, tone, hi, 4, seed + ri * 97 + i);
         if (outdoorHash(seed, ri, i + 340) < Q.hang && i % D.hang.every === 0 && room()) { const hl = D.hang.len[0] + (D.hang.len[1] - D.hang.len[0]) * outdoorHash(seed, ri, i + 350), sx = px + (outdoorHash(seed, ri, i + 360) - .5) * r, sy = py + (outdoorHash(seed, ri, i + 370) - .5) * r;
           if (clear(sx - .1, sy - .1, sx + .1, sy + .1, zb - hl, zb)) strand(sx, sy, zb + .1, hl, D.hang.w, leaf[2]); }
-        if (outdoorHash(seed, ri, i + 380) < Q.fruit && i % D.fruit.every === 1 && room()) { const fc = D.fruit.colors[(seed + i) % D.fruit.colors.length]; for (let k = 0; k < 3; k++) bead(px + (k - 1) * .12, py + (outdoorHash(seed, i, k) - .5) * .2, zb + .05 - k * .06, D.fruit.r, D.fruit.r * 1.4, fc, 7); } } }
+        if (outdoorHash(seed, ri, i + 380) < Q.fruit && i % D.fruit.every === 1 && room()) { const fc = accent || D.fruit.colors[(seed + i) % D.fruit.colors.length]; for (let k = 0; k < 3; k++) bead(px + (k - 1) * .12, py + (outdoorHash(seed, i, k) - .5) * .2, zb + .05 - k * .06, D.fruit.r, D.fruit.r * 1.4, fc, 7); } } }
     // knotted boughs: from the crown's corners out over the drop, each ending in leaves
     const nb = D.boughs.count[0] + Math.floor(outdoorHash(seed, 1, 400) * (D.boughs.count[1] - D.boughs.count[0] + 1));
     for (let i = 0; i < nb && room(); i++) { const c = (seed + i * 3) % 4, cx = c === 1 || c === 2 ? x1 : x0, cy = c >= 2 ? y1 : y0, ox = c === 1 || c === 2 ? 1 : -1, oy = c >= 2 ? 1 : -1, B = D.boughs, ex = cx + ox * B.reach * .72, ey = cy + oy * B.reach * .72, ez = top + B.rise * (.6 + .4 * outdoorHash(seed, i, 410));
@@ -952,7 +963,7 @@ function greatTreeLimbs(V, n, map, relief, cap) {
   for (const p of greatTreeLimbPaths(map)) {
     if (n - start + (p.tiles.length * seg + 4) * 48 + 200 > cap) break;
     const C = p.tiles.map(([x, y]) => [x + .5, y + .5]), m = C.length, own = p.tiles[p.joinStart ? 1 : 0], t0 = tiles[own[1] * w + own[0]];
-    const look = TREES.looks[(Number(t0?.look) || 0) % TREES.looks.length], barkL = hex01(look.bark[0]), barkD = hex01(look.bark[1]), topC = barkL.map((v) => Math.min(1, v * 1.12 + .03));
+    const look = groveTreeLook(map) || TREES.looks[(Number(t0?.look) || 0) % TREES.looks.length], barkL = hex01(look.bark[0]), barkD = hex01(look.bark[1]), topC = barkL.map((v) => Math.min(1, v * 1.12 + .03));
     const S = [], at = (i) => C[Math.max(0, Math.min(m - 1, i))];
     for (let i = 0; i < m - 1; i++) for (let k = 0; k < seg; k++) { const u = k / seg, P0 = at(i - 1), P1 = at(i), P2 = at(i + 1), P3 = at(i + 2);
       const cr = (a, b, c, d) => .5 * (2 * b + (-a + c) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (-a + 3 * b - 3 * c + d) * u * u * u);
@@ -1048,7 +1059,8 @@ export function greatTreeAir(F, map, now, reduce = false, quality = "balanced") 
   const P = GREAT_TREE_DRESS.polish, K = OUTDOOR.terrain.canopyLevel, t = now / 1000; let lo = Infinity; for (const d of map.canopyDecks) { const L = Number(d?.level); if (L < lo) lo = L; }
   if (!reduce) { F.sway[0] = P.sway.amp; F.sway[1] = t % 3600; F.sway[2] = P.sway.freq; F.sway[3] = 1; }
   if (quality !== "low") { F.canopyFx[0] = P.shade.dapple; F.canopyFx[1] = (lo - 2) * K; F.canopyFx[2] = P.shade.under; F.canopyFx[3] = reduce ? 0 : (t * P.shade.drift) % 1000; }
-  if (F.tower[0] > 0) for (let k = 0; k < 3; k++) F.towerC[k] += (P.deep[k] - F.towerC[k]) * P.deepMix;
+  const GL = groveLookOf(map)?.air; if (GL && quality !== "low") { F.canopyFx[0] = GL.dapple; F.canopyFx[2] = GL.under; } // a Grove Ascent's look pass: its dapple and shade
+  if (F.tower[0] > 0) for (let k = 0; k < 3; k++) F.towerC[k] += ((GL ? GL.deep[k] : P.deep[k]) - F.towerC[k]) * (GL ? GL.deepMix : P.deepMix);
   return true;
 }
 // How tall one level of the tile at index i is drawn (a towering structure's, else outdoorLevelHeight). Pure.
@@ -1126,7 +1138,7 @@ export function outdoorTerrainMesh(map, R = outdoorRelief(map)) {
   const own = R.own, zc = (i, x, y) => ramp[i] === 2 ? own[i * 4 + (y > Math.floor(i / w) ? (x > i % w ? 2 : 3) : (x > i % w ? 1 : 0))] : ramp[i] ? corner[y * W + x] : top[i]; // TREE_WALK: a walkway tile's own corners
   const SIDES = [[0, -1, 0, 0, 1, 0], [1, 0, 1, 0, 1, 1], [0, 1, 1, 1, 0, 1], [-1, 0, 0, 1, 0, 0]]; // neighbour, then the edge's ends (counter-clockwise from above)
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, t = tiles[i]; if (outdoorOutcrop(t)) continue; // an outcrop's own solid covers it
-    const col = hex01(ATLAS_TILE_COLORS[t?.kind] || ATLAS_TILE_COLORS.blocked), pit = top[i] < -OUTDOOR.terrain.pitDepth + 1e-6;
+    const col = hex01(tileHex(map, t?.kind)), pit = top[i] < -OUTDOOR.terrain.pitDepth + 1e-6;
     const a = [x, y, zc(i, x, y)], b = [x + 1, y, zc(i, x + 1, y)], c = [x + 1, y + 1, zc(i, x + 1, y + 1)], d = [x, y + 1, zc(i, x, y + 1)];
     if (outdoorLimbSwept(t)) { const g = [.32, .3, .24].map((v, k) => v * Tr.shade + (col[k] * .1)); put([x, y, 0], 0, 0, 1, g, 5); put([x + 1, y, 0], 0, 0, 1, g, 5); put([x + 1, y + 1, 0], 0, 0, 1, g, 5); put([x, y, 0], 0, 0, 1, g, 5); put([x + 1, y + 1, 0], 0, 0, 1, g, 5); put([x, y + 1, 0], 0, 0, 1, g, 5); continue; } // a great tree's limb: only its shade here (the swept branch is in the solids: no slab, no strut to the trunk)
     tri(a, b, c, col, pit ? 3 : 0); tri(a, c, d, col, pit ? 3 : 0);
@@ -1284,7 +1296,7 @@ const PROP_RECIPES = {
   // a way through a wall: a crossing's way out, a building's door (dark beyond; its frame lit; locked, barred, or open with its door
   // swung back into the room), or a ladder up to a hatch. Open doors stand open so the view through them is never blocked.
   doorway(V, n, o, C, k) {
-    if (o.groveExit) { const bark = hex01("#5a3e26"), barkL = hex01("#7a5634"), glow = [.45, 1, .7]; // a Grove Ascent's way out: a hollow under an arch of roots, faintly lit
+    if (o.groveExit) { const bark = hex01(PROP_LOOK.exitWood?.[0] || "#5a3e26"), barkL = hex01(PROP_LOOK.exitWood?.[1] || "#7a5634"), glow = PROP_LOOK.groveExit || [.45, 1, .7]; // a look pass's glow (outdoorProps sets PROP_LOOK) // a Grove Ascent's way out: a hollow under an arch of roots, faintly lit
       for (const u of [-1, 1]) { n = pbox(V, n, u * .34, .4, 0, .09, .12, .7, bark, 5, .03); n = pbox(V, n, u * .26, .4, .66, .1, .11, .22, barkL, 5, .03); }
       n = pbox(V, n, 0, .4, .86, .22, .12, .1, bark, 5, .04); n = pbox(V, n, 0, .48, 0, .26, .02, .82, [.02, .04, .03], 7); n = pbox(V, n, 0, .46, .02, .18, .01, .5, glow, 9); return n; }
     if (o.kind === "buildingStair" && o.dir !== "door") { const wd = hex01("#8a6a3e"); // a ladder against the wall, up to a hatch
@@ -1318,7 +1330,9 @@ export function outdoorWallFacing(map, x, y) {
 }
 // The props of a section (or a floor) as solids, in the same vertex layout as outdoorMesh. zAt(x, y): the floor's height
 // there (0 outdoors). Returns { data, verts, props, objects } (objects: the props drawn, for their shadows). Pure.
+const PROP_LOOK = { groveExit: null, exitWood: null }; // the props being built: a Grove Ascent look pass's colours (GROVE_PASSES.look), else null
 export function outdoorProps(map, zAt = null, seen = null) {
+  PROP_LOOK.groveExit = groveLookOf(map)?.glow.exit || null; PROP_LOOK.exitWood = groveLookOf(map)?.exitWood || null;
   const P = OUTDOOR.props, list = (map?.objects || []).filter((o) => outdoorPropObject(o) && (!seen || seen(Math.floor(o.x + .5), Math.floor(o.y + .5)))).slice(0, P.max), feats = canopyOverlayObjects(map);
   const V = new Float32Array((list.length * P.maxVerts + feats.length * CANOPY_OVERLAY.maxVerts) * OUTDOOR_FLOATS); let n = 0, kept = 0; const objects = [];
   for (const o of list) { const K = P.kinds[o.kind], C = K.colors.map(hex01), k = (Math.round(o.x * 4) * 131 + Math.round(o.y * 4) * 7919) | 0, recipe = PROP_RECIPES[K.recipe];

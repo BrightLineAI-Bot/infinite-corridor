@@ -15,7 +15,7 @@
 // - layAdventureArea: an area's floor plan: plazas joined by winding paths with loops, every door reachable on foot;
 // - adventureCycles / edgeDisjointRoutes / solveAdventurePlan: the proofs the tests (and later callers) use.
 // The Pentagon's version 11 (pentagon.ts) is the first user: its districts, Waystone hub and themed chambers come from here.
-import { hashSeed, rng, byHash } from "./random.js?v=r1434-b03616cb9c80";
+import { hashSeed, rng, byHash } from "./random.js?v=r1437-d429719c3c48";
 
 // Generation is version-pinned through the Pentagon version that uses it (pentagon.ts; atlas `pentVersion`). `live`: whether
 // genuinely new Pentagons adopt it (game.ts recoverPentagonVersion); a Pentagon already pinned keeps its version either way.

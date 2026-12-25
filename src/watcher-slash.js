@@ -16,8 +16,8 @@
 //
 // Save (additive, schema 14; ensureWatcher keeps unknown fields): watcher.ways.slash, watcher.sites.slash.v (+ `from` when moved),
 // session.activeDisplacement.slash (the way, while its pocket crossing is open). Pure rules: no DOM, nothing per frame.
-import { ensureWatcher, watcherBeat, WATCHER_ARC } from "./watcher-arc.js?v=r1434-b03616cb9c80";
-import { eyePassed } from "./watcher-eye.js?v=r1434-b03616cb9c80";
+import { ensureWatcher, watcherBeat, WATCHER_ARC } from "./watcher-arc.js?v=r1437-d429719c3c48";
+import { eyePassed } from "./watcher-eye.js?v=r1437-d429719c3c48";
 
 const f = Object.freeze;
 export const WATCHER_SLASH = f({

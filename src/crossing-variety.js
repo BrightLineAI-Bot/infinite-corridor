@@ -9,13 +9,17 @@
 // 2. Masonry: each unthemed recipe (hollow, cistern, kiln) has three palettes (`masonry`), in the standard view (renderer.ts
 //    MASONRY_PAL, built once) and in Close View (close-view.ts CLOSE_VIEW_MASONRY, built once). Palette 0 is today's.
 // 3. Plans: where the entry, the guardian and the chest sit (`plans`). Today's corner-to-corner is one of five.
+// Version 2 (Tim, 2026-12-25: "The Foundry Bailiffs can also appear in dungeons... they can just be dungeon creatures. And the
+// Augerjaw"): a crossing first generated from version 2 on may also hold one notable fight (`kin`): the Foundry Bailiffs (all
+// three, their squad and sentry) or the Augerjaw, rolled once on this stream and pinned `kin` on its history. A version 1 crossing
+// never rolls it; its plan, masonry and roster are version 2's too (the same rolls on the same stream).
 // Everything here is pure and keyed by seed and id; balance and colours are data.
-import { hashSeed } from "./random.js?v=r1434-b03616cb9c80";
+import { hashSeed } from "./random.js?v=r1437-d429719c3c48";
 
 const f = (o) => { for (const v of Object.values(o)) if (v && typeof v === "object" && !Object.isFrozen(v)) f(v); return Object.freeze(o); };
 
 export const CROSSING_VARIETY = f({
-  version: 1, stream: "crossing-variety:v1",
+  version: 2, stream: "crossing-variety:v1", // (the stream keeps its name: version 2 rolls the plan, masonry and roster as 1 did)
   // Rosters: `base` is what a crossing without the monster pack draws, `pack` what the pack adds (arenas.ts populateDungeonEncounters).
   // hollow, cistern and kiln are today's three (arenas.ts ECOLOGIES + monster-pack.ts PACK_ECOLOGY_ADDITIONS), word for word.
   rosters: {
@@ -87,6 +91,28 @@ export const CROSSING_VARIETY = f({
   plans: { corner: 4, middle: 2, edge: 2, sideVault: 2, wings: 2 },
   vault: { radius: 1, chestDepth: 0 },
   wing: { radius: 2 },
+  // Version 2: the notable fight a crossing may hold (crossingKin, pinned `kin`; game.ts generatePinnedDungeon lays it). `from`: the
+  // variety version that rolls it; each kind's `tier` the least Aperture tier the crossing was found at (the Bailiffs the Stalker's,
+  // stalker.ts STALKER.unlockTier, as on the overworld), `perThousand` its share of the crossings that may hold it (a small crossing with
+  // no room for it holds none, for good: measured over 1,500 fresh crossings: about one in thirteen from tier 3 holds one, one in
+  // twenty-three at tier 2). They come as dungeon creatures: `vitals` are their base health and blow, which the crossing's own
+  // scaling then takes as it takes every creature there (game.ts createEnemyFromSpawn: its dungeon threat, a taste's cut, the
+  // dungeon boost, the Deep Annex's floors, the regional ramp; regionalScale's ordinary threat), never the Stalker's or a Warden's
+  // power. Each Bailiff's `hp` is about a crossing guardian's (a Hollow Marshal's 85 x the gate warden's 1.35) and its sentry a share
+  // of it (bruisers.ts BRUISER_POWER.turret); the Augerjaw holds about three guardians' worth alone.
+  kin: {
+    from: 2,
+    kinds: {
+      bailiffs: { name: "The Foundry Bailiffs", tier: 3, perThousand: 70, vitals: { hp: 150, damage: 14 } },
+      augerjaw: { name: "The Augerjaw", tier: 2, perThousand: 65, vitals: { hp: 420, damage: 17 } },
+    },
+    // Where it stands: floor the entry reaches on foot (no lethal ground, never a doorway, bridge, gate or water), at least
+    // `fromEntry` tiles from the way in, `fromGuardian` from the guardian, `clearOf` from every object (the exit, the chest, stairs,
+    // doors, a trap) and `apart` from every other creature, with at least `space` of the 9 tiles round each body open. The Bailiffs stand in a triangle
+    // `spread` round a centre, all on one level; the Augerjaw on ground it may burrow (croc-burrow.ts crocGround: soft or rock), all of
+    // the 9 tiles round it, with at least `burrowRoom` such tiles joined to it.
+    place: { fromEntry: 8, fromGuardian: 6, clearOf: 2.25, apart: 1.5, space: 6, spread: 1.7, burrowRoom: 90 },
+  },
 });
 
 const u01 = (seed, id, k) => (hashSeed(`${seed}:${CROSSING_VARIETY.stream}:${k}:${id}`) % 100000) / 100000;
@@ -101,6 +127,53 @@ export function crossingRoster(seed, id, { tier = 0, theme = null, region = null
 }
 // The encounter list for a roster key (arenas.ts populateDungeonEncounters), or null for an unknown key.
 export function rosterEcology(key, packed) { const r = CROSSING_VARIETY.rosters[key]; return r ? (packed ? [...r.base, ...r.pack] : r.base) : null; }
+// The notable fight a crossing of version `variety` found at Aperture tier `tier` holds ("bailiffs" | "augerjaw"), or 0. One roll
+// on the variety stream (`kin`), so the plan, masonry and roster draws are untouched.
+export function crossingKin(seed, id, tier = 0, variety = CROSSING_VARIETY.version) {
+  const K = CROSSING_VARIETY.kin; if (!(Number(variety) >= K.from)) return 0;
+  let a = u01(seed, id, "kin") * 1000;
+  for (const [k, r] of Object.entries(K.kinds)) { if (a < r.perThousand) return (Number(tier) || 0) >= r.tier ? k : 0; a -= r.perThousand; } // (each kind its own slice of the roll, held below its tier)
+  return 0;
+}
+const KIN_NEAR = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+// The spawns of crossing `id`'s notable fight `kin` on `map` (its tiles as laid, the guardian and objects in place), or [].
+// `walk`: the floor the entry reaches on foot (arenas.ts footFlood, 1 = reached); `ground(t)`: a tile's burrow class (croc-burrow.ts
+// crocGround). Deterministic: the spots are taken in an order hashed from the seed and id. The ids are stable (each robot's and the
+// beast's), so a fallen one is never laid again (game.ts generatePinnedDungeon checks save.bruisers / save.crocs).
+export function crossingKinSpawns(kin, map, seed, id, walk, ground = null) {
+  const K = CROSSING_VARIETY.kin, P = K.place; if (!K.kinds[kin] || !map?.tiles?.length || !walk) return [];
+  const w = map.width, h = map.height || Math.floor(map.tiles.length / w), T = map.tiles, entry = map.entry || { x: 0, y: 0 };
+  const guards = (map.enemySpawns || []).filter((q) => q.boss || ["gateWarden", "objectiveGuardian", "wingMiniboss", "finalBoss"].includes(q.dungeonRole)), fin = (q) => Number.isFinite(q?.x) && Number.isFinite(q?.y), things = (map.objects || []).filter(fin), others = (map.enemySpawns || []).filter(fin);
+  const floor = (x, y) => { if (x < 1 || y < 1 || x >= w - 1 || y >= h - 1) return null; const t = T[y * w + x]; return t && !t.blocked && !t.environment && !t.doorway && !t.hazard && !t.chasm && !t.pit && !t.water && walk[y * w + x] === 1 && !["bridge", "sealedGate", "dungeonWater", "canyon"].includes(t.kind) ? t : null; };
+  const roomy = (x, y) => { let n = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (floor(x + dx, y + dy)) n++; return n >= P.space; };
+  const clear = (x, y) => Math.hypot(x - entry.x, y - entry.y) >= P.fromEntry && guards.every((q) => Math.hypot(x - q.x, y - q.y) >= P.fromGuardian) && things.every((q) => Math.hypot(x - q.x, y - q.y) >= P.clearOf) && others.every((q) => Math.hypot(x - q.x, y - q.y) >= P.apart);
+  const key = `${seed}:${CROSSING_VARIETY.stream}:kin:${kin}:${id}`, order = [];
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) if (floor(x, y)) order.push([hashSeed(`${key}:${x}:${y}`), x, y]);
+  order.sort((a, b) => a[0] - b[0] || a[2] - b[2] || a[1] - b[1]);
+  if (kin === "bailiffs") {
+    const turn = (hashSeed(`${key}:turn`) % 628) / 100, corners = [0, 1, 2].map((i) => [Math.cos(turn + i * 2.0944) * P.spread, Math.sin(turn + i * 2.0944) * P.spread]);
+    for (const [, cx, cy] of order) {
+      const c = floor(cx, cy), pts = corners.map(([dx, dy]) => [Math.round(cx + dx), Math.round(cy + dy)]);
+      if (pts.every(([x, y]) => { const t = floor(x, y); return t && (Number(t.elev) || 0) === (Number(c.elev) || 0) && roomy(x, y) && clear(x, y); }) && new Set(pts.map(([x, y]) => `${x},${y}`)).size === 3) {
+        const trio = `${seed}:foundry-bailiffs:crossing:v${K.from}:${id}`;
+        return ["bruiserScreen", "bruiserSkull", "bruiserCone"].map((kind, i) => ({ id: `${trio}:${i}`, kind, x: pts[i][0], y: pts[i][1], bruiser: true, bruTrio: trio, boss: false, dungeonKin: kin }));
+      }
+    }
+    return [];
+  }
+  // the Augerjaw: ground it may burrow, enough of it joined to where it stands
+  const soft = (x, y) => { const t = floor(x, y); if (!t) return false; const g = ground ? ground(t) : "soft"; return g === "soft" || g === "rock"; };
+  const region = new Int32Array(w * h).fill(-1), sizes = [], stack = [];
+  for (const [, sx, sy] of order) { const i0 = sy * w + sx; if (region[i0] >= 0 || !soft(sx, sy)) continue; const r = sizes.length; let n = 0; region[i0] = r; stack.push(i0);
+    while (stack.length) { const j = stack.pop(), x = j % w, y = (j - x) / w; n++; for (const [dx, dy] of KIN_NEAR) { const nx = x + dx, ny = y + dy, k = ny * w + nx; if (region[k] >= 0 || !soft(nx, ny)) continue; region[k] = r; stack.push(k); } }
+    sizes.push(n); }
+  for (const [, x, y] of order) {
+    if (!soft(x, y) || !(sizes[region[y * w + x]] >= P.burrowRoom) || !roomy(x, y) || !clear(x, y)) continue;
+    let fine = true; const e0 = Number(floor(x, y).elev) || 0; for (let dy = -1; dy <= 1 && fine; dy++) for (let dx = -1; dx <= 1 && fine; dx++) fine = soft(x + dx, y + dy) && (Number(floor(x + dx, y + dy).elev) || 0) === e0; // ground it burrows all round it, one level
+    if (fine) return [{ id: `${seed}:iron-croc:crossing:v${K.from}:${id}:0`, kind: "ironCroc", x, y, croc: true, boss: false, dungeonKin: kin }];
+  }
+  return [];
+}
 export function crossingPlan(seed, id) { return weighted(Object.entries(CROSSING_VARIETY.plans), u01(seed, id, "plan")); }
 export function crossingMasonry(seed, id) { return Math.floor(u01(seed, id, "masonry") * 3) % 3; }
 // The plan's points on a w×h crossing: entry, guardian and, for `wings` and `sideVault`, the chest's own room. `pick` (0..3) turns

@@ -25,7 +25,7 @@
 //
 // Every number is in BREAKER and BREAKER_ATTACKS; every choice is hashed from stable ids (no Math.random); nothing is allocated per frame
 // past a move's own small record (s.data, made once when the move begins, as every pack move does).
-import { hashSeed } from "./random.js?v=r1434-b03616cb9c80";
+import { hashSeed } from "./random.js?v=r1437-d429719c3c48";
 
 const TAU = Math.PI * 2;
 export const BREAKER_KIND = "breaker";

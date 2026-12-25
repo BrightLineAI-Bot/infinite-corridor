@@ -12,8 +12,8 @@
 // This module is data, the save record, the spawner and the power: pure, it imports random.ts and croc-burrow.ts (ground classes) only. The moves and runtime are
 // bruiser-moves.ts, the squad brain and the relay bruiser-squad.ts, the game hooks bruiser-hooks.ts, the art bruiser-rig.ts,
 // bruiser-render.ts and close-view-beast-bruiser.ts.
-import { hashSeed } from "./random.js?v=r1434-b03616cb9c80";
-import { crocGround } from "./croc-burrow.js?v=r1434-b03616cb9c80"; // the world's ground classes (water, lava, the void: none)
+import { hashSeed } from "./random.js?v=r1437-d429719c3c48";
+import { crocGround } from "./croc-burrow.js?v=r1437-d429719c3c48"; // the world's ground classes (water, lava, the void: none)
 
 export const SCREEN_KIND = "bruiserScreen", SKULL_KIND = "bruiserSkull", CONE_KIND = "bruiserCone", TURRET_KIND = "bruiserTurret";
 export const BRUISER_KINDS = Object.freeze([SCREEN_KIND, SKULL_KIND, CONE_KIND]);
@@ -160,6 +160,17 @@ export function tuneBruiser(c, ref) {
   const speed = (Number(c.speedMultiplier) || 1) * R.speed;
   Object.assign(c, { bruiser: true, boss: false, hp, maxHp: hp, damage, baseDamage: damage, staggerResistance: P.staggerResistance, attackGap: P.attackGap, attackCooldownScale: 1, telegraphScale: 1,
     speedMultiplier: speed, bruBaseSpeed: speed, packName: R.name, aggro: false });
+  return c;
+}
+// In a crossing (crossing-variety.ts CROSSING_VARIETY.kin, version 2; Tim, 2026-12-25: "they can just be dungeon creatures"): `v` the
+// table's base { hp, damage }, which the crossing's own scaling then takes as it takes every creature there (game.ts
+// createEnemyFromSpawn, regionalScale: `dungeonKin` makes them ordinary, never the Stalker's ramp). Their squad, moves, poise and pace
+// are the trio's own; the base speed is left for the runtime to take once the crossing's pace is applied (bruiser-moves.ts).
+export function tuneCrossingBruiser(c, v) {
+  const P = BRUISER_POWER, R = BRUISERS[c.kind]; if (!R) return c;
+  const hp = Math.max(1, Math.round(Number(v?.hp) || 1)), damage = Math.max(1, Math.round(Number(v?.damage) || 1));
+  Object.assign(c, { bruiser: true, dungeonKin: true, boss: false, hp, maxHp: hp, damage, staggerResistance: P.staggerResistance, attackGap: P.attackGap,
+    speedMultiplier: (Number(c.speedMultiplier) || 1) * R.speed, packName: R.name, aggro: false });
   return c;
 }
 export function tuneTurret(c, owner) {

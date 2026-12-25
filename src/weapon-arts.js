@@ -29,18 +29,18 @@
 // Transpose's seal: standing in it, all the Wayfarer's magic damage (MAGIC_DAMAGE_SOURCES: spells, Imbue, dodge bursts, the
 // Carbine and every magic tool, the Quandrix Staff) deals `spellDamage` more and she takes `damageTaken` more from every blow
 // (game.ts armorGlyphBonus reads transposeBonus; quandrixPower adds transposeMagic).
-import { unharmablePerson } from "./townsfolk.js?v=r1434-b03616cb9c80"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { latticePassives } from "./transit-lattice.js?v=r1434-b03616cb9c80";
-import { weaponKey } from "./items.js?v=r1434-b03616cb9c80";
-import { perfectLo, perfectHi } from "./glyphs.js?v=r1434-b03616cb9c80"; // Gathered Breath's wider perfect window (CHARGE_GLYPH.window)
-import { QUANDRIX } from "./quandrix-staff.js?v=r1434-b03616cb9c80";
-import { BREACH, CRIPPLE_CLONE, breachRelease } from "./drivers-whip.js?v=r1434-b03616cb9c80"; // the Driver's Whip's art and awakening (2026-11-29; its numbers live there)
-import { SKY_HAMMER, craterRelease, craterWrath } from "./sky-hammer.js?v=r1434-b03616cb9c80"; // the Sky Crash's art and awakening (2026-11-30; its numbers live there)
-import { ATLAS } from "./atlas-stone.js?v=r1434-b03616cb9c80"; // the Atlas Stone's art and awakening (2026-12-03; their numbers live there)
-import { drawTransposeSigil } from "./transpose-sigil.js?v=r1434-b03616cb9c80";
-import { drawRingBacking, CHARGE_RING_PASS } from "./charge-ring.js?v=r1434-b03616cb9c80"; // the shared ring's dark backing, and its last pass (2026-12-16) // Transpose's seal, drawn (2026-12-12)
-import { BROIL, EDGE } from "./sentinel-rig.js?v=r1434-b03616cb9c80"; // the Sentinel Rig's art and awakening (2026-11-30; their numbers live there)
-import { relicStatusDamage, relicStatusDuration } from "./relic-armor.js?v=r1434-b03616cb9c80"; // the Timemaster's Garb: Transpose's seal
+import { unharmablePerson } from "./townsfolk.js?v=r1437-d429719c3c48"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { latticePassives } from "./transit-lattice.js?v=r1437-d429719c3c48";
+import { weaponKey } from "./items.js?v=r1437-d429719c3c48";
+import { perfectLo, perfectHi } from "./glyphs.js?v=r1437-d429719c3c48"; // Gathered Breath's wider perfect window (CHARGE_GLYPH.window)
+import { QUANDRIX } from "./quandrix-staff.js?v=r1437-d429719c3c48";
+import { BREACH, CRIPPLE_CLONE, breachRelease } from "./drivers-whip.js?v=r1437-d429719c3c48"; // the Driver's Whip's art and awakening (2026-11-29; its numbers live there)
+import { SKY_HAMMER, craterRelease, craterWrath } from "./sky-hammer.js?v=r1437-d429719c3c48"; // the Sky Crash's art and awakening (2026-11-30; its numbers live there)
+import { ATLAS } from "./atlas-stone.js?v=r1437-d429719c3c48"; // the Atlas Stone's art and awakening (2026-12-03; their numbers live there)
+import { drawTransposeSigil } from "./transpose-sigil.js?v=r1437-d429719c3c48";
+import { drawRingBacking, CHARGE_RING_PASS } from "./charge-ring.js?v=r1437-d429719c3c48"; // the shared ring's dark backing, and its last pass (2026-12-16) // Transpose's seal, drawn (2026-12-12)
+import { BROIL, EDGE } from "./sentinel-rig.js?v=r1437-d429719c3c48"; // the Sentinel Rig's art and awakening (2026-11-30; their numbers live there)
+import { relicStatusDamage, relicStatusDuration } from "./relic-armor.js?v=r1437-d429719c3c48"; // the Timemaster's Garb: Transpose's seal
 
 const enemyBodyRadius = (e) => Math.max(.28, Number(e?.bodyRadius) || .38); // combat.ts enemyBodyRadius, restated (a leaf)
 
