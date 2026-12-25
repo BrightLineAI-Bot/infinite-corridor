@@ -32,7 +32,10 @@
 //
 // AWAKENED (ASCETIC.awakened): the ground draws foes in, `pull` tiles a second toward its centre (anchored foes are never moved:
 // game.ts asceticAnchored, the weapon arts' rule), and a Viscera Eruption bursts every `every` s at a random foe inside: `secs` s
-// of the snapshotted rate (with the ground's `taken`), magic, shared among the foes within `radius` of it.
+// of the snapshotted rate (with the ground's `taken`), magic, shared among the foes within `radius` of it. In Smite mode
+// (2026-12-25) an awakened Headdress instead burns: the Viscera Aura (`aura`) grows round her with the gauge, burning the foes
+// inside and banking heat that the next Smite Pop releases; each Viscera Spike leaves a Tainted Puddle (`puddle`) that marks and
+// slows as the ground does; and the Pop hits `pop.awake` harder.
 //
 // THE GAUGE BONUS (ASCETIC.charge, 2026-12-24): the gauge's fill adds up to `top` to the passive, rising with it (asceticTakenScale).
 // VISCERA SPIKES (ASCETIC.spikes, 2026-12-24): a Transit Lattice passive of the Headdress (lattice-fields.ts TOOL_FORMS, offered
@@ -46,8 +49,9 @@
 //
 // Save: save.asceticHeaddress (the finds; additive at schema 14, ensureAsceticHeaddress in freshSave and migrateSave) and
 // playerRuntime.ascetic (savedAscetic / restoreAscetic): the gauge, the rate, the calm clock and Tainted Ground under way (in its
-// own area), so a reload resumes mid-zone exactly. Bounds: one runtime record per Game, a fixed pool of eruption flashes, one
-// wave flash; per-foe records live in a WeakMap (never on the foe, never saved). No per-frame allocation.
+// own area), and the aura's heat and the live Tainted Puddles (in their area; 2026-12-25, additive), so a reload resumes mid-zone
+// exactly. Bounds: one runtime record per Game, a fixed pool of eruption flashes, a fixed pool of puddles, one wave flash;
+// per-foe records live in a WeakMap (never on the foe, never saved). No per-frame allocation.
 import { hashSeed } from "./random.ts";
 import { relicStatusDamage, relicStatusDuration, RELIC_STATUS_STRETCH_MAX } from "./relic-armor.ts"; // the Timemaster's Garb: Tainted Ground lingers longer, its eruptions hit harder
 import { registerTierFind, ensureTierFinds, layTierFinds, tierFindScent, openTierFind, chooseTierFinds } from "./sky-hammer.ts";
@@ -67,7 +71,20 @@ export const ASCETIC = Object.freeze({
   gauge: Object.freeze({ fillSecs: 30, echoFaster: .1, echoMax: 2, window: 4, fillCap: 3, burst: 2.5, minRate: 1, start: .4, calm: 8, reach: 10, fastCap: 1.6 }), // `fastCap` (2026-12-24): Echo, Brimming and Swift together never fill it more than this many times as fast (headdressFillSeconds) // 2026-12-24 (Tim: "it just takes so long to get up there"): a burst counts up to `burst` s more of her rate (an allowance; was fillCap frames' worth alone), so bursty spam fills as steady fighting does
   wave: Object.freeze({ secs: 3, radius: 4, poseMs: 560, life: .9 }),
   ground: Object.freeze({ radius: 4, secs: 10, taken: .3, slow: .3, foeCut: .2, speed: .25, speedCap: .6, heal: .01, linger: .25, maxStep: .5 }),
-  awakened: Object.freeze({ pull: .5, rest: .3, every: 1.5, secs: .3, radius: 1.2, life: .62 }),
+  awakened: Object.freeze({ pull: .5, rest: .3, every: 1.5, secs: .3, radius: 1.2, life: .62,
+    // AWAKENED IN SMITE MODE (Tim, 2026-12-25: "a building aura... as it gets full gauge... adds more burning... it rose with him...
+    // when he [pops] or does the charged [pop] it does more damage... I do like the puddles"). Wave mode keeps the pull and eruptions.
+    // THE VISCERA AURA: a burning cloud round her that grows with the gauge (none empty): `radius` x the fill tiles (never under
+    // `minRadius` while it burns). Every `tick` s the foes inside share `burn` x the fill s of her damage rate a second (x the
+    // Timemaster's Garb, as Tainted Ground's damage: relicStatusDamage), a plain magic burn of hers (asceticBlast: it builds Smite;
+    // the Headdress's own, so it never feeds the gauge or the rate, and no multiples, no Imbue). While it burns it banks heat,
+    // `bank` x the fill s of her rate a second, held up to `store` s of it; a Smite Pop (tap or charged) adds it, shared among
+    // the popped foes with the Pop's own scale (the gauge, the charge level, Heavy and Swift), and it empties with the gauge.
+    aura: Object.freeze({ radius: 3, minRadius: .8, tick: .25, burn: .05, bank: .06, store: 2.5, puffs: 10 }),
+    // TAINTED PUDDLES: each Viscera Spike that strikes leaves a puddle under its foe, `radius` tiles, `secs` s (x the Garb's
+    // stretch, as Tainted Ground's life: relicStatusDuration); foes inside are marked as Tainted Ground marks them (ASCETIC.ground
+    // `taken` more from her, `slow`, `foeCut`; one mark however many overlap). No pull. A fixed pool of `pool` (the oldest reused).
+    puddle: Object.freeze({ radius: .9, secs: 1.5, pool: 8, grow: .18, drain: .5 }) }),
   pools: Object.freeze({ eruptions: 10 }), // eruption flashes: the awakened ground's and Smite Pop's bursts (the oldest reused)
   // SMITE MODE (Tim, 2026-12-24: "this change only comes into play when you have the passive enabled; otherwise it just does the
   // regular gameplay"): with Viscera Spikes set (ASCETIC.spikes; lattice-fields.ts spikesOn) the Headdress changes. The Wave and its
@@ -281,6 +298,7 @@ export const asceticBuff = (save) => (save && typeof save === "object" ? BUFF.ge
 
 // ---------------------------------------------------------------- the runtime (game.ascetic)
 const freshFlash = () => ({ life: 0, max: 1, x: 0, y: 0, r: 0, seq: 0 });
+const freshPuddle = () => ({ life: 0, max: 1, x: 0, y: 0, seq: 0 });
 const freshSpike = () => ({ life: 0, max: 1, x: 0, y: 0, tx: 0, ty: 0, seq: 0, n: 0, curve: false });
 export function createAsceticState(where = "") {
   return { where, gauge: 0, rate: 0, rateW: 0, own: 0, allow: ASCETIC.gauge.burst, calm: ASCETIC.gauge.calm, fighting: false, stamp: 1, map: null, waves: 0,
@@ -288,7 +306,9 @@ export function createAsceticState(where = "") {
     wave: freshFlash(), eruptions: Array.from({ length: ASCETIC.pools.eruptions }, freshFlash),
     spikes: Array.from({ length: ASCETIC.spikes.pool }, freshSpike), spikeN: 0, spikeDealt: 0, spikeCount: 0, pops: 0, popDealt: 0, spiked: false,
     hold: { on: false, t: 0, level: 0, flash: 0, k: 1, action: "attack", dx: 1, dy: 0 }, // the charged Pop (ASCETIC.pop.charge): runtime only
-    gl: freshHeaddressGlyphs(), seq: 0, charged: 0, lastLevel: 0 }; // the glyphs in the Headdress (headdressGlyphs, each tick); `seq` marks the foes one blow struck
+    gl: freshHeaddressGlyphs(), seq: 0, charged: 0, lastLevel: 0, // the glyphs in the Headdress (headdressGlyphs, each tick); `seq` marks the foes one blow struck
+    aura: { on: false, r: 0, fill: 0, heat: 0, t: 0, dealt: 0, released: 0 }, // the awakened Smite mode's Viscera Aura (ASCETIC.awakened.aura): `heat` saved
+    puddles: Array.from({ length: ASCETIC.awakened.puddle.pool }, freshPuddle), puddleN: 0, puddleWhere: "" }; // Tainted Puddles (ASCETIC.awakened.puddle): saved, in their area
 }
 const whereOf = (game) => (typeof game.orreryWhere === "function" ? game.orreryWhere() : "");
 export const asceticState = (game) => { const K = (game.ascetic ||= createAsceticState(whereOf(game))); if (game.save && typeof game.save === "object") STATE.set(game.save, K); return K; };
@@ -389,9 +409,10 @@ export function asceticPop(game, now, level = 0) {
   const n = POPPED.length; if (!n) { game.message = "Nothing to pop."; return false; }
   const rate = Math.max(ASCETIC.gauge.minRate, asceticRate(K)), scale = popScale(K.gauge, !!game.save.equipment.primary?.awakened) * C.mul[lv] * H.heavy.damage ** gl.heavy * H.swift.damage ** gl.swift, cap = sum > 0 ? Math.min(1, P.hold * rate / sum) : 0;
   const tiles = (gl.tether ? H.tether.pop : 0) + C.pull[lv]; // Tether's pull and a charged pop's, as one
+  const heat = game.save.equipment.primary?.awakened ? Math.max(0, Number(K.aura.heat) || 0) / n : 0; // the aura's heat (awakened): shared among the popped foes, with the Pop's scale
   let dealt = 0;
   K.popping = true; try { // its own blows (and Imbue's share on them) lay no new Smite
-    for (const e of POPPED) { const r = rec(e), amount = scale * (P.base * rate / n + P.share * Math.max(0, r.pool) * cap);
+    for (const e of POPPED) { const r = rec(e), amount = scale * (P.base * rate / n + P.share * Math.max(0, r.pool) * cap + heat);
       const a = blast(game, K, e, amount, now); dealt += a; r.pool = 0; flash(K.eruptions, cx(e), cy(e), ASCETIC.awakened.radius, ASCETIC.awakened.life, ++K.pops % 1e9);
       if (r.banked > 0 && !(r.rel > 0)) { r.rel = r.banked; r.relAmt = r.bankAmt / r.banked; r.relN = 0; r.relAt = now; r.banked = 0; r.bankAmt = 0; }
       if (!(a > 0)) continue;
@@ -402,6 +423,7 @@ export function asceticPop(game, now, level = 0) {
     if (gl.chain && dealt > 0) { const q = ringFoe(game, x, y, R, R + H.chain.reach, seq); if (q) { markFoe(q, seq); arcTo(game, p, q); dealt += blast(game, K, q, dealt / n * H.chain.pop, now, false); } } // Chain: on to one foe beyond its reach
   } finally { K.popping = false; }
   if (gl.leech) heal(game, leechOf(game, dealt, H.leech.pop, gl.leech), now);
+  if (heat > 0) K.aura.released += heat * n * scale; K.aura.heat = 0; // the heat empties with the gauge
   POPPED.length = 0; K.gauge = 0; K.popDealt += dealt; if (lv > 0) K.charged++; K.lastLevel = lv;
   return true;
 }
@@ -437,10 +459,12 @@ export function tickAscetic(game, dt, now, input = null) {
   const gl = headdressGlyphs(game.save, K.gl); // the glyphs in the Headdress (ASCETIC.glyphs), counted once a frame into a fixed record
   tickHold(game, K, t, now, input, worn); // the charged Pop: counted, cancelled, or let go (it pops before the gauge is read again)
   K.wave.life = Math.max(0, K.wave.life - t); for (const f of K.eruptions) if (f.life > 0) f.life = Math.max(0, f.life - t); for (const f of K.spikes) if (f.life > 0) f.life = Math.max(0, f.life - t);
+  let pud = 0; for (const f of K.puddles) if (f.life > 0) { f.life = Math.max(0, f.life - t); if (f.life > 0) pud++; } // Tainted Puddles (awakened, Smite mode) wear away
   if (K.map !== game.map) { K.map = game.map; K.stamp = (K.stamp + 1) % 1e9; }
   const where = whereOf(game); K.where = where;
+  if (pud && (!worn || K.puddleWhere !== where)) { clearPuddles(K); pud = 0; } // taken off, or another area: the puddles go
   if (Z.on && (!worn || Z.where !== where || !p || !(p.hp > 0))) endGround(game, K); // taken off, another area, or fallen: the ground ends
-  if (!worn) { K.own = 0; K.smiting = false; K.spiked = false; // the Headdress off (another preset): the gauge is kept as it is, unfilled and giving nothing; Smite already laid lingers and fades by its rule
+  if (!worn) { K.own = 0; K.smiting = false; K.spiked = false; K.aura.on = false; K.aura.r = 0; K.aura.fill = 0; // the Headdress off (another preset): the gauge is kept as it is, unfilled and giving nothing; Smite already laid lingers and fades by its rule
     const Sm = ASCETIC.smite; if (t > 0) for (const e of game.enemies || []) { const r = e && FOE.get(e); if (r && r.pool > 0 && now - r.poolAt > Sm.lull * 1000) r.pool = Math.max(0, r.pool * (1 - Sm.fade * t)); }
     return; }
   // the fight: a foe near with aggro after `calm` s with none starts the gauge at `start`
@@ -449,22 +473,23 @@ export function tickAscetic(game, dt, now, input = null) {
   if (fighting) { if (!K.fighting && K.calm >= G.calm && !Z.on) K.gauge = Math.max(K.gauge, G.start); K.calm = 0; } else K.calm = Math.min(G.calm * 2, K.calm + t);
   K.fighting = fighting;
   // every foe: the health it lost (the rate), the passive's mark, and in the ground its mark, slow and (awakened) pull
-  const st = K.stamp, until = now + Gr.linger * 1000, awake = !!game.save.equipment.primary?.awakened, smiting = typeof game.asceticSpikes === "function" && game.asceticSpikes(), Sm = ASCETIC.smite, hold = Sm.hold * Math.max(G.minRate, asceticRate(K)); K.smiting = smiting; K.spiked = smiting; let lost = 0; // smiting: Smite mode (Viscera Spikes set, worn)
+  const st = K.stamp, until = now + Gr.linger * 1000, awake = !!game.save.equipment.primary?.awakened, smiting = typeof game.asceticSpikes === "function" && game.asceticSpikes(), Sm = ASCETIC.smite, hold = Sm.hold * Math.max(G.minRate, asceticRate(K)); K.smiting = smiting; K.spiked = smiting; K.awakeSmite = awake && smiting; let lost = 0; // smiting: Smite mode (Viscera Spikes set, worn)
   for (const e of game.enemies || []) {
     if (!e || typeof e !== "object") continue; const r = rec(e), hp = Math.max(0, Number(e.hp) || 0), seen = r.stamp === st;
     if (seen) { const d = r.hp - hp; if (d > 0) lost += d; if (smiting) smiteFoe(K, e, r, r.mine, now); }
     if (smiting && r.mine > 0) { r.pool = Math.max(r.pool, Math.min(hold, r.pool + r.mine * Sm.share)); r.poolAt = now; } /* the hold limits what is added, never what is held */ else if (r.pool > 0 && now - r.poolAt > Sm.lull * 1000) r.pool = Math.max(0, r.pool * (1 - Sm.fade * t)); // Smite: held while she keeps at it, fading after a long lull
     r.cap = hold; r.mine = 0;
     r.worn = until; r.now = now; r.save = game.save;
-    if (Z.on && !e.dead && hp > 0 && inGround(Z, e)) {
+    const inG = Z.on && !e.dead && hp > 0 && inGround(Z, e), inP = !inG && pud > 0 && !e.dead && hp > 0 && inPuddle(K, e); // a Tainted Puddle marks as the ground does (one mark however many overlap)
+    if (inG || inP) {
       r.tainted = until;
       if (seen && t > 0) { const dx = e.x - r.x, dy = e.y - r.y, m = Math.hypot(dx, dy); // the slow: this frame's step cut (a teleport is never touched)
         if (m > 1e-6 && m <= Gr.maxStep) { const nx = r.x + dx * (1 - Gr.slow), ny = r.y + dy * (1 - Gr.slow); if (!blocked(game, nx, ny)) { e.x = nx; e.y = ny; } } }
-      if (awake && t > 0 && !(typeof game.asceticAnchored === "function" && game.asceticAnchored(e))) { // the pull toward the centre
+      if (inG && awake && t > 0 && !(typeof game.asceticAnchored === "function" && game.asceticAnchored(e))) { // the pull toward the centre (the ground's alone: a puddle never pulls)
         const dx = Z.x - cx(e), dy = Z.y - cy(e), d = Math.hypot(dx, dy);
         if (d > A.rest) { const m = Math.min(d - A.rest, A.pull * t), x0 = e.x, y0 = e.y; if (typeof game.moveGrounded === "function") game.moveGrounded(e, dx / d * m, dy / d * m);
           const moved = Math.hypot(e.x - x0, e.y - y0); if (moved > 0 && typeof game.pullBuild === "function") game.pullBuild(e, moved * Z.snap * ASCETIC.glyphs.groundPull, now); } } // its pull builds Encumbered (a pull's worth: the tiles drawn x the snapshotted rate)
-    } else if (r.tainted > now && !(Z.on && inGround(Z, e))) r.tainted = -Infinity; // stepped out: the mark goes with it
+    } else if (r.tainted > now && !(Z.on && inGround(Z, e)) && !(pud > 0 && inPuddle(K, e))) r.tainted = -Infinity; // stepped out: the mark goes with it
     r.hp = Math.max(0, Number(e.hp) || 0); r.x = e.x; r.y = e.y; r.stamp = st;
     // Viscera Spikes set aside (Tim, 2026-12-24: "the smites shouldn't disappear"): Smite, banked spikes and a release wait; only the lull's fade below touches them
   }
@@ -474,6 +499,7 @@ export function tickAscetic(game, dt, now, input = null) {
   if (t > 0 && (fighting || lost > 0)) { K.rate += (lost - K.rate * t) / G.window; K.rateW += (t - K.rateW * t) / G.window; }
   if (!Z.on && !K.hold.on) { const rate = asceticRate(K), fillT = gaugeFillSeconds(typeof game.asceticEchoes === "function" ? game.asceticEchoes() : 0, gl.brim, gl.swift, gl.heavy), gain = gaugeGain(lost, t, rate, fillT, K.allow); // a charge under way: the fill waits
     K.gauge = Math.min(1, K.gauge + gain); K.allow = Math.min(G.burst, Math.max(0, K.allow - Math.max(0, gain * fillT - G.fillCap * t)) + t); } // the burst allowance: spent by what counted past fillCap, back a second a second
+  tickAura(game, K, t, now, awake && smiting); // the Viscera Aura (awakened, Smite mode): after the rate is read, so its burn is counted next frame as the Headdress's own
   if (!Z.on) { BUFF.delete(game.save); return; }
   // Tainted Ground under way
   Z.left -= t;
@@ -502,6 +528,35 @@ function erupt(game, K, now) {
   flash(K.eruptions, x, y, A.radius, A.life, Z.n);
   return dealt;
 }
+// ---------------------------------------------------------------- awakened, Smite mode (ASCETIC.awakened.aura, .puddle)
+// The Viscera Aura's reach at a gauge fill `g` (0: none).
+export const auraRadius = (g) => { const A = ASCETIC.awakened.aura, f = Math.max(0, Math.min(1, Number(g) || 0)); return f > 0 ? Math.max(A.minRadius, A.radius * f) : 0; };
+// The heat a full store holds at her damage rate `rate`.
+export const auraStore = (rate) => ASCETIC.awakened.aura.store * Math.max(ASCETIC.gauge.minRate, Number(rate) || 0);
+// Each frame: the aura follows the gauge; every `tick` s the foes inside share its burn; heat banks while it burns.
+function tickAura(game, K, t, now, on) {
+  const A = ASCETIC.awakened.aura, U = K.aura, p = game.player, g = Math.max(0, Math.min(1, Number(K.gauge) || 0));
+  U.on = !!on && g > 0 && !!p && p.hp > 0; U.fill = U.on ? g : 0; U.r = U.on ? auraRadius(g) : 0;
+  if (!U.on) { U.t = 0; return; }
+  const rate = Math.max(ASCETIC.gauge.minRate, asceticRate(K));
+  U.heat = Math.min(auraStore(rate), Math.max(0, U.heat) + A.bank * g * rate * t); // heat banks while it burns (never past the store)
+  if ((U.t += t) < A.tick) return; U.t -= A.tick; if (U.t >= A.tick) U.t = 0;
+  const x = p.x + .5, y = p.y + .45, R = U.r; let n = 0;
+  for (const e of game.enemies || []) if (foeOk(game, e) && Math.hypot(cx(e) - x, cy(e) - y) <= R + bodyPad(e)) n++;
+  if (!n) return; const per = A.burn * g * rate * A.tick * relicStatusDamage(game.save) / n; // shared among the foes inside; the Garb as Tainted Ground's damage
+  for (const e of game.enemies || []) if (foeOk(game, e) && Math.hypot(cx(e) - x, cy(e) - y) <= R + bodyPad(e)) U.dealt += blast(game, K, e, per, now, false); // a burn: Imbue rides hits, not this
+}
+function clearPuddles(K) { for (const f of K.puddles) f.life = 0; }
+// Whether foe `e` stands in a live Tainted Puddle.
+function inPuddle(K, e) { const R = ASCETIC.awakened.puddle.radius + bodyPad(e), x = cx(e), y = cy(e); for (const f of K.puddles) if (f.life > 0 && Math.hypot(x - f.x, y - f.y) <= R) return true; return false; }
+// A puddle under a spike's foe (the oldest reused).
+function layPuddle(game, K, x, y) {
+  const P = ASCETIC.awakened.puddle, life = P.secs * relicStatusDuration(game.save); let f = K.puddles[0];
+  for (const q of K.puddles) if (q.life < f.life) f = q;
+  f.x = x; f.y = y; f.life = f.max = life; f.seq = K.puddleN = (K.puddleN + 1) % 1e9; K.puddleWhere = K.where;
+}
+export const puddlesLive = (game) => { let n = 0; for (const f of game?.ascetic?.puddles || []) if (f.life > 0) n++; return n; };
+export const auraOf = (game) => { const U = game?.ascetic?.aura; return U ? { on: U.on, radius: U.r, fill: U.fill, heat: U.heat, dealt: U.dealt, released: U.released } : null; };
 // Viscera Spikes (ASCETIC.spikes): the threshold of foe `e` now, from her damage rate `rate`.
 export function smiteThreshold(e, rate) { const M = ASCETIC.spikes.smite, hp = Math.max(1, Number(e?.maxHp) || Number(e?.hp) || 1); return Math.max(hp * M.floor, Math.min(hp * M.ceil, Math.max(ASCETIC.gauge.minRate, Number(rate) || 0) * M.every)); }
 // Her own damage, attributed where it is dealt (game.ts astralPlayerHit, the hook every blow of hers already calls: weapon, tools,
@@ -529,7 +584,7 @@ function spikeTick(game, K, e, r, now) {
     if (!c) { r.rel = 0; break; } // nothing left to strike: the rest are lost
     const amount = r.relAmt * (1 + S.chain * r.relN), life = quiet(game) ? S.still : S.life;
     slot.life = slot.max = life; slot.x = x; slot.y = y; slot.tx = cx(c); slot.ty = cy(c); slot.curve = c !== e; slot.seq = ++K.spikeN % 1e9; slot.n = r.relN;
-    K.spiking = true; let a = 0; try { a = blast(game, K, c, amount, now); if (a > 0) a += spikeGlyphs(game, K, c, amount, now); } finally { K.spiking = false; } if (a > 0) { K.spikeDealt += a; K.spikeCount++; dealt += a; }
+    K.spiking = true; let a = 0; try { a = blast(game, K, c, amount, now); if (a > 0) a += spikeGlyphs(game, K, c, amount, now); } finally { K.spiking = false; } if (a > 0) { K.spikeDealt += a; K.spikeCount++; dealt += a; if (K.awakeSmite) layPuddle(game, K, slot.tx, slot.ty); } // awakened: a Tainted Puddle where it struck
     r.relN++; r.rel--; r.relAt += S.gap * 1000;
   }
   return dealt;
@@ -549,15 +604,20 @@ export const smiteOf = (e) => { const r = e && FOE.get(e); return r ? { fill: r.
 export function clearAscetic(game, all = false) {
   const K = game?.ascetic; if (!K) return;
   if (K.zone.on) endGround(game, K); K.wave.life = 0; for (const f of K.eruptions) f.life = 0; for (const f of K.spikes) f.life = 0; asceticChargeCancel(game); // a charge ends too
-  if (all) { K.gauge = 0; K.rate = 0; K.rateW = 0; K.allow = ASCETIC.gauge.burst; K.calm = ASCETIC.gauge.calm; K.fighting = false; }
+  clearPuddles(K); K.aura.on = false; K.aura.r = 0; K.aura.t = 0;
+  if (all) { K.aura.heat = 0; K.gauge = 0; K.rate = 0; K.rateW = 0; K.allow = ASCETIC.gauge.burst; K.calm = ASCETIC.gauge.calm; K.fighting = false; }
 }
 
 // ---------------------------------------------------------------- exact resume (playerRuntime.ascetic)
 export function savedAscetic(game) {
   const K = game?.ascetic; if (!K) return null; const Z = K.zone;
-  if (!(K.gauge > 0) && !(K.rateW > 0) && !Z.on) return null;
-  return { v: 1, gauge: K.gauge, rate: K.rate, rateW: K.rateW, calm: K.calm, fighting: K.fighting === true, waves: K.waves,
+  const pud = puddlesLive(game);
+  if (!(K.gauge > 0) && !(K.rateW > 0) && !Z.on && !(K.aura.heat > 0) && !pud) return null;
+  const out = { v: 1, gauge: K.gauge, rate: K.rate, rateW: K.rateW, calm: K.calm, fighting: K.fighting === true, waves: K.waves,
     zone: Z.on ? { where: Z.where, x: Z.x, y: Z.y, left: Z.left, max: Z.max, snap: Z.snap, eruptT: Z.eruptT, seed: Z.seed, n: Z.n } : null };
+  if (K.aura.heat > 0 || K.aura.t > 0) out.aura = { heat: K.aura.heat, t: K.aura.t }; // the awakened Smite mode's aura (2026-12-25, additive)
+  if (pud) { const list = []; for (const f of K.puddles) if (f.life > 0) list.push({ x: f.x, y: f.y, life: f.life, max: f.max }); out.puddles = { where: K.puddleWhere, list }; }
+  return out;
 }
 export function restoreAscetic(game, r) {
   const K = asceticState(game); clearAscetic(game, true); K.where = whereOf(game);
@@ -566,6 +626,11 @@ export function restoreAscetic(game, r) {
   const z = r.zone; if (z && typeof z === "object" && z.where === K.where && num(z.left, 0, ASCETIC.ground.secs) > 0 && Number.isFinite(Number(z.x)) && Number.isFinite(Number(z.y))) {
     const Z = K.zone; Z.on = true; Z.where = z.where; Z.x = Number(z.x); Z.y = Number(z.y); Z.left = num(z.left, 0, ASCETIC.ground.secs * RELIC_STATUS_STRETCH_MAX); Z.max = Math.max(Z.left, num(z.max, ASCETIC.ground.secs, ASCETIC.ground.secs * RELIC_STATUS_STRETCH_MAX)); Z.snap = num(z.snap, 0, 1e15); Z.eruptT = num(z.eruptT, 0, ASCETIC.awakened.every); Z.seed = Math.max(0, Math.floor(num(z.seed, 0, 1e9))); Z.n = Math.max(0, Math.floor(num(z.n, 0, 1e9))); K.gauge = 0;
   }
+  const a = r.aura, AU = ASCETIC.awakened.aura; if (a && typeof a === "object") { K.aura.heat = num(a.heat, 0, auraStore(asceticRate(K)), 0); K.aura.t = num(a.t, 0, AU.tick, 0); } // never past a full store at the saved rate
+  const pl = r.puddles, PU = ASCETIC.awakened.puddle; if (pl && typeof pl === "object" && pl.where === K.where && Array.isArray(pl.list)) { let i = 0;
+    for (const q of pl.list) { if (i >= K.puddles.length) break; if (!q || !Number.isFinite(Number(q.x)) || !Number.isFinite(Number(q.y))) continue; const life = num(q.life, 0, PU.secs * RELIC_STATUS_STRETCH_MAX); if (!(life > 0)) continue;
+      const f = K.puddles[i++]; f.x = Number(q.x); f.y = Number(q.y); f.life = life; f.max = Math.max(life, num(q.max, PU.secs, PU.secs * RELIC_STATUS_STRETCH_MAX)); f.seq = K.puddleN = (K.puddleN + 1) % 1e9; }
+    K.puddleWhere = K.where; }
   return K;
 }
 // The HUD's Attack button: the gauge as a cooldown that runs down as it fills, and its label.
@@ -641,6 +706,13 @@ export function drawAsceticGround(ctx, game, toScreen, s, t, floor = null) {
       if (!low && !still) for (let i = 0; i < G.motes; i++) { const ph = (t * .32 + i * .137) % 1, a = i * 2.39996, rr = R * (.15 + .75 * ((i * .618) % 1)), lift = floor ? 0 : ph * s * 1.1;
         ctx.globalAlpha = Math.sin(ph * Math.PI) * .8 * drain * grow; ctx.fillStyle = i % 3 ? L.vein : L.goldCore; ctx.beginPath(); ctx.arc(x + Math.cos(a) * rr, y + Math.sin(a) * rr * sq - lift, Math.max(1, s * (i % 3 ? .035 : .045) * (1 - .5 * ph)), 0, 7); ctx.fill(); } // motes rising off it
     }
+    if (K) for (const f of K.puddles) { if (!(f.life > 0)) continue; // Tainted Puddles (awakened, Smite mode): a small patch of the ground's pool
+      const Pu = ASCETIC.awakened.puddle, age = f.max - f.life, grow = still ? 1 : easeOut(age / Pu.grow), drain = clamp01(f.life / Pu.drain), R = Pu.radius * s * grow * (.85 + .15 * drain), sq = V.ground.sq, beat = beatAt(t + f.seq * .37, still);
+      PT.x = f.x; PT.y = f.y; const [x, y] = toScreen(PT);
+      ctx.globalAlpha = .42 * drain; ctx.fillStyle = L.deep; poolPath(ctx, x, y, R, sq, t + f.seq, still, 2); ctx.fill();
+      ctx.globalAlpha = (.22 + .1 * beat) * drain; ctx.fillStyle = L.crimson; poolPath(ctx, x, y, R * .7, sq, t + f.seq + 2, still, 2.6); ctx.fill();
+      ctx.globalAlpha = .7 * drain; ctx.strokeStyle = L.gold; ctx.lineWidth = Math.max(1, s * .022); poolPath(ctx, x, y, R, sq, t + f.seq, still, 2); ctx.stroke(); }
+    const U = K?.aura; if (U?.on && p && p.hp > 0 && U.r > 0) drawAura(ctx, U, p, toScreen, s, t, still, low, !!floor); // the Viscera Aura (awakened, Smite mode)
     if (worn && p && p.hp > 0) { // the gauge: a ring of beads at her feet that fill crimson, then all turn gold and beat; the ground's time while it is down
       const Gg = V.gauge, sq = floor ? 1 : Gg.sqStd; PT.x = p.x + .5; PT.y = p.y + .45 + (floor ? 0 : Gg.lift); const [x, y] = toScreen(PT), R = s * Gg.radius, n = Gg.segments, g = K ? asceticGauge(game) : 0, Z = K?.zone, full = !Z?.on && g >= 1, beat = beatAt(t * 1.4, still), span = Math.PI * 2 / n;
       const frac = Z?.on ? Math.max(0, Z.left) / (Z.max || ASCETIC.ground.secs) : g;
@@ -653,6 +725,25 @@ export function drawAsceticGround(ctx, game, toScreen, s, t, floor = null) {
         if (!still && !low) { ctx.fillStyle = L.gold; for (let i = 0; i < 4; i++) { const ph = (t * .8 + i * .25) % 1, a = i * 1.7 + 1; ctx.globalAlpha = Math.sin(ph * Math.PI) * .9; ctx.beginPath(); ctx.arc(x + Math.cos(a) * R * .9, y + Math.sin(a) * R * .9 * sq - (floor ? 0 : ph * s * .9), Math.max(1, s * .04), 0, 7); ctx.fill(); } } } // gold sparks rising: ready
     }
   } finally { ctx.restore(); }
+}
+// The Viscera Aura (both views, under the actors; Close View on its floor): a smouldering crimson haze to its reach, a ragged
+// burning rim, and `puffs` clouds of fire and smoke rising off the rim (on Close View's floor they swell in place), hotter and
+// thicker as the gauge fills; gold sparks over the heart at a full gauge. Reduced motion holds it still. No allocation.
+function drawAura(ctx, U, p, toScreen, s, t, still, low, flat) {
+  const L = ASCETIC.look, A = ASCETIC.awakened.aura, f = clamp01(U.fill), R = U.r * s, sq = flat ? 1 : .5, beat = beatAt(t * .8, still);
+  PT.x = p.x + .5; PT.y = p.y + .45; const [x, y] = toScreen(PT);
+  ctx.globalAlpha = (.08 + .12 * f) * (.85 + .15 * beat); ctx.fillStyle = L.blood; poolPath(ctx, x, y, R, sq, t * 1.6, still, 1.8); ctx.fill(); // the haze
+  ctx.globalAlpha = .1 + .1 * f; ctx.fillStyle = L.gold; poolPath(ctx, x, y, R * .45, sq, t * 2 + 3, still, 2.4); ctx.fill(); // its hot heart
+  ctx.globalAlpha = .35 + .4 * f; ctx.strokeStyle = L.vein; ctx.lineWidth = Math.max(1.5, s * (.04 + .04 * f)); poolPath(ctx, x, y, R, sq, t * 1.6, still, 1.8); ctx.stroke(); // the burning rim
+  ctx.globalAlpha = .3 + .3 * f; ctx.strokeStyle = L.gold; ctx.lineWidth = Math.max(1, s * .02); poolPath(ctx, x, y, R * 1.04, sq, t * 1.6 + 1, still, 1.8); ctx.stroke();
+  const n = low ? Math.ceil(A.puffs / 2) : A.puffs;
+  for (let i = 0; i < n; i++) { const ph = still ? .4 : (t * (.55 + .25 * f) + i / n) % 1, a = i / n * Math.PI * 2 + (still ? 0 : t * .25), rr = R * (.82 + .14 * ((i * .618) % 1)), lift = flat ? 0 : ph * s * (.5 + .7 * f), size = s * (.12 + .14 * f) * (.6 + .8 * Math.sin(ph * Math.PI));
+    const px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr * sq - lift;
+    ctx.globalAlpha = (.18 + .2 * f) * Math.sin(ph * Math.PI); ctx.fillStyle = L.deep; ctx.beginPath(); ctx.arc(px, py - size * .4, size * 1.25, 0, 7); ctx.fill(); // smoke
+    ctx.globalAlpha = (.35 + .4 * f) * Math.sin(ph * Math.PI); ctx.fillStyle = i % 3 ? L.blood : L.gold; ctx.beginPath(); ctx.arc(px, py, size, 0, 7); ctx.fill(); // fire
+    if (!low) { ctx.globalAlpha *= .8; ctx.fillStyle = L.goldCore; ctx.beginPath(); ctx.arc(px, py + size * .15, size * .4, 0, 7); ctx.fill(); } }
+  const full = U.heat > 0 && f >= 1; // a full gauge: sparks over the heart
+  if (full && !low && !still) { ctx.fillStyle = L.goldCore; for (let i = 0; i < 5; i++) { const ph = (t * 1.1 + i * .2) % 1, a = i * 2.2 + 1; ctx.globalAlpha = Math.sin(ph * Math.PI) * .9; ctx.beginPath(); ctx.arc(x + Math.cos(a) * R * .3, y + Math.sin(a) * R * .3 * sq - (flat ? 0 : ph * s * 1.2), Math.max(1, s * .035), 0, 7); ctx.fill(); } }
 }
 // The Wave and the eruptions (Standard View over the actors, combat-visuals.ts drawRangedEffects; Close View on its floor, after
 // the ground: `floor` set, nothing lifted). One pass over the fixed records; no allocation (no gradients).
