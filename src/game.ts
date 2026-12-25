@@ -3690,6 +3690,8 @@ export const JUMP = { base: 520, quickening: 140, arc: .42, sky: 1100, landOnArr
 // presetHold: Dodge held `ms` swaps the spell-bar preset (Tim, 2026-12-24: "hold the dodge button and I could switch the presets,
 //   so I wouldn't have to reach across"). The press still dodges at once; the swap is the Preset button's own (switchPreset), once a
 //   hold, and the Preset button flashes for `flashMs`. Not while casting, aiming, charging, or riding a Triceratops (its held Dodge charges).
+//   `on` (Tim, 2026-12-25): off. "It doesn't work well; I keep swapping presets and not doing what I need to do. Turn that off." The
+//   Preset button is the swap; Dodge only dodges.
 export const MOVE_FEEL = Object.freeze({
   version: 1,
   jump: Object.freeze({ coyoteMs: 110, bufferMs: 135 }),
@@ -3697,7 +3699,7 @@ export const MOVE_FEEL = Object.freeze({
   mantle: Object.freeze({ reach: .4, ms: 180, pull: 1.5, scan: .05 }),
   carry: Object.freeze({ decayMs: 150, chainMs: 120, extra: 1 }),
   roll: Object.freeze({ window: .32, cueAlpha: .6 }),
-  presetHold: Object.freeze({ ms: 450, flashMs: 600 }),
+  presetHold: Object.freeze({ on: false, ms: 450, flashMs: 600 }),
 });
 // LAND_MARK (traversal feel, round 3: Close View camera and aim; Tim, 2026-12-24: "Close View should get its own red danger mark as
 // well"). Where she will come down, worked out once a step (tickLandMark) for Close View's ground mark (close-view.ts MOVE_CAMERA.mark):
@@ -5833,13 +5835,14 @@ export class Game {
   // The Preset button's swap (release 261/541: build-presets.ts swapPreset), shared by its press and MOVE_FEEL.presetHold.
   switchPreset(now = this.lastUpdateNow || 0) { this.cancelPendingMeleeContact('equipment-switch'); this.cancelConsumeVisual('equipment-switch'); this.message = swapPreset(this.save).message; this.refreshDerivedStats(); this.presetFlashAt = now; } /* release 541: preset armor changes the maxima */
   presetFlashing(now) { return Number.isFinite(this.presetFlashAt) && now >= this.presetFlashAt && now - this.presetFlashAt < MOVE_FEEL.presetHold.flashMs; }
-  // MOVE_FEEL.presetHold: Dodge pressed (it dodged already, at once) and still held presetHold.ms later swaps the preset, once a hold.
+  // MOVE_FEEL.presetHold (off since Tim, 2026-12-25: `on` false): Dodge pressed and still held presetHold.ms later would swap the preset, once a hold.
   // Not while the bar is busy: a cast, an aim (Rift Step, Shadow Clone, an aim mode), a charge, or riding a Triceratops (held Dodge is its charge).
   // PAD_RUMBLE (traversal round 4): raises a moment's bit; main.ts plays the strongest once a frame on a controller (input.ts rumble)
   // and clears it. Runtime only; nothing here knows whether a controller is there.
   rumbleCue(kind) { this.padRumble = (this.padRumble || 0) | (PAD_RUMBLE_BIT[kind] || 0); }
   tickPresetHold(input, now, pressed) {
     const H = MOVE_FEEL.presetHold, held = input.held?.("dodge") === true;
+    if (!H.on) { this.presetHold = null; return false; } // off (Tim, 2026-12-25)
     if (pressed) this.presetHold = held ? { at: now, done: false } : null;
     const q = this.presetHold; if (!q) return false; if (!held) { this.presetHold = null; return false; }
     if (q.done || now - q.at < H.ms) return false; q.done = true;

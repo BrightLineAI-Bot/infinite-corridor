@@ -186,18 +186,14 @@ test('exact resume: a pause mid-buffer, mid-carry and mid-mantle carries on exac
 });
 
 // ------------------------------------------------------------------------------------------------ Dodge held: the preset
-test('Dodge held swaps the preset: a tap dodges and does not swap; a hold dodges once and swaps once; again swaps back; not mid-cast; exact resume', () => {
-  const hold = (g: any, d: any, frames: number) => { let dodges = 0; const u0 = g.player.dodgeUntil || 0; let last = u0; for (let i = 0; i < frames; i++) { d.step(0, 0, i === 0 ? ['dodge'] : [], ['dodge']); if ((g.player.dodgeUntil || 0) !== last) { dodges++; last = g.player.dodgeUntil; } } d.step(); return dodges; };
+test('Dodge held no longer swaps the preset (Tim, 2026-12-25: turned off); a tap or a hold only dodges, once', () => {
+  assert.equal(MOVE_FEEL.presetHold.on, false);
   const g = wayfarer(); strip(g, () => 0, 6); const d = drive(g), p0 = g.save.magicSkills.preset || 0;
   const t0 = d.t; d.step(0, 0, ['dodge'], ['dodge']); assert.ok(g.player.dodgeUntil > t0, 'the press dodges at once'); for (let i = 0; i < 5; i++) d.step(0, 0, [], ['dodge']); d.step(); for (let i = 0; i < 60; i++) d.step();
   assert.equal(g.save.magicSkills.preset || 0, p0, 'a tap: no swap');
-  assert.equal(hold(g, d, 40), 1, 'a hold: one dodge'); assert.equal(g.save.magicSkills.preset, 1 - p0, 'swapped once'); assert.ok(g.presetFlashing(d.t - DT) || g.presetFlashing(d.t), 'the Preset button flashes');
-  for (let i = 0; i < 60; i++) d.step(); assert.equal(hold(g, d, 80), 1); assert.equal(g.save.magicSkills.preset, p0, 'a second hold swaps back (once, however long)');
-  for (let i = 0; i < 60; i++) d.step(); g.player.castUntil = d.t + 5000; hold(g, d, 40); assert.equal(g.save.magicSkills.preset, p0, 'mid-cast: no swap'); g.player.castUntil = 0;
-  // the swap frame, with a 2 s pause in the middle of the hold, is the same hold time as without
-  const at = (pauseAt: number) => { const h = wayfarer(); strip(h, () => 0, 6); const e = drive(h), q0 = h.save.magicSkills.preset || 0; let n = -1;
-    for (let i = 0; i < 40 && n < 0; i++) { if (i === pauseAt) { h.setPaused(true, e.t); e.t += 2000; h.setPaused(false, e.t); } e.step(0, 0, i === 0 ? ['dodge'] : [], ['dodge']); if ((h.save.magicSkills.preset || 0) !== q0) n = i; } return n; };
-  const plain = at(-1); assert.ok(plain > 0 && Math.abs(plain * DT - MOVE_FEEL.presetHold.ms) <= DT + 1, `swapped after about ${MOVE_FEEL.presetHold.ms} ms (frame ${plain})`); assert.equal(at(12), plain, 'paused mid-hold: the same');
+  let dodges = 0, last = g.player.dodgeUntil || 0; for (let i = 0; i < 80; i++) { d.step(0, 0, i === 0 ? ['dodge'] : [], ['dodge']); if ((g.player.dodgeUntil || 0) !== last) { dodges++; last = g.player.dodgeUntil; } }
+  assert.equal(dodges, 1, 'a long hold: one dodge'); assert.equal(g.save.magicSkills.preset || 0, p0, 'a long hold: no swap'); assert.equal(g.presetHold ?? null, null);
+  g.switchPreset(d.t); assert.equal(g.save.magicSkills.preset, 1 - p0, 'the Preset button still swaps');
 });
 
 test('a kept Jump never fires while she is stunned or held (review of release 1407)', () => {

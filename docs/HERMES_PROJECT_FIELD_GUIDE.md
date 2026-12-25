@@ -7,6 +7,13 @@
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
 
+## Release 1427 — holding Dodge no longer swaps the preset
+
+Tim, 2026-12-25: "Take off the hold-Dodge preset swap. It doesn't work well; I keep swapping presets and not doing what I need to do."
+
+**CODE:** `game.ts` `MOVE_FEEL.presetHold` gains `on: false`; `tickPresetHold` clears `presetHold` and returns at once while it is off. The Preset button (`switchPreset`) is unchanged. `tests/move-feel.test.ts` now checks that a long Dodge hold dodges once and never swaps.
+
+**BOUNDARY:** No save change; a saved `presetHold` clock is cleared on the first frame. The hold code stays in place behind the flag in case a different button combination is wanted later.
 ## Release 1426 — Two more Echo notches at the fifth Gate
 
 Tim, 2026-12-24: "by the time you've cleared gate four you should have two more Echo slots, just passives, not in the Transit Lattice."
