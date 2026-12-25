@@ -29,6 +29,7 @@ import { NIGHT_HAWK } from "./night-hawk.ts"; // Night Hawk, the Fourfold Dagger
 import { MAGE_MASTER } from "./mage-master.ts"; // Mage Master, the Salvage Blade's mage passive (2026-12-12); read lazily (a getter) // Pyromancer, the Verge Cleaver's fire passive (2026-12-12); read lazily (a getter)
 import { ATLAS } from "./atlas-stone.ts"; // the Atlas Stone's art (2026-12-03) // the Sentinel Rig's art (2026-11-30)
 import { PASSIVE_TEXT, TEMPO, SHATTERPOINT, RAPID_RELOAD, POWER_AEGIS } from "./hit-cast-passives.ts"; // Tim's on-hit and charge passives (2026-11-19)
+import { ASCETIC, asceticWorn } from "./ascetic-headdress.ts"; // Viscera Spikes, the Ascetic's Headdress's passive (2026-12-24); read lazily (a getter)
 import { NIMBUS, nimbusText } from "./nimbus.ts"; // the Nimbus (Tim, 2026-12-18): ride a low cloud; read lazily (a getter)
 
 export const FIELD = { minLife: 1 };
@@ -155,6 +156,9 @@ TOOL_FORMS.afterthought = { name: "Afterthought", get text() { const C = SKULL_C
 // Wandering Stars (Tim, 2026-12-22; tool-forms.ts ORRERY_STARS): the Aether Orrery's passive. A getter, as Tenet's.
 TOOL_FORMS["wandering-stars"] = { name: "Wandering Stars", get text() { const Z = ORRERY_STARS, T = Z.strike, D = Z.dart, W = Z.swell, H = ORRERY.halo;
   return `With the ${ORRERY.item.name} in your tool slot: its circling orbs never leave you. They gather round you at once and stay, whatever you fight with, on every floor (until you fall), weaving in and out as they circle. Every foe in the ring ${T.inner} to ${T.outer} tiles round you (not right on you) takes ${Math.round(T.share * 100)}% of the Orrery's power, at most once every ${T.perFoe[0]} s (${T.perFoe[T.perFoe.length - 1]} s with ${H.max} orbs). Every ${D.every} s an orb darts at the nearest foe within ${D.range} tiles and swings back, striking it for ${Math.round(D.share * 100)}%. Each tap orb or charged release you fire swells them: ${Math.round(W.perStack * 100)}% stronger a Swell, up to ${W.max}; ${W.quiet} s without one, a Swell fades every ${W.fade} s. Nothing with any other tool. Grows with Focus, as the Orrery does.`; } };
+// Viscera Spikes (Tim, 2026-12-24; ascetic-headdress.ts ASCETIC.spikes): the Ascetic's Headdress's passive. A getter, as Tenet's.
+TOOL_FORMS["viscera-spikes"] = { name: "Viscera Spikes", get text() { const A = ASCETIC, S = A.spikes, M = S.smite, P = A.pop;
+  return `With the ${A.name} worn it replaces the Viscera Wave with Smite Pop. Your damage lays Smite on the foe it strikes; it lingers, fading only after ${A.smite.lull} s untouched. The gauge feeds your damage as it fills, up to +${Math.round(A.charge.spiked * 100)}% full. Attack pops every foe within ${P.radius} tiles: each takes a share of your damage plus ${Math.round(P.share * 100)}% of its Smite, the harder the fuller the gauge, and the gauge empties (with no foe near nothing happens and the gauge is kept). Hold Attack to charge it: x${P.charge.mul.slice(1).join(', x')} as hard (its reach stays the same) at ${P.charge.at.join(', ')} s (Gathered Breath sooner; a dodge or a stun lets it go unspent). Each time a foe's Smite fills (${M.every} s of your own damage) a spike is banked, up to ${M.cap}; when your blows on it settle, or when you pop it, they erupt under it one after another, each dealing ${Math.round(S.damage * 100)}% of the damage that filled it (${Math.round(S.chain * 100)}% more for each after the first). Nothing without the Headdress.`; } };
 // Rapid Reload (Tim, 2026-11-19; hit-cast-passives.ts RAPID_RELOAD): every charged release counts, whatever the tool or weapon.
 TOOL_FORMS["rapid-reload"] = { name: "Rapid Reload", text: PASSIVE_TEXT["rapid-reload"], rules: RAPID_RELOAD };
 export const FIELD_KEYS = Object.keys(FIELD_PASSIVES).map((id) => `field:${id}`);
@@ -173,3 +177,9 @@ export function fieldForm(key) {
   return f ? { id: key, field: true, alt: false, name: f.name, text: f.text } : null;
 }
 export const fieldOn = (save, id) => latticePassives(save).includes(`field:${id}`);
+
+// Viscera Spikes (ascetic-headdress.ts ASCETIC.spikes): set in a Lattice passive slot, working only while the Headdress is worn,
+// and the slot's word when it is set but idle (menu-arcanum.ts; '' while it works).
+export const spikesSlotted = (save) => fieldOn(save, ASCETIC.spikes.id);
+export const spikesOn = (save) => asceticWorn(save) && spikesSlotted(save);
+export const spikesIdle = (save) => (spikesSlotted(save) && !asceticWorn(save) ? `Inactive: wear the ${ASCETIC.name}` : "");
