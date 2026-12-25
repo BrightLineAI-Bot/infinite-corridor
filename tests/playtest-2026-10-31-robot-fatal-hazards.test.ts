@@ -12,6 +12,7 @@ function runChasm(robot: boolean, frames = 30) {
   const id = 'dungeon:CH593:g1:13:6:room';
   assert.equal(chasmRoll(s.seed, id), true);
   s.session.activeDungeonId = id;
+  s.consequences.dungeons[id] = { crossingVariety: 0 }; // crossing variety (crossing-variety.ts) pinned off: this fixture is today's plan
   s.session.dungeonReturn = { rx: 3, ry: 2, x: 16, y: 16 };
   const g = new Game(s, 0); g.loadArea('dungeon', false);
   g.enemies = []; // Isolate traversal from combat; do not alter generated terrain.

@@ -77,6 +77,7 @@ import { atlasCarryLight } from "./atlas-stone.ts"; // the Atlas Stone carried o
 import { OUTDOOR, greatTreeAir, outdoorTreeDressQuality, outdoorScene, outdoorInsideHouse, outdoorTreeObject, outdoorPropObject, propScene, outdoorRelief, outdoorSurfaceZ, outdoorLightning, LIGHTNING, outdoorRoofZ, outdoorRoofTopAt, OUTDOOR_FLOATS, outdoorTowerAir, outdoorMoodId } from "./close-view-outdoor.ts";
 import { CLOSE_VIEW_POLISH, CLOSE_VIEW_FEEL, feelRamp, landDip, smoothDamp, softTilt, recentreStep, fadeToward, smoothstep01, crossfadeAlpha, inertiaRelease, inertiaDecay, inertiaTravel } from "./close-view-polish.ts"; // the polish pass (2026-11-19): smooth pitch, zoom, recentre, fades, cross-fades and hit-stop
 import { roofDeckAt, roofDeckById, roofDecksOfTile } from "./roof-decks.ts"; // roof decks: the Wayfarer on a roof, the roof kept, the tap on a roof
+import { CROSSING_VARIETY } from "./crossing-variety.ts"; // crossing variety: the masonry palettes (CLOSE_VIEW_MASONRY)
 import { chopSpikePose, chopHornVerts, TRICERATOPS_CHOP } from "./echoes.ts"; // Triceratops Chop's spikes (drawn with the floor's decals)
 const CHOP_CV_POSE = {}, CHOP_CV_VERTS = new Float32Array(48), CHOP_CV_COLORS = Object.freeze({ horn: parseInt(TRICERATOPS_CHOP.draw.horn.slice(1), 16), flash: parseInt(TRICERATOPS_CHOP.draw.flash.slice(1), 16) });
 // The overworld's heightfield (OUTDOOR.terrain): while it is drawn, everything that stands on the ground (the Wayfarer, the
@@ -226,6 +227,22 @@ export const CLOSE_VIEW_DEEP = frozen({
 // open air), only within `reach` tiles of her; the tell's opacity and its pulse (base, swing, period ms; held with reduced motion);
 // the shadow's half length and opacity.
 export const CLOSE_VIEW_DECK_TELL = Object.freeze({ grid: 4, lift: .035, step: 1.2, reach: 16, alpha: .72, pulse: Object.freeze([.8, .2, 110]), shadow: .36, shadowAlpha: .34 });
+// Crossing variety (crossing-variety.ts CROSSING_VARIETY.masonry): an unthemed crossing of that version carries its recipe and palette
+// (`map.masonry`); in Close View its walls, floor and ceiling take that palette's stone (`cv`), on the keep's dressed-stone build, the
+// torch and glow of its own. One theme per recipe and palette, built once here; nothing per frame. Ids: `masonry_<recipe>_<palette>`.
+const masonryTheme = (recipe, m) => frozen({ label: `Crossing: ${m.name.toLowerCase()} (${recipe})`,
+  wall: { kind: 0, rgb: m.cv.wall, mortar: m.cv.mortar, stone: [.36, .85, .04, .45], damp: recipe === "cistern" ? [.8, .6] : [.5, .45], dampRGB: [158, 168, 164], topFall: .4 },
+  floor: { kind: 0, rgb: m.cv.floor, joint: m.cv.joint, rug: m.cv.floor, size: .7, wear: .4, wet: recipe === "cistern" ? .35 : .12, sewer: false },
+  ceiling: { kind: 0, rgb: m.cv.ceiling, bay: 3, rib: .11, dark: .8 },
+  arch: { spring: 1.72, radius: .5, band: .15 }, pilaster: 3, plinth: [.22, .07], cornice: [.18, .09],
+  light: { torch: [255, 188, 136], reach: 5.6, strength: 1.5, height: 1.15, ambient: [10, 10, 12], sources: { share: .08, spacing: 5, reach: 4.4, strength: 1.4, hue: 0, ghost: 0, candles: .1 } },
+  fog: { rgb: [6, 7, 8], near: 2.6, far: 12, haze: [.08, .8], hazeRGB: m.cv.ceiling.map((v) => Math.round(v * .3)) },
+  grade: [1, 1, 1, 1.1], vignette: .6, deco1: m.cv.mortar, deco2: m.cv.glow.map((v) => Math.round(v * .6)), glow: m.cv.glow,
+  decor: { niche: .03, slit: .1 }, props: { urn: .03, rubble: .06, bones: .03, chain: .02, web: .4 } });
+export const CLOSE_VIEW_MASONRY = frozen({ version: CROSSING_VARIETY.version,
+  themes: Object.fromEntries(Object.entries(CROSSING_VARIETY.masonry).flatMap(([recipe, list]) => list.map((m, i) => [`masonry_${recipe}_${i}`, masonryTheme(recipe, m)]))) });
+// The masonry theme of a crossing that carries one (never a building, a floor of the Deep or an environment's dungeon).
+export function closeViewMasonryThemeId(map) { const M = map?.masonry; if (!M || map.building || Number(map.deepFloor) > 0 || map.theme) return null; const id = `masonry_${M.recipe}_${M.palette}`; return CLOSE_VIEW_MASONRY.themes[id] ? id : null; }
 export const CLOSE_VIEW = Object.freeze({
   version: 5, // 5 (2026-11-06, release 794): atmosphere: a theme per building kind (CLOSE_VIEW.themes), procedural stone, placed light, fog and haze, a camera that never looks through a wall; 4 (2026-11-06, release 793): the GPU scene (CLOSE_VIEW.gl; close-view-gl.ts): a floor that holds still, a ceiling, detailed walls, pits with depth, lava, smooth motion; 3 (2026-11-06, release 790): the walls' surface (CLOSE_VIEW.grit) and the bullseye lock; 2 (2026-11-06, Tim: "the walls kind of moved or weren't stable... a more stable view"): the stability pass
   camera: Object.freeze({
@@ -838,6 +855,7 @@ export const CLOSE_VIEW = Object.freeze({
       grade: Object.freeze([.92, 1.02, .98, 1.1]), vignette: .56, deco1: Object.freeze([30, 34, 32]), deco2: Object.freeze([90, 96, 80]), glow: Object.freeze([150, 220, 160]),
       decor: Object.freeze({ vent: .1 }), props: Object.freeze({ rubble: .06, chain: .02, web: .25 }) }),
     ...CLOSE_VIEW_DEEP.themes, // 2026-11-11: the Deep (CLOSE_VIEW_DEEP)
+    ...CLOSE_VIEW_MASONRY.themes, // crossing variety: the crossings' masonry (CLOSE_VIEW_MASONRY)
   }),
   // The atmosphere's budget and feel (version 5). `lights`: placed sources lit a frame at most (the nearest in reach; per tier
   // in quality.*.lights); `flicker`: their gentle breathing (amount, period ms), held still with reduced motion; `flame`: a
@@ -1050,7 +1068,7 @@ export function closeViewDeepThemeId(map) {
   if (Number(map?.deepFloor) > 0) return env || D.none;
   return !map?.building && env ? env : null;
 }
-const mapThemeId = (map) => SEED_REALM_THEMES[map?.seedRealm?.realm] || closeViewDeepThemeId(map) || closeViewThemeId(map?.building);
+const mapThemeId = (map) => SEED_REALM_THEMES[map?.seedRealm?.realm] || closeViewDeepThemeId(map) || closeViewMasonryThemeId(map) || closeViewThemeId(map?.building);
 export function closeViewTheme(map) { let id = map && THEME_OF.get(map); if (!id) { id = mapThemeId(map); if (map && typeof map === "object") THEME_OF.set(map, id); } return { id, ...CLOSE_VIEW.themes[id] }; }
 const themeOf = (map) => { let id = map && THEME_OF.get(map); if (!id) { id = mapThemeId(map); if (map && typeof map === "object") THEME_OF.set(map, id); } return CLOSE_VIEW.themes[id]; };
 const indoorCloseViewMap = g => !!g?.player && g.area === "dungeon" && interiorMap(g.map);

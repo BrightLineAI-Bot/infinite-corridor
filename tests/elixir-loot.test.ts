@@ -78,6 +78,7 @@ test('zero change to every existing roll: cache tables, ground seen before, and 
     assert.equal(s.atlas[`${rx},${ry}`].elixirCacheVersion, ELIXIR_DROPS.version, 'new ground is pinned'); ground.push(cacheObjs(g));
     const d = g.map.objects.find((o: any) => o.kind === 'dungeon' && !o.dungeonType); if (!d) continue;
     const id = dungeonId(s.seed, s.worldGeneration, rx, ry, d.id); s.session.dungeonReturn = { rx, ry, x: d.x, y: d.y + 1 }; s.session.activeDungeonId = id;
+    s.consequences.dungeons[id] = { crossingVariety: 0 }; // crossing variety pinned off: the hash was captured before it
     g.loadArea('dungeon'); const h = s.consequences.dungeons[id]; assert.equal(h.elixirCacheVersion, ELIXIR_DROPS.version);
     delete h.elixirCacheVersion; delete h.elixirRing; g.loadArea('dungeon'); assert.equal(h.elixirCacheVersion, undefined, 'a crossing entered before is never pinned later');
     ground.push(cacheObjs(g)); alcoves += cacheObjs(g).filter((o: any) => o.spot === 'lever').length;
