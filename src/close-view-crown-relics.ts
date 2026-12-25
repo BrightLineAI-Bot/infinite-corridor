@@ -195,6 +195,7 @@ export function crownRelicModels(o, lit = false) {
   if (o.kind === 'canopyGate') { const G = CROWN_RELICS.gate[o.dest === 'starfield' ? 'starfield' : 'cloud']; return [G[0], o.state === 'open' ? G[1] : G[2]]; }
   if (o.kind === 'visceraBloom') return o.state === 'spent' ? CROWN_RELICS.spentBloom : CROWN_RELICS.bloom;
   if (o.kind === 'crownRest' && !o.keepRest) return lit ? CROWN_RELICS.restLit : CROWN_RELICS.rest;
+  if (o.kind === 'groveRest') return o.state === 'lit' ? CROWN_RELICS.restLit : CROWN_RELICS.rest; // a Grove Ascent's lantern rest (grove-ascent.ts): the ring, lit once reached
   return null;
 }
 // A crown relic model's pose this frame: { lift, yaw, scale } (as close-view.ts closeViewPropPose). The doors face `face` (crownDoorFacing); the heart
