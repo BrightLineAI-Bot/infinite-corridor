@@ -14,6 +14,14 @@ Tim, 2026-12-25: "Take off the hold-Dodge preset swap. It doesn't work well; I k
 **CODE:** `game.ts` `MOVE_FEEL.presetHold` gains `on: false`; `tickPresetHold` clears `presetHold` and returns at once while it is off. The Preset button (`switchPreset`) is unchanged. `tests/move-feel.test.ts` now checks that a long Dodge hold dodges once and never swaps.
 
 **BOUNDARY:** No save change; a saved `presetHold` clock is cleared on the first frame. The hold code stays in place behind the flag in case a different button combination is wanted later.
+## Release 1426 — Two more Echo notches at the fifth Gate
+
+Tim, 2026-12-24: "by the time you've cleared gate four you should have two more Echo slots, just passives, not in the Transit Lattice."
+
+**CODE:** `echoes.ts` keeps `NOTCHES = 3` as the base and adds `NOTCH_UNLOCKS` (`{ gate: 5, notches: 2 }`, read against `save.farArray.gate`). `notchesFor(save)` is the Wayfarer's own notch count; `toggleEcho`, `ensureEchoState`'s trim, the Arcanum Echoes screen (`menu-arcanum.ts openEchoes`, which also shows the next unlock through `nextNotchUnlock`), the Training Yard and the help text in `progression.ts` read it. `notchNotice(save)` returns the banner once and records `save.echoes.notchesShown` (additive at schema 14; dropped when malformed, base 3 when absent). The Game checks it every 2 s in `update`, pushes it to `questNotices` and adds the Journal line `echo-notches:<n>`. Tests: `tests/echo-notches.test.ts`.
+
+**BOUNDARY:** Character notches, separate from the Transit Lattice: Lattice Echo slots still add on top. The Gate never goes down, so the count never drops. Trimming is measured against `notchesFor`, so a loaded save never loses Echoes it had set. No generator, save schema or version pin changed.
+
 ## Release 1425 — the Ascetic's Headdress: the gauge bonus, a faster gauge, Imbue Weapon's share, and Viscera Spikes' Smite mode (Smite Pop)
 
 Tim (2026-12-24): first "if you have your full gauge and you don't do the Visceral Wave, it'll give you more damage, maybe another 2%", then a ramp ("as your Viscera Wave comes to full, it goes from 0 to maybe 5% extra damage... when it's full you can hold it"), and "it just takes so long to get up there... it's not really worth it". A passive for the Headdress, viscera spikes, never attacking on their own; refined the same day: slotted, not free; "it should just do smite damage... after an enemy has taken enough smite damage those spikes appear... if the smite counter is overfilled... three spikes go off, bang bang bang, in rapid succession, almost like an afterimage"; Smite counts only his own damage (his weapon, tools, spells, items, the Wave, his damage over time, his summons), never hazards or other creatures; spikes scale off the damage that banked them, never a share of the foe's health. And Imbue Weapon with the Headdress: "it'll take its damage and add it as extra magic damage to all of your attacks... maybe half".
