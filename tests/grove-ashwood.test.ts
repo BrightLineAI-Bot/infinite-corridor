@@ -13,7 +13,7 @@ import { dungeonHistory } from '../src/interactions.ts';
 import { GROVE_ASCENT, GROVE_PASSES, GROVE_DEFAULT, generateGroveAscent, groveAscentRoll, groveDefaultRoute, grovePassesFor, setGrovePasses, groveAscentRoute, groveRoutePath, groveSurfaces, groveReach, groveLookOf, groveLookSky, isGroveLamp } from '../src/grove-ascent.ts';
 import { outdoorSky } from '../src/close-view-outdoor.ts';
 import { ATLAS_TILE_COLORS } from '../src/atlas-colors.ts';
-import { drawLandscapeTile } from '../src/landscape-render.ts';
+import { drawLandscapeTile, setTreeLook } from '../src/landscape-render.ts';
 
 const W = 32, HZ = 30, N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], ASH = GROVE_DEFAULT.look, BRAID = 2, HUB = 3;
 const sha = (v: any) => createHash('sha256').update(JSON.stringify(v)).digest('hex').slice(0, 16);
@@ -126,4 +126,12 @@ test('the Ashwood\'s colours: ash-white and grey petrified bark with cream, gree
   const calls = { n: 0 }, ctx: any = new Proxy({}, { get(t: any, k) { if (k in t) return t[k]; if (k === 'createLinearGradient' || k === 'createRadialGradient') return () => ({ addColorStop() {} }); return () => { calls.n++; }; }, set(t: any, k, v) { t[k] = v; return true; } });
   for (const kind of ['ashMoss', 'ashRoot', 'petrifiedCage', 'ashLantern']) assert.equal(drawLandscapeTile(ctx, { kind, landscape: 'grove', x: 3, y: 3, elev: 0, detail: 1 }, 3, 3, 32, null, 32), true, `${kind}: painted in the Standard View`);
   assert.ok(calls.n > 0);
+  // the Standard View's wood and canopy in ash: the Ashwood's alone (every other look and map draws its canopy as before)
+  const SW = L.stdWood; assert.ok(SW && SW.paint.canopyBranch === 'ashBranch' && SW.layer.top.length && SW.fleckEvery >= 6);
+  for (let k = 0; k < GROVE_PASSES.look.length; k++) if (k !== ASH) assert.equal(GROVE_PASSES.look[k]?.stdWood, undefined, `look ${k}: no Standard View wood of its own`);
+  for (const c of [...SW.wood.plank, ...SW.layer.limb, SW.layer.worn]) assert.ok(lum(c) > .55, `${c}: pale grey and cream wood`);
+  const muted = SW.layer.top.filter((c: string) => { const [r, g, b] = rgb(c); return Math.max(r, g, b) - Math.min(r, g, b) < 40; }), greenish = muted.filter((c: string) => { const [r, g, b] = rgb(c); return g > r && g > b; });
+  assert.equal(muted.length, SW.layer.top.length, 'the crown decks muted, never saturated'); assert.ok(greenish.length >= 2 && greenish.length < muted.length, 'grey-green with grey patches');
+  try { setTreeLook(L.tree, SW); for (const kind of ['canopyBranch', 'canopyCrown', 'canopyTrunk', 'canopyLeaf']) assert.equal(drawLandscapeTile(ctx, { kind, landscape: 'grove', canopy: true, x: 3, y: 3, elev: 0, detail: 2 }, 3, 3, 32, null, 32), true, `${kind}: painted as the Ashwood's`); }
+  finally { setTreeLook(null); }
 });

@@ -1,4 +1,4 @@
-import { groveTreeLook, drawGroveLookStd } from "./grove-ascent.ts"; // the Grove Ascent's look passes
+import { groveTreeLook, groveLookOf, drawGroveLookStd } from "./grove-ascent.ts"; // the Grove Ascent's look passes
 import { drawRelicArmorStand } from "./relic-armor-find.ts"; // relic armour (2026-12-24)
 import { drawMoonbeamHeld, moonbeamStandardForm, drawMoonbeamShrine } from './moonbeam-view.ts';
 import { drawBeastPassives, mireUnder, mireEmerge, mireSinking } from "./beast-passive-run.ts"; import { MIRE_WALK_VIEW } from "./beast-passives.ts"; // the lesser beasts' passives (Tim, 2026-12-12)
@@ -1630,7 +1630,7 @@ function canopyLayerRows(map, mw) { let rows = CANOPY_LAYER_ROWS.get(map.canopyD
   for (const d of map.canopyDecks || []) if (!landDeckKind(d)) for (const i of d.cells || []) { const y = Math.floor(i / mw); if (!by.has(y)) by.set(y, []); by.get(y).push([i % mw, d.level, Number(d.tier) || 0]); }
   for (const r of by.values()) r.sort((a, b) => a[1] - b[1] || a[0] - b[0]); rows = [...by.entries()].sort((a, b) => a[0] - b[0]); CANOPY_LAYER_ROWS.set(map.canopyDecks, rows); return rows; } // a row's lower tier first
 function drawCanopyLayerCell(ctx, map, mw, x, y, level, s, from = 0, pass = 0, tier = 0, on = false) { // tier: the cell's (TREES_V25); on: she stands on the layer (a cell `overhead` levels over her drawn faint) // pass 1: a limb's shadow and edge only (a row's are all laid before its bark, so no seam crosses a band) // from: the level the Wayfarer stands at (hudLevelOf), on wood when above 0
-  const C = CANOPY_LAYER_DRAW, R = CANOPY_RIM, lift = level * LIFT_PER_LEVEL * CANOPY_LIFT, px = x * s, py = (y - lift) * s, th = Math.max(1.5, s * R.width), limb = canopyLimbSet(map)?.get(tier * 4096 + y * mw + x), faint = from > 0 && level - from >= (on ? C.overhead : C.gap);
+  const C = STD_GROVE.layer || CANOPY_LAYER_DRAW, GW = STD_GROVE.wood, R = CANOPY_RIM, lift = level * LIFT_PER_LEVEL * CANOPY_LIFT, px = x * s, py = (y - lift) * s, th = Math.max(1.5, s * R.width), limb = canopyLimbSet(map)?.get(tier * 4096 + y * mw + x), faint = from > 0 && level - from >= (on ? C.overhead : C.gap);
   if (faint) { ctx.save(); ctx.globalAlpha = C.above; }
   let lv = CANOPY_LAYER_LEVELS.get(map.canopyDecks); if (!lv) { lv = new Map(); for (const d of map.canopyDecks || []) if (!landDeckKind(d)) for (const i of d.cells || []) { if (!lv.has(i)) lv.set(i, []); lv.get(i).push(d.level); } CANOPY_LAYER_LEVELS.set(map.canopyDecks, lv); } // once a section: a tile's levels, every tier
   const near = (j) => { const L = lv.get(j); if (L) for (const q of L) if (Math.abs(q - level) <= 1) return q; return NaN; }; // a cell of any tier within a level
@@ -1646,7 +1646,8 @@ function drawCanopyLayerCell(ctx, map, mw, x, y, level, s, from = 0, pass = 0, t
     ctx.restore(); if (faint) ctx.restore(); return; }
   ctx.fillStyle = C.under; ctx.fillRect(px, py + s, s + .5, s * C.depth);
   ctx.fillStyle = C.top[(x * 7 + y * 3) % C.top.length]; ctx.fillRect(px, py, s + .5, s + .5);
-  ctx.fillStyle = R.edge; if (!walks(0, -1)) ctx.fillRect(px, py, s + .5, th); if (!walks(0, 1)) ctx.fillRect(px, py + s - th, s + .5, th); if (!walks(-1, 0)) ctx.fillRect(px, py, th, s + .5); if (!walks(1, 0)) ctx.fillRect(px + s - th, py, th, s + .5);
+  if (GW?.fleckEvery && (x * 13 + y * 7 + level) % GW.fleckEvery === 0) { ctx.fillStyle = GW.wood.red; ctx.fillRect(px + s * .3, py + s * .4, Math.max(2, s * .12), Math.max(2, s * .09)); } // the Ashwood: a red fleck now and then
+  ctx.fillStyle = GW?.rim || R.edge; if (!walks(0, -1)) ctx.fillRect(px, py, s + .5, th); if (!walks(0, 1)) ctx.fillRect(px, py + s - th, s + .5, th); if (!walks(-1, 0)) ctx.fillRect(px, py, th, s + .5); if (!walks(1, 0)) ctx.fillRect(px + s - th, py, th, s + .5);
   if (faint) ctx.restore();
 }
 // LANDFORM_DECKS (landform-decks.ts, landscape 46): the land decks, a draw a row sorted with the actors as the canopy layer's are, each
@@ -3551,11 +3552,12 @@ function addWarnLane(ctx, g, x, y, dx, dy, max, half, s, k, sides) {
   const map = g.map; if (!map?.tiles) return false; const length = shotLaneDrawn(g, x, y, shotRay(map, mapWidth(map, g.area), x, y, dx, dy, max)); if (!(length > 0)) return false;
   laneBand(ctx, x * s, y * s, dx, dy, length * s, half * s, k, sides); return true;
 }
-const STD_GROVE = { look: null }; // a Grove Ascent's look pass this frame (grove-ascent.ts GROVE_PASSES.look): its bark and leaves for the great trees
+const STD_GROVE = { look: null, wood: null, layer: null }; // wood: the look's Standard View wood and canopy (GROVE_PASSES.look stdWood, the Ashwood's), layer: CANOPY_LAYER_DRAW with its colours // a Grove Ascent's look pass this frame (grove-ascent.ts GROVE_PASSES.look): its bark and leaves for the great trees
 // a leaf mass's colour: the list's in turn, but one in `accentEvery` the look's red accent (the Ashwood's; no other look has one)
+const GROVE_LAYER = new Map(); function groveLayerDraw(W) { if (!W?.layer) return null; let d = GROVE_LAYER.get(W); if (!d) GROVE_LAYER.set(W, d = Object.freeze({ ...CANOPY_LAYER_DRAW, ...W.layer })); return d; } // made once a look
 function groveLeaf(look, leaf, k) { return look?.accent && k % look.accentEvery === look.accentEvery - 1 ? look.accent : leaf[k % leaf.length]; }
 export function render(ctx, g, w, h, now) {
-  STD_GROVE.look = g?.map?.groveAscent ? groveTreeLook(g.map) : null; setTreeLook(STD_GROVE.look); // (landscape-render.ts: the Ashwood's tint over its trees' tiles)
+  STD_GROVE.look = g?.map?.groveAscent ? groveTreeLook(g.map) : null; STD_GROVE.wood = g?.map?.groveAscent ? groveLookOf(g.map)?.stdWood || null : null; STD_GROVE.layer = groveLayerDraw(STD_GROVE.wood); setTreeLook(STD_GROVE.look, STD_GROVE.wood); // (landscape-render.ts: the Ashwood's tint over its trees' tiles)
   const timedView = renderTimings.on && !closeViewCapturing(), tv = timedView ? performance.now() : 0; // a capture is a render inside the frame's own
   if (timedView) { renderTimings.ground = renderTimings.world = renderTimings.overlay = renderTimings.view = renderTimings.groundImage = 0; }
   if (!closeViewCapturing()) sightFrame(); // labyrinths.ts sight lines: one bounded budget of fresh line walks a frame (both views)

@@ -127,8 +127,16 @@ export const GROVE_PASSES = fz({
       sky: fz({ zenith: [70, 72, 76], horizon: [168, 162, 150], haze: [150, 146, 138], ridge: [96, 94, 90], ambient: [.66, .64, .6], sun: [238, 236, 230], sunAz: 210, sunEl: 48, sunK: .45, clouds: .45, cloud: [196, 194, 190], cloudDark: .3, stars: 0, moon: 0, grade: [1, 1, 1.01, 1.03], torch: .7 }),
       fog: fz({ near: 1.15, far: 1.2 }), light: fz({ torch: [255, 182, 104], reach: 1, strength: .8 }), vignette: .3,
       air: fz({ deep: [.4, .39, .37], deepMix: .4, dapple: .16, under: .32 }),
-      tree: fz({ bark: fz(["#cdc9be", "#878480"]), leaf: fz(["#5d7f3a", "#86a05e", "#9c978c", "#b6cf86"]), tint: "#ddd6c866", accent: "#b8382c", accentEvery: 9, face: fz(["#bdb5a5", "#7f796f"]), under: "#8a8478" }),
+      tree: fz({ bark: fz(["#cdc9be", "#878480"]), leaf: fz(["#66804a", "#86a066", "#9c978c", "#acc488"]), tint: "#ddd6c866", accent: "#b8382c", accentEvery: 9, face: fz(["#bdb5a5", "#7f796f"]), under: "#8a8478" }),
       floor: fz({ moss: "ashMoss", roots: "ashRoot", wall: "petrifiedCage", lamp: "ashLantern" }),
+      // the Standard View's wood and canopy in ash (renderer.ts and landscape-render.ts read these through setTreeLook / STD_GROVE; no
+      // other look has them, so every other map's canopy draws as before): the tree tiles painted as these kinds (`paint`), the colours of
+      // those paints (`wood`), the canopy layer's cells and limb bands (`layer`, over CANOPY_LAYER_DRAW), a red fleck on one layer cell in `fleckEvery`
+      stdWood: fz({
+        paint: fz({ canopyBranch: "ashBranch", canopyCrown: "ashCrown", canopyTrunk: "ashTrunk", canopyLeaf: "ashLeaf" }),
+        wood: fz({ plank: fz(["#d2ccbf", "#a39d91"]), grain: "#7d777055", moss: "#86a066aa", crown: fz(["#8d9779", "#7b8468"]), crownSpeck: fz(["#a3ad8c", "#bab6ab", "#76825f", "#8d8b84"]), leaf: "#7f9462", leafSpeck: fz(["#9aae7a", "#a8a69c", "#6f8456"]), red: "#b8382c" }),
+        trail: "#f3ecdcb0", trailShade: "#5a554d4d", rim: "#efe7d4cc", rimInset: "#5f5a5199",
+        layer: fz({ top: fz(["#8c9478", "#9a9d8e", "#7f8a6a", "#a5a395"]), under: "#77726a", limb: fz(["#aaa59a", "#b7b2a6"]), limbEdge: "#6f6a62", worn: "#e2dac8" }), fleckEvery: 11 }),
       tiles: fz({ canopyTrunk: "#aeaba3", canopyBranch: "#c0bcb1", canopyLeaf: "#6e8f48" }), exitWood: fz(["#8f897e", "#c4bcab"]), // Close View: the grove's wood in ash (in place of the atlas's browns), the way out's hollow
       canopy: fz({ fringe: 0, share: .5 }), dress: fz({ roots: .35, caps: 0, knots: 0, lanterns: 16, lanternGap: 3 }),
       glow: fz({ lantern: fz([1, .72, .34]), cap: fz([1, .42, .32]), exit: fz([1, .7, .36]), rest: fz([1, .76, .4]) }),
