@@ -264,7 +264,7 @@ import {
   forgePreview,
   TARGET_LOCK,
 } from "./game.ts";
-import { createInput, padMapOnHold, padMenuDismiss, PAD_STANDARD, padStandardTarget, padCursorStep } from "./input.ts";
+import { createInput, padMapOnHold, padMenuDismiss, PAD_STANDARD, PAD_MENU, padStandardTarget, padCursorStep, padCursorEdge } from "./input.ts";
 import { render as baseRender, renderScaleForViewport } from "./renderer.ts";
 import { freshSave, setCompassChoice, setCompassDoor, compassChoiceIs } from "./types.ts";
 import { SPELLS, itemTier, describeAffixes, compareItemStats, compareSplit, upgradeCost, lateUpgradeOpen, LATE_UPGRADE, REFINEMENT, refinementOpen, refinementHint, visceraHeld, SMELT, smeltSphere, apertureBand } from "./items.ts";
@@ -1859,7 +1859,7 @@ async function handOverJourney(button,{yard=null,say=optionMessage,place="the Pr
   if(saveBlocked())return say(`This journey is not being saved just now, so ${place} cannot take a copy of it.`,true);
   const target=new URL(PROVING_GROUND_HANDOFF.entryPath,location.href).href;button.disabled=true;say(`Saving your journey for ${place}…`);
   try{if(!navigator.onLine){const reg=await navigator.serviceWorker?.getRegistration?.(target);if(!reg?.scope?.endsWith("/proving-ground/"))throw new Error("it needs one online visit before it works offline")}
-    const result=await journeyOperation.run(async()=>{await persist();await flushSaves();await writeHandoff(handoffRecord(save,{release:1443,slot:getActiveSlot(),returnUrl:location.href.split("#")[0],yard}))});
+    const result=await journeyOperation.run(async()=>{await persist();await flushSaves();await writeHandoff(handoffRecord(save,{release:1444,slot:getActiveSlot(),returnUrl:location.href.split("#")[0],yard}))});
     if(result.busy){button.disabled=false;return say("Another journey operation is already finishing.",true)}
     leavingForProvingGround=true;setTimeout(()=>{leavingForProvingGround=false},5000);location.assign(target)}
   catch(error){button.disabled=false;say(`Could not enter ${place} (${error?.message||error}). Your journey is unchanged.`,true)}}
@@ -1886,7 +1886,7 @@ async function renderSettings(category){const grid=document.createElement("div")
   if(category==="Companion")grid.append(...companionRows(game,REGION_BANNER.kinds)); // the brass spider: its friendship and what it knows (hunter-watch.ts)
   // Release 149: Copy diagnostics always works (performance recording is a separate, optional part) and carries what a
   // bug report needs: release, browser, screen, recent errors and the active journey's save.
-  if(category==="System"){const report=await storageReport(),pre=document.createElement("pre"),browser=navigator.userAgent,standalone=matchMedia?.("(display-mode: standalone)")?.matches||false,copy=uiButton("Copy diagnostics",async()=>{const data={release:1443,copiedAt:new Date().toISOString(),browser,standalone,screen:{width:innerWidth,height:innerHeight,pixelRatio:devicePixelRatio},quality:currentQuality(),settings,storage:report,recentErrors,performance:perfEnabled?globalThis.corridorPerfReport():"off",closeView:{...closeViewSwitchStats,options:{indoor:save.closeView===true,overworld:save.overworldCloseView===true},render:closeViewRenderDiagnostics()}/* 2026-11-27: how often the camera changed, how often the device failed a frame, and the GPU state */,save},text=redactTalkKey(JSON.stringify(data));try{await navigator.clipboard.writeText(text);optionMessage(`Diagnostics copied (${Math.ceil(text.length/1024)} KB), including your save. Paste it to Claude.`)}catch{downloadText(`corridor-diagnostics-${Date.now()}.json`,text);optionMessage("Copying was blocked, so the diagnostics were downloaded as a file instead.")}});pre.textContent=`Release 1443\nBrowser: ${browser}\nInstalled app: ${standalone?"yes":"no"}\nActive journey: ${getActiveSlot()}\nJourney storage: ${sizeText(report.totalStoredBytes??report.totalJourneyBytes)} stored (${sizeText(report.totalJourneyBytes)} as JSON)\nBrowser storage: ${report.usage==null?"unavailable":`${Math.ceil(report.usage/1048576)} / ${Math.ceil(report.quota/1048576)} MB`}\nRecent errors: ${recentErrors.length?recentErrors.map((e)=>e.message).join(" | "):"none"}\nPerformance recording: ${perfEnabled?"on":"off (optional; Copy diagnostics works without it)"}`;// Release 185 (Tim): the home-screen app has no reload button. "Get latest release" asks the service worker to fetch
+  if(category==="System"){const report=await storageReport(),pre=document.createElement("pre"),browser=navigator.userAgent,standalone=matchMedia?.("(display-mode: standalone)")?.matches||false,copy=uiButton("Copy diagnostics",async()=>{const data={release:1444,copiedAt:new Date().toISOString(),browser,standalone,screen:{width:innerWidth,height:innerHeight,pixelRatio:devicePixelRatio},quality:currentQuality(),settings,storage:report,recentErrors,performance:perfEnabled?globalThis.corridorPerfReport():"off",closeView:{...closeViewSwitchStats,options:{indoor:save.closeView===true,overworld:save.overworldCloseView===true},render:closeViewRenderDiagnostics()}/* 2026-11-27: how often the camera changed, how often the device failed a frame, and the GPU state */,save},text=redactTalkKey(JSON.stringify(data));try{await navigator.clipboard.writeText(text);optionMessage(`Diagnostics copied (${Math.ceil(text.length/1024)} KB), including your save. Paste it to Claude.`)}catch{downloadText(`corridor-diagnostics-${Date.now()}.json`,text);optionMessage("Copying was blocked, so the diagnostics were downloaded as a file instead.")}});pre.textContent=`Release 1444\nBrowser: ${browser}\nInstalled app: ${standalone?"yes":"no"}\nActive journey: ${getActiveSlot()}\nJourney storage: ${sizeText(report.totalStoredBytes??report.totalJourneyBytes)} stored (${sizeText(report.totalJourneyBytes)} as JSON)\nBrowser storage: ${report.usage==null?"unavailable":`${Math.ceil(report.usage/1048576)} / ${Math.ceil(report.quota/1048576)} MB`}\nRecent errors: ${recentErrors.length?recentErrors.map((e)=>e.message).join(" | "):"none"}\nPerformance recording: ${perfEnabled?"on":"off (optional; Copy diagnostics works without it)"}`;// Release 185 (Tim): the home-screen app has no reload button. "Get latest release" asks the service worker to fetch
     // a new build, waits for it to take over (at most 15 s), saves, and reloads; with nothing new it simply reloads.
     const latest=uiButton("Get latest release",async()=>{latest.disabled=true;optionMessage("Checking for the latest release…");try{const reg=await navigator.serviceWorker?.getRegistration?.();if(reg){await reg.update();const worker=reg.installing||reg.waiting;if(worker){optionMessage("Downloading the latest release…");await new Promise((done)=>{const check=()=>{if(worker.state==="activated"||worker.state==="redundant")done()};worker.addEventListener("statechange",check);check();setTimeout(done,15000)})}}}catch(error){console.warn("Release check failed; reloading the current build.",error)}optionMessage("Reloading…");await persist();await flushSaves?.();location.reload()});
     grid.append(pre,copy,latest);provingGroundRows(grid); // release 791
@@ -1896,7 +1896,7 @@ async function renderSettings(category){const grid=document.createElement("div")
    probeNote.textContent=probe.running?`Probe running: ${Math.ceil(probe.remaining)} s left. Close this and keep playing.`:saved?`Last probe: ${saved.started} · ${saved.seconds} s · ${saved.frames} frames.`:`The diagnostic probe records ${PROBE.durationSeconds/60} minutes of play (frame times, what each part of the game costs, where you were, touches) so slowdowns can be traced. Start it, then play normally: walk, sail, fight, enter a dungeon.`;
    grid.append(probeNote);
    if(probe.running)grid.append(uiButton("Stop probe now",()=>{probe.stop();try{localStorage.setItem(PROBE_REPORT_KEY,JSON.stringify(probe.report))}catch{}renderOptions("System")}));
-   else grid.append(uiButton(`Start diagnostic probe (${PROBE.durationSeconds/60} min)`,()=>{probeGround={builds:rendererDiagnostics().groundBuilds||0,patches:rendererDiagnostics().groundPatches||0};{const T=sectionTerrainCacheStats();probeTerrain={hits:T.hits,misses:T.misses,warms:crossWarms}}probePhases={};probePrevious=null;probe.start({release:1443,browser:navigator.userAgent,screen:{width:innerWidth,height:innerHeight,pixelRatio:devicePixelRatio},canvas:{width:canvas.width,height:canvas.height},quality:currentQuality(),settings:{...settings},standalone:matchMedia?.("(display-mode: standalone)")?.matches||false,hardwareConcurrency:navigator.hardwareConcurrency,deviceMemory:navigator.deviceMemory});resume();game.message=`Diagnostic probe running for ${PROBE.durationSeconds/60} minutes: play normally. Menus pause it.`}));
+   else grid.append(uiButton(`Start diagnostic probe (${PROBE.durationSeconds/60} min)`,()=>{probeGround={builds:rendererDiagnostics().groundBuilds||0,patches:rendererDiagnostics().groundPatches||0};{const T=sectionTerrainCacheStats();probeTerrain={hits:T.hits,misses:T.misses,warms:crossWarms}}probePhases={};probePrevious=null;probe.start({release:1444,browser:navigator.userAgent,screen:{width:innerWidth,height:innerHeight,pixelRatio:devicePixelRatio},canvas:{width:canvas.width,height:canvas.height},quality:currentQuality(),settings:{...settings},standalone:matchMedia?.("(display-mode: standalone)")?.matches||false,hardwareConcurrency:navigator.hardwareConcurrency,deviceMemory:navigator.deviceMemory});resume();game.message=`Diagnostic probe running for ${PROBE.durationSeconds/60} minutes: play normally. Menus pause it.`}));
    if(storedProbeReport()&&!probe.running)grid.append(uiButton("Copy probe report",async()=>{const text=redactTalkKey(JSON.stringify(storedProbeReport()));try{await navigator.clipboard.writeText(text);optionMessage(`Probe report copied (${Math.ceil(text.length/1024)} KB). Paste it to Claude.`)}catch{downloadText(`corridor-probe-${Date.now()}.json`,text);optionMessage("Copying was blocked, so the probe report was downloaded as a file instead.")}}));
 }
   optionsBody.append(grid);
@@ -2649,7 +2649,7 @@ function frame(now) {
   recordPerf("frame", now - last);
   last = now;
   measured("input",()=>input.update(dt, !!game.paused)); // a controller is read only while one is connected, and paused only its Start
-  { const lk = input.padLook(), lockPress = input.consume("lock"); if (closeViewShowing(game)) { padCursorHide(); if (lk.x || lk.y) closeViewPadLook(game, lk.x, lk.y, dt, now); if (lockPress) closePan.lock?.click(); } else padStandardFrame(lockPress, dt, now); } // the right stick turns the Close View camera; its click is the lock-on. The standard view: the stick moves a cursor and the click taps under it, or cycles the strongest foes (PAD_STANDARD)
+  { const lk = input.padLook(), lockPress = input.consume("lock"), padMenu = input.menuRoot(), menuPoint = input.consume("menuPoint"); if (padMenu) padMenuCursorFrame(padMenu, menuPoint, dt, now); else if (closeViewShowing(game)) { padCursorHide(); if (lk.x || lk.y) closeViewPadLook(game, lk.x, lk.y, dt, now); if (lockPress) closePan.lock?.click(); } else padStandardFrame(lockPress, dt, now); } // the right stick turns the Close View camera; its click is the lock-on. The standard view: the stick moves a cursor and the click taps under it, or cycles the strongest foes (PAD_STANDARD)
   closeViewLookActions(game, input.state); // Look mode ends on Attack, Dodge, a spell (Rift Step too) or the Tool; Action and Jump keep it
   // Release 199: while a Glimpse plays nothing else runs: no keys, no update, whatever has tried to resume the game.
   if (glimpseRun || theatreRun) { game.setPaused(true, now); return; } // and while the Scene Theatre plays (2026-12-08)
@@ -2863,7 +2863,7 @@ $("#mapWorld").onclick = () => { if (mapMode === "dungeon") return; fitAtlas(bou
 mapCanvas.addEventListener("pointerdown", (e) => {
   if(mapMode==="dungeon")return;
   atlasPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  mapCanvas.setPointerCapture(e.pointerId);
+  try { mapCanvas.setPointerCapture(e.pointerId); } catch { /* a pointer the browser does not track: the controller's cursor (input.padTap) */ }
   mapCanvas.classList.add("dragging");
   if (atlasPointers.size === 1)
     atlasDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
@@ -2960,17 +2960,26 @@ function backPressed(){
 // "lock" action) taps what is under it while it shows, or, with no cursor, locks the strongest foe in reach and on screen and then
 // the next one down at each press (padTargetNext over staggerClass, the game's own boss/elite measure). The lock is the tap's own
 // (game.lockTarget), so swings, shots, spells and the HUD treat it as a tapped target. Not while paused, in a menu (the D-pad ring
-// has those), in Close View (its own lock-on), during a Glimpse, the Scene Theatre or Viewport Closed; a touch hides the cursor.
+// and the cursor has those: padMenuCursorFrame below), in Close View (its own lock-on), during a Glimpse, the Scene Theatre or Viewport Closed; a touch hides the cursor.
 const padCur={on:false,x:0,y:0,held:0,at:0},padCyc={ids:[],i:0,at:-Infinity},padCursorEl=$("#padCursor");
 let padCursorFoeAt=-Infinity;
-function padCursorDraw(){if(!padCursorEl)return;padCursorEl.hidden=!padCur.on;if(padCur.on)padCursorEl.style.transform=`translate(${Math.round(padCur.x)}px,${Math.round(padCur.y)}px)`;else padCursorEl.classList.remove("on-foe")}
-function padCursorHide(){if(!padCur.on)return;padCur.on=false;padCursorDraw()}
+const padEdgeOut={x:0,y:0},padMapRect={left:0,top:0,right:0,bottom:0,at:-Infinity};let padAtlasPanned=false;
+// Drawn above everything, the menus too: a modal dialog sits in the browser's top layer, which no z-index passes, so the cursor is a
+// manual popover (where the browser has them), shown again above each menu that opens over it (`layer`: the menu it was raised
+// over; undefined while it is not shown).
+const padCursorPop=!!padCursorEl&&typeof padCursorEl.showPopover==="function";let padCursorLayer;
+if(padCursorPop)padCursorEl.popover="manual";
+function padCursorDraw(layer=null){if(!padCursorEl)return;padCursorEl.hidden=!padCur.on;
+  if(padCur.on){if(padCursorPop&&padCursorLayer!==layer){padCursorLayer=layer;try{if(padCursorEl.matches(":popover-open"))padCursorEl.hidePopover();padCursorEl.showPopover()}catch{}}padCursorEl.style.transform=`translate(${Math.round(padCur.x)}px,${Math.round(padCur.y)}px)`}
+  else{padCursorEl.classList.remove("on-foe");if(padCursorPop&&padCursorLayer!==undefined){padCursorLayer=undefined;try{padCursorEl.hidePopover()}catch{}}}}
+function padCursorHide(){padAtlasSettle();if(!padCur.on)return;padCur.on=false;padCursorDraw()}
 addEventListener("pointerdown",(e)=>{if(e.pointerId!==PAD_STANDARD.cursor.pointerId)padCursorHide()},true); // a touch hides it (padTap's own press does not)
 function padTargetCycle(now){
   const w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight,a=screenToWorld(game,w,h,0,0),b=screenToWorld(game,w,h,w,h);
   if(!padStandardTarget(game,padCyc,{l:a.x,t:a.y,r:b.x,b:b.y},{classOf:staggerClass,shown:shownInDungeon,range:TARGET_LOCK.range},now))game.message="No foe in reach to target.";
 }
 function padStandardFrame(lockPress,dt,now){
+  padAtlasSettle();
   if(game.paused||viewportSeq||glimpseRun||theatreRun||padMenuRoot()){padCursorHide();return}
   const pt=input.padPoint(),w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight;
   if((pt.x||pt.y||padCur.on)&&padCursorStep(padCur,pt.x,pt.y,dt,w,h,now)){
@@ -2983,7 +2992,7 @@ function padStandardFrame(lockPress,dt,now){
 }
 // Menus on a controller (Tim, 2026-12-25; input.ts PAD_MENU): which menu is open, topmost first (read once a frame while a controller
 // is connected: a few flags, no lookup), B's way back from it (backPressed, so mashing B climbs all the way out to play), and the
-// Atlas's second stick (pans, as the Pan arrows) and triggers (zoom, as + and −). A full-screen Glimpse, Scene Theatre or story
+// Atlas's triggers (zoom, as + and −; the right stick is the cursor's, below). A full-screen Glimpse, Scene Theatre or story
 // scene is a menu too: A or B is its tap.
 const padGlimpse=$("#glimpse"),padStory=$("#storyScene"),padViewer=$("#creatureViewer");
 function padMenuRoot(){
@@ -3003,12 +3012,46 @@ function padMenuBack(root){
   if(root===talkDialog){padMenuDismiss(root);return}
   backPressed();
 }
-function padMenuAux(root,kind,x,y){
+function padMenuAux(root,kind,x){ // 2026-12-25: the right stick is the cursor's (the map edge-scrolls under it: padMenuCursorFrame)
   if(root!==atlas)return;
-  if(kind==="zoom"){$(x>0?"#mapPlus":"#mapMinus")?.click();return}
-  if(kind==="pan")$(x>0?"#mapE":x<0?"#mapW":y>0?"#mapS":"#mapN")?.click();
+  if(kind==="zoom")$(x>0?"#mapPlus":"#mapMinus")?.click();
 }
 input.setMenuHooks({root:padMenuRoot,back:padMenuBack,aux:padMenuAux});
+// The cursor in menus (input.ts PAD_MENU; Tim, 2026-12-25: "Make the cursor work in menus too"): while a controller drives a menu the
+// right stick moves the same cursor (padCursorStep: speed, clamp, idle hide; in the viewport's px) and R3 taps what is under it as a
+// finger would (input.padTap: the control tapped takes the focus ring). With the cursor hidden, R3 shows it on the ring's control.
+// On the Atlas the map edge-scrolls under it (padCursorEdge: pushed against the map's edge, the map pans that way) and R3 over a
+// section chooses it through the map's own pointer events and click, as a tap; the triggers still zoom (padMenuAux). The map's
+// rectangle is read at most every PAD_MENU.edge.rectMs while the cursor moves on the Atlas.
+function padAtlasPan(dx,dy){ // the view moves (dx, dy) CSS px east and south: the map's content the other way, kept within half a section of its centre
+  const cell=sectionPixels(mapView.zoom);if(!(cell>0))return;padAtlasPanned=true;mapView.panX-=dx;mapView.panY-=dy;
+  while(mapView.panX<=-cell/2){mapView.x++;mapView.panX+=cell}while(mapView.panX>cell/2){mapView.x--;mapView.panX-=cell}
+  while(mapView.panY<=-cell/2){mapView.y++;mapView.panY+=cell}while(mapView.panY>cell/2){mapView.y--;mapView.panY-=cell}
+  drawMap();
+}
+function padAtlasSettle(){ // the push let go: the last part of a section snaps as a drag's release does
+  if(!padAtlasPanned)return;padAtlasPanned=false;const cell=sectionPixels(mapView.zoom);
+  if(cell>0){mapView.x-=Math.round(mapView.panX/cell);mapView.y-=Math.round(mapView.panY/cell)}mapView.panX=mapView.panY=0;if(atlas.open)drawMap();
+}
+function padMenuCursorFrame(root,tapPress,dt,now){
+  const pt=input.padPoint(),w=innerWidth,h=innerHeight;let panned=false;
+  if(pt.x||pt.y||padCur.on){
+    const was=padCur.on,px=padCur.x,py=padCur.y;let hx=w/2,hy=h/2;
+    if(!was){const f=input.menuFocus()?.getBoundingClientRect?.();if(f&&f.width>0){hx=(f.left+f.right)/2;hy=(f.top+f.bottom)/2}} // it shows on the ring's control
+    if(padCursorStep(padCur,pt.x,pt.y,dt,w,h,now,hx,hy)){
+      if(was&&padCur.on&&root===atlas&&mapMode!=="dungeon"){
+        if(now-padMapRect.at>=PAD_MENU.edge.rectMs){padMapRect.at=now;const r=mapCanvas.getBoundingClientRect();padMapRect.left=r.left;padMapRect.top=r.top;padMapRect.right=r.right;padMapRect.bottom=r.bottom}
+        if(padCursorEdge(padCur,px,py,pt.x,pt.y,dt,padMapRect,w,h,padEdgeOut)){panned=true;padAtlasPan(padEdgeOut.x,padEdgeOut.y)}
+      }
+      padCursorDraw(root);
+    }
+  }
+  if(!panned)padAtlasSettle();
+  if(padCur.on&&padCursorLayer!==root)padCursorDraw(root); // a menu opened over it: raised above that one too
+  if(!tapPress)return;
+  if(!padCur.on){padMapRect.at=-Infinity;const f=input.menuFocus()?.getBoundingClientRect?.();padCur.on=true;padCur.held=0;padCur.at=now;padCur.x=f&&f.width>0?(f.left+f.right)/2:w/2;padCur.y=f&&f.width>0?(f.top+f.bottom)/2:h/2;padCursorDraw(root);return}
+  padCur.at=now;input.padTap(padCur.x,padCur.y);
+}
 for(const d of [panel,atlas,journal,optionsPanel,pausePanel,$("#creatureViewer")])d?.addEventListener("cancel",(event)=>{event.preventDefault();backPressed()}); // release 291: the pause menu too (back on it resumes; before, the dialog closed and play stayed frozen)
 const backGuard=()=>{try{history.pushState({icBack:true},"")}catch{}};
 if(!history.state?.icBack)backGuard();

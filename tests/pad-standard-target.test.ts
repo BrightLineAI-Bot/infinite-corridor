@@ -145,7 +145,8 @@ test('R3 with the cursor showing taps what is under it: a foe is locked through 
 });
 
 test('main.ts: the standard view routes R3 to the cursor tap or the cycle; Close View\'s R3 and right stick are as before', () => {
-  assert.match(MAIN, /lockPress = input\.consume\("lock"\); if \(closeViewShowing\(game\)\) \{ padCursorHide\(\); if \(lk\.x \|\| lk\.y\) closeViewPadLook\(game, lk\.x, lk\.y, dt, now\); if \(lockPress\) closePan\.lock\?\.click\(\); \} else padStandardFrame\(lockPress, dt, now\);/, 'Close View: the same camera turn and lock-button click');
+  // 2026-12-25 (Tim: "Make the cursor work in menus too"): a menu driven by the controller goes first (padMenuCursorFrame), then as before
+  assert.match(MAIN, /lockPress = input\.consume\("lock"\), padMenu = input\.menuRoot\(\), menuPoint = input\.consume\("menuPoint"\); if \(padMenu\) padMenuCursorFrame\(padMenu, menuPoint, dt, now\); else if \(closeViewShowing\(game\)\) \{ padCursorHide\(\); if \(lk\.x \|\| lk\.y\) closeViewPadLook\(game, lk\.x, lk\.y, dt, now\); if \(lockPress\) closePan\.lock\?\.click\(\); \} else padStandardFrame\(lockPress, dt, now\);/, 'Close View: the same camera turn and lock-button click');
   const frame = MAIN.slice(MAIN.indexOf('function padStandardFrame('), MAIN.indexOf('// Menus on a controller (Tim, 2026-12-25; input.ts PAD_MENU)'));
   assert.match(frame, /if\(padCur\.on\)\{[^}]*input\.padTap\(r\.left\+padCur\.x,r\.top\+padCur\.y\);return\}\s*padTargetCycle\(now\);/, 'cursor showing: tap under it; else the cycle');
   assert.match(frame, /game\.paused\|\|viewportSeq\|\|glimpseRun\|\|theatreRun\|\|padMenuRoot\(\)\)\{padCursorHide\(\);return\}/, 'never paused or in a menu');
