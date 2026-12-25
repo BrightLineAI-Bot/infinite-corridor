@@ -110,7 +110,7 @@ import { drawMount, drawMountFront, drawMountShadow } from "./beast-mounts-rende
 import { GATE_REVENANT, DANGER, BOSS_PACE, bossPaced, MONSTER_PACK, gateWarnLane } from "./monster-pack.ts";
 import { drawRelayNode } from "./relay-network.ts";
 import { structureOccupancy } from "./world.ts";
-import { roofDeckById } from "./roof-decks.ts";
+import { roofDeckById, roofDecksOfTile, roofDeckAt } from "./roof-decks.ts";
 import { LANDFORM_DECKS, landDeckKind } from "./landform-decks.ts"; // landscape 46: the land decks (drawLandDeckRow) // roof decks: the roof stood on keeps its roof drawn
 import { dungeonPointDiscovered, dungeonTileVisibility, DUNGEON_CHUNK_SIZE } from "./dungeon-framework.ts";
 import { LANTERN, LANTERN_STOPS, lanternShines, lanternLit as lanternIsLit } from "./spell-slots.ts"; // the Lantern: its light over the dark (below, marked LANTERN)
@@ -1581,7 +1581,13 @@ function drawLeafGlider(ctx, p, s, now) {
 }
 export const CANOPY_LOOK = { leaf: ["#2c6326", "#3f8a35", "#1f4a1a", "#4f9a3f"], bark: ["#6b4a2c", "#3e2916"], rise: 30, boughEvery: 3.2, vines: 5 };
 // The level the HUD names: held air (Aerial Step), the canopy layer stood on (CANOPY_LAYER: not the ground under it), else the ground.
-export function hudLevelOf(g, mw) { return g.aerialHeld?.() ? Math.floor(g.fall.z + 1e-6) : g.onCanopyLayer?.() ? g.standingDeck().level : elevationAt(g.map, mw, g.player.x, g.player.y); }
+export function hudLevelOf(g, mw) { return g.aerialHeld?.() ? Math.floor(g.fall.z + 1e-6) : g.onCanopyLayer?.() ? g.standingDeck().level : canopyHopDrawn(g) ? Math.floor(g.skyAir + 1e-6) : elevationAt(g.map, mw, g.player.x, g.player.y); } // TREE_SHADOW: in a jump from a canopy deck, the deck's level (it read the ground under it)
+// TREE_SHADOW: a jump from a canopy deck (game.ts canopyLaunch: deckHop, skyAir the deck's level) on a map drawn as a tree's. Before,
+// the standard view drew the whole jump at the ground's height under the deck (hopLift left every deck hop to `canopyUp`, which reads
+// the deck stood on, and there is none in the air), so she and the camera dropped to the ground for the jump and popped back up.
+export const canopyHopDrawn = (g) => treeViewOf(g) && g.deckHop === true && g.canopyLaunch === true && Number.isFinite(g.skyAir) && (g.jumpUntil || 0) > 0;
+// The drawn scale of a canopy hop's height: a land deck's (landform-decks.ts) is the ground's; a great tree's is CANOPY_LIFT.
+export function canopyHopScale(map, x, y, level) { const d = roofDeckAt(map, x + .5, y + .75, level); return d?.canopy ? (d.land ? 1 : CANOPY_LIFT) : map?.canopy ? CANOPY_LIFT : 1; }
 function drawCanopyDressing(ctx, c, s, now, tiles = null, mw = 32, box = null, layer = false) { // layer: the tree has a canopy layer (CANOPY_LAYER_DRAW): it is the crown up there, so no trunk rising over it and no leaf crown far above
   const look = c.look != null ? TREES.looks[c.look] : null, C0 = look ? { ...CANOPY_LOOK, bark: look.bark, leaf: look.leaf, rise: c.low ? 0 : CANOPY_LOOK.rise } : CANOPY_LOOK, C = SEASON && SEASONS.canopy[SEASON] ? { ...C0, leaf: SEASONS.canopy[SEASON] } : C0 /* release 679 */, x0 = c.x0 * s, w = c.size * s, cx = x0 + w / 2, topY = c.y0 * s - discLift(c.top) * CANOPY_LIFT * s, sway = Math.sin(now / 1700) * s * .05, end = topY - C.rise * s;
   ctx.save();
@@ -2649,6 +2655,31 @@ function shelterSigil(ctx,cx,cy,r,glyph){
 // Where the great tree is drawn as on a section (its decks, hops, falls and glide at the tree's scale): the open world, and a Grove
 // Ascent's grove (grove-ascent.ts), a crossing that is a grove of great trees.
 const treeViewOf = (g) => g.area === "overworld" || (g.area === "dungeon" && !!g.map?.groveAscent);
+// TREE_SHADOW (Tim, 2026-12-25, r1434: "have the shadow show where you are... If you're on top of a platform, that's where your
+// shadow should land... similar to how we do on the platforms for the skyways"). On a map with a great tree (a section's tree, a
+// Grove Ascent's grove) or a land deck, the standard view draws the Wayfarer's shadow on the surface actually under her feet (x + .5,
+// y + .75), whatever she is doing: standing on wood or a deck, jumping, falling, gliding or lifted by the drone. That surface is the
+// highest of the tile's own height (the ground, or the climb's wood) and the canopy decks over the tile that are at or under her
+// drawn height (her lift plus the jump's arc) with `hold` to spare (a step's ease up a level never drops the shadow to the ground),
+// as the skyway's discs do (discLandingLevel). The higher she is over it, the smaller the shadow (`shrink` tiles to the least size
+// `least`). Drawing only: nothing here moves her or changes where a jump or a fall lands.
+export const TREE_SHADOW = Object.freeze({ hold: .2, fill: "#05050477", rx: .21, ry: .065, shrink: 6, least: .35, glide: Object.freeze({ fill: "#00000040", rx: .45, ry: .14, shrink: 40, least: .25 }) }); // glide: the glide's own shadow (release 635; levels, not tiles)
+// The map takes the tree shadow: drawn as a tree's (treeViewOf), with a tree or a deck of the canopy layer, and no skyway discs (theirs is discLandingLevel's).
+export const treeShadowMap = (g) => treeViewOf(g) && !g.map?.skyDiscs?.length && (!!g.map?.canopy || (Array.isArray(g.map?.canopyDecks) && g.map.canopyDecks.length > 0));
+// The drawn lift (tiles) of a canopy deck's top: a great tree's at its scale (CANOPY_LIFT), a land deck's at the ground's.
+export const canopyDeckLift = (d) => (Number(d?.level) || 0) * LIFT_PER_LEVEL * (d?.land ? 1 : CANOPY_LIFT);
+// The drawn lift (tiles) of the surface under the feet of a Wayfarer at (x, y) whose feet are drawn `height` tiles up. No allocation.
+// `stood`: the canopy deck she stands on (game.ts standingDeck, null in the air): its top whatever the drawn height (a step's ease).
+export function treeShadowSurface(map, mw, x, y, height, stood = null, hold = TREE_SHADOW.hold) {
+  let best = liftAt(map, mw, x, y); if (stood?.canopy) return Math.max(best, canopyDeckLift(stood)); const tx = Math.floor(x + .5), ty = Math.floor(y + .75);
+  if (tx < 0 || ty < 0 || tx >= mw || !map?.tiles || ty * mw + tx >= map.tiles.length) return best;
+  const top = (Number.isFinite(height) ? height : 0) + hold;
+  for (const d of roofDecksOfTile(map, ty * mw + tx)) { if (!d.canopy) continue; const L = canopyDeckLift(d); if (L <= top && L > best) best = L; }
+  return best;
+}
+// The last tree shadow drawn (for tests and the diagnostics probe; one object, changed in place): the Wayfarer's drawn height, the
+// surface's and the frame's clock. `frame` is -1 until one is drawn.
+export const TREE_SHADOW_LAST = { height: 0, surface: 0, ground: 0, frame: -1 };
 export function roofCutawayFor(g, mw = 32) { return g.area === "overworld" && g.standingDeck?.() ? null : structureOccupancy(g.map.tiles, mw, g.player.x, g.player.y); }
 // Roof decks (roof-decks.ts): while the Wayfarer stands on a roof, no house is "inside": every roof stays drawn (set each frame).
 let onRoofDeck = false;
@@ -2691,12 +2722,12 @@ export const roofTileUnder = (tiles, w, p) => !!p && tiles?.[Math.floor(p.y + .7
 // Roof decks: the roof's edge traced faintly (where a step off is a drop) and a soft shadow under the Wayfarer's feet on it.
 export const ROOF_DECK_CUE = Object.freeze({ edge: "#f2e6c8", edgeAlpha: .45, width: .05, shadow: "#00000055", shadowW: .22, shadowH: .07 });
 function drawRoofDeckCue(ctx, g, mw, s) {
-  const d = roofDeckById(g.map, g.roofDeck?.id); if (!d) return; const C = ROOF_DECK_CUE, p = g.player, raise = liftAt(g.map, mw, p.x, p.y);
+  const d = roofDeckById(g.map, g.roofDeck?.id); if (!d) return; const C = ROOF_DECK_CUE, p = g.player, raise = d.canopy ? canopyDeckLift(d) : liftAt(g.map, mw, p.x, p.y); // TREE_SHADOW: a canopy deck's edge is traced at the deck's own height (before, at the ground's under it) and its shadow is the tree shadow's
   ctx.save(); if (raise) ctx.translate(0, -raise * s); ctx.globalAlpha = C.edgeAlpha; ctx.strokeStyle = C.edge; ctx.lineWidth = Math.max(1, s * C.width); ctx.beginPath();
-  for (const i of d.cells) { const x = i % mw, y = Math.floor(i / mw), at = (dx, dy) => roofDeckById(g.map, g.map.tiles[(y + dy) * mw + x + dx]?.buildingId) === d;
+  for (const i of d.cells) { const x = i % mw, y = Math.floor(i / mw), at = (dx, dy) => d.canopy ? x + dx >= 0 && x + dx < mw && roofDecksOfTile(g.map, (y + dy) * mw + x + dx).includes(d) : roofDeckById(g.map, g.map.tiles[(y + dy) * mw + x + dx]?.buildingId) === d;
     if (!at(-1, 0)) { ctx.moveTo(x * s, y * s); ctx.lineTo(x * s, (y + 1) * s); } if (!at(1, 0)) { ctx.moveTo((x + 1) * s, y * s); ctx.lineTo((x + 1) * s, (y + 1) * s); }
     if (!at(0, -1)) { ctx.moveTo(x * s, y * s); ctx.lineTo((x + 1) * s, y * s); } if (!at(0, 1)) { ctx.moveTo(x * s, (y + 1) * s); ctx.lineTo((x + 1) * s, (y + 1) * s); } }
-  ctx.stroke(); ctx.globalAlpha = 1; ctx.fillStyle = C.shadow; ctx.beginPath(); ctx.ellipse((p.x + .5) * s, (p.y + .82) * s, s * C.shadowW, s * C.shadowH, 0, 0, 7); ctx.fill(); ctx.restore();
+  ctx.stroke(); ctx.globalAlpha = 1; if (!d.canopy) { ctx.fillStyle = C.shadow; ctx.beginPath(); ctx.ellipse((p.x + .5) * s, (p.y + .82) * s, s * C.shadowW, s * C.shadowH, 0, 0, 7); ctx.fill(); } ctx.restore();
 }
 export const standingOnRoof = (g, w) => g.area === "overworld" && roofTileUnder(g.map?.tiles, w, g.player); // (or lifted off it by the drone, or gliding from it)
 // ... and on the ground just north of a building's block, where its roof and facade, drawn after the creatures, hide them?
@@ -3580,7 +3611,7 @@ export function render(ctx, g, w, h, now) {
   if (g.area === "dungeon" && labFogOf(g.map)) { const at = labFogTile(p); labFogLook(g.map, at.x, at.y); } // LAB_FOG: the sight is current before anything asks it (the game normally worked it out this frame)
   renderCacheStats.visibleTiles=(r-l)*(b-t);
   renderCacheStats.visibleObjects=0;
-  onRoofDeck=treeViewOf(g)&&!!g.standingDeck?.(); // roof decks: on a roof the house is not entered (no cutaway)
+  onRoofDeck=treeViewOf(g)&&(!!g.standingDeck?.()||canopyHopDrawn(g)&&(g.jumpUntil||0)>now); // roof decks: on a roof the house is not entered (no cutaway); TREE_SHADOW: in a jump from a canopy deck she is drawn over the decks, as standing on one (the decks in front had covered her)
   let activeBuildingId=structureOccupancy(g.map.tiles,mw,p.x,p.y);if(onRoofDeck)activeBuildingId=null; // as roofCutawayFor: on a roof deck nothing is cut away
   const activeShelter=objectLists.shelters.find(o=>o.id===activeBuildingId&&renderableObject(g,o));
   setLandscapeClock(now);
@@ -3600,11 +3631,12 @@ export function render(ctx, g, w, h, now) {
     ? Math.max(flatFloor ? 0 : supportLevel, g.skyAir - (flatFloor ? supportLevel : 0)) * LIFT_PER_LEVEL
     : treeViewOf(g) && g.skyAir != null && jumping && !g.deckHop /* roof decks: a hop on or onto a roof is drawn as an ordinary jump */
       ? Math.max(groundLift(p.x, p.y), g.skyAir * LIFT_PER_LEVEL * (g.skyAirScale || 1) - (worldCapture ? liftAt(g.map, mw, p.x, p.y) : 0))
+      : jumping && !worldCapture && canopyHopDrawn(g) ? Math.max(groundLift(p.x, p.y), g.skyAir * LIFT_PER_LEVEL * canopyHopScale(g.map, p.x, p.y, g.skyAir)) // TREE_SHADOW: a jump from a canopy deck is drawn at the deck's height (not the ground's under it)
       : null;
   const fallLift = g.fall && Number.isFinite(g.fall.z) ? treeViewOf(g) ? Math.max(groundLift(p.x, p.y), g.fall.z * LIFT_PER_LEVEL * (g.fall.scale || 1))
     : g.area === "dungeon" ? flatFloor ? Math.max(0, g.fall.z - (interior ? supportLevel : g.elevationHere?.(p.x, p.y) || 0)) * LIFT_PER_LEVEL : Math.max(groundLift(p.x, p.y), g.fall.z * LIFT_PER_LEVEL) : null : null; // FALL (game.ts): a fall is drawn at its height, and the camera follows it (FALL_EVERYWHERE: indoors too, over the floor drawn flat)
-  const stepLift = standardStepEase(g, hopLift ?? groundLift(p.x, p.y), jumping, now, worldCapture || closeViewCapturing() || fallLift != null || !!g.glide || !!g.droneLift || !treeViewOf(g) || !!g.save?.boat?.aboard, lift / s); // a step up or down a level (or a hop's landing on the next branch) is eased, never cut (standardStepEase)
   const canopyOn = treeViewOf(g) && !worldCapture ? roofDeckById(g.map, g.standingDeck?.()?.id) : null, canopyUp = canopyOn?.canopy ? Math.max(0, canopyOn.level * LIFT_PER_LEVEL * (canopyOn.land ? 1 : CANOPY_LIFT) - groundLift(p.x, p.y)) : 0; // CANOPY_LAYER_DRAW: on the canopy layer the Wayfarer stands at its height
+  const stepLift = standardStepEase(g, hopLift ?? groundLift(p.x, p.y) + canopyUp /* TREE_SHADOW: the deck's height, so a flat deck over uneven ground never bobs and a hop's landing on the next deck is eased */, jumping, now, worldCapture || closeViewCapturing() || fallLift != null || !!g.glide || !!g.droneLift || !treeViewOf(g) || !!g.save?.boat?.aboard, lift / s); // a step up or down a level (or a hop's landing on the next branch) is eased, never cut (standardStepEase)
   const viewLift = worldCapture ? 0 : g.glide && treeViewOf(g) ? discLift(g.glide.z) * CANOPY_LIFT : fallLift ?? (hopLift ?? groundLift(p.x, p.y)) + stepLift + canopyUp; // 637: a glide is drawn at the great tree's scale // release 635: the camera follows a glide's height
   const spinoShakeAt = shakeOffset(g.spinoShake, now, shakeQuiet(g.presentation)); // the screen shake (spino-rex.ts): none with Screen shake off, reduced motion or safe mode
   ctx.translate(Math.round(w / 2 - p.x * s + spinoShakeAt.x), Math.round(h / 2 - (p.y - viewLift) * s + spinoShakeAt.y));
@@ -4092,6 +4124,7 @@ export function render(ctx, g, w, h, now) {
   const discClock = g.paused && Number.isFinite(g.pauseStarted) ? g.pauseStarted : now, discMap = !worldCapture && g.area === "overworld" && !!g.map?.skyDiscs?.length;
   const discLand = discMap && jumping && !g.fall && !g.glide && !g.droneLift ? discLandingLevel(g.map, p.x + .5, p.y + .75, Number.isFinite(g.discAir) ? g.discAir : g.skyLevel) : null;
   const discHeight = discMap ? discPlayerHeight(g, discClock, discLand) : 0, discSortY = discMap ? discPlayerSortY(g, p, discHeight) : p.y;
+  const treeShadow = !worldCapture && !closeViewCapturing() && treeShadowMap(g); // TREE_SHADOW: the shadow on the surface under her
   const discShadowLift = discLand != null ? discLift(discLand) : null, discHold = discLand != null && g.skyAir == null ? Math.max(0, discHeight - (Number(g.skyLevel) || 0) - jumpLift(g, discClock) / LIFT_PER_LEVEL) * LIFT_PER_LEVEL : 0; // held at the top she is coming down on
   for (const d of g.map?.skyDiscs || []) if (visibleInCamera({ x: d.x, y: d.y }, l, t, r, b, 3)) {
     if (worldCapture) { ctx.fillStyle = "#00000033"; ctx.beginPath(); ctx.ellipse(d.x * s, d.y * s, d.r * s * .9, d.r * s * .9, 0, 0, 7); ctx.fill(); } // CLOSE_VIEW_SKY_DISCS: Close View draws the disc itself as a solid (close-view-outdoor.ts outdoorDiscMesh); its ground keeps only the shadow under it
@@ -4116,7 +4149,13 @@ export function render(ctx, g, w, h, now) {
     fn: () => {
       if (g.glide && treeViewOf(g) && g.glide.open !== false) drawLeafGlider(ctx, p, s, now); // release 635; 641: only while open
       if (g.nimbus && !closeViewCapturing()) drawNimbusStd(ctx, g, s, now, (p.y + .82) * s, lift); // the Nimbus: the cloud under her feet (Close View lifts a model: nimbus-view.ts drawNimbus)
-      if (jumping) {
+      if (treeShadow) { // TREE_SHADOW: on the surface under her feet (a deck, the climb's wood, the ground)
+        const raise = groundLift(p.x, p.y) + (playerDraw.lift || 0), height = raise + (playerDraw.jumpLift || 0), surface = treeShadowSurface(g.map, mw, p.x, p.y, height, canopyOn), ground = liftAt(g.map, mw, p.x, p.y);
+        const aloft = jumping || fallLift != null || !!g.glide || !!g.droneLift || height > surface + .04;
+        if (aloft || surface > .04 || g.standingDeck?.()) { const T = TREE_SHADOW, G = T.glide, k = g.glide ? Math.max(G.least, 1 - g.glide.z / G.shrink) : Math.max(T.least, 1 - Math.max(0, height - surface) / T.shrink); // a glide's keeps the glide's wide shadow (release 635), now on the surface under it
+          ctx.fillStyle = g.glide ? G.fill : T.fill; ctx.beginPath(); ctx.ellipse((p.x + .5) * s, (p.y + .82 + raise - surface) * s, s * (g.glide ? G.rx : T.rx) * k, s * (g.glide ? G.ry : T.ry) * k, 0, 0, 7); ctx.fill();
+          TREE_SHADOW_LAST.height = height; TREE_SHADOW_LAST.surface = surface; TREE_SHADOW_LAST.ground = ground; TREE_SHADOW_LAST.frame = now; }
+      } else if (jumping) {
         ctx.fillStyle = "#05050477";
         ctx.beginPath();
         ctx.ellipse(
@@ -4130,7 +4169,7 @@ export function render(ctx, g, w, h, now) {
         );
         ctx.fill();
       }
-      if (fallLift != null && !g.glide) { const up = playerDraw.lift || 0; if (up > .04) { const k = Math.max(.35, 1 - up / 6); ctx.fillStyle = "#05050466"; ctx.beginPath(); ctx.ellipse((p.x + .5) * s, (p.y + .82 + up) * s, s * .22 * k, s * .07 * k, 0, 0, 7); ctx.fill(); } } // FALL: the shadow on the ground below, smaller the higher the fall (the height cue)
+      if (fallLift != null && !g.glide && !treeShadow) { const up = playerDraw.lift || 0; if (up > .04) { const k = Math.max(.35, 1 - up / 6); ctx.fillStyle = "#05050466"; ctx.beginPath(); ctx.ellipse((p.x + .5) * s, (p.y + .82 + up) * s, s * .22 * k, s * .07 * k, 0, 0, 7); ctx.fill(); } } // FALL: the shadow on the ground below, smaller the higher the fall (the height cue)
       { const cue = g.rollCue?.() || 0; if (cue > 0) { const up = playerDraw.lift || 0; ctx.save(); ctx.globalAlpha = Math.min(1, cue); ctx.strokeStyle = g.rollCueDeadly?.() ? "#ff4a3a" : "#fff4c8"; /* round 2: red while the landing would kill without the roll */ ctx.lineWidth = Math.max(1.5, s * .045); ctx.beginPath(); ctx.ellipse((p.x + .5) * s, (p.y + .82 + up) * s, s * .34, s * .12, 0, 0, 7); ctx.stroke(); ctx.restore(); } } // MOVE_FEEL.roll: a ring where she lands while a Dodge now would roll the landing
       if (g.area === "overworld" && g.save.boat?.aboard) {
         // A jump lifts the skiff with the Wayfarer (release 158: leap a rogue wave's crest).
@@ -4288,7 +4327,7 @@ export function render(ctx, g, w, h, now) {
     const reveal = tr.low || tr.grove ? 1 : crownReveal(heightNow, tr.top); // a grove's companion (trees.ts TREES_V26) has no door to veil // the crown veil: the door tree's crown, door and rest hidden from the ground, shown as you climb
     if (reveal < 1) draws.push({ y: tr.y0 + tr.size + .6, inSky: true, fn: () => drawCrownVeil(ctx, tr, s, now, 1 - reveal, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)) });
   }
-  if (g.glide && g.area === "overworld") { const gl = groundLift(p.x, p.y) * s, sz = Math.max(.25, 1 - g.glide.z / 40); ctx.fillStyle = "#00000040"; ctx.beginPath(); ctx.ellipse((p.x + .5) * s, (p.y + .82) * s - gl, s * .45 * sz, s * .14 * sz, 0, 0, Math.PI * 2); ctx.fill(); } // release 635: the glide's shadow far below
+  if (g.glide && g.area === "overworld" && !treeShadow) { const gl = groundLift(p.x, p.y) * s, sz = Math.max(.25, 1 - g.glide.z / 40); ctx.fillStyle = "#00000040"; ctx.beginPath(); ctx.ellipse((p.x + .5) * s, (p.y + .82) * s - gl, s * .45 * sz, s * .14 * sz, 0, 0, Math.PI * 2); ctx.fill(); } // release 635: the glide's shadow far below
   // Tim's roof report (2026-11-04: "two versions of the character... it looked like it stood at an edge"): standing on a great
   // building's or compound's roof (the tile under the feet, as movement reads it), the Wayfarer is drawn once, after the roofs,
   // lifted to the roof's drawn height; never in this pass, where the roof drawn later covered it.
