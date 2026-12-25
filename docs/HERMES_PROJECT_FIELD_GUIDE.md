@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — the Grove Ascent: a crossing that is a grove of great trees, the one crossing Close View plays in
+## Release 1428 — the Grove Ascent: a crossing that is a grove of great trees, the one crossing Close View plays in
 
 Tim (2026-12-24): "I have a crossing dungeon type... like a great tree, a condensed great tree. You have to go from the base to the top, and sometimes from the top to the base, with a winding series of branches. It's like a grove... the only dungeon you can play in Close View so far." On falls: "Falling should kill you. You should have that fear in you. You can use the glider, but you shouldn't be able to jump from the top to the bottom and be done"; then "if the goal is to get from the top to the bottom, the glider could just be disabled"; "we have various other mobility options to keep us alive"; and "pretty much the same fall mechanics that exist everywhere on the trees".
 
