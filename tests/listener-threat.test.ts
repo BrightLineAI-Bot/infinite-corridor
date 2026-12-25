@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { freshSave } from '../src/types.ts';
 import { Game, characterStats, stalkerBaseVitals, listenerReference } from '../src/game.ts';
-import { LISTENER_THREAT, ARRAY_TUNING, ensureFarArray, piecesNeeded, listenerVitals, tuneArrayBoss, setListenerReference } from '../src/far-array.ts';
+import { LISTENER_THREAT, ARRAY_TUNING, ensureFarArray, piecesNeeded, listenerVitals, summonVitals, summonThresholds, tuneArrayBoss, setListenerReference } from '../src/far-array.ts';
 import { relayCoordinate } from '../src/relay-network.ts';
 import { regionalThreat } from '../src/world.ts';
 import { beastHealthTier, beastTorment } from '../src/stages.ts';
@@ -100,7 +100,24 @@ test('resume: a Listener mid-fight comes back exactly; one saved under the old t
   assert.ok(!F || F.dead, 'no Listener rises again');
 });
 
-test('summons and guardians keep the weapon-blow tuning', () => {
+test('the run guardians keep the weapon-blow tuning', () => {
   const s = due(wayfarer(110, 'SUMMON'), { gate: 4 }), st = characterStats(s);
-  for (const role of ['summon', 'guardian']) { const a = tuneArrayBoss({}, s, st, role), was = (() => { setListenerReference(null); try { return tuneArrayBoss({}, s, st, role); } finally { reinstall(); } })(); assert.deepEqual([a.maxHp, a.damage], [was.maxHp, was.damage], role); assert.equal(a.listenerTuning, undefined); }
+  const a = tuneArrayBoss({}, s, st, 'guardian'), was = (() => { setListenerReference(null); try { return tuneArrayBoss({}, s, st, 'guardian'); } finally { reinstall(); } })();
+  assert.deepEqual([a.maxHp, a.damage], [was.maxHp, was.damage]); assert.equal(a.listenerTuning, undefined);
+});
+
+test('the guardians the Listener calls in: a modest share of the Stalker each, blows under the Listener\'s, counts unchanged', () => {
+  const S = LISTENER_THREAT.summon; assert.ok(Object.isFrozen(S) && Object.isFrozen(S.hp) && Object.isFrozen(S.damage));
+  assert.deepEqual(S.hp, { base: .2, perGate: .015, cap: .3 }); assert.deepEqual(S.damage, { base: .45, perGate: .02, cap: .6 });
+  assert.deepEqual([2, 3, 4, 8].map((g) => summonThresholds(g).length), [1, 2, 3, 3], 'one to three a fight, as before');
+  const ref = { hp: 1e6, damage: 1000 }; assert.deepEqual([summonVitals(ref, 1).hp, summonVitals(ref, 1).damage], [200000, 450]); assert.equal(summonVitals(ref, 40).hpShare, S.hp.cap); assert.equal(summonVitals(ref, 40).dmgShare, S.damage.cap);
+  for (let g = 1; g < 20; g++) assert.ok(summonVitals(ref, g).damage < listenerVitals(ref, g).damage, `gate ${g}: a guardian hits under the Listener`);
+  for (const points of [110, 460]) for (const gate of [2, 5]) {
+    const s = due(wayfarer(points, 'CALL'), { gate, form: 'walled' }), { g, L, c } = hall(s), ref2 = stalkerRef(s, c), tag = `${points} points, gate ${gate}`;
+    const old = (() => { setListenerReference(null); try { return tuneArrayBoss({}, JSON.parse(JSON.stringify(g.save)), characterStats(g.save), 'summon'); } finally { reinstall(); } })();
+    L.hp = Math.round(L.maxHp * .45); g.updateListener(L, 1000); const q = g.enemies.find((e) => e.farArraySummon && !e.dead); assert.ok(q, `${tag}: a guardian is called in`);
+    const want = summonVitals(ref2, gate); assert.equal(q.maxHp, Math.max(old.maxHp, want.hp), tag); assert.equal(q.damage, Math.max(old.damage, want.damage), tag); assert.equal(q.listenerTuning, LISTENER_THREAT.version);
+    assert.ok(q.maxHp > 3 * old.maxHp, `${tag}: ${q.maxHp} against the old ${old.maxHp}`); assert.ok(q.maxHp < .35 * ref2.hp, tag); assert.ok(q.damage < L.damage, `${tag}: ${q.damage} under the Listener's ${L.damage}`);
+    assert.ok(q.noRewards, 'still pays nothing');
+  }
 });

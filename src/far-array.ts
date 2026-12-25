@@ -240,6 +240,9 @@ export function tuneArrayBoss(c, save, stats, role) {
   if (role === "listener" && LISTENER_REFERENCE.fn) { // LISTENER_THREAT: the Listener at the Stalker's strength (never below the weapon-blow tuning above)
     const v = listenerVitals(LISTENER_REFERENCE.fn(save, stats, f.activeRun?.returnPoint || null), g, relays, c.listenerForm);
     c.maxHp = c.hp = Math.max(c.maxHp, v.hp); c.damage = Math.max(c.damage, v.damage); c.listenerTuning = LISTENER_THREAT.version;
+  } else if (role === "summon" && LISTENER_REFERENCE.fn) { // LISTENER_THREAT.summon: the guardians it calls in, a modest share of the same reference each
+    const v = summonVitals(LISTENER_REFERENCE.fn(save, stats, f.activeRun?.returnPoint || null), g);
+    c.maxHp = c.hp = Math.max(c.maxHp, v.hp); c.damage = Math.max(c.damage, v.damage); c.listenerTuning = LISTENER_THREAT.version;
   }
   return c;
 }
@@ -251,7 +254,7 @@ export function tuneArrayBoss(c, save, stats, role) {
 // stat points), with the Stalker's ring tiers (beastHealthTier, beastTorment) read at the Mouth the run was entered from, so 1 below
 // ring 100 (Wayfarer-tuned) and phased in by ring 150 as every beast's. The share climbs with the Gate tier and the relays answered
 // (to `cap`), as the old tuning did. `version` marks a Listener tuned so; one saved mid-fight before it is retuned on restore with
-// its wounds kept as a share (game.ts loadArea). The Wayfarer-blow tuning stays a floor; summons and guardians keep it alone.
+// its wounds kept as a share (game.ts loadArea). The Wayfarer-blow tuning stays a floor; the run guardians keep it alone.
 export const LISTENER_THREAT = Object.freeze({
   version: 1,
   hp: Object.freeze({ base: .8, perGate: .05, perRelay: .004, cap: 1.25 }),
@@ -260,7 +263,16 @@ export const LISTENER_THREAT = Object.freeze({
   // the open form carries more health for about the Stalker's time to fell; the walled form sinks and walls itself and needs none.
   // `both` starts open and falls to walled at half health.
   form: Object.freeze({ open: 1.6, walled: 1, both: 1.3 }),
+  // The guardians it calls in (Tim, 2026-12-25: "the fight should get stronger"; summonThresholds: one to three a fight, counts and
+  // caps unchanged): each a modest share of the same Stalker reference, so a full build needs a few seconds on each, never one blow;
+  // their blows hurt, but less than the Listener's (damage.base .75).
+  summon: Object.freeze({ hp: Object.freeze({ base: .2, perGate: .015, cap: .3 }), damage: Object.freeze({ base: .45, perGate: .02, cap: .6 }) }),
 });
+export function summonVitals(ref, gate = 1) {
+  const S = LISTENER_THREAT.summon, up = Math.max(0, (Number(gate) || 1) - 1);
+  const hpShare = Math.min(S.hp.cap, S.hp.base + S.hp.perGate * up), dmgShare = Math.min(S.damage.cap, S.damage.base + S.damage.perGate * up);
+  return { hp: Math.max(1, Math.round((Number(ref?.hp) || 0) * hpShare)), damage: Math.max(1, Math.round((Number(ref?.damage) || 0) * dmgShare)), hpShare, dmgShare };
+}
 // The Stalker's reference vitals at the Mouth ({ hp, damage }), handed over by game.ts (setListenerReference) so this module never
 // imports the game; without it (a bare far-array test) the Wayfarer-blow tuning alone applies.
 const LISTENER_REFERENCE = { fn: null };
