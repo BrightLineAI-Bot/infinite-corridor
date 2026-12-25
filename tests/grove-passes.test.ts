@@ -14,12 +14,13 @@ import { GROVE_ASCENT, GROVE_PASSES, generateGroveAscent, groveAscentRoute, grov
 import { outdoorRelief, outdoorMesh, outdoorSky, outdoorTreeDressQuality, greatTreeDressBound, GREAT_TREE_DRESS } from '../src/close-view-outdoor.ts';
 import { FALL_LETHAL, FALL_DAMAGE } from '../src/landscape.ts';
 
+const V1 = 1; // grove pin 1 (release 1428's grove): these passes were made over it, and it is kept byte for byte (pin 2's default: tests/grove-ashwood.test.ts)
 const W = 32, HZ = 30, N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const sha = (v: any) => createHash('sha256').update(JSON.stringify(v)).digest('hex').slice(0, 16);
 const gid = (seed: string, rx: number, ry: number) => `dungeon:${seed}:g1:${rx}:${ry}:dungeon-gate`;
 function loadGrove(seed: string, dir: string, passes: any) {
   setGrovePasses(passes);
-  try { const s: any = freshSave(); s.seed = seed; const id = gid(seed, 5, 7), h: any = dungeonHistory(s, id); h.groveAscent = GROVE_ASCENT.version; h.groveDir = dir; h.generatorVersion = 5;
+  try { const s: any = freshSave(); s.seed = seed; const id = gid(seed, 5, 7), h: any = dungeonHistory(s, id); h.groveAscent = V1; h.groveDir = dir; h.generatorVersion = 5;
     const g: any = new Game(s, 0); g.rx = 5; g.ry = 7; g.loadArea('overworld', false); s.session.dungeonReturn = { rx: 5, ry: 7, x: 16, y: 16 }; s.session.activeDungeonId = id; g.loadArea('dungeon');
     g.player.x = g.map.entry.x; g.player.y = g.map.entry.y; g.settleArrival(); return g; }
   finally { setGrovePasses(null); }
@@ -46,18 +47,18 @@ test('the default is the grove as it is, byte for byte: no pass is read at 0 and
   // fingerprints of generateGroveAscent at the default (taken on claude/grove-mend 55350d33d4, the grove after its mend fix)
   const before = ['86a0a9d40e290d4c', '503570454f680a66', '2482240cbd4b5a7c', '8c806dc0772c08b1', 'c8a8f263e377e2e3', 'bae393a5d4e86b4d', '43bfa07d15868a4c', '97b0dd7cc8cfd3ba', 'd416bcaab980ef56', '7a0b0fa2bae01497', 'b6398a06037e3df8', 'e000b394c617af64'];
   assert.deepEqual(grovePassOverride(), { look: 0, route: 0 }, 'no query, no override: today\'s');
-  for (let k = 0; k < 12; k++) { const s = `FP-${k % 3}`, d = k % 2 ? 'descent' : 'ascent', id = gid(s, k * 5 - 20, k * 3 - 9), m: any = generateGroveAscent(s, id, d);
-    assert.equal(sha(m), before[k], `${s} ${d}: as before`); assert.equal(sha(generateGroveAscent(s, id, d, GROVE_ASCENT.version, { look: 0, route: 0 })), before[k], 'passes 0 and 0 named');
+  for (let k = 0; k < 12; k++) { const s = `FP-${k % 3}`, d = k % 2 ? 'descent' : 'ascent', id = gid(s, k * 5 - 20, k * 3 - 9), m: any = generateGroveAscent(s, id, d, V1);
+    assert.equal(sha(m), before[k], `${s} ${d}: as before`); assert.equal(sha(generateGroveAscent(s, id, d, V1, { look: 0, route: 0 })), before[k], 'passes 0 and 0 named');
     for (const key of ['look', 'route', 'solve', 'shape', 'routeMissed']) assert.equal(key in m.groveAscent, false, `no ${key} on today's map`); }
   setGrovePasses({ look: 9, route: -2 }); assert.deepEqual(grovePassOverride(), { look: 0, route: 0 }, 'out of range: today\'s'); setGrovePasses({ look: 3, route: 5 }); assert.deepEqual(grovePassOverride(), { look: 3, route: 5 }); setGrovePasses(null);
-  assert.equal(GROVE_PASSES.look.length, 7); assert.equal(GROVE_PASSES.route.length, 7); assert.equal(GROVE_PASSES.look[0], null); assert.equal(GROVE_PASSES.route[0], null);
-  assert.equal(new Set(GROVE_PASSES.look.slice(1).map((L: any) => L.name)).size, 6); assert.equal(new Set(GROVE_PASSES.route.slice(1).map((R: any) => R.grammar)).size, 6, 'six grammars');
+  assert.equal(GROVE_PASSES.look.length, 8); assert.equal(GROVE_PASSES.route.length, 7); assert.equal(GROVE_PASSES.look[0], null); assert.equal(GROVE_PASSES.route[0], null);
+  assert.equal(new Set(GROVE_PASSES.look.slice(1).map((L: any) => L.name)).size, 7); assert.equal(new Set(GROVE_PASSES.route.slice(1).map((R: any) => R.grammar)).size, 6, 'six grammars');
 });
 
 test('every route pass, over many seeds, both ways: laid, proved on foot from start to goal, its rest near the middle on wood, its warden, cache and features reached', () => {
   const tally: any = {};
   for (let r = 1; r <= 6; r++) { const R = GROVE_PASSES.route[r]; let laid = 0, fit = 0;
-    for (let k = 0; k < 24; k++) for (const dir of ['ascent', 'descent']) { const seed = `RP-${k % 6}`, m: any = generateGroveAscent(seed, gid(seed, k * 3 - 31, 11 - k), dir, GROVE_ASCENT.version, { look: 0, route: r });
+    for (let k = 0; k < 24; k++) for (const dir of ['ascent', 'descent']) { const seed = `RP-${k % 6}`, m: any = generateGroveAscent(seed, gid(seed, k * 3 - 31, 11 - k), dir, V1, { look: 0, route: r });
       assert.ok(m, `${R.name} ${seed} ${k} ${dir}: laid`); laid++; const G = m.groveAscent; assert.equal(G.route, r); if (!G.routeMissed) fit++;
       assert.ok(groveAscentRoute(m), `${R.name} ${k} ${dir}: start to goal on foot`); const path = groveRoutePath(m), reached = reachedBy(m);
       if (dir === 'descent') { assert.equal(G.goal.level, 0); assert.ok(G.start.level >= 16); } else { assert.equal(G.start.level, 0); assert.ok(G.goal.level >= 16); }
@@ -96,9 +97,9 @@ test('a descent under a route pass is still not skippable: the glider stays shut
 
 test('every look pass: within the grove\'s Close View budgets at every tier, the same each build, the same grove (its trees and decks) as today\'s', () => {
   const tot: any = {};
-  try { for (let L = 0; L <= 6; L++) for (let k = 0; k < 4; k++) { const seed = `BUD${k}`, id = gid(seed, k, 2), dir = k % 2 ? 'descent' : 'ascent', m: any = generateGroveAscent(seed, id, dir, GROVE_ASCENT.version, { look: L, route: 0 }), R = outdoorRelief(m);
+  try { for (let L = 0; L <= 7; L++) for (let k = 0; k < 4; k++) { const seed = `BUD${k}`, id = gid(seed, k, 2), dir = k % 2 ? 'descent' : 'ascent', m: any = generateGroveAscent(seed, id, dir, V1, { look: L, route: 0 }), R = outdoorRelief(m);
     assert.ok(groveAscentRoute(m), `look ${L} ${seed}: its way`);
-    if (L) { const base: any = generateGroveAscent(seed, id, dir); assert.equal(sha(m.canopy.trees), sha(base.canopy.trees), `look ${L}: the same trees`); assert.equal(m.groveAscent.look, L); assert.ok(groveLookOf(m)); assert.ok(Object.values(groveLookSky(m)).every((v: any) => typeof v === 'string' || (Array.isArray(v) ? v.every(Number.isFinite) : Number.isFinite(v))), 'a complete, finite sky'); }
+    if (L) { const base: any = generateGroveAscent(seed, id, dir, V1); assert.equal(sha(m.canopy.trees), sha(base.canopy.trees), `look ${L}: the same trees`); assert.equal(m.groveAscent.look, L); assert.ok(groveLookOf(m)); assert.ok(Object.values(groveLookSky(m)).every((v: any) => typeof v === 'string' || (Array.isArray(v) ? v.every(Number.isFinite) : Number.isFinite(v))), 'a complete, finite sky'); }
     for (const q of ['low', 'balanced', 'full'] as const) { outdoorTreeDressQuality(q); const a = outdoorMesh(m, outdoorSky(m), R);
       assert.ok(a.dressing <= greatTreeDressBound(m) && greatTreeDressBound(m) <= GREAT_TREE_DRESS.grove.maxVerts[q], `look ${L} ${q}: ${a.dressing}`); (tot[L] ||= {})[q] = Math.max(tot[L][q] || 0, a.verts);
       if (q === 'balanced') assert.equal(outdoorMesh(m, outdoorSky(m), R).verts, a.verts, 'the same each build'); } } }
@@ -109,8 +110,8 @@ test('every look pass: within the grove\'s Close View budgets at every tier, the
 
 test('the Standard View look: bounded draws, still with reduced motion (the motes stand), nothing for today\'s grove', () => {
   const calls = { n: 0, nan: 0 }, grad = { addColorStop() {} }, rec: any = new Proxy({}, { get(t: any, k) { if (k in t) return t[k]; if (k === 'createRadialGradient') return () => grad; return (...a: any[]) => { calls.n++; for (const v of a) if (typeof v === 'number' && !Number.isFinite(v)) calls.nan++; }; }, set(t: any, k, v) { t[k] = v; return true; } });
-  const m0: any = generateGroveAscent('STD', gid('STD', 1, 1), 'ascent'); assert.equal(drawGroveLookStd(rec, { map: m0, player: { x: 10, y: 10 } }, 32, 0, 0, 0, 14, 24), 0, 'today\'s grove: nothing drawn');
-  for (let L = 1; L <= 6; L++) { const m: any = generateGroveAscent('STD', gid('STD', 1, 1), 'ascent', GROVE_ASCENT.version, { look: L, route: 0 }), g = { map: m, player: { x: 10, y: 10 } }, S = GROVE_PASSES.look[L].std;
+  const m0: any = generateGroveAscent('STD', gid('STD', 1, 1), 'ascent', V1); assert.equal(drawGroveLookStd(rec, { map: m0, player: { x: 10, y: 10 } }, 32, 0, 0, 0, 14, 24), 0, 'today\'s grove: nothing drawn');
+  for (let L = 1; L <= 7; L++) { const m: any = generateGroveAscent('STD', gid('STD', 1, 1), 'ascent', V1, { look: L, route: 0 }), g = { map: m, player: { x: 10, y: 10 } }, S = GROVE_PASSES.look[L].std;
     const pos = (now: number) => { const out: number[] = []; const r2: any = new Proxy({}, { get(t: any, k) { if (k in t) return t[k]; if (k === 'createRadialGradient') return () => grad; if (k === 'fillRect') return (x: number, y: number, w: number) => { if (w === 3) out.push(x, y); }; return () => {}; }, set(t: any, k, v) { t[k] = v; return true; } }); drawGroveLookStd(r2, g, 32, now, 0, 0, 14, 24, true); return out; };
     assert.deepEqual(pos(1000), pos(90000), `look ${L}: reduced motion, the motes stand still`); assert.equal(pos(1000).length / 2, S.motes);
     const n = drawGroveLookStd(rec, g, 32, 5000, 0, 0, 14, 24, false); assert.ok(n > 0 && n <= 1 + 15 * 25 + 2 + S.shafts + S.motes, `look ${L}: bounded (${n})`); }

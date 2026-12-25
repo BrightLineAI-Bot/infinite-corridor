@@ -22,7 +22,10 @@ import { reachableFromPlaza, trappedTiles, sectionRegion, FALL_DAMAGE } from "./
 import { roofDeckIndex } from "./roof-decks.ts";
 
 export const GROVE_ASCENT = Object.freeze({
-  version: 1,
+  // the pin a grove first generated now takes (history `groveAscent`). 1: the grove of release 1428 (today's look and way, kept
+  // byte for byte for every grove already pinned 1); 2 (Tim, 2026-12-25): the Ashwood default, GROVE_DEFAULT below
+  version: 2,
+  rollVersion: 1, // the roll's own hash namespace (groveAscentRoll), kept at 1 so the same crossings become groves under every pin
   regionsVersion: 46, // the world regions read for the roll (landscape.ts regionAt at this version), pinned so the roll never moves
   // of the ordinary crossings first generated from this version on, in sections of these regions (hashed per crossing); none elsewhere
   rate: Object.freeze({ jungle: 1 / 16, forest: 1 / 20, amber: 1 / 20 }),
@@ -55,10 +58,11 @@ export const GROVE_ASCENT = Object.freeze({
 });
 
 // ---------------------------------------------------------------- the passes (Tim, 2026-12-25: "six visual passes and routing passes on the grove dungeon")
-// Six looks and six route grammars over the same great-tree package, to choose from; 0 in each is today's grove, which every new grove
-// still rolls (nothing below is read at 0, so generation is byte for byte release 1428's). A pass other than 0 is set only by the dev
-// query (`?groveLook=N&groveRoute=N`, read once) or a test (setGrovePasses), and is written on the map it laid (groveAscent.look,
-// .route): the views read the look from the map. Presentation numbers are 0-255 RGB unless named 0-1.
+// Seven looks and six route grammars over the same great-tree package; 0 in each is release 1428's grove, which every grove pinned 1
+// keeps (nothing below is read at 0, so its generation is byte for byte). From pin 2 a new grove takes GROVE_DEFAULT (the Ashwood, look
+// 7, and Braid or Hub). The dev query (`?groveLook=N&groveRoute=N`, read once) or a test (setGrovePasses) overrides either axis for a
+// preview. The passes are written on the map they laid (groveAscent.look, .route): the views read the look from the map.
+// Presentation numbers are 0-255 RGB unless named 0-1.
 const fz = Object.freeze, look = (o) => fz(o);
 export const GROVE_PASSES = fz({
   version: 1,
@@ -114,6 +118,21 @@ export const GROVE_PASSES = fz({
       canopy: fz({ fringe: -1, share: .5 }), dress: fz({ roots: .3, caps: .03, knots: .03, lanterns: 10, lanternGap: 4 }),
       glow: fz({ lantern: fz([1, .6, .8]), cap: fz([1, .7, .9]), exit: fz([1, .6, .85]), rest: fz([1, .66, .86]) }),
       std: fz({ wash: "40,12,36", washA: .3, light: "255,170,200", lightR: 3.8, lightA: .24, glowR: 2, glowA: .4, motes: 16, mote: "255,176,214", drift: "fall", shafts: 0 }) }),
+    // 7 Ashwood (Tim, 2026-12-25, the default from grove version 2: GROVE_DEFAULT): Lantern Hollow recoloured. "Ash gray... petrified
+    // wood... not black... ash white and gray with some green, and maybe some flecks of red". Ash-white and grey petrified bark with
+    // cream highlights; living green leaf with a share of bare grey limbs (leaf[2]); small red accents (tree.accent: a crown clump in
+    // `accentEvery` and the berries in Close View; the falling motes in the Standard View); the lanterns kept, warm amber; clear air,
+    // not fogged or dusty. Its own floor kinds (floor: pale ash ground, petrified roots, a cage of petrified roots, a lantern on ash).
+    look({ name: "Ashwood", line: "Lantern Hollow in ash: ash-white and grey petrified wood, cream highlights, green and bare limbs, flecks of red, warm lanterns",
+      sky: fz({ zenith: [70, 72, 76], horizon: [168, 162, 150], haze: [150, 146, 138], ridge: [96, 94, 90], ambient: [.66, .64, .6], sun: [238, 236, 230], sunAz: 210, sunEl: 48, sunK: .45, clouds: .45, cloud: [196, 194, 190], cloudDark: .3, stars: 0, moon: 0, grade: [1, 1, 1.01, 1.03], torch: .7 }),
+      fog: fz({ near: 1.15, far: 1.2 }), light: fz({ torch: [255, 182, 104], reach: 1, strength: .8 }), vignette: .3,
+      air: fz({ deep: [.4, .39, .37], deepMix: .4, dapple: .16, under: .32 }),
+      tree: fz({ bark: fz(["#cdc9be", "#878480"]), leaf: fz(["#5d7f3a", "#86a05e", "#9c978c", "#b6cf86"]), tint: "#ddd6c866", accent: "#b8382c", accentEvery: 9, face: fz(["#bdb5a5", "#7f796f"]), under: "#8a8478" }),
+      floor: fz({ moss: "ashMoss", roots: "ashRoot", wall: "petrifiedCage", lamp: "ashLantern" }),
+      tiles: fz({ canopyTrunk: "#aeaba3", canopyBranch: "#c0bcb1", canopyLeaf: "#6e8f48" }), exitWood: fz(["#8f897e", "#c4bcab"]), // Close View: the grove's wood in ash (in place of the atlas's browns), the way out's hollow
+      canopy: fz({ fringe: 0, share: .5 }), dress: fz({ roots: .35, caps: 0, knots: 0, lanterns: 16, lanternGap: 3 }),
+      glow: fz({ lantern: fz([1, .72, .34]), cap: fz([1, .42, .32]), exit: fz([1, .7, .36]), rest: fz([1, .76, .4]) }),
+      std: fz({ wash: "150,144,134", washA: .1, light: "255,176,96", lightR: 4, lightA: .26, glowR: 2.2, glowA: .38, motes: 10, mote: "200,52,40", drift: "fall", shafts: 0 }) }),
   ]),
   // the glow decor a look adds in Close View (a lit head on each lantern post, a lit cap on each glowcap), at most `max` heads
   glowDecor: fz({ max: 64, lantern: fz({ h: 1.3, w: .16, tall: .2 }), cap: fz({ h: .34, r: .3 }) }),
@@ -142,6 +161,24 @@ export function grovePassOverride() {
     PASS_QUERY = fz({ look: passIndex(q?.get(GROVE_PASSES.query.look), GROVE_PASSES.look), route: passIndex(q?.get(GROVE_PASSES.query.route), GROVE_PASSES.route) }); }
   return PASS_QUERY;
 }
+// The default of a grove first generated at pin 2 or later (Tim, 2026-12-25: the Ashwood look; the way "Braid" or "Hub", each new
+// grove its own seeded roll, `routes` in equal shares). The route is rolled once, written on the grove's history (`groveRoute`,
+// game.ts generatePinnedDungeon) and on its map (groveAscent.route), so it is the same every load; the dev query or setGrovePasses
+// still overrides either axis for a preview (a pass other than 0 wins). Pin 1 never reads this.
+export const GROVE_DEFAULT = fz({ version: 2, look: 7, routes: fz([2, 3]) });
+export function groveDefaultRoute(seed, id) { const R = GROVE_DEFAULT.routes; return R[Math.min(R.length - 1, Math.floor(frac(`${seed}:grove-route:v${GROVE_DEFAULT.version}:${id}`) * R.length))]; }
+// The passes a grove of this pin is laid with: pin 1, the query or override (0 and 0: today's); pin 2 on, the default under them.
+// route: the route already pinned on its history, if any.
+export function grovePassesFor(seed, id, version = GROVE_ASCENT.version, route = null) {
+  const o = grovePassOverride(); if (!(Number(version) >= GROVE_DEFAULT.version)) return o;
+  const pinned = Number(route), r = o.route || (pinned >= 1 && pinned < GROVE_PASSES.route.length ? pinned : groveDefaultRoute(seed, id));
+  return fz({ look: o.look || GROVE_DEFAULT.look, route: r });
+}
+// A tile of a grove's lantern post, under any look (its own kind, or a look's: GROVE_PASSES.look floor.lamp).
+const LAMPS = new Set([GROVE_ASCENT.floor.lamp]); for (const L of GROVE_PASSES.look) if (L?.floor?.lamp) LAMPS.add(L.floor.lamp);
+export const isGroveLamp = (kind) => LAMPS.has(kind);
+// The floor kinds a look lays (its own over the grove's), or the grove's own.
+const groveFloor = (L) => (L?.floor ? fz({ ...GROVE_ASCENT.floor, ...L.floor }) : GROVE_ASCENT.floor);
 // The look pass a grove was laid with (null: today's look).
 export const groveLookOf = (map) => (map?.groveAscent && GROVE_PASSES.look[Number(map.groveAscent.look) | 0]) || null;
 // The look pass's sky for Close View (close-view-outdoor.ts outdoorSky reads it in place of the region's under its mood): the same
@@ -173,7 +210,7 @@ export function drawGroveLookStd(ctx, g, s, now, l, t, r, b, reduce = false) {
   const glow = (x, y, R, rgb, a) => { if (typeof ctx.createRadialGradient !== "function") return; const gr = ctx.createRadialGradient(x * s, y * s, 0, x * s, y * s, R * s); gr.addColorStop(0, `rgba(${rgb},${a})`); gr.addColorStop(1, `rgba(${rgb},0)`); ctx.fillStyle = gr; ctx.fillRect((x - R) * s, (y - R) * s, 2 * R * s, 2 * R * s); drawn++; };
   ctx.globalCompositeOperation = "lighter"; glow(p.x + .5, p.y + .5, S.lightR, S.light, S.lightA);
   const x0 = Math.max(0, Math.floor(l)), x1 = Math.min(W - 1, Math.ceil(r)), y0 = Math.max(0, Math.floor(t)), y1 = Math.min(W - 1, Math.ceil(b)), lamp = toRgb(L.glow.lantern), cap = toRgb(L.glow.cap);
-  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const k = tiles[y * W + x]?.kind; if (k === GROVE_ASCENT.floor.lamp) glow(x + .5, y + .4, S.glowR, lamp, S.glowA); else if (k === GROVE_ASCENT.floor.cap) glow(x + .5, y + .5, S.glowR * .6, cap, S.glowA * .7); }
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const k = tiles[y * W + x]?.kind; if (isGroveLamp(k)) glow(x + .5, y + .4, S.glowR, lamp, S.glowA); else if (k === GROVE_ASCENT.floor.cap) glow(x + .5, y + .5, S.glowR * .6, cap, S.glowA * .7); }
   for (const o of g.map.objects || []) if (o.groveRest && o.state === "lit" && o.x >= l - 2 && o.x <= r + 2 && o.y >= t - 2 && o.y <= b + 2) glow(o.x + .5, o.y + .5, S.glowR * 1.4, toRgb(L.glow.rest), S.glowA);
   if (S.shafts) { ctx.globalCompositeOperation = "lighter"; for (let i = 0; i < S.shafts; i++) { const sx = l + ((i * 7.3 + (reduce ? 0 : now / 4000)) % (r - l + 4)) - 2; ctx.fillStyle = `rgba(${S.light},.07)`; ctx.beginPath(); ctx.moveTo(sx * s, t * s); ctx.lineTo((sx + 1.2) * s, t * s); ctx.lineTo((sx + 3.4) * s, b * s); ctx.lineTo((sx + 1.8) * s, b * s); ctx.fill(); drawn++; } }
   const span = Math.max(1, r - l), tall = Math.max(1, b - t), T = reduce ? 0 : now / 1000, dir = S.drift === "rise" ? -1 : 1; ctx.fillStyle = `rgba(${S.mote},.8)`;
@@ -194,8 +231,8 @@ export function groveRegion(seed, id) { const s = groveSectionOf(id); return s ?
 // Is this crossing a Grove Ascent? Pure on the seed and the id. Returns its direction, or null.
 export function groveAscentRoll(seed, id) {
   const G = GROVE_ASCENT, rate = G.rate[groveRegion(seed, id)] || 0; if (!(rate > 0)) return null;
-  if (frac(`${seed}:grove-ascent:v${G.version}:${id}`) >= rate) return null;
-  return frac(`${seed}:grove-ascent:dir:v${G.version}:${id}`) < G.descentShare ? "descent" : "ascent";
+  if (frac(`${seed}:grove-ascent:v${G.rollVersion}:${id}`) >= rate) return null;
+  return frac(`${seed}:grove-ascent:dir:v${G.rollVersion}:${id}`) < G.descentShare ? "descent" : "ascent";
 }
 
 // ---------------------------------------------------------------- the route (the solver)
@@ -253,14 +290,14 @@ export function groveRoutePath(map, opts = map?.groveAscent?.solve || null) {
   const out = []; for (let k = b; k >= 0; k = prev[k]) { const n = S.nodes[k]; out.unshift({ x: n.i % W, y: Math.floor(n.i / W), level: n.level, deck: n.deck }); } return out;
 }
 // ---------------------------------------------------------------- the generator
-function glade(seed, id, roots = GROVE_ASCENT.dress.roots) {
-  const F = GROVE_ASCENT.floor, tiles = [];
+function glade(seed, id, roots = GROVE_ASCENT.dress.roots, F = GROVE_ASCENT.floor) {
+  const tiles = [];
   for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) { const edge = x === 0 || y === 0 || x === W - 1 || y === W - 1;
     tiles.push(edge ? { x, y, kind: F.wall, blocked: true, landscape: "grove", elev: 0, detail: (x * 7 + y * 3) % 4 } : { x, y, kind: frac(`${seed}:${id}:grove-floor:${x}:${y}`) < roots ? F.roots : F.moss, blocked: false, landscape: "grove", elev: 0, detail: (x * 5 + y * 11) % 4 }); }
   return tiles;
 }
 function layAttempt(seed, id, k, look = null) {
-  const G = GROVE_ASCENT, c = Math.floor(W / 2), r = G.clearing, map = { tiles: look ? glade(seed, id, look.dress.roots) : glade(seed, id), objects: [], enemySpawns: [], exits: {}, landscape: { version: 46, biome: G.look.sky, name: G.text.name }, skyMood: G.look.mood };
+  const G = GROVE_ASCENT, c = Math.floor(W / 2), r = G.clearing, map = { tiles: look ? glade(seed, id, look.dress.roots, groveFloor(look)) : glade(seed, id), objects: [], enemySpawns: [], exits: {}, landscape: { version: 46, biome: G.look.sky, name: G.text.name }, skyMood: G.look.mood };
   const rx = 4096 + (hashSeed(`${seed}:${id}:grove-site:${k}`) % 60000), ry = -(4096 + (hashSeed(`${seed}:${id}:grove-site-y:${k}`) % 60000)); // the tree package's site: its own, never a real section's
   const ground = (x, y) => { const t = x >= 1 && y >= 1 && x <= 30 && y <= 30 && map.tiles[idx(x, y)]; return !!t && !t.blocked && !t.slope && !(t.elev > 0) && !t.canopy && !(Math.abs(x - c) <= r && Math.abs(y - c) <= r); };
   const tree = growTrees(map, seed, rx, ry, { ground, reachable: (m) => reachableFromPlaza(m, { x: c, y: c }), trapped: (m) => trappedTiles(m, W, W, { x: c, y: c }), version: 14, region: "rite", force: true, broad: true, layer: true, net: true, tiered: true, grove: true, features: true, life: true, safe: false });
@@ -381,8 +418,8 @@ function groveShapeCore(RT, map, foot) {
     if (!best || best.drops < RT.minDrops || best.saved < 1) return fail("too few ledges"); return { ok: true, crown: best.cr, tree: best.tr, solve, note: { drops: best.drops, down: best.len, walked: best.walked } }; }
   return fail("unknown grammar");
 }
-function dressGlade(map, seed, id, keep, D = GROVE_ASCENT.dress) { // D: a look pass's dress (GROVE_PASSES.look), else the grove's own
-  const G = GROVE_ASCENT, F = G.floor, busy = new Set(keep);
+function dressGlade(map, seed, id, keep, D = GROVE_ASCENT.dress, F = GROVE_ASCENT.floor) { // D, F: a look pass's dress and floor (GROVE_PASSES.look), else the grove's own
+  const busy = new Set(keep);
   for (const o of map.objects) busy.add(idx(Math.round(o.x), Math.round(o.y)));
   for (const d of map.canopyDecks || []) for (const i of d.cells || []) busy.add(i); // never a blocked tile under a deck: loadArea's mend (trees.ts mendCanopyLayer) takes a deck cell off one
   const near = (i, set, d) => { const x = i % W, y = Math.floor(i / W); for (const j of set) if (Math.abs(j % W - x) <= d && Math.abs(Math.floor(j / W) - y) <= d) return true; return false; };
@@ -398,28 +435,37 @@ function dressGlade(map, seed, id, keep, D = GROVE_ASCENT.dress) { // D: a look 
     if (cut) { for (const k2 of Object.keys(t)) delete t[k2]; Object.assign(t, was); continue; } lit.push(i); busy.add(i); }
 }
 // passes: GROVE_PASSES' look and route (0 and 0, today's grove, byte for byte; the dev query or a test sets others: grovePassOverride)
-export function generateGroveAscent(seed, id, dir = "ascent", version = GROVE_ASCENT.version, passes = grovePassOverride()) {
+// version 2 on (GROVE_DEFAULT): the Ashwood look and a Braid or Hub way unless passes are named (game.ts names the history's route)
+export function generateGroveAscent(seed, id, dir = "ascent", version = GROVE_ASCENT.version, passes = grovePassesFor(seed, id, version)) {
   const G = GROVE_ASCENT; let pick = null, k = 0;
   const LK = GROVE_PASSES.look[Number(passes?.look) | 0] || null, RT = GROVE_PASSES.route[Number(passes?.route) | 0] || null; // null: today's
   const attempt = (n) => { const a = layAttempt(seed, id, n, LK); if (!a) return null; const foot = climbFoot(a.map); if (!foot) return null; a.foot = foot; a.k = n; return a; };
   for (; k < G.attempts; k++) { const a = attempt(k); if (!a) continue; if (!pick || a.companions > pick.companions) pick = a; if (a.companions >= G.minCompanions) break; }
   if (!pick) return null;
   if (RT) { // the route pass's grammar: on the grove picked as today, else on the first other attempt it fits (bounded by `attempts`); none: today's way, `routeMissed`
-    const m0 = layGrove(seed, id, dir, version, pick, LK, RT, passes, "shape"); if (m0) return m0;
-    for (let n = 0; n < G.attempts; n++) { if (n === pick.k) continue; const a = attempt(n); if (!a || a.companions < Math.min(G.minCompanions, pick.companions)) continue; const m = layGrove(seed, id, dir, version, a, LK, RT, passes, "shape"); if (m) return m; }
-    pick = attempt(pick.k); }
+    const shaped = (R2, P2) => { const m0 = layGrove(seed, id, dir, version, pick, LK, R2, P2, "shape"); if (m0) return m0;
+      for (let n = 0; n < G.attempts; n++) { if (n === pick.k) continue; const a = attempt(n); if (!a || a.companions < Math.min(G.minCompanions, pick.companions)) continue; const m = layGrove(seed, id, dir, version, a, LK, R2, P2, "shape"); if (m) return m; }
+      pick = attempt(pick.k); return null; };
+    const m1 = shaped(RT, passes); if (m1) return m1;
+    // pin 2 on: a default way (GROVE_DEFAULT.routes) that fits no layout gives way to the other default way before today's (`routeFrom`: the one rolled)
+    const r0 = Number(passes?.route) | 0;
+    if (Number(version) >= GROVE_DEFAULT.version && GROVE_DEFAULT.routes.includes(r0)) for (const r2 of GROVE_DEFAULT.routes) { if (r2 === r0) continue; const m2 = shaped(GROVE_PASSES.route[r2], fz({ look: Number(passes?.look) | 0, route: r2 })); if (m2) { m2.groveAscent.routeFrom = r0; return m2; } } }
   // a layout whose way is not proved on the layer as the game keeps it is passed over for the next attempt (bounded by `attempts`)
   const laid = layGrove(seed, id, dir, version, pick, LK, RT, passes, RT ? "missed" : null); if (laid) return laid;
   for (k++; k < G.attempts; k++) { const a = attempt(k); if (!a) continue; const m = layGrove(seed, id, dir, version, a, LK, RT, passes, RT ? "missed" : null); if (m) return m; }
   return null;
 }
+// A route pass's lantern rest: the wood nearest the middle of the way (a crown's a little before), within GROVE_PASSES.restBand, or null.
+function nearMiddle(path, wood, crown) { let at = null;
+  for (const [lo, hi] of GROVE_PASSES.restBand) { let bd = Infinity; path.forEach((q, n) => { const d = Math.abs(n - path.length / 2) - (crown(q) ? GROVE_PASSES.restCrown * path.length : 0); if (n > path.length * lo && n < path.length * hi && wood(q) && d < bd) { bd = d; at = q; } }); if (at) break; }
+  return at; }
 // mode: "shape" (the route pass's grammar must fit, else null), "missed" (it fitted no attempt: today's way), null (no route pass)
 function layGrove(seed, id, dir, version, pick, LK = null, RT = null, passes = null, mode = null) {
   const G = GROVE_ASCENT;
   mendCanopyLayer(pick.map); // the layer exactly as loadArea mends it (game.ts), so the way proved is the way played
   const shape = mode === "shape" ? groveShape(RT, pick.map, pick.foot) : null; if (shape && !shape.ok) return null;
   const { map, foot } = pick, cr = shape ? (shape.crown || farCrown(map, foot, shape.solve, shape.tree)) : farCrown(map, foot); if (!cr) return null;
-  if (LK || RT) dressGlade(map, seed, id, [idx(foot.x, foot.y), idx(cr.mid.x, cr.mid.y), idx(cr.stand.x, cr.stand.y), idx(W / 2, W / 2)], LK?.dress || G.dress);
+  if (LK || RT) dressGlade(map, seed, id, [idx(foot.x, foot.y), idx(cr.mid.x, cr.mid.y), idx(cr.stand.x, cr.stand.y), idx(W / 2, W / 2)], LK?.dress || G.dress, groveFloor(LK));
   else dressGlade(map, seed, id, [idx(foot.x, foot.y), idx(cr.mid.x, cr.mid.y), idx(cr.stand.x, cr.stand.y), idx(W / 2, W / 2)]); // before anything of either way is laid: a descent is the same grove
   map.objects = map.objects.filter((o) => o.kind !== "canopyGate" && !o.canopyFolk && o.kind !== "villager" && o.canopyFeature !== "lookout" && !(dir === "descent" && o.canopyFeature === "vine")); // no door out of the crown, no Bowerkin, no vine down in a descent
   const up = dir !== "descent", start = up ? { x: foot.x, y: foot.y, level: 0 } : { x: cr.stand.x, y: cr.stand.y, level: cr.top }, goal = up ? { x: cr.mid.x, y: cr.mid.y, level: cr.top } : { x: foot.x, y: foot.y, level: 0 };
@@ -446,8 +492,9 @@ function layGrove(seed, id, dir, version, pick, LK = null, RT = null, passes = n
   // the lantern rest, on a tile of wood along the route (never a deck cell: it stands at the wood's own height), never the start or goal
   { const path = groveRoutePath(map), R = G.rest, from = Math.floor(path.length * (up ? R.ascent : R.descent)), wood = (q) => !q.deck && map.tiles[idx(q.x, q.y)]?.canopy && !(q.x === start.x && q.y === start.y) && !(q.x === goal.x && q.y === goal.y) && !map.objects.some((o) => Math.round(o.x) === q.x && Math.round(o.y) === q.y);
     const crownTop = new Set((map.canopy.trees || []).map((t) => Number(t.top))), crown = (q) => map.tiles[idx(q.x, q.y)]?.kind === "canopyTrunk" && crownTop.has(q.level);
-    let at = shape ? null : (up ? path.slice(from).find((q) => wood(q) && crown(q)) : null) || path.slice(Math.floor(path.length / 2)).find(wood) || path.slice(from).find(wood);
-    if (shape) { for (const [lo, hi] of GROVE_PASSES.restBand) { let bd = Infinity; path.forEach((q, n) => { const d = Math.abs(n - path.length / 2) - (crown(q) ? GROVE_PASSES.restCrown * path.length : 0); if (n > path.length * lo && n < path.length * hi && wood(q) && d < bd) { bd = d; at = q; } }); if (at) break; }
+    const near = !shape && RT && Number(version) >= GROVE_DEFAULT.version ? nearMiddle(path, wood, crown) : null; // pin 2 on: a missed grammar's rest is still near the middle where it can be
+    let at = shape ? null : near || (up ? path.slice(from).find((q) => wood(q) && crown(q)) : null) || path.slice(Math.floor(path.length / 2)).find(wood) || path.slice(from).find(wood);
+    if (shape) { at = nearMiddle(path, wood, crown);
       if (!at) return null; } // a route pass: the wood nearest the middle (a crown's a little before); none near it: the next attempt
     if (at) map.objects.push({ id: "grove-rest", kind: "groveRest", name: G.text.restName, x: at.x, y: at.y, atLevel: at.level, state: "dark", actions: [], groveRest: true }); }
   return map;
