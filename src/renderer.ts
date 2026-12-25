@@ -1,6 +1,7 @@
 import { drawRelicArmorStand } from "./relic-armor-find.ts"; // relic armour (2026-12-24)
 import { drawMoonbeamHeld, moonbeamStandardForm, drawMoonbeamShrine } from './moonbeam-view.ts';
 import { drawBeastPassives, mireUnder, mireEmerge, mireSinking } from "./beast-passive-run.ts"; import { MIRE_WALK_VIEW } from "./beast-passives.ts"; // the lesser beasts' passives (Tim, 2026-12-12)
+import { drawDungeonFloor } from "./dungeon-floors-render.ts"; // reactive dungeon floors: kindling veins, rune wells
 import { drawAnnexTile, drawAnnexLamp, drawAnnexAltar, drawAnnexBloom, annexCoffinDraws, drawTurningGround, turningLanternDraws } from "./treasure-annex-render.ts"; // treasure annexes
 import { isMoonbeam, isGreatbow, activeSkill } from './items.ts'; // activeSkill: Double Major's either slot
 import { drawGreatbowHeld, drawGreatbowShrine } from './greatbow-view.ts';
@@ -115,6 +116,7 @@ import { LANTERN, LANTERN_STOPS, lanternShines, lanternLit as lanternIsLit } fro
 import { HOLE_DROPS, holeDrops, LAB_FOG, labFogOf, labFogLook, labFogTile, labFogAt, labFogState, ROOM_VIEW, roomViewBelow, creatureInSight, creatureSightLevel, drawSightSilhouette, sightFrame } from "./labyrinths.ts"; // sight lines (2026-11-18): creatures out of the Wayfarer's sight are faint neutral silhouettes
 import { closeViewFolkKind, folkLook, FOLK_MOTION } from "./close-view-folk.ts"; // Close View townsfolk: what a captured person's card keeps (folkCapture)
 import { placeLabelDrawn, closeViewFrame, closeViewCapturing, closeViewCreatureSight, closeViewSightFade, closeViewTake, closeViewBareFloor, closeViewWorldCapture, CLOSE_VIEW_HOOKS, closeViewDoorTorchPosition, drawCloseViewLightsStd, INTERIOR_LIGHT, roomLightField, outdoorNight, closeViewLeaving, AERIAL_RINGS, aerialRingState } from "./close-view.ts"; // Close View: three hooks below, marked CLOSE VIEW
+import { drawCrownDoor, drawVisceraReliquary, drawCrownRest } from "./crown-relics-render.ts"; // a great tree's crown relics in the standard view (2026-12-24)
 
 // Native bodies retain their semantic decorations. These callbacks are used only by the GPU capture;
 // the ordinary renderer's complete closure below is unchanged. Floor geometry never becomes a standing card.
@@ -1770,16 +1772,9 @@ function drawCrownVeil(ctx, c, s, now, alpha, still) {
 }
 // Release 631: the door in the giant tree's crown: an arch of woven branches and vine, filled with stars (to a Starfield
 // crossing) or with drifting cloud (to a cloud hold).
-export function drawCanopyGate(ctx, o, s, now) {
-  const cx = (o.x + .5) * s, base = (o.y + .9) * s, w = s * .42, hgt = s * 1.15, stars = o.dest === "starfield";
-  ctx.save();
-  ctx.beginPath(); ctx.moveTo(cx - w, base); ctx.lineTo(cx - w, base - hgt * .6); ctx.quadraticCurveTo(cx, base - hgt * 1.15, cx + w, base - hgt * .6); ctx.lineTo(cx + w, base); ctx.closePath();
-  if (stars) { ctx.fillStyle = "#0b0e11"; ctx.fill(); ctx.save(); ctx.clip(); for (let i = 0; i < 9; i++) { const a = (i * 2.399 + now / 4000) % 6.283, rr = (i % 4 + 1) * s * .08; ctx.fillStyle = i % 3 ? "#ffffffaa" : "#fff0c4"; ctx.fillRect(cx + Math.cos(a) * rr, base - hgt * .45 + Math.sin(a) * rr, Math.max(1, s * .03), Math.max(1, s * .03)); } ctx.restore(); }
-  else { const g = ctx.createLinearGradient(0, base - hgt, 0, base); g.addColorStop(0, "#f4f8ff"); g.addColorStop(1, "#b9d4ef"); ctx.fillStyle = g; ctx.fill(); ctx.save(); ctx.clip(); ctx.fillStyle = "#ffffffcc"; for (let i = 0; i < 3; i++) { const x = cx - w + ((now / 1800 + i * .4) % 1.2) * w * 2; ctx.beginPath(); ctx.ellipse(x, base - hgt * (.25 + i * .18), s * .2, s * .07, 0, 0, Math.PI * 2); ctx.fill(); } ctx.restore(); }
-  ctx.strokeStyle = "#5a3d22"; ctx.lineWidth = Math.max(2, s * .1); ctx.lineJoin = "round"; ctx.stroke();
-  ctx.strokeStyle = "#3f8a35"; ctx.lineWidth = Math.max(1, s * .04); ctx.beginPath(); for (let k = 0; k <= 12; k++) { const t = k / 12, x = cx - w + t * 2 * w, y = base - hgt * (.6 + .5 * Math.sin(t * Math.PI)) + Math.sin(k * 1.7) * s * .04; if (k) ctx.lineTo(x, y); else ctx.moveTo(x, y); } ctx.stroke();
-  ctx.restore();
-}
+// 2026-12-24 (Tim: "not beautiful ornate doors"): drawn now as the crown's relics (crown-relics-render.ts): a Sky Gate to a cloud hold,
+// a Star Door to a Starfield, each with its ornamental frame and glow; `still` under reduced motion.
+export function drawCanopyGate(ctx, o, s, now, still = false) { drawCrownDoor(ctx, o, s, now, still); }
 // Release 627: a thread's piece (threads.ts): a small object in the thread's colour, by its `relic` shape, glowing until read.
 export function drawThreadRelic(ctx, o, s, now) {
   const cx = (o.x + .5) * s, cy = (o.y + .62) * s, read = o.state === "read", c = o.colour || "#e8dcc0", bob = read ? 0 : Math.sin(now / 650 + o.x) * s * .03;
@@ -3574,6 +3569,7 @@ export function render(ctx, g, w, h, now) {
     if (!worldCapture && g.area === "overworld" && g.map?.canopy?.box) drawCanopyBehindTrunk(ctx, g.map.tiles, mw, s, g.map.canopy.box, (q, x, y) => tile(ctx, q, x, y, s, g.map.tiles, mw, activeBuildingId, scarSurface)); } // great-tree review
   drawVoidScarOverlay(ctx,g,s,mw,mh,{l,t,r,b},scarSurface);
   if (g.area === "dungeon" && g.map?.treasureAnnex?.turning) drawTurningGround(ctx, g, s, now, l, t, r, b, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // turning crossings: the ground she has walked, turned (TURNING)
+  if (g.area === "dungeon" && g.map?._floor) drawDungeonFloor(ctx, g, s, now, l, t, r, b, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // reactive floors (dungeon-floors.ts): the kindling veins and hearth, the rune wells and their pulses
   if (g.area === "dungeon" && g.annexBloom) drawAnnexBloom(ctx, g, s, now); // treasure annexes: the waking's bloom (a fixed pool)
   if (!worldCapture && g.area === "overworld" && g.map?.karstTowers) drawKarstBehind(ctx, g.map.tiles, mw, s, p.x, p.y, (q, x, y) => tile(ctx, q, x, y, s, g.map.tiles, mw, activeBuildingId, scarSurface)); // landscape 33: the back of a karst spiral, seen through while she climbs it
   if (g.area === "dungeon" && g.map?.seedRealm) drawRealmCosmos(ctx, g, s, { l, t, r, b }, now, p.x + .5, p.y + .5 - viewLift, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // seed realms: the galaxy through the glass
@@ -3749,11 +3745,12 @@ export function render(ctx, g, w, h, now) {
           nativeDecorations:()=>drawNativeTravelerDetails(ctx,o,s,g.paused&&Number.isFinite(g.pauseStarted)?g.pauseStarted:now,!!(g.presentation?.reduceMotion||g.presentation?.safeMode)),
           nativeFloor:()=>{ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse((o.x+.5)*s,(o.y+.82)*s,s*(o.elder?.45:.3),s*.12,0,0,7);ctx.fill();}}:{}),
         ...(closeViewCapturing()&&closeViewFolkKind(o,g)?folkCapture(ctx,o,s,g,now):{}), // Close View townsfolk (close-view-folk.ts): what their card still owes beside the body
-        y: o.disc ? o.y + SKY_DISCS.radius + .002 : o.y, x: o.x, lift: o.disc ? discLift(o.elev || 0) : 0, ...(o.deckLevel != null ? canopyFeatureDraw(o, groundLift) : {}), // release 587: a skyway door stands on its disc; TREES_V27: a canopy feature on its deck, drawn after its row of the layer
+        y: o.disc ? o.y + SKY_DISCS.radius + .002 : o.kind === "crownRest" ? o.y - .001 /* under a reliquary on its tile (2026-12-24) */ : o.y, x: o.x, lift: o.disc ? discLift(o.elev || 0) : 0, ...(o.deckLevel != null ? canopyFeatureDraw(o, groundLift) : {}), // release 587: a skyway door stands on its disc; TREES_V27: a canopy feature on its deck, drawn after its row of the layer
         alpha: o.kind === "tree" && g.area === "overworld" && g.map?.canopy?.top && behindGreatTrunk(g.map.canopy, o) ? GIANT_TREE.ghost : undefined, // great-tree review: a wood's tree standing where the trunk is drawn shows faint, behind it (version 18 ground grows none there)
         fn: () => {
           if (o.canopyFeature) drawCanopyFeature(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // TREES_V27
           else if (o.canopyFolk) drawBowerkin(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // TREES_V28: the Bowerkin on their deck
+          else if (o.kind === "visceraBloom") drawVisceraReliquary(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // the bloom of Divine Viscera as its reliquary (crown-relics-render.ts, 2026-12-24)
           else if (o.kind === "beastHotelBed") drawBeastHotelBed(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode));
           else if (o.kind === "hatchMama") drawHatchMama(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // the hatchling's mother (hatchling-render.ts)
           else if (o.kind === "hatchPen") drawHatchPen(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // the pen he is rescued from
@@ -3857,8 +3854,9 @@ export function render(ctx, g, w, h, now) {
           } else if (o.kind === "ilse") { drawIlse(ctx, o, s, now);
           } else if (o.kind === "crackedBell") { drawCrackedBell(ctx, o, s, now);
           } else if (o.kind === "saplingDais" || o.kind === "riteAshes") { drawRiteTree(ctx, o, s, now); // the Rite of Ascendancy
+          } else if (o.kind === "crownRest" && !o.keepRest) { drawCrownRest(ctx, o, s, now, !!(g.save?.activeCheckpoint?.crown && g.save.activeCheckpoint.rx === g.rx && g.save.activeCheckpoint.ry === g.ry), !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // a great tree's Crown Rest as its ring of stones (crown-relics-render.ts, 2026-12-24)
           } else if (o.kind === "crownRest") { const cx = (o.x + .5) * s, cy = (o.y + .6) * s, lit = g.save?.activeCheckpoint?.crown && g.save.activeCheckpoint.rx === g.rx && g.save.activeCheckpoint.ry === g.ry, pulse = .55 + .45 * Math.sin(now / 420); ctx.save(); ctx.strokeStyle = lit ? `rgba(160,255,170,${.5 + .4 * pulse})` : "rgba(200,230,190,.45)"; ctx.lineWidth = Math.max(2, s * .06); ctx.beginPath(); ctx.ellipse(cx, cy, s * .42, s * .2, 0, 0, 7); ctx.stroke(); for (let k = 0; k < 6; k++) { const a = k / 6 * 6.283 + now / 2000; ctx.fillStyle = lit ? "#9dffae" : "#cfe8c4"; ctx.beginPath(); ctx.ellipse(cx + Math.cos(a) * s * .42, cy + Math.sin(a) * s * .2, s * .07, s * .035, a, 0, 7); ctx.fill(); } ctx.restore(); // release 669: the Crown Rest
-          } else if (o.kind === "canopyGate") { drawCanopyGate(ctx, o, s, now); // release 631
+          } else if (o.kind === "canopyGate") { drawCanopyGate(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // release 631; the crown relics (2026-12-24)
           } else if (o.kind === "seedFind") { const L = o.cacheElev ? groundLift(o.x, o.y) * s : 0; if (L) { ctx.save(); ctx.translate(0, -L); } drawSeedFind(ctx, o, s, now); if (L) ctx.restore(); // travel seeds; a seed hunt's seed high in a great tree is drawn up there (tall-towers.ts)
           } else if (o.kind === "stegoTail") { drawStegoTail(ctx, o, s, now); // the Stego Bait: the severed tail, lying where it fell
           } else if (o.kind === "worldCache") { const L = o.cacheElev ? groundLift(o.x, o.y) * s : 0; if (L) { ctx.save(); ctx.translate(0, -L); } drawWorldCache(ctx, o, s, now); if (L) ctx.restore(); // world caches (world.ts WORLD_CACHES)

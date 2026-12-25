@@ -68,6 +68,7 @@ export const ASCENDANCY = {
     rise: "Slaked with the blood of the fallen, the ground heaves: a great tree rises from the ashes. Climb it.",
     bloom: "A bloom of Divine Viscera hangs at the top of the tree.",
     gathered: (n) => `You gather ${n} Divine Viscera from the bloom.`,
+    spentName: "Empty Reliquary", spent: "An empty reliquary of old stone: its heart of Divine Viscera was gathered, and its veins have gone dark.", // 2026-12-24: what a gathered bloom leaves standing
   },
 };
 
