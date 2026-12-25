@@ -18,6 +18,14 @@ import { ensureFarArray, piecesNeeded, gateOpen, lockGatePiece, LISTENER_CYCLE }
 // Release 273 (Tim: "in the swarm dungeon... maybe you'll get like four crossing sigils throughout... you can break it into
 // waves"): the count is cut into `sigils` waves, and the kill that ends each wave leaves a Crossing Sigil.
 export const HORDE = { perThousand: 5, total: [28, 44], tasteTotal: [12, 18], active: 3, respawn: 4, version: 1, sigils: 4 };
+// The horde's rarity (Tim, 2026-12-25: "those Gate Revenant dungeons are a little too rare. I've only gotten one in all the time I've
+// been playing"), pinned per crossing: a crossing first generated from rate version 2 on pins `hordeRate` 2 on its history (game.ts
+// generatePinnedDungeon) and rolls against `rates[2]` per thousand, three times version 1's (the ladder still cuts it: a quarter as a
+// taste from tier 2, a ramp from tier 9, whole from tier 13). A history without the pin keeps version 1 (`perThousand`, 5). The roll's
+// hash is the same stream, so a crossing that was a horde at the old rate is one at the new (the new rate only adds).
+export const HORDE_RARITY = Object.freeze({ version: 2, rates: Object.freeze({ 1: 5, 2: 15 }) });
+// The per-thousand a history rolls at; `fresh` (never generated) takes today's version.
+export const hordePerThousand = (history, fresh = false) => HORDE_RARITY.rates[history?.hordeRate ?? (fresh ? HORDE_RARITY.version : 1)] ?? HORDE.perThousand;
 const wave = (q) => Math.floor((q.total - q.left) * HORDE.sigils / q.total);
 
 const eligible = (id) => typeof id === "string" && id.startsWith("dungeon:") && !isDeepDungeonId(id);
@@ -27,7 +35,7 @@ const eligible = (id) => typeof id === "string" && id.startsWith("dungeon:") && 
 export function rollHorde(save, id, history, rung) {
   if (history.horde !== undefined || history.visits > 0 || !eligible(id) || history.mire) return history.horde || null; // release 303: a Poison Crypt is never also a horde
   const h = hashSeed(`${save.seed}:revenant-horde:v${HORDE.version}:${id}`);
-  if (h % 1000 >= HORDE.perThousand || rung === null) return null;
+  if (h % 1000 >= hordePerThousand(history) || rung === null) return null;
   const [lo, hi] = rung === "taste" ? HORDE.tasteTotal : HORDE.total, total = lo + (h >>> 10) % (hi - lo + 1);
   history.horde = { total, left: total };
   return history.horde;
