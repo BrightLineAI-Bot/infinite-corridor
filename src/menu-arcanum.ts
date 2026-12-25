@@ -16,7 +16,7 @@ import { worldWithheld, MILESTONE_FOR, milestoneLine, featCount, WORLD_ROUTE_OF 
 import { storyWithheld } from "./quests.ts";
 import { ensureTesseracts, TESSERACTS, setTesseract, tesseractClassText, tesseractLine, shatterTesseract } from "./tesseracts.ts";
 import { GLYPHS, SPELL_SOCKETS, duplicateGlyphNotes, describeHost, LAYOUT_HOSTS, FIFTH_SOCKET, socketShown, socketOpen, saveGlyphLayout, applyGlyphLayout, socketGlyph, GLYPH_IDS, glyphFitsHost, glyphDustCost, craftGlyph, RESONANCES, TRIADS } from "./glyphs.ts";
-import { notchesUsed, NOTCHES, ECHO_IDS, ECHOES, toggleEcho, toggleLatticeEcho } from "./echoes.ts";
+import { notchesUsed, notchesFor, nextNotchUnlock, ECHO_IDS, ECHOES, toggleEcho, toggleLatticeEcho } from "./echoes.ts";
 import { ATTRIBUTES, ensureSlots, SLOTS, SLOT_ORDER, slotLabel, setSlot, PRESETS, LANTERN, lanternLit, slotToolName, slotted, slotTool, FRAME_TOOLS, activePairing, CASTABLES, PAIRINGS } from "./spell-slots.ts";
 import { ALT_PASSIVES, NODE_EFFECTS, pointsFree, POINT_EVERY, BRANCH_IDS, BRANCHES, hasNode, WORLD_WAIT, branchCaps, learnRank, learnMod, capstoneOf, chooseCap, learnExtra, aerialDiscipline, learnAerialStep, altChosen, altOpen, toggleAlt, ALT_UNLOCK_TIER, respecCost, respec, passiveForm, toggleLatticePassive, latticePassiveGroups, PASSIVE_KEYS } from "./constellation.ts";
 import { fieldForm, FIELD_KEYS, TOOL_FORM_KEYS } from "./lattice-fields.ts";
@@ -352,11 +352,11 @@ function openGlyphs(){if(!redrawing('glyphs')||!glyphsFresh){glyphsFresh=new Set
   if(!T.owned.length)list.append(el('p','arc-why','None yet. They lie in labyrinth vaults and deep in the Pentagon; the gold ground cue points the way to one.'));
   body.append(list)}
  arcanumFooter()}
-// Creature Echoes (release 99): defeated creatures' signature moves set into three notches.
+// Creature Echoes (release 99): defeated creatures' signature moves set into three notches (five from the fifth Gate, echoes.ts notchesFor).
 let echoesFresh=null; // menus phase 7: the Echoes new at this look, kept while the page redraws under your taps
-export function openEchoes(){const used=notchesUsed(save.echoes.equipped);if(!redrawing('echoes')||!echoesFresh){echoesFresh=new Set(menuNew(save,'echoes'));seenNow('echoes')}
- arcanumShell('echoes',`Echoes`,`${used} of ${NOTCHES} notches set.`,["What an Echo is",["An Echo is a defeated creature’s signature move, carried in you.","It triggers on your own dodges, jumps, hits, kills, wounds, casts and shots.","Guardians always leave theirs."]]); // menus phase 2: the title matches its tab
- body.append(el('p','arc-notches',`Notches ${'◆'.repeat(used)}${'◇'.repeat(Math.max(0,NOTCHES-used))}`));
+export function openEchoes(){const used=notchesUsed(save.echoes.equipped),cap=notchesFor(save),next=nextNotchUnlock(save);if(!redrawing('echoes')||!echoesFresh){echoesFresh=new Set(menuNew(save,'echoes'));seenNow('echoes')}
+ arcanumShell('echoes',`Echoes`,`${used} of ${cap} notches set.`,["What an Echo is",["An Echo is a defeated creature’s signature move, carried in you.","It triggers on your own dodges, jumps, hits, kills, wounds, casts and shots.","Guardians always leave theirs."]]); // menus phase 2: the title matches its tab
+ body.append(el('p','arc-notches',`Notches ${'◆'.repeat(Math.min(used,cap))}${'◇'.repeat(Math.max(0,cap-used))}`));if(next)body.append(el('p','arc-why',`${next.notches} more notches open when you reach ${next.name} (${next.opened}/${next.need} Gates unlocked).`)); /* echoes.ts NOTCH_UNLOCKS */
  const grid=el('div','arc-grid'),held=ECHO_IDS.filter(q=>save.echoes.owned[q]).length;
  if(!held)body.append(el('p','options-note list-empty','None held yet. Each Echo below is a creature\u2019s move: defeat one of them and its Echo is yours to set.')); // menus phase 7: an empty state
  const find=listSearch('echoes',grid,{rows:'.echo-card',label:'Search the Echoes',placeholder:'Search Echoes or creatures',none:'No Echo or creature goes by those words.'});body.append(find);
