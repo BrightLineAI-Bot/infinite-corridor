@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1422 (this merge, #1100); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1424 (this merge, #PR); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1424 | Claude | claude/pact-nunchaku / #PR | The Nunchaku under Heavenly Pact (3.5 woven with the fists) and as a light-weaving animation cancel for swing weapons and the Moon Phase light swing | Merged (#PR); preview follows. |
 | 1422 | Claude | claude/dungeon-floors / #1100 | Rare reactive dungeon floors: kindling floors and rune wells | Merged (#1100); preview follows. |
 | 1421 | Claude | claude/elixir-loot / #1099 | Max Potion a pure half; Elixir as rare seeded loot (world beasts, bosses, rift foes, elites, barred alcoves, climb tops), never an annex reward | Merged (#1099); preview follows. |
 | 1420 | Claude | claude/canopy-steady / #1098 | Great-tree footing made consistent: the robot on decks, deck jumps, nothing through a deck | Merged (#1098); preview follows. |
