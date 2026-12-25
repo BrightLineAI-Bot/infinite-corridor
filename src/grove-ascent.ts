@@ -32,7 +32,11 @@ export const GROVE_ASCENT = Object.freeze({
   attempts: 16, // tree layouts tried, each from its own hashed site; the first with `minCompanions` joined trunks and a proved route wins, else the best proved one
   minCompanions: 2, // joined companion trunks wanted (with the climbed tree: three trunks or more)
   clearing: 2, // tiles round the glade's middle kept open (the trees stand round it)
-  floor: Object.freeze({ moss: "fungusFloor", roots: "rootFloor", wall: "buttressRoot", knot: "rootKnot", cap: "glowcap", lamp: "cityLamp" }),
+  floor: Object.freeze({ moss: "fungusFloor", roots: "rootFloor", wall: "stranglerFig", knot: "rootKnot", cap: "glowcap", lamp: "groveLantern" }), // the wall: a cage of roots (the Karst Jungle's strangler fig), drawn as roots, not a ridge
+  // The lantern rest (Tim, 2026-12-25: "the groves can have a midsection safe point"): one along the way, about halfway: in an ascent
+  // the first crown at or past `rest.ascent` of the route (else the first bough past half), in a descent the first bough past
+  // `rest.descent` (a mid tier). Reached (within `reach` tiles, at its height), it is lit; a death after that wakes her there.
+  rest: Object.freeze({ ascent: .4, descent: .5, reach: .9, levels: .6 }),
   dress: Object.freeze({ roots: .3, caps: .05, knots: .03, lanterns: 8, lanternGap: 4 }), // shares of the free floor; lanterns on posts (blocked tiles)
   rootFoes: Object.freeze({ kinds: Object.freeze(["rootBrute", "coilStalker", "veilMoth"]) /* the verdant ruins' own (adventures.ts) that walk a crossing */, count: Object.freeze([2, 4]), gap: 4, clearOfStart: 6 }),
   warden: Object.freeze({ kind: "rootBrute", name: "Grove Warden" }),
@@ -44,6 +48,7 @@ export const GROVE_ASCENT = Object.freeze({
     name: "Grove Ascent", descentName: "Grove Descent",
     enterUp: "A grove of great trunks, close and dark, lit by fungus and old lanterns. The way out is at the top: climb.",
     enterDown: "You stand in the crown of a grove of great trunks. The way out is down among the roots. The air here will not hold a wing.",
+    restName: "Grove lantern", restLit: "The lantern holds your place.", restWoke: "You wake by the grove lantern. The climb is still yours.",
     noGlide: "The grove's air won't hold a wing.",
     lore: "Trunks crowd together over a floor of moss and roots. Somebody hung lanterns here, long ago, all the way up.",
   }),
@@ -141,7 +146,7 @@ function dressGlade(map, seed, id, keep) {
     const f = frac(`${seed}:${id}:grove-dress:${x}:${y}`), kind = f < D.caps ? F.cap : f < D.caps + D.knots ? F.knot : null; if (!kind) continue;
     const was = { ...t }; Object.assign(t, { kind, blocked: true }); const now = reachableFromPlaza(map, { x: c, y: c }); let cut = false; for (let j = 0; j < W * W; j++) if (before[j] && !now[j] && !map.tiles[j].blocked) { cut = true; break; }
     if (cut) { for (const k2 of Object.keys(t)) delete t[k2]; Object.assign(t, was); } }
-  // old lanterns on posts (the Lantern Wards' own `cityLamp` tile: drawn lit in both views), `lanternGap` apart, walling nothing off
+  // old lanterns on posts (`groveLantern`, a blocked tile on moss, drawn lit in both views), `lanternGap` apart, walling nothing off
   const lit = []; for (let k = 0; k < 400 && lit.length < D.lanterns; k++) { const i = hashSeed(`${seed}:${id}:grove-lantern:${k}`) % (W * W), t = map.tiles[i]; if (!t || t.blocked || t.canopy || t.elev > 0 || busy.has(i) || near(i, keep, 1) || near(i, lit, D.lanternGap)) continue;
     const was = { ...t }; Object.assign(t, { kind: F.lamp, blocked: true }); const now = reachableFromPlaza(map, { x: c, y: c }); let cut = false; for (let j = 0; j < W * W; j++) if (before[j] && !now[j] && !map.tiles[j].blocked) { cut = true; break; }
     if (cut) { for (const k2 of Object.keys(t)) delete t[k2]; Object.assign(t, was); continue; } lit.push(i); busy.add(i); }
@@ -161,7 +166,7 @@ export function generateGroveAscent(seed, id, dir = "ascent", version = GROVE_AS
     entry: { x: start.x, y: start.y }, groveAscent: { version, dir: up ? "ascent" : "descent", start, goal, rx: pick.rx, ry: pick.ry, companions: pick.companions, steps: cr.steps, far: cr.companion } });
   // the way out stands a step from where she arrives (never on her: it is drawn as a doorway), on a tile at her height
   const exitAt = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]].map(([dx, dy]) => ({ x: start.x + dx, y: start.y + dy })).find((q) => { const t = map.tiles[idx(q.x, q.y)]; return t && !t.blocked && (Number(t.elev) || 0) === start.level && (up ? !t.canopy : true) && !(q.x === goal.x && q.y === goal.y) && !map.objects.some((o) => Math.round(o.x) === q.x && Math.round(o.y) === q.y); }) || start;
-  map.objects.push({ id: "grove-exit", kind: "exit", name: up ? "Back down to the world" : "Back out of the crown", x: exitAt.x, y: exitAt.y, state: "open", actions: ["exit"] });
+  map.objects.push({ id: "grove-exit", kind: "exit", name: up ? "Back down to the world" : "Back out of the crown", x: exitAt.x, y: exitAt.y, state: "open", actions: ["exit"], groveExit: true }); // drawn as a hollow under a root arch (renderer.ts, close-view-outdoor.ts)
   if (G.goalCache) { const spot = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => ({ x: wardenAt.x + dx, y: wardenAt.y + dy })).find((q) => { const t = map.tiles[idx(q.x, q.y)]; return t && !t.blocked && (Number(t.elev) || 0) === wardenAt.level && !map.objects.some((o) => Math.round(o.x) === q.x && Math.round(o.y) === q.y); }); if (spot) map.objects.push({ id: "grove-warden-cache", kind: "chest", name: "Warden's cache", x: spot.x, y: spot.y, state: "closed", actions: ["open"], groveCache: true }); }
   map.enemySpawns = [{ id: "grove-warden", kind: G.warden.kind, name: G.warden.name, x: wardenAt.x, y: wardenAt.y, boss: true, dungeonRole: "gateWarden", groveWarden: true }];
   // root foes on the floor, away from the start and the warden
@@ -171,5 +176,10 @@ export function generateGroveAscent(seed, id, dir = "ascent", version = GROVE_AS
     placed.push({ id: `grove-foe-${placed.length}`, kind: F.kinds[hashSeed(`${seed}:${id}:grove-foe-kind:${k}`) % F.kinds.length], x, y }); }
   map.enemySpawns.push(...placed);
   if (!groveAscentRoute(map)) return null; // never laid without a proved way (the caller lays an ordinary crossing instead)
+  // the lantern rest, on a tile of wood along the route (never a deck cell: it stands at the wood's own height), never the start or goal
+  { const path = groveRoutePath(map), R = G.rest, from = Math.floor(path.length * (up ? R.ascent : R.descent)), wood = (q) => !q.deck && map.tiles[idx(q.x, q.y)]?.canopy && !(q.x === start.x && q.y === start.y) && !(q.x === goal.x && q.y === goal.y) && !map.objects.some((o) => Math.round(o.x) === q.x && Math.round(o.y) === q.y);
+    const crownTop = new Set((map.canopy.trees || []).map((t) => Number(t.top))), crown = (q) => map.tiles[idx(q.x, q.y)]?.kind === "canopyTrunk" && crownTop.has(q.level);
+    const at = (up ? path.slice(from).find((q) => wood(q) && crown(q)) : null) || path.slice(Math.floor(path.length / 2)).find(wood) || path.slice(from).find(wood);
+    if (at) map.objects.push({ id: "grove-rest", kind: "groveRest", name: G.text.restName, x: at.x, y: at.y, atLevel: at.level, state: "dark", actions: [], groveRest: true }); }
   return map;
 }

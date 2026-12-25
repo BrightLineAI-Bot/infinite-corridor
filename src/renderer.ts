@@ -2580,6 +2580,11 @@ function actor(
     } else if (kind === "shrine") {
       rect("#806f91", -0.06, -0.62, 0.12, 0.5);rect("#4d665f", -0.3, -0.2, 0.6, 0.17);
       ctx.strokeStyle="#8ed1c1";ctx.lineWidth=Math.max(2,s*.055);ctx.beginPath();ctx.arc(k,base-s*.55,s*.25,0,Math.PI*1.45);ctx.stroke();ctx.beginPath();ctx.arc(k,base-s*.55,s*.13,Math.PI*.3,Math.PI*1.8);ctx.stroke();
+    } else if (kind === "groveExit") { // a Grove Ascent's way out: a dark hollow under an arch of roots, a faint green glow in it
+      const g0 = ctx.createRadialGradient ? ctx.createRadialGradient(k, base - s * .3, 0, k, base - s * .3, s * .45) : null; if (g0) { g0.addColorStop(0, "rgba(140,255,190,.55)"); g0.addColorStop(1, "rgba(140,255,190,0)"); ctx.fillStyle = g0; ctx.fillRect(k - s * .5, base - s * .8, s, s * .8); }
+      ctx.fillStyle = "#101a12"; ctx.beginPath(); ctx.ellipse(k, base - s * .26, s * .22, s * .3, 0, Math.PI, 0); ctx.lineTo(k + s * .22, base); ctx.lineTo(k - s * .22, base); ctx.fill();
+      ctx.strokeStyle = "#5a3e26"; ctx.lineCap = "round"; ctx.lineWidth = Math.max(2, s * .09); ctx.beginPath(); ctx.moveTo(k - s * .34, base); ctx.quadraticCurveTo(k - s * .36, base - s * .66, k, base - s * .68); ctx.quadraticCurveTo(k + s * .36, base - s * .66, k + s * .34, base); ctx.stroke();
+      ctx.lineWidth = Math.max(1, s * .04); ctx.strokeStyle = "#7a5634"; ctx.beginPath(); ctx.moveTo(k - s * .3, base - s * .1); ctx.quadraticCurveTo(k - s * .44, base - s * .2, k - s * .46, base); ctx.moveTo(k + s * .3, base - s * .1); ctx.quadraticCurveTo(k + s * .44, base - s * .2, k + s * .46, base); ctx.stroke();
     } else if (kind === "door" || kind === "dungeon" || kind === "exit") {
       rect(p[0], -0.34, -0.82, 0.68, 0.82);
       rect("#171614", -0.23, -0.66, 0.46, 0.66);
@@ -3908,6 +3913,7 @@ export function render(ctx, g, w, h, now) {
           } else if (o.kind === "ilse") { drawIlse(ctx, o, s, now);
           } else if (o.kind === "crackedBell") { drawCrackedBell(ctx, o, s, now);
           } else if (o.kind === "saplingDais" || o.kind === "riteAshes") { drawRiteTree(ctx, o, s, now); // the Rite of Ascendancy
+          } else if (o.kind === "groveRest") { drawCrownRest(ctx, o, s, now, o.state === "lit", !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // a Grove Ascent's lantern rest: the Crown Rest's ring, lit once she has reached it
           } else if (o.kind === "crownRest" && !o.keepRest) { drawCrownRest(ctx, o, s, now, !!(g.save?.activeCheckpoint?.crown && g.save.activeCheckpoint.rx === g.rx && g.save.activeCheckpoint.ry === g.ry), !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // a great tree's Crown Rest as its ring of stones (crown-relics-render.ts, 2026-12-24)
           } else if (o.kind === "crownRest") { const cx = (o.x + .5) * s, cy = (o.y + .6) * s, lit = g.save?.activeCheckpoint?.crown && g.save.activeCheckpoint.rx === g.rx && g.save.activeCheckpoint.ry === g.ry, pulse = .55 + .45 * Math.sin(now / 420); ctx.save(); ctx.strokeStyle = lit ? `rgba(160,255,170,${.5 + .4 * pulse})` : "rgba(200,230,190,.45)"; ctx.lineWidth = Math.max(2, s * .06); ctx.beginPath(); ctx.ellipse(cx, cy, s * .42, s * .2, 0, 0, 7); ctx.stroke(); for (let k = 0; k < 6; k++) { const a = k / 6 * 6.283 + now / 2000; ctx.fillStyle = lit ? "#9dffae" : "#cfe8c4"; ctx.beginPath(); ctx.ellipse(cx + Math.cos(a) * s * .42, cy + Math.sin(a) * s * .2, s * .07, s * .035, a, 0, 7); ctx.fill(); } ctx.restore(); // release 669: the Crown Rest
           } else if (o.kind === "canopyGate") { drawCanopyGate(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // release 631; the crown relics (2026-12-24)
@@ -3975,7 +3981,7 @@ export function render(ctx, g, w, h, now) {
             ctx.font = "10px monospace";
             ctx.fillText("RELAY", o.x * s, (o.y - 0.3) * s);
           } else if (o.kind === "tree" && o.vegetationForm === "giant" && o.state === "standing" && !o.strange) { drawGiantTree(ctx, o, s, now); // release 573
-          } else {const kind=o.kind==="tree"&&o.vegetationForm==="shrub"?"treeShrub":o.kind==="tree"&&o.vegetationForm==="spindle"?"treeSpindle":o.kind;if(o.strange&&!o.strangeUsed)drawStrange(ctx,o,s,kind,now);else if(SEASON&&o.kind==="tree"&&o.state==="standing")drawSeasonTree(ctx,o,s,kind);else actor(ctx,o.x,o.y,s,kind,"down",0,o.state||"idle",false,o.scale||1);}
+          } else {const kind=o.groveExit?"groveExit":o.kind==="tree"&&o.vegetationForm==="shrub"?"treeShrub":o.kind==="tree"&&o.vegetationForm==="spindle"?"treeSpindle":o.kind;if(o.strange&&!o.strangeUsed)drawStrange(ctx,o,s,kind,now);else if(SEASON&&o.kind==="tree"&&o.state==="standing")drawSeasonTree(ctx,o,s,kind);else actor(ctx,o.x,o.y,s,kind,"down",0,o.state||"idle",false,o.scale||1);}
         },
       });
   { const hd = hatchlingDraw(ctx, g, s, now); if (hd && visibleInCamera(hd, l, t, r, b, 2)) draws.push(hd); } // the Triceratops hatchling, out (hatchling-render.ts)

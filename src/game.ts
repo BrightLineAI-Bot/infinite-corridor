@@ -875,7 +875,7 @@ export function generatePinnedDungeon(save, id, options = {}) {
   // pin and never becomes one). Its map is the grove alone: nothing below is laid over it (no layout variation, Watcher, chasm, annex).
   if (ordinary && history.groveAscent === undefined) { const dir = !/:canopy$|:annex\d+$|aperture-annex/.test(id) && !history.deepAnnex && !history.mire && !history.dream && !history.lidCrypt && !history.chasm && !annexRelicFor(save, id) ? groveAscentRoll(save.seed, id) : null; history.groveAscent = dir ? GROVE_ASCENT.version : 0; if (dir) history.groveDir = dir; }
   if (history.groveAscent >= 1 && !options.levelId) { const grove = generateGroveAscent(save.seed, id, history.groveDir === "descent" ? "descent" : "ascent", history.groveAscent);
-    if (grove) { if (history.treasureAnnex === undefined) history.treasureAnnex = 0; if (history.turningAnnex === undefined) history.turningAnnex = 0; if (history.lidKey === undefined) history.lidKey = 0; if (history.horde === undefined) history.horde = 0; history.relayNode = false; history.gatePredatorSpawnThreshold = 0; return grove; }
+    if (grove) { if (history.groveRest && typeof history.groveRest === "object") { const o = grove.objects.find((q) => q.kind === "groveRest"); if (o) o.state = "lit"; } /* the lantern rest, once lit (Game.touchGroveRest) */ if (history.treasureAnnex === undefined) history.treasureAnnex = 0; if (history.turningAnnex === undefined) history.turningAnnex = 0; if (history.lidKey === undefined) history.lidKey = 0; if (history.horde === undefined) history.horde = 0; history.relayNode = false; history.gatePredatorSpawnThreshold = 0; return grove; }
     history.groveAscent = 0; } // no proved layout (never seen in the sweeps): the crossing is an ordinary one, for good
   let map;
   // Dive generator pinned per history: 1 = the release-107 Sunken Reach, 2 = themed grottoes (release 108).
@@ -5895,6 +5895,18 @@ export class Game {
   // Where the great tree's rules hold (its decks, tiers, footing, falls and creatures): the open world, and a Grove Ascent's grove
   // (grove-ascent.ts), a crossing that is a great tree. The glider opens in the open world and in an ascending grove (glideArea);
   // in a descending one it does not (Tim, 2026-12-24: "if the goal is to get from the top to the bottom, the glider could just be disabled").
+  // The Grove Ascent's lantern rest (grove-ascent.ts GROVE_ASCENT.rest; Tim, 2026-12-25: "the groves can have a midsection safe point"):
+  // stood by at its height, it is lit and kept on the crossing's history (`groveRest` { v, x, y, level }, additive); from then a death in
+  // this grove wakes her beside it, the crossing kept (groveRestPoint, in both death paths). No healing beyond what a waking gives.
+  touchGroveRest() {
+    const o = this.map.objects.find((q) => q.kind === "groveRest"), p = this.player, R = GROVE_ASCENT.rest; if (!o || o.state === "lit" || !(p.hp > 0) || this.fall || this.glide) return false;
+    if (Math.hypot(p.x - o.x, p.y + .25 - o.y) > R.reach || Math.abs(this.playerLevel() - Number(o.atLevel)) > R.levels) return false;
+    const h = dungeonHistory(this.save, this.areaId()); h.groveRest = { v: 1, x: o.x, y: o.y, level: Number(o.atLevel) }; o.state = "lit";
+    this.message = GROVE_ASCENT.text.restLit; (this.questNotices ||= []).push({ title: GROVE_ASCENT.text.restName.toUpperCase(), detail: GROVE_ASCENT.text.restLit, kind: "discover" }); this.sync(); return true;
+  }
+  groveRestPoint() { if (this.area !== "dungeon" || !this.map?.groveAscent) return null; const r = this.save.consequences?.dungeons?.[this.areaId()]?.groveRest; return r && Number.isFinite(r.x) && Number.isFinite(r.y) ? r : null; }
+  wakeAtGroveRest(r, now) { const p = this.player; this.fall = null; this.glide = null; this.fallLanded = null; this.setRoofDeck(null); this.skyAir = null; this.deckHop = false; this.wallCling = null; p.jumping = false; this.jumpUntil = 0;
+    p.x = r.x; p.y = r.y - .25; p.invulnerableUntil = now + 2000; this.fallen = null; for (const e of this.enemies) if (!e.dead) e.aggro = false; this.snapshotArea(); }
   groveNoGlide() { return !!this.save.glider && this.area === "dungeon" && groveDescent(this.map); } // a descending grove, the glider found: what its Jump would have opened is refused, said once a press
   // A hold on a wall (the Grip, the Strider Rig's climb) is taken at her height in the air, not the ground's under her, where levels are
   // flown (the drone's places) and in a Grove Ascent: a jump off a bough into a trunk holds there, 30 levels up, never at the floor.
@@ -6770,6 +6782,7 @@ export class Game {
     }
     const rest = this.adventureRest(); // Pentagon v11: a fall within its walls wakes you at the Waystone you last rested at
     if (rest) { this.goBuildingFloor(rest.id, rest.x, rest.y); p.invulnerableUntil = now + 2000; this.message = `${ADVENTURE_PENTAGON.waystone.woke}${before < 2 ? " Restorative draughts replenished to 2." : ""}`; this.sync(); return true; }
+    { const r = this.groveRestPoint(); if (r) { this.wakeAtGroveRest(r, now); this.message = `${GROVE_ASCENT.text.restWoke}${before < 2 ? " Restorative draughts replenished to 2." : ""}`; this.sync(); return true; } } // a Grove Ascent's lit lantern
     if (this.area === "dungeon") {
       const id = this.areaId(),
         deep = !!this.map?.deepDungeon || this.map?.recipe === "deep-v1",
@@ -8365,7 +8378,8 @@ export class Game {
     const hd = this.save.session.holeDeath; this.save.session.holeDeath = null;
     const hole = !walk && this.area === "dungeon" && this.map?.building && hd && hd.id === this.areaId() ? hd : null; // HOLE_DROPS: a fatal hole wakes you on that floor, where you came onto it
     const rest = !walk && !hole ? this.adventureRest() : null; // Pentagon v11: wake at the Waystone last rested at (the Pentagon stays open, nothing abandoned)
-    if (this.area === "dungeon" && !walk && !hole && !rest) {if(String(this.save.session.activeDungeonId||'').startsWith('hunt-instance:'))abandonHuntInstance(this.save,this.save.session.activeDungeonId);abandonDungeon(this.save, this.areaId());}
+    const groveRest = !walk && !hole && !rest ? this.groveRestPoint() : null; // a Grove Ascent's lit lantern: wake beside it, the crossing kept
+    if (this.area === "dungeon" && !walk && !hole && !rest && !groveRest) {if(String(this.save.session.activeDungeonId||'').startsWith('hunt-instance:'))abandonHuntInstance(this.save,this.save.session.activeDungeonId);abandonDungeon(this.save, this.areaId());}
     const c = this.safeCheckpoint(); // release 734 (F2): a null active checkpoint threw here on every frame
     this.save.worldFlags.deaths = (this.save.worldFlags.deaths || 0) + 1;
     this.save.session.displacementJourney=null;
@@ -8413,6 +8427,7 @@ export class Game {
     if (hole) { p.x = hole.x; p.y = hole.y; relocateIfStranded(p, this.map, mapWidth(this.map, "dungeon")); p.invulnerableUntil = now + 2000; this.fallen = null; for (const e of this.enemies) if (!e.dead) e.aggro = false; this.snapshotArea(); this.message = `${HOLE_DROPS.messages.woke}${before < 2 ? " Restorative draughts replenished to 2." : ""}`; this.sync(); return; } // the same floor; nothing lost (release 345)
     if (walk) { const e = this.map.entry || { x: 1, y: 7 }; p.x = e.x; p.y = e.y; p.invulnerableUntil = now + 2000; this.fallen = null; this.snapshotArea(); this.message = `${PENTAGON.finale.messages.fell}${before < 2 ? " Restorative draughts replenished to 2." : ""}`; return; } // the same floor, at the walkway's start, beside the doorway back
     if (rest) { this.fallen = null; this.goBuildingFloor(rest.id, rest.x, rest.y); this.player.invulnerableUntil = now + 2000; this.message = `${ADVENTURE_PENTAGON.waystone.woke}${before < 2 ? " Restorative draughts replenished to 2." : ""}`; return; }
+    if (groveRest) { this.wakeAtGroveRest(groveRest, now); this.message = `${GROVE_ASCENT.text.restWoke}${before < 2 ? " Restorative draughts replenished to 2." : ""}`; return; }
     this.snapshotArea(); // Capture the source coordinates BEFORE switching to the checkpoint.
     const crown = !!home && this.wakeOnCrown(home, now); // TREE_GLIDE.home: a glide from a great tree's crown wakes you back on that crown
     if (!crown) {
@@ -15001,6 +15016,7 @@ export class Game {
     if (this.cloudfront || this.cloudOn()) tickCloudfront(this, dt, now); // cloudfront.ts: the clouds, bolts, rain, puddles and waves
     if (this.whipLashes || this.cloneLashes) tickWhipLashes(this, dt, now); // drivers-whip.ts: the whip's lashes linger as an S and strike each foe that enters, once
     if (this.area === "overworld" && (this.map?.canopy || this.map?.keep)) this.touchCrownRest(); // a great tree's crown, or a keep's
+    else if (this.area === "dungeon" && this.map?.groveAscent) this.touchGroveRest(); // a Grove Ascent's lantern rest
     if (this.area === "dungeon" && this.map?.canyon) this.canyonTick(dt, now); // Canyon craters
     if (this.area === "dungeon") this.tickCharting(); // DUNGEON_CHARTING (dungeon-framework.ts): the floor's Aperture and its charting
     if (this.area === "dungeon" && this.map?.building) { this.noteFloorEntry(); this.labFogTick(); if (now >= this.jumpUntil) this.buildingFall(); } // great buildings: a step into a hole drops you a floor (a safe drop) or is a death (HOLE_DROPS)

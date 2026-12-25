@@ -205,6 +205,7 @@ export const OUTDOOR = f({
     f({ test: /^karstSpire$/, h: 2.4, jitter: .7, perLevel: .1, mat: 0, inset: .16, taper: .72 }), // the Karst Jungle: a bare fluted limestone pinnacle on a crown
     f({ test: /^stranglerFig$/, h: 1.9, jitter: .4, mat: 5, inset: .26, taper: .25 }), // and a strangler fig's cage of roots
     f({ test: /^cityLamp$/, h: 1.7, jitter: .1, mat: 1, inset: .38, taper: .2 }), // the Lantern Wards: a lantern on its post
+    f({ test: /^groveLantern$/, h: 1.3, jitter: .1, mat: 5, inset: .4, taper: .25 }), // a Grove Ascent's old lantern on its wooden post
     f({ test: /^cityFountain$/, h: .45, jitter: .05, mat: 1, inset: .04, taper: .05 }), // and a fountain's basin
     f({ test: /^strataSpire$/, h: 1.9, jitter: .6, perLevel: .1, mat: 0, inset: .18, taper: .45 }), // the Painted Hills: a banded hoodoo under its cap rock
     f({ test: /Spire$|Cluster$|Stack$/, h: 2.1, jitter: .8, mat: 2, inset: .14, taper: .7 }),
@@ -1283,6 +1284,9 @@ const PROP_RECIPES = {
   // a way through a wall: a crossing's way out, a building's door (dark beyond; its frame lit; locked, barred, or open with its door
   // swung back into the room), or a ladder up to a hatch. Open doors stand open so the view through them is never blocked.
   doorway(V, n, o, C, k) {
+    if (o.groveExit) { const bark = hex01("#5a3e26"), barkL = hex01("#7a5634"), glow = [.45, 1, .7]; // a Grove Ascent's way out: a hollow under an arch of roots, faintly lit
+      for (const u of [-1, 1]) { n = pbox(V, n, u * .34, .4, 0, .09, .12, .7, bark, 5, .03); n = pbox(V, n, u * .26, .4, .66, .1, .11, .22, barkL, 5, .03); }
+      n = pbox(V, n, 0, .4, .86, .22, .12, .1, bark, 5, .04); n = pbox(V, n, 0, .48, 0, .26, .02, .82, [.02, .04, .03], 7); n = pbox(V, n, 0, .46, .02, .18, .01, .5, glow, 9); return n; }
     if (o.kind === "buildingStair" && o.dir !== "door") { const wd = hex01("#8a6a3e"); // a ladder against the wall, up to a hatch
       for (const u of [-.2, .2]) n = pbox(V, n, u, .32, 0, .025, .025, 1.6, wd, 5, 0);
       for (let w = .2; w < 1.55; w += .22) n = pbox(V, n, 0, .32, w, .2, .016, .018, wd, 5, 0);

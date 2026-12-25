@@ -57,9 +57,9 @@ test('the roll: only in tree country (jungle, forest, amberwood), about 1 in 15 
 });
 
 test('the version gate: crossings that do not roll, and crossings generated before (pinned without it), regenerate exactly as before', () => {
-  // fingerprints of generatePinnedDungeon taken on main before this change (map; history)
-  const before: any = { [gid('RATE-A', -40, -35)]: ['893bc45a0f9d988a', 'a2f5e7137bbb41a2'], [gid('RATE-A', -39, -34)]: ['c51e1c1853cda699', 'a2f5e7137bbb41a2'], [gid('RATE-A', 3, 4)]: ['b84f3b11b8c85b1f', '2e9f3917e93f22a7'], [gid('RATE-B', 12, -7)]: ['cfbc54f87968a9e4', 'c4062d8e038e30cf'],
-    [gid('RATE-A', -38, -29) + '#old']: ['43f03c0dcd9e99d7', '8e7bcdda9dfeeda7'], [gid('RATE-A', 35, -27) + '#old']: ['5f2dd845a94b2285', '98dd368d52830cd5'] };
+  // fingerprints of generatePinnedDungeon taken on main before this change (map; history; main 76f383c7a2: a later main that pins more on a crossing's history moves the second)
+  const before: any = { [gid('RATE-A', -40, -35)]: ['893bc45a0f9d988a', 'ef2258eda7591fc8'], [gid('RATE-A', -39, -34)]: ['c51e1c1853cda699', 'ef2258eda7591fc8'], [gid('RATE-A', 3, 4)]: ['b84f3b11b8c85b1f', 'b62e95c80c9d7d7c'], [gid('RATE-B', 12, -7)]: ['cfbc54f87968a9e4', 'f6dfbd22b5f46ab6'],
+    [gid('RATE-A', -38, -29) + '#old']: ['43f03c0dcd9e99d7', '3f3b5de463b65181'], [gid('RATE-A', 35, -27) + '#old']: ['5f2dd845a94b2285', '4cc5a56a43ca4e51'] };
   for (const [key, [mapFp, histFp]] of Object.entries(before) as any) { const old = key.endsWith('#old'), id = key.replace('#old', ''), seed = id.split(':')[1], s: any = freshSave(); s.seed = seed;
     if (old) { const h: any = dungeonHistory(s, id); h.generatorVersion = 5; h.layoutPool = 5; h.themePool = 2; assert.ok(groveAscentRoll(seed, id), `${id} would roll as a fresh crossing`); }
     const m: any = generatePinnedDungeon(s, id), h: any = { ...s.consequences.dungeons[id] }; assert.equal(m.groveAscent, undefined, key);
@@ -184,4 +184,32 @@ test('the warden clears the crossing and pays once; a reload never pays again', 
   g.defeatEnemy(e); assert.equal(g.save.currency, paid, 'a second fall of the same warden pays nothing'); assert.equal((g.save.materials.weaponSphere || 0) + (g.save.materials.armorSphere || 0), spheres);
   const r: any = new Game(migrateSave(JSON.parse(JSON.stringify(g.exportSnapshot()))), 9000); assert.equal(dungeonHistory(r.save, id).combatClear.rewardClaimed, true); assert.equal(r.save.currency, paid);
   assert.ok(r.map.objects.some((o: any) => o.id === 'expedition-fast-exit') || g.map.objects.some((o: any) => o.id === 'expedition-fast-exit'), 'the cleared return opens');
+});
+
+test('the lantern rest (Tim, 2026-12-25): one along the way, about halfway, on every grove; reached and lit, a death wakes her beside it, the crossing kept; never before', () => {
+  // laid on every grove, on the route, past a third of it and before the end; an ascent's on a crown where there is one
+  for (let k = 0; k < 60; k++) { const seed = `REST-${k % 4}`, dir = k % 3 === 0 ? 'descent' : 'ascent', m: any = generateGroveAscent(seed, gid(seed, k, 3 - k), dir), o = m.objects.find((q: any) => q.kind === 'groveRest');
+    assert.ok(o, `${seed} ${k}: a lantern rest`); const path = groveRoutePath(m), i = path.findIndex((q: any) => q.x === o.x && q.y === o.y && q.level === o.atLevel && !q.deck);
+    assert.ok(i > path.length * .3 && i < path.length - 1, `${seed} ${k}: on the way, near its middle (${i} of ${path.length})`); assert.equal(o.state, 'dark'); }
+  // before it is lit, a death is any crossing's death: not woken at the lantern
+  { const g = loadGrove('FALL-1', 'ascent'), o = g.map.objects.find((q: any) => q.kind === 'groveRest'), d = driver(g), d0 = deaths(g); g.player.hp = 0;
+    for (let n = 0; n < 300 && deaths(g) === d0; n++) d.go(0, 0); for (let n = 0; n < 30; n++) d.go(0, 0);
+    assert.equal(deaths(g), d0 + 1); assert.equal(dungeonHistory(g.save, g.areaId()).groveRest, undefined); assert.ok(g.area !== 'dungeon' || Math.hypot(g.player.x - o.x, g.player.y - o.y) > 2, 'not at the lantern'); }
+  // walked to it, it is lit; a reload keeps it lit; a fall to death afterwards wakes her by it at its height, the crossing open
+  const g = loadGrove('FALL-1', 'ascent'), o = g.map.objects.find((q: any) => q.kind === 'groveRest'), path = groveRoutePath(g.map), i = path.findIndex((q: any) => q.x === o.x && q.y === o.y && !q.deck);
+  assert.ok(walk(g, path, i + 1).ok); assert.equal(o.state, 'lit'); const H: any = dungeonHistory(g.save, g.areaId()); assert.deepEqual(H.groveRest, { v: 1, x: o.x, y: o.y, level: o.atLevel });
+  assert.ok((g.questNotices || []).some((q: any) => q.detail === GROVE_ASCENT.text.restLit), GROVE_ASCENT.text.restLit);
+  const r: any = new Game(migrateSave(JSON.parse(JSON.stringify(g.exportSnapshot()))), 9000); assert.equal(r.map.objects.find((q: any) => q.kind === 'groveRest').state, 'lit', 'still lit after a reload');
+  assert.ok(Math.abs(r.player.x - g.player.x) < 1e-6 && Math.abs(r.player.y - g.player.y) < 1e-6 && r.playerLevel() === g.playerLevel(), 'exact resume by the lantern');
+  const e = lethalEdge(r.map)!; assert.ok(e); r.player.x = e.x; r.player.y = e.y - .25; r.setRoofDeck(null); const dr = driver(r, 9000), d0 = deaths(r);
+  for (let n = 0; n < HZ * 10 && deaths(r) === d0; n++) dr.go(n < HZ ? e.dx : 0, n < HZ ? e.dy : 0); for (let n = 0; n < HZ; n++) dr.go(0, 0);
+  assert.equal(deaths(r), d0 + 1, 'the fall killed her'); assert.equal(r.area, 'dungeon'); assert.equal(r.areaId(), g.areaId()); assert.equal(dungeonHistory(r.save, r.areaId()).visitOpen, true, 'the crossing kept');
+  assert.ok(Math.hypot(r.player.x - o.x, r.player.y + .25 - o.y) < .6 && Math.abs(r.playerLevel() - o.atLevel) < .6, `woken by the lantern (${r.player.x},${r.player.y} at ${r.playerLevel()})`);
+  assert.ok(r.player.hp > 0);
+});
+
+test('the grove\'s looks: its way out is a root hollow, its lanterns its own tile on moss, its wall a cage of roots', () => {
+  const m: any = generateGroveAscent('LOOK', gid('LOOK', 1, 1), 'ascent'); assert.ok(m.objects.find((o: any) => o.kind === 'exit').groveExit);
+  assert.ok(m.tiles.some((t: any) => t.kind === 'groveLantern' && t.blocked)); assert.ok(!m.tiles.some((t: any) => t.kind === 'cityLamp'));
+  assert.ok(m.tiles.filter((t: any) => t.x === 0 || t.y === 0 || t.x === W - 1 || t.y === W - 1).every((t: any) => t.kind === GROVE_ASCENT.floor.wall && t.blocked));
 });
