@@ -161,7 +161,7 @@ import { CROSSING_VARIETY, crossingRoster, crossingKin, crossingKinSpawns } from
 import { generateExpeditionDungeon, DUNGEON_GENERATOR_V5, THEME_POOL_VERSION, MIRE_CRYPT, rollMireCrypt, mireFooting, DREAM_HALL, dreamHallRoll } from "./underlands.ts";
 import { relayNodeDecision, placeRelayNode, ensureRelayNetwork } from "./relay-network.ts";
 import { ASCENDANCY, RITE_LOCKDOWN, riteExit, saplingHere, riteRecord, triesLeft, riteSkyway, riteKey, waveGap, riteRamp, RITE_PACE, riteGearRate, riteRate, riteTarget, riteTempo, ritePaceGap, ritePaceFoe, riteStruggling, riteLost, riteSeen, riteDuration } from "./ascendancy.ts";
-import { GROVE_ASCENT, groveAscentRoll, generateGroveAscent, groveDescent } from "./grove-ascent.ts"; // the Grove Ascent (a crossing that is a grove of great trees)
+import { GROVE_ASCENT, GROVE_DEFAULT, groveAscentRoll, generateGroveAscent, groveDescent, groveDefaultRoute, grovePassesFor } from "./grove-ascent.ts"; // the Grove Ascent (a crossing that is a grove of great trees)
 import { CANYON, canyonIdFor, isCanyonId, canyonHere, isClod, ensureCanyonHistory, generateCanyon, drillClod, settleClods, clodSecret } from "./canyon.ts";
 import { CRATER_GATE, robotHeld } from "./crater-gate.ts"; // 2026-11-30 (Tim): a crater opens only once the robot is yours
 import { KEEPS, keepHere, buildKeep, ARCOLOGY, arcologyHere, buildArcology, exitsOpen } from "./keeps.ts";
@@ -876,8 +876,8 @@ export function generatePinnedDungeon(save, id, options = {}) {
   // The Grove Ascent (grove-ascent.ts): an ordinary crossing first generated from this version on, in tree country, none of the special
   // crossings above, and no relic waiting in it, rolls once (`groveAscent`: the version, 0 for none; a history generated before has no
   // pin and never becomes one). Its map is the grove alone: nothing below is laid over it (no layout variation, Watcher, chasm, annex).
-  if (ordinary && history.groveAscent === undefined) { const dir = !/:canopy$|:annex\d+$|aperture-annex/.test(id) && !history.deepAnnex && !history.mire && !history.dream && !history.lidCrypt && !history.chasm && !annexRelicFor(save, id) ? groveAscentRoll(save.seed, id) : null; history.groveAscent = dir ? GROVE_ASCENT.version : 0; if (dir) history.groveDir = dir; }
-  if (history.groveAscent >= 1 && !options.levelId) { const grove = generateGroveAscent(save.seed, id, history.groveDir === "descent" ? "descent" : "ascent", history.groveAscent);
+  if (ordinary && history.groveAscent === undefined) { const dir = !/:canopy$|:annex\d+$|aperture-annex/.test(id) && !history.deepAnnex && !history.mire && !history.dream && !history.lidCrypt && !history.chasm && !annexRelicFor(save, id) ? groveAscentRoll(save.seed, id) : null; history.groveAscent = dir ? GROVE_ASCENT.version : 0; if (dir) history.groveDir = dir; if (dir && history.groveAscent >= GROVE_DEFAULT.version) history.groveRoute = groveDefaultRoute(save.seed, id); } // pin 2 on: its way (Braid or Hub), rolled once
+  if (history.groveAscent >= 1 && !options.levelId) { const grove = generateGroveAscent(save.seed, id, history.groveDir === "descent" ? "descent" : "ascent", history.groveAscent, grovePassesFor(save.seed, id, history.groveAscent, history.groveRoute));
     if (grove) { if (history.groveRest && typeof history.groveRest === "object") { const o = grove.objects.find((q) => q.kind === "groveRest"); if (o) o.state = "lit"; } /* the lantern rest, once lit (Game.touchGroveRest) */ if (history.treasureAnnex === undefined) history.treasureAnnex = 0; if (history.turningAnnex === undefined) history.turningAnnex = 0; if (history.lidKey === undefined) history.lidKey = 0; if (history.horde === undefined) history.horde = 0; history.relayNode = false; history.gatePredatorSpawnThreshold = 0; return grove; }
     history.groveAscent = 0; } // no proved layout (never seen in the sweeps): the crossing is an ordinary one, for good
   // Crossing variety (crossing-variety.ts): an ordinary crossing first generated from this version on pins it (its plan and masonry; its roster
@@ -4861,7 +4861,7 @@ export class Game {
       const top = this.map.canopy.top, gate = this.map.objects.find((o) => o.kind === "canopyGate"), c = this.map.canopy, crown = this.map.tiles.filter((t) => t.kind === "canopyTrunk" && t.elev === top && !(gate && t.x === gate.x && t.y === gate.y) && (!(c.size > 0) || (t.x >= c.x0 && t.x < c.x0 + c.size && t.y >= c.y0 && t.y < c.y0 + c.size))); // the door tree's own crown (a canopy grove's other crowns may stand as high)
       const t = crown.sort((a, b) => (a.y - b.y) || (a.x - b.x))[0]; if (t) this.map.objects.push({ id: `crown-rest-${this.rx}-${this.ry}`, kind: "crownRest", name: "Crown Rest", x: t.x, y: t.y, state: "open", actions: [] });
     }
-    if (area === "overworld" || this.map?.groveAscent) mendCanopyLayer(this.map); if (this.glide && !this.glideArea()) this.glide = null; // TREES_V23: the canopy layer kept off whatever was laid under it after the tree
+    if (area === "overworld" || (this.map?.groveAscent && !this.map.groveAscent.solve?.gaps)) mendCanopyLayer(this.map); // (a Grove Ascent's broken-bridge pass keeps its far side, as laid: grove-ascent.ts GROVE_PASSES.route) if (this.glide && !this.glideArea()) this.glide = null; // TREES_V23: the canopy layer kept off whatever was laid under it after the tree
     if (area === "overworld" || this.map?.groveAscent) this.enemies.push(...this.canopyActors()); // TREES_V28: the canopy's own creatures, each on its deck (canopy-life.ts; scaled to the region with the rest, below)
     if (area === "overworld") for (const o of this.map.objects) if (o.canopyFeature && ["nest", "lookout", "cache"].includes(o.canopyFeature) && this.save.worldFlags?.[canopyFeatureKey(this.rx, this.ry, o)]) { o.state = "used"; if (o.canopyFeature !== "lookout") o.actions = []; } // TREES_V27: what paid once stays paid
     if (area === "overworld") this.riteTreeLevels(); // GREAT_CROWN.levels: a rite's tree on flat ground keeps its heights (after every generation step)
@@ -5882,6 +5882,7 @@ export class Game {
     if (busy) return false;
     this.switchPreset(now); return true;
   }
+  canopyDeckScale(d) { return d?.canopy ? (d.land ? 1 : CANOPY_LIFT) : this.map?.canopy ? CANOPY_LIFT : 1; } // the drawn scale of a canopy deck's levels (renderer.ts canopyDeckLift): a great tree's CANOPY_LIFT, a land deck's the ground's; none found, the tree's when the map has one
   beginFall(z, vz = 0, from = z, scale = 1) {
     const f = this.fall; if (f) { f.z = z; f.vz = Math.min(f.vz, vz); f.from = Math.max(f.from, from); return f; }
     this.fall = { z, vz: Math.min(0, vz), from, scale: scale > 0 ? scale : 1, t: 0 }; this.setRoofDeck(null); return this.fall;
@@ -15230,7 +15231,7 @@ export class Game {
         const deckFrom = this.decksApply() ? this.standingDeck()?.level ?? null : null; // roof decks: a jump from a roof starts at its height
         this.jumpFrom = coyote ? fall.from : this.aerialHeld() ? this.fall.z : deckFrom ?? elevationAt(this.map, width0, p.x, p.y); // AERIAL: from the held air
         if (coyote) { fall.z = fall.from; fall.vz = -FALL.jumpExit; fall.t = 0; delete fall.rollT; } // coyote time: the fall is taken back to the ledge's height, held by the jump and handed its descent when it ends, as a jump off that ledge is
-        const highPlatform = this.treeArea() && deckFrom == null && (this.skyLevel > 0 || tileUnder(this.map, width0, p.x, p.y)?.skyPlatform); // canopy-steady: a jump from a deck is a deck's (a roof's) jump, whatever wood lies far below it
+        const highPlatform = this.treeArea() && (deckFrom == null || !!this.map?.groveAscent?.solve?.gaps) && (this.skyLevel > 0 || tileUnder(this.map, width0, p.x, p.y)?.skyPlatform || (deckFrom != null && !!this.map?.groveAscent?.solve?.gaps)); // a Grove Ascent's broken-bridge pass (grove-ascent.ts GROVE_PASSES.route): a jump from its decks is the sky hop, so the missing plank is one easy gap // canopy-steady: a jump from a deck is a deck's (a roof's) jump, whatever wood lies far below it
         this.jumpDur = (highPlatform ? JUMP.sky : JUMP.base) + skillRank(this.save, "quickening") * JUMP.quickening;
         const mount = this.mountRide();
         if (mount) this.jumpDur *= MOUNT_BEASTS[mount.beast].jump;
@@ -15410,7 +15411,7 @@ export class Game {
       if (deckStart) p.airElev = deckStart.level;
       const was = this.fall, held = this.fallApplies() ? was : null; if (!held) this.fall = null; // FALL: a fall begun earlier (held by a jump, or in the air); one the model no longer carries (the robot or a mount called up in the air) lands now, counted from where it began
       let fallStart = was ? was.from : deckStart ? deckStart.level : this.skyAir != null ? Math.max(before, this.skyAir) : before, drop = 0, hurt = 0;
-      let fallWhy = "", rolled = false; const jumpEnded = !p.jumping && now - (this.jumpUntil || -1e9) <= dt * 1000 + 1e-6, fallScale = this.skyAir != null ? this.skyAirScale || 1 : tileLiftScale(tileUnder(this.map, width, fromX, fromY));
+      let fallWhy = "", rolled = false; const jumpEnded = !p.jumping && now - (this.jumpUntil || -1e9) <= dt * 1000 + 1e-6, fallScale = this.skyAir != null ? (this.deckHop && this.canopyLaunch ? this.canopyDeckScale(roofDeckAt(this.map, fromX + .5, fromY + .75, this.skyAir)) : this.skyAirScale || 1) : deckStart && roofDeckById(this.map, deckStart.id)?.canopy ? this.canopyDeckScale(roofDeckById(this.map, deckStart.id)) : tileLiftScale(tileUnder(this.map, width, fromX, fromY)); // TREE_SHADOW: a fall off a canopy deck, or out of a jump from one, is drawn at the deck's scale (it was the ground's: she dropped to half her drawn height as it began)
       const finishFall = (height, instant = false) => {
         const raw0 = fallStart - height, bodyZ = held ? held.z : fallStart; if (!TREE_FALL.on && this.save.glider && !this.glide && !fallNow && raw0 >= GLIDE.minDrop && this.glideArea() && !this.mechUp() && !this.liftDrop && !this.aerialActive() /* AERIAL: held air, not a freefall */ && this.treeLaunch(now)) { /* release 669: a long fall is a freefall with the drone out too (the drone has Jump in a jump; the glider in a freefall); a drop off your own booster is a fall. 2026-11-13: only leaving a great tree (treeLaunch); any other drop is an ordinary fall */ this.glide = { z: bodyZ, vx: 0, vy: 0, vz: 0, open: false, fallFrom: fallStart, told: false, tree: true }; this.glideHome = this.treeGlideHome(fallStart); this.fall = null; this.message = GLIDE.falling; return; } // release 641: a long fall is a freefall: Jump opens the glider // release 635: the glider opens
         // FALL: over ground more than minDrop below them they are in the air, and fall (a jump holds its height until it ends and hands
