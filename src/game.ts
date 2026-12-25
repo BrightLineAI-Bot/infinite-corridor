@@ -5872,6 +5872,7 @@ export class Game {
     if (busy) return false;
     this.switchPreset(now); return true;
   }
+  canopyDeckScale(d) { return d?.canopy ? (d.land ? 1 : CANOPY_LIFT) : this.map?.canopy ? CANOPY_LIFT : 1; } // the drawn scale of a canopy deck's levels (renderer.ts canopyDeckLift): a great tree's CANOPY_LIFT, a land deck's the ground's; none found, the tree's when the map has one
   beginFall(z, vz = 0, from = z, scale = 1) {
     const f = this.fall; if (f) { f.z = z; f.vz = Math.min(f.vz, vz); f.from = Math.max(f.from, from); return f; }
     this.fall = { z, vz: Math.min(0, vz), from, scale: scale > 0 ? scale : 1, t: 0 }; this.setRoofDeck(null); return this.fall;
@@ -15399,7 +15400,7 @@ export class Game {
       if (deckStart) p.airElev = deckStart.level;
       const was = this.fall, held = this.fallApplies() ? was : null; if (!held) this.fall = null; // FALL: a fall begun earlier (held by a jump, or in the air); one the model no longer carries (the robot or a mount called up in the air) lands now, counted from where it began
       let fallStart = was ? was.from : deckStart ? deckStart.level : this.skyAir != null ? Math.max(before, this.skyAir) : before, drop = 0, hurt = 0;
-      let fallWhy = "", rolled = false; const jumpEnded = !p.jumping && now - (this.jumpUntil || -1e9) <= dt * 1000 + 1e-6, fallScale = this.skyAir != null ? this.skyAirScale || 1 : tileLiftScale(tileUnder(this.map, width, fromX, fromY));
+      let fallWhy = "", rolled = false; const jumpEnded = !p.jumping && now - (this.jumpUntil || -1e9) <= dt * 1000 + 1e-6, fallScale = this.skyAir != null ? (this.deckHop && this.canopyLaunch ? this.canopyDeckScale(roofDeckAt(this.map, fromX + .5, fromY + .75, this.skyAir)) : this.skyAirScale || 1) : deckStart && roofDeckById(this.map, deckStart.id)?.canopy ? this.canopyDeckScale(roofDeckById(this.map, deckStart.id)) : tileLiftScale(tileUnder(this.map, width, fromX, fromY)); // TREE_SHADOW: a fall off a canopy deck, or out of a jump from one, is drawn at the deck's scale (it was the ground's: she dropped to half her drawn height as it began)
       const finishFall = (height, instant = false) => {
         const raw0 = fallStart - height, bodyZ = held ? held.z : fallStart; if (!TREE_FALL.on && this.save.glider && !this.glide && !fallNow && raw0 >= GLIDE.minDrop && this.glideArea() && !this.mechUp() && !this.liftDrop && !this.aerialActive() /* AERIAL: held air, not a freefall */ && this.treeLaunch(now)) { /* release 669: a long fall is a freefall with the drone out too (the drone has Jump in a jump; the glider in a freefall); a drop off your own booster is a fall. 2026-11-13: only leaving a great tree (treeLaunch); any other drop is an ordinary fall */ this.glide = { z: bodyZ, vx: 0, vy: 0, vz: 0, open: false, fallFrom: fallStart, told: false, tree: true }; this.glideHome = this.treeGlideHome(fallStart); this.fall = null; this.message = GLIDE.falling; return; } // release 641: a long fall is a freefall: Jump opens the glider // release 635: the glider opens
         // FALL: over ground more than minDrop below them they are in the air, and fall (a jump holds its height until it ends and hands
