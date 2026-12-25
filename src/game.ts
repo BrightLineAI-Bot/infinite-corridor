@@ -4851,7 +4851,7 @@ export class Game {
       const top = this.map.canopy.top, gate = this.map.objects.find((o) => o.kind === "canopyGate"), c = this.map.canopy, crown = this.map.tiles.filter((t) => t.kind === "canopyTrunk" && t.elev === top && !(gate && t.x === gate.x && t.y === gate.y) && (!(c.size > 0) || (t.x >= c.x0 && t.x < c.x0 + c.size && t.y >= c.y0 && t.y < c.y0 + c.size))); // the door tree's own crown (a canopy grove's other crowns may stand as high)
       const t = crown.sort((a, b) => (a.y - b.y) || (a.x - b.x))[0]; if (t) this.map.objects.push({ id: `crown-rest-${this.rx}-${this.ry}`, kind: "crownRest", name: "Crown Rest", x: t.x, y: t.y, state: "open", actions: [] });
     }
-    if (area === "overworld" || this.map?.groveAscent) mendCanopyLayer(this.map); if (this.glide && !this.glideArea()) this.glide = null; // TREES_V23: the canopy layer kept off whatever was laid under it after the tree
+    if (area === "overworld" || (this.map?.groveAscent && !this.map.groveAscent.solve?.gaps)) mendCanopyLayer(this.map); // (a Grove Ascent's broken-bridge pass keeps its far side, as laid: grove-ascent.ts GROVE_PASSES.route) if (this.glide && !this.glideArea()) this.glide = null; // TREES_V23: the canopy layer kept off whatever was laid under it after the tree
     if (area === "overworld" || this.map?.groveAscent) this.enemies.push(...this.canopyActors()); // TREES_V28: the canopy's own creatures, each on its deck (canopy-life.ts; scaled to the region with the rest, below)
     if (area === "overworld") for (const o of this.map.objects) if (o.canopyFeature && ["nest", "lookout", "cache"].includes(o.canopyFeature) && this.save.worldFlags?.[canopyFeatureKey(this.rx, this.ry, o)]) { o.state = "used"; if (o.canopyFeature !== "lookout") o.actions = []; } // TREES_V27: what paid once stays paid
     if (area === "overworld") this.riteTreeLevels(); // GREAT_CROWN.levels: a rite's tree on flat ground keeps its heights (after every generation step)
@@ -15219,7 +15219,7 @@ export class Game {
         const deckFrom = this.decksApply() ? this.standingDeck()?.level ?? null : null; // roof decks: a jump from a roof starts at its height
         this.jumpFrom = coyote ? fall.from : this.aerialHeld() ? this.fall.z : deckFrom ?? elevationAt(this.map, width0, p.x, p.y); // AERIAL: from the held air
         if (coyote) { fall.z = fall.from; fall.vz = -FALL.jumpExit; fall.t = 0; delete fall.rollT; } // coyote time: the fall is taken back to the ledge's height, held by the jump and handed its descent when it ends, as a jump off that ledge is
-        const highPlatform = this.treeArea() && deckFrom == null && (this.skyLevel > 0 || tileUnder(this.map, width0, p.x, p.y)?.skyPlatform); // canopy-steady: a jump from a deck is a deck's (a roof's) jump, whatever wood lies far below it
+        const highPlatform = this.treeArea() && (deckFrom == null || !!this.map?.groveAscent?.solve?.gaps) && (this.skyLevel > 0 || tileUnder(this.map, width0, p.x, p.y)?.skyPlatform || (deckFrom != null && !!this.map?.groveAscent?.solve?.gaps)); // a Grove Ascent's broken-bridge pass (grove-ascent.ts GROVE_PASSES.route): a jump from its decks is the sky hop, so the missing plank is one easy gap // canopy-steady: a jump from a deck is a deck's (a roof's) jump, whatever wood lies far below it
         this.jumpDur = (highPlatform ? JUMP.sky : JUMP.base) + skillRank(this.save, "quickening") * JUMP.quickening;
         const mount = this.mountRide();
         if (mount) this.jumpDur *= MOUNT_BEASTS[mount.beast].jump;
