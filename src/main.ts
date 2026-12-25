@@ -389,7 +389,7 @@ setTimeout(() => {
       );
     if (game.riftAimArmed?.()) { const at = closeViewAimPick(game, r.width, r.height, e.detail.clientX - r.left, e.detail.clientY - r.top, game.riftReach?.()) || standardAimTap(game, q); game.riftAimTap(at || q); persistSoon(); return; } // AIM_SURFACE: the standard view takes the deck, bough or ground drawn under the tap // RIFT_AIM: the tap after arming Rift Step picks its point (the ground or a roof under the finger; RIFT_AIM_PLAY: the sky or a wall face is a point in the air, and a point past the reach is met at the reach)
     const hit = save.aimMode !== "build" && save.aimMode !== "act" && game.enemyAt(q.x, q.y); // release 309: tap a creature to lock on
-    const cq = !hit && game.cloneAimArmed?.() ? standardAimTap(game, q) : q; if (!hit && game.placeShadowClone?.(cq.x, cq.y, undefined, cq.level)) { persistSoon(); return; } // AIM_SURFACE: on the surface drawn under the tap // release 365: the tap after a Shadow Clone sets it; 387: a tap on a creature locks it instead
+    const cq = !hit && game.cloneAimArmed?.() ? standardAimTap(game, q) : null; if (!hit && (cq ? game.placeShadowClone?.(cq.x, cq.y, undefined, cq.level) : game.placeShadowClone?.(q.x, q.y))) { persistSoon(); return; } // AIM_SURFACE: on the surface drawn under the tap // release 365: the tap after a Shadow Clone sets it; 387: a tap on a creature locks it instead
     if (hit) { game.lockTarget(hit.id); return; }
     game.aimAt(q.x, q.y);
     const direction = {
