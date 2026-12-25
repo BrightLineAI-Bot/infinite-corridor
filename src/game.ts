@@ -159,7 +159,7 @@ import { buildEnemyProjectilePattern, advanceEnemyProjectileBehaviors, enemyPatt
 import { varyDungeonLayout } from "./dungeon-variation.ts";
 import { generateExpeditionDungeon, DUNGEON_GENERATOR_V5, THEME_POOL_VERSION, MIRE_CRYPT, rollMireCrypt, mireFooting, DREAM_HALL, dreamHallRoll } from "./underlands.ts";
 import { relayNodeDecision, placeRelayNode, ensureRelayNetwork } from "./relay-network.ts";
-import { ASCENDANCY, RITE_LOCKDOWN, riteExit, saplingHere, riteRecord, triesLeft, riteSkyway, riteKey, waveGap, riteRamp } from "./ascendancy.ts";
+import { ASCENDANCY, RITE_LOCKDOWN, riteExit, saplingHere, riteRecord, triesLeft, riteSkyway, riteKey, waveGap, riteRamp, RITE_PACE, riteGearRate, riteRate, riteTarget, riteTempo, ritePaceGap, ritePaceFoe, riteStruggling, riteLost, riteSeen, riteDuration } from "./ascendancy.ts";
 import { GROVE_ASCENT, groveAscentRoll, generateGroveAscent, groveDescent } from "./grove-ascent.ts"; // the Grove Ascent (a crossing that is a grove of great trees)
 import { CANYON, canyonIdFor, isCanyonId, canyonHere, isClod, ensureCanyonHistory, generateCanyon, drillClod, settleClods, clodSecret } from "./canyon.ts";
 import { CRATER_GATE, robotHeld } from "./crater-gate.ts"; // 2026-11-30 (Tim): a crater opens only once the robot is yours
@@ -332,7 +332,7 @@ const remaining = (v, n) => Math.max(0, Number(v || 0) - n);
 export const PLAYER_CLOCKS = ["landRollUntil" /* FALL.rollPose, drawn only */, "echoHuskReadyAt" /* the King Cobra's Echo */, "echoMimicReadyAt" /* the Mimic Eye's Echo */, "echoNovaReadyAt" /* the Sun Titan's Echo, the Nova Lion */, "novaFlameUntil" /* its pour */, "cobraFrozenUntil" /* its husk's freeze, drawn only */, "castUntil", "attackReadyAt", "attackUntil", "actionVisualUntil", "primaryVisualUntil", "fistVisualUntil", "meleeUntil", "dodgeReadyAt", "invulnerableUntil", "dodgeUntil", "heldUntil", "stunnedUntil", "stunnedAt", "shockAt", "slowUntil", "confusedUntil", "echoVoidReadyAt", "echoPounceUntil", "echoWardReadyAt", "echoResolveReadyAt", "echoMirrorReadyAt", "echoGolemArmUntil", "echoGolemUntil", "echoGolemReadyAt" /* Dome Rush (echoes.ts PACHY_ECHO) */, "echoAnkyloAt" /* Eye of the Ankylosaurus: its next pulse (echoes.ts ANKYLO_ECHO) */, "dazeAt", "dazedUntil" /* the Pachycephalosaurus's daze (pachy.ts PACHY.daze) */];
 export const GAME_CLOCKS = ["gourdWardUntil", "gourdPerfectUntil", "gourdWardReadyAt", "gourdVortexReadyAt", "gourdRiptideUntil", "gourdSlipUntil", "gourdParryFlashAt", "gourdStormUntil" /* the Bender's Gourd (benders-gourd.ts): its ward, parry window, cooldowns, Riptide, Slipstream, the parry's flash and Storm Hands (GOURD_STORM) */, "jumpUntil", "jumpStart", "jumpBufferAt" /* MOVE_FEEL.jump.bufferMs */, "presetFlashAt" /* MOVE_FEEL.presetHold, drawn only */, "kiBlastReadyAt" /* the Ki Blast item's cooldown (ki-blast.ts) */, "severSharpUntil" /* Lava Slash's sharpened blade (SEVERED) */, "toolReadyAt", "golemReadyAt", "orreryLockUntil" /* the Aether Orrery overload */, "aegisUntil", "aegisLockUntil", "aegisPerfectUntil", "powerAegisUntil", "parryFlashAt", "reflectFlashAt" /* Power Aegis: the perfect window, the empowerment, the flashes (drawn only) */, "boxingUntil", "imbueUntil", "essenceUntil", "pactUntil" /* Heavenly Pact (brawler-spells.ts HEAVENLY_PACT) */, "fistRecoverUntil", "inkUntil", "subDiveUntil", "unstickReadyAt", "_inkShieldAt", "lastCrownAt", "plungeRecoverUntil" /* jump attacks */, "hookImmuneUntil" /* the grab-free time after a Hookwing lets go (crown-hooks.ts) */];
 // Timers inside runtime objects: { owner: [fields] } on the Game, and on the player.
-export const GAME_NESTED_CLOCKS = { jumpRel: ["start"], moveCarry: ["at"], chainLast: ["at"] /* CHAIN */, presetHold: ["at"] /* MOVE_FEEL: the let-go's jump, the dodge's carry, Dodge's hold */, lockSeen: ["at"] /* AIM_RESOLVE: a pause keeps a hidden lock's last seen spot */, triceratopsDash: ["until"], triceratopsJump: ["start", "until", "drillUntil", "nextAt"] /* mounted contacts follow the same paused dodge/leap */, orbit: ["start"], fistCharge: ["start"], fistCombo: ["until"], fistBeat: ["at", "opens", "closes"] /* the rhythm window and its ball */, fistFlash: ["at"], fistRhythm: ["at"] /* Perfect Rhythm: the HUD cue of its last stack (its clock is update time) */, fistQueued: ["until"], fistReleaseIntent: ["expiresAt"], shadowClone: ["until"], pendingToolUse:["acceptedAt","releaseAt"], aimMark: ["until"], rite: ["started", "until", "nextAt"], treeRise: ["start", "end", "nextRubble"], fracState: ["nextAt"], stalkFog: ["until"], ledgeHint: ["until"], fallen: ["until"], edgeHold: ["at"] /* perf pack P6 EDGE_HOLD: a wall-clock stamp */, plunge: ["start", "until"] /* jump attacks */ };
+export const GAME_NESTED_CLOCKS = { jumpRel: ["start"], moveCarry: ["at"], chainLast: ["at"] /* CHAIN */, presetHold: ["at"] /* MOVE_FEEL: the let-go's jump, the dodge's carry, Dodge's hold */, lockSeen: ["at"] /* AIM_RESOLVE: a pause keeps a hidden lock's last seen spot */, triceratopsDash: ["until"], triceratopsJump: ["start", "until", "drillUntil", "nextAt"] /* mounted contacts follow the same paused dodge/leap */, orbit: ["start"], fistCharge: ["start"], fistCombo: ["until"], fistBeat: ["at", "opens", "closes"] /* the rhythm window and its ball */, fistFlash: ["at"], fistRhythm: ["at"] /* Perfect Rhythm: the HUD cue of its last stack (its clock is update time) */, fistQueued: ["until"], fistReleaseIntent: ["expiresAt"], shadowClone: ["until"], pendingToolUse:["acceptedAt","releaseAt"], aimMark: ["until"], rite: ["started", "until", "nextAt", "waveAt"] /* waveAt: RITE_PACE, the last wave */, treeRise: ["start", "end", "nextRubble"], fracState: ["nextAt"], stalkFog: ["until"], ledgeHint: ["until"], fallen: ["until"], edgeHold: ["at"] /* perf pack P6 EDGE_HOLD: a wall-clock stamp */, plunge: ["start", "until"] /* jump attacks */ };
 export const PLAYER_NESTED_CLOCKS = { echoCharge: ["until"], echoMist: ["until"] };
 // Timers inside lists of runtime objects on the player: { list: [fields] } (release 737: the haunt curses).
 export const PLAYER_LIST_CLOCKS = { curses: ["until", "at"] };
@@ -5339,7 +5339,8 @@ export class Game {
       fire: copy(this.playerFire),
       frenzy: copy(this.frenzy),
       golemHits: clocks.echoGolemArmUntil ? Math.max(0, Math.min(9, Math.floor(Number(p.echoGolemHits) || 0))) : 0, // Dome Rush: the blows counted toward the golem (additive, schema 14)
-      rite: R ? { key: R.key, at: { ...R.at }, elapsed: Math.max(0, clock - R.started), left: remaining(R.until, clock), next: remaining(R.nextAt, clock), n: R.n } : null,
+      rite: R ? { key: R.key, at: { ...R.at }, elapsed: Math.max(0, clock - R.started), left: remaining(R.until, clock), next: remaining(R.nextAt, clock), n: R.n,
+        ...(R.v ? { v: R.v, rate: R.rate, rateW: R.rateW, fought: R.fought, hits: R.hits, tempo: R.tempo, since: R.waveAt == null ? null : Math.max(0, clock - R.waveAt), waveN: R.waveN, hurt: R.hurt, refill: R.refill === true, eased: R.eased === true } : {}) } : null, // RITE_PACE (additive): a paced rite's reading of her
       sailVx: Number(p.sailVx) || 0,
       sailVy: Number(p.sailVy) || 0,
       poisonSoak: Number(this.poisonSoak) || 0,
@@ -5550,7 +5551,7 @@ export class Game {
     const f = r.fire; if (f && typeof f === "object" && [f.left, f.dps, f.tick].every((v) => Number.isFinite(Number(v))) && Number(f.left) > 0) this.playerFire = { ...f, left: Number(f.left), dps: Math.max(0, Number(f.dps)), tick: Number(f.tick) };
     if (r.frenzy && typeof r.frenzy === "object") this.frenzy = { ...r.frenzy };
     const q = r.rite; if (q && typeof q === "object" && typeof q.key === "string" && /^-?\d+,-?\d+$/.test(q.key) && [q.elapsed, q.left, q.next].every((v) => Number.isFinite(Number(v))) && Number(q.left) > 0 && q.at && [q.at.x, q.at.y].every(Number.isFinite))
-      this.rite = { key: q.key, at: { x: q.at.x, y: q.at.y }, started: now - Math.max(0, Number(q.elapsed)), until: now + Number(q.left), nextAt: now + Math.max(0, Number(q.next)), n: Math.max(0, Math.floor(Number(q.n) || 0)) };
+      this.rite = { key: q.key, at: { x: q.at.x, y: q.at.y }, started: now - Math.max(0, Number(q.elapsed)), until: now + Number(q.left), nextAt: now + Math.max(0, Number(q.next)), n: Math.max(0, Math.floor(Number(q.n) || 0)), ...this.ritePaceResume(q, now) };
     for (const k of ["sailVx", "sailVy"]) if (Number.isFinite(Number(r[k]))) p[k] = Number(r[k]);
     { const n = Math.floor(Number(r.chopSwings)); if (n > 0 && n < TRICERATOPS_CHOP.every) p.chopSwings = n; } // Triceratops Chop's count (echoes.ts); anything else starts at 0
     if (Number.isFinite(Number(r.poisonSoak))) this.poisonSoak = Math.max(0, Number(r.poisonSoak));
@@ -13940,21 +13941,22 @@ export class Game {
     if (rec?.done) { const a = { id: `rite-ashes-${this.rx}-${this.ry}`, kind: "riteAshes", name: "Ashes of the Rite", ...at, state: "warm", actions: ["touch"], landmark: true, lore: ASCENDANCY.messages.ashes }; this.map.objects.push(a); return a; }
     if (!rec && !riteTreeFits(this.map, this.save.seed, this.rx, this.ry)) return null; // only where its tree would have room
     const o = triesLeft(rec) <= 0 ? { id, kind: "ruinMarker", name: "Dead Strange Tree", lore: ASCENDANCY.messages.withered, ...at, state: "quiet", actions: ["inspect"] }
-      : { id, kind: "saplingDais", name: ASCENDANCY.name, ...at, scale: 1.5, state: this.rite?.key === riteKey(this.rx, this.ry) ? "burning" : "open", actions: ["begin"], landmark: true, lore: ASCENDANCY.messages.dais };
-    this.map.objects.push(o); if (o.kind === "saplingDais" && !this.message) this.message = ASCENDANCY.messages.dais; return o;
+      : { id, kind: "saplingDais", name: ASCENDANCY.name, ...at, scale: 1.5, state: this.rite?.key === riteKey(this.rx, this.ry) ? "burning" : "open", actions: ["begin"], landmark: true, lore: ASCENDANCY.messages.dais }; // the section's generated object, byte for byte as explored ground had it (RITE_PACE's four minutes are said in the message below)
+    this.map.objects.push(o); if (o.kind === "saplingDais" && !this.message) this.message = this.rite?.key === riteKey(this.rx, this.ry) && !(this.rite.v >= RITE_PACE.version) ? ASCENDANCY.messages.dais : RITE_PACE.messages.dais; // RITE_PACE: a new rite burns four minutes (an old one still burning: five); runtime only, never on the map return o;
   }
   beginRite(o) {
     const key = riteKey(this.rx, this.ry), rec = riteRecord(this.save, this.rx, this.ry);
     if (this.rite) return { ok: false, message: (this.message = "The rite is already burning.") };
     if (rec.done || triesLeft(rec) <= 0) return { ok: false, message: (this.message = ASCENDANCY.messages.withered) };
     const now = this.lastUpdateNow || 0; rec.tries++; o.state = "burning";
-    this.rite = { key, at: { x: o.x, y: o.y }, started: now, until: now + ASCENDANCY.duration * 1000, nextAt: now + ASCENDANCY.grace * 1000, n: 0 };
-    this.defeatNotice = { title: "THE RITE OF ASCENDANCY", detail: `survive ${Math.round(ASCENDANCY.duration / 60)} minutes · attempt ${rec.tries} of ${ASCENDANCY.tries}`, kind: "danger" };
+    this.rite = { key, at: { x: o.x, y: o.y }, started: now, until: now + RITE_PACE.duration * 1000, nextAt: now + RITE_PACE.grace * 1000, n: 0, ...this.ritePaceFresh() }; // RITE_PACE: a rite begun now runs paced (v)
+    this.defeatNotice = { title: "THE RITE OF ASCENDANCY", detail: `survive ${Math.round(RITE_PACE.duration / 60)} minutes · attempt ${rec.tries} of ${ASCENDANCY.tries}`, kind: "danger" };
     this.message = ASCENDANCY.messages.begin; this.sync(); return { ok: true, message: this.message };
   }
   // One frame of the rite: waves come in from just off the screen, closer together as it goes on; at the end, the tree.
   riteTick(dt, now) {
     const R = this.rite, A = ASCENDANCY, W = A.waves; if (!R) return null;
+    if (R.v >= RITE_PACE.version) return this.ritePacedTick(dt, now); // RITE_PACE; a rite saved burning before it (no v) keeps these waves
     if (this.area !== "overworld" || riteKey(this.rx, this.ry) !== R.key) return this.riteFailed();
     if (now >= R.until) return this.riteDone();
     const f = (now - R.started) / (ASCENDANCY.duration * 1000), dais = this.map.objects.find((o) => o.kind === "saplingDais"); if (dais) dais.burn = Math.min(1, f); // the strange tree burns down as the rite goes on
@@ -13976,6 +13978,58 @@ export class Game {
         this.enemies.push(c); left--; }
     }
     const t = Math.ceil((R.until - now) / 1000); this.message = `The rite's creatures come. ${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")} left.`;
+  }
+  // RITE_PACE (Tim, 2026-12-25: "it should look at my level and my weapon damage, my stat point allocation... increase the number of
+  // enemies... based on how quickly I'm killing them"): the paced rite's own state, all of it runtime (resumeRuntime keeps it).
+  ritePaceFresh() { return { v: RITE_PACE.version, rate: 0, rateW: 0, fought: 0, hits: 1, tempo: 1, waveAt: null, waveN: 0, hurt: 0, refill: false, eased: false, stamp: 0, lastHp: null }; }
+  // A paced rite as resumeRuntime kept it (none: a rite saved before RITE_PACE, which keeps the old waves).
+  ritePaceResume(q, now) {
+    if (!(Number(q?.v) >= RITE_PACE.version)) return {};
+    const num = (v, lo, hi, d = 0) => { const n = Number(v); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d; }, T = RITE_PACE.tempo;
+    return { ...this.ritePaceFresh(), v: Math.floor(Number(q.v)), rate: num(q.rate, 0, 1e12), rateW: num(q.rateW, 0, 1), fought: num(q.fought, 0, 1e6), hits: num(q.hits, 1, RITE_PACE.cap, 1), tempo: num(q.tempo, T.min, T.max, 1),
+      waveAt: q.since == null || !Number.isFinite(Number(q.since)) ? null : now - Math.max(0, Number(q.since)), waveN: Math.floor(num(q.waveN, 0, RITE_PACE.cap)), hurt: num(q.hurt, 0, 1e9), refill: q.refill === true, eased: q.eased === true };
+  }
+  // Her build's damage rate as the rite reads it before she has fought (RITE_PACE.rate): weapon at her level, tool, Focus, stat points.
+  riteGear() {
+    const stats = characterStats(this.save), ref = liveBeastReference(this.save, stats), item = this.save.equipment?.secondary;
+    return riteGearRate({ perHit: ref.perHit, tool: item ? this.toolPower(false) : 0, spell: this.spellPower({ damage: RITE_PACE.rate.spell.damage }), pointsHit: beastThreatReference(statPointTotal(this.save)).hit });
+  }
+  riteRateNow(R = this.rite) { return riteRate(this.riteGear(), R?.rateW > 1e-9 ? R.rate / R.rateW / Math.max(1, Number(R.hits) || 1) : 0, R?.fought); } // her rate on one creature
+  // One frame of a paced rite: her damage rate and her hurt are read; the rite keeps `riteTarget` of its creatures on her, the next
+  // wave coming `refill.after` s after she has cut them down to `refill.below` (else every `ritePaceGap` s while fewer live).
+  ritePacedTick(dt, now) {
+    const R = this.rite, A = ASCENDANCY, P = RITE_PACE; if (this.area !== "overworld" || riteKey(this.rx, this.ry) !== R.key) return this.riteFailed();
+    if (now >= R.until) return this.riteDone();
+    const f = (now - R.started) / (riteDuration(R) * 1000), dais = this.map.objects.find((o) => o.kind === "saplingDais"); if (dais) dais.burn = Math.min(1, f); // RITE_PACE.duration: every phase is a share of it
+    const p = this.player, max = Number(this.save.maxHp) || 60, t = Math.max(0, Math.min(.25, Number(dt) || 0));
+    R.stamp = (R.stamp | 0) + 1; const { lost, alive, hit } = riteLost(this.enemies, R.stamp);
+    if (t > 0 && (alive > 0 || lost > 0)) { R.rate += (lost - R.rate * t) / P.rate.window; R.rateW += (t - R.rateW * t) / P.rate.window; R.fought += t; } // her rate: what its creatures lose, averaged over `window` s of fighting
+    if (hit > 0) R.hits = Math.max(1, (R.hits || 1) + (hit - (R.hits || 1)) * Math.min(1, t / P.rate.window)); // how many she strikes at once
+    const hp = Math.max(0, Number(p.hp) || 0); R.hurt = Math.max(0, (R.hurt || 0) * (1 - t / P.ease.window) + Math.max(0, (R.lastHp ?? hp) - hp)); R.lastHp = hp; // what she has lost lately
+    if (R.n > 0 && !R.refill && alive <= Math.floor(riteTarget(f, R.tempo, R.eased) * P.refill.below)) { // cut down: the tempo, and the next wave soon
+      if (R.waveAt != null && R.waveN > 0) { const k = riteTempo(R.tempo, (now - R.waveAt) / 1000); R.tempo = R.eased ? Math.min(R.tempo, k) : k; } // eased, a quick clear of softened creatures never speeds it up
+      R.refill = true; R.nextAt = Math.min(R.nextAt, now + P.refill.after * 1000); }
+    if (now < R.nextAt) return;
+    if (!R.refill && R.waveAt != null && R.waveN > 0 && (now - R.waveAt) / 1000 > P.tempo.clear) R.tempo = riteTempo(R.tempo, (now - R.waveAt) / 1000); // a wave still standing past par: she is slower
+    R.nextAt = now + ritePaceGap(f) * 1000; R.eased = riteStruggling(hp, max, R.hurt);
+    const target = riteTarget(f, R.tempo, R.eased); if (alive >= target) return; // her hands are full: the next one waits
+    const w = mapWidth(this.map, "overworld"), kinds = [...new Set(this.enemies.filter((e) => !e.dead && !e.ambient && !e.passiveBehavior && !e.worldBeast && !e.questingBeast && !e.stalker && e.kind !== "npc" && (e.fractured || fracturedOrdinary(e) || e.riteFoe)).map((e) => e.kind))].filter((k) => !neverInPacks(k));
+    R.n++; let left = Math.min(P.perWave, target - alive, P.cap - alive), came = 0;
+    const h = hashSeed(`${this.save.seed}:rite-wave:${R.key}:${R.n}`), size0 = Math.round(P.sizeUp * f), packs = Math.min(P.packsMax, Math.max(1, Math.ceil(left / (P.pack[1] + size0))));
+    const stats = characterStats(this.save), guard = reductionGuard(stats.damageReduction), rate = this.riteRateNow(R), tier = beastHealthTier(regionalThreat(this.rx, this.ry).ring);
+    for (let k = 0; k < packs && left > 0; k++) {
+      const hk = hashSeed(`${this.save.seed}:rite-wave:${R.key}:${R.n}:p${k}`), base = (h >>> 4) % 628 / 100 + k * 6.283 / packs; let at = null;
+      for (let i = 0; i < 24 && !at; i++) { const a = base + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * .3, r = P.distance[0] + ((hk >>> 12) + i * 7) % (P.distance[1] - P.distance[0] + 1), x = Math.round(p.x + Math.cos(a) * r), y = Math.round(p.y + Math.sin(a) * r); if (x > 1 && y > 1 && x < w - 2 && y < w - 2 && this.fracturedOpen(x, y, w)) at = { x, y }; }
+      if (!at) continue;
+      const W = A.waves, roll = ((hk >>> 9) % 1000) / 1000, rank = roll < W.rare ? "rare" : roll < W.champion ? "champion" : null, size = Math.min(left, Math.max(Math.ceil(left / (packs - k)), P.pack[0] + hk % (P.pack[1] - P.pack[0] + 1) + size0));
+      for (const q of packSpawns(`${this.save.seed}:rite-wave:${R.key}:${R.n}:p${k}`, kinds.length ? kinds : A.fallback, at.x, at.y, size, rank, (x, y) => this.fracturedOpen(x, y, w), `rite-${R.n}-${k}`, { riteFoe: true }).slice(0, left)) {
+        const c = this.createEnemyFromSpawn(q, "overworld"); c.aggro = true; c.riteFoe = true;
+        const spec = ritePaceFoe(f, rate, c.fracRank || q.fracRank || null, tier, R.eased); // RITE_PACE.hp and .share
+        if (spec) { c.maxHp = c.hp = Math.max(c.maxHp || 1, spec.hp); c.damage = Math.max(Math.round((c.damage || 1) * (1 + P.nativeUp * spec.k) * (R.eased ? P.ease.scale : 1)), Math.round(max * spec.share / (1 - guard))); c.baseDamage = c.damage; }
+        riteSeen(c, R.stamp); this.enemies.push(c); left--; came++; }
+    }
+    if (came) { R.waveAt = now; R.waveN = came; R.refill = false; }
+    const s = Math.ceil((R.until - now) / 1000); this.message = `The rite's creatures come. ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")} left.`;
   }
   riteEnd() { const R = this.rite; this.rite = null; this.enemies = this.enemies.filter((e) => !e.riteFoe || e.dead); for (const o of this.map?.objects || []) if (o.kind === "saplingDais") { o.state = "open"; delete o.burn; } return R; }
   riteFailed() {
