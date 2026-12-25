@@ -2,6 +2,7 @@ import { BLADE_CV, BLADE_EFFECT_TRIANGLES, BLADE_EFFECT_SLOTS, bladeEffectPlan, 
 import { TREPHINING_BLADE } from './trephining-blade.ts'; // the Injector's cadence (close-view-hero.ts injectorPose's load)
 import { setHeroHeadInput, robotHeadKey, frameHeadLook } from './suit-looks.ts'; import { HEAD_OVERLAY_TRIANGLES } from './close-view-player-forms.ts'; // the frame's looks (2026-12-24)
 import { drawPsionicDome } from './rampart-staff-view.ts'; import { drawClampWorld, clampGlow, CLAMP_VIEW } from './skull-clamp-view.ts'; import { CLAMP_HEAD_TRIANGLES } from './skull-clamp-model.ts'; import { clampWorn } from './skull-clamp.ts'; import { writeCloseViewClampHead } from './close-view-models.ts'; // the Skull Clamp (2026-12-19) // the Psionic Shield's dome, drawn in the overlay pass
+import { SPIKE_CV, SPIKE_EFFECT_TRIANGLES, SPIKE_EFFECT_SLOTS, spikeEffectPlan, spikeEffectBudget, writeSpikeEffectSlot } from './ascetic-spikes-cv.ts'; // Viscera Spikes (2026-12-24)
 import { RAMPART_CV, RAMPART_EFFECT_TRIANGLES, RAMPART_EFFECT_SLOTS, rampartEffectPlan, rampartEffectBudget, writeRampartEffectSlot, staffHeroSwing } from './rampart-staff-cv.ts'; // the Rampart Staff (2026-12-18)
 import { COMPASS_LOOK, COMPASS_EFFECT_TRIANGLES, COMPASS_EFFECT_SLOTS, compassEffectPlan, compassEffectBudget, writeCompassEffectSlot, compassMoveNow, compassPoseAt } from './architects-compass-view.ts'; // the Architect's Compass (2026-12-12)
 import { compassLift } from './architects-compass.ts';
@@ -29,6 +30,7 @@ import { GOURD_LOOK, GOURD_CLOSE_KINDS, GOURD_CLOSE_TRIANGLES, GOURD_WATER_TRIAN
 import { isSentinelRig, sentinelPose, closeArmKind } from './sentinel-rig.ts'; // the Sentinel Rig (2026-11-30): its harness and arms on her back
 import { STRIDER_RIG, striderRiding, striderGait, striderSettle, striderBoost, striderMorph, striderClimbLook } from './strider-rig.ts'; // the Strider Rig (2026-11-30): the rider seated on its saddle, the rig walking under her
 import { shieldOut } from './storm-winder.ts'; // the Storm Winder's shield leaves the arm while thrown (2026-11-30)
+import { HORIZON, horizonLandmarks, horizonUniforms } from './horizon-landmarks.ts'; // round 5b: horizon landmarks (horizonFrame)
 import { sampleShieldThrow } from './storm-winder.ts'; import { skyHammerVeinGlow, SKY_HAMMER } from './sky-hammer.ts'; // the visual passes (2026-12-02): the shield's throw pose, the hammer's veins' heat
 import { closeViewPlayerForm, closeViewWaterState, closeViewWaterLift, closeViewSwimPhases, CLOSE_VIEW_WATER, playerFormModelKey, cleaverHandRoles, closeViewHeldHand, CLOSE_VIEW_HELD_GEAR, carbineRecoil, ordinaryJumpPresentation, ordinaryFallPresentation, ordinaryDefeatPresentation, ordinaryLandingPresentation } from './close-view-player-presentation.ts';
 import { HURT_VISUAL_MS, sampleCachePickupVisual, sampleConsumeVisual, sampleHurtVisual } from './consume-visual.ts';
@@ -4474,7 +4476,7 @@ const closeViewStriding = (g) => striderRiding(g?.save) && !(g.area === 'overwor
 const closeViewStriderGait = (g, track, now, reduce) => striderGait(track?.phase, track?.pace, now - (g.presentationPausedMs || 0), now < (g.player?.dodgeUntil || 0), reduce);
 const MODEL_STATE = {
   map: null, lastMeleeHit: -Infinity, admitted: new Set(), tracks: new Map(),
-  vertices: new Float32Array(((MODEL_LIMIT.full + CLOSE_VIEW_PROPS.cap + CLOSE_VIEW_SHADOW_FORMS.trail.max + CREATURE_MOTION.swap.out) * MODEL_MAX_VERTICES + HERO_SLOT_EXTRA_TRIANGLES * 3 + GOURD_CLOSE_TRIANGLES * 3 + GOURD_WATER_TRIANGLES * 3 + RELIC_SPIDER_TRIANGLES * 3 /* the Relic Hunter (relic-spider-view.ts) */ + MOONBEAM_EFFECT_TRIANGLES * 3 + GREATBOW_EFFECT_TRIANGLES * 3 + GREATBOW_NOCK_TRIANGLES * 3 + HEAD_OVERLAY_TRIANGLES * 3 /* the head overlay (the Skull Clamp's head, the crystal mask or the suit's helmet: suit-looks.ts), after the hero's kit */ + RAMPART_EFFECT_TRIANGLES * 3 /* the Rampart Staff's Psionic Shield, Ballast and arts (rampart-staff-cv.ts) */ + BLADE_EFFECT_TRIANGLES * 3 /* the Trephining Blade's slashes, crescents, ward, veins, flames and the Injector's shots (trephining-blade-cv.ts) */ + COMPASS_EFFECT_TRIANGLES * 3 /* the Architect's Compass's blocks, spires, worms and lines (architects-compass-view.ts) */ /* the Greatbow's effects and the arrow on the string (greatbow-view.ts) */ + MOONBEAM_NATIVE_GEAR_TRIANGLES * 3 /* native Moonphase held mesh: separate from the unchanged 214-triangle body */ /* the gourd's water (its own fixed pool of slots) */ /* the Bender's Gourd on her back (the largest back gear; the Sentinel Rig's is smaller and never worn with it) */) * MODEL_FLOATS), glint: new Float32Array(7), glintOn: false, props: 0, // + props (2026-11-11), the native body's Shadow Boxing afterimages and the imported hero's suit reservation
+  vertices: new Float32Array(((MODEL_LIMIT.full + CLOSE_VIEW_PROPS.cap + CLOSE_VIEW_SHADOW_FORMS.trail.max + CREATURE_MOTION.swap.out) * MODEL_MAX_VERTICES + HERO_SLOT_EXTRA_TRIANGLES * 3 + GOURD_CLOSE_TRIANGLES * 3 + GOURD_WATER_TRIANGLES * 3 + RELIC_SPIDER_TRIANGLES * 3 /* the Relic Hunter (relic-spider-view.ts) */ + MOONBEAM_EFFECT_TRIANGLES * 3 + GREATBOW_EFFECT_TRIANGLES * 3 + GREATBOW_NOCK_TRIANGLES * 3 + HEAD_OVERLAY_TRIANGLES * 3 /* the head overlay (the Skull Clamp's head, the crystal mask or the suit's helmet: suit-looks.ts), after the hero's kit */ + RAMPART_EFFECT_TRIANGLES * 3 /* the Rampart Staff's Psionic Shield, Ballast and arts (rampart-staff-cv.ts) */ + SPIKE_EFFECT_TRIANGLES * 3 /* Viscera Spikes (ascetic-spikes-cv.ts) */ + BLADE_EFFECT_TRIANGLES * 3 /* the Trephining Blade's slashes, crescents, ward, veins, flames and the Injector's shots (trephining-blade-cv.ts) */ + COMPASS_EFFECT_TRIANGLES * 3 /* the Architect's Compass's blocks, spires, worms and lines (architects-compass-view.ts) */ /* the Greatbow's effects and the arrow on the string (greatbow-view.ts) */ + MOONBEAM_NATIVE_GEAR_TRIANGLES * 3 /* native Moonphase held mesh: separate from the unchanged 214-triangle body */ /* the gourd's water (its own fixed pool of slots) */ /* the Bender's Gourd on her back (the largest back gear; the Sentinel Rig's is smaller and never worn with it) */) * MODEL_FLOATS), glint: new Float32Array(7), glintOn: false, props: 0, // + props (2026-11-11), the native body's Shadow Boxing afterimages and the imported hero's suit reservation
   beasts: { count: 0, items: [], tracks: new Map() }, // release 891: skinned world-beast bodies this frame (close-view-beasts.ts)
   folk: { count: 0, items: [], tracks: new Map(), map: null }, // 2026-11-13: the townsfolk's skinned bodies this frame (close-view-folk.ts), drawn with the beasts
   fire: createFireClonePool(), // Fire Lord's flame clones on the hero model this frame (fire-clone-hero.ts)
@@ -5314,6 +5316,9 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
   // from a fixed pool of slots, into their own reserved room up to this tier's budget.
   if (g.rampart) { const tier = Q.glScale === 1 ? 'full' : Q.relief ? 'balanced' : 'low', n = rampartEffectPlan(g, reduce, tier, now), end = Math.min(state.vertices.length, offset + rampartEffectBudget(tier) * 3 * MODEL_FLOATS);
     for (let i = 0; i < n; i++) { const S = RAMPART_EFFECT_SLOTS[i]; S.y += RAMPART_CV.closeViewDy; S.z += surfaceZ(g.map, S.x, S.y); offset = writeRampartEffectSlot(state.vertices, offset, end, S); } }
+  // Viscera Spikes (ascetic-spikes-cv.ts): solid spikes of flesh and bone from a fixed pool of slots, into their own reserved room up to this tier's budget.
+  if (g.ascetic?.spikes) { const tier = Q.glScale === 1 ? 'full' : Q.relief ? 'balanced' : 'low', n = spikeEffectPlan(g, reduce, tier), end = Math.min(state.vertices.length, offset + spikeEffectBudget(tier) * 3 * MODEL_FLOATS);
+    for (let i = 0; i < n; i++) { const S = SPIKE_EFFECT_SLOTS[i]; S.y += SPIKE_CV.closeViewDy; S.z += surfaceZ(g.map, S.x, S.y); offset = writeSpikeEffectSlot(state.vertices, offset, end, S); } }
   if (g.blade || g.pendingMeleeContact?.weapon === 'trephining-blade') { const tier = Q.glScale === 1 ? 'full' : Q.relief ? 'balanced' : 'low', n = bladeEffectPlan(g, reduce, tier, now), end = Math.min(state.vertices.length, offset + bladeEffectBudget(tier) * 3 * MODEL_FLOATS);
     for (let i = 0; i < n; i++) { const S = BLADE_EFFECT_SLOTS[i]; S.y += BLADE_CV.closeViewDy; S.z += surfaceZ(g.map, S.x, S.y); offset = writeBladeEffectSlot(state.vertices, offset, end, S); } }
   if (g.greatbow || state.bowNock?.draw > .5) { const tier = Q.glScale === 1 ? 'full' : Q.relief ? 'balanced' : 'low', n = greatbowEffectPlan(g, reduce, tier), end = Math.min(state.vertices.length, offset + (greatbowEffectBudget(tier) + GREATBOW_NOCK_TRIANGLES) * 3 * MODEL_FLOATS);
@@ -5658,6 +5663,7 @@ function glScene(ctx, g, w, h, now, Q, n, draws, geo, reduce, lightR, fogNear, f
     F.outdoorP[1] = half - OUTDOOR.blend.inner; F.outdoorP[2] = half - OUTDOOR.blend.outer; F.outdoorP[3] = Q.detail ? 1 : 0;
     F.skyZ[0] = sk.zenith[0]; F.skyZ[1] = sk.zenith[1]; F.skyZ[2] = sk.zenith[2]; F.skyZ[3] = sk.clouds; F.skyH[0] = sk.horizon[0]; F.skyH[1] = sk.horizon[1]; F.skyH[2] = sk.horizon[2]; F.skyH[3] = sk.ridgeH;
     F.ridge[0] = sk.ridge[0]; F.ridge[1] = sk.ridge[1]; F.ridge[2] = sk.ridge[2]; F.ridge[3] = sk.rough;
+    horizonFrame(g, F, sk); // HORIZON: the tall things of the sections round her on the horizon (detailed tiers; only when her tile changes)
     F.outW[0] = W2.base; F.outW[1] = W2.glance; F.outW[2] = W2.ripple; F.outW[3] = W2.rippleAmp; F.outR[0] = R2.foot; F.outR[1] = R2.dark; F.outR[2] = R2.lip; F.outR[3] = R2.light;
     F.outD[0] = D2.amp; F.outD[1] = D2.near; F.outD[2] = D2.far; F.outD[3] = W2.glint;
     F.outX[0] = OUTDOOR.ground.art; F.outX[1] = W2.shore; F.outX[2] = Q.relief ? W2.foam : W2.foam * .6; F.outX[3] = g.map.movers?.length ? 1 : 0; // rafts are drawn on the water by the ordinary art: keep it there
@@ -6207,4 +6213,15 @@ export function mountCloseViewControls(getGame, host = globalThis, opts = {}) {
     // the button's state: lit red while target mode is on (auto-targeting), the old warm tint for a lock made by a tap alone
     const on = !!g.lockedTarget?.(), auto = CAM.targetMode; if (on !== locked || auto !== autoShown) { locked = on; autoShown = auto; lock.setAttribute("aria-pressed", String(on || auto)); lock.setAttribute("data-target-mode", auto ? "on" : "off");
       lock.style.color = auto ? CLOSE_VIEW.targetButton.on : on ? CLOSE_VIEW.targetButton.locked : CLOSE_VIEW.targetButton.off; lock.style.filter = auto ? CLOSE_VIEW.targetButton.glow : "none"; } } };
+}
+
+// Horizon landmarks (horizon-landmarks.ts HORIZON): built once a section, their bearings written again only when her tile, the
+// section or the tier changes (two preallocated arrays in the frame; nothing allocated a frame). The low tier draws none.
+const HORIZON_AT = { key: "", n: 0 };
+function horizonFrame(g, F, sk) {
+  const tier = g.presentation?.effectiveQuality || "balanced", p = g.player, tx = Math.floor(p.x + .5), ty = Math.floor(p.y + .75), lvl = Number(g.map?.tiles?.[ty * 32 + tx]?.elev) || 0, deck = g.standingDeck?.()?.level;
+  const key = `${g.save?.seed}|${g.rx}|${g.ry}|${tx}|${ty}|${tier}|${deck ?? lvl}`; if (key === HORIZON_AT.key) return; HORIZON_AT.key = key;
+  if (tier === "low" || !Number.isFinite(g.rx)) { F.lm.fill(0); F.lmC.fill(0); HORIZON_AT.n = 0; return; }
+  const list = horizonLandmarks(g.save?.seed, g.rx, g.ry, g.save?.atlas || null), foot = (deck != null && Number.isFinite(deck) ? deck : lvl) * HORIZON.level;
+  HORIZON_AT.n = horizonUniforms(list, g.rx * 32 + p.x + .5, g.ry * 32 + p.y + .5, foot, sk.horizon, F.lm, F.lmC);
 }

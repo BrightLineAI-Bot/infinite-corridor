@@ -92,13 +92,13 @@ test('worn, every other blow deals +5%: spells, tool shots, Echo copies, summons
     assert.ok(plain > 0, `${name}: deals damage`); const r = worn / plain;
     assert.ok(r > 1.035 && r < 1.065, `${name}: ${worn} / ${plain} = ${r.toFixed(4)}`);
   }
-  const { g, clock } = arena(); idle(g, clock, 2); assert.ok(near(vulnScale(g.enemies[0], clock.t), 1.05), 'the damage-taken multiple every source reads');
+  const { g, clock } = arena(); idle(g, clock, 2); assert.ok(near(vulnScale(g.enemies[0], clock.t), 1.05 + ASCETIC.charge.top * asceticGauge(g)), 'the damage-taken multiple every source reads (with the gauge bonus, 2026-12-24)');
   g.save.equipment.primary = SALVAGE; idle(g, clock, 20); assert.equal(vulnScale(g.enemies[0], clock.t), 1, 'taken off: gone within its linger');
 });
 
 test('the gauge: normalised to her own damage rate (30 s at any rate; 25 s with two Echo glyphs), 40% when a fight begins', () => {
   assert.equal(gaugeFillSeconds(0), 30); assert.ok(near(gaugeFillSeconds(1), 30 / 1.1)); assert.equal(gaugeFillSeconds(2), 25); assert.equal(gaugeFillSeconds(5), 25, 'two at most');
-  assert.ok(near(gaugeGain(100, 1, 100, 30), 1 / 30)); assert.equal(gaugeGain(1e6, .02, 100, 30), G.fillCap * .02 / 30, 'a burst counts at most fillCap times the rate'); assert.equal(gaugeGain(5, .02, 0, 30), 0, 'no rate yet: nothing');
+  assert.ok(near(gaugeGain(100, 1, 100, 30), 1 / 30)); assert.equal(gaugeGain(1e6, .02, 100, 30, 0), G.fillCap * .02 / 30, 'a burst with its allowance spent counts at most fillCap times the rate'); assert.ok(near(gaugeGain(1e6, .02, 100, 30), (G.fillCap * .02 + G.burst) / 30), 'with it: up to `burst` s more (2026-12-24)'); assert.equal(gaugeGain(5, .02, 0, 30), 0, 'no rate yet: nothing');
   const time = (dps: number, echoes = 0) => { const { g, clock } = arena({ echoes }); bleed(g, dps); let n = 0; idle(g, clock, 1); assert.ok(near(asceticGauge(g), G.start, 1e-9), 'the fight begins at 40%'); while (asceticGauge(g) < 1 && n < 3000) { frame(g, clock); n++; } return n * DT; };
   for (const dps of [40, 2000, 250000]) { const t = time(dps); assert.ok(t > 30 * .6 * .97 && t < 30 * .6 * 1.05, `${dps}/s fills the rest in ${t.toFixed(2)} s`); }
   const t2 = time(2000, 2); assert.ok(t2 > 25 * .6 * .97 && t2 < 25 * .6 * 1.05, `two Echo glyphs: ${t2.toFixed(2)} s`);
@@ -144,7 +144,7 @@ test('Tainted Ground: 10 s; foes inside take +30% (with the +5%), move 30% slowe
   // ten seconds, then it ends and the gauge starts again from empty
   const left = groundLeft(g); assert.ok(left > 6 && left < 10, `${left}`); idle(g, clock, Math.ceil(left / DT) - 3); assert.ok(groundOn(g)); idle(g, clock, 5); assert.equal(groundOn(g), false, 'ended at 10 s');
   assert.equal(asceticGauge(g), 0); assert.equal(asceticBuff(s), null); idle(g, clock, 15); assert.equal(foeDealtScale(inside), 1, 'the marks go with it'); assert.ok(near(vulnScale(inside, clock.t), 1.05));
-  bleed(g, 1000); idle(g, clock, 50); assert.ok(asceticGauge(g) > 0 && asceticGauge(g) < .1, 'filling again from empty');
+  bleed(g, 1000); idle(g, clock, 50); assert.ok(asceticGauge(g) > 0 && asceticGauge(g) < .3, `filling again from empty (a second, with the burst allowance: ${asceticGauge(g).toFixed(3)})`);
 });
 
 test('awakened: the ground draws foes in (never an anchored one) and erupts every 1.5 s at a random foe inside, shared among those within 1.2 tiles', () => {

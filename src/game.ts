@@ -77,7 +77,7 @@ import {
 } from "./interactions.ts";
 import { SEED_HUNT_PICK } from "./atlas-view.ts"; // the compass pick of a seed hunt (2026-11-19)
 import { ensurePerceptionInPlace, deadFoeRecord, compactArea, wholeArea, isTombstone, tombstoneBlanks, setCompassChoice, killPaid, payKill } from "./types.ts";
-import { FIELD_PASSIVES, fieldOn } from "./lattice-fields.ts";
+import { FIELD_PASSIVES, fieldOn, spikesOn, spikesSlotted } from "./lattice-fields.ts";
 import { QUANDRIX, quandrixPress, tickQuandrix, savedQuandrixHold, restoreQuandrixHold } from "./quandrix-staff.ts"; // the Quandrix Staff (2026-11-13)
 import { BENDERS_GOURD, gourdState, gourdPress, tickGourd, clearGourd, gourdProc, gourdPerfectOpen, gourdWardOpen, gourdPerfectParry, gourdSlipSpeed, slipMove, slipThrough, savedGourdSlip, restoreGourdSlip, gourdStormShare, gourdStormHit, layGourdFind, gourdScent, openGourdShrine, forgeBendersGourd, isBendersGourd } from "./benders-gourd.ts"; // the Bender's Gourd (2026-12-08)
 import { isMoonbeam, MOONBEAM_GIFT, CINDER_GIFT, giftCinderIron } from "./items.ts";
@@ -101,7 +101,7 @@ import { relicDropOnKill, RELIC_TRADE_MAKERS } from "./relic-drops-run.ts"; // r
 import { RELIC_TRADE, relicTrader, isCanopyTrader, relicStock, buyRelic, canopyGoods, buyCanopyGood } from "./relic-trade.ts"; // relic trade (2026-12-24): relic brokers and the Bowerkin trader
 import { relicAreaLoaded, tickRelicHunter, huntRelic, relicKill, relicCleared, openRegionCacheHere } from "./relic-hunter-run.ts"; // relic leads and the Relic Hunter (2026-12-09)
 import { deedArea, deedEvent, deedKill } from "./hidden-deeds-run.ts"; // Hidden Deeds (2026-12-12): ordinary play opens the quests
-import { MOONBEAM, moonbeamState, moonbeamPress, tickMoonbeam, clearMoonbeam, moonbeamCounterOpen, moonbeamCounter, moonbeamOvercharging, savedMoonbeamRuntime, restoreMoonbeamRuntime } from "./moonbeam.ts";
+import { MOONBEAM, moonbeamState, moonbeamPress, moonbeamCancelTap, tickMoonbeam, clearMoonbeam, moonbeamCounterOpen, moonbeamCounter, moonbeamOvercharging, savedMoonbeamRuntime, restoreMoonbeamRuntime } from "./moonbeam.ts";
 import { artFor, noteArtHurt, noteArtPress, artFistIntercept, artMeleeHit, artAnchored, tickWeaponArts, transposeBonus, transposeMagic, weaponArtArmed, AWAKENED_ARTS, awakenedFor, WEAPON_ARTS, awakenedUp, landLavaSlash, refundArtCharge, fireKiShot, kiBurstAt, kiStrike, kiHittable } from "./weapon-arts.ts"; // weapon arts (2026-11-13)
 import { awakenedSwing, awakenedArtRelease, runeStruck, tickAwakenedArts } from "./awakened-arts.ts";
 import { pyroSwing, pyroSlam, tickPyromancer, savedPyromancer, restorePyromancer } from "./pyromancer.ts";
@@ -133,7 +133,7 @@ import { emberMeleeScale, activeSkill, liveSkill, settleDoubleMajor, afterimageB
 import { skillMeleeBonus, skillReachBonus, RIFT_AIM_PLAY, riftReachOf, RIFT_AIM, tickRiftCharges, extraReduction, strikeAmplifier, onConstellationDodge, onConstellationMelee, onConstellationKill, onSkillEnded, tickConstellation, SANCTUARY, sanctuaryOn, altOn, tickAerialCharges } from "./constellation.ts";
 import { activeMealBonus, eatMeal, tickMeal, mealName } from "./meals.ts";
 import { RULES as MARGIN_RULES, MARGINALIA, EMBER_WAKE, RED_MARGIN, SECOND_WIND, SHADOW_STEP, HOURGLASS, INK_SHIELD, GILDED, marginBonus, marginRun, beginMarginRun, endMarginRun, runHas, wardenSpawns, wardenOffer, wardenPage, chooseMarginalia, pasteMarginalia, marginaliaOpen, marginCrossing, ensureMarginalia } from "./marginalia.ts";
-import { chargeScale, chargeGlyphCount, chargeWindowScale, giftResonances, giftTriads, hostLoadout, glyphHit, glyphDamage, echoPlan, tickGlyphStatus, discoverResonances, glyphDrop, salvageDust, GLYPHS, RESONANCES, resonanceInfo, armorGlyphBonus as armorGlyphBase, normalizeSockets } from "./glyphs.ts";
+import { meterFillScale /* Brimming (METER_GLYPH): game.meterFill() */, chargeScale, chargeGlyphCount, chargeWindowScale, giftResonances, giftTriads, hostLoadout, glyphHit, glyphDamage, echoPlan, tickGlyphStatus, discoverResonances, glyphDrop, salvageDust, GLYPHS, RESONANCES, resonanceInfo, armorGlyphBonus as armorGlyphBase, normalizeSockets } from "./glyphs.ts";
 import { hashSeed, rng, byHash } from "./random.ts";
 import { riderLiftOf, MOUNT_BEASTS, MOUNT_RIDE, mountIdFor, catchableActor, neverCaught, catchRefusal, catchRoll, stableMount, ridingMount, mountById, mountName, mountLifeText, startRide, stopRide, tickRide, noteRideSection, defaultMount, releaseMount, ensureMounts } from "./beast-mounts.ts"; // release 748: penning catches, the stable and riding
 import { persistentMount, indoorMount, TRICERATOPS_INDOOR, TRICERATOPS_RIDE, TRICERATOPS_ATTACKS, TRICERATOPS_CONTROLS, TRICERATOPS_HORN_SHOT, normalizeTriceratopsDrill, damagePersistentMount, noteBeastRecoveryTransition, retrieveBeast, beastHotelId, isBeastHotelId } from "./beast-mounts.ts";
@@ -213,7 +213,7 @@ import { applyCripple, crippleStacks, tickCripple, clearCripple, crippleStrength
 import { extinctionOn, extinctionCapMul, extinctionTickRate, extinctionHoldTick, extinctionRelease, tickExtinction, savedExtinction, restoreExtinction, clearExtinctionWraiths } from "./extinction.ts"; // Extinction (2026-12-12): the Driver's Whip's passive: the doubled Cripple cap, its charge ladder (the Wraith Lunge, Wraith Mode, Breach and its wraiths) // Cripple damage (the Cripple kit): stacking damage over time on foes
 import { KI_BLAST_ITEM, fireKiBlast, grantKiBlast, kiChargePress, tickKiCharge } from "./ki-blast.ts"; // the Ki Blast item (2026-11-29)
 import { SKY_HAMMER, isSkyHammer, startSlam, tickSkyHammer, clearSkyHammer, noteHammerHit, sensesStacks, sensesBonus, slamCadenceMs, savedSkyHammer, restoreSkyHammer, laySkyHammerFinds, skyHammerScent, openFallenStar, novaProc } from "./sky-hammer.ts"; // the Sky Crash (2026-11-30): a Might + Focus primary
-import { ASCETIC, isAscetic, asceticBonus, asceticWorn, asceticWave, tickAscetic, clearAscetic, savedAscetic, restoreAscetic, asceticBuff, groundOn, asceticReadiness, layAsceticFinds, asceticScent, openHermitShrine, gaugeFillSeconds } from "./ascetic-headdress.ts"; // the Ascetic's Headdress (2026-11-30): a primary with no basic attack
+import { ASCETIC, isAscetic, asceticBonus, asceticWorn, asceticWave, tickAscetic, clearAscetic, savedAscetic, restoreAscetic, asceticBuff, groundOn, asceticReadiness, layAsceticFinds, asceticScent, openHermitShrine, gaugeFillSeconds, asceticOwnHit, asceticImbueHit, asceticPop, smiteMode, asceticChargeBegin, asceticMoveScale, headdressGlyphs } from "./ascetic-headdress.ts"; // the Ascetic's Headdress (2026-11-30): a primary with no basic attack
 import { STORM_WINDER, isStormWinder, winderPress, tickStormWinder, clearStormWinder, savedStormWinder, restoreStormWinder, layStormWinderFinds, stormWinderScent, openStormCairn, mysticArmorBonus, mysticArmorLeft, winderLabel } from "./storm-winder.ts"; // the Storm Winder (2026-11-30): a Might + Focus tool
 import { SENTINEL_RIG, BROIL, EDGE, isSentinelRig, rigArmShare, nextRigStep, rigChop, rigChopHits, rigArmsFor, noteRigChop, noteRigHit, fireRigPulse, spawnEdgeSlash, broilBegin, broilCancel, broilOn, tickSentinel, clearSentinel, savedBroil, restoreBroil, sentinelPool, laySentinelFinds, sentinelScent, openSentinelHarness } from "./sentinel-rig.ts"; // the Sentinel Rig (2026-11-30): arms on her back, Technomancer's Broil and Edge
 import { ATLAS, ATLAS_VIEW, isAtlasStone, pressStone, consumeStone, hungerFull, tickAtlas, clearAtlas, savedAtlas, restoreAtlas, layAtlasFinds, atlasScent, openTitanPlinth, rollSeconds, pulseProc } from "./atlas-stone.ts"; // the Atlas Stone (2026-12-03): a rolling stone, its moon, rings and Titan's Hunger
@@ -1804,12 +1804,19 @@ export function gearReadout(save, slot, item = save?.equipment?.[slot]) {
   const rank = Math.max(0, Number(item.upgradeRank) || 0);
   row("power", "Power", Number(item.power) || 0);
   if (slot === "primary" && isAscetic(item)) { // ascetic-headdress.ts: no blow of its own; what it gives
-    const A = ASCETIC, echoes = (item.glyphs || []).filter((q) => q === "echo").length;
+    const A = ASCETIC, echoes = (item.glyphs || []).filter((q) => q === "echo").length, hg = headdressGlyphs(s); // its glyphs: Brimming, Swift and Heavy change the gauge too (2026-12-24)
     const bonus = Math.round(asceticBonus(item) * 1000) / 10; // its power above its base lifts it (ASCETIC.power, 2026-12-02)
     row("bonus", "Other damage", bonus, `+${bonus}% (spells, tools, Echoes, companions)`);
-    row("wave", "Viscera Wave", A.wave.secs, `${A.wave.secs} s of your damage, shared within ${A.wave.radius} tiles`);
-    row("gauge", "Gauge", gaugeFillSeconds(echoes), `${r2(gaugeFillSeconds(echoes))} s of steady fighting`, "lower");
-    row("ground", "Tainted Ground", A.ground.secs, `${A.ground.secs} s: foes take +${Math.round(A.ground.taken * 100)}%`);
+    const smite = spikesSlotted(s), top = Math.round((smite ? A.charge.spiked : A.charge.top) * 1000) / 10, P = A.pop; // Smite mode: Viscera Spikes set in the Lattice (2026-12-24)
+    row("mode", "Attack", smite ? 1 : 0, smite ? "Smite Pop (Viscera Spikes set): every foe near takes its Smite at once; empties the gauge" : "Viscera Wave (set Viscera Spikes for Smite Pop)");
+    if (smite) { row("pop", "Smite Pop", P.radius, `every foe within ${P.radius} tiles: ${P.base} s of your damage shared, +${Math.round(P.share * 100)}% of its Smite; x${P.min} empty to x1 full`);
+      row("smite", "Smite", A.smite.hold, `your damage lays it on each foe (up to ${A.smite.hold} s of it); it fades after ${A.smite.lull} s untouched`); }
+    else row("wave", "Viscera Wave", A.wave.secs, `${A.wave.secs} s of your damage, shared within ${A.wave.radius} tiles`);
+    row("imbue", "Imbued (Headdress)", Math.round(A.imbue.share * 100), `+${Math.round(A.imbue.share * 100)}% of Imbue Weapon's magic on all your attacks while it runs`); // Imbue Weapon with the Headdress (2026-12-24)
+    row("charge", "Gauge bonus", top, `up to +${top}%, rising as the gauge fills (held full, it stays)`); // the gauge bonus (2026-12-24)
+    row("gauge", "Gauge", gaugeFillSeconds(echoes, hg.brim, hg.swift, hg.heavy), `${r2(gaugeFillSeconds(echoes, hg.brim, hg.swift, hg.heavy))} s of steady fighting`, "lower");
+    if (smite) row("charged", "Charged Pop", A.pop.charge.mul[A.pop.charge.mul.length - 1], `hold Attack: x${A.pop.charge.mul.slice(1).join(" / x")} at ${A.pop.charge.at.join(" / ")} s (Gathered Breath sooner)`); // the charged Pop (2026-12-24)
+    if (!smite) row("ground", "Tainted Ground", A.ground.secs, `${A.ground.secs} s: foes take +${Math.round(A.ground.taken * 100)}%`);
   } else if (slot === "primary") {
     const p = primaryProfile(item), fists = !!p.fist, kind = item.id === "primary-verge-cleaver" || item.name === "Verge Cleaver" ? "verge-cleaver" : isFourfoldDaggers(item) ? "fourfold-daggers" : item.id === "primary-cinder-pike" || item.name === "Cinder Pike" ? "cinder-pike" : null, swing = kind ? swingSpec(kind) : null;
     const bonus = scaledBonus(s, weaponScaling(item), "melee", d), base = fists ? IRON_FISTS.base + Math.max(1, Number(item.power) || 1) * IRON_FISTS.perPower : p.damage, hit = wayfarerDamage(base + bonus);
@@ -4702,7 +4709,7 @@ export class Game {
       this.markDeepAnnexes(); // release 675
       this.placeCanopyDoors(prior ? Number(prior.starPlace) || 1 : this.save.explored?.[key] ? 1 : CHASM.place); // a great tree's door, by the section's Starfield placement
       if ((prior ? prior.deepVersion : THE_DEEP.version) && !this.map.settlement && !this.map.hamlet && !this.map.farDomain && !this.homeworldHere(prior) && shaftHere(this.save.seed, this.rx, this.ry)) this.placeDeepShaft(); // release 677
-      if ((prior ? prior.canyonVersion : CANYON.version) && !this.map.settlement && !this.map.hamlet && !this.map.farDomain && !this.homeworldHere(prior) && canyonHere(this.save.seed, this.rx, this.ry)) this.placeCrater(); // Canyon craters: only in sections first seen from now on
+      if ((prior ? prior.canyonVersion : CANYON.version) && !this.map.settlement && !this.map.hamlet && !this.map.farDomain && !this.homeworldHere(prior) && (canyonHere(this.save.seed, this.rx, this.ry) || this.map.greatCanyon?.delve)) this.placeCrater(); // Canyon craters: only in sections first seen from now on; landscape 47: a great canyon's crater at a wall's foot (GREAT_CANYONS.delve, laid with the pinned ground)
       if ((prior ? prior.ascendVersion : ASCENDANCY.version) && !this.map.settlement && !this.map.hamlet && !this.map.farDomain && !this.homeworldHere(prior) && !this.map.canopy && saplingHere(this.save.seed, this.rx, this.ry)) this.placeSapling(); // the Rite of Ascendancy
       if ((prior ? prior.arcVersion : 0) && !this.map.settlement && !this.map.hamlet && !this.map.farDomain && !this.homeworldHere(prior)) { const v = prior ? prior.landscapeVersion || 0 : LANDSCAPE_VERSION; if (v >= 5 && arcologyHere(this.save.seed, this.rx, this.ry, sectionRegion(this.save.seed, this.rx, this.ry, v)) && buildArcology(this.map, this.save.seed, this.rx, this.ry) && !this.message) this.message = ARCOLOGY.messages.arrive; } // ruined arcologies: only in sections first seen from now on
       if ((prior ? prior.keepVersion : 0) && !this.map.settlement && !this.map.hamlet && !this.map.farDomain && !this.homeworldHere(prior) && keepHere(this.save.seed, this.rx, this.ry) && buildKeep(this.map, this.save.seed, this.rx, this.ry) && !this.message) this.message = KEEPS.messages.arrive; // great keeps: only in sections first seen from now on
@@ -4794,7 +4801,7 @@ export class Game {
     if(area==="overworld"&&townAt(this.save,this.rx,this.ry))this.raiseTownAmenities(); // release 441
     if(area==="overworld")this.reachRefinementTown(); // refinement (items.ts REFINEMENT): the first town past 1,000
     if(area==="overworld")addSurveyorStatue(this.map,this.save,this.rx,this.ry); // release 551: Corwin's statue, once the chain is whole
-    if(area==="overworld"){const band=addTravelers(this.map,this.save.seed,this.rx,this.ry),reader=addReciter(this.map,this.save.seed,this.rx,this.ry,this.save),quill=addWanderer(this.map,this.save,this.rx,this.ry),note=wandererArrive(this.save,this.map,this.rx,this.ry);this.claimGuideLair();const beast=questingBeastFor(this.save,this.map,this.rx,this.ry),elder=addElder(this.map,this.save,this.rx,this.ry),worldBeastFound=worldBeastFor(this.save,this.map,this.rx,this.ry),worldBeast=beast&&!worldBeastFound?.retreating?null:worldBeastFound;if(worldBeast){this.map.enemySpawns.push(worldBeast);const companion=astralCompanionFor(this.save,worldBeast,{rx:this.rx,ry:this.ry},this.map.enemySpawns.length);if(companion)this.map.enemySpawns.push(companion);const B=WORLD_BEASTS[worldBeast.worldBeast];this.message=worldBeast.retreating?`${B.name} is fleeing through here toward ${BEAST_HOMES[B.home].name}. It cannot be hurt now.`:`${B.arrive} ${worldBeastHoldNote(this.save,worldBeast.worldBeast)}`}/* release 241: a fleeing beast says so, and passes through the Questing Beast's ground too *//* release 235: world beasts */if(!beast&&!worldBeast){const chrys=mothChrysalisFor(this.save,this.map,this.rx,this.ry);if(chrys){this.map.enemySpawns.push(chrys);this.message=CHRYSALIS.found}}/* release 708: the Ashen Moth's chrysalis on a great tree */addStrange(this.map,this.save,this.rx,this.ry);/* release 215: a rare strange tree or stone */addDigSpot(this.map,this.save,this.rx,this.ry);/* release 225: a rare patch of disturbed earth */const ilse=addIlse(this.map,this.save,this.rx,this.ry,!!farSleepSection(this.rx,this.ry));/* release 415: Ilse the Lamplighter */for(const id of mouthsIn(this.save,this.rx,this.ry))placeMouth(this.map,id);/* release 217: second mouths of linked dungeons */if(beast){this.map.enemySpawns.push(beast);this.message=`The Questing Beast hunts here. ${questingBeastHoldNote(this.save)}`}{const seenSky=this.save.atlas?.[`${this.rx},${this.ry}`],guidedSky=!!seenSky?.guideVersion&&guideHost(this.save.seed,"skyway",this.rx,this.ry);if((!seenSky||seenSky.skyVersion)&&!this.map.settlement&&(skylandSection(this.save.seed,this.rx,this.ry,seenSky?.skyPlace||1)||guidedSky)&&!this.map.objects.some(o=>o.kind==='skyStair')){const skyV=seenSky?.skyVersion||SKYLANDS.version,disc=skyV>=3?buildSkyDiscs(this.map,this.save.seed,this.rx,this.ry,guidedSky):null,top=disc?{x:disc.x-.5,y:disc.y-.75,elev:disc.level,disc:true}:skyV===2?buildSkyway(this.map,this.save.seed,this.rx,this.ry):null;/* release 585: the skyway ascent; 587: floating discs; waymark guides: a guided host with no room for the discs keeps the plain Sky Stair */const spot=skyV>=2&&(top||!guidedSky)?top:this.map.tiles.filter(t=>!t.blocked&&!t.structure&&!t.environment&&!t.buildingId&&t.x>8&&t.x<24&&t.y>8&&t.y<24&&!this.map.objects.some(o=>Math.hypot(o.x-t.x,o.y-t.y)<2)).sort((a,b)=>Math.hypot(a.x-16,a.y-15)-Math.hypot(b.x-16,b.y-15))[0];if(spot&&top)this.map.objects.push({id:`skyway-${this.rx}-${this.ry}`,kind:'skyStair',name:'Skyway',skyway:true,elev:top.elev,...(top.disc?{disc:true}:{}),lore:'At the top of the floating steps a door of pale stone stands in the open air, and behind it is sky.',x:spot.x,y:spot.y,state:'open',actions:['ascend:0']});else if(spot)this.map.objects.push({id:`sky-stair-${this.rx}-${this.ry}`,kind:'skyStair',name:'Sky Stair',lore:'A stair of pale stone climbs into the open air and stops. Above it, islands drift. The divine challenge is offered to anyone who climbs.',x:spot.x,y:spot.y,state:'open',actions:['ascend:0']});const annex=spot&&skyAnnexStair(this.save.seed,this.rx,this.ry,seenSky?.skyPlace||1),st=annex&&this.map.objects.find(o=>o.kind==='skyStair');if(st){Object.assign(st,{skyAnnex:true,name:`${st.name} · ${SKY_ANNEX.name}`,lore:SKY_ANNEX.messages.stair});this.message=SKY_ANNEX.messages.stair}/* release 678: the Skylands Deep Annex, named before you climb */const rec=spot&&this.save.atlas?.[`${this.rx},${this.ry}`];if(rec&&Array.isArray(rec.sites)&&!rec.sites.some(q=>q.kind==='skyStair'))rec.sites.push({kind:'skyStair',name:st?st.name:top?'Skyway':'Sky Stair',x:spot.x,y:spot.y})}this.placeStairDais()}/* release 571: the Skylands; 2026-11-30: the Ascension Dais at its foot */if(!beast&&!worldBeast){const passing=passingBeastFor(this.save,this.map,this.rx,this.ry,Object.keys(this.save.explored||{}).length);if(passing){this.map.enemySpawns.push(passing);passingSeen(this.save);/* sightings (2026-11-11): one passer between meetings */this.passingNote=`Far off, ${WORLD_BEASTS[passing.passingBeast].name} moves through, bound for ${BEAST_HOMES[WORLD_BEASTS[passing.passingBeast].home].name}. It pays you no mind: it is only passing through, a sight, not a hunt you can follow.`}}/* release 569 */if(beast||worldBeast){}else if(ilse)this.message=ilse.stage===5?"A lamp burns in the meadow with no post beneath it.":"Someone is tending a lamp nearby.";else if(elder)this.message="Something tall and silent walks the road.";else if(note)this.message=note;else if(quill)this.message="A cartographer on a moss grazer is sketching the horizon.";else if(reader)this.message=`${reader.name} walks by, murmuring.`;else if(band&&!this.map.skirmish&&!this.map.settlement)this.message=`${band.title} on the road.`}
+    if(area==="overworld"){const band=addTravelers(this.map,this.save.seed,this.rx,this.ry),reader=addReciter(this.map,this.save.seed,this.rx,this.ry,this.save),quill=addWanderer(this.map,this.save,this.rx,this.ry),note=wandererArrive(this.save,this.map,this.rx,this.ry);this.claimGuideLair();const beast=questingBeastFor(this.save,this.map,this.rx,this.ry),elder=addElder(this.map,this.save,this.rx,this.ry),worldBeastFound=worldBeastFor(this.save,this.map,this.rx,this.ry),worldBeast=beast&&!worldBeastFound?.retreating?null:worldBeastFound;if(worldBeast){this.map.enemySpawns.push(worldBeast);const companion=astralCompanionFor(this.save,worldBeast,{rx:this.rx,ry:this.ry},this.map.enemySpawns.length);if(companion)this.map.enemySpawns.push(companion);const B=WORLD_BEASTS[worldBeast.worldBeast];this.message=worldBeast.retreating?`${B.name} is fleeing through here toward ${BEAST_HOMES[B.home].name}. It cannot be hurt now.`:`${B.arrive} ${worldBeastHoldNote(this.save,worldBeast.worldBeast)}`}/* release 241: a fleeing beast says so, and passes through the Questing Beast's ground too *//* release 235: world beasts */if(!beast&&!worldBeast){const chrys=mothChrysalisFor(this.save,this.map,this.rx,this.ry);if(chrys){this.map.enemySpawns.push(chrys);this.message=CHRYSALIS.found}}/* release 708: the Ashen Moth's chrysalis on a great tree */addStrange(this.map,this.save,this.rx,this.ry);/* release 215: a rare strange tree or stone */addDigSpot(this.map,this.save,this.rx,this.ry);/* release 225: a rare patch of disturbed earth */{const ds=this.map.objects.find(o=>o.kind==='digSpot'&&o.gorge);if(ds&&this.save.digging?.spots?.[`${this.rx},${this.ry}`])Object.assign(ds,{state:'dug',actions:[],name:'Turned earth'})}/* landscape 47: a great canyon's patch (GREAT_CANYONS.dig), dug once a section as any */const ilse=addIlse(this.map,this.save,this.rx,this.ry,!!farSleepSection(this.rx,this.ry));/* release 415: Ilse the Lamplighter */for(const id of mouthsIn(this.save,this.rx,this.ry))placeMouth(this.map,id);/* release 217: second mouths of linked dungeons */if(beast){this.map.enemySpawns.push(beast);this.message=`The Questing Beast hunts here. ${questingBeastHoldNote(this.save)}`}{const seenSky=this.save.atlas?.[`${this.rx},${this.ry}`],guidedSky=!!seenSky?.guideVersion&&guideHost(this.save.seed,"skyway",this.rx,this.ry);if((!seenSky||seenSky.skyVersion)&&!this.map.settlement&&(skylandSection(this.save.seed,this.rx,this.ry,seenSky?.skyPlace||1)||guidedSky)&&!this.map.objects.some(o=>o.kind==='skyStair')){const skyV=seenSky?.skyVersion||SKYLANDS.version,disc=skyV>=3?buildSkyDiscs(this.map,this.save.seed,this.rx,this.ry,guidedSky):null,top=disc?{x:disc.x-.5,y:disc.y-.75,elev:disc.level,disc:true}:skyV===2?buildSkyway(this.map,this.save.seed,this.rx,this.ry):null;/* release 585: the skyway ascent; 587: floating discs; waymark guides: a guided host with no room for the discs keeps the plain Sky Stair */const spot=skyV>=2&&(top||!guidedSky)?top:this.map.tiles.filter(t=>!t.blocked&&!t.structure&&!t.environment&&!t.buildingId&&t.x>8&&t.x<24&&t.y>8&&t.y<24&&!this.map.objects.some(o=>Math.hypot(o.x-t.x,o.y-t.y)<2)).sort((a,b)=>Math.hypot(a.x-16,a.y-15)-Math.hypot(b.x-16,b.y-15))[0];if(spot&&top)this.map.objects.push({id:`skyway-${this.rx}-${this.ry}`,kind:'skyStair',name:'Skyway',skyway:true,elev:top.elev,...(top.disc?{disc:true}:{}),lore:'At the top of the floating steps a door of pale stone stands in the open air, and behind it is sky.',x:spot.x,y:spot.y,state:'open',actions:['ascend:0']});else if(spot)this.map.objects.push({id:`sky-stair-${this.rx}-${this.ry}`,kind:'skyStair',name:'Sky Stair',lore:'A stair of pale stone climbs into the open air and stops. Above it, islands drift. The divine challenge is offered to anyone who climbs.',x:spot.x,y:spot.y,state:'open',actions:['ascend:0']});const annex=spot&&skyAnnexStair(this.save.seed,this.rx,this.ry,seenSky?.skyPlace||1),st=annex&&this.map.objects.find(o=>o.kind==='skyStair');if(st){Object.assign(st,{skyAnnex:true,name:`${st.name} · ${SKY_ANNEX.name}`,lore:SKY_ANNEX.messages.stair});this.message=SKY_ANNEX.messages.stair}/* release 678: the Skylands Deep Annex, named before you climb */const rec=spot&&this.save.atlas?.[`${this.rx},${this.ry}`];if(rec&&Array.isArray(rec.sites)&&!rec.sites.some(q=>q.kind==='skyStair'))rec.sites.push({kind:'skyStair',name:st?st.name:top?'Skyway':'Sky Stair',x:spot.x,y:spot.y})}this.placeStairDais()}/* release 571: the Skylands; 2026-11-30: the Ascension Dais at its foot */if(!beast&&!worldBeast){const passing=passingBeastFor(this.save,this.map,this.rx,this.ry,Object.keys(this.save.explored||{}).length);if(passing){this.map.enemySpawns.push(passing);passingSeen(this.save);/* sightings (2026-11-11): one passer between meetings */this.passingNote=`Far off, ${WORLD_BEASTS[passing.passingBeast].name} moves through, bound for ${BEAST_HOMES[WORLD_BEASTS[passing.passingBeast].home].name}. It pays you no mind: it is only passing through, a sight, not a hunt you can follow.`}}/* release 569 */if(beast||worldBeast){}else if(ilse)this.message=ilse.stage===5?"A lamp burns in the meadow with no post beneath it.":"Someone is tending a lamp nearby.";else if(elder)this.message="Something tall and silent walks the road.";else if(note)this.message=note;else if(quill)this.message="A cartographer on a moss grazer is sketching the horizon.";else if(reader)this.message=`${reader.name} walks by, murmuring.`;else if(band&&!this.map.skirmish&&!this.map.settlement)this.message=`${band.title} on the road.`}
     if (area === "overworld" && this._shrineOpenNew && watcherShrineSeen(this.save)) { this.message = WATCHER_AFTER.shrine.arrive; (this.questNotices ||= []).push({ title: "A TOMB STANDING OPEN", detail: "Journal → Quests → Main arcs", kind: "discovery" }); } // the Watcher's arc, step 8 (watcher-after.ts): the first open shrine seen, once
     if (area === "overworld" && this.save.atlas?.[`${this.rx},${this.ry}`]?.lidSite === "tended" && reopenShrineSeen(this.save)) this.message = WATCHER_REOPEN.text.tended; // the Watcher's arc, step 10: a reopened eye's tended shrine, first seen
     if (area === "overworld" && this.save.atlas?.[`${this.rx},${this.ry}`]?.lidSite === "lid" && watcherLidSeen(this.save)) { this.message = WATCHER_GATE.text.lid; (this.questNotices ||= []).push({ title: WATCHER_GATE.text.notice, detail: "A fire kept in the shrine · Journal → Quests → Main arcs", kind: "discovery" }); } // the Watcher's arc, step 3: the Lidwardens' shrine, first seen
@@ -6365,15 +6372,42 @@ export class Game {
   // The Ascetic's Headdress (ascetic-headdress.ts ASCETIC): the hooks its rules call. Runtime game.ascetic; saved playerRuntime.ascetic.
   asceticOn() { return isAscetic(this.save.equipment?.primary); }
   asceticEchoes() { return hostLoadout(this.save, "melee").count("echo"); } // Echo glyphs in the Headdress: each fills the gauge faster (ASCETIC.gauge.echoMax)
-  asceticAnchored(e) { return artAnchored(e); } // the foes the awakened ground never draws in (the weapon arts' rule)
-  // Attack: the Viscera Wave when the gauge is full, else nothing at all (no swing, no cadence, no art pressed).
+  asceticAnchored(e) { return artAnchored(e); }
+  // Imbue Weapon's share with the Headdress (ascetic-headdress.ts asceticImbueHit): a plain magic blow (no multiples, no on-hit effects,
+  // no landHit), her damage (astralPlayerHit: Smite; the gauge's rate). Returns the health it took.
+  asceticImbueBlow(e, amount, now) {
+    if (!e || e.dead || e.untargetable || unharmablePerson(e) || !(amount > 0)) return 0;
+    const before = Math.max(0, e.hp); e.hp -= wayfarerDamage(amount); const actual = Math.max(0, before - Math.max(0, e.hp));
+    if (actual > 0) imbueSpark(this, e.x + .5, e.y + .45, now);
+    if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
+    this.astralPlayerHit(e, actual); return actual;
+  }
+  asceticOwn(e, amount) { asceticOwnHit(this, e, amount); } // her own damage dealt outside astralPlayerHit (spell-clone.ts): Smite
+  asceticSpikes() { return spikesOn(this.save); } // Viscera Spikes (lattice-fields.ts spikesOn): slotted, and the Headdress worn // the foes the awakened ground never draws in (the weapon arts' rule)
+  // Attack: the Viscera Wave when the gauge is full, else nothing at all (no swing, no cadence, no art pressed). In Smite mode
+  // (Viscera Spikes set, 2026-12-24) Smite Pop instead: any fill, every hostile foe near; with none near nothing, the gauge kept.
+  // A held press (the button is held: `attackAction`) in Smite mode begins the charged Pop instead (ascetic-headdress.ts
+  // ASCETIC.pop.charge; 2026-12-24): let go, asceticRelease pops it at the level reached. A world tap pops at once, as before.
   asceticPress(now, dir = null) {
-    if (!asceticWave(this, now)) return false;
-    const p = this.player, d = this.artAim(dir), ms = ASCETIC.wave.poseMs; this.cancelConsumeVisual("attack");
+    const pop = smiteMode(this);
+    if (pop && this.attackAction) return asceticChargeBegin(this, now, dir, this.attackAction); // false while one is under way
+    if (pop ? !asceticPop(this, now) : !asceticWave(this, now)) return false;
+    this.asceticPose(now, dir, pop); this.message = pop ? "Smite Pop!" : "Viscera Wave!"; return true;
+  }
+  asceticPose(now, dir, pop) {
+    const p = this.player, d = this.artAim(dir), ms = pop ? ASCETIC.pop.poseMs : ASCETIC.wave.poseMs; this.cancelConsumeVisual("attack"); if (pop) this.rumbleCue("catch"); // a controller's pulse (input.ts PAD_RUMBLE)
     p.attackUntil = now + ms; p.meleeUntil = 0; p.meleeStrike = null; p.attackReadyAt = now + ms;
     const v = stampAttackVisual(p, "hammer", ms, d); if (v) { v.asceticWave = true; v.poseMs = Math.max(0, now - (this.presentationPausedMs || 0)); p.actionVisualUntil = now + ms; } // both hands brought down to the ground (Close View's Hammerfall pose, empty-handed)
-    this.message = "Viscera Wave!"; return true;
   }
+  // The charged Pop let go (ascetic-headdress.ts tickHold): it pops at `level` (0 a tap); with no foe in reach nothing, the gauge kept.
+  asceticRelease(now, level = 0, dx = 1, dy = 0) {
+    if (!asceticPop(this, now, level)) return false;
+    const mul = ASCETIC.pop.charge.mul[level] || 1; this.asceticPose(now, { x: dx, y: dy }, true); this.message = level > 0 ? `Smite Pop x${mul}!` : "Smite Pop!"; return true;
+  }
+  asceticBlocked(now = this.lastUpdateNow || 0) { const p = this.player; return now < (p.dodgeUntil || 0) || now < (p.stunnedUntil || 0) || now < (p.heldUntil || 0); } // a dodge, a stun or a grab cancels a charge
+  asceticHeal(amount, now = this.lastUpdateNow || 0) { if (amount > 0) this.glyphWorld(now).heal(amount); } // Leech in the Headdress (ASCETIC.glyphs.leech): the glyphs' own heal
+  asceticArc(from, to) { if (from && to) (this.glyphVisuals ||= []).push({ kind: "arc", x: from.x + .5, y: from.y + .45, tx: to.x + .5, ty: to.y + .45, color: GLYPHS.chain.color, life: .22, max: .22 }); } // Chain and Pierce in the Headdress: the glyphs' arc
+  meterFill() { return meterFillScale(this.save); } // Brimming (glyphs.ts METER_GLYPH): how many times as fast every gauge and meter it reaches fills
   // The Wave's and an eruption's blow: magic, a plain blow (no glyphs, no on-hit effects, no damage-taken multiples: its size is
   // already the Wayfarer's own damage rate). Returns the health it took.
   asceticBlast(e, amount, now) {
@@ -6648,7 +6682,7 @@ export class Game {
   tickGlyphs(dt, now) {
     const mountedHp = this.enemies.filter(e => e.astralOwner || e.astralMount?.status === "mounted").map(e => [e, Math.max(0,e.hp)]);
     this.tickSweepFreezes(dt, now); // the awakened Great Sweep's freeze meters (their slow is a glyph slow, applied just below)
-    tickGlyphStatus(this.enemies, dt, now, (e) => this.defeatEnemy(e), WAYFARER_DAMAGE.scale * relicStatusDamage(this.save) /* relic-armor.ts: the Timemaster's Garb */, vulnScale, Math.min(2, relicStatusDuration(this.save))); // burns are the Wayfarer's (Tempo's window too)
+    tickGlyphStatus(this.enemies, dt, now, (e) => this.defeatEnemy(e), WAYFARER_DAMAGE.scale * relicStatusDamage(this.save) /* relic-armor.ts: the Timemaster's Garb */, vulnScale, Math.min(2, relicStatusDuration(this.save)), this.ascetic ? this._ascBurn ||= (e, n) => { if (!(e.astralOwner || e.astralMount?.status === "mounted")) asceticOwnHit(this, e, n); } /* her burns: Smite (an astral mount's are counted below) */ : null); // burns are the Wayfarer's (Tempo's window too)
     this.tickCripples(dt, now); // Cripple damage (cripple.ts)
     if (this.crippleVortex) this.tickCrippleVortex(dt, now); // Cripple Vortex (cripple-spells.ts): its stacks and its leech, after the ticks it feeds on
     for (const [e, hp] of mountedHp) this.astralPlayerHit(e, Math.max(0,hp-Math.max(0,e.hp)));
@@ -9179,7 +9213,7 @@ export class Game {
   }
   astralPlayerFell() { return !this._astralDamagePending && this.player.hp<=0; }
   syncAstralClone(e) { if(!e?.astralOwner)return;const owner=this.enemies.find(q=>q.id===e.astralOwner),clone=owner?.astral?.clones?.find(q=>q.id===e.id);if(clone)clone.hp=Math.max(0,Math.min(clone.hp,e.dead?0:Number(e.hp)||0)); }
-  astralPlayerHit(e, actual) { if (actual > 0 && this.earthResolve) earthResolveHit(this, actual, this.lastUpdateNow || 0); /* Earth Resolve: lifesteal and growth from inside */ this.syncAstralClone(e);return recordAstralRiderDamage(e,actual,{playerInflicted:true},this.astralMountHost()); }
+  astralPlayerHit(e, actual) { if (actual > 0 && this.ascetic) asceticOwnHit(this, e, actual); /* ascetic-headdress.ts: Viscera Spikes' Smite reads her own damage here */ if (actual > 0 && this.earthResolve) earthResolveHit(this, actual, this.lastUpdateNow || 0); /* Earth Resolve: lifesteal and growth from inside */ this.syncAstralClone(e);return recordAstralRiderDamage(e,actual,{playerInflicted:true},this.astralMountHost()); }
   syncAstralRiders() {
     if (this.paused) return;
     const host=this.astralMountHost();
@@ -11393,6 +11427,7 @@ export class Game {
     if (this.clamp) clampLandHit(this, e, actual, now, src); // skull-clamp.ts: the Litany's hit refresh and the refrains' on-hit effects
     if (this.blade) bladeLandHit(this, e, now); // trephining-blade.ts: a hit on a foe in an Injector puddle builds Frenzy
     calcineBlow(this); // the Likeness breaks on the Wayfarer's first blow that lands (calcine-run.ts; Sinter, phase 3b)
+    if (this.imbueUntil > now && !this._imbuing) { this._imbuing = true; try { asceticImbueHit(this, e, now, src); } finally { this._imbuing = false; } } // ascetic-headdress.ts ASCETIC.imbue: with the Headdress, Imbue Weapon's share on every hit it does not already reach
     if (src && typeof src === "object") { if (src.rr > 0) this.featRelease(src.rr); if (src.onBeat === true) e._beatAt = now; } // Phase 6: charged releases landed; a blow on the beat (Ki Blast's milestone)
     // Power Aegis: a reflect is the Wayfarer's own hit (Tim, 2026-11-19); whatever its on-hit effects do never parries (`_reflecting`), so nothing ping-pongs
     const rf = !this._reflecting && !!src && typeof src === "object" && src.aegisReflected === true; if (rf) this._reflecting = true;
@@ -11850,18 +11885,19 @@ export class Game {
     return out;
   }
   // Whether the stamina covers a swing under Heavenly Pact (always outside its window); a refusal says so, at most every 1.5 s.
-  pactAfford(now = this.lastUpdateNow || 0) {
-    if (!this.pactOn(now)) return true; const cost = pactCost(this.save.maxStamina, this.pactClass());
+  pactAfford(now = this.lastUpdateNow || 0, cls = this.pactClass()) {
+    if (!this.pactOn(now)) return true; const cost = pactCost(this.save.maxStamina, cls);
     if ((Number(this.player.stamina) || 0) >= cost) return true;
     if (now >= (this._pactRefusedAt || 0)) { this._pactRefusedAt = now + 1500; this.message = `Heavenly Pact: ${cost} stamina a swing. Dodge out and breathe.`; }
     return false;
   }
   // Pays one swing under Heavenly Pact (true outside its window): false, and nothing paid, when the stamina does not cover it.
-  // `arm`: arm its strike (primaryAttack arms it before the swing runs, so a swing that strikes at once carries it).
-  pactPay(now = this.lastUpdateNow || 0, arm = true) {
-    if (!this.pactOn(now)) return true; if (!this.pactAfford(now)) return false;
+  // `arm`: arm its strike (primaryAttack arms it before the swing runs, so a swing that strikes at once carries it). `cls`: the
+  // class paid (a fist-kit tool's own, HEAVENLY_PACT.tools; its strike rides its own blow, tool-nunchaku.ts, so it arms nothing).
+  pactPay(now = this.lastUpdateNow || 0, arm = true, cls = this.pactClass()) {
+    if (!this.pactOn(now)) return true; if (!this.pactAfford(now, cls)) return false;
     const p = this.player, a = this.save.lastAim || { x: 1, y: 0 }, m = Math.hypot(a.x, a.y) || 1;
-    p.stamina = Math.max(0, (Number(p.stamina) || 0) - pactCost(this.save.maxStamina, this.pactClass())); this.pactSwings = (this.pactSwings || 0) + 1; // a count for the tests (runtime only)
+    p.stamina = Math.max(0, (Number(p.stamina) || 0) - pactCost(this.save.maxStamina, cls)); this.pactSwings = (this.pactSwings || 0) + 1; // a count for the tests (runtime only)
     if (arm) this.pactArmed = { at: now, amount: this.pactStrikePower(now) }; // runtime only: a strike in hand is not saved (as Essence Walk's cast power)
     pactFlare(this, p.x + .5 + a.x / m * .45, p.y + .45 + a.y / m * .45, now); return true;
   }
@@ -11885,7 +11921,34 @@ export class Game {
   // effects (nothing chains from it). Unspent past HEAVENLY_PACT.windowMs, or when the next swing is paid, it is lost.
   pactStrike(e, now = this.lastUpdateNow || 0) {
     const q = this.pactArmed; this.pactArmed = null; if (!q || !e || e.dead || now - q.at > HEAVENLY_PACT.windowMs || !(q.amount > 0)) return 0;
-    const before = Math.max(0, e.hp); e.hp -= wayfarerDamage(q.amount * vulnScale(e, now)); const actual = Math.max(0, before - Math.max(0, e.hp));
+    return this.pactLand(e, q.amount, now);
+  }
+  // A fist-kit tool's strike (HEAVENLY_PACT.tools; tool-nunchaku.ts): its class's pactShare × the tool's plain blow (`base`: the
+  // Nunchaku's slash off the beat, without Shadow Boxing's share), as a weapon's is of its normal hit.
+  pactToolStrikePower(base, cls, woven = false) { const v = Math.max(0, Number(base) || 0) * pactShare(this.save.maxStamina, cls, woven); return Number.isFinite(v) ? v : 0; }
+  // The Nunchaku's animation cancel (tool-nunchaku.ts NUNCHAKU.cancelResolvesBlow; Tim, 2026-12-24): a press that interrupts the
+  // weapon's pending blow lands that blow at once, as it would have landed (its own aim and target rules, its Pact strike, its
+  // Echo copies), then the slash plays. One resolution a blow: the record is spent, so nothing lands later. Light-weaving (Tim,
+  // 2026-12-24: "an animation cancel that lets you swing your weapon faster... cancel and then attack again"): the rest of the
+  // swing, its recovery and its chain wait are skipped, so the weapon is ready at once (attackReadyAt now; the Iron Fists keep
+  // their gate, which the Nunchaku shares). The weave is paced by the Nunchaku's own cooldown (and the pact's stamina). Returns
+  // whether a blow resolved.
+  resolvePendingBlow(now = this.lastUpdateNow || 0) {
+    const q = this.pendingMeleeContact; if (!q) return this.moonbeamEquipped() ? moonbeamCancelTap(this, now) : false; // the Moon Phase's light tap (moonbeam.ts)
+    const p = this.player, ready = () => { if (p && !this.fistsEquipped()) p.attackReadyAt = Math.min(Number(p.attackReadyAt) || 0, now); }; // light-weaving: ready at once
+    if (q.v === 1) { q.releaseAt = Math.min(Number(q.releaseAt) || now, now); const done = !!this.releasePendingMeleeContact(now).released; if (done) ready(); return done; }
+    if (q.v !== 3) return false;
+    const spec = PRIMARY_SWINGS[q.weapon], st = swingStep(spec, q.step); if (!st) { this.cancelPendingMeleeContact('tool'); return false; }
+    const T = swingTimes(st, q.tempo, this._swingT || (this._swingT = {}), spec.lungeFrom);
+    q.queued = false; q.stopLeft = 0; // a buffered next step gives way to the press; a held hit-stop is skipped with the animation
+    for (let i = 0; i < 4 && this.pendingMeleeContact === q && q.elapsedMs < T.activeEnd; i++) { q.lastNow = now - Math.min(1000, T.activeEnd - q.elapsedMs); this.tickMeleeSwing(now); } // the rest of the active window, swept at once (bounded)
+    if (this.pendingMeleeContact === q) { if (T.chain != null) this.noteSwingChain(q); this.pendingMeleeContact = null; const v = p?.attackVisual; if (v?.meleeAction?.v === 3) v.presentationCancelled = true; if (p) p.meleeStrike = null; } // spent, as a cancel ends it (cancelPendingMeleeContact's swing branch), but the Fourfold Daggers' landed cuts still to come are theirs (not dropped)
+    ready(); return true;
+  }
+  // A strike of `amount` onto foe `e` (pactStrike, and a fist-kit tool's paid blow): see pactStrike.
+  pactLand(e, amount, now = this.lastUpdateNow || 0) {
+    if (!e || e.dead || !(amount > 0)) return 0;
+    const before = Math.max(0, e.hp); e.hp -= wayfarerDamage(amount * vulnScale(e, now)); const actual = Math.max(0, before - Math.max(0, e.hp));
     e.hitFlash = Math.max(e.hitFlash || 0, .12); this.astralPlayerHit(e, actual); pactFlare(this, e.x + .5, e.y + .45, now);
     if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
     return actual;
@@ -14077,6 +14140,7 @@ export class Game {
   // Canyon craters (canyon.ts). The entrance on the overworld; sealed for good once it collapsed (no shine, no way in).
   placeCrater() {
     const id = canyonIdFor(this.save.seed, this.rx, this.ry), h = this.save.consequences?.dungeons?.[id], sealed = !!h?.canyon?.sealed, w = mapWidth(this.map, "overworld"); let at = null;
+    { const d = this.map.greatCanyon?.delve, t = d && this.map.tiles[d.y * w + d.x]; if (t && !t.blocked && !t.structure && !t.buildingId && footprintOpen(this.map, w, d.x, d.y) && !this.map.objects.some((o) => Math.hypot(o.x - d.x, o.y - d.y) < 2)) at = { x: d.x, y: d.y }; } // landscape 47: at the great canyon's wall
     for (let r = 4; r <= 11 && !at; r++) for (let k = 0; k < 16 && !at; k++) { const a = k / 16 * Math.PI * 2 + 1, x = Math.round(16 + Math.cos(a) * r), y = Math.round(16 + Math.sin(a) * r), t = this.map.tiles[y * w + x];
       if (t && !t.blocked && !t.structure && !t.environment && !t.buildingId && !t.keep && footprintOpen(this.map, w, x, y) && !this.map.objects.some((o) => Math.hypot(o.x - x, o.y - y) < 2)) at = { x, y }; }
     if (!at) return null;
@@ -14943,7 +15007,7 @@ export class Game {
     if (this.pyromancer) tickPyromancer(this, dt, now); // pyromancer.ts: the burning swathes, their burn and the fire clones
     if (this.nightHawk) tickNightHawk(this, dt, now); // night-hawk.ts: the blackbirds, the Wind Vortex's clock, the volley and the tornado flock
     if (this.mageMaster) tickMageMaster(this, dt, now); // mage-master.ts: the black mages, their orbs, the great orbs' rings, the pylons and the Mage buff
-    if (this.ascetic || isAscetic(this.save.equipment?.primary)) tickAscetic(this, dt, now); // ascetic-headdress.ts: the gauge, Tainted Ground and its eruptions
+    if (this.ascetic || isAscetic(this.save.equipment?.primary)) tickAscetic(this, dt, now, input); // ascetic-headdress.ts: the gauge, Tainted Ground and its eruptions
     if (this.atlas || isAtlasStone(this.save.equipment?.primary)) { this.atlasHeld = !!input.held?.("attack"); tickAtlas(this, dt, now); this.atlasPoseTick(now); } // atlas-stone.ts: the follow, the roll, the moon, rings, shards, meteors and Titan's Hunger
     if (this.fistRhythm) tickFistRhythm(this, dt); // brawler-spells.ts PERFECT_RHYTHM: the linger and the fall (update time: a pause stops it)
     if (this.skyHammer) tickSkyHammer(this, dt, now); // sky-hammer.ts: the slam's wind-up, spears, afterimages and Heightened Senses
@@ -15130,7 +15194,7 @@ export class Game {
         else if (!dodging && t >= 0 && t < K.decayMs && (now < (this.jumpUntil || 0) || (this.fall && this.fallApplies()) || c.ground === true /* CHAIN: a Rift Step's kept carry eases out on the ground it lands on */) && !this.glide && !this.droneLift && !this.wallCling && !this.plunge && !this.mantle && !this.mountRide() && !aboard(this.save)) { const k = (1 - t / K.decayMs) * K.extra; x += c.x * k; y += c.y * k; } } }
     const swimming = this.swimsHere(footprintHazard(this.map, mapWidth(this.map, this.area), p.x, p.y)), underfoot = this.map.landscape ? tileUnder(this.map, mapWidth(this.map, this.area), p.x, p.y)?.kind : null;
     const sailing = this.area === "overworld" && aboard(this.save);
-    let speed = (this.moonbeamBodyLocked() ? 0 : 1) * greatbowMoveScale(this) /* the Greatbow drawn: a slowed aim walk */ * (dodging ? 4.8 * striderDodgeScale(p) /* the Strider Rig's burst dodge */ * nimbusDodgeScale(p, now) /* the Nimbus's quicker dodge (nimbus.ts) */ : 2.4 * (striderRiding(this.save) && !aboard(this.save) ? STRIDER_RIG.speed : 1)) * (1 + slipMove(nimbusSpeed(this, characterStats(this.save).moveSpeed) /* the Nimbus: only while she rides the cloud (never mounted) */, gourdSlipSpeed(this, now))) /* the Bender's Gourd's Slipstream: added, never multiplied, under its ceiling */ * (!dodging && now < (p.slowUntil || 0) ? (p.slowFactor || .5) : 1) * (this.map.underwater ? DIVE.speed : 1) * (sailing ? BOAT.speed : swimming ? (this.mechUp() ? MECH_WATER.speed : TIDEMANTLE.speed) : dodging ? (p.dodgeMired ? STAG.mire.dodgeSpeed : 1) : mireSpeed(underfoot)) * (!dodging && !sailing && !swimming && this.mountRide() ? MOUNT_BEASTS[this.mountRide().beast].speed : 1), // release 748: riding (dodges unchanged)
+    let speed = (this.moonbeamBodyLocked() ? 0 : 1) * greatbowMoveScale(this) /* the Greatbow drawn: a slowed aim walk */ * asceticMoveScale(this) /* a charged Smite Pop (ascetic-headdress.ts) */ * (dodging ? 4.8 * striderDodgeScale(p) /* the Strider Rig's burst dodge */ * nimbusDodgeScale(p, now) /* the Nimbus's quicker dodge (nimbus.ts) */ : 2.4 * (striderRiding(this.save) && !aboard(this.save) ? STRIDER_RIG.speed : 1)) * (1 + slipMove(nimbusSpeed(this, characterStats(this.save).moveSpeed) /* the Nimbus: only while she rides the cloud (never mounted) */, gourdSlipSpeed(this, now))) /* the Bender's Gourd's Slipstream: added, never multiplied, under its ceiling */ * (!dodging && now < (p.slowUntil || 0) ? (p.slowFactor || .5) : 1) * (this.map.underwater ? DIVE.speed : 1) * (sailing ? BOAT.speed : swimming ? (this.mechUp() ? MECH_WATER.speed : TIDEMANTLE.speed) : dodging ? (p.dodgeMired ? STAG.mire.dodgeSpeed : 1) : mireSpeed(underfoot)) * (!dodging && !sailing && !swimming && this.mountRide() ? MOUNT_BEASTS[this.mountRide().beast].speed : 1), // release 748: riding (dodges unchanged)
       dx = x * speed * dt,
       dy = y * speed * dt;
     // Sailing has momentum: velocity eases toward the stick; a dodge is an oar burst.

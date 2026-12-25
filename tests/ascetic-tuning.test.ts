@@ -51,24 +51,24 @@ test('the gauge is kept through a preset switch that swaps the weapon, there and
 
 test('the bonus is there only while the Headdress is worn: gone the moment it is taken off, with no linger', () => {
   const { s, g, clock } = arena(); idle(g, clock, 3); const e = g.enemies[0], head = s.equipment.primary;
-  assert.ok(near(vulnScale(e, clock.t), 1 + ASCETIC.bonus), 'worn: +5%');
+  assert.ok(near(vulnScale(e, clock.t), 1 + ASCETIC.bonus + ASCETIC.charge.top * asceticGauge(g)), 'worn: +5% (and the gauge bonus, 2026-12-24)');
   s.equipment.primary = SALVAGE; assert.equal(vulnScale(e, clock.t), 1, 'taken off: at once, before another frame runs');
   idle(g, clock, 3); assert.equal(vulnScale(e, clock.t), 1, 'and after');
-  ensurePresetGear(s); s.equipment.primary = head; s.presetGear[1].primary = { ...SALVAGE }; frame(g, clock); assert.ok(near(vulnScale(e, clock.t), 1 + ASCETIC.bonus), 'worn again: back');
+  ensurePresetGear(s); s.equipment.primary = head; s.presetGear[1].primary = { ...SALVAGE }; frame(g, clock); assert.ok(near(vulnScale(e, clock.t), 1 + ASCETIC.bonus + ASCETIC.charge.top * asceticGauge(g)), 'worn again: back');
   swapPreset(s); assert.equal(vulnScale(e, clock.t), 1, 'a preset switch that takes it off: gone at once too');
   // a lone tick with it off never marks a foe
   const s2: any = freshSave(), g2: any = { save: s2, enemies: [e], player: { x: 10, y: 10, hp: 10 }, map: g.map, area: 'dungeon' };
   tickAscetic(g2, DT, clock.t); assert.equal(vulnScale(e, clock.t), 1);
 });
 
-test('power: the forged ranks lift the bonus evenly from +5% to +8% at the refinement cap, never past it; card and readout follow', () => {
-  const P = ASCETIC.power; assert.ok(Object.isFrozen(P)); assert.deepEqual([ASCETIC.bonus, P.top, P.ranks], [.05, .08, 20]); assert.equal(P.ranks, REFINEMENT.max, 'the top at the refinement cap');
+test('power: the forged ranks lift the bonus +5% at rank 0, +8% at 10, +15% at the refinement cap (Tim 2026-12-25), never past it; card and readout follow', () => {
+  const P = ASCETIC.power; assert.ok(Object.isFrozen(P)); assert.deepEqual([ASCETIC.bonus, P.top, P.ranks], [.05, .15, 20]); assert.equal(P.ranks, REFINEMENT.max, 'the top at the refinement cap');
   const at = (rank: number) => asceticBonus({ ...asceticItem(freshSave(), 0), upgradeRank: rank });
-  assert.equal(at(0), .05); assert.ok(near(at(5), .0575)); assert.ok(near(at(10), .065)); assert.ok(near(at(20), .08)); assert.ok(near(at(40), .08), 'capped');
+  assert.equal(at(0), .05); assert.ok(near(at(5), .065)); assert.ok(near(at(10), .08)); assert.ok(near(at(15), .115)); assert.ok(near(at(20), .15)); assert.ok(near(at(40), .15), 'capped');
   assert.equal(at(-3), .05); assert.equal(at(NaN as any), .05); assert.equal(asceticBonus(SALVAGE), 0); assert.equal(asceticBonus(null), 0);
   for (let r = 1; r <= 20; r++) assert.ok(at(r) > at(r - 1), 'rises with every rank');
-  for (const [rank, want] of [[0, .05], [10, .065], [20, .08]] as [number, number][]) {
-    const { s, g, clock } = arena(rank); idle(g, clock, 3); assert.ok(near(vulnScale(g.enemies[0], clock.t), 1 + want), `rank ${rank}: ${vulnScale(g.enemies[0], clock.t)}`);
+  for (const [rank, want] of [[0, .05], [10, .08], [20, .15]] as [number, number][]) {
+    const { s, g, clock } = arena(rank); idle(g, clock, 3); assert.ok(near(vulnScale(g.enemies[0], clock.t), 1 + want + ASCETIC.charge.top * asceticGauge(g)), `rank ${rank}: ${vulnScale(g.enemies[0], clock.t)}`);
     const row = gearReadout(s, 'primary').find((q: any) => q.id === 'bonus'); assert.equal(row.value, Math.round(want * 1000) / 10); assert.ok(row.text.startsWith(`+${Math.round(want * 1000) / 10}%`), row.text);
   }
 });
