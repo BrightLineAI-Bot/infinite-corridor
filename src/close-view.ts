@@ -29,6 +29,7 @@ import { GOURD_LOOK, GOURD_CLOSE_KINDS, GOURD_CLOSE_TRIANGLES, GOURD_WATER_TRIAN
 import { isSentinelRig, sentinelPose, closeArmKind } from './sentinel-rig.ts'; // the Sentinel Rig (2026-11-30): its harness and arms on her back
 import { STRIDER_RIG, striderRiding, striderGait, striderSettle, striderBoost, striderMorph, striderClimbLook } from './strider-rig.ts'; // the Strider Rig (2026-11-30): the rider seated on its saddle, the rig walking under her
 import { shieldOut } from './storm-winder.ts'; // the Storm Winder's shield leaves the arm while thrown (2026-11-30)
+import { HORIZON, horizonLandmarks, horizonUniforms } from './horizon-landmarks.ts'; // round 5b: horizon landmarks (horizonFrame)
 import { sampleShieldThrow } from './storm-winder.ts'; import { skyHammerVeinGlow, SKY_HAMMER } from './sky-hammer.ts'; // the visual passes (2026-12-02): the shield's throw pose, the hammer's veins' heat
 import { closeViewPlayerForm, closeViewWaterState, closeViewWaterLift, closeViewSwimPhases, CLOSE_VIEW_WATER, playerFormModelKey, cleaverHandRoles, closeViewHeldHand, CLOSE_VIEW_HELD_GEAR, carbineRecoil, ordinaryJumpPresentation, ordinaryFallPresentation, ordinaryDefeatPresentation, ordinaryLandingPresentation } from './close-view-player-presentation.ts';
 import { HURT_VISUAL_MS, sampleCachePickupVisual, sampleConsumeVisual, sampleHurtVisual } from './consume-visual.ts';
@@ -5658,6 +5659,7 @@ function glScene(ctx, g, w, h, now, Q, n, draws, geo, reduce, lightR, fogNear, f
     F.outdoorP[1] = half - OUTDOOR.blend.inner; F.outdoorP[2] = half - OUTDOOR.blend.outer; F.outdoorP[3] = Q.detail ? 1 : 0;
     F.skyZ[0] = sk.zenith[0]; F.skyZ[1] = sk.zenith[1]; F.skyZ[2] = sk.zenith[2]; F.skyZ[3] = sk.clouds; F.skyH[0] = sk.horizon[0]; F.skyH[1] = sk.horizon[1]; F.skyH[2] = sk.horizon[2]; F.skyH[3] = sk.ridgeH;
     F.ridge[0] = sk.ridge[0]; F.ridge[1] = sk.ridge[1]; F.ridge[2] = sk.ridge[2]; F.ridge[3] = sk.rough;
+    horizonFrame(g, F, sk); // HORIZON: the tall things of the sections round her on the horizon (detailed tiers; only when her tile changes)
     F.outW[0] = W2.base; F.outW[1] = W2.glance; F.outW[2] = W2.ripple; F.outW[3] = W2.rippleAmp; F.outR[0] = R2.foot; F.outR[1] = R2.dark; F.outR[2] = R2.lip; F.outR[3] = R2.light;
     F.outD[0] = D2.amp; F.outD[1] = D2.near; F.outD[2] = D2.far; F.outD[3] = W2.glint;
     F.outX[0] = OUTDOOR.ground.art; F.outX[1] = W2.shore; F.outX[2] = Q.relief ? W2.foam : W2.foam * .6; F.outX[3] = g.map.movers?.length ? 1 : 0; // rafts are drawn on the water by the ordinary art: keep it there
@@ -6207,4 +6209,15 @@ export function mountCloseViewControls(getGame, host = globalThis, opts = {}) {
     // the button's state: lit red while target mode is on (auto-targeting), the old warm tint for a lock made by a tap alone
     const on = !!g.lockedTarget?.(), auto = CAM.targetMode; if (on !== locked || auto !== autoShown) { locked = on; autoShown = auto; lock.setAttribute("aria-pressed", String(on || auto)); lock.setAttribute("data-target-mode", auto ? "on" : "off");
       lock.style.color = auto ? CLOSE_VIEW.targetButton.on : on ? CLOSE_VIEW.targetButton.locked : CLOSE_VIEW.targetButton.off; lock.style.filter = auto ? CLOSE_VIEW.targetButton.glow : "none"; } } };
+}
+
+// Horizon landmarks (horizon-landmarks.ts HORIZON): built once a section, their bearings written again only when her tile, the
+// section or the tier changes (two preallocated arrays in the frame; nothing allocated a frame). The low tier draws none.
+const HORIZON_AT = { key: "", n: 0 };
+function horizonFrame(g, F, sk) {
+  const tier = g.presentation?.effectiveQuality || "balanced", p = g.player, tx = Math.floor(p.x + .5), ty = Math.floor(p.y + .75), lvl = Number(g.map?.tiles?.[ty * 32 + tx]?.elev) || 0, deck = g.standingDeck?.()?.level;
+  const key = `${g.save?.seed}|${g.rx}|${g.ry}|${tx}|${ty}|${tier}|${deck ?? lvl}`; if (key === HORIZON_AT.key) return; HORIZON_AT.key = key;
+  if (tier === "low" || !Number.isFinite(g.rx)) { F.lm.fill(0); F.lmC.fill(0); HORIZON_AT.n = 0; return; }
+  const list = horizonLandmarks(g.save?.seed, g.rx, g.ry, g.save?.atlas || null), foot = (deck != null && Number.isFinite(deck) ? deck : lvl) * HORIZON.level;
+  HORIZON_AT.n = horizonUniforms(list, g.rx * 32 + p.x + .5, g.ry * 32 + p.y + .5, foot, sk.horizon, F.lm, F.lmC);
 }

@@ -22,6 +22,7 @@ Main is at r1424 (this merge, #1101); production serves `r1226-91e0982c7e69` (Pu
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
 | 1424 | Claude | claude/pact-nunchaku / #1101 | The Nunchaku under Heavenly Pact (3.5 woven with the fists) and as a light-weaving animation cancel for swing weapons and the Moon Phase light swing | Merged (#1101); preview follows. |
+| 1423 | Claude | claude/move-canyons / #1102 | Traversal round 5b: more catwalks and arches, great canyons with bridges and walkways, horizon landmarks | Merged (#1102); preview follows. |
 | 1422 | Claude | claude/dungeon-floors / #1100 | Rare reactive dungeon floors: kindling floors and rune wells | Merged (#1100); preview follows. |
 | 1421 | Claude | claude/elixir-loot / #1099 | Max Potion a pure half; Elixir as rare seeded loot (world beasts, bosses, rift foes, elites, barred alcoves, climb tops), never an annex reward | Merged (#1099); preview follows. |
 | 1420 | Claude | claude/canopy-steady / #1098 | Great-tree footing made consistent: the robot on decks, deck jumps, nothing through a deck | Merged (#1098); preview follows. |
