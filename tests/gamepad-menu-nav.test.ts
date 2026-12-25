@@ -90,7 +90,8 @@ const B = PAD_MENU.buttons;
 
 test('the mapping is a frozen data table on the standard layout', () => {
   assert.ok(Object.isFrozen(PAD_MENU) && Object.isFrozen(PAD_MENU.buttons));
-  assert.deepEqual({ ...PAD_MENU.buttons }, { accept: 0, back: 1, prevTab: 4, nextTab: 5, zoomOut: 6, zoomIn: 7, up: 12, down: 13, left: 14, right: 15 });
+  // 2026-12-25 (Tim: "Make the cursor work in menus too"): R3 (`point`, 10) joins the fixed menu buttons: the cursor's tap
+  assert.deepEqual({ ...PAD_MENU.buttons }, { accept: 0, back: 1, prevTab: 4, nextTab: 5, zoomOut: 6, zoomIn: 7, point: 10, up: 12, down: 13, left: 14, right: 15 });
   assert.ok(PAD_MENU.stickDead > 0 && PAD_MENU.stickDead < 1 && PAD_MENU.delayMs > PAD_MENU.rateMs && PAD_MENU.rateMs > 0 && PAD_MENU.graceMs > 0);
   // the logic reads the table, never the numbers
   const src = readFileSync(new URL('../src/input.ts', import.meta.url), 'utf8'), body = src.slice(src.indexOf('menus on a controller (PAD_MENU)'), src.indexOf('function pollPad'));
@@ -252,12 +253,15 @@ test('a page rebuilt under the ring finds the same control again; an empty overl
   assert.equal(R2.hooks.backs, 0);
 });
 
-test('the Atlas: the second stick pans and the triggers zoom (main.ts padMenuAux)', () => {
+// Changed deliberately 2026-12-25 (Tim: "Make the cursor work in menus too"): the second stick no longer pans the Atlas through the
+// aux hook (1438 sent ['pan', dx, dy] here); it moves the cursor (padPoint), and the map edge-scrolls under it (padCursorEdge,
+// tests/pad-menu-cursor.test.ts). The triggers still zoom.
+test('the Atlas: the triggers zoom (main.ts padMenuAux); the second stick is the cursor\'s, not a pan', () => {
   const d = new El('dialog', { open: true, rect: at(0, 0, 400, 600) }); d.append(button('+', at(10, 500, 40, 40)));
   const R = rig([d]);
-  R.gp.axes[2] = 1; R.frame(); R.gp.axes[2] = 0; R.frame(); R.gp.axes[3] = -1; R.frame(); R.gp.axes[3] = 0; R.frame();
+  R.gp.axes[2] = 1; R.frame(); assert.ok(R.input.padPoint().x > .9, 'the second stick points'); R.gp.axes[2] = 0; R.frame(); R.gp.axes[3] = -1; R.frame(); R.gp.axes[3] = 0; R.frame();
   R.tap(B.zoomIn); R.tap(B.zoomOut);
-  assert.deepEqual(R.hooks.aux, [['pan', 1, 0], ['pan', 0, -1], ['zoom', 1, 0], ['zoom', -1, 0]]);
+  assert.deepEqual(R.hooks.aux, [['zoom', 1, 0], ['zoom', -1, 0]]);
 });
 
 test('no controller, no hooks, or the Proving Ground: nothing changes; the poll allocates nothing a frame', () => {

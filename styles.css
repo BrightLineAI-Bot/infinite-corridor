@@ -1949,7 +1949,8 @@ html.pad-nav :is(.section-head, .section-tabs, .codex-tabs, .options-tabs) .pad-
 /* The standard view's controller cursor (input.ts PAD_STANDARD.cursor; main.ts padStandardFrame): a white ring with a dark halo and a
    gold centre, readable on bright grass and dark dungeon floors alike; red over a creature (R3 would lock it). Never animated (moved
    by a transform only), never in the way of a touch (pointer-events none), over the HUD and under the banners and dialogs. */
-.pad-cursor { position: fixed; left: 0; top: 0; width: 30px; height: 30px; margin: -15px 0 0 -15px; z-index: 6; pointer-events: none; box-sizing: border-box; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 2px #000d, inset 0 0 0 2px #000a, 0 0 10px 2px #0009; will-change: transform; }
+.pad-cursor { position: fixed; left: 0; top: 0; width: 30px; height: 30px; margin: -15px 0 0 -15px; z-index: 6; pointer-events: none; box-sizing: border-box; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 2px #000d, inset 0 0 0 2px #000a, 0 0 10px 2px #0009; will-change: transform; right: auto; bottom: auto; padding: 0; background: transparent; overflow: visible; color: inherit; }
+.pad-cursor::backdrop { display: none; pointer-events: none; } /* a manual popover above the menus (main.ts padCursorDraw): no backdrop */
 .pad-cursor::after { content: ""; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #ffd76a; box-shadow: 0 0 0 2px #000c; }
 .pad-cursor.on-foe { border-color: #ff5a5a; }
 .pad-cursor.on-foe::after { background: #ff5a5a; }
