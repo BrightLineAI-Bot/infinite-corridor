@@ -57,9 +57,9 @@ test('the roll: about 1 in 20 fresh crossings from ring 6 out, every biome, pure
   assert.ok(Object.isFrozen(D) && Object.isFrozen(D.biomes.lava) && Object.isFrozen(D.packs[0].members), 'data tables, frozen');
 });
 
-// Computed on main b03616cb9c (release 1434) by the same loop: 155 crossings (40 generated before; 115 fresh that do not roll a Bonewild),
+// Computed on main 5692bcfa9c (release 1438; first on b03616cb9c, 1434) by the same loop: 155 crossings (40 generated before; 115 fresh that do not roll a Bonewild),
 // laid and peopled as at load, with their histories (but the new pin).
-const MAIN_DIGEST = 'd7de0ce8b94a46dbefb2b897544c51e8bf2b0f86393495ff6725074cb69a7a7a';
+const MAIN_DIGEST = 'e62b2d13a1f60eec71e3ea70d4c60bf3ad3b3e348304d12b557c10ed37936f8f';
 test('the version gate: crossings generated before, and fresh ones that do not roll, regenerate byte for byte (history but the new pin)', () => {
   const hash = createHash('sha256'); let n = 0, rolled = 0;
   for (let i = 0; i < 160; i++) { const seed = `DWG${i % 6}`, rx = (i * 37) % 121 - 60, ry = (i * 53) % 113 - 56, id = `dungeon:${seed}:g1:${rx}:${ry}:dungeon-g1-${rx}-${ry}-${2000 + i}`, old = i % 4 === 0;

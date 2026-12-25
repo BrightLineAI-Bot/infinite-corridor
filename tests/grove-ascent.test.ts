@@ -202,7 +202,7 @@ test('the lantern rest (Tim, 2026-12-25): one along the way, about halfway, on e
   assert.ok((g.questNotices || []).some((q: any) => q.detail === GROVE_ASCENT.text.restLit), GROVE_ASCENT.text.restLit);
   const r: any = new Game(migrateSave(JSON.parse(JSON.stringify(g.exportSnapshot()))), 9000); assert.equal(r.map.objects.find((q: any) => q.kind === 'groveRest').state, 'lit', 'still lit after a reload');
   assert.ok(Math.abs(r.player.x - g.player.x) < 1e-6 && Math.abs(r.player.y - g.player.y) < 1e-6 && r.playerLevel() === g.playerLevel(), 'exact resume by the lantern');
-  const e = lethalEdge(r.map)!; assert.ok(e); r.player.x = e.x; r.player.y = e.y - .25; r.setRoofDeck(null); const dr = driver(r, 9000), d0 = deaths(r);
+  const e = lethalEdge(r.map)!; assert.ok(e); r.player.x = e.x; r.player.y = e.y - .25; r.setRoofDeck(null); r.jumpUntil = 0; /* set down there: not still in the Jump of her last step up, timed on the first game's clock */ const dr = driver(r, 9000), d0 = deaths(r);
   for (let n = 0; n < HZ * 10 && deaths(r) === d0; n++) dr.go(n < HZ ? e.dx : 0, n < HZ ? e.dy : 0); for (let n = 0; n < HZ; n++) dr.go(0, 0);
   assert.equal(deaths(r), d0 + 1, 'the fall killed her'); assert.equal(r.area, 'dungeon'); assert.equal(r.areaId(), g.areaId()); assert.equal(dungeonHistory(r.save, r.areaId()).visitOpen, true, 'the crossing kept');
   assert.ok(Math.hypot(r.player.x - o.x, r.player.y + .25 - o.y) < .6 && Math.abs(r.playerLevel() - o.atLevel) < .6, `woken by the lantern (${r.player.x},${r.player.y} at ${r.playerLevel()})`);
@@ -210,9 +210,10 @@ test('the lantern rest (Tim, 2026-12-25): one along the way, about halfway, on e
 });
 
 test('the grove\'s looks: its way out is a root hollow, its lanterns its own tile on moss, its wall a cage of roots', () => {
-  const m: any = generateGroveAscent('LOOK', gid('LOOK', 1, 1), 'ascent'); assert.ok(m.objects.find((o: any) => o.kind === 'exit').groveExit);
-  assert.ok(m.tiles.some((t: any) => t.kind === 'groveLantern' && t.blocked)); assert.ok(!m.tiles.some((t: any) => t.kind === 'cityLamp'));
-  assert.ok(m.tiles.filter((t: any) => t.x === 0 || t.y === 0 || t.x === W - 1 || t.y === W - 1).every((t: any) => t.kind === GROVE_ASCENT.floor.wall && t.blocked));
+  // pin 1 (release 1428's grove); pin 2's Ashwood lays its own kinds of the same things (tests/grove-ashwood.test.ts)
+  for (const [v, lamp, wall] of [[1, 'groveLantern', GROVE_ASCENT.floor.wall], [2, 'ashLantern', 'petrifiedCage']] as const) { const m: any = generateGroveAscent('LOOK', gid('LOOK', 1, 1), 'ascent', v); assert.ok(m.objects.find((o: any) => o.kind === 'exit').groveExit);
+    assert.ok(m.tiles.some((t: any) => t.kind === lamp && t.blocked)); assert.ok(!m.tiles.some((t: any) => t.kind === 'cityLamp'));
+    assert.ok(m.tiles.filter((t: any) => t.x === 0 || t.y === 0 || t.x === W - 1 || t.y === W - 1).every((t: any) => t.kind === wall && t.blocked)); }
 });
 
 test('the way is proved on the layer as the game keeps it: 120 groves loaded through loadArea (its canopy mend) all keep their way, lantern rest, warden and cache on foot', () => {

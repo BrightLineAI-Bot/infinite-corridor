@@ -147,7 +147,7 @@ import{ELITE_KINDS,eliteVariant,ensureEliteState,eliteStateInPlace,recordPortalP
 import{domainSectionAt,HUNT_FOUNDRY,huntTraceStage,admittedFoundrySpawn,refreshViewportBoard,generatedHuntSpawn,foundryCandidate,foundryEncounter,validateFoundryCandidate,activeViewportHunt,completeViewportHunt,recordViewportArrival,domainEncounterPlan,completeDomainBoss,manifestationMechanics,ensureHuntInstance,beginHuntInstance,abandonHuntInstance,completeHuntInstance,cleanupHuntInstance,recordPeoplePlace,resolveHuntDestination}from'./foundry.ts';
 import{ensureCorridorSystems,storySiteFor,recordSectionVisit,recordCreatureEncounter,recordCreatureDefeat,recordRevelationLead}from'./story.ts';
 import{RESEARCH,noteCodexSeen,noteCodexKill,noteCodexMove}from'./bestiary-lore.ts';/* the Bestiary's research: creatures met, kills and moves seen (save.codex, additive) */
-import{generateVariedDungeon,generateUnifiedDungeon,generateBespokeArena,generateSkyIslands,populateDungeonEncounters,DUNGEON_ACTIVE_CAP}from'./arenas.ts';
+import{generateVariedDungeon,generateUnifiedDungeon,generateBespokeArena,generateSkyIslands,populateDungeonEncounters,DUNGEON_ACTIVE_CAP,footFlood}from'./arenas.ts';
 import{applyDungeonDiscovery,discoveryForLevel,dungeonChunkId,revealDungeonAt,revealDungeonSight,dungeonSightOf,DUNGEON_CHARTING,chartableGround,chartProgress,chartRecord,chartOwed}from'./dungeon-framework.ts';
 import{ensureSceneState,queueScene}from'./scenes.ts';
 import { holdLens } from "./crown-finale-run.ts"; // the Queen's Lens held up (a fourth way through the Lid)
@@ -157,12 +157,12 @@ import { WATCHER_SLASH, slashSealed, slashSite, slashFoldWay, slashArrival, slas
 import { watcherBeat, uncutKey, watcherMural, watcherKeyStatus, watcherPieces, watcherBoonAdd } from "./watcher-arc.ts"; import { watcherGateSpeech, chooseWatcherSites, beginWatcher, watcherSiteAt, watcherLidSeen, WATCHER_GATE, castleQuarters } from "./watcher-gate.ts"; // step 3 (2026-12-15): the gate, the target and the Lidwarden sites // the Watcher's arc, step 1 (2026-12-13): its beats' scenes and Journal lines; step 2 (2026-12-14): the Uncut Key
 import { buildEnemyProjectilePattern, advanceEnemyProjectileBehaviors, enemyPatternWindup, tuneDungeonThreat, ENEMY_SHOT } from "./enemy-patterns.ts";
 import { varyDungeonLayout } from "./dungeon-variation.ts";
-import { CROSSING_VARIETY, crossingRoster } from "./crossing-variety.ts"; // crossing variety (2026-12-24): rosters, masonry and plans for new crossings
+import { CROSSING_VARIETY, crossingRoster, crossingKin, crossingKinSpawns } from "./crossing-variety.ts"; // crossing variety (2026-12-24): rosters, masonry and plans for new crossings; version 2 (2026-12-25): the Foundry Bailiffs and the Augerjaw in crossings
 import { generateExpeditionDungeon, DUNGEON_GENERATOR_V5, THEME_POOL_VERSION, MIRE_CRYPT, rollMireCrypt, mireFooting, DREAM_HALL, dreamHallRoll } from "./underlands.ts";
 import { relayNodeDecision, placeRelayNode, ensureRelayNetwork } from "./relay-network.ts";
 import { ASCENDANCY, RITE_LOCKDOWN, riteExit, saplingHere, riteRecord, triesLeft, riteSkyway, riteKey, waveGap, riteRamp, RITE_PACE, riteGearRate, riteRate, riteTarget, riteTempo, ritePaceGap, ritePaceFoe, riteStruggling, riteLost, riteSeen, riteDuration } from "./ascendancy.ts";
-import { GROVE_ASCENT, groveAscentRoll, generateGroveAscent, groveDescent } from "./grove-ascent.ts";
-import { DINO_WILDS, dinoWildsRoll, generateDinoWilds, dinoWildShare, dinoWildName, wildsRing as wildsRingOf, wildsHerders } from "./dino-wilds.ts"; // the Bonewild (a crossing that is an open country of dinosaurs) // the Grove Ascent (a crossing that is a grove of great trees)
+import { GROVE_ASCENT, GROVE_DEFAULT, groveAscentRoll, generateGroveAscent, groveDescent, groveDefaultRoute, grovePassesFor } from "./grove-ascent.ts"; // the Grove Ascent (a crossing that is a grove of great trees)
+import { DINO_WILDS, dinoWildsRoll, generateDinoWilds, dinoWildShare, dinoWildName, wildsRing as wildsRingOf, wildsHerders } from "./dino-wilds.ts"; // the Bonewild (a crossing that is an open country of dinosaurs)
 import { CANYON, canyonIdFor, isCanyonId, canyonHere, isClod, ensureCanyonHistory, generateCanyon, drillClod, settleClods, clodSecret } from "./canyon.ts";
 import { CRATER_GATE, robotHeld } from "./crater-gate.ts"; // 2026-11-30 (Tim): a crater opens only once the robot is yours
 import { KEEPS, keepHere, buildKeep, ARCOLOGY, arcologyHere, buildArcology, exitsOpen } from "./keeps.ts";
@@ -196,12 +196,12 @@ import { sunWorld, sunVoidTick, sunPlayerFell, sunSlain, sunEchoTick } from "./s
 import { CALM_WANDER, ANKYLO_STATUE, ensureAnkyloState, statueAt, statueId, statueSpot, applyAnkyloStatue, liftAnkyloStatue, raiseAnkyloStatue, takeGoneStatue, statueCalmAt, markStatueCalm, calmedFoe, ankyloPulse, tickAnkyloDaze } from "./ankylo-calm.ts"; // the Ancient Ankylosaurus: its stone statue, its section's calm, its Echo (Tim, 2026-12-02)
 import { LAND_CRABS, tuneLandCrab, landCrabSpawns, crabSlainBefore, crabLandAt } from "./land-crab.ts"; // the Land Crab and Captain Mushroom (Tim, 2026-12-10)
 import { crabWorld, crabGrabInput, crabSlain } from "./land-crab-hooks.ts"; // the Land Crab: thin hooks only
-import { tuneCroc, crocSlainBefore } from "./croc-burrow.ts"; // the crocodiles' shared burrow (Tim, 2026-12-11)
+import { tuneCroc, tuneCrossingCroc, crocSlainBefore, crocGround } from "./croc-burrow.ts"; // the crocodiles' shared burrow (Tim, 2026-12-11)
 import { MIRE_CROCS, mireCrocSpawns } from "./mire-croc.ts"; // the Loamwake
 import { IRON_CROCS, ironCrocSpawns } from "./iron-croc.ts"; // the Augerjaw
 import { MIRE_GROUND, grantBeastPassive, electroDodge, mireWalkDive, mireUnder, mireSurfaceSpot, surfaceMire, augerLeap, augerOwned, groundJump, tickBeastPassives, beastPassivesLeave, savedBeastPassives, restoreBeastPassives } from "./beast-passive-run.ts"; // the lesser beasts' passives: Electroshock, Mire Walk, Auger Leap (Tim, 2026-12-12)
 import { crocWorld, crocMayStep, crocGrabInput, crocLandHit, crocSlain } from "./croc-hooks.ts"; // the crocodiles: thin hooks only
-import { BRUISER_SPAWN, bruiserSpawns, bruiserSlainBefore, tuneBruiser } from "./bruisers.ts"; // the Foundry Bailiffs (Tim, 2026-12-12)
+import { BRUISER_SPAWN, bruiserSpawns, bruiserSlainBefore, tuneBruiser, tuneCrossingBruiser } from "./bruisers.ts"; // the Foundry Bailiffs (Tim, 2026-12-12)
 import { bruiserWorld, bruiserGrabInput, bruiserMeleeHit, bruiserSlain, bruiserRestore } from "./bruiser-hooks.ts"; // their hooks: thin, one line each
 import { SKY_WHALE_POWER, SKY_WHALE_ID } from "./sky-whale.ts"; // Thunderbelly, the bombardier whale (Tim, 2026-12-18)
 import { skyWhaleWorld, skyWhaleSlain, skyWhaleOutOfReach, skyWhaleCast, skyWhaleLandHit, skyWhaleTick, skySeaTune, skySeaTick } from "./sky-whale-hooks.ts"; // its hooks: thin, one line each
@@ -877,8 +877,8 @@ export function generatePinnedDungeon(save, id, options = {}) {
   // The Grove Ascent (grove-ascent.ts): an ordinary crossing first generated from this version on, in tree country, none of the special
   // crossings above, and no relic waiting in it, rolls once (`groveAscent`: the version, 0 for none; a history generated before has no
   // pin and never becomes one). Its map is the grove alone: nothing below is laid over it (no layout variation, Watcher, chasm, annex).
-  if (ordinary && history.groveAscent === undefined) { const dir = !/:canopy$|:annex\d+$|aperture-annex/.test(id) && !history.deepAnnex && !history.mire && !history.dream && !history.lidCrypt && !history.chasm && !annexRelicFor(save, id) ? groveAscentRoll(save.seed, id) : null; history.groveAscent = dir ? GROVE_ASCENT.version : 0; if (dir) history.groveDir = dir; }
-  if (history.groveAscent >= 1 && !options.levelId) { const grove = generateGroveAscent(save.seed, id, history.groveDir === "descent" ? "descent" : "ascent", history.groveAscent);
+  if (ordinary && history.groveAscent === undefined) { const dir = !/:canopy$|:annex\d+$|aperture-annex/.test(id) && !history.deepAnnex && !history.mire && !history.dream && !history.lidCrypt && !history.chasm && !annexRelicFor(save, id) ? groveAscentRoll(save.seed, id) : null; history.groveAscent = dir ? GROVE_ASCENT.version : 0; if (dir) history.groveDir = dir; if (dir && history.groveAscent >= GROVE_DEFAULT.version) history.groveRoute = groveDefaultRoute(save.seed, id); } // pin 2 on: its way (Braid or Hub), rolled once
+  if (history.groveAscent >= 1 && !options.levelId) { const grove = generateGroveAscent(save.seed, id, history.groveDir === "descent" ? "descent" : "ascent", history.groveAscent, grovePassesFor(save.seed, id, history.groveAscent, history.groveRoute));
     if (grove) { if (history.groveRest && typeof history.groveRest === "object") { const o = grove.objects.find((q) => q.kind === "groveRest"); if (o) o.state = "lit"; } /* the lantern rest, once lit (Game.touchGroveRest) */ if (history.treasureAnnex === undefined) history.treasureAnnex = 0; if (history.turningAnnex === undefined) history.turningAnnex = 0; if (history.lidKey === undefined) history.lidKey = 0; if (history.horde === undefined) history.horde = 0; history.relayNode = false; history.gatePredatorSpawnThreshold = 0; return grove; }
     history.groveAscent = 0; } // no proved layout (never seen in the sweeps): the crossing is an ordinary one, for good
   // The Bonewild (dino-wilds.ts): an ordinary crossing first generated from this version on that is none of the special crossings above
@@ -992,6 +992,16 @@ export function generatePinnedDungeon(save, id, options = {}) {
   // The Watcher's arc, step 4 (watcher-lid.ts): a bone crypt first generated while the Lid stands holds the fire-keeper's remains,
   // pinned `lidKey` 1 on its history (2 once searched); laid last in loadArea, so nothing else in the crossing moves for them.
   if (ordinary && history.lidKey === undefined && !options.levelId && lidKeyFresh(save, id, map)) history.lidKey = WATCHER_LID.crypt.version;
+  // Crossing variety version 2 (crossing-variety.ts CROSSING_VARIETY.kin; Tim, 2026-12-25): a crossing first generated from it rolls
+  // once for a notable fight, the Foundry Bailiffs or the Augerjaw, pinned `kin` (0: none; a history generated before has no pin and
+  // never gains one). Never a Sleeper's Hall or the Watcher's crypt. Laid last, over the crossing as generated (its tiles, objects and
+  // guardian in place), on floor the entry reaches on foot; the encounter pass then counts them among the crossing's creatures. A
+  // robot or beast felled is never laid again (its stable id in save.bruisers / save.crocs).
+  const kinRoll = ordinary && history.crossingVariety >= CROSSING_VARIETY.kin.from && history.kin === undefined;
+  if (kinRoll) history.kin = map && !options.levelId && !map.multiLevel && !map.arena && !history.dream && !history.lidCrypt ? crossingKin(save.seed, id, history.ladder?.tier ?? ladderTier(save), history.crossingVariety) : 0;
+  if (history.kin && map && !options.levelId && !map.multiLevel) { const walk = footFlood(map, map.entry || { x: 0, y: 0 }), slain = (q) => q.bruiser ? bruiserSlainBefore(save, q.id) : crocSlainBefore(save, q.id), laid = crossingKinSpawns(history.kin, map, save.seed, id, walk, crocGround);
+    if (kinRoll && !laid.length) history.kin = 0; // no room for it in this crossing (a small one): none, for good
+    for (const q of laid) if (!slain(q) && !(map.enemySpawns ||= []).some((e) => e.id === q.id)) map.enemySpawns.push(q); }
   return map;
 }
 // The thread compass's floor probe (thread-trails.ts setTrailFloorProbe; threads.ts THREAD_FLOOR): whether crossing `cid`, entered
@@ -1692,11 +1702,11 @@ setListenerReference(listenerReference);
 // (its world-beast row names these rules; the regional ramp and Beast Torment then apply as for every world beast).
 setBeastHealth(SKY_WHALE_ID, (save, stats) => stalkerBaseVitals(save, stats).hp * SKY_WHALE_POWER.hpShare);
 setBeastDamage(SKY_WHALE_ID, (save, stats) => stalkerBaseVitals(save, stats).damage * SKY_WHALE_POWER.damageShare);
-export function wayfarerTuned(e) { return !!(e.worldBeast || e.dinoWild /* the Bonewild's dinosaurs (dino-wilds.ts) */ || e.whaleGuest /* a guest Thunderbelly (sky-whale-hooks.ts answerCall) */ || e.octopus /* the Aeromantle (great-octopus.ts), a hatch-born one too */ || e.landCrab || e.croc || e.bruiser || e.bruiserTurret || e.deepLair || e.stegoRoom || e.apatoRoom || pachyTuned(e) || e.apatoCloneOf || spinoTuned(e) || e.questingBeast || e.stalker || e.gatePredator || e.fracWarden || e.marginWarden || e.mireHeart || e.farArrayBoss || e.farArraySummon || e.skyEcho || e.astralCompanionOf || e.mothChrysalis || e.ambient || e.passiveBehavior || e.passingBeast || e.gloomFinale); } // the Gloomvast (haunts.ts GLOOM_FINALE) is tuned to the Wayfarer
+export function wayfarerTuned(e) { return !!(e.worldBeast || e.dinoWild /* the Bonewild's dinosaurs (dino-wilds.ts) */ || e.whaleGuest /* a guest Thunderbelly (sky-whale-hooks.ts answerCall) */ || e.octopus /* the Aeromantle (great-octopus.ts), a hatch-born one too */ || e.landCrab || (e.croc && !e.dungeonKin) || (e.bruiser && !e.dungeonKin) || e.bruiserTurret || e.deepLair || e.stegoRoom || e.apatoRoom || pachyTuned(e) || e.apatoCloneOf || spinoTuned(e) || e.questingBeast || e.stalker || e.gatePredator || e.fracWarden || e.marginWarden || e.mireHeart || e.farArrayBoss || e.farArraySummon || e.skyEcho || e.astralCompanionOf || e.mothChrysalis || e.ambient || e.passiveBehavior || e.passingBeast || e.gloomFinale); } // the Gloomvast (haunts.ts GLOOM_FINALE) is tuned to the Wayfarer
 // The one regional scaling of a fresh foe (scaleFresh, and foes made later in the same ground). A beast keeps its share of health.
 export function regionalScale(e, q) {
   if (e.pentFinaleBeast || e.deepLair) { e.threatRing = q.ring; e.xpMultiplier = q.xpMultiplier; return e; } // a lair of the Deep too (tuneDeepLair); the Stillworks' beast took its regional ramp when it was made (tunePentagonArenaBeast)
-  const beast = !!(e.worldBeast || e.dinoWild /* the Bonewild's dinosaurs: the beasts' ramp */ || e.octopus /* the Aeromantle: the beasts' ramp */ || e.landCrab /* the Land Crab: the beasts' ramp, no Torment (a Margin Warden's power) */ || e.croc /* the crocodiles likewise */ || e.bruiser /* the Foundry Bailiffs: the Stalker's ramp and Torment */ || e.stegoRoom || e.apatoRoom || spinoTuned(e) || pachyTuned(e) || e.questingBeast || e.gloomFinale || e.mireHeart /* the Mire Heart: half the Morphing Blob, so the Blob's ramp and Torment (MIRE_HEART_VITALS) */), m = beast ? beastRegionalThreat(q) : q, /* the Gloomvast takes regional threat as the beasts do (BEAST_REGION_RAMP) */ o = wayfarerTuned(e) ? { hp: 1, damage: 1 } : ordinaryThreat(q.ring);
+  const beast = !!(e.worldBeast || e.dinoWild /* the Bonewild's dinosaurs: the beasts' ramp */ || e.octopus /* the Aeromantle: the beasts' ramp */ || e.landCrab /* the Land Crab: the beasts' ramp, no Torment (a Margin Warden's power) */ || (e.croc && !e.dungeonKin) /* the crocodiles likewise */ || (e.bruiser && !e.dungeonKin) /* the Foundry Bailiffs: the Stalker's ramp and Torment (in a crossing, dungeon creatures: dungeonKin, ordinary threat) */ || e.stegoRoom || e.apatoRoom || spinoTuned(e) || pachyTuned(e) || e.questingBeast || e.gloomFinale || e.mireHeart /* the Mire Heart: half the Morphing Blob, so the Blob's ramp and Torment (MIRE_HEART_VITALS) */), m = beast ? beastRegionalThreat(q) : q, /* the Gloomvast takes regional threat as the beasts do (BEAST_REGION_RAMP) */ o = wayfarerTuned(e) ? { hp: 1, damage: 1 } : ordinaryThreat(q.ring);
   const share = beast && e.maxHp > 0 ? Math.max(0, Math.min(1, (Number(e.hp) || 0) / e.maxHp)) : 1;
   e.threatRing = q.ring;
   const torment = beast && !e.gloomFinale && !e.landCrab && !e.croc; // Beast Torment: a beast's blows take the ring's tier (stages.ts beastTorment); beast endurance: its health its own tier (beastHealthTier)
@@ -4878,7 +4888,7 @@ export class Game {
       const top = this.map.canopy.top, gate = this.map.objects.find((o) => o.kind === "canopyGate"), c = this.map.canopy, crown = this.map.tiles.filter((t) => t.kind === "canopyTrunk" && t.elev === top && !(gate && t.x === gate.x && t.y === gate.y) && (!(c.size > 0) || (t.x >= c.x0 && t.x < c.x0 + c.size && t.y >= c.y0 && t.y < c.y0 + c.size))); // the door tree's own crown (a canopy grove's other crowns may stand as high)
       const t = crown.sort((a, b) => (a.y - b.y) || (a.x - b.x))[0]; if (t) this.map.objects.push({ id: `crown-rest-${this.rx}-${this.ry}`, kind: "crownRest", name: "Crown Rest", x: t.x, y: t.y, state: "open", actions: [] });
     }
-    if (area === "overworld" || this.map?.groveAscent) mendCanopyLayer(this.map); if (this.glide && !this.glideArea()) this.glide = null; // TREES_V23: the canopy layer kept off whatever was laid under it after the tree
+    if (area === "overworld" || (this.map?.groveAscent && !this.map.groveAscent.solve?.gaps)) mendCanopyLayer(this.map); // (a Grove Ascent's broken-bridge pass keeps its far side, as laid: grove-ascent.ts GROVE_PASSES.route) if (this.glide && !this.glideArea()) this.glide = null; // TREES_V23: the canopy layer kept off whatever was laid under it after the tree
     if (area === "overworld" || this.map?.groveAscent) this.enemies.push(...this.canopyActors()); // TREES_V28: the canopy's own creatures, each on its deck (canopy-life.ts; scaled to the region with the rest, below)
     if (area === "overworld") for (const o of this.map.objects) if (o.canopyFeature && ["nest", "lookout", "cache"].includes(o.canopyFeature) && this.save.worldFlags?.[canopyFeatureKey(this.rx, this.ry, o)]) { o.state = "used"; if (o.canopyFeature !== "lookout") o.actions = []; } // TREES_V27: what paid once stays paid
     if (area === "overworld") this.riteTreeLevels(); // GREAT_CROWN.levels: a rite's tree on flat ground keeps its heights (after every generation step)
@@ -5899,6 +5909,7 @@ export class Game {
     if (busy) return false;
     this.switchPreset(now); return true;
   }
+  canopyDeckScale(d) { return d?.canopy ? (d.land ? 1 : CANOPY_LIFT) : this.map?.canopy ? CANOPY_LIFT : 1; } // the drawn scale of a canopy deck's levels (renderer.ts canopyDeckLift): a great tree's CANOPY_LIFT, a land deck's the ground's; none found, the tree's when the map has one
   beginFall(z, vz = 0, from = z, scale = 1) {
     const f = this.fall; if (f) { f.z = z; f.vz = Math.min(f.vz, vz); f.from = Math.max(f.from, from); return f; }
     this.fall = { z, vz: Math.min(0, vz), from, scale: scale > 0 ? scale : 1, t: 0 }; this.setRoofDeck(null); return this.fall;
@@ -10579,6 +10590,7 @@ export class Game {
       if (e.seedRealmHeart) c.seedRealmHeart = true; // seed realms: its fall completes the realm
       if (e.realmThreat) { c.maxHp = c.hp = Math.max(1, Math.round(c.maxHp * (Number(e.realmThreat.hp) || 1))); c.damage = Math.max(1, Math.round(c.damage * (Number(e.realmThreat.damage) || 1))); } // SEED_REALMS.threat
       if (e.skirmishId) Object.assign(c, skirmishFields(e));
+      if (e.dungeonKin && CROSSING_VARIETY.kin.kinds[e.dungeonKin]) { const v = CROSSING_VARIETY.kin.kinds[e.dungeonKin].vitals; if (e.bruiser) { tuneCrossingBruiser(c, v); c.bruTrio = e.bruTrio; } else if (e.croc) tuneCrossingCroc(c, v); } // crossing variety version 2: the Foundry Bailiffs or the Augerjaw as dungeon creatures, base vitals only; the crossing's own scaling below takes them as any creature there
       if (e.questingBeast) tuneQuestingBeast(c, this.save, characterStats(this.save));
       if (e.worldBeast) tuneWorldBeast(c, this.save, e.worldBeast, characterStats(this.save)); if (c.kind === "greatOctopus") octoTune(this, c, stalkerBaseVitals(this.save, characterStats(this.save))); skySeaTune(this, c); /* Thunderbelly's hunt: its pairing with the Aeromantle (sky-whale-hooks.ts) */ /* the Aeromantle: a world beast of the pool at the Foundry Bailiffs' power (great-octopus.ts OCTO_POWER) */ if (e.deepLair) Object.assign(c, { deepLair: e.deepLair, deepScaled: true }); // a lair of the Deep (the-deep.ts DEEP_SPECIALS): tuned below (tuneDeepLair), never by the floor
       if (e.mothChrysalis) { c.mothChrysalis = true; c.maxHp = c.hp = Math.max(40, Math.round(liveBeastReference(this.save, characterStats(this.save)).perHit * CHRYSALIS.hits)); c.damage = 0; c.aggro = true; } // release 708
@@ -10664,9 +10676,9 @@ export class Game {
       if (e.spinoRoom) tuneSpinoBeast(c, this.save, characterStats(this.save), { spinoRoom: true }); // the Spinosaurus in a big room (spino-rex.ts)
       if (e.apatoRoom) tuneApatoRoom(c, this.save, characterStats(this.save)); // the Earth Apatosaurus in a big room (earth-apato.ts)
       if (e.landCrab) strongFieldTune(tuneLandCrab(c, tuneGatePredator(Object.assign(createCombatant("gateRevenant", 0, 0, false, []), { gatePredator: true }), this.save, characterStats(this.save)), MARGIN_RULES.warden.revenantShare)); // the Land Crab: a Margin Warden's power (land-crab.ts CRAB_PROFILE), a strong field monster's over it (monster-pack.ts STRONG_FIELD)
-      if (e.croc) strongFieldTune(tuneCroc(c, tuneGatePredator(Object.assign(createCombatant("gateRevenant", 0, 0, false, []), { gatePredator: true }), this.save, characterStats(this.save)), MARGIN_RULES.warden.revenantShare)); // a crocodile: a Margin Warden's power, as the Land Crab (croc-burrow.ts tuneCroc), and STRONG_FIELD's over it
+      if (e.croc && !e.dungeonKin) strongFieldTune(tuneCroc(c, tuneGatePredator(Object.assign(createCombatant("gateRevenant", 0, 0, false, []), { gatePredator: true }), this.save, characterStats(this.save)), MARGIN_RULES.warden.revenantShare)); // a crocodile: a Margin Warden's power, as the Land Crab (croc-burrow.ts tuneCroc), and STRONG_FIELD's over it
       if (e.lemurTroupe) lemurFromSpawn(c, e); // a lemur of a troupe: its look, size, home and hiding tree (lemurs.ts); scaled to its region with every ordinary foe (scaleFresh)
-      if (e.bruiser) { tuneBruiser(c, stalkerBaseVitals(this.save, characterStats(this.save))); c.bruTrio = e.bruTrio; } // a Foundry Bailiff: a share of the Stalker's power (bruisers.ts BRUISER_POWER)
+      if (e.bruiser && !e.dungeonKin) { tuneBruiser(c, stalkerBaseVitals(this.save, characterStats(this.save))); c.bruTrio = e.bruTrio; } // a Foundry Bailiff: a share of the Stalker's power (bruisers.ts BRUISER_POWER)
       if (e.dinoWild) { if (e.pachyRoom || e.pachyAmbush) tunePachy(c, this.save, characterStats(this.save), { pachyRoom: true }); tuneDinoWild(c, e, this.save, characterStats(this.save)); } else // the Bonewild's dinosaurs (dino-wilds.ts): last, over the room beast's own tuning
       if (e.pachyRoom || e.pachyAmbush) tunePachy(c, this.save, characterStats(this.save), { ...(e.pachyRoom ? { pachyRoom: true } : { pachyAmbush: true }), ...(e.pachyDisguised ? { pachyDisguised: true, aggro: false } : {}) }); // the Pachycephalosaurus (pachy.ts)
       if (e.deepLair) this.tuneDeepLair(c, e.deepLair); // a lair of the Deep: the beast as its kin, by floor (the-deep.ts DEEP_SPECIALS.lair)
@@ -10694,7 +10706,7 @@ export class Game {
   extraDungeonSpawns() {
     const id = String(this.areaId()), h = dungeonHistory(this.save, id), map = this.map;
     if (map.arena || isArrayRun(id) || id.startsWith("hunt-") || h.resolved || h.combatClear?.completed) return [];
-    const base = (map.enemySpawns || []).filter((q) => !q.boss && !GUARDIAN_ROLES.includes(q.dungeonRole) && !q.worldBeast && !q.questingBeast && !q.marginWarden && !q.gatePredator && !q.ambient && !q.passiveBehavior && !q.objectiveId && !q.astralCompanionOf && !q.retreating && !q.farArraySummon && !q.stegoRoom && !pachyTuned(q) && !q.apatoRoom && !spinoTuned(q) /* the Wild Stegosaurus in a big room: one, and the extras as they would be without it */);
+    const base = (map.enemySpawns || []).filter((q) => !q.boss && !GUARDIAN_ROLES.includes(q.dungeonRole) && !q.worldBeast && !q.questingBeast && !q.marginWarden && !q.gatePredator && !q.ambient && !q.passiveBehavior && !q.objectiveId && !q.astralCompanionOf && !q.retreating && !q.farArraySummon && !q.stegoRoom && !pachyTuned(q) && !q.apatoRoom && !q.dungeonKin /* crossing variety 2: the Bailiffs and the Augerjaw are never copied */ && !spinoTuned(q) /* the Wild Stegosaurus in a big room: one, and the extras as they would be without it */);
     const n = Math.round(base.length * DUNGEON_BOOST.count), w = mapWidth(map, "dungeon"), out = [], taken = new Set(map.enemySpawns.map((q) => `${Math.round(q.x)},${Math.round(q.y)}`));
     for (let i = 0; i < n * 3 && out.length < n; i++) {
       const k = hashSeed(`${this.save.seed}:dungeon-boost:v1:${id}:${map.levelId || ""}:${i}`), b = base[k % base.length], r = DUNGEON_BOOST.near;
@@ -15250,7 +15262,7 @@ export class Game {
         const deckFrom = this.decksApply() ? this.standingDeck()?.level ?? null : null; // roof decks: a jump from a roof starts at its height
         this.jumpFrom = coyote ? fall.from : this.aerialHeld() ? this.fall.z : deckFrom ?? elevationAt(this.map, width0, p.x, p.y); // AERIAL: from the held air
         if (coyote) { fall.z = fall.from; fall.vz = -FALL.jumpExit; fall.t = 0; delete fall.rollT; } // coyote time: the fall is taken back to the ledge's height, held by the jump and handed its descent when it ends, as a jump off that ledge is
-        const highPlatform = this.treeArea() && deckFrom == null && (this.skyLevel > 0 || tileUnder(this.map, width0, p.x, p.y)?.skyPlatform); // canopy-steady: a jump from a deck is a deck's (a roof's) jump, whatever wood lies far below it
+        const highPlatform = this.treeArea() && (deckFrom == null || !!this.map?.groveAscent?.solve?.gaps) && (this.skyLevel > 0 || tileUnder(this.map, width0, p.x, p.y)?.skyPlatform || (deckFrom != null && !!this.map?.groveAscent?.solve?.gaps)); // a Grove Ascent's broken-bridge pass (grove-ascent.ts GROVE_PASSES.route): a jump from its decks is the sky hop, so the missing plank is one easy gap // canopy-steady: a jump from a deck is a deck's (a roof's) jump, whatever wood lies far below it
         this.jumpDur = (highPlatform ? JUMP.sky : JUMP.base) + skillRank(this.save, "quickening") * JUMP.quickening;
         const mount = this.mountRide();
         if (mount) this.jumpDur *= MOUNT_BEASTS[mount.beast].jump;
@@ -15430,7 +15442,7 @@ export class Game {
       if (deckStart) p.airElev = deckStart.level;
       const was = this.fall, held = this.fallApplies() ? was : null; if (!held) this.fall = null; // FALL: a fall begun earlier (held by a jump, or in the air); one the model no longer carries (the robot or a mount called up in the air) lands now, counted from where it began
       let fallStart = was ? was.from : deckStart ? deckStart.level : this.skyAir != null ? Math.max(before, this.skyAir) : before, drop = 0, hurt = 0;
-      let fallWhy = "", rolled = false; const jumpEnded = !p.jumping && now - (this.jumpUntil || -1e9) <= dt * 1000 + 1e-6, fallScale = this.skyAir != null ? this.skyAirScale || 1 : tileLiftScale(tileUnder(this.map, width, fromX, fromY));
+      let fallWhy = "", rolled = false; const jumpEnded = !p.jumping && now - (this.jumpUntil || -1e9) <= dt * 1000 + 1e-6, fallScale = this.skyAir != null ? (this.deckHop && this.canopyLaunch ? this.canopyDeckScale(roofDeckAt(this.map, fromX + .5, fromY + .75, this.skyAir)) : this.skyAirScale || 1) : deckStart && roofDeckById(this.map, deckStart.id)?.canopy ? this.canopyDeckScale(roofDeckById(this.map, deckStart.id)) : tileLiftScale(tileUnder(this.map, width, fromX, fromY)); // TREE_SHADOW: a fall off a canopy deck, or out of a jump from one, is drawn at the deck's scale (it was the ground's: she dropped to half her drawn height as it began)
       const finishFall = (height, instant = false) => {
         const raw0 = fallStart - height, bodyZ = held ? held.z : fallStart; if (!TREE_FALL.on && this.save.glider && !this.glide && !fallNow && raw0 >= GLIDE.minDrop && this.glideArea() && !this.mechUp() && !this.liftDrop && !this.aerialActive() /* AERIAL: held air, not a freefall */ && this.treeLaunch(now)) { /* release 669: a long fall is a freefall with the drone out too (the drone has Jump in a jump; the glider in a freefall); a drop off your own booster is a fall. 2026-11-13: only leaving a great tree (treeLaunch); any other drop is an ordinary fall */ this.glide = { z: bodyZ, vx: 0, vy: 0, vz: 0, open: false, fallFrom: fallStart, told: false, tree: true }; this.glideHome = this.treeGlideHome(fallStart); this.fall = null; this.message = GLIDE.falling; return; } // release 641: a long fall is a freefall: Jump opens the glider // release 635: the glider opens
         // FALL: over ground more than minDrop below them they are in the air, and fall (a jump holds its height until it ends and hands
