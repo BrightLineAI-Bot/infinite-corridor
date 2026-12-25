@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1431 (this merge, #1109); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1432 (this merge, #PRNUM); production serves `r1226-91e0982c7e69` (Publish run 48600826421, succeeded 2026-12-10; it includes 1214–1225). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1432 | Claude | claude/crossing-variety / #PRNUM | Crossing variety: independent monster rosters, masonry palettes and five floor plans | Merged (#PRNUM); preview follows. |
 | 1431 | Claude | claude/rite-pace / #1109 | Rite of Ascendancy paced to the player: denser, adaptive, tougher, four minutes | Merged (#1109); preview follows. |
 | 1430 | Claude | claude/grove-mend / #1108 | Grove Ascent: the route always holds once loaded | Merged (#1108); preview follows. |
 | 1429 | Claude | claude/listener-threat / #1107 | The Listener and his guardians at the Stalker's strength | Merged (#1107); preview follows. |
