@@ -6,6 +6,14 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Unreleased — the Nimbus rides over rises
+
+Tim (2026-12-26): "the Nimbus can just ride over it, similar to the Strider Rig... but it won't let you do the wall climb like the Strider Rig."
+
+**CODE:** `src/nimbus.ts`: `NIMBUS.stepUp` is `STRIDER_RIG.climb` (1), the rig's own number; `nimbusStepUp(game)` gives it while `nimbusRiding` holds and she is not swimming, else 0; `nimbusText` says it. `game.ts updateFrame` sets `player.stepUp = nimbusStepUp(this)` whenever she is not on the rig, after `tickNimbus` (before movement) and again after `tickStrider` (whose off-rig tick writes 0). `landscape.ts canStep` reads `entity.stepUp` as before, so walking, dodges, blows and pulls climb it through the collision mover. Test: `tests/nimbus-rises.test.ts`.
+
+**BOUNDARY:** No save change (`stepUp` is per frame). Taller rises still stop her and a jump adds nothing; steps down, falls and fall damage are as on foot. The rig's wall climb needs the rig; the Grip's cling is as on foot. Crown gate, railed bridges, roof decks and Pentagon limits are checked first as before. Swimming, mounted, aboard, on the rig, in the robot or drone, or gliding, the Nimbus gives no step. The Strider Rig's code and tests are unchanged.
+
 ## Release 1451 — the Rite's kin, a ramp from her stat points, and a safety cap (rite v3)
 
 Tim (2026-12-26): the Foundry Bailiffs, crabs, weaker Augerjaws and Mire Crocs, lemurs "can come into the Rite... it should push to where you are pretty quickly, and then push past where you are by the end"; tuned from stat points, not health; then "a safety cap for the weaker builds, and bring more of the tougher creatures late".
