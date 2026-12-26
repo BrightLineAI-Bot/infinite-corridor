@@ -7,20 +7,20 @@
 // Release 263: guardians and world beasts leave their creature's Echo by chance (ECHO_DROPS); ordinary kills do not.
 //
 // Data lives in ECHOES; the Game calls echoEvent() at its trigger points and tickEchoes() every frame.
-import { relicStatusDuration } from "./relic-armor.js?v=r1441-7a8e23b33a63"; // the Timemaster's Garb: the Echoes' marks on foes run longer
-import { QUEEN_ECHO, queenEtch } from "./machine-queen.js?v=r1441-7a8e23b33a63"; // the Machine Queen's Echo (Tim, 2026-12-04)
-import { COBRA_ECHO } from "./king-cobra.js?v=r1441-7a8e23b33a63"; // the King Cobra's Echo (Tim, 2026-12-05)
-import { SUN_ECHO } from "./sun-titan.js?v=r1441-7a8e23b33a63"; // the Sun Titan's Echo, the Nova Lion (Tim, 2026-12-06)
-import { MIMIC_ECHO } from "./mimic-eye.js?v=r1441-7a8e23b33a63"; // the Mimic Eye's Echo (Tim, 2026-12-06)
-import { unharmablePerson } from "./townsfolk.js?v=r1441-7a8e23b33a63"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { rng } from "./random.js?v=r1441-7a8e23b33a63";
-import { latticeEchoes, toggleLatticeSlot } from "./transit-lattice.js?v=r1441-7a8e23b33a63";
-import { ENCUMBERED } from "./hit-cast-passives.js?v=r1441-7a8e23b33a63"; // Maw's Hunger: a pull with no damage of its own (Tim, 2026-11-19)
-import { BEAST_PASSIVES, BEAST_PASSIVE_TEXT, BEAST_SLAIN_KEYS } from "./beast-passives.js?v=r1441-7a8e23b33a63"; // the lesser beasts' passives (Tim, 2026-12-12)
-import { CIRCUIT_ECHO_ID, CIRCUIT_ECHO } from "./bruisers.js?v=r1441-7a8e23b33a63"; // the Foundry Bailiffs' Echo, Closed Circuit (Tim, 2026-12-12)
-import { LIMBS_ECHO_ID, LIMBS_ECHO } from "./lemurs.js?v=r1441-7a8e23b33a63"; // the lemurs' Echo, Borrowed Limbs (2026-12-16)
-import { PAYLOAD_ECHO_ID, PAYLOAD_ECHO } from "./sky-whale.js?v=r1441-7a8e23b33a63"; // Thunderbelly's Echo, Payload Bay (Tim, 2026-12-18)
-import { EIGHT_MINDS, EIGHT_MINDS_ECHO } from "./great-octopus.js?v=r1441-7a8e23b33a63"; // the Aeromantle's Echo, Eight Minds (Tim, 2026-12-18)
+import { relicStatusDuration } from "./relic-armor.js?v=r1445-8a881246b864"; // the Timemaster's Garb: the Echoes' marks on foes run longer
+import { QUEEN_ECHO, queenEtch } from "./machine-queen.js?v=r1445-8a881246b864"; // the Machine Queen's Echo (Tim, 2026-12-04)
+import { COBRA_ECHO } from "./king-cobra.js?v=r1445-8a881246b864"; // the King Cobra's Echo (Tim, 2026-12-05)
+import { SUN_ECHO } from "./sun-titan.js?v=r1445-8a881246b864"; // the Sun Titan's Echo, the Nova Lion (Tim, 2026-12-06)
+import { MIMIC_ECHO } from "./mimic-eye.js?v=r1445-8a881246b864"; // the Mimic Eye's Echo (Tim, 2026-12-06)
+import { unharmablePerson } from "./townsfolk.js?v=r1445-8a881246b864"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { rng } from "./random.js?v=r1445-8a881246b864";
+import { latticeEchoes, toggleLatticeSlot } from "./transit-lattice.js?v=r1445-8a881246b864";
+import { ENCUMBERED } from "./hit-cast-passives.js?v=r1445-8a881246b864"; // Maw's Hunger: a pull with no damage of its own (Tim, 2026-11-19)
+import { BEAST_PASSIVES, BEAST_PASSIVE_TEXT, BEAST_SLAIN_KEYS } from "./beast-passives.js?v=r1445-8a881246b864"; // the lesser beasts' passives (Tim, 2026-12-12)
+import { CIRCUIT_ECHO_ID, CIRCUIT_ECHO } from "./bruisers.js?v=r1445-8a881246b864"; // the Foundry Bailiffs' Echo, Closed Circuit (Tim, 2026-12-12)
+import { LIMBS_ECHO_ID, LIMBS_ECHO } from "./lemurs.js?v=r1445-8a881246b864"; // the lemurs' Echo, Borrowed Limbs (2026-12-16)
+import { PAYLOAD_ECHO_ID, PAYLOAD_ECHO } from "./sky-whale.js?v=r1445-8a881246b864"; // Thunderbelly's Echo, Payload Bay (Tim, 2026-12-18)
+import { EIGHT_MINDS, EIGHT_MINDS_ECHO } from "./great-octopus.js?v=r1445-8a881246b864"; // the Aeromantle's Echo, Eight Minds (Tim, 2026-12-18)
 
 export const ECHO_VERSION = 1;
 export const NOTCHES = 3; // the notches every Wayfarer starts with; notchesFor(save) adds NOTCH_UNLOCKS on top

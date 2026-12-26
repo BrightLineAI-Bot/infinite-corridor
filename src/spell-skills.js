@@ -8,17 +8,17 @@
 // and re-exports AERIAL and RIFT_FLASH. This module never imports game.ts and holds no state: `riftAim`, `riftPress`,
 // `riftAimMark`, `riftFlashAt`, `_riftArm`, `_riftTarget`, `_riftAhead`, `castAction`, `aerialCasts`, `fall` and `glide` stay
 // on the Game. game.ts locals reach it as Game methods: armorBonus (armorGlyphBonus), tesseractHarm.
-import { relicSpellDuration } from "./relic-armor.js?v=r1441-7a8e23b33a63"; // relic armour (2026-12-24)
-import { mireUnder, mirePress } from "./beast-passive-run.js?v=r1441-7a8e23b33a63"; // Mire Walk (Tim, 2026-12-12)
-import { ACTION_MOTION } from "./action-motion.js?v=r1441-7a8e23b33a63";
-import { ALT_PASSIVES, makeRoomForSkill, RIFT_AIM, RIFT_AIM_PLAY, aerialChargesNow, aerialStepBlocked, altChosen, riftAimResolve, riftStep, riftStepAimed, riftStepReady, skillDurationScale } from "./constellation.js?v=r1441-7a8e23b33a63";
-import { APERTURE_SKILLS, skillRank } from "./items.js?v=r1441-7a8e23b33a63";
-import { CASTABLES, SLOT_ACTIONS, availableCastables, pairingMods, slotLabel, slotTool, slotted, toggleLantern } from "./spell-slots.js?v=r1441-7a8e23b33a63";
-import { closeViewAimYaw } from "./close-view.js?v=r1441-7a8e23b33a63";
-import { SHADOW_CLONE } from "./late-spells.js?v=r1441-7a8e23b33a63";
-import { edgeArm } from "./hit-cast-passives.js?v=r1441-7a8e23b33a63";
-import { skillGlyphMods } from "./glyphs.js?v=r1441-7a8e23b33a63";
-import { tileLiftScale } from "./landscape.js?v=r1441-7a8e23b33a63";
+import { relicSpellDuration } from "./relic-armor.js?v=r1445-8a881246b864"; // relic armour (2026-12-24)
+import { mireUnder, mirePress } from "./beast-passive-run.js?v=r1445-8a881246b864"; // Mire Walk (Tim, 2026-12-12)
+import { ACTION_MOTION } from "./action-motion.js?v=r1445-8a881246b864";
+import { ALT_PASSIVES, makeRoomForSkill, RIFT_AIM, RIFT_AIM_PLAY, RIFT_AIM_SURFACE, aerialChargesNow, aerialStepBlocked, altChosen, riftAimResolve, riftStep, riftStepAimed, riftStepReady, skillDurationScale } from "./constellation.js?v=r1445-8a881246b864";
+import { APERTURE_SKILLS, skillRank } from "./items.js?v=r1445-8a881246b864";
+import { CASTABLES, SLOT_ACTIONS, availableCastables, pairingMods, slotLabel, slotTool, slotted, toggleLantern } from "./spell-slots.js?v=r1445-8a881246b864";
+import { closeViewAimYaw } from "./close-view.js?v=r1445-8a881246b864";
+import { SHADOW_CLONE, CLONE_SURFACE } from "./late-spells.js?v=r1445-8a881246b864";
+import { edgeArm } from "./hit-cast-passives.js?v=r1445-8a881246b864";
+import { skillGlyphMods } from "./glyphs.js?v=r1445-8a881246b864";
+import { tileLiftScale } from "./landscape.js?v=r1445-8a881246b864";
 
 export const RIFT_FLASH = .6; // release 519: seconds an instant Rift Step lights its button
 // Aerial Step (moved from game.ts, where the fall code reads it): its two messages.
@@ -40,12 +40,12 @@ export function armRiftAim(game, now = game.lastUpdateNow || 0) {
 // The tap after arming: the point (the feet's point), its drawn height `z` for the ring, and an aimed height `air` (levels: a tap
 // on the sky or a wall face in Close View, closeViewAimPick). True when it took the tap (armed). RIFT_AIM_PLAY: a point past
 // the reach, or one the step cannot take, is met as far along its line as the step can go; the ring marks where it landed.
-export function placeRiftAim(game, x, y, now = game.lastUpdateNow || 0, z = null, air = null) {
+export function placeRiftAim(game, x, y, now = game.lastUpdateNow || 0, z = null, air = null, level = null) {
   if (!game.riftAimArmed()) return false;
-  game.riftAim = null; game._riftTarget = { x, y, air: Number.isFinite(air) ? air : null };
+  game.riftAim = null; game._riftTarget = { x, y, air: Number.isFinite(air) ? air : null, level: Number.isFinite(level) ? level : null }; // AIM_SURFACE: the surface tapped
   const ok = game.castCost(game.activateApertureSkill("rift-step")); game._riftTarget = null;
   const p = game.player, mx = ok ? p.x + .5 : x, my = ok ? p.y + .75 : y; // landed: the ring where the feet are now
-  game.riftAimMark = { x: mx, y: my, z: ok ? null : Number.isFinite(z) ? z : null, ok: !!ok, life: RIFT_AIM.mark, max: RIFT_AIM.mark };
+  game.riftAimMark = { x: mx, y: my, z: ok ? null : Number.isFinite(z) ? z : null, ok: !!ok, life: RIFT_AIM.mark, max: RIFT_AIM.mark, lift: ok ? game.standardFeetLift?.() ?? null : null }; // lift: the standard view's ring at her drawn feet (AIM_SURFACE)
   return true;
 }
 // RIFT_AIM_PLAY: the reticle while the aim is armed: where a step would land now (`riftAim.preview`: the feet's point, its air
@@ -55,15 +55,31 @@ export function riftAimPreview(game, now = game.lastUpdateNow || 0, force = fals
   const A = game.riftAim; if (!A) return null;
   if (!force && A.preview && A.due > 0) return A.preview;
   A.due = RIFT_AIM_PLAY.previewEvery;
-  const P = A.preview || (A.preview = { x: 0, y: 0, ok: false, air: null, cv: false });
+  const P = A.preview || (A.preview = { x: 0, y: 0, ok: false, air: null, cv: false, level: null, deck: null, lift: 0, missed: false, ax: 0, ay: 0, alift: 0 });
   // CLOSE_VIEW_AIM (Tim, 2026-12-22): in Close View the crosshair's ray is the aim, up and down included (a look at the sky or a
   // wall is a point in the air, a look at a roof or a ledge is that roof or ledge)
   const L = !A.drag ? game.aimCameraPoint?.(game.riftReach(), RIFT_AIM.levelTiles) : null; // RIFT_AIM.levelTiles: the reach along the aim, up into the sky
-  if (L) { const lx = L.x, ly = L.y, la = Number.isFinite(L.air) ? L.air : null, c = riftAimResolve(game, L, now, la); P.cv = true;
-    if (c.ok) { P.x = c.point.x; P.y = c.point.y; P.ok = true; P.air = c.air; } else { P.x = lx; P.y = ly; P.ok = false; P.air = null; } return P; }
+  if (L) { const la = Number.isFinite(L.air) ? L.air : null; P.cv = true; return aimPreviewOf(game, P, L, riftAimResolve(game, L, now, la)); }
   const p = game.player, d = A.drag || game.riftAimAhead(), m = Math.hypot(d.x, d.y) || 1, share = A.drag ? Math.min(1, m) : 1, reach = game.riftReach() * share;
-  const c = riftAimResolve(game, { x: p.x + .5 + d.x / m * reach, y: p.y + .75 + d.y / m * reach }, now); P.cv = false;
-  if (c.ok) { P.x = c.point.x; P.y = c.point.y; P.ok = true; P.air = c.air; } else { P.x = p.x + .5 + d.x / m * reach; P.y = p.y + .75 + d.y / m * reach; P.ok = false; P.air = null; }
+  P.cv = false; return aimPreviewOf(game, P, standardAimTarget(game, p.x + .5 + d.x / m * reach, p.y + .75 + d.y / m * reach), now);
+}
+// AIM_SURFACE (constellation.ts RIFT_AIM_SURFACE): the standard view's aim is a point on the screen, so the reticle is set on the
+// surface drawn there (game.ts standardAimPick: a deck, a bough or the ground, each at its drawn height). (x, y) is the flat point
+// a drag or the way ahead names from her feet; it is read as drawn from her feet's drawn height. Close View and a test's riftAimView
+// read the point itself. Returns the pick's reused record ({ x, y, level, deck, lift }).
+export function standardAimTarget(game, x, y) {
+  if (game.riftAimWanted?.() || typeof game.standardAimPick !== "function") { const o = game._aimFlat || (game._aimFlat = { x: 0, y: 0, level: null, deck: null, lift: 0 }); o.x = x; o.y = y; o.level = null; o.deck = null; o.lift = 0; return o; }
+  return game.standardAimPick(x, y - game.standardFeetLift());
+}
+// The reticle record from a resolve (RIFT_AIM_PLAY): where the step lands (the surface's level, deck and drawn lift), whether it can,
+// and the point aimed at when the step cannot go there (`missed`: drawn as a small red cross in the standard view). `c` may be a
+// time (now) to resolve `at` here.
+function aimPreviewOf(game, P, at, c) {
+  if (typeof c === "number") c = riftAimResolve(game, at, c);
+  P.ax = at.x; P.ay = at.y; P.alift = Number.isFinite(at.lift) ? at.lift : 0;
+  if (c.ok) { P.x = c.point.x; P.y = c.point.y; P.ok = true; P.air = c.air; P.level = c.level; P.deck = c.deck ?? null; P.missed = !!c.missed; }
+  else { P.x = at.x; P.y = at.y; P.ok = false; P.air = null; P.level = at.level ?? null; P.deck = at.deck ?? null; P.missed = false; }
+  P.lift = game.surfaceDrawLift ? game.surfaceDrawLift(P.x, P.y, P.deck) : 0;
   return P;
 }
 // One frame of the armed aim (game.update): the drag from the held button steers the reticle; letting the button go after a
@@ -77,7 +93,7 @@ export function tickRiftAim(game, dt, input, now) {
     if (input?.held?.(A.action) === true) {
       const g = input.aimDrag?.(A.action); if (g && A.drag && Math.hypot(g.x, g.y) < RIFT_AIM_PLAY.dragDead) { A.drag = null; A.due = 0; } // dragged back to the button: no drag (the let-go keeps the aim for a tap)
       else if (g && Math.hypot(g.x, g.y) >= RIFT_AIM_PLAY.dragDead) { const w = game.aimDragWorld(g.x, g.y, RIFT_AIM_PLAY.dragPx); if (w) { if (!A.drag) A.drag = { x: 0, y: 0 }; if (Math.abs(A.drag.x - w.x) + Math.abs(A.drag.y - w.y) > .02) A.due = 0; A.drag.x = w.x; A.drag.y = w.y; } }
-    } else { A.held = false; if (A.drag) { const P = game.riftAimPreview(now, true); if (P?.ok) { game.placeRiftAim(P.x, P.y, now, null, P.air); return; } A.drag = null; game.riftAimMark = { x: P?.x ?? 0, y: P?.y ?? 0, z: null, ok: false, life: RIFT_AIM.mark, max: RIFT_AIM.mark }; } } // nowhere that way: red, and the aim stays for a tap
+    } else { A.held = false; if (A.drag) { const P = game.riftAimPreview(now, true); if (P?.ok) { game.placeRiftAim(P.x, P.y, now, null, P.air, P.level); return; } A.drag = null; game.riftAimMark = { x: P?.x ?? 0, y: P?.y ?? 0, z: null, ok: false, life: RIFT_AIM.mark, max: RIFT_AIM.mark }; } } // nowhere that way: red, and the aim stays for a tap
   }
   if (A.due <= 0) game.riftAimPreview(now, true);
 }
@@ -219,16 +235,24 @@ export function cloneLookPreview(game, now = game.lastUpdateNow || 0, force = fa
   if (!force && L.due > 0) return P; L.due = RIFT_AIM_PLAY.previewEvery;
   const at = game.aimCameraPoint?.(SHADOW_CLONE.distance), p = game.player;
   if (!at) { P.ok = false; L.shown = false; return P; }
-  P.x = at.x; P.y = at.y; L.shown = true; const ox = at.x - (p.x + .5), oy = at.y - (p.y + .75); P.ox = ox; P.oy = oy;
-  P.ok = Math.hypot(ox, oy) <= SHADOW_CLONE.distance + 1e-6 && !!game.glyphWorld(now).canStand(p.x + ox, p.y + oy);
+  P.x = at.x; P.y = at.y; L.shown = true; const ox = at.x - (p.x + .5), oy = at.y - (p.y + .75); P.ox = ox; P.oy = oy; P.level = Number.isFinite(at.air) ? null : Number.isFinite(at.level) ? at.level : null;
+  P.ok = cloneSpotOk(game, ox, oy, P.level, now);
   return P;
 }
-export function openCloneLook(game, slot, now = game.lastUpdateNow || 0) { game.cloneLook = { slot, due: 0, preview: { x: 0, y: 0, ox: 0, oy: 0, ok: false } }; game.message = AIM_LATCH.clone; cloneLookPreview(game, now, true); }
+// AIM_SURFACE: can the shadow stand `ox, oy` from her feet, on the surface at `level` when the aim names one (constellation.ts
+// RIFT_AIM_SURFACE: that surface or nothing, never the ground under a deck), else on the ground there (game.canStand)?
+function cloneSpotOk(game, ox, oy, level, now) {
+  const p = game.player; if (!(Math.hypot(ox, oy) <= SHADOW_CLONE.distance + 1e-6)) return false;
+  if (level == null || !game.blinkFooting) return !!game.glyphWorld(now).canStand(p.x + ox, p.y + oy);
+  const T = RIFT_AIM_SURFACE.tol, from = Number(game.playerLevel?.(true)) || 0; if (level > from + CLONE_SURFACE.rise + T) return false; // late-spells.ts CLONE_SURFACE: no higher than her own rise
+  const f = game.blinkFooting(p.x + ox, p.y + oy, level, T); return !!f && f.level >= level - T - 1e-6;
+}
+export function openCloneLook(game, slot, now = game.lastUpdateNow || 0) { game.cloneLook = { slot, due: 0, preview: { x: 0, y: 0, ox: 0, oy: 0, ok: false, level: null } }; game.message = AIM_LATCH.clone; cloneLookPreview(game, now, true); }
 export function tickCloneLook(game, dt, now) { const L = game.cloneLook; if (!L) return; if (!game.aimCameraLive?.()) { cancelAimModes(game, "view"); return; } L.due -= dt; if (L.due <= 0) cloneLookPreview(game, now, true); }
 // The latched clone confirmed: cast through the slot (its cooldown and cost), standing at the crosshair's point; red stays.
 function confirmCloneLatch(game, slot, now) {
   const L = game.cloneLook, p = game.player; let P = L?.preview;
-  if (P && L.shown) { const ox = P.x - (p.x + .5), oy = P.y - (p.y + .75); P.ox = ox; P.oy = oy; P.ok = P.ok && Math.hypot(ox, oy) <= SHADOW_CLONE.distance + 1e-6 && !!game.glyphWorld(now).canStand(p.x + ox, p.y + oy); } // MOVE_CAMERA (round 3): the point that was shown, from where she stands now
+  if (P && L.shown) { const ox = P.x - (p.x + .5), oy = P.y - (p.y + .75); P.ox = ox; P.oy = oy; P.ok = P.ok && cloneSpotOk(game, ox, oy, P.level ?? null, now); } // MOVE_CAMERA (round 3): the point that was shown, from where she stands now
   else P = cloneLookPreview(game, now, true);
   if (!P?.ok) { game.message = AIM_LATCH.cloneNowhere; return false; }
   game._cloneTarget = P; let ok = false; try { ok = game.castSlot(slot, now); } finally { game._cloneTarget = null; }

@@ -8,8 +8,8 @@
 // Ember Refuge, a seeded `chance` per crossing). Which of the seven it is comes from the crossing's seed, so a crossing
 // always holds the same bell; one already rung hangs silent. Rung bells are remembered in save.lore.bells (the bells rung,
 // as a string of digits; additive, normalised here). All writing is original to the game. Pure rules: no DOM.
-import { hashSeed } from "./random.js?v=r1441-7a8e23b33a63";
-import { READING_BANDS, arcanaRate, regionVersionOf, regionFrame } from "./lore.js?v=r1441-7a8e23b33a63";
+import { hashSeed } from "./random.js?v=r1445-8a881246b864";
+import { READING_BANDS, arcanaRate, regionVersionOf, regionFrame } from "./lore.js?v=r1445-8a881246b864";
 
 // Release 577 (Tim: "they shouldn't just be trapped in specific dungeons... if I don't get the bell in one dungeon... it should
 // just go to another dungeon... randomly... until I get them... unless there's a way to... note in this square... where the

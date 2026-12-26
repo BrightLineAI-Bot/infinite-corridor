@@ -4,8 +4,8 @@
 // bolts, the tail whirl, the stomp's ring, the chill, the heal and the buffs). Drawing only: nothing here changes the game.
 // Close View: the companion's card is replaced by his skinned body (close-view.ts admitHatchling sets HATCH_DRAW.skipBody while it
 // paints the cards); his mother and the pen stay cards; the visuals lie on the floor.
-import { drawTriceratopsBody } from "./triceratops-render.js?v=r1441-7a8e23b33a63";
-import { HATCHLING } from "./hatchling.js?v=r1441-7a8e23b33a63";
+import { drawTriceratopsBody } from "./triceratops-render.js?v=r1445-8a881246b864";
+import { HATCHLING } from "./hatchling.js?v=r1445-8a881246b864";
 
 const TAU = Math.PI * 2;
 export const HATCH_ART = Object.freeze({

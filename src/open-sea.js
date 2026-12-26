@@ -6,8 +6,8 @@
 //              unless the Wayfarer drives through it with an oar burst (dodge).
 //   iceberg    Drifting ice (cold seas): slow floes that bounce off land and each other; ramming one cracks the hull.
 // Data and pure rules; game.ts supplies the world (water test, hurt, hull) and draws through renderer.ts.
-import { hashSeed, rng } from "./random.js?v=r1441-7a8e23b33a63";
-import { coldSea } from "./landscape.js?v=r1441-7a8e23b33a63";
+import { hashSeed, rng } from "./random.js?v=r1445-8a881246b864";
+import { coldSea } from "./landscape.js?v=r1445-8a881246b864";
 export { coldSea };
 
 // Version 2 (release 156): sea features (landscape.ts addSeaFeatures) in sections first seen from then on.

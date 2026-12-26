@@ -24,10 +24,10 @@
 // hp, attackSpeed, spellCooldown, defense, dodgeCost, damageTaken), characterStats (stamina, movement), awardExperience, the
 // kill's drop rolls and the constellation's dodge/kill/tick hooks. No new actor, AI, projectile or array: the afterimage is one
 // pending record per game, and the overkill carry is one blow at most every `gap` seconds.
-import { APERTURE_BANDS, apertureBand, activeSkill } from "./items.js?v=r1441-7a8e23b33a63";
-import { latticePassives } from "./transit-lattice.js?v=r1441-7a8e23b33a63";
-import { pointsFree } from "./constellation.js?v=r1441-7a8e23b33a63";
-import { unharmablePerson } from "./townsfolk.js?v=r1441-7a8e23b33a63";
+import { APERTURE_BANDS, apertureBand, activeSkill } from "./items.js?v=r1445-8a881246b864";
+import { latticePassives } from "./transit-lattice.js?v=r1445-8a881246b864";
+import { pointsFree } from "./constellation.js?v=r1445-8a881246b864";
+import { unharmablePerson } from "./townsfolk.js?v=r1445-8a881246b864";
 
 const f = Object.freeze;
 export const APERTURE_BOARD = f({
@@ -76,7 +76,7 @@ export const APERTURE_BOARD = f({
       text: "+30% to all your damage.", trade: "30% less maximum health." }),
   }),
 });
-// Movement and the two speeds never pass these with every source together (benders-gourd.js?v=r1441-7a8e23b33a63's Slipstream ceiling is the same .6;
+// Movement and the two speeds never pass these with every source together (benders-gourd.js?v=r1445-8a881246b864's Slipstream ceiling is the same .6;
 // ascetic-headdress.ts ASCETIC.ground.speedCap .6): the board fills the room under them, and never more.
 export const MOVE_CEILING = .6, SPEED_CEILING = .6;
 export const NODE_IDS = Object.keys(APERTURE_BOARD.nodes), KEYSTONE_IDS = Object.keys(APERTURE_BOARD.keystones);

@@ -9,17 +9,18 @@
 // method of the same name for each. This module never imports game.ts and holds no state: `shadowClone`, `cloneAim`,
 // `cloneAimLeft`, `_cloneAimAt` and `glyphTimers` stay on the Game under the same names. game.ts locals reach it as Game
 // methods: armorBonus (armorGlyphBonus), derivedStats (characterStats), attackHits (primaryAttackHits), alertFoe (alertEnemy).
-import { relicSpellDuration } from "./relic-armor.js?v=r1441-7a8e23b33a63"; // relic armour (2026-12-24)
-import { SHADOW_CLONE, CLONE_AIM, chargeDistance, clampPlacement, cloneEchoes, cloneOffset, clonePosition } from "./late-spells.js?v=r1441-7a8e23b33a63";
-import { FIELD, FIELD_PASSIVES, AURA_SHARDS, fieldOn } from "./lattice-fields.js?v=r1441-7a8e23b33a63";
-import { SPELLS } from "./items.js?v=r1441-7a8e23b33a63";
-import { echoEvent } from "./echoes.js?v=r1441-7a8e23b33a63";
-import { imbueSpark } from "./brawler-spells.js?v=r1441-7a8e23b33a63";
-import { mapWidth } from "./tool-kit.js?v=r1441-7a8e23b33a63";
-import { pairingMods } from "./spell-slots.js?v=r1441-7a8e23b33a63";
-import { unharmablePerson } from "./townsfolk.js?v=r1441-7a8e23b33a63";
-import { wayfarerDamage } from "./combat.js?v=r1441-7a8e23b33a63";
-import { DRIVERS_WHIP, isDriversWhip, castLash, lashFirstHits } from "./drivers-whip.js?v=r1441-7a8e23b33a63";
+import { relicSpellDuration } from "./relic-armor.js?v=r1445-8a881246b864"; // relic armour (2026-12-24)
+import { SHADOW_CLONE, CLONE_SURFACE, CLONE_AIM, chargeDistance, clampPlacement, cloneEchoes, cloneOffset, clonePosition } from "./late-spells.js?v=r1445-8a881246b864";
+import { FIELD, FIELD_PASSIVES, AURA_SHARDS, fieldOn } from "./lattice-fields.js?v=r1445-8a881246b864";
+import { SPELLS } from "./items.js?v=r1445-8a881246b864";
+import { echoEvent } from "./echoes.js?v=r1445-8a881246b864";
+import { imbueSpark } from "./brawler-spells.js?v=r1445-8a881246b864";
+import { mapWidth } from "./tool-kit.js?v=r1445-8a881246b864";
+import { pairingMods } from "./spell-slots.js?v=r1445-8a881246b864";
+import { unharmablePerson } from "./townsfolk.js?v=r1445-8a881246b864";
+import { wayfarerDamage } from "./combat.js?v=r1445-8a881246b864";
+import { DRIVERS_WHIP, isDriversWhip, castLash, lashFirstHits } from "./drivers-whip.js?v=r1445-8a881246b864";
+import { RIFT_AIM_SURFACE } from "./constellation.js?v=r1445-8a881246b864";
 
 export const CLONE_HIT = Object.freeze({ melee: true, clone: true }); // the Shadow Clone's swing (cloneSwing): a melee source (hit-cast-passives.ts isMeleeSource)
 
@@ -48,16 +49,18 @@ export function castShadowClone(game, spell, cds, key, now = game.lastUpdateNow 
   if (game.shadowCloneActive(now) && !game.shadowClone.boxing) { // release 503: a Shadow Boxing echo is replaced, not stepped into
     if (game.shadowClone.charging) game.tickCloneCharge(false, now); // release 417
     const origin={x:game.player.x+.5,y:game.player.y+.45},sourceUntil=game.shadowClone.until,at = clonePosition(game.player, game.shadowClone), w = game.glyphWorld(now);
-    if (!w.canStand(at.x, at.y)) { game.shadowClone.blockedUntil = now + SHADOW_CLONE.blockedFor * 1000; game.message = "Blocked: you cannot stand where your shadow is."; return false; }
+    const F = cloneFooting(game, at), from = cloneFrom(game); // AIM_SURFACE: on a map with decks (or a shadow set on a surface) she arrives on the surface the shadow stands on
+    if (F === false || (F === null && !w.canStand(at.x, at.y))) { game.shadowClone.blockedUntil = now + SHADOW_CLONE.blockedFor * 1000; game.message = F === false && game.shadowClone.dz > CLONE_SURFACE.rise + RIFT_AIM_SURFACE.tol ? CLONE_SURFACE.high : "Blocked: you cannot stand where your shadow is."; return false; }
     (game.glyphVisuals ||= []).push({ kind: "arc", x: game.player.x + .5, y: game.player.y + .45, tx: at.x + .5, ty: at.y + .45, color: "#7a5fc0", life: .3, max: .3 });
     game.player.x = at.x; game.player.y = at.y; game.player.invulnerableUntil = Math.max(game.player.invulnerableUntil || 0, now + 150);
+    if (F && game.landBlink) game.landBlink(F, from, now); // stands on it (a deck too), or falls from where she was by the ordinary rule, as Rift Step does
     game.recordCastVisual(spell.id,{},'swap',{origin,target:{x:at.x+.5,y:at.y+.45},aim:{x:at.x+.5-origin.x,y:at.y+.45-origin.y},sourceUntil});
     game.shadowClone = null; game.cloneAim = false; game.message = "You step into your shadow."; game.sync(); return true;
   }
   if ((cds[key] || 0) > 0) { game.message = `${spell.name} recovers in ${Math.ceil(cds[key])}s.`; return false; }
   const o = cloneOffset(game.movingNow ? game.player.lastMoveVector : null, game.save.lastAim, SHADOW_CLONE.near); // release 417: right next to you
   game.shadowClone = { ox: o.x, oy: o.y, until: now + spell.lifetime * 1000 * relicSpellDuration(game.save) /* relic-armor.ts: the Timemaster's Garb */ }; game.cloneAim = false;
-  const aimed = game._cloneTarget; if (aimed) { game.shadowClone.ox = aimed.ox; game.shadowClone.oy = aimed.oy; } // AIM_LATCH: the aim mode's confirm sets it at the crosshair (no charge)
+  const aimed = game._cloneTarget; if (aimed) { game.shadowClone.ox = aimed.ox; game.shadowClone.oy = aimed.oy; setCloneLevel(game, aimed.level); } // AIM_LATCH: the aim mode's confirm sets it at the crosshair (no charge); AIM_SURFACE: on the surface under it
   if (game.castAction && !aimed) game.shadowClone.charging = { action: game.castAction, start: now, dir: { x: o.x / SHADOW_CLONE.near, y: o.y / SHADOW_CLONE.near } };
   cds[key] = spell.cooldown * game.glyphLoadout("spell", spell.id).mods.cooldown /* release 467 (Codex audit I002): Heavy and Swift count */ * (1 - pairingMods(game.save).cooldown) * (1 - game.armorBonus().spellCooldown);
   {const origin={x:game.player.x+.5,y:game.player.y+.45},at=clonePosition(game.player,game.shadowClone);game.recordCastVisual(spell.id,{},'create',{origin,target:{x:at.x+.5,y:at.y+.45},aim:{x:at.x+.5-origin.x,y:at.y+.45-origin.y},sourceUntil:game.shadowClone.until});}
@@ -79,16 +82,33 @@ export function tickCloneCharge(game, held, now = game.lastUpdateNow || 0) {
   if (!c.aimed && (now - c.start) / 1000 >= CLONE_AIM.hold) { game.cloneAim = true; game.cloneAimLeft = CLONE_AIM.window; game.message = CLONE_AIM.armed; } // CLONE_AIM: a hold with no drag arms the tap, as Rift Step's does
 }
 // A tap while the clone waits to be set places it there (up to SHADOW_CLONE.placeRange away). True when it took the tap.
-export function placeShadowClone(game, x, y, now = game.lastUpdateNow || 0) {
+export function placeShadowClone(game, x, y, now = game.lastUpdateNow || 0, level = null) {
   if (!game.cloneAim || !game.shadowCloneActive(now)) { game.cloneAim = false; return false; }
-  const o = clampPlacement(x - (game.player.x + .5), y - (game.player.y + .45));
+  const named = level != null && Number.isFinite(Number(level)), feet = named ? .75 : .45, dx = x - (game.player.x + .5), dy = y - (game.player.y + feet), o = clampPlacement(dx, dy); // AIM_SURFACE: a named surface's point is the feet's own (its feet land on the reticle)
   Object.assign(game.shadowClone, { ox: o.x, oy: o.y }); game.cloneAim = false; game.cloneAimLeft = 0; game.message = "Your shadow settles there.";
+  setCloneLevel(game, named && Math.hypot(o.x - dx, o.y - dy) < 1e-6 ? level : null); // the surface tapped (not when the tap was past the range: then the surface under it)
   return true;
+}
+// AIM_SURFACE (constellation.ts RIFT_AIM_SURFACE; Tim, 2026-12-25): the shadow stands on a surface, not only a point. `dz` (levels, on
+// game.shadowClone, additive, in the exact-resume snapshot with the clone) is that surface's height over where she stood when it was set; the shadow keeps
+// its offset from her (late-spells.ts clonePosition), and its height with it. Set from a named surface (a tap in the standard view on
+// the deck or bough drawn there, Close View's crosshair on one); none named, the highest surface under her own height.
+function cloneFrom(game) { const v = Number(game.playerLevel?.(true)); return Number.isFinite(v) ? v : 0; }
+function setCloneLevel(game, level) { const c = game.shadowClone; if (!c) return; if (level != null && Number.isFinite(Number(level))) c.dz = Number(level) - cloneFrom(game); else delete c.dz; }
+// The footing the swap stands on at the clone's place `at` (a position): { level, deck }; false when the surface it stands on is not
+// there to stand on; null where the old rule holds (no decks on the map and no height set: the ground under it, game.canStand).
+export function cloneFooting(game, at) {
+  const c = game.shadowClone, named = c && Number.isFinite(c.dz); if (!named && !game.decksApply?.()) return null; if (!game.blinkFooting) return null;
+  const T = RIFT_AIM_SURFACE.tol, want = cloneFrom(game) + (named ? c.dz : 0); if (named && c.dz > CLONE_SURFACE.rise + T) return false; const f = game.blinkFooting(at.x, at.y, want, named ? T : CLONE_SURFACE.rise); // none named: the highest surface there within her rise
+  return f && (!named || f.level >= want - T - 1e-6) ? f : false;
 }
 // CLONE_AIM: is the clone's tap armed, and where is it (the reticle: the clone's feet and the reach of a placement; one object,
 // reused)?
 export function cloneAimArmed(game, now = game.lastUpdateNow || 0) { return !!game.cloneAim && game.shadowCloneActive(now) && !game.shadowClone.charging; }
-export function cloneAimPoint(game) { const c = game.shadowClone; if (!c) return null; const P = game._cloneAimAt || (game._cloneAimAt = { x: 0, y: 0, range: SHADOW_CLONE.placeRange }); P.x = game.player.x + c.ox + .5; P.y = game.player.y + c.oy + .75; P.range = SHADOW_CLONE.placeRange; return P; }
+export function cloneAimPoint(game) { const c = game.shadowClone; if (!c) return null; const P = game._cloneAimAt || (game._cloneAimAt = { x: 0, y: 0, range: SHADOW_CLONE.placeRange, lift: NaN, ok: true }); P.x = game.player.x + c.ox + .5; P.y = game.player.y + c.oy + .75; P.range = SHADOW_CLONE.placeRange;
+  const F = cloneFooting(game, { x: P.x - .5, y: P.y - .75 }); P.ok = F !== false; P.lift = NaN;
+  if (game.surfaceDrawLift) { const want = Number.isFinite(c.dz) ? cloneFrom(game) + c.dz : null, d = F ? F.deck : want != null ? game.deckAtLevel?.(P.x, P.y, want) : null; if (F || want != null) P.lift = game.surfaceDrawLift(P.x, P.y, d?.id ?? null); }
+  return P; } // AIM_SURFACE: drawn on the surface it stands on (or, red, on the one it was set on)
 // CLONE_AIM: while the button that cast the clone is held, a drag from it points where the shadow travels (any direction; its
 // length, of CLONE_AIM.dragPx, is the share of the full distance it goes).
 // In Close View a hold of Shadow Clone opens the aim mode instead (spell-skills.ts AIM_LATCH, 2026-12-23), and the button's drag

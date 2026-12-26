@@ -9,11 +9,11 @@
 // with armour drops (items.ts generateItem, relic-armor.ts RELIC_ARMOR_LOOT) and strong foes' relic drops (relic-drops.ts).
 // The Golden Needle (relic-armor.ts GOLDEN_NEEDLE) is laid and taken the same way, on its own record; it gives no item and never drops.
 // This module appends objects after terrain generation; it never edits tiles, regenerates a section or grants gear on load.
-import { homePass, registerFindObject, registerRelicSource } from './relic-hunter.js?v=r1441-7a8e23b33a63';
-import { hashSeed } from './random.js?v=r1441-7a8e23b33a63';
-import { FIND_PLACE, reachableFindTile, settleFindSpot } from './landscape.js?v=r1441-7a8e23b33a63';
-import { normalizeSockets } from './glyphs.js?v=r1441-7a8e23b33a63';
-import { RELIC_ARMOR, RELIC_ARMOR_IDS, GOLDEN_NEEDLE, ensureRelicArmorPiece, ensureGoldenNeedle, isRelicArmorId } from './relic-armor.js?v=r1441-7a8e23b33a63';
+import { homePass, registerFindObject, registerRelicSource } from './relic-hunter.js?v=r1445-8a881246b864';
+import { hashSeed } from './random.js?v=r1445-8a881246b864';
+import { FIND_PLACE, reachableFindTile, settleFindSpot } from './landscape.js?v=r1445-8a881246b864';
+import { normalizeSockets } from './glyphs.js?v=r1445-8a881246b864';
+import { RELIC_ARMOR, RELIC_ARMOR_IDS, GOLDEN_NEEDLE, ensureRelicArmorPiece, ensureGoldenNeedle, isRelicArmorId } from './relic-armor.js?v=r1445-8a881246b864';
 
 const f = Object.freeze;
 // Where each piece's site lies (sections out from Ember Refuge, Chebyshev ring). Gentler pieces nearer, the heavy ones farther.

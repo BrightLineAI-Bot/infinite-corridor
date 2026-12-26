@@ -1,4 +1,4 @@
-import { CLOSE_VIEW_FEEL } from "./close-view-polish.js?v=r1441-7a8e23b33a63"; // the game-feel pass: the controller's deadzones and curves (its `pad` row)
+import { CLOSE_VIEW_FEEL } from "./close-view-polish.js?v=r1445-8a881246b864"; // the game-feel pass: the controller's deadzones and curves (its `pad` row)
 export function normalizeVector(x, y) {
   const m = Math.hypot(x, y);
   return m > 1 ? { x: x / m, y: y / m } : { x, y };
@@ -122,11 +122,20 @@ export const PAD_RUMBLE_BIT = Object.freeze(Object.fromEntries(PAD_RUMBLE.order.
 // a touch hides it. `stickDead`: the tilt that counts as a direction (the larger axis wins). Held, a direction repeats after
 // `delayMs`, then every `rateMs`. `graceMs`: once the menus have closed, a fresh A or B this soon is swallowed, so mashing B out of
 // the menus never dodges (or A never jumps). `orthoWeight`: in padMenuPick, how much more a sideways gap counts than the distance
-// ahead. `look`: the second stick (the Atlas pans with it), `zoomOut`/`zoomIn` the triggers (the Atlas zooms). `controls`: what
-// the ring stops on; `tabRows`: tab rows, the first found in this order; `skipStart`: where a menu's first ring never lands (the
-// section header's ‹ Menu and the X), unless nothing else is there.
+// ahead. `zoomOut`/`zoomIn` the triggers (the Atlas zooms). `controls`: what the ring stops on; `tabRows`: tab rows, the first
+// found in this order; `skipStart`: where a menu's first ring never lands (the section header's ‹ Menu and the X), unless nothing
+// else is there.
+// The cursor in menus (Tim, 2026-12-25: "Make the cursor work in menus too"): the second stick moves the standard view's cursor
+// (PAD_STANDARD.cursor: its speed, clamp and idle hide, drawn above the menus) and `point` (R3, fixed in menus like the rest) taps
+// what is under it as a finger would (padTap). The ring stays where it is while the cursor moves; a control the cursor taps takes
+// the ring (A then presses it again, the D-pad goes on from it). The second stick no longer pans the Atlas (1438 did): `edge` is
+// the Atlas map's edge-scroll instead (padCursorEdge). Pushed against the map's edge (`inset` px inside it) the cursor stops there
+// and the map pans that way, `speed` CSS px a second at full tilt; a push held `breakMs` lets the cursor through to the controls
+// beyond, unless fewer than `room` px of screen lie past that edge (the screen's own edge: it holds and pans for as long as pushed).
+// `rectMs`: how often (moving) main.ts reads the map's rectangle again.
 export const PAD_MENU = Object.freeze({
-  buttons: Object.freeze({ accept: 0, back: 1, prevTab: 4, nextTab: 5, zoomOut: 6, zoomIn: 7, up: 12, down: 13, left: 14, right: 15 }),
+  buttons: Object.freeze({ accept: 0, back: 1, prevTab: 4, nextTab: 5, zoomOut: 6, zoomIn: 7, point: 10, up: 12, down: 13, left: 14, right: 15 }),
+  edge: Object.freeze({ inset: 10, speed: 360, breakMs: 650, room: 48, rectMs: 250 }),
   stickDead: .5, delayMs: 380, rateMs: 110, graceMs: 400, orthoWeight: 2.5, retryMs: 200,
   controls: "button, a[href], input, select, textarea, summary, [tabindex]:not([tabindex=\"-1\"])",
   tabRows: Object.freeze([".section-tabs", ".options-tabs", ".codex-tabs", "[role=\"tablist\"]"]),
@@ -257,6 +266,24 @@ export function padCursorStep(c, sx, sy, dt, w, h, now, hx = w / 2, hy = h / 2) 
   if (c.on && now - c.at > C.hideMs) { c.on = false; return true; }
   return false;
 }
+// The Atlas's edge-scroll (PAD_MENU.edge), after padCursorStep: `c` the cursor (it gains `edgeMs`, how long it has been held at an
+// edge), (px, py) where it was before the step, (sx, sy) the shaped stick, `rect` the map's {left, top, right, bottom} (CSS px), (w,
+// h) the screen. A cursor that was on the map and is pushed past an edge's inset is held there (until breakMs, where there is room
+// beyond) and `out` gets the pan: CSS px the view moves this frame, x east, y south (0, 0 for none). Returns whether it pans. Pure;
+// no allocation.
+export function padCursorEdge(c, px, py, sx, sy, dt, rect, w, h, out) {
+  out.x = 0; out.y = 0; sx = Number(sx) || 0; sy = Number(sy) || 0;
+  if (!c?.on || !rect || !(rect.right - rect.left > 0 && rect.bottom - rect.top > 0) || !(px >= rect.left && px <= rect.right && py >= rect.top && py <= rect.bottom)) { if (c) c.edgeMs = 0; return false; }
+  const E = PAD_MENU.edge, lo = PAD_STANDARD.cursor.edge, t = Math.min(.05, Math.max(0, dt)), k = E.speed * t, free = (Number(c.edgeMs) || 0) >= E.breakMs;
+  const l = rect.left + E.inset, r = rect.right - E.inset, u = rect.top + E.inset, d = rect.bottom - E.inset;
+  let caught = false;
+  if (sx < 0 && c.x < l) { caught = true; out.x = -k * Math.min(1, -sx); if (!free || rect.left - lo < E.room) c.x = l; }
+  else if (sx > 0 && c.x > r) { caught = true; out.x = k * Math.min(1, sx); if (!free || w - lo - rect.right < E.room) c.x = r; }
+  if (sy < 0 && c.y < u) { caught = true; out.y = -k * Math.min(1, -sy); if (!free || rect.top - lo < E.room) c.y = u; }
+  else if (sy > 0 && c.y > d) { caught = true; out.y = k * Math.min(1, sy); if (!free || h - lo - rect.bottom < E.room) c.y = d; }
+  c.edgeMs = caught ? (Number(c.edgeMs) || 0) + t * 1000 : 0;
+  return caught;
+}
 // Keyboard keys -> actions (also the hint machinery's glyphs: "[J]" in a hint is the Attack key; glyphText below).
 export const KEY_ACTIONS = Object.freeze({
   j: "attack", q: "tool", r: "tool",
@@ -308,6 +335,7 @@ export function createInput(root, host = globalThis, options = {}) {
       oculus: false, // 2026-11-15: the Oculus's own button under the compass
       lock: false, // the game-feel pass: a controller's right stick click (Close View's lock-on; main.ts)
       aim: false, // traversal round 4: a controller's hold-to-aim button (spell-skills.ts PAD_AIM); no key or touch button
+      menuPoint: false, // PAD_MENU.buttons.point (R3) in a menu: main.js?v=r1445-8a881246b864's cursor taps under it; no key, touch button or play action
     },
     target = { x: 0, y: 0 },
     keys = new Set(),
@@ -319,6 +347,9 @@ export function createInput(root, host = globalThis, options = {}) {
   // The input used last (traversal round 4: the hints show the controller's buttons after a controller was used): "touch", "keys"
   // or "pad". Set by a key going down, a finger on the game or a button, and a controller's button or a stick pushed past its deadzone.
   let lastDevice = "touch";
+  // A press that makes the input "touch": a finger or a pen (or a browser that does not say). A desktop mouse's click does not
+  // (2026-12-25 review: keyboard players saw touch hints until their next key).
+  const touchPress = (e) => { const t = e?.pointerType; return t !== "mouse"; };
   const pointers = new Map();
   // Hold-or-tap buttons (Tim, 2026-12-12: hold Pack to talk to the spider; holdOrTap below). While a hold's `active()` says yes,
   // its button no longer latches on the press: a release under `ms` latches the button's own action (the tap, made on the
@@ -383,7 +414,7 @@ export function createInput(root, host = globalThis, options = {}) {
     target.y = v.y;
   }
   canvas.onpointerdown = (e) => {
-    lastDevice = "touch";
+    if (touchPress(e)) lastDevice = "touch";
     pointers.set(e.pointerId, {
       x: e.clientX,
       y: e.clientY,
@@ -451,12 +482,12 @@ export function createInput(root, host = globalThis, options = {}) {
   const endCapture = (button) => { const f = pad.capture; pad.capture = null; pad.skip = true; if (f) try { f(button); } catch { /* the menu went away */ } };
   // ---------------------------------------------------------------- menus on a controller (PAD_MENU)
   // main.ts says which menu is open (hooks.root(): the open dialog or overlay, or null), how to go back from it (hooks.back) and
-  // what the Atlas does with the second stick and the triggers (hooks.aux). While root() names one, pollPad reads the controller
+  // what the Atlas does with the triggers (hooks.aux; the second stick shapes pad.point for main.js?v=r1445-8a881246b864's cursor, R3 latches "menuPoint"). While root() names one, pollPad reads the controller
   // every frame for the menu alone (pollMenu): no step, no look, no action but Start's. One record; the controls are listed only
   // when the ring moves or the page under it is rebuilt, never a frame.
   const hooks = { root: null, back: null, aux: null };
-  const nav = { root: null, el: null, on: false, dir: 0, wait: 0, aux: 0, auxWait: 0, grace: 0, retry: 0, edges: 0, mem: new WeakMap() };
-  const M = PAD_MENU, MB = PAD_MENU.buttons, NAV_BUTTONS = [MB.accept, MB.back, MB.prevTab, MB.nextTab, MB.zoomOut, MB.zoomIn, MB.up, MB.down, MB.left, MB.right];
+  const nav = { root: null, el: null, on: false, dir: 0, wait: 0, grace: 0, retry: 0, edges: 0, mem: new WeakMap() };
+  const M = PAD_MENU, MB = PAD_MENU.buttons, NAV_BUTTONS = [MB.accept, MB.back, MB.prevTab, MB.nextTab, MB.zoomOut, MB.zoomIn, MB.point, MB.up, MB.down, MB.left, MB.right];
   const navStill = () => !!(options.reduceMotion || options.safeMode || host.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
   const navClass = (on) => { try { root.documentElement?.classList?.toggle(M.navClass, on); } catch { /* no page */ } };
   const usable = (el) => { if (!el || el.disabled || el.hidden) return false; const r = el.getBoundingClientRect?.(); return !!r && r.width > 0 && r.height > 0; };
@@ -495,7 +526,7 @@ export function createInput(root, host = globalThis, options = {}) {
   }
   function navPlace() { const list = navControls(nav.root), el = navStart(nav.root, list); if (el) navShow(el, list); return !!el; }
   function navEnter(r) {
-    navUnmark(); nav.root = r; nav.dir = -1; nav.aux = -1; nav.retry = 0; // a direction already held when the menu opens waits to be let go
+    navUnmark(); nav.root = r; nav.dir = -1; nav.retry = 0; // a direction already held when the menu opens waits to be let go
     for (let i = 0; i < PAD_COUNT; i++) if (pad.down[i]) releaseKey(PAD_KEY[i]); // a play button held: let go of its action, still down (no press until released)
     pad.move.x = pad.move.y = pad.look.x = pad.look.y = pad.point.x = pad.point.y = 0;
     if (lastDevice === "pad") nav.on = true; else { nav.on = false; navClass(false); }
@@ -547,13 +578,19 @@ export function createInput(root, host = globalThis, options = {}) {
   const navDirOf = (b, x, y) => padPressed(b[MB.up]) ? 1 : padPressed(b[MB.down]) ? 2 : padPressed(b[MB.left]) ? 3 : padPressed(b[MB.right]) ? 4 : stickDir(x, y);
   const stickDir = (x, y) => { x = Number(x) || 0; y = Number(y) || 0; const d = M.stickDead; return Math.abs(x) >= Math.abs(y) ? (x > d ? 4 : x < -d ? 3 : 0) : (y > d ? 2 : y < -d ? 1 : 0); };
   // A held direction: once at once, again after delayMs, then every rateMs (one step a frame at most). Returns whether to step.
-  function navRepeat(dir, which, ms) {
-    const prev = which ? nav.aux : nav.dir;
-    if (prev === -1) { if (!dir) { if (which) nav.aux = 0; else nav.dir = 0; } return false; } // held since the menu opened: wait for the let-go
-    if (dir !== prev) { if (which) { nav.aux = dir; nav.auxWait = M.delayMs; } else { nav.dir = dir; nav.wait = M.delayMs; } return dir !== 0; }
+  function navRepeat(dir, ms) {
+    const prev = nav.dir;
+    if (prev === -1) { if (!dir) nav.dir = 0; return false; } // held since the menu opened: wait for the let-go
+    if (dir !== prev) { nav.dir = dir; nav.wait = M.delayMs; return dir !== 0; }
     if (!dir) return false;
-    if (which) { nav.auxWait -= ms; if (nav.auxWait > 0) return false; nav.auxWait = Math.max(1, nav.auxWait + M.rateMs); return true; }
     nav.wait -= ms; if (nav.wait > 0) return false; nav.wait = Math.max(1, nav.wait + M.rateMs); return true;
+  }
+  // The second stick shaped as the cursor's (padLook's deadzone, curve and speed, never Y-inverted) into pad.point.
+  function padPointRead(x, y) {
+    const P = CLOSE_VIEW_FEEL.pad, dz = Number(options.padDeadzone), dead = dz >= PAD_STICK_SETTINGS.deadzone.min && dz <= PAD_STICK_SETTINGS.deadzone.max ? dz : P.dead;
+    padStick(Number(x), Number(y), dead * P.lookDead / P.dead, P.outer, P.lookCurve, pad.point);
+    const sp = Number(options.padLookSpeed), speed = sp >= PAD_STICK_SETTINGS.lookSpeed.min && sp <= PAD_STICK_SETTINGS.lookSpeed.max ? sp : 1;
+    pad.point.x *= speed; pad.point.y *= speed;
   }
   function pollMenu(dt, r, act) {
     const gp = firstPad(); if (!gp) return;
@@ -565,17 +602,17 @@ export function createInput(root, host = globalThis, options = {}) {
       if (on && !pad.down[i]) { pad.down[i] = 1; if (!skip) { edges |= 1 << i; lastDevice = "pad"; if (act[i] === "pause" && !NAV_BUTTONS.includes(i)) pause = true; } }
       else if (!on && pad.down[i]) pad.down[i] = 0; }
     const swap = options.padSwapSticks === true, m = swap ? 2 : 0, l = swap ? 0 : 2;
-    const dir = navDirOf(b, a[m], a[m + 1]), aux = stickDir(a[l], a[l + 1]);
-    if (dir || aux) lastDevice = "pad";
+    const dir = navDirOf(b, a[m], a[m + 1]); padPointRead(a[l], a[l + 1]);
+    if (dir || pad.point.x || pad.point.y) lastDevice = "pad";
     if (pause) latch.add("pause"); // Start resumes, as it always has
+    if (edges & (1 << MB.point)) latch.add("menuPoint"); // R3: main.js?v=r1445-8a881246b864's cursor taps what is under it (padTap); never play's "lock"
     if (edges & (1 << MB.back)) { navBack(); return; } // back first: whatever else was pressed this frame, the menu it was meant for is going
     if (edges & (1 << MB.accept)) navAccept();
     else if (edges & (1 << MB.prevTab)) navTab(-1);
     else if (edges & (1 << MB.nextTab)) navTab(1);
     if (nav.root !== r) return; // A or a tab opened somewhere else: the next frame finds it
-    if (navRepeat(dir, 0, ms)) navMove(dir);
-    if (hooks.aux) {
-      if (navRepeat(aux, 1, ms)) hookCall(hooks.aux, r, "pan", aux === 4 ? 1 : aux === 3 ? -1 : 0, aux === 2 ? 1 : aux === 1 ? -1 : 0);
+    if (navRepeat(dir, ms)) navMove(dir);
+    if (hooks.aux) { // the second stick is the cursor's now (main.ts: the Atlas edge-scrolls under it)
       if (edges & (1 << MB.zoomIn)) hookCall(hooks.aux, r, "zoom", 1, 0);
       if (edges & (1 << MB.zoomOut)) hookCall(hooks.aux, r, "zoom", -1, 0);
     }
@@ -583,8 +620,9 @@ export function createInput(root, host = globalThis, options = {}) {
     if (nav.on && nav.el && !inside(r, nav.el)) { nav.el = null; nav.retry = 0; }
     if (nav.on && !nav.el && (nav.retry -= ms) <= 0) { nav.retry = M.retryMs; navPlace(); }
   }
-  // A touch anywhere hides the ring (the next controller press shows it again where it was).
-  host.addEventListener?.("pointerdown", () => { if (padTapping) return; lastDevice = "touch"; if (nav.on) navHide(); }, true); // padTap's own made-up press is the controller's
+  // A touch anywhere hides the ring (the next controller press shows it again where it was). A mouse's click hides it too, but
+  // leaves the input used last as it was (touchPress).
+  host.addEventListener?.("pointerdown", (e) => { if (padTapping) return; if (touchPress(e)) lastDevice = "touch"; if (nav.on) navHide(); }, true); // padTap's own made-up press is the controller's
   function pollPad(dt, paused) {
     if (pad.capture && performance.now() > pad.captureUntil) endCapture(-1);
     if (pad.n <= 0) { if (nav.root) { navUnmark(); nav.root = null; } return; }
@@ -623,7 +661,7 @@ export function createInput(root, host = globalThis, options = {}) {
   let actionTap = null;
   const HOLD_ENDS = ["pointerup", "pointercancel"];
   const press = (b, e) => {
-    if (!padTapping) lastDevice = "touch";
+    if (!padTapping && touchPress(e)) lastDevice = "touch";
     const H = holdFor(b.dataset.action);
     if (H) return pressHold(H, b, e);
     e.preventDefault();
@@ -694,7 +732,9 @@ export function createInput(root, host = globalThis, options = {}) {
   // PAD_STANDARD.cursor: a tap made by the controller's cursor at (x, y) (CSS px, the viewport's): what lies there gets what a finger
   // would give it. The game's canvas (or nothing over it): its "worldtap", as a tap on the game. Anything else (a HUD control): the
   // control under it (PAD_STANDARD.cursor.controls, else the element) gets pointerdown, pointerup and a click, as a finger's tap
-  // does. While it runs the made-up press leaves the input used last on the controller. Returns "world", "control" or "".
+  // does; a slider is set where it is tapped, a picker steps to its next choice (as A does) and a text box takes focus (made-up
+  // events do neither). In a menu (PAD_MENU) the control tapped takes the ring, when the ring may stop on it and it is still
+  // there. While it runs the made-up press leaves the input used last on the controller. Returns "world", "control" or "".
   const padEvent = (type, x, y) => {
     const C = PAD_STANDARD.cursor, init = { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, pointerId: C.pointerId, pointerType: "mouse", isPrimary: true, button: 0, buttons: type === "pointerdown" ? 1 : 0 };
     const PE = host.PointerEvent || globalThis.PointerEvent; if (PE) try { return new PE(type, init); } catch { /* an older browser */ }
@@ -710,10 +750,29 @@ export function createInput(root, host = globalThis, options = {}) {
     const t = el.closest?.(PAD_STANDARD.cursor.controls) || el;
     if (t.disabled) return "";
     padTapping = true;
-    try { for (const type of ["pointerdown", "pointerup"]) { const ev = padEvent(type, x, y); if (ev) t.dispatchEvent?.(ev); } t.click?.(); }
+    try {
+      for (const type of ["pointerdown", "pointerup"]) { const ev = padEvent(type, x, y); if (ev) t.dispatchEvent?.(ev); }
+      const k = kind(t);
+      if (k === "range") padSlide(t, x); else if (k === "select") navCycle(t, 1, true); else if (k === "text") t.focus?.(); else padClick(t, x, y);
+      const r = nav.root; if (r && inside(r, t) && usable(t) && t.matches?.(M.controls)) { if (nav.on) navShow(t, null); else nav.mem.set(r, { el: t, id: t.id || "", text: String(t.textContent || "").trim().slice(0, 80), tag: t.tagName, idx: nav.mem.get(r)?.idx || 0 }); }
+    }
     catch (error) { try { host.reportError?.(error); } catch { /* nowhere */ } }
     finally { padTapping = false; }
     return "control";
+  }
+  // The tap's click, where the cursor is (a canvas reads clientX/Y: the Atlas's section); el.click() where the browser has no
+  // pointer or mouse events to make (its click carries no place).
+  function padClick(t, x, y) {
+    const PE = host.PointerEvent || globalThis.PointerEvent, ME = host.MouseEvent || globalThis.MouseEvent;
+    let ev = null; try { ev = PE ? padEvent("click", x, y) : ME ? new ME("click", { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, button: 0, detail: 1 }) : null; } catch { ev = null; }
+    if (ev) t.dispatchEvent?.(ev); else t.click?.();
+  }
+  // A slider tapped at x (CSS px): its value there, in its own steps (navMove's rounding), as a finger's tap on the track sets it.
+  function padSlide(el, x) {
+    const b = el.getBoundingClientRect?.(); if (!b || !(b.width > 0)) return;
+    const lo = Number(el.min) || 0, hi = el.max === "" || el.max == null ? 100 : Number(el.max), by = Number(el.step) > 0 ? Number(el.step) : 1, f = Math.min(1, Math.max(0, (x - b.left) / b.width));
+    const dec = Math.min(6, (String(by).split(".")[1] || "").length), v = Number(Math.min(hi, Math.max(lo, lo + Math.round((f * (hi - lo)) / by) * by)).toFixed(dec));
+    if (String(v) !== String(el.value)) { el.value = String(v); navFire(el, "input"); navFire(el, "change"); }
   }
   root.addEventListener?.("click", (e) => {
     const tap = actionTap;
@@ -774,8 +833,9 @@ export function createInput(root, host = globalThis, options = {}) {
     },
     // The controller: whether one is connected and its name (Options -> Controls), and the right stick, shaped (the Close View camera).
     pad() { return { connected: pad.n > 0, name: pad.name }; },
-    // Menus on a controller (PAD_MENU): main.js?v=r1441-7a8e23b33a63's three answers. root() the menu open now (a dialog or an overlay; null in play),
-    // back(root) one level back from it, aux(root, "pan", dx, dy | "zoom", +1/-1, 0) the second stick and the triggers. Read a frame.
+    // Menus on a controller (PAD_MENU): main.js?v=r1445-8a881246b864's three answers. root() the menu open now (a dialog or an overlay; null in play),
+    // back(root) one level back from it, aux(root, "zoom", +1/-1, 0) the triggers (the second stick is the cursor's: padPoint and
+    // R3's "menuPoint", main.ts padMenuCursorFrame). Read a frame.
     setMenuHooks(h = {}) { hooks.root = typeof h.root === "function" ? h.root : null; hooks.back = typeof h.back === "function" ? h.back : null; hooks.aux = typeof h.aux === "function" ? h.aux : null; },
     // The control the focus ring is on (null with none showing), and the menu it is in.
     menuFocus() { return nav.on ? nav.el : null; },

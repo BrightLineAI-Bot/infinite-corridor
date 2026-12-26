@@ -1,4 +1,4 @@
-import { hashSeed } from "./random.js?v=r1441-7a8e23b33a63";
+import { hashSeed } from "./random.js?v=r1445-8a881246b864";
 // Potion tiers (release 339; Tim, 2026-10-23: "there's a potion, a high potion, and a Max potion... high potion... twice the
 // amount... the Max potion will heal... your health to full. A high potion cost 3 potions, and the Max potion cost 5 potions";
 // "you can just set the Max potion as your potion"). The Restorative Draught is the plain Potion. High and Max Potions are
