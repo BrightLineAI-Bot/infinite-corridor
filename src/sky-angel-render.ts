@@ -105,9 +105,9 @@ function eyeTable(kind, frame, pose) {
 const EYES = Object.fromEntries(["sixfoldHerald", "fourfacedWarden", "vigilWheel"].map((kind) => [kind, POSES.map((_, pose) => Array.from({ length: ANGEL_SPRITE.frames[kind] }, (__, f) => eyeTable(kind, f, pose)))]));
 export const angelEyeCount = (kind) => (EYES[kind]?.[0]?.[0]?.length || 0) / 3;
 // The eyes, live: almond, iris, a pupil turned toward her, a glint; a lid when this eye blinks.
-function drawEyes(ctx, q, kind, frame, pose, quiet) {
+function drawEyes(ctx, q, kind, frame, pose, quiet, bob = 0) {
   const T = EYES[kind]?.[pose]?.[frame]; if (!T) return;
-  const { k, u, flip, e } = q, by = q.b, lx = (Number(e.angelLookX) || 0) * flip, ly = Number(e.angelLookY) || 0, E = SKY_ANGELS.eyes, t = quiet ? 0 : q.t, seed = (e.id?.length || 3) * 1.37;
+  const { k, u, flip, e } = q, by = q.b + bob, lx = (Number(e.angelLookX) || 0) * flip, ly = Number(e.angelLookY) || 0, E = SKY_ANGELS.eyes, t = quiet ? 0 : q.t, seed = (e.id?.length || 3) * 1.37;
   const [ivory, deep, gold, light] = q.p, hot = pose > 0;
   for (let i = 0, n = 0; i < T.length; i += 3, n++) {
     const x = k + flip * T[i] * u, y = by - T[i + 1] * u, r = T[i + 2] * u, ph = (t + seed + n * .73) % E.every, lid = !quiet && ph < E.blink ? 1 - Math.abs(ph / E.blink * 2 - 1) : 0;
@@ -206,7 +206,7 @@ function drawAngel(ctx, q) {
   }
   const scale = q.u / u;
   ctx.drawImage(sprite, q.k - sprite.width * scale / 2, q.b - u * box.foot * scale + bob, sprite.width * scale, sprite.height * scale);
-  drawEyes(ctx, { ...q, b: q.b + bob }, kind, frame, pose, quiet);
+  drawEyes(ctx, q, kind, frame, pose, quiet, bob);
 }
 export const ANGEL_BODIES = { sixfoldHerald: drawAngel, fourfacedWarden: drawAngel, vigilWheel: drawAngel };
 
