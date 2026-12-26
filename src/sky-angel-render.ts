@@ -1,21 +1,29 @@
-// The Skylands' angels in the standard view (sky-angels.ts; monster-pack.ts sixfoldHerald, fourfacedWarden, vigilWheel). Seen from above
-// and a little in front, as every creature is: gold, ivory and light, with eyes that blink and turn to follow the Wayfarer.
+// The Skylands' host in the standard view (sky-angels.ts; monster-pack.ts sixfoldHerald, fourfacedWarden, vigilWheel, lotusVotary,
+// cloudbearer: the Vane Lantern, the Mask Totem, the Crooked Orrery, the Threadwright and the Carillon Strider). Seen from above and a
+// little in front, as every creature is: gold, ivory and light, strange rather than sacred, with eyes and lenses that blink and turn to
+// follow the Wayfarer.
 //
-// Cost: each body is painted once per kind, pose (idle, winding up, striking), facing, drawn size and wing-beat frame (`frames`, a few
-// a cycle) into a small canvas (cachedAngel, bounded by `max`, as monster-render.ts cachedHaunt does) and stamped every frame. Their
-// glows are one cached radial sprite per colour and size (no gradient is made per frame). Only the eyes are drawn live: a filled almond,
-// a pupil turned toward her and a lid when it blinks, from per-kind eye tables built once at load (no allocation per frame). Reduced
-// Motion holds the wings and rings still and the eyes open; they still turn. Without a DOM canvas (tests) everything paints directly.
+// Cost: each body is painted once per kind, pose (idle, winding up, striking), facing, drawn size and frame of its cycle (`frames`, a
+// few a cycle) into a small canvas (cachedAngel, bounded by `max`, as monster-render.ts cachedHaunt does) and stamped every frame. Their
+// glows are one cached radial sprite per colour and size (no gradient is made per frame). Only the eyes are drawn live: an almond (or a
+// round lens), a pupil turned toward her and a lid (or a shutter) when it blinks, from per-kind tables built once at load (no allocation
+// per frame). Reduced Motion holds the blades, hoops, arms and legs still and the eyes open; they still turn. Without a DOM canvas
+// (tests) everything paints directly.
 import { SKY_ANGELS } from "./sky-angels.ts";
 
 const TAU = Math.PI * 2;
 export const ANGEL_SPRITE = Object.freeze({
   max: 96, // cached body pictures at most (oldest dropped first)
   glowMax: 24,
-  fps: Object.freeze({ sixfoldHerald: 7, fourfacedWarden: 6, vigilWheel: 5, lotusVotary: 4, cloudbearer: 4 }),
-  frames: Object.freeze({ sixfoldHerald: 4, fourfacedWarden: 4, vigilWheel: 8, lotusVotary: 4, cloudbearer: 4 }),
-  box: Object.freeze({ sixfoldHerald: Object.freeze({ w: 3.2, h: 3, foot: 2.75 }), fourfacedWarden: Object.freeze({ w: 3, h: 2.9, foot: 2.6 }), vigilWheel: Object.freeze({ w: 3.4, h: 3.3, foot: 2.95 }), lotusVotary: Object.freeze({ w: 2.6, h: 2.6, foot: 2.35 }), cloudbearer: Object.freeze({ w: 2.8, h: 2.5, foot: 2.25 }) }),
+  fps: Object.freeze({ sixfoldHerald: 5, fourfacedWarden: 2.5, vigilWheel: 5, lotusVotary: 4, cloudbearer: 4 }),
+  frames: Object.freeze({ sixfoldHerald: 4, fourfacedWarden: 8, vigilWheel: 8, lotusVotary: 4, cloudbearer: 4 }),
+  box: Object.freeze({ sixfoldHerald: Object.freeze({ w: 3.2, h: 3, foot: 2.75 }), fourfacedWarden: Object.freeze({ w: 3, h: 2.9, foot: 2.6 }), vigilWheel: Object.freeze({ w: 3.4, h: 3.3, foot: 2.95 }), lotusVotary: Object.freeze({ w: 3.2, h: 2.8, foot: 2.5 }), cloudbearer: Object.freeze({ w: 2.7, h: 2.8, foot: 2.55 }) }),
   bob: Object.freeze([1.3, .03]),
+  // how each kind's eyes are drawn: an almond with a slit ("eye") or a round lens with a shutter ("lens")
+  look: Object.freeze({ sixfoldHerald: "lens", fourfacedWarden: "eye", vigilWheel: "lens", lotusVotary: "lens", cloudbearer: "eye" }),
+  // whether its picture is mirrored to face the way it faces: none of the five has a front that reads (the eyes still turn), so each
+  // keeps one set of pictures, half the cache a facing would take
+  mirror: Object.freeze({ sixfoldHerald: false, fourfacedWarden: false, vigilWheel: false, lotusVotary: false, cloudbearer: false }),
 });
 let quietNow = false; // Reduced Motion or safe mode, as the frame's telegraphs and effects were told (monster-render.ts)
 export function noteAngelQuiet(v) { quietNow = !!v; }
@@ -36,92 +44,129 @@ function cachedGlow(ctx, x, y, r, color, alpha) {
   }
   const prior = ctx.globalAlpha; ctx.globalAlpha = prior * alpha; ctx.drawImage(c, x - r, y - r, r * 2, r * 2); ctx.globalAlpha = prior;
 }
-// A feathered wing: `n` long feathers fanning from the root (rx, ry) between angles a0 and a1 (canvas radians), `len` long.
-function wing(ctx, rx, ry, a0, a1, len, n, fill, edge, line, u) {
-  for (let i = n - 1; i >= 0; i--) {
-    const k = n > 1 ? i / (n - 1) : .5, a = a0 + (a1 - a0) * k, L = len * (.72 + .28 * Math.sin(Math.PI * (.25 + .6 * k))), w = len * .13;
-    const tx = rx + Math.cos(a) * L, ty = ry + Math.sin(a) * L, nx = -Math.sin(a) * w, ny = Math.cos(a) * w, mx = rx + Math.cos(a) * L * .55, my = ry + Math.sin(a) * L * .55;
-    ctx.fillStyle = fill; ctx.strokeStyle = line; ctx.lineWidth = Math.max(1, u * .018);
-    ctx.beginPath(); ctx.moveTo(rx, ry); ctx.quadraticCurveTo(mx + nx, my + ny, tx, ty); ctx.quadraticCurveTo(mx - nx, my - ny, rx, ry); ctx.fill(); ctx.stroke();
-    ctx.strokeStyle = edge; ctx.lineWidth = Math.max(1, u * .012); ctx.beginPath(); ctx.moveTo(rx + (tx - rx) * .2, ry + (ty - ry) * .2); ctx.lineTo(tx, ty); ctx.stroke();
-  }
-}
-function greatWing(ctx, X, Y, side, feathers, root, u, fill, edge, line) {
-  for (let i = feathers.length - 1; i >= 0; i--) {
-    const [x, y, a, L] = feathers[i], bx = side * x, tx = side * (x + Math.cos(a) * L), ty = y + Math.sin(a) * L, w = L * .16, nx = -Math.sin(a) * w * side, ny = Math.cos(a) * w, mx = (bx + tx) / 2, my = (y + ty) / 2;
-    ctx.fillStyle = fill; ctx.strokeStyle = line; ctx.lineWidth = Math.max(1, u * .016);
-    ctx.beginPath(); ctx.moveTo(X(bx), Y(y)); ctx.quadraticCurveTo(X(mx + nx), Y(my + ny), X(tx), Y(ty)); ctx.quadraticCurveTo(X(mx - nx), Y(my - ny), X(bx), Y(y)); ctx.fill(); ctx.stroke();
-    ctx.strokeStyle = edge; ctx.lineWidth = Math.max(1, u * .012); ctx.beginPath(); ctx.moveTo(X(bx + (tx - bx) * .15), Y(y + (ty - y) * .15)); ctx.lineTo(X(tx), Y(ty)); ctx.stroke();
-  }
-  const [wx, wy] = feathers[feathers.length - 1]; // the arm, and the coverts along it
-  ctx.strokeStyle = edge; ctx.lineWidth = Math.max(2, u * .06); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(X(side * root[0]), Y(root[1])); ctx.quadraticCurveTo(X(side * (root[0] + wx) / 2), Y((root[1] + wy) / 2 + .08), X(side * wx), Y(wy)); ctx.stroke();
-  ctx.fillStyle = fill; for (let i = 1; i < feathers.length; i += 2) { const [x, y] = feathers[i]; ctx.beginPath(); ctx.ellipse(X(side * x), Y(y - .04), u * .07, u * .045, 0, 0, TAU); ctx.fill(); }
-}
 function ellipseStroke(ctx, x, y, rx, ry, rot, color, width) { ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath(); ctx.ellipse(x, y, Math.max(.5, rx), Math.max(.5, ry), rot, 0, TAU); ctx.stroke(); }
-function flame(ctx, x, y, w, h, outer, inner) {
-  ctx.fillStyle = outer; ctx.beginPath(); ctx.moveTo(x, y - h); ctx.bezierCurveTo(x + w * .9, y - h * .45, x + w, y - h * .1, x, y); ctx.bezierCurveTo(x - w, y - h * .1, x - w * .9, y - h * .45, x, y - h); ctx.fill();
-  ctx.fillStyle = inner; ctx.beginPath(); ctx.moveTo(x, y - h * .7); ctx.bezierCurveTo(x + w * .45, y - h * .35, x + w * .5, y - h * .08, x, y); ctx.bezierCurveTo(x - w * .5, y - h * .08, x - w * .45, y - h * .35, x, y - h * .7); ctx.fill();
-}
+const shadow = (ctx, k, b, rx, ry, a = .32) => { ctx.fillStyle = `rgba(20,14,4,${a})`; ctx.beginPath(); ctx.ellipse(k, b, rx, ry, 0, 0, TAU); ctx.fill(); };
+// A stroke drawn twice, a dark line under a lighter one (a rod, a limb, a stilt).
+function rod(ctx, pts, under, over, w) { for (const [c, lw] of [[under, w], [over, w * .62]]) { ctx.strokeStyle = c; ctx.lineWidth = Math.max(1, lw); ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]); ctx.stroke(); } }
 
-// ---------------------------------------------------------------- the eyes (positions in body units: x right of centre, y up from the feet)
-// Built once: for each kind, frame and pose (0 idle, 1 windup, 2 attack), a flat table [x, y, r, ...]. Wing eyes ride the wing frames.
+// ---------------------------------------------------------------- geometry (body units: x right of centre, y up from the feet)
+// Built once: for each kind, frame and pose (0 idle, 1 windup, 2 attack), a flat table of eyes [x, y, r, ...] read off the same
+// geometry the paint uses, so the live eyes sit where the picture put them.
 const POSES = ["idle", "windup", "attack"];
-const beatOf = (kind, frame, pose) => { const n = ANGEL_SPRITE.frames[kind]; return pose === 1 ? -.8 : pose === 2 ? 1 : Math.sin(frame / n * TAU); };
-// A great wing (the right one; the left is its mirror): an arm from the root out to the wrist at `arm` radians (math angle, up
-// positive) and `reach` long, with `n` long feathers hanging from it: those near the root droop, those at the tip run on along the
-// arm, longer toward the tip. Each feather [x, y, angle, length] in body units.
-function wingFeathers(root, arm, reach, len, n) {
-  const out = []; for (let i = 0; i < n; i++) { const t = .12 + .88 * i / (n - 1), x = root[0] + Math.cos(arm) * reach * t, y = root[1] + Math.sin(arm) * reach * t; out.push([x, y, arm - (1 - t) * 1.75 - .12, len * (.38 + .62 * t)]); }
+const cycle = (kind, frame) => frame / ANGEL_SPRITE.frames[kind] * TAU;
+const TILT = .3; // how much of a point's depth (toward the viewer, +) shows as a drop on screen (the view is from above and in front)
+
+// The Vane Lantern: twelve blades hinged at a cap, closing into a cage round the lens (`open` 0) or springing out like a fan (1).
+const LANTERN = Object.freeze({ blades: 12, top: 2.28, lens: 1.38, low: .5, mid: .62 });
+function lanternGeometry(frame, pose) {
+  const L = LANTERN, br = Math.sin(cycle("sixfoldHerald", frame)), open = pose === 1 ? .55 : pose === 2 ? 1 : .1 + .08 * br, blades = [];
+  for (let i = 0; i < L.blades; i++) {
+    const phi = (i + .5) / L.blades * TAU, sx = Math.sin(phi), d = Math.cos(phi), mid = L.mid + .32 * open, tipR = .05 + .95 * open, tipY = L.low + .62 * open, midY = 1.42 + .2 * open;
+    blades.push({ d, w: .05 + .09 * Math.abs(d), top: [sx * .1, L.top - d * .1 * TILT], mid: [sx * mid, midY - d * mid * TILT], tip: [sx * tipR, tipY - d * tipR * TILT] });
+  }
+  blades.sort((a, b) => a.d - b.d); // back to front
+  return { open, blades };
+}
+const onCurve = (B, t) => { const a = 1 - t; return [a * a * B.top[0] + 2 * a * t * B.mid[0] + t * t * B.tip[0], a * a * B.top[1] + 2 * a * t * B.mid[1] + t * t * B.tip[1]]; };
+
+// The Mask Totem: a square stone prism turning on its point, a mask on each side, two stone hands circling it.
+const TOTEM = Object.freeze({ half: .3, base: .62, top: 2.02, hands: .8, masks: Object.freeze(["moon", "keyhole", "shell", "bell"]) });
+function totemGeometry(frame, pose) {
+  const T = TOTEM, th = cycle("fourfacedWarden", frame) + Math.PI / 4 + .2, faces = [];
+  for (let i = 0; i < 4; i++) { const phi = th + i * Math.PI / 2, c = Math.cos(phi); if (c > .02) faces.push({ i, c, x: Math.sin(phi) * T.half, d: c * T.half, tx: c, mask: T.masks[i] }); }
+  faces.sort((a, b) => a.d - b.d);
+  const lift = pose === 1 ? .18 : pose === 2 ? .05 : 0, reach = pose === 1 ? 1.12 : pose === 2 ? .92 : 1, hands = [];
+  for (let h = 0; h < 2; h++) { const a = -th * 1.5 + h * Math.PI + (pose === 2 ? .5 : 0), d = Math.cos(a); hands.push({ x: Math.sin(a) * T.hands * reach, y: 1.12 + h * .42 + lift - d * T.hands * TILT, d, s: .9 + .12 * d, side: h ? -1 : 1 }); }
+  return { th, faces, hands };
+}
+// Where each mask keeps its eyes, in the mask's own frame (x across the face, y up from its centre).
+const MASK_EYES = Object.freeze({ moon: Object.freeze([[-.09, .05, .045], [.07, .05, .04]]), keyhole: Object.freeze([[0, .08, .05]]), shell: Object.freeze([[-.05, .1, .028], [.08, .02, .03], [-.03, -.08, .034]]), bell: Object.freeze([]) });
+const MASK_Y = 1.5, TALLY_Y = .98; // a mask's centre on its face, and its tally of three small eyes under it
+
+// The Crooked Orrery: three mismatched hoops round a white core, each turning on its own axes at its own speed.
+const ORRERY = Object.freeze({ c: Object.freeze([0, 1.36]),
+  hoops: Object.freeze([
+    Object.freeze({ shape: "square", r: .78, spin: 1, tilt: .5, rock: 1, yaw: .4 }),
+    Object.freeze({ shape: "triangle", r: .9, spin: -1, tilt: 1.15, rock: -1, yaw: -.7 }),
+    Object.freeze({ shape: "oval", r: 1, spin: 2, tilt: -.35, rock: 2, yaw: 1.2 }),
+  ]) });
+function hoopOutline(shape, r) { // its local points (u, v) and, for each, whether a lens sits there
+  if (shape === "oval") return Array.from({ length: 24 }, (_, i) => { const a = i / 24 * TAU; return [Math.cos(a) * r, Math.sin(a) * r * .46, i % 6 === 0]; });
+  const n = shape === "square" ? 4 : 3, out = [], corner = (k) => { const a = k / n * TAU + (n === 4 ? Math.PI / 4 : -Math.PI / 2); return [Math.cos(a) * r, Math.sin(a) * r]; };
+  for (let k = 0; k < n; k++) { const A = corner(k), B = corner(k + 1); for (let s = 0; s < 4; s++) { const t = s / 4; out.push([A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, s === 0 || (n === 3 && s === 2)]); } }
   return out;
 }
-function heraldGeometry(frame, pose) {
-  const beat = beatOf("sixfoldHerald", frame, pose), part = pose === 1 ? .16 : pose === 2 ? .08 : 0, root = [.14, 1.42];
-  return { beat, part, root, feathers: wingFeathers(root, .5 + beat * .45, .62, .78, 8) };
+const HOOP_LOCAL = ORRERY.hoops.map((h) => hoopOutline(h.shape, h.r));
+function orreryGeometry(frame, pose) {
+  const ph = cycle("vigilWheel", frame), flare = pose === 2 ? 1.08 : pose === 1 ? 1.03 : 1, c = ORRERY.c;
+  return ORRERY.hoops.map((h, j) => {
+    const sp = ph * h.spin, tl = h.tilt + Math.sin(ph * h.rock) * .35, yw = h.yaw + ph * .25 * (j - 1), cs = Math.cos(sp), ss = Math.sin(sp), ct = Math.cos(tl), st = Math.sin(tl), cy = Math.cos(yw), sy = Math.sin(yw);
+    const pts = HOOP_LOCAL[j].map(([u0, v0, lens]) => { const u = (u0 * cs - v0 * ss) * flare, v = (u0 * ss + v0 * cs) * flare, y1 = v * ct, z1 = v * st, x = u * cy + z1 * sy, z = -u * sy + z1 * cy; return [c[0] + x, c[1] + y1 - z * TILT, z, lens]; });
+    const arm = pts[Math.floor(pts.length * (.15 + .3 * j)) % pts.length], ax = arm[0] - c[0], ay = arm[1] - c[1], m = Math.hypot(ax, ay) || 1, reach = pose === 2 ? .6 : pose === 1 ? .46 : .32, dir = [ax / m, ay / m];
+    const elbow = [arm[0] + (dir[0] * .6 - dir[1] * .5 * (j % 2 ? 1 : -1)) * reach, arm[1] + (dir[1] * .6 + dir[0] * .5 * (j % 2 ? 1 : -1)) * reach], hand = [elbow[0] + dir[0] * reach * .9, elbow[1] + dir[1] * reach * .9];
+    return { pts, arm: [arm[0], arm[1], elbow[0], elbow[1], hand[0], hand[1]], armZ: arm[2] };
+  });
 }
-function wardenGeometry(frame, pose) { const beat = beatOf("fourfacedWarden", frame, pose), root = [.18, 1.52]; return { beat, spin: frame / ANGEL_SPRITE.frames.fourfacedWarden * TAU / 4, root, feathers: wingFeathers(root, 1.05 + beat * .3, .5, .62, 7) }; }
-function wheelGeometry(frame, pose) {
-  const n = ANGEL_SPRITE.frames.vigilWheel, ph = frame / n * TAU, flare = pose === 2 ? 1.08 : pose === 1 ? 1.03 : 1;
-  return { ph, rings: [[.98 * flare, .3, ph], [.8 * flare, -1.05, ph + 2.1], [.62 * flare, 1.35, ph + 4.2]], c: [0, 1.32] };
+
+// The Threadwright: a spindle with no face; eight jointed arms (the right four, the left mirror them), each with its tool.
+const THREAD_ARMS = Object.freeze([[1.25, "blades"], [.68, "bow"], [.1, "lamp"], [-.48, "noose"]]);
+const SPINDLE = Object.freeze({ low: .48, top: 2.12, waist: 1.3, w: .27, shoulder: Object.freeze([.14, 1.52]), upper: .46, fore: .5 });
+function weaverGeometry(frame, pose) {
+  const S = SPINDLE, sway = Math.sin(cycle("lotusVotary", frame)) * .07, lift = pose ? .22 : 0;
+  return { hands: THREAD_ARMS.map(([a, what], i) => { const ang = a + sway * (i % 2 ? 1 : -1) + (i === 0 ? lift : 0), sh = [S.shoulder[0], S.shoulder[1] - i * .07], up = ang + .55, el = [sh[0] + Math.cos(up) * S.upper, sh[1] + Math.sin(up) * S.upper], fa = ang - .5, hd = [el[0] + Math.cos(fa) * S.fore, el[1] + Math.sin(fa) * S.fore];
+    return { sh, el, hd, ang: fa, what }; }) };
 }
-// The Lotus Votary's eight arms (the right four; the left mirror them): shoulder, angle (math, up positive) and the offering each holds.
-const VOTARY_ARMS = Object.freeze([[1.3, "blades"], [.72, "bow"], [.12, "lamp"], [-.45, "noose"]]);
-function votaryGeometry(frame, pose) { const sway = Math.sin(frame / ANGEL_SPRITE.frames.lotusVotary * TAU) * .06, lift = pose ? .14 : 0, shoulder = [.15, 1.28], len = .66;
-  return { shoulder, len, hands: VOTARY_ARMS.map(([a, what], i) => { const ang = a + sway * (i % 2 ? 1 : -1) + (i === 0 ? lift : 0); return [shoulder[0] + Math.cos(ang) * len, shoulder[1] + Math.sin(ang) * len, ang, what]; }) }; }
-function bearerGeometry(frame, pose) { const step = Math.sin(frame / ANGEL_SPRITE.frames.cloudbearer * TAU), curl = pose === 1 ? 1 : pose === 2 ? -1 : 0; return { step, curl }; }
-function ringPoint(R, rot, ph, theta, c) { const rx = R, ry = R * (.22 + .78 * Math.abs(Math.cos(ph))), x0 = Math.cos(theta) * rx, y0 = Math.sin(theta) * ry, cr = Math.cos(rot), sr = Math.sin(rot); return [c[0] + x0 * cr + y0 * sr, c[1] + x0 * sr - y0 * cr]; } // on the ring paintWheel strokes (its rotation -rot, canvas y down)
+
+// The Carillon Strider: three ivory bells stacked, six stilt legs round the great one's lip, clapper-arms hanging from its mouth.
+const CARILLON = Object.freeze({ size: .84, lip: 1.42, legs: 6, hip: .5, knee: 1.05, foot: 1.12, kneeY: 2.05 });
+function carillonGeometry(frame, pose) {
+  const C = CARILLON, step = cycle("cloudbearer", frame), rise = pose === 1 ? .1 : pose === 2 ? -.05 : 0, legs = [];
+  for (let i = 0; i < C.legs; i++) { const a = (i + .5) / C.legs * TAU, sx = Math.sin(a), d = Math.cos(a), lift = Math.max(0, Math.sin(step + (i % 2) * Math.PI)) * .14, swing = Math.cos(step + (i % 2) * Math.PI) * .06;
+    legs.push({ d, hip: [sx * C.hip, C.lip + rise + .08 - d * C.hip * TILT], knee: [sx * C.knee, C.kneeY + rise - d * C.knee * TILT], foot: [sx * C.foot + swing, lift - d * C.foot * TILT * .8] }); }
+  legs.sort((a, b) => a.d - b.d);
+  const swingK = pose === 1 ? -.5 : pose === 2 ? .7 : Math.sin(step) * .08, clappers = [-1, 0, 1].map((s) => { const top = [s * .24, C.lip + rise + .02], a = -Math.PI / 2 + s * .25 + swingK * (s || .6), mid = [top[0] + Math.cos(a) * .36, top[1] + Math.sin(a) * .36], b = a + swingK * .6, end = [mid[0] + Math.cos(b) * .3, mid[1] + Math.sin(b) * .3]; return { top, mid, end }; });
+  return { rise, legs, clappers };
+}
+
 function eyeTable(kind, frame, pose) {
   const out = [];
   if (kind === "sixfoldHerald") {
-    const G = heraldGeometry(frame, pose);
-    for (const side of [-1, 1]) for (const i of [2, 4, 6, 7]) { const [x, y, a, L] = G.feathers[i]; out.push(side * (x + Math.cos(a) * L * .55), y + Math.sin(a) * L * .55, .07); }
-    for (const side of [-1, 1]) out.push(side * (.13 + G.part), 1.86, .055, side * (.09 + G.part * .7), 1.68, .05, side * .16, .62, .055); // two on each face wing, one on each foot wing
+    const G = lanternGeometry(frame, pose); for (const B of G.blades) if (B.d > -.1) for (const t of [.5, .82]) { const [x, y] = onCurve(B, t); out.push(x, y, .042 + .018 * B.d); }
+    out.push(0, LANTERN.lens, .15 + .03 * G.open); // the lens
   } else if (kind === "fourfacedWarden") {
-    const G = wardenGeometry(frame, pose);
-    for (const side of [-1, 1]) for (const i of [1, 3, 5]) { const [x, y, a, L] = G.feathers[i]; out.push(side * (x + Math.cos(a) * L * .55), y + Math.sin(a) * L * .55, .062); }
-    for (let i = 0; i < 4; i++) { const a = G.spin + i * TAU / 4; out.push(Math.cos(a) * .3, .48 + Math.sin(a) * .38, .05); } // on the wheel's rim
-    out.push(-.075, 1.72, .045, .075, 1.72, .045, 0, 1.8, .04, -.42, 1.75, .035, .3, 1.73, .035); // the cat's three, the raptor's, the bull's
-  } else if (kind === "lotusVotary") {
-    const G = votaryGeometry(frame, pose); out.push(-.05, 1.5, .028, .05, 1.5, .028); // its two, half open
-    for (const side of [-1, 1]) for (const [x, y] of G.hands) out.push(side * x, y, .035); // an eye in every palm
-  } else if (kind === "cloudbearer") {
-    out.push(.7, 1.12, .045); // its eye
-    out.push(.34, 1.26, .05, .38, 1.06, .05, .32, .86, .045); // the eyes in the pattern of its ear
+    const G = totemGeometry(frame, pose);
+    for (const F of G.faces) if (F.c > .3) { for (const [mx, my, r] of MASK_EYES[F.mask]) out.push(F.x + mx * F.tx, MASK_Y + my - F.d * TILT, r); for (let k = -1; k <= 1; k++) out.push(F.x + k * .09 * F.tx, TALLY_Y - F.d * TILT, .028); }
+    for (const H of G.hands) out.push(H.x, H.y, .05 * H.s, H.x - H.side * .07 * H.s, H.y + .13 * H.s, .03 * H.s); // an eye in each palm, a smaller one on its heel
   } else if (kind === "vigilWheel") {
-    const G = wheelGeometry(frame, pose);
-    G.rings.forEach(([R, rot, ph], j) => { for (let i = 0; i < 5; i++) { const [x, y] = ringPoint(R, rot, ph, i * TAU / 5 + j * .6 + ph * .5, G.c); out.push(x, y, .07); } });
-    out.push(G.c[0], G.c[1], .16); // the great eye at the centre
+    for (const H of orreryGeometry(frame, pose)) for (const [x, y, z, lens] of H.pts) if (lens) out.push(x, y, .07 + .025 * z);
+    out.push(ORRERY.c[0], ORRERY.c[1], .15); // the core's lens
+  } else if (kind === "lotusVotary") {
+    const G = weaverGeometry(frame, pose); for (const side of [-1, 1]) for (const H of G.hands) out.push(side * H.hd[0], H.hd[1], .05); // a lens at every wrist
+    for (const y of [1.74, 1.34, 1.02]) out.push(0, y, y === 1.34 ? .07 : .05); // three down the spindle
+  } else if (kind === "cloudbearer") {
+    const G = carillonGeometry(frame, pose), z = CARILLON.size; for (const x of [-.3, 0, .3]) out.push(x * z, (1.82 + G.rise - Math.abs(x) * .12) * z, .055 * z); // round the great bell's waist
+    out.push(0, (2.3 + G.rise) * z, .045 * z, -.13 * z, (CARILLON.lip + G.rise - .1) * z, .045 * z, .13 * z, (CARILLON.lip + G.rise - .1) * z, .045 * z); // the middle bell, and two in the great bell's mouth
   }
   return Float32Array.from(out);
 }
 const EYES = Object.fromEntries(["sixfoldHerald", "fourfacedWarden", "vigilWheel", "lotusVotary", "cloudbearer"].map((kind) => [kind, POSES.map((_, pose) => Array.from({ length: ANGEL_SPRITE.frames[kind] }, (__, f) => eyeTable(kind, f, pose)))]));
 export const angelEyeCount = (kind) => (EYES[kind]?.[0]?.[0]?.length || 0) / 3;
-// The eyes, live: almond, iris, a pupil turned toward her, a glint; a lid when this eye blinks.
+// The eyes, live: an almond, iris and slit pupil turned toward her (or a round lens: a gold rim, glass, a dark aperture turned toward
+// her), a glint; a lid (or a shutter) when this one blinks.
 function drawEyes(ctx, q, kind, frame, pose, quiet, bob = 0) {
   const T = EYES[kind]?.[pose]?.[frame]; if (!T) return;
   const { k, u, flip, e } = q, by = q.b + bob, lx = (Number(e.angelLookX) || 0) * flip, ly = Number(e.angelLookY) || 0, E = SKY_ANGELS.eyes, t = quiet ? 0 : q.t, seed = (e.id?.length || 3) * 1.37;
-  const [ivory, deep, gold, light] = q.p, hot = pose > 0;
+  const [ivory, deep, gold, light] = q.p, hot = pose > 0, lens = ANGEL_SPRITE.look[kind] === "lens";
   for (let i = 0, n = 0; i < T.length; i += 3, n++) {
     const x = k + flip * T[i] * u, y = by - T[i + 1] * u, r = T[i + 2] * u, ph = (t + seed + n * .73) % E.every, lid = !quiet && ph < E.blink ? 1 - Math.abs(ph / E.blink * 2 - 1) : 0;
+    if (lens) {
+      ctx.fillStyle = gold; ctx.beginPath(); ctx.arc(x, y, r * 1.12, 0, TAU); ctx.fill();
+      ctx.fillStyle = hot ? "#ffffff" : light; ctx.beginPath(); ctx.arc(x, y, r * .84, 0, TAU); ctx.fill();
+      if (lid > .1) { ctx.fillStyle = gold; ctx.beginPath(); ctx.arc(x, y, r * .84 * lid, 0, TAU); ctx.fill(); if (lid > .6) continue; }
+      ctx.fillStyle = deep; ctx.beginPath(); ctx.arc(x + lx * r * .32, y + ly * r * .22, r * (hot ? .22 : .32), 0, TAU); ctx.fill(); // the aperture: narrower as it gathers itself
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(x - r * .4, y - r * .45, Math.max(1, r * .22), Math.max(1, r * .22));
+      continue;
+    }
     ctx.fillStyle = hot ? light : ivory; ctx.beginPath(); ctx.ellipse(x, y, r * 1.35, r * (1 - lid * .9), 0, 0, TAU); ctx.fill();
     if (lid > .6) continue;
     ctx.fillStyle = gold; ctx.beginPath(); ctx.arc(x + lx * r * .35, y + ly * r * .2, r * .62, 0, TAU); ctx.fill();
@@ -131,142 +176,163 @@ function drawEyes(ctx, q, kind, frame, pose, quiet, bob = 0) {
 }
 
 // ---------------------------------------------------------------- the bodies (painted once a frame of their cycle)
-// The Sixfold Herald: a column of steady white fire; the face pair folded across where a face would be, the foot pair draped below,
-// the flying pair wide and beating, every feather an eye (drawn live). Winding up, the face pair parts on a blaze of light; striking,
-// the flying pair sweeps forward.
-function paintHerald(ctx, q, frame, pose) {
-  const { k, b, u, p } = q, f = q.flip, [ivory, deep, gold, light] = p, G = heraldGeometry(frame, pose), X = (x) => k + f * x * u, Y = (y) => b - y * u;
-  ctx.save(); ctx.fillStyle = "rgba(20,14,4,.32)"; ctx.beginPath(); ctx.ellipse(k, b, u * .55, u * .14, 0, 0, TAU); ctx.fill();
-  cachedGlow(ctx, X(0), Y(1.3), u * 1.45, gold, pose ? .5 : .32);
-  // halo
-  ellipseStroke(ctx, X(0), Y(2.12), u * .36, u * .1, 0, gold, Math.max(1.5, u * .045)); ellipseStroke(ctx, X(0), Y(2.12), u * .3, u * .075, 0, light, Math.max(1, u * .02));
-  // the flying pair, behind
-  for (const side of [-1, 1]) greatWing(ctx, X, Y, side, G.feathers, G.root, u, ivory, gold, deep);
-  // the foot pair, draped and crossing below
-  for (const side of [-1, 1]) { const m = side * f; wing(ctx, X(side * .09), Y(1.02), m > 0 ? 1.25 : Math.PI - 1.25, m > 0 ? 2.05 : Math.PI - 2.05, u * .72, 4, ivory, gold, deep, u); }
-  // the body of fire
-  for (let i = 0; i < 7; i++) { const t = i / 6, side = i % 2 ? 1 : -1, y = .78 + t * .78, w = .2 + .1 * Math.sin(t * Math.PI); flame(ctx, X(side * w), Y(y + .2), u * .07, u * (.26 + .1 * Math.sin(t * 5)), gold, light); } // tongues licking off its sides
-  flame(ctx, X(0), Y(.6), u * .32, u * 1.42, gold, light); cachedGlow(ctx, X(0), Y(1.25), u * .45, light, .75);
-  for (let i = -2; i <= 2; i++) flame(ctx, X(i * .1), Y(1.66 + (2 - Math.abs(i)) * .06), u * .06, u * (.26 + (2 - Math.abs(i)) * .08), gold, light); // and off its crown, round the wings over its face
-  // the face pair, folded across where its face would be; parting when it gathers itself
-  if (pose) cachedGlow(ctx, X(0), Y(1.78), u * .5, "#ffffff", .85);
-  for (const side of [-1, 1]) { const m = side * f, open = G.part; wing(ctx, X(side * (.06 + open)), Y(1.48), m > 0 ? -2.05 - open * 2 : Math.PI + 2.05 + open * 2, m > 0 ? -1.2 - open * 2.4 : Math.PI + 1.2 + open * 2.4, u * .62, 4, ivory, gold, deep, u); }
+// The Vane Lantern: no body at all; a gold cap it hangs from (from nothing), twelve long blades like folded feathers curving from the
+// cap round the lens to a point below, the far ones in shade; a lens on every near blade and the great one inside (drawn live).
+// Breathing, the cage opens a little and shuts; winding up, the blades spring half open on a blaze of light; striking, wide as a fan.
+function paintLantern(ctx, q, frame, pose) {
+  const { k, b, u, p } = q, f = q.flip, [ivory, deep, gold, light] = p, G = lanternGeometry(frame, pose), X = (x) => k + f * x * u, Y = (y) => b - y * u, L = LANTERN, ol = Math.max(1, u * .016);
+  ctx.save(); shadow(ctx, k, b, u * (.45 + .35 * G.open), u * .13);
+  cachedGlow(ctx, X(0), Y(L.lens), u * (1.1 + .5 * G.open), gold, pose ? .55 : .34);
+  ctx.strokeStyle = gold; ctx.lineWidth = ol; ctx.globalAlpha = .55; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(X(0), Y(L.top + .2 + i * .1), u * .012, 0, TAU); ctx.stroke(); } ctx.globalAlpha = 1; // a hanging thread of beads that ends on nothing
+  const blade = (B, back) => {
+    const nx = (B.mid[1] - B.top[1]), ny = -(B.mid[0] - B.top[0]), m = Math.hypot(nx, ny) || 1, w = B.w * (1 + .4 * G.open), ox = nx / m * w, oy = ny / m * w;
+    ctx.fillStyle = back ? "#cdb68a" : ivory; ctx.strokeStyle = deep; ctx.lineWidth = ol;
+    ctx.beginPath(); ctx.moveTo(X(B.top[0]), Y(B.top[1])); ctx.quadraticCurveTo(X(B.mid[0] + ox), Y(B.mid[1] + oy), X(B.tip[0]), Y(B.tip[1])); ctx.quadraticCurveTo(X(B.mid[0] - ox), Y(B.mid[1] - oy), X(B.top[0]), Y(B.top[1])); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = back ? "#a8874c" : gold; ctx.lineWidth = Math.max(1, u * .02); ctx.beginPath(); ctx.moveTo(X(B.top[0]), Y(B.top[1])); ctx.quadraticCurveTo(X(B.mid[0]), Y(B.mid[1]), X(B.tip[0]), Y(B.tip[1])); ctx.stroke(); // its spine
+    if (!back) { ctx.strokeStyle = "#d9c08e"; ctx.lineWidth = Math.max(1, u * .008); for (const t of [.3, .62]) { const [x, y] = onCurve(B, t); ctx.beginPath(); ctx.moveTo(X(x - ox * .8), Y(y - oy * .8)); ctx.lineTo(X(x + ox * .8), Y(y + oy * .8)); ctx.stroke(); } } // barbs
+  };
+  for (const B of G.blades) if (B.d < 0) blade(B, true);
+  // the lens's housing: a ring of gold on fine spokes from the cap, and the light it holds
+  ctx.strokeStyle = gold; ctx.lineWidth = Math.max(1, u * .012); for (const sx of [-.12, 0, .12]) { ctx.beginPath(); ctx.moveTo(X(sx * .4), Y(L.top - .05)); ctx.lineTo(X(sx), Y(L.lens + .2)); ctx.stroke(); }
+  cachedGlow(ctx, X(0), Y(L.lens), u * .5, light, .8); if (pose) cachedGlow(ctx, X(0), Y(L.lens), u * .7, "#ffffff", .7);
+  ellipseStroke(ctx, X(0), Y(L.lens), u * .25, u * .25, 0, deep, Math.max(1.5, u * .05)); ellipseStroke(ctx, X(0), Y(L.lens), u * .25, u * .25, 0, gold, Math.max(1, u * .03));
+  for (const B of G.blades) if (B.d >= 0) blade(B, false);
+  // the cap and the drop below
+  ctx.fillStyle = gold; ctx.strokeStyle = deep; ctx.lineWidth = ol; ctx.beginPath(); ctx.ellipse(X(0), Y(L.top), u * .16, u * .07, 0, 0, TAU); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(X(-.09), Y(L.top + .02)); ctx.lineTo(X(0), Y(L.top + .2)); ctx.lineTo(X(.09), Y(L.top + .02)); ctx.closePath(); ctx.fill(); ctx.stroke();
+  const dropY = L.low + .1 - .2 * G.open; ctx.fillStyle = gold; ctx.beginPath(); ctx.moveTo(X(-.06), Y(dropY + .14)); ctx.lineTo(X(0), Y(dropY - .1)); ctx.lineTo(X(.06), Y(dropY + .14)); ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.restore();
 }
-// The Fourfaced Warden: a wheel of gold turning beneath (and a second through it), a body mantled in its lower wings, the upper pair
-// raised in a great V; four faces round one head: a maned cat to the front, a raptor's beak to one side, a three-horned bull to the
-// other, a smooth mask with no mouth looking back over the crown.
-function paintWarden(ctx, q, frame, pose) {
-  const { k, b, u, p } = q, f = q.flip, [ivory, deep, gold, light] = p, G = wardenGeometry(frame, pose), X = (x) => k + f * x * u, Y = (y) => b - y * u, lw = Math.max(1.5, u * .05);
-  ctx.save(); ctx.fillStyle = "rgba(20,14,4,.32)"; ctx.beginPath(); ctx.ellipse(k, b, u * .5, u * .13, 0, 0, TAU); ctx.fill();
-  cachedGlow(ctx, X(0), Y(1.2), u * 1.3, gold, pose ? .45 : .28);
-  // the upper pair, behind
-  for (const side of [-1, 1]) greatWing(ctx, X, Y, side, G.feathers, G.root, u, ivory, gold, deep);
-  // the wheels
-  ellipseStroke(ctx, X(0), Y(.48), u * .3, u * .4, 0, gold, lw * 1.4); ellipseStroke(ctx, X(0), Y(.48), u * .3, u * .4, 0, deep, lw * .35);
-  ellipseStroke(ctx, X(0), Y(.48), u * .42, u * .13, 0, gold, lw); ctx.strokeStyle = gold; ctx.lineWidth = Math.max(1, u * .02);
-  for (let i = 0; i < 4; i++) { const a = G.spin + i * TAU / 8; ctx.beginPath(); ctx.moveTo(X(Math.cos(a) * .28), Y(.48 + Math.sin(a) * .37)); ctx.lineTo(X(-Math.cos(a) * .28), Y(.48 - Math.sin(a) * .37)); ctx.stroke(); }
-  // the body, mantled
-  ctx.fillStyle = deep; ctx.beginPath(); ctx.ellipse(X(0), Y(1.12), u * .3, u * .4, 0, 0, TAU); ctx.fill();
-  for (const side of [-1, 1]) { const m = side * f; wing(ctx, X(side * .12), Y(1.42), m > 0 ? 1.05 : Math.PI - 1.05, m > 0 ? 1.9 : Math.PI - 1.9, u * .78, 5, ivory, gold, deep, u); }
-  // the head: the mask behind and above, the bull to one side, the raptor to the other, the cat to the front
-  const ol = Math.max(1, u * .02), outline = () => { ctx.strokeStyle = deep; ctx.lineWidth = ol; ctx.stroke(); };
-  ctx.fillStyle = ivory; ctx.beginPath(); ctx.ellipse(X(0), Y(2.0), u * .17, u * .16, 0, 0, TAU); ctx.fill(); outline(); // the mask: smooth, no mouth, its eyes closed
-  ctx.strokeStyle = deep; ctx.lineWidth = ol; for (const sx of [-1, 1]) { ctx.beginPath(); ctx.moveTo(X(sx * .1), Y(2.04)); ctx.quadraticCurveTo(X(sx * .055), Y(2.0), X(sx * .02), Y(2.04)); ctx.stroke(); }
-  ctx.fillStyle = gold; for (const [hx, hy, cx, cy, tx, ty] of [[.2, 1.84, .42, 2.1, .62, 2.06], [.24, 1.76, .52, 1.86, .7, 1.74], [.22, 1.66, .42, 1.6, .56, 1.44]]) { ctx.beginPath(); ctx.moveTo(X(hx - .02), Y(hy + .05)); ctx.quadraticCurveTo(X(cx), Y(cy + .03), X(tx), Y(ty)); ctx.quadraticCurveTo(X(cx), Y(cy - .05), X(hx + .02), Y(hy - .05)); ctx.closePath(); ctx.fill(); outline(); } // the bull's three horns
-  ctx.fillStyle = "#c9a256"; ctx.beginPath(); ctx.ellipse(X(.25), Y(1.68), u * .14, u * .12, 0, 0, TAU); ctx.fill(); outline(); ctx.fillStyle = deep; ctx.beginPath(); ctx.ellipse(X(.34), Y(1.63), u * .025, u * .018, 0, 0, TAU); ctx.fill(); // the bull's brow and nostril
-  ctx.fillStyle = ivory; ctx.beginPath(); ctx.moveTo(X(-.17), Y(1.82)); ctx.quadraticCurveTo(X(-.5), Y(1.86), X(-.58), Y(1.66)); ctx.quadraticCurveTo(X(-.6), Y(1.54), X(-.52), Y(1.52)); ctx.quadraticCurveTo(X(-.48), Y(1.62), X(-.4), Y(1.64)); ctx.quadraticCurveTo(X(-.3), Y(1.62), X(-.17), Y(1.6)); ctx.closePath(); ctx.fill(); outline(); // the raptor's hooked beak
-  ctx.strokeStyle = deep; ctx.lineWidth = ol; ctx.beginPath(); ctx.moveTo(X(-.2), Y(1.71)); ctx.lineTo(X(-.48), Y(1.68)); ctx.stroke(); // its split, where it opens in four
-  // the cat's face, its mane a ring of flame; three eyes (drawn live) over a long dark muzzle
-  for (let i = 0; i < 11; i++) { const a = i * TAU / 11; flame(ctx, X(Math.cos(a) * .22), Y(1.7 + Math.sin(a) * .2) + u * .06, u * .055, u * .15, gold, light); }
-  ctx.fillStyle = "#e7cf96"; ctx.beginPath(); ctx.ellipse(X(0), Y(1.7), u * .16, u * .17, 0, 0, TAU); ctx.fill(); outline();
-  ctx.fillStyle = "#b8894a"; ctx.beginPath(); ctx.moveTo(X(-.06), Y(1.64)); ctx.lineTo(X(.06), Y(1.64)); ctx.lineTo(X(.03), Y(1.53)); ctx.lineTo(X(-.03), Y(1.53)); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = pose === 2 ? light : deep; ctx.beginPath(); ctx.ellipse(X(0), Y(1.53), u * .035, u * (pose === 2 ? .05 : .012), 0, 0, TAU); ctx.fill();
-  if (pose) cachedGlow(ctx, X(0), Y(1.7), u * .45, "#ffffff", pose === 2 ? .75 : .5);
-  ctx.restore();
-}
-// The Vigil Wheel: rays of light behind; three rings at their own tilts, turning every way, their rims thick and gold; a white fire
-// where they cross. Its eyes ride the rims (drawn live); a great one opens at the centre.
-function paintWheel(ctx, q, frame, pose) {
-  const { k, b, u, p } = q, f = q.flip, [ivory, deep, gold, light] = p, G = wheelGeometry(frame, pose), X = (x) => k + f * x * u, Y = (y) => b - y * u, c = G.c;
-  ctx.save(); ctx.fillStyle = "rgba(20,14,4,.3)"; ctx.beginPath(); ctx.ellipse(k, b, u * .6, u * .15, 0, 0, TAU); ctx.fill();
-  cachedGlow(ctx, X(c[0]), Y(c[1]), u * 1.6, gold, pose ? .55 : .35);
-  ctx.strokeStyle = light; ctx.globalAlpha = .45; ctx.lineWidth = Math.max(1, u * .02);
-  for (let i = 0; i < 12; i++) { const a = i * TAU / 12 + G.ph * .08, r0 = .3, r1 = 1.25 + (i % 2) * .22; ctx.beginPath(); ctx.moveTo(X(c[0] + Math.cos(a) * r0), Y(c[1] + Math.sin(a) * r0)); ctx.lineTo(X(c[0] + Math.cos(a) * r1), Y(c[1] + Math.sin(a) * r1)); ctx.stroke(); }
-  ctx.globalAlpha = 1;
-  for (const [R, rot, ph] of G.rings) { const rx = R * u, ry = R * (.22 + .78 * Math.abs(Math.cos(ph))) * u, rr = -rot * f;
-    ellipseStroke(ctx, X(c[0]), Y(c[1]), rx, ry, rr, deep, Math.max(2, u * .12)); ellipseStroke(ctx, X(c[0]), Y(c[1]), rx, ry, rr, gold, Math.max(1.5, u * .085)); ellipseStroke(ctx, X(c[0]), Y(c[1]), rx * .97, ry * .97, rr, ivory, Math.max(1, u * .02)); }
-  flame(ctx, X(c[0]), Y(c[1] - .22), u * .22, u * .62, gold, light); cachedGlow(ctx, X(c[0]), Y(c[1]), u * .5, "#ffffff", pose ? .9 : .7);
-  ctx.restore();
-}
-// The Lotus Votary: a figure seated on a lotus of light a hand's breadth off the stone, a ring of flame behind it, eight arms fanned out,
-// each hand with its offering (a blade, a bow, a lamp, a noose of light) and an eye in its palm (drawn live); a stepped crown; a face
-// that never changes. Winding up, the hand whose turn it is lifts and the ring brightens.
-function paintVotary(ctx, q, frame, pose) {
-  const { k, b, u, p } = q, [ivory, deep, gold, light] = p, G = votaryGeometry(frame, pose), X = (x) => k + q.flip * x * u, Y = (y) => b - y * u, ol = Math.max(1, u * .018);
-  ctx.save(); ctx.fillStyle = "rgba(20,14,4,.3)"; ctx.beginPath(); ctx.ellipse(k, b, u * .45, u * .12, 0, 0, TAU); ctx.fill();
-  cachedGlow(ctx, X(0), Y(1.2), u * 1.2, gold, pose ? .5 : .3);
-  ellipseStroke(ctx, X(0), Y(1.42), u * .74, u * .74, 0, gold, Math.max(2, u * .06)); ellipseStroke(ctx, X(0), Y(1.42), u * .68, u * .68, 0, light, Math.max(1, u * .015)); // the ring of flame
-  for (let i = 0; i < 14; i++) { const a = i * TAU / 14, x = Math.cos(a) * .76, y = 1.42 + Math.sin(a) * .76; ctx.save(); ctx.translate(X(x), Y(y)); ctx.rotate(-a * q.flip + Math.PI / 2 * q.flip); flame(ctx, 0, 0, u * .05, u * .16, gold, light); ctx.restore(); }
-  for (const side of [-1, 1]) for (const [hx, hy, a, what] of G.hands) { // the arms, behind the body
-    const sx = side * G.shoulder[0], sy = G.shoulder[1], ex = side * hx, ey = hy, mx = (sx + ex) / 2 + side * .04, my = (sy + ey) / 2 + .05;
-    ctx.strokeStyle = deep; ctx.lineWidth = Math.max(2, u * .07); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(X(sx), Y(sy)); ctx.quadraticCurveTo(X(mx), Y(my), X(ex), Y(ey)); ctx.stroke();
-    ctx.strokeStyle = "#e3c08a"; ctx.lineWidth = Math.max(1.5, u * .05); ctx.beginPath(); ctx.moveTo(X(sx), Y(sy)); ctx.quadraticCurveTo(X(mx), Y(my), X(ex), Y(ey)); ctx.stroke();
-    ctx.fillStyle = gold; ctx.beginPath(); ctx.arc(X(sx + (ex - sx) * .75), Y(sy + (ey - sy) * .75), u * .03, 0, TAU); ctx.fill(); // a bracelet
-    ctx.fillStyle = "#e3c08a"; ctx.beginPath(); ctx.arc(X(ex), Y(ey), u * .055, 0, TAU); ctx.fill(); ctx.strokeStyle = deep; ctx.lineWidth = ol; ctx.stroke(); // the open hand
-    const dx = Math.cos(a) * side, dy = Math.sin(a); ctx.strokeStyle = deep; ctx.lineWidth = ol;
-    if (what === "blades") { ctx.fillStyle = light; ctx.beginPath(); ctx.moveTo(X(ex + dx * .04 - dy * .02), Y(ey + dy * .04 + dx * .02)); ctx.lineTo(X(ex + dx * .34), Y(ey + dy * .34)); ctx.lineTo(X(ex + dx * .04 + dy * .02), Y(ey + dy * .04 - dx * .02)); ctx.closePath(); ctx.fill(); ctx.stroke(); }
-    else if (what === "bow") { ctx.strokeStyle = gold; ctx.lineWidth = Math.max(1.5, u * .03); ctx.beginPath(); ctx.arc(X(ex + dx * .06), Y(ey + dy * .06), u * .18, -a * q.flip - 1.2, -a * q.flip + 1.2); ctx.stroke(); }
-    else if (what === "lamp") { ctx.fillStyle = gold; ctx.beginPath(); ctx.ellipse(X(ex), Y(ey + .07), u * .08, u * .03, 0, 0, TAU); ctx.fill(); flame(ctx, X(ex), Y(ey + .08), u * .045, u * .17, gold, light); }
-    else { ctx.strokeStyle = light; ctx.lineWidth = Math.max(1, u * .022); ctx.beginPath(); ctx.ellipse(X(ex + dx * .14), Y(ey + dy * .14), u * .1, u * .08, 0, 0, TAU); ctx.stroke(); }
+// The Mask Totem: a prism of pale stone with a stepped cap, turning on a point; whichever of its four sides face you carry their masks,
+// squashed as they turn away (a moon disc, a keyhole, a spiral shell, a bell with a cracked mouth), three small eyes under each; two
+// great stone hands circle it, the far one behind. Winding up, the hands rise and spread; striking, they shove forward.
+function paintTotem(ctx, q, frame, pose) {
+  const { k, b, u, p } = q, f = q.flip, [ivory, deep, gold, light] = p, G = totemGeometry(frame, pose), X = (x) => k + f * x * u, Y = (y) => b - y * u, T = TOTEM, ol = Math.max(1, u * .016), R = T.half * Math.SQRT2;
+  ctx.save(); shadow(ctx, k, b, u * .5, u * .13);
+  cachedGlow(ctx, X(0), Y(1.35), u * 1.2, gold, pose ? .45 : .26);
+  const hand = (H) => { const s = H.s * u, x = X(H.x), y = Y(H.y), sd = H.side * f;
+    ctx.fillStyle = H.d < 0 ? "#bfb08e" : "#ddd0b0"; ctx.strokeStyle = deep; ctx.lineWidth = ol;
+    ctx.beginPath(); ctx.moveTo(x - s * .16, y + s * .2); ctx.lineTo(x - s * .18, y - s * .08); ctx.lineTo(x + s * .17, y - s * .1); ctx.lineTo(x + s * .15, y + s * .2); ctx.closePath(); ctx.fill(); ctx.stroke(); // the palm
+    for (let i = 0; i < 4; i++) { const fx = x - s * .14 + i * s * .095; ctx.beginPath(); ctx.rect(fx, y - s * (.3 + (i === 1 || i === 2 ? .05 : 0)), s * .08, s * .22); ctx.fill(); ctx.stroke(); } // blunt fingers
+    ctx.beginPath(); ctx.ellipse(x - sd * s * .22, y + s * .02, s * .06, s * .12, sd * .6, 0, TAU); ctx.fill(); ctx.stroke(); // the thumb
+    ctx.fillStyle = gold; ctx.fillRect(x - s * .17, y + s * .17, s * .32, s * .07); }; // a gold cuff
+  for (const H of G.hands) if (H.d < 0) hand(H);
+  const corner = (ang, y) => { const x = Math.sin(ang) * R, d = Math.cos(ang) * R; return [X(x), Y(y - d * TILT)]; };
+  // the point it turns on, the faces, the stepped cap
+  for (const F of G.faces) { const a0 = G.th + F.i * Math.PI / 2 - Math.PI / 4, a1 = a0 + Math.PI / 2, shade = F.c > .7 ? ivory : F.c > .35 ? "#d9caa6" : "#b9a67e";
+    const [x0, y0] = corner(a0, T.base), [x1, y1] = corner(a1, T.base), [x2, y2] = corner(a1, T.top), [x3, y3] = corner(a0, T.top);
+    ctx.fillStyle = F.c > .5 ? "#cdb98d" : "#a8946a"; ctx.strokeStyle = deep; ctx.lineWidth = ol; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineTo(X(0), Y(.3)); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = shade; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x3, y3); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = gold; ctx.lineWidth = Math.max(1, u * .025); ctx.beginPath(); ctx.moveTo(x0 + (x3 - x0) * .08, y0 + (y3 - y0) * .08); ctx.lineTo(x1 + (x2 - x1) * .08, y1 + (y2 - y1) * .08); ctx.stroke(); }
+  ctx.fillStyle = gold; ctx.strokeStyle = deep; ctx.lineWidth = ol; for (const [y, s] of [[T.top, 1.1], [T.top + .1, .75], [T.top + .18, .4]]) { ctx.beginPath(); for (let i = 0; i < 4; i++) { const [x0, y0] = corner(G.th + i * Math.PI / 2 - Math.PI / 4, 0); const cx = k + (x0 - k) * s, cy = Y(y) + (y0 - Y(0)) * s; i ? ctx.lineTo(cx, cy) : ctx.moveTo(cx, cy); } ctx.closePath(); ctx.fill(); ctx.stroke(); }
+  // the masks, each squashed by how far its side has turned away
+  for (const F of G.faces) {
+    ctx.save(); ctx.translate(X(F.x), Y(MASK_Y - F.d * TILT)); ctx.scale(f * F.tx, 1); const m = u;
+    if (F.mask === "moon") { ctx.fillStyle = "#f7f0dc"; ctx.beginPath(); ctx.arc(0, 0, m * .2, 0, TAU); ctx.fill(); ctx.strokeStyle = gold; ctx.lineWidth = Math.max(1, m * .025); ctx.stroke(); ctx.fillStyle = "#d8c79e"; ctx.beginPath(); ctx.arc(m * .07, -m * .02, m * .16, -1.2, 1.9); ctx.arc(m * .12, 0, m * .12, 1.9, -1.2, true); ctx.fill(); }
+    else if (F.mask === "keyhole") { ctx.fillStyle = gold; ctx.beginPath(); ctx.moveTo(-m * .16, -m * .22); ctx.lineTo(m * .16, -m * .22); ctx.lineTo(m * .16, m * .2); ctx.lineTo(-m * .16, m * .2); ctx.closePath(); ctx.fill(); ctx.strokeStyle = deep; ctx.lineWidth = Math.max(1, m * .016); ctx.stroke();
+      ctx.fillStyle = deep; ctx.beginPath(); ctx.arc(0, -m * .08, m * .08, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.moveTo(-m * .05, -m * .04); ctx.lineTo(m * .05, -m * .04); ctx.lineTo(m * .08, m * .15); ctx.lineTo(-m * .08, m * .15); ctx.closePath(); ctx.fill(); }
+    else if (F.mask === "shell") { ctx.fillStyle = "#efe2c2"; ctx.beginPath(); ctx.ellipse(0, 0, m * .18, m * .22, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = gold; ctx.lineWidth = Math.max(1, m * .022); ctx.beginPath(); for (let i = 0; i <= 28; i++) { const a = i * .42, r = m * .015 + i * m * .0058; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r * 1.15); } ctx.stroke(); }
+    else { ctx.fillStyle = "#e6d2a0"; ctx.strokeStyle = deep; ctx.lineWidth = Math.max(1, m * .016); ctx.beginPath(); ctx.moveTo(-m * .07, -m * .2); ctx.quadraticCurveTo(-m * .11, m * .05, -m * .2, m * .17); ctx.lineTo(m * .2, m * .17); ctx.quadraticCurveTo(m * .11, m * .05, m * .07, -m * .2); ctx.closePath(); ctx.fill(); ctx.stroke(); // a bell
+      ctx.fillStyle = deep; ctx.beginPath(); ctx.ellipse(0, m * .14, m * .16, m * .035, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = pose ? "#ffffff" : light; ctx.lineWidth = Math.max(1, m * .02); ctx.beginPath(); ctx.moveTo(-m * .02, -m * .17); ctx.lineTo(m * .03, -m * .06); ctx.lineTo(-m * .02, m * .02); ctx.lineTo(m * .02, m * .12); ctx.stroke(); } // its mouth, and the crack that glows
+    ctx.restore();
   }
-  // the lotus seat
-  for (let i = 0; i < 9; i++) { const a = (i / 8) * Math.PI, x = Math.cos(a) * .42, w = .12; ctx.fillStyle = i % 2 ? "#f6d7d0" : ivory; ctx.beginPath(); ctx.ellipse(X(x), Y(.5 + Math.sin(a) * .06), u * w, u * .2, -Math.cos(a) * .6 * q.flip, 0, TAU); ctx.fill(); ctx.strokeStyle = gold; ctx.lineWidth = ol; ctx.stroke(); }
-  // the body, seated: crossed legs, a narrow waist, a broad chest hung with gold
-  ctx.fillStyle = "#e3c08a"; ctx.beginPath(); ctx.ellipse(X(0), Y(.66), u * .34, u * .12, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = deep; ctx.lineWidth = ol; ctx.stroke();
-  ctx.fillStyle = "#e3c08a"; ctx.beginPath(); ctx.moveTo(X(-.13), Y(.7)); ctx.quadraticCurveTo(X(-.1), Y(1.0), X(-.2), Y(1.3)); ctx.lineTo(X(.2), Y(1.3)); ctx.quadraticCurveTo(X(.1), Y(1.0), X(.13), Y(.7)); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.strokeStyle = gold; ctx.lineWidth = Math.max(1.5, u * .03); ctx.beginPath(); ctx.moveTo(X(-.16), Y(1.24)); ctx.quadraticCurveTo(X(0), Y(1.05), X(.16), Y(1.24)); ctx.stroke();
-  ctx.fillStyle = "#e3c08a"; ctx.beginPath(); ctx.ellipse(X(0), Y(1.5), u * .13, u * .15, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = deep; ctx.lineWidth = ol; ctx.stroke(); // the face
-  ctx.fillStyle = gold; ctx.beginPath(); ctx.moveTo(X(-.14), Y(1.6)); ctx.lineTo(X(-.1), Y(1.78)); ctx.lineTo(X(-.05), Y(1.74)); ctx.lineTo(X(0), Y(1.92)); ctx.lineTo(X(.05), Y(1.74)); ctx.lineTo(X(.1), Y(1.78)); ctx.lineTo(X(.14), Y(1.6)); ctx.closePath(); ctx.fill(); ctx.stroke(); // the crown, stepped
-  ctx.strokeStyle = deep; ctx.lineWidth = ol; ctx.beginPath(); ctx.moveTo(X(-.03), Y(1.43)); ctx.quadraticCurveTo(X(0), Y(1.41), X(.03), Y(1.43)); ctx.stroke(); // a still mouth
-  if (pose) cachedGlow(ctx, X(0), Y(1.42), u * .55, "#ffffff", .45);
+  for (const H of G.hands) if (H.d >= 0) hand(H);
+  if (pose) cachedGlow(ctx, X(0), Y(MASK_Y), u * .55, "#ffffff", pose === 2 ? .6 : .4);
   ctx.restore();
 }
-// The Cloudbearer: an elephant-like titan in three-quarter view (it faces the way it walks): ivory hide, four columns of legs banded in
-// gold, a gold caparison with lotus roundels over its back and a pavilion of light on it under a halo, a great fan ear patterned with eyes
-// (drawn live), three trunks, six tusks banded in gold. Winding up its trunks curl up; striking they sweep down and out.
-function paintBearer(ctx, q, frame, pose) {
-  const { k, b, u, p } = q, [ivory, deep, gold, light] = p, G = bearerGeometry(frame, pose), X = (x) => k + q.flip * x * u, Y = (y) => b - y * u, ol = Math.max(1, u * .015), shade = "#c9b998";
-  const leg = (x, dy, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(X(x - .12), Y(.95)); ctx.lineTo(X(x - .13), Y(.04 + dy)); ctx.lineTo(X(x + .13), Y(.04 + dy)); ctx.lineTo(X(x + .12), Y(.95)); ctx.closePath(); ctx.fill(); ctx.strokeStyle = deep; ctx.lineWidth = ol; ctx.stroke(); ctx.fillStyle = gold; ctx.fillRect(Math.min(X(x - .14), X(x + .14)), Y(.2 + dy), Math.abs(X(x + .14) - X(x - .14)), u * .06); };
-  ctx.save(); ctx.fillStyle = "rgba(20,14,4,.35)"; ctx.beginPath(); ctx.ellipse(X(.05), b, u * 1.05, u * .22, 0, 0, TAU); ctx.fill();
-  cachedGlow(ctx, X(-.25), Y(1.75), u * .8, gold, .32);
-  leg(-.5, Math.max(0, G.step) * .05, shade); leg(.42, Math.max(0, -G.step) * .05, shade); // the far legs
-  ctx.strokeStyle = deep; ctx.lineWidth = Math.max(1.5, u * .03); ctx.beginPath(); ctx.moveTo(X(-.95), Y(1.05)); ctx.quadraticCurveTo(X(-1.08), Y(.8), X(-1.02), Y(.55)); ctx.stroke(); // its tail
-  ctx.fillStyle = ivory; ctx.beginPath(); ctx.ellipse(X(-.15), Y(1.02), u * .86, u * .5, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = deep; ctx.lineWidth = ol; ctx.stroke(); // the body
-  ctx.fillStyle = gold; ctx.beginPath(); ctx.moveTo(X(-.82), Y(1.12)); ctx.quadraticCurveTo(X(-.2), Y(1.66), X(.42), Y(1.18)); ctx.lineTo(X(.34), Y(.78)); ctx.quadraticCurveTo(X(-.2), Y(.92), X(-.74), Y(.8)); ctx.closePath(); ctx.fill(); ctx.stroke(); // the caparison
-  for (const x of [-.55, -.2, .15]) { const y = 1.05 + (x === -.2 ? .06 : 0); ctx.fillStyle = "#b8325a"; ctx.beginPath(); ctx.arc(X(x), Y(y), u * .075, 0, TAU); ctx.fill(); ctx.fillStyle = light; for (let i = 0; i < 6; i++) { const a = i * TAU / 6; ctx.beginPath(); ctx.arc(X(x + Math.cos(a) * .052), Y(y + Math.sin(a) * .052), u * .022, 0, TAU); ctx.fill(); } } // lotus roundels
-  ctx.fillStyle = light; for (let i = 0; i < 12; i++) { const x = -.72 + i * .095, y = .8 + Math.sin((i / 11) * Math.PI) * .1; ctx.beginPath(); ctx.moveTo(X(x - .03), Y(y + .02)); ctx.lineTo(X(x), Y(y - .07)); ctx.lineTo(X(x + .03), Y(y + .02)); ctx.fill(); } // its fringe
-  ctx.strokeStyle = light; ctx.globalAlpha = .75; ctx.lineWidth = Math.max(1.5, u * .025); ctx.beginPath(); ctx.moveTo(X(-.5), Y(1.42)); ctx.quadraticCurveTo(X(-.52), Y(1.82), X(-.22), Y(1.9)); ctx.quadraticCurveTo(X(.08), Y(1.82), X(.06), Y(1.42)); ctx.stroke(); ctx.globalAlpha = 1; // the pavilion of light
-  ellipseStroke(ctx, X(-.22), Y(2.02), u * .3, u * .08, 0, gold, Math.max(1.5, u * .03)); // its halo
-  leg(-.68, Math.max(0, -G.step) * .05, ivory); leg(.24, Math.max(0, G.step) * .05, ivory); // the near legs
-  ctx.fillStyle = ivory; ctx.beginPath(); ctx.ellipse(X(.36), Y(1.1), u * .3, u * .4, -.15 * q.flip, 0, TAU); ctx.fill(); ctx.strokeStyle = deep; ctx.lineWidth = ol; ctx.stroke(); ctx.strokeStyle = gold; ctx.beginPath(); ctx.ellipse(X(.36), Y(1.1), u * .23, u * .32, -.15 * q.flip, 0, TAU); ctx.stroke(); // the near ear
-  ctx.fillStyle = ivory; ctx.beginPath(); ctx.ellipse(X(.66), Y(1.08), u * .3, u * .3, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = deep; ctx.stroke(); // the head
-  ctx.fillStyle = gold; ctx.beginPath(); ctx.moveTo(X(.7), Y(1.36)); ctx.lineTo(X(.77), Y(1.27)); ctx.lineTo(X(.7), Y(1.19)); ctx.lineTo(X(.63), Y(1.27)); ctx.closePath(); ctx.fill(); // the brow jewel
-  const tusk = (bx, by, tx, ty, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(X(bx), Y(by + .06)); ctx.quadraticCurveTo(X((bx + tx) / 2), Y((by + ty) / 2 - .02), X(tx), Y(ty)); ctx.quadraticCurveTo(X((bx + tx) / 2 - .03), Y((by + ty) / 2 - .12), X(bx), Y(by - .06)); ctx.closePath(); ctx.fill(); ctx.strokeStyle = deep; ctx.lineWidth = ol; ctx.stroke(); ctx.strokeStyle = gold; ctx.lineWidth = Math.max(1.5, u * .025); ctx.beginPath(); ctx.moveTo(X(bx + (tx - bx) * .2), Y(by + (ty - by) * .2 - .03)); ctx.lineTo(X(bx + (tx - bx) * .2), Y(by + (ty - by) * .2 + .03)); ctx.stroke(); };
-  for (const [tx, ty] of [[1.06, 1.02], [1.12, .8], [1.02, .58]]) tusk(.74, .9, tx, ty, shade); // the far three
-  const trunk = (x1, y1, c, w) => { ctx.lineCap = "round"; ctx.strokeStyle = deep; ctx.lineWidth = Math.max(3, u * w); ctx.beginPath(); ctx.moveTo(X(.82), Y(.98)); ctx.quadraticCurveTo(X(.98 + c * .1), Y(.6 + c * .5), X(x1), Y(y1)); ctx.stroke(); ctx.strokeStyle = ivory; ctx.lineWidth = Math.max(2, u * (w - .03)); ctx.stroke(); };
-  trunk(1.02, .24 + G.curl * .62, G.curl, .12); trunk(.9, .2 + G.curl * .55, G.curl, .11); trunk(1.16, .3 + G.curl * .6, G.curl, .11); // three trunks
-  for (const [tx, ty] of [[1.14, 1.1], [1.22, .86], [1.1, .62]]) tusk(.8, .92, tx, ty, ivory); // the near three
-  if (pose === 2) cachedGlow(ctx, X(1), Y(.5), u * .5, light, .4);
+// The Crooked Orrery: three hoops of gold, each its own shape (a square, a triangle, a long oval), each turning on its own axes at its
+// own speed round a white core; the far half of each behind the core; thin jointed arms with callipers reach out from their rims.
+// Lenses stud the corners (drawn live). Winding up the hoops flare; striking, the arms reach out.
+function paintOrrery(ctx, q, frame, pose) {
+  const { k, b, u, p } = q, f = q.flip, [ivory, deep, gold, light] = p, G = orreryGeometry(frame, pose), X = (x) => k + f * x * u, Y = (y) => b - y * u, c = ORRERY.c;
+  ctx.save(); shadow(ctx, k, b, u * .6, u * .15, .3);
+  cachedGlow(ctx, X(c[0]), Y(c[1]), u * 1.6, gold, pose ? .55 : .35);
+  ctx.strokeStyle = light; ctx.globalAlpha = .35; ctx.lineWidth = Math.max(1, u * .01); for (const r of [1.22, 1.38]) { ctx.beginPath(); ctx.ellipse(X(c[0]), Y(c[1]), u * r, u * r * .9, 0, .3, 1.9); ctx.stroke(); ctx.beginPath(); ctx.ellipse(X(c[0]), Y(c[1]), u * r, u * r * .9, 0, 3.4, 4.6); ctx.stroke(); } ctx.globalAlpha = 1; // faint arcs, as if marked off
+  const hoops = (front) => { for (const H of G) { const P = H.pts, n = P.length;
+    for (const [col, w] of [[deep, .1], [gold, .07], [ivory, .018]]) { ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, u * w); ctx.lineCap = "round"; ctx.beginPath();
+      for (let i = 0; i < n; i++) { const A = P[i], B = P[(i + 1) % n]; if ((A[2] + B[2] >= 0) !== front) continue; ctx.moveTo(X(A[0]), Y(A[1])); ctx.lineTo(X(B[0]), Y(B[1])); } ctx.stroke(); } } };
+  const arms = (front) => { for (const H of G) { if ((H.armZ >= 0) !== front) continue; const A = H.arm; rod(ctx, [X(A[0]), Y(A[1]), X(A[2]), Y(A[3]), X(A[4]), Y(A[5])], deep, gold, u * .035);
+    ctx.fillStyle = gold; ctx.beginPath(); ctx.arc(X(A[2]), Y(A[3]), u * .03, 0, TAU); ctx.fill(); const dx = A[4] - A[2], dy = A[5] - A[3], m = Math.hypot(dx, dy) || 1;
+    ctx.strokeStyle = gold; ctx.lineWidth = Math.max(1, u * .018); for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(X(A[4]), Y(A[5])); ctx.lineTo(X(A[4] + (dx / m - s * dy / m * .7) * .12), Y(A[5] + (dy / m + s * dx / m * .7) * .12)); ctx.stroke(); } } }; // a calliper at its end
+  arms(false); hoops(false);
+  // the core: a faceted white stone, alight
+  cachedGlow(ctx, X(c[0]), Y(c[1]), u * .55, "#ffffff", pose ? .9 : .7);
+  ctx.fillStyle = light; ctx.strokeStyle = gold; ctx.lineWidth = Math.max(1, u * .02); ctx.beginPath(); ctx.moveTo(X(c[0]), Y(c[1] + .3)); ctx.lineTo(X(c[0] + .2), Y(c[1] + .02)); ctx.lineTo(X(c[0]), Y(c[1] - .26)); ctx.lineTo(X(c[0] - .2), Y(c[1] + .02)); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(X(c[0] - .2), Y(c[1] + .02)); ctx.lineTo(X(c[0] + .2), Y(c[1] + .02)); ctx.stroke();
+  hoops(true); arms(true);
   ctx.restore();
 }
-const PAINT = { sixfoldHerald: paintHerald, fourfacedWarden: paintWarden, vigilWheel: paintWheel, lotusVotary: paintVotary, cloudbearer: paintBearer };
+// The Threadwright: an upright spindle wound in gold thread, no face, a whorl round its lower half; eight long arms jointed like a
+// spider's, elbows high, a lens at every wrist (drawn live), glowing threads strung taut from hand to hand and across its front; each
+// hand holds its tool (shears, a thread-shot shuttle, an ember knot, a snaring loop). Winding up, the arm whose turn it is lifts.
+function paintWeaver(ctx, q, frame, pose) {
+  const { k, b, u, p } = q, [ivory, deep, gold, light] = p, G = weaverGeometry(frame, pose), X = (x) => k + q.flip * x * u, Y = (y) => b - y * u, S = SPINDLE, ol = Math.max(1, u * .016), limb = "#e8d2a4";
+  ctx.save(); shadow(ctx, k, b, u * .5, u * .12, .3);
+  cachedGlow(ctx, X(0), Y(1.3), u * 1.25, gold, pose ? .5 : .3);
+  for (const side of [-1, 1]) for (const H of G.hands) { // the arms, behind the spindle
+    rod(ctx, [X(side * H.sh[0]), Y(H.sh[1]), X(side * H.el[0]), Y(H.el[1]), X(side * H.hd[0]), Y(H.hd[1])], deep, limb, u * .075);
+    ctx.fillStyle = gold; ctx.beginPath(); ctx.arc(X(side * H.el[0]), Y(H.el[1]), u * .042, 0, TAU); ctx.fill(); ctx.strokeStyle = deep; ctx.lineWidth = ol; ctx.stroke(); // the elbow
+  }
+  // the threads: hand to hand down each side, across the front, and up to the spindle's tip
+  ctx.strokeStyle = light; ctx.globalAlpha = pose ? .95 : .75; ctx.lineWidth = Math.max(1, u * .012); ctx.beginPath();
+  for (const side of [-1, 1]) { for (let i = 0; i < 3; i++) { ctx.moveTo(X(side * G.hands[i].hd[0]), Y(G.hands[i].hd[1])); ctx.lineTo(X(side * G.hands[i + 1].hd[0]), Y(G.hands[i + 1].hd[1])); } ctx.moveTo(X(side * G.hands[0].hd[0]), Y(G.hands[0].hd[1])); ctx.lineTo(X(0), Y(S.top)); }
+  for (const [a, c] of [[1, 2], [2, 1], [0, 3]]) { ctx.moveTo(X(-G.hands[a].hd[0]), Y(G.hands[a].hd[1])); ctx.lineTo(X(G.hands[c].hd[0]), Y(G.hands[c].hd[1])); }
+  ctx.stroke(); ctx.globalAlpha = 1;
+  // the spindle: a long double point, wound in thread, a whorl round it
+  ctx.fillStyle = ivory; ctx.strokeStyle = deep; ctx.lineWidth = ol; ctx.beginPath(); ctx.moveTo(X(0), Y(S.top)); ctx.quadraticCurveTo(X(S.w * 1.25), Y(S.waist + .3), X(0), Y(S.low)); ctx.quadraticCurveTo(X(-S.w * 1.25), Y(S.waist + .3), X(0), Y(S.top)); ctx.fill(); ctx.stroke();
+  ctx.save(); ctx.beginPath(); ctx.moveTo(X(0), Y(S.top)); ctx.quadraticCurveTo(X(S.w * 1.25), Y(S.waist + .3), X(0), Y(S.low)); ctx.quadraticCurveTo(X(-S.w * 1.25), Y(S.waist + .3), X(0), Y(S.top)); ctx.clip();
+  ctx.strokeStyle = gold; ctx.lineWidth = Math.max(1, u * .02); ctx.beginPath(); for (let i = 0; i < 9; i++) { const y = S.low + .2 + i * .15; ctx.moveTo(X(-.3), Y(y)); ctx.lineTo(X(.3), Y(y + .12)); } ctx.stroke(); ctx.restore(); // thread wound on it
+  ellipseStroke(ctx, X(0), Y(.94), u * .26, u * .07, 0, deep, Math.max(2, u * .05)); ellipseStroke(ctx, X(0), Y(.94), u * .26, u * .07, 0, gold, Math.max(1.5, u * .03)); // the whorl
+  // the tools
+  for (const side of [-1, 1]) for (const H of G.hands) { const hx = side * H.hd[0], hy = H.hd[1], dx = Math.cos(H.ang) * side * 1.35, dy = Math.sin(H.ang) * 1.35; ctx.strokeStyle = deep; ctx.lineWidth = ol;
+    if (H.what === "blades") for (const s of [-1, 1]) { ctx.fillStyle = light; ctx.beginPath(); ctx.moveTo(X(hx), Y(hy)); ctx.lineTo(X(hx + dx * .3 - dy * s * .07), Y(hy + dy * .3 + dx * s * .07)); ctx.lineTo(X(hx + dx * .05 + dy * s * .03), Y(hy + dy * .05 - dx * s * .03)); ctx.closePath(); ctx.fill(); ctx.stroke(); } // open shears
+    else if (H.what === "bow") { ctx.fillStyle = gold; ctx.beginPath(); ctx.moveTo(X(hx - dy * .02), Y(hy + dx * .02)); ctx.lineTo(X(hx + dx * .14 - dy * .05), Y(hy + dy * .14 + dx * .05)); ctx.lineTo(X(hx + dx * .3), Y(hy + dy * .3)); ctx.lineTo(X(hx + dx * .14 + dy * .05), Y(hy + dy * .14 - dx * .05)); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.strokeStyle = light; ctx.beginPath(); ctx.moveTo(X(hx + dx * .14), Y(hy + dy * .14)); ctx.lineTo(X(hx + dx * .42), Y(hy + dy * .42)); ctx.stroke(); } // a shuttle, its thread running on
+    else if (H.what === "lamp") { cachedGlow(ctx, X(hx), Y(hy + .12), u * .26, "#ffb347", .75); ctx.fillStyle = "#ffcf6a"; ctx.beginPath(); ctx.arc(X(hx), Y(hy + .12), u * .085, 0, TAU); ctx.fill(); ctx.strokeStyle = "#ff9a2e"; ctx.lineWidth = Math.max(1, u * .014); for (let i = 0; i < 3; i++) { const a = i * TAU / 3 + .4; ctx.beginPath(); ctx.ellipse(X(hx + Math.cos(a) * .08), Y(hy + .12 + Math.sin(a) * .08), u * .06, u * .036, a, 0, TAU); ctx.stroke(); } } // a knot of ember thread
+    else { ctx.strokeStyle = light; ctx.lineWidth = Math.max(1, u * .02); ctx.beginPath(); ctx.ellipse(X(hx + dx * .16), Y(hy + dy * .16), u * .13, u * .1, 0, .5, TAU - .2); ctx.stroke(); } // the snaring loop
+  }
+  if (pose) cachedGlow(ctx, X(0), Y(1.4), u * .55, "#ffffff", .45);
+  ctx.restore();
+}
+// The Carillon Strider: a great ivory bell with a middle and a small one stacked on it, banded in gold, a knob on top; six stilt legs from
+// round its lip, knees high, the far three behind; three clapper-arms jointed under its mouth, heavy clappers swinging. Eyes look out
+// of round holes about its waist and from the dark of its mouth (drawn live). Winding up it rears and its clappers swing back; striking,
+// it drops and they swing out.
+function paintCarillon(ctx, q, frame, pose) {
+  const { k, b, p } = q, u = q.u * CARILLON.size, [ivory, deep, gold, light] = p, G = carillonGeometry(frame, pose), X = (x) => k + q.flip * x * u, Y = (y) => b - y * u, C = CARILLON, ol = Math.max(1, u * .016), r0 = G.rise;
+  ctx.save(); shadow(ctx, k, b, u * 1.2, u * .26, .34);
+  cachedGlow(ctx, X(0), Y(2), u * .9, gold, .3);
+  const leg = (L, far) => { rod(ctx, [X(L.hip[0]), Y(L.hip[1]), X(L.knee[0]), Y(L.knee[1]), X(L.foot[0]), Y(L.foot[1])], deep, far ? "#c9b998" : ivory, u * .075);
+    ctx.fillStyle = gold; ctx.beginPath(); ctx.arc(X(L.knee[0]), Y(L.knee[1]), u * .045, 0, TAU); ctx.fill(); ctx.strokeStyle = deep; ctx.lineWidth = ol; ctx.stroke();
+    ctx.fillStyle = gold; ctx.beginPath(); ctx.moveTo(X(L.foot[0] - .05), Y(L.foot[1] + .12)); ctx.lineTo(X(L.foot[0]), Y(L.foot[1] - .02)); ctx.lineTo(X(L.foot[0] + .05), Y(L.foot[1] + .12)); ctx.closePath(); ctx.fill(); ctx.stroke(); }; // a gold point for a foot
+  for (const L of G.legs) if (L.d < 0) leg(L, true);
+  const clapper = (K, small) => { rod(ctx, [X(K.top[0]), Y(K.top[1]), X(K.mid[0]), Y(K.mid[1]), X(K.end[0]), Y(K.end[1])], deep, gold, u * (small ? .03 : .04));
+    ctx.fillStyle = ivory; ctx.strokeStyle = deep; ctx.lineWidth = ol; ctx.beginPath(); ctx.ellipse(X(K.end[0]), Y(K.end[1] - .05), u * (small ? .06 : .09), u * (small ? .08 : .12), 0, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = gold; ctx.beginPath(); ctx.ellipse(X(K.end[0]), Y(K.end[1] - .05), u * (small ? .06 : .09), u * .025, 0, 0, TAU); ctx.stroke(); };
+  for (const K of G.clappers) clapper(K, false);
+  // the great bell: shoulder to flared lip, its dark mouth under it
+  const bell = (y0, y1, w0, w1, band) => { ctx.fillStyle = ivory; ctx.strokeStyle = deep; ctx.lineWidth = ol; ctx.beginPath(); ctx.moveTo(X(-w0), Y(y0)); ctx.quadraticCurveTo(X(-w0 * 1.15), Y((y0 + y1) / 2), X(-w1 * .82), Y(y1 + (y0 - y1) * .2)); ctx.quadraticCurveTo(X(-w1), Y(y1 + .04), X(-w1 * 1.04), Y(y1));
+    ctx.lineTo(X(w1 * 1.04), Y(y1)); ctx.quadraticCurveTo(X(w1), Y(y1 + .04), X(w1 * .82), Y(y1 + (y0 - y1) * .2)); ctx.quadraticCurveTo(X(w0 * 1.15), Y((y0 + y1) / 2), X(w0), Y(y0)); ctx.quadraticCurveTo(X(0), Y(y0 + w0 * .5), X(-w0), Y(y0)); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#e3d5b4"; ctx.beginPath(); ctx.ellipse(X(-w0 * .4), Y((y0 + y1) / 2 + .02), u * w1 * .14, u * (y0 - y1) * .32, -.1, 0, TAU); ctx.fill(); // a sheen down its side
+    for (const t of band) { const y = y1 + (y0 - y1) * t, w = w1 + (w0 - w1) * Math.sqrt(t); ctx.strokeStyle = gold; ctx.lineWidth = Math.max(1.5, u * .035); ctx.beginPath(); ctx.ellipse(X(0), Y(y), u * w * 1.02, u * w * .18, 0, .1, Math.PI - .1); ctx.stroke(); } };
+  ctx.fillStyle = deep; ctx.beginPath(); ctx.ellipse(X(0), Y(C.lip + r0), u * .66, u * .15, 0, 0, TAU); ctx.fill(); // the mouth, from a little above
+  bell(2.06 + r0, C.lip + r0, .3, .64, [.06, .22, .72]);
+  bell(2.48 + r0, 2.02 + r0, .17, .34, [.1, .7]);
+  bell(2.8 + r0, 2.44 + r0, .08, .19, [.15]);
+  ctx.fillStyle = gold; ctx.strokeStyle = deep; ctx.lineWidth = ol; ctx.beginPath(); ctx.arc(X(0), Y(2.88 + r0), u * .05, 0, TAU); ctx.fill(); ctx.stroke(); ellipseStroke(ctx, X(0), Y(2.95 + r0), u * .045, u * .06, 0, gold, Math.max(1, u * .02)); // its knob, and a loop on it that holds nothing
+  for (const s of [-1, 1]) clapper({ top: [s * .3, 2.06 + r0], mid: [s * .4, 1.92 + r0], end: [s * .42, 1.78 + r0 + (pose === 1 ? .08 : 0)] }, true); // two small clappers hanging from the middle bell's rim
+  ctx.fillStyle = deep; for (const x of [-.3, 0, .3]) { ctx.beginPath(); ctx.arc(X(x), Y(1.82 + r0 - Math.abs(x) * .12), u * .075, 0, TAU); ctx.fill(); } ctx.beginPath(); ctx.arc(X(0), Y(2.3 + r0), u * .06, 0, TAU); ctx.fill(); // the holes its eyes look out of
+  for (const L of G.legs) if (L.d >= 0) leg(L, false);
+  if (pose === 2) cachedGlow(ctx, X(0), Y(C.lip + r0), u * .6, light, .45);
+  ctx.restore();
+}
+const PAINT = { sixfoldHerald: paintLantern, fourfacedWarden: paintTotem, vigilWheel: paintOrrery, lotusVotary: paintWeaver, cloudbearer: paintCarillon };
 const poseIndex = (state) => state === "windup" ? 1 : state === "attack" ? 2 : 0;
-// One angel: its body stamped from the cache (bobbing gently), then its eyes.
+// One of the host: its body stamped from the cache (bobbing gently), then its eyes.
 function drawAngel(ctx, q) {
   const kind = q.e.kind, paint = PAINT[kind]; if (!paint) return;
   const quiet = quietNow || !!q.e.reduceMotion, pose = poseIndex(q.state), n = ANGEL_SPRITE.frames[kind], frame = quiet ? 0 : Math.floor(Math.max(0, q.t) * ANGEL_SPRITE.fps[kind]) % n, box = ANGEL_SPRITE.box[kind];
-  const bob = quiet ? 0 : Math.sin(q.t * ANGEL_SPRITE.bob[0]) * q.u * ANGEL_SPRITE.bob[1];
+  if (ANGEL_SPRITE.mirror[kind] === false) q.flip = 1; // (q is this frame's own record: monster-render.ts makes one per draw)
+  const bob = quiet || kind === "cloudbearer" ? 0 : Math.sin(q.t * ANGEL_SPRITE.bob[0]) * q.u * ANGEL_SPRITE.bob[1];
   if (!canMake()) { paint(ctx, q, frame, pose); drawEyes(ctx, q, kind, frame, pose, quiet); return; }
   const u = Math.max(4, Math.round(q.u)), key = `${kind}:${pose}:${q.flip}:${u}:${frame}`;
   let sprite = sprites.get(key);

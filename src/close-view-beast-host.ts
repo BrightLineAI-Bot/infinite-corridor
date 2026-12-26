@@ -1,21 +1,24 @@
-// The Skylands' host in Close View (sky-angels.ts: the Sixfold Herald, the Fourfaced Warden, the Vigil Wheel, the Lotus Votary and the
-// Cloudbearer; Tim, 2026-12-26: "rework their Close View bodies so they look better"). Solid skinned bodies on the shared beast rig
-// (close-view-beast-rig.ts), drawn in their own slots (close-view-beasts.ts SKY_HOST_SLOT) so a round of them never takes a world beast's.
-// What the budget is spent on: wings of layered feathers (long primaries, secondaries, gold coverts over them) so their silhouettes read;
-// eyes as real discs that glow (an ivory sclera, a gold iris, a dark pupil; emissive channel 1, blinking by a brief fade); the Warden's
-// four faces built out large enough to read across a room; the Wheel's rings as true tori with eyes set on their rims; halo and glow cards
-// behind the heads (channel 3, dithered through); fires and flame rings lit from within (channel 2). Idle motion: wings breathe, rings
-// turn, arms sway, trunks swing and ears fan. Reduced Motion holds all of it still (wings at rest, rings set, no blink); the moves still
-// pose (a wing sweep, a raised hand, curled trunks).
+// The Skylands' host in Close View (sky-angels.ts: the Vane Lantern, the Mask Totem, the Crooked Orrery, the Threadwright and the
+// Carillon Strider; Tim, 2026-12-26: "rework their Close View bodies so they look better", then: strange, original, only loosely
+// inspired). Solid skinned bodies on the shared beast rig (close-view-beast-rig.ts), drawn in their own slots (close-view-beasts.ts
+// SKY_HOST_SLOT) so a round of them never takes a world beast's. What the budget is spent on: the Lantern's twelve curved blades, each on
+// its own hinge; the Totem's prism with four masks built out of its sides and two great stone hands; the Orrery's square, triangle and
+// oval as swept tubes with lenses at their corners and jointed callipers; the Threadwright's spindle, eight two-jointed arms with their
+// tools and glowing threads stretched between its hands (skinned across two bones, so they stretch as the arms move); the Strider's
+// three bells on six stilts with clappers hanging from its mouth. Eyes and lenses are real discs that glow (an ivory sclera, a gold iris,
+// a dark pupil; emissive channel 1, blinking by a brief fade); glow cards and threads (channel 3, dithered through); fire, white cores
+// and the light in a bell's mouth (channel 2). Idle motion: blades breathe, the prism turns, hoops tumble, arms sway, stilts walk.
+// Reduced Motion holds all of it still (blades at rest, hoops set, no blink); the moves still pose (a fan of blades, a raised arm, a
+// clapper swung).
 // Meshes are built once per kind and tier and cached (bounded); a frame writes only the bones. No allocation per frame.
-import { defineSkeleton, createPose, resetPose, setEuler, resolveBone, writeSkin, meshBuilder, clamp01, smooth, TIER_DETAIL } from "./close-view-beast-rig.ts";
+import { defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, writeSkin, meshBuilder, clamp01, smooth, TIER_DETAIL } from "./close-view-beast-rig.ts";
 import { SKY_HOST_KINDS } from "./sky-angels.ts";
 
 const TAU = Math.PI * 2;
-// Emissive channels: 1 the eyes, 2 fire and flame rings, 3 halo and glow cards (dithered through), 4 the Wheel's rims.
+// Emissive channels: 1 the eyes and lenses, 2 fire, white cores and the light in a bell's mouth, 3 glow cards and threads (dithered through), 4 the Orrery's square.
 export const HOST_CV = Object.freeze({
   triangles: Object.freeze({ full: 2600, balanced: 1600, low: 950 }), // one body, each tier (the lemurs' own; a beast's: 5000 / 3000 / 1200)
-  scale: Object.freeze({ sixfoldHerald: 1.15, fourfacedWarden: 1.15, vigilWheel: 1.1, lotusVotary: 1.15, cloudbearer: 1 }), // Close View size over the standard view's
+  scale: Object.freeze({ sixfoldHerald: 1.15, fourfacedWarden: 1.15, vigilWheel: 1.1, lotusVotary: 1.15, cloudbearer: .85 }), // Close View size over the standard view's
   hover: Object.freeze({ sixfoldHerald: .35, fourfacedWarden: .25, vigilWheel: .35, lotusVotary: .25, cloudbearer: 0 }),
   breathe: Object.freeze({ rate: 1.6, wing: .12, bob: .05 }), spin: Object.freeze([.7, -.55, .9]), blink: Object.freeze({ every: 3.4, ms: 140 }),
   halo: .42, deathMs: 1400, turn: 6,
@@ -23,7 +26,7 @@ export const HOST_CV = Object.freeze({
 // (a shade deeper and warmer than their standard-view paint: the grand islands are ivory marble under a bright haze, and the bodies must
 // stand off them)
 const C = Object.freeze({ ivory: 0xe4d2ac, ivoryDeep: 0xbfa274, gold: 0xd09526, goldLight: 0xf2c14e, deep: 0x4a3418, fire: 0xffd27a, white: 0xfffaf0,
-  card: 0xfff1c4, pupil: 0x1e1206, iris: 0xe39a22, tan: 0xcd9c60, bronze: 0xa06c28, pink: 0xe8b4aa, crimson: 0xa82450, pale: 0xe2d8c4 });
+  card: 0xfff1c4, pupil: 0x1e1206, iris: 0xe39a22, tan: 0xcd9c60, bronze: 0xa06c28, pink: 0xe8b4aa, crimson: 0xa82450, pale: 0xe2d8c4, stone: 0xd6c8a6, moonShade: 0xd8c79e, limb: 0xd9bf8c });
 
 // ---------------------------------------------------------------- shared primitives (bone-local [f, r, u])
 let DET = 1; // the tier's detail while a mesh is built (hostMesh): every primitive's sides scale with it
@@ -69,101 +72,157 @@ function wing(M, s, arm, reach, len, n, detail, eyes, eyeR) {
 }
 const cone = (M, at, F, len, r, seg, hex, emit) => { M.color(hex, emit); M.lathe({ at, F, rings: [[0, r], [len, 0]], seg, minSeg: 4, caps: false }); };
 
+// ---------------------------------------------------------------- more primitives
+// A tube swept round (or along) a polyline of bone-local points, its rings square to the path and turned about `n` (the loop's plane
+// normal, or any steady hint), radius `r`, `segr` sides.
+function loopTube(M, pts, n, r, segr, hex, emit = 0, closed = true) {
+  segr = q(segr, 3); M.color(hex, emit); const rows = [], N = pts.length;
+  for (let i = 0; i < N; i++) { const a = pts[closed ? (i - 1 + N) % N : Math.max(0, i - 1)], b = pts[closed ? (i + 1) % N : Math.min(N - 1, i + 1)], t = nrm([b[0] - a[0], b[1] - a[1], b[2] - a[2]]), s = nrm(crs(t, n)), u = crs(s, t), row = [];
+    for (let k = 0; k < segr; k++) { const th = k / segr * TAU, cx = Math.cos(th), sx = Math.sin(th), d = [s[0] * cx + u[0] * sx, s[1] * cx + u[1] * sx, s[2] * cx + u[2] * sx]; row.push(M.vertex(pts[i][0] + d[0] * r, pts[i][1] + d[1] * r, pts[i][2] + d[2] * r, d[0], d[1], d[2])); }
+    rows.push(row); }
+  for (let i = 0; i < (closed ? N : N - 1); i++) { const A = rows[i], B = rows[(i + 1) % N]; for (let k = 0; k < segr; k++) { const k2 = (k + 1) % segr; M.tri(A[k], B[k], B[k2]); M.tri(A[k], B[k2], A[k2]); } }
+}
+// A glowing thread between two bones (model bind space ends `a` on bone `ba`, `b` on bone `bb`): two crossed ribbons, both sides, whose
+// far ends ride the second bone, so it stretches as the arms move.
+function thread(M, a, b, ba, bb, w, hex, emit) {
+  M.color(hex, emit); const d = nrm([b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
+  for (const s of [nrm(crs(d, [0, 0, 1])), nrm(crs(d, crs(d, [0, 0, 1])))]) { const v = (p, k, wt) => M.vertexBlend(p[0] + s[0] * w * k, p[1] + s[1] * w * k, p[2] + s[2] * w * k, 0, 0, 1, ba, bb, wt, hex);
+    const A0 = v(a, -1, 0), A1 = v(a, 1, 0), B0 = v(b, -1, 1), B1 = v(b, 1, 1); M.tri(A0, A1, B1); M.tri(A0, B1, B0); M.tri(A0, B1, A1); M.tri(A0, B0, B1); }
+}
+const bindAt = (bone, kind) => { const sk = HOST_SKELETONS[kind], i = sk.index[bone]; return [sk.bindWorld[i * 3], sk.bindWorld[i * 3 + 1], sk.bindWorld[i * 3 + 2]]; };
+// A local rotation of `a` radians about the unit axis (x, y, z) (Rodrigues; stored by columns f, r, u).
+function setAxisAngle(P, i, x, y, z, a) {
+  const c = Math.cos(a), s = Math.sin(a), t = 1 - c, m = P.rot, o = i * 9;
+  m[o] = t * x * x + c; m[o + 1] = t * x * y + s * z; m[o + 2] = t * x * z - s * y;
+  m[o + 3] = t * x * y - s * z; m[o + 4] = t * y * y + c; m[o + 5] = t * y * z + s * x;
+  m[o + 6] = t * x * z + s * y; m[o + 7] = t * y * z - s * x; m[o + 8] = t * z * z + c;
+}
+
 // ---------------------------------------------------------------- the five bodies
+// The Vane Lantern: twelve blades, each on its own hinge at the cap (`b0`..`b11`), curving down round the lens to close as a cage; they
+// open by turning about their own tangent. A lens on each blade, the great one in a gold ring at the centre, a glow card behind it.
+const LANTERN_CV = Object.freeze({ blades: 12, drop: 1.48, bulge: .56, width: .12 });
+const bladePoint = (phi, t) => { const r = .07 + LANTERN_CV.bulge * Math.sin(Math.PI * t) * (1 - .18 * t); return [Math.cos(phi) * r, Math.sin(phi) * r, -LANTERN_CV.drop * t]; };
+// The Threadwright's arms (the right four; the left mirror them): the angle of the hand from the shoulder (radians from the side toward
+// up), the tool. The upper arm rises from the shoulder, the forearm falls to the hand: jointed like a long-legged insect's.
+const WEAVER_ARMS = Object.freeze([[1.2, "blades"], [.66, "bow"], [.1, "lamp"], [-.46, "noose"]]);
+const WEAVER_CV = Object.freeze({ shoulder: Object.freeze([0, .13, .3]), upper: .5, fore: .56, up: .6, down: .55 });
+const weaverDirs = (a, s) => [[0, s * Math.cos(a + WEAVER_CV.up), Math.sin(a + WEAVER_CV.up)], [0, s * Math.cos(a - WEAVER_CV.down), Math.sin(a - WEAVER_CV.down)]];
+// The Carillon Strider: six stilt legs round the great bell's lip, each a thigh rising to a high knee and a shin falling to a gold point.
+const CARILLON_CV = Object.freeze({ legs: 6, hip: .56, knee: Object.freeze([1.0, .58]), foot: Object.freeze([1.12, -1.2]) });
+const legDir = (i) => (i + .5) / CARILLON_CV.legs * TAU;
 const RIGS = {
   sixfoldHerald: {
-    bones: [["root", null, [0, 0, 0]], ["body", "root", [0, 0, 1]], ["halo", "body", [0, 0, .72]], ["wingL", "body", [-.05, -.12, .3]], ["wingR", "body", [-.05, .12, .3]],
-      ["faceL", "body", [.06, -.06, .42]], ["faceR", "body", [.06, .06, .42]], ["footL", "body", [.03, -.05, -.2]], ["footR", "body", [.03, .05, -.2]]],
+    bones: [["root", null, [0, 0, 0]], ["body", "root", [0, 0, 1.05]], ["cap", "body", [0, 0, .74]], ...Array.from({ length: 12 }, (_, i) => [`b${i}`, "cap", [0, 0, 0]]), ["drop", "body", [0, 0, -.86]]],
     build(M, d) {
-      M.bone("halo"); disc(M, [-.12, 0, -.2], [1, 0, 0], .5, d >= .9 ? 18 : 10, C.card, 3, true); torus(M, [0, 0, 0], [0, 0, 1], .26, .024, d >= .9 ? 20 : 12, d >= .6 ? 5 : 3, C.goldLight, 2);
-      M.bone("body").color(C.gold, 2).lathe({ at: [0, 0, -.55], F: [0, 0, 1], rings: [[0, 0], [.12, .1], [.4, .16], [.75, .15], [.96, .09], [1.14, 0]], seg: 12, minSeg: 6 });
-      M.color(C.white, 2).ellipsoid({ at: [.06, 0, -.05], radius: [.08, .08, .3], F: [0, 0, 1], U: [1, 0, 0], rings: 4, seg: 8, minSeg: 5 });
-      for (let i = 0; i < (d >= .6 ? 8 : 4); i++) { const a = i / 8 * TAU, y = Math.sin(a) * .15; cone(M, [Math.cos(a) * .12, y, .25 + (i % 2) * .15], [Math.cos(a) * .4, Math.sin(a) * .5, 1], .24, .04, 5, C.fire, 2); } // tongues
-      for (const [b, s] of [["wingL", -1], ["wingR", 1]]) { M.bone(b); wing(M, s, .5, .62, .72, 7, d, d >= .6 ? 4 : 2, .05); }
-      for (const [b, s] of [["faceL", -1], ["faceR", 1]]) { M.bone(b); for (let i = 0; i < (d >= .6 ? 4 : 3); i++) { const a = 1.25 + i * .22; leaf(M, [.02 + i * .008, 0, 0], nrm([.25, -s * Math.cos(a), Math.sin(a)]), [1, 0, 0], .42 - i * .05, .075, i % 2 ? C.ivoryDeep : C.ivory); } eye(M, [.07, -s * .1, .2], [1, 0, 0], .04, 7); eye(M, [.06, -s * .05, .3], [1, 0, 0], .035, 6); }
-      for (const [b, s] of [["footL", -1], ["footR", 1]]) { M.bone(b); for (let i = 0; i < (d >= .6 ? 4 : 3); i++) { const a = -1.3 - i * .18; leaf(M, [.01 + i * .008, 0, 0], nrm([.15, -s * Math.cos(a) * .6, Math.sin(a)]), [1, 0, 0], .5 - i * .05, .07, i % 2 ? C.ivoryDeep : C.ivory); } eye(M, [.06, s * .02, -.22], [1, 0, 0], .035, 6); }
+      M.bone("body"); disc(M, [-.14, 0, 0], [1, 0, 0], .62, d >= .9 ? 18 : 10, C.card, 3, true); // the light it holds, a card behind the lens
+      torus(M, [0, 0, 0], [1, 0, 0], .21, .035, d >= .9 ? 22 : 12, d >= .6 ? 5 : 3, C.gold); M.color(C.white, 2).ellipsoid({ at: [-.02, 0, 0], radius: [.06, .19, .19], rings: 3, seg: 10, minSeg: 6 });
+      eye(M, [.06, 0, 0], [1, 0, 0], .13, d >= .9 ? 12 : 8); eye(M, [-.08, 0, 0], [-1, 0, 0], .11, 7); // the lens, both ways
+      for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + .5; M.color(C.goldLight).box({ at: [0, Math.cos(a) * .11, .45 + Math.sin(a) * .02], F: [0, Math.cos(a) * .2, 1], U: [1, 0, 0], size: [.27, .008, .008] }); } // fine stays from the cap
+      M.bone("cap").color(C.gold).lathe({ at: [0, 0, -.05], F: [0, 0, 1], rings: [[0, .18], [.06, .17], [.12, .1], [.3, 0]], seg: 12, minSeg: 6 });
+      for (let i = 0; i < 3; i++) M.color(C.goldLight).ellipsoid({ at: [0, 0, .36 + i * .1], radius: [.022, .022, .022], rings: 2, seg: 5, minSeg: 4 }); // a thread of beads that ends on nothing
+      const nS = d >= .9 ? 7 : d >= .6 ? 5 : 4, eyesPer = d >= .6 ? 2 : 1;
+      for (let i = 0; i < LANTERN_CV.blades; i++) { const phi = (i + .5) / LANTERN_CV.blades * TAU, tau = [-Math.sin(phi), Math.cos(phi), 0]; M.bone(`b${i}`);
+        const strip = (w0, off, hex, emit = 0) => { M.color(hex, emit); const L = [], R = [];
+          for (let j = 0; j <= nS; j++) { const t = j / nS, c = bladePoint(phi, t), c2 = bladePoint(phi, Math.min(1, t + .02)), c1 = bladePoint(phi, Math.max(0, t - .02)), tg = nrm([c2[0] - c1[0], c2[1] - c1[1], c2[2] - c1[2]]), n0 = nrm(crs(tg, tau)), w = w0 * Math.pow(Math.sin(Math.PI * Math.min(.97, Math.max(.06, t))), .55);
+            const p = [c[0] + n0[0] * off, c[1] + n0[1] * off, c[2] + n0[2] * off]; L.push([p[0] - tau[0] * w, p[1] - tau[1] * w, p[2]]); R.push([p[0] + tau[0] * w, p[1] + tau[1] * w, p[2]]); }
+          for (let j = 0; j < nS; j++) { const quad = [L[j], R[j], R[j + 1], L[j + 1]]; M.poly(quad); M.poly(quad, true); } };
+        strip(LANTERN_CV.width, 0, i % 2 ? C.ivoryDeep : C.ivory); if (d >= .6) strip(LANTERN_CV.width * .22, .012, C.gold); // the blade, its gold spine
+        for (const t of eyesPer > 1 ? [.42, .72] : [.6]) { const c = bladePoint(phi, t), o = nrm([Math.cos(phi), Math.sin(phi), .25]); eye(M, [c[0] + o[0] * .02, c[1] + o[1] * .02, c[2] + o[2] * .02], o, .045, d >= .9 ? 8 : 6); } }
+      M.bone("drop").color(C.gold).lathe({ at: [0, 0, .08], F: [0, 0, -1], rings: [[0, .07], [.06, .06], [.22, 0]], seg: 8, minSeg: 4 });
     },
   },
   fourfacedWarden: {
-    bones: [["root", null, [0, 0, 0]], ["body", "root", [0, 0, .85]], ["head", "body", [0, 0, .47]], ["wingL", "body", [-.04, -.15, .25]], ["wingR", "body", [-.04, .15, .25]], ["wheel", "body", [0, 0, -.45]], ["wheel2", "body", [0, 0, -.45]]],
+    bones: [["root", null, [0, 0, 0]], ["body", "root", [0, 0, .98]], ["orbit", "root", [0, 0, 1.05]], ["handL", "orbit", [0, -.82, -.1]], ["handR", "orbit", [0, .82, .28]]],
     build(M, d) {
-      M.bone("body").color(C.bronze).ellipsoid({ at: [0, 0, 0], radius: [.2, .2, .3], rings: 5, seg: 10, minSeg: 6 });
-      for (const s of [-1, 1]) for (let i = 0; i < (d >= .6 ? 5 : 3); i++) { const a = -1.15 - i * .14; leaf(M, [.12, s * .06, .26], nrm([.35, -s * Math.cos(a) * .5, Math.sin(a)]), [1, 0, 0], .55 - i * .04, .08, i % 2 ? C.ivoryDeep : C.ivory); } // the lower pair, mantling
-      M.bone("head").color(C.ivory).ellipsoid({ at: [0, 0, 0], radius: [.17, .17, .15], rings: 5, seg: 10, minSeg: 6 });
-      // the cat, to the front: a gold muzzle, a mane of flame, three eyes
-      M.color(C.gold).ellipsoid({ at: [.15, 0, -.04], radius: [.08, .1, .07], rings: 3, seg: 8, minSeg: 5 }); M.color(C.deep).box({ at: [.22, 0, -.07], size: [.01, .03, .012] });
-      for (let i = 0; i < (d >= .6 ? 10 : 6); i++) { const a = i / (d >= .6 ? 10 : 6) * TAU; cone(M, [.1, Math.cos(a) * .15, Math.sin(a) * .14], [.1, Math.cos(a), Math.sin(a)], .16, .035, 4, C.fire, 2); }
-      eye(M, [.19, -.055, .04], [1, 0, 0], .032, 7); eye(M, [.19, .055, .04], [1, 0, 0], .032, 7); eye(M, [.18, 0, .1], [1, 0, 0], .028, 6);
-      // the raptor, to its left: a long hooked beak and its eye
-      M.color(C.pale).lathe({ at: [.02, -.15, .01], F: [.1, -1, -.15], rings: [[0, .06], [.12, .045], [.22, .02], [.26, 0]], seg: 7, minSeg: 5 }); cone(M, [.03, -.4, -.03], [0, -.3, -1], .07, .02, 4, C.pale, 0); eye(M, [.06, -.15, .07], [.3, -1, 0], .03, 6);
-      // the bull, to its right: a brass snout and three horns
-      M.color(0xc9a256).ellipsoid({ at: [.03, .17, -.04], radius: [.08, .1, .07], rings: 3, seg: 8, minSeg: 5 }); eye(M, [.06, .15, .07], [.3, 1, 0], .03, 6);
-      for (const [r, u, k] of [[.6, 1, .3], [1, .4, .32], [.8, -.2, .26]]) { M.color(C.goldLight).lathe({ at: [0, .13, .07], F: [.05, r, u], rings: [[0, .03], [k * .6, .022], [k, 0]], seg: 6, minSeg: 4 }); }
-      // the mask, looking back: smooth, mouthless, its eyes closed
-      M.color(C.pale).ellipsoid({ at: [-.13, 0, .02], radius: [.06, .13, .12], rings: 3, seg: 8, minSeg: 5 }); for (const s of [-1, 1]) M.color(C.deep).box({ at: [-.19, s * .045, .05], size: [.004, .025, .004] });
-      for (const [b, s] of [["wingL", -1], ["wingR", 1]]) { M.bone(b); wing(M, s, 1.05, .5, .62, 6, d, d >= .6 ? 3 : 2, .045); }
-      M.bone("wheel"); torus(M, [0, 0, 0], [1, 0, 0], .3, .035, d >= .9 ? 22 : 14, d >= .6 ? 6 : 4, C.gold); for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI; M.color(C.gold).box({ at: [0, 0, 0], F: [0, Math.cos(a), Math.sin(a)], U: [1, 0, 0], size: [.28, .01, .01] }); }
-      for (let i = 0; i < 3; i++) { const a = i / 3 * TAU; eye(M, [.04, Math.cos(a) * .3, Math.sin(a) * .3], [1, 0, 0], .04, 6); }
-      M.bone("wheel2"); torus(M, [0, 0, 0], [0, 1, 0], .25, .028, d >= .9 ? 18 : 12, d >= .6 ? 5 : 3, C.goldLight);
+      const H = .74, A = .3;
+      M.bone("body").color(C.pale).box({ at: [0, 0, 0], size: [A, A, H], bevel: .1 });
+      M.color(C.gold); for (const z of [-H + .06, H - .08]) M.box({ at: [0, 0, z], size: [A + .015, A + .015, .025] }); // gold bands
+      M.color(C.stone).lathe({ at: [0, 0, -H], F: [0, 0, -1], rings: [[0, A * 1.35], [.3, 0]], seg: 4, minSeg: 4, phase: Math.PI / 4, smooth: false }); // the point it turns on
+      M.color(C.gold).box({ at: [0, 0, H + .04], size: [A + .05, A + .05, .04] }); M.color(C.goldLight).box({ at: [0, 0, H + .12], size: [A * .7, A * .7, .045] }); M.color(C.gold).lathe({ at: [0, 0, H + .16], F: [0, 0, 1], rings: [[0, A * .55], [.2, 0]], seg: 4, minSeg: 4, phase: Math.PI / 4, smooth: false }); // the stepped cap
+      const es = d >= .9 ? 8 : 6, face = (N) => [N[0] * (A + .012), N[1] * (A + .012)], up = [0, 0, 1], mz = .2;
+      // the moon (+f): a pale disc, a shadow across it, two eyes
+      { const N = [1, 0, 0], [fx, fy] = face(N); disc(M, [fx, fy, mz], N, .2, d >= .9 ? 16 : 10, 0xf7f0dc, 0, true); disc(M, [fx + .006, fy + .06, mz - .01], N, .15, d >= .9 ? 12 : 8, C.moonShade, 0, true, .17); eye(M, [fx + .012, fy - .07, mz + .04], N, .045, es); eye(M, [fx + .012, fy + .05, mz + .04], N, .04, es); }
+      // the keyhole (+r): a gold plate, a dark keyhole, one eye in its round part
+      { const N = [0, 1, 0], [fx, fy] = face(N); M.color(C.gold).box({ at: [fx, fy, mz], F: [0, 1, 0], U: [0, 0, 1], size: [.012, .17, .22] }); disc(M, [fx, fy + .014, mz + .06], N, .075, 10, C.deep, 0, true); { const key = [[fx - .04, fy + .015, mz + .03], [fx - .07, fy + .015, mz - .14], [fx + .07, fy + .015, mz - .14], [fx + .04, fy + .015, mz + .03]]; M.color(C.deep).poly(key); M.poly(key, true); } eye(M, [fx, fy + .02, mz + .06], N, .05, es); }
+      // the shell (-f): a spiral cone standing out of the stone, three small eyes round it
+      { const N = [-1, 0, 0], [fx, fy] = face(N); M.color(0xefe2c2).lathe({ at: [fx, fy, mz], F: [-1, 0, .25], rings: [[0, .18], [.08, .15], [.16, .1], [.24, .05], [.3, 0]], seg: 10, minSeg: 6 });
+        for (const [t, rr] of [[.05, .17], [.13, .125], [.21, .075]]) torus(M, [fx - t, fy, mz + t * .25], [-1, 0, .25], rr, .012, 12, 3, C.gold); for (const [y, z] of [[-.17, .12], [.17, .08], [0, -.12]]) eye(M, [fx - .012, fy + y, mz + z], N, .03, es); }
+      // the bell (-r): a bell standing out of the side, its mouth dark, a crack that glows
+      { const N = [0, -1, 0], [fx, fy] = face(N); M.color(0xe6d2a0).lathe({ at: [fx, fy, mz], F: N, rings: [[0, .08], [.06, .09], [.12, .13], [.16, .2], [.18, .2]], seg: 12, minSeg: 6, caps: false }); disc(M, [fx, fy - .13, mz], N, .17, 10, C.deep, 0, true); disc(M, [fx, fy - .12, mz], N, .1, 8, C.fire, 2, true);
+        M.color(C.fire, 2).bolt({ at: [0, 0, 0], points: [[fx + .1, fy - .1, mz + .02], [fx + .12, fy - .06, mz + .06], [fx + .1, fy - .03, mz + .1]], width: .008 }); }
+      for (const N of [[1, 0, 0], [0, 1, 0], [-1, 0, 0], [0, -1, 0]]) { const T = [-N[1], N[0], 0], [fx, fy] = face(N); for (let k = -1; k <= 1; k++) eye(M, [fx + T[0] * k * .1, fy + T[1] * k * .1, -.3], N, .028, 6); } // a tally of three small eyes under each mask
+      for (const [b, s] of [["handL", -1], ["handR", 1]]) { M.bone(b).color(C.stone).box({ at: [0, 0, 0], size: [.07, .17, .17], bevel: .2 });
+        for (let i = 0; i < 4; i++) M.box({ at: [.01, (i - 1.5) * .085, .23 + (i === 1 || i === 2 ? .03 : 0)], size: [.055, .036, .09], bevel: .2 });
+        M.ellipsoid({ at: [.02, -s * .2, .02], radius: [.05, .06, .11], rings: 3, seg: 6, minSeg: 4 }); torus(M, [0, 0, -.19], [0, 0, 1], .16, .025, 12, 4, C.gold);
+        eye(M, [.075, 0, .02], [1, 0, 0], .055, es); eye(M, [-.075, 0, .02], [-1, 0, 0], .045, 6); } // an eye in each palm, one on its back
     },
   },
   vigilWheel: {
-    bones: [["root", null, [0, 0, 0]], ["core", "root", [0, 0, 1]], ["halo", "core", [0, 0, 0]], ["ring0", "core", [0, 0, 0]], ["ring1", "core", [0, 0, 0]], ["ring2", "core", [0, 0, 0]]],
+    bones: [["root", null, [0, 0, 0]], ["core", "root", [0, 0, 1.08]], ["glow", "core", [0, 0, 0]], ["hoop0", "core", [0, 0, 0]], ["hoop1", "core", [0, 0, 0]], ["hoop2", "core", [0, 0, 0]],
+      ["arm0", "hoop0", [0, .55, .55]], ["fore0", "arm0", [0, .3, .3]], ["arm1", "hoop1", [.59, 0, -.34]], ["fore1", "arm1", [.32, 0, -.25]], ["arm2", "hoop2", [-.47, -.29, 0]], ["fore2", "arm2", [-.25, -.35, .05]]],
     build(M, d) {
-      const sr = d >= .9 ? 28 : d >= .6 ? 20 : 14, st = d >= .9 ? 7 : d >= .6 ? 5 : 4, es = d >= .9 ? 9 : 6;
-      M.bone("halo"); disc(M, [-.22, 0, 0], [1, 0, 0], 1.0, d >= .9 ? 22 : 12, C.card, 3, true);
-      for (let i = 0; i < (d >= .6 ? 12 : 6); i++) { const a = i / (d >= .6 ? 12 : 6) * TAU; M.color(C.card, 3).box({ at: [-.21, Math.cos(a) * .95, Math.sin(a) * .95], F: [0, Math.cos(a), Math.sin(a)], U: [1, 0, 0], size: [.25, .008, .004] }); } // rays
-      M.bone("core").color(C.white, 2).ellipsoid({ at: [0, 0, 0], radius: [.17, .17, .17], rings: 5, seg: 10, minSeg: 6 });
-      for (let i = 0; i < 3; i++) cone(M, [0, (i - 1) * .06, .14], [0, (i - 1) * .2, 1], .3 - Math.abs(i - 1) * .1, .05, 5, C.fire, 2);
-      eye(M, [.17, 0, 0], [1, 0, 0], .1, es + 2);
-      const rimEyes = (bone, axis, R, n, rim) => { M.bone(bone); const [N, A, B] = basis(axis); torus(M, [0, 0, 0], axis, R, .055, sr, st, C.gold, rim);
-        for (let i = 0; i < n; i++) { const t = (i + .3) / n * TAU, dir = [A[0] * Math.cos(t) + B[0] * Math.sin(t), A[1] * Math.cos(t) + B[1] * Math.sin(t), A[2] * Math.cos(t) + B[2] * Math.sin(t)];
-          for (const s of [1, -1]) eye(M, [dir[0] * R + N[0] * .05 * s, dir[1] * R + N[1] * .05 * s, dir[2] * R + N[2] * .05 * s], [N[0] * s, N[1] * s, N[2] * s], .055, es); } };
-      rimEyes("ring0", [1, 0, 0], .66, d >= .6 ? 6 : 4, 4); rimEyes("ring1", [0, 1, 0], .54, d >= .6 ? 5 : 3, 0); rimEyes("ring2", [0, 0, 1], .44, d >= .6 ? 4 : 3, 0);
+      const es = d >= .9 ? 9 : 6, st = d >= .9 ? 7 : d >= .6 ? 5 : 4;
+      M.bone("glow"); disc(M, [-.24, 0, 0], [1, 0, 0], .75, d >= .9 ? 20 : 12, C.card, 3, true);
+      M.bone("core").color(C.fire, 2).lathe({ at: [0, 0, -.36], F: [0, 0, 1], rings: [[0, 0], [.36, .27], [.72, 0]], seg: 4, minSeg: 4, smooth: false }); eye(M, [.2, 0, 0], [1, 0, 0], .13, es + 2); eye(M, [-.2, 0, 0], [-1, 0, 0], .1, es); // a faceted core, alight, a lens each way
+      const lensAt = (c, n) => { M.color(C.goldLight).ellipsoid({ at: c, radius: [.055, .055, .055], rings: 2, seg: 6, minSeg: 4 }); for (const s of [1, -1]) eye(M, [c[0] + n[0] * .05 * s, c[1] + n[1] * .05 * s, c[2] + n[2] * .05 * s], [n[0] * s, n[1] * s, n[2] * s], .07, s > 0 ? es : 6); };
+      // the square (in the r-u plane), the triangle (in the f-u plane), the long oval (flat in f-r)
+      M.bone("hoop0"); { const r = .58, P = [[0, r, r], [0, -r, r], [0, -r, -r], [0, r, -r]]; loopTube(M, P, [1, 0, 0], .045, st, C.gold, 4); for (const p of P) lensAt(p, [1, 0, 0]); }
+      M.bone("hoop1"); { const r = .68, P = [0, 1, 2].map((k) => { const a = k / 3 * TAU - Math.PI / 2; return [Math.cos(a) * r, 0, -Math.sin(a) * r]; }); loopTube(M, P, [0, 1, 0], .04, st, C.goldLight, 0); for (let k = 0; k < 3; k++) { lensAt(P[k], [0, 1, 0]); const m = P[(k + 1) % 3]; lensAt([(P[k][0] + m[0]) / 2, 0, (P[k][2] + m[2]) / 2], [0, 1, 0]); } }
+      M.bone("hoop2"); { const n = d >= .6 ? 24 : 14, P = Array.from({ length: n }, (_, i) => { const a = i / n * TAU; return [Math.cos(a) * .78, Math.sin(a) * .36, 0]; }); loopTube(M, P, [0, 0, 1], .04, st, C.gold, 0); for (let i = 0; i < 4; i++) lensAt(P[Math.round(i * n / 4) % n], [0, 0, 1]); }
+      // thin jointed arms with callipers, one from each hoop
+      for (const [a, f, dir] of [["arm0", "fore0", [0, .3, .3]], ["arm1", "fore1", [.32, 0, -.25]], ["arm2", "fore2", [-.25, -.35, .05]]]) { const L = Math.hypot(...dir), D = nrm(dir);
+        M.bone(a).color(C.bronze).lathe({ at: [0, 0, 0], F: D, rings: [[0, .022], [L, .016]], seg: 5, minSeg: 4, caps: false }); M.color(C.goldLight).ellipsoid({ at: dir, radius: [.035, .035, .035], rings: 2, seg: 6, minSeg: 4 });
+        const D2 = nrm([D[0] + (a === "arm1" ? 0 : .3), D[1] + (a === "arm1" ? .4 : 0), D[2] - .2]); M.bone(f).color(C.bronze).lathe({ at: [0, 0, 0], F: D2, rings: [[0, .016], [.34, .01]], seg: 5, minSeg: 4, caps: false });
+        const tip = [D2[0] * .34, D2[1] * .34, D2[2] * .34], side = nrm(crs(D2, [0, 0, 1])); for (const s of [-1, 1]) M.color(C.goldLight).box({ at: [tip[0] + D2[0] * .05 + side[0] * s * .025, tip[1] + D2[1] * .05 + side[1] * s * .025, tip[2] + D2[2] * .05], F: D2, U: [0, 0, 1], size: [.06, .006, .006] }); }
     },
   },
   lotusVotary: {
-    bones: [["root", null, [0, 0, 0]], ["body", "root", [0, 0, .78]], ["head", "body", [0, 0, .67]], ["halo", "body", [-.12, 0, .6]],
-      ...[-1, 1].flatMap((s) => [0, 1, 2, 3].map((i) => [`arm${s < 0 ? "L" : "R"}${i}`, "body", [0, s * .15, .48]]))],
+    bones: [["root", null, [0, 0, 0]], ["body", "root", [0, 0, 1.12]], ["whorl", "body", [0, 0, -.38]],
+      ...[-1, 1].flatMap((s) => WEAVER_ARMS.flatMap(([a], i) => { const S = WEAVER_CV.shoulder, up = weaverDirs(a, s)[0], L = WEAVER_CV.upper, nm = `${s < 0 ? "L" : "R"}${i}`; return [[`arm${nm}`, "body", [S[0], s * S[1], S[2] - i * .07]], [`fore${nm}`, `arm${nm}`, [up[0] * L, up[1] * L, up[2] * L]]]; }))],
     build(M, d) {
-      M.bone("body"); for (let i = 0; i < (d >= .6 ? 10 : 6); i++) { const a = i / (d >= .6 ? 10 : 6) * TAU; leaf(M, [Math.cos(a) * .08, Math.sin(a) * .08, -.33], nrm([Math.cos(a), Math.sin(a), .5]), [-Math.sin(a), Math.cos(a), 0], .34, .13, i % 2 ? C.pink : C.ivory); } // the lotus
-      for (let i = 0; i < (d >= .6 ? 6 : 4); i++) { const a = (i + .5) / (d >= .6 ? 6 : 4) * TAU; leaf(M, [Math.cos(a) * .05, Math.sin(a) * .05, -.3], nrm([Math.cos(a), Math.sin(a), 1.4]), [-Math.sin(a), Math.cos(a), 0], .22, .09, C.gold); }
-      M.color(C.tan).lathe({ at: [0, 0, -.26], F: [0, 0, 1], rings: [[0, .28], [.08, .27], [.13, .13], [.42, .16], [.52, .1], [.6, 0]], seg: 12, minSeg: 6 }); torus(M, [.0, 0, .25], [0, 0, 1], .15, .015, 12, 4, C.gold);
-      M.bone("head").color(C.tan).ellipsoid({ at: [0, 0, 0], radius: [.12, .12, .14], rings: 4, seg: 9, minSeg: 6 });
-      M.color(C.gold).lathe({ at: [0, 0, .1], F: [0, 0, 1], rings: [[0, .12], [.05, .11], [.05, .085], [.12, .08], [.12, .055], [.24, 0]], seg: 8, minSeg: 5 });
-      eye(M, [.115, -.045, .02], [1, 0, 0], .022, 6); eye(M, [.115, .045, .02], [1, 0, 0], .022, 6);
-      M.bone("halo"); disc(M, [-.03, 0, 0], [1, 0, 0], .7, d >= .9 ? 18 : 10, C.card, 3, true); torus(M, [0, 0, 0], [1, 0, 0], .72, .04, d >= .9 ? 26 : 16, d >= .6 ? 5 : 3, C.goldLight, 2);
-      for (let i = 0; i < (d >= .6 ? 14 : 7); i++) { const a = i / (d >= .6 ? 14 : 7) * TAU; cone(M, [0, Math.cos(a) * .74, Math.sin(a) * .74], [0, Math.cos(a), Math.sin(a)], .17, .035, 4, C.fire, 2); }
-      const ARMS = [[1.3, "blades"], [.72, "bow"], [.12, "lamp"], [-.45, "noose"]];
-      for (const s of [-1, 1]) ARMS.forEach(([a, what], i) => {
-        const dir = [0, s * Math.cos(a), Math.sin(a)], h = [dir[0] * .62, dir[1] * .62, dir[2] * .62]; M.bone(`arm${s < 0 ? "L" : "R"}${i}`).color(C.tan).lathe({ at: [0, 0, 0], F: dir, rings: [[0, .045], [.3, .04], [.56, .03], [.6, 0]], seg: 6, minSeg: 4, caps: false });
-        if (d >= .6) torus(M, [dir[0] * .45, dir[1] * .45, dir[2] * .45], dir, .034, .009, 8, 3, C.gold); M.color(C.tan).ellipsoid({ at: h, radius: [.05, .05, .05], rings: d >= .6 ? 3 : 2, seg: 6, minSeg: 4 }); eye(M, [h[0] + .05, h[1], h[2]], [1, 0, 0], .028, 6);
-        if (what === "blades") M.color(C.white).box({ at: [h[0], h[1] + dir[1] * .18, h[2] + dir[2] * .18], F: dir, U: [1, 0, 0], size: [.17, .025, .006] });
-        else if (what === "bow") torus(M, h, [1, 0, 0], .17, .011, 12, 3, C.goldLight, 0, .45);
-        else if (what === "lamp") { M.color(C.gold).lathe({ at: [h[0], h[1], h[2] + .04], F: [0, 0, 1], rings: [[0, .07], [.03, .05], [.03, 0]], seg: 7, minSeg: 4 }); cone(M, [h[0], h[1], h[2] + .07], [0, 0, 1], .16, .04, 5, C.fire, 2); }
-        else torus(M, [h[0], h[1] + dir[1] * .12, h[2] + dir[2] * .12], [1, 0, 0], .08, .01, 10, 3, C.card, 3);
+      M.bone("body").color(C.ivory).lathe({ at: [0, 0, -.72], F: [0, 0, 1], rings: [[0, 0], [.22, .14], [.5, .25], [.72, .26], [1.02, .17], [1.42, 0]], seg: 14, minSeg: 7 }); // the spindle, a long double point
+      for (const [z, r] of d >= .6 ? [[-.2, .225], [.06, .26], [.32, .21]] : [[.06, .26]]) torus(M, [0, 0, z], [0, 0, 1], r, .014, 12, 3, C.gold); // thread wound on it
+      for (const z of [.36, .02, -.3]) { eye(M, [Math.sqrt(Math.max(0, .26 * .26 - (z * .3) ** 2)) * .92, 0, z], [1, 0, .1], z === .02 ? .07 : .05, d >= .9 ? 9 : 6); eye(M, [-.24, 0, z], [-1, 0, .1], .045, 6); } // three down its front, three down its back
+      M.bone("whorl"); torus(M, [0, 0, 0], [0, 0, 1], .3, .035, d >= .9 ? 16 : 10, d >= .6 ? 4 : 3, C.gold); M.color(C.goldLight).lathe({ at: [0, 0, -.02], F: [0, 0, 1], rings: [[0, .3], [.04, .3]], seg: 12, minSeg: 6, caps: false });
+      const es = d >= .9 ? 8 : 6, hands = {};
+      for (const s of [-1, 1]) WEAVER_ARMS.forEach(([a, what], i) => {
+        const nm = `${s < 0 ? "L" : "R"}${i}`, [up, dn] = weaverDirs(a, s), L = WEAVER_CV.upper, F = WEAVER_CV.fore;
+        M.bone(`arm${nm}`).color(C.limb).lathe({ at: [0, 0, 0], F: up, rings: [[0, .04], [L * .5, .034], [L, .028]], seg: 6, minSeg: 4, caps: false });         M.bone(`fore${nm}`).color(C.gold).ellipsoid({ at: [0, 0, 0], radius: [.045, .045, .045], rings: 2, seg: 6, minSeg: 4 }); M.color(C.limb).lathe({ at: [0, 0, 0], F: dn, rings: [[0, .028], [F * .7, .022], [F, .018]], seg: 6, minSeg: 4, caps: false });
+        const h = [dn[0] * F, dn[1] * F, dn[2] * F]; eye(M, [h[0] + .04, h[1], h[2]], [1, 0, 0], .042, es); M.color(C.gold).ellipsoid({ at: h, radius: [.035, .045, .045], rings: 2, seg: 6, minSeg: 4 }); // a lens at the wrist
+        const o = [h[0] + dn[0] * .05, h[1] + dn[1] * .05, h[2] + dn[2] * .05];
+        if (what === "blades") for (const k of [-1, 1]) { const bd = nrm([dn[0], dn[1] + k * .35 * s, dn[2] + k * .35]); M.color(C.white).box({ at: [o[0] + bd[0] * .12, o[1] + bd[1] * .12, o[2] + bd[2] * .12], F: bd, U: [1, 0, 0], size: [.13, .03, .006] }); } // open shears
+        else if (what === "bow") { M.color(C.gold).lathe({ at: o, F: dn, rings: [[0, 0], [.08, .045], [.16, .045], [.26, 0]], seg: 6, minSeg: 4, rs: .55 }); M.color(C.card, 3).box({ at: [o[0] + dn[0] * .34, o[1] + dn[1] * .34, o[2] + dn[2] * .34], F: dn, U: [1, 0, 0], size: [.1, .006, .006] }); } // a shuttle, its thread running on
+        else if (what === "lamp") { M.color(C.fire, 2).ellipsoid({ at: [o[0], o[1], o[2] + .06], radius: [.065, .065, .065], rings: 3, seg: 8, minSeg: 5 }); if (d >= .6) for (let k = 0; k < 2; k++) { const ax = [Math.cos(k * 1.6), Math.sin(k * 1.6), .5]; torus(M, [o[0], o[1], o[2] + .06], ax, .085, .009, 8, 3, 0xff9a2e, 2); } } // an ember knot
+        else torus(M, [o[0] + dn[0] * .1, o[1] + dn[1] * .1, o[2] + dn[2] * .1], [1, 0, 0], .1, .011, 12, 3, C.card, 3, .85); // the snaring loop
+        hands[nm] = h;
       });
+      // the threads, hand to hand down each side and across its front (model bind space; each end rides its own arm)
+      const W = (nm) => { const b = bindAt(`fore${nm}`, "lotusVotary"), h = hands[nm]; return [b[0] + h[0] + .03, b[1] + h[1], b[2] + h[2]]; };
+      const pairs = [["L0", "L1"], ["L1", "L2"], ["L2", "L3"], ["R0", "R1"], ["R1", "R2"], ["R2", "R3"], ["L1", "R2"], ["R1", "L2"], ...(d >= .6 ? [["L0", "R3"], ["R0", "L3"]] : [])];
+      for (const [a, b] of pairs) thread(M, W(a), W(b), `fore${a}`, `fore${b}`, .011, C.card, 3);
     },
   },
   cloudbearer: {
-    bones: [["root", null, [0, 0, 0]], ["body", "root", [0, 0, 1]], ["head", "body", [.78, 0, .05]], ["earL", "body", [.55, -.32, .16]], ["earR", "body", [.55, .32, .16]],
-      ["trunk0", "head", [.24, -.09, -.08]], ["trunk1", "head", [.26, 0, -.06]], ["trunk2", "head", [.24, .09, -.08]], ["tip0", "trunk0", [.12, -.03, -.4]], ["tip1", "trunk1", [.14, 0, -.45]], ["tip2", "trunk2", [.12, .03, -.4]],
-      ["legFL", "body", [.42, -.32, -.38]], ["legFR", "body", [.42, .32, -.38]], ["legBL", "body", [-.48, -.32, -.38]], ["legBR", "body", [-.48, .32, -.38]], ["tail", "body", [-.88, 0, .08]], ["pavilion", "body", [-.2, 0, .5]]],
+    bones: [["root", null, [0, 0, 0]], ["body", "root", [0, 0, 1.24]], ["bell2", "body", [0, 0, .56]], ["bell3", "bell2", [0, 0, .4]],
+      ...Array.from({ length: 6 }, (_, i) => { const a = legDir(i), H = CARILLON_CV.hip, K = CARILLON_CV.knee; return [[`thigh${i}`, "body", [Math.cos(a) * H, Math.sin(a) * H, .06]], [`shin${i}`, `thigh${i}`, [Math.cos(a) * (K[0] - H), Math.sin(a) * (K[0] - H), K[1] - .06]]]; }).flat(),
+      ...[-1, 0, 1].flatMap((s, i) => [[`clap${i}`, "body", [0, s * .22, .26]], [`clapEnd${i}`, `clap${i}`, [0, s * .06, -.5]]])],
     build(M, d) {
-      M.bone("body").color(C.ivory).ellipsoid({ at: [0, 0, 0], radius: [.92, .55, .5], rings: d >= .6 ? 7 : 4, seg: d >= .6 ? 14 : 10, minSeg: 8 });
-      M.color(C.gold).ellipsoid({ at: [-.12, 0, .14], radius: [.66, .57, .4], rings: d >= .6 ? 4 : 3, seg: d >= .6 ? 12 : 8, minSeg: 6 }); // the caparison, over its back
-      for (const s of [-1, 1]) for (const x of [-.45, -.12, .2]) { const c = [x, s * .58, .1]; disc(M, c, [0, s, .15], .08, d >= .6 ? 10 : 6, C.crimson, 0, true); void 0; for (let i = 0; i < (d >= .9 ? 6 : 0); i++) { const a = i / 6 * TAU; disc(M, [c[0] + Math.cos(a) * .055, c[1] + s * .012, c[2] + Math.sin(a) * .055], [0, s, .15], .022, 5, C.white, 0, true); } }
-      for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + .4; M.bone("pavilion").color(C.card, 3).bolt({ at: [0, 0, 0], points: [[Math.cos(a) * .35, Math.sin(a) * .35, 0], [Math.cos(a) * .3, Math.sin(a) * .3, .25], [Math.cos(a) * .12, Math.sin(a) * .12, .42], [0, 0, .46]], width: .015 }); }
-      torus(M, [0, 0, .6], [0, 0, 1], .3, .02, d >= .9 ? 20 : 12, d >= .6 ? 4 : 3, C.goldLight, 3);
-      M.bone("head").color(C.ivory).ellipsoid({ at: [.02, 0, 0], radius: [.3, .3, .32], rings: 5, seg: 10, minSeg: 6 }); disc(M, [.27, 0, .2], [1, 0, .3], .05, 6, C.goldLight, 1, true);
-      for (const s of [-1, 1]) eye(M, [.2, s * .22, .08], [.4, s, 0], .045, 7);
-      for (const s of [-1, 1]) for (const [r, u, k] of [[.28, .1, .5], [.36, -.08, .55], [.22, -.28, .45]]) { const F = nrm([1, s * r, u]); M.color(C.pale).lathe({ at: [.2, s * .1, -.1], F, rings: [[0, .045], [k * .4, .035], [k * .85, .015], [k, 0]], seg: 6, minSeg: 4 }); if (d >= .9) torus(M, [.2 + F[0] * k * .25, s * .1 + F[1] * k * .25, -.1 + F[2] * k * .25], F, .038, .01, 8, 3, C.gold); } // six tusks
-      for (let i = 0; i < 3; i++) { M.bone(`trunk${i}`).color(C.ivory).lathe({ at: [0, 0, 0], F: [.25, (i - 1) * .06, -1], rings: [[0, .085], [.25, .07], [.42, .06]], seg: 8, minSeg: 5, caps: false });
-        M.bone(`tip${i}`).color(C.ivory).lathe({ at: [0, 0, 0], F: [.35, (i - 1) * .05, -1], rings: [[0, .06], [.25, .045], [.34, .03], [.36, 0]], seg: 7, minSeg: 5 }); }
-      for (const [b, s] of [["earL", -1], ["earR", 1]]) { M.bone(b); disc(M, [-.06, s * .08, 0], [.2, s, 0], .38, d >= .9 ? 14 : 8, C.ivory, 0, false, .42); if (d >= .6) torus(M, [-.06, s * .085, 0], [.2, s, 0], .32, .012, d >= .6 ? 16 : 10, 3, C.gold);
-        for (const [y, u] of [[.15, .12], [.0, -.08], [-.12, .15]]) eye(M, [-.06 + y * .2, s * .1, u], [.2, s, 0], .045, 6); }
-      for (const b of ["legFL", "legFR", "legBL", "legBR"]) { M.bone(b).color(C.ivory).lathe({ at: [0, 0, 0], F: [0, 0, -1], rings: [[0, .19], [.45, .17], [.58, .18], [.62, 0]], seg: 10, minSeg: 6 }); if (d >= .6) torus(M, [0, 0, -.5], [0, 0, 1], .18, .022, 12, 4, C.gold); }
-      M.bone("tail").color(C.ivory).lathe({ at: [0, 0, 0], F: [-.3, 0, -1], rings: [[0, .03], [.45, .015], [.5, 0]], seg: 5, minSeg: 4 });
+      const sg = d >= .9 ? 20 : 12, bell = (z0, rings, hex) => M.color(hex).lathe({ at: [0, 0, z0], F: [0, 0, 1], rings, seg: sg, minSeg: 8, caps: false });
+      M.bone("body"); bell(0, [[0, .66], [.04, .64], [.12, .55], [.3, .45], [.48, .36], [.56, .3], [.62, .18], [.64, 0]], C.ivory);
+      disc(M, [0, 0, .05], [0, 0, -1], .6, sg, C.deep, 0, true); disc(M, [0, 0, .12], [0, 0, -1], .3, 10, C.fire, 2, true); // its dark mouth, warm far up inside
+      for (const [z, r] of d >= .6 ? [[.02, .66], [.2, .52], [.5, .35]] : [[.02, .66]]) torus(M, [0, 0, z], [0, 0, 1], r, .022, sg, 3, C.gold);
+      for (const back of [0, Math.PI]) for (const k of [-1, 0, 1]) { const A = back + k * .55, n = [Math.cos(A), Math.sin(A), .35]; eye(M, [Math.cos(A) * .43, Math.sin(A) * .43, .33], n, .055, d >= .9 ? 9 : 6); } // eyes about its waist, three before, three behind
+      M.bone("bell2"); bell(0, [[0, .37], [.04, .35], [.14, .29], [.28, .21], [.36, .14], [.4, 0]], C.ivory); torus(M, [0, 0, .02], [0, 0, 1], .37, .018, 16, 3, C.gold); eye(M, [.27, 0, .16], [1, 0, .3], .045, 7); eye(M, [-.27, 0, .16], [-1, 0, .3], .045, 6);
+      for (const s of [-1, 1]) { M.color(C.goldLight).lathe({ at: [0, s * .3, .02], F: [0, s * .25, -1], rings: [[0, .012], [.14, .01]], seg: 4, minSeg: 4, caps: false }); M.color(C.ivory).ellipsoid({ at: [0, s * .34, -.15], radius: [.05, .05, .07], rings: 3, seg: 6, minSeg: 4 }); } // two small clappers on its rim
+      M.bone("bell3"); bell(0, [[0, .2], [.05, .18], [.16, .12], [.24, .07], [.27, 0]], C.ivory); if (d >= .6) torus(M, [0, 0, .02], [0, 0, 1], .2, .014, 10, 3, C.gold); M.color(C.gold).ellipsoid({ at: [0, 0, .32], radius: [.05, .05, .05], rings: 3, seg: 7, minSeg: 5 }); torus(M, [0, 0, .42], [1, 0, 0], .05, .012, 8, 3, C.goldLight); // its knob, and a loop that holds nothing
+      const K = CARILLON_CV.knee, Ft = CARILLON_CV.foot, Hh = CARILLON_CV.hip;
+      for (let i = 0; i < 6; i++) { const a = legDir(i), ca = Math.cos(a), sa = Math.sin(a), up = [ca * (K[0] - Hh), sa * (K[0] - Hh), K[1] - .06], dn = [ca * (Ft[0] - K[0]), sa * (Ft[0] - K[0]), Ft[1] - K[1]], Lu = Math.hypot(...up), Ld = Math.hypot(...dn);
+        M.bone(`thigh${i}`).color(C.ivory).lathe({ at: [0, 0, 0], F: nrm(up), rings: [[0, .056], [Lu * .5, .047], [Lu, .042]], seg: 8, minSeg: 5, caps: false });
+        M.bone(`shin${i}`).color(C.gold).ellipsoid({ at: [0, 0, 0], radius: [.07, .07, .07], rings: 2, seg: 6, minSeg: 4 }); M.color(C.ivory).lathe({ at: [0, 0, 0], F: nrm(dn), rings: [[0, .042], [Ld * .85, .03], [Ld * .86, .045], [Ld, 0]], seg: 8, minSeg: 5, caps: false }); if (d >= .6) torus(M, [dn[0] * .85, dn[1] * .85, dn[2] * .85], nrm(dn), .05, .015, 8, 3, C.gold); }
+      for (let i = 0; i < 3; i++) { M.bone(`clap${i}`).color(C.goldLight).lathe({ at: [0, 0, 0], F: [0, (i - 1) * .12, -1], rings: [[0, .028], [.5, .024]], seg: 6, minSeg: 4, caps: false });
+        M.bone(`clapEnd${i}`).color(C.gold).ellipsoid({ at: [0, 0, 0], radius: [.04, .04, .04], rings: 2, seg: 6, minSeg: 4 }); M.color(C.goldLight).lathe({ at: [0, 0, 0], F: [0, 0, -1], rings: [[0, .024], [.24, .02]], seg: 6, minSeg: 4, caps: false });
+        M.color(C.ivory).ellipsoid({ at: [0, 0, -.34], radius: [.1, .1, .13], rings: 3, seg: 8, minSeg: 5 }); if (d >= .6) torus(M, [0, 0, -.34], [0, 0, 1], .1, .014, 8, 3, C.gold); } // heavy clappers
     },
   },
 };
@@ -203,33 +262,39 @@ export function sampleHost(tr, e, env) {
   const P = tr.pose, bi = tr.bi, br = Math.sin(t * H.breathe.rate * TAU / 2), fall = dead ? smooth(death / .6) : 0;
   resetPose(P); setEuler(P, bi.root, tr.yaw, 0, 0); P.scl[bi.root] = S; resolveBone(P, bi.root, env.x, env.y, env.z + (H.hover[kind] || 0) * S * (1 - fall));
   if (kind === "sixfoldHerald") {
-    P.off[bi.body * 3 + 2] = br * H.breathe.bob - fall * .6; E(P, bi, "body", 0, fall * .5, 0); E(P, bi, "halo", reduce ? 0 : t * .4, 0, 0);
-    const flap = br * H.breathe.wing + (att === "wingSweep" ? -1.1 * k + .5 * w : att ? .3 * w : 0);
-    for (const [n, sd] of [["wingL", -1], ["wingR", 1]]) E(P, bi, n, sd * (att === "wingSweep" ? -.8 * k : 0), 0, -sd * flap);
-    const part = (att === "heraldLance" || att === "kindlingRing" || att === "lanceHalo") ? .45 * w + .25 * k : 0;
-    for (const [n, sd] of [["faceL", -1], ["faceR", 1]]) E(P, bi, n, -sd * part, 0, sd * part * .6);
-    for (const [n, sd] of [["footL", -1], ["footR", 1]]) E(P, bi, n, 0, 0, sd * br * .04);
+    P.off[bi.body * 3 + 2] = br * H.breathe.bob - fall * .6; E(P, bi, "body", 0, fall * .5, 0);
+    // the blades: breathing a little open and shut; half open on a blaze for the lance and the fire; wide as a fan for the sweep
+    const open = (reduce ? .1 : .1 + .07 * br) + (att === "wingSweep" ? .5 * w + 1.0 * k : att ? .55 * w + .25 * k : 0) + fall * .9;
+    for (let i = 0; i < 12; i++) { const phi = (i + .5) / 12 * TAU, ripple = reduce ? 0 : Math.sin(t * 2.2 + i * .9) * .03; setAxisAngle(P, bi[`b${i}`], -Math.sin(phi), Math.cos(phi), 0, -(open + ripple)); }
+    E(P, bi, "drop", 0, 0, 0); P.off[bi.drop * 3 + 2] = -open * .25;
   } else if (kind === "fourfacedWarden") {
-    P.off[bi.body * 3 + 2] = br * H.breathe.bob - fall * .4; E(P, bi, "body", 0, att === "wheelCharge" ? .25 * k : 0, 0);
-    E(P, bi, "head", 0, (att === "wardenGaze" || att === "eyeBeam") ? -.12 * w : 0, 0);
-    const flap = br * H.breathe.wing * .8 + (att === "wheelCharge" ? .5 * k : att ? -.3 * w : 0); for (const [n, sd] of [["wingL", -1], ["wingR", 1]]) E(P, bi, n, 0, 0, -sd * flap);
-    E(P, bi, "wheel", 0, 0, reduce ? 0 : t * (att === "wheelCharge" ? 9 : 1.4)); E(P, bi, "wheel2", reduce ? 0 : t * .8, 0, 0);
+    P.off[bi.body * 3 + 2] = br * H.breathe.bob - fall * .4; E(P, bi, "body", reduce ? .3 : t * .45, att === "wheelCharge" ? .2 * k : fall * .4, 0); // the prism turns slowly on its point
+    // the hands circle it; for a move they come round to its sides and rise (the gaze and the beam) or shove forward (the run)
+    const act = att ? Math.max(w, k) : 0, orbit = reduce ? 0 : -t * .7, shove = att === "wheelCharge" ? .4 * k : 0, rise = att && att !== "wheelCharge" ? .22 * w + .1 * k : 0;
+    E(P, bi, "orbit", orbit * (1 - act), 0, 0); P.off[bi.orbit * 3 + 2] = br * .04 - fall * .5;
+    for (const [n, sd] of [["handL", -1], ["handR", 1]]) { E(P, bi, n, sd * .2 * act, att === "wheelCharge" ? -.5 * k : 0, sd * (reduce ? 0 : Math.sin(t * .9 + sd) * .15)); setOffset(P, bi[n], shove, 0, rise + (reduce ? 0 : Math.sin(t * 1.3 + sd * 1.7) * .05)); }
   } else if (kind === "vigilWheel") {
-    P.off[bi.core * 3 + 2] = br * H.breathe.bob - fall * .8; E(P, bi, "core", 0, 0, 0); E(P, bi, "halo", 0, 0, reduce ? 0 : t * .15);
-    const fast = 1 + 1.5 * (w + k), sp = H.spin; E(P, bi, "ring0", 0, 0, reduce ? .3 : t * sp[0] * fast); E(P, bi, "ring1", 0, reduce ? .5 : t * sp[1] * fast, .25); E(P, bi, "ring2", reduce ? .2 : t * sp[2] * fast, .3, 0);
+    P.off[bi.core * 3 + 2] = br * H.breathe.bob - fall * .8; E(P, bi, "core", reduce ? 0 : t * .3, 0, 0); E(P, bi, "glow", 0, 0, 0);
+    const fast = 1 + 1.5 * (w + k), sp = H.spin; // three hoops, three speeds, none of them agreeing
+    E(P, bi, "hoop0", .5, .35, reduce ? .3 : t * sp[0] * fast); E(P, bi, "hoop1", -.6 + (reduce ? 0 : Math.sin(t * .4) * .3), reduce ? .5 : t * sp[1] * fast, .4); E(P, bi, "hoop2", reduce ? .2 : t * sp[2] * fast, .5 + (reduce ? 0 : Math.sin(t * .6) * .25), -.3);
+    const reach = att ? .5 * w + .8 * k : 0; // the arms unfold to measure
+    for (let i = 0; i < 3; i++) { const sw = reduce ? 0 : Math.sin(t * 1.2 + i * 2) * .15; E(P, bi, `arm${i}`, sw, -reach * .6, 0); E(P, bi, `fore${i}`, 0, -reach + sw, 0); }
   } else if (kind === "lotusVotary") {
-    P.off[bi.body * 3 + 2] = br * H.breathe.bob - fall * .4; E(P, bi, "body", 0, 0, 0); E(P, bi, "head", 0, 0, 0); E(P, bi, "halo", 0, 0, reduce ? 0 : t * .2);
+    P.off[bi.body * 3 + 2] = br * H.breathe.bob - fall * .4; E(P, bi, "body", 0, fall * .4, 0); E(P, bi, "whorl", reduce ? 0 : t * 1.1, 0, 0);
     const hand = att === "votaryArms" ? ARM_ORDER[s?.data?.arm] ?? -1 : -1;
-    for (const sd of [-1, 1]) for (let i = 0; i < 4; i++) { const lift = i === hand ? .45 * w + .2 * k : 0, sway = Math.sin(t * 1.3 + i * 1.7 + sd) * .07; E(P, bi, `arm${sd < 0 ? "L" : "R"}${i}`, 0, -lift * .4, -sd * (sway + lift)); }
+    for (const sd of [-1, 1]) for (let i = 0; i < 4; i++) { const nm = `${sd < 0 ? "L" : "R"}${i}`, lift = i === hand ? .5 * w + .25 * k : 0, sway = reduce ? 0 : Math.sin(t * 1.3 + i * 1.7 + sd) * .08;
+      E(P, bi, `arm${nm}`, 0, -lift * .5, -sd * (sway + lift)); E(P, bi, `fore${nm}`, 0, -lift * .6 + (reduce ? 0 : Math.sin(t * 1.7 + i + sd) * .06), sd * lift * .4); }
   } else if (kind === "cloudbearer") {
-    const rear = att === "islandStomp" ? .28 * w - .1 * k : 0, charge = att === "tuskCharge" ? .12 * (w + k) : 0;
-    P.off[bi.body * 3 + 2] = (reduce ? 0 : Math.abs(Math.sin(tr.walk)) * .03) - fall * .3; E(P, bi, "body", 0, -rear + charge, fall * .2);
-    E(P, bi, "head", 0, charge * 1.5 - rear * .5, 0);
-    for (const [n, sd] of [["earL", -1], ["earR", 1]]) E(P, bi, n, -sd * (br * .12 + .1 * w), 0, 0);
-    const curl = att === "trunkSweep" ? -.9 * w + 1.2 * k : att ? -.5 * w : 0;
-    for (let i = 0; i < 3; i++) { const sway = reduce ? 0 : Math.sin(t * 1.1 + i * 1.3) * .12; E(P, bi, `trunk${i}`, (att === "trunkSweep" ? (k - .5) * .8 : 0) + sway * .5, curl * .5 + sway, 0); E(P, bi, `tip${i}`, 0, curl * .8 + sway, 0); }
-    for (const [n, ph0] of [["legFL", 0], ["legBR", 0], ["legFR", Math.PI], ["legBL", Math.PI]]) E(P, bi, n, 0, reduce ? 0 : Math.sin(tr.walk + ph0) * .3 * (moving ? 1 : 0) + rear * (n.startsWith("legF") ? -1.4 : .3), 0);
-    E(P, bi, "tail", 0, reduce ? 0 : Math.sin(t * 2) * .2, 0); E(P, bi, "pavilion", 0, 0, 0);
+    const rear = att === "islandStomp" ? .2 * w - .08 * k : 0, charge = att === "tuskCharge" ? .1 * (w + k) : 0;
+    P.off[bi.body * 3 + 2] = (reduce ? 0 : Math.abs(Math.sin(tr.walk)) * .04) - fall * .5 + rear * .6; E(P, bi, "body", 0, -rear + charge, fall * .25);
+    const toll = reduce ? 0 : Math.sin(t * 1.4) * .04; E(P, bi, "bell2", 0, toll, toll * .6); E(P, bi, "bell3", 0, -toll * 1.4, 0);
+    // six stilts in two alternating threes: a foot lifts by turning its thigh and shin about the leg's own tangent
+    for (let i = 0; i < 6; i++) { const a = legDir(i), tx = -Math.sin(a), ty = Math.cos(a), ph = tr.walk + (i % 2) * Math.PI, lift = reduce || !moving ? 0 : Math.max(0, Math.sin(ph)) * .32, fore = Math.cos(a) > .3 ? rear * 1.6 : 0;
+      setAxisAngle(P, bi[`thigh${i}`], tx, ty, 0, -(lift + fore) * .7); setAxisAngle(P, bi[`shin${i}`], tx, ty, 0, (lift + fore) * .9); }
+    // the clapper-arms swing: back on the windup, round and out for the swing, forward for the chimes
+    const swing = att === "trunkSweep" ? -.7 * w + 1.1 * k : att === "trunkVolley" ? -.5 * w + .8 * k : att ? -.3 * w : 0;
+    for (let i = 0; i < 3; i++) { const sway = reduce ? 0 : Math.sin(t * 1.1 + i * 1.3) * .1, side = att === "trunkSweep" ? (k - .5) * .8 * (i - 1) : 0;
+      E(P, bi, `clap${i}`, side, -swing * .6 + sway, (i - 1) * .1); E(P, bi, `clapEnd${i}`, 0, -swing * .5 + sway * 1.4, 0); }
   }
   for (let i = 1; i < P.skeleton.count; i++) resolveBone(P, i); // parents first (the skeleton is stored so)
   writeSkin(P);

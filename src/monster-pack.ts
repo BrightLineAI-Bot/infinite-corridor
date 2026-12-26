@@ -876,37 +876,38 @@ export const MONSTER_PACK = {
     attacks: ["thornDarts", "bite"], bossAttacks: [],
     palette: ["#4f6a2e", "#18220e", "#f0c040", "#fdf3cf"], render: "podSpitter", tags: ["plant", "canopy"],
     lore: "A swollen seed-head on a knot of creeping roots, rooted where a limb ends in a view. It turns its husks toward whatever climbs out onto the bough, and it spits." },
-  // The Skylands' angels (sky-angels.ts; Tim, 2026-12-26: "cherub-type and seraphim-type angels... in the actual biblical sense... six
-  // eyes, six wings, the heads of different beasts... majestic and terrifying at the same time"). Original designs. `angelKin`: they come
+  // The Skylands' host (sky-angels.ts; Tim, 2026-12-26: "majestic and terrifying at the same time", then: only loosely inspired, strange
+  // many-armed, many-eyed, many-winged things, never a take on a real religious figure). Original designs. `angelKin`: they come
   // only in Skyland runs pinned to SKY_ANGELS.version (never an ordinary roster: prototypeOnly), set from the Wayfarer by their sky role
-  // (skylands.ts skyVitals) times SKY_ANGELS.vitals. Drawn once a pose and wing beat into cached pictures (sky-angel-render.ts), eyes live.
-  sixfoldHerald: { id: "sixfoldHerald", prototypeOnly: true, angelKin: true, noEcho: true, name: "Sixfold Herald", epithet: "Two to Hide, Two to Hide, Two to Fly",
+  // (skylands.ts skyVitals) times SKY_ANGELS.vitals. Drawn once a pose and frame into cached pictures (sky-angel-render.ts), eyes live.
+  // The "angel" tag is an internal mark (bestiary-lore.ts bestiaryNature never shows it).
+  sixfoldHerald: { id: "sixfoldHerald", prototypeOnly: true, angelKin: true, noEcho: true, name: "Vane Lantern", epithet: "Twelve Blades Folded Round One Light",
     stats: [70, 11, 6], form: { scale: 1.25 }, sizeClass: "large", movement: "fly", brain: "orbit",
     attacks: ["heraldLance", "wingSweep", "kindlingRing"], bossAttacks: ["lanceHalo"],
     palette: ["#f4ead2", "#5a4320", "#ffd36a", "#fffaf0"], render: "sixfoldHerald", tags: ["angel", "spirit", "light", "flying"],
-    lore: "Six wings: two folded over where its face would be, two over where its feet would be, and two it flies with. Its body is a white fire that does not flicker, and every feather of the flying pair is an open eye." },
-  fourfacedWarden: { id: "fourfacedWarden", prototypeOnly: true, angelKin: true, noEcho: true, name: "Fourfaced Warden", epithet: "It Looks Every Way at Once",
+    lore: "A lantern with nothing to hang from: a cage of long blades like folded feathers, closed round one bright lens. The blades breathe open and shut, and every one of them carries a smaller lens of its own." },
+  fourfacedWarden: { id: "fourfacedWarden", prototypeOnly: true, angelKin: true, noEcho: true, name: "Mask Totem", epithet: "Four Masks, and None of Them Its Own",
     stats: [86, 12, 5], form: { scale: 1.3 }, sizeClass: "large", movement: "hover", brain: "kite",
     attacks: ["wardenGaze", "eyeBeam", "wheelCharge"], bossAttacks: ["kindlingRing"],
-    palette: ["#e9dcb8", "#4a3418", "#e8b44a", "#fff4d6"], render: "fourfacedWarden", tags: ["angel", "spirit", "light", "flying"],
-    lore: "Four faces round one head, and none of them a face of this world: a three-horned bull of brass, a raptor whose beak opens in four, a maned cat with eyes down its mane, a smooth mask with no mouth. Its wings are full of eyes. Where it would have legs, a wheel of gold turns." },
-  vigilWheel: { id: "vigilWheel", prototypeOnly: true, angelKin: true, noEcho: true, name: "Vigil Wheel", epithet: "Rings Within Rings, Every Rim Watching",
+    palette: ["#e9dcb8", "#4a3418", "#e8b44a", "#fff4d6"], render: "fourfacedWarden", tags: ["angel", "spirit", "stone", "light", "flying"],
+    lore: "A pillar of pale stone that turns slowly on nothing, a mask set in each of its four sides: a moon disc, a keyhole, a spiral shell, a bell with a cracked mouth. Two stone hands, each as big as a door, circle it without touching it." },
+  vigilWheel: { id: "vigilWheel", prototypeOnly: true, angelKin: true, noEcho: true, name: "Crooked Orrery", epithet: "Hoops That Never Agree",
     stats: [150, 14, 6], form: { scale: 1.55 }, sizeClass: "huge", movement: "hover", brain: "artillery",
     attacks: ["rimBeams", "cleansingFire", "vigilGaze"], bossAttacks: ["lanceHalo", "eyeBeam"],
-    palette: ["#f6ecd4", "#5c4218", "#ffcf5a", "#ffffff"], render: "vigilWheel", tags: ["angel", "spirit", "light", "throne"],
-    lore: "Rings within rings, turning every way at once and never touching, their rims full of eyes. A white fire burns where they cross. It does not hunt. It keeps watch, and what it watches does not leave." },
-  // The rest of the sky's host (sky-angels.ts VOTARY_KINDS; Tim, 2026-12-26). Original beings from the visual language of temple carving
-  // (many arms bearing offerings, a lotus seat, a halo of flame; an elephant-like titan): never a deity of any living faith.
-  lotusVotary: { id: "lotusVotary", prototypeOnly: true, angelKin: true, noEcho: true, name: "Lotus Votary", epithet: "Eight Hands, Eight Offerings",
+    palette: ["#f6ecd4", "#5c4218", "#ffcf5a", "#ffffff"], render: "vigilWheel", tags: ["angel", "spirit", "light", "construct"],
+    lore: "A square, a triangle and a long oval of gold, each turning at its own pace round a white core, studded with lenses. Thin jointed arms unfold from their rims, measuring. It does not hunt. It takes measure, and what it has measured does not leave." },
+  // The rest of the sky's host (sky-angels.ts VOTARY_KINDS; Tim, 2026-12-26). Original beings, strange rather than sacred: a faceless
+  // weaver of many jointed arms, and a walking tower of bells. Never a figure of any faith.
+  lotusVotary: { id: "lotusVotary", prototypeOnly: true, angelKin: true, noEcho: true, name: "Threadwright", epithet: "Eight Arms at One Loom",
     stats: [76, 11, 6], form: { scale: 1.2 }, sizeClass: "large", movement: "hover", brain: "orbit",
     attacks: ["votaryArms"], bossAttacks: [],
     palette: ["#f2e2c0", "#5a3a1a", "#e9b24a", "#fff6e2"], render: "lotusVotary", tags: ["spirit", "light", "flying"],
-    lore: "It sits on a lotus of light that floats a hand's breadth over the stone, eight arms fanned behind it, each hand holding something: a blade, a bow, a lamp, a noose of light. It does not move its face. Its hands take their turn." },
-  cloudbearer: { id: "cloudbearer", prototypeOnly: true, angelKin: true, noEcho: true, name: "Cloudbearer", epithet: "Six Tusks, Three Trunks, the Sky on Its Back",
+    lore: "A spindle wound in gold thread, hanging upright over the stone with no face at all, and round it a fan of eight long jointed arms pulling glowing threads taut between them. Each arm holds a tool: shears, a thread-shot, an ember knot, a snaring loop. They take their turn." },
+  cloudbearer: { id: "cloudbearer", prototypeOnly: true, angelKin: true, noEcho: true, name: "Carillon Strider", epithet: "Six Stilts, and Every Bell Tolling",
     stats: [240, 16, 0], form: { scale: 1.9 }, sizeClass: "huge", movement: "walk", brain: "juggernaut",
     attacks: ["trunkSweep", "tuskCharge", "islandStomp"], bossAttacks: ["trunkVolley"],
-    palette: ["#efe4cc", "#4e3a22", "#d9a63a", "#fff8e8"], render: "cloudbearer", tags: ["beast", "light", "titan"],
-    lore: "An elephant the size of a house, ivory-hided, with six tusks banded in gold and three trunks, a canopy of light rising from its back like a pavilion. When it walks on an island, the island leans." },
+    palette: ["#efe4cc", "#4e3a22", "#d9a63a", "#fff8e8"], render: "cloudbearer", tags: ["construct", "light", "titan"],
+    lore: "A tower of ivory bells, the great one at the bottom and smaller ones stacked on it, striding on six stilt legs as tall as a house. Heavy clappers dangle from its rims on jointed arms. When it walks on an island, the island leans, and rings." },
   mothChrysalis: { // release 708: the Ashen Moth's chrysalis on a great tree (world-beasts.ts CHRYSALIS); it does nothing but hang
     id: "mothChrysalis", prototypeOnly: true, name: "Ash Chrysalis", epithet: "Something Waiting", unique: true, noEcho: true, // not a creature of the roster: only the great trees hang it
     stats: [120, 0, 0], form: { scale: 1.5 }, sizeClass: "medium", movement: "lurch", brain: "duelist",

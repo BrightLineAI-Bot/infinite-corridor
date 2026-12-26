@@ -319,7 +319,7 @@ export function skyLookTile(look, kind) {
 // kinds of every entry that fits the run (skyAngelKinds) to the matching rounds' `kinds`, `weight` times; empty, the plan is v2's
 // exactly. The islands keep perches for them: map.skyGrand.perches (per island, the statues' feet and the set piece), which
 // skyAngelPerch(map, island, n) hands out in turn. Nothing else needs to change for a new kind to come.
-export const SKY_ANGELS = { version: 1, roster: [...ANGEL_ROSTER] }; // the Sixfold Herald and the Fourfaced Warden (sky-angels.ts ANGEL_ROSTER, 2026-12-26)
+export const SKY_ANGELS = { version: 1, roster: [...ANGEL_ROSTER] }; // the Vane Lantern, the Mask Totem and the Threadwright (sky-angels.ts ANGEL_ROSTER, 2026-12-26)
 export function skyAngelKinds(id, role) {
   const mode = skylandModeOf(id), tier = skylandTierOf(id), out = [];
   for (const a of SKY_ANGELS.roster) if (a && typeof a.kind === "string" && a.role === role && n0(a.minTier) <= tier && (!Array.isArray(a.modes) || a.modes.includes(mode))) for (let k = 0; k < Math.max(1, Math.floor(n0(a.weight) || 1)); k++) out.push(a.kind);
@@ -415,7 +415,7 @@ export const skylandHops = (id) => { const m = skylandModeOf(id); return m === "
 // The world beasts that have fallen to you, in a fixed order.
 export const slainBeasts = (save) => SKY_MODES.echoes.filter((k) => Number(save?.worldBeasts?.[k]?.slain) > 0);
 // The rounds of run `id`: [{ count, kinds, traits, boss, echoes }]; for a 571 run, SKYLANDS.waves with its own keeper.
-// The Skylands' angels (sky-angels.ts, Tim 2026-12-26): a `:v3` run gains its Vigil Wheel (angelPlan); any other run's plan is exactly
+// The Skylands' angels (sky-angels.ts, Tim 2026-12-26): a `:v3` run gains its lead, the Crooked Orrery or the Carillon Strider (angelPlan); any other run's plan is exactly
 // the plan it always had.
 export const skylandPlan = (id, save, bossKind = "hollowMarshal", pact = null) => angelPlan(skylandPlanBase(id, save, bossKind, pact), id, save);
 function skylandPlanBase(id, save, bossKind = "hollowMarshal", pact = null) { // release 682: `pact`, the Divine Viscera offered
@@ -493,7 +493,7 @@ export function skylandWave(id, wave, open0, centre, bossKind, plan = null, avoi
   const near = open.filter((q) => Math.hypot(q.x - centre.x, q.y - centre.y) <= 6).sort(byHash((a) => `${id}:w${wave}:${a.x},${a.y}`));
   const pool = near.length >= W.count ? near : open, echoes = W.echoes || [];
   const spots = echoes.length > 1 ? (() => { const out = []; for (const q of [...pool, ...open]) if (out.length < W.count && out.every((o) => Math.hypot(o.x - q.x, o.y - q.y) >= 4)) out.push(q); while (out.length < W.count) out.push(pool[out.length % pool.length]); return out; })() : null;
-  const lead = W.lead ? angelLeadSpawn(id, wave, W, open, centre) : null; // the Skylands' angels: a pinned run's Vigil Wheel (sky-angels.ts)
+  const lead = W.lead ? angelLeadSpawn(id, wave, W, open, centre) : null; // the Skylands' host: a pinned run's lead (sky-angels.ts)
   const out = Array.from({ length: W.count }, (_, i) => { const at = spots ? spots[i] : pool[i % pool.length], h = hashSeed(`${id}:w${wave}:kind:${i}`), echo = echoes[i];
     return { id: `${id}:w${wave}:${i}`, kind: echo || W.kinds[h % W.kinds.length], x: at.x, y: at.y, traits: echo ? [] : [...W.traits], skyWave: wave, dungeonRole: "skyland", ...(W.boss ? { boss: true } : {}), ...(echo ? { skyEcho: echo, skyEchoes: echoes.length, noRewards: true, ...(isles ? { skyLoot: SKY_ISLES.echoLoot.items } : {}) } : {}) }; });
   return lead ? [...out, lead] : out;

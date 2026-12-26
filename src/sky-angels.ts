@@ -1,22 +1,21 @@
-// The Skylands' angels (Tim, 2026-12-26: "new cherub-type and seraphim-type angels, angels in the traditional and actual biblical
-// sense, where they have like six eyes, six wings, the heads of different beasts... they don't have to be human or Earth beasts...
-// majestic and terrifying at the same time. Let's add some of those in the Skylands"). Three original designs, drawn from the
-// old descriptions of the heavenly host rather than from any picture of them:
+// The Skylands' host (Tim, 2026-12-26: "majestic and terrifying at the same time... they don't have to be human or Earth beasts";
+// then: not direct takes on any real religious figure, only loosely inspired: strange many-armed, many-eyed, many-winged things,
+// variations rather than one-to-one takes). Five original beings in gold, ivory and light. The ids are the first designs' (kept so saves,
+// pins and tests stay put); only what the player sees changed:
 //
-// - The Sixfold Herald (`sixfoldHerald`, the seraph's kind): six wings, two folded over where a face would be, two over where feet
-//   would be, two to fly; a body of steady white fire; eyes open along every feather of the flying pair. It throws Light Lances down a
-//   marked lane, sweeps the wide pair round it, and lets a ring of Kindling Fire roll outward (jump it).
-// - The Fourfaced Warden (`fourfacedWarden`, the cherub's kind): four faces round one head, none of them a face of this world (a
-//   three-horned bull of brass, a raptor whose beak opens in four, a maned cat with eyes down its mane, a smooth mask with no mouth),
-//   four wings full of eyes, and a wheel of gold turning under it where legs would be. Whichever face is toward you looks: its Gaze
-//   slows what it holds; its Eye Beam follows you; its wheel carries it down a marked lane in a Wheel's Run.
-// - The Vigil Wheel (`vigilWheel`, the throne's kind): rings within rings, turning every way at once, their rims full of eyes, a fire
-//   at the centre. The rarer and stronger one, one to a Skyland run, at the head of one round (`lead`). Its Rim Beams turn round it;
-//   its Cleansing Fire rolls out in two rings; its Vigil slows everything near it; hurt, it opens a Halo of Lances and an Eye Beam.
-//
+// - The Vane Lantern (`sixfoldHerald`): a hanging cage of folded, feather-like fan blades round one bright lens, no body at all; a lens
+//   on every blade. It throws Lens Lances down a marked lane, springs its blades open in a Blade Fan, and lets a ring of Kindling Fire
+//   roll outward (jump it).
+// - The Mask Totem (`fourfacedWarden`): a slowly turning stone prism with four unrelated masks (a moon disc, a keyhole, a spiral shell,
+//   a cracked bell mouth) and two heavy stone hands orbiting it. The mask turned toward you looks: its Gaze slows what it holds; its Lens
+//   Beam follows you; its hands shove it down a marked lane in a Grinding Run.
+// - The Crooked Orrery (`vigilWheel`): mismatched hoops (a square, a triangle, an oval) turning at their own speeds round a white core,
+//   studded with lenses, thin jointed arms reaching from the rims. The rarer and stronger one, at the head of one round (`lead`). Its Hoop
+//   Beams turn round it; its Scouring Fire rolls out in two rings; Every Lens Open slows everything near it; hurt, it opens a Crown of
+//   Lances and a Lens Beam.
 // Where: Skyland runs named on the grand islands (skylands.ts SKY_GRAND, `:v3` ids: every run begun from this release) and only
-// there. The Herald and the Warden join those runs' winged rounds through the Skylands' own roster hook (skylands.ts SKY_ANGELS.roster,
-// filled from ANGEL_ROSTER here: `weight` times each among the winged kinds), and angelPlan adds the Vigil Wheel to one round (`lead`)
+// there. The Lantern, the Totem and the Threadwright join those runs' winged rounds through the Skylands' own roster hook (skylands.ts SKY_ANGELS.roster,
+// filled from ANGEL_ROSTER here: `weight` times each among the winged kinds), and angelPlan adds the run's lead (the Orrery or the Strider) to one round (`lead`)
 // and keeps the run's foes off the map's objects (angelOpen). Every run named before (`:v2` islands, the single arena, the Deep Annex's
 // skyways) has exactly the plan and spawns it always had: the roster reads only `:v3` runs and angelPlan returns any other plan untouched.
 // Strength: every Skyland foe is set from the Wayfarer by its role (skylands.ts skyVitals, the sky's one scaling helper), and these
@@ -28,9 +27,10 @@ import { hashSeed } from "./random.ts";
 
 const TAU = Math.PI * 2;
 export const ANGEL_KINDS = Object.freeze(["sixfoldHerald", "fourfacedWarden", "vigilWheel"]);
-// The rest of the sky's host (Tim, 2026-12-26: beings from the visual language of temple carving, original, never a deity of a living
-// faith): the Lotus Votary (many arms, each bearing an offering that strikes or casts in turn) and the Cloudbearer (an elephant-like titan,
-// the other mid-boss: a run's lead is the Vigil Wheel or the Cloudbearer, hashed from the run).
+// The rest of the sky's host (Tim, 2026-12-26; reworked the same day into stranger, original beings): the Threadwright (`lotusVotary`: a
+// faceless spindle hovering at the heart of a fan of eight long jointed arms that pull glowing threads; each arm's tool strikes or casts
+// in turn) and the Carillon Strider (`cloudbearer`: a titan of stacked ivory bells on six stilt legs, clapper-arms dangling; the other
+// mid-boss: a run's lead is the Orrery or the Strider, hashed from the run).
 export const VOTARY_KINDS = Object.freeze(["lotusVotary", "cloudbearer"]);
 export const SKY_HOST_KINDS = Object.freeze([...ANGEL_KINDS, ...VOTARY_KINDS]);
 export const isAngel = (e) => !!e && SKY_HOST_KINDS.includes(e.kind);
@@ -38,7 +38,7 @@ export const isAngel = (e) => !!e && SKY_HOST_KINDS.includes(e.kind);
 export const SKY_ANGELS = Object.freeze({
   version: 1, // the plan's own version (written on a pinned round as `angel`); a new plan takes a new version
   isles: 3, // the Skyland island version that takes them (skylands.ts SKY_GRAND.version: runs named `:v3`)
-  // One Vigil Wheel a run: added to round `round` ("penultimate": the round before the last, or the only one), with these traits,
+  // One lead a run (the Crooked Orrery or the Carillon Strider): added to round `round` ("penultimate": the round before the last, or the only one), with these traits,
   // standing a little apart from the round's centre. The round's own count gives way so no round passes `maxRound`.
   // The lead is one of `kinds` (hashed from the run's id), never both: one mid-boss a run keeps each round inside `maxRound` and a run's
   // length what it was, while two runs in a row need not meet the same one.
@@ -49,7 +49,7 @@ export const SKY_ANGELS = Object.freeze({
   annex: Object.freeze({ floors: Object.freeze(["annexa", "annexb", "annexc"]), leadFloor: "annexb" }),
   maxRound: 9, // skylands.ts SKY_ISLES.maxFoes
   clear: 1.5, // a pinned run's foes stand this far (tiles, either way) from every object on the map (angelOpen)
-  // Health and blow over the role's own (skylands.ts SKY_BASE: the Herald and the Warden are winged, the Wheel a keeper).
+  // Health and blow over the role's own (skylands.ts SKY_BASE: the Lantern, the Totem and the Threadwright are winged, the Orrery and the Strider keepers).
   vitals: Object.freeze({
     // Tim, 2026-12-26: "30% more damage" (×1.3 on each blow share)
     sixfoldHerald: Object.freeze({ hp: 1.5, damage: 1.3 }),
@@ -70,11 +70,11 @@ export const SKY_ANGELS = Object.freeze({
     cleanse: Object.freeze({ radius: 5.4, grow: 1.1, band: .55, rings: 2, gap: .45 }),
     vigil: Object.freeze({ radius: 4.6, slow: .5, hold: .3, tick: .5 }),
     halo: Object.freeze({ lances: 6, speed: 9, aimed: 1 }),
-    // the Lotus Votary: its eight hands take their turn (the attack's count, hashed start), each with its offering; the blades only
-    // within `bladeReach` (else the bow's turn)
+    // the Threadwright: its eight arms take their turn (the attack's count, hashed start), each with its tool (ids: blades the shears,
+    // bow the thread-shot, lamp the ember knot, noose the snaring thread); the shears only within `bladeReach` (else the thread-shot's turn)
     votary: Object.freeze({ order: Object.freeze(["blades", "bow", "lamp", "noose"]), bladeReach: 2.4, bladeArc: 150, cut: .25,
       share: Object.freeze({ blades: .7, bow: 1.1, lamp: 1.25, noose: .45 }), lamp: Object.freeze({ radius: 1.15, arm: .5 }), noose: Object.freeze({ reach: 7, width: .45, slow: .45, hold: 1.2 }) }),
-    // the Cloudbearer
+    // the Carillon Strider (trunk: its clapper-arms; tusk: its charge; stomp: its toll; volley: its thrown chimes)
     trunk: Object.freeze({ reach: 2.6, arc: 220 }),
     tusk: Object.freeze({ reach: 7, width: 1.4, speed: 8, hit: .9 }),
     stomp: Object.freeze({ radius: 4.6, grow: 1, band: .6, rings: 2, gap: .4, shake: .5, shakeSeconds: .45 }),
@@ -83,34 +83,34 @@ export const SKY_ANGELS = Object.freeze({
   caps: Object.freeze({ lances: 8, rings: 2, bursts: 2 }),
   // Eyes: each blinks for `blink` s about once every `every` s (hashed per eye); they turn toward the Wayfarer.
   eyes: Object.freeze({ every: 3.2, blink: .16 }),
-  text: Object.freeze({ lead: "Rings of eyes turn overhead. Something here keeps watch.", cloudbearer: "The island tilts. Something vast is walking on it." }),
+  text: Object.freeze({ lead: "Crooked hoops turn overhead, glinting with lenses. Something here is taking your measure.", cloudbearer: "Bells toll across the island, and it tilts. Something vast is walking on it." }),
 });
 
 // Telegraphed abilities, spread into monster-pack.ts ATTACK_MODULES. Times are seconds; `damage` multiplies the creature's damage.
 export const ANGEL_ATTACKS = Object.freeze({
-  heraldLance: { id: "heraldLance", name: "Light Lance", range: [2.4, 9.5], cooldown: 3.4, windup: .8, recover: .7, damage: 1.25, los: true, tags: ["ranged"], text: "A lane of light is marked from it to you; then a lance flies down it. Step out of the lane." },
-  wingSweep: { id: "wingSweep", name: "Wing Sweep", range: [0, 2.3], cooldown: 2.6, windup: .5, recover: .6, damage: 1, los: true, tags: ["melee"], text: "The flying pair draws back and sweeps round in a wide arc in front of it." },
+  heraldLance: { id: "heraldLance", name: "Lens Lance", range: [2.4, 9.5], cooldown: 3.4, windup: .8, recover: .7, damage: 1.25, los: true, tags: ["ranged"], text: "A lane of light is marked from its lens to you; then a lance flies down it. Step out of the lane." },
+  wingSweep: { id: "wingSweep", name: "Blade Fan", range: [0, 2.3], cooldown: 2.6, windup: .5, recover: .6, damage: 1, los: true, tags: ["melee"], text: "Its folded blades spring open and sweep round in a wide arc in front of it." },
   kindlingRing: { id: "kindlingRing", name: "Kindling Fire", range: [0, 4], cooldown: 7.5, windup: .95, recover: .9, damage: 1.1, tags: ["ground"], jumpable: true, text: "Fire gathers under it and rolls outward in a ring. Jump it, or be outside it." },
-  wardenGaze: { id: "wardenGaze", name: "Fourfold Gaze", range: [1.5, 6.5], cooldown: 6.5, windup: .7, active: 1.4, recover: .6, damage: .3, los: true, tags: ["ranged", "control"], text: "The face turned toward you opens its eyes. Inside the cone you are slowed and burn a little; it turns after you, slowly." },
-  eyeBeam: { id: "eyeBeam", name: "Eye Beam", range: [2, 8], cooldown: 5.5, windup: .9, active: 1.5, recover: .7, damage: .45, los: true, tags: ["ranged", "beam"], text: "A beam of light from one great eye. It follows you, but turns slower than you can run." },
-  wheelCharge: { id: "wheelCharge", name: "Wheel's Run", range: [2.5, 6.5], cooldown: 5, windup: .7, recover: .8, damage: 1.35, los: true, tags: ["charge"], text: "The wheel under it turns, and carries it straight down a marked lane." },
-  rimBeams: { id: "rimBeams", name: "Rim Beams", range: [0, 7.5], cooldown: 7, windup: 1.1, active: 2.6, recover: .9, damage: .5, tags: ["ranged", "beam"], text: "Three beams from its rims, turning slowly round it. Keep between them." },
-  cleansingFire: { id: "cleansingFire", name: "Cleansing Fire", range: [0, 5.5], cooldown: 8, windup: 1.1, recover: 1, damage: 1.3, tags: ["ground"], jumpable: true, text: "Two rings of white fire roll out from it, one after the other. Jump each." },
-  vigilGaze: { id: "vigilGaze", name: "The Vigil", range: [0, 6], cooldown: 9, windup: .8, active: 1.8, recover: .6, damage: .25, tags: ["ground", "control"], text: "Every eye on it opens at once. Near it you are slowed and searing." },
-  votaryArms: { id: "votaryArms", name: "The Eight Offerings", range: [0, 7.5], cooldown: 2.1, windup: .6, active: .25, recover: .5, damage: 1, los: true, tags: ["ranged"], text: "Its hands take their turn: two blades cut round it if you are close; else a bow looses a shaft of light down a marked lane, a lamp drops a lotus of fire where you stand, or a noose of light reaches down a lane and slows you." },
-  trunkSweep: { id: "trunkSweep", name: "Trunk Sweep", range: [0, 3.2], cooldown: 3, windup: .8, recover: .8, damage: 1.3, los: true, tags: ["melee"], text: "Its three trunks swing round together, wide, in front of it." },
-  tuskCharge: { id: "tuskCharge", name: "Tusk Charge", range: [2.5, 7], cooldown: 6.5, windup: 1, recover: 1.1, damage: 1.6, los: true, tags: ["charge"], text: "It lowers its six tusks and runs down a marked lane. Step out of it." },
-  islandStomp: { id: "islandStomp", name: "Island Stomp", range: [0, 4.6], cooldown: 8, windup: 1.1, recover: 1, damage: 1.3, tags: ["ground"], jumpable: true, text: "It rears and brings its forefeet down: the island shakes and two rings run out across it. Jump each." },
-  trunkVolley: { id: "trunkVolley", name: "Trunk Volley", range: [2, 9], cooldown: 6, windup: .9, recover: .8, damage: 1, los: true, tags: ["ranged"], text: "Each trunk blows a shaft of light, fanned toward you." },
-  lanceHalo: { id: "lanceHalo", name: "Halo of Lances", range: [0, 9], cooldown: 7.5, windup: 1, recover: .9, damage: 1.1, tags: ["ranged"], text: "Lances stand out all round it like a halo, then fly outward, one straight at you." },
+  wardenGaze: { id: "wardenGaze", name: "The Turning Mask", range: [1.5, 6.5], cooldown: 6.5, windup: .7, active: 1.4, recover: .6, damage: .3, los: true, tags: ["ranged", "control"], text: "The mask turned toward you opens its eyes. Inside the cone you are slowed and burn a little; it turns after you, slowly." },
+  eyeBeam: { id: "eyeBeam", name: "Lens Beam", range: [2, 8], cooldown: 5.5, windup: .9, active: 1.5, recover: .7, damage: .45, los: true, tags: ["ranged", "beam"], text: "A beam of light from one great lens. It follows you, but turns slower than you can run." },
+  wheelCharge: { id: "wheelCharge", name: "Grinding Run", range: [2.5, 6.5], cooldown: 5, windup: .7, recover: .8, damage: 1.35, los: true, tags: ["charge"], text: "Its stone hands plant and shove, and it grinds straight down a marked lane." },
+  rimBeams: { id: "rimBeams", name: "Hoop Beams", range: [0, 7.5], cooldown: 7, windup: 1.1, active: 2.6, recover: .9, damage: .5, tags: ["ranged", "beam"], text: "Three beams from its hoops, turning slowly round it. Keep between them." },
+  cleansingFire: { id: "cleansingFire", name: "Scouring Fire", range: [0, 5.5], cooldown: 8, windup: 1.1, recover: 1, damage: 1.3, tags: ["ground"], jumpable: true, text: "Two rings of white fire roll out from it, one after the other. Jump each." },
+  vigilGaze: { id: "vigilGaze", name: "Every Lens Open", range: [0, 6], cooldown: 9, windup: .8, active: 1.8, recover: .6, damage: .25, tags: ["ground", "control"], text: "Every lens on it opens at once. Near it you are slowed and searing." },
+  votaryArms: { id: "votaryArms", name: "The Eight Tools", range: [0, 7.5], cooldown: 2.1, windup: .6, active: .25, recover: .5, damage: 1, los: true, tags: ["ranged"], text: "Its arms take their turn: shears snip round it if you are close; else a thread of light shoots down a marked lane, an ember knot drops where you stand and blooms into fire, or a snaring thread reaches down a lane and slows you." },
+  trunkSweep: { id: "trunkSweep", name: "Clapper Swing", range: [0, 3.2], cooldown: 3, windup: .8, recover: .8, damage: 1.3, los: true, tags: ["melee"], text: "Its clapper-arms swing round together, wide, in front of it." },
+  tuskCharge: { id: "tuskCharge", name: "Stilt Charge", range: [2.5, 7], cooldown: 6.5, windup: 1, recover: 1.1, damage: 1.6, los: true, tags: ["charge"], text: "It leans its bells forward and strides down a marked lane on its six stilts. Step out of it." },
+  islandStomp: { id: "islandStomp", name: "The Great Toll", range: [0, 4.6], cooldown: 8, windup: 1.1, recover: 1, damage: 1.3, tags: ["ground"], jumpable: true, text: "It rears on its stilts and brings its bells down together: the island rings and two rings run out across it. Jump each." },
+  trunkVolley: { id: "trunkVolley", name: "Thrown Chimes", range: [2, 9], cooldown: 6, windup: .9, recover: .8, damage: 1, los: true, tags: ["ranged"], text: "Each clapper flings a chime of light, fanned toward you." },
+  lanceHalo: { id: "lanceHalo", name: "Crown of Lances", range: [0, 9], cooldown: 7.5, windup: 1, recover: .9, damage: 1.1, tags: ["ranged"], text: "Lances stand out all round it like spokes, then fly outward, one straight at you." },
 });
 export const ANGEL_MOVES = Object.freeze(Object.keys(ANGEL_ATTACKS));
 export const ANGEL_EFFECT_KINDS = new Set(["angelLance", "angelRing", "hostBurst"]);
 
 // ---------------------------------------------------------------- the plan (pure; skylands.ts calls these)
-// The Herald and the Warden in the Skylands' roster (skylands.ts SKY_ANGELS.roster): winged, `weight` times among the winged kinds of
-// every `:v3` round (with the Veil Moth and the Cinder Wisp once each, three in five winged foes are angels). The Wheel is not on the
-// roster: it comes once a run, as the lead.
+// The Lantern, the Totem and the Threadwright in the Skylands' roster (skylands.ts SKY_ANGELS.roster): winged, `weight` times among the winged kinds of
+// every `:v3` round (with the Veil Moth and the Cinder Wisp once each, four in six winged foes are the host). The Orrery and the Strider
+// are not on the roster: one of them comes once a run, as the lead.
 export const ANGEL_ROSTER = Object.freeze([
   Object.freeze({ kind: "sixfoldHerald", role: "winged", weight: 2, minTier: 0 }),
   Object.freeze({ kind: "fourfacedWarden", role: "winged", weight: 1, minTier: 0 }),
@@ -122,12 +122,12 @@ export const angelPinned = (id, save = null) => { const m = /:m([a-z]+)(?::v(\d+
 export const annexFloorOf = (id) => { const m = /:m(annex[a-z])(?::v\d+)?:t\d+:r\d+$/.exec(String(id || "")); return m ? m[1] : null; };
 // Pin a Deep Annex floor's history as its chain begins (game.ts: the stair's first floor; each next floor only from a pinned one).
 export function stampSkyAngels(history) { if (history && typeof history === "object" && !history.resolved) history.skyAngels = SKY_ANGELS.version; return history; }
-// The run's one lead kind (the Wheel or the Cloudbearer), hashed from its name without its run count's floor (a whole annex chain agrees).
+// The run's one lead kind (the Orrery or the Strider), hashed from its name without its run count's floor (a whole annex chain agrees).
 export const leadKindOf = (id) => { const K = SKY_ANGELS.lead.kinds, key = String(id || "").replace(/:mannex[a-z]:/, ":mannex:"); return K[hashSeed(`${key}:sky-lead`) % K.length]; };
 export const rosterKinds = (role) => ANGEL_ROSTER.filter((a) => a.role === role).flatMap((a) => Array(Math.max(1, a.weight | 0)).fill(a.kind));
-// The round of a plan of `n` rounds that the Wheel leads.
+// The round of a plan of `n` rounds that the lead heads.
 export const angelLeadRound = (n) => n > 1 ? n - 2 : 0;
-// A pinned run's plan: one round gains the Wheel, and every round is marked (`angel`) so its foes keep off the map's objects. Any other
+// A pinned run's plan: one round gains the lead, and every round is marked (`angel`) so its foes keep off the map's objects. Any other
 // run's plan is returned as it is.
 export function angelPlan(plan, id, save) {
   if (!Array.isArray(plan) || !plan.length || !angelPinned(id, save)) return plan;
@@ -146,7 +146,7 @@ export function angelOpen(open, avoid) {
   const c = SKY_ANGELS.clear, out = open.filter((q) => avoid.every((o) => !(Math.abs((Number(o.x) || 0) - q.x) < c && Math.abs((Number(o.y) || 0) - q.y) < c)));
   return out.length ? out : open;
 }
-// The Wheel of round `wave` of run `id`, on the open tile of `open` nearest `lead.offset` tiles from `centre` (hashed bearing), or null.
+// The lead of round `wave` of run `id`, on the open tile of `open` nearest `lead.offset` tiles from `centre` (hashed bearing), or null.
 export function angelLeadSpawn(id, wave, W, open, centre) {
   if (!W?.lead || !open?.length) return null;
   const a = (hashSeed(`${id}:w${wave}:angel-lead`) % 3600) / 3600 * TAU, L = SKY_ANGELS.lead, tx = centre.x + Math.cos(a) * L.offset, ty = centre.y + Math.sin(a) * L.offset;
@@ -333,14 +333,14 @@ export const ANGEL_RUN = {
   },
 };
 
-// The angels' effects, from monster-pack.ts tickPackEffects (`p` the Wayfarer's body point). The caller counts down `life`.
+// The host's effects, from monster-pack.ts tickPackEffects (`p` the Wayfarer's body point). The caller counts down `life`.
 export function tickAngelEffect(f, w, p) {
   if (f.kind === "angelLance") {
     const before = { x: f.x, y: f.y }; f.x += f.vx * w.dt; f.y += f.vy * w.dt;
     const blocked = w.shotBlocked ? w.shotBlocked(f.x + .5, f.y + .5) : (w.projectileOpen || w.tileOpen) ? !(w.projectileOpen || w.tileOpen)(f.x + .5, f.y + .5) : false;
     if (blocked) { f.life = 0; return; }
     if (!f.hit && seg(p, before, f) <= f.radius + .3) { f.hit = true; f.life = 0; w.hurt(w.enemies.find((q) => q.id === f.owner) || null, f.damage, { jumpable: false, source: f.source || "heraldLance" }); }
-  } else if (f.kind === "hostBurst") { // the Votary's lotus of fire: it opens where she stood (`arming` counted down by the caller first)
+  } else if (f.kind === "hostBurst") { // the Threadwright's ember knot: it blooms where she stood (`arming` counted down by the caller first)
     if (!f.detonated) { f.detonated = true; if (Math.hypot(p.x - f.x, p.y - f.y) <= f.radius + .3) w.hurt(w.enemies.find((q) => q.id === f.owner) || null, f.damage, { jumpable: true, source: f.source || "votaryArms" }); }
   } else if (f.kind === "angelRing") {
     const total = f.total || 1, r = f.radius * Math.min(1, 1 - Math.max(0, f.life) / total); f.ring = r;
