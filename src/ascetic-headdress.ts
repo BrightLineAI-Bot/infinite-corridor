@@ -81,7 +81,9 @@ export const ASCETIC = Object.freeze({
     // all enemies within the radius... just like a constant burn", never shared). While it burns it banks heat (whatever the foes),
     // `bank` x the fill s of her rate a second, held up to `store` s of it; a Smite Pop (tap or charged) adds it, shared among
     // the popped foes with the Pop's own scale (the gauge, the charge level, Heavy and Swift), and it empties with the gauge.
-    aura: Object.freeze({ radius: 3, minRadius: .8, tick: .25, burn: .05, bank: .06, store: 2.5, puffs: 10 }),
+    // DRAWN (drawAura, ASCETIC_LOOK.aura; Tim, 2026-12-26): a light red hue on the ground to its reach, organic and drifting,
+    // deeper with the stored heat, and a small ragged ring round her, capped so it never grows louder than its low-heat look.
+    aura: Object.freeze({ radius: 3, minRadius: .8, tick: .25, burn: .05, bank: .06, store: 2.5 }),
     // TAINTED PUDDLES (2 s, Tim 2026-12-26; were 1.5): each Viscera Spike that strikes leaves a puddle under its foe, `radius` tiles, `secs` s (x the Garb's
     // stretch, as Tainted Ground's life: relicStatusDuration); foes inside are marked as Tainted Ground marks them (ASCETIC.ground
     // `taken` more from her, `slow`, `foeCut`; one mark however many overlap). No pull. A fixed pool of `pool` (the oldest reused).
@@ -654,6 +656,10 @@ export const ASCETIC_LOOK = Object.freeze({
   gauge: Object.freeze({ segments: 12, radius: .58, gap: .09, sqStd: .5, lift: .37 }),
   wave: Object.freeze({ gather: .14, burst: .55, drops: 18, streaks: 16, life: .9 }),
   eruption: Object.freeze({ swell: .2, thrust: .12, sink: .55, spikes: 7, drops: 9, life: .62 }),
+  // The Viscera Aura (drawAura, 2026-12-26): `hue` the ground tint's alpha with no heat, `heat` more at a full store; `wobble`
+  // its edge's raggedness, `drift` how fast its shape turns; `lowEdge` edge points on the low tier. The ring round her: at most
+  // `ring` tiles, its look held at the gauge fill `cap` (the low-heat look Tim liked: never louder than that).
+  aura: Object.freeze({ hue: .05, heat: .07, wobble: 1.4, drift: .5, lowEdge: 24, ring: 1.05, cap: .35 }),
   // Viscera Spikes (Standard View; Close View's solid spikes: ascetic-spikes-cv.ts): the ground splits (`crack` s), a spike of
   // crimson flesh tipped with bone thrusts up through the foe (or arcs over into the foe it curves to) by `thrust` of its life,
   // holds, and sinks from `sink`; `side` smaller spikes round its root; `height` tiles; `drops` thrown at the strike.
@@ -671,8 +677,8 @@ const VEINS = [[0, 0, .22, .1, .46, .04, .7, .18, .93, .12], [0, 0, -.14, .26, -
 const quiet = (game) => !!(game.presentation?.reduceMotion || game.presentation?.safeMode);
 const lowTier = (game) => game.presentation?.effectiveQuality === "low";
 // The pool's ragged edge as a path (radius R px, squash sq), its noise turning slowly.
-function poolPath(ctx, x, y, R, sq, t, still, k = 1) {
-  const G = ASCETIC_LOOK.ground, n = G.edge; ctx.beginPath();
+function poolPath(ctx, x, y, R, sq, t, still, k = 1, n = ASCETIC_LOOK.ground.edge) {
+  const G = ASCETIC_LOOK.ground; ctx.beginPath();
   for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2; let e = 0; for (const [c, ph, w] of G.waves) e += w * Math.sin(c * a + ph + (still ? 0 : t * .35 * (c % 3 + 1)));
     const r = R * (1 + e * k); i ? ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r * sq) : ctx.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r * sq); }
   ctx.closePath();
@@ -710,8 +716,8 @@ export function drawAsceticGround(ctx, game, toScreen, s, t, floor = null) {
       PT.x = f.x; PT.y = f.y; const [x, y] = toScreen(PT);
       ctx.globalAlpha = .42 * drain; ctx.fillStyle = L.deep; poolPath(ctx, x, y, R, sq, t + f.seq, still, 2); ctx.fill();
       ctx.globalAlpha = (.22 + .1 * beat) * drain; ctx.fillStyle = L.crimson; poolPath(ctx, x, y, R * .7, sq, t + f.seq + 2, still, 2.6); ctx.fill();
-      ctx.globalAlpha = .7 * drain; ctx.strokeStyle = L.gold; ctx.lineWidth = Math.max(1, s * .022); poolPath(ctx, x, y, R, sq, t + f.seq, still, 2); ctx.stroke(); }
-    const U = K?.aura; if (U?.on && p && p.hp > 0 && U.r > 0) drawAura(ctx, U, p, toScreen, s, t, still, low, !!floor); // the Viscera Aura (awakened, Smite mode)
+      ctx.globalAlpha = .5 * drain; ctx.strokeStyle = L.gold; ctx.lineWidth = Math.max(1, s * .022); poolPath(ctx, x, y, R, sq, t + f.seq, still, 2); ctx.stroke(); } // a thin rim, quieter than the ground's (2026-12-26)
+    if (K && worn && K.aura.on && K.aura.r > 0 && p && p.hp > 0) drawAura(ctx, K, p, toScreen, s, t, still, low, !!floor); // the Viscera Aura (awakened, Smite mode): a light hue to its reach, a small ring round her
     if (worn && p && p.hp > 0) { // the gauge: a ring of beads at her feet that fill crimson, then all turn gold and beat; the ground's time while it is down
       const Gg = V.gauge, sq = floor ? 1 : Gg.sqStd; PT.x = p.x + .5; PT.y = p.y + .45 + (floor ? 0 : Gg.lift); const [x, y] = toScreen(PT), R = s * Gg.radius, n = Gg.segments, g = K ? asceticGauge(game) : 0, Z = K?.zone, full = !Z?.on && g >= 1, beat = beatAt(t * 1.4, still), span = Math.PI * 2 / n;
       const frac = Z?.on ? Math.max(0, Z.left) / (Z.max || ASCETIC.ground.secs) : g;
@@ -725,24 +731,22 @@ export function drawAsceticGround(ctx, game, toScreen, s, t, floor = null) {
     }
   } finally { ctx.restore(); }
 }
-// The Viscera Aura (both views, under the actors; Close View on its floor): a smouldering crimson haze to its reach, a ragged
-// burning rim, and `puffs` clouds of fire and smoke rising off the rim (on Close View's floor they swell in place), hotter and
-// thicker as the gauge fills; gold sparks over the heart at a full gauge. Reduced motion holds it still. No allocation.
-function drawAura(ctx, U, p, toScreen, s, t, still, low, flat) {
-  const L = ASCETIC.look, A = ASCETIC.awakened.aura, f = clamp01(U.fill), R = U.r * s, sq = flat ? 1 : .5, beat = beatAt(t * .8, still);
+// The Viscera Aura (both views, under the actors; Close View on its floor; Tim, 2026-12-26: "the aura in this picture was dope...
+// doesn't need to look more powerful than this... extend the penumbra on the floor so it can be like a light red hue that extends
+// to the full maximum distance... organic in shape, like it was before. The bubbles were too wild."): a light red tint on the
+// ground to the aura's reach (auraRadius), its ragged edge slowly turning, deeper with the stored heat (heat / auraStore); and the
+// small ragged ring round her (a haze, a hot heart, a burning rim), at most `ring` tiles and drawn as at a fill of `cap` at most.
+// No bubbles, no sparks. Reduced motion holds it still; the low tier draws a coarser edge. No allocation.
+function drawAura(ctx, K, p, toScreen, s, t, still, low, flat) {
+  const L = ASCETIC.look, V = ASCETIC_LOOK.aura, U = K.aura, f = Math.min(V.cap, clamp01(U.fill)), k = clamp01(U.heat / auraStore(asceticRate(K)));
+  const sq = flat ? 1 : .5, beat = beatAt(t * .8, still), edge = low ? V.lowEdge : ASCETIC_LOOK.ground.edge;
   PT.x = p.x + .5; PT.y = p.y + .45; const [x, y] = toScreen(PT);
-  ctx.globalAlpha = (.08 + .12 * f) * (.85 + .15 * beat); ctx.fillStyle = L.blood; poolPath(ctx, x, y, R, sq, t * 1.6, still, 1.8); ctx.fill(); // the haze
-  ctx.globalAlpha = .1 + .1 * f; ctx.fillStyle = L.gold; poolPath(ctx, x, y, R * .45, sq, t * 2 + 3, still, 2.4); ctx.fill(); // its hot heart
-  ctx.globalAlpha = .35 + .4 * f; ctx.strokeStyle = L.vein; ctx.lineWidth = Math.max(1.5, s * (.04 + .04 * f)); poolPath(ctx, x, y, R, sq, t * 1.6, still, 1.8); ctx.stroke(); // the burning rim
-  ctx.globalAlpha = .3 + .3 * f; ctx.strokeStyle = L.gold; ctx.lineWidth = Math.max(1, s * .02); poolPath(ctx, x, y, R * 1.04, sq, t * 1.6 + 1, still, 1.8); ctx.stroke();
-  const n = low ? Math.ceil(A.puffs / 2) : A.puffs;
-  for (let i = 0; i < n; i++) { const ph = still ? .4 : (t * (.55 + .25 * f) + i / n) % 1, a = i / n * Math.PI * 2 + (still ? 0 : t * .25), rr = R * (.82 + .14 * ((i * .618) % 1)), lift = flat ? 0 : ph * s * (.5 + .7 * f), size = s * (.12 + .14 * f) * (.6 + .8 * Math.sin(ph * Math.PI));
-    const px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr * sq - lift;
-    ctx.globalAlpha = (.18 + .2 * f) * Math.sin(ph * Math.PI); ctx.fillStyle = L.deep; ctx.beginPath(); ctx.arc(px, py - size * .4, size * 1.25, 0, 7); ctx.fill(); // smoke
-    ctx.globalAlpha = (.35 + .4 * f) * Math.sin(ph * Math.PI); ctx.fillStyle = i % 3 ? L.blood : L.gold; ctx.beginPath(); ctx.arc(px, py, size, 0, 7); ctx.fill(); // fire
-    if (!low) { ctx.globalAlpha *= .8; ctx.fillStyle = L.goldCore; ctx.beginPath(); ctx.arc(px, py + size * .15, size * .4, 0, 7); ctx.fill(); } }
-  const full = U.heat > 0 && f >= 1; // a full gauge: sparks over the heart
-  if (full && !low && !still) { ctx.fillStyle = L.goldCore; for (let i = 0; i < 5; i++) { const ph = (t * 1.1 + i * .2) % 1, a = i * 2.2 + 1; ctx.globalAlpha = Math.sin(ph * Math.PI) * .9; ctx.beginPath(); ctx.arc(x + Math.cos(a) * R * .3, y + Math.sin(a) * R * .3 * sq - (flat ? 0 : ph * s * 1.2), Math.max(1, s * .035), 0, 7); ctx.fill(); } }
+  ctx.globalAlpha = V.hue + V.heat * k; ctx.fillStyle = L.blood; poolPath(ctx, x, y, U.r * s, sq, t * V.drift + 7, still, V.wobble, edge); ctx.fill(); // the hue, to its reach
+  const R = Math.min(U.r, V.ring) * s;
+  ctx.globalAlpha = (.08 + .12 * f) * (.85 + .15 * beat); ctx.fillStyle = L.blood; poolPath(ctx, x, y, R, sq, t * 1.6, still, 1.8, edge); ctx.fill(); // the ring's haze
+  ctx.globalAlpha = .1 + .1 * f; ctx.fillStyle = L.gold; poolPath(ctx, x, y, R * .45, sq, t * 2 + 3, still, 2.4, edge); ctx.fill(); // its hot heart
+  ctx.globalAlpha = .35 + .4 * f; ctx.strokeStyle = L.vein; ctx.lineWidth = Math.max(1.5, s * (.04 + .04 * f)); poolPath(ctx, x, y, R, sq, t * 1.6, still, 1.8, edge); ctx.stroke(); // the burning rim
+  ctx.globalAlpha = .3 + .3 * f; ctx.strokeStyle = L.gold; ctx.lineWidth = Math.max(1, s * .02); poolPath(ctx, x, y, R * 1.04, sq, t * 1.6 + 1, still, 1.8, edge); ctx.stroke();
 }
 // The Wave and the eruptions (Standard View over the actors, combat-visuals.ts drawRangedEffects; Close View on its floor, after
 // the ground: `floor` set, nothing lifted). One pass over the fixed records; no allocation (no gradients).

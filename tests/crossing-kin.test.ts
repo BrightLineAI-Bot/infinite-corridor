@@ -29,7 +29,7 @@ const saveAt = (seed: string, tier: number) => { const s: any = freshSave(); s.s
 const laid = (m: any) => JSON.stringify([m.tiles, m.objects, m.enemySpawns, m.name, m.width]);
 const idle = { state: { x: 0, y: 0 }, consume: () => false, held: () => false, reset() {} };
 // A history from before this version: pinned by an older layout pool, crossing variety 0 (before 1432), or crossing variety 1 (1432..1434).
-const old = (s: any, id: string, i: number) => { const k = i % 3; s.consequences.dungeons[id] = k === 0 ? { discovered: true, visits: 1, generatorVersion: 5, layoutVersion: 1, layoutPool: [1, 3, 4, 5][(i >> 2) % 4], themePool: [1, 2, 3][(i >> 2) % 3] } : { crossingVariety: k - 1, groveAscent: 0, hordeRate: 1, dinoWilds: 0 }; }; // dinoWilds 0: the Bonewild's roll held (dino-wilds.ts) // hordeRate 1: a history from before 1439 rolls the horde at its old rate // groveAscent 0: a history pinned since 1428 holds its grove roll (without it the fixture would roll today's grove)
+const old = (s: any, id: string, i: number) => { const k = i % 3; s.consequences.dungeons[id] = k === 0 ? { discovered: true, visits: 1, generatorVersion: 5, layoutVersion: 1, layoutPool: [1, 3, 4, 5][(i >> 2) % 4], themePool: [1, 2, 3][(i >> 2) % 3] } : { crossingVariety: k - 1, groveAscent: 0, hordeRate: 1, dinoWilds: 0, relayAnnex: 0 }; }; // relayAnnex 0: its Unseen Crossing holds no relay (relay-network.ts RELAY_ANNEX) // dinoWilds 0: the Bonewild's roll held (dino-wilds.ts) // hordeRate 1: a history from before 1439 rolls the horde at its old rate // groveAscent 0: a history pinned since 1428 holds its grove roll (without it the fixture would roll today's grove)
 function enter(s: any, id: string, ring: number[] | null = null) {
   s.session.activeDungeonId = id; const [rx, ry] = ring || at(id); s.session.dungeonReturn = { rx, ry, x: 16, y: 16 };
   const g: any = new Game(s, 0); g.rx = rx; g.ry = ry; g.loadArea('dungeon'); return g;
@@ -40,7 +40,7 @@ function findKin(kin: string, seed: string, n = 1) { const out: string[] = []; f
 // Computed on origin/main before this change (release 1434, the same loops): 300 crossing histories from before, a third each
 // pinned by an older layout pool, by crossing variety 0 and by crossing variety 1, laid out and peopled; and 60 of them entered in
 // the Game, every creature's id, kind, place, health, blow and pace.
-const OLD = { maps: '6a779c082f160c7814318580d452f50846c29c4aa335d61ed2734b7d74118ca5' /* recaptured on main 8ac63edd95 with the fixture's Bonewild pin (dinoWilds 0): the same on this branch */, game: '2109b57709403b8ff683831eab657f2cb84db3fd98c79109701f1f30bedb0034' };
+const OLD = { maps: '85e9d6a4cf8a053f4cd4f6c7a03f7f6c5c8ccc1e24572329e7d809eaf5d300f0' /* recaptured on main eb292d4b47 with the fixture's Bonewild pin (dinoWilds 0) and relay-annex pin (relayAnnex 0): the same on this branch */, game: '2109b57709403b8ff683831eab657f2cb84db3fd98c79109701f1f30bedb0034' };
 
 test('the version gate: every crossing generated before (layout pools, variety 0, variety 1) regenerates byte for byte, in the generator and in the Game', () => {
   const maps = createHash('sha256');
