@@ -280,6 +280,7 @@ import { MIRROR_FORM, isMirror, tickMirrorListener, tickReflection } from "./lis
 import { MORPH_FORM, isMorph, tickMorphListener, tickWorm } from "./listener-morph.ts";
 import { swapPreset, stashForOtherPreset } from "./build-presets.ts";
 import { SHADOW_CLONE, CLONE_AIM, cloneOffset, clonePosition, tickSpellFields } from "./late-spells.ts";
+import { forestrokeBypass } from "./brawler-spells.ts"; // Forestroke's cooldown-bypass states (2026-12-26)
 import { mightMastery, MIGHT_MASTERY, FIST_AFTERIMAGE, CYCLONE_HOLD, CYCLONE_HELD_MAX_MS, cycloneBlast } from "./brawler-spells.ts"; // the Might rework (2026-11-29): Might Mastery, afterimage punches, the held Cyclone Heel
 import { BRAWLER, IRON_FISTS, BRAWLER_ECHO, fistCharge, fistPerfect, fistHeld, fistBeatWindow, fistOnBeat, fistCalloutLevel, PERFECT_RHYTHM, gainFistRhythm, tickFistRhythm, rhythmStacks, rhythmAllBonus, rhythmFistBonus, savedFistRhythm, restoreFistRhythm, IMBUE, imbueSpark, ESSENCE_WALK, HEAVENLY_PACT, pactCost, pactShare, pactClassOf, pactFlare, pactWeaponSource } from "./brawler-spells.ts"; // release 483; 489: Iron Fists; Imbue Weapon; Essence Walk
 import { PLUNGE, PLUNGE_DIVE, plungeProfile, plungeKind, HAMMER_CLAP, hammerClapCatches, hammerClapPose, hammerClapEnd } from "./brawler-spells.ts"; // jump attacks (2026-11-12); the awakened Hammerfall's clap (2026-11-14)
@@ -309,7 +310,7 @@ import { READINGS, readingKnown, bookProgress, regionVersionFor, ARCANA_PASSIVES
 import { requiredBossId, registerDungeonBosses, recordDungeonBossDefeat, claimDungeonPayoff, installCompletionExit } from "./dungeon-completion.ts";
 import { AIM_MARK, AIM_STEADY, AUTO_AIM, autoAimable, mapWidth, mapHeight, projectileDirection, TOOL_PRESS } from "./tool-kit.ts"; // shared leaf helpers of the tool modules (moved from here; re-exported below)
 export { AIM_MARK, AIM_STEADY, AUTO_AIM, autoAimable, mapWidth, mapHeight, projectileDirection, TOOL_PRESS };
-import { CAST_GESTURES, castSpell, recordCastVisual, castSpellEffect, castFireBurst, payCast, spellMul, castCrippleVortex, vortexCut, tickCrippleVortex, castKneecapper, castOrbitVolley, launchOrbit, tickOrbit, castBrawler, spellBuffLeft, spellCooldownFor, essencePrice, essenceLocked, essenceCostFor, followUpPress, essenceCast } from "./spell-cast.ts"; // the spell cast pipeline (spells split, part 1; game.ts keeps a delegating method of each name)
+import { CAST_GESTURES, castSpell, recordCastVisual, castSpellEffect, castFireBurst, payCast, spellMul, castCrippleVortex, vortexCut, tickCrippleVortex, castKneecapper, castOrbitVolley, launchOrbit, tickOrbit, castBrawler, castForestroke, forestrokeCostNow, spellBuffLeft, spellCooldownFor, essencePrice, essenceLocked, essenceCostFor, followUpPress, essenceCast } from "./spell-cast.ts"; // the spell cast pipeline (spells split, part 1; game.ts keeps a delegating method of each name)
 import { PARRY_STRIKE, PARRY_PACK, shadowBoxStep, imbueBonus, brawlerAim, brawlerEffect, parryBlow, aegisGrab, parryWard, packBoltSpent, shotOwner, reflectTarget, reflectDamage, turnShot, aegisReflect, reflectBlow, perfectParry } from "./spell-aegis.ts"; // Power Aegis and the brawler spells' runtime (spells split, part 2; a delegating method of each name below)
 import { shadowCloneActive, ownSpellFx, spellRunning, inOwnField, spellbladeOn, castShadowClone, tickCloneCharge, placeShadowClone, cloneAimArmed, cloneAimPoint, steerCloneCharge, cloneAimFrom, cloneSwing, cloneLashFoe, cloneCrackBlow, cloneEchoesNow, cloneEchoShot } from "./spell-clone.ts"; // the Shadow Clone and the spell-state queries (spells split, part 3; a delegating method of each name below)
 import { padAimPress, padAimConfirm, tickPadAim } from "./spell-skills.ts"; // traversal round 4: the controller's hold-to-aim
@@ -3489,10 +3490,10 @@ export function actionReadiness(game, now = 0) {
       cost: Math.round(dodgeCost(game.save)),
     },
     jump: { remaining: jump / 1000, duration: 0.52, ...jumpAir(game) }, // AIR: the pips on the Jump button (main.ts)
-    spell: staminaReadiness(game, essenceReadiness(game, "a", slotReadiness(game.save, "a", spell))),
-    spell2: staminaReadiness(game, essenceReadiness(game, "b", slotReadiness(game.save, "b", spell))),
-    spell3: staminaReadiness(game, essenceReadiness(game, "c", slotReadiness(game.save, "c", spell))), // release 874: slot C
-    utility: staminaReadiness(game, essenceReadiness(game, "d", slotReadiness(game.save, "d", spell))), // 2026-11-15: slot D, the utility button
+    spell: staminaReadiness(game, primerReadiness(game, "a", essenceReadiness(game, "a", slotReadiness(game.save, "a", spell)))),
+    spell2: staminaReadiness(game, primerReadiness(game, "b", essenceReadiness(game, "b", slotReadiness(game.save, "b", spell)))),
+    spell3: staminaReadiness(game, primerReadiness(game, "c", essenceReadiness(game, "c", slotReadiness(game.save, "c", spell)))), // release 874: slot C
+    utility: staminaReadiness(game, primerReadiness(game, "d", essenceReadiness(game, "d", slotReadiness(game.save, "d", spell)))), // 2026-11-15: slot D, the utility button
     ...triceratopsReadiness(game),
     potion: {
       remaining: 0,
@@ -3522,6 +3523,15 @@ export function triceratopsReadiness(game) {
 // A spell with a stamina cost (the Cripple spells, SPELLS[id].stamina; spell-slots.ts slotReadiness `staCost`): not available
 // while the stamina is short of it. The HUD shows the cost as "N STA" when it is ready.
 export function staminaReadiness(game, state) { return state?.staCost > 0 && !(state.remaining > 0) && state.essence == null ? { ...state, available: (game.player?.stamina || 0) >= state.staCost } : state; }
+// Forestroke (spell-cast.ts castForestroke): its cost on the slot ("N STA": what firing the build's moves costs now); nothing that
+// can fire, the slot is unavailable. Recovering while a cooldown-bypass state is open (brawler-spells.ts FORESTROKE.bypass: Essence Walk,
+// Heavenly Pact), it reads castable for that multiple of the cost, as Essence Walk's slots do.
+export function primerReadiness(game, slot, state) {
+  const c = slotted(game.save, slot); if (c?.kind !== "spell" || !SPELLS[c.id]?.primer || !state) return state;
+  const cost = forestrokeCostNow(game), sta = game.player?.stamina || 0, raw = game.save.magicSkills?.cooldowns?.[`spell:${c.id}`] || 0;
+  if (raw > 0) { const k = forestrokeBypass(game, game.lastUpdateNow || 0); return k ? { ...state, remaining: 0, essence: cost * k, available: cost > 0 && sta >= cost * k } : { ...state, remaining: raw, essence: undefined }; }
+  return { ...state, staCost: cost, available: cost > 0 && sta >= cost };
+}
 export function essenceReadiness(game, slot, state) {
   if (!(state?.remaining > 0)) return state;
   const c = slotted(game.save, slot), cost = c?.kind === "spell" ? game.essenceCostFor?.(c.id) : null;
@@ -13462,6 +13472,7 @@ export class Game {
   reflectBlow(foe, n, now = this.lastUpdateNow || 0) { return reflectBlow(this, foe, n, now); }
   perfectParry(now = this.lastUpdateNow || 0, foe = null) { if (this.blade) bladeCounter(this); return perfectParry(this, now, foe); }
   castBrawler(spell, cds, key, now = this.lastUpdateNow || 0) { return castBrawler(this, spell, cds, key, now); }
+  castForestroke(spell, cds, key, remaining, now = this.lastUpdateNow || 0) { return castForestroke(this, spell, cds, key, remaining, now); } // Forestroke (spell-cast.ts)
   // The Aether Orrery (tool-forms.ts): its power is spell power (Focus and magic bonus, SPELL_POWER) for ORRERY.base, times the
   // tool's glyph damage and the Pairing's and armor's spell damage. orreryStrike lands one of its pulses or contact hits on a
   // foe (glyph damage; glyph procs and the frenzy blow only when `full`).
