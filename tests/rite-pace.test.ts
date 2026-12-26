@@ -15,7 +15,8 @@ import { SHAMAN } from '../src/affixes.ts';
 const SEED = 'RITE1';
 let spot = null;
 const findDais = () => { for (let x = 4; x < 80 && !spot; x++) for (let y = -30; y < 30 && !spot; y++) if (saplingHere(SEED, x, y)) { const s = freshSave(); s.seed = SEED; const g = new Game(s, 0); g.rx = x; g.ry = y; g.loadArea('overworld', false); if (g.map.objects.some((o) => o.kind === 'saplingDais')) spot = [x, y]; } return spot; };
-const at = (tune = () => {}) => { const [x, y] = findDais(), s = freshSave(); s.seed = SEED; tune(s); const g = new Game(s, 0); g.rx = x; g.ry = y; g.loadArea('overworld', false); const o = g.map.objects.find((q) => q.kind === 'saplingDais'); g.player.x = o.x; g.player.y = o.y + 1; g.player.hp = s.maxHp; return { s, g, o }; };
+// These tests hold RITE_PACE's own rules (version 2: a rite saved burning before RITE_KIN resumes on them), so each rite here begins at v2.
+const at = (tune = () => {}) => { const [x, y] = findDais(), s = freshSave(); s.seed = SEED; tune(s); const g = new Game(s, 0); const fresh = g.ritePaceFresh.bind(g); g.ritePaceFresh = () => ({ ...fresh(), v: RITE_PACE.version }); g.rx = x; g.ry = y; g.loadArea('overworld', false); const o = g.map.objects.find((q) => q.kind === 'saplingDais'); g.player.x = o.x; g.player.y = o.y + 1; g.player.hp = s.maxHp; return { s, g, o }; };
 const T0 = 1000, DT = .1;
 const live = (g) => g.enemies.filter((e) => e.riteFoe && !e.dead && e.hp > 0).sort((a, b) => (a.id < b.id ? -1 : 1));
 function roundTrip(g, now) {

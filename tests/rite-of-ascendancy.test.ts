@@ -60,6 +60,7 @@ test('survive the rite: the strange tree burns to ashes; touch them and a great 
 
 test('the rite ramps: the country\'s own creatures at first, then hitting harder and harder (toward a world beast\'s blow), with health a few of your own blows', () => {
   const { s, g, o } = at(); assert.ok(begin(g, o).ok); const D = DURATION * 1000;
+  g.rite.v = RITE_PACE.version; // RITE_PACE's own ramp (a rite saved burning at version 2 resumes on it); a rite begun now takes RITE_KIN's, from her stat points (tests/rite-kin.test.ts)
   g.riteTick(.05, 1000 + ASCENDANCY.grace * 1000 + 10); const early = g.enemies.filter((e) => e.riteFoe);
   for (const e of g.enemies) if (e.riteFoe) { e.dead = true; e.hp = 0; }
   g.rite.nextAt = 0; g.riteTick(.05, 1000 + D * .97); const late = g.enemies.filter((e) => e.riteFoe && !e.dead);
