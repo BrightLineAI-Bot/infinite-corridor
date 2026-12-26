@@ -6,6 +6,14 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Unreleased — relays in the Unseen Crossing (RELAY_ANNEX)
+
+Tim (2026-12-26), in a Starfield Deep Annex with a relay on each floor: "some of these dungeons that have multiple annexes could have multiple relays... it should be a thing". Before, only Deep Annexes held more than one relay (all floors or none, as their floors share a section's Rule 110 cell): 1.3% of fresh crossings.
+
+**CODE:** `src/relay-network.ts` `RELAY_ANNEX` (frozen: version 1, `perThousand` 333, stream `relay-annex:v1`, suffix `:aperture-annex`), `annexParentOf`, `relayAnnexRoll(seed, floorId)`, `annexRelayHeld(save, floorId)` (the floor pinned, its own `relayNode` true, not a horde, Grove Ascent or Bonewild, and the roll), `relayAnnexSite`. `relayNodeDecision` pins `relayAnnex` on a fresh, never-generated, eligible section floor (Deep Annex floors included); an Unseen Crossing annex whose floor is pinned decides from `annexRelayHeld`. `placeRelayNode(map, id, save, flood)`: a relay at a pinned site takes only tiles `arenas.ts footFlood` reaches from the guardian's tile (falling back to any open tile). `game.ts loadArea` passes `footFlood`. `knownRelaySections` keeps a section dormant while a pinned floor's relay or its foreseen annex relay is unanswered. Test: `tests/relay-annex.test.ts`.
+
+**BOUNDARY:** Version-pinned and additive at schema 14 (one history field, `relayAnnex`). A floor decided or generated before never gains it, its annex never holds a relay, and its relay keeps its spot; maps and histories match main byte for byte apart from the pin. Each relay is keyed by its own area, answers once and pays once, and counts once toward `RELAY_TARGET` and the Listener's moves. After: about 19.5% of fresh crossings hold 2 or more relays (ordinary crossings 2; live Deep Annexes 3–5). Bounded: one flood per relay placement at load.
+
 ## Release 1445 — the Viscera Aura burns each foe in full; Tainted Puddles 2 s
 
 Tim (2026-12-26): "have the burn do equal damage to all enemies within the radius. It's just like a constant burn, so that's fine"; puddles "two seconds".

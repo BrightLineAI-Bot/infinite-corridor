@@ -69,7 +69,7 @@ test('the version gate: crossings generated before, and fresh ones that do not r
     else s.consequences.dungeons[id] = { wending: 0 }; // the Wending Deep's roll held (deep-annex.ts WENDING, added after): these test the Bonewild's gate alone
     const m: any = generatePinnedDungeon(s, id); populateDungeonEncounters(m, { monsterPack: true }); const h = { ...s.consequences.dungeons[id] }; delete h.wending;
     assert.equal(m.dinoWilds, undefined, id); if (old) assert.equal(h.dinoWilds, undefined, 'a crossing generated before is never rolled'); else if (!(h.groveAscent >= 1)) assert.equal(h.dinoWilds, 0, 'a fresh crossing that did not roll is pinned 0');
-    delete h.dinoWilds; hash.update(JSON.stringify([m.tiles, m.objects, m.enemySpawns, m.name, m.width, m.entry, h])); n++; }
+    delete h.dinoWilds; delete h.relayAnnex; /* the relay-annex pin (relay-network.ts RELAY_ANNEX), added after */ hash.update(JSON.stringify([m.tiles, m.objects, m.enemySpawns, m.name, m.width, m.entry, h])); n++; }
   assert.equal(n, 155); assert.ok(rolled > 0);
   assert.equal(hash.digest('hex'), MAIN_DIGEST, 'every crossing that is not a Bonewild as it was on main');
   // a fresh crossing that rolls: pinned, a Bonewild, the same each load and after a reload
