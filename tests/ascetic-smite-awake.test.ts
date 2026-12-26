@@ -212,28 +212,30 @@ test('Tim\'s build, one boss 30 s: an awakened Headdress in Smite mode gains cle
   assert.ok(gain > .03 && gain < .25, `clear, not dominant: +${(gain * 100).toFixed(1)}%`); assert.ok(gain > wave * .6 && gain < wave * 3 + .05, `near Wave mode's awakening (+${(wave * 100).toFixed(1)}%)`);
 });
 
-// Tim, 2026-12-26 ("the aura around you is too much... maybe a slight red radiation... indicate the stored heat... a penumbra
-// around him on the ground"): the aura's haze, rim, rising puffs and sparks are gone and its damage reach is never drawn; only a
-// small faint red glow under her that grows with the stored heat, breathing slowly (still under reduced motion).
-test('the drawing: no aura cloud, only a small faint glow under her that grows with the heat; none without heat; still under reduced motion', () => {
-  const glow = (heat: number, t = 1, reduce = false) => {
-    const { g, clock } = arena(); idle(g, clock, 2); fill(g, 1, { aura: { heat } }); g.pin = true; g.presentation = { ...(g.presentation || {}), reduceMotion: reduce };
-    const out: { r: number, a: number }[] = []; let last = 0, max = 0;
+// Tim, 2026-12-26, revised the same day ("the aura in this picture was dope... doesn't need to look more powerful than this...
+// extend the penumbra on the floor so it can be like a light red hue that extends to the full maximum distance... organic in shape,
+// like it was before. The bubbles were too wild."): deliberately changed from the small heat glow (nothing past 1.2 tiles) to a
+// light red hue to the aura's reach, deeper with the stored heat, and the small ragged ring round her, capped; no bubbles, no sparks.
+test('the drawing: a light hue to the aura\'s reach (deeper with heat, nothing beyond it), a small capped ring round her; no bubbles; still under reduced motion', () => {
+  const look = (gauge: number, heat: number, t = 1, reduce = false) => {
+    const { g, clock } = arena(); idle(g, clock, 2); fill(g, gauge, { aura: { heat } }); frame(g, clock); g.ascetic.aura.heat = heat; g.presentation = { ...(g.presentation || {}), reduceMotion: reduce };
+    const p = g.player, X = (p.x + .5) * 40, out: any[] = []; let far = 0, pts: number[] = [], arc = false;
     const ctx: any = new Proxy({}, { get(o: any, k: string) { if (k in o) return o[k];
-      if (k === 'ellipse') return (_x: number, _y: number, rx: number) => { last = rx; };
-      if (k === 'arc') return (_x: number, _y: number, r: number) => { last = r; };
-      if (k === 'fill') return () => { if (o.fillStyle === ASCETIC.look.blood) out.push({ r: last, a: o.globalAlpha }); max = Math.max(max, last); };
-      if (k === 'stroke') return () => { max = Math.max(max, last); };
+      if (k === 'beginPath') return () => { far = 0; pts = []; arc = false; };
+      if (k === 'moveTo' || k === 'lineTo') return (x: number) => { far = Math.max(far, Math.abs(x - X)); pts.push(x); };
+      if (k === 'arc' || k === 'ellipse') return () => { arc = true; };
+      if (k === 'fill' || k === 'stroke') return () => out.push({ op: k, style: k === 'fill' ? o.fillStyle : o.strokeStyle, a: o.globalAlpha, far: far / 40, arc, pts: pts.join(',') });
       return () => {}; }, set(o: any, k: string, v: any) { o[k] = v; return true; } });
-    drawAsceticGround(ctx, g, (p: any) => [p.x * 40, p.y * 40], 40, t); return { out, max, store: auraStore(1000), g };
+    drawAsceticGround(ctx, g, (q: any) => [q.x * 40, q.y * 40], 40, t); return out;
   };
-  const none = glow(0), half = glow(1250), full = glow(2500);
-  assert.equal(none.out.length, 0, 'no heat: no glow'); assert.ok(full.out.length > 0, 'heat: a glow');
-  const sum = (q: any) => q.out.reduce((n: number, f: any) => n + f.a, 0);
-  assert.ok(sum(full) > sum(half) * 1.8 && sum(half) > 0, `it grows with the heat: ${sum(half)} / ${sum(full)}`);
-  assert.ok(sum(full) <= .4, `faint: ${sum(full)}`);
-  for (const f of full.out) assert.ok(f.r <= 1.2 * 40 + 1e-9, `small, well inside the aura's ${AU.radius} tiles: ${f.r / 40}`);
-  assert.ok(full.max < AU.radius * 40 * .5, `nothing drawn at the aura's reach: ${full.max / 40} tiles`);
-  assert.ok(near(sum(glow(2500, 1, true)), sum(glow(2500, 3.3, true))), 'reduced motion: still');
-  assert.ok(!near(sum(glow(2500, 1)), sum(glow(2500, 2.1))), 'otherwise a slow breath');
+  const L = ASCETIC.look, hue = (o: any[]) => o.find((q) => q.op === 'fill' && q.style === L.blood && !q.arc), rim = (o: any[]) => o.find((q) => q.op === 'stroke' && q.style === L.vein);
+  assert.equal(look(0, 0).filter((q) => q.style === L.blood || q.style === L.vein).length, 0, 'gauge empty: no aura drawn');
+  for (const gauge of [.5, 1]) { const o = look(gauge, 0), h = hue(o), R = auraRadius(gauge);
+    assert.ok(h && h.far >= R * .85 && h.far <= R * 1.2, `the hue reaches the aura (${R} tiles): ${h?.far}`);
+    assert.ok(o.every((q) => q.far <= R * 1.2 + 1e-9 || q.arc), 'nothing beyond its reach'); }
+  const r0 = rim(look(.3, 0)), r1 = rim(look(1, 2500));
+  assert.ok(r1.far <= AU.radius * .5, `the ring stays small at a full gauge and heat: ${r1.far} tiles`); assert.ok(near(r1.a, r0.a, 1e-6) || r1.a <= r0.a + .05, 'and no louder than its low look');
+  const cool = hue(look(1, 0)).a, hot = hue(look(1, 2500)).a; assert.ok(hot > cool && hot <= .13, `light, deeper with the heat: ${cool} / ${hot}`);
+  const busy = look(1, 2500); assert.equal(busy.filter((q) => q.op === 'fill' && q.arc && (q.style === L.blood || q.style === L.deep)).length, 0, 'no bubbles of fire or smoke');
+  assert.equal(hue(look(1, 2500, 1, true)).pts, hue(look(1, 2500, 3.3, true)).pts, 'reduced motion: still'); assert.notEqual(hue(look(1, 2500, 1)).pts, hue(look(1, 2500, 3.3)).pts, 'otherwise its edge drifts');
 });
