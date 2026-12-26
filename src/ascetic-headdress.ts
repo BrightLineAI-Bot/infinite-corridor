@@ -660,11 +660,11 @@ export const ASCETIC_LOOK = Object.freeze({
   // its edge's raggedness, `drift` how fast its shape turns; `lowEdge` edge points on the low tier. The ring round her: at most
   // `ring` tiles, its look held at the gauge fill `cap` (the low-heat look Tim liked: never louder than that).
   aura: Object.freeze({ hue: .05, heat: .07, wobble: 1.4, drift: .5, lowEdge: 24, ring: 1.05, cap: .35 }),
-  // The heat's orbs (drawAura, Tim 2026-12-26: "a smaller ring of bubbles that rotate around the character"): `max` fixed slots
-  // round her at `radius` tiles, each lit in turn as the stored heat fills (heat / store x max), fading in; they orbit at `speed`
-  // turns a second and bob `bob` tiles (Standard View lifts them `lift` tiles off the floor); `size` tiles across at most. The low
-  // tier lights half the slots; reduced motion holds them still.
-  orbs: Object.freeze({ max: 6, radius: 1.2, size: .15, speed: .06, bob: .04, lift: .22 }),
+  // The heat's orbs (drawOrbs; Tim, 2026-12-26: the r1445 bubbles at low heat, "that size... they rotate around, so some of them get
+  // larger and smaller"): `max` slots lit by the stored heat on a tight ring `radius` tiles out, `size` tiles across (x `far`..`near`
+  // with the orbit), `alpha` (semi-translucent), `halo` x the disc, `speed` turns a second, `bob` tiles, Standard View's `lift` tiles.
+  // Never larger with more heat.
+  orbs: Object.freeze({ max: 6, radius: .75, size: .34, alpha: .65, halo: 1.3, far: .7, near: 1.15, speed: .06, bob: .04, lift: .9 }),
   // Viscera Spikes (Standard View; Close View's solid spikes: ascetic-spikes-cv.ts): the ground splits (`crack` s), a spike of
   // crimson flesh tipped with bone thrusts up through the foe (or arcs over into the foe it curves to) by `thrust` of its life,
   // holds, and sinks from `sink`; `side` smaller spikes round its root; `height` tiles; `drops` thrown at the strike.
@@ -753,12 +753,26 @@ function drawAura(ctx, K, p, toScreen, s, t, still, low, flat) {
   ctx.globalAlpha = .1 + .1 * f; ctx.fillStyle = L.gold; poolPath(ctx, x, y, R * .45, sq, t * 2 + 3, still, 2.4, edge); ctx.fill(); // its hot heart
   ctx.globalAlpha = .35 + .4 * f; ctx.strokeStyle = L.vein; ctx.lineWidth = Math.max(1.5, s * (.04 + .04 * f)); poolPath(ctx, x, y, R, sq, t * 1.6, still, 1.8, edge); ctx.stroke(); // the burning rim
   ctx.globalAlpha = .3 + .3 * f; ctx.strokeStyle = L.gold; ctx.lineWidth = Math.max(1, s * .02); poolPath(ctx, x, y, R * 1.04, sq, t * 1.6 + 1, still, 1.8, edge); ctx.stroke();
-  const O = ASCETIC_LOOK.orbs, slots = low ? Math.ceil(O.max / 2) : O.max, lit = k * slots; // the heat's orbs: a slot lit for each share of a full store
-  for (let i = 0; i < slots && i < lit; i++) { const on = clamp01(lit - i), a = i / slots * Math.PI * 2 + (still ? 0 : t * O.speed * Math.PI * 2), bob = still ? 0 : Math.sin(t * 1.7 + i * 1.3) * O.bob * s;
-    const px = x + Math.cos(a) * O.radius * s, py = y + Math.sin(a) * O.radius * s * sq - (flat ? 0 : O.lift * s) - bob, size = O.size * s * (.75 + .25 * on);
-    ctx.globalAlpha = .22 * on; ctx.fillStyle = L.deep; ctx.beginPath(); ctx.arc(px, py - size * .3, size * 1.3, 0, 7); ctx.fill(); // its soft halo
-    ctx.globalAlpha = .6 * on; ctx.fillStyle = i % 3 ? L.blood : L.gold; ctx.beginPath(); ctx.arc(px, py, size, 0, 7); ctx.fill(); // the orb
-    if (!low) { ctx.globalAlpha = .45 * on; ctx.fillStyle = L.goldCore; ctx.beginPath(); ctx.arc(px, py + size * .15, size * .4, 0, 7); ctx.fill(); } } // its pale heart
+  drawOrbs(ctx, K, p, toScreen, s, t, still, low, flat, flat ? 0 : -1); // the heat's orbs (Standard View: the far half here, under her; the near half over the actors, drawAsceticEffects)
+}
+// The heat's orbs (ASCETIC_LOOK.orbs; Tim, 2026-12-26, of the r1445 look at low heat: "that size, before the bubbles got too large
+// and too diffuse... they rotate around, so some of them get larger and smaller"): `max` fixed slots on a tight ring `radius` tiles
+// round her, a slot lit for each share of a full store (heat / auraStore x slots), fading in; never larger or softer with more heat.
+// Each is a semi-translucent red (every third gold) disc `size` tiles across with a dark halo `halo` x as wide and a pale heart.
+// They orbit at `speed` turns a second; each swells toward the near side and shrinks at the far side (`far`..`near` x its size, a
+// touch brighter near). Standard View squashes the ring like the gauge ring and lifts it `lift` tiles, so the far ones ride above
+// her head and the near ones cross her body; `half` -1 draws the far half (the ground pass, under her), 1 the near half (over the
+// actors), 0 all (Close View's floor). Reduced motion: no orbit, no bob. The low tier lights half the slots, no hearts. No allocation.
+function drawOrbs(ctx, K, p, toScreen, s, t, still, low, flat, half) {
+  const O = ASCETIC_LOOK.orbs, L = ASCETIC.look, k = clamp01(K.aura.heat / auraStore(asceticRate(K))), slots = low ? Math.ceil(O.max / 2) : O.max, lit = k * slots; if (!(lit > 0)) return;
+  PT.x = p.x + .5; PT.y = p.y + .45; const [x, y] = toScreen(PT), sq = flat ? 1 : ASCETIC_LOOK.gauge.sqStd;
+  for (let i = 0; i < slots && i < lit; i++) { const a = i / slots * Math.PI * 2 + (still ? 0 : t * O.speed * Math.PI * 2), d = Math.sin(a); // d: -1 far, 1 near
+    if ((half < 0 && d >= 0) || (half > 0 && d < 0)) continue;
+    const on = clamp01(lit - i), near = (d + 1) / 2, sc = O.far + (O.near - O.far) * near, bob = still ? 0 : Math.sin(t * 1.7 + i * 1.3) * O.bob * s;
+    const px = x + Math.cos(a) * O.radius * s, py = y + d * O.radius * s * sq - (flat ? 0 : O.lift * s) - bob, r = O.size / 2 * s * sc, glow = .85 + .15 * near;
+    ctx.globalAlpha = O.alpha * .45 * on; ctx.fillStyle = L.deep; ctx.beginPath(); ctx.arc(px, py, r * O.halo, 0, 7); ctx.fill(); // its dark halo
+    ctx.globalAlpha = O.alpha * on * glow; ctx.fillStyle = i % 3 ? L.blood : L.gold; ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.fill(); // the orb
+    if (!low) { ctx.globalAlpha = O.alpha * .85 * on * glow; ctx.fillStyle = L.goldCore; ctx.beginPath(); ctx.arc(px, py + r * .12, r * .42, 0, 7); ctx.fill(); } } // its pale heart
 }
 // The Wave and the eruptions (Standard View over the actors, combat-visuals.ts drawRangedEffects; Close View on its floor, after
 // the ground: `floor` set, nothing lifted). One pass over the fixed records; no allocation (no gradients).
@@ -783,6 +797,7 @@ export function drawAsceticEffects(ctx, game, toScreen, s, t, floor = null) {
       }
     }
     drawGather(ctx, game, toScreen, s, t, still, low, !!floor); // a charged Pop gathering
+    { const p = game.player; if (!floor && K.aura.on && K.aura.r > 0 && K.aura.heat > 0 && p && p.hp > 0 && asceticWorn(game.save)) drawOrbs(ctx, K, p, toScreen, s, t, still, low, false, 1); } // the heat's near orbs, over her (Standard View)
     if (K.spiked) for (const e of game.enemies || []) drawSmite(ctx, e, toScreen, s, t, still, !!floor); // each foe's Smite: a ring at its feet, banked spikes as bone beads
     for (const f of K.spikes) if (f.life > 0) drawSpike(ctx, f, toScreen, s, still, low, !!floor); // Viscera Spikes (Close View: only the split ground here; the spikes are solid models)
     for (const f of K.eruptions) { if (!(f.life > 0)) continue; // an eruption: the ground swells and cracks, spikes of viscera thrust up tipped with gold, then sink
