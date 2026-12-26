@@ -286,16 +286,16 @@ export const SKY_ISLES = {
 // and after `attempts` the flat one, which always holds). `:v2` runs keep generateSkyIslands byte for byte.
 export const SKY_GRAND = {
   version: 3,
-  grid: { cols: 4, rows: 3, cell: 20, pad: 4 }, // at most 88 × 68, cropped to the islands and `crop` round them (a section is 32 × 32; v2's map was 44 × 30)
-  crop: 8,
+  grid: { cols: 4, rows: 3, cell: 21, pad: 4 }, // at most 92 × 71, cropped to the islands and `crop` round them (a section is 32 × 32; v2's map was 44 × 30)
+  crop: 6,
   jitter: 2, // each island's centre wanders this far (tiles) in its cell
-  isle: { rx: [6.4, 7.8], ry: [5.3, 6.4], last: 1.16, edge: .16, cloud: .78, terrace: .52, dais: .26, shift: 1.2 }, // radii (tiles); the rim's ragged edge; where cloud gives way to marble, the terrace and the last island's dais (shares of the radius)
+  isle: { rx: [7, 8.4], ry: [5.8, 7], last: 1.16, edge: .16, cloud: .78, terrace: .56, dais: .34, shift: 1.2, lobe: [.45, .8], lobeSize: [.45, .7], square: .45, squareK: 1.12, court: .35, courtK: .5 }, // radii (tiles); the rim's ragged edge; where cloud gives way to marble, the terrace and the last island's dais (shares of the radius); lobe: a second lobe this share of the radius out, `lobeSize` its size; square: the share of terraces laid square (`squareK` its metric's stretch); court: the share with a sunken court (`courtK` of the terrace)
   levels: { start: 2, min: 1, max: 4, steps: [-1, 0, 1, 1, 1], last: 3 }, // island base levels over the cloud sea (0): a walk of `steps`, the last at least `last`
   path: { half: 1, bow: [.32, .62], wind: .5, flat: 2 }, // a sky-path: three wide, bowed this share of its length to one side (or, `wind` of them, an S: one way then the other), level for `flat` tiles at each end
   attempts: 8, // layouts tried before the flat one
   clear: 3, arrive: 5, minOpen: 16, // a round stands this far from the landing (the first island's from where you arrive); room to fight
   motifs: ["sanctum", "amphitheatre", "greatGate"],
-  moods: ["day", "sunrise", "sunset", "day"], // Close View's sky mood (close-view-outdoor.ts OUTDOOR.moods), one per run
+  moods: ["day", "day", "day", "sunrise"], // Close View's sky mood (close-view-outdoor.ts OUTDOOR.moods), one per run: mostly today's blue and white, now and then a golden dawn
   decor: { max: 84, columns: [4, 7], columnGap: 3, broken: .38, statues: [1, 2], braziers: 2, pools: .55, falls: [1, 3], fallGap: 4, shafts: 1, keepOff: 2.2, ring: 6 },
   // the looks: today's sky and cloud, with the stone, the metal and an accent of their own (Standard View, Close View and the Atlas)
   looks: {

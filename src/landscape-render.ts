@@ -1236,50 +1236,50 @@ export function drawSkylandTile(ctx, t, x, y, s, tiles, w, flat = false) {
 // renderer): fluted ivory columns with gold capitals (some broken), winged statues on plinths, braziers of pale gold fire, arches over
 // the paths' mouths and the great gate, a reflecting pool's gold lip, cloud falls spilling off the rims and shafts of light. Flat fills
 // and a few gradients; `still` (reduced motion, safe mode) holds the flames, falls and shafts still.
-export function drawSkyDecor(ctx, o, s, now, still = false) {
-  const L = skyLookNow || SKY_DEFAULT_LOOK, cx = (o.x + .5) * s, foot = (o.y + .86) * s, T = still ? 0 : now / 1000, k = (o.x * 31 + o.y * 17) % 7;
-  const box = (x, y, w2, h, c) => { ctx.fillStyle = c; ctx.fillRect(cx + x * s, foot + y * s, w2 * s, h * s); };
-  const column = (dx, h, broken) => { // plinth, fluted shaft, gold necking and capital
-    box(dx - .3, -.14, .6, .14, L.stoneDark); box(dx - .26, -.2, .52, .07, L.cream);
-    const top = broken ? h * (.38 + (k % 3) * .1) : h; ctx.fillStyle = grad(ctx, cx + (dx - .18) * s, 0, cx + (dx + .18) * s, 0, [[0, L.cream], [.45, L.stone], [1, L.stoneDark]]); ctx.fillRect(cx + (dx - .18) * s, foot - (top + .2) * s, .36 * s, top * s);
-    ctx.fillStyle = L.stoneDark + "99"; for (const f of [-.1, 0, .1]) ctx.fillRect(cx + (dx + f) * s - .5, foot - (top + .2) * s, 1, top * s);
+const skyBox = (ctx, cx, foot, s, x, y, w2, h, c) => { ctx.fillStyle = c; ctx.fillRect(cx + x * s, foot + y * s, w2 * s, h * s); };
+function skyColumnDraw(ctx, cx, foot, s, L, k, dx, h, broken) { // plinth, fluted shaft, gold necking and capital
+    skyBox(ctx, cx, foot, s, dx - .3, -.14, .6, .14, L.stoneDark); skyBox(ctx, cx, foot, s, dx - .26, -.2, .52, .07, L.cream);
+    const top = broken ? h * (.38 + (k % 3) * .1) : h; ctx.fillStyle = L.stone; ctx.fillRect(cx + (dx - .18) * s, foot - (top + .2) * s, .36 * s, top * s); ctx.fillStyle = L.cream; ctx.fillRect(cx + (dx - .18) * s, foot - (top + .2) * s, .1 * s, top * s); ctx.fillStyle = L.stoneDark; ctx.fillRect(cx + (dx + .08) * s, foot - (top + .2) * s, .1 * s, top * s);
+    ctx.fillStyle = L.stoneDark + "99"; for (let f = -.1; f < .15; f += .1) ctx.fillRect(cx + (dx + f) * s - .5, foot - (top + .2) * s, 1, top * s);
     if (broken) { ctx.fillStyle = L.stoneDark; ctx.beginPath(); ctx.moveTo(cx + (dx - .18) * s, foot - (top + .2) * s); ctx.lineTo(cx + (dx - .02) * s, foot - (top + .32) * s); ctx.lineTo(cx + (dx + .06) * s, foot - (top + .24) * s); ctx.lineTo(cx + (dx + .18) * s, foot - (top + .3) * s); ctx.lineTo(cx + (dx + .18) * s, foot - (top + .2) * s); ctx.fill();
       ctx.fillStyle = L.stone; ctx.beginPath(); ctx.ellipse(cx + (dx + .42) * s, foot - .1 * s, .2 * s, .11 * s, .3, 0, TAU); ctx.fill(); ctx.fillStyle = L.gold; ctx.fillRect(cx + (dx + .3) * s, foot - .14 * s, .2 * s, .03 * s); return; }
-    box(dx - .22, -(h + .28), .44, .08, L.gold); box(dx - .3, -(h + .38), .6, .1, L.cream); box(dx - .3, -(h + .4), .6, .025, L.goldLight); };
+    skyBox(ctx, cx, foot, s, dx - .22, -(h + .28), .44, .08, L.gold); skyBox(ctx, cx, foot, s, dx - .3, -(h + .38), .6, .1, L.cream); skyBox(ctx, cx, foot, s, dx - .3, -(h + .4), .6, .025, L.goldLight); }
+export function drawSkyDecor(ctx, o, s, now, still = false) {
+  const L = skyLookNow || SKY_DEFAULT_LOOK, cx = (o.x + .5) * s, foot = (o.y + .86) * s, T = still ? 0 : now / 1000, k = (o.x * 31 + o.y * 17) % 7;
   switch (o.kind) {
-    case "skyColumn": column(0, o.ring ? 1.75 : 1.45, !!o.broken); break;
+    case "skyColumn": skyColumnDraw(ctx, cx, foot, s, L, k, 0, o.ring ? 1.75 : 1.45, !!o.broken); break;
     case "skyStatue": { // a winged figure, robed, on a stepped plinth, a gold ring behind its head
-      box(-.36, -.16, .72, .16, L.stoneDark); box(-.3, -.3, .6, .14, L.cream); box(-.3, -.31, .6, .03, L.gold);
+      skyBox(ctx, cx, foot, s, -.36, -.16, .72, .16, L.stoneDark); skyBox(ctx, cx, foot, s, -.3, -.3, .6, .14, L.cream); skyBox(ctx, cx, foot, s, -.3, -.31, .6, .03, L.gold);
       const side = o.facing === "left" ? -1 : o.facing === "right" ? 1 : 0, base = foot - .3 * s;
-      ctx.fillStyle = L.stone; for (const sg of [-1, 1]) { ctx.beginPath(); ctx.moveTo(cx + sg * .08 * s, base - .9 * s); ctx.quadraticCurveTo(cx + sg * .62 * s, base - 1.5 * s, cx + sg * .46 * s, base - .45 * s); ctx.quadraticCurveTo(cx + sg * .3 * s, base - .7 * s, cx + sg * .12 * s, base - .55 * s); ctx.fill(); }
-      ctx.strokeStyle = L.stoneDark + "aa"; ctx.lineWidth = 1; for (const sg of [-1, 1]) for (let f = 0; f < 3; f++) { ctx.beginPath(); ctx.moveTo(cx + sg * .14 * s, base - (.85 - f * .1) * s); ctx.quadraticCurveTo(cx + sg * (.45 - f * .05) * s, base - (1.25 - f * .12) * s, cx + sg * (.42 - f * .06) * s, base - (.55 - f * .02) * s); ctx.stroke(); }
-      ctx.fillStyle = grad(ctx, cx - .2 * s, 0, cx + .2 * s, 0, [[0, L.cream], [1, L.stoneDark]]); ctx.beginPath(); ctx.moveTo(cx - .22 * s, base); ctx.lineTo(cx - .1 * s, base - .95 * s); ctx.lineTo(cx + .1 * s, base - .95 * s); ctx.lineTo(cx + .22 * s, base); ctx.fill();
+      ctx.fillStyle = L.stone; for (let sg = -1; sg <= 1; sg += 2) { ctx.beginPath(); ctx.moveTo(cx + sg * .08 * s, base - .9 * s); ctx.quadraticCurveTo(cx + sg * .62 * s, base - 1.5 * s, cx + sg * .46 * s, base - .45 * s); ctx.quadraticCurveTo(cx + sg * .3 * s, base - .7 * s, cx + sg * .12 * s, base - .55 * s); ctx.fill(); }
+      ctx.strokeStyle = L.stoneDark + "aa"; ctx.lineWidth = 1; for (let sg = -1; sg <= 1; sg += 2) for (let f = 0; f < 3; f++) { ctx.beginPath(); ctx.moveTo(cx + sg * .14 * s, base - (.85 - f * .1) * s); ctx.quadraticCurveTo(cx + sg * (.45 - f * .05) * s, base - (1.25 - f * .12) * s, cx + sg * (.42 - f * .06) * s, base - (.55 - f * .02) * s); ctx.stroke(); }
+      ctx.fillStyle = L.cream; ctx.beginPath(); ctx.moveTo(cx - .22 * s, base); ctx.lineTo(cx - .1 * s, base - .95 * s); ctx.lineTo(cx + .1 * s, base - .95 * s); ctx.lineTo(cx + .22 * s, base); ctx.fill();
       ctx.fillStyle = L.cream; ctx.beginPath(); ctx.arc(cx + side * .03 * s, base - 1.06 * s, .11 * s, 0, TAU); ctx.fill();
       ctx.strokeStyle = L.gold; ctx.lineWidth = Math.max(1.5, s * .04); ctx.beginPath(); ctx.arc(cx, base - 1.1 * s, .2 * s, 0, TAU); ctx.stroke();
       ctx.fillStyle = L.goldDark + "aa"; ctx.fillRect(cx - .1 * s, base - .62 * s, .2 * s, .03 * s); break; }
     case "skyBrazier": { // a gold bowl on a fluted stand, its pale fire
-      box(-.16, -.12, .32, .12, L.stoneDark); box(-.06, -.62, .12, .5, L.cream); box(-.2, -.72, .4, .1, L.gold); box(-.24, -.76, .48, .05, L.goldLight);
-      const f = .9 + .1 * Math.sin(T * 7 + k); ctx.fillStyle = grad(ctx, 0, foot - 1.25 * s, 0, foot - .76 * s, [[0, L.light + "00"], [.5, L.light + "cc"], [1, L.goldLight]]);
+      skyBox(ctx, cx, foot, s, -.16, -.12, .32, .12, L.stoneDark); skyBox(ctx, cx, foot, s, -.06, -.62, .12, .5, L.cream); skyBox(ctx, cx, foot, s, -.2, -.72, .4, .1, L.gold); skyBox(ctx, cx, foot, s, -.24, -.76, .48, .05, L.goldLight);
+      const f = .9 + .1 * Math.sin(T * 7 + k); ctx.fillStyle = L.goldLight;
       ctx.beginPath(); ctx.moveTo(cx - .17 * s, foot - .76 * s); ctx.quadraticCurveTo(cx - .1 * s, foot - (1 + .1 * f) * s, cx + Math.sin(T * 3 + k) * .04 * s, foot - (1.2 * f) * s); ctx.quadraticCurveTo(cx + .1 * s, foot - (1 + .1 * f) * s, cx + .17 * s, foot - .76 * s); ctx.fill();
-      ctx.fillStyle = L.light + "22"; ctx.beginPath(); ctx.arc(cx, foot - .9 * s, .55 * s, 0, TAU); ctx.fill(); break; }
+      ctx.globalAlpha = .55; ctx.fillStyle = L.light; ctx.beginPath(); ctx.ellipse(cx, foot - .98 * s, .1 * s, .16 * s * f, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = .14; ctx.beginPath(); ctx.arc(cx, foot - .9 * s, .55 * s, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; break; }
     case "skyArch": case "skyGreatGate": { // two piers and the arch over the way (across `axis`)
       const big = o.kind === "skyGreatGate", sp = (o.span || 2) * (o.axis === "y" ? .35 : 1), H = big ? 2.6 : 1.7, pw = big ? .42 : .3;
-      for (const sg of [-1, 1]) { box(sg * sp - pw / 2 - .06, -.14, pw + .12, .14, L.stoneDark); ctx.fillStyle = grad(ctx, cx + (sg * sp - pw / 2) * s, 0, cx + (sg * sp + pw / 2) * s, 0, [[0, L.cream], [1, L.stoneDark]]); ctx.fillRect(cx + (sg * sp - pw / 2) * s, foot - H * s, pw * s, (H - .14) * s);
-        box(sg * sp - pw / 2 - .04, -H, pw + .08, .08, L.gold); }
+      for (let sg = -1; sg <= 1; sg += 2) { skyBox(ctx, cx, foot, s, sg * sp - pw / 2 - .06, -.14, pw + .12, .14, L.stoneDark); ctx.fillStyle = L.cream; ctx.fillRect(cx + (sg * sp - pw / 2) * s, foot - H * s, pw * s, (H - .14) * s); ctx.fillStyle = L.stoneDark; ctx.fillRect(cx + (sg * sp + pw / 6) * s, foot - H * s, pw / 3 * s, (H - .14) * s);
+        skyBox(ctx, cx, foot, s, sg * sp - pw / 2 - .04, -H, pw + .08, .08, L.gold); }
       ctx.strokeStyle = L.cream; ctx.lineWidth = Math.max(3, s * (big ? .22 : .16)); ctx.beginPath(); ctx.ellipse(cx, foot - H * s, sp * s, (big ? .7 : .45) * s, 0, Math.PI, TAU); ctx.stroke();
       ctx.strokeStyle = L.gold; ctx.lineWidth = Math.max(1.5, s * .045); ctx.beginPath(); ctx.ellipse(cx, foot - H * s, sp * s, (big ? .7 : .45) * s, 0, Math.PI, TAU); ctx.stroke();
-      box(-.1, -(H + (big ? .82 : .58)), .2, .2, L.gold);
-      if (big) { ctx.fillStyle = L.light + "33"; ctx.beginPath(); ctx.ellipse(cx, foot - H * .55 * s, (sp - pw / 2) * s, H * .55 * s, 0, 0, TAU); ctx.fill(); for (let i = 0; i < 5; i++) { const a = (T * .4 + i / 5) * TAU; ctx.fillStyle = L.goldLight + "aa"; ctx.fillRect(cx + Math.cos(a) * (sp - .5) * s - 1, foot - (H * .55 + Math.sin(a) * H * .4) * s - 1, 2.5, 2.5); } }
+      skyBox(ctx, cx, foot, s, -.1, -(H + (big ? .82 : .58)), .2, .2, L.gold);
+      if (big) { ctx.globalAlpha = .2; ctx.fillStyle = L.light; ctx.beginPath(); ctx.ellipse(cx, foot - H * .55 * s, (sp - pw / 2) * s, H * .55 * s, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = .7; for (let i = 0; i < 5; i++) { const a = (T * .4 + i / 5) * TAU; ctx.fillStyle = L.goldLight; ctx.fillRect(cx + Math.cos(a) * (sp - .5) * s - 1, foot - (H * .55 + Math.sin(a) * H * .4) * s - 1, 2.5, 2.5); } ctx.globalAlpha = 1; }
       break; }
     case "skyPoolRim": { ctx.strokeStyle = L.gold; ctx.lineWidth = Math.max(1.5, s * .05); ctx.strokeRect(o.x * s + 1, (o.y + .02) * s - 0, (o.w || 2) * s - 2, (o.h || 2) * s - 2); break; } // the pool's tiles paint the water
     case "skyCloudfall": { // cloud spilling off the rim above, down to the sea
-      const drop = (o.drop || 1) * LIFT_PER_LEVEL * s, top = (o.y) * s - drop, x0 = cx - .4 * s; ctx.fillStyle = grad(ctx, 0, top, 0, (o.y + .9) * s, [[0, L.cloud + "ee"], [.7, L.cloud + "99"], [1, L.cloud + "00"]]); ctx.fillRect(x0, top, .8 * s, drop + .9 * s);
-      ctx.fillStyle = "#ffffff99"; for (let i = 0; i < 4; i++) { const p = ((T * .35 + i / 4) % 1); ctx.beginPath(); ctx.ellipse(x0 + (.2 + (i % 2) * .4) * s, top + p * (drop + .6 * s), .14 * s, .22 * s, 0, 0, TAU); ctx.fill(); }
-      ctx.fillStyle = L.cloud + "cc"; ctx.beginPath(); ctx.ellipse(cx, (o.y + .8) * s, .55 * s, .2 * s, 0, 0, TAU); ctx.fill(); break; }
+      const drop = (o.drop || 1) * LIFT_PER_LEVEL * s, top = (o.y) * s - drop, x0 = cx - .4 * s; ctx.fillStyle = L.cloud; ctx.globalAlpha = .85; ctx.fillRect(x0, top, .8 * s, drop + .3 * s); ctx.globalAlpha = .45; ctx.fillRect(x0 + .1 * s, top + drop + .3 * s, .6 * s, .4 * s); ctx.globalAlpha = .6;
+      ctx.fillStyle = "#ffffff"; for (let i = 0; i < 4; i++) { const p = ((T * .35 + i / 4) % 1); ctx.beginPath(); ctx.ellipse(x0 + (.2 + (i % 2) * .4) * s, top + p * (drop + .6 * s), .14 * s, .22 * s, 0, 0, TAU); ctx.fill(); }
+      ctx.globalAlpha = .8; ctx.fillStyle = L.cloud; ctx.beginPath(); ctx.ellipse(cx, (o.y + .8) * s, .55 * s, .2 * s, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; break; }
     case "skyShaft": { // a shaft of light from above onto the terrace
-      const a = .16 + (still ? 0 : .05 * Math.sin(T * .8 + k)); ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = grad(ctx, 0, foot - 5 * s, 0, foot, [[0, L.light + "00"], [.6, L.light + Math.round(a * 255).toString(16).padStart(2, "0")], [1, L.light + "55"]]);
-      ctx.beginPath(); ctx.moveTo(cx - .35 * s, foot - 5 * s); ctx.lineTo(cx + .55 * s, foot - 5 * s); ctx.lineTo(cx + .45 * s, foot); ctx.lineTo(cx - .45 * s, foot); ctx.fill();
-      ctx.fillStyle = L.light + "30"; ctx.beginPath(); ctx.ellipse(cx, foot - .05 * s, .5 * s, .16 * s, 0, 0, TAU); ctx.fill(); ctx.restore(); break; }
+      const a = .09 + (still ? 0 : .03 * Math.sin(T * .8 + k)); ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = L.light; // three nested beams, faint to bright, for the gradient a canvas gradient would allocate each frame
+      for (let i = 0; i < 3; i++) { const w0 = .55 - i * .15; ctx.globalAlpha = a * (.5 + i * .25); ctx.beginPath(); ctx.moveTo(cx - (w0 - .1) * s, foot - (5 - i) * s); ctx.lineTo(cx + (w0 + .1) * s, foot - (5 - i) * s); ctx.lineTo(cx + w0 * s, foot); ctx.lineTo(cx - w0 * s, foot); ctx.fill(); }
+      ctx.globalAlpha = .25; ctx.beginPath(); ctx.ellipse(cx, foot - .05 * s, .5 * s, .16 * s, 0, 0, TAU); ctx.fill(); ctx.restore(); break; }
     default: return false;
   }
   return true;

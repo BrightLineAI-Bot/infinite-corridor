@@ -297,15 +297,15 @@ export const OUTDOOR = f({
       exit: f({ recipe: "doorway", colors: f(["#76533b", "#382b25", "#8a8177"]), wall: true }),
       buildingStair: f({ recipe: "doorway", colors: f(["#5a4632", "#2a221c", "#7e766a"]), wall: true }),
       // Skylands v3 (skylands.ts SKY_GRAND; arenas.ts layDecor): the islands' standing things, in the run's look (`sky`: colours
-      // from the look, skyPropColors: stone, stone's shade, gold, cream, pale gold, light, cloud, accent). `maxVerts`: their own bound.
+      // from the look, skyPropColors: stone, stone's shade, gold, cream, pale gold, light, cloud, accent; outside a `:v3` map the Aurum look's). `maxVerts`: their own bound (within the props' 480).
       skyColumn: f({ recipe: "skyColumn", colors: f(["#efe6d2", "#cdbf9f", "#d4af37"]), sky: true, maxVerts: 300 }),
-      skyStatue: f({ recipe: "skyStatue", colors: f(["#efe6d2", "#cdbf9f", "#d4af37"]), sky: true, maxVerts: 560 }),
+      skyStatue: f({ recipe: "skyStatue", colors: f(["#efe6d2", "#cdbf9f", "#d4af37"]), sky: true, maxVerts: 480 }),
       skyBrazier: f({ recipe: "skyBrazier", colors: f(["#efe6d2", "#cdbf9f", "#d4af37"]), sky: true, maxVerts: 220 }),
-      skyArch: f({ recipe: "skyArch", colors: f(["#efe6d2", "#cdbf9f", "#d4af37"]), sky: true, maxVerts: 760 }),
-      skyGreatGate: f({ recipe: "skyArch", colors: f(["#efe6d2", "#cdbf9f", "#d4af37"]), sky: true, maxVerts: 940 }),
-      skyPoolRim: f({ recipe: "skyPoolRim", colors: f(["#efe6d2", "#cdbf9f", "#d4af37"]), sky: true, maxVerts: 128 }),
-      skyCloudfall: f({ recipe: "skyCloudfall", colors: f(["#f5f8fc", "#c9d6e6", "#ffffff"]), sky: true, maxVerts: 320 }),
-      skyShaft: f({ recipe: "skyShaft", colors: f(["#fff1c4", "#f3d77a", "#d4af37"]), sky: true, maxVerts: 260 }),
+      skyArch: f({ recipe: "skyArch", colors: f(["#efe6d2", "#cdbf9f", "#d4af37"]), sky: true, maxVerts: 480 }),
+      skyGreatGate: f({ recipe: "skyArch", colors: f(["#efe6d2", "#cdbf9f", "#d4af37"]), sky: true, maxVerts: 440 }),
+      skyPoolRim: f({ recipe: "skyPoolRim", colors: f(["#efe6d2", "#cdbf9f", "#d4af37"]), sky: true, maxVerts: 150 }),
+      skyCloudfall: f({ recipe: "skyCloudfall", colors: f(["#efe6d2", "#cdbf9f", "#d4af37"]), sky: true, maxVerts: 320 }),
+      skyShaft: f({ recipe: "skyShaft", colors: f(["#efe6d2", "#cdbf9f", "#d4af37"]), sky: true, maxVerts: 260 }),
     }),
     // states that show a cache or chest opened (its lid thrown back), and that show a rock moved or broken (rubble)
     opened: /^(used|open|opened|empty|looted|taken)$/, rubble: /^(moved|broken)$/,
@@ -1154,7 +1154,8 @@ export function outdoorTerrainMesh(map, R = outdoorRelief(map)) {
   const tri = (a, b, c, col, k) => { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; if (nz < 0) { nx = -nx; ny = -ny; nz = -nz; } put(a, nx, ny, nz, col, k); put(b, nx, ny, nz, col, k); put(c, nx, ny, nz, col, k); };
   const own = R.own, zc = (i, x, y) => ramp[i] === 2 ? own[i * 4 + (y > Math.floor(i / w) ? (x > i % w ? 2 : 3) : (x > i % w ? 1 : 0))] : ramp[i] ? corner[y * W + x] : top[i]; // TREE_WALK: a walkway tile's own corners
   const SIDES = [[0, -1, 0, 0, 1, 0], [1, 0, 1, 0, 1, 1], [0, 1, 1, 1, 0, 1], [-1, 0, 0, 1, 0, 0]]; // neighbour, then the edge's ends (counter-clockwise from above)
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, t = tiles[i]; if (outdoorOutcrop(t)) continue; // an outcrop's own solid covers it
+  const open = map.skyGrand ? skySeaSkirt(tiles, w, h, SKY_PROPS.seaReach) : null; // Skylands v3: the cloud sea only near the islands; beyond it the sky shows through
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, t = tiles[i]; if (outdoorOutcrop(t) || (open && !open[i])) continue; // an outcrop's own solid covers it
     const col = hex01(tileHex(map, t?.kind)), pit = top[i] < -OUTDOOR.terrain.pitDepth + 1e-6;
     const a = [x, y, zc(i, x, y)], b = [x + 1, y, zc(i, x + 1, y)], c = [x + 1, y + 1, zc(i, x + 1, y + 1)], d = [x, y + 1, zc(i, x, y + 1)];
     if (outdoorLimbSwept(t)) { const g = [.32, .3, .24].map((v, k) => v * Tr.shade + (col[k] * .1)); put([x, y, 0], 0, 0, 1, g, 5); put([x + 1, y, 0], 0, 0, 1, g, 5); put([x + 1, y + 1, 0], 0, 0, 1, g, 5); put([x, y, 0], 0, 0, 1, g, 5); put([x + 1, y + 1, 0], 0, 0, 1, g, 5); put([x, y + 1, 0], 0, 0, 1, g, 5); continue; } // a great tree's limb: only its shade here (the swept branch is in the solids: no slab, no strut to the trunk)
@@ -1238,6 +1239,7 @@ function lump(V, n, u, v, w0, r, h, sides, seed, col, mat, top = col) {
   return n;
 }
 // Skylands v3: a look's prop colours (0-1): stone, its shade, gold, cream, pale gold, light, cloud, accent. Once per props build.
+const SKY_PROP_AURUM = Object.freeze(["#efe6d2", "#cdbf9f", "#d4af37", "#f6ecd6", "#f3d77a", "#fff1c4", "#f5f8fc", "#3f6fb5"].map(hex01));
 function skyPropColors(map) { const L = skyLookOf(map) || {}; return [L.stone, L.stoneDark, L.gold, L.cream, L.goldLight, L.light, L.cloud, L.accent].map((h) => hex01(h || "#efe6d2")); }
 // an upright prism of `sides` faces in the frame: centred at (u, v), from w0 up h, radius r0 at the foot and r1 at the top; its top capped
 function prism(V, n, u, v, w0, r0, r1, h, sides, col, mat, top = col) {
@@ -1266,15 +1268,15 @@ const PROP_RECIPES = {
     n = pbox(V, n, 0, 0, 0, .38, .34, .16, C[1], 1, .04); n = pbox(V, n, 0, 0, .16, .3, .27, .14, C[3], 1, .06); n = pbox(V, n, 0, 0, .3, .31, .28, .02, C[2], 8);
     n = pbox(V, n, 0, 0, .32, .2, .15, .82, C[0], 2, .45); n = lump(V, n, 0, -.01, 1.12, .11, .2, 5, k, C[3], 2);
     for (const sg of [-1, 1]) n = hexa(V, n, [at3(sg * .1, .06, .55), at3(sg * .14, .14, .55), at3(sg * .14, .14, 1.1), at3(sg * .1, .06, 1.1), at3(sg * .5, .2, .62), at3(sg * .52, .26, .7), at3(sg * .66, .3, 1.62), at3(sg * .62, .22, 1.58)], C[0], 2, C[3]);
-    n = ringArc(V, n, 0, .1, 1.24, .22, .025, 6, 0, 6.2832, C[2], 9); return pbox(V, n, 0, -.15, .74, .14, .01, .03, C[2], 8); },
+    return ringArc(V, n, 0, .1, 1.24, .22, .025, 5, 0, 6.2832, C[2], 9); },
   // a fluted stand, a gold bowl and a still flame of pale gold light
   skyBrazier(V, n, o, C, k) { n = pbox(V, n, 0, 0, 0, .2, .2, .12, C[1], 1, .1); n = prism(V, n, 0, 0, .12, .07, .06, .5, 6, C[3], 1);
     n = prism(V, n, 0, 0, .62, .1, .26, .12, 8, C[2], 8); n = prism(V, n, 0, 0, .74, .2, .02, .42, 6, C[5], 9); return n; },
   // an arch over a path's mouth (`span` tiles from the middle to each pier), or the great gate: piers with gold capitals, a curved
   // arch with a gold band, a keystone; the gate taller and wider, with a lit veil between its piers
   skyArch(V, n, o, C, k) { const big = o.kind === "skyGreatGate", sp = Number(o.span) || 2, H = big ? 2.6 : 1.55, pw = big ? .26 : .18, rise = big ? .62 : .5;
-    for (const sg of [-1, 1]) { n = pbox(V, n, sg * sp, 0, 0, pw + .08, pw + .08, .16, C[1], 1, .05); n = pbox(V, n, sg * sp, 0, .16, pw, pw, H - .16, C[0], 1, .06); n = pbox(V, n, sg * sp, 0, H, pw + .06, pw + .06, .1, C[2], 8); }
-    n = ringArc(V, n, 0, 0, H + .08, sp, big ? .16 : .12, big ? 9 : 7, 0, Math.PI, C[3], 1, true, rise); n = ringArc(V, n, 0, -(big ? .17 : .13), H + .08, sp, .03, big ? 9 : 7, 0, Math.PI, C[2], 8, true, rise);
+    for (const sg of [-1, 1]) { n = pbox(V, n, sg * sp, 0, 0, pw + .02, pw + .02, H, C[0], 1, .08); n = pbox(V, n, sg * sp, 0, H, pw + .06, pw + .06, .1, C[2], 8); }
+    n = ringArc(V, n, 0, 0, H + .08, sp, big ? .16 : .12, big ? 6 : 5, 0, Math.PI, C[3], 1, true, rise); if (!big) n = ringArc(V, n, 0, -.13, H + .08, sp, .03, 3, 0, Math.PI, C[2], 8, true, rise);
     n = pbox(V, n, 0, 0, H + sp * rise + (big ? .06 : .02), .14, .16, .24, C[2], 8, .2);
     if (big) n = pbox(V, n, 0, .02, .1, sp - pw - .05, .015, H - .1, C[5], 9);
     return n; },
@@ -1288,7 +1290,7 @@ const PROP_RECIPES = {
     for (let i = 0; i < 3; i++) n = lump(V, n, (outdoorHash(k, i, 3) - .5) * .4, -.36 + i * .08, top * (.66 - i * .3), .22 + i * .06, .3, 6, k + i, i ? C[1] : C[6], 2, C[6]);
     return n; },
   // a shaft of light onto the terrace: a thin lit beam and a pool of light on the ground
-  skyShaft(V, n, o, C, k) { n = prism(V, n, 0, 0, 0, .36, .36, .02, 8, C[0], 9); // where the light falls: a pool of it on the stone, and motes hanging in it
+  skyShaft(V, n, o, C, k) { n = prism(V, n, 0, 0, 0, .24, .24, .015, 8, C[4], 9); // where the light falls: a pool of it on the stone, and motes hanging in it
     for (let i = 0; i < 5; i++) { const a = i * 2.4 + outdoorHash(k, i, 7), r = .1 + .2 * outdoorHash(k, i, 11), z = .35 + i * .42 + .2 * outdoorHash(k, i, 13), m = .035 + .02 * outdoorHash(k, i, 17);
       n = hexa(V, n, [at3(Math.cos(a) * r, Math.sin(a) * r - m, z), at3(Math.cos(a) * r + m, Math.sin(a) * r, z), at3(Math.cos(a) * r, Math.sin(a) * r + m, z), at3(Math.cos(a) * r - m, Math.sin(a) * r, z), at3(Math.cos(a) * r, Math.sin(a) * r - m * .2, z + m * 2), at3(Math.cos(a) * r + m * .2, Math.sin(a) * r, z + m * 2), at3(Math.cos(a) * r, Math.sin(a) * r + m * .2, z + m * 2), at3(Math.cos(a) * r - m * .2, Math.sin(a) * r, z + m * 2)], i % 2 ? C[1] : C[0], 9); }
     return n; },
@@ -1404,10 +1406,12 @@ export function outdoorWallFacing(map, x, y) {
 const PROP_LOOK = { groveExit: null, exitWood: null }; // the props being built: a Grove Ascent look pass's colours (GROVE_PASSES.look), else null
 export function outdoorProps(map, zAt = null, seen = null) {
   PROP_LOOK.groveExit = groveLookOf(map)?.glow.exit || null; PROP_LOOK.exitWood = groveLookOf(map)?.exitWood || null;
-  const P = OUTDOOR.props, list = (map?.objects || []).filter((o) => outdoorPropObject(o) && (!seen || seen(Math.floor(o.x + .5), Math.floor(o.y + .5)))).slice(0, P.max), feats = canopyOverlayObjects(map);
+  const P = OUTDOOR.props; let list = (map?.objects || []).filter((o) => outdoorPropObject(o) && (!seen || seen(Math.floor(o.x + .5), Math.floor(o.y + .5)))).slice(0, P.max), feats = canopyOverlayObjects(map);
+  if (map?.skyGrand) { let room = SKY_PROPS.budget[DRESS.quality] ?? SKY_PROPS.budget.balanced; const skip = DRESS.quality === "low" ? SKY_PROPS.lowSkip : null; // Skylands v3: the dressing within its tier's budget (the ways and arches come first in the list)
+    list = list.filter((o) => { const K = P.kinds[o.kind]; if (!K.sky) return true; if (skip && skip.includes(o.kind)) return false; const v = K.maxVerts || P.maxVerts; if (v > room) return false; room -= v; return true; }); }
   let cap = 0; for (const o of list) cap += P.kinds[o.kind].maxVerts || P.maxVerts; const skyC = map?.skyGrand ? skyPropColors(map) : null;
   const V = new Float32Array((cap + feats.length * CANOPY_OVERLAY.maxVerts) * OUTDOOR_FLOATS); let n = 0, kept = 0; const objects = [];
-  for (const o of list) { const K = P.kinds[o.kind], C = K.sky && skyC ? skyC : K.colors.map(hex01), k = (Math.round(o.x * 4) * 131 + Math.round(o.y * 4) * 7919) | 0, recipe = PROP_RECIPES[K.recipe];
+  for (const o of list) { const K = P.kinds[o.kind], C = K.sky ? skyC || SKY_PROP_AURUM : K.colors.map(hex01), k = (Math.round(o.x * 4) * 131 + Math.round(o.y * 4) * 7919) | 0, recipe = PROP_RECIPES[K.recipe];
     const wf = K.wall ? outdoorWallFacing(map, Number(o.x) + .5, Number(o.y) + .5) : null;
     let x = Number(o.x) + .5, y = Number(o.y) + .62, rot = Math.PI + (outdoorHash(k, 5, 19) - .5) * .5; // the front faces the bottom of the map, as the ordinary view draws it
     if (wf) { rot = wf.rot; x = Number(o.x) + .5 - Math.sin(rot) * wf.shift; y = Number(o.y) + .5 + Math.cos(rot) * wf.shift; } // against a wall: square to it, at its face
@@ -1514,6 +1518,16 @@ export function outdoorBuildings(map, R = null, D = HEIGHTS) { // R: the relief 
 // tile colour's base share and its grain), a gold course under each level's lip (`band`: where in a level it begins and is full,
 // `goldMix`), the foot fading into the cloud (`foot` tiles, `cloudMix`), lit (`lit`) with a share of the sky's light (`ambient`) so a
 // face turned from the sun is still ivory, not grey.
+// Skylands v3: the islands' dressing in Close View is bounded by the tier the scene is built at (outdoorTreeDressQuality: the scene is
+// rebuilt when it changes): at most `budget` vertices of it (each piece counted at its kind's maxVerts, the list's order kept, so the
+// arches over the ways come first), and on the low tier no cloud falls or shafts of light (`lowSkip`; the ordinary view keeps them).
+export const SKY_PROPS = f({ budget: f({ low: 12000, balanced: 22000, full: 30000 }), lowSkip: f(["skyCloudfall", "skyShaft"]), seaReach: 3 }); // seaReach: the cloud sea drawn this far round the islands (skySeaSkirt)
+// The tiles of a `:v3` Skyland the heightfield draws: every island and path tile, and the cloud sea within `reach` tiles of them. Pure.
+export function skySeaSkirt(tiles, w, h, reach) {
+  const keep = new Uint8Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const t = tiles[y * w + x]; if (!t || t.kind === "void") continue;
+    for (let dy = -reach; dy <= reach; dy++) for (let dx = -reach; dx <= reach; dx++) { const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < w && Y < h) keep[Y * w + X] = 1; } }
+  return keep;
+}
 export const SKY_FACE = f({ light: f([.86, .16]), band: f([.86, .94]), goldMix: .78, gold: f([.84, .67, .26]), foot: 1.1, cloudMix: .82, cloud: f([.97, .97, .99]), lit: .72, ambient: .55 });
 export const CLOSE_VIEW_SKY_DISCS = f({ sides: 24, rim: .1, under: .55, underK: .42, keel: .12, top: f([.9, .88, .95]), centre: f([.92, .9, .96]), rimCol: f([.85, .72, .4]), underCol: f([.56, .54, .63]), keelCol: f([.42, .4, .5]), mat: 2, underMat: 1, max: 8 }); // mat: the top and rim (2, smooth like the Standard View's disc); underMat: the stone under it (1)
 // The drawn height of a disc's top: the ground under its centre plus its level at the given level height. Pure.
