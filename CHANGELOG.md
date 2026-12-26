@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Release 1445: the Ascetic's Headdress awakened in Smite mode (Tim, 2026-12-26: "have the burn do equal damage to all enemies within the radius... like a constant burn"; "two seconds"). The Viscera Aura now burns every foe inside it for its full burn instead of sharing it, and Tainted Puddles last 2 s (was 1.5 s).
+
 - Release 1444: the controller cursor in menus (Tim, 2026-12-25: "Make the cursor work in menus too"). The right stick moves the cursor over every menu and R3 taps what is under it; the focus ring follows the tapped control, and the D-pad, A and B work as before. On the Atlas, pushing the cursor against the map's edge scrolls the map, and R3 picks the section under it; the triggers still zoom. A mouse click no longer switches the button hints to touch.
 
 - Release 1443: the Ascetic's Headdress awakened with Viscera Spikes set (Tim, 2026-12-25: "when he's awakened, let's just build... like aura... adds more burning... when he does the charge eruption, it does more damage... I do like the puddles"). A burning Viscera Aura grows round you with the gauge, burning the foes inside and banking heat your next Smite Pop releases (scaled by the Pop, charged Pops included); each spike leaves a Tainted Puddle for 1.5 s (+30% damage from you, slowed, deals less). Wave mode is unchanged, and the Headdress's awakening text now describes its own awakening ("Viscera Rite") instead of the generic Crescent.

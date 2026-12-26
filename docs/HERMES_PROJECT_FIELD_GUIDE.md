@@ -6,6 +6,14 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Release 1445 — the Viscera Aura burns each foe in full; Tainted Puddles 2 s
+
+Tim (2026-12-26): "have the burn do equal damage to all enemies within the radius. It's just like a constant burn, so that's fine"; puddles "two seconds".
+
+**CODE:** `tickAura` (src/ascetic-headdress.ts) gives every foe within `auraRadius(g)` the full `burn` × g × rate × `tick` × `relicStatusDamage` every `tick` s, through `blast(..., imbue=false)`; the foe count and the share are gone. `ASCETIC.awakened.puddle.secs` is 2. game.ts's gear row reads "each foe inside burns". Test: tests/ascetic-smite-awake.test.ts (each of two foes loses what one alone loses; puddle table [.9, 2, 8]). Measured on Tim's fixture, 60 s: Smite mode awakened +11.5% on a boss, +24.6% on boss + 5 (from +8.2% / +13.1%); Wave mode unchanged at +7.1%. `aura.burn` (0.05) is the lever if the pack gain is too much.
+
+**BOUNDARY:** The aura's burn now scales with the number of foes inside it; the heat bank and the Pop's release of it do not. Work stays one pass over the existing foe list every 0.25 s. No save change (the puddle restore clamp follows `secs`), no generator change, Wave mode and an unawakened Headdress unchanged. No new module.
+
 ## Release 1444 — the controller cursor in menus, Atlas edge-scroll
 
 Tim (2026-12-25): "Make the cursor work in menus too." Release 1441's right-stick cursor worked only in the standard view; menus had the D-pad focus ring alone, and the right stick panned the Atlas directly.
