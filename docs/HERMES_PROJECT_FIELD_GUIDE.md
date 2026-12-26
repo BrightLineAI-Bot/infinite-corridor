@@ -14,6 +14,10 @@ Tim (2026-12-26): "The Skylands need a total visual overhaul... plain and barren
 
 **BOUNDARY:** Schema 14 (the version lives in the run id; one history key `skyAngels` on annex floors). `:v2` runs and pre-island runs regenerate byte for byte; annex chains begun before stay unpinned (golden hash over 672 plans and waves). Every walkable step is at most one level. One map at most 92×71; dressing capped at 84; Close View one static draw within `SKY_PROPS`, host bodies within 2600/1600/950 triangles. One lead per run inside the 9-foe cap. No per-frame allocation in the dressing draw; reduced motion holds dressing and idle motion still. Time to kill (par): Lantern 3.9 s, Totem 4.4 s, Threadwright 3.9 s, Orrery ~8.5 s, Strider 10 s; no blow reaches 35% of a par Wayfarer's health.
 
+
+**CODE (polish):** `sky-angel-render.ts` adds `ANGEL_SPRITE.rim`: `rimUnder` repaints the body with `bodyOnly` (no glows, shadows or faint lines) into one reused scratch canvas, tints it with the kind's deep colour and stamps it eight ways under the picture, only when the picture is cached; `shadow` is two layers; `TOTEM.hand` / `TOTEM.mask` scale the hands and masks, and `SPINDLE.lift` sets each arm's wind-up lift. `close-view-beast-host.ts` `bakeTone` shades every host mesh once at build time (the `TONE` table), the Threadwright gains shear bones `shear{L,R}0{a,b}` posed by `WEAVER_CV.shear`, the Strider's clapper sweep is the `arc` term and the Lantern's cage turn is the `cap` bone.
+
+**BOUNDARY (polish):** per frame the standard view still stamps one cached picture plus live eyes (caches capped at 96 and 24); Close View tone is baked, never per frame, and every tier stays inside 2600/1600/950 triangles. The native fallback bodies in `close-view-angel-models.ts` and their pinned counts are unchanged. No mechanic, timing, hitbox or save changed.
 ## Release 1452 — the Nimbus rides over rises
 
 Tim (2026-12-26): "the Nimbus can just ride over it, similar to the Strider Rig... but it won't let you do the wall climb"; then "the Nimbus can do two levels, and it can help you get out of water."
