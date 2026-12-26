@@ -1,7 +1,7 @@
 // The awakened Ascetic's Headdress in Smite mode (Tim, 2026-12-25: "a building aura... as it gets full gauge... adds more
 // burning... when he [pops] or does the charged [pop] it does more damage... I do like the puddles"). With Viscera Spikes set and
-// the Headdress awakened: the Viscera Aura grows round her with the gauge (none empty), burning the foes inside (a share of her
-// damage rate, shared, hers: it builds Smite) and banking heat that the next Smite Pop releases (then it empties with the gauge);
+// the Headdress awakened: the Viscera Aura grows round her with the gauge (none empty), burning each foe inside (a share of her
+// damage rate, in full on each, hers: it builds Smite) and banking heat that the next Smite Pop releases (then it empties with the gauge);
 // each Viscera Spike that strikes leaves a Tainted Puddle that marks (+30% from her, slowed) as Tainted Ground does. Wave mode and
 // an unawakened Headdress are unchanged. Numbers: ascetic-headdress.ts ASCETIC.awakened.aura and .puddle.
 import test from 'node:test';
@@ -42,11 +42,11 @@ const spike = (g: any, clock: any, e: any) => { const n0 = g.ascetic.spikeCount;
 test('the tables: frozen; the aura, its heat and the puddles; the awakened text and the gear rows say them (Smite mode, awakened, only)', () => {
   assert.ok(Object.isFrozen(AU) && Object.isFrozen(PU));
   assert.deepEqual([AU.radius, AU.minRadius, AU.tick, AU.burn, AU.bank, AU.store], [3, .8, .25, .05, .06, 2.5]);
-  assert.deepEqual([PU.radius, PU.secs, PU.pool], [.9, 1.5, 8]); assert.equal(ASCETIC.pop.awake, 1.25, 'the Pop\'s awakened scale is kept');
+  assert.deepEqual([PU.radius, PU.secs, PU.pool], [.9, 2, 8]); // 2 s (Tim, 2026-12-26; was 1.5) assert.equal(ASCETIC.pop.awake, 1.25, 'the Pop\'s awakened scale is kept');
   assert.equal(auraRadius(0), 0); assert.equal(auraRadius(.1), AU.minRadius); assert.ok(near(auraRadius(.5), 1.5)); assert.equal(auraRadius(1), AU.radius); assert.equal(auraRadius(NaN), 0);
   assert.ok(near(auraStore(1000), 2500)); assert.ok(Number.isFinite(auraStore(NaN)));
   const { s } = arena(), txt = awakenedText(s.equipment.primary);
-  assert.match(txt, /Viscera Rite/); assert.match(txt, /Viscera Aura/); assert.match(txt, /Tainted Puddle for 1.5 s/); assert.match(txt, /\+30%/); assert.match(txt, /25% harder/); assert.doesNotMatch(txt, /every third swing/, 'never the generic crescent');
+  assert.match(txt, /Viscera Rite/); assert.match(txt, /Viscera Aura/); assert.match(txt, /Tainted Puddle for 2 s/); assert.match(txt, /\+30%/); assert.match(txt, /25% harder/); assert.doesNotMatch(txt, /every third swing/, 'never the generic crescent');
   const rows = (o: any) => gearReadout(arena(o).s, 'primary').map((q: any) => q.id);
   assert.ok(rows({}).includes('aura') && rows({}).includes('puddles'));
   for (const o of [{ awake: false }, { spikes: false }]) assert.ok(!rows(o).includes('aura') && !rows(o).includes('puddles'), JSON.stringify(o));
@@ -62,14 +62,15 @@ test('the aura: only awakened in Smite mode, none with the gauge empty; its reac
   g.save.equipment.primary = { id: 'salvage-blade', name: 'Salvage Blade', slot: 'primary', power: 6 }; frame(g, clock); assert.equal(auraOf(g).on, false, 'taken off: gone');
 });
 
-test('the aura burns the foes inside (shared, harder as the gauge fills), never those outside; the burn is hers (Smite) and never fills the gauge', () => {
+test('the aura burns each foe inside for the full amount (harder as the gauge fills), never those outside; the burn is hers (Smite) and never fills the gauge', () => {
   const burnt = (gauge: number, foes: number[][]) => { const { g, clock } = arena({ foes }); idle(g, clock, 2); fill(g, gauge); const hp = g.enemies.map((e: any) => e.hp); idle(g, clock, 200); return { g, lost: g.enemies.map((e: any, i: number) => hp[i] - e.hp) }; };
   const half = burnt(.5, [[1, 0]]), full = burnt(1, [[1, 0]]);
   assert.ok(half.lost[0] > 0 && full.lost[0] > half.lost[0] * 1.8, `harder with the gauge: ${half.lost[0]} / ${full.lost[0]}`);
   const rate = 1000; assert.ok(Math.abs(full.lost[0] / 4 - AU.burn * rate) <= AU.burn * rate * .1, `about ${AU.burn} s of her rate a second at full: ${full.lost[0] / 4}`); // 4 s
   assert.ok(smiteOf(full.g.enemies[0]).pool > 0, 'it builds Smite'); assert.equal(asceticGauge(full.g), 1);
   assert.ok(asceticGauge(half.g) <= .5 + 1e-9, 'the burn never fills the gauge (the Headdress\'s own)');
-  const pair = burnt(1, [[1, 0], [1, .5]]); assert.ok(near(pair.lost[0] + pair.lost[1], full.lost[0], .15), `shared: ${pair.lost} vs ${full.lost[0]}`);
+  // Tim, 2026-12-26 ("equal damage to all enemies within the radius"): deliberately changed from a shared burn to the full burn on each foe
+  const pair = burnt(1, [[1, 0], [1, .5]]); for (const l of pair.lost) assert.ok(near(l, full.lost[0], .05), `each foe takes the full burn: ${pair.lost} vs ${full.lost[0]}`);
   const far = burnt(.5, [[1, 0], [6, 0]]); assert.equal(far.lost[1], 0, 'outside its reach: untouched');
 });
 
@@ -161,7 +162,8 @@ test('bounded for 60 s: a pack, her blows, spikes, pops at every fill; no NaN; p
 // His caster with the Headdress (his Moon Phase's power and rank, two Echo glyphs) in place of the Moon Phase, Essence Walk, Fire
 // Burst spam, Quickening and Force Channel (the heavenly-pact.test.ts loop), Attack pressed at a full gauge (the Wave, or a tap
 // Pop); a world beast at ring 280 and, for the pack, five foes round it. Measured 60 s (the report's table): Wave mode awakened
-// +7.1% (boss and pack); Smite mode awakened +8.2% on the boss, +13.1% on the pack. Here 30 s on the boss: a sanity band.
+// +7.1% (boss and pack); Smite mode awakened +11.5% on the boss, +24.6% on the pack (2026-12-26: the burn in full on each foe,
+// 2 s puddles; it was +8.2% / +13.1% shared with 1.5 s puddles). Here 30 s on the boss: a sanity band (unchanged).
 const FIX = JSON.parse(readFileSync(new URL('./fixtures/heavenly-pact-build.json', import.meta.url), 'utf8'));
 function timBuild(smite: boolean, awake: boolean) {
   const s: any = freshSave(); Object.assign(s, structuredClone(FIX)); s.perception.aperture = FIX.aperture; delete s.aperture; s.seed = 'SMITE-AWAKE-DPS';

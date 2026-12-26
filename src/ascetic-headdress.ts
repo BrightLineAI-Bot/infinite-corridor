@@ -75,16 +75,17 @@ export const ASCETIC = Object.freeze({
     // AWAKENED IN SMITE MODE (Tim, 2026-12-25: "a building aura... as it gets full gauge... adds more burning... it rose with him...
     // when he [pops] or does the charged [pop] it does more damage... I do like the puddles"). Wave mode keeps the pull and eruptions.
     // THE VISCERA AURA: a burning cloud round her that grows with the gauge (none empty): `radius` x the fill tiles (never under
-    // `minRadius` while it burns). Every `tick` s the foes inside share `burn` x the fill s of her damage rate a second (x the
+    // `minRadius` while it burns). Every `tick` s each foe inside takes `burn` x the fill s of her damage rate a second, in full (x the
     // Timemaster's Garb, as Tainted Ground's damage: relicStatusDamage), a plain magic burn of hers (asceticBlast: it builds Smite;
-    // the Headdress's own, so it never feeds the gauge or the rate, and no multiples, no Imbue). While it burns it banks heat,
+    // the Headdress's own, so it never feeds the gauge or the rate, and no multiples, no Imbue; Tim, 2026-12-26: "equal damage to
+    // all enemies within the radius... just like a constant burn", never shared). While it burns it banks heat (whatever the foes),
     // `bank` x the fill s of her rate a second, held up to `store` s of it; a Smite Pop (tap or charged) adds it, shared among
     // the popped foes with the Pop's own scale (the gauge, the charge level, Heavy and Swift), and it empties with the gauge.
     aura: Object.freeze({ radius: 3, minRadius: .8, tick: .25, burn: .05, bank: .06, store: 2.5, puffs: 10 }),
-    // TAINTED PUDDLES: each Viscera Spike that strikes leaves a puddle under its foe, `radius` tiles, `secs` s (x the Garb's
+    // TAINTED PUDDLES (2 s, Tim 2026-12-26; were 1.5): each Viscera Spike that strikes leaves a puddle under its foe, `radius` tiles, `secs` s (x the Garb's
     // stretch, as Tainted Ground's life: relicStatusDuration); foes inside are marked as Tainted Ground marks them (ASCETIC.ground
     // `taken` more from her, `slow`, `foeCut`; one mark however many overlap). No pull. A fixed pool of `pool` (the oldest reused).
-    puddle: Object.freeze({ radius: .9, secs: 1.5, pool: 8, grow: .18, drain: .5 }) }),
+    puddle: Object.freeze({ radius: .9, secs: 2, pool: 8, grow: .18, drain: .5 }) }),
   pools: Object.freeze({ eruptions: 10 }), // eruption flashes: the awakened ground's and Smite Pop's bursts (the oldest reused)
   // SMITE MODE (Tim, 2026-12-24: "this change only comes into play when you have the passive enabled; otherwise it just does the
   // regular gameplay"): with Viscera Spikes set (ASCETIC.spikes; lattice-fields.ts spikesOn) the Headdress changes. The Wave and its
@@ -533,7 +534,7 @@ function erupt(game, K, now) {
 export const auraRadius = (g) => { const A = ASCETIC.awakened.aura, f = Math.max(0, Math.min(1, Number(g) || 0)); return f > 0 ? Math.max(A.minRadius, A.radius * f) : 0; };
 // The heat a full store holds at her damage rate `rate`.
 export const auraStore = (rate) => ASCETIC.awakened.aura.store * Math.max(ASCETIC.gauge.minRate, Number(rate) || 0);
-// Each frame: the aura follows the gauge; every `tick` s the foes inside share its burn; heat banks while it burns.
+// Each frame: the aura follows the gauge; every `tick` s each foe inside takes its full burn; heat banks while it burns.
 function tickAura(game, K, t, now, on) {
   const A = ASCETIC.awakened.aura, U = K.aura, p = game.player, g = Math.max(0, Math.min(1, Number(K.gauge) || 0));
   U.on = !!on && g > 0 && !!p && p.hp > 0; U.fill = U.on ? g : 0; U.r = U.on ? auraRadius(g) : 0;
@@ -541,9 +542,7 @@ function tickAura(game, K, t, now, on) {
   const rate = Math.max(ASCETIC.gauge.minRate, asceticRate(K));
   U.heat = Math.min(auraStore(rate), Math.max(0, U.heat) + A.bank * g * rate * t); // heat banks while it burns (never past the store)
   if ((U.t += t) < A.tick) return; U.t -= A.tick; if (U.t >= A.tick) U.t = 0;
-  const x = p.x + .5, y = p.y + .45, R = U.r; let n = 0;
-  for (const e of game.enemies || []) if (foeOk(game, e) && Math.hypot(cx(e) - x, cy(e) - y) <= R + bodyPad(e)) n++;
-  if (!n) return; const per = A.burn * g * rate * A.tick * relicStatusDamage(game.save) / n; // shared among the foes inside; the Garb as Tainted Ground's damage
+  const x = p.x + .5, y = p.y + .45, R = U.r, per = A.burn * g * rate * A.tick * relicStatusDamage(game.save); // each foe inside, in full (never shared); the Garb as Tainted Ground's damage
   for (const e of game.enemies || []) if (foeOk(game, e) && Math.hypot(cx(e) - x, cy(e) - y) <= R + bodyPad(e)) U.dealt += blast(game, K, e, per, now, false); // a burn: Imbue rides hits, not this
 }
 function clearPuddles(K) { for (const f of K.puddles) f.life = 0; }
