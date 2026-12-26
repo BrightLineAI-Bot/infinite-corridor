@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Unreleased: auto-salvage (Tim, 2026-12-26: "auto salvage everything that isn't a relic weapon... I just want better versions of what I'm wearing"). A Keep star on every Pack card protects a piece from all salvage. Pack → Gear → Auto-salvage (off by default) salvages picked-up gear unless a rule keeps it: relic weapons and armour, upgrades of what you wear (more power, then a higher +rank, then a higher tier), or a Keep row in the table of weapons and tools by kind, armour and charms. One line per burst ("Auto-salvaged 4 items: +9 cinder iron"), the normal salvage yield, and Salvage now (tap twice) for the pack you carry. A kept drop goes to the sling when the pack is full.
 - Release 1445: the Ascetic's Headdress awakened in Smite mode (Tim, 2026-12-26: "have the burn do equal damage to all enemies within the radius... like a constant burn"; "two seconds"). The Viscera Aura now burns every foe inside it for its full burn instead of sharing it, and Tainted Puddles last 2 s (was 1.5 s).
 
 - Release 1444: the controller cursor in menus (Tim, 2026-12-25: "Make the cursor work in menus too"). The right stick moves the cursor over every menu and R3 taps what is under it; the focus ring follows the tapped control, and the D-pad, A and B work as before. On the Atlas, pushing the cursor against the map's edge scrolls the map, and R3 picks the section under it; the triggers still zoom. A mouse click no longer switches the button hints to touch.
