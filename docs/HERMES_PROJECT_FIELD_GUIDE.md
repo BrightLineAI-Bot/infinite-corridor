@@ -6,6 +6,14 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Release 1446 — the awakened Smite-mode Headdress, quieter: a heat penumbra instead of the aura's animation
+
+Tim (2026-12-26, relayed by the other session): "the aura around you is too much. Remove that whole new animation for awakened Smite mode... There was already a subtle burn animation around the character when the gauge was full; leave that as it was... a slight red radiation, but it doesn't have to show the whole damage area... Indicate the stored heat somehow, maybe a penumbra around him on the ground that grows more intense with it."
+
+**CODE:** src/ascetic-headdress.ts: the Viscera Aura is no longer drawn: `drawAura` and `ASCETIC.awakened.aura.puffs` are removed, and the aura's reach (`auraRadius`) is never shown. `drawPenumbra(ctx, K, p, toScreen, s, t, still, flat)`, called from `drawAsceticGround` when the Headdress is worn, `K.aura.heat` > 0 and she is alive, draws `ASCETIC_LOOK.penumbra` {radius 1.05, alpha .3, rings 3, breathe .08, period 4.5}: `rings` stacked discs in `ASCETIC.look.blood`, each `alpha` × k × breath / rings, with k = heat / `auraStore(asceticRate(K))` and breath = 1 + `breathe` × sin(2πt / `period`) (1 under reduced motion or safe mode). Squashed like the gauge ring in Standard View, round on Close View's floor. The gauge ring and its full-gauge beat and sparks are unchanged. The puddles' gold rim drops to .5 alpha. Test: tests/ascetic-smite-awake.test.ts, one test added (11).
+
+**BOUNDARY:** Presentation only: the aura's burn, radius, heat bank and release, and the puddles' rules and numbers are unchanged. With no heat, after a Pop or before any has banked, nothing is drawn under her, even while the aura burns. No allocation per frame (fixed `PT`, no gradients). No save, generator or module change. Not checked on a device.
+
 ## Release 1445 — the Viscera Aura burns each foe in full; Tainted Puddles 2 s
 
 Tim (2026-12-26): "have the burn do equal damage to all enemies within the radius. It's just like a constant burn, so that's fine"; puddles "two seconds".

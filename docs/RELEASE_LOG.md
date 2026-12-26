@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1445 (this merge, #1123); production serves `r1441-7a8e23b33a63` (Publish run 51833602595, succeeded 2026-12-25). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1446 (this merge, #PR); production serves `r1445-8a881246b864` (Publish run 51922306331, succeeded 2026-12-26). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1446 | Claude | claude/aura-quiet / #PR | Awakened Smite-mode Headdress visuals quieter: aura animation removed, a heat penumbra under her | Merged (#PR); preview follows. |
 | 1445 | Claude | claude/aura-full-burn / #1123 | Viscera Aura burns each foe in full; Tainted Puddles 2 s | Merged (#1123); preview follows. |
 | 1444 | Claude | claude/pad-menu-cursor / #1122 | Controller cursor in menus: right stick points, R3 taps; Atlas edge-scroll and R3 picks a section | Merged (#1122); preview follows. |
 | 1443 | Claude | claude/ascetic-smite-awake / #1121 | Awakened Ascetic's Headdress in Smite mode: Viscera Aura and Tainted Puddles | Merged (#1121); preview follows. |
