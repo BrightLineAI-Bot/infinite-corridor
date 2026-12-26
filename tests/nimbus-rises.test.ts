@@ -1,14 +1,15 @@
 // The Nimbus rides over rises (Tim, 2026-12-26: "the Nimbus can just ride over it, similar to the Strider Rig... but it won't let
 // you do the wall climb like the Strider Rig"; nimbus.ts NIMBUS.stepUp, nimbusStepUp; game.ts sets player.stepUp each frame;
-// landscape.ts canStep). Riding the cloud she rides up the Strider Rig's own step (STRIDER_RIG.climb, one level) without a jump, on
-// every move; anything taller still stops her, a jump adds nothing to it, steps down and falls are hers on foot, she never gets the
-// rig's wall climb, and swimming she leaves the water as she does on foot. The rig itself is unchanged (tests/strider-rig.test.ts,
-// tests/strider-wall-climb.test.ts run unchanged).
+// landscape.ts canStep; then "the Nimbus can do two levels, and it can help you get out of water"). Riding the cloud she rides up
+// two levels without a jump (NIMBUS.stepUp; the Strider Rig stays at its one), on every move; anything taller still stops her, a jump
+// adds nothing to it, steps down and falls are hers on foot, she never gets the rig's wall climb, and swimming it lifts her out onto
+// a bank as high, never onto higher water. The rig itself is unchanged (tests/strider-rig.test.ts, tests/strider-wall-climb.test.ts
+// run unchanged).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { freshSave, migrateSave } from '../src/types.ts';
 import { Game } from '../src/game.ts';
-import { NIMBUS, nimbusRiding, nimbusStepUp, nimbusText } from '../src/nimbus.ts';
+import { NIMBUS, NIMBUS_WET, nimbusRiding, nimbusStepUp, nimbusStepNot, nimbusText } from '../src/nimbus.ts';
 import { STRIDER_RIG } from '../src/strider-rig.ts';
 import { elevationAt } from '../src/landscape.ts';
 import { serializeSave, deserializeSave } from '../src/persistence.ts';
@@ -24,8 +25,8 @@ const reshape = (g: any, build: (t: any) => void) => {
   g.enemies = []; g.map.objects = []; g.map.enemySpawns = []; g.map.landscape = { version: 1, biome: 'plains', name: null };
   for (const t of g.map.tiles) { for (const k of ['structure', 'buildingId', 'environment', 'perch', 'pentagon', 'canopy', 'skyPlatform', 'towerAir', 'greatBuilding', 'wallSides', 'encSides', 'chasm', 'pit']) delete t[k]; Object.assign(t, { kind: 'grass', blocked: false, elev: 0, slope: false, landscape: 'plains' }); build(t); }
 };
-function plain(build: (t: any) => void = () => {}, { nimbus = true, grip = false, rig = false } = {}) {
-  const s: any = freshSave(); s.seed = 'NIMBUS-RISES';
+function plain(build: (t: any) => void = () => {}, { nimbus = true, grip = false, rig = false, swim = false } = {}) {
+  const s: any = freshSave(); s.seed = 'NIMBUS-RISES'; if (swim) s.capabilities = { ...(s.capabilities || {}), swim: true };
   if (nimbus) s.nimbus = { v: 2, owned: true, worn: true, handed: false, find: null };
   if (grip) { s.echoes.owned.wildStego = true; s.echoes.equipped = ['wildStego']; }
   if (rig) { s.consumables.striderRig = 1; s.striderRig = { v: 1, unlocked: true, riding: true, dodges: 0, plate: 1, find: null }; }
@@ -38,36 +39,39 @@ const level = (g: any) => elevationAt(g.map, 32, g.player.x, g.player.y);
 // a rise of `first` levels at x 13, and `second` more at x 16
 const rises = (first: number, second = first) => (t: any) => { if (t.x >= 13) t.elev = first; if (t.x >= 16) t.elev = first + second; };
 
-test('one table: the Nimbus rides up the Strider Rig\'s own step, and the text says so', () => {
-  assert.equal(NIMBUS.stepUp, STRIDER_RIG.climb, 'the rig\'s number'); assert.equal(NIMBUS.stepUp, 1);
-  const t = nimbusText(); assert.ok(t.includes('rides up a rise 1 level high without a jump'), t); assert.ok(t.includes('never up a wall')); assert.ok(t.includes('changes nothing else'));
+test('its own number: the Nimbus rides up two levels, the Strider Rig stays at one; the text says so', () => {
+  assert.equal(NIMBUS.stepUp, 2); assert.equal(STRIDER_RIG.climb, 1, 'the rig unchanged');
+  const t = nimbusText(); assert.ok(t.includes('rides up a rise up to 2 levels high without a jump'), t); assert.ok(t.includes('out of the water onto a bank')); assert.ok(t.includes('never up a wall')); assert.ok(t.includes('changes nothing else'));
 });
 
-test('riding the Nimbus she rides up a one-level rise without a jump, smoothly, and the next two-level rise stops her; on foot the first stops her', () => {
-  const on = plain(rises(1, 2)), off = plain(rises(1, 2), { nimbus: false });
-  assert.equal(nimbusRiding(on.g), true);
-  const xs: number[] = []; for (let i = 0; i < 150; i++) { on.d.step(1, 0); xs.push(on.g.player.x); } off.d.hold(2500, 1, 0);
-  assert.equal(on.g.player.stepUp, NIMBUS.stepUp, 'the step is set while she rides'); assert.equal(off.g.player.stepUp || 0, 0, 'none on foot');
-  assert.ok(off.g.player.x < 12.5, `on foot the one-level ledge stops her (${off.g.player.x})`);
-  assert.ok(on.g.player.x > 13.2 && on.g.player.x < 15.55, `riding she rides up onto it and the two-level rise stops her (${on.g.player.x})`); assert.equal(level(on.g), 1);
-  // smooth: no stall at the rise (every frame until the second rise moves her on at about the flat pace)
-  const flat = plain(); for (let i = 0; i < 20; i++) flat.d.step(1, 0); const pace = (flat.g.player.x - 10) / 20;
-  const upTo = xs.findIndex((x) => x > 14.8); assert.ok(upTo > 0);
-  for (let i = 1; i <= upTo; i++) assert.ok(xs[i] - xs[i - 1] > pace * .8, `frame ${i}: moved ${xs[i] - xs[i - 1]} (flat ${pace})`);
-  assert.ok(!on.g.fall, 'no fall');
+test('riding the Nimbus she rides up one- and two-level rises without a jump, smoothly, and a three-level rise stops her; on foot the first stops her', () => {
+  for (const first of [1, 2]) {
+    const on = plain(rises(first, 3)), off = plain(rises(first, 3), { nimbus: false });
+    assert.equal(nimbusRiding(on.g), true);
+    const xs: number[] = []; for (let i = 0; i < 150; i++) { on.d.step(1, 0); xs.push(on.g.player.x); } off.d.hold(2500, 1, 0);
+    assert.equal(on.g.player.stepUp, NIMBUS.stepUp, 'the step is set while she rides'); assert.equal(off.g.player.stepUp || 0, 0, 'none on foot');
+    assert.ok(off.g.player.x < 12.5, `on foot the ${first}-level ledge stops her (${off.g.player.x})`);
+    assert.ok(on.g.player.x > 13.2 && on.g.player.x < 15.55, `riding she rides up ${first} level(s) and the three-level rise stops her (${on.g.player.x})`); assert.equal(level(on.g), first);
+    // smooth: no stall at the rise (every frame until the next rise moves her on at about the flat pace)
+    const flat = plain(); for (let i = 0; i < 20; i++) flat.d.step(1, 0); const pace = (flat.g.player.x - 10) / 20;
+    const upTo = xs.findIndex((x) => x > 14.8); assert.ok(upTo > 0);
+    for (let i = 1; i <= upTo; i++) assert.ok(xs[i] - xs[i - 1] > pace * .8, `${first}: frame ${i}: moved ${xs[i] - xs[i - 1]} (flat ${pace})`);
+    assert.ok(!on.g.fall, 'no fall');
+  }
 });
 
-test('two- and three-level rises stop her even with a jump; one-level stairs carry her all the way up', () => {
-  for (const h of [2, 3]) { const { g, d } = plain(rises(h)); d.hold(1500, 1, 0); assert.ok(g.player.x < 12.5, `${h} levels: stopped walking (${g.player.x})`);
+test('three- and four-level rises stop her even with a jump; one- and two-level stairs carry her all the way up', () => {
+  for (const h of [3, 4]) { const { g, d } = plain(rises(h)); d.hold(1500, 1, 0); assert.ok(g.player.x < 12.5, `${h} levels: stopped walking (${g.player.x})`);
     d.step(1, 0, true); d.hold(1500, 1, 0); assert.ok(g.player.x < 12.5 && level(g) === 0, `${h} levels: stopped jumping (${g.player.x})`); assert.match(String(g.message), /Too high to climb/); }
   const stairs = plain((t) => { t.elev = Math.max(0, Math.min(5, t.x - 11)); }); stairs.d.hold(2500, 1, 0); assert.ok(level(stairs.g) >= 4, `up the stairs (${level(stairs.g)}, x ${stairs.g.player.x})`); assert.ok(!stairs.g.fall);
+  const steep = plain((t) => { t.elev = Math.max(0, Math.min(8, 2 * (t.x - 11))); }); steep.d.hold(2500, 1, 0); assert.ok(level(steep.g) >= 6, `up two-level stairs (${level(steep.g)})`); assert.ok(!steep.g.fall);
   const foot = plain((t) => { t.elev = Math.max(0, Math.min(5, t.x - 11)); }, { nimbus: false }); foot.d.hold(2500, 1, 0); assert.equal(level(foot.g), 0, 'on foot the stairs need jumps');
 });
 
-test('a dodge rides up a one-level rise, never two', () => {
+test('a dodge rides up a two-level rise, never three', () => {
   const dodge = (first: number) => { const { g, d } = plain(rises(first, 0)); g.player.x = 12; let t = d.now(); const press = { state: { x: 1, y: 0 }, consume: (k: string) => k === 'dodge', held: () => false, reset() {} };
     t += DT; g.update(DT / 1000, press, t); for (let i = 0; i < 30; i++) { t += DT; g.update(DT / 1000, inp(0, 0), t); } return { x: g.player.x, lv: level(g) }; };
-  const one = dodge(1), two = dodge(2); assert.ok(one.x > 13.2 && one.lv === 1, `one level (${one.x})`); assert.ok(two.x < 12.6 && two.lv === 0, `two levels (${two.x})`);
+  const two = dodge(2), three = dodge(3); assert.ok(two.x > 13.2 && two.lv === 2, `two levels (${two.x})`); assert.ok(three.x < 12.6 && three.lv === 0, `three levels (${three.x})`);
 });
 
 test('steps down are hers on foot: a one-level step down is a step, a tall drop falls and hurts the same as on foot', () => {
@@ -92,26 +96,38 @@ test('no wall climb and no cling of its own: with Stegosaur\'s Grip a jump into 
   assert.equal(nimCling, footCling, 'the Grip\'s cling is as on foot');
 });
 
-test('only while she rides the cloud: swimming, mounted or on the rig it gives nothing of its own; the rig keeps its own step', () => {
-  const { g } = plain(); assert.equal(nimbusStepUp(g), 1);
-  g.swimming = true; assert.equal(nimbusStepUp(g), 0, 'swimming: water is hers'); g.swimming = false;
+test('only while she rides the cloud: mounted, set aside, dead or on the rig it gives nothing of its own; the rig keeps its own step', () => {
+  const { g } = plain(); assert.equal(nimbusStepUp(g), NIMBUS.stepUp);
+  g.swimming = true; assert.equal(nimbusStepUp(g), NIMBUS.stepUp, 'swimming: it lifts her out'); assert.equal(nimbusStepNot(g), NIMBUS_WET, 'but never onto water'); g.swimming = false; assert.equal(nimbusStepNot(g), null);
   g.mountRide = () => ({ beast: 'x' }); assert.equal(nimbusStepUp(g), 0, 'mounted'); delete g.mountRide;
   g.save.nimbus.worn = false; const d = driver(g); d.step(); assert.equal(g.player.stepUp, 0, 'set aside: nothing');
-  const r = plain(rises(1, 2), { rig: true }); assert.equal(nimbusStepUp(r.g), 0, 'on the rig the cloud gives nothing'); r.d.hold(2500, 1, 0); assert.equal(r.g.player.stepUp, STRIDER_RIG.climb, 'the rig\'s own');
-  assert.ok(r.g.player.x > 13.2 && r.g.player.x < 15.55, `the rig steps as it did (${r.g.player.x})`);
+  const r = plain(rises(1, 2), { rig: true }); assert.equal(r.g.player.stepUpNot ?? null, null); assert.equal(nimbusStepUp(r.g), 0, 'on the rig the cloud gives nothing'); r.d.hold(2500, 1, 0); assert.equal(r.g.player.stepUp, STRIDER_RIG.climb, 'the rig\'s own');
+  assert.ok(r.g.player.x > 13.2 && r.g.player.x < 15.55, `the rig steps one level and two stop it, as before (${r.g.player.x})`);
+  const r2 = plain(rises(2, 0), { rig: true }); r2.d.hold(2000, 1, 0); assert.ok(r2.g.player.x < 12.5, `two levels stop the rig even with the Nimbus held (${r2.g.player.x})`);
   const dead = plain(); dead.g.player.hp = 0; assert.equal(nimbusStepUp(dead.g), 0, 'dead: nothing');
 });
 
 test('exact resume while riding over a rise: saved mid-way and reloaded, she carries on as if never stopped', () => {
-  const a = plain(rises(1, 2)), b = plain(rises(1, 2));
+  const a = plain(rises(2, 3)), b = plain(rises(2, 3));
   for (let i = 0; i < 66; i++) { a.d.step(1, 0); b.d.step(1, 0); }
   assert.ok(a.g.player.x > 12.4 && a.g.player.x < 13.6, `at the rise (${a.g.player.x})`);
   const now = a.d.now(); a.g.snapshotArea(false); const saved: any = deserializeSave(serializeSave(a.g.exportSnapshot(now)));
   assert.equal(saved.version, 14); assert.equal(migrateSave(structuredClone(saved)).nimbus.owned, true);
-  const r: any = new Game(saved, now); reshape(r, rises(1, 2));
+  const r: any = new Game(saved, now); reshape(r, rises(2, 3));
   assert.ok(Math.abs(r.player.x - a.g.player.x) < 1e-9 && Math.abs(r.player.y - a.g.player.y) < 1e-9, 'the same place');
   assert.equal(nimbusRiding(r), true, 'still riding');
   const rd = driver(r, now); for (let i = 0; i < 60; i++) { rd.step(1, 0); b.d.step(1, 0); }
-  assert.ok(Math.abs(r.player.x - b.g.player.x) < 1e-6, `the same path (${r.player.x} / ${b.g.player.x})`); assert.equal(level(r), level(b.g)); assert.equal(level(r), 1, 'up on the rise');
+  assert.ok(Math.abs(r.player.x - b.g.player.x) < 1e-6, `the same path (${r.player.x} / ${b.g.player.x})`); assert.equal(level(r), level(b.g)); assert.equal(level(r), 2, 'up on the rise');
   assert.equal(r.player.stepUp, NIMBUS.stepUp);
+});
+
+test('leaving water: swimming on the Nimbus she climbs out onto a one- or two-level bank, never three, never onto higher water; on foot each needs more', () => {
+  const lake = (bank: number, wet = false) => (t: any) => { if (t.x < 13) t.kind = 'lakeWater'; else { t.elev = bank; if (wet && t.x < 16) t.kind = 'lakeWater'; } };
+  const swimOut = (bank: number, nimbus = true, wet = false, swim = true) => { const { g, d } = plain(lake(bank, wet), { nimbus, swim }); let swam = false; for (let i = 0; i < 200; i++) { d.step(1, 0); if (g.swimming) swam = true; } return { g, swam }; };
+  for (const bank of [1, 2]) { const { g, swam } = swimOut(bank); assert.ok(swam, 'she swam'); assert.ok(g.player.x > 14 && level(g) === bank, `out onto a ${bank}-level bank (${g.player.x})`); assert.equal(g.swimming, false, 'and out of the water'); }
+  { const { g } = swimOut(3); assert.ok(g.player.x < 13 && level(g) === 0, `a three-level bank stops her (${g.player.x})`); }
+  for (const bank of [1, 2]) { const { g } = swimOut(bank, false); assert.ok(g.player.x < 13 && level(g) === 0, `on foot a ${bank}-level bank needs a jump or more (${g.player.x})`); }
+  { const { g } = swimOut(1, true, true); assert.ok(g.player.x < 13, `never up onto higher water (${g.player.x})`); }
+  // no swimming of her own: the deep water is as it was (she is lost beneath it, the cloud or not)
+  for (const nimbus of [true, false]) { const { g } = plain(lake(1), { nimbus }); g.player.x = 10; const d = driver(g); for (let i = 0; i < 120; i++) d.step(-1, 0); assert.match(String(g.message), /Lost beneath the water/, `drowned (${nimbus})`); }
 });

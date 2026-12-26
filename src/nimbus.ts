@@ -20,13 +20,14 @@
 //     the Strider Rig, a boat, in the robot or drone, gliding or under the ground), never lifting the bonuses past `moveCeiling`
 //     (the Bender's Gourd's Slipstream ceiling): at or over it, it adds nothing.
 //   - rises (Tim, 2026-12-26: "the Nimbus can just ride over it, similar to the Strider Rig... but it won't let you do the wall
-//     climb"): while she rides it she rides up `stepUp` height levels without a jump, the Strider Rig's own number
-//     (STRIDER_RIG.climb, 1), through the same rule (landscape.ts canStep `entity.stepUp`, set each frame by game.ts from
-//     nimbusStepUp), for every move the collision mover makes: a walk, a dodge, a blow or a pull. Anything taller still stops her;
-//     a jump adds nothing to it (a jump is one level, the step is one level). Steps down are hers on foot (any drop, the fall and
-//     its damage by height), as on the rig. It never gives the rig's wall climb (game.ts rigClimbReady reads the rig itself) or a
-//     cling; the great tree's crown, railed bridges and decks keep their own gates; swimming, she climbs out of water as she does
-//     on foot.
+//     climb"; then "the Nimbus can do two levels, and it can help you get out of water"): while she rides it she rides up `stepUp`
+//     (2) height levels without a jump, its own number (the Strider Rig stays at its STRIDER_RIG.climb, 1), through the rig's rule
+//     (landscape.ts canStep `entity.stepUp`, set each frame by game.ts from nimbusStepUp), for every move the collision mover makes:
+//     a walk, a dodge, a blow or a pull. Anything taller still stops her, and a jump adds nothing to it (a jump reaches one level).
+//     Steps down are hers on foot (any drop, the fall and its damage by height). It never gives the rig's wall climb (game.ts
+//     rigClimbReady reads the rig itself) or a cling; the great tree's crown, railed bridges and decks keep their own gates.
+//     Swimming, the step lifts her out of the water onto a bank up to `stepUp` levels high, never onto higher water
+//     (nimbusStepNot, canStep `stepUpNot`): swimming, deep water, drowning and diving are otherwise unchanged.
 //   - nothing else: riding changes no other traversal (water, falls, edges, collision and climbing are her own on foot); its
 //     hover (nimbusLift) is drawn only, never a height the game reads.
 //   - dodges: a dodge begun while she rides the cloud (nimbusRiding: on her own feet, not sailing, diving, gliding, lifted
@@ -39,6 +40,7 @@
 // The look (nimbus-view.ts): a low pale storm-grey cloud under her feet that drifts, trails wisps when she moves and puffs on a
 // dodge. The pools here are presentation only (never saved), made once and reused; nothing is allocated per frame.
 import { aboard } from "./boats.ts";
+import { TIDEMANTLE } from "./water-traversal.ts";
 import { latticePassives, latticeOpen } from "./transit-lattice.ts";
 import { registerRelicSource } from "./relic-hunter.ts";
 import { striderRiding, STRIDER_RIG } from "./strider-rig.ts";
@@ -49,7 +51,7 @@ export const NIMBUS = f({
   id: "nimbus", key: "field:nimbus" /* release 1326's Lattice key, converted on load */, name: "The Nimbus",
   // Where it is found (the progression table's row reads this; the site's numbers are nimbus-find.ts NIMBUS_FIND).
   unlock: f({ via: "world", how: "Found once a world at a cloud-rest on open ground", v1: "A cloud-rest on unexplored ground" }),
-  stepUp: STRIDER_RIG.climb, // height levels ridden up without a jump: the Strider Rig's own (strider-rig.ts STRIDER_RIG.climb)
+  stepUp: 2, // height levels ridden up without a jump (Tim, 2026-12-26: "the Nimbus can do two levels"); the Strider Rig stays at its own STRIDER_RIG.climb (1)
   move: .12, // +12% movement speed (Relay Step is +5%, Quickening +12% at rank 0, a Fleet Hand margin +20%)
   moveCeiling: .6, // its part never lifts the movement bonuses past this (benders-gourd.ts slipstream.ceiling)
   dodge: f({ ms: 215, speed: 1.45 }), // 17% quicker, 1.2x as far (and its +12% carries it farther still)
@@ -76,7 +78,7 @@ const pct = (v) => Math.round(v * 100);
 // The Arcanum's and the How-to's text (progression.ts utility:nimbus, menu-arcanum.ts), its numbers from the table.
 export function nimbusText() {
   const D = NIMBUS.dodge, far = D.speed * D.ms / NIMBUS_BASE_DODGE.ms;
-  return `A low cloud that rests where the Corridor thins to vapour, and bears whoever it settles under. You move ${pct(NIMBUS.move)}% faster (never past +${pct(NIMBUS.moveCeiling)}% in all). Riding it, your dodges take ${D.ms / 1000} s, not ${NIMBUS_BASE_DODGE.ms / 1000} s, and go ${pct(far - 1)}% farther, more with its speed; their stamina and guard are unchanged. Mounted, aboard, on the Strider Rig, in the robot or gliding, you step off it, and its speed and dodges go with it. It rides up a rise ${NIMBUS.stepUp} level${NIMBUS.stepUp === 1 ? "" : "s"} high without a jump, as the Strider Rig does, but never anything taller and never up a wall. It changes nothing else: water, edges and falls are as they are on foot.`;}
+  return `A low cloud that rests where the Corridor thins to vapour, and bears whoever it settles under. You move ${pct(NIMBUS.move)}% faster (never past +${pct(NIMBUS.moveCeiling)}% in all). Riding it, your dodges take ${D.ms / 1000} s, not ${NIMBUS_BASE_DODGE.ms / 1000} s, and go ${pct(far - 1)}% farther, more with its speed; their stamina and guard are unchanged. Mounted, aboard, on the Strider Rig, in the robot or gliding, you step off it, and its speed and dodges go with it. It rides up a rise up to ${NIMBUS.stepUp} level${NIMBUS.stepUp === 1 ? "" : "s"} high without a jump, and lifts you out of the water onto a bank as high, but never anything taller and never up a wall. It changes nothing else: swimming, edges and falls are as they are on foot.`;}
 
 // ---------------------------------------------------------------- ownership (save.nimbus)
 const plain = (v) => !!v && typeof v === "object" && !Array.isArray(v);
@@ -160,8 +162,12 @@ export function nimbusRiding(game) {
   return true;
 }
 // The height levels she rides up without a jump now (game.ts sets player.stepUp from it each frame, the rig's own value while she
-// rides the rig): NIMBUS.stepUp while she rides the cloud on her own feet out of the water, else 0.
-export const nimbusStepUp = (game) => (!game?.swimming && nimbusRiding(game) ? NIMBUS.stepUp : 0);
+// rides the rig): NIMBUS.stepUp while she rides the cloud, else 0. Swimming it still lifts her out onto a bank (Tim, 2026-12-26: "it
+// can help you get out of water"); `nimbusStepNot` then says what it never lifts her onto: the water kinds (NIMBUS_WET), so swimming
+// itself, from water to water, is unchanged (landscape.ts canStep `stepUpNot`).
+export const nimbusStepUp = (game) => (nimbusRiding(game) ? NIMBUS.stepUp : 0);
+export const NIMBUS_WET = new Set(TIDEMANTLE.swimKinds);
+export const nimbusStepNot = (game) => (game?.swimming && nimbusStepUp(game) > 0 ? NIMBUS_WET : null); // a read: the cloud never sets swimming
 // The dodge's length (ms) and pace for one begun now.
 export const nimbusDodgeMs = (riding) => (riding ? NIMBUS.dodge.ms : NIMBUS_BASE_DODGE.ms);
 export const nimbusDodgeScale = (p, now) => (p?.nimbusDodge === true && now < (Number(p.dodgeUntil) || 0) ? NIMBUS.dodge.speed : 1);
