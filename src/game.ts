@@ -3523,8 +3523,8 @@ export function triceratopsReadiness(game) {
 // A spell with a stamina cost (the Cripple spells, SPELLS[id].stamina; spell-slots.ts slotReadiness `staCost`): not available
 // while the stamina is short of it. The HUD shows the cost as "N STA" when it is ready.
 export function staminaReadiness(game, state) { return state?.staCost > 0 && !(state.remaining > 0) && state.essence == null ? { ...state, available: (game.player?.stamina || 0) >= state.staCost } : state; }
-// Forestroke (spell-cast.ts castForestroke): its cost on the slot ("N STA": what readying the build costs now); nothing to ready,
-// the slot is unavailable. Recovering while a cooldown-bypass state is open (brawler-spells.ts FORESTROKE.bypass: Essence Walk,
+// Forestroke (spell-cast.ts castForestroke): its cost on the slot ("N STA": what firing the build's moves costs now); nothing that
+// can fire, the slot is unavailable. Recovering while a cooldown-bypass state is open (brawler-spells.ts FORESTROKE.bypass: Essence Walk,
 // Heavenly Pact), it reads castable for that multiple of the cost, as Essence Walk's slots do.
 export function primerReadiness(game, slot, state) {
   const c = slotted(game.save, slot); if (c?.kind !== "spell" || !SPELLS[c.id]?.primer || !state) return state;

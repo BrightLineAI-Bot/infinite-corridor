@@ -117,7 +117,7 @@ export function awakenedArtRelease(game, id, now, air = false) {
   }
   return false;
 }
-// Forestroke (spell-cast.ts primeMoves) readied an awakened count: a ring round the Wayfarer, from the fixed flash pool.
+// Forestroke (spell-cast.ts forestrokeMoves) released an awakened move: a ring round the Wayfarer, from the fixed flash pool.
 export function awakenedPrimed(game) { const K = awakenedArtsState(game), c = centre(game); flash(K, "primed", c.x, c.y, AWAKENED_ARTS.flash.primed, AWAKENED_ARTS.flash.primedLife); return true; }
 // A spell struck `e` (game.ts): its rune bursts on the next frame (never inside the spell's own hit loop).
 export function runeStruck(game, e) { const K = game.awakenedArts; if (!K || !e) return false; for (const r of K.runes) if (r.on && r.foe === e) { r.pop = true; return true; } return false; }

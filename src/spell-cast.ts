@@ -12,12 +12,12 @@ import { mireWalkDive, mireUnder, mirePress } from "./beast-passive-run.ts"; // 
 import { ACTION_MOTION, stampCastVisual } from "./action-motion.ts";
 import { AIM_MARK, AUTO_AIM, echoShotTimers, mapWidth, projectileDirection } from "./tool-kit.ts";
 import { FORESTROKE, forestrokeCost, forestrokeBypass } from "./brawler-spells.ts"; // Forestroke (2026-12-26)
-import { AWAKENED_ARTS, awakenedFor, primeWeaponArt } from "./weapon-arts.ts";
-import { awakenedPrimed } from "./awakened-arts.ts";
-import { RAMPART_STAFF, rampartState } from "./rampart-staff.ts";
-import { TREPHINING_BLADE, bladeState } from "./trephining-blade.ts";
-import { BENDERS_GOURD, gourdState } from "./benders-gourd.ts";
-import { ARCHITECTS_COMPASS, compassState, isCompassItem } from "./architects-compass.ts";
+import { AWAKENED_ARTS, awakenedFor, artLack, fireWeaponArt } from "./weapon-arts.ts";
+import { awakenedPrimed, awakenedSwing } from "./awakened-arts.ts";
+import { RAMPART_STAFF, rampartState, fireKeynote } from "./rampart-staff.ts";
+import { TREPHINING_BLADE, bladeState, fireHeartstring } from "./trephining-blade.ts";
+import { BENDERS_GOURD, gourdState, throwFist } from "./benders-gourd.ts";
+import { ARCHITECTS_COMPASS, compassState, isCompassItem, compassFireReady, compassFire, compassGrindable, compassGrind } from "./architects-compass.ts";
 import { isBendersGourd, isTrephiningBlade, isRampartStaff } from "./items.ts";
 import { BRAWLER, BRAWLER_ECHO, ESSENCE_WALK, HEAVENLY_PACT, pactCost, pactShare, IMBUE, essenceCastScale, essenceExempt, essenceLockout, essenceSpellCost } from "./brawler-spells.ts";
 import { ASCETIC, isAscetic } from "./ascetic-headdress.ts"; // Imbue Weapon with the Headdress: its message (2026-12-24)
@@ -46,6 +46,7 @@ export const CAST_GESTURES=Object.freeze({
 export function castSpell(game, spellId = null) {
   const id=spellId&&SPELLS[spellId]?spellId:(game.save.equippedSpell||'ember-ring'),priorVisual=game.player.castVisual,before={effects:game.effects.length,shots:game.projectiles.length,clone:!!game.shadowCloneActive(game.lastUpdateNow||0),orbit:!!game.orbit&&!game.orbit.flight,x:game.player.x,y:game.player.y};
   const result = game.castSpellEffect(spellId);
+  if (result && SPELLS[id]?.primer) { if(game.player.castVisual===priorVisual)game.recordCastVisual(id,before);awakenedSpellCast(game,game.lastUpdateNow||0); return result; } // Forestroke: its released moves keep their own poses and cadence (no cast lock, nothing cancelled); its cast gesture is recorded as any spell's
   if (result) { const now=game.lastUpdateNow||0;game.player.castUntil=now+ACTION_MOTION.castMs;game.cancelConsumeVisual('cast');game.cancelAttackPresentation(now);game.cancelFists(now);/* 2026-11-13: so does a cast */if(game.player.castVisual===priorVisual)game.recordCastVisual(id,before);awakenedSpellCast(game,now);/* awakened-arts.ts: Transpose's seal pulses */ echoingRecast(game,before.effects,before.shots,now);/* Echoing Cast: every 4th cast repeats */ }
   return result;
 }
@@ -289,7 +290,7 @@ export function spellBuffLeft(game, id, now = game.lastUpdateNow || 0) {
 export function spellCooldownFor(game, spell) { const n = (Number(spell?.cooldown) || 0) * game.glyphLoadout("spell", spell.id).mods.cooldown * (1 - pairingMods(game.save).cooldown) * (1 - game.armorBonus().spellCooldown); return Number.isFinite(n) ? Math.max(0, n) : 0; }
 // Essence Walk (brawler-spells.ts ESSENCE_WALK): the stamina spell `id` costs while it recovers, or null when Essence Walk is
 // not running, does not apply to it (ESSENCE_WALK.exempt), or the spell is locked out (an Aegis spent down to empty).
-export function essencePrice(game, id) { const sp = SPELLS[id]; if (sp?.primer) return forestrokeCost(game.save.maxStamina, primeMoves(game).swings) * (FORESTROKE.bypass.states.essenceUntil || 1); /* Forestroke: its own doubled cost, in place of Essence Walk's price */ return sp ? essenceSpellCost(id, game.spellCooldownFor(sp)) : null; }
+export function essencePrice(game, id) { const sp = SPELLS[id]; if (sp?.primer) { const R = forestrokeMoves(game); return forestrokeCost(game.save.maxStamina, R.swings, R.moves) * (FORESTROKE.bypass.states.essenceUntil || 1); } /* Forestroke: its own doubled cost, in place of Essence Walk's price */ return sp ? essenceSpellCost(id, game.spellCooldownFor(sp)) : null; }
 export function essenceLocked(game, id, now = game.lastUpdateNow || 0) { return essenceLockout(id) && id === "aegis" && now < (game.aegisLockUntil || 0) && (game.save.magicSkills?.cooldowns?.[`spell:${id}`] || 0) > 0; }
 export function essenceCostFor(game, id, now = game.lastUpdateNow || 0) { return SPELLS[id] && now < (game.essenceUntil || 0) && !essenceExempt(id) && !game.essenceLocked(id, now) ? game.essencePrice(id) : null; }
 // A press that does not need the spell to have recovered (stepping into your Shadow Clone; launching gathered orbs, or
@@ -317,45 +318,65 @@ export function essenceCast(game, spell, cds, key, spellId, remaining, now = gam
 }
 
 // ---------------------------------------------------------------- Forestroke (brawler-spells.ts FORESTROKE; Tim, 2026-12-26)
-// Every move of the build in hand that swings arm, and the swings each still lacks. `apply`: each is readied as its last swing
-// would ready it (the art armed, an awakened count set one short of its release), with a flash. One fixed record, rewritten in
-// place (the HUD reads it every frame): { moves: armable moves held, swings: swings saved, readied: moves readied (apply) }.
-const PRIMED = { moves: 0, swings: 0, readied: 0 };
-const lackOf = (n, every) => every - 1 - (Math.max(0, Math.floor(Number(n) || 0)) % every); // swings before the one that releases
-export function primeMoves(game, apply = false) {
-  const R = PRIMED; R.moves = 0; R.swings = 0; R.readied = 0;
+// Every move of the build in hand that arming swings would release, which of them can go now, and the swings each would still
+// have needed from its counter (the art: the presses it lacks, 0 when armed; an every-third count: the swings to its releasing
+// swing, that one included). `fire`: each that can go is released now, in order (the art, the awakened move, the weapons' own
+// counts), with its own effects and visuals, and its counter left as its own release leaves it. A move that cannot go (no foe in
+// reach for a move that needs one, no standing blocks, a release that fizzles) is skipped and not counted. One fixed record,
+// rewritten in place (the HUD reads it every frame): { moves: moves that could go, swings: their swings, fired: moves released }.
+const MOVES = { moves: 0, swings: 0, fired: 0 };
+const toNext = (n, every) => every - (Math.max(0, Math.floor(Number(n) || 0)) % every); // swings to the one that releases, itself included
+// The foe a swing would strike now: the lock within reach, else the nearest within reach (auto aim's), else none.
+function swingFoe(game) {
+  const R = FORESTROKE.reach, p = game.player, t = typeof game.reachLock === "function" ? game.reachLock() : null;
+  if (t && !t.dead && !t.untargetable && !t.hidden && Number(t.hp) > 0 && Math.hypot(t.x - p.x, t.y - p.y) <= R + Math.max(0, enemyBodyRadius(t) - .38)) return t;
+  return typeof game.meleeTargetWithin === "function" ? game.meleeTargetWithin(R)?.e || null : null;
+}
+export function forestrokeMoves(game, fire = false, now = game.lastUpdateNow || 0) {
+  const R = MOVES; R.moves = 0; R.swings = 0; R.fired = 0;
   const save = game.save, item = save?.equipment?.primary, awake = !!item?.awakened;
-  const take = (lack) => { R.moves++; if (lack > 0) { R.swings += lack; if (apply) R.readied++; } return apply && lack > 0; };
-  // the held art or ladder (three presses)
-  const art = primeWeaponArt(game, false); if (art != null && take(art)) primeWeaponArt(game, true);
-  // the awakened every-third count shared by the bladed primaries, the whip and the Sky Crash (game.awakenSwings)
+  const go = (swings, act) => { if (!fire) { R.moves++; R.swings += swings; return; } if (act()) { R.moves++; R.swings += swings; R.fired++; } };
+  // 1. the held art or ladder, released at FORESTROKE.held s past the grace (an armed tap-and-let-go: the presses arm it, the hold is the charge)
+  { const lack = artLack(game, now); if (lack != null) go(lack, () => fireWeaponArt(game, now, FORESTROKE.held)); }
+  // 2. the awakened every-third move (game.awakenSwings): Fissure, Returning blades, Lance, Spell runes, Cripple clones, the Starfall wave
   const aw = awake ? awakenedFor(save) : null, A = aw ? AWAKENED_ARTS.moves[aw] : null;
-  if (A && !A.everyChop && aw !== "roundhouse" /* the fists' kick is the fourth step of their combo, not a count */) { const lack = lackOf(game.awakenSwings, AWAKENED_ARTS.every); if (take(lack)) { game.awakenSwings = (Math.max(0, Math.floor(Number(game.awakenSwings) || 0))) + lack; awakenedPrimed(game); } }
-  // the weapons with counts of their own
-  if (awake && isRampartStaff(item)) { const K = rampartState(game), e = RAMPART_STAFF.keynote.every, lack = lackOf(K.slams, e); if (take(lack)) { K.slams = (K.slams % e) + lack; awakenedPrimed(game); } }
-  if (awake && isTrephiningBlade(item)) { const K = bladeState(game), e = TREPHINING_BLADE.awakened.every, lack = lackOf(K.slashes, e); if (take(lack)) { K.slashes = (K.slashes % e) + lack; awakenedPrimed(game); } }
-  if (awake && isBendersGourd(item)) { const K = gourdState(game), lack = lackOf(K.taps, BENDERS_GOURD.crash.every); if (take(lack)) { K.taps = Math.max(0, Math.floor(Number(K.taps) || 0)) + lack; awakenedPrimed(game); } }
-  if (isCompassItem(item)) { const k = compassState(game), C = ARCHITECTS_COMPASS, n = C.arm.presses, lack = k.armed ? 0 : Math.max(0, n - (Number(k.presses) || 0));
-    if (take(lack)) { k.presses = n; k.armed = true; awakenedPrimed(game); }
-    if (awake) { const l2 = lackOf(k.taps, C.awakened.every); if (take(l2)) { k.taps = Math.max(0, Math.floor(Number(k.taps) || 0)) + l2; awakenedPrimed(game); } } }
+  if (A && !A.everyChop && aw !== "roundhouse" /* the fists' kick is the fourth step of their combo, not a count */) {
+    const foe = swingFoe(game), needsFoe = aw === "spell-runes" /* a rune is laid on a foe struck */;
+    if (!needsFoe || foe) go(toNext(game.awakenSwings, AWAKENED_ARTS.every), () => {
+      const d = game.artAim(null), hit = aw === "starfall-wave" && typeof game.hammerMagicPower === "function" ? game.hammerMagicPower() : Math.max(0, Number(game.artPower(now)) || 0);
+      if (!awakenedSwing(game, now, d, hit, foe ? [foe] : null)) return false;
+      const n = Math.max(0, Math.floor(Number(game.awakenSwings) || 0)); game.awakenSwings = n + toNext(n, AWAKENED_ARTS.every); awakenedPrimed(game); return true; // the count as its releasing swing leaves it
+    });
+  }
+  // 3. the weapons' own counts
+  if (awake && isRampartStaff(item)) { const K = rampartState(game); go(toNext(K.slams, RAMPART_STAFF.keynote.every), () => { fireKeynote(game, now); awakenedPrimed(game); return true; }); }
+  if (awake && isTrephiningBlade(item)) { const K = bladeState(game), foe = swingFoe(game); if (foe) go(toNext(K.slashes, TREPHINING_BLADE.awakened.every), () => { if (!fireHeartstring(game, now, foe, Math.max(0, Number(game.artPower(now)) || 0))) return false; awakenedPrimed(game); return true; }); }
+  if (awake && isBendersGourd(item)) { const K = gourdState(game), e = BENDERS_GOURD.crash.every; go(toNext(K.taps, e), () => {
+    const t = Math.max(0, Math.floor(Number(K.taps) || 0)); K.taps = t + (e - 1 - (t % e)); const d = game.artAim(null); throwFist(game, now, d.x, d.y); awakenedPrimed(game); return true; }); } // the crash is its fist: the count's next tap
+  if (isCompassItem(item)) {
+    const k = compassState(game), C = ARCHITECTS_COMPASS;
+    if (compassFireReady(game, now)) go(k.armed ? 0 : Math.max(0, C.arm.presses - (Number(k.presses) || 0)), () => { if (!compassFire(game, now)) return false; awakenedPrimed(game); return true; }); // the full band, which only arming opens
+    if (awake && compassGrindable(game) > 0) go(toNext(k.taps, C.awakened.every), () => compassGrind(game) > 0);
+  }
   return R;
 }
-// The stamina a Forestroke would cost now (0: nothing to ready), and the multiple a bypass state adds while it is recovering.
-export function forestrokeCostNow(game) { return forestrokeCost(game.save.maxStamina, primeMoves(game).swings); }
+// The stamina a Forestroke would cost now (0: nothing to fire).
+export function forestrokeCostNow(game) { const R = forestrokeMoves(game); return forestrokeCost(game.save.maxStamina, R.swings, R.moves); }
 // The cast (castSpellEffect): refused while recovering unless a cooldown-bypass state is open (then for its multiple of the cost,
-// the cooldown left as it was); not cast with nothing to ready; refused short of the stamina. Otherwise it readies everything.
+// the cooldown left as it was); not cast with nothing that can fire; refused short of the stamina the moves that can go would
+// cost. Otherwise it fires them and pays for those that went (a release that fizzles is not paid for).
 export function castForestroke(game, spell, cds, key, remaining = cds[key] || 0, now = game.lastUpdateNow || 0) {
-  const p = game.player, dry = primeMoves(game);
-  if (!dry.moves) { game.message = FORESTROKE.messages.none; return false; }
-  if (!dry.swings) { game.message = FORESTROKE.messages.ready; return false; }
+  const p = game.player, dry = forestrokeMoves(game, false, now), canGo = dry.moves, swings = dry.swings;
+  if (!canGo) { game.message = FORESTROKE.messages.none; return false; }
   const recovering = remaining > 0, k = recovering ? forestrokeBypass(game, now) : 1;
   if (recovering && !k) { game.message = `${spell.name} recovers in ${Math.ceil(remaining)}s.`; return false; }
-  const cost = forestrokeCost(game.save.maxStamina, dry.swings) * k;
-  if (!((p.stamina || 0) >= cost)) { game.message = `${spell.name} needs ${cost} stamina (you have ${Math.floor(p.stamina || 0)}).`; return false; }
-  p.stamina = Math.max(0, (p.stamina || 0) - cost);
-  const done = primeMoves(game, true), n = done.readied;
+  const most = forestrokeCost(game.save.maxStamina, swings, canGo) * k;
+  if (!((p.stamina || 0) >= most)) { game.message = `${spell.name} needs ${most} stamina (you have ${Math.floor(p.stamina || 0)}).`; return false; }
+  const done = forestrokeMoves(game, true, now), n = done.fired;
+  if (!n) { game.message = FORESTROKE.messages.none; return false; } // every release fizzled: nothing paid, no cooldown
+  const cost = forestrokeCost(game.save.maxStamina, done.swings, n) * k; p.stamina = Math.max(0, (p.stamina || 0) - cost);
   if (!recovering) cds[key] = game.spellCooldownFor(spell); // a bypass cast leaves the cooldown as it was
   echoEvent(game, "spell", now);
-  game.message = `${spell.name}: ${n} move${n === 1 ? "" : "s"} readied for ${cost} stamina.${recovering ? ` (${k}x while recovering.)` : ""}`;
+  game.message = `${spell.name}: ${n} move${n === 1 ? "" : "s"} released for ${cost} stamina.${recovering ? ` (${k}x while recovering.)` : ""}`;
   return true;
 }

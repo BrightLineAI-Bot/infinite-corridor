@@ -348,17 +348,30 @@ export function noteArtPress(game) {
   if (K.presses >= WEAPON_ARTS.arm.presses) K.armed = true;
   return K.armed;
 }
-// Forestroke (brawler-spells.ts FORESTROKE; spell-cast.ts primeMoves): the presses the art in hand still lacks (0: armed already),
-// or null when the build in hand has no art armed by presses (none, or Titan's Hunger, armed by its hunger). With `apply` it is
-// armed as its last press would arm it (a charge already under way is kept), and a "primed" flash lights at the weapon hand.
-export function primeWeaponArt(game, apply = false) {
-  const id = artOf(game); if (!id || WEAPON_ARTS.arts[id]?.hunger) return null;
-  const K = game.weaponArts, n = WEAPON_ARTS.arm.presses, lack = !K || K.art !== id ? n : K.armed ? 0 : Math.max(0, n - Math.max(0, Number(K.presses) || 0));
-  if (!apply || !lack) return lack;
-  const S = weaponArtsState(game); if (!S.where && typeof game.orreryWhere === "function") S.where = game.orreryWhere(); // made here: it belongs where she stands (as placeSeal)
-  if (S.art !== id) { S.art = id; cancelCharge(S); S.latch = false; }
-  S.presses = n; S.armed = true; const c = centre(game); flash(S, "primed", c.x, c.y, WEAPON_ARTS.flash.primed);
-  return lack;
+// Forestroke (brawler-spells.ts FORESTROKE; spell-cast.ts forestrokeMoves): the presses the art in hand still lacks before it
+// could be released (0: armed already), or null when there is no art it can fire: none, Titan's Hunger (armed by its hunger), a
+// held art (the Cyclone Heel, Broil: they run only while Attack is held), a charge already under way, or the weapon blocked now.
+const forestrokeHeld = (id) => id === "ki-blast" || !!WEAPON_ARTS.arts[id]?.held;
+export function artLack(game, now = 0) {
+  const id = artOf(game), A = id ? WEAPON_ARTS.arts[id] : null; if (!id || A?.hunger || forestrokeHeld(id)) return null;
+  const K = game.weaponArts; if (K?.hold?.on || (typeof game.artBlocked === "function" && game.artBlocked(now))) return null;
+  const n = WEAPON_ARTS.arm.presses; return !K || K.art !== id ? n : K.armed ? 0 : Math.max(0, n - Math.max(0, Number(K.presses) || 0));
+}
+// Forestroke fires the art at once, as if its presses had armed it and a charge held `held` s past the grace were let go (aimed
+// where a release aims: game.artAim). A release that fizzles (Breach with nothing crippled, a ladder band on cooldown, a fizzled
+// summoning) leaves the counter as it was and returns false. Fired, the stored charge is spent and the presses start from zero,
+// as after any release; a "primed" flash lights at the weapon hand.
+export function fireWeaponArt(game, now, held = 0) {
+  if (artLack(game, now) == null) return false;
+  const id = artOf(game), K = weaponArtsState(game); if (!K.where && typeof game.orreryWhere === "function") K.where = game.orreryWhere(); // made here: it belongs where she stands (as placeSeal)
+  if (K.art !== id) { K.art = id; K.presses = 0; K.armed = false; cancelCharge(K); }
+  const was = { armed: K.armed, presses: K.presses, latch: K.latch, msg: game.message }, d = game.artAim(null);
+  K.armed = true; K.presses = WEAPON_ARTS.arm.presses; K.hold.dx = d.x; K.hold.dy = d.y; K.hold.step = typeof game.artFistStep === "function" ? game.artFistStep(now) : 1;
+  const ok = release(game, now, Math.max(0, Number(held) || 0));
+  if (!ok) { K.armed = was.armed; K.presses = was.presses; K.latch = was.latch; return false; }
+  K.latch = was.latch; // a cast is not a press: Attack held or not, the next charge needs only the next arming
+  const c = centre(game); flash(K, "primed", c.x, c.y, WEAPON_ARTS.flash.primed);
+  return true;
 }
 // The Iron Fists' press while the Cyclone Heel art is armed: the punch waits for Attack to be let go (a tap) or held past the grace (the spin) (game.ts fistPress). True: taken.
 // Tim, 2026-11-30: "Three taps arm it. If you hold the third tap after it does the hit, the glyph should appear." The press that
