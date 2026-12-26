@@ -279,15 +279,16 @@ function placeGrandWays(map, isles, mouths, motif) {
   const entry = best(0, (t) => t.y * 2 - Math.abs(t.x - first.x) * 1.5 - Math.abs(t.elev - first.base) * 50) || { x: first.x, y: first.y };
   const reach = grandReach(map, entry.y * W + entry.x).seen;
   for (let i = 0; i < T.length; i++) if (!T[i].blocked && !reach[i]) T[i] = { x: T[i].x, y: T[i].y, kind: "void", blocked: true, landscape: "skylands", elev: 0 }; // given back to the sky
-  first.landing = { x: entry.x, y: entry.y - 1 }; if (!flatAt(first.landing.x, first.landing.y)) first.landing = { ...entry };
+  first.landing = [[0, -1], [-1, 0], [1, 0], [0, 1]].map(([dx, dy]) => ({ x: entry.x + dx, y: entry.y + dy })).find((p) => { const t = T[p.y * W + p.x]; return t && !t.blocked; }) || { x: entry.x, y: entry.y - 1 }; // where you arrive (a step from the way in: it stands solid)
   for (const q of isles) if (q.k) { const m = mouths.find((v) => v.k === q.k && !v.out); const goal = m ? { x: m.x + m.dir.x * 2.5, y: m.y + m.dir.y * 2.5 } : q;
     q.landing = best(q.k, (t) => -Math.hypot(t.x - goal.x, t.y - goal.y) - Math.abs(t.elev - q.base) * 4, (x, y) => flatAt(x, y)) || { x: q.x, y: q.y }; }
-  const recovery = best(0, (t) => -Math.abs(Math.hypot(t.x - entry.x, t.y - entry.y) - 2.2) - (t.y > entry.y ? 1 : 0)) || { x: entry.x + 1, y: entry.y };
+  const recovery = best(0, (t) => -Math.abs(Math.hypot(t.x - entry.x, t.y - entry.y) - 2.2) - (t.y > entry.y ? 1 : 0) - (t.x === first.landing.x && t.y === first.landing.y ? 99 : 0)) || { x: entry.x + 1, y: entry.y };
   // the last island: the far side, past where its path comes in
   const m = mouths.find((v) => v.k === last.k && !v.out), dir = m ? m.dir : { x: 0, y: -1 }, far = { x: last.x + dir.x * last.rx * .8, y: last.y + dir.y * last.ry * .8 };
-  const down = best(last.k, (t) => -Math.hypot(t.x - far.x, t.y - far.y) - (t.elev !== last.base ? 6 : 0)) || { x: last.x, y: last.y };
+  const clearOf = (t) => isles.some((q) => q.landing && Math.hypot(t.x - q.landing.x, t.y - q.landing.y) < 2) ? 99 : 0; // never on (or beside) where the cloud sets you down
+  const down = best(last.k, (t) => -Math.hypot(t.x - far.x, t.y - far.y) - (t.elev !== last.base ? 6 : 0) - clearOf(t)) || { x: last.x, y: last.y };
   const centre = { x: last.x + last.sx, y: last.y + last.sy };
-  const chest = best(last.k, (t) => -Math.hypot(t.x - centre.x, t.y - centre.y) - (Math.hypot(t.x - down.x, t.y - down.y) < 2 ? 99 : 0) - (motif !== "amphitheatre" ? (last.top - t.elev) * 3 : 0), (x, y) => flatAt(x, y)) || { x: last.x, y: last.y };
+  const chest = best(last.k, (t) => -Math.hypot(t.x - centre.x, t.y - centre.y) - (Math.hypot(t.x - down.x, t.y - down.y) < 2 ? 99 : 0) - clearOf(t) - (motif !== "amphitheatre" ? (last.top - t.elev) * 3 : 0), (x, y) => flatAt(x, y)) || { x: last.x, y: last.y };
   return { entry, recovery, chest, down };
 }
 // Where a round may stand on island q: its flat open ground, `clear` from where you land, clear of the things standing there.
