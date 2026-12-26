@@ -357,7 +357,7 @@ export function tickConstellation(game, dt, now) {
     const st = activeSkill(s, "ember-form");
     if (altOn(s, "cinder-heart") && !st.kindled) { st.kindled = true; const A = ALT_PASSIVES["cinder-heart"]; game.glyphWorld(now).blast(p.x + .5, p.y + .45, A.radius, A.damage + A.perLevel * (s.level || 1)); }
     if (lost > 0 && p.hp > 0 && altOn(s, "ember-skin")) { const A = ALT_PASSIVES["ember-skin"], foe = near(A.reach).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]; if (foe) foe.glyphBurn = { until: Math.max(foe.glyphBurn?.until || 0, now + A.burnMs), dps: Math.max(foe.glyphBurn?.dps || 0, A.burnDps + Math.round((s.level || 1) * A.burnPerLevel)), tick: foe.glyphBurn?.tick || 0 }; }
-    if (altOn(s, "colossus")) { const skill = APERTURE_SKILLS["ember-form"], span = (skill.duration + Math.max(0, skillRank(s, "ember-form") - 1)) * ALT_PASSIVES.colossus.duration; game._cEmber = (game._cEmber || 0) + s.maxHp * ALT_PASSIVES.colossus.mend / span * dt; const whole = Math.floor(game._cEmber); if (whole) { game._cEmber -= whole; p.hp = Math.min(s.maxHp, p.hp + whole); } }
+    if (altOn(s, "colossus")) { const skill = APERTURE_SKILLS["ember-form"], span = (skill.duration + Math.max(0, skillRank(s, "ember-form") - 1)) * ALT_PASSIVES.colossus.duration; game._cEmber = (game._cEmber || 0) + s.maxHp * ALT_PASSIVES.colossus.mend / span * dt; const whole = Math.floor(game._cEmber); if (whole) { game._cEmber -= whole; const was = p.hp; p.hp = Math.min(s.maxHp, p.hp + whole); game.shareMountHeal?.(p.hp - was, now); } } // the ridden Triceratops takes a share (beast-mounts.ts MOUNT_HEAL)
   }
   if (activeIs(s, "veil-guard")) {
     if (lost > 0 && p.hp > 0) {
