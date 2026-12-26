@@ -7,10 +7,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { freshSave } from '../src/types.ts';
-import { Game, ECONOMY } from '../src/game.ts';
+import { Game, ECONOMY, characterStats } from '../src/game.ts';
 import { snapshotSave, splitSnapshot, assembleSave, validateJourney } from '../src/persistence.ts';
-import { ASCENDANCY, RITE_PACE, RITE_KIN, saplingHere, riteKinRamp, riteKinFoe, riteKinGroups, riteKinPick, riteKinHold, ritePaceFoe, riteKey } from '../src/ascendancy.ts';
-import { beastThreatReference, statPointTotal, beastHealthTier } from '../src/stages.ts';
+import { ASCENDANCY, RITE_PACE, RITE_KIN, saplingHere, riteKinRamp, riteKinFoe, riteKinGroups, riteKinPick, riteKinHold, riteKinRate, riteKinTrim, ritePaceFoe, riteKey } from '../src/ascendancy.ts';
+import { beastThreatReference, statPointTotal, beastHealthTier, reductionGuard } from '../src/stages.ts';
 import { regionalThreat } from '../src/world.ts';
 
 const SEED = 'RITE1';
@@ -61,33 +61,40 @@ test('a rite begun now is version 3: its strength is her stat points\' (the worl
   const first = (r: any) => play(r.g, { dps: 0, secs: RITE_PACE.grace + .5 }).waves[0], A = first(near), B = first(far);
   const plain = (w: any) => w.foes.filter((q: any) => !q.rank && !q.kin);
   assert.ok(plain(A).length && plain(B).length);
-  const ref = beastThreatReference(statPointTotal(near.s)), want = riteKinFoe(A.f, ref);
+  const ref = beastThreatReference(statPointTotal(near.s)), eff = (r: any) => r.s.maxHp / (1 - reductionGuard(characterStats(r.s).damageReduction)), want = riteKinFoe(A.f, ref, null, false, null, { effHp: eff(near) }); // (the blow's safety cap: RITE_KIN.cap.blowShare of her effective health)
   for (const q of [...plain(A), ...plain(B)]) { assert.ok(Math.abs(q.hp - want.hp) <= want.hp * .01, `${q.kind}: ${q.hp} against ${want.hp}`); assert.ok(Math.abs(q.damage - want.blow) <= want.blow * .01 + 1, `${q.kind}: blow ${q.damage} against ${want.blow}`); }
-  // stat points raise it; her health and guard do not
-  const pts = begin(at(NEAR, (s) => { s.statPoints = 300; })), hpy = begin(at(NEAR, (s) => { s.maxHp = s.hp = 5000; s.equipment.armor = { ...s.equipment.armor, power: 90 }; }));
-  const P = plain(first(pts)), H = plain(first(hpy));
-  assert.ok(P[0].hp > want.hp * 3 && P[0].damage > want.blow * 2, `300 points: ${P[0].hp} / ${P[0].damage}`);
-  assert.equal(H[0].hp, plain(A)[0].hp); assert.equal(H[0].damage, plain(A)[0].damage, 'her health and armour change nothing');
+  // stat points raise it; her health and guard never raise it (a sturdier Wayfarer with the same points meets the same creatures, its
+  // blows at most the reference's: only the safety cap reads her health, and only to hold a blow down)
+  const pts = begin(at(NEAR, (s) => { s.statPoints = 300; })), hpy = begin(at(NEAR, (s) => { s.statPoints = 0; s.stats = { ...s.stats, Vigor: (s.stats.Vigor || 1) + 40, Resolve: (s.stats.Resolve || 1) + 20 }; s.equipment.armor = { ...s.equipment.armor, power: 90 }; }));
+  const P = plain(first(pts)), H = plain(first(hpy)), free = riteKinFoe(A.f, ref);
+  assert.ok(P[0].hp > want.hp * 3, `300 points: ${P[0].hp}`);
+  assert.equal(statPointTotal(hpy.s), statPointTotal(near.s)); assert.ok(eff(hpy) > eff(near) * 2, 'sturdier');
+  assert.equal(H[0].hp, plain(A)[0].hp, 'the same health'); assert.ok(H[0].damage >= plain(A)[0].damage && H[0].damage <= Math.max(free.blow, 75) + 1, `a blow never past the reference's (${H[0].damage}, ${free.blow})`);
   // and at the end it is clearly past the start
   const run = play(begin(at(NEAR)).g, { dps: 1e7, secs: RITE_PACE.duration - .5 }), hp = (w: any) => plain(w)[0]?.hp;
   const early = run.waves.find((w: any) => hp(w)), late = [...run.waves].reverse().find((w: any) => hp(w));
   assert.ok(hp(late) / hp(early) > RITE_KIN.ramp.end / RITE_KIN.ramp.start * .9, `end ${hp(late)} against start ${hp(early)}`);
 });
 
-test('the kin: from the third wave, on the schedule, one group a wave at most; Bailiffs as their trio, lemurs as a band; all five come', () => {
+test('the kin: from the third wave, one group, two from the middle, three in the last third; one group a wave at most; Bailiffs as their trio, lemurs as a band; all five come', () => {
   const K = RITE_KIN.kin;
-  assert.equal(riteKinGroups(K.from - 1), 0); assert.equal(riteKinGroups(K.from), K.schedule[0][1]); assert.equal(riteKinGroups(999), K.schedule.at(-1)[1]);
-  for (const [from, groups] of K.schedule) assert.equal(riteKinGroups(from), groups);
+  // Tim (2026-12-26): "bring more of the tougher creatures late"
+  assert.equal(riteKinGroups(K.from - 1, .9), 0, 'none before wave 3'); assert.equal(riteKinGroups(K.from, 0), 1); assert.equal(riteKinGroups(40, .3), 1);
+  assert.equal(riteKinGroups(40, .5), 2, 'two from the middle'); assert.equal(riteKinGroups(40, .7), 3, 'three in the last third'); assert.equal(riteKinGroups(40, 1), 3);
+  assert.ok(K.schedule[1][1] >= .4 && K.schedule[1][1] <= .55 && Math.abs(K.schedule[2][1] - 2 / 3) < .01, 'the middle and the last third');
+  assert.ok(K.schedule.every((q, i) => i === 0 || q[3] >= K.schedule[i - 1][3]), 'more often late, never less');
+  assert.equal(K.bodies, 7, 'room for three groups (each body counts 2-4 slots, so fewer actors than the crowd it replaces)');
   // the pick: deterministic, none past the schedule's groups or the body cap, every kind drawn over many waves
   const seen = new Map(); let rolled = 0, tried = 0;
-  for (let i = 0; i < 4000; i++) { const n = K.from + (i % 20), a = riteKinPick(`S${i % 13}`, `${i},0`, n, 0, 0); tried++; if (a) { rolled++; seen.set(a, (seen.get(a) || 0) + 1); assert.equal(a, riteKinPick(`S${i % 13}`, `${i},0`, n, 0, 0)); } }
+  for (let i = 0; i < 4000; i++) { const n = K.from + (i % 20), a = riteKinPick(`S${i % 13}`, `${i},0`, n, 0, 0, .1); tried++; if (a) { rolled++; seen.set(a, (seen.get(a) || 0) + 1); assert.equal(a, riteKinPick(`S${i % 13}`, `${i},0`, n, 0, 0, .1)); } }
   for (const id of Object.keys(K.kinds)) assert.ok(seen.get(id) > 200, `${id} drawn ${seen.get(id)}`);
-  assert.ok(Math.abs(rolled / tried - K.chance) < .05, `a group on ${(rolled / tried).toFixed(2)} of the waves it may`);
-  for (let i = 0; i < 500; i++) { assert.equal(riteKinPick('S', `${i},0`, K.from - 1, 0, 0), null, 'not before `from`'); assert.equal(riteKinPick('S', `${i},0`, 99, riteKinGroups(99), 0), null, 'not past the groups');
-    const p = riteKinPick('S', `${i},0`, 99, 0, K.bodies - 1); if (p) assert.equal(K.kinds[p].bodies, 1, 'only one body left: never a trio or a band'); }
+  assert.ok(Math.abs(rolled / tried - K.schedule[0][3]) < .05, `a group on ${(rolled / tried).toFixed(2)} of the waves it may`);
+  for (let i = 0; i < 500; i++) { assert.equal(riteKinPick('S', `${i},0`, K.from - 1, 0, 0), null, 'not before `from`'); assert.equal(riteKinPick('S', `${i},0`, 99, riteKinGroups(99, .9), 0, .9), null, 'not past the groups'); assert.equal(riteKinPick('S', `${i},0`, 99, 1, 0, .2), null, 'one group early');
+    const p = riteKinPick('S', `${i},0`, 99, 0, K.bodies - 1, .9); if (p) assert.equal(K.kinds[p].bodies, 1, 'only one body left: never a trio or a band'); }
   // in the Game: a fast player, a whole rite
   const r = begin(at()), F = play(r.g, { dps: 1e7, secs: RITE_PACE.duration - .5 }), kinWaves = F.waves.filter((w: any) => w.kin.length);
   assert.ok(kinWaves.length >= 5, `${kinWaves.length} waves brought kin`);
+  const lateKin = kinWaves.filter((w: any) => w.f >= 2 / 3).length, earlyKin = kinWaves.filter((w: any) => w.f < 1 / 3).length; assert.ok(lateKin > earlyKin, `more kin late (${earlyKin} -> ${lateKin} waves)`);
   assert.ok(kinWaves.every((w: any) => w.n >= K.from), `the first at wave ${kinWaves[0]?.n}`);
   const kinds = new Set(kinWaves.flatMap((w: any) => w.kin)); assert.ok(kinds.size >= 3, [...kinds].join(','));
   for (const w of kinWaves) { const id = w.kin[0], D = K.kinds[id]; assert.ok(w.kin.every((k: string) => k === id), 'one group a wave'); assert.equal(w.kin.length, D.bodies, `${id}: all its bodies`);
@@ -95,6 +102,28 @@ test('the kin: from the third wave, on the schedule, one group a wave at most; B
   for (const w of F.waves) for (const q of w.foes) if (!q.kin) assert.ok(!K.notInPacks.includes(q.kind), `${q.kind} never in an ordinary pack`);
   const bai = kinWaves.find((w: any) => w.kin[0] === 'bailiffs');
   if (bai) { const trio = r.g.enemies.filter((e: any) => e.riteKin === 'bailiffs'); assert.ok(trio.every((e: any) => e.bruiser && e.dungeonKin && typeof e.bruTrio === 'string' && e.bruTrio.startsWith(`rite:${r.g.rite?.key ?? riteKey(r.g.rx, r.g.ry)}:`)), 'the trio, on the crossings\' tune'); }
+});
+
+test('the safety cap: a build under the reference meets creatures capped at its own damage rate (once read), a strong one never; no blow past its share of her effective health', () => {
+  const C = RITE_KIN.cap, ref = beastThreatReference(460), T = RITE_PACE.rate;
+  assert.ok(C.hpSecs > 0 && C.hpSecs < RITE_KIN.parity.hpSecs && C.blowShare > 0 && C.blowShare < 1);
+  const weak = riteKinFoe(.5, ref, null, false, null, { rate: 1000, effHp: 1e9 }), free = riteKinFoe(.5, ref);
+  assert.ok(weak.capped && weak.hp === Math.round(1000 * C.hpSecs) && weak.blow === free.blow, `capped at her rate (${weak.hp})`);
+  assert.equal(riteKinFoe(.5, ref, 'rare', false, null, { rate: 1000 }).hp, Math.round(1000 * C.hpSecs * RITE_KIN.rankHits.rare), 'a rare stays that much above');
+  assert.equal(riteKinFoe(.5, ref, null, false, RITE_KIN.kin.kinds.landCrab, { rate: 1000 }).hp, Math.round(1000 * C.hpSecs * RITE_KIN.kin.kinds.landCrab.hp), 'and a crab');
+  const strong = riteKinFoe(1, ref, null, false, null, { rate: ref.strike * 5, effHp: ref.toughness }); assert.ok(!strong.capped && strong.hp === riteKinFoe(1, ref).hp && strong.blow === riteKinFoe(1, ref).blow, 'a build at the reference: untouched');
+  const glass = riteKinFoe(1, ref, null, false, null, { effHp: 1000 }); assert.ok(glass.capped && glass.blow === Math.round(1000 * C.blowShare), 'a glass build: its blow held');
+  assert.equal(riteKinRate(500, { rate: 99, rateW: 1, fought: T.trust - .1 }), null, 'no reading before trust s of fighting');
+  assert.equal(riteKinRate(500, { rate: 5000, rateW: 1, fought: T.trust }), 5000); assert.equal(riteKinRate(500, { rate: 1, rateW: 1, fought: 99 }), 500 * T.floor, 'never under the floor of her build');
+  const e = { maxHp: 10000, hp: 5000, riteCapK: 2 }; assert.ok(riteKinTrim(e, 1000) && e.maxHp === Math.round(1000 * C.hpSecs * 2) && e.hp === Math.round(e.maxHp / 2), 'trimmed, its wounds as a share'); assert.ok(!riteKinTrim({ maxHp: 100, hp: 100, riteCapK: 1 }, 1000));
+  // in the Game: a weak build at many stat points (a strong reference) deals 300 a second; a strong one, millions
+  const tune = (s: any) => { s.statPoints = 400; }, slow = begin(at(NEAR, tune)), fast = begin(at(NEAR, tune)), refG = beastThreatReference(statPointTotal(slow.s));
+  let over = 0, checked = 0; const S = play(slow.g, { dps: 300, secs: 120, each: (g: any) => { if (!(g.rite.fought >= T.trust + 1)) return; const rate = riteKinRate(g.riteGear(), g.rite); for (const q of live(g)) { if (!q.riteCapK) continue; checked++; if (q.maxHp > rate * C.hpSecs * q.riteCapK * 1.6 + 2) over++; } } });
+  assert.ok(checked > 50 && over === 0, `every creature held near her rate once read (${over} of ${checked} over)`);
+  const after = S.waves.filter((w: any) => w.t > T.trust + 2).flatMap((w: any) => w.foes.filter((q: any) => !q.kin)); assert.ok(after.length && after.every((q: any) => q.hp < riteKinFoe(.1, refG).hp / 3), 'far under the reference\'s parity');
+  const F = play(fast.g, { dps: 1e7, secs: 120 }); let uncapped = 0, all = 0;
+  for (const w of F.waves) for (const q of w.foes) if (!q.kin) { all++; if (q.hp >= riteKinFoe(w.f, refG, q.rank).hp * .99) uncapped++; }
+  assert.ok(all > 50 && uncapped === all, `a strong build is never capped (${uncapped} of ${all})`);
 });
 
 test('the caps: never more than RITE_PACE.cap alive, a wave past perWave, nor the kin past their bodies, however fast or slow she is', () => {
