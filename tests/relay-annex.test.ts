@@ -27,7 +27,7 @@ const without = (h: any, k: string) => { const { [k]: _, ...rest } = h; return r
 // A history decided before this version: entered (relay held or not), decided but never generated, an older pattern, a Deep Annex floor.
 const old = (s: any, id: string, i: number) => { const k = i % 4, base = { discovered: true, bypassed: false, abandoned: 0, guardianDefeated: false, resolved: false, visitOpen: false };
   if (k === 0) { s.consequences.dungeons[id] = { ...base, visits: 1, relayNode: true, relayPattern: 3, generatorVersion: 5, layoutVersion: 1, layoutPool: 5, themePool: 3 }; return id; }
-  if (k === 1) { s.consequences.dungeons[id] = { ...base, visits: 0, relayNode: true, relayPattern: 3 }; return id; }
+  if (k === 1) { s.consequences.dungeons[id] = { ...base, visits: 0, relayNode: true, relayPattern: 3, wending: 0 }; return id; } // wending 0: the Wending Deep's roll held (deep-annex.ts WENDING, added after)
   if (k === 2) { s.consequences.dungeons[id] = { ...base, visits: 1, relayNode: false, relayPattern: 2, generatorVersion: 5, layoutVersion: 1, layoutPool: 5, themePool: 3 }; return id; }
   const f = annexFloorId(id, 2); s.consequences.dungeons[f] = { ...base, visits: 1, relayNode: true, relayPattern: 3, generatorVersion: 5, layoutVersion: 1, layoutPool: 5, themePool: 3, deepAnnex: { version: 1, floor: 2, base: id } }; return f; };
 // Every floor and its Unseen Crossing annex as the game lays them: the map, its relay's spot (footFlood offered, as loadArea does) and
@@ -46,11 +46,11 @@ function oldDigest() {
 // Fresh crossings: what the generator lays (and every history field but the new pin) is unchanged; only the relay decisions move.
 function freshDigest() {
   const h = createHash('sha256');
-  for (let i = 0; i < 120; i++) { const seed = `RAFRESH${i % 5}`, s = saveAt(seed, TIERS[i % 5]), id = crossingId(seed, i); pinDungeonLayout(s, id); const m: any = generatePinnedDungeon(s, id);
-    h.update(laid(m)); h.update(JSON.stringify(without(s.consequences.dungeons[id], 'relayAnnex'))); }
+  for (let i = 0; i < 120; i++) { const seed = `RAFRESH${i % 5}`, s = saveAt(seed, TIERS[i % 5]), id = crossingId(seed, i); s.consequences.dungeons[id] = { wending: 0 }; /* the Wending Deep's roll held (added after) */ pinDungeonLayout(s, id); const m: any = generatePinnedDungeon(s, id);
+    h.update(laid(m)); h.update(JSON.stringify(without(without(s.consequences.dungeons[id], 'relayAnnex'), 'wending'))); }
   return h.digest('hex');
 }
-const MAIN = { old: '5cfc8ffeba9040d27b428dd16530309cd566dbd1c023bc0f991c9274aaf254fc', fresh: 'f702aeae6ac3ed912d2eb22d542594faf7c6e4fe99e588554154be96b52a72bc' };
+const MAIN = { old: 'b5f2a300bf0de0a95b15b1d97abe26257679bf5d9e6bb9c23d3584fe8ab319b2', fresh: 'e0f18c18ad6b33686c141fd269577d0818c9a9800c76630d6f1086695566b89e' }; // recaptured at b917b5aee0 (this change's head) with the fixtures' Wending Deep pin (wending 0): the same on claude/journey-dungeon
 
 test('the version gate: every crossing decided before keeps its relays, their spots and its annex (none), byte for byte; fresh ground is laid as before', { timeout: 300000 }, () => {
   assert.equal(oldDigest(), MAIN.old, 'old floors and annexes as they were');

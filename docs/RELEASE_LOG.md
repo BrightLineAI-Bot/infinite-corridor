@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1448 (this merge, #1126); production serves `r1445-8a881246b864` (Publish run 51922306331, succeeded 2026-12-26). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1449 (this merge, #1127); production serves `r1445-8a881246b864` (Publish run 51922306331, succeeded 2026-12-26). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1449 | Claude | claude/journey-dungeon / #1127 | The Wending Deep: a rare three-floor crossing | Merged (#1127); preview follows. |
 | 1448 | Claude | claude/auto-salvage / #1126 | Auto-salvage: keep marks, keep rules and a table by kind | Merged (#1126); preview follows. |
 | 1447 | Claude | claude/dungeon-relays / #1125 | Some crossings hold a second relay, in their Unseen Crossing annex | Merged (#1125); preview follows. |
 | 1446 | Claude | claude/aura-quiet / #1124 | Awakened Smite-mode Headdress visuals calmer: no bubbles, a light organic hue to the aura's reach, small capped ring | Merged (#1124); preview follows. |

@@ -160,7 +160,7 @@ test('rare features keep their rates: the same crossings with and without crossi
   const keys = ['turningAnnex', 'treasureAnnex', 'deepAnnex', 'chasm', 'mire', 'dream', 'lidCrypt'], on: any = {}, off: any = {}; let n = 0, plain = [0, 0];
   for (let i = 0; i < 1400; i++) {
     const seed = `CVQ${i % 17}`, id = crossingId(seed, i), tier = [3, 9, 13, 21][i % 4];
-    const a = saveAt(seed, tier), b = saveAt(seed, tier); b.consequences.dungeons[id] = { crossingVariety: 0 };
+    const a = saveAt(seed, tier), b = saveAt(seed, tier); a.consequences.dungeons[id] = { wending: 0 }; b.consequences.dungeons[id] = { crossingVariety: 0, wending: 0 }; // the Wending Deep's roll held (deep-annex.ts WENDING, added after)
     const ma: any = generatePinnedDungeon(a, id), mb: any = generatePinnedDungeon(b, id), ha = a.consequences.dungeons[id], hb = b.consequences.dungeons[id]; n++;
     for (const k of keys) { if (ha[k]) on[k] = (on[k] || 0) + 1; if (hb[k]) off[k] = (off[k] || 0) + 1; }
     plain[0] += ma.plain ? 1 : 0; plain[1] += mb.plain ? 1 : 0;
@@ -174,6 +174,7 @@ test('determinism: the same seed and id give the same plan, palette, roster and 
   for (let i = 0; i < 40; i++) {
     const seed = `CVX${i % 3}`, id = crossingId(seed, i), a = saveAt(seed, 21), b = saveAt(seed, 21);
     generatePinnedDungeon(b, crossingId(seed, i + 500)); // another crossing first
+    a.consequences.dungeons[id] = { wending: 0 }; b.consequences.dungeons[id] = { wending: 0 }; // the Wending Deep's roll held (added after): a crossing that rolls it has no plan
     const ma: any = generatePinnedDungeon(a, id), mb: any = generatePinnedDungeon(b, id); populateDungeonEncounters(ma, { monsterPack: true }); populateDungeonEncounters(mb, { monsterPack: true });
     assert.equal(laid(ma), laid(mb), id); assert.equal(a.consequences.dungeons[id].roster, b.consequences.dungeons[id].roster);
     assert.equal(ma.crossingPlan, crossingPlan(seed, id));

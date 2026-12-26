@@ -121,6 +121,9 @@ export function planTreasureAnnex(map, seed, id, turning = false, eye = false) {
   const memo = `${seed}|${id}|${tiles.length}|${W}${turning ? '|turning' : eye ? '|eye' : ''}`; if (PLANS.has(memo)) return PLANS.get(memo);
   const plan = planFresh(map, seed, id, !!turning, !turning && !!eye); if (PLANS.size >= 8) PLANS.delete(PLANS.keys().next().value); PLANS.set(memo, plan); return plan;
 }
+// The plan without the memo (the Wending Deep, game.ts: a Starfield floor's annex is planned on its walls before the stars are carved,
+// and asked again after, so both answers are this function's own, never a remembered one).
+export const planTreasureAnnexFresh = (map, seed, id, eye = false) => (map?.width && map?.tiles?.length && !map.multiLevel && !map.arena ? planFresh(map, seed, id, false, !!eye) : null);
 function planFresh(map, seed, id, turning = false, eye = false) {
   const T = TREASURE_ANNEX, W = map.width, tiles = map.tiles, Hh = Math.floor(tiles.length / W), N = W * Hh, entry = map.entry;
   if (!entry) return null;
