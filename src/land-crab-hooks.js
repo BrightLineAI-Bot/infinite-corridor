@@ -1,6 +1,6 @@
 // The Land Crab's hooks into the game (Tim, 2026-12-10): game.ts calls only these, each one line. Everything else lives in land-crab.ts
 // (its moves, pools, Captain Mushroom, the Mushroom Guys, the spawner and the save record). This module never imports game.ts.
-import { CRAB_KIND, crabLandAt, clearCrabPools, clearCrabGuys, fishFlee, crabPools, noteCrabSlain } from "./land-crab.js?v=r1445-8a881246b864";
+import { CRAB_KIND, crabLandAt, clearCrabPools, clearCrabGuys, fishFlee, crabPools, noteCrabSlain } from "./land-crab.js?v=r1447-180d9b8392bd";
 
 const crabById = (game, id) => { if (id == null) return null; for (const e of game.enemies || []) if (e.id === id && e.kind === CRAB_KIND) return e; return null; };
 

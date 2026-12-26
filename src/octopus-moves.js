@@ -11,9 +11,9 @@
 // The pose contract the art reads (octopus-rig.ts): e.octoPose, e.octoK, e.octoHeading, e.octoMedium, e.octoAlt, e.octoInflate,
 // e.octoSink, e.octoArm, e.octoAimX / e.octoAimY, e.octoBeamA, e.octoWalk, e.octoSpin, e.octoFx (its pools and clock), e.octoBeam (the
 // laser or the jet: on, kind, a, len, width).
-import { hashSeed } from "./random.js?v=r1445-8a881246b864";
-import { OCTO, OCTO_ATTACKS, OCTO_GRABS, OCTO_PAIRING, isOctopus, octoMoveIn } from "./great-octopus.js?v=r1445-8a881246b864";
-import { OCTO_ARMS } from "./octopus-rig.js?v=r1445-8a881246b864";
+import { hashSeed } from "./random.js?v=r1447-180d9b8392bd";
+import { OCTO, OCTO_ATTACKS, OCTO_GRABS, OCTO_PAIRING, isOctopus, octoMoveIn } from "./great-octopus.js?v=r1447-180d9b8392bd";
+import { OCTO_ARMS } from "./octopus-rig.js?v=r1447-180d9b8392bd";
 
 const TAU = Math.PI * 2;
 const hyp = (x, y) => Math.sqrt(x * x + y * y);

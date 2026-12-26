@@ -22,7 +22,7 @@
 // spawn where the shadow is when you pick up your finger"): a press sets the shadow `near` you; holding the button carries it
 // outward at `grow` tiles a second (after `tapGrace` seconds, so a tap is the shortest hold) up to `distance`; letting go
 // settles the clone there. `placeRange` stays the farthest a placement may reach.
-import { GLYPHS, echoPlan } from "./glyphs.js?v=r1445-8a881246b864";
+import { GLYPHS, echoPlan } from "./glyphs.js?v=r1447-180d9b8392bd";
 export const SHADOW_CLONE = { distance: 5, placeRange: 5, share: .5, blockedFor: 1, near: 1, grow: 6, tapGrace: .12 };
 // AIM_SURFACE (Tim, 2026-12-25): the shadow stands on the surface it is set on (a canopy deck, a bough, a roof, the ground), and
 // stepping into it lands her there. It reaches `rise` levels over where she stands at most (Rift Step's own rise in the standard

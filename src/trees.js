@@ -14,9 +14,9 @@
 //   levels under the branch above, so a fall off the higher branch lands on one (it hurts) and the climb goes on from there;
 // - leaves on its branches (the tips always), and decorative boughs drawn off its trunk, which nothing walks on.
 // Bounded: at most two trees, a few thousand tile checks, once per section; nothing spawns up there.
-import { landDeckKind, mendLandDecks } from "./landform-decks.js?v=r1445-8a881246b864"; // landscape 46: land decks share the layer (their own mend)
-import { hashSeed, byHash } from "./random.js?v=r1445-8a881246b864";
-import { layCanopyLife, mendCanopyLife } from "./canopy-life.js?v=r1445-8a881246b864"; // TREES_V28: life up in the canopy
+import { landDeckKind, mendLandDecks } from "./landform-decks.js?v=r1447-180d9b8392bd"; // landscape 46: land decks share the layer (their own mend)
+import { hashSeed, byHash } from "./random.js?v=r1447-180d9b8392bd";
+import { layCanopyLife, mendCanopyLife } from "./canopy-life.js?v=r1447-180d9b8392bd"; // TREES_V28: life up in the canopy
 
 export const TREE_VERSION = 13;
 // Release 672 (landscape version 14; Tim, 2026-11-01: "I haven't seen any tall trees"): a survey found the version 13 search

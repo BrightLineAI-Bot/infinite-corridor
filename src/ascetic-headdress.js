@@ -1,6 +1,6 @@
 // The Ascetic's Headdress (Tim, 2026-11-30; the tuned "T7" numbers): a primary with no basic attack. Worn in the weapon slot it
 // gives no swing, no weapon art and no Transpose seal: Attack does nothing until the Viscera gauge is full. This module holds its
-// numbers, its rare finds (one at every Infinite tier, through sky-hammer.js?v=r1445-8a881246b864's shared tiered-find helpers), the gauge, the Wave,
+// numbers, its rare finds (one at every Infinite tier, through sky-hammer.js?v=r1447-180d9b8392bd's shared tiered-find helpers), the gauge, the Wave,
 // Tainted Ground and its awakened eruptions, the per-foe marks the hit rules read, the saved runtime and the drawings; game.ts,
 // hit-cast-passives.ts (the damage-taken and damage-dealt multiples), cosmetics.ts (the body while worn) and the renderers call it.
 //
@@ -43,7 +43,7 @@
 // it settle the banked spikes erupt under it one after another (tickAscetic, spikeTick); a fixed pool of `pool` spikes, Close
 // View's solid ones in ascetic-spikes-cv.ts.
 //
-// FINDS (ASCETIC_FIND): rare world finds, one at every Infinite tier the Wayfarer reaches, through sky-hammer.js?v=r1445-8a881246b864's tiered-find
+// FINDS (ASCETIC_FIND): rare world finds, one at every Infinite tier the Wayfarer reaches, through sky-hammer.js?v=r1447-180d9b8392bd's tiered-find
 // helpers (save.asceticHeaddress = { v: 1, unlocked, finds: [...] }); never a milestone, never forged, never given. Once one is
 // taken it joins the drops (items.ts FOUND_LOOT, share .1).
 //
@@ -52,11 +52,11 @@
 // own area), and the aura's heat and the live Tainted Puddles (in their area; 2026-12-25, additive), so a reload resumes mid-zone
 // exactly. Bounds: one runtime record per Game, a fixed pool of eruption flashes, a fixed pool of puddles, one wave flash;
 // per-foe records live in a WeakMap (never on the foe, never saved). No per-frame allocation.
-import { hashSeed } from "./random.js?v=r1445-8a881246b864";
-import { relicStatusDamage, relicStatusDuration, RELIC_STATUS_STRETCH_MAX } from "./relic-armor.js?v=r1445-8a881246b864"; // the Timemaster's Garb: Tainted Ground lingers longer, its eruptions hit harder
-import { registerTierFind, ensureTierFinds, layTierFinds, tierFindScent, openTierFind, chooseTierFinds } from "./sky-hammer.js?v=r1445-8a881246b864";
-import { meterFillBonus, METER_GLYPH } from "./glyphs.js?v=r1445-8a881246b864"; // Brimming: the gauge fills faster (2026-12-24)
-import { chargeRingSpec, drawChargeRing, CHARGE_RING } from "./charge-ring.js?v=r1445-8a881246b864"; // the charged Pop's ring (the shared charge ring)
+import { hashSeed } from "./random.js?v=r1447-180d9b8392bd";
+import { relicStatusDamage, relicStatusDuration, RELIC_STATUS_STRETCH_MAX } from "./relic-armor.js?v=r1447-180d9b8392bd"; // the Timemaster's Garb: Tainted Ground lingers longer, its eruptions hit harder
+import { registerTierFind, ensureTierFinds, layTierFinds, tierFindScent, openTierFind, chooseTierFinds } from "./sky-hammer.js?v=r1447-180d9b8392bd";
+import { meterFillBonus, METER_GLYPH } from "./glyphs.js?v=r1447-180d9b8392bd"; // Brimming: the gauge fills faster (2026-12-24)
+import { chargeRingSpec, drawChargeRing, CHARGE_RING } from "./charge-ring.js?v=r1447-180d9b8392bd"; // the charged Pop's ring (the shared charge ring)
 
 export const ASCETIC = Object.freeze({
   name: "Ascetic's Headdress", key: "primary-ascetic-headdress", property: "ascetic",
@@ -81,7 +81,9 @@ export const ASCETIC = Object.freeze({
     // all enemies within the radius... just like a constant burn", never shared). While it burns it banks heat (whatever the foes),
     // `bank` x the fill s of her rate a second, held up to `store` s of it; a Smite Pop (tap or charged) adds it, shared among
     // the popped foes with the Pop's own scale (the gauge, the charge level, Heavy and Swift), and it empties with the gauge.
-    aura: Object.freeze({ radius: 3, minRadius: .8, tick: .25, burn: .05, bank: .06, store: 2.5, puffs: 10 }),
+    // DRAWN (drawAura, ASCETIC_LOOK.aura; Tim, 2026-12-26): a light red hue on the ground to its reach, organic and drifting,
+    // deeper with the stored heat, and a small ragged ring round her, capped so it never grows louder than its low-heat look.
+    aura: Object.freeze({ radius: 3, minRadius: .8, tick: .25, burn: .05, bank: .06, store: 2.5 }),
     // TAINTED PUDDLES (2 s, Tim 2026-12-26; were 1.5): each Viscera Spike that strikes leaves a puddle under its foe, `radius` tiles, `secs` s (x the Garb's
     // stretch, as Tainted Ground's life: relicStatusDuration); foes inside are marked as Tainted Ground marks them (ASCETIC.ground
     // `taken` more from her, `slow`, `foeCut`; one mark however many overlap). No pull. A fixed pool of `pool` (the oldest reused).
@@ -188,13 +190,13 @@ export const ASCETIC = Object.freeze({
 // become a gold ceremonial mask with a serene face under a crown of gold rays. Read through cosmetics.ts bodyLook, so both views
 // and the Wardrobe draw it as they draw a body skin, only while the Headdress is equipped. `kit`: close-view-player-forms.ts
 // CLOSE_VIEW_ASCETIC_KIT (his) and CLOSE_VIEW_ASCETIC_KIT_F (hers, with the chest wrap); `shade` 3: the hero shader's gaunt skin
-// and gold (close-view-hero-gl.ts u_body 3) and close-view-hero.js?v=r1445-8a881246b864's gaunt fit; `std.ascetic`: Standard View's colours
+// and gold (close-view-hero-gl.ts u_body 3) and close-view-hero.js?v=r1447-180d9b8392bd's gaunt fit; `std.ascetic`: Standard View's colours
 // (renderer.ts drawAsceticStd).
 export const ASCETIC_BODY = Object.freeze({ skin: "ascetic-headdress", kit: Object.freeze({ male: "ascetic", female: "asceticF" }), shade: 3,
   std: Object.freeze({ ascetic: Object.freeze({ skin: "#c09a74", skinLit: "#dcbb92", skinDark: "#866249", rib: "#74513b", rag: "#9a8562", ragDark: "#62513a", ragLit: "#bba882", band: "#5a4430",
     ash: "#a39483", gold: "#e0ad3c", goldLit: "#ffe08a", goldDark: "#8a5a12", lid: "#7a4d10", mark: "#a3122e", hair: "#d8d4c8", foot: "#6e5a48" }) }) });
 
-// The rare finds: sky-hammer.js?v=r1445-8a881246b864's tiered-find rules on their own versioned key (a new placement rule takes a new key).
+// The rare finds: sky-hammer.js?v=r1447-180d9b8392bd's tiered-find rules on their own versioned key (a new placement rule takes a new key).
 export const ASCETIC_FIND = Object.freeze({
   v: 1, key: "ascetic-headdress-find:v1", kind: "hermitShrine", tiers: 40,
   ring: Object.freeze({ min: 4, max: 10, perTier: 1, perTier2: 2, cap: 60 }),
@@ -204,7 +206,7 @@ export const ASCETIC_FIND = Object.freeze({
 });
 
 const num = (v, lo, hi, d = 0) => { const n = Number(v); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d; };
-// Viscera Spikes: whether it is set in a Lattice passive slot and working is lattice-fields.js?v=r1445-8a881246b864's (spikesSlotted, spikesOn,
+// Viscera Spikes: whether it is set in a Lattice passive slot and working is lattice-fields.js?v=r1447-180d9b8392bd's (spikesSlotted, spikesOn,
 // spikesIdle: the Lattice's reads live there); game.ts asceticSpikes() answers it for the hit rule. Offered in the Lattice once a Headdress has been found (save.asceticHeaddress.unlocked), or already set (constellation.ts, menu-arcanum.ts).
 export const spikesOffered = (save) => save?.asceticHeaddress?.unlocked === true || (Array.isArray(save?.lattice?.passives) && save.lattice.passives.includes(ASCETIC.spikes.key));
 export const isAscetic = (item) => !!item && (item.id === ASCETIC.key || item.name === ASCETIC.name || String(item.id || "").startsWith(`${ASCETIC.key}-`));
@@ -654,6 +656,10 @@ export const ASCETIC_LOOK = Object.freeze({
   gauge: Object.freeze({ segments: 12, radius: .58, gap: .09, sqStd: .5, lift: .37 }),
   wave: Object.freeze({ gather: .14, burst: .55, drops: 18, streaks: 16, life: .9 }),
   eruption: Object.freeze({ swell: .2, thrust: .12, sink: .55, spikes: 7, drops: 9, life: .62 }),
+  // The Viscera Aura (drawAura, 2026-12-26): `hue` the ground tint's alpha with no heat, `heat` more at a full store; `wobble`
+  // its edge's raggedness, `drift` how fast its shape turns; `lowEdge` edge points on the low tier. The ring round her: at most
+  // `ring` tiles, its look held at the gauge fill `cap` (the low-heat look Tim liked: never louder than that).
+  aura: Object.freeze({ hue: .05, heat: .07, wobble: 1.4, drift: .5, lowEdge: 24, ring: 1.05, cap: .35 }),
   // Viscera Spikes (Standard View; Close View's solid spikes: ascetic-spikes-cv.ts): the ground splits (`crack` s), a spike of
   // crimson flesh tipped with bone thrusts up through the foe (or arcs over into the foe it curves to) by `thrust` of its life,
   // holds, and sinks from `sink`; `side` smaller spikes round its root; `height` tiles; `drops` thrown at the strike.
@@ -671,8 +677,8 @@ const VEINS = [[0, 0, .22, .1, .46, .04, .7, .18, .93, .12], [0, 0, -.14, .26, -
 const quiet = (game) => !!(game.presentation?.reduceMotion || game.presentation?.safeMode);
 const lowTier = (game) => game.presentation?.effectiveQuality === "low";
 // The pool's ragged edge as a path (radius R px, squash sq), its noise turning slowly.
-function poolPath(ctx, x, y, R, sq, t, still, k = 1) {
-  const G = ASCETIC_LOOK.ground, n = G.edge; ctx.beginPath();
+function poolPath(ctx, x, y, R, sq, t, still, k = 1, n = ASCETIC_LOOK.ground.edge) {
+  const G = ASCETIC_LOOK.ground; ctx.beginPath();
   for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2; let e = 0; for (const [c, ph, w] of G.waves) e += w * Math.sin(c * a + ph + (still ? 0 : t * .35 * (c % 3 + 1)));
     const r = R * (1 + e * k); i ? ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r * sq) : ctx.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r * sq); }
   ctx.closePath();
@@ -710,8 +716,8 @@ export function drawAsceticGround(ctx, game, toScreen, s, t, floor = null) {
       PT.x = f.x; PT.y = f.y; const [x, y] = toScreen(PT);
       ctx.globalAlpha = .42 * drain; ctx.fillStyle = L.deep; poolPath(ctx, x, y, R, sq, t + f.seq, still, 2); ctx.fill();
       ctx.globalAlpha = (.22 + .1 * beat) * drain; ctx.fillStyle = L.crimson; poolPath(ctx, x, y, R * .7, sq, t + f.seq + 2, still, 2.6); ctx.fill();
-      ctx.globalAlpha = .7 * drain; ctx.strokeStyle = L.gold; ctx.lineWidth = Math.max(1, s * .022); poolPath(ctx, x, y, R, sq, t + f.seq, still, 2); ctx.stroke(); }
-    const U = K?.aura; if (U?.on && p && p.hp > 0 && U.r > 0) drawAura(ctx, U, p, toScreen, s, t, still, low, !!floor); // the Viscera Aura (awakened, Smite mode)
+      ctx.globalAlpha = .5 * drain; ctx.strokeStyle = L.gold; ctx.lineWidth = Math.max(1, s * .022); poolPath(ctx, x, y, R, sq, t + f.seq, still, 2); ctx.stroke(); } // a thin rim, quieter than the ground's (2026-12-26)
+    if (K && worn && K.aura.on && K.aura.r > 0 && p && p.hp > 0) drawAura(ctx, K, p, toScreen, s, t, still, low, !!floor); // the Viscera Aura (awakened, Smite mode): a light hue to its reach, a small ring round her
     if (worn && p && p.hp > 0) { // the gauge: a ring of beads at her feet that fill crimson, then all turn gold and beat; the ground's time while it is down
       const Gg = V.gauge, sq = floor ? 1 : Gg.sqStd; PT.x = p.x + .5; PT.y = p.y + .45 + (floor ? 0 : Gg.lift); const [x, y] = toScreen(PT), R = s * Gg.radius, n = Gg.segments, g = K ? asceticGauge(game) : 0, Z = K?.zone, full = !Z?.on && g >= 1, beat = beatAt(t * 1.4, still), span = Math.PI * 2 / n;
       const frac = Z?.on ? Math.max(0, Z.left) / (Z.max || ASCETIC.ground.secs) : g;
@@ -725,24 +731,22 @@ export function drawAsceticGround(ctx, game, toScreen, s, t, floor = null) {
     }
   } finally { ctx.restore(); }
 }
-// The Viscera Aura (both views, under the actors; Close View on its floor): a smouldering crimson haze to its reach, a ragged
-// burning rim, and `puffs` clouds of fire and smoke rising off the rim (on Close View's floor they swell in place), hotter and
-// thicker as the gauge fills; gold sparks over the heart at a full gauge. Reduced motion holds it still. No allocation.
-function drawAura(ctx, U, p, toScreen, s, t, still, low, flat) {
-  const L = ASCETIC.look, A = ASCETIC.awakened.aura, f = clamp01(U.fill), R = U.r * s, sq = flat ? 1 : .5, beat = beatAt(t * .8, still);
+// The Viscera Aura (both views, under the actors; Close View on its floor; Tim, 2026-12-26: "the aura in this picture was dope...
+// doesn't need to look more powerful than this... extend the penumbra on the floor so it can be like a light red hue that extends
+// to the full maximum distance... organic in shape, like it was before. The bubbles were too wild."): a light red tint on the
+// ground to the aura's reach (auraRadius), its ragged edge slowly turning, deeper with the stored heat (heat / auraStore); and the
+// small ragged ring round her (a haze, a hot heart, a burning rim), at most `ring` tiles and drawn as at a fill of `cap` at most.
+// No bubbles, no sparks. Reduced motion holds it still; the low tier draws a coarser edge. No allocation.
+function drawAura(ctx, K, p, toScreen, s, t, still, low, flat) {
+  const L = ASCETIC.look, V = ASCETIC_LOOK.aura, U = K.aura, f = Math.min(V.cap, clamp01(U.fill)), k = clamp01(U.heat / auraStore(asceticRate(K)));
+  const sq = flat ? 1 : .5, beat = beatAt(t * .8, still), edge = low ? V.lowEdge : ASCETIC_LOOK.ground.edge;
   PT.x = p.x + .5; PT.y = p.y + .45; const [x, y] = toScreen(PT);
-  ctx.globalAlpha = (.08 + .12 * f) * (.85 + .15 * beat); ctx.fillStyle = L.blood; poolPath(ctx, x, y, R, sq, t * 1.6, still, 1.8); ctx.fill(); // the haze
-  ctx.globalAlpha = .1 + .1 * f; ctx.fillStyle = L.gold; poolPath(ctx, x, y, R * .45, sq, t * 2 + 3, still, 2.4); ctx.fill(); // its hot heart
-  ctx.globalAlpha = .35 + .4 * f; ctx.strokeStyle = L.vein; ctx.lineWidth = Math.max(1.5, s * (.04 + .04 * f)); poolPath(ctx, x, y, R, sq, t * 1.6, still, 1.8); ctx.stroke(); // the burning rim
-  ctx.globalAlpha = .3 + .3 * f; ctx.strokeStyle = L.gold; ctx.lineWidth = Math.max(1, s * .02); poolPath(ctx, x, y, R * 1.04, sq, t * 1.6 + 1, still, 1.8); ctx.stroke();
-  const n = low ? Math.ceil(A.puffs / 2) : A.puffs;
-  for (let i = 0; i < n; i++) { const ph = still ? .4 : (t * (.55 + .25 * f) + i / n) % 1, a = i / n * Math.PI * 2 + (still ? 0 : t * .25), rr = R * (.82 + .14 * ((i * .618) % 1)), lift = flat ? 0 : ph * s * (.5 + .7 * f), size = s * (.12 + .14 * f) * (.6 + .8 * Math.sin(ph * Math.PI));
-    const px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr * sq - lift;
-    ctx.globalAlpha = (.18 + .2 * f) * Math.sin(ph * Math.PI); ctx.fillStyle = L.deep; ctx.beginPath(); ctx.arc(px, py - size * .4, size * 1.25, 0, 7); ctx.fill(); // smoke
-    ctx.globalAlpha = (.35 + .4 * f) * Math.sin(ph * Math.PI); ctx.fillStyle = i % 3 ? L.blood : L.gold; ctx.beginPath(); ctx.arc(px, py, size, 0, 7); ctx.fill(); // fire
-    if (!low) { ctx.globalAlpha *= .8; ctx.fillStyle = L.goldCore; ctx.beginPath(); ctx.arc(px, py + size * .15, size * .4, 0, 7); ctx.fill(); } }
-  const full = U.heat > 0 && f >= 1; // a full gauge: sparks over the heart
-  if (full && !low && !still) { ctx.fillStyle = L.goldCore; for (let i = 0; i < 5; i++) { const ph = (t * 1.1 + i * .2) % 1, a = i * 2.2 + 1; ctx.globalAlpha = Math.sin(ph * Math.PI) * .9; ctx.beginPath(); ctx.arc(x + Math.cos(a) * R * .3, y + Math.sin(a) * R * .3 * sq - (flat ? 0 : ph * s * 1.2), Math.max(1, s * .035), 0, 7); ctx.fill(); } }
+  ctx.globalAlpha = V.hue + V.heat * k; ctx.fillStyle = L.blood; poolPath(ctx, x, y, U.r * s, sq, t * V.drift + 7, still, V.wobble, edge); ctx.fill(); // the hue, to its reach
+  const R = Math.min(U.r, V.ring) * s;
+  ctx.globalAlpha = (.08 + .12 * f) * (.85 + .15 * beat); ctx.fillStyle = L.blood; poolPath(ctx, x, y, R, sq, t * 1.6, still, 1.8, edge); ctx.fill(); // the ring's haze
+  ctx.globalAlpha = .1 + .1 * f; ctx.fillStyle = L.gold; poolPath(ctx, x, y, R * .45, sq, t * 2 + 3, still, 2.4, edge); ctx.fill(); // its hot heart
+  ctx.globalAlpha = .35 + .4 * f; ctx.strokeStyle = L.vein; ctx.lineWidth = Math.max(1.5, s * (.04 + .04 * f)); poolPath(ctx, x, y, R, sq, t * 1.6, still, 1.8, edge); ctx.stroke(); // the burning rim
+  ctx.globalAlpha = .3 + .3 * f; ctx.strokeStyle = L.gold; ctx.lineWidth = Math.max(1, s * .02); poolPath(ctx, x, y, R * 1.04, sq, t * 1.6 + 1, still, 1.8, edge); ctx.stroke();
 }
 // The Wave and the eruptions (Standard View over the actors, combat-visuals.ts drawRangedEffects; Close View on its floor, after
 // the ground: `floor` set, nothing lifted). One pass over the fixed records; no allocation (no gradients).

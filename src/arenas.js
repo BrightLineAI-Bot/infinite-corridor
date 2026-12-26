@@ -1,8 +1,8 @@
-import { rng, pick, hashSeed, byHash } from "./random.js?v=r1445-8a881246b864";
-import { annotateDungeon, DUNGEON_SIZE_PROFILES, ORDINARY_GENERATOR_VERSION } from "./dungeon-framework.js?v=r1445-8a881246b864";
-import { PACK_ECOLOGY_ADDITIONS, PACK_DENSITY, MONSTER_PACK_VERSION } from "./monster-pack.js?v=r1445-8a881246b864";
-import { LETHAL_KINDS } from "./landscape.js?v=r1445-8a881246b864";
-import { rosterEcology } from "./crossing-variety.js?v=r1445-8a881246b864"; // crossing variety (2026-12-24): a crossing pinned to a roster draws from it
+import { rng, pick, hashSeed, byHash } from "./random.js?v=r1447-180d9b8392bd";
+import { annotateDungeon, DUNGEON_SIZE_PROFILES, ORDINARY_GENERATOR_VERSION } from "./dungeon-framework.js?v=r1447-180d9b8392bd";
+import { PACK_ECOLOGY_ADDITIONS, PACK_DENSITY, MONSTER_PACK_VERSION } from "./monster-pack.js?v=r1447-180d9b8392bd";
+import { LETHAL_KINDS } from "./landscape.js?v=r1447-180d9b8392bd";
+import { rosterEcology } from "./crossing-variety.js?v=r1447-180d9b8392bd"; // crossing variety (2026-12-24): a crossing pinned to a roster draws from it
 
 export const ARENA_FAMILIES=["sentinel-manufactory","rootbound-crown","shattered-observatory","drowned-relay-rim","biomechanical-aperture","ruined-fortress-court","ash-amphitheater","alien-vault"];
 const FAMILY_RULES={

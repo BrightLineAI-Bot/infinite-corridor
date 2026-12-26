@@ -1,13 +1,13 @@
 // Payload Bay, Thunderbelly's Echo (Tim, 2026-12-18; its numbers and rules: sky-whale.ts PAYLOAD_BAY). A hybrid's Echo: spells load
-// the weapon, the weapon hurries the spells. game.ts calls payloadCast when she casts (spell-cast.js?v=r1445-8a881246b864's echoEvent "spell" path, through
+// the weapon, the weapon hurries the spells. game.ts calls payloadCast when she casts (spell-cast.js?v=r1447-180d9b8392bd's echoEvent "spell" path, through
 // the game's passiveCast hook), payloadHit from landHit for her weapon and tool hits (payloadSource decides), and payloadTick once a
 // frame. The mini-rockets go straight to health (never game.landHit or a glyph proc), so they are no hit: nothing chains, nothing
 // reloads the bay, no Echo copies them. Runtime only (game._payloadBay, made once a game: a fixed rocket list); a reload or a new area
 // drops the bay, the count and the rockets, as the other Echo marks. Nothing allocated per frame or per hit beyond the visual records
 // the other Echoes push too (glyphVisuals, which the game ages out).
-import { PAYLOAD_ECHO_ID, PAYLOAD_BAY } from "./sky-whale.js?v=r1445-8a881246b864";
-import { hasEcho } from "./echoes.js?v=r1445-8a881246b864";
-import { unharmablePerson } from "./townsfolk.js?v=r1445-8a881246b864";
+import { PAYLOAD_ECHO_ID, PAYLOAD_BAY } from "./sky-whale.js?v=r1447-180d9b8392bd";
+import { hasEcho } from "./echoes.js?v=r1447-180d9b8392bd";
+import { unharmablePerson } from "./townsfolk.js?v=r1447-180d9b8392bd";
 
 const C = PAYLOAD_BAY;
 const hyp = (x, y) => Math.sqrt(x * x + y * y);

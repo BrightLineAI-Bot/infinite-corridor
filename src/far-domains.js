@@ -12,10 +12,10 @@
 // The Thornglass Caldera (the Questing Beast's): black basalt round a smooth fighting floor, ringed by crystals as tall as towers
 // that have burst out of the rock, with a river of lava beyond them crossed by four causeways, one to each gate, and lava pools
 // in the corners. Nothing lives there but its beast.
-import { hashSeed } from "./random.js?v=r1445-8a881246b864";
-import { FAR_DOMAINS } from "./far-realms.js?v=r1445-8a881246b864";
-import { valueNoise } from "./landscape.js?v=r1445-8a881246b864";
-import { DOMAIN_LOOKS, domainKinds } from "./domain-looks.js?v=r1445-8a881246b864";
+import { hashSeed } from "./random.js?v=r1447-180d9b8392bd";
+import { FAR_DOMAINS } from "./far-realms.js?v=r1447-180d9b8392bd";
+import { valueNoise } from "./landscape.js?v=r1447-180d9b8392bd";
+import { DOMAIN_LOOKS, domainKinds } from "./domain-looks.js?v=r1447-180d9b8392bd";
 
 export const THORNGLASS = {
   floor: 7, // radius of the smooth fighting floor
