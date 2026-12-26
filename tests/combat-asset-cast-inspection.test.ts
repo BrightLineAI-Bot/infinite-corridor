@@ -11,9 +11,9 @@ const pressA=(game,now)=>game.update(0,{state:{x:0,y:0},consume:(action)=>action
 
 test('Combat Asset registry preserves the original combat and cast entries before the Needle inspection',()=>{
   const all=scenariosForLab('combat-assets'),original=['blade-spark-ashling','pike-spindle-hound','cleaver-bombard-crawler','blade-bombard-pallid-crawler','blade-hammerfall-brute','cleaver-sweep-marshal','cleaver-mirage-stalker','blade-orrery-sentinel','pike-blunder-caster','blade-arc-wave-wisp','fists-spindle-flying','pike-echo-inspection','cleaver-echo-inspection','salvage-echo-inspection'];
-  assert.equal(all.length,37);assert.equal(all[35].id,'blade-needle-ashling');assert.equal(all[36].id,'nimbus-ride');/* 2026-12-24: +1 cast inspection, Heavenly Pact *//* 2026-12-18: the Nimbus's ride *//* 2026-11-29: +2 cast inspections, Cripple Vortex and Kneecapper */assert.deepEqual(all.slice(0,14).map(q=>q.id),original);
-  assert.deepEqual(all.slice(14,35).map(q=>q.id),[...spellIds.map(id=>`cast-spell-${id}`),...skillIds.map(id=>`cast-skill-${id}`)]);
-  assert.deepEqual(all.slice(14,35).map(q=>q.label),[...Object.values(SPELLS).map(q=>`Cast inspection · ${q.name}`),...Object.values(APERTURE_SKILLS).map(q=>`Cast inspection · ${q.name}`)]);
+  assert.equal(all.length,38);assert.equal(all[36].id,'blade-needle-ashling');assert.equal(all[37].id,'nimbus-ride');/* 2026-12-26: +1 cast inspection, Forestroke *//* 2026-12-24: +1 cast inspection, Heavenly Pact *//* 2026-12-18: the Nimbus's ride *//* 2026-11-29: +2 cast inspections, Cripple Vortex and Kneecapper */assert.deepEqual(all.slice(0,14).map(q=>q.id),original);
+  assert.deepEqual(all.slice(14,36).map(q=>q.id),[...spellIds.map(id=>`cast-spell-${id}`),...skillIds.map(id=>`cast-skill-${id}`)]);
+  assert.deepEqual(all.slice(14,36).map(q=>q.label),[...Object.values(SPELLS).map(q=>`Cast inspection · ${q.name}`),...Object.values(APERTURE_SKILLS).map(q=>`Cast inspection · ${q.name}`)]);
 });
 
 test('all eighteen quiet fixtures bind the real eligible castable to public Spell A without auto-casting',()=>{

@@ -658,6 +658,41 @@ export const HEAVENLY_PACT = {
   },
   flares: 8, flareLife: .35,
 };
+// Forestroke (Tim, 2026-12-26: "a spell you can activate that lets you lay down your Transpose by spending stamina... use all your
+// charged moves that need like 3 hits to arm, using stamina instead"). A spell (items.ts `forestroke`, slotted like any) that, cast,
+// readies at once every move of the build in hand that is armed by swings and is not armed yet (spell-cast.ts primeMoves):
+//   - the weapon's held art or ladder (weapon-arts.ts: three presses arm it): Lava Slash, Blade Stream, Cinder Javelin, the Cyclone
+//     Heel, Transpose, Breach, Impact Crater, Broil, and the ladders that take it over (Mage Master, Extinction, Night Hawk, the
+//     Trephining Blade's and the Rampart Staff's); the Architect's Compass's full band (its own three taps);
+//   - the awakened move's "every third" count, so the next swing that counts releases it: Fissure, Returning blades, Lance,
+//     Spell runes, Cripple clones, the Starfall wave, the Rampart Staff's Keynote, the Trephining Blade's Heartstring, the Bender's
+//     Gourd's Tide Crash and the Compass's Grinding Tiles.
+//   Resources are left alone (they are banks, not arming): the Mage meter's pips, the Headdress's Viscera gauge, Titan's Hunger.
+// cost: `perSwing` of maximum stamina for every swing it saves (the presses or swings each counter still lacked, added up), rounded,
+//   at least `min`. Nothing left to ready: it is not cast, costs nothing and leaves its cooldown alone (`messages.ready`); too little
+//   stamina: refused, nothing changes.
+// cooldown: SPELLS.forestroke.cooldown, cut like any spell's (glyphs, the Pairing, armour; spellCooldownFor, never below 0).
+// bypass (Tim, 2026-12-26: "you should be able to use Essence Walk or Heavenly Pact"): while one of the cooldown-bypass `states` is
+//   open (a Game clock name -> its cost multiple), a Forestroke still recovering casts anyway for that multiple of its own cost,
+//   and its cooldown carries on as it was (as Essence Walk's stamina casts). The doubled cost REPLACES Essence Walk's own price
+//   (ESSENCE_WALK.cost): it is never added on top. Both open: the cheaper multiple.
+// feedback: a flash at the weapon hand for the art (weapon-arts.ts "primed") and one round her for an awakened count
+//   (awakened-arts.ts "primed"), in their fixed pools; the art's armed glint shows as ever.
+export const FORESTROKE = {
+  perSwing: .025, min: 4,
+  bypass: { states: { essenceUntil: 2, pactUntil: 2 } },
+  messages: { ready: "Forestroke: everything is already readied.", none: "Forestroke: nothing in your hands is armed by swings." },
+};
+// The stamina a Forestroke saving `swings` swings costs at maximum stamina `maxStamina` (never NaN, never negative).
+export function forestrokeCost(maxStamina, swings) {
+  const n = Math.max(0, Math.floor(Number(swings) || 0)); if (!n) return 0;
+  return Math.max(FORESTROKE.min, Math.round(Math.max(0, Number(maxStamina) || 0) * FORESTROKE.perSwing * n));
+}
+// The cooldown-bypass multiple open on `game` at `now` (ms), or 0: none open.
+export function forestrokeBypass(game, now) {
+  const S = FORESTROKE.bypass.states; let best = 0; for (const clock in S) { const m = Number(S[clock]); if (now < (Number(game?.[clock]) || 0) && m > 0 && (!best || m < best)) best = m; }
+  return best;
+}
 export const PACT_COLORS = { glow: "#ffe3a02e", rim: "#fff2c8", edge: "#3a2a06", flare: "#ffd36a", core: "#fffbe8" };
 // The class of a weapon (its items.ts weaponKey), or the fallback for one not listed.
 export const pactClassOf = (key) => { const P = HEAVENLY_PACT, c = P.weapons[key]; return c && P.classes[c] ? c : P.fallback; };

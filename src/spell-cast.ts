@@ -11,6 +11,14 @@ import { relicSpellScale, relicSpellDuration } from "./relic-armor.ts"; // relic
 import { mireWalkDive, mireUnder, mirePress } from "./beast-passive-run.ts"; // Mire Walk (Tim, 2026-12-12)
 import { ACTION_MOTION, stampCastVisual } from "./action-motion.ts";
 import { AIM_MARK, AUTO_AIM, echoShotTimers, mapWidth, projectileDirection } from "./tool-kit.ts";
+import { FORESTROKE, forestrokeCost, forestrokeBypass } from "./brawler-spells.ts"; // Forestroke (2026-12-26)
+import { AWAKENED_ARTS, awakenedFor, primeWeaponArt } from "./weapon-arts.ts";
+import { awakenedPrimed } from "./awakened-arts.ts";
+import { RAMPART_STAFF, rampartState } from "./rampart-staff.ts";
+import { TREPHINING_BLADE, bladeState } from "./trephining-blade.ts";
+import { BENDERS_GOURD, gourdState } from "./benders-gourd.ts";
+import { ARCHITECTS_COMPASS, compassState, isCompassItem } from "./architects-compass.ts";
+import { isBendersGourd, isTrephiningBlade, isRampartStaff } from "./items.ts";
 import { BRAWLER, BRAWLER_ECHO, ESSENCE_WALK, HEAVENLY_PACT, pactCost, pactShare, IMBUE, essenceCastScale, essenceExempt, essenceLockout, essenceSpellCost } from "./brawler-spells.ts";
 import { ASCETIC, isAscetic } from "./ascetic-headdress.ts"; // Imbue Weapon with the Headdress: its message (2026-12-24)
 import { CRIPPLE } from "./cripple.ts";
@@ -31,7 +39,7 @@ import { staggerClass } from "./monster-pack.ts";
 // The cast gesture each spell and Aperture skill plays (action-motion.ts stampCastVisual; game.ts re-exports it).
 export const CAST_GESTURES=Object.freeze({
   'cinder-dart':'focus-forward','ember-ring':'outward-ring','grave-sun':'raised-orb','shadow-clone':'dusk-split','gravity-well':'compression','stillpoint':'time-ward',
-  aegis:'crossed-ward','shadow-boxing':'fighting-stance','fire-burst':'fan-release','imbue-weapon':'weapon-imbue','essence-walk':'flow-forward','heavenly-pact':'fighting-stance','orbit-volley':'orbit-gather','cripple-vortex':'outward-ring','kneecapper':'focus-forward',
+  aegis:'crossed-ward','shadow-boxing':'fighting-stance','fire-burst':'fan-release','imbue-weapon':'weapon-imbue','essence-walk':'flow-forward','heavenly-pact':'fighting-stance','forestroke':'power-draw','orbit-volley':'orbit-gather','cripple-vortex':'outward-ring','kneecapper':'focus-forward',
   'ember-form':'form-rise',quickening:'acceleration','veil-guard':'body-ward','force-channel':'power-draw','aerial-step':'traversal-brace','rift-step':'rift-fold',
 });
 
@@ -57,6 +65,7 @@ export function castSpellEffect(game, spellId = null) {
   if (spellId && SPELLS[spellId]) game.save.equippedSpell = spellId; // the readied spell is the glyph host
   const spell = SPELLS[game.save.equippedSpell] || SPELLS["ember-ring"], cds = (game.save.magicSkills ||= {}).cooldowns ||= {}, key = `spell:${spell.id}`, remaining = spellId ? cds[key] || 0 : game.spellCooldownRemaining; // slots use per-spell cooldowns; the legacy call keeps its single one
   if (exploring(game.save) && !spellOpen(game.save, spell.id)) { game.message = `${spell.name} is not yours yet.`; return false; } // progression Phase 3: Exploration's level gates (Classic never reaches this)
+  if (spell.primer) return game.castForestroke(spell, cds, key, remaining); // Forestroke (2026-12-26): its own cooldown bypass (Essence Walk, Heavenly Pact)
   if (remaining > 0 && game.essenceCostFor(spell.id) != null && !game.followUpPress(spell)) return game.essenceCast(spell, cds, key, spellId, remaining); // Essence Walk (2026-11-05)
   if (remaining > 0 && game.essenceLocked(spell.id) && (game.lastUpdateNow || 0) < (game.essenceUntil || 0)) { game.message = `${spell.name} is locked: your stamina ran out. It recovers in ${Math.ceil(remaining)}s.`; return false; }
   if (spell.id === "shadow-clone") return game.castShadowClone(spell, cds, key); // release 365
@@ -280,7 +289,7 @@ export function spellBuffLeft(game, id, now = game.lastUpdateNow || 0) {
 export function spellCooldownFor(game, spell) { const n = (Number(spell?.cooldown) || 0) * game.glyphLoadout("spell", spell.id).mods.cooldown * (1 - pairingMods(game.save).cooldown) * (1 - game.armorBonus().spellCooldown); return Number.isFinite(n) ? Math.max(0, n) : 0; }
 // Essence Walk (brawler-spells.ts ESSENCE_WALK): the stamina spell `id` costs while it recovers, or null when Essence Walk is
 // not running, does not apply to it (ESSENCE_WALK.exempt), or the spell is locked out (an Aegis spent down to empty).
-export function essencePrice(game, id) { const sp = SPELLS[id]; return sp ? essenceSpellCost(id, game.spellCooldownFor(sp)) : null; }
+export function essencePrice(game, id) { const sp = SPELLS[id]; if (sp?.primer) return forestrokeCost(game.save.maxStamina, primeMoves(game).swings) * (FORESTROKE.bypass.states.essenceUntil || 1); /* Forestroke: its own doubled cost, in place of Essence Walk's price */ return sp ? essenceSpellCost(id, game.spellCooldownFor(sp)) : null; }
 export function essenceLocked(game, id, now = game.lastUpdateNow || 0) { return essenceLockout(id) && id === "aegis" && now < (game.aegisLockUntil || 0) && (game.save.magicSkills?.cooldowns?.[`spell:${id}`] || 0) > 0; }
 export function essenceCostFor(game, id, now = game.lastUpdateNow || 0) { return SPELLS[id] && now < (game.essenceUntil || 0) && !essenceExempt(id) && !game.essenceLocked(id, now) ? game.essencePrice(id) : null; }
 // A press that does not need the spell to have recovered (stepping into your Shadow Clone; launching gathered orbs, or
@@ -304,5 +313,49 @@ export function essenceCast(game, spell, cds, key, spellId, remaining, now = gam
   game.message = `${game.message} (Essence Walk: ${cost} stamina.)`;
   // ESSENCE_WALK.lockout: spent down too far for another, it is locked for its whole cooldown, Essence Walk or not.
   if (essenceLockout(spell.id) && spell.id === "aegis" && p.stamina < cost) { const full = game.spellCooldownFor(spell); cds[key] = Math.max(cds[key] || 0, full); game.aegisLockUntil = now + full * 1000; game.message += ` Your stamina is spent: ${spell.name} is locked for ${Math.ceil(full)}s.`; }
+  return true;
+}
+
+// ---------------------------------------------------------------- Forestroke (brawler-spells.ts FORESTROKE; Tim, 2026-12-26)
+// Every move of the build in hand that swings arm, and the swings each still lacks. `apply`: each is readied as its last swing
+// would ready it (the art armed, an awakened count set one short of its release), with a flash. One fixed record, rewritten in
+// place (the HUD reads it every frame): { moves: armable moves held, swings: swings saved, readied: moves readied (apply) }.
+const PRIMED = { moves: 0, swings: 0, readied: 0 };
+const lackOf = (n, every) => every - 1 - (Math.max(0, Math.floor(Number(n) || 0)) % every); // swings before the one that releases
+export function primeMoves(game, apply = false) {
+  const R = PRIMED; R.moves = 0; R.swings = 0; R.readied = 0;
+  const save = game.save, item = save?.equipment?.primary, awake = !!item?.awakened;
+  const take = (lack) => { R.moves++; if (lack > 0) { R.swings += lack; if (apply) R.readied++; } return apply && lack > 0; };
+  // the held art or ladder (three presses)
+  const art = primeWeaponArt(game, false); if (art != null && take(art)) primeWeaponArt(game, true);
+  // the awakened every-third count shared by the bladed primaries, the whip and the Sky Crash (game.awakenSwings)
+  const aw = awake ? awakenedFor(save) : null, A = aw ? AWAKENED_ARTS.moves[aw] : null;
+  if (A && !A.everyChop && aw !== "roundhouse" /* the fists' kick is the fourth step of their combo, not a count */) { const lack = lackOf(game.awakenSwings, AWAKENED_ARTS.every); if (take(lack)) { game.awakenSwings = (Math.max(0, Math.floor(Number(game.awakenSwings) || 0))) + lack; awakenedPrimed(game); } }
+  // the weapons with counts of their own
+  if (awake && isRampartStaff(item)) { const K = rampartState(game), e = RAMPART_STAFF.keynote.every, lack = lackOf(K.slams, e); if (take(lack)) { K.slams = (K.slams % e) + lack; awakenedPrimed(game); } }
+  if (awake && isTrephiningBlade(item)) { const K = bladeState(game), e = TREPHINING_BLADE.awakened.every, lack = lackOf(K.slashes, e); if (take(lack)) { K.slashes = (K.slashes % e) + lack; awakenedPrimed(game); } }
+  if (awake && isBendersGourd(item)) { const K = gourdState(game), lack = lackOf(K.taps, BENDERS_GOURD.crash.every); if (take(lack)) { K.taps = Math.max(0, Math.floor(Number(K.taps) || 0)) + lack; awakenedPrimed(game); } }
+  if (isCompassItem(item)) { const k = compassState(game), C = ARCHITECTS_COMPASS, n = C.arm.presses, lack = k.armed ? 0 : Math.max(0, n - (Number(k.presses) || 0));
+    if (take(lack)) { k.presses = n; k.armed = true; awakenedPrimed(game); }
+    if (awake) { const l2 = lackOf(k.taps, C.awakened.every); if (take(l2)) { k.taps = Math.max(0, Math.floor(Number(k.taps) || 0)) + l2; awakenedPrimed(game); } } }
+  return R;
+}
+// The stamina a Forestroke would cost now (0: nothing to ready), and the multiple a bypass state adds while it is recovering.
+export function forestrokeCostNow(game) { return forestrokeCost(game.save.maxStamina, primeMoves(game).swings); }
+// The cast (castSpellEffect): refused while recovering unless a cooldown-bypass state is open (then for its multiple of the cost,
+// the cooldown left as it was); not cast with nothing to ready; refused short of the stamina. Otherwise it readies everything.
+export function castForestroke(game, spell, cds, key, remaining = cds[key] || 0, now = game.lastUpdateNow || 0) {
+  const p = game.player, dry = primeMoves(game);
+  if (!dry.moves) { game.message = FORESTROKE.messages.none; return false; }
+  if (!dry.swings) { game.message = FORESTROKE.messages.ready; return false; }
+  const recovering = remaining > 0, k = recovering ? forestrokeBypass(game, now) : 1;
+  if (recovering && !k) { game.message = `${spell.name} recovers in ${Math.ceil(remaining)}s.`; return false; }
+  const cost = forestrokeCost(game.save.maxStamina, dry.swings) * k;
+  if (!((p.stamina || 0) >= cost)) { game.message = `${spell.name} needs ${cost} stamina (you have ${Math.floor(p.stamina || 0)}).`; return false; }
+  p.stamina = Math.max(0, (p.stamina || 0) - cost);
+  const done = primeMoves(game, true), n = done.readied;
+  if (!recovering) cds[key] = game.spellCooldownFor(spell); // a bypass cast leaves the cooldown as it was
+  echoEvent(game, "spell", now);
+  game.message = `${spell.name}: ${n} move${n === 1 ? "" : "s"} readied for ${cost} stamina.${recovering ? ` (${k}x while recovering.)` : ""}`;
   return true;
 }

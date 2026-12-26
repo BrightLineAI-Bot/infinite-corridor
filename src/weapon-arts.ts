@@ -96,7 +96,7 @@ export const WEAPON_ARTS = Object.freeze({
   // The Ki Blast item's shot (ki-blast.ts; the art's old blast): `range` tiles at `speed`; it bursts on the first foe (or wall)
   // within `burst`, staggering `stun` s and knocking `knock`.
   kiShot: Object.freeze({ range: 7, speed: 12, radius: .45, burst: .9, stun: .4, knock: .55, poseMs: 380 }),
-  flash: Object.freeze({ life: .45, dash: .3 }),
+  flash: Object.freeze({ life: .45, dash: .3, primed: .7 /* Forestroke: the primed flash's radius (tiles) */ }),
   view: Object.freeze({ ring: .66, glint: .55, step: .2 }),
   colors: Object.freeze({
     ring: "#e8d4a8", track: "#3a2c20", perfect: "#fff2a8", glint: "#fff6d8",
@@ -105,6 +105,7 @@ export const WEAPON_ARTS = Object.freeze({
     pike: "#4a3326", pikeHead: "#ffb35a", pikeTrail: "#ff8a3d",
     ki: "#9ff0ff", kiCore: "#ffffff",
     seal: "#b896cf", sealCore: "#f1e4ff", sealDeep: "#3d2a5c",
+    primed: "#8ff0c0", primedCore: "#effff6", // Forestroke readied the art (brawler-spells.ts FORESTROKE)
   }),
   messages: Object.freeze({ perfect: "A perfect release!", overcharge: "Overcharged: it releases itself." }),
 });
@@ -169,9 +170,9 @@ export const AWAKENED_ARTS = Object.freeze({
       up: ATLAS.volley.up }),
   }),
   pools: Object.freeze({ fissures: 4, blades: 8, lances: 2, runes: 6, flashes: 6, hits: 8 }),
-  flash: Object.freeze({ life: .4 }),
+  flash: Object.freeze({ life: .4, primed: 1.1 /* Forestroke: the ring round her (tiles) */, primedLife: .6 }),
   colors: Object.freeze({ crack: "#2a1a12", fissure: "#ff8a3d", fissureCore: "#ffe0a0", blade: "#e8f6ff", bladeEdge: "#9fd8ff", lance: "#ff8a3d", lanceCore: "#fff0c8",
-    rune: "#c9a6ff", runeCore: "#f6eeff", kick: "#9ff0ff", kickCore: "#ffffff", pulse: "#b896cf" }),
+    rune: "#c9a6ff", runeCore: "#f6eeff", kick: "#9ff0ff", kickCore: "#ffffff", pulse: "#b896cf", primed: "#8ff0c0", primedCore: "#effff6" /* Forestroke readied the awakened count */ }),
   messages: Object.freeze({ kick: "Roundhouse kick!", slam: "Ground slam!" }),
 });
 export const AWAKENED_IDS = Object.freeze(Object.keys(AWAKENED_ARTS.moves));
@@ -346,6 +347,18 @@ export function noteArtPress(game) {
   K.presses = Math.min(WEAPON_ARTS.arm.presses, K.presses + 1);
   if (K.presses >= WEAPON_ARTS.arm.presses) K.armed = true;
   return K.armed;
+}
+// Forestroke (brawler-spells.ts FORESTROKE; spell-cast.ts primeMoves): the presses the art in hand still lacks (0: armed already),
+// or null when the build in hand has no art armed by presses (none, or Titan's Hunger, armed by its hunger). With `apply` it is
+// armed as its last press would arm it (a charge already under way is kept), and a "primed" flash lights at the weapon hand.
+export function primeWeaponArt(game, apply = false) {
+  const id = artOf(game); if (!id || WEAPON_ARTS.arts[id]?.hunger) return null;
+  const K = game.weaponArts, n = WEAPON_ARTS.arm.presses, lack = !K || K.art !== id ? n : K.armed ? 0 : Math.max(0, n - Math.max(0, Number(K.presses) || 0));
+  if (!apply || !lack) return lack;
+  const S = weaponArtsState(game); if (!S.where && typeof game.orreryWhere === "function") S.where = game.orreryWhere(); // made here: it belongs where she stands (as placeSeal)
+  if (S.art !== id) { S.art = id; cancelCharge(S); S.latch = false; }
+  S.presses = n; S.armed = true; const c = centre(game); flash(S, "primed", c.x, c.y, WEAPON_ARTS.flash.primed);
+  return lack;
 }
 // The Iron Fists' press while the Cyclone Heel art is armed: the punch waits for Attack to be let go (a tap) or held past the grace (the spin) (game.ts fistPress). True: taken.
 // Tim, 2026-11-30: "Three taps arm it. If you hold the third tap after it does the hit, the glyph should appear." The press that
@@ -648,7 +661,7 @@ export function drawWeaponArts(ctx, game, toScreen, s, t) {
     // (the seal's sigil is a ground decal: drawTransposeGround, from the renderer's ground pass, under the actors)
     for (const f of K.flashes) { if (!(f.life > 0)) continue; const k = f.life / f.max, [x, y] = toScreen(f), R = f.r * s * (still ? 1 : 1.15 - .3 * k);
       if (f.kind === "dash") { const [x0, y0] = toScreen({ x: f.x0, y: f.y0 }); ctx.globalAlpha = .7 * k; ctx.strokeStyle = C.lava; ctx.lineCap = "round"; ctx.lineWidth = Math.max(3, s * .28 * k); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x, y); ctx.stroke(); continue; }
-      const fill = f.kind === "eruption" ? C.lava : f.kind === "ki" ? C.ki : f.kind === "seal" ? C.seal : C.pikeTrail, line = f.kind === "eruption" ? C.lavaCore : f.kind === "ki" ? C.kiCore : f.kind === "seal" ? C.sealCore : C.pikeHead;
+      const fill = f.kind === "eruption" ? C.lava : f.kind === "ki" ? C.ki : f.kind === "seal" ? C.seal : f.kind === "primed" ? C.primed : C.pikeTrail, line = f.kind === "eruption" ? C.lavaCore : f.kind === "ki" ? C.kiCore : f.kind === "seal" ? C.sealCore : f.kind === "primed" ? C.primedCore : C.pikeHead;
       ctx.globalAlpha = .4 * k; ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill();
       ctx.globalAlpha = k; ctx.strokeStyle = line; ctx.lineWidth = Math.max(2, s * .09 * k); ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.stroke();
       if (f.kind === "eruption") { ctx.strokeStyle = C.ember; ctx.lineWidth = Math.max(2, s * .06); ctx.beginPath(); for (let i = 0; i < 7; i++) { const a = i * 2 * Math.PI / 7 + .4; ctx.moveTo(x + Math.cos(a) * R * .15, y + Math.sin(a) * R * .15); ctx.lineTo(x + Math.cos(a) * R * .9, y + Math.sin(a) * R * .9); } ctx.stroke(); // the cracks
