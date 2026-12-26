@@ -1,0 +1,250 @@
+// The Skylands' angels (Tim, 2026-12-26: "new cherub-type and seraphim-type angels, angels in the traditional and actual biblical
+// sense, where they have like six eyes, six wings, the heads of different beasts... they don't have to be human or Earth beasts...
+// majestic and terrifying at the same time. Let's add some of those in the Skylands"). Three original designs, drawn from the
+// old descriptions of the heavenly host rather than from any picture of them:
+//
+// - The Sixfold Herald (`sixfoldHerald`, the seraph's kind): six wings, two folded over where a face would be, two over where feet
+//   would be, two to fly; a body of steady white fire; eyes open along every feather of the flying pair. It throws Light Lances down a
+//   marked lane, sweeps the wide pair round it, and lets a ring of Kindling Fire roll outward (jump it).
+// - The Fourfaced Warden (`fourfacedWarden`, the cherub's kind): four faces round one head, none of them a face of this world (a
+//   three-horned bull of brass, a raptor whose beak opens in four, a maned cat with eyes down its mane, a smooth mask with no mouth),
+//   four wings full of eyes, and a wheel of gold turning under it where legs would be. Whichever face is toward you looks: its Gaze
+//   slows what it holds; its Eye Beam follows you; its wheel carries it down a marked lane in a Wheel's Run.
+// - The Vigil Wheel (`vigilWheel`, the throne's kind): rings within rings, turning every way at once, their rims full of eyes, a fire
+//   at the centre. The rarer and stronger one, one to a Skyland run, at the head of one round (`lead`). Its Rim Beams turn round it;
+//   its Cleansing Fire rolls out in two rings; its Vigil slows everything near it; hurt, it opens a Halo of Lances and an Eye Beam.
+//
+// Where: a Skyland run whose history carries the pin `history.skyAngels` (SKY_ANGELS.version, stampSkyAngels; the Skylands' new runs
+// take it through their own hook, skylands.ts, once that lands; until then a test fixture stamps a run). On a pinned run the winged rounds take angels among their kinds (`winged`) and one round (`lead`) gains a Vigil Wheel.
+// A run without the pin (every run begun before) has exactly the plan and spawns it always had (angelPlan returns it untouched).
+// Strength: every Skyland foe is set from the Wayfarer by its role (skylands.ts skyVitals, the sky's one scaling helper), and these
+// multiply that by their own `vitals`; the Ascension, the pact and the annex multiply from there, as for every foe up there.
+// Bounded: lances a creature may have in the air at once (`caps.lances`), rings (`caps.rings`), all inside the shared pack effect
+// budget (monster-pack.ts PACK_EFFECT_CAP). Nothing here allocates per frame beyond the shared effect records; no Math.random.
+// A reload never resumes a move mid-way (monster-pack.ts resetPackRuntime): resetAngelRuntime clears what the art reads.
+import { hashSeed } from "./random.ts";
+
+const TAU = Math.PI * 2;
+export const ANGEL_KINDS = Object.freeze(["sixfoldHerald", "fourfacedWarden", "vigilWheel"]);
+export const isAngel = (e) => !!e && (e.kind === "sixfoldHerald" || e.kind === "fourfacedWarden" || e.kind === "vigilWheel");
+
+export const SKY_ANGELS = Object.freeze({
+  version: 1, // the pin stamped on a run's history as it begins (history.skyAngels); a new plan takes a new version
+  // A pinned run's winged rounds draw their kinds from this list (skylands.ts skylandWave hashes each spawn into it): three in five angels.
+  winged: Object.freeze(["veilMoth", "cinderWisp", "sixfoldHerald", "sixfoldHerald", "fourfacedWarden"]),
+  // One Vigil Wheel a run: added to round `round` ("penultimate": the round before the last, or the only one), with these traits,
+  // standing a little apart from the round's centre. The round's own count gives way so no round passes `maxRound`.
+  lead: Object.freeze({ kind: "vigilWheel", traits: Object.freeze(["vital"]), round: "penultimate", offset: 2.5 }),
+  maxRound: 9, // skylands.ts SKY_ISLES.maxFoes
+  clear: 1.5, // a pinned run's foes stand this far (tiles, either way) from every object on the map (angelOpen)
+  // Health and blow over the role's own (skylands.ts SKY_BASE: the Herald and the Warden are winged, the Wheel a keeper).
+  vitals: Object.freeze({
+    sixfoldHerald: Object.freeze({ hp: 1.5, damage: 1 }),
+    fourfacedWarden: Object.freeze({ hp: 1.8, damage: 1 }),
+    vigilWheel: Object.freeze({ hp: 1.6, damage: .9 }),
+  }),
+  // The moves' shapes (their timings and damage multipliers are ANGEL_ATTACKS below).
+  moves: Object.freeze({
+    lance: Object.freeze({ reach: 10, width: .32, speed: 12, radius: .3, life: 1.1 }),
+    sweep: Object.freeze({ reach: 1.9, arc: 160 }),
+    kindle: Object.freeze({ radius: 4.2, grow: .9, band: .5 }),
+    gaze: Object.freeze({ length: 6.5, arc: 56, turn: 1.4, slow: .5, hold: .3, tick: .45 }),
+    beam: Object.freeze({ reach: 8, width: .5, turn: 1.1, tick: .35 }),
+    charge: Object.freeze({ reach: 6, width: .9, speed: 9, hit: .65 }),
+    rim: Object.freeze({ beams: 3, reach: 7.5, width: .45, spin: .85, tick: .4 }),
+    cleanse: Object.freeze({ radius: 5.4, grow: 1.1, band: .55, rings: 2, gap: .45 }),
+    vigil: Object.freeze({ radius: 4.6, slow: .5, hold: .3, tick: .5 }),
+    halo: Object.freeze({ lances: 6, speed: 9, aimed: 1 }),
+  }),
+  caps: Object.freeze({ lances: 8, rings: 2 }),
+  // Eyes: each blinks for `blink` s about once every `every` s (hashed per eye); they turn toward the Wayfarer.
+  eyes: Object.freeze({ every: 3.2, blink: .16 }),
+  text: Object.freeze({ lead: "Rings of eyes turn overhead. Something here keeps watch." }),
+});
+
+// Telegraphed abilities, spread into monster-pack.ts ATTACK_MODULES. Times are seconds; `damage` multiplies the creature's damage.
+export const ANGEL_ATTACKS = Object.freeze({
+  heraldLance: { id: "heraldLance", name: "Light Lance", range: [2.4, 9.5], cooldown: 3.4, windup: .8, recover: .7, damage: 1.25, los: true, tags: ["ranged"], text: "A lane of light is marked from it to you; then a lance flies down it. Step out of the lane." },
+  wingSweep: { id: "wingSweep", name: "Wing Sweep", range: [0, 2.3], cooldown: 2.6, windup: .5, recover: .6, damage: 1, los: true, tags: ["melee"], text: "The flying pair draws back and sweeps round in a wide arc in front of it." },
+  kindlingRing: { id: "kindlingRing", name: "Kindling Fire", range: [0, 4], cooldown: 7.5, windup: .95, recover: .9, damage: 1.1, tags: ["ground"], jumpable: true, text: "Fire gathers under it and rolls outward in a ring. Jump it, or be outside it." },
+  wardenGaze: { id: "wardenGaze", name: "Fourfold Gaze", range: [1.5, 6.5], cooldown: 6.5, windup: .7, active: 1.4, recover: .6, damage: .3, los: true, tags: ["ranged", "control"], text: "The face turned toward you opens its eyes. Inside the cone you are slowed and burn a little; it turns after you, slowly." },
+  eyeBeam: { id: "eyeBeam", name: "Eye Beam", range: [2, 8], cooldown: 5.5, windup: .9, active: 1.5, recover: .7, damage: .45, los: true, tags: ["ranged", "beam"], text: "A beam of light from one great eye. It follows you, but turns slower than you can run." },
+  wheelCharge: { id: "wheelCharge", name: "Wheel's Run", range: [2.5, 6.5], cooldown: 5, windup: .7, recover: .8, damage: 1.35, los: true, tags: ["charge"], text: "The wheel under it turns, and carries it straight down a marked lane." },
+  rimBeams: { id: "rimBeams", name: "Rim Beams", range: [0, 7.5], cooldown: 7, windup: 1.1, active: 2.6, recover: .9, damage: .5, tags: ["ranged", "beam"], text: "Three beams from its rims, turning slowly round it. Keep between them." },
+  cleansingFire: { id: "cleansingFire", name: "Cleansing Fire", range: [0, 5.5], cooldown: 8, windup: 1.1, recover: 1, damage: 1.3, tags: ["ground"], jumpable: true, text: "Two rings of white fire roll out from it, one after the other. Jump each." },
+  vigilGaze: { id: "vigilGaze", name: "The Vigil", range: [0, 6], cooldown: 9, windup: .8, active: 1.8, recover: .6, damage: .25, tags: ["ground", "control"], text: "Every eye on it opens at once. Near it you are slowed and searing." },
+  lanceHalo: { id: "lanceHalo", name: "Halo of Lances", range: [0, 9], cooldown: 7.5, windup: 1, recover: .9, damage: 1.1, tags: ["ranged"], text: "Lances stand out all round it like a halo, then fly outward, one straight at you." },
+});
+export const ANGEL_MOVES = Object.freeze(Object.keys(ANGEL_ATTACKS));
+export const ANGEL_EFFECT_KINDS = new Set(["angelLance", "angelRing"]);
+
+// ---------------------------------------------------------------- the plan (pure; skylands.ts calls these)
+export const angelPinned = (save, id) => Number(save?.consequences?.dungeons?.[id]?.skyAngels) === SKY_ANGELS.version;
+export function stampSkyAngels(history) { if (history && typeof history === "object" && !history.resolved) history.skyAngels = SKY_ANGELS.version; return history; }
+// The round of a plan of `n` rounds that the Wheel leads.
+export const angelLeadRound = (n) => n > 1 ? n - 2 : 0;
+// A pinned run's plan: winged rounds draw angels among their kinds; one round gains the Wheel. An unpinned run's plan is returned as it is.
+export function angelPlan(plan, id, save) {
+  if (!Array.isArray(plan) || !plan.length || !angelPinned(save, id)) return plan;
+  const L = SKY_ANGELS.lead, lead = angelLeadRound(plan.length);
+  return plan.map((w, i) => {
+    const winged = !w.boss && !(w.echoes && w.echoes.length), out = winged ? { ...w, kinds: [...SKY_ANGELS.winged], angel: SKY_ANGELS.version } : { ...w, angel: SKY_ANGELS.version };
+    if (i === lead) { out.lead = L.kind; out.leadTraits = [...L.traits]; if (out.count >= SKY_ANGELS.maxRound) { out.count = SKY_ANGELS.maxRound - 1; if (out.echoes) out.echoes = out.echoes.slice(0, out.count); } }
+    return out;
+  });
+}
+// A pinned run's ground for its foes: the open tiles at least `clear` from every object on the map (a chest, a way down, an anchor, a
+// stair), so nothing stands on one; all of them if that would leave none.
+export function angelOpen(open, avoid) {
+  if (!Array.isArray(avoid) || !avoid.length || !Array.isArray(open)) return open || [];
+  const c = SKY_ANGELS.clear, out = open.filter((q) => avoid.every((o) => !(Math.abs((Number(o.x) || 0) - q.x) < c && Math.abs((Number(o.y) || 0) - q.y) < c)));
+  return out.length ? out : open;
+}
+// The Wheel of round `wave` of run `id`, on the open tile of `open` nearest `lead.offset` tiles from `centre` (hashed bearing), or null.
+export function angelLeadSpawn(id, wave, W, open, centre) {
+  if (!W?.lead || !open?.length) return null;
+  const a = (hashSeed(`${id}:w${wave}:angel-lead`) % 3600) / 3600 * TAU, L = SKY_ANGELS.lead, tx = centre.x + Math.cos(a) * L.offset, ty = centre.y + Math.sin(a) * L.offset;
+  let best = null, bd = Infinity; for (const q of open) { const d = Math.hypot(q.x - tx, q.y - ty); if (d < bd) { bd = d; best = q; } }
+  return best ? { id: `${id}:w${wave}:lead`, kind: W.lead, x: best.x, y: best.y, traits: [...(W.leadTraits || L.traits)], skyWave: wave, dungeonRole: "skyland", boss: true, skyAngelLead: true } : null;
+}
+// A Skyland foe's health and blow over its role's (game.ts scaleSkyFoe, after skyVitals and before the Ascension).
+export function angelTune(e) { const v = SKY_ANGELS.vitals[e?.kind]; if (!v) return e; e.maxHp = Math.max(1, Math.round(e.maxHp * v.hp)); e.hp = e.maxHp; e.damage = Math.max(1, Math.round(e.damage * v.damage)); return e; }
+
+// ---------------------------------------------------------------- the runtime (monster-pack.ts hands over its helpers)
+let K = null; // { bodyRadius, damageOf, toPhase, rayLength, segmentDistance }
+export function installAngelKit(kit) { K = kit; }
+const M = SKY_ANGELS.moves;
+const dmg = (e, id, share = 1) => Math.max(1, Math.ceil((K ? K.damageOf(e, id) : (Number(e.damage) || 1) * (ANGEL_ATTACKS[id]?.damage ?? 1)) * share));
+const toPhase = (s, phase, t) => { s.phase = phase; s.t = t; };
+const radius = (e) => K ? K.bodyRadius(e) : Math.max(.28, Number(e?.bodyRadius) || .38);
+const ray = (w, e, dir, max) => K ? K.rayLength(w, e, dir, max) : max;
+function seg(p, a, b) { const vx = b.x - a.x, vy = b.y - a.y, l = vx * vx + vy * vy || 1, t = Math.max(0, Math.min(1, ((p.x - a.x) * vx + (p.y - a.y) * vy) / l)); return Math.hypot(p.x - (a.x + vx * t), p.y - (a.y + vy * t)); }
+const angleTo = (e, p) => Math.atan2(p.y - e.y, p.x - e.x);
+const wrap = (a) => ((a % TAU) + TAU * 1.5) % TAU - Math.PI;
+const turnToward = (cur, want, most) => cur + Math.max(-most, Math.min(most, wrap(want - cur)));
+const effectsOf = (w) => typeof w.effects === "function" ? w.effects() : (w.effects || []);
+const liveOf = (w, e, kind) => { let n = 0; for (const f of effectsOf(w)) if (f.owner === e.id && f.kind === kind && (f.life > 0 || f.arming > 0)) n++; return n; };
+function inCone(e, p, angle, length, arcDeg) { const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy); if (d > length) return false; if (d < .3) return true; return Math.abs(wrap(Math.atan2(dy, dx) - angle)) <= arcDeg * Math.PI / 360; }
+const playerAt = (w) => ({ x: Number(w.player?.x) || 0, y: Number(w.player?.y) || 0 });
+function lance(e, w, angle, damage, speed = M.lance.speed, source = "heraldLance") {
+  if (liveOf(w, e, "angelLance") >= SKY_ANGELS.caps.lances) return false;
+  w.addEffect({ kind: "angelLance", owner: e.id, x: e.x, y: e.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, radius: M.lance.radius, arming: 0, life: M.lance.life, total: M.lance.life, damage, angle, source });
+  return true;
+}
+function ring(e, w, R, grow, band, damage, arming, source) {
+  if (liveOf(w, e, "angelRing") >= SKY_ANGELS.caps.rings) return false;
+  w.addEffect({ kind: "angelRing", owner: e.id, x: e.x, y: e.y, radius: R, arming, armTotal: arming, life: grow, total: grow, band, damage, source, ring: 0, hit: false });
+  return true;
+}
+
+// Each frame (monster-pack.ts updatePackMonster, before its brain): where its eyes look. Two numbers, no allocation.
+export function angelFrame(e, s, w) {
+  const p = w.player; if (!p) return;
+  const dx = (Number(p.x) || 0) - e.x, dy = (Number(p.y) || 0) - e.y, m = Math.hypot(dx, dy) || 1;
+  e.angelLookX = dx / m; e.angelLookY = dy / m;
+}
+// A reload, a death or a cancelled move: nothing the art reads is left mid-way.
+export function resetAngelRuntime(e) { if (!isAngel(e)) return e; e.angelLookX = 0; e.angelLookY = 1; return e; }
+
+export const ANGEL_START = {
+  heraldLance(e, s, w) { const L = M.lance, aim = s.data.aim; s.data.angle = Math.atan2(aim.y, aim.x); s.tele = { type: "lane", aim: { ...aim }, length: ray(w, e, aim, L.reach), width: L.width, angel: true }; },
+  wingSweep(e, s) { s.tele = { type: "arc", aim: { ...s.data.aim }, radius: radius(e) + M.sweep.reach, arc: M.sweep.arc }; },
+  kindlingRing(e, s) { s.tele = { type: "ring", radius: M.kindle.radius }; },
+  wardenGaze(e, s, w) { const a = Math.atan2(s.data.aim.y, s.data.aim.x); s.data.angle = a; s.data.tick = 0; s.tele = { type: "angelGaze", angle: a, length: M.gaze.length, arc: M.gaze.arc, charging: true }; void w; },
+  eyeBeam(e, s, w) { const a = Math.atan2(s.data.aim.y, s.data.aim.x); s.data.angle = a; s.data.tick = 0; s.tele = { type: "beam", angle: a, length: ray(w, e, s.data.aim, M.beam.reach), charging: true, angel: true }; },
+  wheelCharge(e, s, w) { const len = ray(w, e, s.data.aim, M.charge.reach); s.data.len = len; s.tele = { type: "lane", aim: { ...s.data.aim }, length: len, width: M.charge.width, angel: true }; },
+  rimBeams(e, s) { const dir = hashSeed(`${e.id}:${s.seq}:rim`) % 2 ? 1 : -1; s.data.angle = angleTo(e, s.data.target) + Math.PI / M.rim.beams; s.data.dir = dir; s.data.tick = 0; s.tele = { type: "angelRays", angle: s.data.angle, n: M.rim.beams, length: M.rim.reach, width: M.rim.width, charging: true }; },
+  cleansingFire(e, s) { s.tele = { type: "ring", radius: M.cleanse.radius }; },
+  vigilGaze(e, s) { s.data.tick = 0; s.tele = { type: "angelAura", radius: M.vigil.radius, charging: true }; },
+  lanceHalo(e, s) { s.data.angle = angleTo(e, s.data.target); s.tele = { type: "angelRays", angle: s.data.angle, n: M.halo.lances, length: radius(e) + 1.1, width: .2, charging: true, halo: true }; },
+};
+
+export const ANGEL_RUN = {
+  heraldLance(e, s, w) {
+    if (s.phase === "windup" && s.t <= 0) { lance(e, w, s.data.angle, dmg(e, "heraldLance")); s.tele = null; toPhase(s, "recover", ANGEL_ATTACKS.heraldLance.recover); }
+  },
+  wingSweep(e, s, w) {
+    if (s.phase === "windup" && s.t <= 0) {
+      const p = playerAt(w), a = Math.atan2(s.data.aim.y, s.data.aim.x);
+      if (inCone(e, p, a, radius(e) + M.sweep.reach, M.sweep.arc) && (!w.los || w.los(e, w.player))) w.hurt(e, dmg(e, "wingSweep"), { jumpable: false, source: "wingSweep" });
+      s.tele = null; toPhase(s, "recover", ANGEL_ATTACKS.wingSweep.recover);
+    }
+  },
+  kindlingRing(e, s, w) {
+    if (s.phase === "windup" && s.t <= 0) { const K_ = M.kindle; ring(e, w, K_.radius, K_.grow, K_.band, dmg(e, "kindlingRing"), 0, "kindlingRing"); s.tele = null; toPhase(s, "recover", ANGEL_ATTACKS.kindlingRing.recover); }
+  },
+  wardenGaze(e, s, w) {
+    const G = M.gaze, A = ANGEL_ATTACKS.wardenGaze, p = playerAt(w); if (!s.tele) return; // recovering
+    s.data.angle = turnToward(s.data.angle, angleTo(e, p), G.turn * w.dt); s.tele.angle = s.data.angle;
+    if (s.phase === "windup") { if (s.t <= 0) { toPhase(s, "active", A.active); s.tele.charging = false; } return; }
+    if (s.phase === "active") {
+      if (inCone(e, p, s.data.angle, G.length, G.arc) && (!w.los || w.los(e, w.player))) { w.slow?.(G.slow, G.hold); s.data.tick -= w.dt; if (s.data.tick <= 0) { s.data.tick = G.tick; w.hurt(e, dmg(e, "wardenGaze"), { jumpable: false, source: "wardenGaze", beam: true }); } }
+      if (s.t <= 0) { s.tele = null; toPhase(s, "recover", A.recover); }
+    }
+  },
+  eyeBeam(e, s, w) {
+    const B = M.beam, A = ANGEL_ATTACKS.eyeBeam, p = playerAt(w); if (!s.tele) return; // recovering
+    s.data.angle = turnToward(s.data.angle, angleTo(e, p), B.turn * w.dt);
+    const dir = { x: Math.cos(s.data.angle), y: Math.sin(s.data.angle) }, len = ray(w, e, dir, B.reach); s.tele.angle = s.data.angle; s.tele.length = len;
+    if (s.phase === "windup") { if (s.t <= 0) { toPhase(s, "active", A.active); s.tele.charging = false; } return; }
+    if (s.phase === "active") {
+      s.data.tick -= w.dt;
+      if (s.data.tick <= 0 && seg(p, e, { x: e.x + dir.x * len, y: e.y + dir.y * len }) <= B.width) { s.data.tick = B.tick; w.hurt(e, dmg(e, "eyeBeam"), { jumpable: false, source: "eyeBeam", beam: true }); }
+      if (s.t <= 0) { s.tele = null; toPhase(s, "recover", A.recover); }
+    }
+  },
+  wheelCharge(e, s, w) {
+    const C = M.charge, A = ANGEL_ATTACKS.wheelCharge, p = playerAt(w);
+    if (s.phase === "windup") { if (s.t <= 0) { toPhase(s, "active", Math.max(.05, (s.data.len || 0) / C.speed)); s.tele = null; } return; }
+    if (s.phase === "active") {
+      const step = C.speed * w.dt, moved = w.move(e, s.data.aim.x * step, s.data.aim.y * step, { phase: false });
+      if (!s.hitOnce && Math.hypot(p.x - e.x, p.y - e.y) <= radius(e) + C.hit) { s.hitOnce = true; w.hurt(e, dmg(e, "wheelCharge"), { jumpable: false, source: "wheelCharge" }); }
+      if (s.t <= 0 || !moved) toPhase(s, "recover", A.recover);
+    }
+  },
+  rimBeams(e, s, w) {
+    const R = M.rim, A = ANGEL_ATTACKS.rimBeams;
+    if (s.phase === "windup") { if (s.t <= 0) { toPhase(s, "active", A.active); s.tele.charging = false; } return; }
+    if (s.phase === "active") {
+      s.data.angle += s.data.dir * R.spin * w.dt; s.tele.angle = s.data.angle; s.data.tick -= w.dt;
+      if (s.data.tick <= 0) {
+        const p = playerAt(w);
+        for (let i = 0; i < R.beams; i++) { const a = s.data.angle + i * TAU / R.beams, dir = { x: Math.cos(a), y: Math.sin(a) }, len = ray(w, e, dir, R.reach); if (seg(p, e, { x: e.x + dir.x * len, y: e.y + dir.y * len }) <= R.width) { s.data.tick = R.tick; w.hurt(e, dmg(e, "rimBeams"), { jumpable: false, source: "rimBeams", beam: true }); break; } }
+      }
+      if (s.t <= 0) { s.tele = null; toPhase(s, "recover", A.recover); }
+    }
+  },
+  cleansingFire(e, s, w) {
+    if (s.phase === "windup" && s.t <= 0) { const C = M.cleanse; for (let i = 0; i < C.rings; i++) ring(e, w, C.radius, C.grow, C.band, dmg(e, "cleansingFire"), i * C.gap, "cleansingFire"); s.tele = null; toPhase(s, "recover", ANGEL_ATTACKS.cleansingFire.recover); }
+  },
+  vigilGaze(e, s, w) {
+    const V = M.vigil, A = ANGEL_ATTACKS.vigilGaze;
+    if (s.phase === "windup") { if (s.t <= 0) { toPhase(s, "active", A.active); s.tele.charging = false; } return; }
+    if (s.phase === "active") {
+      const p = playerAt(w);
+      if (Math.hypot(p.x - e.x, p.y - e.y) <= V.radius) { w.slow?.(V.slow, V.hold); s.data.tick -= w.dt; if (s.data.tick <= 0) { s.data.tick = V.tick; w.hurt(e, dmg(e, "vigilGaze"), { jumpable: false, source: "vigilGaze", beam: true }); } }
+      if (s.t <= 0) { s.tele = null; toPhase(s, "recover", A.recover); }
+    }
+  },
+  lanceHalo(e, s, w) {
+    if (s.phase === "windup" && s.t <= 0) {
+      const H = M.halo, d = dmg(e, "lanceHalo"), aim = angleTo(e, playerAt(w));
+      for (let i = 0; i < H.aimed; i++) lance(e, w, aim, d, H.speed, "lanceHalo");
+      for (let i = 0; i < H.lances; i++) lance(e, w, s.data.angle + (i + .5) * TAU / H.lances, d, H.speed, "lanceHalo");
+      s.tele = null; toPhase(s, "recover", ANGEL_ATTACKS.lanceHalo.recover);
+    }
+  },
+};
+
+// The angels' effects, from monster-pack.ts tickPackEffects (`p` the Wayfarer's body point). The caller counts down `life`.
+export function tickAngelEffect(f, w, p) {
+  if (f.kind === "angelLance") {
+    const before = { x: f.x, y: f.y }; f.x += f.vx * w.dt; f.y += f.vy * w.dt;
+    const blocked = w.shotBlocked ? w.shotBlocked(f.x + .5, f.y + .5) : (w.projectileOpen || w.tileOpen) ? !(w.projectileOpen || w.tileOpen)(f.x + .5, f.y + .5) : false;
+    if (blocked) { f.life = 0; return; }
+    if (!f.hit && seg(p, before, f) <= f.radius + .3) { f.hit = true; f.life = 0; w.hurt(w.enemies.find((q) => q.id === f.owner) || null, f.damage, { jumpable: false, source: f.source || "heraldLance" }); }
+  } else if (f.kind === "angelRing") {
+    const total = f.total || 1, r = f.radius * Math.min(1, 1 - Math.max(0, f.life) / total); f.ring = r;
+    if (!f.hit && f.damage > 0 && Math.abs(Math.hypot(p.x - f.x, p.y - f.y) - r) < f.band) { f.hit = true; w.hurt(w.enemies.find((q) => q.id === f.owner) || null, f.damage, { jumpable: true, source: f.source || "kindlingRing" }); }
+  }
+}

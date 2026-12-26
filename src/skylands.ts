@@ -28,6 +28,7 @@
 // before, the sky gate included. A cleared Skyland runs again one Ascension up at the dais by its way out (RERUN). Runs begun from
 // now on are laid out as 3-5 linked islands (SKY_ISLES; arenas.ts generateSkyIslands), named `:v2` so older runs keep the arena.
 import { hashSeed, byHash } from "./random.ts";
+import { angelPlan, angelLeadSpawn, angelOpen } from "./sky-angels.ts"; // the Skylands' angels (Tim, 2026-12-26)
 
 export const SKYLANDS = {
   version: 3, /* release 585: 2 = the stone skyway ascent; 587: 3 = floating discs */ macro: 8, chance: .65, minDepth: 14, maxTier: 20, hpPerTier: .6, damagePerTier: .25,
@@ -362,7 +363,10 @@ export const skylandHops = (id) => { const m = skylandModeOf(id); return m === "
 // The world beasts that have fallen to you, in a fixed order.
 export const slainBeasts = (save) => SKY_MODES.echoes.filter((k) => Number(save?.worldBeasts?.[k]?.slain) > 0);
 // The rounds of run `id`: [{ count, kinds, traits, boss, echoes }]; for a 571 run, SKYLANDS.waves with its own keeper.
-export function skylandPlan(id, save, bossKind = "hollowMarshal", pact = null) { // release 682: `pact`, the Divine Viscera offered
+// The Skylands' angels (sky-angels.ts, Tim 2026-12-26): a run whose history carries SKY_ANGELS' pin takes them into its plan; any other
+// run's plan is exactly the plan it always had.
+export const skylandPlan = (id, save, bossKind = "hollowMarshal", pact = null) => angelPlan(skylandPlanBase(id, save, bossKind, pact), id, save);
+function skylandPlanBase(id, save, bossKind = "hollowMarshal", pact = null) { // release 682: `pact`, the Divine Viscera offered
   const mode = skylandModeOf(id), M = SKY_MODES, P = pact || {};
   if (!mode) return SKYLANDS.waves.map((w) => ({ count: w.count, kinds: w.boss ? [bossKind] : w.kinds, traits: w.traits, boss: !!w.boss }));
   const slain = slainBeasts(save), salt = P.reroll ? `:reroll${P.reroll}` : "", shaped = (sizes) => { const out = [...sizes, ...Array(n0(P.round)).fill(VISCERA.offers.round.size)]; return P.lighten && out.length > 1 ? out.slice(0, -1) : out; };
@@ -430,13 +434,15 @@ export const skyRoleOf = (spawn) => spawn?.skyEcho ? "echo" : spawn?.boss ? "kee
 export function skylandScale(tier) { return { hp: 1 + SKYLANDS.hpPerTier * tier, damage: 1 + SKYLANDS.damagePerTier * tier }; }
 // The spawns of wave `wave` (0-based) of run `id`, around `centre` on `open` tiles; the last wave is `bossKind`.
 // Release 589: from a plan (skylandPlan); `plan` left out is a 571 run's waves. Echoes stand apart from one another.
-export function skylandWave(id, wave, open, centre, bossKind, plan = null) {
-  const W = (plan || skylandPlan(id, null, bossKind))[wave]; if (!W || !open.length) return []; const isles = skyIslesOf(id) >= 2; // on islands an echo drops loot (SKY_ISLES.echoLoot)
+export function skylandWave(id, wave, open0, centre, bossKind, plan = null, avoid = null) { // `avoid`: the map's objects (an angel run keeps its foes off them)
+  const W = (plan || skylandPlan(id, null, bossKind))[wave], open = W?.angel ? angelOpen(open0, avoid) : open0; if (!W || !open.length) return []; const isles = skyIslesOf(id) >= 2; // on islands an echo drops loot (SKY_ISLES.echoLoot)
   const near = open.filter((q) => Math.hypot(q.x - centre.x, q.y - centre.y) <= 6).sort(byHash((a) => `${id}:w${wave}:${a.x},${a.y}`));
   const pool = near.length >= W.count ? near : open, echoes = W.echoes || [];
   const spots = echoes.length > 1 ? (() => { const out = []; for (const q of [...pool, ...open]) if (out.length < W.count && out.every((o) => Math.hypot(o.x - q.x, o.y - q.y) >= 4)) out.push(q); while (out.length < W.count) out.push(pool[out.length % pool.length]); return out; })() : null;
-  return Array.from({ length: W.count }, (_, i) => { const at = spots ? spots[i] : pool[i % pool.length], h = hashSeed(`${id}:w${wave}:kind:${i}`), echo = echoes[i];
+  const lead = W.lead ? angelLeadSpawn(id, wave, W, open, centre) : null; // the Skylands' angels: a pinned run's Vigil Wheel (sky-angels.ts)
+  const out = Array.from({ length: W.count }, (_, i) => { const at = spots ? spots[i] : pool[i % pool.length], h = hashSeed(`${id}:w${wave}:kind:${i}`), echo = echoes[i];
     return { id: `${id}:w${wave}:${i}`, kind: echo || W.kinds[h % W.kinds.length], x: at.x, y: at.y, traits: echo ? [] : [...W.traits], skyWave: wave, dungeonRole: "skyland", ...(W.boss ? { boss: true } : {}), ...(echo ? { skyEcho: echo, skyEchoes: echoes.length, noRewards: true, ...(isles ? { skyLoot: SKY_ISLES.echoLoot.items } : {}) } : {}) }; });
+  return lead ? [...out, lead] : out;
 }
 // Clearing tier N: marks and spheres (the sigils it once repaid are retired, 2026-11-30). Returns the rewards given.
 export function completeSkyland(save, tier) {

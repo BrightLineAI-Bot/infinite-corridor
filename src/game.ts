@@ -119,6 +119,7 @@ import { sectionAtlasColor } from "./atlas-colors.ts";
 import { SEED_REALMS, realmSeedKinds, realmOfSeed, seedRealmId, isSeedRealmId, generateSeedRealm, seedRealmFallback, realmDestination, dropSeedRealms, realmCacheFind, realmViscera } from "./seed-realms.ts"; // seed realms
 import { roofDeckAt, roofDeckById, roofDeckIndex, roofDecksOfTile, roofDeckLevelOfTile, roofDeckNear, roofDeckUnderBox, validRoofDeck, normalizeRoofDeck, roofDecksApply, markHeartlandDecks } from "./roof-decks.ts"; // roof decks (Tim, 2026-11-12)
 import { ensureSkylands, SEEDS, SEED_FINDS, SEED_TRAVEL, seedCount, grantSeed, consumeSeed, seedFindRoll, seedFindFlag, seedHopTarget, validOpalPassage, ensureSeeds } from "./skylands.ts";
+import { SKY_ANGELS, angelTune } from "./sky-angels.ts"; // the Skylands' angels (Tim, 2026-12-26)
 import { SKYLANDS, SKY_BASE, validSkySummitRoute, skylandAdmission, skyVitals, skyRoleOf, SKY_PLACE, SKY_ANNEX, VISCERA, DAIS, visceraOf, isDivineRun, takePact, visceraEarned, visceraScale, pactWords, skyAnnexStair, skyAnnexFloor, skyAnnexNext, isSkyland, skylandSection, skylandTierOf, skylandScale, skylandWave, beginSkyland, completeSkyland, skylandPlan, skylandModeOf, skylandHops, skylandHop, SKY_MODES, buildSkyway, buildSkyDiscs, discAt, SKY_DAIS, SKY_ISLES, skyIslesOf, skyIsleCount, isleOfRound, takeDeclared, rerunOffer, rerunId, rerunCost, rerunnable, rerunJumps, rerunJumpCost, declaredMode, visceraPayout } from "./skylands.ts";
 import { HITSTOP_ACTORS, hitStopActorMs, beginHitStop, tickHitStop, normalizeHitStop, holdFoe, foeHeld } from "./hitstop-actors.ts"; // per-actor hit-stop (Tim, 2026-11-19)
 import { GREAT_SWEEP_SWING, GREAT_SWEEP_RECORD_VERSION, normalizeToolSwing, SWEEP_FREEZE, sweepFrozen } from "./great-sweep.ts"; // the Great Sweep's 360° swing; its awakened freeze
@@ -366,7 +367,7 @@ export const EQUIPMENT_CAPACITY = 60;
 // (its opening is history.skyChest, paid once) and places no round.
 export function skyRoundSpawns(map, id, wave, boss) {
   const I = map.skyIsles, k = isleOfRound(wave, map.skyPlan.length, I.length), q = I[Math.min(k, I.length - 1)];
-  return skylandWave(id, wave, q.open, { x: q.x, y: q.y }, boss, map.skyPlan);
+  return skylandWave(id, wave, q.open, { x: q.x, y: q.y }, boss, map.skyPlan, map.objects); // map.objects: an angel run's foes stand off them (sky-angels.ts angelOpen)
 }
 function dressSkyIsles(map, id, save, boss) {
   const h = save ? dungeonHistory(save, id) : {}, tier = skylandTierOf(id), n = map.skyIsles.length;
@@ -383,7 +384,7 @@ function dressSkyland(map, id, save = null) {
   const pact = save ? dungeonHistory(save, id).skyPact || null : null; // release 682: the Divine Viscera offered for this challenge
   map.skyPlan = skylandPlan(id, save, boss, pact); if (pact) map.skyPact = { ...pact }; if (mode) Object.assign(map, { skyMode: mode, skyCloud: true, weather: "sunbreak" });
   if (map.skyIsles) return dressSkyIsles(map, id, save, boss); // 2026-11-30: on islands
-  map.enemySpawns = skylandWave(id, 0, map.skyOpen, map.objective || { x: width / 2, y: 11 }, boss, map.skyPlan);
+  map.enemySpawns = skylandWave(id, 0, map.skyOpen, map.objective || { x: width / 2, y: 11 }, boss, map.skyPlan, map.objects);
 }
 // Release 593 (Tim, 2026-10-30: "the whole dungeon should just be made pretty much a chasm with just bridges... walkways and
 // some larger platforms... if you step off, you die... maybe there's some walls"): a share (`CHASM.chance`) of ordinary
@@ -7410,7 +7411,7 @@ export class Game {
     Object.assign(this.player, { x: from.x, y: from.y, sailVx: 0, sailVy: 0 }); this.message = message; this.sync();
   }
   // Release 571 (skylands.ts): a Skyland foe is made stronger by the run's Ascension, once.
-  scaleSkyFoe(e) { if (e.skyScaled || e.ambient || e.passiveBehavior) return; const k = skylandScale(this.map.skyTier || 0), f = skyAnnexFloor(this.areaId()), v = visceraScale(this.map.skyPact || {}), a = f ? { hp: SKY_ANNEX.scale.hp[f - 1] * v.hp, damage: SKY_ANNEX.scale.damage[f - 1] * v.damage } : v; /* release 678: each annex floor harder; 682: the pact's might */ const base = skyVitals(e.skyRole, this.save, characterStats(this.save)); if (base) { const n = (e.skyEchoes || 1) - 1, S = SKY_MODES.echoShare, echo = e.skyRole === "echo"; e.maxHp = Math.max(1, Math.round(base.hp * (echo ? S.hp[n] : 1))); e.damage = Math.max(1, Math.round(base.damage * (echo ? S.damage[n] : 1))); } /* release 688: from the Wayfarer's level, by role */ e.maxHp = Math.max(1, Math.round(e.maxHp * k.hp * a.hp)); e.hp = e.maxHp; e.damage = Math.max(1, Math.round(e.damage * k.damage * a.damage)); e.skyScaled = true; }
+  scaleSkyFoe(e) { if (e.skyScaled || e.ambient || e.passiveBehavior) return; const k = skylandScale(this.map.skyTier || 0), f = skyAnnexFloor(this.areaId()), v = visceraScale(this.map.skyPact || {}), a = f ? { hp: SKY_ANNEX.scale.hp[f - 1] * v.hp, damage: SKY_ANNEX.scale.damage[f - 1] * v.damage } : v; /* release 678: each annex floor harder; 682: the pact's might */ const base = skyVitals(e.skyRole, this.save, characterStats(this.save)); if (base) { const n = (e.skyEchoes || 1) - 1, S = SKY_MODES.echoShare, echo = e.skyRole === "echo"; e.maxHp = Math.max(1, Math.round(base.hp * (echo ? S.hp[n] : 1))); e.damage = Math.max(1, Math.round(base.damage * (echo ? S.damage[n] : 1))); angelTune(e); } /* release 688: from the Wayfarer's level, by role; the Skylands' angels by their own share of it (sky-angels.ts SKY_ANGELS.vitals) */ e.maxHp = Math.max(1, Math.round(e.maxHp * k.hp * a.hp)); e.hp = e.maxHp; e.damage = Math.max(1, Math.round(e.damage * k.damage * a.damage)); e.skyScaled = true; }
   // Each frame in a Skyland: when every foe is down, the next wave comes after a breath; after the boss, the run is cleared.
   tickSkyland(dt) {
     const id = this.areaId(), h = dungeonHistory(this.save, id); if (h.resolved) return;
@@ -7424,11 +7425,12 @@ export class Game {
     }
     h.skyWave = (h.skyWave || 0) + 1; this.skyGap = SKYLANDS.waveGap;
     if (h.skyWave < plan.length) {
-      const spawns = this.map.skyIsles ? skyRoundSpawns(this.map, id, h.skyWave, this.map.skyBoss) : skylandWave(id, h.skyWave, this.map.skyOpen || [], this.map.objective || { x: 18, y: 11 }, this.map.skyBoss, this.map.skyPlan);
+      const spawns = this.map.skyIsles ? skyRoundSpawns(this.map, id, h.skyWave, this.map.skyBoss) : skylandWave(id, h.skyWave, this.map.skyOpen || [], this.map.objective || { x: 18, y: 11 }, this.map.skyBoss, this.map.skyPlan, this.map.objects);
       for (const sp of spawns) { const c = this.createEnemyFromSpawn(sp, "dungeon"); this.scaleSkyFoe(c); c.aggro = true; this.enemies.push(c); }
       const echoes = [...new Set(spawns.filter((q) => q.skyEcho).map((q) => WORLD_BEASTS[q.skyEcho].name))];
       this.message = echoes.length ? `The sky gathers itself into ${echoes.join(" and ")}${spawns.length > echoes.length ? ", and keepers beside" : ""}.` : plan[h.skyWave].boss ? (h.skyWave === plan.length - 1 ? "The sky darkens over the last island. Its keeper comes." : "Keepers step down out of the light.") : "More of them drop out of the open sky.";
       if (this.map.skyIsles) this.message = `Island ${isleOfRound(h.skyWave, plan.length, this.map.skyIsles.length) + 1} of ${this.map.skyIsles.length}: ${this.message}`;
+      if (spawns.some((q) => q.skyAngelLead)) this.message = `${this.message} ${SKY_ANGELS.text.lead}`; // the Skylands' angels: a Vigil Wheel leads this round
       return;
     }
     h.resolved = true; h.visitOpen = false; const tier = this.map.skyTier || 0;
@@ -7563,7 +7565,7 @@ export class Game {
     const id = this.areaId(), h = dungeonHistory(this.save, id); if (!h.skyHold) return { ok: false, message: this.message };
     this.holdSkyChallenge(); h.skyHold = false; h.skyPact = takePact(this.save); const pact = h.skyPact; // the held first round goes, the pact's comes
     this.map.skyPlan = skylandPlan(id, this.save, this.map.skyBoss, pact); if (Object.keys(pact).length) this.map.skyPact = { ...pact }; else delete this.map.skyPact;
-    for (const sp of this.map.skyIsles ? skyRoundSpawns(this.map, id, 0, this.map.skyBoss) : skylandWave(id, 0, this.map.skyOpen || [], this.map.objective || { x: 18, y: 11 }, this.map.skyBoss, this.map.skyPlan)) { const c = this.createEnemyFromSpawn(sp, "dungeon"); this.scaleSkyFoe(c); c.aggro = true; this.enemies.push(c); }
+    for (const sp of this.map.skyIsles ? skyRoundSpawns(this.map, id, 0, this.map.skyBoss) : skylandWave(id, 0, this.map.skyOpen || [], this.map.objective || { x: 18, y: 11 }, this.map.skyBoss, this.map.skyPlan, this.map.objects)) { const c = this.createEnemyFromSpawn(sp, "dungeon"); this.scaleSkyFoe(c); c.aggro = true; this.enemies.push(c); }
     const d = this.map.objects.find((o) => o.kind === "visceraAltar" && o.start); if (d) { d.start = false; d.actions = d.actions.filter((a) => a !== "begin"); d.lore = `Offerings here now shape your next Divine Challenge.`; }
     this.message = `The Divine Challenge begins: ${pactWords(pact)}.`; this.skyGap = SKYLANDS.waveGap; this.sync();
     return { ok: true, message: this.message };
@@ -10804,7 +10806,7 @@ export class Game {
       if (e.worldBeast) tuneWorldBeast(c, this.save, e.worldBeast, characterStats(this.save)); if (c.kind === "greatOctopus") octoTune(this, c, stalkerBaseVitals(this.save, characterStats(this.save))); skySeaTune(this, c); /* Thunderbelly's hunt: its pairing with the Aeromantle (sky-whale-hooks.ts) */ /* the Aeromantle: a world beast of the pool at the Foundry Bailiffs' power (great-octopus.ts OCTO_POWER) */ if (e.deepLair) Object.assign(c, { deepLair: e.deepLair, deepScaled: true }); // a lair of the Deep (the-deep.ts DEEP_SPECIALS): tuned below (tuneDeepLair), never by the floor
       if (e.mothChrysalis) { c.mothChrysalis = true; c.maxHp = c.hp = Math.max(40, Math.round(liveBeastReference(this.save, characterStats(this.save)).perHit * CHRYSALIS.hits)); c.damage = 0; c.aggro = true; } // release 708
       if (e.skyEcho && WORLD_BEASTS[e.skyEcho]) { tuneWorldBeast(c, this.save, e.skyEcho, characterStats(this.save)); delete c.worldBeast; const n = Math.max(1, Math.min(3, e.skyEchoes || 1)) - 1, S = SKY_MODES.echoShare; c.maxHp = c.hp = Math.max(1, Math.round(c.maxHp * S.hp[n])); c.damage = Math.max(1, Math.round(c.damage * S.damage[n])); c.skyEcho = e.skyEcho; } // release 589: an echo, not the beast
-      if (e.dungeonRole === "skyland") Object.assign(c, { skyRole: skyRoleOf(e), skyEchoes: Math.max(1, Math.min(3, e.skyEchoes || 1)), ...(e.skyLoot ? { skyLoot: Math.max(0, Math.min(3, Number(e.skyLoot) || 0)) } : {}) }); // release 688: set from the Wayfarer's level in scaleSkyFoe
+      if (e.dungeonRole === "skyland") Object.assign(c, { skyRole: skyRoleOf(e), skyEchoes: Math.max(1, Math.min(3, e.skyEchoes || 1)), ...(e.skyLoot ? { skyLoot: Math.max(0, Math.min(3, Number(e.skyLoot) || 0)) } : {}), ...(e.skyAngelLead ? { skyAngelLead: true } : {}) /* the Skylands' angels: a run's Vigil Wheel (sky-angels.ts) */ }); // release 688: set from the Wayfarer's level in scaleSkyFoe
       if (e.worldBeast || e.questingBeast) { const share = Number(e.worldBeast ? takeCarriedWounds(this.save, e.worldBeast) : this.save.questingBeast?.active?.hpShare); if (share > 0 && share < 1) c.hp = Math.max(1, Math.round(c.maxHp * share)); } // release 423: it keeps the wounds you gave it (2026-11-30: and a claim's, carried for the rest of its window)
       if(e.astralCompanionOf){if(e.astralRole==='ally'){tuneWorldBeast(c,this.save,'voidWalker',characterStats(this.save));delete c.worldBeast;}Object.assign(c,{astralCompanionOf:e.astralCompanionOf,astralRole:e.astralRole,astralAllyOf:e.astralAllyOf,noRewards:!!e.noRewards,astralMountWanted:!!e.astralMountWanted});} // release 235
       if (e.retreating) Object.assign(c, { retreating: true, aggro: true, untargetable: true }); // release 239: fleeing through
