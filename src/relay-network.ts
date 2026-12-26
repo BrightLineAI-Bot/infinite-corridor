@@ -8,6 +8,7 @@
 // DRAFT NARRATIVE: the fragment texts below are placeholders written to fit the existing lore. The operator owns the
 // relay story; rewrite FRAGMENTS freely. The mechanics never depend on their wording.
 import { hashSeed } from "./random.ts";
+import { WENDING } from "./deep-annex.ts";
 import { listenerReturns, ensureFarArray, MOUTH_RULE } from "./far-array.ts";
 
 export const RELAY_VERSION = 1;
@@ -106,13 +107,39 @@ export function ensureRelayNetwork(save) {
   return net;
 }
 
+// Relays in the Unseen Crossing (RELAY_ANNEX; Tim, 2026-12-26, in a Starfield Deep Annex: "some of these dungeons that have multiple
+// annexes could have multiple relays... it gives you the choice to sever or connect... Not all the dungeons, not all the time. But it
+// should be a thing"). Until now a relay could stand only on a crossing's own floors (each floor rolls the section's cell, so a Deep
+// Annex in a live section holds one on every floor and one in a dead section none), never in the annex its Unseen Crossing opens.
+// A floor first decided from this version on pins `relayAnnex` (the version; a history decided before has no pin and never gains
+// one). When that floor holds its own relay, its Unseen Crossing annex holds a second one `perThousand` of the time (one hashed draw
+// on the floor's id), a real relay of its own: its guardian holds it, it is restored or severed once, pays once and counts once
+// toward the network and the Listener like any other. Never in a Gate Revenant horde, a Grove Ascent or a Bonewild (their floors
+// hold no relay either). The Deep Annex keeps its own rule for its floors; each of its floors' annexes rolls like any floor's.
+// `reach`: a relay first decided at this version stands on ground walkable on foot from where its guardian stands.
+export const RELAY_ANNEX = Object.freeze({ version: 1, perThousand: 333, stream: "relay-annex:v1", suffix: ":aperture-annex" });
+export const annexParentOf = (id) => { const s = String(id || ""); return s.endsWith(RELAY_ANNEX.suffix) ? s.slice(0, -RELAY_ANNEX.suffix.length) : null; };
+export const relayAnnexRoll = (seed, floorId, perThousand = RELAY_ANNEX.perThousand) => hashSeed(`${seed}:${RELAY_ANNEX.stream}:${floorId}`) % 1000 < perThousand;
+// The Wending Deep (deep-annex.ts WENDING.relay): its floors' annexes at the kind's own rate; a floor in a dead section by its own draw.
+export const wendingFloorRelay = (seed, floorId) => hashSeed(`${seed}:${WENDING.relay.stream}:${floorId}`) % 1000 < WENDING.relay.floor;
+// Does the Unseen Crossing annex off this floor hold a relay? Read from the floor's own history (pinned before the annex can be entered).
+export function annexRelayHeld(save, floorId) {
+  const h = save?.consequences?.dungeons?.[floorId];
+  return !!h && h.relayAnnex >= 1 && h.relayNode === true && !h.horde && !(h.groveAscent >= 1) && !(h.dinoWilds >= 1) && relayAnnexRoll(save.seed, floorId, h.deepAnnex?.kind === "wending" ? WENDING.relay.annex : RELAY_ANNEX.perThousand);
+}
+// Was this relay site decided under RELAY_ANNEX (a floor pinned, or the annex of one)? Such relays stand on ground reached on foot.
+export function relayAnnexSite(save, areaId) { const d = save?.consequences?.dungeons || {}, parent = annexParentOf(areaId); return parent ? d[parent]?.relayAnnex >= 1 : d[areaId]?.relayAnnex >= 1; }
+
 // Decided once per crossing history (first entry after this release); crossings entered earlier never gain a relay.
 export function relayNodeDecision(save, areaId, history, storyId) {
   if (history.relayNode !== undefined) return history.relayNode;
+  const at = crossingSection(areaId), parent = annexParentOf(areaId);
+  // RELAY_ANNEX: an Unseen Crossing annex is entered (its visit counted) before its first load decides; its floor's pin says it is new ground.
+  if (parent && save.consequences?.dungeons?.[parent]?.relayAnnex >= 1) { history.relayNode = annexRelayHeld(save, parent); if (at) history.relayPattern = RELAY_PLACEMENT.version; return history.relayNode; }
   const visited = history.visits > 0 || Object.keys(save.session?.areas || {}).some((k) => k === areaId || k.startsWith(areaId + ":level:"));
-  const at = crossingSection(areaId);
   history.relayNode = !visited && areaId !== storyId && ELIGIBLE(areaId) && (at ? relayHeld(save.seed, at.rx, at.ry) : hashSeed(`${save.seed}:relay-node:v${RELAY_VERSION}:${areaId}`) % 100 < RELAY_SHARE);
   if (at) history.relayPattern = RELAY_PLACEMENT.version;
+  if (at && !parent && !visited && areaId !== storyId && ELIGIBLE(areaId) && history.relayAnnex === undefined && history.generatorVersion === undefined) history.relayAnnex = RELAY_ANNEX.version; // never generated; a history holding its pin (0: no annex relay) keeps it
   return history.relayNode;
 }
 
@@ -121,22 +148,29 @@ export function relayNodeDecision(save, areaId, history, storyId) {
 // "dormant" (a crossing there holds one, or will when first entered). A section whose crossings were all decided without one,
 // or entered before relays existed, holds none. Unexplored sections are never listed. Map of "rx,ry" -> state.
 export function knownRelaySections(save) {
-  const out = new Map(), decided = new Map();
+  const out = new Map(), decided = new Map(), waiting = new Set(), nodes = save.relayNetwork?.nodes || {};
   for (const [id, h] of Object.entries(save.consequences?.dungeons || {})) {
     const at = crossingSection(id); if (!at || !h) continue;
     const held = h.relayNode === true ? true : h.relayNode === false || h.visits > 0 ? false : null; if (held === null) continue;
     const k = `${at.rx},${at.ry}`; decided.set(k, decided.get(k) === true || held);
+    // RELAY_ANNEX: a floor's second relay, in its Unseen Crossing, foreseen from the floor's pin (whether or not the annex was entered),
+    // still waits after the floor's own is answered, so the section stays marked while either is unanswered.
+    const annexWaits = h.relayAnnex >= 1 && !nodes[`${id}${RELAY_ANNEX.suffix}`] && annexRelayHeld(save, id);
+    if (annexWaits) decided.set(k, true);
+    if (h.relayAnnex >= 1 && h.relayNode === true && (annexWaits || !nodes[id])) waiting.add(k);
   }
-  for (const id of Object.keys(save.relayNetwork?.nodes || {})) { const at = crossingSection(id); if (at) out.set(`${at.rx},${at.ry}`, "answered"); }
+  for (const id of Object.keys(nodes)) { const at = crossingSection(id); if (at) out.set(`${at.rx},${at.ry}`, "answered"); }
   for (const [k, rec] of Object.entries(save.atlas || {})) {
-    if (out.has(k) || !save.explored?.[k] || !(rec?.sites || []).some((q) => q.kind === "dungeon")) continue;
+    if ((out.has(k) && !waiting.has(k)) || !save.explored?.[k] || !(rec?.sites || []).some((q) => q.kind === "dungeon")) continue;
     const [rx, ry] = k.split(",").map(Number); if (!Number.isFinite(rx) || !Number.isFinite(ry)) continue;
     if (decided.has(k) ? decided.get(k) : relayHeld(save.seed, rx, ry)) out.set(k, "dormant");
   }
   return out;
 }
-// Place the relay in the guardian's chamber: an open tile 2-5 tiles from the guardian, off the chest.
-export function placeRelayNode(map, areaId, save) {
+// Place the relay in the guardian's chamber: an open tile 2-5 tiles from the guardian, off the chest. `flood(map, from)` (arenas.ts
+// footFlood, given by the caller): a relay decided under RELAY_ANNEX takes only ground walkable on foot from the guardian's own tile
+// (any open tile if none is, so a held relay is never lost); every relay decided before keeps the spot it always had.
+export function placeRelayNode(map, areaId, save, flood = null) {
   if (map.objects.some((o) => o.kind === "relayNode")) return null;
   const guardian = (map.enemySpawns || []).find((e) => e.dungeonRole === "gateWarden") || (map.enemySpawns || []).find((e) => e.boss);
   if (!guardian) return null;
@@ -144,7 +178,8 @@ export function placeRelayNode(map, areaId, save) {
   const spots = map.tiles.filter((t) => !t.blocked && !t.environment && !["abyss", "lava", "dungeonWater", "bridge"].includes(t.kind) && !t.slope && !taken.has(`${t.x},${t.y}`))
     .map((t) => ({ t, d: Math.hypot(t.x - guardian.x, t.y - guardian.y) })).filter((q) => q.d >= 2 && q.d <= 5)
     .sort((a, b) => Math.abs(a.d - 3) - Math.abs(b.d - 3) || hashSeed(`${areaId}:${a.t.x}:${a.t.y}`) - hashSeed(`${areaId}:${b.t.x}:${b.t.y}`));
-  const spot = spots[0]?.t;
+  const walk = flood && relayAnnexSite(save, areaId) ? flood(map, { x: guardian.x, y: guardian.y }) : null, walked = walk ? spots.filter((q) => walk[q.t.y * w + q.t.x] === 1) : spots;
+  const spot = (walked.length ? walked : spots)[0]?.t;
   if (!spot) return null;
   const answer = ensureRelayNetwork(save).nodes[areaId]?.choice || null;
   const node = { id: "relay-node", kind: "relayNode", name: answer === "restore" ? "Restored Relay" : answer === "sever" ? "Severed Relay" : "Dormant Relay", x: spot.x, y: spot.y, state: answer || "dormant", areaId, actions: ["inspect"] };
