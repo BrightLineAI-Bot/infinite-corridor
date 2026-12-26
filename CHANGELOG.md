@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Unreleased: the ridden Triceratops takes a share of your healing (Tim, 2026-12-26: "super annoying... you have to go back through the beast hotel all the time"). While you ride her, a potion or Elixir, the Mending Refrain, Ember Mend, your hatchling's heal or a Rune Well mends her by half of what it gave you, as a share of each one's max health (a potion that restores 30% of your health restores 15% of hers). The stable and the Beast Hotel still heal her fully.
 - Release 1445: the Ascetic's Headdress awakened in Smite mode (Tim, 2026-12-26: "have the burn do equal damage to all enemies within the radius... like a constant burn"; "two seconds"). The Viscera Aura now burns every foe inside it for its full burn instead of sharing it, and Tainted Puddles last 2 s (was 1.5 s).
 
 - Release 1444: the controller cursor in menus (Tim, 2026-12-25: "Make the cursor work in menus too"). The right stick moves the cursor over every menu and R3 taps what is under it; the focus ring follows the tapped control, and the D-pad, A and B work as before. On the Atlas, pushing the cursor against the map's edge scrolls the map, and R3 picks the section under it; the triggers still zoom. A mouse click no longer switches the button hints to touch.
