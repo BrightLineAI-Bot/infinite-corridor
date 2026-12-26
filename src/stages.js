@@ -10,7 +10,7 @@
 // the Wayfarer until they reach tier `freezeTier`; their strength is then held at that moment's measure until the Wayfarer
 // has felled the Listener `thawKills` times, when it catches up; from then on it catches up once per Listener kill (331).
 // State: save.farArray.listeners (the Listener kills, far-array.ts) and save.beastCeiling (additive; set once, when frozen).
-import { apertureTier, APERTURE_THRESHOLDS } from "./world.js?v=r1451-6fc1bd550525";
+import { apertureTier, APERTURE_THRESHOLDS } from "./world.js?v=r1454-901da6b8ce25";
 
 // `watched` (the Watcher's arc, step 7; watcher-fight.ts): the Watched stage, the stages each felling of the Watcher adds.
 export const STAGES = { tiersPerStage: 12, firstKills: 1, killsPerStage: 2, freezeTier: 13, thawKills: 3, watched: 1 };

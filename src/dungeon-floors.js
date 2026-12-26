@@ -14,7 +14,7 @@
 // byte the map without them (the plan is kept off the map's data, made at load). Turning crossings keep their own rarer roll
 // (Tim, 2026-12-24: "leave them rare"). Saves stay at schema 14, additive: save.dungeonFloors = { v, sites: { [crossingId]: site } }.
 // Bounded: one flood a map, one byte and one float a tile, a fixed pulse pool, marks capped at `maxMarks`.
-import { hashSeed, rng } from './random.js?v=r1451-6fc1bd550525';
+import { hashSeed, rng } from './random.js?v=r1454-901da6b8ce25';
 
 export const DUNGEON_FLOORS = Object.freeze({
   version: 1, stream: 'dungeon-floors:v1',

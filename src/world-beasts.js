@@ -1,15 +1,15 @@
-import { mealLure } from "./meals.js?v=r1451-6fc1bd550525";
-import { ensureDragonLava } from "./crimson-dragon.js?v=r1451-6fc1bd550525";
-import { ensureFarQuests, farDistance, FAR_REALMS } from "./far-realms.js?v=r1451-6fc1bd550525";
-import { ASTRAL_PROFILE } from "./astral-worm.js?v=r1451-6fc1bd550525";
-import { PACHY_PROFILE, PACHY_KIND } from "./pachy.js?v=r1451-6fc1bd550525";
-import { ANKYLO_PROFILE, ANKYLO_KIND } from "./ankylo.js?v=r1451-6fc1bd550525";
-import { QUEEN_PROFILE, QUEEN_KIND } from "./machine-queen.js?v=r1451-6fc1bd550525";
-import { COBRA_PROFILE, COBRA_KIND } from "./king-cobra.js?v=r1451-6fc1bd550525";
-import { SUN_PROFILE, SUN_KIND } from "./sun-titan.js?v=r1451-6fc1bd550525";
-import { MIMIC_PROFILE, MIMIC_KIND } from "./mimic-eye.js?v=r1451-6fc1bd550525";
-import { SKY_WHALE_PROFILE, SKY_WHALE_APERTURE } from "./sky-whale.js?v=r1451-6fc1bd550525"; // Thunderbelly (Tim, 2026-12-18)
-import { OCTO_KIND, OCTO_NAME, octoGroundHere } from "./great-octopus.js?v=r1451-6fc1bd550525"; // the Aeromantle (Tim, 2026-12-18)
+import { mealLure } from "./meals.js?v=r1454-901da6b8ce25";
+import { ensureDragonLava } from "./crimson-dragon.js?v=r1454-901da6b8ce25";
+import { ensureFarQuests, farDistance, FAR_REALMS } from "./far-realms.js?v=r1454-901da6b8ce25";
+import { ASTRAL_PROFILE } from "./astral-worm.js?v=r1454-901da6b8ce25";
+import { PACHY_PROFILE, PACHY_KIND } from "./pachy.js?v=r1454-901da6b8ce25";
+import { ANKYLO_PROFILE, ANKYLO_KIND } from "./ankylo.js?v=r1454-901da6b8ce25";
+import { QUEEN_PROFILE, QUEEN_KIND } from "./machine-queen.js?v=r1454-901da6b8ce25";
+import { COBRA_PROFILE, COBRA_KIND } from "./king-cobra.js?v=r1454-901da6b8ce25";
+import { SUN_PROFILE, SUN_KIND } from "./sun-titan.js?v=r1454-901da6b8ce25";
+import { MIMIC_PROFILE, MIMIC_KIND } from "./mimic-eye.js?v=r1454-901da6b8ce25";
+import { SKY_WHALE_PROFILE, SKY_WHALE_APERTURE } from "./sky-whale.js?v=r1454-901da6b8ce25"; // Thunderbelly (Tim, 2026-12-18)
+import { OCTO_KIND, OCTO_NAME, octoGroundHere } from "./great-octopus.js?v=r1454-901da6b8ce25"; // the Aeromantle (Tim, 2026-12-18)
 // World beasts (release 235; Tim, 2026-10-19: "more monsters similar to the Questing Beast … strong … varied moves and
 // attacks … hyper-aggressive … crazy amounts of health … roaming world bosses … you still get three tries" (four since release 307: "4 tries... is fair"). Each one
 // works the way the Questing Beast does (src/questing-beast.ts, which is left as it was): now and then it claims a wild
@@ -17,10 +17,10 @@ import { OCTO_KIND, OCTO_NAME, octoGroundHere } from "./great-octopus.js?v=r1451
 // cooldown counted in sections entered a new hunt can begin somewhere else. (2026-11-18, Tim: the 15-minute engagement window,
 // BEAST_ENGAGEMENT below, is now the only limit: deaths no longer end a hunt, and the per-beast `tries` are gone.) Its health and blows are tuned to the
 // Wayfarer's power. The creature itself (body, attacks, brain) is a Monster Pack entry; this module holds only the hunt.
-import { hashSeed, byHash } from "./random.js?v=r1451-6fc1bd550525";
-import { LETHAL_KINDS, canStep } from "./landscape.js?v=r1451-6fc1bd550525";
-import { sectionExits, apertureTier } from "./world.js?v=r1451-6fc1bd550525";
-import { stageOneBeastReference, reductionGuard, statPointTotal, beastThreatReference, BEAST_THREAT } from "./stages.js?v=r1451-6fc1bd550525";
+import { hashSeed, byHash } from "./random.js?v=r1454-901da6b8ce25";
+import { LETHAL_KINDS, canStep } from "./landscape.js?v=r1454-901da6b8ce25";
+import { sectionExits, apertureTier } from "./world.js?v=r1454-901da6b8ce25";
+import { stageOneBeastReference, reductionGuard, statPointTotal, beastThreatReference, BEAST_THREAT } from "./stages.js?v=r1454-901da6b8ce25";
 
 // One row per beast. `kind` is its MONSTER_PACK id. Balance lives here.
 export const WORLD_BEASTS = {
@@ -911,7 +911,7 @@ export function passingSeen(save) { if (PASSING.once) ensureBeastGap(save).passe
 
 // Provisional follow-on balance: level is a strength floor, never a spawn gate.
 export const BEAST_BASELINE = { level: 8, starterHit: 16, starterHp: 102, starterGuard: .025, damageFloor: 60, questingDominance: 1.15 };
-export { BEAST_GUARD_HOLD } from "./stages.js?v=r1451-6fc1bd550525"; // balance pack: the held guard follows the live reduction above the old cap (stages.ts)
+export { BEAST_GUARD_HOLD } from "./stages.js?v=r1454-901da6b8ce25"; // balance pack: the held guard follows the live reduction above the old cap (stages.ts)
 export function beastTuningReference(save, stats = {}) { return stageOneBeastReference(save, liveBeastReference(save, stats)); }
 // The Wayfarer as they stand, before any Stage 1 hold (release 331: also what a Listener kill catches the beasts up to).
 export function liveBeastReference(save, stats = {}) {

@@ -51,11 +51,11 @@
 // Runtime game.blade; saved for exact resume (savedBlade): Owed and its clocks, the Ward, Kindled Blood, the cooldowns, Frenzy,
 // Overflow, the counters and the puddles in their area. Crescents, veins, threads and bleeds end on a reload.
 // A new area ends what is in flight and the puddles; what is hers (Owed, the Ward, Kindled Blood, Overflow) stays. Death ends all.
-import { unharmablePerson } from './townsfolk.js?v=r1451-6fc1bd550525';
-import { latticePassives } from './transit-lattice.js?v=r1451-6fc1bd550525';
-import { TREPHINING_ITEM, INJECTOR_ITEM, isTrephiningBlade } from './items.js?v=r1451-6fc1bd550525';
-import { ladderPerfect, windowOf, perfectMessage } from './charge-ring.js?v=r1451-6fc1bd550525';
-import { relicStatusDamage, relicStatusDuration, RELIC_STATUS_STRETCH_MAX } from './relic-armor.js?v=r1451-6fc1bd550525'; // the Timemaster's Garb: Searing Bleed, the Injector's puddles
+import { unharmablePerson } from './townsfolk.js?v=r1454-901da6b8ce25';
+import { latticePassives } from './transit-lattice.js?v=r1454-901da6b8ce25';
+import { TREPHINING_ITEM, INJECTOR_ITEM, isTrephiningBlade } from './items.js?v=r1454-901da6b8ce25';
+import { ladderPerfect, windowOf, perfectMessage } from './charge-ring.js?v=r1454-901da6b8ce25';
+import { relicStatusDamage, relicStatusDuration, RELIC_STATUS_STRETCH_MAX } from './relic-armor.js?v=r1454-901da6b8ce25'; // the Timemaster's Garb: Searing Bleed, the Injector's puddles
 
 const f = Object.freeze;
 export const TREPHINING_BLADE = f({
@@ -290,6 +290,9 @@ export function bladeSlashHits(game, now, hits, hitBase) {
   t.on = true; t.foe = foe; t.left = B.awakened.delay; t.power = hitBase * B.awakened.share; t.age = 0; t.x0 = centreX(game); t.y0 = centreY(game); K.stats.threads++;
   return true;
 }
+// Forestroke (spell-cast.ts forestrokeMoves): Heartstring threads `foe` at once (the count's blood slash's thread, at `hitBase`);
+// the count starts again. False: no foe to thread.
+export function fireHeartstring(game, now, foe, hitBase) { const K = bladeState(game); if (!hittable(foe)) return false; K.threadDue = true; const ok = bladeSlashHits(game, now, [foe], hitBase); K.threadDue = false; if (ok) K.slashes = 0; return ok; }
 // Each landed hit of a Blade swing (not an Echo copy): reclaims, and Kindled Blood sets Searing Bleed.
 export function bladeHit(game, e, dealt, now, mul = 1) {
   const K = game.blade; if (!K || !(dealt > 0)) return;

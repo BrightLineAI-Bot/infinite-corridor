@@ -1,4 +1,4 @@
-import { CLOSE_VIEW_FEEL } from "./close-view-polish.js?v=r1451-6fc1bd550525"; // the game-feel pass: the controller's deadzones and curves (its `pad` row)
+import { CLOSE_VIEW_FEEL } from "./close-view-polish.js?v=r1454-901da6b8ce25"; // the game-feel pass: the controller's deadzones and curves (its `pad` row)
 export function normalizeVector(x, y) {
   const m = Math.hypot(x, y);
   return m > 1 ? { x: x / m, y: y / m } : { x, y };
@@ -335,7 +335,7 @@ export function createInput(root, host = globalThis, options = {}) {
       oculus: false, // 2026-11-15: the Oculus's own button under the compass
       lock: false, // the game-feel pass: a controller's right stick click (Close View's lock-on; main.ts)
       aim: false, // traversal round 4: a controller's hold-to-aim button (spell-skills.ts PAD_AIM); no key or touch button
-      menuPoint: false, // PAD_MENU.buttons.point (R3) in a menu: main.js?v=r1451-6fc1bd550525's cursor taps under it; no key, touch button or play action
+      menuPoint: false, // PAD_MENU.buttons.point (R3) in a menu: main.js?v=r1454-901da6b8ce25's cursor taps under it; no key, touch button or play action
     },
     target = { x: 0, y: 0 },
     keys = new Set(),
@@ -482,7 +482,7 @@ export function createInput(root, host = globalThis, options = {}) {
   const endCapture = (button) => { const f = pad.capture; pad.capture = null; pad.skip = true; if (f) try { f(button); } catch { /* the menu went away */ } };
   // ---------------------------------------------------------------- menus on a controller (PAD_MENU)
   // main.ts says which menu is open (hooks.root(): the open dialog or overlay, or null), how to go back from it (hooks.back) and
-  // what the Atlas does with the triggers (hooks.aux; the second stick shapes pad.point for main.js?v=r1451-6fc1bd550525's cursor, R3 latches "menuPoint"). While root() names one, pollPad reads the controller
+  // what the Atlas does with the triggers (hooks.aux; the second stick shapes pad.point for main.js?v=r1454-901da6b8ce25's cursor, R3 latches "menuPoint"). While root() names one, pollPad reads the controller
   // every frame for the menu alone (pollMenu): no step, no look, no action but Start's. One record; the controls are listed only
   // when the ring moves or the page under it is rebuilt, never a frame.
   const hooks = { root: null, back: null, aux: null };
@@ -605,7 +605,7 @@ export function createInput(root, host = globalThis, options = {}) {
     const dir = navDirOf(b, a[m], a[m + 1]); padPointRead(a[l], a[l + 1]);
     if (dir || pad.point.x || pad.point.y) lastDevice = "pad";
     if (pause) latch.add("pause"); // Start resumes, as it always has
-    if (edges & (1 << MB.point)) latch.add("menuPoint"); // R3: main.js?v=r1451-6fc1bd550525's cursor taps what is under it (padTap); never play's "lock"
+    if (edges & (1 << MB.point)) latch.add("menuPoint"); // R3: main.js?v=r1454-901da6b8ce25's cursor taps what is under it (padTap); never play's "lock"
     if (edges & (1 << MB.back)) { navBack(); return; } // back first: whatever else was pressed this frame, the menu it was meant for is going
     if (edges & (1 << MB.accept)) navAccept();
     else if (edges & (1 << MB.prevTab)) navTab(-1);
@@ -833,7 +833,7 @@ export function createInput(root, host = globalThis, options = {}) {
     },
     // The controller: whether one is connected and its name (Options -> Controls), and the right stick, shaped (the Close View camera).
     pad() { return { connected: pad.n > 0, name: pad.name }; },
-    // Menus on a controller (PAD_MENU): main.js?v=r1451-6fc1bd550525's three answers. root() the menu open now (a dialog or an overlay; null in play),
+    // Menus on a controller (PAD_MENU): main.js?v=r1454-901da6b8ce25's three answers. root() the menu open now (a dialog or an overlay; null in play),
     // back(root) one level back from it, aux(root, "zoom", +1/-1, 0) the triggers (the second stick is the cursor's: padPoint and
     // R3's "menuPoint", main.ts padMenuCursorFrame). Read a frame.
     setMenuHooks(h = {}) { hooks.root = typeof h.root === "function" ? h.root : null; hooks.back = typeof h.back === "function" ? h.back : null; hooks.aux = typeof h.aux === "function" ? h.aux : null; },

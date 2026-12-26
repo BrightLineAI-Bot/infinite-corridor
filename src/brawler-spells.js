@@ -1,8 +1,8 @@
-import { interiorCeilingHeight, interiorArchAt, INTERIOR_TRAVERSAL } from './vehicle-gates.js?v=r1451-6fc1bd550525';
-import { PRIMARY_PROFILES, primaryProfile } from './items.js?v=r1451-6fc1bd550525';
-import { sweepIndicator, drawSweepSwing } from './great-sweep.js?v=r1451-6fc1bd550525';
-import { sampleCycloneMotion } from './action-motion.js?v=r1451-6fc1bd550525'; // the Cyclone Heel's motion, shared with Close View
-import { perfectLo, perfectHi } from './glyphs.js?v=r1451-6fc1bd550525'; // Gathered Breath's wider perfect window (CHARGE_GLYPH.window)
+import { interiorCeilingHeight, interiorArchAt, INTERIOR_TRAVERSAL } from './vehicle-gates.js?v=r1454-901da6b8ce25';
+import { PRIMARY_PROFILES, primaryProfile } from './items.js?v=r1454-901da6b8ce25';
+import { sweepIndicator, drawSweepSwing } from './great-sweep.js?v=r1454-901da6b8ce25';
+import { sampleCycloneMotion } from './action-motion.js?v=r1454-901da6b8ce25'; // the Cyclone Heel's motion, shared with Close View
+import { perfectLo, perfectHi } from './glyphs.js?v=r1454-901da6b8ce25'; // Gathered Breath's wider perfect window (CHARGE_GLYPH.window)
 const SWEEP_DRAW = {}; // reused each frame
 
 // Brawler spells (release 483; Tim, 2026-10-27: "we can even have like spell sword spells... like a giant hammer that comes
@@ -658,6 +658,51 @@ export const HEAVENLY_PACT = {
   },
   flares: 8, flareLife: .35,
 };
+// Forestroke (Tim, 2026-12-26: "a spell you can activate that lets you lay down your Transpose by spending stamina... use all your
+// charged moves that need like 3 hits to arm, using stamina instead"; then "instead of arming it and then having to swing again,
+// it'll just cast it... you just press it, and it casts it"). A spell (items.ts `forestroke`, slotted like any) that, cast, FIRES
+// at once every move of the build in hand that arming swings would release (spell-cast.ts forestrokeMoves), in this order:
+//   1. the weapon's art or ladder (weapon-arts.ts fireWeaponArt): Lava Slash, Blade Stream, Cinder Javelin, Transpose's seal,
+//      Breach, Impact Crater, and the ladders that take the charge over (Mage Master, Extinction, Night Hawk, the Trephining
+//      Blade's, the Rampart Staff's), released as a charge held `held` s past the grace would be: three presses arm an art, the
+//      hold is its charge, so 0 is the armed tap-and-let-go (the early window; Mage Master's small band: the seal with Transpose,
+//      else its burst, and the Mage buff). The held arts (the Cyclone Heel, Broil) run only while Attack is held: not fired.
+//      The Architect's Compass's full band (the Upheaval and its engine worm), which only its arming opens, goes here too.
+//   2. the awakened every-third move (awakened-arts.ts awakenedSwing), aimed as a swing aims (game.artAim): Fissure, Returning
+//      blades, Lance, Spell runes (on the foe a swing would strike: none within `reach`, skipped), Cripple clones, the Starfall wave;
+//   3. the weapons' own counts: the Rampart Staff's Keynote, the Trephining Blade's Heartstring (a foe within `reach`), the
+//      Bender's Gourd's Tide Crash (its crash fist), the Compass's Grinding Tiles (only with blocks standing).
+//   Each counter is left as that move's own release leaves it (the art's presses at 0, a count at its next multiple). A move that
+//   cannot go now is skipped and not paid for; with none, it is not cast and costs nothing. Banks are left alone: the Mage meter,
+//   the Headdress's Viscera gauge, Titan's Hunger.
+// cost: `perSwing` of maximum stamina for every swing the moves fired would still have needed from their counters (an armed art
+//   0; a count from zero 3, the releasing swing included), rounded, at least `min` once anything fires. Short of the cost of all
+//   that could go: refused, nothing changes.
+// cooldown: SPELLS.forestroke.cooldown, cut like any spell's (glyphs, the Pairing, armour; spellCooldownFor, never below 0).
+// bypass (Tim, 2026-12-26: "you should be able to use Essence Walk or Heavenly Pact"): while one of the cooldown-bypass `states` is
+//   open (a Game clock name -> its cost multiple), a Forestroke still recovering casts anyway for that multiple of its own cost,
+//   and its cooldown carries on as it was (as Essence Walk's stamina casts). The doubled cost REPLACES Essence Walk's own price
+//   (ESSENCE_WALK.cost): it is never added on top. Both open: the cheaper multiple.
+// feedback: each move's own visuals, a flash at the weapon hand for the art (weapon-arts.ts "primed") and a ring round her for a
+//   count (awakened-arts.ts "primed"), in their fixed pools.
+export const FORESTROKE = {
+  perSwing: .025, min: 4,
+  held: 0, // s past the grace the art is released at (0: the armed tap-and-let-go; WEAPON_ARTS.charge.perfect is 1-1.3)
+  reach: 2, // tiles: the foe a swing would strike, for a move laid on a foe (Spell runes, Heartstring)
+  bypass: { states: { essenceUntil: 2, pactUntil: 2 } },
+  messages: { none: "Forestroke: nothing in your hands can be released now." },
+};
+// The stamina a Forestroke firing `moves` moves that would have needed `swings` swings costs at maximum stamina `maxStamina`
+// (0 when nothing fires; never NaN, never negative).
+export function forestrokeCost(maxStamina, swings, moves = swings > 0 ? 1 : 0) {
+  const n = Math.max(0, Math.floor(Number(swings) || 0)); if (!(Number(moves) > 0) && !n) return 0;
+  return Math.max(FORESTROKE.min, Math.round(Math.max(0, Number(maxStamina) || 0) * FORESTROKE.perSwing * n));
+}
+// The cooldown-bypass multiple open on `game` at `now` (ms), or 0: none open.
+export function forestrokeBypass(game, now) {
+  const S = FORESTROKE.bypass.states; let best = 0; for (const clock in S) { const m = Number(S[clock]); if (now < (Number(game?.[clock]) || 0) && m > 0 && (!best || m < best)) best = m; }
+  return best;
+}
 export const PACT_COLORS = { glow: "#ffe3a02e", rim: "#fff2c8", edge: "#3a2a06", flare: "#ffd36a", core: "#fffbe8" };
 // The class of a weapon (its items.ts weaponKey), or the fallback for one not listed.
 export const pactClassOf = (key) => { const P = HEAVENLY_PACT, c = P.weapons[key]; return c && P.classes[c] ? c : P.fallback; };

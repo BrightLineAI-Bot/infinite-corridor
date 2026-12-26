@@ -9,7 +9,7 @@
 // `side` shorter spikes splay out, and the floor splits into a dark stain lit by its veins (the floor pass draws the split itself:
 // drawAsceticEffects with `floor`). It thrusts up, holds and sinks as the Standard View's does (ASCETIC_LOOK.spike).
 // Reduced motion: the spikes stand at their full height without the thrust or sink, no side spikes, fewer slots.
-import { ASCETIC, ASCETIC_LOOK } from './ascetic-headdress.js?v=r1451-6fc1bd550525';
+import { ASCETIC, ASCETIC_LOOK } from './ascetic-headdress.js?v=r1454-901da6b8ce25';
 
 const f = Object.freeze;
 const hexRgb = (h) => { const n = parseInt(String(h).slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };

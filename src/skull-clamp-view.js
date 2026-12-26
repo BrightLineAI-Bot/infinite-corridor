@@ -10,8 +10,8 @@
 // shimmering, its far end blooming. PERFORM: the refrain's sigil rises from her head in its colour; a fizzle, a grey puff.
 // THE LITANY: a mote of thoughtglass per sounding refrain, circling her head in its colour, bigger each tier; a pinned one ringed
 // in white. Reduced motion holds every orbit and shimmer still; the low tier drops the glows.
-import { SKULL_CLAMP as C0, REFRAINS, clampBand, clampBands, clampHolding } from './skull-clamp.js?v=r1451-6fc1bd550525';
-import { chargeRingSpec, ringFromBands, drawChargeRing, windowOf } from './charge-ring.js?v=r1451-6fc1bd550525';
+import { SKULL_CLAMP as C0, REFRAINS, clampBand, clampBands, clampHolding } from './skull-clamp.js?v=r1454-901da6b8ce25';
+import { chargeRingSpec, ringFromBands, drawChargeRing, windowOf } from './charge-ring.js?v=r1454-901da6b8ce25';
 
 const L = C0.look, TAU = Math.PI * 2;
 const clamp01 = (x) => Math.max(0, Math.min(1, Number.isFinite(x) ? x : 0));

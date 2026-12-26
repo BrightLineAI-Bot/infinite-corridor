@@ -16,10 +16,10 @@
 // the cleared return opens where it fell. The route is proved by groveAscentRoute (walked a level at a time, deck and wood alike,
 // no jump, no glide, no tool); a map whose goal it cannot reach is laid again from the next attempt.
 // Bounded: at most `attempts` tree layouts once per crossing generation; nothing per frame.
-import { hashSeed } from "./random.js?v=r1451-6fc1bd550525";
-import { growTrees, mendCanopyLayer } from "./trees.js?v=r1451-6fc1bd550525";
-import { reachableFromPlaza, trappedTiles, sectionRegion, FALL_DAMAGE } from "./landscape.js?v=r1451-6fc1bd550525";
-import { roofDeckIndex } from "./roof-decks.js?v=r1451-6fc1bd550525";
+import { hashSeed } from "./random.js?v=r1454-901da6b8ce25";
+import { growTrees, mendCanopyLayer } from "./trees.js?v=r1454-901da6b8ce25";
+import { reachableFromPlaza, trappedTiles, sectionRegion, FALL_DAMAGE } from "./landscape.js?v=r1454-901da6b8ce25";
+import { roofDeckIndex } from "./roof-decks.js?v=r1454-901da6b8ce25";
 
 export const GROVE_ASCENT = Object.freeze({
   // the pin a grove first generated now takes (history `groveAscent`). 1: the grove of release 1428 (today's look and way, kept

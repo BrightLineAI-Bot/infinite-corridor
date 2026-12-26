@@ -37,8 +37,8 @@
 // Bounded: blocks, spires, tiles, worms, cables, seeds, rocks, briars and flashes are fixed pools made once (game.compass);
 // nothing is allocated per frame. NOT SAVED: a reload, an area change or death clears them all, the hold and the armed charge
 // (as weapon arts' charges). Durable: save.architectsCompass (items.ts ensureArchitectsCompass: the find and forge record only).
-import { COMPASS_ITEM } from './items.js?v=r1451-6fc1bd550525';
-import { ladderPerfect, perfectMul, perfectMessage, windowOf } from './charge-ring.js?v=r1451-6fc1bd550525'; // the shared perfect window (2026-12-16)
+import { COMPASS_ITEM } from './items.js?v=r1454-901da6b8ce25';
+import { ladderPerfect, perfectMul, perfectMessage, windowOf } from './charge-ring.js?v=r1454-901da6b8ce25'; // the shared perfect window (2026-12-16)
 
 const f = Object.freeze;
 export const ARCHITECTS_COMPASS = f({
@@ -266,6 +266,17 @@ function fullRelease(g, k, now, dir, power) {
   cadence(g, k, now, U.cadence); g.compassVisual?.('full', now, d, U.cadence + .5); if (g.message !== undefined) g.message = M.messages.worm;
 }
 
+// Forestroke (spell-cast.ts forestrokeMoves). compassFireReady: the full band could go now (the Compass in hand, nothing held,
+// not blocked). compassFire: the Upheaval and its engine worm at once, as an armed full release (not a perfect one); the charge is
+// spent. compassGrindable / compassGrind: the standing blocks' top tiles that the awakened count would set spinning (0: none),
+// and setting them spinning now; the tap count is brought to its next multiple, as the count's tap would leave it.
+export function compassFireReady(g, now = 0) { const k = compassState(g); if (k.where !== where(g)) cleanArea(g, k); return active(g) && g.player?.hp > 0 && !k.hold && !g.compassBlocked?.(now); }
+export function compassFire(g, now = 0) { if (!compassFireReady(g, now)) return false; const k = compassState(g); fullRelease(g, k, now, null, power(g, now)); return true; }
+export function compassGrindable(g) { let n = 0; for (const b of g.compass?.blocks || []) if (b.on && b.top && !b.sinking) n++; return n; }
+export function compassGrind(g) {
+  const k = compassState(g); let n = 0; for (const b of k.blocks) if (b.on && b.top && !b.sinking) { b.spin = M.awakened.seconds; b.spinTick = M.awakened.tick; b.rockTick = 0; n++; }
+  if (n) { const e = M.awakened.every, t = Math.max(0, Math.floor(Number(k.taps) || 0)); k.taps = t + (e - (t % e)); } return n;
+}
 // ---------------------------------------------------------------- the press and the hold
 export function compassBands(k = 1) {
   const q = clamp(k, .05, 1, 1), B = M.bands; BANDS.small = B.small * q; BANDS.full = B.full * q; BANDS.max = BANDS.full + (B.max - B.full) * Math.min(M.breath.longCap, 1 / q); return BANDS;

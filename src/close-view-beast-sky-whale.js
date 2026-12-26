@@ -13,10 +13,10 @@
 // one's stem, cap and collar; a small one's stem and cap), each laid where the game's pools have it and hidden (scale near nothing) when
 // unused. 36 bones; triangles within the beast budget per tier (WHALE_CV). Meshes are built once per tier and cached; a frame writes only
 // the bones. No allocation per frame.
-import { SKY_WHALE, SKY_WHALE_CAPS } from "./sky-whale.js?v=r1451-6fc1bd550525";
-import { WHALE_SECTIONS, WHALE_MARKS, createWhalePose, whalePose, bodyToWorld, bodyDir, sectionAt } from "./sky-whale-rig.js?v=r1451-6fc1bd550525";
-import { WHALE_ART, WHALE_VENT } from "./sky-whale-render.js?v=r1451-6fc1bd550525";
-import { defineSkeleton, createPose, resetPose, setWorldAxes, resolveBone, writeSkin, meshBuilder, clamp01, TIER_DETAIL } from "./close-view-beast-rig.js?v=r1451-6fc1bd550525";
+import { SKY_WHALE, SKY_WHALE_CAPS } from "./sky-whale.js?v=r1454-901da6b8ce25";
+import { WHALE_SECTIONS, WHALE_MARKS, createWhalePose, whalePose, bodyToWorld, bodyDir, sectionAt } from "./sky-whale-rig.js?v=r1454-901da6b8ce25";
+import { WHALE_ART, WHALE_VENT } from "./sky-whale-render.js?v=r1454-901da6b8ce25";
+import { defineSkeleton, createPose, resetPose, setWorldAxes, resolveBone, writeSkin, meshBuilder, clamp01, TIER_DETAIL } from "./close-view-beast-rig.js?v=r1454-901da6b8ce25";
 
 const hex = (s) => parseInt(s.slice(1), 16);
 const A = WHALE_ART;

@@ -2,8 +2,8 @@
 // hearth; the rune wells, their charge and their pulse. Drawn on the ground after the tiles (renderer.ts), so Close View's ground
 // texture carries them too. Bounded: only the tiles in view, a fixed number of marks each, the wells (at most three) and the
 // pulse pool; nothing is allocated per frame. Reduced motion: the light is there at once, no flicker, a pulse is one ring.
-import { KINDLING, RUNE_WELLS, veinAt } from './dungeon-floors.js?v=r1451-6fc1bd550525';
-import { dungeonTileVisibility } from './dungeon-framework.js?v=r1451-6fc1bd550525';
+import { KINDLING, RUNE_WELLS, veinAt } from './dungeon-floors.js?v=r1454-901da6b8ce25';
+import { dungeonTileVisibility } from './dungeon-framework.js?v=r1454-901da6b8ce25';
 
 const TAU = Math.PI * 2;
 const isVein = (R, x, y) => x >= 0 && y >= 0 && x < R.F.W && y < R.F.H && R.F.dist[y * R.F.W + x] >= 0 && veinAt(y * R.F.W + x, R.plan.salt);

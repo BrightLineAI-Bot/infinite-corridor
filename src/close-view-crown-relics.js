@@ -1,7 +1,7 @@
 // The great tree's crown relics in Close View (Tim, 2026-12-24: "the Divine Viscera, and the gate to go to the Skylands, or to
 // enter the great-tree dungeon, are still flat two-dimensional things, not beautiful ornate doors or things that speak of a
 // civilization that has come and gone"). Authored solids, original designs, baked once from the shared primitives (close-view-mesh.ts)
-// and placed by close-view.js?v=r1451-6fc1bd550525's props (CLOSE_VIEW_PROPS) on the crown's own surface, in place of the cards they were:
+// and placed by close-view.js?v=r1454-901da6b8ce25's props (CLOSE_VIEW_PROPS) on the crown's own surface, in place of the cards they were:
 // - the Sky Gate (a crown door to a cloud hold, `canopyGate` with dest "cloud"): a ring of pale old stone borne up on two pillars on a
 //   stepped plinth, bark grown up the pillars and over the ring, a keystone; between them a veil of light with cloud wisps turning
 //   slowly in it and runes lit round the ring.
@@ -16,7 +16,7 @@
 // heart's beat, turn and float from crownRelicPose), none under reduced motion. Every model is within the 256-triangle model budget
 // (close-view-models.ts MODEL_MAX_VERTICES); CROWN_RELICS.budget is this file's own, lower cap. Presentation only: nothing here reads
 // or writes the game, its generation or the save.
-import { MESH_FLOATS, prism, bevel, ellipsoid, verticalLoft, curvedTube, membrane, part, block } from './close-view-mesh.js?v=r1451-6fc1bd550525';
+import { MESH_FLOATS, prism, bevel, ellipsoid, verticalLoft, curvedTube, membrane, part, block } from './close-view-mesh.js?v=r1454-901da6b8ce25';
 
 const f = Object.freeze;
 export const CROWN_RELICS = f({

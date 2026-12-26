@@ -9,12 +9,12 @@
 // Physical weapons stay physical: every blow goes through game.artBlow (the melee glyphs, glyphHit, the Wayfarer's damage
 // scale); foes that hold their ground (WEAPON_ARTS.anchored) take the blow but are never knocked. Bounded: fixed pools made
 // once and reused (the oldest gives way when full), nothing allocated per frame. The Iron Fists' awakened kick is no longer
-// run here (2026-11-13): it is the fourth step of their combo (game.ts fistPunch), and Ki Blast's ground slam was game.js?v=r1451-6fc1bd550525's (retired 2026-11-29). A reload drops all of it; a new area drops
+// run here (2026-11-13): it is the fourth step of their combo (game.ts fistPunch), and Ki Blast's ground slam was game.js?v=r1454-901da6b8ce25's (retired 2026-11-29). A reload drops all of it; a new area drops
 // what is in play; a rune's foe gone drops the rune. Reduced motion and safe mode stop the turning and pulsing.
-import { unharmablePerson } from "./townsfolk.js?v=r1451-6fc1bd550525"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { AWAKENED_ARTS, WEAPON_ARTS, awakenedFor, awakenedUp } from "./weapon-arts.js?v=r1451-6fc1bd550525";
-import { relicStatusDamage, relicStatusDuration } from "./relic-armor.js?v=r1451-6fc1bd550525"; // the Timemaster's Garb: a Spell Rune waits longer; the Fissure's lava crack
-import { spawnCrippleClone } from "./drivers-whip.js?v=r1451-6fc1bd550525"; // the Driver's Whip's Cripple clones (their own fixed pool, game.crippleClones)
+import { unharmablePerson } from "./townsfolk.js?v=r1454-901da6b8ce25"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { AWAKENED_ARTS, WEAPON_ARTS, awakenedFor, awakenedUp } from "./weapon-arts.js?v=r1454-901da6b8ce25";
+import { relicStatusDamage, relicStatusDuration } from "./relic-armor.js?v=r1454-901da6b8ce25"; // the Timemaster's Garb: a Spell Rune waits longer; the Fissure's lava crack
+import { spawnCrippleClone } from "./drivers-whip.js?v=r1454-901da6b8ce25"; // the Driver's Whip's Cripple clones (their own fixed pool, game.crippleClones)
 
 const M = AWAKENED_ARTS.moves, P = AWAKENED_ARTS.pools;
 const enemyBodyRadius = (e) => Math.max(.28, Number(e?.bodyRadius) || .38); // combat.ts enemyBodyRadius, restated (a leaf)
@@ -117,6 +117,8 @@ export function awakenedArtRelease(game, id, now, air = false) {
   }
   return false;
 }
+// Forestroke (spell-cast.ts forestrokeMoves) released an awakened move: a ring round the Wayfarer, from the fixed flash pool.
+export function awakenedPrimed(game) { const K = awakenedArtsState(game), c = centre(game); flash(K, "primed", c.x, c.y, AWAKENED_ARTS.flash.primed, AWAKENED_ARTS.flash.primedLife); return true; }
 // A spell struck `e` (game.ts): its rune bursts on the next frame (never inside the spell's own hit loop).
 export function runeStruck(game, e) { const K = game.awakenedArts; if (!K || !e) return false; for (const r of K.runes) if (r.on && r.foe === e) { r.pop = true; return true; } return false; }
 // A spell was cast (game.ts castSpell): standing in Transpose's seal with awakened Salvage Blade, the seal pulses.
@@ -199,7 +201,7 @@ export function drawAwakenedArts(ctx, game, toScreen, s, t) {
       ctx.globalAlpha = .9 * fade; ctx.strokeStyle = C.rune; ctx.lineWidth = Math.max(1.5, s * .04); ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.stroke();
       ctx.strokeStyle = C.runeCore; ctx.beginPath(); for (let i = 0; i < 3; i++) { const q = a + i * Math.PI * 2 / 3; ctx.moveTo(x + Math.cos(q) * R * .8, y + Math.sin(q) * R * .8); ctx.lineTo(x - Math.cos(q) * R * .4, y - Math.sin(q) * R * .4); } ctx.stroke(); }
     for (const f of K.flashes) { if (!(f.life > 0)) continue; const k = f.life / f.max, [x, y] = toScreen(f), R = f.r * s * (still ? 1 : 1.1 - .25 * k);
-      const col = f.kind === "erupt" ? C.fissure : f.kind === "rune" ? C.rune : f.kind === "pulse" ? C.pulse : C.kick, core = f.kind === "erupt" ? C.fissureCore : f.kind === "rune" ? C.runeCore : f.kind === "pulse" ? C.runeCore : C.kickCore;
+      const col = f.kind === "erupt" ? C.fissure : f.kind === "rune" ? C.rune : f.kind === "pulse" ? C.pulse : f.kind === "primed" ? C.primed : C.kick, core = f.kind === "erupt" ? C.fissureCore : f.kind === "rune" ? C.runeCore : f.kind === "pulse" ? C.runeCore : f.kind === "primed" ? C.primedCore : C.kickCore;
       ctx.globalAlpha = .35 * k; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill();
       ctx.globalAlpha = k; ctx.strokeStyle = core; ctx.lineWidth = Math.max(2, s * .08 * k); ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.stroke();
       if (f.kind === "kick" && !still) { ctx.strokeStyle = col; ctx.lineWidth = Math.max(2, s * .06); ctx.beginPath(); ctx.arc(x, y, R * .7, t * 14, t * 14 + 2.4); ctx.stroke(); } }

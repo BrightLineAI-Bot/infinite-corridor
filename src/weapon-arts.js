@@ -29,18 +29,18 @@
 // Transpose's seal: standing in it, all the Wayfarer's magic damage (MAGIC_DAMAGE_SOURCES: spells, Imbue, dodge bursts, the
 // Carbine and every magic tool, the Quandrix Staff) deals `spellDamage` more and she takes `damageTaken` more from every blow
 // (game.ts armorGlyphBonus reads transposeBonus; quandrixPower adds transposeMagic).
-import { unharmablePerson } from "./townsfolk.js?v=r1451-6fc1bd550525"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { latticePassives } from "./transit-lattice.js?v=r1451-6fc1bd550525";
-import { weaponKey } from "./items.js?v=r1451-6fc1bd550525";
-import { perfectLo, perfectHi } from "./glyphs.js?v=r1451-6fc1bd550525"; // Gathered Breath's wider perfect window (CHARGE_GLYPH.window)
-import { QUANDRIX } from "./quandrix-staff.js?v=r1451-6fc1bd550525";
-import { BREACH, CRIPPLE_CLONE, breachRelease } from "./drivers-whip.js?v=r1451-6fc1bd550525"; // the Driver's Whip's art and awakening (2026-11-29; its numbers live there)
-import { SKY_HAMMER, craterRelease, craterWrath } from "./sky-hammer.js?v=r1451-6fc1bd550525"; // the Sky Crash's art and awakening (2026-11-30; its numbers live there)
-import { ATLAS } from "./atlas-stone.js?v=r1451-6fc1bd550525"; // the Atlas Stone's art and awakening (2026-12-03; their numbers live there)
-import { drawTransposeSigil } from "./transpose-sigil.js?v=r1451-6fc1bd550525";
-import { drawRingBacking, CHARGE_RING_PASS } from "./charge-ring.js?v=r1451-6fc1bd550525"; // the shared ring's dark backing, and its last pass (2026-12-16) // Transpose's seal, drawn (2026-12-12)
-import { BROIL, EDGE } from "./sentinel-rig.js?v=r1451-6fc1bd550525"; // the Sentinel Rig's art and awakening (2026-11-30; their numbers live there)
-import { relicStatusDamage, relicStatusDuration } from "./relic-armor.js?v=r1451-6fc1bd550525"; // the Timemaster's Garb: Transpose's seal
+import { unharmablePerson } from "./townsfolk.js?v=r1454-901da6b8ce25"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { latticePassives } from "./transit-lattice.js?v=r1454-901da6b8ce25";
+import { weaponKey } from "./items.js?v=r1454-901da6b8ce25";
+import { perfectLo, perfectHi } from "./glyphs.js?v=r1454-901da6b8ce25"; // Gathered Breath's wider perfect window (CHARGE_GLYPH.window)
+import { QUANDRIX } from "./quandrix-staff.js?v=r1454-901da6b8ce25";
+import { BREACH, CRIPPLE_CLONE, breachRelease } from "./drivers-whip.js?v=r1454-901da6b8ce25"; // the Driver's Whip's art and awakening (2026-11-29; its numbers live there)
+import { SKY_HAMMER, craterRelease, craterWrath } from "./sky-hammer.js?v=r1454-901da6b8ce25"; // the Sky Crash's art and awakening (2026-11-30; its numbers live there)
+import { ATLAS } from "./atlas-stone.js?v=r1454-901da6b8ce25"; // the Atlas Stone's art and awakening (2026-12-03; their numbers live there)
+import { drawTransposeSigil } from "./transpose-sigil.js?v=r1454-901da6b8ce25";
+import { drawRingBacking, CHARGE_RING_PASS } from "./charge-ring.js?v=r1454-901da6b8ce25"; // the shared ring's dark backing, and its last pass (2026-12-16) // Transpose's seal, drawn (2026-12-12)
+import { BROIL, EDGE } from "./sentinel-rig.js?v=r1454-901da6b8ce25"; // the Sentinel Rig's art and awakening (2026-11-30; their numbers live there)
+import { relicStatusDamage, relicStatusDuration } from "./relic-armor.js?v=r1454-901da6b8ce25"; // the Timemaster's Garb: Transpose's seal
 
 const enemyBodyRadius = (e) => Math.max(.28, Number(e?.bodyRadius) || .38); // combat.ts enemyBodyRadius, restated (a leaf)
 
@@ -96,7 +96,7 @@ export const WEAPON_ARTS = Object.freeze({
   // The Ki Blast item's shot (ki-blast.ts; the art's old blast): `range` tiles at `speed`; it bursts on the first foe (or wall)
   // within `burst`, staggering `stun` s and knocking `knock`.
   kiShot: Object.freeze({ range: 7, speed: 12, radius: .45, burst: .9, stun: .4, knock: .55, poseMs: 380 }),
-  flash: Object.freeze({ life: .45, dash: .3 }),
+  flash: Object.freeze({ life: .45, dash: .3, primed: .7 /* Forestroke: the primed flash's radius (tiles) */ }),
   view: Object.freeze({ ring: .66, glint: .55, step: .2 }),
   colors: Object.freeze({
     ring: "#e8d4a8", track: "#3a2c20", perfect: "#fff2a8", glint: "#fff6d8",
@@ -105,6 +105,7 @@ export const WEAPON_ARTS = Object.freeze({
     pike: "#4a3326", pikeHead: "#ffb35a", pikeTrail: "#ff8a3d",
     ki: "#9ff0ff", kiCore: "#ffffff",
     seal: "#b896cf", sealCore: "#f1e4ff", sealDeep: "#3d2a5c",
+    primed: "#8ff0c0", primedCore: "#effff6", // Forestroke readied the art (brawler-spells.ts FORESTROKE)
   }),
   messages: Object.freeze({ perfect: "A perfect release!", overcharge: "Overcharged: it releases itself." }),
 });
@@ -169,9 +170,9 @@ export const AWAKENED_ARTS = Object.freeze({
       up: ATLAS.volley.up }),
   }),
   pools: Object.freeze({ fissures: 4, blades: 8, lances: 2, runes: 6, flashes: 6, hits: 8 }),
-  flash: Object.freeze({ life: .4 }),
+  flash: Object.freeze({ life: .4, primed: 1.1 /* Forestroke: the ring round her (tiles) */, primedLife: .6 }),
   colors: Object.freeze({ crack: "#2a1a12", fissure: "#ff8a3d", fissureCore: "#ffe0a0", blade: "#e8f6ff", bladeEdge: "#9fd8ff", lance: "#ff8a3d", lanceCore: "#fff0c8",
-    rune: "#c9a6ff", runeCore: "#f6eeff", kick: "#9ff0ff", kickCore: "#ffffff", pulse: "#b896cf" }),
+    rune: "#c9a6ff", runeCore: "#f6eeff", kick: "#9ff0ff", kickCore: "#ffffff", pulse: "#b896cf", primed: "#8ff0c0", primedCore: "#effff6" /* Forestroke readied the awakened count */ }),
   messages: Object.freeze({ kick: "Roundhouse kick!", slam: "Ground slam!" }),
 });
 export const AWAKENED_IDS = Object.freeze(Object.keys(AWAKENED_ARTS.moves));
@@ -346,6 +347,31 @@ export function noteArtPress(game) {
   K.presses = Math.min(WEAPON_ARTS.arm.presses, K.presses + 1);
   if (K.presses >= WEAPON_ARTS.arm.presses) K.armed = true;
   return K.armed;
+}
+// Forestroke (brawler-spells.ts FORESTROKE; spell-cast.ts forestrokeMoves): the presses the art in hand still lacks before it
+// could be released (0: armed already), or null when there is no art it can fire: none, Titan's Hunger (armed by its hunger), a
+// held art (the Cyclone Heel, Broil: they run only while Attack is held), a charge already under way, or the weapon blocked now.
+const forestrokeHeld = (id) => id === "ki-blast" || !!WEAPON_ARTS.arts[id]?.held;
+export function artLack(game, now = 0) {
+  const id = artOf(game), A = id ? WEAPON_ARTS.arts[id] : null; if (!id || A?.hunger || forestrokeHeld(id)) return null;
+  const K = game.weaponArts; if (K?.hold?.on || (typeof game.artBlocked === "function" && game.artBlocked(now))) return null;
+  const n = WEAPON_ARTS.arm.presses; return !K || K.art !== id ? n : K.armed ? 0 : Math.max(0, n - Math.max(0, Number(K.presses) || 0));
+}
+// Forestroke fires the art at once, as if its presses had armed it and a charge held `held` s past the grace were let go (aimed
+// where a release aims: game.artAim). A release that fizzles (Breach with nothing crippled, a ladder band on cooldown, a fizzled
+// summoning) leaves the counter as it was and returns false. Fired, the stored charge is spent and the presses start from zero,
+// as after any release; a "primed" flash lights at the weapon hand.
+export function fireWeaponArt(game, now, held = 0) {
+  if (artLack(game, now) == null) return false;
+  const id = artOf(game), K = weaponArtsState(game); if (!K.where && typeof game.orreryWhere === "function") K.where = game.orreryWhere(); // made here: it belongs where she stands (as placeSeal)
+  if (K.art !== id) { K.art = id; K.presses = 0; K.armed = false; cancelCharge(K); }
+  const was = { armed: K.armed, presses: K.presses, latch: K.latch, msg: game.message }, d = game.artAim(null);
+  K.armed = true; K.presses = WEAPON_ARTS.arm.presses; K.hold.dx = d.x; K.hold.dy = d.y; K.hold.step = typeof game.artFistStep === "function" ? game.artFistStep(now) : 1;
+  const ok = release(game, now, Math.max(0, Number(held) || 0));
+  if (!ok) { K.armed = was.armed; K.presses = was.presses; K.latch = was.latch; return false; }
+  K.latch = was.latch; // a cast is not a press: Attack held or not, the next charge needs only the next arming
+  const c = centre(game); flash(K, "primed", c.x, c.y, WEAPON_ARTS.flash.primed);
+  return true;
 }
 // The Iron Fists' press while the Cyclone Heel art is armed: the punch waits for Attack to be let go (a tap) or held past the grace (the spin) (game.ts fistPress). True: taken.
 // Tim, 2026-11-30: "Three taps arm it. If you hold the third tap after it does the hit, the glyph should appear." The press that
@@ -648,7 +674,7 @@ export function drawWeaponArts(ctx, game, toScreen, s, t) {
     // (the seal's sigil is a ground decal: drawTransposeGround, from the renderer's ground pass, under the actors)
     for (const f of K.flashes) { if (!(f.life > 0)) continue; const k = f.life / f.max, [x, y] = toScreen(f), R = f.r * s * (still ? 1 : 1.15 - .3 * k);
       if (f.kind === "dash") { const [x0, y0] = toScreen({ x: f.x0, y: f.y0 }); ctx.globalAlpha = .7 * k; ctx.strokeStyle = C.lava; ctx.lineCap = "round"; ctx.lineWidth = Math.max(3, s * .28 * k); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x, y); ctx.stroke(); continue; }
-      const fill = f.kind === "eruption" ? C.lava : f.kind === "ki" ? C.ki : f.kind === "seal" ? C.seal : C.pikeTrail, line = f.kind === "eruption" ? C.lavaCore : f.kind === "ki" ? C.kiCore : f.kind === "seal" ? C.sealCore : C.pikeHead;
+      const fill = f.kind === "eruption" ? C.lava : f.kind === "ki" ? C.ki : f.kind === "seal" ? C.seal : f.kind === "primed" ? C.primed : C.pikeTrail, line = f.kind === "eruption" ? C.lavaCore : f.kind === "ki" ? C.kiCore : f.kind === "seal" ? C.sealCore : f.kind === "primed" ? C.primedCore : C.pikeHead;
       ctx.globalAlpha = .4 * k; ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill();
       ctx.globalAlpha = k; ctx.strokeStyle = line; ctx.lineWidth = Math.max(2, s * .09 * k); ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.stroke();
       if (f.kind === "eruption") { ctx.strokeStyle = C.ember; ctx.lineWidth = Math.max(2, s * .06); ctx.beginPath(); for (let i = 0; i < 7; i++) { const a = i * 2 * Math.PI / 7 + .4; ctx.moveTo(x + Math.cos(a) * R * .15, y + Math.sin(a) * R * .15); ctx.lineTo(x + Math.cos(a) * R * .9, y + Math.sin(a) * R * .9); } ctx.stroke(); // the cracks

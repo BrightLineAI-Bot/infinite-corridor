@@ -1,28 +1,28 @@
-import { EIGHT_MINDS } from './great-octopus.js?v=r1451-6fc1bd550525'; // the Aeromantle's Echo, Eight Minds (Tim, 2026-12-18)
-import{normalizeSockets}from'./glyphs.js?v=r1451-6fc1bd550525';
-import{rng,pick}from'./random.js?v=r1451-6fc1bd550525';
-import{RELIC_ARMOR,RELIC_ARMOR_LOOT,relicArmorFound}from'./relic-armor.js?v=r1451-6fc1bd550525';/* relic armour (2026-12-24): found, then rolled with armour drops */
-import{CARBINE,TOOL_RANGE}from'./tool-forms.js?v=r1451-6fc1bd550525';
-import{FAR_REALMS,farDistance}from'./far-realms.js?v=r1451-6fc1bd550525';
-import{EXPLORATION,exploring}from'./journey-start.js?v=r1451-6fc1bd550525';
-import{CRIPPLE_VORTEX,KNEECAPPER}from'./cripple-spells.js?v=r1451-6fc1bd550525';/* the Cripple kit's two spells (2026-11-29) */
-import{DRIVERS_WHIP,isDriversWhip}from'./drivers-whip.js?v=r1451-6fc1bd550525';/* the Cripple kit's whip (2026-11-29, step 3): its numbers live there */
+import { EIGHT_MINDS } from './great-octopus.js?v=r1454-901da6b8ce25'; // the Aeromantle's Echo, Eight Minds (Tim, 2026-12-18)
+import{normalizeSockets}from'./glyphs.js?v=r1454-901da6b8ce25';
+import{rng,pick}from'./random.js?v=r1454-901da6b8ce25';
+import{RELIC_ARMOR,RELIC_ARMOR_LOOT,relicArmorFound}from'./relic-armor.js?v=r1454-901da6b8ce25';/* relic armour (2026-12-24): found, then rolled with armour drops */
+import{CARBINE,TOOL_RANGE}from'./tool-forms.js?v=r1454-901da6b8ce25';
+import{FAR_REALMS,farDistance}from'./far-realms.js?v=r1454-901da6b8ce25';
+import{EXPLORATION,exploring}from'./journey-start.js?v=r1454-901da6b8ce25';
+import{CRIPPLE_VORTEX,KNEECAPPER}from'./cripple-spells.js?v=r1454-901da6b8ce25';/* the Cripple kit's two spells (2026-11-29) */
+import{DRIVERS_WHIP,isDriversWhip}from'./drivers-whip.js?v=r1454-901da6b8ce25';/* the Cripple kit's whip (2026-11-29, step 3): its numbers live there */
 export{isDriversWhip};
-import{PLAGUE_MINES,isPlagueMines}from'./plague-mines.js?v=r1451-6fc1bd550525';/* the Cripple kit's tool (2026-11-29, step 4): its numbers live there */
+import{PLAGUE_MINES,isPlagueMines}from'./plague-mines.js?v=r1454-901da6b8ce25';/* the Cripple kit's tool (2026-11-29, step 4): its numbers live there */
 export{isPlagueMines};
-import{SKY_HAMMER,isSkyHammer}from'./sky-hammer.js?v=r1451-6fc1bd550525';/* the Sky Crash (2026-11-30): a Might + Focus primary; its numbers live there */
+import{SKY_HAMMER,isSkyHammer}from'./sky-hammer.js?v=r1454-901da6b8ce25';/* the Sky Crash (2026-11-30): a Might + Focus primary; its numbers live there */
 export{isSkyHammer};
-import{STORM_WINDER,isStormWinder}from'./storm-winder.js?v=r1451-6fc1bd550525';/* the Storm Winder (2026-11-30): a Might + Focus tool; its numbers live there */
+import{STORM_WINDER,isStormWinder}from'./storm-winder.js?v=r1454-901da6b8ce25';/* the Storm Winder (2026-11-30): a Might + Focus tool; its numbers live there */
 export{isStormWinder};
-import{SENTINEL_RIG,isSentinelRig}from'./sentinel-rig.js?v=r1451-6fc1bd550525';/* the Sentinel Rig (2026-11-30): its numbers live there */
+import{SENTINEL_RIG,isSentinelRig}from'./sentinel-rig.js?v=r1454-901da6b8ce25';/* the Sentinel Rig (2026-11-30): its numbers live there */
 export{isSentinelRig};
-import{ZIPCASTER,isZipcaster}from'./zipcaster.js?v=r1451-6fc1bd550525';/* the Zipcaster (2026-11-30): its numbers live there */
-export{isZipcaster};import{ASCETIC,isAscetic}from'./ascetic-headdress.js?v=r1451-6fc1bd550525';/* the Ascetic's Headdress (2026-11-30): a primary with no basic attack; its numbers live there */
-export{isAscetic};import{ATLAS,isAtlasStone}from'./atlas-stone.js?v=r1451-6fc1bd550525';/* the Atlas Stone (2026-12-03): a rolling stone; its numbers live there */
+import{ZIPCASTER,isZipcaster}from'./zipcaster.js?v=r1454-901da6b8ce25';/* the Zipcaster (2026-11-30): its numbers live there */
+export{isZipcaster};import{ASCETIC,isAscetic}from'./ascetic-headdress.js?v=r1454-901da6b8ce25';/* the Ascetic's Headdress (2026-11-30): a primary with no basic attack; its numbers live there */
+export{isAscetic};import{ATLAS,isAtlasStone}from'./atlas-stone.js?v=r1454-901da6b8ce25';/* the Atlas Stone (2026-12-03): a rolling stone; its numbers live there */
 export{isAtlasStone};
-import{CLOUDFRONT,isCloudfront}from'./cloudfront.js?v=r1451-6fc1bd550525';/* the Cloudfront (2026-12-04): a storm cloud that follows her; its numbers live there */
+import{CLOUDFRONT,isCloudfront}from'./cloudfront.js?v=r1454-901da6b8ce25';/* the Cloudfront (2026-12-04): a storm cloud that follows her; its numbers live there */
 export{isCloudfront};
-import{storyWithheld}from'./quests.js?v=r1451-6fc1bd550525';/* progression Phase 7: a quest's or thread's spell waits until earned */
+import{storyWithheld}from'./quests.js?v=r1454-901da6b8ce25';/* progression Phase 7: a quest's or thread's spell waits until earned */
 // The Nunchaku (tool-nunchaku.ts, 2026-12-07): the item's identity only, here so isValidItem and rangedWeapon can read it without
 // importing the tool's runtime; every number of the tool lives in tool-nunchaku.ts NUNCHAKU. Found once, then forged; never rolled.
 export const NUNCHAKU_ITEM=Object.freeze({name:'Nunchaku',key:'secondary-nunchaku',property:'linked'});
@@ -250,6 +250,8 @@ export const SPELLS={'cinder-dart':{id:'cinder-dart',name:'Cinder Dart',cooldown
  'essence-walk':{id:'essence-walk',name:'Essence Walk',cooldown:20,lifetime:8,radius:0,pulse:99,damage:0,maxRange:0,unlockTier:13,brawler:true,essence:true,text:'For 8 s your spells need not wait: a spell still recovering casts anyway for stamina, more the longer its cooldown, and strikes 25% harder; its cooldown carries on as it was. A ready spell casts as usual. Aegis costs 40; spend your stamina down with it and it is locked for its whole cooldown.'},
  // Heavenly Pact (Tim, 2026-12-24; brawler-spells.ts HEAVENLY_PACT): Essence Walk's melee mirror, cast like it; every weapon swing costs stamina and strikes harder.
  'heavenly-pact':{id:'heavenly-pact',name:'Heavenly Pact',cooldown:20,lifetime:8,radius:0,pulse:99,damage:0,maxRange:0,unlockTier:13,brawler:true,pact:true,text:'For 8 s every swing of your weapon costs stamina (5% of your maximum with a light weapon, 8% with most, 13% with a heavy one), and its first blow on a foe carries a strike of 1.3 to 1.5 ordinary hits for every point it paid, whatever the weapon deals: heavy weapons strike far harder, light ones more often. Without the stamina for a swing you cannot swing: dodge out, breathe, go back in. The Nunchaku counts too, whatever weapon it is beside: each press pays 5% and its slash carries 1.5 of its slashes a point, 3.5 woven with the Iron Fists. Other tools, spells and dodges are untouched.'},
+ // Forestroke (Tim, 2026-12-26; brawler-spells.ts FORESTROKE, spell-cast.ts castForestroke): stamina in place of the arming swings.
+ 'forestroke':{id:'forestroke',name:'Forestroke',cooldown:8,lifetime:0,radius:0,pulse:99,damage:0,maxRange:0,unlockTier:13,primer:true,text:'Releases at once every move in your hands that swings arm, as if you had made the swings: your weapon\'s art or charge ladder (Transpose lays its seal, Mage Master its small band, Lava Slash and the rest their armed release; not the held Cyclone Heel or Broil), then your awakened move (Fissure, Spell runes and the rest, aimed as a swing aims), then your weapon\'s own count (Keynote, Heartstring, Tide Crash, Grinding Tiles). It costs 2.5% of your maximum stamina for every swing those moves still needed (at least 4); a move that cannot go now is skipped and not paid for, and with none it is not cast. While Essence Walk or Heavenly Pact is open it casts even while recovering, for double the stamina, and its cooldown carries on as it was. The Mage meter, the Headdress\'s gauge and Titan\'s Hunger are banks: it leaves them alone.'},
  'orbit-volley':{id:'orbit-volley',name:'Orbit Volley',cooldown:9,lifetime:.3,radius:1.1,pulse:99,damage:14,maxRange:7,unlockTier:13,text:'Press to gather orbs round you; press again to launch them as one ball at your target, stronger the longer they gathered. Launch while they glow gold for a perfect volley (350%) that leaves a vortex. Left alone, they go by themselves.'},
  // The Cripple kit's two spells (Tim, 2026-11-29; cripple-spells.ts): Finesse spells (`scaling` names the stat game.ts spellPower reads)
  // that cost stamina (`stamina`, shown on the slot). Their numbers live in CRIPPLE_VORTEX and KNEECAPPER.

@@ -25,47 +25,47 @@
 // What each one does is read from the game's own tables (doesText), so the how-to never drifts from the game.
 //
 // The compendium (compendium()) and the Pace line (pace()) read the save as it is; nothing new is saved.
-import { SPELLS, APERTURE_SKILLS, APERTURE_BANDS, apertureBand, skillRank, spellOpen, spellOpenClassic, explorationGateOpen, weaponKey, toolKey, WEAPON_SCALING, TOOL_SCALING, SCALING_LABELS, FOURFOLD_DAGGERS, QUANDRIX_STAFF } from "./items.js?v=r1451-6fc1bd550525";
-import { ensureProgression, progressionMode, progressionKept, modeInfo, PROGRESSION_MODES, PROGRESSION_RECORD, START_FRAME, saveFrame, EXPLORATION, exploring } from "./journey-start.js?v=r1451-6fc1bd550525";
-import { freshViewportState } from "./foundry.js?v=r1451-6fc1bd550525";
-import { ensureSlots, PRESETS } from "./spell-slots.js?v=r1451-6fc1bd550525";
-import { BRANCHES, ALT_PASSIVES, hasNode, altUnlocked } from "./constellation.js?v=r1451-6fc1bd550525";
-import { FIELD_PASSIVES, TOOL_FORMS } from "./lattice-fields.js?v=r1451-6fc1bd550525";
-import { NIMBUS } from "./nimbus.js?v=r1451-6fc1bd550525"; // the Nimbus (2026-12-19): a Lattice passive found in the world
-import { latticeOpen, TRANSIT_LATTICE } from "./transit-lattice.js?v=r1451-6fc1bd550525";
-import { AWAKENED_ARTS } from "./weapon-arts.js?v=r1451-6fc1bd550525";
-import { DRIVERS_WHIP_FIND } from "./drivers-whip.js?v=r1451-6fc1bd550525"; // the Driver's Whip's find (2026-11-29)
-import { GREATBOW } from "./greatbow.js?v=r1451-6fc1bd550525"; // the Greatbow (2026-12-09)
-import { GREATBOW_FIND } from "./greatbow-find.js?v=r1451-6fc1bd550525";
-import { ARCHITECTS_COMPASS } from "./architects-compass.js?v=r1451-6fc1bd550525"; // the Architect's Compass (2026-12-12)
-import { COMPASS_FIND } from "./architects-compass-find.js?v=r1451-6fc1bd550525";
-import { TREPHINING_BLADE } from "./trephining-blade.js?v=r1451-6fc1bd550525";
-import { RAMPART_STAFF, RAMPART_CURVE } from "./rampart-staff.js?v=r1451-6fc1bd550525"; import { RAMPART_FIND } from "./rampart-staff-find.js?v=r1451-6fc1bd550525"; import { SKULL_CLAMP } from "./skull-clamp.js?v=r1451-6fc1bd550525"; import { CLAMP_FIND } from "./skull-clamp-find.js?v=r1451-6fc1bd550525"; /* the Skull Clamp (2026-12-19) */ // the Rampart Staff (2026-12-18) // the Trephining Blade and the Injector (2026-12-17)
-import { BLADE_FIND } from "./trephining-blade-find.js?v=r1451-6fc1bd550525"; import { INJECTOR_FIND } from "./injector-find.js?v=r1451-6fc1bd550525";
-import { BENDERS_GOURD, GOURD_FIND } from "./benders-gourd.js?v=r1451-6fc1bd550525"; // the Bender's Gourd (2026-12-08)
-import { PLAGUE_MINES, PLAGUE_MINES_FIND, PLAGUE_SPIKES } from "./plague-mines.js?v=r1451-6fc1bd550525"; // Plague Mines' find (2026-11-29)
-import { SKY_HAMMER } from "./sky-hammer.js?v=r1451-6fc1bd550525"; // the Sky Crash (2026-11-30)
-import { STORM_WINDER } from "./storm-winder.js?v=r1451-6fc1bd550525"; // the Storm Winder (2026-11-30)
-import { BROIL, EDGE } from "./sentinel-rig.js?v=r1451-6fc1bd550525"; // the Sentinel Rig's find, art and awakening (2026-11-30)
-import { ZIPCASTER, ROCKET_RAIN } from "./zipcaster.js?v=r1451-6fc1bd550525"; // the Zipcaster's find (2026-11-30)
-import { CLOUDFRONT } from "./cloudfront.js?v=r1451-6fc1bd550525"; // the Cloudfront's find and awakening (2026-12-04)
-import { ATLAS } from "./atlas-stone.js?v=r1451-6fc1bd550525"; // the Atlas Stone (2026-12-03)
-import { ASCETIC } from "./ascetic-headdress.js?v=r1451-6fc1bd550525"; // the Ascetic's Headdress (2026-11-30)
-import { HAMMER_CLAP } from "./brawler-spells.js?v=r1451-6fc1bd550525";
-import { ECHOES, MINION_ECHOES } from "./echoes.js?v=r1451-6fc1bd550525";
-import { MONSTER_PACK } from "./monster-pack.js?v=r1451-6fc1bd550525";
-import { GLYPHS, RESONANCES, TRIADS } from "./glyphs.js?v=r1451-6fc1bd550525";
-import { PAIRINGS } from "./spell-slots.js?v=r1451-6fc1bd550525";
-import { TESSERACTS, tesseractClass } from "./tesseracts.js?v=r1451-6fc1bd550525";
-import { MARGINALIA } from "./marginalia.js?v=r1451-6fc1bd550525";
-import { POTIONS, potionKnown, potionHealText } from "./potions.js?v=r1451-6fc1bd550525";
-import { INGREDIENTS } from "./meals.js?v=r1451-6fc1bd550525";
-import { MOUNT_BEASTS } from "./beast-mounts.js?v=r1451-6fc1bd550525";
-import { ARCANA_UNLOCKS, arcanaHas } from "./lore.js?v=r1451-6fc1bd550525";
-import { SEEDS } from "./skylands.js?v=r1451-6fc1bd550525";
-import { tierCap } from "./stages.js?v=r1451-6fc1bd550525"; // the Listener named where its rewards are (Paths, part 1)
-import { WORLD_ROUTE_OF, MILESTONES, MILESTONE_FOR, RELIQUARY, worldWithheld, earnedWorld, formFound, featCount, milestoneLine, milestonesUnderWay } from "./world-routes.js?v=r1451-6fc1bd550525"; // Phase 6
-import { STORY_ROUTE_OF, STORY_SEEN, STORY_SINCE, QUESTS, QUEST_FOR, QUEST_IDS, questOpen, questStep, threadReward, carrierOf, storyWithheld, VISCERA_SHOP, boughtRumour } from "./quests.js?v=r1451-6fc1bd550525"; // Phase 7; Phase 8
+import { SPELLS, APERTURE_SKILLS, APERTURE_BANDS, apertureBand, skillRank, spellOpen, spellOpenClassic, explorationGateOpen, weaponKey, toolKey, WEAPON_SCALING, TOOL_SCALING, SCALING_LABELS, FOURFOLD_DAGGERS, QUANDRIX_STAFF } from "./items.js?v=r1454-901da6b8ce25";
+import { ensureProgression, progressionMode, progressionKept, modeInfo, PROGRESSION_MODES, PROGRESSION_RECORD, START_FRAME, saveFrame, EXPLORATION, exploring } from "./journey-start.js?v=r1454-901da6b8ce25";
+import { freshViewportState } from "./foundry.js?v=r1454-901da6b8ce25";
+import { ensureSlots, PRESETS } from "./spell-slots.js?v=r1454-901da6b8ce25";
+import { BRANCHES, ALT_PASSIVES, hasNode, altUnlocked } from "./constellation.js?v=r1454-901da6b8ce25";
+import { FIELD_PASSIVES, TOOL_FORMS } from "./lattice-fields.js?v=r1454-901da6b8ce25";
+import { NIMBUS } from "./nimbus.js?v=r1454-901da6b8ce25"; // the Nimbus (2026-12-19): a Lattice passive found in the world
+import { latticeOpen, TRANSIT_LATTICE } from "./transit-lattice.js?v=r1454-901da6b8ce25";
+import { AWAKENED_ARTS } from "./weapon-arts.js?v=r1454-901da6b8ce25";
+import { DRIVERS_WHIP_FIND } from "./drivers-whip.js?v=r1454-901da6b8ce25"; // the Driver's Whip's find (2026-11-29)
+import { GREATBOW } from "./greatbow.js?v=r1454-901da6b8ce25"; // the Greatbow (2026-12-09)
+import { GREATBOW_FIND } from "./greatbow-find.js?v=r1454-901da6b8ce25";
+import { ARCHITECTS_COMPASS } from "./architects-compass.js?v=r1454-901da6b8ce25"; // the Architect's Compass (2026-12-12)
+import { COMPASS_FIND } from "./architects-compass-find.js?v=r1454-901da6b8ce25";
+import { TREPHINING_BLADE } from "./trephining-blade.js?v=r1454-901da6b8ce25";
+import { RAMPART_STAFF, RAMPART_CURVE } from "./rampart-staff.js?v=r1454-901da6b8ce25"; import { RAMPART_FIND } from "./rampart-staff-find.js?v=r1454-901da6b8ce25"; import { SKULL_CLAMP } from "./skull-clamp.js?v=r1454-901da6b8ce25"; import { CLAMP_FIND } from "./skull-clamp-find.js?v=r1454-901da6b8ce25"; /* the Skull Clamp (2026-12-19) */ // the Rampart Staff (2026-12-18) // the Trephining Blade and the Injector (2026-12-17)
+import { BLADE_FIND } from "./trephining-blade-find.js?v=r1454-901da6b8ce25"; import { INJECTOR_FIND } from "./injector-find.js?v=r1454-901da6b8ce25";
+import { BENDERS_GOURD, GOURD_FIND } from "./benders-gourd.js?v=r1454-901da6b8ce25"; // the Bender's Gourd (2026-12-08)
+import { PLAGUE_MINES, PLAGUE_MINES_FIND, PLAGUE_SPIKES } from "./plague-mines.js?v=r1454-901da6b8ce25"; // Plague Mines' find (2026-11-29)
+import { SKY_HAMMER } from "./sky-hammer.js?v=r1454-901da6b8ce25"; // the Sky Crash (2026-11-30)
+import { STORM_WINDER } from "./storm-winder.js?v=r1454-901da6b8ce25"; // the Storm Winder (2026-11-30)
+import { BROIL, EDGE } from "./sentinel-rig.js?v=r1454-901da6b8ce25"; // the Sentinel Rig's find, art and awakening (2026-11-30)
+import { ZIPCASTER, ROCKET_RAIN } from "./zipcaster.js?v=r1454-901da6b8ce25"; // the Zipcaster's find (2026-11-30)
+import { CLOUDFRONT } from "./cloudfront.js?v=r1454-901da6b8ce25"; // the Cloudfront's find and awakening (2026-12-04)
+import { ATLAS } from "./atlas-stone.js?v=r1454-901da6b8ce25"; // the Atlas Stone (2026-12-03)
+import { ASCETIC } from "./ascetic-headdress.js?v=r1454-901da6b8ce25"; // the Ascetic's Headdress (2026-11-30)
+import { HAMMER_CLAP } from "./brawler-spells.js?v=r1454-901da6b8ce25";
+import { ECHOES, MINION_ECHOES } from "./echoes.js?v=r1454-901da6b8ce25";
+import { MONSTER_PACK } from "./monster-pack.js?v=r1454-901da6b8ce25";
+import { GLYPHS, RESONANCES, TRIADS } from "./glyphs.js?v=r1454-901da6b8ce25";
+import { PAIRINGS } from "./spell-slots.js?v=r1454-901da6b8ce25";
+import { TESSERACTS, tesseractClass } from "./tesseracts.js?v=r1454-901da6b8ce25";
+import { MARGINALIA } from "./marginalia.js?v=r1454-901da6b8ce25";
+import { POTIONS, potionKnown, potionHealText } from "./potions.js?v=r1454-901da6b8ce25";
+import { INGREDIENTS } from "./meals.js?v=r1454-901da6b8ce25";
+import { MOUNT_BEASTS } from "./beast-mounts.js?v=r1454-901da6b8ce25";
+import { ARCANA_UNLOCKS, arcanaHas } from "./lore.js?v=r1454-901da6b8ce25";
+import { SEEDS } from "./skylands.js?v=r1454-901da6b8ce25";
+import { tierCap } from "./stages.js?v=r1454-901da6b8ce25"; // the Listener named where its rewards are (Paths, part 1)
+import { WORLD_ROUTE_OF, MILESTONES, MILESTONE_FOR, RELIQUARY, worldWithheld, earnedWorld, formFound, featCount, milestoneLine, milestonesUnderWay } from "./world-routes.js?v=r1454-901da6b8ce25"; // Phase 6
+import { STORY_ROUTE_OF, STORY_SEEN, STORY_SINCE, QUESTS, QUEST_FOR, QUEST_IDS, questOpen, questStep, threadReward, carrierOf, storyWithheld, VISCERA_SHOP, boughtRumour } from "./quests.js?v=r1454-901da6b8ce25"; // Phase 7; Phase 8
 
 export const PROGRESSION_TABLE_VERSION = EXPLORATION.table; // 2 from Phase 3: Exploration's gates (journey-start.ts EXPLORATION)
 export const ROUTES = Object.freeze({
@@ -139,6 +139,7 @@ spell("shadow-clone", "Shadow Clone", ["blade", "beastcaller"], T13, W("d", "R4"
 spell("gravity-well", "Gravity Well", ["caster"], T13, W("d", "R2", "H", "The Well-Digger's Rope: the stone that never stops sinking, in your hand"), "Gravity Well: a vortex that drags foes to its eye.", CAST, "Opened at Infinite III.");
 spell("essence-walk", "Essence Walk", ["caster"], T13, W("b", "R2", "D", "Tier 13. Eat any meal at Hollis Dray's; while it lasts, clear a Starfield crossing"), "Essence Walk: for 8 s a recovering spell casts anyway, for stamina, and 25% harder.", BUFF, "Opened at Infinite III.");
 spell("heavenly-pact", "Heavenly Pact", ["brawler", "blade"], T13, W("a", "R2", "D", "Infinite III (tier 13), as Essence Walk opens"), "Heavenly Pact: for 8 s each swing costs stamina and strikes harder; heavy weapons pay more, hit far harder.", BUFF, "Opened at Infinite III.", { does: "A pact worn for 8 s: each weapon swing pays 5%, 8% or 13% of your maximum stamina (light, medium, heavy weapons) and strikes for 1.3 to 1.5 more ordinary hits per point paid; with too little stamina you cannot swing. The Nunchaku pays and strikes too (5%, 1.5 slashes a point, 3.5 with the Iron Fists)." });
+spell("forestroke", "Forestroke", ["blade", "brawler", "spellblade"], T13, W("a", "R2", "D", "Infinite III (tier 13), as Essence Walk opens"), "Forestroke: stamina releases your weapon's art and awakened move at once, no swings first.", CAST, "Opened at Infinite III.", { does: "Releases at once your weapon's art or charge ladder (Transpose's seal, Mage Master's small band...), your awakened move and your weapon's own count, for 2.5% of your maximum stamina for each swing they still needed. Not cast when nothing can go. Under Essence Walk or Heavenly Pact it casts while recovering, for double." });
 spell("cripple-vortex", "Cripple Vortex", ["warden", "blade"], T13, W("a", "R4", "D", "Infinite III (tier 13), with the Cripple kit"), "Cripple Vortex: an aura of rot round you; crippled foes inside hit softer and feed you.", BUFF, "Opened at Infinite III.", { does: "An aura that follows you for 12 s: foes inside deal up to 5% less damage by their Cripple stacks, catch a stack every 2 s, and their Cripple damage heals you a little." });
 spell("kneecapper", "Kneecapper", ["blade", "gunner"], T13, W("a", "R4", "D", "Infinite III (tier 13), with the Cripple kit"), "Kneecapper: a lobbed ball that bursts and lays six Cripple stacks at once.", CAST, "Opened at Infinite III.", { does: "A ball of crippling energy lobbed in a short arc; it bursts where it lands and lays an intense Cripple on everything near." });
 
