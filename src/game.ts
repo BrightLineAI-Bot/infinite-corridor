@@ -225,7 +225,7 @@ import { ATLAS, ATLAS_VIEW, isAtlasStone, pressStone, consumeStone, hungerFull, 
 import { CLOUDFRONT, isCloudfront, cloudPress, tickCloudfront, clearCloudfront, savedCloudfront, restoreCloudfront, layCloudFinds, cloudScent, openStormBell, cloudProc, cloudLabel, strikeTempo } from "./cloudfront.ts"; // the Cloudfront (2026-12-04): a storm cloud that strikes on its own, splits, rains and sends a wave
 import { ZIPCASTER, isZipcaster, zipPress, tickZipcaster, clearZipcaster, layZipFinds, zipScent, openZipCache } from "./zipcaster.ts"; // the Zipcaster (2026-11-30): homing rockets and Rocket Rain
 import { NIMBUS_FALL_KINDS, noteNimbusFall, nimbusArrive, openNimbusRest } from "./nimbus-find.ts"; // the Nimbus's cloud-rest and its lead (2026-12-19)
-import { NIMBUS, nimbusSpeed, nimbusAfterFind, nimbusRiding, nimbusDodgeMs, nimbusDodgeScale, nimbusDodgePuff, tickNimbus } from "./nimbus.ts"; // the Nimbus (Tim, 2026-12-18): a Lattice passive, ride a low cloud
+import { NIMBUS, nimbusSpeed, nimbusAfterFind, nimbusRiding, nimbusStepUp, nimbusStepNot, nimbusDodgeMs, nimbusDodgeScale, nimbusDodgePuff, tickNimbus } from "./nimbus.ts"; // the Nimbus (Tim, 2026-12-18): a Lattice passive, ride a low cloud
 import { STRIDER_RIG, toggleStrider, tickStrider, clearStrider, savedStrider, restoreStrider, dismountStrider, striderTicks, striderDodge, striderDodgeScale, striderRiding, striderNoteOwn, striderAbsorb, layStriderFind, striderScent, openStriderWreck } from "./strider-rig.ts"; // the Strider Rig (2026-11-30): an item you ride
 import { MITE, releaseMite, tickMites, clearMites, savedMites, restoreMites, layMiteFind, miteScent, openMiteHive } from "./infector-mite.ts"; // the Infector Mite (an item)
 import { DRIVERS_WHIP, CRIPPLE_CLONE, isDriversWhip, whipStep, nextWhipStep, tickCrippleClones, clearCrippleClones, castLash, lashFirstHits, tickWhipLashes, clearWhipLashes, cloneLashAmount, cloneEmberScale, layWhipFind, whipScent, openWhipPost, forgeDriversWhip } from "./drivers-whip.ts"; // the Driver's Whip, Cripple clones and Breach (the Cripple kit, step 3)
@@ -3983,7 +3983,7 @@ export function chainRule(from, to) { const row = CHAIN.pairs[from ?? "ground"] 
 export const AIR = Object.freeze({ max: 3, augerCap: 1, pip: "\u25CF", spent: "\u25CB", noAir: "No air left." });
 // Each move's own ceiling (read when asked: WALL_CLING.maxHolds, APERTURE_SKILLS["aerial-step"].airCasts, AIR.augerCap).
 export const airCap = (move) => move === "cling" ? WALL_CLING.maxHolds : move === "aerial" ? APERTURE_SKILLS["aerial-step"].airCasts : move === "auger" ? AIR.augerCap : 0;
-const MANTLE_PROBE = { isPlayer: true, jumping: false, stepUp: 0 }; // reused (no allocation a frame)
+const MANTLE_PROBE = { isPlayer: true, jumping: false, stepUp: 0, stepUpNot: null }; // reused (no allocation a frame)
 // Footing on a great tree's branches (Tim, 2026-11-05: "too hard to find your footing on the platforms"). On a canopy platform a
 // dodge goes along one of the four axes (a branch is one tile wide: a diagonal dodge drifted off it), and a sky hop flies
 // straight: while the Wayfarer is in the air over the gap only the stick's larger axis moves it, so a thumb's drift cannot carry
@@ -5682,7 +5682,7 @@ export class Game {
     if (!jumping && this.standingDeck() && this.decksApply()) probe.airElev = this.roofDeck.level; // roof decks: walking on a roof, the ground round the house is a drop
     { const air = this.aerialFloor(); if (air != null) probe.airElev = Math.max(probe.airElev ?? -Infinity, air); } // AERIAL: held air steps as ground at its level
     probe.deckReach = p.deckReach ?? null; probe.propLevel = p.propLevel; // solid props (926 bug 5)
-    probe.stepUp = p.stepUp || 0; /* the Strider Rig (landscape.ts canStep) */ probe.footLevel = p.footLevel; probe.crownHold = this.crownHold === true && !jumping; probe.crownDecks = this.crownHold === true && this.decksApply(); // GREAT_CROWN (landscape.ts canStep)
+    probe.stepUp = p.stepUp || 0; probe.stepUpNot = p.stepUpNot || null; /* the Strider Rig, the Nimbus (landscape.ts canStep) */ probe.footLevel = p.footLevel; probe.crownHold = this.crownHold === true && !jumping; probe.crownDecks = this.crownHold === true && this.decksApply(); // GREAT_CROWN (landscape.ts canStep)
     contacts.supportSubject = probe;
     contacts.carrier = carrier;
     contacts.record = true;
@@ -5962,7 +5962,7 @@ export class Game {
     if (!(Math.abs(x) > .4 || Math.abs(y) > .4) || this.lastJumpMantle || this.fall || this.glide || this.droneLift || this.wallCling || this.plunge || this.mountRide?.() || aboard(this.save) || this.skyAir != null || this.standingDeck() || (this.skyLevel || 0) > 0 || map?.skyDiscs || p.hp <= 0) return false;
     const w = mapWidth(map, this.area), a = tileUnder(map, w, p.x, p.y), level = elevationAt(map, w, p.x, p.y);
     if (!a || a.canopy || a.skyPlatform || !Number.isFinite(this.jumpFrom) || Math.abs(level - this.jumpFrom) > FALL.minDrop) return false;
-    const ux = Math.abs(x) >= Math.abs(y) ? Math.sign(x) : 0, uy = ux ? 0 : Math.sign(y), P = MANTLE_PROBE; P.stepUp = p.stepUp || 0;
+    const ux = Math.abs(x) >= Math.abs(y) ? Math.sign(x) : 0, uy = ux ? 0 : Math.sign(y), P = MANTLE_PROBE; P.stepUp = p.stepUp || 0; P.stepUpNot = p.stepUpNot || null;
     for (let i = 1, n = Math.ceil(M.reach / M.scan - 1e-9); i <= n; i++) {
       const k = i * M.scan, qx = p.x + ux * k, qy = p.y + uy * k, b = tileUnder(map, w, qx, qy); if (!b || b === a) continue;
       P.jumping = false; if (canStep(P, map, w, p.x, p.y, qx, qy)) return false; // walked onto as it is (or the Strider Rig steps it)
@@ -15622,6 +15622,7 @@ export class Game {
     if (!dodging && this.shadowDash) { x = 0; y = 0; } this.shadowDashSteer(dt, now); // Shadow Boxing's charge carries the Wayfarer (a dodge cancels it)
     if (!dodging && this.artRush) { x = 0; y = 0; } this.artRushSteer(dt, now); // the Lava Slash rush (2026-11-14): the same, its own clock
     tickNimbus(this, dt, now); // the Nimbus (nimbus.ts): its wisps and puffs (presentation only)
+    if (!striderRiding(this.save)) { this.player.stepUp = nimbusStepUp(this); this.player.stepUpNot = nimbusStepNot(this); } else this.player.stepUpNot = null; // the Nimbus rides up the Strider Rig's step (nimbus.ts NIMBUS.stepUp; landscape.ts canStep); the rig's own value while she rides it
     if (tickBeastPassives(this, dt, now, x, y)) { x = 0; y = 0; } // the lesser beasts' passives: the discharge patches, and Mire Walk (moving her under the ground in place of the walk)
     if (!dodging && broilOn(this)) { x = 0; y = 0; } // Technomancer's Broil: the arms are in the ground and she stands still while it is held
     if (!dodging && this.cycloneHeel) { const k = this.cycloneHeel.mode === "held" ? CYCLONE_HOLD.moveScale : 0; x *= k; y *= k; } this.cycloneSteer(dt, now); // the Cyclone Heel: held, she walks while spinning (CYCLONE_HOLD.moveScale); a saved one-shot spin travels on its own path
@@ -15983,6 +15984,7 @@ export class Game {
     for(const e of this.enemies)if(e.kind==="astralWorm"&&e.dead&&!e.rewarded)this.defeatEnemy(e);
     this.tickGlyphs(dt, now);
     if (this.strider || striderTicks(this.save)) tickStrider(this, dt, now); // the Strider Rig (strider-rig.ts): its gatling, rockets and burst-dodge jet
+    if (!striderRiding(this.save)) { this.player.stepUp = nimbusStepUp(this); this.player.stepUpNot = nimbusStepNot(this); } // the Nimbus's step again (a rig tick off the rig clears it), for the moves later in the frame
     if (this.mites) tickMites(this, dt, now); // the Infector Mite (infector-mite.ts): the mites hunt, bite and fade
     tickEchoes(this, dt, now, { x, y });
     skyWhaleTick(this, dt, now); // Payload Bay's rockets (sky-whale-echo.ts)
