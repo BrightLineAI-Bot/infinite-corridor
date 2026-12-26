@@ -936,10 +936,10 @@ export function generatePinnedDungeon(save, id, options = {}) {
     history.dinoWilds = 0; } // no proved layout (never seen in the sweeps): an ordinary crossing, for good
   // The Wending Deep (deep-annex.ts WENDING): an overworld crossing first generated from this version on that is none of the special
   // crossings above (nor a Grove Ascent or a Bonewild), with no relic waiting in it, rolls once (`wending`: the version; a
-  // history generated before, or pinned by crossing variety already, never becomes one; only a crossing that rolls it is pinned, so
+  // history generated before, held to an older layout pool, or pinned by crossing variety or an annex already, never becomes one; only a crossing that rolls it is pinned, so
   // every other crossing's history is as it was). Floor 1 is this crossing as generated below, with the stars carved
   // through it in a Starfield version; its floors are annex floors (`deepAnnex` with `kind`), so stair, scaling and records are the annex's.
-  if (ordinary && history.wending === undefined && history.crossingVariety === undefined && annexOverworldId(id)) { const hit = !(history.groveAscent >= 1) && !(history.dinoWilds >= 1) && !history.deepAnnex && !history.mire && !history.dream && !history.lidCrypt && !annexRelicFor(save, id) && wendingRoll(save.seed, id, history.ladder?.tier ?? ladderTier(save));
+  if (ordinary && history.wending === undefined && history.crossingVariety === undefined && history.layoutPool >= 5 && history.treasureAnnex === undefined && history.turningAnnex === undefined && annexOverworldId(id)) { const hit = !(history.groveAscent >= 1) && !(history.dinoWilds >= 1) && !history.deepAnnex && !history.mire && !history.dream && !history.lidCrypt && !annexRelicFor(save, id) && wendingRoll(save.seed, id, history.ladder?.tier ?? ladderTier(save));
     if (hit) { history.wending = WENDING.version; const P = wendingPlanOf(save, id, history); history.deepAnnex = { version: DEEP_ANNEX.version, floor: 1, base: id, kind: WENDING_KIND }; history.chasm = P.starfield ? CHASM.version : 0; history.horde = 0; if (history.relayNode === false && history.relayAnnex >= 1) history.relayNode = wendingFloorRelay(save.seed, id); } }
   // Crossing variety (crossing-variety.ts): an ordinary crossing first generated from this version on pins it (its plan and masonry; its roster
   // below). Never a Deep Annex floor or its annex, nor a Poison Crypt (those rare places keep their own maps), nor a history held to an
