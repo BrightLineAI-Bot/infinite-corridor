@@ -211,3 +211,29 @@ test('Tim\'s build, one boss 30 s: an awakened Headdress in Smite mode gains cle
   assert.ok(sm1.aura > 0 && sm1.heat > 0, 'the aura burned and its heat was popped');
   assert.ok(gain > .03 && gain < .25, `clear, not dominant: +${(gain * 100).toFixed(1)}%`); assert.ok(gain > wave * .6 && gain < wave * 3 + .05, `near Wave mode's awakening (+${(wave * 100).toFixed(1)}%)`);
 });
+
+// Tim, 2026-12-26 ("the aura around you is too much... maybe a slight red radiation... indicate the stored heat... a penumbra
+// around him on the ground"): the aura's haze, rim, rising puffs and sparks are gone and its damage reach is never drawn; only a
+// small faint red glow under her that grows with the stored heat, breathing slowly (still under reduced motion).
+test('the drawing: no aura cloud, only a small faint glow under her that grows with the heat; none without heat; still under reduced motion', () => {
+  const glow = (heat: number, t = 1, reduce = false) => {
+    const { g, clock } = arena(); idle(g, clock, 2); fill(g, 1, { aura: { heat } }); g.pin = true; g.presentation = { ...(g.presentation || {}), reduceMotion: reduce };
+    const out: { r: number, a: number }[] = []; let last = 0, max = 0;
+    const ctx: any = new Proxy({}, { get(o: any, k: string) { if (k in o) return o[k];
+      if (k === 'ellipse') return (_x: number, _y: number, rx: number) => { last = rx; };
+      if (k === 'arc') return (_x: number, _y: number, r: number) => { last = r; };
+      if (k === 'fill') return () => { if (o.fillStyle === ASCETIC.look.blood) out.push({ r: last, a: o.globalAlpha }); max = Math.max(max, last); };
+      if (k === 'stroke') return () => { max = Math.max(max, last); };
+      return () => {}; }, set(o: any, k: string, v: any) { o[k] = v; return true; } });
+    drawAsceticGround(ctx, g, (p: any) => [p.x * 40, p.y * 40], 40, t); return { out, max, store: auraStore(1000), g };
+  };
+  const none = glow(0), half = glow(1250), full = glow(2500);
+  assert.equal(none.out.length, 0, 'no heat: no glow'); assert.ok(full.out.length > 0, 'heat: a glow');
+  const sum = (q: any) => q.out.reduce((n: number, f: any) => n + f.a, 0);
+  assert.ok(sum(full) > sum(half) * 1.8 && sum(half) > 0, `it grows with the heat: ${sum(half)} / ${sum(full)}`);
+  assert.ok(sum(full) <= .4, `faint: ${sum(full)}`);
+  for (const f of full.out) assert.ok(f.r <= 1.2 * 40 + 1e-9, `small, well inside the aura's ${AU.radius} tiles: ${f.r / 40}`);
+  assert.ok(full.max < AU.radius * 40 * .5, `nothing drawn at the aura's reach: ${full.max / 40} tiles`);
+  assert.ok(near(sum(glow(2500, 1, true)), sum(glow(2500, 3.3, true))), 'reduced motion: still');
+  assert.ok(!near(sum(glow(2500, 1)), sum(glow(2500, 2.1))), 'otherwise a slow breath');
+});
