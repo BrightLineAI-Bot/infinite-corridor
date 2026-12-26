@@ -15,13 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1453 (this merge, #PRNUM); production serves `r1445-8a881246b864` (Publish run 51922306331, succeeded 2026-12-26). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1453 (this merge, #1132); production serves `r1445-8a881246b864` (Publish run 51922306331, succeeded 2026-12-26). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1453 | Claude | claude/arm-spell / #PRNUM | Forestroke: one press fires your charged moves | Merged (#PRNUM); preview follows. |
+| 1453 | Claude | claude/arm-spell / #1132 | Forestroke: one press fires your charged moves | Merged (#1132); preview follows. |
 | 1452 | Claude | claude/nimbus-rises / #1130 | The Nimbus rides over rises up to two levels and out of water | Merged (#1130); preview follows. |
 | 1451 | Claude | claude/rite-kin / #1129 | Rite of Ascendancy v3: kin waves, a stat-point ramp and a safety cap | Merged (#1129); preview follows. |
 | 1450 | Claude | claude/mount-heal / #1128 | The ridden Triceratops shares your healing | Merged (#1128); preview follows. |
