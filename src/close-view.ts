@@ -1035,7 +1035,7 @@ export function roomLightAt(map, x, y) {
 // Ascent (grove-ascent.ts), the crossing that is a grove of great trees (CLOSE_VIEW_PLACES version 3), and the Bonewild (dino-wilds.ts),
 // the crossing that is an open country of the world's own ground (version 4: it has no great tree, so only the scene's ground, sky,
 // trees and creatures apply).
-const treeWorld = (g) => g?.area === "overworld" || (g?.area === "dungeon" && !!(g.map?.groveAscent || g.map?.dinoWilds));
+const treeWorld = (g) => g?.area === "overworld" || (g?.area === "dungeon" && !!(g.map?.groveAscent || g.map?.dinoWilds || g.map?.skyGrand)); // Skylands v3 (skylands.ts SKY_GRAND): the islands over the cloud sea are open air too (their relief, sky, props)
 export const outdoorNight = (g) => !!g && g.area === "overworld" && !!g.map && outdoorMoodId(g.map) === "night";
 const STILLWORKS_AIR = Object.freeze({ near: 9, far: 22, ambient: [.32, .39, .50], fog: [.038, .051, .077], haze: [.14, .19, .27], hazeBand: [.08, .42] });
 const WORLD_AIR = Object.freeze({ ambient: [.82, .86, .89], fog: [.19, .24, .28], haze: [.30, .36, .41], hazeBand: [.04, .25] });

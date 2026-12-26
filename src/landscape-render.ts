@@ -885,6 +885,7 @@ function drawCitySpan(ctx, t, x, y, s, tiles, w, px, py, variant) {
 }
 
 export function drawLandscapeTile(ctx, t, x, y, s, tiles, w, flat = false) {
+  if (t?.landscape === "skylands") return drawSkylandTile(ctx, t, x, y, s, tiles, w, flat); // Skylands v3 (SKY_GRAND)
   if (!t?.landscape || !PAINT[t.kind]) return false;
   const level = (t.elev || 0) - (t.slope ? .5 : 0), lift = flat ? 0 : Math.max(0, level) * LIFT_PER_LEVEL * tileLiftScale(t) * s, px = x * s, py = y * s - lift, variant = (t.detail || 0) % (t.kind === "sarcophagus" ? 10 : 4); // release 287: ten coffin looks (clean, weathered, cracked, empty)
   if (t.kind === "skyBridge") {
@@ -1162,4 +1163,124 @@ function edgePrompt(ctx, hint, s, lift, pulse) {
   ctx.strokeStyle = `rgba(255,70,60,${pulse})`; ctx.lineWidth = Math.max(2, s * .08); ctx.strokeRect(hint.x * s + 2, hint.y * s - lift + 2, s - 4, s - 4);
   ctx.font = `bold ${Math.max(9, Math.round(s * .26))}px system-ui, sans-serif`; ctx.textAlign = "center"; ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#000000aa"; ctx.lineWidth = 3;
   ctx.strokeText("EDGE", cx, cy - s * .55); ctx.fillText("EDGE", cx, cy - s * .55); ctx.textAlign = "start";
+}
+
+// ---------------------------------------------------------------------------------------------- Skylands v3 (skylands.ts SKY_GRAND)
+// Tim, 2026-12-26: "more majestic, more beautiful... gold, cream and ivory motifs". A `:v3` Skyland's tiles (landscape "skylands") are
+// painted here: the void as a sea of cloud far below, each island's top (cloud rim, ivory marble, a cream and gold inlay, stairs with
+// gold nosing) lifted to its level over a pale stone cliff banded in gold whose foot dissolves into cloud, and the sky-paths as
+// floating decks, so the islands and the ways between them read as standing in the air. The look (setSkyLook, from the renderer each
+// frame) chooses the colours; every top is a cached texture per kind, look and size (topTexture's cache), so the ground costs what
+// any landscape's does. `flat` (Close View's ground capture) draws only the tops.
+let skyLookNow = null;
+export function setSkyLook(look) { skyLookNow = look || null; }
+const SKY_DEFAULT_LOOK = { stone: "#efe6d2", stoneDark: "#cdbf9f", cream: "#f6ecd6", gold: "#d4af37", goldLight: "#f3d77a", goldDark: "#8f6d1c", accent: "#3f6fb5", cloud: "#f5f8fc", cloudShade: "#c9d6e6", sky: "#78a5d1", skyDeep: "#5b8bc0", light: "#fff1c4" };
+const SKY_TOPS = new Map(); // `${kind}:${look}:${variant}:${size}` -> canvas, bounded as topTexture's cache
+function skyTop(kind, L, variant, s) {
+  const key = `${kind}:${L.stone}${L.gold}${L.sky}:${variant}:${Math.ceil(s)}`; let cv = SKY_TOPS.get(key); if (cv) return cv;
+  const size = Math.max(4, Math.ceil(s)); cv = makeCanvas(size); const c = cv?.getContext?.("2d"); if (!c) return null;
+  paintSkyTop(c, kind, L, size, rand(variant * 7919 + kind.length * 104729));
+  if (SKY_TOPS.size > 160) SKY_TOPS.delete(SKY_TOPS.keys().next().value); SKY_TOPS.set(key, cv); return cv;
+}
+function paintSkyTop(c, kind, L, s, r) {
+  if (kind === "void") { // the cloud sea, far below: blue between soft banks of cloud
+    c.fillStyle = grad(c, 0, 0, s, s, [[0, L.sky], [1, L.skyDeep]]); c.fillRect(0, 0, s, s);
+    for (let i = 0; i < 4; i++) { c.fillStyle = i < 2 ? L.cloud + "88" : L.cloudShade + "66"; c.beginPath(); c.ellipse(r() * s, r() * s, s * (.25 + r() * .3), s * (.1 + r() * .1), 0, 0, TAU); c.fill(); }
+    c.fillStyle = "#ffffff30"; c.beginPath(); c.ellipse(r() * s, r() * s, s * .18, s * .06, 0, 0, TAU); c.fill(); return; }
+  if (kind === "skyCloud") { // the island's rim of cloud, soft and pale
+    c.fillStyle = grad(c, 0, 0, s, s, [[0, L.cloud], [1, L.cloudShade]]); c.fillRect(0, 0, s, s);
+    for (let i = 0; i < 5; i++) { c.fillStyle = i % 2 ? "#ffffffaa" : L.cloudShade + "77"; c.beginPath(); c.arc(r() * s, r() * s, s * (.12 + r() * .16), 0, TAU); c.fill(); } return; }
+  if (kind === "skyMarble" || kind === "skyInlay" || kind === "skyPath") { // ivory paving, veined; the inlay with a gold ring, the path with gold-edged pavers
+    c.fillStyle = grad(c, 0, 0, s, s, [[0, kind === "skyMarble" ? L.stone : L.cream], [1, L.stoneDark]]); c.fillRect(0, 0, s, s);
+    c.strokeStyle = L.stoneDark + "aa"; c.lineWidth = Math.max(1, s * .025); c.strokeRect(.5, .5, s - 1, s - 1);
+    c.strokeStyle = "#9a8f7a33"; c.lineWidth = 1; for (let i = 0; i < 2; i++) { c.beginPath(); const y = r() * s; c.moveTo(0, y); c.bezierCurveTo(s * .3, y + (r() - .5) * s * .4, s * .6, y + (r() - .5) * s * .4, s, y + (r() - .5) * s * .3); c.stroke(); }
+    if (kind === "skyInlay") { c.strokeStyle = L.gold; c.lineWidth = Math.max(1.2, s * .05); c.beginPath(); c.arc(s / 2, s / 2, s * .3, 0, TAU); c.stroke(); c.fillStyle = L.goldLight + "cc"; c.beginPath(); c.arc(s / 2, s / 2, s * .08, 0, TAU); c.fill();
+      c.strokeStyle = L.goldDark + "88"; c.lineWidth = Math.max(1, s * .02); for (let k = 0; k < 4; k++) { const a = k * TAU / 4 + TAU / 8; c.beginPath(); c.moveTo(s / 2 + Math.cos(a) * s * .3, s / 2 + Math.sin(a) * s * .3); c.lineTo(s / 2 + Math.cos(a) * s * .46, s / 2 + Math.sin(a) * s * .46); c.stroke(); } }
+    if (kind === "skyPath") { c.fillStyle = L.gold + "cc"; c.fillRect(0, 0, s, Math.max(1, s * .04)); c.fillRect(0, s - Math.max(1, s * .04), s, Math.max(1, s * .04)); c.fillStyle = L.cloud + "55"; c.beginPath(); c.arc(r() * s, r() * s, s * .14, 0, TAU); c.fill(); }
+    return; }
+  if (kind === "skyStair") { // steps of cream stone, each with a gold nosing
+    c.fillStyle = L.stoneDark; c.fillRect(0, 0, s, s);
+    for (let k = 0; k < 3; k++) { const y = k * s / 3; c.fillStyle = grad(c, 0, y, 0, y + s / 3, [[0, L.cream], [1, L.stoneDark]]); c.fillRect(0, y + 1, s, s / 3 - 1); c.fillStyle = L.gold; c.fillRect(0, y + 1, s, Math.max(1, s * .035)); } return; }
+  if (kind === "skyPool") { // a reflecting pool: still blue water holding the sky, gold-lipped
+    c.fillStyle = L.stoneDark; c.fillRect(0, 0, s, s); c.fillStyle = grad(c, 0, 0, s, s, [[0, L.sky], [.6, L.accent], [1, L.skyDeep]]); c.fillRect(s * .04, s * .04, s * .92, s * .92);
+    c.fillStyle = "#ffffff55"; c.beginPath(); c.ellipse(s * (.3 + r() * .4), s * (.3 + r() * .4), s * .22, s * .05, -.3, 0, TAU); c.fill(); c.fillStyle = L.cloud + "44"; c.beginPath(); c.ellipse(r() * s, r() * s, s * .2, s * .07, 0, 0, TAU); c.fill(); return; }
+  c.fillStyle = L.stone; c.fillRect(0, 0, s, s);
+}
+export function drawSkylandTile(ctx, t, x, y, s, tiles, w, flat = false) {
+  const L = skyLookNow || SKY_DEFAULT_LOOK, level = Math.max(0, (t.elev || 0) - (t.slope ? .5 : 0)), lift = flat ? 0 : level * LIFT_PER_LEVEL * s, px = x * s, py = y * s - lift, v = (t.detail ?? ((x * 7 + y * 13) & 3)) % 4;
+  if (t.kind === "void") { const tex = skyTop("void", L, v, s); if (tex) ctx.drawImage(tex, px, y * s, s + .5, s + .5); else { ctx.fillStyle = L.sky; ctx.fillRect(px, y * s, s + .5, s + .5); } return true; }
+  const at = (dx, dy) => (x + dx < 0 || x + dx >= w) ? null : tiles?.[(y + dy) * w + x + dx], air = (n) => !n || n.kind === "void";
+  if (lift > 0) {
+    if (t.skyPath) { // a floating deck: the cloud sea under it, its shadow, the deck's thickness and gold edge
+      const sea = skyTop("void", L, v, s); if (sea) ctx.drawImage(sea, px, y * s, s + .5, s + .5);
+      ctx.fillStyle = "#1c2a4426"; ctx.beginPath(); ctx.ellipse(px + s / 2, y * s + s * .55, s * .5, s * .16, 0, 0, TAU); ctx.fill();
+      if (air(at(0, 1)) || (at(0, 1)?.elev || 0) < (t.elev || 0)) { const dk = s * .32; ctx.fillStyle = grad(ctx, 0, py + s, 0, py + s + dk, [[0, L.stoneDark], [1, L.goldDark]]); ctx.fillRect(px, py + s, s + .5, dk); ctx.fillStyle = L.gold; ctx.fillRect(px, py + s, s + .5, Math.max(1, s * .05)); }
+    } else { // the island's cliff: pale stone banded in gold, its foot lost in cloud
+      ctx.fillStyle = grad(ctx, 0, py + s, 0, y * s + s, [[0, L.stone], [.25, L.stoneDark], [.75, "#8d93a8"], [1, L.cloudShade]]); ctx.fillRect(px, py + s, s + .5, lift + .5);
+      const d = t.detail ?? (x * 13 + y * 7); ctx.fillStyle = "#5c607266"; for (let k = 0; k < 2; k++) ctx.fillRect(px + s * (((d * (k + 3)) % 71) / 71 * .8 + .1), py + s + lift * .25, Math.max(1, s * .03), lift * .6); // a fissure or two in the rock
+      ctx.fillStyle = L.gold; ctx.fillRect(px, py + s, s + .5, Math.max(1.5, s * .06)); ctx.fillStyle = L.goldDark + "88"; ctx.fillRect(px, py + s + Math.max(1.5, s * .06), s + .5, Math.max(1, s * .025));
+      for (let k = 1; k < Math.floor(level); k++) { ctx.fillStyle = "#00000014"; ctx.fillRect(px, py + s + k * LIFT_PER_LEVEL * s, s + .5, 1); }
+      if (air(at(0, 1))) { ctx.fillStyle = L.cloud + "cc"; for (let k = 0; k < 2; k++) { ctx.beginPath(); ctx.ellipse(px + s * (.25 + k * .5), y * s + s * .92, s * .32, s * .14, 0, 0, TAU); ctx.fill(); } }
+    }
+  }
+  const tex = skyTop(t.kind, L, v, s); if (tex) ctx.drawImage(tex, px, py, s + .5, s + .5); else { ctx.fillStyle = L.stone; ctx.fillRect(px, py, s + .5, s + .5); }
+  const e = t.elev || 0, th = Math.max(1.5, s * .06), lower = (n) => air(n) || (!n.blocked && (n.elev || 0) < e - (n.slope ? 1 : 0) && !t.slope);
+  ctx.fillStyle = L.gold; // a gold lip where the ground ends over the sky, or steps down
+  if (air(at(0, -1))) ctx.fillRect(px, py, s + .5, th); if (air(at(-1, 0))) ctx.fillRect(px, py, th, s + .5); if (air(at(1, 0))) ctx.fillRect(px + s - th, py, th, s + .5); if (air(at(0, 1))) ctx.fillRect(px, py + s - th, s + .5, th);
+  if (!flat) { ctx.fillStyle = "#ffffff" + ["00", "08", "10", "18", "20", "28", "30"][Math.min(6, e)]; ctx.fillRect(px, py, s + .5, s + .5); // higher ground a little brighter
+    if (lower(at(1, 0))) { ctx.fillStyle = "#00000026"; ctx.fillRect(px + s - Math.max(2, s * .07), py, Math.max(2, s * .07), s); }
+    if (lower(at(0, 1)) && !air(at(0, 1))) { ctx.fillStyle = "#0000001f"; ctx.fillRect(px, py + s, s + .5, s * .14); } }
+  return true;
+}
+// The standing things of a `:v3` Skyland (arenas.ts layDecor), drawn in the object pass at their tile (lifted to its level by the
+// renderer): fluted ivory columns with gold capitals (some broken), winged statues on plinths, braziers of pale gold fire, arches over
+// the paths' mouths and the great gate, a reflecting pool's gold lip, cloud falls spilling off the rims and shafts of light. Flat fills
+// and a few gradients; `still` (reduced motion, safe mode) holds the flames, falls and shafts still.
+export function drawSkyDecor(ctx, o, s, now, still = false) {
+  const L = skyLookNow || SKY_DEFAULT_LOOK, cx = (o.x + .5) * s, foot = (o.y + .86) * s, T = still ? 0 : now / 1000, k = (o.x * 31 + o.y * 17) % 7;
+  const box = (x, y, w2, h, c) => { ctx.fillStyle = c; ctx.fillRect(cx + x * s, foot + y * s, w2 * s, h * s); };
+  const column = (dx, h, broken) => { // plinth, fluted shaft, gold necking and capital
+    box(dx - .3, -.14, .6, .14, L.stoneDark); box(dx - .26, -.2, .52, .07, L.cream);
+    const top = broken ? h * (.38 + (k % 3) * .1) : h; ctx.fillStyle = grad(ctx, cx + (dx - .18) * s, 0, cx + (dx + .18) * s, 0, [[0, L.cream], [.45, L.stone], [1, L.stoneDark]]); ctx.fillRect(cx + (dx - .18) * s, foot - (top + .2) * s, .36 * s, top * s);
+    ctx.fillStyle = L.stoneDark + "99"; for (const f of [-.1, 0, .1]) ctx.fillRect(cx + (dx + f) * s - .5, foot - (top + .2) * s, 1, top * s);
+    if (broken) { ctx.fillStyle = L.stoneDark; ctx.beginPath(); ctx.moveTo(cx + (dx - .18) * s, foot - (top + .2) * s); ctx.lineTo(cx + (dx - .02) * s, foot - (top + .32) * s); ctx.lineTo(cx + (dx + .06) * s, foot - (top + .24) * s); ctx.lineTo(cx + (dx + .18) * s, foot - (top + .3) * s); ctx.lineTo(cx + (dx + .18) * s, foot - (top + .2) * s); ctx.fill();
+      ctx.fillStyle = L.stone; ctx.beginPath(); ctx.ellipse(cx + (dx + .42) * s, foot - .1 * s, .2 * s, .11 * s, .3, 0, TAU); ctx.fill(); ctx.fillStyle = L.gold; ctx.fillRect(cx + (dx + .3) * s, foot - .14 * s, .2 * s, .03 * s); return; }
+    box(dx - .22, -(h + .28), .44, .08, L.gold); box(dx - .3, -(h + .38), .6, .1, L.cream); box(dx - .3, -(h + .4), .6, .025, L.goldLight); };
+  switch (o.kind) {
+    case "skyColumn": column(0, o.ring ? 1.75 : 1.45, !!o.broken); break;
+    case "skyStatue": { // a winged figure, robed, on a stepped plinth, a gold ring behind its head
+      box(-.36, -.16, .72, .16, L.stoneDark); box(-.3, -.3, .6, .14, L.cream); box(-.3, -.31, .6, .03, L.gold);
+      const side = o.facing === "left" ? -1 : o.facing === "right" ? 1 : 0, base = foot - .3 * s;
+      ctx.fillStyle = L.stone; for (const sg of [-1, 1]) { ctx.beginPath(); ctx.moveTo(cx + sg * .08 * s, base - .9 * s); ctx.quadraticCurveTo(cx + sg * .62 * s, base - 1.5 * s, cx + sg * .46 * s, base - .45 * s); ctx.quadraticCurveTo(cx + sg * .3 * s, base - .7 * s, cx + sg * .12 * s, base - .55 * s); ctx.fill(); }
+      ctx.strokeStyle = L.stoneDark + "aa"; ctx.lineWidth = 1; for (const sg of [-1, 1]) for (let f = 0; f < 3; f++) { ctx.beginPath(); ctx.moveTo(cx + sg * .14 * s, base - (.85 - f * .1) * s); ctx.quadraticCurveTo(cx + sg * (.45 - f * .05) * s, base - (1.25 - f * .12) * s, cx + sg * (.42 - f * .06) * s, base - (.55 - f * .02) * s); ctx.stroke(); }
+      ctx.fillStyle = grad(ctx, cx - .2 * s, 0, cx + .2 * s, 0, [[0, L.cream], [1, L.stoneDark]]); ctx.beginPath(); ctx.moveTo(cx - .22 * s, base); ctx.lineTo(cx - .1 * s, base - .95 * s); ctx.lineTo(cx + .1 * s, base - .95 * s); ctx.lineTo(cx + .22 * s, base); ctx.fill();
+      ctx.fillStyle = L.cream; ctx.beginPath(); ctx.arc(cx + side * .03 * s, base - 1.06 * s, .11 * s, 0, TAU); ctx.fill();
+      ctx.strokeStyle = L.gold; ctx.lineWidth = Math.max(1.5, s * .04); ctx.beginPath(); ctx.arc(cx, base - 1.1 * s, .2 * s, 0, TAU); ctx.stroke();
+      ctx.fillStyle = L.goldDark + "aa"; ctx.fillRect(cx - .1 * s, base - .62 * s, .2 * s, .03 * s); break; }
+    case "skyBrazier": { // a gold bowl on a fluted stand, its pale fire
+      box(-.16, -.12, .32, .12, L.stoneDark); box(-.06, -.62, .12, .5, L.cream); box(-.2, -.72, .4, .1, L.gold); box(-.24, -.76, .48, .05, L.goldLight);
+      const f = .9 + .1 * Math.sin(T * 7 + k); ctx.fillStyle = grad(ctx, 0, foot - 1.25 * s, 0, foot - .76 * s, [[0, L.light + "00"], [.5, L.light + "cc"], [1, L.goldLight]]);
+      ctx.beginPath(); ctx.moveTo(cx - .17 * s, foot - .76 * s); ctx.quadraticCurveTo(cx - .1 * s, foot - (1 + .1 * f) * s, cx + Math.sin(T * 3 + k) * .04 * s, foot - (1.2 * f) * s); ctx.quadraticCurveTo(cx + .1 * s, foot - (1 + .1 * f) * s, cx + .17 * s, foot - .76 * s); ctx.fill();
+      ctx.fillStyle = L.light + "22"; ctx.beginPath(); ctx.arc(cx, foot - .9 * s, .55 * s, 0, TAU); ctx.fill(); break; }
+    case "skyArch": case "skyGreatGate": { // two piers and the arch over the way (across `axis`)
+      const big = o.kind === "skyGreatGate", sp = (o.span || 2) * (o.axis === "y" ? .35 : 1), H = big ? 2.6 : 1.7, pw = big ? .42 : .3;
+      for (const sg of [-1, 1]) { box(sg * sp - pw / 2 - .06, -.14, pw + .12, .14, L.stoneDark); ctx.fillStyle = grad(ctx, cx + (sg * sp - pw / 2) * s, 0, cx + (sg * sp + pw / 2) * s, 0, [[0, L.cream], [1, L.stoneDark]]); ctx.fillRect(cx + (sg * sp - pw / 2) * s, foot - H * s, pw * s, (H - .14) * s);
+        box(sg * sp - pw / 2 - .04, -H, pw + .08, .08, L.gold); }
+      ctx.strokeStyle = L.cream; ctx.lineWidth = Math.max(3, s * (big ? .22 : .16)); ctx.beginPath(); ctx.ellipse(cx, foot - H * s, sp * s, (big ? .7 : .45) * s, 0, Math.PI, TAU); ctx.stroke();
+      ctx.strokeStyle = L.gold; ctx.lineWidth = Math.max(1.5, s * .045); ctx.beginPath(); ctx.ellipse(cx, foot - H * s, sp * s, (big ? .7 : .45) * s, 0, Math.PI, TAU); ctx.stroke();
+      box(-.1, -(H + (big ? .82 : .58)), .2, .2, L.gold);
+      if (big) { ctx.fillStyle = L.light + "33"; ctx.beginPath(); ctx.ellipse(cx, foot - H * .55 * s, (sp - pw / 2) * s, H * .55 * s, 0, 0, TAU); ctx.fill(); for (let i = 0; i < 5; i++) { const a = (T * .4 + i / 5) * TAU; ctx.fillStyle = L.goldLight + "aa"; ctx.fillRect(cx + Math.cos(a) * (sp - .5) * s - 1, foot - (H * .55 + Math.sin(a) * H * .4) * s - 1, 2.5, 2.5); } }
+      break; }
+    case "skyPoolRim": { ctx.strokeStyle = L.gold; ctx.lineWidth = Math.max(1.5, s * .05); ctx.strokeRect(o.x * s + 1, (o.y + .02) * s - 0, (o.w || 2) * s - 2, (o.h || 2) * s - 2); break; } // the pool's tiles paint the water
+    case "skyCloudfall": { // cloud spilling off the rim above, down to the sea
+      const drop = (o.drop || 1) * LIFT_PER_LEVEL * s, top = (o.y) * s - drop, x0 = cx - .4 * s; ctx.fillStyle = grad(ctx, 0, top, 0, (o.y + .9) * s, [[0, L.cloud + "ee"], [.7, L.cloud + "99"], [1, L.cloud + "00"]]); ctx.fillRect(x0, top, .8 * s, drop + .9 * s);
+      ctx.fillStyle = "#ffffff99"; for (let i = 0; i < 4; i++) { const p = ((T * .35 + i / 4) % 1); ctx.beginPath(); ctx.ellipse(x0 + (.2 + (i % 2) * .4) * s, top + p * (drop + .6 * s), .14 * s, .22 * s, 0, 0, TAU); ctx.fill(); }
+      ctx.fillStyle = L.cloud + "cc"; ctx.beginPath(); ctx.ellipse(cx, (o.y + .8) * s, .55 * s, .2 * s, 0, 0, TAU); ctx.fill(); break; }
+    case "skyShaft": { // a shaft of light from above onto the terrace
+      const a = .16 + (still ? 0 : .05 * Math.sin(T * .8 + k)); ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = grad(ctx, 0, foot - 5 * s, 0, foot, [[0, L.light + "00"], [.6, L.light + Math.round(a * 255).toString(16).padStart(2, "0")], [1, L.light + "55"]]);
+      ctx.beginPath(); ctx.moveTo(cx - .35 * s, foot - 5 * s); ctx.lineTo(cx + .55 * s, foot - 5 * s); ctx.lineTo(cx + .45 * s, foot); ctx.lineTo(cx - .45 * s, foot); ctx.fill();
+      ctx.fillStyle = L.light + "30"; ctx.beginPath(); ctx.ellipse(cx, foot - .05 * s, .5 * s, .16 * s, 0, 0, TAU); ctx.fill(); ctx.restore(); break; }
+    default: return false;
+  }
+  return true;
 }
