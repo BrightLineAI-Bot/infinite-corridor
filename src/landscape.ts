@@ -4148,11 +4148,15 @@ export function crownBarred(entity, a, b) {
 // `entity.crownDecks` is set by the game when decks hold her (on foot, or in the robot on a great tree; never mounted).
 const crownDeckBeside = (entity, map, a, b) => { if (entity?.crownDecks !== true || !map || !b) return false; const w = Math.max(1, Number(map.width) || 32), e = a.elev || 0; for (const d of roofDecksOfTile(map, b.y * w + b.x)) if (d.canopy && Math.abs(d.level - e) <= CROWN_GATE.below + 1e-6) return true; return false; };
 const crownHeld = (entity, a, b, map = null) => !!entity?.isPlayer && entity.crownHold === true && !entity.jumping && a?.kind === "canopyTrunk" && !(b?.kind === "canopyTrunk" && (b.elev || 0) === (a.elev || 0)) && (b?.blocked || (b?.elev || 0) < (a.elev || 0) - CROWN_GATE.below || LETHAL_KINDS.has(b?.kind)) && !(!b?.blocked && crownDeckBeside(entity, map, a, b));
+// The levels a step onto tile `b` may rise without a jump: `entity.stepUp` (the Strider Rig, the Nimbus), except onto a kind in
+// `entity.stepUpNot` (a Set, or absent): swimming on the Nimbus its step lifts her out of the water onto a bank, never from water up
+// onto higher water (nimbus.ts NIMBUS_WET).
+const stepUpOnto = (entity, b) => (entity?.stepUpNot && b && entity.stepUpNot.has(b.kind) ? 0 : Number(entity?.stepUp) || 0);
 // Elevation rule for one movement step (see header). `entity.isPlayer` and `entity.jumping` are set by the game.
 export function canStep(entity, map, width, fromX, fromY, toX, toY) {
   if (map?.building && !interiorTerrain(map) && !entity?.flying && !entity?.phases) {
     const a = legacyInteriorBuildLevel(map, tileUnder(map, width, fromX, fromY)), b = legacyInteriorBuildLevel(map, tileUnder(map, width, toX, toY));
-    if (a || b) { const step = b - a; return step === 0 || !!entity?.isPlayer && (step < 0 || !!entity.jumping && step <= 1 || step <= (Number(entity.stepUp) || 0)); } // stepUp: the Strider Rig (strider-rig.ts STRIDER_RIG.climb)
+    if (a || b) { const step = b - a; return step === 0 || !!entity?.isPlayer && (step < 0 || !!entity.jumping && step <= 1 || step <= stepUpOnto(entity, tileUnder(map, width, toX, toY))); } // stepUp: the Strider Rig (strider-rig.ts STRIDER_RIG.climb), the Nimbus (nimbus.ts NIMBUS.stepUp)
   }
   if (!map?.landscape || entity?.flying || entity?.phases) return true;
   const a = tileUnder(map, width, fromX, fromY), b = tileUnder(map, width, toX, toY);
@@ -4169,13 +4173,13 @@ export function canStep(entity, map, width, fromX, fromY, toX, toY) {
     const before = Math.max(interiorTileLevel(a, ex, ey), entity?.airElev ?? -Infinity), after = interiorTileLevel(b, ex, ey), step = after - before;
     if (Math.abs(step) < 1e-5) return true;
     if (!entity?.isPlayer) return false;
-    return step < 0 || (!!entity.jumping && step <= 1 + 1e-5) || step <= (Number(entity.stepUp) || 0) + 1e-5; // stepUp: the Strider Rig climbs without a jump
+    return step < 0 || (!!entity.jumping && step <= 1 + 1e-5) || step <= stepUpOnto(entity, b) + 1e-5; // stepUp: the Strider Rig (and the Nimbus) climbs without a jump
   }
   const ea = Math.max(a.elev || 0, entity?.airElev ?? -Infinity), eb = b.elev || 0, diff = eb - ea; // release 585: in the air over a skyway gap
   if (diff === 0 || safeVoidScarTransition(a, b)) return true;
   if ((a.slope || b.slope) && Math.abs(diff) <= 1) return true;
   if (!entity?.isPlayer) return false;
-  if (diff > 0 && diff <= (Number(entity.stepUp) || 0)) return true; // the Strider Rig (strider-rig.ts): steps up STRIDER_RIG.climb tiers without a jump
+  if (diff > 0 && diff <= stepUpOnto(entity, b)) return true; // the Strider Rig (strider-rig.ts): steps up STRIDER_RIG.climb tiers without a jump; the Nimbus NIMBUS.stepUp
   if (diff === 1) return !!entity.jumping;
   return diff < 0; // dropping off a ledge: the game applies fall damage by height
 }

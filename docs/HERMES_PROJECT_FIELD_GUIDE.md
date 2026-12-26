@@ -6,6 +6,14 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Release 1452 — the Nimbus rides over rises
+
+Tim (2026-12-26): "the Nimbus can just ride over it, similar to the Strider Rig... but it won't let you do the wall climb"; then "the Nimbus can do two levels, and it can help you get out of water."
+
+**CODE:** `src/nimbus.ts`: `NIMBUS.stepUp` is 2, its own number (the Strider Rig stays at `STRIDER_RIG.climb`, 1); `nimbusStepUp(game)` gives it while `nimbusRiding` holds; `NIMBUS_WET` (built once from `water-traversal.ts TIDEMANTLE.swimKinds`) is returned by `nimbusStepNot(game)` while she swims on the cloud; `nimbusText` says both. `game.ts updateFrame` sets `player.stepUp` and `player.stepUpNot` whenever she is not on the rig, after `tickNimbus` and again after `tickStrider`; `planGroundedPlayerMove`'s probe and `MANTLE_PROBE` copy both. `landscape.ts canStep` reads the allowance through `stepUpOnto(entity, b)` (`entity.stepUp`, or 0 onto a kind in the optional `entity.stepUpNot`) in its landscape, interior-terrain and legacy-building branches, so walking, dodges, blows, pulls and the swim-to-land step climb through the collision mover. Test: `tests/nimbus-rises.test.ts`.
+
+**BOUNDARY:** No save change; no generator change. Rises over 2 levels stop her and a jump adds nothing; steps down, falls and fall damage are as on foot. Swimming, she climbs out onto a bank up to 2 levels but never from water onto higher water; swimming, deep water, drowning and diving are otherwise unchanged. The rig's wall climb needs the rig; the Grip's cling is as on foot. Without `stepUpNot`, `canStep` gives the same results as before. The Strider Rig's code and tests are unchanged.
+
 ## Release 1451 — the Rite's kin, a ramp from her stat points, and a safety cap (rite v3)
 
 Tim (2026-12-26): the Foundry Bailiffs, crabs, weaker Augerjaws and Mire Crocs, lemurs "can come into the Rite... it should push to where you are pretty quickly, and then push past where you are by the end"; tuned from stat points, not health; then "a safety cap for the weaker builds, and bring more of the tougher creatures late".
