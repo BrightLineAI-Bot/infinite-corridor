@@ -7,11 +7,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { freshSave } from '../src/types.ts';
-import { Game, characterStats } from '../src/game.ts';
-import { dungeonHistory } from '../src/interactions.ts';
+import { Game, characterStats, skyRoundSpawns } from '../src/game.ts';
 import { serializeSave, deserializeSave } from '../src/persistence.ts';
-import { skylandSection, rollSkylandMode, ensureSkylands, skylandPlan, skylandWave, SKY_BASE } from '../src/skylands.ts';
-import { SKY_ANGELS, ANGEL_ATTACKS, ANGEL_KINDS, ANGEL_MOVES, angelPlan, angelPinned, stampSkyAngels, angelLeadRound, angelOpen } from '../src/sky-angels.ts';
+import { skylandSection, rollSkylandMode, ensureSkylands, skylandPlan, skylandWave, SKY_BASE, SKY_MODES, SKY_GRAND, SKY_ANGELS as SKY_ROSTER, skyIslesOf } from '../src/skylands.ts';
+import { SKY_ANGELS, ANGEL_ATTACKS, ANGEL_KINDS, ANGEL_MOVES, ANGEL_ROSTER, angelPlan, angelPinned, angelLeadRound, angelOpen } from '../src/sky-angels.ts';
 import { MONSTER_PACK, ATTACK_MODULES, PACK_EFFECT_CAP, updatePackMonster, tickPackEffects, addPackEffect, resetPackRuntime } from '../src/monster-pack.ts';
 import { createCombatant } from '../src/combat.ts';
 import { drawPackMonster, drawPackTelegraphs, drawPackEffects } from '../src/monster-render.ts';
@@ -26,14 +25,12 @@ import { LETHAL_KINDS } from '../src/landscape.ts';
 const SEED = 'VISCERA';
 let stairAt: any = null;
 const stair = () => { for (let r = 6; r < 60 && !stairAt; r++) for (let x = -r; x <= r && !stairAt; x++) { const y = r - Math.abs(x); if (!skylandSection(SEED, x, y, 2)) continue; const s = freshSave(); s.seed = SEED; const g: any = new Game(s, 0); g.rx = x; g.ry = y; g.loadArea('overworld'); const st = g.map.objects.find((o: any) => o.kind === 'skyStair'); if (st && !st.skyAnnex) stairAt = [x, y]; } return stairAt; };
-// Climb a Skyland of `mode` with save `s` (a fresh one by default); `pin`: stamp its history and lay it again, as a run begun under the
-// angels' hook is laid (the Skylands' own hook stamps new runs once it lands).
-function climb(mode: string, { s = null as any, pin = true, level = 20 } = {}) {
+// Climb a Skyland of `mode` with save `s` (a fresh one by default): a run begun today, on the grand islands (`:v3`), where the angels come.
+function climb(mode: string, { s = null as any, level = 20 } = {}) {
   const [rx, ry] = stair(); if (!s) { s = freshSave(); s.seed = SEED; s.level = level; } const k = ensureSkylands(s);
   let run = k.runs + 1; while (rollSkylandMode(SEED, { rx, ry }, run) !== mode) run++; k.runs = run - 1;
   const g: any = new Game(s, 0); g.rx = rx; g.ry = ry; g.loadArea('overworld'); const st = g.map.objects.find((o: any) => o.kind === 'skyStair');
   g.player.x = st.x; g.player.y = st.y; if (st.disc) g.skyLevel = st.elev; assert.ok(g.interact('ascend:0', st.id).ok, 'the climb');
-  if (pin) { stampSkyAngels(dungeonHistory(s, g.areaId())); delete s.session.areas[g.areaId()]; g.loadArea('dungeon'); }
   return { g, s };
 }
 const idle = { state: { x: 0, y: 0 }, consume: () => false, held: () => false };
@@ -45,20 +42,22 @@ function toAngels(g: any, s: any) { let t = 1000; g.player.invulnerableUntil = 1
 function rounds(g: any, s: any) { let t = 1000; g.player.invulnerableUntil = 1e15; const id = g.areaId(), out: any[] = []; for (let k = 0; k < 14 && !s.consequences.dungeons[id]?.resolved; k++) { const live = g.enemies.filter((e: any) => !e.dead); if (live.length) out.push(live.map((e: any) => ({ id: e.id, kind: e.kind, x: e.x, y: e.y, role: e.skyRole, boss: !!e.boss, hp: e.maxHp, damage: e.damage, lead: !!e.skyAngelLead }))); for (const e of g.enemies) { e.hp = 0; e.dead = true; g.defeatEnemy(e); } for (let i = 0; i < 60; i++) { t += 50; g.update(.05, idle, t); } } return out; }
 
 // ------------------------------------------------------------------------------------------------ spawn and pin
-test('spawn and pin: a pinned run takes the angels (three in five of its winged, one Vigil Wheel leading a round), hashed, on open safe ground', () => {
+test('spawn and pin: a run begun today (`:v3`) takes the angels (three in five of its winged, one Vigil Wheel leading a round), hashed, on open safe ground', () => {
   for (const mode of ['cloud', 'gauntlet', 'rush']) {
     const { g, s } = climb(mode), id = g.areaId(), plan = g.map.skyPlan;
-    assert.ok(angelPinned(s, id), `${mode}: pinned`);
+    assert.ok(angelPinned(id) && skyIslesOf(id) >= SKY_GRAND.version, `${mode}: a grand-islands run`);
     assert.equal(plan.filter((w: any) => w.lead).length, 1, `${mode}: one Wheel a run`); assert.equal(plan.findIndex((w: any) => w.lead), angelLeadRound(plan.length));
-    for (const w of plan) { assert.ok(w.count + (w.lead ? 1 : 0) <= SKY_ANGELS.maxRound, 'no round past the cap'); if (!w.boss && !w.echoes?.length) assert.deepEqual(w.kinds, SKY_ANGELS.winged); }
+    for (const w of plan) { assert.ok(w.count + (w.lead ? 1 : 0) <= SKY_ANGELS.maxRound, 'no round past the cap'); if (!w.boss && !w.echoes?.length) assert.deepEqual(w.kinds, [...SKY_MODES.winged, ...ANGEL_ROSTER.flatMap((a: any) => Array(a.weight).fill(a.kind))], 'the roster: three in five winged'); }
     // the islands as laid, and what the arrival point reaches on foot
     const W = g.map.width, tile = (x: number, y: number) => g.map.tiles[y * W + x], seen = new Set([`${Math.round(g.player.x)},${Math.round(g.player.y)}`]), q = [[Math.round(g.player.x), Math.round(g.player.y)]];
     while (q.length) { const [x, y] = q.pop() as any; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const t = tile(x + dx, y + dy), k = `${x + dx},${y + dy}`; if (t && !t.blocked && !LETHAL_KINDS.has(t.kind) && !seen.has(k)) { seen.add(k); q.push([x + dx, y + dy]); } } }
+    // where every round is laid (the spawns as made, before anyone moves)
+    const laid = plan.flatMap((_: any, w: number) => g.map.skyIsles ? skyRoundSpawns(g.map, id, w, g.map.skyBoss) : skylandWave(id, w, g.map.skyOpen, g.map.objective || { x: 18, y: 11 }, g.map.skyBoss, plan, g.map.objects));
+    for (const e of laid.filter((q: any) => ANGEL_KINDS.includes(q.kind))) { const t = tile(Math.round(e.x), Math.round(e.y)); assert.ok(t && !t.blocked && !LETHAL_KINDS.has(t.kind) && !t.doorway && !t.stairs, `${e.id} laid on open safe ground`); assert.ok(seen.has(`${Math.round(e.x)},${Math.round(e.y)}`), `${e.id} reachable`);
+      for (const o of g.map.objects) assert.ok(!(Math.abs(o.x - e.x) < SKY_ANGELS.clear && Math.abs(o.y - e.y) < SKY_ANGELS.clear), `${e.id} clear of ${o.kind}`); }
     const all = rounds(g, s).flat(), angels = all.filter((e: any) => ANGEL_KINDS.includes(e.kind));
     assert.ok(angels.length >= (mode === 'rush' ? 1 : 2), `${mode}: ${angels.length} angels`); // a Divine Challenge has no winged round: its Wheel assert.equal(all.filter((e: any) => e.lead).length, 1, 'the Wheel comes once');
     const wheel = all.find((e: any) => e.lead); assert.equal(wheel.kind, 'vigilWheel'); assert.equal(wheel.role, 'keeper'); assert.ok(wheel.boss);
-    for (const e of angels) { const t = tile(Math.round(e.x), Math.round(e.y)); assert.ok(t && !t.blocked && !LETHAL_KINDS.has(t.kind) && !t.doorway && !t.stairs, `${e.id} on open safe ground`); assert.ok(seen.has(`${Math.round(e.x)},${Math.round(e.y)}`), `${e.id} reachable`);
-      for (const o of g.map.objects) assert.ok(!(Math.abs(o.x - e.x) < SKY_ANGELS.clear && Math.abs(o.y - e.y) < SKY_ANGELS.clear), `${e.id} clear of ${o.kind}`); }
     // the same run laid twice is the same
     const again = climb(mode), b = rounds(again.g, again.s).flat(); assert.deepEqual(b.map((e: any) => [e.kind, e.x, e.y]), all.map((e: any) => [e.kind, e.x, e.y]), `${mode}: hashed`);
   }
@@ -67,7 +66,7 @@ test('spawn and pin: a pinned run takes the angels (three in five of its winged,
   for (let i = 0; i < 60; i++) g.update(1 / 30, idle, t0 + 2000 + i * 33); assert.ok(Math.hypot(a.x - x0, a.y - y0) > .2, 'it moves');
 });
 
-test('old Skylands unchanged: an unpinned run plans and spawns byte for byte as before; the pin is the only switch; saves additive', () => {
+test('old Skylands unchanged: every run named before (`:v2`, the single arena, the annex) plans and spawns byte for byte as before; saves unchanged', () => {
   // the plans and every round's spawns of 48 runs over every mode, islands or not, three Ascensions, with and without a pact (hashed on
   // origin/main before the angels: the same code path with no pin must give the same bytes)
   const s: any = freshSave(); s.seed = 'ANGELGOLD'; s.worldBeasts = { tremorWorm: { slain: 1 }, morphingBlob: { slain: 1 }, lightningGiant: { slain: 2 } };
@@ -80,15 +79,13 @@ test('old Skylands unchanged: an unpinned run plans and spawns byte for byte as 
     for (let w = 0; w < plan.length; w++) out.push(JSON.stringify(skylandWave(id, w, open, { x: 16, y: 12 }, 'hollowMarshal', plan)));
   }
   assert.equal(out.length, 672); assert.equal(createHash('sha256').update(out.join('\n')).digest('hex'), '9e439cb09aefd0c469bb1f748463a5b751ae1f322154feb00d3a8885599b9c6e');
-  // the pin changes them; the same pin always the same; a resolved run is never stamped
-  for (const id of ids.slice(0, 8)) { const before = JSON.stringify(skylandPlan(id, s)); stampSkyAngels(s.consequences.dungeons[id]); const a = JSON.stringify(skylandPlan(id, s)); assert.notEqual(a, before); assert.equal(JSON.stringify(skylandPlan(id, s)), a); }
-  assert.equal(stampSkyAngels({ resolved: true }).skyAngels, undefined);
+  // the same runs named on the grand islands take the angels, the same way every time
+  for (const id of ids.slice(0, 12).filter((q) => q.includes(':v2'))) { const v3 = id.replace(':v2:', ':v3:'), before = JSON.stringify(skylandPlan(id, s)), a = JSON.stringify(skylandPlan(v3, s)); assert.notEqual(a, before); assert.equal(JSON.stringify(skylandPlan(v3, s)), a); assert.ok(!angelPinned(id) && angelPinned(v3)); }
+  assert.deepEqual(SKY_ROSTER.roster.map((r: any) => r.kind), ANGEL_ROSTER.map((r: any) => r.kind), 'the Skylands\' roster carries the Herald and the Warden');
   assert.equal(angelPlan(null, 'x', s), null); assert.deepEqual(angelOpen([{ x: 1, y: 1 }], [{ x: 1, y: 1 }]), [{ x: 1, y: 1 }], 'never leaves a round no ground');
-  // a live climb today is not pinned (the Skylands' own hook will stamp new runs): it is exactly the run it was
-  const { s: s2, g } = climb('cloud', { pin: false }); assert.ok(!angelPinned(s2, g.areaId())); assert.ok(g.map.skyPlan.every((w: any) => !w.lead && !w.angel));
-  // saves: the pin is one number on the run's history, kept through a save and reload (schema 14, unknown fields kept)
+  // saves: nothing new is stored (the run's name is its pin); a save and reload keeps the run and unknown fields (schema 14)
   const { s: s3, g: g3 } = climb('cloud'); s3.futureField = { keep: 1 }; const back = deserializeSave(serializeSave(s3));
-  assert.equal(back.consequences.dungeons[g3.areaId()].skyAngels, SKY_ANGELS.version); assert.deepEqual(back.futureField, { keep: 1 }); assert.equal(back.schemaVersion ?? 14, 14);
+  assert.equal(back.session.activeDungeonId, g3.areaId()); assert.ok(angelPinned(back.session.activeDungeonId)); assert.deepEqual(back.futureField, { keep: 1 }); assert.ok(!('skyAngels' in back.consequences.dungeons[g3.areaId()]));
 });
 
 // ------------------------------------------------------------------------------------------------ each move
@@ -156,7 +153,7 @@ test('exact resume mid-move: health, cooldowns and the pin kept; the move, its m
   assert.ok(back, 'it is there again'); assert.equal(back.hp, mid.hp); assert.equal(back.kind, mid.kind); assert.equal(back.pack.attack, null, `${id} not resumed`); assert.equal(back.pack.tele, null);
   assert.ok((back.pack.cd[id] ?? 0) > 0 && back.pack.cd[id] <= cd[id] + 1e-9, 'its cooldown kept'); assert.equal(back.angelLookX, 0); assert.equal(back.angelLookY, 1);
   assert.ok(!(r.packEffects || []).some((f: any) => f.kind === 'angelLance' || f.kind === 'angelRing'), 'no lance or ring comes back');
-  assert.ok(angelPinned(r.save, r.areaId()), 'the pin kept');
+  assert.ok(angelPinned(r.areaId()), 'the same run');
   // and it fights on, all finite
   let again = false; const rp = r.player; rp.invulnerableUntil = 1e15; r.paused = false; r.save.session.paused = false;
   for (let i = 0; i < 300; i++) { rp.x = back.x + 2.2; rp.y = back.y; r.update(1 / 30, idle, t + 600 + i * 33); if (back.pack?.attack) again = true; assert.ok([back.x, back.y, back.hp].every(Number.isFinite)); }
@@ -220,7 +217,7 @@ function parSave(points: number) { const [level, power, arm, aperture] = STAGE[p
 // A duel up in the sky with the island opened flat: par gear, she swings at it and never dies; what it measures is how long it stands
 // (set as every Skyland foe is: game.ts scaleSkyFoe) and the biggest single blow it lands.
 function duel(points: number, kind: string, boss: boolean) {
-  const s = parSave(points), { g } = climb('cloud', { s, pin: false }), p = g.player; g.paused = false; s.session.paused = false;
+  const s = parSave(points), { g } = climb('cloud', { s }), p = g.player; g.paused = false; s.session.paused = false;
   const floor = g.map.tiles.find((t: any) => !t.blocked)?.kind; for (const t of g.map.tiles) { t.blocked = false; t.environment = undefined; t.elev = 0; t.pit = false; t.kind = floor; t.slope = undefined; }
   g.map.objects = g.map.objects.filter((o: any) => o.kind === 'exit'); g.projectiles = []; g.packEffects = []; g.tickSkyland = () => {};
   const W = g.map.width, H = g.map.height, cx = W >> 1, cy = H >> 1; p.x = cx - 4; p.y = cy;

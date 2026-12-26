@@ -28,7 +28,7 @@
 // before, the sky gate included. A cleared Skyland runs again one Ascension up at the dais by its way out (RERUN). Runs begun from
 // now on are laid out as 3-5 linked islands (SKY_ISLES; arenas.ts generateSkyIslands), named `:v2` so older runs keep the arena.
 import { hashSeed, byHash } from "./random.ts";
-import { angelPlan, angelLeadSpawn, angelOpen } from "./sky-angels.ts"; // the Skylands' angels (Tim, 2026-12-26)
+import { angelPlan, angelLeadSpawn, angelOpen, ANGEL_ROSTER } from "./sky-angels.ts"; // the Skylands' angels (Tim, 2026-12-26)
 
 export const SKYLANDS = {
   version: 3, /* release 585: 2 = the stone skyway ascent; 587: 3 = floating discs */ macro: 8, chance: .65, minDepth: 14, maxTier: 20, hpPerTier: .6, damagePerTier: .25,
@@ -268,12 +268,64 @@ export const rerunCost = (tier) => RERUN.cost[Math.max(1, n0(tier)) - 1] ?? RERU
 // quiet the next round waits on the next one, and the cloud lifts you there (game.ts hopToIsle). The last island keeps the chest
 // and a way down. Echoes there drop loot (`echoLoot`). Runs named without `:v2` (begun before) keep the single arena.
 export const SKY_ISLES = {
-  version: 2, count: [3, 5], tierRounds: [3, 6], // an extra round (and island) from Ascension 3, another from Ascension 6
+  version: 3, count: [3, 5], tierRounds: [3, 6], // the version new runs are named with: 2 the islands of 2026-11-30 (generateSkyIslands), 3 from 2026-12-26 (SKY_GRAND) // an extra round (and island) from Ascension 3, another from Ascension 6
   extra: { rush: 2, cloud: { count: 4, traits: ["plated", "swift"] } }, maxFoes: 9,
   layout: { cols: 3, rows: 2, cell: 14, pad: 1, rx: 5.3, ry: 4.6, bridge: 2, edge: .14, clear: 3, arrive: 5 },
   hop: { invulnerable: 900, gap: 1 }, // a breath on landing before the island's round comes
   chest: { items: 2, perTiers: 3, levelPerTier: 1, maxItems: 6 }, echoLoot: { items: 1, levelPerTier: 1 },
 };
+// Skylands v3 (Tim, 2026-12-26: "the Skylands need a total visual overhaul... plain and barren... just a flat area... more majestic,
+// more beautiful, as regal as the divine challenge... keep the colour scheme, add gold, cream and ivory... the sky islands are too
+// small, no winding paths"). Runs named `:v3` (begun from this release) are laid out by arenas.ts generateSkyIslesGrand instead:
+// larger islands standing at several heights over a sea of cloud, each a rim of cloud round a marble terrace (and, on the last, a
+// dais), joined by winding three-wide sky-paths that climb by stairs; colonnades, broken columns, winged statues, braziers,
+// reflecting pools, arches at every path's mouth, cloud falls off the rims and shafts of light; the last island holds a set piece
+// (`motifs`): a sanctum ringed by columns, an amphitheatre of cloud, or a great gate framing the way down. `looks` keep today's sky
+// and cloud and add the gold, cream and ivory (one per run, hashed). Every walkable step is a level at most (stairs are slope
+// tiles), so nothing on the islands can fall or be trapped (arenas.ts proves it on every map; a layout that fails is laid again,
+// and after `attempts` the flat one, which always holds). `:v2` runs keep generateSkyIslands byte for byte.
+export const SKY_GRAND = {
+  version: 3,
+  grid: { cols: 4, rows: 3, cell: 20, pad: 4 }, // at most 88 × 68, cropped to the islands and `crop` round them (a section is 32 × 32; v2's map was 44 × 30)
+  crop: 8,
+  jitter: 2, // each island's centre wanders this far (tiles) in its cell
+  isle: { rx: [6.4, 7.8], ry: [5.3, 6.4], last: 1.16, edge: .16, cloud: .78, terrace: .52, dais: .26, shift: 1.2 }, // radii (tiles); the rim's ragged edge; where cloud gives way to marble, the terrace and the last island's dais (shares of the radius)
+  levels: { start: 2, min: 1, max: 4, steps: [-1, 0, 1, 1, 1], last: 3 }, // island base levels over the cloud sea (0): a walk of `steps`, the last at least `last`
+  path: { half: 1, bow: [.32, .62], wind: .5, flat: 2 }, // a sky-path: three wide, bowed this share of its length to one side (or, `wind` of them, an S: one way then the other), level for `flat` tiles at each end
+  attempts: 8, // layouts tried before the flat one
+  clear: 3, arrive: 5, minOpen: 16, // a round stands this far from the landing (the first island's from where you arrive); room to fight
+  motifs: ["sanctum", "amphitheatre", "greatGate"],
+  moods: ["day", "sunrise", "sunset", "day"], // Close View's sky mood (close-view-outdoor.ts OUTDOOR.moods), one per run
+  decor: { max: 84, columns: [4, 7], columnGap: 3, broken: .38, statues: [1, 2], braziers: 2, pools: .55, falls: [1, 3], fallGap: 4, shafts: 1, keepOff: 2.2, ring: 6 },
+  // the looks: today's sky and cloud, with the stone, the metal and an accent of their own (Standard View, Close View and the Atlas)
+  looks: {
+    aurum: { name: "Aurum", stone: "#efe6d2", stoneDark: "#cdbf9f", cream: "#f6ecd6", gold: "#d4af37", goldLight: "#f3d77a", goldDark: "#8f6d1c", accent: "#3f6fb5", cloud: "#f5f8fc", cloudShade: "#c9d6e6", sky: "#78a5d1", skyDeep: "#5b8bc0", tint: "#fff3d010", light: "#fff1c4" },
+    dawn: { name: "Dawnrose", stone: "#f3e3cf", stoneDark: "#d2b79a", cream: "#fbeedd", gold: "#d9a26f", goldLight: "#f6cfa4", goldDark: "#8e5a36", accent: "#d9848f", cloud: "#fbf4f2", cloudShade: "#dccbd2", sky: "#86a8d2", skyDeep: "#6a8cc0", tint: "#ffd2b81a", light: "#ffe2c8" },
+    pearl: { name: "Pearl", stone: "#eef0f0", stoneDark: "#c5cbcf", cream: "#f8f5ec", gold: "#e1c46f", goldLight: "#f7e6a8", goldDark: "#9a7f2e", accent: "#4fa9ad", cloud: "#f7fbff", cloudShade: "#cddbe8", sky: "#73a7d6", skyDeep: "#558cc4", tint: "#e2f6ff14", light: "#f4f8ff" },
+    vesper: { name: "Vesper", stone: "#ece2d8", stoneDark: "#c7b6a6", cream: "#f5ebe0", gold: "#c99a2e", goldLight: "#ecc867", goldDark: "#7c5a14", accent: "#8a6cc0", cloud: "#f6f4fb", cloudShade: "#d0c9e0", sky: "#7f9fd0", skyDeep: "#6380bd", tint: "#e0d2ff18", light: "#fbe9c8" },
+  },
+  // tile kinds (landscape "skylands"): their Atlas colours are atlas-colors.ts's; each look tints them (`lookTiles` below)
+  kinds: { rim: "skyCloud", stone: "skyMarble", inlay: "skyInlay", stair: "skyStair", path: "skyPath", pool: "skyPool" },
+};
+export const SKY_LOOK_IDS = Object.keys(SKY_GRAND.looks);
+export const skyLookOf = (map) => SKY_GRAND.looks[map?.skyGrand?.look] || null;
+// A look's colour for a tile kind (Close View's terrain and the Atlas read it; null: the kind's own Atlas colour).
+export function skyLookTile(look, kind) {
+  if (!look) return null;
+  switch (kind) { case "skyCloud": return look.cloud; case "skyMarble": return look.stone; case "skyInlay": return look.cream; case "skyStair": return look.stoneDark; case "skyPath": return look.cream; case "skyPool": return look.accent; case "void": return look.sky; default: return null; }
+}
+// The angels' slot (another branch brings the creatures). `roster` entries: { kind, role: "winged" | "keeper", weight (whole
+// number, at least 1), minTier, modes: ["rush" | "cloud" | "gauntlet"] }. On a `:v3` run (and only there) skylandPlan adds the
+// kinds of every entry that fits the run (skyAngelKinds) to the matching rounds' `kinds`, `weight` times; empty, the plan is v2's
+// exactly. The islands keep perches for them: map.skyGrand.perches (per island, the statues' feet and the set piece), which
+// skyAngelPerch(map, island, n) hands out in turn. Nothing else needs to change for a new kind to come.
+export const SKY_ANGELS = { version: 1, roster: [...ANGEL_ROSTER] }; // the Sixfold Herald and the Fourfaced Warden (sky-angels.ts ANGEL_ROSTER, 2026-12-26)
+export function skyAngelKinds(id, role) {
+  const mode = skylandModeOf(id), tier = skylandTierOf(id), out = [];
+  for (const a of SKY_ANGELS.roster) if (a && typeof a.kind === "string" && a.role === role && n0(a.minTier) <= tier && (!Array.isArray(a.modes) || a.modes.includes(mode))) for (let k = 0; k < Math.max(1, Math.floor(n0(a.weight) || 1)); k++) out.push(a.kind);
+  return out;
+}
+export function skyAngelPerch(map, island, n = 0) { const P = map?.skyGrand?.perches?.[island]; return Array.isArray(P) && P.length ? P[n0(n) % P.length] : null; }
 export const skyIslesOf = (id) => { const m = /:m[a-z]+:v(\d+):t\d+:r\d+$/.exec(String(id || "")); return m ? Number(m[1]) : 1; };
 // The island round `r` of `R` is fought on, of `I` islands: one each, extra rounds on the last; a lighter run leaves a quiet island.
 export const isleOfRound = (r, R, I) => r >= R - 1 ? I - 1 : Math.min(r, I - 1);
@@ -363,8 +415,8 @@ export const skylandHops = (id) => { const m = skylandModeOf(id); return m === "
 // The world beasts that have fallen to you, in a fixed order.
 export const slainBeasts = (save) => SKY_MODES.echoes.filter((k) => Number(save?.worldBeasts?.[k]?.slain) > 0);
 // The rounds of run `id`: [{ count, kinds, traits, boss, echoes }]; for a 571 run, SKYLANDS.waves with its own keeper.
-// The Skylands' angels (sky-angels.ts, Tim 2026-12-26): a run whose history carries SKY_ANGELS' pin takes them into its plan; any other
-// run's plan is exactly the plan it always had.
+// The Skylands' angels (sky-angels.ts, Tim 2026-12-26): a `:v3` run gains its Vigil Wheel (angelPlan); any other run's plan is exactly
+// the plan it always had.
 export const skylandPlan = (id, save, bossKind = "hollowMarshal", pact = null) => angelPlan(skylandPlanBase(id, save, bossKind, pact), id, save);
 function skylandPlanBase(id, save, bossKind = "hollowMarshal", pact = null) { // release 682: `pact`, the Divine Viscera offered
   const mode = skylandModeOf(id), M = SKY_MODES, P = pact || {};
@@ -380,8 +432,10 @@ function skylandPlanBase(id, save, bossKind = "hollowMarshal", pact = null) { //
   if (floor >= 0) return cloud(M.cloudWaves.length).map((w) => ({ ...w, traits: [...new Set([...w.traits, ...SKY_ANNEX.traits[floor]])] }));
   if (skyIslesOf(id) >= 2) { // Tim, 2026-11-30: a run on islands; a harder one (RERUN) has more of them (SKY_ISLES.tierRounds)
     const I = SKY_ISLES, more = I.tierRounds.filter((t) => skylandTierOf(id) >= t).length, before = (list, add) => [...list.slice(0, -1), ...Array(more).fill(add), list[list.length - 1]];
-    const cloudV2 = () => before(M.cloudWaves, I.extra.cloud).map((w) => ({ count: w.count, kinds: M.winged, traits: [...w.traits], boss: false }));
-    const plan = mode === "rush" ? rush(before(M.rushRounds, I.extra.rush)) : mode === "cloud" ? cloudV2() : mode === "gauntlet" ? [...cloud(M.gauntletCloud), ...rush(before(M.gauntletRounds, I.extra.rush))] : [];
+    const grand = skyIslesOf(id) >= SKY_GRAND.version, winged = grand ? [...M.winged, ...skyAngelKinds(id, "winged")] : M.winged, keepers = grand ? [...M.keepers, ...skyAngelKinds(id, "keeper")] : M.keepers; // v3: the angels' roster (SKY_ANGELS; empty, the same kinds)
+    const cloudV2 = () => before(M.cloudWaves, I.extra.cloud).map((w) => ({ count: w.count, kinds: winged, traits: [...w.traits], boss: false }));
+    const withKinds = (list) => grand ? list.map((w) => ({ ...w, kinds: w.boss ? keepers : winged })) : list;
+    const plan = withKinds(mode === "rush" ? rush(before(M.rushRounds, I.extra.rush)) : mode === "cloud" ? cloudV2() : mode === "gauntlet" ? [...cloud(M.gauntletCloud), ...rush(before(M.gauntletRounds, I.extra.rush))] : []);
     return plan.map((w) => w.count > I.maxFoes ? { ...w, count: I.maxFoes, ...(w.echoes ? { echoes: w.echoes.slice(0, I.maxFoes) } : {}) } : w);
   }
   return mode === "rush" ? rush(M.rushRounds) : mode === "cloud" ? cloud(M.cloudWaves.length) : mode === "gauntlet" ? [...cloud(M.gauntletCloud), ...rush(M.gauntletRounds)] : [];

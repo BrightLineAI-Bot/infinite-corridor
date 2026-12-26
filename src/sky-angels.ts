@@ -14,9 +14,11 @@
 //   at the centre. The rarer and stronger one, one to a Skyland run, at the head of one round (`lead`). Its Rim Beams turn round it;
 //   its Cleansing Fire rolls out in two rings; its Vigil slows everything near it; hurt, it opens a Halo of Lances and an Eye Beam.
 //
-// Where: a Skyland run whose history carries the pin `history.skyAngels` (SKY_ANGELS.version, stampSkyAngels; the Skylands' new runs
-// take it through their own hook, skylands.ts, once that lands; until then a test fixture stamps a run). On a pinned run the winged rounds take angels among their kinds (`winged`) and one round (`lead`) gains a Vigil Wheel.
-// A run without the pin (every run begun before) has exactly the plan and spawns it always had (angelPlan returns it untouched).
+// Where: Skyland runs named on the grand islands (skylands.ts SKY_GRAND, `:v3` ids: every run begun from this release) and only
+// there. The Herald and the Warden join those runs' winged rounds through the Skylands' own roster hook (skylands.ts SKY_ANGELS.roster,
+// filled from ANGEL_ROSTER here: `weight` times each among the winged kinds), and angelPlan adds the Vigil Wheel to one round (`lead`)
+// and keeps the run's foes off the map's objects (angelOpen). Every run named before (`:v2` islands, the single arena, the Deep Annex's
+// skyways) has exactly the plan and spawns it always had: the roster reads only `:v3` runs and angelPlan returns any other plan untouched.
 // Strength: every Skyland foe is set from the Wayfarer by its role (skylands.ts skyVitals, the sky's one scaling helper), and these
 // multiply that by their own `vitals`; the Ascension, the pact and the annex multiply from there, as for every foe up there.
 // Bounded: lances a creature may have in the air at once (`caps.lances`), rings (`caps.rings`), all inside the shared pack effect
@@ -29,9 +31,8 @@ export const ANGEL_KINDS = Object.freeze(["sixfoldHerald", "fourfacedWarden", "v
 export const isAngel = (e) => !!e && (e.kind === "sixfoldHerald" || e.kind === "fourfacedWarden" || e.kind === "vigilWheel");
 
 export const SKY_ANGELS = Object.freeze({
-  version: 1, // the pin stamped on a run's history as it begins (history.skyAngels); a new plan takes a new version
-  // A pinned run's winged rounds draw their kinds from this list (skylands.ts skylandWave hashes each spawn into it): three in five angels.
-  winged: Object.freeze(["veilMoth", "cinderWisp", "sixfoldHerald", "sixfoldHerald", "fourfacedWarden"]),
+  version: 1, // the plan's own version (written on a pinned round as `angel`); a new plan takes a new version
+  isles: 3, // the Skyland island version that takes them (skylands.ts SKY_GRAND.version: runs named `:v3`)
   // One Vigil Wheel a run: added to round `round` ("penultimate": the round before the last, or the only one), with these traits,
   // standing a little apart from the round's centre. The round's own count gives way so no round passes `maxRound`.
   lead: Object.freeze({ kind: "vigilWheel", traits: Object.freeze(["vital"]), round: "penultimate", offset: 2.5 }),
@@ -79,16 +80,24 @@ export const ANGEL_MOVES = Object.freeze(Object.keys(ANGEL_ATTACKS));
 export const ANGEL_EFFECT_KINDS = new Set(["angelLance", "angelRing"]);
 
 // ---------------------------------------------------------------- the plan (pure; skylands.ts calls these)
-export const angelPinned = (save, id) => Number(save?.consequences?.dungeons?.[id]?.skyAngels) === SKY_ANGELS.version;
-export function stampSkyAngels(history) { if (history && typeof history === "object" && !history.resolved) history.skyAngels = SKY_ANGELS.version; return history; }
+// The Herald and the Warden in the Skylands' roster (skylands.ts SKY_ANGELS.roster): winged, `weight` times among the winged kinds of
+// every `:v3` round (with the Veil Moth and the Cinder Wisp once each, three in five winged foes are angels). The Wheel is not on the
+// roster: it comes once a run, as the lead.
+export const ANGEL_ROSTER = Object.freeze([
+  Object.freeze({ kind: "sixfoldHerald", role: "winged", weight: 2, minTier: 0 }),
+  Object.freeze({ kind: "fourfacedWarden", role: "winged", weight: 1, minTier: 0 }),
+]);
+// A run the angels come to: one named on islands of SKY_ANGELS.isles or later (the id's `:v<N>`; skylands.ts skyIslesOf reads the same).
+export const angelPinned = (id) => { const m = /:m[a-z]+:v(\d+):t\d+:r\d+$/.exec(String(id || "")); return !!m && Number(m[1]) >= SKY_ANGELS.isles; };
 // The round of a plan of `n` rounds that the Wheel leads.
 export const angelLeadRound = (n) => n > 1 ? n - 2 : 0;
-// A pinned run's plan: winged rounds draw angels among their kinds; one round gains the Wheel. An unpinned run's plan is returned as it is.
+// A pinned run's plan: one round gains the Wheel, and every round is marked (`angel`) so its foes keep off the map's objects. Any other
+// run's plan is returned as it is.
 export function angelPlan(plan, id, save) {
-  if (!Array.isArray(plan) || !plan.length || !angelPinned(save, id)) return plan;
+  if (!Array.isArray(plan) || !plan.length || !angelPinned(id)) return plan; void save;
   const L = SKY_ANGELS.lead, lead = angelLeadRound(plan.length);
   return plan.map((w, i) => {
-    const winged = !w.boss && !(w.echoes && w.echoes.length), out = winged ? { ...w, kinds: [...SKY_ANGELS.winged], angel: SKY_ANGELS.version } : { ...w, angel: SKY_ANGELS.version };
+    const out = { ...w, angel: SKY_ANGELS.version };
     if (i === lead) { out.lead = L.kind; out.leadTraits = [...L.traits]; if (out.count >= SKY_ANGELS.maxRound) { out.count = SKY_ANGELS.maxRound - 1; if (out.echoes) out.echoes = out.echoes.slice(0, out.count); } }
     return out;
   });
