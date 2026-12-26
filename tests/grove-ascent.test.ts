@@ -66,7 +66,7 @@ test('the version gate: crossings that do not roll, and crossings generated befo
     const m: any = generatePinnedDungeon(s, id), h: any = { ...s.consequences.dungeons[id] }; assert.equal(m.groveAscent, undefined, key);
     assert.equal(sha([m.name, m.width, m.tiles, m.objects, m.enemySpawns, m.entry]), mapFp, `${key}: the map as before`);
     if (!old) assert.equal(h.groveAscent, 0, 'a fresh crossing that did not roll is pinned 0'); else assert.equal(h.groveAscent, undefined, 'a crossing generated before is never rolled');
-    delete h.groveAscent; delete h.crossingVariety; delete h.hordeRate; delete h.dinoWilds; /* the Bonewild's pin (dino-wilds.ts) */ /* release 1439's horde-rate pin (revenant-horde.ts HORDE_RARITY) */ assert.equal(sha(h), histFp, `${key}: its history as before (but the new pin)`); }
+    delete h.groveAscent; delete h.crossingVariety; delete h.hordeRate; delete h.dinoWilds; delete h.relayAnnex; /* the Bonewild's pin (dino-wilds.ts); the relay-annex pin (relay-network.ts RELAY_ANNEX) */ /* release 1439's horde-rate pin (revenant-horde.ts HORDE_RARITY) */ assert.equal(sha(h), histFp, `${key}: its history as before (but the new pin)`); }
   // a fresh crossing that rolls: pinned, a grove, and the same grove every load
   const id = gid('RATE-A', -38, -29), s: any = freshSave(); s.seed = 'RATE-A'; const a: any = generatePinnedDungeon(s, id), h: any = s.consequences.dungeons[id];
   assert.equal(h.groveAscent, GROVE_ASCENT.version); assert.equal(h.groveDir, groveAscentRoll('RATE-A', id)); assert.ok(a.groveAscent && a.canopy && a.canopyDecks.length);
