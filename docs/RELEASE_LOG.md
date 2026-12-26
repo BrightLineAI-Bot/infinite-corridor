@@ -21,7 +21,7 @@ Main is at r1446 (this merge, #1124); production serves `r1445-8a881246b864` (Pu
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1446 | Claude | claude/aura-quiet / #1124 | Awakened Smite-mode Headdress visuals quieter: aura animation removed, a heat penumbra under her | Merged (#1124); preview follows. |
+| 1446 | Claude | claude/aura-quiet / #1124 | Awakened Smite-mode Headdress visuals calmer: no bubbles, a light organic hue to the aura's reach, small capped ring | Merged (#1124); preview follows. |
 | 1445 | Claude | claude/aura-full-burn / #1123 | Viscera Aura burns each foe in full; Tainted Puddles 2 s | Merged (#1123); preview follows. |
 | 1444 | Claude | claude/pad-menu-cursor / #1122 | Controller cursor in menus: right stick points, R3 taps; Atlas edge-scroll and R3 picks a section | Merged (#1122); preview follows. |
 | 1443 | Claude | claude/ascetic-smite-awake / #1121 | Awakened Ascetic's Headdress in Smite mode: Viscera Aura and Tainted Puddles | Merged (#1121); preview follows. |
