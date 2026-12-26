@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Release 1446: the Ascetic's Headdress awakened in Smite mode, calmer (Tim, 2026-12-26: "the bubbles were too wild"; "extend the penumbra on the floor... a light red hue that extends to the full maximum distance... organic in shape"). The aura no longer throws bubbles or sparks. It shows as a light, shifting red hue on the floor out to its full reach, deeper as heat is stored for your next Smite Pop, with a small burning ring round you that no longer grows with the gauge. The full-gauge burn is unchanged, and Tainted Puddles are a touch quieter. Gameplay is unchanged.
+
 - Release 1445: the Ascetic's Headdress awakened in Smite mode (Tim, 2026-12-26: "have the burn do equal damage to all enemies within the radius... like a constant burn"; "two seconds"). The Viscera Aura now burns every foe inside it for its full burn instead of sharing it, and Tainted Puddles last 2 s (was 1.5 s).
 
 - Release 1444: the controller cursor in menus (Tim, 2026-12-25: "Make the cursor work in menus too"). The right stick moves the cursor over every menu and R3 taps what is under it; the focus ring follows the tapped control, and the D-pad, A and B work as before. On the Atlas, pushing the cursor against the map's edge scrolls the map, and R3 picks the section under it; the triggers still zoom. A mouse click no longer switches the button hints to touch.
