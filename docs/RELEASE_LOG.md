@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1450 (this merge, #1128); production serves `r1445-8a881246b864` (Publish run 51922306331, succeeded 2026-12-26). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1451 (this merge, #PRNUM); production serves `r1445-8a881246b864` (Publish run 51922306331, succeeded 2026-12-26). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1451 | Claude | claude/rite-kin / #PRNUM | Rite of Ascendancy v3: kin waves, a stat-point ramp and a safety cap | Merged (#PRNUM); preview follows. |
 | 1450 | Claude | claude/mount-heal / #1128 | The ridden Triceratops shares your healing | Merged (#1128); preview follows. |
 | 1449 | Claude | claude/journey-dungeon / #1127 | The Wending Deep: a rare three-floor crossing | Merged (#1127); preview follows. |
 | 1448 | Claude | claude/auto-salvage / #1126 | Auto-salvage: keep marks, keep rules and a table by kind | Merged (#1126); preview follows. |
