@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — the ridden Triceratops shares your healing (MOUNT_HEAL)
+## Release 1450 — the ridden Triceratops shares your healing (MOUNT_HEAL)
 
 Tim (2026-12-26): "for the Triceratops, it's super annoying. You have to go back through the beast hotel all the time... if you take a healing potion, it can heal him." Before, the persistent Triceratops (180 health, taking her rider's health losses point for point) never healed except by a fall's reset or Hotel retrieval.
 
