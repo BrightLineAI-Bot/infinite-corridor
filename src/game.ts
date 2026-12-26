@@ -124,7 +124,8 @@ import { HITSTOP_ACTORS, hitStopActorMs, beginHitStop, tickHitStop, normalizeHit
 import { GREAT_SWEEP_SWING, GREAT_SWEEP_RECORD_VERSION, normalizeToolSwing, SWEEP_FREEZE, sweepFrozen } from "./great-sweep.ts"; // the Great Sweep's 360° swing; its awakened freeze
 import { weaponKey, generateItem, explorationGateOpen, primaryCarryKind, ORRERY_LOOT, BRAWLER_LOOT, FOURFOLD_DAGGERS, isFourfoldDaggers, QUANDRIX_STAFF, isQuandrixStaff, SCALING_STATS, SCALING_STRENGTH, scalingRanks, foundLoot, BLEND_MASTERY, weaponScaling, toolScaling } from "./items.ts";
 import { itemCap, upgradeLimit, upgradedItem, unlockRefinement, toolKey, moonPhaseAscentOpen } from "./items.ts"; import { socketCount, socketsShown } from "./glyphs.ts"; // 2026-11-18: gearReadout
-import { SMITHY, paySalvage, salvagePaidText, salvageYieldMode, reforgeRoll, SPARE_GEAR_STATE } from "./smithy.ts"; // release 607: one salvage table; 2026-11-18: its yield (SALVAGE_YIELD)
+import { SMITHY, paySalvage, salvagePaidText, salvageYieldMode, reforgeRoll, SPARE_GEAR_STATE, AUTO_SALVAGE, AUTO_SALVAGE_ROWS, ensureAutoSalvage, autoSalvageRowVerdict } from "./smithy.ts";
+import { SLING, ensureSling } from "./sling.ts"; // auto-salvage: a kept drop the full pack would salvage goes to the sling when it has room // release 607: one salvage table; 2026-11-18: its yield (SALVAGE_YIELD)
 import { earthResolvePlant, earthResolveHit, tickEarthResolve, golemGuard, ANKYLO_ECHO } from "./echoes.ts"; // Earth Resolve, the Earth Apatosaurus's Echo; Dome Rush's Earth Golem guard
 import { echoEvent, tickEchoes, echoDrop, noteRoomBeastKill, pounceBonus, ECHOES, hasEcho, UPHEAVAL, VOID_ECHO, echoDamage, WALL_CLING, plungeAfterimage, chopSwing, TRICERATOPS_CHOP, notchNotice } from "./echoes.ts";
 import { ELECTROSHOCK } from "./beast-passives.ts"; // Electroshock's share of the dodge-pop bonus (DODGE_BURST)
@@ -1520,7 +1521,7 @@ export function salvageInventoryItem(save, index, auto = false, share = 1) {
 // deselected... then salvage"): salvages the given carried items (by identity) at once. Returns { count, iron }.
 export function salvageInventoryItems(save, items) {
   const pick = new Set(items || []); let count = 0, iron = 0, lumenDust = 0;
-  for (let i = (save.inventory || []).length - 1; i >= 0; i--) if (pick.has(save.inventory[i])) { const r = salvageInventoryItem(save, i); if (r) { count++; iron += r.iron; lumenDust += r.lumenDust; } }
+  for (let i = (save.inventory || []).length - 1; i >= 0; i--) if (pick.has(save.inventory[i]) && !keepMarked(save.inventory[i]) /* auto-salvage: a kept piece never goes in bulk */) { const r = salvageInventoryItem(save, i); if (r) { count++; iron += r.iron; lumenDust += r.lumenDust; } }
   return { count, iron, lumenDust };
 }
 const isBrawlerGear = (item) => [...BRAWLER_LOOT.primary, ...BRAWLER_LOOT.secondary].some(([n, p]) => n === item?.name && p === item?.property);
@@ -1564,7 +1565,7 @@ function packVictimIn(length, at, may) {
   return pick === null ? -1 : weakest.get(pick);
 }
 export function packVictim(save, spareBrawler = false) {
-  const inv = save.inventory, i = packVictimIn(inv.length, (k) => inv[k], (q) => (!spareBrawler || !isBrawlerGear(q)) && q?.refined !== true);
+  const inv = save.inventory, i = packVictimIn(inv.length, (k) => inv[k], (q) => (!spareBrawler || !isBrawlerGear(q)) && q?.refined !== true && !keepMarked(q) /* auto-salvage: a kept piece is never chosen */);
   return i < 0 ? 0 : i;
 }
 // `keep` (release 545): the piece is kept whatever it is (a purchase), and the pack's least-kept, oldest piece makes room.
@@ -1575,6 +1576,10 @@ export function packVictim(save, spareBrawler = false) {
 // arrival; a piece already in the pack that makes room pays in full.
 export function storeInventoryItem(save, item, keep = false, share = 1) {
   save.inventory ||= [];
+  if (!keep && autoSalvageOn(save) && item && typeof item === "object" && autoSalvageWhy(save, item, autoSalvageContext(save, item)) === null) { // auto-salvage (AUTO_SALVAGE): a drop no rule keeps is salvaged on arrival, for the hand's yield
+    save.inventory.push(item); const r = salvageInventoryItem(save, save.inventory.length - 1, false, share);
+    return { stored: false, salvaged: item, iron: r.iron, lumenDust: r.lumenDust, auto: [r] };
+  }
   if (keep || !spareSalvageOn(save) || !item || typeof item !== "object") return storeInPack(save, item, keep, share);
   const n = save.inventory.length, plan = spareGearPlan(save, spareKind(item), item);
   if (plan.includes(n)) { save.inventory.push(item); const r = salvageInventoryItem(save, n, false, share); return { stored: false, salvaged: item, iron: r.iron, lumenDust: r.lumenDust, spare: [r] }; }
@@ -1673,8 +1678,15 @@ function storeInPack(save, item, keep = false, share = 1) {
   const fresh = isBrawlerGear(item) && !save.inventory.some((q) => q?.name === item.name) && !Object.values(save.equipment || {}).some((q) => q?.name === item.name);
   // 2026-11-18: the drop is weighed with the pack (it is the newest piece, counted in its slot): when its slot is the most
   // crowded and it is that slot's least-kept piece, it is salvaged on arrival; a purchase (`keep`) or fresh brawler gear never is.
-  const inv = save.inventory, n = inv.length, victim = packVictimIn(n + 1, (k) => (k === n ? item : inv[k]), (q, i) => (i === n ? !fresh && !keep : (!fresh || !isBrawlerGear(q)) && q?.refined !== true /* refinement: Divine Viscera went into it; only salvaged by hand */));
+  if (autoSalvageOn(save)) { // auto-salvage: a pack piece no rule keeps (the rules changed since it came) makes room first, the least kept
+    const ctx = autoSalvageContext(save); let pick = -1;
+    for (let i = 0; i < save.inventory.length; i++) { const q = save.inventory[i]; if (autoSalvageWhy(save, q, ctx) === null && (pick < 0 || packKeepCompare(q, save.inventory[pick]) < 0)) pick = i; }
+    if (pick >= 0) { const r = salvageInventoryItem(save, pick, false); save.inventory.push(item); return { stored: true, salvaged: r.item, iron: r.iron, lumenDust: r.lumenDust, auto: [r] }; }
+  }
+  const inv = save.inventory, n = inv.length, victim = packVictimIn(n + 1, (k) => (k === n ? item : inv[k]), (q, i) => (i === n ? !fresh && !keep : (!fresh || !isBrawlerGear(q)) && q?.refined !== true /* refinement: Divine Viscera went into it; only salvaged by hand */ && !keepMarked(q) /* auto-salvage: a kept piece */));
   const weakest = victim < 0 || victim === n ? packVictim(save, fresh) : victim;
+  if (victim === n && autoSalvageOn(save) && !keepMarked(item) && ensureSling(save).length < SLING.size) { save.sling.push(item); return { stored: true, salvaged: null, slung: true }; } // auto-salvage: a drop its rules keep, which the full pack would salvage, goes to the sling while it has room
+  if ((victim < 0 && keepMarked(inv[weakest])) || (victim === n && keepMarked(item))) { save.inventory.push(item); return { stored: true, salvaged: null, over: true }; } // a kept piece is never salvaged for room: the pack holds one more (as the Orrery's re-gift)
   if (victim === n) { // release 545: a drop below everything you keep is salvaged (2026-11-18: within its slot, tier then power); at the same keep the oldest goes instead
     const paid = paySalvage(save, sharedIron(autoSalvageIron(item), share)); // 2026-11-11: a full pack's salvage pays iron again (release 607 paid none); 2026-11-18: in the chosen yield
     save.glyphDust = (save.glyphDust || 0) + salvageDust(item);
@@ -1683,6 +1695,84 @@ function storeInPack(save, item, keep = false, share = 1) {
   const salvaged = salvageInventoryItem(save, weakest, true); // release 607: automatic
   save.inventory.push(item);
   return { stored: true, salvaged: salvaged.item, iron: salvaged.iron, lumenDust: salvaged.lumenDust };
+}
+// Auto-salvage (Tim, 2026-12-26; smithy.ts AUTO_SALVAGE is its data and save record). With `on`, a drop (storeInventoryItem,
+// never a purchase or a found piece stored as kept) is salvaged on arrival unless a rule keeps it; "Salvage now" (autoSalvageNow)
+// applies the same rules to the whole pack. Either way a piece is salvaged by the hand's own salvage (its tier's iron in the
+// chosen yield, glyph dust, socketed glyphs back to the pouch; a rank-and-file drop at its RANK_AND_FILE_LOOT share, as the spare
+// rule pays). autoSalvageWhy names the rule that keeps a piece, in this order, or null when it goes:
+// - "gear": not a weapon, tool, armour or charm (nothing else is carried in the pack; consumables, quest pieces and materials are
+//   never items here);
+// - "marked": the piece's keep mark (item.keep, one tap in the Pack), also kept from bulk salvage and the full pack's rule;
+// - "preset": a pack piece a preset's build names by its tag (equipped, preset-held and sling pieces are never in the pack at all);
+// - "special": a smith's work or a one-off (AUTO_SALVAGE.special: refined, awakened, masterwork, an added socket, reforged), the
+//   Aether Orrery (a gift), or brawler gear of a kind you hold nowhere else (as the full pack's rule keeps it);
+// - "relic": with `relics`, a relic weapon or tool (relic-trade.ts RELIC_TRADE.relics, the Moon Phase under any name) or relic armour;
+// - "upgrade": with `upgrades`, a piece that beats something you wear (equipped, or held by a preset) of its slot and of the same
+//   name or the same property, by the spare rule's own order (SPARE_GEAR.order: power, then +N rank, then tier); a lower or equal
+//   piece is not an upgrade;
+// - "row": its row of the table (AUTO_SALVAGE_ROWS by name, else its slot's `other` row) says Keep.
+// The sling is never touched, except that a kept drop the full pack would have salvaged goes into it while it has room.
+const AUTO_SPECIAL_PROPS = new Set(AUTO_SALVAGE.specialProperties), RELIC_PIECE_NAMES = new Set(RELIC_TRADE.relics.map((r) => r.name));
+const AUTO_GEAR = new Set(["primary", "secondary", "armor", "charm"]);
+export const keepMarked = (q) => !!q && typeof q === "object" && q[AUTO_SALVAGE.mark] === true;
+export function autoSalvageOn(save) { const S = save?.[AUTO_SALVAGE.field]; return !!S && S.v === AUTO_SALVAGE.version && S.on === true; }
+export const isRelicPiece = (q) => !!q && typeof q === "object" && (!!relicArmorOf(q) || RELIC_PIECE_NAMES.has(q.name) || isMoonbeam(q));
+export function autoSalvageRow(q) {
+  if (!q || typeof q !== "object") return null; let other = null;
+  for (const r of AUTO_SALVAGE_ROWS) { if (r.slot !== q.slot) continue; if (r.names.includes(q.name)) return r; if (r.other) other = r; }
+  return other;
+}
+// Toggles a pack piece's keep mark. Returns { ok, kept, message }.
+export function toggleKeepMark(save, index) {
+  const q = save?.inventory?.[index]; if (!q || typeof q !== "object") return { ok: false, kept: false, message: "That is not in your pack." };
+  if (keepMarked(q)) delete q[AUTO_SALVAGE.mark]; else q[AUTO_SALVAGE.mark] = true;
+  const kept = keepMarked(q); return { ok: true, kept, message: kept ? `${q.name} is marked Keep: it is never salvaged.` : `${q.name} is no longer marked Keep.` };
+}
+// What the rules read once per call: the pieces worn (equipped and preset-held), the preset tags, and the brawler kinds held.
+export function autoSalvageContext(save, drop = null) {
+  const worn = [], brawler = new Set();
+  const hold = (q) => { if (q && typeof q === "object") { worn.push(q); if (isBrawlerGear(q)) brawler.add(q.name); } };
+  for (const q of Object.values(save.equipment || {})) hold(q);
+  for (const set of Array.isArray(save.presetGear) ? save.presetGear : []) for (const q of Object.values(set || {})) hold(q);
+  for (const q of Array.isArray(save.sling) ? save.sling : []) if (isBrawlerGear(q)) brawler.add(q.name);
+  if (drop) for (const q of save.inventory || []) if (isBrawlerGear(q)) brawler.add(q.name); // a drop: a kind already in the pack is not fresh
+  return { worn, tags: presetGearTags(save), brawler, settings: ensureAutoSalvage(save) };
+}
+export function autoSalvageUpgrade(q, worn) {
+  for (const e of worn) if (e.slot === q.slot && (e.name === q.name || (e.property != null && e.property === q.property)) && spareCompare(q, e) > 0) return true;
+  return false;
+}
+export function autoSalvageWhy(save, q, ctx = autoSalvageContext(save)) {
+  if (!q || typeof q !== "object" || typeof q.name !== "string" || !AUTO_GEAR.has(q.slot)) return "gear";
+  if (keepMarked(q)) return "marked";
+  if (typeof q.tag === "string" && ctx.tags.has(q.tag)) return "preset";
+  for (const k of AUTO_SALVAGE.special) if (q[k] !== undefined && q[k] !== null && q[k] !== false && q[k] !== 0) return "special";
+  if (AUTO_SPECIAL_PROPS.has(q.property) || (isBrawlerGear(q) && !ctx.brawler.has(q.name))) return "special";
+  const S = ctx.settings;
+  if (S.relics && isRelicPiece(q)) return "relic";
+  if (S.upgrades && autoSalvageUpgrade(q, ctx.worn)) return "upgrade";
+  const row = autoSalvageRow(q); if (row && autoSalvageRowVerdict(save, row.id) === "keep") return "row";
+  return null;
+}
+// The pack indices "Salvage now" takes (ascending). Brawler gear of a kind held nowhere else keeps its best pack copy. Pure.
+export function autoSalvagePlan(save) {
+  const inv = Array.isArray(save.inventory) ? save.inventory : [], ctx = autoSalvageContext(save), best = new Map(), out = [];
+  for (let i = 0; i < inv.length; i++) { const q = inv[i]; if (isBrawlerGear(q) && !ctx.brawler.has(q.name)) { const b = best.get(q.name); if (b === undefined || spareCompare(q, inv[b]) > 0) best.set(q.name, i); } }
+  for (let i = 0; i < inv.length; i++) { const q = inv[i]; if (best.get(q?.name) === i) continue; const brawl = isBrawlerGear(q) && best.has(q.name); if (brawl) ctx.brawler.add(q.name); const why = autoSalvageWhy(save, q, ctx); if (brawl) ctx.brawler.delete(q.name); if (why === null) out.push(i); }
+  return out;
+}
+// "Salvage now": salvages the plan by hand's salvage. Returns { count, iron, lumenDust, items }.
+export function autoSalvageNow(save) {
+  const plan = autoSalvagePlan(save), out = { count: 0, iron: 0, lumenDust: 0, items: [] };
+  for (let j = plan.length - 1; j >= 0; j--) { const r = salvageInventoryItem(save, plan[j]); if (!r) continue; out.count++; out.iron += r.iron; out.lumenDust += r.lumenDust; out.items.unshift(r.item); }
+  return out;
+}
+// "Auto-salvaged 4 items: +6 cinder iron" (one line however many; never per item).
+export function autoSalvageText(save, tally) {
+  const n = Math.max(0, Number(tally?.count) || 0);
+  const paid = tally?.lumenDust > 0 ? `+${tally.lumenDust} lumen dust` : salvageYieldMode(save) === "lumenDust" ? salvagePaidText(save, tally) : `+${tally?.iron || 0} cinder iron`;
+  return `Auto-salvaged ${n} item${n === 1 ? "" : "s"}: ${paid}`;
 }
 // Aperture Resonance: the number of Aperture bands reached beyond Resonant (tier 3), and what each one grants.
 // Defence pack (Tim, 2026-11-26): health is the endless defence axis, so each band also adds `hpShare` of maximum health
@@ -11836,7 +11926,7 @@ export class Game {
     if (e.strongField && !e.noRewards) for (let i = 0; i < STRONG_FIELD.drops; i++) this.obtainDrop(e.kind); // 2026-12-21: and so does a strong field monster (STRONG_FIELD.drops)
     { const step = threatStep(this.save); if (step && !e.summonedBy && !e.noRewards && hashSeed(`${this.save.seed}:${THREAT_SIGIL.stream}:${this.areaId()}:${e.id}:${this.save.dropCounter}`) % 1000 < THREAT_SIGIL.loot * step * 1000) this.obtainDrop(e.kind, ordinaryMonsterGearDrop(e), ranks); } // the Threat Sigil: +10% gear drops a step, on its own seeded roll
     { const luck = boardStat(this.save, "loot"); if (luck > 0 && !e.summonedBy && !e.noRewards && hashSeed(`${this.save.seed}:aperture-board:loot:v1:${this.areaId()}:${e.id}:${this.save.dropCounter}`) % 1000 < luck * 1000) this.obtainDrop(e.kind, ordinaryMonsterGearDrop(e), ranks); } // aperture-board.ts Lucky Find: its own seeded roll (none rolled without a rank)
-    relicDropOnKill(this, e, (item) => storeInventoryItem(this.save, item, false)); // relic drops (relic-drops.ts RELIC_DROPS): its own seeded stream; the drop counter and every older roll unchanged
+    relicDropOnKill(this, e, (item) => { const r = storeInventoryItem(this.save, item, false); if (r?.auto?.length) this.noteAuto(r.auto); if (r?.slung) this.noteStored({ slung: true }, item); return r; }); // relic drops (relic-drops.ts RELIC_DROPS): its own seeded stream; the drop counter and every older roll unchanged
     { const cls = relicDropClass(e), ring = Number.isFinite(Number(e.threatRing)) ? Number(e.threatRing) : Math.floor(Math.hypot(Number(this.rx) || 0, Number(this.ry) || 0));
       if (cls && rollElixirKill(this.save.seed, `${this.areaId()}:${e.id}:${this.save.dropCounter}`, cls, ring)) { grantElixir(this.save); (this.questNotices ||= []).push({ title: ELIXIR_DROPS.banner, detail: `An Elixir falls from ${e.packName || e.name || "the fallen"}: it heals you fully. It is in your Pack.`, kind: "discovery" }); } } // the Elixir as rare loot (potions.ts ELIXIR_DROPS): its own seeded roll; the drop counter and every older roll unchanged
     if (!e.summonedBy && !e.noRewards) { const g = glyphDrop(this.save, `${this.areaId()}:${e.id}`, this.save.dropCounter, e.boss || isCrossingGuardian(e)); if (g) this.glyphNotice = `${GLYPHS[g].name} glyph recovered.`; }
@@ -14973,6 +15063,21 @@ export class Game {
     if (!this.glyphNotice || (prev && this.glyphNotice === prev.text)) this.glyphNotice = t.text;
     return t.text;
   }
+  // Auto-salvage (AUTO_SALVAGE): one line for everything it salvaged, merged with the line before while that line is still shown.
+  noteAuto(list) {
+    const prev = this.autoTally, was = prev?.text, live = prev && (this.message === was || this.glyphNotice === was);
+    const t = live ? prev : { count: 0, iron: 0, lumenDust: 0, text: "" };
+    for (const r of list) { t.count++; t.iron += r.iron || 0; t.lumenDust += r.lumenDust || 0; }
+    t.text = autoSalvageText(this.save, t); this.autoTally = t;
+    if (!this.glyphNotice || (prev && this.glyphNotice === was)) this.glyphNotice = t.text; // the line it replaces is read before the tally's text changes
+    return t.text;
+  }
+  // The pickup's own lines: spares and auto-salvage merged, a kept piece put in the sling said once.
+  noteStored(r, item) {
+    if (r?.spare?.length) this.noteSpare(r.spare); // SPARE_GEAR: one quiet line, merged while nothing else is said
+    if (r?.auto?.length) this.noteAuto(r.auto);
+    if (r?.slung) this.glyphNotice ||= `Pack full: ${item?.name || "a piece"} you keep went to the sling.`;
+  }
   // `rankAndFile` (RANK_AND_FILE_LOOT): the drop of a rank-and-file kill, which pays its own cinder iron and salvage share.
   obtainDrop(src, ordinaryMonster = false, rankAndFile = false, bonus = 0) { // `bonus`: levels above the Wayfarer's (the Skylands' Ascension, SKY_ISLES)
     const n = this.save.dropCounter++;
@@ -14981,7 +15086,7 @@ export class Game {
     const found = foundLoot(this.save); // items.ts FOUND_LOOT: the Sky Crash, Storm Winder, Sentinel Rig and Zipcaster drop once found
     const item = generateItem(`${this.save.seed}:${src}:${n}`, this.save.level + deep, ordinaryMonster || orrery || found ? { ...(ordinaryMonster ? { ordinaryMonster: true } : {}), ...(orrery ? { orreryLoot: orrery } : {}), ...(found ? { found } : {}) } : null);
     const r = storeInventoryItem(this.save, item, false, rankAndFile ? RANK_AND_FILE_LOOT.salvageShare : 1);
-    if (r.spare?.length) this.noteSpare(r.spare); // SPARE_GEAR: one quiet line, merged while nothing else is said
+    this.noteStored(r, item); // SPARE_GEAR and AUTO_SALVAGE: one quiet line each, merged while nothing else is said
     if (r.stored && (item.property === "brawler" || item.property === "orrery")) this.glyphNotice ||= `${item.name} found: it is in your Pack.`; // release 513: say so
     const iron = rankAndFile ? RANK_AND_FILE_LOOT.dropIron : DROP_IRON; if (iron > 0) this.save.materials.cinderIron = (Number(this.save.materials.cinderIron) || 0) + iron;
   }

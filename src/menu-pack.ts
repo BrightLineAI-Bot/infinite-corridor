@@ -12,7 +12,8 @@ import { POTIONS, craftPotion, setPotionChoice, potionChoice, potionsReady, poti
 import { ensureBuild, activeBuildKind, BUILD, BUILD_KINDS, setBuildKind, setContinuousBuild, PEN_COST, costText } from "./building.ts";
 import { ensureMounts, persistentMount, MOUNT_RIDE, mountName, SADDLE_NAMES, MOUNT_BEASTS, mountLifeText } from "./beast-mounts.ts";
 import { closeViewLookSet } from "./close-view.ts";
-import { gearReadout, REGION_BANNER, EQUIPMENT_CAPACITY, salvageInventoryItems, salvageInventoryItem } from "./game.ts";
+import { gearReadout, REGION_BANNER, EQUIPMENT_CAPACITY, salvageInventoryItems, salvageInventoryItem, keepMarked, toggleKeepMark, autoSalvageOn, autoSalvagePlan, autoSalvageNow, autoSalvageText } from "./game.ts";
+import { AUTO_SALVAGE, AUTO_SALVAGE_ROWS, ensureAutoSalvage, setAutoSalvage, autoSalvageRowVerdict } from "./smithy.ts"; // auto-salvage (2026-12-26)
 import { ALL_SEED_KINDS, seedCount, SEEDS, VISCERA_GUIDE, visceraGuide } from "./skylands.ts";
 import { hunterProgress } from "./relic-hunter.ts";
 import { momentsRow } from "./hunter-watch.ts";
@@ -58,6 +59,40 @@ export var gearPick=null; // release 469: the pieces chosen to salvage (null: no
 // main.ts clears the pick on Resume and on Back from salvage picking (resume, menuSubView); an import cannot be assigned.
 export const packState={get gearPick(){return gearPick},set gearPick(v){gearPick=v}};
 let gearFresh=null; // menus phase 7: the pieces new when the Gear tab was opened
+let autoOpen=false; // auto-salvage: its panel stays open across the Gear tab's redraws
+// Auto-salvage (game.ts autoSalvageWhy; smithy.ts AUTO_SALVAGE): its settings, its table and "Salvage now", on the Gear tab.
+// Every control changes the save in place (no redraw), so the list keeps its scroll; Salvage now redraws the pack.
+export function autoSalvagePanel(save, { persist, note, redraw }) {
+  const button = uiButton;
+  const S = ensureAutoSalvage(save), box = document.createElement("details"), sum = document.createElement("summary");
+  box.className = "auto-salvage"; box.open = autoOpen; box.ontoggle = () => { autoOpen = box.open; };
+  const head = () => { sum.textContent = `Auto-salvage · ${autoSalvageOn(save) ? "On" : "Off"}`; };
+  head(); box.append(sum);
+  // Salvage now: the first tap arms it ("Tap again"), a second within `armMs` salvages; nothing else waits on it (a UI timer only).
+  let armed = 0;
+  const now = button("", () => { if (!armed) { armed = setTimeout(() => { armed = 0; recount(); }, AUTO_SALVAGE.armMs); now.textContent = `Tap again to salvage ${autoSalvagePlan(save).length}`; return; }
+    clearTimeout(armed); armed = 0; const r = autoSalvageNow(save); note(r.count ? `${autoSalvageText(save, r)}.` : "Nothing to salvage: every piece is kept by a rule."); persist(); redraw(); });
+  ctl(now, "danger"); now.classList.add("auto-salvage-now");
+  const recount = () => { if (armed) { clearTimeout(armed); armed = 0; } const plan = autoSalvagePlan(save), iron = plan.reduce((t, i) => t + (SMITHY.salvage.iron[itemTier(save.inventory[i])] ?? 1), 0); now.textContent = `Salvage now (${plan.length}) · ${salvageYieldText(save, iron)}`; now.disabled = !plan.length; head(); };
+  const toggle = (key, label, hint) => { const row = document.createElement("label"), box2 = document.createElement("input"), text = document.createElement("span"), small = document.createElement("small");
+    row.className = "auto-salvage-toggle"; box2.type = "checkbox"; box2.checked = S[key] === true; text.textContent = label; small.textContent = hint;
+    box2.onchange = () => { setAutoSalvage(save, key, box2.checked); persist(); recount(); };
+    const words = document.createElement("span"); words.className = "auto-salvage-words"; words.append(text, small); row.append(box2, words); return row; };
+  box.append(
+    toggle("on", "Auto-salvage gear as you pick it up", "Off by default. A piece no rule below keeps is salvaged on arrival, for what salvaging it by hand pays, in one short line."),
+    toggle("relics", "Keep relic weapons and relic armour", "Moon Phase, the Headdress, the Greatbow and every relic weapon, tool and armour piece."),
+    toggle("upgrades", "Keep upgrades of what I wear", "A piece of the same slot and name or kind as something you wear (equipped or in a preset) that beats it: more power, then a higher +rank, then a higher tier."));
+  const table = document.createElement("div"); table.className = "auto-salvage-table";
+  for (const g of AUTO_SALVAGE.groups) { const h = document.createElement("strong"); h.className = "auto-salvage-group"; h.textContent = g.label; table.append(h);
+    for (const r of g.rows) { const line = document.createElement("div"), name = document.createElement("span"); line.className = "auto-salvage-row"; name.textContent = r.label;
+      const b = button("", () => { const next = autoSalvageRowVerdict(save, r.id) === "keep" ? "salvage" : "keep"; setAutoSalvage(save, r.id, next); persist(); paint(); recount(); });
+      const paint = () => { const v = autoSalvageRowVerdict(save, r.id); b.textContent = v === "keep" ? "Keep" : "Salvage"; b.dataset.verdict = v; b.setAttribute("aria-label", `${r.label}: ${b.textContent}`); };
+      paint(); line.append(name, b); table.append(line); } }
+  const never = document.createElement("p"); never.className = "options-note";
+  never.textContent = "Never salvaged: ★ Kept pieces; what you wear, preset and sling gear; refined, awakened, masterwork, reforged or smith-socketed pieces; the Aether Orrery; your only copy of a brawler piece; purchases. Supplies and quest items are not gear.";
+  box.append(table, never, now); recount();
+  return box;
+}
 let wardrobe=null; // the open Wardrobe's preview (wardrobe.ts mountWardrobe), released whenever the Pack shows anything else
 export function closeWardrobe(){wardrobe?.dispose();wardrobe=null}
 export function packTabBar(current){closeWardrobe();const bar=document.createElement('nav');bar.className='codex-tabs pack-tabs section-tabs';bar.setAttribute('aria-label','Pack');
@@ -277,6 +312,7 @@ export function openPack(tab) {
       row.append(t, fixedWidth(ctl(uiButton("Equip", () => { equipSlung(i); openPack(); }), "go")), uiButton("To pack", () => { const r = fromSling(save, i, EQUIPMENT_CAPACITY); game.message = r.message; persist(); openPack(); })); box.append(row); });
     body.append(box); }
   body.append(inventoryHeading);
+  body.append(autoSalvagePanel(save, { persist, note: (t) => { game.message = t; }, redraw: () => openPack() })); // auto-salvage (2026-12-26)
   const inventoryTools = document.createElement("div"),
     slotFilter = document.createElement("select"),
     tierFilter = document.createElement("select"),
@@ -312,7 +348,7 @@ export function openPack(tab) {
       : inventoryView.sort === "power" ? b.item.power-a.item.power : itemScore(b.item)-itemScore(a.item));
   const list = document.createElement("div"); list.className = "carried-list";
   const find = carried ? listSearch("gear", list, { rows: ".inventory-card", label: "Search carried gear", placeholder: "Search carried gear", none: "No piece carried goes by those words." }) : null; // menus phase 7
-  const shownItems = () => [...list.querySelectorAll(".inventory-card:not([hidden])")].map((r) => save.inventory[Number(r.dataset.i)]).filter(Boolean); // menus phase 7: Select all takes only what the search leaves shown
+  const shownItems = () => [...list.querySelectorAll(".inventory-card:not([hidden])")].map((r) => save.inventory[Number(r.dataset.i)]).filter((q) => q && !keepMarked(q)); /* auto-salvage: a kept piece is never picked */ // menus phase 7: Select all takes only what the search leaves shown
   if (carried) { const bar = document.createElement("div"); bar.className = "inventory-tools";
     if (!gearPick) bar.append(uiButton("Select all", () => { gearPick = new Set(shownItems()); openPack(); }));
     else { const n = gearPick.size, iron = [...gearPick].reduce((t, q) => t + (SMITHY.salvage.iron[itemTier(q)] ?? 1), 0) /* the same table salvage pays from */, go = uiButton(`Salvage selected (${n}) · ${salvageYieldText(save, iron)}`, () => { const r = salvageInventoryItems(save, [...gearPick]); gearPick = null; game.message = `Salvaged ${r.count} piece${r.count === 1 ? "" : "s"} for ${salvagePaidText(save, r)}.`; persist(); openPack(); }); go.disabled = !n; ctl(go, "danger"); /* 2026-11-18: in the chosen yield (smithy.ts SALVAGE_YIELD) */
@@ -326,16 +362,22 @@ export function openPack(tab) {
       continue;
     const row = document.createElement("div"),title=document.createElement("strong"),comparison=document.createElement("div");
     row.className = "item inventory-card";row.dataset.i = String(i);comparison.className="item-comparison";
+    if (gearPick && keepMarked(item)) { row.style.opacity = ".6"; } else // auto-salvage: a kept piece cannot be picked
     if (gearPick) { const on = gearPick.has(item); row.style.outline = on ? "2px solid #f0c070" : "1px dashed #4a4a44"; row.style.opacity = on ? "1" : ".6"; row.style.cursor = "pointer"; row.onclick = (ev) => { if (ev.target.closest("button")) return; if (gearPick.has(item)) gearPick.delete(item); else gearPick.add(item); openPack(); }; } // release 469
     title.textContent = `${itemTier(item).toUpperCase()} · ${item.name} · ${item.slot}`; if (gearFresh?.has(gearSeenKey(item))) newMark(title, true); // menus phase 7: new
     compareChips(comparison,compareItemStats(item,save.equipment[item.slot]),true); // menus phase 2: only what differs from what you wear
     { const pw = document.createElement("small"), P = Math.max(0, Math.floor(Number(item.power) || 0)), B = Math.max(0, Math.floor(Number(item.basePower ?? item.power) || 0)), R = Math.max(0, P - B); // (Tim, 2026-12-24) its power first, always: the number that matters most
       pw.className = "item-power"; pw.textContent = R > 0 ? `Power ${P} (base ${B} +${R})` : `Power ${P}`; comparison.prepend(pw); }
     if (relicArmorOf(item)) { const ln = document.createElement("small"); ln.className = "relic-armor-lines"; ln.textContent = `Relic armour · ${relicArmorLines(item.relicArmor).join(" · ")}`; comparison.append(ln); } // relic-armor.ts: what the piece does
-    row.append( // menu phase 3: Salvage (danger) · To sling · Equip (advance), Equip at the thumb's edge
+    // Auto-salvage (2026-12-26): one tap marks a piece Keep (★): never salvaged, by hand, in bulk or automatically. In place, no redraw.
+    const keepBtn = uiButton("", () => { const r = toggleKeepMark(save, i); if (!r.ok) return; game.message = r.message; persist(); paintKeep(); });
+    keepBtn.classList.add("keep-mark");
+    row.append( // menu phase 3: Salvage (danger) · To sling · Equip (advance), Equip at the thumb's edge; the Keep star at the card's top right (styles.css)
       title,
       comparison,
+      keepBtn,
       ctl(uiButton("Salvage", () => {
+        if (keepMarked(item)) return; // auto-salvage: a kept piece is unmarked first
         const paid = salvageInventoryItem(save, i);
         if (paid) game.message = `Salvaged ${paid.item.name} for ${salvagePaidText(save, paid)}.`; // 2026-11-18: the chosen yield
         persist();
@@ -347,6 +389,10 @@ export function openPack(tab) {
         openPack();
       }), "go")),
     );
+    const salvageBtn = row.querySelector(".ctl-danger");
+    const badge = document.createElement("span"); badge.className = "keep-badge"; badge.textContent = "★ Kept"; title.append(badge); // shown on the card while marked
+    const paintKeep = () => { const k = keepMarked(item); keepBtn.textContent = k ? "★" : "☆"; keepBtn.title = k ? "Kept: tap to unmark" : "Keep: never salvage"; badge.hidden = !k; keepBtn.setAttribute("aria-pressed", String(k)); keepBtn.setAttribute("aria-label", k ? `${item.name} is kept; tap to unmark` : `Mark ${item.name} Keep`); row.classList.toggle("kept", k); if (salvageBtn) { salvageBtn.disabled = k; salvageBtn.title = k ? "Marked Keep: unmark it to salvage" : ""; } };
+    paintKeep();
     list.append(row);
   }
   body.append(list); find?.apply();
