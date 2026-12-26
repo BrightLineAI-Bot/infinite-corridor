@@ -17,6 +17,7 @@ import { OUTDOOR, SKY_PROPS, SKY_FACE, outdoorProps, outdoorScene, outdoorSkyId,
 import { CLOSE_VIEW_HOOKS, closeViewShowing, resetCloseViewCamera, setCloseViewCanvasFactory } from '../src/close-view.ts';
 import { resetCloseViewGL } from '../src/close-view-gl.ts';
 import { ATLAS_TILE_COLORS } from '../src/atlas-colors.ts';
+import { ANGEL_ROSTER, rosterKinds } from '../src/sky-angels.ts'; // the angels on the roster (2026-12-26)
 
 const BEASTS = { tremorWorm: { slain: 1 }, lightningGiant: { slain: 2 }, morphingBlob: { slain: 1 } };
 const runId = (seed: string, i: number, mode = ['rush', 'cloud', 'gauntlet'][i % 3], tier = i % 9) => `skyland:${seed}:${i % 29},${-(i % 13)}:m${mode}:v3:t${tier}:r${i}`;
@@ -46,9 +47,10 @@ test('version pin: new climbs and reruns are :v3; :v2 runs regenerate byte for b
   assert.equal(n, 216); assert.equal(d.digest('hex'), 'e4db5f452335d454b7338ae2762bda6638f4f11ab9bcfd5efc8d20517d0c2a9d', ':v2 islands unchanged');
   const q = freshSave(); q.seed = 'S'; const m: any = generatePinnedDungeon(q, 'skyland:S:3,1:mrush:v3:t2:r4'); assert.equal(m.layout, 'sky-grand'); assert.equal(m.skyGrand.version, 3); assert.equal(m.skyland, true);
   assert.equal(generatePinnedDungeon(q, 'skyland:S:3,1:mrush:t2:r4').width, 36, 'a 571 run keeps its arena');
-  // the plan of a :v3 run is the :v2 plan while the angels' roster is empty
-  const shape = (plan: any[]) => plan.map((w) => ({ count: w.count, kinds: w.kinds, traits: w.traits, boss: w.boss, echoes: w.echoes?.length ?? null })); // which echoes come is hashed from the run's own id
-  for (const mode of ['rush', 'cloud', 'gauntlet']) for (const t of [0, 3, 6, 9]) { const id = `skyland:S:1,1:m${mode}:v3:t${t}:r2`; assert.deepEqual(shape(skylandPlan(id, { worldBeasts: BEASTS })), shape(skylandPlan(id.replace(':v3:', ':v2:'), { worldBeasts: BEASTS }))); }
+  // the plan of a :v3 run is the :v2 plan with the angels added (sky-angels.ts, 2026-12-26): the roster among the winged kinds and one lead
+  const shape = (plan: any[]) => plan.map((w) => ({ kinds: w.boss || w.echoes?.length ? w.kinds : w.kinds.filter((k: string) => !rosterKinds('winged').includes(k)), traits: w.traits, boss: w.boss, echoes: w.echoes?.length ?? null })); // which echoes come is hashed from the run's own id
+  for (const mode of ['rush', 'cloud', 'gauntlet']) for (const t of [0, 3, 6, 9]) { const id = `skyland:S:1,1:m${mode}:v3:t${t}:r2`, a = skylandPlan(id, { worldBeasts: BEASTS }), b = skylandPlan(id.replace(':v3:', ':v2:'), { worldBeasts: BEASTS });
+    assert.deepEqual(shape(a), shape(b)); assert.equal(a.filter((w: any) => w.lead).length, 1, 'one lead'); a.forEach((w: any, i: number) => assert.ok(w.count <= b[i].count && w.count + (w.lead ? 1 : 0) <= SKY_ISLES.maxFoes)); assert.ok(b.every((w: any) => !w.lead)); }
 });
 
 test('determinism: the same run lays the same islands every time, from fresh saves and after a reload', () => {
@@ -170,7 +172,8 @@ test('Close View at every tier and in the ordinary view: drawn as open air (heav
 });
 
 test('the angels\' slot: an empty roster changes nothing; an entry joins only :v3 runs of its mode and tier; perches stand on the islands', () => {
-  assert.deepEqual(SKY_ANGELS.roster, []); assert.deepEqual(skyAngelKinds('skyland:S:1,1:mcloud:v3:t0:r1', 'winged'), []);
+  const kept = [...SKY_ANGELS.roster]; assert.deepEqual(kept.map((a: any) => a.kind), ANGEL_ROSTER.map((a: any) => a.kind), 'the angels on the roster (sky-angels.ts)'); assert.deepEqual(skyAngelKinds('skyland:S:1,1:mcloud:v3:t0:r1', 'winged'), rosterKinds('winged')); assert.deepEqual(skyAngelKinds('skyland:S:1,1:mcloud:v2:t0:r1', 'winged'), rosterKinds('winged'), '(the roster read by id; :v2 plans never call it)'); (SKY_ANGELS.roster as any[]).length = 0; // the slot itself, emptied
+  assert.deepEqual(skyAngelKinds('skyland:S:1,1:mcloud:v3:t0:r1', 'winged'), []);
   const v3 = 'skyland:S:1,1:mcloud:v3:t4:r1', v2 = v3.replace(':v3:', ':v2:'), before2 = JSON.stringify(skylandPlan(v2, { worldBeasts: BEASTS }));
   (SKY_ANGELS.roster as any[]).push({ kind: 'testSeraph', role: 'winged', weight: 2, minTier: 3, modes: ['cloud', 'gauntlet'] }, { kind: 'testCherub', role: 'keeper', weight: 1, minTier: 0 });
   try {
@@ -178,7 +181,7 @@ test('the angels\' slot: an empty roster changes nothing; an entry joins only :v
     assert.ok(skylandPlan(v3, { worldBeasts: BEASTS }).every((w: any) => w.kinds.includes('testSeraph')), 'in every winged round of a :v3 cloud hold');
     assert.ok(skylandPlan('skyland:S:1,1:mrush:v3:t0:r1', { worldBeasts: BEASTS }).every((w: any) => w.kinds.includes('testCherub')), 'keepers in a :v3 rush');
     assert.equal(JSON.stringify(skylandPlan(v2, { worldBeasts: BEASTS })), before2, ':v2 never takes them');
-  } finally { (SKY_ANGELS.roster as any[]).length = 0; }
+  } finally { (SKY_ANGELS.roster as any[]).length = 0; (SKY_ANGELS.roster as any[]).push(...kept); }
   for (let i = 0; i < 40; i++) { const m: any = grand('P', runId('P', i)); assert.equal(m.skyGrand.perches.length, m.skyIsles.length);
     const last = m.skyIsles.length - 1; assert.ok(m.skyGrand.perches[last].length >= 1, 'the set piece keeps a perch');
     for (let k = 0; k <= last; k++) for (let j = 0; j < 3; j++) { const p = skyAngelPerch(m, k, j); if (!p) continue; const t = m.tiles[p.y * m.width + p.x]; assert.ok(t && t.landscape === 'skylands', 'a perch on the map'); } }

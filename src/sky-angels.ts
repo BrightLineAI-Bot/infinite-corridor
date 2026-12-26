@@ -153,6 +153,17 @@ export function angelLeadSpawn(id, wave, W, open, centre) {
   let best = null, bd = Infinity; for (const q of open) { const d = Math.hypot(q.x - tx, q.y - ty); if (d < bd) { bd = d; best = q; } }
   return best ? { id: `${id}:w${wave}:lead`, kind: W.lead, x: best.x, y: best.y, traits: [...(W.leadTraits || L.traits)], skyWave: wave, dungeonRole: "skyland", boss: true, skyAngelLead: true } : null;
 }
+// On the grand islands the lead stands on a perch the island keeps for it (skylands.ts skyAngelPerch: a winged statue's feet, the set
+// piece), the first of the island's perches (from a hashed start) on open ground (a statue's stair included) no other foe of the round holds; else where it was
+// laid. `perchOf(map, island, n)` is skylands.ts skyAngelPerch (passed in: this module cannot import skylands.ts). Changes `spawns` in place.
+export function perchLead(map, island, spawns, perchOf) {
+  const lead = spawns?.find((q) => q.skyAngelLead), P = map?.skyGrand?.perches?.[island]; if (!lead || !Array.isArray(P) || !P.length || typeof perchOf !== "function") return spawns;
+  const W = map.width, start = hashSeed(`${lead.id}:perch`) % P.length;
+  for (let n = 0; n < P.length; n++) { const q = perchOf(map, island, start + n), t = q && map.tiles?.[q.y * W + q.x];
+    if (!t || t.blocked || t.pit || /void|abyss|lava/.test(String(t.kind)) || spawns.some((o) => o !== lead && Math.round(o.x) === q.x && Math.round(o.y) === q.y)) continue;
+    lead.x = q.x; lead.y = q.y; lead.perched = true; break; }
+  return spawns;
+}
 // A Skyland foe's health and blow over its role's (game.ts scaleSkyFoe, after skyVitals and before the Ascension).
 export function angelTune(e) { const v = SKY_ANGELS.vitals[e?.kind]; if (!v) return e; e.maxHp = Math.max(1, Math.round(e.maxHp * v.hp)); e.hp = e.maxHp; e.damage = Math.max(1, Math.round(e.damage * v.damage)); return e; }
 

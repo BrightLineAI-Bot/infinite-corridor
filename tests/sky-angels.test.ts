@@ -6,11 +6,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { freshSave } from '../src/types.ts';
 import { Game, characterStats, skyRoundSpawns } from '../src/game.ts';
 import { serializeSave, deserializeSave } from '../src/persistence.ts';
 import { skylandSection, rollSkylandMode, ensureSkylands, skylandPlan, skylandWave, SKY_BASE, SKY_MODES, SKY_GRAND, SKY_ANGELS as SKY_ROSTER, skyIslesOf } from '../src/skylands.ts';
-import { SKY_ANGELS, ANGEL_ATTACKS, ANGEL_KINDS, ANGEL_MOVES, ANGEL_ROSTER, angelPlan, angelPinned, angelLeadRound, angelOpen } from '../src/sky-angels.ts';
+import { SKY_ANGELS, ANGEL_ATTACKS, SKY_HOST_KINDS as ANGEL_KINDS, ANGEL_MOVES, ANGEL_ROSTER, angelPlan, angelPinned, angelLeadRound, angelOpen, leadKindOf, rosterKinds, stampSkyAngels } from '../src/sky-angels.ts';
+import { HOST_CV, HOST_CV_KINDS, hostMesh, createHostTrack, sampleHost } from '../src/close-view-beast-host.ts';
+import { CLOSE_VIEW_BEASTS, SKY_HOST_SLOT } from '../src/close-view-beasts.ts';
 import { MONSTER_PACK, ATTACK_MODULES, PACK_EFFECT_CAP, updatePackMonster, tickPackEffects, addPackEffect, resetPackRuntime } from '../src/monster-pack.ts';
 import { createCombatant } from '../src/combat.ts';
 import { drawPackMonster, drawPackTelegraphs, drawPackEffects } from '../src/monster-render.ts';
@@ -42,7 +45,7 @@ function toAngels(g: any, s: any) { let t = 1000; g.player.invulnerableUntil = 1
 function rounds(g: any, s: any) { let t = 1000; g.player.invulnerableUntil = 1e15; const id = g.areaId(), out: any[] = []; for (let k = 0; k < 14 && !s.consequences.dungeons[id]?.resolved; k++) { const live = g.enemies.filter((e: any) => !e.dead); if (live.length) out.push(live.map((e: any) => ({ id: e.id, kind: e.kind, x: e.x, y: e.y, role: e.skyRole, boss: !!e.boss, hp: e.maxHp, damage: e.damage, lead: !!e.skyAngelLead }))); for (const e of g.enemies) { e.hp = 0; e.dead = true; g.defeatEnemy(e); } for (let i = 0; i < 60; i++) { t += 50; g.update(.05, idle, t); } } return out; }
 
 // ------------------------------------------------------------------------------------------------ spawn and pin
-test('spawn and pin: a run begun today (`:v3`) takes the angels (three in five of its winged, one Vigil Wheel leading a round), hashed, on open safe ground', () => {
+test('spawn and pin: a run begun today (`:v3`) takes the host (four in six of its winged; one lead, the Vigil Wheel or the Cloudbearer, on a perch), hashed, on open safe ground', () => {
   for (const mode of ['cloud', 'gauntlet', 'rush']) {
     const { g, s } = climb(mode), id = g.areaId(), plan = g.map.skyPlan;
     assert.ok(angelPinned(id) && skyIslesOf(id) >= SKY_GRAND.version, `${mode}: a grand-islands run`);
@@ -54,10 +57,12 @@ test('spawn and pin: a run begun today (`:v3`) takes the angels (three in five o
     // where every round is laid (the spawns as made, before anyone moves)
     const laid = plan.flatMap((_: any, w: number) => g.map.skyIsles ? skyRoundSpawns(g.map, id, w, g.map.skyBoss) : skylandWave(id, w, g.map.skyOpen, g.map.objective || { x: 18, y: 11 }, g.map.skyBoss, plan, g.map.objects));
     for (const e of laid.filter((q: any) => ANGEL_KINDS.includes(q.kind))) { const t = tile(Math.round(e.x), Math.round(e.y)); assert.ok(t && !t.blocked && !LETHAL_KINDS.has(t.kind) && !t.doorway && !t.stairs, `${e.id} laid on open safe ground`); assert.ok(seen.has(`${Math.round(e.x)},${Math.round(e.y)}`), `${e.id} reachable`);
-      for (const o of g.map.objects) assert.ok(!(Math.abs(o.x - e.x) < SKY_ANGELS.clear && Math.abs(o.y - e.y) < SKY_ANGELS.clear), `${e.id} clear of ${o.kind}`); }
+      if (!e.perched) for (const o of g.map.objects) assert.ok(!(Math.abs(o.x - e.x) < SKY_ANGELS.clear && Math.abs(o.y - e.y) < SKY_ANGELS.clear), `${e.id} clear of ${o.kind}`); }
     const all = rounds(g, s).flat(), angels = all.filter((e: any) => ANGEL_KINDS.includes(e.kind));
-    assert.ok(angels.length >= (mode === 'rush' ? 1 : 2), `${mode}: ${angels.length} angels`); // a Divine Challenge has no winged round: its Wheel assert.equal(all.filter((e: any) => e.lead).length, 1, 'the Wheel comes once');
-    const wheel = all.find((e: any) => e.lead); assert.equal(wheel.kind, 'vigilWheel'); assert.equal(wheel.role, 'keeper'); assert.ok(wheel.boss);
+    assert.ok(angels.length >= (mode === 'rush' ? 1 : 2), `${mode}: ${angels.length} angels`); // a Divine Challenge has no winged round: its lead
+    assert.equal(all.filter((e: any) => e.lead).length, 1, 'the lead comes once');
+    const wheel = all.find((e: any) => e.lead); assert.equal(wheel.kind, leadKindOf(id)); assert.ok(SKY_ANGELS.lead.kinds.includes(wheel.kind)); assert.equal(wheel.role, 'keeper'); assert.ok(wheel.boss);
+    const ll = laid.find((q: any) => q.skyAngelLead); assert.ok(ll && ll.perched, `${mode}: the lead stands on one of the island's perches`);
     // the same run laid twice is the same
     const again = climb(mode), b = rounds(again.g, again.s).flat(); assert.deepEqual(b.map((e: any) => [e.kind, e.x, e.y]), all.map((e: any) => [e.kind, e.x, e.y]), `${mode}: hashed`);
   }
@@ -97,12 +102,13 @@ function moveWorld(e: any, player: any) {
   return { w, fx, log };
 }
 const SOURCES: any = { heraldLance: ['heraldLance'], lanceHalo: ['lanceHalo'], kindlingRing: ['kindlingRing'], cleansingFire: ['cleansingFire'] };
+const MIXED = new Set(['votaryArms']); // its hands take turns: a blade, a shaft, a lotus of fire (jumped), a noose (it slows)
 function runMove(kind: string, id: string, frames = 300, { stay = true, spam = false } = {}) {
   const e: any = createCombatant(kind, 10, 10, kind === 'vigilWheel'); e.id = `${kind}:${id}`; e.packAttacks = [id]; e.packBossAttacks = []; e.aggro = true;
   const A = ANGEL_ATTACKS[id], d = Math.max(A.range[0] + .2, Math.min(A.range[1] - .5, 2)), player = { x: 10 + d, y: 10 }, { w, fx, log } = moveWorld(e, player);
   let started = 0, maxLances = 0, maxRings = 0, maxFx = 0, finite = true;
   for (let i = 0; i < frames; i++) { w.now = i * 33; const ex = e.x, ey = e.y; if (spam) { e.pack && (e.pack.cd = {}); if (e.pack) e.pack.gap = 0; }
-    updatePackMonster(e, w); if (stay && id !== 'wheelCharge') { e.x = ex; e.y = ey; }
+    updatePackMonster(e, w); if (stay && id !== 'wheelCharge' && id !== 'tuskCharge') { e.x = ex; e.y = ey; }
     const kept = tickPackEffects(fx, w); fx.length = 0; fx.push(...kept);
     if (e.pack?.attack === id && e.pack.phase === 'windup' && e.pack.t > (A.windup || .5) - .05) started++;
     maxLances = Math.max(maxLances, fx.filter((f) => f.kind === 'angelLance').length); maxRings = Math.max(maxRings, fx.filter((f) => f.kind === 'angelRing').length); maxFx = Math.max(maxFx, fx.length);
@@ -118,6 +124,7 @@ test('each move works: telegraphed, it lands on her standing in it, from its own
     assert.ok(ATTACK_MODULES[id] === A, `${id} in the pack's modules`); assert.ok(A.windup >= .5, `${id}: a tell`); assert.ok(PACK_ACTION_FAMILIES[id], `${id}: a Close View action family`);
     assert.ok(r.started > 0, `${id} begins`); assert.ok(r.log.hurt.length > 0, `${id} lands`); assert.ok(r.finite, `${id}: finite`);
     for (const h of r.log.hurt) { assert.ok((SOURCES[id] || [id]).includes(h.source), `${id}: source ${h.source}`); assert.ok(h.n >= 1 && Number.isFinite(h.n)); }
+    if (MIXED.has(id)) continue;
     if (A.jumpable) assert.ok(r.log.hurt.every((h) => h.jumpable), `${id}: a ring can be jumped`); else assert.ok(r.log.hurt.every((h) => !h.jumpable), `${id}: not a jump`);
     if (A.tags.includes('control')) assert.ok(r.log.slow > 0, `${id} slows`); else assert.equal(r.log.slow, 0, `${id} does not slow`);
   }
@@ -176,7 +183,7 @@ function strictCtx() {
 test('the standard view: each angel idle, winding up and striking, both ways, every telegraph and effect, draws only finite numbers; eyes track and blink', () => {
   const { ctx, calls, bad } = strictCtx();
   for (const kind of ANGEL_KINDS) {
-    assert.ok(angelEyeCount(kind) >= 10, `${kind}: many eyes (${angelEyeCount(kind)})`);
+    assert.ok(angelEyeCount(kind) >= (kind === 'cloudbearer' ? 4 : 10), `${kind}: many eyes (${angelEyeCount(kind)})`);
     for (const id of [null, ...MONSTER_PACK[kind].attacks]) for (const phase of ['windup', 'active', 'recover']) for (const fx of [1, -1]) for (const t of [0, 400, 1234, 9876]) {
       const e: any = createCombatant(kind, 5, 5, kind === 'vigilWheel'); e.id = `${kind}:draw`; e.facingX = fx; e.angelLookX = fx * .6; e.angelLookY = .8;
       if (id) { const s: any = e.pack; s.attack = id; s.phase = phase; s.t = .2; s.data = { aim: { x: 1, y: 0 }, angle: .3, target: { x: 8, y: 5 } }; }
@@ -200,7 +207,7 @@ test('Close View: authored bodies inside the budget at every quality tier, posed
   const out = new Float32Array(MODEL_MAX_VERTICES * MODEL_FLOATS);
   for (const kind of ANGEL_KINDS) {
     const n = angelModelTriangles(kind); assert.ok(n <= ANGEL_BODY_BUDGET, `${kind}: ${n} triangles`); assert.equal(modelTriangleCount(kind), n); assert.ok(modelSupportsAttachments(kind, 3), 'room for three attachments (256 in all)');
-    assert.equal(creaturePoseFamily(kind), 'floating'); assert.ok(actorProfile({ kind }), 'a presentation profile');
+    assert.equal(creaturePoseFamily(kind), kind === 'cloudbearer' ? 'quadruped' : 'floating'); assert.ok(actorProfile({ kind }), 'a presentation profile');
     for (const id of [...MONSTER_PACK[kind].attacks, ...MONSTER_PACK[kind].bossAttacks]) for (const phase of ['windup', 'active', 'recover']) for (const reduce of [false, true]) {
       const end = writeCloseViewModel(out, 0, { kind, x: 3, y: 4, z: .4, yaw: .7, phase: 1.3, pace: .5, pose: 'semantic', amount: .5, action: id, actionFamily: PACK_ACTION_FAMILIES[id], actionPhase: phase, actionProgress: .6, attackReach: 3, effectTime: 4321, reduceMotion: reduce });
       assert.equal(end, n * 3 * MODEL_FLOATS, `${kind}/${id} writes its triangles`);
@@ -231,17 +238,70 @@ function duel(points: number, kind: string, boss: boolean) {
 }
 for (const [points, label] of [[460, 'a mid build'], [1400, 'a late build']] as any) {
   test(`time to kill, ${label} (statPoints ${points}): a few hits more than the sky's other foes, the Wheel a mini-boss; nothing one-shots`, { timeout: 240000 }, () => {
-    const moth = duel(points, 'veilMoth', false), keeper = duel(points, 'hollowMarshal', true), herald = duel(points, 'sixfoldHerald', false), warden = duel(points, 'fourfacedWarden', false), wheel = duel(points, 'vigilWheel', true);
-    console.log(`  ${label}: Veil Moth ${moth.t.toFixed(1)} s | Herald ${herald.t.toFixed(1)} s (biggest blow ${(herald.big * 100).toFixed(0)}%) | Warden ${warden.t.toFixed(1)} s (${(warden.big * 100).toFixed(0)}%) | Hollow Marshal ${keeper.t.toFixed(1)} s | Vigil Wheel ${wheel.t.toFixed(1)} s (${(wheel.big * 100).toFixed(0)}%)`);
-    for (const r of [moth, keeper, herald, warden, wheel]) assert.ok(r.dead, 'all fall');
-    for (const [r, k] of [[herald, 'sixfoldHerald'], [warden, 'fourfacedWarden']] as any) { assert.ok(r.t >= moth.t * 1.15 && r.t <= moth.t * 2, `${k} ×${(r.t / moth.t).toFixed(2)} of the moth`); assert.ok(r.t <= 10, 'a strong build tears through it'); }
+    const moth = duel(points, 'veilMoth', false), keeper = duel(points, 'hollowMarshal', true), herald = duel(points, 'sixfoldHerald', false), warden = duel(points, 'fourfacedWarden', false), wheel = duel(points, 'vigilWheel', true), votary = duel(points, 'lotusVotary', false), bearer = duel(points, 'cloudbearer', true);
+    const pc = (r: any) => `${r.t.toFixed(1)} s (biggest blow ${(r.big * 100).toFixed(0)}%)`;
+    console.log(`  ${label}: Veil Moth ${moth.t.toFixed(1)} s | Herald ${pc(herald)} | Warden ${pc(warden)} | Votary ${pc(votary)} | Hollow Marshal ${keeper.t.toFixed(1)} s | Vigil Wheel ${pc(wheel)} | Cloudbearer ${pc(bearer)}`);
+    for (const r of [moth, keeper, herald, warden, wheel, votary, bearer]) assert.ok(r.dead, 'all fall');
+    assert.ok(bearer.t >= keeper.t * 1.4 && bearer.t <= keeper.t * 2.8, `the Cloudbearer ×${(bearer.t / keeper.t).toFixed(2)} of a keeper`);
+    for (const [r, k] of [[herald, 'sixfoldHerald'], [warden, 'fourfacedWarden'], [votary, 'lotusVotary']] as any) { assert.ok(r.t >= moth.t * 1.15 && r.t <= moth.t * 2, `${k} ×${(r.t / moth.t).toFixed(2)} of the moth`); assert.ok(r.t <= 10, 'a strong build tears through it'); }
     assert.ok(wheel.t >= keeper.t * 1.25 && wheel.t <= keeper.t * 2.5, `the Wheel ×${(wheel.t / keeper.t).toFixed(2)} of a keeper`);
-    for (const r of [herald, warden, wheel]) assert.ok(r.big < .35, `no blow takes a third of a par Wayfarer (${(r.big * 100).toFixed(0)}%)`);
+    for (const r of [herald, warden, wheel, votary, bearer]) assert.ok(r.big < .35, `no blow takes a third of a par Wayfarer (${(r.big * 100).toFixed(0)}%)`);
     // the heaviest move each could land, at its full multiplier and before her armour: never a one-shot either
-    for (const [r, k] of [[herald, 'sixfoldHerald'], [warden, 'fourfacedWarden'], [wheel, 'vigilWheel']] as any) { const most = Math.max(...[...MONSTER_PACK[k].attacks, ...MONSTER_PACK[k].bossAttacks].map((id) => ANGEL_ATTACKS[id].damage)); const blow = r.damage * most * (1 - r.guard); assert.ok(blow < r.maxHp * .35, `${k}: ${Math.round(blow)} of ${r.maxHp} through her armour`); }
+    for (const [r, k] of [[herald, 'sixfoldHerald'], [warden, 'fourfacedWarden'], [wheel, 'vigilWheel'], [votary, 'lotusVotary'], [bearer, 'cloudbearer']] as any) { const most = Math.max(...[...MONSTER_PACK[k].attacks, ...MONSTER_PACK[k].bossAttacks].map((id) => ANGEL_ATTACKS[id].damage)); const blow = r.damage * most * (1 - r.guard); assert.ok(blow < r.maxHp * .35, `${k}: ${Math.round(blow)} of ${r.maxHp} through her armour`); }
   });
 }
 test('the numbers are data: the angels\' vitals ride the sky\'s roles; lore for each, in the Bestiary', () => {
-  for (const k of ANGEL_KINDS) { const d = MONSTER_PACK[k]; assert.ok(d.angelKin && d.prototypeOnly && d.noEcho); assert.ok(SKY_ANGELS.vitals[k].hp >= 1); assert.ok(BESTIARY_LORE[k]?.met && BESTIARY_LORE[k].deeper && BESTIARY_LORE[k].deepest); assert.ok(d.tags.includes('angel')); }
+  for (const k of ANGEL_KINDS) { const d = MONSTER_PACK[k]; assert.ok(d.angelKin && d.prototypeOnly && d.noEcho); assert.ok(SKY_ANGELS.vitals[k].hp >= 1); assert.ok(BESTIARY_LORE[k]?.met && BESTIARY_LORE[k].deeper && BESTIARY_LORE[k].deepest); assert.ok(d.tags.includes('angel') || ['lotusVotary', 'cloudbearer'].includes(k)); }
+  assert.equal(SKY_ANGELS.vitals.sixfoldHerald.damage, 1.3, 'Tim: thirty per cent harder'); assert.equal(SKY_ANGELS.vitals.fourfacedWarden.damage, 1.3); assert.ok(Math.abs(SKY_ANGELS.vitals.vigilWheel.damage - .9 * 1.3) < 1e-9);
+  for (const k of ['lotusVotary', 'cloudbearer']) assert.ok(!/ganesh|krishna|shiva|vishnu|kali|durga|brahma|deity|god/i.test(MONSTER_PACK[k].name + MONSTER_PACK[k].lore + JSON.stringify(BESTIARY_LORE[k])), `${k}: an original being, named and told as one`);
   assert.ok(SKY_BASE.winged && SKY_BASE.keeper);
+});
+
+// ------------------------------------------------------------------------------------------------ the Deep Annex's skyways
+test('the Deep Annex: a chain is pinned on its history (runs begun before stay byte for byte); pinned floors take the roster; the lead on the floor before last', () => {
+  const s: any = freshSave(); s.seed = 'ANNEX'; s.worldBeasts = { tremorWorm: { slain: 1 } };
+  const ids = (t: number, r: number) => ['annexa', 'annexb', 'annexc'].map((m) => `skyland:ANNEX:4,-2:m${m}:t${t}:r${r}`);
+  const before = (id: string) => JSON.stringify(skylandPlan(id, s));
+  for (const [t, r] of [[0, 1], [3, 7]]) { const chain = ids(t, r), old = chain.map(before);
+    for (const id of chain) { s.consequences.dungeons[id] = { visits: 1, skyWave: 0 }; assert.equal(before(id), old[chain.indexOf(id)], 'unpinned: as before'); assert.ok(!angelPinned(id, s)); }
+    for (const id of chain) stampSkyAngels(s.consequences.dungeons[id]);
+    const plans = chain.map((id) => skylandPlan(id, s)); chain.forEach((id) => assert.ok(angelPinned(id, s)));
+    for (const w of [...plans[0], ...plans[1]]) if (!w.boss) for (const k of rosterKinds('winged')) assert.ok(w.kinds.includes(k), 'the roster in a pinned skyway');
+    assert.equal(plans[0].filter((w: any) => w.lead).length, 0); assert.equal(plans[1].filter((w: any) => w.lead).length, 1, 'one lead, on the floor before last'); assert.equal(plans[2].filter((w: any) => w.lead).length, 0);
+    assert.equal(plans[1].find((w: any) => w.lead).lead, leadKindOf(chain[1])); assert.equal(leadKindOf(chain[0]), leadKindOf(chain[2]), 'one lead kind for the whole chain');
+  }
+  // the game stamps an annex chain where it begins and carries it up only from a pinned floor (game.ts)
+  const src = readFileSync(new URL('../src/game.ts', import.meta.url), 'utf8');
+  assert.match(src, /if\(b\.annex\)stampSkyAngels\(h\)/); assert.match(src, /if \(angelPinned\(was, this\.save\)\) stampSkyAngels\(h\)/);
+});
+
+// ------------------------------------------------------------------------------------------------ the Lotus Votary's hands
+test('the Votary\'s hands take their turn: blades when she is close, else bow, lamp and noose in order; every offering lands from its own source', () => {
+  const seen = new Set(); let slowed = 0, jumped = 0;
+  for (const dist of [1.4, 5]) { const e: any = createCombatant('lotusVotary', 10, 10); e.id = `votary:${dist}`; e.aggro = true; const player = { x: 10 + dist, y: 10 }, { w, fx, log } = moveWorld(e, player);
+    for (let i = 0; i < 600; i++) { w.now = i * 33; updatePackMonster(e, w); e.x = 10; e.y = 10; if (e.pack?.attack === 'votaryArms' && e.pack.data?.arm) seen.add(`${dist}:${e.pack.data.arm}`); const kept = tickPackEffects(fx, w); fx.length = 0; fx.push(...kept); }
+    slowed += log.slow; jumped += log.hurt.filter((h) => h.jumpable).length; assert.ok(log.hurt.length > 3, 'its hands land'); assert.ok(log.hurt.every((h) => h.source === 'votaryArms')); }
+  assert.ok(seen.has('1.4:blades')); for (const a of ['bow', 'lamp', 'noose']) assert.ok(seen.has(`5:${a}`), `${a} at range`); assert.ok(!seen.has('5:blades'), 'no blades out of reach');
+  assert.ok(slowed > 0, 'the noose slows'); assert.ok(jumped > 0, 'the lotus of fire can be jumped');
+});
+
+// ------------------------------------------------------------------------------------------------ Close View, reworked
+test('Close View: skinned bodies in the host\'s own slots, inside the budget at every tier; glowing eyes, halo cards, tori; posed by every move; still with Reduced Motion', () => {
+  assert.deepEqual([...HOST_CV_KINDS].sort(), [...ANGEL_KINDS].sort());
+  for (const t of ['full', 'balanced', 'low']) assert.ok(SKY_HOST_SLOT.maxBodies[t] >= 1 && SKY_HOST_SLOT.maxBodies[t] * HOST_CV.triangles[t] <= 16000, 'a round of them stays bounded');
+  for (const kind of ANGEL_KINDS) {
+    assert.ok(CLOSE_VIEW_BEASTS[kind]?.host, `${kind}: a body in the host's slots`);
+    for (const tier of ['full', 'balanced', 'low']) { const m: any = hostMesh(kind, tier); assert.ok(m.triangles <= HOST_CV.triangles[tier], `${kind} ${tier}: ${m.triangles}`);
+      const emit = new Set(); for (let i = 1; i < m.skin.length; i += 4) emit.add(m.skin[i]); assert.ok(emit.has(1), `${kind} ${tier}: glowing eyes`); if (tier !== 'low' || kind !== 'fourfacedWarden') assert.ok(emit.has(2) || emit.has(3), `${kind}: fire or a halo`); }
+    const moves = [null, ...MONSTER_PACK[kind].attacks, ...MONSTER_PACK[kind].bossAttacks];
+    for (const id of moves) for (const phase of id ? ['windup', 'active', 'recover'] : ['']) for (const reduce of [false, true]) {
+      const tr = createHostTrack(kind), e: any = { kind, id: 'cv', hp: 10, angelLookX: .6, angelLookY: .8, pack: id ? { attack: id, phase, t: .2, data: { aim: { x: 1, y: 0 }, arm: 'lamp' } } : null };
+      for (const now of [1000, 1400, 2300]) { const f: any = sampleHost(tr, e, { now, x: 3, y: 4, z: .5, scale: 1.4, tier: 'full', reduce }); assert.ok(f, 'a frame'); for (const v of f.skin) assert.ok(Number.isFinite(v)); for (const v of f.emitK) assert.ok(Number.isFinite(v)); }
+    }
+    // idle: it moves (wings breathe, rings turn), and with Reduced Motion it holds still
+    const live = createHostTrack(kind), calm = createHostTrack(kind), e: any = { kind, id: 'idle', hp: 10, angelLookX: 1, angelLookY: 0, pack: null }, at = (tr: any, now: number, reduce: boolean) => Float32Array.from(sampleHost(tr, e, { now, x: 0, y: 0, z: 0, scale: 1, tier: 'balanced', reduce }).skin);
+    const a = at(live, 1000, false), b = at(live, 1700, false); assert.ok(a.some((v, i) => Math.abs(v - b[i]) > 1e-4), `${kind}: idle motion`);
+    const c = at(calm, 1000, true), d = at(calm, 1700, true); assert.ok(c.every((v, i) => Math.abs(v - d[i]) < 1e-9), `${kind}: still with Reduced Motion`);
+    const dead = sampleHost(createHostTrack(kind), e, { now: 1, x: 0, y: 0, z: 0, scale: 1, tier: 'low', dead: true }); assert.ok(dead && dead.alpha <= 1);
+  }
 });

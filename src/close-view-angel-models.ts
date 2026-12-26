@@ -6,7 +6,9 @@
 // rings), 24 the Herald's face pair and the Warden's head, with the attack rows below (ANGEL_JOINT_POSE, merged into close-view-adventure-
 // models.ts ADVENTURE_JOINT_POSE). `axialSpin` parts turn on the effect clock (the Warden's wheel, the Wheel's upright ring and the eyes on
 // it), and hold still with Reduced Motion, as every native body's sway does.
-import { MESH_FLOATS, ellipsoid, ringLoft, membrane, part, taper } from './close-view-mesh.ts';
+import { MESH_FLOATS, ellipsoid, ringLoft, membrane, part, taper, curvedTube } from './close-view-mesh.ts';
+const curvedTubeArm = (pts) => curvedTube(pts, 3);
+const taperX = taper.map((t) => t.map(([x, y, z]) => [z, y, -x])); // a spike pointing forward (+X)
 
 const E5 = ellipsoid(5, 1), E6 = ellipsoid(6, 1), E62 = ellipsoid(6, 2);
 const lit = (p) => Object.assign(p, { lit: true });
@@ -88,7 +90,31 @@ for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + .3; vigilWheel.push(..
 for (let i = 0; i < 5; i++) { const a = i * Math.PI * 2 / 5 + .5; vigilWheel.push(...eye(Math.cos(a) * .54, .05, C + Math.sin(a) * .54, .075, FWD, UP, V.light, V.pupil, 22, 0, C)); }
 for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + .8; vigilWheel.push(...eye(Math.cos(a) * .44, Math.sin(a) * .44, C + .04, .07, [-Math.sin(a), Math.cos(a), 0], UP, V.light, V.pupil, 23, 0, C)); }
 
-export const CLOSE_VIEW_ANGEL_MODELS = { sixfoldHerald, fourfacedWarden, vigilWheel };
+// Lotus Votary (the native fallback past the host's slots): a seated figure on a lotus, a ring of flame behind, eight arms fanned out on the
+// joints 50-57 with a lit hand each; a stepped crown. Palette: monster-pack.ts.
+const LV = { tan: 0xe3c08a, gold: 0xe9b24a, pink: 0xf6d7d0, ivory: 0xf2e2c0, light: 0xfff6e2 };
+const lotusVotary = [
+  part(E62, 0, 0, .78, .17, .15, .28, LV.tan, 0, 0, .78, 0, true), part(E6, 0, 0, 1.45, .12, .12, .14, LV.tan, 0, 0, 1.45, 0, true),
+  part(taper, 0, 0, 1.66, .1, .1, .12, LV.gold, 0, 0, 1.66), lit(part(band(.7, 10, .03), -.12, 0, 1.38, 1, 1, 1, LV.gold, 0, -.12, 1.38)),
+  part(E6, 0, 0, .5, .3, .3, .07, LV.tan, 0, 0, .5, 0, true),
+];
+for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; lotusVotary.push(flat([[Math.cos(a) * .1, Math.sin(a) * .1, .42], [Math.cos(a + .3) * .34, Math.sin(a + .3) * .34, .5], [Math.cos(a) * .42, Math.sin(a) * .42, .58], [Math.cos(a - .3) * .34, Math.sin(a - .3) * .34, .5]], i % 2 ? LV.pink : LV.ivory)); }
+[[1.3, 50], [.72, 51], [.12, 52], [-.45, 53]].forEach(([a, j]) => { for (const side of [-1, 1]) { const y = side * Math.cos(a) * .62, z = 1.25 + Math.sin(a) * .62;
+  lotusVotary.push(part(curvedTubeArm([[0, side * .15, 1.25, .04], [0, y * .55 + side * .05, (1.25 + z) / 2 + .04, .035], [0, y, z, .025]]), 0, 0, 0, 1, 1, 1, LV.tan, side < 0 ? j : j + 4, 0, 1.25), lit(flat([[.03, y - .05, z], [.03, y, z - .05], [.03, y + .05, z], [.03, y, z + .05]], LV.light, side < 0 ? j : j + 4, 0, 1.25))); } });
+
+// Cloudbearer (the native fallback): an elephant-like body on four legs (±1, ±2), a head (24) with three trunks and six tusks, fan ears,
+// a gold caparison, a lit pavilion ring. Palette: monster-pack.ts.
+const CB = { ivory: 0xefe4cc, gold: 0xd9a63a, pale: 0xfff8e8, deep: 0x4e3a22 };
+const cloudbearer = [
+  part(E62, 0, 0, 1.0, .9, .55, .5, CB.ivory, 0, 0, 1, 0, true), part(E6, -.12, 0, 1.18, .65, .56, .36, CB.gold, 0, -.12, 1.18, 0, true),
+  part(E6, .78, 0, 1.05, .3, .3, .32, CB.ivory, 24, .6, 1.05, 0, true), lit(part(rotY(band(.3, 10, .02)), -.2, 0, 2.1, 1, 1, 1, CB.gold, 0, -.2, 2.1)),
+];
+for (const side of [-1, 1]) cloudbearer.push(flat([[.55, side * .3, 1.4], [.4, side * .7, 1.3], [.38, side * .72, .9], [.55, side * .34, .8]], CB.ivory, 24, .6, 1.05));
+for (const [x, side, j] of [[.42, -1, -2], [.42, 1, 2], [-.48, -1, -1], [-.48, 1, 1]]) cloudbearer.push(part(E6, x, side * .32, .32, .18, .18, .36, CB.ivory, j, x, .62, 0, true));
+for (let i = 0; i < 3; i++) cloudbearer.push(part(curvedTubeArm([[1.0, (i - 1) * .09, .98, .08], [1.12, (i - 1) * .1, .6, .06], [1.14, (i - 1) * .12, .22, .03]]), 0, 0, 0, 1, 1, 1, CB.ivory, 24, .6, 1.05));
+for (const side of [-1, 1]) for (const [r, u] of [[.28, .1], [.36, -.06], [.2, -.26]]) cloudbearer.push(part(taperX, 1.0 + .16, side * (.1 + r * .3), .9 + u * .4, .2, .03, .03, CB.pale, 24, .6, 1.05));
+
+export const CLOSE_VIEW_ANGEL_MODELS = { sixfoldHerald, fourfacedWarden, vigilWheel, lotusVotary, cloudbearer };
 export const CLOSE_VIEW_ANGEL_KINDS = Object.freeze(Object.keys(CLOSE_VIEW_ANGEL_MODELS));
 export const ANGEL_BODY_BUDGET = 232; // a native body's budget (close-view-models.ts: 256 with three 8-triangle attachments)
 export const angelModelTriangles = (kind) => (CLOSE_VIEW_ANGEL_MODELS[kind] || []).reduce((n, p) => n + p.mesh.length / MESH_FLOATS / 3, 0);
@@ -119,4 +145,7 @@ export const ANGEL_JOINT_POSE = Object.freeze({
     vigilGaze: { 22: PJ(.3, -.2), 23: PJ(-.3, .2) },
     '*': { 22: PJ(.35, .6), 23: PJ(-.35, -.6) },
   }),
+  // The Votary's hands rise in turn and strike down; the Cloudbearer's head (with its trunks) rears and swings, and drives in the charge.
+  lotusVotary: P({ '*': { 50: PJ(-.5, .5), 54: PJ(.5, -.5, 0, .05), 51: PJ(-.3, .3, 0, .1), 55: PJ(.3, -.3, 0, .15), 52: PJ(-.2, .2, 0, .2), 56: PJ(.2, -.2, 0, .25) } }),
+  cloudbearer: P({ trunkSweep: { 24: PJ(-.5, .7, .2) }, tuskCharge: { 24: PJ(-.2, .45) }, islandStomp: { 24: PJ(-.6, .3), [-2]: PJ(-.6, .3), [2]: PJ(-.6, .3) }, '*': { 24: PJ(-.3, .3) } }),
 });

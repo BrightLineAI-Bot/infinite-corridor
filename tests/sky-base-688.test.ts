@@ -8,7 +8,7 @@ import { freshSave } from '../src/types.ts';
 import { Game, characterStats } from '../src/game.ts';
 import { SKY_BASE, skyVitals, SKY_MODES, rollSkylandMode, skylandSection, ensureSkylands, skylandScale } from '../src/skylands.ts';
 import { SKY_ANGELS } from '../src/sky-angels.ts'; // the Skylands' angels (2026-12-26): set from the same role, times their own share
-const share = (e) => SKY_ANGELS.vitals[e.kind] || { hp: 1, damage: 1 }, lead = (e) => e.kind === 'vigilWheel';
+const share = (e) => SKY_ANGELS.vitals[e.kind] || { hp: 1, damage: 1 }, lead = (e) => SKY_ANGELS.lead.kinds.includes(e.kind);
 
 const SEED = 'VISCERA', beasts = { tremorWorm: { slain: 1 }, morphingBlob: { slain: 1 }, mountainTurtle: { slain: 1 }, lightningGiant: { slain: 1 } };
 const idle = { state: { x: 0, y: 0 }, consume: () => false, held: () => false };
@@ -26,7 +26,7 @@ function rounds(g, s) { let t = 1000; g.player.invulnerableUntil = 1e15; const i
 test('every foe is set from the Wayfarer by its role: the first round as every other; nothing from how far out the stair stands', () => {
   const { g, s } = climb('cloud'), v = skyVitals('winged', s, characterStats(s)), byRound = rounds(g, s), all = byRound.flat(); // killing them earns experience, so later rounds may be set from a higher level
   assert.ok(all.length > 6); for (const e of byRound[0]) { if (lead(e)) continue; assert.equal(e.role, 'winged'); assert.equal(e.hp, Math.max(1, Math.round(v.hp * share(e).hp)), 'the first round from the Wayfarer, no regional threat'); assert.equal(e.damage, Math.max(1, Math.round(v.damage * share(e).damage))); }
-  for (const e of all) { if (lead(e)) { assert.equal(e.role, 'keeper', 'the Vigil Wheel leads as a keeper'); continue; } assert.equal(e.role, 'winged'); assert.ok(e.hp >= v.hp && e.damage >= v.damage); }
+  for (const e of all) { if (lead(e)) { assert.equal(e.role, 'keeper', 'the lead (the Vigil Wheel or the Cloudbearer) as a keeper'); continue; } assert.equal(e.role, 'winged'); assert.ok(e.hp >= v.hp && e.damage >= v.damage); }
   const d = climb('rush'), ev = skyVitals('echo', d.s, characterStats(d.s)), echoes = rounds(d.g, d.s), solo = echoes[0][0];
   assert.equal(solo.role, 'echo'); assert.equal(solo.hp, ev.hp); assert.ok(echoes.at(-1).every((e) => e.n === echoes.at(-1).length), 'the last round shares out among all of them');
 });

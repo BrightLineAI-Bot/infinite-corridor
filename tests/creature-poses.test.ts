@@ -153,7 +153,7 @@ test('triangle counts are unchanged per kind, and a posed creature writes exactl
     'foundry-floating': 160, amalgam: 192, gnawingMaw: 158, gloomgorge: 208, 'foundry-tentacled': 184, 'foundry-tentacled-3': 152, 'foundry-tentacled-6': 200, sparkWarden: 184, voidSentinel: 198,
     knellkeeper: 172, prismStilt: 160, slagwright: 170, 'foundry-geometric': 152, 'foundry-biomechanical': 204, 'foundry-biomechanical-3': 204, 'foundry-biomechanical-6': 228, rootBrute: 204,
     vinehookLeaper: 218, thornspitterBloom: 178, boughProwler: 208, nestGlider: 170, podSpitter: 150 /* great trees, round 6: the canopy creatures (close-view-canopy-models.ts) */,
-    sixfoldHerald: 178, fourfacedWarden: 216, vigilWheel: 194 /* the Skylands' angels (close-view-angel-models.ts) */ };
+    sixfoldHerald: 178, fourfacedWarden: 216, vigilWheel: 194, lotusVotary: 232, cloudbearer: 232 /* the Skylands' host (close-view-angel-models.ts) */ };
   assert.deepEqual(Object.keys(pinned).sort(), Object.keys(CREATURE_POSE.kinds).sort());
   const out = new Float32Array(MODEL_MAX_VERTICES * MODEL_FLOATS);
   for (const [kind, n] of Object.entries(pinned)) {

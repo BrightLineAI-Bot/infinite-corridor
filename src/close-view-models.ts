@@ -1443,7 +1443,7 @@ export const CREATURE_POSE = Object.freeze({
     'foundry-geometric': 'construct', 'foundry-biomechanical': 'construct', 'foundry-biomechanical-3': 'construct', 'foundry-biomechanical-6': 'construct',
     rootBrute: 'plant', vinehookLeaper: 'plant', thornspitterBloom: 'plant',
     boughProwler: 'quadruped', nestGlider: 'floating', podSpitter: 'plant', // the canopy creatures (close-view-canopy-models.ts)
-    sixfoldHerald: 'floating', fourfacedWarden: 'floating', vigilWheel: 'floating', // the Skylands' angels (close-view-angel-models.ts)
+    sixfoldHerald: 'floating', fourfacedWarden: 'floating', vigilWheel: 'floating', lotusVotary: 'floating', cloudbearer: 'quadruped', // the Skylands' host (close-view-angel-models.ts)
   }),
 });
 const POSE_PHASED = new Set(CREATURE_POSE.phased);
