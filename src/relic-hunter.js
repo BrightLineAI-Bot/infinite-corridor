@@ -31,9 +31,9 @@
 //            keeps that target even when another comes into range ("ANOTHER RELIC IN RANGE", with "Hunt this one instead").
 // It levels by use: every relic or site found while it is out gives experience (RELIC_HUNTER.xp); its levels (RELIC_HUNTER.levels)
 // widen its range and narrow its pointer (more directions, more distance bands).
-import { hashSeed } from "./random.js?v=r1447-180d9b8392bd";
-import { DEEP_ANNEX, annexFloorId } from "./deep-annex.js?v=r1447-180d9b8392bd";
-import { huntFieldFound } from "./relic-trade.js?v=r1447-180d9b8392bd"; // (2026-12-24) never-found relics first (RELIC_PREFER) // (2026-12-23) a relic below the floors of a Starfield Deep Annex
+import { hashSeed } from "./random.js?v=r1451-6fc1bd550525";
+import { DEEP_ANNEX, annexFloorId } from "./deep-annex.js?v=r1451-6fc1bd550525";
+import { huntFieldFound } from "./relic-trade.js?v=r1451-6fc1bd550525"; // (2026-12-24) never-found relics first (RELIC_PREFER) // (2026-12-23) a relic below the floors of a Starfield Deep Annex
 
 const f = Object.freeze;
 const plain = (v) => !!v && typeof v === "object" && !Array.isArray(v);

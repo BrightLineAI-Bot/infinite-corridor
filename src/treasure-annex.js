@@ -7,14 +7,14 @@
 // generation), plans the annex over the generated map (planTreasureAnnex, the same on every load) and calls the hooks below
 // (treasureAnnexArrive as an area finishes loading, treasureAnnexTick each frame, treasureAnnexAct on Act). The renderer draws it
 // (treasure-annex-render.ts).
-import { hashSeed, rng } from './random.js?v=r1447-180d9b8392bd';
-import { findRecord, findObjectFor } from './relic-hunter.js?v=r1447-180d9b8392bd'; // phase 2: a relic kept as the annex's prize
-import { LETHAL_KINDS } from './landscape.js?v=r1447-180d9b8392bd';
-import { generateItem } from './items.js?v=r1447-180d9b8392bd';
-import { ownedV0 } from './progression.js?v=r1447-180d9b8392bd';
-import { nextFromPool, grantWorld } from './world-finds.js?v=r1447-180d9b8392bd';
-import { discoveryForLevel, applyDungeonDiscovery, dungeonChunkId } from './dungeon-framework.js?v=r1447-180d9b8392bd';
-import { TREASURE_ANNEX, ANNEX_STAGES, BLOOM, ensureTreasureAnnexes, annexSite, TURNING, turningLevel, turningHash, turningGilt, NECRO_GATE, EYE_WALL, ANNEX_CUES } from './treasure-annex-state.js?v=r1447-180d9b8392bd';
+import { hashSeed, rng } from './random.js?v=r1451-6fc1bd550525';
+import { findRecord, findObjectFor } from './relic-hunter.js?v=r1451-6fc1bd550525'; // phase 2: a relic kept as the annex's prize
+import { LETHAL_KINDS } from './landscape.js?v=r1451-6fc1bd550525';
+import { generateItem } from './items.js?v=r1451-6fc1bd550525';
+import { ownedV0 } from './progression.js?v=r1451-6fc1bd550525';
+import { nextFromPool, grantWorld } from './world-finds.js?v=r1451-6fc1bd550525';
+import { discoveryForLevel, applyDungeonDiscovery, dungeonChunkId } from './dungeon-framework.js?v=r1451-6fc1bd550525';
+import { TREASURE_ANNEX, ANNEX_STAGES, BLOOM, ensureTreasureAnnexes, annexSite, TURNING, turningLevel, turningHash, turningGilt, NECRO_GATE, EYE_WALL, ANNEX_CUES } from './treasure-annex-state.js?v=r1451-6fc1bd550525';
 export { TREASURE_ANNEX, ANNEX_STAGES, BLOOM, ensureTreasureAnnexes, annexSite, TURNING, turningLevel, turningHash, turningGilt, NECRO_GATE, EYE_WALL, ANNEX_CUES };
 
 // What the altar keeps (ANNEX_TREASURE.forms: the loot and gift forms only; the one-time world finds keep their own finds). The
@@ -121,6 +121,9 @@ export function planTreasureAnnex(map, seed, id, turning = false, eye = false) {
   const memo = `${seed}|${id}|${tiles.length}|${W}${turning ? '|turning' : eye ? '|eye' : ''}`; if (PLANS.has(memo)) return PLANS.get(memo);
   const plan = planFresh(map, seed, id, !!turning, !turning && !!eye); if (PLANS.size >= 8) PLANS.delete(PLANS.keys().next().value); PLANS.set(memo, plan); return plan;
 }
+// The plan without the memo (the Wending Deep, game.ts: a Starfield floor's annex is planned on its walls before the stars are carved,
+// and asked again after, so both answers are this function's own, never a remembered one).
+export const planTreasureAnnexFresh = (map, seed, id, eye = false) => (map?.width && map?.tiles?.length && !map.multiLevel && !map.arena ? planFresh(map, seed, id, false, !!eye) : null);
 function planFresh(map, seed, id, turning = false, eye = false) {
   const T = TREASURE_ANNEX, W = map.width, tiles = map.tiles, Hh = Math.floor(tiles.length / W), N = W * Hh, entry = map.entry;
   if (!entry) return null;

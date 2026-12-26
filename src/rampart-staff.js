@@ -44,10 +44,10 @@
 //
 // Phase 2 (the Skull Clamp, skull-clamp.ts): its notes, refrains and Codas are its own; here it grants the shield (shieldStrength)
 // and its Ironmind refrain folds into the damage taken and Ballast's gain (CLAMP_TAKEN, CLAMP_BALLAST). Nothing here reads the Tool.
-import { unharmablePerson } from './townsfolk.js?v=r1447-180d9b8392bd';
-import { latticePassives } from './transit-lattice.js?v=r1447-180d9b8392bd';
-import { RAMPART_ITEM, isRampartStaff, isSkullClamp } from './items.js?v=r1447-180d9b8392bd';
-import { ladderPerfect, windowOf, perfectMessage, PERFECT_BONUS } from './charge-ring.js?v=r1447-180d9b8392bd';
+import { unharmablePerson } from './townsfolk.js?v=r1451-6fc1bd550525';
+import { latticePassives } from './transit-lattice.js?v=r1451-6fc1bd550525';
+import { RAMPART_ITEM, isRampartStaff, isSkullClamp } from './items.js?v=r1451-6fc1bd550525';
+import { ladderPerfect, windowOf, perfectMessage, PERFECT_BONUS } from './charge-ring.js?v=r1451-6fc1bd550525';
 
 const f = Object.freeze;
 const FISSURE_MAX = 3; // stonewake.fissure.max and its pool (Tim, 2026-12-19)

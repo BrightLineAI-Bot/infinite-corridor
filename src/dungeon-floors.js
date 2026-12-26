@@ -14,7 +14,7 @@
 // byte the map without them (the plan is kept off the map's data, made at load). Turning crossings keep their own rarer roll
 // (Tim, 2026-12-24: "leave them rare"). Saves stay at schema 14, additive: save.dungeonFloors = { v, sites: { [crossingId]: site } }.
 // Bounded: one flood a map, one byte and one float a tile, a fixed pulse pool, marks capped at `maxMarks`.
-import { hashSeed, rng } from './random.js?v=r1447-180d9b8392bd';
+import { hashSeed, rng } from './random.js?v=r1451-6fc1bd550525';
 
 export const DUNGEON_FLOORS = Object.freeze({
   version: 1, stream: 'dungeon-floors:v1',
@@ -202,7 +202,7 @@ export function dungeonFloorsTick(g, now = 0) {
   for (const e of hit) { const share = e.boss || e.eliteId || String(e.id).endsWith(':guardian') ? P.bossShare : P.share, amount = Math.max(1, Math.round((Number(e.maxHp) || Number(e.hp) || 1) * share));
     if (typeof g.asceticBlast === 'function') g.asceticBlast(e, amount, now); else { e.hp -= amount; if (e.hp <= 0 && !e.dead) { e.dead = true; g.defeatEnemy?.(e); } }
     if (!e.dead && !(e.boss || e.eliteId)) e.hitStun = Math.max(e.hitStun || 0, P.stun); }
-  const p = g.player; if (p && Math.hypot(p.x - cx, p.y - cy) <= P.radius) { const max = Number(g.save.maxHp) || Number(p.hp) || 0; p.hp = Math.min(max, (Number(p.hp) || 0) + Math.round(max * P.heal)); }
+  const p = g.player; if (p && Math.hypot(p.x - cx, p.y - cy) <= P.radius) { const max = Number(g.save.maxHp) || Number(p.hp) || 0, was = Number(p.hp) || 0; p.hp = Math.min(max, was + Math.round(max * P.heal)); g.shareMountHeal?.(p.hp - was, now); } // the ridden Triceratops takes a share (beast-mounts.ts MOUNT_HEAL)
   let text = RUNE_WELLS.messages.release;
   if (!site.paid[k]) { site.paid[k] = 1; const m = (g.save.materials ||= {}), B = RUNE_WELLS.bounty; m.cinderIron = (Number(m.cinderIron) || 0) + B.cinderIron; m.lumenDust = (Number(m.lumenDust) || 0) + B.lumenDust; text = `${text} ${RUNE_WELLS.messages.first}`; }
   say(g, text); g.rumbleCue?.('pulse'); return true;

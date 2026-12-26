@@ -8,24 +8,24 @@
 //
 // Awakenings: a primary or tool at its upgrade cap whose sockets light a Resonance can be awakened at Sela's forge
 // for lumen dust. An awakened weapon keeps its Resonance name and gains a new attack shape.
-import { unharmablePerson } from "./townsfolk.js?v=r1447-180d9b8392bd"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { GREATBOW } from "./greatbow.js?v=r1447-180d9b8392bd";
-import { ARCHITECTS_COMPASS } from "./architects-compass.js?v=r1447-180d9b8392bd"; // the Architect's Compass's awakening (2026-12-12) // the Greatbow's awakening (2026-12-09)
-import { BENDERS_GOURD } from "./benders-gourd.js?v=r1447-180d9b8392bd"; // the Bender's Gourd's awakening (2026-12-08)
-import { APERTURE_SKILLS, skillRank, activeSkill, liveSkill, UPGRADE_CAPS, itemTier, normalizeItemUpgrade, APERTURE_BANDS, apertureBand, isQuandrixStaff, weaponKey, rangedWeapon, explorationGateOpen } from "./items.js?v=r1447-180d9b8392bd";
-import { HAMMER_CLAP } from "./brawler-spells.js?v=r1447-180d9b8392bd"; // the awakened Hammerfall's clap (2026-11-14)
-import { resonancesOf, RESONANCES, normalizeSockets, AWAKENED_SOCKETS, skillGlyphMods, skillInfusion, SKILL_INFUSE_AFTER_STEP, armorGlyphBonus } from "./glyphs.js?v=r1447-180d9b8392bd";
-import { pairingMods } from "./spell-slots.js?v=r1447-180d9b8392bd";
-import { latticePassives, toggleLatticeSlot } from "./transit-lattice.js?v=r1447-180d9b8392bd";
-import { fieldForm, FIELD_KEYS, TOOL_FORM_KEYS, DOUBLE_MAJOR, GENERAL_FIELD_KEYS } from "./lattice-fields.js?v=r1447-180d9b8392bd";
-import { ensureApertureBoard, boardSpent } from "./aperture-board.js?v=r1447-180d9b8392bd"; // the Aperture board (2026-12-20): it spends the same points
-import { NIMBUS, nimbusOffered } from "./nimbus.js?v=r1447-180d9b8392bd";
-import { ASCETIC, spikesOffered } from "./ascetic-headdress.js?v=r1447-180d9b8392bd"; // Viscera Spikes: a Lattice pick once a Headdress is found (2026-12-24) // the Nimbus: a Lattice pick unlocked by its find (2026-12-19)
-import { AWAKENED_ARTS, AWAKENED_IDS } from "./weapon-arts.js?v=r1447-180d9b8392bd"; // awakened arts: each primary's own move (2026-11-13)
-import { TESSERACTS } from "./tesseracts.js?v=r1447-180d9b8392bd";
-import { PASSIVE_TEXT } from "./hit-cast-passives.js?v=r1447-180d9b8392bd"; // the on-cast nodes (Tim, 2026-11-19)
-import { EXPLORATION, exploring } from "./journey-start.js?v=r1447-180d9b8392bd"; // progression Phase 3: Exploration's Aerial Step and Long Quickening
-import { formFound, formWithheld, worldWithheld } from "./world-routes.js?v=r1447-180d9b8392bd"; // progression Phase 6: milestones and reliquaries
+import { unharmablePerson } from "./townsfolk.js?v=r1451-6fc1bd550525"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { GREATBOW } from "./greatbow.js?v=r1451-6fc1bd550525";
+import { ARCHITECTS_COMPASS } from "./architects-compass.js?v=r1451-6fc1bd550525"; // the Architect's Compass's awakening (2026-12-12) // the Greatbow's awakening (2026-12-09)
+import { BENDERS_GOURD } from "./benders-gourd.js?v=r1451-6fc1bd550525"; // the Bender's Gourd's awakening (2026-12-08)
+import { APERTURE_SKILLS, skillRank, activeSkill, liveSkill, UPGRADE_CAPS, itemTier, normalizeItemUpgrade, APERTURE_BANDS, apertureBand, isQuandrixStaff, weaponKey, rangedWeapon, explorationGateOpen } from "./items.js?v=r1451-6fc1bd550525";
+import { HAMMER_CLAP } from "./brawler-spells.js?v=r1451-6fc1bd550525"; // the awakened Hammerfall's clap (2026-11-14)
+import { resonancesOf, RESONANCES, normalizeSockets, AWAKENED_SOCKETS, skillGlyphMods, skillInfusion, SKILL_INFUSE_AFTER_STEP, armorGlyphBonus } from "./glyphs.js?v=r1451-6fc1bd550525";
+import { pairingMods } from "./spell-slots.js?v=r1451-6fc1bd550525";
+import { latticePassives, toggleLatticeSlot } from "./transit-lattice.js?v=r1451-6fc1bd550525";
+import { fieldForm, FIELD_KEYS, TOOL_FORM_KEYS, DOUBLE_MAJOR, GENERAL_FIELD_KEYS } from "./lattice-fields.js?v=r1451-6fc1bd550525";
+import { ensureApertureBoard, boardSpent } from "./aperture-board.js?v=r1451-6fc1bd550525"; // the Aperture board (2026-12-20): it spends the same points
+import { NIMBUS, nimbusOffered } from "./nimbus.js?v=r1451-6fc1bd550525";
+import { ASCETIC, spikesOffered } from "./ascetic-headdress.js?v=r1451-6fc1bd550525"; // Viscera Spikes: a Lattice pick once a Headdress is found (2026-12-24) // the Nimbus: a Lattice pick unlocked by its find (2026-12-19)
+import { AWAKENED_ARTS, AWAKENED_IDS } from "./weapon-arts.js?v=r1451-6fc1bd550525"; // awakened arts: each primary's own move (2026-11-13)
+import { TESSERACTS } from "./tesseracts.js?v=r1451-6fc1bd550525";
+import { PASSIVE_TEXT } from "./hit-cast-passives.js?v=r1451-6fc1bd550525"; // the on-cast nodes (Tim, 2026-11-19)
+import { EXPLORATION, exploring } from "./journey-start.js?v=r1451-6fc1bd550525"; // progression Phase 3: Exploration's Aerial Step and Long Quickening
+import { formFound, formWithheld, worldWithheld } from "./world-routes.js?v=r1451-6fc1bd550525"; // progression Phase 6: milestones and reliquaries
 // Release 335: Rift Step recovers faster with the same reductions as every other skill (the pairing and armor Chain).
 const riftCooldown = (save, rank, gm) => (APERTURE_SKILLS["rift-step"].cooldown - rank) * gm.cooldown * (altOn(save, "fold") ? ALT_PASSIVES.fold.cooldown : 1) * (1 - pairingMods(save).cooldown) * (1 - armorGlyphBonus(save).spellCooldown);
 
@@ -357,7 +357,7 @@ export function tickConstellation(game, dt, now) {
     const st = activeSkill(s, "ember-form");
     if (altOn(s, "cinder-heart") && !st.kindled) { st.kindled = true; const A = ALT_PASSIVES["cinder-heart"]; game.glyphWorld(now).blast(p.x + .5, p.y + .45, A.radius, A.damage + A.perLevel * (s.level || 1)); }
     if (lost > 0 && p.hp > 0 && altOn(s, "ember-skin")) { const A = ALT_PASSIVES["ember-skin"], foe = near(A.reach).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]; if (foe) foe.glyphBurn = { until: Math.max(foe.glyphBurn?.until || 0, now + A.burnMs), dps: Math.max(foe.glyphBurn?.dps || 0, A.burnDps + Math.round((s.level || 1) * A.burnPerLevel)), tick: foe.glyphBurn?.tick || 0 }; }
-    if (altOn(s, "colossus")) { const skill = APERTURE_SKILLS["ember-form"], span = (skill.duration + Math.max(0, skillRank(s, "ember-form") - 1)) * ALT_PASSIVES.colossus.duration; game._cEmber = (game._cEmber || 0) + s.maxHp * ALT_PASSIVES.colossus.mend / span * dt; const whole = Math.floor(game._cEmber); if (whole) { game._cEmber -= whole; p.hp = Math.min(s.maxHp, p.hp + whole); } }
+    if (altOn(s, "colossus")) { const skill = APERTURE_SKILLS["ember-form"], span = (skill.duration + Math.max(0, skillRank(s, "ember-form") - 1)) * ALT_PASSIVES.colossus.duration; game._cEmber = (game._cEmber || 0) + s.maxHp * ALT_PASSIVES.colossus.mend / span * dt; const whole = Math.floor(game._cEmber); if (whole) { game._cEmber -= whole; const was = p.hp; p.hp = Math.min(s.maxHp, p.hp + whole); game.shareMountHeal?.(p.hp - was, now); } } // the ridden Triceratops takes a share (beast-mounts.ts MOUNT_HEAL)
   }
   if (activeIs(s, "veil-guard")) {
     if (lost > 0 && p.hp > 0) {

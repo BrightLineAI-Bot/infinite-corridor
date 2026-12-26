@@ -7,8 +7,9 @@
 //
 // DRAFT NARRATIVE: the fragment texts below are placeholders written to fit the existing lore. The operator owns the
 // relay story; rewrite FRAGMENTS freely. The mechanics never depend on their wording.
-import { hashSeed } from "./random.js?v=r1447-180d9b8392bd";
-import { listenerReturns, ensureFarArray, MOUTH_RULE } from "./far-array.js?v=r1447-180d9b8392bd";
+import { hashSeed } from "./random.js?v=r1451-6fc1bd550525";
+import { WENDING } from "./deep-annex.js?v=r1451-6fc1bd550525";
+import { listenerReturns, ensureFarArray, MOUTH_RULE } from "./far-array.js?v=r1451-6fc1bd550525";
 
 export const RELAY_VERSION = 1;
 // Relay placement v2 (release 142): Wolfram's Rule 110, a class IV ("complex") cellular automaton. Each row of sections
@@ -118,11 +119,13 @@ export function ensureRelayNetwork(save) {
 // `reach`: a relay first decided at this version stands on ground walkable on foot from where its guardian stands.
 export const RELAY_ANNEX = Object.freeze({ version: 1, perThousand: 333, stream: "relay-annex:v1", suffix: ":aperture-annex" });
 export const annexParentOf = (id) => { const s = String(id || ""); return s.endsWith(RELAY_ANNEX.suffix) ? s.slice(0, -RELAY_ANNEX.suffix.length) : null; };
-export const relayAnnexRoll = (seed, floorId) => hashSeed(`${seed}:${RELAY_ANNEX.stream}:${floorId}`) % 1000 < RELAY_ANNEX.perThousand;
+export const relayAnnexRoll = (seed, floorId, perThousand = RELAY_ANNEX.perThousand) => hashSeed(`${seed}:${RELAY_ANNEX.stream}:${floorId}`) % 1000 < perThousand;
+// The Wending Deep (deep-annex.ts WENDING.relay): its floors' annexes at the kind's own rate; a floor in a dead section by its own draw.
+export const wendingFloorRelay = (seed, floorId) => hashSeed(`${seed}:${WENDING.relay.stream}:${floorId}`) % 1000 < WENDING.relay.floor;
 // Does the Unseen Crossing annex off this floor hold a relay? Read from the floor's own history (pinned before the annex can be entered).
 export function annexRelayHeld(save, floorId) {
   const h = save?.consequences?.dungeons?.[floorId];
-  return !!h && h.relayAnnex >= 1 && h.relayNode === true && !h.horde && !(h.groveAscent >= 1) && !(h.dinoWilds >= 1) && relayAnnexRoll(save.seed, floorId);
+  return !!h && h.relayAnnex >= 1 && h.relayNode === true && !h.horde && !(h.groveAscent >= 1) && !(h.dinoWilds >= 1) && relayAnnexRoll(save.seed, floorId, h.deepAnnex?.kind === "wending" ? WENDING.relay.annex : RELAY_ANNEX.perThousand);
 }
 // Was this relay site decided under RELAY_ANNEX (a floor pinned, or the annex of one)? Such relays stand on ground reached on foot.
 export function relayAnnexSite(save, areaId) { const d = save?.consequences?.dungeons || {}, parent = annexParentOf(areaId); return parent ? d[parent]?.relayAnnex >= 1 : d[areaId]?.relayAnnex >= 1; }

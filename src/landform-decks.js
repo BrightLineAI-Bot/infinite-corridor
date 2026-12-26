@@ -26,8 +26,8 @@
 //   WALL_CLING: `grip` levels over the footing, the Strider Rig's climb), and from every cell a way back to the plaza without a
 //   fall of FALL_LETHAL levels (landDeckReach both ways); a deck that fails goes whole.
 // Generation only; nothing here runs per frame. Budgets: at most `cap.cells` cells and `cap.decks` decks a section.
-import { hashSeed } from "./random.js?v=r1447-180d9b8392bd";
-import { LETHAL_KINDS, sideWalled as wallBetween, FALL_LETHAL } from "./landscape.js?v=r1447-180d9b8392bd"; // (read at call time only: landscape.ts imports this module)
+import { hashSeed } from "./random.js?v=r1451-6fc1bd550525";
+import { LETHAL_KINDS, sideWalled as wallBetween, FALL_LETHAL } from "./landscape.js?v=r1451-6fc1bd550525"; // (read at call time only: landscape.ts imports this module)
 
 export const LANDFORM_DECKS = Object.freeze({
   version: 1, since: 46, // landscape version 46 (landscape.ts LANDSCAPE_VERSION)
@@ -179,7 +179,7 @@ export function mendLandDecks(map, decks) { const T = map.tiles;
   const bad = new Set(decks.filter((d) => !firm.includes(d) && d.group).map((d) => d.group)), kept = firm.filter((d) => !(d.group && bad.has(d.group))); // a span's parts go together
   return kept.length ? keepReachedDecks(map, kept, { grip: true, walls: true }) : kept; }
 
-// ---------------------------------------------------------------- creatures up on the land decks (canopy-life.js?v=r1447-180d9b8392bd's own)
+// ---------------------------------------------------------------- creatures up on the land decks (canopy-life.js?v=r1451-6fc1bd550525's own)
 // By the section's deck cells (`life.from` thresholds, `life.count`), each a canopy creature (map.canopyLife: game.ts canopyActors makes
 // them, canopyGraph moves them) on a deck cell `minLevel` up or more, `spacing` apart, its four neighbours on the layer (a body fits),
 // in a hashed order. `land: true`: drawn at the ground's scale. Pure.

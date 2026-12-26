@@ -7,10 +7,10 @@
 //
 // Everything balance-related is data in GLYPHS and RESONANCES. The Game calls hostLoadout() when it attacks and
 // glyphHit() after each hit lands; world-side effects go through a small adapter so this file stays testable.
-import { relicToolScale, relicMeleeScale } from "./relic-armor.js?v=r1447-180d9b8392bd"; // relic armour (2026-12-24)
-import { unharmablePerson } from "./townsfolk.js?v=r1447-180d9b8392bd"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { hashSeed } from "./random.js?v=r1447-180d9b8392bd";
-import { tesseractBonus, TESSERACT_LINES } from "./tesseracts.js?v=r1447-180d9b8392bd";
+import { relicToolScale, relicMeleeScale } from "./relic-armor.js?v=r1451-6fc1bd550525"; // relic armour (2026-12-24)
+import { unharmablePerson } from "./townsfolk.js?v=r1451-6fc1bd550525"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { hashSeed } from "./random.js?v=r1451-6fc1bd550525";
+import { tesseractBonus, TESSERACT_LINES } from "./tesseracts.js?v=r1451-6fc1bd550525";
 
 export const GLYPH_VERSION = 1;
 export const HOSTS = ["melee", "tool", "spell"];

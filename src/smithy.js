@@ -8,9 +8,9 @@
 // - Socket: one extra glyph socket on a weapon, tool or armor (item.extraSockets, once per item).
 // - Masterwork: one rank past the tier's upgrade cap (item.masterwork, once per item; items.ts itemCap).
 // The item fields are additive and kept by normalizeItemUpgrade. Pure rules: no DOM.
-import { hashSeed, rng } from "./random.js?v=r1447-180d9b8392bd";
-import { AFFIX_POOLS, rollAffixValue, itemTier, ITEM_TIERS, normalizeItemUpgrade } from "./items.js?v=r1447-180d9b8392bd";
-import { normalizeSockets, socketCount, socketsShown, FIFTH_SOCKET, GLYPHS } from "./glyphs.js?v=r1447-180d9b8392bd";
+import { hashSeed, rng } from "./random.js?v=r1451-6fc1bd550525";
+import { AFFIX_POOLS, rollAffixValue, itemTier, ITEM_TIERS, normalizeItemUpgrade } from "./items.js?v=r1451-6fc1bd550525";
+import { normalizeSockets, socketCount, socketsShown, FIFTH_SOCKET, GLYPHS } from "./glyphs.js?v=r1451-6fc1bd550525";
 
 export const SMITHY = {
   unlock: { salvage: 1, reforge: 1, socket: 2, masterwork: 3 },
@@ -49,6 +49,68 @@ export function ensureSpareGear(save, fresh = false, from = save) {
   if (fresh) save[S.flag] = S.version; else if (Number.isFinite(v) && v >= 1) save[S.flag] = v; else delete save[S.flag];
   if (from?.[S.keep] === true) save[S.keep] = true; else delete save[S.keep];
   return save;
+}
+// Auto-salvage (Tim, 2026-12-26: "an auto salvage... that will just salvage all the gear, except the ones you quick-click...
+// I have all the gear that I'm wearing. I just want better versions of that... auto salvage everything that isn't a relic
+// weapon... like a table"). The rules live in game.ts (autoSalvageWhy, storeInventoryItem, autoSalvageNow); this is their data
+// and their save record. A piece carrying `mark` (item.keep === true, toggled by one tap in the Pack) is never salvaged, by
+// hand, in bulk or automatically. save.autoSalvage = { v, on, relics, upgrades, rows } is additive at schema 14
+// (ensureAutoSalvage, from freshSave and migrateSave): `on` only when true (off by default, so a pack behaves exactly as
+// before), `relics` and `upgrades` unless false (on by default), `rows` a row id's "keep" or "salvage" (absent: `rowDefault`);
+// unknown fields, unknown row ids and a later version's record are kept as they are.
+// `groups`: the per-category table, weapons and tools by kind (a piece is in the row naming it, else its slot's `other` row),
+// armour and charms one row each. `special`: item fields that mark a smith's work or a one-off (never auto-salvaged).
+export const AUTO_SALVAGE = Object.freeze({
+  version: 1, field: "autoSalvage", mark: "keep", rowDefault: "salvage", armMs: 4000 /* Salvage now: a second tap within this confirms */,
+  groups: Object.freeze([
+    Object.freeze({ slot: "primary", label: "Weapons", rows: Object.freeze([
+      Object.freeze({ id: "salvage-blade", label: "Salvage Blade", names: Object.freeze(["Salvage Blade"]) }),
+      Object.freeze({ id: "cinder-pike", label: "Cinder Pike", names: Object.freeze(["Cinder Pike"]) }),
+      Object.freeze({ id: "verge-cleaver", label: "Verge Cleaver", names: Object.freeze(["Verge Cleaver"]) }),
+      Object.freeze({ id: "iron-fists", label: "Iron Fists", names: Object.freeze(["Iron Fists"]) }),
+      Object.freeze({ id: "fourfold-daggers", label: "Fourfold Daggers", names: Object.freeze(["Fourfold Daggers"]) }),
+      Object.freeze({ id: "quandrix-staff", label: "Quandrix Staff", names: Object.freeze(["Quandrix Staff"]) }),
+      Object.freeze({ id: "weapon-other", label: "Other weapons", names: Object.freeze([]), other: true }),
+    ]) }),
+    Object.freeze({ slot: "secondary", label: "Tools", rows: Object.freeze([
+      Object.freeze({ id: "lumen-spindle", label: "Lumen Spindle", names: Object.freeze(["Lumen Spindle"]) }),
+      Object.freeze({ id: "needle-caster", label: "Needle Caster / Blunderbuss", names: Object.freeze(["Needle Caster", "Blunderbuss"]) }),
+      Object.freeze({ id: "rift-bombard", label: "Rift Bombard", names: Object.freeze(["Rift Bombard"]) }),
+      Object.freeze({ id: "spark-coil", label: "Spark Coil / Carbine", names: Object.freeze(["Spark Coil", "Carbine"]) }),
+      Object.freeze({ id: "hammerfall", label: "Hammerfall", names: Object.freeze(["Hammerfall"]) }),
+      Object.freeze({ id: "great-sweep", label: "Great Sweep", names: Object.freeze(["Great Sweep"]) }),
+      Object.freeze({ id: "tool-other", label: "Other tools", names: Object.freeze([]), other: true }),
+    ]) }),
+    Object.freeze({ slot: "armor", label: "Armour", rows: Object.freeze([Object.freeze({ id: "armor", label: "All armour", names: Object.freeze([]), other: true })]) }),
+    Object.freeze({ slot: "charm", label: "Charms", rows: Object.freeze([Object.freeze({ id: "charm", label: "All charms", names: Object.freeze([]), other: true })]) }),
+  ]),
+  special: Object.freeze(["refined", "awakened", "masterwork", "extraSockets", "reforged"]),
+  specialProperties: Object.freeze(["orrery"]),
+  verdicts: Object.freeze(["keep", "salvage"]),
+});
+export const AUTO_SALVAGE_ROWS = Object.freeze(AUTO_SALVAGE.groups.flatMap((g) => g.rows.map((r) => Object.freeze({ ...r, slot: g.slot }))));
+const AUTO_ROW_IDS = new Set(AUTO_SALVAGE_ROWS.map((r) => r.id));
+const isPlain = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+// Normalises save.autoSalvage in place; returns it. A sound record is returned as it is (no new object).
+export function ensureAutoSalvage(save) {
+  const A = AUTO_SALVAGE, raw = save?.[A.field];
+  if (!save || typeof save !== "object") return null;
+  if (isPlain(raw) && Number(raw.v) > A.version) return raw; // a later version's record: kept as it is
+  const o = isPlain(raw) ? raw : {}, rows = isPlain(o.rows) ? o.rows : {};
+  const okRows = Object.keys(rows).every((k) => !AUTO_ROW_IDS.has(k) || A.verdicts.includes(rows[k]));
+  if (raw === o && o.v === A.version && typeof o.on === "boolean" && typeof o.relics === "boolean" && typeof o.upgrades === "boolean" && o.rows === rows && okRows) return raw;
+  const fixed = {}; for (const k of Object.keys(rows)) if (!AUTO_ROW_IDS.has(k) || A.verdicts.includes(rows[k])) fixed[k] = rows[k];
+  save[A.field] = { ...o, v: A.version, on: o.on === true, relics: o.relics !== false, upgrades: o.upgrades !== false, rows: fixed };
+  return save[A.field];
+}
+export const autoSalvageRowVerdict = (save, id) => { const v = ensureAutoSalvage(save)?.rows?.[id]; return AUTO_SALVAGE.verdicts.includes(v) ? v : AUTO_SALVAGE.rowDefault; };
+// The settings' one writer: `key` "on" | "relics" | "upgrades" (a boolean) or a row id ("keep" | "salvage").
+export function setAutoSalvage(save, key, value) {
+  const S = ensureAutoSalvage(save);
+  if (!S || Number(S.v) > AUTO_SALVAGE.version) return false;
+  if (key === "on" || key === "relics" || key === "upgrades") { S[key] = value === true; return true; }
+  if (AUTO_ROW_IDS.has(key) && AUTO_SALVAGE.verdicts.includes(value)) { S.rows[key] = value; return true; }
+  return false;
 }
 export function setSalvageYield(save, mode) {
   if (!SALVAGE_YIELD.modes.includes(mode)) return { ok: false, message: "Salvage cannot yield that." };
@@ -93,6 +155,7 @@ const returnGlyphs = (save, item) => { for (const q of item?.glyphs || []) if (q
 export function salvageItem(save, index) {
   if (!smithOpen(save, "salvage")) return { ok: false, message: lockedWhy("salvage") };
   const item = save.inventory?.[index]; if (!item) return { ok: false, message: "Nothing there to salvage." };
+  if (item[AUTO_SALVAGE.mark] === true) return { ok: false, message: `${item.name} is marked Keep. Unmark it in the Pack to salvage it.` }; // auto-salvage: a kept piece is never salvaged
   const tier = itemTier(item), iron = SMITHY.salvage.iron[tier] || 1, sphere = (hashSeed(`${save.seed}:salvage:${item.id}`) % 1000) / 1000 < SMITHY.salvage.sphereChance ? (item.slot === "armor" || item.slot === "charm" ? "armorSphere" : "weaponSphere") : null;
   returnGlyphs(save, item); save.inventory.splice(index, 1); const paid = paySalvage(save, iron); // 2026-11-18: in the chosen yield (SALVAGE_YIELD)
   if (sphere) save.materials[sphere] = (Number(save.materials[sphere]) || 0) + 1;

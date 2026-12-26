@@ -51,11 +51,11 @@
 // Runtime game.blade; saved for exact resume (savedBlade): Owed and its clocks, the Ward, Kindled Blood, the cooldowns, Frenzy,
 // Overflow, the counters and the puddles in their area. Crescents, veins, threads and bleeds end on a reload.
 // A new area ends what is in flight and the puddles; what is hers (Owed, the Ward, Kindled Blood, Overflow) stays. Death ends all.
-import { unharmablePerson } from './townsfolk.js?v=r1447-180d9b8392bd';
-import { latticePassives } from './transit-lattice.js?v=r1447-180d9b8392bd';
-import { TREPHINING_ITEM, INJECTOR_ITEM, isTrephiningBlade } from './items.js?v=r1447-180d9b8392bd';
-import { ladderPerfect, windowOf, perfectMessage } from './charge-ring.js?v=r1447-180d9b8392bd';
-import { relicStatusDamage, relicStatusDuration, RELIC_STATUS_STRETCH_MAX } from './relic-armor.js?v=r1447-180d9b8392bd'; // the Timemaster's Garb: Searing Bleed, the Injector's puddles
+import { unharmablePerson } from './townsfolk.js?v=r1451-6fc1bd550525';
+import { latticePassives } from './transit-lattice.js?v=r1451-6fc1bd550525';
+import { TREPHINING_ITEM, INJECTOR_ITEM, isTrephiningBlade } from './items.js?v=r1451-6fc1bd550525';
+import { ladderPerfect, windowOf, perfectMessage } from './charge-ring.js?v=r1451-6fc1bd550525';
+import { relicStatusDamage, relicStatusDuration, RELIC_STATUS_STRETCH_MAX } from './relic-armor.js?v=r1451-6fc1bd550525'; // the Timemaster's Garb: Searing Bleed, the Injector's puddles
 
 const f = Object.freeze;
 export const TREPHINING_BLADE = f({

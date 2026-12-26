@@ -1,11 +1,11 @@
 // Moonbeam's prototype acquisition: one deterministic rare shrine find on unvisited ground, then forgeable copies.
 // This module appends one object after terrain generation; it never edits tiles or regenerates a section. The shrine never
 // grants gear on load; the one exception is the one-time Moon Phase gift (giftMoonPhase, below), which the production start runs.
-import { homePass, registerFindObject } from './relic-hunter.js?v=r1447-180d9b8392bd'; // re-homing's pass-on (2026-12-21)
-import { hashSeed } from './random.js?v=r1447-180d9b8392bd';
-import { FIND_PLACE, reachableFindTile, settleFindSpot } from './landscape.js?v=r1447-180d9b8392bd'; // where a find may stand (reachable ground)
-import { ensureMoonbeam, ensureMoonPhaseGift, isMoonbeam, MOONBEAM_GIFT, MOONBEAM_ITEM } from './items.js?v=r1447-180d9b8392bd';
-import { normalizeSockets } from './glyphs.js?v=r1447-180d9b8392bd';
+import { homePass, registerFindObject } from './relic-hunter.js?v=r1451-6fc1bd550525'; // re-homing's pass-on (2026-12-21)
+import { hashSeed } from './random.js?v=r1451-6fc1bd550525';
+import { FIND_PLACE, reachableFindTile, settleFindSpot } from './landscape.js?v=r1451-6fc1bd550525'; // where a find may stand (reachable ground)
+import { ensureMoonbeam, ensureMoonPhaseGift, isMoonbeam, MOONBEAM_GIFT, MOONBEAM_ITEM } from './items.js?v=r1451-6fc1bd550525';
+import { normalizeSockets } from './glyphs.js?v=r1451-6fc1bd550525';
 
 export const MOONBEAM_FIND = Object.freeze({
   v: 1,

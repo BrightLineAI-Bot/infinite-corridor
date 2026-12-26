@@ -5,9 +5,9 @@
 // Tim's decisions (2026-11-04): a catch pays nothing (no marks, materials, spoils, XP or reward flags; its hunt still ends as a
 // fall does); the Questing Beast, the Psychic Crystal, the Void Walker, the Lightning Giant and the Nanobot Knight can never be caught.
 // Data and save rules only; game.ts calls in, renderer.ts draws.
-import { hashSeed } from "./random.js?v=r1447-180d9b8392bd";
-import { trapChance } from "./building.js?v=r1447-180d9b8392bd";
-import { ensureHatchling } from "./hatchling.js?v=r1447-180d9b8392bd";
+import { hashSeed } from "./random.js?v=r1451-6fc1bd550525";
+import { trapChance } from "./building.js?v=r1451-6fc1bd550525";
+import { ensureHatchling } from "./hatchling.js?v=r1451-6fc1bd550525";
 
 // One row per catchable beast. `pen`: the pen's side in tiles it takes (scaled to its footprint); `scale`: its renderer's scale as a
 // mount, its real size as met in the world (Tim, 2026-11-04: "so you can be riding a pretty huge beast"; the pack form's scale x the
@@ -298,6 +298,21 @@ export function damagePersistentMount(save, amount, { puncture = false, home = "
   if (admitted) m.recovery = { reason: puncture ? "puncture" : "defeats", admittedAt: Number(save.playSeconds) || 0, homeAtAdmission: home, progress: 0, recent: location ? [location] : [], lastLocation: location, opponentId: `hotel-opponent:${m.id}:${Number(save.playSeconds) || 0}`, encounterStarted: false, encounterComplete: false };
   else m.hp = TRICERATOPS_RIDE.health;
   return { mount: m, defeated: true, admitted };
+}
+// Tim, 2026-12-26 ("he takes a share of your healing: if you take a healing potion or something like that, it can heal him"): while
+// the Wayfarer rides the persistent Triceratops, a heal she receives from a potion, a healing refrain or skill, her hatchling or a
+// Rune Well also mends the mount by `share` of it, as fractions of each one's maximum health: she heals `healed` of `max`, so the
+// mount heals share × healed / max × TRICERATOPS_RIDE.health (a potion that restores 30% of her health restores 15% of the
+// Triceratops'), never past full. Only the ridden mount: a dismounted mount is in the stable, not in the world (game.ts dismount).
+// Lifesteal, heal-on-hit and kill heals, open-ended regeneration and max-health changes are left out (game.ts shareMountHeal).
+// A downed mount is never ridden (damagePersistentMount gets her down at 0), and one at the Beast Hotel is not, so neither heals;
+// a heal never touches `defeats` or a recovery. Applied at once to the saved mount, so it is resume-safe with nothing pending.
+export const MOUNT_HEAL = Object.freeze({ share: .5 });
+export function shareMountHeal(save, healed, max) {
+  const m = ridingMount(save), H = TRICERATOPS_RIDE.health;
+  if (!persistentMount(m) || m.recovery || !(m.hp > 0) || !(healed > 0) || !(max > 0)) return 0;
+  const n = Math.min(H - m.hp, MOUNT_HEAL.share * Math.min(1, healed / max) * H); if (!(n > 0)) return 0;
+  m.hp += n; return n;
 }
 export function noteBeastRecoveryTransition(save, location) {
   if (typeof location !== "string" || !location) return;

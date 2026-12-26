@@ -13,24 +13,24 @@
 // least that far from the Ember Refuge. A place found empty when the Wayfarer gets there (questArrive: no wreck, no crater, no
 // stair, no Revenant) is marked `miss`, and the next is resolved after it, so no step is ever stranded. And the events the
 // steps move on (questEvent: a kill, a salvage, a word with the giver, a token collected, a place cleared, a beast come home).
-import { rng, hashSeed } from "./random.js?v=r1447-180d9b8392bd";
-import { dungeonId, regionSettled, CROSSING_ROLLS } from "./world.js?v=r1447-180d9b8392bd";
-import { starfieldRolls, starPlaceAt } from "./wonders.js?v=r1447-180d9b8392bd";
-import { openSeaQuick, farSleepSection, SEA_FEATURES } from "./landscape.js?v=r1447-180d9b8392bd";
-import { canyonHere, canyonIdFor } from "./canyon.js?v=r1447-180d9b8392bd";
-import { skylandSection, SKY_PLACE, grantSeed } from "./skylands.js?v=r1447-180d9b8392bd";
-import { pentagonAt, PENTAGON } from "./pentagon.js?v=r1447-180d9b8392bd";
-import { hamletSection } from "./settlements.js?v=r1447-180d9b8392bd";
-import { HORDE, hordePerThousand } from "./revenant-horde.js?v=r1447-180d9b8392bd";
-import { GATE_REVENANT } from "./monster-pack.js?v=r1447-180d9b8392bd";
-import { ladderRoll } from "./dungeon-ladder.js?v=r1447-180d9b8392bd";
-import { farCivCentre, farCivAt, farDomainCentre } from "./far-realms.js?v=r1447-180d9b8392bd";
-import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1447-180d9b8392bd";
-import { rollMireCrypt, dreamHallRoll } from "./underlands.js?v=r1447-180d9b8392bd";
-import { annexRecord } from "./deep-annex.js?v=r1447-180d9b8392bd";
-import { ensureQuests, QUEST_RECORD } from "./journey-start.js?v=r1447-180d9b8392bd";
-import { QUESTS, QUEST_RUN_IDS, questState, questOpen, questStep, stepDone, stepPlace, stepCount, mealFrom, questFollowId } from "./quests.js?v=r1447-180d9b8392bd";
-import { DEED_WORDS, deedCarryWords } from "./hidden-deeds.js?v=r1447-180d9b8392bd"; // Hidden Deeds: a giver knows when a deed opened their quest first (and, deed leads, what the spider carried)
+import { rng, hashSeed } from "./random.js?v=r1451-6fc1bd550525";
+import { dungeonId, regionSettled, CROSSING_ROLLS } from "./world.js?v=r1451-6fc1bd550525";
+import { starfieldRolls, starPlaceAt } from "./wonders.js?v=r1451-6fc1bd550525";
+import { openSeaQuick, farSleepSection, SEA_FEATURES } from "./landscape.js?v=r1451-6fc1bd550525";
+import { canyonHere, canyonIdFor } from "./canyon.js?v=r1451-6fc1bd550525";
+import { skylandSection, SKY_PLACE, grantSeed } from "./skylands.js?v=r1451-6fc1bd550525";
+import { pentagonAt, PENTAGON } from "./pentagon.js?v=r1451-6fc1bd550525";
+import { hamletSection } from "./settlements.js?v=r1451-6fc1bd550525";
+import { HORDE, hordePerThousand } from "./revenant-horde.js?v=r1451-6fc1bd550525";
+import { GATE_REVENANT } from "./monster-pack.js?v=r1451-6fc1bd550525";
+import { ladderRoll } from "./dungeon-ladder.js?v=r1451-6fc1bd550525";
+import { farCivCentre, farCivAt, farDomainCentre } from "./far-realms.js?v=r1451-6fc1bd550525";
+import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1451-6fc1bd550525";
+import { rollMireCrypt, dreamHallRoll } from "./underlands.js?v=r1451-6fc1bd550525";
+import { annexRecord } from "./deep-annex.js?v=r1451-6fc1bd550525";
+import { ensureQuests, QUEST_RECORD } from "./journey-start.js?v=r1451-6fc1bd550525";
+import { QUESTS, QUEST_RUN_IDS, questState, questOpen, questStep, stepDone, stepPlace, stepCount, mealFrom, questFollowId } from "./quests.js?v=r1451-6fc1bd550525";
+import { DEED_WORDS, deedCarryWords } from "./hidden-deeds.js?v=r1451-6fc1bd550525"; // Hidden Deeds: a giver knows when a deed opened their quest first (and, deed leads, what the spider carried)
 
 export const QUEST_PLACES = Object.freeze({
   radius: 24, // sections searched round a quest's `from` (Chebyshev rings), a few thousand hashes at most, once
@@ -416,4 +416,4 @@ export function questLeads(save) {
   }
   return out;
 }
-export { openQuestCount } from "./quests.js?v=r1447-180d9b8392bd";
+export { openQuestCount } from "./quests.js?v=r1451-6fc1bd550525";

@@ -9,11 +9,11 @@
 // Falling is the threat, as on any tower (landscape.ts fallDamage: two levels hurt, four kill). Every rung is a jump up from the one
 // before and a short drop back down, so a pylon is climbed and left on foot; the glider makes a safe way down from a crown.
 //
-// Pure data and the yard's ground (imports only random.ts, machine-homeworld.ts and calcine-slip.js?v=r1447-180d9b8392bd's clearing helpers). The save,
-// the place, the compass and the Journal's lead are calcine.js?v=r1447-180d9b8392bd's; the game's hooks calcine-run.js?v=r1447-180d9b8392bd's; the drawings calcine-render.js?v=r1447-180d9b8392bd's.
-import { hashSeed } from "./random.js?v=r1447-180d9b8392bd";
-import { MACHINE_HOMEWORLD } from "./machine-homeworld.js?v=r1447-180d9b8392bd";
-import { clearFormsInto, clearLanes } from "./calcine-slip.js?v=r1447-180d9b8392bd";
+// Pure data and the yard's ground (imports only random.ts, machine-homeworld.ts and calcine-slip.js?v=r1451-6fc1bd550525's clearing helpers). The save,
+// the place, the compass and the Journal's lead are calcine.js?v=r1451-6fc1bd550525's; the game's hooks calcine-run.js?v=r1451-6fc1bd550525's; the drawings calcine-render.js?v=r1451-6fc1bd550525's.
+import { hashSeed } from "./random.js?v=r1451-6fc1bd550525";
+import { MACHINE_HOMEWORLD } from "./machine-homeworld.js?v=r1451-6fc1bd550525";
+import { clearFormsInto, clearLanes } from "./calcine-slip.js?v=r1451-6fc1bd550525";
 
 export const SIGNAL_PYLONS = {
   layout: 1, // the yard's layout version (save.calcine.pylonsLayout pins it per journey)

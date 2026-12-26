@@ -1,8 +1,8 @@
-import { rng, pick, hashSeed, byHash } from "./random.js?v=r1447-180d9b8392bd";
-import { annotateDungeon, DUNGEON_SIZE_PROFILES, ORDINARY_GENERATOR_VERSION } from "./dungeon-framework.js?v=r1447-180d9b8392bd";
-import { PACK_ECOLOGY_ADDITIONS, PACK_DENSITY, MONSTER_PACK_VERSION } from "./monster-pack.js?v=r1447-180d9b8392bd";
-import { LETHAL_KINDS } from "./landscape.js?v=r1447-180d9b8392bd";
-import { rosterEcology } from "./crossing-variety.js?v=r1447-180d9b8392bd"; // crossing variety (2026-12-24): a crossing pinned to a roster draws from it
+import { rng, pick, hashSeed, byHash } from "./random.js?v=r1451-6fc1bd550525";
+import { annotateDungeon, DUNGEON_SIZE_PROFILES, ORDINARY_GENERATOR_VERSION } from "./dungeon-framework.js?v=r1451-6fc1bd550525";
+import { PACK_ECOLOGY_ADDITIONS, PACK_DENSITY, MONSTER_PACK_VERSION } from "./monster-pack.js?v=r1451-6fc1bd550525";
+import { LETHAL_KINDS } from "./landscape.js?v=r1451-6fc1bd550525";
+import { rosterEcology } from "./crossing-variety.js?v=r1451-6fc1bd550525"; // crossing variety (2026-12-24): a crossing pinned to a roster draws from it
 
 export const ARENA_FAMILIES=["sentinel-manufactory","rootbound-crown","shattered-observatory","drowned-relay-rim","biomechanical-aperture","ruined-fortress-court","ash-amphitheater","alien-vault"];
 const FAMILY_RULES={
@@ -20,7 +20,7 @@ const gateTile=t=>!!t&&(t.kind==="sealedGate"||!!t.gateId);
 const FOOT_DROP=2;
 export function footFlood(map,a,pass=null,goal=-1){const w=map.width,h=map.height,T=map.tiles,seen=new Uint8Array(w*h),ax=Math.floor(a.x),ay=Math.floor(a.y),q=[ay*w+ax];if(ax<0||ay<0||ax>=w||ay>=h)return seen;seen[q[0]]=1;for(let k=0;k<q.length;k++){const i=q[k];if(i===goal)return seen;const x=i%w,y=(i-x)/w,from=T[i];for(const[dX,dY]of CARDINAL_DIRECTIONS){const nx=x+dX,ny=y+dY,j=ny*w+nx,t=T[j];if(nx<0||ny<0||nx>=w||ny>=h||seen[j]||!t||(t.blocked&&!(pass&&pass(t)))||LETHAL_KINDS.has(t.kind)||t.chasm||t.pit)continue;const rise=(Number(t.elev)||0)-(Number(from?.elev)||0);if(rise>1||-rise>FOOT_DROP)continue;seen[j]=1;q.push(j)}}return seen}
 function footReachable(map,a,b,pass=null){const g=Math.floor(b.y)*map.width+Math.floor(b.x);return footFlood(map,a,pass,g)[g]===1}
-const reachFor=(map)=>map?.crossingPlan?footReachable:reachable;
+const reachFor=(map)=>map?.crossingPlan||map?.annexFloor?.kind==="wending"/* the Wending Deep (deep-annex.ts WENDING): its floors prove their ways on foot too */?footReachable:reachable;
 export function arenaEligible(seed,rx,ry,kind="persistent"){return hashSeed(`${seed}:arena-cadence:${kind}:${rx}:${ry}`)%1000<(kind==="temporary"?18:7)}
 export function generateBespokeArena(seed,id,{kind="persistent",family=null,cleared=false}={}){const r=rng(`${seed}:arena:v1:${id}`),f=family||pick(r,ARENA_FAMILIES),rule=FAMILY_RULES[f],layout=pick(r,layouts),width=36,height=30,tiles=[];for(let y=0;y<height;y++)for(let x=0;x<width;x++)tiles.push({x,y,kind:"void",blocked:true});const room=(x0,y0,x1,y1)=>{for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)carve(tiles,width,x,y,rule.floor)};room(14,23,21,28);room(8,8,27,21);if(layout==="ring-bridge"){room(4,11,31,16);room(15,4,20,25)}else if(layout==="cross-court"){room(3,13,32,17);room(16,3,20,26)}else{room(5,7,16,18);room(19,11,30,22);room(14,14,22,18)}for(let y=18;y<=24;y++)room(16,y,19,y);const entry={x:18,y:27},objective={x:18,y:11},exit={x:18,y:27},map={seed,id,recipe:"bespoke-arena",arena:true,arenaKind:kind,family,arenaFamily:f,name:f.replaceAll("-"," ").replace(/\b\w/g,c=>c.toUpperCase()),identity:`${kind} bespoke arena`,width,height,tiles,entry,objective,exit,layout,objects:[{id:"arena-exit",kind:"exit",x:exit.x,y:exit.y,state:"open",actions:["exit"]},{id:"arena-recovery",kind:"deepAnchor",x:entry.x+2,y:entry.y,state:"active",actions:["recover"]}],enemySpawns:cleared?[]:[{id:`${id}:boss`,kind:rule.boss,x:objective.x,y:objective.y,boss:true,worldBoss:true,arenaId:id}],diagnostic:{family:f,layout,size:"bounded",hazardPackage:rule.hazard,reachable:false,kind}};map.diagnostic.reachable=reachable(map,entry,objective)&&reachable(map,objective,exit);return annotateDungeon(map,{classification:"bounded-arena",discoveryEnabled:false,generatorVersion:1,sizeProfile:"arena"})}
 export function arenaDescriptor(map){return{family:map.arenaFamily,layout:map.layout,size:`${map.width}x${map.height}`,hazardPackage:map.diagnostic?.hazardPackage,lifecycle:map.arenaKind,traversalValidation:map.diagnostic?.reachable===true?"pass":"fail"}}

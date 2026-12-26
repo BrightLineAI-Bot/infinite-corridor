@@ -12,11 +12,11 @@
 // build also keeps `gear: { primary, secondary }`, the tags of the weapon and tool it was left with. Switching to it equips
 // them from the pack when they are there (a piece that was salvaged or sold is named in the message instead). Gear gets a
 // tag (`item.tag`, additive) the first time a preset records it; the tag rides with the item wherever it goes.
-import { socketGlyph, GLYPHS, growSockets } from "./glyphs.js?v=r1447-180d9b8392bd";
-import { ALT_PASSIVES } from "./constellation.js?v=r1447-180d9b8392bd";
-import { ensureLattice } from "./transit-lattice.js?v=r1447-180d9b8392bd";
-import { togglePreset } from "./spell-slots.js?v=r1447-180d9b8392bd";
-import { normalizeItemUpgrade } from "./items.js?v=r1447-180d9b8392bd";
+import { socketGlyph, GLYPHS, growSockets } from "./glyphs.js?v=r1451-6fc1bd550525";
+import { ALT_PASSIVES } from "./constellation.js?v=r1451-6fc1bd550525";
+import { ensureLattice } from "./transit-lattice.js?v=r1451-6fc1bd550525";
+import { togglePreset } from "./spell-slots.js?v=r1451-6fc1bd550525";
+import { normalizeItemUpgrade } from "./items.js?v=r1451-6fc1bd550525";
 
 const ids = (list) => (Array.isArray(list) ? list.filter((q) => typeof q === "string" && q) : []);
 export function normalizeBuild(b) {

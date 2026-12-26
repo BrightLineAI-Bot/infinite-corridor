@@ -15,8 +15,8 @@
 // floor and the tendrils that burst up, Kindled Blood's flames and embers, Searing Bleed's drops, the Injector's bolts and
 // ampoules, and flashes. The puddles are the ground pass's (renderer.ts drawBladeGround: Close View captures it into its floor).
 // Reduced motion holds every orbit, flicker and rise still and uses fewer slots.
-import { TREPHINING_BLADE as B, inPuddle } from './trephining-blade.js?v=r1447-180d9b8392bd';
-import { swingIndicator } from './melee-swing.js?v=r1447-180d9b8392bd';
+import { TREPHINING_BLADE as B, inPuddle } from './trephining-blade.js?v=r1451-6fc1bd550525';
+import { swingIndicator } from './melee-swing.js?v=r1451-6fc1bd550525';
 
 const f = Object.freeze;
 const hexRgb = (h) => { const n = parseInt(String(h).slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
