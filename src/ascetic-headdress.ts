@@ -664,7 +664,7 @@ export const ASCETIC_LOOK = Object.freeze({
   // larger and smaller"): `max` slots lit by the stored heat on a tight ring `radius` tiles out, `size` tiles across (x `far`..`near`
   // with the orbit), `alpha` (semi-translucent), `halo` x the disc, `speed` turns a second, `bob` tiles, Standard View's `lift` tiles.
   // Never larger with more heat.
-  orbs: Object.freeze({ max: 6, radius: .75, size: .34, alpha: .65, halo: 1.3, far: .7, near: 1.15, speed: .06, bob: .04, lift: .9 }),
+  orbs: Object.freeze({ max: 6, radius: .75, size: .4, alpha: .65, halo: 1.3, far: .7, near: 1.15, speed: .06, bob: .04, lift: .9 }),
   // Viscera Spikes (Standard View; Close View's solid spikes: ascetic-spikes-cv.ts): the ground splits (`crack` s), a spike of
   // crimson flesh tipped with bone thrusts up through the foe (or arcs over into the foe it curves to) by `thrust` of its life,
   // holds, and sinks from `sink`; `side` smaller spikes round its root; `height` tiles; `drops` thrown at the strike.
