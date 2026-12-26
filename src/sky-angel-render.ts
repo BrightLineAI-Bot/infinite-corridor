@@ -12,9 +12,9 @@ const TAU = Math.PI * 2;
 export const ANGEL_SPRITE = Object.freeze({
   max: 96, // cached body pictures at most (oldest dropped first)
   glowMax: 24,
-  fps: Object.freeze({ sixfoldHerald: 7, fourfacedWarden: 6, vigilWheel: 5 }),
-  frames: Object.freeze({ sixfoldHerald: 4, fourfacedWarden: 4, vigilWheel: 8 }),
-  box: Object.freeze({ sixfoldHerald: Object.freeze({ w: 3.2, h: 3, foot: 2.75 }), fourfacedWarden: Object.freeze({ w: 3, h: 2.9, foot: 2.6 }), vigilWheel: Object.freeze({ w: 3.4, h: 3.3, foot: 2.95 }) }),
+  fps: Object.freeze({ sixfoldHerald: 7, fourfacedWarden: 6, vigilWheel: 5, lotusVotary: 4, cloudbearer: 4 }),
+  frames: Object.freeze({ sixfoldHerald: 4, fourfacedWarden: 4, vigilWheel: 8, lotusVotary: 4, cloudbearer: 4 }),
+  box: Object.freeze({ sixfoldHerald: Object.freeze({ w: 3.2, h: 3, foot: 2.75 }), fourfacedWarden: Object.freeze({ w: 3, h: 2.9, foot: 2.6 }), vigilWheel: Object.freeze({ w: 3.4, h: 3.3, foot: 2.95 }), lotusVotary: Object.freeze({ w: 2.6, h: 2.6, foot: 2.35 }), cloudbearer: Object.freeze({ w: 2.8, h: 2.5, foot: 2.25 }) }),
   bob: Object.freeze([1.3, .03]),
 });
 let quietNow = false; // Reduced Motion or safe mode, as the frame's telegraphs and effects were told (monster-render.ts)
@@ -83,6 +83,11 @@ function wheelGeometry(frame, pose) {
   const n = ANGEL_SPRITE.frames.vigilWheel, ph = frame / n * TAU, flare = pose === 2 ? 1.08 : pose === 1 ? 1.03 : 1;
   return { ph, rings: [[.98 * flare, .3, ph], [.8 * flare, -1.05, ph + 2.1], [.62 * flare, 1.35, ph + 4.2]], c: [0, 1.32] };
 }
+// The Lotus Votary's eight arms (the right four; the left mirror them): shoulder, angle (math, up positive) and the offering each holds.
+const VOTARY_ARMS = Object.freeze([[1.3, "blades"], [.72, "bow"], [.12, "lamp"], [-.45, "noose"]]);
+function votaryGeometry(frame, pose) { const sway = Math.sin(frame / ANGEL_SPRITE.frames.lotusVotary * TAU) * .06, lift = pose ? .14 : 0, shoulder = [.15, 1.28], len = .66;
+  return { shoulder, len, hands: VOTARY_ARMS.map(([a, what], i) => { const ang = a + sway * (i % 2 ? 1 : -1) + (i === 0 ? lift : 0); return [shoulder[0] + Math.cos(ang) * len, shoulder[1] + Math.sin(ang) * len, ang, what]; }) }; }
+function bearerGeometry(frame, pose) { const step = Math.sin(frame / ANGEL_SPRITE.frames.cloudbearer * TAU), curl = pose === 1 ? 1 : pose === 2 ? -1 : 0; return { step, curl }; }
 function ringPoint(R, rot, ph, theta, c) { const rx = R, ry = R * (.22 + .78 * Math.abs(Math.cos(ph))), x0 = Math.cos(theta) * rx, y0 = Math.sin(theta) * ry, cr = Math.cos(rot), sr = Math.sin(rot); return [c[0] + x0 * cr + y0 * sr, c[1] + x0 * sr - y0 * cr]; } // on the ring paintWheel strokes (its rotation -rot, canvas y down)
 function eyeTable(kind, frame, pose) {
   const out = [];
@@ -95,6 +100,12 @@ function eyeTable(kind, frame, pose) {
     for (const side of [-1, 1]) for (const i of [1, 3, 5]) { const [x, y, a, L] = G.feathers[i]; out.push(side * (x + Math.cos(a) * L * .55), y + Math.sin(a) * L * .55, .062); }
     for (let i = 0; i < 4; i++) { const a = G.spin + i * TAU / 4; out.push(Math.cos(a) * .3, .48 + Math.sin(a) * .38, .05); } // on the wheel's rim
     out.push(-.075, 1.72, .045, .075, 1.72, .045, 0, 1.8, .04, -.42, 1.75, .035, .3, 1.73, .035); // the cat's three, the raptor's, the bull's
+  } else if (kind === "lotusVotary") {
+    const G = votaryGeometry(frame, pose); out.push(-.05, 1.5, .028, .05, 1.5, .028); // its two, half open
+    for (const side of [-1, 1]) for (const [x, y] of G.hands) out.push(side * x, y, .035); // an eye in every palm
+  } else if (kind === "cloudbearer") {
+    out.push(.7, 1.12, .045); // its eye
+    out.push(.34, 1.26, .05, .38, 1.06, .05, .32, .86, .045); // the eyes in the pattern of its ear
   } else if (kind === "vigilWheel") {
     const G = wheelGeometry(frame, pose);
     G.rings.forEach(([R, rot, ph], j) => { for (let i = 0; i < 5; i++) { const [x, y] = ringPoint(R, rot, ph, i * TAU / 5 + j * .6 + ph * .5, G.c); out.push(x, y, .07); } });
@@ -102,7 +113,7 @@ function eyeTable(kind, frame, pose) {
   }
   return Float32Array.from(out);
 }
-const EYES = Object.fromEntries(["sixfoldHerald", "fourfacedWarden", "vigilWheel"].map((kind) => [kind, POSES.map((_, pose) => Array.from({ length: ANGEL_SPRITE.frames[kind] }, (__, f) => eyeTable(kind, f, pose)))]));
+const EYES = Object.fromEntries(["sixfoldHerald", "fourfacedWarden", "vigilWheel", "lotusVotary", "cloudbearer"].map((kind) => [kind, POSES.map((_, pose) => Array.from({ length: ANGEL_SPRITE.frames[kind] }, (__, f) => eyeTable(kind, f, pose)))]));
 export const angelEyeCount = (kind) => (EYES[kind]?.[0]?.[0]?.length || 0) / 3;
 // The eyes, live: almond, iris, a pupil turned toward her, a glint; a lid when this eye blinks.
 function drawEyes(ctx, q, kind, frame, pose, quiet, bob = 0) {
@@ -188,7 +199,68 @@ function paintWheel(ctx, q, frame, pose) {
   flame(ctx, X(c[0]), Y(c[1] - .22), u * .22, u * .62, gold, light); cachedGlow(ctx, X(c[0]), Y(c[1]), u * .5, "#ffffff", pose ? .9 : .7);
   ctx.restore();
 }
-const PAINT = { sixfoldHerald: paintHerald, fourfacedWarden: paintWarden, vigilWheel: paintWheel };
+// The Lotus Votary: a figure seated on a lotus of light a hand's breadth off the stone, a ring of flame behind it, eight arms fanned out,
+// each hand with its offering (a blade, a bow, a lamp, a noose of light) and an eye in its palm (drawn live); a stepped crown; a face
+// that never changes. Winding up, the hand whose turn it is lifts and the ring brightens.
+function paintVotary(ctx, q, frame, pose) {
+  const { k, b, u, p } = q, [ivory, deep, gold, light] = p, G = votaryGeometry(frame, pose), X = (x) => k + q.flip * x * u, Y = (y) => b - y * u, ol = Math.max(1, u * .018);
+  ctx.save(); ctx.fillStyle = "rgba(20,14,4,.3)"; ctx.beginPath(); ctx.ellipse(k, b, u * .45, u * .12, 0, 0, TAU); ctx.fill();
+  cachedGlow(ctx, X(0), Y(1.2), u * 1.2, gold, pose ? .5 : .3);
+  ellipseStroke(ctx, X(0), Y(1.42), u * .74, u * .74, 0, gold, Math.max(2, u * .06)); ellipseStroke(ctx, X(0), Y(1.42), u * .68, u * .68, 0, light, Math.max(1, u * .015)); // the ring of flame
+  for (let i = 0; i < 14; i++) { const a = i * TAU / 14, x = Math.cos(a) * .76, y = 1.42 + Math.sin(a) * .76; ctx.save(); ctx.translate(X(x), Y(y)); ctx.rotate(-a * q.flip + Math.PI / 2 * q.flip); flame(ctx, 0, 0, u * .05, u * .16, gold, light); ctx.restore(); }
+  for (const side of [-1, 1]) for (const [hx, hy, a, what] of G.hands) { // the arms, behind the body
+    const sx = side * G.shoulder[0], sy = G.shoulder[1], ex = side * hx, ey = hy, mx = (sx + ex) / 2 + side * .04, my = (sy + ey) / 2 + .05;
+    ctx.strokeStyle = deep; ctx.lineWidth = Math.max(2, u * .07); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(X(sx), Y(sy)); ctx.quadraticCurveTo(X(mx), Y(my), X(ex), Y(ey)); ctx.stroke();
+    ctx.strokeStyle = "#e3c08a"; ctx.lineWidth = Math.max(1.5, u * .05); ctx.beginPath(); ctx.moveTo(X(sx), Y(sy)); ctx.quadraticCurveTo(X(mx), Y(my), X(ex), Y(ey)); ctx.stroke();
+    ctx.fillStyle = gold; ctx.beginPath(); ctx.arc(X(sx + (ex - sx) * .75), Y(sy + (ey - sy) * .75), u * .03, 0, TAU); ctx.fill(); // a bracelet
+    ctx.fillStyle = "#e3c08a"; ctx.beginPath(); ctx.arc(X(ex), Y(ey), u * .055, 0, TAU); ctx.fill(); ctx.strokeStyle = deep; ctx.lineWidth = ol; ctx.stroke(); // the open hand
+    const dx = Math.cos(a) * side, dy = Math.sin(a); ctx.strokeStyle = deep; ctx.lineWidth = ol;
+    if (what === "blades") { ctx.fillStyle = light; ctx.beginPath(); ctx.moveTo(X(ex + dx * .04 - dy * .02), Y(ey + dy * .04 + dx * .02)); ctx.lineTo(X(ex + dx * .34), Y(ey + dy * .34)); ctx.lineTo(X(ex + dx * .04 + dy * .02), Y(ey + dy * .04 - dx * .02)); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    else if (what === "bow") { ctx.strokeStyle = gold; ctx.lineWidth = Math.max(1.5, u * .03); ctx.beginPath(); ctx.arc(X(ex + dx * .06), Y(ey + dy * .06), u * .18, -a * q.flip - 1.2, -a * q.flip + 1.2); ctx.stroke(); }
+    else if (what === "lamp") { ctx.fillStyle = gold; ctx.beginPath(); ctx.ellipse(X(ex), Y(ey + .07), u * .08, u * .03, 0, 0, TAU); ctx.fill(); flame(ctx, X(ex), Y(ey + .08), u * .045, u * .17, gold, light); }
+    else { ctx.strokeStyle = light; ctx.lineWidth = Math.max(1, u * .022); ctx.beginPath(); ctx.ellipse(X(ex + dx * .14), Y(ey + dy * .14), u * .1, u * .08, 0, 0, TAU); ctx.stroke(); }
+  }
+  // the lotus seat
+  for (let i = 0; i < 9; i++) { const a = (i / 8) * Math.PI, x = Math.cos(a) * .42, w = .12; ctx.fillStyle = i % 2 ? "#f6d7d0" : ivory; ctx.beginPath(); ctx.ellipse(X(x), Y(.5 + Math.sin(a) * .06), u * w, u * .2, -Math.cos(a) * .6 * q.flip, 0, TAU); ctx.fill(); ctx.strokeStyle = gold; ctx.lineWidth = ol; ctx.stroke(); }
+  // the body, seated: crossed legs, a narrow waist, a broad chest hung with gold
+  ctx.fillStyle = "#e3c08a"; ctx.beginPath(); ctx.ellipse(X(0), Y(.66), u * .34, u * .12, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = deep; ctx.lineWidth = ol; ctx.stroke();
+  ctx.fillStyle = "#e3c08a"; ctx.beginPath(); ctx.moveTo(X(-.13), Y(.7)); ctx.quadraticCurveTo(X(-.1), Y(1.0), X(-.2), Y(1.3)); ctx.lineTo(X(.2), Y(1.3)); ctx.quadraticCurveTo(X(.1), Y(1.0), X(.13), Y(.7)); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = gold; ctx.lineWidth = Math.max(1.5, u * .03); ctx.beginPath(); ctx.moveTo(X(-.16), Y(1.24)); ctx.quadraticCurveTo(X(0), Y(1.05), X(.16), Y(1.24)); ctx.stroke();
+  ctx.fillStyle = "#e3c08a"; ctx.beginPath(); ctx.ellipse(X(0), Y(1.5), u * .13, u * .15, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = deep; ctx.lineWidth = ol; ctx.stroke(); // the face
+  ctx.fillStyle = gold; ctx.beginPath(); ctx.moveTo(X(-.14), Y(1.6)); ctx.lineTo(X(-.1), Y(1.78)); ctx.lineTo(X(-.05), Y(1.74)); ctx.lineTo(X(0), Y(1.92)); ctx.lineTo(X(.05), Y(1.74)); ctx.lineTo(X(.1), Y(1.78)); ctx.lineTo(X(.14), Y(1.6)); ctx.closePath(); ctx.fill(); ctx.stroke(); // the crown, stepped
+  ctx.strokeStyle = deep; ctx.lineWidth = ol; ctx.beginPath(); ctx.moveTo(X(-.03), Y(1.43)); ctx.quadraticCurveTo(X(0), Y(1.41), X(.03), Y(1.43)); ctx.stroke(); // a still mouth
+  if (pose) cachedGlow(ctx, X(0), Y(1.42), u * .55, "#ffffff", .45);
+  ctx.restore();
+}
+// The Cloudbearer: an elephant-like titan in three-quarter view (it faces the way it walks): ivory hide, four columns of legs banded in
+// gold, a gold caparison with lotus roundels over its back and a pavilion of light on it under a halo, a great fan ear patterned with eyes
+// (drawn live), three trunks, six tusks banded in gold. Winding up its trunks curl up; striking they sweep down and out.
+function paintBearer(ctx, q, frame, pose) {
+  const { k, b, u, p } = q, [ivory, deep, gold, light] = p, G = bearerGeometry(frame, pose), X = (x) => k + q.flip * x * u, Y = (y) => b - y * u, ol = Math.max(1, u * .015), shade = "#c9b998";
+  const leg = (x, dy, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(X(x - .12), Y(.95)); ctx.lineTo(X(x - .13), Y(.04 + dy)); ctx.lineTo(X(x + .13), Y(.04 + dy)); ctx.lineTo(X(x + .12), Y(.95)); ctx.closePath(); ctx.fill(); ctx.strokeStyle = deep; ctx.lineWidth = ol; ctx.stroke(); ctx.fillStyle = gold; ctx.fillRect(Math.min(X(x - .14), X(x + .14)), Y(.2 + dy), Math.abs(X(x + .14) - X(x - .14)), u * .06); };
+  ctx.save(); ctx.fillStyle = "rgba(20,14,4,.35)"; ctx.beginPath(); ctx.ellipse(X(.05), b, u * 1.05, u * .22, 0, 0, TAU); ctx.fill();
+  cachedGlow(ctx, X(-.25), Y(1.75), u * .8, gold, .32);
+  leg(-.5, Math.max(0, G.step) * .05, shade); leg(.42, Math.max(0, -G.step) * .05, shade); // the far legs
+  ctx.strokeStyle = deep; ctx.lineWidth = Math.max(1.5, u * .03); ctx.beginPath(); ctx.moveTo(X(-.95), Y(1.05)); ctx.quadraticCurveTo(X(-1.08), Y(.8), X(-1.02), Y(.55)); ctx.stroke(); // its tail
+  ctx.fillStyle = ivory; ctx.beginPath(); ctx.ellipse(X(-.15), Y(1.02), u * .86, u * .5, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = deep; ctx.lineWidth = ol; ctx.stroke(); // the body
+  ctx.fillStyle = gold; ctx.beginPath(); ctx.moveTo(X(-.82), Y(1.12)); ctx.quadraticCurveTo(X(-.2), Y(1.66), X(.42), Y(1.18)); ctx.lineTo(X(.34), Y(.78)); ctx.quadraticCurveTo(X(-.2), Y(.92), X(-.74), Y(.8)); ctx.closePath(); ctx.fill(); ctx.stroke(); // the caparison
+  for (const x of [-.55, -.2, .15]) { const y = 1.05 + (x === -.2 ? .06 : 0); ctx.fillStyle = "#b8325a"; ctx.beginPath(); ctx.arc(X(x), Y(y), u * .075, 0, TAU); ctx.fill(); ctx.fillStyle = light; for (let i = 0; i < 6; i++) { const a = i * TAU / 6; ctx.beginPath(); ctx.arc(X(x + Math.cos(a) * .052), Y(y + Math.sin(a) * .052), u * .022, 0, TAU); ctx.fill(); } } // lotus roundels
+  ctx.fillStyle = light; for (let i = 0; i < 12; i++) { const x = -.72 + i * .095, y = .8 + Math.sin((i / 11) * Math.PI) * .1; ctx.beginPath(); ctx.moveTo(X(x - .03), Y(y + .02)); ctx.lineTo(X(x), Y(y - .07)); ctx.lineTo(X(x + .03), Y(y + .02)); ctx.fill(); } // its fringe
+  ctx.strokeStyle = light; ctx.globalAlpha = .75; ctx.lineWidth = Math.max(1.5, u * .025); ctx.beginPath(); ctx.moveTo(X(-.5), Y(1.42)); ctx.quadraticCurveTo(X(-.52), Y(1.82), X(-.22), Y(1.9)); ctx.quadraticCurveTo(X(.08), Y(1.82), X(.06), Y(1.42)); ctx.stroke(); ctx.globalAlpha = 1; // the pavilion of light
+  ellipseStroke(ctx, X(-.22), Y(2.02), u * .3, u * .08, 0, gold, Math.max(1.5, u * .03)); // its halo
+  leg(-.68, Math.max(0, -G.step) * .05, ivory); leg(.24, Math.max(0, G.step) * .05, ivory); // the near legs
+  ctx.fillStyle = ivory; ctx.beginPath(); ctx.ellipse(X(.36), Y(1.1), u * .3, u * .4, -.15 * q.flip, 0, TAU); ctx.fill(); ctx.strokeStyle = deep; ctx.lineWidth = ol; ctx.stroke(); ctx.strokeStyle = gold; ctx.beginPath(); ctx.ellipse(X(.36), Y(1.1), u * .23, u * .32, -.15 * q.flip, 0, TAU); ctx.stroke(); // the near ear
+  ctx.fillStyle = ivory; ctx.beginPath(); ctx.ellipse(X(.66), Y(1.08), u * .3, u * .3, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = deep; ctx.stroke(); // the head
+  ctx.fillStyle = gold; ctx.beginPath(); ctx.moveTo(X(.7), Y(1.36)); ctx.lineTo(X(.77), Y(1.27)); ctx.lineTo(X(.7), Y(1.19)); ctx.lineTo(X(.63), Y(1.27)); ctx.closePath(); ctx.fill(); // the brow jewel
+  const tusk = (bx, by, tx, ty, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(X(bx), Y(by + .06)); ctx.quadraticCurveTo(X((bx + tx) / 2), Y((by + ty) / 2 - .02), X(tx), Y(ty)); ctx.quadraticCurveTo(X((bx + tx) / 2 - .03), Y((by + ty) / 2 - .12), X(bx), Y(by - .06)); ctx.closePath(); ctx.fill(); ctx.strokeStyle = deep; ctx.lineWidth = ol; ctx.stroke(); ctx.strokeStyle = gold; ctx.lineWidth = Math.max(1.5, u * .025); ctx.beginPath(); ctx.moveTo(X(bx + (tx - bx) * .2), Y(by + (ty - by) * .2 - .03)); ctx.lineTo(X(bx + (tx - bx) * .2), Y(by + (ty - by) * .2 + .03)); ctx.stroke(); };
+  for (const [tx, ty] of [[1.06, 1.02], [1.12, .8], [1.02, .58]]) tusk(.74, .9, tx, ty, shade); // the far three
+  const trunk = (x1, y1, c, w) => { ctx.lineCap = "round"; ctx.strokeStyle = deep; ctx.lineWidth = Math.max(3, u * w); ctx.beginPath(); ctx.moveTo(X(.82), Y(.98)); ctx.quadraticCurveTo(X(.98 + c * .1), Y(.6 + c * .5), X(x1), Y(y1)); ctx.stroke(); ctx.strokeStyle = ivory; ctx.lineWidth = Math.max(2, u * (w - .03)); ctx.stroke(); };
+  trunk(1.02, .24 + G.curl * .62, G.curl, .12); trunk(.9, .2 + G.curl * .55, G.curl, .11); trunk(1.16, .3 + G.curl * .6, G.curl, .11); // three trunks
+  for (const [tx, ty] of [[1.14, 1.1], [1.22, .86], [1.1, .62]]) tusk(.8, .92, tx, ty, ivory); // the near three
+  if (pose === 2) cachedGlow(ctx, X(1), Y(.5), u * .5, light, .4);
+  ctx.restore();
+}
+const PAINT = { sixfoldHerald: paintHerald, fourfacedWarden: paintWarden, vigilWheel: paintWheel, lotusVotary: paintVotary, cloudbearer: paintBearer };
 const poseIndex = (state) => state === "windup" ? 1 : state === "attack" ? 2 : 0;
 // One angel: its body stamped from the cache (bobbing gently), then its eyes.
 function drawAngel(ctx, q) {
@@ -208,7 +280,7 @@ function drawAngel(ctx, q) {
   ctx.drawImage(sprite, q.k - sprite.width * scale / 2, q.b - u * box.foot * scale + bob, sprite.width * scale, sprite.height * scale);
   drawEyes(ctx, q, kind, frame, pose, quiet, bob);
 }
-export const ANGEL_BODIES = { sixfoldHerald: drawAngel, fourfacedWarden: drawAngel, vigilWheel: drawAngel };
+export const ANGEL_BODIES = { sixfoldHerald: drawAngel, fourfacedWarden: drawAngel, vigilWheel: drawAngel, lotusVotary: drawAngel, cloudbearer: drawAngel };
 
 // ---------------------------------------------------------------- telegraphs (monster-render.ts drawPackTelegraphs) and effects
 export const ANGEL_TELE = new Set(["angelGaze", "angelRays", "angelAura"]);
@@ -222,7 +294,7 @@ export function drawAngelTele(ctx, e, tele, cx, cy, s, now, palette) {
     if (!tele.charging) { ctx.strokeStyle = gold; ctx.globalAlpha = .5 * pulse; ctx.lineWidth = Math.max(1, s * .05); for (let i = 1; i <= 3; i++) { ctx.beginPath(); ctx.arc(cx, cy, L * i / 3.2, tele.angle - half, tele.angle + half); ctx.stroke(); } ctx.globalAlpha = 1; }
   } else if (tele.type === "angelRays") {
     for (let i = 0; i < tele.n; i++) {
-      const a = tele.angle + (tele.halo ? (i + .5) : i) * TAU / tele.n, ex = cx + Math.cos(a) * tele.length * s, ey = cy + Math.sin(a) * tele.length * s;
+      const a = tele.fan ? tele.angle + (i - (tele.n - 1) / 2) * tele.fan : tele.angle + (tele.halo ? (i + .5) : i) * TAU / tele.n, ex = cx + Math.cos(a) * tele.length * s, ey = cy + Math.sin(a) * tele.length * s;
       if (tele.charging) { ctx.strokeStyle = PINK.edge; ctx.lineWidth = Math.max(1, s * .05); ctx.setLineDash([s * .2, s * .12]); ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(ex, ey); ctx.stroke(); ctx.setLineDash([]); }
       else for (const [w, c] of [[tele.width * 1.6, gold + "44"], [tele.width, gold + "aa"], [tele.width * .35, light]]) { ctx.strokeStyle = c; ctx.lineWidth = Math.max(1, s * w * (.9 + pulse * .2)); ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(ex, ey); ctx.stroke(); }
     }

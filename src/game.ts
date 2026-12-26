@@ -119,7 +119,7 @@ import { sectionAtlasColor } from "./atlas-colors.ts";
 import { SEED_REALMS, realmSeedKinds, realmOfSeed, seedRealmId, isSeedRealmId, generateSeedRealm, seedRealmFallback, realmDestination, dropSeedRealms, realmCacheFind, realmViscera } from "./seed-realms.ts"; // seed realms
 import { roofDeckAt, roofDeckById, roofDeckIndex, roofDecksOfTile, roofDeckLevelOfTile, roofDeckNear, roofDeckUnderBox, validRoofDeck, normalizeRoofDeck, roofDecksApply, markHeartlandDecks } from "./roof-decks.ts"; // roof decks (Tim, 2026-11-12)
 import { ensureSkylands, SEEDS, SEED_FINDS, SEED_TRAVEL, seedCount, grantSeed, consumeSeed, seedFindRoll, seedFindFlag, seedHopTarget, validOpalPassage, ensureSeeds } from "./skylands.ts";
-import { SKY_ANGELS, angelTune } from "./sky-angels.ts"; // the Skylands' angels (Tim, 2026-12-26)
+import { SKY_ANGELS, angelTune, angelPinned, stampSkyAngels } from "./sky-angels.ts"; // the Skylands' angels (Tim, 2026-12-26)
 import { SKYLANDS, SKY_BASE, validSkySummitRoute, skylandAdmission, skyVitals, skyRoleOf, SKY_PLACE, SKY_ANNEX, VISCERA, DAIS, visceraOf, isDivineRun, takePact, visceraEarned, visceraScale, pactWords, skyAnnexStair, skyAnnexFloor, skyAnnexNext, isSkyland, skylandSection, skylandTierOf, skylandScale, skylandWave, beginSkyland, completeSkyland, skylandPlan, skylandModeOf, skylandHops, skylandHop, SKY_MODES, buildSkyway, buildSkyDiscs, discAt, SKY_DAIS, SKY_ISLES, SKY_GRAND, skyIslesOf, skyIsleCount, isleOfRound, takeDeclared, rerunOffer, rerunId, rerunCost, rerunnable, rerunJumps, rerunJumpCost, declaredMode, visceraPayout } from "./skylands.ts";
 import { HITSTOP_ACTORS, hitStopActorMs, beginHitStop, tickHitStop, normalizeHitStop, holdFoe, foeHeld } from "./hitstop-actors.ts"; // per-actor hit-stop (Tim, 2026-11-19)
 import { GREAT_SWEEP_SWING, GREAT_SWEEP_RECORD_VERSION, normalizeToolSwing, SWEEP_FREEZE, sweepFrozen } from "./great-sweep.ts"; // the Great Sweep's 360° swing; its awakened freeze
@@ -7430,7 +7430,7 @@ export class Game {
       const echoes = [...new Set(spawns.filter((q) => q.skyEcho).map((q) => WORLD_BEASTS[q.skyEcho].name))];
       this.message = echoes.length ? `The sky gathers itself into ${echoes.join(" and ")}${spawns.length > echoes.length ? ", and keepers beside" : ""}.` : plan[h.skyWave].boss ? (h.skyWave === plan.length - 1 ? "The sky darkens over the last island. Its keeper comes." : "Keepers step down out of the light.") : "More of them drop out of the open sky.";
       if (this.map.skyIsles) this.message = `Island ${isleOfRound(h.skyWave, plan.length, this.map.skyIsles.length) + 1} of ${this.map.skyIsles.length}: ${this.message}`;
-      if (spawns.some((q) => q.skyAngelLead)) this.message = `${this.message} ${SKY_ANGELS.text.lead}`; // the Skylands' angels: a Vigil Wheel leads this round
+      { const lead = spawns.find((q) => q.skyAngelLead); if (lead) this.message = `${this.message} ${lead.kind === "cloudbearer" ? SKY_ANGELS.text.cloudbearer : SKY_ANGELS.text.lead}`; } // the Skylands' angels: a Vigil Wheel leads this round
       return;
     }
     h.resolved = true; h.visitOpen = false; const tier = this.map.skyTier || 0;
@@ -7644,7 +7644,7 @@ export class Game {
   climbAnnex(id) {
     this.snapshotArea(); const was = this.areaId(); delete (this.save.session.areas || {})[was];
     this.save.session.activeDungeonId = id; this.save.session.activeDungeonLevelId = null;
-    const h = dungeonHistory(this.save, id); h.gatePredatorSpawnThreshold = 0; h.skyWave = 0; h.visits++; h.visitOpen = true; if (isDivineRun(id)) { if (visceraOf(this.save) > 0) h.skyHold = true; else h.skyPact = takePact(this.save); } // release 682; 686
+    const h = dungeonHistory(this.save, id); h.gatePredatorSpawnThreshold = 0; h.skyWave = 0; h.visits++; h.visitOpen = true; if (angelPinned(was, this.save)) stampSkyAngels(h); /* the Skylands' angels: only a chain begun pinned stays pinned */ if (isDivineRun(id)) { if (visceraOf(this.save) > 0) h.skyHold = true; else h.skyPact = takePact(this.save); } // release 682; 686
     this.loadArea("dungeon"); this.player.x = this.map.entry?.x ?? 18; this.player.y = (this.map.entry?.y ?? 27) - 1; relocateIfStranded(this.player, this.map, mapWidth(this.map, "dungeon")); this.settleArrival();
     const f = skyAnnexFloor(id); this.message = f === 3 ? `${SKY_ANNEX.name}, the last island: a Divine Challenge. Echoes of the beasts you have felled wait here.` : `${SKY_ANNEX.name}, skyway ${f} of 3. More wings in the clouds, and fiercer.`;
     (this.questNotices ||= []).push({ title: SKY_ANNEX.name.toUpperCase(), detail: f === 3 ? "3 of 3 · the Divine Challenge" : `skyway ${f} of 3`, kind: "quest" }); this.sync(); return { ok: true, message: this.message };
@@ -8067,7 +8067,7 @@ export class Game {
       const chosen=r.canopy||o.skyAnnex?null:takeDeclared(this.save);/* Tim, 2026-11-30: a Deep Annex stair climbs its own skyways; a paid choice waits for the next ordinary stair *//* 2026-11-30: what the stair dais was paid for (SKY_DAIS), taken up by this climb */const b=beginSkyland(this.save,{rx:this.rx,ry:this.ry},r.tier,chosen||r.mode);/* 631: the canopy's door is always a cloud hold */if(!b.ok){this.message=b.message;return{ok:false,message:b.message}}if(chosen)b.message=`As you chose at the dais: ${b.message}`;else if(o.skyAnnex&&declaredMode(this.save))b.message=`${b.message} The choice you paid for at the dais waits for an ordinary Sky Stair.`;
       if(b.gate){this.skyHop(b.id,b.message);return{ok:true,message:this.message}}/* release 589: a sky gate */
       this.save.session.dungeonReturn={rx:this.rx,ry:this.ry,x:this.player.x,y:this.player.y};this.save.session.activeDungeonId=b.id;this.save.session.activeDungeonLevelId=null;
-      const h=dungeonHistory(this.save,b.id);h.gatePredatorSpawnThreshold=0;h.skyWave=0;h.visits++;h.visitOpen=true;if(isDivineRun(b.id)){if(visceraOf(this.save)>0)h.skyHold=true;else h.skyPact=takePact(this.save)}/* release 682: the pact goes with the Divine Challenge; 686: holding viscera, it waits on the Ascension Dais */
+      const h=dungeonHistory(this.save,b.id);h.gatePredatorSpawnThreshold=0;h.skyWave=0;h.visits++;h.visitOpen=true;if(b.annex)stampSkyAngels(h);/* the Skylands' angels: a Deep Annex chain begun from now takes them (sky-angels.ts SKY_ANGELS.annex) */if(isDivineRun(b.id)){if(visceraOf(this.save)>0)h.skyHold=true;else h.skyPact=takePact(this.save)}/* release 682: the pact goes with the Divine Challenge; 686: holding viscera, it waits on the Ascension Dais */
       if (summitRoute) h.skySummitRoute = summitRoute;
       this.loadArea('dungeon');this.player.x=this.map.entry?.x??18;this.player.y=(this.map.entry?.y??27)-1;relocateIfStranded(this.player,this.map,mapWidth(this.map,'dungeon'));this.settleArrival();this.message=b.message;this.sync();return{ok:true,message:b.message};
     } else if(r.transition==="displacement"){

@@ -895,6 +895,18 @@ export const MONSTER_PACK = {
     attacks: ["rimBeams", "cleansingFire", "vigilGaze"], bossAttacks: ["lanceHalo", "eyeBeam"],
     palette: ["#f6ecd4", "#5c4218", "#ffcf5a", "#ffffff"], render: "vigilWheel", tags: ["angel", "spirit", "light", "throne"],
     lore: "Rings within rings, turning every way at once and never touching, their rims full of eyes. A white fire burns where they cross. It does not hunt. It keeps watch, and what it watches does not leave." },
+  // The rest of the sky's host (sky-angels.ts VOTARY_KINDS; Tim, 2026-12-26). Original beings from the visual language of temple carving
+  // (many arms bearing offerings, a lotus seat, a halo of flame; an elephant-like titan): never a deity of any living faith.
+  lotusVotary: { id: "lotusVotary", prototypeOnly: true, angelKin: true, noEcho: true, name: "Lotus Votary", epithet: "Eight Hands, Eight Offerings",
+    stats: [76, 11, 6], form: { scale: 1.2 }, sizeClass: "large", movement: "hover", brain: "orbit",
+    attacks: ["votaryArms"], bossAttacks: [],
+    palette: ["#f2e2c0", "#5a3a1a", "#e9b24a", "#fff6e2"], render: "lotusVotary", tags: ["spirit", "light", "flying"],
+    lore: "It sits on a lotus of light that floats a hand's breadth over the stone, eight arms fanned behind it, each hand holding something: a blade, a bow, a lamp, a noose of light. It does not move its face. Its hands take their turn." },
+  cloudbearer: { id: "cloudbearer", prototypeOnly: true, angelKin: true, noEcho: true, name: "Cloudbearer", epithet: "Six Tusks, Three Trunks, the Sky on Its Back",
+    stats: [240, 16, 0], form: { scale: 1.9 }, sizeClass: "huge", movement: "walk", brain: "juggernaut",
+    attacks: ["trunkSweep", "tuskCharge", "islandStomp"], bossAttacks: ["trunkVolley"],
+    palette: ["#efe4cc", "#4e3a22", "#d9a63a", "#fff8e8"], render: "cloudbearer", tags: ["beast", "light", "titan"],
+    lore: "An elephant the size of a house, ivory-hided, with six tusks banded in gold and three trunks, a canopy of light rising from its back like a pavilion. When it walks on an island, the island leans." },
   mothChrysalis: { // release 708: the Ashen Moth's chrysalis on a great tree (world-beasts.ts CHRYSALIS); it does nothing but hang
     id: "mothChrysalis", prototypeOnly: true, name: "Ash Chrysalis", epithet: "Something Waiting", unique: true, noEcho: true, // not a creature of the roster: only the great trees hang it
     stats: [120, 0, 0], form: { scale: 1.5 }, sizeClass: "medium", movement: "lurch", brain: "duelist",

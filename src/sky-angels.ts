@@ -28,21 +28,35 @@ import { hashSeed } from "./random.ts";
 
 const TAU = Math.PI * 2;
 export const ANGEL_KINDS = Object.freeze(["sixfoldHerald", "fourfacedWarden", "vigilWheel"]);
-export const isAngel = (e) => !!e && (e.kind === "sixfoldHerald" || e.kind === "fourfacedWarden" || e.kind === "vigilWheel");
+// The rest of the sky's host (Tim, 2026-12-26: beings from the visual language of temple carving, original, never a deity of a living
+// faith): the Lotus Votary (many arms, each bearing an offering that strikes or casts in turn) and the Cloudbearer (an elephant-like titan,
+// the other mid-boss: a run's lead is the Vigil Wheel or the Cloudbearer, hashed from the run).
+export const VOTARY_KINDS = Object.freeze(["lotusVotary", "cloudbearer"]);
+export const SKY_HOST_KINDS = Object.freeze([...ANGEL_KINDS, ...VOTARY_KINDS]);
+export const isAngel = (e) => !!e && SKY_HOST_KINDS.includes(e.kind);
 
 export const SKY_ANGELS = Object.freeze({
   version: 1, // the plan's own version (written on a pinned round as `angel`); a new plan takes a new version
   isles: 3, // the Skyland island version that takes them (skylands.ts SKY_GRAND.version: runs named `:v3`)
   // One Vigil Wheel a run: added to round `round` ("penultimate": the round before the last, or the only one), with these traits,
   // standing a little apart from the round's centre. The round's own count gives way so no round passes `maxRound`.
-  lead: Object.freeze({ kind: "vigilWheel", traits: Object.freeze(["vital"]), round: "penultimate", offset: 2.5 }),
+  // The lead is one of `kinds` (hashed from the run's id), never both: one mid-boss a run keeps each round inside `maxRound` and a run's
+  // length what it was, while two runs in a row need not meet the same one.
+  lead: Object.freeze({ kind: "vigilWheel", kinds: Object.freeze(["vigilWheel", "cloudbearer"]), traits: Object.freeze(["vital"]), round: "penultimate", offset: 2.5 }),
+  // The Skylands Deep Annex (skylands.ts SKY_ANNEX): its three skyways have no `:v` in their names, so a chain is pinned on its history
+  // (`skyAngels`, stamped as its first floor is climbed and carried up to the next only from a pinned floor: game.ts). A pinned floor's
+  // winged rounds take the roster; the second floor (the chain's floor before last) gains the run's one lead.
+  annex: Object.freeze({ floors: Object.freeze(["annexa", "annexb", "annexc"]), leadFloor: "annexb" }),
   maxRound: 9, // skylands.ts SKY_ISLES.maxFoes
   clear: 1.5, // a pinned run's foes stand this far (tiles, either way) from every object on the map (angelOpen)
   // Health and blow over the role's own (skylands.ts SKY_BASE: the Herald and the Warden are winged, the Wheel a keeper).
   vitals: Object.freeze({
-    sixfoldHerald: Object.freeze({ hp: 1.5, damage: 1 }),
-    fourfacedWarden: Object.freeze({ hp: 1.8, damage: 1 }),
-    vigilWheel: Object.freeze({ hp: 1.6, damage: .9 }),
+    // Tim, 2026-12-26: "30% more damage" (×1.3 on each blow share)
+    sixfoldHerald: Object.freeze({ hp: 1.5, damage: 1.3 }),
+    fourfacedWarden: Object.freeze({ hp: 1.8, damage: 1.3 }),
+    vigilWheel: Object.freeze({ hp: 1.6, damage: 1.17 }),
+    lotusVotary: Object.freeze({ hp: 1.6, damage: 1.3 }),
+    cloudbearer: Object.freeze({ hp: 2, damage: 1.17 }),
   }),
   // The moves' shapes (their timings and damage multipliers are ANGEL_ATTACKS below).
   moves: Object.freeze({
@@ -56,11 +70,20 @@ export const SKY_ANGELS = Object.freeze({
     cleanse: Object.freeze({ radius: 5.4, grow: 1.1, band: .55, rings: 2, gap: .45 }),
     vigil: Object.freeze({ radius: 4.6, slow: .5, hold: .3, tick: .5 }),
     halo: Object.freeze({ lances: 6, speed: 9, aimed: 1 }),
+    // the Lotus Votary: its eight hands take their turn (the attack's count, hashed start), each with its offering; the blades only
+    // within `bladeReach` (else the bow's turn)
+    votary: Object.freeze({ order: Object.freeze(["blades", "bow", "lamp", "noose"]), bladeReach: 2.4, bladeArc: 150, cut: .25,
+      share: Object.freeze({ blades: .7, bow: 1.1, lamp: 1.25, noose: .45 }), lamp: Object.freeze({ radius: 1.15, arm: .5 }), noose: Object.freeze({ reach: 7, width: .45, slow: .45, hold: 1.2 }) }),
+    // the Cloudbearer
+    trunk: Object.freeze({ reach: 2.6, arc: 220 }),
+    tusk: Object.freeze({ reach: 7, width: 1.4, speed: 8, hit: .9 }),
+    stomp: Object.freeze({ radius: 4.6, grow: 1, band: .6, rings: 2, gap: .4, shake: .5, shakeSeconds: .45 }),
+    volley: Object.freeze({ lances: 3, spread: .32, speed: 10 }),
   }),
-  caps: Object.freeze({ lances: 8, rings: 2 }),
+  caps: Object.freeze({ lances: 8, rings: 2, bursts: 2 }),
   // Eyes: each blinks for `blink` s about once every `every` s (hashed per eye); they turn toward the Wayfarer.
   eyes: Object.freeze({ every: 3.2, blink: .16 }),
-  text: Object.freeze({ lead: "Rings of eyes turn overhead. Something here keeps watch." }),
+  text: Object.freeze({ lead: "Rings of eyes turn overhead. Something here keeps watch.", cloudbearer: "The island tilts. Something vast is walking on it." }),
 });
 
 // Telegraphed abilities, spread into monster-pack.ts ATTACK_MODULES. Times are seconds; `damage` multiplies the creature's damage.
@@ -74,10 +97,15 @@ export const ANGEL_ATTACKS = Object.freeze({
   rimBeams: { id: "rimBeams", name: "Rim Beams", range: [0, 7.5], cooldown: 7, windup: 1.1, active: 2.6, recover: .9, damage: .5, tags: ["ranged", "beam"], text: "Three beams from its rims, turning slowly round it. Keep between them." },
   cleansingFire: { id: "cleansingFire", name: "Cleansing Fire", range: [0, 5.5], cooldown: 8, windup: 1.1, recover: 1, damage: 1.3, tags: ["ground"], jumpable: true, text: "Two rings of white fire roll out from it, one after the other. Jump each." },
   vigilGaze: { id: "vigilGaze", name: "The Vigil", range: [0, 6], cooldown: 9, windup: .8, active: 1.8, recover: .6, damage: .25, tags: ["ground", "control"], text: "Every eye on it opens at once. Near it you are slowed and searing." },
+  votaryArms: { id: "votaryArms", name: "The Eight Offerings", range: [0, 7.5], cooldown: 2.1, windup: .6, active: .25, recover: .5, damage: 1, los: true, tags: ["ranged"], text: "Its hands take their turn: two blades cut round it if you are close; else a bow looses a shaft of light down a marked lane, a lamp drops a lotus of fire where you stand, or a noose of light reaches down a lane and slows you." },
+  trunkSweep: { id: "trunkSweep", name: "Trunk Sweep", range: [0, 3.2], cooldown: 3, windup: .8, recover: .8, damage: 1.3, los: true, tags: ["melee"], text: "Its three trunks swing round together, wide, in front of it." },
+  tuskCharge: { id: "tuskCharge", name: "Tusk Charge", range: [2.5, 7], cooldown: 6.5, windup: 1, recover: 1.1, damage: 1.6, los: true, tags: ["charge"], text: "It lowers its six tusks and runs down a marked lane. Step out of it." },
+  islandStomp: { id: "islandStomp", name: "Island Stomp", range: [0, 4.6], cooldown: 8, windup: 1.1, recover: 1, damage: 1.3, tags: ["ground"], jumpable: true, text: "It rears and brings its forefeet down: the island shakes and two rings run out across it. Jump each." },
+  trunkVolley: { id: "trunkVolley", name: "Trunk Volley", range: [2, 9], cooldown: 6, windup: .9, recover: .8, damage: 1, los: true, tags: ["ranged"], text: "Each trunk blows a shaft of light, fanned toward you." },
   lanceHalo: { id: "lanceHalo", name: "Halo of Lances", range: [0, 9], cooldown: 7.5, windup: 1, recover: .9, damage: 1.1, tags: ["ranged"], text: "Lances stand out all round it like a halo, then fly outward, one straight at you." },
 });
 export const ANGEL_MOVES = Object.freeze(Object.keys(ANGEL_ATTACKS));
-export const ANGEL_EFFECT_KINDS = new Set(["angelLance", "angelRing"]);
+export const ANGEL_EFFECT_KINDS = new Set(["angelLance", "angelRing", "hostBurst"]);
 
 // ---------------------------------------------------------------- the plan (pure; skylands.ts calls these)
 // The Herald and the Warden in the Skylands' roster (skylands.ts SKY_ANGELS.roster): winged, `weight` times among the winged kinds of
@@ -86,19 +114,28 @@ export const ANGEL_EFFECT_KINDS = new Set(["angelLance", "angelRing"]);
 export const ANGEL_ROSTER = Object.freeze([
   Object.freeze({ kind: "sixfoldHerald", role: "winged", weight: 2, minTier: 0 }),
   Object.freeze({ kind: "fourfacedWarden", role: "winged", weight: 1, minTier: 0 }),
+  Object.freeze({ kind: "lotusVotary", role: "winged", weight: 1, minTier: 0 }),
 ]);
 // A run the angels come to: one named on islands of SKY_ANGELS.isles or later (the id's `:v<N>`; skylands.ts skyIslesOf reads the same).
-export const angelPinned = (id) => { const m = /:m[a-z]+:v(\d+):t\d+:r\d+$/.exec(String(id || "")); return !!m && Number(m[1]) >= SKY_ANGELS.isles; };
+export const angelPinned = (id, save = null) => { const m = /:m([a-z]+)(?::v(\d+))?:t\d+:r\d+$/.exec(String(id || "")); if (!m) return false; if (m[2]) return Number(m[2]) >= SKY_ANGELS.isles;
+  return SKY_ANGELS.annex.floors.includes(m[1]) && Number(save?.consequences?.dungeons?.[id]?.skyAngels) === SKY_ANGELS.version; };
+export const annexFloorOf = (id) => { const m = /:m(annex[a-z])(?::v\d+)?:t\d+:r\d+$/.exec(String(id || "")); return m ? m[1] : null; };
+// Pin a Deep Annex floor's history as its chain begins (game.ts: the stair's first floor; each next floor only from a pinned one).
+export function stampSkyAngels(history) { if (history && typeof history === "object" && !history.resolved) history.skyAngels = SKY_ANGELS.version; return history; }
+// The run's one lead kind (the Wheel or the Cloudbearer), hashed from its name without its run count's floor (a whole annex chain agrees).
+export const leadKindOf = (id) => { const K = SKY_ANGELS.lead.kinds, key = String(id || "").replace(/:mannex[a-z]:/, ":mannex:"); return K[hashSeed(`${key}:sky-lead`) % K.length]; };
+export const rosterKinds = (role) => ANGEL_ROSTER.filter((a) => a.role === role).flatMap((a) => Array(Math.max(1, a.weight | 0)).fill(a.kind));
 // The round of a plan of `n` rounds that the Wheel leads.
 export const angelLeadRound = (n) => n > 1 ? n - 2 : 0;
 // A pinned run's plan: one round gains the Wheel, and every round is marked (`angel`) so its foes keep off the map's objects. Any other
 // run's plan is returned as it is.
 export function angelPlan(plan, id, save) {
-  if (!Array.isArray(plan) || !plan.length || !angelPinned(id)) return plan; void save;
-  const L = SKY_ANGELS.lead, lead = angelLeadRound(plan.length);
+  if (!Array.isArray(plan) || !plan.length || !angelPinned(id, save)) return plan;
+  const L = SKY_ANGELS.lead, floor = annexFloorOf(id), lead = floor && floor !== SKY_ANGELS.annex.leadFloor ? -1 : angelLeadRound(plan.length), kind = leadKindOf(id);
   return plan.map((w, i) => {
     const out = { ...w, angel: SKY_ANGELS.version };
-    if (i === lead) { out.lead = L.kind; out.leadTraits = [...L.traits]; if (out.count >= SKY_ANGELS.maxRound) { out.count = SKY_ANGELS.maxRound - 1; if (out.echoes) out.echoes = out.echoes.slice(0, out.count); } }
+    if (floor && !w.boss && !(w.echoes && w.echoes.length)) out.kinds = [...w.kinds, ...rosterKinds("winged")]; // the annex's skyways: the roster here (the Skylands' own hook reads `:v3` runs only)
+    if (i === lead) { out.lead = kind; out.leadTraits = [...L.traits]; if (out.count >= SKY_ANGELS.maxRound) { out.count = SKY_ANGELS.maxRound - 1; if (out.echoes) out.echoes = out.echoes.slice(0, out.count); } }
     return out;
   });
 }
@@ -165,6 +202,18 @@ export const ANGEL_START = {
   rimBeams(e, s) { const dir = hashSeed(`${e.id}:${s.seq}:rim`) % 2 ? 1 : -1; s.data.angle = angleTo(e, s.data.target) + Math.PI / M.rim.beams; s.data.dir = dir; s.data.tick = 0; s.tele = { type: "angelRays", angle: s.data.angle, n: M.rim.beams, length: M.rim.reach, width: M.rim.width, charging: true }; },
   cleansingFire(e, s) { s.tele = { type: "ring", radius: M.cleanse.radius }; },
   vigilGaze(e, s) { s.data.tick = 0; s.tele = { type: "angelAura", radius: M.vigil.radius, charging: true }; },
+  votaryArms(e, s, w) {
+    const V = M.votary, p = playerAt(w), d = Math.hypot(p.x - e.x, p.y - e.y), turn = V.order[(s.seq + (hashSeed(`${e.id}:votary`) % 4)) % V.order.length], arm = turn === "blades" && d > radius(e) + V.bladeReach ? "bow" : turn !== "blades" && d <= radius(e) + V.bladeReach * .6 ? "blades" : turn;
+    s.data.arm = arm; s.data.cuts = 0; const aim = s.data.aim;
+    if (arm === "blades") s.tele = { type: "arc", aim: { ...aim }, radius: radius(e) + V.bladeReach, arc: V.bladeArc };
+    else if (arm === "bow") s.tele = { type: "lane", aim: { ...aim }, length: ray(w, e, aim, M.lance.reach), width: M.lance.width };
+    else if (arm === "lamp") s.tele = { type: "circle", x: p.x, y: p.y, radius: V.lamp.radius, total: ANGEL_ATTACKS.votaryArms.windup };
+    else s.tele = { type: "lane", aim: { ...aim }, length: ray(w, e, aim, V.noose.reach), width: V.noose.width };
+  },
+  trunkSweep(e, s) { s.tele = { type: "arc", aim: { ...s.data.aim }, radius: radius(e) + M.trunk.reach, arc: M.trunk.arc }; },
+  tuskCharge(e, s, w) { const len = ray(w, e, s.data.aim, M.tusk.reach); s.data.len = len; s.tele = { type: "lane", aim: { ...s.data.aim }, length: len, width: M.tusk.width }; },
+  islandStomp(e, s) { s.tele = { type: "ring", radius: M.stomp.radius }; },
+  trunkVolley(e, s) { s.data.angle = Math.atan2(s.data.aim.y, s.data.aim.x); s.tele = { type: "angelRays", angle: s.data.angle, n: M.volley.lances, length: 4, width: .2, charging: true, fan: M.volley.spread }; },
   lanceHalo(e, s) { s.data.angle = angleTo(e, s.data.target); s.tele = { type: "angelRays", angle: s.data.angle, n: M.halo.lances, length: radius(e) + 1.1, width: .2, charging: true, halo: true }; },
 };
 
@@ -235,6 +284,34 @@ export const ANGEL_RUN = {
       if (s.t <= 0) { s.tele = null; toPhase(s, "recover", A.recover); }
     }
   },
+  votaryArms(e, s, w) {
+    const V = M.votary, A = ANGEL_ATTACKS.votaryArms, arm = s.data.arm, p = playerAt(w), d1 = dmg(e, "votaryArms", V.share[arm] || 1);
+    if (s.phase === "windup") { if (s.t > 0) return;
+      if (arm === "blades") { const a = Math.atan2(s.data.aim.y, s.data.aim.x); if (inCone(e, p, a, radius(e) + V.bladeReach, V.bladeArc)) w.hurt(e, d1, { jumpable: false, source: "votaryArms" }); s.data.cuts = 1; toPhase(s, "active", V.cut); return; }
+      if (arm === "bow") lance(e, w, Math.atan2(s.data.aim.y, s.data.aim.x), d1, M.lance.speed, "votaryArms");
+      else if (arm === "lamp") { if (liveOf(w, e, "hostBurst") < SKY_ANGELS.caps.bursts) w.addEffect({ kind: "hostBurst", owner: e.id, x: s.tele.x, y: s.tele.y, radius: V.lamp.radius, arming: V.lamp.arm, armTotal: V.lamp.arm, life: .35, total: .35, damage: d1, source: "votaryArms" }); }
+      else { const a = s.data.aim, len = ray(w, e, a, V.noose.reach); if (seg(p, e, { x: e.x + a.x * len, y: e.y + a.y * len }) <= V.noose.width + .3) { w.hurt(e, d1, { jumpable: false, source: "votaryArms" }); w.slow?.(V.noose.slow, V.noose.hold); } }
+      s.tele = null; toPhase(s, "recover", A.recover); return; }
+    if (s.phase === "active" && s.t <= 0) { const a = Math.atan2(s.data.aim.y, s.data.aim.x); if (inCone(e, p, a, radius(e) + V.bladeReach, V.bladeArc)) w.hurt(e, d1, { jumpable: false, source: "votaryArms" }); s.tele = null; toPhase(s, "recover", A.recover); }
+  },
+  trunkSweep(e, s, w) {
+    if (s.phase === "windup" && s.t <= 0) { const p = playerAt(w), a = Math.atan2(s.data.aim.y, s.data.aim.x); if (inCone(e, p, a, radius(e) + M.trunk.reach, M.trunk.arc)) w.hurt(e, dmg(e, "trunkSweep"), { jumpable: false, source: "trunkSweep" }); s.tele = null; toPhase(s, "recover", ANGEL_ATTACKS.trunkSweep.recover); }
+  },
+  tuskCharge(e, s, w) {
+    const T = M.tusk, A = ANGEL_ATTACKS.tuskCharge, p = playerAt(w);
+    if (s.phase === "windup") { if (s.t <= 0) { toPhase(s, "active", Math.max(.05, (s.data.len || 0) / T.speed)); s.tele = null; } return; }
+    if (s.phase === "active") {
+      const step = T.speed * w.dt, moved = w.move(e, s.data.aim.x * step, s.data.aim.y * step, { phase: false });
+      if (!s.hitOnce && Math.hypot(p.x - e.x, p.y - e.y) <= radius(e) + T.hit) { s.hitOnce = true; w.hurt(e, dmg(e, "tuskCharge"), { jumpable: false, source: "tuskCharge" }); }
+      if (s.t <= 0 || !moved) toPhase(s, "recover", A.recover);
+    }
+  },
+  islandStomp(e, s, w) {
+    if (s.phase === "windup" && s.t <= 0) { const S = M.stomp; for (let i = 0; i < S.rings; i++) ring(e, w, S.radius, S.grow, S.band, dmg(e, "islandStomp"), i * S.gap, "islandStomp"); w.shake?.(S.shake, S.shakeSeconds); s.tele = null; toPhase(s, "recover", ANGEL_ATTACKS.islandStomp.recover); }
+  },
+  trunkVolley(e, s, w) {
+    if (s.phase === "windup" && s.t <= 0) { const V = M.volley, d = dmg(e, "trunkVolley"); for (let i = 0; i < V.lances; i++) lance(e, w, s.data.angle + (i - (V.lances - 1) / 2) * V.spread, d, V.speed, "trunkVolley"); s.tele = null; toPhase(s, "recover", ANGEL_ATTACKS.trunkVolley.recover); }
+  },
   lanceHalo(e, s, w) {
     if (s.phase === "windup" && s.t <= 0) {
       const H = M.halo, d = dmg(e, "lanceHalo"), aim = angleTo(e, playerAt(w));
@@ -252,6 +329,8 @@ export function tickAngelEffect(f, w, p) {
     const blocked = w.shotBlocked ? w.shotBlocked(f.x + .5, f.y + .5) : (w.projectileOpen || w.tileOpen) ? !(w.projectileOpen || w.tileOpen)(f.x + .5, f.y + .5) : false;
     if (blocked) { f.life = 0; return; }
     if (!f.hit && seg(p, before, f) <= f.radius + .3) { f.hit = true; f.life = 0; w.hurt(w.enemies.find((q) => q.id === f.owner) || null, f.damage, { jumpable: false, source: f.source || "heraldLance" }); }
+  } else if (f.kind === "hostBurst") { // the Votary's lotus of fire: it opens where she stood (`arming` counted down by the caller first)
+    if (!f.detonated) { f.detonated = true; if (Math.hypot(p.x - f.x, p.y - f.y) <= f.radius + .3) w.hurt(w.enemies.find((q) => q.id === f.owner) || null, f.damage, { jumpable: true, source: f.source || "votaryArms" }); }
   } else if (f.kind === "angelRing") {
     const total = f.total || 1, r = f.radius * Math.min(1, 1 - Math.max(0, f.life) / total); f.ring = r;
     if (!f.hit && f.damage > 0 && Math.abs(Math.hypot(p.x - f.x, p.y - f.y) - r) < f.band) { f.hit = true; w.hurt(w.enemies.find((q) => q.id === f.owner) || null, f.damage, { jumpable: true, source: f.source || "kindlingRing" }); }
