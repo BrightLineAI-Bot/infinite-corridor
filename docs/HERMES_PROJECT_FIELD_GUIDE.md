@@ -6,6 +6,13 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Release 1450 — the ridden Triceratops shares your healing (MOUNT_HEAL)
+
+Tim (2026-12-26): "for the Triceratops, it's super annoying. You have to go back through the beast hotel all the time... if you take a healing potion, it can heal him." Before, the persistent Triceratops (180 health, taking her rider's health losses point for point) never healed except by a fall's reset or Hotel retrieval.
+
+**CODE:** `beast-mounts.ts` `MOUNT_HEAL = { share: .5 }` and `shareMountHeal(save, healed, max)`: if the ridden mount is the persistent Triceratops, not in recovery and above 0 health, it adds min(180 − hp, share × min(1, healed/max) × `TRICERATOPS_RIDE.health`) and returns the gain. `Game.shareMountHeal(healed, now)` passes `save.maxHp` and, with damage numbers on, adds a `kind: "mend"` floater (capped at `DAMAGE_NUMBERS.cap`; drawn pale green). Called from `useConsumable`'s potion branch (all `POTIONS`, with a message suffix), `clampHeal` when not slow (the Mending Refrain's instant heal), `tickHatchBaby`'s heal, `tickConstellation`'s Ember Mend and `dungeonFloorsTick`'s Rune Well pulse, each with the health the Wayfarer actually gained. Test: `tests/mount-heal-share.test.ts`.
+
+**BOUNDARY:** The ridden persistent Triceratops only (a dismounted mount is in the stable; hunt mounts have no health). Never changes `defeats` or `recovery`; the full heal on a fall and on Hotel retrieval is unchanged. Lifesteal, heal-on-hit, kill heals, Second Wind, open-ended regeneration and max-health changes are left out. Nothing pending is saved, so a reload never heals twice; no new save field.
 ## Release 1449 — the Wending Deep
 
 Tim (2026-12-26), in a Starfield Deep Annex: "the perfect dungeon... three levels with multiple annexes, daises, different things and the potential for multiple relays... a boss battle at the end", varied rather than fixed, and "almost a guarantee" of a teleportation coffin on some floor. Name confirmed by Tim; the coffin is single-use.

@@ -137,7 +137,7 @@ import { RULES as MARGIN_RULES, MARGINALIA, EMBER_WAKE, RED_MARGIN, SECOND_WIND,
 import { meterFillScale /* Brimming (METER_GLYPH): game.meterFill() */, chargeScale, chargeGlyphCount, chargeWindowScale, giftResonances, giftTriads, hostLoadout, glyphHit, glyphDamage, echoPlan, tickGlyphStatus, discoverResonances, glyphDrop, salvageDust, GLYPHS, RESONANCES, resonanceInfo, armorGlyphBonus as armorGlyphBase, normalizeSockets } from "./glyphs.ts";
 import { hashSeed, rng, byHash } from "./random.ts";
 import { riderLiftOf, MOUNT_BEASTS, MOUNT_RIDE, mountIdFor, catchableActor, neverCaught, catchRefusal, catchRoll, stableMount, ridingMount, mountById, mountName, mountLifeText, startRide, stopRide, tickRide, noteRideSection, defaultMount, releaseMount, ensureMounts } from "./beast-mounts.ts"; // release 748: penning catches, the stable and riding
-import { persistentMount, indoorMount, TRICERATOPS_INDOOR, TRICERATOPS_RIDE, TRICERATOPS_ATTACKS, TRICERATOPS_CONTROLS, TRICERATOPS_HORN_SHOT, normalizeTriceratopsDrill, damagePersistentMount, noteBeastRecoveryTransition, retrieveBeast, beastHotelId, isBeastHotelId } from "./beast-mounts.ts";
+import { persistentMount, indoorMount, TRICERATOPS_INDOOR, TRICERATOPS_RIDE, TRICERATOPS_ATTACKS, TRICERATOPS_CONTROLS, TRICERATOPS_HORN_SHOT, normalizeTriceratopsDrill, damagePersistentMount, noteBeastRecoveryTransition, retrieveBeast, beastHotelId, isBeastHotelId, shareMountHeal as mountHealShare } from "./beast-mounts.ts";
 import { ensureBuild, activeBuildKind, setBuildKind, placeBuild, buildSpot, tickBuilds, buildBetween, strikeBuild, buildOn, tapTarget, tallBuildAt, enclosureAt, enclosuresStanding, playerEnclosure, enclosureShields, breakBuild, ENCLOSURE } from "./building.ts";
 import { WATCHER, WATCHER_REFOLD, watcherFoldFlag, watcherFoldCount, refoldSuffix, dropRefoldCrossings, placeWatcherOverworld, placeWatcherDungeon, dungeonFoldTarget, watcherTomb } from "./watcher.ts";
 import { WATCHER_AFTER, watcherGroundVersion, dreadGroundVersion, watchedGround, openWatcherShrines, watcherShrineSeen, watchedGlimpseOffered } from "./watcher-after.ts"; // the Watcher's arc, step 8: ground first seen after an ending
@@ -10332,6 +10332,15 @@ export class Game {
   // While riding a Triceratops: slots B, C and D become its attacks (TRICERATOPS_CONTROLS), Jump its landing. Display and input only.
   triceratopsControls() { const m = this.mountRide?.(); return persistentMount(m) ? { variant: m.variant === "silly" ? "silly" : "normal", jump: TRICERATOPS_CONTROLS.jump[m.variant === "silly" ? "silly" : "normal"] } : null; }
   releaseStabled(id) { const m = releaseMount(this.save, id); if (m) { if (!ridingMount(this.save)) this._mountHp = null; this.message = `You let ${mountName(m).replace(/^The /, "the ")} go. It is gone from your stable.`; } return m; }
+  // The ridden Triceratops takes a share of a heal the Wayfarer received (beast-mounts.ts MOUNT_HEAL; Tim, 2026-12-26). Called by
+  // potions and the Elixir (useConsumable), the Skull Clamp's Mending Refrain at once (clampHeal, not its slow heal), Ember Mend
+  // (constellation.ts), the hatchling's heal (tickHatchBaby) and a Rune Well's pulse (dungeon-floors.ts). `healed`: what she gained.
+  // A heal of a whole point or more on the mount rises as a green number when damage numbers are on. Returns the mount's gain.
+  shareMountHeal(healed, now = this.lastUpdateNow || 0) {
+    const n = mountHealShare(this.save, healed, this.save.maxHp || this.player.maxHp || 0); if (!(n > 0)) return 0;
+    if (n >= 1 && this.damageNumbers) { const list = (this.damageFloaters ||= []), p = this.player; list.push({ x: p.x + .5, y: p.y + .35, text: `+${Math.round(n)}`, kind: "mend", born: now, jitter: .4 }); while (list.length > DAMAGE_NUMBERS.cap) list.shift(); }
+    return n;
+  }
   // Each frame: the ride runs down; a death, an indoor step, water, a skiff, the robot, the drone or the glider gets you down
   // first, and a heavy blow (MOUNT_RIDE.knockoff of maximum health in one frame) throws you off.
   tickMount(dt) {
@@ -10531,7 +10540,7 @@ export class Game {
     const B = HATCHLING.baby, p = this.player, T = o.timers, max = this.save.maxHp || p.maxHp || 100, cx = o.x + .5, cy = o.y + .45;
     this.hatchFollow(o, F, dt, now);
     T.buff -= dt; if (T.buff <= 0) { const kind = nextBuffKind(this.save.seed, o.buffSeq || 0); grantBuff(h, kind); o.buffSeq = (o.buffSeq || 0) + 1; o.seq++; T.buff = HATCHLING.buffs.every; this.hatchVisual({ kind: "buff", buff: kind, x: p.x + .5, y: p.y + .45, life: .9 }); }
-    T.heal = Math.max(0, T.heal - dt); if (T.heal <= 0 && p.hp < max * B.heal.below) { p.hp = Math.min(max, p.hp + max * B.heal.share); T.heal = B.heal.every; this.hatchVisual({ kind: "heal", x: p.x + .5, y: p.y + .45, x2: cx, y2: cy, life: 1 }); }
+    T.heal = Math.max(0, T.heal - dt); if (T.heal <= 0 && p.hp < max * B.heal.below) { const was = p.hp; p.hp = Math.min(max, p.hp + max * B.heal.share); this.shareMountHeal(p.hp - was, now); T.heal = B.heal.every; this.hatchVisual({ kind: "heal", x: p.x + .5, y: p.y + .45, x2: cx, y2: cy, life: 1 }); }
     T.chill = Math.max(0, T.chill - dt);
     if (T.chill <= 0) {
       const C = B.chill; let any = 0;
@@ -12732,7 +12741,7 @@ export class Game {
     if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); } this.astralPlayerHit(e, actual); if (this.clamp) this.clamp.stats.dealt += actual; return actual;
   }
   clampKnock(e, dx, dy) { return this.cloudKnock(e, dx, dy); } // a pull or the tide's drag (a foe that holds its ground is never moved)
-  clampHeal(share, now, slow = false) { void now; const p = this.player, max = this.save.maxHp || 60; if (!(p.hp > 0) || !(share > 0)) return 0; const n = Math.min(max * share, max - p.hp); if (!(n > 0)) return 0; p.hp += n; if (!slow) this.message = this.message || "Mending."; return n; }
+  clampHeal(share, now, slow = false) { const p = this.player, max = this.save.maxHp || 60; if (!(p.hp > 0) || !(share > 0)) return 0; const n = Math.min(max * share, max - p.hp); if (!(n > 0)) return 0; p.hp += n; if (!slow) { this.message = this.message || "Mending."; this.shareMountHeal(n, now); } return n; }
   clampVisual(kind, now) { void kind; void now; } // the Codas move her head (skull-clamp.ts head) and, with the staff, lift it overhead (close-view.ts): no attack pose is stamped
   clampSpellNote(now = this.lastUpdateNow || 0) { return clampSpellNote(this, now); } // spell-skills.ts: an accepted cast, a ◆ with the Ascetic's Headdress
   forgeClamp() { const r = forgeClamp(this.save, (item) => this.storeFoundGear(item)); this.message = r.message; return r; }
@@ -15232,7 +15241,8 @@ export class Game {
       const before = this.player.hp;
       this.player.hp = Math.min(this.save.maxHp, this.player.hp + potionHeal(type, this.save.maxHp));
       c[type]--;
-      this.message = `${POTIONS[type].name} mends ${Math.round(this.player.hp - before)} health.`;
+      const mount = this.shareMountHeal(this.player.hp - before, now);
+      this.message = `${POTIONS[type].name} mends ${Math.round(this.player.hp - before)} health.${mount >= 1 ? ` ${mountName(ridingMount(this.save))} shares it: ${Math.round(mount)} health.` : ""}`;
       this.player.cachePickupVisual = cancelCachePickupVisual(this.player.cachePickupVisual, 'drink');
       this.stampConsumeVisual(type, now);
       this.sync();

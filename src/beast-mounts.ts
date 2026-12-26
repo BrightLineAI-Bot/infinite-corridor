@@ -299,6 +299,21 @@ export function damagePersistentMount(save, amount, { puncture = false, home = "
   else m.hp = TRICERATOPS_RIDE.health;
   return { mount: m, defeated: true, admitted };
 }
+// Tim, 2026-12-26 ("he takes a share of your healing: if you take a healing potion or something like that, it can heal him"): while
+// the Wayfarer rides the persistent Triceratops, a heal she receives from a potion, a healing refrain or skill, her hatchling or a
+// Rune Well also mends the mount by `share` of it, as fractions of each one's maximum health: she heals `healed` of `max`, so the
+// mount heals share × healed / max × TRICERATOPS_RIDE.health (a potion that restores 30% of her health restores 15% of the
+// Triceratops'), never past full. Only the ridden mount: a dismounted mount is in the stable, not in the world (game.ts dismount).
+// Lifesteal, heal-on-hit and kill heals, open-ended regeneration and max-health changes are left out (game.ts shareMountHeal).
+// A downed mount is never ridden (damagePersistentMount gets her down at 0), and one at the Beast Hotel is not, so neither heals;
+// a heal never touches `defeats` or a recovery. Applied at once to the saved mount, so it is resume-safe with nothing pending.
+export const MOUNT_HEAL = Object.freeze({ share: .5 });
+export function shareMountHeal(save, healed, max) {
+  const m = ridingMount(save), H = TRICERATOPS_RIDE.health;
+  if (!persistentMount(m) || m.recovery || !(m.hp > 0) || !(healed > 0) || !(max > 0)) return 0;
+  const n = Math.min(H - m.hp, MOUNT_HEAL.share * Math.min(1, healed / max) * H); if (!(n > 0)) return 0;
+  m.hp += n; return n;
+}
 export function noteBeastRecoveryTransition(save, location) {
   if (typeof location !== "string" || !location) return;
   for (const m of ensureMounts(save).stable) {
