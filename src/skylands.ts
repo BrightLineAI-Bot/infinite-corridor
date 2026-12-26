@@ -288,7 +288,7 @@ export const SKY_GRAND = {
   grid: { cols: 4, rows: 3, cell: 20, pad: 4 }, // at most 88 × 68, cropped to the islands and `crop` round them (a section is 32 × 32; v2's map was 44 × 30)
   crop: 6,
   jitter: 2, // each island's centre wanders this far (tiles) in its cell
-  isle: { rx: [6.4, 7.8], ry: [5.3, 6.4], last: 1.16, edge: .16, cloud: .78, terrace: .56, dais: .34, shift: 1.2 }, // radii (tiles); the rim's ragged edge; where cloud gives way to marble, the terrace and the last island's dais (shares of the radius)
+  isle: { rx: [6.4, 7.8], ry: [5.3, 6.4], last: 1.16, edge: .16, cloud: .78, terrace: .56, dais: .34, shift: 1.2, lobe: [.45, .8], lobeSize: [.45, .7], square: .45, squareK: 1.12, court: .35, courtK: .5 }, // radii (tiles); the rim's ragged edge; where cloud gives way to marble, the terrace and the last island's dais (shares of the radius); lobe: a second lobe this share of the radius out, `lobeSize` its size; square: the share of terraces laid square (`squareK` its metric's stretch); court: the share with a sunken court (`courtK` of the terrace)
   levels: { start: 2, min: 1, max: 4, steps: [-1, 0, 1, 1, 1], last: 3 }, // island base levels over the cloud sea (0): a walk of `steps`, the last at least `last`
   path: { half: 1, bow: [.32, .62], wind: .5, flat: 2 }, // a sky-path: three wide, bowed this share of its length to one side (or, `wind` of them, an S: one way then the other), level for `flat` tiles at each end
   attempts: 8, // layouts tried before the flat one
