@@ -660,6 +660,11 @@ export const ASCETIC_LOOK = Object.freeze({
   // its edge's raggedness, `drift` how fast its shape turns; `lowEdge` edge points on the low tier. The ring round her: at most
   // `ring` tiles, its look held at the gauge fill `cap` (the low-heat look Tim liked: never louder than that).
   aura: Object.freeze({ hue: .05, heat: .07, wobble: 1.4, drift: .5, lowEdge: 24, ring: 1.05, cap: .35 }),
+  // The heat's orbs (drawAura, Tim 2026-12-26: "a smaller ring of bubbles that rotate around the character"): `max` fixed slots
+  // round her at `radius` tiles, each lit in turn as the stored heat fills (heat / store x max), fading in; they orbit at `speed`
+  // turns a second and bob `bob` tiles (Standard View lifts them `lift` tiles off the floor); `size` tiles across at most. The low
+  // tier lights half the slots; reduced motion holds them still.
+  orbs: Object.freeze({ max: 6, radius: 1.2, size: .15, speed: .06, bob: .04, lift: .22 }),
   // Viscera Spikes (Standard View; Close View's solid spikes: ascetic-spikes-cv.ts): the ground splits (`crack` s), a spike of
   // crimson flesh tipped with bone thrusts up through the foe (or arcs over into the foe it curves to) by `thrust` of its life,
   // holds, and sinks from `sink`; `side` smaller spikes round its root; `height` tiles; `drops` thrown at the strike.
@@ -736,7 +741,8 @@ export function drawAsceticGround(ctx, game, toScreen, s, t, floor = null) {
 // to the full maximum distance... organic in shape, like it was before. The bubbles were too wild."): a light red tint on the
 // ground to the aura's reach (auraRadius), its ragged edge slowly turning, deeper with the stored heat (heat / auraStore); and the
 // small ragged ring round her (a haze, a hot heart, a burning rim), at most `ring` tiles and drawn as at a fill of `cap` at most.
-// No bubbles, no sparks. Reduced motion holds it still; the low tier draws a coarser edge. No allocation.
+// No rising bubbles, no sparks; with heat stored, a small ring of orbs circles her (ASCETIC_LOOK.orbs, 2026-12-26). Reduced motion
+// holds it all still; the low tier draws a coarser edge and half the orbs. No allocation.
 function drawAura(ctx, K, p, toScreen, s, t, still, low, flat) {
   const L = ASCETIC.look, V = ASCETIC_LOOK.aura, U = K.aura, f = Math.min(V.cap, clamp01(U.fill)), k = clamp01(U.heat / auraStore(asceticRate(K)));
   const sq = flat ? 1 : .5, beat = beatAt(t * .8, still), edge = low ? V.lowEdge : ASCETIC_LOOK.ground.edge;
@@ -747,6 +753,12 @@ function drawAura(ctx, K, p, toScreen, s, t, still, low, flat) {
   ctx.globalAlpha = .1 + .1 * f; ctx.fillStyle = L.gold; poolPath(ctx, x, y, R * .45, sq, t * 2 + 3, still, 2.4, edge); ctx.fill(); // its hot heart
   ctx.globalAlpha = .35 + .4 * f; ctx.strokeStyle = L.vein; ctx.lineWidth = Math.max(1.5, s * (.04 + .04 * f)); poolPath(ctx, x, y, R, sq, t * 1.6, still, 1.8, edge); ctx.stroke(); // the burning rim
   ctx.globalAlpha = .3 + .3 * f; ctx.strokeStyle = L.gold; ctx.lineWidth = Math.max(1, s * .02); poolPath(ctx, x, y, R * 1.04, sq, t * 1.6 + 1, still, 1.8, edge); ctx.stroke();
+  const O = ASCETIC_LOOK.orbs, slots = low ? Math.ceil(O.max / 2) : O.max, lit = k * slots; // the heat's orbs: a slot lit for each share of a full store
+  for (let i = 0; i < slots && i < lit; i++) { const on = clamp01(lit - i), a = i / slots * Math.PI * 2 + (still ? 0 : t * O.speed * Math.PI * 2), bob = still ? 0 : Math.sin(t * 1.7 + i * 1.3) * O.bob * s;
+    const px = x + Math.cos(a) * O.radius * s, py = y + Math.sin(a) * O.radius * s * sq - (flat ? 0 : O.lift * s) - bob, size = O.size * s * (.75 + .25 * on);
+    ctx.globalAlpha = .22 * on; ctx.fillStyle = L.deep; ctx.beginPath(); ctx.arc(px, py - size * .3, size * 1.3, 0, 7); ctx.fill(); // its soft halo
+    ctx.globalAlpha = .6 * on; ctx.fillStyle = i % 3 ? L.blood : L.gold; ctx.beginPath(); ctx.arc(px, py, size, 0, 7); ctx.fill(); // the orb
+    if (!low) { ctx.globalAlpha = .45 * on; ctx.fillStyle = L.goldCore; ctx.beginPath(); ctx.arc(px, py + size * .15, size * .4, 0, 7); ctx.fill(); } } // its pale heart
 }
 // The Wave and the eruptions (Standard View over the actors, combat-visuals.ts drawRangedEffects; Close View on its floor, after
 // the ground: `floor` set, nothing lifted). One pass over the fixed records; no allocation (no gradients).
