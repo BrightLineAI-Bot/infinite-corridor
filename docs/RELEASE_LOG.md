@@ -15,13 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1453 (this merge, #PR); production serves `r1451-6fc1bd550525` (Publish run 51974350997, succeeded 2026-12-26). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1453 (this merge, #1131); production serves `r1451-6fc1bd550525` (Publish run 51974350997, succeeded 2026-12-26). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1453 | Claude | claude/aura-orbs / #PR | Awakened Smite-mode Headdress: a small orbit of heat orbs while heat is stored | Merged (#PR); preview follows. |
+| 1453 | Claude | claude/aura-orbs / #1131 | Awakened Smite-mode Headdress: a small orbit of heat orbs while heat is stored | Merged (#1131); preview follows. |
 | 1452 | Claude | claude/nimbus-rises / #1130 | The Nimbus rides over rises up to two levels and out of water | Merged (#1130); preview follows. |
 | 1451 | Claude | claude/rite-kin / #1129 | Rite of Ascendancy v3: kin waves, a stat-point ramp and a safety cap | Merged (#1129); preview follows. |
 | 1450 | Claude | claude/mount-heal / #1128 | The ridden Triceratops shares your healing | Merged (#1128); preview follows. |
