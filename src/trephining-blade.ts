@@ -290,6 +290,9 @@ export function bladeSlashHits(game, now, hits, hitBase) {
   t.on = true; t.foe = foe; t.left = B.awakened.delay; t.power = hitBase * B.awakened.share; t.age = 0; t.x0 = centreX(game); t.y0 = centreY(game); K.stats.threads++;
   return true;
 }
+// Forestroke (spell-cast.ts forestrokeMoves): Heartstring threads `foe` at once (the count's blood slash's thread, at `hitBase`);
+// the count starts again. False: no foe to thread.
+export function fireHeartstring(game, now, foe, hitBase) { const K = bladeState(game); if (!hittable(foe)) return false; K.threadDue = true; const ok = bladeSlashHits(game, now, [foe], hitBase); K.threadDue = false; if (ok) K.slashes = 0; return ok; }
 // Each landed hit of a Blade swing (not an Echo copy): reclaims, and Kindled Blood sets Searing Bleed.
 export function bladeHit(game, e, dealt, now, mul = 1) {
   const K = game.blade; if (!K || !(dealt > 0)) return;

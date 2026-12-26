@@ -202,6 +202,8 @@ export function rampartContact(game, now, step, dx, dy, awakened = false) {
   }
   return reb;
 }
+// Forestroke (spell-cast.ts forestrokeMoves): the Keynote rung at once, as the count's slam would ring it; the count starts again.
+export function fireKeynote(game, now) { const K = rampartState(game); keynote(game, now); K.slams = 0; return true; }
 function keynote(game, now) {
   const K = game.rampart, N = R.keynote, x = centreX(game), y = centreY(game), power = hitBase(game, now) * N.share; K.stats.keynotes++;
   for (const e of game.enemies || []) if (hittable(e) && Math.hypot(fx(e) - x, fy(e) - y) <= N.radius + bodyR(e) - .38) blow(game, e, power, now, N.stun, x, y);
