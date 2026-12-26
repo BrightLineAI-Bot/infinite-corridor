@@ -1,7 +1,7 @@
 // The awakened Ascetic's Headdress in Smite mode (Tim, 2026-12-25: "a building aura... as it gets full gauge... adds more
 // burning... when he [pops] or does the charged [pop] it does more damage... I do like the puddles"). With Viscera Spikes set and
-// the Headdress awakened: the Viscera Aura grows round her with the gauge (none empty), burning the foes inside (a share of her
-// damage rate, shared, hers: it builds Smite) and banking heat that the next Smite Pop releases (then it empties with the gauge);
+// the Headdress awakened: the Viscera Aura grows round her with the gauge (none empty), burning each foe inside (a share of her
+// damage rate, in full on each, hers: it builds Smite) and banking heat that the next Smite Pop releases (then it empties with the gauge);
 // each Viscera Spike that strikes leaves a Tainted Puddle that marks (+30% from her, slowed) as Tainted Ground does. Wave mode and
 // an unawakened Headdress are unchanged. Numbers: ascetic-headdress.ts ASCETIC.awakened.aura and .puddle.
 import test from 'node:test';
@@ -42,11 +42,11 @@ const spike = (g: any, clock: any, e: any) => { const n0 = g.ascetic.spikeCount;
 test('the tables: frozen; the aura, its heat and the puddles; the awakened text and the gear rows say them (Smite mode, awakened, only)', () => {
   assert.ok(Object.isFrozen(AU) && Object.isFrozen(PU));
   assert.deepEqual([AU.radius, AU.minRadius, AU.tick, AU.burn, AU.bank, AU.store], [3, .8, .25, .05, .06, 2.5]);
-  assert.deepEqual([PU.radius, PU.secs, PU.pool], [.9, 1.5, 8]); assert.equal(ASCETIC.pop.awake, 1.25, 'the Pop\'s awakened scale is kept');
+  assert.deepEqual([PU.radius, PU.secs, PU.pool], [.9, 2, 8]); // 2 s (Tim, 2026-12-26; was 1.5) assert.equal(ASCETIC.pop.awake, 1.25, 'the Pop\'s awakened scale is kept');
   assert.equal(auraRadius(0), 0); assert.equal(auraRadius(.1), AU.minRadius); assert.ok(near(auraRadius(.5), 1.5)); assert.equal(auraRadius(1), AU.radius); assert.equal(auraRadius(NaN), 0);
   assert.ok(near(auraStore(1000), 2500)); assert.ok(Number.isFinite(auraStore(NaN)));
   const { s } = arena(), txt = awakenedText(s.equipment.primary);
-  assert.match(txt, /Viscera Rite/); assert.match(txt, /Viscera Aura/); assert.match(txt, /Tainted Puddle for 1.5 s/); assert.match(txt, /\+30%/); assert.match(txt, /25% harder/); assert.doesNotMatch(txt, /every third swing/, 'never the generic crescent');
+  assert.match(txt, /Viscera Rite/); assert.match(txt, /Viscera Aura/); assert.match(txt, /Tainted Puddle for 2 s/); assert.match(txt, /\+30%/); assert.match(txt, /25% harder/); assert.doesNotMatch(txt, /every third swing/, 'never the generic crescent');
   const rows = (o: any) => gearReadout(arena(o).s, 'primary').map((q: any) => q.id);
   assert.ok(rows({}).includes('aura') && rows({}).includes('puddles'));
   for (const o of [{ awake: false }, { spikes: false }]) assert.ok(!rows(o).includes('aura') && !rows(o).includes('puddles'), JSON.stringify(o));
@@ -62,14 +62,15 @@ test('the aura: only awakened in Smite mode, none with the gauge empty; its reac
   g.save.equipment.primary = { id: 'salvage-blade', name: 'Salvage Blade', slot: 'primary', power: 6 }; frame(g, clock); assert.equal(auraOf(g).on, false, 'taken off: gone');
 });
 
-test('the aura burns the foes inside (shared, harder as the gauge fills), never those outside; the burn is hers (Smite) and never fills the gauge', () => {
+test('the aura burns each foe inside for the full amount (harder as the gauge fills), never those outside; the burn is hers (Smite) and never fills the gauge', () => {
   const burnt = (gauge: number, foes: number[][]) => { const { g, clock } = arena({ foes }); idle(g, clock, 2); fill(g, gauge); const hp = g.enemies.map((e: any) => e.hp); idle(g, clock, 200); return { g, lost: g.enemies.map((e: any, i: number) => hp[i] - e.hp) }; };
   const half = burnt(.5, [[1, 0]]), full = burnt(1, [[1, 0]]);
   assert.ok(half.lost[0] > 0 && full.lost[0] > half.lost[0] * 1.8, `harder with the gauge: ${half.lost[0]} / ${full.lost[0]}`);
   const rate = 1000; assert.ok(Math.abs(full.lost[0] / 4 - AU.burn * rate) <= AU.burn * rate * .1, `about ${AU.burn} s of her rate a second at full: ${full.lost[0] / 4}`); // 4 s
   assert.ok(smiteOf(full.g.enemies[0]).pool > 0, 'it builds Smite'); assert.equal(asceticGauge(full.g), 1);
   assert.ok(asceticGauge(half.g) <= .5 + 1e-9, 'the burn never fills the gauge (the Headdress\'s own)');
-  const pair = burnt(1, [[1, 0], [1, .5]]); assert.ok(near(pair.lost[0] + pair.lost[1], full.lost[0], .15), `shared: ${pair.lost} vs ${full.lost[0]}`);
+  // Tim, 2026-12-26 ("equal damage to all enemies within the radius"): deliberately changed from a shared burn to the full burn on each foe
+  const pair = burnt(1, [[1, 0], [1, .5]]); for (const l of pair.lost) assert.ok(near(l, full.lost[0], .05), `each foe takes the full burn: ${pair.lost} vs ${full.lost[0]}`);
   const far = burnt(.5, [[1, 0], [6, 0]]); assert.equal(far.lost[1], 0, 'outside its reach: untouched');
 });
 
@@ -161,7 +162,8 @@ test('bounded for 60 s: a pack, her blows, spikes, pops at every fill; no NaN; p
 // His caster with the Headdress (his Moon Phase's power and rank, two Echo glyphs) in place of the Moon Phase, Essence Walk, Fire
 // Burst spam, Quickening and Force Channel (the heavenly-pact.test.ts loop), Attack pressed at a full gauge (the Wave, or a tap
 // Pop); a world beast at ring 280 and, for the pack, five foes round it. Measured 60 s (the report's table): Wave mode awakened
-// +7.1% (boss and pack); Smite mode awakened +8.2% on the boss, +13.1% on the pack. Here 30 s on the boss: a sanity band.
+// +7.1% (boss and pack); Smite mode awakened +11.5% on the boss, +24.6% on the pack (2026-12-26: the burn in full on each foe,
+// 2 s puddles; it was +8.2% / +13.1% shared with 1.5 s puddles). Here 30 s on the boss: a sanity band (unchanged).
 const FIX = JSON.parse(readFileSync(new URL('./fixtures/heavenly-pact-build.json', import.meta.url), 'utf8'));
 function timBuild(smite: boolean, awake: boolean) {
   const s: any = freshSave(); Object.assign(s, structuredClone(FIX)); s.perception.aperture = FIX.aperture; delete s.aperture; s.seed = 'SMITE-AWAKE-DPS';
@@ -208,4 +210,32 @@ test('Tim\'s build, one boss 30 s: an awakened Headdress in Smite mode gains cle
   for (const r of [sm0, sm1, wv0, wv1]) assert.ok(Number.isFinite(r.dps) && r.dps > 0);
   assert.ok(sm1.aura > 0 && sm1.heat > 0, 'the aura burned and its heat was popped');
   assert.ok(gain > .03 && gain < .25, `clear, not dominant: +${(gain * 100).toFixed(1)}%`); assert.ok(gain > wave * .6 && gain < wave * 3 + .05, `near Wave mode's awakening (+${(wave * 100).toFixed(1)}%)`);
+});
+
+// Tim, 2026-12-26, revised the same day ("the aura in this picture was dope... doesn't need to look more powerful than this...
+// extend the penumbra on the floor so it can be like a light red hue that extends to the full maximum distance... organic in shape,
+// like it was before. The bubbles were too wild."): deliberately changed from the small heat glow (nothing past 1.2 tiles) to a
+// light red hue to the aura's reach, deeper with the stored heat, and the small ragged ring round her, capped; no bubbles, no sparks.
+test('the drawing: a light hue to the aura\'s reach (deeper with heat, nothing beyond it), a small capped ring round her; no bubbles; still under reduced motion', () => {
+  const look = (gauge: number, heat: number, t = 1, reduce = false) => {
+    const { g, clock } = arena(); idle(g, clock, 2); fill(g, gauge, { aura: { heat } }); frame(g, clock); g.ascetic.aura.heat = heat; g.presentation = { ...(g.presentation || {}), reduceMotion: reduce };
+    const p = g.player, X = (p.x + .5) * 40, out: any[] = []; let far = 0, pts: number[] = [], arc = false;
+    const ctx: any = new Proxy({}, { get(o: any, k: string) { if (k in o) return o[k];
+      if (k === 'beginPath') return () => { far = 0; pts = []; arc = false; };
+      if (k === 'moveTo' || k === 'lineTo') return (x: number) => { far = Math.max(far, Math.abs(x - X)); pts.push(x); };
+      if (k === 'arc' || k === 'ellipse') return () => { arc = true; };
+      if (k === 'fill' || k === 'stroke') return () => out.push({ op: k, style: k === 'fill' ? o.fillStyle : o.strokeStyle, a: o.globalAlpha, far: far / 40, arc, pts: pts.join(',') });
+      return () => {}; }, set(o: any, k: string, v: any) { o[k] = v; return true; } });
+    drawAsceticGround(ctx, g, (q: any) => [q.x * 40, q.y * 40], 40, t); return out;
+  };
+  const L = ASCETIC.look, hue = (o: any[]) => o.find((q) => q.op === 'fill' && q.style === L.blood && !q.arc), rim = (o: any[]) => o.find((q) => q.op === 'stroke' && q.style === L.vein);
+  assert.equal(look(0, 0).filter((q) => q.style === L.blood || q.style === L.vein).length, 0, 'gauge empty: no aura drawn');
+  for (const gauge of [.5, 1]) { const o = look(gauge, 0), h = hue(o), R = auraRadius(gauge);
+    assert.ok(h && h.far >= R * .85 && h.far <= R * 1.2, `the hue reaches the aura (${R} tiles): ${h?.far}`);
+    assert.ok(o.every((q) => q.far <= R * 1.2 + 1e-9 || q.arc), 'nothing beyond its reach'); }
+  const r0 = rim(look(.3, 0)), r1 = rim(look(1, 2500));
+  assert.ok(r1.far <= AU.radius * .5, `the ring stays small at a full gauge and heat: ${r1.far} tiles`); assert.ok(near(r1.a, r0.a, 1e-6) || r1.a <= r0.a + .05, 'and no louder than its low look');
+  const cool = hue(look(1, 0)).a, hot = hue(look(1, 2500)).a; assert.ok(hot > cool && hot <= .13, `light, deeper with the heat: ${cool} / ${hot}`);
+  const busy = look(1, 2500); assert.equal(busy.filter((q) => q.op === 'fill' && q.arc && (q.style === L.blood || q.style === L.deep)).length, 0, 'no bubbles of fire or smoke');
+  assert.equal(hue(look(1, 2500, 1, true)).pts, hue(look(1, 2500, 3.3, true)).pts, 'reduced motion: still'); assert.notEqual(hue(look(1, 2500, 1)).pts, hue(look(1, 2500, 3.3)).pts, 'otherwise its edge drifts');
 });

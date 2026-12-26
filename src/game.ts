@@ -1874,7 +1874,7 @@ export function gearReadout(save, slot, item = save?.equipment?.[slot]) {
     if (smite) row("charged", "Charged Pop", A.pop.charge.mul[A.pop.charge.mul.length - 1], `hold Attack: x${A.pop.charge.mul.slice(1).join(" / x")} at ${A.pop.charge.at.join(" / ")} s (Gathered Breath sooner)`); // the charged Pop (2026-12-24)
     if (!smite) row("ground", "Tainted Ground", A.ground.secs, `${A.ground.secs} s: foes take +${Math.round(A.ground.taken * 100)}%`);
     if (smite && item.awakened) { const U = A.awakened.aura, Pu = A.awakened.puddle; // awakened in Smite mode (2026-12-25): the Viscera Aura and Tainted Puddles
-      row("aura", "Viscera Aura", U.radius, `grows with the gauge to ${U.radius} tiles: foes inside share a burn of up to ${Math.round(U.burn * 100)}% of your damage a second; banks up to ${U.store} s of it as heat for your next Pop`);
+      row("aura", "Viscera Aura", U.radius, `grows with the gauge to ${U.radius} tiles: each foe inside burns for up to ${Math.round(U.burn * 100)}% of your damage a second; banks up to ${U.store} s of it as heat for your next Pop`);
       row("puddles", "Tainted Puddles", Pu.secs, `each spike leaves one for ${Pu.secs} s: foes in it take +${Math.round(A.ground.taken * 100)}% and are slowed`); }
   } else if (slot === "primary") {
     const p = primaryProfile(item), fists = !!p.fist, kind = item.id === "primary-verge-cleaver" || item.name === "Verge Cleaver" ? "verge-cleaver" : isFourfoldDaggers(item) ? "fourfold-daggers" : item.id === "primary-cinder-pike" || item.name === "Cinder Pike" ? "cinder-pike" : null, swing = kind ? swingSpec(kind) : null;
