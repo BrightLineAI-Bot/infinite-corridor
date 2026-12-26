@@ -294,7 +294,7 @@ export const SKY_GRAND = {
   attempts: 8, // layouts tried before the flat one
   clear: 3, arrive: 5, minOpen: 16, // a round stands this far from the landing (the first island's from where you arrive); room to fight
   motifs: ["sanctum", "amphitheatre", "greatGate"],
-  moods: ["day", "sunrise", "sunset", "day"], // Close View's sky mood (close-view-outdoor.ts OUTDOOR.moods), one per run
+  moods: ["day", "day", "day", "sunrise"], // Close View's sky mood (close-view-outdoor.ts OUTDOOR.moods), one per run: mostly today's blue and white, now and then a golden dawn
   decor: { max: 84, columns: [4, 7], columnGap: 3, broken: .38, statues: [1, 2], braziers: 2, pools: .55, falls: [1, 3], fallGap: 4, shafts: 1, keepOff: 2.2, ring: 6 },
   // the looks: today's sky and cloud, with the stone, the metal and an accent of their own (Standard View, Close View and the Atlas)
   looks: {
