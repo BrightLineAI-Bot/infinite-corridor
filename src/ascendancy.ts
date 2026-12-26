@@ -214,10 +214,88 @@ const RITE_SEEN = new WeakMap();
 export const riteSeen = (e, stamp) => { if (e && typeof e === "object") RITE_SEEN.set(e, { hp: Math.max(0, Number(e.hp) || 0), stamp }); };
 // What the rite's creatures lost since the last frame (`stamp` changes each frame; one small record a creature, made once).
 export function riteLost(enemies, stamp) {
-  let lost = 0, alive = 0, hit = 0;
-  for (const e of enemies || []) { if (!e || !e.riteFoe) continue; const hp = e.dead ? 0 : Math.max(0, Number(e.hp) || 0); if (!e.dead && hp > 0) alive++;
+  let lost = 0, alive = 0, hit = 0, slots = 0, kin = 0, groups = 0;
+  for (const e of enemies || []) { if (!e || !e.riteFoe) continue; const hp = e.dead ? 0 : Math.max(0, Number(e.hp) || 0); if (!e.dead && hp > 0) { alive++; slots += Math.max(1, Number(e.riteSlots) || 1); if (e.riteKin) { kin++; groups += Math.max(0, Math.min(1, Number(e.riteKinShare) || 1)); } } // RITE_KIN: a kin body counts its slots, and its share of its group
     const r = RITE_SEEN.get(e); if (!r) { RITE_SEEN.set(e, { hp, stamp }); continue; }
     if (r.stamp === stamp - 1 && r.hp > hp) { lost += r.hp - hp; hit++; } // seen last frame: what it lost since (else a fresh baseline)
     r.hp = hp; r.stamp = stamp; }
-  return { lost, alive, hit };
+  return { lost, alive, hit, slots, kin, groups: Math.ceil(groups - 1e-9) };
+}
+
+// The Rite's kin and its ramp (Tim, 2026-12-26: "the Foundry Bailiffs, the crabs, they can start coming in, lower in other waves:
+// those other monsters that are strong, like world monsters, but not world-boss level... maybe even weaker versions of the Augerjaw,
+// the fleshy Mire Croc, the Bailiffs, the lemurs... And it should push past where you are... the monster difficulty should push to
+// where you are pretty quickly, and then push past where you are by the end, so you're actually challenged at the end"; and from the
+// Bonewild: strength from his stat points, not fitted to his health). A rite begun from this version on (`this.rite.v` 3) keeps
+// RITE_PACE's length, pace, targets, tempo and easing, but its creatures' strength and roster are these; a rite already burning in a
+// journey saved before keeps its own (`v` 2: RITE_PACE.hp and .share; no `v`: ASCENDANCY.waves).
+// - Strength: `parity` is a rite creature at her level, read from her stat points as the world beasts read them (stages.ts
+//   beastThreatReference(statPointTotal): the AVERAGE build at that total; never her health, guard, weapon, level or the ring): its
+//   health `hpSecs` of that build's sustained damage (the reference's `strike`), its blow `blow` of that build's toughness (the
+//   reference's hp past its guard, so a parity blow takes `blow` of an average build's health; her own defences then apply as to any
+//   foe). Each creature is parity x `riteKinRamp(f)` (x `rankHits` for a champion or a rare; x RITE_PACE.ease.scale while she struggles).
+// - `ramp` (f: the share of the rite burnt): `start` of parity at the first wave, rising straight to parity (1) at `parityAt`, then
+//   straight on to `end` at the last moment. `calm`: none (the first wave is already near her).
+// - `kin`: a group of the notable creatures joins a wave from wave `from` on, while fewer than the `schedule` row's `groups` of them
+//   stand ([from wave, groups]) and never past `bodies` of their bodies alive; a wave brings at most one group, on `chance` of the
+//   waves it may. Each kind: `weight` (its share of the draw), `bodies` (how many come: the Bailiffs as their trio, the lemurs as a
+//   band), `slots` (what each body counts for against the wave's target, so the crowd stays the same size in effort), and `hp` and
+//   `damage` (x an ordinary creature's at that moment: weaker than their open-world selves, which a world beast's power sets).
+//   `spread`: tiles between a group's bodies. Their kills pay as any rite creature's (marks, experience and drops); they are never
+//   noted as felled (save.bruisers, save.crocs, save.landCrab, save.lemurs) and teach no Echo (game.ts defeatEnemy, riteKinHold).
+export const RITE_KIN = Object.freeze({
+  version: 3,
+  calm: 0,
+  parity: Object.freeze({ hpSecs: 2, blow: .12 }),
+  ramp: Object.freeze({ start: .85, parityAt: 1 / 3, end: 1.5 }),
+  rankHits: Object.freeze({ champion: 2, rare: 3.5 }),
+  kin: Object.freeze({
+    from: 3, chance: .6, bodies: 5, spread: 1.8,
+    schedule: Object.freeze([[3, 1], [9, 2]]),
+    kinds: Object.freeze({
+      bailiffs: Object.freeze({ weight: 3, kinds: Object.freeze(["bruiserScreen", "bruiserSkull", "bruiserCone"]), bodies: 3, slots: 2, hp: 2.5, damage: 1.15, tune: "bruiser" }),
+      landCrab: Object.freeze({ weight: 2, kinds: Object.freeze(["landCrab"]), bodies: 1, slots: 4, hp: 4, damage: 1.25, tune: "crab" }),
+      augerjaw: Object.freeze({ weight: 2, kinds: Object.freeze(["ironCroc"]), bodies: 1, slots: 4, hp: 3.5, damage: 1.25, tune: "croc" }),
+      loamwake: Object.freeze({ weight: 2, kinds: Object.freeze(["mireCroc"]), bodies: 1, slots: 4, hp: 3.5, damage: 1.2, tune: "croc" }),
+      lemurs: Object.freeze({ weight: 3, kinds: Object.freeze(["lemur"]), bodies: 3, slots: 1, hp: 1.2, damage: .9, tune: "lemur" }),
+    }),
+    // never drawn into the ordinary packs (the kin's own kinds, the Bailiffs' sentry, the crab's Mushroom Guys)
+    notInPacks: Object.freeze(["bruiserScreen", "bruiserSkull", "bruiserCone", "bruiserTurret", "landCrab", "mushroomGuy", "ironCroc", "mireCroc", "lemur"]),
+  }),
+});
+// How far past parity the rite's creatures are `f` (0–1) into the rite (RITE_KIN.ramp): start → 1 by parityAt → end.
+export function riteKinRamp(f) {
+  const R = RITE_KIN.ramp, k = Math.max(0, Math.min(1, Number(f) || 0));
+  return k <= R.parityAt ? R.start + (1 - R.start) * (k / R.parityAt) : 1 + (R.end - 1) * ((k - R.parityAt) / (1 - R.parityAt));
+}
+// A creature `f` into a rite at version 3: `ref` the average build at her stat points (stages.ts beastThreatReference), `rank` its
+// rank, `mult` { hp, damage } a kin kind's factors. Its health and its blow (before her defences), and the ramp's multiplier.
+export function riteKinFoe(f, ref, rank = null, eased = false, mult = null) {
+  const P = RITE_KIN.parity, m = riteKinRamp(f), e = eased ? RITE_PACE.ease.scale : 1, r = RITE_KIN.rankHits[rank] || 1;
+  const strike = Math.max(1, Number(ref?.strike) || 1), tough = Math.max(1, Number(ref?.toughness) || 1);
+  return { m, hp: Math.max(1, Math.round(strike * P.hpSecs * m * r * e * (Number(mult?.hp) || 1))), blow: Math.max(1, Math.round(tough * P.blow * m * e * (Number(mult?.damage) || 1))) };
+}
+// The most kin groups that may stand at wave `n` (RITE_KIN.kin.schedule; 0 before `from`).
+export function riteKinGroups(n) { let g = 0; for (const [from, groups] of RITE_KIN.kin.schedule) if (n >= from) g = groups; return n >= RITE_KIN.kin.from ? g : 0; }
+// The kin group wave `n` of the rite at `key` brings, or null: `groups` and `bodies` how many of each stand now. Pure on its arguments.
+export function riteKinPick(seed, key, n, groups, bodies) {
+  const K = RITE_KIN.kin; if (groups >= riteKinGroups(n)) return null;
+  const h = hashSeed(`${seed}:rite-kin:v${RITE_KIN.version}:${key}:${n}`); if ((h % 1000) / 1000 >= K.chance) return null;
+  const room = K.bodies - bodies, rows = Object.entries(K.kinds).filter(([, k]) => k.bodies <= room); if (!rows.length) return null;
+  const total = rows.reduce((a, [, k]) => a + k.weight, 0); let roll = (h >>> 10) % total;
+  for (const [id, k] of rows) { if (roll < k.weight) return id; roll -= k.weight; }
+  return rows[rows.length - 1][0];
+}
+// A rite kin falls (game.ts defeatEnemy): the felled-creature records its hooks write (save.bruisers, save.crocs, save.landCrab,
+// save.lemurs) and the Echoes they may teach are put back as they were, so a rite's kin never stands in for the open world's (whose
+// records are kept to a length: a rite's would push real ones out) and pays as a rite creature only. Returns the putting back.
+const KIN_RECORDS = Object.freeze([["bruisers", "slain"], ["bruisers", "paid"], ["crocs", "slain"], ["landCrab", "slain"], ["lemurs", "slain"], ["lemurs", "paid"]]);
+export function riteKinHold(save) {
+  if (!save || typeof save !== "object") return () => {};
+  const had = KIN_RECORDS.map(([r, k]) => { const o = save[r]; return o && typeof o === "object" ? [true, Array.isArray(o[k]) ? o[k].slice() : o[k]] : [false]; });
+  const echoes = save.echoes?.owned && typeof save.echoes.owned === "object" ? { ...save.echoes.owned } : null;
+  return () => {
+    KIN_RECORDS.forEach(([r, k], i) => { const [was, v] = had[i]; if (!was) { delete save[r]; return; } if (save[r] && typeof save[r] === "object") { if (v === undefined) delete save[r][k]; else save[r][k] = v; } });
+    if (echoes && save.echoes?.owned) { for (const id of Object.keys(save.echoes.owned)) if (!Object.hasOwn(echoes, id)) delete save.echoes.owned[id]; Object.assign(save.echoes.owned, echoes); }
+  };
 }

@@ -160,7 +160,7 @@ import { varyDungeonLayout } from "./dungeon-variation.ts";
 import { CROSSING_VARIETY, crossingRoster, crossingKin, crossingKinSpawns } from "./crossing-variety.ts"; // crossing variety (2026-12-24): rosters, masonry and plans for new crossings; version 2 (2026-12-25): the Foundry Bailiffs and the Augerjaw in crossings
 import { generateExpeditionDungeon, DUNGEON_GENERATOR_V5, THEME_POOL_VERSION, MIRE_CRYPT, rollMireCrypt, mireFooting, DREAM_HALL, dreamHallRoll } from "./underlands.ts";
 import { relayNodeDecision, placeRelayNode, ensureRelayNetwork } from "./relay-network.ts";
-import { ASCENDANCY, RITE_LOCKDOWN, riteExit, saplingHere, riteRecord, triesLeft, riteSkyway, riteKey, waveGap, riteRamp, RITE_PACE, riteGearRate, riteRate, riteTarget, riteTempo, ritePaceGap, ritePaceFoe, riteStruggling, riteLost, riteSeen, riteDuration } from "./ascendancy.ts";
+import { ASCENDANCY, RITE_LOCKDOWN, riteExit, saplingHere, riteRecord, triesLeft, riteSkyway, riteKey, waveGap, riteRamp, RITE_PACE, riteGearRate, riteRate, riteTarget, riteTempo, ritePaceGap, ritePaceFoe, riteStruggling, riteLost, riteSeen, riteDuration, RITE_KIN, riteKinFoe, riteKinPick, riteKinHold } from "./ascendancy.ts";
 import { GROVE_ASCENT, GROVE_DEFAULT, groveAscentRoll, generateGroveAscent, groveDescent, groveDefaultRoute, grovePassesFor } from "./grove-ascent.ts"; // the Grove Ascent (a crossing that is a grove of great trees)
 import { DINO_WILDS, dinoWildsRoll, generateDinoWilds, dinoWildShare, dinoWildName, wildsHerders } from "./dino-wilds.ts"; // the Bonewild (a crossing that is an open country of dinosaurs)
 import { CANYON, canyonIdFor, isCanyonId, canyonHere, isClod, ensureCanyonHistory, generateCanyon, drillClod, settleClods, clodSecret } from "./canyon.ts";
@@ -208,6 +208,7 @@ import { skyWhaleWorld, skyWhaleSlain, skyWhaleOutOfReach, skyWhaleCast, skyWhal
 import { octoWorld, octoGrabInput, octoSlain, octoTune } from "./octopus-hooks.ts"; // the Aeromantle, a great octopus (Tim, 2026-12-18): its hooks, one line each
 import { LEMUR_SPAWN, lemurSpawns, lemurSlainBefore, lemurFromSpawn } from "./lemurs.ts"; // the lemurs (Tim, 2026-12-16)
 import { lemurWorld, lemurLandHit, lemurSlain } from "./lemur-hooks.ts"; // their hooks: thin, one line each
+import { troupeHurt, boardOf as lemurBoardOf } from "./lemur-moves.ts"; // RITE_KIN: a rite's lemurs come in rowdy (provoked, as a blow would)
 import { limbsAny } from "./lemur-echo.ts"; // Borrowed Limbs: a plucked arm cuts a foe's shots too
 import { ironMachineGround } from "./iron-croc.ts"; // machine ground (the Augerjaw's rule): the Foundry Bailiffs are far commoner there
 import { PACHY, PACHY_ROOMS, PACHY_AMBUSH, PACHY_PROFILE, pachyRoomSpawn, pachyAmbushSpawn, pachySlain, notePachySlain, pachyTuned } from "./pachy.ts"; // the Pachycephalosaurus (Tim, 2026-11-27)
@@ -11777,6 +11778,7 @@ export class Game {
     onBoardKill(this, e, this.lastUpdateNow || 0); // aperture-board.ts: Ember Tithe, Overflowing Blow
     const firstSpoils = takeFirstSpoils(this.save, e); // release 263: a world beast's first kill: its Sigil and Echo for certain
     if (e.kind === "pachy" && pachyTuned(e)) notePachySlain(this.save, e.id); // the Pachycephalosaurus: never laid again (pachy.ts save.pachy)
+    const kinHold = e.riteKin ? riteKinHold(this.save) : null, kinPaid = kinHold ? e.noRewards : undefined; if (kinHold) e.noRewards = true; // RITE_KIN: a rite's kin is never noted as felled and teaches no Echo (put back after echoDrop)
     if (e.croc) crocSlain(this, e); // a crocodile: its hold and hazards go; never laid again (croc-burrow.ts save.crocs)
     { const taught = bruiserSlain(this, e); if (taught) { this.defeatNotice = { title: taught.title, detail: taught.detail, kind: "discovery" }; this.glyphNotice = taught.detail; if (!taught.old) journalOnce(this.save, `echo:${taught.id}`, taught.text, taught.name); } } // the Foundry Bailiffs: a robot noted; the last of a trio pays its Echo, Closed Circuit, once (bruiser-hooks.ts)
     { const salvage = skyWhaleSlain(this, e); if (salvage) this.glyphNotice = `${salvage.title}: ${salvage.detail}.`; } // Thunderbelly: its bay's salvage, once a kill (sky-whale-hooks.ts); its Echo, Payload Bay, is echoDrop's (a world beast's first kill)
@@ -11786,6 +11788,7 @@ export class Game {
     const roomBeast = noteRoomBeastKill(this.save, e); // a big-room Wild Stegosaurus or a room/interloper Spinosaurus: recorded, and its Echo certain
     const echo = e.watcherBoss || e.deepLair && deepSpecialRow(e.deepLair)?.noEcho ? null /* the Watcher's arc, step 7: the Watcher pays its boon, not the Listener's Echo (it wears a listener's body); */ /* the-deep.ts DEEP_SPECIALS `noEcho` (Tim, 2026-11-19): such a lair pays its guardian cache only */ : echoDrop(this.save, e, e.boss || isCrossingGuardian(e) || !!e.worldBeast || !!e.questingBeast || roomBeast, this.save.dropCounter, firstSpoils || roomBeast), echoNote = echo ? `An Echo lingers: ${ECHOES[echo].name}. Set it in the Echoes screen (Pack).` : "";
     if (echo) this.glyphNotice = echoNote;
+    if (kinHold) { kinHold(); if (kinPaid === undefined) delete e.noRewards; else e.noRewards = kinPaid; } // RITE_KIN: the records as they were
     if (e.hordeOf) { const r = hordeKill(this.save, dungeonHistory(this.save, e.hordeOf)); if (r) { this.glyphNotice = r.message; if (r.sigils) { const c = (this.save.consumables ||= {}); c.crossingSigil = (c.crossingSigil || 0) + r.sigils; } /* release 273: a Sigil at the end of each wave */ if (r.cleared) { if (r.unlocked) r.message += latticeNote(this.save) + townNote(this.save); /* 2026-11-05: a horde's piece can unlock the Gate */ this.glyphNotice = r.message; this.defeatNotice = { title: "THE HORDE IS BROKEN", detail: r.message, kind: "danger" }; journalOnce(this.save, `horde-cleared:${e.hordeOf}`, r.message, "The Gate Revenant horde"); this.reliquaryHere("horde", e.hordeOf); /* Phase 6: the first horde's reliquary is certain */ } } } // release 269
     if (!e.hordeOf) { const sigils = sigilDrop(this.save, e, this.map, this.save.dropCounter, firstSpoils); if (sigils) { const c = (this.save.consumables ||= {}); c.crossingSigil = (c.crossingSigil || 0) + sigils; this.glyphNotice = `A Crossing Sigil falls from ${e.packName || e.name || "the fallen"}.${echoNote ? " " + echoNote : ""}`; } } // release 263 (269: none from a horde Revenant)
     if (!levels) this.message = `Recovered ${marks} mark${marks === 1 ? "" : "s"} from the fallen creature.`;
@@ -14076,7 +14079,7 @@ export class Game {
   }
   // RITE_PACE (Tim, 2026-12-25: "it should look at my level and my weapon damage, my stat point allocation... increase the number of
   // enemies... based on how quickly I'm killing them"): the paced rite's own state, all of it runtime (resumeRuntime keeps it).
-  ritePaceFresh() { return { v: RITE_PACE.version, rate: 0, rateW: 0, fought: 0, hits: 1, tempo: 1, waveAt: null, waveN: 0, hurt: 0, refill: false, eased: false, stamp: 0, lastHp: null }; }
+  ritePaceFresh() { return { v: RITE_KIN.version, /* RITE_KIN: a rite begun now takes its kin and its ramp (one resumed keeps its own v) */ rate: 0, rateW: 0, fought: 0, hits: 1, tempo: 1, waveAt: null, waveN: 0, hurt: 0, refill: false, eased: false, stamp: 0, lastHp: null }; }
   // A paced rite as resumeRuntime kept it (none: a rite saved before RITE_PACE, which keeps the old waves).
   ritePaceResume(q, now) {
     if (!(Number(q?.v) >= RITE_PACE.version)) return {};
@@ -14097,7 +14100,10 @@ export class Game {
     if (now >= R.until) return this.riteDone();
     const f = (now - R.started) / (riteDuration(R) * 1000), dais = this.map.objects.find((o) => o.kind === "saplingDais"); if (dais) dais.burn = Math.min(1, f); // RITE_PACE.duration: every phase is a share of it
     const p = this.player, max = Number(this.save.maxHp) || 60, t = Math.max(0, Math.min(.25, Number(dt) || 0));
-    R.stamp = (R.stamp | 0) + 1; const { lost, alive, hit } = riteLost(this.enemies, R.stamp);
+    const v3 = R.v >= RITE_KIN.version, kinTag = v3 ? (R.kinTag ||= `rite:${R.key}:`) : null; // RITE_KIN: the kin and the ramp from her stat points (a rite begun before keeps RITE_PACE's)
+    if (v3) for (const e of this.enemies) { if (e.bruiserTurret && !e.riteFoe && typeof e.bruTrio === "string" && e.bruTrio.startsWith(kinTag)) { e.riteFoe = true; riteSeen(e, R.stamp | 0); } // a rite trio's sentry is the rite's
+      else if (e.riteKin === "lemurs" && !e.dead && lemurBoardOf(e) && !lemurBoardOf(e).provoked) troupeHurt(e); } // a rite's lemurs come to fight, never to play
+    R.stamp = (R.stamp | 0) + 1; const L = riteLost(this.enemies, R.stamp), { lost, hit } = L, alive = v3 ? L.slots : L.alive; // v3: a kin body counts its slots
     if (t > 0 && (alive > 0 || lost > 0)) { R.rate += (lost - R.rate * t) / P.rate.window; R.rateW += (t - R.rateW * t) / P.rate.window; R.fought += t; } // her rate: what its creatures lose, averaged over `window` s of fighting
     if (hit > 0) R.hits = Math.max(1, (R.hits || 1) + (hit - (R.hits || 1)) * Math.min(1, t / P.rate.window)); // how many she strikes at once
     const hp = Math.max(0, Number(p.hp) || 0); R.hurt = Math.max(0, (R.hurt || 0) * (1 - t / P.ease.window) + Math.max(0, (R.lastHp ?? hp) - hp)); R.lastHp = hp; // what she has lost lately
@@ -14108,8 +14114,10 @@ export class Game {
     if (!R.refill && R.waveAt != null && R.waveN > 0 && (now - R.waveAt) / 1000 > P.tempo.clear) R.tempo = riteTempo(R.tempo, (now - R.waveAt) / 1000); // a wave still standing past par: she is slower
     R.nextAt = now + ritePaceGap(f) * 1000; R.eased = riteStruggling(hp, max, R.hurt);
     const target = riteTarget(f, R.tempo, R.eased); if (alive >= target) return; // her hands are full: the next one waits
-    const w = mapWidth(this.map, "overworld"), kinds = [...new Set(this.enemies.filter((e) => !e.dead && !e.ambient && !e.passiveBehavior && !e.worldBeast && !e.questingBeast && !e.stalker && e.kind !== "npc" && (e.fractured || fracturedOrdinary(e) || e.riteFoe)).map((e) => e.kind))].filter((k) => !neverInPacks(k));
-    R.n++; let left = Math.min(P.perWave, target - alive, P.cap - alive), came = 0;
+    const w = mapWidth(this.map, "overworld"), kinds = [...new Set(this.enemies.filter((e) => !e.dead && !e.ambient && !e.passiveBehavior && !e.worldBeast && !e.questingBeast && !e.stalker && e.kind !== "npc" && (e.fractured || fracturedOrdinary(e) || e.riteFoe)).map((e) => e.kind))].filter((k) => !neverInPacks(k) && !(v3 && RITE_KIN.kin.notInPacks.includes(k)));
+    R.n++; let left = Math.min(P.perWave, target - alive, P.cap - L.alive), came = 0;
+    const ref = v3 ? beastThreatReference(statPointTotal(this.save)) : null; // RITE_KIN.parity: the average build at her stat points, never the ring
+    if (v3) { const pick = riteKinPick(this.save.seed, R.key, R.n, L.groups, L.kin), def = pick && RITE_KIN.kin.kinds[pick]; if (def && def.bodies * def.slots <= left && L.alive + def.bodies <= P.cap) { const n = this.riteKinSpawn(R, pick, f, ref, w); left -= n * def.slots; came += n; } }
     const h = hashSeed(`${this.save.seed}:rite-wave:${R.key}:${R.n}`), size0 = Math.round(P.sizeUp * f), packs = Math.min(P.packsMax, Math.max(1, Math.ceil(left / (P.pack[1] + size0))));
     const stats = characterStats(this.save), guard = reductionGuard(stats.damageReduction), rate = this.riteRateNow(R), tier = beastHealthTier(regionalThreat(this.rx, this.ry).ring);
     for (let k = 0; k < packs && left > 0; k++) {
@@ -14119,12 +14127,34 @@ export class Game {
       const W = A.waves, roll = ((hk >>> 9) % 1000) / 1000, rank = roll < W.rare ? "rare" : roll < W.champion ? "champion" : null, size = Math.min(left, Math.max(Math.ceil(left / (packs - k)), P.pack[0] + hk % (P.pack[1] - P.pack[0] + 1) + size0));
       for (const q of packSpawns(`${this.save.seed}:rite-wave:${R.key}:${R.n}:p${k}`, kinds.length ? kinds : A.fallback, at.x, at.y, size, rank, (x, y) => this.fracturedOpen(x, y, w), `rite-${R.n}-${k}`, { riteFoe: true }).slice(0, left)) {
         const c = this.createEnemyFromSpawn(q, "overworld"); c.aggro = true; c.riteFoe = true;
+        if (v3) { const kin = riteKinFoe(f, ref, c.fracRank || q.fracRank || null, R.eased); c.maxHp = c.hp = Math.max(c.maxHp || 1, kin.hp); c.damage = c.baseDamage = Math.max(c.damage || 1, kin.blow); riteSeen(c, R.stamp); this.enemies.push(c); left--; came++; continue; } // RITE_KIN.parity x ramp
         const spec = ritePaceFoe(f, rate, c.fracRank || q.fracRank || null, tier, R.eased); // RITE_PACE.hp and .share
         if (spec) { c.maxHp = c.hp = Math.max(c.maxHp || 1, spec.hp); c.damage = Math.max(Math.round((c.damage || 1) * (1 + P.nativeUp * spec.k) * (R.eased ? P.ease.scale : 1)), Math.round(max * spec.share / (1 - guard))); c.baseDamage = c.damage; }
         riteSeen(c, R.stamp); this.enemies.push(c); left--; came++; }
     }
     if (came) { R.waveAt = now; R.waveN = came; R.refill = false; }
     const s = Math.ceil((R.until - now) / 1000); this.message = `The rite's creatures come. ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")} left.`;
+  }
+  // RITE_KIN.kin: a group of `id` (its trio, its band or one) just off the screen, `f` into the rite, its strength from `ref`. Tuned with
+  // their own kit (the crossings' tunes: bruisers.ts tuneCrossingBruiser, croc-burrow.ts tuneCrossingCroc; land-crab.ts tuneLandCrab's
+  // fields; a lone rowdy lemur, lemurs.ts lemurFromSpawn), then the rite's vitals. How many came.
+  riteKinSpawn(R, id, f, ref, w) {
+    const K = RITE_KIN.kin, D = K.kinds[id], p = this.player, P = RITE_PACE, h = hashSeed(`${this.save.seed}:rite-kin-at:${R.key}:${R.n}`), base = (h % 628) / 100, spec = riteKinFoe(f, ref, null, R.eased, D);
+    let at = null; const spots = [];
+    for (let i = 0; i < 24 && !at; i++) { const a = base + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * .3, r = P.distance[0] + ((h >>> 12) + i * 7) % (P.distance[1] - P.distance[0] + 1), x = Math.round(p.x + Math.cos(a) * r), y = Math.round(p.y + Math.sin(a) * r);
+      if (x <= 2 || y <= 2 || x >= w - 3 || y >= w - 3 || !this.fracturedOpen(x, y, w)) continue; spots.length = 0; spots.push({ x, y });
+      for (let j = 1; j < D.bodies; j++) { const b = base + j * 6.283 / D.bodies; let got = null; for (const s of [1, 1.4, .7]) { const sx = Math.round(x + Math.cos(b) * K.spread * s), sy = Math.round(y + Math.sin(b) * K.spread * s); if (sx > 1 && sy > 1 && sx < w - 2 && sy < w - 2 && this.fracturedOpen(sx, sy, w) && !spots.some((q) => q.x === sx && q.y === sy)) { got = { x: sx, y: sy }; break; } } if (!got) break; spots.push(got); }
+      if (spots.length === D.bodies) at = spots[0]; }
+    if (!at) return 0;
+    const trio = `rite:${R.key}:${R.n}`;
+    spots.forEach((s, i) => {
+      const kind = D.kinds[i % D.kinds.length], c = this.createEnemyFromSpawn({ id: `rite-${R.n}-kin${i}`, kind, x: s.x, y: s.y, traits: [] }, "overworld"), v = { hp: spec.hp, damage: spec.blow };
+      if (D.tune === "bruiser") { tuneCrossingBruiser(c, v); c.bruTrio = trio; } else if (D.tune === "croc") tuneCrossingCroc(c, v); else if (D.tune === "crab") tuneLandCrab(c, { maxHp: 1, damage: 1 }, 1);
+      else if (D.tune === "lemur") lemurFromSpawn(c, { lemurLook: (h >>> (4 + i)) % 3, lemurSize: .9 + ((h >>> (7 + i)) % 30) / 100, lemurHome: { x: R.at.x, y: R.at.y } }); // its home the rite's tree, so it comes in to where she fights
+      Object.assign(c, { hp: spec.hp, maxHp: spec.hp, damage: spec.blow, baseDamage: spec.blow, aggro: true, riteFoe: true, riteKin: id, riteSlots: D.slots, riteKinShare: 1 / D.bodies });
+      ensureAI(c); riteSeen(c, R.stamp); this.enemies.push(c);
+    });
+    return spots.length;
   }
   riteEnd() { const R = this.rite; this.rite = null; this.enemies = this.enemies.filter((e) => !e.riteFoe || e.dead); for (const o of this.map?.objects || []) if (o.kind === "saplingDais") { o.state = "open"; delete o.burn; } return R; }
   riteFailed() {
