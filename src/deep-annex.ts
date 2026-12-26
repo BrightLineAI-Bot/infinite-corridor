@@ -92,6 +92,10 @@ export const WENDING = Object.freeze({
   sizes: Object.freeze([null, Object.freeze({ compact: 1, standard: 2, extended: 2 }), Object.freeze({ compact: 0, standard: 1, extended: 2 })]), // floor 1 keeps its own
   themes: Object.freeze({ share: Object.freeze([0, .55, 1]), ids: Object.freeze(["lavaBog", "frozen", "fungal", "geode", "rootwood", "boneCrypt", "river", "starHive", "mosaic", "brass"]) }),
   annex: Object.freeze([.9, .9, .95]), // each floor's chance of a treasure annex (it must also fit and be walkable)
+  // Relays (relay-network.ts; RELAY_ANNEX is the rule, these are this kind's rates): a floor whose section's cell holds none still holds
+  // one `floor` per thousand of the time (its own hashed draw), and a floor's Unseen Crossing annex holds a second `annex` per thousand
+  // (RELAY_ANNEX.perThousand elsewhere) when the floor holds its own.
+  relay: Object.freeze({ floor: 600, annex: 500, stream: "relay-node:wending:v1" }),
   coffin: Object.freeze({ chance: .93, floors: Object.freeze([1, 1, 1]), fromEntry: 6, clear: 2, open: 6 }),
   boss: Object.freeze({ rows: Object.freeze(["tremorWorm", "voidWalker", "psychicCrystal", "ashenMoth", "astralWorm", "mountainTurtle", "briarStag", "wildStego", "spinoRex"]),
     themes: Object.freeze({ tremorWorm: "lavaBog", voidWalker: "geode", psychicCrystal: "river", ashenMoth: "lavaBog", astralWorm: "starHive", mountainTurtle: "frozen", briarStag: "rootwood", wildStego: "rootwood", spinoRex: "fungal" }) }),

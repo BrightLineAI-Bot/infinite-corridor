@@ -3,7 +3,6 @@
 ## Unreleased
 
 - Unreleased: some crossings hold a second relay (Tim, 2026-12-26: "some of these dungeons that have multiple annexes could have multiple relays... Not all the dungeons, not all the time. But it should be a thing"). In a crossing first found from now on whose floor holds a relay, the annex behind its Unseen Crossing door holds a second one about a third of the time (about 1 in 5 new crossings), with its own guardian, its own restore-or-sever, reward and count toward the Listener. The Deep Annex keeps a relay on every floor of a live section; the Atlas keeps a section marked while either relay waits.
-
 - Release 1445: the Ascetic's Headdress awakened in Smite mode (Tim, 2026-12-26: "have the burn do equal damage to all enemies within the radius... like a constant burn"; "two seconds"). The Viscera Aura now burns every foe inside it for its full burn instead of sharing it, and Tainted Puddles last 2 s (was 1.5 s).
 - Release 1444: the controller cursor in menus (Tim, 2026-12-25: "Make the cursor work in menus too"). The right stick moves the cursor over every menu and R3 taps what is under it; the focus ring follows the tapped control, and the D-pad, A and B work as before. On the Atlas, pushing the cursor against the map's edge scrolls the map, and R3 picks the section under it; the triggers still zoom. A mouse click no longer switches the button hints to touch.
 

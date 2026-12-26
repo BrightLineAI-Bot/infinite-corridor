@@ -159,7 +159,7 @@ import { buildEnemyProjectilePattern, advanceEnemyProjectileBehaviors, enemyPatt
 import { varyDungeonLayout } from "./dungeon-variation.ts";
 import { CROSSING_VARIETY, crossingRoster, crossingKin, crossingKinSpawns } from "./crossing-variety.ts"; // crossing variety (2026-12-24): rosters, masonry and plans for new crossings; version 2 (2026-12-25): the Foundry Bailiffs and the Augerjaw in crossings
 import { generateExpeditionDungeon, DUNGEON_GENERATOR_V5, THEME_POOL_VERSION, MIRE_CRYPT, rollMireCrypt, mireFooting, DREAM_HALL, dreamHallRoll } from "./underlands.ts";
-import { relayNodeDecision, placeRelayNode, ensureRelayNetwork } from "./relay-network.ts";
+import { relayNodeDecision, placeRelayNode, ensureRelayNetwork, wendingFloorRelay, annexRelayHeld } from "./relay-network.ts";
 import { ASCENDANCY, RITE_LOCKDOWN, riteExit, saplingHere, riteRecord, triesLeft, riteSkyway, riteKey, waveGap, riteRamp, RITE_PACE, riteGearRate, riteRate, riteTarget, riteTempo, ritePaceGap, ritePaceFoe, riteStruggling, riteLost, riteSeen, riteDuration } from "./ascendancy.ts";
 import { GROVE_ASCENT, GROVE_DEFAULT, groveAscentRoll, generateGroveAscent, groveDescent, groveDefaultRoute, grovePassesFor } from "./grove-ascent.ts"; // the Grove Ascent (a crossing that is a grove of great trees)
 import { DINO_WILDS, dinoWildsRoll, generateDinoWilds, dinoWildShare, dinoWildName, wildsHerders } from "./dino-wilds.ts"; // the Bonewild (a crossing that is an open country of dinosaurs)
@@ -907,7 +907,8 @@ export function generatePinnedDungeon(save, id, options = {}) {
   if (wendBase?.wending >= 1) { const f = annexFloorOf(id), base = annexBaseOf(id), P = wendingPlanOf(save, base, wendBase);
     history.deepAnnex = { version: DEEP_ANNEX.version, floor: f, base, kind: WENDING_KIND }; history.dream = 0; history.horde = 0; history.dungeonRecipe = P.recipes[f - 1];
     history.chasm = P.floorStars[f - 1] ? CHASM.version : 0; history.generationOptions = { ...history.generationOptions, ...(P.themes[f - 1] ? { theme: P.themes[f - 1] } : {}), ...(P.sizes[f - 1] ? { sizeProfile: P.sizes[f - 1] } : {}) };
-    if (f === DEEP_ANNEX.floors) history.wendingBoss = { v: WENDING.version, row: P.boss }; }
+    if (f === DEEP_ANNEX.floors) history.wendingBoss = { v: WENDING.version, row: P.boss };
+    if (history.relayNode === false && history.relayAnnex >= 1) history.relayNode = wendingFloorRelay(save.seed, id); } // a floor in a dead section: its own draw (WENDING.relay.floor); decided just now in pinDungeonLayout, before anything read it
   if (fresh && history.deepAnnex === undefined) { history.deepAnnex = ordinary || /:annex[23]$/.test(id) ? annexRecord(save.seed, id, chasmRoll(save.seed, id, starPlaceOfId(save, id))) : false; if (history.deepAnnex) history.dream = 0; if (history.deepAnnex?.floor === 3) history.generationOptions = { ...history.generationOptions, theme: annexThird(save.seed, history.deepAnnex.base) }; } // release 675: a Starfield Deep Annex floor
   // (2026-12-23, RELIC_LEADS.deep) a relic kept below a crossing foreseen as a Starfield Deep Annex that is not one after all, on its
   // first generation, passes on to its next place before anything is laid (never a scratch probe's).
@@ -939,7 +940,7 @@ export function generatePinnedDungeon(save, id, options = {}) {
   // every other crossing's history is as it was). Floor 1 is this crossing as generated below, with the stars carved
   // through it in a Starfield version; its floors are annex floors (`deepAnnex` with `kind`), so stair, scaling and records are the annex's.
   if (ordinary && history.wending === undefined && history.crossingVariety === undefined && annexOverworldId(id)) { const hit = !(history.groveAscent >= 1) && !(history.dinoWilds >= 1) && !history.deepAnnex && !history.mire && !history.dream && !history.lidCrypt && !annexRelicFor(save, id) && wendingRoll(save.seed, id, history.ladder?.tier ?? ladderTier(save));
-    if (hit) { history.wending = WENDING.version; const P = wendingPlanOf(save, id, history); history.deepAnnex = { version: DEEP_ANNEX.version, floor: 1, base: id, kind: WENDING_KIND }; history.chasm = P.starfield ? CHASM.version : 0; history.horde = 0; } }
+    if (hit) { history.wending = WENDING.version; const P = wendingPlanOf(save, id, history); history.deepAnnex = { version: DEEP_ANNEX.version, floor: 1, base: id, kind: WENDING_KIND }; history.chasm = P.starfield ? CHASM.version : 0; history.horde = 0; if (history.relayNode === false && history.relayAnnex >= 1) history.relayNode = wendingFloorRelay(save.seed, id); } }
   // Crossing variety (crossing-variety.ts): an ordinary crossing first generated from this version on pins it (its plan and masonry; its roster
   // below). Never a Deep Annex floor or its annex, nor a Poison Crypt (those rare places keep their own maps), nor a history held to an
   // older layout pool.
