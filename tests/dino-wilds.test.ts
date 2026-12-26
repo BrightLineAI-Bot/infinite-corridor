@@ -59,14 +59,15 @@ test('the roll: about 1 in 20 fresh crossings from ring 6 out, every biome, pure
 
 // Computed on main 8ac63edd95 (release 1439; first on b03616cb9c, 1434) by the same loop: 155 crossings (40 generated before; 115 fresh that do not roll a Bonewild),
 // laid and peopled as at load, with their histories (but the new pin).
-const MAIN_DIGEST = '25d0573b80e70a011005ca6c0c8924583566cb0a6a0099481299fa8ee6e91da1';
+const MAIN_DIGEST = 'e5e556e3de63d1c841835e78a6ff689ffcdd58ac08ce37d20ddc905cdb968baf'; // recaptured on main 8a881246b8 (release 1445) with the fresh fixtures' Wending Deep pin (wending 0): the same on this branch
 test('the version gate: crossings generated before, and fresh ones that do not roll, regenerate byte for byte (history but the new pin)', () => {
   const hash = createHash('sha256'); let n = 0, rolled = 0;
   for (let i = 0; i < 160; i++) { const seed = `DWG${i % 6}`, rx = (i * 37) % 121 - 60, ry = (i * 53) % 113 - 56, id = `dungeon:${seed}:g1:${rx}:${ry}:dungeon-g1-${rx}-${ry}-${2000 + i}`, old = i % 4 === 0;
     if (!old && dinoWildsRoll(seed, id)) { rolled++; continue; }
     const s: any = freshSave(); s.seed = seed; s.perception = { ...s.perception, aperture: APERTURE_THRESHOLDS[[1, 3, 6, 13, 21][i % 5] - 1] };
     if (old) s.consequences.dungeons[id] = { discovered: true, visits: 1, generatorVersion: 5, layoutVersion: 1, layoutPool: 5, themePool: 3 };
-    const m: any = generatePinnedDungeon(s, id); populateDungeonEncounters(m, { monsterPack: true }); const h = { ...s.consequences.dungeons[id] };
+    else s.consequences.dungeons[id] = { wending: 0 }; // the Wending Deep's roll held (deep-annex.ts WENDING, added after): these test the Bonewild's gate alone
+    const m: any = generatePinnedDungeon(s, id); populateDungeonEncounters(m, { monsterPack: true }); const h = { ...s.consequences.dungeons[id] }; delete h.wending;
     assert.equal(m.dinoWilds, undefined, id); if (old) assert.equal(h.dinoWilds, undefined, 'a crossing generated before is never rolled'); else if (!(h.groveAscent >= 1)) assert.equal(h.dinoWilds, 0, 'a fresh crossing that did not roll is pinned 0');
     delete h.dinoWilds; delete h.relayAnnex; /* the relay-annex pin (relay-network.ts RELAY_ANNEX), added after */ hash.update(JSON.stringify([m.tiles, m.objects, m.enemySpawns, m.name, m.width, m.entry, h])); n++; }
   assert.equal(n, 155); assert.ok(rolled > 0);

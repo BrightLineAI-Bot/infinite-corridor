@@ -124,7 +124,8 @@ import { HITSTOP_ACTORS, hitStopActorMs, beginHitStop, tickHitStop, normalizeHit
 import { GREAT_SWEEP_SWING, GREAT_SWEEP_RECORD_VERSION, normalizeToolSwing, SWEEP_FREEZE, sweepFrozen } from "./great-sweep.ts"; // the Great Sweep's 360° swing; its awakened freeze
 import { weaponKey, generateItem, explorationGateOpen, primaryCarryKind, ORRERY_LOOT, BRAWLER_LOOT, FOURFOLD_DAGGERS, isFourfoldDaggers, QUANDRIX_STAFF, isQuandrixStaff, SCALING_STATS, SCALING_STRENGTH, scalingRanks, foundLoot, BLEND_MASTERY, weaponScaling, toolScaling } from "./items.ts";
 import { itemCap, upgradeLimit, upgradedItem, unlockRefinement, toolKey, moonPhaseAscentOpen } from "./items.ts"; import { socketCount, socketsShown } from "./glyphs.ts"; // 2026-11-18: gearReadout
-import { SMITHY, paySalvage, salvagePaidText, salvageYieldMode, reforgeRoll, SPARE_GEAR_STATE } from "./smithy.ts"; // release 607: one salvage table; 2026-11-18: its yield (SALVAGE_YIELD)
+import { SMITHY, paySalvage, salvagePaidText, salvageYieldMode, reforgeRoll, SPARE_GEAR_STATE, AUTO_SALVAGE, AUTO_SALVAGE_ROWS, ensureAutoSalvage, autoSalvageRowVerdict } from "./smithy.ts";
+import { SLING, ensureSling } from "./sling.ts"; // auto-salvage: a kept drop the full pack would salvage goes to the sling when it has room // release 607: one salvage table; 2026-11-18: its yield (SALVAGE_YIELD)
 import { earthResolvePlant, earthResolveHit, tickEarthResolve, golemGuard, ANKYLO_ECHO } from "./echoes.ts"; // Earth Resolve, the Earth Apatosaurus's Echo; Dome Rush's Earth Golem guard
 import { echoEvent, tickEchoes, echoDrop, noteRoomBeastKill, pounceBonus, ECHOES, hasEcho, UPHEAVAL, VOID_ECHO, echoDamage, WALL_CLING, plungeAfterimage, chopSwing, TRICERATOPS_CHOP, notchNotice } from "./echoes.ts";
 import { ELECTROSHOCK } from "./beast-passives.ts"; // Electroshock's share of the dodge-pop bonus (DODGE_BURST)
@@ -136,9 +137,9 @@ import { RULES as MARGIN_RULES, MARGINALIA, EMBER_WAKE, RED_MARGIN, SECOND_WIND,
 import { meterFillScale /* Brimming (METER_GLYPH): game.meterFill() */, chargeScale, chargeGlyphCount, chargeWindowScale, giftResonances, giftTriads, hostLoadout, glyphHit, glyphDamage, echoPlan, tickGlyphStatus, discoverResonances, glyphDrop, salvageDust, GLYPHS, RESONANCES, resonanceInfo, armorGlyphBonus as armorGlyphBase, normalizeSockets } from "./glyphs.ts";
 import { hashSeed, rng, byHash } from "./random.ts";
 import { riderLiftOf, MOUNT_BEASTS, MOUNT_RIDE, mountIdFor, catchableActor, neverCaught, catchRefusal, catchRoll, stableMount, ridingMount, mountById, mountName, mountLifeText, startRide, stopRide, tickRide, noteRideSection, defaultMount, releaseMount, ensureMounts } from "./beast-mounts.ts"; // release 748: penning catches, the stable and riding
-import { persistentMount, indoorMount, TRICERATOPS_INDOOR, TRICERATOPS_RIDE, TRICERATOPS_ATTACKS, TRICERATOPS_CONTROLS, TRICERATOPS_HORN_SHOT, normalizeTriceratopsDrill, damagePersistentMount, noteBeastRecoveryTransition, retrieveBeast, beastHotelId, isBeastHotelId } from "./beast-mounts.ts";
+import { persistentMount, indoorMount, TRICERATOPS_INDOOR, TRICERATOPS_RIDE, TRICERATOPS_ATTACKS, TRICERATOPS_CONTROLS, TRICERATOPS_HORN_SHOT, normalizeTriceratopsDrill, damagePersistentMount, noteBeastRecoveryTransition, retrieveBeast, beastHotelId, isBeastHotelId, shareMountHeal as mountHealShare } from "./beast-mounts.ts";
 import { ensureBuild, activeBuildKind, setBuildKind, placeBuild, buildSpot, tickBuilds, buildBetween, strikeBuild, buildOn, tapTarget, tallBuildAt, enclosureAt, enclosuresStanding, playerEnclosure, enclosureShields, breakBuild, ENCLOSURE } from "./building.ts";
-import { WATCHER, WATCHER_REFOLD, watcherFoldFlag, watcherFoldCount, refoldSuffix, dropRefoldCrossings, placeWatcherOverworld, placeWatcherDungeon, dungeonFoldTarget } from "./watcher.ts";
+import { WATCHER, WATCHER_REFOLD, watcherFoldFlag, watcherFoldCount, refoldSuffix, dropRefoldCrossings, placeWatcherOverworld, placeWatcherDungeon, dungeonFoldTarget, watcherTomb } from "./watcher.ts";
 import { WATCHER_AFTER, watcherGroundVersion, dreadGroundVersion, watchedGround, openWatcherShrines, watcherShrineSeen, watchedGlimpseOffered } from "./watcher-after.ts"; // the Watcher's arc, step 8: ground first seen after an ending
 import { WAYMARK_GUIDES, guideHost, guideLairBeast, guideHostable } from "./waymark-guides.ts";
 import { refugeLands, plantRefugeLands, regrowSection, noteDiscovery, talkLine } from "./refuge-lands.ts";
@@ -159,7 +160,7 @@ import { buildEnemyProjectilePattern, advanceEnemyProjectileBehaviors, enemyPatt
 import { varyDungeonLayout } from "./dungeon-variation.ts";
 import { CROSSING_VARIETY, crossingRoster, crossingKin, crossingKinSpawns } from "./crossing-variety.ts"; // crossing variety (2026-12-24): rosters, masonry and plans for new crossings; version 2 (2026-12-25): the Foundry Bailiffs and the Augerjaw in crossings
 import { generateExpeditionDungeon, DUNGEON_GENERATOR_V5, THEME_POOL_VERSION, MIRE_CRYPT, rollMireCrypt, mireFooting, DREAM_HALL, dreamHallRoll } from "./underlands.ts";
-import { relayNodeDecision, placeRelayNode, ensureRelayNetwork } from "./relay-network.ts";
+import { relayNodeDecision, placeRelayNode, ensureRelayNetwork, wendingFloorRelay, annexRelayHeld } from "./relay-network.ts";
 import { ASCENDANCY, RITE_LOCKDOWN, riteExit, saplingHere, riteRecord, triesLeft, riteSkyway, riteKey, waveGap, riteRamp, RITE_PACE, riteGearRate, riteRate, riteTarget, riteTempo, ritePaceGap, ritePaceFoe, riteStruggling, riteLost, riteSeen, riteDuration, RITE_KIN, riteKinFoe, riteKinPick, riteKinHold, riteKinRate, riteKinTrim } from "./ascendancy.ts";
 import { GROVE_ASCENT, GROVE_DEFAULT, groveAscentRoll, generateGroveAscent, groveDescent, groveDefaultRoute, grovePassesFor } from "./grove-ascent.ts"; // the Grove Ascent (a crossing that is a grove of great trees)
 import { DINO_WILDS, dinoWildsRoll, generateDinoWilds, dinoWildShare, dinoWildName, wildsHerders } from "./dino-wilds.ts"; // the Bonewild (a crossing that is an open country of dinosaurs)
@@ -236,7 +237,7 @@ import { PENTAGON_HALLS, readPentagonMural, pentagonMuralsState } from "./pentag
 import { ADVENTURE_PENTAGON, ADVENTURE_LINKS } from "./adventures.ts"; // Pentagon version 11: the adventure (its Waystones, vistas and shortcut gates)
 useRoof({ roofAt: pentagonRoofAt, roofSpots: pentagonRoofSpots }); // release 752: the roof dwellers live on the v7 Pentagon roof
 import { THE_DEEP, DEEP_FLOOR_GEN, deepFloorGen, ensureTheDeep, deepIdFor, isDeepId, deepShaft, shaftHere, startFloors, floorPlan, floorScale, floorAffixShare, guardianAffixes, lootBonus, floorSpecial, deepSpecialRow, lairScale, DEEP_SPECIALS } from "./the-deep.ts";
-import { DEEP_ANNEX, annexRecord, annexFloorId, annexThird, annexScale, annexExit } from "./deep-annex.ts";
+import { DEEP_ANNEX, annexRecord, annexFloorId, annexThird, annexScale, annexExit, WENDING, wendingRoll, wendingPlan, wendingCoffinId, annexEligible as annexOverworldId, annexBaseOf, annexFloorOf } from "./deep-annex.ts";
 import { trackSeason, noteSeasonDiscovery } from "./seasons.ts";
 import { mendCanopyLayer, TREES_V27 } from "./trees.ts";
 import { CANOPY_LIFE, CANOPY_EDGE, canopyGraph, canopyNodeAt, canopyFootOk, canopyNodeX, canopyNodeY, canopyRoute, canopyNodeNear, canopySight } from "./canopy-life.ts"; // life up in the canopy (TREES_V28)
@@ -326,7 +327,7 @@ export { dungeonDoorId, currentDungeonDoors, currentDungeonDoorIds, dungeonDoorA
 import { rumourInstead, hatchMamaTalk, placeHatchRescue, hatchGuardsLeft, hatchGuardDown, freeHatchling, settleQuests, questGiverAt, questPlaceCleared, questDone, questSection, questWhere, questKill, questTokenAct, questSpeakTo, questSpot, questArea } from "./quest-run.ts"; // the quest run (questing split, part 1)
 import { annexRelicFor, homePass, RELIC_LEADS, deepRelicFor, installRehome } from "./relic-hunter.ts"; import { skinHuntOpened, installRegionHooks } from "./region-leads.ts"; // phase 2: a re-homed relic kept as a treasure annex's prize
 import { DUNGEON_FLOORS, floorRoll, floorEligible, dungeonFloorsArrive, dungeonFloorKill, dungeonFloorsTick, openDungeonFloorCoffer } from "./dungeon-floors.ts"; // reactive dungeon floors (2026-12-24): kindling floors and rune wells
-import { TREASURE_ANNEX, TURNING, EYE_WALL, turningRoll, eyeRoll, annexEligible, annexRoll, annexMisses, planTreasureAnnex, treasureAnnexArrive, treasureAnnexTick, treasureAnnexAct, treasureAnnexStrikes, treasureAnnexEyeAct } from "./treasure-annex.ts"; // treasure annexes (docs/treasure-annex-design.md)
+import { TREASURE_ANNEX, TURNING, EYE_WALL, turningRoll, eyeRoll, annexEligible, annexRoll, annexMisses, planTreasureAnnex, planTreasureAnnexFresh, treasureAnnexArrive, treasureAnnexTick, treasureAnnexAct, treasureAnnexStrikes, treasureAnnexEyeAct } from "./treasure-annex.ts"; // treasure annexes (docs/treasure-annex-design.md)
 const remaining = (v, n) => Math.max(0, Number(v || 0) - n);
 // Release 736 (full-game review F5/F6, C12/C13): every wall-clock timer (an absolute time on the update clock, in ms) the
 // Wayfarer or the Game keeps, in one place. setPaused shifts all of them by the paused time, so nothing runs out while
@@ -538,12 +539,13 @@ export const chasmRoll = (seed, id, place = CHASM.place) => starfieldRolls(seed,
 const spentBloom = () => ({ state: "spent", actions: [], name: ASCENDANCY.messages.spentName, lore: ASCENDANCY.messages.spent });
 export const CANOPY_DOOR = { names: { starfield: "A door in the great tree, full of stars", cloud: "A door in the great tree, full of cloud" } };
 export const canopyDoorDest = (seed, rx, ry, place = CHASM.place) => place >= 2 ? ((hashSeed(`${seed}:canopy-door:v2:${ry * 7919 + rx}`) % 1000) / 1000 < starfieldChance(place) ? "starfield" : "cloud") : canopyGateDestination(seed, rx, ry);
-function carveChasm(map, seed, id) {
+function carveChasm(map, seed, id, keep = null) {
   const w = map.width || Math.round(Math.sqrt(map.tiles.length)), h = map.height || Math.ceil(map.tiles.length / w), at = (x, y) => x >= 0 && y >= 0 && x < w && y < h ? map.tiles[y * w + x] : null;
   const walkway = (t) => t && !t.blocked && !t.chasm;
   let n = 0;
   for (const t of map.tiles) {
     if (!t.blocked || t.door || t.structure || t.buildingId || t.kind === "sealedGate" || !/wall$/i.test(String(t.kind)) || t.x <= 0 || t.y <= 0 || t.x >= w - 1 || t.y >= h - 1) continue;
+    if (keep && keep.has(t.y * w + t.x)) continue; // the Wending Deep: a treasure annex's walls, and the ring round them, stay stone
     const beside = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => walkway(at(t.x + dx, t.y + dy)));
     if (beside && (hashSeed(`${seed}:chasm-wall:v1:${id}:${t.x},${t.y}`) % 1000) / 1000 < CHASM.keepWalls) continue;
     Object.assign(t, { kind: "canyon", blocked: false, environment: "canyon", chasm: true }); n++;
@@ -833,6 +835,42 @@ export function seedHuntCrossingSpot(map, seed, id) {
 }
 // The region type of the section a crossing's door stands in (landscape.ts sectionRegion), or null before regions (landscape 5).
 function crossingRegion(save, id) { const at = String(id).match(/:g\d+:(-?\d+):(-?\d+):/); if (!at) return null; const rx = Number(at[1]), ry = Number(at[2]), lv = save.atlas?.[`${rx},${ry}`]?.landscapeVersion ?? LANDSCAPE_VERSION; if (!(lv >= 5)) return null; try { return sectionRegion(save.seed, rx, ry, lv)?.type || null; } catch { return null; } }
+// The Wending Deep (deep-annex.ts WENDING): its plan, read from the base crossing's pinned history (floor 1's recipe and stars).
+const WENDING_KIND = "wending";
+function wendingPlanOf(save, base, baseHistory) { return wendingPlan(save.seed, base, baseHistory?.dungeonRecipe || dungeonDescriptor(base).recipe, baseHistory?.chasm >= 1); }
+// The cistern's pool on a Wending Deep floor (loadArea): not laid where it would cut, on foot (arenas.ts footFlood: never over the stars,
+// lava or deep water), the way in from anything on the floor or its guardian that was walked to before. Old floors keep their own rule.
+function wendingPoolCuts(map, cells) {
+  const e = map.objects.find((o) => o.id === "dungeon-exit") || map.entry; if (!e) return false; const w = map.width;
+  const near = (f, p) => { for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) if (f[(Math.round(p.y) + dy) * w + Math.round(p.x) + dx] === 1) return true; return false; };
+  const before = footFlood(map, e), was = cells.map((i) => map.tiles[i]); for (const i of cells) map.tiles[i] = { ...map.tiles[i], blocked: true };
+  const after = footFlood(map, e); cells.forEach((i, k) => { map.tiles[i] = was[k]; });
+  return [...map.objects, ...(map.enemySpawns || []).filter((q) => q.boss || q.dungeonRole === "gateWarden")].some((p) => Number.isFinite(p?.x) && near(before, p) && !near(after, p));
+}
+// A Wending Starfield floor's annex: the plan on the walls as generated (before the stars), and the walls to keep (its cells and their ring).
+function wendingAnnexKeep(save, id, history, map) {
+  const f = history.deepAnnex.floor, P = wendingPlanOf(save, history.deepAnnex.base, f === 1 ? history : save.consequences?.dungeons?.[history.deepAnnex.base]); if (!P.annex[f - 1]) return null;
+  const eye = history.annexEye !== undefined ? history.annexEye >= 1 : !!eyeRoll(save.seed, id), plan = planTreasureAnnexFresh(map, save.seed, id, eye); if (!plan) return null;
+  const w = map.width, keep = new Set(); for (const c of plan.cells) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) keep.add(c.i + dy * w + dx);
+  return { plan, keep };
+}
+// ...and after the stars: the plan again on the carved floor, taken only when it is the same one.
+function wendingAnnexAfter(map, seed, id) { const pre = map.wendingAnnex; if (!pre) return null; const post = planTreasureAnnexFresh(map, seed, id, pre.entry === "eye"); return post && post.threshold.x === pre.threshold.x && post.threshold.y === pre.threshold.y && post.dir === pre.dir && post.type === pre.type ? post : null; }
+export const isWendingMap = (map) => map?.annexFloor?.kind === WENDING_KIND;
+// Its Watcher's coffin: a floor tile walked to on foot from the way in (arenas.ts footFlood, the kin's rule), `fromEntry` tiles or more
+// from it, `open` of its eight neighbours walkable too (never in a corridor), clear of every object and creature by `clear`, of the
+// guardian by 5 and of a treasure annex's threshold by 3; one seeded pick. None fits: no coffin (never seen in the sweeps).
+function placeWendingCoffin(map, seed, base, id) {
+  const C = WENDING.coffin, w = map.width, h = map.height || Math.floor(map.tiles.length / w), e = map.objects.find((o) => o.kind === "exit") || map.entry; if (!e || map.objects.some((o) => o.wendingFold)) return null;
+  const walk = footFlood(map, e), ok = (x, y) => { if (x < 1 || y < 1 || x >= w - 1 || y >= h - 1) return false; const t = map.tiles[y * w + x]; return walk[y * w + x] === 1 && !!t && !t.blocked && !t.chasm && !t.pit && !t.slope && !LETHAL_KINDS.has(t.kind) && t.kind !== "dungeonWater"; };
+  const things = [...map.objects, ...(map.enemySpawns || [])], guard = (map.enemySpawns || []).find((q) => q.dungeonRole === "gateWarden"), th = map.treasureAnnex?.threshold, cells = [];
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { if (!ok(x, y) || Math.hypot(x - e.x, y - e.y) < C.fromEntry || (guard && Math.hypot(x - guard.x, y - guard.y) < 5) || (th && Math.hypot(x - th.x, y - th.y) < 3)) continue;
+    let n = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && ok(x + dx, y + dy)) n++; if (n < C.open) continue;
+    if (things.some((q) => Math.hypot(q.x - x, q.y - y) < C.clear)) continue; cells.push({ x, y }); }
+  if (!cells.length) return null;
+  const c = cells[hashSeed(`${seed}:${WENDING.stream}:coffin-spot:${id}`) % cells.length], o = { ...watcherTomb(wendingCoffinId(base), c.x, c.y, "wending"), name: "Watcher's Coffin", wendingFold: true };
+  map.objects.push(o); return o;
+}
 export function generatePinnedDungeon(save, id, options = {}) {
   if (isBeastHotelId(id)) {
     const history = dungeonHistory(save, id); history.beastHotelVersion ??= TRICERATOPS_RIDE.hotelVersion; history.relayNode = false; history.gatePredatorSpawnThreshold = 0;
@@ -865,6 +903,14 @@ export function generatePinnedDungeon(save, id, options = {}) {
   if (ordinary && history.threadFloor === undefined) history.threadFloor = THREAD_FLOOR.version; // 2026-12-04: a thread's piece lies only where the Wayfarer can walk to it (threads.ts threadPieceSpot)
   if (ordinary && !history.deepAnnex && !history.mire && !history.dream && history.lidCrypt === undefined && lidCryptWanted(save, id)) { history.lidCrypt = WATCHER_LID.crypt.version; history.generationOptions = { ...history.generationOptions, theme: WATCHER_LID.crypt.theme }; noteLidCrypt(save, id); } // the Watcher's arc, step 4 (watcher-lid.ts): the first crossing near the lid site, first generated while the Lid stands, is a bone crypt
   const rungOf = (kind) => history.ladder ? ladderRoll(save.seed, id, kind, history.ladder.tier) : 'full';
+  // The Wending Deep (deep-annex.ts WENDING): floors 2 and 3 of a base pinned `wending` take its plan on their first generation (their
+  // record, recipe, size, theme, stars and, on the last, its lair guardian), before the Deep Annex's own floor record below.
+  const wendBase = fresh && history.deepAnnex === undefined && /:annex[23]$/.test(id) ? save.consequences?.dungeons?.[annexBaseOf(id)] : null;
+  if (wendBase?.wending >= 1) { const f = annexFloorOf(id), base = annexBaseOf(id), P = wendingPlanOf(save, base, wendBase);
+    history.deepAnnex = { version: DEEP_ANNEX.version, floor: f, base, kind: WENDING_KIND }; history.dream = 0; history.horde = 0; history.dungeonRecipe = P.recipes[f - 1];
+    history.chasm = P.floorStars[f - 1] ? CHASM.version : 0; history.generationOptions = { ...history.generationOptions, ...(P.themes[f - 1] ? { theme: P.themes[f - 1] } : {}), ...(P.sizes[f - 1] ? { sizeProfile: P.sizes[f - 1] } : {}) };
+    if (f === DEEP_ANNEX.floors) history.wendingBoss = { v: WENDING.version, row: P.boss };
+    if (history.relayNode === false && history.relayAnnex >= 1) history.relayNode = wendingFloorRelay(save.seed, id); } // a floor in a dead section: its own draw (WENDING.relay.floor); decided just now in pinDungeonLayout, before anything read it
   if (fresh && history.deepAnnex === undefined) { history.deepAnnex = ordinary || /:annex[23]$/.test(id) ? annexRecord(save.seed, id, chasmRoll(save.seed, id, starPlaceOfId(save, id))) : false; if (history.deepAnnex) history.dream = 0; if (history.deepAnnex?.floor === 3) history.generationOptions = { ...history.generationOptions, theme: annexThird(save.seed, history.deepAnnex.base) }; } // release 675: a Starfield Deep Annex floor
   // (2026-12-23, RELIC_LEADS.deep) a relic kept below a crossing foreseen as a Starfield Deep Annex that is not one after all, on its
   // first generation, passes on to its next place before anything is laid (never a scratch probe's).
@@ -890,6 +936,13 @@ export function generatePinnedDungeon(save, id, options = {}) {
   if (history.dinoWilds >= 1 && !options.levelId) { const wilds = generateDinoWilds(save.seed, id, history.dinoBiome, history.dinoWilds);
     if (wilds) { if (history.treasureAnnex === undefined) history.treasureAnnex = 0; if (history.turningAnnex === undefined) history.turningAnnex = 0; if (history.lidKey === undefined) history.lidKey = 0; if (history.horde === undefined) history.horde = 0; history.relayNode = false; history.gatePredatorSpawnThreshold = DINO_WILDS.herders.perThousand; /* the herders: the Gate Revenant far more often than elsewhere (DINO_WILDS.herders) */ return wilds; }
     history.dinoWilds = 0; } // no proved layout (never seen in the sweeps): an ordinary crossing, for good
+  // The Wending Deep (deep-annex.ts WENDING): an overworld crossing first generated from this version on that is none of the special
+  // crossings above (nor a Grove Ascent or a Bonewild), with no relic waiting in it, rolls once (`wending`: the version; a
+  // history generated before, held to an older layout pool, or pinned by crossing variety or an annex already, never becomes one; only a crossing that rolls it is pinned, so
+  // every other crossing's history is as it was). Floor 1 is this crossing as generated below, with the stars carved
+  // through it in a Starfield version; its floors are annex floors (`deepAnnex` with `kind`), so stair, scaling and records are the annex's.
+  if (ordinary && history.wending === undefined && history.crossingVariety === undefined && history.layoutPool >= 5 && history.treasureAnnex === undefined && history.turningAnnex === undefined && annexOverworldId(id)) { const hit = !(history.groveAscent >= 1) && !(history.dinoWilds >= 1) && !history.deepAnnex && !history.mire && !history.dream && !history.lidCrypt && !annexRelicFor(save, id) && wendingRoll(save.seed, id, history.ladder?.tier ?? ladderTier(save));
+    if (hit) { history.wending = WENDING.version; const P = wendingPlanOf(save, id, history); history.deepAnnex = { version: DEEP_ANNEX.version, floor: 1, base: id, kind: WENDING_KIND }; history.chasm = P.starfield ? CHASM.version : 0; history.horde = 0; if (history.relayNode === false && history.relayAnnex >= 1) history.relayNode = wendingFloorRelay(save.seed, id); } }
   // Crossing variety (crossing-variety.ts): an ordinary crossing first generated from this version on pins it (its plan and masonry; its roster
   // below). Never a Deep Annex floor or its annex, nor a Poison Crypt (those rare places keep their own maps), nor a history held to an
   // older layout pool.
@@ -927,18 +980,25 @@ export function generatePinnedDungeon(save, id, options = {}) {
   if (history.crossingVariety >= 1 && map && !map.multiLevel) { if (history.roster === undefined) history.roster = crossingRoster(save.seed, id, { tier: history.ladder?.tier ?? ladderTier(save), theme: map.theme || (history.chasm ? "starfield" : null), region: crossingRegion(save, id) }); map.encounterRoster = history.roster; }
   if (history.layoutVersion === 1 && !map.arena && !id.startsWith('displacement:') && !id.startsWith('elite-portal:') && !id.includes('aperture-annex')) varyDungeonLayout(map,save.seed,id);
   if (history.watcherVersion && !id.startsWith('displacement:') && !id.startsWith('dive:') && !map.multiLevel) placeWatcherDungeon(map, map.width || Math.round(Math.sqrt(map.tiles.length)), save.seed, id); // release 289
-  if (history.chasm && !map.arena) carveChasm(map, save.seed, `${id}:${options.levelId || "root"}`); // release 593
+  // The Wending Deep's Starfield floors: a treasure annex its plan wants is planned on the floor's walls before the stars are carved, and
+  // those walls (and a ring round them) are kept; the floor takes the annex below only if it is planned the same after (planTreasureAnnexFresh).
+  const wendKeep = history.chasm && !map.arena && !options.levelId && history.deepAnnex?.kind === WENDING_KIND ? wendingAnnexKeep(save, id, history, map) : null;
+  if (history.chasm && !map.arena) carveChasm(map, save.seed, `${id}:${options.levelId || "root"}`, wendKeep?.keep); // release 593
+  if (wendKeep) Object.defineProperty(map, "wendingAnnex", { value: wendKeep.plan, configurable: true, enumerable: false, writable: true });
   // The Mire Heart's footing (underlands.ts MIRE_CRYPT.footing; 2026-12-20, Tim: "make the swamp a little bit more crossable"): dry
   // ground laid over the lair's mire, pinned on the crypt's record. A crypt found before this has no footing on its record and is
   // given the current one on its next load (Tim asked for it in the crypt he is in): the footing only turns mire inside the lair
   // back to dry floor, and the layout's walls, ways, objects, spawns and pools are the generator's own, as they were.
   if (map?.mireLair && history.mire && typeof history.mire === "object") { if (history.mire.footing === undefined) history.mire.footing = MIRE_CRYPT.footing.version; mireFooting(map, history.mire.footing); }
-  if (history.deepAnnex) { const f = history.deepAnnex.floor; map.annexFloor = { floor: f, of: DEEP_ANNEX.floors }; map.annexName = `${DEEP_ANNEX.name} · Floor ${f}`; } // release 675
+  if (history.deepAnnex) { const f = history.deepAnnex.floor; map.annexFloor = { floor: f, of: DEEP_ANNEX.floors, ...(history.deepAnnex.kind === WENDING_KIND ? { kind: WENDING_KIND } : {}) }; map.annexName = `${history.deepAnnex.kind === WENDING_KIND ? WENDING.name : DEEP_ANNEX.name} · Floor ${f}`; } // release 675; the Wending Deep's floors by its own name
   // (2026-12-23, RELIC_LEADS.deep.boss) the floor whose starburst leads to a boss-guarded relic: on its first generation its guardian
   // is pinned a lair beast of the Deep (`relicBoss` { v, row }, only then), and it is dressed so on every load; its fall opens the
   // starburst (the floor's own guardian record, and `relicBoss.open`, set once in defeatEnemy).
   if (history.deepAnnex?.floor > 1 && fresh && history.relicBoss === undefined && !PROBE_SAVES.has(save)) { const r = deepRelicFor(save, id); if (r?.d.boss && RELIC_LEADS.deep.boss.rows.includes(r.d.boss) && deepSpecialRow(r.d.boss)) history.relicBoss = { v: RELIC_LEADS.deep.v, row: r.d.boss }; }
   if (history.deepAnnex && history.relicBoss?.row && map) { const row = deepSpecialRow(history.relicBoss.row); if (row && !row.heart) { dressDeepLair(map, row, history); map.name = `${map.annexName || DEEP_ANNEX.name} · ${row.name}`; } }
+  // The Wending Deep's last floor: its guardian is the lair beast its plan names (`wendingBoss`, pinned on its first generation), dressed
+  // so on every load and tuned as the Deep's lairs are (tuneDeepLair: the world beast's vitals by the floor's lairScale).
+  if (history.deepAnnex?.kind === WENDING_KIND && history.wendingBoss?.row && !history.relicBoss?.row && map) { const row = deepSpecialRow(history.wendingBoss.row); if (row && !row.heart) { dressDeepLair(map, row, history); map.name = `${map.annexName || WENDING.name} · ${row.name}`; } }
   if (isPentagonId(id) && map?.building?.pentagon) pentagonLinksIn(save, id, map); // the Pentagon's shortcut links (v6; laid over one begun before)
   if (isPentagonId(id) && map?.building?.pentagon && map.building.vault) pentagonFinaleIn(save, id, map); // the finale: the vault's opened wall, once the Regent has fallen
   if (isPentagonFinaleId(id) && map) pentagonWalkBackIn(save, map); // a walkway reached through the arena leads back to it
@@ -982,6 +1042,10 @@ export function generatePinnedDungeon(save, id, options = {}) {
   }
   // Reactive floors (dungeon-floors.ts DUNGEON_FLOORS): a crossing first generated from this version on is pinned `floorsVersion`
   // (it alone rolls a floor below). Turning crossings keep TURNING.rate (Tim, 2026-12-24: "leave them rare").
+  // The Wending Deep: each floor rolls its own treasure annex by its plan (`WENDING.annex`), taken only where it fits and its threshold is
+  // walked to from the floor's way in (annexWalkable: never across the stars); no turning crossing. Kept walkable as a relic's is (annexWay).
+  if (ordinary && history.treasureAnnex === undefined && history.deepAnnex?.kind === WENDING_KIND) { const f = history.deepAnnex.floor, P = wendingPlanOf(save, history.deepAnnex.base, f === 1 ? history : save.consequences?.dungeons?.[history.deepAnnex.base]), planned = map && !options.levelId && !map.multiLevel && P.annex[f - 1] ? (map.chasm ? wendingAnnexAfter(map, save.seed, id) : planTreasureAnnex(map, save.seed, id)) : null, plan = planned && annexWalkable(map, planned) ? planned : null;
+    history.turningAnnex = 0; history.treasureAnnex = plan ? TREASURE_ANNEX.version : 0; if (plan) { history.annexEye = eyeRoll(save.seed, id) ? EYE_WALL.version : 0; history.annexWay = 1; } }
   if (ordinary && history.floorsVersion === undefined && history.turningAnnex === undefined) history.floorsVersion = DUNGEON_FLOORS.version;
   if (ordinary && history.treasureAnnex === undefined && history.turningAnnex === undefined) { const plan = map && annexEligible(id, history) && turningRoll(save.seed, id) ? planTreasureAnnex(map, save.seed, id, true) : null; history.turningAnnex = plan ? TURNING.version : 0; }
   if (ordinary && history.treasureAnnex === undefined) { const plan = history.turningAnnex >= 1 ? null : map && annexEligible(id, history) && annexRoll(save.seed, id, annexMisses(save)) ? planTreasureAnnex(map, save.seed, id) : null; history.treasureAnnex = plan ? TREASURE_ANNEX.version : 0; if (plan) history.annexEye = eyeRoll(save.seed, id) ? EYE_WALL.version : 0; }
@@ -991,6 +1055,9 @@ export function generatePinnedDungeon(save, id, options = {}) {
   // Eye walls (EYE_WALL): an annex rolled just now also draws its entry, pinned as `annexEye` (1: an eye wall; 0: the coffin door).
   // An annex pinned before has no `annexEye` and keeps its coffin door; the plan is the same either way but for its entry.
   if ((history.treasureAnnex >= 1 || history.turningAnnex >= 1) && map && !options.levelId) { const plan = planTreasureAnnex(map, save.seed, id, !(history.treasureAnnex >= 1), history.treasureAnnex >= 1 && history.annexEye >= 1); if (plan) { Object.defineProperty(map, "treasureAnnex", { value: plan, configurable: true, enumerable: false, writable: true }); if (history.annexRelic?.field) Object.defineProperty(map, "annexRelic", { value: history.annexRelic, configurable: true, enumerable: false, writable: true }); } }
+  // The Wending Deep's coffin (WENDING.coffin): on the one floor its plan names, a Watcher's coffin on ground walked to from the way in.
+  if (history.deepAnnex?.kind === WENDING_KIND && map && !options.levelId && !map.multiLevel) { const f = history.deepAnnex.floor, P = wendingPlanOf(save, history.deepAnnex.base, f === 1 ? history : save.consequences?.dungeons?.[history.deepAnnex.base]); if (P.coffin === f) placeWendingCoffin(map, save.seed, history.deepAnnex.base, id);
+    const way = f > 1 ? map.objects.find((o) => o.id === "dungeon-exit") : null; if (way) Object.assign(way, { name: `${WENDING.messages.up} · floor ${f - 1}`, wendingUp: f - 1 }); } // floors 2 and 3: the way in is the stair up (Game.climbWending)
   // The Watcher's arc, step 4 (watcher-lid.ts): a bone crypt first generated while the Lid stands holds the fire-keeper's remains,
   // pinned `lidKey` 1 on its history (2 once searched); laid last in loadArea, so nothing else in the crossing moves for them.
   if (ordinary && history.lidKey === undefined && !options.levelId && lidKeyFresh(save, id, map)) history.lidKey = WATCHER_LID.crypt.version;
@@ -1455,7 +1522,7 @@ export function salvageInventoryItem(save, index, auto = false, share = 1) {
 // deselected... then salvage"): salvages the given carried items (by identity) at once. Returns { count, iron }.
 export function salvageInventoryItems(save, items) {
   const pick = new Set(items || []); let count = 0, iron = 0, lumenDust = 0;
-  for (let i = (save.inventory || []).length - 1; i >= 0; i--) if (pick.has(save.inventory[i])) { const r = salvageInventoryItem(save, i); if (r) { count++; iron += r.iron; lumenDust += r.lumenDust; } }
+  for (let i = (save.inventory || []).length - 1; i >= 0; i--) if (pick.has(save.inventory[i]) && !keepMarked(save.inventory[i]) /* auto-salvage: a kept piece never goes in bulk */) { const r = salvageInventoryItem(save, i); if (r) { count++; iron += r.iron; lumenDust += r.lumenDust; } }
   return { count, iron, lumenDust };
 }
 const isBrawlerGear = (item) => [...BRAWLER_LOOT.primary, ...BRAWLER_LOOT.secondary].some(([n, p]) => n === item?.name && p === item?.property);
@@ -1499,7 +1566,7 @@ function packVictimIn(length, at, may) {
   return pick === null ? -1 : weakest.get(pick);
 }
 export function packVictim(save, spareBrawler = false) {
-  const inv = save.inventory, i = packVictimIn(inv.length, (k) => inv[k], (q) => (!spareBrawler || !isBrawlerGear(q)) && q?.refined !== true);
+  const inv = save.inventory, i = packVictimIn(inv.length, (k) => inv[k], (q) => (!spareBrawler || !isBrawlerGear(q)) && q?.refined !== true && !keepMarked(q) /* auto-salvage: a kept piece is never chosen */);
   return i < 0 ? 0 : i;
 }
 // `keep` (release 545): the piece is kept whatever it is (a purchase), and the pack's least-kept, oldest piece makes room.
@@ -1510,6 +1577,10 @@ export function packVictim(save, spareBrawler = false) {
 // arrival; a piece already in the pack that makes room pays in full.
 export function storeInventoryItem(save, item, keep = false, share = 1) {
   save.inventory ||= [];
+  if (!keep && autoSalvageOn(save) && item && typeof item === "object" && autoSalvageWhy(save, item, autoSalvageContext(save, item)) === null) { // auto-salvage (AUTO_SALVAGE): a drop no rule keeps is salvaged on arrival, for the hand's yield
+    save.inventory.push(item); const r = salvageInventoryItem(save, save.inventory.length - 1, false, share);
+    return { stored: false, salvaged: item, iron: r.iron, lumenDust: r.lumenDust, auto: [r] };
+  }
   if (keep || !spareSalvageOn(save) || !item || typeof item !== "object") return storeInPack(save, item, keep, share);
   const n = save.inventory.length, plan = spareGearPlan(save, spareKind(item), item);
   if (plan.includes(n)) { save.inventory.push(item); const r = salvageInventoryItem(save, n, false, share); return { stored: false, salvaged: item, iron: r.iron, lumenDust: r.lumenDust, spare: [r] }; }
@@ -1608,8 +1679,15 @@ function storeInPack(save, item, keep = false, share = 1) {
   const fresh = isBrawlerGear(item) && !save.inventory.some((q) => q?.name === item.name) && !Object.values(save.equipment || {}).some((q) => q?.name === item.name);
   // 2026-11-18: the drop is weighed with the pack (it is the newest piece, counted in its slot): when its slot is the most
   // crowded and it is that slot's least-kept piece, it is salvaged on arrival; a purchase (`keep`) or fresh brawler gear never is.
-  const inv = save.inventory, n = inv.length, victim = packVictimIn(n + 1, (k) => (k === n ? item : inv[k]), (q, i) => (i === n ? !fresh && !keep : (!fresh || !isBrawlerGear(q)) && q?.refined !== true /* refinement: Divine Viscera went into it; only salvaged by hand */));
+  if (autoSalvageOn(save)) { // auto-salvage: a pack piece no rule keeps (the rules changed since it came) makes room first, the least kept
+    const ctx = autoSalvageContext(save); let pick = -1;
+    for (let i = 0; i < save.inventory.length; i++) { const q = save.inventory[i]; if (autoSalvageWhy(save, q, ctx) === null && (pick < 0 || packKeepCompare(q, save.inventory[pick]) < 0)) pick = i; }
+    if (pick >= 0) { const r = salvageInventoryItem(save, pick, false); save.inventory.push(item); return { stored: true, salvaged: r.item, iron: r.iron, lumenDust: r.lumenDust, auto: [r] }; }
+  }
+  const inv = save.inventory, n = inv.length, victim = packVictimIn(n + 1, (k) => (k === n ? item : inv[k]), (q, i) => (i === n ? !fresh && !keep : (!fresh || !isBrawlerGear(q)) && q?.refined !== true /* refinement: Divine Viscera went into it; only salvaged by hand */ && !keepMarked(q) /* auto-salvage: a kept piece */));
   const weakest = victim < 0 || victim === n ? packVictim(save, fresh) : victim;
+  if (victim === n && autoSalvageOn(save) && !keepMarked(item) && ensureSling(save).length < SLING.size) { save.sling.push(item); return { stored: true, salvaged: null, slung: true }; } // auto-salvage: a drop its rules keep, which the full pack would salvage, goes to the sling while it has room
+  if ((victim < 0 && keepMarked(inv[weakest])) || (victim === n && keepMarked(item))) { save.inventory.push(item); return { stored: true, salvaged: null, over: true }; } // a kept piece is never salvaged for room: the pack holds one more (as the Orrery's re-gift)
   if (victim === n) { // release 545: a drop below everything you keep is salvaged (2026-11-18: within its slot, tier then power); at the same keep the oldest goes instead
     const paid = paySalvage(save, sharedIron(autoSalvageIron(item), share)); // 2026-11-11: a full pack's salvage pays iron again (release 607 paid none); 2026-11-18: in the chosen yield
     save.glyphDust = (save.glyphDust || 0) + salvageDust(item);
@@ -1618,6 +1696,84 @@ function storeInPack(save, item, keep = false, share = 1) {
   const salvaged = salvageInventoryItem(save, weakest, true); // release 607: automatic
   save.inventory.push(item);
   return { stored: true, salvaged: salvaged.item, iron: salvaged.iron, lumenDust: salvaged.lumenDust };
+}
+// Auto-salvage (Tim, 2026-12-26; smithy.ts AUTO_SALVAGE is its data and save record). With `on`, a drop (storeInventoryItem,
+// never a purchase or a found piece stored as kept) is salvaged on arrival unless a rule keeps it; "Salvage now" (autoSalvageNow)
+// applies the same rules to the whole pack. Either way a piece is salvaged by the hand's own salvage (its tier's iron in the
+// chosen yield, glyph dust, socketed glyphs back to the pouch; a rank-and-file drop at its RANK_AND_FILE_LOOT share, as the spare
+// rule pays). autoSalvageWhy names the rule that keeps a piece, in this order, or null when it goes:
+// - "gear": not a weapon, tool, armour or charm (nothing else is carried in the pack; consumables, quest pieces and materials are
+//   never items here);
+// - "marked": the piece's keep mark (item.keep, one tap in the Pack), also kept from bulk salvage and the full pack's rule;
+// - "preset": a pack piece a preset's build names by its tag (equipped, preset-held and sling pieces are never in the pack at all);
+// - "special": a smith's work or a one-off (AUTO_SALVAGE.special: refined, awakened, masterwork, an added socket, reforged), the
+//   Aether Orrery (a gift), or brawler gear of a kind you hold nowhere else (as the full pack's rule keeps it);
+// - "relic": with `relics`, a relic weapon or tool (relic-trade.ts RELIC_TRADE.relics, the Moon Phase under any name) or relic armour;
+// - "upgrade": with `upgrades`, a piece that beats something you wear (equipped, or held by a preset) of its slot and of the same
+//   name or the same property, by the spare rule's own order (SPARE_GEAR.order: power, then +N rank, then tier); a lower or equal
+//   piece is not an upgrade;
+// - "row": its row of the table (AUTO_SALVAGE_ROWS by name, else its slot's `other` row) says Keep.
+// The sling is never touched, except that a kept drop the full pack would have salvaged goes into it while it has room.
+const AUTO_SPECIAL_PROPS = new Set(AUTO_SALVAGE.specialProperties), RELIC_PIECE_NAMES = new Set(RELIC_TRADE.relics.map((r) => r.name));
+const AUTO_GEAR = new Set(["primary", "secondary", "armor", "charm"]);
+export const keepMarked = (q) => !!q && typeof q === "object" && q[AUTO_SALVAGE.mark] === true;
+export function autoSalvageOn(save) { const S = save?.[AUTO_SALVAGE.field]; return !!S && S.v === AUTO_SALVAGE.version && S.on === true; }
+export const isRelicPiece = (q) => !!q && typeof q === "object" && (!!relicArmorOf(q) || RELIC_PIECE_NAMES.has(q.name) || isMoonbeam(q));
+export function autoSalvageRow(q) {
+  if (!q || typeof q !== "object") return null; let other = null;
+  for (const r of AUTO_SALVAGE_ROWS) { if (r.slot !== q.slot) continue; if (r.names.includes(q.name)) return r; if (r.other) other = r; }
+  return other;
+}
+// Toggles a pack piece's keep mark. Returns { ok, kept, message }.
+export function toggleKeepMark(save, index) {
+  const q = save?.inventory?.[index]; if (!q || typeof q !== "object") return { ok: false, kept: false, message: "That is not in your pack." };
+  if (keepMarked(q)) delete q[AUTO_SALVAGE.mark]; else q[AUTO_SALVAGE.mark] = true;
+  const kept = keepMarked(q); return { ok: true, kept, message: kept ? `${q.name} is marked Keep: it is never salvaged.` : `${q.name} is no longer marked Keep.` };
+}
+// What the rules read once per call: the pieces worn (equipped and preset-held), the preset tags, and the brawler kinds held.
+export function autoSalvageContext(save, drop = null) {
+  const worn = [], brawler = new Set();
+  const hold = (q) => { if (q && typeof q === "object") { worn.push(q); if (isBrawlerGear(q)) brawler.add(q.name); } };
+  for (const q of Object.values(save.equipment || {})) hold(q);
+  for (const set of Array.isArray(save.presetGear) ? save.presetGear : []) for (const q of Object.values(set || {})) hold(q);
+  for (const q of Array.isArray(save.sling) ? save.sling : []) if (isBrawlerGear(q)) brawler.add(q.name);
+  if (drop) for (const q of save.inventory || []) if (isBrawlerGear(q)) brawler.add(q.name); // a drop: a kind already in the pack is not fresh
+  return { worn, tags: presetGearTags(save), brawler, settings: ensureAutoSalvage(save) };
+}
+export function autoSalvageUpgrade(q, worn) {
+  for (const e of worn) if (e.slot === q.slot && (e.name === q.name || (e.property != null && e.property === q.property)) && spareCompare(q, e) > 0) return true;
+  return false;
+}
+export function autoSalvageWhy(save, q, ctx = autoSalvageContext(save)) {
+  if (!q || typeof q !== "object" || typeof q.name !== "string" || !AUTO_GEAR.has(q.slot)) return "gear";
+  if (keepMarked(q)) return "marked";
+  if (typeof q.tag === "string" && ctx.tags.has(q.tag)) return "preset";
+  for (const k of AUTO_SALVAGE.special) if (q[k] !== undefined && q[k] !== null && q[k] !== false && q[k] !== 0) return "special";
+  if (AUTO_SPECIAL_PROPS.has(q.property) || (isBrawlerGear(q) && !ctx.brawler.has(q.name))) return "special";
+  const S = ctx.settings;
+  if (S.relics && isRelicPiece(q)) return "relic";
+  if (S.upgrades && autoSalvageUpgrade(q, ctx.worn)) return "upgrade";
+  const row = autoSalvageRow(q); if (row && autoSalvageRowVerdict(save, row.id) === "keep") return "row";
+  return null;
+}
+// The pack indices "Salvage now" takes (ascending). Brawler gear of a kind held nowhere else keeps its best pack copy. Pure.
+export function autoSalvagePlan(save) {
+  const inv = Array.isArray(save.inventory) ? save.inventory : [], ctx = autoSalvageContext(save), best = new Map(), out = [];
+  for (let i = 0; i < inv.length; i++) { const q = inv[i]; if (isBrawlerGear(q) && !ctx.brawler.has(q.name)) { const b = best.get(q.name); if (b === undefined || spareCompare(q, inv[b]) > 0) best.set(q.name, i); } }
+  for (let i = 0; i < inv.length; i++) { const q = inv[i]; if (best.get(q?.name) === i) continue; const brawl = isBrawlerGear(q) && best.has(q.name); if (brawl) ctx.brawler.add(q.name); const why = autoSalvageWhy(save, q, ctx); if (brawl) ctx.brawler.delete(q.name); if (why === null) out.push(i); }
+  return out;
+}
+// "Salvage now": salvages the plan by hand's salvage. Returns { count, iron, lumenDust, items }.
+export function autoSalvageNow(save) {
+  const plan = autoSalvagePlan(save), out = { count: 0, iron: 0, lumenDust: 0, items: [] };
+  for (let j = plan.length - 1; j >= 0; j--) { const r = salvageInventoryItem(save, plan[j]); if (!r) continue; out.count++; out.iron += r.iron; out.lumenDust += r.lumenDust; out.items.unshift(r.item); }
+  return out;
+}
+// "Auto-salvaged 4 items: +6 cinder iron" (one line however many; never per item).
+export function autoSalvageText(save, tally) {
+  const n = Math.max(0, Number(tally?.count) || 0);
+  const paid = tally?.lumenDust > 0 ? `+${tally.lumenDust} lumen dust` : salvageYieldMode(save) === "lumenDust" ? salvagePaidText(save, tally) : `+${tally?.iron || 0} cinder iron`;
+  return `Auto-salvaged ${n} item${n === 1 ? "" : "s"}: ${paid}`;
 }
 // Aperture Resonance: the number of Aperture bands reached beyond Resonant (tier 3), and what each one grants.
 // Defence pack (Tim, 2026-11-26): health is the endless defence axis, so each band also adds `hpShare` of maximum health
@@ -4705,7 +4861,7 @@ export class Game {
       const annexPlan = this.save.consequences?.dungeons?.[loadingId]?.annexWay >= 1 ? this.map.treasureAnnex : null, wayCut = (() => { if (!annexPlan || !cells.length || !annexWalkable(this.map, annexPlan)) return false;
         const was = cells.map((i) => this.map.tiles[i]); for (const i of cells) this.map.tiles[i] = { ...this.map.tiles[i], blocked: true }; const cut = !annexWalkable(this.map, annexPlan); cells.forEach((i, k) => { this.map.tiles[i] = was[k]; }); return cut; })();
       const before = cells.length ? reach(new Set()) : null, after = cells.length ? reach(new Set(cells)) : null;
-      if (cells.length && !wayCut && !vital.some((p) => near(before, p) && !near(after, p))) for (const i of cells) this.map.tiles[i] = { ...this.map.tiles[i], kind: "dungeonWater", blocked: true, waterDepth: "shallow" };
+      if (cells.length && !wayCut && !vital.some((p) => near(before, p) && !near(after, p)) && !(isWendingMap(this.map) && wendingPoolCuts(this.map, cells))) for (const i of cells) this.map.tiles[i] = { ...this.map.tiles[i], kind: "dungeonWater", blocked: true, waterDepth: "shallow" };
     }
     const eliteState=ensureEliteState(this.save),eliteDefeated=eliteState.defeated;
     const meridian=ashenMeridianSection(this.save);/* (5,-2), or where a start-1 journey's frame turns it (foundry.ts) */if(area==='overworld'&&this.rx===meridian.rx&&this.ry===meridian.ry&&!eliteDefeated.vesperwing){const direct=this.save.viewport?.contracts?.['viewport-direct-vesperwing'];this.map.enemySpawns.push({kind:'vesperwing',x:23,y:16,boss:true,elite:true,viewportHuntId:direct&&['accepted','target-located'].includes(direct.status)?direct.id:null});}
@@ -7370,6 +7526,7 @@ export class Game {
       if(!this.startDisplacement(o,false,fold)){this.message="The sigil flickers, but the corridor will not fold here.";return{ok:false,message:this.message};}
       o.state="opened";this.message=o.stoodOpen?WATCHER_AFTER.shrine.fold:fold?R.messages.again:R.messages.first;return{ok:true,message:this.message,fold};}
     if(this.save.worldFlags[key]||o.state==="opened"){this.message="The tomb's lid lies still. The eye is closed.";return{ok:false,message:this.message};}
+    if(this.area==="dungeon"&&o.wendingFold)return this.wendingFold(o); // the Wending Deep's coffin: a fold out into the world, as above ground
     if(this.area==="dungeon"){const width=mapWidth(this.map,this.area),to=dungeonFoldTarget(this.playerFloor(),width,this.player,`${this.save.seed}:watcher-fold:v1:${o.id}`);if(!to){this.message="The sigil flickers, but there is nowhere here for it to carry you.";return{ok:false,message:this.message};}
       this.save.worldFlags[key]=true;o.state="opened";journalOnce(this.save,"watcher-tomb","A pristine tomb bore the Watcher's sigil, bright and haloed. Touched, it folded the corridor: the eye closed, and still it saw, and you were elsewhere.","The Watcher");watcherBeat(this.save,"eye");
       this.player.x=to.x;this.player.y=to.y-.2;this.player.invulnerableUntil=Math.max(this.player.invulnerableUntil||0,(this.lastUpdateNow||0)+800);this.message="The eye in the lid opens. The halls fold, and you stand somewhere else in them.";this.sync();return{ok:true,message:this.message};}
@@ -7679,6 +7836,7 @@ export class Game {
     if (o.realmObject && this.area === "dungeon" && this.map?.seedRealm) return this.useRealmObject(o, action); // seed realms
     if (o.kind === "questToken") return this.questTokenAct(o); // progression Phase 8: a heart, a sigil, the metronome
     if (o.kind === "tideBearer") return this.tideBearerAction(o, action);
+    if (o.kind === "exit" && o.id === "dungeon-exit" && this.area === "dungeon" && isWendingMap(this.map) && this.map.annexFloor.floor > 1) return this.climbWending(); // the Wending Deep: the way in of floors 2 and 3 is the stair up
     if (o.completionExit) {
       if (!dungeonHistory(this.save,this.areaId()).combatClear?.completed) return {ok:false,message:this.message='The return remains sealed while a required guardian lives.'};
       // Release 217: a linked dungeon's guardian's door (past its second level) opens at its other mouth.
@@ -10175,6 +10333,15 @@ export class Game {
   // While riding a Triceratops: slots B, C and D become its attacks (TRICERATOPS_CONTROLS), Jump its landing. Display and input only.
   triceratopsControls() { const m = this.mountRide?.(); return persistentMount(m) ? { variant: m.variant === "silly" ? "silly" : "normal", jump: TRICERATOPS_CONTROLS.jump[m.variant === "silly" ? "silly" : "normal"] } : null; }
   releaseStabled(id) { const m = releaseMount(this.save, id); if (m) { if (!ridingMount(this.save)) this._mountHp = null; this.message = `You let ${mountName(m).replace(/^The /, "the ")} go. It is gone from your stable.`; } return m; }
+  // The ridden Triceratops takes a share of a heal the Wayfarer received (beast-mounts.ts MOUNT_HEAL; Tim, 2026-12-26). Called by
+  // potions and the Elixir (useConsumable), the Skull Clamp's Mending Refrain at once (clampHeal, not its slow heal), Ember Mend
+  // (constellation.ts), the hatchling's heal (tickHatchBaby) and a Rune Well's pulse (dungeon-floors.ts). `healed`: what she gained.
+  // A heal of a whole point or more on the mount rises as a green number when damage numbers are on. Returns the mount's gain.
+  shareMountHeal(healed, now = this.lastUpdateNow || 0) {
+    const n = mountHealShare(this.save, healed, this.save.maxHp || this.player.maxHp || 0); if (!(n > 0)) return 0;
+    if (n >= 1 && this.damageNumbers) { const list = (this.damageFloaters ||= []), p = this.player; list.push({ x: p.x + .5, y: p.y + .35, text: `+${Math.round(n)}`, kind: "mend", born: now, jitter: .4 }); while (list.length > DAMAGE_NUMBERS.cap) list.shift(); }
+    return n;
+  }
   // Each frame: the ride runs down; a death, an indoor step, water, a skiff, the robot, the drone or the glider gets you down
   // first, and a heavy blow (MOUNT_RIDE.knockoff of maximum health in one frame) throws you off.
   tickMount(dt) {
@@ -10374,7 +10541,7 @@ export class Game {
     const B = HATCHLING.baby, p = this.player, T = o.timers, max = this.save.maxHp || p.maxHp || 100, cx = o.x + .5, cy = o.y + .45;
     this.hatchFollow(o, F, dt, now);
     T.buff -= dt; if (T.buff <= 0) { const kind = nextBuffKind(this.save.seed, o.buffSeq || 0); grantBuff(h, kind); o.buffSeq = (o.buffSeq || 0) + 1; o.seq++; T.buff = HATCHLING.buffs.every; this.hatchVisual({ kind: "buff", buff: kind, x: p.x + .5, y: p.y + .45, life: .9 }); }
-    T.heal = Math.max(0, T.heal - dt); if (T.heal <= 0 && p.hp < max * B.heal.below) { p.hp = Math.min(max, p.hp + max * B.heal.share); T.heal = B.heal.every; this.hatchVisual({ kind: "heal", x: p.x + .5, y: p.y + .45, x2: cx, y2: cy, life: 1 }); }
+    T.heal = Math.max(0, T.heal - dt); if (T.heal <= 0 && p.hp < max * B.heal.below) { const was = p.hp; p.hp = Math.min(max, p.hp + max * B.heal.share); this.shareMountHeal(p.hp - was, now); T.heal = B.heal.every; this.hatchVisual({ kind: "heal", x: p.x + .5, y: p.y + .45, x2: cx, y2: cy, life: 1 }); }
     T.chill = Math.max(0, T.chill - dt);
     if (T.chill <= 0) {
       const C = B.chill; let any = 0;
@@ -11769,7 +11936,7 @@ export class Game {
     if (e.strongField && !e.noRewards) for (let i = 0; i < STRONG_FIELD.drops; i++) this.obtainDrop(e.kind); // 2026-12-21: and so does a strong field monster (STRONG_FIELD.drops)
     { const step = threatStep(this.save); if (step && !e.summonedBy && !e.noRewards && hashSeed(`${this.save.seed}:${THREAT_SIGIL.stream}:${this.areaId()}:${e.id}:${this.save.dropCounter}`) % 1000 < THREAT_SIGIL.loot * step * 1000) this.obtainDrop(e.kind, ordinaryMonsterGearDrop(e), ranks); } // the Threat Sigil: +10% gear drops a step, on its own seeded roll
     { const luck = boardStat(this.save, "loot"); if (luck > 0 && !e.summonedBy && !e.noRewards && hashSeed(`${this.save.seed}:aperture-board:loot:v1:${this.areaId()}:${e.id}:${this.save.dropCounter}`) % 1000 < luck * 1000) this.obtainDrop(e.kind, ordinaryMonsterGearDrop(e), ranks); } // aperture-board.ts Lucky Find: its own seeded roll (none rolled without a rank)
-    relicDropOnKill(this, e, (item) => storeInventoryItem(this.save, item, false)); // relic drops (relic-drops.ts RELIC_DROPS): its own seeded stream; the drop counter and every older roll unchanged
+    relicDropOnKill(this, e, (item) => { const r = storeInventoryItem(this.save, item, false); if (r?.auto?.length) this.noteAuto(r.auto); if (r?.slung) this.noteStored({ slung: true }, item); return r; }); // relic drops (relic-drops.ts RELIC_DROPS): its own seeded stream; the drop counter and every older roll unchanged
     { const cls = relicDropClass(e), ring = Number.isFinite(Number(e.threatRing)) ? Number(e.threatRing) : Math.floor(Math.hypot(Number(this.rx) || 0, Number(this.ry) || 0));
       if (cls && rollElixirKill(this.save.seed, `${this.areaId()}:${e.id}:${this.save.dropCounter}`, cls, ring)) { grantElixir(this.save); (this.questNotices ||= []).push({ title: ELIXIR_DROPS.banner, detail: `An Elixir falls from ${e.packName || e.name || "the fallen"}: it heals you fully. It is in your Pack.`, kind: "discovery" }); } } // the Elixir as rare loot (potions.ts ELIXIR_DROPS): its own seeded roll; the drop counter and every older roll unchanged
     if (!e.summonedBy && !e.noRewards) { const g = glyphDrop(this.save, `${this.areaId()}:${e.id}`, this.save.dropCounter, e.boss || isCrossingGuardian(e)); if (g) this.glyphNotice = `${GLYPHS[g].name} glyph recovered.`; }
@@ -12577,7 +12744,7 @@ export class Game {
     if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); } this.astralPlayerHit(e, actual); if (this.clamp) this.clamp.stats.dealt += actual; return actual;
   }
   clampKnock(e, dx, dy) { return this.cloudKnock(e, dx, dy); } // a pull or the tide's drag (a foe that holds its ground is never moved)
-  clampHeal(share, now, slow = false) { void now; const p = this.player, max = this.save.maxHp || 60; if (!(p.hp > 0) || !(share > 0)) return 0; const n = Math.min(max * share, max - p.hp); if (!(n > 0)) return 0; p.hp += n; if (!slow) this.message = this.message || "Mending."; return n; }
+  clampHeal(share, now, slow = false) { const p = this.player, max = this.save.maxHp || 60; if (!(p.hp > 0) || !(share > 0)) return 0; const n = Math.min(max * share, max - p.hp); if (!(n > 0)) return 0; p.hp += n; if (!slow) { this.message = this.message || "Mending."; this.shareMountHeal(n, now); } return n; }
   clampVisual(kind, now) { void kind; void now; } // the Codas move her head (skull-clamp.ts head) and, with the staff, lift it overhead (close-view.ts): no attack pose is stamped
   clampSpellNote(now = this.lastUpdateNow || 0) { return clampSpellNote(this, now); } // spell-skills.ts: an accepted cast, a ◆ with the Ascetic's Headdress
   forgeClamp() { const r = forgeClamp(this.save, (item) => this.storeFoundGear(item)); this.message = r.message; return r; }
@@ -13406,8 +13573,9 @@ export class Game {
     for (const o of this.map?.objects || []) { if (o.kind !== "dungeon" || o.dungeonType) continue;
       const id = o.dungeonId || dungeonId(this.save.seed, this.save.worldGeneration, this.rx, this.ry, o.id), h = this.save.consequences?.dungeons?.[id];
       const annex = h && h.generatorVersion !== undefined ? h.deepAnnex?.floor === 1 : !this.save.session.areas?.[id] && !!annexRecord(this.save.seed, id, chasmRoll(this.save.seed, id, starPlaceOfId(this.save, id)));
-      if (annex) { o.deepAnnex = true; o.name = DEEP_ANNEX.name; o.identity = "three floors down; its far door lets you out elsewhere"; found = true; } }
-    if (found && !this.message) this.message = DEEP_ANNEX.messages.entrance;
+      const wending = h?.deepAnnex?.kind === WENDING_KIND; // the Wending Deep says so once it has been entered (its roll is not foreseen)
+      if (annex) { o.deepAnnex = true; o.name = wending ? WENDING.name : DEEP_ANNEX.name; o.identity = wending ? "three floors, stairs both ways, a guardian of the Deep at the bottom" : "three floors down; its far door lets you out elsewhere"; found = wending ? found || 1 : true; } }
+    if (found && !this.message) this.message = found === 1 ? WENDING.messages.entrance : DEEP_ANNEX.messages.entrance;
     return found;
   }
   // A cleared annex floor (not the last) opens the stair down beside its Cleared Return.
@@ -14016,15 +14184,46 @@ export class Game {
     this.save.session.activeDungeonId = o.toId; this.save.session.activeDungeonLevelId = null; pinDungeonLayout(this.save, o.toId);
     const h = dungeonHistory(this.save, o.toId); h.visits++; h.visitOpen = true;
     this.loadArea("dungeon", false); this.player.x = this.map.entry?.x ?? 4; this.player.y = this.map.entry?.y ?? 5; this.settleArrival(); this.projectiles = []; // (2026-12-23) she arrives at the floor's way in: before, she kept the floor above's spot, and where the floor below has its void there she fell into it on the first frame
-    this.defeatNotice = { title: `${DEEP_ANNEX.messages.enter} · FLOOR ${o.floor}`, detail: o.floor >= DEEP_ANNEX.floors ? "the last floor · another country · its far door lets you out somewhere else" : "fell its guardian to open the stair down", kind: "danger" };
+    const wending = isWendingMap(this.map), starOut = !wending || dungeonHistory(this.save, annexBaseOf(o.toId)).chasm >= 1;
+    this.defeatNotice = { title: `${wending ? WENDING.messages.enter : DEEP_ANNEX.messages.enter} · FLOOR ${o.floor}`, detail: o.floor >= DEEP_ANNEX.floors ? (wending ? `${WENDING.messages.last}${starOut ? " · its far door lets you out somewhere else" : ""} · the stair up is where you came in` : "the last floor · another country · its far door lets you out somewhere else") : wending ? "fell its guardian to open the stair down · the stair up is where you came in" : "fell its guardian to open the stair down", kind: "danger" };
     this.message = `You go down the Annex Stair to floor ${o.floor} of ${DEEP_ANNEX.floors}.`; this.sync(); return { ok: true, message: this.message };
   }
   // The last floor's Cleared Return: set the way out to a random place in the world. True when it did.
   annexOutward() {
     const A = dungeonHistory(this.save, this.areaId()).deepAnnex; if (!A || A.floor < DEEP_ANNEX.floors) return false;
+    if (A.kind === WENDING_KIND && !(dungeonHistory(this.save, A.base).chasm >= 1)) return false; // a Wending Deep that is no Starfield comes back to its mouth
     this.save.session.dungeonReturn = annexExit(this.save.seed, A.base, this.save.session.dungeonReturn, this.save.explored, (x, y) => openSeaSection(this.save.seed, x, y));
     journalOnce(this.save, `deep-annex:${A.base}`, `You went three floors down a Starfield Deep Annex, and its far door let you out at ${this.save.session.dungeonReturn.rx}, ${this.save.session.dungeonReturn.ry}.`, "Crossings");
     return true;
+  }
+  // The Wending Deep (deep-annex.ts WENDING): the stair up from floor 2 or 3 to the floor above, which waits as she left it (its own
+  // history and area snapshot, as the stair down keeps them). She stands beside that floor's Annex Stair (there once it was cleared,
+  // which it always is: the stair down opens only then), else at its way in.
+  climbWending() {
+    const A = dungeonHistory(this.save, this.areaId()).deepAnnex; if (!A || A.kind !== WENDING_KIND || !(A.floor > 1)) return { ok: false, message: this.message };
+    const prev = dungeonHistory(this.save, this.areaId()); prev.visitOpen = false; this.snapshotArea();
+    const to = annexFloorId(A.base, A.floor - 1); this.save.session.activeDungeonId = to; this.save.session.activeDungeonLevelId = null; pinDungeonLayout(this.save, to);
+    const h = dungeonHistory(this.save, to); h.visits++; h.visitOpen = true;
+    this.loadArea("dungeon", false); const st = this.map.objects.find((q) => q.kind === "annexStair"), w = mapWidth(this.map, "dungeon"); let at = null;
+    if (st) for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) { const x = Math.round(st.x) + dx, y = Math.round(st.y) + dy; if (footprintOpen(this.map, w, x, y)) { at = { x, y }; break; } }
+    this.player.x = at?.x ?? this.map.entry?.x ?? 4; this.player.y = at?.y ?? this.map.entry?.y ?? 5; this.settleArrival(); this.projectiles = [];
+    this.message = `${WENDING.messages.upTo} ${A.floor - 1} of ${DEEP_ANNEX.floors}.`; this.defeatNotice = { title: `${WENDING.messages.enter} · FLOOR ${A.floor - 1}`, detail: A.floor - 1 > 1 ? "the stair down and the stair up wait where you left them" : "the way out is where you came in · the stair down waits", kind: "discovery" };
+    this.sync(); return { ok: true, message: this.message };
+  }
+  // The Wending Deep's coffin (WENDING.coffin): one fold, as a Watcher's tomb above ground folds (startDisplacement's rules: a crossing
+  // of its own, sealed until its guardian falls, then out 8-14 sections from the mouth); the floor she left waits as she left it.
+  wendingFold(o) {
+    const key = `watcher-tomb:${o.id}`; if (this.save.worldFlags[key] || o.state === "opened") { this.message = "The coffin's lid lies still. The eye is closed."; return { ok: false, message: this.message }; }
+    if (this.save.session.activeDisplacement) { this.message = WENDING.messages.folding; return { ok: false, message: this.message }; }
+    const mouth = this.save.session.dungeonReturn; if (!mouth || !Number.isFinite(mouth.rx) || !Number.isFinite(mouth.ry)) { this.message = "The sigil flickers, but the deep will not fold here."; return { ok: false, message: this.message }; }
+    const flag = `displacement-trigger:${mouth.rx},${mouth.ry}:${o.id}`; this.save.worldFlags[flag] = true; this.save.worldFlags[key] = true; o.state = "opened";
+    journalOnce(this.save, "watcher-tomb", "A pristine tomb bore the Watcher's sigil, bright and haloed. Touched, it folded the corridor: the eye closed, and still it saw, and you were elsewhere.", "The Watcher"); watcherBeat(this.save, "eye");
+    const prev = dungeonHistory(this.save, this.areaId()); prev.visitOpen = false; this.snapshotArea();
+    const h = hashSeed(this.save.seed + ":displacement:" + mouth.rx + ":" + mouth.ry + ":" + o.id), distance = 8 + h % 7, sign = h & 1 ? 1 : -1, destination = { rx: mouth.rx + (h & 2 ? distance : Math.floor(distance / 2)) * sign, ry: mouth.ry + (h & 2 ? Math.floor(distance / 2) : distance) * (h & 4 ? 1 : -1) };
+    this.rx = mouth.rx; this.ry = mouth.ry; this.save.session.dungeonReturn = { ...mouth }; this.save.session.activeDisplacement = { id: "displacement:" + mouth.rx + ":" + mouth.ry + ":" + o.id, source: { ...mouth }, destination, hidden: false };
+    this.save.session.activeDungeonId = this.save.session.activeDisplacement.id; this.save.session.activeDungeonLevelId = null; const dh = dungeonHistory(this.save, this.save.session.activeDungeonId); dh.visits++; dh.visitOpen = true;
+    this.loadArea("dungeon"); this.player.x = this.map.entry?.x ?? 4; this.player.y = this.map.entry?.y ?? 5; this.settleArrival(); this.projectiles = [];
+    this.message = WENDING.messages.fold; this.sync(); return { ok: true, message: this.message, fold: true };
   }
   // The Rite of Ascendancy (ascendancy.ts). The Sapling Dais where it is still to be done; the withered sapling when its tries
   // are spent; the great tree, with its bloom, where it is done.
@@ -14905,6 +15104,21 @@ export class Game {
     if (!this.glyphNotice || (prev && this.glyphNotice === prev.text)) this.glyphNotice = t.text;
     return t.text;
   }
+  // Auto-salvage (AUTO_SALVAGE): one line for everything it salvaged, merged with the line before while that line is still shown.
+  noteAuto(list) {
+    const prev = this.autoTally, was = prev?.text, live = prev && (this.message === was || this.glyphNotice === was);
+    const t = live ? prev : { count: 0, iron: 0, lumenDust: 0, text: "" };
+    for (const r of list) { t.count++; t.iron += r.iron || 0; t.lumenDust += r.lumenDust || 0; }
+    t.text = autoSalvageText(this.save, t); this.autoTally = t;
+    if (!this.glyphNotice || (prev && this.glyphNotice === was)) this.glyphNotice = t.text; // the line it replaces is read before the tally's text changes
+    return t.text;
+  }
+  // The pickup's own lines: spares and auto-salvage merged, a kept piece put in the sling said once.
+  noteStored(r, item) {
+    if (r?.spare?.length) this.noteSpare(r.spare); // SPARE_GEAR: one quiet line, merged while nothing else is said
+    if (r?.auto?.length) this.noteAuto(r.auto);
+    if (r?.slung) this.glyphNotice ||= `Pack full: ${item?.name || "a piece"} you keep went to the sling.`;
+  }
   // `rankAndFile` (RANK_AND_FILE_LOOT): the drop of a rank-and-file kill, which pays its own cinder iron and salvage share.
   obtainDrop(src, ordinaryMonster = false, rankAndFile = false, bonus = 0) { // `bonus`: levels above the Wayfarer's (the Skylands' Ascension, SKY_ISLES)
     const n = this.save.dropCounter++;
@@ -14913,7 +15127,7 @@ export class Game {
     const found = foundLoot(this.save); // items.ts FOUND_LOOT: the Sky Crash, Storm Winder, Sentinel Rig and Zipcaster drop once found
     const item = generateItem(`${this.save.seed}:${src}:${n}`, this.save.level + deep, ordinaryMonster || orrery || found ? { ...(ordinaryMonster ? { ordinaryMonster: true } : {}), ...(orrery ? { orreryLoot: orrery } : {}), ...(found ? { found } : {}) } : null);
     const r = storeInventoryItem(this.save, item, false, rankAndFile ? RANK_AND_FILE_LOOT.salvageShare : 1);
-    if (r.spare?.length) this.noteSpare(r.spare); // SPARE_GEAR: one quiet line, merged while nothing else is said
+    this.noteStored(r, item); // SPARE_GEAR and AUTO_SALVAGE: one quiet line each, merged while nothing else is said
     if (r.stored && (item.property === "brawler" || item.property === "orrery")) this.glyphNotice ||= `${item.name} found: it is in your Pack.`; // release 513: say so
     const iron = rankAndFile ? RANK_AND_FILE_LOOT.dropIron : DROP_IRON; if (iron > 0) this.save.materials.cinderIron = (Number(this.save.materials.cinderIron) || 0) + iron;
   }
@@ -15059,7 +15273,8 @@ export class Game {
       const before = this.player.hp;
       this.player.hp = Math.min(this.save.maxHp, this.player.hp + potionHeal(type, this.save.maxHp));
       c[type]--;
-      this.message = `${POTIONS[type].name} mends ${Math.round(this.player.hp - before)} health.`;
+      const mount = this.shareMountHeal(this.player.hp - before, now);
+      this.message = `${POTIONS[type].name} mends ${Math.round(this.player.hp - before)} health.${mount >= 1 ? ` ${mountName(ridingMount(this.save))} shares it: ${Math.round(mount)} health.` : ""}`;
       this.player.cachePickupVisual = cancelCachePickupVisual(this.player.cachePickupVisual, 'drink');
       this.stampConsumeVisual(type, now);
       this.sync();

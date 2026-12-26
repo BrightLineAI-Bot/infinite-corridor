@@ -25,8 +25,8 @@ test('the version gate: maps and histories (but the new pin) as on main; old his
   for (let i = 0; i < 120; i++) { const seed = `RVG${i % 5}`, rx = (i * 41) % 131 - 65, ry = (i * 29) % 127 - 63, id = `dungeon:${seed}:g1:${rx}:${ry}:dungeon-g1-${rx}-${ry}-${3000 + i}`, old = i % 4 === 0;
     const s: any = freshSave(); s.seed = seed; s.perception = { ...s.perception, aperture: APERTURE_THRESHOLDS[[1, 3, 9, 13, 21][i % 5] - 1] };
     if (old) s.consequences.dungeons[id] = { discovered: true, visits: 0, generatorVersion: 5, layoutVersion: 1, layoutPool: 5, themePool: 3 };
-    else s.consequences.dungeons[id] = { dinoWilds: 0 }; // the Bonewild's roll held (dino-wilds.ts, added after): these test the horde rate alone
-    const m: any = generatePinnedDungeon(s, id), h = { ...s.consequences.dungeons[id] }; delete h.dinoWilds;
+    else s.consequences.dungeons[id] = { dinoWilds: 0, wending: 0 }; // the Bonewild's and the Wending Deep's rolls held (dino-wilds.ts, deep-annex.ts WENDING, added after): these test the horde rate alone
+    const m: any = generatePinnedDungeon(s, id), h = { ...s.consequences.dungeons[id] }; delete h.dinoWilds; delete h.wending;
     if (old) assert.equal(h.hordeRate, undefined, 'a crossing generated before is never pinned'); else assert.equal(h.hordeRate, R.version, 'a fresh crossing pins the rate');
     delete h.hordeRate; delete h.relayAnnex; /* the relay-annex pin (relay-network.ts RELAY_ANNEX), added after */ hash.update(JSON.stringify([m.tiles, m.objects, m.enemySpawns, m.name, m.width, m.entry, h])); }
   assert.equal(hash.digest('hex'), MAIN_DIGEST);

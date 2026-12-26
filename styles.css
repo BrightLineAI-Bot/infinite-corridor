@@ -1956,3 +1956,27 @@ html.pad-nav :is(.section-head, .section-tabs, .codex-tabs, .options-tabs) .pad-
 .pad-cursor.on-foe::after { background: #ff5a5a; }
 .pad-cursor[hidden] { display: none; }
 body.high-contrast .pad-cursor { border-width: 4px; box-shadow: 0 0 0 3px #000, inset 0 0 0 2px #000, 0 0 10px 2px #000b; }
+/* Auto-salvage (2026-12-26, menu-pack.ts autoSalvagePanel): the keep mark on a Pack card, and the settings panel on the Gear tab. */
+.inventory-card:has(> .keep-mark) { position: relative; }
+.inventory-card:has(> .keep-mark) > strong { display: block; padding-right: 52px; } /* the star sits at the card's top right, clear of the name */
+dialog .inventory-card > button.keep-mark { position: absolute; top: 6px; right: 6px; min-height: 44px; min-width: 44px; padding: 0 .6rem; font-size: 1.15rem; letter-spacing: 0; }
+.keep-badge { margin-left: .5em; padding: 0 .4em; border: 1px solid var(--ctl-gold); border-radius: var(--ctl-r); color: var(--ctl-gold-ink); font-size: .78rem; display: inline-block; }
+.keep-badge[hidden] { display: none; }
+dialog .inventory-card > button.keep-mark[aria-pressed="true"] { border-color: var(--ctl-gold); background-color: var(--ctl-gold-bg); color: var(--ctl-gold-ink); }
+.inventory-card.kept { border-color: var(--ctl-gold); box-shadow: inset 3px 0 var(--ctl-gold); }
+.auto-salvage { border: 1px solid #6b5f49; border-radius: var(--ctl-r); margin: .35rem 0 .6rem; padding: 0 12px; background-color: #211f1b; }
+.auto-salvage > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; color: #e6d6b4; }
+.auto-salvage[open] { padding-bottom: 10px; }
+.auto-salvage-toggle { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-top: 1px solid #ffffff12; cursor: pointer; }
+.auto-salvage-toggle > input { flex: none; width: 22px; height: 22px; margin: 2px 0 0; }
+.auto-salvage-words { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.auto-salvage-words > small { color: #aaa18f; font-size: .78rem; text-wrap: pretty; }
+.auto-salvage-table { display: grid; gap: 4px; padding: 6px 0; border-top: 1px solid #ffffff12; }
+.auto-salvage-group { margin-top: 6px; color: #a99572; font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; }
+.auto-salvage-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.auto-salvage-row > span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.auto-salvage-row > button { flex: none; min-height: 44px; min-width: 7.6rem; margin: 0; }
+.auto-salvage-row > button[data-verdict="keep"] { border-color: var(--ctl-gold); background-color: var(--ctl-gold-bg); color: var(--ctl-gold-ink); }
+.auto-salvage-row > button[data-verdict="salvage"] { border-color: var(--ctl-red); color: var(--ctl-red-ink); }
+.auto-salvage .options-note { margin: 6px 0; }
+.auto-salvage-now { width: 100%; min-height: 44px; }
