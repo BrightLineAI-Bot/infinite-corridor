@@ -10,6 +10,8 @@
 // and the light in a bell's mouth (channel 2). Idle motion: blades breathe, the prism turns, hoops tumble, arms sway, stilts walk.
 // Reduced Motion holds all of it still (blades at rest, hoops set, no blink); the moves still pose (a fan of blades, a raised arm, a
 // clapper swung).
+// Polish (2026-12-26): light baked into the vertex colours (bakeTone), keeled pointed blades gold inside, the Threadwright's shears on
+// their own hinges (open on the wind-up, shut on the cut), the Totem's hands planting and shoving, the Strider's clappers flung across.
 // Meshes are built once per kind and tier and cached (bounded); a frame writes only the bones. No allocation per frame.
 import { defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, writeSkin, meshBuilder, clamp01, smooth, TIER_DETAIL } from "./close-view-beast-rig.ts";
 import { SKY_HOST_KINDS } from "./sky-angels.ts";
@@ -25,7 +27,7 @@ export const HOST_CV = Object.freeze({
 });
 // (a shade deeper and warmer than their standard-view paint: the grand islands are ivory marble under a bright haze, and the bodies must
 // stand off them)
-const C = Object.freeze({ ivory: 0xe4d2ac, ivoryDeep: 0xbfa274, gold: 0xd09526, goldLight: 0xf2c14e, deep: 0x4a3418, fire: 0xffd27a, white: 0xfffaf0,
+const C = Object.freeze({ bladeIn: 0xc08a3a, bladeOut: 0xf0e2c2, ivory: 0xe4d2ac, ivoryDeep: 0xbfa274, gold: 0xd09526, goldLight: 0xf2c14e, deep: 0x4a3418, fire: 0xffd27a, white: 0xfffaf0,
   card: 0xfff1c4, pupil: 0x1e1206, iris: 0xe39a22, tan: 0xcd9c60, bronze: 0xa06c28, pink: 0xe8b4aa, crimson: 0xa82450, pale: 0xe2d8c4, stone: 0xd6c8a6, moonShade: 0xd8c79e, limb: 0xd9bf8c });
 
 // ---------------------------------------------------------------- shared primitives (bone-local [f, r, u])
@@ -101,12 +103,12 @@ function setAxisAngle(P, i, x, y, z, a) {
 // ---------------------------------------------------------------- the five bodies
 // The Vane Lantern: twelve blades, each on its own hinge at the cap (`b0`..`b11`), curving down round the lens to close as a cage; they
 // open by turning about their own tangent. A lens on each blade, the great one in a gold ring at the centre, a glow card behind it.
-const LANTERN_CV = Object.freeze({ blades: 12, drop: 1.48, bulge: .56, width: .12 });
+const LANTERN_CV = Object.freeze({ blades: 12, drop: 1.48, bulge: .56, width: .12, keel: .028 });
 const bladePoint = (phi, t) => { const r = .07 + LANTERN_CV.bulge * Math.sin(Math.PI * t) * (1 - .18 * t); return [Math.cos(phi) * r, Math.sin(phi) * r, -LANTERN_CV.drop * t]; };
 // The Threadwright's arms (the right four; the left mirror them): the angle of the hand from the shoulder (radians from the side toward
 // up), the tool. The upper arm rises from the shoulder, the forearm falls to the hand: jointed like a long-legged insect's.
 const WEAVER_ARMS = Object.freeze([[1.2, "blades"], [.66, "bow"], [.1, "lamp"], [-.46, "noose"]]);
-const WEAVER_CV = Object.freeze({ shoulder: Object.freeze([0, .13, .3]), upper: .5, fore: .56, up: .6, down: .55 });
+const WEAVER_CV = Object.freeze({ shoulder: Object.freeze([0, .13, .3]), upper: .5, fore: .56, up: .6, down: .55, shear: .3 });
 const weaverDirs = (a, s) => [[0, s * Math.cos(a + WEAVER_CV.up), Math.sin(a + WEAVER_CV.up)], [0, s * Math.cos(a - WEAVER_CV.down), Math.sin(a - WEAVER_CV.down)]];
 // The Carillon Strider: six stilt legs round the great bell's lip, each a thigh rising to a high knee and a shin falling to a gold point.
 const CARILLON_CV = Object.freeze({ legs: 6, hip: .56, knee: Object.freeze([1.0, .58]), foot: Object.freeze([1.12, -1.2]) });
@@ -116,18 +118,18 @@ const RIGS = {
     bones: [["root", null, [0, 0, 0]], ["body", "root", [0, 0, 1.05]], ["cap", "body", [0, 0, .74]], ...Array.from({ length: 12 }, (_, i) => [`b${i}`, "cap", [0, 0, 0]]), ["drop", "body", [0, 0, -.86]]],
     build(M, d) {
       M.bone("body"); disc(M, [-.14, 0, 0], [1, 0, 0], .62, d >= .9 ? 18 : 10, C.card, 3, true); // the light it holds, a card behind the lens
-      torus(M, [0, 0, 0], [1, 0, 0], .21, .035, d >= .9 ? 22 : 12, d >= .6 ? 5 : 3, C.gold); M.color(C.white, 2).ellipsoid({ at: [-.02, 0, 0], radius: [.06, .19, .19], rings: 3, seg: 10, minSeg: 6 });
-      eye(M, [.06, 0, 0], [1, 0, 0], .13, d >= .9 ? 12 : 8); eye(M, [-.08, 0, 0], [-1, 0, 0], .11, 7); // the lens, both ways
+      torus(M, [0, 0, 0], [1, 0, 0], .22, .046, d >= .9 ? 22 : 12, d >= .6 ? 5 : 3, C.gold); M.color(C.white, 2).ellipsoid({ at: [-.02, 0, 0], radius: [.06, .19, .19], rings: 3, seg: 10, minSeg: 6 });
+      eye(M, [.07, 0, 0], [1, 0, 0], .15, d >= .9 ? 12 : 8); eye(M, [-.08, 0, 0], [-1, 0, 0], .11, 7); // the lens, both ways
       for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + .5; M.color(C.goldLight).box({ at: [0, Math.cos(a) * .11, .45 + Math.sin(a) * .02], F: [0, Math.cos(a) * .2, 1], U: [1, 0, 0], size: [.27, .008, .008] }); } // fine stays from the cap
       M.bone("cap").color(C.gold).lathe({ at: [0, 0, -.05], F: [0, 0, 1], rings: [[0, .18], [.06, .17], [.12, .1], [.3, 0]], seg: 12, minSeg: 6 });
       for (let i = 0; i < 3; i++) M.color(C.goldLight).ellipsoid({ at: [0, 0, .36 + i * .1], radius: [.022, .022, .022], rings: 2, seg: 5, minSeg: 4 }); // a thread of beads that ends on nothing
       const nS = d >= .9 ? 7 : d >= .6 ? 5 : 4, eyesPer = d >= .6 ? 2 : 1;
       for (let i = 0; i < LANTERN_CV.blades; i++) { const phi = (i + .5) / LANTERN_CV.blades * TAU, tau = [-Math.sin(phi), Math.cos(phi), 0]; M.bone(`b${i}`);
-        const strip = (w0, off, hex, emit = 0) => { M.color(hex, emit); const L = [], R = [];
-          for (let j = 0; j <= nS; j++) { const t = j / nS, c = bladePoint(phi, t), c2 = bladePoint(phi, Math.min(1, t + .02)), c1 = bladePoint(phi, Math.max(0, t - .02)), tg = nrm([c2[0] - c1[0], c2[1] - c1[1], c2[2] - c1[2]]), n0 = nrm(crs(tg, tau)), w = w0 * Math.pow(Math.sin(Math.PI * Math.min(.97, Math.max(.06, t))), .55);
-            const p = [c[0] + n0[0] * off, c[1] + n0[1] * off, c[2] + n0[2] * off]; L.push([p[0] - tau[0] * w, p[1] - tau[1] * w, p[2]]); R.push([p[0] + tau[0] * w, p[1] + tau[1] * w, p[2]]); }
-          for (let j = 0; j < nS; j++) { const quad = [L[j], R[j], R[j + 1], L[j + 1]]; M.poly(quad); M.poly(quad, true); } };
-        strip(LANTERN_CV.width, 0, i % 2 ? C.ivoryDeep : C.ivory); if (d >= .6) strip(LANTERN_CV.width * .22, .012, C.gold); // the blade, its gold spine
+        const strip = (w0, off, hex, emit = 0, keel = 0, inner = hex) => { M.color(hex, emit); const L = [], R = [], K = [];
+          for (let j = 0; j <= nS; j++) { const t = j / nS, c = bladePoint(phi, t), c2 = bladePoint(phi, Math.min(1, t + .02)), c1 = bladePoint(phi, Math.max(0, t - .02)), tg = nrm([c2[0] - c1[0], c2[1] - c1[1], c2[2] - c1[2]]), n0 = nrm(crs(tg, tau)), w = w0 * Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(.06, t))), .55);
+            const p = [c[0] + n0[0] * off, c[1] + n0[1] * off, c[2] + n0[2] * off]; L.push([p[0] - tau[0] * w, p[1] - tau[1] * w, p[2]]); R.push([p[0] + tau[0] * w, p[1] + tau[1] * w, p[2]]); K.push([p[0] + n0[0] * keel * w / w0, p[1] + n0[1] * keel * w / w0, p[2] + n0[2] * keel * w / w0]); }
+          for (let j = 0; j < nS; j++) for (const quad of keel ? [[L[j], K[j], K[j + 1], L[j + 1]], [K[j], R[j], R[j + 1], K[j + 1]]] : [[L[j], R[j], R[j + 1], L[j + 1]]]) { M.color(inner, emit).poly(quad); M.color(hex, emit).poly(quad, true); } }; // (the flipped face is the outside)
+        strip(LANTERN_CV.width, 0, i % 2 ? C.ivory : C.bladeOut, 0, d >= .6 ? LANTERN_CV.keel : 0, C.bladeIn); strip(LANTERN_CV.width * .22, .012 + (d >= .6 ? LANTERN_CV.keel : 0), C.gold); // the blade, its gold spine
         for (const t of eyesPer > 1 ? [.42, .72] : [.6]) { const c = bladePoint(phi, t), o = nrm([Math.cos(phi), Math.sin(phi), .25]); eye(M, [c[0] + o[0] * .02, c[1] + o[1] * .02, c[2] + o[2] * .02], o, .045, d >= .9 ? 8 : 6); } }
       M.bone("drop").color(C.gold).lathe({ at: [0, 0, .08], F: [0, 0, -1], rings: [[0, .07], [.06, .06], [.22, 0]], seg: 8, minSeg: 4 });
     },
@@ -138,11 +140,12 @@ const RIGS = {
       const H = .74, A = .3;
       M.bone("body").color(C.pale).box({ at: [0, 0, 0], size: [A, A, H], bevel: .1 });
       M.color(C.gold); for (const z of [-H + .06, H - .08]) M.box({ at: [0, 0, z], size: [A + .015, A + .015, .025] }); // gold bands
+      M.color(C.ivoryDeep); for (const z of [-.16, .5]) M.box({ at: [0, 0, z], size: [A + .006, A + .006, .012] }); // carved grooves
       M.color(C.stone).lathe({ at: [0, 0, -H], F: [0, 0, -1], rings: [[0, A * 1.35], [.3, 0]], seg: 4, minSeg: 4, phase: Math.PI / 4, smooth: false }); // the point it turns on
       M.color(C.gold).box({ at: [0, 0, H + .04], size: [A + .05, A + .05, .04] }); M.color(C.goldLight).box({ at: [0, 0, H + .12], size: [A * .7, A * .7, .045] }); M.color(C.gold).lathe({ at: [0, 0, H + .16], F: [0, 0, 1], rings: [[0, A * .55], [.2, 0]], seg: 4, minSeg: 4, phase: Math.PI / 4, smooth: false }); // the stepped cap
       const es = d >= .9 ? 8 : 6, face = (N) => [N[0] * (A + .012), N[1] * (A + .012)], up = [0, 0, 1], mz = .2;
       // the moon (+f): a pale disc, a shadow across it, two eyes
-      { const N = [1, 0, 0], [fx, fy] = face(N); disc(M, [fx, fy, mz], N, .2, d >= .9 ? 16 : 10, 0xf7f0dc, 0, true); disc(M, [fx + .006, fy + .06, mz - .01], N, .15, d >= .9 ? 12 : 8, C.moonShade, 0, true, .17); eye(M, [fx + .012, fy - .07, mz + .04], N, .045, es); eye(M, [fx + .012, fy + .05, mz + .04], N, .04, es); }
+      { const N = [1, 0, 0], [fx, fy] = face(N); disc(M, [fx, fy, mz], N, .235, d >= .9 ? 16 : 10, 0xf7f0dc, 0, true); disc(M, [fx + .006, fy + .07, mz - .01], N, .18, d >= .9 ? 12 : 8, C.moonShade, 0, true, .17); eye(M, [fx + .012, fy - .075, mz + .04], N, .056, es); eye(M, [fx + .012, fy + .055, mz + .04], N, .05, es); }
       // the keyhole (+r): a gold plate, a dark keyhole, one eye in its round part
       { const N = [0, 1, 0], [fx, fy] = face(N); M.color(C.gold).box({ at: [fx, fy, mz], F: [0, 1, 0], U: [0, 0, 1], size: [.012, .17, .22] }); disc(M, [fx, fy + .014, mz + .06], N, .075, 10, C.deep, 0, true); { const key = [[fx - .04, fy + .015, mz + .03], [fx - .07, fy + .015, mz - .14], [fx + .07, fy + .015, mz - .14], [fx + .04, fy + .015, mz + .03]]; M.color(C.deep).poly(key); M.poly(key, true); } eye(M, [fx, fy + .02, mz + .06], N, .05, es); }
       // the shell (-f): a spiral cone standing out of the stone, three small eyes round it
@@ -154,7 +157,7 @@ const RIGS = {
       for (const N of [[1, 0, 0], [0, 1, 0], [-1, 0, 0], [0, -1, 0]]) { const T = [-N[1], N[0], 0], [fx, fy] = face(N); for (let k = -1; k <= 1; k++) eye(M, [fx + T[0] * k * .1, fy + T[1] * k * .1, -.3], N, .028, 6); } // a tally of three small eyes under each mask
       for (const [b, s] of [["handL", -1], ["handR", 1]]) { M.bone(b).color(C.stone).box({ at: [0, 0, 0], size: [.07, .17, .17], bevel: .2 });
         for (let i = 0; i < 4; i++) M.box({ at: [.01, (i - 1.5) * .085, .23 + (i === 1 || i === 2 ? .03 : 0)], size: [.055, .036, .09], bevel: .2 });
-        M.ellipsoid({ at: [.02, -s * .2, .02], radius: [.05, .06, .11], rings: 3, seg: 6, minSeg: 4 }); torus(M, [0, 0, -.19], [0, 0, 1], .16, .025, 12, 4, C.gold);
+        M.ellipsoid({ at: [.02, -s * .2, .02], radius: [.05, .06, .11], rings: 3, seg: 6, minSeg: 4 }); torus(M, [0, 0, -.19], [0, 0, 1], .12, .032, 12, 4, C.gold);
         eye(M, [.075, 0, .02], [1, 0, 0], .055, es); eye(M, [-.075, 0, .02], [-1, 0, 0], .045, 6); } // an eye in each palm, one on its back
     },
   },
@@ -164,22 +167,23 @@ const RIGS = {
     build(M, d) {
       const es = d >= .9 ? 9 : 6, st = d >= .9 ? 7 : d >= .6 ? 5 : 4;
       M.bone("glow"); disc(M, [-.24, 0, 0], [1, 0, 0], .75, d >= .9 ? 20 : 12, C.card, 3, true);
-      M.bone("core").color(C.fire, 2).lathe({ at: [0, 0, -.36], F: [0, 0, 1], rings: [[0, 0], [.36, .27], [.72, 0]], seg: 4, minSeg: 4, smooth: false }); eye(M, [.2, 0, 0], [1, 0, 0], .13, es + 2); eye(M, [-.2, 0, 0], [-1, 0, 0], .1, es); // a faceted core, alight, a lens each way
-      const lensAt = (c, n) => { M.color(C.goldLight).ellipsoid({ at: c, radius: [.055, .055, .055], rings: 2, seg: 6, minSeg: 4 }); for (const s of [1, -1]) eye(M, [c[0] + n[0] * .05 * s, c[1] + n[1] * .05 * s, c[2] + n[2] * .05 * s], [n[0] * s, n[1] * s, n[2] * s], .07, s > 0 ? es : 6); };
+      M.bone("core").color(C.fire, 2).lathe({ at: [0, 0, -.36], F: [0, 0, 1], rings: [[0, 0], [.36, .31], [.72, 0]], seg: 4, minSeg: 4, smooth: false }); torus(M, [0, 0, 0], [0, 0, 1], .3, .022, 14, 3, C.bronze); eye(M, [.24, 0, 0], [1, 0, 0], .17, es + 3); eye(M, [-.24, 0, 0], [-1, 0, 0], .12, es); // a faceted core, alight, a lens each way
+      const lensAt = (c, n) => { M.color(C.gold).ellipsoid({ at: c, radius: [.065, .065, .065], rings: 2, seg: 6, minSeg: 4 }); for (const s of [1, -1]) eye(M, [c[0] + n[0] * .06 * s, c[1] + n[1] * .06 * s, c[2] + n[2] * .06 * s], [n[0] * s, n[1] * s, n[2] * s], .082, s > 0 ? es : 6); };
       // the square (in the r-u plane), the triangle (in the f-u plane), the long oval (flat in f-r)
-      M.bone("hoop0"); { const r = .58, P = [[0, r, r], [0, -r, r], [0, -r, -r], [0, r, -r]]; loopTube(M, P, [1, 0, 0], .045, st, C.gold, 4); for (const p of P) lensAt(p, [1, 0, 0]); }
-      M.bone("hoop1"); { const r = .68, P = [0, 1, 2].map((k) => { const a = k / 3 * TAU - Math.PI / 2; return [Math.cos(a) * r, 0, -Math.sin(a) * r]; }); loopTube(M, P, [0, 1, 0], .04, st, C.goldLight, 0); for (let k = 0; k < 3; k++) { lensAt(P[k], [0, 1, 0]); const m = P[(k + 1) % 3]; lensAt([(P[k][0] + m[0]) / 2, 0, (P[k][2] + m[2]) / 2], [0, 1, 0]); } }
-      M.bone("hoop2"); { const n = d >= .6 ? 24 : 14, P = Array.from({ length: n }, (_, i) => { const a = i / n * TAU; return [Math.cos(a) * .78, Math.sin(a) * .36, 0]; }); loopTube(M, P, [0, 0, 1], .04, st, C.gold, 0); for (let i = 0; i < 4; i++) lensAt(P[Math.round(i * n / 4) % n], [0, 0, 1]); }
+      M.bone("hoop0"); { const r = .58, P = [[0, r, r], [0, -r, r], [0, -r, -r], [0, r, -r]]; loopTube(M, P, [1, 0, 0], .06, st, C.gold, 4); for (const p of P) lensAt(p, [1, 0, 0]); }
+      M.bone("hoop1"); { const r = .68, P = [0, 1, 2].map((k) => { const a = k / 3 * TAU - Math.PI / 2; return [Math.cos(a) * r, 0, -Math.sin(a) * r]; }); loopTube(M, P, [0, 1, 0], .052, st, C.goldLight, 0); for (let k = 0; k < 3; k++) { lensAt(P[k], [0, 1, 0]); const m = P[(k + 1) % 3]; lensAt([(P[k][0] + m[0]) / 2, 0, (P[k][2] + m[2]) / 2], [0, 1, 0]); } }
+      M.bone("hoop2"); { const n = d >= .6 ? 24 : 14, P = Array.from({ length: n }, (_, i) => { const a = i / n * TAU; return [Math.cos(a) * .78, Math.sin(a) * .36, 0]; }); loopTube(M, P, [0, 0, 1], .052, st, C.gold, 0); for (let i = 0; i < 4; i++) lensAt(P[Math.round(i * n / 4) % n], [0, 0, 1]); }
       // thin jointed arms with callipers, one from each hoop
       for (const [a, f, dir] of [["arm0", "fore0", [0, .3, .3]], ["arm1", "fore1", [.32, 0, -.25]], ["arm2", "fore2", [-.25, -.35, .05]]]) { const L = Math.hypot(...dir), D = nrm(dir);
-        M.bone(a).color(C.bronze).lathe({ at: [0, 0, 0], F: D, rings: [[0, .022], [L, .016]], seg: 5, minSeg: 4, caps: false }); M.color(C.goldLight).ellipsoid({ at: dir, radius: [.035, .035, .035], rings: 2, seg: 6, minSeg: 4 });
-        const D2 = nrm([D[0] + (a === "arm1" ? 0 : .3), D[1] + (a === "arm1" ? .4 : 0), D[2] - .2]); M.bone(f).color(C.bronze).lathe({ at: [0, 0, 0], F: D2, rings: [[0, .016], [.34, .01]], seg: 5, minSeg: 4, caps: false });
-        const tip = [D2[0] * .34, D2[1] * .34, D2[2] * .34], side = nrm(crs(D2, [0, 0, 1])); for (const s of [-1, 1]) M.color(C.goldLight).box({ at: [tip[0] + D2[0] * .05 + side[0] * s * .025, tip[1] + D2[1] * .05 + side[1] * s * .025, tip[2] + D2[2] * .05], F: D2, U: [0, 0, 1], size: [.06, .006, .006] }); }
+        M.bone(a).color(C.bronze).lathe({ at: [0, 0, 0], F: D, rings: [[0, .032], [L, .022]], seg: 5, minSeg: 4, caps: false }); M.color(C.goldLight).ellipsoid({ at: dir, radius: [.035, .035, .035], rings: 2, seg: 6, minSeg: 4 });
+        const D2 = nrm([D[0] + (a === "arm1" ? 0 : .3), D[1] + (a === "arm1" ? .4 : 0), D[2] - .2]); M.bone(f).color(C.bronze).lathe({ at: [0, 0, 0], F: D2, rings: [[0, .022], [.34, .013]], seg: 5, minSeg: 4, caps: false });
+        const tip = [D2[0] * .34, D2[1] * .34, D2[2] * .34], side = nrm(crs(D2, [0, 0, 1])); for (const s of [-1, 1]) M.color(C.goldLight).box({ at: [tip[0] + D2[0] * .05 + side[0] * s * .025, tip[1] + D2[1] * .05 + side[1] * s * .025, tip[2] + D2[2] * .05], F: D2, U: [0, 0, 1], size: [.08, .01, .01] }); }
     },
   },
   lotusVotary: {
     bones: [["root", null, [0, 0, 0]], ["body", "root", [0, 0, 1.12]], ["whorl", "body", [0, 0, -.38]],
-      ...[-1, 1].flatMap((s) => WEAVER_ARMS.flatMap(([a], i) => { const S = WEAVER_CV.shoulder, up = weaverDirs(a, s)[0], L = WEAVER_CV.upper, nm = `${s < 0 ? "L" : "R"}${i}`; return [[`arm${nm}`, "body", [S[0], s * S[1], S[2] - i * .07]], [`fore${nm}`, `arm${nm}`, [up[0] * L, up[1] * L, up[2] * L]]]; }))],
+      ...[-1, 1].flatMap((s) => WEAVER_ARMS.flatMap(([a], i) => { const S = WEAVER_CV.shoulder, up = weaverDirs(a, s)[0], L = WEAVER_CV.upper, nm = `${s < 0 ? "L" : "R"}${i}`; const dn = weaverDirs(a, s)[1], F = WEAVER_CV.fore; return [[`arm${nm}`, "body", [S[0], s * S[1], S[2] - i * .07]], [`fore${nm}`, `arm${nm}`, [up[0] * L, up[1] * L, up[2] * L]],
+        ...(i === 0 ? ["a", "b"].map((ab) => [`shear${nm}${ab}`, `fore${nm}`, [dn[0] * (F + .05), dn[1] * (F + .05), dn[2] * (F + .05)]]) : [])]; }))],
     build(M, d) {
       M.bone("body").color(C.ivory).lathe({ at: [0, 0, -.72], F: [0, 0, 1], rings: [[0, 0], [.22, .14], [.5, .25], [.72, .26], [1.02, .17], [1.42, 0]], seg: 14, minSeg: 7 }); // the spindle, a long double point
       for (const [z, r] of d >= .6 ? [[-.2, .225], [.06, .26], [.32, .21]] : [[.06, .26]]) torus(M, [0, 0, z], [0, 0, 1], r, .014, 12, 3, C.gold); // thread wound on it
@@ -188,10 +192,11 @@ const RIGS = {
       const es = d >= .9 ? 8 : 6, hands = {};
       for (const s of [-1, 1]) WEAVER_ARMS.forEach(([a, what], i) => {
         const nm = `${s < 0 ? "L" : "R"}${i}`, [up, dn] = weaverDirs(a, s), L = WEAVER_CV.upper, F = WEAVER_CV.fore;
-        M.bone(`arm${nm}`).color(C.limb).lathe({ at: [0, 0, 0], F: up, rings: [[0, .04], [L * .5, .034], [L, .028]], seg: 6, minSeg: 4, caps: false });         M.bone(`fore${nm}`).color(C.gold).ellipsoid({ at: [0, 0, 0], radius: [.045, .045, .045], rings: 2, seg: 6, minSeg: 4 }); M.color(C.limb).lathe({ at: [0, 0, 0], F: dn, rings: [[0, .028], [F * .7, .022], [F, .018]], seg: 6, minSeg: 4, caps: false });
+        M.bone(`arm${nm}`).color(C.tan).lathe({ at: [0, 0, 0], F: up, rings: [[0, .047], [L * .5, .038], [L, .03]], seg: 6, minSeg: 4, caps: false });         M.bone(`fore${nm}`).color(C.gold).ellipsoid({ at: [0, 0, 0], radius: [.045, .045, .045], rings: 2, seg: 6, minSeg: 4 }); M.color(C.limb).lathe({ at: [0, 0, 0], F: dn, rings: [[0, .028], [F * .7, .022], [F, .018]], seg: 6, minSeg: 4, caps: false });
         const h = [dn[0] * F, dn[1] * F, dn[2] * F]; eye(M, [h[0] + .04, h[1], h[2]], [1, 0, 0], .042, es); M.color(C.gold).ellipsoid({ at: h, radius: [.035, .045, .045], rings: 2, seg: 6, minSeg: 4 }); // a lens at the wrist
         const o = [h[0] + dn[0] * .05, h[1] + dn[1] * .05, h[2] + dn[2] * .05];
-        if (what === "blades") for (const k of [-1, 1]) { const bd = nrm([dn[0], dn[1] + k * .35 * s, dn[2] + k * .35]); M.color(C.white).box({ at: [o[0] + bd[0] * .12, o[1] + bd[1] * .12, o[2] + bd[2] * .12], F: bd, U: [1, 0, 0], size: [.13, .03, .006] }); } // open shears
+        if (what === "blades") { if (d >= .6) M.color(C.gold).ellipsoid({ at: o, radius: [.03, .03, .03], rings: 2, seg: 5, minSeg: 4 }); // the shears' pivot; each blade on its own hinge (shear..a/b), opening and snapping shut
+          for (const ab of ["a", "b"]) { M.bone(`shear${nm}${ab}`); leaf(M, [0, 0, 0], dn, [1, 0, 0], .3, .035, C.white); if (d >= .6) M.color(C.bronze).box({ at: [-dn[0] * .04, -dn[1] * .04, -dn[2] * .04], F: dn, U: [1, 0, 0], size: [.04, .012, .012] }); } }
         else if (what === "bow") { M.color(C.gold).lathe({ at: o, F: dn, rings: [[0, 0], [.08, .045], [.16, .045], [.26, 0]], seg: 6, minSeg: 4, rs: .55 }); M.color(C.card, 3).box({ at: [o[0] + dn[0] * .34, o[1] + dn[1] * .34, o[2] + dn[2] * .34], F: dn, U: [1, 0, 0], size: [.1, .006, .006] }); } // a shuttle, its thread running on
         else if (what === "lamp") { M.color(C.fire, 2).ellipsoid({ at: [o[0], o[1], o[2] + .06], radius: [.065, .065, .065], rings: 3, seg: 8, minSeg: 5 }); if (d >= .6) for (let k = 0; k < 2; k++) { const ax = [Math.cos(k * 1.6), Math.sin(k * 1.6), .5]; torus(M, [o[0], o[1], o[2] + .06], ax, .085, .009, 8, 3, 0xff9a2e, 2); } } // an ember knot
         else torus(M, [o[0] + dn[0] * .1, o[1] + dn[1] * .1, o[2] + dn[2] * .1], [1, 0, 0], .1, .011, 12, 3, C.card, 3, .85); // the snaring loop
@@ -200,7 +205,7 @@ const RIGS = {
       // the threads, hand to hand down each side and across its front (model bind space; each end rides its own arm)
       const W = (nm) => { const b = bindAt(`fore${nm}`, "lotusVotary"), h = hands[nm]; return [b[0] + h[0] + .03, b[1] + h[1], b[2] + h[2]]; };
       const pairs = [["L0", "L1"], ["L1", "L2"], ["L2", "L3"], ["R0", "R1"], ["R1", "R2"], ["R2", "R3"], ["L1", "R2"], ["R1", "L2"], ...(d >= .6 ? [["L0", "R3"], ["R0", "L3"]] : [])];
-      for (const [a, b] of pairs) thread(M, W(a), W(b), `fore${a}`, `fore${b}`, .011, C.card, 3);
+      for (const [a, b] of pairs) thread(M, W(a), W(b), `fore${a}`, `fore${b}`, .014, C.card, 2);
     },
   },
   cloudbearer: {
@@ -211,27 +216,40 @@ const RIGS = {
       const sg = d >= .9 ? 20 : 12, bell = (z0, rings, hex) => M.color(hex).lathe({ at: [0, 0, z0], F: [0, 0, 1], rings, seg: sg, minSeg: 8, caps: false });
       M.bone("body"); bell(0, [[0, .66], [.04, .64], [.12, .55], [.3, .45], [.48, .36], [.56, .3], [.62, .18], [.64, 0]], C.ivory);
       disc(M, [0, 0, .05], [0, 0, -1], .6, sg, C.deep, 0, true); disc(M, [0, 0, .12], [0, 0, -1], .3, 10, C.fire, 2, true); // its dark mouth, warm far up inside
-      for (const [z, r] of d >= .6 ? [[.02, .66], [.2, .52], [.5, .35]] : [[.02, .66]]) torus(M, [0, 0, z], [0, 0, 1], r, .022, sg, 3, C.gold);
-      for (const back of [0, Math.PI]) for (const k of [-1, 0, 1]) { const A = back + k * .55, n = [Math.cos(A), Math.sin(A), .35]; eye(M, [Math.cos(A) * .43, Math.sin(A) * .43, .33], n, .055, d >= .9 ? 9 : 6); } // eyes about its waist, three before, three behind
+      for (const [z, r] of d >= .6 ? [[.02, .66], [.2, .52], [.5, .35]] : [[.02, .66]]) torus(M, [0, 0, z], [0, 0, 1], r, z < .1 ? .034 : .022, sg, 3, z < .1 ? C.bronze : C.gold); // a heavy bronze lip
+      for (const back of [0, Math.PI]) for (const k of [-1, 0, 1]) { const A = back + k * .55, n = [Math.cos(A), Math.sin(A), .35]; eye(M, [Math.cos(A) * .43, Math.sin(A) * .43, .33], n, .068, d >= .9 ? 9 : 6); } // eyes about its waist, three before, three behind
       M.bone("bell2"); bell(0, [[0, .37], [.04, .35], [.14, .29], [.28, .21], [.36, .14], [.4, 0]], C.ivory); torus(M, [0, 0, .02], [0, 0, 1], .37, .018, 16, 3, C.gold); eye(M, [.27, 0, .16], [1, 0, .3], .045, 7); eye(M, [-.27, 0, .16], [-1, 0, .3], .045, 6);
       for (const s of [-1, 1]) { M.color(C.goldLight).lathe({ at: [0, s * .3, .02], F: [0, s * .25, -1], rings: [[0, .012], [.14, .01]], seg: 4, minSeg: 4, caps: false }); M.color(C.ivory).ellipsoid({ at: [0, s * .34, -.15], radius: [.05, .05, .07], rings: 3, seg: 6, minSeg: 4 }); } // two small clappers on its rim
       M.bone("bell3"); bell(0, [[0, .2], [.05, .18], [.16, .12], [.24, .07], [.27, 0]], C.ivory); if (d >= .6) torus(M, [0, 0, .02], [0, 0, 1], .2, .014, 10, 3, C.gold); M.color(C.gold).ellipsoid({ at: [0, 0, .32], radius: [.05, .05, .05], rings: 3, seg: 7, minSeg: 5 }); torus(M, [0, 0, .42], [1, 0, 0], .05, .012, 8, 3, C.goldLight); // its knob, and a loop that holds nothing
       const K = CARILLON_CV.knee, Ft = CARILLON_CV.foot, Hh = CARILLON_CV.hip;
       for (let i = 0; i < 6; i++) { const a = legDir(i), ca = Math.cos(a), sa = Math.sin(a), up = [ca * (K[0] - Hh), sa * (K[0] - Hh), K[1] - .06], dn = [ca * (Ft[0] - K[0]), sa * (Ft[0] - K[0]), Ft[1] - K[1]], Lu = Math.hypot(...up), Ld = Math.hypot(...dn);
         M.bone(`thigh${i}`).color(C.ivory).lathe({ at: [0, 0, 0], F: nrm(up), rings: [[0, .056], [Lu * .5, .047], [Lu, .042]], seg: 8, minSeg: 5, caps: false });
-        M.bone(`shin${i}`).color(C.gold).ellipsoid({ at: [0, 0, 0], radius: [.07, .07, .07], rings: 2, seg: 6, minSeg: 4 }); M.color(C.ivory).lathe({ at: [0, 0, 0], F: nrm(dn), rings: [[0, .042], [Ld * .85, .03], [Ld * .86, .045], [Ld, 0]], seg: 8, minSeg: 5, caps: false }); if (d >= .6) torus(M, [dn[0] * .85, dn[1] * .85, dn[2] * .85], nrm(dn), .05, .015, 8, 3, C.gold); }
+        M.bone(`shin${i}`).color(C.gold).ellipsoid({ at: [0, 0, 0], radius: [.07, .07, .07], rings: 2, seg: 6, minSeg: 4 }); M.color(C.ivoryDeep).lathe({ at: [0, 0, 0], F: nrm(dn), rings: [[0, .042], [Ld * .85, .03], [Ld * .86, .045], [Ld, 0]], seg: 8, minSeg: 5, caps: false }); if (d >= .6) torus(M, [dn[0] * .85, dn[1] * .85, dn[2] * .85], nrm(dn), .05, .015, 8, 3, C.gold); }
       for (let i = 0; i < 3; i++) { M.bone(`clap${i}`).color(C.goldLight).lathe({ at: [0, 0, 0], F: [0, (i - 1) * .12, -1], rings: [[0, .028], [.5, .024]], seg: 6, minSeg: 4, caps: false });
         M.bone(`clapEnd${i}`).color(C.gold).ellipsoid({ at: [0, 0, 0], radius: [.04, .04, .04], rings: 2, seg: 6, minSeg: 4 }); M.color(C.goldLight).lathe({ at: [0, 0, 0], F: [0, 0, -1], rings: [[0, .024], [.24, .02]], seg: 6, minSeg: 4, caps: false });
-        M.color(C.ivory).ellipsoid({ at: [0, 0, -.34], radius: [.1, .1, .13], rings: 3, seg: 8, minSeg: 5 }); if (d >= .6) torus(M, [0, 0, -.34], [0, 0, 1], .1, .014, 8, 3, C.gold); } // heavy clappers
+        M.color(C.ivory).ellipsoid({ at: [0, 0, -.36], radius: [.12, .12, .15], rings: 3, seg: 8, minSeg: 5 }); if (d >= .6) torus(M, [0, 0, -.36], [0, 0, 1], .12, .016, 8, 3, C.bronze); } // heavy clappers
     },
   },
 };
 export const HOST_SKELETONS = Object.freeze(Object.fromEntries(Object.entries(RIGS).map(([k, R]) => [k, defineSkeleton(R.bones.map(([name, parent, at]) => ({ name, parent, at })))])));
 // the bind offsets above are each bone's offset from its parent: defineSkeleton adds them up
+// Baked light (once per mesh): the actor light is mostly the floor's flat light (close-view-gl.ts CLOSE_VIEW_ACTOR_LOOK form), which
+// leaves ivory and gold as flat as the marble they stand on. So every unlit vertex is shaded here: faces turned down sink into a warm
+// umber shadow, faces turned up keep their colour and catch a little sun, and the lower half of the body sits a shade deeper (the
+// bright islands bounce light up, but not that much). Emissive parts (eyes, lenses, fire, glow) are left as they are.
+const TONE = Object.freeze({ shadow: Object.freeze([.86, .74, .58]), low: .8, sun: 1.05, curve: 1, foot: .1 });
+function bakeTone(m) {
+  const N = m.normals, P = m.positions, S = m.skin, col = Float32Array.from(m.colors), T = TONE; let z0 = Infinity, z1 = -Infinity;
+  for (let i = 0; i < m.vertexCount; i++) { const z = P[i * 3 + 2]; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+  for (let i = 0; i < m.vertexCount; i++) { if (S[i * 4 + 1] > .5) continue;
+    const up = Math.pow(.5 + .5 * N[i * 3 + 2], T.curve), h = (P[i * 3 + 2] - z0) / Math.max(.01, z1 - z0), lift = (1 - T.foot * (1 - h));
+    for (let c = 0; c < 3; c++) { const shade = T.shadow[c] * T.low, k = (shade + (T.sun - shade) * up) * lift; col[i * 3 + c] = Math.min(1, col[i * 3 + c] * k); } }
+  return Object.freeze({ ...m, colors: col });
+}
 const MESHES = new Map();
 export function hostMesh(kind, tier = "full") {
   const key = `${kind}:${tier}`; let m = MESHES.get(key); if (m) return m;
-  const R = RIGS[kind]; if (!R) return null; DET = TIER_DETAIL[tier] ?? 1; const M = meshBuilder(HOST_SKELETONS[kind], DET); R.build(M, DET); DET = 1; m = M.done();
+  const R = RIGS[kind]; if (!R) return null; DET = TIER_DETAIL[tier] ?? 1; const M = meshBuilder(HOST_SKELETONS[kind], DET); R.build(M, DET); DET = 1; m = bakeTone(M.done());
   MESHES.set(key, m); if (MESHES.size > 20) MESHES.delete(MESHES.keys().next().value); return m;
 }
 export const HOST_CV_KINDS = Object.freeze(Object.keys(RIGS));
@@ -264,15 +282,16 @@ export function sampleHost(tr, e, env) {
   if (kind === "sixfoldHerald") {
     P.off[bi.body * 3 + 2] = br * H.breathe.bob - fall * .6; E(P, bi, "body", 0, fall * .5, 0);
     // the blades: breathing a little open and shut; half open on a blaze for the lance and the fire; wide as a fan for the sweep
-    const open = (reduce ? .1 : .1 + .07 * br) + (att === "wingSweep" ? .5 * w + 1.0 * k : att ? .55 * w + .25 * k : 0) + fall * .9;
+    const open = (reduce ? .1 : .1 + .07 * br) + (att === "wingSweep" ? .45 * w + 1.9 * k : att ? .55 * w + .25 * k : 0) + fall * .9;
+    E(P, bi, "cap", att === "wingSweep" ? -.35 * w + 1.3 * k : 0, 0, 0); // the fan sweeps round: the whole cage turns on its hinges
     for (let i = 0; i < 12; i++) { const phi = (i + .5) / 12 * TAU, ripple = reduce ? 0 : Math.sin(t * 2.2 + i * .9) * .03; setAxisAngle(P, bi[`b${i}`], -Math.sin(phi), Math.cos(phi), 0, -(open + ripple)); }
     E(P, bi, "drop", 0, 0, 0); P.off[bi.drop * 3 + 2] = -open * .25;
   } else if (kind === "fourfacedWarden") {
     P.off[bi.body * 3 + 2] = br * H.breathe.bob - fall * .4; E(P, bi, "body", reduce ? .3 : t * .45, att === "wheelCharge" ? .2 * k : fall * .4, 0); // the prism turns slowly on its point
     // the hands circle it; for a move they come round to its sides and rise (the gaze and the beam) or shove forward (the run)
-    const act = att ? Math.max(w, k) : 0, orbit = reduce ? 0 : -t * .7, shove = att === "wheelCharge" ? .4 * k : 0, rise = att && att !== "wheelCharge" ? .22 * w + .1 * k : 0;
+    const run = att === "wheelCharge", act = att ? Math.max(w, k) : 0, orbit = reduce ? 0 : -t * .7, shove = run ? .62 * k - .1 * w : 0, rise = att ? (run ? .34 * w - .3 * k : .22 * w + .1 * k) : 0;
     E(P, bi, "orbit", orbit * (1 - act), 0, 0); P.off[bi.orbit * 3 + 2] = br * .04 - fall * .5;
-    for (const [n, sd] of [["handL", -1], ["handR", 1]]) { E(P, bi, n, sd * .2 * act, att === "wheelCharge" ? -.5 * k : 0, sd * (reduce ? 0 : Math.sin(t * .9 + sd) * .15)); setOffset(P, bi[n], shove, 0, rise + (reduce ? 0 : Math.sin(t * 1.3 + sd * 1.7) * .05)); }
+    for (const [n, sd] of [["handL", -1], ["handR", 1]]) { E(P, bi, n, sd * .2 * act, run ? .5 * w - 1.2 * k : 0, sd * (reduce ? 0 : Math.sin(t * .9 + sd) * .15)); setOffset(P, bi[n], shove, 0, rise + (reduce ? 0 : Math.sin(t * 1.3 + sd * 1.7) * .05)); }
   } else if (kind === "vigilWheel") {
     P.off[bi.core * 3 + 2] = br * H.breathe.bob - fall * .8; E(P, bi, "core", reduce ? 0 : t * .3, 0, 0); E(P, bi, "glow", 0, 0, 0);
     const fast = 1 + 1.5 * (w + k), sp = H.spin; // three hoops, three speeds, none of them agreeing
@@ -283,18 +302,22 @@ export function sampleHost(tr, e, env) {
     P.off[bi.body * 3 + 2] = br * H.breathe.bob - fall * .4; E(P, bi, "body", 0, fall * .4, 0); E(P, bi, "whorl", reduce ? 0 : t * 1.1, 0, 0);
     const hand = att === "votaryArms" ? ARM_ORDER[s?.data?.arm] ?? -1 : -1;
     for (const sd of [-1, 1]) for (let i = 0; i < 4; i++) { const nm = `${sd < 0 ? "L" : "R"}${i}`, lift = i === hand ? .5 * w + .25 * k : 0, sway = reduce ? 0 : Math.sin(t * 1.3 + i * 1.7 + sd) * .08;
-      E(P, bi, `arm${nm}`, 0, -lift * .5, -sd * (sway + lift)); E(P, bi, `fore${nm}`, 0, -lift * .6 + (reduce ? 0 : Math.sin(t * 1.7 + i + sd) * .06), sd * lift * .4); }
+      E(P, bi, `arm${nm}`, 0, -lift * .5, -sd * (sway + lift)); E(P, bi, `fore${nm}`, 0, -lift * .6 + (reduce ? 0 : Math.sin(t * 1.7 + i + sd) * .06), sd * lift * .4);
+      if (i === 0) { const snip = Math.max(0, (reduce ? WEAVER_CV.shear : WEAVER_CV.shear + .12 * Math.sin(t * 2.3 + sd)) + (hand === 0 ? .55 * w - 1.1 * k : 0)); // the shears: ajar, wide on the wind-up, shut on the cut
+        setAxisAngle(P, bi[`shear${nm}a`], 1, 0, 0, snip); setAxisAngle(P, bi[`shear${nm}b`], 1, 0, 0, -snip); } }
   } else if (kind === "cloudbearer") {
     const rear = att === "islandStomp" ? .2 * w - .08 * k : 0, charge = att === "tuskCharge" ? .1 * (w + k) : 0;
+    const twist = att === "trunkSweep" ? -.3 * w + .5 * k : 0; // the bells wring round into the swing, the upper ones a beat behind
     P.off[bi.body * 3 + 2] = (reduce ? 0 : Math.abs(Math.sin(tr.walk)) * .04) - fall * .5 + rear * .6; E(P, bi, "body", 0, -rear + charge, fall * .25);
-    const toll = reduce ? 0 : Math.sin(t * 1.4) * .04; E(P, bi, "bell2", 0, toll, toll * .6); E(P, bi, "bell3", 0, -toll * 1.4, 0);
+    const toll = reduce ? 0 : Math.sin(t * 1.4) * .04; E(P, bi, "bell2", twist, toll + rear * .4, toll * .6); E(P, bi, "bell3", -twist * .6, -toll * 1.4 - rear * .3, 0);
     // six stilts in two alternating threes: a foot lifts by turning its thigh and shin about the leg's own tangent
     for (let i = 0; i < 6; i++) { const a = legDir(i), tx = -Math.sin(a), ty = Math.cos(a), ph = tr.walk + (i % 2) * Math.PI, lift = reduce || !moving ? 0 : Math.max(0, Math.sin(ph)) * .32, fore = Math.cos(a) > .3 ? rear * 1.6 : 0;
       setAxisAngle(P, bi[`thigh${i}`], tx, ty, 0, -(lift + fore) * .7); setAxisAngle(P, bi[`shin${i}`], tx, ty, 0, (lift + fore) * .9); }
     // the clapper-arms swing: back on the windup, round and out for the swing, forward for the chimes
-    const swing = att === "trunkSweep" ? -.7 * w + 1.1 * k : att === "trunkVolley" ? -.5 * w + .8 * k : att ? -.3 * w : 0;
+    const swing = att === "trunkSweep" ? -.9 * w + 1.8 * k : att === "trunkVolley" ? -.6 * w + 1.2 * k : att ? -.3 * w : 0;
+    const arc = att === "trunkSweep" ? .7 * w - 1.5 * k : 0; // and across: drawn to one side on the wind-up, flung round to the other
     for (let i = 0; i < 3; i++) { const sway = reduce ? 0 : Math.sin(t * 1.1 + i * 1.3) * .1, side = att === "trunkSweep" ? (k - .5) * .8 * (i - 1) : 0;
-      E(P, bi, `clap${i}`, side, -swing * .6 + sway, (i - 1) * .1); E(P, bi, `clapEnd${i}`, 0, -swing * .5 + sway * 1.4, 0); }
+      E(P, bi, `clap${i}`, side, -swing * .6 + sway, (i - 1) * .1 + arc * (1 - Math.abs(i - 1) * .2)); E(P, bi, `clapEnd${i}`, 0, -swing * .5 + sway * 1.4, 0); }
   }
   for (let i = 1; i < P.skeleton.count; i++) resolveBone(P, i); // parents first (the skeleton is stored so)
   writeSkin(P);
