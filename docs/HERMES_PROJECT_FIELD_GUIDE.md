@@ -6,6 +6,14 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Release 1453 — the stored heat's orbs: a small orbit round the awakened Smite-mode Headdress
+
+Tim (2026-12-26, relayed by the other session): "You removed the large bubbling ring, which was fine, I like how it is now. But there should still be a smaller ring of bubbles that rotate around the character."
+
+**CODE:** src/ascetic-headdress.ts `drawAura` (after the hue and the capped ring) draws the heat's orbs from `ASCETIC_LOOK.orbs` {max 6, radius 1.2, size .15, speed .06, bob .04, lift .22}: `slots` = max (half on the low tier); lit = heat / `auraStore(asceticRate(K))` × slots; slot i draws while i < lit, with strength clamp(lit − i); angle i / slots × 2π + t × speed × 2π at `radius` tiles, squashed like the gauge ring in Standard View and lifted `lift` there, bobbing `bob` × sin(1.7t + 1.3i); each orb is a halo arc in `look.deep` (alpha .22 × strength), an orb in blood or gold (every third gold, .6 × strength) and a pale `goldCore` heart (not on the low tier), `size` × (.75 + .25 × strength) tiles. Reduced motion: no orbit, no bob. Test: tests/ascetic-smite-awake.test.ts (11; the drawing test revised).
+
+**BOUNDARY:** Presentation only. The orbs show only while heat is stored and the aura is drawn, never pass 1.4 tiles from her, and are drawn under the actors in both views (she covers those behind her). At most 6 (3 on the low tier); no per-frame allocation. The purple orbs near her in play are the Aether Orrery's, not the Headdress's. No save, generator or module change. Not checked on a device.
+
 ## Release 1452 — the Nimbus rides over rises
 
 Tim (2026-12-26): "the Nimbus can just ride over it, similar to the Strider Rig... but it won't let you do the wall climb"; then "the Nimbus can do two levels, and it can help you get out of water."

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Release 1453: the Ascetic's Headdress awakened in Smite mode (Tim, 2026-12-26: "there should still be a smaller ring of bubbles that rotate around the character"). While heat is stored for your next Smite Pop, a small ring of red and gold orbs circles you just outside the burning ring, one more for each sixth of a full store (none with no heat). The light hue and the small ring are unchanged; the large bubbling ring stays gone.
+
 - Release 1452: the Nimbus rides over rises up to two levels high without a jump, and lifts you out of the water onto a bank as high (Tim, 2026-12-26); taller rises still stop you, and it never gives the Strider Rig's wall climb.
 - Release 1451: the Rite of Ascendancy (new rites) brings in the Foundry Bailiffs, Land Crabs, the Augerjaw, the Loamwake and lemur bands, one group from the third wave, two from the middle and three in the last third, and its creatures' strength now comes from your stat points (the world beasts' reference), not the ring or your health: a little under you at first, level with you a third of the way in, and half again past you by the end. A safety cap holds creatures to your own damage once the rite has read it, so a build under the reference is not walled.
 - Release 1450: the ridden Triceratops takes a share of your healing (Tim, 2026-12-26: "super annoying... you have to go back through the beast hotel all the time"). While you ride her, a potion or Elixir, the Mending Refrain, Ember Mend, your hatchling's heal or a Rune Well mends her by half of what it gave you, as a share of each one's max health (a potion that restores 30% of your health restores 15% of hers). The stable and the Beast Hotel still heal her fully.
