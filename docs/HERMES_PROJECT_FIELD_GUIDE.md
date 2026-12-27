@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — Bramble Wake's thickets
+## Release 1463 — Bramble Wake's thickets
 
 Tim, 2026-12-27: "instead of leaving so many things... it leaves like 3, and... the roots should reach out and attack... I don't really like how it spider webs. It could be just green bramble... a little bit tighter... right now we're just leaving a bunch of visual noise on the floor that isn't doing damage".
 
