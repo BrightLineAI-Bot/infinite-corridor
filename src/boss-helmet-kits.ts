@@ -19,14 +19,20 @@ export const BOSS_HELMET_KIT = f({
     colors: f({ shell: 0x16142c, sheen: 0x2a2752, rim: 0x110f22, star: 0xf1e6ff, starDim: 0xb48cff }), glow: f({ shell: 1, sheen: 1.04, rim: 1, star: 2.1, starDim: 1.7 }),
     // the stars: [angle (deg), height on the rings (0 .. 4), size, turns a loop (+ to her left), height swing, its phase]
     stars: A(A(10, 1.7, .022, 1, .5, 0), A(130, 2.4, .018, 1, .35, 1.7), A(230, 1.3, .02, -1, .45, 3.1), A(300, 2.6, .017, 1, .3, 4.4), A(70, 2.9, .016, -1, .25, 5.5)), lift: .006 }),
-  hoopHalo: f({ band: f({ y: 2.188, h: .062, rx: .16, rz: .205, cz: .006, sides: 10, flare: 1.035, tilt: .09, lip: .012 }), // tilt: the back this much higher than the front; lip: the verdigris edge below
-    colors: f({ band: 0xc9984a, bandDark: 0x8a6430, rim: 0x5f9a7c, iris: 0xff7414 }), glow: f({ band: 1.08, bandDark: 1, rim: 1.12, iris: 1.75 }),
-    eyes: f({ count: 3, y: .5, outer: .035, inner: .021, sides: 5, iris: A(.013, .019), proud: .008, start: 0 }) }), // y: up the band's face (0 .. 1)
-  belfryCowl: f({ rows: A(A(1.93, .166, .21, -.025, 62), A(2.09, .19, .25, -.035, 58), A(2.25, .192, .262, -.05, 50), A(2.385, .145, .215, -.075, 30)), // [y, rx, rz, cz, the face's half-opening (deg)]
-    points: 8, peak: A(0, 2.47, .15), apex: A(0, 2.49, -.07), rim: f({ w: .032, fwd: .016 }),
-    candles: A(A(.128, 2.1, .125)), flame: A(.015, .055), window: A(0, 2.24, -.318, .02, .055), // a flame each side [x (mirrored), y, z]; its half width, height; the lancet at the back [x, y, z, half width, height]
+  // the halo floats over the crown (the head's top is y 2.325; her hair a little over it): a thin hoop, its top a flat ring, tilted up
+  // behind, bobbing `bob` up and down `bobs` times a loop
+  hoopHalo: f({ band: f({ y: 2.36, h: .026, rx: .15, rz: .172, cz: -.025, sides: 10, width: .032, tilt: .035, bob: .012, bobs: 3 }),
+    colors: f({ band: 0xc9984a, top: 0xe0b462, rim: 0x5f9a7c, iris: 0xff7414 }), glow: f({ band: 1.08, top: 1.16, rim: 1.12, iris: 1.75 }),
+    eyes: f({ count: 3, y: .5, outer: .03, inner: .018, sides: 5, iris: A(.011, .016), proud: .006, start: 0 }) }), // y: up the hoop's face (0 .. 1)
+  // the rows [y, rx, rz, cz, the face's half-opening (deg)] from the jaw up, rising to the hood's point behind the crown (`apex`) and the
+  // arch's point over the brow (`peak`); the rim: a pale moulding round the arch (`w` wide, standing `fwd` forward) and a deep reveal
+  // inside it (`reveal`), lit warm near the candles
+  belfryCowl: f({ rows: A(A(1.93, .18, .222, -.035, 64), A(2.135, .19, .258, -.05, 56), A(2.32, .158, .236, -.078, 36)),
+    points: 8, peak: A(0, 2.45, .155), apex: A(0, 2.445, -.24), rim: f({ w: .026, fwd: .014, reveal: .03 }),
+    candles: A(A(.122, 2.075, .13)), flame: A(.017, .062), window: A(0, 2.2, -.322, .02, .06), keystone: A(.024, .07, .012), // flames [x (mirrored), y, z]; half width, height; the lancet [x, y, z, half width, height]; the keystone's half width, height, stand
     flicker: A(1, .84, 1.1, .9, 1.04, .78, .97, 1.08),
-    colors: f({ stone: 0xb9ab90, stoneDark: 0x8d7f69, rim: 0xd8ccb4, slate: 0x56606c, candle: 0xffc25a, window: 0xffd47a }), glow: f({ stone: 1, stoneDark: 1, rim: 1.05, slate: 1, candle: 1.95, window: 1.7 }) }),
+    colors: f({ stoneTop: 0xcdbfa3, stone: 0xae9f84, stoneLow: 0x8d7f69, stoneBack: 0x7c705d, rim: 0xd8cdb5, reveal: 0x2e261f, warm: 0x9a6230, candle: 0xffc25a, window: 0xffd47a }),
+    glow: f({ stoneTop: 1.04, stone: 1, stoneLow: 1, stoneBack: 1, rim: 1.08, reveal: 1, warm: 1.25, candle: 2.0, window: 1.7 }) }),
   ribbonCrown: f({ band: f({ y: 2.245, h: .045, rx: .174, rz: .224, cz: -.005, sides: 10 }),
     tines: A(A(-78, .048), A(-52, .064), A(-26, .082), A(0, .108), A(26, .082), A(52, .064), A(78, .048)), tineW: .046, lean: .018,
     gem: A(.016, .02), // the red eye on the brow of it: half width, half height
@@ -52,6 +58,13 @@ export const BOSS_HELMET_KIT = f({
     glow: f({ cap: 1, capDark: 1, wing: 1.04, wingDark: 1, spot: 1.7, spotCore: 1, vein: 1.5, ash: 1.15, ember: 1.9 }) }),
 });
 
+// The robot's viewport with a helmet over it (close-view-player-forms.ts CLOSE_VIEW_ROBOT_HEADS): the glass cap in the helmet's two main
+// colours, pushed out a little (`push`), its accent for the eyes.
+export const BOSS_HELMET_ROBOT_LOOK = f({
+  voidMask: f({ pale: 0x2c2856, deep: 0x16142c, eye: 0xf1e6ff, push: 1.12 }), hoopHalo: f({ pale: 0xe0b462, deep: 0x8a6430, eye: 0xff7414, push: 1.0 }),
+  belfryCowl: f({ pale: 0xcdbfa3, deep: 0x8d7f69, eye: 0xffc25a, push: 1.06 }), ribbonCrown: f({ pale: 0xe9dcc0, deep: 0xa0182a, eye: 0xff3b2e, push: 1.02 }),
+  facetHelm: f({ pale: 0xdcd5c5, deep: 0xc78f2e, eye: 0xffe2a0, push: 1.08 }), mothVeil: f({ pale: 0x8a847c, deep: 0x3a3430, eye: 0xff6a1a, push: 1.04 }),
+});
 // ---------------------------------------------------------------- builders
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const addv = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
@@ -82,37 +95,43 @@ const kits = {}, motionKits = {};
       tri(j % 2 ? dim : bright, addv(at, t1, s), addv(addv(at, t1, -s * .5), t2, s * .87), addv(addv(at, t1, -s * .5), t2, -s * .87), addv(at, n, -.2)); });
     return [...still, part(C.star, G.star, bright, 'star'), part(C.starDim, G.starDim, dim, 'star')]; };
   kits.voidMask = frame; }
-// ---- 2 the Hoop Halo: a bronze band round the brow, set a little higher behind (as a diadem sits), its face flared at the top and
-// edged in verdigris below; three eyes ringed in verdigris ride its face, turning slowly round the head
-{ const K = BOSS_HELMET_KIT.hoopHalo, C = K.colors, G = K.glow, B = K.band, E = K.eyes, core = [0, B.y + B.h / 2, B.cz];
-  const yAt = (a) => B.y + B.tilt * (1 - Math.cos(a)) / 2, at = (a, up, k = 1) => [Math.sin(a) * B.rx * k, yAt(a) + up, B.cz + Math.cos(a) * B.rz * k], face = [], lip = [];
-  for (let i = 0; i < B.sides; i++) { const a = i * TAU / B.sides, b = (i + 1) * TAU / B.sides;
-    quad(face, at(a, 0), at(b, 0), at(b, B.h, B.flare), at(a, B.h, B.flare), core);
-    quad(lip, at(a, -B.lip, .985), at(b, -B.lip, .985), at(b, .002, 1.004), at(a, .002, 1.004), core); }
-  const still = [part(C.band, G.band, face, 'band'), part(C.rim, G.rim * .92, lip, 'lip')];
-  const frame = (ph) => { const rims = [], irises = [];
-    for (let j = 0; j < E.count; j++) { const a = E.start + (j + ph) * TAU / E.count, k = 1 + (B.flare - 1) * E.y, c = at(a, B.h * E.y, k), n = unit([Math.sin(a) / B.rx, 0, Math.cos(a) / B.rz]), o = addv(c, n, E.proud);
+// ---- 2 the Hoop Halo: a thin bronze hoop floating a little over the crown, never touching the head, tilted up behind; its top a lit
+// ring, three eyes ringed in verdigris riding its face, turning slowly round it while the whole hoop bobs gently
+{ const K = BOSS_HELMET_KIT.hoopHalo, C = K.colors, G = K.glow, B = K.band, E = K.eyes;
+  const frame = (ph) => { const lift = B.bob * Math.sin(ph * TAU * B.bobs), core = [0, B.y + lift, B.cz], face = [], top = [], rims = [], irises = [];
+    const yAt = (a) => B.y + lift + B.tilt * (1 - Math.cos(a)) / 2, at = (a, up, k = 1) => [Math.sin(a) * B.rx * k, yAt(a) + up, B.cz + Math.cos(a) * B.rz * k], inK = 1 - B.width / B.rx;
+    for (let i = 0; i < B.sides; i++) { const a = i * TAU / B.sides, b = (i + 1) * TAU / B.sides;
+      quad(face, at(a, 0), at(b, 0), at(b, B.h), at(a, B.h), core);
+      quad(top, at(a, B.h), at(b, B.h), at(b, B.h, inK), at(a, B.h, inK), [0, B.y + lift - 1, B.cz]); }
+    for (let j = 0; j < E.count; j++) { const a = E.start + (j + ph) * TAU / E.count, c = at(a, B.h * E.y), n = unit([Math.sin(a) / B.rx, 0, Math.cos(a) / B.rz]), o = addv(c, n, E.proud);
       const t1 = [Math.cos(a), 0, -Math.sin(a)], t2 = [0, 1, 0], ring = (r) => Array.from({ length: E.sides }, (_, i) => { const q = i * TAU / E.sides + Math.PI / 2; return addv(addv(o, t1, Math.cos(q) * r), t2, Math.sin(q) * r); });
       const out = ring(E.outer), inn = ring(E.inner), back = addv(c, n, -.1);
       for (let i = 0; i < E.sides; i++) { const m = (i + 1) % E.sides; quad(rims, out[i], out[m], inn[m], inn[i], back); }
       const o2 = addv(o, n, .002), [w, h] = E.iris; quad(irises, addv(o2, t2, h), addv(o2, t1, w), addv(o2, t2, -h), addv(o2, t1, -w), back); }
-    return [...still, part(C.rim, G.rim, rims, 'rim'), part(C.iris, G.iris, irises, 'eye')]; };
+    return [part(C.band, G.band, face, 'band'), part(C.top, G.top, top, 'band'), part(C.rim, G.rim, rims, 'rim'), part(C.iris, G.iris, irises, 'eye')]; };
   kits.hoopHalo = frame; }
-// ---- 3 the Belfry Cowl: a hood of dressed stone in courses of two shades, open at the face in a pointed arch with a pale stone rim,
-// capped in slate; a small candle burning low inside it at each temple, flickering, and a lit lancet window at the back
-{ const K = BOSS_HELMET_KIT.belfryCowl, C = K.colors, G = K.glow, N = K.points, core = [0, 2.16, -.03];
+// ---- 3 the Belfry Cowl: a hood of weathered sandstone rising to a point behind the crown, paler where the light falls on its upper
+// course, darker low and behind; the face framed in a pointed arch with a pale moulding, a keystone at its point and a deep reveal
+// inside it, lit warm by a candle burning at each cheek (flickering); a lit lancet window at the back
+{ const K = BOSS_HELMET_KIT.belfryCowl, C = K.colors, G = K.glow, N = K.points, core = [0, 2.17, -.04];
   const row = (k) => { const [y, rx, rz, cz, gap] = K.rows[k], g = gap * D; return Array.from({ length: N }, (_, i) => ringPt([y, rx, rz, cz], g + (TAU - 2 * g) * i / (N - 1))); };
-  const Rw = K.rows.map((_, k) => row(k)), stone = [], dark = [], slate = [], rim = [];
-  for (let k = 0; k + 1 < Rw.length; k++) for (let i = 0; i + 1 < N; i++) quad(k % 2 ? dark : stone, Rw[k][i], Rw[k][i + 1], Rw[k + 1][i + 1], Rw[k + 1][i], core);
-  const top = Rw.at(-1); for (let i = 0; i + 1 < N; i++) tri(slate, top[i], top[i + 1], K.apex, core);
-  tri(slate, top[0], K.peak, K.apex, core); tri(slate, top[N - 1], K.apex, K.peak, core);
-  for (const end of [0, N - 1]) { const edge = [...Rw.map((r) => r[end]), K.peak], inner = edge.map((p, k) => k === edge.length - 1 ? [p[0], p[1] - K.rim.w * 1.6, p[2] + K.rim.fwd] : [p[0] - Math.sign(p[0]) * K.rim.w, p[1], p[2] + K.rim.fwd]);
-    for (let k = 0; k + 1 < edge.length; k++) quad(rim, edge[k], edge[k + 1], inner[k + 1], inner[k], [0, 2.16, -.2]); }
+  const Rw = K.rows.map((_, k) => row(k)), top = [], mid = [], low = [], back = [], rim = [], reveal = [], warm = [], key = [];
+  const shade = (k, i) => { const ab = Math.abs(i - (N - 1) / 2) < 1.6; return ab && k < 2 ? back : k === 0 ? low : k === 1 ? mid : top; }; // the columns behind her in shadow
+  for (let k = 0; k + 1 < Rw.length; k++) for (let i = 0; i + 1 < N; i++) quad(shade(k, i), Rw[k][i], Rw[k][i + 1], Rw[k + 1][i + 1], Rw[k + 1][i], core);
+  const T = Rw.at(-1); for (let i = 0; i + 1 < N; i++) tri(Math.abs(i + .5 - (N - 1) / 2) < 1.6 ? mid : top, T[i], T[i + 1], K.apex, core);
+  tri(top, T[0], K.peak, K.apex, core); tri(top, T[N - 1], K.apex, K.peak, core);
+  // the arch: along each side from the jaw to the point, a moulding standing forward, then the reveal turning in toward the face
+  for (const end of [0, N - 1]) { const edge = [...Rw.map((r) => r[end]), K.peak], n = edge.length;
+    const inward = (p, k, d) => k === n - 1 ? [p[0], p[1] - d * 1.5, p[2]] : [p[0] - Math.sign(p[0]) * d, p[1], p[2]];
+    const front = edge.map((p) => [p[0], p[1], p[2] + K.rim.fwd]), inner = edge.map((p, k) => { const q = inward(p, k, K.rim.w); return [q[0], q[1], q[2] + K.rim.fwd]; }), deep = edge.map((p, k) => { const q = inward(p, k, K.rim.w + K.rim.reveal * .4); return [q[0], q[1], q[2] - K.rim.reveal]; });
+    for (let k = 0; k + 1 < n; k++) { quad(rim, front[k], front[k + 1], inner[k + 1], inner[k], [0, 2.17, -.3]); quad(k <= 1 ? warm : reveal, inner[k], inner[k + 1], deep[k + 1], deep[k], [0, 2.17, .5]); } }
+  { const [w, h, st] = K.keystone, P = K.peak, z = P[2] + K.rim.fwd + st; quad(key, [P[0] - w, P[1] - h * .25, z], [P[0] + w, P[1] - h * .25, z], [P[0] + w * .6, P[1] - h, z], [P[0] - w * .6, P[1] - h, z], [0, 2.3, -.3]); } // the keystone, just under the arch's point
   const [wx, wy, wz, ww, wh] = K.window, win = []; quad(win, [wx - ww, wy, wz - .002], [wx + ww, wy, wz - .002], [wx + ww, wy + wh * .7, wz], [wx - ww, wy + wh * .7, wz], [0, 2.2, 0]); tri(win, [wx - ww, wy + wh * .7, wz], [wx + ww, wy + wh * .7, wz], [wx, wy + wh, wz + .004], [0, 2.2, 0]);
-  const still = [part(C.stone, G.stone, stone, 'stone'), part(C.stoneDark, G.stoneDark, dark, 'stone'), part(C.slate, G.slate, slate, 'slate'), part(C.rim, G.rim, rim, 'rim')];
+  const still = [part(C.stoneTop, G.stoneTop, top, 'stone'), part(C.stone, G.stone, mid, 'stone'), part(C.stoneLow, G.stoneLow, low, 'stone'), part(C.stoneBack, G.stoneBack, back, 'stone'),
+    part(C.rim, G.rim, rim, 'rim'), part(C.rim, G.rim, key, 'rim'), part(C.reveal, G.reveal, reveal, 'reveal')];
   const frame = (ph, i) => { const k = K.flicker[i % K.flicker.length], fl = [], [w, h] = K.flame;
-    for (const [x, y, z] of K.candles) for (const s of [1, -1]) { const b = [x * s, y, z], c = [x * s, y + 2, z - .5]; tri(fl, [b[0] - w, b[1], b[2]], [b[0] + w, b[1], b[2]], [b[0] + s * .002, b[1] + h * k, b[2] + .002], c); tri(fl, [b[0] - w, b[1], b[2]], [b[0] + w, b[1], b[2]], [b[0], b[1] - h * .3, b[2]], c); }
-    return [...still, part(C.candle, G.candle * (.86 + .14 * k), fl, 'candle'), part(C.window, G.window * (.9 + .1 * k), win, 'window')]; };
+    for (const [x, y, z] of K.candles) for (const s of [1, -1]) { const b = [x * s, y, z], c = [x * s, y + 2, z - .5]; tri(fl, [b[0] - w, b[1], b[2]], [b[0] + w, b[1], b[2]], [b[0] + s * .003, b[1] + h * k, b[2] + .002], c); tri(fl, [b[0] - w, b[1], b[2]], [b[0] + w, b[1], b[2]], [b[0], b[1] - h * .3, b[2]], c); }
+    return [...still, part(C.warm, G.warm * (.88 + .12 * k), warm, 'reveal'), part(C.candle, G.candle * (.86 + .14 * k), fl, 'candle'), part(C.window, G.window * (.9 + .1 * k), win, 'window')]; };
   kits.belfryCowl = frame; }
 // ---- 4 the Crown of Ribbons: a circlet of bone, seven tines rising from it (the tallest at the brow), a red eye set in its front, and
 // six wet red ribbons hanging from it (four behind, one at each temple) that sway, the wave running down them; streaming back as she runs

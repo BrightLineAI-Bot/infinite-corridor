@@ -10,8 +10,8 @@ const TAU = Math.PI * 2;
 export const BOSS_HELMET_STD = Object.freeze({
   grow: 1.1, fine: 20,
   voidMask: Object.freeze({ tail: Object.freeze([.5]), stars: Object.freeze([[10, .1, 1], [130, -.25, -1], [230, .3, 1], [300, -.45, 1], [70, -.6, -1]]) }), // the swept-back crown [dx, dy, rx, ry]; stars [deg, height, turn]
-  hoopHalo: Object.freeze({ top: -.62, h: .34, eye: .2 }),
-  belfryCowl: Object.freeze({ grow: 1.18, peak: .5, arch: .5, archTop: -.42 }),
+  hoopHalo: Object.freeze({ lift: 1.5, rx: .82, ry: .2, thick: .12, tilt: .12, bob: .06, eye: .16 }),
+  belfryCowl: Object.freeze({ grow: 1.12, peak: 1.55, arch: .6, archTop: .5, drape: 1.28, flare: 1.14 }),
   ribbonCrown: Object.freeze({ y: -.62, h: .16, tine: .34, ribbons: Object.freeze([[-1.08, 1.05, 0], [-.6, 1.25, 1.3], [.62, 1.2, 2.4], [1.1, 1.0, 3.6]]) }), // [x, length, phase] in half-widths
   facetHelm: Object.freeze({ grow: .98, slit: -.12, part: .1 }),
   mothVeil: Object.freeze({ cap: -.22, wing: .62, ash: 7, run: 12 }),
@@ -43,32 +43,51 @@ function voidMask(ctx, cx, cy, hw, hh, facing, L, t, still, fine) {
   ctx.restore();
 }
 function hoopHalo(ctx, cx, cy, hw, hh, facing, L, t, still, fine) {
-  const C = BOSS_HELMET_STD.hoopHalo, y0 = cy + hh * C.top, h = Math.max(2, hh * C.h), w = hw * 1.06, lw = Math.max(1, hw * .07), sag = hh * .08;
-  ctx.save();
-  const band = () => { ctx.beginPath(); ctx.moveTo(cx - w, y0); ctx.quadraticCurveTo(cx, y0 + sag * 2, cx + w, y0); ctx.lineTo(cx + w, y0 + h); ctx.quadraticCurveTo(cx, y0 + h + sag * 2, cx - w, y0 + h); ctx.closePath(); };
-  band(); ctx.fillStyle = L.band; ctx.fill(); ctx.lineWidth = lw; ctx.strokeStyle = L.edge; ctx.stroke();
-  ctx.fillStyle = L.bandLit; ctx.fillRect(cx - w * .8, y0 + sag * .6, w * 1.6, Math.max(1, h * .18)); // the lit top edge
-  if (fine) { ctx.fillStyle = L.bandDark; ctx.fillRect(cx - w * .85, y0 + h * .78 + sag, w * 1.7, Math.max(1, h * .14)); }
-  const ph = phase(t, 'hoopHalo', still), vu = VIEW[facing] ?? 0;
-  for (let j = 0; j < 3; j++) { const u = (j + ph) * TAU / 3 - vu, front = Math.cos(u); if (front < .1) continue;
-    const x = cx + Math.sin(u) * w * .86, y = y0 + h * .5 + sag * (1 - Math.sin(u) ** 2), r = Math.max(1, hh * C.eye) * (.55 + .45 * front);
-    if (fine) { ell(ctx, x, y, r * Math.max(.45, front), r, 0, L.rim); ell(ctx, x, y, r * .55 * Math.max(.45, front), r * .55, 0, L.eye); dot(ctx, x, y, Math.max(.5, r * .18), L.eyeCore); }
-    else dot(ctx, x, y, .5, L.eye); }
+  // the halo floats a little over her head (never on it): a bronze ring seen from just above, its far half behind and its near half in
+  // front, a lit top edge, verdigris eyes turning round it; it bobs gently (still under Reduced Motion)
+  const C = BOSS_HELMET_STD.hoopHalo, ph = phase(t, 'hoopHalo', still), bob = still ? 0 : Math.sin(ph * TAU * 3) * hh * C.bob, side = facing === 'left' ? -1 : facing === 'right' ? 1 : 0;
+  const y = cy - hh * C.lift + bob, rx = hw * C.rx, ry = Math.max(1.5, hh * C.ry), lw = Math.max(1.5, hh * C.thick), tilt = side ? -side * C.tilt : 0, vu = VIEW[facing] ?? 0;
+  ctx.save(); ctx.lineCap = 'round';
+  const arc = (a0, a1, w, c) => { ctx.beginPath(); ctx.ellipse(cx, y, rx, ry, tilt, a0, a1); ctx.lineWidth = w; ctx.strokeStyle = c; ctx.stroke(); };
+  arc(Math.PI, TAU, lw + Math.max(1, lw * .5), L.edge); arc(Math.PI, TAU, lw, L.bandDark); // the far half, in shade
+  arc(0, Math.PI, lw + Math.max(1, lw * .5), L.edge); arc(0, Math.PI, lw, L.band); // the near half
+  if (fine) { ctx.beginPath(); ctx.ellipse(cx, y - lw * .3, rx, ry, tilt, .15 * Math.PI, .85 * Math.PI); ctx.lineWidth = Math.max(1, lw * .35); ctx.strokeStyle = L.bandLit; ctx.stroke(); }
+  for (let j = 0; j < 3; j++) { const u = (j + ph) * TAU / 3 - vu, front = Math.cos(u), x = cx + Math.sin(u) * rx, ey = y + front * ry, r = Math.max(1, hh * C.eye) * (.6 + .4 * Math.max(0, front));
+    if (front < -.2) { if (fine) dot(ctx, x, ey, Math.max(.5, r * .35), L.rim); continue; } // behind: only a glint of its ring
+    if (fine) { ell(ctx, x, ey, r * Math.max(.5, Math.abs(Math.cos(Math.asin(Math.max(-1, Math.min(1, Math.sin(u))))))), r, 0, L.rim); ell(ctx, x, ey, r * .5, r * .55, 0, L.eye); dot(ctx, x, ey, Math.max(.5, r * .16), L.eyeCore); }
+    else dot(ctx, x, ey, .5, L.eye); }
   ctx.restore();
 }
 function belfryCowl(ctx, cx, cy, hw, hh, facing, L, t, still, fine) {
-  const C = BOSS_HELMET_STD.belfryCowl, side = facing === 'left' ? -1 : facing === 'right' ? 1 : 0, back = facing === 'up', w = hw * C.grow, top = cy - hh * (1 + C.peak * .5), bot = cy + hh * 1.02, lw = Math.max(1, hw * .08);
-  ctx.save(); ctx.lineWidth = lw; ctx.strokeStyle = L.edge;
-  const hood = () => { ctx.beginPath(); ctx.moveTo(cx - w, bot); ctx.lineTo(cx - w * 1.02, cy - hh * .2); ctx.quadraticCurveTo(cx - w * .95, top + hh * .2, cx - side * w * .15, top); ctx.quadraticCurveTo(cx + w * .95, top + hh * .2, cx + w * 1.02, cy - hh * .2); ctx.lineTo(cx + w, bot); ctx.closePath(); };
-  const arch = () => { const ax = side ? cx + side * w * .62 : cx, aw = side ? w * .36 : w * C.arch * 1.35, ay = cy + hh * C.archTop; ctx.moveTo(ax - aw, bot); ctx.lineTo(ax - aw, ay + hh * .25); ctx.quadraticCurveTo(ax - aw, ay - hh * .05, ax, ay - hh * .35); ctx.quadraticCurveTo(ax + aw, ay - hh * .05, ax + aw, ay + hh * .25); ctx.lineTo(ax + aw, bot); ctx.closePath(); return [ax, aw, ay]; };
-  hood(); ctx.stroke(); hood(); let A = null; if (!back) A = arch(); ctx.fillStyle = L.stone; ctx.fill('evenodd');
-  if (fine) { ctx.save(); hood(); if (!back) arch(); ctx.clip('evenodd'); ctx.fillStyle = L.stoneDark; for (const k of [.15, .55]) ctx.fillRect(cx - w * 1.1, cy + hh * (k - .5), w * 2.2, Math.max(1, hh * .06)); ctx.restore(); } // the courses
-  poly(ctx, [cx - side * w * .15, top, cx - w * .55, top + hh * .42, cx + w * .55, top + hh * .42], L.slate); // the slate cap
-  if (A) { const [ax, aw, ay] = A; ctx.lineWidth = Math.max(1, hw * .1); ctx.strokeStyle = L.rim; ctx.beginPath(); ctx.moveTo(ax - aw, bot); ctx.lineTo(ax - aw, ay + hh * .25); ctx.quadraticCurveTo(ax - aw, ay - hh * .05, ax, ay - hh * .35); ctx.quadraticCurveTo(ax + aw, ay - hh * .05, ax + aw, ay + hh * .25); ctx.lineTo(ax + aw, bot); ctx.stroke(); // the arch's pale rim
-    ctx.globalAlpha = .55; poly(ctx, [ax - aw * .92, ay + hh * .22, ax, ay - hh * .28, ax + aw * .92, ay + hh * .22, ax + aw * .92, ay + hh * .34, ax - aw * .92, ay + hh * .34], L.face); ctx.globalAlpha = 1; // the hood's shade over the brow
-    const k = still ? 1 : [1, .84, 1.1, .9, 1.04, .78, .97, 1.08][Math.floor(phase(t, 'belfryCowl', still) * 8) % 8], fy = cy + hh * .05;
-    for (const s of side ? [side] : [-1, 1]) { const fx = ax + s * aw * .72; if (fine) { poly(ctx, [fx - hw * .07, fy, fx + hw * .07, fy, fx, fy - hh * .26 * k], L.candle); dot(ctx, fx, fy - hh * .05, Math.max(.5, hw * .03), L.candleHot); } else dot(ctx, fx, fy, .5, L.candle); } }
-  if (back && fine) { const k = still ? 1 : .9 + .1 * Math.sin(t * 9); ctx.globalAlpha = k; poly(ctx, [cx - hw * .1, cy + hh * .1, cx - hw * .1, cy - hh * .2, cx, cy - hh * .34, cx + hw * .1, cy - hh * .2, cx + hw * .1, cy + hh * .1], L.candle); ctx.globalAlpha = 1; } // the lancet window
+  // a hood of weathered sandstone: a peaked silhouette (the point leaning back, away from her facing side on), lit on one side and in
+  // shade on the other; from the front a pointed arch with a pale moulding framing her face, the face in the hood's shadow, a candle at
+  // each cheek; side on, the arch's edge toward her facing; from behind the plain hood and a lit lancet window
+  const C = BOSS_HELMET_STD.belfryCowl, side = facing === 'left' ? -1 : facing === 'right' ? 1 : 0, back = facing === 'up', w = hw * C.grow, lw = Math.max(1, hw * .09);
+  const bot = cy + hh * C.drape, top = cy - hh * C.peak, px = cx - side * hw * .3, m = side < 0 ? -1 : 1, X = (x) => cx + m * (x - cx);
+  const hood = () => { ctx.beginPath(); ctx.moveTo(X(cx - w * C.flare), bot); ctx.lineTo(X(cx - w * 1.02), cy - hh * .15);
+    ctx.quadraticCurveTo(X(cx - w * .98), cy - hh * 1.05, side ? X(px - w * .1) : px, top); ctx.quadraticCurveTo(X(cx + w * .95), cy - hh * 1.0, X(cx + w * (side ? .98 : 1.03)), cy - hh * .25);
+    ctx.lineTo(X(cx + w * (side ? .95 : C.flare)), bot); ctx.closePath(); };
+  const ax = side ? cx + side * w * .66 : cx, aw = side ? w * .3 : w * C.arch, ay = cy - hh * C.archTop, ab = cy + hh * 1.0;
+  const arch = () => { ctx.moveTo(ax - aw, ab); ctx.lineTo(ax - aw, ay + hh * .3); ctx.quadraticCurveTo(ax - aw, ay - hh * .1, ax, ay - hh * .42); ctx.quadraticCurveTo(ax + aw, ay - hh * .1, ax + aw, ay + hh * .3); ctx.lineTo(ax + aw, ab); };
+  ctx.save();
+  hood(); ctx.lineWidth = lw * 2; ctx.strokeStyle = L.edge; ctx.stroke();
+  hood(); if (!back) { arch(); ctx.closePath(); } ctx.fillStyle = L.stone; ctx.fill('evenodd');
+  // the shaded half (the far side from the light, which falls from her left above) and the lit crown
+  ctx.save(); hood(); if (!back) { arch(); ctx.closePath(); } ctx.clip('evenodd');
+  ctx.fillStyle = L.stoneDark; if (side) ctx.fillRect(X(cx - w * 1.3), cy - hh * 2, m * w * 1.0, hh * 4); else if (back) ctx.fillRect(cx + w * .25, cy - hh * 2, w, hh * 4); else ctx.fillRect(cx + w * .1, cy - hh * 2, w * 1.1, hh * 4); // the half in shade
+  ctx.fillRect(cx - w * 1.3, cy + hh * .7, w * 2.6, hh); // the drape's lower course, darker
+  if (fine) { ctx.globalAlpha = .5; ctx.fillStyle = L.rim; ctx.beginPath(); ctx.moveTo(X(cx - w * .98), cy - hh * .1); ctx.quadraticCurveTo(X(cx - w * .9), cy - hh * 1.0, side ? X(px - w * .1) : px, top + hh * .05); ctx.lineWidth = Math.max(1, hw * .1); ctx.strokeStyle = L.rim; ctx.stroke(); ctx.globalAlpha = 1; } // the lit edge
+  if (fine) { ctx.fillStyle = L.edge; ctx.globalAlpha = .35; for (const k of [-.1, .45]) ctx.fillRect(cx - w * 1.1, cy + hh * k, w * 2.2, Math.max(1, hh * .05)); ctx.globalAlpha = 1; } // two faint courses
+  ctx.restore();
+  if (!back) { // the face in the hood's shadow, the moulding, the candles
+    ctx.save(); ctx.beginPath(); arch(); ctx.closePath(); ctx.clip(); ctx.globalAlpha = .5; ctx.fillStyle = L.face; ctx.fillRect(ax - aw, ay - hh * .5, aw * 2, hh * .55); ctx.globalAlpha = .28; ctx.fillRect(ax - aw, ay, aw * 2, bot - ay); ctx.restore();
+    ctx.beginPath(); arch(); ctx.lineWidth = Math.max(1.2, hw * .13); ctx.strokeStyle = L.edge; ctx.stroke(); ctx.beginPath(); arch(); ctx.lineWidth = Math.max(1, hw * .08); ctx.strokeStyle = L.rim; ctx.stroke();
+    const k = still ? 1 : [1, .84, 1.1, .9, 1.04, .78, .97, 1.08][Math.floor(phase(t, 'belfryCowl', still) * 8) % 8], fy = cy + hh * .35;
+    for (const s of side ? [side] : [-1, 1]) { const fx = side ? ax : ax + s * aw * .72;
+      if (fine) { ctx.globalAlpha = .35 * k; ell(ctx, fx, fy - hh * .1, hw * .16, hh * .2, 0, L.candle); ctx.globalAlpha = 1; poly(ctx, [fx - hw * .06, fy, fx + hw * .06, fy, fx, fy - hh * .28 * k], L.candle); dot(ctx, fx, fy - hh * .06, Math.max(.5, hw * .03), L.candleHot); }
+      else { dot(ctx, fx, fy, .6, L.candleHot); } } }
+  else if (fine) { const k = still ? 1 : .9 + .1 * Math.sin(t * 9); ctx.globalAlpha = k; poly(ctx, [cx - hw * .1, cy + hh * .1, cx - hw * .1, cy - hh * .2, cx, cy - hh * .34, cx + hw * .1, cy - hh * .2, cx + hw * .1, cy + hh * .1], L.candle); ctx.globalAlpha = 1; }
+  else dot(ctx, cx, cy - hh * .1, .6, L.candle);
   ctx.restore();
 }
 function ribbonCrown(ctx, cx, cy, hw, hh, facing, L, t, still, fine, moving, layer) {
