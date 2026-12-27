@@ -1,8 +1,10 @@
 // The Unfolder (Tim, 2026-12-26; the boss catalogue he approved): a floating, rotating solid of pale stone with gold seams that unfolds
 // its faces into flat nets and stamps them onto the ground. A cube about `face` tiles a side, hovering two levels up, six hinged face
-// plates; its shapes are the cube (closed), the cross net (flat), the strip (a line of six faces), the crown (four faces upright round
-// the Wayfarer, the other two a lid over its core) and the theorem (its faces raised in a ring, beams along their edges). An original
-// design: no borrowed names, art or levels.
+// plates; its shapes are the cube (closed), a net (flat: any of the cube's eleven nets, UNFOLDER_NETS, the cross the commonest), the
+// strip (a line of six faces), the crown (four faces upright round the Wayfarer, the other two a lid over its core) and the theorem
+// (its faces raised round its core, beams along their edges), each in more than one form (UNFOLDER_FORMS). Shut, its faces breathe a
+// little apart along their seams, light leaking between them, and between moves it rearranges them and snaps back (UNFOLDER_MOTION).
+// An original design: no borrowed names, art or levels.
 //
 // The twist: closed it is invulnerable (its golden seams sealed: the Mountain Turtle's Ice Shield rules, untargetable, and every
 // blow it takes is scaled to nothing); every attack opens it, and unfolded its core takes `taken.open` times every blow. Melee into the
@@ -106,6 +108,48 @@ export const UNFOLDER_ATTACKS = Object.freeze({
   unfTheorem: { id: "unfTheorem", name: "Theorem", range: [0, 12], cooldown: 14, windup: 1.2, active: 3.6, recover: .6, damage: .35, shape: "theorem", tags: ["ranged", "beam"], text: "Its faces rise in a ring and a grid of thin lines is drawn over the ground round you; one at a time each line flares. Step off each as it brightens." },
 });
 export const UNFOLDER_MOVES = Object.freeze(Object.keys(UNFOLDER_ATTACKS));
+// ---------------------------------------------------------------- its configurations (Tim, 2026-12-27: "more than the cross")
+// The Net Stamp lands one of the cube's eleven nets, picked per cast (a weighted, hashed pick: unfolder-moves.ts pickNet). A net is
+// six face cells [u, v] in face units, `u` along the stamp's heading, `v` to its left; the first cell is the hub, the face that comes
+// down over the Wayfarer (the cube's bottom face; every other face hinges off it). Each hub has an empty neighbour cell (a gap or the
+// open ground past the net's edge), so the nearest safe ground is never further than the classic cross's (tests/unfolder-forms.test.ts).
+// The cells inside a net's bounding box that it leaves empty are its safe tiles; the ground mark draws exactly these cells.
+export const UNFOLDER_NETS = Object.freeze([
+  { id: "cross", weight: 3, cells: [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [2, 0]] }, // the classic cross: a column of four, an arm either side of the hub
+  { id: "flag", weight: 1, cells: [[0, 0], [1, 0], [-1, 0], [0, 1], [2, 0], [1, -1]] },
+  { id: "hook", weight: 1, cells: [[0, 0], [1, 0], [-1, 0], [0, 1], [2, 0], [-1, -1]] },
+  { id: "tee", weight: 1, cells: [[0, 0], [1, 0], [-1, 0], [0, 1], [2, 0], [2, -1]] },
+  { id: "spur", weight: 1, cells: [[0, 0], [0, 1], [0, -1], [1, 0], [-1, 1], [2, 0]] },
+  { id: "kink", weight: 1, cells: [[0, 0], [1, 0], [-1, 0], [0, 1], [1, -1], [2, -1]] },
+  { id: "hammer", weight: 1, cells: [[0, 0], [0, 1], [0, -1], [1, 0], [2, 0], [3, 0]] },
+  { id: "zed", weight: 1, cells: [[0, 0], [1, 0], [-1, 0], [2, 0], [-1, 1], [2, -1]] },
+  { id: "step", weight: 1, cells: [[0, 0], [1, 0], [2, 0], [0, 1], [2, -1], [-1, 1]] },
+  { id: "ledge", weight: 1, cells: [[0, 0], [-1, 0], [-2, 0], [0, 1], [1, 1], [2, 1]] }, // three and three, offset
+  { id: "stair", weight: 1, cells: [[0, 0], [1, 0], [0, 1], [1, -1], [-1, 1], [2, -1]] }, // two, two and two: a staircase
+].map((n) => Object.freeze({ ...n, cells: Object.freeze(n.cells.map((c) => Object.freeze(c))) })));
+// The other moves' shapes come in forms too (presentation only: their footprint, and so their marks and hit tests, never change). Picked
+// per cast, hashed. strip: "line" flat on the ground, "stairs" stepping down from the core to a low tip, "twist" a ribbon standing on
+// edge at the core and lying flat at the tip; crown: its lid a "vee" of two leaning faces or a "stack" of two turning flat over each
+// other; theorem: a tilted "ring", a rising "spiral", or a "fan" standing behind the core. The Edge Roll's shaking loose opens into a
+// hashed net.
+export const UNFOLDER_FORMS = Object.freeze({ strip: Object.freeze(["line", "stairs", "twist"]), crown: Object.freeze(["vee", "stack"]), theorem: Object.freeze(["ring", "spiral", "fan"]) });
+// Its motion (presentation; unfolder-rig.ts): floaty drift, snappy settling.
+//   stagger   of its opening, how far apart its faces start (a share of the opening): a net's deeper hinges `depth` later, each swinging
+//             for `span`; the other shapes' faces `order` apart, in turn
+//   back      the overshoot of each face's snap (an ease-out-back constant: 0 none)
+//   seam      closed, how far its faces stand off the cube (tiles: `base` always, `breathe` more on a slow swell, each face its own phase),
+//             and how fast it breathes (radians a second)
+//   wobble    each face's own slow turn about its in-plane axes (radians) and its rate (radians a second)
+//   leak      the light leaking through its seams while it is shut (the core's glow behind its front faces)
+//   flourish  between moves, closed, it rearranges its own faces once (at `chance`, if the wait allows: `dur` s, `margin` s spare), every `idle`
+//             s while it drifts unroused; kinds: "burst" (out along their normals, turned a quarter, snapped back), "carousel" (the four
+//             sides slid out and round a quarter turn), "tower" (stacked into a floating column), "ring" (spread flat round its centre)
+export const UNFOLDER_MOTION = Object.freeze({
+  stagger: Object.freeze({ depth: .14, span: .55, order: .07 }), back: 1.25,
+  seam: Object.freeze({ base: .1, breathe: .14, rate: 1.3 }), wobble: Object.freeze({ amp: .045, rate: .9 }), leak: .55,
+  flourish: Object.freeze({ dur: 1.25, margin: .2, chance: .7, idle: 6.5, kinds: Object.freeze(["burst", "carousel", "tower", "ring"]) }),
+});
+
 // How often each is chosen among those ready (a weighted, hashed pick: no Math.random).
 export const UNFOLDER_WEIGHTS = Object.freeze({ unfStamp: 4, unfStrip: 3, unfRoll: 3, unfCrown: 2, unfTheorem: 2 });
 // Bounded pools on it (made once, e.unfFx): ground marks (crosses, the sweep's arc, roll footprints, the cage), Theorem lines (its
