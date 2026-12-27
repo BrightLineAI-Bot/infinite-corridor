@@ -15,7 +15,7 @@ const f = Object.freeze, A = (...v) => f(v), TAU = Math.PI * 2, D = Math.PI / 18
 export const HEAD_ROOM = 77; // close-view-player-forms.ts HEAD_OVERLAY_TRIANGLES (the room every head overlay shares)
 export const BOSS_HELMET_KIT = f({
   // a ring is [y, rx, rz, cz]; angles from the front (+z) toward her left (+x)
-  voidMask: f({ sides: 8, rings: A(A(1.895, .084, .13, .06), A(2.05, .16, .238, .0), A(2.235, .17, .252, -.04), A(2.375, .14, .228, -.09), A(2.44, .085, .15, -.19)), apex: A(0, 2.462, -.31), // 2026-12-27: drawn in close round the skull, the sweep behind shortened
+  voidMask: f({ sides: 8, rings: A(A(1.895, .084, .13, .06), A(2.05, .16, .252, .0), A(2.235, .17, .258, -.04), A(2.375, .14, .228, -.09), A(2.44, .085, .15, -.19)), apex: A(0, 2.462, -.31), // 2026-12-27: drawn in close round the skull, the sweep behind shortened
     colors: f({ shell: 0x16142c, sheen: 0x2a2752, rim: 0x110f22, star: 0xf1e6ff, starDim: 0xb48cff }), glow: f({ shell: 1, sheen: 1.04, rim: 1, star: 2.1, starDim: 1.7 }),
     // the stars: [angle (deg), height on the rings (0 .. 4), size, turns a loop (+ to her left), height swing, its phase]
     stars: A(A(10, 1.7, .028, 1, .5, 0), A(130, 2.4, .024, 1, .35, 1.7), A(230, 1.3, .026, -1, .45, 3.1), A(300, 2.6, .022, 1, .3, 4.4), A(70, 2.9, .02, -1, .25, 5.5)), lift: .006 }),
