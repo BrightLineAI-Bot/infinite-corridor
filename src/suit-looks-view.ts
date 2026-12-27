@@ -53,7 +53,11 @@ export function drawHeadLookStd(ctx, at, unit, H, facing, kind, look, t = 0, sti
   else if (kind === 'helmet') { const M = SUIT_LOOKS_STD.helmet; drawSuitHelmetPx(ctx, x + w / 2, y + h / 2 - h * M.lift, w / 2 * M.grow, h / 2 * M.grow, facing); }
 }
 // The crystal over the power suit's own helmet (drawPowerSuit's arguments: tile x, y, tile size s, facing, now ms, walk frame).
-export function drawCrystalOverSuitStd(ctx, x, y, s, facing, now, frame, look) {
+// `kind`: a boss helmet (boss-helmet-view.ts) is drawn there in the crystal's place, on the frame's clock (`still`: Reduced Motion).
+export function drawCrystalOverSuitStd(ctx, x, y, s, facing, now, frame, look, kind = 'crystalMask', still = true, dodge = false) {
   const S = SUIT_LOOKS_STD.suitHead, u = s * .9, bob = frame ? Math.abs(Math.sin(now / 1000 * 9)) * u * .012 : 0; // drawPowerSuit's walk bob
+  if (isBossHelmetStd(kind)) { const cx = x * s + s / 2, cy = y * s + s * .84 - bob + S.y * u, hw = S.rx * u * S.grow * 1.1, hh = S.ry * u * S.grow;
+    drawBossHelmetPx(ctx, cx, cy, hw, hh, facing, kind, look, now / 1000, still, dodge, !!frame, 'behind'); drawBossHelmetPx(ctx, cx, cy, hw, hh, facing, kind, look, now / 1000, still, dodge, !!frame, 'front'); return; }
+  if (kind !== 'crystalMask') return;
   drawCrystalHeadPx(ctx, x * s + s / 2, y * s + s * .84 - bob + S.y * u, S.rx * u * S.grow * 1.1, S.ry * u * S.grow, facing, look);
 }

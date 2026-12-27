@@ -27,7 +27,7 @@ import { MODEL_FLOATS, MODEL_MAX_VERTICES, HERO_SLOT_EXTRA_TRIANGLES, writeClose
 import { HEAD_OVERLAY_TRIANGLES } from './close-view-player-forms.ts'; import { setHeroHeadInput, robotHeadKey, frameHeadLook } from './suit-looks.ts'; import { HERO_GAUNT } from './close-view-hero.ts'; // the Skull Clamp worn (2026-12-19)
 import { closeViewHeldToolKind, writeCloseViewHeldTool } from './close-view-sweep-gear.ts';
 import { CLOSE_VIEW_HELD_GEAR, closeViewHeldHand, playerFormModelKey } from './close-view-player-presentation.ts';
-import { SKIN_TONES, skinTone, setSkinTone, craftedSkin, helmetSkin } from './cosmetics.ts';
+import { SKIN_TONES, skinTone, setSkinTone, craftedSkin, helmetSkin, headOverGear, setHeadOverGear } from './cosmetics.ts';
 import { canCraftSkin, craftBossSkin, recipeText, recipeMissing } from './boss-skins.ts'; // the crafted armour skins (2026-12-27)
 import { canCraftHelmet, craftHelmet, helmetRecipeText, helmetRecipeMissing } from './boss-helmets.ts'; // the boss helmets (2026-12-27)
 import { COSMETIC_TYPES, COSMETIC_BODY_TYPES, cosmeticType, skinsForType, ownsSkin, wornSkin, wearSkin, cosmeticsFound, heroGearSkin, equippedSkin, equippedType, bodyLook, giftSkin } from './cosmetics.ts';
@@ -271,7 +271,7 @@ export function wardrobeSkinRows(save) {
 // Always "equipped": a body skin is worn over whatever armour is on, so there is nothing to try on.
 // A story's skin (cosmetics.ts COSMETIC_GIFTS: Callow's suit) is listed only once owned: no locked "?" for it, as no cache holds it.
 export function wardrobeArmourRows(save) {
-  return COSMETIC_BODY_TYPES.map((t) => ({ type: t.id, name: t.name, slot: t.slot, equipped: true, worn: wornSkin(save, t.id),
+  return COSMETIC_BODY_TYPES.map((t) => ({ type: t.id, name: t.name, slot: t.slot, equipped: true, worn: wornSkin(save, t.id), ...(t.id === 'head' ? { overGear: headOverGear(save) } : {}), // the Head row's toggle (cosmetics.ts headOverGear)
     skins: skinsForType(t.id).filter((c) => !giftSkin(c.id) || ownsSkin(save, c.id)).map((c) => ownsSkin(save, c.id) ? { id: c.id, name: c.name, owned: true } : craftedSkin(c.id) ? { id: c.id, name: c.name, owned: false, craft: true, can: canCraftSkin(save, c.id), needs: recipeText(c.id), missing: recipeMissing(save, c.id) } : helmetSkin(c.id) ? { id: c.id, name: c.name, owned: false, craft: true, helmet: true, can: canCraftHelmet(save, c.id), needs: helmetRecipeText(c.id), missing: helmetRecipeMissing(save, c.id) } : { id: c.id, name: '?', owned: false }) })); // a boss helmet (boss-helmets.ts) is made as a crafted skin is
 // A crafted skin (cosmetics.ts COSMETIC_CRAFTED) not made yet is listed by name with a Make button: what it needs, and what is missing.
 }
@@ -371,6 +371,8 @@ export function mountWardrobe(host, ctx) {
           if (k.craft) { const b = btn(`Make: ${k.name}`, () => { const res = k.helmet ? craftHelmet(save, k.id) : craftBossSkin(save, k.id); ctx.note?.(res.message); if (res.ok) { ctx.persist?.(); renderSkins(); dirty = true; } }); b.className = 'wardrobe-skin wardrobe-craft'; b.append(el('small', 'wardrobe-hint', ` · ${k.can ? k.needs : `needs ${k.missing.join(', ')}`}`)); b.disabled = !k.can; b.title = k.can ? `Uses ${k.needs}` : `Needs ${k.needs} (${k.missing.join(', ')})`; b.setAttribute('aria-label', `Make the ${k.name}: ${b.title}`); list.append(b); continue; }
           const b = btn('?', () => {}); b.className = 'wardrobe-skin locked'; b.disabled = true; b.setAttribute('aria-label', 'A skin not found yet'); b.title = 'Not found yet: Wardrobe caches lie in the dungeons and the wild.'; list.append(b);
         }
+        if (r.type === 'head') { const b = btn(`Over gear's head: ${r.overGear ? 'On' : 'Off'}`, () => { const res = setHeadOverGear(save, !r.overGear); ctx.note?.(res.message); ctx.persist?.(); renderSkins(); dirty = true; });
+          b.className = 'wardrobe-skin wardrobe-toggle'; b.setAttribute('aria-pressed', String(!!r.overGear)); b.title = 'On: a boss helmet replaces the robot\'s head, the power suit\'s helmet, a skin\'s helm, the Skull Clamp or the Headdress\'s mask. Off: the gear\'s own head shows.'; list.append(b); } // the head piece over the gear's head (Tim 2026-12-27)
         out.push(row);
       }
     }

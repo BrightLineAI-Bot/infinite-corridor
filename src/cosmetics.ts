@@ -223,6 +223,7 @@ export function ensureCosmetics(save, create = false) {
   }
   const out = { ...c, owned, worn, caches };
   if (c.skinTone !== undefined && !SKIN_TONE_BY_ID.has(c.skinTone)) delete out.skinTone; // an unknown tone (or Natural's '') is dropped: Natural
+  if (c.headOverGear !== undefined && typeof c.headOverGear !== 'boolean') delete out.headOverGear; // the head piece over the gear's own head (true or absent: on)
   if (c.maskRolls !== undefined) { const n = Math.floor(Number(c.maskRolls)); if (Number.isFinite(n) && n > 0) out.maskRolls = Math.min(1e6, n); else delete out.maskRolls; } // suit-looks.ts: Psychic Crystal defeats rolled for the crystal mask
   save.wayfarer.cosmetics = out;
   return save;
@@ -240,6 +241,12 @@ export function wearSkin(save, type, id) {
   if (!c.owned.includes(id)) return { ok: false, message: 'That skin has not been found yet.' };
   c.worn[type] = id; return { ok: true, message: `${cosmeticType(type).name}: ${s.name}.` };
 }
+// The head piece over the gear's head (Tim 2026-12-27: "headpieces will replace the robot's head or the power suit's head or whatever
+// headpiece of gear you're wearing... you can turn it on or off"): save.wayfarer.cosmetics.headOverGear, a boolean, absent meaning on
+// (additive at schema 14, normalised by ensureCosmetics). On: a boss helmet worn takes the place of the robot's head, the power suit's
+// helmet, a crafted skin's helm, the Skull Clamp and the Headdress's gold mask (suit-looks.ts frameHeadLook). Off: the gear's own head shows.
+export const headOverGear = (save) => save?.wayfarer?.cosmetics?.headOverGear !== false;
+export function setHeadOverGear(save, on) { if (on) { if (plain(save?.wayfarer?.cosmetics)) delete save.wayfarer.cosmetics.headOverGear; } else record(save).headOverGear = false; return { ok: true, message: on ? 'Head piece: over the gear\'s own head.' : 'Head piece: the gear\'s own head shows.' }; }
 export const wornSkin = (save, type) => { const id = save?.wayfarer?.cosmetics?.worn?.[type]; return typeof id === 'string' && cosmetic(id)?.type === type ? id : ''; };
 // "N of M found" (the Wardrobe).
 // The body's look (Close View and Standard View read it each frame): { skin, kit, shade, std }, one frozen object per skin, so a

@@ -7,18 +7,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { freshSave, migrateSave } from '../src/types.ts';
-import { cosmetic, COSMETICS, COSMETIC_HELMETS, grantSkin, wearSkin, wornSkin, ownsSkin, skinsForType, grantAllCosmetics } from '../src/cosmetics.ts';
+import { cosmetic, COSMETICS, COSMETIC_HELMETS, grantSkin, wearSkin, wornSkin, ownsSkin, skinsForType, grantAllCosmetics, headOverGear, setHeadOverGear } from '../src/cosmetics.ts';
 import { BOSS_HELMET_IDS, BOSS_HELMETS, BOSS_HELMET_RECIPES, HELMET_MATERIALS, BOSS_HELMET_MOTION } from '../src/boss-helmet-looks.ts';
 import { BOSS_HELMET_HEAD_KITS, BOSS_HELMET_HEAD_PARTS, HEAD_ROOM, helmetFrameKit, bossHelmetTriangles, isBossHelmetKit } from '../src/boss-helmet-kits.ts';
 import { helmetMaterialDrop, helmetBeastOf, craftHelmet, canCraftHelmet, helmetRecipeMissing, helmetGateShut } from '../src/boss-helmets.ts';
 import { cosmeticGateOpen, COSMETIC_GATES } from '../src/cosmetic-gate.ts';
 import { hamletSection } from '../src/settlements.ts';
-import { frameHeadLook, setHeroHeadInput } from '../src/suit-looks.ts';
+import { frameHeadLook, setHeroHeadInput, robotHeadKey } from '../src/suit-looks.ts';
 import { asceticItem } from '../src/ascetic-headdress.ts';
 import { CLAMP_ITEM } from '../src/items.ts';
 import { HEAD_OVERLAY_TRIANGLES } from '../src/close-view-player-forms.ts';
 import { decodeCloseViewHero, closeViewHeroBodyAsset, createHeroPoseState, createHeroFrame, sampleCloseViewHero, HERO_GAUNT } from '../src/close-view-hero.ts';
-import { MODEL_FLOATS, writeCloseViewClampHead } from '../src/close-view-models.ts';
+import { MODEL_FLOATS, writeCloseViewClampHead, modelTriangleCount } from '../src/close-view-models.ts';
 import { drawWayfarerSprite } from '../src/renderer.ts';
 import { wardrobeArmourRows } from '../src/wardrobe.ts';
 import { MATERIAL_WORDS } from '../src/menu-shell.ts';
@@ -80,13 +80,28 @@ test('making a helmet: what it needs, the gate first; made, it is owned and worn
   assert.equal(row.skins.find((q: any) => q.id === 'void-mask:head').can, false);
 });
 
-test('worn on foot it is her head (over the Clamp, in the Headdress\'s mask\'s or a skin\'s helm\'s place); in the robot and the suit the frame\'s head wins', () => {
-  const s = wear(fresh(), 'belfryCowl');
+test('the head toggle (on by default): the helmet replaces the robot\'s head, the suit\'s helmet, a skin\'s helm, the Clamp, the Headdress\'s mask; off, the gear\'s own head shows', () => {
+  const s = wear(fresh(), 'belfryCowl'); assert.equal(headOverGear(s), true, 'on by default'); assert.equal(s.wayfarer.cosmetics.headOverGear, undefined, 'nothing stored for the default');
   const L = frameHeadLook(s, ''); assert.equal(L.head, 'helm:belfryCowl'); assert.equal(L.headStd, BOSS_HELMETS.belfryCowl.std);
-  assert.equal(frameHeadLook(s, 'robot').head, ''); assert.equal(frameHeadLook(s, 'suit').head, ''); assert.equal(frameHeadLook(s, 'suit').headStd, null);
+  const R = frameHeadLook(s, 'robot'); assert.equal(R.head, 'helm:belfryCowl'); assert.equal(R.robotHead, 'belfryCowl', 'the robot\'s viewport');
+  assert.equal(robotHeadKey('playerRobot', 'belfryCowl'), 'playerRobot:~belfryCowl'); assert.equal(modelTriangleCount('playerRobot:~belfryCowl'), modelTriangleCount('playerRobot'), 'the viewport costs what the robot does');
+  assert.equal(frameHeadLook(s, 'suit').head, 'helm:belfryCowl', 'the suit\'s helmet replaced');
   s.equipment.secondary = { id: `${CLAMP_ITEM.key}-1`, name: CLAMP_ITEM.name, slot: 'secondary', power: 5 }; assert.equal(frameHeadLook(s, '').head, 'helm:belfryCowl', 'over the Skull Clamp');
   s.equipment.primary = asceticItem(s, 0); const A = frameHeadLook(s, ''); assert.equal(A.bare, true, 'the gaunt body, its gold mask left off'); assert.match(A.bodyKit, /Bare$/);
   const h = wear(fresh(), 'hoopHalo'); grantSkin(h, 'hoopward:armour'); wearSkin(h, 'armour', 'hoopward:armour'); assert.equal(frameHeadLook(h, '').bodyKit, 'bossHoopwardBare', 'the harness\'s circlet under it');
+  // off: the gear's own head shows everywhere; with nothing on her head the helmet is still worn
+  setHeadOverGear(s, false); assert.equal(s.wayfarer.cosmetics.headOverGear, false); assert.equal(headOverGear(s), false);
+  assert.equal(frameHeadLook(s, 'robot').head, ''); assert.equal(frameHeadLook(s, 'robot').robotHead, 'ascetic'); assert.equal(frameHeadLook(s, 'suit').head, 'helmet', 'the suit\'s helmet on the gaunt body');
+  assert.equal(frameHeadLook(s, '').head, 'clamp', 'the Clamp shows'); s.equipment.secondary = null;
+  const F = frameHeadLook(s, ''); assert.equal(F.head, '', 'the Headdress\'s mask shows'); assert.equal(F.bare, false);
+  setHeadOverGear(h, false); assert.equal(frameHeadLook(h, '').head, '', 'the harness\'s circlet shows'); assert.equal(frameHeadLook(h, '').bodyKit, 'bossHoopward');
+  const plain = wear(fresh(), 'voidMask'); setHeadOverGear(plain, false); assert.equal(frameHeadLook(plain, '').head, 'helm:voidMask', 'nothing to show instead: still worn'); assert.equal(frameHeadLook(plain, 'suit').head, ''); assert.equal(frameHeadLook(plain, 'robot').head, '');
+  // the save: kept, a stray value dropped (additive at schema 14)
+  assert.equal((migrateSave(JSON.parse(JSON.stringify(plain))) as any).wayfarer.cosmetics.headOverGear, false);
+  const bad: any = JSON.parse(JSON.stringify(plain)); bad.wayfarer.cosmetics.headOverGear = 'yes'; assert.equal((migrateSave(bad) as any).wayfarer.cosmetics.headOverGear, undefined);
+  setHeadOverGear(plain, true); assert.equal(plain.wayfarer.cosmetics.headOverGear, undefined, 'on again: nothing stored');
+  // the Wardrobe's Head row carries the toggle
+  assert.equal(wardrobeArmourRows(plain).find((q) => q.type === 'head')!.overGear, true); assert.match(read('../src/wardrobe.ts'), /Over gear's head/);
 });
 
 test('the Close View kits: every frame in the shared head room, on the Head bone, sampled whole on both bodies; the motion by frame', () => {
@@ -104,6 +119,10 @@ test('the Close View kits: every frame in the shared head room, on the Head bone
   assert.ok(reach('helm:facetHelm!') > reach('helm:facetHelm') + .02);
   // the Void Mask encloses the head and sweeps back past it; the cowl leaves the face open (no part crosses the face's front)
   const V = BOSS_HELMET_HEAD_KITS['helm:voidMask'].flatMap((p: any) => p.vertices); assert.ok(Math.min(...V.map((q: any) => q[2])) < -.3 && Math.max(...V.map((q: any) => q[2])) > .232);
+  // the Hoop Halo floats over the crown (y 2.325), never resting on the head, and bobs between frames (still under Reduced Motion)
+  const ys = (k: string) => BOSS_HELMET_HEAD_KITS[k].flatMap((p: any) => p.vertices.map((v: any) => v[1]));
+  assert.ok(Math.min(...ys('helm:hoopHalo')) > 2.33, `a gap over the head (${Math.min(...ys('helm:hoopHalo'))})`);
+  assert.ok(Math.abs(Math.min(...ys('helm:hoopHalo#3')) - Math.min(...ys('helm:hoopHalo#0'))) > .004, 'it bobs');
   // sampled whole, male and female, through the same input setter close-view.ts uses
   const meta = JSON.parse(read('../assets/wayfarer/rogue-v2.json')), file = fs.readFileSync(new URL('../assets/wayfarer/rogue-v2.bin', import.meta.url));
   const male = decodeCloseViewHero(meta, file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength)), female = closeViewHeroBodyAsset(male, 'female');
@@ -114,15 +133,15 @@ test('the Close View kits: every frame in the shared head room, on the Head bone
     const buf = new Float32Array(200000), n = writeCloseViewClampHead(buf, 0, { alpha: 1 }, fr); assert.equal(n, fr.headVertexCount * MODEL_FLOATS);
     for (let i = 0; i < n; i++) assert.ok(Number.isFinite(buf[i]));
   }
-  // in the power suit the suit's helmet wins: no helmet sampled
-  { const s = wear(fresh(), 'voidMask'), st = createHeroPoseState(male), fr = createHeroFrame(male), I: any = { nowMs: 0, reducedMotion: true, x: 0, y: 0, groundZ: 0, liftZ: 0, yaw: 0, height: 1.3776, speed: 0, gaitPhase: 0, action: null, alpha: 1, tint: [1, 1, 1], hitFlash: 0, wayfarerKit: true, powerSuit: true };
-    setHeroHeadInput(I, s, 'suit', HERO_GAUNT.bare); assert.ok(sampleCloseViewHero(male, st, I, fr)); assert.equal(fr.headKit, ''); }
+  // in the power suit: with the toggle on the helmet in the suit helmet's place (the suit's pack kept); off, the suit's own helmet
+  for (const on of [true, false]) { const s = wear(fresh(), 'voidMask'); setHeadOverGear(s, on); const st = createHeroPoseState(male), fr = createHeroFrame(male), I: any = { nowMs: 0, reducedMotion: true, x: 0, y: 0, groundZ: 0, liftZ: 0, yaw: 0, height: 1.3776, speed: 0, gaitPhase: 0, action: null, alpha: 1, tint: [1, 1, 1], hitFlash: 0, wayfarerKit: true, powerSuit: true };
+    setHeroHeadInput(I, s, 'suit', HERO_GAUNT.bare); assert.ok(sampleCloseViewHero(male, st, I, fr)); assert.equal(fr.headKit, on ? 'helm:voidMask' : ''); assert.equal(fr.kitSet, on ? 'suitPack' : 'suit'); }
 });
 
 test('Standard View: each helmet drawn over her head in its own colours, every facing, both bodies; the Clamp hidden under it', () => {
   const rec = () => { const fills: string[] = []; const ctx: any = new Proxy({ canvas: { width: 390, height: 844 }, globalAlpha: 1, measureText: () => ({ width: 10 }), getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }), createRadialGradient: () => ({ addColorStop() {} }), createLinearGradient: () => ({ addColorStop() {} }), createPattern: () => ({}) },
     { get: (o: any, k: string) => k in o ? o[k] : (...a: any[]) => { for (const v of a) if (typeof v === 'number' && !Number.isFinite(v)) throw new Error(`${k}: ${a}`); }, set: (o: any, k: string, v: any) => { if (k === 'fillStyle' && typeof v === 'string') fills.push(v); o[k] = v; return true; } }); return { ctx, fills }; };
-  const marks: Record<string, string> = { voidMask: 'shell', hoopHalo: 'band', belfryCowl: 'stone', ribbonCrown: 'bone', facetHelm: 'seam', mothVeil: 'cap' };
+  const marks: Record<string, string> = { voidMask: 'shell', hoopHalo: 'eye' /* the hoop itself is stroked */, belfryCowl: 'stone', ribbonCrown: 'bone', facetHelm: 'seam', mothVeil: 'cap' };
   for (const id of BOSS_HELMET_IDS) for (const body of ['male', 'female']) for (const facing of ['down', 'up', 'left', 'right']) for (const size of [300, 48]) {
     const s = wear(fresh(body), id), r = rec(); drawWayfarerSprite(r.ctx, s, size, 0, 0, false, facing);
     assert.ok(r.fills.includes((BOSS_HELMETS[id].std as any)[marks[id]]), `${id} ${body} ${facing} ${size}`); }

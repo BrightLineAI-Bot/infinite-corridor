@@ -16,7 +16,7 @@
 // (CRYSTAL_MASK_DROP: any defeat, any number of times, `chance` each, and sure by the `pity`th). Once owned neither gives it again.
 // Save: the defeats rolled, save.wayfarer.cosmetics.maskRolls (additive at schema 14, normalised by cosmetics.ts ensureCosmetics).
 import { hashSeed } from './random.ts';
-import { bodyLook, wornSkin, ownsSkin, grantSkin, ensureCosmetics, skinToneVec } from './cosmetics.ts';
+import { bodyLook, wornSkin, ownsSkin, grantSkin, ensureCosmetics, skinToneVec, headOverGear } from './cosmetics.ts';
 import { isSkullClamp } from './items.ts';
 import { bossHelmetBySkin, BOSS_HELMETS } from './boss-helmet-looks.ts'; import { helmetFrameKit } from './boss-helmet-kits.ts'; // the boss helmets (2026-12-27)
 
@@ -37,19 +37,25 @@ const ASCETIC_KITS = new Set(['ascetic', 'asceticF']);
 // Clamp) takes the helm's place, so its bare-headed kit (`<kit>Bare`) and Standard View look (`stdBare`) are drawn. One that is a frame
 // (`frame`: the Foldknight, Tim: "a different version of the power suit") is drawn in the power suit's place: the suit's armour and
 // helmet left off (`suit` false; `ownSuit`: the renderer draws her sprite in that look), the crystal mask in the helm's place.
-// A boss helmet worn (boss-helmet-looks.ts, 2026-12-27) is a head piece as the crystal mask is on foot: its kit in `head` (and its
-// Standard View colours in `headStd`), over the Skull Clamp and in the Headdress's gold mask's or a crafted skin's helm's place. In
-// a frame the frame's own head wins over it (the robot's, the suit's helmet), as over the Clamp.
+// A boss helmet worn (boss-helmet-looks.ts, 2026-12-27) is a head piece as the crystal mask is: its kit in `head` (and its Standard
+// View colours in `headStd`). With the head toggle on (cosmetics.ts headOverGear, the default) it takes the place of the gear's own
+// head: the robot's viewport (`robotHead` its id), the power suit's helmet (or the Foldknight's helm), a crafted skin's helm, the Skull
+// Clamp, the Headdress's gold mask. Off, the gear's head shows; on foot with no gear on her head the helmet is worn either way.
 const LOOK = { frame: '', suit: false, bodyKit: '', bodyShade: 0, bare: false, head: '', headStd: null, robotHead: '', ascetic: false, mask: false, clamp: false, std: null, ownSuit: false };
 export function frameHeadLook(save, frame = '') {
   const B = bodyLook(save), asc = ASCETIC_KITS.has(B.kit), mask = wornSkin(save, 'head') === CRYSTAL_MASK_SKIN, clamp = isSkullClamp(save?.equipment?.secondary), L = LOOK;
+  const helm = mask ? '' : bossHelmetBySkin(wornSkin(save, 'head')), over = headOverGear(save), H = helm ? BOSS_HELMETS[helm] : null;
   L.frame = frame === 'robot' || frame === 'suit' ? frame : ''; L.ownSuit = false; L.headStd = null; L.ascetic = asc; L.mask = mask; L.clamp = clamp; L.bodyShade = B.shade;
-  if (L.frame === 'robot') { L.suit = false; L.head = mask ? HEAD_KIT.crystal : HEAD_KIT.none; /* her head through the glass (Standard View); Close View shows it in the viewport (robotHead) */ L.robotHead = mask ? 'crystal' : asc ? 'ascetic' : ''; L.bare = asc && mask; L.bodyKit = asc ? (mask ? `${B.kit}Bare` : B.kit) : ''; L.std = asc ? B.std : null; return L; }
+  // in a frame a boss helmet takes the frame's head only with the toggle on (the crystal mask always does)
+  const inFrame = !!H && over, piece = mask || inFrame, pieceKit = mask ? HEAD_KIT.crystal : inFrame ? H.kit : HEAD_KIT.none;
+  if (L.frame === 'robot') { L.suit = false; L.head = pieceKit; /* her head through the glass (Standard View); Close View shows it in the viewport (robotHead) */ L.robotHead = mask ? 'crystal' : inFrame ? helm : asc ? 'ascetic' : ''; L.bare = asc && piece; L.bodyKit = asc ? (piece ? `${B.kit}Bare` : B.kit) : ''; L.std = asc ? B.std : null; L.headStd = inFrame ? H.std : null; return L; }
   L.robotHead = '';
-  if (L.frame === 'suit' && !asc && B.frame) { L.suit = false; L.ownSuit = true; L.head = mask ? HEAD_KIT.crystal : HEAD_KIT.none; L.bare = false; L.bodyKit = mask ? `${B.kit}Bare` : B.kit; L.std = mask && B.stdBare ? B.stdBare : B.std; return L; }
-  if (L.frame === 'suit') { L.suit = !asc; L.head = mask ? HEAD_KIT.crystal : asc ? HEAD_KIT.helmet : HEAD_KIT.none; L.bare = asc; L.bodyKit = asc ? `${B.kit}Bare` : B.kit; L.std = asc ? B.std : null; return L; }
-  const helm = mask ? '' : bossHelmetBySkin(wornSkin(save, 'head'));
-  L.suit = false; L.head = mask ? HEAD_KIT.crystal : helm ? BOSS_HELMETS[helm].kit : clamp ? HEAD_KIT.clamp : HEAD_KIT.none; L.headStd = helm ? BOSS_HELMETS[helm].std : null; L.bare = asc && !!L.head; L.bodyKit = L.bare || (B.helm && L.head) ? `${B.kit}Bare` : B.kit; L.std = B.helm && L.head && B.stdBare ? B.stdBare : B.std; return L;
+  if (L.frame === 'suit' && !asc && B.frame) { L.suit = false; L.ownSuit = true; L.head = pieceKit; L.bare = false; L.bodyKit = piece ? `${B.kit}Bare` : B.kit; L.std = piece && B.stdBare ? B.stdBare : B.std; L.headStd = inFrame ? H.std : null; return L; }
+  if (L.frame === 'suit') { L.suit = !asc; L.head = piece ? pieceKit : asc ? HEAD_KIT.helmet : HEAD_KIT.none; L.bare = asc; L.bodyKit = asc ? `${B.kit}Bare` : B.kit; L.std = asc ? B.std : null; L.headStd = inFrame ? H.std : null; return L; }
+  // on foot: the gear's own head is the Skull Clamp, a crafted skin's helm or the Headdress's gold mask; with the toggle off it shows
+  // and the helmet waits; with nothing on her head the helmet is worn either way
+  const gearHead = clamp || !!B.helm || asc, onFoot = !!H && (over || !gearHead);
+  L.suit = false; L.head = mask ? HEAD_KIT.crystal : onFoot ? H.kit : clamp ? HEAD_KIT.clamp : HEAD_KIT.none; L.headStd = onFoot ? H.std : null; L.bare = asc && !!L.head; L.bodyKit = L.bare || (B.helm && L.head) ? `${B.kit}Bare` : B.kit; L.std = B.helm && L.head && B.stdBare ? B.stdBare : B.std; return L;
 }
 // The Close View hero's inputs from that look (close-view.ts and wardrobe.ts set the same): `bareShade` close-view-hero.ts
 // HERO_GAUNT.bare (passed in, so this module stays free of the view's).
