@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1456 (this merge, #1134); production serves `r1454-901da6b8ce25` (published 2026-12-26). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1458 (this merge, #PR); production serves `r1454-901da6b8ce25` (published 2026-12-26). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1458 | Claude | claude/hoopwarden / #PR | The Hoopwarden: a rolling wheel mid-boss (new modules hoopwarden, hoop-render, close-view-beast-hoop) | Merged (#PR); preview follows. |
 | 1456 | Claude | claude/beast-unstick / #1134 | World beasts: unstick held hunts (death starts the window; unmet claims wander) and the rotation boost (POOL v2) | Merged (#1134); preview follows. |
 | 1455 | Claude | claude/sky-angels / #1133 | Skylands v3 and their host | Merged (#1133); preview follows. |
 | 1454 | Claude | claude/aura-orbs / #1131 | Awakened Smite-mode Headdress: heat bubbles that swell near and shrink far; no white hair round the suit's helmet | Merged (#1131); preview follows. |
