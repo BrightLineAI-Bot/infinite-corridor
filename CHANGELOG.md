@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Release 1470: the Hinge Pair, a new mid-boss (Tim, 2026-12-26/27: new bosses that roam where he travels). Two ceramic masks, smiling and weeping, on hinged book-cover frames joined by a beam of light. They share one life that only takes a hit when both are struck within a second ("ting" for a lone hit, "Both!" for a pair). Moves: Bridge Beam, Scissor (jump it), Weeping Rain, Smiling Charge and Close the Book; at half life the Torn Hinge splits them and the survivor takes both masks' moves and speeds up. Found on new overworld ground in any biome from ring 8, in new Pentagon grand halls and treasure-annex crossings, and as a Deep Annex guardian. Teaches the beast passive Pairing (a hit on a different foe within a second deals +20%).
+
 - Release 1469: Kiln Toll's stamina toll grows with the stamina pool (Tim, 2026-12-27): a dodge now pays 10 stamina plus 8% of maximum stamina for its burst, so large-pool builds still pay a real cost.
 
 - Release 1468: Mage Master's mages on a Drift Field dodge (Tim, 2026-12-27: "if the mages are super far away, they'll get pulled in when I dodge and reset in a standard formation; otherwise they stay within the same distance of me"): a mage within 6 tiles keeps its own place around you as before; one further away now closes up into a standard formation, a ring 1.8 tiles round you with the mages spaced evenly, instead of being dragged in to 6 tiles.
