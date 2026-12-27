@@ -49,11 +49,13 @@ export const HOOP = Object.freeze({
   version: 1,
   // its power (tuneHoop): base vitals `vitals` that the region's ordinary threat then takes, as every creature in its ground (game.ts
   // regionalScale: regional health and damage, ORDINARY_THREAT), the way the crossings' Augerjaw is tuned (crossing-variety.ts
-  // CROSSING_VARIETY.kin: hp 420 / damage 17): a strong build at its ring tears through it, a matched one has a fight (tests/hoopwarden.test.ts).
+  // CROSSING_VARIETY.kin: hp 420 / damage 17); since 2026-12-27 an average full build at its ring needs about the Foundry Bailiffs' fight (tests/hoopwarden.test.ts).
   profile: Object.freeze({ name: "The Hoopwarden", speed: 1, attackGap: .55, staggerResistance: .9 }),
   // Near the Refuge its health is `early.hp` × more, fading to × 1 by ring `early.until` (the ordinary threat grows faster than a build
   // there), so an early Wayfarer still has a fight of it.
-  vitals: Object.freeze({ hp: 260, damage: 70 }), early: Object.freeze({ hp: 3, until: 150 }), // damage 45 → 57 (Tim, 2026-12-27: "he could hit pretty hard"); 57 → 70 and early 2.6 → 3 with the rings (Tim, 2026-12-27: "2–3 big hits should be lethal"; strong builds 20–60 s)
+  // hp 260 → 37200, damage 70 → 84, early 3 until 150 → 1.8 until 400 (Tim, 2026-12-27: "they go down too quickly... at least the level of
+  // the Foundry Bailiffs": an average full build needs about the Bailiffs' fight, tests/hoopwarden.test.ts duels at a full build's share)
+  vitals: Object.freeze({ hp: 37200, damage: 84 }), early: Object.freeze({ hp: 1.8, until: 400 }), // damage 45 → 57 (Tim, 2026-12-27: "he could hit pretty hard"); 57 → 70 and early 2.6 → 3 with the rings (Tim, 2026-12-27: "2–3 big hits should be lethal"; strong builds 20–60 s)
   // its body: `radius` the drawn wheel (tiles, half its three across), `hit` the body radius blows and contact use, `probe` how far
   // ahead a wall stops it; a half-wheel's own
   body: Object.freeze({ radius: 1.05, hit: .8, probe: .75, halfRadius: .95, halfHit: .65, halfProbe: .65 }), // 2026-12-27: compact, 2.1 tiles across (was 3)

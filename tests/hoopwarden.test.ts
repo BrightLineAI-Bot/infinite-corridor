@@ -23,6 +23,7 @@ import { Game, characterStats, regionalScale, wayfarerTuned, updateProjectiles }
 import { regionalThreat } from '../src/world.ts';
 import { serializeSave, deserializeSave } from '../src/persistence.ts';
 import { hashSeed } from '../src/random.ts';
+import { beastThreatReference, statPointTotal } from '../src/stages.ts';
 
 const idle = { state: { x: 0, y: 0 }, consume: () => false, held: () => false, reset() {} };
 const noRandom = (fn: () => any) => { const r = Math.random; Math.random = () => { throw new Error('Math.random in the Hoopwarden'); }; try { return fn(); } finally { Math.random = r; } };
@@ -48,7 +49,7 @@ const marked = (e: any) => e.hoopFx.marks.some((m: any) => m.on) || (e.hoopFx.be
 test('the table: frozen, the design\'s numbers, an original named one-of; build lists know its three modules', () => {
   for (const T of [HOOP, HOOP_SPAWN, HOOP.profile, HOOP.vitals, HOOP.roll, HOOP.spin, HOOP.wobble, HOOP.spokes, HOOP.split, HOOP.half, HOOP_CAPS]) assert.ok(Object.isFrozen(T));
   const A = HOOP_ATTACKS;
-  assert.deepEqual([A.hoopRoll.range, A.hoopRoll.windup, A.hoopRoll.active, A.hoopRoll.damage], [[3, 10], .6, 1.4, 1.3]); assert.equal(HOOP.vitals.damage, 70); assert.ok(HOOP.body.radius * 2 <= 2.2, 'compact');
+  assert.deepEqual([A.hoopRoll.range, A.hoopRoll.windup, A.hoopRoll.active, A.hoopRoll.damage], [[3, 10], .6, 1.4, 1.3]); assert.equal(HOOP.vitals.damage, 84); assert.ok(HOOP.body.radius * 2 <= 2.2, 'compact');
   assert.deepEqual([A.hoopFire.range, A.hoopFire.windup, A.hoopFire.damage, HOOP_CAPS.fire], [[0, 7], .9, .4, 16]); assert.deepEqual([A.hoopLance.windup, A.hoopLance.damage, HOOP.lance.len], [.9, 1, 9.5]); assert.deepEqual([A.hoopSear.windup, A.hoopSear.damage, HOOP.sear.cap], [.9, .35, 3]);
   assert.ok(A.hoopSear.cooldown > A.hoopLance.cooldown && A.hoopFire.cooldown >= 10);
   assert.deepEqual([A.hoopSpin.range, A.hoopSpin.windup, A.hoopSpin.active, A.hoopSpin.damage, HOOP.spin.ticks], [[0, 3], .8, 1.5, .4, 4]);
@@ -167,9 +168,10 @@ test('Split Rim at half health: two half-wheels, each half of what was left, Rol
 });
 
 // ------------------------------------------------------------------------------------------------ its power and its reward
-const STAGE: any = { 20: [10, 12, 10, 400], 110: [25, 30, 30, 3255], 460: [60, 69, 69, 39652] };
+const STAGE: any = { 20: [10, 12, 10, 400], 110: [25, 30, 30, 3255], 460: [60, 69, 69, 39652], 900: [100, 109, 100, 39652] };
 function parSave(points: number, seed: string) { const [level, power, arm, aperture] = STAGE[points], s: any = freshSave(); s.seed = seed; s.level = level; s.perception.aperture = aperture;
-  const M = Math.round(points * .5), V = Math.round(points * .25), R = points - M - V; s.stats = { Might: 1 + M, Finesse: 1, Focus: 1, Vigor: 1 + V, Resolve: 1 + R };
+  // half the points in the Salvage Blade's own stat, Focus (2026-12-27: it was Might, which the blade never reads), as the Bailiffs' duel builds
+  const M = Math.round(points * .5), V = Math.round(points * .25), R = points - M - V; s.stats = { Might: 1, Finesse: 1, Focus: 1 + M, Vigor: 1 + V, Resolve: 1 + R };
   s.equipment.primary = { id: 'salvage-blade', name: 'Salvage Blade', slot: 'primary', property: 'steady', power, basePower: power, upgradeRank: 0, affixes: [] }; s.equipment.armor = { ...s.equipment.armor, power: arm }; s.maxHp = s.hp = characterStats(s).maxHp; return s; }
 function meet(points: number, ring: number, seed = SEED) {
   for (let i = 0; i < 6000; i++) { const a = i * .037, rx = Math.round(ring * Math.cos(a)) + (i % 7), ry = Math.round(ring * Math.sin(a)) - (i % 5);
@@ -185,7 +187,7 @@ test('its power: base vitals the region\'s ordinary threat takes (more near the 
   for (const [points, ring] of [[20, 10], [110, 60], [460, 400]]) {
     const m = meet(points, ring); assert.ok(m, `one near ring ${ring}`); const { g, s, e } = m!, hp = s.maxHp, share = (n: number) => { g.player.hp = hp; g.player.invulnerableUntil = 0; g.guardRemaining = 0; g.packHurt(e, n, { source: 'probe' }, 1e6); return (hp - g.player.hp) / hp; };
     const blows = HOOP_MOVES.map((id) => share(Math.ceil(e.damage * HOOP_ATTACKS[id].damage))), big = Math.max(...blows), chip = share(Math.ceil(e.damage * HOOP_ATTACKS.hoopSpin.damage));
-    assert.ok(big > .08 && big < .4, `${points} pts ring ${ring}: its biggest blow ${(big * 100).toFixed(1)}%`); assert.ok(chip < .12, `a Coin Spin cut ${(chip * 100).toFixed(1)}%`);
+    assert.ok(big > .08 && big < .6, `${points} pts ring ${ring}: its biggest blow ${(big * 100).toFixed(1)}%`); // (2026-12-27: < .4 → < .6 with damage 70 → 84: two or three big blows lethal, never one) assert.ok(chip < .12, `a Coin Spin cut ${(chip * 100).toFixed(1)}%`);
   }
 });
 test('its reward: the first fall teaches Rebound (its Echo) once, pays its spoils once, and its ground never lays it again; a half that falls first pays nothing', () => {
@@ -318,8 +320,14 @@ test('Close View: in the roster within the beast budget (bones and triangles per
 // ------------------------------------------------------------------------------------------------ a duel
 // The real Game, a par build (the stage reference builds) on its ring, the section's ground opened level round it: she swings at the
 // nearest wheel or half and never dies; what it measures is how long it stands and how hard it hits.
+// Full-build health (Tim, 2026-12-27: "they go down too quickly... at least the level of the Foundry Bailiffs, about the Stalker"): as
+// tests/foundry-bailiffs.test.ts duels the Bailiffs and the Stalker, its health is the weapon's share of an average full build
+// (stages.ts BEAST_THREAT.reference: `hit` / `strike`; the second half is made from it), so the swing-only Wayfarer stands for a full
+// build. BAILIFFS: how long the three Bailiffs stand against a par build in that duel at each stage, measured 2026-12-27 (statPoints
+// 900 at ring 800, where the Bailiffs' duel runs; the Stalker stands about 78, 78, 158 and 194 s).
+const BAILIFFS: any = { 20: 27, 110: 26, 460: 38, 900: 47 };
 function duel(points: number, ring: number) {
-  const { g, s, e } = meet(points, ring)!, p = g.player; g.paused = false; s.session.paused = false;
+  const { g, s, e } = meet(points, ring)!, p = g.player, r = beastThreatReference(statPointTotal(s)); g.paused = false; s.session.paused = false; e.maxHp = e.hp = Math.max(1, Math.round(e.maxHp * r.hit / r.strike));
   const k0 = g.map.tiles[Math.round(e.y) * 32 + Math.round(e.x)]?.kind, lv = Number(g.map.tiles[Math.round(e.y) * 32 + Math.round(e.x)]?.elev) || 0;
   for (const t of g.map.tiles) Object.assign(t, { blocked: false, environment: undefined, elev: lv, kind: k0, pit: false, water: false, hazard: false, chasm: false, magma: false });
   g.map.objects = []; g.enemies = [e]; e.x = 16; e.y = 16; p.x = 11; p.y = 16; e.aggro = true;
@@ -332,9 +340,9 @@ function duel(points: number, ring: number) {
     g.update(dt, { state: d > 1.8 ? { x: dx / d, y: dy / d } : { x: 0, y: 0 }, consume: (k: string) => k === 'attack', held: () => false, reset() {} }, now); s.rot = 0; p.x = Math.max(1.5, Math.min(29.5, p.x)); p.y = Math.max(1.5, Math.min(29.5, p.y)); }
   return { t, dead: !alive().length, big: big / max, split, paid: !!s.echoes.owned[HOOP_KIND] };
 }
-for (const [points, ring, label] of [[20, 10, 'an early build'], [110, 60, 'a young build'], [460, 400, 'a mid build']] as any) {
-  test(`a duel, ${label} (statPoints ${points}, ring ${ring}): beaten in a sensible time, split on the way, never a one-shot`, { timeout: 300000 }, () => {
-    const D = duel(points, ring); console.log(`  ${label}: ${D.t.toFixed(1)} s, biggest blow ${(D.big * 100).toFixed(0)}% of her health`);
-    assert.ok(D.dead && D.split && D.paid, 'it splits, falls and pays'); assert.ok(D.t >= 10 && D.t <= 120, `${D.t.toFixed(1)} s`); assert.ok(D.big < .4, `${(D.big * 100).toFixed(0)}%`);
+for (const [points, ring, label] of [[20, 10, 'an early build'], [110, 60, 'a young build'], [460, 400, 'a mid build'], [900, 1000, 'an endgame build']] as any) {
+  test(`a duel, ${label} (statPoints ${points}, ring ${ring}): at a full build's share it stands at least about the Bailiffs' fight (well short of 2.5 times it), split on the way, never a one-shot`, { timeout: 300000 }, () => {
+    const D = duel(points, ring), B = BAILIFFS[points]; console.log(`  ${label}: ${D.t.toFixed(1)} s (the Bailiffs ${B} s), biggest blow ${(D.big * 100).toFixed(0)}% of her health`);
+    assert.ok(D.dead && D.split && D.paid, 'it splits, falls and pays'); assert.ok(D.t >= B * .85 && D.t <= B * 2.5, `${D.t.toFixed(1)} s against the Bailiffs' ${B} s`); assert.ok(D.big > .1 && D.big < .7, `${(D.big * 100).toFixed(0)}%`);
   });
 }
