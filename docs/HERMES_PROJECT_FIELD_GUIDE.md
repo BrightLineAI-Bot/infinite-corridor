@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — relic-tier gear from strong foes; a fifth Lattice Echo slot
+## Release 1485 — relic-tier gear from strong foes; a fifth Lattice Echo slot
 
 Tim, 2026-12-27: "elites and world bosses... should also drop relic-tier gear of the regular weapons, armour and tools... with a chance to come higher, plus-upgraded or refined, like the actual relic weapons... They can drop both."
 
