@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Unreleased: Forestroke now summons Mage Master's black mages (Tim, 2026-12-27: "Forestroke is not casting the mages in Mage Master"). With Mage Master and the Salvage Blade it still lays Transpose's seal (or the burst) and the Mage buff, then summons as a full charge does: a mage for a Mage meter pip, at most three, the oldest giving way, and with no mage out and an empty meter it gathers two pips. A mage summoned in the seal is empowered. Transpose's seals now stack: laying one while a seal still stands adds its time, up to 6 s; a recast never shortens a seal, and melee hits still carry it to 10 s.
+- Release 1465: Forestroke now summons Mage Master's black mages (Tim, 2026-12-27: "Forestroke is not casting the mages in Mage Master"). With Mage Master and the Salvage Blade it still lays Transpose's seal (or the burst) and the Mage buff, then summons as a full charge does: a mage for a Mage meter pip, at most three, the oldest giving way, and with no mage out and an empty meter it gathers two pips. A mage summoned in the seal is empowered. Transpose's seals now stack: laying one while a seal still stands adds its time, up to 6 s; a recast never shortens a seal, and melee hits still carry it to 10 s.
 
 - Release 1464: the Ascetic Headdress's heat orbs now ride the red-and-gold aura ring round the Wayfarer (Tim, 2026-12-27), at its radius and at ground level instead of at head height, turning round her as she moves: the far ones pass behind her, the near ones cross in front of her see-through, and all are a little more transparent.
 
