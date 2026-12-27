@@ -13,6 +13,13 @@ Tim (2026-12-27, relayed by the other session): "the bubbles need to be coincide
 **CODE:** `src/ascetic-headdress.ts`: `ASCETIC_LOOK.orbs` drops `radius` and sets `lift` 0, `alpha` .5 (was .65) and a new `front` .55. `drawOrbs` places the orbs on the aura ring's own radius (`min(aura.r, ASCETIC_LOOK.aura.ring)`), centre and squash (.5 in Standard View, as `drawAura`), at ground level; the far half is still drawn in the ground pass (under her) and the near half in the effects pass (over her) at `front` x its alpha, halo included. Close View's floor draws them all on the ring. Test: tests/ascetic-smite-awake.test.ts (orbs on the ring, not lifted, near ones see-through, alpha at most .5).
 
 **BOUNDARY:** Drawing only: no state, save, balance or generation change. Same slots, sizes, orbit speed, reduced-motion stillness and low-tier halving; no allocation.
+## Release 1463 — Bramble Wake's thickets
+
+Tim, 2026-12-27: "instead of leaving so many things... it leaves like 3, and... the roots should reach out and attack... I don't really like how it spider webs. It could be just green bramble... a little bit tighter... right now we're just leaving a bunch of visual noise on the floor that isn't doing damage".
+
+**CODE:** `echoes.ts BRAMBLE_WAKE` gains `maxPatches` 3, `lashReach` 2.6, `snare` .1, `snareMs` 1200 (`slowRadius` 1.6 → 1.4). `layBramble` lays a `kind: "bramble"` echo patch (not `web`) where the dodge began; past `maxPatches` the oldest withers early. Then ("when it leaves, it shoots a root"; "the second dodge pop is too much damage, but I want the roots to mean something"): `brambleRoot` runs as each thicket withers (its `slowMs` spent in `tickEchoes`, or withered early by `layBramble`) and snares the nearest foe within `lashReach` with no damage: `glyphSlow` at `snare` for `snareMs` (marked `brambleSnaredUntil`), plus a `brambleRoot` glyph visual. It slows foes inside while it stands. `renderer.ts` draws the thicket as green thorned stems with buds (`drawEchoPatches`) and the root as a curved green root (`brambleRoot` glyph visual).
+
+**BOUNDARY:** only `until` is timed, so a pause shifts a thicket whole; echo patches are runtime only (no save change). The dodge pop under the nearest foe is unchanged. Veil Spinner's and the Morphing Blob's webs are unchanged.
 
 ## Release 1462 — the Wandering Belfry and the part-break framework
 
