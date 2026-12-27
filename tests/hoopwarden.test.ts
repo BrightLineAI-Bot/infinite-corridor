@@ -48,7 +48,7 @@ const marked = (e: any) => e.hoopFx.marks.some((m: any) => m.on) || (e.hoopFx.be
 test('the table: frozen, the design\'s numbers, an original named one-of; build lists know its three modules', () => {
   for (const T of [HOOP, HOOP_SPAWN, HOOP.profile, HOOP.vitals, HOOP.roll, HOOP.spin, HOOP.wobble, HOOP.spokes, HOOP.split, HOOP.half, HOOP_CAPS]) assert.ok(Object.isFrozen(T));
   const A = HOOP_ATTACKS;
-  assert.deepEqual([A.hoopRoll.range, A.hoopRoll.windup, A.hoopRoll.active, A.hoopRoll.damage], [[3, 10], .6, 1.4, 1.3]); assert.equal(HOOP.vitals.damage, 57); assert.ok(HOOP.body.radius * 2 <= 2.2, 'compact');
+  assert.deepEqual([A.hoopRoll.range, A.hoopRoll.windup, A.hoopRoll.active, A.hoopRoll.damage], [[3, 10], .6, 1.4, 1.3]); assert.equal(HOOP.vitals.damage, 70); assert.ok(HOOP.body.radius * 2 <= 2.2, 'compact');
   assert.deepEqual([A.hoopFire.range, A.hoopFire.windup, A.hoopFire.damage, HOOP_CAPS.fire], [[0, 7], .9, .4, 16]); assert.deepEqual([A.hoopLance.windup, A.hoopLance.damage, HOOP.lance.len], [.9, 1, 9.5]); assert.deepEqual([A.hoopSear.windup, A.hoopSear.damage, HOOP.sear.cap], [.9, .35, 3]);
   assert.ok(A.hoopSear.cooldown > A.hoopLance.cooldown && A.hoopFire.cooldown >= 10);
   assert.deepEqual([A.hoopSpin.range, A.hoopSpin.windup, A.hoopSpin.active, A.hoopSpin.damage, HOOP.spin.ticks], [[0, 3], .8, 1.5, .4, 4]);

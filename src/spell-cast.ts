@@ -13,6 +13,7 @@ import { ACTION_MOTION, stampCastVisual } from "./action-motion.ts";
 import { AIM_MARK, AUTO_AIM, echoShotTimers, mapWidth, projectileDirection } from "./tool-kit.ts";
 import { FORESTROKE, forestrokeCost, forestrokeBypass } from "./brawler-spells.ts"; // Forestroke (2026-12-26)
 import { AWAKENED_ARTS, awakenedFor, artLack, fireWeaponArt } from "./weapon-arts.ts";
+import { mageForestroke } from "./mage-master.ts"; // Forestroke summons Mage Master's mages too (2026-12-27)
 import { awakenedPrimed, awakenedSwing } from "./awakened-arts.ts";
 import { RAMPART_STAFF, rampartState, fireKeynote } from "./rampart-staff.ts";
 import { TREPHINING_BLADE, bladeState, fireHeartstring } from "./trephining-blade.ts";
@@ -324,7 +325,7 @@ export function essenceCast(game, spell, cds, key, spellId, remaining, now = gam
 // counts), with its own effects and visuals, and its counter left as its own release leaves it. A move that cannot go (no foe in
 // reach for a move that needs one, no standing blocks, a release that fizzles) is skipped and not counted. One fixed record,
 // rewritten in place (the HUD reads it every frame): { moves: moves that could go, swings: their swings, fired: moves released }.
-const MOVES = { moves: 0, swings: 0, fired: 0 };
+const MOVES = { moves: 0, swings: 0, fired: 0, note: "" }; // note: Mage Master's line from its summoning (mageForestroke), for the cast's message
 const toNext = (n, every) => every - (Math.max(0, Math.floor(Number(n) || 0)) % every); // swings to the one that releases, itself included
 // The foe a swing would strike now: the lock within reach, else the nearest within reach (auto aim's), else none.
 function swingFoe(game) {
@@ -333,11 +334,13 @@ function swingFoe(game) {
   return typeof game.meleeTargetWithin === "function" ? game.meleeTargetWithin(R)?.e || null : null;
 }
 export function forestrokeMoves(game, fire = false, now = game.lastUpdateNow || 0) {
-  const R = MOVES; R.moves = 0; R.swings = 0; R.fired = 0;
+  const R = MOVES; R.moves = 0; R.swings = 0; R.fired = 0; R.note = "";
   const save = game.save, item = save?.equipment?.primary, awake = !!item?.awakened;
   const go = (swings, act) => { if (!fire) { R.moves++; R.swings += swings; return; } if (act()) { R.moves++; R.swings += swings; R.fired++; } };
   // 1. the held art or ladder, released at FORESTROKE.held s past the grace (an armed tap-and-let-go: the presses arm it, the hold is the charge)
-  { const lack = artLack(game, now); if (lack != null) go(lack, () => fireWeaponArt(game, now, FORESTROKE.held)); }
+  //    With Mage Master's ladder, its summoning follows (mage-master.ts mageForestroke: a mage for a pip, as a full charge makes it);
+  //    the seal and the Mage buff have gone either way, so a summoning that comes to nothing does not undo the move.
+  { const lack = artLack(game, now); if (lack != null) go(lack, () => { if (!fireWeaponArt(game, now, FORESTROKE.held)) return false; const was = game.message; if (mageForestroke(game, now) && game.message !== was) R.note = game.message; return true; }); }
   // 2. the awakened every-third move (game.awakenSwings): Fissure, Returning blades, Lance, Spell runes, Cripple clones, the Starfall wave
   const aw = awake ? awakenedFor(save) : null, A = aw ? AWAKENED_ARTS.moves[aw] : null;
   if (A && !A.everyChop && aw !== "roundhouse" /* the fists' kick is the fourth step of their combo, not a count */) {
@@ -377,6 +380,6 @@ export function castForestroke(game, spell, cds, key, remaining = cds[key] || 0,
   const cost = forestrokeCost(game.save.maxStamina, done.swings, n) * k; p.stamina = Math.max(0, (p.stamina || 0) - cost);
   if (!recovering) cds[key] = game.spellCooldownFor(spell); // a bypass cast leaves the cooldown as it was
   echoEvent(game, "spell", now);
-  game.message = `${spell.name}: ${n} move${n === 1 ? "" : "s"} released for ${cost} stamina.${recovering ? ` (${k}x while recovering.)` : ""}`;
+  game.message = `${spell.name}: ${n} move${n === 1 ? "" : "s"} released for ${cost} stamina.${recovering ? ` (${k}x while recovering.)` : ""}${done.note ? ` ${done.note}` : ""}`;
   return true;
 }
