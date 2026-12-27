@@ -21,11 +21,11 @@
 // Generation changes only in a reopened eye's site and keep sections, first seen with them (swept). Save (additive, schema 14; watcher-arc.ts
 // ensureWatcher): save.watcher.reopened = [{ at, target: { rx, ry }, sites: [{ rx, ry }], keeps: [{ rx, ry } | null] }]. Pure rules:
 // no DOM, nothing per frame.
-import { hashSeed } from "./random.js?v=r1464-0a0a33f00427";
-import { lensBearing } from "./crown-finale.js?v=r1464-0a0a33f00427";
-import { WATCHER_ARC, ensureWatcher, watcherReopenedCount, watcherEyeTarget } from "./watcher-arc.js?v=r1464-0a0a33f00427";
-import { watcherFellings } from "./stages.js?v=r1464-0a0a33f00427";
-import { toolsPassed } from "./watcher-tools.js?v=r1464-0a0a33f00427";
+import { hashSeed } from "./random.js?v=r1469-be3c16a6d5ac";
+import { lensBearing } from "./crown-finale.js?v=r1469-be3c16a6d5ac";
+import { WATCHER_ARC, ensureWatcher, watcherReopenedCount, watcherEyeTarget } from "./watcher-arc.js?v=r1469-be3c16a6d5ac";
+import { watcherFellings } from "./stages.js?v=r1469-be3c16a6d5ac";
+import { toolsPassed } from "./watcher-tools.js?v=r1469-be3c16a6d5ac";
 
 const f = Object.freeze;
 export const WATCHER_REOPEN = f({

@@ -7,14 +7,14 @@
 // generation), plans the annex over the generated map (planTreasureAnnex, the same on every load) and calls the hooks below
 // (treasureAnnexArrive as an area finishes loading, treasureAnnexTick each frame, treasureAnnexAct on Act). The renderer draws it
 // (treasure-annex-render.ts).
-import { hashSeed, rng } from './random.js?v=r1464-0a0a33f00427';
-import { findRecord, findObjectFor } from './relic-hunter.js?v=r1464-0a0a33f00427'; // phase 2: a relic kept as the annex's prize
-import { LETHAL_KINDS } from './landscape.js?v=r1464-0a0a33f00427';
-import { generateItem } from './items.js?v=r1464-0a0a33f00427';
-import { ownedV0 } from './progression.js?v=r1464-0a0a33f00427';
-import { nextFromPool, grantWorld } from './world-finds.js?v=r1464-0a0a33f00427';
-import { discoveryForLevel, applyDungeonDiscovery, dungeonChunkId } from './dungeon-framework.js?v=r1464-0a0a33f00427';
-import { TREASURE_ANNEX, ANNEX_STAGES, BLOOM, ensureTreasureAnnexes, annexSite, TURNING, turningLevel, turningHash, turningGilt, NECRO_GATE, EYE_WALL, ANNEX_CUES } from './treasure-annex-state.js?v=r1464-0a0a33f00427';
+import { hashSeed, rng } from './random.js?v=r1469-be3c16a6d5ac';
+import { findRecord, findObjectFor } from './relic-hunter.js?v=r1469-be3c16a6d5ac'; // phase 2: a relic kept as the annex's prize
+import { LETHAL_KINDS } from './landscape.js?v=r1469-be3c16a6d5ac';
+import { generateItem } from './items.js?v=r1469-be3c16a6d5ac';
+import { ownedV0 } from './progression.js?v=r1469-be3c16a6d5ac';
+import { nextFromPool, grantWorld } from './world-finds.js?v=r1469-be3c16a6d5ac';
+import { discoveryForLevel, applyDungeonDiscovery, dungeonChunkId } from './dungeon-framework.js?v=r1469-be3c16a6d5ac';
+import { TREASURE_ANNEX, ANNEX_STAGES, BLOOM, ensureTreasureAnnexes, annexSite, TURNING, turningLevel, turningHash, turningGilt, NECRO_GATE, EYE_WALL, ANNEX_CUES } from './treasure-annex-state.js?v=r1469-be3c16a6d5ac';
 export { TREASURE_ANNEX, ANNEX_STAGES, BLOOM, ensureTreasureAnnexes, annexSite, TURNING, turningLevel, turningHash, turningGilt, NECRO_GATE, EYE_WALL, ANNEX_CUES };
 
 // What the altar keeps (ANNEX_TREASURE.forms: the loot and gift forms only; the one-time world finds keep their own finds). The

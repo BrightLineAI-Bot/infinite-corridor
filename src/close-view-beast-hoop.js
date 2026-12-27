@@ -6,8 +6,8 @@
 // burning iris (emissive channel 1) with a dark slit and fiery veins round it (channel 2). The spokes it throws fly as two javelin bones
 // (`jav0`, `jav1`). Its fireballs and beams are cards (drawHoopCloseFx). It reads only the pose contract (hoopwarden.ts): nothing here
 // changes timing, damage, reach or targeting. Reduced motion: the rings turn slowly and nothing shimmers.
-import { defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, writeSkin, meshBuilder, clamp01, smooth, span, kick } from "./close-view-beast-rig.js?v=r1464-0a0a33f00427";
-import { HOOP, hoopHeading } from "./hoopwarden.js?v=r1464-0a0a33f00427";
+import { defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, writeSkin, meshBuilder, clamp01, smooth, span, kick } from "./close-view-beast-rig.js?v=r1469-be3c16a6d5ac";
+import { HOOP, hoopHeading } from "./hoopwarden.js?v=r1469-be3c16a6d5ac";
 
 export const HOOP_RIG = Object.freeze({
   closeViewScale: 1, // the wheel is already its own size in tiles (HOOP.body.radius, about two tiles across)

@@ -5,8 +5,8 @@
 // channel 2) it raises round a host's head. It is socketed to its host's head: close-view.ts hands its seat (the host's head bone where the
 // host has a body of its own, else the top of the host's card); alone it stands on its legs. It reads only the pose contract
 // (hitchcrown.ts): nothing here changes timing, damage, reach or targeting. Reduced motion: the reins hang still and nothing pulses.
-import { defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, writeSkin, meshBuilder, clamp01, kick, span } from "./close-view-beast-rig.js?v=r1464-0a0a33f00427";
-import { HITCH, hitchFace } from "./hitchcrown.js?v=r1464-0a0a33f00427";
+import { defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, writeSkin, meshBuilder, clamp01, kick, span } from "./close-view-beast-rig.js?v=r1469-be3c16a6d5ac";
+import { HITCH, hitchFace } from "./hitchcrown.js?v=r1469-be3c16a6d5ac";
 
 export const HITCH_CV = Object.freeze({
   closeViewScale: 1.3, // the crown a little over its own size (about a tile and a quarter across), so it reads over a host's head from the camera's distance

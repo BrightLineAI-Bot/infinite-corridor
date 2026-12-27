@@ -10,7 +10,7 @@
 // floor's return does not lead back: it lets you out at a random place in the world, `exit.near`–`exit.far` sections from
 // where you went in (open sea refused, unexplored ground preferred).
 // Save: additive at schema 14 (`history.deepAnnex` on each floor's dungeon history: { version, floor, base }).
-import { hashSeed } from "./random.js?v=r1464-0a0a33f00427";
+import { hashSeed } from "./random.js?v=r1469-be3c16a6d5ac";
 
 export const DEEP_ANNEX = {
   version: 1,

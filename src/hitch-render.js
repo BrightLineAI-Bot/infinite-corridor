@@ -9,7 +9,7 @@
 // placed by arithmetic (nothing allocated). Reduced motion: the reins hang still and nothing pulses. The low tier: no sheen, fewer ridges.
 // Its ground: the marked lanes and cone, the landing ring (DANGER pink while marked), darts in flight and bursts.
 // Reads only the pose contract (hitchcrown.ts); pure drawing.
-import { HITCH, HITCH_KIND, hitchFace } from "./hitchcrown.js?v=r1464-0a0a33f00427";
+import { HITCH, HITCH_KIND, hitchFace } from "./hitchcrown.js?v=r1469-be3c16a6d5ac";
 
 const TAU = Math.PI * 2;
 export const HITCH_ART = Object.freeze({ bone: "#efe4c8", boneMid: "#cbb98f", boneDark: "#8d7a55", boneShade: "#5e4c30", outline: "#2a160c", tip: "#7a1018",

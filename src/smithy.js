@@ -8,9 +8,9 @@
 // - Socket: one extra glyph socket on a weapon, tool or armor (item.extraSockets, once per item).
 // - Masterwork: one rank past the tier's upgrade cap (item.masterwork, once per item; items.ts itemCap).
 // The item fields are additive and kept by normalizeItemUpgrade. Pure rules: no DOM.
-import { hashSeed, rng } from "./random.js?v=r1464-0a0a33f00427";
-import { AFFIX_POOLS, rollAffixValue, itemTier, ITEM_TIERS, normalizeItemUpgrade } from "./items.js?v=r1464-0a0a33f00427";
-import { normalizeSockets, socketCount, socketsShown, FIFTH_SOCKET, GLYPHS } from "./glyphs.js?v=r1464-0a0a33f00427";
+import { hashSeed, rng } from "./random.js?v=r1469-be3c16a6d5ac";
+import { AFFIX_POOLS, rollAffixValue, itemTier, ITEM_TIERS, normalizeItemUpgrade } from "./items.js?v=r1469-be3c16a6d5ac";
+import { normalizeSockets, socketCount, socketsShown, FIFTH_SOCKET, GLYPHS } from "./glyphs.js?v=r1469-be3c16a6d5ac";
 
 export const SMITHY = {
   unlock: { salvage: 1, reforge: 1, socket: 2, masterwork: 3 },
@@ -86,6 +86,21 @@ export const AUTO_SALVAGE = Object.freeze({
   ]),
   special: Object.freeze(["refined", "awakened", "masterwork", "extraSockets", "reforged"]),
   specialProperties: Object.freeze(["orrery"]),
+  // (2026-12-27, Tim: "keep upgraded versions of what I wear... everything else should be salvaged") A relic drop that already
+  // arrives past its normal cap carries `refined` (relic-drops.ts shapeRelicDrop) with no Divine Viscera in it. `dropRank` (an
+  // additive item field) records the rank it arrived at; while its rank is no higher, its `refined` is not a smith's work and
+  // does not make it "special". A drop from before this has no record and stays kept (it may have been refined by hand since).
+  dropRank: "dropRank",
+  // (2026-12-27, Tim: "if I get relic armour or something, it can salvage it, but it should let me know") A relic piece that
+  // auto-salvage takes on arrival gets its own banner. `forge`: the relics (relic-trade.ts RELIC_TRADE.relics ids) that have a
+  // forge recipe, each open by its find's own flag; every other relic, and all relic armour, has none.
+  relicNotice: Object.freeze({
+    title: "RELIC SALVAGED", kind: "discovery relic",
+    forge: Object.freeze(["moonbeam", "greatbow", "driversWhip", "plagueMines", "nunchaku", "bendersGourd", "architectsCompass", "trephiningBlade", "injector", "rampartStaff", "skullClamp"]),
+    open: "auto-salvaged · its forge recipe is open: forge a new one at the Forge",
+    shut: "auto-salvaged · find it in the world to open its forge recipe",
+    none: "auto-salvaged · it has no forge recipe: turn on “Keep relic weapons and relic armour” in Auto-salvage to keep the next one",
+  }),
   verdicts: Object.freeze(["keep", "salvage"]),
 });
 export const AUTO_SALVAGE_ROWS = Object.freeze(AUTO_SALVAGE.groups.flatMap((g) => g.rows.map((r) => Object.freeze({ ...r, slot: g.slot }))));

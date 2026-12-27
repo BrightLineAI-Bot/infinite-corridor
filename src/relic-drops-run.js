@@ -1,26 +1,27 @@
 // Relic drops on the Game (relic-drops.ts holds the table and the rules). game.ts defeatEnemy calls relicDropOnKill once per
 // rewarded kill, after the kill's other loot; nothing here runs per frame.
-import { RELIC_DROPS, relicDropClass, rollRelicDrop, relicDropDetail } from './relic-drops.js?v=r1464-0a0a33f00427';
-import { lootBonus, deepShaft } from './the-deep.js?v=r1464-0a0a33f00427'; // (2026-12-24) RELIC_POWER: a drop's ordinary power, as obtainDrop's
-import { bladeItem, injectorItem } from './trephining-blade-find.js?v=r1464-0a0a33f00427';
-import { rampartItem } from './rampart-staff-find.js?v=r1464-0a0a33f00427';
-import { clampItem } from './skull-clamp-find.js?v=r1464-0a0a33f00427';
-import { moonbeamItem } from './moonbeam-find.js?v=r1464-0a0a33f00427';
-import { greatbowItem } from './greatbow-find.js?v=r1464-0a0a33f00427';
-import { whipItem } from './drivers-whip.js?v=r1464-0a0a33f00427';
-import { minesItem } from './plague-mines.js?v=r1464-0a0a33f00427';
-import { nunchakuItem } from './tool-nunchaku.js?v=r1464-0a0a33f00427';
-import { gourdItem } from './benders-gourd.js?v=r1464-0a0a33f00427';
-import { skyHammerItem } from './sky-hammer.js?v=r1464-0a0a33f00427';
-import { stormWinderItem } from './storm-winder.js?v=r1464-0a0a33f00427';
-import { asceticItem } from './ascetic-headdress.js?v=r1464-0a0a33f00427';
-import { sentinelItem } from './sentinel-rig.js?v=r1464-0a0a33f00427';
-import { zipItem } from './zipcaster.js?v=r1464-0a0a33f00427';
-import { atlasItem } from './atlas-stone.js?v=r1464-0a0a33f00427';
-import { cloudItem } from './cloudfront.js?v=r1464-0a0a33f00427';
-import { compassItem } from './architects-compass-find.js?v=r1464-0a0a33f00427';
-import { relicArmorItem } from './relic-armor-find.js?v=r1464-0a0a33f00427';
-import { RELIC_ARMOR_IDS } from './relic-armor.js?v=r1464-0a0a33f00427';
+import { RELIC_DROPS, relicDropClass, rollRelicDrop, relicDropDetail } from './relic-drops.js?v=r1469-be3c16a6d5ac';
+import { AUTO_SALVAGE } from './smithy.js?v=r1469-be3c16a6d5ac'; // auto-salvage's relic banner (2026-12-27)
+import { lootBonus, deepShaft } from './the-deep.js?v=r1469-be3c16a6d5ac'; // (2026-12-24) RELIC_POWER: a drop's ordinary power, as obtainDrop's
+import { bladeItem, injectorItem } from './trephining-blade-find.js?v=r1469-be3c16a6d5ac';
+import { rampartItem } from './rampart-staff-find.js?v=r1469-be3c16a6d5ac';
+import { clampItem } from './skull-clamp-find.js?v=r1469-be3c16a6d5ac';
+import { moonbeamItem } from './moonbeam-find.js?v=r1469-be3c16a6d5ac';
+import { greatbowItem } from './greatbow-find.js?v=r1469-be3c16a6d5ac';
+import { whipItem } from './drivers-whip.js?v=r1469-be3c16a6d5ac';
+import { minesItem } from './plague-mines.js?v=r1469-be3c16a6d5ac';
+import { nunchakuItem } from './tool-nunchaku.js?v=r1469-be3c16a6d5ac';
+import { gourdItem } from './benders-gourd.js?v=r1469-be3c16a6d5ac';
+import { skyHammerItem } from './sky-hammer.js?v=r1469-be3c16a6d5ac';
+import { stormWinderItem } from './storm-winder.js?v=r1469-be3c16a6d5ac';
+import { asceticItem } from './ascetic-headdress.js?v=r1469-be3c16a6d5ac';
+import { sentinelItem } from './sentinel-rig.js?v=r1469-be3c16a6d5ac';
+import { zipItem } from './zipcaster.js?v=r1469-be3c16a6d5ac';
+import { atlasItem } from './atlas-stone.js?v=r1469-be3c16a6d5ac';
+import { cloudItem } from './cloudfront.js?v=r1469-be3c16a6d5ac';
+import { compassItem } from './architects-compass-find.js?v=r1469-be3c16a6d5ac';
+import { relicArmorItem } from './relic-armor-find.js?v=r1469-be3c16a6d5ac';
+import { RELIC_ARMOR_IDS } from './relic-armor.js?v=r1469-be3c16a6d5ac';
 
 // Each droppable piece's maker: the found piece (not a forged copy), keyed by relic-drops.ts RELIC_DROP_FIELDS.
 const RAW_DROP_MAKERS = Object.freeze({
@@ -51,7 +52,8 @@ export function relicDropOnKill(game, e, store) {
   if (!drop) return null;
   const r = typeof store === 'function' ? store(drop.item) : null, stored = r?.stored !== false;
   if (r?.spare?.length && typeof game.noteSpare === 'function') game.noteSpare(r.spare);
-  const detail = `${relicDropDetail(drop.item, stored)}${drop.strong ? ' · stronger than the one you have equipped' : ''}`; // RELIC_POWER's rare strong roll
-  (game.questNotices ||= []).push({ title: RELIC_DROPS.banner, detail, kind: 'discovery relic' }); // 'relic': its own brass banner (styles.css #eventBanner.relic; presentation polish 2026-12-12)
+  const auto = !stored && r?.salvaged === drop.item && r?.auto?.length > 0 && typeof game.autoRelicTail === 'function' ? game.autoRelicTail(drop.item) : null; // auto-salvage took it (smithy.ts AUTO_SALVAGE.relicNotice): said so, with its forge
+  const detail = `${relicDropDetail(drop.item, stored, auto)}${drop.strong ? ' · stronger than the one you have equipped' : ''}`; // RELIC_POWER's rare strong roll
+  (game.questNotices ||= []).push({ title: auto ? AUTO_SALVAGE.relicNotice.title : RELIC_DROPS.banner, detail, kind: 'discovery relic' }); // 'relic': its own brass banner (styles.css #eventBanner.relic; presentation polish 2026-12-12)
   return { ...drop, stored, detail };
 }

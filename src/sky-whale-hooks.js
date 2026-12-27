@@ -13,12 +13,12 @@
 //                                      from her (not the pool's hunt: it pays its own salvage and Echo, once, by its id).
 //   the rival view (sky-whale-moves.ts): skyWhaleRivalView, takeRivalHit, setWhaleRival, whaleBusyWithRival.
 //   skyWhaleEngaged(game)              for the soundtrack director: whether a whale is fighting her now, and how.
-import { SKY_WHALE, SKY_WHALE_KIND, SKY_WHALE_ID, SKY_WHALE_SALVAGE, SKY_SEA, skySeaPairing, isSkyWhale } from "./sky-whale.js?v=r1464-0a0a33f00427";
-import { OCTO, isOctopus, octoPaid, noteOctoPaid } from "./great-octopus.js?v=r1464-0a0a33f00427";
-import { octoBeamOf } from "./octopus-moves.js?v=r1464-0a0a33f00427";
-import { spawnFromHatch, installOctopusAllyHook, takeRivalHit as octoTakeRivalHit, setRivalBusy, octoRivalBlow } from "./octopus-hooks.js?v=r1464-0a0a33f00427";
-import { whaleRunOf, startHatch, startCall, skyWhaleRivalView, takeRivalHit, setWhaleRival, whaleBusyWithRival } from "./sky-whale-moves.js?v=r1464-0a0a33f00427";
-import { payloadCast, payloadHit, payloadTick } from "./sky-whale-echo.js?v=r1464-0a0a33f00427";
+import { SKY_WHALE, SKY_WHALE_KIND, SKY_WHALE_ID, SKY_WHALE_SALVAGE, SKY_SEA, skySeaPairing, isSkyWhale } from "./sky-whale.js?v=r1469-be3c16a6d5ac";
+import { OCTO, isOctopus, octoPaid, noteOctoPaid } from "./great-octopus.js?v=r1469-be3c16a6d5ac";
+import { octoBeamOf } from "./octopus-moves.js?v=r1469-be3c16a6d5ac";
+import { spawnFromHatch, installOctopusAllyHook, takeRivalHit as octoTakeRivalHit, setRivalBusy, octoRivalBlow } from "./octopus-hooks.js?v=r1469-be3c16a6d5ac";
+import { whaleRunOf, startHatch, startCall, skyWhaleRivalView, takeRivalHit, setWhaleRival, whaleBusyWithRival } from "./sky-whale-moves.js?v=r1469-be3c16a6d5ac";
+import { payloadCast, payloadHit, payloadTick } from "./sky-whale-echo.js?v=r1469-be3c16a6d5ac";
 
 export { skyWhaleRivalView, takeRivalHit, setWhaleRival, whaleBusyWithRival };
 const liveWhale = (game) => { for (const e of game?.enemies || []) if (isSkyWhale(e) && !e.dead && e.hp > 0) return e; return null; };

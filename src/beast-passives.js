@@ -82,7 +82,7 @@ export const REBOUND = Object.freeze({ bounces: 1 });
 
 // USURPER (the Hitchcrown). While it is set, felling a foe while it is staggered (hitchcrown.ts hitchStaggered: a poise break, a stun past a
 // flinch, a boss's broken poise) gives `seconds` s in which every blow she lands deals `damage` more (game.ts landHit) and she moves `speed`
-// faster (game.js?v=r1464-0a0a33f00427's walk), as a crown takes a new host. A fresh kill restarts it; it never stacks. Runtime only (game.usurperUntil).
+// faster (game.js?v=r1469-be3c16a6d5ac's walk), as a crown takes a new host. A fresh kill restarts it; it never stacks. Runtime only (game.usurperUntil).
 export const USURPER = Object.freeze({ seconds: 3, damage: .15, speed: .15 });
 
 // What each passive says (the Echoes screen, the progression table's "What it does", the spider). Built from the numbers above.

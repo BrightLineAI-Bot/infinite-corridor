@@ -15,11 +15,11 @@
 //   unchanged, and a reload rolls the same kill the same way.
 // Save: save.relicDrops = { v, dropped } (additive at schema 14; ensureRelicDrops from freshSave and migrateSave). `dropped`
 // numbers the dropped pieces' ids; a later version is kept as it is and drops nothing here.
-import { rng } from './random.js?v=r1464-0a0a33f00427';
-import { RELIC_ARMOR_IDS } from './relic-armor.js?v=r1464-0a0a33f00427';
-import { ordinaryRelicItem, strongRelicItem, strongChance } from './relic-trade.js?v=r1464-0a0a33f00427'; // (2026-12-24) RELIC_POWER: ordinary drop power, now and then a strong one
-import { normalizeSockets } from './glyphs.js?v=r1464-0a0a33f00427';
-import { AFFIX_POOLS, ITEM_TIERS, LATE_UPGRADE, REFINEMENT, describeAffixes, isMoonbeam, itemCap, normalizeItemUpgrade, rankPower, rollAffixValue } from './items.js?v=r1464-0a0a33f00427';
+import { rng } from './random.js?v=r1469-be3c16a6d5ac';
+import { RELIC_ARMOR_IDS } from './relic-armor.js?v=r1469-be3c16a6d5ac';
+import { ordinaryRelicItem, strongRelicItem, strongChance } from './relic-trade.js?v=r1469-be3c16a6d5ac'; // (2026-12-24) RELIC_POWER: ordinary drop power, now and then a strong one
+import { normalizeSockets } from './glyphs.js?v=r1469-be3c16a6d5ac';
+import { AFFIX_POOLS, ITEM_TIERS, LATE_UPGRADE, REFINEMENT, describeAffixes, isMoonbeam, itemCap, normalizeItemUpgrade, rankPower, rollAffixValue } from './items.js?v=r1469-be3c16a6d5ac';
 
 const f = Object.freeze;
 // All the numbers. The reasoning (Tim's framing: "most drops are lower than my upgraded weapons; world bosses can drop near my
@@ -130,7 +130,7 @@ export function rollRelicDrop(save, kill, makers) {
   return { item, field, cls, points, strong };
 }
 // The banner's line: "Moon Phase +14 · relic · +5 attack, + 12% reach".
-export function relicDropDetail(item, stored = true) {
-  const aff = describeAffixes(item), tail = stored ? 'in your Pack' : 'a spare: salvaged';
+export function relicDropDetail(item, stored = true, tail = null) { // `tail`: the caller's own ending (auto-salvage's, game.ts autoRelicTail)
+  const aff = describeAffixes(item); tail = typeof tail === 'string' && tail ? tail : stored ? 'in your Pack' : 'a spare: salvaged';
   return `${item.name} +${Math.max(0, Number(item.upgradeRank) || 0)} · ${item.tier}${aff.length ? ` · ${aff.join(', ')}` : ''} · ${tail}`;
 }

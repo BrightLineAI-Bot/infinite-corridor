@@ -7,11 +7,11 @@
 // the stones' spots and the fallen stones (its cover blocks), the stamp's growing shadow, the choir's lanes and bolts, the inhale's
 // draw, the flail's band, and the dust where things land. Drawing only; nothing here feeds back into the game. Scratch records only:
 // no allocation per frame (colour strings precomputed).
-import { BELFRY, isBelfry } from "./belfry.js?v=r1464-0a0a33f00427";
-import { createBelfryPose, belfryPose, BEL_SLOTS, BEL_STRIDE, BEL_MAT, BELFRY_FORM, doorAt } from "./belfry-rig.js?v=r1464-0a0a33f00427";
-import { belfryPoseDefaults } from "./belfry-moves.js?v=r1464-0a0a33f00427";
-import { BELFRY_PARTS } from "./belfry.js?v=r1464-0a0a33f00427";
-import { partAt } from "./part-break.js?v=r1464-0a0a33f00427";
+import { BELFRY, isBelfry } from "./belfry.js?v=r1469-be3c16a6d5ac";
+import { createBelfryPose, belfryPose, BEL_SLOTS, BEL_STRIDE, BEL_MAT, BELFRY_FORM, doorAt } from "./belfry-rig.js?v=r1469-be3c16a6d5ac";
+import { belfryPoseDefaults } from "./belfry-moves.js?v=r1469-be3c16a6d5ac";
+import { BELFRY_PARTS } from "./belfry.js?v=r1469-be3c16a6d5ac";
+import { partAt } from "./part-break.js?v=r1469-be3c16a6d5ac";
 const RUB = { x: 0, y: 0 };
 
 const TAU = Math.PI * 2;

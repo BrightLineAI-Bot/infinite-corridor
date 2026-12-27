@@ -15,9 +15,9 @@
 // a very rare Wardrobe cache or a hunted one (it is in the caches' pools, cosmetics.ts cacheSkin), or a Psychic Crystal defeat
 // (CRYSTAL_MASK_DROP: any defeat, any number of times, `chance` each, and sure by the `pity`th). Once owned neither gives it again.
 // Save: the defeats rolled, save.wayfarer.cosmetics.maskRolls (additive at schema 14, normalised by cosmetics.ts ensureCosmetics).
-import { hashSeed } from './random.js?v=r1464-0a0a33f00427';
-import { bodyLook, wornSkin, ownsSkin, grantSkin, ensureCosmetics, skinToneVec } from './cosmetics.js?v=r1464-0a0a33f00427';
-import { isSkullClamp } from './items.js?v=r1464-0a0a33f00427';
+import { hashSeed } from './random.js?v=r1469-be3c16a6d5ac';
+import { bodyLook, wornSkin, ownsSkin, grantSkin, ensureCosmetics, skinToneVec } from './cosmetics.js?v=r1469-be3c16a6d5ac';
+import { isSkullClamp } from './items.js?v=r1469-be3c16a6d5ac';
 
 export const CRYSTAL_MASK_SKIN = 'crystal-mask:head';
 // The Psychic Crystal's drop (Tim 2026-12-24: "about fourteen defeats"): `chance` a defeat (7%: half of journeys have it by the

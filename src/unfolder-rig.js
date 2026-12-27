@@ -11,7 +11,7 @@
 //            leaning back in a V above as its crown, the core between them;
 //   theorem  the six raised in a tilted ring round the core.
 // The Edge Roll tumbles the closed cube about its leading edge (e.unfRollA about the lane's sideways axis). Pure; one scratch pose.
-import { UNFOLDER } from "./unfolder.js?v=r1464-0a0a33f00427";
+import { UNFOLDER } from "./unfolder.js?v=r1469-be3c16a6d5ac";
 
 const F = UNFOLDER.face, H = F / 2, TAU = Math.PI * 2;
 const clamp01 = (x) => x < 0 ? 0 : x > 1 ? 1 : x, smooth = (x) => { x = clamp01(x); return x * x * (3 - 2 * x); };
