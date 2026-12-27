@@ -42,7 +42,10 @@ export const BOSS_KIT = F({
     wing: F({ root: A(.1, 1.8, -.25), sweep: 28, lean: 16, edge: A(A(0, 0), A(.16, .27), A(.32, .38), A(.45, .32)), covert: .17,
       feathers: A(A(.1, -100, .52, .16), A(.3, -96, .68, .17), A(.5, -91, .8, .17), A(.7, -86, .88, .17), A(.86, -79, .88, .16), A(1, -70, .78, .15)), tip: .85, gap: .007 }),
     pauldron: F({ rows: A(A(1.99, .3, -.01, .085, .11), A(1.86, .37, -.01, .115, .135)), angles: A(-55, 35, 125), stand: .03, thick: .022 }),
-    circlet: F({ y: 2.235, h: .035, rx: .172, rz: .212, cz: -.045, sides: 8 }), fin: F({ at: A(.172, 2.25, -.04), len: .13, h: .07 }),
+    // the circlet (2026-12-27: fitted, not a flat hoop): low on the brow in front, rising `tilt` behind over her hair, the front close to
+    // the forehead and the back clear of his hair's knot ([y, h, rx, front, back, cz], flared a little); a gem at the brow; its wings
+    circlet: F({ y: 2.238, h: .032, rx: .158, front: .2, back: .232, cz: -.045, sides: 8, tilt: .03, flare: 1.04 }), gem: F({ y: 2.222, w: .022, h: .036, out: .008 }),
+    fin: F({ at: A(.158, 2.24, -.03), len: .15, h: .085 }),
     bell: F({ c: A(0, 1.905, .215), top: .012, mouth: .03, h: .045 }) }),
   // the Hoopward harness on the toned body (Tim 2026-12-27: "mostly shirtless and buff... bands on its biceps... hands... knees... a
   // chain mail skirt... bronze and green"): the bands on the arms, wrists, hands and knees are the shader's (boss-skin-looks.ts), so
@@ -59,7 +62,7 @@ export const BOSS_KIT = F({
     medal: F({ c: A(0, 1.79, .2), r: .045, sides: 8, stand: .012 }), // the bronze ring on the chest, on the torque's chain (his; hers sits lower on her band top: the shader's)
     // a single hoop round the left shoulder: [x0, x1, r0, r1], sides; the arm's axis
     hoop: A(.36, .43, .125, .112), hoopSides: 6, axis: A(1.865, -.035),
-    circlet: F({ y: 2.24, h: .05, rx: .175, rz: .215, cz: -.045, sides: 6 }), eye: F({ y: 2.265, w: .03, h: .018 }) }),
+    circlet: F({ y: 2.238, h: .046, rx: .162, front: .198, back: .236, cz: -.045, sides: 7, tilt: .028, flare: 1.05 }), eye: F({ y: 2.236, w: .03, h: .018 }) }), // seven sides: a corner at the brow for the eye; fitted and tilted as the Seraph's
 });
 
 // ---------------------------------------------------------------- builders
@@ -94,6 +97,13 @@ function shell(node, s, rows, angles, stand, thick, color, rimColor, rimGlow = 1
 // a band round the neck or the head: two rings of `sides` (the upper one flared)
 function band(node, color, { y, h, rx, rz, cz, sides, flare = 1 }, glow = 1, group = '') {
   const ring = (yy, k) => Array.from({ length: sides }, (_, i) => { const a = i * Math.PI * 2 / sides; return [Math.sin(a) * rx * k, yy, cz + Math.cos(a) * rz * k]; });
+  const lo = ring(y, 1), hi = ring(y + h, flare), v = []; for (let i = 0; i < sides; i++) { const j = (i + 1) % sides; quad(v, lo[i], lo[j], hi[j], hi[i]); }
+  return part(node, color, [0, y + h / 2, cz], v, glow, group);
+}
+// a fitted circlet round the head: two rings of `sides` (corner 0 at the brow), each corner's height falling `tilt` toward the front
+// and its reach `front` or `back` of cz, the upper ring flared
+function circlet(node, color, { y, h, rx, front, back, cz, sides, tilt = 0, flare = 1 }, glow = 1, group = '') {
+  const ring = (yy, k) => Array.from({ length: sides }, (_, i) => { const a = i * Math.PI * 2 / sides, c = Math.cos(a); return [Math.sin(a) * rx * k, yy - tilt * c, cz + c * (c >= 0 ? front : back) * k]; });
   const lo = ring(y, 1), hi = ring(y + h, flare), v = []; for (let i = 0; i < sides; i++) { const j = (i + 1) % sides; quad(v, lo[i], lo[j], hi[j], hi[i]); }
   return part(node, color, [0, y + h / 2, cz], v, glow, group);
 }
@@ -151,7 +161,8 @@ const kits = {};
       list.push(...card(N.torso, C.feather[i & 1], pts, .003, K.featherGlow)); });
   }
   for (const s of [1, -1]) list.push(...shell(N.upperArm[side(s)], s, K.pauldron.rows, K.pauldron.angles, K.pauldron.stand, K.pauldron.thick, C.pauldron, C.rim, K.rimGlow));
-  list.push(band(N.head, C.circlet, K.circlet, 1.15, 'helm'));
+  list.push(circlet(N.head, C.circlet, K.circlet, 1.15, 'helm'));
+  { const G = K.gem, Q = K.circlet, z = Q.cz + Q.front * 1.02 + G.out, v = [[0, G.y + G.h, z], [-G.w, G.y, z], [0, G.y - G.h * .7, z + .004], [0, G.y + G.h, z], [0, G.y - G.h * .7, z + .004], [G.w, G.y, z]]; list.push(part(N.head, C.fin, [0, G.y, Q.cz], v, 1.4, 'helm')); } // the white gem at the brow
   for (const s of [1, -1]) { const [fx, fy, fz] = K.fin.at, b = [fx * s, fy, fz]; list.push(...card(N.head, C.fin, [b, [b[0] + s * .02, b[1] - .03, b[2] - .02], [b[0] + s * .045, b[1] + K.fin.h * .3, b[2] - K.fin.len], [b[0] + s * .03, b[1] + K.fin.h, b[2] - K.fin.len * .7]], .003, 1.1, 'helm')); } // the circlet's small wings, swept back at the temples
   { const B = K.bell, [x, y, z] = B.c, sq = (r, yy) => [[x - r, yy, z - r * .6], [x + r, yy, z - r * .6], [x + r, yy, z + r * .6], [x - r, yy, z + r * .6]], t = sq(B.top, y), m = sq(B.mouth, y - B.h), v = [];
     for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; quad(v, t[i], t[j], m[j], m[i]); } list.push(part(N.torso, C.bell, [x, y - B.h / 2, z - .01], v, 1.3)); }
@@ -178,8 +189,8 @@ const rowShade = (rows, shade, y) => { if (!shade) return 1; for (let r = 0; r +
     list.push(part(24, C.medal, [x, y, z - .1], v, K.ringGlow, 'chest')); }
   { const [x0, x1, r0, r1] = K.hoop, [ay, az] = K.axis, n = K.hoopSides, ring = (x, r) => Array.from({ length: n }, (_, i) => { const a = (i + .5) * Math.PI * 2 / n; return [x, ay + Math.cos(a) * r, az + Math.sin(a) * r]; }), lo = ring(x0, r0), hi = ring(x1, r1), v = [];
     for (let i = 0; i < n; i++) { const j = (i + 1) % n; quad(v, lo[i], lo[j], hi[j], hi[i]); } list.push(part(12, C.hoop, [(x0 + x1) / 2, ay, az], v, K.ringGlow)); }
-  list.push(band(N.head, C.circlet, K.circlet, 1, 'helm'));
-  { const E = K.eye, Q = K.circlet, z = Q.cz + Q.rz + .006, v = [[-E.w, E.y, z], [0, E.y + E.h, z + .002], [E.w, E.y, z], [-E.w, E.y, z], [E.w, E.y, z], [0, E.y - E.h, z + .002]]; list.push(part(N.head, C.eye, [0, E.y, Q.cz], v, K.eyeGlow, 'helm')); }
+  list.push(circlet(N.head, C.circlet, K.circlet, 1, 'helm'));
+  { const E = K.eye, Q = K.circlet, z = Q.cz + Q.front + .006, v = [[-E.w, E.y, z], [0, E.y + E.h, z + .002], [E.w, E.y, z], [-E.w, E.y, z], [E.w, E.y, z], [0, E.y - E.h, z + .002]]; list.push(part(N.head, C.eye, [0, E.y, Q.cz], v, K.eyeGlow, 'helm')); }
   kits[bossKitName('hoopward')] = list; }
 // The Hoopward harness under the Ascetic's Headdress (body-types.ts: its toned body wins, the Headdress's gold mask kept): the skirt
 // and its hem, and the Headdress's own mask (its shell, eyes, mouth, mark and rays; not its band) in the circlet's place, within budget
