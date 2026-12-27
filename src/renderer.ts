@@ -58,6 +58,7 @@ import { drawBruiser, drawBruiserGround } from "./bruiser-render.ts"; // the Fou
 import { bruiserHeldLift } from "./bruiser-hooks.ts";
 import { drawSkyWhale, drawSkyWhaleGround, drawPayloadRockets } from "./sky-whale-render.ts"; // Thunderbelly, the bombardier whale (Tim, 2026-12-18), and its Echo's rockets
 import { drawUnfolder, drawUnfolderGround, drawFoldFaces } from "./unfolder-render.ts"; // the Unfolder (Tim, 2026-12-26), and its Echo's faces
+import { drawBelfry, drawBelfryGround } from "./belfry-render.ts"; // the Wandering Belfry (2026-12-27)
 import { drawOctopus, drawOctopusGround } from "./octopus-render.ts"; // the Aeromantle, a great octopus (Tim, 2026-12-18)
 import { octoHeldLift } from "./octopus-hooks.ts";
 import { drawLemur, drawLemurGround, drawLimbsOrbit } from "./lemur-render.ts"; // the lemurs and their Echo (Tim, 2026-12-16)
@@ -2202,7 +2203,7 @@ function drawRiteTree(ctx, o, s, now) {
 // Menus phase 5 (the Bestiary's portraits): one creature drawn still, as the field draws it, at tile (x, y) with `s` pixels a tile.
 // Drawing only, into the canvas it is given; false when the kind has no drawing of its own here (the other Monster Pack kinds
 // are monster-render.ts drawPackFigure). The kinds with renderers of their own are drawn by them, as the field loop does.
-const FIGURE_DRAWS = { greatOctopus: drawOctopus, sunTitan: drawSunTitan, sunLioness: drawSunTitan, mireCroc: drawCroc, ironCroc: drawCroc, hoopwarden: drawHoop, hitchcrown: drawHitch, lemur: drawLemur, bruiserScreen: drawBruiser, bruiserSkull: drawBruiser, bruiserCone: drawBruiser, bruiserTurret: drawBruiser, skyWhale: drawSkyWhale, unfolder: drawUnfolder, landCrab: drawLandCrab, mushroomGuy: drawLandCrab, kingCobra: drawKingCobra, mimicEye: drawMimicEye, machineQueen: drawMachineQueen, ankylo: drawAnkylo };
+const FIGURE_DRAWS = { greatOctopus: drawOctopus, sunTitan: drawSunTitan, sunLioness: drawSunTitan, mireCroc: drawCroc, ironCroc: drawCroc, hoopwarden: drawHoop, hitchcrown: drawHitch, lemur: drawLemur, bruiserScreen: drawBruiser, bruiserSkull: drawBruiser, bruiserCone: drawBruiser, bruiserTurret: drawBruiser, skyWhale: drawSkyWhale, unfolder: drawUnfolder, belfry: drawBelfry, landCrab: drawLandCrab, mushroomGuy: drawLandCrab, kingCobra: drawKingCobra, mimicEye: drawMimicEye, machineQueen: drawMachineQueen, ankylo: drawAnkylo };
 export function drawCreatureFigure(ctx, kind, x, y, s, now = 0) {
   const own = FIGURE_DRAWS[kind];
   if (own) { own(ctx, { kind, packKind: kind, x, y, scale: MONSTER_PACK[kind]?.form?.scale || 1, ai: { facing: "down" }, facingX: 1, hp: 1, maxHp: 1 }, s, now, 0, 0, { reduceMotion: true }); return true; }
@@ -3762,6 +3763,7 @@ export function render(ctx, g, w, h, now) {
   for (const e of g.enemies) if (e.bruFx && (e.bruiser || e.bruiserTurret) && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 16)) drawBruiserGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode) }); // the Foundry Bailiffs (bruiser-render.ts): marks, catch spots, rounds, grenades, bursts
   for (const e of g.enemies) if (e.kind === "skyWhale" && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 24)) drawSkyWhaleGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), capture: closeViewCapturing() }); // Thunderbelly (sky-whale-render.ts): its shadow, marks, impacts, blasts and scorch
   for (const e of g.enemies) if (e.kind === "unfolder" && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 24)) drawUnfolderGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode) }); // the Unfolder (unfolder-render.ts): its shadow, every mark, the Theorem's lines, the bursts
+  for (const e of g.enemies) if (e.kind === "belfry" && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 24)) drawBelfryGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode) }); // the Wandering Belfry (belfry-render.ts): its shadow, every mark, rings, stones and bolts
   if (g._fold) drawFoldFaces(ctx, g._fold.faces, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // Fold's stone faces (its Echo)
   if (g._payloadBay) drawPayloadRockets(ctx, g._payloadBay.rockets, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // Payload Bay's mini-rockets
   for (const e of g.enemies) if (e.lemurFx && e.kind === "lemur" && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 16)) drawLemurGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), lift: groundLift }); // the lemurs (lemur-render.ts): marks, berries, leaves, snowballs, the big snowball, the spray, puffs
@@ -4105,6 +4107,7 @@ export function render(ctx, g, w, h, now) {
           if (e.kind === "hoopwarden") { drawHoop(ctx, e, s, now, ox, oy, g.presentation); return; } // the Hoopwarden (hoop-render.ts)
           if (e.kind === "hitchcrown") { drawHitch(ctx, e, s, now, ox, oy, g.presentation); return; } // the Hitchcrown, on its host's head (hitch-render.ts)
           if (e.kind === "lemur") { drawLemur(ctx, e, s, now, ox, oy, g.presentation); return; } // the lemurs (lemur-render.ts)
+          if (e.kind === "belfry") { drawBelfry(ctx, e, s, now, ox, oy, g.presentation); return; } // the Wandering Belfry, its blocks back to front (belfry-render.ts)
           if (e.kind === "unfolder") { drawUnfolder(ctx, e, s, now, ox, oy, g.presentation); return; } // the Unfolder, its faces back to front (unfolder-render.ts)
           if (e.kind === "skyWhale") { drawSkyWhale(ctx, e, s, now, ox, oy, g.presentation); return; } // Thunderbelly, high over its shadow (sky-whale-render.ts)
           if (e.kind === "greatOctopus") { drawOctopus(ctx, e, s, now, ox, oy, g.presentation); return; } // the Aeromantle (octopus-render.ts)

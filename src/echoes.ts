@@ -21,6 +21,7 @@ import { CIRCUIT_ECHO_ID, CIRCUIT_ECHO } from "./bruisers.ts"; // the Foundry Ba
 import { LIMBS_ECHO_ID, LIMBS_ECHO } from "./lemurs.ts"; // the lemurs' Echo, Borrowed Limbs (2026-12-16)
 import { PAYLOAD_ECHO_ID, PAYLOAD_ECHO } from "./sky-whale.ts"; // Thunderbelly's Echo, Payload Bay (Tim, 2026-12-18)
 import { FOLD_ECHO_ID, FOLD_ECHO } from "./unfolder.ts"; // the Unfolder's Echo, Fold (Tim, 2026-12-26)
+import { VESPER_ECHO_ID, VESPER_ECHO } from "./belfry.ts"; // the Wandering Belfry's Echo, Vesper (2026-12-27)
 import { EIGHT_MINDS, EIGHT_MINDS_ECHO } from "./great-octopus.ts"; // the Aeromantle's Echo, Eight Minds (Tim, 2026-12-18)
 
 export const ECHO_VERSION = 1;
@@ -224,6 +225,9 @@ ECHOES[PAYLOAD_ECHO_ID] = { ...PAYLOAD_ECHO };
 // The Unfolder (Tim, 2026-12-26; unfolder.ts FOLD, unfolder-hooks.ts unfolderRiftStep): each Rift Step leaves a stone face that stamps
 // down. Its id is the Unfolder's world-beast id, so it is certain on its first fall (echoDrop) and caught up on load (grantSlainEchoes).
 ECHOES[FOLD_ECHO_ID] = { ...FOLD_ECHO };
+// The Wandering Belfry (2026-12-27; belfry.ts VESPER, belfry-hooks.ts belfryDodge): every 4th dodge rings a bell at her feet. Its id is the
+// Belfry's world-beast id, so it is certain on its first fall (echoDrop) and caught up on load (grantSlainEchoes).
+ECHOES[VESPER_ECHO_ID] = { ...VESPER_ECHO };
 // The Aeromantle (Tim, 2026-12-18; great-octopus.ts EIGHT_MINDS): a passive Echo with no trigger of its own: while set, items.ts
 // scalingRanks reads it (eightMindsRanks). Its id is the world beast's (and the pack kind's), so it is taken as every world beast's is:
 // certain on the first fall (`certain`, echoDrop; a hatch-born one too), or on load for an octopus slain before (grantSlainEchoes).
