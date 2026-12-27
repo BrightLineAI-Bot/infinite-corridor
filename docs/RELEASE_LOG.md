@@ -22,6 +22,7 @@ Main is at r1474 (this merge, #1152); production serves `r1469-be3c16a6d5ac`. Th
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
 | 1474 | Claude | claude/dodge-mastery / #1152 | Movement Mastery and God Hand: dodge pops feed each build's own mechanic (new module movement-mastery) | Merged (#1152); preview follows. |
+| 1473 | Claude | claude/boss-roam / #1151 | The Unfolder and Belfry roam explored ground (pool v3); the Hitchcrown spawns in any biome (hitchVersion 2) | Merged (#1151); preview follows. |
 | 1472 | Claude | claude/hoop-rings / #1150 | Hoopwarden Wheels Within Wheels and Hoop Lash; Hitchcrown fidelity pass | Merged (#1150); preview follows. |
 | 1471 | Claude | claude/save-slim / #1149 | Save trim (cold areas) and Rite of Ascendancy v4 | Merged (#1149); preview follows. |
 | 1470 | Claude | claude/hinge-pair / #1148 | The Hinge Pair: a two-mask mid-boss sharing one life (new modules hinge-pair, hinge-render, close-view-beast-hinge) | Merged (#1148); preview follows. |
