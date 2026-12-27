@@ -2,7 +2,7 @@
 // damage and presentation hooks. All time below is elapsed simulation seconds; pause never advances it.
 // save.moonbeam is the durable resource record (normalised in items/types). Runtime owns finite pools,
 // accepted power/form snapshots, per-phase hit ledgers and the paid-use ledger; secondary attacks never generate resources.
-import { ladderPerfect, perfectMul, perfectMessage } from './charge-ring.js?v=r1472-71816127ee76'; // the shared perfect window (a leaf; 2026-12-16)
+import { ladderPerfect, perfectMul, perfectMessage } from './charge-ring.js?v=r1480-e10ec81f5025'; // the shared perfect window (a leaf; 2026-12-16)
 export const MOONBEAM = Object.freeze({
   key: 'primary-moonbeam', name: 'Moon Phase', damageType: 'magic', passive: 'rephrase', version: 1,
   gauge: Object.freeze({ max: 100, tap: 5, light: 9, medium: 13, full: 18 }), uses: 10,
@@ -233,6 +233,17 @@ function volley(g, a, count, now, kind) {
     const pos = kind === 'sword' ? { x: target ? target.x + .5 : c.x + a.dx * (1 + i * .35), y: target ? target.y + .45 : c.y + a.dy * (1 + i * .35) } : {};
     shot(g, b, kind, kind === 'sword' ? M.counter.swordShare : M.rephrase.daggerShare, now, { ...pos, wait: kind === 'sword' ? .2 + i * .07 : i * .045, speed: kind === 'sword' ? 0 : 11, phase: `${kind}-${i}`, seek: kind !== 'sword', origin: kind });
   }
+}
+// Movement Mastery (movement-mastery.ts, Tim 2026-12-27: Moon Phase builds' dodge bursts "throw out moon blades"): `count` light
+// crescents from (x, y), fanned evenly round it and seeking foes as Guiding Moonlight's daggers do, each `share` of the weapon's
+// power. Ordinary pooled shots of kind 'dagger' (the shot pool: none when it is full; no Echo copies, no resources). Returns how many flew.
+export function moonBlades(g, x, y, count, share, now = 0) {
+  if (!(count > 0) || !(share > 0) || !Number.isFinite(x) || !Number.isFinite(y)) return 0;
+  const a = action(g, now, g.save?.lastAim || { x: 1, y: 0 }, 'mastery', 'rapier'); a.origin = 'dagger'; a.rephrase = false; a.committed = true; let n = 0;
+  const a0 = Math.atan2(a.dy, a.dx), m = Math.min(8, Math.floor(count));
+  for (let i = 0; i < m; i++) { const ang = a0 + i * Math.PI * 2 / m, b = { ...a, x, y, dx: Math.cos(ang), dy: Math.sin(ang), credit: [], origin: 'dagger', rr: 0 };
+    if (shot(g, b, 'dagger', share, now, { x, y, wait: i * .045, speed: 11, phase: `moon-${i}`, seek: true, origin: 'dagger' })) n++; }
+  return n;
 }
 function extras(g, a, now, moveName, share, length, width, shape = 'line', arc = 0) {
   if (a.origin !== 'direct') return;

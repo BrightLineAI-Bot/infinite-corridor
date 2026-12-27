@@ -38,14 +38,14 @@
 // frame. Runtime game.pyromancer; the swathes and the cooldown are saved for exact resume (savedPyromancer, in the area they
 // were laid), clones and a cascade in flight are not (a reload ends them, as a plunge in progress). A pause stops it all (update
 // time). A new area clears it. Reduced motion and safe mode hold the flames still; the low quality tier drops the flame tongues.
-import { unharmablePerson } from "./townsfolk.js?v=r1472-71816127ee76";
-import { hasEcho } from "./echoes.js?v=r1472-71816127ee76";
-import { weaponKey } from "./items.js?v=r1472-71816127ee76";
-import { latticePassives } from "./transit-lattice.js?v=r1472-71816127ee76";
-import { AWAKENED_ARTS } from "./weapon-arts.js?v=r1472-71816127ee76";
-import { PLUNGE_AFTERIMAGE_VIEW } from "./brawler-spells.js?v=r1472-71816127ee76";
-import { relicStatusDamage, relicStatusDuration, RELIC_STATUS_STRETCH_MAX } from "./relic-armor.js?v=r1472-71816127ee76"; // the Timemaster's Garb: the burning swathes
-import { flameClonePose, drawFlameClone, drawFlameCloneCard } from "./flame-clone-view.js?v=r1472-71816127ee76"; // the clones' look (2026-12-12)
+import { unharmablePerson } from "./townsfolk.js?v=r1480-e10ec81f5025";
+import { hasEcho } from "./echoes.js?v=r1480-e10ec81f5025";
+import { weaponKey } from "./items.js?v=r1480-e10ec81f5025";
+import { latticePassives } from "./transit-lattice.js?v=r1480-e10ec81f5025";
+import { AWAKENED_ARTS } from "./weapon-arts.js?v=r1480-e10ec81f5025";
+import { PLUNGE_AFTERIMAGE_VIEW } from "./brawler-spells.js?v=r1480-e10ec81f5025";
+import { relicStatusDamage, relicStatusDuration, RELIC_STATUS_STRETCH_MAX } from "./relic-armor.js?v=r1480-e10ec81f5025"; // the Timemaster's Garb: the burning swathes
+import { flameClonePose, drawFlameClone, drawFlameCloneCard } from "./flame-clone-view.js?v=r1480-e10ec81f5025"; // the clones' look (2026-12-12)
 
 const f = Object.freeze;
 export const PYROMANCER = f({
@@ -54,7 +54,7 @@ export const PYROMANCER = f({
   // Leap, which makes every jump-attack slam slam twice. Keyed here so it can be changed in one place.
   slamPassive: f({ kind: "echo", id: "spinoRex", name: "Spinosaur's Echo" }),
   swathe: f({ pool: 12, life: 2.5, along: .8, width: .45, arc: 180, points: 5, tick: .5, share: .15, gutter: .45 }),
-  burn: f({ share: .25, seconds: 3 }), // glyphs.js?v=r1472-71816127ee76's own Burn rule: a quarter of the blow each second
+  burn: f({ share: .25, seconds: 3 }), // glyphs.js?v=r1480-e10ec81f5025's own Burn rule: a quarter of the blow each second
   eruption: f({ near: 1.5, radius: 3.5, consumeRadius: 1.25, share: 2.6, perSwathe: .25, maxShare: 3.6, stun: .4, crack: true }),
   // What consumes fire (Tim, 2026-12-12, undecided): "slam", only the Wayfarer's own erupting slam (the fire within
   // `eruption.consumeRadius` of its landing); "every", each clone hit that branches consumes the fire round its foe as well.
@@ -160,6 +160,20 @@ export function pyroSwing(game, now, g, reach, arcDeg) {
   s.power = Math.max(0, Number(game.artPower?.(now)) || 0); s.lit = 0;
   for (let i = 0; i < S.points; i++) if (typeof game.artOpen !== "function" || game.artOpen(pointX(s, i), pointY(s, i))) s.lit |= 1 << i;
   if (!s.lit) { s.on = false; return null; } // all of it over walls
+  return s;
+}
+
+// Movement Mastery (movement-mastery.ts, Tim 2026-12-27: "lava bursts... with the Verge Cleaver"): a dodge pop leaves a ring of
+// burning ground round (x, y), a full-circle swathe `r` tiles out, from the same pool as a swing's (the oldest gives way), at a
+// normal hit's power. It burns, sets burning and feeds the eruption exactly as a swing's swathe does. Returns the swathe, or null.
+export function lavaRing(game, now, x, y, r) {
+  if (!pyroWeapon(game.save) || !Number.isFinite(x) || !Number.isFinite(y)) return null;
+  const K = pyroState(game); let s = K.swathes[0];
+  for (const q of K.swathes) { if (!q.on) { s = q; break; } if (q.age > s.age) s = q; }
+  s.on = true; s.gut = 0; s.x = x; s.y = y; s.ang = 0; s.half = Math.PI; s.r = Math.max(.3, Number(r) || .9); s.w = S.width; s.left = S.life * relicStatusDuration(game.save); s.age = 0;
+  s.power = Math.max(0, Number(game.artPower?.(now)) || 0); s.lit = 0;
+  for (let i = 0; i < S.points; i++) if (typeof game.artOpen !== "function" || game.artOpen(pointX(s, i), pointY(s, i))) s.lit |= 1 << i;
+  if (!s.lit) { s.on = false; return null; }
   return s;
 }
 

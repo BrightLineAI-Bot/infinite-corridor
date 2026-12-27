@@ -10,14 +10,14 @@
 //   - narrow: it never reads save.session.areas, save.digging, save.codex or save.atlas (not even one key: `live` and `track` carry
 //     the region), and never the journal beyond its last few entries;
 //   - inactive until the spider is owned: before that the text is empty and the facts say so.
-import { hashSeed } from "./random.js?v=r1472-71816127ee76";
-import { WORLD_BEASTS } from "./world-beasts.js?v=r1472-71816127ee76";
-import { QUESTS } from "./quests.js?v=r1472-71816127ee76";
-import { THREADS } from "./threads.js?v=r1472-71816127ee76";
-import { REFUGE_NPCS, WAYSTATION_NPCS } from "./types.js?v=r1472-71816127ee76";
-import { RELIC_HUNTER, hunterLevel, relicLeadLive } from "./relic-hunter.js?v=r1472-71816127ee76";
-import { HUNTER_MOMENTS, isLandmark } from "./hunter-moments.js?v=r1472-71816127ee76";
-import { moodOf, moodInfo, bondOf } from "./hunter-talk.js?v=r1472-71816127ee76";
+import { hashSeed } from "./random.js?v=r1480-e10ec81f5025";
+import { WORLD_BEASTS } from "./world-beasts.js?v=r1480-e10ec81f5025";
+import { QUESTS } from "./quests.js?v=r1480-e10ec81f5025";
+import { THREADS } from "./threads.js?v=r1480-e10ec81f5025";
+import { REFUGE_NPCS, WAYSTATION_NPCS } from "./types.js?v=r1480-e10ec81f5025";
+import { RELIC_HUNTER, hunterLevel, relicLeadLive, leadHidden } from "./relic-hunter.js?v=r1480-e10ec81f5025";
+import { HUNTER_MOMENTS, isLandmark } from "./hunter-moments.js?v=r1480-e10ec81f5025";
+import { moodOf, moodInfo, bondOf } from "./hunter-talk.js?v=r1480-e10ec81f5025";
 
 const f = Object.freeze;
 export const HUNTER_MEMORY = f({
@@ -75,7 +75,7 @@ function headingLines(save) {
 }
 function liveLead(save) {
   const list = Array.isArray(save.leads?.rumours) ? save.leads.rumours : [];
-  for (const r of list) if (r?.kind === "relic" && relicLeadLive(save, r)) return r;
+  for (const r of list) if (r?.kind === "relic" && relicLeadLive(save, r) && !leadHidden(save, r)) return r; // (2026-12-27) LEAD_VIEW: a hidden lead is not spoken of
   return null;
 }
 

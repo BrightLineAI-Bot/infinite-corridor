@@ -36,11 +36,11 @@
 // flight are not (a reload ends them). A pause stops it all (update time). A new area clears the birds and the flock (the
 // shield is hers and stays); death ends the shield. Reduced motion holds the wings and swirls still; the low tier draws
 // simpler birds (no trails, no sheen) and fewer (no decorative birds in the flock, fewer feathers).
-import { unharmablePerson } from "./townsfolk.js?v=r1472-71816127ee76";
-import { weaponKey } from "./items.js?v=r1472-71816127ee76";
-import { latticePassives } from "./transit-lattice.js?v=r1472-71816127ee76";
-import { WEAPON_ARTS, artFor, startBladeStream } from "./weapon-arts.js?v=r1472-71816127ee76";
-import { ladderPerfect, windowOf, perfectMul, perfectMessage, chargeRingSpec, ringFromBands, drawChargeRing, CHARGE_RING_PASS } from "./charge-ring.js?v=r1472-71816127ee76"; // the shared charge ring and perfect window (2026-12-16)
+import { unharmablePerson } from "./townsfolk.js?v=r1480-e10ec81f5025";
+import { weaponKey } from "./items.js?v=r1480-e10ec81f5025";
+import { latticePassives } from "./transit-lattice.js?v=r1480-e10ec81f5025";
+import { WEAPON_ARTS, artFor, startBladeStream } from "./weapon-arts.js?v=r1480-e10ec81f5025";
+import { ladderPerfect, windowOf, perfectMul, perfectMessage, chargeRingSpec, ringFromBands, drawChargeRing, CHARGE_RING_PASS } from "./charge-ring.js?v=r1480-e10ec81f5025"; // the shared charge ring and perfect window (2026-12-16)
 
 const f = Object.freeze;
 const STREAM = WEAPON_ARTS.arts["blade-stream"];
@@ -166,6 +166,15 @@ export function nightHawkCut(game, now, hits, base, dx, dy, birds = 1, channelOk
   if (channelOk && K.shield.left > 0 && K.shield.store > 0 && hits) channel(game, K, hits, base, now);
   let last = null; for (let i = 0; i < birds; i++) last = sendDive(game, K, hits, base, dx, dy) || last;
   return last;
+}
+// Movement Mastery (movement-mastery.ts, Tim 2026-12-27: "the crow, Night Hawk, passive for the Fourfold Daggers"): a dodge pop struck
+// `e`: `birds` blackbirds dive on it as a cut's would, each `N.dive.share` of `base` (the weapon's normal hit), from the same bird pool
+// under the same `dive.cap`. Only while Night Hawk is on. Returns the birds sent.
+const POP_HIT = [null]; // one foe, reused (no allocation a pop)
+export function hawkPopDive(game, e, base, birds = 1) {
+  if (!game?.save || !nightHawkOn(game.save) || !hittable(e)) return 0; const K = nightHawkState(game), p = game.player; POP_HIT[0] = e; let n = 0;
+  const dx = fx(e) - (p.x + .5), dy = fy(e) - (p.y + .45); for (let i = 0; i < birds; i++) if (sendDive(game, K, POP_HIT, base, dx, dy)) n++;
+  POP_HIT[0] = null; return n;
 }
 function sendDive(game, K, hits, base, dx, dy) {
   const p = game.player, cx = p.x + .5, cy = p.y + .45, dl = Math.hypot(dx, dy) || 1, ax = (Number(dx) || 1) / dl, ay = (Number(dy) || 0) / dl;

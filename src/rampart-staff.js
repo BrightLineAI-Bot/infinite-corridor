@@ -44,10 +44,10 @@
 //
 // Phase 2 (the Skull Clamp, skull-clamp.ts): its notes, refrains and Codas are its own; here it grants the shield (shieldStrength)
 // and its Ironmind refrain folds into the damage taken and Ballast's gain (CLAMP_TAKEN, CLAMP_BALLAST). Nothing here reads the Tool.
-import { unharmablePerson } from './townsfolk.js?v=r1472-71816127ee76';
-import { latticePassives } from './transit-lattice.js?v=r1472-71816127ee76';
-import { RAMPART_ITEM, isRampartStaff, isSkullClamp } from './items.js?v=r1472-71816127ee76';
-import { ladderPerfect, windowOf, perfectMessage, PERFECT_BONUS } from './charge-ring.js?v=r1472-71816127ee76';
+import { unharmablePerson } from './townsfolk.js?v=r1480-e10ec81f5025';
+import { latticePassives } from './transit-lattice.js?v=r1480-e10ec81f5025';
+import { RAMPART_ITEM, isRampartStaff, isSkullClamp } from './items.js?v=r1480-e10ec81f5025';
+import { ladderPerfect, windowOf, perfectMessage, PERFECT_BONUS } from './charge-ring.js?v=r1480-e10ec81f5025';
 
 const f = Object.freeze;
 const FISSURE_MAX = 3; // stonewake.fissure.max and its pool (Tim, 2026-12-19)
@@ -262,6 +262,12 @@ function blowAngle(game) {
   const a = game.save?.lastAim; return Math.atan2(Number(a?.y) || 0, Number(a?.x) || 1);
 }
 export const rampartShield = (game) => { const S = game?.rampart?.shield; return S && !(S.broken > 0) ? S.hp : 0; };
+// Movement Mastery (movement-mastery.ts, Tim 2026-12-27): a dodge whose pops land adds `n` Ballast (never past its cap, held as a
+// gain is), so dodging builds the force Groundswell and Stonewake spend. Only with the staff. Returns the Ballast added.
+export function rampartPopBallast(game, n) {
+  if (!rampartKit(game?.save) || !(n > 0)) return 0; const K = rampartState(game), add = Math.max(0, Math.min(n, ballastMax(game.save) - K.ballast)); if (!(add > 0)) return 0;
+  K.ballast += add; K.hold = R.ballast.hold; K.stats.ballast += add; return add;
+}
 function spendBallast(K) { const b = K.ballast; K.ballast = 0; K.hold = 0; K.stats.spent += b; return b; }
 
 // ---------------------------------------------------------------- the Ironwood Guard and the Riposte (spell-aegis.ts parryBlow)

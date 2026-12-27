@@ -3,12 +3,12 @@
 // technology: chasm canyons, lava bogs, underground rivers, frozen grottoes with falling snow, bone crypts and fungal
 // hollows. It returns the same map contract as generator 4 (entry/exit, chest, trap, guardian spawn), so encounters,
 // discovery, completion and the monster pack work unchanged. Histories pinned to generators 2-4 never see it.
-import { rng, hashSeed } from "./random.js?v=r1472-71816127ee76";
-import { annotateDungeon, DUNGEON_SIZE_PROFILES } from "./dungeon-framework.js?v=r1472-71816127ee76";
-import { DUNGEON_LAYOUT_VERSION } from "./dungeon-variation.js?v=r1472-71816127ee76";
-import { carvePattern, stitchPattern, PATTERN_CATALOG, ORGANIC_CATALOG } from "./pattern-dungeons.js?v=r1472-71816127ee76";
-import { LANDSCAPE_VERSION, ensureReturnable, trappedTiles, addRamps, valueNoise } from "./landscape.js?v=r1472-71816127ee76";
-import { crossingPlan, planPoints, crossingMasonry, CROSSING_VARIETY } from "./crossing-variety.js?v=r1472-71816127ee76";
+import { rng, hashSeed } from "./random.js?v=r1480-e10ec81f5025";
+import { annotateDungeon, DUNGEON_SIZE_PROFILES } from "./dungeon-framework.js?v=r1480-e10ec81f5025";
+import { DUNGEON_LAYOUT_VERSION } from "./dungeon-variation.js?v=r1480-e10ec81f5025";
+import { carvePattern, stitchPattern, PATTERN_CATALOG, ORGANIC_CATALOG } from "./pattern-dungeons.js?v=r1480-e10ec81f5025";
+import { LANDSCAPE_VERSION, ensureReturnable, trappedTiles, addRamps, valueNoise } from "./landscape.js?v=r1480-e10ec81f5025";
+import { crossingPlan, planPoints, crossingMasonry, CROSSING_VARIETY } from "./crossing-variety.js?v=r1480-e10ec81f5025";
 
 export const DUNGEON_GENERATOR_V5 = 5;
 export const LAYOUTS = ["spine", "hub", "ring", "cavern", "crypt", "descent"];

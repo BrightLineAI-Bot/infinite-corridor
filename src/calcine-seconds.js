@@ -10,11 +10,11 @@
 // The story names a crossing (a dungeon) for it; built, it is a walled vault on one overworld section, as the other outer quests
 // are, so it is laid by the section's own generation step and pinned with its layout.
 //
-// Pure data and the vault's ground (imports only random.ts, machine-homeworld.ts and calcine-slip.js?v=r1472-71816127ee76's clearing helpers). The save,
-// the place, the compass and the Journal's lead are calcine.js?v=r1472-71816127ee76's; the game's hooks calcine-run.js?v=r1472-71816127ee76's; the drawings calcine-render.js?v=r1472-71816127ee76's.
-import { hashSeed } from "./random.js?v=r1472-71816127ee76";
-import { MACHINE_HOMEWORLD } from "./machine-homeworld.js?v=r1472-71816127ee76";
-import { clearFormsInto, clearLanes } from "./calcine-slip.js?v=r1472-71816127ee76";
+// Pure data and the vault's ground (imports only random.ts, machine-homeworld.ts and calcine-slip.js?v=r1480-e10ec81f5025's clearing helpers). The save,
+// the place, the compass and the Journal's lead are calcine.js?v=r1480-e10ec81f5025's; the game's hooks calcine-run.js?v=r1480-e10ec81f5025's; the drawings calcine-render.js?v=r1480-e10ec81f5025's.
+import { hashSeed } from "./random.js?v=r1480-e10ec81f5025";
+import { MACHINE_HOMEWORLD } from "./machine-homeworld.js?v=r1480-e10ec81f5025";
+import { clearFormsInto, clearLanes } from "./calcine-slip.js?v=r1480-e10ec81f5025";
 
 export const THE_SECONDS = {
   layout: 1, // the vault's layout version (save.calcine.secondsLayout pins it per journey)

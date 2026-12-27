@@ -19,8 +19,8 @@
 // The route is proved on foot (dinoWildsRoute: four-way steps on open, non-lethal ground; no jump, no tool, no mount): the exit, the
 // guardian, the cache and every pack are reached from the entry, or the map is not laid.
 // Pure and deterministic on (seed, id, version). Bounded: one layout, a fixed number of breadth-first passes over 1,600 tiles.
-import { hashSeed } from "./random.js?v=r1472-71816127ee76";
-import { sectionRegion } from "./landscape.js?v=r1472-71816127ee76";
+import { hashSeed } from "./random.js?v=r1480-e10ec81f5025";
+import { sectionRegion } from "./landscape.js?v=r1480-e10ec81f5025";
 
 const f = (o) => { for (const v of Object.values(o)) if (v && typeof v === "object" && !Object.isFrozen(v)) f(v); return Object.freeze(o); };
 

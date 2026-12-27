@@ -33,9 +33,9 @@
 // fixed pools made once (game.greatbow); hit ledgers are fixed arrays; nothing is allocated per frame. Saved: the record below
 // (playerRuntime.greatbow): the hold, the arrows in flight, the rain, the trail strikes, the fire, the marks and the bleeds,
 // resumed exactly in their area. Durable: save.greatbow (items.ts ensureGreatbow: the find and forge record only).
-import { GREATBOW_ITEM } from './items.js?v=r1472-71816127ee76';
-import { relicStatusDamage, relicStatusDuration, RELIC_STATUS_STRETCH_MAX } from './relic-armor.js?v=r1472-71816127ee76'; // the Timemaster's Garb: the mark and the bleed
-import { ladderPerfect, perfectMul, perfectMessage } from './charge-ring.js?v=r1472-71816127ee76'; // the shared perfect window (2026-12-16)
+import { GREATBOW_ITEM } from './items.js?v=r1480-e10ec81f5025';
+import { relicStatusDamage, relicStatusDuration, RELIC_STATUS_STRETCH_MAX } from './relic-armor.js?v=r1480-e10ec81f5025'; // the Timemaster's Garb: the mark and the bleed
+import { ladderPerfect, perfectMul, perfectMessage } from './charge-ring.js?v=r1480-e10ec81f5025'; // the shared perfect window (2026-12-16)
 
 export const GREATBOW = Object.freeze({
   key: GREATBOW_ITEM.key, name: GREATBOW_ITEM.name, property: GREATBOW_ITEM.property, damageType: 'physical', passive: 'predators-eye', version: 1,
@@ -146,6 +146,20 @@ export function greatbowSpread(g, e) {
     if (markFoe(g, e, R.seconds, m.gen + 1)) { m.cd = R.cooldown; flash(k, 'mark', fx(e), fy(e), .5); return true; }
   }
   return false;
+}
+// Movement Mastery (movement-mastery.ts, Tim 2026-12-27: "the Hunter's Mark... that spreads, and the bleed from Rain of Arrows"): a
+// dodge pop struck `e` for `amount`. A marked foe bleeds (the Rain's own bleed, `bleedShare` of the pop a tick, refreshed, never
+// stacked); an unmarked one within `spread` tiles of a marked foe is marked for `seconds` (a spread mark: one step past its source).
+// Returns "bleed", "mark" or "".
+export function greatbowPopFeed(g, e, amount, spread, seconds, bleedShare) {
+  const k = g?.greatbow; if (!k || !eligible(g, e) || !(amount > 0)) return '';
+  if (greatbowMarked(g, e)) { bleedFoe(g, e, amount * bleedShare); return 'bleed'; }
+  for (const m of k.marks) {
+    if (!m.on || !(m.left > 0)) continue; const s = m.foe && String(m.foe.id) === m.id && !m.foe.dead ? m.foe : foeById(g, m.id); if (!s || s === e) continue;
+    if (Math.hypot(fx(s) - fx(e), fy(s) - fy(e)) > spread + bodyPad(e)) continue;
+    if (markFoe(g, e, seconds, m.gen + 1)) { flash(k, 'mark', fx(e), fy(e), .5); return 'mark'; }
+  }
+  return '';
 }
 // What a ranged blow from anything but the bow gains on a marked foe (hit-cast-passives.ts passiveHit): `src` is a shot or a
 // tool's blow, never melee, a spell or a reflect. The bow's own arrows take it here, before their blow.

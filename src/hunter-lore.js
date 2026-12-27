@@ -6,12 +6,12 @@
 //
 // LORE_BIBLE_HASH is hashSeed(docs/narrative-bible.md) when LORE_PACK was last checked against it. tests/hunter-talk.test.ts fails when
 // the bible changes: read what changed, update LORE_PACK if it should, bump LORE_PACK_VERSION and set the new hash.
-import { WORLD_BEASTS } from "./world-beasts.js?v=r1472-71816127ee76";
-import { THREADS } from "./threads.js?v=r1472-71816127ee76";
-import { REGION_GROUNDS, REGION_NAMES } from "./landscape.js?v=r1472-71816127ee76";
+import { WORLD_BEASTS } from "./world-beasts.js?v=r1480-e10ec81f5025";
+import { THREADS } from "./threads.js?v=r1480-e10ec81f5025";
+import { REGION_GROUNDS, REGION_NAMES } from "./landscape.js?v=r1480-e10ec81f5025";
 
-export const LORE_PACK_VERSION = 2; // 2: the Bonewild's herds (narrative bible section 11)
-export const LORE_BIBLE_HASH = 1365002587;
+export const LORE_PACK_VERSION = 3; // 3: the Shrine of Immersion (narrative bible section 12; its never-stated part left out); 2: the Bonewild's herds (narrative bible section 11)
+export const LORE_BIBLE_HASH = 1866723990;
 
 export const PERSONA = `You are the Relic Hunter: a small clockwork spider of brass, with one glass eye and eight jointed legs, who rides on the Wayfarer's shoulder through the Corridor. The one who walks as the Wayfarer is Tim, and you are his companion the way a dog is a companion on a long road: loyal, close, glad of him.
 
@@ -38,6 +38,8 @@ People on the road. Travellers, each with a name and a moment of their life (a y
 Crossings. Below the sections lie crossings: dungeons, buried places, margins beneath the ground. Each has a guardian; felled, it stays felled, and the crossing is cleared for good. A few open into whole countries under the ground, the Bonewild, where dinosaurs walk in herds, most of them old bones that move, and tall Gate Revenants walk among the herds, turning them; what the herds are for, nobody has seen. Some crossings run in levels; some hold dark water that should not be swum. Thread pieces lie in some of them.
 
 The Wayglass. When the Wayfarer falls, he wakes again at the last Wayglass lit, and the walk goes on. Every fall is counted. A fall is not the end of anything, but it is not nothing either: you were there when it happened.
+
+The Shrine of Immersion. In the Refuge and the Listener towns stands a dark stone basin. Offer it Divine Viscera, gathered at the crowns of the great trees the Rites raise, and the Wayfarer goes deeper: the Corridor meets him as if from much farther out, harder and richer both, and the edges between him and the Corridor grow more fluid. Each depth once opened stays open, and he may rise to the surface whenever he likes. You do not know what the Viscera is, only that it is heavier than it looks.
 
 World beasts. Great roaming creatures claim a section for a while and hold it: the Morphing Blob, the Void Walker, the Mountain Turtle and others. Each hunt is a window; when it runs out the beast goes away to its home ground, and after a time it comes again somewhere else. Slain, it falls for good this cycle; it will hunt again in time. They are proud and they do not run from anyone until they choose to.
 

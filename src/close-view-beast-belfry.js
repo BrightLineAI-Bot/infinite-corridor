@@ -4,10 +4,10 @@
 // three window shutters). 21 bones. Box-and-prism masonry with chamfered edges at full; the windows and the door's throat are emissive
 // (they glow, flare for Choir Windows, and burn while it inhales); the bell is a lathe of bronze that flashes as it tolls. A broken leg's
 // knee and foot are laid at nothing (drawn missing). Meshes are built once per tier and cached; a frame writes only the bones.
-import { BELFRY } from "./belfry.js?v=r1472-71816127ee76";
-import { createBelfryPose, belfryPose, BEL_STRIDE, BELFRY_FORM } from "./belfry-rig.js?v=r1472-71816127ee76";
-import { BELFRY_ART } from "./belfry-render.js?v=r1472-71816127ee76";
-import { defineSkeleton, createPose, resetPose, setWorldAxes, resolveBone, writeSkin, meshBuilder, clamp01, TIER_DETAIL } from "./close-view-beast-rig.js?v=r1472-71816127ee76";
+import { BELFRY } from "./belfry.js?v=r1480-e10ec81f5025";
+import { createBelfryPose, belfryPose, BEL_STRIDE, BELFRY_FORM } from "./belfry-rig.js?v=r1480-e10ec81f5025";
+import { BELFRY_ART } from "./belfry-render.js?v=r1480-e10ec81f5025";
+import { defineSkeleton, createPose, resetPose, setWorldAxes, resolveBone, writeSkin, meshBuilder, clamp01, TIER_DETAIL } from "./close-view-beast-rig.js?v=r1480-e10ec81f5025";
 
 const hex = (s) => parseInt(s.slice(1), 16), A = BELFRY_ART, FO = BELFRY_FORM;
 const COL = Object.freeze({ stone: hex("#b9aa8d"), dark: hex("#7b6d58"), roof: hex(A.roof), timber: hex(A.timber), bronze: hex(A.bronze), bronzeHi: hex(A.bronzeHi), window: hex(A.window), glow: hex(A.glow), maw: hex(A.maw), door: hex(A.door) });

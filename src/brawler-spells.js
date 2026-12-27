@@ -1,8 +1,8 @@
-import { interiorCeilingHeight, interiorArchAt, INTERIOR_TRAVERSAL } from './vehicle-gates.js?v=r1472-71816127ee76';
-import { PRIMARY_PROFILES, primaryProfile } from './items.js?v=r1472-71816127ee76';
-import { sweepIndicator, drawSweepSwing } from './great-sweep.js?v=r1472-71816127ee76';
-import { sampleCycloneMotion } from './action-motion.js?v=r1472-71816127ee76'; // the Cyclone Heel's motion, shared with Close View
-import { perfectLo, perfectHi } from './glyphs.js?v=r1472-71816127ee76'; // Gathered Breath's wider perfect window (CHARGE_GLYPH.window)
+import { interiorCeilingHeight, interiorArchAt, INTERIOR_TRAVERSAL } from './vehicle-gates.js?v=r1480-e10ec81f5025';
+import { PRIMARY_PROFILES, primaryProfile } from './items.js?v=r1480-e10ec81f5025';
+import { sweepIndicator, drawSweepSwing } from './great-sweep.js?v=r1480-e10ec81f5025';
+import { sampleCycloneMotion } from './action-motion.js?v=r1480-e10ec81f5025'; // the Cyclone Heel's motion, shared with Close View
+import { perfectLo, perfectHi } from './glyphs.js?v=r1480-e10ec81f5025'; // Gathered Breath's wider perfect window (CHARGE_GLYPH.window)
 const SWEEP_DRAW = {}; // reused each frame
 
 // Brawler spells (release 483; Tim, 2026-10-27: "we can even have like spell sword spells... like a giant hammer that comes

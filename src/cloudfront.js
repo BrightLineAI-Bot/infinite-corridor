@@ -1,6 +1,6 @@
 // The Cloudfront (Tim, 2026-12-04): a magic tool. A small dark storm cloud follows the Wayfarer and stays above her; when a foe
 // comes near it darts over, drops a lightning bolt that chains on, and drifts back. The tool button splits it. This module holds
-// the numbers (CLOUDFRONT and its tables), the find (one at every Infinite tier, sky-hammer.js?v=r1472-71816127ee76's shared tiered-find helpers), the
+// the numbers (CLOUDFRONT and its tables), the find (one at every Infinite tier, sky-hammer.js?v=r1480-e10ec81f5025's shared tiered-find helpers), the
 // clouds' runtime (fixed pools), Shock and Soaked, the exact-resume record and the HUD label; cloudfront-view.ts draws it all.
 // game.ts holds only thin hooks: fireSecondary -> cloudPress, update -> tickCloudfront, the blow (cloudBlow), the power
 // (cloudPower), the save (savedCloudfront / restoreCloudfront) and the find's laying and opening.
@@ -67,9 +67,9 @@
 // every tool's pending Echo copies are: game.ts glyphTimers are never saved).
 // Bounds: one runtime record per Game (game.cloudfront), fixed pools made once: `pools.clouds` clouds, `bolts`, `puddles`,
 // `waves`, `bursts`, `echoes` (pending echo bolts), a `chains + 1` pick list. Nothing is allocated per frame; everything runs on the update's dt.
-import { registerTierFind, ensureTierFinds, layTierFinds, tierFindScent, openTierFind, chooseTierFinds, liftedRecord, pulseGate, refillPulse, pulseVolatile } from "./sky-hammer.js?v=r1472-71816127ee76";
-import { GLYPHS } from "./glyphs.js?v=r1472-71816127ee76";
-import { relicStatusDuration, RELIC_STATUS_STRETCH_MAX } from "./relic-armor.js?v=r1472-71816127ee76"; // the Timemaster's Garb: Soaked, Shocked and Electrified run longer
+import { registerTierFind, ensureTierFinds, layTierFinds, tierFindScent, openTierFind, chooseTierFinds, liftedRecord, pulseGate, refillPulse, pulseVolatile } from "./sky-hammer.js?v=r1480-e10ec81f5025";
+import { GLYPHS } from "./glyphs.js?v=r1480-e10ec81f5025";
+import { relicStatusDuration, RELIC_STATUS_STRETCH_MAX } from "./relic-armor.js?v=r1480-e10ec81f5025"; // the Timemaster's Garb: Soaked, Shocked and Electrified run longer
 
 // Balance (2026-12-04, against every tool at level 15, item power 17, its stat 10, 60 s): the shares below were cut to .4 of the
 // first build's (bolt 1, chain .6, pop .9, conduct .55, wave .6), which kept up at six clouds dealt 2.4x the best tool on one foe;
@@ -203,7 +203,7 @@ const solid = (rec) => { rec.view.solid = true; return rec; }; // the cloud stan
 const freshCloud = (i) => solid(liftedRecord({ i, on: false, mode: "home", x: NaN, y: NaN, z: 0, foe: null, t: 0, life: 0, dartT: 0, linger: 0, born: 0, flash: 0, phase: i * 1.7, hx: 0, hy: 0, tempo: 1 }));
 const freshBolt = () => solid(liftedRecord({ on: false, life: 0, max: 1, x0: 0, y0: 0, z0: 0, x1: 0, y1: 0, z1: 0, seed: 0, chain: false, echo: false }));
 const freshEcho = () => ({ on: false, wait: 0, cloud: null, foe: null, share: 0 }); // a pending echo bolt (runtime only; never saved)
-const freshPuddle = () => ({ on: false, x: 0, y: 0, r: 0, life: 0, max: 1, zap: 0, seq: 0, used: -1 });
+const freshPuddle = () => ({ on: false, x: 0, y: 0, r: 0, life: 0, max: 1, zap: 0, seq: 0, used: -1, storm: false }); // `storm`: Movement Mastery's (stormPuddle)
 const freshWave = () => solid(liftedRecord({ on: false, x: 0, y: 0, dx: 1, dy: 0, left: 0, power: 0, age: 0, seq: 0, n: 0, hits: new Array(CLOUDFRONT.wave.hits).fill(null) }));
 const freshBurst = () => solid(liftedRecord({ life: 0, max: 1, x: 0, y: 0, r: 0, kind: "" }));
 export function createCloudState(where = "") {
@@ -229,6 +229,14 @@ const mix = (n) => { let h = (n | 0) ^ 0x9e3779b9; h = Math.imul(h ^ (h >>> 16),
 function oldest(list, live, age) { let o = list[0]; for (const q of list) { if (!live(q)) return q; if (age(q) < age(o)) o = q; } return o; }
 function burst(K, kind, x, y, r, life) { const b = oldest(K.bursts, (q) => q.life > 0, (q) => q.life); b.kind = kind; b.x = x; b.y = y; b.r = r; b.life = life; b.max = life; return b; }
 function boltFx(K, x0, y0, z0, x1, y1, z1, chain, echo = false) { const b = oldest(K.bolts, (q) => q.life > 0, (q) => q.life), L = chain ? CLOUD_VIEW.chainLife : CLOUD_VIEW.boltLife; K.boltSeq = (K.boltSeq + 1) % 1e9; b.on = true; b.life = L; b.max = L; b.x0 = x0; b.y0 = y0; b.z0 = z0; b.x1 = x1; b.y1 = y1; b.z1 = z1; b.seed = K.boltSeq; b.chain = chain; b.echo = echo; }
+// Movement Mastery's storm puddle (movement-mastery.ts, 2026-12-27): a dodge whose pops land lays one at (x, y), `r` tiles, `life` s,
+// in the puddle pool (the oldest replaced; awake or not). It conducts every bolt as the rain's puddles do (conduct) and is drawn
+// with a charged rim (`storm`). Returns the puddle, or null where the ground is closed.
+export function stormPuddle(game, x, y, r, life) {
+  if (!Number.isFinite(x) || !Number.isFinite(y) || !(r > 0) || !(life > 0) || !open(game, x, y)) return null;
+  const K = cloudState(game); let d = null; for (const q of K.puddles) { if (!q.on) { d = q; break; } if (!d || q.life < d.life) d = q; }
+  K.seq = (K.seq + 1) % 1e9; d.on = true; d.x = x; d.y = y; d.r = r; d.life = life; d.max = life; d.zap = .25; d.seq = K.seq; d.used = -1; d.storm = true; return d;
+}
 // A cloud's home: the original over her; the extras on a turning ring round her.
 function homeOf(K, c, p) {
   const C = CLOUDFRONT.cloud; if (c.i === 0) { c.hx = pcx(p); c.hy = pcy(p) - .05; return; }
@@ -435,7 +443,7 @@ function tickRain(game, K, t, now) {
   while (K.puddleT <= 0) { K.puddleT += R.every; K.seq = (K.seq + 1) % 1e9;
     const a = mix(K.seq * 2 + 1) * TAU, r = R.radius * R.scatter * Math.sqrt(mix(K.seq * 2 + 2)), x = c.x + Math.cos(a) * r, y = c.y + Math.sin(a) * r;
     if (!open(game, x, y)) continue;
-    const d = oldest(K.puddles, (q) => q.on, (q) => q.life); Object.assign(d, { on: true, x, y, r: R.puddle * (.8 + .4 * mix(K.seq * 3)), life: R.life, max: R.life, zap: 0, seq: K.seq, used: -1 }); }
+    const d = oldest(K.puddles, (q) => q.on, (q) => q.life); Object.assign(d, { on: true, x, y, r: R.puddle * (.8 + .4 * mix(K.seq * 3)), life: R.life, max: R.life, zap: 0, seq: K.seq, used: -1, storm: false }); }
 }
 function tickWave(game, K, q, t, now) {
   const W = CLOUDFRONT.wave; q.age += t; const step = W.speed * t, n = Math.max(1, Math.ceil(step / W.step)), d = Math.min(q.left, step) / n;
@@ -495,7 +503,7 @@ export function savedCloudfront(game, now = Number(game?.lastUpdateNow) || 0) {
   const soakedFoes = []; for (const e of enemies) { if (soakedFoes.length >= 24) break; const u = SOAK.get(e); if (u !== undefined && u > n && e.id != null) soakedFoes.push({ id: String(e.id), left: r3((u - n) / 1000) }); }
   return { v: 1, where: K.where, seq: K.seq, ready: r3(Math.max(0, K.readyAt - n) / 1000), pop: r3(Math.max(0, K.popAt - n) / 1000), wave: r3(Math.max(0, K.waveAt - n) / 1000), budget: r3(K.budget), spin: r3(K.spin), rain: r3(K.rainT), puddle: r3(K.puddleT),
     clouds: K.clouds.filter((c) => c.on).map((c) => ({ i: c.i, x: r3(c.x), y: r3(c.y), t: r3(c.t), life: r3(c.life) })),
-    puddles: K.puddles.filter((d) => d.on).map((d) => ({ x: r3(d.x), y: r3(d.y), r: r3(d.r), life: r3(d.life) })),
+    puddles: K.puddles.filter((d) => d.on).map((d) => d.storm ? { x: r3(d.x), y: r3(d.y), r: r3(d.r), life: r3(d.life), storm: 1 } : { x: r3(d.x), y: r3(d.y), r: r3(d.r), life: r3(d.life) }), // `storm` (additive): a Movement Mastery puddle
     waves: K.waves.filter((q) => q.on).map((q) => ({ x: r3(q.x), y: r3(q.y), dx: r3(q.dx), dy: r3(q.dy), left: r3(q.left), power: r3(q.power), age: r3(q.age), hits: q.hits.slice(0, q.n).map(String) })),
     soaked: soakedFoes };
 }
@@ -511,7 +519,7 @@ export function restoreCloudfront(game, r, now = Number(game?.lastUpdateNow) || 
     homeOf(K, c, game.player); Object.assign(c, { on: true, mode: "home", x: q.x, y: q.y, z: liftOf(c), foe: null, t: num(q.t, 0, CLOUDFRONT.cloud.every), life: q.i === 0 ? 0 : num(q.life, 0, S.life), born: 0, flash: 0, dartT: 0, linger: 0 });
     if (c.i > 0 && !(c.life > 0)) c.on = false;
   }
-  for (const [i, q] of (Array.isArray(r.puddles) ? r.puddles : []).slice(0, K.puddles.length).entries()) { if (!plain(q) || ![q.x, q.y].every(Number.isFinite)) continue; Object.assign(K.puddles[i], { on: true, x: q.x, y: q.y, r: num(q.r, .2, 2, CLOUDFRONT.rain.puddle), life: num(q.life, 0, CLOUDFRONT.rain.life), max: CLOUDFRONT.rain.life, zap: 0, seq: i, used: -1 }); if (!(K.puddles[i].life > 0)) K.puddles[i].on = false; }
+  for (const [i, q] of (Array.isArray(r.puddles) ? r.puddles : []).slice(0, K.puddles.length).entries()) { if (!plain(q) || ![q.x, q.y].every(Number.isFinite)) continue; Object.assign(K.puddles[i], { on: true, x: q.x, y: q.y, r: num(q.r, .2, 2, CLOUDFRONT.rain.puddle), life: num(q.life, 0, CLOUDFRONT.rain.life), max: CLOUDFRONT.rain.life, zap: 0, seq: i, used: -1, storm: q.storm === 1 }); if (!(K.puddles[i].life > 0)) K.puddles[i].on = false; }
   for (const [i, q] of (Array.isArray(r.waves) ? r.waves : []).slice(0, K.waves.length).entries()) {
     if (!plain(q) || ![q.x, q.y, q.dx, q.dy].every(Number.isFinite)) continue; const o = K.waves[i], m = Math.hypot(q.dx, q.dy) || 1;
     Object.assign(o, { on: true, x: q.x, y: q.y, dx: q.dx / m, dy: q.dy / m, left: num(q.left, 0, CLOUDFRONT.wave.range), power: num(q.power, 0, 1e9), age: num(q.age, 0, 10), seq: i, n: 0 }); o.hits.fill(null);
