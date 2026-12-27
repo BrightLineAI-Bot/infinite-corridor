@@ -97,7 +97,10 @@ export const MAGE_MASTER = f({
   // frame of the dodge and once more as she lands. Walking leaves them where they stand. A spot that is a wall, unwalkable or
   // lethal ground (game.mageFooting, else artOpen) holds the mage at its last good spot. Only its place changes: casting, its
   // cooldown, target, lifetime, the seal and the pylon are as ever.
-  drift: f({ radius: 6 }),
+  // Then ("if the mages are super far away, they'll get pulled in when I dodge and reset in a standard formation; otherwise they stay
+  // within the same distance of me"): a mage further than `radius` takes its `formation` slot instead: `ring` tiles out, slot k at
+  // `start` + k x `step` radians (the slot of its place among the live mages), so far mages close up round her in one shape.
+  drift: f({ radius: 6, formation: f({ ring: 1.8, start: -Math.PI / 2, step: 2 * Math.PI / 3 }) }),
   // Forestroke (brawler-spells.ts FORESTROKE; Tim, 2026-12-27: "Forestroke is not casting the mages in Mage Master"): the spell
   // releases the ladder's small band (the seal with Transpose, else the burst, and the Mage buff) and then, with `summon`, the
   // full band's summoning as a full charge makes it (never perfect): a mage for a pip (`mages.cap` at most, the oldest giving
@@ -390,8 +393,9 @@ function tickWave(game, K, w, dt, now) {
 export function mageDrift(game, now, until) {
   const K = game?.mageMaster; if (!K) return 0; const p = game.player; if (!p) return 0;
   const px = p.x + .5, py = p.y + .45, R = M.drift.radius; let n = 0;
-  for (const m of K.mages) { if (!m.on) { m.drift = false; continue; } let ox = m.x - px, oy = m.y - py; const d = Math.hypot(ox, oy);
-    if (!Number.isFinite(d)) { m.drift = false; continue; } if (d > R) { ox *= R / d; oy *= R / d; } m.ox = ox; m.oy = oy; m.drift = true; n++; }
+  const F = M.drift.formation; let k = -1;
+  for (const m of K.mages) { if (!m.on) { m.drift = false; continue; } k++; let ox = m.x - px, oy = m.y - py; const d = Math.hypot(ox, oy);
+    if (!Number.isFinite(d)) { m.drift = false; continue; } if (d > R) { const a = F.start + k * F.step; ox = Math.cos(a) * F.ring; oy = Math.sin(a) * F.ring; } m.ox = ox; m.oy = oy; m.drift = true; n++; }
   K.driftUntil = n ? Math.max(Number(now) || 0, Number(until) || 0) : 0; return n;
 }
 // Through the dodge and once as she lands: each drifting mage to her place plus its offset, if it can stand there.

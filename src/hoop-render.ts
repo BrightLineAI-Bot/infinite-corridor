@@ -7,10 +7,15 @@
 // Cheap: the outer rim with its eyes and spokes, and the central eye, are painted once each into small canvases per size, half and tier
 // (the haunts' way, monster-render.ts cachedHaunt; bounded) and stamped; the inner rings are two strokes and a few small fills a frame,
 // placed by arithmetic (nothing allocated). Reduced motion: the inner rings turn slowly and nothing shimmers. The low tier: fewer eyes.
+// Wheels Within Wheels and Hoop Lash (2026-12-27): its three inner rings (the upright, the tilted and the small core ring round the eye)
+// shudder apart in a windup and leave the body: a rolled ring stands on its edge and rolls, its eyes turning; a disc flies flat at
+// `discLift` tiles, rimmed in fire with two fading ghosts behind it; a lashed ring hangs at the end of a fiery tether from the eye with
+// a smear along its swing. While they are out the eye flares, ringed by a pulsing amber halo (its weak point). All strokes and small
+// fills, no gradient, at most three rings.
 // Its ground: the marked lanes (the rebound's too), the Coin Spin's ring, the Wobble Fall's shadow (DANGER pink while marked), the Fire
 // Wheel's glowing floor and fireballs, the beams' scorch, spokes in flight, dust and sparks. The beams themselves are drawn from the eye.
 // Reads only the pose contract (hoopwarden.ts); pure drawing.
-import { HOOP, HOOP_KIND, hoopHeading } from "./hoopwarden.ts";
+import { HOOP, HOOP_KIND, hoopHeading, hoopRingAt } from "./hoopwarden.ts";
 
 const TAU = Math.PI * 2;
 export const HOOP_ART = Object.freeze({ rim: "#b98a3e", rimLight: "#e6bd6a", rimDark: "#6e4a22", bone: "#e9dcc0", boneDark: "#a8987a", blade: "#d8dde2", outline: "#2a1a0c", hub: "#3a2412",
@@ -24,7 +29,14 @@ export const HOOP_DANGER = Object.freeze({ fill: "rgba(255,80,190,.18)", fillStr
 // flat wheel's squash, the beams' widths (tiles), the sprite cache's bound.
 export const HOOP_FORM = Object.freeze({ rimBand: .2, bone: .06, inner: .74, tilt: .56, tiltAngle: .8, innerRate: 1.2, tiltRate: -1.8, quiet: .12,
   eyes: Object.freeze({ rim: 10, rimLow: 6, inner: 6, innerLow: 3, tilt: 4, tiltLow: 0 }), eye: .115, central: .25, veins: 9, flat: .38, spokes: 4,
-  blades: 4, bladeOut: .24, beamWidth: .28, aimWidth: .04, beamDraw: 34, wobble: .14, sprites: 32, ballR: .2 });
+  blades: 4, bladeOut: .24, beamWidth: .28, aimWidth: .04, beamDraw: 34, wobble: .14, sprites: 32, ballR: .2,
+  // the core ring round the eye (radius, turn, tilt, eyes full/low); a seated ring's drift apart and shudder (px); a flying disc's height
+  // (tiles), squash, spin (radians a second) and ghosts; a rolled ring's dust; a lashed ring's spin, tether widths and swing smear
+  core: .42, coreRate: 2.6, coreTilt: -.5, coreEyes: 3, coreEyesLow: 0, part: .45, halo: 2.2, shudder: 1.6, discLift: .6, discSquash: .45, discSpin: 11, ghosts: 2, ghostStep: .035,
+  lashSpin: 9, tether: .07, smear: .7, pathSamples: 20, orbitSamples: 30 });
+// the inner rings' radii (× the wheel's radius), by `which` (0 upright, 1 tilted, 2 core)
+const RING_FRAC = Object.freeze([HOOP_FORM.inner, HOOP_FORM.tilt, HOOP_FORM.core]);
+const PT = { x: 0, y: 0 }; // the one scratch point for paths and ghosts (no allocation a frame)
 const sprites = new Map();
 export const hoopSpriteCount = () => sprites.size;
 const radiusOf = (e) => e?.hoopHalf ? HOOP.body.halfRadius : HOOP.body.radius;
@@ -96,8 +108,16 @@ export function drawHoop(ctx, e, s, now, ox = 0, oy = 0, presentation = null) {
   ctx.save(); if (e.dead) ctx.globalAlpha *= .6;
   ctx.fillStyle = A.shadow; ctx.beginPath(); ctx.ellipse(gx, gy, r * .9, r * (.24 + .3 * q.flat), 0, 0, TAU); ctx.fill();
   ctx.save(); ctx.translate(cx, cy); if (q.sway) ctx.rotate(q.sway); ctx.scale(q.sx, q.sy);
-  // the inner rings (a whole wheel only), behind the outer rim's spokes
-  if (!half && !e.dead) { const fire = e.hoopState === "fire" ? 3 : 1; ring(ctx, r * F.inner, t * F.innerRate * fire, 0, low ? F.eyes.innerLow : F.eyes.inner, r * F.eye * .9, A); if (!low || F.eyes.tiltLow) ring(ctx, r * F.tilt, t * F.tiltRate * fire, F.tiltAngle, low ? F.eyes.tiltLow : F.eyes.tilt, r * F.eye * .8, A); }
+  // the inner rings, behind the outer rim's spokes: a whole wheel's three, the eyed half's core ring; a ring away from the body is drawn
+  // where it is (drawRings), a seated one drifting apart through a windup
+  if (half !== 2 && !e.dead) { const fire = e.hoopState === "fire" ? 3 : 1, rings = e.hoopFx?.rings;
+    for (let i = half ? 2 : 0; i < 3; i++) { let dx = 0, dy = 0;
+      if (rings) { const q = rings[i]; if (q?.on && q.state !== "seat") continue; if (q?.on && q.u > 0) { const k = q.u, sh = reduce ? 0 : Math.sin(now / 23 + i * 2) * F.shudder * k; dx = q.ax * F.part * s * k + sh; dy = q.ay * F.part * s * k * .6 + (reduce ? 0 : Math.cos(now / 29 + i) * F.shudder * k); } }
+      if (dx || dy) { ctx.save(); ctx.translate(dx, dy); }
+      if (i === 0) ring(ctx, r * F.inner, t * F.innerRate * fire, 0, low ? F.eyes.innerLow : F.eyes.inner, r * F.eye * .9, A);
+      else if (i === 1) { if (!low || F.eyes.tiltLow) ring(ctx, r * F.tilt, t * F.tiltRate * fire, F.tiltAngle, low ? F.eyes.tiltLow : F.eyes.tilt, r * F.eye * .8, A); }
+      else ring(ctx, r * F.core * (half ? 1.05 : 1), t * F.coreRate * fire, F.coreTilt, low ? F.coreEyesLow : F.coreEyes, r * F.eye * .7, A);
+      if (dx || dy) ctx.restore(); } }
   ctx.rotate(q.rot);
   const blades = (Number(e.hoopBlades) || 0) > .4, nEyes = low ? F.eyes.rimLow : F.eyes.rim, u = Math.max(6, Math.round(r)), side = Math.ceil(u * 2 * (1 + F.bladeOut) + 4);
   const sp = sprite(`rim:${half}:${u}:${blades ? 1 : 0}:${nEyes}`, side, (g, c) => paintRim(g, c, u, half, nEyes, blades));
@@ -106,14 +126,45 @@ export function drawHoop(ctx, e, s, now, ox = 0, oy = 0, presentation = null) {
   ctx.restore();
   // the central eye: stable (never turns with the rings); flat, it looks up from the ground
   if (half !== 2) { const er = r * F.central * (half ? .85 : 1), es = Math.max(6, Math.round(er)), side2 = Math.ceil(es * 3.6), ey = cy + (half === 1 ? -r * .1 : 0) * q.sy, sp2 = sprite(`eye:${es}`, side2, (g, c) => paintEye(g, c, es));
-    const flare = e.hoopState === "flat" ? 1.2 : e.pack?.attack === "hoopLance" || e.pack?.attack === "hoopSear" || e.hoopState === "fire" ? 1.12 : 1;
+    const flare = e.hoopState === "flat" ? 1.2 : e.hoopState === "bare" ? 1.25 : e.pack?.attack === "hoopLance" || e.pack?.attack === "hoopSear" || e.hoopState === "fire" ? 1.12 : 1;
     ctx.save(); ctx.translate(cx, ey); ctx.scale(flare, flare * Math.max(.45, q.sy)); if (sp2) stamp(ctx, sp2, 0, 0, er / es); else paintEye(ctx, 0, er); ctx.restore();
     if (!reduce && flare > 1) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = .25 + .1 * Math.sin(now / 70); ctx.fillStyle = A.fireMid; ctx.beginPath(); ctx.arc(cx, ey, er * 1.4, 0, TAU); ctx.fill(); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = e.dead ? .6 : 1; } }
+  if (e.hoopState === "bare" && !e.dead) { const er = r * F.central, k = reduce ? .8 : .6 + .4 * Math.sin(now / 90); ctx.beginPath(); ctx.arc(cx, cy, er * (F.halo + (reduce ? 0 : .15 * Math.sin(now / 140))), 0, TAU); ctx.strokeStyle = A.socket; ctx.lineWidth = Math.max(3, r * .1); ctx.stroke(); ctx.strokeStyle = A.spark + k.toFixed(3) + ")"; ctx.lineWidth = Math.max(1.5, r * .05); ctx.stroke(); } // its weak point: the bare eye
   if (e.hoopState === "stall") { ctx.fillStyle = A.spark + ".85)"; const ts = reduce ? 0 : now / 1000; for (let i = 0; i < 3; i++) { const a = ts * 3 + i * TAU / 3; ctx.beginPath(); ctx.arc(cx + Math.cos(a) * r * .5, cy - r * 1.05 + Math.sin(a) * r * .12, Math.max(1.5, r * .06), 0, TAU); ctx.fill(); } }
   if (e.hitFlash > 0 && !e.dead) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = Math.min(.35, e.hitFlash * 2); ctx.fillStyle = "#fff6ea"; ctx.beginPath(); ctx.ellipse(cx, cy, r * q.sx, r * q.sy, 0, 0, TAU); ctx.fill(); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; }
   drawBeam(ctx, e, s, now, cx, cy, gx, gy, reduce, low);
+  drawRings(ctx, e, s, now, ox, oy, cx, cy, q.R, reduce, low);
   ctx.restore();
   return true;
+}
+// one eyed ring seen face on at (x, y): radius rr, its eyes (`n`) turned `rot`, squashed `sq` in height (a flat disc)
+function eyedRing(ctx, x, y, rr, sq, rot, n, eyeR, A, fire) {
+  ctx.beginPath(); ctx.ellipse(x, y, rr, rr * sq, 0, 0, TAU);
+  if (fire) { ctx.strokeStyle = A.ballEdge + ".55)"; ctx.lineWidth = Math.max(2.5, rr * .42); ctx.stroke(); ctx.strokeStyle = A.fireMid; ctx.lineWidth = Math.max(1.5, rr * .22); ctx.stroke(); }
+  ctx.strokeStyle = A.rimDark; ctx.lineWidth = Math.max(1.5, rr * .16); ctx.stroke(); ctx.strokeStyle = fire ? A.rimLight : A.rim; ctx.lineWidth = Math.max(1, rr * .1); ctx.stroke();
+  for (let i = 0; i < n; i++) { const a = rot + (i + .25) / n * TAU, c = Math.cos(a), sn = Math.sin(a); if (sq < .9 && sn < -.2) continue; smallEye(ctx, x + c * rr, y + sn * rr * sq, eyeR, sq < .9 ? .7 : 1, sq < .9 ? 0 : a + Math.PI / 2); }
+}
+// its rings away from the body (pose contract e.hoopFx.rings): rolled, flown, or lashed on a tether from the eye at (cx, cy)
+function drawRings(ctx, e, s, now, ox, oy, cx, cy, R, reduce, low) {
+  const rings = e.hoopFx?.rings; if (!rings || e.dead) return; const A = HOOP_ART, F = HOOP_FORM, t = reduce ? 0 : now / 1000;
+  for (let i = 0; i < rings.length; i++) { const q = rings[i]; if (!q.on || q.state === "seat") continue;
+    const rr = R * (RING_FRAC[q.which] ?? F.core) * s, gx = (q.x + ox + .5) * s, gy = (q.y + oy + .62) * s, eyes = q.which === 0 ? (low ? F.eyes.innerLow : F.eyes.inner) : q.which === 1 ? (low ? 2 : F.eyes.tilt) : (low ? 2 : F.coreEyes), eyeR = R * s * F.eye * (q.which === 2 ? .7 : .8);
+    if (q.kind === "lane") { // rolled on its edge
+      ctx.fillStyle = A.shadow; ctx.beginPath(); ctx.ellipse(gx, gy, rr * .8, rr * .22, 0, 0, TAU); ctx.fill();
+      if (!low && !reduce) { ctx.fillStyle = A.dust + ".45)"; for (let k = 1; k <= 2; k++) { ctx.beginPath(); ctx.arc(gx - (q.x - q.px) * s * 3 * k, gy - (q.y - q.py) * s * 3 * k - rr * .1, rr * (.22 - .06 * k), 0, TAU); ctx.fill(); } }
+      eyedRing(ctx, gx, gy - rr, rr, 1, q.roll / Math.max(.2, rr / s) * (q.ax < 0 ? -1 : 1), eyes, eyeR, A, false); continue; }
+    if (q.kind === "lash") { // a flail on a fiery tether from the eye
+      const hy = R * s, x = gx, y = gy - hy, pa = Math.atan2(q.py - e.y, q.px - e.x), dA = Math.atan2(Math.sin(q.ang - pa), Math.cos(q.ang - pa));
+      ctx.lineCap = "round"; ctx.strokeStyle = A.socket; ctx.lineWidth = Math.max(2, s * F.tether * 1.6); ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(x, y); ctx.stroke();
+      ctx.strokeStyle = A.fireMid; ctx.lineWidth = Math.max(1, s * F.tether * .7); ctx.stroke();
+      if (Math.abs(dA) > .004 && !reduce) { const hx = (e.x + ox + .5) * s, hyc = (e.y + oy + .62) * s - hy, rad = q.reach * q.ext * s, sg = Math.sign(dA); ctx.strokeStyle = A.ballEdge + ".32)"; ctx.lineWidth = Math.max(2, rr * .7); ctx.beginPath(); ctx.arc(hx, hyc, rad, q.ang - sg * F.smear, q.ang, sg < 0); ctx.stroke(); }
+      ctx.fillStyle = A.shadow; ctx.beginPath(); ctx.ellipse(gx, gy, rr * .7, rr * .2, 0, 0, TAU); ctx.fill();
+      eyedRing(ctx, x, y, rr, 1, t * F.lashSpin * (q.spin || 1), eyes, eyeR, A, true); continue; }
+    // a disc in flight: flat, rimmed in fire, two ghosts behind it
+    const lift = F.discLift * s, sq = F.discSquash, rot = t * F.discSpin * (q.spin || 1) + q.which;
+    ctx.fillStyle = "rgba(0,0,0,.2)"; ctx.beginPath(); ctx.ellipse(gx, gy, rr * .9, rr * .3, 0, 0, TAU); ctx.fill();
+    if (!low) for (let k = F.ghosts; k >= 1; k--) { hoopRingAt(q, q.u - F.ghostStep * k, PT); ctx.strokeStyle = A.ballEdge + (.4 / k).toFixed(2) + ")"; ctx.lineWidth = Math.max(2, rr * .3); ctx.beginPath(); ctx.ellipse((PT.x + ox + .5) * s, (PT.y + oy + .62) * s - lift, rr, rr * sq, 0, 0, TAU); ctx.stroke(); }
+    eyedRing(ctx, gx, gy - lift, rr, sq, rot, eyes, eyeR, A, true); }
 }
 // its beam from the eye (the Eye Lance, the Searing Roll): the aiming line while it traces, then a fiery edge round a white-hot core;
 // drawn at the eye's height across the ground (the Searing Roll's to `beamDraw` tiles: past the view)
@@ -139,6 +190,11 @@ export function drawHoopGround(ctx, e, s, now, o = {}) {
       ctx.beginPath(); ctx.moveTo(x0 + px, y0 + py); ctx.lineTo(x1 + px, y1 + py); ctx.lineTo(x1 - px, y1 - py); ctx.lineTo(x0 - px, y0 - py); ctx.closePath(); ctx.fill(); ctx.stroke(); }
     else if (m.kind === "ring") { ctx.beginPath(); ctx.ellipse(P(m.x), Q(m.y), m.r * s, m.r * s * .72, 0, 0, TAU); ctx.fill(); ctx.stroke(); }
     else if (m.kind === "flare") { ctx.globalAlpha = 1; ctx.strokeStyle = A.flare + (quiet ? .7 : .5 + .3 * Math.sin(t * 10)).toFixed(3) + ")"; ctx.fillStyle = A.flare + ".14)"; ctx.lineWidth = Math.max(2, s * .08); ctx.beginPath(); ctx.ellipse(P(m.x), Q(m.y), m.r * s, m.r * s * .72, 0, 0, TAU); ctx.fill(); ctx.stroke(); }
+    else if (m.kind === "path") { const q = Fx.rings?.[m.ring]; if (!q?.on) continue; const n = q.kind === "orbit" ? HOOP_FORM.orbitSamples : HOOP_FORM.pathSamples;
+      ctx.lineJoin = ctx.lineCap = "round"; ctx.beginPath(); for (let i = 0; i <= n; i++) { hoopRingAt(q, i / n, PT); if (i) ctx.lineTo(P(PT.x), Q(PT.y)); else ctx.moveTo(P(PT.x), Q(PT.y)); }
+      ctx.strokeStyle = strong ? D.fillStrong : D.fill; ctx.lineWidth = HOOP.scatter.hit * 2 * s; ctx.stroke(); ctx.strokeStyle = D.edge; ctx.lineWidth = Math.max(1.5, s * .04); ctx.stroke();
+      if (q.state === "seat") { const u = quiet ? .5 : (t * .7 + m.ring * .33) % 1; hoopRingAt(q, u, PT); ctx.globalAlpha = 1; ctx.fillStyle = D.edge; ctx.beginPath(); ctx.arc(P(PT.x), Q(PT.y), Math.max(2, s * .1), 0, TAU); ctx.fill(); } } // a bead runs the path: which way it flies
+    else if (m.kind === "arc") { const x = P(m.x), y = Q(m.y), a0 = m.a - m.span / 2, a1 = m.a + m.span / 2; ctx.beginPath(); ctx.arc(x, y, m.r * s, a0, a1); ctx.arc(x, y, m.r0 * s, a1, a0, true); ctx.closePath(); ctx.fill(); ctx.stroke(); }
     else if (m.kind === "shadow") { const k = m.total > 0 ? 1 - m.warn / m.total : 1; ctx.globalAlpha = 1; ctx.fillStyle = `rgba(0,0,0,${(.12 + .25 * k).toFixed(3)})`; ctx.beginPath(); ctx.ellipse(P(m.x), Q(m.y), m.r * s, m.r * s * .72, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = pulse; ctx.fillStyle = strong ? D.fillStrong : D.fill; ctx.fill(); ctx.stroke(); }
   }
   ctx.globalAlpha = 1;
