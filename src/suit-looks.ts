@@ -37,10 +37,10 @@ const ASCETIC_KITS = new Set(['ascetic', 'asceticF']);
 // (`frame`: the Foldknight, Tim: "a different version of the power suit") is drawn in the power suit's place: the suit's armour and
 // helmet left off (`suit` false; `ownSuit`: the renderer draws her sprite in that look), the crystal mask in the helm's place.
 // The head-over-gear toggle (Tim 2026-12-27: "headpieces will replace the robot's head or the power suit's head... you can turn it on
-// or off"): save.cosmetics.headOverGear, a boolean, true when undefined (the name the helmets branch reads too; the Wardrobe's own
-// record, save.wayfarer.cosmetics.headOverGear, is read as well). On: a head piece takes the robot's viewport, the suit's helmet and a
-// skin's helm. Off: the gear's own head shows (on foot with no helm the head piece still shows: there is nothing else for it to replace).
-export const headOverGear = (save) => save?.cosmetics?.headOverGear !== false && save?.wayfarer?.cosmetics?.headOverGear !== false;
+// or off"): save.wayfarer.cosmetics.headOverGear, a boolean, on when undefined (the helmets branch keeps it there too, with
+// cosmetics.ts headOverGear / setHeadOverGear; this is the same read, local). On: a head piece takes the robot's viewport, the suit's
+// helmet and a skin's helm. Off: the gear's own head shows (on foot with no helm the head piece still shows: nothing else to replace).
+export const headOverGear = (save) => save?.wayfarer?.cosmetics?.headOverGear !== false;
 const ROBOT_HEAD_PIECES = new Set(['antlerCrest', 'bloomhead']); // the crafted head pieces with a robot viewport look
 const LOOK = { frame: '', suit: false, bodyKit: '', bodyShade: 0, bare: false, head: '', robotHead: '', ascetic: false, mask: false, clamp: false, std: null, ownSuit: false };
 export function frameHeadLook(save, frame = '') {

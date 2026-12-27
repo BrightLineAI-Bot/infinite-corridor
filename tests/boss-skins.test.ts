@@ -155,9 +155,9 @@ test('head pieces over gear: on by default they take the robot\'s viewport, the 
   const s = fresh(); grantSkin(s, 'bloomhead:head'); wearSkin(s, 'head', 'bloomhead:head'); assert.equal(headOverGear(s), true);
   assert.equal(frameHeadLook(s, 'robot').robotHead, 'bloomhead'); assert.ok(CLOSE_VIEW_ROBOT_HEADS.bloomhead && CLOSE_VIEW_ROBOT_HEADS.antlerCrest);
   assert.equal(frameHeadLook(s, 'suit').head, 'bloomhead');
-  (s as any).cosmetics = { headOverGear: false }; assert.equal(headOverGear(s), false);
+  s.wayfarer.cosmetics.headOverGear = false; assert.equal(headOverGear(s), false);
   assert.equal(frameHeadLook(s, 'robot').robotHead, ''); assert.equal(frameHeadLook(s, 'suit').head, HEAD_KIT.none, 'the suit\'s helmet');
   assert.equal(frameHeadLook(s, '').head, 'bloomhead', 'on foot with no helm it still shows');
   grantSkin(s, 'foldknight:armour'); wearSkin(s, 'armour', 'foldknight:armour'); assert.equal(frameHeadLook(s, '').bodyKit, 'bossFoldknight', 'off: the Foldknight\'s own helm');
-  (s as any).cosmetics.headOverGear = true; assert.equal(frameHeadLook(s, '').bodyKit, 'bossFoldknightBare');
+  s.wayfarer.cosmetics.headOverGear = true; assert.equal(frameHeadLook(s, '').bodyKit, 'bossFoldknightBare');
 });
