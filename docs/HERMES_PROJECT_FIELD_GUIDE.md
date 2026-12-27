@@ -6,6 +6,13 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Release 1464 — the Headdress orbs ride the aura ring
+
+Tim (2026-12-27, relayed by the other session): "the bubbles need to be coincident with that organic ring around the character, the red and yellow transparent ring... they should sit where that ring is and rotate around it with the character. When they're behind, the character is in front of them; when they're in front, they're semi-transparent. And slightly more transparent overall."
+
+**CODE:** `src/ascetic-headdress.ts`: `ASCETIC_LOOK.orbs` drops `radius` and sets `lift` 0, `alpha` .5 (was .65) and a new `front` .55. `drawOrbs` places the orbs on the aura ring's own radius (`min(aura.r, ASCETIC_LOOK.aura.ring)`), centre and squash (.5 in Standard View, as `drawAura`), at ground level; the far half is still drawn in the ground pass (under her) and the near half in the effects pass (over her) at `front` x its alpha, halo included. Close View's floor draws them all on the ring. Test: tests/ascetic-smite-awake.test.ts (orbs on the ring, not lifted, near ones see-through, alpha at most .5).
+
+**BOUNDARY:** Drawing only: no state, save, balance or generation change. Same slots, sizes, orbit speed, reduced-motion stillness and low-tier halving; no allocation.
 ## Release 1463 — Bramble Wake's thickets
 
 Tim, 2026-12-27: "instead of leaving so many things... it leaves like 3, and... the roots should reach out and attack... I don't really like how it spider webs. It could be just green bramble... a little bit tighter... right now we're just leaving a bunch of visual noise on the floor that isn't doing damage".
