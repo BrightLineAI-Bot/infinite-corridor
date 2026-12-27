@@ -81,8 +81,12 @@ export const STRIDER_RIG = Object.freeze({
   // go, pushed off a side wall, Jump, the seconds spent, a dodge or a blow, the rig put off, the wall gone) it never falls: it
   // SLIDES down the wall, easing (`slideEase` levels a second each second) up to `slide` levels a second, the stick moving it
   // along, and sets the rider down at the wall's foot with no fall damage. The robot and the power suit climb it too (game.ts
-  // rigClimb*). It replaces the cling while riding.
-  wallClimb: Object.freeze({ seconds: 5, speed: 1.5, along: .55, maxRise: 5, slide: 3.5, slideEase: 14, into: .3, gripMs: 520, topMs: 220, std: .62, reach: .7, tilt: -.85, gait: 5 }), // the look: Standard View sets the feet on a side wall's face `std` x the rig's spread out from the hub, `reach` x its height apart up it (and reaches them that far up or down a wall ahead or behind); Close View tilts the rig `tilt` radians nose up the wall; the legs step `gait` radians a level climbed
+  // rigClimb*). It replaces the cling while riding. The stick is the screen's in both views: in Close View screen up is where the
+  // camera looks, so a wall the camera faces is climbed by pushing toward it, and left and right run along it (2026-12-27). A Jump
+  // within `jumpGrace` ms of the grab (a double jump's second press) keeps the hold; a later Jump lets go as before.
+  // Tim, 2026-12-27 ("it should be like five seconds since we're doing a lot more traversal"): the climb is held by its `seconds`
+  // alone; `maxRise` is no longer the drone's 5 levels but a far ceiling only (a Pentagon's cap still holds).
+  wallClimb: Object.freeze({ jumpGrace: 350, seconds: 5, speed: 1.5, along: .55, maxRise: 64, slide: 3.5, slideEase: 14, into: .3, gripMs: 520, topMs: 220, std: .62, reach: .7, tilt: -.85, gait: 5 }), // the look: Standard View sets the feet on a side wall's face `std` x the rig's spread out from the hub, `reach` x its height apart up it (and reaches them that far up or down a wall ahead or behind); Close View tilts the rig `tilt` radians nose up the wall; the legs step `gait` radians a level climbed
   dodge: Object.freeze({ burstEvery: 5, burstDistance: 1.7, burstIframes: 480, flame: .42, puffs: 8, puffEvery: .035, puffLife: .45 }),
   // The look. Standard View: the saddle is `lift` tiles up and the rider sits `sink` below that (her waist on it, her shins
   // hanging below the hub), the legs reach `reach` out to a knee `knee` above the hub. Close View:
@@ -294,7 +298,7 @@ export function striderDodge(game, now) {
   p.burstDodge = false; if (!R?.riding) return false;
   const D = STRIDER_RIG.dodge; R.dodges = (Math.floor(num(R.dodges, 0, D.burstEvery - 1)) + 1) % D.burstEvery;
   if (R.dodges !== 0) return false;
-  p.burstDodge = true; p.invulnerableUntil = Math.max(Number(p.invulnerableUntil) || 0, now + D.burstIframes);
+  p.burstDodge = true; if (game.extendDodgeGuard) game.extendDodgeGuard(now + D.burstIframes, true); else p.invulnerableUntil = Math.max(Number(p.invulnerableUntil) || 0, now + D.burstIframes); // DODGE_GUARD: the burst (one dodge in five) is always guarded, and the recharge counts from its end
   const K = pool(game), F = K.flame; F.on = true; F.life = D.flame; F.dx = Number(p.dodgeX) || 0; F.dy = Number(p.dodgeY) || 1; K.puffAt = 0;
   return true;
 }

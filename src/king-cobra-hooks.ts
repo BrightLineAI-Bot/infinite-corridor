@@ -19,7 +19,7 @@ export function cobraWorld(game, now, sanctuary) {
     // a Venom Bite landed: the dose (never through a parried blow, never in a settlement). True when the venom newly began.
     cobraVenom() { const p = game.player; if (game.parryWard?.() || !(p.hp > 0) || inSanctuary(p, k.sanctuary)) return false; const fresh = doseCobraVenom(game.save); return fresh; },
     // the gaze met: no dodge, no ward, no settlement, never while held. True when it took hold.
-    cobraHypno(e, seconds) { const p = game.player, t = k.now; if (!(p.hp > 0) || t < (p.dodgeUntil || 0) || game.parryWard?.() || inSanctuary(p, k.sanctuary) || t < (p.heldUntil || 0)) return false; game.cobraHypno = startHypno(game.cobraHypno, e.id, seconds); return true; },
+    cobraHypno(e, seconds) { const p = game.player, t = k.now; if (!(p.hp > 0) || (game.dodgeGuarded ? game.dodgeGuarded(t) : t < (p.dodgeUntil || 0)) /* DODGE_GUARD (combat.ts): a plain dash meets the gaze */ || game.parryWard?.() || inSanctuary(p, k.sanctuary) || t < (p.heldUntil || 0)) return false; game.cobraHypno = startHypno(game.cobraHypno, e.id, seconds); return true; },
     cobraSwallowed() { ensureCobraState(game.save).swallowed++; },
     cobraAte() { ensureCobraState(game.save).eaten++; }, // a creature it swallowed pays nothing (its fall carries noRewards); only counted
     cobraHypnotised() { return !!(game.cobraHypno && game.cobraHypno.left > 0); },
