@@ -107,7 +107,7 @@ test('the Black Pyre is his domain again: stumbled onto, he comes at once; later
   v.worldBeasts.doomChaser.active = { rx: 50, ry: 60, tries: 2 }; // a hunt from before 760, inside the line: it comes home, its tries kept
   const m = migrateSave(JSON.parse(JSON.stringify(v))); g = load(m, c.rx, c.ry); assert.equal(g.message, FAR_DOMAINS.doomChaser.waiting); assert.ok(!g.enemies.some((e) => e.worldBeast));
   let t = 0; for (; t < 150 && !g.enemies.some((e) => e.worldBeast === 'doomChaser'); t += 1 / 15) g.domainTick(1 / 15);
-  assert.ok(t >= 40 && t < 150, `he comes after a wait (${t.toFixed(1)} s)`); assert.equal(g.message, FAR_DOMAINS.doomChaser.comes); assert.deepEqual(m.worldBeasts.doomChaser.active, { rx: c.rx, ry: c.ry, tries: 2 });
+  assert.ok(t >= 40 && t < 150, `he comes after a wait (${t.toFixed(1)} s)`); assert.equal(g.message, FAR_DOMAINS.doomChaser.comes); assert.deepEqual(m.worldBeasts.doomChaser.active, { rx: c.rx, ry: c.ry, tries: 2, engagedAt: m.worldBeasts.doomChaser.active.engagedAt }); assert.ok(Number.isFinite(m.worldBeasts.doomChaser.active.engagedAt)); // unstuck (2026-12-26): a fought hunt's window is begun and kept
   // the other domains are untouched
   const r = fresh(), rc = farDomainCentre(seed, 'crimsonTyrant'), h = load(r, rc.rx, rc.ry); for (let i = 0; i < 90; i++) h.domainTick(1 / 30); assert.equal(h.enemies.filter((e) => e.worldBeast === 'crimsonTyrant').length, 1);
 });
@@ -124,13 +124,13 @@ test('a far kill pays once and opens the quest to the Black Pyre; a kill inside 
 
 test('a save mid-hunt inside the line keeps its hunt through migration and exact resume; once it ends he is not met inside again', () => {
   const s = fresh(); s.worldBeasts.doomChaser.active = { rx: 40, ry: 3, tries: 2, wounds: .5 }; const m = migrateSave(JSON.parse(JSON.stringify(s)));
-  assert.deepEqual(m.worldBeasts.doomChaser.active, { rx: 40, ry: 3, tries: 2, wounds: .5 }); assert.equal(m.version, 14);
+  assert.deepEqual(m.worldBeasts.doomChaser.active, { rx: 40, ry: 3, tries: 2, wounds: .5, engagedAt: m.playSeconds }); // unstuck (2026-12-26): its window begins as it is migrated assert.equal(m.version, 14);
   const g = load(m, 40, 3), d = g.enemies.find((e) => e.worldBeast === 'doomChaser'); assert.ok(d && !d.dead, 'he is there'); assert.ok(d.hp < d.maxHp, 'his wounds kept');
   const r = new Game(deserializeSave(serializeSave(g.exportSnapshot(300))), 900); assert.ok(r.enemies.some((e) => e.worldBeast === 'doomChaser' && !e.dead), 'exact resume');
   d.hp = 0; d.dead = true; g.defeatEnemy(d); assert.equal(m.worldBeasts.doomChaser.active, null); assert.equal(m.worldBeasts.doomChaser.slain, 1); assert.equal(m.worldBeasts.doomChaser.spoils, true);
   m.worldBeasts.doomChaser.cooldown = 0; for (const id of WORLD_BEAST_IDS) if (id !== 'doomChaser') m.worldBeasts[id].cooldown = 1e9; scaled(60, () => assert.deepEqual(walk(m, 6, 300, 6), []));
   // a far hunt saved mid-fight resumes far out
-  const f = fresh(); f.worldBeasts.doomChaser.active = { rx: 1180, ry: 4, tries: 1, wounds: .4 }; const mf = migrateSave(JSON.parse(JSON.stringify(f))); assert.deepEqual(mf.worldBeasts.doomChaser.active, { rx: 1180, ry: 4, tries: 1, wounds: .4 });
+  const f = fresh(); f.worldBeasts.doomChaser.active = { rx: 1180, ry: 4, tries: 1, wounds: .4 }; const mf = migrateSave(JSON.parse(JSON.stringify(f))); assert.deepEqual(mf.worldBeasts.doomChaser.active, { rx: 1180, ry: 4, tries: 1, wounds: .4, engagedAt: mf.playSeconds }); // unstuck (2026-12-26)
 });
 
 test('everything already earned from him is kept: Echo, spoils, mount, the found pyre and its quest, journal entries', () => {

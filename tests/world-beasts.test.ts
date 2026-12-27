@@ -33,7 +33,7 @@ test('world beasts: rare, one per section, never where the Questing Beast is, th
   assert.deepEqual(worldBeastFor(s, generateRegion(s.seed, claimed.rx, claimed.ry), claimed.rx, claimed.ry)?.id, claimed.sp.id, 'it stays in its section');
   assert.equal(worldBeastFor(s, map, 1, 1), null, 'never near the Refuge');
   // 2026-11-18 (Tim): the 15-minute engagement window is the only limit: deaths are counted but no longer end the hunt (was: four tries).
-  assert.match(worldBeastPlayerFell(s, claimed.rx, claimed.ry, [id]), /hold this ground for 15 minutes/);
+  assert.match(worldBeastPlayerFell(s, claimed.rx, claimed.ry, [id]), /hold this ground about 15 more minutes/); // unstuck (2026-12-26): a counted death begins the window
   assert.equal(worldBeastPlayerFell(s, claimed.rx, claimed.ry, []), null, 'only while it lives');
   for (let i = 0; i < 6; i++) assert.match(worldBeastPlayerFell(s, claimed.rx, claimed.ry, [id]), /still holds/);
   assert.equal(s.worldBeasts[id].active.tries, 7, 'deaths counted'); assert.ok(s.worldBeasts[id].active, 'no death ends it');
@@ -46,7 +46,7 @@ test('world beasts: rare, one per section, never where the Questing Beast is, th
 test('world beasts survive migration; nonsense is cleaned; unknown beasts are kept', () => {
   const s = freshSave(); s.worldBeasts = { morphingBlob: { active: { rx: 4, ry: -6, tries: 2 }, cycle: 3, slain: 1 }, futureBeast: { x: 1 } };
   const m = migrateSave(JSON.parse(JSON.stringify(s)));
-  assert.deepEqual(m.worldBeasts.morphingBlob.active, { rx: 4, ry: -6, tries: 2 }); assert.equal(m.worldBeasts.morphingBlob.cycle, 3); assert.deepEqual(m.worldBeasts.futureBeast, { x: 1 });
+  assert.deepEqual(m.worldBeasts.morphingBlob.active, { rx: 4, ry: -6, tries: 2, engagedAt: 0 }); // unstuck (2026-12-26): a fought hunt's window begins at the save's play time assert.equal(m.worldBeasts.morphingBlob.cycle, 3); assert.deepEqual(m.worldBeasts.futureBeast, { x: 1 });
   const bad = migrateSave({ ...JSON.parse(JSON.stringify(s)), worldBeasts: { morphingBlob: { active: { rx: 'a' }, cooldown: -4 } } });
   assert.equal(bad.worldBeasts.morphingBlob.active, null); assert.equal(bad.worldBeasts.morphingBlob.cooldown, 0);
   assert.deepEqual(freshSave().worldBeasts.morphingBlob, { cycle: 0, cooldown: 0, active: null, slain: 0, escaped: 0 });
@@ -187,7 +187,7 @@ import { BEAST_HOMES, RETREAT, retreatPath, worldBeastPatience, beginRetreat, re
 import { Game } from '../src/game.ts';
 
 test('out of patience, a beast picks the nearest home section and heads for it; unfollowed, it is gone; it takes no tries', () => {
-  const s = freshSave(); s.seed = 'FLEE'; s.worldBeasts = { morphingBlob: { active: { rx: 5, ry: 5, tries: 1 }, cycle: 4 } }; ensureWorldBeasts(s);
+  const s = freshSave(); s.seed = 'FLEE'; s.playSeconds = 100; s.worldBeasts = { morphingBlob: { active: { rx: 5, ry: 5, tries: 1 }, cycle: 4 } }; ensureWorldBeasts(s); // unstuck (2026-12-26): its window begins as it is normalised, at 100
   // 2026-11-18 (Tim): the per-fight `patience` clock became the 15-minute engagement window on save.playSeconds (BEAST_ENGAGEMENT).
   s.playSeconds = 100; assert.equal(worldBeastPatience(s, 'morphingBlob', 0), false, 'engaged');
   s.playSeconds = 100 + BEAST_ENGAGEMENT.seconds - 1; assert.equal(worldBeastPatience(s, 'morphingBlob', 0), false);
