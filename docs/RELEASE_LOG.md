@@ -15,13 +15,22 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1476 (this merge, #1154); production serves `r1469-be3c16a6d5ac`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1482 (this merge, #1154); production serves `r1480-e10ec81f5025`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1476 | Claude | claude/belfry-rework / #1154 | The Wandering Belfry reworked: gothic look, one exposed leg, stilt legs, short flinches, the Square of Fallen Bells, hunt board | Merged (#1154); preview follows. |
+| 1482 | Claude | claude/belfry-rework / #1154 | The Wandering Belfry reworked: gothic look, one exposed leg, stilt legs, short flinches, the Square of Fallen Bells, hunt board | Merged (#1154); preview follows. |
+| 1481 | Claude | claude/mage-cast / #1161 | Mage Master: summoned mages keep casting their full life | Merged (#1161); preview follows. |
+| 1480 | Claude | claude/hinge-faces / #1158 | The Hinge Pair's faces: neutral porcelain half-heads that take on faces, a two-faced joined head, seven new face-tied moves | Merged (#1158); preview follows. |
+| 1479 | Claude | claude/beastmaster / #1159 | Beastmaster: a Lattice passive that keeps the ridden Triceratops from falling and brings it back | Merged (#1159); preview follows. |
+| 1478 | Claude | claude/torment / #1156 | Immersion: Shrine of Immersion, depths I–X bought with Divine Viscera (new module immersion; narrative bible section 12) | Merged (#1156); preview follows. |
+| 1477 | Claude | claude/virgin-leads / #1155 | Relic leads view: All / Unfound only (hides upgrade-copy leads) | Merged (#1155); preview follows. |
+| 1476 | Claude | claude/wayglass-far / #1160 | Far Wayglasses chosen on the zoomed-out Atlas | Merged (#1160); preview follows. |
+| 1475 | Claude | claude/unfolder-visual / #1153 | The Unfolder reconfigures: eleven nets, forms, seams that breathe, flourishes; Close View emissive fix | Merged (#1153); preview follows. |
+| 1474 | Claude | claude/dodge-mastery / #1152 | Movement Mastery and God Hand: dodge pops feed each build's own mechanic (new module movement-mastery) | Merged (#1152); preview follows. |
+| 1473 | Claude | claude/boss-roam / #1151 | The Unfolder and Belfry roam explored ground (pool v3); the Hitchcrown spawns in any biome (hitchVersion 2) | Merged (#1151); preview follows. |
 | 1472 | Claude | claude/hoop-rings / #1150 | Hoopwarden Wheels Within Wheels and Hoop Lash; Hitchcrown fidelity pass | Merged (#1150); preview follows. |
 | 1471 | Claude | claude/save-slim / #1149 | Save trim (cold areas) and Rite of Ascendancy v4 | Merged (#1149); preview follows. |
 | 1470 | Claude | claude/hinge-pair / #1148 | The Hinge Pair: a two-mask mid-boss sharing one life (new modules hinge-pair, hinge-render, close-view-beast-hinge) | Merged (#1148); preview follows. |

@@ -459,6 +459,8 @@ export function ensureRelicHunt(save, from = undefined) {
   if (plain(raw.pent)) { const pf = (Array.isArray(raw.pent.finds) ? raw.pent.finds : []).filter((q) => plain(q) && int(q.t) && q.t >= 0 && int(q.cx) && int(q.cy) && int(q.rx) && int(q.ry) && typeof q.base === "string" && (q.state === "waiting" || q.state === "opened")).map((q) => ({ ...q, ...(Array.isArray(q.gone) ? { gone: q.gone.filter(int).slice(0, 16) } : {}) }));
     save.relicHunt.pent = { ...raw.pent, v: RELIC_LEADS.pent.v, n: Math.max(whole(raw.pent.n), ...pf.map((q) => q.t + 1)), finds: keepPent(pf) }; }
   if (s.walls !== undefined) { const w = idList(s.walls, RELIC_HUNTER.eyeHint.kept); if (w.length) sp.walls = w; else delete sp.walls; }
+  // (2026-12-27) the leads view (LEAD_VIEW; additive, written only once chosen): an unknown mode reads as "all", unknown fields kept
+  if (raw.view !== undefined) { if (plain(raw.view)) save.relicHunt.view = { ...raw.view, leads: raw.view.leads === "unfound" ? "unfound" : "all" }; else delete save.relicHunt.view; }
   return save.relicHunt;
 }
 // A Pentagon's records kept: every waiting one, and the last `max` spent ones (a spent hall makes no new record: nothing unread).
@@ -901,6 +903,45 @@ export function markUnreachable(S, id) {
 }
 export const RELIC_PREFER = f({ version: 1, rank: f({ never: 0, other: 1, found: 2 }), slack: 4 });
 export function preferKey(save, field, unit = 1) { const got = huntFieldFound(save, field), P = RELIC_PREFER; return (got === null ? P.rank.other : got ? P.rank.found : P.rank.never) * P.slack * unit; }
+// THE LEADS VIEW (Tim, 2026-12-27: "so many of them are just an upgraded version of a weapon I already have... a toggle, a view
+// thing"). "all" (the default) shows every relic lead as before; "unfound" hides the repeats: a lead, a hunt row, a spider target or
+// a compass pin whose relic kind this journey has already found (relic-trade.ts huntFieldFound true: its `unlocked` flag), so it
+// could only give an upgrade copy. Kinds never found, and sites that are no relic kind (a region cache, a skin's Wardrobe cache, a
+// reliquary, a Pentagon's relics: huntFieldFound null), always show. A pure view: nothing is generated, told, banked, re-homed or
+// dropped differently; only what is shown, said and pointed at. Turning it back to "all" shows everything that stood.
+// `kinds`: the object kinds of the tiered finds' sites (the only finds a found kind can lay again), so the spider can pass over a
+// laid copy in the area it stands in. Saved as save.relicHunt.view { leads } (additive at schema 14; absent means "all").
+export const LEAD_VIEW = f({ v: 1, modes: f(["all", "unfound"]), def: "all",
+  label: "Relic leads", names: f({ all: "All", unfound: "Unfound only" }),
+  note: "Unfound only hides leads and hunts for relics you have already found (their upgrade copies). They still wait; switch back to All to see them.",
+  hidden: (n) => `${n} upgrade hunt${n === 1 ? "" : "s"} hidden (Unfound only).`, catalogue: "Upgrade copies hidden (Unfound only).",
+  kinds: f({ fallenStar: "skyHammer", stormCairn: "stormWinder", hermitShrine: "asceticHeaddress", sentinelHarness: "sentinelRig", zipCache: "zipcaster", titanPlinth: "atlasStone", stormBell: "cloudfront" }) });
+export const leadView = (save) => (save?.relicHunt?.view?.leads === "unfound" ? "unfound" : "all");
+export const unfoundOnly = (save) => leadView(save) === "unfound";
+// Sets the view ("all" or "unfound"); returns the view now. Writes only save.relicHunt.view.
+export function setLeadView(save, mode) {
+  const R = record(save); if (!R) return "all"; const m = LEAD_VIEW.modes.includes(mode) ? mode : LEAD_VIEW.def;
+  R.view = { ...(plain(R.view) ? R.view : {}), leads: m }; return m;
+}
+// Whether a relic field is a kind this journey has found (its leads can only give an upgrade copy).
+export const repeatField = (save, field) => typeof field === "string" && !!field && huntFieldFound(save, field) === true;
+// Whether a rumour is a relic lead for a found kind (a reliquary's lead names no kind).
+export const repeatLead = (save, r) => r?.kind === "relic" && r.cause !== "reliquary" && repeatField(save, r.field);
+// Whether the view hides this rumour now.
+export const leadHidden = (save, r) => unfoundOnly(save) && repeatLead(save, r);
+// Whether a lock-shaped record (a focus, a hunt, a live lead's lock), a site id ("find:<field>:<t>") or a pooled area object names a
+// found kind's copy.
+const SITE_FIELD = /^find:([^:]+):/;
+export const repeatSiteId = (save, id) => { const m = SITE_FIELD.exec(String(id || "")); return !!m && repeatField(save, m[1]); };
+export function repeatLock(save, L) {
+  if (!plain(L)) return false;
+  if (L.src === "object") return Object.hasOwn(LEAD_VIEW.kinds, L.kind) && repeatField(save, LEAD_VIEW.kinds[L.kind]);
+  return L.field !== SIG.reliquary && L.field !== SIG.skins && repeatField(save, L.field);
+}
+// The pooled area objects of a found kind's copy are hidden from the spider while the view is "unfound" (no allocation).
+function repeatHide(S, save) {
+  for (let i = 0; i < S.n; i++) { const e = S.pool[i], k = e.o?.kind; if (e.src === "object" && k && Object.hasOwn(LEAD_VIEW.kinds, k) && repeatField(save, LEAD_VIEW.kinds[k])) e.hide = true; }
+}
 // Sets the focus (a lead told, a hunt chosen): `L` lock-shaped. Returns the focus kept, or null.
 export function setFocus(save, L) { const s = record(save)?.spider; if (!s) return null; const fo = normalLock(L); if (fo) s.focus = fo; else delete s.focus; return fo; }
 // How a record's find is spoken of (RELIC_RECORDS' and registered sites), or null.
@@ -926,6 +967,7 @@ const AUTO_SKIP = Object.freeze([RELIC_LEADS.pent.field]);
 // `tier` (her Aperture tier now), so the focus is left free.
 function seriesNext(save, L, tier = -1) {
   if (SERIES.tiers.includes(L?.field) && int(L.t) && L.t >= 0) {
+    if (unfoundOnly(save) && repeatField(save, L.field)) return null; // LEAD_VIEW "unfound": the next tier's copy is an upgrade, not followed
     const t = L.t + 1; if (int(tier) && tier >= 0 && t > tier) return { wait: true, field: L.field, t };
     const q = findRecord(save, L.field, t); return waiting(q) ? siteLock(L.field, t, "", q.rx, q.ry, siteName(L.field) || "a relic", "relic") : null;
   }
@@ -968,20 +1010,21 @@ export function senseRelic(S, save, map, area, areaKey, rx, ry, px, py, fx, fy, 
     if (S.map === map && S.area === areaKey) for (let i = 0; i < S.n; i++) { const e = S.pool[i]; if (e.alive && !entryAlive(S, e, map) && Math.hypot(e.x - px, e.y - py) <= RELIC_HUNTER.found) found.push(snap(e)); }
     gatherRelicSites(S, map, areaKey);
   } else for (let i = 0; i < S.n; i++) { const e = S.pool[i]; if (!e.alive) continue; if (!entryAlive(S, e, map)) { e.alive = false; if (Math.hypot(e.x - px, e.y - py) <= RELIC_HUNTER.found) found.push(snap(e)); } }
-  guideHide(S, save, sp, G, area, rx, ry); // (2026-12-23) below the exact route, the relic's own object is not pointed at, glanced at or offered
+  const hr = unfoundOnly(save); // (2026-12-27) LEAD_VIEW "unfound": a found kind's copy is not pointed at, chosen, offered or told
+  guideHide(S, save, sp, G, area, rx, ry); if (hr) repeatHide(S, save); // (2026-12-23) below the exact route, the relic's own object is not pointed at, glanced at or offered
   S.seenArea = areaKey; // (2026-12-21) the told list is kept for the session across areas (its ids carry their area), so re-entering one does not tell its relics again
   const poolBy = (id) => { for (let i = 0; i < S.n; i++) { const e = S.pool[i]; if (e.alive && e.id === id) return e; } return null; };
   // the hunt she locked (a pick of another relic lets it go)
-  const A0 = typeof live === "function" ? live() : live, A = A0 && A0.by !== "pick" && unreachable(S, A0.id) && !(save?.guidance?.pin && save.guidance.pin.rx === A0.rx && save.guidance.pin.ry === A0.ry) ? null : A0; if (sp.lock && A?.by === "pick" && sp.lock.id !== A.id) sp.lock = null; // RELIC_UNREACH: a lead's relic with no way, passed over a while (a pick never is)
+  const A1 = typeof live === "function" ? live() : live, A0 = hr && repeatLock(save, A1) ? null : A1, A = A0 && A0.by !== "pick" && unreachable(S, A0.id) && !(save?.guidance?.pin && save.guidance.pin.rx === A0.rx && save.guidance.pin.ry === A0.ry) ? null : A0; if (sp.lock && A?.by === "pick" && sp.lock.id !== A.id) sp.lock = null; // RELIC_UNREACH: a lead's relic with no way, passed over a while (a pick never is)
   const lock = sp.lock; let target = null; S.annexStep = ""; S.annexWall = ""; S.annexFloor = 0; S.annexSealed = false;
-  if (lock) {
+  if (lock && !(hr && repeatLock(save, lock))) { // a hunt she locked on a found kind's copy is held, quiet, while the view hides it
     if (lock.src === "object") { if (lock.area === areaKey) target = poolBy(lock.id); }
     else { const q = siteRecord(save, lock); if (q && lock.rx === siteRx(lock, q) && lock.ry === siteRy(lock, q)) target = findTarget(S, save, map, area, lock, q, rx, ry, W, px, py, G); }
   }
   S.lockHit = !!target || S.guideHeld; // (2026-12-23) a level that withholds the way (she stands in its area or section) still holds the hunt
   // its focus: kept while its relic waits (a find that moved on is followed), chosen when it has none
   if (!lock) {
-    let fo = sp.focus || null;
+    let fo = sp.focus || null; if (hr && fo && repeatLock(save, fo)) { delete sp.focus; fo = null; } // LEAD_VIEW: chosen again (a lead's focus comes back with "all")
     if (fo && fo.src === "find") {
       const q = siteRecord(save, fo);
       if (!q) { const done = siteTaken(save, fo), next = done ? seriesNext(save, fo, S.tier) : null; if (done) R0.taken = fo; // (2026-12-22) a step done: straight on to the next step of its line
@@ -1001,7 +1044,7 @@ export function senseRelic(S, save, map, area, areaKey, rx, ry, px, py, fx, fy, 
       const P = typeof prefer === "function" ? prefer() : prefer;
       if (Array.isArray(P) && P.some((p) => p.rx === fo.rx && p.ry === fo.ry)) { if (fo.by !== "lead" && fo.by !== "series") fo = sp.focus = { ...fo, by: "lead" }; } else { delete sp.focus; fo = null; }
     }
-    if (!fo) { const c = chooseFocus(save, rx, ry, px, py, W, typeof prefer === "function" ? prefer() : prefer, S, areaKey, area === "overworld", AUTO_SKIP, RELIC_HUNTER.focus.reach, (id) => unreachable(S, id)); if (c) { fo = sp.focus = normalLock({ ...c, by: "auto" }); R0.turned = fo; } } // RELIC_UNREACH: one it found no way to is passed over a while
+    if (!fo) { const c = chooseFocus(save, rx, ry, px, py, W, typeof prefer === "function" ? prefer() : prefer, S, areaKey, area === "overworld", AUTO_SKIP, RELIC_HUNTER.focus.reach, (id) => unreachable(S, id) || (hr && repeatSiteId(save, id))); if (c) { fo = sp.focus = normalLock({ ...c, by: "auto" }); R0.turned = fo; } } // RELIC_UNREACH: one it found no way to is passed over a while
     if (fo) {
       if (fo.src === "find") { const q = siteRecord(save, fo); if (q) target = findTarget(S, save, map, area, fo, q, rx, ry, W, px, py, G); }
       else if (fo.src === "object" && fo.area === areaKey) target = poolBy(fo.id);
@@ -1023,7 +1066,7 @@ export function senseRelic(S, save, map, area, areaKey, rx, ry, px, py, fx, fy, 
   if (area === "overworld" && !S.near) {
     const tid = target ? target.id : "", e = S.pool[RELIC_HUNTER.cap + 1]; let bk = Infinity, hit = false;
     eachSite(save, (field, t, site, qrx, qry, x, y, name, cls) => {
-      if (cheb(qrx - rx, qry - ry) > N.sections || siteId(field, t, site) === tid || noted?.includes(siteId(field, t, site))) return; const k = placeKey(qrx, qry, x, y, rx, ry, px, py, W); if (k >= bk) return; bk = k; hit = true;
+      if (cheb(qrx - rx, qry - ry) > N.sections || (hr && !site && repeatField(save, field)) || siteId(field, t, site) === tid || noted?.includes(siteId(field, t, site))) return; const k = placeKey(qrx, qry, x, y, rx, ry, px, py, W); if (k >= bk) return; bk = k; hit = true;
       e.src = "find"; e.o = null; e.cls = cls; e.field = field; e.t = t; e.site = site; e.rx = qrx; e.ry = qry; e.name = name; e.alive = true; e.near = false; e.id = siteId(field, t, site);
       e.x = (qrx - rx) * W + (Number.isFinite(x) ? x : W / 2); e.y = (qry - ry) * W + (Number.isFinite(y) ? y : W / 2);
     });

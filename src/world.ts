@@ -256,7 +256,9 @@ export function apertureEncounterSpawns(seed,areaId,value,tiles,width=32){const 
 // and ×20 at ring 200; damage climbs a little faster than before out there too. Up to ring 60 nothing changed.
 // Each row: from that ring on, [vitality, damage] added per ring.
 export const REGIONAL_THREAT=[[0,.08,.05],[10,.04,.025],[60,.155,.035],[100,.1,.035]];
-export function regionalThreat(rx=0,ry=0){const ring=Math.floor(Math.hypot(Number(rx)||0,Number(ry)||0));let hp=1,damage=1;for(let i=0;i<REGIONAL_THREAT.length;i++){const[from,h,d]=REGIONAL_THREAT[i],to=REGIONAL_THREAT[i+1]?.[0]??Infinity,n=Math.max(0,Math.min(ring,to)-from);hp+=h*n;damage+=d*n}return{ring,hpMultiplier:Math.round(hp*1e6)/1e6,damageMultiplier:Math.round(damage*1e6)/1e6,xpMultiplier:1+.06*ring}}
+export function regionalThreat(rx=0,ry=0){return regionalThreatAtRing(Math.floor(Math.hypot(Number(rx)||0,Number(ry)||0)))}
+// The same table read at a ring (immersion.ts: the Shrine of Immersion's effective ring, a section's threat as if farther out).
+export function regionalThreatAtRing(r=0){const ring=Math.max(0,Math.floor(Number(r)||0));let hp=1,damage=1;for(let i=0;i<REGIONAL_THREAT.length;i++){const[from,h,d]=REGIONAL_THREAT[i],to=REGIONAL_THREAT[i+1]?.[0]??Infinity,n=Math.max(0,Math.min(ring,to)-from);hp+=h*n;damage+=d*n}return{ring,hpMultiplier:Math.round(hp*1e6)/1e6,damageMultiplier:Math.round(damage*1e6)/1e6,xpMultiplier:1+.06*ring}}
 export function perceived(entity,save){if(entity?.kind==='apertureDoor'&&!save?.consequences?.dungeons?.[save?.session?.activeDungeonId]?.resolved&&!save?.consequences?.dungeons?.[save?.session?.activeDungeonId]?.relicBoss?.open)return false;/* (2026-12-23) a relic's lair beast fallen opens its starburst on its own record too */return!entity?.apertureRequired||(save?.perception?.aperture||0)>=entity.apertureRequired}
 // Release 475 (Tim: an aperture crystal "is in a wall or in an unreachable area... lava"): the overlay's picks only ever
 // skipped walls, so one could sit in lava or in a pocket the entry cannot reach. A pick on lethal ground, or (given the

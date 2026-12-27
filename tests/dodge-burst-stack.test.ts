@@ -168,7 +168,7 @@ test('the Aperture board: Ember Stride, Thunder Step and its price; off means no
 
 test('wired: one pop call on a dodge, the tick, the Arcanum readout, the tables', () => {
   const game = read('../src/game.ts'), cons = read('../src/constellation.ts'), echoes = read('../src/echoes.ts');
-  assert.equal((game.match(/this\.fireDodgePops\(now\)/g) || []).length, 1, 'one call, in the dodge handler');
+  assert.equal((game.match(/this\.fireDodgePops\(now\)/g) || []).length, 2, 'two calls: the dodge handler and God Hand\'s phantom dodge (movement-mastery.ts, 2026-12-27)');
   assert.equal((game.match(/this\.tickDodgePops\(now\)/g) || []).length, 1);
   assert.doesNotMatch(game, /runHas\(this\.save, this\.areaId\(\), "emberWake"\)\) this\.dodgeBurst/); assert.doesNotMatch(cons, /game\.dodgeBurst\(/);
   assert.match(echoes, /dodgePopScale\?\.\(now\)/);

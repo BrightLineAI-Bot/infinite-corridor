@@ -176,13 +176,13 @@ function oldPoolClaim(save, rx, ry, free, ground = () => true, v = poolVersion(s
   if (fresh) for (const id of FRESH) { if (!open.includes(id)) continue; const w = poolFreshWeight(save, id, rx, ry) * rotationBoost(save, id, v); sum += w; if (poolFreshRoll(save, id, rx, ry) * sum < w) pick = id; }
   return pick;
 }
-test('the pool: every section a journey has entered rolls exactly as before; on fresh ground it takes about its share (more in keep country), and every other section goes to the beast it went to before; the rates of the others hold', () => {
-  assert.deepEqual(POOL_FRESH_IDS, ['unfolder', 'belfry']); assert.equal(POOL_FRESH.belfry, BELFRY_POOL); assert.equal(POOL.version, 2, 'the pool\'s own version is untouched');
+test('the pool at version 2 (pinned; version 3 roams: tests/boss-roam.test.ts): every section a journey has entered rolls exactly as before; on fresh ground it takes about its share (more in keep country), and every other section goes to the beast it went to before; the rates of the others hold', () => {
+  assert.deepEqual(POOL_FRESH_IDS, ['unfolder', 'belfry']); assert.equal(POOL_FRESH.belfry, BELFRY_POOL); assert.equal(POOL.version, 3, 'the roam (2026-12-27; tests/boss-roam.test.ts): this test pins version 2, the fresh-ground rule');
   const s: any = freshSave(); s.seed = 'BEL-POOL'; ensureWorldBeasts(s); s.perception.aperture = 39652; const free = () => true;
   let claims = 0, mine = 0, changed = 0, castle = 0, castleMine = 0; const before = {}, after = {};
   for (let rx = 6; rx < 86; rx++) for (let ry = -25; ry < 25; ry++) {
-    const was0 = oldPoolClaim(s, rx, ry, free), was = poolClaim(s, rx, ry, free, () => true, undefined, false); assert.equal(was, was0, `explored ${rx},${ry}`);
-    const old = oldPoolClaim(s, rx, ry, free, () => true, undefined, true), now = poolClaim(s, rx, ry, free, () => true, undefined, true);
+    const was0 = oldPoolClaim(s, rx, ry, free, () => true, 2), was = poolClaim(s, rx, ry, free, () => true, 2, false); assert.equal(was, was0, `explored ${rx},${ry}`);
+    const old = oldPoolClaim(s, rx, ry, free, () => true, 2, true), now = poolClaim(s, rx, ry, free, () => true, 2, true);
     if (old) { claims++; before[old] = (before[old] || 0) + 1; } if (now) after[now] = (after[now] || 0) + 1;
     const near = poolFreshWeight(s, BELFRY_ID, rx, ry) === BELFRY_POOL.castle; if (near && old) castle++;
     if (now === BELFRY_ID) { mine++; if (near) castleMine++; assert.ok(old, 'it only takes a section some beast would claim'); } else if (now !== old) changed++;
@@ -197,12 +197,12 @@ test('the pool: every section a journey has entered rolls exactly as before; on 
   assert.ok(!poolEligible(s, BELFRY_ID, 3, 2), 'inside ring 6: never'); const low: any = freshSave(); low.perception.aperture = 0; assert.ok(!poolEligible(low, BELFRY_ID, 40, 4), 'before its tier: never');
   let c = null; for (let x = 0; x < 60 && !c; x++) for (let y = 0; y < 60 && !c; y++) if (castleSection(s.seed, x, y)) c = [x, y]; assert.ok(c); assert.equal(poolFreshWeight(s, BELFRY_ID, c[0] + 2, c[1] - 1), BELFRY_POOL.castle); assert.equal(poolFreshWeight(s, 'unfolder', 3, 4), poolFreshWeight(s, 'unfolder', 3, 4));
 });
-test('in the game: an explored section is never claimed by it; a first entry can be', () => {
-  let seen = null; const s: any = freshSave(); s.seed = 'BEL-ENTRY'; ensureWorldBeasts(s); s.perception.aperture = 39652; s.explored = {};
+test('in the game (POOL version 3, the roam, 2026-12-27): an explored section can be claimed by it as a first entry can, the same roll either way', () => {
+  let seen = null, seenExplored = null; const s: any = freshSave(); s.seed = 'BEL-ENTRY'; ensureWorldBeasts(s); s.perception.aperture = 39652; s.explored = {};
   const map = { tiles: Array.from({ length: 1024 }, (_, i) => ({ x: i % 32, y: Math.floor(i / 32), kind: 'grass', blocked: false })), objects: [] };
   for (let rx = 8; rx < 260 && !seen; rx++) { const key = `${rx},7`, a = JSON.parse(JSON.stringify(s)), b = JSON.parse(JSON.stringify(s)); b.explored[key] = true; a.beastGap = b.beastGap = { fresh: 99 };
-    const fa = worldBeastFor(a, map, rx, 7), fb = worldBeastFor(b, map, rx, 7); assert.notEqual(fb?.worldBeast, BELFRY_ID, `explored ${key}`); if (fa?.worldBeast === BELFRY_ID) seen = key; }
-  assert.ok(seen, 'met on a first entry');
+    const fa = worldBeastFor(a, map, rx, 7), fb = worldBeastFor(b, map, rx, 7); assert.equal(fb?.worldBeast, fa?.worldBeast, `explored ${key} rolls as a first entry`); if (fa?.worldBeast === BELFRY_ID) seen = key; if (fb?.worldBeast === BELFRY_ID) seenExplored = key; }
+  assert.ok(seen, 'met on a first entry'); assert.ok(seenExplored, 'met on explored ground'); assert.equal(s.beastRotation.v, POOL.version);
 });
 
 // ------------------------------------------------------------------------------------------------ the Game: claim, rewards, the save

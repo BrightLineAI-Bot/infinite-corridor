@@ -565,6 +565,24 @@ export function smiteThreshold(e, rate) { const M = ASCETIC.spikes.smite, hp = M
 // taken from `e`. Smite reads only this, never another creature's blow, a hazard or the spikes' own (K.spiking). Cheap: a flag
 // tickAscetic sets each frame (K.smiting), then one add on the foe's record.
 export function asceticOwnHit(game, e, amount) { const K = game?.ascetic; if (!K || !K.smiting || K.spiking || K.popping || !(amount > 0) || !e || typeof e !== "object") return; rec(e).mine += amount; }
+// Movement Mastery (movement-mastery.ts, Tim 2026-12-27: "his bursts now kill everything before the Smite spikes even land"): a dodge
+// pop's extra Smite, laid as her own damage would lay it (so it banks spikes and fills the pool by the same rules; `amount` is Smite,
+// not health). Smite mode only. Returns the Smite laid.
+export function smiteFeed(game, e, amount) { const K = game?.ascetic; if (!K || !K.smiting || !(amount > 0) || !Number.isFinite(amount) || !e || typeof e !== "object") return 0; rec(e).mine += amount; return amount; }
+// A foe a dodge pop has felled hands `share` of its Smite (its pool and what this frame laid, `extra` more) to the nearest live foe
+// within `reach` tiles, into that foe's pool (never past the pool's hold). Its banked spikes already curve on by their own rule.
+// Returns the Smite handed on.
+export function smiteHandOn(game, e, extra, share, reach, now) {
+  const K = game?.ascetic; if (!K || !K.smiting || !e || typeof e !== "object") return 0; const r = FOE.get(e); if (!r) return 0;
+  const give = (Math.max(0, r.pool) + Math.max(0, r.mine) + Math.max(0, Number(extra) || 0)) * Math.max(0, Math.min(1, Number(share) || 0)); if (!(give > 0) || !Number.isFinite(give)) return 0;
+  const x = cx(e), y = cy(e); let to = null, best = reach;
+  for (const q of game.enemies || []) { if (q === e || !foeOk(game, q)) continue; const d = Math.hypot(cx(q) - x, cy(q) - y) - bodyPad(q); if (d <= best) { best = d; to = q; } }
+  if (!to) return 0;
+  const t = rec(to), hold = t.cap > 0 ? t.cap : ASCETIC.smite.hold * Math.max(ASCETIC.gauge.minRate, asceticRate(K)), add = Math.max(0, Math.min(give, hold - t.pool));
+  if (!(add > 0)) return 0; t.pool += add; t.poolAt = Number.isFinite(now) ? now : t.poolAt; r.pool = 0; return add;
+}
+// The Viscera gauge fed `share` (Movement Mastery's dodge feed): not while Tainted Ground is down or a charge waits. Returns the fill added.
+export function gaugeFeed(game, share) { const K = game?.ascetic; if (!K || !asceticWorn(game.save) || K.zone.on || K.hold.on || !(share > 0)) return 0; const before = K.gauge; K.gauge = Math.min(1, K.gauge + share); return K.gauge - before; }
 // One foe's Smite this frame (from tickAscetic's loop): `lost` her own damage to it since the last tick (asceticOwnHit).
 function smiteFoe(K, e, r, lost, now) {
   const S = ASCETIC.spikes, M = S.smite;

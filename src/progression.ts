@@ -60,7 +60,7 @@ import { TESSERACTS, tesseractClass } from "./tesseracts.ts";
 import { MARGINALIA } from "./marginalia.ts";
 import { POTIONS, potionKnown, potionHealText } from "./potions.ts";
 import { INGREDIENTS } from "./meals.ts";
-import { MOUNT_BEASTS } from "./beast-mounts.ts";
+import { MOUNT_BEASTS, BEASTMASTER } from "./beast-mounts.ts";
 import { ARCANA_UNLOCKS, arcanaHas } from "./lore.ts";
 import { SEEDS } from "./skylands.ts";
 import { tierCap } from "./stages.ts"; // the Listener named where its rewards are (Paths, part 1)
@@ -198,6 +198,9 @@ field("wellspring", ["caster"], W("d", "R2", "H", "A seeded thread (for example 
 field("charged-air", ["gunner"], W("a", "R4", "D", "Free when the Lattice opens"), "Charged Air: while a spell runs, tool shots grow and hit harder.");
 field("spellblade", ["spellblade"], W("a", "R4", "D", "Free when the Lattice opens"), "Spellblade: while a spell runs, melee strikes deal more and reach farther.");
 field("drift-field", ["caster"], W("c", "Sky", "D", "Glide 1,000 tiles"), "Drift Field: a dodge drags your nearest lingering spell along.");
+// Movement Mastery and God Hand (Tim, 2026-12-27; movement-mastery.ts): free when the Lattice opens. Mastery: your dodge pops feed your
+// build's own mechanic (one passive for every build). God Hand: Iron Fist, Shadow Boxing and Nunchaku blows fire your dodge pops.
+field("movement-mastery", ["blade", "caster", "gunner"], W("a", "R4", "D", "Free when the Lattice opens"), "Movement Mastery: your dodge pops also feed your build's own mechanic.");
 field("tempo", ["blade"], W("b", "Sky", "D", "Climb a Sky Stair at least 50 sections out, wind the metronome on its first island, then clear the Skyland on its beat (moved from an Ember Foundry Pentagon, a theme not in the world)"), "Tempo: every 5th hit on one foe opens a window. Hit it again, now.");
 field("shatterpoint", ["blade", "brawler"], W("R", null, "X", "A reliquary, from the seeded pool"), "Shatterpoint: break a foe's poise and the next blows land heavier.");
 field("power-aegis", ["warden"], W("b", "R3", "D", "At least 50 sections from the Ember Refuge, use Aegis to turn a Gate Revenant's blow, then defeat it"), "Power Aegis: a perfect Aegis parry strikes back.");
@@ -210,6 +213,9 @@ field("double-major", ["brawler", "spellblade", "warden"], W("R", null, "X", "A 
 // The Nimbus (Tim, 2026-12-19; nimbus.ts, nimbus-find.ts): found at a cloud-rest a lead you earn points to; its own slot before the
 // Lattice opens, a Lattice passive after. Owned once found (own kind "nimbus").
 add("lattice", NIMBUS.key, NIMBUS.name, [], ["F", "Found once a world at a cloud-rest: a lead comes once you have travelled far and high enough (the Relic Hunter tells it, and hunts it)"], W("F", null, "H", "A cloud-rest a lead you earn points to"), "The Nimbus: ride a low cloud. You move faster, and your dodges go quicker and farther.", "Before the Transit Lattice opens: Arcanum → Wayfarer → Found passive, Equip. After: set it in a Transit Lattice passive slot (Menu → Arcanum → Lattice).", "Found at its cloud-rest.", ["nimbus"]);
+// Beastmaster (Tim, 2026-12-27; beast-mounts.ts BEASTMASTER): the persistent Triceratops never falls. Offered once one is in the
+// stable (caught from a herd, or grown from the hatchling); owned with it (own kind "mount").
+add("lattice", BEASTMASTER.key, BEASTMASTER.name, ["beastcaller"], ["F", "Drawn into the Transit Lattice once a Triceratops of your own is in the stable"], W("F", null, "D", "Once a Triceratops is yours: caught from a herd, or grown from the hatchling"), "Beastmaster: your Triceratops never falls. It gets back up, and comes back for you.", "Set it in a Transit Lattice passive slot (Menu → Arcanum → Lattice), then ride your Triceratops (hold Act).", "Offered once a Triceratops of your own was in the stable.", ["mount", "triceratops"]);
 const arcana = (key, from, hint, tier = "R1", where = `${from}, unchanged`) => add("arcana", key, ARCANA_UNLOCKS[key]?.name, [], ["d", `Completing ${from}`], W("d", tier, "D", where), hint, "Always on once opened; nothing to press.", `Opened by completing ${from}.`, ["arcana", key]);
 arcana("passive:bell-toll", "the Seven Bells", "Bell Toll: a heavy blow tolls like a cracked bell, and foes near it reel.");
 arcana("passive:lamplight", "the Lamplighter's Round", "Lamplighter's Light: whatever light you see by reaches farther.");
@@ -261,6 +267,7 @@ art("afterthought", `Set it in a Transit Lattice passive slot and wear the ${SKU
 art("wandering-stars", "Set it in a Transit Lattice passive slot and put the Aether Orrery in your tool slot: its orbs stay out round you and strike every foe in a ring about you, whatever you fight with; firing the Orrery [Q] swells them.", ["caster", "gunner"], W("F", null, "H", "Drawn in once the Lattice opens; it needs the Aether Orrery, given at Infinite III"), "Wandering Stars: the Orrery's orbs stay round you, weaving and darting, striking a ring of foes.");
 // Viscera Spikes (Tim, 2026-12-24; ascetic-headdress.ts ASCETIC.spikes): the Ascetic's Headdress's passive, drawn in once the
 // Lattice opens and a Headdress has been found (a find at every Infinite tier), as Tenet.
+art("god-hand", "Set it in a Transit Lattice passive slot. With the Iron Fists, any melee weapon while Shadow Boxing runs, or the Nunchaku, a blow that lands fires your dodge pops as if you had dodged (at most once a second).", ["blade"], W("a", "R4", "D", "Free when the Lattice opens"), "God Hand: your fist, Shadow Boxing and Nunchaku blows fire your dodge pops.");
 art("viscera-spikes", `Set it in a Transit Lattice passive slot and wear the ${ASCETIC.name}: it replaces the Viscera Wave with Smite Pop. Your damage builds Smite on each foe and the gauge feeds your damage as it fills; Attack pops every foe's Smite at once, and spikes of viscera erupt at each Smite threshold.`, ["caster", "gunner"], W("F", null, "H", `Drawn in once the Lattice opens; it needs the ${ASCETIC.name}, found at a hermit's shrine at every Infinite tier`), "Viscera Spikes: your damage builds Smite; filled, spikes of viscera erupt under the foe in quick succession.");
 // Night Hawk (Tim, 2026-12-12; night-hawk.ts): the Fourfold Daggers' blackbird passive, found the same way (a reliquary's; Classic: a Lattice pick).
 art("night-hawk", "Set it in a Transit Lattice passive slot and equip the Fourfold Daggers: every cut [J] sends a blackbird; Attack three times to arm the charge, then hold Attack: let go early for the Wind Vortex, in the middle for a volley of birds, or at the end for the Tornado Flock.", ["blade"], W("R", null, "X", "A reliquary, from the seeded pool"), "Night Hawk: blackbirds dive with every dagger cut; the charge shields, volleys or raises a tornado flock.");

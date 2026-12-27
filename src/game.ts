@@ -17,6 +17,7 @@ import {
   dungeonId,
   SECTION_SIZE,
   regionalThreat,
+  regionalThreatAtRing,
   perceptionOverlay,
   apertureTier,
   APERTURE_THRESHOLDS,
@@ -50,6 +51,7 @@ function applyFallenTreeCrossings(map) {
 import { ensureSlots, slotted, pairingMods, slotReadiness, frameForm, slotTool, CASTABLES, SLOTS, SLOT_ACTIONS } from "./spell-slots.ts";
 import { pressOculusButton, tickOculus } from "./oculus.ts"; // release 874: the Oculus; 2026-11-15: its own button
 import { generateGrotto, DIVE_GENERATOR, GROTTO } from "./grottoes.ts";
+import { immersionThreat, ordinaryRing, immersionLootLevels, immersionExtraDrop, immersionShrineObject, immersionAct, ensureImmersion, IMMERSION } from "./immersion.ts";
 import { beastCatchUp, DAMAGE_REDUCTION, reductionGuard, THREAT_SIGIL, threatStep, threatMax, ensureThreatSigil, BEAST_THREAT, beastTorment, beastHealthTier, beastThreatReference, statPointTotal } from "./stages.ts";
 export { DAMAGE_REDUCTION, reductionGuard, THREAT_SIGIL, threatStep, threatMax, ensureThreatSigil } from "./stages.ts"; // defence pack: the curve lives beside the beast references (stages.ts)
 import { POTIONS, potionToDrink, potionHeal, potionsReady, craftPotion, notePotion, SUPPLY_RECIPES, supplyCraftable, suppliesReady, craftSupply, ELIXIR_DROPS, rollElixirKill, grantElixir } from "./potions.ts";
@@ -129,6 +131,7 @@ import { SMITHY, paySalvage, salvagePaidText, salvageYieldMode, reforgeRoll, SPA
 import { SLING, ensureSling } from "./sling.ts"; // auto-salvage: a kept drop the full pack would salvage goes to the sling when it has room // release 607: one salvage table; 2026-11-18: its yield (SALVAGE_YIELD)
 import { earthResolvePlant, earthResolveHit, tickEarthResolve, golemGuard, ANKYLO_ECHO, bossPopSources, bossPopFill, bindGuard, BOSS_ECHO } from "./echoes.ts"; // and the Boss Echoes (BOSS_ECHO): their dodge pops and Bound Ward's guard // Earth Resolve, the Earth Apatosaurus's Echo; Dome Rush's Earth Golem guard
 import { echoEvent, tickEchoes, echoDrop, noteRoomBeastKill, pounceBonus, ECHOES, hasEcho, UPHEAVAL, VOID_ECHO, BRAMBLE_WAKE, echoDamage, WALL_CLING, plungeAfterimage, chopSwing, TRICERATOPS_CHOP, notchNotice } from "./echoes.ts";
+import { masteryPopHit, godHandHit, GOD_HAND } from "./movement-mastery.ts"; // Movement Mastery and God Hand (2026-12-27): the dodge pops feed the build; melee blows fire them
 import { ELECTROSHOCK } from "./beast-passives.ts"; // Electroshock's share of the dodge-pop bonus (DODGE_BURST)
 import { boardActive, boardBonus, boardBurst, keystoneOn, APERTURE_BOARD, boardSpeed, boardStat, boardMove, onBoardDodge, onBoardKill, tickApertureBoard, MOVE_CEILING } from "./aperture-board.ts"; // the Aperture board (2026-12-20)
 import { emberMeleeScale, activeSkill, liveSkill, settleDoubleMajor, afterimageBurst, aerialStepBlocked } from "./constellation.ts"; // activeSkill, liveSkill, settleDoubleMajor: Double Major's two active slots (2026-12-12) // Ember Form's share on melee blows (2026-11-29)
@@ -138,7 +141,7 @@ import { RULES as MARGIN_RULES, MARGINALIA, EMBER_WAKE, RED_MARGIN, SECOND_WIND,
 import { meterFillScale /* Brimming (METER_GLYPH): game.meterFill() */, chargeScale, chargeGlyphCount, chargeWindowScale, giftResonances, giftTriads, hostLoadout, glyphHit, glyphDamage, echoPlan, tickGlyphStatus, discoverResonances, glyphDrop, salvageDust, GLYPHS, RESONANCES, resonanceInfo, armorGlyphBonus as armorGlyphBase, normalizeSockets } from "./glyphs.ts";
 import { hashSeed, rng, byHash } from "./random.ts";
 import { riderLiftOf, MOUNT_BEASTS, MOUNT_RIDE, mountIdFor, catchableActor, neverCaught, catchRefusal, catchRoll, stableMount, ridingMount, mountById, mountName, mountLifeText, startRide, stopRide, tickRide, noteRideSection, defaultMount, releaseMount, ensureMounts } from "./beast-mounts.ts"; // release 748: penning catches, the stable and riding
-import { persistentMount, indoorMount, TRICERATOPS_INDOOR, TRICERATOPS_RIDE, TRICERATOPS_ATTACKS, TRICERATOPS_CONTROLS, TRICERATOPS_HORN_SHOT, normalizeTriceratopsDrill, damagePersistentMount, noteBeastRecoveryTransition, retrieveBeast, beastHotelId, isBeastHotelId, shareMountHeal as mountHealShare } from "./beast-mounts.ts";
+import { persistentMount, indoorMount, TRICERATOPS_INDOOR, TRICERATOPS_RIDE, TRICERATOPS_ATTACKS, TRICERATOPS_CONTROLS, TRICERATOPS_HORN_SHOT, normalizeTriceratopsDrill, damagePersistentMount, noteBeastRecoveryTransition, retrieveBeast, beastHotelId, isBeastHotelId, shareMountHeal as mountHealShare, BEASTMASTER, forgetBeastmaster, beastmasterReturning } from "./beast-mounts.ts";
 import { ensureBuild, activeBuildKind, setBuildKind, placeBuild, buildSpot, tickBuilds, buildBetween, strikeBuild, buildOn, tapTarget, tallBuildAt, enclosureAt, enclosuresStanding, playerEnclosure, enclosureShields, breakBuild, ENCLOSURE } from "./building.ts";
 import { WATCHER, WATCHER_REFOLD, watcherFoldFlag, watcherFoldCount, refoldSuffix, dropRefoldCrossings, placeWatcherOverworld, placeWatcherDungeon, dungeonFoldTarget, watcherTomb } from "./watcher.ts";
 import { WATCHER_AFTER, watcherGroundVersion, dreadGroundVersion, watchedGround, openWatcherShrines, watcherShrineSeen, watchedGlimpseOffered } from "./watcher-after.ts"; // the Watcher's arc, step 8: ground first seen after an ending
@@ -228,12 +231,12 @@ import { POISON, dosePoison, tickPoison, clearPoison } from "./apato-poison.ts";
 import { applyCripple, crippleStacks, tickCripple, clearCripple, crippleStrength } from "./cripple.ts";
 import { extinctionOn, extinctionCapMul, extinctionTickRate, extinctionHoldTick, extinctionRelease, tickExtinction, savedExtinction, restoreExtinction, clearExtinctionWraiths } from "./extinction.ts"; // Extinction (2026-12-12): the Driver's Whip's passive: the doubled Cripple cap, its charge ladder (the Wraith Lunge, Wraith Mode, Breach and its wraiths) // Cripple damage (the Cripple kit): stacking damage over time on foes
 import { KI_BLAST_ITEM, fireKiBlast, grantKiBlast, kiChargePress, tickKiCharge } from "./ki-blast.ts"; // the Ki Blast item (2026-11-29)
-import { SKY_HAMMER, isSkyHammer, startSlam, tickSkyHammer, clearSkyHammer, noteHammerHit, sensesStacks, sensesBonus, slamCadenceMs, savedSkyHammer, restoreSkyHammer, laySkyHammerFinds, skyHammerScent, openFallenStar, novaProc } from "./sky-hammer.ts"; // the Sky Crash (2026-11-30): a Might + Focus primary
+import { SKY_HAMMER, isSkyHammer, raiseSpears, startSlam, tickSkyHammer, clearSkyHammer, noteHammerHit, sensesStacks, sensesBonus, slamCadenceMs, savedSkyHammer, restoreSkyHammer, laySkyHammerFinds, skyHammerScent, openFallenStar, novaProc } from "./sky-hammer.ts"; // the Sky Crash (2026-11-30): a Might + Focus primary
 import { ASCETIC, isAscetic, asceticBonus, asceticWorn, asceticWave, tickAscetic, clearAscetic, savedAscetic, restoreAscetic, asceticBuff, groundOn, asceticReadiness, layAsceticFinds, asceticScent, openHermitShrine, gaugeFillSeconds, asceticOwnHit, asceticImbueHit, asceticPop, smiteMode, asceticChargeBegin, asceticMoveScale, headdressGlyphs } from "./ascetic-headdress.ts"; // the Ascetic's Headdress (2026-11-30): a primary with no basic attack
 import { STORM_WINDER, isStormWinder, winderPress, tickStormWinder, clearStormWinder, savedStormWinder, restoreStormWinder, layStormWinderFinds, stormWinderScent, openStormCairn, mysticArmorBonus, mysticArmorLeft, winderLabel } from "./storm-winder.ts"; // the Storm Winder (2026-11-30): a Might + Focus tool
 import { SENTINEL_RIG, BROIL, EDGE, isSentinelRig, rigArmShare, nextRigStep, rigChop, rigChopHits, rigArmsFor, noteRigChop, noteRigHit, fireRigPulse, spawnEdgeSlash, broilBegin, broilCancel, broilOn, tickSentinel, clearSentinel, savedBroil, restoreBroil, sentinelPool, laySentinelFinds, sentinelScent, openSentinelHarness } from "./sentinel-rig.ts"; // the Sentinel Rig (2026-11-30): arms on her back, Technomancer's Broil and Edge
 import { ATLAS, ATLAS_VIEW, isAtlasStone, pressStone, consumeStone, hungerFull, tickAtlas, clearAtlas, savedAtlas, restoreAtlas, layAtlasFinds, atlasScent, openTitanPlinth, rollSeconds, pulseProc } from "./atlas-stone.ts"; // the Atlas Stone (2026-12-03): a rolling stone, its moon, rings and Titan's Hunger
-import { CLOUDFRONT, isCloudfront, cloudPress, tickCloudfront, clearCloudfront, savedCloudfront, restoreCloudfront, layCloudFinds, cloudScent, openStormBell, cloudProc, cloudLabel, strikeTempo } from "./cloudfront.ts"; // the Cloudfront (2026-12-04): a storm cloud that strikes on its own, splits, rains and sends a wave
+import { CLOUDFRONT, soakFoe, soaked, shockFoe, isCloudfront, cloudPress, tickCloudfront, clearCloudfront, savedCloudfront, restoreCloudfront, layCloudFinds, cloudScent, openStormBell, cloudProc, cloudLabel, strikeTempo } from "./cloudfront.ts"; // the Cloudfront (2026-12-04): a storm cloud that strikes on its own, splits, rains and sends a wave
 import { ZIPCASTER, isZipcaster, zipPress, tickZipcaster, clearZipcaster, layZipFinds, zipScent, openZipCache } from "./zipcaster.ts"; // the Zipcaster (2026-11-30): homing rockets and Rocket Rain
 import { NIMBUS_FALL_KINDS, noteNimbusFall, nimbusArrive, openNimbusRest } from "./nimbus-find.ts"; // the Nimbus's cloud-rest and its lead (2026-12-19)
 import { NIMBUS, NIMBUS_WORDS, nimbusHeld, nimbusSpeed, nimbusAfterFind, nimbusRiding, nimbusStepUp, nimbusStepNot, nimbusDodgeMs, nimbusDodgeScale, nimbusDodgePuff, tickNimbus } from "./nimbus.ts"; // the Nimbus (Tim, 2026-12-18): a Lattice passive, ride a low cloud
@@ -346,7 +349,7 @@ const remaining = (v, n) => Math.max(0, Number(v || 0) - n);
 // Wayfarer or the Game keeps, in one place. setPaused shifts all of them by the paused time, so nothing runs out while
 // paused; the RESUME lists are also saved as time remaining (playerRuntime.clocks) and restored on reload (exact resume).
 // Message throttles (…MessageAt, …HintAt) are left out on purpose: they only space out messages.
-export const PLAYER_CLOCKS = ["landRollUntil" /* FALL.rollPose, drawn only */, "echoHuskReadyAt" /* the King Cobra's Echo */, "echoMimicReadyAt" /* the Mimic Eye's Echo */, "echoNovaReadyAt" /* the Sun Titan's Echo, the Nova Lion */, "novaFlameUntil" /* its pour */, "cobraFrozenUntil" /* its husk's freeze, drawn only */, "castUntil", "attackReadyAt", "attackUntil", "actionVisualUntil", "primaryVisualUntil", "fistVisualUntil", "meleeUntil", "dodgeReadyAt", "invulnerableUntil", "dodgeUntil", "dodgeGuardReadyAt" /* DODGE_GUARD (combat.ts) */, "heldUntil", "stunnedUntil", "stunnedAt", "shockAt", "slowUntil", "confusedUntil", "echoVoidReadyAt", "echoPounceUntil", "echoWardReadyAt", "echoResolveReadyAt", "echoMirrorReadyAt", "echoGolemArmUntil", "echoGolemUntil", "echoGolemReadyAt" /* Dome Rush (echoes.ts PACHY_ECHO) */, "echoAnkyloAt" /* Eye of the Ankylosaurus: its next pulse (echoes.ts ANKYLO_ECHO) */, "echoCaveReadyAt", "echoShearReadyAt", "echoGloamReadyAt", "echoTollReadyAt", "echoCourseReadyAt", "echoBindUntil", "echoBindReadyAt" /* the Boss Echoes (echoes.ts BOSS_ECHO) */, "dazeAt", "dazedUntil" /* the Pachycephalosaurus's daze (pachy.ts PACHY.daze) */];
+export const PLAYER_CLOCKS = ["landRollUntil" /* FALL.rollPose, drawn only */, "echoHuskReadyAt" /* the King Cobra's Echo */, "echoMimicReadyAt" /* the Mimic Eye's Echo */, "echoNovaReadyAt" /* the Sun Titan's Echo, the Nova Lion */, "novaFlameUntil" /* its pour */, "cobraFrozenUntil" /* its husk's freeze, drawn only */, "castUntil", "attackReadyAt", "attackUntil", "actionVisualUntil", "primaryVisualUntil", "fistVisualUntil", "meleeUntil", "dodgeReadyAt", "invulnerableUntil", "dodgeUntil", "dodgeGuardReadyAt" /* DODGE_GUARD (combat.ts) */, "heldUntil", "stunnedUntil", "stunnedAt", "shockAt", "slowUntil", "confusedUntil", "echoVoidReadyAt", "echoPounceUntil", "echoWardReadyAt", "echoResolveReadyAt", "echoMirrorReadyAt", "echoGolemArmUntil", "echoGolemUntil", "echoGolemReadyAt" /* Dome Rush (echoes.ts PACHY_ECHO) */, "echoAnkyloAt" /* Eye of the Ankylosaurus: its next pulse (echoes.ts ANKYLO_ECHO) */, "echoCaveReadyAt", "echoShearReadyAt", "echoGloamReadyAt", "echoTollReadyAt", "echoCourseReadyAt", "echoBindUntil", "echoBindReadyAt" /* the Boss Echoes (echoes.ts BOSS_ECHO) */, "masteryGaugeAt", "masteryBurstAt", "godHandReadyAt" /* Movement Mastery and God Hand (movement-mastery.ts) */, "dazeAt", "dazedUntil" /* the Pachycephalosaurus's daze (pachy.ts PACHY.daze) */];
 export const GAME_CLOCKS = ["gourdWardUntil", "gourdPerfectUntil", "gourdWardReadyAt", "gourdVortexReadyAt", "gourdRiptideUntil", "gourdSlipUntil", "gourdParryFlashAt", "gourdStormUntil" /* the Bender's Gourd (benders-gourd.ts): its ward, parry window, cooldowns, Riptide, Slipstream, the parry's flash and Storm Hands (GOURD_STORM) */, "jumpUntil", "jumpStart", "jumpBufferAt" /* MOVE_FEEL.jump.bufferMs */, "presetFlashAt" /* MOVE_FEEL.presetHold, drawn only */, "kiBlastReadyAt" /* the Ki Blast item's cooldown (ki-blast.ts) */, "severSharpUntil" /* Lava Slash's sharpened blade (SEVERED) */, "toolReadyAt", "golemReadyAt", "orreryLockUntil" /* the Aether Orrery overload */, "aegisUntil", "aegisLockUntil", "aegisPerfectUntil", "powerAegisUntil", "parryFlashAt", "reflectFlashAt" /* Power Aegis: the perfect window, the empowerment, the flashes (drawn only) */, "boxingUntil", "imbueUntil", "essenceUntil", "pactUntil" /* Heavenly Pact (brawler-spells.ts HEAVENLY_PACT) */, "fistRecoverUntil", "inkUntil", "subDiveUntil", "unstickReadyAt", "_inkShieldAt", "lastCrownAt", "plungeRecoverUntil" /* jump attacks */, "hookImmuneUntil" /* the grab-free time after a Hookwing lets go (crown-hooks.ts) */];
 // Timers inside runtime objects: { owner: [fields] } on the Game, and on the player.
 export const GAME_NESTED_CLOCKS = { jumpRel: ["start"], moveCarry: ["at"], chainLast: ["at"] /* CHAIN */, presetHold: ["at"] /* MOVE_FEEL: the let-go's jump, the dodge's carry, Dodge's hold */, lockSeen: ["at"] /* AIM_RESOLVE: a pause keeps a hidden lock's last seen spot */, triceratopsDash: ["until"], triceratopsJump: ["start", "until", "drillUntil", "nextAt"] /* mounted contacts follow the same paused dodge/leap */, orbit: ["start"], fistCharge: ["start"], fistCombo: ["until"], fistBeat: ["at", "opens", "closes"] /* the rhythm window and its ball */, fistFlash: ["at"], fistRhythm: ["at"] /* Perfect Rhythm: the HUD cue of its last stack (its clock is update time) */, fistQueued: ["until"], fistReleaseIntent: ["expiresAt"], shadowClone: ["until"], pendingToolUse:["acceptedAt","releaseAt"], aimMark: ["until"], rite: ["started", "until", "nextAt", "waveAt"] /* waveAt: RITE_PACE, the last wave */, treeRise: ["start", "end", "nextRubble"], fracState: ["nextAt"], stalkFog: ["until"], ledgeHint: ["until"], fallen: ["until"], edgeHold: ["at"] /* perf pack P6 EDGE_HOLD: a wall-clock stamp */, plunge: ["start", "until"] /* jump attacks */ };
@@ -354,7 +357,7 @@ export const PLAYER_NESTED_CLOCKS = { echoCharge: ["until"], echoMist: ["until"]
 // Timers inside lists of runtime objects on the player: { list: [fields] } (release 737: the haunt curses).
 export const PLAYER_LIST_CLOCKS = { curses: ["until", "at"] };
 // Saved as ms remaining and restored on reload (the other player timers above are saved by their own playerRuntime fields).
-export const RESUME_PLAYER_CLOCKS = ["dodgeGuardReadyAt" /* DODGE_GUARD (combat.ts): the recharge */, "echoHuskReadyAt", "echoMimicReadyAt", "cobraFrozenUntil", "echoNovaReadyAt", "novaFlameUntil", "castUntil", "slowUntil", "confusedUntil", "heldUntil", "stunnedUntil", "dazedUntil" /* the daze's stars resume with its stun */, "echoVoidReadyAt", "echoPounceUntil", "echoWardReadyAt", "echoResolveReadyAt", "echoMirrorReadyAt", "echoGolemArmUntil", "echoGolemUntil", "echoGolemReadyAt", "echoAnkyloAt", "echoCaveReadyAt", "echoShearReadyAt", "echoGloamReadyAt", "echoTollReadyAt", "echoCourseReadyAt", "echoBindUntil", "echoBindReadyAt" /* the Boss Echoes (echoes.ts BOSS_ECHO) */];
+export const RESUME_PLAYER_CLOCKS = ["dodgeGuardReadyAt" /* DODGE_GUARD (combat.ts): the recharge */, "echoHuskReadyAt", "echoMimicReadyAt", "cobraFrozenUntil", "echoNovaReadyAt", "novaFlameUntil", "castUntil", "slowUntil", "confusedUntil", "heldUntil", "stunnedUntil", "dazedUntil" /* the daze's stars resume with its stun */, "echoVoidReadyAt", "echoPounceUntil", "echoWardReadyAt", "echoResolveReadyAt", "echoMirrorReadyAt", "echoGolemArmUntil", "echoGolemUntil", "echoGolemReadyAt", "echoAnkyloAt", "echoCaveReadyAt", "echoShearReadyAt", "echoGloamReadyAt", "echoTollReadyAt", "echoCourseReadyAt", "echoBindUntil", "echoBindReadyAt" /* the Boss Echoes (echoes.ts BOSS_ECHO) */, "masteryGaugeAt", "masteryBurstAt", "godHandReadyAt" /* Movement Mastery and God Hand (movement-mastery.ts) */];
 export const RESUME_GAME_CLOCKS = ["gourdWardReadyAt", "gourdVortexReadyAt", "gourdRiptideUntil", "gourdSlipUntil", "gourdStormUntil" /* the Bender's Gourd: the ward's recharge, the vortex's cooldown, Riptide, Slipstream and Storm Hands (benders-gourd.ts) */, "toolReadyAt", "golemReadyAt", "orreryLockUntil", "aegisUntil", "aegisLockUntil", "aegisPerfectUntil", "powerAegisUntil", "boxingUntil", "imbueUntil", "essenceUntil", "pactUntil" /* Heavenly Pact (brawler-spells.ts HEAVENLY_PACT) */, "fistRecoverUntil", "inkUntil", "subDiveUntil", "_inkShieldAt", "plungeRecoverUntil"];
 // Lists of runtime records on the Game whose clocks a pause shifts (the Hammerfall's twin golems, tool-hammerfall.ts).
 export const GAME_LIST_CLOCKS = { golems: ["start", "nextAt", "sinkAt", "punchAt"], bossEchoFx: ["at"] /* the Boss Echoes' waiting pops (echoes.ts BOSS_ECHO.pool) */ };
@@ -1329,6 +1332,7 @@ export function placeDungeonIndoors(map, seed, rx, ry) {
 // - riders, each its source's own: Ember Wake's embers burn (`emberBurn`), Thunder Step staggers, Chain in the armour erupts
 //   again around the first foe a 481 pop hits (`chainRadius`); Electroshock's trail, the dodge Echoes and Lingering Self's
 //   afterimage (its strike × the shared bonus) as before. No global gap: rapid dodges give rapid pops (live had none).
+const PHANTOM_DODGE = Object.freeze({ phantom: true }); // echoEvent's data for God Hand (movement-mastery.ts)
 export const DODGE_BURST = Object.freeze({
   chainRadius: .8, // release 481: a Chain armor glyph's second burst, as a share of the first burst's radius
   stack: .25, radiusPer: .1, maxRadius: 4.5, thunderPool: 12,
@@ -1912,7 +1916,7 @@ export function wayfarerTuned(e) { return !!(e.worldBeast || e.dinoWild /* the B
 // The one regional scaling of a fresh foe (scaleFresh, and foes made later in the same ground). A beast keeps its share of health.
 export function regionalScale(e, q) {
   if (e.pentFinaleBeast || e.deepLair) { e.threatRing = q.ring; e.xpMultiplier = q.xpMultiplier; return e; } // a lair of the Deep too (tuneDeepLair); the Stillworks' beast took its regional ramp when it was made (tunePentagonArenaBeast)
-  const beast = !!(e.worldBeast || e.dinoWild /* the Bonewild's dinosaurs: the beasts' ramp */ || e.octopus /* the Aeromantle: the beasts' ramp */ || e.landCrab /* the Land Crab: the beasts' ramp, no Torment (a Margin Warden's power) */ || (e.croc && !e.dungeonKin) /* the crocodiles likewise */ || (e.bruiser && !e.dungeonKin) /* the Foundry Bailiffs: the Stalker's ramp and Torment (in a crossing, dungeon creatures: dungeonKin, ordinary threat) */ || e.stegoRoom || e.apatoRoom || spinoTuned(e) || pachyTuned(e) || e.questingBeast || e.gloomFinale || e.mireHeart /* the Mire Heart: half the Morphing Blob, so the Blob's ramp and Torment (MIRE_HEART_VITALS) */), m = beast ? beastRegionalThreat(q) : q, /* the Gloomvast takes regional threat as the beasts do (BEAST_REGION_RAMP) */ o = wayfarerTuned(e) ? { hp: 1, damage: 1 } : ordinaryThreat(q.ring);
+  const beast = !!(e.worldBeast || e.dinoWild /* the Bonewild's dinosaurs: the beasts' ramp */ || e.octopus /* the Aeromantle: the beasts' ramp */ || e.landCrab /* the Land Crab: the beasts' ramp, no Torment (a Margin Warden's power) */ || (e.croc && !e.dungeonKin) /* the crocodiles likewise */ || (e.bruiser && !e.dungeonKin) /* the Foundry Bailiffs: the Stalker's ramp and Torment (in a crossing, dungeon creatures: dungeonKin, ordinary threat) */ || e.stegoRoom || e.apatoRoom || spinoTuned(e) || pachyTuned(e) || e.questingBeast || e.gloomFinale || e.mireHeart /* the Mire Heart: half the Morphing Blob, so the Blob's ramp and Torment (MIRE_HEART_VITALS) */), m = beast ? beastRegionalThreat(q) : q, /* the Gloomvast takes regional threat as the beasts do (BEAST_REGION_RAMP) */ o = wayfarerTuned(e) ? { hp: 1, damage: 1 } : ordinaryThreat(ordinaryRing(q)); /* immersion.ts ordinaryRing: q.ring itself unless Immersion lifts a near foe past the far realms */
   const share = beast && e.maxHp > 0 ? Math.max(0, Math.min(1, (Number(e.hp) || 0) / e.maxHp)) : 1;
   e.threatRing = q.ring;
   const torment = beast && !e.gloomFinale && !e.landCrab && !e.croc; // Beast Torment: a beast's blows take the ring's tier (stages.ts beastTorment); beast endurance: its health its own tier (beastHealthTier)
@@ -1920,6 +1924,7 @@ export function regionalScale(e, q) {
   e.hp = share < 1 ? Math.max(1, Math.round(e.maxHp * share)) : e.maxHp; // C5: the Questing Beast keeps its wounds
   e.damage = Math.max(1, Math.round(e.damage * (torment ? beastTorment(q.ring) : m.damageMultiplier) * o.damage));
   e.xpMultiplier = q.xpMultiplier;
+  if (Number.isFinite(q.baseRing)) e.immersionRing = q.ring; else delete e.immersionRing; // immersion.ts: the ring an Immersion scaled it at (game.ts retuneImmersion)
   return e;
 }
 
@@ -4215,6 +4220,7 @@ export class Game {
     const savedCleaverCue = this.player.attackVisual?.cleaverChoreography;
     this._resumeDeck = s.playerRuntime.roofDeck; // roof decks: a save on a roof's edge is not stranded (loadArea; restoreRoofDeck below)
     this._resumeNow = now; this.loadArea(this.area, false); this._resumeDeck = null; this._resumeNow = null;
+    if (this.area === "overworld") this.raiseImmersionShrine(); // immersion.ts: the first ground's shrine, after the whole first load (installAperture can come mid-load, by areaId), so nothing placed after it moves
     if (gifts.length) this.tellGifts(gifts); // the Infinite III gifts (BRAWLER_GEAR, the Aether Orrery): after loadArea, whose find scents would cover them
     if (save.mounts?.freeTriceratopsDismount) this.settleFreeDismount(); // the withdrawn free Triceratops (beast-mounts.ts): set down on safe ground
     if (savedCleaverCue && this.player.attackVisual) this.player.attackVisual.cleaverChoreography = savedCleaverCue;
@@ -4480,7 +4486,7 @@ export class Game {
           annex ? Math.max(2, tier) : tier,
         );
       const scaleFresh = () => {
-        const q = regionalThreat(this.rx, this.ry);
+        const q = immersionThreat(this.save, this.rx, this.ry);
         for (const e of this.enemies) {
           if (e.foundryValidated) continue;
           if (e.farArrayBoss || e.watcherBoss || e.watcherReflection || e.worldBeast === "voidWalker" && e.retreating) continue; /* the Watcher's arc, step 7: it and its reflections are tuned to the Wayfarer, never the region */ // A crossing retreat carries its existing health; never rebirth/retune it on a fresh section.
@@ -4493,6 +4499,7 @@ export class Game {
         this.area === "dungeon"
           ? this.save.session.activeDungeonId || ""
           : `overworld:${this.rx}:${this.ry}:g${this.save.worldGeneration}`;
+      if (this.save.session.areas[currentId] && !this.map?.skyland) this.retuneImmersion(); // immersion.ts: restored foes take a changed Immersion
       if (!this.save.session.areas[currentId] && !this.map?.skyland) scaleFresh(); // release 688: no regional threat in the sky (the Skylands scale from the Wayfarer)
     };
     decorate();
@@ -4528,7 +4535,7 @@ export class Game {
         this.relicRift();
       }
       if (!had && !this.map?.skyland && !this.map?.beastHotel) { // the hospital's saved occupant travels with its patient
-        const q = regionalThreat(this.rx, this.ry);
+        const q = immersionThreat(this.save, this.rx, this.ry);
         for (const e of this.enemies) {
           if (e.foundryValidated) continue;
           if (e.farArrayBoss || e.watcherBoss || e.watcherReflection || e.worldBeast === "voidWalker" && e.retreating) continue; /* the Watcher's arc, step 7: it and its reflections are tuned to the Wayfarer, never the region */ // A crossing retreat carries its existing health; never rebirth/retune it on a fresh section.
@@ -4536,7 +4543,7 @@ export class Game {
           if (e.hatchScaled || e.calcineScaled) continue; // the hatchling's guards took theirs as they were placed (placeHatchRescue); the Calcine's quest foes too (calcine-run.ts)
           regionalScale(e, q); // balance pack: beasts ramp in from ring 100; ordinary foes take ORDINARY_THREAT
         }
-      }
+      } else if (had && !this.map?.skyland && !this.map?.beastHotel) this.retuneImmersion(); // immersion.ts: restored foes take a changed Immersion
       const tier = Math.min(3, apertureTier(this.save.perception.aperture)); // the visual tint only knows three tiers
       for (const e of this.enemies)
         e.visualTier = Math.max(
@@ -4548,6 +4555,7 @@ export class Game {
       this.applyBeastWounds();
       this.applyThreatSigil(); // the Threat Sigil's health on every foe here (stamped, so once)
       this.stegoBaitArrive(); // the Stego Bait: tails lying here, and a bait laid elsewhere ends
+      if (area === "overworld") this.raiseImmersionShrine(); // immersion.ts: the Shrine of Immersion in the Refuge and every Listener town, placed last of all at load (nothing placed after it moves), never generated
     };
     const transition = this.transitionSection.bind(this);
     this.transitionSection = (dx, dy) => {
@@ -4733,7 +4741,7 @@ export class Game {
   }
   // Traps by distance (dungeon-traps.ts TRAP_REGION): the ring the Wayfarer's section lies in (in a dungeon, its entrance section's, as
   // scaleFresh takes for its creatures), and the Threat Sigil's damage factor, as it multiplies a creature's blow.
-  trapRing() { return regionalThreat(this.rx, this.ry).ring; }
+  trapRing() { return immersionThreat(this.save, this.rx, this.ry).ring; }
   trapSigil() { return 1 + THREAT_SIGIL.damage * threatStep(this.save); }
   snapshotArea(leaving = true) {
     if (!this.map) return;
@@ -5907,6 +5915,7 @@ export class Game {
       const d = Math.hypot(e.x + .5 - x, e.y + .45 - y); if (d > r + .2) continue;
       if (d < near) { near = d; first = e; }
       w.damage(e, amount); // a kill goes through defeatEnemy: every on-death passive fires as from any blow
+      if (pop && !pop.noMastery) masteryPopHit(this, e, amount, x, y, now, w); // Movement Mastery: the pop feeds the build (movement-mastery.ts; never a hit)
       if (e.dead) continue;
       if (burn) e.glyphBurn = { until: Math.max(e.glyphBurn?.until || 0, now + B.emberBurn.seconds * 1000), dps: Math.max(e.glyphBurn?.dps || 0, burn), tick: e.glyphBurn?.tick || 0 }; // Ember Wake's embers
       if (stagger > 0 && !e.boss) e.hitStun = Math.max(e.hitStun || 0, stagger); // Thunder Step
@@ -5948,6 +5957,14 @@ export class Game {
     else { out.cavePop = out.shearCut = out.gloamPop = out.tollPop = out.coursePop = out.titheMark = out.bindPop = 0; }
     return out;
   }
+  // Movement Mastery (movement-mastery.ts): a dodge pop that is not thrown by dodgeBurst (echoes.ts: the Upheavals, Shear Line, the Tithe)
+  // struck foe `e` for `amount`, centred at (x, y).
+  masteryHit(e, amount, x, y, now = this.lastUpdateNow || 0, world = null) { return masteryPopHit(this, e, amount, x, y, now, world); }
+  // Movement Mastery's Starlight (the Sky Crash in hand): `count` of the hammer's light spears from (x, y), each `share` of its magic power.
+  masterySpears(x, y, count, share, now = this.lastUpdateNow || 0) { if (!isSkyHammer(this.save.equipment?.primary)) return 0; const a = this.save.lastAim || { x: 1, y: 0 }; return raiseSpears(this, x, y, count, this.hammerMagicPower() * share, SKY_HAMMER.spears.ring, Number(a.x) || 1, Number(a.y) || 0); }
+  // God Hand (movement-mastery.ts godHandHit): the dodge's pops without a dodge: the pop Echoes (echoes.ts echoEvent "dodge",
+  // `phantom`), Vesper, Ember Wake, Afterimage and Thunder Step (fireDodgePops) and Lingering Self. No movement, cost or guard.
+  phantomDodge(now = this.lastUpdateNow || 0) { const p = this.player; (this.glyphVisuals ||= []).push({ kind: "burst", x: p.x + .5, y: p.y + .45, radius: .7, life: .25, max: .25, rgb: GOD_HAND.rgb }); /* the phantom step's flash */ echoEvent(this, "dodge", now, PHANTOM_DODGE); belfryDodge(this, now); const n = this.fireDodgePops(now); onBoardDodge(this, now); return n; }
   // A dodge was accepted: Ember Wake's and Afterimage's pops where it began, at once, each its own; Thunder Step's laid under foes
   // (tickDodgePops pops them). The Echoes' pops are laid by echoes.ts (echoEvent "dodge"), scaled by dodgePopScale. Returns the
   // number of pops thrown or laid.
@@ -7871,7 +7888,8 @@ export class Game {
       };
     this.talkVisual = { id: o.id, at: this.lastUpdateNow || 0 }; // presentation only: Close View townsfolk gesture as they are spoken to (close-view-folk.ts)
     if (o.kind === "checkpoint" && (action === "threatUp" || action === "threatDown")) return this.setThreatSigil(action === "threatUp" ? 1 : -1); // the Threat Sigil, at any Wayglass
-    if (o.kind === "checkpoint" && action === "makeHome") return this.makeHomeAtWayglass(o.id); // make home at the Wayglass
+    if (o.kind === "checkpoint" && action === "makeHome") return this.makeHomeAtWayglass(o.id);
+    if (o.kind === IMMERSION.shrine.kind) return this.immersionAt(o, action); // immersion.ts: the Shrine of Immersion // make home at the Wayglass
     if (o.kind === "checkpoint" && !action && this.wayglassHome(o)) return this.homeChoice(o); // a lit town Wayglass: Act opens the choice
     if (o.kind === "reliquary") return this.openReliquaryHere(o); // progression Phase 6
     if (o.belfryGrove) { const r = belfryGroveAct(this, o, pinDungeonLayout); if (r) return r; } // the Hollow Grove: its ways, the shrine door and the heartwood altar
@@ -9952,6 +9970,7 @@ export class Game {
       say: (text) => { if (text) game.message = text; }, // the Gloomvast's Dark and reveal (haunts.ts GLOOM_FINALE.text)
       gloomSpots: (c, n, key) => game.gloomSpots(c, n, key), spawnGloomOrb: (owner, x, y, tag, brain) => game.spawnGloomOrb(owner, x, y, tag, brain),
       ignite(seconds, dps) { if (dodgeGuarded(p, now) || game.parryWard()) return; const f = game.playerFire, on = f && f.left > 0; if (on && f.dps > dps) return; game.playerFire = { left: on && f.dps === dps ? Math.max(f.left, seconds) : seconds, dps, tick: f?.tick ?? 1 }; }, // balance pack (C11): the stronger burn keeps its own time // release 708: set alight (the Briar Stag's burning trees)
+      hingeSoak: (secs) => soakFoe(p, now, secs), hingeWet: () => soaked(p, now), hingeShock: () => shockFoe(p, now), hingeQuench: () => { const was = !!game.playerFire; game.playerFire = null; return was; }, // the Hinge Pair (hinge-pair.ts): its rain Soaks her and its forks Shock her (the Cloudfront's own statuses, cloudfront.ts); its water and frost put out her burn
       poison(seconds, dps) { if (game.parryWard()) return; if (sanctuary && Math.hypot(p.x - sanctuary.x, p.y - sanctuary.y) < sanctuary.radius) return; if (dodgeGuarded(p, now)) return; applyPoison(eliteStateInPlace(game.save).status, seconds, dps); },
       effects: () => game.packEffects || [],
       elevation: (x, y) => elevationAt(map, width, x, y), // release 235: high ground stays above the Blob
@@ -10031,6 +10050,20 @@ export class Game {
     const before = this.save.maxHp, r = eatMeal(this.save, a, b, o.name); this.message = r.message; if (!r.ok) return r;
     { const fed = questMeal(this.save, o.id); if (fed.length) this.message = r.message = `${r.message} ${fed.join(" ")}`; } // progression Phase 7: a quest's meal (it holds while the meal lasts)
     this.refreshDerivedStats(); if (this.save.maxHp > before) this.player.hp = Math.min(this.save.maxHp, this.player.hp + this.save.maxHp - before); this.sync(); return r;
+  }
+  // The Shrine of Immersion (immersion.ts): beside the Wayglass of the Ember Refuge and of every Listener town, placed as the
+  // town's amenities are (townSpot), never by a generator.
+  raiseImmersionShrine() {
+    if (this.map?.skyland || !(this.rx === 0 && this.ry === 0 || townAt(this.save, this.rx, this.ry))) return;
+    const id = `${IMMERSION.shrine.id}-${this.rx}-${this.ry}`, had = this.map.objects.find((o) => o.id === id); if (had) { had.state = immersionShrineObject(this.rx, this.ry, had, this.save).state; return; }
+    const glass = this.map.objects.find((o) => o.kind === "checkpoint") || this.map.objects.find((o) => o.kind === "arrayMouth" || o.kind === "silentMouth") || { x: 16, y: 16 };
+    const at = this.townSpot(glass); if (at) this.map.objects.push(immersionShrineObject(this.rx, this.ry, at, this.save));
+  }
+  // An action at the Shrine of Immersion: open the next depth for Divine Viscera, or set one already open.
+  immersionAt(o, action) {
+    const sky = ensureSkylands(this.save), r = immersionAct(this.save, action, { have: () => Math.max(0, Math.floor(Number(sky.viscera) || 0)), spend: (n) => { sky.viscera = Math.max(0, Math.floor(Number(sky.viscera) || 0) - n); } });
+    if (!r) { this.interactionRequested = o.id; return { ok: true, message: (this.message = `${o.name} — choose a depth.`) }; }
+    o.state = immersionShrineObject(this.rx, this.ry, o, this.save).state; this.message = r.message; this.sync(); return r;
   }
   raiseTownAmenities() {
     const t = townAt(this.save, this.rx, this.ry); if (!t) return;
@@ -10405,7 +10438,7 @@ export class Game {
     if (!this.mountCallable()) return null;
     const h = this.save.mounts?.hatchling, big = h?.owned && h.form === "big" && !ridingMount(this.save) ? this.save.mounts.stable.find(m => m.beast === "triceratops" && m.variant === "normal") : null;
     if (big) return this.summonMount(big.id);
-    if (ridingMount(this.save)) return this.dismount();
+    if (ridingMount(this.save)) { forgetBeastmaster(this.save); return this.dismount(); } // her own choice: Beastmaster's Triceratops waits in the stable
     if (this.area !== "overworld" && !isBeastHotelId(this.save.session.activeDungeonId)) { const q = ensureMounts(this.save).stable, t = q.find((m) => indoorMount(m) && !m.recovery && m.variant === "normal") || q.find((m) => indoorMount(m) && !m.recovery); if (t) return this.summonMount(t.id); } // indoors only she comes
     return this.summonMount();
   }
@@ -10436,10 +10469,12 @@ export class Game {
   // Each frame: the ride runs down; a death, an indoor step, water, a skiff, the robot, the drone or the glider gets you down
   // first, and a heavy blow (MOUNT_RIDE.knockoff of maximum health in one frame) throws you off.
   tickMount(dt) {
-    const m = ridingMount(this.save); if (!m) { this._mountHp = null; return; }
-    const p = this.player, who = mountName(m).replace(/^The /, "the ");
+    const m = ridingMount(this.save); if (!m) { this._mountHp = null; this.beastmasterReturn(dt); return; }
+    const p = this.player, who = mountName(m).replace(/^The /, "the "), bm = persistentMount(m) && this.beastmasterOn();
+    if (bm) { const r = (this.save.mounts.beastmaster ||= { with: null, wait: 0 }); r.with = m.id; r.wait = 0; } else if (this.save.mounts.beastmaster?.with) forgetBeastmaster(this.save); // Beastmaster: the one she rides comes back for her
     if (persistentMount(m) && this._mountHp != null && this._mountHp > p.hp) {
-      const result = damagePersistentMount(this.save, this._mountHp - p.hp, { home: homeKey(this.save), location: this.beastRecoveryLocation() });
+      const result = damagePersistentMount(this.save, this._mountHp - p.hp, { home: homeKey(this.save), location: this.beastRecoveryLocation(), beastmaster: bm });
+      if (result?.rallied) this.beastmasterRally(m, result.puncture);
       if (result?.defeated) { this._mountHp = null; this.message = result.admitted ? `${mountName(m)} needs the Beast Hotel at ${homeName(this.save)}.` : `${mountName(m)} falls (${m.defeats}/${TRICERATOPS_RIDE.defeats}) and returns to your stable.`; return; }
     }
     if (!(p.hp > 0)) { this.dismount(`You fall from ${who}. It waits in your stable.`); return; }
@@ -10457,10 +10492,28 @@ export class Game {
       if (!this.mountRoomy()) { this.dismount(TRICERATOPS_INDOOR.climbDown); return; } }
     const spent = noteRideSection(this.save, `${this.rx},${this.ry}`); if (spent) { this._mountHp = null; this.message = spent; }
   }
+  // Beastmaster (beast-mounts.ts BEASTMASTER, a general Lattice passive): set, the ridden Triceratops never falls (damagePersistentMount)
+  // and, set down by anything but her own choice, comes back for her once the way has been clear BEASTMASTER.returnSeconds s.
+  beastmasterOn() { return fieldOn(this.save, BEASTMASTER.id); }
+  beastmasterRally(m, puncture = false) {
+    const p = this.player, B = BEASTMASTER.burst;
+    (this.glyphVisuals ||= []).push({ kind: "burst", x: p.x + .5, y: p.y + .45, radius: B.radius, life: B.life, max: B.life, rgb: B.rgb });
+    this.message = puncture ? `${mountName(m)} takes the horn in its side, staggers, and shakes it off (Beastmaster).` : `${mountName(m)} staggers to its knees and heaves itself back up (Beastmaster).`;
+  }
+  beastmasterReturn(dt) {
+    const r = this.save.mounts?.beastmaster; if (!r?.with) return;
+    const m = this.beastmasterOn() ? beastmasterReturning(this.save) : null; if (!m) { forgetBeastmaster(this.save); return; }
+    const p = this.player, now = this.lastUpdateNow || 0;
+    if (!(p.hp > 0) || this.fallen || p.jumping || now < (this.jumpUntil || 0) || this.save.mounts.hatchling?.out || this.mountBlock(m)) { r.wait = 0; return; }
+    r.wait = Math.min(BEASTMASTER.returnSeconds, r.wait + Math.max(0, Number(dt) || 0)); if (r.wait < BEASTMASTER.returnSeconds) return;
+    r.wait = 0; const res = this.summonMount(m.id);
+    if (res.ok) this.message = `${mountName(m)} comes back for you, and you climb onto its back (Beastmaster).`; else forgetBeastmaster(this.save);
+  }
   beastRecoveryLocation() { return this.area === "overworld" ? `world:${this.rx},${this.ry}` : this.areaStateId(); }
   triceratopsPuncture(source) {
     if (source?.kind !== "triceratops" || source.triceratopsDisposition !== "bad" && source.triceratopsBetrayed !== true) return false;
-    const result = damagePersistentMount(this.save, 1, { puncture: true, home: homeKey(this.save), location: this.beastRecoveryLocation() });
+    const result = damagePersistentMount(this.save, 1, { puncture: true, home: homeKey(this.save), location: this.beastRecoveryLocation(), beastmaster: this.beastmasterOn() });
+    if (result?.rallied) { this.beastmasterRally(result.mount, true); return false; } // Beastmaster: it shakes off the punctured lung
     if (!result?.admitted) return false;
     this.riderDown(); this._mountHp = null; this.message = `${mountName(result.mount)} has a punctured lung and goes to the Beast Hotel at ${homeName(this.save)}.`; return true;
   }
@@ -10544,7 +10597,7 @@ export class Game {
   toggleHatchling() {
     const h = this.save.mounts.hatchling, F = HATCHLING.forms[h.form], who = `your ${F.name.toLowerCase()} Triceratops`;
     if (h.out) { h.out = null; this.hatchVisuals = []; return { ok: true, message: (this.message = `${who[0].toUpperCase()}${who.slice(1)} goes off to rest. Hold Act to call him again.`) }; }
-    if (ridingMount(this.save)) this.dismount();
+    if (ridingMount(this.save)) { forgetBeastmaster(this.save); this.dismount(); } // her choice: Beastmaster's Triceratops does not come back over him
     this.sendHatchlingOut(); return { ok: true, message: (this.message = `${who[0].toUpperCase()}${who.slice(1)} trots to your side.`) };
   }
   chooseHatchlingForm(form) {
@@ -10753,7 +10806,7 @@ export class Game {
       spot = open.sort((q, r) => elev(r) - elev(q))[0] || null; }
     if (!spot) return null;
     const stats = characterStats(this.save), rev = tuneGatePredator(Object.assign(createCombatant("gateRevenant", 0, 0, false, []), { gatePredator: true }), this.save, stats);
-    const beast = beastProfileVitals({ hitsToKill: 0, hpPerLevel: 0, damageShare: STALKER.vitals.damageShare }, this.save, stats), q = regionalThreat(this.rx, this.ry), v = stalkerVitals(gateRevenantVitals(this.save, stats, true).hp * BEAST_THREAT.endurance /* beast endurance: as the world beasts' health, from the full-build strike */, beast.damage, { hpMultiplier: beastHealthTier(q.ring), damageMultiplier: beastTorment(q.ring) }); // balance pack: regional threat ramps in from BEAST_REGION_RAMP.from; Beast Torment: its blows take the ring's tier
+    const beast = beastProfileVitals({ hitsToKill: 0, hpPerLevel: 0, damageShare: STALKER.vitals.damageShare }, this.save, stats), q = immersionThreat(this.save, this.rx, this.ry), v = stalkerVitals(gateRevenantVitals(this.save, stats, true).hp * BEAST_THREAT.endurance /* beast endurance: as the world beasts' health, from the full-build strike */, beast.damage, { hpMultiplier: beastHealthTier(q.ring), damageMultiplier: beastTorment(q.ring) }); // balance pack: regional threat ramps in from BEAST_REGION_RAMP.from; Beast Torment: its blows take the ring's tier
     const key = `${this.save.seed}:stalker:${st.seq}:${st.kills}`, c = createCombatant("ashenHound", spot.x, spot.y, false, []);
     Object.assign(c, { id: `stalker-${st.seq}-${st.kills}`, kind: "stalker", stalker: true, boss: true, aggro: true, eliteName: "The Stalker", defeatTitle: "THE STALKER FALLS", maxHp: v.hp, hp: Math.min(v.hp, Number(st.active?.hp) || v.hp) /* balance pack: a stalk under way keeps its wounds; 2026-11-14: never above today's vitals (a stalk saved before the Stalker's health was halved, or under a stronger weapon, came back with the old health) */, damage: v.damage, baseDamage: v.damage,
       range: 0, meleePatterns: [], scale: STALKER.size, baseScale: STALKER.size, bodyRadius: .5, threatRing: q.ring, xpMultiplier: q.xpMultiplier * 2, staggerImmune: true,
@@ -10987,7 +11040,7 @@ export class Game {
       if (e.pachyRoom || e.pachyAmbush) tunePachy(c, this.save, characterStats(this.save), { ...(e.pachyRoom ? { pachyRoom: true } : { pachyAmbush: true }), ...(e.pachyDisguised ? { pachyDisguised: true, aggro: false } : {}) }); // the Pachycephalosaurus (pachy.ts)
       if (area === "dungeon" && this.map?.belfryGrove) belfryGroveScale(c, e, this.map); // the Hollow Grove: harder by tier
       if (e.deepLair) this.tuneDeepLair(c, e.deepLair); // a lair of the Deep: the beast as its kin, by floor (the-deep.ts DEEP_SPECIALS.lair)
-      if (e.pentFinaleBeast) tunePentagonArenaBeast(c, e.pentFinaleBeast, this.save, characterStats(this.save), beastRegionalThreat(regionalThreat(this.rx, this.ry))); // the Stillworks' finale beast (pentagon-arena.ts)
+      if (e.pentFinaleBeast) tunePentagonArenaBeast(c, e.pentFinaleBeast, this.save, characterStats(this.save), beastRegionalThreat(immersionThreat(this.save, this.rx, this.ry))); // the Stillworks' finale beast (pentagon-arena.ts)
       if (e.gloomFinale) this.tuneGloomFinale(c, e.gloomFinale); // the Gloomvast: last, so nothing above changes its tuning
       else if (e.kind === GLOOM_FINALE.kind) this.gloomInit(c); // a Gloomvast an arena tuned itself (the Stillworks' roster): its vitals kept, its kit and Dark made ready
       ensureAI(c);
@@ -11105,12 +11158,25 @@ export class Game {
     Object.assign(merged, { maxHp: fresh.maxHp, hp: fresh.maxHp, damage: fresh.damage }); if (fresh.baseDamage != null) merged.baseDamage = fresh.baseDamage;
     if (fresh.beastTuningVersion != null) merged.beastTuningVersion = fresh.beastTuningVersion; if (fresh.gateTuningVersion != null) merged.gateTuningVersion = fresh.gateTuningVersion;
     for (const k of ["strongField", "strongVitals"]) if (fresh[k] != null) merged[k] = fresh[k]; // 2026-12-21: the stamps a strong field monster is retuned by (so a second load leaves it be)
-    if (fresh.threatRing == null) { delete merged.threatRing; regionalScale(merged, regionalThreat(this.rx, this.ry)); }
+    if (fresh.threatRing == null) { delete merged.threatRing; regionalScale(merged, immersionThreat(this.save, this.rx, this.ry)); }
     merged.hp = merged.dead ? 0 : Math.max(1, Math.round(merged.maxHp * share));
     delete merged.sigilHp; this.applyThreatSigil(merged);
     return merged;
   }
-  scaleToRegion(e) { if (!e || e.threatRing != null || this.map?.skyland) return e; return this.applyThreatSigil(regionalScale(e, regionalThreat(this.rx, this.ry))); }
+  // Immersion (immersion.ts): a restored foe scaled under another level (`immersionRing`, or none: Immersion 0) is rescaled once by
+  // the ratio of regionalScale's factors at the two rings, its wounds kept as a share. Foes regionalScale never stamped (saved
+  // before Immersion while it was off, or tuned their own way) are left as they are when Immersion is 0 or unstamped.
+  retuneImmersion() {
+    const now = immersionThreat(this.save, this.rx, this.ry), base = regionalThreat(this.rx, this.ry);
+    for (const e of this.enemies || []) {
+      const was = Number.isFinite(e.immersionRing) ? e.immersionRing : null; if (was == null || was === now.ring || e.dead || !(e.maxHp > 0)) continue;
+      const old = was === base.ring ? base : { ...regionalThreatAtRing(was), baseRing: base.ring }, probe = (q) => regionalScale({ ...e, maxHp: 1e6, hp: 1e6, damage: 1e6 }, q), a = probe(old), b = probe(now);
+      const share = Math.max(0, Math.min(1, (Number(e.hp) || 0) / e.maxHp));
+      e.maxHp = Math.max(1, Math.round(e.maxHp * b.maxHp / a.maxHp)); e.hp = Math.max(1, Math.round(e.maxHp * share)); e.damage = Math.max(1, Math.round(e.damage * b.damage / a.damage));
+      e.threatRing = now.ring; e.xpMultiplier = now.xpMultiplier; if (Number.isFinite(now.baseRing)) e.immersionRing = now.ring; else delete e.immersionRing;
+    }
+  }
+  scaleToRegion(e) { if (!e || e.threatRing != null || this.map?.skyland) return e; return this.applyThreatSigil(regionalScale(e, immersionThreat(this.save, this.rx, this.ry))); }
   // The Threat Sigil's health (stages.ts THREAT_SIGIL): every foe here carries threatHealth(step) of its own health, stamped
   // `sigilHp` with the step it was given, so a load, a later foe or a change at a Wayglass rescales by the ratio once (its wounds
   // kept as a share). Allies, townsfolk and harmless creatures are left as they are. With no `e`, every foe present.
@@ -11829,7 +11895,7 @@ export class Game {
     if (src && typeof src === "object") { if (src.rr > 0) this.featRelease(src.rr); if (src.onBeat === true) e._beatAt = now; } // Phase 6: charged releases landed; a blow on the beat (Ki Blast's milestone)
     // Power Aegis: a reflect is the Wayfarer's own hit (Tim, 2026-11-19); whatever its on-hit effects do never parries (`_reflecting`), so nothing ping-pongs
     const rf = !this._reflecting && !!src && typeof src === "object" && src.aegisReflected === true; if (rf) this._reflecting = true;
-    try { const d = (this._hitData ||= { enemy: null, damage: 0, melee: false, rr: 0 }); d.enemy = e; d.damage = actual; d.melee = isMeleeSource(src); d.rr = src && typeof src === "object" ? Number(src.rr) || 0 : 0; echoEvent(this, "hit", now, d); d.enemy = null; /* `melee` and `rr`: the Tithe and Second Casting (echoes.ts BOSS_ECHO) */ if (sanctuaryOn(this.save)) this.grantHitHeal(actual * SANCTUARY.leech, now, e); /* Sanctuary's leech */ if (this.greatbow && !(src && typeof src === "object" && src.greatbow === true)) greatbowSpread(this, e); /* the Greatbow's Predator's Eye: any hit of hers beside a marked foe (the bow's own arrows spread in greatbow.ts) */ passiveHit(this, e, actual, now, src); /* hit-cast-passives.ts: Tempo, Shatterpoint, Arcane Edge, Pocket Time, Rapid Reload (`src`: "melee", or the shot or effect) */
+    try { const d = (this._hitData ||= { enemy: null, damage: 0, melee: false, rr: 0 }); d.enemy = e; d.damage = actual; d.melee = isMeleeSource(src); d.rr = src && typeof src === "object" ? Number(src.rr) || 0 : 0; echoEvent(this, "hit", now, d); d.enemy = null; /* `melee` and `rr`: the Tithe and Second Casting (echoes.ts BOSS_ECHO) */ if (d.melee) godHandHit(this, e, now, src); /* God Hand: a melee blow fires the dodge pops (movement-mastery.ts) */ if (sanctuaryOn(this.save)) this.grantHitHeal(actual * SANCTUARY.leech, now, e); /* Sanctuary's leech */ if (this.greatbow && !(src && typeof src === "object" && src.greatbow === true)) greatbowSpread(this, e); /* the Greatbow's Predator's Eye: any hit of hers beside a marked foe (the bow's own arrows spread in greatbow.ts) */ passiveHit(this, e, actual, now, src); /* hit-cast-passives.ts: Tempo, Shatterpoint, Arcane Edge, Pocket Time, Rapid Reload (`src`: "melee", or the shot or effect) */
       if (isMeleeSource(src)) { onConstellationMelee(this, e, now); /* Ember Skin: every melee hit (Tim, 2026-11-19) */ if (src.brawler === true) this.tesseractHitHeal("melee", now, e); /* a Tesseract's melee heal: punches and melee tools too (swings and arts call it themselves) */ }
       if (e.kind === "mimicEye") mimicLandHit(this, e, src); /* the Mimic Eye learns the kind of blow that landed (mimic-eye-hooks.ts) */
       if (e.hoopwarden) hoopLandHit(this, e, actual); /* the Hoopwarden: flat or stalled, its window's extra (hoopwarden.ts) */
@@ -12043,6 +12109,7 @@ export class Game {
     if (e.hingePair && !e.noRewards) for (let i = 0; i < HINGE.rewards.drops; i++) this.obtainDrop(e.kind); // the Hinge Pair: each mask's share of a mid-boss's spoils (HINGE.rewards)
     if (e.strongField && !e.noRewards) for (let i = 0; i < STRONG_FIELD.drops; i++) this.obtainDrop(e.kind); // 2026-12-21: and so does a strong field monster (STRONG_FIELD.drops)
     { const step = threatStep(this.save); if (step && !e.summonedBy && !e.noRewards && hashSeed(`${this.save.seed}:${THREAT_SIGIL.stream}:${this.areaId()}:${e.id}:${this.save.dropCounter}`) % 1000 < THREAT_SIGIL.loot * step * 1000) this.obtainDrop(e.kind, ordinaryMonsterGearDrop(e), ranks); } // the Threat Sigil: +10% gear drops a step, on its own seeded roll
+    if (!e.summonedBy && !e.noRewards && !this.map?.skyland && immersionExtraDrop(this.save, this.areaId(), e.id, this.save.dropCounter)) this.obtainDrop(e.kind, ordinaryMonsterGearDrop(e), ranks); // immersion.ts IMMERSION.loot.drops: more gear at depth, on its own seeded roll
     { const luck = boardStat(this.save, "loot"); if (luck > 0 && !e.summonedBy && !e.noRewards && hashSeed(`${this.save.seed}:aperture-board:loot:v1:${this.areaId()}:${e.id}:${this.save.dropCounter}`) % 1000 < luck * 1000) this.obtainDrop(e.kind, ordinaryMonsterGearDrop(e), ranks); } // aperture-board.ts Lucky Find: its own seeded roll (none rolled without a rank)
     relicDropOnKill(this, e, (item) => { const r = storeInventoryItem(this.save, noteDropRank(item), false); if (r?.auto?.length) this.noteAuto(r.auto); if (r?.slung) this.noteStored({ slung: true }, item); return r; }); // relic drops (relic-drops.ts RELIC_DROPS): its own seeded stream; the drop counter and every older roll unchanged
     { const cls = relicDropClass(e), ring = Number.isFinite(Number(e.threatRing)) ? Number(e.threatRing) : Math.floor(Math.hypot(Number(this.rx) || 0, Number(this.ry) || 0));
@@ -14445,7 +14512,7 @@ export class Game {
     const her = v3 ? { rate: riteKinRate(this.riteGear(), R), effHp: max / Math.max(.05, 1 - reductionGuard(characterStats(this.save).damageReduction)) } : null; // RITE_KIN.cap: her own rate and effective health, the safety cap for a build under the reference
     if (v3) { const pick = riteKinPick(this.save.seed, R.key, R.n, L.groups, L.kin, f), def = pick && RITE_KIN.kin.kinds[pick]; if (def && def.bodies * def.slots <= left && L.alive + def.bodies <= P.cap) { const n = this.riteKinSpawn(R, pick, f, ref, w, her); left -= n * def.slots; came += n; } }
     const h = hashSeed(`${this.save.seed}:rite-wave:${R.key}:${R.n}`), size0 = Math.round(P.sizeUp * f), packs = Math.min(P.packsMax, Math.max(1, Math.ceil(left / (P.pack[1] + size0))));
-    const stats = characterStats(this.save), guard = reductionGuard(stats.damageReduction), rate = this.riteRateNow(R), tier = beastHealthTier(regionalThreat(this.rx, this.ry).ring);
+    const stats = characterStats(this.save), guard = reductionGuard(stats.damageReduction), rate = this.riteRateNow(R), tier = beastHealthTier(immersionThreat(this.save, this.rx, this.ry).ring);
     for (let k = 0; k < packs && left > 0; k++) {
       const hk = hashSeed(`${this.save.seed}:rite-wave:${R.key}:${R.n}:p${k}`), base = (h >>> 4) % 628 / 100 + k * 6.283 / packs; let at = null;
       for (let i = 0; i < 24 && !at; i++) { const a = base + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * .3, r = P.distance[0] + ((hk >>> 12) + i * 7) % (P.distance[1] - P.distance[0] + 1), x = Math.round(p.x + Math.cos(a) * r), y = Math.round(p.y + Math.sin(a) * r); if (x > 1 && y > 1 && x < w - 2 && y < w - 2 && this.fracturedOpen(x, y, w)) at = { x, y }; }
@@ -14708,7 +14775,7 @@ export class Game {
   // its Crypt share, swollen by each seepling that reached it. Its own moves and body; no hunt, affix or boss kit, and the floor's own
   // +hp/+damage is not applied (createEnemyFromSpawn marks it deepScaled).
   tuneDeepLair(c, id) {
-    const row = deepSpecialRow(id), v = row && WORLD_BEASTS[row.beast] && pentagonArenaVitals({ beast: row.beast, hp: 1, damage: 1 }, this.save, characterStats(this.save), beastRegionalThreat(regionalThreat(this.rx, this.ry))); if (!v) return c;
+    const row = deepSpecialRow(id), v = row && WORLD_BEASTS[row.beast] && pentagonArenaVitals({ beast: row.beast, hp: 1, damage: 1 }, this.save, characterStats(this.save), beastRegionalThreat(immersionThreat(this.save, this.rx, this.ry))); if (!v) return c;
     const k = lairScale(this.map?.deepFloor || this.map?.annexFloor?.floor || this.map?.belfryGrove?.lairFloor || 1), merged = row.heart ? Math.max(0, Number(this.mireHere()?.state.merged) || 0) : 0, heart = row.heart ? MIRE_CRYPT.heartHp * (1 + merged * MIRE_CRYPT.mergeHp) : 1, hp = Math.max(1, Math.round(v.hp * k.hp * heart));
     Object.assign(c, { deepLair: id, deepScaled: true, boss: true, beastTuningVersion: BEAST_THREAT.version, hp, maxHp: hp, damage: Math.max(1, Math.round(v.damage * k.damage)), staggerResistance: v.staggerResistance, speedMultiplier: v.speed, attackGap: v.attackGap, attackCooldownScale: 1, telegraphScale: 1, evasive: true, packName: row.name });
     if (c.baseDamage) c.baseDamage = c.damage; delete c.worldBeast; return c;
@@ -15330,7 +15397,7 @@ export class Game {
   // `rankAndFile` (RANK_AND_FILE_LOOT): the drop of a rank-and-file kill, which pays its own cinder iron and salvage share.
   obtainDrop(src, ordinaryMonster = false, rankAndFile = false, bonus = 0) { // `bonus`: levels above the Wayfarer's (the Skylands' Ascension, SKY_ISLES)
     const n = this.save.dropCounter++;
-    const deep = (this.area === "dungeon" && this.map?.deepFloor ? lootBonus(this.map.deepFloor, deepShaft(this.save, this.areaId()).best) : 0) + (Number(bonus) || 0); // release 677: deeper loot, only near your deepest floor
+    const deep = (this.area === "dungeon" && this.map?.deepFloor ? lootBonus(this.map.deepFloor, deepShaft(this.save, this.areaId()).best) : 0) + (Number(bonus) || 0) + (this.map?.skyland ? 0 : immersionLootLevels(this.save)); // immersion.ts IMMERSION.loot.levels: gear rolled higher at depth (none in the Skylands, which scale from the Wayfarer) // release 677: deeper loot, only near your deepest floor
     const orrery = APERTURE_BANDS.indexOf(apertureBand(this.save.perception?.aperture || 0)) >= ORRERY_LOOT.band ? ORRERY_LOOT.version : 0; // items.ts ORRERY_LOOT: the Aether Orrery drops once its band is reached (band 0 since 2026-11-25: from the start)
     const found = foundLoot(this.save); // items.ts FOUND_LOOT: the Sky Crash, Storm Winder, Sentinel Rig and Zipcaster drop once found
     const item = generateItem(`${this.save.seed}:${src}:${n}`, this.save.level + deep, ordinaryMonster || orrery || found ? { ...(ordinaryMonster ? { ordinaryMonster: true } : {}), ...(orrery ? { orreryLoot: orrery } : {}), ...(found ? { found } : {}) } : null);
