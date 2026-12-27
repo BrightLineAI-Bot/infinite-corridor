@@ -762,10 +762,15 @@ export function tickEchoes(game, dt, now, moving) {
 }
 // A dodge pop's blast (the Upheavals' puddles, Rift Upheaval's eruption and pulses): world.blast, with each foe it strikes fed to
 // Movement Mastery (game.ts masteryHit: movement-mastery.ts masteryPopHit). The same foes and damage as world.blast.
+// The blast itself always goes through world.blast, exactly as before Movement Mastery; the feed only reads which foes it reached.
+// The foes in reach are noted before the blast (so one it kills still feeds, e.g. Smite's hand-on), in a reused scratch list.
+const POP_REACHED = [];
 function popBlast(game, world, x, y, radius, amount, now) {
-  if (typeof game.masteryHit !== "function") { world.blast(x, y, radius, amount); return; }
-  (game.glyphVisuals ||= []).push({ kind: "burst", x, y, radius, life: .35, max: .35 });
-  for (const e of game.enemies) if (!e.dead && !e.untargetable && Math.hypot(e.x + .5 - x, e.y + .45 - y) <= radius + .2) { world.damage(e, amount); game.masteryHit(e, amount, x, y, now, world); }
+  const feed = typeof game.masteryHit === "function"; POP_REACHED.length = 0;
+  if (feed) for (const e of game.enemies || []) if (!e.dead && !e.untargetable && Math.hypot(e.x + .5 - x, e.y + .45 - y) <= radius + .2) POP_REACHED.push(e);
+  world.blast(x, y, radius, amount);
+  for (let i = 0; i < POP_REACHED.length; i++) game.masteryHit(POP_REACHED[i], amount, x, y, now, world);
+  POP_REACHED.length = 0;
 }
 // Bramble Wake: a thicket where the dodge began; at most BRAMBLE_WAKE.maxPatches stand (the oldest withers). Its lash is
 // `lashShare` of the dodge pop (the shared dodge-pop bonus with it), or of the old flat root without a scale.
