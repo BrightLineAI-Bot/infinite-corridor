@@ -15,12 +15,15 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1452 (this merge, #1130); production serves `r1445-8a881246b864` (Publish run 51922306331, succeeded 2026-12-26). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1455 (this merge, #1133); production serves `r1451-6fc1bd550525` (Publish run 51974350997, succeeded 2026-12-26). The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1455 | Claude | claude/sky-angels / #1133 | Skylands v3 and their host | Merged (#1133); preview follows. |
+| 1454 | Claude | claude/aura-orbs / #1131 | Awakened Smite-mode Headdress: heat bubbles that swell near and shrink far; no white hair round the suit's helmet | Merged (#1131); preview follows. |
+| 1453 | Claude | claude/arm-spell / #1132 | Forestroke: one press fires your charged moves | Merged (#1132); preview follows. |
 | 1452 | Claude | claude/nimbus-rises / #1130 | The Nimbus rides over rises up to two levels and out of water | Merged (#1130); preview follows. |
 | 1451 | Claude | claude/rite-kin / #1129 | Rite of Ascendancy v3: kin waves, a stat-point ramp and a safety cap | Merged (#1129); preview follows. |
 | 1450 | Claude | claude/mount-heal / #1128 | The ridden Triceratops shares your healing | Merged (#1128); preview follows. |

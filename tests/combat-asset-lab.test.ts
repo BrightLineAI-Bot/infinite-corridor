@@ -35,8 +35,8 @@ function assertSpellArtifact(game, id, now) {
 
 test('all combat asset scenarios resolve and emit their production tool and Spell A forms', () => {
   const scenarios = scenariosForLab('combat-assets');
-  assert.equal(scenarios.length, 37); // Heavenly Pact's cast fixture (2026-12-24); Cripple Vortex and Kneecapper add their cast fixtures (release 1108); the Nimbus's ride (2026-12-18)
-  const toolCases = [...scenarios.slice(0,14), scenarios[35]];
+  assert.equal(scenarios.length, 38); // Forestroke's cast fixture (2026-12-26); Heavenly Pact's cast fixture (2026-12-24); Cripple Vortex and Kneecapper add their cast fixtures (release 1108); the Nimbus's ride (2026-12-18)
+  const toolCases = [...scenarios.slice(0,14), scenarios[36]];
   assert.deepEqual(toolCases.map((q) => q.id), Object.keys(expected));
   for (const scenario of toolCases) {
     const fixture = createLabFixture({ lab: 'combat-assets', scenario: scenario.id, seed: SEED, now: 1000 });

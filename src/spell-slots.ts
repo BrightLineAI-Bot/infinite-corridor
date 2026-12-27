@@ -30,6 +30,7 @@ export const CASTABLES = {
   "spell:imbue-weapon": { kind: "spell", id: "imbue-weapon", symbol: "✧", attr: "force" }, // Imbue Weapon (2026-11-04)
   "spell:essence-walk": { kind: "spell", id: "essence-walk", symbol: "∿", attr: "wind" }, // Essence Walk (2026-11-05)
   "spell:heavenly-pact": { kind: "spell", id: "heavenly-pact", symbol: "⚚", attr: "force" }, // Heavenly Pact (2026-12-24; brawler-spells.ts HEAVENLY_PACT)
+  "spell:forestroke": { kind: "spell", id: "forestroke", symbol: "⟰", attr: "force" }, // Forestroke (2026-12-26; brawler-spells.ts FORESTROKE)
   "spell:cripple-vortex": { kind: "spell", id: "cripple-vortex", symbol: "⟲", attr: "dusk" }, // the Cripple kit (2026-11-29; cripple-spells.ts)
   "spell:kneecapper": { kind: "spell", id: "kneecapper", symbol: "☄", attr: "dusk" },
   "skill:ember-form": { kind: "skill", id: "ember-form", symbol: "✶", attr: "fire" },

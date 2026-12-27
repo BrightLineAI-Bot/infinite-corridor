@@ -117,6 +117,8 @@ export function awakenedArtRelease(game, id, now, air = false) {
   }
   return false;
 }
+// Forestroke (spell-cast.ts forestrokeMoves) released an awakened move: a ring round the Wayfarer, from the fixed flash pool.
+export function awakenedPrimed(game) { const K = awakenedArtsState(game), c = centre(game); flash(K, "primed", c.x, c.y, AWAKENED_ARTS.flash.primed, AWAKENED_ARTS.flash.primedLife); return true; }
 // A spell struck `e` (game.ts): its rune bursts on the next frame (never inside the spell's own hit loop).
 export function runeStruck(game, e) { const K = game.awakenedArts; if (!K || !e) return false; for (const r of K.runes) if (r.on && r.foe === e) { r.pop = true; return true; } return false; }
 // A spell was cast (game.ts castSpell): standing in Transpose's seal with awakened Salvage Blade, the seal pulses.
@@ -199,7 +201,7 @@ export function drawAwakenedArts(ctx, game, toScreen, s, t) {
       ctx.globalAlpha = .9 * fade; ctx.strokeStyle = C.rune; ctx.lineWidth = Math.max(1.5, s * .04); ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.stroke();
       ctx.strokeStyle = C.runeCore; ctx.beginPath(); for (let i = 0; i < 3; i++) { const q = a + i * Math.PI * 2 / 3; ctx.moveTo(x + Math.cos(q) * R * .8, y + Math.sin(q) * R * .8); ctx.lineTo(x - Math.cos(q) * R * .4, y - Math.sin(q) * R * .4); } ctx.stroke(); }
     for (const f of K.flashes) { if (!(f.life > 0)) continue; const k = f.life / f.max, [x, y] = toScreen(f), R = f.r * s * (still ? 1 : 1.1 - .25 * k);
-      const col = f.kind === "erupt" ? C.fissure : f.kind === "rune" ? C.rune : f.kind === "pulse" ? C.pulse : C.kick, core = f.kind === "erupt" ? C.fissureCore : f.kind === "rune" ? C.runeCore : f.kind === "pulse" ? C.runeCore : C.kickCore;
+      const col = f.kind === "erupt" ? C.fissure : f.kind === "rune" ? C.rune : f.kind === "pulse" ? C.pulse : f.kind === "primed" ? C.primed : C.kick, core = f.kind === "erupt" ? C.fissureCore : f.kind === "rune" ? C.runeCore : f.kind === "pulse" ? C.runeCore : f.kind === "primed" ? C.primedCore : C.kickCore;
       ctx.globalAlpha = .35 * k; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill();
       ctx.globalAlpha = k; ctx.strokeStyle = core; ctx.lineWidth = Math.max(2, s * .08 * k); ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.stroke();
       if (f.kind === "kick" && !still) { ctx.strokeStyle = col; ctx.lineWidth = Math.max(2, s * .06); ctx.beginPath(); ctx.arc(x, y, R * .7, t * 14, t * 14 + 2.4); ctx.stroke(); } }
