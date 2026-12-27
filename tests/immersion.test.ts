@@ -106,3 +106,12 @@ test('exact resume: a deep journey restores its foes as scaled; a changed depth 
   assert.ok(Math.abs(q2.hp / q2.maxHp - .5) < .01);
   back.snapshotArea(); back.loadArea('overworld', false); assert.equal(back.enemies.find((q: any) => q.id === was.id).maxHp, flat.maxHp, 'once: a second load leaves it be');
 });
+
+test('the shrine is placed after the whole load, so it stands in the same place on a first load, a reload and a resume', () => {
+  const s = save(0, 0, 'IMMERSION-SHOT'), spot = (g: any) => g.map.objects.filter((o: any) => o.kind === IMMERSION.shrine.kind).map((o: any) => `${o.x},${o.y}`);
+  const g: any = new Game(s, 0), first = spot(g); assert.equal(first.length, 1);
+  const last = g.map.objects[g.map.objects.length - 1]; assert.equal(last.kind, IMMERSION.shrine.kind, 'placed last: nothing else was placed around it');
+  g.loadArea('overworld', false); assert.deepEqual(spot(g), first);
+  const back: any = new Game(migrateSave(JSON.parse(JSON.stringify(g.exportSnapshot(5000)))), 5000); assert.deepEqual(spot(back), first);
+  const away: any = new Game(save(0, 0, 'IMMERSION-SHOT'), 0); away.rx = 5; away.ry = 0; away.loadArea('overworld', false); assert.equal(spot(away).length, 0, 'none outside the Refuge and the Listener towns');
+});

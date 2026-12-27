@@ -4205,6 +4205,7 @@ export class Game {
     const savedCleaverCue = this.player.attackVisual?.cleaverChoreography;
     this._resumeDeck = s.playerRuntime.roofDeck; // roof decks: a save on a roof's edge is not stranded (loadArea; restoreRoofDeck below)
     this._resumeNow = now; this.loadArea(this.area, false); this._resumeDeck = null; this._resumeNow = null;
+    if (this.area === "overworld") this.raiseImmersionShrine(); // immersion.ts: the first ground's shrine, after the whole first load (installAperture can come mid-load, by areaId), so nothing placed after it moves
     if (gifts.length) this.tellGifts(gifts); // the Infinite III gifts (BRAWLER_GEAR, the Aether Orrery): after loadArea, whose find scents would cover them
     if (save.mounts?.freeTriceratopsDismount) this.settleFreeDismount(); // the withdrawn free Triceratops (beast-mounts.ts): set down on safe ground
     if (savedCleaverCue && this.player.attackVisual) this.player.attackVisual.cleaverChoreography = savedCleaverCue;
@@ -4488,7 +4489,6 @@ export class Game {
     };
     decorate();
     this.applyThreatSigil(); // the Threat Sigil's health on the first ground's foes
-    if (this.area === "overworld") this.raiseImmersionShrine(); // immersion.ts: the first ground's shrine, placed last
     const load = this.loadArea.bind(this);
     this.loadArea = (area, capture = true) => {
       const id =
