@@ -172,9 +172,10 @@ export const BOSS_ECHO = Object.freeze({
   // Gloam Nova: `delayMs` after the dodge, a nova where it began: `share` of a spell of `power` on every foe within `radius`, slowed to
   // `slow` of their pace for `slowMs`.
   gloam: Object.freeze({ id: "gloomvast", power: 9, share: .5, delayMs: 320, radius: 1.6, slow: .6, slowMs: 1500, gapMs: 800, rgb: "150,170,255" }),
-  // Kiln Toll: a dodge that leaves at least `toll` + `keep` stamina spends `toll` more; at its end a burst of (`share` × the weapon's
-  // hit + `perStamina` × maximum stamina) on every foe within `radius`. Less stamina than that: an ordinary dodge.
-  toll: Object.freeze({ id: "tollwarden", toll: 10, keep: 5, share: .5, perStamina: .15, radius: 2, gapMs: 500, rgb: "255,140,60" }),
+  // Kiln Toll: a dodge that leaves at least its toll + `keep` stamina spends the toll more (`toll` + `tollPerMax` × maximum stamina: it
+  // grows with the pool, Tim 2026-12-27, so a large pool still pays a real cost, kilnTollCost); at its end a burst of (`share` × the
+  // weapon's hit + `perStamina` × maximum stamina) on every foe within `radius`. Less stamina than that: an ordinary dodge.
+  toll: Object.freeze({ id: "tollwarden", toll: 10, tollPerMax: .08, keep: 5, share: .5, perStamina: .15, radius: 2, gapMs: 500, rgb: "255,140,60" }),
   // Holding Course: while a spell or summon of hers runs (game.ts spellRunning: the Aegis, Shadow Boxing, Orbit Volley, the Shadow
   // Clone, an aura, any of her spell's fields), a dodge echoes it at its end: `share` of a spell of `power` within `radius`.
   course: Object.freeze({ id: "helmSovereign", power: 10, share: 1.4, radius: 1.8, gapMs: 600, rgb: "255,90,120" }),
@@ -193,6 +194,7 @@ export const BOSS_ECHO = Object.freeze({
 // The spells their Focus pops are worth (game.ts spellPower reads `damage`; frozen, so a pop allocates nothing).
 export const BOSS_ECHO_SPELLS = Object.freeze({ gloam: Object.freeze({ damage: BOSS_ECHO.gloam.power }), course: Object.freeze({ damage: BOSS_ECHO.course.power }), bind: Object.freeze({ damage: BOSS_ECHO.bind.power }) });
 // The dodge pop sources among them, by Echo id (game.ts dodgePopScale counts each set one).
+export const kilnTollCost = (maxStamina) => BOSS_ECHO.toll.toll + BOSS_ECHO.toll.tollPerMax * Math.max(0, Number(maxStamina) || 0);
 export const BOSS_POP_IDS = Object.freeze([BOSS_ECHO.caveIn.id, BOSS_ECHO.shear.id, BOSS_ECHO.gloam.id, BOSS_ECHO.toll.id, BOSS_ECHO.course.id, BOSS_ECHO.tithe.id]);
 const pctOf = (v) => Math.round(v * 100);
 export const BOSS_ECHO_ROWS = Object.freeze({
@@ -203,7 +205,7 @@ export const BOSS_ECHO_ROWS = Object.freeze({
   [BOSS_ECHO.gloam.id]: Object.freeze({ name: "Gloam Nova", cost: 2, trigger: "dodge", module: "gloamNova", creature: "The Gloomvast", certain: true,
     text: `Your dodge leaves a gloam where it began that bursts a moment later, striking the foes in it and slowing them by ${pctOf(1 - BOSS_ECHO.gloam.slow)}%. It grows with Focus and spell damage (once every ${BOSS_ECHO.gloam.gapMs / 1000} s; a dodge pop).` }),
   [BOSS_ECHO.toll.id]: Object.freeze({ name: "Kiln Toll", cost: 2, trigger: "dodge", module: "kilnToll", creature: "The Tollwarden", certain: true,
-    text: `With stamina to spare, your dodge pays a toll of ${BOSS_ECHO.toll.toll} more stamina: where it ends, a kiln-hot burst of ${pctOf(BOSS_ECHO.toll.share)}% of your weapon's hit, and more the larger your stamina (a dodge pop).` }),
+    text: `With stamina to spare, your dodge pays a toll of ${BOSS_ECHO.toll.toll} more stamina plus ${pctOf(BOSS_ECHO.toll.tollPerMax)}% of your maximum: where it ends, a kiln-hot burst of ${pctOf(BOSS_ECHO.toll.share)}% of your weapon's hit, and more the larger your stamina (a dodge pop).` }),
   [BOSS_ECHO.course.id]: Object.freeze({ name: "Holding Course", cost: 2, trigger: "dodge", module: "holdingCourse", creature: "The Helm Sovereign", certain: true,
     text: `While one of your spells or summons is running, your dodge echoes it: where the dodge ends, a burst of its power strikes the foes round you. It grows with Focus and spell damage (once every ${BOSS_ECHO.course.gapMs / 1000} s; a dodge pop).` }),
   [BOSS_ECHO.tithe.id]: Object.freeze({ name: "The Tithe", cost: 2, trigger: "hit", module: "tithe", creature: "The Tithe-Wagon", certain: true,
@@ -864,7 +866,7 @@ function bossDodge(game, now, P) {
   if (P.cavePop && ready(p, "echoCaveReadyAt", now) && bossLay(game, "cave", end, x, y, P.cavePop, P.caveRadius, B.caveIn.rgb, B.caveIn.stagger)) p.echoCaveReadyAt = now + B.caveIn.gapMs;
   if (P.shearCut && ready(p, "echoShearReadyAt", now)) { const q = bossLay(game, "shear", end, x, y, P.shearCut, P.shearWidth); if (q) { q.n = B.shear.cuts; p.echoShearReadyAt = now + B.shear.gapMs; } }
   if (P.gloamPop && ready(p, "echoGloamReadyAt", now) && bossLay(game, "gloam", now + B.gloam.delayMs, x, y, P.gloamPop, P.gloamRadius, B.gloam.rgb)) p.echoGloamReadyAt = now + B.gloam.gapMs;
-  if (P.tollPop && ready(p, "echoTollReadyAt", now) && (Number(p.stamina) || 0) >= B.toll.toll + B.toll.keep && bossLay(game, "toll", end, x, y, P.tollPop, P.tollRadius, B.toll.rgb)) { p.stamina -= B.toll.toll; p.echoTollReadyAt = now + B.toll.gapMs; }
+  if (P.tollPop && ready(p, "echoTollReadyAt", now)) { const toll = kilnTollCost(game.save?.maxStamina); if ((Number(p.stamina) || 0) >= toll + B.toll.keep && bossLay(game, "toll", end, x, y, P.tollPop, P.tollRadius, B.toll.rgb)) { p.stamina -= toll; p.echoTollReadyAt = now + B.toll.gapMs; } }
   if (P.coursePop && ready(p, "echoCourseReadyAt", now) && game.spellRunning?.(now) && bossLay(game, "course", end, x, y, P.coursePop, P.courseRadius, B.course.rgb)) p.echoCourseReadyAt = now + B.course.gapMs;
   if (P.titheMark) titheCollect(game, now, P.titheMark);
 }

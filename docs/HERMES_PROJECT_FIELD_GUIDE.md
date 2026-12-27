@@ -6,6 +6,13 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Release 1469 — Kiln Toll's cost grows with the stamina pool
+
+Tim (2026-12-27), answering the 1467 question: Kiln Toll's cost should grow with stamina, or the Echo is broken on large stamina pools (its burst already grows with maximum stamina).
+
+**CODE:** `src/echoes.ts`: `BOSS_ECHO.toll` gains `tollPerMax` .08; `kilnTollCost(maxStamina)` = `toll` + `tollPerMax` × maximum stamina (10 + 8%); `bossDodge` checks and spends that toll (with `keep` left over) instead of the flat `toll`; the Echo's text names it. Test: tests/boss-echoes.test.ts (the toll grows with the pool; the stamina checks use `kilnTollCost`).
+
+**BOUNDARY:** Only Kiln Toll's stamina spend changes (18 at a 100 pool, 42 at 400); its burst, gap and every other Echo are unchanged. No save change.
 ## Release 1468 — far mages close up in formation
 
 Tim, 2026-12-27: "the mages can have a standard formation... if the mages are super far away, they'll get pulled in when I dodge and reset in a standard formation. Otherwise they'll just stay where they are, within the same distance of me."

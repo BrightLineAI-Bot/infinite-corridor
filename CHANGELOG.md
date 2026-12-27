@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Release 1469: Kiln Toll's stamina toll grows with the stamina pool (Tim, 2026-12-27): a dodge now pays 10 stamina plus 8% of maximum stamina for its burst, so large-pool builds still pay a real cost.
+
 - Release 1468: Mage Master's mages on a Drift Field dodge (Tim, 2026-12-27: "if the mages are super far away, they'll get pulled in when I dodge and reset in a standard formation; otherwise they stay within the same distance of me"): a mage within 6 tiles keeps its own place around you as before; one further away now closes up into a standard formation, a ring 1.8 tiles round you with the mages spaced evenly, instead of being dragged in to 6 tiles.
 - Release 1467: eight new Echoes fill build gaps around dodge bursts, melee hits and casting (Tim, 2026-12-27: "more dodge-burst damage echoes... that scale with magic or with might or with finesse... melee on-hit do something else... casting spells"). Dodge bursts for Might (Cave-In: a staggering shockwave where the dodge ends), Finesse (Shear Line: the dodge path snaps in three cuts and cripples) and Focus (Gloam Nova: a slowing nova left where it began); Kiln Toll spends spare stamina for a bigger burst; Holding Course makes a dodge echo a running spell or summon; The Tithe lays marks with melee hits that the next dodge collects; Second Casting strikes a landed charged release again with a clay copy; Bound Ward gives a brief ward on casting that bursts. Each is taught on the first kill of the Last Foreman, the Linesman, the Gloomvast, the Tollwarden, the Helm Sovereign, the Tithe-Wagon, the Mould-Keeper or the Ligature, and the six dodge Echoes stack with the other dodge pops.
 

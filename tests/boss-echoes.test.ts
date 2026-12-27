@@ -3,7 +3,7 @@
 // spell (Holding Course), a melee on-hit that a dodge cashes in (the Tithe), a charged-release copy (Second Casting) and a cast ward (Bound Ward).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ECHOES, ECHO_IDS, BOSS_ECHO, BOSS_ECHO_ROWS, BOSS_POP_IDS, echoDrop, echoEvent, titheOf, bindGuard, bossEchoFxOf, ensureEchoState, notchesUsed } from '../src/echoes.ts';
+import { ECHOES, ECHO_IDS, BOSS_ECHO, BOSS_ECHO_ROWS, BOSS_POP_IDS, echoDrop, echoEvent, titheOf, bindGuard, bossEchoFxOf, kilnTollCost, ensureEchoState, notchesUsed } from '../src/echoes.ts';
 import { MONSTER_PACK } from '../src/monster-pack.ts';
 import { WORLD_BEASTS } from '../src/world-beasts.ts';
 import { freshSave } from '../src/types.ts';
@@ -80,9 +80,10 @@ test('Gloam Nova: a nova where the dodge began bursts delayMs later and slows; i
 test('Kiln Toll: with stamina to spare a dodge pays `toll` more for a burst where it ends; short of it, an ordinary dodge', () => {
   let { g, p } = arena([B.toll.id], [[11.4, 10]]);
   g.update(.05, once('dodge'), 1000); const after = p.stamina; run(g, 600, 1050); assert.ok(lost(g)[0] > 0, 'the toll burst');
-  const plain = arena([]); plain.g.update(.05, once('dodge'), 1000); assert.ok(Math.abs(plain.p.stamina - (after + B.toll.toll)) < 1.5, `it cost the toll more (${plain.p.stamina} vs ${after})`);
-  ({ g, p } = arena([B.toll.id], [[11.4, 10]])); p.stamina = 15 + B.toll.toll + B.toll.keep - 1; // after the dodge's 15: one short
+  const plain = arena([]); plain.g.update(.05, once('dodge'), 1000); assert.ok(Math.abs(plain.p.stamina - (after + kilnTollCost(g.save.maxStamina))) < 1.5, `it cost the toll more (${plain.p.stamina} vs ${after})`);
+  ({ g, p } = arena([B.toll.id], [[11.4, 10]])); p.stamina = 15 + kilnTollCost(g.save.maxStamina) + B.toll.keep - 1; // after the dodge's 15: one short
   g.update(.05, once('dodge'), 1000); run(g, 600, 1050); assert.equal(lost(g)[0], 0, 'too little stamina: no toll, no burst');
+  assert.ok(kilnTollCost(400) > kilnTollCost(100) && kilnTollCost(400) - kilnTollCost(100) === B.toll.tollPerMax * 300, 'Tim 2026-12-27: the toll grows with the stamina pool');
   const big = arena([B.toll.id]); big.s.maxStamina = 400; assert.ok(big.g.dodgePopScale(1000).tollPop > arena([B.toll.id]).g.dodgePopScale(1000).tollPop, 'a larger pool grows it');
 });
 
