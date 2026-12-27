@@ -15,13 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1479 (this merge, #PR); production serves `r1469-be3c16a6d5ac`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1479 (this merge, #1157); production serves `r1469-be3c16a6d5ac`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1479 | Claude | claude/boss-helmets / #PR | Boss cosmetics: three crafted skins, the toned body type, eight head pieces, head-over-gear toggle, the far1000 gate (10 new modules) | Merged (#PR); preview follows. |
+| 1479 | Claude | claude/boss-helmets / #1157 | Boss cosmetics: three crafted skins, the toned body type, eight head pieces, head-over-gear toggle, the far1000 gate (10 new modules) | Merged (#1157); preview follows. |
 | 1472 | Claude | claude/hoop-rings / #1150 | Hoopwarden Wheels Within Wheels and Hoop Lash; Hitchcrown fidelity pass | Merged (#1150); preview follows. |
 | 1471 | Claude | claude/save-slim / #1149 | Save trim (cold areas) and Rite of Ascendancy v4 | Merged (#1149); preview follows. |
 | 1470 | Claude | claude/hinge-pair / #1148 | The Hinge Pair: a two-mask mid-boss sharing one life (new modules hinge-pair, hinge-render, close-view-beast-hinge) | Merged (#1148); preview follows. |
