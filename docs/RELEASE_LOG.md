@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1464 (this merge, #1141); production serves `r1455-dec1b256e7f2`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1465 (this merge, #1143); production serves `r1455-dec1b256e7f2`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1465 | Claude | claude/forestroke-mages / #1143 | Forestroke summons Mage Master's mages; Transpose stacks to 6 s | Merged (#1143); preview follows. |
 | 1464 | Claude | claude/bubble-ring / #1141 | Headdress heat orbs ride the aura ring (ground level, near ones see-through) | Merged (#1141); preview follows. |
 | 1463 | Claude | claude/bramble-tight / #1142 | Bramble Wake thickets | Merged (#1142); preview follows. |
 | 1462 | Claude | claude/belfry / #1140 | The Wandering Belfry: a walking bell-tower world boss and the part-break framework (7 new modules) | Merged (#1140); preview follows. |

@@ -98,6 +98,11 @@ export const MAGE_MASTER = f({
   // lethal ground (game.mageFooting, else artOpen) holds the mage at its last good spot. Only its place changes: casting, its
   // cooldown, target, lifetime, the seal and the pylon are as ever.
   drift: f({ radius: 6 }),
+  // Forestroke (brawler-spells.ts FORESTROKE; Tim, 2026-12-27: "Forestroke is not casting the mages in Mage Master"): the spell
+  // releases the ladder's small band (the seal with Transpose, else the burst, and the Mage buff) and then, with `summon`, the
+  // full band's summoning as a full charge makes it (never perfect): a mage for a pip (`mages.cap` at most, the oldest giving
+  // way), or with no mage out the `noMageFull` rule (an empty meter gathers its pips). An empty meter with mages out: nothing more.
+  forestroke: f({ summon: true }),
   view: f({ flashes: 8, flashLife: .45, lives: f({ summon: .8, vanish: .75, land: .5, fizzle: .6 }), bandFlash: .35, growFlash: .6, ring: WEAPON_ARTS.view.ring, outline: "#05030a", tether: "#e6c8ff",
     robe: "#2b2346", robeLit: "#3f3468", trim: "#d9b45a", hood: "#1b1530", hoodRim: "#6a58a0", face: "#06040b", eyes: "#ffd35a",
     staff: "#5a3e2b", crystal: "#c9a6ff", crystalCore: "#fff4ff",
@@ -261,6 +266,11 @@ function smallRelease(game, K, now) {
   K.buff = M.buff.seconds; K.buffAmt = tr ? M.buff.transpose : M.buff.spellDamage; flash(K, "buff", cx, cy, .8);
   game.artVisual?.(now, game.artAim?.(null) || { x: 1, y: 0 }, "transpose", T.poseMs);
   return true;
+}
+// Forestroke's summoning (MAGE_MASTER.forestroke), after its small-band release: true if a mage came or pips gathered.
+export function mageForestroke(game, now) {
+  if (!M.forestroke.summon || !mageOn(game?.save)) return false;
+  const K = mageState(game); return anyMage(K) ? summon(game, K, now, false) : noMageFull(game, K, now, M.noMageFull, false);
 }
 const anyMage = (K) => { for (const m of K.mages) if (m.on) return true; return false; };
 // One mage at (x, y) facing d: a free slot, else the oldest gives way. True if one gave way.

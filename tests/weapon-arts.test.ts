@@ -154,9 +154,9 @@ test('Transpose: the seal\'s time, its growth and cap, the linger, the spell bon
   const plain = g.imbueBonus(clock.t); g.player.invulnerableUntil = 0; g.player.hp = 1000; g.packHurt(null, 400, {}, clock.t); const hurtPlain = 1000 - g.player.hp;
   assert.ok(plain > 0 && Math.abs(imbued / plain - (1 + T.spellDamage)) < 1e-9, `+25% spell damage (${imbued / plain})`);
   assert.ok(hurt > hurtPlain && Math.abs(hurt / hurtPlain - (1 + T.damageTaken)) < .02, `+5% damage taken (${hurt} vs ${hurtPlain})`);
-  // one seal at a time: a new one replaces the old where she now stands
-  g.player.invulnerableUntil = 1e15; arm(g, clock); charge(g, clock, .5); assert.ok(Math.abs(g.weaponArts.seal.x - (g.player.x + .5)) < 1e-9); assert.ok(Math.abs(g.weaponArts.seal.left - T.base) < .05);
-  idle(g, clock, Math.round((T.base + .2) / DT)); assert.equal(g.weaponArts.seal.on, false, 'it ends');
+  // one seal at a time: a new one replaces the old where she now stands, its time added to the time left up to `stack` (2026-12-27)
+  g.player.invulnerableUntil = 1e15; arm(g, clock); charge(g, clock, .5); assert.ok(Math.abs(g.weaponArts.seal.x - (g.player.x + .5)) < 1e-9); assert.ok(g.weaponArts.seal.left > T.base - .05 && g.weaponArts.seal.left <= T.stack + 1e-9, `stacked: ${g.weaponArts.seal.left}`);
+  idle(g, clock, Math.round((T.stack + .2) / DT)); assert.equal(g.weaponArts.seal.on, false, 'it ends');
 });
 
 test('foes that hold their ground take the blow but are never knocked', () => {

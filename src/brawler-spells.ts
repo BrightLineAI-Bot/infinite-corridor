@@ -676,8 +676,10 @@ export const HEAVENLY_PACT = {
 //   3. the weapons' own counts: the Rampart Staff's Keynote, the Trephining Blade's Heartstring (a foe within `reach`), the
 //      Bender's Gourd's Tide Crash (its crash fist), the Compass's Grinding Tiles (only with blocks standing).
 //   Each counter is left as that move's own release leaves it (the art's presses at 0, a count at its next multiple). A move that
-//   cannot go now is skipped and not paid for; with none, it is not cast and costs nothing. Banks are left alone: the Mage meter,
-//   the Headdress's Viscera gauge, Titan's Hunger.
+//   cannot go now is skipped and not paid for; with none, it is not cast and costs nothing. Banks are left alone: the Headdress's
+//   Viscera gauge, Titan's Hunger. Mage Master (Tim, 2026-12-27: "Forestroke is not casting the mages"): after its small band the
+//   ladder's summoning follows as a full charge makes it (mage-master.ts MAGE_MASTER.forestroke): a mage for a Mage meter pip, or
+//   with no mage out the no-mage rule (an empty meter gathers its pips). Transpose's seals stack (WEAPON_ARTS transpose.stack).
 // cost: `perSwing` of maximum stamina for every swing the moves fired would still have needed from their counters (an armed art
 //   0; a count from zero 3, the releasing swing included), rounded, at least `min` once anything fires. Short of the cost of all
 //   that could go: refused, nothing changes.
