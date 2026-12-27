@@ -138,7 +138,9 @@ test('the overworld spawner: version-pinned, any biome from ring 8, at its odds,
   const L = hingeFieldSpawns(map, 'S', hit, 7, 1), one = hingeFieldSpawns(map, 'S', hit, 7, 1, (k: string) => k === L[0].id); assert.equal(one.length, 1); assert.ok(one[0].hingeLone, 'a fallen mask never laid again');
 });
 // Fresh sections through the real Game (one journey, rings 9 to 363): every other creature as on main 36118c0dbb; the pair at about its rate.
-const MAIN_FIELD = 'f1fc0ed026f59492';
+// 1472 (deliberate): the Hoopwarden's retune (vitals.damage 57 -> 70, early.hp 2.6 -> 3) changes the four Hoopwardens' maxHp and damage in this sample;
+// every other creature is unchanged (the list without Hoopwardens hashes fee05560d58c8465 on both 1470 and 1472). Was 'f1fc0ed026f59492'.
+const MAIN_FIELD = 'de7b9e432ef0241b';
 test('in the game, new ground: every other creature as on main; the pair on about 1 in 70 fresh sections; seen-before ground never gains it', { timeout: 300000 }, () => {
   const s: any = freshSave(); s.seed = 'HF'; s.perception.aperture = 3255; s.level = 25; const g: any = new Game(s, 0); let pairs = 0, n = 0, seen: any = null; const list: any[] = [];
   for (let i = 0; i < 400; i++) { const a = i * 2.399, r = 9 + (i % 60) * 6, rx = Math.round(Math.cos(a) * r), ry = Math.round(Math.sin(a) * r); g.rx = rx; g.ry = ry; g.loadArea('overworld', false); n++;
