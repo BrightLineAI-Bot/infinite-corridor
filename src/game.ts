@@ -99,7 +99,7 @@ import { ARCHITECTS_COMPASS, compassState, compassPress, tickCompass, clearCompa
 import { layCompassFind, compassScent, openCompassCairn, forgeCompass } from "./architects-compass-find.ts";
 import { relicArmorBonus, relicArmorGuard, relicArmorLines, relicArmorOf, relicArmorPoise, relicArmorHealTick, relicSpellScale, relicStatusDamage, relicStatusDuration } from "./relic-armor.ts"; // relic armour (2026-12-24)
 import { layRelicArmorFinds, relicArmorScent, openRelicArmorStand } from "./relic-armor-find.ts";
-import { relicDropOnKill, RELIC_TRADE_MAKERS } from "./relic-drops-run.ts"; // relic drops (Unreleased): strong foes drop found relics
+import { relicDropOnKill, relicTierDropOnKill, RELIC_TRADE_MAKERS } from "./relic-drops-run.ts"; // relic drops (Unreleased): strong foes drop found relics
 import { RELIC_TRADE, relicTrader, isCanopyTrader, relicStock, buyRelic, canopyGoods, buyCanopyGood } from "./relic-trade.ts"; // relic trade (2026-12-24): relic brokers and the Bowerkin trader
 import { relicAreaLoaded, tickRelicHunter, huntRelic, relicKill, relicCleared, openRegionCacheHere } from "./relic-hunter-run.ts"; // relic leads and the Relic Hunter (2026-12-09)
 import { deedArea, deedEvent, deedKill } from "./hidden-deeds-run.ts"; // Hidden Deeds (2026-12-12): ordinary play opens the quests
@@ -12105,6 +12105,7 @@ export class Game {
     if (!e.summonedBy && !e.noRewards && !this.map?.skyland && immersionExtraDrop(this.save, this.areaId(), e.id, this.save.dropCounter)) this.obtainDrop(e.kind, ordinaryMonsterGearDrop(e), ranks); // immersion.ts IMMERSION.loot.drops: more gear at depth, on its own seeded roll
     { const luck = boardStat(this.save, "loot"); if (luck > 0 && !e.summonedBy && !e.noRewards && hashSeed(`${this.save.seed}:aperture-board:loot:v1:${this.areaId()}:${e.id}:${this.save.dropCounter}`) % 1000 < luck * 1000) this.obtainDrop(e.kind, ordinaryMonsterGearDrop(e), ranks); } // aperture-board.ts Lucky Find: its own seeded roll (none rolled without a rank)
     relicDropOnKill(this, e, (item) => { const r = storeInventoryItem(this.save, noteDropRank(item), false); if (r?.auto?.length) this.noteAuto(r.auto); if (r?.slung) this.noteStored({ slung: true }, item); return r; }); // relic drops (relic-drops.ts RELIC_DROPS): its own seeded stream; the drop counter and every older roll unchanged
+    relicTierDropOnKill(this, e, (item) => { const r = storeInventoryItem(this.save, noteDropRank(item), false); if (r?.auto?.length) this.noteAuto(r.auto); if (r?.slung) this.noteStored({ slung: true }, item); return r; }); // relic-tier gear (relic-drops.ts RELIC_TIER_DROPS): an ordinary piece at relic tier with ranks, its own seeded stream; the drop counter and every older roll unchanged
     { const cls = relicDropClass(e), ring = Number.isFinite(Number(e.threatRing)) ? Number(e.threatRing) : Math.floor(Math.hypot(Number(this.rx) || 0, Number(this.ry) || 0));
       if (cls && rollElixirKill(this.save.seed, `${this.areaId()}:${e.id}:${this.save.dropCounter}`, cls, ring)) { grantElixir(this.save); (this.questNotices ||= []).push({ title: ELIXIR_DROPS.banner, detail: `An Elixir falls from ${e.packName || e.name || "the fallen"}: it heals you fully. It is in your Pack.`, kind: "discovery" }); } } // the Elixir as rare loot (potions.ts ELIXIR_DROPS): its own seeded roll; the drop counter and every older roll unchanged
     if (!e.summonedBy && !e.noRewards) { const g = glyphDrop(this.save, `${this.areaId()}:${e.id}`, this.save.dropCounter, e.boss || isCrossingGuardian(e)); if (g) this.glyphNotice = `${GLYPHS[g].name} glyph recovered.`; }
@@ -15387,13 +15388,18 @@ export class Game {
     if (r?.auto?.length) this.noteAuto(r.auto);
     if (r?.slung) this.glyphNotice ||= `Pack full: ${item?.name || "a piece"} you keep went to the sling.`;
   }
-  // `rankAndFile` (RANK_AND_FILE_LOOT): the drop of a rank-and-file kill, which pays its own cinder iron and salvage share.
-  obtainDrop(src, ordinaryMonster = false, rankAndFile = false, bonus = 0) { // `bonus`: levels above the Wayfarer's (the Skylands' Ascension, SKY_ISLES)
-    const n = this.save.dropCounter++;
+  // The gear an ordinary drop is for `seed` (obtainDrop's roll, and relic-drops-run.ts relicTierDropOnKill's): her level, the Deep's loot
+  // bonus, immersion's levels and `bonus`, from the ordinary pool (items.ts generateItem) with the sources the journey has opened.
+  dropItem(seed, ordinaryMonster = false, bonus = 0) {
     const deep = (this.area === "dungeon" && this.map?.deepFloor ? lootBonus(this.map.deepFloor, deepShaft(this.save, this.areaId()).best) : 0) + (Number(bonus) || 0) + (this.map?.skyland ? 0 : immersionLootLevels(this.save)); // immersion.ts IMMERSION.loot.levels: gear rolled higher at depth (none in the Skylands, which scale from the Wayfarer) // release 677: deeper loot, only near your deepest floor
     const orrery = APERTURE_BANDS.indexOf(apertureBand(this.save.perception?.aperture || 0)) >= ORRERY_LOOT.band ? ORRERY_LOOT.version : 0; // items.ts ORRERY_LOOT: the Aether Orrery drops once its band is reached (band 0 since 2026-11-25: from the start)
     const found = foundLoot(this.save); // items.ts FOUND_LOOT: the Sky Crash, Storm Winder, Sentinel Rig and Zipcaster drop once found
-    const item = generateItem(`${this.save.seed}:${src}:${n}`, this.save.level + deep, ordinaryMonster || orrery || found ? { ...(ordinaryMonster ? { ordinaryMonster: true } : {}), ...(orrery ? { orreryLoot: orrery } : {}), ...(found ? { found } : {}) } : null);
+    return generateItem(seed, this.save.level + deep, ordinaryMonster || orrery || found ? { ...(ordinaryMonster ? { ordinaryMonster: true } : {}), ...(orrery ? { orreryLoot: orrery } : {}), ...(found ? { found } : {}) } : null);
+  }
+  // `rankAndFile` (RANK_AND_FILE_LOOT): the drop of a rank-and-file kill, which pays its own cinder iron and salvage share.
+  obtainDrop(src, ordinaryMonster = false, rankAndFile = false, bonus = 0) { // `bonus`: levels above the Wayfarer's (the Skylands' Ascension, SKY_ISLES)
+    const n = this.save.dropCounter++;
+    const item = this.dropItem(`${this.save.seed}:${src}:${n}`, ordinaryMonster, bonus);
     const r = storeInventoryItem(this.save, item, false, rankAndFile ? RANK_AND_FILE_LOOT.salvageShare : 1);
     this.noteStored(r, item); // SPARE_GEAR and AUTO_SALVAGE: one quiet line each, merged while nothing else is said
     if (r.salvaged === item && r.auto?.length) this.noteAutoRelic(item); // a found relic (FOUND_LOOT) auto-salvaged on arrival: its own banner

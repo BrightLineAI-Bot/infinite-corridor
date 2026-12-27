@@ -90,6 +90,7 @@ test('zero change to every existing roll: cache tables, ground seen before, and 
   for (let i = 0; i < 400; i++) { const flavour = [{ boss: true }, { worldBeast: true }, { elite: true }, { gatePredator: true }, {}][i % 5];
     const e = Object.assign(structuredClone({ ...proto, id: `elx-${i}` }), flavour, { threatRing: 320, hp: 0, dead: true, rewarded: false });
     g.enemies.push(e); g.defeatEnemy(e); g.enemies.pop(); s.level = 30;
+    s.inventory = s.inventory.filter((q: any) => !(q.upgradeRank > 0)); // relic-tier gear (relic-drops.ts RELIC_TIER_DROPS, Unreleased) set aside: the only ranked pieces here; everything else as hashed before it
     const c = { ...s.consumables }; delete c.elixir; kills.push([s.dropCounter, s.currency, c, s.inventory.length, s.inventory.at(-1)?.id]); s.inventory = s.inventory.slice(-20); }
   assert.equal(sha(kills), BEFORE.kills, 'every other reward of 400 kills');
   assert.ok(s.consumables.elixir > 0, 'and those strong foes far out dropped Elixirs on their own roll');

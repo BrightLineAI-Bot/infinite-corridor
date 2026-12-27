@@ -134,3 +134,68 @@ export function relicDropDetail(item, stored = true, tail = null) { // `tail`: t
   const aff = describeAffixes(item); tail = typeof tail === 'string' && tail ? tail : stored ? 'in your Pack' : 'a spare: salvaged';
   return `${item.name} +${Math.max(0, Number(item.upgradeRank) || 0)} · ${item.tier}${aff.length ? ` · ${aff.join(', ')}` : ''} · ${tail}`;
 }
+
+// Relic-tier gear drops (Tim, 2026-12-27: "elites and world bosses should also drop relic-tier gear of the regular weapons, armour
+// and tools... any gear of relic quality they drop should have a chance to come higher, plus-upgraded or refined, like the actual
+// relic weapons... they can drop both"). Beside the named relic copy above, a strong foe felled now and then leaves one piece of
+// ORDINARY gear (the normal drop pool: items.ts generateItem, its slot mix and every stream it reads, at the level an ordinary drop
+// has there) at relic tier, with upgrade ranks already done. Both can drop from the same kill.
+// - Who: relicDropClass's grading (so the same exclusions: summons, illusions, reinforcements, ambient life, foes that pay nothing,
+//   building respawns); ordinary foes and the rank and file drop none. An elite now and then, a rift or Gate foe a little more, a
+//   boss (mid-bosses, guardians) one in two, a world beast (world bosses, the Stalker, the Questing Beast, the Listener) always.
+// - Ranks: from the foe alone (its threat points, as the named copy's), rank = least + floor((points × share + bonus) × a roll
+//   between `low` and 1), now and then (`exceptional`) lifted by `factor`, at most `cap`. An elite stays within a relic's late cap
+//   (+9, never refined); a boss reaches +14 and a world beast +REFINEMENT.max. A rank past the late cap marks the piece `refined`
+//   (as the named copy and items.ts upgradedItem do); game.ts notes the rank it arrived at (noteDropRank), so auto-salvage judges it
+//   as a drop. Ring 60 / 200 / 300+ (before the exceptional lift): elite +3..4 / +5..9 / +7..9; boss +4..6 / +7..12 / +9..14;
+//   world beast +5..8 / +8..15 / +11..20. Measured (tests/relic-tier-drops.test.ts): at level 35, ring 200, against worn +6 relic
+//   gear at her level, about three elite pieces in five and every world beast's piece are upgrades by power.
+// - Tier: always relic; its affixes rolled at relic tier (`affixes` of the slot's pool, the reforge's values: rollAffixValue).
+// - Rolls: one seeded stream per kill (`stream`, keyed as the named copy's: the journey's seed, the area, the foe and the drop
+//   counter at the kill); the item from its own seed under it. Nothing moves the drop counter or any older roll, and no save
+//   field is added: a reload rolls the same kill the same way.
+export const RELIC_TIER_DROPS = f({
+  version: 1,
+  stream: 'relic-tier-drop:v1',
+  chance: f({ ordinary: 0, elite: .15, rift: .2, boss: .5, worldBeast: 1 }),
+  rank: f({
+    least: f({ elite: 2, rift: 2, boss: 2, worldBeast: 2 }),
+    share: f({ elite: .3, rift: .35, boss: .4, worldBeast: .5 }),
+    bonus: f({ elite: 1, rift: 1, boss: 2, worldBeast: 3 }),
+    low: .5,
+    exceptional: f({ chance: f({ elite: .03, rift: .04, boss: .06, worldBeast: .12 }), factor: 1.35 }),
+    cap: f({ elite: 9, rift: 10, boss: 14, worldBeast: REFINEMENT.max }),
+  }),
+  tier: 'relic',
+  affixes: 2,
+  banner: 'RELIC-TIER GEAR',
+});
+export const relicTierChance = (cls) => RELIC_TIER_DROPS.chance[cls] || 0;
+// The rank a relic-tier drop of class `cls` carries at `points` (relicThreatPoints); `r` the kill's stream (two reads).
+export function relicTierRank(cls, points, r) {
+  const R = RELIC_TIER_DROPS.rank, p = Math.max(0, Number(points) || 0);
+  let rank = (R.least[cls] || 0) + Math.floor((p * (R.share[cls] || 0) + (R.bonus[cls] || 0)) * (R.low + (1 - R.low) * r()));
+  if (r() < (R.exceptional.chance[cls] || 0)) rank = Math.floor(rank * R.exceptional.factor);
+  return Math.max(0, Math.min(rank, R.cap[cls] || 0, REFINEMENT.max));
+}
+// The piece: an ordinary drop (`make(seed)`: the caller's generateItem at an ordinary drop's level and source) at relic tier, its
+// affixes rolled at that tier from `r`, with `rank` ranks done. A piece the pool made relic armour (found, then rolled) or another
+// found relic is kept as it is apart from tier, affixes and ranks.
+export function shapeRelicTierDrop(item, rank, r) {
+  const T = RELIC_TIER_DROPS, ti = ITEM_TIERS.indexOf(T.tier), pool = AFFIX_POOLS[item.slot] || [], affixes = [];
+  for (let i = 0; i < Math.min(pool.length, T.affixes); i++) affixes.push({ id: pool[i], value: rollAffixValue(r, pool[i], ti) });
+  const basePower = Math.max(1, Math.floor(Number(item.basePower ?? item.power) || 1));
+  const shaped = { ...item, tier: T.tier, affixes, basePower, upgradeRank: rank, power: basePower + rankPower(item, rank) };
+  if (rank > itemCap(shaped) + LATE_UPGRADE.ranks) shaped.refined = true; // past a relic's late cap (+9): refined, as the named copy
+  return normalizeSockets(normalizeItemUpgrade(shaped));
+}
+// One kill's roll. `kill`: { cls, ring, floor, key } as rollRelicDrop's. `make(seed)`: the ordinary drop for that seed. Returns
+// null, or { item, cls, points, rank }.
+export function rollRelicTierDrop(save, kill, make) {
+  const cls = kill?.cls; if (!save || !RELIC_DROP_CLASSES.includes(cls) || typeof make !== 'function') return null;
+  const chance = relicTierChance(cls); if (!(chance > 0)) return null;
+  const S = RELIC_TIER_DROPS.stream, r = rng(`${save.seed}:${S}:${kill.key}`); if (!(r() < chance)) return null;
+  const points = relicThreatPoints(kill.ring, kill.floor), rank = relicTierRank(cls, points, r);
+  const base = make(`${save.seed}:${S}:item:${kill.key}`); if (!base || typeof base !== 'object') return null;
+  return { item: shapeRelicTierDrop(base, rank, r), cls, points, rank };
+}
