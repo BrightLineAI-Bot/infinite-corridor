@@ -6,6 +6,14 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Release 1468 — far mages close up in formation
+
+Tim, 2026-12-27: "the mages can have a standard formation... if the mages are super far away, they'll get pulled in when I dodge and reset in a standard formation. Otherwise they'll just stay where they are, within the same distance of me."
+
+**CODE:** `mage-master.ts MAGE_MASTER.drift.formation` `{ ring: 1.8, start: −π/2, step: 2π/3 }`. In `mageDrift`, a live mage further than `drift.radius` (6) from the Wayfarer takes the offset of its formation slot (slot k, its place among the live mages: `start + k × step` at `ring` tiles) in place of being clamped to the radius; a nearer mage keeps its own offset. `driftStep` and the footing check are unchanged.
+
+**BOUNDARY:** runtime only (no save change); casting, cooldowns, targeting and shots are untouched; without Drift Field nothing moves.
+
 ## Release 1467 — eight Boss Echoes for dodge bursts, melee hits and casting
 
 Tim (2026-12-27): the game is moving into dodge bursts, charged attacks and stamina spent for damage; he asked for more dodge-burst damage Echoes scaling with magic, might or finesse, more melee on-hit Echoes, and something for casting or while spells run. A survey found no dodge-burst payoff that scaled with Might or Finesse, nothing for charged releases, nothing paying stamina for damage and nothing while a spell runs.
