@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1479 (this merge, #1159); production serves `r1469-be3c16a6d5ac`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1480 (this merge, #1158); production serves `r1469-be3c16a6d5ac`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1480 | Claude | claude/hinge-faces / #1158 | The Hinge Pair's faces: neutral porcelain half-heads that take on faces, a two-faced joined head, seven new face-tied moves | Merged (#1158); preview follows. |
 | 1479 | Claude | claude/beastmaster / #1159 | Beastmaster: a Lattice passive that keeps the ridden Triceratops from falling and brings it back | Merged (#1159); preview follows. |
 | 1478 | Claude | claude/torment / #1156 | Immersion: Shrine of Immersion, depths I–X bought with Divine Viscera (new module immersion; narrative bible section 12) | Merged (#1156); preview follows. |
 | 1477 | Claude | claude/virgin-leads / #1155 | Relic leads view: All / Unfound only (hides upgrade-copy leads) | Merged (#1155); preview follows. |

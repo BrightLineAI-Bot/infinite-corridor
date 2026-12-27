@@ -30,7 +30,7 @@ function pair(w: any, o: any = {}) {
   const make = (side: number, x: number, y: number) => { const e: any = beast(w, HINGE_KIND, { id: side ? 'weep' : 'smile', x, y, hp: o.hp ?? 10000, damage: o.damage ?? 100 }); tuneHinge(e, 'hall', side); e.hp = e.maxHp = o.hp ?? 10000; e.damage = o.damage ?? 100; e.aggro = true; e.hingePartner = side ? 'smile' : 'weep'; hingePools(e); return e; };
   const a = make(0, o.ax ?? 18, o.ay ?? 20), b = make(1, o.bx ?? 22, o.by ?? 20); return [a, b];
 }
-const only = (e: any, keep: string[]) => { e.pack.cd ||= {}; for (const id of HINGE_MOVES) if (!keep.includes(id)) e.pack.cd[id] = 1e9; };
+const only = (e: any, keep: string[]) => { e.pack.cd ||= {}; e.pack.opened = true; /* faces rework: past the joined moves' opening wait (HINGE.opening, tests/hinge-faces.test.ts) */ for (const id of HINGE_MOVES) if (!keep.includes(id)) e.pack.cd[id] = 1e9; };
 const by = (w: any, id: string) => w.hurts.filter((h: any) => h.source === id);
 
 // ------------------------------------------------------------------------------------------------ the table
@@ -38,7 +38,7 @@ test('the table: frozen, the design\'s numbers, an original one-of; build lists 
   for (const T of [HINGE, HINGE_PLACES, HINGE_CAPS, HINGE_SAVE, HINGE.pair, HINGE.vitals, HINGE.torn, HINGE.scissor, HINGE.book, HINGE.rain, HINGE.early]) assert.ok(Object.isFrozen(T));
   const A = HINGE_ATTACKS;
   assert.equal(A.hingeBeam.damage, .35, 'Bridge Beam .35 a tick'); assert.deepEqual([A.hingeScissor.windup, A.hingeScissor.damage], [.8, 1.3], 'Scissor');
-  assert.deepEqual([A.hingeRain.range, A.hingeRain.windup, A.hingeRain.damage, HINGE.rain.tears], [[2, 8], .7, .5, 5], 'Weeping Rain'); assert.deepEqual([A.hingeCharge.range, A.hingeCharge.windup, A.hingeCharge.damage], [[2, 8], .6, 1], 'Smiling Charge');
+  assert.deepEqual([A.hingeRain.range, A.hingeRain.windup, A.hingeRain.damage, HINGE.rain.tears], [[2, 8], .75, .45, 5], 'Weeping Rain (faces rework: a longer windup for the face to read, a little lighter now it Soaks)'); assert.deepEqual([A.hingeCharge.range, A.hingeCharge.windup, A.hingeCharge.damage], [[2, 8], .7, 1], 'Charge (faces rework: windup .6 to .7 for the face)');
   assert.deepEqual([A.hingeBook.windup, A.hingeBook.damage], [1.2, 1.5], 'Close the Book'); assert.deepEqual([HINGE.pair.window, HINGE.torn.at, HINGE.torn.share, HINGE.torn.speed], [1, .5, .5, 1.3], 'one second; the Torn Hinge at half, half each, +30%');
   assert.equal(HINGE.ring, 8); assert.deepEqual(PAIRING, { window: 1, bonus: .2 });
   for (const id of [...HINGE_MOVES, 'hingeBeam']) assert.equal(ATTACK_MODULES[id], A[id]);
@@ -190,10 +190,10 @@ test('its moves: each marked before it lands; the beam ticks; Scissor is jumped;
   { const w = room({ player: { x: 20, y: 25 } }), [a, b] = pair(w); only(a, ['hingeBook']); only(b, []); let strip = false; run(w, 3, () => { strip ||= a.hingeFx.marks.some((m: any) => m.on && m.kind === 'strip'); });
     assert.ok(strip); const h = by(w, 'hingeBook'); assert.equal(h.length, 1); assert.ok(!h[0].jumpable, 'a slam: step out of it'); }
   { const w = room({ player: { x: 20, y: 25 }, dodge: (ww: any, o: any) => o.source === 'hingeBook' && false }), [a, b] = pair(w); only(a, ['hingeBook']); only(b, []); run(w, 1.25); w.player.y += 2.5; run(w, 1.5); assert.equal(by(w, 'hingeBook').length, 0, 'stepped out of the strip'); }
-  { const w = room({ player: { x: 20, y: 25 } }), [a, b] = pair(w); only(a, ['hingeRain']); only(b, ['hingeRain']); let most = 0; run(w, 3, () => { most = Math.max(most, hingeLive(b, 'tears')); });
-    assert.equal(most, HINGE.rain.tears, 'five tears, the weeping mask\'s'); assert.ok(by(w, 'hingeRain').length >= 1); assert.equal(hingeLive(a, 'tears'), 0); }
-  { const w = room({ player: { x: 20, y: 25 } }), [a, b] = pair(w); only(a, ['hingeCharge']); only(b, ['hingeCharge']); let lane = false; run(w, 3, () => { lane ||= a.hingeFx.marks.some((m: any) => m.on && m.kind === 'lane'); });
-    assert.ok(lane); assert.equal(by(w, 'hingeCharge').length, 1, 'the smiling mask\'s lunge'); }
+  { const w = room({ player: { x: 20, y: 25 } }), [a, b] = pair(w); only(a, ['hingeRain']); only(b, ['hingeRain']); let most = 0; run(w, 3, () => { most = Math.max(most, hingeLive(a, 'drops', 0) + hingeLive(b, 'drops', 0)); });
+    assert.equal(most, HINGE.rain.tears, 'five tears (faces rework: either mask may weep)'); assert.ok(by(w, 'hingeRain').length >= 1); }
+  { const w = room({ player: { x: 20, y: 25 } }), [a, b] = pair(w); only(a, ['hingeCharge']); only(b, ['hingeCharge']); let lane = false; run(w, 3, () => { lane ||= [a, b].some((e: any) => e.hingeFx.marks.some((m: any) => m.on && m.kind === 'lane')); });
+    assert.ok(lane); assert.equal(by(w, 'hingeCharge').length, 1, 'a lunge (faces rework: either mask, smiling)'); }
 });
 test('bounded and deterministic: fixed pools, no Math.random, two runs alike; a reload resumes no move and holds no hit', () => {
   const go = () => noRandom(() => { const w = room(), [a, b] = pair(w); const log: any[] = []; run(w, 40, (t: number) => { if (Math.round(t * 30) % 15 === 0) log.push([a.x.toFixed(3), a.y.toFixed(3), b.x.toFixed(3), a.pack.attack, b.pack.attack]); }); return [log, w.hurts.map((h: any) => [h.source, h.t])]; });
@@ -246,8 +246,8 @@ test('the standard view: both masks on their covers, the beam with the smiling o
   assert.equal(drawHinge(ctxStub(), { kind: 'ashling' }, 32, 0), false); assert.ok(hingeSpriteCount() <= HINGE_FORM.sprites);
   const st = hingeStance(a); assert.ok(st.lift > .5 && st.side === 0);
 });
-test('Close View: three bones a mask on the root, under its budget at each tier, its own pair slots; the beam and tears as cards', () => {
-  assert.equal(HINGE_SKELETON.count, 4); assert.ok(HINGE_SKELETON.count <= BEAST_SLOT.maxBones); assert.equal(PAIR_SLOT.maxBodies, 2); assert.ok(CLOSE_VIEW_BEASTS.hingePair.pair);
+test('Close View: a rigged face a mask on the root, under its budget at each tier, its own pair slots; the beam and tears as cards', () => {
+  assert.equal(HINGE_SKELETON.count, 20, 'faces rework: the mask, its sockets, lids, brows, mouth strokes, gape, teeth and tears'); assert.ok(HINGE_SKELETON.count <= BEAST_SLOT.maxBones); assert.equal(PAIR_SLOT.maxBodies, 2); assert.ok(CLOSE_VIEW_BEASTS.hingePair.pair);
   for (const t of ['full', 'balanced', 'low']) for (const side of [0, 1]) { const M: any = hingeMesh(t, { hingeSide: side }); assert.ok(M.triangles <= (HINGE_CV.triangles as any)[t], `${t} ${side}: ${M.triangles}`); }
   assert.notEqual(hingeMesh('full', { hingeSide: 0 }), hingeMesh('full', { hingeSide: 1 }), 'each its own face');
   const w = room(), [a, b] = pair(w); run(w, .2); const tr = createHingeTrack(); const F = sampleHinge(tr, a, { x: a.x, y: a.y, z: 0, now: 1000, scale: 1, tier: 'full', target: w.player }); assert.ok(F && F.mesh && F.z > .5);
