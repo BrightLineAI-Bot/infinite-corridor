@@ -569,11 +569,13 @@ export const CLOSE_VIEW_SKIFF_MODEL = Object.freeze(skiff);
 // ceremonial mask's serene face filling the viewport, in two golds, and its closed eyes (a dark lid each) in place of the highlight.
 // Not form keys (CLOSE_VIEW_PLAYER_FORM_MODELS keeps its four): close-view-models.ts adds them as `playerRobot:~<head>` and each
 // held profile's `playerRobot:<profile>~<head>`.
-export const CLOSE_VIEW_ROBOT_HEAD_LOOK = Object.freeze({ crystal: Object.freeze({ pale: 0xcdeaf8, deep: 0x5f93c4, eye: 0xf4fbff, push: 1.1 }), ascetic: Object.freeze({ gold: 0xd9a53a, goldDark: 0x9a6a1c, lid: 0x5a3a0c, push: 1.0 }) });
+export const CLOSE_VIEW_ROBOT_HEAD_LOOK = Object.freeze({ crystal: Object.freeze({ pale: 0xcdeaf8, deep: 0x5f93c4, eye: 0xf4fbff, push: 1.1 }), ascetic: Object.freeze({ gold: 0xd9a53a, goldDark: 0x9a6a1c, lid: 0x5a3a0c, push: 1.0 }),
+  antlerCrest: Object.freeze({ pale: 0x6a4c30, deep: 0x3c2a1a, eye: 0x8fe36a, push: 1.06 }), bloomhead: Object.freeze({ pale: 0x2fb7c4, deep: 0x3d3f8c, eye: 0xff8fd6, push: 1.12 }) }); // the crafted head pieces (head-pieces.ts): bark, and the Lumen growth, with their light for eyes
 const robotHead=(a,b,eyes)=>{const cap=capFan(8,.3047),A=[],B=[];cap.forEach((t,i)=>{const q=t.map(v=>v[0]===1&&v[1]===0&&v[2]===0?[a.push,0,0]:v);(i%2?B:A).push(q);});
   return robot.map((p,i)=>i===2?null:i===3?part(eyes,0,0,0,1,1,1,a.eye??a.lid):p).flatMap(p=>p?[p]:[part(A,-.424,0,PC,1,1,1,a.pale??a.gold),part(B,-.424,0,PC,1,1,1,a.deep??a.goldDark)]);};
 const robotEyes=(x,z,h)=>[-1,1].map(side=>{const a=[x,side*.05,PC+z+h],b=[x,side*.13,PC+z+h*.4],c=[x,side*.09,PC+z-h];return side>0?[a,c,b]:[a,b,c];}); // wound to face forward (+X)
-export const CLOSE_VIEW_ROBOT_HEADS = Object.freeze({ crystal: Object.freeze(robotHead(CLOSE_VIEW_ROBOT_HEAD_LOOK.crystal,null,robotEyes(.625,.07,.025))), ascetic: Object.freeze(robotHead(CLOSE_VIEW_ROBOT_HEAD_LOOK.ascetic,null,robotEyes(.585,.06,.022))) });
+export const CLOSE_VIEW_ROBOT_HEADS = Object.freeze({ crystal: Object.freeze(robotHead(CLOSE_VIEW_ROBOT_HEAD_LOOK.crystal,null,robotEyes(.625,.07,.025))), ascetic: Object.freeze(robotHead(CLOSE_VIEW_ROBOT_HEAD_LOOK.ascetic,null,robotEyes(.585,.06,.022))),
+  antlerCrest: Object.freeze(robotHead(CLOSE_VIEW_ROBOT_HEAD_LOOK.antlerCrest,null,robotEyes(.6,.065,.022))), bloomhead: Object.freeze(robotHead(CLOSE_VIEW_ROBOT_HEAD_LOOK.bloomhead,null,robotEyes(.63,.07,.025))) });
 export const CLOSE_VIEW_PLAYER_FORM_MODELS = Object.freeze({
   playerIronFists: ironFists,
   playerRobot: robot,

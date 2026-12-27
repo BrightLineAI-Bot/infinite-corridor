@@ -149,3 +149,15 @@ test('the head pieces: in the head\'s room, worn as the crystal mask is, drawn i
   assert.equal(headPiecePulse('antlerCrest', 1000), 0); const a = headPiecePulse('bloomhead', 0), b = headPiecePulse('bloomhead', 1100); assert.ok(a >= 0 && a <= 1 && b >= 0 && b <= 1 && a !== b); assert.equal(headPiecePulse('bloomhead', 1100, true), .5);
   for (const kind of Object.keys(HEAD_PIECES)) for (const facing of ['down', 'up', 'left']) { let n = 0; drawHeadPiecePx({ fillRect() { n++; } }, 50, 50, 10, 10, facing, kind); assert.ok(n > 4, kind); }
 });
+
+test('head pieces over gear: on by default they take the robot\'s viewport, the suit\'s helmet and a skin\'s helm; off, the gear\'s own head shows', async () => {
+  const { headOverGear } = await import('../src/suit-looks.ts'); const { CLOSE_VIEW_ROBOT_HEADS } = await import('../src/close-view-player-forms.ts');
+  const s = fresh(); grantSkin(s, 'bloomhead:head'); wearSkin(s, 'head', 'bloomhead:head'); assert.equal(headOverGear(s), true);
+  assert.equal(frameHeadLook(s, 'robot').robotHead, 'bloomhead'); assert.ok(CLOSE_VIEW_ROBOT_HEADS.bloomhead && CLOSE_VIEW_ROBOT_HEADS.antlerCrest);
+  assert.equal(frameHeadLook(s, 'suit').head, 'bloomhead');
+  (s as any).cosmetics = { headOverGear: false }; assert.equal(headOverGear(s), false);
+  assert.equal(frameHeadLook(s, 'robot').robotHead, ''); assert.equal(frameHeadLook(s, 'suit').head, HEAD_KIT.none, 'the suit\'s helmet');
+  assert.equal(frameHeadLook(s, '').head, 'bloomhead', 'on foot with no helm it still shows');
+  grantSkin(s, 'foldknight:armour'); wearSkin(s, 'armour', 'foldknight:armour'); assert.equal(frameHeadLook(s, '').bodyKit, 'bossFoldknight', 'off: the Foldknight\'s own helm');
+  (s as any).cosmetics.headOverGear = true; assert.equal(frameHeadLook(s, '').bodyKit, 'bossFoldknightBare');
+});
