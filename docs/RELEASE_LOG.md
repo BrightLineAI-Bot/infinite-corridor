@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1482 (this merge, #1154); production serves `r1480-e10ec81f5025`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1483 (this merge, #1157); production serves `r1480-e10ec81f5025`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1483 | Claude | claude/boss-helmets / #1157 | Boss cosmetics: three crafted skins, the toned body type, eight head pieces, head-over-gear toggle, the far1000 gate (10 new modules) | Merged (#1157); preview follows. |
 | 1482 | Claude | claude/belfry-rework / #1154 | The Wandering Belfry reworked: gothic look, one exposed leg, stilt legs, short flinches, the Square of Fallen Bells, hunt board | Merged (#1154); preview follows. |
 | 1481 | Claude | claude/mage-cast / #1161 | Mage Master: summoned mages keep casting their full life | Merged (#1161); preview follows. |
 | 1480 | Claude | claude/hinge-faces / #1158 | The Hinge Pair's faces: neutral porcelain half-heads that take on faces, a two-faced joined head, seven new face-tied moves | Merged (#1158); preview follows. |

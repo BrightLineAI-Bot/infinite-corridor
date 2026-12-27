@@ -10,6 +10,7 @@
 // it to each body as it does the Wraith's), recoloured here.
 import { CLOSE_VIEW_WAYFARER_KIT, CLOSE_VIEW_WRAITH_KIT, CLOSE_VIEW_WRAITH_ARMOR } from './close-view-player-forms.ts';
 import { RELIC_ARMOR_LOOKS } from './relic-armor-looks.ts';
+import { BOSS_KITS, BOSS_HOODED_KITS } from './boss-skin-kits.ts'; // the boss armour skins' kits (2026-12-27), drawn by the same loop: merged into RELIC_KITS below
 
 export const RELIC_KIT_MAX_TRIANGLES = 132; // the standard kit's (close-view-player-forms.ts CLOSE_VIEW_WAYFARER_KIT_TRIANGLES; a test keeps them equal)
 // The rig's nodes: 3 Head, 24 Torso, 27 Abdomen, 28 Hips, 12/22 UpperArm L/R, 13/23 Shoulder L/R, 30/32 UpperLeg L/R, 29/31 LowerLeg L/R
@@ -283,9 +284,9 @@ function freeze(list) {
   return Object.freeze({ list: Object.freeze(parts), colors: Object.freeze(colors), glows: Object.freeze(glows), shade: Float32Array.from(shade), triangles: parts.reduce((n, q) => n + q.vertices.length / 3, 0) });
 }
 // RELIC_KITS[name]: { list (the parts the overlay loop samples), colors, glows, shade, triangles }; named as relic-armor-looks.ts's `kit`
-export const RELIC_KITS = Object.freeze(Object.fromEntries(Object.entries(kits).map(([k, v]) => [k, freeze(v)])));
+export const RELIC_KITS = Object.freeze({ ...Object.fromEntries(Object.entries(kits).map(([k, v]) => [k, freeze(v)])), ...BOSS_KITS });
 export const RELIC_KIT_LISTS = Object.freeze(Object.fromEntries(Object.entries(RELIC_KITS).map(([k, v]) => [k, v.list]))); // close-view-hero.ts HERO_BODY_KITS
-export const RELIC_HOODED_KITS = Object.freeze(['relicSpiderSilkCloak']); // her braid tucked under the hood (close-view-hero.ts HERO_HOODED_KITS)
+export const RELIC_HOODED_KITS = Object.freeze(['relicSpiderSilkCloak', ...BOSS_HOODED_KITS]); // her braid tucked under the hood (close-view-hero.ts HERO_HOODED_KITS)
 export const RELIC_COAT_KITS = Object.freeze(new Set([RELIC_KITS.relicSpellshaperVestments.list])); // fitted as the Wraith coat is (close-view-hero.ts wraithCoatFit), its coat parts leading
 export const RELIC_KIT_PARTS = Object.freeze([...new Set(Object.values(RELIC_KITS).flatMap((k) => k.list))]); // every part, for her re-fit (sculptOverlays)
 for (const id of Object.keys(RELIC_ARMOR_LOOKS)) for (const sex of ['male', 'female']) if (!RELIC_KITS[RELIC_ARMOR_LOOKS[id].kit[sex]]) throw new Error(`relic kit missing: ${RELIC_ARMOR_LOOKS[id].kit[sex]}`);

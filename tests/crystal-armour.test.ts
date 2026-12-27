@@ -170,8 +170,8 @@ test('Standard View draws crystal forearms, hands and shoulder marks for both bo
 test('the Wardrobe: an Armour row with Default, nothing to try on, and the preview wears it at once', () => {
   const s = journey(); s.equipment.primary = { id: 'salvage-blade', name: 'Salvage Blade', slot: 'primary', power: 1 };
   assert.equal(wardrobeSkinRows(s).length, 15, 'the weapon and tool rows as before');
-  assert.deepEqual(wardrobeArmourRows(s).map((r) => [r.type, r.worn, r.skins.map((k) => k.name)]), [['armour', '', ['?', '?']], ['head', '', ['?']]]); // and the Head row: the crystal mask (2026-12-24)
-  grantSkin(s, ARMOUR); assert.deepEqual(wardrobeArmourRows(s)[0].skins.map((k) => [k.name, k.owned]), [['Crystalline armour', true], ['?', false]]);
+  assert.deepEqual(wardrobeArmourRows(s).map((r) => [r.type, r.worn, r.skins.filter((k: any) => !k.craft).map((k) => k.name)]), [['armour', '', ['?', '?']], ['head', '', ['?']]]); // (the crafted skins, 2026-12-27, are listed with their Make button: boss-skins.test.ts) // and the Head row: the crystal mask (2026-12-24)
+  grantSkin(s, ARMOUR); assert.deepEqual(wardrobeArmourRows(s)[0].skins.filter((k: any) => !k.craft).map((k) => [k.name, k.owned]), [['Crystalline armour', true], ['?', false]]);
   assert.equal(wardrobeTryOn(s, 'armour'), s, 'the body has nothing to try on');
   const st = createWardrobePose(male); assert.ok(poseWardrobe(st, s, { nowMs: 500, reducedMotion: true }));
   const plain = st.gearVertices.slice(0, st.gearFloats); assert.equal(st.frame.kitSet, 'standard');

@@ -1174,6 +1174,7 @@ export function writeCloseViewHeroEquipment(out,offset,gear,frame) {
 export const HERO_KIT_MAX_TRIANGLES = 136;
 import { RELIC_KITS } from './relic-armor-kits.ts'; // the relic armour's kits (2026-12-24)
 import { CLOSE_VIEW_ASCETIC_BODY_KIT, CLOSE_VIEW_ASCETIC_BODY_KIT_F, CLOSE_VIEW_SUIT_PACK_KIT, CLOSE_VIEW_HEAD_KITS, HEAD_OVERLAY_TRIANGLES, CLOSE_VIEW_ROBOT_HEADS } from './close-view-player-forms.ts'; // suit-looks.ts (2026-12-24)
+import { BOSS_HELMET_HEAD_KITS } from './boss-helmet-kits.ts'; // the boss helmets (2026-12-27)
 import { CLOSE_VIEW_CLAMP_HEAD, CLAMP_HEAD_TRIANGLES, CLAMP_HEAD_RGB, CLAMP_CHAIR_MODEL, CLAMP_CHAIR_OPEN_MODEL } from './skull-clamp-model.ts'; // the Skull Clamp's head (2026-12-19)
 const kitRgb=list=>{const rgb=new Float32Array(list.length*3);list.forEach((p,i)=>{const g=p.glow||1;rgb[i*3]=(p.color>>16)/255*g;rgb[i*3+1]=((p.color>>8)&255)/255*g;rgb[i*3+2]=(p.color&255)/255*g;});return rgb;};
 const KIT_PACK_MASK=new Map();
@@ -1213,12 +1214,13 @@ export function writeCloseViewHeroKit(out,offset,gear,frame) {
 // the kit in its own reservation (close-view.ts HEAD_OVERLAY_TRIANGLES), all of it or none. Parts lit past 1 (the Clamp's glass and
 // eyes, the crystal's eyes) glow in the dark; `glow` (0..1, the Clamp's eyes and glass flaring as a move fires) lifts them more.
 // Returns the new offset. (The old name is kept: every caller writes whichever head is worn.)
-const HEAD_RGB=Object.freeze(Object.fromEntries(Object.entries(CLOSE_VIEW_HEAD_KITS).map(([k,list])=>[k,k==='clamp'?CLAMP_HEAD_RGB:kitRgb(list)])));
-const HEAD_VERTICES=Object.freeze(Object.fromEntries(Object.entries(CLOSE_VIEW_HEAD_KITS).map(([k,list])=>[k,list.reduce((n,p)=>n+p.vertices.length,0)])));
+const HEAD_LISTS=Object.freeze({...CLOSE_VIEW_HEAD_KITS,...BOSS_HELMET_HEAD_KITS}); // and the boss helmets' frames (boss-helmet-kits.ts, 2026-12-27)
+const HEAD_RGB=Object.freeze(Object.fromEntries(Object.entries(HEAD_LISTS).map(([k,list])=>[k,k==='clamp'?CLAMP_HEAD_RGB:kitRgb(list)])));
+const HEAD_VERTICES=Object.freeze(Object.fromEntries(Object.entries(HEAD_LISTS).map(([k,list])=>[k,list.reduce((n,p)=>n+p.vertices.length,0)])));
 export function writeCloseViewClampHead(out,offset,gear,frame,glow=0) {
-  const kind=frame?.headKit,list=typeof kind==='string'&&Object.hasOwn(CLOSE_VIEW_HEAD_KITS,kind)?CLOSE_VIEW_HEAD_KITS[kind]:null,n=list?HEAD_VERTICES[kind]:0;
+  const kind=frame?.headKit,list=typeof kind==='string'&&Object.hasOwn(HEAD_LISTS,kind)?HEAD_LISTS[kind]:null,n=list?HEAD_VERTICES[kind]:0;
   if(!list||frame.headVertexCount!==n||!(n<=HEAD_OVERLAY_TRIANGLES*3)||!Number.isSafeInteger(offset)||offset<0||offset+n*MODEL_FLOATS>out.length)return offset;
-  const RGB=HEAD_RGB[kind],src=frame.headPositionsNormals,alpha=Number.isFinite(gear?.alpha)?Math.max(0,Math.min(1,gear.alpha)):1,hit=Math.max(0,Math.min(1,Number(gear?.hitFlash)||0)),k=kind==='clamp'?1+Math.max(0,Math.min(1,Number(glow)||0))*.7:1;let v=0;
+  const RGB=HEAD_RGB[kind],src=frame.headPositionsNormals,alpha=Number.isFinite(gear?.alpha)?Math.max(0,Math.min(1,gear.alpha)):1,hit=Math.max(0,Math.min(1,Number(gear?.hitFlash)||0)),k=kind==='clamp'?1+Math.max(0,Math.min(1,Number(glow)||0))*.7:kind==='bloomhead'?.8+Math.max(0,Math.min(1,Number(glow)||0))*.45:1; /* the Bloomhead's bulbs pulse (head-pieces.ts headPiecePulse) */let v=0;
   for(let p=0;p<list.length;p++){const part=list[p],m=part.vertices.length,lift=(part.glow||1)>1.25?k:1,r=RGB[p*3]*lift*(1-hit*.6)+.96*hit*.6,g=RGB[p*3+1]*lift*(1-hit*.6)+.34*hit*.6,b=RGB[p*3+2]*lift*(1-hit*.6)+.23*hit*.6;
     for(let i=0;i<m;i++,v++){const s=v*6;out[offset++]=src[s];out[offset++]=src[s+1];out[offset++]=src[s+2];out[offset++]=src[s+3];out[offset++]=src[s+4];out[offset++]=src[s+5];out[offset++]=r;out[offset++]=g;out[offset++]=b;out[offset++]=alpha;}}
   return offset;

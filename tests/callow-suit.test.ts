@@ -74,7 +74,7 @@ test('a journey without the trail done does not get it on migrate', () => {
 test('worn through wearSkin and the Wardrobe\'s Armour row; listed only once owned; it replaces another armour skin', () => {
   const s = journey(); assert.equal(wearSkin(s, 'armour', CALLOW_SUIT).ok, false, 'not owned yet');
   assert.ok(!wardrobeArmourRows(s)[0].skins.some((k: any) => k.id === CALLOW_SUIT), 'no locked "?" for a story gift');
-  assert.deepEqual(wardrobeArmourRows(s)[0].skins.map((k: any) => k.name), ['?', '?'], 'the cache skins as before');
+  assert.deepEqual(wardrobeArmourRows(s)[0].skins.filter((k: any) => !k.craft).map((k: any) => k.name), ['?', '?'], 'the cache skins as before'); // (the crafted skins, 2026-12-27, carry a Make button)
   assert.equal(grantCallowSuit(s), false, 'the trail not done: nothing'); assert.ok(!ownsSkin(s, CALLOW_SUIT));
   const d = finished('WEAR'); grantCallowSuit(d); const row = wardrobeArmourRows(d)[0];
   assert.deepEqual(row.skins.find((k: any) => k.id === CALLOW_SUIT), { id: CALLOW_SUIT, name: "Callow's suit", owned: true });
