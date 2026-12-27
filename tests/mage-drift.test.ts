@@ -101,13 +101,14 @@ test('a dodge changes nothing but their places: the shots, their rate, a shot in
   assert.ok(moving.midCast > 0, 'some dodges came mid-cast'); assert.ok(moving.flying > 0, 'shots in flight at a dodge flew on');
 });
 
-test('the formation is clamped to the drift radius, and pause and resume keep it', () => {
+test('a mage past the drift radius takes its standard formation slot (2026-12-27); pause and resume keep it', () => {
   const { g, clock } = arena(); idle(g, clock, .1); const a = summonAt(g, clock, 10, 10); idle(g, clock, .1);
   Object.assign(a, { x: 10.5 + 9, y: 10.45 }); mageDrift(g, clock.t, clock.t + 200);
-  assert.ok(near(Math.hypot(a.ox, a.oy), M.drift.radius, 1e-9), 'clamped to the radius');
+  const F = M.drift.formation, slot = F.start + 0 * F.step;
+  assert.ok(near(a.ox, Math.cos(slot) * F.ring, 1e-9) && near(a.oy, Math.sin(slot) * F.ring, 1e-9), `pulled into its formation slot (${a.ox}, ${a.oy})`);
   // a pause mid-dodge: no update time passes, so nothing moves; the next frames carry on
   const x = a.x; assert.equal(a.drift, true); assert.equal(a.x, x);
-  frame(g, clock); assert.ok(near(a.x - her(g).x, M.drift.radius), 'it takes its clamped place');
+  frame(g, clock); assert.ok(near(a.x - her(g).x, Math.cos(slot) * F.ring) && near(a.y - her(g).y, Math.sin(slot) * F.ring), 'it takes its formation place');
   idle(g, clock, .3); assert.equal(a.drift, false);
   // a reload: the mages come back where they stood, nothing drifting
   mageDrift(g, clock.t, clock.t + 200); const rec = JSON.parse(JSON.stringify(savedMageMaster(g)));
@@ -125,4 +126,11 @@ test('60 s of dodging with Drift Field: no NaN, the pools stay bounded', () => {
     for (const m of g.mageMaster.mages) if (m.on) assert.ok(Number.isFinite(m.x) && Number.isFinite(m.y) && Number.isFinite(m.ox) && Number.isFinite(m.oy));
   }
   assert.deepEqual([g.mageMaster.mages.length, g.mageMaster.orbs.length], lens); assert.ok(g.mageMaster.mages.filter((m: any) => m.on).length <= M.mages.cap);
+});
+
+test('within the radius a mage keeps its own place; far ones close up in distinct slots', () => {
+  const { g, clock } = arena(); idle(g, clock, .1); const a = summonAt(g, clock, 10, 10); idle(g, clock, .1);
+  Object.assign(a, { x: 10.5 + 3, y: 10.45 + 1 }); mageDrift(g, clock.t, clock.t + 200); assert.ok(near(a.ox, 3, .2) && near(a.oy, 1, .2), 'near: its own offset');
+  const F = M.drift.formation, slots = [0, 1, 2].map((k) => F.start + k * F.step);
+  assert.ok(new Set(slots.map((t) => `${Math.cos(t).toFixed(3)},${Math.sin(t).toFixed(3)}`)).size === 3, 'three distinct slots'); assert.ok(F.ring < M.drift.radius);
 });

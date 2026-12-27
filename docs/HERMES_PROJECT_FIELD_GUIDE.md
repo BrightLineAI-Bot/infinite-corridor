@@ -13,6 +13,13 @@ Tim (2026-12-27), answering the 1467 question: Kiln Toll's cost should grow with
 **CODE:** `src/echoes.ts`: `BOSS_ECHO.toll` gains `tollPerMax` .08; `kilnTollCost(maxStamina)` = `toll` + `tollPerMax` × maximum stamina (10 + 8%); `bossDodge` checks and spends that toll (with `keep` left over) instead of the flat `toll`; the Echo's text names it. Test: tests/boss-echoes.test.ts (the toll grows with the pool; the stamina checks use `kilnTollCost`).
 
 **BOUNDARY:** Only Kiln Toll's stamina spend changes (18 at a 100 pool, 42 at 400); its burst, gap and every other Echo are unchanged. No save change.
+## Release 1468 — far mages close up in formation
+
+Tim, 2026-12-27: "the mages can have a standard formation... if the mages are super far away, they'll get pulled in when I dodge and reset in a standard formation. Otherwise they'll just stay where they are, within the same distance of me."
+
+**CODE:** `mage-master.ts MAGE_MASTER.drift.formation` `{ ring: 1.8, start: −π/2, step: 2π/3 }`. In `mageDrift`, a live mage further than `drift.radius` (6) from the Wayfarer takes the offset of its formation slot (slot k, its place among the live mages: `start + k × step` at `ring` tiles) in place of being clamped to the radius; a nearer mage keeps its own offset. `driftStep` and the footing check are unchanged.
+
+**BOUNDARY:** runtime only (no save change); casting, cooldowns, targeting and shots are untouched; without Drift Field nothing moves.
 
 ## Release 1467 — eight Boss Echoes for dodge bursts, melee hits and casting
 
