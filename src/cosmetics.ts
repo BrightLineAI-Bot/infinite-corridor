@@ -20,6 +20,7 @@ import { hashSeed } from './random.ts';
 import { weaponKey, toolKey, primaryCarryKind } from './items.ts';
 import { asceticWorn, ASCETIC_BODY } from './ascetic-headdress.ts'; // the Ascetic's Headdress: the body it makes while worn (2026-11-30)
 import { relicBodyLook } from './relic-armor-looks.ts'; // the relic armour's looks (2026-12-24)
+import { BOSS_SKIN_IDS, BOSS_SKIN_LOOKS, BOSS_SKIN_SHADE_FROM, BOSS_SKIN_STD, bossKitName } from './boss-skin-looks.ts'; // the boss armour skins' looks (2026-12-27)
 
 // The fifteen weapon and tool types (items.ts weaponKey / toolKey), in the Wardrobe's order. `item`: a stand-in the game's own
 // lookups recognise (the Wardrobe's try-on uses it to show a skin on a type that is not equipped).
@@ -173,9 +174,19 @@ export const COSMETIC_GIFTS = Object.freeze([
   Object.freeze({ id: MANTLE_SKIN, name: "The Watcher's Mantle", set: 'mantle', type: 'armour', rarity: 'gift', from: 'watcher',
     close: Object.freeze({ kit: 'mantle', shade: 0 }), std: Object.freeze({ armour: Object.freeze({ suit: MANTLE_LOOK_STD }) }) }),
 ]);
-const SKIN_BY_ID = Object.freeze(Object.fromEntries([...COSMETICS, ...COSMETIC_GIFTS].map((c) => [c.id, c])));
+// ---- the crafted skins (Tim 2026-12-27: "defeat one maybe 5 times and you have enough to craft... the armour skin"): made from a
+// boss's material at the Wardrobe (boss-skins.ts BOSS_SKIN_RECIPES), never found in a cache (not in COSMETICS: the caches' pools and
+// "N of M found" leave them out); owned and worn like any other skin, listed in the Wardrobe from the start with what they need.
+// `from`: the boss whose material makes it. `close.kit` boss-skin-kits.ts (merged into relic-armor-kits.ts RELIC_KITS), `close.shade`
+// the hero shader's u_body (boss-skin-looks.ts bossSkinGlsl); `close.helm`: it has a helm or circlet that a head piece replaces (its
+// `Bare` kit and `stdBare`, suit-looks.ts frameHeadLook); `close.frame`: it also takes the power suit's place (the Foldknight).
+export const COSMETIC_CRAFTED = Object.freeze(BOSS_SKIN_IDS.map((id, i) => Object.freeze({ id: `${id}:armour`, name: BOSS_SKIN_LOOKS[id].name, set: id, type: 'armour', rarity: 'crafted',
+  from: Object.freeze({ foldknight: 'unfolder', seraph: 'belfry', hoopward: 'hoopwarden' })[id],
+  close: Object.freeze({ kit: bossKitName(id), shade: BOSS_SKIN_SHADE_FROM + i, helm: true, frame: id === 'foldknight' }), std: Object.freeze({ armour: BOSS_SKIN_STD[id].full }), stdBare: BOSS_SKIN_STD[id].bare })));
+export const craftedSkin = (id) => COSMETIC_CRAFTED.some((c) => c.id === id);
+const SKIN_BY_ID = Object.freeze(Object.fromEntries([...COSMETICS, ...COSMETIC_GIFTS, ...COSMETIC_CRAFTED].map((c) => [c.id, c])));
 export const cosmetic = (id) => (typeof id === 'string' && Object.hasOwn(SKIN_BY_ID, id) ? SKIN_BY_ID[id] : null);
-export const skinsForType = (type) => [...COSMETICS, ...COSMETIC_GIFTS].filter((c) => c.type === type);
+export const skinsForType = (type) => [...COSMETICS, ...COSMETIC_GIFTS, ...COSMETIC_CRAFTED].filter((c) => c.type === type);
 export const giftSkin = (id) => COSMETIC_GIFTS.some((c) => c.id === id);
 
 // The caches. `key`: the versioned hash namespace (a new placement rule takes a new version, never a change to this one);
@@ -242,7 +253,7 @@ export function bodyLook(save) {
   const relic = relicBodyLook(save); if (relic) return relic;
   const skin = wornSkin(save, 'armour'); if (!skin) return BODY_PLAIN;
   let look = BODY_LOOKS.get(skin);
-  if (!look) { const c = cosmetic(skin); look = Object.freeze({ skin, kit: typeof c.close?.kit === 'string' ? c.close.kit : '', shade: Number(c.close?.shade) || 0, std: c.std?.armour || null }); BODY_LOOKS.set(skin, look); }
+  if (!look) { const c = cosmetic(skin); look = Object.freeze({ skin, kit: typeof c.close?.kit === 'string' ? c.close.kit : '', shade: Number(c.close?.shade) || 0, std: c.std?.armour || null, ...(c.close?.helm ? { helm: true, stdBare: c.stdBare || null } : {}), ...(c.close?.frame ? { frame: true } : {}) }); BODY_LOOKS.set(skin, look); } // helm / frame: a crafted skin's (COSMETIC_CRAFTED)
   return look;
 }
 // ---------------------------------------------------------------- the skin tone (Tim, 2026-12-24)
@@ -285,6 +296,7 @@ export function cosmeticsFound(save) { let n = 0; for (const s of COSMETICS) if 
 export function grantAllCosmetics(save, set = '') {
   for (const s of COSMETICS) grantSkin(save, s.id);
   for (const s of COSMETIC_GIFTS) grantSkin(save, s.id); // the story's skins too (the lab's Wardrobe shows them)
+  for (const s of COSMETIC_CRAFTED) grantSkin(save, s.id); // and the crafted ones
   if (set) for (const s of COSMETICS) if (s.set === set && s.type !== 'head') wearSkin(save, s.type, s.id); // the crystal mask is owned, not worn: a set's look leaves the head alone
   return save;
 }
