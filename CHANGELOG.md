@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Unreleased: auto-salvage judges relic drops as Tim asked (2026-12-27: "salvage everything, but keep upgraded versions of what I'm wearing... for relics, it can salvage it, but it should let me know"). A relic weapon or tool that drops already past its normal cap is no longer kept as if a smith had refined it: it is kept only as an upgrade of what you wear (or by your table), and salvaged otherwise; one you raise by hand afterwards, and every such drop picked up before this, is still kept. A relic auto-salvaged on arrival now gets its own brass banner, RELIC SALVAGED, naming the piece and saying whether you can forge a new one at the Forge or, for relics with no forge recipe (relic armour, the Sky Crash, the Headdress and others), how to keep the next one.
+
 - Release 1464: the Ascetic Headdress's heat orbs now ride the red-and-gold aura ring round the Wayfarer (Tim, 2026-12-27), at its radius and at ground level instead of at head height, turning round her as she moves: the far ones pass behind her, the near ones cross in front of her see-through, and all are a little more transparent.
 
 - Release 1463: Bramble Wake is tighter (Tim, 2026-12-27: "instead of leaving so many things... it leaves like 3... the roots should reach out and attack... green bramble"). Each dodge still bursts roots under the nearest foe; the patch it leaves is now a green bramble thicket, not a web, and at most 3 stand at once (a new one withers the oldest). A thicket slows foes inside by 50%, and when it withers (after 3 s, or early when a fourth is laid) its roots shoot out and snare the nearest foe within 2.6 tiles for 1.2 s, held to a crawl, with no extra damage ("the second dodge pop is too much damage, but I want the roots to mean something").

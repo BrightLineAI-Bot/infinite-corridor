@@ -1724,7 +1724,8 @@ function storeInPack(save, item, keep = false, share = 1) {
 // - "marked": the piece's keep mark (item.keep, one tap in the Pack), also kept from bulk salvage and the full pack's rule;
 // - "preset": a pack piece a preset's build names by its tag (equipped, preset-held and sling pieces are never in the pack at all);
 // - "special": a smith's work or a one-off (AUTO_SALVAGE.special: refined, awakened, masterwork, an added socket, reforged), the
-//   Aether Orrery (a gift), or brawler gear of a kind you hold nowhere else (as the full pack's rule keeps it);
+//   Aether Orrery (a gift), or brawler gear of a kind you hold nowhere else (as the full pack's rule keeps it); a relic drop that
+//   arrived refined and was not raised since (AUTO_SALVAGE.dropRank, refinedAtDrop) is not a smith's work and is judged as any drop;
 // - "relic": with `relics`, a relic weapon or tool (relic-trade.ts RELIC_TRADE.relics, the Moon Phase under any name) or relic armour;
 // - "upgrade": with `upgrades`, a piece that beats something you wear (equipped, or held by a preset) of its slot and of the same
 //   name or the same property, by the spare rule's own order (SPARE_GEAR.order: power, then +N rank, then tier); a lower or equal
@@ -1757,6 +1758,23 @@ export function autoSalvageContext(save, drop = null) {
   if (drop) for (const q of save.inventory || []) if (isBrawlerGear(q)) brawler.add(q.name); // a drop: a kind already in the pack is not fresh
   return { worn, tags: presetGearTags(save), brawler, settings: ensureAutoSalvage(save) };
 }
+// A relic drop that arrived refined (past its cap) and has not been raised since: its `refined` holds no Divine Viscera.
+export const refinedAtDrop = (q) => { const at = Number(q?.[AUTO_SALVAGE.dropRank]); return Number.isFinite(at) && at >= 0 && Math.max(0, Number(q.upgradeRank) || 0) <= at; };
+// Marks a drop that arrives refined with the rank it arrived at (AUTO_SALVAGE.dropRank; additive). Returns the item.
+export function noteDropRank(item) { if (item && typeof item === "object" && item.refined === true && item[AUTO_SALVAGE.dropRank] === undefined) item[AUTO_SALVAGE.dropRank] = Math.max(0, Math.floor(Number(item.upgradeRank) || 0)); return item; }
+// The relic a piece is (RELIC_TRADE.relics entry, by name; the Moon Phase under any name), or null (relic armour: null too).
+const relicEntryOf = (q) => (isMoonbeam(q) ? RELIC_TRADE.relics.find((r) => r.id === "moonbeam") : RELIC_TRADE.relics.find((r) => r.name === q?.name)) || null;
+// The banner's tail for a relic piece auto-salvage took on arrival (AUTO_SALVAGE.relicNotice): whether its forge recipe is open.
+export function autoRelicTail(save, q) {
+  const N = AUTO_SALVAGE.relicNotice, r = relicArmorOf(q) ? null : relicEntryOf(q);
+  if (!r || !N.forge.includes(r.id)) return N.none;
+  return save?.[r.field]?.[r.flag] === true ? N.open : N.shut;
+}
+// The banner for a relic drop auto-salvaged on arrival: { title, detail, kind }, or null when it is not a relic piece.
+export function autoRelicNotice(save, q) {
+  if (!isRelicPiece(q)) return null; const N = AUTO_SALVAGE.relicNotice;
+  return { title: N.title, detail: `${q.name} +${Math.max(0, Number(q.upgradeRank) || 0)} · ${itemTier(q)} · ${autoRelicTail(save, q)}`, kind: N.kind };
+}
 export function autoSalvageUpgrade(q, worn) {
   for (const e of worn) if (e.slot === q.slot && (e.name === q.name || (e.property != null && e.property === q.property)) && spareCompare(q, e) > 0) return true;
   return false;
@@ -1765,7 +1783,7 @@ export function autoSalvageWhy(save, q, ctx = autoSalvageContext(save)) {
   if (!q || typeof q !== "object" || typeof q.name !== "string" || !AUTO_GEAR.has(q.slot)) return "gear";
   if (keepMarked(q)) return "marked";
   if (typeof q.tag === "string" && ctx.tags.has(q.tag)) return "preset";
-  for (const k of AUTO_SALVAGE.special) if (q[k] !== undefined && q[k] !== null && q[k] !== false && q[k] !== 0) return "special";
+  for (const k of AUTO_SALVAGE.special) if (q[k] !== undefined && q[k] !== null && q[k] !== false && q[k] !== 0 && !(k === "refined" && refinedAtDrop(q))) return "special";
   if (AUTO_SPECIAL_PROPS.has(q.property) || (isBrawlerGear(q) && !ctx.brawler.has(q.name))) return "special";
   const S = ctx.settings;
   if (S.relics && isRelicPiece(q)) return "relic";
@@ -11996,7 +12014,7 @@ export class Game {
     if (e.strongField && !e.noRewards) for (let i = 0; i < STRONG_FIELD.drops; i++) this.obtainDrop(e.kind); // 2026-12-21: and so does a strong field monster (STRONG_FIELD.drops)
     { const step = threatStep(this.save); if (step && !e.summonedBy && !e.noRewards && hashSeed(`${this.save.seed}:${THREAT_SIGIL.stream}:${this.areaId()}:${e.id}:${this.save.dropCounter}`) % 1000 < THREAT_SIGIL.loot * step * 1000) this.obtainDrop(e.kind, ordinaryMonsterGearDrop(e), ranks); } // the Threat Sigil: +10% gear drops a step, on its own seeded roll
     { const luck = boardStat(this.save, "loot"); if (luck > 0 && !e.summonedBy && !e.noRewards && hashSeed(`${this.save.seed}:aperture-board:loot:v1:${this.areaId()}:${e.id}:${this.save.dropCounter}`) % 1000 < luck * 1000) this.obtainDrop(e.kind, ordinaryMonsterGearDrop(e), ranks); } // aperture-board.ts Lucky Find: its own seeded roll (none rolled without a rank)
-    relicDropOnKill(this, e, (item) => { const r = storeInventoryItem(this.save, item, false); if (r?.auto?.length) this.noteAuto(r.auto); if (r?.slung) this.noteStored({ slung: true }, item); return r; }); // relic drops (relic-drops.ts RELIC_DROPS): its own seeded stream; the drop counter and every older roll unchanged
+    relicDropOnKill(this, e, (item) => { const r = storeInventoryItem(this.save, noteDropRank(item), false); if (r?.auto?.length) this.noteAuto(r.auto); if (r?.slung) this.noteStored({ slung: true }, item); return r; }); // relic drops (relic-drops.ts RELIC_DROPS): its own seeded stream; the drop counter and every older roll unchanged
     { const cls = relicDropClass(e), ring = Number.isFinite(Number(e.threatRing)) ? Number(e.threatRing) : Math.floor(Math.hypot(Number(this.rx) || 0, Number(this.ry) || 0));
       if (cls && rollElixirKill(this.save.seed, `${this.areaId()}:${e.id}:${this.save.dropCounter}`, cls, ring)) { grantElixir(this.save); (this.questNotices ||= []).push({ title: ELIXIR_DROPS.banner, detail: `An Elixir falls from ${e.packName || e.name || "the fallen"}: it heals you fully. It is in your Pack.`, kind: "discovery" }); } } // the Elixir as rare loot (potions.ts ELIXIR_DROPS): its own seeded roll; the drop counter and every older roll unchanged
     if (!e.summonedBy && !e.noRewards) { const g = glyphDrop(this.save, `${this.areaId()}:${e.id}`, this.save.dropCounter, e.boss || isCrossingGuardian(e)); if (g) this.glyphNotice = `${GLYPHS[g].name} glyph recovered.`; }
@@ -15182,6 +15200,10 @@ export class Game {
     if (!this.glyphNotice || (prev && this.glyphNotice === was)) this.glyphNotice = t.text; // the line it replaces is read before the tally's text changes
     return t.text;
   }
+  // A relic piece auto-salvage took on arrival (AUTO_SALVAGE.relicNotice): its own brass banner, saying whether it can be forged.
+  noteAutoRelic(item) { const n = autoRelicNotice(this.save, item); if (n) (this.questNotices ||= []).push(n); return n; }
+  // The relic drop banner's tail for a drop auto-salvaged on arrival (relic-drops-run.ts relicDropOnKill).
+  autoRelicTail(item) { return autoRelicTail(this.save, item); }
   // The pickup's own lines: spares and auto-salvage merged, a kept piece put in the sling said once.
   noteStored(r, item) {
     if (r?.spare?.length) this.noteSpare(r.spare); // SPARE_GEAR: one quiet line, merged while nothing else is said
@@ -15197,6 +15219,7 @@ export class Game {
     const item = generateItem(`${this.save.seed}:${src}:${n}`, this.save.level + deep, ordinaryMonster || orrery || found ? { ...(ordinaryMonster ? { ordinaryMonster: true } : {}), ...(orrery ? { orreryLoot: orrery } : {}), ...(found ? { found } : {}) } : null);
     const r = storeInventoryItem(this.save, item, false, rankAndFile ? RANK_AND_FILE_LOOT.salvageShare : 1);
     this.noteStored(r, item); // SPARE_GEAR and AUTO_SALVAGE: one quiet line each, merged while nothing else is said
+    if (r.salvaged === item && r.auto?.length) this.noteAutoRelic(item); // a found relic (FOUND_LOOT) auto-salvaged on arrival: its own banner
     if (r.stored && (item.property === "brawler" || item.property === "orrery")) this.glyphNotice ||= `${item.name} found: it is in your Pack.`; // release 513: say so
     const iron = rankAndFile ? RANK_AND_FILE_LOOT.dropIron : DROP_IRON; if (iron > 0) this.save.materials.cinderIron = (Number(this.save.materials.cinderIron) || 0) + iron;
   }
