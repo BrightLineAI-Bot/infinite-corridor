@@ -14554,7 +14554,7 @@ export class Game {
   // the shaft's id alone named every floor, so one Fracture Warden sealed them all.
   fractureAreaKey(area = this.area) { const key = fractureKey(area, this.areaStateId()); return area === "dungeon" && this.map?.deepFloor && this.map.deepGen >= 2 ? `${key}:f${this.map.deepFloor}` : key; }
   enterDeep(o, chosen) {
-    const id = deepIdFor(this.save.seed, this.rx, this.ry), rec = deepShaft(this.save, id), want = Number(String(chosen || "").split(":")[1]) || 1, floor = startFloors(rec).includes(want) ? want : 1;
+    const id = deepIdFor(this.save.seed, this.rx, this.ry), rec = deepShaft(this.save, id), starts = startFloors(rec), deepest = starts[starts.length - 1], want = Number(String(chosen || "").split(":")[1]) || deepest, floor = starts.includes(want) ? want : deepest; // Tim, 2026-12-27: a quick tap (no floor chosen) takes the deepest checkpoint; the panel still offers floor 1 and each checkpoint
     rec.floor = floor; this.resetDeepFloor(id);
     this.save.session.dungeonReturn = { rx: this.rx, ry: this.ry, x: o.x, y: o.y + 1 }; this.save.session.activeDungeonId = id; this.save.session.activeDungeonLevelId = null;
     pinDungeonLayout(this.save, id); const h = dungeonHistory(this.save, id); h.visits++; h.visitOpen = true; h.gatePredatorSpawnThreshold = 0; h.deepGen = DEEP_FLOOR_GEN.version; /* the-deep.ts: this floor's generation */
