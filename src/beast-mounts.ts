@@ -218,6 +218,7 @@ export function ensureMounts(save) {
   const caught = q.caught && typeof q.caught === "object" ? Object.fromEntries(Object.entries(q.caught).map(([k, v]) => [k, Math.max(0, Math.floor(Number(v) || 0))])) : {};
   save.mounts = Object.assign(q, { stable, riding: stable.some((m) => m.id === q.riding && !m.recovery && (!persistentMount(m) || m.hp > 0)) ? q.riding : null, seq: Math.max(0, Math.floor(Number(q.seq) || 0)), caught });
   ensureHatchling(save.mounts); // the Triceratops hatchling (hatchling.ts)
+  ensureBeastmaster(save.mounts); // Beastmaster's companion (BEASTMASTER below)
   return save.mounts;
 }
 // Tim, 2026-11-19: the free Triceratops (release 734's production gift, ids "mount-free-triceratops-v1" and its "-n" suffixes) is
@@ -288,8 +289,13 @@ export function defaultMount(save) { const q = ensureMounts(save), ready = q.sta
 export const beastHotelId = (home) => `beast-hotel:v1:${home}`;
 export const isBeastHotelId = (id) => /^beast-hotel:v1:-?\d+,-?\d+$/.test(id || "");
 // Depletions are counted at the health crossing, never again on reload or a later frame.
-export function damagePersistentMount(save, amount, { puncture = false, home = "0,0", location = null } = {}) {
+export function damagePersistentMount(save, amount, { puncture = false, home = "0,0", location = null, beastmaster = false } = {}) {
   const m = ridingMount(save); if (!persistentMount(m) || m.recovery || !(m.hp > 0) || !(amount > 0)) return null;
+  if (beastmaster) { // BEASTMASTER (below): a share of the blow, and at nothing (or a punctured lung) it gets back up, still ridden
+    const left = puncture ? 0 : m.hp - amount * BEASTMASTER.share;
+    if (left > 0) { m.hp = left; return { mount: m, defeated: false, admitted: false }; }
+    m.hp = BEASTMASTER.rally * TRICERATOPS_RIDE.health; return { mount: m, defeated: false, admitted: false, rallied: true, puncture };
+  }
   m.hp = Math.max(0, m.hp - amount);
   if (!puncture && m.hp > 0) return { mount: m, defeated: false, admitted: false };
   if (m.hp <= 0) m.defeats = Math.min(TRICERATOPS_RIDE.defeats, m.defeats + 1);
@@ -327,3 +333,38 @@ export function retrieveBeast(save, id) {
   if (!r || !r.encounterComplete) return null;
   m.hp = TRICERATOPS_RIDE.health; m.defeats = 0; m.recovery = null; return m;
 }
+
+// ---------------------------------------------------------------- Beastmaster (Tim, 2026-12-27)
+// "A passive called Beastmaster that makes your Triceratops not die. It just keeps fighting, it stays with you, so you could stay
+// bouncing on it forever. Right now it dies so quickly it's almost useless." A general Transit Lattice passive (`field:beastmaster`,
+// lattice-fields.ts FIELD_PASSIVES; one ordinary passive slot), drawn in once a persistent Triceratops is in the stable (caught, or
+// grown from the hatchling; one recovering at the Beast Hotel counts). While it is set:
+//   sturdier   the ridden Triceratops loses `share` of the health its rider loses (it has a fixed TRICERATOPS_RIDE.health, while
+//              hers grows with her level: that is why it fell so fast);
+//   never down brought to nothing (or given a punctured lung by a Bad Triceratops) it staggers and gets back up at once with `rally`
+//              of its health, still ridden: no fall is counted, no Beast Hotel stay begins, the rider is never set down by it;
+//   stays      a Triceratops ridden with it set is remembered (save.mounts.beastmaster.with). Set down by anything but her own
+//              choice (her death, water, a skiff, the glider, the robot or drone, a cramped interior, a roof deck), it comes back for
+//              her and she is on its back again once the way has been clear for `returnSeconds` s of play (`wait`, saved, so a reload
+//              resumes the count). Climbing down herself (hold Act), calling the hatchling, or clearing the passive forgets it.
+// Its attacks, their damage and stamina costs are unchanged. One already at the Beast Hotel stays there until retrieved.
+// `burst`: the rally's ring at the rider (presentation; game.ts glyphVisuals "burst", rgb as a Boss Echo pop's).
+export const BEASTMASTER = Object.freeze({ id: "beastmaster", key: "field:beastmaster", name: "Beastmaster", share: .6, rally: .5, returnSeconds: 1.5,
+  burst: Object.freeze({ radius: 1.6, life: .45, rgb: "150,230,140" }) });
+export const beastmasterOffered = (save) => (Array.isArray(save?.mounts?.stable) && save.mounts.stable.some(persistentMount)) || (Array.isArray(save?.lattice?.passives) && save.lattice.passives.includes(BEASTMASTER.key));
+// save.mounts.beastmaster = { with: mount id | null, wait: s } (additive at schema 14; only once Beastmaster has been ridden with;
+// normalised in place, unknown fields kept).
+function ensureBeastmaster(q) {
+  if (!("beastmaster" in q)) return;
+  const r = q.beastmaster; if (!r || typeof r !== "object" || Array.isArray(r)) { delete q.beastmaster; return; }
+  if (typeof r.with !== "string" || !r.with || !q.stable.some(m => m.id === r.with && persistentMount(m))) r.with = null;
+  r.wait = Math.max(0, Math.min(BEASTMASTER.returnSeconds, Number.isFinite(Number(r.wait)) ? Number(r.wait) : 0));
+}
+export function beastmasterRecord(save) { const q = ensureMounts(save); if (!q.beastmaster) q.beastmaster = { with: null, wait: 0 }; return q.beastmaster; }
+export function forgetBeastmaster(save) { const r = save?.mounts?.beastmaster; if (r) { r.with = null; r.wait = 0; } }
+// The Triceratops that should come back for her now, or null: the remembered one, still in the stable, not recovering, not ridden.
+export function beastmasterReturning(save) {
+  const q = save?.mounts, r = q?.beastmaster; if (!r?.with || q.riding) return null;
+  const m = q.stable.find(o => o.id === r.with); return m && persistentMount(m) && !m.recovery && m.hp > 0 ? m : null;
+}
+

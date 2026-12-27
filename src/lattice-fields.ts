@@ -30,6 +30,7 @@ import { MAGE_MASTER } from "./mage-master.ts"; // Mage Master, the Salvage Blad
 import { ATLAS } from "./atlas-stone.ts"; // the Atlas Stone's art (2026-12-03) // the Sentinel Rig's art (2026-11-30)
 import { PASSIVE_TEXT, TEMPO, SHATTERPOINT, RAPID_RELOAD, POWER_AEGIS } from "./hit-cast-passives.ts"; // Tim's on-hit and charge passives (2026-11-19)
 import { ASCETIC, asceticWorn } from "./ascetic-headdress.ts"; // Viscera Spikes, the Ascetic's Headdress's passive (2026-12-24); read lazily (a getter)
+import { BEASTMASTER } from "./beast-mounts.ts"; // Beastmaster (Tim, 2026-12-27): the persistent Triceratops never falls; read lazily (a getter)
 import { MASTERY_TEXT } from "./movement-mastery.ts"; // Movement Mastery and God Hand (2026-12-27); read lazily (getters)
 import { NIMBUS, nimbusText } from "./nimbus.ts"; // the Nimbus (Tim, 2026-12-18): ride a low cloud; read lazily (a getter)
 
@@ -88,6 +89,9 @@ export const FIELD_PASSIVES = {
   // The Nimbus (Tim, 2026-12-18; nimbus.ts NIMBUS): movement and the dodge, needing no spell; `general` puts it in the Lattice's
   // General group (constellation.ts latticePassiveGroups), not under Spells.
   nimbus: { name: NIMBUS.name, rules: NIMBUS, general: true, get text() { return nimbusText(); } },
+  // Beastmaster (Tim, 2026-12-27; beast-mounts.ts BEASTMASTER): the Triceratops, needing no spell; offered once one is in the stable.
+  beastmaster: { name: BEASTMASTER.name, rules: BEASTMASTER, general: true, get text() { const B = BEASTMASTER;
+    return `Your Triceratops never falls. Riding it, it takes only ${Math.round(B.share * 100)}% of the blows you take; brought to nothing, or given a punctured lung, it staggers and gets straight back up with ${Math.round(B.rally * 100)}% of its health, and you stay on its back: no fall is counted and no Beast Hotel stay begins. Set down by anything but your own choice (your fall, water, a skiff, the glider, the robot or a cramped room), it comes back for you ${B.returnSeconds} s after the way is clear. Climb down yourself and it waits in your stable. Its attacks are unchanged.`; } },
   // Movement Mastery (Tim, 2026-12-27; movement-mastery.ts MOVEMENT_MASTERY): the dodge pops feed the build's own damage type. Always
   // on, so in the General group. The name is restated (movement-mastery.ts reads this module's neighbours; tests keep them equal).
   "movement-mastery": { name: "Movement Mastery", general: true, get text() { return MASTERY_TEXT.mastery; } },
