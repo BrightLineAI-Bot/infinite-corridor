@@ -1,7 +1,7 @@
 // Authored Close View geometry for player states whose ordinary renderer changes the whole silhouette.
 // This module is deliberately data-only: callers decide when the real equipment/runtime state selects a key.
 import { bevel, block, curvedTube, ellipsoid, membrane, part, prism, ringLoft, verticalLoft, taper } from './close-view-mesh.ts';
-import { CLOSE_VIEW_CLAMP_HEAD } from './skull-clamp-model.ts'; import { CLOSE_VIEW_CRYSTAL_MASK_HEAD } from './crystal-mask-model.ts'; // the head overlays (suit-looks.ts)
+import { CLOSE_VIEW_CLAMP_HEAD } from './skull-clamp-model.ts'; import { CLOSE_VIEW_CRYSTAL_MASK_HEAD } from './crystal-mask-model.ts'; import { HEAD_PIECE_KITS } from './head-pieces.ts'; // the head overlays (suit-looks.ts); the crafted head pieces (2026-12-27)
 
 const coat = 0x303934, hem = 0x28312e, leather = 0x302b29, amber = 0xf3a55c;
 const iron = 0x34383d, ironEdge = 0x171a1d, worn = 0x747a80, glass = 0x31505b;
@@ -531,7 +531,7 @@ export const CLOSE_VIEW_SUIT_KIT_TRIANGLES = suitKit.reduce((n,p)=>n+p.vertices.
 export const CLOSE_VIEW_SUIT_HELMET = Object.freeze(CLOSE_VIEW_SUIT_KIT.filter(p=>p.node===3));
 export const CLOSE_VIEW_SUIT_PACK_KIT = Object.freeze(CLOSE_VIEW_SUIT_KIT.filter(p=>p.node!==3));
 // The head overlays (close-view-hero.ts input.headKit): one is drawn at most, in one room of HEAD_OVERLAY_TRIANGLES (the largest).
-export const CLOSE_VIEW_HEAD_KITS = Object.freeze({ clamp: CLOSE_VIEW_CLAMP_HEAD, crystalMask: CLOSE_VIEW_CRYSTAL_MASK_HEAD, helmet: CLOSE_VIEW_SUIT_HELMET });
+export const CLOSE_VIEW_HEAD_KITS = Object.freeze({ clamp: CLOSE_VIEW_CLAMP_HEAD, crystalMask: CLOSE_VIEW_CRYSTAL_MASK_HEAD, helmet: CLOSE_VIEW_SUIT_HELMET, ...HEAD_PIECE_KITS }); // ...: the Antler Crest and the Bloomhead (head-pieces.ts), in the same room
 export const HEAD_OVERLAY_TRIANGLES = Math.max(...Object.values(CLOSE_VIEW_HEAD_KITS).map(k=>k.reduce((n,p)=>n+p.vertices.length/3,0)));
 
 // Ember Form grows into a guarded striking form. Curved cinder plates and flame crests change its

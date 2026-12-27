@@ -4,7 +4,9 @@ import { GREATBOW_LOOK, GREATBOW_NOCK_RECIPE } from './greatbow-view.ts';
 import { compassPoseAt } from './architects-compass-view.ts'; // the Architect's Compass's key poses (2026-12-12) // the Greatbow's draw (2026-12-09)
 // Imported Wayfarer presentation only. No simulation, storage, or import-time I/O.
 import { CLOSE_VIEW_PACK_PERCH, CLOSE_VIEW_POWER_SUIT_ARMOR, CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES, CLOSE_VIEW_WAYFARER_KIT, CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_ARMOR, CLOSE_VIEW_ASCETIC_KIT, CLOSE_VIEW_ASCETIC_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_F, CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES, CLOSE_VIEW_CALLOW_KIT, CLOSE_VIEW_CALLOW_KIT_TRIANGLES, CLOSE_VIEW_LIKENESS_KIT, CLOSE_VIEW_MANTLE_KIT, CLOSE_VIEW_MANTLE_KIT_TRIANGLES } from './close-view-player-forms.ts';
+import { HEAD_PIECE_KITS, CLOSE_VIEW_ANTLER_HEAD, CLOSE_VIEW_BLOOM_HEAD } from './head-pieces.ts'; // the crafted head pieces (2026-12-27)
 import { RELIC_KITS, RELIC_KIT_LISTS, RELIC_HOODED_KITS, RELIC_COAT_KITS, RELIC_KIT_PARTS } from './relic-armor-kits.ts'; // the relic armour's kits (2026-12-24)
+const HEAD_PIECE_HEADS = new Set(['crystalMask', ...Object.keys(HEAD_PIECE_KITS)]); // the head pieces worn in place of her head or the suit's helmet (suit-looks.ts)
 const KIT_BUFFER_TRIANGLES = Math.max(...Object.values(RELIC_KITS).map((k) => k.triangles), CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES, CLOSE_VIEW_CALLOW_KIT_TRIANGLES, CLOSE_VIEW_MANTLE_KIT_TRIANGLES);
 // Body skins (cosmetics.ts bodyLook, cosmetics step 4): the kit a skin draws in place of the standard one (input.bodyKit names it).
 // Never on the suit, which keeps its own helmet and pack; the shader's body look (input.bodyShade, frame.bodyShade) is off there too.
@@ -1112,11 +1114,25 @@ export const HERO_GAUNT = Object.freeze({ shade: 3, bare: 6 /* the Skull Clamp w
   knob: Object.freeze({ knee: .014, elbow: .011, sigma: .07 }), waist: Object.freeze({ y: 1.28, sigma: .11, by: .18 }), ribs: Object.freeze({ y: 1.64, sigma: .12, by: .05 }),
   torso: .8, depth: .8, belly: Object.freeze({ y: 1.3, sigma: .09, by: .08 }), neck: .74, hips: Object.freeze({ y0: 1.0 }),
   foot: Object.freeze({ width: .8, top: .05, instep: .5 }) });
+// The buff, toned body (Tim, 2026-12-27, the Hoopward harness: "the character's body model... buff and toned, so the female will be
+// buff and toned and the man will be buff and toned... mostly shirtless"): the same fit as the gaunt body's (bodyFit), its own numbers.
+// Limbs fitted round their bone lines to a fuller `cap`, with muscle swelling over it (`bulge`: by, at t along the segment, sigma):
+// the biceps and forearms, the thighs and calves; the trunk broader (`torso`), a V from the wide lats (`ribs`) to a trim waist
+// (`waist`), the chest standing forward (`chest`), the belly flat (`belly`), the neck strong; the boots kept (`foot` 1, no instep).
+// Chosen by input.bodyType 'toned' (body-types.ts; suit-looks.ts setHeroHeadInput sets it from cosmetics.ts bodyLook().body).
+export const HERO_BUFF = Object.freeze({ limb: 1.5, cap: Object.freeze({ thigh: .108, knee: .066, ankle: .05, arm: .074, wrist: .046 }), feet: .09, hands: .035,
+  knob: Object.freeze({ knee: .006, elbow: .004, sigma: .07 }), waist: Object.freeze({ y: 1.26, sigma: .1, by: .14 }), ribs: Object.freeze({ y: 1.76, sigma: .14, by: .24 }),
+  torso: 1.12, depth: .96, belly: Object.freeze({ y: 1.3, sigma: .09, by: .06 }), neck: 1.04, hips: Object.freeze({ y0: 1.0 }),
+  foot: Object.freeze({ width: 1, top: .05, instep: 0 }), chest: Object.freeze({ y: 1.74, sigma: .07, by: .032 }),
+  bulge: Object.freeze({ delt: Object.freeze({ by: .02, t: .06, sigma: .12 }), bicep: Object.freeze({ by: .026, t: .58, sigma: .2 }), forearm: Object.freeze({ by: .016, t: .26, sigma: .18 }), thigh: Object.freeze({ by: .016, t: .36, sigma: .22 }), calf: Object.freeze({ by: .02, t: .28, sigma: .15 }) }) });
+const BUFF = new WeakMap();
 const GAUNT = new WeakMap();
 const LEG_NODES = Object.freeze({ 30: 1, 29: 1, 32: -1, 31: -1 }), ARM_NODES = Object.freeze({ 12: 1, 11: 1, 22: -1, 21: -1 }), END_NODES = new Set([1, 36, 7, 6, 5, 9, 8, 18, 17, 14, 16, 20, 19]); // legs and arms (by side, the joints' own sign of x); the feet and hands, kept
-function gauntFit(asset, state) {
-  const base = state.fit; let out = GAUNT.get(base); if (out) return out;
-  const G = HERO_GAUNT, P0 = base.positions, N0 = base.normals, positions = Float64Array.from(P0), normals = Float64Array.from(N0), a = asset.arrays, skin = asset.skins[0], T = new Float64Array(16);
+function gauntFit(asset, state) { return bodyFit(asset, state, HERO_GAUNT, GAUNT); }
+const bulgeAt = (B, t) => (B ? B.by * gauss((t - B.t) / B.sigma) : 0); // a muscle's swell along its segment (none for the gaunt body)
+function bodyFit(asset, state, G, CACHE) {
+  const base = state.fit; let out = CACHE.get(base); if (out) return out;
+  const P0 = base.positions, N0 = base.normals, positions = Float64Array.from(P0), normals = Float64Array.from(N0), a = asset.arrays, skin = asset.skins[0], T = new Float64Array(16);
   const at = (node) => { const j = skin.joints.indexOf(node); inverseAffine(T, 0, base.inverseBinds[0], j * 16); return [T[12], T[13], T[14]]; };
   const side = (L, R) => { const l = at(L), r = at(R); return l[0] > 0 ? { [1]: l, [-1]: r } : { [1]: r, [-1]: l }; };
   const hip = side(30, 32), knee = side(29, 31), foot = side(1, 36), shoulder = side(12, 22), elbow = side(11, 21), wrist = side(7, 18), spine = [at(28), at(27), at(24), at(4)];
@@ -1128,14 +1144,15 @@ function gauntFit(asset, state) {
   // kind: 1 leg, 2 arm, 3 trunk, 4 foot, 0 kept; sg its side
   const shape = (x, y, z, kind, sg, o) => {
     if (kind === 1) { const h = hip[sg], k = knee[sg], f = foot[sg], upper = y >= k[1]; near(upper ? h : k, upper ? k : f, x, y, z); const t = Q[3];
-      const cap = (upper ? G.cap.thigh + (G.cap.knee - G.cap.thigh) * t : G.cap.knee + (G.cap.ankle - G.cap.knee) * t) + G.knob.knee * gauss((y - k[1]) / G.knob.sigma); toLine(o, x, y, z, cap);
+      const cap = (upper ? G.cap.thigh + (G.cap.knee - G.cap.thigh) * t + bulgeAt(G.bulge?.thigh, t) : G.cap.knee + (G.cap.ankle - G.cap.knee) * t + bulgeAt(G.bulge?.calf, t)) + G.knob.knee * gauss((y - k[1]) / G.knob.sigma); toLine(o, x, y, z, cap);
       const keep = 1 - smoothstep((y - f[1] - G.feet * .3) / G.feet); // the foot kept
       o[0] += (x - o[0]) * keep; o[1] += (y - o[1]) * keep; o[2] += (z - o[2]) * keep; return o; }
     if (kind === 2) { const s0 = shoulder[sg], e = elbow[sg], w = wrist[sg], upper = Math.abs(x) <= Math.abs(e[0]); near(upper ? s0 : e, upper ? e : w, x, y, z); const t = Q[3];
-      toLine(o, x, y, z, (upper ? G.cap.arm : G.cap.arm + (G.cap.wrist - G.cap.arm) * t) + G.knob.elbow * gauss((Math.abs(x) - Math.abs(e[0])) / G.knob.sigma));
+      toLine(o, x, y, z, (upper ? G.cap.arm + bulgeAt(G.bulge?.bicep, t) + bulgeAt(G.bulge?.delt, t) : G.cap.arm + (G.cap.wrist - G.cap.arm) * t + bulgeAt(G.bulge?.forearm, t)) + G.knob.elbow * gauss((Math.abs(x) - Math.abs(e[0])) / G.knob.sigma));
       const keep = smoothstep((Math.abs(x) - Math.abs(w[0]) + G.hands) / G.hands); o[0] += (x - o[0]) * keep; o[1] += (y - o[1]) * keep; o[2] += (z - o[2]) * keep; return o; }
     if (kind === 3) { const cz = spineZ(y), neck = smoothstep((y - 1.9) / .1), fx = G.torso + (G.neck - G.torso) * neck - G.waist.by * gauss((y - G.waist.y) / G.waist.sigma) + G.ribs.by * gauss((y - G.ribs.y) / G.ribs.sigma), fz = G.depth + (G.neck - G.depth) * neck; o[0] = x * fx; o[1] = y; o[2] = cz + (z - cz) * fz;
-      if (z > cz) o[2] -= G.belly.by * gauss((y - G.belly.y) / G.belly.sigma) * smoothstep((z - cz) / .08); return o; }
+      if (z > cz) o[2] -= G.belly.by * gauss((y - G.belly.y) / G.belly.sigma) * smoothstep((z - cz) / .08);
+      if (G.chest && z > cz) o[2] += G.chest.by * gauss((y - G.chest.y) / G.chest.sigma) * smoothstep((z - cz) / .08); return o; } // the buff body's chest stands forward
     if (kind === 4) { const f = foot[sg], F = G.foot; o[0] = f[0] + (x - f[0]) * F.width; o[1] = y > F.top ? F.top + (y - F.top) * (1 - F.instep) : y; o[2] = z; return o; } // the bare foot
     o[0] = x; o[1] = y; o[2] = z; return o; };
   const J = new Float64Array(12), h = 1e-3;
@@ -1152,7 +1169,7 @@ function gauntFit(asset, state) {
       normals[o] = rx / l; normals[o + 1] = ry / l; normals[o + 2] = rz / l; } }
   const head = asset.meta.headAttachment.node; // the outfit's rigid pieces folded away (the head and its mask kept)
   for (const m of asset.meta.meshes) if (m.skin < 0 && !m.procedural && m.node !== head) { const o0 = m.firstVertex * 3; for (let v = m.firstVertex; v < m.firstVertex + m.vertexCount; v++) { positions[v * 3] = P0[o0]; positions[v * 3 + 1] = P0[o0 + 1]; positions[v * 3 + 2] = P0[o0 + 2]; } }
-  out = { positions, normals, offsets: base.offsets, inverseBinds: base.inverseBinds }; GAUNT.set(base, out); return out;
+  out = { positions, normals, offsets: base.offsets, inverseBinds: base.inverseBinds }; CACHE.set(base, out); return out;
 }
 const NUMBER = NaN; // a pose state's number fields start as this (a double), so a later fraction never changes the state's map
 export function createHeroPoseState(asset,proportions=heroBodyProportions(asset.body)) {
@@ -1356,7 +1373,7 @@ function refineHeroBody(asset) {
 function sculptOverlays(S, depthRatio, headRatio) {
   const map = new Map(), p = new Float64Array(3), hx = 0, hy = 2.127, hz = 0;
   const chest = { ...S, bust: { ...S.bust, depth: S.bust.depth + S.bust.kit, down: S.bust.down + S.bust.kitDown } }; // the plates on the chest (node 24) keep their clearance to the refined, rounder bust
-  for (const part of [...CLOSE_VIEW_WAYFARER_KIT, ...CLOSE_VIEW_SUIT_KIT, ...CLOSE_VIEW_POWER_SUIT_ARMOR, ...CLOSE_VIEW_CRYSTAL_KIT, ...CLOSE_VIEW_WRAITH_KIT, ...CLOSE_VIEW_ASCETIC_KIT, ...CLOSE_VIEW_ASCETIC_KIT_F, ...CLOSE_VIEW_CALLOW_KIT, ...CLOSE_VIEW_LIKENESS_KIT, ...CLOSE_VIEW_MANTLE_KIT, ...CLOSE_VIEW_CLAMP_HEAD, ...CLOSE_VIEW_CRYSTAL_MASK_HEAD, ...RELIC_KIT_PARTS]) {
+  for (const part of [...CLOSE_VIEW_WAYFARER_KIT, ...CLOSE_VIEW_SUIT_KIT, ...CLOSE_VIEW_POWER_SUIT_ARMOR, ...CLOSE_VIEW_CRYSTAL_KIT, ...CLOSE_VIEW_WRAITH_KIT, ...CLOSE_VIEW_ASCETIC_KIT, ...CLOSE_VIEW_ASCETIC_KIT_F, ...CLOSE_VIEW_CALLOW_KIT, ...CLOSE_VIEW_LIKENESS_KIT, ...CLOSE_VIEW_MANTLE_KIT, ...CLOSE_VIEW_CLAMP_HEAD, ...CLOSE_VIEW_CRYSTAL_MASK_HEAD, ...CLOSE_VIEW_ANTLER_HEAD, ...CLOSE_VIEW_BLOOM_HEAD, ...RELIC_KIT_PARTS]) {
     map.set(part, part.vertices.map(v => {
       if (part.node === 3) return [hx + (v[0] - hx) * headRatio, hy + (v[1] - hy) * headRatio, hz + (v[2] - hz) * headRatio];
       sculptHeroPoint(part.node === 24 ? chest : S, v[0], v[1], v[2] * depthRatio, p); return [p[0], p[1], p[2]];
@@ -2429,7 +2446,7 @@ export function sampleCloseViewHero(asset, state, input, out) {
   // The Verge Cleaver's Lava Slash rush (2026-11-14; input.rushGrip, the rush's charge weight): over that lean, the blade carried
   // low and trailing, the weapon shoulder swung back and its elbow eased (close-view-shadow-forms.ts CLOSE_VIEW_SHADOW_FORMS.rush).
   {const k=clamp(Number(input.rushGrip)||0)*(input.reducedMotion?.5:1);if(k>0){const R=CLOSE_VIEW_SHADOW_FORMS.rush,right=roles.free==='leftSocket';rotateX(state.pose,right?22:12,R.grip*k);rotateX(state.pose,right?21:11,-R.elbow*k);}}
-  build(asset,state,state.pose);if(action?.kind==='dodge'){const b=asset.meta.reference.bodyNode*16;dx=-(state.global[b+12]-state.rollX)*weight;dz=-(state.global[b+14]-state.rollZ)*weight;} if((input.bodyShade===HERO_GAUNT.shade||input.bodyShade===HERO_GAUNT.bare)&&input.powerSuit!==true&&input.wayfarerKit===true){const fit=state.fit;state.fit=gauntFit(asset,state);try{deform(asset,state);}finally{state.fit=fit;}}else deform(asset, state); /* the Ascetic's Headdress: the gaunt body (gauntFit) */ state.rollCompX = dx; state.rollCompZ = dz;
+  build(asset,state,state.pose);if(action?.kind==='dodge'){const b=asset.meta.reference.bodyNode*16;dx=-(state.global[b+12]-state.rollX)*weight;dz=-(state.global[b+14]-state.rollZ)*weight;} if((input.bodyShade===HERO_GAUNT.shade||input.bodyShade===HERO_GAUNT.bare)&&input.powerSuit!==true&&input.wayfarerKit===true){const fit=state.fit;state.fit=gauntFit(asset,state);try{deform(asset,state);}finally{state.fit=fit;}}else if(input.bodyType==='toned'&&input.powerSuit!==true&&input.wayfarerKit===true){const fit=state.fit;state.fit=bodyFit(asset,state,HERO_BUFF,BUFF);try{deform(asset,state);}finally{state.fit=fit;}} /* the buff body (HERO_BUFF) */else deform(asset, state); /* the Ascetic's Headdress: the gaunt body (gauntFit) */ state.rollCompX = dx; state.rollCompZ = dz;
   // a swimmer is drawn about the idle hips (its root turned under it), and from the hips down, so liftZ is the hips' depth under the water
   let floor=state.minY;if(seated)floor=state.global[33*16+13];/* seated: the hips on the saddle (input.liftZ is the saddle's height) */if(swimming){const b=33*16;dx=state.restHip[0]-state.global[b+12];dz=state.restHip[2]-state.global[b+14];floor=state.global[b+13];}state.drawFloor=floor;
   const scale = input.height / state.referenceHeight, yaw = (action && Number.isFinite(action.yaw) ? action.yaw : input.yaw) + state.sweepSpin, cy = Math.cos(yaw), sy = Math.sin(yaw), v = state.vertices, dst = out.positionsNormals;
@@ -2446,13 +2463,13 @@ export function sampleCloseViewHero(asset, state, input, out) {
   // (never the standard kit over the suit armor). A bad piece only drops the kit.
   // A body skin (input.bodyKit, HERO_BODY_KITS) draws its own kit in place of the standard one, by the same loop.
   const bodyKit=!out.powerSuit&&typeof input.bodyKit==='string'&&input.bodyKit&&Object.hasOwn(HERO_BODY_KITS,input.bodyKit)?input.bodyKit:'';
-  if(input.wayfarerKit===true&&out.kitPositionsNormals?.length===KIT_BUFFER_TRIANGLES*18){const suitPack=out.powerSuit&&input.headKit==='crystalMask',set=out.powerSuit?(suitPack?CLOSE_VIEW_SUIT_PACK_KIT:CLOSE_VIEW_SUIT_KIT):bodyKit?HERO_BODY_KITS[bodyKit]:CLOSE_VIEW_WAYFARER_KIT,count=sampleSkinnedOverlay(set,asset,state,input,out.kitPositionsNormals,scale,cy,sy,dx,dz,knocked,p);if(count>0){out.kitVertexCount=count;out.kitSet=out.powerSuit?(suitPack?'suitPack':'suit'):bodyKit||'standard';}}
+  if(input.wayfarerKit===true&&out.kitPositionsNormals?.length===KIT_BUFFER_TRIANGLES*18){const suitPack=out.powerSuit&&HEAD_PIECE_HEADS.has(input.headKit),set=out.powerSuit?(suitPack?CLOSE_VIEW_SUIT_PACK_KIT:CLOSE_VIEW_SUIT_KIT):bodyKit?HERO_BODY_KITS[bodyKit]:CLOSE_VIEW_WAYFARER_KIT,count=sampleSkinnedOverlay(set,asset,state,input,out.kitPositionsNormals,scale,cy,sy,dx,dz,knocked,p);if(count>0){out.kitVertexCount=count;out.kitSet=out.powerSuit?(suitPack?'suitPack':'suit'):bodyKit||'standard';}}
   // The head overlay after the kit (suit-looks.ts frameHeadLook decides which): the Skull Clamp's head (skull-clamp-model.ts), never
   // on the suit (its helmet wins); the crystal mask (crystal-mask-model.ts), on foot or in the suit's helmet's place; or the suit's
   // helmet itself, on the gaunt body the Headdress makes in the suit. The Clamp's eye plates' centre is kept as where its beams
   // start (close-view.ts clampOverlay).
   out.headVertexCount=0;out.headKit='';out.clampEyeReady=false;
-  if((input.headKit==='crystalMask'||input.headKit==='helmet'&&!out.powerSuit)&&out.headPositionsNormals?.length===HEAD_OVERLAY_TRIANGLES*18){const H=CLOSE_VIEW_HEAD_KITS[input.headKit],count=sampleSkinnedOverlay(H,asset,state,input,out.headPositionsNormals,scale,cy,sy,dx,dz,knocked,p);if(count>0){out.headVertexCount=count;out.headKit=input.headKit;}}
+  if((HEAD_PIECE_HEADS.has(input.headKit)||input.headKit==='helmet'&&!out.powerSuit)&&out.headPositionsNormals?.length===HEAD_OVERLAY_TRIANGLES*18){const H=CLOSE_VIEW_HEAD_KITS[input.headKit],count=sampleSkinnedOverlay(H,asset,state,input,out.headPositionsNormals,scale,cy,sy,dx,dz,knocked,p);if(count>0){out.headVertexCount=count;out.headKit=input.headKit;}}
   else if(input.headKit==='clamp'&&!out.powerSuit&&out.headPositionsNormals?.length===HEAD_OVERLAY_TRIANGLES*18){const count=sampleSkinnedOverlay(CLOSE_VIEW_CLAMP_HEAD,asset,state,input,out.headPositionsNormals,scale,cy,sy,dx,dz,knocked,p);
     if(count===CLAMP_HEAD_TRIANGLES*3){out.headVertexCount=count;out.headKit='clamp';const n=CLOSE_VIEW_CLAMP_HEAD[CLAMP_EYE_PART].vertices.length,o=(count-n)*6,E=out.clampEye,H=out.headPositionsNormals;E[0]=E[1]=E[2]=0;for(let i=0;i<n;i++){E[0]+=H[o+i*6]/n;E[1]+=H[o+i*6+1]/n;E[2]+=H[o+i*6+2]/n;}
     let g0=0;for(let k=0;k<CLAMP_GLASS_PART;k++)g0+=CLOSE_VIEW_CLAMP_HEAD[k].vertices.length;const gn=CLOSE_VIEW_CLAMP_HEAD[CLAMP_GLASS_PART].vertices.length,G=out.clampGlass;G[0]=G[1]=G[2]=0;for(let i=0;i<gn;i++){G[0]+=H[(g0+i)*6]/gn;G[1]+=H[(g0+i)*6+1]/gn;G[2]+=H[(g0+i)*6+2]/gn;}out.clampEyeReady=true;}} // the glass's centre: its glow (close-view.ts clampOverlay)

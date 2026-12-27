@@ -100,3 +100,52 @@ test('a head piece takes the helm\'s place; the Foldknight takes the power suit\
   const s = fresh(); grantSkin(s, 'foldknight:armour'); wearSkin(s, 'armour', 'foldknight:armour'); grantSkin(s, CRYSTAL_MASK_SKIN); wearSkin(s, 'head', CRYSTAL_MASK_SKIN);
   const S = frameHeadLook(s, 'suit'); assert.equal(S.head, HEAD_KIT.crystal); assert.equal(S.bodyKit, 'bossFoldknightBare');
 });
+
+// ---- the body types (body-types.ts), the cosmetic gate (cosmetic-gate.ts) and the head pieces (head-pieces.ts)
+import { BODY_TYPES, BODY_TYPE_RULES, bodyTypeOf, skinOverAscetic } from '../src/body-types.ts';
+import { COSMETIC_GATES, cosmeticGateOpen } from '../src/cosmetic-gate.ts';
+import { HEAD_PIECE_KITS, HEAD_PIECES, headPiecePulse, drawHeadPiecePx } from '../src/head-pieces.ts';
+import { COSMETIC_HEAD_PIECES, bodyTypeFor } from '../src/cosmetics.ts';
+import { CLOSE_VIEW_HEAD_KITS, HEAD_OVERLAY_TRIANGLES } from '../src/close-view-player-forms.ts';
+import { hamletSection } from '../src/settlements.ts';
+import { HERO_BUFF } from '../src/close-view-hero.ts';
+
+test('body types: default, gaunt and toned; the Hoopward harness is toned and wins over the Headdress, which is otherwise gaunt', () => {
+  assert.deepEqual(Object.keys(BODY_TYPES), ['default', 'gaunt', 'toned']);
+  assert.equal(bodyTypeOf(false, ''), 'default'); assert.equal(bodyTypeOf(true, ''), 'gaunt'); assert.equal(bodyTypeOf(false, 'hoopward:armour'), 'toned'); assert.equal(bodyTypeOf(true, 'hoopward:armour'), 'toned');
+  assert.equal(bodyTypeOf(true, 'seraph:armour'), 'gaunt', 'any other skin: the Headdress still takes the body'); assert.ok(skinOverAscetic('hoopward:armour')); assert.ok(!skinOverAscetic('foldknight:armour'));
+  assert.ok(BODY_TYPE_RULES[0].overAscetic && BODY_TYPE_RULES.findIndex((r) => r.ascetic) > 0, 'the harness rule comes before the Headdress\'s');
+  const s = fresh(); assert.equal(bodyTypeFor(s), 'default');
+  grantSkin(s, 'hoopward:armour'); wearSkin(s, 'armour', 'hoopward:armour'); assert.equal(bodyTypeFor(s), 'toned');
+  s.equipment.primary = { id: 'primary-ascetic-headdress', name: "The Ascetic's Headdress", slot: 'primary' };
+  const B: any = bodyLook(s); assert.equal(B.body, 'toned'); assert.equal(B.asceticHead, true); assert.equal(B.kit, 'bossHoopwardAscetic'); assert.ok(BOSS_KITS.bossHoopwardAscetic.triangles <= BOSS_KIT_MAX_TRIANGLES);
+  wearSkin(s, 'armour', 'seraph:armour'); grantSkin(s, 'seraph:armour'); wearSkin(s, 'armour', 'seraph:armour'); assert.equal(bodyTypeFor(s), 'gaunt');
+  assert.ok(HERO_BUFF.limb >= 1 && HERO_BUFF.cap.arm > .044, 'fuller than the gaunt fit');
+});
+
+test('the far1000 gate: shut until a town 1000 sections out has been stood in; no gate is always open; existing cosmetics have none', () => {
+  assert.equal(Object.keys(COSMETIC_GATES)[0], 'far1000'); assert.ok(Object.isFrozen(COSMETIC_GATES));
+  const s = fresh(); s.explored = { '0,0': true, '1200,0': true };
+  assert.equal(cosmeticGateOpen(s, undefined), true); assert.equal(cosmeticGateOpen(s, 'nope'), false);
+  let town = null; for (let x = 1000; x < 1400 && !town; x++) for (let y = 0; y < 4 && !town; y++) if (hamletSection(s.seed, x, y)) town = `${x},${y}`;
+  assert.ok(town); assert.equal(cosmeticGateOpen(s, 'far1000'), hamletSection(s.seed, 1200, 0), 'a far section that is no town opens nothing');
+  const near = fresh(); near.explored = {}; for (let x = 2; x < 60; x++) near.explored[`${x},0`] = true; assert.equal(cosmeticGateOpen(near, 'far1000'), false, 'near towns do not count');
+  s.explored[town!] = true; assert.equal(cosmeticGateOpen(s, 'far1000'), true, 'a town 1000 out opens it');
+  for (const c of COSMETICS) assert.equal((c as any).gate, undefined, c.id);
+  assert.equal((cosmetic('antler-crest:head') as any).gate, 'far1000'); assert.equal((cosmetic('bloomhead:head') as any).gate, undefined);
+  for (const id of SKINS) assert.equal((cosmetic(id) as any).gate, undefined, 'the new bosses\' skins are open');
+  // the gated recipe refuses until then; the open one does not
+  const g = fresh(); g.materials = { ...g.materials, wood: 99, stone: 99, lumenDust: 99, netFragment: 9 };
+  assert.equal(craftBossSkin(g, 'antler-crest:head').ok, false); assert.equal(craftBossSkin(g, 'bloomhead:head').ok, true); assert.equal(wornSkin(g, 'head'), 'bloomhead:head');
+  g.explored = { [town!]: true }; assert.equal(craftBossSkin(g, 'antler-crest:head').ok, true);
+});
+
+test('the head pieces: in the head\'s room, worn as the crystal mask is, drawn in both views', () => {
+  assert.equal(HEAD_OVERLAY_TRIANGLES, 77);
+  for (const [k, list] of Object.entries(HEAD_PIECE_KITS)) { const n = (list as any[]).reduce((m, p) => m + p.vertices.length / 3, 0); assert.ok(n <= HEAD_OVERLAY_TRIANGLES, `${k} ${n}`); assert.equal(CLOSE_VIEW_HEAD_KITS[k], list); assert.ok((list as any[]).every((p) => p.node === 3)); }
+  for (const c of COSMETIC_HEAD_PIECES) { const s = fresh(); grantSkin(s, c.id); assert.equal(wearSkin(s, 'head', c.id).ok, true);
+    const L = frameHeadLook(s, ''); assert.equal(L.head, c.close.head); assert.equal(frameHeadLook(s, 'suit').head, c.close.head, 'in the suit\'s helmet place');
+    grantSkin(s, 'foldknight:armour'); wearSkin(s, 'armour', 'foldknight:armour'); assert.equal(frameHeadLook(s, '').bodyKit, 'bossFoldknightBare', 'over a skin\'s helm'); }
+  assert.equal(headPiecePulse('antlerCrest', 1000), 0); const a = headPiecePulse('bloomhead', 0), b = headPiecePulse('bloomhead', 1100); assert.ok(a >= 0 && a <= 1 && b >= 0 && b <= 1 && a !== b); assert.equal(headPiecePulse('bloomhead', 1100, true), .5);
+  for (const kind of Object.keys(HEAD_PIECES)) for (const facing of ['down', 'up', 'left']) { let n = 0; drawHeadPiecePx({ fillRect() { n++; } }, 50, 50, 10, 10, facing, kind); assert.ok(n > 4, kind); }
+});
