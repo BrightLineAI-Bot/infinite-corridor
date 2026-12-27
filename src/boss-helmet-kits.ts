@@ -21,9 +21,9 @@ export const BOSS_HELMET_KIT = f({
     stars: A(A(10, 1.7, .028, 1, .5, 0), A(130, 2.4, .024, 1, .35, 1.7), A(230, 1.3, .026, -1, .45, 3.1), A(300, 2.6, .022, 1, .3, 4.4), A(70, 2.9, .02, -1, .25, 5.5)), lift: .006 }),
   // the halo floats over the crown (the head's top is y 2.325; her hair a little over it): a thin hoop, its top a flat ring, tilted up
   // behind, bobbing `bob` up and down `bobs` times a loop
-  hoopHalo: f({ band: f({ y: 2.36, h: .026, rx: .15, rz: .172, cz: -.025, sides: 10, width: .032, tilt: .035, bob: .012, bobs: 3 }),
+  hoopHalo: f({ band: f({ y: 2.36, h: .03, rx: .155, rz: .176, cz: -.025, sides: 10, width: .038, tilt: .035, bob: .012, bobs: 3 }), // 2026-12-27: a little broader and deeper, so it reads in the field
     colors: f({ band: 0xc9984a, top: 0xe0b462, rim: 0x5f9a7c, iris: 0xff7414 }), glow: f({ band: 1.08, top: 1.16, rim: 1.12, iris: 1.75 }),
-    eyes: f({ count: 3, y: .5, outer: .03, inner: .018, sides: 5, iris: A(.011, .016), proud: .006, start: 0 }) }), // y: up the hoop's face (0 .. 1)
+    eyes: f({ count: 3, y: .5, outer: .034, inner: .02, sides: 5, iris: A(.011, .016), proud: .006, start: 0 }) }), // y: up the hoop's face (0 .. 1)
   // the rows [y, rx, rz, cz, the face's half-opening (deg)] from the jaw up, rising to the hood's point behind the crown (`apex`) and the
   // arch's point over the brow (`peak`); the rim: a pale moulding round the arch (`w` wide, standing `fwd` forward) and a deep reveal
   // inside it (`reveal`), lit warm near the candles
