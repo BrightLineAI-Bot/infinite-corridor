@@ -1115,17 +1115,21 @@ export const HERO_GAUNT = Object.freeze({ shade: 3, bare: 6 /* the Skull Clamp w
   knob: Object.freeze({ knee: .014, elbow: .011, sigma: .07 }), waist: Object.freeze({ y: 1.28, sigma: .11, by: .18 }), ribs: Object.freeze({ y: 1.64, sigma: .12, by: .05 }),
   torso: .8, depth: .8, belly: Object.freeze({ y: 1.3, sigma: .09, by: .08 }), neck: .74, hips: Object.freeze({ y0: 1.0 }),
   foot: Object.freeze({ width: .8, top: .05, instep: .5 }) });
-// The buff, toned body (Tim, 2026-12-27, the Hoopward harness: "the character's body model... buff and toned, so the female will be
-// buff and toned and the man will be buff and toned... mostly shirtless"): the same fit as the gaunt body's (bodyFit), its own numbers.
-// Limbs fitted round their bone lines to a fuller `cap`, with muscle swelling over it (`bulge`: by, at t along the segment, sigma):
-// the biceps and forearms, the thighs and calves; the trunk broader (`torso`), a V from the wide lats (`ribs`) to a trim waist
-// (`waist`), the chest standing forward (`chest`), the belly flat (`belly`), the neck strong; the boots kept (`foot` 1, no instep).
+// The toned body (Tim, 2026-12-27, the Hoopward harness: "buff and toned, so the female will be buff and toned and the man will be
+// buff and toned... mostly shirtless"; rework the same day: "the buff body looks horrendous... go back to the normal character
+// model... take the clothes off of that, and then make it more fit... instead of adding too much to it"). The same fit as the
+// gaunt body's (bodyFit), its own numbers, kept close to her own figure: each limb's sleeve or coat skirt folded onto a natural
+// limb round its bone line (`limb` 1: a slim limb is kept as it is, only cloth past `cap` is drawn in), the muscle a gentle swell
+// over it (`bulge`: by, at t along the segment, sigma); the trunk her own width (`torso`), a little slimmer front to back once
+// the coat is off (`depth`, `back`), the shoulders sloping from the neck (`slope`: lowered by `by` per unit of |x| past `x0`, above `y`), the shoulders and lats a touch wider (`ribs`), the waist a touch trimmer across and front to back (`waist`; hers by `female.waist` of it, her own figure trim already), the belly flat
+// (`belly`), the small of the back curving in (`lumbar`), the chest barely forward (`chest`); the boots kept (`foot` 1, no instep). The form is in the shading
+// (boss-skin-looks.ts bsHoop), never in lumps of geometry.
 // Chosen by input.bodyType 'toned' (body-types.ts; suit-looks.ts setHeroHeadInput sets it from cosmetics.ts bodyLook().body).
-export const HERO_BUFF = Object.freeze({ limb: 1.5, cap: Object.freeze({ thigh: .108, knee: .066, ankle: .05, arm: .074, wrist: .046 }), feet: .09, hands: .035,
-  knob: Object.freeze({ knee: .006, elbow: .004, sigma: .07 }), waist: Object.freeze({ y: 1.26, sigma: .1, by: .14 }), ribs: Object.freeze({ y: 1.76, sigma: .14, by: .24 }),
-  torso: 1.12, depth: .96, belly: Object.freeze({ y: 1.3, sigma: .09, by: .06 }), neck: 1.04, hips: Object.freeze({ y0: 1.0 }),
-  foot: Object.freeze({ width: 1, top: .05, instep: 0 }), chest: Object.freeze({ y: 1.74, sigma: .07, by: .032 }),
-  bulge: Object.freeze({ delt: Object.freeze({ by: .02, t: .06, sigma: .12 }), bicep: Object.freeze({ by: .026, t: .58, sigma: .2 }), forearm: Object.freeze({ by: .016, t: .26, sigma: .18 }), thigh: Object.freeze({ by: .016, t: .36, sigma: .22 }), calf: Object.freeze({ by: .02, t: .28, sigma: .15 }) }) });
+export const HERO_BUFF = Object.freeze({ limb: 1, cap: Object.freeze({ thigh: .1, knee: .062, ankle: .046, arm: .061, wrist: .04 }), feet: .09, hands: .035,
+  knob: Object.freeze({ knee: .004, elbow: .003, sigma: .07 }), waist: Object.freeze({ y: 1.34, sigma: .12, by: .15, depth: .06 }), ribs: Object.freeze({ y: 1.74, sigma: .16, by: .1 }),
+  torso: .94, depth: .92, back: .84, belly: Object.freeze({ y: 1.3, sigma: .09, by: .04 }), neck: .96, slope: Object.freeze({ y: 1.76, s: .12, x0: .1, by: .24 }), hips: Object.freeze({ y0: 1.0 }),
+  foot: Object.freeze({ width: 1, top: .05, instep: 0 }), chest: Object.freeze({ y: 1.72, sigma: .07, by: .014 }), lumbar: Object.freeze({ y: 1.24, sigma: .1, by: .035 }), female: Object.freeze({ waist: .55 }),
+  bulge: Object.freeze({ delt: Object.freeze({ by: .018, t: 0, sigma: .14 }), bicep: Object.freeze({ by: .013, t: .55, sigma: .22 }), forearm: Object.freeze({ by: .01, t: .25, sigma: .2 }), thigh: Object.freeze({ by: .012, t: .35, sigma: .25 }), calf: Object.freeze({ by: .014, t: .3, sigma: .18 }) }) });
 const BUFF = new WeakMap();
 const GAUNT = new WeakMap();
 const LEG_NODES = Object.freeze({ 30: 1, 29: 1, 32: -1, 31: -1 }), ARM_NODES = Object.freeze({ 12: 1, 11: 1, 22: -1, 21: -1 }), END_NODES = new Set([1, 36, 7, 6, 5, 9, 8, 18, 17, 14, 16, 20, 19]); // legs and arms (by side, the joints' own sign of x); the feet and hands, kept
@@ -1137,7 +1141,7 @@ function bodyFit(asset, state, G, CACHE) {
   const at = (node) => { const j = skin.joints.indexOf(node); inverseAffine(T, 0, base.inverseBinds[0], j * 16); return [T[12], T[13], T[14]]; };
   const side = (L, R) => { const l = at(L), r = at(R); return l[0] > 0 ? { [1]: l, [-1]: r } : { [1]: r, [-1]: l }; };
   const hip = side(30, 32), knee = side(29, 31), foot = side(1, 36), shoulder = side(12, 22), elbow = side(11, 21), wrist = side(7, 18), spine = [at(28), at(27), at(24), at(4)];
-  const soft = (r, cap) => cap * Math.tanh(r * G.limb / cap);
+  const soft = (r, cap) => cap * Math.tanh(r * G.limb / cap), waistBy = G.waist.by * (asset.body === 'female' && G.female ? G.female.waist : 1); // her figure is already trim at the waist
   // the nearest point on segment p-q to (x, y, z), its parameter, into Q
   const Q = [0, 0, 0, 0], near = (p, q, x, y, z) => { const dx = q[0] - p[0], dy = q[1] - p[1], dz = q[2] - p[2], l2 = dx * dx + dy * dy + dz * dz || 1, t = clamp(((x - p[0]) * dx + (y - p[1]) * dy + (z - p[2]) * dz) / l2); Q[0] = p[0] + dx * t; Q[1] = p[1] + dy * t; Q[2] = p[2] + dz * t; Q[3] = t; return Q; };
   const toLine = (o, x, y, z, cap) => { const rx = x - Q[0], ry = y - Q[1], rz = z - Q[2], r = hypot3(rx, ry, rz); if (r < 1e-9) { o[0] = x; o[1] = y; o[2] = z; return o; } const k = soft(r, cap) / r; o[0] = Q[0] + rx * k; o[1] = Q[1] + ry * k; o[2] = Q[2] + rz * k; return o; };
@@ -1151,8 +1155,10 @@ function bodyFit(asset, state, G, CACHE) {
     if (kind === 2) { const s0 = shoulder[sg], e = elbow[sg], w = wrist[sg], upper = Math.abs(x) <= Math.abs(e[0]); near(upper ? s0 : e, upper ? e : w, x, y, z); const t = Q[3];
       toLine(o, x, y, z, (upper ? G.cap.arm + bulgeAt(G.bulge?.bicep, t) + bulgeAt(G.bulge?.delt, t) : G.cap.arm + (G.cap.wrist - G.cap.arm) * t + bulgeAt(G.bulge?.forearm, t)) + G.knob.elbow * gauss((Math.abs(x) - Math.abs(e[0])) / G.knob.sigma));
       const keep = smoothstep((Math.abs(x) - Math.abs(w[0]) + G.hands) / G.hands); o[0] += (x - o[0]) * keep; o[1] += (y - o[1]) * keep; o[2] += (z - o[2]) * keep; return o; }
-    if (kind === 3) { const cz = spineZ(y), neck = smoothstep((y - 1.9) / .1), fx = G.torso + (G.neck - G.torso) * neck - G.waist.by * gauss((y - G.waist.y) / G.waist.sigma) + G.ribs.by * gauss((y - G.ribs.y) / G.ribs.sigma), fz = G.depth + (G.neck - G.depth) * neck; o[0] = x * fx; o[1] = y; o[2] = cz + (z - cz) * fz;
+    if (kind === 3) { const cz = spineZ(y), neck = smoothstep((y - 1.9) / .1), fx = G.torso + (G.neck - G.torso) * neck - waistBy * gauss((y - G.waist.y) / G.waist.sigma) + G.ribs.by * gauss((y - G.ribs.y) / G.ribs.sigma), d = (z < cz && G.back ? G.back : G.depth) - (G.waist.depth || 0) * gauss((y - G.waist.y) / G.waist.sigma), fz = d + (G.neck - d) * neck; o[0] = x * fx; o[1] = y; o[2] = cz + (z - cz) * fz;
+      if (G.slope) o[1] -= G.slope.by * Math.max(0, Math.abs(x) - G.slope.x0) * smoothstep((y - G.slope.y) / G.slope.s); // the toned body's shoulders slope from the neck (the coat's are square)
       if (z > cz) o[2] -= G.belly.by * gauss((y - G.belly.y) / G.belly.sigma) * smoothstep((z - cz) / .08);
+      if (G.lumbar && z < cz) o[2] += G.lumbar.by * gauss((y - G.lumbar.y) / G.lumbar.sigma) * smoothstep((cz - z) / .08); // the toned body's small of the back curves in
       if (G.chest && z > cz) o[2] += G.chest.by * gauss((y - G.chest.y) / G.chest.sigma) * smoothstep((z - cz) / .08); return o; } // the buff body's chest stands forward
     if (kind === 4) { const f = foot[sg], F = G.foot; o[0] = f[0] + (x - f[0]) * F.width; o[1] = y > F.top ? F.top + (y - F.top) * (1 - F.instep) : y; o[2] = z; return o; } // the bare foot
     o[0] = x; o[1] = y; o[2] = z; return o; };
