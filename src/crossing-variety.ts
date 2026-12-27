@@ -111,7 +111,7 @@ export const CROSSING_VARIETY = f({
       augerjaw: { name: "The Augerjaw", tier: 2, perThousand: 65, vitals: { hp: 420, damage: 17 } },
       // version 3: the Hitchcrown (hitchcrown.ts) and its hosts, from ring `ring` (the door's section's ring), at any Aperture tier; its own
       // health about two guardians' (its hosts are the crossing's own creatures, scaled as they are)
-      hitchcrown: { name: "The Hitchcrown", tier: 0, from: 3, ring: HITCH.ring, perThousand: 60, vitals: { hp: 420, damage: 15 } },
+      hitchcrown: { name: "The Hitchcrown", tier: 0, from: 3, ring: HITCH.ring, perThousand: 60, vitals: { hp: 600, damage: 15 } },
     },
     // Where it stands: floor the entry reaches on foot (no lethal ground, never a doorway, bridge, gate or water), at least
     // `fromEntry` tiles from the way in, `fromGuardian` from the guardian, `clearOf` from every object (the exit, the chest, stairs,
