@@ -44,6 +44,19 @@ export function drawSuitHelmetPx(ctx, cx, cy, hw, hh, facing) {
   if (side) { ctx.fillStyle = H.module; ctx.fillRect(cx - side * hw * .85 - hw * .14, cy - hh * .25, hw * .28, hh * .42); }
   ctx.restore();
 }
+// The power suit's own helmet in Standard View when worn without the Headdress (renderer.ts drawPowerSuit; Tim, 2026-12-27: "a bit too
+// big... sphere-like... closer to the skull"): a skull-shaped dome in place of the round one, crown, temples and a jaw drawn in,
+// in drawPowerSuit's frame (x right, y up negative, units of u; side on, facing +x). The Headdress combination keeps the round dome
+// (drawSuitHelmetPx, unchanged). `front`/`side`: the outline's points [x, y] (quadratic control, end) after its start at the crown.
+export const SUIT_SKULL_STD = Object.freeze({
+  front: Object.freeze({ start: Object.freeze([0, -.968]), path: Object.freeze([[.085, -.965, .085, -.88], [.085, -.818, .052, -.795], [null, null, -.052, -.795], [-.085, -.818, -.085, -.88], [-.085, -.965, 0, -.968]].map((q) => Object.freeze(q))) }),
+  side: Object.freeze({ start: Object.freeze([-.01, -.968]), path: Object.freeze([[.088, -.966, .092, -.88], [.09, -.81, .045, -.795], [null, null, -.05, -.795], [-.088, -.83, -.088, -.885], [-.086, -.966, -.01, -.968]].map((q) => Object.freeze(q))) }),
+});
+export function drawSuitSkullDomePx(ctx, u, side, fill, edge, lw) {
+  const P = side ? SUIT_SKULL_STD.side : SUIT_SKULL_STD.front; ctx.beginPath(); ctx.moveTo(P.start[0] * u, P.start[1] * u);
+  for (const [cx, cy, x, y] of P.path) { if (cx === null) ctx.lineTo(x * u, y * u); else ctx.quadraticCurveTo(cx * u, cy * u, x * u, y * u); }
+  ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = lw; ctx.strokeStyle = edge; ctx.stroke();
+}
 // Over her sprite's head rect H ([x, y, w, h] body units; `at` maps them to px, `unit` px a body unit), as the Skull Clamp's head is.
 // A boss helmet (boss-helmet-view.ts) takes the frame's clock `t` (s), `still` (Reduced Motion), `dodge` and `moving`: what lies behind
 // her head first (only what shows past it), then the helmet over it.

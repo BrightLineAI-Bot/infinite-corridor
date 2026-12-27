@@ -215,3 +215,26 @@ test('her hair stays white with the Headdress: Close View keeps the head layer\'
   const robot = std(inFrame('robot', (q) => { setWayfarerBody(q, 'female'); q.equipment.primary = asceticItem(q, 0); })); assert.ok(robot.fills.includes(HAIR) && robot.fills.includes(BRAID), 'in the robot');
   const suit = std(inFrame('suit', (q) => { setWayfarerBody(q, 'female'); q.equipment.primary = asceticItem(q, 0); })); assert.ok(suit.fills.includes(BRAID), 'in the suit');
 });
+
+// Tim, 2026-12-27: the power suit worn with the Ascetic's Headdress keeps its classic dome exactly, in both views; the suit on its
+// own wears the smaller skull-shaped helmet (SUIT_HELMET_LOOK). These hashes are of the classic helmet as it was before that change.
+test('the power suit\'s helmets: the Headdress combination pinned to the classic dome, the suit alone in the skull helmet', async () => {
+  const { CLOSE_VIEW_SUIT_HELMETS, SUIT_HELMET_LOOK, SUIT_SKULL_HELMET } = await import('../src/close-view-player-forms.ts');
+  const { drawHeadLookStd, SUIT_SKULL_STD } = await import('../src/suit-looks-view.ts');
+  const h = (str: string) => { let x = 2166136261; for (let i = 0; i < str.length; i++) { x ^= str.charCodeAt(i); x = Math.imul(x, 16777619) >>> 0; } return x; };
+  assert.deepEqual(SUIT_HELMET_LOOK, { plain: 'skull', headdress: 'classic' });
+  assert.equal(CLOSE_VIEW_SUIT_HELMET, CLOSE_VIEW_SUIT_HELMETS.classic);
+  assert.equal(h(JSON.stringify(CLOSE_VIEW_SUIT_HELMET.map((p: any) => [p.node, p.color, p.glow, p.vertices.map((v: any) => v.map((n: number) => +n.toFixed(5)))]))), 852118569, 'Close View: the classic dome, unchanged');
+  const log: string[] = [], rec: any = new Proxy({}, { get: (_t, k) => k === 'createLinearGradient' ? (...a: any[]) => { log.push('grad' + a.map((n) => +(+n).toFixed(3)).join(',')); return { addColorStop: (o: number, c: string) => log.push('stop' + o + c) }; } : typeof k === 'string' && ['fillStyle', 'strokeStyle', 'lineWidth'].includes(k) ? undefined : (...a: any[]) => log.push(String(k) + a.map((n) => typeof n === 'number' ? +n.toFixed(3) : typeof n).join(',')),
+    set: (_t, k, v) => { log.push(String(k) + '=' + (typeof v === 'object' ? 'obj' : typeof v === 'number' ? +v.toFixed(3) : v)); return true; } });
+  for (const facing of ['down', 'up', 'left', 'right']) drawHeadLookStd(rec, (a: number, b: number) => [100 + a * 40, 100 + b * 40], 40, [-.2, -.5, .4, .45], facing, 'helmet', null);
+  assert.equal(h(log.join('|')), 3050836190, 'Standard View: the Headdress combination\'s helmet draws exactly as before');
+  // the suit alone: the skull helmet in its kit, the same four parts and room, the pack after it
+  const skull = CLOSE_VIEW_SUIT_HELMETS.skull;
+  assert.deepEqual(CLOSE_VIEW_SUIT_KIT.filter((p: any) => p.node === 3), [...skull]);
+  assert.equal(skull.length, CLOSE_VIEW_SUIT_HELMET.length); assert.ok(tris(skull) <= HEAD_OVERLAY_TRIANGLES);
+  const ext = (k: any[], ax: number) => { let lo = 9, hi = -9; for (const p of k) for (const v of p.vertices) { lo = Math.min(lo, v[ax]); hi = Math.max(hi, v[ax]); } return [lo, hi]; };
+  const [sx0, sx1] = ext(skull, 0), [cx0, cx1] = ext(CLOSE_VIEW_SUIT_HELMET, 0), [sz0, sz1] = ext(skull, 2), [cz0, cz1] = ext(CLOSE_VIEW_SUIT_HELMET, 2);
+  assert.ok(sx1 - sx0 < cx1 - cx0 && sz1 - sz0 < cz1 - cz0, 'smaller than the dome'); assert.ok(sx1 >= .153 && sz1 >= .155 && sz0 <= -.277, 'still round the head as drawn');
+  assert.ok(SUIT_SKULL_HELMET.rings.length === 4 && SUIT_SKULL_STD.front.path.length === 5);
+});
