@@ -309,7 +309,7 @@ test('site 73 reload keeps exact water and partial-overlap positions with health
     const { save, game, id, e } = realDungeon(73); assert.ok(e);
     Object.assign(e, { ...bad, hp: 321, damage: 37, aggro: false, evasive: false });
     e.pack.roam = { route: [{ x: 26, y: 22 }], recent: [], seq: 9, wait: 0 }; e.pack.cd.future = 4;
-    Object.assign(save.worldBeasts.psychicCrystal.active, { tries: 2, patience: 88 });
+    Object.assign(save.worldBeasts.psychicCrystal.active, { tries: 2, patience: 88, engagedAt: Number(save.playSeconds) || 0 }); // unstuck (2026-12-26): a hunt with deaths has its window begun
     const expectedHunt = JSON.parse(JSON.stringify(save.worldBeasts.psychicCrystal.active)), maxHp = e.maxHp;
     game.snapshotArea();
     const migrated = migrateSave(JSON.parse(JSON.stringify(save))), resumed = new Game(migrated, 0);
