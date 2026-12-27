@@ -32,7 +32,7 @@ import { sectionRegion, regionName, REGIONS, biomeFor } from "./landscape.ts"; /
 import { skylandLabel, SEEDS, seedCount, declaredMode, rerunLabel, SKY_MODES } from "./skylands.ts";
 import { TALL_TOWERS, activeSeedHunts } from "./tall-towers.ts";
 import { RELIC_TRADE, relicOffers, relicOfferId, priceText, isCanopyTrader } from "./relic-trade.ts"; import { RELIC_TRADE_MAKERS } from "./relic-drops-run.ts"; // relic trade (2026-12-24): the relic rows and the Bowerkin goods
-import { RELIC_HUNTER } from "./relic-hunter.ts"; import { relicLaneWarm } from "./relic-hunter-run.ts"; // the spider's lane answers in idle time
+import { RELIC_HUNTER, unfoundOnly } from "./relic-hunter.ts"; import { relicLaneWarm, relicPinHidden } from "./relic-hunter-run.ts"; // the spider's lane answers in idle time
 import { stopSpiderVoice, readVoice, speakText } from "./hunter-voice.ts"; // the spider's voice stops with any pause (Relic Hunter "Talk", voice)
 import { watchHunter, companionRows, openTalk, PACK_HOLD, packHoldActive } from "./hunter-watch.ts"; // the spider's memory and shared moments (Relic Hunter "Talk", phase 1) // the Relic Hunter: its card and its Pack row (2026-12-09)
 import { redactTalkKey } from "./hunter-link.ts"; // Copy diagnostics never carries the spider's API key (Relic Hunter "Talk", phase 2)
@@ -353,7 +353,7 @@ import { createSimClock, simClockStep, simClockDraw } from "./sim-clock.ts"; // 
 import { PROVING_GROUND_HANDOFF, handoffRecord, writeHandoff } from "./proving-ground-handoff.ts"; // release 791
 import { bindMenuShell, placeEventBanner, rememberMenuTab, menuAt, menuShowsSection, markSection, keepSectionScroll,
   restoreSectionScroll, menuFade, menuSound, fillSectionHead, sectionHeadEl, openSection, refreshHub } from "./menu-shell.ts";
-import { bindMenuJournal, questBoard, questNews, journalMode, worldTabBar, openWorld, openJournal, bestiaryBack, mapKeyIcon } from "./menu-journal.ts";
+import { bindMenuJournal, leadViewRow, questBoard, questNews, journalMode, worldTabBar, openWorld, openJournal, bestiaryBack, mapKeyIcon } from "./menu-journal.ts";
 import { bindMenuOptions, optionsState, optionMessage, downloadText, journeyOperation, settingRow, selectSetting, rangeSetting,
   toggleSetting, provingGroundRows, padBindingSection, threatSigilRow, renderOptions, openOptions } from "./menu-options.ts";
 import { bindMenuPack, packState, gearPick, closeWardrobe, packTabBar, openPackSection, openPack } from "./menu-pack.ts";
@@ -821,8 +821,12 @@ function objectiveList(){
 }
 function compassObjective(){if(compassPick===null)return null;objectiveList();return objectiveCache.all.find((o)=>objectiveKey(o)===compassPick)||null} // release 279: a pick that is merely far off is kept; 2026-11-12: a finished one leaves the compass without a needle (no nearest objective by default)
 function compassHeading(dx,dy){if(!dx&&!dy)return"here";return`${dy<0?"north":dy>0?"south":""}${dy&&dx?"-":""}${dx<0?"west":dx>0?"east":""}`}
+// (2026-12-27, relic-hunter.ts LEAD_VIEW) a pin on a relic lead the view hides ("Unfound only") is passed over by the needle and the
+// Atlas, kept in the save; asked at most once a second (or when the pin, the view or the area changes), never every frame.
+const compassPinChosen=()=>compassPin;const hiddenPinCache={pin:null,view:false,map:null,at:-1e9,hidden:false};
+function pinShown(pin){if(!pin)return null;const view=unfoundOnly(save);if(!view)return pin;const now=performance.now(),C=hiddenPinCache;if(C.pin!==pin||C.view!==view||C.map!==game.map||now-C.at>1000){C.pin=pin;C.view=view;C.map=game.map;C.at=now;C.hidden=relicPinHidden(save,pin)}return C.hidden?null:pin}
 function navigationTargets() {
-  navigationStats.lookups++;syncGuidance();
+  navigationStats.lookups++;syncGuidance();const compassPin=pinShown(compassPinChosen());
   // Tim, 2026-11-19: one needle, at exactly the target last actively chosen (atlas-view.ts compassGuidance): a pin, else a followed
   // source (a hunt or quest accepted, or a marker chosen in the compass menu), else a pick. The tracked hunt, a far quest, quest
   // waymarks, the nearest seed hunt, the hatchling's rescue and the Atlas waypoint no longer point the compass by themselves; the
@@ -1015,6 +1019,7 @@ function questPoint(e){if(e.follow)chooseGuidance({follow:e.follow});else if(e.a
 // The compass's choice when it is none of the board's leads: a pin (the Array Mouth), a marker, or an objective tapped to.
 function questTrackedOther(){
   syncGuidance();
+  if(compassPin&&!pinShown(compassPin))return null; // LEAD_VIEW: a hidden relic lead's pin is not the tracked card
   if(compassPin)return{title:compassPin.name||"A place on the Atlas",tag:"Pinned",detail:"",at:Number.isInteger(compassPin.rx)?{rx:compassPin.rx,ry:compassPin.ry}:null,...(compassPin.zone?{zone:compassPin.zone}:{})};
   if(compassFollow?.kind==="marker"){const w=compassFollow.id==="waypoint"?save.manualWaypoint:(save.mapMarks||[]).find((m)=>`mark:${m.color}`===compassFollow.id);return{title:compassFollow.id==="waypoint"?(w?.label||"Your waypoint"):`${MAP_MARKS.names[w?.color]||"A"} mark`,tag:"Marker",detail:"",at:w&&Number.isInteger(w.rx)?{rx:w.rx,ry:w.ry}:null}}
   if(compassFollow)return{title:compassFollow.name||"A lead",tag:"Lead",detail:"",at:null};
@@ -1883,6 +1888,7 @@ async function renderSettings(category){const grid=document.createElement("div")
   // Progression Phase 4 (4A.2): Options → Hints, per device. Turning hints back on never replays one already seen.
   if(category==="Hints")grid.append(settingRow("Hints",selectSetting("hints",HINT_MODES),"One short line the first time you get or use something new, once each, never in a fight. Only new abilities leaves out statuses. The how-to pages under World → Lore stay readable either way."));
   if(category==="Audio")grid.append(settingRow("Master volume",rangeSetting("masterVolume",0,1,.05)),settingRow("Music volume",rangeSetting("musicVolume",0,1,.05)),settingRow("Effects volume",rangeSetting("effectsVolume",0,1,.05)),settingRow("Soundtrack",selectSetting("soundtrack",[["adaptive","Adaptive"],["calm","Calm only"]]),"Adaptive: the music grows urgent in a fight and settles after. Calm only: no combat lift."),settingRow("Show track titles",toggleSetting("trackTitles"),"When a new song begins, its title scrolls in under the HUD for a few seconds."),settingRow("Music in background",toggleSetting("backgroundMusic"),"Keeps the music playing when you switch apps or lock the screen. The game stays paused and effects are silent. Lock-screen play and pause control the music only."));
+  if(category==="Companion")grid.append(leadViewRow(()=>renderOptions("Companion")));/* (2026-12-27) the relic leads view: All or Unfound only (relic-hunter.ts LEAD_VIEW; menu-journal.ts leadViewRow) */
   if(category==="Companion")grid.append(...companionRows(game,REGION_BANNER.kinds)); // the brass spider: its friendship and what it knows (hunter-watch.ts)
   // Release 149: Copy diagnostics always works (performance recording is a separate, optional part) and carries what a
   // bug report needs: release, browser, screen, recent errors and the active journey's save.

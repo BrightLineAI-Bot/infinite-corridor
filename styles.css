@@ -1980,3 +1980,7 @@ dialog .inventory-card > button.keep-mark[aria-pressed="true"] { border-color: v
 .auto-salvage-row > button[data-verdict="salvage"] { border-color: var(--ctl-red); color: var(--ctl-red-ink); }
 .auto-salvage .options-note { margin: 6px 0; }
 .auto-salvage-now { width: 100%; min-height: 44px; }
+/* (2026-12-27) the relic leads view: All / Unfound only (menu-journal.ts leadViewRow) */
+.lead-view-seg { display: flex; gap: 6px; flex-wrap: wrap; }
+.lead-view-seg button { flex: 1 1 0; min-width: 0; min-height: 40px; }
+.lead-view-seg button[aria-pressed="true"] { border-color: #d5a464; color: #ffe7b8; box-shadow: 0 0 8px #d5a46455 inset; }
