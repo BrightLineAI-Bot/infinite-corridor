@@ -1,7 +1,7 @@
 // Authored Close View geometry for player states whose ordinary renderer changes the whole silhouette.
 // This module is deliberately data-only: callers decide when the real equipment/runtime state selects a key.
 import { bevel, block, curvedTube, ellipsoid, membrane, part, prism, ringLoft, verticalLoft, taper } from './close-view-mesh.ts';
-import { BOSS_HELMET_ROBOT_LOOK } from './boss-helmet-kits.ts'; import { CLOSE_VIEW_CLAMP_HEAD } from './skull-clamp-model.ts'; import { CLOSE_VIEW_CRYSTAL_MASK_HEAD } from './crystal-mask-model.ts'; // the head overlays (suit-looks.ts)
+import { BOSS_HELMET_ROBOT_LOOK } from './boss-helmet-kits.ts'; import { CLOSE_VIEW_CLAMP_HEAD } from './skull-clamp-model.ts'; import { CLOSE_VIEW_CRYSTAL_MASK_HEAD } from './crystal-mask-model.ts'; import { HEAD_PIECE_KITS } from './head-pieces.ts'; // the head overlays (suit-looks.ts); the crafted head pieces (2026-12-27)
 
 const coat = 0x303934, hem = 0x28312e, leather = 0x302b29, amber = 0xf3a55c;
 const iron = 0x34383d, ironEdge = 0x171a1d, worn = 0x747a80, glass = 0x31505b;
@@ -531,7 +531,7 @@ export const CLOSE_VIEW_SUIT_KIT_TRIANGLES = suitKit.reduce((n,p)=>n+p.vertices.
 export const CLOSE_VIEW_SUIT_HELMET = Object.freeze(CLOSE_VIEW_SUIT_KIT.filter(p=>p.node===3));
 export const CLOSE_VIEW_SUIT_PACK_KIT = Object.freeze(CLOSE_VIEW_SUIT_KIT.filter(p=>p.node!==3));
 // The head overlays (close-view-hero.ts input.headKit): one is drawn at most, in one room of HEAD_OVERLAY_TRIANGLES (the largest).
-export const CLOSE_VIEW_HEAD_KITS = Object.freeze({ clamp: CLOSE_VIEW_CLAMP_HEAD, crystalMask: CLOSE_VIEW_CRYSTAL_MASK_HEAD, helmet: CLOSE_VIEW_SUIT_HELMET });
+export const CLOSE_VIEW_HEAD_KITS = Object.freeze({ clamp: CLOSE_VIEW_CLAMP_HEAD, crystalMask: CLOSE_VIEW_CRYSTAL_MASK_HEAD, helmet: CLOSE_VIEW_SUIT_HELMET, ...HEAD_PIECE_KITS }); // ...: the Antler Crest and the Bloomhead (head-pieces.ts), in the same room
 export const HEAD_OVERLAY_TRIANGLES = Math.max(...Object.values(CLOSE_VIEW_HEAD_KITS).map(k=>k.reduce((n,p)=>n+p.vertices.length/3,0)));
 
 // Ember Form grows into a guarded striking form. Curved cinder plates and flame crests change its
@@ -569,13 +569,15 @@ export const CLOSE_VIEW_SKIFF_MODEL = Object.freeze(skiff);
 // ceremonial mask's serene face filling the viewport, in two golds, and its closed eyes (a dark lid each) in place of the highlight.
 // Not form keys (CLOSE_VIEW_PLAYER_FORM_MODELS keeps its four): close-view-models.ts adds them as `playerRobot:~<head>` and each
 // held profile's `playerRobot:<profile>~<head>`.
-export const CLOSE_VIEW_ROBOT_HEAD_LOOK = Object.freeze({ crystal: Object.freeze({ pale: 0xcdeaf8, deep: 0x5f93c4, eye: 0xf4fbff, push: 1.1 }), ascetic: Object.freeze({ gold: 0xd9a53a, goldDark: 0x9a6a1c, lid: 0x5a3a0c, push: 1.0 }) });
+export const CLOSE_VIEW_ROBOT_HEAD_LOOK = Object.freeze({ crystal: Object.freeze({ pale: 0xcdeaf8, deep: 0x5f93c4, eye: 0xf4fbff, push: 1.1 }), ascetic: Object.freeze({ gold: 0xd9a53a, goldDark: 0x9a6a1c, lid: 0x5a3a0c, push: 1.0 }),
+  antlerCrest: Object.freeze({ pale: 0x6a4c30, deep: 0x3c2a1a, eye: 0x8fe36a, push: 1.06 }), bloomhead: Object.freeze({ pale: 0x2fb7c4, deep: 0x3d3f8c, eye: 0xff8fd6, push: 1.12 }) }); // the crafted head pieces (head-pieces.ts): bark, and the Lumen growth, with their light for eyes
 const robotHead=(a,b,eyes)=>{const cap=capFan(8,.3047),A=[],B=[];cap.forEach((t,i)=>{const q=t.map(v=>v[0]===1&&v[1]===0&&v[2]===0?[a.push,0,0]:v);(i%2?B:A).push(q);});
   return robot.map((p,i)=>i===2?null:i===3?part(eyes,0,0,0,1,1,1,a.eye??a.lid):p).flatMap(p=>p?[p]:[part(A,-.424,0,PC,1,1,1,a.pale??a.gold),part(B,-.424,0,PC,1,1,1,a.deep??a.goldDark)]);};
 const robotEyes=(x,z,h)=>[-1,1].map(side=>{const a=[x,side*.05,PC+z+h],b=[x,side*.13,PC+z+h*.4],c=[x,side*.09,PC+z-h];return side>0?[a,c,b]:[a,b,c];}); // wound to face forward (+X)
 // The boss helmets (boss-helmet-looks.ts, 2026-12-27; with the head toggle on, cosmetics.ts headOverGear): the viewport in the
 // helmet's two main colours and its accent where the eyes are (BOSS_HELMET_ROBOT_LOOK), as the crystal mask's is; keyed by the helmet's id.
 export const CLOSE_VIEW_ROBOT_HEADS = Object.freeze({ crystal: Object.freeze(robotHead(CLOSE_VIEW_ROBOT_HEAD_LOOK.crystal,null,robotEyes(.625,.07,.025))), ascetic: Object.freeze(robotHead(CLOSE_VIEW_ROBOT_HEAD_LOOK.ascetic,null,robotEyes(.585,.06,.022))),
+  antlerCrest: Object.freeze(robotHead(CLOSE_VIEW_ROBOT_HEAD_LOOK.antlerCrest,null,robotEyes(.6,.065,.022))), bloomhead: Object.freeze(robotHead(CLOSE_VIEW_ROBOT_HEAD_LOOK.bloomhead,null,robotEyes(.63,.07,.025))),
   ...Object.fromEntries(Object.entries(BOSS_HELMET_ROBOT_LOOK).map(([id,a])=>[id,Object.freeze(robotHead(a,null,robotEyes(.6,.065,.023)))])) });
 export const CLOSE_VIEW_PLAYER_FORM_MODELS = Object.freeze({
   playerIronFists: ironFists,

@@ -49,7 +49,7 @@ test('the data: the head kits share one room, the suit kit splits at the neck, t
   assert.ok(CRYSTAL_MASK_TRIANGLES <= HEAD_OVERLAY_TRIANGLES && HEAD_OVERLAY_TRIANGLES === 77, 'the crystal mask fits the shared head room (77, the helmet\'s): no larger room for it'); // six passes, 2026-12-24
   assert.ok(CLOSE_VIEW_CRYSTAL_MASK_HEAD.every((p: any) => p.node === 3) && CLOSE_VIEW_SUIT_HELMET.every((p: any) => p.node === 3) && CLOSE_VIEW_SUIT_PACK_KIT.every((p: any) => p.node !== 3));
   assert.equal(CLOSE_VIEW_SUIT_HELMET.length + CLOSE_VIEW_SUIT_PACK_KIT.length, CLOSE_VIEW_SUIT_KIT.length, 'helmet and pack are the suit kit');
-  assert.deepEqual(Object.keys(CLOSE_VIEW_HEAD_KITS), ['clamp', 'crystalMask', 'helmet']); assert.deepEqual(Object.values(HEAD_KIT), ['', 'clamp', 'crystalMask', 'helmet']);
+  assert.deepEqual(Object.keys(CLOSE_VIEW_HEAD_KITS), ['clamp', 'crystalMask', 'helmet', 'antlerCrest', 'bloomhead']); // (the crafted head pieces, 2026-12-27: head-pieces.ts, boss-skins.test.ts) assert.deepEqual(Object.values(HEAD_KIT), ['', 'clamp', 'crystalMask', 'helmet']);
   // the crystal encloses the head (x ±.152, y 1.944..2.325, z -.18..2.32): its body spans past it on every side
   const v = CLOSE_VIEW_CRYSTAL_MASK_HEAD.flatMap((p: any) => p.vertices), span = (k: number) => [Math.min(...v.map((q: any) => q[k])), Math.max(...v.map((q: any) => q[k]))];
   assert.ok(span(0)[0] < -.152 && span(0)[1] > .152 && span(1)[0] < 1.944 && span(1)[1] > 2.325 && span(2)[0] < -.18 && span(2)[1] > .232, JSON.stringify([span(0), span(1), span(2)]));
@@ -137,8 +137,8 @@ test('the crystal mask: her head on foot, the helmet\'s place in the suit (with 
   for (const kind of ['robot', 'suit'] as const) { const r = std(inFrame(kind, (q) => { withMask(q); })); assert.ok(r.fills.includes(CRYSTAL.pale), `${kind}: the crystal`); }
   const none = std(inFrame('suit')); assert.ok(!none.fills.includes(CRYSTAL.pale), 'not without it');
   // the Wardrobe: a Head row, its one piece locked until found
-  const w = journey(); assert.equal(wardrobeArmourRows(w).find((r: any) => r.type === 'head')!.skins.find((k: any) => k.id === CRYSTAL_MASK_SKIN).name, '?', 'a mystery until found'); // (the boss helmets beside it are listed by name to be made, 2026-12-27: boss-helmets.test.ts)
-  grantSkin(w, CRYSTAL_MASK_SKIN); assert.equal(wardrobeArmourRows(w).find((r: any) => r.type === 'head')!.skins[0].name, 'Crystal mask');
+  const w = journey(); assert.deepEqual(wardrobeArmourRows(w).find((r: any) => r.type === 'head')!.skins.filter((k: any) => !k.craft).map((k: any) => k.name), ['?'], 'a mystery until found');
+  grantSkin(w, CRYSTAL_MASK_SKIN); assert.deepEqual(wardrobeArmourRows(w).find((r: any) => r.type === 'head')!.skins.filter((k: any) => !k.craft).map((k: any) => k.name), ['Crystal mask']); // (the crafted head pieces are listed with their Make button)
   const st = createWardrobePose(male); assert.ok(poseWardrobe(st, withMask(journey()), { nowMs: 500, reducedMotion: true })); assert.equal(st.frame.headKit, 'crystalMask'); assert.match(st.heldKey, /crystalMask$/);
   assert.ok(poseWardrobe(st, withMask(journey()), { nowMs: 500, reducedMotion: true, form: { kind: 'playerRobot', scale: 1.12 } })); assert.match(st.native, /~crystal$/);
 });

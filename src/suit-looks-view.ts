@@ -1,3 +1,4 @@
+import { drawHeadPiecePx } from './head-pieces.ts'; // the crafted head pieces (2026-12-27)
 // The frame's looks in Standard View (suit-looks.ts holds the rules): the crystal mask's head and the power suit's helmet drawn
 // over the Wayfarer's sprite head (renderer.ts actor, after the body; her head's rect, the Skull Clamp's), and the crystal over the
 // suit's own helmet (renderer.ts drawPowerSuit's dome: at (0, -.875u), u = .9 of a tile, about .1u round). Paths and fills only:
@@ -49,7 +50,8 @@ export function drawSuitHelmetPx(ctx, cx, cy, hw, hh, facing) {
 export function drawHeadLookStd(ctx, at, unit, H, facing, kind, look, t = 0, still = true, dodge = false, moving = false) {
   const [x, y] = at(H[0], H[1]), w = H[2] * unit, h = H[3] * unit;
   if (isBossHelmetStd(kind)) { drawBossHelmetPx(ctx, x + w / 2, y + h / 2, w / 2, h / 2, facing, kind, look, t, still, dodge, moving, 'behind'); drawBossHelmetPx(ctx, x + w / 2, y + h / 2, w / 2, h / 2, facing, kind, look, t, still, dodge, moving, 'front'); }
-  else if (kind === 'crystalMask' && look) { const C = SUIT_LOOKS_STD.crystal; drawCrystalHeadPx(ctx, x + w / 2, y + h / 2, w / 2 * C.grow, h / 2 * C.grow, facing, look); }
+  else if (look?.kind && kind === look.kind) { const C = SUIT_LOOKS_STD.crystal; drawHeadPiecePx(ctx, x + w / 2, y + h / 2, w / 2 * C.grow, h / 2 * C.grow, facing, kind); return; } // a crafted head piece (head-pieces.ts)
+  if (kind === 'crystalMask' && look) { const C = SUIT_LOOKS_STD.crystal; drawCrystalHeadPx(ctx, x + w / 2, y + h / 2, w / 2 * C.grow, h / 2 * C.grow, facing, look); }
   else if (kind === 'helmet') { const M = SUIT_LOOKS_STD.helmet; drawSuitHelmetPx(ctx, x + w / 2, y + h / 2 - h * M.lift, w / 2 * M.grow, h / 2 * M.grow, facing); }
 }
 // The crystal over the power suit's own helmet (drawPowerSuit's arguments: tile x, y, tile size s, facing, now ms, walk frame).
@@ -58,6 +60,7 @@ export function drawCrystalOverSuitStd(ctx, x, y, s, facing, now, frame, look, k
   const S = SUIT_LOOKS_STD.suitHead, u = s * .9, bob = frame ? Math.abs(Math.sin(now / 1000 * 9)) * u * .012 : 0; // drawPowerSuit's walk bob
   if (isBossHelmetStd(kind)) { const cx = x * s + s / 2, cy = y * s + s * .84 - bob + S.y * u, hw = S.rx * u * S.grow * 1.1, hh = S.ry * u * S.grow;
     drawBossHelmetPx(ctx, cx, cy, hw, hh, facing, kind, look, now / 1000, still, dodge, !!frame, 'behind'); drawBossHelmetPx(ctx, cx, cy, hw, hh, facing, kind, look, now / 1000, still, dodge, !!frame, 'front'); return; }
+  if (look?.kind) { drawHeadPiecePx(ctx, x * s + s / 2, y * s + s * .84 - bob + S.y * u, S.rx * u * S.grow * 1.1, S.ry * u * S.grow, facing, look.kind); return; } // a crafted head piece in the helmet's place
   if (kind !== 'crystalMask') return;
   drawCrystalHeadPx(ctx, x * s + s / 2, y * s + s * .84 - bob + S.y * u, S.rx * u * S.grow * 1.1, S.ry * u * S.grow, facing, look);
 }

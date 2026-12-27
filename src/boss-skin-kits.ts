@@ -7,6 +7,8 @@
 // Every number is in BOSS_KIT; the builders below only lay them out. Each kit has a bare-headed variant (`Bare`: the helm group left
 // out) for a head piece worn over it (suit-looks.ts frameHeadLook).
 import { BOSS_SKIN_IDS, bossKitName } from './boss-skin-looks.ts';
+import { CLOSE_VIEW_ASCETIC_KIT, CLOSE_VIEW_ASCETIC_MASK_PARTS } from './close-view-player-forms.ts'; // the Headdress's mask, on the harness under it
+const BOSS_KIT_ASCETIC_BAND = 4; // the mask group's band round the brow (close-view-player-forms.ts asceticKit order: shell, eyes, mouth, mark, band, rays), left out
 
 export const BOSS_KIT_MAX_TRIANGLES = 132; // the standard kit's (relic-armor-kits.ts RELIC_KIT_MAX_TRIANGLES; a test keeps them equal)
 // The rig's nodes: 3 Head, 24 Torso, 12/22 UpperArm L/R, 29/31 LowerLeg L/R
@@ -39,14 +41,21 @@ export const BOSS_KIT = F({
     pauldron: F({ rows: A(A(1.99, .3, -.01, .085, .11), A(1.86, .37, -.01, .115, .135)), angles: A(-55, 35, 125), stand: .03, thick: .022 }),
     circlet: F({ y: 2.235, h: .035, rx: .172, rz: .212, cz: -.045, sides: 8 }), fin: F({ at: A(.172, 2.25, -.04), len: .13, h: .07 }),
     bell: F({ c: A(0, 1.905, .215), top: .012, mouth: .03, h: .045 }) }),
+  // the Hoopward harness on the toned body (Tim 2026-12-27: "mostly shirtless and buff... bands on its biceps... hands... knees... a
+  // chain mail skirt... bronze and green"): the bands on the arms, wrists, hands and knees are the shader's (boss-skin-looks.ts), so
+  // they sit on the skin whatever the figure; the kit adds what stands off it
   hoopward: F({
-    colors: F({ rim: 0xc89848, rimBack: 0x8a6430, spoke: 0xe9dcc0, hub: 0xffa21c, slit: 0x1a0804, hoop: 0xc08e44, hoopDark: 0x8e6431, gorget: 0xb08038, circlet: 0xa97b38, eye: 0xff8a1c }),
-    hubGlow: 2.0, eyeGlow: 2.2,
-    // the wheel on the back: centre, outer and inner radius, segments, how far each face stands off the other; its four bone spokes, its hub
-    wheel: F({ c: A(0, 1.72, -.36), r: .43, inner: .37, sides: 10, thick: .012, spoke: .016, hub: .075 }),
-    // the ring pauldrons: hoops round the upper arm (along x): [x0, x1, r0, r1], sides; the arm's axis
-    hoops: A(A(.36, .43, .13, .118), A(.46, .53, .118, .105)), hoopSides: 6, axis: A(1.865, -.035),
-    gorget: F({ y: 1.93, h: .06, rx: .16, rz: .175, cz: -.02, sides: 8, flare: 1.12 }),
+    colors: F({ mail: A(0x857252, 0x5f513a), mailRing: 0xc4a062, hem: 0x2f5a34, belt: 0x3c2a18, buckle: 0xd2a24c, torque: 0xc08e44, medal: 0xb98a3e, eye: 0xff8a1c, hoop: 0xc89848, circlet: 0xa97b38 }),
+    eyeGlow: 2.2, ringGlow: 1.2,
+    // the chain-mail skirt: columns round the hips (degrees from the front, all the way round), rows [y, halfWidth, depth, cz, boneA,
+    // boneB, weightB] ('own': the thigh on the column's side), so its lower rows swing with each leg; a shade per row (darker at the
+    // hem); the hem's green band: from the last row down `hem`
+    skirt: F({ columns: A(0, 36, 72, 108, 144, 180, 216, 252, 288, 324, 360), rows: A(A(1.15, .235, .2, -.03, 'hips', 'hips', 0), A(.97, .29, .245, -.035, 'hips', 'own', .45), A(.8, .305, .26, -.035, 'hips', 'own', .8)), shade: A(1.15, .9, .7), hem: .045 }),
+    belt: F({ y: 1.13, h: .055, rx: .245, rz: .21, cz: -.03, sides: 10, flare: 1.02 }),
+    torque: F({ y: 1.94, h: .035, rx: .15, rz: .165, cz: -.02, sides: 8, flare: 1.08 }),
+    medal: F({ c: A(0, 1.79, .2), r: .045, sides: 8, stand: .012 }), // the bronze ring on the chest, on the torque's chain (his; hers sits lower on her band top: the shader's)
+    // a single hoop round the left shoulder: [x0, x1, r0, r1], sides; the arm's axis
+    hoop: A(.36, .43, .125, .112), hoopSides: 6, axis: A(1.865, -.035),
     circlet: F({ y: 2.24, h: .05, rx: .175, rz: .215, cz: -.045, sides: 6 }), eye: F({ y: 2.265, w: .03, h: .018 }) }),
 });
 
@@ -145,31 +154,43 @@ const kits = {};
   { const B = K.bell, [x, y, z] = B.c, sq = (r, yy) => [[x - r, yy, z - r * .6], [x + r, yy, z - r * .6], [x + r, yy, z + r * .6], [x - r, yy, z + r * .6]], t = sq(B.top, y), m = sq(B.mouth, y - B.h), v = [];
     for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; quad(v, t[i], t[j], m[j], m[i]); } list.push(part(N.torso, C.bell, [x, y - B.h / 2, z - .01], v, 1.3)); }
   kits[bossKitName('seraph')] = list; }
-// 3 the Hoopward harness: the wheel on the back (its rim both ways, four bone spokes, a burning hub), ring pauldrons of two hoops a
-// side, a gorget ring, a bronze circlet with a fire eye on its brow
-{ const K = BOSS_KIT.hoopward, C = K.colors, Wh = K.wheel, list = [], [cx, cy, cz] = Wh.c;
-  { const P = (r, i, dz) => { const a = i * Math.PI * 2 / Wh.sides; return [cx + Math.sin(a) * r, cy + Math.cos(a) * r, cz + dz]; }, f = [], b = [];
-    for (let i = 0; i < Wh.sides; i++) { quad(f, P(Wh.inner, i, Wh.thick), P(Wh.r, i, Wh.thick), P(Wh.r, i + 1, Wh.thick), P(Wh.inner, i + 1, Wh.thick)); quad(b, P(Wh.inner, i, -Wh.thick), P(Wh.r, i, -Wh.thick), P(Wh.r, i + 1, -Wh.thick), P(Wh.inner, i + 1, -Wh.thick)); }
-    list.push(part(N.torso, C.rimBack, [cx, cy, cz - 1], f), part(N.torso, C.rim, [cx, cy, cz + 1], b)); } // the face toward her (seen over her shoulders) and the face behind
-  { const v = [], w = Wh.spoke, z = cz - Wh.thick * .5; for (const a of [0, 1, 2, 3].map((k) => k * Math.PI / 2 + Math.PI / 4)) { const d = [Math.sin(a), Math.cos(a)], n = [-d[1], d[0]], r0 = Wh.hub * .8, r1 = Wh.inner + .01;
-      quad(v, [cx + d[0] * r0 + n[0] * w, cy + d[1] * r0 + n[1] * w, z], [cx + d[0] * r1 + n[0] * w, cy + d[1] * r1 + n[1] * w, z], [cx + d[0] * r1 - n[0] * w, cy + d[1] * r1 - n[1] * w, z], [cx + d[0] * r0 - n[0] * w, cy + d[1] * r0 - n[1] * w, z]); }
-    list.push(part(N.torso, C.spoke, [cx, cy, cz + 1], v)); }
-  { const r = Wh.hub, z = cz - Wh.thick, hub = [[cx, cy + r, z], [cx + r, cy, z], [cx, cy - r, z], [cx - r, cy, z]], v = [], sl = []; v.push(hub[0], hub[1], hub[2], hub[0], hub[2], hub[3]);
-    const zz = z - .003; sl.push([cx, cy + r * .8, zz], [cx + r * .14, cy, zz], [cx, cy - r * .8, zz], [cx, cy + r * .8, zz], [cx, cy - r * .8, zz], [cx - r * .14, cy, zz]);
-    list.push(part(N.torso, C.hub, [cx, cy, cz + 1], v, K.hubGlow), part(N.torso, C.slit, [cx, cy, cz + 1], sl)); } // the burning hub and its slit
-  for (const s of [1, -1]) K.hoops.forEach(([x0, x1, r0, r1], k) => { const [ay, az] = K.axis, n = K.hoopSides, ring = (x, r) => Array.from({ length: n }, (_, i) => { const a = (i + .5) * Math.PI * 2 / n; return [x * s, ay + Math.cos(a) * r, az + Math.sin(a) * r]; }), lo = ring(x0, r0), hi = ring(x1, r1), v = [];
-    for (let i = 0; i < n; i++) { const j = (i + 1) % n; quad(v, lo[i], lo[j], hi[j], hi[i]); } list.push(part(N.upperArm[side(s)], k ? C.hoopDark : C.hoop, [(x0 + x1) / 2 * s, ay, az], v)); });
-  list.push(band(N.torso, C.gorget, K.gorget));
+// 3 the Hoopward harness: the chain-mail skirt (two bones a vertex: it sways with the legs) and its green hem, a belt, a bronze torque
+// round the neck with a ring medallion, one hoop round the left shoulder, a bronze circlet with a fire eye on its brow
+const boneBy = (a, s) => a === 'hips' ? 28 : a === 'own' ? (s > 0 ? 30 : 32) : 24;
+function drape(columns, rows, color, core, shade) { // relic-armor-kits.ts drape's rule, the back and front centres half on each thigh
+  const grid = rows.map(([y, hw, d, cz, a, b, w]) => columns.map((deg) => { const t = deg * D, s = Math.abs(Math.sin(t)) < 1e-6 ? 0 : Math.sign(Math.sin(t));
+    if (s === 0 && b === 'own') return [0, y, cz + Math.cos(t) * d, 30, 32, .5]; return [Math.sin(t) * hw, y, cz + Math.cos(t) * d, boneBy(a, s), boneBy(b, s), w]; }));
+  const out = [];
+  for (let k = 0; k + 1 < columns.length; k++) { const v = [];
+    for (let r = 0; r + 1 < rows.length; r++) quad(v, grid[r][k], grid[r][k + 1], grid[r + 1][k + 1], grid[r + 1][k]);
+    const P = part(28, Array.isArray(color) ? color[k % color.length] : color, core, v); out.push({ ...P, blend: true, shade: P.vertices.map((q) => rowShade(rows, shade, q[1])) }); }
+  return out;
+}
+const rowShade = (rows, shade, y) => { if (!shade) return 1; for (let r = 0; r + 1 < rows.length; r++) if (y >= rows[r + 1][0] - 1e-9) { const t = (rows[r][0] - y) / (rows[r][0] - rows[r + 1][0]); return shade[r] + (shade[r + 1] - shade[r]) * Math.max(0, Math.min(1, t)); } return shade.at(-1); }; // a vertex's shade by its row (after orient's swaps)
+{ const K = BOSS_KIT.hoopward, C = K.colors, list = [], S = K.skirt;
+  list.push(...drape(S.columns, S.rows, C.mail, [0, .97, 0], S.shade));
+  const last = S.rows.at(-1), hemRows = [last, [last[0] - S.hem, last[1] * 1.01, last[2] * 1.01, last[3], last[4], last[5], Math.min(1, last[6] + .1)]];
+  for (const p of drape(S.columns, hemRows, C.hem, [0, .9, 0], null)) list.push(p);
+  list.push(band(28, C.belt, K.belt), band(24, C.torque, K.torque, K.ringGlow));
+  { const M = K.medal, [x, y, z] = M.c, v = []; for (let i = 0; i < M.sides; i++) { const a0 = i * Math.PI * 2 / M.sides, a1 = (i + 1) * Math.PI * 2 / M.sides; v.push([x, y, z + M.stand], [x + Math.sin(a0) * M.r, y + Math.cos(a0) * M.r, z], [x + Math.sin(a1) * M.r, y + Math.cos(a1) * M.r, z]); }
+    list.push(part(24, C.medal, [x, y, z - .1], v, K.ringGlow, 'chest')); }
+  { const [x0, x1, r0, r1] = K.hoop, [ay, az] = K.axis, n = K.hoopSides, ring = (x, r) => Array.from({ length: n }, (_, i) => { const a = (i + .5) * Math.PI * 2 / n; return [x, ay + Math.cos(a) * r, az + Math.sin(a) * r]; }), lo = ring(x0, r0), hi = ring(x1, r1), v = [];
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; quad(v, lo[i], lo[j], hi[j], hi[i]); } list.push(part(12, C.hoop, [(x0 + x1) / 2, ay, az], v, K.ringGlow)); }
   list.push(band(N.head, C.circlet, K.circlet, 1, 'helm'));
   { const E = K.eye, Q = K.circlet, z = Q.cz + Q.rz + .006, v = [[-E.w, E.y, z], [0, E.y + E.h, z + .002], [E.w, E.y, z], [-E.w, E.y, z], [E.w, E.y, z], [0, E.y - E.h, z + .002]]; list.push(part(N.head, C.eye, [0, E.y, Q.cz], v, K.eyeGlow, 'helm')); }
   kits[bossKitName('hoopward')] = list; }
-
+// The Hoopward harness under the Ascetic's Headdress (body-types.ts: its toned body wins, the Headdress's gold mask kept): the skirt
+// and its hem, and the Headdress's own mask (its shell, eyes, mouth, mark and rays; not its band) in the circlet's place, within budget
+{ const L = kits[bossKitName('hoopward')], mask = CLOSE_VIEW_ASCETIC_KIT.slice(0, CLOSE_VIEW_ASCETIC_MASK_PARTS).filter((p, i) => i !== BOSS_KIT_ASCETIC_BAND);
+  kits.bossHoopwardAscetic = [...L.filter((p) => p.blend), ...mask.map((p) => ({ node: p.node, color: p.color, glow: p.glow, group: 'mask', vertices: p.vertices.map((v) => v.slice()) }))]; }
 // Frozen as relic-armor-kits.ts freezes its own ({ list, colors, glows, shade, triangles }); each kit and its bare-headed variant.
 function freeze(list) {
-  const parts = list.map((p) => Object.freeze({ node: p.node, color: p.color, glow: p.glow, vertices: Object.freeze(p.vertices.map((v) => Object.freeze(v.slice()))) }));
-  return Object.freeze({ list: Object.freeze(parts), colors: Object.freeze(list.map((p) => p.color)), glows: Object.freeze(list.map((p) => p.glow)), shade: new Float32Array(parts.reduce((n, q) => n + q.vertices.length, 0)).fill(1), triangles: parts.reduce((n, q) => n + q.vertices.length / 3, 0) });
+  const parts = list.map((p) => Object.freeze({ node: p.node, color: p.color, glow: p.glow, ...(p.blend ? { blend: true } : {}), vertices: Object.freeze(p.vertices.map((v) => Object.freeze(v.slice()))) }));
+  const shade = []; for (const p of list) for (let i = 0; i < p.vertices.length; i++) shade.push(p.shade ? p.shade[i] : 1);
+  return Object.freeze({ list: Object.freeze(parts), colors: Object.freeze(list.map((p) => p.color)), glows: Object.freeze(list.map((p) => p.glow)), shade: Float32Array.from(shade), triangles: parts.reduce((n, q) => n + q.vertices.length / 3, 0) });
 }
 const out = {};
 for (const id of BOSS_SKIN_IDS) { const L = kits[bossKitName(id)]; out[bossKitName(id)] = freeze(L); out[bossKitName(id, true)] = freeze(L.filter((p) => p.group !== 'helm')); }
+out.bossHoopwardAscetic = freeze(kits.bossHoopwardAscetic);
 export const BOSS_KITS = Object.freeze(out);
 export const BOSS_HOODED_KITS = Object.freeze([bossKitName('foldknight')]); // her braid tucked under the Foldknight's helm (close-view-hero.ts HERO_HOODED_KITS)

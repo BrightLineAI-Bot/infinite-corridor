@@ -15,6 +15,7 @@ import { isUnfolder } from './unfolder.ts';
 import { isBelfry } from './belfry.ts';
 import { isHoop } from './hoopwarden.ts';
 import { cosmetic, ownsSkin, grantSkin, wearSkin } from './cosmetics.ts';
+import { cosmeticGateOpen, cosmeticGateLabel } from './cosmetic-gate.ts';
 
 // per material: the boss, its words, what a later kill leaves (`every`), what the first kill leaves on top of its own hook's (`first`)
 export const BOSS_MATERIALS = Object.freeze({
@@ -34,8 +35,12 @@ export const BOSS_SKIN_RECIPES = Object.freeze({
   'foldknight:armour': Object.freeze({ netFragment: 5, cinderIron: 12, lumenDust: 6 }),
   'seraph:armour': Object.freeze({ belfryStone: 5, cinderIron: 8, lumenDust: 10 }),
   'hoopward:armour': Object.freeze({ hoopShard: 5, cinderIron: 14, lumenDust: 4 }),
+  // the head pieces (head-pieces.ts): the Briar Stag leaves no material, so the Antler Crest is wood, stone and dust (and gated,
+  // cosmetics.ts `gate`); there is no Lumen Wilds material either, so the Bloomhead is the Unfolder's Net Fragments and lumen dust
+  'antler-crest:head': Object.freeze({ wood: 24, stone: 8, lumenDust: 6 }),
+  'bloomhead:head': Object.freeze({ netFragment: 3, lumenDust: 12 }),
 });
-const COMMON_WORDS = Object.freeze({ cinderIron: 'cinder iron', lumenDust: 'lumen dust' });
+const COMMON_WORDS = Object.freeze({ cinderIron: 'cinder iron', lumenDust: 'lumen dust', wood: 'wood', stone: 'stone' });
 const wordOf = (k) => BOSS_MATERIALS[k]?.word || COMMON_WORDS[k] || k;
 const have = (save, k) => Math.max(0, Math.floor(Number(save?.materials?.[k]) || 0));
 
@@ -55,11 +60,15 @@ const craftHint = (k) => { const id = Object.keys(BOSS_SKIN_RECIPES).find((r) =>
 // What a recipe needs, as words ("5 net fragment, 12 cinder iron, 6 lumen dust"), and what is still missing.
 export const recipeText = (id) => Object.entries(BOSS_SKIN_RECIPES[id] || {}).map(([k, n]) => `${n} ${wordOf(k)}`).join(', ');
 export function recipeMissing(save, id) { const R = BOSS_SKIN_RECIPES[id]; if (!R) return []; return Object.entries(R).filter(([k, n]) => have(save, k) < n).map(([k, n]) => `${n - have(save, k)} more ${wordOf(k)}`); }
-export const canCraftSkin = (save, id) => !!BOSS_SKIN_RECIPES[id] && !ownsSkin(save, id) && recipeMissing(save, id).length === 0;
+// Whether its gate is open (cosmetic-gate.ts; no gate: open), and the words for a shut one.
+export const skinGateOpen = (save, id) => cosmeticGateOpen(save, cosmetic(id)?.gate);
+export const skinGateLabel = (id) => cosmeticGateLabel(cosmetic(id)?.gate);
+export const canCraftSkin = (save, id) => !!BOSS_SKIN_RECIPES[id] && !ownsSkin(save, id) && skinGateOpen(save, id) && recipeMissing(save, id).length === 0;
 // Makes the skin: the materials spent, the skin owned and worn. Returns { ok, message }.
 export function craftBossSkin(save, id) {
   const R = BOSS_SKIN_RECIPES[id], s = cosmetic(id); if (!R || !s) return { ok: false, message: 'That cannot be made.' };
   if (ownsSkin(save, id)) return { ok: false, message: `The ${s.name} is already yours.` };
+  if (!skinGateOpen(save, id)) return { ok: false, message: `The ${s.name} cannot be made yet: ${skinGateLabel(id)}` };
   const missing = recipeMissing(save, id); if (missing.length) return { ok: false, message: `The ${s.name} needs ${missing.join(', ')}.` };
   const m = (save.materials ||= {}); for (const [k, n] of Object.entries(R)) m[k] = have(save, k) - n;
   grantSkin(save, id); wearSkin(save, s.type, id);

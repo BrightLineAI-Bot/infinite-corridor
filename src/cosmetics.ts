@@ -20,6 +20,7 @@ import { hashSeed } from './random.ts';
 import { weaponKey, toolKey, primaryCarryKind } from './items.ts';
 import { asceticWorn, ASCETIC_BODY } from './ascetic-headdress.ts'; // the Ascetic's Headdress: the body it makes while worn (2026-11-30)
 import { relicBodyLook } from './relic-armor-looks.ts'; // the relic armour's looks (2026-12-24)
+import { skinOverAscetic } from './body-types.ts'; import { HEAD_PIECES_STD } from './head-pieces.ts'; // the body types' precedence (2026-12-27)
 import { BOSS_SKIN_IDS, BOSS_SKIN_LOOKS, BOSS_SKIN_SHADE_FROM, BOSS_SKIN_STD, bossKitName } from './boss-skin-looks.ts'; // the boss armour skins' looks (2026-12-27)
 import { BOSS_HELMET_IDS, BOSS_HELMETS } from './boss-helmet-looks.ts'; // the boss helmets (2026-12-27)
 
@@ -183,17 +184,27 @@ export const COSMETIC_GIFTS = Object.freeze([
 // `Bare` kit and `stdBare`, suit-looks.ts frameHeadLook); `close.frame`: it also takes the power suit's place (the Foldknight).
 export const COSMETIC_CRAFTED = Object.freeze(BOSS_SKIN_IDS.map((id, i) => Object.freeze({ id: `${id}:armour`, name: BOSS_SKIN_LOOKS[id].name, set: id, type: 'armour', rarity: 'crafted',
   from: Object.freeze({ foldknight: 'unfolder', seraph: 'belfry', hoopward: 'hoopwarden' })[id],
-  close: Object.freeze({ kit: bossKitName(id), shade: BOSS_SKIN_SHADE_FROM + i, helm: true, frame: id === 'foldknight' }), std: Object.freeze({ armour: BOSS_SKIN_STD[id].full }), stdBare: BOSS_SKIN_STD[id].bare })));
-export const craftedSkin = (id) => COSMETIC_CRAFTED.some((c) => c.id === id);
+  close: Object.freeze({ kit: bossKitName(id), shade: BOSS_SKIN_SHADE_FROM + i, helm: true, frame: id === 'foldknight', ...(id === 'hoopward' ? { body: 'toned', asceticKit: 'bossHoopwardAscetic' } : {}) }), std: Object.freeze({ armour: BOSS_SKIN_STD[id].full }), stdBare: BOSS_SKIN_STD[id].bare, stdAscetic: BOSS_SKIN_STD[id].ascetic })));
+// The crafted head pieces (head-pieces.ts; Tim 2026-12-27: form-fitting helmets that reshape the head): the Head row, worn as the
+// crystal mask is. `gate` (cosmetic-gate.ts): the Antler Crest is themed on an older monster (the Briar Stag), so only after a town
+// 1000 sections out; the Bloomhead (the Lumen Wilds) is open from the start. `close.head`: the head overlay (close-view-player-forms.ts
+// CLOSE_VIEW_HEAD_KITS); `std.head`: its Standard View colours and `kind` (suit-looks-view.ts drawHeadLookStd).
+export const COSMETIC_HEAD_PIECES = Object.freeze([
+  Object.freeze({ id: 'antler-crest:head', name: 'Antler Crest', set: 'antler', type: 'head', rarity: 'crafted', from: 'briarStag', gate: 'far1000', close: Object.freeze({ head: 'antlerCrest' }), std: Object.freeze({ head: Object.freeze({ kind: 'antlerCrest', ...HEAD_PIECES_STD.antlerCrest }) }) }),
+  Object.freeze({ id: 'bloomhead:head', name: 'Bloomhead', set: 'bloom', type: 'head', rarity: 'crafted', from: 'lumenWilds', close: Object.freeze({ head: 'bloomhead' }), std: Object.freeze({ head: Object.freeze({ kind: 'bloomhead', ...HEAD_PIECES_STD.bloomhead }) }) }),
+]);
+// The body type a journey's Wayfarer shows (body-types.ts): the body look's own ('gaunt' the Headdress's, 'toned' the Hoopward harness's).
+export const bodyTypeFor = (save) => bodyLook(save).body || 'default';
+export const craftedSkin = (id) => COSMETIC_CRAFTED.some((c) => c.id === id) || COSMETIC_HEAD_PIECES.some((c) => c.id === id);
 // The boss helmets (boss-helmet-looks.ts, 2026-12-27): head pieces made at the Wardrobe from a beast's material (boss-helmets.ts
 // BOSS_HELMET_RECIPES), never found in a cache; `gate` (cosmetic-gate.ts) when only a far town opens the making. `close.head` the head
 // kit both views draw in the crystal mask's place (boss-helmet-kits.ts, boss-helmet-view.ts), `std.head` its Standard View colours.
 export const COSMETIC_HELMETS = Object.freeze(BOSS_HELMET_IDS.map((id) => { const H = BOSS_HELMETS[id]; return Object.freeze({ id: H.skin, name: H.name, set: id, type: 'head', rarity: 'crafted', from: H.from,
   ...(H.gate ? { gate: H.gate } : {}), close: Object.freeze({ head: H.kit }), std: Object.freeze({ head: H.std }) }); }));
 export const helmetSkin = (id) => COSMETIC_HELMETS.some((c) => c.id === id);
-const SKIN_BY_ID = Object.freeze(Object.fromEntries([...COSMETICS, ...COSMETIC_GIFTS, ...COSMETIC_CRAFTED, ...COSMETIC_HELMETS].map((c) => [c.id, c])));
+const SKIN_BY_ID = Object.freeze(Object.fromEntries([...COSMETICS, ...COSMETIC_GIFTS, ...COSMETIC_CRAFTED, ...COSMETIC_HEAD_PIECES, ...COSMETIC_HELMETS].map((c) => [c.id, c])));
 export const cosmetic = (id) => (typeof id === 'string' && Object.hasOwn(SKIN_BY_ID, id) ? SKIN_BY_ID[id] : null);
-export const skinsForType = (type) => [...COSMETICS, ...COSMETIC_GIFTS, ...COSMETIC_CRAFTED, ...COSMETIC_HELMETS].filter((c) => c.type === type);
+export const skinsForType = (type) => [...COSMETICS, ...COSMETIC_GIFTS, ...COSMETIC_CRAFTED, ...COSMETIC_HEAD_PIECES, ...COSMETIC_HELMETS].filter((c) => c.type === type);
 export const giftSkin = (id) => COSMETIC_GIFTS.some((c) => c.id === id);
 
 // The caches. `key`: the versioned hash namespace (a new placement rule takes a new version, never a change to this one);
@@ -253,21 +264,23 @@ export const wornSkin = (save, type) => { const id = save?.wayfarer?.cosmetics?.
 // lookup costs nothing after the first. BODY_PLAIN: no body skin (the standard kit, the shader's own palette, the plain sprite).
 export const BODY_PLAIN = Object.freeze({ skin: '', kit: '', shade: 0, std: null });
 let MANTLE_BODY = null; const MANTLE_LOOK = () => (MANTLE_BODY ||= Object.freeze({ skin: MANTLE_SKIN, kit: 'mantle', shade: 0, std: cosmetic(MANTLE_SKIN).std.armour }));
-const BODY_LOOKS = new Map();
+const BODY_LOOKS = new Map(), ASCETIC_OVER = new Map();
 // The Ascetic's Headdress (ascetic-headdress.ts ASCETIC_BODY) overrides any armour skin while it is equipped, and only then: the
 // gaunt body in rags (her chest wrap: her own kit) and the gold mask; the worn skin comes back the moment it is taken off.
-const ASCETIC_LOOKS = Object.freeze({ male: Object.freeze({ skin: ASCETIC_BODY.skin, kit: ASCETIC_BODY.kit.male, shade: ASCETIC_BODY.shade, std: ASCETIC_BODY.std }),
-  female: Object.freeze({ skin: ASCETIC_BODY.skin, kit: ASCETIC_BODY.kit.female, shade: ASCETIC_BODY.shade, std: ASCETIC_BODY.std }) });
+const ASCETIC_LOOKS = Object.freeze({ male: Object.freeze({ skin: ASCETIC_BODY.skin, kit: ASCETIC_BODY.kit.male, shade: ASCETIC_BODY.shade, std: ASCETIC_BODY.std, body: 'gaunt' }),
+  female: Object.freeze({ skin: ASCETIC_BODY.skin, kit: ASCETIC_BODY.kit.female, shade: ASCETIC_BODY.shade, std: ASCETIC_BODY.std, body: 'gaunt' }) });
 export function bodyLook(save) {
   if (Number(save?.watcher?.mantle?.left) > 0 && save.watcher.mantle.ready === true) return MANTLE_LOOK(); // the Watcher's Mantle taken up (watcher-mantle.ts): its body, whatever else is worn
-  if (asceticWorn(save)) return save?.wayfarer?.body === 'female' ? ASCETIC_LOOKS.female : ASCETIC_LOOKS.male;
+  const asc = asceticWorn(save), over = asc && skinOverAscetic(wornSkin(save, 'armour')); // body-types.ts: a skin whose body wins over the Headdress's (the Hoopward harness)
+  if (asc && !over) return save?.wayfarer?.body === 'female' ? ASCETIC_LOOKS.female : ASCETIC_LOOKS.male;
   // The relic armour worn (relic-armor-looks.ts; save.equipment.armor.relicArmor): after the two bodies above (Tim 2026-12-24: the
   // Ascetic's Headdress always takes precedence; the armour's stats still apply), before any Wardrobe armour skin (it is equipment,
   // as the Headdress is, so it shows what is worn; the Wardrobe skin comes back when it is taken off). One frozen look per id and body.
-  const relic = relicBodyLook(save); if (relic) return relic;
+  const relic = over ? null : relicBodyLook(save); if (relic) return relic;
   const skin = wornSkin(save, 'armour'); if (!skin) return BODY_PLAIN;
+  if (over) { let a = ASCETIC_OVER.get(skin); if (!a) { const c = cosmetic(skin); a = Object.freeze({ skin, kit: c.close.asceticKit, shade: Number(c.close.shade) || 0, std: c.stdAscetic || c.std?.armour || null, body: c.close.body || 'default', asceticHead: true }); ASCETIC_OVER.set(skin, a); } return a; } // its own look, the Headdress's gold mask in its helm's place (close.asceticKit)
   let look = BODY_LOOKS.get(skin);
-  if (!look) { const c = cosmetic(skin); look = Object.freeze({ skin, kit: typeof c.close?.kit === 'string' ? c.close.kit : '', shade: Number(c.close?.shade) || 0, std: c.std?.armour || null, ...(c.close?.helm ? { helm: true, stdBare: c.stdBare || null } : {}), ...(c.close?.frame ? { frame: true } : {}) }); BODY_LOOKS.set(skin, look); } // helm / frame: a crafted skin's (COSMETIC_CRAFTED)
+  if (!look) { const c = cosmetic(skin); look = Object.freeze({ skin, kit: typeof c.close?.kit === 'string' ? c.close.kit : '', shade: Number(c.close?.shade) || 0, std: c.std?.armour || null, ...(c.close?.helm ? { helm: true, stdBare: c.stdBare || null } : {}), ...(c.close?.frame ? { frame: true } : {}), ...(c.close?.body ? { body: c.close.body } : {}) }); BODY_LOOKS.set(skin, look); } // helm / frame: a crafted skin's (COSMETIC_CRAFTED)
   return look;
 }
 // ---------------------------------------------------------------- the skin tone (Tim, 2026-12-24)
@@ -310,7 +323,7 @@ export function cosmeticsFound(save) { let n = 0; for (const s of COSMETICS) if 
 export function grantAllCosmetics(save, set = '') {
   for (const s of COSMETICS) grantSkin(save, s.id);
   for (const s of COSMETIC_GIFTS) grantSkin(save, s.id); // the story's skins too (the lab's Wardrobe shows them)
-  for (const s of COSMETIC_CRAFTED) grantSkin(save, s.id); // and the crafted ones
+  for (const s of [...COSMETIC_CRAFTED, ...COSMETIC_HEAD_PIECES]) grantSkin(save, s.id); // and the crafted ones
   for (const s of COSMETIC_HELMETS) grantSkin(save, s.id); // and the boss helmets
   if (set) for (const s of COSMETICS) if (s.set === set && s.type !== 'head') wearSkin(save, s.type, s.id); // the crystal mask is owned, not worn: a set's look leaves the head alone
   return save;

@@ -28,7 +28,7 @@ import { HEAD_OVERLAY_TRIANGLES } from './close-view-player-forms.ts'; import { 
 import { closeViewHeldToolKind, writeCloseViewHeldTool } from './close-view-sweep-gear.ts';
 import { CLOSE_VIEW_HELD_GEAR, closeViewHeldHand, playerFormModelKey } from './close-view-player-presentation.ts';
 import { SKIN_TONES, skinTone, setSkinTone, craftedSkin, helmetSkin, headOverGear, setHeadOverGear } from './cosmetics.ts';
-import { canCraftSkin, craftBossSkin, recipeText, recipeMissing } from './boss-skins.ts'; // the crafted armour skins (2026-12-27)
+import { canCraftSkin, craftBossSkin, recipeText, recipeMissing, skinGateOpen, skinGateLabel } from './boss-skins.ts'; // the crafted armour skins (2026-12-27)
 import { canCraftHelmet, craftHelmet, helmetRecipeText, helmetRecipeMissing } from './boss-helmets.ts'; // the boss helmets (2026-12-27)
 import { COSMETIC_TYPES, COSMETIC_BODY_TYPES, cosmeticType, skinsForType, ownsSkin, wornSkin, wearSkin, cosmeticsFound, heroGearSkin, equippedSkin, equippedType, bodyLook, giftSkin } from './cosmetics.ts';
 import { importedEmitterAppearance, cleaverCarryFrame } from './action-motion.ts';
@@ -116,7 +116,7 @@ export const WARDROBE_GEAR_FLOATS = (MODEL_MAX_VERTICES + HERO_SLOT_EXTRA_TRIANG
 export function createWardrobePose(asset) {
   return { asset, pose: createHeroPoseState(asset), frame: createHeroFrame(asset), gearVertices: new Float32Array(WARDROBE_GEAR_FLOATS), gearFloats: 0,
     input: { nowMs: 0, reducedMotion: false, x: 0, y: 0, groundZ: 0, liftZ: 0, yaw: 0, height: WARDROBE.height, speed: 0, gaitPhase: 0, swim: null, charge: 0, rushGrip: 0,
-      powerSuit: false, wayfarerKit: true, accel: 0, turn: 0, hurtFront: NaN, hurtSide: NaN, landing: NaN, heldProfile: '', heldTool: null, primaryCarryStage: null, handProfile: '',
+      powerSuit: false, bodyType: '', wayfarerKit: true, accel: 0, turn: 0, hurtFront: NaN, hurtSide: NaN, landing: NaN, heldProfile: '', heldTool: null, primaryCarryStage: null, handProfile: '',
       cleaverFrame: null, artCharge: 0, alpha: 1, hitFlash: 0, tint: new Float32Array([1, 1, 1]), carbineHold: false, carbineRecoil: 0, action: null, bodyKit: '', bodyShade: 0 },
     native: '', formActor: { kind: '', x: 0, y: 0, z: 0, yaw: 0, phase: 0, pace: 0, pose: 'idle', amount: 0, scale: 1, reduceMotion: false, effectTime: 0 },
     gear: { profile: '', skin: '', offhandSkin: '', primaryStage: null, leftSocket: null, rightSocket: null, vialSocket: null, drinkVial: false, vialWeight: 0, alpha: 1, tint: null, hitFlash: 0, offhand: null, single: false, offhandSocket: null, clock: 0, still: false } };
@@ -272,7 +272,7 @@ export function wardrobeSkinRows(save) {
 // A story's skin (cosmetics.ts COSMETIC_GIFTS: Callow's suit) is listed only once owned: no locked "?" for it, as no cache holds it.
 export function wardrobeArmourRows(save) {
   return COSMETIC_BODY_TYPES.map((t) => ({ type: t.id, name: t.name, slot: t.slot, equipped: true, worn: wornSkin(save, t.id), ...(t.id === 'head' ? { overGear: headOverGear(save) } : {}), // the Head row's toggle (cosmetics.ts headOverGear)
-    skins: skinsForType(t.id).filter((c) => !giftSkin(c.id) || ownsSkin(save, c.id)).map((c) => ownsSkin(save, c.id) ? { id: c.id, name: c.name, owned: true } : craftedSkin(c.id) ? { id: c.id, name: c.name, owned: false, craft: true, can: canCraftSkin(save, c.id), needs: recipeText(c.id), missing: recipeMissing(save, c.id) } : helmetSkin(c.id) ? { id: c.id, name: c.name, owned: false, craft: true, helmet: true, can: canCraftHelmet(save, c.id), needs: helmetRecipeText(c.id), missing: helmetRecipeMissing(save, c.id) } : { id: c.id, name: '?', owned: false }) })); // a boss helmet (boss-helmets.ts) is made as a crafted skin is
+    skins: skinsForType(t.id).filter((c) => !giftSkin(c.id) || ownsSkin(save, c.id)).map((c) => ownsSkin(save, c.id) ? { id: c.id, name: c.name, owned: true } : craftedSkin(c.id) ? (skinGateOpen(save, c.id) ? { id: c.id, name: c.name, owned: false, craft: true, can: canCraftSkin(save, c.id), needs: recipeText(c.id), missing: recipeMissing(save, c.id) } : { id: c.id, name: c.name, owned: false, craft: true, can: false, gated: true, needs: recipeText(c.id), missing: [skinGateLabel(c.id)] }) : helmetSkin(c.id) ? { id: c.id, name: c.name, owned: false, craft: true, helmet: true, can: canCraftHelmet(save, c.id), needs: helmetRecipeText(c.id), missing: helmetRecipeMissing(save, c.id) } : { id: c.id, name: '?', owned: false }) })); // a boss helmet (boss-helmets.ts) is made as a crafted skin is
 // A crafted skin (cosmetics.ts COSMETIC_CRAFTED) not made yet is listed by name with a Make button: what it needs, and what is missing.
 }
 // Wears a skin from the Skins list ('' for Default). Returns cosmetics.ts wearSkin's { ok, message }.
@@ -368,7 +368,7 @@ export function mountWardrobe(host, ctx) {
         list.append(choice('', 'Default'));
         for (const k of r.skins) {
           if (k.owned) { list.append(choice(k.id, k.name)); continue; }
-          if (k.craft) { const b = btn(`Make: ${k.name}`, () => { const res = k.helmet ? craftHelmet(save, k.id) : craftBossSkin(save, k.id); ctx.note?.(res.message); if (res.ok) { ctx.persist?.(); renderSkins(); dirty = true; } }); b.className = 'wardrobe-skin wardrobe-craft'; b.append(el('small', 'wardrobe-hint', ` · ${k.can ? k.needs : `needs ${k.missing.join(', ')}`}`)); b.disabled = !k.can; b.title = k.can ? `Uses ${k.needs}` : `Needs ${k.needs} (${k.missing.join(', ')})`; b.setAttribute('aria-label', `Make the ${k.name}: ${b.title}`); list.append(b); continue; }
+          if (k.craft) { const b = btn(`Make: ${k.name}`, () => { const res = k.helmet ? craftHelmet(save, k.id) : craftBossSkin(save, k.id); ctx.note?.(res.message); if (res.ok) { ctx.persist?.(); renderSkins(); dirty = true; } }); b.className = 'wardrobe-skin wardrobe-craft'; b.append(el('small', 'wardrobe-hint', ` · ${k.can ? k.needs : k.gated ? k.missing[0] : `needs ${k.missing.join(', ')}`}`)); b.disabled = !k.can; b.title = k.can ? `Uses ${k.needs}` : `Needs ${k.needs} (${k.missing.join(', ')})`; b.setAttribute('aria-label', `Make the ${k.name}: ${b.title}`); list.append(b); continue; }
           const b = btn('?', () => {}); b.className = 'wardrobe-skin locked'; b.disabled = true; b.setAttribute('aria-label', 'A skin not found yet'); b.title = 'Not found yet: Wardrobe caches lie in the dungeons and the wild.'; list.append(b);
         }
         if (r.type === 'head') { const b = btn(`Over gear's head: ${r.overGear ? 'On' : 'Off'}`, () => { const res = setHeadOverGear(save, !r.overGear); ctx.note?.(res.message); ctx.persist?.(); renderSkins(); dirty = true; });

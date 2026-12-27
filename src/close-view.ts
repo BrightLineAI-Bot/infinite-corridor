@@ -1,7 +1,7 @@
 import { BLADE_CV, BLADE_EFFECT_TRIANGLES, BLADE_EFFECT_SLOTS, bladeEffectPlan, bladeHeroSwing, bladeEffectBudget, writeBladeEffectSlot } from './trephining-blade-cv.ts'; // the Trephining Blade and the Injector (2026-12-17)
 import { TREPHINING_BLADE } from './trephining-blade.ts'; // the Injector's cadence (close-view-hero.ts injectorPose's load)
 import { DINO_WILDS } from './dino-wilds.ts'; // the Bonewild's skinned-body allowance (CLOSE_VIEW_PLACES version 4)
-import { setHeroHeadInput, robotHeadKey, frameHeadLook } from './suit-looks.ts'; import { HEAD_OVERLAY_TRIANGLES } from './close-view-player-forms.ts'; // the frame's looks (2026-12-24)
+import { setHeroHeadInput, robotHeadKey, frameHeadLook } from './suit-looks.ts'; import { headPiecePulse } from './head-pieces.ts'; import { HEAD_OVERLAY_TRIANGLES } from './close-view-player-forms.ts'; // the frame's looks (2026-12-24)
 import { drawPsionicDome } from './rampart-staff-view.ts'; import { drawClampWorld, clampGlow, CLAMP_VIEW } from './skull-clamp-view.ts'; import { CLAMP_HEAD_TRIANGLES } from './skull-clamp-model.ts'; import { clampWorn } from './skull-clamp.ts'; import { writeCloseViewClampHead } from './close-view-models.ts'; // the Skull Clamp (2026-12-19) // the Psionic Shield's dome, drawn in the overlay pass
 import { SPIKE_CV, SPIKE_EFFECT_TRIANGLES, SPIKE_EFFECT_SLOTS, spikeEffectPlan, spikeEffectBudget, writeSpikeEffectSlot } from './ascetic-spikes-cv.ts'; // Viscera Spikes (2026-12-24)
 import { RAMPART_CV, RAMPART_EFFECT_TRIANGLES, RAMPART_EFFECT_SLOTS, rampartEffectPlan, rampartEffectBudget, writeRampartEffectSlot, staffHeroSwing } from './rampart-staff-cv.ts'; // the Rampart Staff (2026-12-18)
@@ -4525,7 +4525,7 @@ const MODEL_STATE = {
   folk: { count: 0, items: [], tracks: new Map(), map: null }, // 2026-11-13: the townsfolk's skinned bodies this frame (close-view-folk.ts), drawn with the beasts
   fire: createFireClonePool(), // Fire Lord's flame clones on the hero model this frame (fire-clone-hero.ts)
   playerRepresentation: 'absent', hero: null, heroAsset: null, heroPose: null, heroFrame: null, heroRequested: false, heroWaitFrom: NaN, heroFadeFrom: NaN,
-  heroInput: { seat: 0, tint: new Float32Array([1, 1, 1]), action: null, carbineHold: false, carbineRecoil: 0, swim: null, bodyKit: '', bodyShade: 0, headKit: '', clampHead: '', clampHeadT: 0, staffOverhead: false, compassMove: '', compassU: 0, compassCharge: 0 },
+  heroInput: { seat: 0, tint: new Float32Array([1, 1, 1]), action: null, carbineHold: false, carbineRecoil: 0, swim: null, bodyKit: '', bodyShade: 0, bodyType: '', headKit: '', clampHead: '', clampHeadT: 0, staffOverhead: false, compassMove: '', compassU: 0, compassCharge: 0 },
   // CLOSE_VIEW_WATER: the swimmer's clocks and pace (close-view-hero.ts swimPose), the swim's two phases, the waterline the body
   // is cut at this frame (x, y, the water's height, the radius squared; 0: none), the skiff drawn under the Wayfarer aboard
   heroSwim: { stroke: 0, tread: 0, move: 0, weight: 1 }, swimPhases: new Float64Array(2), waterline: new Float32Array(4), waterRing: new Float32Array(4),
@@ -5255,7 +5255,7 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
           }
           offset = writeCloseViewHeroKit(state.vertices, equipped, gear, state.heroFrame);
           if (offhandTool && !handsFree) offset = writeCloseViewHeldTool(state.vertices, offset, gear, heroStart + (MODEL_MAX_VERTICES + HERO_SLOT_EXTRA_TRIANGLES * 3) * MODEL_FLOATS); // close-view-sweep-gear.ts: inside the hero's reservation
-          if (who === player) { offset = writeCloseViewClampHead(state.vertices, offset, gear, state.heroFrame, clampGlow(g)); const F = state.heroFrame; CLAMP_EYE.ok = !!F.clampEyeReady; if (CLAMP_EYE.ok) { CLAMP_EYE.x = F.clampEye[0]; CLAMP_EYE.y = F.clampEye[1]; CLAMP_EYE.z = F.clampEye[2]; CLAMP_EYE.gx = F.clampGlass[0]; CLAMP_EYE.gy = F.clampGlass[1]; CLAMP_EYE.gz = F.clampGlass[2]; CLAMP_EYE.alpha = actor.alpha; } } // the Skull Clamp's head (its own room, CLAMP_HEAD_TRIANGLES) and where its beams start
+          if (who === player) { offset = writeCloseViewClampHead(state.vertices, offset, gear, state.heroFrame, state.heroFrame.headKit === 'bloomhead' ? headPiecePulse('bloomhead', now, reduce) : clampGlow(g)); const F = state.heroFrame; CLAMP_EYE.ok = !!F.clampEyeReady; if (CLAMP_EYE.ok) { CLAMP_EYE.x = F.clampEye[0]; CLAMP_EYE.y = F.clampEye[1]; CLAMP_EYE.z = F.clampEye[2]; CLAMP_EYE.gx = F.clampGlass[0]; CLAMP_EYE.gy = F.clampGlass[1]; CLAMP_EYE.gz = F.clampGlass[2]; CLAMP_EYE.alpha = actor.alpha; } } // the Skull Clamp's head (its own room, CLAMP_HEAD_TRIANGLES) and where its beams start
           const right=state.heroFrame[cleaverHandRoles(held,primaryStage).grip],rx=right?.[12],ry=right?.[13],rz=right?.[14];
           if(actor.alpha>0&&closeViewHeldMuzzlePoint(state.muzzle,gear.profile,right))state.muzzleReady=true;
           // Only the final selected tool action owns its cue. The validated authored muzzles extend .611–.652 tiles from this bounded socket.

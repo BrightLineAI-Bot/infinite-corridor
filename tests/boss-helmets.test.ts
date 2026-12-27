@@ -100,6 +100,10 @@ test('the head toggle (on by default): the helmet replaces the robot\'s head, th
   assert.equal((migrateSave(JSON.parse(JSON.stringify(plain))) as any).wayfarer.cosmetics.headOverGear, false);
   const bad: any = JSON.parse(JSON.stringify(plain)); bad.wayfarer.cosmetics.headOverGear = 'yes'; assert.equal((migrateSave(bad) as any).wayfarer.cosmetics.headOverGear, undefined);
   setHeadOverGear(plain, true); assert.equal(plain.wayfarer.cosmetics.headOverGear, undefined, 'on again: nothing stored');
+  // the crafted head pieces (head-pieces.ts) follow the same toggle: the robot's viewport and the suit's helmet
+  for (const [id, kit] of [['antler-crest:head', 'antlerCrest'], ['bloomhead:head', 'bloomhead']]) { const q = fresh(); grantSkin(q, id); wearSkin(q, 'head', id);
+    assert.equal(frameHeadLook(q, 'robot').robotHead, kit); assert.equal(frameHeadLook(q, 'suit').head, kit); assert.equal(frameHeadLook(q, '').head, kit);
+    setHeadOverGear(q, false); assert.equal(frameHeadLook(q, 'robot').robotHead, ''); assert.equal(frameHeadLook(q, 'suit').head, ''); assert.equal(frameHeadLook(q, '').head, kit, 'nothing to show instead'); }
   // the Wardrobe's Head row carries the toggle
   assert.equal(wardrobeArmourRows(plain).find((q) => q.type === 'head')!.overGear, true); assert.match(read('../src/wardrobe.ts'), /Over gear's head/);
 });

@@ -1220,7 +1220,7 @@ const HEAD_VERTICES=Object.freeze(Object.fromEntries(Object.entries(HEAD_LISTS).
 export function writeCloseViewClampHead(out,offset,gear,frame,glow=0) {
   const kind=frame?.headKit,list=typeof kind==='string'&&Object.hasOwn(HEAD_LISTS,kind)?HEAD_LISTS[kind]:null,n=list?HEAD_VERTICES[kind]:0;
   if(!list||frame.headVertexCount!==n||!(n<=HEAD_OVERLAY_TRIANGLES*3)||!Number.isSafeInteger(offset)||offset<0||offset+n*MODEL_FLOATS>out.length)return offset;
-  const RGB=HEAD_RGB[kind],src=frame.headPositionsNormals,alpha=Number.isFinite(gear?.alpha)?Math.max(0,Math.min(1,gear.alpha)):1,hit=Math.max(0,Math.min(1,Number(gear?.hitFlash)||0)),k=kind==='clamp'?1+Math.max(0,Math.min(1,Number(glow)||0))*.7:1;let v=0;
+  const RGB=HEAD_RGB[kind],src=frame.headPositionsNormals,alpha=Number.isFinite(gear?.alpha)?Math.max(0,Math.min(1,gear.alpha)):1,hit=Math.max(0,Math.min(1,Number(gear?.hitFlash)||0)),k=kind==='clamp'?1+Math.max(0,Math.min(1,Number(glow)||0))*.7:kind==='bloomhead'?.8+Math.max(0,Math.min(1,Number(glow)||0))*.45:1; /* the Bloomhead's bulbs pulse (head-pieces.ts headPiecePulse) */let v=0;
   for(let p=0;p<list.length;p++){const part=list[p],m=part.vertices.length,lift=(part.glow||1)>1.25?k:1,r=RGB[p*3]*lift*(1-hit*.6)+.96*hit*.6,g=RGB[p*3+1]*lift*(1-hit*.6)+.34*hit*.6,b=RGB[p*3+2]*lift*(1-hit*.6)+.23*hit*.6;
     for(let i=0;i<m;i++,v++){const s=v*6;out[offset++]=src[s];out[offset++]=src[s+1];out[offset++]=src[s+2];out[offset++]=src[s+3];out[offset++]=src[s+4];out[offset++]=src[s+5];out[offset++]=r;out[offset++]=g;out[offset++]=b;out[offset++]=alpha;}}
   return offset;
