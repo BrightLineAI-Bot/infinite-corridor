@@ -52,12 +52,21 @@ export const BOSS_SKIN_LOOKS = F({
   // and circlet are the kit's
   hoopward: F({ name: 'Hoopward harness',
     close: F({ skin: F({ dark: A(.3, .19, .13), lit: A(.77, .55, .4), warm: A(.08, .025, 0), sheen: .12 }),
-      define: F({ pec: .18, abs: .08, oblique: .09, delt: .08, back: .09, quad: .06, arm: .06 }),
+      // `define` his, `defineF` hers (visual passes 2026-12-27: his more sculpted, hers a light touch more toned): `pec` the shade
+      // under the chest, `lift` the light on its upper slope, `sternum` the valley between, `abs` the centre line and `row` the
+      // creases across it, `edge` the abdomen's sides, `serratus` the ribs' fingers under the arm, `oblique`, `delt` the hollow at the
+      // deltoid's foot and `cap` its lit round, `arm` biceps lit and triceps shaded, `fore` the forearm's swell, `back` the spine's
+      // groove, `lat` the lats' edge, `blade` the shoulder blades, `quad` down the thigh and `sweep` its outer swell, `calf`
+      define: F({ pec: .26, lift: .07, sternum: .1, abs: .1, row: .075, edge: .07, serratus: .06, oblique: .1, delt: .12, cap: .07, arm: .09, fore: .05, back: .11, lat: .08, blade: .06, quad: .09, sweep: .05, calf: .06 }),
+      defineF: F({ pec: 0, lift: .03, sternum: 0, abs: .085, row: .03, edge: .045, serratus: 0, oblique: .1, delt: .1, cap: .05, arm: .08, fore: .035, back: .1, lat: .05, blade: .05, quad: .08, sweep: .04, calf: .055 }),
       bronze: F({ lo: A(.2, .11, .04), hi: A(.86, .6, .27) }), spec: .6, green: F({ lo: A(.03, .08, .04), hi: A(.18, .38, .2) }), leather: A(.2, .12, .06),
       bicep: A(.52, .6), wrist: A(.98, 1.08), knee: A(.56, .645), shin: A(.38, .52), cloth: A(1.0, 1.17),
       top: F({ y0: 1.6, y1: 1.88, strap: A(.11, .024) }), lens: A(1.0, .55, .15), belt: A(.24, .15, .07) }),
-    std: F({ bronze: '#b98a3e', bronzeLit: '#e6bd6a', bronzeDark: '#6e4a22', green: '#2f5a34', greenDark: '#1f3d24', skin: '#d4a07c', skinSoft: '#c18e6b', skinShade: '#a37352', mail: '#9a7a46', mailDark: '#6e5530', fire: '#ffa21c', slit: '#0c0402', char: '#2a1a0c', marks: Object.freeze([]) }) }),
+    std: F({ bronze: '#b98a3e', bronzeLit: '#e6bd6a', bronzeDark: '#6e4a22', green: '#2f5a34', greenDark: '#1f3d24', skin: '#d4a07c', skinLit: '#e5b28e', skinSoft: '#c18e6b', skinShade: '#a37352', mail: '#9a7a46', mailDark: '#6e5530', fire: '#ffa21c', slit: '#0c0402', char: '#2a1a0c', marks: Object.freeze([]) }) }),
 });
+// The toned body in Standard View (drawBossSkinStd hoopward), his and hers: the shoulders past the torso each side (`shoulder`, of its
+// width), the deltoids' lit rounds (`delt` across) and the waist drawn in each side (`waist`). Visual passes 2026-12-27: his broader.
+export const HOOP_STD = F({ his: F({ shoulder: .1, delt: .16, waist: .1 }), hers: F({ shoulder: .05, delt: .12, waist: .09 }) });
 export const bossSkinLook = (id) => (typeof id === 'string' && Object.hasOwn(BOSS_SKIN_LOOKS, id) ? BOSS_SKIN_LOOKS[id] : null);
 // The Standard View look a skin wears (cosmetics.ts COSMETIC_CRAFTED std.armour): the relic armour's slot, so the renderer's relic
 // branch draws it (relic-armor-looks.ts drawRelicArmorStd hands it to drawBossSkinStd); `helm` false for the bare-headed variant.
@@ -69,7 +78,7 @@ export const BOSS_SKIN_STD = Object.freeze(Object.fromEntries(BOSS_SKIN_IDS.map(
 // ---------------------------------------------------------------- Close View: the shader text (after relicArmorGlsl: its rl* helpers)
 const glf = (n) => { const t = Number(n).toFixed(4), u = t.includes('.') ? t : t + '.0'; return Number(n) < 0 ? `(${u})` : u; }, glv = (a) => `vec3(${a.map(glf).join(',')})`;
 export function bossSkinGlsl() {
-  const fk = BOSS_SKIN_LOOKS.foldknight.close, se = BOSS_SKIN_LOOKS.seraph.close, ho = BOSS_SKIN_LOOKS.hoopward.close, N = fk.net, I = se.inset, Bd = ho.band, E = ho.eye;
+  const fk = BOSS_SKIN_LOOKS.foldknight.close, se = BOSS_SKIN_LOOKS.seraph.close, ho = BOSS_SKIN_LOOKS.hoopward.close, D = ho.define, DF = ho.defineF, hd = (n) => `mix(${glf(D[n])},${glf(DF[n])},fem)`, N = fk.net, I = se.inset, Bd = ho.band, E = ho.eye;
   const L = (k) => glv(BOSS_SKIN_LOOKS[k].close.lens), Bt = (k) => glv(BOSS_SKIN_LOOKS[k].close.belt);
   return `
 // 1 the Foldknight frame (u_body ${BOSS_SKIN_SHADE_FROM})
@@ -153,8 +162,12 @@ vec3 bsHoop(vec3 c,float l,float turn,vec3 B,float ax,float hand,float near){
   vec3 bronze=mix(${glv(ho.bronze.lo)},${glv(ho.bronze.hi)},smoothstep(0.0,.95,turn))+rlSpec(30.0)*${glf(ho.spec)};
   vec3 green=mix(${glv(ho.green.lo)},${glv(ho.green.hi)},smoothstep(0.0,.9,turn));
   if(arm>.5){ col=skin;
-    k*=1.0-${glf(ho.define.delt)}*aw*exp(-pow((ax-.47)/.05,2.0))*step(1.86,B.y); // a soft hollow at the deltoid's foot
-    float fa=rlArmAng(B); k*=1.0+${glf(ho.define.arm)}*cos(fa-1.5708)*(1.0-smoothstep(.62,.72,ax)); // the biceps a touch lit in front, the triceps a touch shaded behind
+    float fa=rlArmAng(B), fr=cos(fa-1.5708);
+    k*=1.0-${hd('delt')}*aw*exp(-pow((ax-.5)/.045,2.0))*(.6+.4*fr); // a soft hollow at the deltoid's foot
+    k*=1.0+${hd('cap')}*aw*exp(-pow((ax-.4)/.06,2.0))*max(cos(fa-.9),0.0); // the deltoid's lit round
+    k*=1.0+${hd('arm')}*fr*(1.0-smoothstep(.62,.72,ax))*smoothstep(.36,.44,ax); // the biceps lit in front, the triceps shaded behind
+    k*=1.0-${hd('arm')}*.6*aw*exp(-pow((ax-.6)/.03,2.0))*max(fr,0.0); // the biceps' lower edge at the crook of the arm
+    k*=1.0+${hd('fore')}*aw*exp(-pow((ax-.8)/.07,2.0))*max(cos(fa-.6),0.0); // the forearm's swell
     col*=k;
     float bb=rlBand(ax,${glf(ho.bicep[0])},${glf(ho.bicep[1])}), wr=rlBand(ax,${glf(ho.wrist[0])},${glf(ho.wrist[1])});
     float bands=max(bb,wr), groove=max(bb*rlLine((fract((ax-${glf(ho.bicep[0])})/.04)-.5)*.04,.004),wr*rlLine((fract((ax-${glf(ho.wrist[0])})/.033)-.5)*.033,.0035));
@@ -163,23 +176,28 @@ vec3 bsHoop(vec3 c,float l,float turn,vec3 B,float ax,float hand,float near){
     return mix(col,glove,hand); }
   if(B.y>${glf(ho.cloth[1])}){ col=skin;
     float sv=1.0; // broad soft valleys (gaussian, never a line), as light falls on a fit body
-    if(fem<.5){ // his chest: a soft shade under the pectorals, a faint centre line down the abdomen
-      float py=1.64+.04*smoothstep(0.0,.17,ax), pd=B.y-py;
-      sv*=1.0-${glf(ho.define.pec)}*front*exp(-pow((pd+.01)/.035,2.0))*smoothstep(.0,.05,ax)*(1.0-smoothstep(.13,.2,ax));
-      sv*=1.0-${glf(ho.define.abs)}*front*rlBand(B.y,1.32,1.6)*exp(-pow(B.x/.016,2.0));
-      sv*=1.0-${glf(ho.define.abs * .5)}*front*exp(-pow((B.y-1.52)/.02,2.0))*(1.0-smoothstep(.04,.09,ax)); // one faint crease across the upper abdomen
-    } else sv*=1.0-${glf(ho.define.abs * .7)}*front*rlBand(B.y,1.34,1.56)*exp(-pow(B.x/.014,2.0)); // her faint centre line
-    sv*=1.0-${glf(ho.define.oblique)}*front*exp(-pow((ax-.11-(B.y-1.12)*.3)/.03,2.0))*rlBand(B.y,1.2,1.42); // a soft shade where the obliques meet the hips
+    float py=mix(1.64,1.6,fem)+.04*smoothstep(0.0,.17,ax), pd=B.y-py;
+    sv*=1.0-${hd('pec')}*front*exp(-pow((pd+.01)/.03,2.0))*smoothstep(.0,.05,ax)*(1.0-smoothstep(.14,.2,ax)); // the shade under his chest
+    sv*=1.0+${hd('lift')}*front*exp(-pow((pd-.06)/.045,2.0))*exp(-pow((ax-.09)/.06,2.0)); // the light on its upper slope
+    sv*=1.0-${hd('sternum')}*front*exp(-pow(B.x/.012,2.0))*rlBand(B.y,py-.02,py+.12); // the valley between
+    sv*=1.0-${hd('abs')}*front*rlBand(B.y,1.32,py-.02)*exp(-pow(B.x/.014,2.0)); // the abdomen's centre line
+    for(int i=0;i<2;i++){ float ry=1.52-float(i)*.085; sv*=1.0-${hd('row')}*front*exp(-pow((B.y-ry+ax*.12)/.022,2.0))*(1.0-smoothstep(.05,.085,ax)); } // the creases across it
+    sv*=1.0-${hd('edge')}*front*exp(-pow((ax-.085)/.016,2.0))*rlBand(B.y,1.32,1.6); // its sides
+    sv*=1.0-${hd('serratus')}*front*(.5+.5*cos((B.y-1.5)*179.5))*exp(-pow((ax-.14)/.02,2.0))*rlBand(B.y,1.5,1.62); // the ribs' fingers under the arm
+    sv*=1.0-${hd('oblique')}*front*exp(-pow((ax-.11-(B.y-1.12)*.3)/.03,2.0))*rlBand(B.y,1.2,1.42); // a soft shade where the obliques meet the hips
     sv*=1.0-.12*front*smoothstep(.016,.006,length(vec2(B.x,(B.y-1.36)*.8))); // the navel
-    sv*=1.0-${glf(ho.define.back)}*back*exp(-pow(B.x/.025,2.0))*rlBand(B.y,1.25,1.9); sv*=1.0+.04*back*exp(-pow(length(vec2(ax-.1,B.y-1.8))/.06,2.0)); // the spine's soft groove, the shoulder blades
+    sv*=1.0-${hd('back')}*back*exp(-pow(B.x/.025,2.0))*rlBand(B.y,1.25,1.9); sv*=1.0+${hd('blade')}*back*exp(-pow(length(vec2(ax-.1,B.y-1.78))/.06,2.0)); // the spine's soft groove, the shoulder blades
+    sv*=1.0-${hd('lat')}*back*exp(-pow((ax-.15+(B.y-1.4)*.25)/.03,2.0))*rlBand(B.y,1.36,1.66); // the lats' edge, tapering to the waist
     k*=mix(1.0,sv,mix(.6,1.0,aw));
     col*=k;
     if(fem>.5){ float T0=${glf(ho.top.y0)}, T1=${glf(ho.top.y1)}, on=rlBand(B.y,T0,T1), st=rlBand(B.y,T1-.01,2.0)*rlLine(ax-${glf(ho.top.strap[0])},${glf(ho.top.strap[1])});
       if(on>0.0||st>0.0){ vec3 t=green*(1.0-.25*near*step(.5,fract(rlTrunkArc(B)/.03))); float rim=max(rlBand(B.y,T0,T0+.018),rlBand(B.y,T1-.016,T1)); t=mix(t,bronze,max(rim,st)); col=mix(col,t,max(on,st)); } }
   } else if(B.y>${glf(ho.cloth[0])}){ col=green*(1.0-.2*near*step(.5,fract(rlTrunkArc(B)/.04))); // the green loincloth under the mail
-  } else { col=skin*(1.0-${glf(ho.define.quad)}*aw*exp(-pow((rlLegAng(B,ax)-1.2)/.35,2.0))*rlBand(B.y,.66,.95)); // a soft shade down the thigh
+  } else { float la=rlLegAng(B,ax);
+    col=skin*(1.0-${hd('quad')}*aw*exp(-pow((la-1.2)/.35,2.0))*rlBand(B.y,.66,.95))*(1.0+${hd('sweep')}*aw*exp(-pow((la-.3)/.4,2.0))*rlBand(B.y,.66,.95)); // a soft shade down the thigh, its outer swell lit
+    col*=1.0+${hd('calf')}*aw*exp(-pow((B.y-.46)/.05,2.0))*max(cos(la+1.3),0.0); // the calf's swell behind
     float kn=rlBand(B.y,${glf(ho.knee[0])},${glf(ho.knee[1])}), sh=rlBand(B.y,${glf(ho.shin[0])},${glf(ho.shin[1])});
-    col=mix(col,green*(1.0-.3*near*step(.5,fract((B.y+rlLegAng(B,ax)*.03)/.022))),sh); // the shin wraps
+    col=mix(col,green*(1.0-.3*near*step(.5,fract((B.y+la*.03)/.022))),sh); // the shin wraps
     col=mix(col,bronze*(1.0-.5*near*rlLine((fract((B.y-${glf(ho.knee[0])})/.028)-.5)*.028,.003)),kn); // the knee bands
     if(B.y<${glf(ho.shin[0])}) col=c*mix(.55,.85,turn)*vec3(1.0,.9,.8); } // the boots: the source's, darkened
   return col;
@@ -237,14 +255,20 @@ export function drawBossSkinStd(rect, R, T, H, facing, layer, F = null, Hd = nul
       if (back) behind();
       return;
     }
-    if (id === 'hoopward') { const fem = !!H; // the toned body, bare: her own outline, the shoulders a touch wider and the waist a touch trimmer, its form in soft shade; the mail skirt
-      rect(R.skin, x - w * .04, y, w * 1.08, h * .15); rect(R.skinSoft, x - w * .04, y + h * .1, w * .06, h * .05); rect(R.skinSoft, x + w * .98, y + h * .1, w * .06, h * .05); // the shoulders, rounded off
-      rect(R.skin, x, y + h * .12, w, h * .42); rect(R.skin, x + w * .05, y + h * .5, w * .9, h * .22); // the trunk, easing in to the waist (the rects overlap, so no seam shows between them)
-      rect(R.skinSoft, x, y + h * .2, w * .06, h * .32); rect(R.skinSoft, x + w * .94, y + h * .2, w * .06, h * .32); rect(R.skinSoft, x + w * .05, y + h * .52, w * .06, h * .2); rect(R.skinSoft, x + w * .89, y + h * .52, w * .06, h * .2); // its sides in shade
-      if (!back) { if (!fem) { rect(R.skinSoft, x + w * .16, y + h * .3, w * .28, h * .04); rect(R.skinSoft, x + w * .56, y + h * .3, w * .28, h * .04); rect(R.skinSoft, x + w * .48, y + h * .4, w * .04, h * .16); } // a soft shade under the chest, a faint centre line
-        else { rect(R.green, x, y + h * .08, w, h * .26); rect(R.bronzeLit, x, y + h * .08, w, h * .04); rect(R.bronze, x, y + h * .3, w, h * .04); rect(R.skinSoft, x + w * .48, y + h * .42, w * .04, h * .22); }
+    if (id === 'hoopward') { const fem = !!H, S = HOOP_STD[fem ? 'hers' : 'his'], sw = S.shoulder; // the toned body, bare: her own outline, the shoulders wider and the waist trimmer, its form in soft light and shade; the mail skirt
+      rect(R.skin, x - w * sw, y, w * (1 + 2 * sw), h * .15); rect(R.skinSoft, x - w * sw, y + h * .1, w * .07, h * .06); rect(R.skinSoft, x + w * (1 + sw - .07), y + h * .1, w * .07, h * .06); // the shoulders, rounded off
+      rect(R.skinLit, x - w * sw, y + h * .01, w * S.delt, h * .05); rect(R.skinLit, x + w * (1 + sw - S.delt), y + h * .01, w * S.delt, h * .05); // the deltoids' lit rounds
+      rect(R.skin, x, y + h * .12, w, h * .42); rect(R.skin, x + w * S.waist, y + h * .5, w * (1 - 2 * S.waist), h * .22); // the trunk, tapering to the waist (the rects overlap, so no seam shows between them)
+      rect(R.skinSoft, x, y + h * .2, w * .06, h * .32); rect(R.skinSoft, x + w * .94, y + h * .2, w * .06, h * .32); rect(R.skinSoft, x + w * S.waist, y + h * .52, w * .06, h * .2); rect(R.skinSoft, x + w * (.94 - S.waist), y + h * .52, w * .06, h * .2); // its sides in shade
+      if (!back) { if (!fem) { rect(R.skinLit, x + w * .14, y + h * .17, w * .32, h * .1); rect(R.skinLit, x + w * .54, y + h * .17, w * .32, h * .1); // the chest's lit upper slope
+          rect(R.skinSoft, x + w * .14, y + h * .28, w * .32, h * .05); rect(R.skinSoft, x + w * .54, y + h * .28, w * .32, h * .05); rect(R.skinSoft, x + w * .48, y + h * .17, w * .04, h * .4); // the shade under the chest, the sternum and the abdomen's line
+          for (let i = 0; i < 2; i++) { rect(R.skinSoft, x + w * .3, y + h * (.41 + i * .08), w * .16, h * .025); rect(R.skinSoft, x + w * .54, y + h * (.41 + i * .08), w * .16, h * .025); } // the creases across the abdomen
+          rect(R.skinSoft, x + w * .14, y + h * .36, w * .05, h * .1); rect(R.skinSoft, x + w * .81, y + h * .36, w * .05, h * .1); } // the ribs' fingers under the arms
+        else { rect(R.green, x, y + h * .08, w, h * .26); rect(R.bronzeLit, x, y + h * .08, w, h * .04); rect(R.bronze, x, y + h * .3, w, h * .04); rect(R.skinSoft, x + w * .48, y + h * .4, w * .04, h * .22); rect(R.skinSoft, x + w * .3, y + h * .42, w * .03, h * .16); rect(R.skinSoft, x + w * .67, y + h * .42, w * .03, h * .16); } // her top; a faint centre line, the abdomen's soft sides
         rect(R.bronzeLit, x + w * .2, y - h * .02, w * .6, h * .05); rect(R.bronze, x + w * .44, y + (fem ? h * .38 : h * .16), w * .12, w * .12); rect(R.fire, x + w * .47, y + (fem ? h * .38 : h * .16) + w * .03, w * .06, w * .06); } // the torque and its ring
-      else { rect(R.skinSoft, x + w * .48, y + h * .08, w * .04, h * .6); rect(R.skinSoft, x + w * .18, y + h * .14, w * .2, h * .05); rect(R.skinSoft, x + w * .62, y + h * .14, w * .2, h * .05); if (fem) { rect(R.green, x, y + h * .08, w, h * .2); rect(R.bronze, x, y + h * .08, w, h * .035); } rect(R.bronzeLit, x + w * .2, y - h * .02, w * .6, h * .05); }
+      else { rect(R.skinSoft, x + w * .48, y + h * .08, w * .04, h * .6); rect(R.skinLit, x + w * .14, y + h * .1, w * .24, h * .06); rect(R.skinLit, x + w * .62, y + h * .1, w * .24, h * .06); rect(R.skinSoft, x + w * .18, y + h * .17, w * .2, h * .04); rect(R.skinSoft, x + w * .62, y + h * .17, w * .2, h * .04); // the spine, the shoulder blades lit, their lower edges
+        if (!fem) { rect(R.skinSoft, x + w * .1, y + h * .3, w * .08, h * .18); rect(R.skinSoft, x + w * .82, y + h * .3, w * .08, h * .18); } // his lats' edges
+        if (fem) { rect(R.green, x, y + h * .08, w, h * .2); rect(R.bronze, x, y + h * .08, w, h * .035); } rect(R.bronzeLit, x + w * .2, y - h * .02, w * .6, h * .05); }
       for (const sx of [x - w * .06, x + w * .94]) { rect(R.bronze, sx, y + h * .2, w * .12, h * .07); rect(R.bronzeLit, sx, y + h * .2, w * .12, h * .022); } // the bicep bands
       rect(R.bronze, x - w * .08, y - h * .04, w * .26, h * .07); // the hoop round her left shoulder (the viewer's left)
       const sy = y + h * .7, sh = (H ? H[1] + H[3] : y + h) - sy + h * .1; rect(R.belt || R.char, hx - w * .04, sy, hw + w * .08, h * .07); // the belt

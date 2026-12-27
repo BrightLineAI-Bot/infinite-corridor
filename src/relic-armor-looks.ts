@@ -404,7 +404,7 @@ vec3 relicBody(vec3 c){
 // marks (`marks`, by index); relicToneStd gives the look with those in the tone (the tone, a shade at .8, a crease at .88), one frozen
 // look a tone. Natural (no tone) or a look with no bare skin: the look itself.
 export const RELIC_BARE_SKIN = F({ berserkerEmblem: F({ keys: A('torso', 'skinShade'), shade: F({ torso: 1, skinShade: .8 }), marks: A(0), mark: .88 }),
-  hoopward: F({ keys: A('skin', 'skinSoft', 'skinShade'), shade: F({ skin: 1, skinSoft: .91, skinShade: .8 }), marks: A(), mark: .88 }) }); // hoopward: the Hoopward harness's bare toned body (boss-skin-looks.ts)
+  hoopward: F({ keys: A('skin', 'skinLit', 'skinSoft', 'skinShade'), shade: F({ skin: 1, skinLit: 1.08, skinSoft: .91, skinShade: .8 }), marks: A(), mark: .88 }) }); // hoopward: the Hoopward harness's bare toned body (boss-skin-looks.ts)
 const RELIC_TONED = new WeakMap();
 const toneHex = (hex, k) => `#${[1, 3, 5].map((i) => Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * k))).toString(16).padStart(2, '0')).join('')}`;
 export function relicToneStd(R, tone) {

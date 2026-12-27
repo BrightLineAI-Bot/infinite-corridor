@@ -1129,14 +1129,28 @@ export const HERO_BUFF = Object.freeze({ limb: 1, cap: Object.freeze({ thigh: .1
   knob: Object.freeze({ knee: .004, elbow: .003, sigma: .07 }), waist: Object.freeze({ y: 1.34, sigma: .12, by: .15, depth: .06 }), ribs: Object.freeze({ y: 1.74, sigma: .16, by: .1 }),
   torso: .94, depth: .92, back: .84, belly: Object.freeze({ y: 1.3, sigma: .09, by: .04 }), neck: .96, slope: Object.freeze({ y: 1.76, s: .12, x0: .1, by: .24 }), hips: Object.freeze({ y0: 1.0 }),
   foot: Object.freeze({ width: 1, top: .05, instep: 0 }), chest: Object.freeze({ y: 1.72, sigma: .07, by: .014 }), lumbar: Object.freeze({ y: 1.24, sigma: .1, by: .035 }), female: Object.freeze({ waist: .55 }),
-  bulge: Object.freeze({ delt: Object.freeze({ by: .018, t: 0, sigma: .14 }), bicep: Object.freeze({ by: .013, t: .55, sigma: .22 }), forearm: Object.freeze({ by: .01, t: .25, sigma: .2 }), thigh: Object.freeze({ by: .012, t: .35, sigma: .25 }), calf: Object.freeze({ by: .014, t: .3, sigma: .18 }) }) });
+  bulge: Object.freeze({ delt: Object.freeze({ by: .018, t: 0, sigma: .14 }), bicep: Object.freeze({ by: .013, t: .55, sigma: .22 }), forearm: Object.freeze({ by: .01, t: .25, sigma: .2 }), thigh: Object.freeze({ by: .012, t: .35, sigma: .25 }), calf: Object.freeze({ by: .014, t: .3, sigma: .18 }) }),
+  // Visual passes 2026-12-27 (Tim: "the male body needs... a little bit more buff, a little bit more shapely... more mass on it... more
+  // meat and tone"; hers "a light touch... a bit more toned, a bit more shapely"): each body's own overrides over the shared numbers
+  // (`his`, `hers`, merged once per fit). `limb` past 1 fills a slim limb out from its bone line (the cap still bounds the cloth), and
+  // `swell` makes each muscle's bulge a gain on the radius as well (1 + bulge * swell), so the swell shows on a limb under its cap;
+  // `pec` lifts the chest forward either side of the sternum (centred at `x` across, `sx` wide; `up` the slow rise above `y`, `down`
+  // the firmer shelf below it); `trap` raises the trapezius between the neck and the shoulder (by, at |x| `x`, `sx` wide, above `y`); `under` the trunk's width and depth
+  // below `y` (eased over `s`), so his fuller chest does not push his hips through the kit's skirt.
+  his: Object.freeze({ limb: 1.15, swell: 6, cap: Object.freeze({ thigh: .12, knee: .077, ankle: .052, arm: .094, wrist: .054 }), torso: 1, depth: .96, back: .9, neck: 1.06, under: Object.freeze({ y: 1.12, s: .14, torso: .92, depth: .9, back: .8 }),
+    ribs: Object.freeze({ y: 1.72, sigma: .17, by: .18 }), slope: Object.freeze({ y: 1.78, s: .12, x0: .12, by: .17 }), chest: Object.freeze({ y: 1.7, sigma: .08, by: .022 }),
+    pec: Object.freeze({ y: 1.67, x: .085, sx: .07, up: .07, down: .03, by: .066 }), trap: Object.freeze({ y: 1.84, x: .1, sx: .05, by: .024 }),
+    bulge: Object.freeze({ delt: Object.freeze({ by: .046, t: .03, sigma: .14 }), bicep: Object.freeze({ by: .03, t: .55, sigma: .2 }), forearm: Object.freeze({ by: .022, t: .22, sigma: .2 }), thigh: Object.freeze({ by: .024, t: .32, sigma: .25 }), calf: Object.freeze({ by: .028, t: .28, sigma: .17 }) }) }),
+  hers: Object.freeze({ limb: 1.04, swell: 3, cap: Object.freeze({ thigh: .102, knee: .065, ankle: .047, arm: .066, wrist: .043 }), ribs: Object.freeze({ y: 1.74, sigma: .16, by: .11 }), female: Object.freeze({ waist: .75 }),
+    bulge: Object.freeze({ delt: Object.freeze({ by: .024, t: .02, sigma: .14 }), bicep: Object.freeze({ by: .015, t: .55, sigma: .21 }), forearm: Object.freeze({ by: .011, t: .25, sigma: .2 }), thigh: Object.freeze({ by: .015, t: .33, sigma: .25 }), calf: Object.freeze({ by: .016, t: .3, sigma: .18 }) }) }) });
 const BUFF = new WeakMap();
 const GAUNT = new WeakMap();
 const LEG_NODES = Object.freeze({ 30: 1, 29: 1, 32: -1, 31: -1 }), ARM_NODES = Object.freeze({ 12: 1, 11: 1, 22: -1, 21: -1 }), END_NODES = new Set([1, 36, 7, 6, 5, 9, 8, 18, 17, 14, 16, 20, 19]); // legs and arms (by side, the joints' own sign of x); the feet and hands, kept
 function gauntFit(asset, state) { return bodyFit(asset, state, HERO_GAUNT, GAUNT); }
 const bulgeAt = (B, t) => (B ? B.by * gauss((t - B.t) / B.sigma) : 0); // a muscle's swell along its segment (none for the gaunt body)
-function bodyFit(asset, state, G, CACHE) {
+function bodyFit(asset, state, G0, CACHE) {
   const base = state.fit; let out = CACHE.get(base); if (out) return out;
+  const own = asset.body === 'female' ? G0.hers : G0.his, G = own ? { ...G0, ...own } : G0; // each body's own overrides (HERO_BUFF his, hers)
   const P0 = base.positions, N0 = base.normals, positions = Float64Array.from(P0), normals = Float64Array.from(N0), a = asset.arrays, skin = asset.skins[0], T = new Float64Array(16);
   const at = (node) => { const j = skin.joints.indexOf(node); inverseAffine(T, 0, base.inverseBinds[0], j * 16); return [T[12], T[13], T[14]]; };
   const side = (L, R) => { const l = at(L), r = at(R); return l[0] > 0 ? { [1]: l, [-1]: r } : { [1]: r, [-1]: l }; };
@@ -1144,22 +1158,26 @@ function bodyFit(asset, state, G, CACHE) {
   const soft = (r, cap) => cap * Math.tanh(r * G.limb / cap), waistBy = G.waist.by * (asset.body === 'female' && G.female ? G.female.waist : 1); // her figure is already trim at the waist
   // the nearest point on segment p-q to (x, y, z), its parameter, into Q
   const Q = [0, 0, 0, 0], near = (p, q, x, y, z) => { const dx = q[0] - p[0], dy = q[1] - p[1], dz = q[2] - p[2], l2 = dx * dx + dy * dy + dz * dz || 1, t = clamp(((x - p[0]) * dx + (y - p[1]) * dy + (z - p[2]) * dz) / l2); Q[0] = p[0] + dx * t; Q[1] = p[1] + dy * t; Q[2] = p[2] + dz * t; Q[3] = t; return Q; };
-  const toLine = (o, x, y, z, cap) => { const rx = x - Q[0], ry = y - Q[1], rz = z - Q[2], r = hypot3(rx, ry, rz); if (r < 1e-9) { o[0] = x; o[1] = y; o[2] = z; return o; } const k = soft(r, cap) / r; o[0] = Q[0] + rx * k; o[1] = Q[1] + ry * k; o[2] = Q[2] + rz * k; return o; };
+  const toLine = (o, x, y, z, cap, gain = 1) => { const rx = x - Q[0], ry = y - Q[1], rz = z - Q[2], r = hypot3(rx, ry, rz); if (r < 1e-9) { o[0] = x; o[1] = y; o[2] = z; return o; } const k = soft(r, cap) * gain / r; o[0] = Q[0] + rx * k; o[1] = Q[1] + ry * k; o[2] = Q[2] + rz * k; return o; };
   const spineZ = (y) => { for (let i = 0; i < spine.length - 1; i++) if (y <= spine[i + 1][1] || i === spine.length - 2) { const t = clamp((y - spine[i][1]) / (spine[i + 1][1] - spine[i][1])); return spine[i][2] + (spine[i + 1][2] - spine[i][2]) * t; } return 0; };
   // kind: 1 leg, 2 arm, 3 trunk, 4 foot, 0 kept; sg its side
   const shape = (x, y, z, kind, sg, o) => {
     if (kind === 1) { const h = hip[sg], k = knee[sg], f = foot[sg], upper = y >= k[1]; near(upper ? h : k, upper ? k : f, x, y, z); const t = Q[3];
-      const cap = (upper ? G.cap.thigh + (G.cap.knee - G.cap.thigh) * t + bulgeAt(G.bulge?.thigh, t) : G.cap.knee + (G.cap.ankle - G.cap.knee) * t + bulgeAt(G.bulge?.calf, t)) + G.knob.knee * gauss((y - k[1]) / G.knob.sigma); toLine(o, x, y, z, cap);
+      const bl = upper ? bulgeAt(G.bulge?.thigh, t) : bulgeAt(G.bulge?.calf, t), cap = (upper ? G.cap.thigh + (G.cap.knee - G.cap.thigh) * t : G.cap.knee + (G.cap.ankle - G.cap.knee) * t) + bl + G.knob.knee * gauss((y - k[1]) / G.knob.sigma); toLine(o, x, y, z, cap, 1 + bl * (G.swell || 0));
       const keep = 1 - smoothstep((y - f[1] - G.feet * .3) / G.feet); // the foot kept
       o[0] += (x - o[0]) * keep; o[1] += (y - o[1]) * keep; o[2] += (z - o[2]) * keep; return o; }
     if (kind === 2) { const s0 = shoulder[sg], e = elbow[sg], w = wrist[sg], upper = Math.abs(x) <= Math.abs(e[0]); near(upper ? s0 : e, upper ? e : w, x, y, z); const t = Q[3];
-      toLine(o, x, y, z, (upper ? G.cap.arm + bulgeAt(G.bulge?.bicep, t) + bulgeAt(G.bulge?.delt, t) : G.cap.arm + (G.cap.wrist - G.cap.arm) * t + bulgeAt(G.bulge?.forearm, t)) + G.knob.elbow * gauss((Math.abs(x) - Math.abs(e[0])) / G.knob.sigma));
+      const bl = upper ? bulgeAt(G.bulge?.bicep, t) + bulgeAt(G.bulge?.delt, t) : bulgeAt(G.bulge?.forearm, t);
+      toLine(o, x, y, z, (upper ? G.cap.arm : G.cap.arm + (G.cap.wrist - G.cap.arm) * t) + bl + G.knob.elbow * gauss((Math.abs(x) - Math.abs(e[0])) / G.knob.sigma), 1 + bl * (G.swell || 0));
       const keep = smoothstep((Math.abs(x) - Math.abs(w[0]) + G.hands) / G.hands); o[0] += (x - o[0]) * keep; o[1] += (y - o[1]) * keep; o[2] += (z - o[2]) * keep; return o; }
-    if (kind === 3) { const cz = spineZ(y), neck = smoothstep((y - 1.9) / .1), fx = G.torso + (G.neck - G.torso) * neck - waistBy * gauss((y - G.waist.y) / G.waist.sigma) + G.ribs.by * gauss((y - G.ribs.y) / G.ribs.sigma), d = (z < cz && G.back ? G.back : G.depth) - (G.waist.depth || 0) * gauss((y - G.waist.y) / G.waist.sigma), fz = d + (G.neck - d) * neck; o[0] = x * fx; o[1] = y; o[2] = cz + (z - cz) * fz;
+    if (kind === 3) { const cz = spineZ(y), neck = smoothstep((y - 1.9) / .1), lo = G.under ? 1 - smoothstep((y - G.under.y) / G.under.s) : 0, torso = G.torso + ((G.under?.torso ?? G.torso) - G.torso) * lo, fx = torso + (G.neck - torso) * neck - waistBy * gauss((y - G.waist.y) / G.waist.sigma) + G.ribs.by * gauss((y - G.ribs.y) / G.ribs.sigma), d = (z < cz && G.back ? G.back + ((G.under?.back ?? G.back) - G.back) * lo : G.depth + ((G.under?.depth ?? G.depth) - G.depth) * lo) - (G.waist.depth || 0) * gauss((y - G.waist.y) / G.waist.sigma), fz = d + (G.neck - d) * neck; o[0] = x * fx; o[1] = y; o[2] = cz + (z - cz) * fz;
       if (G.slope) o[1] -= G.slope.by * Math.max(0, Math.abs(x) - G.slope.x0) * smoothstep((y - G.slope.y) / G.slope.s); // the toned body's shoulders slope from the neck (the coat's are square)
       if (z > cz) o[2] -= G.belly.by * gauss((y - G.belly.y) / G.belly.sigma) * smoothstep((z - cz) / .08);
       if (G.lumbar && z < cz) o[2] += G.lumbar.by * gauss((y - G.lumbar.y) / G.lumbar.sigma) * smoothstep((cz - z) / .08); // the toned body's small of the back curves in
-      if (G.chest && z > cz) o[2] += G.chest.by * gauss((y - G.chest.y) / G.chest.sigma) * smoothstep((z - cz) / .08); return o; } // the buff body's chest stands forward
+      if (G.chest && z > cz) o[2] += G.chest.by * gauss((y - G.chest.y) / G.chest.sigma) * smoothstep((z - cz) / .08); // the buff body's chest stands forward
+      if (G.pec && z > cz) { const P = G.pec, dy = y - P.y; o[2] += P.by * gauss((Math.abs(x) - P.x) / P.sx) * gauss(dy / (dy > 0 ? P.up : P.down)) * smoothstep((z - cz) / .06); } // his pectorals, a shelf beneath
+      if (G.trap) o[1] += G.trap.by * gauss((Math.abs(x) - G.trap.x) / G.trap.sx) * smoothstep((y - G.trap.y) / .06) * (1 - neck); // his trapezius
+      return o; }
     if (kind === 4) { const f = foot[sg], F = G.foot; o[0] = f[0] + (x - f[0]) * F.width; o[1] = y > F.top ? F.top + (y - F.top) * (1 - F.instep) : y; o[2] = z; return o; } // the bare foot
     o[0] = x; o[1] = y; o[2] = z; return o; };
   const J = new Float64Array(12), h = 1e-3;
