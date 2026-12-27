@@ -32,6 +32,7 @@ function compass(save, game, objectives = () => []) {
     let navigationStats={lookups:0,rebuilds:0},navigationCache={key:null,map:null,guidance:null,manual:null},objectiveCache={all:[]};
     let compassPick=save.guidance?.pick??null,compassPin=save.guidance?.pin??null,compassFollow=save.guidance?.follow??null,guidanceSeen=save.guidance;
     const persist=()=>{};
+    const pinShown=(pin)=>pin,compassPinChosen=()=>compassPin; // release 1477: the Relic leads view (All by default) shows every pin
     function objectiveList(){objectiveCache={all:objectives()};return objectiveCache.all}
     ${lift('compassObjective')}
     ${lift('syncGuidance')}

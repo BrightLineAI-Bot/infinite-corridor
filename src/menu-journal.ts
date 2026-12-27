@@ -10,7 +10,7 @@ import { drawPentagonSigilIcon, drawWaymarkIcon, drawCreatureFigure } from "./re
 import { closeViewLookSet } from "./close-view.ts";
 import { syncCharacterStats } from "./game.ts";
 import { VISCERA_GUIDE, visceraGuide } from "./skylands.ts";
-import { RELIC_LEADS, relicKindsFound, hunterProgress, RELIC_HUNTER, guideOf, RELIC_HUNT } from "./relic-hunter.ts";
+import { RELIC_LEADS, relicKindsFound, hunterProgress, RELIC_HUNTER, guideOf, RELIC_HUNT, LEAD_VIEW, leadView, setLeadView } from "./relic-hunter.ts";
 import { regionWords, regionStatus } from "./region-leads.ts";
 import { relicPickList, pickRelicHunt, relicHuntNow, relicCatalogue } from "./relic-hunter-run.ts"; // 2026-12-21: the relic hunt picker; 2026-12-23: the hunt in one place
 import { calcineLeads } from "./calcine.ts";
@@ -211,7 +211,17 @@ function renderArcs(out,leads,focus){
 }
 // Relic hunts (from the Pack's Supplies): the brass spider's level and sense, its triangulation gauge, the live relic lead, and the
 // world's relics found out of all of them.
+// (2026-12-27, Tim: "a toggle, a view thing") The leads view (relic-hunter.ts LEAD_VIEW): All, or Unfound only (no lead, hunt or
+// pointing for a relic kind already found). One row, two buttons, on the Relic hunts page and in Options → Brass spider. A div (not
+// a label) so a tap on the words never presses a button. `rerender` redraws the page it sits on.
+export function leadViewRow(rerender){
+  const row=document.createElement("div"),text=document.createElement("span"),t=document.createElement("strong"),n=document.createElement("small"),seg=document.createElement("div"),now=leadView(save);
+  row.className="setting-row lead-view";t.textContent=LEAD_VIEW.label;n.textContent=LEAD_VIEW.note;text.append(t,document.createElement("br"),n);seg.className="lead-view-seg";seg.setAttribute("role","group");seg.setAttribute("aria-label",LEAD_VIEW.label);
+  for(const mode of LEAD_VIEW.modes){const b=uiButton(LEAD_VIEW.names[mode],()=>{if(leadView(save)===mode)return;setLeadView(save,mode);persist();rerender?.()});b.dataset.mode=mode;b.setAttribute("aria-pressed",String(now===mode));seg.append(b)}
+  row.append(text,seg);return row;
+}
 function renderRelics(out,leads){
+  out.append(leadViewRow(()=>openJournal("quests:relics")));
   const sp=save.relicHunt?.spider,k=relicKindsFound(save);
   if(sp?.owned){
     const q=hunterProgress(save),g2=regionStatus(save),gauge=g2?g2.gauge:0,card=document.createElement("article"),head=document.createElement("div"),t=document.createElement("strong"),tag=document.createElement("span"),sense=document.createElement("p"),meter=document.createElement("div"),fill=document.createElement("span"),ml=document.createElement("p");
@@ -228,7 +238,7 @@ function renderRelics(out,leads){
   // (2026-12-24) the relic catalogue: the relic weapons and tools found, by name, with their line and any upgrade copy waiting; the
   // undiscovered only counted, never named (relic-hunter-run.ts relicCatalogue)
   { const C=relicCatalogue(game);if(C){questSubhead(out,"Relic catalogue");const list=document.createElement("div");list.className="relic-picks";
-    for(const r of C.found){const w=r.wait?`Upgrade waiting: ${r.wait.name}, Infinite tier ${r.wait.t}${r.wait.where?`, ${r.wait.where}`:""}.`:"No upgrade copy waits now.";const row=document.createElement("article"),t=document.createElement("strong"),d=document.createElement("p"),u=document.createElement("p");row.className="quest-card";t.textContent=`${r.name} · found`;d.className="quest-next";d.textContent=r.blurb.charAt(0).toUpperCase()+r.blurb.slice(1)+".";u.className="quest-where";u.textContent=r.wait&&r.wait.t<0?`Upgrade waiting: ${r.wait.name}${r.wait.where?`, ${r.wait.where}`:""}.`:w;row.append(t,d,u);list.append(row)}
+    for(const r of C.found){const w=r.wait?`Upgrade waiting: ${r.wait.name}, Infinite tier ${r.wait.t}${r.wait.where?`, ${r.wait.where}`:""}.`:"No upgrade copy waits now.";const row=document.createElement("article"),t=document.createElement("strong"),d=document.createElement("p"),u=document.createElement("p");row.className="quest-card";t.textContent=`${r.name} · found`;d.className="quest-next";d.textContent=r.blurb.charAt(0).toUpperCase()+r.blurb.slice(1)+".";u.className="quest-where";u.textContent=r.waitHidden?LEAD_VIEW.catalogue:r.wait&&r.wait.t<0?`Upgrade waiting: ${r.wait.name}${r.wait.where?`, ${r.wait.where}`:""}.`:w;row.append(t,d,u);list.append(row)}
     if(!C.found.length)questEmpty(list,"No relic weapon or tool found yet.");out.append(list);
     const n=document.createElement("p");n.className="options-note";n.textContent=C.undiscovered?`${C.undiscovered} relic weapon${C.undiscovered===1?"":"s"} and tool${C.undiscovered===1?"":"s"} not yet discovered.`:"Every relic weapon and tool discovered.";out.append(n);} }
 }
@@ -255,6 +265,7 @@ function renderRelicPicker(out){
   const note=document.createElement("p");note.className="options-note";
   note.textContent=P.ready?(P.charges?`${P.charges} lead${P.charges===1?"":"s"} banked: choose the relic the spider hunts next.`:"Triangulation is full: choose the relic the spider hunts next."):`Triangulation ${P.gauge}%: at 100% the spider can take up a hunt you choose (a full gauge while a lead stands is banked).`;
   out.append(note);
+  if(P.hidden){const h=document.createElement("p");h.className="options-note lead-view-hidden";h.textContent=LEAD_VIEW.hidden(P.hidden);out.append(h)}
   if(!P.rows.length){questEmpty(out,"Nothing the spider knows of waits now.");return}
   const list=document.createElement("div");list.className="relic-picks";const huntNow=relicHuntNow(game);
   for(const r of P.rows){

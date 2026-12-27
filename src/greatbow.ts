@@ -147,6 +147,20 @@ export function greatbowSpread(g, e) {
   }
   return false;
 }
+// Movement Mastery (movement-mastery.ts, Tim 2026-12-27: "the Hunter's Mark... that spreads, and the bleed from Rain of Arrows"): a
+// dodge pop struck `e` for `amount`. A marked foe bleeds (the Rain's own bleed, `bleedShare` of the pop a tick, refreshed, never
+// stacked); an unmarked one within `spread` tiles of a marked foe is marked for `seconds` (a spread mark: one step past its source).
+// Returns "bleed", "mark" or "".
+export function greatbowPopFeed(g, e, amount, spread, seconds, bleedShare) {
+  const k = g?.greatbow; if (!k || !eligible(g, e) || !(amount > 0)) return '';
+  if (greatbowMarked(g, e)) { bleedFoe(g, e, amount * bleedShare); return 'bleed'; }
+  for (const m of k.marks) {
+    if (!m.on || !(m.left > 0)) continue; const s = m.foe && String(m.foe.id) === m.id && !m.foe.dead ? m.foe : foeById(g, m.id); if (!s || s === e) continue;
+    if (Math.hypot(fx(s) - fx(e), fy(s) - fy(e)) > spread + bodyPad(e)) continue;
+    if (markFoe(g, e, seconds, m.gen + 1)) { flash(k, 'mark', fx(e), fy(e), .5); return 'mark'; }
+  }
+  return '';
+}
 // What a ranged blow from anything but the bow gains on a marked foe (hit-cast-passives.ts passiveHit): `src` is a shot or a
 // tool's blow, never melee, a spell or a reflect. The bow's own arrows take it here, before their blow.
 export function greatbowRangedSource(src) {

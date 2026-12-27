@@ -140,7 +140,9 @@ test('the overworld spawner: version-pinned, any biome from ring 8, at its odds,
 // Fresh sections through the real Game (one journey, rings 9 to 363): every other creature as on main 36118c0dbb; the pair at about its rate.
 // 1472 (deliberate): the Hoopwarden's retune (vitals.damage 57 -> 70, early.hp 2.6 -> 3) changes the four Hoopwardens' maxHp and damage in this sample;
 // every other creature is unchanged (the list without Hoopwardens hashes fee05560d58c8465 on both 1470 and 1472). Was 'f1fc0ed026f59492'.
-const MAIN_FIELD = 'de7b9e432ef0241b';
+// 1473 (deliberate): pool v3 lets the Unfolder and Belfry roam explored ground (a few world-beast picks in this sample change) and the
+// Hitchcrown spawns in any biome (four new crowns with their hosts, one host taken from a section's pack); every other row is unchanged. Was 'de7b9e432ef0241b'.
+const MAIN_FIELD = '552d553f3678d047';
 test('in the game, new ground: every other creature as on main; the pair on about 1 in 70 fresh sections; seen-before ground never gains it', { timeout: 300000 }, () => {
   const s: any = freshSave(); s.seed = 'HF'; s.perception.aperture = 3255; s.level = 25; const g: any = new Game(s, 0); let pairs = 0, n = 0, seen: any = null; const list: any[] = [];
   for (let i = 0; i < 400; i++) { const a = i * 2.399, r = 9 + (i % 60) * 6, rx = Math.round(Math.cos(a) * r), ry = Math.round(Math.sin(a) * r); g.rx = rx; g.ry = ry; g.loadArea('overworld', false); n++;

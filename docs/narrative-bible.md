@@ -42,6 +42,7 @@ This is a drift, not a border. A human Glimpse can surface at the edge of the ma
 - **The dungeons** are the margins: beneath the text and outside it.
 - **The Listener and the Far Array** are what answered when the Corridor called out for a reader.
 - **The Missing Crossing** is a page that was torn out.
+- **Divine Viscera** is the blood of slain beasts, crystallised in the crown of a great tree that stands between worlds; **Immersion** is what happens to the Wayfarer who consumes it (section 12).
 
 Tone: quiet, grave, sometimes beautiful, sometimes horrifying, sometimes simply incomprehensible. Never jokey.
 
@@ -1114,3 +1115,74 @@ cup on the new Wayglass in the Glaze Market. Nothing is explained: what the Lens
 ## 11. The Gate Revenants keep herds (Tim, 2026-12-25)
 
 "The Gate Revenants are like dino wranglers. They herd the dinosaurs, or wrangle them. The dinosaurs are their food source, or something important to their economy or civilization." In the Bonewild (dino-wilds.ts), the crossings that are open countries of dinosaurs, Revenants walk with the herds and turn them. This is met in the game (the Bonewild's arrival line, a Journal note); it is not section 1 material. Keep it at what is seen: they are not hunting anyone there until disturbed, the herds go where they are turned, and what the herds are for is never stated (food, labour, or something of theirs we have no word for). It sits with the Bestiary's line that the Revenant "is closing what you opened": it keeps things, as well as closing them. A Revenant's culture or civilization is suggested, never shown.
+
+## 12. Immersion and the Divine Viscera (Tim, 2026-12-27)
+
+Built as `src/immersion.ts` (the Shrine of Immersion). Two layers: what the game says (the shrine, its levels and their lines), and
+what it never says (the Rite's blood). Keep them apart.
+
+### What the game says: the Shrine of Immersion
+
+A basin of dark stone, its water never still, stands beside the Wayglass of the Ember Refuge and of every Listener town. Offering
+Divine Viscera there deepens the Wayfarer's **Immersion**, one depth at a time. Tim's words, lightly edited: "By consuming Divine
+Viscera your Immersion increases: you get to experience the Corridor at greater depths... the boundaries between where you are and
+the Corridor become blurred... you become more of a mixture of Corridor and reality... the edges between your existence and the
+Corridor grow more fluid."
+
+What this settles, for us:
+- **Immersion is a mixing, not a journey.** The Wayfarer does not go anywhere. The edges between their existence and the Corridor grow
+  more fluid, and so the Corridor near home is met as it is far out: denser with danger, richer in what it gives. In play, each depth
+  meets foes as the Corridor a fixed span of sections farther out, with the rewards of that ground.
+- **It is chosen, and it can be set down.** A depth once opened stays open; the Wayfarer may surface (Immersion off) or return to any
+  depth reached, at the shrine, for nothing. Only going deeper costs viscera. Nothing in the fiction says surfacing is safe or that
+  the mixing ever fully undoes; leave that open.
+- **It ties to section 1.** "What the Corridor is made of": the Corridor has density, and water is where it runs thin and fluid. The
+  shrine is water for that reason. The Aperture is learning to see more of the Corridor; Immersion is letting more of it in. The
+  Tesseracts (section 1, the Pentagons) are the Corridor reading the Wayfarer at a price; Immersion is the same drift, taken on
+  purpose. The Wayfarer is unread: each depth is a little more of them written in the Corridor's hand.
+- **The levels** (`IMMERSION.levels`; the shrine shows the name and the line). Second person, short, quiet, never jokey:
+
+| Depth | Name | Line |
+| --- | --- | --- |
+| 0 | Surface | You stand apart from the Corridor, as you always have. |
+| I | The Seep | The Corridor is damp at the edges of you. |
+| II | Thinning | The ground answers a moment before your step. |
+| III | Undertow | Something pulls at you from beneath the page. |
+| IV | Confluence | Your thoughts and the Corridor's weather run in one bed. |
+| V | The Wash | What you remember and what is here blur at their edges. |
+| VI | Unbanked | There is no shore left to tell you where you end. |
+| VII | Saturation | The Corridor holds as much of you as you do. |
+| VIII | Coterminous | Your edges and the Corridor's are the same edges. |
+| IX | Dissolving | You are a current in it now, and it is a current in you. |
+| X | Unshored | Nothing marks where the Wayfarer stops and the Corridor begins. |
+
+The shrine's own words: "A basin of dark stone, its water never still. Offer Divine Viscera here and the edges between your existence
+and the Corridor grow more fluid: you meet it at greater depths, where it is more dangerous and gives more."
+
+### Never stated in the game: what the Viscera is
+
+This is section 1 material: for us only. No in-game text says it. In-game lines about the Rite, the bloom and the shrine may only
+allude (blood, warmth, a heart, something soaked in), never explain.
+
+Tim, 2026-12-27, lightly edited: "The Rite of Ascendancy is clearly using the blood. It's using the blood of any number of beasts to
+raise a great tree, to feed it, to water a great tree, whose seeds must be purified through fire, like a redwood. Once you pour all
+the blood, once all the blood has soaked in, once you pour all the blood from all those enemies, it crystallises into Divine
+Viscera. There's a bloom of Divine Viscera at the top of the tree, and a portal to another dimension."
+
+What this settles, for us (it extends `src/ascendancy.ts`, never contradicts it):
+- **The Rite is a watering.** The waves that come in during the Rite of Ascendancy are not only a trial. Every creature the Wayfarer
+  fells inside the ring of fire is poured into the ground there. The strange tree burning down is the seed's purification: like a
+  redwood's cones, which open only in fire, it cannot rise until it has burned. The ashes the Wayfarer touches are a seed that is
+  ready; the tree that climbs out of the earth is what the blood raised.
+- **Divine Viscera is that blood, crystallised.** When all of it has soaked in, it gathers in the crown and sets: the bloom on the
+  Reliquary's bowl, beating slowly. The crown also holds the tree's door to the sky (the skyway), a way to another tree top and to
+  the Skylands. The tree stands between worlds; its fruit is the beasts' blood made into something that belongs to neither.
+- **That is why consuming it immerses.** What the Wayfarer offers at the Shrine of Immersion is crystallised beast blood that raised
+  a tree between worlds. Taking it in, they take in something already half Corridor, and their own edges loosen to match. The game
+  never says this; the shrine says only that the edges grow more fluid. The other sources of Divine Viscera (a canyon crater's
+  fallen wreck, a seed realm's heart, a turtle's shell vault, the Skylands' clears) are left unexplained; whether they are the same
+  blood by other roads is open.
+- **Seams the game may use, allusively:** the Rite's tree roots "still faintly warm"; the bloom described as a heart; the Empty
+  Reliquary's "veins gone dark"; the shrine's water that is never still. Never a line that says "blood", "the beasts you killed",
+  or what the tree is.
+
