@@ -6,6 +6,19 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Release 1485 — relic-tier gear from strong foes; a fifth Lattice Echo slot
+
+Tim, 2026-12-27: "elites and world bosses... should also drop relic-tier gear of the regular weapons, armour and tools... with a chance to come higher, plus-upgraded or refined, like the actual relic weapons... They can drop both."
+
+**CODE:** `relic-drops.ts RELIC_TIER_DROPS` holds chance, least, share, bonus, far (past `farFrom`, 20 threat points), low, exceptional and cap per `relicDropClass` class (elite .15, rift .2, boss .5, world beast 1; caps +12, +14, +14, +20). Tuned (Tim, 2026-12-27) so that against relic gear worn at her level (+4 at level 15 / ring 60, +6 at 35 / 200, refined +12 at 70 / 1000) about 85% of a world beast's pieces, 48% of a boss's, 32% of a rift or Gate foe's and 22% of an elite's are upgrades by power, in that order at every stage. `rollRelicTierDrop` reads the stream `relic-tier-drop:v1`, keyed `${seed}:stream:${areaId}:${e.id}:${dropCounter}`: the chance, then the rank (`relicTierRank`: least + floor((relicThreatPoints × share + bonus + far × points past 20) × low–1), ×1.35 on an exceptional roll), then the piece from `${seed}:stream:item:${key}`. `shapeRelicTierDrop` sets relic tier, rolls the relic-tier affixes (`rollAffixValue`), adds the ranks and marks `refined` above `itemCap + LATE_UPGRADE.ranks`. `relic-drops-run.ts relicTierDropOnKill` (refusing `noLoot`) is called once per rewarded kill in `game.ts defeatEnemy`, after `relicDropOnKill`, through `noteDropRank` and `storeInventoryItem`. `Game.dropItem(seed, ordinaryMonster, bonus)` is the ordinary drop's item generation, which `obtainDrop` now calls (arithmetic and order unchanged). The "RELIC-TIER GEAR" banner shows only when the piece is kept.
+
+**BOUNDARY:** nothing moves `save.dropCounter`, `save.relicDrops` or any older roll; no save field is added; a reload rolls the same kill the same way. Ordinary foes, the rank and file, summons, illusions, reinforcements, `noRewards`, building respawns and cold `noLoot` foes drop none; elites drop no refined pieces inside ring 200 and none past +12; named relic drops are untouched. `tests/elixir-loot.test.ts` sets ranked pieces aside to keep its pinned kill hash.
+
+Tim, 2026-12-27: "I need one more passive or Echo slot, so I can put the Stalker's Mist in comfortably".
+
+**CODE:** `transit-lattice.ts TRANSIT_LATTICE.extra.echo` 3 → 4 and `costs` gains an eleventh entry, 11 (buying order, either kind). The Arcanum's Lattice page offers it as it offers the others.
+
+**BOUNDARY:** no save change (`ensureLattice` reads slots as base + extra). Passive slots, their refinement gate and every cost already paid are unchanged. Test edits: `transit-lattice-363` buys the fifth Echo slot; `lattice-coordinate-count`'s `slotsLeft` 7 → 8.
 ## Release 1484 — mid-bosses at the Foundry Bailiffs' strength
 
 Tim (2026-12-27): the Hinge Pair and the Hitchcrown go down too quickly; at least the Foundry Bailiffs' level, about the Stalker's.

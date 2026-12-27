@@ -38,7 +38,7 @@ test('a kill that does not unlock the Gate pays nothing; the one that unlocks it
 
 test('the count line says what is held, what pays next and what it buys', () => {
   const s = timsJourney(), st = latticeStanding(s);
-  assert.deepEqual({ held: st.held, gate: st.gate, piecesLeft: st.piecesLeft, next: st.next, cost: st.cost, slotsLeft: st.slotsLeft }, { held: 2, gate: 4, piecesLeft: 2, next: 6, cost: 5, slotsLeft: 7 });
+  assert.deepEqual({ held: st.held, gate: st.gate, piecesLeft: st.piecesLeft, next: st.next, cost: st.cost, slotsLeft: st.slotsLeft }, { held: 2, gate: 4, piecesLeft: 2, next: 6, cost: 5, slotsLeft: 8 });
   assert.equal(latticeCountLine(s), '2 Transit Coordinates held. Coordinates come once per Gate: Gate 4 pays 6 when it unlocks (2 more pieces: a Listener felled, or a Gate Revenant horde broken). The next slot costs 5.');
   assert.equal(latticeCountLine(s, { short: true }), '2 Transit Coordinates held; Gate 4 pays 6 when it unlocks (2 more pieces); the next slot costs 5.');
   kill(s); assert.match(latticeCountLine(s, { short: true }), /^2 Transit Coordinates held; Gate 4 pays 6 when it unlocks \(1 more piece\)/);
