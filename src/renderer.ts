@@ -1,3 +1,4 @@
+import { IMMERSION, drawImmersionShrine } from "./immersion.ts";
 import { groveTreeLook, groveLookOf, drawGroveLookStd } from "./grove-ascent.ts"; // the Grove Ascent's look passes
 import { drawRelicArmorStand } from "./relic-armor-find.ts"; // relic armour (2026-12-24)
 import { drawMoonbeamHeld, moonbeamStandardForm, drawMoonbeamShrine } from './moonbeam-view.ts';
@@ -2596,6 +2597,7 @@ function actor(
       const g=ctx.createRadialGradient(k,base-s*.5,0,k,base-s*.5,s*.7);g.addColorStop(0,"rgba(255,120,110,.55)");g.addColorStop(1,"rgba(255,120,110,0)");ctx.fillStyle=g;ctx.beginPath();ctx.arc(k,base-s*.5,s*.7,0,7);ctx.fill();
       for(let i=0;i<6;i++){const a=i/6*6.283+t*.4;ctx.fillStyle=i%2?"#c23a4a":"#e2667a";ctx.beginPath();ctx.ellipse(k+Math.cos(a)*s*.18,base-s*.5+Math.sin(a)*s*.12,s*.16*beat,s*.08*beat,a,0,7);ctx.fill()}
       ctx.fillStyle="#ffe6a8";ctx.beginPath();ctx.arc(k,base-s*.5,s*.1*beat,0,7);ctx.fill();
+    } else if (kind === IMMERSION.shrine.kind) { drawImmersionShrine(ctx, k, base, s, Number(String(state).slice(1)) || 0, false); // immersion.ts: the Shrine of Immersion, its water deeper and redder with the depth set
     } else if (kind === "listeningStone") { // release 373: a dark standing stone with the Listener's violet, ringed like an ear
       ctx.fillStyle="#00000055";ctx.beginPath();ctx.ellipse(k,base,s*.36,s*.1,0,0,7);ctx.fill();
       ctx.fillStyle="#1c1726";ctx.beginPath();ctx.moveTo(k-s*.26,base);ctx.lineTo(k-s*.18,base-s*1.15);ctx.lineTo(k,base-s*1.32);ctx.lineTo(k+s*.18,base-s*1.15);ctx.lineTo(k+s*.26,base);ctx.closePath();ctx.fill();ctx.strokeStyle="#3b3550";ctx.lineWidth=Math.max(1,s*.04);ctx.stroke();

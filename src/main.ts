@@ -29,6 +29,7 @@ import { vendorShop, buyFromVendor, walkerCrossingMap, shiftClocks, currentDunge
 import { FIST_CALLOUT, fistStatusLevel, PERFECT_RHYTHM, rhythmStacks, rhythmLabel, rhythmLeft, rhythmFading } from "./brawler-spells.ts"; // Imbue Weapon: the Arcanum shows what it adds now; Essence Walk its costs
 import { sectionAtlasColor, ATLAS_TILE_COLORS } from "./atlas-colors.ts";
 import { sectionRegion, regionName, REGIONS, biomeFor } from "./landscape.ts"; // release 573; biomeFor: a section a tall tower's lookout charted
+import { IMMERSION, immersionLevel, immersionUnlocked, immersionLabel, immersionActionLabel, immersionShrineText, immersionThreat, roman } from "./immersion.ts";
 import { skylandLabel, SEEDS, seedCount, declaredMode, rerunLabel, SKY_MODES } from "./skylands.ts";
 import { TALL_TOWERS, activeSeedHunts } from "./tall-towers.ts";
 import { RELIC_TRADE, relicOffers, relicOfferId, priceText, isCanopyTrader } from "./relic-trade.ts"; import { RELIC_TRADE_MAKERS } from "./relic-drops-run.ts"; // relic trade (2026-12-24): the relic rows and the Bowerkin goods
@@ -636,7 +637,7 @@ function apertureStatsCard() {
   const p = save.perception,
     tier = apertureTier(p.aperture),
     next = APERTURE_THRESHOLDS[tier],
-    q = regionalThreat(game.rx, game.ry),
+    q = immersionThreat(save, game.rx, game.ry),
     card = document.createElement("section");
   card.className = "aperture-card item";
   card.dataset.aperture = "stats";
@@ -655,7 +656,7 @@ function apertureStatsCard() {
   }
   if (tier >= 1) {
     const detail = document.createElement("p");
-    detail.textContent = `Threat ring ${q.ring} · enemy vitality ×${q.hpMultiplier.toFixed(2)} · memories ${p.discoveries.memories}`;
+    detail.textContent = `Threat ring ${q.ring}${Number.isFinite(q.baseRing) ? ` (section ring ${q.baseRing}, ${immersionLabel(immersionLevel(save))})` : ""} · enemy vitality ×${q.hpMultiplier.toFixed(2)} · memories ${p.discoveries.memories}`;
     card.append(detail);
   }
   if (tier >= 2) {
@@ -1874,6 +1875,7 @@ async function renderSettings(category){const grid=document.createElement("div")
     const dup=document.createElement("input");dup.type="checkbox";dup.checked=save.keepDuplicateGear===true;dup.onchange=()=>{if(dup.checked)save.keepDuplicateGear=true;else delete save.keepDuplicateGear;persist();game.message=dup.checked?"Duplicate gear is kept in your Pack.":"Spare duplicate gear is salvaged as you pick it up."};
     grid.append(settingRow("Keep duplicate gear (this journey)",dup,"Off by default: a piece you pick up is salvaged at once when a piece of the same kind you keep matches or beats it on every count (tier, power, rank, sockets, glyphs, affixes), for what salvaging it by hand pays. Equipped, preset and sling gear is never touched."));
     grid.append(threatSigilRow()); // menus phase 5: moved here from the Atlas
+    { const n=immersionLevel(save),u=immersionUnlocked(save),v=document.createElement("span");v.className="setting-value";v.id="immersionValue";v.textContent=immersionLabel(n);grid.append(settingRow("Immersion (this journey)",v,`${n?IMMERSION.levels[n].line+" ":""}Foes meet you as the Corridor ${IMMERSION.step*n} sections farther out, with its rewards. Opened: ${u?`to ${roman(u)}`:"none"}. Set or deepen it at a Shrine of Immersion, in the Ember Refuge and every Listener town.`)) } // immersion.ts
   }
   if(category==="Camera"){/* 2026-11-27 (Tim): one Close View switch, everywhere but the dungeons of the world (close-view.ts CLOSE_VIEW_PLACES version 2); it sets both save fields */const cv=document.createElement("input");cv.type="checkbox";cv.checked=closeViewOn(save);cv.onchange=()=>{save.closeView=save.overworldCloseView=cv.checked;persist();game.message=cv.checked?(closeViewPlaceAllowed(game)?"Close View on.":"Close View on. Dungeons keep the Standard View; it returns when you leave."):"Close View off."};grid.append(settingRow("Close View (this journey)",cv,"Off by default. A camera behind the Wayfarer everywhere: the overworld, towns, buildings, keeps, castles and compounds, rooms included. Dungeons you find in the world (crossings, the Deep, labyrinths, dive sites) use the Standard View, but for a Grove Ascent, the one crossing Close View can climb; it returns as you leave. The left stick walks the way the view looks; drag the open screen to turn it; the bullseye locks on."));
     const ps=document.createElement("select");for(const[id,q]of Object.entries(CLOSE_VIEW.presets)){const o=document.createElement("option");o.value=id;o.textContent=q.label;ps.append(o)}ps.value=save.closeViewPreset||CLOSE_VIEW.defaultPreset;ps.onchange=()=>{save.closeViewPreset=ps.value;persist()};grid.append(settingRow("Close View camera",ps,"Over the shoulder (default): behind and above, looking down the way ahead. Standard: low and a little to the side. Close: tight and low. Wide: further back, a wider view."));/* release 793: the camera control, its sensitivity */const cc=document.createElement("select");for(const[id,label]of[["drag","Drag anywhere (default)"],["crescent","Pan crescent"]]){const o=document.createElement("option");o.value=id;o.textContent=label;cc.append(o)}cc.value=save.closeViewCamera==="crescent"?"crescent":"drag";cc.onchange=()=>{save.closeViewCamera=cc.value;persist()};grid.append(settingRow("Camera control",cc,"Drag anywhere: drag the open screen outside the left joystick to turn the view. Start inside the joystick to move. Each finger keeps its role until you lift it, and buttons keep their own touches. Quick turnaround: hold the stick back toward the camera and swipe down on the right, and the view swings round behind you. Pan crescent: slide along the arc round the action buttons instead."));const sv=document.createElement("input");sv.type="range";sv.min=String(CLOSE_VIEW.drag.sensitivity[0]);sv.max=String(CLOSE_VIEW.drag.sensitivity[1]);sv.step="0.1";sv.value=String(save.closeViewSensitivity||1);sv.oninput=()=>{save.closeViewSensitivity=Number(sv.value);persist()};grid.append(settingRow("Camera sensitivity",sv,"How far the view turns for a drag (or a slide along the crescent). 1 is the default."));const af=document.createElement("input");af.type="checkbox";af.checked=save.closeViewAutoFollow!==false;af.onchange=()=>{save.closeViewAutoFollow=af.checked;persist()};grid.append(settingRow("Close View auto-follow",af,"On: a moment after you last turn the view (a drag, or the crescent), it slowly follows your walk. Off: it turns only when you slide along the crescent (double tap it to put the view behind you; the bullseye at the right edge locks on)."))} // 2026-11-06
@@ -2444,7 +2446,7 @@ function updateHud(now) { closePan.sync(); // Close View's crescent and lock but
   const aperture = save.perception?.aperture || 0,
     tier = apertureTier(aperture),
     apertureNext = APERTURE_THRESHOLDS[tier];
-  const short=(n)=>n>=10000?`${(n/1000).toFixed(n>=100000?0:1)}k`:String(n);hudSet(hudEl("#xpCompact"),"text",`LV ${save.level} · XP ${short(save.xp)}/${short(next)}`);hudSet(hudEl("#apCompact"),"text",`${game.area==="dungeon"&&game.chartLine?.()?`${game.chartLine()} · `:""/* DUNGEON_CHARTING: the floor's walkable squares charted, first on the line so a phone's width never cuts it off */}AP ${short(aperture)}${apertureNext ? "/" + short(apertureNext) : ""} · T${tier} · S${stageOf(save)}${game.map?.skyland ? ` · Viscera ${visceraHeld(save)}` : ""}`);/* 2026-11-30: the Divine Viscera count while in the Skylands *//* release 279: the creature stage */hudSet(hudEl("#apCompact"),"title",`${apertureBand(aperture).name} band`);
+  const short=(n)=>n>=10000?`${(n/1000).toFixed(n>=100000?0:1)}k`:String(n);hudSet(hudEl("#xpCompact"),"text",`LV ${save.level} · XP ${short(save.xp)}/${short(next)}`);hudSet(hudEl("#apCompact"),"text",`${game.area==="dungeon"&&game.chartLine?.()?`${game.chartLine()} · `:""/* DUNGEON_CHARTING: the floor's walkable squares charted, first on the line so a phone's width never cuts it off */}AP ${short(aperture)}${apertureNext ? "/" + short(apertureNext) : ""} · T${tier} · S${stageOf(save)}${game.map?.skyland ? ` · Viscera ${visceraHeld(save)}` : ""}${immersionLevel(save) ? ` · Imm ${roman(immersionLevel(save))}` : ""/* immersion.ts: the depth set */}`);/* 2026-11-30: the Divine Viscera count while in the Skylands *//* release 279: the creature stage */hudSet(hudEl("#apCompact"),"title",`${apertureBand(aperture).name} band`);
   const mountJump = game.triceratopsControls?.(), states = actionReadiness(game, now), SLOT_OF_ACTION = (slotOfAction ||= Object.fromEntries(SLOTS.map((q) => [SLOT_ACTIONS[q], q])));
   for (const [action, state] of Object.entries(states)) {
     const button = hudEl(`[data-action="${action}"]`), slotOf = SLOT_OF_ACTION[action];
@@ -3236,6 +3238,7 @@ function openInteraction(id) { // Tim (2026-11-20): no strike-a-resident confirm
   else description.textContent = o.lore ? (o.role ? `${o.role}. ` : "") + o.lore : o.role || "";
   // Make home at the Wayglass (Tim, 2026-12-05: "add it to the Wayglass too"): a Listener town's lit Wayglass, not yet home.
   const wayHome = game.wayglassHome(o); if (wayHome) description.textContent = `Lit. ${wayHome.name} rose where a Listener fell, and it can be your home: the Atlas returns you here, the Beast Hotel stands here, and its farm, quarry and lands regrow as you explore.`;
+  if (o.kind === IMMERSION.shrine.kind) description.textContent = immersionShrineText(save, visceraHeld(save)); // immersion.ts: the Shrine of Immersion
   if (o.kind === "visceraAltar") { const d = declaredMode(save); description.textContent += ` You hold ${visceraHeld(save)} Divine Viscera.${o.stairDais ? (d ? ` Chosen for your next climb: ${SKY_MODES.names[d]}.` : " Nothing is chosen: the sky will decide your next climb.") : ""}`; } // 2026-11-30: the count, on every dais
   body.append(title);
   if (description.textContent) body.append(description);
@@ -3266,7 +3269,7 @@ function openInteraction(id) { // Tim (2026-11-20): no strike-a-resident confirm
         plantFossil:`Plant a ${SEEDS.fossilized.name} (${seedCount(save, "fossilized")} held): a sure way to another crown`, // travel seeds
       };
       body.append(ctl( // menu phase 3: an object's actions advance; Resume stays quiet
-        uiButton(labels[action] || o.actionLabels?.[action] || (/^rerun(:\d+)?$/.test(action) ? rerunLabel(save, game.areaId(), action === "rerun" ? 1 : Number(action.split(":")[1])) : null) || skylandLabel(action, save) || (/^descend:\d+$/.test(action) ? (action === 'descend:1' ? 'Descend · floor 1' : `Descend · checkpoint, floor ${action.slice(8)}`) : null) || action, () =>
+        uiButton(labels[action] || o.actionLabels?.[action] || immersionActionLabel(action, save, visceraHeld(save)) || (/^rerun(:\d+)?$/.test(action) ? rerunLabel(save, game.areaId(), action === "rerun" ? 1 : Number(action.split(":")[1])) : null) || skylandLabel(action, save) || (/^descend:\d+$/.test(action) ? (action === 'descend:1' ? 'Descend · floor 1' : `Descend · checkpoint, floor ${action.slice(8)}`) : null) || action, () =>
           performInteraction(id, action),
         ), "go"),
       );
