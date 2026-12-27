@@ -15,10 +15,10 @@ const f = Object.freeze, A = (...v) => f(v), TAU = Math.PI * 2, D = Math.PI / 18
 export const HEAD_ROOM = 77; // close-view-player-forms.ts HEAD_OVERLAY_TRIANGLES (the room every head overlay shares)
 export const BOSS_HELMET_KIT = f({
   // a ring is [y, rx, rz, cz]; angles from the front (+z) toward her left (+x)
-  voidMask: f({ sides: 8, rings: A(A(1.895, .084, .13, .06), A(2.05, .164, .25, .0), A(2.235, .176, .272, -.045), A(2.375, .145, .245, -.11), A(2.452, .085, .155, -.235)), apex: A(0, 2.47, -.395),
+  voidMask: f({ sides: 8, rings: A(A(1.895, .084, .13, .06), A(2.05, .16, .238, .0), A(2.235, .17, .252, -.04), A(2.375, .14, .228, -.09), A(2.44, .085, .15, -.19)), apex: A(0, 2.462, -.31), // 2026-12-27: drawn in close round the skull, the sweep behind shortened
     colors: f({ shell: 0x16142c, sheen: 0x2a2752, rim: 0x110f22, star: 0xf1e6ff, starDim: 0xb48cff }), glow: f({ shell: 1, sheen: 1.04, rim: 1, star: 2.1, starDim: 1.7 }),
     // the stars: [angle (deg), height on the rings (0 .. 4), size, turns a loop (+ to her left), height swing, its phase]
-    stars: A(A(10, 1.7, .022, 1, .5, 0), A(130, 2.4, .018, 1, .35, 1.7), A(230, 1.3, .02, -1, .45, 3.1), A(300, 2.6, .017, 1, .3, 4.4), A(70, 2.9, .016, -1, .25, 5.5)), lift: .006 }),
+    stars: A(A(10, 1.7, .028, 1, .5, 0), A(130, 2.4, .024, 1, .35, 1.7), A(230, 1.3, .026, -1, .45, 3.1), A(300, 2.6, .022, 1, .3, 4.4), A(70, 2.9, .02, -1, .25, 5.5)), lift: .006 }),
   // the halo floats over the crown (the head's top is y 2.325; her hair a little over it): a thin hoop, its top a flat ring, tilted up
   // behind, bobbing `bob` up and down `bobs` times a loop
   hoopHalo: f({ band: f({ y: 2.36, h: .026, rx: .15, rz: .172, cz: -.025, sides: 10, width: .032, tilt: .035, bob: .012, bobs: 3 }),
@@ -42,7 +42,7 @@ export const BOSS_HELMET_KIT = f({
     colors: f({ bone: 0xe9dcc0, boneDark: 0xb9a57c, ribbon: 0xa0182a, ribbonDark: 0x6a0c16, gem: 0xff3b2e }), glow: f({ bone: 1.04, boneDark: 1, ribbon: 1.1, ribbonDark: 1, gem: 2 }) }),
   // a cut cube (a cuboctahedron) fitted to the head: its twelve corners (the top four, the middle four at the eyes, the bottom four);
   // the front square split across the eyes into two plates, the bottom square left open for the neck
-  facetHelm: f({ top: f({ y: 2.39, x: .158, f: .205, b: -.25, cz: -.01 }), mid: f({ y: 2.165, x: .186, f: .262, b: -.29 }), bot: f({ y: 1.9, x: .128, f: .2, b: -.165, cz: .03 }),
+  facetHelm: f({ top: f({ y: 2.38, x: .145, f: .19, b: -.25, cz: -.01 }), mid: f({ y: 2.165, x: .18, f: .238, b: -.29 }), bot: f({ y: 1.9, x: .12, f: .19, b: -.165, cz: .03 }), // 2026-12-27: closer to the skull
     gap: .009, raise: .011, part: .03, slit: .011,
     colors: f({ face: 0xddd6c6, side: 0xcdc5b4, top: 0xe8e2d4, corner: 0xb3ab9a, bevel: 0x9d9584, core: 0xc78f2e, slit: 0xffc24a }), glow: f({ face: 1.04, side: 1, top: 1.06, corner: 1, bevel: 1, core: 1.5, coreOpen: 1.95, slit: 1.75 }) }),
   mothVeil: f({ cap: A(A(2.212, .17, .25, -.035), A(2.322, .148, .238, -.085)), capApex: A(0, 2.385, -.11), capPeak: 2.17, capSides: 8,
