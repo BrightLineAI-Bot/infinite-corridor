@@ -229,7 +229,7 @@ test('its first fall teaches Vesper (certain, two notches) and pays a Belfry Sto
   assert.ok(s.echoes.owned[VESPER_ECHO_ID], 'Vesper'); assert.equal(ECHOES[VESPER_ECHO_ID].name, 'Vesper'); assert.equal(ECHOES[VESPER_ECHO_ID].cost, 2); assert.equal(ECHOES[VESPER_ECHO_ID].trigger, 'dodge');
   assert.equal(s.materials[BELFRY_SPOILS.material], 3, 'three legs, three stones'); assert.ok(s.currency > marks, 'the bounty'); assert.equal(s.worldBeasts.belfry.slain, 1); assert.equal(s.worldBeasts.belfry.spoils, true);
   assert.equal(belfrySlain(g, e, true), null, 'once a kill'); assert.equal(echoDrop(s, e, true, 1, true), null, 'the Echo once');
-  const e2: any = createCombatant(BELFRY_KIND, 5, 5, true, []); Object.assign(e2, { id: 'world-beast:belfry:2', worldBeast: BELFRY_ID, hp: 0, dead: true }); partsOf(e2, BELFRY_PARTS); e2.parts.mask = 15; g.enemies.push(e2); g.defeatEnemy(e2); assert.equal(s.materials.belfryStone, 3, 'the second kill pays no stones');
+  const e2: any = createCombatant(BELFRY_KIND, 5, 5, true, []); Object.assign(e2, { id: 'world-beast:belfry:2', worldBeast: BELFRY_ID, hp: 0, dead: true }); partsOf(e2, BELFRY_PARTS); e2.parts.mask = 15; g.enemies.push(e2); g.defeatEnemy(e2); assert.equal(s.materials.belfryStone, 3 + 1, 'the second kill pays no stones a broken leg, only the one every later kill leaves (boss-skins.ts BOSS_MATERIALS, 2026-12-27)');
   const c: any = freshSave(); c.worldBeasts = { belfry: { slain: 1 } }; assert.ok(grantSlainEchoes(c).includes(VESPER_ECHO_ID), 'caught up on load');
 });
 test('Vesper: every 4th dodge rings a bell at her feet for 0.4 of her weapon\'s hit, staggering; nothing without it set', () => {

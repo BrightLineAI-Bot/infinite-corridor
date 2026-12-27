@@ -203,7 +203,7 @@ test('its first fall teaches Fold (certain, two notches) and pays one Net Fragme
   assert.ok(s.echoes.owned[FOLD_ECHO_ID], 'Fold'); assert.equal(ECHOES[FOLD_ECHO_ID].name, 'Fold'); assert.equal(ECHOES[FOLD_ECHO_ID].cost, 2);
   assert.equal(s.materials[UNFOLDER_SPOILS.material], 1, 'a Net Fragment'); assert.ok(s.currency > marks, 'the bounty'); assert.equal(s.worldBeasts.unfolder.slain, 1); assert.equal(s.worldBeasts.unfolder.spoils, true);
   assert.equal(unfolderSlain(g, e, true), null, 'once a kill'); assert.equal(echoDrop(s, e, true, 1, true), null, 'the Echo once');
-  const e2: any = createCombatant(UNFOLDER_KIND, 5, 5, true, []); Object.assign(e2, { id: 'world-beast:unfolder:2', worldBeast: UNFOLDER_ID, hp: 0, dead: true }); g.enemies.push(e2); g.defeatEnemy(e2); assert.equal(s.materials.netFragment, 1, 'the second kill pays no second fragment');
+  const e2: any = createCombatant(UNFOLDER_KIND, 5, 5, true, []); Object.assign(e2, { id: 'world-beast:unfolder:2', worldBeast: UNFOLDER_ID, hp: 0, dead: true }); g.enemies.push(e2); g.defeatEnemy(e2); assert.equal(s.materials.netFragment, 1 + 1, 'the second kill pays not the first kill\'s fragment again, only the one every later kill leaves (boss-skins.ts BOSS_MATERIALS, 2026-12-27)');
   const c: any = freshSave(); c.worldBeasts = { unfolder: { slain: 1 } }; assert.ok(grantSlainEchoes(c).includes(FOLD_ECHO_ID), 'caught up on load');
 });
 test('Fold: a Rift Step leaves a stone face where it began that stamps 0.5 s later for 0.6 of her weapon\'s hit; bounded; nothing without it set', () => {
