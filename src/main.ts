@@ -80,7 +80,7 @@ import { linksKnown } from "./linked-dungeons.ts";
 import { ATLAS_PENTAGONS, knownPentagons, pentagonOnSection, pentagonAtlasText, pentagonCorners, pentagonAtlasRadius, gearCompare } from "./atlas-view.ts";
 // 2026-12-18 (an accurate Map key): every Atlas, world-view and dungeon-map mark is drawn by these shared drawers, which the Map key also uses.
 import { drawAtlasGlyph, drawDeathGlyph, drawLinkedPair, drawAtlasPentagonShape, ATLAS_PIN, ATLAS_PIN_COLORS, drawAtlasPin, drawAtlasEdgeArrow, drawSurveyorChain, ATLAS_FRAMES, drawSectionFrame, ATLAS_ZONE, ATLAS_DOTS, drawAtlasDot, drawWorldCrossing, drawRelayWaiting, drawRelayNode, RELAY_MARKS, DUNGEON_MAP_COLORS, drawDungeonMapMark, drawDungeonBossMark, drawDungeonDoorMark, drawDungeonArrival, DUNGEON_ARRIVAL_COLOR, drawYouMark, atlasLegendEntries } from "./atlas-view.ts";
-import { zoneSections, ATLAS_ZOOM, clampZoom, sectionPixels, worldView, exploredSections, boundsOf, frame as frameSections, panStep, atlasPlaces, MAP_MARKS, mapMarkAt, toggleMapMark, dungeonWayfinding, dungeonNavigationDoors, MENU_HUB, menuBackStep, worldModeOf, renderDungeonWayfindingPanel, compassGuidance, compassQuest, seedHuntObjectives, objectiveKey, compassMenuModel, COMPASS_ARRIVAL, compassTargetArrived, compassArrivalState, compassArrivalReset, compassArrivalStep, COMPASS_RIBBON, RIBBON_CARDINALS, RIBBON_SLOTS, ribbonLayout, compassReadoutState, compassReadout, compassDistanceText, ribbonArc, nearbyPlaces, compassDiscovery, senseRadius } from "./atlas-view.ts";
+import { zoneSections, ATLAS_ZOOM, clampZoom, sectionPixels, worldView, wayglassAtTap, exploredSections, boundsOf, frame as frameSections, panStep, atlasPlaces, MAP_MARKS, mapMarkAt, toggleMapMark, dungeonWayfinding, dungeonNavigationDoors, MENU_HUB, menuBackStep, worldModeOf, renderDungeonWayfindingPanel, compassGuidance, compassQuest, seedHuntObjectives, objectiveKey, compassMenuModel, COMPASS_ARRIVAL, compassTargetArrived, compassArrivalState, compassArrivalReset, compassArrivalStep, COMPASS_RIBBON, RIBBON_CARDINALS, RIBBON_SLOTS, ribbonLayout, compassReadoutState, compassReadout, compassDistanceText, ribbonArc, nearbyPlaces, compassDiscovery, senseRadius } from "./atlas-view.ts";
 import { mouthTerritory, territoryCaption } from "./far-array.ts"; // MOUTH v4: the Atlas Territory overlay
 import { GLIMPSES, glimpseFor, witnessGlimpse } from "./glimpses.ts";
 import { startGlimpse, paintRule } from "./glimpse-render.ts";
@@ -2247,6 +2247,8 @@ function selectedWaystone(){const v=$("#mapWayglassSelect")?.value;return typeof
 // Release 443: the Wayglass of a tapped section, or of the nearest section within ATLAS_WAYGLASS_REACH (a zoomed-out tap rarely lands on the exact one).
 const ATLAS_WAYGLASS_REACH = 1;
 function atlasWayglassNear(rx, ry){const exact=`${rx},${ry}`;if(save.checkpoints?.[exact])return exact;let best=null;for(const[k,c]of Object.entries(save.checkpoints||{})){const d=Math.max(Math.abs(c.rx-rx),Math.abs(c.ry-ry));if(d<=ATLAS_WAYGLASS_REACH&&(!best||d<best.d))best={k,d}}return best?.k||null}
+// ATLAS_WAYGLASS_TAP: the Wayglass markers the world view draws (atlasWorldImage's places), lit or not.
+function atlasWayglassSites(){const out=[];for(const g of atlasWorldImage()?.places||[])for(const p of g.places)if(p.kind==="checkpoint")out.push(p);return out}
 function selectedWayglassKey(){const explicit=$("#mapWayglassSelect")?.value;if(save.checkpoints?.[explicit])return explicit;const q=mapView.selected,key=q&&`${q.rx},${q.ry}`;return save.checkpoints?.[key]?key:null}
 function updateMapTravelButton() {
   const travel = $("#mapTravel"), selected = mapView.selected,
@@ -2305,7 +2307,7 @@ function mapMarkButton(){let b=$("#mapMark");if(!b){b=document.createElement("bu
 function optionMessageOnMap(text){const d=$("#mapDetail");if(d)d.textContent=text}
 function updateMapMarkButton(){const b=mapMarkButton(),q=mapView.selected,here=q&&mapMarkAt(save,q.rx,q.ry),full=(save.mapMarks||[]).length>=MAP_MARKS.max;b.disabled=!q||!mapView.chosen||(!here&&full);b.textContent=here?`Clear ${MAP_MARKS.names[here.color]} mark`:full?`Marks ${MAP_MARKS.max}/${MAP_MARKS.max} set`:`Mark selected section (${(save.mapMarks||[]).length}/${MAP_MARKS.max})`;b.style.borderColor=here?MAP_MARKS.colors[here.color]:""}
 function updateMapWaypointButton(){const button=$("#mapWaypoint"),selected=mapView.selected,same=selected&&save.manualWaypoint?.rx===selected.rx&&save.manualWaypoint?.ry===selected.ry;button.disabled=!selected||!mapView.chosen||!save.explored[`${selected.rx},${selected.ry}`];/* release 279: never on the section the Atlas opened on until the Wayfarer picks one */button.textContent=same?"Clear waypoint":"Set waypoint";updateMapMarkButton()}
-function showMapDetail(rx, ry) {
+function showMapDetail(rx, ry, pick = true) { // pick: false when only the view moved (a drag): the Wayglass list keeps what was chosen
   const key = `${rx},${ry}`;
   if (!save.explored[key]) {
     mapView.selected = null;
@@ -2316,7 +2318,7 @@ function showMapDetail(rx, ry) {
     return false;
   }
   mapView.selected = { rx, ry };
-  if(save.checkpoints?.[key])$("#mapWayglassSelect").value=key;
+  if(pick&&save.checkpoints?.[key])$("#mapWayglassSelect").value=key;
   const s = sectionSummary(save.seed, rx, ry, save.worldGeneration, save);
   const sites = s.sites.length ? ` · sites: ${s.sites.map((q) => q.name).join(", ")}` : " · no discovered sites";
   const death=save.lastDeath?.rx===rx&&save.lastDeath?.ry===ry?` · Last death${save.lastDeath.areaKind==="dungeon"?` inside ${save.lastDeath.label.replace(/^Inside /,"")}`:""}${save.lastDeath.valid===false?" (inaccessible)":""}`:"";
@@ -2825,12 +2827,11 @@ mapCanvas.onclick = (e) => {
   }
   const r = mapCanvas.getBoundingClientRect(),
     cell = sectionPixels(mapView.zoom),
-    rx =
-      mapView.x +
-      Math.floor((e.clientX - r.left - r.width / 2 + cell / 2) / cell),
-    ry =
-      mapView.y +
-      Math.floor((e.clientY - r.top - r.height / 2 + cell / 2) / cell);
+    fx = mapView.x + (e.clientX - r.left - r.width / 2) / cell, fy = mapView.y + (e.clientY - r.top - r.height / 2) / cell,
+    // ATLAS_WAYGLASS_TAP (Tim, 2026-12-27): zoomed out, a tap near a Wayglass marker means that Wayglass, however far out.
+    snap = worldView(mapView.zoom) ? wayglassAtTap(save.checkpoints, atlasWayglassSites(), fx, fy, cell) : null,
+    rx = snap ? snap.rx : mapView.x + Math.floor((e.clientX - r.left - r.width / 2 + cell / 2) / cell),
+    ry = snap ? snap.ry : mapView.y + Math.floor((e.clientY - r.top - r.height / 2 + cell / 2) / cell);
   // Release 205: a second tap on the same section within a moment zooms in on it.
   const now = performance.now(), again = lastMapTap && now - lastMapTap.at < 350 && lastMapTap.rx === rx && lastMapTap.ry === ry;
   lastMapTap = again ? null : { at: now, rx, ry };
@@ -2903,7 +2904,7 @@ mapCanvas.addEventListener("pointermove", (e) => {
 function finishAtlasDrag(e) {
   if(mapMode==="dungeon")return;
   if (!atlasPointers.has(e.pointerId)) return;
-  const wasPinching = !!atlasPinch;
+  const wasPinching = !!atlasPinch, tapped = !wasPinching && atlasDrag?.id === e.pointerId && !atlasDrag.moved; // a plain tap: the click that follows chooses (ATLAS_WAYGLASS_TAP)
   atlasPointers.delete(e.pointerId);
   if (!wasPinching && atlasDrag?.id === e.pointerId && atlasDrag.moved) {
     const cell = sectionPixels(mapView.zoom);
@@ -2919,7 +2920,7 @@ function finishAtlasDrag(e) {
     atlasDrag = { id, x: q.x, y: q.y, moved: false };
   } else if (!atlasPointers.size) mapCanvas.classList.remove("dragging");
   drawMap();
-  showMapDetail(mapView.x, mapView.y);
+  if (!tapped) showMapDetail(mapView.x, mapView.y, false); // a tap that missed every Wayglass, or a drag, no longer snaps the Wayglass list back to the centre's
 }
 mapCanvas.addEventListener("pointerup", finishAtlasDrag);
 mapCanvas.addEventListener("pointercancel", finishAtlasDrag);

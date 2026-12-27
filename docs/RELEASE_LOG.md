@@ -22,6 +22,10 @@ Main is at r1477 (this merge, #1155); production serves `r1469-be3c16a6d5ac`. Th
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
 | 1477 | Claude | claude/virgin-leads / #1155 | Relic leads view: All / Unfound only (hides upgrade-copy leads) | Merged (#1155); preview follows. |
+| 1476 | Claude | claude/wayglass-far / #1160 | Far Wayglasses chosen on the zoomed-out Atlas | Merged (#1160); preview follows. |
+| 1475 | Claude | claude/unfolder-visual / #1153 | The Unfolder reconfigures: eleven nets, forms, seams that breathe, flourishes; Close View emissive fix | Merged (#1153); preview follows. |
+| 1474 | Claude | claude/dodge-mastery / #1152 | Movement Mastery and God Hand: dodge pops feed each build's own mechanic (new module movement-mastery) | Merged (#1152); preview follows. |
+| 1473 | Claude | claude/boss-roam / #1151 | The Unfolder and Belfry roam explored ground (pool v3); the Hitchcrown spawns in any biome (hitchVersion 2) | Merged (#1151); preview follows. |
 | 1472 | Claude | claude/hoop-rings / #1150 | Hoopwarden Wheels Within Wheels and Hoop Lash; Hitchcrown fidelity pass | Merged (#1150); preview follows. |
 | 1471 | Claude | claude/save-slim / #1149 | Save trim (cold areas) and Rite of Ascendancy v4 | Merged (#1149); preview follows. |
 | 1470 | Claude | claude/hinge-pair / #1148 | The Hinge Pair: a two-mask mid-boss sharing one life (new modules hinge-pair, hinge-render, close-view-beast-hinge) | Merged (#1148); preview follows. |
