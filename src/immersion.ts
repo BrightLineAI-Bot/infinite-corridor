@@ -30,7 +30,7 @@ import { hashSeed } from "./random.ts";
 export const IMMERSION = Object.freeze({
   step: 100, // rings of threat a level (Immersion 4 at ring 600 fights as ring 1000)
   costs: Object.freeze([1, 2, 3, 5, 8, 13, 21, 34, 55, 89]), // Divine Viscera to open level i + 1 (the top: costs.length)
-  loot: Object.freeze({ drops: .1, levels: 1, stream: "immersion:loot:v1" }), // a level: +10% gear drops (own seeded roll), gear 1 level higher
+  loot: Object.freeze({ drops: .1, levels: 5, stream: "immersion:loot:v1" }), // a level: +10% gear drops (own seeded roll), gear 5 item levels higher (Tim, 2026-12-27: "5 item levels per depth")
   // The levels' names and lines (narrative-bible.md, Immersion): the Wayfarer and the Corridor running together.
   levels: Object.freeze([
     Object.freeze({ name: "Surface", line: "You stand apart from the Corridor, as you always have." }),
