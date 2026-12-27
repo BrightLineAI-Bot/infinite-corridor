@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Unreleased: the Nimbus says why it is not carrying you (Tim, 2026-12-27: "It's not activated... I can't see it"). Set in the Transit Lattice it already rode exactly as if worn; his save had the power armor up, and the robot, like mounts, the drone, the Strider Rig, a boat, the glider, a dive and Mire Walk, takes its place (Tim, 2026-12-19). The Nimbus cards on the Wayfarer page and in the Lattice now name what is carrying you and how to step back onto the cloud, and unfolding the robot with the Nimbus held says it drifts aside. Fold the robot away and you ride: the float, the speed, the quicker dodge and the two-level step all return.
+
 - Release 1464: the Ascetic Headdress's heat orbs now ride the red-and-gold aura ring round the Wayfarer (Tim, 2026-12-27), at its radius and at ground level instead of at head height, turning round her as she moves: the far ones pass behind her, the near ones cross in front of her see-through, and all are a little more transparent.
 
 - Release 1463: Bramble Wake is tighter (Tim, 2026-12-27: "instead of leaving so many things... it leaves like 3... the roots should reach out and attack... green bramble"). Each dodge still bursts roots under the nearest foe; the patch it leaves is now a green bramble thicket, not a web, and at most 3 stand at once (a new one withers the oldest). A thicket slows foes inside by 50%, and when it withers (after 3 s, or early when a fourth is laid) its roots shoot out and snare the nearest foe within 2.6 tiles for 1.2 s, held to a crawl, with no extra damage ("the second dodge pop is too much damage, but I want the roots to mean something").
