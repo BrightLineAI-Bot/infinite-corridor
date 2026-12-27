@@ -1,7 +1,7 @@
 // Authored Close View geometry for player states whose ordinary renderer changes the whole silhouette.
 // This module is deliberately data-only: callers decide when the real equipment/runtime state selects a key.
 import { bevel, block, curvedTube, ellipsoid, membrane, part, prism, ringLoft, verticalLoft, taper } from './close-view-mesh.ts';
-import { CLOSE_VIEW_CLAMP_HEAD } from './skull-clamp-model.ts'; import { CLOSE_VIEW_CRYSTAL_MASK_HEAD } from './crystal-mask-model.ts'; // the head overlays (suit-looks.ts)
+import { BOSS_HELMET_ROBOT_LOOK } from './boss-helmet-kits.ts'; import { CLOSE_VIEW_CLAMP_HEAD } from './skull-clamp-model.ts'; import { CLOSE_VIEW_CRYSTAL_MASK_HEAD } from './crystal-mask-model.ts'; import { HEAD_PIECE_KITS } from './head-pieces.ts'; // the head overlays (suit-looks.ts); the crafted head pieces (2026-12-27)
 
 const coat = 0x303934, hem = 0x28312e, leather = 0x302b29, amber = 0xf3a55c;
 const iron = 0x34383d, ironEdge = 0x171a1d, worn = 0x747a80, glass = 0x31505b;
@@ -479,7 +479,10 @@ const callowKit=[];
 // band and a side module with a stub antenna, and a compact life-support pack with hoses to the
 // chest and a dim amber status light. The helmet is bound to the Head bone around the rendered
 // head (measured in its bind space) and encloses the mask and hair.
-kitTarget=suitKit;
+// Two helmets (Tim, 2026-12-27): `classic`, this smooth dome, kept exactly as it was for the suit worn with the Ascetic's Headdress
+// (drawn as the head overlay over the gaunt body; he likes that look); and `skull`, smaller and shaped to the skull, for the suit
+// worn without it (SUIT_HELMET_LOOK picks which; either can be given to either later). Each in the same four parts and 77 triangles.
+const suitHelmClassic=[];kitTarget=suitHelmClassic;
 {
   const HC=[0,2.19,-.055],HR=[.20,.225,.27],sides=8,lat=[-.55,-.05,.40,.85],ring=l=>Array.from({length:sides},(_,i)=>{const a=(i+.5)*Math.PI*2/sides;return[HC[0]+Math.cos(l)*Math.sin(a)*HR[0],HC[1]+Math.sin(l)*HR[1],HC[2]+Math.cos(l)*Math.cos(a)*HR[2]];}),rings=lat.map(ring),top=[HC[0],HC[1]+HR[1],HC[2]],shell=[];
   for(let r=0;r<rings.length-1;r++)for(let i=0;i<sides;i++){const j=(i+1)%sides;shell.push(rings[r][i],rings[r][j],rings[r+1][j],rings[r][i],rings[r+1][j],rings[r+1][i]);}
@@ -492,6 +495,25 @@ kitTarget=suitKit;
   kitBox(3,0x3b4047,HC[0]-HR[0]*.98,HC[1]+.03,HC[2]-.02,.03,.05,.05,[]);
   kitAdd(3,0x2a2d32,[HC[0]-HR[0],HC[1]+.15,HC[2]],[[HC[0]-HR[0]*.98,HC[1]+.07,HC[2]-.03],[HC[0]-HR[0]*.98,HC[1]+.07,HC[2]-.005],[HC[0]-HR[0]*.98-.004,HC[1]+.24,HC[2]-.02]]);
 }
+// The skull helmet: eight-sided rings [y, rx, front, back, cz] (corners at the half-angles, so a flat face sits in front for the
+// visor) from the jaw up, tapering in at the jaw and the crown, the back drawn in over his hair's knot (the head as drawn, measured:
+// x ±.153, the face at +.155, the knot at -.277); the smoked visor across the four front facets; the side module, its stub antenna.
+export const SUIT_SKULL_HELMET=Object.freeze({rings:Object.freeze([[1.99,.148,.205,.17,-.035],[2.13,.174,.225,.252,-.045],[2.27,.172,.235,.262,-.055],[2.35,.125,.17,.19,-.07]].map(r=>Object.freeze(r))),apex:Object.freeze([0,2.388,-.07]),
+  visor:Object.freeze({y0:2.15,y1:2.205,out:1.035,angles:Object.freeze([-67.5,-22.5,0,22.5,67.5])}),module:Object.freeze({y:2.19,z:-.06,half:Object.freeze([.018,.034,.032])}),antenna:.13});
+const suitHelmSkull=[];kitTarget=suitHelmSkull;
+{
+  const K=SUIT_SKULL_HELMET,HC=[0,2.19,-.055],ring=([y,rx,f,b,cz],a)=>{const s=Math.sin(a),c=Math.cos(a);return[s*rx,y,cz+c*(c>=0?f:b)];},R=K.rings.map(r=>Array.from({length:8},(_,i)=>ring(r,(i+.5)*Math.PI/4))),shell=[];
+  for(let r=0;r<R.length-1;r++)for(let i=0;i<8;i++){const j=(i+1)%8;shell.push(R[r][i],R[r][j],R[r+1][j],R[r][i],R[r+1][j],R[r+1][i]);}
+  for(let i=0;i<8;i++)shell.push(R.at(-1)[i],R.at(-1)[(i+1)%8],K.apex);
+  kitAdd(3,0x50565e,HC,shell);
+  // the visor: on the shell's facets between rings 1 and 2 (a point on a facet's chord where an angle falls between corners), pushed out
+  const V=K.visor,at=(deg,y)=>{const t=(y-K.rings[1][0])/(K.rings[2][0]-K.rings[1][0]),k=(deg/45+8-.5+8)%8,i=Math.floor(k),w=k-i,j=(i+1)%8,p=(r)=>[R[r][i][0]+(R[r][j][0]-R[r][i][0])*w,R[r][i][2]+(R[r][j][2]-R[r][i][2])*w],a=p(1),b=p(2),x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t;return[x*V.out,y,HC[2]+(z-HC[2])*V.out];},band=[];
+  for(let k=0;k+1<V.angles.length;k++){const a0=V.angles[k],a1=V.angles[k+1];band.push(at(a0,V.y0),at(a1,V.y0),at(a1,V.y1),at(a0,V.y0),at(a1,V.y1),at(a0,V.y1));}
+  kitAdd(3,0x15222a,HC,band);
+  const M=K.module,mx=-K.rings[1][1]*.97;kitBox(3,0x3b4047,mx,M.y,M.z,M.half[0],M.half[1],M.half[2],[]);
+  kitAdd(3,0x2a2d32,[mx,M.y+.1,M.z],[[mx,M.y+M.half[1],M.z-.012],[mx,M.y+M.half[1],M.z+.008],[mx-.004,M.y+K.antenna,M.z-.004]]);
+}
+kitTarget=suitKit; // the pack and its hoses
 kitBox(24,0x3a3f45,0,1.72,-.29,.125,.17,.075,['front']);
 kitAdd(24,0xd39a58,[0,1.72,-.29],[[.05,1.82,-.367],[.09,1.82,-.367],[.09,1.85,-.367],[.05,1.82,-.367],[.09,1.85,-.367],[.05,1.85,-.367]],1.5);
 for(const side of [-1,1]){
@@ -511,7 +533,7 @@ for(const [side,thigh,shin] of [[1,30,29],[-1,32,31]]){
   kitShell(shin,G,B,side,[[.60,side*.19,-.01,.12,.13],[.29,side*.185,-.01,.10,.11]],[-60,8,76],.035,.024,null,false);
 }
 kitTarget=kit;
-for(const part of [...kit,...suitKit,...suitArmor,...crystalKit,...wraithKit,...asceticKit,...asceticKitF.filter(p=>!asceticKit.includes(p))]){const v=part.vertices,c=part.core;for(let i=0;i<v.length;i+=3){const a=v[i],b=v[i+1],d=v[i+2],ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],wx=d[0]-a[0],wy=d[1]-a[1],wz=d[2]-a[2],nx=uy*wz-uz*wy,ny=uz*wx-ux*wz,nz=ux*wy-uy*wx,mx=(a[0]+b[0]+d[0])/3-c[0],my=(a[1]+b[1]+d[1])/3-c[1],mz=(a[2]+b[2]+d[2])/3-c[2];if(nx*mx+ny*my+nz*mz<0){v[i+1]=d;v[i+2]=b;}}}
+for(const part of [...kit,...suitHelmClassic,...suitHelmSkull,...suitKit,...suitArmor,...crystalKit,...wraithKit,...asceticKit,...asceticKitF.filter(p=>!asceticKit.includes(p))]){const v=part.vertices,c=part.core;for(let i=0;i<v.length;i+=3){const a=v[i],b=v[i+1],d=v[i+2],ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],wx=d[0]-a[0],wy=d[1]-a[1],wz=d[2]-a[2],nx=uy*wz-uz*wy,ny=uz*wx-ux*wz,nz=ux*wy-uy*wx,mx=(a[0]+b[0]+d[0])/3-c[0],my=(a[1]+b[1]+d[1])/3-c[1],mz=(a[2]+b[2]+d[2])/3-c[2];if(nx*mx+ny*my+nz*mz<0){v[i+1]=d;v[i+2]=b;}}}
 export const CLOSE_VIEW_POWER_SUIT_ARMOR = Object.freeze(suitArmor.map(({node,color,vertices})=>Object.freeze({node,color,vertices:Object.freeze(vertices)})));
 export const CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES = suitArmor.reduce((n,p)=>n+p.vertices.length/3,0);
 export const CLOSE_VIEW_WAYFARER_KIT = Object.freeze(kit.map(({node,color,glow,vertices})=>Object.freeze({node,color,glow,vertices:Object.freeze(vertices)})));
@@ -522,16 +544,22 @@ export const CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES = crystalKit.reduce((n,p)=>n+p.ver
 // coat vertex adds [column, row] (close-view-hero.ts fits the coat to each body's own skin from them, once).
 export const CLOSE_VIEW_WRAITH_KIT = Object.freeze(wraithKit.map(({node,color,glow,vertices})=>Object.freeze({node,color,glow,blend:true,vertices:Object.freeze(vertices.map(v=>Object.freeze(v.length>=6?v.slice():[...v,node,node,0])))})));
 export const CLOSE_VIEW_WRAITH_KIT_TRIANGLES = wraithKit.reduce((n,p)=>n+p.vertices.length/3,0);
-export const CLOSE_VIEW_SUIT_KIT = Object.freeze(suitKit.map(({node,color,glow,vertices})=>Object.freeze({node,color,glow,vertices:Object.freeze(vertices)})));
-export const CLOSE_VIEW_SUIT_KIT_TRIANGLES = suitKit.reduce((n,p)=>n+p.vertices.length/3,0);
-// The suit's kit split at the neck (suit-looks.ts, Tim 2026-12-24): its helmet (the Head-bone parts) and the rest (the life-support
+const freezeKit=(list)=>Object.freeze(list.map(({node,color,glow,vertices})=>Object.freeze({node,color,glow,vertices:Object.freeze(vertices)})));
+// Which helmet each case wears (Tim, 2026-12-27): the suit on its own the skull helmet; with the Ascetic's Headdress the classic dome,
+// exactly as before. Set `headdress` to 'skull' to give that combination the new helmet too (or `plain` to 'classic' to undo it).
+export const SUIT_HELMET_LOOK = Object.freeze({ plain: 'skull', headdress: 'classic' });
+export const CLOSE_VIEW_SUIT_HELMETS = Object.freeze({ classic: freezeKit(suitHelmClassic), skull: freezeKit(suitHelmSkull) });
+export const CLOSE_VIEW_SUIT_KIT = Object.freeze([...CLOSE_VIEW_SUIT_HELMETS[SUIT_HELMET_LOOK.plain], ...freezeKit(suitKit)]); // the helmet, then the pack
+export const CLOSE_VIEW_SUIT_KIT_TRIANGLES = CLOSE_VIEW_SUIT_KIT.reduce((n,p)=>n+p.vertices.length/3,0);
+// The suit's kit split at the neck (suit-looks.ts, Tim 2026-12-24): its helmet (the Head-bone parts; since 2026-12-27 the helmet the
+// Headdress combination wears, SUIT_HELMET_LOOK.headdress) and the rest (the life-support
 // pack and its hoses). With the Ascetic's Headdress worn in the suit, the gaunt body takes the suit's place and the helmet is drawn
 // as the head overlay; with the crystal mask worn in it, the pack is the kit and the crystal takes the helmet's place. The same part
 // objects as CLOSE_VIEW_SUIT_KIT (so her head's re-fit, close-view-hero.ts sculptOverlays, already covers them).
-export const CLOSE_VIEW_SUIT_HELMET = Object.freeze(CLOSE_VIEW_SUIT_KIT.filter(p=>p.node===3));
+export const CLOSE_VIEW_SUIT_HELMET = CLOSE_VIEW_SUIT_HELMETS[SUIT_HELMET_LOOK.headdress];
 export const CLOSE_VIEW_SUIT_PACK_KIT = Object.freeze(CLOSE_VIEW_SUIT_KIT.filter(p=>p.node!==3));
 // The head overlays (close-view-hero.ts input.headKit): one is drawn at most, in one room of HEAD_OVERLAY_TRIANGLES (the largest).
-export const CLOSE_VIEW_HEAD_KITS = Object.freeze({ clamp: CLOSE_VIEW_CLAMP_HEAD, crystalMask: CLOSE_VIEW_CRYSTAL_MASK_HEAD, helmet: CLOSE_VIEW_SUIT_HELMET });
+export const CLOSE_VIEW_HEAD_KITS = Object.freeze({ clamp: CLOSE_VIEW_CLAMP_HEAD, crystalMask: CLOSE_VIEW_CRYSTAL_MASK_HEAD, helmet: CLOSE_VIEW_SUIT_HELMET, ...HEAD_PIECE_KITS }); // ...: the Antler Crest and the Bloomhead (head-pieces.ts), in the same room
 export const HEAD_OVERLAY_TRIANGLES = Math.max(...Object.values(CLOSE_VIEW_HEAD_KITS).map(k=>k.reduce((n,p)=>n+p.vertices.length/3,0)));
 
 // Ember Form grows into a guarded striking form. Curved cinder plates and flame crests change its
@@ -569,11 +597,16 @@ export const CLOSE_VIEW_SKIFF_MODEL = Object.freeze(skiff);
 // ceremonial mask's serene face filling the viewport, in two golds, and its closed eyes (a dark lid each) in place of the highlight.
 // Not form keys (CLOSE_VIEW_PLAYER_FORM_MODELS keeps its four): close-view-models.ts adds them as `playerRobot:~<head>` and each
 // held profile's `playerRobot:<profile>~<head>`.
-export const CLOSE_VIEW_ROBOT_HEAD_LOOK = Object.freeze({ crystal: Object.freeze({ pale: 0xcdeaf8, deep: 0x5f93c4, eye: 0xf4fbff, push: 1.1 }), ascetic: Object.freeze({ gold: 0xd9a53a, goldDark: 0x9a6a1c, lid: 0x5a3a0c, push: 1.0 }) });
+export const CLOSE_VIEW_ROBOT_HEAD_LOOK = Object.freeze({ crystal: Object.freeze({ pale: 0xcdeaf8, deep: 0x5f93c4, eye: 0xf4fbff, push: 1.1 }), ascetic: Object.freeze({ gold: 0xd9a53a, goldDark: 0x9a6a1c, lid: 0x5a3a0c, push: 1.0 }),
+  antlerCrest: Object.freeze({ pale: 0xe4d9bf, deep: 0x4a3423, eye: 0x4fb83a, push: 1.06 }), bloomhead: Object.freeze({ pale: 0x2fb7c4, deep: 0x3d3f8c, eye: 0xff7ccf, push: 1.12 }) }); // the crafted head pieces (head-pieces.ts): the deer's skull in its hood (2026-12-27), and the Lumen growth, with their light for eyes
 const robotHead=(a,b,eyes)=>{const cap=capFan(8,.3047),A=[],B=[];cap.forEach((t,i)=>{const q=t.map(v=>v[0]===1&&v[1]===0&&v[2]===0?[a.push,0,0]:v);(i%2?B:A).push(q);});
   return robot.map((p,i)=>i===2?null:i===3?part(eyes,0,0,0,1,1,1,a.eye??a.lid):p).flatMap(p=>p?[p]:[part(A,-.424,0,PC,1,1,1,a.pale??a.gold),part(B,-.424,0,PC,1,1,1,a.deep??a.goldDark)]);};
 const robotEyes=(x,z,h)=>[-1,1].map(side=>{const a=[x,side*.05,PC+z+h],b=[x,side*.13,PC+z+h*.4],c=[x,side*.09,PC+z-h];return side>0?[a,c,b]:[a,b,c];}); // wound to face forward (+X)
-export const CLOSE_VIEW_ROBOT_HEADS = Object.freeze({ crystal: Object.freeze(robotHead(CLOSE_VIEW_ROBOT_HEAD_LOOK.crystal,null,robotEyes(.625,.07,.025))), ascetic: Object.freeze(robotHead(CLOSE_VIEW_ROBOT_HEAD_LOOK.ascetic,null,robotEyes(.585,.06,.022))) });
+// The boss helmets (boss-helmet-looks.ts, 2026-12-27; with the head toggle on, cosmetics.ts headOverGear): the viewport in the
+// helmet's two main colours and its accent where the eyes are (BOSS_HELMET_ROBOT_LOOK), as the crystal mask's is; keyed by the helmet's id.
+export const CLOSE_VIEW_ROBOT_HEADS = Object.freeze({ crystal: Object.freeze(robotHead(CLOSE_VIEW_ROBOT_HEAD_LOOK.crystal,null,robotEyes(.625,.07,.025))), ascetic: Object.freeze(robotHead(CLOSE_VIEW_ROBOT_HEAD_LOOK.ascetic,null,robotEyes(.585,.06,.022))),
+  antlerCrest: Object.freeze(robotHead(CLOSE_VIEW_ROBOT_HEAD_LOOK.antlerCrest,null,robotEyes(.6,.065,.022))), bloomhead: Object.freeze(robotHead(CLOSE_VIEW_ROBOT_HEAD_LOOK.bloomhead,null,robotEyes(.63,.07,.025))),
+  ...Object.fromEntries(Object.entries(BOSS_HELMET_ROBOT_LOOK).map(([id,a])=>[id,Object.freeze(robotHead(a,null,robotEyes(.6,.065,.023)))])) });
 export const CLOSE_VIEW_PLAYER_FORM_MODELS = Object.freeze({
   playerIronFists: ironFists,
   playerRobot: robot,

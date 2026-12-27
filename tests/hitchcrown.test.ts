@@ -27,6 +27,7 @@ import { populateDungeonEncounters, footFlood } from '../src/arenas.ts';
 import { LETHAL_KINDS } from '../src/landscape.ts';
 import { serializeSave, deserializeSave } from '../src/persistence.ts';
 import { hashSeed } from '../src/random.ts';
+import { beastThreatReference, statPointTotal } from '../src/stages.ts';
 
 const idle = { state: { x: 0, y: 0 }, consume: () => false, held: () => false, reset() {} };
 const noRandom = (fn: () => any) => { const r = Math.random; Math.random = () => { throw new Error('Math.random in the Hitchcrown'); }; try { return fn(); } finally { Math.random = r; } };
@@ -310,18 +311,25 @@ test('Usurper: set, felling a staggered foe gives 3 s of +15% damage and +15% sp
 // The real Game, a section opened level round it, the crown and two hosts laid as its spawner lays them (createEnemyFromSpawn and the
 // region's scaling), and a stage build (tests/unfolder.test.ts STAGE; STRONG a damage build) who swings at the nearest foe and never dies;
 // what it measures is how long the crown stands and its (and its hosts') biggest blow as a share of her health.
+// Full-build health (Tim, 2026-12-27: "they go down too quickly... at least the level of the Foundry Bailiffs, about the Stalker"): as
+// tests/foundry-bailiffs.test.ts duels the Bailiffs and the Stalker, the foes' health is the weapon's share of an average full build
+// (stages.ts BEAST_THREAT.reference: `hit` / `strike`), so the swing-only Wayfarer here stands for a full build. BAILIFFS: how long the
+// three Bailiffs stand against the average build (the [.5, .25] Focus build) in that duel at each stage, measured 2026-12-27 (statPoints
+// 900 at ring 800, where the Bailiffs' duel runs; the Stalker stands about 78, 78, 158 and 194 s).
+const fullShare = (s: any) => { const r = beastThreatReference(statPointTotal(s)); return r.hit / r.strike; };
+const BAILIFFS: any = { 20: 27, 110: 26, 460: 38, 900: 47 };
 const STAGE: any = { 20: [10, 12, 10, 400], 110: [25, 30, 30, 3255], 460: [60, 69, 69, 39652], 900: [100, 109, 100, 39652] };
 function wayfarer(points: number, [d, v]: number[]) { const [level, power, arm, aperture] = STAGE[points], s: any = freshSave(); s.seed = `HITCH-DUEL-${points}`; s.level = level; s.perception.aperture = aperture;
   const D = Math.round(points * d), V = Math.round(points * v), R = points - D - V; s.stats = { Might: 1, Finesse: 1, Focus: 1 + D, Vigor: 1 + V, Resolve: 1 + R };
   s.equipment.primary = { id: 'salvage-blade', name: 'Salvage Blade', slot: 'primary', property: 'steady', power, basePower: power, upgradeRank: 0, affixes: [] }; s.equipment.armor = { ...s.equipment.armor, power: arm }; s.maxHp = s.hp = characterStats(s).maxHp; return s; }
-function duel(points: number, ring: number, build: number[], max = 150) {
+function duel(points: number, ring: number, build: number[], max = 200) {
   const s = wayfarer(points, build), g: any = new Game(s, 0); g.paused = false; s.session.paused = false;
   for (let dy = 0; dy < 40; dy++) { g.rx = ring; g.ry = dy; g.loadArea('overworld', false); if (!g.map.settlement && !g.map.hamlet && !g.map.farDomain) break; }
   for (const t of g.map.tiles) { t.blocked = false; t.environment = false; t.structure = null; t.elev = 0; t.kind = 'yardGrass'; t.pit = false; t.water = false; t.hazard = false; }
   g.map.objects = []; g.enemies = []; g.projectiles = []; g.stalkerBarred = () => false; const p = g.player; p.x = 10; p.y = 16;
   const id = `D:hitchcrown:v1:${g.rx}:${g.ry}:0`, make = (q: any) => { const c = g.scaleToRegion(g.createEnemyFromSpawn(q)); g.enemies.push(c); return c; };
   const c = make({ id, kind: HITCH_KIND, x: 18, y: 16, hitchcrown: true, boss: false }); ['riftLynx', 'thunderhorn'].forEach((k, i) => make({ id: `${id}:host:${i}`, kind: k, x: 18 + (i ? -2 : 2), y: 16 + (i ? 1 : -1), hitchHostOf: id, traits: [] }));
-  for (const q of g.enemies) q.aggro = true;
+  const k = fullShare(s); for (const q of g.enemies) { q.aggro = true; q.maxHp = q.hp = Math.max(1, Math.round(q.maxHp * k)); }
   let now = 1000, t = 0, big = 0; const maxHp = s.maxHp, dt = 1 / 30, ph = g.packHurt.bind(g);
   g.packHurt = (src: any, a: any, o: any, n: any) => { const before = p.hp, res = ph(src, a, o, n); big = Math.max(big, before - p.hp); return res; };
   for (; t < max && !c.dead && c.hp > 0; t += dt) { now += 1000 * dt; p.hp = 1e9; p.stunnedUntil = 0;
@@ -331,10 +339,10 @@ function duel(points: number, ring: number, build: number[], max = 150) {
   return { t, dead: c.dead || c.hp <= 0, big: big / maxHp, paid: !!s.echoes.owned[HITCH_KIND] };
 }
 for (const [points, ring, stage] of [[20, 8, 'early'], [110, 60, 'mid'], [460, 400, 'late'], [900, 1000, 'endgame']] as any) {
-  test(`a duel, ${stage} (statPoints ${points}, ring ${ring}): a strong build fells it in 15 to 60 s, the average a little slower; no blow near a one-shot`, { timeout: 300000 }, () => {
-    const S = duel(points, ring, [.7, .3]), A = duel(points, ring, [.5, .25]);
-    console.log(`  hitchcrown ${stage} ${points}/${ring}: strong ${S.t.toFixed(1)} s, average ${A.t.toFixed(1)} s; biggest blow ${(Math.max(S.big, A.big) * 100).toFixed(0)}% of her health`);
-    assert.ok(S.dead && A.dead && S.paid, 'it falls and pays'); assert.ok(S.t >= 15 && S.t <= 60, `strong ${S.t.toFixed(1)} s`); assert.ok(A.t >= S.t * .9 && A.t <= 90, `average ${A.t.toFixed(1)} s`);
-    assert.ok(S.big < .4 && A.big < .4, `biggest blow ${(Math.max(S.big, A.big) * 100).toFixed(0)}%`);
+  test(`a duel, ${stage} (statPoints ${points}, ring ${ring}): at a full build's share the average build needs at least about the Bailiffs' fight (well short of 2.5 times it), the strong one a little less; its biggest blow a real bite, never a one-shot`, { timeout: 300000 }, () => {
+    const S = duel(points, ring, [.7, .3]), A = duel(points, ring, [.5, .25]), B = BAILIFFS[points];
+    console.log(`  hitchcrown ${stage} ${points}/${ring}: strong ${S.t.toFixed(1)} s, average ${A.t.toFixed(1)} s (the Bailiffs ${B} s); biggest blow ${(Math.max(S.big, A.big) * 100).toFixed(0)}% of her health`);
+    assert.ok(S.dead && A.dead && S.paid, 'it falls and pays'); assert.ok(A.t >= B * .85 && A.t <= B * 2.5, `average ${A.t.toFixed(1)} s against the Bailiffs' ${B} s`); assert.ok(S.t >= 12 && S.t <= A.t * 1.15, `strong ${S.t.toFixed(1)} s`);
+    assert.ok(Math.max(S.big, A.big) > .15 && S.big < .7 && A.big < .7, `biggest blow ${(Math.max(S.big, A.big) * 100).toFixed(0)}%`);
   });
 }

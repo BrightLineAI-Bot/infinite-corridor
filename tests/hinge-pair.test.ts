@@ -21,6 +21,7 @@ import { freshSave, migrateSave } from '../src/types.ts';
 import { Game, characterStats, generatePinnedDungeon } from '../src/game.ts';
 import { pentagonPlan } from '../src/pentagon.ts';
 import { serializeSave, deserializeSave } from '../src/persistence.ts';
+import { beastThreatReference, statPointTotal } from '../src/stages.ts';
 
 const sha = (o: any) => createHash('sha256').update(JSON.stringify(o)).digest('hex').slice(0, 16);
 const noRandom = (fn: () => any) => { const r = Math.random; Math.random = () => { throw new Error('Math.random in the Hinge Pair'); }; try { return fn(); } finally { Math.random = r; } };
@@ -142,7 +143,10 @@ test('the overworld spawner: version-pinned, any biome from ring 8, at its odds,
 // every other creature is unchanged (the list without Hoopwardens hashes fee05560d58c8465 on both 1470 and 1472). Was 'f1fc0ed026f59492'.
 // 1473 (deliberate): pool v3 lets the Unfolder and Belfry roam explored ground (a few world-beast picks in this sample change) and the
 // Hitchcrown spawns in any biome (four new crowns with their hosts, one host taken from a section's pack); every other row is unchanged. Was 'de7b9e432ef0241b'.
-const MAIN_FIELD = '552d553f3678d047';
+// Mid-boss strength (deliberate, Tim 2026-12-27: "they go down too quickly"): HOOP.vitals and HITCH.vitals change the four Hoopwardens' and
+// seven Hitchcrowns' maxHp and damage here; every other row is unchanged (without those two kinds the list hashes 03b813c758bfeebe before
+// and after, and every position 5a33bbde33924652). Was '552d553f3678d047'.
+const MAIN_FIELD = '2b619f14b7ef93c1';
 test('in the game, new ground: every other creature as on main; the pair on about 1 in 70 fresh sections; seen-before ground never gains it', { timeout: 300000 }, () => {
   const s: any = freshSave(); s.seed = 'HF'; s.perception.aperture = 3255; s.level = 25; const g: any = new Game(s, 0); let pairs = 0, n = 0, seen: any = null; const list: any[] = [];
   for (let i = 0; i < 400; i++) { const a = i * 2.399, r = 9 + (i % 60) * 6, rx = Math.round(Math.cos(a) * r), ry = Math.round(Math.sin(a) * r); g.rx = rx; g.ry = ry; g.loadArea('overworld', false); n++;
@@ -259,16 +263,23 @@ test('Close View: a rigged face a mask on the root, under its budget at each tie
 // the chamber's floor scaling, the region's ordinary threat), the floor opened level, and a stage build (tests/unfolder.test.ts STAGE) who
 // never dies. `single`: she strikes one mask, then runs to the other (a pure single-target build); `cleave`: she stands between them.
 // What it measures is how long the pair stands and its biggest blow as a share of her health.
+// Full-build health (Tim, 2026-12-27: "they go down too quickly... at least the level of the Foundry Bailiffs, about the Stalker"): as
+// tests/foundry-bailiffs.test.ts duels the Bailiffs and the Stalker, the foes' health is the weapon's share of an average full build
+// (stages.ts BEAST_THREAT.reference: `hit` / `strike`), so the swing-only Wayfarer here stands for a full build. BAILIFFS: how long the
+// three Bailiffs stand against the average build (the [.5, .25] Focus build) in that duel at each stage, measured 2026-12-27 (statPoints
+// 900 at ring 800, where the Bailiffs' duel runs; the Stalker stands about 78, 78, 158 and 194 s).
+const fullShare = (s: any) => { const r = beastThreatReference(statPointTotal(s)); return r.hit / r.strike; };
+const BAILIFFS: any = { 20: 27, 110: 26, 460: 38, 900: 47 };
 const STAGE: any = { 20: [10, 12, 10, 400], 110: [25, 30, 30, 3255], 460: [60, 69, 69, 39652], 900: [100, 109, 100, 39652] };
 const WEAPONS: any = { blade: { id: 'salvage-blade', name: 'Salvage Blade', stat: 'Focus' }, cleaver: { id: 'primary-verge-cleaver', name: 'Verge Cleaver', stat: 'Might' } };
 function wayfarer(points: number, [d, v]: number[], weapon: string) { const [level, power, arm, aperture] = STAGE[points], s: any = freshSave(); s.seed = 'HINGE-DUEL'; s.level = level; s.perception.aperture = aperture;
   const D = Math.round(points * d), V = Math.round(points * v), R = points - D - V, W = WEAPONS[weapon]; s.stats = { Might: 1, Finesse: 1, Focus: 1, Vigor: 1 + V, Resolve: 1 + R }; s.stats[W.stat] += D;
   s.equipment.primary = { id: W.id, name: W.name, slot: 'primary', property: 'steady', power, basePower: power, upgradeRank: 0, affixes: [] }; s.equipment.armor = { ...s.equipment.armor, power: arm }; s.maxHp = s.hp = characterStats(s).maxHp; return s; }
-function duel(points: number, ring: number, build: number[], weapon: string, style: string, max = 120) {
+function duel(points: number, ring: number, build: number[], weapon: string, style: string, max = 200) {
   const P = hall('HINGE-DUEL', ring); assert.ok(P, 'a hall holds it'); const s = wayfarer(points, build, weapon), g = loadHall(s, P); g.paused = false; s.session.paused = false;
   const masks = g.enemies.filter((e: any) => e.hingePair); g.enemies = masks; g.projectiles = []; const W = g.map.width, H = g.map.height;
   for (const t of g.map.tiles) { const edge = t.x < 1 || t.y < 1 || t.x >= W - 1 || t.y >= H - 1; Object.assign(t, { blocked: edge, kind: edge ? 'wall' : 'floor', environment: false, hazard: false, water: false, pit: false, chasm: false, elev: 0, doorway: false, slope: false }); } g.map.objects = [];
-  const p = g.player, [a, b] = masks; p.x = (a.x + b.x) / 2 + 3; p.y = (a.y + b.y) / 2; for (const q of masks) q.aggro = true;
+  const p = g.player, [a, b] = masks, k = fullShare(s); p.x = (a.x + b.x) / 2 + 3; p.y = (a.y + b.y) / 2; for (const q of masks) { q.aggro = true; q.maxHp = q.hp = Math.max(1, Math.round(q.maxHp * k)); if (Number.isFinite(q.hingeHp)) q.hingeHp = q.hp; }
   let now = 1000, t = 0, big = 0, last: any = null; const maxHp = s.maxHp, dt = 1 / 30, ph = g.packHurt.bind(g);
   g.packHurt = (src: any, am: any, o: any, n: any) => { const before = p.hp, res = ph(src, am, o, n); big = Math.max(big, before - p.hp); return res; };
   const alive = () => masks.filter((q: any) => !q.dead && q.hp > 0);
@@ -281,21 +292,21 @@ function duel(points: number, ring: number, build: number[], weapon: string, sty
   return { t, dead: !alive().length, big: big / maxHp, paid: !!s.echoes.owned[HINGE_KIND] };
 }
 for (const [points, ring, stage] of [[20, 8, 'early'], [110, 60, 'mid'], [460, 400, 'late'], [900, 1000, 'endgame']] as any) {
-  test(`a duel, ${stage} (statPoints ${points}, ring ${ring}): a strong single-target build fells it in 15 to 60 s, an average one in under 90; a cleave no slower than needed; no blow a one-shot`, { timeout: 300000 }, () => {
-    const S = duel(points, ring, [.7, .3], 'blade', 'single'), A = duel(points, ring, [.5, .25], 'blade', 'single'), C = duel(points, ring, [.7, .3], 'cleaver', 'cleave');
-    console.log(`  hinge pair ${stage} ${points}/${ring}: single strong ${S.t.toFixed(1)} s, average ${A.t.toFixed(1)} s; cleave strong ${C.t.toFixed(1)} s; biggest blow ${(Math.max(S.big, A.big) * 100).toFixed(0)}% of her health`);
-    assert.ok(S.dead && A.dead && C.dead && S.paid, 'it falls and pays'); assert.ok(S.t >= 15 && S.t <= 60, `strong ${S.t.toFixed(1)} s`); assert.ok(A.t <= 90, `average ${A.t.toFixed(1)} s`); assert.ok(C.t <= 75, `cleave ${C.t.toFixed(1)} s`);
+  test(`a duel, ${stage} (statPoints ${points}, ring ${ring}): at a full build's share an average single-target build needs at least about the Bailiffs' fight (well short of 2.5 times it), a strong one a little less; a cleave no slower than needed; no blow a one-shot`, { timeout: 300000 }, () => {
+    const S = duel(points, ring, [.7, .3], 'blade', 'single'), A = duel(points, ring, [.5, .25], 'blade', 'single'), C = duel(points, ring, [.7, .3], 'cleaver', 'cleave'), B = BAILIFFS[points];
+    console.log(`  hinge pair ${stage} ${points}/${ring}: single strong ${S.t.toFixed(1)} s, average ${A.t.toFixed(1)} s (the Bailiffs ${B} s); cleave strong ${C.t.toFixed(1)} s; biggest blow ${(Math.max(S.big, A.big) * 100).toFixed(0)}% of her health`);
+    assert.ok(S.dead && A.dead && C.dead && S.paid, 'it falls and pays'); assert.ok(A.t >= B * .85 && A.t <= B * 2.5, `average ${A.t.toFixed(1)} s against the Bailiffs' ${B} s`); assert.ok(S.t >= 12 && S.t <= A.t * 1.15, `strong ${S.t.toFixed(1)} s`); assert.ok(C.t <= A.t * 1.5, `cleave ${C.t.toFixed(1)} s`);
     assert.ok(S.big < .7 && A.big < .7 && S.big > .15, `biggest blow ${(Math.max(S.big, A.big) * 100).toFixed(0)}%`);
   });
 }
 // On the overworld: the pair laid as hingeFieldInto lays it (createEnemyFromSpawn and the region's scaling), a section opened level.
-function fieldDuel(points: number, ring: number, build: number[], max = 120) {
+function fieldDuel(points: number, ring: number, build: number[], max = 200) {
   const s = wayfarer(points, build, 'blade'), g: any = new Game(s, 0); g.paused = false; s.session.paused = false;
   for (let dy = 0; dy < 40; dy++) { g.rx = ring; g.ry = dy; g.loadArea('overworld', false); if (!g.map.settlement && !g.map.hamlet && !g.map.farDomain) break; }
   for (const t of g.map.tiles) Object.assign(t, { blocked: false, environment: false, structure: null, elev: 0, kind: 'yardGrass', pit: false, water: false, hazard: false });
   g.map.objects = []; g.enemies = []; g.projectiles = []; g.stalkerBarred = () => false; const p = g.player; p.x = 10; p.y = 16;
   const pid = `D:hinge-pair:v1:${g.rx}:${g.ry}`, make = (side: number, x: number, y: number) => { const c = g.scaleToRegion(g.createEnemyFromSpawn({ id: `${pid}:${side ? 'weep' : 'smile'}`, kind: HINGE_KIND, x, y, hingePair: true, hingeSide: side, hingeOf: pid, hingePlace: 'field', hingePartner: `${pid}:${side ? 'smile' : 'weep'}`, boss: false, traits: [] })); g.enemies.push(c); return c; };
-  const masks = [make(0, 18, 14.4), make(1, 18, 17.6)]; for (const q of masks) q.aggro = true;
+  const masks = [make(0, 18, 14.4), make(1, 18, 17.6)], k = fullShare(s); for (const q of masks) { q.aggro = true; q.maxHp = q.hp = Math.max(1, Math.round(q.maxHp * k)); if (Number.isFinite(q.hingeHp)) q.hingeHp = q.hp; }
   let now = 1000, t = 0, big = 0, last: any = null; const maxHp = s.maxHp, dt = 1 / 30, ph = g.packHurt.bind(g);
   g.packHurt = (src: any, a: any, o: any, n: any) => { const b = p.hp, r = ph(src, a, o, n); big = Math.max(big, b - p.hp); return r; };
   const alive = () => masks.filter((q: any) => !q.dead && q.hp > 0);
@@ -303,11 +314,11 @@ function fieldDuel(points: number, ring: number, build: number[], max = 120) {
     const dx = m.x - p.x, dy = m.y - p.y, d = Math.hypot(dx, dy) || 1; p.facing = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'); s.lastAim = { x: dx / d, y: dy / d };
     const before = L.map((q: any) => q.hingeHitAt);
     g.update(dt, { state: d > 1.3 ? { x: dx / d, y: dy / d } : { x: 0, y: 0 }, consume: (k: string) => k === 'attack' && d <= 2.2, held: () => false, reset() {} }, now); s.rot = 0;
-    p.x = Math.max(3, Math.min(28, p.x)); p.y = Math.max(3, Math.min(28, p.y)); L.forEach((q: any, i: number) => { if (q.hingeHitAt !== before[i]) last = q.id; }); }
+    p.x = Math.max(1, Math.min(30, p.x)); p.y = Math.max(1, Math.min(30, p.y)); L.forEach((q: any, i: number) => { if (q.hingeHitAt !== before[i]) last = q.id; }); }
   return { t, dead: !alive().length, big: big / maxHp };
 }
-test('overworld duels: a strong single-target build fells the pair in 15 to 60 s at every stage; no blow a one-shot', { timeout: 300000 }, () => {
+test('overworld duels: at a full build\'s share a strong single-target build needs about the Bailiffs\' fight at every stage (never under three quarters of it, well short of 2.5 times it); no blow a one-shot', { timeout: 300000 }, () => {
   for (const [points, ring, stage] of [[20, 8, 'early'], [110, 60, 'mid'], [460, 400, 'late'], [900, 1000, 'endgame']] as any) {
     const S = fieldDuel(points, ring, [.7, .3]); console.log(`  hinge pair overworld ${stage} ${points}/${ring}: strong ${S.t.toFixed(1)} s; biggest blow ${(S.big * 100).toFixed(0)}%`);
-    assert.ok(S.dead, `${stage}: it falls`); assert.ok(S.t >= 15 && S.t <= 60, `${stage}: ${S.t.toFixed(1)} s`); assert.ok(S.big < .7 && S.big > .15, `${stage}: ${(S.big * 100).toFixed(0)}%`); }
+    const B = BAILIFFS[points]; assert.ok(S.dead, `${stage}: it falls`); assert.ok(S.t >= B * .75 && S.t <= B * 2.5, `${stage}: ${S.t.toFixed(1)} s against the Bailiffs' ${B} s`); assert.ok(S.big < .7 && S.big > .15, `${stage}: ${(S.big * 100).toFixed(0)}%`); }
 });
