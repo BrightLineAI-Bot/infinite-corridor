@@ -15,13 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1471 (this merge, #PRNUM); production serves `r1464-0a0a33f00427`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1471 (this merge, #1149); production serves `r1464-0a0a33f00427`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1471 | Claude | claude/save-slim / #PRNUM | Save trim (cold areas) and Rite of Ascendancy v4 | Merged (#PRNUM); preview follows. |
+| 1471 | Claude | claude/save-slim / #1149 | Save trim (cold areas) and Rite of Ascendancy v4 | Merged (#1149); preview follows. |
 | 1470 | Claude | claude/hinge-pair / #1148 | The Hinge Pair: a two-mask mid-boss sharing one life (new modules hinge-pair, hinge-render, close-view-beast-hinge) | Merged (#1148); preview follows. |
 | 1469 | Claude | claude/kiln-cost / #1146 | Kiln Toll's stamina toll grows with maximum stamina | Merged (#1146); preview follows. |
 | 1468 | Claude | claude/mage-formation / #1147 | Far mages close up in formation | Merged (#1147); preview follows. |
