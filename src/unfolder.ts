@@ -84,7 +84,7 @@ export const UNFOLDER = Object.freeze({
   theorem: Object.freeze({ size: 9, lines: 18, stagger: .17, tell: .45, beam: .18, half: .28, alt: 3.2 }),
   // the Hypercube (at `at` of its health): the inner cube (`inner` of the outer's size); its paired stamp lands `pairDelay` s after the
   // first, turned `pairTurn`; its Edge Roll's second lane turned `rollTurn` (to a hashed side), its landings half a tumble behind
-  hyper: Object.freeze({ at: .5, inner: .55, pairDelay: .55, pairTurn: Math.PI / 4, rollTurn: .7 }),
+  hyper: Object.freeze({ at: .5, inner: .55, pairDelay: .55, pairTurn: Math.PI / 4, rollTurn: .7, rise: 2.6 }),
   text: Object.freeze({
     hyper: "The Unfolder's faces swing wide and a second cube unfolds from inside it, turning the other way. The Hypercube!",
     bounce: "Your blow rings off its sealed faces and throws you back.",

@@ -98,15 +98,17 @@ export function unfolderPose(e, t, P, scale = 1) {
           blendTo(f, WALL_FACE[w], k, bx + ux * h, by + uy * h, alt + cp * h, ox * cp, oy * cp, -sg * sp, -oy, ox, 0); }
         const top = alt + F * s + h * .9; blendTo(f, 0, k, cx - h * .35, cy, top, .61, .61, .5, .71, -.71, 0); blendTo(f, 2, k, cx + h * .35, cy, top, -.61, .61, .5, .71, .71, 0); } // the crown's two points, leaning back in a V
       else if (shape === "theorem") { // a tilted ring round the core
-        const ring = (F * .78) * s, spin = (Number(e.unfYaw) || 0) * .6;
+        const ring = (F * 1.02) * s, spin = (Number(e.unfYaw) || 0) * .6;
         for (let i = 0; i < 6; i++) { const a = spin + i * TAU / 6, c = Math.cos(a), sn = Math.sin(a), tl = .7; blendTo(f, i, k, cx + c * ring, cy + sn * ring, cz, c * Math.cos(tl), sn * Math.cos(tl), Math.sin(tl), -sn, c, 0); } }
     }
   }
   // the core: an octahedron at the cube's centre (over the hub when flat), shown as it opens
   const C = P.core; C.x = cx; C.y = cy; C.z = shape === "cross" ? alt + h * (1 - k * .55) : shape === "strip" ? alt + h * .7 : shape === "crown" ? alt + F * s * .95 : cz; C.s = P.coreK * k * h * .5; C.spin = t * 1.7;
   // the inner cube (the Hypercube): inside the outer one at rest, or on its own lane in an Edge Roll; counter-rotating
-  const I = P.inner, hs = UNFOLDER.hyper.inner * s; I.s = P.hyper * hs;
-  I.x = (Number.isFinite(e.unfInnerX) ? e.unfInnerX : e.x) + .5; I.y = (Number.isFinite(e.unfInnerY) ? e.unfInnerY : e.y) + .5; I.z = Math.max(0, Number(e.unfInnerAlt) || 0) + H * I.s;
+  const I = P.inner, hs = UNFOLDER.hyper.inner * s;
+  I.x = (Number.isFinite(e.unfInnerX) ? e.unfInnerX : e.x) + .5; I.y = (Number.isFinite(e.unfInnerY) ? e.unfInnerY : e.y) + .5;
+  // shut inside the outer cube it is hidden; it shows as the outer one opens, or when it rolls a lane of its own
+  const apart = Math.hypot(I.x - P.x, I.y - P.y) > H * .8 ? 1 : 0; I.s = P.hyper * hs * Math.max(apart, smooth(Math.min(1, open * 2))); I.z = Math.max(0, Number(e.unfInnerAlt) || 0) + H * I.s;
   turnOf(Number(e.unfInnerYaw) || 0, .5, Number(e.unfInnerRollA) || 0, Number(e.unfInnerLaneX) || 1, Number(e.unfInnerLaneY) || 0); cubeFaces(I.f, I.x, I.y, I.z, Math.max(1e-3, I.s));
   return P;
 }

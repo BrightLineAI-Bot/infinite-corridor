@@ -13,7 +13,7 @@ const TAU = Math.PI * 2, F = UNFOLDER.face, H = F / 2;
 export const UNFOLDER_ART = Object.freeze({
   stone: "#d8d1c1", stoneDark: "#8f877a", inner: "#b8955a", innerDark: "#6c5434", gold: "#f0c75e", goldHot: "#fff1b8", goldDim: "#9c7a34",
   core: "#fff6d6", coreHalo: "rgba(255,226,140,.38)", outline: "rgba(28,22,14,.55)", vein: "rgba(255,214,120,.55)", carve: "rgba(70,60,46,.35)",
-  shadow: "rgba(16,12,8,.28)", dust: "rgba(214,200,170,.55)", beam: "#ffe7a0", beamHot: "#fffbe8",
+  shadow: "rgba(14,8,20,.4)", dust: "rgba(214,200,170,.55)", beam: "#ffe7a0", beamHot: "#fffbe8",
 });
 // Its danger marks are the shared ones (monster-pack.ts DANGER), and a hot edge for a mark about to land.
 export const UNFOLDER_DANGER = Object.freeze({ fill: "rgba(255,80,190,.18)", fillStrong: "rgba(255,80,190,.32)", edge: "rgba(255,130,210,.72)", hot: "rgba(255,230,245,.85)" });
@@ -25,7 +25,7 @@ const GOLD_A = Object.freeze(Array.from({ length: 11 }, (_, i) => `rgba(240,199,
 // The view: the Standard View's ground is drawn square (top-down), so a height lifts a point up the screen by `lift` of itself (an
 // oblique view: the flat nets lie exactly on their marks); the view direction and the light as world directions (+x east, +y south
 // toward the viewer, +z up).
-export const UNFOLDER_FORM = Object.freeze({ lift: .75, portrait: .32, coreSquash: .55, netAlpha: .8, wallAlpha: .45 });
+export const UNFOLDER_FORM = Object.freeze({ lift: .75, portrait: .32, coreSquash: .55, netAlpha: .92, wallAlpha: .5, ringAlpha: .55, thick: .24, coreLight: 2.4, coreLightAlpha: .42 });
 const norm3 = (x, y, z) => { const m = Math.hypot(x, y, z) || 1; return Object.freeze([x / m, y / m, z / m]); };
 const V = norm3(0, UNFOLDER_FORM.lift, 1), L = norm3(-.45, -.4, .8), ZK = UNFOLDER_FORM.lift, SQ = UNFOLDER_FORM.coreSquash;
 
@@ -54,43 +54,89 @@ export function drawUnfolder(ctx, e, s, now, ox = 0, oy = 0, pres = null) {
   ctx.save(); ctx.globalAlpha *= alpha; BASE_ALPHA = ctx.globalAlpha;
   const lw = Math.max(1, s * .025 * POSE.scale), clang = Math.max(0, 1 - (now - (Number(e.unfClang) || -1e9)) / 260);
   // readability: a net held high over her is a little see-through, and so is the cage's near wall (she stays in sight inside it)
-  const soft = POSE.shape === "crown" ? -1 : POSE.open > .5 && POSE.alt > .4 ? UNFOLDER_FORM.netAlpha : 1;
-  drawFaces(ctx, POSE.f, POSE.half, lw, POSE.seam, clang, t, false, soft);
-  if (POSE.core.s > .02) drawCore(ctx, POSE.core, t, reduce);
-  if (POSE.inner.s > .02) drawFaces(ctx, POSE.inner.f, POSE.inner.s * H, lw * .8, Math.max(.6, POSE.seam), 0, t, true);
+  const soft = POSE.shape === "crown" ? -1 : POSE.shape === "theorem" && POSE.open > .3 ? UNFOLDER_FORM.ringAlpha : POSE.open > .5 && POSE.alt > .4 ? UNFOLDER_FORM.netAlpha : 1; // the Theorem's raised ring stays see-through: the grid under it is the danger
+  drawFaces(ctx, POSE.f, POSE.half, lw, POSE.seam, clang, t, false, soft, reduce);
+  if (POSE.core.s > .02) { drawCoreLight(ctx, POSE.core, POSE.coreK * POSE.open); drawCore(ctx, POSE.core, t, reduce); }
+  if (POSE.inner.s > .02) drawFaces(ctx, POSE.inner.f, POSE.inner.s * H, lw * .8, Math.max(.6, POSE.seam), 0, t, true, 1, reduce);
   ctx.restore(); return true;
 }
 const PORT = { kind: "unfolder", x: 0, y: 0, unfShape: "cube", unfOpen: 0, unfAlt: .2, unfYaw: .55, unfTilt: .42, unfSeam: 1, unfCore: 0, unfHyper: 0 };
 const PORTRAIT_SRC = (e) => { PORT.x = Number(e.x) || 0; PORT.y = Number(e.y) || 0; return PORT; };
-// The faces back to front; each two-sided: the outer stone when it faces the viewer, the inner (gold-veined) when its inside does.
-function drawFaces(ctx, f, half, lw, seam, clang, t, inner, soft = 1) {
+// ---------------------------------------------------------------- cached sprites (made once, on first draw; none headless)
+// Each face is its stone texture laid on the face's parallelogram by one affine transform (a square seen at its hinge angle is exactly an
+// affine image of the texture), shaded by its light, with a darker rim for the slab's thickness. The textures: worn pale limestone with
+// a carved geometric relief and etched lines outside; warm ochre stone with gold inlay inside. A soft white-gold glow sprite lights the
+// core and the faces round it. All are drawn once into small canvases; a frame only draws them (no allocation).
+const TEX = { tried: false, outer: null, inner: null, glow: null };
+const TEXN = 128;
+function makeCanvas(n) { if (typeof OffscreenCanvas === "function") return new OffscreenCanvas(n, n); if (typeof document !== "undefined" && document.createElement) { const c = document.createElement("canvas"); c.width = c.height = n; return c; } return null; }
+const hashU = (i) => ((Math.imul(i + 11, 2654435761) >>> 0) % 1000) / 1000;
+function stoneBase(g, n, base, dark, light) {
+  g.fillStyle = base; g.fillRect(0, 0, n, n);
+  for (let i = 0; i < 900; i++) { const x = hashU(i * 3) * n, y = hashU(i * 3 + 1) * n, r = .5 + hashU(i * 3 + 2) * 1.6; g.fillStyle = i % 3 ? dark : light; g.globalAlpha = .08 + hashU(i * 7) * .12; g.fillRect(x, y, r, r); } // grain and pitting
+  g.globalAlpha = 1; const w = g.createLinearGradient(0, 0, n, n); w.addColorStop(0, "rgba(255,255,255,.10)"); w.addColorStop(.5, "rgba(0,0,0,0)"); w.addColorStop(1, "rgba(0,0,0,.14)"); g.fillStyle = w; g.fillRect(0, 0, n, n); // weathered toward one corner
+  g.strokeStyle = "rgba(40,30,20,.35)"; g.lineWidth = n * .03; g.strokeRect(n * .015, n * .015, n * .97, n * .97); // worn edge
+}
+function groove(g, pts, n, dark, light) { // a carved line: a dark cut with a light lip below it
+  for (const [col, d] of [[dark, 0], [light, n * .012]]) { g.strokeStyle = col; g.beginPath(); for (let i = 0; i < pts.length; i += 2) { const x = pts[i] * n + d, y = pts[i + 1] * n + d; if (i === 0) g.moveTo(x, y); else g.lineTo(x, y); } g.stroke(); } }
+function makeTextures() {
+  TEX.tried = true; const n = TEXN, o = makeCanvas(n), i = makeCanvas(n), gl = makeCanvas(64); if (!o || !i || !gl) return;
+  { const g = o.getContext("2d"); stoneBase(g, n, A.stone, "#6f6656", "#fbf6ea"); g.lineWidth = n * .022; g.lineJoin = "miter"; const D2 = "rgba(70,58,44,.62)", L2 = "rgba(255,250,236,.55)";
+    groove(g, [.14, .14, .86, .14, .86, .86, .14, .86, .14, .14], n, D2, L2); // the carved frame
+    groove(g, [.5, .24, .76, .5, .5, .76, .24, .5, .5, .24], n, D2, L2); // a diamond inside it
+    groove(g, [.5, .38, .62, .5, .5, .62, .38, .5, .5, .38], n, D2, L2); // and a smaller one
+    g.lineWidth = n * .01; for (const [a, b, c, d] of [[.14, .14, .3, .3], [.86, .14, .7, .3], [.86, .86, .7, .7], [.14, .86, .3, .7], [.5, .14, .5, .24], [.86, .5, .76, .5], [.5, .86, .5, .76], [.14, .5, .24, .5]]) groove(g, [a, b, c, d], n, "rgba(70,58,44,.45)", "rgba(255,250,236,.35)"); // etched spokes
+    g.strokeStyle = "rgba(60,50,40,.4)"; g.lineWidth = n * .008; g.beginPath(); g.moveTo(n * .9, n * .62); g.lineTo(n * .8, n * .7); g.lineTo(n * .83, n * .8); g.moveTo(n * .2, n * .92); g.lineTo(n * .27, n * .86); g.stroke(); // two hairline cracks
+    TEX.outer = o; }
+  { const g = i.getContext("2d"); stoneBase(g, n, A.inner, "#5a4426", "#e8c890"); g.lineWidth = n * .03; g.strokeStyle = "rgba(240,199,94,.85)";
+    g.beginPath(); g.moveTo(n * .5, n * .1); g.lineTo(n * .5, n * .9); g.moveTo(n * .1, n * .5); g.lineTo(n * .9, n * .5); g.stroke(); // the gold inlay cross
+    g.lineWidth = n * .018; g.beginPath(); g.moveTo(n * .5, n * .26); g.lineTo(n * .74, n * .5); g.lineTo(n * .5, n * .74); g.lineTo(n * .26, n * .5); g.closePath(); g.stroke(); // its diamond
+    g.fillStyle = "rgba(255,241,184,.9)"; g.beginPath(); g.arc(n * .5, n * .5, n * .05, 0, TAU); g.fill(); TEX.inner = i; }
+  { const g = gl.getContext("2d"), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, "rgba(255,248,220,1)"); r.addColorStop(.25, "rgba(255,226,150,.65)"); r.addColorStop(.6, "rgba(255,196,90,.18)"); r.addColorStop(1, "rgba(255,180,60,0)"); g.fillStyle = r; g.fillRect(0, 0, 64, 64); TEX.glow = gl; }
+}
+const textures = () => { if (!TEX.tried) makeTextures(); return TEX.outer ? TEX : null; };
+const SHADE = Object.freeze(Array.from({ length: 16 }, (_, k) => `rgba(18,12,8,${(.62 * (1 - k / 15)).toFixed(3)})`)), LIFT = Object.freeze(Array.from({ length: 16 }, (_, k) => `rgba(255,246,226,${(.22 * k / 15).toFixed(3)})`));
+const GLOW_A = Object.freeze(Array.from({ length: 11 }, (_, k) => `rgba(255,206,110,${(.32 * k / 10).toFixed(3)})`));
+// The faces back to front; each a two-sided stone slab: the outer stone when it faces the viewer, the inner (gold-inlaid) when its inside
+// does; a rim for its thickness; gold seams that glow and pulse while it is shut (dim open), flaring when a blow rings off.
+const RIM = new Float64Array(8);
+function drawFaces(ctx, f, half, lw, seam, clang, t, inner, soft = 1, reduce = false) {
   for (let i = 0; i < 6; i++) { const o = i * 12; ORDER[i] = i; DEPTH[i] = f[o + 1] * V[1] + f[o + 2] * V[2]; }
   for (let i = 1; i < 6; i++) { const k = ORDER[i]; let j = i - 1; while (j >= 0 && DEPTH[ORDER[j]] > DEPTH[k]) { ORDER[j + 1] = ORDER[j]; j--; } ORDER[j + 1] = k; } // back first
-  const glow = Math.max(0, Math.min(1, seam * .85 + clang)), gw = lw * (1.2 + glow * 1.4);
+  const pulse = reduce ? .85 : .7 + .3 * Math.sin(t * 2.6), glow = Math.max(0, Math.min(1, seam * pulse + clang)), T = textures(), thick = UNFOLDER_FORM.thick * (half / H);
   for (let n = 0; n < 6; n++) {
     const i = ORDER[n], o = i * 12, nx = f[o + 3], ny = f[o + 4], nz = f[o + 5], view = nx * V[0] + ny * V[1] + nz * V[2], out = view >= 0, sg = out ? 1 : -1;
     const lit = .3 + .7 * Math.max(0, sg * (nx * L[0] + ny * L[1] + nz * L[2]));
     const fade = soft < 0 ? (out && ny > .55 && nz < .5 ? UNFOLDER_FORM.wallAlpha : 1) : soft; ctx.globalAlpha = BASE_ALPHA * fade;
-    facePts(f, i, half); poly(ctx); ctx.fillStyle = (out ? OUTER : INNER)[level(lit * (inner ? .9 : 1))]; ctx.fill();
-    if (!out) { ctx.strokeStyle = A.vein; ctx.lineWidth = lw * .8; ctx.beginPath(); ctx.moveTo((PTS[0] + PTS[2]) / 2, (PTS[1] + PTS[3]) / 2); ctx.lineTo((PTS[4] + PTS[6]) / 2, (PTS[5] + PTS[7]) / 2); ctx.moveTo((PTS[2] + PTS[4]) / 2, (PTS[3] + PTS[5]) / 2); ctx.lineTo((PTS[6] + PTS[0]) / 2, (PTS[7] + PTS[1]) / 2); ctx.stroke(); } // its inside: a gold cross of veins
-    else { const mx = (PTS[0] + PTS[2] + PTS[4] + PTS[6]) / 4, my = (PTS[1] + PTS[3] + PTS[5] + PTS[7]) / 4, k = .68; ctx.strokeStyle = A.carve; ctx.lineWidth = lw * .7; ctx.beginPath();
-      for (let c = 0; c < 4; c++) { const X = mx + (PTS[c * 2] - mx) * k, Y = my + (PTS[c * 2 + 1] - my) * k; if (c === 0) ctx.moveTo(X, Y); else ctx.lineTo(X, Y); } ctx.closePath(); ctx.stroke(); } // its outside: a carved inner square
+    // the slab's thickness: the face pushed back away from the viewer, dark stone
+    { const bx = -sg * nx * thick, by = -sg * ny * thick, bz = -sg * nz * thick; for (let k = 0; k < 4; k++) { faceCorner(f, i, CORNER[k * 2], CORNER[k * 2 + 1], half, Q); scr(Q.x + bx, Q.y + by, Q.z + bz); RIM[k * 2] = SX.x; RIM[k * 2 + 1] = SX.y; }
+      ctx.beginPath(); ctx.moveTo(RIM[0], RIM[1]); ctx.lineTo(RIM[2], RIM[3]); ctx.lineTo(RIM[4], RIM[5]); ctx.lineTo(RIM[6], RIM[7]); ctx.closePath(); ctx.fillStyle = OUTER[3]; ctx.fill(); }
+    facePts(f, i, half);
+    if (T) { ctx.save(); ctx.transform((PTS[2] - PTS[0]) / TEXN, (PTS[3] - PTS[1]) / TEXN, (PTS[6] - PTS[0]) / TEXN, (PTS[7] - PTS[1]) / TEXN, PTS[0], PTS[1]); ctx.drawImage(out ? T.outer : T.inner, 0, 0); ctx.restore();
+      const k = level(lit * (inner ? .9 : 1)); poly(ctx); ctx.fillStyle = SHADE[k]; ctx.fill(); if (k > 11) { ctx.fillStyle = LIFT[k]; ctx.fill(); } }
+    else { poly(ctx); ctx.fillStyle = (out ? OUTER : INNER)[level(lit * (inner ? .9 : 1))]; ctx.fill(); } // headless: flat stone
     ctx.strokeStyle = A.outline; ctx.lineWidth = lw; poly(ctx); ctx.stroke();
-    ctx.strokeStyle = GOLD_A[Math.round(Math.max(.25, glow) * 10)]; ctx.lineWidth = gw; poly(ctx); ctx.stroke(); // the gold seams
+    if (glow > .05) { ctx.strokeStyle = GLOW_A[Math.round(glow * 10)]; ctx.lineWidth = lw * (3 + 2 * glow); poly(ctx); ctx.stroke(); } // the seams' soft glow
+    ctx.strokeStyle = GOLD_A[Math.round(Math.max(.3, Math.min(1, .35 + glow * .65)) * 10)]; ctx.lineWidth = lw * (1 + glow * .9); poly(ctx); ctx.stroke(); // the gold seams
     if (clang > .05) { ctx.strokeStyle = A.goldHot; ctx.lineWidth = lw * .8; poly(ctx); ctx.stroke(); }
   }
   ctx.globalAlpha = BASE_ALPHA;
 }
-// The core: an octahedron of white-gold light (four upper and four lower facets), a halo round it.
+// The core's light on the faces round it (a soft white-gold glow, added), then the core itself: an octahedron of white-gold light.
+function drawCoreLight(ctx, C, k) {
+  const T = textures(); scr(C.x, C.y, C.z); if (!T || !(k > .02)) return; const R = UNFOLDER_FORM.coreLight * S_ * k, op = ctx.globalCompositeOperation;
+  ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = BASE_ALPHA * UNFOLDER_FORM.coreLightAlpha * k; ctx.drawImage(T.glow, SX.x - R, SX.y - R, R * 2, R * 2); ctx.globalCompositeOperation = op; ctx.globalAlpha = BASE_ALPHA;
+}
 function drawCore(ctx, C, t, reduce) {
-  const r = C.s, x = C.x, y = C.y, z = C.z; scr(x, y, z); const cx = SX.x, cy = SX.y, R = r * S_ * 1.1, pulse = reduce ? 1 : .85 + .15 * Math.sin(t * 5);
-  ctx.fillStyle = A.coreHalo; ctx.beginPath(); ctx.arc(cx, cy, R * 2.1 * pulse, 0, TAU); ctx.fill();
+  const r = C.s * 1.25, x = C.x, y = C.y, z = C.z; scr(x, y, z); const cx = SX.x, cy = SX.y, R = r * S_ * 1.1, pulse = reduce ? 1 : .85 + .15 * Math.sin(t * 5), T = textures();
+  if (T) { const G = R * 3.4 * pulse; ctx.drawImage(T.glow, cx - G, cy - G, G * 2, G * 2); } else { ctx.fillStyle = A.coreHalo; ctx.beginPath(); ctx.arc(cx, cy, R * 2.1 * pulse, 0, TAU); ctx.fill(); }
   const sp = C.spin, top = scr(x, y, z + r * 1.4).y, bot = scr(x, y, z - r * 1.4).y;
   for (let k = 0; k < 4; k++) { const a0 = sp + k * Math.PI / 2, a1 = a0 + Math.PI / 2, x0 = cx + Math.cos(a0) * R, y0 = cy + Math.sin(a0) * R * SQ, x1 = cx + Math.cos(a1) * R, y1 = cy + Math.sin(a1) * R * SQ;
-    const front = Math.sin(a0 + Math.PI / 4) > 0, shade = front ? A.core : A.goldHot;
-    ctx.fillStyle = shade; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineTo(cx, top); ctx.closePath(); ctx.fill();
+    const front = Math.sin(a0 + Math.PI / 4) > 0;
+    ctx.fillStyle = front ? A.core : A.goldHot; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineTo(cx, top); ctx.closePath(); ctx.fill();
     ctx.fillStyle = front ? A.goldHot : A.gold; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineTo(cx, bot); ctx.closePath(); ctx.fill(); }
   ctx.strokeStyle = A.goldDim; ctx.lineWidth = Math.max(1, S_ * .012); ctx.beginPath(); ctx.moveTo(cx, top); ctx.lineTo(cx, bot); ctx.stroke();
+  ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(cx, cy, Math.max(1, R * .22 * pulse), 0, TAU); ctx.fill(); // its white-hot heart
 }
 
 // ---------------------------------------------------------------- the ground

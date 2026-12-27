@@ -124,7 +124,7 @@ export function unfolderFrame(e, s, w) {
 // Roused: it has seen her (within its sight) or been struck (the game's alert sets aggro).
 function wake(e, w) { if (!e.aggro && w.player.hp > 0 && hyp(w.player.x - e.x, w.player.y - e.y) <= U.fly.sight) e.aggro = true; return !!e.aggro; }
 // The inner cube at rest: inside the outer one (its centre), counter-rotating.
-function innerHome(e, dt) { e.unfInnerX = ease(e.unfInnerX, e.x, dt * 6); e.unfInnerY = ease(e.unfInnerY, e.y, dt * 6); e.unfInnerAlt = ease(e.unfInnerAlt, (Number(e.unfAlt) || 0) + H * (1 - U.hyper.inner), dt * 6); e.unfInnerYaw = ((Number(e.unfInnerYaw) || 0) + dt * U.spin.inner) % (TAU * 64); e.unfInnerRollA = ease(e.unfInnerRollA, 0, dt * 6); }
+function innerHome(e, dt) { e.unfInnerX = ease(e.unfInnerX, e.x, dt * 6); e.unfInnerY = ease(e.unfInnerY, e.y, dt * 6); e.unfInnerAlt = ease(e.unfInnerAlt, (Number(e.unfAlt) || 0) + H * (1 - U.hyper.inner) + (Number(e.unfOpen) || 0) * U.hyper.rise, dt * 6); /* open, it rises clear of the core */ e.unfInnerYaw = ((Number(e.unfInnerYaw) || 0) + dt * U.spin.inner) % (TAU * 64); e.unfInnerRollA = ease(e.unfInnerRollA, 0, dt * 6); }
 
 // ---------------------------------------------------------------- choosing a move
 // Ready: its cooldown run down; within its range; never the same twice running when another is ready. A weighted pick, hashed from
